@@ -52,11 +52,11 @@ namespace Corrigible.Tests
             foreach (var r in Plan79.Region("oc"))
                 Assert.AreEqual(r.Type == RoomType.Entry ? null : "yalpa", r.Event, r.Id);
             FacilityMaps.ClearCache();
-            foreach (var r in FacilityMaps.For(79, true, false).Region("oc"))
+            foreach (var r in FacilityMaps.For(79, new FacilityRules(true, false, true, true)).Region("oc"))
                 Assert.AreEqual(r.Type == RoomType.Entry ? null : "yag", r.Event, "alt bayrak kapalı " + r.Id);
             FacilityMaps.ClearCache();
-            Assert.AreEqual("yalpa", FacilityMaps.EventFor(GameData.Region("oc"), false, true));
-            Assert.AreEqual("yag", FacilityMaps.EventFor(GameData.Region("oc"), true, false));
+            Assert.AreEqual("yalpa", FacilityMaps.EventFor(GameData.Region("oc"), new FacilityRules(false, true, true, true)));
+            Assert.AreEqual("yag", FacilityMaps.EventFor(GameData.Region("oc"), new FacilityRules(true, false, true, true)));
             Assert.IsEmpty(Baskin.OpenEdgeRows(Plan79.Room("oc_1.2")), "Yalpa'da açık kenar yok");
         }
 

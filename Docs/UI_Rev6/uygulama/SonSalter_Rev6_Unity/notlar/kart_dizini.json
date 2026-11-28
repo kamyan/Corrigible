@@ -1,0 +1,604 @@
+[
+ {
+  "kart": "M0",
+  "baslik": "M0 · sahanlık, doğal objektif (TR)",
+  "gorsel": [
+   "kareler/menu/M0.jpg"
+  ]
+ },
+ {
+  "kart": "M0-EN",
+  "baslik": "M0 · landing, natural lens (EN)",
+  "gorsel": [
+   "kareler/menu/M0-EN.jpg"
+  ]
+ },
+ {
+  "kart": "M1",
+  "baslik": "M1 · ayarlar dolabı (çubuk sürgüler)",
+  "gorsel": [
+   "kareler/menu/M1.jpg"
+  ]
+ },
+ {
+  "kart": "M2",
+  "baslik": "M2 · puantaj saati ve kart rafı",
+  "gorsel": [
+   "kareler/menu/M2.jpg"
+  ]
+ },
+ {
+  "kart": "MS",
+  "baslik": "MS · ÇIKIŞ (ana şalter)",
+  "gorsel": [
+   "kareler/menu/MS.jpg"
+  ]
+ },
+ {
+  "kart": "M3",
+  "baslik": "M3 · giriş dizisi, kapısız",
+  "gorsel": [
+   "kareler/menu/M3.jpg"
+  ]
+ },
+ {
+  "kart": "K1",
+  "baslik": "K1 · masa",
+  "gorsel": [
+   "kareler/oda/K1.jpg"
+  ]
+ },
+ {
+  "kart": "K1-rehber",
+  "baslik": "K1 · rehber adım 2/35",
+  "gorsel": [
+   "kareler/oda/K1-rehber.jpg"
+  ]
+ },
+ {
+  "kart": "K1-EN",
+  "baslik": "K1 · desk (EN)",
+  "gorsel": [
+   "kareler/oda/K1-EN.jpg"
+  ]
+ },
+ {
+  "kart": "K23",
+  "baslik": "K2/K3 · görev fişi ve paftalar",
+  "gorsel": [
+   "kareler/oda/K23.jpg"
+  ]
+ },
+ {
+  "kart": "K23-EN",
+  "baslik": "K2/K3 · mission slip (EN)",
+  "gorsel": [
+   "kareler/oda/K23-EN.jpg"
+  ]
+ },
+ {
+  "kart": "K4",
+  "baslik": "K4 · vardiya panosu, İŞ EMRİ genişledi",
+  "gorsel": [
+   "kareler/oda/K4.jpg"
+  ]
+ },
+ {
+  "kart": "K6",
+  "baslik": "K6 · devir fişi elde",
+  "gorsel": [
+   "kareler/oda/K6.jpg"
+  ]
+ },
+ {
+  "kart": "K8-amber",
+  "baslik": "K8 · belge çekmecesi amber",
+  "gorsel": [
+   "kareler/oda/K8-amber.jpg"
+  ]
+ },
+ {
+  "kart": "K8-yesil",
+  "baslik": "K8 · belge çekmecesi yeşil",
+  "gorsel": [
+   "kareler/oda/K8-yesil.jpg"
+  ]
+ },
+ {
+  "kart": "K8A",
+  "baslik": "K8A · kabul tezgâhı",
+  "gorsel": [
+   "kareler/oda/K8A.jpg"
+  ]
+ },
+ {
+  "kart": "K8A-oku",
+  "baslik": "K8A · aday kartı okunurken (yeni)",
+  "gorsel": [
+   "kareler/oda/K8A-oku.jpg"
+  ]
+ },
+ {
+  "kart": "K8R",
+  "baslik": "K8R · olay tutanağı okunurken",
+  "gorsel": [
+   "kareler/oda/K8R.jpg"
+  ]
+ },
+ {
+  "kart": "K9",
+  "baslik": "K9 · ayarlar dolabı (menüdekiyle aynı)",
+  "gorsel": [
+   "kareler/oda/K9.jpg"
+  ]
+ },
+ {
+  "kart": "KLS",
+  "baslik": "KLS · son şalter",
+  "gorsel": [
+   "kareler/oda/KLS.jpg"
+  ]
+ },
+ {
+  "kart": "OP",
+  "baslik": "Operasyon raporu",
+  "gorsel": [
+   "kareler/oda/OP.jpg"
+  ]
+ },
+ {
+  "kart": "FIN",
+  "baslik": "Son rapor",
+  "gorsel": [
+   "kareler/oda/FIN.jpg"
+  ]
+ },
+ {
+  "kart": "R01",
+  "baslik": "Baskın · ilk oda + rehber",
+  "gorsel": [
+   "kareler/baskin/R01.jpg"
+  ]
+ },
+ {
+  "kart": "R02",
+  "baslik": "Baskın · yürüyüş yolu",
+  "gorsel": [
+   "kareler/baskin/R02.jpg"
+  ]
+ },
+ {
+  "kart": "R02-EN",
+  "baslik": "Raid · walk path (EN)",
+  "gorsel": [
+   "kareler/baskin/R02-EN.jpg"
+  ]
+ },
+ {
+  "kart": "R03",
+  "baslik": "Baskın · yetenek hedefi",
+  "gorsel": [
+   "kareler/baskin/R03.jpg"
+  ]
+ },
+ {
+  "kart": "R04",
+  "baslik": "Baskın · makine evresi",
+  "gorsel": [
+   "kareler/baskin/R04.jpg"
+  ]
+ },
+ {
+  "kart": "R05",
+  "baslik": "Baskın · kayarak oda geçişi",
+  "gorsel": [
+   "kareler/baskin/R05.jpg"
+  ]
+ },
+ {
+  "kart": "R06",
+  "baslik": "Baskın · döndürülmüş oda",
+  "gorsel": [
+   "kareler/baskin/R06.jpg"
+  ]
+ },
+ {
+  "kart": "R07",
+  "baslik": "Baskın · hedef odası, kaçış",
+  "gorsel": [
+   "kareler/baskin/R07.jpg"
+  ]
+ },
+ {
+  "kart": "R08",
+  "baslik": "Baskın · son tur",
+  "gorsel": [
+   "kareler/baskin/R08.jpg"
+  ]
+ },
+ {
+  "kart": "R09",
+  "baslik": "Baskın · sonuç kartı",
+  "gorsel": [
+   "kareler/baskin/R09.jpg"
+  ]
+ },
+ {
+  "kart": "R10",
+  "baslik": "Savunma kipi",
+  "gorsel": [
+   "kareler/baskin/R10.jpg"
+  ]
+ },
+ {
+  "kart": "Baskin-ortamlari",
+  "baslik": "Baskın ortamları · makineler aynı, tesis değişir",
+  "gorsel": [
+   "kareler/baskin/Baskin-ortamlari.jpg"
+  ]
+ },
+ {
+  "kart": "MDL-makine",
+  "baslik": "Baskın makineleri · önce / sonra",
+  "gorsel": [
+   "kareler/baskin/MDL-makine_1.jpg",
+   "kareler/baskin/MDL-makine_2.jpg"
+  ]
+ },
+ {
+  "kart": "MDL-nesne",
+  "baslik": "Tahta nesneleri · önce / sonra",
+  "gorsel": [
+   "kareler/baskin/MDL-nesne.jpg"
+  ]
+ },
+ {
+  "kart": "MDL-ek3",
+  "baslik": "Ek 3 · eksik modeller",
+  "gorsel": [
+   "kareler/baskin/MDL-ek3.jpg"
+  ]
+ },
+ {
+  "kart": "A1",
+  "baslik": "A1 · TESSEL · İSTİF",
+  "gorsel": [
+   "kareler/ek1/A1.jpg"
+  ]
+ },
+ {
+  "kart": "A2",
+  "baslik": "A2 · HEADWATER · YANGIN",
+  "gorsel": [
+   "kareler/ek1/A2.jpg"
+  ]
+ },
+ {
+  "kart": "A3",
+  "baslik": "A3 · CAIRN · DÖKÜM OLUĞU",
+  "gorsel": [
+   "kareler/ek1/A3.jpg"
+  ]
+ },
+ {
+  "kart": "A4",
+  "baslik": "A4 · EMBER · VARİL",
+  "gorsel": [
+   "kareler/ek1/A4.jpg"
+  ]
+ },
+ {
+  "kart": "A5",
+  "baslik": "A5 · SOLACE · ASANSÖR",
+  "gorsel": [
+   "kareler/ek1/A5.jpg"
+  ]
+ },
+ {
+  "kart": "A6",
+  "baslik": "A6 · EDDY · YÜRÜYEN YOL (Ek 2)",
+  "gorsel": [
+   "kareler/ek2/E2.jpg"
+  ]
+ },
+ {
+  "kart": "A7",
+  "baslik": "A7 · QUORUM · SU BASMIŞ BÖLME",
+  "gorsel": [
+   "kareler/ek1/A7.jpg"
+  ]
+ },
+ {
+  "kart": "A8",
+  "baslik": "A8 · BOREALIS · SOĞUK KORİDOR",
+  "gorsel": [
+   "kareler/ek1/A8.jpg"
+  ]
+ },
+ {
+  "kart": "A9",
+  "baslik": "A9 · VERITY · BULUT",
+  "gorsel": [
+   "kareler/ek1/A9.jpg"
+  ]
+ },
+ {
+  "kart": "A10",
+  "baslik": "A10 · WAYPOINT · KATAR",
+  "gorsel": [
+   "kareler/ek1/A10.jpg"
+  ]
+ },
+ {
+  "kart": "A10B",
+  "baslik": "A10B · WAYPOINT dönüşü",
+  "gorsel": [
+   "kareler/ek1/A10B.jpg"
+  ]
+ },
+ {
+  "kart": "A11",
+  "baslik": "A11 · HALCYON · YALPA",
+  "gorsel": [
+   "kareler/ek1/A11.jpg"
+  ]
+ },
+ {
+  "kart": "A12",
+  "baslik": "A12 · PARAGON · ROBOT KOL",
+  "gorsel": [
+   "kareler/ek1/A12.jpg"
+  ]
+ },
+ {
+  "kart": "AK1",
+  "baslik": "AK1 · kit · VERITY, WAYPOINT",
+  "gorsel": [
+   "kareler/ek1/AK1.jpg"
+  ]
+ },
+ {
+  "kart": "AK2",
+  "baslik": "AK2 · kit · HALCYON, PARAGON",
+  "gorsel": [
+   "kareler/ek1/AK2.jpg"
+  ]
+ },
+ {
+  "kart": "TK",
+  "baslik": "TESSEL kiti",
+  "gorsel": [
+   "kareler/ek1/TK_1.jpg",
+   "kareler/ek1/TK_2.jpg"
+  ]
+ },
+ {
+  "kart": "E1",
+  "baslik": "E1 · EDDY · ARA ODA · BANT BOYUNCA",
+  "gorsel": [
+   "kareler/ek2/E1.jpg"
+  ]
+ },
+ {
+  "kart": "E2",
+  "baslik": "E2 · EDDY · HEDEF · KOPYA NİYETİ",
+  "gorsel": [
+   "kareler/ek2/E2.jpg"
+  ]
+ },
+ {
+  "kart": "E3",
+  "baslik": "E3 · EDDY · KAÇIŞ · AYNI BANT",
+  "gorsel": [
+   "kareler/ek2/E3.jpg"
+  ]
+ },
+ {
+  "kart": "E-kit",
+  "baslik": "EK2 · Terminal kiti",
+  "gorsel": [
+   "kareler/ek2/E-kit.jpg"
+  ]
+ },
+ {
+  "kart": "E-bant",
+  "baslik": "EK2 · Bant işaretleri · bileşen sayfası",
+  "gorsel": [
+   "kareler/ek2/E-bant_sayfa.jpg",
+   "kareler/ek2/E-bant_belts.jpg",
+   "kareler/ek2/E-bant_copy.jpg",
+   "kareler/ek2/E-bant_walk.jpg",
+   "kareler/ek2/E-bant_hover_tr.jpg",
+   "kareler/ek2/E-bant_hover_en.jpg",
+   "kareler/ek2/E-bant_rule_tr.jpg",
+   "kareler/ek2/E-bant_rule_en.jpg",
+   "kareler/ek2/E-bant_insp_tr.jpg",
+   "kareler/ek2/E-bant_insp_en.jpg"
+  ]
+ },
+ {
+  "kart": "S-durum",
+  "baslik": "Son şalter · durum sayfası",
+  "gorsel": [
+   "kareler/final/S-durum_1.jpg",
+   "kareler/final/S-durum_2.jpg"
+  ]
+ },
+ {
+  "kart": "S1-muhurlu",
+  "baslik": "Son şalter · mühürlü",
+  "gorsel": [
+   "kareler/final/S1-muhurlu.jpg"
+  ]
+ },
+ {
+  "kart": "S2-acik",
+  "baslik": "Son şalter · açık",
+  "gorsel": [
+   "kareler/final/S2-acik.jpg"
+  ]
+ },
+ {
+  "kart": "S-1212",
+  "baslik": "Son şalter · 12/12 anı",
+  "gorsel": [
+   "kareler/final/S-1212.jpg"
+  ]
+ },
+ {
+  "kart": "S3-emir",
+  "baslik": "Son şalter · bağlantı emri",
+  "gorsel": [
+   "kareler/final/S3-emir.jpg"
+  ]
+ },
+ {
+  "kart": "S-damga",
+  "baslik": "Son şalter · damga anı",
+  "gorsel": [
+   "kareler/final/S-damga.jpg"
+  ]
+ },
+ {
+  "kart": "S4-damga-sonrasi",
+  "baslik": "Son şalter · damgadan sonra",
+  "gorsel": [
+   "kareler/final/S4-damga-sonrasi.jpg"
+  ]
+ },
+ {
+  "kart": "S-harita",
+  "baslik": "Mars görev fişi",
+  "gorsel": [
+   "kareler/final/S-harita.jpg"
+  ]
+ },
+ {
+  "kart": "S5-final",
+  "baslik": "Son şalter · final sürerken",
+  "gorsel": [
+   "kareler/final/S5-final.jpg"
+  ]
+ },
+ {
+  "kart": "S-ifsa",
+  "baslik": "Final · İFŞA şeridi",
+  "gorsel": [
+   "kareler/final/S-ifsa.jpg"
+  ]
+ },
+ {
+  "kart": "A13C",
+  "baslik": "Mars · Yaşam halkası",
+  "gorsel": [
+   "kareler/final/A13C.jpg"
+  ]
+ },
+ {
+  "kart": "A13B",
+  "baslik": "Mars · Reaktör modülü",
+  "gorsel": [
+   "kareler/final/A13B.jpg"
+  ]
+ },
+ {
+  "kart": "A13",
+  "baslik": "A13 · MARS · AĞIRLIKSIZLIK",
+  "gorsel": [
+   "kareler/final/A13.jpg"
+  ]
+ },
+ {
+  "kart": "MK",
+  "baslik": "MK · Mars kiti",
+  "gorsel": [
+   "kareler/final/MK.jpg"
+  ]
+ },
+ {
+  "kart": "MK-kanatlar",
+  "baslik": "Mars · üç kanat ve çekirdek",
+  "gorsel": [
+   "kareler/final/MK-kanatlar_1.jpg",
+   "kareler/final/MK-kanatlar_2.jpg"
+  ]
+ },
+ {
+  "kart": "S6-son-rapor",
+  "baslik": "Son rapor",
+  "gorsel": [
+   "kareler/final/S6-son-rapor.jpg"
+  ]
+ },
+ {
+  "kart": "S6-tonlar",
+  "baslik": "Son rapor · üç ton",
+  "gorsel": [
+   "kareler/final/S6-tonlar_1.jpg",
+   "kareler/final/S6-tonlar_2.jpg"
+  ]
+ },
+ {
+  "kart": "S-model",
+  "baslik": "Son şalter · 3B model",
+  "gorsel": [
+   "kareler/final/S-model.jpg"
+  ]
+ },
+ {
+  "kart": "S-once-sonra",
+  "baslik": "Son şalter · önce / sonra",
+  "gorsel": [
+   "kareler/final/S-once-sonra.jpg"
+  ]
+ },
+ {
+  "kart": "C-kagit1",
+  "baslik": "Kâğıtlar 1 · harita ve raporlar",
+  "gorsel": [
+   "kareler/bilesen/C-kagit1.png"
+  ]
+ },
+ {
+  "kart": "C-kagit2",
+  "baslik": "Kâğıtlar 2 · vardiya, kapı, rehber",
+  "gorsel": [
+   "kareler/bilesen/C-kagit2.png"
+  ]
+ },
+ {
+  "kart": "C-kisi",
+  "baslik": "Kişi kartı ve durum katmanları",
+  "gorsel": [
+   "kareler/bilesen/C-kisi.png"
+  ]
+ },
+ {
+  "kart": "C-plaka",
+  "baslik": "Pirinç plakalar ve damgalar",
+  "gorsel": [
+   "kareler/bilesen/C-plaka.png"
+  ]
+ },
+ {
+  "kart": "C-hud",
+  "baslik": "Baskın HUD öğeleri",
+  "gorsel": [
+   "kareler/bilesen/C-hud.png"
+  ]
+ },
+ {
+  "kart": "C-isaret",
+  "baslik": "Tahta işaretleri",
+  "gorsel": [
+   "kareler/bilesen/C-isaret.png"
+  ]
+ },
+ {
+  "kart": "C-sart",
+  "baslik": "Şart işaretleri · bileşen sayfası",
+  "gorsel": [
+   "kareler/bilesen/C-sart.jpg"
+  ]
+ }
+]

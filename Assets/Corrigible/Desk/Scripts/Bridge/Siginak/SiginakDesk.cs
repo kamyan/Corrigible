@@ -92,14 +92,8 @@ namespace Corrigible.Desk.Bridge
             DoorEmptyLine = Loc.N("Kapıda kimse yok.");
 
         bool countersShown;
-        /// <summary>
-        /// Rehber sürüyor ve son şalter "mühürlü · rehber": İFŞA ve teleks metinleri son şalteri seçenek olarak önermez (yalnız sunum
-        /// girdisi, <c>LastSwitchViewBuilder.LockInputs.Tutorial</c> ile aynı kaynak).
-        /// </summary>
-        public bool TutorialSealsSwitch => tutorial != null && tutorial.isActiveAndEnabled && tutorial.Active;
         /// <summary>Rehber (vardiya şalterinin ilk baskın mührü <see cref="SiginakTutorial.SealsShift"/>'i okur).</summary>
         public SiginakTutorial Tutorial => tutorial;
-        bool shownSeal;
         // İFŞA şeridi: son gösterilen değer, KONUM kuruluşu ve tutanak kapanınca bekleyen dikkat flaşı (KOS aşama 6)
         int shownExposure = -1;
         bool shownPending, flashPending;
@@ -227,8 +221,6 @@ namespace Corrigible.Desk.Bridge
         {
             ReadKeys();
             ExposureFlash();
-            // Rehber bitince İFŞA satırı oyun değişmeden de son şalteri önerir
-            if (TutorialSealsSwitch != shownSeal) { shownSeal = !shownSeal; if (countersShown && Sim != null) ShowExposure(Sim, false); }
 
             bool locked = Locked;
             int active = StationOf(rig.Current);
@@ -464,7 +456,7 @@ namespace Corrigible.Desk.Bridge
             int e = sim.Shelter.Exposure;
             bool pending = sim.Shelter.FallPending && sim.LocationCompromised;
             exposure.Show(e, sim.B.exposureThreshold, sim.B.exposureAlarmAt, pending, animate && shownExposure >= 0,
-                ShelterEventSnapshotBuilder.ExposureHint(sim, TutorialSealsSwitch));
+                ShelterEventSnapshotBuilder.ExposureHint(sim));
             if (shownExposure >= 0 && countersShown)
             {
                 if (e > shownExposure) flashPending = true;

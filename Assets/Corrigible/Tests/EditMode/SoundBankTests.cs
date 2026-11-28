@@ -178,9 +178,19 @@ namespace Corrigible.Tests
                 ["faz"] = new[] { ("EvPhase", .7f) },
                 ["emme"] = new[] { ("EvDrain", 1f) },
                 ["islik"] = new[] { ("EvValveWhistle", .8f) }, ["tup_uc"] = new[] { ("EvTubeLaunch", 1f), ("EvTubeLand", 1f) },
+                // §B.9 varil: gazın parlama sesi (tutuşma yarım, patlama tam)
+                ["varil_fitil"] = new[] { ("EvGasFlash", .6f) }, ["varil_patla"] = new[] { ("EvGasFlash", 1f) },
+                // §B.9 döküm oluğu: kaynak arkı
+                ["oluk"] = new[] { ("EvWeldArc", .8f) },
+                // §B.9 kereste: tutuşma gazın parlaması (yarım), yanma tavan çöküşü
+                ["kereste_tutus"] = new[] { ("EvGasFlash", .6f) }, ["kereste_yan"] = new[] { ("EvCeilingFall", .6f) },
+                // §B.9 istif: vinç motoru ve konteynerin oturması; bekleyen vinç faz tıkı, sıkışan vinç rafın sıkışması
+                ["istif"] = new[] { ("EvLiftMotor", .8f), ("EvArmClank", 1f) }, ["istif_bekle"] = new[] { ("EvPhase", .7f) }, ["istif_sikisti"] = new[] { ("EvShelfJam", 1f) },
                 ["yag"] = new[] { ("EvOilSlide", .7f) },
                 // Tesis aşama 12: Yalpa'nın yatışı (yeni ses yok)
                 ["yalpa"] = new[] { ("EvShelfRoll", .8f) },
+                // Mars finali: güneş fırtınası (faz tıkı; siper dışında kaynak arkı)
+                ["firtina"] = new[] { ("EvPhase", 1f) }, ["firtina_vur"] = new[] { ("EvWeldArc", .6f) },
             };
             var src = File.ReadAllText(BoardSource);
             int a = src.IndexOf("IEnumerator EventFx(", StringComparison.Ordinal);

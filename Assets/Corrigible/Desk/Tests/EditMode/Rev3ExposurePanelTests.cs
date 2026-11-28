@@ -120,20 +120,18 @@ namespace Corrigible.Desk.Tests
             sim.Shelter.Exposure = 9;
             StringAssert.Contains(Loc.F("{0} (eşik {1})", 9, 7), ShelterEventSnapshotBuilder.ExposureHint(sim), "eşiği aşınca gerçek değer");
             sim.Shelter.FallPending = true;
-            // 1. vardiyada son şalter mühürlü: metin onu seçenek olarak önermez
+            // Mars finali: son şalter tahliye değil; KONUM ÇÖZÜLDÜ metni onu seçenek olarak hiç önermez
             Assert.AreEqual(Loc.T("KONUM ÇÖZÜLDÜ · bu vardiya son vardiya: son baskın ya da sorgu."), ShelterEventSnapshotBuilder.ExposureHint(sim));
-            sim.S.Day = B.lastSwitchMinShift - 1;
-            Assert.AreEqual(Loc.T("KONUM ÇÖZÜLDÜ · bu vardiya son vardiya: son baskın, sorgu ya da son şalter."), ShelterEventSnapshotBuilder.ExposureHint(sim),
-                "son şalterin vardiyasında üç seçenek");
-            Assert.AreEqual(Loc.T("KONUM ÇÖZÜLDÜ · bu vardiya son vardiya: son baskın ya da sorgu."), ShelterEventSnapshotBuilder.ExposureHint(sim, tutorialSeal: true),
-                "rehber şalteri mühürlüyken vardiyası gelse de önermez");
+            sim.S.Day = 4;
+            Assert.AreEqual(Loc.T("KONUM ÇÖZÜLDÜ · bu vardiya son vardiya: son baskın ya da sorgu."), ShelterEventSnapshotBuilder.ExposureHint(sim),
+                "sonraki vardiyalarda da son şalter önerilmez");
             Assert.AreEqual(2, ShelterEventSnapshotBuilder.ExposureLevel(sim));
             if (lang == DeskLang.En) Assert.IsFalse(ShelterEventSnapshotBuilder.ExposureHint(sim).Any(c => "çğışÇĞİŞ".IndexOf(c) >= 0), "İngilizcede Türkçe harf yok");
 
             // İkinci tur kararı: kararla varılan eşikte uyarı iki vardiya (FallGrace); metinler kalan vardiyayı söyler
             sim.Shelter.FallGrace = 1;
             Assert.AreEqual(2, sim.FallShiftsLeft);
-            Assert.AreEqual(Loc.F("KONUM ÇÖZÜLDÜ · bu vardiya dahil {0} vardiya: son baskın, sorgu ya da son şalter.", 2), ShelterEventSnapshotBuilder.ExposureHint(sim));
+            Assert.AreEqual(Loc.F("KONUM ÇÖZÜLDÜ · bu vardiya dahil {0} vardiya: son baskın ya da sorgu.", 2), ShelterEventSnapshotBuilder.ExposureHint(sim));
             Assert.AreEqual(Loc.F("KONUM ÇÖZÜLDÜ · {0} VARDİYA KALDI", 2), ShelterEventSnapshotBuilder.CrtHint(sim));
             sim.Shelter.FallPending = false;
             Assert.AreEqual(Loc.F("İfşa {0}: eşikte. Bu kapanışta konum çözülür; ifşa düşmezse sığınak ondan {1} kapanış sonra düşer.", Loc.F("{0} (eşik {1})", 9, 7), 2),
@@ -168,22 +166,28 @@ namespace Corrigible.Desk.Tests
                 Assert.IsFalse(ShelterEventSnapshotBuilder.ExposurePreview(sim, "sorgula").Any(c => "çğışÇĞİŞ".IndexOf(c) >= 0));
         }
 
-        /// <summary>"Konum çözüldü" teleksi de son şalteri ancak vardiyası gelince önerir.</summary>
+        /// <summary>"Konum çözüldü" teleksi son şalteri hiç önermez (Mars finali: şalter tahliye değil, son hattı açar); süre günlüğün miktarından.</summary>
         [Test]
-        public void LocationTelex_OffersLastSwitchOnlyFromItsShift()
+        public void LocationTelex_NeverOffersLastSwitch([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
         {
+            DeskLoc.Instance.SetLanguage(lang);
             var sim = K.New();
             var g = new ShelterEventLogEntry { Shift = sim.S.Day, Kind = "konum" };
             Assert.AreEqual(Loc.T("YZ sığınağın yerini buldu. Bu vardiya son: son baskın ya da sorgu."), ShelterEventSnapshotBuilder.TelexLine(sim, g).Value.Message);
-            sim.S.Day = sim.B.lastSwitchMinShift - 1;
-            Assert.AreEqual(Loc.T("YZ sığınağın yerini buldu. Bu vardiya son: son baskın, sorgu ya da son şalter."), ShelterEventSnapshotBuilder.TelexLine(sim, g).Value.Message);
+            sim.S.Day = 4;
+            Assert.AreEqual(Loc.T("YZ sığınağın yerini buldu. Bu vardiya son: son baskın ya da sorgu."), ShelterEventSnapshotBuilder.TelexLine(sim, g).Value.Message,
+                "sonraki vardiyalarda da aynı");
             // Kararla varılan eşik: günlüğün miktarı uyarının süresi
             g.Amount = 2;
-            Assert.AreEqual(Loc.F("YZ sığınağın yerini buldu. {0} vardiyan var: son baskın, sorgu ya da son şalter.", 2), ShelterEventSnapshotBuilder.TelexLine(sim, g).Value.Message);
+            Assert.AreEqual(Loc.F("YZ sığınağın yerini buldu. {0} vardiyan var: son baskın ya da sorgu.", 2), ShelterEventSnapshotBuilder.TelexLine(sim, g).Value.Message);
             g.Amount = 1;
-            Assert.AreEqual(Loc.T("YZ sığınağın yerini buldu. Bu vardiya son: son baskın, sorgu ya da son şalter."), ShelterEventSnapshotBuilder.TelexLine(sim, g).Value.Message);
-            // Rehber sürerken şalter "mühürlü · rehber": teleks onu önermez
-            Assert.AreEqual(Loc.T("YZ sığınağın yerini buldu. Bu vardiya son: son baskın ya da sorgu."), ShelterEventSnapshotBuilder.TelexLine(sim, g, -1, tutorialSeal: true).Value.Message);
+            Assert.AreEqual(Loc.T("YZ sığınağın yerini buldu. Bu vardiya son: son baskın ya da sorgu."), ShelterEventSnapshotBuilder.TelexLine(sim, g).Value.Message);
+            Assert.AreEqual(Loc.T("KONUM ÇÖZÜLDÜ"), ShelterEventSnapshotBuilder.TelexLine(sim, g).Value.Status);
+            foreach (var amount in new[] { 0, 1, 2, 3 })
+            {
+                g.Amount = amount;
+                StringAssert.DoesNotContain(lang == DeskLang.En ? "last switch" : "son şalter", ShelterEventSnapshotBuilder.TelexLine(sim, g).Value.Message.ToLowerInvariant(), "miktar " + amount);
+            }
         }
 
         [Test]

@@ -96,6 +96,465 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(src.Current.CanPass, "herkes kapıda");
         }
 
+        /// <summary>
+        /// Bina şartları ilk aşama (KAPI-BELGELERI §B.9): EDDY'nin havalimanı terminali gerçek DeskGame'de. Fişte bina "Havalimanı terminali"
+        /// ve OLAY "Yürüyen yol"; giriş odası şartsız; ara odada bant kareleri çizili (Core'daki bant sayısı kadar işaret), hover satırı kuralı
+        /// yazar; bandın arkasına konan Teknisyen gerçek seçim ve tahta tıkıyla, bant olmasa varamayacağı kareye yürür. Ekran görüntüleri
+        /// Temp/walkway_*.png (gözle bakmak için).
+        /// </summary>
+        [UnityTest, Timeout(480000)]
+        public IEnumerator Walkway_WingPlayedFromSlip_BeltsShownAndFree()
+        {
+            yield return OrderFromSlip("sea", "Havalimanı terminali", "Yürüyen yol");
+            var src = K.Live;
+            var board = K.Board;
+            Assert.AreEqual("yuruyenyol", Sim.S.Raid.Params.Event);
+            Assert.IsNull(src.State.Ev, "giriş odası şartsız");
+            yield return K.ThroughGate(src);
+
+            var B = src.State;
+            Assert.AreEqual(2, B.Room.Index);
+            Assert.AreEqual("yuruyenyol", B.Ev?.Id);
+            Assert.AreEqual("Havalimanı terminali", src.Current.BlueprintBuilding, "antette bina");
+            yield return K.Settle(src, "ara oda");
+            K.Calm(src);
+            yield return K.Settle(src, "makineler kalktı");
+            var belts = new List<(int x, int y, int dir)>();
+            for (int y = 0; y < Baskin.N; y++)
+                for (int x = 0; x < Baskin.N; x++)
+                    if (Baskin.CellAt(B, x, y).Belt != 0) belts.Add((x, y, Baskin.CellAt(B, x, y).Belt - 1));
+            Assert.GreaterOrEqual(belts.Count, 2, "ara odada bant");
+            int shown = new[] { "belt_n", "belt_e", "belt_s", "belt_w" }.Sum(k => board.HazardShownCount(k));
+            Assert.AreEqual(2 * belts.Count, shown, "her bant karesi çizili (dolgu ve ok çizgileri)");
+
+            // Bandın başı (aynı yönlü öncülü olmayan kare) ve arkasındaki kare
+            var head = belts.First(b => !belts.Any(o => o.dir == b.dir && o.x == b.x - Baskin.Dirs[b.dir][0] && o.y == b.y - Baskin.Dirs[b.dir][1]));
+            int dx = Baskin.Dirs[head.dir][0], dy = Baskin.Dirs[head.dir][1];
+            int len = belts.Count(b => b.dir == head.dir && (dx != 0 ? b.y == head.y : b.x == head.x));
+            // Uzman bandın başında, yürüyüşü 1 kare (test kurulumu): bant boyu bedava, ucuna varır
+            var T = K.Team(src, "tek");
+            K.Put(T, head.x, head.y);
+            T.MoveRange = 1;
+            src.ClearHover();
+            yield return K.Settle(src, "uzman bandın başında");
+
+            // Hover: bant karesinde kural satırı
+            yield return HoverCard(src, head.x + dx, head.y + dy);
+            Assert.IsTrue(Row(src.Current.HoverCard, FacilityConditionText.PlanWalkway), "hover: " + Rows(src.Current.HoverCard));
+            src.ClearHover();
+
+            // Gerçek seçim: varılabilir kareler bandın ucuna uzanır (bant olmasa 1 kare)
+            src.Select(K.Letter(T));
+            Assert.AreEqual(K.Letter(T), src.Selected);
+            var far = new Baskin.Pt(head.x + dx * (len - 1), head.y + dy * (len - 1));
+            Assert.IsTrue(Baskin.Reachable(B, T).Any(p => p.X == far.X && p.Y == far.Y), $"bandın ucu ({len} kare) 1 kare yürüyüşle varılır");
+            yield return BoardPlayKit.Frames(4);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/walkway_select.png"));
+            yield return BoardPlayKit.Frames(3);
+
+            // Gerçek tık: uzman bandın üstünden uzak kareye yürür
+            K.ClickTile(far.X, far.Y);
+            yield return K.Settle(src, "bant yürüyüşü");
+            Assert.AreEqual((far.X, far.Y), (T.X, T.Y), "tık uzmanı bandın ötesine yürüttü");
+            yield return BoardPlayKit.Frames(4);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/walkway_moved.png"));
+            yield return BoardPlayKit.Frames(3);
+        }
+
+        /// <summary>
+        /// Bina şartları ikinci aşama (§B.9): SOLACE'ın gökdelen asansörü. Fişte bina "Gökdelen", OLAY "Asansör"; ara odada iki durak çizili,
+        /// kabinin durağı ayrı (stop_cab); kabinin durağına konan Teknisyen gerçek Enter'larla 2. turun sonunda öbür durağa taşınır, hasar
+        /// almaz. Ekran görüntüsü Temp/cabin_*.png.
+        /// </summary>
+        [UnityTest, Timeout(480000)]
+        public IEnumerator Cabin_WingPlayedFromSlip_CarCarriesRider()
+        {
+            yield return OrderFromSlip("in", "Gökdelen", "Asansör");
+            var src = K.Live;
+            var board = K.Board;
+            Assert.AreEqual("kabin", Sim.S.Raid.Params.Event);
+            yield return K.ThroughGate(src);
+            var B = src.State;
+            Assert.AreEqual(2, B.Room.Index);
+            Assert.AreEqual("kabin", B.Ev?.Id);
+            Assert.AreEqual("KABİN", src.Current.TurnEvents[2], "şeritte kalkış turu");
+            yield return K.Settle(src, "ara oda");
+            K.Calm(src);
+            var from = B.Ev.Mode == 0 ? B.Ev.P : B.Ev.Q;
+            var to = B.Ev.Mode == 0 ? B.Ev.Q : B.Ev.P;
+            var T = K.Team(src, "tek");
+            foreach (var u in K.Standing(B)) if (u.X == to.X && u.Y == to.Y) K.Put(u, from.X == 0 ? 1 : 0, 0);
+            K.Put(T, from.X, from.Y);
+            int hp = T.Hp;
+            src.ClearHover();
+            yield return K.Settle(src, "uzman kabinde");
+            Assert.Greater(board.HazardShownCount("stop_cab"), 0, "kabinin durağı çizili");
+            Assert.Greater(board.HazardShownCount("stop"), 0, "öbür durak çizili");
+            yield return HoverCard(src, from.X, from.Y);
+            Assert.IsTrue(Row(src.Current.HoverCard, "Kabin bu durakta: kalkınca üstündekini öbür durağa taşır"), "hover: " + Rows(src.Current.HoverCard));
+            yield return HoverCard(src, to.X, to.Y);
+            Assert.IsTrue(Row(src.Current.HoverCard, "İniş durağı: burada biri durursa kabin kalkmaz, bekler"), "hover: " + Rows(src.Current.HoverCard));
+            src.ClearHover();
+            yield return K.EndTurnConfirmed(src);
+            Assert.AreEqual(2, B.Turn);
+            K.Calm(src);
+            K.Put(T, from.X, from.Y);
+            src.ClearHover();
+            yield return K.Settle(src, "kalkış turu");
+            yield return BoardPlayKit.Frames(4);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/cabin_before.png"));
+            yield return BoardPlayKit.Frames(3);
+            yield return K.EndTurnConfirmed(src);
+            Assert.AreEqual((to.X, to.Y), (T.X, T.Y), "kabin Teknisyen'i öbür durağa taşıdı");
+            Assert.AreEqual(hp, T.Hp, "iniş hasarı yok");
+            yield return BoardPlayKit.Frames(4);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/cabin_after.png"));
+            yield return BoardPlayKit.Frames(3);
+        }
+
+        /// <summary>
+        /// Bina şartları ikinci aşama (§B.9): EMBER'in varilleri. Fişte OLAY "Varil"; ara odada üç varil; hover kuralı yazar; Teknisyen gerçek
+        /// seçim, Q ve tıkla varili tutuşturur (TUTUŞTU, barrel_hot ve dört komşu çizili); bir tur sonra varil patlar, komşudaki makine 1
+        /// hasar alır. Ekran görüntüsü Temp/barrel_*.png.
+        /// </summary>
+        [UnityTest, Timeout(480000)]
+        public IEnumerator Barrel_WingPlayedFromSlip_LitThenBlasts()
+        {
+            yield return OrderFromSlip("me", "Akaryakıt deposu", "Varil");
+            var src = K.Live;
+            var board = K.Board;
+            Assert.AreEqual("varil", Sim.S.Raid.Params.Event);
+            yield return K.ThroughGate(src);
+            var B = src.State;
+            Assert.AreEqual("varil", B.Ev?.Id);
+            yield return K.Settle(src, "ara oda");
+            K.Calm(src);
+            var barrels = B.Ev.Fuses.ToList();
+            Assert.AreEqual(3, barrels.Count, "üç varil");
+            Baskin.Fuse f = null; Baskin.Pt? side = null, other = null;
+            foreach (var b in barrels)
+            {
+                var free = Baskin.BlastArea(b.X, b.Y).Where(a => a.X >= 0 && a.Y >= 0 && a.X < Baskin.N && a.Y < Baskin.N
+                    && Baskin.CellAt(B, a.X, a.Y).T == "floor" && Baskin.CellAt(B, a.X, a.Y).O == null && Baskin.UnitAt(B, a.X, a.Y) == null).ToList();
+                if (free.Count >= 2) { f = b; side = free[0]; other = free[1]; break; }
+            }
+            Assert.IsNotNull(f, "iki boş komşusu olan varil");
+            var T = K.Team(src, "tek");
+            K.Put(T, side.Value.X, side.Value.Y);
+            var m = K.AddMachine(src, "bakim", other.Value.X, other.Value.Y);
+            src.ClearHover();
+            yield return K.Settle(src, "kurulum");
+            yield return HoverCard(src, f.X, f.Y);
+            Assert.IsTrue(Row(src.Current.HoverCard, "Vurulursa bir tur sonra patlar: dört yanına 1 hasar"), "hover: " + Rows(src.Current.HoverCard));
+            src.ClearHover();
+            src.Select(K.Letter(T));
+            yield return BoardPlayKit.PressKey(Key.Q);
+            Assert.IsTrue(src.Armed, "gerçek Q sabotajı kurar");
+            K.ClickTile(f.X, f.Y);
+            yield return K.Settle(src, "tutuşma");
+            Assert.AreEqual(B.Turn + 1, f.Due, "varil tutuştu");
+            Assert.AreEqual("varil", Baskin.CellAt(B, f.X, f.Y).O?.K, "varil kırılmadı");
+            Assert.Greater(board.HazardShownCount("barrel_hot"), 0, "tutuşmuş varil çizili");
+            Assert.Greater(board.HazardShownCount("barrel_blast"), 0, "patlama alanı çizili");
+            yield return BoardPlayKit.Frames(4);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/barrel_lit.png"));
+            yield return BoardPlayKit.Frames(3);
+            int mhp = m.Hp;
+            yield return K.EndTurnConfirmed(src);
+            Assert.AreEqual("varil", Baskin.CellAt(B, f.X, f.Y).O?.K, "aynı evrede patlamaz");
+            // Makine ve uzman komşu karelerinde kalır (test kurulumu): bir tur sonra patlama
+            m.X = other.Value.X; m.Y = other.Value.Y; m.Intent = null;
+            K.Put(T, side.Value.X, side.Value.Y);
+            mhp = m.Hp;
+            src.ClearHover();
+            yield return K.Settle(src, "patlama öncesi");
+            yield return K.EndTurnConfirmed(src);
+            Assert.IsNull(Baskin.CellAt(B, f.X, f.Y).O, "varil patladı");
+            Assert.AreEqual(mhp - 1, m.Hp, "komşu makine 1 hasar");
+            yield return BoardPlayKit.Frames(4);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/barrel_blast.png"));
+            yield return BoardPlayKit.Frames(3);
+        }
+
+        /// <summary>
+        /// Bina şartları üçüncü aşama (§B.9): CAIRN'in döküm oluğu. Fişte bina "Bakır izabe tesisi", OLAY "Döküm oluğu"; ara odada oluk
+        /// kareleri çizili; hover kuralı yazar; olukta turunu bitiren Teknisyen gerçek Enter'la 1 hasar alır. Ekran görüntüsü Temp/trough.png.
+        /// </summary>
+        [UnityTest, Timeout(480000)]
+        public IEnumerator Trough_WingPlayedFromSlip_BurnsWhoStays()
+        {
+            yield return OrderFromSlip("af", "Bakır izabe tesisi", "Döküm oluğu");
+            var src = K.Live;
+            var board = K.Board;
+            Assert.AreEqual("oluk", Sim.S.Raid.Params.Event);
+            yield return K.ThroughGate(src);
+            var B = src.State;
+            Assert.AreEqual("oluk", B.Ev?.Id);
+            yield return K.Settle(src, "ara oda");
+            K.Calm(src);
+            var melt = new List<(int x, int y)>();
+            for (int y = 0; y < Baskin.N; y++) for (int x = 0; x < Baskin.N; x++) if (Baskin.CellAt(B, x, y).Melt) melt.Add((x, y));
+            Assert.GreaterOrEqual(melt.Count, 3, "oluk");
+            Assert.AreEqual(2 * melt.Count, board.HazardShownCount("melt"), "her oluk karesi çizili (dolgu ve kenar)");
+            var T = K.Team(src, "tek");
+            K.Put(T, melt[0].x, melt[0].y);
+            int hp = T.Hp + T.Armor;   // zırh plakası ilk hasarı karşılar
+            src.ClearHover();
+            yield return K.Settle(src, "uzman olukta");
+            yield return HoverCard(src, melt[1].x, melt[1].y);
+            Assert.IsTrue(Row(src.Current.HoverCard, FacilityConditionText.PlanTrough), "hover: " + Rows(src.Current.HoverCard));
+            src.ClearHover();
+            yield return BoardPlayKit.Frames(4);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/trough.png"));
+            yield return BoardPlayKit.Frames(3);
+            yield return K.EndTurnConfirmed(src);
+            Assert.AreEqual(hp - 1, T.Hp + T.Armor, "olukta turunu bitiren 1 hasar (plaka ya da can)");
+        }
+
+        /// <summary>
+        /// Bina şartları üçüncü aşama (§B.9): QUORUM'un su basmış bölmesi. Fişte bina "Denizaltı", OLAY "Su basmış bölme"; ara odada su
+        /// kareleri çizili; hover kuralı yazar; suda duran Teknisyen seçilince gerçek Q yeteneği kurmaz, kart nedeni "suda: eylem yok";
+        /// kuru kareye yürüyünce Q kurulur. Ekran görüntüsü Temp/flood.png.
+        /// </summary>
+        [UnityTest, Timeout(480000)]
+        public IEnumerator Flood_WingPlayedFromSlip_NoActionInWater()
+        {
+            yield return OrderFromSlip("eeu", "Denizaltı", "Su basmış bölme");
+            var src = K.Live;
+            var board = K.Board;
+            Assert.AreEqual("bolme", Sim.S.Raid.Params.Event);
+            yield return K.ThroughGate(src);
+            var B = src.State;
+            Assert.AreEqual("bolme", B.Ev?.Id);
+            yield return K.Settle(src, "ara oda");
+            K.Calm(src);
+            var wet = new List<(int x, int y)>();
+            for (int y = 0; y < Baskin.N; y++) for (int x = 0; x < Baskin.N; x++) if (Baskin.CellAt(B, x, y).Flood) wet.Add((x, y));
+            Assert.GreaterOrEqual(wet.Count, 4, "havuz");
+            Assert.AreEqual(2 * wet.Count, board.HazardShownCount("flood"), "her su karesi çizili (dolgu ve dalga)");
+            var T = K.Team(src, "tek");
+            K.Put(T, wet[0].x, wet[0].y);
+            src.ClearHover();
+            yield return K.Settle(src, "uzman suda");
+            yield return HoverCard(src, wet[0].x, wet[0].y);
+            src.ClearHover();
+            src.Select(K.Letter(T));
+            Assert.AreEqual(K.Letter(T), src.Selected);
+            Assert.IsFalse(Baskin.CanAct(B, T), "suda eylem yok");
+            yield return BoardPlayKit.PressKey(Key.Q);
+            Assert.IsFalse(src.Armed, "gerçek Q suda yeteneği kurmaz");
+            Assert.IsTrue(src.Current.Effects != null && src.Current.Effects.Contains("Suda eylem yok"), "alt düğme: suda eylem yok");
+            yield return BoardPlayKit.Frames(4);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/flood.png"));
+            yield return BoardPlayKit.Frames(3);
+            // Kuru komşuya yürüyünce yetenek açılır
+            var dry = Baskin.Reachable(B, T).FirstOrDefault(p => !Baskin.CellAt(B, p.X, p.Y).Flood);
+            K.ClickTile(dry.X, dry.Y);
+            yield return K.Settle(src, "kuru kareye yürüdü");
+            Assert.IsFalse(Baskin.CellAt(B, T.X, T.Y).Flood, "kuru karede");
+            Assert.IsTrue(Baskin.CanAct(B, T), "kuru karede eylem açık");
+        }
+
+        /// <summary>
+        /// Bina şartları dördüncü aşama (§B.9): HEADWATER'ın kereste yığınları. Fişte bina "Kereste fabrikası", OLAY "Yangın"; ara odada
+        /// yığınlar çizili; hover kuralı yazar; Teknisyen'in gerçek Q sabotajı yığını tutuşturmaz (ateş değil); yığına bitişik dronun atışı
+        /// gerçek Enter'la tutuşturur, bir tur sonra yığın yanar. Ekran görüntüleri Temp/lumber_lit.png ve Temp/lumber_burnt.png.
+        /// </summary>
+        [UnityTest, Timeout(480000)]
+        public IEnumerator Lumber_WingPlayedFromSlip_ShotLightsThenBurns()
+        {
+            yield return OrderFromSlip("sa", "Kereste fabrikası", "Yangın");
+            var src = K.Live;
+            var board = K.Board;
+            Assert.AreEqual("kereste", Sim.S.Raid.Params.Event);
+            yield return K.ThroughGate(src);
+            var B = src.State;
+            Assert.AreEqual("kereste", B.Ev?.Id);
+            yield return K.Settle(src, "ara oda");
+            K.Calm(src);
+            var piles = B.Ev.Fuses.ToList();
+            Assert.GreaterOrEqual(piles.Count, 1, "yığın");
+            Assert.AreEqual(piles.Count, board.HazardShownCount("lumber"), "her yığın çizili (kesik çerçeve)");
+            Baskin.Fuse f = null; Baskin.Pt side = default, gun = default; int dir = -1;
+            foreach (var pile in piles)
+            {
+                var free = Enumerable.Range(0, 4).Select(i => (i, new Baskin.Pt(pile.X - Baskin.Dirs[i][0], pile.Y - Baskin.Dirs[i][1])))
+                    .Where(t => t.Item2.X >= 0 && t.Item2.Y >= 0 && t.Item2.X < Baskin.N && t.Item2.Y < Baskin.N && Baskin.CellAt(B, t.Item2.X, t.Item2.Y).T == "floor"
+                        && Baskin.CellAt(B, t.Item2.X, t.Item2.Y).O == null && Baskin.UnitAt(B, t.Item2.X, t.Item2.Y) == null).ToList();
+                if (free.Count >= 2) { f = pile; dir = free[0].i; gun = free[0].Item2; side = free[1].Item2; break; }
+            }
+            Assert.IsNotNull(f, "iki boş komşusu olan yığın");
+            var T = K.Team(src, "tek");
+            K.Put(T, side.X, side.Y);
+            src.ClearHover();
+            yield return K.Settle(src, "kurulum");
+            yield return HoverCard(src, f.X, f.Y);
+            Assert.IsTrue(Row(src.Current.HoverCard, "Atış, alev ya da patlama değerse bir tur sonra yanar; başka darbe işlemez"), "hover: " + Rows(src.Current.HoverCard));
+            src.ClearHover();
+            src.Select(K.Letter(T));
+            yield return BoardPlayKit.PressKey(Key.Q);
+            Assert.IsTrue(src.Armed, "gerçek Q sabotajı kurar");
+            K.ClickTile(f.X, f.Y);
+            yield return K.Settle(src, "sabotaj");
+            Assert.AreEqual(0, f.Due, "sabotaj ateş değil");
+            Assert.AreEqual("kereste", Baskin.CellAt(B, f.X, f.Y).O?.K, "yığın yerinde");
+            // Yığına bitişik dron yığına doğru ateş eder (test kurulumu)
+            var d = K.AddMachine(src, "dron", gun.X, gun.Y);
+            d.Order = 1;
+            d.Intent = new Baskin.Intent { Kind = "shoot", Dir = dir };
+            yield return K.Settle(src, "dron");
+            int turn = B.Turn;
+            yield return K.EndTurnConfirmed(src);
+            Assert.AreEqual(turn + 1, f.Due, "atış yığını tutuşturdu");
+            Assert.AreEqual("kereste", Baskin.CellAt(B, f.X, f.Y).O?.K, "aynı evrede yanmaz");
+            Assert.Greater(board.HazardShownCount("lumber_lit"), 0, "tutuşmuş yığın çizili");
+            yield return BoardPlayKit.Frames(4);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/lumber_lit.png"));
+            yield return BoardPlayKit.Frames(3);
+            src.ClearHover();
+            yield return K.Settle(src, "yanma öncesi");
+            yield return K.EndTurnConfirmed(src);
+            Assert.IsNull(Baskin.CellAt(B, f.X, f.Y).O, "yığın yandı");
+            Assert.IsFalse(board.RubbleAt(f.X, f.Y), "yanan yığının yerine enkaz yok");
+            Assert.AreEqual(0, board.HazardShownCount("lumber_lit"), "yanan yığının işareti kalktı");
+            Assert.AreEqual(B.Ev.Fuses.Count(z => z.Due == 0 || z.Due >= B.MaxTurns), board.HazardShownCount("lumber"), "kalan yığınlar çizili");
+            yield return BoardPlayKit.Frames(4);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/lumber_burnt.png"));
+            yield return BoardPlayKit.Frames(3);
+        }
+
+        /// <summary>
+        /// Bina şartları dördüncü aşama (§B.9): BOREALIS'in soğuk koridoru. Fişte bina "Kutup veri merkezi", OLAY "Soğuk koridor"; ara
+        /// odada koridor kareleri çizili; hover kuralı yazar; koridordaki makineye gerçek Q sabotajı 1 fazla vurur. Ekran görüntüsü
+        /// Temp/cold_aisle.png.
+        /// </summary>
+        [UnityTest, Timeout(480000)]
+        public IEnumerator ColdAisle_WingPlayedFromSlip_HitLandsHarder()
+        {
+            yield return OrderFromSlip("ru", "Kutup veri merkezi", "Soğuk koridor");
+            var src = K.Live;
+            var board = K.Board;
+            Assert.AreEqual("koridor", Sim.S.Raid.Params.Event);
+            yield return K.ThroughGate(src);
+            var B = src.State;
+            Assert.AreEqual("koridor", B.Ev?.Id);
+            yield return K.Settle(src, "ara oda");
+            K.Calm(src);
+            var cold = new List<(int x, int y)>();
+            for (int y = 0; y < Baskin.N; y++) for (int x = 0; x < Baskin.N; x++) if (Baskin.CellAt(B, x, y).Cold) cold.Add((x, y));
+            Assert.GreaterOrEqual(cold.Count, 3, "koridor");
+            Assert.AreEqual(2 * cold.Count, board.HazardShownCount("cold"), "her koridor karesi çizili (dolgu ve çizgi)");
+            (int x, int y) at = default, side = default;
+            bool found = false;
+            foreach (var c in cold)
+            {
+                foreach (var dv in Baskin.Dirs)
+                {
+                    int sx = c.x + dv[0], sy = c.y + dv[1];
+                    if (sx < 0 || sy < 0 || sx >= Baskin.N || sy >= Baskin.N) continue;
+                    var cell = Baskin.CellAt(B, sx, sy);
+                    // Sabotaj makineyi uzmanın tersine iter: o kare boş zemin olmalı (çarpışma hasarı karışmasın)
+                    int px = c.x - dv[0], py = c.y - dv[1];
+                    bool pushFree = px >= 0 && py >= 0 && px < Baskin.N && py < Baskin.N && Baskin.CellAt(B, px, py).T == "floor"
+                        && Baskin.CellAt(B, px, py).O == null && Baskin.UnitAt(B, px, py) == null;
+                    if (cell.T == "floor" && cell.O == null && Baskin.UnitAt(B, sx, sy) == null && Baskin.UnitAt(B, c.x, c.y) == null && pushFree) { at = c; side = (sx, sy); found = true; break; }
+                }
+                if (found) break;
+            }
+            Assert.IsTrue(found, "koridor karesi, boş komşusu ve itmenin boş karesi");
+            var T = K.Team(src, "tek");
+            K.Put(T, side.x, side.y);
+            var m = K.AddMachine(src, "bakim", at.x, at.y);
+            m.Hp = m.Max = 5;
+            m.Armor = 0;
+            src.ClearHover();
+            yield return K.Settle(src, "kurulum");
+            yield return HoverCard(src, at.x, at.y);
+            Assert.IsTrue(Row(src.Current.HoverCard, FacilityConditionText.PlanColdAisle), "hover: " + Rows(src.Current.HoverCard));
+            src.ClearHover();
+            src.Select(K.Letter(T));
+            yield return BoardPlayKit.PressKey(Key.Q);
+            Assert.IsTrue(src.Armed, "gerçek Q sabotajı kurar");
+            K.ClickTile(at.x, at.y);
+            yield return K.Settle(src, "sabotaj");
+            Assert.AreEqual(5 - (System.Math.Max(1, T.Power) + 1), m.Hp, "koridorda darbe 1 fazla");
+            yield return BoardPlayKit.Frames(4);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/cold_aisle.png"));
+            yield return BoardPlayKit.Frames(3);
+        }
+
+        /// <summary>
+        /// Bina şartları beşinci aşama (§B.9): TESSEL'in konteyner limanı. Fişte OLAY "İstif"; şeritte 2. tur "VİNÇ"; konteyner ve iniş
+        /// yeri çizili; konteynerin kartı "Konteyner" (dinamit işlemez). Taşıma turunda Teknisyen iniş yerinde: iniş yeri ve itme oku çizili,
+        /// hover kuralı yazar; tur sonunda Teknisyen 1 hasar alır ve gidiş yönünde bir kare itilir, konteyner iner. İtme karesi kapalıysa
+        /// (duvar ya da kenar) vinç bekler. Ekran görüntüsü Temp/stack_*.png.
+        /// </summary>
+        [UnityTest, Timeout(480000)]
+        public IEnumerator Stack_WingPlayedFromSlip_CranePushesOnLanding()
+        {
+            yield return OrderFromSlip("jk", "Konteyner limanı", "İstif");
+            var src = K.Live;
+            var board = K.Board;
+            Assert.AreEqual("istif", Sim.S.Raid.Params.Event);
+            yield return K.ThroughGate(src);
+            var B = src.State;
+            Assert.AreEqual(2, B.Room.Index);
+            Assert.AreEqual("istif", B.Ev?.Id);
+            Assert.AreEqual("VİNÇ", src.Current.TurnEvents[2], "şeritte taşıma turu");
+            yield return K.Settle(src, "ara oda");
+            K.Calm(src);
+            var from = B.Ev.Mode == 0 ? B.Ev.P : B.Ev.Q;
+            var land = B.Ev.Mode == 0 ? B.Ev.Q : B.Ev.P;
+            int dx = System.Math.Sign(land.X - from.X), dy = System.Math.Sign(land.Y - from.Y);
+            int px = land.X + dx, py = land.Y + dy;
+            Assert.IsTrue(Baskin.IsContainer(B, from.X, from.Y), "konteyner kalkış yerinde");
+            Assert.Greater(board.HazardShownCount("crane_spot"), 0, "iniş yeri çizili");
+            src.ClearHover();
+            yield return HoverCard(src, from.X, from.Y);
+            Assert.AreEqual(FacilityConditionText.ContainerTitle, src.Current.HoverCard?.Title, "kart: " + Rows(src.Current.HoverCard));
+            Assert.IsTrue(Row(src.Current.HoverCard, "Geçilmez; atışı durdurur; dinamit işlemez"), "hover: " + Rows(src.Current.HoverCard));
+            src.ClearHover();
+            yield return K.EndTurnConfirmed(src);
+            Assert.AreEqual(2, B.Turn);
+            K.Calm(src);
+            var T = K.Team(src, "tek");
+            bool inBoard = px >= 0 && py >= 0 && px < Baskin.N && py < Baskin.N;
+            bool open = inBoard && Baskin.CellAt(B, px, py).T != "wall" && Baskin.CellAt(B, px, py).O == null
+                && Baskin.CellAt(B, px, py).Door == 0 && Baskin.CellAt(B, px, py).Vent == 0;
+            foreach (var u in K.Standing(B))
+                if (u != T && (u.X == land.X && u.Y == land.Y || u.X == px && u.Y == py)) K.Put(u, land.X == 0 && land.Y == 0 ? 1 : 0, 0);
+            K.Put(T, land.X, land.Y);
+            T.Armor = 0;
+            int hp = T.Hp;
+            src.ClearHover();
+            yield return K.Settle(src, "taşıma turu");
+            Assert.Greater(board.HazardShownCount(open ? "crane_land" : "crane_wait"), 0, "iniş yeri bu turun işaretiyle");
+            Assert.Greater(board.HazardShownCount("shove"), 0, "itme oku çizili");
+            yield return HoverCard(src, land.X, land.Y);
+            string row = open ? "Bu tur sonunda konteyner buraya iner: duran 1 hasar alır ve itilir" : "Bu tur vinç bekler: iniş yeri kapalı ya da duran itilemez";
+            Assert.IsTrue(Row(src.Current.HoverCard, row), "hover: " + Rows(src.Current.HoverCard));
+            src.ClearHover();
+            yield return BoardPlayKit.Frames(4);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/stack_before.png"));
+            yield return BoardPlayKit.Frames(3);
+            yield return K.EndTurnConfirmed(src);
+            Assert.AreEqual(hp - 1, T.Hp, "konteyner 1 hasar verdi");
+            if (open)
+            {
+                Assert.AreEqual((px, py), (T.X, T.Y), "Teknisyen gidiş yönünde itildi");
+                Assert.AreEqual("wall", Baskin.CellAt(B, land.X, land.Y).T, "konteyner indi");
+                Assert.AreEqual("floor", Baskin.CellAt(B, from.X, from.Y).T);
+            }
+            else
+            {
+                Assert.AreEqual((land.X, land.Y), (T.X, T.Y), "itilemedi");
+                Assert.AreEqual("wall", Baskin.CellAt(B, from.X, from.Y).T, "vinç bekledi");
+            }
+            yield return BoardPlayKit.Frames(4);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/stack_after.png"));
+            yield return BoardPlayKit.Frames(3);
+        }
+
         [UnityTest, Timeout(480000)]
         public IEnumerator Katar_WingPlayedFromSlip_FallDetachFollow()
         {

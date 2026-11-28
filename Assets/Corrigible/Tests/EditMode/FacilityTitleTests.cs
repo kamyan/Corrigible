@@ -167,7 +167,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(1, person.Deeds[0]);
             Assert.AreEqual(FacilityTitle.Marksman, person.Titles);
             Assert.AreEqual(person.Titles, sim.S.RaidLog.Last().LiberationReward.Squad[0].NewTitles);
-            Assert.AreEqual("f10", sim.Record.facility);
+            Assert.AreEqual("f15", sim.Record.facility);
             var replay = Replay.Restore(sim.Record);
             CollectionAssert.AreEqual(person.Deeds, replay.Board.Person(id).Deeds);
             Assert.AreEqual(person.Titles, replay.Board.Person(id).Titles);

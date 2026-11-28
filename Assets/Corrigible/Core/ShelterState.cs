@@ -56,11 +56,11 @@ namespace Corrigible.Core
         public int EmergencyDoorShift = -1;
         /// <summary>Harekât boyunca görülen en düşük güven (zaferin tonu).</summary>
         public int MinTrust;
-        /// <summary>Son şalterin çeşidi ("cekilme" | "tahliye") ve nedenleri ("konum", "kadro", "aclik", "guven"); çekilmediyse boş.</summary>
-        public string SwitchKind;
-        public List<string> SwitchReasons = new List<string>();
-        /// <summary>Şalterin çekildiği gün (<c>S.Day</c>, 0 tabanlı); oyuncunun gördüğü vardiya bunun bir fazlasıdır. Çekilmediyse −1.</summary>
+        /// <summary>Son şalterin çekildiği gün (<c>S.Day</c>, 0 tabanlı; Mars finali açıldı); oyuncunun gördüğü vardiya bunun bir
+        /// fazlasıdır. Çekilmediyse −1.</summary>
         public int SwitchShift = -1;
+        /// <summary>Şalterin çekildiği andaki İFŞA (zaferin İFŞA ölçütü; final her vardiya artırır).</summary>
+        public int SwitchExposure;
 
         public ShelterRoomState Room(string id) => Rooms.Find(r => r.Id == id);
     }

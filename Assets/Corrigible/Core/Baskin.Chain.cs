@@ -12,7 +12,7 @@ namespace Corrigible.Core
     public static partial class Baskin
     {
         /// <summary>Olay nesneleri (şartın parçası ya da ürünü): oda raporuna yazılmaz, dönüşte plandan kurulur.</summary>
-        public static bool IsEventObject(string k) => k == "tup" || k == "kol" || k == "enkaz";
+        public static bool IsEventObject(string k) => k == "tup" || k == "kol" || k == "enkaz" || k == "varil" || k == "kereste";
 
         /// <summary>Kapı kareleri: kaçıştan önce ileri geçit (G, A; H'de boş), kaçışta batı girişi. Örnek tahtada boş.</summary>
         public static IReadOnlyList<Pt> GateTiles(BState B) =>
@@ -161,10 +161,16 @@ namespace Corrigible.Core
                     if (c.O != null) { if (IsEventObject(c.O.K)) c.O.Hp = c.O.Max = 1; else c.O = null; }
                     B.Cells[y, x] = c;
                 }
+            // §B.9 istif: konteyner plandaki başlangıç yerine döner; rapordaki nesne (kalas, tel, hurda) o karedeyse konmaz (konteyner
+            // yıkılmaz, moloz olmaz)
             foreach (var o in f.Objects)
-                if (Inb(o.X, o.Y)) CellAt(B, o.X, o.Y).O = new Obj { K = o.K, Hp = o.Hp, Max = o.Max, MachineBuilt = o.MachineBuilt };
+                if (Inb(o.X, o.Y) && !(ev?.Id == "istif" && src[o.Y, o.X].T == "wall" && src[o.Y, o.X].Shelf))
+                    CellAt(B, o.X, o.Y).O = new Obj { K = o.K, Hp = o.Hp, Max = o.Max, MachineBuilt = o.MachineBuilt };
             B.Exits = new List<Pt>(room.West);
             B.Ev = ev?.Clone();
+            // §B.9 varil: rapordan gelen nesne (tel, kalas, hurda) patlamış varilin karesine konmuşsa o varilin fitili düşer
+            // Varil ve kereste: rapordan gelen tel, kalas ya da hurda yanmış/patlamış nesnenin karesine konmuşsa fitil düşer (nesne kimliği = olay kimliği)
+            if (B.Ev != null && (B.Ev.Id == "varil" || B.Ev.Id == "kereste")) B.Ev.Fuses.RemoveAll(fz => CellAt(B, fz.X, fz.Y).O?.K != B.Ev.Id);
             // Yıkılan duvarlar kalıcı; raf rayındaki moloz rafı durdurur (ShelfBroken'ın etkisi, satırsız)
             foreach (int k in f.Rubble)
             {

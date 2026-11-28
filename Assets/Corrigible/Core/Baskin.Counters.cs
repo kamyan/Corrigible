@@ -119,7 +119,7 @@ namespace Corrigible.Core
             {
                 if (!OnBoard(u)) continue;
                 if (IsSpecialist(u) && u.AmbushDir >= 0) foreach (var p in AmbushLine(B, u)) Add(p);
-                if (IsGadget(u) && u.Type == "taret" && u.Dir >= 0)
+                if (IsGadget(u) && u.Type == "taret" && u.Dir >= 0 && !InFlood(B, u.X, u.Y))
                 {
                     var d = Dirs[u.Dir];
                     for (int k = 1; k <= B.Moves.TurretRange; k++)
@@ -247,7 +247,7 @@ namespace Corrigible.Core
                 {
                     var c = work[t.Y, t.X];
                     if (c.T != "floor" || c.O != null || c.Door != 0 || c.Vent != 0 || c.Shutter || c.Crate || c.Shelf) continue;
-                    if (c.Oil || c.Gas || c.Cloud || c.Crack || c.Phase != 0 || excluded.Contains(Key(t)) || reserved.Contains(Key(t))) continue;
+                    if (c.Oil || c.Gas || c.Cloud || c.Crack || c.Phase != 0 || c.Belt != 0 || c.Melt || c.Flood || c.Cold || excluded.Contains(Key(t)) || reserved.Contains(Key(t))) continue;
                     if (room.West.Any(w => Dist(w, t) < 3)) continue;
                     // Sürüm 10: kopya dolabının dibine konmaz (dar odada dolabın tek uyanma karesini kapatıyordu; çekim sayısı değişirdi)
                     if (Dirs.Any(d => Inb(t.X + d[0], t.Y + d[1]) && work[t.Y + d[1], t.X + d[0]].O?.K == "spawner")) continue;

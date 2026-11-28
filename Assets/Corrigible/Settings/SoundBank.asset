@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dd6dc4dfa93b2412ba7c4498f74f21de, type: 3}
   m_Name: SoundBank
   m_EditorClassIdentifier: Corrigible.Game::Corrigible.Game.Audio.SoundBank
-  drone: {fileID: 8300000, guid: 7e59d50de6dfc4e7f91e9416224a35b2, type: 3}
-  warm: {fileID: 8300000, guid: 551dc1150de9e4d6f99f2646272217b6, type: 3}
+  drone: {fileID: 8300000, guid: 783593d28fc9ad249a107fb0e0d10b61, type: 3}
+  warm: {fileID: 8300000, guid: 783593d28fc9ad249a107fb0e0d10b61, type: 3}
   grit: {fileID: 8300000, guid: c58a7b12c37094d6db175465efff0aab, type: 3}
-  alarm: {fileID: 8300000, guid: 673a3ef0702a94f8397d7bbe3c863a5d, type: 3}
+  alarm: {fileID: 8300000, guid: 92d9ca7f7b47f634a82e5c0170668bfb, type: 3}
   cues:
   - cue: 0
     clip: {fileID: 8300000, guid: 24a1ecf42ff4f4d87ada8261fb1800ae, type: 3}
@@ -134,12 +134,12 @@ MonoBehaviour:
     volume: 0.6
     pitchJitter: 0.05
   - cue: 57
-    clip: {fileID: 8300000, guid: 414d031482afa49d1b7dac767eb97872, type: 3}
-    volume: 0.6
+    clip: {fileID: 8300000, guid: 0e4d88c128b654345917f3f8cd69431a, type: 3}
+    volume: 1
     pitchJitter: 0.05
   - cue: 58
-    clip: {fileID: 8300000, guid: 87d007a400e6048e58026702ea97809e, type: 3}
-    volume: 0.5
+    clip: {fileID: 8300000, guid: a63d4d7ccda9d1a418ee994bae7215b8, type: 3}
+    volume: 1
     pitchJitter: 0.06
   - cue: 59
     clip: {fileID: 8300000, guid: 7fb240bcc980949788a394457cc3afe8, type: 3}
@@ -262,11 +262,11 @@ MonoBehaviour:
     volume: 0.6
     pitchJitter: 0.04
   - cue: 89
-    clip: {fileID: 8300000, guid: 677ccfdbe3ca540439db99031b66b8e7, type: 3}
-    volume: 0.7
+    clip: {fileID: 8300000, guid: 5879609e18808b14dba2059803f4132e, type: 3}
+    volume: 1
     pitchJitter: 0
   - cue: 90
-    clip: {fileID: 8300000, guid: 7de8bb0cbcfaa44a9ba80af4f501b4ed, type: 3}
+    clip: {fileID: 8300000, guid: 5b9734cff3b34704090857ae6b64867f, type: 3}
     volume: 0.7
     pitchJitter: 0
   - cue: 91
@@ -294,12 +294,12 @@ MonoBehaviour:
     volume: 0.85
     pitchJitter: 0
   - cue: 97
-    clip: {fileID: 8300000, guid: 1936ac0c252bf4412bd9fdd47e83eff7, type: 3}
-    volume: 0.45
+    clip: {fileID: 8300000, guid: 582e0dfba5fb5964bb415bd2592f611c, type: 3}
+    volume: 1
     pitchJitter: 0.06
   - cue: 98
-    clip: {fileID: 8300000, guid: 09355e43a4ecc4ad5a4513dcdb4526de, type: 3}
-    volume: 0.5
+    clip: {fileID: 8300000, guid: 8afd444c06f4f9346a6a35738d10823b, type: 3}
+    volume: 1
     pitchJitter: 0.06
   - cue: 99
     clip: {fileID: 8300000, guid: 03f0a4c3e40af464585fe20c0da69fc2, type: 3}
@@ -310,15 +310,15 @@ MonoBehaviour:
     volume: 0.6
     pitchJitter: 0.03
   - cue: 101
-    clip: {fileID: 8300000, guid: d860b0013bff443569cad4ed06ce52d7, type: 3}
+    clip: {fileID: 8300000, guid: 582e0dfba5fb5964bb415bd2592f611c, type: 3}
     volume: 0.5
     pitchJitter: 0.04
   - cue: 102
-    clip: {fileID: 8300000, guid: ed9a62bbeff314a67b88d6fcf79c36cd, type: 3}
+    clip: {fileID: 8300000, guid: 582e0dfba5fb5964bb415bd2592f611c, type: 3}
     volume: 0.5
     pitchJitter: 0.04
   - cue: 103
-    clip: {fileID: 8300000, guid: 37e58dce5ab854be38945476877d532b, type: 3}
+    clip: {fileID: 8300000, guid: 8afd444c06f4f9346a6a35738d10823b, type: 3}
     volume: 0.45
     pitchJitter: 0.06
   - cue: 104
@@ -334,15 +334,15 @@ MonoBehaviour:
     volume: 0.55
     pitchJitter: 0.05
   - cue: 107
-    clip: {fileID: 8300000, guid: fbc8b58c749664a2791a5941aca36170, type: 3}
+    clip: {fileID: 8300000, guid: 9d825046ac87e8748967fd6b9ff47e94, type: 3}
     volume: 0.6
     pitchJitter: 0.03
   - cue: 108
-    clip: {fileID: 8300000, guid: ff14bea9d25c547e7841c2722c281b5a, type: 3}
+    clip: {fileID: 8300000, guid: 61d31f11a0234354ca6a6668457b9891, type: 3}
     volume: 0.6
     pitchJitter: 0.03
   - cue: 109
-    clip: {fileID: 8300000, guid: ae172a3becdc34cf1bab92e12c24d471, type: 3}
+    clip: {fileID: 8300000, guid: 61d31f11a0234354ca6a6668457b9891, type: 3}
     volume: 0.7
     pitchJitter: 0.04
   - cue: 110
@@ -366,23 +366,23 @@ MonoBehaviour:
     volume: 0.5
     pitchJitter: 0.04
   - cue: 115
-    clip: {fileID: 8300000, guid: 8fd9e3d7a1edc422c983a76b20093905, type: 3}
+    clip: {fileID: 8300000, guid: 8c41a80e6611ea348804b4786535d276, type: 3}
     volume: 0.55
     pitchJitter: 0.02
   - cue: 116
-    clip: {fileID: 8300000, guid: 35173be8389d648db94c72800d9f5afa, type: 3}
-    volume: 0.5
+    clip: {fileID: 8300000, guid: 494c7fc9fff610b4bba279c3db14d721, type: 3}
+    volume: 0.55
     pitchJitter: 0.08
   - cue: 117
-    clip: {fileID: 8300000, guid: 566357ab636c04685a031847ec62acec, type: 3}
+    clip: {fileID: 8300000, guid: 8c41a80e6611ea348804b4786535d276, type: 3}
     volume: 0.55
     pitchJitter: 0.02
   - cue: 118
-    clip: {fileID: 8300000, guid: 5176208702b6745268d944976fafcb9d, type: 3}
+    clip: {fileID: 8300000, guid: 582e0dfba5fb5964bb415bd2592f611c, type: 3}
     volume: 0.45
     pitchJitter: 0.06
   - cue: 119
-    clip: {fileID: 8300000, guid: 6fbe92367f17a48e4bbe4075306b1ccd, type: 3}
+    clip: {fileID: 8300000, guid: 8afd444c06f4f9346a6a35738d10823b, type: 3}
     volume: 0.5
     pitchJitter: 0.05
   - cue: 120
@@ -489,10 +489,10 @@ MonoBehaviour:
     details: []
     detailVolume: 0.45
     detailGap: {x: 7, y: 15}
-  musicVolume: 0.55
-  sfxVolume: 0.8
-  gritVolume: 0.35
-  raidDuck: 0.3
+  musicVolume: 0.04
+  sfxVolume: 0.472
+  gritVolume: 0.378
+  raidDuck: 0.303
   pausedCutoff: 900
   fieldThroughRadio: 1
   radioLowCut: 450

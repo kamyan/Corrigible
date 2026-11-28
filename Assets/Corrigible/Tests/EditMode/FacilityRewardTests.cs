@@ -188,15 +188,17 @@ namespace Corrigible.Tests
         }
 
         [Test]
-        public void Reward_NoneOnVictory()
+        public void Reward_AtTwelveRegions_GameGoesOn()
         {
+            // Mars finali: kartlı oyunda 12/12 oyunu bitirmez; on ikinci bölgenin ödülü seçilir ve son şalteri bekletir
             var sim = NewSim();
             foreach (var area in sim.S.Liberation.Regions.Where(r => r.Id != "weu"))
                 foreach (var s in area.Sectors) s.Captured = true;
             CompleteRegion(sim);
-            Assert.AreEqual("silme", sim.S.Ending);
-            Assert.AreEqual("", sim.Facility.PendingReward, "zaferde seçim kurulmaz");
-            Assert.IsNull(sim.S.RaidLog.Last().LiberationReward.ServerReward);
+            Assert.IsNull(sim.S.Ending);
+            Assert.AreEqual("weu", sim.Facility.PendingReward, "on ikinci bölgede de seçim kurulur");
+            Assert.AreEqual("weu", sim.S.RaidLog.Last().LiberationReward.ServerReward);
+            Assert.AreEqual(Loc.T("Önce sunucu ödülünü seç: tarif ya da kazanım."), sim.LastSwitchCheck());
         }
 
         [Test]
@@ -282,8 +284,23 @@ namespace Corrigible.Tests
         public void Fingerprint_F8_RejectsEarlierFacilityGenerators()
         {
             var on = Simulation.NewGame(79, Bal());
-            Assert.AreEqual("f10", on.Record.facility, "aşama 17: sahadaki sızmacı (varsayılan açık; saha kapalıyken f8, aşama 14)");
-            Assert.AreEqual(10, FacilityMaps.GeneratorVersion);
+            Assert.AreEqual("f15", on.Record.facility, "aşama 17: sahadaki sızmacı (varsayılan açık; saha kapalıyken f8, aşama 14)");
+            Assert.AreEqual(15, FacilityMaps.GeneratorVersion);
+            on.Record.facility = "f14";
+            Assert.IsFalse(Replay.MapMatches(on.Record), "bina şartları dördüncü aşamasının tesis kaydı (f14; istiften önce) yüklenmez");
+            Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
+            on.Record.facility = "f13";
+            Assert.IsFalse(Replay.MapMatches(on.Record), "bina şartları üçüncü aşamasının tesis kaydı (f13; kereste ve koridordan önce) yüklenmez");
+            Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
+            on.Record.facility = "f12";
+            Assert.IsFalse(Replay.MapMatches(on.Record), "bina şartları ikinci aşamasının tesis kaydı (f12; oluk ve sudan önce) yüklenmez");
+            Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
+            on.Record.facility = "f11";
+            Assert.IsFalse(Replay.MapMatches(on.Record), "bina şartları ilk aşamasının tesis kaydı (f11; kabin ve varilden önce) yüklenmez");
+            Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
+            on.Record.facility = "f10";
+            Assert.IsFalse(Replay.MapMatches(on.Record), "simetrik geçit aşamasının tesis kaydı (f10; robot kol ve yürüyen yoldan önce) yüklenmez");
+            Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
             on.Record.facility = "f9";
             Assert.IsFalse(Replay.MapMatches(on.Record), "sahadaki sızmacı aşamasının tesis kaydı (f9; sürüm 10'dan önce) yüklenmez");
             Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
@@ -296,7 +313,7 @@ namespace Corrigible.Tests
             on.Record.facility = "f5";
             Assert.IsFalse(Replay.MapMatches(on.Record), "aşama 11'in tesis kaydı (f5) yüklenmez");
             Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
-            Assert.AreEqual(22, GameRecord.CurrentVersion, "22: görevde iyileşme; 21: tek kip; 20 (aşama 13): g5 paket yerleşimi");
+            Assert.AreEqual(23, GameRecord.CurrentVersion, "23: Mars finali; 22: görevde iyileşme; 21: tek kip; 20 (aşama 13): g5 paket yerleşimi");
             on.Record.facility = "f4";
             Assert.IsFalse(Replay.MapMatches(on.Record), "aşama 10'un tesis kaydı (f4) yüklenmez");
             Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
@@ -306,7 +323,7 @@ namespace Corrigible.Tests
             on.Record.facility = "f2";
             Assert.IsFalse(Replay.MapMatches(on.Record), "aşama 6'nın tesis kaydı (f2) yüklenmez");
             Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
-            Assert.AreEqual("f10", Simulation.NewGame(79, new Balance()).Record.facility, "varsayılan denge de tesis izi taşır (tek kip)");
+            Assert.AreEqual("f15", Simulation.NewGame(79, new Balance()).Record.facility, "varsayılan denge de tesis izi taşır (tek kip)");
         }
 
         // ---------- Kazanımlar ----------

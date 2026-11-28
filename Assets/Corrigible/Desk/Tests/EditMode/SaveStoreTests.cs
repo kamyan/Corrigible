@@ -131,7 +131,7 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Load_RejectsVersion20()
         {
-            Assert.AreEqual(22, GameRecord.CurrentVersion);
+            Assert.AreEqual(23, GameRecord.CurrentVersion);
             var sim = NewGame();
             Close(sim);
             sim.Record.day = sim.S.Day;

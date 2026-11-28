@@ -258,11 +258,10 @@ namespace Corrigible.Desk
             actionLabel.text = d.Action;
         }
 
-        /// <summary>Damga mürekkebi: kazanınca yeşil, düzenli çekilmede mavi, kayıpta (tahliye dahil) kırmızı.</summary>
+        /// <summary>Damga mürekkebi: kazanınca yeşil, kayıpta kırmızı.</summary>
         public static string StampInk(FinalOutcome outcome) => outcome switch
         {
             FinalOutcome.Won => "report.positive",
-            FinalOutcome.Withdrawn => "report.withdrawn",
             _ => "report.counterAttackLine",
         };
 
@@ -285,9 +284,9 @@ namespace Corrigible.Desk
                 criteria[i].label.text = c.Label;
                 criteria[i].value.text = string.IsNullOrEmpty(c.Limit) ? c.Value : Loc.F("{0}  ({1})", c.Value, c.Limit);
                 criteria[i].verdict.text = c.Verdict ?? "";
-                // Düzenli çekilmede hüküm nötr; tahliye nedeni ve tutmayan ölçüt kırmızı, tutan yeşil
+                // Uyarı ve tutmayan ölçüt kırmızı, tutan yeşil, öbürü nötr
                 string key = c.Alert || c.Met == false ? "report.criteria.missInk"
-                    : c.Met == true && d.Outcome != FinalOutcome.Withdrawn ? "report.criteria.metInk" : "report.criteria.neutralInk";
+                    : c.Met == true ? "report.criteria.metInk" : "report.criteria.neutralInk";
                 criteria[i].verdict.color = T.ColorOf(key);
                 criteria[i].label.color = criteria[i].value.color = c.Alert ? T.ColorOf("report.criteria.missInk") : T.ColorOf("ink");
             }

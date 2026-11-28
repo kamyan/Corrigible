@@ -7,10 +7,9 @@ namespace Corrigible.Desk
     /// <summary>
     /// Son şalterin gerekçe plakası (KOS aşama 6): pirinç plakanın iki satırı ve üzerine gelme satırı. İlk satır şalterin adı
     /// ("SON ŞALTER" / "LAST SWITCH"; oyunun adı olan "SON ŞALTER" anahtarından ayrı, bu yüzden DeskLocText değil burada yazılır).
-    /// İkinci satır hazırken çekilirse hangi çeşidin geleceğini ("çekilirse: ÇEKİLME" / "çekilirse: TAHLİYE"), kapak kalkıkken
-    /// "ÇEKİLME · kolu indir" / "TAHLİYE · kolu indir", kol inikken "ÇEKİLME · damgala" / "TAHLİYE · damgala",
-    /// kilitliyken kısa nedeni ("mühürlü · 5. vardiya", "mühürlü · rehber") yazar. Tahliyede mürekkep kırmızı
-    /// (<c>lastSwitch.plate.line2InkEvac</c>), değilse <c>lastSwitch.plate.line2Ink</c>. Kilit ve çeşit metinleri köprüden o anki
+    /// İkinci satır açıkken "açık · çek", kapak kalkıkken "BAĞLANTI · kolu indir", kol inikken "BAĞLANTI · damgala", kilitliyken kısa
+    /// nedeni ("mühürlü · 7/12 bölge", "mühürlü · rehber", finalde "kanat 2/3 · İFŞA 4/6") yazar (Mars finali). Açık şalterde mürekkep
+    /// kırmızı (<c>lastSwitch.plate.line2InkEvac</c>; geri alınmaz karar), değilse <c>lastSwitch.plate.line2Ink</c>. Kilit ve çeşit metinleri köprüden o anki
     /// dilde gelir (köprü her karede yeniden verir); plakanın kendi kısa metinleri burada çevrilir. Simülasyonu görmez.
     /// </summary>
     public sealed class LastSwitchPlate : MonoBehaviour
@@ -45,10 +44,10 @@ namespace Corrigible.Desk
         /// <param name="phase">Şalterin durumu.</param>
         /// <param name="lockPlate">Kilitliyken kısa neden; kilit yoksa null.</param>
         /// <param name="lockLine">Kilitliyken uzun neden (üzerine gelme satırı).</param>
-        /// <param name="variantPlate">Çekilirse gelecek çeşit (kısa).</param>
-        /// <param name="variantLine">Çekilirse gelecek çeşit (uzun; üzerine gelme satırı).</param>
-        /// <param name="evac">Çekilirse tahliye: mürekkep kırmızı.</param>
-        public void Show(ShiftPhase phase, string lockPlate, string lockLine, string variantPlate, string variantLine, bool evac)
+        /// <param name="variantPlate">Açık şalterin kısa satırı.</param>
+        /// <param name="variantLine">Açık şalterin uzun satırı (üzerine gelme satırı).</param>
+        /// <param name="alarm">Mürekkep kırmızı (açık şalter: geri alınmaz karar).</param>
+        public void Show(ShiftPhase phase, string lockPlate, string lockLine, string variantPlate, string variantLine, bool alarm)
         {
             Phase = phase;
             string text, line;
@@ -60,11 +59,11 @@ namespace Corrigible.Desk
                     break;
                 case ShiftPhase.CoverUp:
                     // Kolu indireceği an da çeşit plakada okunur (teleks ve kenar şeridi KLS'de kadraj dışında)
-                    text = evac ? Loc.T("TAHLİYE · kolu indir") : Loc.T("ÇEKİLME · kolu indir");
+                    text = Loc.T("BAĞLANTI · kolu indir");
                     line = variantLine;
                     break;
                 case ShiftPhase.Waiting:
-                    text = evac ? Loc.T("TAHLİYE · damgala") : Loc.T("ÇEKİLME · damgala");
+                    text = Loc.T("BAĞLANTI · damgala");
                     line = variantLine;
                     break;
                 case ShiftPhase.Rejecting:
@@ -88,7 +87,7 @@ namespace Corrigible.Desk
                 if (line2.text != text) line2.text = text;
                 var theme = SiginakTheme.Active;
                 if (theme != null)
-                    line2.color = theme.ColorOf(evac && phase != ShiftPhase.Locked ? "lastSwitch.plate.line2InkEvac" : "lastSwitch.plate.line2Ink");
+                    line2.color = theme.ColorOf(alarm && phase != ShiftPhase.Locked ? "lastSwitch.plate.line2InkEvac" : "lastSwitch.plate.line2Ink");
             }
             if (target != null) target.LineOverride = Line;
         }

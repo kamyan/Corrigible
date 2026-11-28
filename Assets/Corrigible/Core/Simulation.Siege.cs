@@ -294,14 +294,16 @@ namespace Corrigible.Core
         /// <summary>
         /// YZ onarımı (vardiya kapanışı; §9.1, K31): işgaldeki (alınmamış) her kanatta, bölge ve sektör sırasıyla, kanadın üç odasının
         /// izlerinden listede en önde duran <see cref="Balance.facilityRepairPerShift"/> tanesi silinir ve onarım günlüğüne
-        /// (<see cref="FacilityState.Repairs"/>) bugünün günüyle kopyalanır. Alınmış kanatta onarım yok. Çekimsiz.
+        /// (<see cref="FacilityState.Repairs"/>) bugünün günüyle kopyalanır. Alınmış kanatta onarım yok. Mars finali açıkken Mars'ın
+        /// kanatları on iki bölgeden sonra onarılır (kaybedilen kanadın izleri yeniden denemede azalır). Çekimsiz.
         /// </summary>
         void AdvanceFacilityRepairs()
         {
             if (!MarksOn || Facility.Marks.Count == 0) return;
             int per = Math.Max(0, B.facilityRepairPerShift);
             if (per == 0) return;
-            foreach (var region in S.Liberation.Regions)
+            var regions = MarsOpen ? S.Liberation.Regions.Append(S.Liberation.Mars) : S.Liberation.Regions;
+            foreach (var region in regions)
                 foreach (var sector in region.Sectors)
                 {
                     if (sector.Captured) continue;

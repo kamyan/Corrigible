@@ -757,6 +757,15 @@ dosyayı yeniden oku; dosyayı baştan yazma). Dosya sonundaki "Kullanılmayan �
   sonra da yanıt yoksa domain reload sunucuyu sıfırlar: `Assets/Corrigible/Editor/` altına geçici bir `.cs` yaz, Unity öne
   gelince derler; sunucu dönünce dosyayı ve `.meta`'sını sil, `AssetDatabase.Refresh()`. Sonucu yanıttan değil
   `TestResults.xml`'den oku; `utest`'i bekleyen kabuğu durdur ki yeniden denemesin.
+- **Tam takımda "Invalid response format from Pipeline server" (28 Kasım 2026):** koşu bitip `TestResults.xml` yazılsa da CLI
+  yanıtı okunamayabilir; eski `utest` bunu yeniden deneme sayıp bütün takımı 5 kereye kadar baştan koşardı (koşu 7 dk iken
+  bekleme yarım saati aşardı). Kökü eşzamanlı `run_tests`'in Pipeline içindeki süresidir: ~7 dk'lık takımda aşılır
+  ("Test execution timed out, cancelling"), Test Runner diyalogda kalır, relay kapanmamış isteği domain reload'dan sonra
+  önbellekten yeniden gönderir (takım kendiliğinden yeniden koşar). Çözüm: filtresiz `utest` artık eşzamansız başlatır ve
+  `test_status`'u yoklar (`_urun_async editor`, `UTEST_WAIT` sn, varsayılan 1800; `UTEST_SYNC=1` eski yolu
+  zorlar). Filtreli eşzamanlı koşuda yanıt okunamazsa özet `TestResults.xml`'den basılır (`_utest_xml`; çıktıda
+  `'Kaynak': 'TestResults.xml'`), baştan koşulmaz. Pipeline yine kilitlenirse `Assets/Corrigible/Editor/` altında geçici bir
+  `.cs` ile domain reload tetiklenir (yukarıda); dosya silinip `Refresh` edilince ikinci yükleme sunucuyu da sıfırlar.
 - **Ekran kilitliyken (uyku, oturum kilidi) editörün pipeline komutları zaman aşımına düşer** (19 Kasım 2026, tesis aşama 6).
   Editör güncelleme döngüsünü çevirmez: her `ueval`/`ucompile`/`utest` "Main thread operation timed out" döner, `sample` ana iş
   parçacığını olay döngüsünde boşta gösterir, `screencapture` "could not create image from display" der; `caffeinate -u` uyandırmaz.

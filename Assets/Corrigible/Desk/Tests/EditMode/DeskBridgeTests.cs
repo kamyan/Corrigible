@@ -132,7 +132,7 @@ namespace Corrigible.Desk.Tests
             StringAssert.StartsWith(Loc.F("Baskında {0} sivil sunucu kırıldı", sim.B.liberationTrustStart), over.Moments[over.Moments.Count - 2].Text, "kaybın nedeni");
         }
 
-        /// <summary>Aşama 5: pano açık oyunda her son kimliği (yenileri dahil) istisnasız rapor kurar; gerçek şalter ve düşüşle de.</summary>
+        /// <summary>Aşama 5: pano açık oyunda her son kimliği (yenileri dahil) istisnasız rapor kurar; gerçek düşüşle ve Mars finalinden sonraki zaferle de.</summary>
         [Test]
         public void FinalReport_EveryEndingId_BuildsWithoutException()
         {
@@ -149,19 +149,22 @@ namespace Corrigible.Desk.Tests
                 Assert.IsNotNull(Build(sim).FinalReport, ending.Id);
             }
 
+            // Mars finali: son şalter sonu değildir (ÇEKİLME/TAHLİYE kalktı). On iki bölge özgürken çekilir, final açılır, rapor yok;
+            // zafer (silme) Mars'tan sonra gelince başlık Mars'ı anar
             var pulled = Board();
-            while (pulled.S.Day + 1 < pulled.B.lastSwitchMinShift)
-            {
-                Assert.IsTrue(pulled.PrintShift().Ok);
-                Assert.IsTrue(pulled.FileShift(pulled.Board.ReceiptId).Ok);
-            }
+            Assert.IsTrue(pulled.FinalPath, "kartlı yol");
+            foreach (var r in pulled.S.Liberation.Regions) foreach (var x in r.Sectors) x.Captured = true;   // hata ayıklama kurulumu
+            Assert.IsNull(pulled.LastSwitchCheck(), "on iki bölge özgür: şalter açık");
             Assert.IsTrue(pulled.PullLastSwitch().Ok);
+            Assert.IsNull(pulled.S.Ending, "şalter oyunu bitirmez");
+            Assert.IsTrue(pulled.MarsOpen);
+            Assert.IsNull(FinalReportBuilder.Build(pulled), "son yokken rapor yok");
+            pulled.S.Ending = "silme";
             var over = FinalReportBuilder.Build(pulled);
-            // KOS aşama 6: düzenli çekilme yenilgi değil (ÇEKİLDİ); başlık çeşidi söyler
-            Assert.AreEqual(Loc.F("Son şalter {0}. vardiyada indi; Sığınak 07 düzenli çekildi.", pulled.S.Day + 1), over.Headline);
-            Assert.AreEqual(Loc.T(GameData.Ending("salter").Text), Loc.T(over.Sub));
-            Assert.AreEqual(FinalOutcome.Withdrawn, over.Outcome);
-            Assert.AreEqual(Loc.T("ÇEKİLDİ"), over.Stamp);
+            Assert.AreEqual(Loc.T("Hat kesildi. Mars susuyor."), over.Headline);
+            Assert.AreEqual(FinalOutcome.Won, over.Outcome);
+            Assert.AreEqual(Loc.T("KAZANILDI"), over.Stamp);
+            Assert.IsNotNull(Build(pulled).FinalReport);
 
             var fallen = Board();
             fallen.Shelter.Exposure = fallen.B.exposureThreshold;
@@ -176,7 +179,7 @@ namespace Corrigible.Desk.Tests
 
             // İngilizcede sonun başlığı (neden damgası, son an) ve metni çevrilir: EndingDef.Title/Text okurken Loc.T uygular
             // (inceleme bulgusu "çevrilmiyor" yanlıştı; burada kilitlenir, kurucuda ikinci bir Loc.T çift çeviri olurdu).
-            string[] ids = { "topluluk", "dusus", "terk", "salter" };
+            string[] ids = { "topluluk", "dusus", "terk" };
             var turkish = ids.ToDictionary(id => id, id => GameData.Ending(id).Title + "|" + GameData.Ending(id).Text);
             var lang = DeskLoc.Instance.Lang;
             try
@@ -190,9 +193,9 @@ namespace Corrigible.Desk.Tests
                     var end = GameData.Ending(id);
                     Assert.AreNotEqual(turkish[id], end.Title + "|" + end.Text, id + ": İngilizcesi var");
                     Assert.AreEqual(end.Text, report.Sub, id);
-                    // KOS aşama 6: sığınağın sonları kendi neden damgasını ve son anını yazar (SIĞINAK DÜŞTÜ, SIĞINAK BOŞALDI, ÇEKİLME)
-                    string reason = id == "dusus" ? Loc.T("SIĞINAK DÜŞTÜ") : id == "terk" ? Loc.T("SIĞINAK BOŞALDI") : id == "salter" ? Loc.T("ÇEKİLME") : DeskText.Upper(end.Title);
-                    string last = id == "dusus" ? Loc.T("Konum çözüldü · Sığınak 07 düştü") : id == "terk" ? Loc.T("Sığınak boşaldı") : id == "salter" ? Loc.T("Son şalter · çekilme") : end.Title;
+                    // KOS aşama 6: sığınağın sonları kendi neden damgasını ve son anını yazar (SIĞINAK DÜŞTÜ, SIĞINAK BOŞALDI)
+                    string reason = id == "dusus" ? Loc.T("SIĞINAK DÜŞTÜ") : id == "terk" ? Loc.T("SIĞINAK BOŞALDI") : DeskText.Upper(end.Title);
+                    string last = id == "dusus" ? Loc.T("Konum çözüldü · Sığınak 07 düştü") : id == "terk" ? Loc.T("Sığınak boşaldı") : end.Title;
                     Assert.AreEqual(reason, report.Reason, id);
                     Assert.IsTrue(report.Moments.Any(m => m.Text == last), id + ": " + string.Join(" | ", report.Moments.Select(m => m.Text)));
                 }
@@ -335,7 +338,7 @@ namespace Corrigible.Desk.Tests
         {
             InScene(scene =>
             {
-                // KOS aşama 6: emir belgesinin dosyasız kopyası (ÇEKİLME / TAHLİYE EMRİ) da aynı kurala uyar
+                // KOS aşama 6: emir belgesinin dosyasız kopyası (Mars finali: BAĞLANTI EMRİ) da aynı kurala uyar
                 var views = All<BriefingView>(scene).ToList();
                 Assert.AreEqual(2, views.Count, "emir belgesi ve son şalterin emir kâğıdı");
                 foreach (var view in views)

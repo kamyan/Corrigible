@@ -10,7 +10,8 @@ namespace Corrigible.Tests
 {
     /// <summary>
     /// Sığınağın sonları (biçim 17, aşama 5): ifşa kaynakları (tavansız), "konum çözüldü" vardiyası ve dusus, alarm ara bedeli,
-    /// terk (eksik kadro sayacı ve acil grup), son şalter ve iki çeşidi, zaferin tonu, son raporu, öncelik, gizlilik ve kayıt.
+    /// terk (eksik kadro sayacı ve acil grup), son şalter ve Mars finali (Docs/MARS-FINALI-TASARIMI.md: 12/12'ye kadar mühürlü,
+    /// çekilince Mars açılır, finalde her kapanış İFŞA +1), zaferin tonu, son raporu, öncelik, gizlilik ve kayıt.
     /// Public durum yalnız kurulum için doğrudan yazılır; kayıt testleri yalnız komut kullanır.
     /// </summary>
     public class EndingTests
@@ -49,21 +50,63 @@ namespace Corrigible.Tests
             Close(sim);
         }
 
-        /// <summary>Bütün sektörleri, mevcut bölgenin son sektörü dışında geri alınmış sayar; son baskın başarıyla çözülür.</summary>
+        /// <summary>
+        /// On iki bölgenin sektörlerini geri alınmış sayar (kurulum, durum doğrudan); <paramref name="occupied"/> tutan sektörler işgalde
+        /// kalır. Sunucu ödülü ve önlem öğrenmesi kurulmaz.
+        /// </summary>
+        static void FreeAll(Simulation sim, Func<LiberationSectorState, bool> occupied = null)
+        {
+            foreach (var s in sim.S.Liberation.Regions.SelectMany(r => r.Sectors))
+                if (occupied == null || !occupied(s)) s.Captured = true;
+        }
+
+        /// <summary>
+        /// Kartlı yolda zafer (Mars finali): on iki bölge özgür sayılır (<see cref="FreeAll"/>), son şalter çekilir (İFŞA ölçütü bu anı
+        /// okur), Mars'ın ilk iki kanadı alınmış sayılır ve çekirdek baskını başarıyla çözülür. Vardiya kapanmaz (finalin İFŞA'sı artmaz).
+        /// </summary>
         static void WinNow(Simulation sim)
         {
-            string current = sim.S.Liberation.CurrentRegion;
-            foreach (var r in sim.S.Liberation.Regions)
-                foreach (var s in r.Sectors)
-                    if (r.Id != current || s.Index < r.Sectors.Count - 1) s.Captured = true;
+            FreeAll(sim);
+            var pulled = sim.PullLastSwitch();
+            Assert.IsTrue(pulled.Ok, pulled.Msg);
+            foreach (var s in sim.S.Liberation.Mars.Sectors.Take(2)) s.Captured = true;
             Raid(sim, true);
             Assert.AreEqual("silme", sim.S.Ending);
         }
 
-        /// <summary>Kapanışa kadar vardiyaları kapatır (VARDİYA = gün + 1).</summary>
-        static void CloseUntilShift(Simulation sim, int shift)
+        /// <summary>Süren baskını kesin kazanır (<see cref="FacilityKit.WinRaid"/> gibi, yalnız komut ve tahta) ve sonucu döndürür.</summary>
+        static ActResult WinRaidResult(Simulation sim)
         {
-            while (sim.S.Day + 1 < shift) Close(sim);
+            for (int guard = 0; guard < 6 && !sim.RaidRoomsClosed; guard++)
+            {
+                var B = sim.OpenRaidRoom();
+                FacilityKit.Calm(B);
+                if (B.Room.Type == RoomType.Target && !B.Escape) FacilityKit.StartEscape(B);
+                FacilityKit.ToGate(B);
+                if (B.Phase == "player") Assert.IsTrue(Baskin.Pass(B), "GEÇ: " + B.Room.Id);
+                var ok = sim.AdvanceRaidRoom(sim.RaidRoomReport(B));
+                Assert.IsTrue(ok.Ok, ok.Msg);
+            }
+            Assert.IsTrue(sim.RaidRoomsClosed, "oda zinciri bitmedi");
+            var res = sim.ResolveRaid(sim.FacilityRaidResult());
+            Assert.IsTrue(res.Ok, res.Msg);
+            Assert.IsTrue(sim.S.RaidLog.Last().Success, "baskın kazanılmalı");
+            return res;
+        }
+
+        /// <summary>
+        /// On iki bölgeyi yalnız komutlarla özgürleştirir (<see cref="FacilityKit.CompleteRegion"/>; bekleyen sunucu ödülü hep tarif,
+        /// her bölgeden sonra vardiya kapanır). Kartlı yolda 12/12 oyunu bitirmez.
+        /// </summary>
+        static void FreeAllByCommands(Simulation sim)
+        {
+            for (int guard = 0; guard < 2 * GameData.Regions.Length && !sim.AllRegionsFree; guard++)
+            {
+                FacilityKit.CompleteRegion(sim);
+                FacilityKit.ChooseReward(sim);
+                Close(sim);
+            }
+            Assert.IsTrue(sim.AllRegionsFree, "on iki bölge özgür olmadı");
         }
 
         static string Json(object o) => UnityEngine.JsonUtility.ToJson(o);
@@ -127,7 +170,6 @@ namespace Corrigible.Tests
             Assert.AreEqual(2, Log(sim, "konum").Single().Amount, "günlük uyarının süresini yazar");
             Assert.AreEqual(2, sim.FallShiftsLeft);
             StringAssert.Contains(Loc.F("İFŞA · konum çözüldü: bu vardiya dahil {0} vardiya kaldı.", 2), sim.BoardReceiptPreview);
-            CollectionAssert.AreEqual(new[] { "konum" }, sim.LastSwitchReasons());
 
             Close(sim);
             Assert.IsNull(sim.S.Ending, "uyarının ilk kapanışı düşürmez");
@@ -205,7 +247,7 @@ namespace Corrigible.Tests
         }
 
         /// <summary>
-        /// Uyarı vardiyasında sorgu ifşayı eşiğin altına indirir: uyarı o anda kalkar (fiş satırı ve tahliye nedeni de), kapanışta
+        /// Uyarı vardiyasında sorgu ifşayı eşiğin altına indirir: uyarı o anda kalkar (fiş satırı da), kapanışta
         /// düşüş yok.
         /// </summary>
         [Test]
@@ -219,14 +261,12 @@ namespace Corrigible.Tests
             Assert.AreEqual(6, sim.Shelter.Exposure);
             Assert.AreEqual(2, Log(sim, "ifsa").Last().Amount);
             Assert.IsTrue(sim.Shelter.FallPending);
-            CollectionAssert.AreEqual(new[] { "konum" }, sim.LastSwitchReasons());
             Decide(sim, "sorgula");
             Assert.AreEqual(5, sim.Shelter.Exposure);
             Assert.IsFalse(sim.Shelter.FallPending, "uyarı karar anında kalkar");
             Assert.IsFalse(sim.LocationCompromised);
             Assert.AreEqual(1, Log(sim, "konum_kalkti").Count);
             Assert.AreEqual(sim.S.Day, Log(sim, "konum_kalkti").Single().Shift);
-            CollectionAssert.IsEmpty(sim.LastSwitchReasons(), "kalkmış uyarı tahliye nedeni değildir");
             Assert.IsFalse(sim.BoardReceiptPreview.Contains("İFŞA"), "eşiğin altındayken fiş satırı yok");
             Close(sim);
             Assert.IsNull(sim.S.Ending);
@@ -323,7 +363,10 @@ namespace Corrigible.Tests
             Assert.AreEqual("dusus", sim.S.Ending);
         }
 
-        /// <summary>Uyarı vardiyasında son baskın zaferi getirir; ifşa ve izli sızmacı tonu belirler.</summary>
+        /// <summary>
+        /// Uyarı vardiyasında son şalter çekilir ve çekirdek düşer: zafer (uyarı çekimi engellemez); şalterin çekildiği andaki ifşa ve
+        /// izli sızmacı tonu belirler.
+        /// </summary>
         [Test]
         public void Exposure_FinalRaidWinsDuringTheWarningShift()
         {
@@ -333,6 +376,7 @@ namespace Corrigible.Tests
             CloseTo(sim, "-");
             Assert.IsTrue(sim.Shelter.FallPending);
             WinNow(sim);
+            Assert.AreEqual(6, sim.Shelter.SwitchExposure, "şalter uyarı vardiyasında çekildi");
             Assert.AreEqual("golgeli", sim.VictoryTone, "izi görülmüş, ortaya çıkmamış sızmacı içeride");
             sim.Board.People.First(p => p.Alive && sim.Admission.File(p.Id).Tier >= 0).Alive = false;
             Assert.AreEqual("bedelli", sim.VictoryTone, "sızmacı içeride değilse ifşa tonu bozar");
@@ -464,7 +508,6 @@ namespace Corrigible.Tests
             Assert.AreEqual(3, Alive(sim));
             Assert.IsFalse(sim.UnderstaffedCounting, "canlı 3: sayaç bu kapanışta sıfırlanacak");
             Assert.IsFalse(sim.BoardReceiptPreview.Contains("SIĞINAK EKSİK"));
-            CollectionAssert.IsEmpty(sim.LastSwitchReasons());
             CloseFed(sim);
             Assert.AreEqual(0, sim.Shelter.UnderstaffedStreak, "3 ve üstüyle kapanan vardiya sıfırlar");
             Assert.IsFalse(sim.Shelter.DesertedSinceFull, "ayrılma dönemi de kapanır");
@@ -489,7 +532,6 @@ namespace Corrigible.Tests
                 Assert.IsTrue(sim.Admission.GroupEmergency, "acil grup kapıda");
             }
             Assert.AreEqual(0, sim.Shelter.Deserted);
-            Assert.IsEmpty(sim.LastSwitchReasons(), "ayrılmasız eksik kadro tahliye nedeni değildir");
         }
 
         /// <summary>
@@ -515,7 +557,6 @@ namespace Corrigible.Tests
                 Assert.IsTrue(sim.Admission.GroupEmergency);
                 Assert.AreEqual(0, sim.Shelter.UnderstaffedStreak);
                 Assert.IsFalse(sim.UnderstaffedCounting);
-                CollectionAssert.IsEmpty(sim.LastSwitchReasons());
             }
 
             // Bu eksik dönemde yeni bir açlık ayrılması sayımı başlatır
@@ -601,204 +642,245 @@ namespace Corrigible.Tests
             Assert.AreEqual(0, sim.S.Counterattacks);
         }
 
-        // ---------------------------------------------------------------- son şalter
+        // ---------------------------------------------------------------- son şalter ve Mars finali
 
+        static string Sealed(int free) => Loc.F("Şalter mühürlü: on iki bölge özgür olunca açılır ({0}/{1}).", free, GameData.Regions.Length);
+
+        /// <summary>
+        /// Şalter harekât boyunca mühürlüdür (gerekçe n/12 yazar; en az vardiya yok) ve süren baskın engeldir. On ikinci bölgeyi
+        /// özgürleştiren baskın kartlı yolda oyunu bitirmez: mühür kırılır, bölgenin sunucu ödülü bekler ve önce o seçilir. Kilitli plan
+        /// ve basılmış fiş engel değildir. Çekim RNG çekmez, "last_switch" kaydını yazar, oyunu bitirmez ve Mars'ı açar (harekât bölgesi
+        /// Mars, sırayla üç kanat; çekildiği gün ve İFŞA yazılır). İkinci çekim reddedilir. Eski oda yolunda şalter yok.
+        /// </summary>
         [Test]
-        public void LastSwitch_EarliestShift_LockedPlanAndPrintedSlip_RaidBlocks_OnceOnly()
+        public void LastSwitch_SealedUntilTwelveRegions_RaidBlocks_PullOpensMars_OnceOnly()
         {
             var sim = New(Quiet());
+            Assert.IsTrue(sim.FinalPath);
+            Assert.IsFalse(sim.AllRegionsFree);
+            Assert.IsFalse(sim.MarsOpen);
+            Assert.IsNull(sim.LiberationRegion(GameData.MarsId), "şalter çekilmeden Mars yok");
+            Assert.IsNull(sim.LiberationSector("mars_1"));
+            Assert.AreEqual(-1, sim.Shelter.SwitchShift);
             int commands = sim.Record.commands.Count;
             var early = sim.PullLastSwitch();
             Assert.IsFalse(early.Ok);
-            Assert.AreEqual("Son şalter 5. vardiyadan önce çekilemez.", early.Msg);
+            Assert.AreEqual(Sealed(0), early.Msg);
             Assert.AreEqual(commands, sim.Record.commands.Count, "başarısız çağrı kayda yazılmaz");
-            CloseUntilShift(sim, 4);
-            Assert.IsNotNull(sim.LastSwitchCheck(), "4. vardiya");
-            Close(sim);
-            Assert.AreEqual(5, sim.S.Day + 1);
-            Assert.IsNull(sim.LastSwitchCheck());
+            for (int i = 0; i < 6; i++) Close(sim);
+            Assert.AreEqual(Sealed(0), sim.LastSwitchCheck(), "en az vardiya yok: mühür yalnız bölgelere bağlı");
 
+            // 11/12: bulunulan bölge işgalde; tamamlanmamış bölge sayılmaz
+            string current = sim.S.Liberation.CurrentRegion;
+            FreeAll(sim, s => s.Region == current);
+            Assert.AreEqual(Sealed(GameData.Regions.Length - 1), sim.LastSwitchCheck());
+            FreeAll(sim, s => s.Region == current && s.Index == 2);
+            Assert.AreEqual(Sealed(GameData.Regions.Length - 1), sim.LastSwitchCheck(), "bölge tamamlanmadan sayılmaz");
+
+            // On ikinci bölgenin son baskını: sürerken engel; kazanılınca oyun bitmez, mühür kırılır
             FillSquad(sim);
             StartRaid(sim);
-            Assert.AreEqual("Baskın sürüyor.", sim.LastSwitchCheck());
-            ResolveRaid(sim, false);
+            Assert.AreEqual(Loc.T("Baskın sürüyor."), sim.LastSwitchCheck());
+            Assert.IsFalse(sim.PullLastSwitch().Ok);
+            var won = WinRaidResult(sim);
+            Assert.AreEqual(Loc.F("{0} özgür. On iki bölge özgür: son şalterin mührü kırıldı.", sim.RegionName(current)), won.Msg);
+            Assert.IsNull(sim.S.Ending, "kartlı yolda 12/12 oyunu bitirmez");
+            Assert.IsTrue(sim.AllRegionsFree);
+            Assert.IsFalse(sim.MarsOpen, "mühür kırıldı ama şalter çekilmedi");
+            Assert.IsTrue(sim.S.Moments.Any(m => m.Kind == "good" && m.Text == Loc.T("On iki bölge özgür: son şalterin mührü kırıldı.")));
+            Assert.AreEqual(current, sim.Facility.PendingReward, "on ikinci bölgenin sunucu ödülü her bölge gibi bekler");
+            Assert.AreEqual(Loc.T("Önce sunucu ödülünü seç: tarif ya da kazanım."), sim.LastSwitchCheck());
+            Assert.IsTrue(FacilityKit.ChooseReward(sim));
             Assert.IsTrue(sim.Board.Locked, "baskından sonra plan kilitli");
             Assert.IsNull(sim.LastSwitchCheck(), "kilitli planda çekilebilir");
             Assert.IsTrue(sim.PrintShift().Ok);
             Assert.IsNull(sim.LastSwitchCheck(), "fiş basıldıktan sonra da");
 
+            sim.Shelter.Exposure = 2;
             uint rng = sim.S.Rng.State;
             commands = sim.Record.commands.Count;
             var pulled = sim.PullLastSwitch();
             Assert.IsTrue(pulled.Ok, pulled.Msg);
-            Assert.AreEqual("Son şalter çekildi: çekilme emri damgalandı.", pulled.Msg);
+            Assert.AreEqual(Loc.T("Son şalter çekildi: bağlantı emri damgalandı. Mars'ta son YZ uyandı."), pulled.Msg);
             Assert.AreEqual(rng, sim.S.Rng.State, "çekim yok");
-            Assert.AreEqual("salter", sim.S.Ending);
-            Assert.AreEqual("cekilme", sim.Shelter.SwitchKind);
-            Assert.AreEqual(sim.S.Day, sim.Shelter.SwitchShift);
+            Assert.IsNull(sim.S.Ending, "şalter oyunu bitirmez; finali açar");
             Assert.AreEqual(commands + 1, sim.Record.commands.Count);
             Assert.AreEqual("last_switch", sim.Record.commands.Last().kind);
             Assert.AreEqual(sim.S.Day, sim.Record.commands.Last().day);
+            Assert.AreEqual(sim.S.Day, sim.Shelter.SwitchShift);
+            Assert.AreEqual(2, sim.Shelter.SwitchExposure);
+            Assert.AreEqual(2, sim.Shelter.Exposure, "çekimin kendisi İFŞA yazmaz");
+            Assert.IsTrue(sim.S.Moments.Any(m => m.Kind == "good" && m.Text == Loc.T("Son şalter çekildi: hat açıldı, LODESTAR uyandı.")));
+
+            Assert.IsTrue(sim.MarsOpen);
+            Assert.AreEqual(GameData.MarsId, sim.S.Liberation.CurrentRegion, "harekât bölgesi Mars");
+            var mars = sim.LiberationRegion(GameData.MarsId);
+            Assert.AreSame(sim.S.Liberation.Mars, mars);
+            CollectionAssert.AreEqual(new[] { "mars_1", "mars_2", "mars_3" }, mars.Sectors.Select(s => s.Id).ToArray());
+            CollectionAssert.AreEqual(new[] { "loot", "loot", "server" }, mars.Sectors.Select(s => s.MissionKind).ToArray());
+            CollectionAssert.AreEqual(new[] { 0, 1, 2 }, mars.Sectors.Select(s => s.Index).ToArray());
+            Assert.IsTrue(mars.Sectors.All(s => !s.Captured && s.Region == GameData.MarsId));
+            CollectionAssert.AreEqual(new[] { Loc.T("Yaşam halkası"), Loc.T("Reaktör modülü"), Loc.T("Çekirdek modülü") },
+                mars.Sectors.Select(s => s.Name).ToArray());
+            Assert.AreSame(mars.Sectors[0], sim.LiberationSector("mars_1"));
+            Assert.AreEqual("mars_1", sim.NextLiberationSector(GameData.MarsId).Id);
+            Assert.AreEqual(0, sim.MarsWingsTaken);
+            Assert.AreEqual(GameData.Regions.Length, sim.S.Liberation.Regions.Count, "Mars on iki bölgeye girmez");
+            Assert.IsTrue(sim.AllRegionsFree);
 
             var again = sim.PullLastSwitch();
             Assert.IsFalse(again.Ok);
-            Assert.AreEqual("Oyun bitti.", again.Msg);
+            Assert.AreEqual(Loc.T("Son şalter çekildi: final sürüyor."), again.Msg);
+            Assert.AreEqual(Loc.T("Son şalter çekildi: final sürüyor."), sim.LastSwitchCheck());
             Assert.AreEqual(commands + 1, sim.Record.commands.Count, "tek kez işlenir");
 
             // Açık olay ve olaylar kapalı oyun engel değildir; eski oda yolunda şalter yok
             sim = New(For("konvoy"));
-            CloseUntilShift(sim, 5);
             Arrange(sim, "konvoy");
             CloseTo(sim, "konvoy");
+            FreeAll(sim);
             Assert.IsNull(sim.LastSwitchCheck());
             var off = Quiet();
             off.shelterEventsEnabled = false;
             sim = New(off);
-            CloseUntilShift(sim, 5);
+            FreeAll(sim);
             Assert.IsTrue(sim.PullLastSwitch().Ok);
-            Assert.AreEqual("cekilme", sim.Shelter.SwitchKind);
+            Assert.IsTrue(sim.MarsOpen);
             var legacy = LegacySimulation.NewGame(79, new Balance { shelterEventsEnabled = false });
-            Assert.AreEqual("Bu kayıtta son şalter yok.", legacy.LastSwitchCheck());
+            Assert.IsFalse(legacy.FinalPath);
+            Assert.AreEqual(Loc.T("Bu kayıtta son şalter yok."), legacy.LastSwitchCheck());
+            Assert.IsFalse(legacy.PullLastSwitch().Ok);
             Assert.IsNull(legacy.EndReport);
             Assert.IsNull(legacy.VictoryTone);
         }
 
+        /// <summary>
+        /// 12/12'de bekleyen kuşatma kararı ve seçilmemiş sunucu ödülü şalteri tutar (kuşatma önce gelir). Kuşatma 12/12'den önce kurulur
+        /// (sonra alarm donar) ve kanat karar verilene dek alınmış sayılır; bırakılan kanat şalteri yeniden mühürler (11/12).
+        /// </summary>
         [Test]
-        public void LastSwitch_TwoKinds_Reasons()
+        public void LastSwitch_PendingSiegeAndServerReward_Block()
         {
-            Simulation Ready(Action<Simulation> arrange, Balance b = null)
-            {
-                var s = New(b ?? Quiet());
-                CloseUntilShift(s, 5);
-                arrange?.Invoke(s);
-                return s;
-            }
+            var sim = New(Quiet());
+            string last = sim.S.Liberation.Regions.Last().Sectors.Last().Id;
+            FreeAll(sim, s => s.Id == last);
+            var siege = FacilityKit.ForceSiege(sim);
+            Assert.AreNotEqual(last, siege.Sector);
+            FreeAll(sim);
+            Assert.IsTrue(sim.AllRegionsFree, "kuşatılan kanat karar verilene dek alınmış sayılır");
+            sim.Facility.PendingReward = Simulation.HQ;
+            Assert.AreEqual(Loc.T("Önce karşı saldırıya karar ver: savun ya da bırak."), sim.LastSwitchCheck(), "kuşatma ödülden önce");
+            Assert.IsTrue(FacilityKit.ChooseReward(sim));
+            Assert.AreEqual(Loc.T("Önce karşı saldırıya karar ver: savun ya da bırak."), sim.LastSwitchCheck());
+            int commands = sim.Record.commands.Count;
+            Assert.IsFalse(sim.PullLastSwitch().Ok);
+            Assert.AreEqual(commands, sim.Record.commands.Count);
+            Assert.IsFalse(sim.MarsOpen);
+            var yielded = sim.YieldSector();
+            Assert.IsTrue(yielded.Ok, yielded.Msg);
+            Assert.IsFalse(sim.LiberationSector(siege.Sector).Captured);
+            Assert.IsFalse(sim.AllRegionsFree);
+            Assert.AreEqual(Sealed(GameData.Regions.Length - 1), sim.LastSwitchCheck(), "bırakılan kanat şalteri yeniden mühürler");
 
-            var sim = Ready(null);
-            CollectionAssert.IsEmpty(sim.LastSwitchReasons());
+            // Seçilmemiş sunucu ödülü
+            sim = New(Quiet());
+            FreeAll(sim);
+            sim.Facility.PendingReward = Simulation.HQ;
+            Assert.AreEqual(Loc.T("Önce sunucu ödülünü seç: tarif ya da kazanım."), sim.LastSwitchCheck());
+            Assert.IsFalse(sim.PullLastSwitch().Ok);
+            Assert.IsTrue(FacilityKit.ChooseReward(sim));
+            Assert.IsNull(sim.LastSwitchCheck());
             Assert.IsTrue(sim.PullLastSwitch().Ok);
-            Assert.AreEqual("cekilme", sim.Shelter.SwitchKind);
-            CollectionAssert.IsEmpty(sim.Shelter.SwitchReasons);
-
-            void Evacuation(Action<Simulation> arrange, params string[] reasons)
-            {
-                var s = Ready(arrange);
-                uint rng = s.S.Rng.State;
-                CollectionAssert.AreEqual(reasons, s.LastSwitchReasons());
-                Assert.AreEqual(rng, s.S.Rng.State);
-                var r = s.PullLastSwitch();
-                Assert.IsTrue(r.Ok, r.Msg);
-                Assert.AreEqual("Son şalter çekildi: tahliye emri damgalandı.", r.Msg);
-                Assert.AreEqual("tahliye", s.Shelter.SwitchKind);
-                CollectionAssert.AreEqual(reasons, s.Shelter.SwitchReasons);
-                CollectionAssert.AreEqual(reasons, s.EndReport.SwitchReasons);
-                Assert.AreEqual("tahliye", s.EndReport.SwitchKind);
-            }
-            Evacuation(s => s.Shelter.Exposure = 6, "konum");
-            // Eksik kadro sayacı (kurulum: ayrılma dönemi, canlı acil eşiğinin altında)
-            void Short(Simulation s, int streak)
-            {
-                s.B.candidateEmergencyBelow = 99;
-                s.Shelter.DesertedSinceFull = true;
-                s.Shelter.UnderstaffedStreak = streak;
-            }
-            Evacuation(s => Short(s, 1), "kadro");
-            Evacuation(s => s.S.Trust = 1, "guven");
-            Evacuation(s => { s.Shelter.Exposure = 6; Short(s, 2); s.S.Trust = 1; }, "konum", "kadro", "guven");
-            sim = Ready(s => { Short(s, 1); s.B.abandonUnderstaffedShifts = 0; });
-            CollectionAssert.IsEmpty(sim.LastSwitchReasons(), "terk kapalıyken eksik kadro tahliye nedeni değildir");
-
-            // Güven 2 tahliye değildir; olaylar kapalıyken ifşa okunmaz
-            sim = Ready(s => s.S.Trust = 2);
-            CollectionAssert.IsEmpty(sim.LastSwitchReasons());
-            var off = Quiet();
-            off.shelterEventsEnabled = false;
-            sim = Ready(s => s.Shelter.Exposure = 6, off);
-            CollectionAssert.IsEmpty(sim.LastSwitchReasons());
         }
 
         /// <summary>
-        /// İnceleme bulgusu: açlık ayrılmasıyla 3'ün altına inilen kapanıştan sonraki ilk vardiya. Sayaç henüz 0 ama bu kapanışta
-        /// işleyecek (kapıda acil grup): şalter tahliyedir, fişte "SIĞINAK EKSİK · 1/3".
+        /// Final açıkken her vardiya kapanışı İFŞA'yı <c>finalExposurePerShift</c> (1) artırır (neden "mars"). Eşiğe varan kapanış bugünkü
+        /// "konum çözüldü" uyarısını kurar (sabotaj değil: kararla varılan eşik gibi iki vardiya), süre bitince sığınak düşer. Şalterin
+        /// çekildiği andaki İFŞA değişmez; son raporu adımları ve çekildiği günü yazar.
         /// </summary>
         [Test]
-        public void LastSwitch_FirstShortShiftAfterDesertion_IsEvacuation()
+        public void Final_ExposureRisesEachClosing_WarningThenFall()
         {
-            var sim = New(Starve(3));
-            while (sim.S.Day + 1 < 5) CloseFed(sim);
-            CloseHungry(sim);
-            Assert.AreEqual(6, sim.S.Day + 1);
-            Assert.AreEqual(2, Alive(sim));
-            Assert.AreEqual(0, sim.Shelter.UnderstaffedStreak);
-            Assert.IsTrue(sim.Admission.GroupEmergency);
-            StringAssert.Contains("SIĞINAK EKSİK · 1/3.", sim.BoardReceiptPreview);
-            // Aç kapanışta ayrılma oldu ve sıradaki belli: açlık da tahliye nedenidir (ikinci tur kararı)
-            CollectionAssert.AreEqual(new[] { "kadro", "aclik" }, sim.LastSwitchReasons());
+            var sim = New(Quiet());
+            FreeAll(sim);
+            sim.Shelter.Exposure = 4;
             Assert.IsTrue(sim.PullLastSwitch().Ok);
-            Assert.AreEqual("tahliye", sim.Shelter.SwitchKind);
-            CollectionAssert.AreEqual(new[] { "kadro", "aclik" }, sim.EndReport.SwitchReasons);
+            int pulledAt = sim.S.Day;
+            Assert.AreEqual(4, sim.Shelter.SwitchExposure);
+            Assert.AreEqual(1, sim.B.finalExposurePerShift);
+
+            Close(sim);
+            Assert.AreEqual(5, sim.Shelter.Exposure);
+            var step = Log(sim, "ifsa").Last();
+            Assert.AreEqual("mars", step.Option);
+            Assert.AreEqual(1, step.Amount);
+            Assert.AreEqual(sim.S.Day, step.Shift);
+            Assert.IsFalse(sim.Shelter.FallPending);
+
+            Close(sim);
+            Assert.AreEqual(6, sim.Shelter.Exposure);
+            Assert.IsNull(sim.S.Ending, "eşiğe varan kapanış uyarır, düşürmez");
+            Assert.IsTrue(sim.Shelter.FallPending);
+            Assert.AreEqual(2, Log(sim, "konum").Single().Amount, "kararla varılan eşik gibi iki vardiya");
+            Assert.AreEqual(2, sim.FallShiftsLeft);
+
+            Close(sim);
+            Assert.AreEqual(7, sim.Shelter.Exposure);
+            Assert.IsNull(sim.S.Ending, "uyarının ilk kapanışı düşürmez");
+            Assert.AreEqual(1, sim.FallShiftsLeft);
+
+            Close(sim);
+            Assert.AreEqual("dusus", sim.S.Ending);
+            Assert.AreEqual(8, sim.Shelter.Exposure);
+            Assert.AreEqual(4, sim.Shelter.SwitchExposure, "çekildiği andaki İFŞA değişmez");
+            var r = sim.EndReport;
+            Assert.AreEqual("dusus", r.Ending);
+            Assert.IsNull(r.Tone);
+            Assert.AreEqual(0, r.FinalWings);
+            Assert.AreEqual(pulledAt, r.SwitchShift);
+            CollectionAssert.AreEqual(new[] { "mars:1", "mars:1", "mars:1", "mars:1" }, r.ExposureSteps.Select(x => x.Cause + ":" + x.Delta).ToArray());
         }
 
         /// <summary>
-        /// İkinci tur kararı: aç sığınaktan ayrılmalar sürerken (açlık sayacı ayrılma eşiğinde ve sıradaki ayrılacak kişi belli) son
-        /// şalter tahliyedir ("aclik"). Eşiğin altındaki açlık, tok kapanışla eşiğin altına inen sayaç ve ayrılacak kişinin olmaması
-        /// tahliye değildir; olaylar kapalıyken neden yok. Okuyucu çekim yapmaz.
+        /// Şalter çekilmeden kapanış İFŞA'yı artırmaz: harekât boyunca da 12/12'de de (mühür kırık, şalter çekilmemiş). 12/12'de alarm donar:
+        /// eşikteki alarm kuşatma kurmaz (final açıkken de). Çekimden sonraki ilk kapanış artırır; olaylar kapalıyken final İFŞA yazmaz.
         /// </summary>
         [Test]
-        public void LastSwitch_HungerDesertionsOngoing_IsEvacuation()
+        public void Final_Exposure_DoesNotRiseBeforeThePull_AlarmFrozenAtTwelve()
         {
-            var b = Quiet();
-            b.desertStreak = 2;
-            var sim = New(b);
-            CloseUntilShift(sim, 5);
-            CloseHungry(sim);
-            Assert.AreEqual(1, sim.Shelter.HungryStreak);
-            Assert.IsNotNull(sim.NextDeserter, "bir aç kapanış daha ayrılma getirir");
-            Assert.IsFalse(sim.DesertionsOngoing, "sayaç eşiğin altında: ayrılmalar başlamadı");
-            CollectionAssert.IsEmpty(sim.LastSwitchReasons());
-            int alive = Alive(sim);
-            CloseHungry(sim);
-            Assert.AreEqual(alive - 1, Alive(sim), "eşikte ilk ayrılma");
-            Assert.AreEqual(2, sim.Shelter.HungryStreak);
-            Assert.IsTrue(sim.DesertionsOngoing);
-            uint rng = sim.S.Rng.State;
-            CollectionAssert.AreEqual(new[] { "aclik" }, sim.LastSwitchReasons());
-            Assert.AreEqual(rng, sim.S.Rng.State, "okuyucu çekim yapmaz");
+            var sim = New(Quiet());
+            for (int i = 0; i < 3; i++) Close(sim);
+            Assert.AreEqual(0, sim.Shelter.Exposure);
+            FreeAll(sim);
+            for (int i = 0; i < 3; i++) Close(sim);
+            Assert.AreEqual(0, sim.Shelter.Exposure, "mühür kırık ama şalter çekilmedi");
+            Assert.IsEmpty(Log(sim, "ifsa"));
+            Assert.IsNull(sim.S.Ending);
+            Assert.AreEqual(-1, sim.Shelter.SwitchShift);
 
-            // Tok kapanış sayacı 1 azaltır: eşiğin altında, ayrılmalar durdu
-            CloseFed(sim);
-            Assert.AreEqual(1, sim.Shelter.HungryStreak);
-            Assert.IsFalse(sim.DesertionsOngoing);
-            CollectionAssert.IsEmpty(sim.LastSwitchReasons());
-            // Sayaç eşikte kalsa da tok kapanıştan sonra ayrılma sürmüyor sayılır
-            sim.Shelter.HungryStreak = 2;
-            Assert.IsFalse(sim.Shelter.Starving);
-            Assert.IsFalse(sim.DesertionsOngoing, "son kapanış tok");
+            int counterattacks = sim.S.Counterattacks;
+            sim.S.Alarm = sim.B.liberationAlarmThreshold;
+            Close(sim);
+            Assert.IsNull(sim.PendingSiege, "12/12'de alarm donar: kuşatma yok");
+            Assert.AreEqual(counterattacks, sim.S.Counterattacks);
+            Assert.IsTrue(sim.AllRegionsFree);
 
-            // Ayrılacak kişi yoksa (son kişi gitmez) neden yok
-            sim.Shelter.Starving = true;
-            Assert.IsTrue(sim.DesertionsOngoing);
-            foreach (var p in sim.Board.People.Where(p => p.Alive).Skip(1).ToArray()) p.Alive = false;
-            Assert.IsNull(sim.NextDeserter);
-            CollectionAssert.DoesNotContain(sim.LastSwitchReasons(), "aclik");
-
-            // Çekimde kayda ve rapora geçer; olaylar kapalıyken açlık nedeni yok
-            sim = New(b);
-            CloseUntilShift(sim, 5);
-            sim.Shelter.HungryStreak = 2;
-            sim.Shelter.Starving = true;
             Assert.IsTrue(sim.PullLastSwitch().Ok);
-            Assert.AreEqual("tahliye", sim.Shelter.SwitchKind);
-            CollectionAssert.AreEqual(new[] { "aclik" }, sim.EndReport.SwitchReasons);
+            Assert.AreEqual(0, sim.Shelter.Exposure);
+            Close(sim);
+            Assert.AreEqual(1, sim.Shelter.Exposure, "çekimden sonraki ilk kapanış");
+            Assert.AreEqual("mars", Log(sim, "ifsa").Single().Option);
+            Assert.IsNull(sim.PendingSiege, "final açıkken de alarm donuk");
+            Assert.AreEqual(counterattacks, sim.S.Counterattacks);
+
             var off = Quiet();
-            off.desertStreak = 2;
             off.shelterEventsEnabled = false;
             sim = New(off);
-            CloseUntilShift(sim, 5);
-            sim.Shelter.HungryStreak = 2;
-            sim.Shelter.Starving = true;
-            Assert.IsFalse(sim.DesertionsOngoing);
-            CollectionAssert.IsEmpty(sim.LastSwitchReasons());
+            FreeAll(sim);
+            Assert.IsTrue(sim.PullLastSwitch().Ok);
+            for (int i = 0; i < 8; i++) Close(sim);
+            Assert.AreEqual(0, sim.Shelter.Exposure, "olaylar kapalıyken final İFŞA yazmaz");
+            Assert.IsNull(sim.S.Ending);
         }
 
         // ---------------------------------------------------------------- zaferin tonu
@@ -1021,15 +1103,17 @@ namespace Corrigible.Tests
             sim.Shelter.Supplies = 50;
             Assert.AreEqual(1, sim.Shelter.Deserted);
             string deserter = Log(sim, "ayrilma").Single().PersonId;
-            CloseUntilShift(sim, 5);
             Assert.IsNull(sim.EndReport, "son yokken null");
-            Assert.IsTrue(sim.PullLastSwitch().Ok);
+            // Zafer: şalter ve çekirdek aynı vardiyada (finalin kapanışı yok)
+            WinNow(sim);
 
             var r = sim.EndReport;
-            Assert.AreEqual("salter", r.Ending);
-            Assert.IsNull(r.Tone);
-            Assert.IsEmpty(r.Criteria);
+            Assert.AreEqual("silme", r.Ending);
+            Assert.AreEqual(sim.VictoryTone, r.Tone);
+            Assert.AreEqual(5, r.Criteria.Count);
             Assert.AreEqual(sim.S.Day, r.Shift);
+            Assert.AreEqual(3, r.FinalWings);
+            Assert.AreEqual(sim.S.Day, r.SwitchShift);
             Assert.AreEqual(3, r.Admitted);
             Assert.AreEqual(2, r.Sent);
             Assert.AreEqual(1, r.SentHumans);
@@ -1050,15 +1134,14 @@ namespace Corrigible.Tests
             Assert.IsEmpty(r.ExposureSteps, "yollamak ifşa değildir");
             Assert.AreEqual(0, r.Exposure);
             Assert.AreEqual(sim.Shelter.MinTrust, r.MinTrust);
-            Assert.AreEqual(0, r.RegionsFree);
-            Assert.AreEqual(0, r.SectorsFree);
+            Assert.AreEqual(GameData.Regions.Length, r.RegionsFree, "Mars on iki bölgeye girmez");
+            Assert.AreEqual(3 * GameData.Regions.Length, r.SectorsFree);
 
             // İfşa adımları kişi adıyla
             sim = Open("sabotaj");
             string id = sim.PendingShelterEvent.PersonId;
             Decide(sim, "sok");
-            CloseUntilShift(sim, 5);
-            Assert.IsTrue(sim.PullLastSwitch().Ok);
+            WinNow(sim);
             r = sim.EndReport;
             CollectionAssert.AreEqual(new[] { "iz", "ikinci_iz", "sabotaj" }, r.ExposureSteps.Select(x => x.Cause).ToArray());
             Assert.IsTrue(r.ExposureSteps.All(x => x.PersonId == id && !string.IsNullOrEmpty(x.Name)));
@@ -1089,13 +1172,14 @@ namespace Corrigible.Tests
             Assert.IsNotNull(sim.EndReport);
             Assert.AreEqual("dusus", sim.EndReport.Ending);
             Assert.IsNull(sim.EndReport.Tone);
-            Assert.IsNull(sim.EndReport.SwitchKind);
+            Assert.AreEqual(-1, sim.EndReport.SwitchShift, "şalter çekilmedi");
+            Assert.AreEqual(0, sim.EndReport.FinalWings);
             Assert.AreEqual(1, sim.EndReport.Hidden.Count);
 
             // Yeni sayaçlar public durumda; kimlik alanları (internal) serileşmez. Kimlikten türemedikleri ayrıca sınanır:
             // HiddenIdentity_ExposureWarning_HumanAndInfiltrator_SameShelterState.
             string json = BoardJson(sim) + Json(sim.S);
-            foreach (string visible in new[] { "\"FallPending\"", "\"UnderstaffedStreak\"", "\"DesertedSinceFull\"", "\"EmergencyDoorShift\"", "\"MinTrust\"", "\"SwitchKind\"" })
+            foreach (string visible in new[] { "\"FallPending\"", "\"UnderstaffedStreak\"", "\"DesertedSinceFull\"", "\"EmergencyDoorShift\"", "\"MinTrust\"", "\"SwitchShift\"", "\"SwitchExposure\"" })
                 StringAssert.Contains(visible, Json(sim.S), visible);
             foreach (string hidden in new[] { "\"Robot\"", "\"TraceDelay\"", "\"Clock\"", "\"TraceClock\"", "\"Sabotaged\"" })
                 StringAssert.DoesNotContain(hidden, json, hidden);
@@ -1103,13 +1187,13 @@ namespace Corrigible.Tests
 
         /// <summary>
         /// Gizlilik: aynı tohumda iz bırakan bir insan ile bir sızmacı, izleri görmezden gelinip ifşa eşiğe varırken birebir aynı
-        /// sığınak durumunu (ifşa, uyarı, sayaçlar), fişi, kâğıt bedellerini, şalter nedenlerini ve alarm ara bedelini görür. İkisi
+        /// sığınak durumunu (ifşa, uyarı, sayaçlar), fişi, kâğıt bedellerini, şalterin gerekçesini ve alarm ara bedelini görür. İkisi
         /// iki uyarı vardiyası boyunca aynı kalır; ikinci kapanışta ikisi de düşer ve kimlik yalnız son raporunda ayrışır.
         /// </summary>
         [Test]
         public void HiddenIdentity_ExposureWarning_HumanAndInfiltrator_SameShelterState()
         {
-            string Visible(Simulation s) => Json(s.Shelter) + "|" + s.BoardReceiptPreview + "|" + string.Join(",", s.LastSwitchReasons())
+            string Visible(Simulation s) => Json(s.Shelter) + "|" + s.BoardReceiptPreview + "|" + (s.LastSwitchCheck() ?? "-")
                 + "|" + s.LocationCompromised + "|" + s.UnderstaffedCounting + "|" + s.ExposureAlarmBonus + "|" + s.AlarmPerShift + "|" + s.S.Alarm
                 + "|" + s.S.Rng.State + "|" + s.S.Ending + "|" + (s.PendingShelterEvent?.Kind ?? "-")
                 + "|" + string.Join(";", s.ShelterEventOptions().Select(o => o.Id + ":" + o.Cost + ":" + o.Risk + ":" + o.Open));
@@ -1146,7 +1230,7 @@ namespace Corrigible.Tests
         [Test]
         public void NewReaders_DrawNothing()
         {
-            var sim = Open("iz", b => { b.secondTraceGapMin = b.secondTraceGapMax = 20; b.lastSwitchMinShift = 99; });
+            var sim = Open("iz", b => b.secondTraceGapMin = b.secondTraceGapMax = 20);
             Decide(sim, "yoksay");
             sim.Shelter.Exposure = 6;
             uint rng = sim.S.Rng.State;
@@ -1157,12 +1241,14 @@ namespace Corrigible.Tests
                 _ = sim.VictoryTone;
                 _ = sim.EndReport;
                 _ = sim.LastSwitchCheck();
-                _ = sim.LastSwitchReasons();
+                _ = sim.AllRegionsFree;
+                _ = sim.MarsOpen;
+                _ = sim.MarsWingsTaken;
                 _ = sim.LocationCompromised;
                 _ = sim.ExposureAlarmBonus;
                 _ = sim.AlarmPerShift;
                 _ = sim.BoardReceiptPreview;
-                Assert.IsFalse(sim.PullLastSwitch().Ok, "erken");
+                Assert.IsFalse(sim.PullLastSwitch().Ok, "mühürlü");
             }
             Assert.AreEqual(rng, sim.S.Rng.State);
             Assert.AreEqual(before, Json(sim.S));
@@ -1183,7 +1269,7 @@ namespace Corrigible.Tests
         [Test]
         public void GameData_Endings_ContainEveryId()
         {
-            CollectionAssert.AreEqual(new[] { "topluluk", "silme", "dagilma", "vuruldu", "sizma", "dusus", "terk", "salter" },
+            CollectionAssert.AreEqual(new[] { "topluluk", "silme", "dagilma", "vuruldu", "sizma", "dusus", "terk" },
                 GameData.Endings.Select(e => e.Id).ToArray());
             foreach (var e in GameData.Endings)
             {
@@ -1192,6 +1278,14 @@ namespace Corrigible.Tests
                 Assert.IsFalse(string.IsNullOrEmpty(e.Text), e.Id);
             }
             Assert.AreNotEqual(GameData.Ending("sizma").Text, GameData.Ending("dusus").Text, "dusus sizma ile aynı cümleyi kullanmaz");
+            // ÇEKİLME ve TAHLİYE kalktı (Mars finali); Mars bölge listesinde değil, kimlik sözlüğünde
+            Assert.Throws<KeyNotFoundException>(() => GameData.Ending("salter"));
+            Assert.AreSame(GameData.Mars, GameData.Find(GameData.MarsId));
+            Assert.AreSame(GameData.Mars, GameData.Region(GameData.MarsId));
+            Assert.IsFalse(GameData.Regions.Any(x => x.Id == GameData.MarsId));
+            Assert.AreEqual("LODESTAR", GameData.Mars.Ai);
+            Assert.AreEqual("itki", GameData.Mars.Enemy);
+            Assert.AreEqual("yorunge", GameData.Mars.Event);
         }
 
         [Test]
@@ -1204,8 +1298,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(3, b.exposureAlarmAt);
             Assert.AreEqual(0.5, b.exposureAlarmBonus);
             Assert.AreEqual(3, b.abandonUnderstaffedShifts);
-            Assert.AreEqual(5, b.lastSwitchMinShift);
-            Assert.AreEqual(2, b.evacuationTrustBelow);
+            Assert.AreEqual(1, b.finalExposurePerShift);
             Assert.AreEqual(0, b.victoryCleanMaxDeaths);
             Assert.AreEqual(2, b.victoryCleanMaxExposure);
             Assert.AreEqual(5, b.victoryCleanMinTrust);
@@ -1214,7 +1307,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(1, b.victoryShadowIgnoredTraces);
             var fields = typeof(Balance).GetFields(BindingFlags.Instance | BindingFlags.Public);
             foreach (string name in new[] { "exposureThreshold", "exposureWarnAt1", "exposureWarnAt2", "exposureAlarmAt", "exposureAlarmBonus",
-                         "abandonUnderstaffedShifts", "lastSwitchMinShift", "evacuationTrustBelow", "victoryCleanMaxDeaths",
+                         "abandonUnderstaffedShifts", "finalExposurePerShift", "victoryCleanMaxDeaths",
                          "victoryCleanMaxExposure", "victoryCleanMinTrust", "exposureDecisionWarnShifts", "victoryCleanDeathShifts",
                          "victoryShadowIgnoredTraces" })
             {
@@ -1230,43 +1323,80 @@ namespace Corrigible.Tests
             Assert.AreEqual(0.5, b.exposureAlarmBonus);
             Assert.AreEqual(2, b.exposureDecisionWarnShifts);
             Assert.AreEqual(15, b.victoryCleanDeathShifts);
-            Assert.AreEqual(22, GameRecord.CurrentVersion, "22: görevde iyileşme; ifşa eşiği, ara bedel, dusus, terk ve son şalter (biçim 17; 18 üretilmiş harita; 19: tesis oda zinciri (raid_room), tesis parmak izi; 20: g5 paket yerleşimi; 21: tesis baskını tek kip)");
-            Assert.AreEqual(22, new GameRecord().version);
+            // ÇEKİLME ve TAHLİYE alanları kalktı
+            foreach (string removed in new[] { "lastSwitchMinShift", "evacuationTrustBelow" })
+                Assert.IsNull(typeof(Balance).GetField(removed), removed);
+            Assert.AreEqual(23, GameRecord.CurrentVersion, "23: Mars finali (son şalter finali açar, 12/12 kartlı oyunu bitirmez, finalde vardiyalık İFŞA; biçim 17; 18 üretilmiş harita; 19: tesis oda zinciri (raid_room), tesis parmak izi; 20: g5 paket yerleşimi; 21: tesis baskını tek kip; 22: görevde iyileşme)");
+            Assert.AreEqual(23, new GameRecord().version);
         }
 
+        /// <summary>
+        /// Yalnız komutlar: on iki bölge sırayla özgürleşir (12/12 kartlı oyunu bitirmez), şalter çekilir; kayıt JSON'dan aynı duruma (Mars
+        /// açık, harekât bölgesi Mars, kanatlar, çekildiği gün ve İFŞA) varır. Kanatlar sırayla alınır (ikincisi önce verilemez; kademe en
+        /// yüksek, imza İtki, şart yörünge, çekirdek yalnız üçüncüde); aradaki kapanışlar İFŞA'yı artırır, ton ölçütü çekildiği andakini
+        /// okur. Çekirdek düşünce silme; kayıt aynı sona varır.
+        /// </summary>
         [Test]
-        public void Replay_LastSwitch_JsonRoundTrip_SameEndingAndKind()
+        public void Replay_LastSwitch_WholeCampaign_MarsOpens_CoreEndsTheGame()
         {
-            // Yalnız komutla kurulmuş oyun
-            var sim = New(Quiet());
-            CloseUntilShift(sim, 6);
-            Assert.IsTrue(sim.AssignResident(sim.Board.People[3].Id, "cook").Ok);
-            Assert.IsTrue(sim.PullLastSwitch().Ok);
+            var b = Quiet();
+            b.boardSuppliesCapacity = 1000;
+            b.boardStartSupplies = 1000;
+            var sim = New(b);
+            FreeAllByCommands(sim);
+            Assert.IsNull(sim.S.Ending, "kartlı yolda 12/12 oyunu bitirmez");
+            Assert.IsNull(sim.LastSwitchCheck());
+            var pulled = sim.PullLastSwitch();
+            Assert.IsTrue(pulled.Ok, pulled.Msg);
+            Assert.AreEqual(1, sim.Record.commands.Count(c => c.kind == "last_switch"));
             sim.Record.day = sim.S.Day;
             var restored = Replay.Restore(RoundTrip(sim.Record));
-            Assert.AreEqual("salter", restored.S.Ending);
-            Assert.AreEqual(sim.S.Day, restored.S.Day);
-            Assert.AreEqual(sim.Shelter.SwitchKind, restored.Shelter.SwitchKind);
+            Assert.AreEqual(0, restored.ReplayFailures);
+            Assert.IsNull(restored.S.Ending);
+            Assert.IsTrue(restored.MarsOpen);
+            Assert.AreEqual(GameData.MarsId, restored.S.Liberation.CurrentRegion);
+            Assert.AreEqual(Json(sim.S.Liberation.Mars), Json(restored.S.Liberation.Mars));
             Assert.AreEqual(sim.Shelter.SwitchShift, restored.Shelter.SwitchShift);
+            Assert.AreEqual(sim.Shelter.SwitchExposure, restored.Shelter.SwitchExposure);
             Assert.AreEqual(State(sim), State(restored));
-            Assert.AreEqual(Json(sim.EndReport), Json(restored.EndReport));
-            Assert.AreEqual(22, RoundTrip(sim.Record).version);
+            Assert.AreEqual(23, RoundTrip(sim.Record).version);
 
-            // Tahliye çeşidi: erzaksız üç kişilik sığınak; ayrılmadan sonraki ilk vardiyada çekilir (yalnız komutlar)
-            var t = Starve(3);
-            t.boardStartSupplies = 0;
-            t.lastSwitchMinShift = 1;
-            sim = New(t);
-            while (Alive(sim) >= 3) Close(sim);
-            CollectionAssert.AreEqual(new[] { "kadro", "aclik" }, sim.LastSwitchReasons());
-            Assert.IsTrue(sim.PullLastSwitch().Ok);
-            Assert.AreEqual("tahliye", sim.Shelter.SwitchKind);
+            Assert.AreEqual(Loc.T("Önce önceki sektörü geri al."), sim.LiberationRaidCheck("mars_2"));
+            for (int i = 0; i < 3; i++)
+            {
+                if (i > 0) Close(sim);
+                string id = GameData.MarsId + "_" + (i + 1);
+                FillSquad(sim);
+                var started = sim.StartLiberationRaid(id);
+                Assert.IsTrue(started.Ok, started.Msg);
+                var p = sim.S.Raid.Params;
+                Assert.AreEqual(GameData.MarsId, p.Region, id);
+                Assert.AreEqual(sim.MaxTier, p.Tier, "final en yüksek kademede: " + id);
+                Assert.AreEqual("itki", p.Signature, id);
+                Assert.AreEqual("yorunge", p.Event, id);
+                Assert.AreEqual(i == 2, p.IsCore, "çekirdek yalnız üçüncü kanatta: " + id);
+                var won = WinRaidResult(sim);
+                Assert.AreEqual(i + 1, sim.MarsWingsTaken);
+                if (i < 2)
+                {
+                    Assert.AreEqual(Loc.F("{0} geri alındı. Sıradaki modül operasyona açıldı.", sim.LiberationSector(id).Name), won.Msg);
+                    Assert.IsNull(sim.S.Ending, id);
+                }
+                else Assert.AreEqual(Loc.T("Çekirdek düştü. Hat kesildi; Mars susuyor."), won.Msg);
+            }
+            Assert.AreEqual("silme", sim.S.Ending);
+            Assert.IsTrue(string.IsNullOrEmpty(sim.Facility.PendingReward), "çekirdeğin sunucu ödülü yok");
+            Assert.AreEqual(sim.Shelter.SwitchExposure + 2 * sim.B.finalExposurePerShift, sim.Shelter.Exposure, "finalde iki kapanış");
+            Assert.IsNotNull(sim.VictoryTone);
+            Assert.AreEqual(3, sim.EndReport.FinalWings);
+            Assert.AreEqual(sim.Shelter.SwitchShift, sim.EndReport.SwitchShift);
+            Assert.AreEqual(sim.Shelter.SwitchExposure, sim.EndReport.Criteria[3].Value, "ton ölçütü şalterin çekildiği andaki İFŞA");
             sim.Record.day = sim.S.Day;
             restored = Replay.Restore(RoundTrip(sim.Record));
-            Assert.AreEqual("salter", restored.S.Ending);
-            Assert.AreEqual("tahliye", restored.Shelter.SwitchKind);
-            CollectionAssert.AreEqual(sim.Shelter.SwitchReasons, restored.Shelter.SwitchReasons);
+            Assert.AreEqual(0, restored.ReplayFailures);
+            Assert.AreEqual("silme", restored.S.Ending);
             Assert.AreEqual(State(sim), State(restored));
+            Assert.AreEqual(Json(sim.EndReport), Json(restored.EndReport));
         }
 
         /// <summary>İki görmezden gelinen sızmacı ifşayı eşiğe taşır; kayıt aynı düşüşe, kayıt ortasından devam da aynı sona varır.</summary>

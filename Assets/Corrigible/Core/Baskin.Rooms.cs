@@ -185,7 +185,8 @@ namespace Corrigible.Core
                 for (int i = 0; i < states.Count; i++)
                 {
                     var c = states[i][y, x];
-                    if (c.T == "wall" || c.O != null || c.Door != 0 || c.Vent != 0 || steps[i][y, x] < 0) return false;
+                    // §B.9: sandığın iş karesi oluk ya da su olmaz
+                    if (c.T == "wall" || c.O != null || c.Door != 0 || c.Vent != 0 || c.Melt || c.Flood || steps[i][y, x] < 0) return false;
                 }
                 return true;
             }
@@ -442,7 +443,8 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Planın bütün hâllerini yeniden sınar: şartsız tahta, kademe 1–2, kademe 3 ve rafın öbür konumu (geçit son karede). Geçerse
+        /// Planın bütün hâllerini yeniden sınar: şartsız tahta, kademe 1–2, kademe 3, rafın öbür konumu (geçit son karede) ve istif
+        /// konteynerinin öbür konumu. Geçerse
         /// null, değilse "hâl:kod".
         /// </summary>
         internal static string RecheckRoom(FacilityRoom r)
@@ -466,6 +468,19 @@ namespace Corrigible.Core
                     alt[rail[rail.Count - 1].Y, rail[rail.Count - 1].X].T = "floor";
                     why = FinalWhy(alt, r, r.PartsAt(3), ex);
                     if (why != null) return "raf:" + why;
+                }
+            }
+            if (r.Event == "istif")
+            {
+                // §B.9: konteyner öbür iniş yerindeyken de oda geçerli
+                foreach (var (cells, ev) in new[] { (r.Cells1, r.Ev1), (r.Cells3, r.Ev3) })
+                {
+                    var alt = CloneCells(cells);
+                    Pt a = StackFrom(ev), b = StackLand(ev);
+                    alt[a.Y, a.X].T = "floor";
+                    alt[b.Y, b.X].T = "wall";
+                    why = FinalWhy(alt, r, r.PartsAt(3), ex);
+                    if (why != null) return "istif:" + why;
                 }
             }
             return null;
@@ -564,7 +579,7 @@ namespace Corrigible.Core
                     foreach (var t in AllTiles())
                         if (cells[t.Y, t.X].Crack) Add("catlak", t, min: lo.Cells[t.Y, t.X].Crack ? 1 : 3);
                     break;
-                case "asansor":
+                case "asansor": case "kabin":
                     Add("durak", e.P);
                     Add("durak", e.Q);
                     break;
@@ -576,7 +591,7 @@ namespace Corrigible.Core
                     foreach (var g in HolEdges(new BState { Cells = cells, Ev = e }).ToList())
                         Add(g.Both ? "turnike-acik" : "turnike", new Pt(g.X, g.Y), to: new Pt(g.X2, g.Y2));
                     break;
-                case "kaynak":
+                case "kaynak": case "robotkol":
                     Add("kol", e.P, dir: e.Mode);
                     break;
                 case "faz":
@@ -589,9 +604,40 @@ namespace Corrigible.Core
                 case "suzgec":
                     Add("suzgec", e.P);
                     break;
+                case "yuruyenyol":
+                    // §B.9: her bant karesi yönüyle (paftada ok)
+                    foreach (var t in AllTiles())
+                        if (cells[t.Y, t.X].Belt != 0) Add("bant", t, dir: cells[t.Y, t.X].Belt - 1);
+                    break;
                 case "tup":
                     foreach (var f in e.Fuses)
                         Add("tup", new Pt(f.X, f.Y), dir: f.Dir, min: lo.Ev.Fuses.Any(l => l.X == f.X && l.Y == f.Y && l.Dir == f.Dir) ? 1 : 3);
+                    break;
+                case "oluk":
+                    foreach (var t in AllTiles()) if (cells[t.Y, t.X].Melt) Add("oluk", t);
+                    break;
+                case "bolme":
+                    foreach (var t in AllTiles()) if (cells[t.Y, t.X].Flood) Add("su", t);
+                    break;
+                case "varil":
+                    // §B.9: üç varil, kademeden bağımsız
+                    foreach (var f in e.Fuses) Add("varil", new Pt(f.X, f.Y), min: 1);
+                    break;
+                case "kereste":
+                    // §B.9: ara odada 3, hedefte 4 yığın, kademeden bağımsız
+                    foreach (var f in e.Fuses) Add("kereste", new Pt(f.X, f.Y), min: 1);
+                    break;
+                case "koridor":
+                    foreach (var t in AllTiles()) if (cells[t.Y, t.X].Cold) Add("koridor", t);
+                    break;
+                case "yorunge":
+                    // Mars: siper kareleri, kademeden bağımsız
+                    foreach (var t in AllTiles()) if (cells[t.Y, t.X].Shelter) Add("siper", t, min: 1);
+                    break;
+                case "istif":
+                    // §B.9: konteyner başlangıç yerinde (P), öbür iniş yeri (Q); kademeden bağımsız
+                    Add("konteyner", StackFrom(e), min: 1);
+                    Add("vinc_yeri", StackLand(e), min: 1);
                     break;
                 case "yag":
                     Add("hortum", e.P);
@@ -603,7 +649,7 @@ namespace Corrigible.Core
 
         /// <summary>
         /// Şartın olay adımı işleyen turları (1..<paramref name="maxTurns"/>−1; son turda olay adımı yok): oda başına takvim. Darbe
-        /// ve evre güdümlü şartlarda (kaynak, tavan, tüp) boş.
+        /// ve evre güdümlü şartlarda (kaynak, robot kol, tavan, tüp, varil, kereste) ve hep açık şartlarda (yürüyen yol, döküm oluğu, su, soğuk koridor) boş.
         /// </summary>
         internal static IReadOnlyList<int> EventStepTurns(string id, int maxTurns)
         {
@@ -618,9 +664,13 @@ namespace Corrigible.Core
                     case "raf": step = ShiftAt(B, t); break;
                     case "gaz": step = GasFillAt(t) || GasVentAt(t); break;
                     case "asansor": step = LiftDeparts(B, t); break;
+                    case "kabin": step = CabinDeparts(B, t); break;
+                    case "istif": step = StackAt(B, t); break;
+                    case "yorunge": step = StormAt(B, t); break;
                     case "kriyo": step = FreezeAt(B, t); break;
                     case "turnike": step = GateTurnAt(B, t); break;
                     case "suzgec": step = DrainAt(t); break;
+                    // §B.9: robot kol her evre işler (kaynak gibi boş); yürüyen yolun takvimi yok (boş)
                     case "yag": step = t == 2; break;
                     case "faz": step = LivePhase(t + 1) != LivePhase(t); break;
                     // Aşama 12: Yalpa 2., 4., 6. tur (bütçe içinde); Katar'ın adımı yok
@@ -707,7 +757,7 @@ namespace Corrigible.Core
                             if (setup.TargetHpLess > 0) hp = Math.Max(1, hp - setup.TargetHpLess);
                         }
                         else if (o.K == "civ") hp = Math.Max(1, p.CivilianHp);
-                        else if (o.K == "cool" || o.K == "tup" || o.K == "kol") hp = 1;
+                        else if (o.K == "cool" || o.K == "tup" || o.K == "kol" || o.K == "varil" || o.K == "kereste") hp = 1;
                         else if (o.K == "spawner") hp = 2;
                         else if (IsDevice(o.K)) hp = Math.Max(1, setup.DeviceHp);
                         o.Hp = o.Max = hp;
@@ -755,7 +805,7 @@ namespace Corrigible.Core
             AddSquad(B, p, squad, standing, spots, carry);
             if (target)
             {
-                AddTierMachines(B, p, pt => CellAt(B, pt.X, pt.Y).Door == 0 && CellAt(B, pt.X, pt.Y).Vent == 0 && !excluded.Contains(Key(pt)) && !bodyTiles.Contains(Key(pt)), tierCut);
+                AddTierMachines(B, p, pt => CellAt(B, pt.X, pt.Y).Door == 0 && CellAt(B, pt.X, pt.Y).Vent == 0 && !CellAt(B, pt.X, pt.Y).Melt && !excluded.Contains(Key(pt)) && !bodyTiles.Contains(Key(pt)), tierCut);
                 if (B.Signature != null) ApplySignature(B, p, p.Tier >= 3 ? 2 : 1);
             }
             B.Ev = ev?.Clone();
@@ -796,7 +846,8 @@ namespace Corrigible.Core
                 foreach (var t in AllTiles())
                 {
                     var c = CellAt(B, t.X, t.Y);
-                    if (c.T != "floor" || c.O != null || c.Door != 0 || c.Vent != 0 || excluded.Contains(Key(t)) || taken.Contains(Key(t)) || s[t.Y, t.X] < 0) continue;
+                    // §B.9: kadro döküm oluğunda başlamaz (su PhysicalKinds'te)
+                    if (c.T != "floor" || c.O != null || c.Door != 0 || c.Vent != 0 || c.Melt || excluded.Contains(Key(t)) || taken.Contains(Key(t)) || s[t.Y, t.X] < 0) continue;
                     if (best == null || s[t.Y, t.X] < s[best.Value.Y, best.Value.X]) best = t;
                 }
                 o.Add(best);
@@ -818,7 +869,7 @@ namespace Corrigible.Core
             {
                 var c = CellAt(B, t.X, t.Y);
                 int k = Key(t);
-                if (c.T != "floor" || c.O != null || UnitAt(B, t.X, t.Y) != null || c.Door != 0 || c.Vent != 0) continue;
+                if (c.T != "floor" || c.O != null || UnitAt(B, t.X, t.Y) != null || c.Door != 0 || c.Vent != 0 || c.Melt) continue;
                 if (excluded.Contains(k) || taken.Contains(k) || CanonX(room, t) < 4 || s0[t.Y, t.X] < 0) continue;
                 if (maint)
                 {

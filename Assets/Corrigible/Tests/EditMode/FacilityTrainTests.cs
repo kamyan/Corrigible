@@ -68,12 +68,12 @@ namespace Corrigible.Tests
             foreach (var r in Plan79.Region("na"))
                 Assert.AreEqual(r.Type == RoomType.Entry ? null : "katar", r.Event, r.Id);
             FacilityMaps.ClearCache();
-            foreach (var r in FacilityMaps.For(79, false, true).Region("na"))
+            foreach (var r in FacilityMaps.For(79, new FacilityRules(false, true, true, true)).Region("na"))
                 Assert.AreEqual(r.Type == RoomType.Entry ? null : "asansor", r.Event, "alt bayrak kapalı " + r.Id);
             FacilityMaps.ClearCache();
             var def = GameData.Region("na");
-            Assert.AreEqual("katar", FacilityMaps.EventFor(def, true, false));
-            Assert.AreEqual("asansor", FacilityMaps.EventFor(def, false, true));
+            Assert.AreEqual("katar", FacilityMaps.EventFor(def, new FacilityRules(true, false, true, true)));
+            Assert.AreEqual("asansor", FacilityMaps.EventFor(def, new FacilityRules(false, true, true, true)));
             Assert.AreEqual(Baskin.OpenEdgeRows(Plan79.Room("na_1.2")), new[] { 0, Baskin.N - 1 });
             Assert.IsEmpty(Baskin.OpenEdgeRows(Plan79.Room("na_1.1")), "giriş vagonu şartsız");
             Assert.IsEmpty(Baskin.OpenEdgeRows(Plan79.Room("weu_1.2")));

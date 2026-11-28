@@ -193,8 +193,9 @@ Corrigible/                          (Unity proje kökü, git deposu)
     Yeni RNG çekimi yok; tesis izi f5.
 - **Tesis şartları Katar ve Yalpa** (aşama 12; `Core/Baskin.Conditions.cs`, kurallar `Docs/TESIS-BASKINLARI-TASARIMI.md` §10 "Uygulanan
   hâl (aşama 12)"; alt bayraklar `facilityKatar`, `facilityYalpa`):
-  - Kimlik: `RegionDef.FacilityEvent` → tek okuyucu `FacilityMaps.EventFor(def, katar, yalpa)` (plan, `OrderRaid`, `Simulation.RegionEvent`);
-    plan önbelleği (tohum, iki bayrak); Katar'da ileri geçit doğu sütununda (`Dress(…, eastOnly)`; `GeneratorVersion` 6). Şart parçası yok.
+  - Kimlik: `RegionDef.FacilityEvent` → tek okuyucu `FacilityMaps.EventFor(def, FacilityRules)` (`Core/FacilityRules.cs`: `Of(Balance)`,
+    `All`/`None`, `Allows`; plan, `OrderRaid`, `Simulation.RegionEvent`); plan önbelleği (tohum + `FacilityRules`); Katar'da ileri geçit
+    doğu sütununda (`Dress(…, eastOnly)`; `GeneratorVersion` 6). Şart parçası yok.
   - Katar (`Baskin` `partial`): tek giriş `Push` (cıvata → açık kenar `FallOff` → turnike/duvar); `Unit.Overboard` (`Dead` ile; gövde ve
     ayakta değil), `fall` Fx; takip `FollowerIds` (batı geçidine yürüme uzaklığı ≤ `MoveRules.FollowRange`) → `RoomReport.Follow` →
     `RaidChain.Next`/`Setup.Followers` → `ReturnBoard` sonunda ortak `EntryTile` (aşama 11 `IncomingTile` ile ortak; `StepsFrom`),
@@ -205,6 +206,26 @@ Corrigible/                          (Unity proje kökü, git deposu)
   - Simülasyon: `ReturnPlanningSquad`'ın `over` dalı (yaşar, `facilityFallInjuryTurns` düz yatış; `SquadOutcome.Overboard`),
     `KatarReportCheck` (`AdvanceRaidRoomCheck`'in sonunda), okuyucular `RegionEvent`, `RegionNote`, `FacilityRoomTurns` (ilk ziyaret tur
     bütçesi: `RaidChain.Setup` + `Baskin.FirstVisitTurns`; `RoomBoard` aynı kuralı okur). Yeni komut ve yeni RNG çekimi yok; tesis izi f6.
+- **Bina şartları** (`Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` §B.9; Katar ve Yalpa kalıbında, yeni kimlik eski olayın yerine
+  tesiste geçer, eski kimlik örnek tahtada aynen kalır; alt bayraklar `facilityRobotArm`, `facilityWalkway`, `facilityCabin`,
+  `facilityBarrel`, `facilityTrough`, `facilityFlood`, `facilityLumber`, `facilityColdAisle`, `facilityStack`; `GeneratorVersion` 15):
+  - cn `robotkol`: kaynak kolunun kurulumu ve vuruşu, darbe dönüşü değiştirmez (`EventObjectHit`).
+  - sea `yuruyenyol`: `Cell.Belt`, `Baskin.Walkway.cs` (`SetupBelts`, `BeltWalk` 0-1 BFS; `Reachable`/`Walk`/`WalkDist` yalnız bu kimlikte).
+  - in `kabin`: yük asansörünün durakları (`SetupLift`), `CabinDeparts`/`EndCabin` (yolculuksuz taşıma).
+  - me `varil`: `SetupBarrels`, fitil `EventObjectHit` → `EndBarrels` (dört komşu, tavanlı); `IsEventObject`, `PhysicalKinds`.
+  - af `oluk`: `Cell.Melt`, `Baskin.Areas.cs` `SetupTroughs`/`EndTroughs` (olay adımında olukta duran 1 hasar).
+  - eeu `bolme`: `Cell.Flood`, `SetupPools`; tek kural yeri `Baskin.InFlood` (`CanAct`, `IntentTarget`, `RunDevices`, `CanAction`).
+  - sa `kereste`: `Baskin.Lumber.cs` (`SetupLumber`, `Kindle` gazın `Fire` kancasından, `EndLumber`); EMP `Fire(…, emp: true)`;
+    `IsEventObject`, `PhysicalKinds`.
+  - ru `koridor`: `Cell.Cold`, `SetupColdAisles`; tek kural yeri `Hurt` (`InCold`, tavan `B.Ev.Hurt`, Fx `brittle`). Alan şartlarının kuru
+    yol sınaması `MaskedSteps`.
+  - jk `istif`: `Baskin.Stack.cs` (`SetupStack`, `StackAt`, `EndStack`, `StackHazards`); konteyner `Shelf` bayraklı duvar (`Ev.P`/`Ev.Q`,
+    `Ev.Mode`), `IsContainer` (dinamit, lokum ve sunum; savunmada `Room.Event`); `RecheckRoom` öbür konumu da sınar; `ReturnBoard`
+    başlangıç karesine rapor nesnesi koymaz.
+  - Mars `yorunge` (Mars finali, `Docs/MARS-FINALI-TASARIMI.md`): `Baskin.Orbit.cs` (`Weightless`, `StormAt`, `SetupShelters`, `EndStorm`,
+    `StormHazards`); ağırlıksızlık `Push`'ta (süzülme, bir itmede en çok 1 hasar; `drift: false` çekmeler), `Cell.Shelter`, parça `siper`;
+    İtki dronu (`itki`/`thrust`, `Baskin.Signatures.cs`). Mars planı `FacilityPlan`'ın 13. yuvası (`GameData.Mars`; `Rooms`/özet dışında).
+    Akış `Simulation.Mars.cs` (`OpenMars`, `AlarmFrozen`, `AdvanceFinalExposure`) ve `Simulation.Endings.cs` (`LastSwitchCheck`, `PullLastSwitch`).
 - **Tesis imza makineleri** (aşama 13). `Simulation.RegionSignature` imza alt bayrağını (`facilitySignatureMachines`) okur. `Baskin.Signatures`
   niyeti hedef ve alan olarak üretir, makine aklıyla puanlar ve makine evresinde uygular. Baskın sunumu `Intents`, `Hazards` ve
   `Fx` üzerinden çizilir. `Cell.FrostUntil` oda tahtasına aittir. `RoomMachine` ve `RoomUnit` içindeki `Assembled` dronla taşınır.

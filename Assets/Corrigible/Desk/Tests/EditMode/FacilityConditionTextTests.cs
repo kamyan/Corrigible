@@ -117,8 +117,26 @@ namespace Corrigible.Desk.Tests
                 StringAssert.Contains("6. tur batı", FacilityConditionText.PlanLine(sim, ocTarget));
                 Assert.IsEmpty(FacilityConditionText.PlanOpenRows(sim, ocMid), "Yalpa'da açık kenar yok");
             }
+            // §B.9: yürüyen yol odasında kural satırı
+            foreach (var room in sim.FacilityPlan.Region("sea").Where(r => r.Event == "yuruyenyol"))
+                Assert.AreEqual(FacilityConditionText.PlanWalkway, FacilityConditionText.PlanLine(sim, room), room.Id);
+            Assert.AreEqual("Yürüyen yol: ok yönünde adım sayılmaz", FacilityConditionText.PlanWalkway);
             // Öbür bölgelerin şartlı odalarında satır yok
-            foreach (var room in sim.FacilityPlan.Rooms.Where(r => r.Region != "na" && r.Region != "oc"))
+            foreach (var room in sim.FacilityPlan.Region("in").Where(r => r.Event == "kabin"))
+                Assert.AreEqual(FacilityConditionText.PlanCabin, FacilityConditionText.PlanLine(sim, room), room.Id);
+            foreach (var room in sim.FacilityPlan.Region("me").Where(r => r.Event == "varil"))
+                Assert.AreEqual(FacilityConditionText.PlanBarrel, FacilityConditionText.PlanLine(sim, room), room.Id);
+            foreach (var room in sim.FacilityPlan.Region("af").Where(r => r.Event == "oluk"))
+                Assert.AreEqual(FacilityConditionText.PlanTrough, FacilityConditionText.PlanLine(sim, room), room.Id);
+            foreach (var room in sim.FacilityPlan.Region("eeu").Where(r => r.Event == "bolme"))
+                Assert.AreEqual(FacilityConditionText.PlanFlood, FacilityConditionText.PlanLine(sim, room), room.Id);
+            foreach (var room in sim.FacilityPlan.Region("sa").Where(r => r.Event == "kereste"))
+                Assert.AreEqual(FacilityConditionText.PlanLumber, FacilityConditionText.PlanLine(sim, room), room.Id);
+            foreach (var room in sim.FacilityPlan.Region("ru").Where(r => r.Event == "koridor"))
+                Assert.AreEqual(FacilityConditionText.PlanColdAisle, FacilityConditionText.PlanLine(sim, room), room.Id);
+            foreach (var room in sim.FacilityPlan.Region("jk").Where(r => r.Event == "istif"))
+                Assert.AreEqual(FacilityConditionText.PlanStack, FacilityConditionText.PlanLine(sim, room), room.Id);
+            foreach (var room in sim.FacilityPlan.Rooms.Where(r => r.Region != "na" && r.Region != "oc" && r.Region != "sea" && r.Region != "in" && r.Region != "me" && r.Region != "af" && r.Region != "eeu" && r.Region != "sa" && r.Region != "ru" && r.Region != "jk"))
                 Assert.IsNull(FacilityConditionText.PlanLine(sim, room), room.Id);
             Assert.AreEqual("katar", FacilityConditionText.EventOf(sim, "na"));
             Assert.AreEqual("yalpa", FacilityConditionText.EventOf(sim, "oc"));

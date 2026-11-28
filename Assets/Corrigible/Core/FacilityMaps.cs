@@ -31,8 +31,16 @@ namespace Corrigible.Core
         /// baskın sonucu kenardan düşenleri taşır. 7: imza makineleri. 8: kişisel işler ve kazanılan unvanlar. 9: sahadaki sızmacı.
         /// 10: ileri geçit her tesiste doğu sütununda, A ve H'nin batı girişi kanadın önceki odasının ileri geçidiyle aynı satırlarda
         /// (geçit ile giriş simetrik); giriş ya da ara odada süre dolarken kapıdakiler geçer, kapıya varamayan geri çekilir ("w");
-        /// ikmal kasasını her uzman açar.</summary>
-        public const int GeneratorVersion = 10;
+        /// ikmal kasasını her uzman açar. 11 (bina şartları ilk aşama, KAPI-BELGELERI §B.9): cn Robot kol ("robotkol"; kola darbe dönüşü
+        /// değiştirmez; oda geometrisi aynı) ve sea Yürüyen yol ("yuruyenyol"; okun yönüne atılan adım sayılmaz; ara odada bir, hedefte iki
+        /// bant), iki alt bayrakla (<see cref="FacilityRules"/>); EDDY'nin bina ve kanat adları (Havalimanı terminali). 12 (§B.9 ikinci
+        /// aşama): in Asansör ("kabin"; durak yük asansörünün, yolculuksuz) ve me Varil ("varil"; üç varil), iki alt bayrakla; SOLACE'ın adları
+        /// (Gökdelen). 13 (üçüncü aşama): af Döküm oluğu ("oluk") ve eeu Su basmış bölme ("bolme"), iki alt bayrakla; CAIRN ve QUORUM'un
+        /// adları (Bakır izabe tesisi, Denizaltı). 14 (dördüncü aşama): sa Kereste ("kereste"; ara odada 3, hedefte 4 yığın) ve ru Soğuk
+        /// koridor ("koridor"; ara odada bir, hedefte iki şerit), iki alt bayrakla; HEADWATER'ın adları (Kereste fabrikası) ve BOREALIS'in
+        /// kanat adları. 15 (beşinci aşama): jk İstif ("istif"; konteyner Shelf bayraklı duvar, iki iniş yeri, çift turlarda taşıma), tek
+        /// alt bayrakla; TESSEL'in adları (Konteyner limanı).</summary>
+        public const int GeneratorVersion = 15;
         /// <summary>İleri geçidin iki karesinin girişe en çok yürüyüş uzaklığı (kepenk kapalı).</summary>
         public const int GateMaxSteps = 8;
         /// <summary>
@@ -66,7 +74,7 @@ namespace Corrigible.Core
         static readonly HashSet<string> StructureTraits = new HashSet<string> { "dar", "acik", "sebeke" };
 
         /// <summary>Kareye oturan şart parçaları (makine ve kadro bu karelerde başlamaz).</summary>
-        static readonly HashSet<string> PhysicalKinds = new HashSet<string> { "meme", "raf", "sizinti", "catlak", "durak", "kol", "suzgec", "tup", "hortum" };
+        static readonly HashSet<string> PhysicalKinds = new HashSet<string> { "meme", "raf", "sizinti", "catlak", "durak", "kol", "suzgec", "tup", "hortum", "varil", "su", "kereste", "konteyner", "vinc_yeri" };
 
         public static bool IsPhysicalPart(string kind) => kind != null && PhysicalKinds.Contains(kind);
 
@@ -102,31 +110,32 @@ namespace Corrigible.Core
         static FacilityPlan cached;
 
         /// <summary>
-        /// Harekâtın planı: son istenen planı önbellekte tutulur (bölgeler istendikçe üretilir). Anahtar tohum ve aşama 12'nin iki alt
-        /// bayrağıdır (<see cref="Balance.facilityKatar"/>, <see cref="Balance.facilityYalpa"/>; <see cref="EventFor"/>): ikisi kapalıyken
-        /// plan aşama 11'inkidir. Varsayılanlar (true) yeni şartlardır.
+        /// Harekâtın planı: son istenen planı önbellekte tutulur (bölgeler istendikçe üretilir). Anahtar tohum ve tesis şartlarının alt
+        /// bayraklarıdır (<see cref="FacilityRules"/>; <see cref="EventFor"/>): hepsi kapalıyken plan aşama 11'inkidir. Varsayılan
+        /// (<see cref="FacilityRules.All"/>) yeni şartlardır.
         /// </summary>
-        public static FacilityPlan For(uint campaignSeed, bool katar = true, bool yalpa = true)
+        public static FacilityPlan For(uint campaignSeed) => For(campaignSeed, FacilityRules.All);
+
+        /// <inheritdoc cref="For(uint)"/>
+        public static FacilityPlan For(uint campaignSeed, FacilityRules rules)
         {
             lock (cacheLock)
             {
-                if (cached == null || cached.Seed != campaignSeed || cached.Katar != katar || cached.Yalpa != yalpa)
-                    cached = new FacilityPlan(campaignSeed, katar, yalpa);
+                if (cached == null || cached.Seed != campaignSeed || !cached.Rules.Equals(rules))
+                    cached = new FacilityPlan(campaignSeed, rules);
                 return cached;
             }
         }
 
         /// <summary>
-        /// Tesis aşama 12, bölgenin tesis şartı (tek okuyucu: plan, baskın emri ve sunum): <see cref="RegionDef.FacilityEvent"/> "katar"
-        /// ise <paramref name="katar"/> açıkken "katar", "yalpa" ise <paramref name="yalpa"/> açıkken "yalpa"; öbür hâllerde
+        /// Bölgenin tesis şartı (tek okuyucu: plan, baskın emri ve sunum): <see cref="RegionDef.FacilityEvent"/> varsa ve
+        /// <paramref name="rules"/>'ta açıksa o (aşama 12: "katar", "yalpa"; §B.9: "robotkol", "yuruyenyol" … beşinci: "istif"); öbür hâllerde
         /// <see cref="RegionDef.Event"/>. Saf.
         /// </summary>
-        public static string EventFor(RegionDef def, bool katar, bool yalpa)
+        public static string EventFor(RegionDef def, FacilityRules rules)
         {
             if (def == null) return null;
-            if (def.FacilityEvent == "katar") return katar ? "katar" : def.Event;
-            if (def.FacilityEvent == "yalpa") return yalpa ? "yalpa" : def.Event;
-            return def.Event;
+            return def.FacilityEvent != null && rules.Allows(def.FacilityEvent) ? def.FacilityEvent : def.Event;
         }
 
         /// <summary>Yalnız testler: önbelleği boşaltır.</summary>
@@ -177,13 +186,23 @@ namespace Corrigible.Core
             Loc.N("Kumanda sahanlığı"), Loc.N("Kablo güvertesi"), Loc.N("Platform kumanda odası"),
         };
 
+        // Mars finali: yörünge istasyonunun dokuz odası (kanat × oda; Yaşam halkası, Reaktör modülü, Çekirdek modülü)
+        static readonly string[] orbitRooms =
+        {
+            Loc.N("Kenetlenme kilidi"), Loc.N("Halka koridoru"), Loc.N("Kumanya bölmesi"),
+            Loc.N("Bağlantı tüneli"), Loc.N("Soğutucu galerisi"), Loc.N("Reaktör denetimi"),
+            Loc.N("Hava kilidi"), Loc.N("Kablo tüneli"), Loc.N("Çekirdek odası"),
+        };
+
         /// <summary>Bölgenin 9 odası (kanat × oda sırasıyla) ve adları. Bölgenin akışı yalnız kampanya tohumuna ve bölge kimliğine bağlı.</summary>
-        /// <remarks>Aşama 12: şart <see cref="EventFor"/>'dan (<paramref name="katar"/>, <paramref name="yalpa"/>); Katar tesisinde G ve A'nın
-        /// ileri geçidi yalnız doğu sütunundadır (vagonlar arası bağlantı; kuzey ve güney kenarı açık).</remarks>
-        internal static List<FacilityRoom> GenerateRegion(uint root, RegionDef def, bool katar = true, bool yalpa = true)
+        /// <remarks>Aşama 12: şart <see cref="EventFor"/>'dan (<paramref name="rules"/>); Katar tesisinde G ve A'nın
+        /// ileri geçidi yalnız doğu sütunundadır (vagonlar arası bağlantı; kuzey ve güney kenarı açık). Robot kol odası
+        /// bugünkü kaynak kolu odasıyla aynı üretilir (kurulum aynı; yalnız olay kimliği farklı); yürüyen yol odasında bantlar şart
+        /// kurulumunda (<c>Baskin.SetupBelts</c>) yerleşir.</remarks>
+        internal static List<FacilityRoom> GenerateRegion(uint root, RegionDef def, FacilityRules rules)
         {
             uint region = Rng.Mix(root, Fnv1a32(def.Id));
-            string ev = EventFor(def, katar, yalpa);
+            string ev = EventFor(def, rules);
             bool noCorners = ev == "katar";
             // Sürüm 10: Katar ve Yalpa odaları döndürülmez (açık kenar kuzey ve güneyde, yatış batı ve doğuya): ileri geçit doğuda
             bool eastOnly = noCorners || ev == "yalpa";
@@ -213,7 +232,7 @@ namespace Corrigible.Core
                 }
                 rooms.Add(wing[1]); rooms.Add(wing[2]); rooms.Add(wing[3]);
             }
-            var themedNames = ev == "katar" ? trainRooms : ev == "yalpa" ? platformRooms : null;
+            var themedNames = ev == "katar" ? trainRooms : ev == "yalpa" ? platformRooms : def.Id == GameData.MarsId ? orbitRooms : null;
             if (themedNames != null)
             {
                 for (int i = 0; i < rooms.Count; i++) rooms[i].NameKey = themedNames[i];
@@ -492,10 +511,10 @@ namespace Corrigible.Core
         }
 
         /// <summary>Tesis odalarının kayıttaki üretici izi (<see cref="GameRecord.facility"/>): saha kuralıyla
-        /// (<see cref="Balance.infiltratorFieldEnabled"/>) f10, saha kapalıyken f8s10 (sürüm 10'da ikisi de değişti). Tesis kapalı ('') yok; boş iz yükleme süzgecinden geçmez
+        /// (<see cref="Balance.infiltratorFieldEnabled"/>) f15, saha kapalıyken f8s15 (sürüm 10–15'te ikisi de değişti). Tesis kapalı ('') yok; boş iz yükleme süzgecinden geçmez
         /// (<c>b == null</c> yalnız savunma amaçlı ''). İçerik özeti değil sürümdür (<see cref="Digest"/> 108 odayı üretir; her yüklemede ödenmez).</summary>
         public static string FingerprintFor(Balance b) =>
-            b == null ? "" : b.infiltratorFieldEnabled ? "f" + GeneratorVersion.ToString(CultureInfo.InvariantCulture) : "f8s10";
+            b == null ? "" : b.infiltratorFieldEnabled ? "f" + GeneratorVersion.ToString(CultureInfo.InvariantCulture) : "f8s" + GeneratorVersion.ToString(CultureInfo.InvariantCulture);
 
         // ---------- Oda değerleri ----------
         /// <summary>Odanın baskın değerleri (dengeden) ve oda tohumu.</summary>

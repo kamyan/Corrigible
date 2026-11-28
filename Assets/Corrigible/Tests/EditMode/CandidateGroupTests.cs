@@ -1638,7 +1638,7 @@ namespace Corrigible.Tests
                 "perkSturdyHp", "perkSlowMove", "perkDoubleRationFactor", "dismissSupplies", "traceDelayMin", "traceDelayMax",
                 "secondTraceGapMin", "secondTraceGapMax", "humanTraceChance", "humanSecondTraceChance", "boardMissingKitCircuits",
                 "boardStarvingKitProduction", "exposureThreshold", "exposureWarnAt1", "exposureWarnAt2", "exposureAlarmAt",
-                "exposureAlarmBonus", "abandonUnderstaffedShifts", "lastSwitchMinShift", "evacuationTrustBelow", "victoryCleanMaxDeaths",
+                "exposureAlarmBonus", "abandonUnderstaffedShifts", "finalExposurePerShift", "victoryCleanMaxDeaths",
                 "victoryCleanMaxExposure", "victoryCleanMinTrust",
             })
                 Assert.IsTrue(fields.Any(f => f.Name == added), added);
@@ -1683,10 +1683,10 @@ namespace Corrigible.Tests
             Assert.AreEqual(4, b.candidateEmergencyBelow, "tek kip denge turu (2026-11-22): 3 → 4");
             Assert.AreEqual(0, b.boardMissingKitCircuits);
             Assert.IsTrue(b.boardStarvingKitProduction);
-            Assert.AreEqual(22, GameRecord.CurrentVersion, "22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; üretilmiş harita (biçim 18); sonlar (biçim 17); aday grubu, kişiye bağlı teçhizat, acil grup ve kit kilidi biçim 16'da girdi; eski biçim yüklenmez");
-            Assert.AreEqual(22, new GameRecord().version);
+            Assert.AreEqual(23, GameRecord.CurrentVersion, "23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; üretilmiş harita (biçim 18); sonlar (biçim 17); aday grubu, kişiye bağlı teçhizat, acil grup ve kit kilidi biçim 16'da girdi; eski biçim yüklenmez");
+            Assert.AreEqual(23, new GameRecord().version);
             var sim = New();
-            Assert.AreEqual(22, sim.Record.version);
+            Assert.AreEqual(23, sim.Record.version);
             Assert.AreEqual(0, sim.Admission.Group.Count);
             Assert.AreEqual(-1, sim.Admission.GroupArrivalShift);
             Assert.AreEqual(0, sim.Admission.Passed.Count);

@@ -385,20 +385,20 @@ namespace Corrigible.Tests
 
         // ---------- Dönüş odası ----------
         /// <summary>G (makineler kalır) ve A geçilir; A'nın tahtası değiştirilebilir. H'de kaçış başlar, geçilir.</summary>
-        static Baskin.BState ToReturn(RaidParams p, List<RoomReport> reps, Balance b, Action<Baskin.BState> middle = null, bool calmEntry = false)
+        static Baskin.BState ToReturn(RaidParams p, List<RoomReport> reps, Balance b, Action<Baskin.BState> middle = null, bool calmEntry = false, FacilityPlan plan = null)
         {
-            var G = Open(p, reps, b);
+            var G = Open(p, reps, b, plan);
             if (calmEntry) Calm(G); else ClearGate(G);
             PassRoom(p, reps, G);
-            var A = Open(p, reps, b);
+            var A = Open(p, reps, b, plan);
             middle?.Invoke(A);
             ClearGate(A);
             PassRoom(p, reps, A);
-            var H = Open(p, reps, b);
+            var H = Open(p, reps, b, plan);
             StartEscape(H);
             Calm(H);
             PassRoom(p, reps, H);
-            return Open(p, reps, b);
+            return Open(p, reps, b, plan);
         }
 
         [Test]
@@ -485,15 +485,31 @@ namespace Corrigible.Tests
         public void Return_EventRestartsFromPlan()
         {
             int tested = 0;
-            foreach (var wing in Wings.Where(w => w[1].Event == "raf" || w[1].Event == "tup"))
+            // Bina şartları açıkken eeu su basmış bölme (bolme), sa kereste, jk istif oynar; şartlar kapalı planda raf ve tüp. İki plan da
+            // sınanır: su, yığınlar, konteyner, raflar ve tüpler dönüşte plandan yeniden kurulur
+            var none = FacilityMaps.For(79, FacilityRules.None);
+            foreach (var (wingPlan, rules) in new[] { (Plan79, FacilityRules.All), (none, FacilityRules.None) })
+            foreach (var wing in wingPlan.Rooms.GroupBy(r => r.SectorId).Select(g => (IReadOnlyList<FacilityRoom>)g.OrderBy(r => r.Index).ToList())
+                .Where(w => w[1].Event == "raf" || w[1].Event == "bolme" || w[1].Event == "tup" || w[1].Event == "kereste" || w[1].Event == "istif"))
             {
                 var p = Params(wing, 123, 1, true);
+                p.Event = FacilityMaps.EventFor(GameData.Region(wing[0].Region), rules);
                 var b = Bal(true);
                 var reps = new List<RoomReport>();
                 Baskin.Pt rubble = default;
+                Baskin.Pt? start = null;
                 var R = ToReturn(p, reps, b, A =>
                 {
                     Calm(A);
+                    // §B.9 istif: gidişte konteyner öbür yere taşınmış, başlangıç yerine kalas kurulmuş
+                    if (A.Ev?.Id == "istif")
+                    {
+                        start = A.Ev.P;
+                        Baskin.CellAt(A, A.Ev.P.X, A.Ev.P.Y).T = "floor";
+                        Baskin.CellAt(A, A.Ev.Q.X, A.Ev.Q.Y).T = "wall";
+                        A.Ev.Mode = 1;
+                        Baskin.CellAt(A, A.Ev.P.X, A.Ev.P.Y).O = new Baskin.Obj { K = "kalas", Hp = 2, Max = 2 };
+                    }
                     // Gidişte şart bozulur (olay nesneleri kalkar, raflar söner); rapor bunları taşımaz
                     for (int y = 0; y < Baskin.N; y++)
                         for (int x = 0; x < Baskin.N; x++)
@@ -501,12 +517,13 @@ namespace Corrigible.Tests
                             var c = Baskin.CellAt(A, x, y);
                             if (c.O != null && Baskin.IsEventObject(c.O.K)) c.O = null;
                             c.Shelf = false;
+                            c.Flood = false;
                         }
                     rubble = Enumerable.Range(0, 64).Select(k => new Baskin.Pt(k % 8, k / 8))
                         .First(t => t.X > 0 && t.Y > 0 && t.X < 7 && t.Y < 7 && Baskin.CellAt(A, t.X, t.Y).T == "wall" && !A.Room.Cells1[t.Y, t.X].Shelf);
                     Baskin.CellAt(A, rubble.X, rubble.Y).T = "floor";
                     A.Rubble.Add(rubble);
-                }, calmEntry: true);
+                }, calmEntry: true, plan: wingPlan);
                 Assert.AreEqual(2, R.Room.Index, wing[1].Id);
                 CollectionAssert.Contains(reps[1].Rubble, rubble.Y * Baskin.N + rubble.X);
                 var plan = R.Room.Cells1;
@@ -517,6 +534,7 @@ namespace Corrigible.Tests
                         string at = $"{wing[1].Id} ({x},{y})";
                         Assert.AreEqual(x == rubble.X && y == rubble.Y ? "floor" : s.T, c.T, at);
                         Assert.AreEqual(s.Shelf, c.Shelf, at + " raf");
+                        Assert.AreEqual(s.Flood, c.Flood, at + " su");
                         Assert.AreEqual(s.Crack, c.Crack, at);
                         Assert.AreEqual(s.Door, c.Door, at);
                         Assert.AreEqual(s.Vent, c.Vent, at);
@@ -529,9 +547,24 @@ namespace Corrigible.Tests
                 Assert.IsTrue(R.Rubble.Any(t => Same(t, rubble)), wing[1].Id + ": yıkılan duvar kalıcı");
                 Assert.IsNotNull(R.Ev, wing[1].Id);
                 Assert.AreEqual(wing[1].Event, R.Ev.Id);
+                // Yanan yığınların fitili plandan: hepsi tutuşmamış, her biri yığının karesinde
+                if (R.Ev.Id == "kereste")
+                {
+                    Assert.IsNotEmpty(R.Ev.Fuses, wing[1].Id);
+                    Assert.IsTrue(R.Ev.Fuses.All(fz => fz.Due == 0 && Baskin.CellAt(R, fz.X, fz.Y).O?.K == "kereste"), wing[1].Id + ": fitiller plandan");
+                }
+                // Konteyner plandaki başlangıç yerinde; o kareye rapordan gelen kalas konmaz
+                if (R.Ev.Id == "istif")
+                {
+                    Assert.AreEqual(0, R.Ev.Mode, wing[1].Id);
+                    Assert.IsNotNull(start, wing[1].Id);
+                    Assert.AreEqual("wall", Baskin.CellAt(R, start.Value.X, start.Value.Y).T, wing[1].Id + ": konteyner başlangıçta");
+                    Assert.IsNull(Baskin.CellAt(R, start.Value.X, start.Value.Y).O, wing[1].Id + ": kalas düştü");
+                    Assert.IsTrue(Baskin.IsContainer(R, start.Value.X, start.Value.Y), wing[1].Id);
+                }
                 tested++;
             }
-            Assert.AreEqual(6, tested);
+            Assert.AreEqual(15, tested, "tüm şartlı planda dokuz, şartsız planda altı kanat");
         }
 
         // ---------- Temiz oda ve yürüyerek çıkış ----------

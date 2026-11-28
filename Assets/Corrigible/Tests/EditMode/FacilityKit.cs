@@ -35,14 +35,14 @@ namespace Corrigible.Tests
             {
                 Seed = seed, Region = room.Region, SectorId = room.SectorId, MissionKind = room.Mission, Traits = new List<string> { def.Trait },
                 // Aşama 12: tesis şartı OrderRaid gibi FacilityMaps.EventFor'dan (plan 79 iki alt bayrak açık)
-                Signature = def.Enemy, Event = events ? FacilityMaps.EventFor(def, true, true) : null, Tier = tier, RaidNumber = tier, Tactics = 1, MapSeed = 79,
+                Signature = def.Enemy, Event = events ? FacilityMaps.EventFor(def, FacilityRules.All) : null, Tier = tier, RaidNumber = tier, Tactics = 1, MapSeed = 79,
                 Rooms = wing.Select(r => r.Id).ToList(),
             };
         }
 
         /// <summary>Raporlardan sıradaki odanın tahtası (<see cref="RaidChain.Open"/>, plan 79).</summary>
-        internal static Baskin.BState Open(RaidParams p, IReadOnlyList<RoomReport> reps, Balance b = null) =>
-            RaidChain.Open(b ?? Bal(), Plan79, p, reps);
+        internal static Baskin.BState Open(RaidParams p, IReadOnlyList<RoomReport> reps, Balance b = null, FacilityPlan plan = null) =>
+            RaidChain.Open(b ?? Bal(), plan ?? Plan79, p, reps);
 
         /// <summary>Yeni oyun (<see cref="ShelterEventKit.New"/>), kadro (FillSquad), <paramref name="before"/> (aşama 8: panoya eşya ve
         /// takma, kazanım), baskın emri (StartRaid).</summary>

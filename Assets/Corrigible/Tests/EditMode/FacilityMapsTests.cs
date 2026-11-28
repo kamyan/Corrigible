@@ -92,7 +92,7 @@ namespace Corrigible.Tests
                 Assert.AreSame(r, plan.Room(r.Id), r.Id);
                 Assert.AreEqual(r.Wing <= 2 ? "loot" : "server", r.Mission, r.Id);
                 if (r.Type == RoomType.Entry) Assert.IsNull(r.Event, r.Id);
-                else Assert.AreEqual(FacilityMaps.EventFor(def, true, true), r.Event, r.Id);
+                else Assert.AreEqual(FacilityMaps.EventFor(def, FacilityRules.All), r.Event, r.Id);
                 if (r.Type == RoomType.Entry) Assert.IsTrue(r.Device == "pano" || r.Device == "anten", r.Id + " " + r.Device);
                 else if (r.Type == RoomType.Middle) Assert.IsTrue(r.Device == "vana" || r.Device == "anten", r.Id + " " + r.Device);
                 else Assert.IsNull(r.Device, r.Id);
@@ -192,12 +192,23 @@ namespace Corrigible.Tests
         [Test]
         public void Golden_Seed79()
         {
-            Assert.AreEqual(10, FacilityMaps.GeneratorVersion, "10: simetrik geçit ve döndürülmüş oda; 9: sahadaki sızmacı; 8: aşama 14 (kişisel işler ve unvanlar); 7: aşama 13 (imza makineleri); 6: aşama 12 (Katar ve Yalpa; na ve oc planı); 5: aşama 11 (kalıcı tahta, kuşatma ve savunma); 4: aşama 10 (önlem defteri); 3: aşama 8 (kurallar)");
+            Assert.AreEqual(15, FacilityMaps.GeneratorVersion, "15: istif (jk); 14: kereste ve soğuk koridor (sa, ru); 13: döküm oluğu ve su basmış bölme (af, eeu); 12: kabin ve varil (in, me); 11: robot kol ve yürüyen yol (cn, sea); 10: simetrik geçit ve döndürülmüş oda; 9: sahadaki sızmacı; 8: aşama 14 (kişisel işler ve unvanlar); 7: aşama 13 (imza makineleri); 6: aşama 12 (Katar ve Yalpa; na ve oc planı); 5: aşama 11 (kalıcı tahta, kuşatma ve savunma); 4: aşama 10 (önlem defteri); 3: aşama 8 (kurallar)");
             FacilityMaps.ClearCache();
-            // Sürüm 10 (simetrik geçit, döndürülmüş oda): değer Mono'da Core ile yakalandı; önceki 0x784D4B42 / 0xBB1486CC (sürüm 9)
-            Assert.AreEqual(0x8358DEEFu, FacilityMaps.Digest(FacilityMaps.For(79)), "sürüm 10: Katar ve Yalpa oda adları ve önceki şartlar");
-            // İki alt bayrak kapalıyken plan (şartlar aşama 11'inki)
-            Assert.AreEqual(0x15634C40u, FacilityMaps.Digest(FacilityMaps.For(79, false, false)), "alt bayraklar kapalı");
+            // Sürüm 11 (§B.9 robot kol ve yürüyen yol): değer Unity'de Core ile yakalandı; cn'de olay kimliği, sea'de kimlik ve bant parçaları
+            // Sürüm 15 (§B.9 beşinci aşama, istif): değer Unity'de Core ile yakalandı
+            Assert.AreEqual(0x93AC9022u, FacilityMaps.Digest(FacilityMaps.For(79)), "sürüm 15: istif");
+            // Sürüm 14'ün değeri (istif kapalı) aynı kalır
+            Assert.AreEqual(0x81BBA900u, FacilityMaps.Digest(FacilityMaps.For(79, new FacilityRules(true, true, true, true, true, true, true, true, true, true, false))), "sürüm 14: kereste ve soğuk koridor");
+            // Sürüm 13'ün değeri (yeni iki bayrak kapalı) aynı kalır
+            Assert.AreEqual(0x3F0FFF57u, FacilityMaps.Digest(FacilityMaps.For(79, new FacilityRules(true, true, true, true, true, true, true, true, false, false, false))), "sürüm 13: döküm oluğu ve su");
+            // Sürüm 12'nin değeri (yeni iki bayrak kapalı) aynı kalır
+            Assert.AreEqual(0x37FB0342u, FacilityMaps.Digest(FacilityMaps.For(79, new FacilityRules(true, true, true, true, true, true, false, false, false, false, false))), "sürüm 12: kabin ve varil");
+            // Sürüm 11'in değeri (yeni iki bayrak kapalı) aynı kalır
+            Assert.AreEqual(0x36BEB60Du, FacilityMaps.Digest(FacilityMaps.For(79, new FacilityRules(true, true, true, true, false, false, false, false, false, false, false))), "sürüm 11: robot kol ve yürüyen yol");
+            // Sürüm 10'un değeri (simetrik geçit, döndürülmüş oda; Katar ve Yalpa açık, yeni iki şart kapalı) aynı kalır: geometri değişmedi
+            Assert.AreEqual(0x8358DEEFu, FacilityMaps.Digest(FacilityMaps.For(79, new FacilityRules(true, true, false, false, false, false, false, false, false, false, false))), "sürüm 10 planı");
+            // Bütün alt bayraklar kapalıyken plan (şartlar aşama 11'inki)
+            Assert.AreEqual(0x15634C40u, FacilityMaps.Digest(FacilityMaps.For(79, FacilityRules.None)), "alt bayraklar kapalı");
         }
 
         /// <summary>Aşama 12 (K4): önbellek anahtarı tohum ve iki alt bayrak; aynı tohum farklı bayrakla farklı plan nesnesi ve şart, öbür on
@@ -207,21 +218,22 @@ namespace Corrigible.Tests
         {
             FacilityMaps.ClearCache();
             var on = FacilityMaps.For(79);
-            Assert.AreSame(on, FacilityMaps.For(79, true, true));
+            Assert.AreSame(on, FacilityMaps.For(79, FacilityRules.All));
             Assert.IsTrue(on.Katar && on.Yalpa);
-            var off = FacilityMaps.For(79, false, false);
+            var off = FacilityMaps.For(79, FacilityRules.None);
             Assert.AreNotSame(on, off);
             Assert.IsFalse(off.Katar || off.Yalpa);
             Assert.AreEqual("asansor", off.Room("na_1.2").Event);
             Assert.AreEqual("yag", off.Room("oc_1.2").Event);
-            var katar = FacilityMaps.For(79, true, false);
+            var katar = FacilityMaps.For(79, new FacilityRules(true, false, true, true));
             Assert.AreEqual("katar", katar.Room("na_1.2").Event);
             Assert.AreEqual("yag", katar.Room("oc_1.2").Event);
             var again = FacilityMaps.For(79);
             Assert.AreNotSame(on, again, "son istenen plan önbellekte");
             Assert.AreEqual("katar", again.Room("na_1.3").Event);
             Assert.AreEqual("yalpa", again.Room("oc_1.3").Event);
-            foreach (var def in GameData.Regions.Where(d => d.Id != "na" && d.Id != "oc"))
+            // §B.9: cn'nin geometrisi aynı, yalnız olay kimliği farklı; sea'de bantlar (FacilityArmWalkwayTests)
+            foreach (var def in GameData.Regions.Where(d => d.Id != "na" && d.Id != "oc" && d.Id != "cn" && d.Id != "sea" && d.Id != "in" && d.Id != "me" && d.Id != "af" && d.Id != "eeu" && d.Id != "sa" && d.Id != "ru" && d.Id != "jk"))
                 CollectionAssert.AreEqual(off.Region(def.Id).Select(FacilityMaps.Dump).ToList(), again.Region(def.Id).Select(FacilityMaps.Dump).ToList(), def.Id);
         }
 
@@ -401,10 +413,10 @@ namespace Corrigible.Tests
         [Test]
         public void TierVariant_LowIsSubsetOfHigh([Range(1, 30)] int seed)
         {
-            var plan = FacilityMaps.For((uint)seed);
+            // Bina şartları açıkken af oluk, sa kereste oynar: tavan ve tüp yalnız şartlar kapalı planda (ikisi de sınanır)
             var others = GameData.Regions.Where(d => d.Id != "af" && d.Id != "sa").ToList();
             var regions = new[] { "af", "sa", others[seed % others.Count].Id };
-            foreach (var r in regions.SelectMany(id => plan.Region(id)))
+            foreach (var r in new[] { FacilityMaps.For((uint)seed), FacilityMaps.For((uint)seed, FacilityRules.None) }.SelectMany(plan => regions.SelectMany(id => plan.Region(id))))
             {
                 if (r.Type == RoomType.Entry) continue;
                 var high = r.Parts.Where(p => p.MinTier == 3).ToList();

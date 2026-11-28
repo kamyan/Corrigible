@@ -9,9 +9,9 @@ using K = Corrigible.Desk.Tests.KosDeskKit;
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// KOS aşama 6 (sunum · son şalter): kilidin öncelik sırası, çekilirse gelecek çeşidin önceden gösterilmesi, ÇEKİLME / TAHLİYE EMRİ
-    /// kâğıdı (TR/EN) ve paylaşılan <see cref="ShiftSwitch"/>'in token öneki (masa şalteri ve dolap kolu değişmez). Saf okuma: kilit ve
-    /// kâğıt komut yazmaz, RNG çekmez.
+    /// KOS aşama 6 (sunum · son şalter), Mars finali (Docs/MARS-FINALI-TASARIMI.md §2): kilidin öncelik sırası ("mühürlü · n/12 bölge",
+    /// final sürerken kanat ve İFŞA), açık şalterin satırı, BAĞLANTI EMRİ kâğıdı (TR/EN), plakanın kısa metinleri ve paylaşılan
+    /// <see cref="ShiftSwitch"/>'in token öneki (masa şalteri ve dolap kolu değişmez). Saf okuma: kilit ve kâğıt komut yazmaz, RNG çekmez.
     /// </summary>
     public sealed class Rev3LastSwitchTests
     {
@@ -23,24 +23,48 @@ namespace Corrigible.Desk.Tests
         static LastSwitchViewBuilder.LockInputs Ui(bool raid = false, bool tutorial = false, bool story = false, bool busy = false)
             => new LastSwitchViewBuilder.LockInputs { RaidLoaded = raid, Tutorial = tutorial, Story = story, DeskBusy = busy };
 
+        /// <summary>Hata ayıklama kurulumu: on iki bölgenin bütün sektörleri geri alınmış (komut değil, kayda girmez).</summary>
+        static void FreeAll(Simulation sim)
+        {
+            foreach (var r in sim.S.Liberation.Regions) foreach (var s in r.Sectors) s.Captured = true;
+            Assert.IsTrue(sim.AllRegionsFree, "kurulum: on iki bölge özgür");
+        }
+
+        static int Free(Simulation sim) => sim.S.Liberation.Regions.Count(r => r.Completed);
+
         [Test]
-        public void Lock_PriorityOrder_AndShiftFive()
+        public void Lock_PriorityOrder_SealedUntilTwelveRegions()
         {
             var sim = K.New();
             var (plate, line) = LastSwitchViewBuilder.Lock(sim, Ui());
-            Assert.AreEqual(Loc.F("mühürlü · {0}. vardiya", sim.B.lastSwitchMinShift), plate, "1. vardiya: Core gerekçesi");
+            int total = sim.S.Liberation.Regions.Count;
+            Assert.AreEqual(GameData.Regions.Length, total);
+            Assert.AreEqual(Loc.F("mühürlü · {0}/{1} bölge", Free(sim), total), plate, "Core gerekçesi: özgür bölge sayısı");
             Assert.AreEqual(sim.LastSwitchCheck(), line);
+            Assert.AreEqual(Loc.F("Şalter mühürlü: on iki bölge özgür olunca açılır ({0}/{1}).", Free(sim), total), line);
             Assert.AreEqual(Loc.T("masa meşgul"), LastSwitchViewBuilder.Lock(sim, Ui(busy: true)).plate, "masa meşgul Core gerekçesinden önce");
             Assert.AreEqual(Loc.T("belge açık"), LastSwitchViewBuilder.Lock(sim, Ui(story: true, busy: true)).plate);
             Assert.AreEqual(Loc.T("mühürlü · rehber"), LastSwitchViewBuilder.Lock(sim, Ui(tutorial: true, story: true, busy: true)).plate);
             Assert.AreEqual(Loc.T("Rehber bitene kadar son şalter mühürlü."), LastSwitchViewBuilder.Lock(sim, Ui(tutorial: true)).line);
             Assert.AreEqual(Loc.T("baskın sürüyor"), LastSwitchViewBuilder.Lock(sim, Ui(raid: true, tutorial: true, story: true, busy: true)).plate);
+            Assert.AreEqual(Loc.T("Baskın sürüyor: son şalter çekilemez."), LastSwitchViewBuilder.Lock(sim, Ui(raid: true)).line);
 
-            K.CloseTo(sim, sim.B.lastSwitchMinShift - 1);
-            Assert.IsNotNull(LastSwitchViewBuilder.Lock(sim, Ui()).plate, "4. vardiya kilitli");
-            K.Close(sim);
-            Assert.IsNull(LastSwitchViewBuilder.Lock(sim, Ui()).plate, "5. vardiya açık");
-            Assert.AreEqual(Loc.T("mühürlü · rehber"), LastSwitchViewBuilder.Lock(sim, Ui(tutorial: true)).plate, "rehber sürerken 5. vardiyada da mühürlü");
+            // Vardiya şalteri açmaz (alt sınır yok): on bir bölge özgürken de mühürlü, sayı plakada
+            K.CloseTo(sim, 6);
+            var all = sim.S.Liberation.Regions;
+            foreach (var r in all.Take(all.Count - 1)) foreach (var s in r.Sectors) s.Captured = true;
+            Assert.AreEqual(Loc.F("mühürlü · {0}/{1} bölge", total - 1, total), LastSwitchViewBuilder.Lock(sim, Ui()).plate, "11/12 hâlâ mühürlü");
+            FreeAll(sim);
+            Assert.IsNull(LastSwitchViewBuilder.Lock(sim, Ui()).plate, "12/12 açık");
+            Assert.IsNull(LastSwitchViewBuilder.Lock(sim, Ui()).line);
+            Assert.AreEqual(Loc.T("mühürlü · rehber"), LastSwitchViewBuilder.Lock(sim, Ui(tutorial: true)).plate, "rehber sürerken 12/12'de de mühürlü");
+
+            // Seçilmemiş sunucu ödülü Core'un gerekçesidir: bölge sayısı değil, düz "mühürlü"
+            sim.Facility.PendingReward = all[all.Count - 1].Id;
+            var reward = LastSwitchViewBuilder.Lock(sim, Ui());
+            Assert.AreEqual(Loc.T("mühürlü"), reward.plate);
+            Assert.AreEqual(Loc.T("Önce sunucu ödülünü seç: tarif ya da kazanım."), reward.line);
+            sim.Facility.PendingReward = "";
 
             // Açık olay, basılmış fiş engel değildir (K6)
             sim.ShelterEvents.Pending = new ShelterEventInstance { Kind = "anma", OpenedShift = sim.S.Day, PersonId = sim.Board.People.First(p => p.Alive).Id };
@@ -49,15 +73,59 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(sim.PrintShift().Ok);
             Assert.IsNull(LastSwitchViewBuilder.Lock(sim, Ui()).plate, "basılmış fiş engel değil");
 
-            sim.S.Ending = "salter";
+            sim.S.Ending = "silme";
             Assert.AreEqual(Loc.T("harekât bitti"), LastSwitchViewBuilder.Lock(sim, Ui(raid: true)).plate, "harekât bitti en önce");
+            Assert.AreEqual(Loc.T("Harekât bitti."), LastSwitchViewBuilder.Lock(sim, Ui(raid: true)).line);
+            Assert.AreEqual(Loc.T("harekât bitti"), LastSwitchViewBuilder.Lock(null, Ui()).plate, "simülasyon yokken");
+        }
+
+        /// <summary>
+        /// Şalter çekilince oyun bitmez; final sürerken kilit kanadı ve İFŞA'yı yazar ("kanat 1/3 · İFŞA 2/6"), rehberden ve masadan önce
+        /// gelir, baskın ondan önce. Olaylar kapalıyken (eşik yok) yalnız kanat.
+        /// </summary>
+        [Test]
+        public void Lock_WhileFinal_WingAndExposure([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
+        {
+            DeskLoc.Instance.SetLanguage(lang);
+            var sim = K.New();
+            FreeAll(sim);
+            K.Expose(sim, "iz", 2);
+            Assert.IsTrue(sim.PullLastSwitch().Ok);
+            Assert.IsNull(sim.S.Ending, "son şalter oyunu bitirmez");
+            Assert.IsTrue(sim.MarsOpen);
+            Assert.AreEqual(Loc.T("Son şalter çekildi: final sürüyor."), sim.LastSwitchCheck());
+
+            var (plate, line) = LastSwitchViewBuilder.Lock(sim, Ui());
+            Assert.AreEqual(Loc.F("kanat {0}/3 · İFŞA {1}/{2}", 1, 2, sim.B.exposureThreshold), plate);
+            Assert.AreEqual(LastSwitchViewBuilder.FinalPlate(sim), plate);
+            Assert.AreEqual(Loc.F("Hat açık: her vardiya İFŞA {0} artar. Mars'ta {1} kanat kaldı.", sim.B.finalExposurePerShift, 3), line);
+            Assert.AreEqual(LastSwitchViewBuilder.FinalLine(sim), line);
+            Assert.AreEqual(plate, LastSwitchViewBuilder.Lock(sim, Ui(tutorial: true, story: true, busy: true)).plate, "final rehberden ve masadan önce");
+            Assert.AreEqual(Loc.T("baskın sürüyor"), LastSwitchViewBuilder.Lock(sim, Ui(raid: true)).plate, "baskın finalden önce");
+
+            // İkinci kanat: ilk kanat alındı
+            sim.S.Liberation.Mars.Sectors[0].Captured = true;
+            Assert.AreEqual(Loc.F("kanat {0}/3 · İFŞA {1}/{2}", 2, 2, sim.B.exposureThreshold), LastSwitchViewBuilder.Lock(sim, Ui()).plate);
+            Assert.AreEqual(Loc.F("Hat açık: her vardiya İFŞA {0} artar. Mars'ta {1} kanat kaldı.", sim.B.finalExposurePerShift, 2), LastSwitchViewBuilder.Lock(sim, Ui()).line);
+            sim.S.Liberation.Mars.Sectors[1].Captured = true;
+            Assert.AreEqual(Loc.F("kanat {0}/3 · İFŞA {1}/{2}", 3, 2, sim.B.exposureThreshold), LastSwitchViewBuilder.Lock(sim, Ui()).plate, "çekirdek kanadı");
+
+            // Eşik kapalı: İFŞA yazılmaz
+            int threshold = sim.B.exposureThreshold;
+            sim.B.exposureThreshold = 0;
+            Assert.AreEqual(Loc.F("kanat {0}/3", 3), LastSwitchViewBuilder.FinalPlate(sim));
+            sim.B.exposureThreshold = threshold;
+
+            if (lang == DeskLang.En)
+                foreach (var s in new[] { plate, line })
+                    Assert.IsFalse(s.Any(c => TurkishOnly.IndexOf(c) >= 0), "İngilizcede Türkçe harf: " + s);
         }
 
         [Test]
         public void Lock_And_Order_ArePure()
         {
             var sim = K.New();
-            K.CloseTo(sim, sim.B.lastSwitchMinShift);
+            FreeAll(sim);
             uint rng = sim.S.Rng.State;
             int commands = sim.Record.commands.Count;
             string board = JsonUtility.ToJson(sim.Board);
@@ -67,80 +135,87 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(rng, sim.S.Rng.State);
             Assert.AreEqual(commands, sim.Record.commands.Count);
             Assert.AreEqual(board, JsonUtility.ToJson(sim.Board));
+
+            // Şalterin damgası RNG çekmez; final sürerken okuyucular da saf
+            Assert.IsTrue(sim.PullLastSwitch().Ok);
+            Assert.AreEqual(rng, sim.S.Rng.State, "son şalter çekim yapmaz");
+            Assert.AreEqual(commands + 1, sim.Record.commands.Count, "last_switch kayda yazılır");
+            Assert.AreEqual("last_switch", sim.Record.commands[sim.Record.commands.Count - 1].kind);
+            string mars = JsonUtility.ToJson(sim.S.Liberation.Mars);
+            LastSwitchViewBuilder.Lock(sim, Ui());
+            LastSwitchViewBuilder.FinalPlate(sim);
+            LastSwitchViewBuilder.FinalLine(sim);
+            Assert.AreEqual(rng, sim.S.Rng.State);
+            Assert.AreEqual(commands + 1, sim.Record.commands.Count);
+            Assert.AreEqual(mars, JsonUtility.ToJson(sim.S.Liberation.Mars));
         }
 
+        /// <summary>Açık şalterin satırı tek çeşittir (çekilme ve tahliye kalktı): "açık · çek", geri alınmaz karar, kırmızı mürekkep.</summary>
         [Test]
-        public void Variant_EachReasonAlone_AndTogether_ElseWithdrawal()
-        {
-            var sim = K.New();
-            K.CloseTo(sim, sim.B.lastSwitchMinShift);
-            var none = LastSwitchViewBuilder.Variant(sim);
-            Assert.IsFalse(none.evac);
-            Assert.AreEqual(Loc.T("çekilirse: ÇEKİLME"), none.plate);
-            Assert.AreEqual(Loc.T("Çekilirse: düzenli çekilme. Yenilgi sayılmaz."), none.line);
-
-            sim.S.Trust = sim.B.evacuationTrustBelow - 1;
-            var trust = LastSwitchViewBuilder.Variant(sim);
-            Assert.IsTrue(trust.evac);
-            Assert.AreEqual(Loc.T("çekilirse: TAHLİYE"), trust.plate);
-            Assert.AreEqual(Loc.F("Çekilirse: TAHLİYE ({0}). Yenilgi sayılır.", Loc.F("güven {0}", sim.S.Trust)), trust.line);
-            sim.S.Trust = sim.B.liberationTrustStart;
-
-            sim.Shelter.Exposure = sim.B.exposureThreshold;
-            Assert.AreEqual(Loc.F("Çekilirse: TAHLİYE ({0}). Yenilgi sayılır.", Loc.T("konum çözüldü")), LastSwitchViewBuilder.Variant(sim).line);
-            sim.Shelter.Exposure = 0;
-
-            K.Understaffed(sim, 2);
-            Assert.AreEqual(Loc.F("Çekilirse: TAHLİYE ({0}). Yenilgi sayılır.", Loc.F("sığınak eksik {0}/{1}", sim.UnderstaffedAtClose, sim.B.abandonUnderstaffedShifts)),
-                LastSwitchViewBuilder.Variant(sim).line);
-
-            sim.Shelter.Exposure = sim.B.exposureThreshold;
-            sim.S.Trust = 1;
-            var all = LastSwitchViewBuilder.Variant(sim).line;
-            StringAssert.Contains(Loc.T("konum çözüldü"), all);
-            StringAssert.Contains(Loc.F("güven {0}", 1), all);
-            StringAssert.Contains(Loc.F("sığınak eksik {0}/{1}", sim.UnderstaffedAtClose, sim.B.abandonUnderstaffedShifts), all);
-        }
-
-        [Test]
-        public void Order_Withdrawal_And_Evacuation_TrEn([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
+        public void Variant_OpenSwitch_SingleLine([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
         {
             DeskLoc.Instance.SetLanguage(lang);
             var sim = K.New();
-            K.CloseTo(sim, sim.B.lastSwitchMinShift);
-            var down = sim.Board.People.First(p => p.Alive);
-            down.Down = 2;
-            var w = LastSwitchViewBuilder.Order(sim);
-            Assert.AreEqual(Loc.T("ÇEKİLME EMRİ"), w.Title);
-            Assert.AreEqual(lang == DeskLang.En ? "WITHDRAWN" : "ÇEKİLDİ", w.Received, "sabit beklenen (paylaşılan anahtar yakalansın)");
-            Assert.AreEqual(Loc.T("DAMGALA"), w.Action);
-            Assert.AreEqual(Loc.T("Bu karar geri alınmaz."), w.Closing);
-            Assert.IsTrue(w.NoDossier);
-            Assert.LessOrEqual(w.Paragraphs.Length, 3, "emir belgesinde üç paragraf yuvası var");
-            StringAssert.Contains(Loc.F("{0} (sedyeyle)", down.Name), w.Paragraphs[0]);
-            StringAssert.StartsWith(Loc.F("Çıkacaklar ({0}): {1}", sim.Board.People.Count(p => p.Alive), ""), w.Paragraphs[0]);
-            Assert.AreEqual(Loc.F("{0}\n{1}", Loc.T("Düzenli çekilme yenilgi sayılmaz."), Loc.T("Damgalamadan vazgeç: Esc ya da sağ tık.")), w.Paragraphs[2],
-                "görünür vazgeçiş satırı");
+            FreeAll(sim);
+            var v = LastSwitchViewBuilder.Variant(sim);
+            Assert.IsTrue(v.alarm, "geri alınmaz karar: kırmızı mürekkep");
+            Assert.AreEqual(Loc.T("açık · çek"), v.plate);
+            Assert.AreEqual(Loc.T("Mühür kırıldı: şalter kesilen son hattı açar. Bu karar geri alınmaz."), v.line);
+            Assert.AreEqual(lang == DeskLang.En ? "open · pull" : "açık · çek", v.plate, "sabit beklenen");
 
+            // Güven, konum ve kadro çeşidi değiştirmez (tahliye yok)
             sim.S.Trust = 1;
             sim.Shelter.Exposure = sim.B.exposureThreshold;
-            var e = LastSwitchViewBuilder.Order(sim);
-            Assert.AreEqual(Loc.T("TAHLİYE EMRİ"), e.Title);
-            Assert.AreEqual(lang == DeskLang.En ? "EVACUATED" : "TAHLİYE", e.Received, "baskının EXTRACTED'ı değil");
-            StringAssert.Contains(Loc.T("Konum çözüldü: YZ kapıya yürüyor."), e.Paragraphs[2]);
-            StringAssert.Contains(Loc.F("Güven {0}: halk sırtını döndü.", 1), e.Paragraphs[2]);
-            StringAssert.EndsWith(Loc.F("{0}\n{1}", Loc.T("Tahliye yenilgi sayılır."), Loc.T("Damgalamadan vazgeç: Esc ya da sağ tık.")), e.Paragraphs[2]);
+            K.Understaffed(sim, 2);
+            Assert.AreEqual(v, LastSwitchViewBuilder.Variant(sim));
+            foreach (var s in new[] { v.plate, v.line })
+            {
+                StringAssert.DoesNotContain("Mars", s, "Mars'ın adı şalter çekilene kadar geçmez");
+                StringAssert.DoesNotContain(GameData.Mars.Ai, s);
+            }
+        }
+
+        [Test]
+        public void Order_LinkOrder_TrEn([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
+        {
+            DeskLoc.Instance.SetLanguage(lang);
+            var sim = K.New();
+            FreeAll(sim);
+            var down = sim.Board.People.First(p => p.Alive);
+            down.Down = 2;
+            var o = LastSwitchViewBuilder.Order(sim);
+            Assert.AreEqual(Loc.T("BAĞLANTI EMRİ"), o.Title);
+            Assert.AreEqual(lang == DeskLang.En ? "LINK ORDER" : "BAĞLANTI EMRİ", o.Title, "sabit beklenen (paylaşılan anahtar yakalansın)");
+            Assert.AreEqual(lang == DeskLang.En ? "LINKED" : "BAĞLANDI", o.Received, "sabit beklenen");
+            Assert.AreEqual(Loc.T("DAMGALA"), o.Action);
+            Assert.AreEqual(Loc.T("Bu karar geri alınmaz."), o.Closing);
+            Assert.AreEqual(Loc.T("Son şalter · kesilen son hattın açılması"), o.Re);
+            Assert.IsTrue(o.NoDossier);
+            Assert.IsFalse(o.HasSave);
+            Assert.AreEqual(3, o.Paragraphs.Length, "emir belgesinde üç paragraf yuvası var");
+            var regions = sim.S.Liberation.Regions;
+            Assert.AreEqual(Loc.F("Kurtarılan: {0} bölge, {1} sektör. Şalter, YZ'lerin kesilen son hattını yeniden açar; hattın öbür ucundaki son YZ uyanır.",
+                regions.Count, regions.Sum(r => r.CapturedCount)), o.Paragraphs[0]);
+            StringAssert.StartsWith(Loc.F("İçeridekiler ({0}): {1}", sim.Board.People.Count(p => p.Alive), ""), o.Paragraphs[1]);
+            StringAssert.Contains(Loc.F("{0} (sedyeyle)", down.Name), o.Paragraphs[1]);
+            Assert.AreEqual(Loc.F("{0}\n{1}", Loc.F("Hat açıkken sığınak ağa bağlı kalır: her vardiya İFŞA {0} artar. Baskın yine telsiz ve ozalit paftayla oynanır.", sim.B.finalExposurePerShift),
+                Loc.T("Damgalamadan vazgeç: Esc ya da sağ tık.")), o.Paragraphs[2], "hattın bedeli ve görünür vazgeçiş satırı");
+            foreach (var s in new[] { o.Title, o.Re, o.Paragraphs[0], o.Paragraphs[2], o.Closing })
+            {
+                StringAssert.DoesNotContain("Mars", s, "Mars'ın adı şalter çekilene kadar geçmez");
+                StringAssert.DoesNotContain(GameData.Mars.Ai, s);
+            }
             if (lang == DeskLang.En)
-                foreach (var s in new[] { e.Title, e.To, e.Re, e.Paragraphs[1], e.Paragraphs[2], e.Closing, e.SignOffice, e.Received, e.Action })
+                foreach (var s in new[] { o.Title, o.To, o.Re, o.Paragraphs[0], o.Paragraphs[2], o.Closing, o.SignOffice, o.Received, o.Action })
                     Assert.IsFalse(s.Any(c => TurkishOnly.IndexOf(c) >= 0), "İngilizcede Türkçe harf: " + s);
         }
 
         /// <summary>
-        /// Gerekçe plakası: ilk satır şalterin adı (o anki dilde; İngilizcede oyunun adı "CORRIGIBLE" değil "LAST SWITCH"), kapak kalkıkken
-        /// ve kol inikken de çeşit yazılır.
+        /// Gerekçe plakası: ilk satır şalterin adı (o anki dilde; İngilizcede oyunun adı "CORRIGIBLE" değil "LAST SWITCH"); kapak kalkıkken
+        /// "BAĞLANTI · kolu indir", kol inikken "BAĞLANTI · damgala", hazırken açık şalterin satırı, kilitliyken kilidin kısa nedeni.
         /// </summary>
         [Test]
-        public void Plate_NameLine_AndVariantWhileArmed([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
+        public void Plate_NameLine_AndLinkWhileArmed([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
         {
             DeskLoc.Instance.SetLanguage(lang);
             var go = new GameObject("plate test");
@@ -150,13 +225,21 @@ namespace Corrigible.Desk.Tests
                 var l2 = new GameObject("l2").AddComponent<TMPro.TextMeshPro>(); l2.transform.SetParent(go.transform);
                 var plate = go.AddComponent<LastSwitchPlate>();
                 plate.Configure(l2, null, l1);
-                plate.Show(ShiftPhase.CoverUp, null, null, Loc.T("çekilirse: TAHLİYE"), "x", true);
+                string open = Loc.T("açık · çek"), why = Loc.T("Mühür kırıldı: şalter kesilen son hattı açar. Bu karar geri alınmaz.");
+                plate.Show(ShiftPhase.CoverUp, null, null, open, why, true);
                 Assert.AreEqual(lang == DeskLang.En ? "LAST SWITCH" : "SON ŞALTER", l1.text);
-                Assert.AreEqual(lang == DeskLang.En ? "EVACUATE · pull" : "TAHLİYE · kolu indir", l2.text);
-                plate.Show(ShiftPhase.Waiting, null, null, Loc.T("çekilirse: ÇEKİLME"), "x", false);
-                Assert.AreEqual(Loc.T("ÇEKİLME · damgala"), l2.text);
-                plate.Show(ShiftPhase.Ready, null, null, Loc.T("çekilirse: ÇEKİLME"), "x", false);
-                Assert.AreEqual(Loc.T("çekilirse: ÇEKİLME"), l2.text);
+                Assert.AreEqual(lang == DeskLang.En ? "LINK · pull the lever" : "BAĞLANTI · kolu indir", l2.text);
+                Assert.AreEqual(why, plate.Line, "kapak kalkıkken üzerine gelme satırı açık şalterin satırı");
+                plate.Show(ShiftPhase.Waiting, null, null, open, why, true);
+                Assert.AreEqual(Loc.T("BAĞLANTI · damgala"), l2.text);
+                Assert.AreEqual(lang == DeskLang.En ? "LINK · stamp" : "BAĞLANTI · damgala", l2.text);
+                plate.Show(ShiftPhase.Ready, null, null, open, why, true);
+                Assert.AreEqual(open, l2.text);
+                string sealedPlate = Loc.F("mühürlü · {0}/{1} bölge", 7, 12), sealedLine = Loc.F("Şalter mühürlü: on iki bölge özgür olunca açılır ({0}/{1}).", 7, 12);
+                plate.Show(ShiftPhase.Locked, sealedPlate, sealedLine, open, why, true);
+                Assert.AreEqual(sealedPlate, l2.text);
+                Assert.AreEqual(sealedLine, plate.Line);
+                Assert.AreEqual(lang == DeskLang.En ? "sealed · 7/12 regions" : "mühürlü · 7/12 bölge", l2.text);
             }
             finally { Object.DestroyImmediate(go); }
         }

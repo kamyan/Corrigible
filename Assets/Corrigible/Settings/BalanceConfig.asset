@@ -153,6 +153,7 @@ MonoBehaviour:
     facilityRamPush: 2
     facilityAnchorRange: 4
     facilityAnchorPull: 2
+    facilityThrustRange: 4
     facilityFrostRange: 3
     facilityFrostTurns: 2
     facilitySealHp: 3
@@ -175,6 +176,15 @@ MonoBehaviour:
     facilityTitleDogCommands: 2
     facilityKatar: 1
     facilityYalpa: 1
+    facilityRobotArm: 1
+    facilityWalkway: 1
+    facilityCabin: 1
+    facilityBarrel: 1
+    facilityTrough: 1
+    facilityFlood: 1
+    facilityLumber: 1
+    facilityColdAisle: 1
+    facilityStack: 1
     liberationMinerWorkshopLevel: 2
     liberationSmokeWorkshopLevel: 3
     doorFirstKnock: 2
@@ -341,8 +351,7 @@ MonoBehaviour:
     exposureAlarmAt: 3
     exposureAlarmBonus: 0.5
     abandonUnderstaffedShifts: 3
-    lastSwitchMinShift: 5
-    evacuationTrustBelow: 2
+    finalExposurePerShift: 1
     victoryCleanMaxDeaths: 0
     victoryCleanDeathShifts: 15
     victoryShadowIgnoredTraces: 1

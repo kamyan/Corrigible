@@ -11,8 +11,9 @@ using K = Corrigible.Desk.Tests.KosDeskKit;
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// KOS aşama 6 (sunum · sonlar): son raporunun yeni sonları (düzenli çekilme, tahliye, düşüş, terk) ve zaferin tonları; ölçüt kutusu
-    /// ve SİCİL; başarım eşlemesi; gizli bilginin yalnız son raporunda okunması (kaynak taraması ve son yokken kurucuların aynılığı).
+    /// KOS aşama 6 (sunum · sonlar): son raporunun yeni sonları (düşüş, terk) ve zaferin tonları; ölçüt kutusu ve SİCİL; başarım
+    /// eşlemesi; gizli bilginin yalnız son raporunda okunması (kaynak taraması ve son yokken kurucuların aynılığı). Mars finali
+    /// (Docs/MARS-FINALI-TASARIMI.md): son şalter sonu değildir (ÇEKİLME ve TAHLİYE kalktı); zafer Mars'tan sonra gelince başlık Mars'ı anar.
     /// </summary>
     public sealed class KosFinalReportTests
     {
@@ -28,79 +29,90 @@ namespace Corrigible.Desk.Tests
         static Simulation AtShiftFive()
         {
             var sim = K.New();
-            K.CloseTo(sim, sim.B.lastSwitchMinShift);
+            K.CloseTo(sim, 5);
             return sim;
         }
 
+        /// <summary>Hata ayıklama kurulumu: on iki bölgenin bütün sektörleri geri alınmış (komut değil, kayda girmez).</summary>
+        static void FreeAll(Simulation sim)
+        {
+            foreach (var r in sim.S.Liberation.Regions) foreach (var s in r.Sectors) s.Captured = true;
+            Assert.IsTrue(sim.AllRegionsFree, "kurulum: on iki bölge özgür");
+        }
+
+        /// <summary>Son şalter oyunu bitirmez: çekilince son yok, rapor yok (ÇEKİLME/TAHLİYE kalktı); "salter" sonu tanımlı değil.</summary>
         [Test]
-        public void Withdrawal_IsNotADefeat_Anywhere([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
+        public void LastSwitch_IsNotAnEnding()
+        {
+            var sim = AtShiftFive();
+            FreeAll(sim);
+            Assert.IsTrue(sim.PullLastSwitch().Ok);
+            Assert.IsNull(sim.S.Ending);
+            Assert.IsNull(sim.EndReport);
+            Assert.IsNull(FinalReportBuilder.Build(sim), "son yokken rapor yok");
+            Assert.IsFalse(GameData.Endings.Any(e => e.Id == "salter"), "ÇEKİLME/TAHLİYE sonu kalktı");
+            CollectionAssert.AreEqual(new[] { "topluluk", "silme", "dagilma", "vuruldu", "sizma", "dusus", "terk" }, GameData.Endings.Select(e => e.Id).ToArray());
+        }
+
+        /// <summary>
+        /// Mars'tan sonraki zafer: başlık "Hat kesildi. Mars susuyor."; İFŞA ölçütü şalterin çekildiği andaki değeri okur (final her
+        /// vardiya İFŞA'yı artırsa da). Mars açılmadan gelen zafer (eski 12/12 yolu) eski başlığı yazar.
+        /// </summary>
+        [Test]
+        public void Victory_AfterMars_HeadlineAndSwitchExposure([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
         {
             DeskLoc.Instance.SetLanguage(lang);
             var sim = AtShiftFive();
+            sim.Shelter.MinTrust = sim.B.victoryCleanMinTrust;
+            FreeAll(sim);
             Assert.IsTrue(sim.PullLastSwitch().Ok);
-            Assert.AreEqual("cekilme", sim.EndReport.SwitchKind);
+            Assert.AreEqual(sim.S.Day, sim.Shelter.SwitchShift);
+            int atSwitch = sim.Shelter.SwitchExposure;
+            sim.Shelter.Exposure = sim.B.victoryCleanMaxExposure + 3;   // hat açıkken biriken İFŞA ölçüte girmez
+            sim.S.Ending = "silme";
+            var r = sim.EndReport;
+            Assert.AreEqual(sim.S.Day, r.SwitchShift);
             var d = FinalReportBuilder.Build(sim);
-            Assert.AreEqual(FinalOutcome.Withdrawn, d.Outcome);
-            Assert.IsFalse(d.Won);
-            Assert.AreEqual(lang == DeskLang.En ? "WITHDRAWN" : "ÇEKİLDİ", d.Stamp, "sabit beklenen");
-            Assert.AreEqual(lang == DeskLang.En ? "WITHDRAWAL" : "ÇEKİLME", d.Reason);
-            Assert.AreEqual(Loc.F("Son şalter {0}. vardiyada indi; Sığınak 07 düzenli çekildi.", sim.S.Day + 1), d.Headline);
-            Assert.AreEqual(GameData.Ending("salter").Text, d.Sub, "çekilme emri metni");
-            Assert.AreEqual("report.withdrawn", FinalReportView.StampInk(d.Outcome), "mavi damga");
-            string all = Everything(d);
-            Assert.IsFalse(all.Contains(Loc.T("KAYBEDİLDİ")), "düzenli çekilme hiçbir yerde KAYBEDİLDİ almaz: " + all);
-            Assert.IsFalse(all.Contains(Loc.T("kişi kaldı")));
-            Assert.IsFalse(d.Moments.Any(m => m.Alert), "kırmızı an yok");
-            Assert.AreEqual(OperationTone.Plain, d.Indicators[3].Tone, "nüfus kırmızı değil");
-            Assert.AreEqual(Loc.T("kişi çıktı"), d.Indicators[3].Sub);
-            Assert.AreEqual(Loc.T("Son şalter · çekilme"), d.Moments.Last().Text);
-            Assert.AreEqual(Loc.T("ÇEŞİT"), d.CriteriaTitle);
-            Assert.AreEqual(4, d.Criteria.Count, "konum, sığınak eksik, açlık, güven");
-            Assert.IsFalse(d.Criteria.Any(c => c.Alert || c.Verdict != null), "neden yok");
-            Assert.AreEqual(Loc.F("Kurtarılan {0} kişi · {1} özgür bölge bırakıldı.", sim.EndReport.Survivors.Count, sim.EndReport.RegionsFree), d.ToneLine);
-            Assert.AreEqual(3, d.Record.Count, "SİCİL üç sütun");
-            StringAssert.StartsWith(Loc.F("{0} ({1}): {2}", Loc.T("Kurtarılanlar"), sim.EndReport.Survivors.Count, ""), d.Record[0].Body);
-            StringAssert.Contains(Loc.F("Alınan aday: {0}", sim.EndReport.Admitted), d.Record[1].Body);
-            StringAssert.Contains(Loc.T("Ortaya çıkmamış sızmacı yok."), d.Record[2].Body);
-            Assert.AreEqual(Loc.T("HAREKÂT"), d.MainTab);
-            Assert.AreEqual(Loc.T("SİCİL"), d.RecordTab);
+            Assert.AreEqual(FinalOutcome.Won, d.Outcome);
+            Assert.AreEqual(Loc.T("KAZANILDI"), d.Stamp);
+            Assert.AreEqual(Loc.T("Hat kesildi. Mars susuyor."), d.Headline);
+            Assert.AreEqual(lang == DeskLang.En ? "The line is cut. Mars is silent." : "Hat kesildi. Mars susuyor.", d.Headline, "sabit beklenen");
+            var exposure = d.Criteria.Single(c => c.Label == Loc.T("İfşa (şalter çekilirken)"));
+            Assert.AreEqual(DeskFormat.Int(atSwitch), exposure.Value);
+            Assert.AreEqual(atSwitch <= sim.B.victoryCleanMaxExposure, exposure.Met);
+            Assert.IsFalse(d.Criteria.Any(c => c.Label == Loc.T("İfşa")), "Mars'ta ölçütün adı çekimi anar");
+
+            // Mars açılmadan zafer: eski başlık ve düz "İfşa" ölçütü
+            var plain = AtShiftFive();
+            plain.S.Ending = "silme";
+            var p = FinalReportBuilder.Build(plain);
+            Assert.AreEqual(Loc.F("Bütün bölgeler özgür. YZ'nin son sunucusu {0}. vardiyada düştü.", plain.S.Day + 1), p.Headline);
+            Assert.IsTrue(p.Criteria.Any(c => c.Label == Loc.T("İfşa")));
+            Assert.AreEqual(-1, plain.EndReport.SwitchShift, "şalter çekilmedi");
         }
 
+        /// <summary>
+        /// Final sürerken her kapanış İFŞA'yı 1 artırır (kaynak "mars"); eşikte bugünkü KONUM ÇÖZÜLDÜ uyarısı ve düşüş gelir. Rapor
+        /// SİCİL'de kaynağı çevrilmiş adıyla yazar, ham kimliği değil.
+        /// </summary>
         [Test]
-        public void Evacuation_ByTrust_SaysEvacuation_NotWithdrawalOrder([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
+        public void Fall_DuringMars_ExposureStepsNamedOpenLine([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
         {
             DeskLoc.Instance.SetLanguage(lang);
             var sim = AtShiftFive();
-            sim.S.Trust = sim.B.evacuationTrustBelow - 1;
+            K.Expose(sim, "iz", sim.B.exposureThreshold - 1);
+            FreeAll(sim);
             Assert.IsTrue(sim.PullLastSwitch().Ok);
+            for (int guard = 0; sim.S.Ending == null && guard < 10; guard++) K.Close(sim);
+            Assert.AreEqual("dusus", sim.S.Ending);
+            var r = sim.EndReport;
+            Assert.Greater(r.ExposureSteps.Count(x => x.Cause == "mars"), 0, "finalin İFŞA adımı");
+            Assert.IsTrue(r.ExposureSteps.Where(x => x.Cause == "mars").All(x => x.Delta == sim.B.finalExposurePerShift));
             var d = FinalReportBuilder.Build(sim);
-            Assert.AreEqual(FinalOutcome.Lost, d.Outcome);
-            // Sabit beklenen: paylaşılan anahtar (baskının "TAHLİYE" → EXTRACTED açılır yazısı) yakalansın
-            Assert.AreEqual(lang == DeskLang.En ? "EVACUATED" : "TAHLİYE", d.Stamp);
-            Assert.AreEqual(Loc.T("GÜVEN DÜŞÜKTÜ"), d.Reason);
-            Assert.AreEqual(Loc.F("Son şalter {0}. vardiyada indi; Sığınak 07 tahliye edildi.", sim.S.Day + 1), d.Headline);
-            Assert.AreNotEqual(GameData.Ending("salter").Text, d.Sub, "tahliyede çekilme emri metni yazılmaz");
-            StringAssert.Contains(Loc.F("güven {0}", sim.S.Trust), d.ToneLine);
-            var trust = d.Criteria.Single(c => c.Alert);
-            Assert.AreEqual(Loc.T("TAHLİYE NEDENİ"), trust.Verdict);
-            Assert.AreEqual(Loc.T("Güven"), trust.Label);
-            Assert.AreEqual(Loc.T("Son şalter · tahliye"), d.Moments.Last().Text);
-            Assert.IsTrue(d.Moments.Last().Alert);
-            Assert.AreEqual(OperationTone.Alert, d.Indicators[3].Tone);
-        }
-
-        [Test]
-        public void Evacuation_ByLocation_AddsWarningMoment()
-        {
-            var sim = AtShiftFive();
-            K.Expose(sim, "iz", sim.B.exposureThreshold);
-            K.Close(sim);   // uyarı kurulur ("konum")
-            Assert.IsTrue(sim.Shelter.FallPending);
-            Assert.IsTrue(sim.PullLastSwitch().Ok);
-            var d = FinalReportBuilder.Build(sim);
-            Assert.AreEqual(Loc.T("KONUM ÇÖZÜLMÜŞTÜ"), d.Reason);
+            Assert.AreEqual(Loc.T("SIĞINAK DÜŞTÜ"), d.Reason);
             Assert.IsTrue(d.Moments.Any(m => m.Text == Loc.T("KONUM ÇÖZÜLDÜ uyarısı")), string.Join(" | ", d.Moments.Select(m => m.Text)));
-            Assert.AreEqual(Loc.T("Şalter indi, tahliye emri damgalandı. Sığınak 07 karardı; çıkanlar konumu çözülmüş sığınaktan karanlığa yürüdü."), d.Sub);
+            StringAssert.Contains(Loc.T("açık hat (final)"), d.Record[2].Body);
+            if (lang == DeskLang.En) StringAssert.DoesNotContain(" · mars · ", d.Record[2].Body, "ham kimlik görünmez");
         }
 
         [Test]
@@ -188,7 +200,7 @@ namespace Corrigible.Desk.Tests
                     Assert.IsFalse(string.IsNullOrEmpty(d.Stamp), ending.Id);
                     Assert.IsFalse(string.IsNullOrEmpty(d.Headline), ending.Id);
                     Assert.AreEqual(3, d.Record.Count, ending.Id + ": SİCİL");
-                    if (ending.Id == "dusus" || ending.Id == "terk" || ending.Id == "salter" || ending.Id == "silme")
+                    if (ending.Id == "dusus" || ending.Id == "terk" || ending.Id == "silme")
                     {
                         Assert.IsFalse(string.IsNullOrEmpty(d.ToneLine), ending.Id + ": ton satırı");
                         Assert.Greater(d.Criteria.Count, 0, ending.Id + ": ölçüt kutusu");
@@ -200,67 +212,20 @@ namespace Corrigible.Desk.Tests
         // ---------------------------------------------------------------- aşama 6 düzeltmeleri
 
         /// <summary>
-        /// Şalter raporunun ÇEŞİT satırları Core'un çekimde yazdığı nedenlerle (SwitchReasons) çelişmez: her senaryoda canlı okuyucular
-        /// (konum, sayaç, güven) kayıtlı nedenle aynı şeyi söyler ve satırın değeri hükmüyle uyumludur. Core ileride sondan sonra bir
-        /// alanı değiştirirse bu test kırılır.
-        /// </summary>
-        [Test]
-        public void Switch_LiveReadersAgreeWithRecordedReasons([Values("yok", "konum", "kadro", "aclik", "guven", "hepsi")] string scenario)
-        {
-            var sim = AtShiftFive();
-            if (scenario == "konum" || scenario == "hepsi") { K.Expose(sim, "iz", sim.B.exposureThreshold); K.Close(sim); }
-            if (scenario == "kadro" || scenario == "hepsi") K.Understaffed(sim, 1);
-            if (scenario == "aclik" || scenario == "hepsi")
-            {
-                // Kurulum: kitin dengesi açlıktan ayrılmayı kapatır (desertStreak 0); açık hâli ve aç sığınak
-                sim.B.desertStreak = 3;
-                sim.Shelter.HungryStreak = sim.B.desertStreak;
-                sim.Shelter.Starving = true;
-            }
-            if (scenario == "guven" || scenario == "hepsi") sim.S.Trust = sim.B.evacuationTrustBelow - 1;
-            Assert.IsTrue(sim.PullLastSwitch().Ok);
-            var reasons = sim.EndReport.SwitchReasons;
-            Assert.AreEqual(reasons.Contains("konum"), sim.LocationCompromised, "konum");
-            Assert.AreEqual(reasons.Contains("kadro"), sim.UnderstaffedCounting, "kadro");
-            Assert.AreEqual(reasons.Contains("aclik"), sim.DesertionsOngoing, "aclik");
-            Assert.AreEqual(reasons.Contains("guven"), sim.S.Trust < sim.B.evacuationTrustBelow, "guven");
-            Assert.AreEqual(scenario == "yok", reasons.Count == 0);
-            var d = FinalReportBuilder.Build(sim);
-            var rows = d.Criteria;
-            Assert.AreEqual(reasons.Contains("konum"), rows[0].Alert);
-            Assert.AreEqual(reasons.Contains("konum") ? Loc.T("evet") : Loc.T("hayır"), rows[0].Value);
-            Assert.AreEqual(reasons.Contains("kadro"), rows[1].Alert);
-            Assert.AreEqual(reasons.Contains("kadro"), rows[1].Value != Loc.T("işlemiyor"), "sayaç satırı hükmüyle uyumlu: " + rows[1].Value);
-            Assert.AreEqual(reasons.Contains("aclik"), rows[2].Alert);
-            Assert.AreEqual(reasons.Contains("aclik"), rows[2].Value != Loc.T("yok"), "açlık satırı hükmüyle uyumlu: " + rows[2].Value);
-            Assert.AreEqual(reasons.Contains("guven"), rows[3].Alert);
-        }
-
-        /// <summary>
-        /// Core'un yazabildiği her tahliye nedeni ve ifşa kaynağı sunumda eşlenmiş (Core'un kaynağı taranır: yeni bir kimlik eklenirse,
-        /// ör. "aclik", test kırılır); bilinmeyen kimlik ham gösterilmez, çevrilmiş genel metne düşer.
+        /// Core'un yazabildiği her ifşa kaynağı sunumda eşlenmiş (Core'un kaynağı taranır: olaylar ve Mars finali; yeni bir kimlik
+        /// eklenirse test kırılır); bilinmeyen kimlik ham gösterilmez, çevrilmiş genel metne düşer.
         /// </summary>
         [Test]
         public void Ids_CoreIdsMapped_UnknownIdsNeverRaw([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
         {
             DeskLoc.Instance.SetLanguage(lang);
-            string endings = File.ReadAllText("Assets/Corrigible/Core/Simulation.Endings.cs");
-            var body = endings.Substring(endings.IndexOf("public List<string> LastSwitchReasons()"));
-            body = body.Substring(0, body.IndexOf("public ActResult PullLastSwitch()"));
-            var coreReasons = Regex.Matches(body, @"list\.Add\(""(\w+)""\)").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
-            CollectionAssert.AreEquivalent(LastSwitchViewBuilder.KnownReasons, coreReasons, "Core'un tahliye nedenleri");
-            string events = File.ReadAllText("Assets/Corrigible/Core/Simulation.ShelterEvents.cs");
-            var causes = Regex.Matches(events, @"ChangeExposure\([^,]+,\s*""(\w+)""").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+            var causes = new System.Collections.Generic.List<string>();
+            foreach (var file in new[] { "Assets/Corrigible/Core/Simulation.ShelterEvents.cs", "Assets/Corrigible/Core/Simulation.Mars.cs" })
+                causes.AddRange(Regex.Matches(File.ReadAllText(file), @"ChangeExposure\([^,]+,\s*""(\w+)""").Cast<Match>().Select(m => m.Groups[1].Value));
+            CollectionAssert.Contains(causes, "mars", "Mars finalinin kapanış adımı taranır");
             causes.AddRange(new[] { "iz", "ikinci_iz" });   // yoksay kararı olayın türünü (e.Kind) yazar
             CollectionAssert.IsSubsetOf(causes.Distinct().ToList(), FinalReportBuilder.KnownExposureCauses, "Core'un ifşa kaynakları");
 
-            var sim = AtShiftFive();
-            foreach (var id in LastSwitchViewBuilder.KnownReasons)
-            {
-                Assert.AreNotEqual(id, LastSwitchViewBuilder.ReasonShort(sim, id), id);
-                Assert.AreNotEqual(id, LastSwitchViewBuilder.ReasonText(sim, id), id);
-                Assert.AreNotEqual(LastSwitchViewBuilder.EvacuatedStamp, LastSwitchViewBuilder.ReasonStamp(id), id + ": kendi damgası");
-            }
             foreach (var id in FinalReportBuilder.KnownExposureCauses)
             {
                 // Eşlenmiş: genel metne düşmez (Türkçede "sabotaj" kimliğiyle aynı yazılır; İngilizcede ham kimlik görünmez)
@@ -274,37 +239,28 @@ namespace Corrigible.Desk.Tests
             }
             foreach (var unknown in new[] { "zzz", "xyz" })
             {
-                Assert.AreEqual(Loc.T("başka neden"), LastSwitchViewBuilder.ReasonShort(sim, unknown));
-                Assert.AreEqual(Loc.T("Başka bir tahliye nedeni."), LastSwitchViewBuilder.ReasonText(sim, unknown));
-                Assert.AreEqual(LastSwitchViewBuilder.EvacuatedStamp, LastSwitchViewBuilder.ReasonStamp(unknown));
                 Assert.AreEqual(Loc.T("başka kaynak"), FinalReportBuilder.Cause(unknown));
                 Assert.AreEqual(Loc.T("başka kaynak"), ShelterEventSnapshotBuilder.ExposureSource(unknown));
                 Assert.AreEqual(Loc.T("başka kaynak"), FinalReportBuilder.Cause(null));
             }
-            if (lang == DeskLang.En)
-            {
-                Assert.AreEqual("other cause", LastSwitchViewBuilder.ReasonShort(sim, "zzz"));
-                Assert.AreEqual("other source", FinalReportBuilder.Cause("zzz"));
-            }
+            if (lang == DeskLang.En) Assert.AreEqual("other source", FinalReportBuilder.Cause("zzz"));
         }
 
         /// <summary>
-        /// Paylaşılan anahtarlar İngilizcede yanlış metin üretmez (beklenenler sabit dizgi): şalterin adı oyunun adı değil, tahliye
-        /// damgası baskının çıkış sözcüğü değil.
+        /// Paylaşılan anahtarlar İngilizcede yanlış metin üretmez (beklenenler sabit dizgi): şalterin adı oyunun adı değil; plakanın
+        /// BAĞLANTI metinleri kendi çevirisini alır.
         /// </summary>
         [Test]
-        public void English_SwitchNameAndEvacuationStamp_NotSharedWithGameTitleOrRaid()
+        public void English_SwitchNameAndLinkTexts_NotSharedWithGameTitle()
         {
             DeskLoc.Instance.SetLanguage(DeskLang.En);
             Assert.AreEqual("LAST SWITCH", LastSwitchViewBuilder.SwitchName);
-            Assert.AreEqual("EVACUATED", LastSwitchViewBuilder.EvacuatedStamp);
-            Assert.AreNotEqual(Loc.T("TAHLİYE"), LastSwitchViewBuilder.EvacuatedStamp, "baskının açılır yazısından ayrı");
             Assert.AreNotEqual(Loc.T("SON ŞALTER"), LastSwitchViewBuilder.SwitchName, "oyunun adından ayrı");
-            Assert.AreEqual("WITHDRAW · pull", Loc.T("ÇEKİLME · kolu indir"));
-            Assert.AreEqual("EVACUATE · pull", Loc.T("TAHLİYE · kolu indir"));
+            Assert.AreEqual("LINK · pull the lever", Loc.T("BAĞLANTI · kolu indir"));
+            Assert.AreEqual("LINK · stamp", Loc.T("BAĞLANTI · damgala"));
+            Assert.AreEqual("LINK ORDER", Loc.T("BAĞLANTI EMRİ"));
             DeskLoc.Instance.SetLanguage(DeskLang.Tr);
             Assert.AreEqual("SON ŞALTER", LastSwitchViewBuilder.SwitchName, "Türkçede görünüş aynı");
-            Assert.AreEqual("TAHLİYE", LastSwitchViewBuilder.EvacuatedStamp);
         }
 
         /// <summary>SİCİL'de tek izli gizli kişi İngilizcede tekil ("1 trace"), birden çok izde çoğul.</summary>
@@ -318,7 +274,7 @@ namespace Corrigible.Desk.Tests
             typeof(AdmissionIdentity).GetField("Robot", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(id, true);
             file.Founder = false;
             file.ClueCount = 1;
-            Assert.IsTrue(sim.PullLastSwitch().Ok);
+            sim.S.Ending = "terk";
             string body = FinalReportBuilder.Build(sim).Record[2].Body;
             StringAssert.Contains("· 1 trace (", body);
             Assert.IsFalse(body.Contains("1 traces"), body);
@@ -331,11 +287,11 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Achievements_MapEveryEnding()
         {
-            CollectionAssert.AreEqual(new[] { Achievements.Eradication, Achievements.EradicationClean }, Achievements.ForEnding("silme", null, "temiz"));
-            CollectionAssert.AreEqual(new[] { Achievements.Eradication }, Achievements.ForEnding("silme", null, "bedelli"));
+            CollectionAssert.AreEqual(new[] { Achievements.Eradication, Achievements.EradicationClean }, Achievements.ForEnding("silme", "temiz"));
+            CollectionAssert.AreEqual(new[] { Achievements.Eradication }, Achievements.ForEnding("silme", "bedelli"));
+            CollectionAssert.AreEqual(new[] { Achievements.Eradication }, Achievements.ForEnding("silme", "golgeli"));
             CollectionAssert.AreEqual(new[] { Achievements.Eradication }, Achievements.ForEnding("silme"), "eski oda yolu: yalnız kimlik");
-            CollectionAssert.AreEqual(new[] { Achievements.Withdrawal }, Achievements.ForEnding("salter", "cekilme"));
-            CollectionAssert.AreEqual(new[] { Achievements.Evacuation }, Achievements.ForEnding("salter", "tahliye"));
+            Assert.IsEmpty(Achievements.ForEnding("salter"), "çekilme ve tahliye sonu kalktı: başarımı yok");
             CollectionAssert.AreEqual(new[] { Achievements.ShelterFallen }, Achievements.ForEnding("dusus"));
             CollectionAssert.AreEqual(new[] { Achievements.ShelterAbandoned }, Achievements.ForEnding("terk"));
             foreach (var id in new[] { "topluluk", "dagilma", "vuruldu", "sizma", null }) Assert.IsEmpty(Achievements.ForEnding(id), id ?? "null");
@@ -368,7 +324,7 @@ namespace Corrigible.Desk.Tests
             Simulation Make(bool robot)
             {
                 var sim = K.New();
-                K.CloseTo(sim, sim.B.lastSwitchMinShift);
+                K.CloseTo(sim, 5);
                 var file = sim.Admission.Files.First(f => f.Resident.Alive);
                 var id = file.Identity ?? (file.Identity = new AdmissionIdentity());
                 typeof(AdmissionIdentity).GetField("Robot", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(id, robot);
@@ -392,7 +348,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Snap(a), Snap(b), "son yokken sunum gizli kimliği ele vermez");
 
             // Son varken yalnız SİCİL'in ORTAYA ÇIKMAMIŞ bölümü (ve gölge ölçütü) ayrışır
-            a.S.Ending = b.S.Ending = "salter";
+            a.S.Ending = b.S.Ending = "terk";
             var ra = FinalReportBuilder.Build(a);
             var rb = FinalReportBuilder.Build(b);
             Assert.AreEqual(ra.Record[1].Body, rb.Record[1].Body, "KAPI aynı");

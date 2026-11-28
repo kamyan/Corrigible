@@ -195,19 +195,11 @@ namespace Corrigible.Desk.Bridge
             return ExposurePanel.BeaconFor(sim.Shelter.Exposure, sim.B.exposureThreshold, sim.Shelter.FallPending);
         }
 
-        /// <summary>
-        /// Son şalter vardiya bakımından açık mı (Core'un <c>lastSwitchMinShift</c> kuralı; <see cref="Simulation.LastSwitchCheck"/>'in
-        /// kalıcı gerekçesi). Mühürlüyken "konum çözüldü" metinleri son şalteri seçenek olarak önermez. <paramref name="tutorialSeal"/>:
-        /// sunumun girdisi, rehber sürüyor ve şalter "mühürlü · rehber" (<c>LastSwitchViewBuilder.LockInputs.Tutorial</c> gibi).
-        /// </summary>
-        public static bool SwitchOpenByShift(Simulation sim, bool tutorialSeal = false) =>
-            !tutorialSeal && sim != null && sim.S.Day + 1 >= sim.B.lastSwitchMinShift;
-
         /// <summary>İfşanın değeri: eşiğe kadar "E/T", eşiği aşınca "E (eşik T)".</summary>
         static string ExposureValue(int e, int t) => e <= t ? Loc.F("{0}/{1}", e, t) : Loc.F("{0} (eşik {1})", e, t);
 
         /// <summary>İFŞA şeridinin üzerine gelme satırı (üç durum); sayılar Balance'tan. Görünmüyorsa null.</summary>
-        public static string ExposureHint(Simulation sim, bool tutorialSeal = false)
+        public static string ExposureHint(Simulation sim)
         {
             if (!ExposureVisible(sim)) return null;
             var B = sim.B;
@@ -215,13 +207,9 @@ namespace Corrigible.Desk.Bridge
             int left = sim.FallShiftsLeft;
             if (sim.Shelter.FallPending)
             {
-                if (left > 1)
-                    return SwitchOpenByShift(sim, tutorialSeal)
-                        ? Loc.F("KONUM ÇÖZÜLDÜ · bu vardiya dahil {0} vardiya: son baskın, sorgu ya da son şalter.", left)
-                        : Loc.F("KONUM ÇÖZÜLDÜ · bu vardiya dahil {0} vardiya: son baskın ya da sorgu.", left);
-                return SwitchOpenByShift(sim, tutorialSeal)
-                    ? Loc.T("KONUM ÇÖZÜLDÜ · bu vardiya son vardiya: son baskın, sorgu ya da son şalter.")
-                    : Loc.T("KONUM ÇÖZÜLDÜ · bu vardiya son vardiya: son baskın ya da sorgu.");
+                // Mars finali: son şalter kaçış değil (finali açar); konumdan yalnız son baskın ya da sorgu kurtarır
+                if (left > 1) return Loc.F("KONUM ÇÖZÜLDÜ · bu vardiya dahil {0} vardiya: son baskın ya da sorgu.", left);
+                return Loc.T("KONUM ÇÖZÜLDÜ · bu vardiya son vardiya: son baskın ya da sorgu.");
             }
             if (e >= t)
                 return left > 1
@@ -297,7 +285,7 @@ namespace Corrigible.Desk.Bridge
         /// Günlüğün <paramref name="from"/>'dan sonraki girdileri teleks satırı olarak (o anki dilde); <paramref name="next"/> günlüğün
         /// yeni uzunluğu. İfşa (aşama 6) ve bilinmeyen girdiler atlanır.
         /// </summary>
-        public static List<TelexEntry> TelexLines(Simulation sim, int from, out int next, bool tutorialSeal = false)
+        public static List<TelexEntry> TelexLines(Simulation sim, int from, out int next)
         {
             var list = new List<TelexEntry>();
             var log = sim?.ShelterEvents?.Log;
@@ -311,7 +299,7 @@ namespace Corrigible.Desk.Bridge
             for (int i = System.Math.Max(0, from); i < log.Count; i++)
             {
                 if (log[i].Kind == "ifsa") exposure += (int)log[i].Amount;
-                var entry = TelexLine(sim, log[i], exposure, tutorialSeal);
+                var entry = TelexLine(sim, log[i], exposure);
                 if (entry.HasValue) list.Add(entry.Value);
             }
             return list;
@@ -324,11 +312,12 @@ namespace Corrigible.Desk.Bridge
             "ikinci_iz" => Loc.T("görmezden gelinen ikinci iz"),
             "sabotaj" => Loc.T("sabotaj"),
             "sorgula" => Loc.T("sorgu"),
+            "mars" => Loc.T("açık hat (final)"),
             _ => Loc.T("başka kaynak"),
         };
 
         /// <summary>Tek günlük girdisinin satırı; gösterilmeyen girdide null. <paramref name="exposureAfter"/>: "ifsa" girdisinden sonraki ifşa.</summary>
-        public static TelexEntry? TelexLine(Simulation sim, ShelterEventLogEntry g, int exposureAfter = -1, bool tutorialSeal = false)
+        public static TelexEntry? TelexLine(Simulation sim, ShelterEventLogEntry g, int exposureAfter = -1)
         {
             if (g == null || string.IsNullOrEmpty(g.Kind)) return null;
             if (g.Kind == "ifsa") return ExposureTelex(sim, g, exposureAfter);
@@ -337,12 +326,8 @@ namespace Corrigible.Desk.Bridge
                 // Günlüğün miktarı uyarının süresi (vardiya); eski girdilerde 0 = bir vardiya
                 int shifts = (int)g.Amount;
                 if (shifts > 1)
-                    return new TelexEntry(Loc.T("KONUM ÇÖZÜLDÜ"), SwitchOpenByShift(sim, tutorialSeal)
-                        ? Loc.F("YZ sığınağın yerini buldu. {0} vardiyan var: son baskın, sorgu ya da son şalter.", shifts)
-                        : Loc.F("YZ sığınağın yerini buldu. {0} vardiyan var: son baskın ya da sorgu.", shifts), TelexKind.Alarm);
-                return new TelexEntry(Loc.T("KONUM ÇÖZÜLDÜ"), SwitchOpenByShift(sim, tutorialSeal)
-                    ? Loc.T("YZ sığınağın yerini buldu. Bu vardiya son: son baskın, sorgu ya da son şalter.")
-                    : Loc.T("YZ sığınağın yerini buldu. Bu vardiya son: son baskın ya da sorgu."), TelexKind.Alarm);
+                    return new TelexEntry(Loc.T("KONUM ÇÖZÜLDÜ"), Loc.F("YZ sığınağın yerini buldu. {0} vardiyan var: son baskın ya da sorgu.", shifts), TelexKind.Alarm);
+                return new TelexEntry(Loc.T("KONUM ÇÖZÜLDÜ"), Loc.T("YZ sığınağın yerini buldu. Bu vardiya son: son baskın ya da sorgu."), TelexKind.Alarm);
             }
             if (g.Kind == "konum_kalkti")
                 return new TelexEntry(Loc.T("İFŞA"), Loc.T("Sorgu izi sildi: ifşa eşiğin altında, konum uyarısı kalktı."), TelexKind.Done);

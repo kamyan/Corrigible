@@ -189,7 +189,7 @@ namespace Corrigible.Desk.EditorTools
             R(w - 1.5f, 1.5f, Color.black, 0.35f);
         }
 
-        // ================================================================ cn · Montaj fabrikası: istiflenmiş parça kasaları
+        // ================================================================ cn · Otomobil fabrikası (eski Montaj fabrikası): istiflenmiş parça kasaları
 
         /// <summary>Her katta yan yana plastik parça kasaları (şaşırtmalı): dudaklı ağız, dik kaburgalar, tutamak yuvaları, etiket cebi,
         /// taban ayağı.</summary>

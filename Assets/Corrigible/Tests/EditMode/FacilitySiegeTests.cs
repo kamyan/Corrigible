@@ -489,7 +489,7 @@ namespace Corrigible.Tests
             Assert.IsTrue(sim.Record.commands.Any(c => c.kind == "siege_yield"));
             var r = Restore(sim);
             Assert.AreEqual(State(sim), State(r));
-            Assert.AreEqual("f10", r.Record.facility);
+            Assert.AreEqual("f15", r.Record.facility);
             Assert.IsNull(r.S.Raid);
         }
 

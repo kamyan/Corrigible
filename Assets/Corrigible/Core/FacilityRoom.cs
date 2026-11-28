@@ -196,16 +196,18 @@ namespace Corrigible.Core
     }
 
     /// <summary>
-    /// Harekâtın 108 tesis odası (12 bölge × 3 kanat × 3 oda). Bölgeler istendikçe, her biri kendi kilidiyle üretilir; bölge akışları
-    /// birbirinden bağımsız olduğu için üretim sırası sonucu değiştirmez. Salt okunurdur ve paylaşılır.
+    /// Harekâtın 108 tesis odası (12 bölge × 3 kanat × 3 oda) ve Mars finalinin 9 odası (<see cref="GameData.Mars"/>; kendi akışıyla,
+    /// <see cref="Rooms"/>'a ve özete girmez). Bölgeler istendikçe, her biri kendi kilidiyle üretilir; bölge akışları birbirinden bağımsız
+    /// olduğu için üretim sırası sonucu değiştirmez. Salt okunurdur ve paylaşılır.
     /// </summary>
     public sealed class FacilityPlan
     {
         public uint Seed { get; }
-        /// <summary>Tesis aşama 12: planın şart eşlemesi (<see cref="FacilityMaps.EventFor"/>'un iki alt bayrağı; önbellek anahtarı). Digest'e
-        /// girmez, serileşmez.</summary>
-        public bool Katar { get; }
-        public bool Yalpa { get; }
+        /// <summary>Planın şart eşlemesi (<see cref="FacilityMaps.EventFor"/>'un alt bayrakları; önbellek anahtarı). Digest'e girmez,
+        /// serileşmez.</summary>
+        public FacilityRules Rules { get; }
+        public bool Katar => Rules.Katar;
+        public bool Yalpa => Rules.Yalpa;
         readonly uint root;
         // Bölge dizini → kilit ve üretilmiş odalar (dizi elemanı ayrı ayrı yazılır; sözlük kurulumdan sonra değişmez)
         readonly Dictionary<string, int> slot = new Dictionary<string, int>();
@@ -213,15 +215,17 @@ namespace Corrigible.Core
         readonly List<FacilityRoom>[] regions;
         List<FacilityRoom> all;
 
-        internal FacilityPlan(uint seed, bool katar = true, bool yalpa = true)
+        internal FacilityPlan(uint seed) : this(seed, FacilityRules.All) { }
+
+        internal FacilityPlan(uint seed, FacilityRules rules)
         {
             Seed = seed;
-            Katar = katar;
-            Yalpa = yalpa;
+            Rules = rules;
             root = FacilityMaps.Root(seed);
-            locks = new object[GameData.Regions.Length];
-            regions = new List<FacilityRoom>[GameData.Regions.Length];
-            for (int i = 0; i < GameData.Regions.Length; i++) { slot[GameData.Regions[i].Id] = i; locks[i] = new object(); }
+            int n = GameData.Regions.Length + 1;
+            locks = new object[n];
+            regions = new List<FacilityRoom>[n];
+            for (int i = 0; i < n; i++) { slot[Def(i).Id] = i; locks[i] = new object(); }
         }
 
         /// <summary>Odanın planı; kimlik çözülmezse ya da bölge yoksa null.</summary>
@@ -252,12 +256,15 @@ namespace Corrigible.Core
             if (regionId == null || !slot.TryGetValue(regionId, out int i)) return null;
             lock (locks[i])
             {
-                if (regions[i] == null) regions[i] = FacilityMaps.GenerateRegion(root, GameData.Regions[i], Katar, Yalpa);
+                if (regions[i] == null) regions[i] = FacilityMaps.GenerateRegion(root, Def(i), Rules);
                 return regions[i];
             }
         }
 
-        /// <summary>Bütün odalar: <see cref="GameData.Regions"/> sırası × kanat × oda (hepsini üretir).</summary>
+        // Yuvanın bölgesi: on iki bölge, sonra Mars
+        static RegionDef Def(int i) => i < GameData.Regions.Length ? GameData.Regions[i] : GameData.Mars;
+
+        /// <summary>Bütün odalar: <see cref="GameData.Regions"/> sırası × kanat × oda (hepsini üretir; Mars'ın odaları girmez).</summary>
         public IReadOnlyList<FacilityRoom> Rooms
         {
             get

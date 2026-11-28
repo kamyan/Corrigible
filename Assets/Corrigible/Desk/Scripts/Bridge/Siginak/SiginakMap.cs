@@ -286,7 +286,12 @@ namespace Corrigible.Desk.Bridge
         {
             if (Locked || state == null) return;
             var r = state.Find(id);
-            if (r == null) return;
+            if (r == null)
+            {
+                // Mars finali: haritada çizilmeyen cephe (figür sığınakta durur); figüre tık cephenin görev fişini açar
+                if (state.FrontOpen && id == state.Front) { rig.FocusMap(); missionsOnArrival = false; OpenSlip(id); }
+                return;
+            }
             rig.FocusMap();
             missionsOnArrival = false;
             if (r.Kind == MapRegionKind.Candidate) SelectCandidate(id);
@@ -844,6 +849,13 @@ namespace Corrigible.Desk.Bridge
             layer.SetHovered(null);
             if (sim == null || state == null) return;
             string id = layer.RegionAt(world);
+            // Mars finali: cephe haritada çizilmiyor; figür nereye bırakılırsa bırakılsın yerine döner ve cephenin fişi açılır
+            if (state.FrontOpen && state.Find(state.Front) == null)
+            {
+                figure.SlideBack(TeamWorld());
+                if (!string.IsNullOrEmpty(id)) OpenSlip(state.Front);
+                return;
+            }
             string why = TelexReasons.Drop(sim, id);
             if (why != null)
             {

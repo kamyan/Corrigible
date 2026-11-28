@@ -198,12 +198,26 @@ namespace Corrigible.Game.Raid
         public Color hazardBrink = new Color(0.6627f, 0.3216f, 0.0392f, 1f);
         [Tooltip("Tesis aşama 12 · Yalpa'nın yatışı: kayma hatları ve yokuş aşağı kenarın okları (deniz yeşili, #2C6E73).")]
         public Color hazardTilt = new Color(0.1725f, 0.4314f, 0.451f, 1f);
+        [Tooltip("§B.9 · Döküm oluğu (CAIRN): erimiş bakır, turuncu-kızıl; emisyon yok.")]
+        public Color hazardMelt = new Color(0.86f, 0.36f, 0.12f, 1f);
+        [Tooltip("§B.9 · Su basmış bölme (QUORUM): deniz suyu mavisi.")]
+        public Color hazardFlood = new Color(0.16f, 0.36f, 0.55f, 1f);
+        [Tooltip("§B.9 · Soğuk koridor (BOREALIS): çelik mavisi düz dolgu ve üç kısa çizgi; Kırağı'nın buzundan (hazardFreeze, çift tarama) ayrı.")]
+        public Color hazardCold = new Color(0.58f, 0.64f, 0.86f, 1f);
+        [Tooltip("§B.9 · İstif (TESSEL): konteyner vincinin iniş yeri, halatı ve itme oku (mor; yeşil güvenli, sarı asansör, maviler su ve soğuk).")]
+        public Color hazardCrane = new Color(0.50f, 0.30f, 0.62f, 1f);
+        [Tooltip("Mars finali · güneş fırtınası: siper karesi ve fırtına dalgası (radyasyon turuncusu).")]
+        public Color hazardStorm = new Color(0.93f, 0.48f, 0.16f, 1f);
 
         public RaidPiece Object(string kind) => kind switch
         {
             "core" => core, "node" => node, "civ" => civilian, "cool" => cooling, "spawner" => spawner,
             // Bölge olaylarının nesneleri: atanmamışsa yedek parça (tahta ölçekler; enkazı kırık dolap enkazından kurar)
             "tup" => Or(tube, cooling), "kol" => Or(weldArm, cooling), "enkaz" => Or(debris, civilian),
+            // §B.9 varil: kendi modeli gelene kadar tüpün parçası (Claude Design ek brifi)
+            "varil" => Or(tube, cooling),
+            // §B.9 kereste: kendi modeli gelene kadar kalasın parçası
+            "kereste" => Or(plank, Or(debris, civilian)),
             // Tesis donanımları (yalnız tesis odalarında; örnek tahtada bu türler hiç kurulmaz): eskiden sivil sunucuya düşüyordu
             "pano" => Or(fusePanel, cooling), "anten" => Or(antenna, cooling), "vana" => Or(valve, cooling),
             // Tesis aşama 9: engeller (atanmamışsa tahta kırık dolap enkazından kurar: NewObjectPiece; sivil sunucu okunuşu yanlış)
@@ -218,7 +232,7 @@ namespace Corrigible.Game.Raid
         /// <summary>Nesnenin kendi parçası atanmış mı (olay nesnelerinde ve tesis donanımlarında yedek parça kullanılırken false).</summary>
         public bool HasOwnPiece(string kind) => kind switch
         {
-            "tup" => tube != null, "kol" => weldArm != null, "enkaz" => debris != null,
+            "tup" => tube != null, "kol" => weldArm != null, "enkaz" => debris != null, "varil" => tube != null, "kereste" => plank != null,
             "pano" => fusePanel != null, "anten" => antenna != null, "vana" => valve != null,
             "tel" => wire != null, "kalas" => plank != null, "hurda" => scrap != null, "yayici" => scentEmitter != null,
             "role" => relay != null,
@@ -231,9 +245,9 @@ namespace Corrigible.Game.Raid
         /// <summary>Yedek parçanın ölçeği (kendi parçası olan nesnede 1).</summary>
         public Vector3 FallbackScale(string kind) => HasOwnPiece(kind) ? Vector3.one : kind switch
         {
-            "tup" => tubeFallbackScale, "kol" => weldArmFallbackScale, "enkaz" => debrisFallbackScale,
+            "tup" or "varil" => tubeFallbackScale, "kol" => weldArmFallbackScale, "enkaz" => debrisFallbackScale,
             "pano" => fusePanelFallbackScale, "anten" => antennaFallbackScale, "vana" => valveFallbackScale,
-            "tel" or "kalas" or "hurda" => barrierFallbackScale,
+            "tel" or "kalas" or "hurda" or "kereste" => barrierFallbackScale,
             "yayici" => emitterFallbackScale,
             "role" => relayFallbackScale,
             "taret" or "yem" or "vinc" or "kopek" => gearUnitFallbackScale,
@@ -294,6 +308,8 @@ namespace Corrigible.Game.Raid
             "kilit" => glyphLocker, "havan" => glyphMortar, "cogalt" => glyphReplicator, "bomba" => glyphBomber,
             "alev" => glyphMortar, "muhur" or "capa" => glyphLocker, "tampon" => glyphMaintenance,
             "montaj" => glyphReplicator, "kirag" => glyphShieldDrone,
+            // Mars finali: İtki dronu (kendi parçası yok; dron ailesi)
+            "itki" => glyphDrone,
             _ => null,
         };
 
@@ -306,6 +322,7 @@ namespace Corrigible.Game.Raid
             "bomba" => Or(bomber, maintenance), "kilit" => Or(locker, maintenance), "cogalt" => Or(replicator, maintenance),
             "alev" => Or(flameRobot, maintenance), "muhur" => Or(sealer, maintenance), "tampon" => Or(ramRobot, maintenance),
             "montaj" => Or(assembler, maintenance), "kirag" => Or(frostDrone, drone), "capa" => Or(anchorRobot, maintenance),
+            "itki" => drone,
             // Tesis aşama 9: ekibin aygıtları ve köpeği (yedek dron değil, Teknisyen piyonu ölçekli: ekip tarafı)
             "taret" => Or(turret, technician), "yem" => Or(decoy, technician), "vinc" => Or(winch, technician), "kopek" => Or(dog, technician),
             _ => drone,

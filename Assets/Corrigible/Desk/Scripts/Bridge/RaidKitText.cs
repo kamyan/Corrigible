@@ -62,7 +62,8 @@ namespace Corrigible.Desk.Bridge
             if (!Has(kit) || B == null || x < 0 || y < 0 || x >= Baskin.N || y >= Baskin.N) return null;
             var cell = B.Cells[y, x];
             if (cell.O != null || Baskin.UnitAt(B, x, y) != null) return null;
-            if (cell.T == "wall") return cell.Shelf ? Loc.T(Baskin.RegionEvents["raf"].Name) : Wall(kit);
+            // Konteynerin başlığı zaten "Konteyner"; alt satır yinelemesin
+            if (cell.T == "wall") return cell.Shelf ? (Baskin.IsContainer(B, x, y) ? null : Loc.T(Baskin.RegionEvents["raf"].Name)) : Wall(kit);
             if (cell.T == "cable") return Cable(kit);
             foreach (var p in B.Rubble) if (p.X == x && p.Y == y) return Rubble(kit);
             return null;

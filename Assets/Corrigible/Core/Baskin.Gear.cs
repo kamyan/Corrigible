@@ -292,6 +292,8 @@ namespace Corrigible.Core
                     break;
                 default:
                     Say(B, Loc.F("Tutsak {0} ateş etti.", name), "good");
+                    // §B.9 kereste: tutsağın atışı da ateştir
+                    Kindle(B, x, y);
                     DamageAt(B, x, y, 1, Loc.T("tutsak"));
                     break;
             }
@@ -534,7 +536,7 @@ namespace Corrigible.Core
         }
 
         // ---------- Dinamit lokumu (belge §5.2) ----------
-        /// <summary>Lokumun hedefi: dik komşu duvar; kepenk ve büyük sandığın nişi değil (D10), buluttan ve buluta değil (K31).</summary>
+        /// <summary>Lokumun hedefi: dik komşu duvar; kepenk, büyük sandığın nişi ve §B.9 istif'in konteyneri değil (D10), buluttan ve buluta değil (K31).</summary>
         static List<Pt> ChargeTargets(BState B, Unit u)
         {
             var o = new List<Pt>();
@@ -545,7 +547,7 @@ namespace Corrigible.Core
                 if (!Inb(x, y) || InCloud(B, x, y)) continue;
                 var c = CellAt(B, x, y);
                 // Aşama 10: çift cidar tek hamlede bedelinin tamamını ister (yetmezse hedef değil)
-                if (c.T == "wall" && !c.Shutter && !c.Crate && (!c.Double || u.GearLeft >= DoubleWallCost(B))) o.Add(new Pt(x, y));
+                if (c.T == "wall" && !c.Shutter && !c.Crate && !IsContainer(B, x, y) && (!c.Double || u.GearLeft >= DoubleWallCost(B))) o.Add(new Pt(x, y));
             }
             return o;
         }
@@ -574,7 +576,8 @@ namespace Corrigible.Core
         static List<Pt> GadgetTargets(BState B, Unit u)
         {
             var o = new List<Pt>();
-            foreach (var d in Dirs) if (FreeFloor(B, u.X + d[0], u.Y + d[1])) o.Add(new Pt(u.X + d[0], u.Y + d[1]));
+            // §B.9 su basmış bölme: suda aygıt çalışmaz, suya kurulmaz
+            foreach (var d in Dirs) if (FreeFloor(B, u.X + d[0], u.Y + d[1]) && !InFlood(B, u.X + d[0], u.Y + d[1])) o.Add(new Pt(u.X + d[0], u.Y + d[1]));
             return o;
         }
 
@@ -624,7 +627,8 @@ namespace Corrigible.Core
             {
                 if (B.Phase != "player") return;
                 if (!IsGadget(g) || !OnBoard(g)) continue;
-                if (g.Dir >= 0)
+                // §B.9 su basmış bölme: suda aygıt çalışmaz (süresi yine akar)
+                if (g.Dir >= 0 && !InFlood(B, g.X, g.Y))
                 {
                     if (g.Type == "taret") RunTurret(B, g);
                     else if (g.Type == "yem") RunDecoy(B, g);

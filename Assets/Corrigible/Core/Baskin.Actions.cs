@@ -43,7 +43,7 @@ namespace Corrigible.Core
         /// <summary>Tesis aşama 12 (Katar'ın takibi, <see cref="Baskin.FollowerIds"/>): dönüşte batı geçidine (bağlantıya) yürüme uzaklığı en
         /// çok bu kadar olan makine sonraki vagona geçer (dengeden <c>facilityFollowRange</c>; varsayılan 2).</summary>
         public readonly int FollowRange;
-        internal readonly int FlameRange, FlameDamage, RamRange, RamPush, AnchorRange, AnchorPull, FrostRange, FrostTurns, SealHp, BuildDamage;
+        internal readonly int FlameRange, FlameDamage, RamRange, RamPush, AnchorRange, AnchorPull, FrostRange, FrostTurns, SealHp, BuildDamage, ThrustRange;
         internal readonly bool Titles;
         internal readonly int TitleAmbushBonus, TitleRushBonus, TitleThrowBonus, TitleDeviceBonus, TitleDogCommands;
 
@@ -92,6 +92,7 @@ namespace Corrigible.Core
             FlameRange = MachineRange(b.facilityFlameRange); FlameDamage = Math.Max(1, b.facilityFlameDamage);
             RamRange = MachineRange(b.facilityRamRange); RamPush = MachineRange(b.facilityRamPush);
             AnchorRange = MachineRange(b.facilityAnchorRange); AnchorPull = MachineRange(b.facilityAnchorPull);
+            ThrustRange = MachineRange(b.facilityThrustRange);
             FrostRange = MachineRange(b.facilityFrostRange); FrostTurns = Math.Max(1, b.facilityFrostTurns);
             SealHp = Math.Max(1, b.facilitySealHp); BuildDamage = Math.Max(1, b.facilityBuildDamage);
             Titles = b.facilityTitlesEnabled;
@@ -211,6 +212,8 @@ namespace Corrigible.Core
             if (B == null || u == null || B.Room == null || B.Moves == null || Array.IndexOf(AllActionKinds, kind) < 0) return false;
             if (B.Phase != "player" || u.Side != 'p' || !OnBoard(u) || IsGadget(u)) return false;
             if (!(CostOf(kind) == ActionCost.Ability ? CanAct(B, u) : CanMove(B, u))) return false;
+            // §B.9 su basmış bölme: yetenek harcayan hamle (koşu, sürükle) suda yapılmaz; menfez yürüyüştür
+            if (CostOf(kind) == ActionCost.MoveAndAbility && InFlood(B, u.X, u.Y)) return false;
             if (!IsSpecialist(u)) return UnitCanAction(B, u, kind);
             if (Array.IndexOf(UnitActionKinds, kind) >= 0) return false;
             if (Array.IndexOf(GearActionKinds, kind) >= 0) return u.Gear == GearOf(kind) && u.GearLeft >= (kind == ActPlank ? B.Moves.PlankCost : 1);
@@ -316,6 +319,7 @@ namespace Corrigible.Core
         /// </summary>
         static List<Pt> Walk(BState B, Unit u, int move, Dictionary<int, int> parent = null)
         {
+            if (Is(B, "yuruyenyol")) return BeltWalk(B, u, move, parent, null);
             var seen = new Dictionary<int, int> { [u.Y * N + u.X] = 0 };
             var q = new Queue<Pt>();
             q.Enqueue(new Pt(u.X, u.Y));
@@ -538,6 +542,31 @@ namespace Corrigible.Core
         /// o yönde hedef yok. İlk ayakta makine L + 1. karedeyse ve <see cref="MoveRules.RushRun"/> ≤ L ≤ max(RushRun, yürüyüş) ise
         /// makinenin karesi hedeftir. Gövde, kablo ve bulut koşuyu kesmez.
         /// </summary>
+        /// <summary>Koşu darbesinin bir hedefi yalnız iniş karesi su olduğu için mi kapalı (§B.9; sunumun nedeni için).</summary>
+        public static bool RushFloodBlocked(BState B, Unit u)
+        {
+            if (B?.Ev == null || B.Ev.Id != "bolme" || u == null || B.Moves == null) return false;
+            int max = Math.Max(B.Moves.RushRun, WalkRange(u));
+            foreach (var d in Dirs)
+            {
+                int px = u.X, py = u.Y;
+                for (int k = 1; k <= max + 1; k++)
+                {
+                    int x = u.X + d[0] * k, y = u.Y + d[1] * k;
+                    if (!Inb(x, y) || CellAt(B, x, y).T == "wall" || CellAt(B, x, y).O != null) break;
+                    if (!CanStep(B, px, py, x, y)) break;
+                    var t = UnitAt(B, x, y);
+                    if (t != null)
+                    {
+                        if (t.Side == 'e' && k - 1 >= B.Moves.RushRun && !Bolted(B, t) && InFlood(B, px, py)) return true;
+                        break;
+                    }
+                    px = x; py = y;
+                }
+            }
+            return false;
+        }
+
         static List<Pt> RushTargets(BState B, Unit u)
         {
             var o = new List<Pt>();
@@ -554,7 +583,8 @@ namespace Corrigible.Core
                     if (t != null)
                     {
                         // Aşama 10: cıvatalı makine koşu darbesinin hedefi değil (itilmez; boşa hamle olurdu)
-                        if (t.Side == 'e' && k - 1 >= B.Moves.RushRun && !Bolted(B, t)) o.Add(new Pt(x, y));
+                        // §B.9: darbenin indiği kare sudaysa eylem yok
+                        if (t.Side == 'e' && k - 1 >= B.Moves.RushRun && !Bolted(B, t) && !InFlood(B, px, py)) o.Add(new Pt(x, y));
                         break;
                     }
                     px = x; py = y;
@@ -586,6 +616,8 @@ namespace Corrigible.Core
                 int ox = e.X, oy = e.Y;
                 Push(B, e, d);
                 if (e.X == ox && e.Y == oy) break;
+                // Mars: ilk itme çarpana dek süzdü; ikinci itme duvara yeniden vurmaz
+                if (Weightless(B)) break;
             }
         }
 
@@ -663,6 +695,13 @@ namespace Corrigible.Core
         /// <summary>Uzmanın karesi (0) ve <see cref="Walk"/>'ın vardığı karelerin BFS uzaklığı (y*8+x → adım).</summary>
         static Dictionary<int, int> WalkDist(BState B, Unit u, int move)
         {
+            // §B.9: bant adımı bedava, uzaklık adım sayısı değil yürüyüş bedelidir
+            if (Is(B, "yuruyenyol"))
+            {
+                var cost = new Dictionary<int, int>();
+                BeltWalk(B, u, move, null, cost);
+                return cost;
+            }
             var parent = new Dictionary<int, int>();
             var o = new Dictionary<int, int> { [u.Y * N + u.X] = 0 };
             int start = u.Y * N + u.X;

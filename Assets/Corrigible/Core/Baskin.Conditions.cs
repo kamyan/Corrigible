@@ -185,5 +185,11 @@ namespace Corrigible.Core
 
         /// <summary>Yalnız testler: makine aklının olay konum terimi (<see cref="EventPos"/>).</summary>
         internal static double TestEventPos(BState B, Unit e, Pt pos) => EventPos(B, e, pos);
+
+        /// <summary>Yalnız testler: bu turun uyanma yerlerini seçer (<see cref="PlaceSpawns"/>; RNG çeker).</summary>
+        internal static void TestPlaceSpawns(BState B) => PlaceSpawns(B);
+
+        /// <summary>Yalnız testler: yeteneği hedef doğrulaması olmadan uygular (<see cref="ApplyAbility"/>; dönek uzmanın yeniden nişanı gibi).</summary>
+        internal static void TestApplyAbility(BState B, Unit u, int x, int y) => ApplyAbility(B, u, x, y);
     }
 }

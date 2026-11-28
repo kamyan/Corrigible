@@ -43,14 +43,16 @@ eski kural yoludur; bu belgedeki eski ölçümler yeni panonun denge ölçümü 
 - **Yeni cephe:** Bölgenin üç sektörü alınınca, geri alınmış bölgelerden **herhangi birine** `Simulation.Links` üzerinden
   (dünya haritasında `GameData.Links`, üretilmiş haritada `WorldMap.Links`) komşu olan işgal altındaki bir bölge seçilir (`SelectLiberationRegion`, sınır listesi `LiberationFrontier`). Ortak sınır
   bir yolun çıkmaza dönmesini engeller. Seçilen bölge tamamlanmadan başka bölgeye geçilmez.
-- **Son:** Bütün 36 sektör geri alınınca **Silme** (`"silme"`, zafer): "Çekirdek yok edildi, kopyalar temizlendi." Sivil
+- **Son:** Eski oda yolunda bütün 36 sektör geri alınınca **Silme** (`"silme"`, zafer): "Çekirdek yok edildi, kopyalar temizlendi."
+  Kartlı yolda (oyun) 36 sektör oyunu bitirmez: son şalterin mührü kırılır, şalter çekilince **Mars finali** açılır (LODESTAR'ın yörünge
+  istasyonu, üç kanat; çekirdek düşünce Silme; `Docs/MARS-FINALI-TASARIMI.md`). Sivil
   güven sıfıra inerse **Dağılma** (`"dagilma"`, yenilgi; aşağıda). Çekirdeği düşüren baskın aynı anda güveni bitirse de
   zaferdir. Son canlı sakinin de kaybı **Son kişi** (`"topluluk"`) yenilgisidir. Kartlı yolda ayrıca **Sığınak düştü**
-  (`"dusus"`, ifşa), **Terk** (`"terk"`, açlık ve eksik kadro) ve oyuncunun kendi çektiği **Son şalter** (`"salter"`) vardır;
+  (`"dusus"`, ifşa) ve **Terk** (`"terk"`, açlık ve eksik kadro) vardır (Mars finaliyle **Son şalter**in ÇEKİLME/TAHLİYE sonu `salter` kalktı);
   zaferin tonu temiz, bedelli ya da gölgelidir (aşağıda "Aday grubu, sığınak olayları ve sonlar"). Kapıda tek yanlış kararla
   anlık oyun sonu yoktur. **Vuruldu** (`"vuruldu"`) ve **Sızma**
   (`"sizma"`) yalnız eski ziyaretçi modelinin sonlarıdır.
-- Son bölgenin sunucu merkezinde YZ çekirdeği vardır (`IsCore`).
+- YZ çekirdeği (`IsCore`) kartlı yolda Mars'ın üçüncü kanadında, eski oda yolunda son bölgenin sunucu merkezindedir.
 - **Üretilmiş harita (oyunda açık; `Balance.liberationMapGen`):** 1 her yeni harekâtta tohumdan üretilen harita
   (`Core/WorldMap*.cs`; `Settings/BalanceConfig.asset` = 1, oyun böyle açılır), 0 eski dünya haritası (C# varsayılanı; eski
   testler ve geri dönüş yolu: asset'te 0 yapınca sahnedeki dünya haritası, çokgenleri, etiketleri ve ekip noktaları aynen
@@ -129,13 +131,13 @@ görev çipinde özellik, üstüne gelince açıklaması, olay, imza makinesi ve
 | Doğu Avrupa | Dar koridor | +3 duvar | Kilitleyici | Kayar arşiv rafı |
 | Kuzey Amerika | Kısa nöbet | Baskın bir tur kısa | Havan robotu | Yük asansörü |
 | Güney Amerika | Takviye | Başta +1 makine | Patlayan robot | Basınçlı tüp rafı |
-| Afrika | Açık arazi | −3 duvar | Havan robotu | Çatlak tavan |
-| Orta Doğu | Kum fırtınası | Uyanma yerleri gizli | Patlayan robot | Yanıcı gaz kaçağı |
+| Afrika | Açık arazi | −3 duvar | Havan robotu | Çatlak tavan (tesiste Döküm oluğu) |
+| Orta Doğu | Kum fırtınası | Uyanma yerleri gizli | Patlayan robot | Yanıcı gaz kaçağı (tesiste Varil) |
 | Rusya | Soğutma ağı | +2 soğutma ünitesi | Kalkan dronu | Kriyo soğutma hattı |
-| Hindistan | Kalabalık şehir | +2 sivil sunucu | Kalkan dronu | Vardiya turnikeleri |
-| Çin | Zırhlı dolap | Hedef dolaplar +1 can | Çoğaltıcı | Kaynak robotu kolu |
+| Hindistan | Kalabalık şehir | +2 sivil sunucu | Kalkan dronu | Vardiya turnikeleri (tesiste Asansör) |
+| Çin | Zırhlı dolap | Hedef dolaplar +1 can | Çoğaltıcı | Kaynak robotu kolu (tesiste Robot kol) |
 | Japonya-Kore | Elektrik şebekesi | +3 elektrikli kanal | Kilitleyici | Şebeke faz değişimi |
-| Güneydoğu Asya | Kopya fabrikası | +1 kopya dolabı | Çoğaltıcı | Süzgeç emmesi |
+| Güneydoğu Asya | Kopya fabrikası | +1 kopya dolabı | Çoğaltıcı | Süzgeç emmesi (tesiste Yürüyen yol) |
 | Okyanusya | Hızlı devriye | Makineler +1 yürür | Zırhlı dron | Hidrolik yağ sızıntısı |
 
 **Bölge olayı** (`RegionDef.Event`, `Core/Baskin.Events.cs`; kurallar ve gerekçeleri `Docs/BOLGE-OLAYLARI.md`): baskın
@@ -151,6 +153,48 @@ açıktır, dışarı itilen makine yok olur, ekip üyesi ölmez ama 5 vardiya y
 eder, Teknisyen kapıdayken vagonu ayırabilir (AYIR). Yalpa: 2., 4. ve 6. tur sonunda zemin batıya, doğuya, batıya yatar; sabitlenmemiş her
 şey bir kare kayar. İki binanın adı bayraktan bağımsız değişti: "Sevkiyat katarı" ve "Yüzer maden platformu" (alt bayraklar kapalıyken olaylar
 yük asansörü ve yağ sızıntısıdır). Kurallar `Docs/TESIS-BASKINLARI-TASARIMI.md` §10 ve "Uygulanan hâl (aşama 12)".
+
+**Bina şartları, ilk aşama (27 Kasım 2026; alt bayraklar `facilityRobotArm`, `facilityWalkway`, varsayılan açık; `FacilityRules`):**
+`Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` §B.9'un ilk iki yeri uygulandı. Çin'in (PARAGON) olayı **Robot kol** olur: kol her tur
+sonunda önündeki kareye vurur ve saat yönünde çeyrek döner; kaide hasar almaz ve kaynak kolundan farklı olarak darbe dönüşü değiştirmez.
+Güneydoğu Asya'nın (EDDY) binası **Havalimanı terminali**, olayı **Yürüyen yol** olur: yürüyen yolda okun yönüne atılan adım sayılmaz
+(banda binmek 1 adım, ters yön normal bedel; son adımla binen bandın kalanını bedava geçer); kimse kaymaz, takvim ve hasar yok, makineler
+de bandı kullanır. Ara odada bir, hedef odada iki zıt bant (düz, 2–5 kare; `Baskin.SetupBelts`), kural `Baskin.BeltWalk` (0-1 BFS,
+yalnız bu kimlikte). EDDY'nin adları bayraktan bağımsız: Gidiş holü · Kapı iskelesi · Bagaj holü; PARAGON'un adları
+kaldı. Eski kimlikler (`kaynak`, `suzgec`) örnek tahtada aynen işler. Tesis izi f11 (saha kapalıyken f8s11), ikinci aşamayla f12; kayıt sürümü 22 kaldı.
+
+**Bina şartları, ikinci aşama (27 Kasım 2026; alt bayraklar `facilityCabin`, `facilityBarrel`):** Hindistan'ın (SOLACE) binası
+**Gökdelen** (Lobi · Asansör holü · Sunucu katı), olayı **Asansör** olur: kabin çift turların sonunda (son iki tur hariç) içindekini öbür
+durağa taşır; iniş durağı doluysa bekler; boş kabin de geçer; yolculuk evresi ve iniş hasarı yok, cıvata tutmaz (taşınma itme değildir).
+Durakları yük asansörününkiyle aynı yerleşir. Orta Doğu'nun (EMBER) olayı **Varil** olur: üç akaryakıt varili (nesne; kademeden bağımsız);
+darbe alan varil kırılmaz, tutuşur ve bir tur sonra patlar: kendisi kalkar, dört komşusundaki herkes 1 hasar alır (olay hasarı tavanı;
+itme, nesne hasarı ve zincir yok); patlayan robot varilin yanında patlarsa varili tutuşturur. EMBER'in adları (Petrol rafinerisi) kaldı.
+Eski olaylar (`turnike`, `gaz`, `asansor`, `tup`) aynen. Tesis izi f12.
+
+**Bina şartları, üçüncü aşama (27 Kasım 2026; alt bayraklar `facilityTrough`, `facilityFlood`):** Afrika'nın (CAIRN) binası **Bakır izabe
+tesisi** (Cevher hangarı · Döküm holü · Kumanda kabini), olayı **Döküm oluğu** olur: her olay adımında erimiş metal oluğunda duran birim
+1 hasar alır (tavanlı, tarafa bakmaz); oluk geçilir, durulmaz; 1 kare geniş, 3–6 kare, hedef yolunu dik keser; ara odada bir, hedefte
+iki oluk. Doğu Avrupa'nın (QUORUM) binası **Denizaltı** (Torpido dairesi · Akü dairesi · Kumanda merkezi), olayı **Su basmış bölme** olur:
+suda duran birim eylem yapamaz, yalnız yürür (ekip yeteneği ve hamleleri, makine niyeti, aygıtlar; kilitlenen uzman suda o tur hiçbir şey
+yapamaz); 4–8 karelik havuzlar (ara odada bir, hedefte iki), hedeflere ve ileri geçide kuru yol kalır. Eski olaylar (`tavan`, `raf`)
+aynen. Tesis izi f13.
+
+**Bina şartları, dördüncü aşama (28 Kasım 2026; alt bayraklar `facilityLumber`, `facilityColdAisle`):** Güney Amerika'nın (HEADWATER)
+binası **Kereste fabrikası** (Tomruk sahası · Hızar holü · Kumanda odası), olayı **Yangın** olur: kereste yığınları (ara odada 3, hedefte
+4) siperdir; atış, alev ya da patlama değen yığın tutuşur ve bir tur sonra yanıp yok olur (yol açılır). EMP, sabotaj, koşu darbesi, çarpma
+ve dinamit ateş değildir; yığın darbe almaz; zincir ve hasar yok; ekip yığını ancak tutsak dronla, patlamayla ya da makineleri yemleyerek
+yakar. Rusya'nın (BOREALIS) binası adını korur (Kutup veri merkezi; Dış hava panjuru · Soğuk koridor · Sunucu bunkeri), olayı **Soğuk
+koridor** olur: koridorda duran birim aldığı darbeden 1 fazla hasar alır (tarafa bakmaz; oyuncu turu ve makine evresinde birim başına bir
+kez; buz kabuğu ve zırh plakası fazlayı da emer); 1 kare geniş, 4–6 karelik şeritler (ara odada bir, hedefte iki), hedeflere ve ileri
+geçide koridora girmeyen yol kalır. Eski olaylar (`tup`, `kriyo`) aynen. Tesis izi f14.
+
+**Bina şartları, beşinci aşama (28 Kasım 2026; alt bayrak `facilityStack`):** Japonya-Kore'nin (TESSEL) binası **Konteyner limanı**
+(İstif sahası · Vinç altı · Liman kontrol kulesi), olayı **İstif** olur: ara ve hedef odada iki işaretli iniş yeri ve bir konteyner
+(geçilmez, atışı keser, dinamit ve lokum işlemez). Vinç çift turların sonunda (6 turluk odada 2 ve 4, hedefte 2–8) konteyneri öbür yere
+taşır; iniş yerinde duran birim 1 hasar alır ve konteynerin gidiş yönünde bir kare itilir (çarpma yok), yatan gövde ve yük hasarsız kayar.
+İtilemezse (duvar, nesne, birim, kapı, kenar ya da cıvata) hasar yine işler ama vinç o sefer bekler; iniş yerinde nesne (tel, kalas, hurda)
+varsa kimse hasar almaz, vinç bekler; taşıma kaçış yolunu koparacaksa vinç sıkışır. İniş yeri ve itme oku bir tur önceden çizilir. Eski olay
+(`faz`) aynen. Tesis izi f15.
 
 **Tesis imzaları (aşama 13).** Tesis kipi ve `facilitySignatureMachines` açıkken her YZ'nin ayrı makinesi vardır.
 HEADWATER alev hattı açar, TESSEL kalas örer, WAYPOINT koşup iter, PARAGON hurdayı drona çevirir,
@@ -607,12 +651,12 @@ göstergesi (`ExposurePanel`), CRT, teleks ve fiş.
 
 | Son | Kimlik | Koşul | Sonuç |
 |---|---|---|---|
-| Silme | `silme` | Bütün 36 sektör geri alındı | Zafer; tonu aşağıda |
+| Silme | `silme` | Mars'ın çekirdeği düştü (kartlı yol; eski oda yolunda bütün 36 sektör) | Zafer; tonu aşağıda (İFŞA ölçütü şalterin çekildiği andaki) |
 | Dağılma | `dagilma` | Sivil güven 0 | Yenilgi |
 | Son kişi | `topluluk` | Canlı kimse kalmadı | Yenilgi |
 | Sığınak düştü | `dusus` | İfşa uyarı süresinin sonunda hâlâ eşikte | Yenilgi |
 | Terk | `terk` | Son tam kadrodan beri (`DesertedSinceFull`) açlıktan ayrılma var ve canlı < `candidateEmergencyBelow` (4; acil grupla aynı eşik, tek kip denge turundan önce 3); kapıda acil grup beklemişken üst üste `abandonUnderstaffedShifts` (3) kapanış (`UnderstaffedStreak`; fişte "SIĞINAK EKSİK n/3") | Yenilgi. Yalnız ölümlerle eksilen sığınak bu sonla bitmez |
-| Son şalter | `salter` | Oyuncu en erken `lastSwitchMinShift` (5) vardiyada şalteri çeker ve ÇEKİLME EMRİ'ni damgalar (`PullLastSwitch`, `last_switch`; rehber sürerken mühürlü) | **Düzenli çekilme** yenilgi sayılmaz; **tahliye** (nedenler `konum` uyarı açık, `kadro` eksik kadro sayacı işliyor, `aclik` aç sığınaktan ayrılmalar sürüyor, `guven` < `evacuationTrustBelow` 2) yenilgidir |
+| Son şalter | (son değil) | On iki bölge özgürken, bekleyen kuşatma ve ödül yokken çekilir; BAĞLANTI EMRİ damgalanır (`PullLastSwitch`, `last_switch`) | Mars finali açılır; her vardiya İFŞA +1 (`finalExposurePerShift`). ÇEKİLME/TAHLİYE (`salter`) Mars finaliyle kalktı |
 
 Öncelik aynı kapanışta `topluluk`, `dusus`, `terk`, sonra alarm adımının `dagilma`'sı; sonlar olay açılışından önce sınanır.
 **Zaferin tonu** (`VictoryTone`, yalnız son raporda): **gölgeli** içeride en az `victoryShadowIgnoredTraces` (1) izi görmezden
@@ -854,7 +898,7 @@ kaçmış bir teknisyen… Kapı erzağa, güvene ve alarma bir yüz verir; bask
   (güvenli satır, fiş kilidi "olay bekliyor"), kapıya ilk grup gelince "KAPI → tezgâh" ve "kartı oku, damgala" (şüphe satırı,
   getirdiği, KABUL/GERİ ÇEVİR, dolu sığınakta yollama ve yolluk). Hangisi önce gelirse o anlatılır; ikisi yokken "vardiyayı
   sürdür" adımı hedef satırıyla bekler. İkisi de bir kez karara bağlanınca (ya da V.011'e konusuz girilirse) İFŞA ve izler
-  (bir iz şüphe, iki iz güçlü kanıt; KONUM ÇÖZÜLDÜ: sorgu, son baskın ya da son şalter yetişmezse sığınak düşer), son şalter (mühürlü; ÇEKİLME / TAHLİYE) ve kapanış bilgisi gelir. Rehber
+  (bir iz şüphe, iki iz güçlü kanıt; KONUM ÇÖZÜLDÜ: sorgu ya da son baskın yetişmezse sığınak düşer), son şalter (mühürlü; ÇEKİLME / TAHLİYE) ve kapanış bilgisi gelir. Rehber
   sürerken son şalter "mühürlü · rehber"dir; İFŞA ve teleks metinleri de onu önermez. Konu bölümünde not sayacı "REHBER · KONU"
   yazar. Yeni ekran balonu yoktur; not adımı oyunun yüzeylerine (teleks, EVRAK, plaka,
   fiş, tezgâh) yönlendirir.
@@ -960,8 +1004,6 @@ sonun kendisinindir (SIĞINAK DÜŞTÜ, SIĞINAK BOŞALDI, ÇEKİLME / TAHLİYE 
 | Son | Başarım |
 |---|---|
 | `silme` | `ACH_ERADICATION`; ton `temiz` ise ayrıca `ACH_ERADICATION_CLEAN` |
-| `salter` düzenli çekilme | `ACH_WITHDRAWAL` |
-| `salter` tahliye | `ACH_EVACUATION` |
 | `dusus` | `ACH_SHELTER_FALLEN` |
 | `terk` | `ACH_SHELTER_ABANDONED` |
 | `topluluk`, `dagilma`, `vuruldu`, `sizma` | yok |

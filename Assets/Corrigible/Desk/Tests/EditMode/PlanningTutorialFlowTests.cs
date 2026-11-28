@@ -120,7 +120,15 @@ namespace Corrigible.Desk.Tests
                 Assert.IsFalse(body.Contains("{0}"),s.Id+": yer tutucu dolmadı");
                 if(s.Id=="goal"||s.Id=="watch")StringAssert.EndsWith(goal,body);
             }
-            StringAssert.Contains(sim.B.lastSwitchMinShift+". vardiyadan",PlanningTutorialFlow.BodyText(PlanningTutorialFlow.Steps[PlanningTutorialFlow.IndexOf("switch")],sim));
+            // Mars finali: şalter vardiyayla değil on iki bölgeyle açılır; son baskınları başlatır, hat açıkken İFŞA artar
+            var sw=PlanningTutorialFlow.Steps[PlanningTutorialFlow.IndexOf("switch")];
+            Assert.AreEqual("SON ŞALTER",sw.Title);
+            string swBody=PlanningTutorialFlow.BodyText(sw,sim);
+            StringAssert.Contains(GameData.Regions.Length+" bölgenin hepsi özgür olunca mühür kırılır",swBody);
+            foreach(var k in new[]{"son baskınlarını","İFŞA artar","geri alınmaz"})StringAssert.Contains(k,swBody,"switch");
+            foreach(var k in new[]{"vardiyadan","çekilme","tahliye","Mars","LODESTAR"})StringAssert.DoesNotContain(k,swBody,"switch: eski şalter ya da finalin sırrı");
+            StringAssert.StartsWith("Bütün sektörleri al: son şalter açılır, finali o başlatır.",
+                PlanningTutorialFlow.BodyText(PlanningTutorialFlow.Steps[PlanningTutorialFlow.IndexOf("goal")],sim));
             StringAssert.Contains("İfşa "+sim.B.exposureThreshold,PlanningTutorialFlow.BodyText(PlanningTutorialFlow.Steps[PlanningTutorialFlow.IndexOf("exposure")],sim));
             StringAssert.Contains(Loc.Num(sim.DismissSuppliesPreview,"0.##")+" erzak",PlanningTutorialFlow.BodyText(PlanningTutorialFlow.Steps[PlanningTutorialFlow.IndexOf("stamp")],sim));
         }
@@ -166,7 +174,7 @@ namespace Corrigible.Desk.Tests
             {
                 case "goal":case "watch":return Loc.F(s.Body,PlanningTutorialFlow.GoalLine(sim));
                 case "exposure":return Loc.F(s.Body,sim.B.exposureThreshold);
-                case "switch":return Loc.F(s.Body,sim.B.lastSwitchMinShift);
+                case "switch":return Loc.F(s.Body,GameData.Regions.Length);
                 default:return Loc.T(s.Body);
             }
         }
@@ -197,12 +205,14 @@ namespace Corrigible.Desk.Tests
             StringAssert.StartsWith(BaseBody("raidAbility",sim),ability);
             foreach(var k in new[]{"EMP makineleri iter","Analist çeker","önizleme","sabote","tur sayacını"})StringAssert.Contains(k,ability,"raidAbility");
             string goal=Body("goal",sim);
-            foreach(var k in new[]{"kazanırsın","GÜVEN 0","İFŞA eşikte","açlıkla","ALARM eşikte YZ bir kanadı kuşatır","SAVUN","BIRAK"})StringAssert.Contains(k,goal,"goal");
+            foreach(var k in new[]{"son şalter açılır","GÜVEN 0","İFŞA eşikte","açlıkla","ALARM eşikte YZ bir kanadı kuşatır","SAVUN","BIRAK"})StringAssert.Contains(k,goal,"goal");
             StringAssert.DoesNotContain("bir sektörü geri alır",goal,"savunma açıkken eşik anlık karşı saldırı değil, kuşatmadır");
             StringAssert.EndsWith(PlanningTutorialFlow.GoalLine(sim),goal);
             string exposure=Body("exposure",sim);
-            foreach(var k in new[]{"Bir iz şüphedir, iki iz güçlü kanıttır","İfşa "+sim.B.exposureThreshold+" olunca","KONUM ÇÖZÜLDÜ","sorgu, son baskın ya da son şalter","köpeğin hırlaması"})
+            foreach(var k in new[]{"Bir iz şüphedir, iki iz güçlü kanıttır","İfşa "+sim.B.exposureThreshold+" olunca","KONUM ÇÖZÜLDÜ","sorgu ya da son baskın yetişmezse sığınak düşer.","köpeğin hırlaması"})
                 StringAssert.Contains(k,exposure,"exposure");
+            StringAssert.DoesNotContain("son şalter",exposure,"exposure: şalter konumdan kaçış değil");
+            StringAssert.StartsWith("Bütün sektörleri al: son şalter açılır, finali o başlatır.",goal,"goal");
             string go=Body("go",sim);
             foreach(var k in new[]{"rehber mührü kalkar","tarif defterini","E tesis hamlesini","R taşınan ekipmanı","SONRAKİ"})StringAssert.Contains(k,go,"go");
             foreach(var k in new[]{"Yeni tarifi","Sonraki baskında"})StringAssert.DoesNotContain(k,go,"go: gerçekleşmemiş olabilecek durum ya da E'nin ertelenmesi");

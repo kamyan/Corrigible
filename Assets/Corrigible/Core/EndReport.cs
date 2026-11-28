@@ -12,10 +12,10 @@ namespace Corrigible.Core
     [Serializable]
     public sealed class EndReport
     {
-        /// <summary>Son kimliği; ton yalnız <c>silme</c>'de ("temiz", "bedelli", "golgeli"), çeşit yalnız <c>salter</c>'de ("cekilme", "tahliye").</summary>
-        public string Ending, Tone, SwitchKind;
-        /// <summary>Tahliyenin nedenleri, bu sırayla: "konum", "kadro", "aclik", "guven".</summary>
-        public List<string> SwitchReasons = new List<string>();
+        /// <summary>Son kimliği; ton yalnız <c>silme</c>'de ("temiz", "bedelli", "golgeli").</summary>
+        public string Ending, Tone;
+        /// <summary>Mars finali: alınan kanat (0–3) ve son şalterin çekildiği gün (çekilmediyse −1).</summary>
+        public int FinalWings, SwitchShift = -1;
         /// <summary>Sonun geldiği gün (<c>S.Day</c>, 0 tabanlı; oyuncunun gördüğü vardiya <c>Shift + 1</c>).</summary>
         public int Shift;
         /// <summary>Zaferin ton ölçütleri sırayla (yalnız <c>silme</c>): golge, olum, aclik, ifsa, guven.</summary>

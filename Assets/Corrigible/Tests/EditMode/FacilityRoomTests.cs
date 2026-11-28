@@ -24,7 +24,7 @@ namespace Corrigible.Tests
             return new RaidParams
             {
                 Region = room.Region, SectorId = room.SectorId, MissionKind = room.Mission, Traits = new List<string> { def.Trait },
-                Signature = def.Enemy, Event = FacilityMaps.EventFor(def, true, true), Tier = tier, Tactics = 1,
+                Signature = def.Enemy, Event = FacilityMaps.EventFor(def, FacilityRules.All), Tier = tier, Tactics = 1,
             };
         }
 
@@ -379,12 +379,15 @@ namespace Corrigible.Tests
         [Test]
         public void TierVariant_BoardShowsOnlyItsParts()
         {
-            var rooms = Rooms.Where(r => r.Event == "tavan" || r.Event == "tup").ToList();
+            // Bina şartları açıkken af oluk, sa kereste oynar: tavan ve tüp odaları şartlar kapalı plandan
+            var rooms = FacilityMaps.For(79, FacilityRules.None).Rooms.Where(r => r.Event == "tavan" || r.Event == "tup").ToList();
             Assert.IsNotEmpty(rooms);
             foreach (var room in rooms)
                 foreach (int tier in new[] { 1, 2, 3, 4 })
                 {
-                    var B = Baskin.CreateRoom(Params(room, tier), room, Setup(room, 9));
+                    var p = Params(room, tier);
+                    p.Event = room.Event;
+                    var B = Baskin.CreateRoom(p, room, Setup(room, 9));
                     var parts = room.PartsAt(tier).ToList();
                     if (room.Event == "tavan")
                     {

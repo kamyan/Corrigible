@@ -197,7 +197,8 @@ namespace Corrigible.Desk.Bridge
                 string name = DeskText.Upper(LiberationMapBuilder.TeamName(team));
                 bool front = map.State != null && map.State.FrontOpen;
                 telex.Post(surface.Shift, front ? Loc.F("{0} CEPHEDE", name) : Loc.F("{0} HAZIR", name),
-                    front ? Loc.F("Ekip toparlandı · {0}", Sim.RegionName(map.State.Front)) : Loc.T("Ekip toparlandı · sıradaki cepheyi seç"),
+                    front ? Loc.F("Ekip toparlandı · {0}", Sim.RegionName(map.State.Front))
+                        : MarsText.SealBroken(Sim) ? Loc.T("Ekip toparlandı · son şalter açık") : Loc.T("Ekip toparlandı · sıradaki cepheyi seç"),
                     TelexKind.Done);
             }
         }

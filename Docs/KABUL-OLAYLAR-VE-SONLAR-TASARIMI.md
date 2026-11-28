@@ -274,6 +274,10 @@ kişinin kendisi ve yolluktur.
 
 ## 4. Sonlar
 
+> **Mars finali (28 Kasım 2026):** son şalterin ÇEKİLME ve TAHLİYE sonu (`salter`) kalktı. Şalter harekât boyunca mühürlüdür, on iki
+> bölge özgür olunca açılır ve Mars finalini başlatır; zafer Mars'ın çekirdeğiyle gelir. Aşağıdaki şalter satırları tarihçedir;
+> geçerli tasarım `Docs/MARS-FINALI-TASARIMI.md`.
+
 Var olan üç sonun kimliği ve koşulu değişmez: `silme` (bütün bölgeler özgür), `dagilma` (güven 0), `topluluk`
 (canlı kimse kalmadı).
 

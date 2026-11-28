@@ -13,7 +13,7 @@ namespace Corrigible.Tests
             var config = AssetDatabase.LoadAssetAtPath<Corrigible.Game.BalanceConfig>("Assets/Corrigible/Settings/BalanceConfig.asset");
             Assert.IsNotNull(config, "Settings/BalanceConfig.asset");
             Assert.IsTrue(config.balance.infiltratorFieldEnabled);
-            Assert.AreEqual("f10", Corrigible.Core.FacilityMaps.FingerprintFor(config.balance), "oyunun tesis izi");
+            Assert.AreEqual("f15", Corrigible.Core.FacilityMaps.FingerprintFor(config.balance), "oyunun tesis izi");
         }
 
         /// <summary>

@@ -295,16 +295,17 @@ namespace Corrigible.Tests
         }
 
         [Test]
-        public void Learn_NotOnVictory()
+        public void Learn_AtTwelveRegions_GameGoesOn()
         {
+            // Mars finali: kartlı oyunda 12/12 oyunu bitirmez; on ikinci bölge de önlem öğretir (zafer Mars'ın çekirdeğinde, önlemsiz)
             var sim = NewSim();
             foreach (var area in sim.S.Liberation.Regions.Where(r => r.Id != "weu"))
                 foreach (var s in area.Sectors) s.Captured = true;
             Complete(sim, First(3, 0, 0, 0, 0, 0));
-            Assert.AreEqual("silme", sim.S.Ending);
-            CollectionAssert.AreEqual(new[] { 9, 0, 0, 0, 0, 0 }, sim.Facility.Tally, "sayım yapılır");
-            CollectionAssert.IsEmpty(sim.Facility.Learned, "zaferde önlem yok");
-            Assert.IsNull(sim.S.RaidLog.Last().LiberationReward.Countermeasure);
+            Assert.IsNull(sim.S.Ending);
+            Assert.IsTrue(sim.AllRegionsFree);
+            Assert.AreEqual(1, sim.Facility.Learned.Count, "on ikinci bölgede önlem öğrenilir");
+            Assert.IsNotNull(sim.S.RaidLog.Last().LiberationReward.Countermeasure);
         }
 
         [Test]
@@ -601,7 +602,7 @@ namespace Corrigible.Tests
         public void Record_F5_LearningCampaignReplays()
         {
             var sim = NewSim();
-            Assert.AreEqual("f10", sim.Record.facility, "güncel tesis izi (saha varsayılan açık)");
+            Assert.AreEqual("f15", sim.Record.facility, "güncel tesis izi (saha varsayılan açık)");
             Complete(sim, (B, i) => { if (i == 0) AddTally(B, L(3, 0, 0, 0, 2, 0)); if (i == 3) AddTally(B, L(0, 2, 0, 0, 0, 0)); });
             Assert.AreEqual(1, sim.Facility.Learned.Count);
             Assert.IsTrue(ChooseReward(sim));

@@ -130,7 +130,7 @@ namespace Corrigible.Core
                         int hp = o.Hp;
                         if (IsTarget(o.K)) { o.K = "node"; hp = 4; }
                         else if (o.K == "civ") hp = Math.Max(1, p.CivilianHp);
-                        else if (o.K == "cool" || o.K == "tup" || o.K == "kol") hp = 1;
+                        else if (o.K == "cool" || o.K == "tup" || o.K == "kol" || o.K == "varil" || o.K == "kereste") hp = 1;
                         else if (o.K == "spawner") hp = 2;
                         else if (IsDevice(o.K)) hp = Math.Max(1, setup.DeviceHp);
                         o.Hp = o.Max = hp;

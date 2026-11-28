@@ -159,6 +159,8 @@ namespace Corrigible.Desk.Bridge
         public static string Reason(Baskin.BState B, Baskin.Unit u, string kind)
         {
             if (B == null || u == null) return string.Empty;
+            // §B.9 su basmış bölme: suda eylem yok (CanAct false, ama yetenek kullanılmadı)
+            if (FacilityConditionText.InFlood(B, u)) return FacilityConditionText.FloodReason;
             if (B.Phase == "player" && !Baskin.CanAct(B, u)) return Loc.T("yetenek kullanıldı");
             // Aşama 10: önlemin kestiği eylem (koku yayıcı yakında, çift cidarın hakkı)
             if (FacilityCounterText.Reason(B, u, kind) is string counter) return counter;

@@ -344,7 +344,7 @@ namespace Corrigible.Desk.EditorTools
             }
         }
 
-        // ================================================================ me · Petrol rafinerisi: kutu sehpada boru demeti
+        // ================================================================ me · Akaryakıt deposu (eski Petrol rafinerisi): kutu sehpada boru demeti
 
         /// <summary>Boru istifi uçtan: her katta iki sıra şaşırtmalı boru ağzı (kesik kenar parlak, içi koyu, alt-sağda gölge), kimi
         /// ağızda cıvatalı koyu çelik flanş; her katın dibinde sehpanın çelik kirişi. Yüz üstünde dokuda daireler yatayda 1,87 kat

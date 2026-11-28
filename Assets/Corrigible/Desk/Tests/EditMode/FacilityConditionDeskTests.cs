@@ -64,7 +64,17 @@ namespace Corrigible.Desk.Tests
             var legacySignature = FacilityDeskKit.Bal();
             legacySignature.facilitySignatureMachines = false;
             var legacy = Simulation.NewGame(79, legacySignature);
-            foreach (var def in GameData.Regions.Where(r => r.Id != "na" && r.Id != "oc"))
+            // §B.9: cn ve sea'nin şartı robot kol ve yürüyen yol
+            AssertEventRow(sim, "cn", "robotkol");
+            AssertEventRow(sim, "sea", "yuruyenyol");
+            AssertEventRow(sim, "in", "kabin");
+            AssertEventRow(sim, "me", "varil");
+            AssertEventRow(sim, "af", "oluk");
+            AssertEventRow(sim, "eeu", "bolme");
+            AssertEventRow(sim, "sa", "kereste");
+            AssertEventRow(sim, "ru", "koridor");
+            AssertEventRow(sim, "jk", "istif");
+            foreach (var def in GameData.Regions.Where(r => r.Id != "na" && r.Id != "oc" && r.Id != "cn" && r.Id != "sea" && r.Id != "in" && r.Id != "me" && r.Id != "af" && r.Id != "eeu" && r.Id != "sa" && r.Id != "ru" && r.Id != "jk"))
             {
                 Assert.AreEqual(GameData.Region(def.Id).Event, FacilityConditionText.EventOf(on, def.Id), def.Id);
                 Assert.AreEqual(LiberationMapBuilder.Identity(def.Id, true), LiberationMapBuilder.Identity(def.Id, true, legacy), def.Id);

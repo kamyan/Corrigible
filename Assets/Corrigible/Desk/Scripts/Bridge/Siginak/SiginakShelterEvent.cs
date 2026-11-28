@@ -76,8 +76,6 @@ namespace Corrigible.Desk.Bridge
         RightButtonGesture right;
 
         Simulation Sim => game != null ? game.Sim : null;
-        /// <summary>Rehber son şalteri mühürlüyor: "konum çözüldü" teleksi onu seçenek olarak önermez.</summary>
-        bool TutorialSeal => desk != null && desk.TutorialSealsSwitch;
 
         /// <summary>Kâğıt elde ya da hareket hâlinde, ya da karar izi basılıyor: masa kilitli.</summary>
         public bool Busy => view != null && view.Busy || stampTimer >= 0f;
@@ -183,7 +181,7 @@ namespace Corrigible.Desk.Bridge
             var sim = Sim;
             if (sim == null) return;
             if (!ReferenceEquals(sim.Record, uiOf)) { Restore(); return; }
-            pendingTelex.AddRange(ShelterEventSnapshotBuilder.TelexLines(sim, seenLog, out seenLog, TutorialSeal));
+            pendingTelex.AddRange(ShelterEventSnapshotBuilder.TelexLines(sim, seenLog, out seenLog));
             string key = ShelterEventSnapshotBuilder.KeyOf(ShelterEventSnapshotBuilder.Visible(sim));
             if (key != announcedKey)
             {
@@ -358,7 +356,7 @@ namespace Corrigible.Desk.Bridge
             finally { commanding = false; }
             if (result == null || !result.Ok) return Deny(result?.Msg);
             // Kendi kararımız: günlükteki KARAR satırı hemen; olay kalktı, Refresh bunu "giden olay" saymasın
-            foreach (var t in ShelterEventSnapshotBuilder.TelexLines(sim, seenLog, out seenLog, TutorialSeal)) Post(t);
+            foreach (var t in ShelterEventSnapshotBuilder.TelexLines(sim, seenLog, out seenLog)) Post(t);
             announcedKey = ShelterEventSnapshotBuilder.KeyOf(ShelterEventSnapshotBuilder.Visible(sim));
             // Karar aynı komutta zincir olayı açtıysa (alan kararı: sabotaj) onun tutanağı da kapıdan gelir (Flush, iz bitince)
             arrivalPending = announcedKey != null;

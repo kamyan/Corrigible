@@ -48,6 +48,7 @@ namespace Corrigible.Desk
             new Row("montaj", "replicator", "glyph_replicator"),
             new Row("kirag", "shieldDrone", "glyph_shield"),
             new Row("capa", "locker", "glyph_locker"),
+            new Row("itki", "drone", "glyph_drone"),
         };
 
         /// <summary>Bölge özelliğinin işareti; bilinmeyen kimlikte null (yerinde yalnız yazı durur).</summary>

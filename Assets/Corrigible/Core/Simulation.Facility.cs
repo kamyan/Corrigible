@@ -9,7 +9,7 @@ namespace Corrigible.Core
         /// <summary>Kişisel unvanlar işler: alt bayrak (<see cref="Balance.facilityTitlesEnabled"/>).</summary>
         public bool FacilityTitlesOn => B.facilityTitlesEnabled;
         /// <summary>Harekâtın 108 tesis odası: harekât tohumundan ayrı akışla, önbellekten, bölge bölge tembel. S.Rng'ye dokunmaz, kayda yazılmaz (kayıtta yalnız üretici sürümü, <see cref="FacilityFingerprint"/>).</summary>
-        public FacilityPlan FacilityPlan => FacilityMaps.For(S.Seed, B.facilityKatar, B.facilityYalpa);
+        public FacilityPlan FacilityPlan => FacilityMaps.For(S.Seed, FacilityRules.Of(B));
 
         /// <summary>Odanın baskın değerleri (dengeden) ve oda tohumu.</summary>
         public RoomSetup FacilityRoomSetup(FacilityRoom room, int seed) => FacilityMaps.Setup(B, room, seed);
@@ -23,12 +23,12 @@ namespace Corrigible.Core
         public int FacilityRoomTurns(FacilityRoom room)
         {
             if (room == null) return 0;
-            var def = GameData.Regions.FirstOrDefault(r => r.Id == room.Region);
+            var def = GameData.Find(room.Region);
             var p = new RaidParams { Traits = def == null ? new List<string>() : new List<string> { def.Trait }, Perks = RaidPerks() };
             return Baskin.FirstVisitTurns(RaidChain.Setup(B, room, p, Array.Empty<RoomReport>(), false).Turns, room, p.Traits);
         }
 
-        /// <summary>Tesis odalarının üretici izi (<see cref="FacilityMaps.FingerprintFor"/>): saha kuralına göre f8s10 veya f10.</summary>
+        /// <summary>Tesis odalarının üretici izi (<see cref="FacilityMaps.FingerprintFor"/>): saha kuralına göre f8s15 veya f15.</summary>
         public string FacilityFingerprint => FacilityMaps.FingerprintFor(B);
 
         // ---------- Bölgenin tesis şartı ve notu (aşama 12; okuyucular: durum yazmaz, RNG çekmez) ----------
@@ -39,16 +39,16 @@ namespace Corrigible.Core
         /// </summary>
         public string RegionEvent(string regionId)
         {
-            var def = GameData.Regions.FirstOrDefault(r => r.Id == regionId);
+            var def = GameData.Find(regionId);
             if (def == null || !B.liberationRegionEvents) return null;
-            return FacilityMaps.EventFor(def, B.facilityKatar, B.facilityYalpa);
+            return FacilityMaps.EventFor(def, FacilityRules.Of(B));
         }
 
         /// <summary>Binanın notu: oynanan şart bugünkü olaydan farklıysa ve tesis notu varsa <see cref="RegionDef.FacilityNote"/>, değilse
         /// <see cref="RegionDef.BuildingNote"/> (çevrilmiş). Bölge bilinmiyorsa null.</summary>
         public string RegionNote(string regionId)
         {
-            var def = GameData.Regions.FirstOrDefault(r => r.Id == regionId);
+            var def = GameData.Find(regionId);
             if (def == null) return null;
             var ev = RegionEvent(regionId);
             return ev != null && ev != def.Event && def.FacilityNote != null ? def.FacilityNote : def.BuildingNote;

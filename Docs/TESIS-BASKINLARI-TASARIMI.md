@@ -853,15 +853,15 @@ alması) karardır; hangi makinenin hangi YZ'ye verildiği ile tarif ve kazanım
 | Paket | Aşama | YZ adı | Tesis | Şart | İmza makinesi | Tarif (b) | Kazanım (b) |
 |---|---|---|---|---|---|---|---|
 | `weu` | Karargâh | VERITY | Banka veri merkezi | Söndürme bulutu | Zırhlı dron | Örme seti | Kulak: dinleme nöbeti 1 puan hızlı |
-| `af` | Erken | CAIRN | Cevher hangarı | Çatlak tavan | Havan | Dinamit lokumu | Sedye: sürüklerken menzil azalmaz |
+| `af` | Erken | CAIRN | Bakır izabe tesisi (§B.9, 27 Kasım; önce Cevher hangarı) | Döküm oluğu (§B.9; önce çatlak tavan) | Havan | Dinamit lokumu | Sedye: sürüklerken menzil azalmaz |
 | `sa` | Erken | HEADWATER | Hidroelektrik santrali | Basınçlı tüp | Alev robotu (yeni) | Yaylı taret | Yedek çanta: örme ve dinamit +1 hak |
 | `jk` | Erken | TESSEL | Çip fabrikası | Faz değişimi | Mühürleyici (yeni) | Köpek | Plan defteri: yeni cephenin ilk giriş odası bilinir |
-| `me` | Orta | EMBER | Petrol rafinerisi | Yanıcı gaz | Patlayan robot | Yürüyen yem | Açık hat: dönüş odalarında +1 tur |
-| `in` | Orta | SOLACE | Çağrı merkezi | Turnike | Kalkan dronu | Kumanda kelepçesi | Revir: taşınan düşenin yatışı 1 vardiya kısa |
-| `sea` | Orta | EDDY | Elektronik fabrikası | Süzgeç emmesi | Çoğaltıcı | Makaralı vinç | Tezgâh: yeni tarifler 1 vardiya kısa (en az 1 vardiya) |
+| `me` | Orta | EMBER | Petrol rafinerisi | Varil (§B.9, 27 Kasım; önce yanıcı gaz) | Patlayan robot | Yürüyen yem | Açık hat: dönüş odalarında +1 tur |
+| `in` | Orta | SOLACE | Gökdelen (§B.9, 27 Kasım; önce Çağrı merkezi) | Asansör (§B.9; önce turnike) | Kalkan dronu | Kumanda kelepçesi | Revir: taşınan düşenin yatışı 1 vardiya kısa |
+| `sea` | Orta | EDDY | Havalimanı terminali (§B.9, 27 Kasım; önce Elektronik fabrikası) | Yürüyen yol (§B.9; önce süzgeç emmesi) | Çoğaltıcı | Makaralı vinç | Tezgâh: yeni tarifler 1 vardiya kısa (en az 1 vardiya) |
 | `na` | Orta | WAYPOINT | Sevkiyat katarı (aşama 12; önce Dağıtım merkezi) | Katar (aşama 12; önce yük asansörü) | Tampon (yeni) | Söküm anahtarı | Eşik: giriş odasında +1 tur |
-| `cn` | Geç | PARAGON | Montaj fabrikası | Kaynak kolu | Montajcı (yeni) | Yedek röle | Nişan: pusu hattı +1 kare |
-| `eeu` | Geç | QUORUM | Devlet arşivi | Kayar raf | Kilitleyici | Delici şarj | Siper: savunmada saha rölesi +1 can |
+| `cn` | Geç | PARAGON | Montaj fabrikası | Robot kol (§B.9, 27 Kasım; önce kaynak kolu) | Montajcı (yeni) | Yedek röle | Nişan: pusu hattı +1 kare |
+| `eeu` | Geç | QUORUM | Denizaltı (§B.9, 27 Kasım; önce Devlet arşivi) | Su basmış bölme (§B.9; önce kayar raf) | Kilitleyici | Delici şarj | Siper: savunmada saha rölesi +1 can |
 | `ru` | Geç | BOREALIS | Kutup veri merkezi | Kriyo hattı | Kırağı dronu (yeni) | Çelik tel seti | Kürk: köpek +1 can |
 | `oc` | Geç | HALCYON | Yüzer maden platformu (aşama 12; önce Maden limanı) | Yalpa (aşama 12; önce yağ sızıntısı) | Çapa robotu (yeni) | Çift zemberek | Makara: vinç 2 kare çeker |
 
@@ -1719,6 +1719,15 @@ varsayılan değişmedi: botla ölçüldü, hedef satırı yok, okuma ölçütle
 |---|---|---|
 | `facilityKatar` | `true` | Alt bayrak (ana bayrak açıkken okunur): na tesisinde Katar (kapalıyken yük asansörü, aşama 11 oda üretimi) |
 | `facilityYalpa` | `true` | Alt bayrak: oc tesisinde Yalpa (kapalıyken hidrolik yağ); ikisi kapalı = aşama 11 ile bayt aynı (`t12K0` = `t11savun`) |
+| `facilityRobotArm` | `true` | Alt bayrak (KAPI-BELGELERI §B.9): cn tesisinde robot kol (kapalıyken kaynak kolu; darbe dönüşe adım ekler) |
+| `facilityWalkway` | `true` | Alt bayrak (§B.9): sea tesisinde yürüyen yol (kapalıyken süzgeç, 3. ve 6. tur); altısı kapalı (`FacilityRules.None`) = aşama 11 planı (Digest 0x15634C40); robot kol, yürüyen yol, kabin ve varil kapalı (Katar ve Yalpa açık) = sürüm 10 planı (0x8358DEEF) |
+| `facilityCabin` | `true` | Alt bayrak (§B.9 ikinci aşama): in tesisinde asansör (kapalıyken turnike) |
+| `facilityBarrel` | `true` | Alt bayrak (§B.9 ikinci aşama): me tesisinde varil (kapalıyken yanıcı gaz); yeni ikisi kapalı = sürüm 11 planı (0x36BEB60D) |
+| `facilityTrough` | `true` | Alt bayrak (§B.9 üçüncü aşama): af tesisinde döküm oluğu (kapalıyken çatlak tavan) |
+| `facilityFlood` | `true` | Alt bayrak (§B.9 üçüncü aşama): eeu tesisinde su basmış bölme (kapalıyken kayar raf); yeni ikisi kapalı = sürüm 12 planı (0x37FB0342) |
+| `facilityLumber` | `true` | Alt bayrak (§B.9 dördüncü aşama): sa tesisinde kereste yığınları, Yangın (kapalıyken basınçlı tüp) |
+| `facilityColdAisle` | `true` | Alt bayrak (§B.9 dördüncü aşama): ru tesisinde soğuk koridor (kapalıyken kriyo hattı); yeni ikisi kapalı = sürüm 13 plan |
+| `facilityStack` | `true` | Alt bayrak (§B.9 beşinci aşama): jk tesisinde istif (kapalıyken şebeke faz değişimi) = sürüm 14 plan |
 | `facilityFallInjuryTurns` | 5 | Katar'da açık kenardan düşen ekip üyesinin düz yatışı (en az 1 okunur; `FacilityConditionText.FallShifts` aynı alan) |
 | `facilityFollowRange` | 2 | Takibin ölçütü: batı geçidine yürüme uzaklığı (`MoveRules.FollowRange`) |
 

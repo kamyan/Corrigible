@@ -670,7 +670,7 @@ namespace Corrigible.Game.Raid
                     piece.SetHp(o.Hp, o.Max);
                     piece.SetWorldLabelsVisible(false);
                     // Basınçlı tüp ve kaynak kolu hasar almaz: can etiketi yok
-                    if (o.K != "tup" && o.K != "kol" && (screenLabelPrefab == null || (o.K != "civ" && o.K != "cool")))
+                    if (o.K != "tup" && o.K != "kol" && !(o.K == "varil" && B.Ev?.Id == "varil") && !(o.K == "kereste" && B.Ev?.Id == "kereste") && (screenLabelPrefab == null || (o.K != "civ" && o.K != "cool")))
                     {
                         var tag = PieceLabel(hpLabels, -k - 1, "Object HP");
                         // Revizyon 2 · S6: nesnenin etiketi tepe noktasının 28 px üstünde
@@ -694,7 +694,7 @@ namespace Corrigible.Game.Raid
                     if (loot && (B.Carrier != 0 || B.CargoX >= 0) && Baskin.IsTarget(piece.Kind) && lib.lootCrateOpen != null && !rubble.ContainsKey(k))
                         rubble[k] = Instantiate(lib.lootCrateOpen, W(x, y), Quaternion.identity, piecesRoot);
                     // Tesis aşama 9: kırılan engel (tel, kalas, hurda) yok olur; yerine dolap enkazı konmaz
-                    else if (piece.Kind != "tup" && piece.Kind != "enkaz" && !Baskin.IsBarrier(piece.Kind) && lib.rubble != null && !rubble.ContainsKey(k))
+                    else if (piece.Kind != "tup" && piece.Kind != "varil" && piece.Kind != "kereste" && piece.Kind != "enkaz" && !Baskin.IsBarrier(piece.Kind) && lib.rubble != null && !rubble.ContainsKey(k))
                         rubble[k] = Instantiate(lib.rubble, W(x, y), Quaternion.Euler(0, (x * 37 + y * 53) % 360, 0), piecesRoot);
                 }
                 else if (m.Rubble.Contains(k) && lib.rubble != null && !rubble.ContainsKey(k))
@@ -1258,6 +1258,55 @@ namespace Corrigible.Game.Raid
                 case "hol":
                     HzFill(k, kind, Alpha(lib.hazardHall, 0.1f));
                     break;
+                case "melt":
+                    // §B.9 döküm oluğu: erimiş bakır dolgusu ve koyu kenar (kalıcı; titremez, emisyon yok)
+                    HzFill(k, kind, Alpha(lib.hazardMelt, 0.55f));
+                    HzMark(k, kind).SetFrame(0.94f, px * 2, Color.Lerp(lib.hazardMelt, Color.black, 0.35f));
+                    break;
+                case "flood":
+                    // §B.9 su basmış bölme: deniz suyu dolgusu ve iki dalga çizgisi
+                    HzFill(k, kind, Alpha(lib.hazardFlood, 0.42f));
+                    HzMark(k, kind, 0.026f).SetLines(WaveStrokes, Alpha(paperColor, 0.6f), px * 2.6f);
+                    break;
+                case "lumber":
+                    // §B.9 kereste: yanıcı yığın, alev renginde ince kesik çerçeve (kalıcı)
+                    HzMark(k, kind).SetFrame(0.9f, px * 2, Alpha(lib.hazardFlame, 0.55f), true);
+                    break;
+                case "lumber_lit":
+                    // Tutuşmuş yığın: alev dolgusu, titreyen halka
+                    HzFill(k, kind, Alpha(lib.hazardFlame, 0.3f));
+                    Pulse(HzMark(k, kind, 0.034f)).SetCircle(0.36f, lib.hazardFlame, px * 3);
+                    break;
+                case "cold":
+                    // §B.9 soğuk koridor: çelik mavisi düz dolgu ve üç yatay çizgi (Kırağı'nın çift taramalı buzundan ayrı; titremez)
+                    HzFill(k, kind, Alpha(lib.hazardCold, 0.45f));
+                    HzMark(k, kind, 0.026f).SetLines(ColdStrokes, Color.Lerp(lib.hazardCold, Color.black, 0.4f), px * 2.4f);
+                    break;
+                case "crane_spot":
+                    // §B.9 istif: boş iniş yeri, vinç renginde çift çerçeve (durağın kalıbı)
+                    HzMark(k, kind).SetFrame(0.88f, px * 2.6f, lib.hazardCrane, false, true);
+                    break;
+                case "crane_land":
+                    // Bu tur sonunda konteyner iner: dolgu ve titreyen kırmızı çerçeve (rafın kapanış kalıbı)
+                    HzFill(k, kind, Alpha(lib.hazardCrane, 0.25f));
+                    Pulse(HzMark(k, kind)).SetFrame(0.84f, px * 3, lib.threat);
+                    break;
+                case "crane_wait":
+                    HzMark(k, kind).SetFrame(0.88f, px * 2.4f, lib.hazardCrane, true);
+                    break;
+                case "container":
+                    // Konteyner kendi modeliyle görünür (Shelf duvarı); karede işaret yok
+                    break;
+                case "shelter":
+                    // Mars finali: radyasyon siperi, fırtına turuncusu çift çerçeve ve soluk dolgu (kalıcı; fırtına turunda etiket taşır)
+                    HzFill(k, kind, Alpha(lib.hazardStorm, 0.18f));
+                    HzMark(k, kind).SetFrame(0.88f, px * 2.6f, lib.hazardStorm, false, true);
+                    break;
+                case "belt_n": case "belt_e": case "belt_s": case "belt_w":
+                    // §B.9 yürüyen yol: soluk dolgu, iki kenar şeridi ve okun yönünde iki ok başı (kalıcı işaret)
+                    HzFill(k, kind, Alpha(lib.hazardHall, 0.2f));
+                    HzMark(k, kind, 0.026f).SetLines(BeltStrokes(kind), Color.Lerp(lib.hazardHall, Color.black, 0.35f), px * 3.4f);
+                    break;
                 case "weld":
                     // Kaynak karesi: dolu turuncu, kıvılcım halkası titrer; kaideden kareye kol
                     HzFill(k, kind, Alpha(lib.hazardWeld, 0.32f));
@@ -1287,6 +1336,15 @@ namespace Corrigible.Game.Raid
                 }
                 case "tube_hot":
                     Pulse(HzMark(k, kind, 0.034f)).SetCircle(0.36f, lib.threat, px * 3);
+                    break;
+                case "barrel_hot":
+                    // §B.9 varil: tutuşmuş varilin halkası titrer
+                    Pulse(HzMark(k, kind, 0.034f)).SetCircle(0.36f, lib.hazardFlame, px * 3);
+                    break;
+                case "barrel_blast":
+                    // Patlamanın değeceği dört komşu
+                    HzFill(k, kind, Alpha(lib.hazardFlame, 0.22f));
+                    HzMark(k, kind).SetFrame(0.9f, px * 2.2f, Alpha(lib.hazardFlame, 0.85f));
                     break;
                 case "oil":
                     // Parlak siyah: koyu dolgu ve iki kâğıt rengi parıltı çizgisi
@@ -1320,6 +1378,40 @@ namespace Corrigible.Game.Raid
             (new Vector3(0.14f, 0, 0.06f), new Vector3(0.08f, 0, 0.27f)),
         };
         /// <summary>Yağın parıltısı: iki kısa çapraz çizgi.</summary>
+        /// <summary>Yürüyen yolun çizgileri: okun yönüne iki kenar şeridi ve iki ok başı (kare yerel, Baskin.Dirs: y+ = −z).</summary>
+        static List<(Vector3, Vector3)> BeltStrokes(string kind)
+        {
+            int dir = kind == "belt_n" ? 0 : kind == "belt_e" ? 1 : kind == "belt_s" ? 2 : 3;
+            var along = new Vector3(Baskin.Dirs[dir][0], 0, -Baskin.Dirs[dir][1]);
+            var side = new Vector3(-along.z, 0, along.x);
+            var o = new List<(Vector3, Vector3)>
+            {
+                (-along * 0.47f + side * 0.36f, along * 0.47f + side * 0.36f),
+                (-along * 0.47f - side * 0.36f, along * 0.47f - side * 0.36f),
+            };
+            foreach (float at in new[] { -0.12f, 0.24f })
+            {
+                var tip = along * at;
+                o.Add((tip - along * 0.16f + side * 0.2f, tip));
+                o.Add((tip - along * 0.16f - side * 0.2f, tip));
+            }
+            return o;
+        }
+
+        /// <summary>Su basmış karenin iki kısa dalga çizgisi (kare yerel).</summary>
+        static readonly List<(Vector3, Vector3)> WaveStrokes = new List<(Vector3, Vector3)>
+        {
+            (new Vector3(-0.3f, 0, 0.12f), new Vector3(-0.1f, 0, 0.2f)), (new Vector3(-0.1f, 0, 0.2f), new Vector3(0.1f, 0, 0.12f)),
+            (new Vector3(-0.1f, 0, -0.12f), new Vector3(0.1f, 0, -0.04f)), (new Vector3(0.1f, 0, -0.04f), new Vector3(0.3f, 0, -0.12f)),
+        };
+
+        /// <summary>Soğuk koridorun üç kısa yatay çizgisi (kare yerel).</summary>
+        static readonly List<(Vector3, Vector3)> ColdStrokes = new List<(Vector3, Vector3)>
+        {
+            (new Vector3(-0.28f, 0, 0.16f), new Vector3(0.28f, 0, 0.16f)), (new Vector3(-0.28f, 0, 0f), new Vector3(0.28f, 0, 0f)),
+            (new Vector3(-0.28f, 0, -0.16f), new Vector3(0.28f, 0, -0.16f)),
+        };
+
         static readonly List<(Vector3, Vector3)> OilGloss = new List<(Vector3, Vector3)>
         {
             (new Vector3(-0.27f, 0, 0.1f), new Vector3(-0.08f, 0, 0.27f)), (new Vector3(0.06f, 0, -0.22f), new Vector3(0.2f, 0, -0.09f)),
@@ -1440,12 +1532,14 @@ namespace Corrigible.Game.Raid
             }
             // Tesis aşama 12 · Yalpa'nın kayması: kayacak şeyden varışa kısa hat (deniz yeşili); çarpacaksa (Hit) hat kare kenarında
             // biter, ucu kırmızı (süzgecin çekişi kalıbı)
-            if (l.Kind == "slide")
+            // §B.9 istif'in itme oku (shove) aynı kalıp, vinç renginde
+            if (l.Kind == "slide" || l.Kind == "shove")
             {
+                var ink = l.Kind == "shove" ? lib.hazardCrane : lib.hazardTilt;
                 var from = a + Vector3.up * 0.07f + dir * 0.2f;
-                if (!l.Hit) { HzStroke(l.Kind, k).Set(from, b + Vector3.up * 0.07f - dir * 0.28f, lib.hazardTilt, false, px * 3.2f, 0, 0, true, px * 12); return; }
+                if (!l.Hit) { HzStroke(l.Kind, k).Set(from, b + Vector3.up * 0.07f - dir * 0.28f, ink, false, px * 3.2f, 0, 0, true, px * 12); return; }
                 var stop = a + Vector3.up * 0.07f + dir * 0.47f;
-                HzStroke(l.Kind, k).Set(from, stop - dir * 0.13f, lib.hazardTilt, false, px * 3.2f, 0, 0, false);
+                HzStroke(l.Kind, k).Set(from, stop - dir * 0.13f, ink, false, px * 3.2f, 0, 0, false);
                 HzStroke(l.Kind, k).Set(stop - dir * 0.15f, stop, lib.threat, false, px * 3.2f, 0, 0, true, px * 12);
                 return;
             }
@@ -1463,7 +1557,7 @@ namespace Corrigible.Game.Raid
             if (hazardLabelsUsed == hazardLabels.Count) hazardLabels.Add(NewPaperLabel("Hazard tag", 14));
             var tag = hazardLabels[hazardLabelsUsed++];
             // Aşama 12: "YALPA 1" (bu tur sonunda yatış) tehlike; "YALPA 2" geleceğin kesik kenarıyla
-            bool danger = kind == "rail_close" || kind == "gas_lit" || kind == "crack_due" || kind == "tube_hot" || kind == "weld" || kind == "drain_next" || kind == "tilt" || (kind == "leak" && lit);
+            bool danger = kind == "rail_close" || kind == "gas_lit" || kind == "crack_due" || kind == "tube_hot" || kind == "barrel_hot" || kind == "weld" || kind == "drain_next" || kind == "tilt" || kind == "crane_land" || (kind == "leak" && lit);
             tag.SetAnchor(HazardAt(k, 0.75f));
             tag.Show(text, danger ? lib.threat : graphiteColor, danger ? lib.threat : HazardInk(kind), kind.EndsWith("_next", StringComparison.Ordinal));
             labelGroups.Add(new[] { tag });
@@ -1486,6 +1580,13 @@ namespace Corrigible.Game.Raid
             "dead" => lib.hazardDead,
             "drain" or "drain_next" => lib.hazardDrain,
             "tube_hot" => lib.hazardTube,
+            "barrel_hot" or "barrel_blast" => lib.hazardFlame,
+            "melt" => lib.hazardMelt,
+            "flood" => lib.hazardFlood,
+            "lumber" or "lumber_lit" => lib.hazardFlame,
+            "cold" => lib.hazardCold,
+            "container" or "crane_spot" or "crane_land" or "crane_wait" or "shove" => lib.hazardCrane,
+            "shelter" => lib.hazardStorm,
             "oil" or "oil_next" or "hose" => lib.hazardOil,
             "tilt" or "tilt_next" => lib.hazardTilt,
             _ => graphiteColor,
@@ -1587,6 +1688,7 @@ namespace Corrigible.Game.Raid
                 case "ram":
                 case "pull":
                 case "frost":
+                case "thrust":
                 case "shoot":
                     start += direction * 0.24f; end -= direction * 0.40f;
                     break;
@@ -1961,7 +2063,7 @@ namespace Corrigible.Game.Raid
             foreach (var f in fx)
             {
                 if (version != buildVersion) yield break;
-                if(enemyTurn&&f.K=="attack"&&fxIndex>0&&MachineDelay>0)yield return new WaitForSecondsRealtime(MachineDelay);
+                if(enemyTurn&&(f.K=="attack"||f.K=="flooded")&&fxIndex>0&&MachineDelay>0)yield return new WaitForSecondsRealtime(MachineDelay);
                 EffectPlaying?.Invoke(f, indexBase + fxIndex++, total >= 0 ? total : indexBase + fx.Count);
                 switch (f.K)
                 {
@@ -2076,6 +2178,13 @@ namespace Corrigible.Game.Raid
                         StartCoroutine(Popup(W(f.X, f.Y), Loc.T("BULUTA KESİLDİ"), graphiteColor, popups++ * 0.04f, lib.hazardCloudEdge));
                         yield return Wait(0.35f);
                         break;
+                    case "brittle":
+                        // §B.9 soğuk koridor: darbe 1 fazla
+                        if (units.TryGetValue(f.Unit, out var brittle)) brittle.Flash(lib.hazardCold);
+                        StartCoroutine(Popup(W(f.X, f.Y), Loc.T("SOĞUK +1"), graphiteColor, popups++ * 0.04f, lib.hazardCold));
+                        Sfx.Play(Cue.EvIce, 0.7f, Pan(W(f.X, f.Y)));
+                        yield return Wait(enemyTurn ? 0.2f : 0.15f);
+                        break;
                     case "ice":
                         // Buz kabuğu darbeyi karşıladı ("plate"in kriyo eşi)
                         if (units.TryGetValue(f.Unit, out var iced)) iced.Flash(lib.hazardFreeze);
@@ -2141,6 +2250,13 @@ namespace Corrigible.Game.Raid
                         StartCoroutine(Burst(W(f.X, f.Y), lib.smoke, 1.3f, 0.4f));
                         yield return Wait(0.3f);
                         break;
+                    // §B.9 su basmış bölme: sudaki makinenin niyeti söner
+                    case "flooded":
+                        // Sırası gelen sudaki makinenin bayrağı söner (saldırı yok)
+                        if (enemyTurn) { SetIntentPresentation(f.Unit, "cancel"); LayoutLabels(); }
+                        StartCoroutine(Popup(W(f.X, f.Y), Loc.T("SUDA SÖNDÜ"), lib != null ? lib.hazardFlood : graphiteColor, popups++ * 0.04f));
+                        yield return Wait(0.3f);
+                        break;
                     case "smoked":
                         Sfx.Play(Cue.RaidSmoked, 1, Pan(W(f.X, f.Y)));
                         StartCoroutine(Popup(W(f.X, f.Y), Loc.T("SİSE KESİLDİ"), graphiteColor, popups++ * 0.04f));
@@ -2158,6 +2274,14 @@ namespace Corrigible.Game.Raid
                         StartCoroutine(Popup(W(f.X, f.Y), Loc.T("PUSU"), lib.threat, popups++ * 0.04f));
                         Sfx.Play(Cue.RaidHit, 1, Pan(W(f.X, f.Y)));
                         yield return Wait(0.3f);
+                        break;
+                    case "thrust":
+                        // Mars finali: İtki dronu hattındaki ilk birimi iter (X/Y dron, Dx/Dy hedefe fark); itme ve geri tepme ardından push dalında
+                        if (units.TryGetValue(f.Unit, out var thruster) && thruster != null) thruster.Flash(lib.threat, 0.4f);
+                        StartCoroutine(Streak(W(f.X, f.Y) + Vector3.up * 0.3f, W(f.X + f.Dx, f.Y + f.Dy) + Vector3.up * 0.3f, lib.threat, 0.15f));
+                        StartCoroutine(Popup(W(f.X + f.Dx, f.Y + f.Dy), Loc.T("İTKİ"), lib.threat, popups++ * 0.04f));
+                        Sfx.Play(Cue.RaidPush, 1, Pan(W(f.X + f.Dx, f.Y + f.Dy)));
+                        yield return Wait(0.2f);
                         break;
                     case "rush":
                         // Koşucu durduğu kareye (X + Dx, Y + Dy) koşar; itme ardından bugünkü push dalında
@@ -2579,7 +2703,7 @@ namespace Corrigible.Game.Raid
         /// <summary>
         /// Bölge olayının efekti (Fx "ev", alt tür Obj; Baskin.Events.cs). Kısa yazı, patlama halkası ve bir ses; kabin birimi
         /// gizler ya da indirir, tüp hattında uçar, raf duvarı kaldırır. Olayın kalıcı sonucu (bulut, gaz, enkaz, karo) Sync'te
-        /// çizilir. Tüp uçuşunda ve rafta Dx, Dy yön değil, son karedir.
+        /// çizilir. Tüp uçuşunda, rafta ve istifte Dx, Dy yön değil, son karedir.
         /// </summary>
         IEnumerator EventFx(Baskin.BState after, Baskin.Fx f, float delay, List<Baskin.Fx> fx = null, int next = 0)
         {
@@ -2623,6 +2747,39 @@ namespace Corrigible.Game.Raid
                 case "raf_sikisti":
                     Sfx.Play(Cue.EvShelfJam, 1, pan);
                     StartCoroutine(Popup(at, Loc.T("RAF SIKIŞTI"), graphiteColor, delay, lib.hazardRail));
+                    yield return Wait(0.3f);
+                    break;
+                case "istif":
+                {
+                    // §B.9 istif (rafın kalıbı): (X, Y) iniş yeri duvara döner, (Dx, Dy) kalkılan yer zemine; halat kalkılan yerden inişe,
+                    // blok inişte yükselir, kalkılan yerde çöker (Sync karoları oturtur). İtilen birim ve kayan gövde bu efektten önce oynar
+                    int landK = Key(f.X, f.Y), fromK = Key(f.Dx, f.Dy);
+                    Sfx.Play(Cue.EvLiftMotor, 0.8f, pan);
+                    StartCoroutine(Popup(at, Loc.T("VİNÇ"), graphiteColor, delay, lib.hazardCrane));
+                    HideHazards(landK, "crane_land", "crane_wait", "crane_spot");
+                    bool sinking = InBoard(f.Dx, f.Dy) && walls[fromK] && tileObjects[fromK] != null, rising = InBoard(f.X, f.Y) && !walls[landK];
+                    if (InBoard(f.Dx, f.Dy)) StartCoroutine(Streak(W(f.Dx, f.Dy) + Vector3.up * 0.7f, at + Vector3.up * 0.7f, lib.hazardCrane, stepTime * 1.1f));
+                    if (rising) { BuildTile(f.X, f.Y, "wall"); SkinTile(after, landK); }
+                    if (sinking && tileSkins[fromK] != null) tileSkins[fromK].HideBridges();
+                    if (rising && tileSkins[landK] != null) tileSkins[landK].HideBridges();
+                    if (sinking) StartCoroutine(SinkWall(tileObjects[fromK]));
+                    if (rising) yield return RaiseWall(tileObjects[landK]);
+                    else yield return Wait(0.3f);
+                    if (version != buildVersion) yield break;
+                    Sfx.Play(Cue.EvArmClank, 1, pan);
+                    StartCoroutine(Burst(at, lib.hazardCrane, 1f, 0.25f));
+                    if (InBoard(f.X, f.Y)) SkinAround(after, landK);
+                    if (InBoard(f.Dx, f.Dy)) SkinAround(after, fromK);
+                    break;
+                }
+                case "istif_bekle":
+                    Sfx.Play(Cue.EvPhase, 0.7f, pan);
+                    StartCoroutine(Popup(at, Loc.T("VİNÇ BEKLİYOR"), graphiteColor, delay, lib.hazardCrane));
+                    yield return Wait(0.3f);
+                    break;
+                case "istif_sikisti":
+                    Sfx.Play(Cue.EvShelfJam, 1, pan);
+                    StartCoroutine(Popup(at, Loc.T("VİNÇ SIKIŞTI"), graphiteColor, delay, lib.hazardCrane));
                     yield return Wait(0.3f);
                     break;
                 case "gaz_dol":
@@ -2747,6 +2904,52 @@ namespace Corrigible.Game.Raid
                     StartCoroutine(Popup(at, Loc.T("EMME"), graphiteColor, delay, lib.hazardDrain));
                     yield return Wait(0.3f);
                     break;
+                case "oluk":
+                    // §B.9 döküm oluğu: oluktaki birim yandı
+                    Sfx.Play(Cue.EvWeldArc, 0.8f, pan);
+                    StartCoroutine(Burst(at, lib.hazardMelt, 1.1f, 0.3f));
+                    StartCoroutine(Popup(at, Loc.T("DÖKÜM"), lib.threat, delay, lib.hazardMelt));
+                    yield return Wait(0.25f);
+                    break;
+                case "varil_fitil":
+                    // §B.9: darbe alan varil tutuştu; bir tur sonra patlar
+                    if (objects.TryGetValue(Key(f.X, f.Y), out var lit) && lit != null) lit.Flash(lib.threat, 0.6f);
+                    Sfx.Play(Cue.EvGasFlash, 0.6f, pan);
+                    StartCoroutine(Popup(at, Loc.T("TUTUŞTU"), lib.threat, delay));
+                    yield return Wait(0.3f);
+                    break;
+                case "kereste_tutus":
+                    // §B.9 kereste: ateş değen yığın tutuştu; bir tur sonra yanar
+                    if (objects.TryGetValue(Key(f.X, f.Y), out var pile) && pile != null) pile.Flash(lib.hazardFlame, 0.6f);
+                    Sfx.Play(Cue.EvGasFlash, 0.6f, pan);
+                    StartCoroutine(Popup(at, Loc.T("TUTUŞTU"), lib.threat, delay));
+                    yield return Wait(0.3f);
+                    break;
+                case "kereste_yan":
+                {
+                    // Yığın yandı: kalkar, yol açılır
+                    HideHazards(Key(f.X, f.Y), "lumber", "lumber_lit");
+                    Sfx.Play(Cue.EvCeilingFall, 0.6f, pan);
+                    StartCoroutine(Burst(at, lib.hazardFlame, 1.2f, 0.35f));
+                    StartCoroutine(Popup(at, Loc.T("YANDI"), lib.threat, delay));
+                    if (objects.TryGetValue(Key(f.X, f.Y), out var burnt) && burnt != null) burnt.gameObject.SetActive(false);
+                    yield return Wait(0.3f);
+                    break;
+                }
+                case "varil_patla":
+                {
+                    // Varil patladı: kendisi kalkar, dört komşuya kıvılcım
+                    HideHazards(Key(f.X, f.Y), "barrel_hot");
+                    HideHazards(-1, "barrel_blast");
+                    Sfx.Play(Cue.EvGasFlash, 1, pan);
+                    StartCoroutine(Burst(at, lib.hazardFlame, 1.4f, 0.35f));
+                    foreach (var a in Baskin.BlastArea(f.X, f.Y))
+                        if (a.X >= 0 && a.Y >= 0 && a.X < Baskin.N && a.Y < Baskin.N) StartCoroutine(Burst(W(a.X, a.Y), lib.hazardFlame, 0.9f, 0.3f));
+                    StartCoroutine(Popup(at, Loc.T("PATLAMA"), lib.threat, delay));
+                    if (objects.TryGetValue(Key(f.X, f.Y), out var barrel) && barrel != null) barrel.gameObject.SetActive(false);
+                    yield return Wait(0.35f);
+                    break;
+                }
                 case "islik":
                     // Vurulan tüp ıslık çalıyor: bir tur sonra uçar
                     if (objects.TryGetValue(Key(f.X, f.Y), out var hissing) && hissing != null) hissing.Flash(lib.threat, 0.6f);
@@ -2778,6 +2981,23 @@ namespace Corrigible.Game.Raid
                     // Tesis aşama 12: platform yatar (karesi yok, Dx yön): tahta kökü eğilir ve döner, sonra kaymalar birlikte (TiltRoll)
                     Sfx.Play(Cue.EvShelfRoll, 0.8f);
                     yield return TiltRoll(f, fx, next, delay);
+                    break;
+                case "firtina":
+                {
+                    // Mars finali: güneş fırtınası istasyonu döver (karesi yok): tahtanın ortasında dalga, siper dışındakiler ardından yanar
+                    var mid = (W(3, 3) + W(4, 4)) * 0.5f;
+                    Sfx.Play(Cue.EvPhase, 1);
+                    StartCoroutine(Burst(mid, lib.hazardStorm, 4.2f, 0.45f));
+                    StartCoroutine(Popup(mid, Loc.T("FIRTINA"), lib.threat, delay, lib.hazardStorm));
+                    yield return Wait(0.35f);
+                    break;
+                }
+                case "firtina_vur":
+                    // Siperde durmayan birim radyasyon aldı
+                    if (units.TryGetValue(f.Unit, out var stormed) && stormed != null) stormed.Flash(lib.hazardStorm, 0.5f);
+                    Sfx.Play(Cue.EvWeldArc, 0.6f, pan);
+                    StartCoroutine(Burst(at, lib.hazardStorm, 1.1f, 0.3f));
+                    yield return Wait(0.12f);
                     break;
             }
         }
@@ -3170,6 +3390,8 @@ namespace Corrigible.Game.Raid
         public static List<(int x, int y)> MachinePath(Baskin.BState B, (int x, int y) from, (int x, int y) to)
         {
             int start = Key(from.x, from.y), goal = Key(to.x, to.y);
+            // §B.9 yürüyen yol odası: Core'un BeltWalk bedeliyle (banttaki aynı yönlü adım 0) en ucuz yol; öbür tahtalar aşağıda aynen
+            if (B?.Ev?.Id == "yuruyenyol") return BeltMachinePath(B, start, goal, to);
             var previous = new Dictionary<int, int> { [start] = -1 };
             var queue = new Queue<int>();
             queue.Enqueue(start);
@@ -3186,6 +3408,44 @@ namespace Corrigible.Game.Raid
                     if (other != null && other.Side == 'p') continue;
                     previous[Key(nx, ny)] = k;
                     queue.Enqueue(Key(nx, ny));
+                }
+            }
+            if (!previous.ContainsKey(goal)) return new List<(int x, int y)> { to };
+            var path = new List<(int x, int y)>();
+            for (int k = goal; k != start; k = previous[k]) path.Add((k % Baskin.N, k / Baskin.N));
+            path.Reverse();
+            return path;
+        }
+
+        /// <summary>Yürüyen yol odasında robotun yolu: 0-1 BFS (bant karesinden okun yönündeki aynı yönlü bant karesine adım 0),
+        /// <see cref="MachinePath"/>'in geçiş kurallarıyla; yol bulunamazsa doğrudan hedef.</summary>
+        static List<(int x, int y)> BeltMachinePath(Baskin.BState B, int start, int goal, (int x, int y) to)
+        {
+            var cost = new Dictionary<int, int> { [start] = 0 };
+            var previous = new Dictionary<int, int> { [start] = -1 };
+            var deque = new LinkedList<int>();
+            deque.AddFirst(start);
+            while (deque.Count > 0)
+            {
+                int k = deque.First.Value;
+                deque.RemoveFirst();
+                int kx = k % Baskin.N, ky = k / Baskin.N;
+                if (k != start && Baskin.Frosted(B, kx, ky)) continue;
+                for (int i = 0; i < Baskin.Dirs.Length; i++)
+                {
+                    int nx = kx + Baskin.Dirs[i][0], ny = ky + Baskin.Dirs[i][1];
+                    if (nx < 0 || ny < 0 || nx >= Baskin.N || ny >= Baskin.N) continue;
+                    var cell = Baskin.CellAt(B, nx, ny);
+                    if (cell.T == "wall" || cell.O != null || !Baskin.CanStep(B, kx, ky, nx, ny)) continue;
+                    var other = Baskin.UnitAt(B, nx, ny);
+                    if (other != null && other.Side == 'p') continue;
+                    int belt = Baskin.CellAt(B, kx, ky).Belt;
+                    int w = belt == i + 1 && cell.Belt == belt ? 0 : 1;
+                    int nk = Key(nx, ny), nc = cost[k] + w;
+                    if (cost.TryGetValue(nk, out int oc) && oc <= nc) continue;
+                    cost[nk] = nc;
+                    previous[nk] = k;
+                    if (w == 0) deque.AddFirst(nk); else deque.AddLast(nk);
                 }
             }
             if (!previous.ContainsKey(goal)) return new List<(int x, int y)> { to };

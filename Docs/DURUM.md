@@ -1,6 +1,6 @@
 # Durum, kararlar ve açık işler
 
-_Son güncelleme · 2026-11-24 (görevde iyileşme, kayıt 22; eğitim bölümü kaldırıldı; Claude Design brifi Rev6; önce: oda başına istihbarat, yürüyüş yolu, adım adım rehber; önce: belge çekmecesi, geçenlerle devam, kasayı her uzman açar, kayan oda geçişi, döndürülmüş odalarla simetrik geçit; zafer %45 → %31, tur telafisiyle (6/6/10, dönüş 6) %43. Önce 2026-11-22: tek kip: tesis baskını oyunun tek baskın kipi, eski tek tahta yolu ve senaryolu eğitim baskını silindi, sahadaki sızmacı varsayılan açık, kayıt 21. Önce 21 Kasım’da tesis baskınları aşama 17 bitti, 80 tohumluk hedef tablosu ve iki dilli rehber tamamlandı. Aynı gün aşama 16 bitti, tek tahta ve eski hurda kaydı uyumu korundu. Aynı gün aşama 15 bitti, ayrı kapalı saha bayrağı, gizlilik doğrulaması ve koşullu f9 izi. Önce 20 Kasım’da tesis baskınları aşama 14 bitti, altı unvan, f8 ve kayıt 20; önce aynı gün aşama 13 bitti, 12 ayrı imza, g5/f7 ve kayıt 20; önce aynı gün aşama 12 bitti: Katar (açık kenar, kenardan düşen ölmez 5 vardiya yatar, dönüşte takip,
+_Son güncelleme · 2026-11-28 (Mars finali: son şalter 12/12'de açılır, LODESTAR'ın yörünge istasyonu, ağırlıksızlık ve güneş fırtınası, İtki dronu, ÇEKİLME/TAHLİYE kalktı, kayıt 23; önce aynı gün bina şartları beşinci aşama: TESSEL istif, tesis izi f15; önce aynı gün dördüncü aşama: kereste ve soğuk koridor, tesis izi f14; önce 2026-11-27: üçüncü aşama: döküm oluğu ve su basmış bölme, tesis izi f13; ikinci aşama: asansör ve varil; ilk aşama: robot kol ve yürüyen yol; Claude Design ek brifi; önce 2026-11-24: görevde iyileşme, kayıt 22; eğitim bölümü kaldırıldı; Claude Design brifi Rev6; önce: oda başına istihbarat, yürüyüş yolu, adım adım rehber; önce: belge çekmecesi, geçenlerle devam, kasayı her uzman açar, kayan oda geçişi, döndürülmüş odalarla simetrik geçit; zafer %45 → %31, tur telafisiyle (6/6/10, dönüş 6) %43. Önce 2026-11-22: tek kip: tesis baskını oyunun tek baskın kipi, eski tek tahta yolu ve senaryolu eğitim baskını silindi, sahadaki sızmacı varsayılan açık, kayıt 21. Önce 21 Kasım’da tesis baskınları aşama 17 bitti, 80 tohumluk hedef tablosu ve iki dilli rehber tamamlandı. Aynı gün aşama 16 bitti, tek tahta ve eski hurda kaydı uyumu korundu. Aynı gün aşama 15 bitti, ayrı kapalı saha bayrağı, gizlilik doğrulaması ve koşullu f9 izi. Önce 20 Kasım’da tesis baskınları aşama 14 bitti, altı unvan, f8 ve kayıt 20; önce aynı gün aşama 13 bitti, 12 ayrı imza, g5/f7 ve kayıt 20; önce aynı gün aşama 12 bitti: Katar (açık kenar, kenardan düşen ölmez 5 vardiya yatar, dönüşte takip,
 Teknisyen'le AYIR) ve Yalpa (2/4/6. tur sonunda batı/doğu/batı yatış, kayma); iki alt bayrak `facilityKatar`/`facilityYalpa`; adlar
 "Sevkiyat katarı" ve "Yüzer maden platformu" (bayraktan bağımsız); paftada kesik kenar ve yatış takvimi, baskında kenar çizgisi, düşme
 önizlemesi ve canlandırması, AYIR (Q, Teknisyen kartı), TAKİP EDER, Yalpa okları, kayma hatları ve eğilme; bitti ölçütü
@@ -9,6 +9,134 @@ Teknisyen'le AYIR) ve Yalpa (2/4/6. tur sonunda batı/doğu/batı yatış, kayma
 bitti, ölçüm yarısı tutmadı: kalıcı tahta (sekiz iz türü, YZ onarımı, planda ve emirde iz), bekleyen karşı saldırı (kuşatma günlüğü, karar vardiyası, `siege_defend`/`siege_yield`, kendiliğinden bırakma), üç odalı savunma (barikat turu, üç dalga, içeri çekilme, saha rölesi, kapı sığınak değil), yeniden alınan bölgenin fonu ve güveni bir kez, Siper; görev fişinin kuşatma kipi ve BIRAK, haritada KUŞATMA, paftada izler, baskında SAVUNMA anteti, 10 hücreli şerit, saha rölesi parçası, KANAT TUTULDU; bitti ölçütü `FacilityDefensePlayTests` yeşil; bot `SAVUN`/`CEKIL`, 7 etiket × 80 tohum: savunma başarısı %100 (hedef %40–60 tutmadı; denge ve kural değişmedi, kuşatma başına tutulan kanat %46); S1–S4 varsayılanla, onaya açık; bayrak kapalı, kayıt biçimi 19, tesis izi f5; önceki 2026-11-19: tesis baskınları aşama 10 bitti: önlem defteri; sayım (pusu sayılmaz, ölçüm anahtarı), öğrenme, altı önlem iki kademe, beş cevap tarifi ekip düzeyinde, taslak iptali, plan kaplaması; olay nişanı sınıf süzgeci; ÖNLEM satırı (beş yuvada, gerekirse KAZANIM ile birleşik), ÖNLEM ve sonuç teleksi, paftada kırmızı kalem, CIVATALI, yayıcı parçası; bot `ODUL=onlem`, `TAK=hic`, yayıcı ve makine aklı terimleri; 10 etiket × 80 tohum ölçümü: hedef (tek araç 5–10 puan düşük) tutmadı (+0,1 ±0,6p), cezalı taşıma tutar (%61 / %39); S1–S4 varsayılanla, onaya açık; bayrak kapalı, kayıt biçimi 19, tesis izi f4; önce aynı gün aşama 9 bitti: ekipmanın ve ödülün sunumu; R tuşu ve köpeğin dördüncü kartı, kurgu parça modelleri, tahta işaretleri ve canlandırma, depo ikinci sırası, 13 sayfalık defter, ödül kâğıdı; bitti ölçütü `FacilityGearCampaignPlayTests` yeşil; Core değişmedi, bayrak kapalı, kayıt biçimi 19; önce aynı gün aşama 8 bitti: ekipman, tarif ve sunucu ödülü, kazanımlar, köpek ve kelepçe, Sedye yeni tanımı; bot politikası ve 80 tohum ölçümü; bayrak kapalı, kayıt biçimi 19, tesis izi f3; önce aynı gün aşama 7 bitti: hamlelerin sunumu; tek tuş E ve kart satırları, tahta işaretleri ve önizleme, canlandırma, makine evresinin pusu bölmesi, telsiz fişleri, son nefes gösterimi, büyük sandık operasyon raporunda; Core, sahne ve prefab değişmedi, bayrak kapalı, kayıt biçimi 19; önce aynı gün aşama 6 bitti: Core hamleleri (pusu, koşu darbesi, sürükleme, fırlatma, iki kişilik iş, menfez), gövde ve ölüm kuralı, son nefes, yük, büyük sandık; bot eylem kimliği ve düşen politikası, 80 tohum ölçümü: ölü hedefi tutmadı; bayrak kapalı, kayıt biçimi 19, tesis izi f2; önceki 2026-11-18: tesis baskınları aşama 5 bitti: bina planı; teyp, evrak ve dinleme nöbeti, görev fişinin yanında üç pafta, kartlı panoda Gözetim cebi, baskında YAYINDA lambası ve makaralı teyp; bayrak kapalı, kayıt biçimi 19; aşama 4 bitti: dikey dilim ölçüldü, bot tesis puanı düzeltildi; karar: giriş ve ara oda birer makine, dönüş 5 tur; aşama 3: sunumda üç odalı baskın, YZ adları, İngilizce sakin adları, bayrak kapalı; aşama 2: Core üç odalı baskın, kayıt biçimi 19, bayrak kapalı; aşama 1: Core odaları; önceki 2026-11-17: tesis baskınları: tasarım belgesi ve aşama 0 ölçüm tabanı; önceki 2026-11-16: üretilmiş harita aşama 2: sunum, metinler, açılış karıştırması; oyun artık üretilmiş haritayla açılır; önceki 2026-11-15: teleks modeli: kullanıcının daktilosu teleks olarak bağlandı, devir fişi şalterin yanındaki ağızdan değil teleks daktilosundan basılıyor; KOS aşama 8, denge ve belgeler: altı `Balance` alanı bot ölçümüyle değişti, bütün ölçüm sunumun kuralıyla ve 80 tohumla, tüketim 0,40, olay aralığı 2–3 kaldı, bot `Tools/DengeBotu/`'da; inceleme sonrası rehber düzeltmeleri; belgeler son hâlinde; KOS aşama 8, rehber: aday grubu, olay tutanağı, hedef satırı, İFŞA ve son şalter adımları; KOS aşama 8, ilk adım: ikinci tur kararları uygulandı; KOS aşama 7: eski tek adaylı kabulün Core, sunum, sahne, test, çeviri ve ses sökümü; menüde kapı ve ayarlar dolabı odadaki yeni modellerle; 2026-11-13 model entegrasyonu: kullanıcının yerleştirdiği masa, kapı, monitör, telsiz ve duvar modelleri sisteme bağlandı, eskileri sahneden çıktı; 2026-11-09: kartlı başlangıç rehberi; Revizyon 3 Aşama 10: EN ve punto geçişi, gölge atlası ve kare süresi, onaylı eski görünüm temizliği (T1), 42 yer tutucu ses; Aşama 9: model baskın kitleri, isimli saha, ozalit antet ve son tur kayıp onayı; Aşama 8: menü sahanlığı, puantaj/kart, giriş sekansı ve iki ayarlar dolabı; Aşama 7: isimli saha kâğıtları, iki sayfalık kişi dosyası ve CRT; Aşama 6: kapı ve kabul, gözetmen kuralı ve kayıt biçimi 15; Aşama 5: tarif defteri ve üretim; Aşama 4: vardiya kapanışı ve devir fişi; Aşama 3: 3B kartlı pano ve kartlar; Aşama 2: komuta odasının modelleri ve poz ışığı; Aşama 0–1: keşif ve model hattı; önceki: vardiya şalterinin eski modeli geri geldi; kartla görev alanına atama, ayrı üretim/depo ve 3D devir makinesi; kartlı vardiya panosu, isimli topluluk, kişisel eğitim/üretim, belgeyle kabul ve gecikmeli sızma; önceki: ayarlar dolabı ve menü, baskın mekânları)_
 
 ## Nerede kaldık
+
+**Mars finali (28 Kasım 2026).** İstek: "mars yörünge istasyonu olsun, marsta hem kuralı hemde yedek kuralı uygula, marsın imza
+makinesi itsin, imza makinenin ne olacağına ve yapay zekanın adına sen karar ver, Ember ve Paragonun bina adlarını değiştir". Soru
+cevapları: iki kural birlikte; ÇEKİLME/TAHLİYE kalksın; finalde İFŞA her vardiya +1; kaybedilen Mars baskını yeniden denenir. Tasarım ve
+kararlar `Docs/MARS-FINALI-TASARIMI.md`.
+- **Akış:** kartlı oyunda 12/12 oyunu bitirmez (eski oda yolu bitirir); son şalterin mührü kırılır, alarm donar (yeni kuşatma ve karşı
+  saldırı yok; bekleyen kuşatma kararı şalteri bekletir), on ikinci bölgenin sunucu ödülü ve önlemi her bölge gibi gelir. `LastSwitchCheck`
+  yalnız 12/12'de, bekleyen kuşatma ve ödül yokken açık; `PullLastSwitch` (`last_switch`) finali açar (`Simulation.Mars.cs` `OpenMars`:
+  `S.Liberation.Mars`, `CurrentRegion = "mars"`), oyunu bitirmez. Kanatlar `mars_1..3` bugünkü görev fişi ve `liberation_raid` ile sırayla;
+  kaybedilen kanat sıradaki kalır. Kademe `MaxTier`; çekirdek (`IsCore`) yalnız `mars_3`; `mars_3` düşünce `silme` (ödül ve önlem yok).
+  Final açıkken her kapanışta `ChangeExposure(finalExposurePerShift, "mars")` (sonlardan önce). Zaferin İFŞA ölçütü şalterin çekildiği
+  andaki İFŞA'yı okur (`ShelterState.SwitchExposure`). ÇEKİLME/TAHLİYE: `salter` sonu, `LastSwitchReasons`, `SwitchKind`, iki başarım,
+  `lastSwitchMinShift`, `evacuationTrustBelow`, `FinalOutcome.Withdrawn` kalktı. Kayıt sürümü 23.
+- **Mars:** `GameData.Mars` (`GameData.Regions`'ta değil; `Find`/`Region` sözlüğünde), YZ **LODESTAR**, "Yörünge istasyonu" (Yaşam
+  halkası · Reaktör modülü · Çekirdek modülü), özellik takviye, imza **İtki dronu**. Planı `FacilityPlan`'ın 13. yuvası (kendi tohumu;
+  `Rooms` ve özet 12 bölgeyle kaldı, Digest değişmedi; `GeneratorVersion` 15), odalar adlı (Kenetlenme kilidi … Çekirdek odası).
+- **Şart `yorunge` (Ağırlıksızlık ve fırtına; `Baskin.Orbit.cs`):** iki kural tek kimlikte, ara ve hedef odada. Ağırlıksızlık `Push`'ta:
+  itilen çarpana dek süzülür, bir itmede en çok 1 hasar (kablo bir kez); Tampon/İtki/koşu darbesinin itme döngüsü ilk itmede durur;
+  Çapa'nın çekmesi süzülmez. Güneş fırtınası `t % 3 == 0` turlarında (son tur hariç) siper (`Cell.Shelter`, parça `siper`) dışındaki
+  herkese 1 olay hasarı; kurulum giriş ve hedef yakınına birer siper çifti; işaret `shelter` ("FIRTINA 1/2"), çip "FIRTINA", makine
+  aklı fırtına turunda siper arar.
+- **İtki dronu (`itki`, tür `thrust`):** hattındaki ilk birimi bir kare iter (menzil `facilityThrustRange` 4); ağırlıksızlıkta itilen süzülür
+  ve dron geri teper. Kendi modeli yok (dron parçası ve glifi).
+- **Sunum:** şalter plakası "mühürlü · n/12 bölge", "açık · çek", finalde "kanat n/3 · İFŞA n/6"; BAĞLANTI EMRİ kâğıdı ("BAĞLANDI");
+  damgadan sonra teleks LODESTAR'dan bir satır basar (`MarsText`); CRT ipucu "YÖRÜNGE HATTI · KANAT n/3"; görev fişi Mars kanadının
+  görevi; operasyon raporu kalan kanat; son rapor "Hat kesildi. Mars susuyor."; KONUM ÇÖZÜLDÜ metinleri artık son şalteri önermez;
+  rehberin şalter adımı yeniden yazıldı.
+- **Adlar:** EMBER "Akaryakıt deposu" (Dolum sahası · Varil ambarı · Pompa dairesi), PARAGON "Otomobil fabrikası" (kanatlar kaldı); jk'nin
+  üçüncü kanadı oda adı sınırı (18 karakter) yüzünden "Kontrol kulesi" oldu.
+- **İstif düzeltmeleri (inceleme):** Forecast aygıtları çalıştırır (`RunDevices`); iniş yerleri uyanma yeri olmaz; savunma tahtasında vincin
+  ray yönü konteynerden; konteynerin kit alt satırı boş; dönek Madenci'nin dinamiti konteyneri açmaz.
+- **Açık:** haritada Mars paftası yok (Mars, haritada görünmeyen cephe olarak görev fişinden açılır); final sürerken kol inik kalmaz
+  (plaka finalin durumunu yazar); Mars için oda sesi (SoundBank sitesi) ve kit yok (varsayılan kit); İtki dronunun modeli yok; bot
+  ölçümü yapılmadı (ağırlıksızlıkta EMP ve itki dengesi ölçülmeli).
+
+**Bina şartları beşinci aşama: TESSEL istif (28 Kasım 2026).** İstek: "Sıradaki aşamaya geç"; önerilen sıraya göre (§B.9, 5. madde)
+TESSEL'in konteyner limanı.
+- **TESSEL · İstif (`istif`):** bina "Konteyner limanı" (İstif sahası · Vinç altı · Liman kontrol kulesi); bayrak kapalıyken şebeke faz
+  değişimi. `Baskin.Stack.cs`: iki iniş yeri `Ev.P`/`Ev.Q` (aynı doğrultu, uzaklık 3–5, son kademede 2; ikisi de `Cell.Shelf`), konteyner
+  bayraklı duvar, `Ev.Mode` yeri (rafın kalıbı: yalnız `T` yer değiştirir). Takvim kabinin (`StackAt`: çift turlar, son iki tur hariç).
+  `EndStack` sırası: kaçış güvencesi tutmazsa sıkışır (`istif_sikisti`); iniş yerinde nesne varsa bekler (`istif_bekle`, hasar yok);
+  ayaktaki birim 1 olay hasarı alır, sonra iniş yeri yeniden okunur (ölen aygıtın hurdası bekletir); kalan birim, yatan gövdeler ve yük
+  gidiş yönündeki kareye itilir (çarpma ve zincir yok; kabloda tavan ikinci hasarı keser); cıvatalı birim (`BoltHold`) ya da kapalı itme
+  karesi (duvar, nesne, birim, gövde, yük, geçit, menfez, kenar, kaçış) vinci bekletir, vinç sonraki takvim turunda yeniden dener.
+  Konteyner dinamitle ve lokumla yıkılmaz (`IsContainer`; olay durumu olmayan savunma tahtasında odanın şartından); dönüş tahtasında
+  plandaki başlangıç yerine döner, o kareye rapordan gelen nesne konmaz. Makine aklı taşıma turunda iniş yerinden kaçınır (`EventPos` −2).
+  İşaretler `container`, `crane_spot`, `crane_land` ("VİNÇ 1"), `crane_wait` ("VİNÇ BEKLER"), itme oku `shove` (Hit: itilmez); Fx `istif`,
+  `istif_bekle`, `istif_sikisti`; mor `hazardCrane`. Konteyner şimdilik arşiv rafının modeliyle görünür; jk'nin kit dokusu ve kit metinleri
+  çip fabrikasından kaldı (görsel turuna).
+- **Kalıp:** `FacilityRules.Stack`, Balance `facilityStack`, `GeneratorVersion` 15 (iz f15; f14 kayıtları yüklenmez), Digest 0x93AC9022
+  (istif kapalıyken 0x81BBA900). Kayıt sürümü 22'de kaldı. Testler `FacilityStackTests` (15), dönüş testinde istif kanatları, PlayMode
+  `Stack_WingPlayedFromSlip_CranePushesOnLanding`; bot ölçümü yapılmadı.
+
+**Bina şartları dördüncü aşama: kereste ve soğuk koridor (28 Kasım 2026).** İstek: "Sıradaki aşamaya geç: kereste ve tipi"; BOREALIS
+için geliştirici tipi yerine önerilen **soğuk koridoru** seçti.
+- **HEADWATER · Yangın (`kereste`):** bina "Kereste fabrikası" (Tomruk sahası · Hızar holü · Kumanda odası). Yeni nesne "kereste"
+  (Kereste yığını; ara odada 3, hedefte 4; `Baskin.Lumber.cs` `SetupLumber`, yol yanında siper, yolu kapatmaz). Atış, alev ya da
+  patlama değen yığın tutuşur (`Kindle`, gazın `Fire` kancası; tutsak dronun atışı da), sonraki turun olay adımında yanıp kalkar
+  (`EndLumber`); EMP (`Fire(..., emp: true)`), sabotaj, koşu darbesi, çarpma ve dinamit ateş değildir, yığın darbe almaz. Zincir, hasar ve
+  RNG yok; dönüş tahtasında yığın plandan geri gelir. Makine aklı siperi yakmayı değerlendirir (`EventAim`, alev puanı). Model şimdilik
+  kalasın parçası; işaretler `lumber`, `lumber_lit` ("YANAR n"); Fx `kereste_tutus`, `kereste_yan`.
+- **BOREALIS · Soğuk koridor (`koridor`):** bina adı kaldı (Kutup veri merkezi), kanatlar Dış hava panjuru · Soğuk koridor · Sunucu
+  bunkeri. `Cell.Cold`, `Baskin.Areas.cs` `SetupColdAisles` (1 kare geniş, 6–4 kare, ilk kademede bir yanı raf; ara odada bir, hedefte iki
+  şerit; hedefe ve ileri geçide koridorsuz yol kalır). Tek kural yeri `Hurt`: koridorda duran birim darbeden 1 fazla alır (tarafa
+  bakmaz), tavan `B.Ev.Hurt` (oyuncu turu + makine evresinde bir kez; buz ve plaka fazlayı da emer). Fx `brittle` ("SOĞUK +1"), işaret
+  `cold`, uyarı "SOĞUK · DARBE +1". Makine aklı koridordan kaçınır (`EventPos`); bot tahmini fazlayı sayar.
+- **Kalıp:** `FacilityRules.Lumber/Cold`, Balance `facilityLumber`, `facilityColdAisle`, `GeneratorVersion` 14 (iz f14; f13 kayıtları
+  yüklenmez), Digest 0x81BBA900 (yeni ikisi kapalıyken 0x3F0FFF57). Alan şartlarının kuru yol sınaması ortak `MaskedSteps` (maskeli kareler
+  yürünür). Testler `FacilityLumberColdTests`, PlayMode `Lumber_...`, `ColdAisle_...`; bot ölçümü yapılmadı.
+- **Üçüncü aşamanın inceleme düzeltmeleri (aynı tur):** havuz kuru yol sınaması maskeli kareleri yürünür sayar; suya itme önizlemesi
+  ("Suya itilir: niyet söner"), sudaki aygıtın hattı çizilmez ("SUDA"), aygıt suya kurulmaz, Fx `flooded` sunumu ("SUDA SÖNDÜ"), koşu
+  darbesinin su nedeni, oluk karesinde makine ve sandık iş karesi yok.
+- **Dördüncü aşamanın incelemesi (çürütme turlu iş akışı, 8 ajan):** yakın vuruş yığını sahiplenmez (`Claim`), koridorun ilk
+  kademesinde maskeli kareler raf sayılmaz (tohum 79 özeti değişmedi), tutuşmamış yığının kartında çift kural satırı yok, sudaki makinenin
+  tahtadaki sıra bayrağı makine evresinde söner. Yeni testler: tutsak atışı tutuşturur, itme ve koşu çarpması tutuşturmaz; koridorun
+  sayaçları, buz emmesi ve önizlemenin tavanı kirletmemesi; koridor ve su planında kuru yol ve düz şerit; dönüşte raf ve tüp (şartlar
+  kapalı planda) ile kerestenin fitilleri; koşunun su nedeni, suda hamle ve aygıt yasağı; yanan yığının yerinde enkaz yok. Reddedilen:
+  son iki turdaki tutuşma metni (fitilli olayların ortak kuralı), pusunun pencere sınırı.
+
+**Bina şartları üçüncü aşama: döküm oluğu ve su basmış bölme (27 Kasım 2026).** İstek: "Sıradaki aşamaya geç: döküm oluğu ve su basmış
+bölme".
+- **CAIRN · Döküm oluğu (`oluk`):** bina "Bakır izabe tesisi" (Cevher hangarı · Döküm holü · Kumanda kabini). `Cell.Melt`,
+  `Baskin.Areas.cs` `SetupTroughs` (1 kare geniş, 3–6 kare, hedef yolunu dik keser; ara odada bir, hedefte iki; hedef komşusu, geçit,
+  menfez, uyanma ve çıkış dışında) ve `EndTroughs` (her olay adımında olukta duran 1 hasar, tavanlı). Makine aklı `EventPos` −3; kadro ve
+  makine olukta başlamaz.
+- **QUORUM · Su basmış bölme (`bolme`):** bina "Denizaltı" (Torpido dairesi · Akü dairesi · Kumanda merkezi). `Cell.Flood`, `SetupPools`
+  (4–8 karelik havuzlar, kuru yol garantisi), tek kural yeri `Baskin.InFlood`: ekip `CanAct`/`Targets`/`CanAction` (koşu, sürükle),
+  makine `IntentTarget` (niyet söner; `IntentView.Flood`, Fx `flooded`), aygıt `RunDevices`; akıl `Zone`, `Covers`, `CanReachTeam`.
+  Sunum: kart nedeni "suda: eylem yok", alt düğmeler, makinede "SUDA" notu, niyet satırı; bot suda yürür.
+- **Kalıp:** `FacilityRules.Trough/Flood`, Balance `facilityTrough`, `facilityFlood`, `GeneratorVersion` 13 (iz f13), Digest 0x3F0FFF57
+  (yeni ikisi kapalıyken 0x37FB0342). Testler `FacilityTroughFloodTests`, PlayMode `Trough_...`, `Flood_...`; bot ölçümü yapılmadı.
+
+**Bina şartları ikinci aşama: asansör ve varil (27 Kasım 2026).** İstek: "Evet, asansör ve varil" (§B.9 uygulama sırası 2).
+- **SOLACE · Asansör (`kabin`):** bina "Gökdelen" (Lobi · Asansör holü · Sunucu katı; bayraktan bağımsız). Yük asansörünün durakları
+  (`SetupLift`), yolculuk evresi ve iniş hasarı yok: `CabinDeparts` (çift turlar, son iki tur hariç) → `EndCabin`: kabinin durağındaki
+  birim öbür durağa konur; iniş durağı doluysa kabin bekler; boş kabin de geçer; cıvata tutmaz. Sunum asansörün işaret ve efektlerini
+  paylaşır (stop/stop_cab/ghost; kabin_kalk + kabin_in); durak hover'ı kabin odasında kendi metniyle.
+- **EMBER · Varil (`varil`):** üç varil nesnesi (`SetupBarrels`; kademeden bağımsız, yolu kapatmaz, çıkışlara bitişik değil); darbe fitili
+  kurar (`EventObjectHit`), bir tur sonra `EndBarrels`: varil kalkar, dört komşuya 1 hasar (tavanlı), itme, nesne hasarı ve zincir yok;
+  makine aklı varili tutuşturmayı değerlendirir (`EventAim`). Model şimdilik tüpün parçası; işaretler barrel_hot, barrel_blast; Fx
+  varil_fitil, varil_patla. EMBER'in adları kaldı (karar açık).
+- **Kalıp:** `FacilityRules.Cabin/Barrel` (kurucuda varsayılan açık), Balance `facilityCabin`, `facilityBarrel`, `FacilityMaps.GeneratorVersion`
+  12 (iz f12 / f8s12; f11 kayıtları yüklenmez), Digest 0x37FB0342 (yeni ikisi kapalıyken 0x36BEB60D). Testler `FacilityCabinBarrelTests`
+  ve PlayMode `Cabin_...`, `Barrel_...`; bot ölçümü yapılmadı.
+
+**Bina şartları ilk aşama: robot kol ve yürüyen yol (27 Kasım 2026).** İstek: "12 yapay zeka ve Mars için binaya özel olay
+ekleyelim" (liste `Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` §B.9; geliştirici geri bildirimiyle üç tur düzeltildi), sonra "Robot kol
+ve girdap" ile uygulamaya başlandı; aynı gün EDDY'nin yeri ve kuralı havalimanı terminali ve yürüyen yola çevrildi (girdap geri alındı).
+- **Core:** yeni kimlikler `robotkol` (cn) ve `yuruyenyol` (sea); `RegionDef.FacilityEvent`/`FacilityNote` ile, Katar ve Yalpa kalıbında.
+  Bayraklar tek yapıda: `FacilityRules` (`Katar`, `Yalpa`, `RobotArm`, `Walkway`; `FacilityRules.Of(B)`), `FacilityMaps.EventFor(def, rules)`,
+  `FacilityMaps.For(seed, rules)`, `FacilityPlan.Rules`; Balance `facilityRobotArm`, `facilityWalkway` (varsayılan açık, asset'e yazıldı).
+  Robot kol kaynak kolunun kurulumunu, vuruşunu ve çizimini paylaşır; kola darbe dönüşü değiştirmez (kaide hasar almaz; makine aklı kola
+  vurmayı puanlamaz; telsiz ve kart "Robot kol"). Yürüyen yol: `Cell.Belt` (okun yönü), `Baskin.SetupBelts` (ara odada bir, hedefte iki zıt
+  düz bant, 2–5 kare; geçit, menfez, kablo, uyanma kareleri ve çıkış komşusu dışında), `Baskin.BeltWalk` (0-1 BFS: banda binmek 1, okun
+  yönünde 0; `Reachable`, `Walk`, `WalkDist` yalnız bu kimlikte onu çağırır). Eski `kaynak`/`suzgec` ve öbür tahtalar bayt aynı.
+  Digest 0x36BEB60D (robot kol ve yürüyen yol kapalıyken sürüm 10'un 0x8358DEEF'i, bütün bayraklar kapalıyken 0x15634C40; ikinci aşamada kabin ve varil de kapatılmalı). Tesis izi f11 / f8s11 (yayımlanmadı);
+  kayıt sürümü 22 kaldı.
+- **Adlar:** EDDY "Havalimanı terminali" (Gidiş holü · Kapı iskelesi · Bagaj holü; adlar 18 karakteri aşamaz), bayraktan bağımsız; bina notu iki
+  hâle uyar. PARAGON'un adları kaldı (Montaj fabrikası); cn'ye robot kol notu. İngilizce "KAYNAK" etiketi SOURCE → WELD.
+- **Sunum (geçici):** tahtada bant kareleri mavi soluk dolgu, kenar şeritleri ve iki ok başı (`belt_n/e/s/w` işaretleri); paftada oklu iki
+  çizgi (`bant` parçası); hover "Yürüyen yol: ok yönünde adım sayılmaz". Yürüyüş alanı ve yolu Core'dan geldiği için bandı kendiliğinden
+  izler. Son görünüm Claude Design'dan (`Docs/UI_Rev6/BRIEF_rev6_ek2_havalimani.md`).
+- **Testler:** `FacilityArmWalkwayTests` (eşleme, plan, 40 tohumda bant yerleşimi, robot kol, yürüyüş bedeli, son adımla binme, makine,
+  işaretler, adlar); `RaidEventTests`, `FacilityMapsTests` (altın özet, önbellek), iz testleri f11, masa testleri.
+- **Claude Design brifleri:** `Docs/UI_Rev6/BRIEF_rev6_ek1_baskin_yerleri.md` (on üç baskın yeri, son şalter, Mars) ve
+  `Docs/UI_Rev6/BRIEF_rev6_ek2_havalimani.md` (havalimanı; denetçinin 13 bulgusu işlendi).
+- **Açık:** öbür yedi yer ve Mars finali; robot kol ve yürüyen yolun bot ölçümü yapılmadı (`Tools/DengeBotu`; eski satırlarla kıyas için
+  BAL'e `;facilityRobotArm=false;facilityWalkway=false`); yetenek kartında "+n bant" gösterimi ve savunmada durmuş bant görünümü yok.
 
 **Görevde iyileşme, eğitim bölümü kaldırıldı, Claude Design brifi (24 Kasım 2026).** İstek: "boşta olmayan ekip üyeleri de vardiya
 geçtikçe iyileşsin, sığınaktaki eğitim bölümünü kaldır"; oyunun bu hâli için üç sahneyi kapsayan Claude Design prompt'u.

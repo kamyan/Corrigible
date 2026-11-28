@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Corrigible.Core;
+using Corrigible.Desk.Bridge;
 using Corrigible.Game.Raid;
 using NUnit.Framework;
 
@@ -125,6 +127,26 @@ namespace Corrigible.Desk.Tests
             B.Ev = null;
             Assert.AreEqual(RaidTileMask.AxisNS, RaidTileMask.RailAxis(B), "olay yoksa kuzey–güney");
             Assert.AreEqual(RaidTileMask.AxisEW, RaidTileMask.ShelfAxis(Shelves("..", ".Rg"), 1, 1, RaidTileMask.AxisNS), "komşu raf karesi önce gelir");
+        }
+
+        [Test]
+        public void RailAxis_StackDefenseBoard_FromContainerAndLanding()
+        {
+            var room = FacilityMaps.For(79).Region("jk").First(r => r.Event == "istif");
+            var B = State("", "", ".R..g", "");
+            B.Room = room;
+            Assert.AreEqual(RaidTileMask.AxisEW, RaidTileMask.RailAxis(B), "konteyner ile iniş yeri aynı satırda");
+            B = State("", ".R", "", "", ".g");
+            B.Room = room;
+            Assert.AreEqual(RaidTileMask.AxisNS, RaidTileMask.RailAxis(B), "aynı sütunda");
+            B.Ev = new Baskin.EvState { Id = "istif", P = new Baskin.Pt(1, 1), Q = new Baskin.Pt(4, 1) };
+            Assert.AreEqual(RaidTileMask.AxisEW, RaidTileMask.RailAxis(B), "olay durumu varsa P–Q");
+            // Konteynerin kart başlığı "Konteyner"; kit alt satırı yinelemez, istifsiz raf duvarı olayın adını alır
+            var kit = RaidKitText.KitIds.First(k => k != RaidKitText.Default);
+            Assert.IsNull(RaidKitText.Subtitle(B, 1, 1, kit));
+            B.Ev = null;
+            B.Room = null;
+            Assert.AreEqual(Loc.T(Baskin.RegionEvents["raf"].Name), RaidKitText.Subtitle(B, 1, 1, kit));
         }
 
         [Test]

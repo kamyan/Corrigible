@@ -89,13 +89,28 @@ namespace Corrigible.Tests
                     FacilityKit.ResolveRaid(sim, true);
                     if (sim.S.Ending == null) Close(sim);
                 }
-                if (sim.S.Ending == null)
+                if (sim.S.Ending == null && !sim.AllRegionsFree)
                 {
                     Assert.IsNotEmpty(sim.LiberationFrontier);
                     Assert.IsTrue(sim.SelectLiberationRegion(sim.LiberationFrontier.First()).Ok);
                 }
             }
+            // Mars finali: 12/12 oyunu bitirmez; son şalter finali açar, çekirdek Mars'ın üçüncü kanadında düşer
+            Assert.IsNull(sim.S.Ending);
+            Assert.IsTrue(sim.AllRegionsFree);
+            FacilityKit.ChooseReward(sim);
+            var pulled = sim.PullLastSwitch();
+            Assert.IsTrue(pulled.Ok, pulled.Msg);
+            while (sim.S.Ending == null)
+            {
+                var wing = sim.NextLiberationSector(GameData.MarsId);
+                var launched = sim.StartLiberationRaid(wing.Id);
+                Assert.IsTrue(launched.Ok, launched.Msg);
+                FacilityKit.ResolveRaid(sim, true);
+                if (sim.S.Ending == null) Close(sim);
+            }
             Assert.AreEqual("silme", sim.S.Ending);
+            Assert.AreEqual(3, sim.MarsWingsTaken);
             Assert.AreEqual(0, sim.Occupation);
             Assert.AreEqual(8, sim.Board.People.Count(p => p.Alive));
             Assert.Greater(sim.Shelter.Supplies, 0);

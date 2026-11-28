@@ -43,9 +43,9 @@ namespace Corrigible.Game
             foreach (var e in events)
             {
                 if (e.Type != SimEventType.End) continue;
-                // KOS aşama 6: çeşit ve ton son raporundan (eski oda yolunda null: yalnız kimlik)
+                // KOS aşama 6: ton son raporundan (eski oda yolunda null: yalnız kimlik)
                 var report = Sim.EndReport;
-                foreach (var id in Achievements.ForEnding(Sim.S.Ending, report?.SwitchKind, report?.Tone))
+                foreach (var id in Achievements.ForEnding(Sim.S.Ending, report?.Tone))
                     Platform.Current.UnlockAchievement(id);
                 SaveStore.Delete();
             }

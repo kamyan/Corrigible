@@ -10,14 +10,14 @@ namespace Corrigible.Desk.Bridge
     /// <summary>
     /// Son şalterin oda bağlantısı (KOS aşama 6; Docs/KABUL-OLAYLAR-VE-SONLAR-TASARIMI.md §4, §7). Arka duvardaki kapaklı şalter
     /// (<see cref="ShiftSwitch"/>, R19 kipi, <c>lastSwitch</c> açıları) iki adımla çekilir: 1. tık kapağı kaldırır (kamera KLS pozuna
-    /// geçer, teleks çeşidi söyler), 2. tık kolu indirir; kilit yeniden sınanır ve ÇEKİLME EMRİ / TAHLİYE EMRİ kâğıdı masaya düşer.
+    /// geçer, teleks hattın bedelini söyler), 2. tık kolu indirir; kilit yeniden sınanır ve BAĞLANTI EMRİ kâğıdı masaya düşer.
     /// Onay kâğıttaki DAMGALA düğmesine fare tıkıdır (Enter bağlı değil: geri alınmaz karar); damga inince komut
-    /// <c>GameController.ExecuteBoardCommand(s =&gt; s.PullLastSwitch())</c> ile gider, başarılıysa ışıklar söner ve son raporu açılır.
+    /// <c>GameController.ExecuteBoardCommand(s =&gt; s.PullLastSwitch())</c> ile gider, başarılıysa ışıklar bir an söner ve teleks
+    /// Mars'tan son YZ'nin satırını basar (Mars finali, Docs/MARS-FINALI-TASARIMI.md §2).
     /// Damgadan önce Esc ya da sürüklemesiz sağ tık vazgeçer: kâğıt kalkar, kol yukarı, kapak kapanır, komut yazılmaz.
     /// <para>
-    /// Kilit (<see cref="LastSwitchViewBuilder.Lock"/>): harekât bitti, baskın, rehber sürüyor, belge açık, masa meşgul, Core'un gerekçesi
-    /// (5. vardiyadan önce). Kilitliyken KİLİTLİ bandı görünür, lamba söner, tık yalnız titretir. Plaka ve üzerine gelme satırı
-    /// çekilirse gelecek çeşidi (<see cref="Simulation.LastSwitchReasons"/>) önceden söyler. Simülasyonu yalnız okur; tek komutu
+    /// Kilit (<see cref="LastSwitchViewBuilder.Lock"/>): harekât bitti, baskın, final sürüyor, rehber sürüyor, belge açık, masa meşgul,
+    /// Core'un gerekçesi (on iki bölge özgür değil). Kilitliyken KİLİTLİ bandı görünür, lamba söner, tık yalnız titretir. Simülasyonu yalnız okur; tek komutu
     /// <c>last_switch</c>. Kâğıdın ve kolun durumu kayda girmez (kayıttan devamda kol yukarıda, kâğıt kapalı).
     /// </para>
     /// </summary>
@@ -28,7 +28,7 @@ namespace Corrigible.Desk.Bridge
         [SerializeField] SiginakCameraRig rig;
         [SerializeField] ShiftSwitch lastSwitch;
         [SerializeField] LastSwitchPlate plate;
-        [Tooltip("ÇEKİLME / TAHLİYE EMRİ: emir belgesinin dosyasız kopyası (SiginakHud/Withdrawal order).")]
+        [Tooltip("BAĞLANTI EMRİ: emir belgesinin dosyasız kopyası (SiginakHud/Withdrawal order).")]
         [SerializeField] BriefingView order;
         [SerializeField] TelexFeed telex;
         [Header("Kilit kaynakları")]
@@ -130,8 +130,8 @@ namespace Corrigible.Desk.Bridge
         void ShowPlate(Simulation sim)
         {
             if (plate == null) return;
-            var (vPlate, vLine, evac) = sim?.Board != null ? LastSwitchViewBuilder.Variant(sim) : (null, null, false);
-            plate.Show(lastSwitch.Phase, lastSwitch.LockPlate, lastSwitch.LockLine, vPlate, vLine, evac);
+            var (vPlate, vLine, alarm) = sim?.Board != null ? LastSwitchViewBuilder.Variant(sim) : (null, null, false);
+            plate.Show(lastSwitch.Phase, lastSwitch.LockPlate, lastSwitch.LockLine, vPlate, vLine, alarm);
         }
 
         // ------------------------------------------------------------------ şalter
@@ -141,13 +141,12 @@ namespace Corrigible.Desk.Bridge
             var sim = Sim;
             if (sim == null) return;
             if (rig != null) rig.Focus(SiginakPose.LastSwitch);
-            var reasons = sim.LastSwitchReasons();
-            Post(LastSwitchViewBuilder.SwitchName, reasons.Count == 0
-                ? Loc.T("çekilirse ÇEKİLME: düzenli çekilme, yenilgi sayılmaz.")
-                : Loc.F("çekilirse TAHLİYE: {0}. Yenilgi sayılır.", LastSwitchViewBuilder.ReasonList(sim, reasons)), TelexKind.Info);
+            Post(LastSwitchViewBuilder.SwitchName, LastSwitchViewBuilder.FinalExposureRises(sim)
+                ? Loc.F("çekilirse son hat açılır: her vardiya İFŞA {0} artar. Geri alınmaz.", sim.B.finalExposurePerShift)
+                : Loc.T("çekilirse son hat açılır. Geri alınmaz."), TelexKind.Info);
         }
 
-        /// <summary>Mühürlüyken tık: titremenin yanında teleks nedeni söyler ("SON ŞALTER · Son şalter 5. vardiyadan önce çekilemez.").</summary>
+        /// <summary>Mühürlüyken tık: titremenin yanında teleks nedeni söyler ("SON ŞALTER · Şalter mühürlü: on iki bölge özgür olunca açılır (7/12).").</summary>
         void Denied()
         {
             string why = lastSwitch != null ? lastSwitch.LockLine : null;
@@ -206,6 +205,9 @@ namespace Corrigible.Desk.Bridge
                 Sfx.Play(Cue.PowerDown);
                 if (order != null) order.Hide();
                 step = Step.Idle;
+                if (lastSwitch != null) lastSwitch.SetAwaitingReceipt(false);
+                // Mars finali: hattın öbür ucundan son YZ'nin satırı
+                Post(MarsText.TelexStatus, MarsText.WakeLine, TelexKind.Alarm);
                 return;
             }
             Post(Loc.T("YAPILAMADI"), r.Msg, TelexKind.Alarm);

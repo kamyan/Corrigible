@@ -38,10 +38,10 @@ namespace Corrigible.Desk.Bridge
         public static int ToneNamesMaxChars => Measure("finalReport.tone.namesMaxChars", 80);
 
         /// <summary>Core'un bugün yazdığı ifşa kaynakları (<c>ChangeExposure</c>); testler bunu Core'la karşılaştırır.</summary>
-        public static readonly string[] KnownExposureCauses = { "iz", "ikinci_iz", "sabotaj", "sorgula" };
+        public static readonly string[] KnownExposureCauses = { "iz", "ikinci_iz", "sabotaj", "sorgula", "mars" };
 
         /// <summary>
-        /// Raporun verisi; son yokken null. KOS aşama 6: sonuç (<see cref="FinalOutcome"/>), çekilme / tahliye damgası, ton satırı,
+        /// Raporun verisi; son yokken null. KOS aşama 6: sonuç (<see cref="FinalOutcome"/>), damga, ton satırı (Mars finali: zaferin başlığı Mars'a göre),
         /// ölçüt kutusu ve SİCİL sekmesi. Gizli bilgi (<c>EndReport</c>, <c>VictoryTone</c>) yalnız burada ve yalnız son varken okunur.
         /// </summary>
         public static FinalReportData Build(Simulation sim)
@@ -51,11 +51,9 @@ namespace Corrigible.Desk.Bridge
             var end = GameData.Ending(S.Ending);
             var r = sim.EndReport;
             bool won = S.Ending == "silme";
-            bool salter = S.Ending == "salter";
-            string kind = salter ? r?.SwitchKind ?? sim.Shelter?.SwitchKind : null;
-            bool evac = salter && kind == "tahliye";
-            var reasons = salter ? (r?.SwitchReasons ?? sim.Shelter?.SwitchReasons ?? new List<string>()) : new List<string>();
-            var outcome = won ? FinalOutcome.Won : salter && !evac ? FinalOutcome.Withdrawn : FinalOutcome.Lost;
+            // Mars finali: son şalter çekildiyse zafer Mars'ta geldi (eski oda yolunda 12/12)
+            bool mars = sim.MarsOpen;
+            var outcome = won ? FinalOutcome.Won : FinalOutcome.Lost;
             int shifts = S.Day + 1;
             var regions = S.Liberation.Regions;
             int free = regions.Count(x => x.Completed), sectors = regions.Sum(x => x.Sectors.Count), captured = regions.Sum(x => x.CapturedCount);
@@ -68,9 +66,8 @@ namespace Corrigible.Desk.Bridge
                 Head = Loc.T("KYGA · HAREKÂT SONU RAPORU"),
                 Number = Loc.F("SIĞINAK 07 · V.{0:000} · tek nüsha", shifts),
                 Outcome = outcome,
-                Stamp = outcome == FinalOutcome.Won ? Loc.T("KAZANILDI") : outcome == FinalOutcome.Withdrawn ? Loc.T("ÇEKİLDİ")
-                    : evac ? LastSwitchViewBuilder.EvacuatedStamp : Loc.T("KAYBEDİLDİ"),
-                Reason = ReasonStamp(S.Ending, r, evac, reasons, end),
+                Stamp = outcome == FinalOutcome.Won ? Loc.T("KAZANILDI") : Loc.T("KAYBEDİLDİ"),
+                Reason = ReasonStamp(S.Ending, r, end),
                 Shifts = shifts,
                 ChartTitle = Loc.T("İŞGAL ORANI"),
                 ChartRange = Loc.F("VARDİYA 1–{0}", shifts),
@@ -86,7 +83,7 @@ namespace Corrigible.Desk.Bridge
                     d.Sub = end.Text;
                     break;
                 case "silme":
-                    d.Headline = Loc.F("Bütün bölgeler özgür. YZ'nin son sunucusu {0}. vardiyada düştü.", shifts);
+                    d.Headline = mars ? Loc.T("Hat kesildi. Mars susuyor.") : Loc.F("Bütün bölgeler özgür. YZ'nin son sunucusu {0}. vardiyada düştü.", shifts);
                     d.Sub = Loc.T("AĞA BAĞLANMA · ANALOG KAL");
                     d.SubIsMotto = true;
                     break;
@@ -106,12 +103,6 @@ namespace Corrigible.Desk.Bridge
                     d.Headline = Loc.F("Sığınak 07 {0}. vardiyada boşaldı: kalanlar onu ayakta tutamadı.", shifts);
                     d.Sub = end.Text;
                     break;
-                case "salter":
-                    d.Headline = evac
-                        ? Loc.F("Son şalter {0}. vardiyada indi; Sığınak 07 tahliye edildi.", shifts)
-                        : Loc.F("Son şalter {0}. vardiyada indi; Sığınak 07 düzenli çekildi.", shifts);
-                    d.Sub = evac ? EvacuationText(reasons) : end.Text;
-                    break;
                 default:
                     d.Headline = Loc.F("Sığınak 07'nin yeri {0}. vardiyada YZ'ye sızdı.", shifts);
                     d.Sub = end.Text;
@@ -129,7 +120,7 @@ namespace Corrigible.Desk.Bridge
             d.Indicators.Add(new FinalIndicator
             {
                 Label = Loc.T("SIĞINAK NÜFUSU"), Value = population.ToString(),
-                Sub = won ? Loc.T("kişi") : salter ? Loc.T("kişi çıktı") : Loc.T("kişi kaldı"),
+                Sub = won ? Loc.T("kişi") : Loc.T("kişi kaldı"),
                 Tone = outcome == FinalOutcome.Lost ? OperationTone.Alert : OperationTone.Plain,
             });
 
@@ -139,7 +130,7 @@ namespace Corrigible.Desk.Bridge
                 if (h.Day >= 1 && h.Day < shifts && h.Day > d.Points[d.Points.Count - 1].x) d.Points.Add(new Vector2(h.Day, (float)h.Real));
             d.Points.Add(new Vector2(shifts, (float)now));
 
-            var moments = Moments(sim, won, evac, reasons);
+            var moments = Moments(sim, won);
             for (int i = 0; i < moments.Count; i++)
             {
                 var m = moments[i];
@@ -152,8 +143,8 @@ namespace Corrigible.Desk.Bridge
 
             if (r != null)
             {
-                d.ToneLine = ToneLine(sim, r, evac, reasons);
-                Criteria(sim, r, d, evac, reasons);
+                d.ToneLine = ToneLine(sim, r);
+                Criteria(sim, r, d);
                 d.Record = Record(sim, r);
                 d.MainTab = Loc.T("HAREKÂT");
                 d.RecordTab = Loc.T("SİCİL");
@@ -163,7 +154,7 @@ namespace Corrigible.Desk.Bridge
 
         // ---------------------------------------------------------------- damga ve metin (KOS aşama 6)
 
-        static string ReasonStamp(string ending, EndReport r, bool evac, List<string> reasons, EndingDef end)
+        static string ReasonStamp(string ending, EndReport r, EndingDef end)
         {
             switch (ending)
             {
@@ -177,28 +168,12 @@ namespace Corrigible.Desk.Bridge
                     };
                 case "dusus": return Loc.T("SIĞINAK DÜŞTÜ");
                 case "terk": return Loc.T("SIĞINAK BOŞALDI");
-                case "salter":
-                    if (!evac) return Loc.T("ÇEKİLME");
-                    return LastSwitchViewBuilder.ReasonStamp(reasons.Count > 0 ? reasons[0] : null);
                 default: return DeskText.Upper(end.Title);
             }
         }
 
-        /// <summary>Tahliyenin ikinci satırı: "çekilme emri" değil, tahliye emri; sondaki yan cümle ilk nedene göre.</summary>
-        static string EvacuationText(List<string> reasons)
-        {
-            string first = reasons.Count > 0 ? reasons[0] : "konum";
-            return first switch
-            {
-                "kadro" => Loc.T("Şalter indi, tahliye emri damgalandı. Sığınak 07 karardı; eksik kalan kadro karanlığa yürüdü."),
-                "aclik" => Loc.T("Şalter indi, tahliye emri damgalandı. Sığınak 07 karardı; aç kalanlar karanlığa yürüdü."),
-                "guven" => Loc.T("Şalter indi, tahliye emri damgalandı. Sığınak 07 karardı; çıkanlar sırtını dönmüş bir halkın arasından karanlığa yürüdü."),
-                _ => Loc.T("Şalter indi, tahliye emri damgalandı. Sığınak 07 karardı; çıkanlar konumu çözülmüş sığınaktan karanlığa yürüdü."),
-            };
-        }
-
         /// <summary>Ton satırı: sonun gerekçesi sayılarla (tonun keyfî görünmemesi için ölçüt kutusuyla birlikte).</summary>
-        static string ToneLine(Simulation sim, EndReport r, bool evac, List<string> reasons)
+        static string ToneLine(Simulation sim, EndReport r)
         {
             switch (r.Ending)
             {
@@ -208,7 +183,8 @@ namespace Corrigible.Desk.Bridge
                         // Core'un golge ölçütüyle aynı küme: içeride, izi görmezden gelinmiş ortaya çıkmamış sızmacı
                         int minIgnored = Math.Max(1, sim.B.victoryShadowIgnoredTraces);
                         var listening = r.Hidden.Where(h => h.Where == "icerde" && h.IgnoredTraces >= minIgnored).Select(h => h.Name).ToList();
-                        return Loc.F("Son sunucu düştü. İçeride {0} hâlâ dinliyordu.", Names(listening, ToneNamesMaxChars));
+                        return r.SwitchShift >= 0 ? Loc.F("Çekirdek düştü. İçeride {0} hâlâ dinliyordu.", Names(listening, ToneNamesMaxChars))
+                            : Loc.F("Son sunucu düştü. İçeride {0} hâlâ dinliyordu.", Names(listening, ToneNamesMaxChars));
                     }
                     if (r.Tone == "temiz")
                     {
@@ -238,17 +214,13 @@ namespace Corrigible.Desk.Bridge
                 case "terk":
                     return Loc.F("Açlıktan ayrılan {0} · kalan {1} · sığınak eksik {2}/{3}.", r.Deserted, r.Survivors.Count,
                         sim.Shelter.UnderstaffedStreak, sim.B.abandonUnderstaffedShifts);
-                case "salter":
-                    return evac
-                        ? Loc.F("Neden: {0}.", LastSwitchViewBuilder.ReasonList(sim, reasons))
-                        : Loc.F("Kurtarılan {0} kişi · {1} özgür bölge bırakıldı.", r.Survivors.Count, r.RegionsFree);
                 default:
                     return null;
             }
         }
 
-        /// <summary>Ölçüt kutusu: zaferde ton ölçütleri, şalterde çeşit, düşüş ve terkte neden (değer, sınır, hüküm).</summary>
-        static void Criteria(Simulation sim, EndReport r, FinalReportData d, bool evac, List<string> reasons)
+        /// <summary>Ölçüt kutusu: zaferde ton ölçütleri (Mars finalinde İFŞA şalterin çekildiği andaki), düşüş ve terkte neden (değer, sınır, hüküm).</summary>
+        static void Criteria(Simulation sim, EndReport r, FinalReportData d)
         {
             FinalCriterionRow Row(string label, string value, string limit, bool? met)
                 => new FinalCriterionRow { Label = label, Value = value, Limit = limit, Met = met, Verdict = met == null ? null : met.Value ? Loc.T("TUTTU") : Loc.T("TUTMADI") };
@@ -265,31 +237,12 @@ namespace Corrigible.Desk.Bridge
                             case "golge": d.Criteria.Add(Row(Loc.T("Gölge: izi görmezden gelinen sızmacı içeride"), v, Loc.F("en çok {0}", l), c.Met)); break;
                             case "olum": d.Criteria.Add(Row(Loc.T("Ölüm"), v, Loc.F("en çok {0}", l), c.Met)); break;
                             case "aclik": d.Criteria.Add(Row(Loc.T("Açlıktan ayrılan"), v, Loc.F("en çok {0}", l), c.Met)); break;
-                            case "ifsa": d.Criteria.Add(Row(Loc.T("İfşa"), v, Loc.F("en çok {0}", l), c.Met)); break;
+                            case "ifsa": d.Criteria.Add(Row(r.SwitchShift >= 0 ? Loc.T("İfşa (şalter çekilirken)") : Loc.T("İfşa"), v, Loc.F("en çok {0}", l), c.Met)); break;
                             case "guven": d.Criteria.Add(Row(Loc.T("En düşük güven"), v, Loc.F("en az {0}", l), c.Met)); break;
                         }
                     }
                     d.CriteriaRule = Loc.T("İlki tutmazsa gölgeli; hepsi tutarsa temiz; değilse bedelli.");
                     break;
-                case "salter":
-                {
-                    d.CriteriaTitle = Loc.T("ÇEŞİT");
-                    FinalCriterionRow Reason(string id, string label, string value, string limit)
-                    {
-                        bool hit = reasons.Contains(id);
-                        return new FinalCriterionRow { Label = label, Value = value, Limit = limit, Alert = hit, Verdict = hit ? Loc.T("TAHLİYE NEDENİ") : null };
-                    }
-                    // Evet/hayır ve işliyor/işlemiyor Core'un çekimde yazdığı nedenlerden (SwitchReasons); sayılar son anın durumundan (son
-                    // komutundan sonra komut yok; bağ KosFinalReportTests.Switch_LiveReadersAgreeWithRecordedReasons'ta kilitli)
-                    d.Criteria.Add(Reason("konum", Loc.T("Konum çözülmüş müydü"), reasons.Contains("konum") ? Loc.T("evet") : Loc.T("hayır"), null));
-                    d.Criteria.Add(Reason("kadro", Loc.T("Sığınak eksik sayacı"),
-                        reasons.Contains("kadro") ? Loc.F("işliyor {0}/{1}", sim.UnderstaffedAtClose, sim.B.abandonUnderstaffedShifts) : Loc.T("işlemiyor"), null));
-                    d.Criteria.Add(Reason("aclik", Loc.T("Açlıktan ayrılma"),
-                        reasons.Contains("aclik") ? Loc.F("sürüyor · aç {0}/{1}", sim.Shelter.HungryStreak, sim.B.desertStreak) : Loc.T("yok"), null));
-                    d.Criteria.Add(Reason("guven", Loc.T("Güven"), DeskFormat.Int(sim.S.Trust), Loc.F("tahliye sınırı < {0}", sim.B.evacuationTrustBelow)));
-                    d.CriteriaRule = Loc.T("Bunlardan biri tutarsa tahliye, yenilgi sayılır; hiçbiri tutmazsa düzenli çekilme.");
-                    break;
-                }
                 case "dusus":
                 {
                     d.CriteriaTitle = Loc.T("NEDEN");
@@ -317,7 +270,6 @@ namespace Corrigible.Desk.Bridge
             // SIĞINAK
             string keptLabel = r.Ending switch
             {
-                "salter" => Loc.T("Kurtarılanlar"),
                 "dusus" => Loc.T("İçeride kalanlar"),
                 _ => Loc.T("Kalanlar"),
             };
@@ -328,17 +280,7 @@ namespace Corrigible.Desk.Bridge
                 Loc.F("Ayrılanlar ({0}): {1}", r.Deserters.Count, Names(r.Deserters.Select(p => p.Where == "aclik"
                     ? Loc.F("{0} ({1}, açlık)", p.Name, Code(p.Shift)) : Loc.F("{0} (bırakıldı)", p.Name)).ToList(), RecordNamesMaxChars)),
             };
-            bool alert = false;
-            if (r.Ending == "salter")
-            {
-                var carried = r.Survivors.Where(p => p.Infiltrator).Select(p => p.Name).ToList();
-                if (carried.Count > 0)
-                {
-                    shelter.Add(Loc.F("Kurtarılanlar arasında ortaya çıkmamış sızmacı vardı: {0}.", Names(carried, ToneNamesMaxChars)));
-                    alert = true;
-                }
-            }
-            list.Add(new FinalSection { Title = Loc.T("SIĞINAK"), Body = string.Join("\n", shelter), Alert = alert });
+            list.Add(new FinalSection { Title = Loc.T("SIĞINAK"), Body = string.Join("\n", shelter), Alert = false });
 
             // KAPI
             var door = new List<string>
@@ -386,6 +328,7 @@ namespace Corrigible.Desk.Bridge
             "ikinci_iz" => Loc.T("görmezden gelinen ikinci iz"),
             "sabotaj" => Loc.T("sabotaj"),
             "sorgula" => Loc.T("sorgu"),
+            "mars" => Loc.T("açık hat (final)"),
             _ => Loc.T("başka kaynak"),
         };
 
@@ -428,7 +371,7 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>Kırılma anları: zorunlular (ilk özgür bölge, kaybın nedeni, son olay), kalan yerlere karşı saldırılar, sonra öteki özgür bölgeler.</summary>
-        static List<Candidate> Moments(Simulation sim, bool won, bool evac, List<string> reasons)
+        static List<Candidate> Moments(Simulation sim, bool won)
         {
             var S = sim.S;
             var freed = S.RaidLog.Where(l => l.Success && l.LiberationReward?.RegionCompleted == true).ToList();
@@ -444,20 +387,24 @@ namespace Corrigible.Desk.Bridge
             if (S.Ending == "silme" && freed.Count > 0)
             {
                 var last = freed[freed.Count - 1];
-                final = new Candidate { Day = last.Day, Order = 3, Text = Loc.F("{0} özgür, son sunucu düştü", Name(sim, last.Region)), Final = true };
+                // Mars finali: çekirdek Mars'ın üçüncü kanadında düştü
+                string text = last.Region == GameData.MarsId ? Loc.F("{0}'ın çekirdeği düştü · Mars susuyor", Name(sim, last.Region))
+                    : Loc.F("{0} özgür, son sunucu düştü", Name(sim, last.Region));
+                final = new Candidate { Day = last.Day, Order = 3, Text = text, Final = true };
+                // Mars finali: şalterin çekildiği vardiya zorunlu kırılma anı
+                if (sim.MarsOpen && sim.Shelter != null && sim.Shelter.SwitchShift >= 0)
+                    must.Add(new Candidate { Day = sim.Shelter.SwitchShift, Order = 2, Text = Loc.F("Son şalter çekildi · {0} uyandı", GameData.Mars.Ai) });
             }
             else if (S.Ending == "dagilma") final = new Candidate { Day = S.Day, Order = 3, Text = Loc.T("Güven 0 · sığınak dağıldı"), Final = true };
-            else if (S.Ending == "dusus" || S.Ending == "terk" || S.Ending == "salter")
+            else if (S.Ending == "dusus" || S.Ending == "terk")
             {
                 // KOS aşama 6: sığınağın sonları kendi son anlarını ve zorunlu ek anlarını yazar (günlük public)
-                string text = S.Ending == "dusus" ? Loc.T("Konum çözüldü · Sığınak 07 düştü")
-                    : S.Ending == "terk" ? Loc.T("Sığınak boşaldı")
-                    : evac ? Loc.T("Son şalter · tahliye") : Loc.T("Son şalter · çekilme");
+                string text = S.Ending == "dusus" ? Loc.T("Konum çözüldü · Sığınak 07 düştü") : Loc.T("Sığınak boşaldı");
                 final = new Candidate { Day = S.Day, Order = 3, Text = text, Final = true };
                 var log = sim.ShelterEvents?.Log;
                 if (log != null)
                 {
-                    if (S.Ending == "dusus" || evac && reasons.Contains("konum"))
+                    if (S.Ending == "dusus")
                     {
                         var warn = log.LastOrDefault(x => x.Kind == "konum");
                         if (warn != null) must.Add(new Candidate { Day = warn.Shift, Order = 2, Text = Loc.T("KONUM ÇÖZÜLDÜ uyarısı") });

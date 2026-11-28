@@ -37,11 +37,11 @@ namespace Corrigible.Desk.Bridge
 
         void Closed() => rig.Locked = false;
 
-        /// <summary>Damga sesi: kazanınca uzun zil, kayıpta boğuk "tak", düzenli çekilmede daha hafif "tak" (KOS aşama 6).</summary>
+        /// <summary>Damga sesi: kazanınca uzun zil, kayıpta boğuk "tak" (KOS aşama 6).</summary>
         static void Stamped(FinalOutcome outcome)
         {
             if (outcome == FinalOutcome.Won) Sfx.Play(Cue.FinalBell, 0.9f);
-            else Sfx.Play(Cue.StampHeavy, outcome == FinalOutcome.Withdrawn ? 0.7f : 0.9f);
+            else Sfx.Play(Cue.StampHeavy, 0.9f);
         }
 
         /// <summary>Tab ya da ←/→: alt yarıda HAREKÂT ↔ SİCİL (KOS aşama 6).</summary>

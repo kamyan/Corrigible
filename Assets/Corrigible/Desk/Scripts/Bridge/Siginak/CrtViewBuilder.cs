@@ -105,6 +105,8 @@ namespace Corrigible.Desk.Bridge
             if (d.State != CrtState.Live && d.State != CrtState.Establishing && FacilityDefenseText.CrtHint(sim) is string siege) d.Hint = siege;
             // Tesis aşama 9 (K28): bekleyen sunucu ödülü (durum yayının durumudur, DİNLEMEDE kalır); ipucu kâğıdın yerini gösterir (kapıdan gelir, bırakılınca EVRAK'a iner)
             if (FacilityRewardText.Pending(sim) && d.State != CrtState.Live && d.State != CrtState.Establishing) d.Hint = Loc.T("SUNUCU ÖDÜLÜ BEKLİYOR · KAPI ÇEKMECESİ");
+            // Mars finali: ipucu yoksa yörünge hattı ve kanat
+            if (string.IsNullOrEmpty(d.Hint) && d.State != CrtState.Live && d.State != CrtState.Establishing && MarsText.CrtHint(sim) is string mars) d.Hint = mars;
             return d;
         }
 

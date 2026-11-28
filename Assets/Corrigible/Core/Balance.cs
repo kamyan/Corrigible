@@ -270,10 +270,12 @@ namespace Corrigible.Core
         public int facilityFlameRange = 2, facilityFlameDamage = 1;
         public int facilityRamRange = 3, facilityRamPush = 2;
         public int facilityAnchorRange = 4, facilityAnchorPull = 2;
+        /// <summary>Mars finali (Docs/MARS-FINALI-TASARIMI.md §5): İtki dronunun menzili (hattındaki ilk birimi bir kare iter).</summary>
+        public int facilityThrustRange = 4;
         public int facilityFrostRange = 3, facilityFrostTurns = 2;
         public int facilitySealHp = 3, facilityBuildDamage = 1;
         /// <summary>Sahadaki sızmacının alt bayrağı (tesis aşama 17; kayıt 21'den beri varsayılan açık): ekipteki sızmacı baskında döner,
-        /// saha kararı (sabotaj olayı) açılır, tesis izi "f10" (sürüm 10; önce "f9"). false: saha kapalı (tesis izi "f8s10", önce "f8"; aşama 13–15 ölçüm kilitleri bunu BAL
+        /// saha kararı (sabotaj olayı) açılır, tesis izi "f15" (sürüm 15; önce "f14", "f13", "f12", "f11", "f10", "f9"). false: saha kapalı (tesis izi "f8s15", önce "f8s14", "f8s13", "f8s12", "f8s11", "f8s10", "f8"; aşama 13–15 ölçüm kilitleri bunu BAL
         /// ile verir).</summary>
         public bool infiltratorFieldEnabled = true;
         public int infiltratorTellMaxDelay = 4, infiltratorTurn = 2;
@@ -288,6 +290,33 @@ namespace Corrigible.Core
         public bool facilityKatar = true;
         /// <summary>Yalpa'nın alt bayrağı: oc tesiste Yalpa (2., 4., 6. tur sonunda yatış). false: hidrolik yağ (aşama 11).</summary>
         public bool facilityYalpa = true;
+        /// <summary>Robot kolun alt bayrağı (bina şartları ilk aşama, KAPI-BELGELERI §B.9): cn tesiste robot kol (kol her tur sonunda önündeki
+        /// kareye vurur ve çeyrek döner; darbe dönüşü değiştirmez). false: kaynak kolu (sürüm 10).</summary>
+        public bool facilityRobotArm = true;
+        /// <summary>Yürüyen yolun alt bayrağı (§B.9): sea tesiste (havalimanı terminali) yürüyen yol (okun yönüne atılan adım sayılmaz).
+        /// false: süzgeç (3. ve 6. tur; sürüm 10).</summary>
+        public bool facilityWalkway = true;
+        /// <summary>Asansörün alt bayrağı (§B.9 ikinci aşama): in tesiste (gökdelen) kabin çift turlarda içindekini öbür durağa taşır.
+        /// false: vardiya turnikeleri.</summary>
+        public bool facilityCabin = true;
+        /// <summary>Varilin alt bayrağı (§B.9 ikinci aşama): me tesiste darbe alan varil bir tur sonra patlar, dört yanına 1 hasar. false:
+        /// yanıcı gaz.</summary>
+        public bool facilityBarrel = true;
+        /// <summary>Döküm oluğunun alt bayrağı (§B.9 üçüncü aşama): af tesiste (bakır izabe) tur sonunda olukta duran birim 1 hasar alır.
+        /// false: çatlak tavan.</summary>
+        public bool facilityTrough = true;
+        /// <summary>Su basmış bölmenin alt bayrağı (§B.9 üçüncü aşama): eeu tesiste (denizaltı) suda duran eylem yapamaz. false: kayar
+        /// arşiv rafı.</summary>
+        public bool facilityFlood = true;
+        /// <summary>Kerestenin alt bayrağı (§B.9 dördüncü aşama): sa tesiste (kereste fabrikası) atış, alev ya da patlama değen yığın bir
+        /// tur sonra yanar. false: basınçlı tüp.</summary>
+        public bool facilityLumber = true;
+        /// <summary>Soğuk koridorun alt bayrağı (§B.9 dördüncü aşama): ru tesiste (kutup veri merkezi) soğuk koridorda duran birim aldığı
+        /// darbeden 1 fazla hasar alır (tavan: oyuncu turu + makine evresinde bir kez). false: kriyo soğutma hattı.</summary>
+        public bool facilityColdAisle = true;
+        /// <summary>İstifin alt bayrağı (§B.9 beşinci aşama): jk tesiste (konteyner limanı) vinç çift turların sonunda konteyneri öbür
+        /// işaretli yere taşır; iniş yerindeki 1 hasar alır ve itilir. false: şebeke faz değişimi.</summary>
+        public bool facilityStack = true;
         /// <summary>
         /// Madenci ve Sis uzmanı kadroya atölyenin bu seviyesinde katılır (0: baştan). Atölye seviyesi düşmez; katılan ayrılmaz.
         /// Erken baskınlar T + E + A ile ölçüldü; dinamit ve sis haritanın yeni çözümlerini kademeyle açar.
@@ -524,10 +553,9 @@ namespace Corrigible.Core
         /// <summary>terk: ayrılma yaşanmış sığınakta, kapıda acil grup varken canlı sayısı acil eşiğinin altında kapanan üst üste
         /// vardiya. Sıfır: terk kapalı.</summary>
         public int abandonUnderstaffedShifts = 3;
-        /// <summary>Son şalterin en erken vardiyası (VARDİYA sayacı, gün + 1).</summary>
-        public int lastSwitchMinShift = 5;
-        /// <summary>Güven bunun altındayken çekilen şalter tahliye sayılır.</summary>
-        public int evacuationTrustBelow = 2;
+        /// <summary>Mars finali (Docs/MARS-FINALI-TASARIMI.md): final açıkken her vardiya kapanışında İFŞA'nın artışı ("AĞA BAĞLANMA"
+        /// çiğnendi). Son şalter on iki bölge özgür olunca açılır (eski <c>lastSwitchMinShift</c> ve <c>evacuationTrustBelow</c> kalktı).</summary>
+        public int finalExposurePerShift = 1;
         /// <summary>Temiz zafer: ölüm sınırının tabanı (harekât uzunluğuyla büyür, bkz. <see cref="victoryCleanDeathShifts"/>), ifşa en çok,
         /// harekât boyunca en düşük güven en az.</summary>
         public int victoryCleanMaxDeaths = 0;

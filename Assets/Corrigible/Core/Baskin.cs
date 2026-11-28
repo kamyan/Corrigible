@@ -64,7 +64,7 @@ namespace Corrigible.Core
             ["cogalt"] = new UnitType { Id = "cogalt", Side = 'e', Name = Loc.N("Çoğaltıcı"), Short = "Ç", Hp = 2, Move = 2, Kinds = new[] { "clone" },
                 Desc = Loc.N("Yanındaki boş kareye yeni bir dron uyandırır.") },
             ["alev"] = new UnitType { Id = "alev", Side = 'e', Name = Loc.N("Alev robotu"), Short = "A", Hp = 2, Move = 2,
-                Kinds = new[] { "flame" }, Desc = Loc.N("Önündeki kareleri yakar. Alev, basınçlı tüpü tetikler.") },
+                Kinds = new[] { "flame" }, Desc = Loc.N("Önündeki kareleri yakar; alev nesnede kesilmez. Tüpü ve kereste yığınını tutuşturur.") },
             ["muhur"] = new UnitType { Id = "muhur", Side = 'e', Name = Loc.N("Mühürleyici"), Short = "Ü", Hp = 2, Move = 2,
                 Kinds = new[] { "seal" }, Desc = Loc.N("Bitişik zemine kırılabilir kalas kurar. Geçişleri kapatamaz.") },
             ["tampon"] = new UnitType { Id = "tampon", Side = 'e', Name = Loc.N("Tampon"), Short = "T", Hp = 2, Move = 2,
@@ -75,6 +75,9 @@ namespace Corrigible.Core
                 Kinds = new[] { "frost" }, Desc = Loc.N("Buzlu alana giren birimin yürüyüşü orada biter.") },
             ["capa"] = new UnitType { Id = "capa", Side = 'e', Name = Loc.N("Çapa robotu"), Short = "Ç", Hp = 2, Move = 2, Ranged = true,
                 Kinds = new[] { "pull" }, Desc = Loc.N("Hattındaki ilk birimi kendine çeker. Platform yatınca kaymaz.") },
+            // Mars finali (Docs/MARS-FINALI-TASARIMI.md §5): son YZ'nin imza makinesi
+            ["itki"] = new UnitType { Id = "itki", Side = 'e', Name = Loc.N("İtki dronu"), Short = "İ", Hp = 2, Move = 2, Ranged = true,
+                Kinds = new[] { "thrust" }, Desc = Loc.N("Hattındaki ilk birimi bir kare iter. Ağırlıksızlıkta kendisi de geri teper.") },
             // Tesis aşama 8: ekibin uzman olmayan birimleri (Unit.Class ile; can ve yürüyüş MoveRules'tan yazılır). Aygıtlar yürümez.
             ["taret"] = new UnitType { Id = "taret", Side = 'p', Name = Loc.N("Yaylı taret"), Short = "R", Hp = 2, Move = 0 },
             ["yem"] = new UnitType { Id = "yem", Side = 'p', Name = Loc.N("Yürüyen yem"), Short = "Y", Hp = 2, Move = 0 },
@@ -116,7 +119,7 @@ namespace Corrigible.Core
             ["core"] = Loc.N("Çekirdek dolabı"), ["node"] = Loc.N("YZ düğüm dolabı"),
             ["civ"] = Loc.N("Sivil sunucu"), ["cool"] = Loc.N("Soğutma ünitesi"), ["spawner"] = Loc.N("Kopya dolabı"),
             // Bölge olaylarının nesneleri (Baskin.Events.cs)
-            ["enkaz"] = Loc.N("Enkaz yığını"), ["tup"] = Loc.N("Basınçlı tüp"), ["kol"] = Loc.N("Kaynak kolu"),
+            ["enkaz"] = Loc.N("Enkaz yığını"), ["tup"] = Loc.N("Basınçlı tüp"), ["varil"] = Loc.N("Akaryakıt varili"), ["kereste"] = Loc.N("Kereste yığını"), ["kol"] = Loc.N("Kaynak kolu"),
             // Tesis odalarının donanımları (giriş ve ara oda; Baskin.Rooms.cs)
             ["pano"] = Loc.N("Sigorta panosu"), ["anten"] = Loc.N("Çağrı anteni"), ["vana"] = Loc.N("Soğutma vanası"),
             // Tesis aşama 8: örme setinin engelleri ve aygıt hurdası (Baskin.Gear.cs)
@@ -141,9 +144,17 @@ namespace Corrigible.Core
             /// <summary>Sis bombası: bu turun makine evresinde nişanlı ateşi keser, evrenin sonunda dağılır.</summary>
             public bool Smoke;
             /// <summary>Bölge olaylarının kare bayrakları (Baskin.Events.cs): söndürme bulutu, yanıcı gaz, tavan çatlağı, hidrolik
-            /// yağ, arşiv rafının rayı. Phase: şebeke olayında kablonun fazı (1 A, 2 B; 0 faz yok).</summary>
+            /// yağ, arşiv rafının rayı (§B.9 istif'in iniş yerleri de; konteyner Shelf bayraklı duvar). Phase: şebeke olayında kablonun fazı (1 A, 2 B; 0 faz yok).</summary>
             public bool Cloud, Gas, Crack, Oil, Shelf;
             public int Phase;
+            /// <summary>Yürüyen yol (EDDY tesisi, §B.9 "yuruyenyol"): 0 bant yok, 1..4 okun yönü (<see cref="Dirs"/> dizini + 1).
+            /// Şart kurulumunda yazılır; örnek tahtada hep 0.</summary>
+            public int Belt;
+            /// <summary>Döküm oluğu (CAIRN tesisi, §B.9 "oluk"): olay adımında karede duran birim 1 hasar alır. Su basmış kare (QUORUM
+            /// tesisi, "bolme"): karede duran birim eylem yapamaz (<see cref="InFlood"/>). Soğuk koridor (BOREALIS tesisi, "koridor"): karede
+            /// duran birim darbeden 1 fazla hasar alır (<see cref="InCold"/>; tek kural yeri Hurt). Siper (Mars, "yorunge"): güneş fırtınası
+            /// siperde durana vurmaz (<see cref="EndStorm"/>). Şart kurulumunda yazılır; örnek tahtada hep false.</summary>
+            public bool Melt, Flood, Cold, Shelter;
             public int FrostUntil;
             /// <summary>Tesis odası: Door 1 batı girişi / giriş geçidi, 2 ileri geçit (ikisi de zemin); Vent menfez çiftinin numarası
             /// (zemin, 0 yok); Shutter ağır kepenk (T = "wall"; aşama 6'da kalkınca T = "floor", bayrak kalır). Bugünkü tahtada hep 0/false.</summary>
@@ -603,6 +614,18 @@ namespace Corrigible.Core
                 B.Ev.Hurt.Add(u.Id);
                 n = 1;
             }
+            // §B.9 soğuk koridor: fazla hasar olay hasarıdır, tavanı B.Ev.Hurt (liste EventEnd sonunda temizlenir): birim oyuncu turu ile
+            // makine evresi boyunca en çok 1 fazla alır. Buz ve plaka fazlayı da emer.
+            int baseN = n;
+            bool cold = false;
+            if (!B.InEvent && InCold(B, u.X, u.Y) && !B.Ev.Hurt.Contains(u.Id))
+            {
+                B.Ev.Hurt.Add(u.Id);
+                n += 1;
+                cold = true;
+                AddFx(B, new Fx { K = "brittle", X = u.X, Y = u.Y, Unit = u.Id });
+                Say(B, Loc.F("{0}: soğuk koridorda darbe 1 fazla.", UnitTypes[u.Type].Name), "sys");
+            }
             if (u.Ice > 0)
             {
                 // Buz kabuğu (kriyo hattı) hasarı plakadan önce karşılar
@@ -624,6 +647,12 @@ namespace Corrigible.Core
             u.Hp -= n;
             AddFx(B, new Fx { K = "dmg", X = u.X, Y = u.Y, N = n, Unit = u.Id });
             if (B.InEvent) { if (IsSpecialist(u)) B.EvDamageTeam += n; else if (u.Side == 'e') B.EvDamageMachines += n; }
+            else if (cold)
+            {
+                // Koridorun fazlası: plaka ya da buz önce fazlayı emmiş sayılır; sayaç yalnız gerçekten kaybedilen fazla canı yazar
+                int extra = Math.Max(0, n - baseN);
+                if (IsSpecialist(u)) B.EvDamageTeam += extra; else if (u.Side == 'e') B.EvDamageMachines += extra;
+            }
             if (u.Hp > 0) return;
             u.Dead = true; u.Hp = 0;
             // Tesis aşama 8: kırılan aygıt hurdaya döner, köpek tahtadan çekilir (gövde değildir); tutsak makine gibi devre dışı
@@ -708,27 +737,36 @@ namespace Corrigible.Core
         /// dışına itilen düşer (<see cref="FallOff"/>; o itme için "push" Fx'i yazılmaz); turnike, duvar ve tahta kenarı, nesne ve birim
         /// çarpması 1 hasar; sonra kablo ve yağ. <paramref name="slide"/> (aşama 12, Yalpa'nın yatışı, <see cref="EndTilt"/>): cıvatalı
         /// makine sessizce tutar (Fx ve telsiz yok), "push" yerine "slide" Fx'i (N: 0 çarptı, 1 kaydı) yazılır; kural öbür hâllerde aynı.
+        /// Mars (<see cref="Weightless"/>; <paramref name="drift"/> false değilse): birim çarpana dek süzülür (her adım bir "push" Fx'i);
+        /// itilen bu itmede en çok 1 hasar alır (yoldaki kablo vurduysa çarpma ona vurmaz; çarpılan birim yine 1 alır). Çekmeler
+        /// (Çapa) <paramref name="drift"/> = false ile çağırır.
         /// </summary>
-        static void Push(BState B, Unit u, int[] d, bool slide = false)
+        static void Push(BState B, Unit u, int[] d, bool slide = false, bool drift = true)
         {
             if (u.Dead) return;
             // Tesis aşama 10: cıvatalı ayaklı makine yerinden oynamaz (çarpma hasarı da yok); Yalpa'nın kaymasında sessizce tutar
             if (Bolted(B, u)) { if (!slide) BoltHold(B, u); return; }
-            int nx = u.X + d[0], ny = u.Y + d[1];
-            // Aşama 12: Katar'ın açık kenarı (kuzey ve güney; cıvatadan sonra, turnike ve duvardan önce)
-            if (!Inb(nx, ny) && IsOpenEdgeRow(B, ny)) { FallOff(B, u, d); return; }
-            var fx = new Fx { K = slide ? "slide" : "push", X = u.X, Y = u.Y, Dx = d[0], Dy = d[1], Unit = u.Id };
-            AddFx(B, fx);
-            // Turnike: ters yönde itilen kenara çarpar ve yerinde kalır (olay hasarı)
-            if (B.Ev != null && Inb(nx, ny) && !CanStep(B, u.X, u.Y, nx, ny)) { EventHurt(B, u, Loc.T("turnike")); return; }
-            if (!Inb(nx, ny) || CellAt(B, nx, ny).T == "wall") { Hurt(B, u, 1, Loc.T("duvara çarptı")); Struck(B, u.X, u.Y, nx, ny); return; }
-            if (CellAt(B, nx, ny).O != null) { Hurt(B, u, 1, IsBarrier(CellAt(B, nx, ny).O.K) ? Loc.T("engele çarptı") : Loc.T("dolaba çarptı")); HurtObj(B, nx, ny, 1); Struck(B, u.X, u.Y, nx, ny); return; }
-            var o = UnitAt(B, nx, ny);
-            if (o != null) { Hurt(B, u, 1, Loc.T("çarpışma")); Hurt(B, o, 1, Loc.T("çarpışma")); Struck(B, u.X, u.Y, nx, ny); return; }
-            u.X = nx; u.Y = ny;
-            if (slide) fx.N = 1;
-            CableHurt(B, u);
-            Slide(B, u, d);
+            bool zeroG = drift && Weightless(B), hurt = false;
+            for (int step = 0; step < N; step++)
+            {
+                int nx = u.X + d[0], ny = u.Y + d[1];
+                // Aşama 12: Katar'ın açık kenarı (kuzey ve güney; cıvatadan sonra, turnike ve duvardan önce)
+                if (!Inb(nx, ny) && IsOpenEdgeRow(B, ny)) { FallOff(B, u, d); return; }
+                var fx = new Fx { K = slide ? "slide" : "push", X = u.X, Y = u.Y, Dx = d[0], Dy = d[1], Unit = u.Id };
+                AddFx(B, fx);
+                // Turnike: ters yönde itilen kenara çarpar ve yerinde kalır (olay hasarı)
+                if (B.Ev != null && Inb(nx, ny) && !CanStep(B, u.X, u.Y, nx, ny)) { if (!hurt) EventHurt(B, u, Loc.T("turnike")); return; }
+                if (!Inb(nx, ny) || CellAt(B, nx, ny).T == "wall") { if (!hurt) Hurt(B, u, 1, Loc.T("duvara çarptı")); Struck(B, u.X, u.Y, nx, ny); return; }
+                if (CellAt(B, nx, ny).O != null) { if (!hurt) Hurt(B, u, 1, IsBarrier(CellAt(B, nx, ny).O.K) ? Loc.T("engele çarptı") : Loc.T("dolaba çarptı")); HurtObj(B, nx, ny, 1); Struck(B, u.X, u.Y, nx, ny); return; }
+                var o = UnitAt(B, nx, ny);
+                if (o != null) { if (!hurt) Hurt(B, u, 1, Loc.T("çarpışma")); Hurt(B, o, 1, Loc.T("çarpışma")); Struck(B, u.X, u.Y, nx, ny); return; }
+                u.X = nx; u.Y = ny;
+                if (slide) fx.N = 1;
+                if (!zeroG) { CableHurt(B, u); Slide(B, u, d); return; }
+                // Mars: süzülme sürer; kablo bir itmede bir kez vurur
+                if (!hurt && CellAt(B, u.X, u.Y).T == "cable") { hurt = true; CableHurt(B, u); }
+                if (u.Dead) return;
+            }
         }
 
         /// <summary>Yalnız testler: gerçek hasar yolu (buz, plaka, düşüş, yükün düşmesi).</summary>
@@ -809,6 +847,8 @@ namespace Corrigible.Core
         {
             var T = UnitTypes[u.Type];
             int move = (u.Side == 'p' && u.MoveRange > 0 ? u.MoveRange : T.Move) + (u.Side == 'e' ? B.EnemyMove : 0);
+            // §B.9: yürüyen yol odasında bant adımları bedava (0-1 BFS); öbür tahtalar aşağıdaki BFS'le bayt aynı
+            if (Is(B, "yuruyenyol")) return BeltWalk(B, u, move, null, null);
             var seen = new Dictionary<int, int> { [u.Y * N + u.X] = 0 };
             var q = new Queue<Pt>();
             q.Enqueue(new Pt(u.X, u.Y));
@@ -839,6 +879,8 @@ namespace Corrigible.Core
         public static List<Pt> Targets(BState B, Unit u)
         {
             var o = new List<Pt>();
+            // §B.9 su basmış bölme: suda duran eylem yapamaz
+            if (InFlood(B, u.X, u.Y)) return o;
             var ab = UnitTypes[u.Type].Ability;
             // Söndürme bulutu: buluta ve buluttan nişan alınmaz; bitişik nesneye iş (sabotaj) serbest
             bool clouded = InCloud(B, u.X, u.Y);
@@ -903,11 +945,12 @@ namespace Corrigible.Core
         const int SmokeRange = 4;
 
         /// <summary>Dinamit: bitişik duvar (hak kaldıysa), robot ya da sıradan nesne; hedef dolap, ikmal kasası ve dost uzman değil.
-        /// Tesis odasının ağır kepengi ve büyük sandığın nişi iki kişilik iştir, dinamitle açılmaz (örnek tahtada bayraklar hep false).</summary>
+        /// Tesis odasının ağır kepengi ve büyük sandığın nişi iki kişilik iştir, dinamitle açılmaz (örnek tahtada bayraklar hep false); §B.9 istif'in
+        /// konteyneri de yıkılmaz (savunmada da; <see cref="IsContainer"/>).</summary>
         static bool DynamiteTarget(BState B, Unit u, int x, int y)
         {
             var wc = CellAt(B, x, y);
-            if (wc.T == "wall") return u.Charges != 0 && !wc.Shutter && !wc.Crate && !wc.Double;
+            if (wc.T == "wall") return u.Charges != 0 && !wc.Shutter && !wc.Crate && !wc.Double && !IsContainer(B, x, y);
             var t = UnitAt(B, x, y);
             if (t != null) return t.Side == 'e';
             var o = CellAt(B, x, y).O;
@@ -947,7 +990,8 @@ namespace Corrigible.Core
                 MarkPulse(B, x, y);
                 int empDamage = 1 + ApplyPlanningEmpBoost(B, u);
                 AddFx(B, new Fx { K = "emp", X = x, Y = y });
-                Fire(B, x, y);
+                // Kereste (§B.9): EMP ateş sayılmaz; gazı yine tutuşturur
+                Fire(B, x, y, emp: true);
                 var o = CellAt(B, x, y).O;
                 if (o != null && IsTarget(o.K) && UnitAt(B, x, y) == null) AddFx(B, new Fx { K = "armor", X = x, Y = y });
                 // Tesis aşama 8: oyuncunun EMP'si aygıta işlemez (hasar ve itme yok)
@@ -996,6 +1040,8 @@ namespace Corrigible.Core
                 AddFx(B, new Fx { K = "dynamite", X = x, Y = y, Unit = u.Id });
                 var cell = CellAt(B, x, y);
                 if (cell.T != "wall") { DamageAt(B, x, y, 1, Loc.T("dinamit")); return; }
+                // §B.9 istif: konteyner dinamitle açılmaz (dönek Madenci'nin yeniden nişanı da)
+                if (IsContainer(B, x, y)) return;
                 if (u.Charges > 0) u.Charges--;
                 Breach(B, x, y, d, Loc.T("Madenci duvarı yıktı."));
             }
@@ -1034,7 +1080,7 @@ namespace Corrigible.Core
 
         /// <summary>Ekip birimi yürüyebilir / eylem yapabilir mi (aygıt hiçbirini yapamaz, aşama 8).</summary>
         public static bool CanMove(BState B, Unit u) => B.Phase == "player" && OnBoard(u) && u.Side == 'p' && !IsGadget(u) && !u.Moved && !u.Acted;
-        public static bool CanAct(BState B, Unit u) => B.Phase == "player" && OnBoard(u) && u.Side == 'p' && !IsGadget(u) && !u.Acted;
+        public static bool CanAct(BState B, Unit u) => B.Phase == "player" && OnBoard(u) && u.Side == 'p' && !IsGadget(u) && !u.Acted && !InFlood(B, u.X, u.Y);
         static Unit ById(BState B, int id) => B.Units.FirstOrDefault(v => v.Id == id);
 
         public static bool DoMove(BState B, int uid, int x, int y)
@@ -1145,7 +1191,8 @@ namespace Corrigible.Core
         // ---------- Düşman ----------
         /// <summary>Smoked: niyet sise kesildi (None ile birlikte; X, Y sisli kare). Cloud: söndürme bulutuna kesildi ya da
         /// makine buluttan nişan alamıyor.</summary>
-        sealed class ITarget { public int X, Y, K; public bool None, Smoked, Cloud; }
+        /// <summary>Flood: makine su basmış karede, niyeti söndü (§B.9 "bolme").</summary>
+        sealed class ITarget { public int X, Y, K; public bool None, Smoked, Cloud, Flood; }
 
         /// <summary>Kilitleyicinin ve havanın menzili.</summary>
         const int LockRange = 4, LobRange = 3;
@@ -1159,6 +1206,8 @@ namespace Corrigible.Core
         static ITarget IntentTarget(BState B, Unit e, string kind, int dir, int px, int py)
         {
             int dx = Dirs[dir][0], dy = Dirs[dir][1];
+            // §B.9 su basmış bölme: suda duran makine (ve sızmacı) eylem yapamaz; niyeti söner
+            if (InFlood(B, px, py)) return new ITarget { X = px, Y = py, K = 0, None = true, Flood = true };
             if (IsTurncoat(e) && e.Intent?.Kind == kind) return FieldTarget(B, e, dir);
             if (IsSignatureIntent(kind)) return SignatureTarget(B, e, kind, dir, px, py);
             if (kind == "shoot" || kind == "lock")
@@ -1316,7 +1365,7 @@ namespace Corrigible.Core
         /// </summary>
         static double Zone(BState B, Unit e, string kind, int dir, int px, int py, Dictionary<int, double> keys, HashSet<int> covered, double hit)
         {
-            if (keys.Count == 0 || hit < 0) return 0;
+            if (keys.Count == 0 || hit < 0 || InFlood(B, px, py)) return 0;
             double sum = 0;
             double Key(int x, int y) => Inb(x, y) && !covered.Contains(y * N + x) && keys.TryGetValue(y * N + x, out var w) ? w : 0;
             if (kind == "shoot" || kind == "lock")
@@ -1347,6 +1396,7 @@ namespace Corrigible.Core
         /// havanın hedefi, patlamanın çevresi.</summary>
         static IEnumerable<int> Covers(BState B, Unit e, string kind, int dir, int px, int py)
         {
+            if (InFlood(B, px, py)) yield break;
             if (kind == "shoot" || kind == "lock")
             {
                 int range = kind == "lock" ? LockRange : N;
@@ -1380,6 +1430,7 @@ namespace Corrigible.Core
             foreach (var pos in spots)
                 foreach (var kind in UnitTypes[e.Type].Kinds)
                 {
+                    if (InFlood(B, pos.X, pos.Y)) break;
                     if (kind == "blast")
                     {
                         if (BlastArea(pos.X, pos.Y).Any(a => UnitAt(B, a.X, a.Y) is Unit v && TeamLike(B, e, v))) return true;
@@ -1470,7 +1521,7 @@ namespace Corrigible.Core
                 {
                     var aim = IntentTarget(B, e, pk.kind, pk.dir, e.X, e.Y);
                     bool Civ(int x, int y) => Inb(x, y) && UnitAt(B, x, y) == null && CellAt(B, x, y).O?.K == "civ";
-                    civTaken = pk.kind == "blast" ? BlastArea(e.X, e.Y).Any(a => Civ(a.X, a.Y)) : aim != null && !aim.None && Civ(aim.X, aim.Y);
+                    civTaken = pk.kind == "blast" ? !InFlood(B, e.X, e.Y) && BlastArea(e.X, e.Y).Any(a => Civ(a.X, a.Y)) : aim != null && !aim.None && Civ(aim.X, aim.Y);
                 }
                 e.Order = ++order;
             }
@@ -1494,7 +1545,8 @@ namespace Corrigible.Core
                     foreach (var d in Dirs)
                     {
                         int nx = x + d[0], ny = y + d[1];
-                        if (Inb(nx, ny) && CellAt(B, nx, ny).T != "wall" && CellAt(B, nx, ny).O == null && UnitAt(B, nx, ny) == null && !cand.Any(c => c.X == nx && c.Y == ny))
+                        // §B.9 istif: vincin iniş yerleri (Shelf zemin) uyanma yeri olmaz; orada uyanan vinçle itilir ya da sabitlenir
+                        if (Inb(nx, ny) && CellAt(B, nx, ny).T != "wall" && CellAt(B, nx, ny).O == null && UnitAt(B, nx, ny) == null && !(Is(B, "istif") && CellAt(B, nx, ny).Shelf) && !cand.Any(c => c.X == nx && c.Y == ny))
                             cand.Add(new Pt(nx, ny));
                     }
                 }
@@ -1511,6 +1563,8 @@ namespace Corrigible.Core
             public int Unit, Order, Dir, FromX, FromY, TargetX, TargetY;
             public string Kind;
             public bool HasTarget, TargetNone;
+            /// <summary>Makine su basmış karede: niyet söndü (§B.9).</summary>
+            public bool Flood;
             /// <summary>Niyet sise kesildi: hedef sisli kare, kimse vurulmaz.</summary>
             public bool Smoked;
             /// <summary>Niyet söndürme bulutuna kesildi ya da makine buluttan nişan alamıyor (TargetNone ile birlikte).</summary>
@@ -1531,8 +1585,9 @@ namespace Corrigible.Core
                 {
                     Unit = e.Id, Order = e.Order, Kind = e.Intent.Kind, Dir = dir,
                     FromX = e.X, FromY = e.Y, HasTarget = t != null, TargetNone = t != null && t.None, Smoked = t != null && t.Smoked, Cloud = t != null && t.Cloud, TargetX = t?.X ?? 0, TargetY = t?.Y ?? 0,
+                    Flood = t != null && t.Flood,
                     Area = e.Intent.Kind == "emp" && t != null && !t.None ? BlastArea(t.X, t.Y).Concat(new[] { new Pt(t.X, t.Y) }).ToList() :
-                        e.Intent.Kind == "blast" ? BlastArea(e.X, e.Y) : SignatureArea(e.Intent.Kind, dir, e.X, e.Y, t),
+                        e.Intent.Kind == "blast" ? (t != null && t.Flood ? new List<Pt>() : BlastArea(e.X, e.Y)) : SignatureArea(e.Intent.Kind, dir, e.X, e.Y, t),
                 });
             }
             return list;
@@ -1681,6 +1736,13 @@ namespace Corrigible.Core
             {
                 if (e.Dead || e.Intent == null || B.Phase != "player") continue;
                 var t = IntentTarget(B, e, e.Intent.Kind, e.Intent.Dir, e.X, e.Y);
+                // §B.9 su basmış bölme: suda duran makinenin niyeti söner
+                if (t != null && t.Flood)
+                {
+                    AddFx(B, new Fx { K = "flooded", Unit = e.Id, X = e.X, Y = e.Y });
+                    Say(B, Loc.F("{0} suda: eylem yok.", UnitTypes[e.Type].Name), "good");
+                    continue;
+                }
                 AddFx(B, new Fx { K = "attack", Unit = e.Id, X = t?.X ?? e.X, Y = t?.Y ?? e.Y });
                 if (t != null && t.Smoked)
                 {

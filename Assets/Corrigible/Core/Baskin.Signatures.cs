@@ -8,7 +8,7 @@ namespace Corrigible.Core
     {
         static readonly MoveRules defaultSignatureRules = MoveRules.From(null);
         static MoveRules SignatureRules(BState b) => b.Moves ?? defaultSignatureRules;
-        static bool IsSignatureThreat(string kind) => kind == "flame" || kind == "ram" || kind == "pull" || kind == "frost";
+        static bool IsSignatureThreat(string kind) => kind == "flame" || kind == "ram" || kind == "pull" || kind == "frost" || kind == "thrust";
         static bool IsSignatureIntent(string kind) => IsSignatureThreat(kind) || kind == "seal" || kind == "build";
 
         /// <summary>Buzlu kare yürüyüşün son adımı olabilir.</summary>
@@ -28,7 +28,7 @@ namespace Corrigible.Core
             var d = Dirs[dir];
             var rules = SignatureRules(b);
             int range = kind == "flame" ? rules.FlameRange : kind == "ram" ? rules.RamRange
-                : kind == "pull" ? rules.AnchorRange : kind == "frost" ? rules.FrostRange : 1;
+                : kind == "pull" ? rules.AnchorRange : kind == "frost" ? rules.FrostRange : kind == "thrust" ? rules.ThrustRange : 1;
             bool mechanical = kind == "seal" || kind == "build";
             ITarget last = null;
             for (int i = 1; i <= range; i++)
@@ -50,10 +50,10 @@ namespace Corrigible.Core
                     aim.None = true; aim.Smoked = cell.Smoke; aim.Cloud = !cell.Smoke;
                     return aim;
                 }
-                if ((kind == "pull" || kind == "ram" || kind == "frost") && cell.O != null) break;
+                if ((kind == "pull" || kind == "ram" || kind == "frost" || kind == "thrust") && cell.O != null) break;
                 if (kind == "ram" && !CanStep(b, nx - d[0], ny - d[1], nx, ny)) break;
                 last = aim;
-                if (kind == "pull" || kind == "ram")
+                if (kind == "pull" || kind == "ram" || kind == "thrust")
                 {
                     var unit = UnitAt(b, nx, ny);
                     if (unit != null && unit.Id != e.Id) return aim;
@@ -68,7 +68,7 @@ namespace Corrigible.Core
         {
             if (aim == null || aim.None) return new List<Pt>();
             if (kind == "frost") return new[] { new Pt(aim.X, aim.Y) }.Concat(BlastArea(aim.X, aim.Y)).ToList();
-            if (kind == "flame" || kind == "ram")
+            if (kind == "flame" || kind == "ram" || kind == "thrust")
             {
                 var d = Dirs[dir];
                 return Enumerable.Range(1, aim.K).Select(i => new Pt(x + d[0] * i, y + d[1] * i)).ToList();
@@ -85,7 +85,7 @@ namespace Corrigible.Core
                 return Alive(b, 'p').Any(u => IsSpecialist(u) && Man(u.X, u.Y, aim.X, aim.Y) <= 2) ? 6 : -1;
             if (kind == "build")
                 return cell.O?.K == "hurda" && victim == null && Machines(b) < MaxEnemies ? 14 : -1;
-            if (kind == "pull" || kind == "ram")
+            if (kind == "pull" || kind == "ram" || kind == "thrust")
             {
                 if (victim == null || victim.Id == e.Id || (kind == "pull" && aim.K < 2)) return 0;
                 if (TeamLike(b, e, victim)) return Bolted(b, victim) ? 0 : 10 + (victim.Type == "tek" ? 3 : 0);
@@ -99,7 +99,7 @@ namespace Corrigible.Core
                 if (unit != null && unit.Id != e.Id)
                     score += TeamLike(b, e, unit) ? (kind == "frost" ? 4 : 9) + (unit.Type == "tek" ? 2 : 0) : unit.Side == 'e' ? -4 : 2;
                 else if (kind == "flame" && target != null)
-                    score += IsTarget(target.K) ? -16 : target.K == "tup" ? 6 : stuck && IsBarrier(target.K) ? 5 : target.K == "civ" ? -3 : 0;
+                    score += IsTarget(target.K) ? -16 : target.K == "tup" ? 6 : target.K == "kereste" && b.Ev?.Id == "kereste" && b.Ev.Fuses.Any(f => f.X == pos.X && f.Y == pos.Y && f.Due == 0) ? 2 : stuck && IsBarrier(target.K) ? 5 : target.K == "civ" ? -3 : 0;
             }
             return score;
         }
@@ -165,8 +165,16 @@ namespace Corrigible.Core
                         Displace(b, victim, d, rules.RamPush);
                     break;
                 case "pull":
+                    // Çekme süzülmez (Mars): kural yalnız itilene işler
                     if (victim != null && victim.Id != e.Id)
-                        Displace(b, victim, new[] { -d[0], -d[1] }, Math.Min(aim.K - 1, rules.AnchorPull));
+                        Displace(b, victim, new[] { -d[0], -d[1] }, Math.Min(aim.K - 1, rules.AnchorPull), drift: false);
+                    break;
+                case "thrust":
+                    // Mars finali: hattın ilk birimini bir kare iter (ağırlıksızlıkta süzülür); ağırlıksızlıkta dron da ters yöne geri teper
+                    if (victim == null || victim.Id == e.Id) break;
+                    AddFx(b, new Fx { K = "thrust", X = e.X, Y = e.Y, Dx = victim.X - e.X, Dy = victim.Y - e.Y, Unit = e.Id, N = victim.Id });
+                    Push(b, victim, d);
+                    if (Weightless(b) && !e.Dead) Push(b, e, new[] { -d[0], -d[1] });
                     break;
             }
         }
@@ -174,13 +182,17 @@ namespace Corrigible.Core
         // Makinenin engeli dönüşte tekrar görülür, sonraki baskına iz olarak taşınmaz.
         static Obj MachineObject(string kind, int hp) => new Obj { K = kind, Hp = hp, Max = hp, MachineBuilt = true };
 
-        static void Displace(BState b, Unit victim, int[] direction, int steps)
+        /// <summary>Birimi en çok <paramref name="steps"/> kez iter; yerinden oynamadıysa ya da tahtadan çıktıysa durur. Mars'ta
+        /// (<see cref="Weightless"/>, <paramref name="drift"/>) ilk itme çarpana dek süzdüğü için tek itmede durur (ikinci itme duvara
+        /// yeniden vurmasın).</summary>
+        static void Displace(BState b, Unit victim, int[] direction, int steps, bool drift = true)
         {
             for (int i = 0; i < steps && OnBoard(victim); i++)
             {
                 int x = victim.X, y = victim.Y;
-                Push(b, victim, direction);
+                Push(b, victim, direction, drift: drift);
                 if (victim.X == x && victim.Y == y) break;
+                if (drift && Weightless(b)) break;
             }
         }
     }

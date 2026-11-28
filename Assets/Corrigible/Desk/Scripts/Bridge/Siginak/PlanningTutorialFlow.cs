@@ -76,14 +76,14 @@ namespace Corrigible.Desk.Bridge
             Wait("print",Loc.N("KAPAĞI AÇ, FİŞİ BAS"),Loc.N("MASA'ya dön. VARDİYAYI BİTİR şalterinin önce kapağını aç, sonra koluna bas. Plan uygunsa devir fişi teleks daktilosundan basılır; eksik varsa düzeltmen gereken bilgi yazılır. Fişi basmak henüz zamanı ilerletmez."),c=>c.Printed||c.Day>0),
             Wait("file",Loc.N("YENİ VARDİYAYI BAŞLAT"),Loc.N("Daktilodaki basılı fişi alıp EVRAK kutusuna sürükle ve bırak. Yeni vardiya ancak bu dosyalama ile başlar; üretim, dinlenme ve erzak hesabı o anda işlenir."),c=>c.Day>0),
             // KOS aşama 8: hedef satırı (ONERILER Ö4). {0} canlı satırdır (GoalLine).
-            Info("goal",Loc.N("HEDEF VE SAYAÇLAR"),Loc.N("Bütün sektörleri geri alınca son sunucu düşer: kazanırsın. Kaybettirenler: GÜVEN 0'da direniş dağılır, İFŞA eşikte konum çözülür, açlıkla sığınak eksik kalırsa terk edilir. ALARM eşikte YZ bir sektörü geri alır, güven düşer.\n{0}")),
+            Info("goal",Loc.N("HEDEF VE SAYAÇLAR"),Loc.N("Bütün sektörleri al: son şalter açılır, finali o başlatır. Kaybettirenler: GÜVEN 0'da direniş dağılır, İFŞA eşikte konum çözülür, açlıkla sığınak eksik kalırsa terk edilir. ALARM eşikte YZ bir sektörü geri alır, güven düşer.\n{0}")),
             Wait("watch",Loc.N("VARDİYAYI SÜRDÜR"),Loc.N("Her vardiya: panoyu düzenle, görevi seç, fişi bas, EVRAK'a koy. Kapı çalınca rehber sürer: kapıda aday grubu ya da kapıya bırakılmış bir tutanak olur.\n{0}"),c=>c.GroupDone&&c.EventDone||c.Day>=WatchLastDay),
             Topical("event",Loc.N("OLAY TUTANAĞI"),Loc.N("Kapı çaldı, teleks OLAY satırını bastı: tutanak kapının çekmecesine bırakıldı, çekmecenin lambası yanıyor. KAPI tuşuyla kapıya dön, çekmeceyi aç ve tutanağı al. Karar verilmeden devir fişi basılmaz: şalterin plakası “olay bekliyor” der."),EventTopic,c=>c.EventInHand||c.EventDone),
             Topical("decide",Loc.N("SATIR SEÇ, KARARA BAĞLA"),Loc.N("Her satırın bedeli yanında, bilinen riski altında yazar. GÜVENLİ etiketli satır her durumda açıktır ama bedelsiz değildir. Bir satır seç (1–3) ve KARAR kutusuna bas; Esc tutanağı çekmeceye geri koyar. Karar çekmeceye konunca yanındaki şalteri çekip dışarıya bildir."),EventTopic,c=>c.EventDone),
             Topical("door",Loc.N("KAPIDA ADAYLAR"),Loc.N("Teleks KAPI satırını bastı. KAPI tuşuyla kapıya dön, inik tezgâha tıkla. Karar vermezsen grup birkaç vardiya sonra gider."),GroupTopic,c=>c.AtCounter||c.GroupDone),
             Topical("stamp",Loc.N("KARTI OKU, DAMGALA"),Loc.N("Şüphe satırı kim olabileceğini, altındakiler getirdiğini yazar; getirdiği kit ve zırh onunla kalır. En çok birini al: KABUL bir karta, GERİ ÇEVİR fişe. Sığınak doluysa önce fişte yollanacak kişiyi işaretle; {0} erzak yolluk götürür."),GroupTopic,c=>c.GroupDone),
-            Info("exposure",Loc.N("İFŞA VE İZLER"),Loc.N("Alarmın altındaki İFŞA şeridi YZ'nin seni ne kadar bildiğini sayar. Bir iz şüphedir, iki iz güçlü kanıttır; görmezden gelinen iz ifşayı artırır, tecrit her zaman bulgu vermez. İfşa {0} olunca teleks KONUM ÇÖZÜLDÜ der: sorgu, son baskın ya da son şalter yetişmezse sığınak düşer.")),
-            Info("switch",Loc.N("SON ŞALTER VE ÇEKİLME"),Loc.N("Arka duvardaki kapaklı şalter harekâtı bitirir; rehber sürerken ve {0}. vardiyadan önce mühürlüdür. Plakası sonucu yazar: ÇEKİLME yenilgi sayılmaz; konum çözülmüş, sığınak eksik, açlık sürüyor ya da güven düşükse TAHLİYE olur, yenilgidir.")),
+            Info("exposure",Loc.N("İFŞA VE İZLER"),Loc.N("Alarmın altındaki İFŞA şeridi YZ'nin seni ne kadar bildiğini sayar. Bir iz şüphedir, iki iz güçlü kanıttır; görmezden gelinen iz ifşayı artırır, tecrit her zaman bulgu vermez. İfşa {0} olunca teleks KONUM ÇÖZÜLDÜ der: sorgu ya da son baskın yetişmezse sığınak düşer.")),
+            Info("switch",Loc.N("SON ŞALTER"),Loc.N("Arka duvardaki kapaklı şalter harekât boyunca mühürlüdür; plakası özgür bölgeleri sayar. {0} bölgenin hepsi özgür olunca mühür kırılır: şalter kesilen son hattı açar ve harekâtın son baskınlarını başlatır. Hat açık kaldıkça her vardiya İFŞA artar; karar geri alınmaz.")),
             Info("go",Loc.N("ARTIK KOMUTA SENDE"),Loc.N("Rehber bitince son şalterin rehber mührü kalkar. Sektörleri al; güveni, alarmı ve ifşayı izle. Üretim için panodaki tarif defterini kullan. Baskında E tesis hamlesini, R taşınan ekipmanı kurar; şartlar ve makine niyetleri KURALLAR kartında. Bitirmek için SONRAKİ'ye bas."))
         };
         static PlanningTutorialStep Info(string id,string title,string body,Func<PlanningTutorialContext,bool> done=null)=>new PlanningTutorialStep{Id=id,Title=title,Body=body,Info=true,Done=done};
@@ -177,8 +177,8 @@ namespace Corrigible.Desk.Bridge
                     case "raidAbility": return WithNote(s,Loc.T("Teknisyen yol üstündeki donanımı sabote edebilir. Hedefe varmadan odanın tur sayacını kontrol et."));
                     case "raidTurn" when sim.Countermeasures.Count>0: return WithNote(s,Loc.T("YZ sık kullandığın taktiklere önlem öğrendi; plandaki kırmızı işaretlere bak."));
                     case "report" when b.facilityTitlesEnabled: return Loc.T("Operasyon raporunda kişi sonuçlarını ve kazançları oku; sağ dönenler yaptıkları işlerle unvan kazanabilir. Raporu EVRAK'a kaldırıp masaya dön.");
-                    case "goal" when b.facilityDefenseEnabled: return Loc.F("Bütün sektörleri geri alınca son sunucu düşer: kazanırsın. Kaybettirenler: GÜVEN 0'da direniş dağılır, İFŞA eşikte konum çözülür, açlıkla sığınak eksik kalırsa terk edilir. ALARM eşikte YZ bir kanadı kuşatır: SAVUN ya da BIRAK; bırakılan kanat düşer, güven azalır.\n{0}",GoalLine(sim));
-                    case "exposure" when b.infiltratorFieldEnabled: return Loc.F("Alarmın altındaki İFŞA şeridi YZ'nin seni ne kadar bildiğini sayar. Bir iz şüphedir, iki iz güçlü kanıttır; görmezden gelinen iz ifşayı artırır. Sahada köpeğin hırlaması ve EMP sonrası kilitlenme şüphe uyandırır; insanlarda da görülebilir. İfşa {0} olunca KONUM ÇÖZÜLDÜ: sorgu, son baskın ya da son şalter yetişmezse sığınak düşer.",b.exposureThreshold);
+                    case "goal" when b.facilityDefenseEnabled: return Loc.F("Bütün sektörleri al: son şalter açılır, finali o başlatır. Kaybettirenler: GÜVEN 0'da direniş dağılır, İFŞA eşikte konum çözülür, açlıkla sığınak eksik kalırsa terk edilir. ALARM eşikte YZ bir kanadı kuşatır: SAVUN ya da BIRAK; bırakılan kanat düşer, güven azalır.\n{0}",GoalLine(sim));
+                    case "exposure" when b.infiltratorFieldEnabled: return Loc.F("Alarmın altındaki İFŞA şeridi YZ'nin seni ne kadar bildiğini sayar. Bir iz şüphedir, iki iz güçlü kanıttır; görmezden gelinen iz ifşayı artırır. Sahada köpeğin hırlaması ve EMP sonrası kilitlenme şüphe uyandırır; insanlarda da görülebilir. İfşa {0} olunca KONUM ÇÖZÜLDÜ: sorgu ya da son baskın yetişmezse sığınak düşer.",b.exposureThreshold);
                 }
             }
             switch(s.Id)
@@ -188,7 +188,7 @@ namespace Corrigible.Desk.Bridge
                 case "rest":return Loc.F(s.Body,b?.boardRestHeal??1,b?.boardDutyHeal??1);
                 case "stamp":return Loc.F(s.Body,Loc.Num(sim?.DismissSuppliesPreview??b?.dismissSupplies??0,"0.##"));
                 case "exposure":return Loc.F(s.Body,b?.exposureThreshold??0);
-                case "switch":return Loc.F(s.Body,b?.lastSwitchMinShift??0);
+                case "switch":return Loc.F(s.Body,GameData.Regions.Length);
                 default:return Loc.T(s.Body);
             }
         }

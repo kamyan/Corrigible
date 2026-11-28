@@ -27,7 +27,7 @@ namespace Corrigible.Desk
     /// Raporun sonucu (KOS aşama 6): kazanıldı (yeşil KAZANILDI), kaybedildi (kırmızı KAYBEDİLDİ ya da TAHLİYE) ya da düzenli
     /// çekilme (mavi ÇEKİLDİ; yenilgi sayılmaz, hiçbir yerde kırmızı uyarı almaz).
     /// </summary>
-    public enum FinalOutcome { Won, Lost, Withdrawn }
+    public enum FinalOutcome { Won, Lost }
 
     /// <summary>
     /// Ölçüt kutusunun satırı (KOS aşama 6): etiket, değer, sınır ve hüküm. <see cref="Met"/> true “TUTTU” (yeşil), false

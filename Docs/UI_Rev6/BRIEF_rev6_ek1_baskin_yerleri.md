@@ -9,7 +9,7 @@ tasarlayın.
 - Son şalter on iki bölgenin hepsi kurtarılınca açılır. Çekilince Mars'taki uzay istasyonunda son YZ uyanır, ona üç
   baskın yapılır, üçüncüsüyle oyun biter.
 - §4'teki dokuz yeni yer ve kural (konteyner limanı, kereste fabrikası, bakır izabe tesisi, akaryakıt deposu, gökdelen,
-  sel basmış çarşı, denizaltı, kutup veri merkezi, otomobil fabrikası).
+  havalimanı terminali (Ek 2), denizaltı, kutup veri merkezi, otomobil fabrikası).
 - VERITY, WAYPOINT ve HALCYON aynen kalır.
 
 **Öneri olanlar** (metinde **ÖNERİ** diye işaretli; geliştirici onaylamadı, tasarım önerebilir):
@@ -33,9 +33,9 @@ Kaynaklar: `Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` §B.9 (kuralların 
   ve HALCYON'un yüzer platformu yerin kendisinden gelen bir kural taşıyor (Katar, Yalpa). Yeni hâlde her şart yerin
   kendisinden gelir: herkesin tanıdığı bir yer ve o yerde beklenen ilk şey, tek cümle.
   - Aynen kalanlar: VERITY'nin söndürme bulutu, WAYPOINT'in Katar'ı, HALCYON'un Yalpa'sı.
-  - Kodu kalıp yeri ya da takvimi değişenler: EDDY'nin süzgeci girdap olur (sel basmış çarşı; takvim 3., 6. ve 9. tur),
-    PARAGON'un kaynak kolu robot kola sadeleşir, eski yük asansörü gökdelenin kabini olur.
-  - Kuralı değişenler: TESSEL, HEADWATER, CAIRN, EMBER, SOLACE, QUORUM, BOREALIS.
+  - Kodu kalıp sadeleşenler: PARAGON'un kaynak kolu robot kola sadeleşir, eski yük asansörü gökdelenin kabini olur.
+  - Kuralı değişenler: TESSEL, HEADWATER, CAIRN, EMBER, SOLACE, EDDY (havalimanı, yürüyen yol; Ek 2), QUORUM, BOREALIS.
+  - EDDY'nin süzgeci tesisten düşer (yalnız örnek tahtada kalır).
   - Tahtadan kalkan bugünkü olay nesneleri: basınçlı tüp, tavan enkazı ve çatlak, kayar raf bloğu, turnike, kriyo
     alanı, gaz sızıntısı ve faz kanalları. `BRIEF_rev6.md` §4.3'teki "olay nesneleri (tüp, kaynak kolu, tavan enkazı,
     kayar raf)" satırının yerine bu ekteki nesneler geçer.
@@ -91,7 +91,7 @@ saha masasındaki ozalit paftadır (`BRIEF_rev6.md` §4.3). Bölgelerde kanat 01
 - **Bina kiti:** duvar barikatı, kanal içi ve gedik molozu (`BASKIN-MEKANLARI.md` §3), ortam sesi (§7) ve giriş kapısı
   modeli (yeni; bugün 13 bölgesel kapı modeli var, değişen binalar için yenisi gerekir).
 - **Kuralı (tesis şartı):** yalnız ara odada ve hedef odada kurulur; giriş odası sadedir. Savunma baskınında kural
-  kapalıdır. Kuralın parçaları (oluk, havuz, konteyner, rögar…) oda planındadır ve komuta odasındaki bina planı
+  kapalıdır. Kuralın parçaları (oluk, havuz, konteyner, yürüyen yol…) oda planındadır ve komuta odasındaki bina planı
   paftasında da çizilir.
 - **İmza makinesi:** o YZ'ye özgü makine; hedef odada kesin bulunur.
 
@@ -144,7 +144,7 @@ değişen adlar kalın.
 | CAIRN | Erken | **Bakır izabe tesisi** (Cevher hangarı) | **Cevher hangarı · Döküm holü · Kumanda kabini** | Döküm oluğu | Havan |
 | EMBER | Orta | Akaryakıt deposu (Petrol rafinerisi; ad açık) | **Dolum sahası · Varil ambarı · Pompa dairesi** | Varil | Patlayan robot |
 | SOLACE | Orta | **Gökdelen** (Çağrı merkezi) | **Lobi · Asansör holü · Sunucu katı** | Asansör | Kalkan dronu |
-| EDDY | Orta | **Sel basmış çarşı** (Elektronik fabrikası) | **Tezgâh sokağı · Kapalı pasaj · Kopya atölyesi** | Girdap | Çoğaltıcı |
+| EDDY | Orta | **Havalimanı terminali** (Elektronik fabrikası; Ek 2) | **Gidiş holü · Kapı iskelesi · Bagaj holü** | Yürüyen yol | Çoğaltıcı |
 | QUORUM | Geç | **Denizaltı** (Devlet arşivi) | **Torpido dairesi · Akü dairesi · Kumanda merkezi** | Su basmış bölme | Kilitleyici |
 | BOREALIS | Geç | Kutup veri merkezi | **Dış hava panjuru · Soğuk koridor · Sunucu bunkerı** | Soğuk koridor | Kırağı dronu |
 | PARAGON | Geç | Otomobil fabrikası (Montaj fabrikası; ad açık) | Parça ambarı · Kaynak hattı · Hat kontrol odası | Robot kol | Montajcı |
@@ -233,21 +233,17 @@ satırı kuralın en okunur anını (tasarım karesine aday) verir.
 - Kit: cam bölmeler, ofis bölme panelleri, mermer lobi; giriş kapısı döner kapı ya da lobi kapısı.
 - An: kabine itilen kalkan dronu öbür durağa gider ve zırh vereceği makineden kopar.
 
-4.9 EDDY · Sel basmış çarşı (yeni yer; bugünkü süzgeç, takvimi 3., 6. ve 9. tur)
-- Yer: muson selinin bastığı bir elektronik çarşısı (Jakarta'daki Glodok gibi). Tezgâhlar suyun altında; dükkân bölmeleri
-  odanın duvarlarıdır.
-- Kural: **Girdap.** Rögar 3., 6. ve 9. tur sonunda açılır ve dört yanındakileri içine çeker.
-- Tahtada: kapağı kalkmış rögar, emme turunda içe dönen oklar, dört komşu kare. Sığ su yalnız zemin dokusudur (kuralı
-  yok).
-- Kit: kum torbaları, ıslak tezgâhlar, sarkan tabelalar, suya düşmüş kablolar (bugünkü EDDY kitinin suyu kalır).
-- An: çoğaltıcı ile kopyası aynı emmede çekilir ve çarpışır.
+4.9 EDDY · Havalimanı terminali (yeni; 27 Kasım'da sel basmış çarşının yerine geçti)
+- Yer ve kural ayrı ekte: `BRIEF_rev6_ek2_havalimani.md`. Kısaca: Güneydoğu Asya'da boş bir aktarma terminali; **Yürüyen yol:**
+  yürüyen yolda okun yönüne atılan adım sayılmaz (hep açık, kalıcı oklu bant; ara odada bir, hedefte iki zıt bant).
+- An: Çoğaltıcı bandı bedavaya geçer, kopyasını ekibin dibine bırakır.
 
 4.10 QUORUM · Denizaltı (yeni)
 - Yer: Karadeniz'de bir denizaltı üssüne yanaşık denizaltı; dar bölmeler, su geçirmez kapılar.
 - Kural: **Su basmış bölme.** Su basmış karede duran birim eylem yapamaz, yalnız yürür (ıslanan alet ve robot kısa devre
   yapar).
 - Tahtada: 4–8 karelik bir ya da iki su havuzu (kalıcı işaret), sudaki birimin üstünde "EYLEM YOK". Hedefe sudan geçmeyen
-  bir yol hep vardır. Su, EDDY'nin sığ zemin suyundan ayrı okunmalı (EDDY'de suyun kuralı yok).
+  bir yol hep vardır.
 - Kit: borular, vana çarkları, perçinli çelik; geçitler oval su geçirmez kapı (kapı çarkı). Odalar uzun ve dar okunmalı.
 - An: kilitleyici sudaki uzmanı kilitler; uzman o tur ne yürüyebilir ne eylem yapabilir.
 
@@ -294,14 +290,15 @@ satırı kuralın en okunur anını (tasarım karesine aday) verir.
 
 5. İstenen (öncelik sırasıyla)
 
-1. Yeni yedi yerin (konteyner limanı, kereste fabrikası, bakır izabe tesisi, akaryakıt deposu, gökdelen, sel basmış
-   çarşı, denizaltı) ve kutup veri merkezinin "An" kareleri (1920×1080, Türkçe; tahta işaretleri ve HUD ile). Sonra
+1. Yeni yedi yerin (konteyner limanı, kereste fabrikası, bakır izabe tesisi, akaryakıt deposu, gökdelen, havalimanı
+   terminali (Ek 2), denizaltı) ve kutup veri merkezinin "An" kareleri (1920×1080, Türkçe; tahta
+   işaretleri ve HUD ile). Sonra
    VERITY, WAYPOINT, HALCYON, PARAGON ve Mars.
 2. Takvimli ve fitilli kurallar için bir tur önceki ("gelecek tur") hâl: VERITY, HALCYON, TESSEL, HEADWATER, EMBER,
-   SOLACE, EDDY, PARAGON. Hep açık kurallar (WAYPOINT, CAIRN, QUORUM, BOREALIS, Mars) için onun yerine önizleme ve üzerine
+   SOLACE, PARAGON. Hep açık kurallar (WAYPOINT, CAIRN, EDDY, QUORUM, BOREALIS, Mars) için onun yerine önizleme ve üzerine
    gelme kartının bir kesiti.
 3. Bina kitleri: altı yeni bina ve Mars için duvar barikatı, kanal içi, gedik molozu ve giriş kapısı; EMBER'e varil, BOREALIS'e panjur
-   ekleri. Kuralın nesneleri: konteyner ve vinç, kereste yığını, döküm oluğu, varil, asansör kabini ve durak, rögar, su
+   ekleri. Kuralın nesneleri: konteyner ve vinç, kereste yığını, döküm oluğu, varil, asansör kabini ve durak, yürüyen yol (Ek 2), su
    havuzu, soğuk koridor şeridi, robot kol, hava kilidi.
 4. Kural işaretleri bileşen sayfası: on üç kuralın tahta işaretleri (kalıcı, gelecek tur, olay turu), tur şeridi glifleri,
    şart renk ailesi, şart kartları (kısa ad ve tek cümle, TR ve EN), "İLK KEZ" rehber notları.

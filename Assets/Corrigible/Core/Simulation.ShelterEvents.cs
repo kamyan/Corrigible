@@ -117,7 +117,7 @@ namespace Corrigible.Core
 
         /// <summary>
         /// İfşa sayacını değiştirir: sıfırın altına inmez, tavanı yoktur (eşikteki sabotaj da +2 yazar; kötü olay sayacı hiç
-        /// geri çekmez). Günlüğe kaynak (<paramref name="cause"/>: "iz", "ikinci_iz", "sabotaj", "sorgula") ve kişi yazılır; miktar
+        /// geri çekmez). Günlüğe kaynak (<paramref name="cause"/>: "iz", "ikinci_iz", "sabotaj", "sorgula", Mars finalinin kapanışı "mars") ve kişi yazılır; miktar
         /// gerçek değişimdir. Sayaç eşiğe varırsa uyarı süresi yazılır (<see cref="ShelterState.FallGrace"/>): kapanışta açılan
         /// sabotajla varıldıysa bir vardiya, vardiya içindeki bir kararla (görmezden gelinen iz) varıldıysa
         /// <c>exposureDecisionWarnShifts</c>. Sayaç eşiğin altına inerse "konum çözüldü" uyarısı o anda kalkar (<c>konum_kalkti</c>):

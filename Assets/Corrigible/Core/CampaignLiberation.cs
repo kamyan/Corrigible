@@ -32,6 +32,9 @@ namespace Corrigible.Core
     {
         public string CurrentRegion, ActiveSector;
         public List<LiberationRegionState> Regions = new List<LiberationRegionState>();
+        /// <summary>Mars finalinin üç kanadı (Docs/MARS-FINALI-TASARIMI.md); son şalter çekilene kadar null ya da boş. <see cref="Regions"/>'a
+        /// girmez (12'lik sayımlar, cephe, gelir ve karşı saldırı ona bakmaz).</summary>
+        public LiberationRegionState Mars;
         public ShelterState Shelter;
         /// <summary>Tesis baskınlarının durumu (bina planı bilinen odalar, dinleme puanı, kazanımlar, önlemler, izler, kuşatmalar).</summary>
         public FacilityState Facility = new FacilityState();
@@ -92,8 +95,13 @@ namespace Corrigible.Core
 
     public sealed partial class Simulation
     {
-        public LiberationRegionState LiberationRegion(string id) => S.Liberation?.Regions.FirstOrDefault(r => r.Id == id);
-        public LiberationSectorState LiberationSector(string id) => S.Liberation?.Regions.SelectMany(r => r.Sectors).FirstOrDefault(s => s.Id == id);
+        /// <summary>Bölgenin durumu (on iki bölge ve açıksa Mars); yoksa null.</summary>
+        public LiberationRegionState LiberationRegion(string id) => S.Liberation == null ? null
+            : id == GameData.MarsId ? (MarsOpen ? S.Liberation.Mars : null) : S.Liberation.Regions.FirstOrDefault(r => r.Id == id);
+        /// <summary>Sektörün durumu (on iki bölge ve açıksa Mars'ın kanatları); yoksa null.</summary>
+        public LiberationSectorState LiberationSector(string id) => S.Liberation == null ? null
+            : S.Liberation.Regions.SelectMany(r => r.Sectors).FirstOrDefault(s => s.Id == id)
+              ?? (MarsOpen ? S.Liberation.Mars.Sectors.FirstOrDefault(s => s.Id == id) : null);
         /// <summary>Sivil güvenin tavanı (sayaçlar ve rapor bunu gösterir).</summary>
         public int TrustMax => Math.Max(B.liberationTrustStart, B.liberationTrustMax);
 
@@ -268,7 +276,9 @@ namespace Corrigible.Core
         void OrderRaid(LiberationSectorState sector, TeamState team, List<string> roles, int seed, bool defense)
         {
             int clearedRegions = S.Liberation.Regions.Count(r => r.Completed);
-            int tier = RaidTier(clearedRegions);
+            // Mars finali: kademe harekâtın en yükseğinde kalır (12/12'nin kademesi gösterilmez)
+            int tier = Math.Min(RaidTier(clearedRegions), MaxTier);
+            bool mars = sector.Region == GameData.MarsId;
             var def = Def(sector.Region);
             // Bölgenin özelliği her baskında; kademe 3'ten makineler kopyalanır, 4'te güçlenir
             var traits = new List<string> { def.Trait };
@@ -282,10 +292,11 @@ namespace Corrigible.Core
                 {
                     Seed = seed, Region = sector.Region, RegionName = RegionName(sector.Region), Compute = def.Compute,
                     SectorId = sector.Id, MissionKind = sector.MissionKind,
-                    RaidNumber = tier, Tier = tier, IsCore = !defense && sector.MissionKind == "server" && clearedRegions == GameData.Regions.Length - 1,
+                    // Çekirdek: kartlı oyunda Mars'ın üçüncü kanadı; eski oda yolunda son bölgenin sunucusu
+                    RaidNumber = tier, Tier = tier, IsCore = !defense && sector.MissionKind == "server" && (FinalPath ? mars : clearedRegions == GameData.Regions.Length - 1),
                     Traits = traits, Signature = RegionSignature(sector.Region),
                     // Aşama 12: tesisin şartı FacilityMaps.EventFor'dan (na Katar, oc Yalpa; alt bayraklarla)
-                    Event = !B.liberationRegionEvents ? null : FacilityMaps.EventFor(def, B.facilityKatar, B.facilityYalpa),
+                    Event = !B.liberationRegionEvents ? null : FacilityMaps.EventFor(def, FacilityRules.Of(B)),
                     Squad = Squad(team, roles), Roles = Board != null ? PlanningBoardData.FieldJobs.ToList() : new List<string> { "tek" }.Concat(roles).ToList(), MapSeed = S.Seed, Tactics = 1,
                     TargetHpBonus = defense ? 0 : sector.MissionKind == "server" ? B.liberationServerTargetHp : 0,
                     ExtraMachines = defense ? 0 : sector.MissionKind == "server" ? B.liberationServerMachines : 0,
@@ -396,7 +407,10 @@ namespace Corrigible.Core
             // Yeniden alınan bölge (tesis aşama 11, §9.3; savunma alt bayrağıyla, K3): bölge fonu ve bölge güveni bölge başına bir kez.
             // Rewarded yazılmadan önce okunur; savunma kapalıyken her tamamlanışta (aşama 10)
             bool firstRegion = true;
-            if (area.Completed)
+            bool mars = sector.Region == GameData.MarsId;
+            // Mars finali: çekirdek düştü (ödül, bölge fonu ve önlem öğrenmesi yok)
+            if (area.Completed && mars) End("silme");
+            else if (area.Completed)
             {
                 if (DefenseOn && area.Rewarded) { firstRegion = false; reward.RegionRepeat = true; }
                 // Sunucu ödülü (tesis aşama 8, belge §6.2): bölge ilk kez tamamlanınca bir kez; zaferde seçim kurulmaz
@@ -404,7 +418,12 @@ namespace Corrigible.Core
                 if (first) area.Rewarded = true;
                 if (firstRegion) S.Fon += B.liberationCaptureFunds;
                 S.Events.Add(new SimEvent { Type = SimEventType.RegionLiberated, Key = sector.Region });
-                if (S.Liberation.Regions.All(r => r.Completed)) End("silme");
+                // On iki bölge özgür: eski oda yolunda zafer; kartlı oyunda son şalterin mührü kırılır (Mars finali)
+                if (AllRegionsFree)
+                {
+                    if (!FinalPath) End("silme");
+                    else if (!MarsOpen) Moment("good", Loc.T("On iki bölge özgür: son şalterin mührü kırıldı."));
+                }
                 if (first && S.Ending == null && FacilityGear.Reward(sector.Region).Perk != null)
                 {
                     Facility.PendingReward = sector.Region;
@@ -420,10 +439,14 @@ namespace Corrigible.Core
             // Ayakta kalan siviller güveni geri kazandırır (her liberationCiviliansPerTrust sunucu +1)
             reward.CiviliansLeft = Math.Max(0, result.CiviliansLeft);
             reward.TrustFromCivilians = B.liberationCiviliansPerTrust > 0 ? reward.CiviliansLeft / B.liberationCiviliansPerTrust : 0;
-            ChangeTrust(reward, (area.Completed && firstRegion ? B.liberationTrustPerRegion : 0) + reward.TrustFromCivilians - civilianLoss);
+            ChangeTrust(reward, (area.Completed && firstRegion && !mars ? B.liberationTrustPerRegion : 0) + reward.TrustFromCivilians - civilianLoss);
             // Önlem öğrenmesi (tesis aşama 10, belge §6.3): bölge ilk kez tamamlanınca, oyun bitmediyse (zaferde ve dağılmada yok)
             if (first && CountermeasuresOn && S.Ending == null) LearnCountermeasure(sector.Region, reward);
             if (S.Ending == "dagilma") return ActResult.Success(Loc.T("Sivil güven tükendi. Halk direnişe sırtını döndü."));
+            if (mars) return ActResult.Success(area.Completed ? Loc.T("Çekirdek düştü. Hat kesildi; Mars susuyor.")
+                : Loc.F("{0} geri alındı. Sıradaki modül operasyona açıldı.", sector.Name));
+            if (FinalPath && AllRegionsFree && area.Completed)
+                return ActResult.Success(Loc.F("{0} özgür. On iki bölge özgür: son şalterin mührü kırıldı.", RegionName(sector.Region)));
             return ActResult.Success(area.Completed
                 ? Loc.F("{0} özgür. Sığınak güçlendi; sıradaki komşu bölgeyi seç.", RegionName(sector.Region))
                 : Loc.F("{0} geri alındı. Sonraki sektör operasyona açıldı.", sector.Name));
@@ -468,7 +491,8 @@ namespace Corrigible.Core
         /// saldırı anlık değil, kuşatma kurulur (<see cref="BeginSiege"/>; kanat karar vardiyasında savunulur ya da bırakılır).</summary>
         void ChangeAlarm(double delta, LiberationRaidReward reward)
         {
-            if (S.Ending != null) return;
+            // Mars finali: 12/12'den sonra alarm donar (yeni kuşatma ve karşı saldırı yok)
+            if (S.Ending != null || AlarmFrozen) return;
             double before = S.Alarm;
             S.Alarm = Math.Max(0, S.Alarm + delta);
             if (reward != null) reward.Alarm += S.Alarm - before;
@@ -509,12 +533,13 @@ namespace Corrigible.Core
         public int RaidTier(int clearedRegions) =>
             clearedRegions >= B.liberationTier4At ? 4 : clearedRegions >= B.liberationTier3At ? 3 : clearedRegions >= B.liberationTier2At ? 2 : 1;
 
-        /// <summary>Şimdiki zorluk kademesi.</summary>
-        public int Tier => RaidTier(S.Liberation.Regions.Count(r => r.Completed));
+        /// <summary>Şimdiki zorluk kademesi (en çok <see cref="MaxTier"/>; Mars finalinde de).</summary>
+        public int Tier => Math.Min(RaidTier(S.Liberation.Regions.Count(r => r.Completed)), MaxTier);
 
         /// <summary>
-        /// Bu harekâtta ulaşılabilen en yüksek kademe (göstergelerin paydası, "TEHDİT n/m"). Son bölge özgürleşince harekât biter,
-        /// bu yüzden kademe en çok bölge sayısının bir eksiğiyle hesaplanır: 12 bölge ve <c>liberationTier4At</c> = 12 iken 3.
+        /// Bu harekâtta ulaşılabilen en yüksek kademe (göstergelerin paydası, "TEHDİT n/m"). Son bölgenin baskını 11 özgür bölgeyle
+        /// verilir ve Mars finali bu kademede kalır, bu yüzden kademe en çok bölge sayısının bir eksiğiyle hesaplanır: 12 bölge ve
+        /// <c>liberationTier4At</c> = 12 iken 3.
         /// Türetilmiş okuyucu; RNG çekmez, durum yazmaz.
         /// </summary>
         public int MaxTier => RaidTier(Math.Max(0, S.Liberation.Regions.Count - 1));

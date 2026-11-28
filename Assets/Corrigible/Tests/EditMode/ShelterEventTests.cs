@@ -1657,7 +1657,7 @@ namespace Corrigible.Tests
 
                 var record = RoundTrip(sim);
                 Assert.AreEqual(GameRecord.CurrentVersion, record.version);
-                Assert.AreEqual(22, record.version, "22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
+                Assert.AreEqual(23, record.version, "23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
                 Assert.AreEqual(sim.Record.commands.Count, record.commands.Count);
                 Assert.IsTrue(record.balance.shelterEventsEnabled);
                 Assert.AreEqual(sim.B.isolationFindChance, record.balance.isolationFindChance, "yeni denge alanları kayıtla taşınır");
@@ -1796,7 +1796,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(3, d.desertStreak);
             Assert.AreEqual(4, d.halfRationShifts);
             Assert.AreEqual(0.5, d.halfRationFactor);
-            Assert.AreEqual(22, GameRecord.CurrentVersion, "22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
+            Assert.AreEqual(23, GameRecord.CurrentVersion, "23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
         }
     }
 }

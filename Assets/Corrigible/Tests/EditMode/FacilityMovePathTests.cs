@@ -29,7 +29,16 @@ namespace Corrigible.Tests
                         if (path == null) continue;
                         Assert.AreEqual((u.X, u.Y), (path[0].X, path[0].Y), at + ": başlangıç");
                         Assert.AreEqual((x, y), (path[path.Count - 1].X, path[path.Count - 1].Y), at + ": varış");
-                        Assert.LessOrEqual(path.Count - 1, range, at + ": menzil");
+                        // §B.9 yürüyen yol: banttaki aynı yönlü adım bedava; menzil adımların bedeliyle ölçülür
+                        int cost = 0;
+                        for (int i = 1; i < path.Count; i++)
+                        {
+                            var a = B.Cells[path[i - 1].Y, path[i - 1].X]; var c = B.Cells[path[i].Y, path[i].X];
+                            int dir = System.Array.FindIndex(Baskin.Dirs, d => d[0] == path[i].X - path[i - 1].X && d[1] == path[i].Y - path[i - 1].Y);
+                            bool free = B.Ev?.Id == "yuruyenyol" && a.Belt == dir + 1 && c.Belt == a.Belt;
+                            if (!free) cost++;
+                        }
+                        Assert.LessOrEqual(cost, range, at + ": menzil");
                         for (int i = 1; i < path.Count; i++)
                         {
                             Assert.AreEqual(1, System.Math.Abs(path[i].X - path[i - 1].X) + System.Math.Abs(path[i].Y - path[i - 1].Y), at + ": dik komşu");

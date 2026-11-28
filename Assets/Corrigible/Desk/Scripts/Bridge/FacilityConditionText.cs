@@ -19,6 +19,18 @@ namespace Corrigible.Desk.Bridge
     public static class FacilityConditionText
     {
         public const string Katar = "katar", Yalpa = "yalpa";
+        /// <summary>Bina şartları ilk aşama (KAPI-BELGELERI §B.9): PARAGON'un robot kolu ve EDDY'nin yürüyen yolu.</summary>
+        public const string RobotArm = "robotkol", Walkway = "yuruyenyol";
+        /// <summary>İkinci aşama: SOLACE'ın gökdelen asansörü ve EMBER'in varilleri.</summary>
+        public const string Cabin = "kabin", Barrel = "varil";
+        /// <summary>Üçüncü aşama: CAIRN'in döküm oluğu ve QUORUM'un su basmış bölmesi.</summary>
+        public const string Trough = "oluk", Flood = "bolme";
+        /// <summary>Dördüncü aşama: HEADWATER'ın kereste yığınları ve BOREALIS'in soğuk koridoru.</summary>
+        public const string Lumber = "kereste", ColdAisle = "koridor";
+        /// <summary>Beşinci aşama: TESSEL'in konteyner limanı.</summary>
+        public const string Stack = "istif";
+        /// <summary>Mars finali: yörünge istasyonunun ağırlıksızlığı ve güneş fırtınası.</summary>
+        public const string Orbit = "yorunge";
 
         // ------------------------------------------------------------------ fiş
 
@@ -27,7 +39,7 @@ namespace Corrigible.Desk.Bridge
         public static string EventOf(Simulation sim, string regionId)
         {
             if (sim != null) return sim.RegionEvent(regionId);
-            return GameData.Regions.FirstOrDefault(r => r.Id == regionId)?.Event;
+            return GameData.Find(regionId)?.Event;
         }
 
         // ------------------------------------------------------------------ pafta
@@ -73,8 +85,71 @@ namespace Corrigible.Desk.Bridge
             if (sim?.FacilityPlan == null || room == null || !sim.B.liberationRegionEvents) return null;
             if (room.Event == Katar && Baskin.OpenEdgeRows(room).Count > 0) return PlanOpenEdge(sim.B);
             if (room.Event == Yalpa) return PlanTilt(RoomTurns(sim, room));
+            if (room.Event == Walkway) return PlanWalkway;
+            if (room.Event == Cabin) return PlanCabin;
+            if (room.Event == Barrel) return PlanBarrel;
+            if (room.Event == Trough) return PlanTrough;
+            if (room.Event == Flood) return PlanFlood;
+            if (room.Event == Lumber) return PlanLumber;
+            if (room.Event == ColdAisle) return PlanColdAisle;
+            if (room.Event == Stack) return PlanStack;
+            if (room.Event == Orbit) return PlanOrbit;
             return null;
         }
+
+        /// <summary>Yürüyen yol paftasının ve bant karesinin hover satırı (kural kopyalanmaz: Core'un tek cümlesinin kısası).</summary>
+        public static string PlanWalkway => Loc.T("Yürüyen yol: ok yönünde adım sayılmaz");
+
+        /// <summary>Asansör paftasının hover satırı.</summary>
+        public static string PlanCabin => Loc.T("Asansör: kabin çift turların sonunda içindekini öbür durağa taşır");
+
+        /// <summary>Varil paftasının hover satırı.</summary>
+        public static string PlanBarrel => Loc.T("Varil: vurulan bir tur sonra patlar, dört yanına 1 hasar");
+
+        /// <summary>Döküm oluğu paftasının ve oluk karesinin hover satırı.</summary>
+        public static string PlanTrough => Loc.T("Döküm oluğu: geçilir, durulmaz; tur sonunda olukta duran 1 hasar alır");
+
+        /// <summary>Su basmış bölme paftasının ve su karesinin hover satırı.</summary>
+        public static string PlanFlood => Loc.T("Su basmış bölme: suda duran eylem yapamaz, yalnız yürür");
+
+        /// <summary>Kereste paftasının ve yığın karesinin hover satırı.</summary>
+        public static string PlanLumber => Loc.T("Kereste: atış, alev ya da patlama değen yığın bir tur sonra yanar");
+
+        /// <summary>Soğuk koridor paftasının ve koridor karesinin hover satırı.</summary>
+        public static string PlanColdAisle => Loc.T("Soğuk koridor: burada duran aldığı darbeden 1 fazla hasar alır");
+
+        /// <summary>İstif paftasının ve konteyner karesinin hover satırı.</summary>
+        public static string PlanStack => Loc.T("İstif: vinç çift turların sonunda konteyneri öbür işaretli yere taşır; iniş yerindeki 1 hasar alır ve itilir");
+
+        /// <summary>Mars finalinin bina planı satırı (iki kural).</summary>
+        public static string PlanOrbit => Loc.T("Ağırlıksızlık ve fırtına: itilen çarpana dek süzülür; 3., 6. ve 9. tur sonunda siper dışındaki herkes 1 hasar alır");
+
+        /// <summary>Konteynerin kart başlığı (kit alt satırı boş kalır).</summary>
+        public static string ContainerTitle => Loc.T("Konteyner");
+
+        /// <summary>Tahtada istif kuralı işliyor mu (tesis odası, olay "istif").</summary>
+        public static bool IsStack(Baskin.BState B) => B?.Ev?.Id == Stack;
+
+        /// <summary>Suda duran uzmanın kapalı eylem nedeni.</summary>
+        public static string FloodReason => Loc.T("suda: eylem yok");
+
+        /// <summary>Birim tahtada ve su basmış karede mi (Core <see cref="Baskin.InFlood"/>).</summary>
+        public static bool InFlood(Baskin.BState B, Baskin.Unit u) => u != null && Baskin.OnBoard(u) && Baskin.InFlood(B, u.X, u.Y);
+
+        /// <summary>Tahtada kereste kuralı işliyor mu (savunma tahtasında olay yok: yığın sıradan nesne).</summary>
+        public static bool IsLumber(Baskin.BState B) => B?.Ev?.Id == Lumber;
+
+        /// <summary>Tahtada varil kuralı işliyor mu (savunma tahtasında olay yok: varil sıradan nesne).</summary>
+        public static bool IsBarrel(Baskin.BState B) => B?.Ev?.Id == Barrel;
+
+        /// <summary>Tahta asansör (kabin) odası mı.</summary>
+        public static bool IsCabin(Baskin.BState B) => B?.Room != null && B.Ev?.Id == Cabin;
+
+        /// <summary>Tahta robot kol odası mı (tesis odası, olay "robotkol").</summary>
+        public static bool IsRobotArm(Baskin.BState B) => B?.Room != null && B.Ev?.Id == RobotArm;
+
+        /// <summary>Tahta yürüyen yol odası mı (tesis odası, olay "yuruyenyol").</summary>
+        public static bool IsWalkway(Baskin.BState B) => B?.Room != null && B.Ev?.Id == Walkway;
 
         /// <summary>Paftanın açık kenar satırları (0 kuzey, 7 güney; <see cref="Baskin.OpenEdgeRows"/>): Katar odasında, bölge olayları açıkken.</summary>
         public static IReadOnlyList<int> PlanOpenRows(Simulation sim, FacilityRoom room) =>

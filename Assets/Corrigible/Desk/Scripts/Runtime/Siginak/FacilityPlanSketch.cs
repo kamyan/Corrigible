@@ -361,10 +361,14 @@ namespace Corrigible.Desk
                 float r = R, x0 = m.X * c, y0 = m.Y * c, x1 = x0 + c, y1 = y0 + c;
                 switch (m.Kind)
                 {
-                    case "bulut": case "gaz": case "kriyo": case "hol": case "yag":
+                    case "bulut": case "gaz": case "kriyo": case "hol": case "yag": case "oluk": case "su": case "koridor":
                         if (!areas.TryGetValue(m.Kind, out var set)) areas[m.Kind] = set = new HashSet<int>();
                         set.Add(m.Y * N + m.X);
                         if (m.Kind == "bulut") Circle(Parts, p, r * 0.3f, 6);
+                        // §B.9 döküm oluğu ve su: alan konturu içinde dalga
+                        else if (m.Kind == "oluk" || m.Kind == "su") Parts.Add(new List<Vector2> { p + new Vector2(-r * 0.6f, 0), p + new Vector2(-r * 0.3f, -r * 0.2f), p, p + new Vector2(r * 0.3f, -r * 0.2f), p + new Vector2(r * 0.6f, 0) });
+                        // §B.9 soğuk koridor: iki paralel çizgi (raf sırası)
+                        else if (m.Kind == "koridor") { Parts.Add(Seg(p + new Vector2(-r * 0.55f, -r * 0.2f), p + new Vector2(r * 0.55f, -r * 0.2f))); Parts.Add(Seg(p + new Vector2(-r * 0.55f, r * 0.2f), p + new Vector2(r * 0.55f, r * 0.2f))); }
                         else if (m.Kind == "gaz") { Parts.Add(Seg(p + new Vector2(-r * 0.6f, r * 0.2f), p + new Vector2(-r * 0.2f, -r * 0.2f))); Parts.Add(Seg(p + new Vector2(r * 0.2f, r * 0.2f), p + new Vector2(r * 0.6f, -r * 0.2f))); }
                         else if (m.Kind == "kriyo") for (int k = 0; k < 3; k++) { float a = k * Mathf.PI / 3; var v = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r * 0.45f; Parts.Add(Seg(p - v, p + v)); }
                         else if (m.Kind == "yag") Parts.Add(new List<Vector2> { p + new Vector2(-r * 0.6f, 0), p + new Vector2(-r * 0.2f, -r * 0.25f), p + new Vector2(r * 0.2f, r * 0.25f), p + new Vector2(r * 0.6f, 0) });
@@ -415,6 +419,49 @@ namespace Corrigible.Desk
                             var side = new Vector2(-d.y, d.x) * (r * 0.35f);
                             Parts.Add(Seg(p + d * (r * 0.6f), tip));
                             Parts.Add(new List<Vector2> { tip - d * (r * 0.45f) + side, tip, tip - d * (r * 0.45f) - side });
+                        }
+                        break;
+                    case "kereste":
+                        // §B.9 kereste: üst üste üç kalas ve iki dikme
+                        for (int kk = -1; kk <= 1; kk++) Parts.Add(Seg(p + new Vector2(-r * 0.75f, kk * r * 0.5f), p + new Vector2(r * 0.75f, kk * r * 0.5f)));
+                        Parts.Add(Seg(p + new Vector2(-r * 0.75f, -r * 0.75f), p + new Vector2(-r * 0.75f, r * 0.75f)));
+                        Parts.Add(Seg(p + new Vector2(r * 0.75f, -r * 0.75f), p + new Vector2(r * 0.75f, r * 0.75f)));
+                        break;
+                    case "varil":
+                        // §B.9 varil: küçük daire ve dört yana patlama çentiği
+                        Circle(Parts, p, r * 0.55f);
+                        foreach (var dv in Dirs)
+                        {
+                            var d = (Vector2)dv;
+                            Parts.Add(Seg(p + d * (c * 0.32f), p + d * (c * 0.46f)));
+                        }
+                        break;
+                    case "siper":
+                        // Mars finali: radyasyon siperi, kare ve içinde yarım daire (kalkan)
+                        Parts.Add(Square(p, r));
+                        Parts.Add(new List<Vector2> { p + new Vector2(-r * 0.5f, r * 0.2f), p + new Vector2(-r * 0.35f, -r * 0.25f), p + new Vector2(0, -r * 0.4f), p + new Vector2(r * 0.35f, -r * 0.25f), p + new Vector2(r * 0.5f, r * 0.2f) });
+                        break;
+                    case "vinc_yeri":
+                        // §B.9 istif: iniş yeri, kare ve çapraz (vincin hedefi)
+                        Parts.Add(Square(p, r));
+                        Parts.Add(Seg(p + new Vector2(-r * 0.6f, -r * 0.6f), p + new Vector2(r * 0.6f, r * 0.6f)));
+                        Parts.Add(Seg(p + new Vector2(-r * 0.6f, r * 0.6f), p + new Vector2(r * 0.6f, -r * 0.6f)));
+                        break;
+                    case "konteyner":
+                        // Konteyner: yatık dikdörtgen ve üç dikey oluk
+                        Parts.Add(Rect(p.x - r * 0.85f, p.y - r * 0.5f, p.x + r * 0.85f, p.y + r * 0.5f));
+                        for (int kk = -1; kk <= 1; kk++) Parts.Add(Seg(p + new Vector2(kk * r * 0.45f, -r * 0.5f), p + new Vector2(kk * r * 0.45f, r * 0.5f)));
+                        break;
+                    case "bant":
+                        // §B.9 yürüyen yol: kare boyunca iki çizgi ve okun yönünde bir ok başı
+                        if (m.Dir >= 0 && m.Dir < 4)
+                        {
+                            var d = (Vector2)Dirs[m.Dir];
+                            var side = new Vector2(-d.y, d.x);
+                            Parts.Add(Seg(p - d * (c * 0.48f) + side * (c * 0.32f), p + d * (c * 0.48f) + side * (c * 0.32f)));
+                            Parts.Add(Seg(p - d * (c * 0.48f) - side * (c * 0.32f), p + d * (c * 0.48f) - side * (c * 0.32f)));
+                            var tip = p + d * (c * 0.18f);
+                            Parts.Add(new List<Vector2> { tip - d * (c * 0.2f) + side * (c * 0.18f), tip, tip - d * (c * 0.2f) - side * (c * 0.18f) });
                         }
                         break;
                     case "suzgec":

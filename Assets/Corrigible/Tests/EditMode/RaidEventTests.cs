@@ -56,14 +56,18 @@ namespace Corrigible.Tests
             var events = GameData.Regions.Select(r => r.Event).ToList();
             CollectionAssert.AllItemsAreUnique(events, "her bölgenin olayı kendine");
             CollectionAssert.IsSubsetOf(events, Baskin.RegionEvents.Keys);
-            // Aşama 12: 12 bölge olayı + 2 tesis olayı (na Katar, oc Yalpa); her bölgenin tesis şartı da tekil, alt bayraklar kapalıyken olay
-            var facility = GameData.Regions.Select(r => FacilityMaps.EventFor(r, true, true)).ToList();
+            // Aşama 12 ve §B.9: 12 bölge olayı + 11 tesis olayı (na Katar, sa Yangın, eeu Su, ru Soğuk koridor, me Varil, af Oluk, in Kabin, cn Robot kol, jk İstif, sea Yürüyen yol, oc Yalpa); her bölgenin tesis şartı da
+            // tekil, alt bayraklar kapalıyken olay
+            var facility = GameData.Regions.Select(r => FacilityMaps.EventFor(r, FacilityRules.All)).ToList();
             CollectionAssert.AllItemsAreUnique(facility, "her bölgenin tesis şartı kendine");
             CollectionAssert.IsSubsetOf(facility, Baskin.RegionEvents.Keys);
-            Assert.AreEqual(GameData.Regions.Length + 2, Baskin.RegionEvents.Count);
-            CollectionAssert.AreEquivalent(Baskin.RegionEvents.Keys, events.Union(facility));
-            CollectionAssert.AreEqual(new[] { "katar", "yalpa" }, GameData.Regions.Where(r => r.FacilityEvent != null).Select(r => r.FacilityEvent).ToArray());
-            CollectionAssert.AreEqual(events, GameData.Regions.Select(r => FacilityMaps.EventFor(r, false, false)).ToList());
+            // Mars finali: Mars'ın şartı (yorunge) on iki bölgenin dışında
+            Assert.AreEqual(GameData.Regions.Length + 11 + 1, Baskin.RegionEvents.Count);
+            Assert.AreEqual("yorunge", FacilityMaps.EventFor(GameData.Mars, FacilityRules.All));
+            Assert.AreEqual("yorunge", FacilityMaps.EventFor(GameData.Mars, FacilityRules.None), "Mars'ın şartı alt bayraktan bağımsız");
+            CollectionAssert.AreEquivalent(Baskin.RegionEvents.Keys, events.Union(facility).Union(new[] { GameData.Mars.Event }));
+            CollectionAssert.AreEqual(new[] { "katar", "kereste", "bolme", "koridor", "varil", "oluk", "kabin", "robotkol", "istif", "yuruyenyol", "yalpa" }, GameData.Regions.Where(r => r.FacilityEvent != null).Select(r => r.FacilityEvent).ToArray());
+            CollectionAssert.AreEqual(events, GameData.Regions.Select(r => FacilityMaps.EventFor(r, FacilityRules.None)).ToList());
             foreach (var e in Baskin.RegionEvents.Values)
             {
                 Assert.IsNotEmpty(e.Name); Assert.IsNotEmpty(e.Desc); Assert.IsNotEmpty(e.Tag);
@@ -121,6 +125,22 @@ namespace Corrigible.Tests
                 // Aşama 12: Katar'ın adımı yok; Yalpa 2., 4., 6. tur sonu (bütçe içinde)
                 ["katar"] = (new int[0], new int[0]),
                 ["yalpa"] = (new[] { 2, 4 }, new[] { 2, 4, 6 }),
+                // §B.9: robot kol her evre işler (kaynak gibi boş); yürüyen yolun takvimi yok (bant hep açık)
+                ["robotkol"] = (new int[0], new int[0]),
+                ["yuruyenyol"] = (new int[0], new int[0]),
+                // İkinci aşama: kabin çift turlar (son iki tur hariç); varil darbe güdümlü (boş)
+                ["kabin"] = (new[] { 2 }, new[] { 2, 4, 6 }),
+                ["varil"] = (new int[0], new int[0]),
+                // Üçüncü aşama: oluk ve su hep açık (takvim yok)
+                ["oluk"] = (new int[0], new int[0]),
+                ["bolme"] = (new int[0], new int[0]),
+                // Dördüncü aşama: kereste darbe (ateş) güdümlü, koridor hep açık (takvim yok)
+                ["kereste"] = (new int[0], new int[0]),
+                ["koridor"] = (new int[0], new int[0]),
+                // Beşinci aşama: istif kabinin takvimi (çift turlar, son iki tur hariç)
+                ["istif"] = (new[] { 2 }, new[] { 2, 4, 6 }),
+                // Mars finali: güneş fırtınası üçün katı turlarda
+                ["yorunge"] = (new[] { 3 }, new[] { 3, 6 }),
             };
             CollectionAssert.AreEquivalent(Baskin.RegionEvents.Keys, expected.Keys);
             foreach (var kv in expected)
@@ -128,6 +148,8 @@ namespace Corrigible.Tests
                 CollectionAssert.AreEqual(kv.Value.Five, Baskin.EventStepTurns(kv.Key, 5), kv.Key + " 5 tur");
                 CollectionAssert.AreEqual(kv.Value.Eight, Baskin.EventStepTurns(kv.Key, 8), kv.Key + " 8 tur");
             }
+            // Süzgecin takvimi 10 turluk bütçede de 3 ve 6 (sürüm 10'la aynı)
+            CollectionAssert.AreEqual(new[] { 3, 6 }, Baskin.EventStepTurns("suzgec", 10));
         }
 
         [Test]

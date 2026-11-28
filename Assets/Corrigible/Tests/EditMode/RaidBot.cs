@@ -230,7 +230,7 @@ namespace Corrigible.Tests
         /// <summary>Kaba makine evresi tahmini (birim sırası <c>C.Units</c>): hasar, kırılan plaka, kilit, nesne hasarı.</summary>
         sealed class Forecast
         {
-            public int[] Dmg, Plate; public bool[] Locked;
+            public int[] Dmg, Plate; public bool[] Locked, Cold;
             public readonly int[] ObjDmg = new int[N * N];
             public int NewEnemies, Collateral, Repairs, SpawnersBroken, NewBarriers; public bool CrateLost;
         }
@@ -520,7 +520,8 @@ namespace Corrigible.Tests
             // Aşama 11: savunmada gövde kuralı yok (kazanınca ekibin odasında yatan çıkarılır; holdWin ve BodyCost kapalı)
             bodyRescue = !Baskin.IsDefense(B) && RescueFeasible(B);
             var ctx = MakeContext(B);
-            var left = Baskin.Alive(B, 'p').Where(u => Baskin.CanAct(B, u)).Select(u => u.Id).ToList();
+            // §B.9 su basmış bölme: suda duran uzman eylem yapamaz ama yürür (su dışında CanMove ⊂ CanAct, sonuç aynı)
+            var left = Baskin.Alive(B, 'p').Where(u => Baskin.CanAct(B, u) || Baskin.CanMove(B, u)).Select(u => u.Id).ToList();
             var lines = new List<Line>();
             foreach (var first in Expand(B, left, ctx, Math.Max(1, Alternatives)))
             {
@@ -581,7 +582,7 @@ namespace Corrigible.Tests
             foreach (int id in left)
             {
                 var u = UnitById(S, id);
-                if (u == null || !Baskin.CanAct(S, u)) continue;
+                if (u == null || !(Baskin.CanAct(S, u) || Baskin.CanMove(S, u))) continue;
                 var spots = new List<Baskin.Pt> { new Baskin.Pt(u.X, u.Y) };
                 if (Baskin.CanMove(S, u)) spots.AddRange(Baskin.Reachable(S, u));
                 // Tesis: donanım hedefi sürerken Teknisyen kapıya yürümez (kapıya girse tahtadan kalkardı)
@@ -983,6 +984,8 @@ namespace Corrigible.Tests
                 if (cabinet) { yield return t; continue; }
                 // Tesis, politika "hic": donanım karesi sabotaj, EMP ve dinamit hedefi değil
                 if (Devices == "hic" && M.Room != null && Baskin.CellAt(M, t.X, t.Y).O is Baskin.Obj o && Baskin.IsDevice(o.K)) continue;
+                // §B.9 kereste: sabotaj ve dinamit yığına işlemez (yalnız ateş yakar)
+                if ((ability == "sabotaj" || ability == "dinamit") && M.Ev?.Id == "kereste" && Baskin.UnitAt(M, t.X, t.Y) == null && Baskin.CellAt(M, t.X, t.Y).O?.K == "kereste") continue;
                 if (ability == "emp" && !EmpMatters(M, t.X, t.Y)) continue;
                 if (ability == "duman" && !smoke.Contains(t.Y * N + t.X)) continue;
                 yield return t;
@@ -1017,7 +1020,7 @@ namespace Corrigible.Tests
                         if (Baskin.CellAt(S, x, y).T == "wall" || Baskin.CellAt(S, x, y).O != null) break;
                     }
                 }
-                else if (iv.Kind == "flame" || iv.Kind == "ram" || iv.Kind == "pull" || iv.Kind == "frost")
+                else if (iv.Kind == "flame" || iv.Kind == "ram" || iv.Kind == "pull" || iv.Kind == "frost" || iv.Kind == "thrust")
                     foreach (var a in iv.Area) cells.Add(a.Y * N + a.X);
                 else if ((iv.Kind == "melee" || iv.Kind == "lob") && iv.HasTarget) cells.Add(iv.TargetY * N + iv.TargetX);
             }
@@ -1522,7 +1525,7 @@ namespace Corrigible.Tests
         static Forecast Predict(Baskin.BState C)
         {
             int n = C.Units.Count;
-            var f = new Forecast { Dmg = new int[n], Plate = new int[n], Locked = new bool[n] };
+            var f = new Forecast { Dmg = new int[n], Plate = new int[n], Locked = new bool[n], Cold = new bool[n] };
             bool loot = Baskin.IsLoot(C);
             foreach (var iv in Baskin.Intents(C))
             {
@@ -1546,11 +1549,12 @@ namespace Corrigible.Tests
                     case "seal": f.NewBarriers++; break;
                     case "ram":
                     case "pull":
+                    case "thrust":
                     {
                         int ui = At(C, f, tx, ty);
                         if (ui < 0 || !Baskin.IsSpecialist(C.Units[ui])) break;
                         var d = Baskin.Dirs[iv.Dir];
-                        int sign = iv.Kind == "ram" ? 1 : -1;
+                        int sign = iv.Kind == "pull" ? -1 : 1;
                         int nx = tx + sign * d[0], ny = ty + sign * d[1];
                         if (iv.Kind == "pull" && nx == iv.FromX && ny == iv.FromY) break;
                         f.Locked[ui] = true;
@@ -1631,6 +1635,8 @@ namespace Corrigible.Tests
             var u = C.Units[i];
             int hp = u.Hp - f.Dmg[i];
             if (hp <= 0) return;
+            // §B.9 soğuk koridor: evre başına bir kez 1 fazla (Core'un tavanı)
+            if (!f.Cold[i] && Baskin.InCold(C, u.X, u.Y) && !C.Ev.Hurt.Contains(u.Id)) { f.Cold[i] = true; n += 1; }
             int a = Math.Min(u.Armor - f.Plate[i], n);
             if (a > 0) { f.Plate[i] += a; n -= a; }
             f.Dmg[i] += Math.Min(n, hp);

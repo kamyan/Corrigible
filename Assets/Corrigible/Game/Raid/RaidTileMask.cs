@@ -82,9 +82,26 @@ namespace Corrigible.Game.Raid
         public static Dress For(Baskin.BState B, int x, int y)
             => For((cx, cy) => Baskin.CellAt(B, cx, cy).T, (cx, cy) => Baskin.CellAt(B, cx, cy).Shelf, x, y, RailAxis(B));
 
-        /// <summary>Arşiv rafı olayının ray yönü (rayın ilk iki karesinden); olay yoksa kuzey–güney.</summary>
+        /// <summary>Savunma tahtasında istif (olay durumu yok): konteyner (Shelf duvar) ile boş iniş yeri (Shelf zemin) aynı satırdaysa doğu–batı.</summary>
+        static int StackAxis(Baskin.BState B)
+        {
+            int by = -1, fy = -1;
+            for (int y = 0; y < Baskin.N; y++)
+                for (int x = 0; x < Baskin.N; x++)
+                {
+                    var c = Baskin.CellAt(B, x, y);
+                    if (!c.Shelf) continue;
+                    if (c.T == "wall") by = y; else fy = y;
+                }
+            return by >= 0 && by == fy ? AxisEW : AxisNS;
+        }
+
+        /// <summary>Arşiv rafı olayının ray yönü (rayın ilk iki karesinden); §B.9 istif'te vincin doğrultusu (P–Q; savunmada konteynerle
+        /// iniş yerinden); olay yoksa kuzey–güney.</summary>
         public static int RailAxis(Baskin.BState B)
         {
+            if (B?.Ev != null && B.Ev.Id == "istif") return B.Ev.P.Y == B.Ev.Q.Y ? AxisEW : AxisNS;
+            if (B != null && B.Ev == null && B.Room?.Event == "istif") return StackAxis(B);
             var area = B?.Ev != null && B.Ev.Id == "raf" ? B.Ev.Area : null;
             return area != null && area.Count >= 2 && area[0].Y == area[1].Y ? AxisEW : AxisNS;
         }

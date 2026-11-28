@@ -125,6 +125,8 @@ namespace Corrigible.Core
                 // Sayaçlar ve sonlar (topluluk > dusus > terk) olay açılışından önce: son kapanışta kâğıt açılmaz, bu kapanışın
                 // sabotajı düşüşün nedeni olamaz. Uyarı açılıştan sonra kurulur (sabotajla varılan eşik aynı kapanışta uyarır).
                 // Son gelirse alarm adımı işlemez (dagilma en sonda).
+                // Mars finali: İFŞA her kapanışta artar (sonlardan önce; eşikte uyarı bu kapanışta kurulur)
+                AdvanceFinalExposure();
                 AdvanceShelterEndings();
                 OpenShelterEvent();
                 AdvanceShelterWarnings();

@@ -152,7 +152,9 @@ namespace Corrigible.Desk.Bridge
             switch (kind)
             {
                 case Baskin.ActAmbush: return Loc.F("yetenek yerine · hat {0} kare", Baskin.AmbushRangeFor(B, u));
-                case Baskin.ActRush: return Loc.F("yürüyüş + yetenek · {0}+ kare koş · {1} iter", m.RushRun, Baskin.RushPushFor(B, u));
+                // Mars finali: ağırlıksızlıkta tek itme, makine çarpana dek süzülür
+                case Baskin.ActRush: return Baskin.Weightless(B) ? Loc.F("yürüyüş + yetenek · {0}+ kare koş · çarpana dek iter", m.RushRun)
+                    : Loc.F("yürüyüş + yetenek · {0}+ kare koş · {1} iter", m.RushRun, Baskin.RushPushFor(B, u));
                 case Baskin.ActDrag: return Loc.F("yürüyüş + yetenek · menzil {0}", Math.Max(0, Range(u) - Baskin.DragCostFor(B, u)));
                 case Baskin.ActThrow: return Loc.F("yetenek yerine · düz hat {0} kare", Baskin.ThrowRangeFor(B, u));
                 case Baskin.ActJoint:
@@ -169,6 +171,8 @@ namespace Corrigible.Desk.Bridge
         /// </summary>
         public static string Reason(Baskin.BState B, Baskin.Unit u, string kind, int other = 0)
         {
+            // §B.9 su basmış bölme: suda yetenek harcayan hamle yok (menfez yürüyüştür)
+            if (FacilityConditionText.InFlood(B, u) && Baskin.CostOf(kind) != Baskin.ActionCost.Move) return FacilityConditionText.FloodReason;
             // Aşama 9: ekipman ve birim eylemlerinin nedenleri ayrı (hak, boş zemin, güvence, köpek ve tutsak)
             if (FacilityGearText.Handles(kind)) return FacilityGearText.Reason(B, u, kind);
             if (Baskin.CostOf(kind) == Baskin.ActionCost.Ability)
@@ -183,7 +187,7 @@ namespace Corrigible.Desk.Bridge
             switch (kind)
             {
                 // Aşama 10: hattın makinesi cıvatalıysa koşu darbesi onu hedef almaz (Core); neden "cıvatalı: itilmez"
-                case Baskin.ActRush: return FacilityCounterText.Reason(B, u, kind) ?? Loc.T("hatta makine yok");
+                case Baskin.ActRush: return FacilityCounterText.Reason(B, u, kind) ?? (Baskin.RushFloodBlocked(B, u) ? FacilityConditionText.FloodReason : Loc.T("hatta makine yok"));
                 case Baskin.ActDrag: return other == 0 || !Baskin.DragBodies(B, u).Contains(other) ? Loc.T("yanında yatan yok") : Loc.T("yürüyüş yetmez");
                 default: return Loc.T("menfeze ulaşılamaz");
             }
@@ -196,7 +200,9 @@ namespace Corrigible.Desk.Bridge
             {
                 case Baskin.ActAmbush: return (new[] { Loc.T("Hatta duran ilk makine · −1"), Loc.T("makine evresinde") }, new[] { "bad", "plain" });
                 // Aşama 12: Katar vagonunda itme kenardan düşürebilir (Core Push; önizleme satırı karede)
-                case Baskin.ActRush: return (new[] { Loc.F("Makineyi {0} kare iter", Baskin.RushPushFor(B, u)), FacilityConditionText.IsKatar(B) ? FacilityConditionText.RushEdgeEffect : Loc.T("çarparsa −1") }, new[] { "bad", "plain" });
+                case Baskin.ActRush:
+                    if (Baskin.Weightless(B)) return (new[] { Loc.T("Makine çarpana dek süzülür"), Loc.T("çarparsa −1") }, new[] { "bad", "plain" });
+                    return (new[] { Loc.F("Makineyi {0} kare iter", Baskin.RushPushFor(B, u)), FacilityConditionText.IsKatar(B) ? FacilityConditionText.RushEdgeEffect : Loc.T("çarparsa −1") }, new[] { "bad", "plain" });
                 case Baskin.ActDrag: return (new[] { Loc.T("Gövde yanında gelir"), Loc.T("bu tur yetenek yok") }, new[] { "good", "plain" });
                 case Baskin.ActThrow: return (new[] { Loc.T("Yük ekip üyesine geçer"), Loc.F("düz hat {0} kare", Baskin.ThrowRangeFor(B, u)) }, new[] { "good", "plain" });
                 case Baskin.ActJoint: return (new[] { JointIsCrate(B, u) ? Loc.T("Sandık açılır") : Loc.T("Kepenk kalkar"), Loc.T("iki uzman aynı tur") }, new[] { "good", "plain" });

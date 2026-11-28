@@ -5,8 +5,8 @@ using System.Linq;
 namespace Corrigible.Core
 {
     /// <summary>
-    /// Sığınağın sonları (kartlı yol): ifşa eşiği ve "konum çözüldü" vardiyası (dusus), açlıkla boşalan sığınak (terk), oyuncunun
-    /// çektiği son şalter (salter) ve zaferin tonu. Kapanış adımı ve okuyucular çekim yapmaz. Gizli kimlikten türeyen bilgi
+    /// Sığınağın sonları (kartlı yol): ifşa eşiği ve "konum çözüldü" vardiyası (dusus), açlıkla boşalan sığınak (terk), Mars finalini
+    /// açan son şalter (Simulation.Mars.cs) ve zaferin tonu. Kapanış adımı ve okuyucular çekim yapmaz. Gizli kimlikten türeyen bilgi
     /// (<see cref="VictoryTone"/>, <see cref="EndReport"/>) yalnız son varken döner.
     /// </summary>
     public sealed partial class Simulation
@@ -111,49 +111,36 @@ namespace Corrigible.Core
 
         // ---------- Komut: son şalter ----------
         /// <summary>
-        /// Son şalterin gerekçesi; çekilebiliyorsa null. Kilitli plan, basılmış fiş ve açık olay engel değildir. Olaylardan
-        /// bağımsızdır (kartlı yolda geçerli); rehber kapatması sunumdadır. Çekim yapmaz.
+        /// Son şalterin gerekçesi; çekilebiliyorsa null (Docs/MARS-FINALI-TASARIMI.md §2). Şalter harekât boyunca mühürlüdür ve on iki
+        /// bölgenin hepsi özgürken açılır; bekleyen kuşatma kararı ve seçilmemiş sunucu ödülü önce gelir. Kilitli plan, basılmış fiş ve
+        /// açık olay engel değildir. Olaylardan bağımsızdır (kartlı yolda geçerli); rehber kapatması sunumdadır. Çekim yapmaz.
         /// </summary>
         public string LastSwitchCheck()
         {
             if (S.Ending != null) return Loc.T("Oyun bitti.");
-            if (Board == null || Admission == null) return Loc.T("Bu kayıtta son şalter yok.");
+            if (!FinalPath) return Loc.T("Bu kayıtta son şalter yok.");
             if (S.Raid != null) return Loc.T("Baskın sürüyor.");
             if (BoardAliveCount == 0) return Loc.T("Oyun bitti.");
-            if (S.Day + 1 < B.lastSwitchMinShift) return Loc.F("Son şalter {0}. vardiyadan önce çekilemez.", B.lastSwitchMinShift);
+            if (MarsOpen) return Loc.T("Son şalter çekildi: final sürüyor.");
+            if (!AllRegionsFree)
+                return Loc.F("Şalter mühürlü: on iki bölge özgür olunca açılır ({0}/{1}).", S.Liberation.Regions.Count(r => r.Completed), S.Liberation.Regions.Count);
+            if (PendingSiege != null) return Loc.T("Önce karşı saldırıya karar ver: savun ya da bırak.");
+            if (!string.IsNullOrEmpty(Facility?.PendingReward)) return Loc.T("Önce sunucu ödülünü seç: tarif ya da kazanım.");
             return null;
         }
 
-        /// <summary>
-        /// Şalter şimdi çekilse tahliye sayılmasının nedenleri; boşsa düzenli çekilme. "konum": <see cref="LocationCompromised"/>;
-        /// "kadro": <see cref="UnderstaffedCounting"/> (ayrılmadan sonraki ilk eksik vardiya da sayılır); "aclik":
-        /// <see cref="DesertionsOngoing"/> (aç sığınaktan ayrılmalar sürüyor); "guven": güven <c>evacuationTrustBelow</c>'un
-        /// altında. Yalnız public durumdan türer, çekim yapmaz (onay kâğıdı da okur).
-        /// </summary>
-        public List<string> LastSwitchReasons()
-        {
-            var list = new List<string>();
-            if (Board == null || Shelter == null) return list;
-            if (LocationCompromised) list.Add("konum");
-            if (UnderstaffedCounting) list.Add("kadro");
-            if (DesertionsOngoing) list.Add("aclik");
-            if (S.Trust < B.evacuationTrustBelow) list.Add("guven");
-            return list;
-        }
-
-        /// <summary>Son şalteri çeker: harekât <c>salter</c> ile biter; çeşit (çekilme ya da tahliye) o anki durumdan yazılır.</summary>
+        /// <summary>Son şalteri çeker (bağlantı emri): Mars finali açılır (<see cref="OpenMars"/>); çekildiği gün ve o anki İFŞA yazılır
+        /// (zaferin İFŞA ölçütü bunu okur). Çekim yapmaz.</summary>
         public ActResult PullLastSwitch()
         {
             string why = LastSwitchCheck();
             if (why != null) return ActResult.Fail(why);
-            var reasons = LastSwitchReasons();
-            Shelter.SwitchKind = reasons.Count > 0 ? "tahliye" : "cekilme";
-            Shelter.SwitchReasons = reasons;
             Shelter.SwitchShift = S.Day;
-            End("salter");
-            return Rec(ActResult.Success(reasons.Count > 0
-                ? Loc.T("Son şalter çekildi: tahliye emri damgalandı.")
-                : Loc.T("Son şalter çekildi: çekilme emri damgalandı.")), "last_switch");
+            Shelter.SwitchExposure = Shelter.Exposure;
+            OpenMars();
+            // "good": karşı saldırı anları (bad) arasına girmez; son rapor şalteri kendi kırılma anı olarak yazar
+            Moment("good", Loc.T("Son şalter çekildi: hat açıldı, LODESTAR uyandı."));
+            return Rec(ActResult.Success(Loc.T("Son şalter çekildi: bağlantı emri damgalandı. Mars'ta son YZ uyandı.")), "last_switch");
         }
 
         // ---------- Son okuyucuları (yalnız son varken) ----------
@@ -175,7 +162,7 @@ namespace Corrigible.Core
         /// <summary>
         /// Ton ölçütleri sırayla; her biri "temiz zafer" için tutması gerekeni yazar: golge (izi görmezden gelinmiş, ortaya çıkmamış
         /// sızmacı içeride değil; araştırılmış ama bulgu çıkmamış iz gölgelemez), olum (sınır harekât uzunluğuyla büyür), aclik,
-        /// ifsa, guven. İlki tutmazsa ton gölgeli, hepsi tutarsa temiz, değilse bedelli.
+        /// ifsa (şalterin çekildiği andaki), guven. İlki tutmazsa ton gölgeli, hepsi tutarsa temiz, değilse bedelli.
         /// </summary>
         List<EndCriterion> VictoryCriteria()
         {
@@ -184,12 +171,14 @@ namespace Corrigible.Core
                 && IgnoredTraces(f.PersonId) >= minIgnored && Board.People.Contains(f.Resident));
             int deaths = Board.People.Count(p => !p.Alive);
             int deathLimit = VictoryDeathLimit;
+            // Mars finali her vardiya İFŞA'yı artırır: ölçüt şalterin çekildiği andaki İFŞA'yı okur
+            int exposure = Shelter.SwitchShift >= 0 ? Shelter.SwitchExposure : Shelter.Exposure;
             return new List<EndCriterion>
             {
                 new EndCriterion { Id = "golge", Value = shadows, Limit = 0, Met = shadows == 0 },
                 new EndCriterion { Id = "olum", Value = deaths, Limit = deathLimit, Met = deaths <= deathLimit },
                 new EndCriterion { Id = "aclik", Value = Shelter.Deserted, Limit = 0, Met = Shelter.Deserted == 0 },
-                new EndCriterion { Id = "ifsa", Value = Shelter.Exposure, Limit = B.victoryCleanMaxExposure, Met = Shelter.Exposure <= B.victoryCleanMaxExposure },
+                new EndCriterion { Id = "ifsa", Value = exposure, Limit = B.victoryCleanMaxExposure, Met = exposure <= B.victoryCleanMaxExposure },
                 new EndCriterion { Id = "guven", Value = Shelter.MinTrust, Limit = B.victoryCleanMinTrust, Met = Shelter.MinTrust >= B.victoryCleanMinTrust },
             };
         }
@@ -235,11 +224,8 @@ namespace Corrigible.Core
                 r.Criteria = VictoryCriteria();
                 r.Tone = Tone(r.Criteria);
             }
-            if (S.Ending == "salter")
-            {
-                r.SwitchKind = Shelter.SwitchKind;
-                r.SwitchReasons = new List<string>(Shelter.SwitchReasons ?? new List<string>());
-            }
+            r.FinalWings = MarsWingsTaken;
+            r.SwitchShift = Shelter.SwitchShift;
             foreach (var f in files.Where(HiddenInfiltrator)) r.Hidden.Add(PersonRow(f, null));
             foreach (var f in files.Where(f => f.DepartReason == "yollandi" && !(f.Identity?.Robot ?? false))) r.SentHumanList.Add(PersonRow(f, null));
             foreach (var p in Board.People)

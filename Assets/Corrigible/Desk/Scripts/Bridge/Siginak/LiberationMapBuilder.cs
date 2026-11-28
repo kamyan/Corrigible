@@ -368,6 +368,8 @@ namespace Corrigible.Desk.Bridge
             if (sim.Board != null) d.Task = next.MissionKind == "loot"
                 ? Loc.T("İkmal kasasını yağmala; ekibi çıkışa ulaştır.")
                 : Loc.T("Sunucu çekirdeğini yık; ekibi çıkışa ulaştır.");
+            // Mars finali: kanadın görevi ve şartın hatırlatması
+            if (MarsText.Is(regionId)) d.Task = MarsText.SlipTask(next);
             d.Cost = Loc.F("{0} fon", N(b.liberationRaidCost));
             bool last = captured == count - 1;
             // Ödül 2 × 2 (S2): yeşil miktar + birim
@@ -376,7 +378,7 @@ namespace Corrigible.Desk.Bridge
                 bool loot = next.MissionKind == "loot";
                 d.Planning = true;
                 // Tesis aşama 11 (§9.3): yeniden alınan bölgenin fonu ikinci kez verilmez (Core RegionFundsDue; savunma kapalıyken hep true)
-                d.Rewards.Add(Reward((loot ? b.liberationLootFunds : b.liberationServerFunds) + (last && sim.RegionFundsDue(regionId) ? b.liberationCaptureFunds : 0), Loc.T("fon")));
+                d.Rewards.Add(Reward((loot ? b.liberationLootFunds : b.liberationServerFunds) + (last && !MarsText.Is(regionId) && sim.RegionFundsDue(regionId) ? b.liberationCaptureFunds : 0), Loc.T("fon")));
                 d.Rewards.Add(Reward(loot ? b.boardLootSupplies : 0, Loc.T("erzak")));
                 var amounts = RaidPaperFacts.Nominal(sim, loot);
                 for (int i = 0; i < amounts.Length; i++) d.Rewards.Add(Reward(amounts[i], PlanningBoardData.MaterialName(PlanningBoardData.MaterialKinds[i])));

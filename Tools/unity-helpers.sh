@@ -3,8 +3,10 @@
 #
 #   ueval '<C# kodu; değer döndürmek için return>'   Editor'de C# çalıştırır, sonucu yazar
 #   ucompile                                       yeniden derler ve YALNIZCA bu derlemeden sonra çıkan hataları yazar
-#   utest [filtre]                                 EditMode testleri (--mode editor, uzun CLI zaman aşımı; domain reload
-#                                                  sürerken yeniden dener). Önce boş sahne aç.
+#   utest [filtre]                                 EditMode testleri (--mode editor). Filtreli: eşzamanlı, uzun CLI zaman aşımı,
+#                                                  domain reload sürerken yeniden dener; yanıt okunamazsa sonucu TestResults.xml'den
+#                                                  okur. Filtresiz (tam takım): eşzamansız başlatır, test_status'u yoklar
+#                                                  (UTEST_WAIT sn, varsayılan 1800). Önce boş sahne aç.
 #   uptest [filtre]                                PlayMode testleri (Corrigible.Desk.PlayTests): async başlatır, test_status'u
 #                                                  bitene dek yoklar. Önce boş sahne aç; sonra *Dyn SDF.asset'i git checkout et.
 #   uplay / ustop                                  Play moduna gir / çık
@@ -48,9 +50,13 @@ ucompile() {
 }
 
 utest() {
-  local i out filter=()
+  local i out filter=() start
+  # Tam takım (filtresiz) eşzamansız koşar: eşzamanlı run_tests'in Pipeline içindeki süresi ~7 dk'lık takımda aşılır, Pipeline
+  # koşuyu "iptal eder", Test Runner diyalogda kalır ve komut sunucusu kilitlenir (Docs/GELISTIRME.md). UTEST_SYNC=1 eski yolu zorlar.
+  if [ -z "$1" ] && [ -z "$UTEST_SYNC" ]; then _urun_async editor "${UTEST_WAIT:-1800}"; return; fi
   [ -n "$1" ] && filter=(--filter "$1")
   for i in 1 2 3 4 5; do
+    start=$(date +%s)
     out=$(_u --timeout "${UTEST_TIMEOUT:-1500}" run_tests --mode editor "${filter[@]}" | python3 -c "
 import sys, json
 try: d = json.load(sys.stdin)
@@ -62,16 +68,39 @@ elif r:
     for x in r['Results']:
         if x['Status'] != 'Passed': print(x['FullName'], x['Message'])
 else: print('RETRY', ((d.get('errors') or [{}])[0]).get('message'))")
+    # Koşu bitti ama CLI yanıtı okunamadıysa ("Invalid response format"; büyük yanıtta olur) sonuç TestResults.xml'dedir:
+    # koşuyu baştan başlatma, dosyadan oku (dosya bu denemeden sonra yazıldıysa)
+    case "$out" in RETRY*) _utest_xml "$start" && return ;; esac
     case "$out" in RETRY*) sleep 15 ;; *) echo "$out"; return ;; esac
   done
   echo "$out"
 }
 
-uptest() {
-  local out filter=() waited=0 limit="${UPTEST_WAIT:-900}"
-  [ -n "$1" ] && filter=(--filter "$1")
-  # PlayMode HTTP üstünden eşzamanlı koşamaz (Play'e giriş domain reload yapar, istek düşer): async başlat, sonucu yokla
-  out=$(_u run_tests --mode playmode --async_tests true "${filter[@]}" | python3 -c "
+# TestResults.xml (Unity'nin kalıcı veri klasörü) <başlangıç epoch'u>'ndan sonra yazıldıysa özetini ve hataları yazar (0), değilse 1.
+_utest_xml() {
+  python3 - "$1" <<'PY'
+import sys, os, glob
+import xml.etree.ElementTree as ET
+start = float(sys.argv[1])
+paths = glob.glob(os.path.expanduser('~/Library/Application Support/*/Corrigible/TestResults.xml'))
+paths = [p for p in paths if os.path.getmtime(p) >= start]
+if not paths: sys.exit(1)
+r = ET.parse(max(paths, key=os.path.getmtime)).getroot()
+a = r.attrib
+print({'Total': int(a.get('total', 0)), 'Passed': int(a.get('passed', 0)), 'Failed': int(a.get('failed', 0)),
+       'Skipped': int(a.get('skipped', 0)), 'Inconclusive': int(a.get('inconclusive', 0)), 'Kaynak': 'TestResults.xml'})
+for tc in r.iter('test-case'):
+    if tc.attrib.get('result') == 'Failed':
+        m = tc.find('.//message')
+        print(tc.attrib.get('fullname'), (m.text or '').strip() if m is not None else '')
+PY
+}
+
+# Eşzamansız koşu: _urun_async <editor|playmode> <üst sınır sn> [filtre]. Başlatır, test_status'u bitene dek yoklar.
+_urun_async() {
+  local out filter=() waited=0 mode="$1" limit="$2"
+  [ -n "$3" ] && filter=(--filter "$3")
+  out=$(_u run_tests --mode "$mode" --async_tests true "${filter[@]}" | python3 -c "
 import sys, json
 try: d = json.load(sys.stdin)
 except Exception as e: print('HATA yanıt okunamadı:', e); sys.exit()
@@ -102,6 +131,11 @@ else: print('BEKLE', s)")
   done
   echo "ZAMAN AŞIMI ($limit sn): test_status bitmedi; son durum: $out"
   return 1
+}
+
+uptest() {
+  # PlayMode HTTP üstünden eşzamanlı koşamaz (Play'e giriş domain reload yapar, istek düşer): async başlat, sonucu yokla
+  _urun_async playmode "${UPTEST_WAIT:-900}" "$1"
 }
 
 uplay() { _u editor_play >/dev/null; sleep 5; echo "Play"; }

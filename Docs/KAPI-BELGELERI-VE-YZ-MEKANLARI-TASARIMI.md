@@ -373,6 +373,26 @@ Her aşama Katar ve Yalpa'nın kalıbını izler: alt bayrak, kural testi, tesis
 
 ### B.9 Dördüncü liste (altıncı tur): bina şartları ve Mars
 
+> **Uygulama (27 Kasım 2026):** ilk aşama yapıldı: PARAGON robot kol (`robotkol`) ve EDDY yürüyen yol (`yuruyenyol`, bina
+> "Havalimanı terminali"; önce aynı gün girdap ve "Sel basmış çarşı" uygulanıp geri alındı). Alt bayraklar `facilityRobotArm`,
+> `facilityWalkway` (`FacilityRules`); tesis izi f11. İkinci aşama da yapıldı (aynı gün): SOLACE asansör (`kabin`, bina "Gökdelen") ve
+> EMBER varil (`varil`, adlar kaldı); alt bayraklar `facilityCabin`, `facilityBarrel`; tesis izi f12. Üçüncü aşama da yapıldı: CAIRN
+> döküm oluğu (`oluk`, bina "Bakır izabe tesisi") ve QUORUM su basmış bölme (`bolme`, bina "Denizaltı"); `facilityTrough`, `facilityFlood`;
+> tesis izi f13. Dördüncü aşama da yapıldı (28 Kasım 2026): HEADWATER kereste (`kereste`, olay "Yangın", bina "Kereste fabrikası") ve
+> BOREALIS soğuk koridor (`koridor`; geliştirici tipi yerine bunu seçti; bina adı kaldı, kanatlar değişti); `facilityLumber`,
+> `facilityColdAisle`; tesis izi f14. Beşinci aşama da yapıldı (aynı gün): TESSEL istif (`istif`, bina "Konteyner limanı"; `Baskin.Stack.cs`);
+> `facilityStack`; tesis izi f15. Uygulamada belirlenenler: P ile Q arası 3–5 (son kademede 2); önce hasar, sonra iniş yeri yeniden
+> okunur; konteyner lokumla da yıkılmaz (`ChargeTargets`) ve savunma tahtasında da (`IsContainer`); dönüşte başlangıç karesine rapor
+> nesnesi konmaz. Böylece on iki YZ'nin yerinin hepsi kuralını aldı (VERITY, WAYPOINT ve HALCYON değişmedi); geriye yalnız Mars finali kaldı. (Düzeltme:
+> Kırağı dronu ateş etmez, yalnız buz atar; BOREALIS satırları buna göre düzeltildi.)
+>
+> **Üçüncü geri bildirim (27 Kasım 2026):** "sel basmış çarşı yeri ve kuralı yerine yeni fikir üret". 18 aday iki sınavdan geçti;
+> geçen üçünden (havalimanı · yürüyen yol, telefon fabrikası · mesai sireni, paketleme deposu · koli) geliştirici havalimanını seçti.
+> EDDY artık **Havalimanı terminali · Yürüyen yol:** "yürüyen yolda okun yönüne atılan adım sayılmaz" (iş: yürüyüşü uzatmak; ara
+> odada bir, hedefte iki zıt bant, 3–5 kare; motor: bu kimlikte Reachable/Walk 0-1 BFS, eski BFS dalı aynen; boy M). Claude Design
+> brifi `Docs/UI_Rev6/BRIEF_rev6_ek2_havalimani.md`. Kod da bu kurala geçti (aynı gün). Aşağıdaki EDDY satırları (girdap, sel basmış
+> çarşı) bu yüzden eskidir.
+
 _Geliştirici (2026-11-27, ikinci geri bildirim): "konteyner limanında iniş yeri doluysa bir hasar verip itsin, yanardağ lokasyonunda lav saçma, binanın içinde olsun, sel basmış çarşıya değiştir, denizaltına başka kural bul, sibirya veri merkezina başka kural bul"._
 
 _Geliştirici (2026-11-27, ilk istek): "12 yapay zeka ve Mars için binaya özel olay ekleyelim, gemi yalpalanması gibi; daha önce oluşturduğun fikirlerden olabilecekleri al ve yenilerini üret."_
@@ -408,7 +428,7 @@ Bu tur, B.2, B.4, B.5 ve B.6'nın adayları ile yeni adaylar birlikte tartıldı
 | **SOLACE** (in) | Gökdelen (Mumbai) | **Asansör:** kabin çift turların sonunda içindekini öbür durağa taşır; iniş durağı doluysa bekler. | Kalkan dronu plaka için makineye bitişik durur. Kabine itilen dron öbür durağa gider ve plakayı vereceği makineden kopar. Kabin ekibin aracıdır, ama turunu durakta bitiren makine de taşınır. | S | B.2 |
 | **EDDY** (sea) | Sel basmış çarşı (Jakarta'daki Glodok gibi, muson selinin bastığı bir elektronik çarşısı; kurum adı ve amblem kullanılmaz) | **Girdap:** rögar 3., 6. ve 9. tur sonunda açılır ve dört yanındakileri içine çeker. | Çoğaltıcı kopyasını bitişik boş kareye uyandırır. Rögarın yanındaki Çoğaltıcı ile kopyası aynı emmede çekilir: ilki rögara girer, ikincisi ona çarpar. "Kopya atölyesi" kanadı Çoğaltıcı'ya ve `fabrika` bölge özelliğine (kopya dolabı) uyar. | S | B.2 |
 | **QUORUM** (eeu) | Denizaltı (Karadeniz'de bir denizaltı üssüne yanaşık) | **Su basmış bölme:** su basmış karede duran birim eylem yapamaz, yalnız yürür. | Kilit yürüyüşü keser, su eylemi keser. Sudaki uzman kilitlenirse o tur hiçbir şey yapamaz: ne yürüyüp sudan çıkar ne yeteneğini kullanır. Kilitlenmeyen uzman önce yürüyüp sudan çıkar, sonra eylemini yapar. Kilitleyici'nin kendisi de suda kilit atamaz. Kilit hattı suyun üstünden geçer. Ekip sabotajla ya da EMP ile makineyi suya iterek o turki niyetini söndürür; iptal önizlemede görünür. | S–M | B.4'ün yüzme havuzu (HEADWATER kerestede, boşta) |
-| **BOREALIS** (ru) | Sibirya permafrost veri merkezi. Veri merkezleri serbest soğutma için Sibirya'ya kurulur: eksi kırk derecelik dış hava raf sıralarının ön yüzündeki soğuk koridora doğrudan basılır. | **Soğuk koridor:** soğuk koridorda duran birim aldığı darbeden 1 fazla hasar alır. | Kırağı dronunun buzu (artı biçimli alan, menzil 3, iki tur; `Baskin.Signatures.cs:134`) hasar vermez, yürüyüşü buzlu karede bitirir. Kırağı artıyı koridora atarsa, yürüyüşünü orada bitiren uzmana dronun 1'lik atışı 2 vurur: buzun yavaşlatması hasara döner. Ters yönde de işler. Kırağı uzaktan atmak için yerinde durmayı sever (2 can). Koridorda durursa ekibin tek sabotajı ya da EMP'si onu düşürür. Ekip makineleri koridora iterek aynı fazlayı onlara da ödetir. | S–M | yeni (iki sınav) |
+| **BOREALIS** (ru) | Sibirya permafrost veri merkezi. Veri merkezleri serbest soğutma için Sibirya'ya kurulur: eksi kırk derecelik dış hava raf sıralarının ön yüzündeki soğuk koridora doğrudan basılır. | **Soğuk koridor:** soğuk koridorda duran birim aldığı darbeden 1 fazla hasar alır. | Kırağı dronunun buzu (artı biçimli alan, menzil 3, iki tur; `Baskin.Signatures.cs:134`) hasar vermez, yürüyüşü buzlu karede bitirir. Kırağı artıyı koridora atarsa, yürüyüşünü orada bitiren uzmana bir makinenin 1'lik atışı 2 vurur: buzun yavaşlatması hasara döner. Ters yönde de işler. Kırağı uzaktan atmak için yerinde durmayı sever (2 can). Koridorda durursa ekibin tek sabotajı ya da EMP'si onu düşürür. Ekip makineleri koridora iterek aynı fazlayı onlara da ödetir. | S–M | yeni (iki sınav) |
 | **PARAGON** (cn) | Otomobil fabrikası | **Robot kol:** kol her tur sonunda önündeki kareye vurur ve saat yönünde çeyrek döner. | Kolun düşürdüğü makine hurda bırakır, Montajcı da bitişik hurdadan dron kurar: kol Montajcı'ya hurda üretir. Temel kipte Montajcı hurdaya giderken vurulur. Akıllı kipte `EventPos` onu koldan uzak tutar. | S | B.2 |
 | **MARS** · istasyon | Mars yörünge istasyonu (Phobos'a demirli; YZ yaşam halkasının dönüşünü durdurmuş) | **Ağırlıksızlık:** itilen birim bir engele ya da birime çarpana kadar süzülür. | Son YZ'nin imzası henüz seçilmedi (aşağıda "Mars"). | S | B.2 (buz) ile B.5 (EMBER uzay istasyonu) birleşti |
 | **MARS** · anten | Derin uzay anteni yer istasyonları (Dünya) | **Çanak:** çanak Mars'ı izler: ışın her tur sonunda bir sütun kayar, uçta geri döner; ışının sütununda duran 1 hasar alır. | Kural makineden bağımsızdır. Kilitleyen türden bir makine en sert eşleşmeyi verir: ışının geleceği sütunda kilitlenen uzman kaçamaz. | S | yeni |
@@ -428,6 +448,9 @@ Bu tur, B.2, B.4, B.5 ve B.6'nın adayları ile yeni adaylar birlikte tartıldı
 | **PARAGON** · Robot kol | PARAGON'un bugünkü kaynak kolu kullanılır (`EndArm` :1115, `ArmTile`, `ArmFaces`). "Kola gelen darbe dönüşe adım ekler" maddesi kalkar (`EventObjectHit`'in `kol` dalı ve `Ev.Count`). Vuruş `InEvent` altında tavanlıdır. 6 turluk odada 5, hedefte 9 vuruş olur. | Parça ambarı · Kaynak hattı · Hat kontrol odası | Duvara, kenara ve hedefe bakan yön atlanır; bu bugünkü kuraldır. Ad bugünkü "Montaj fabrikası"na yakın. |
 
 **Mars**
+
+> **Uygulandı (28 Kasım 2026):** yörünge istasyonu; ağırlıksızlık ve güneş fırtınası birlikte (`yorunge`); son YZ LODESTAR, imza
+> makinesi İtki dronu; ÇEKİLME/TAHLİYE kalktı. Ayrıntı ve kararlar `Docs/MARS-FINALI-TASARIMI.md`. Böylece §B.9 listesinin hepsi uygulandı.
 
 Mars finaldir. On iki bölge bitince son şalter açılır. Şalter indirilince son YZ uyanır ve tek binanın üç kanadına üç baskın yapılır; üçüncüsü çekirdektir. Şart Mars'ta da giriş odasında yoktur. Finalin savunma baskını yoktur.
 

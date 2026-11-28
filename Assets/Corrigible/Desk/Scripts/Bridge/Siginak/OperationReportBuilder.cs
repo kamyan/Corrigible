@@ -194,6 +194,7 @@ namespace Corrigible.Desk.Bridge
             int fallen = total - standing;
             if (fallen > 0) message = Loc.F("{0} · {1} düştü", message, fallen);
             if (log.Success && sim.LiberationRegion(log.Region)?.Completed == true) message = Loc.F("{0} · bölge özgür", message);
+            if (log.Success && sim.LiberationRegion(log.Region)?.Completed == true && MarsText.SealBroken(sim)) return (Loc.T("MÜHÜR KIRILDI"), message, TelexKind.Done);
             if (log.Success) return (Loc.T("SEKTÖR GERİ ALINDI"), message, TelexKind.Done);
             return (result != null && result.Retreat ? Loc.T("GERİ ÇEKİLDİ") : Loc.T("BASKIN BAŞARISIZ"), message, TelexKind.Failed);
         }
@@ -221,6 +222,10 @@ namespace Corrigible.Desk.Bridge
             if (Warning(sim, reward) is string warning) return warning;
             if (!log.Success) return Loc.T("Ekip geri döndü. Toparlandıktan sonra yeniden deneyebilirsin.");
             if (region == null) return Loc.T("Sonraki sektör operasyona açıldı.");
+            // Mars finali: kalan kanat ya da çekirdeğin düşüşü
+            if (MarsText.Is(region.Id)) return MarsText.Sentence(region);
+            // Mars finali: on iki bölge özgür; cephe yok, son şalter bekliyor
+            if (region.Completed && MarsText.SealBroken(sim)) return Loc.F("{0} özgür. On iki bölge özgür: son şalterin mührü kırıldı.", regionName);
             if (region.Completed) return Loc.F("{0} özgür; haritadan sınırdaki bir bölgeyi seç ve yeni cepheyi aç.", regionName);
             int captured = region.CapturedCount, total = region.Sectors.Count, left = total - captured;
             return left == 1

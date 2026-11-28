@@ -183,7 +183,7 @@ namespace Corrigible.Desk.Bridge
             "anten" => PlanItem.Antenna,
             "vana" => PlanItem.Valve,
             "enkaz" => PlanItem.Debris,
-            "tup" => PlanItem.Tank,
+            "tup" or "varil" => PlanItem.Tank,
             "kol" => PlanItem.Arm,
             "tel" or "kalas" => PlanItem.Barrier,
             "hurda" => PlanItem.Scrap,

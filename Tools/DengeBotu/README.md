@@ -31,7 +31,11 @@ C# varsayılanı `true`). Eski tek tahta dalı ve `RaidBotMeasurement*` silindi.
 
 > **Kayıt 22 (24 Kasım 2026):** yatmayan herkes vardiya kapanışında iyileşir (`boardDutyHeal` varsayılanı 1; önce yalnız Boşta).
 > Bu tarihten önceki satırları (d22/t22 dahil) ve `taban22` bayt kilidini yeni exe ile yeniden üretmek için BAL'e
-> `;boardDutyHeal=0` ekle; yeni ölçümler varsayılanla (1) koşar. Aynı gün tesis tur sayıları 6/6/10 (dönüş 6) ve istihbarat
+> `;boardDutyHeal=0` ekle; yeni ölçümler varsayılanla (1) koşar.
+>
+> **Bina şartları ilk aşama (27 Kasım 2026, tesis izi f11):** cn robot kol, sea yürüyen yol (`facilityRobotArm`, `facilityWalkway`); ikinci aşamada (iz f12) in kabin, me varil (`facilityCabin`, `facilityBarrel`); üçüncü aşamada (iz f13) af döküm oluğu, eeu su basmış bölme (`facilityTrough`, `facilityFlood`); dördüncü aşamada (iz f14) sa kereste, ru soğuk koridor (`facilityLumber`, `facilityColdAisle`); beşinci aşamada (iz f15) jk istif (`facilityStack`; hepsi varsayılan
+> açık). Önceki satırları yeni exe ile yeniden üretmek için BAL'e `;facilityRobotArm=false;facilityWalkway=false;facilityCabin=false;facilityBarrel=false;facilityTrough=false;facilityFlood=false;facilityLumber=false;facilityColdAisle=false;facilityStack=false` de ekle (R satırında
+> `event=` değerleri eski kalır: cn kaynak, sea suzgec, in asansor, me gaz, af tavan, eeu raf, sa tup, ru kriyo, jk faz; şartlar açıkken robotkol, yuruyenyol, kabin, varil, oluk, bolme, kereste, koridor, istif). Aynı gün tesis tur sayıları 6/6/10 (dönüş 6) ve istihbarat
 > bedeli 1 oldu; eski satırlar bunları da BAL ile eski değerlerine çekmeli.
 
 22 Kasım 2026'da beş `Balance` varsayılanı değişti (`liberationCivilianHp` 3, `facilityTargetTurns` 9, `candidateEmergencyBelow` 4,

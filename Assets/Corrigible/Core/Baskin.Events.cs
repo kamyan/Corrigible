@@ -36,6 +36,23 @@ namespace Corrigible.Core
                 // Kurallar Baskin.Conditions.cs'te
                 ["katar"] = (Loc.N("Katar"), Loc.N("Vagonların kuzey ve güney kenarı açık: dışarı itilen düşer; makine yok olur, ekip üyesi yaralı döner. Dönüşte bağlantıya yakın makineler sonraki vagona geçer; Teknisyen vagonu ayırabilir."), Loc.N("KATAR")),
                 ["yalpa"] = (Loc.N("Yalpa"), Loc.N("Zemin 2., 4. ve 6. tur sonunda batıya, doğuya, batıya yatar; sabitlenmemiş her şey 1 kare kayar, engele çarpan 1 hasar alır."), Loc.N("YALPA")),
+                // Bina şartları ilk aşama (KAPI-BELGELERI §B.9): robot kol kaynak kolunun kurulumunu ve çizimini paylaşır (darbe dönüşü
+                // değiştirmez); yürüyen yol EDDY'nin havalimanı terminalinin yeni kuralıdır (Baskin.Walkway.cs). Eski kimlikler örnek tahta için kalır
+                ["robotkol"] = (Loc.N("Robot kol"), Loc.N("Kol her tur sonunda önündeki kareye vurur (1 hasar) ve saat yönünde çeyrek döner; kaide hasar almaz."), Loc.N("KAYNAK")),
+                // İkinci aşama: SOLACE'ın gökdelen asansörü (yük asansörünün durakları, yolculuksuz) ve EMBER'in varilleri (tüpün fitili, dört komşu)
+                ["kabin"] = (Loc.N("Asansör"), Loc.N("Kabin çift turların sonunda içindekini öbür durağa taşır; iniş durağı doluysa bekler."), Loc.N("KABİN")),
+                ["varil"] = (Loc.N("Varil"), Loc.N("Darbe alan varil bir tur sonra patlar; dört yanındaki herkes 1 hasar alır."), Loc.N("VARİL")),
+                // Üçüncü aşama: CAIRN'in döküm oluğu (hep açık hasar alanı) ve QUORUM'un su basmış bölmesi (eylem kesen alan)
+                ["oluk"] = (Loc.N("Döküm oluğu"), Loc.N("Tur sonunda erimiş metal oluğunda duran her birim 1 hasar alır."), Loc.N("DÖKÜM")),
+                ["bolme"] = (Loc.N("Su basmış bölme"), Loc.N("Su basmış karede duran birim eylem yapamaz, yalnız yürür."), Loc.N("SU")),
+                // Dördüncü aşama: HEADWATER'ın kereste yığınları (gazın ateş kancası, varilin fitili) ve BOREALIS'in soğuk koridoru (kural Hurt'te)
+                ["kereste"] = (Loc.N("Yangın"), Loc.N("Atış, alev ya da patlama değen kereste yığını bir tur sonra yanar ve yok olur."), Loc.N("YANGIN")),
+                ["koridor"] = (Loc.N("Soğuk koridor"), Loc.N("Soğuk koridorda duran birim aldığı darbeden 1 fazla hasar alır (evre başına bir kez)."), Loc.N("SOĞUK")),
+                // Beşinci aşama: TESSEL'in konteyner limanı (rafın kayar duvarı, kabinin takvimi; Baskin.Stack.cs)
+                ["istif"] = (Loc.N("İstif"), Loc.N("Vinç çift turların sonunda işaretli konteyneri öbür işaretli yere taşır; iniş yerindeki birim 1 hasar alır ve konteynerin gidiş yönünde bir kare itilir, itilemezse vinç o sefer bekler."), Loc.N("VİNÇ")),
+                // Mars finali (Docs/MARS-FINALI-TASARIMI.md §4): iki kural tek kimlikte
+                ["yorunge"] = (Loc.N("Ağırlıksızlık ve fırtına"), Loc.N("İtilen birim bir engele çarpana dek süzülür (bir itmede en çok 1 hasar). Güneş fırtınası 3., 6. ve 9. turun sonunda vurur: siperde durmayan herkes 1 hasar alır."), Loc.N("FIRTINA")),
+                ["yuruyenyol"] = (Loc.N("Yürüyen yol"), Loc.N("Yürüyen yolda okun yönüne atılan adım sayılmaz; banda binmek ve ters yöne yürümek normal bedeldir."), Loc.N("BANT")),
             };
 
         /// <summary>Fitil ya da tüp: kare, tüpün uçuş yönü (<see cref="Dirs"/>) ve işleyeceği tur (0: tetiklenmedi).</summary>
@@ -52,16 +69,16 @@ namespace Corrigible.Core
             /// yağ hattı. Area2: söndürme B alanı; turnikede turnikeli dış kareler (çıkışa holden geçmeden bağlı).</summary>
             public List<Pt> Area = new List<Pt>(), Area2 = new List<Pt>();
             /// <summary>Tek kareler: söndürme memeleri (P: A, Q: B), asansör durakları (P: A uzakta, Q: B hedefin yanında), gaz
-            /// sızıntısı, kaynak kolunun kaidesi, süzgeç, yağ hortumu; turnike holünün merkezi (Q, hedef).</summary>
+            /// sızıntısı, kaynak kolunun kaidesi, süzgeç, yağ hortumu; turnike holünün merkezi (Q, hedef); istifin iniş yerleri (konteyner P'de başlar).</summary>
             public Pt P, Q;
             /// <summary>Raf: geçidin raydaki yeri (0 ya da son kare). Asansör: kabin (0 A'da, 1 B'de, 2 B'ye, 3 A'ya gidiyor).
-            /// Turnike: 0 içeri, 1 dışarı. Kaynak: kolun bu evreki yönü (<see cref="Dirs"/>).</summary>
+            /// Turnike: 0 içeri, 1 dışarı. Kaynak: kolun bu evreki yönü (<see cref="Dirs"/>). İstif: konteyner (0 P'de, 1 Q'da).</summary>
             public int Mode;
             /// <summary>Kaynak: bu evre kola gelen darbe. Asansör: kabindeki birim (0 boş).</summary>
             public int Count;
             /// <summary>Gaz: bulut alev aldı, bu turun evre sonunda parlar (0: alev almadı).</summary>
             public int Due;
-            /// <summary>Raf: blok durdu (bir raf yıkıldı). Turnike: tahliye modu. Yağ: döküldü.</summary>
+            /// <summary>Raf: blok durdu (bir raf yıkıldı). Turnike: tahliye modu. Yağ: döküldü. İstif: konteyner yıkıldı (vinç durur).</summary>
             public bool Stop;
             /// <summary>Tavan: çökecek çatlaklar. Tüp: tahtadaki tüpler (uçuş yönü; ıslık çaldıysa uçacağı tur).</summary>
             public List<Fuse> Fuses = new List<Fuse>();
@@ -264,8 +281,10 @@ namespace Corrigible.Core
 
         /// <summary>Ateş (yanıcı gaz): hasar veren atışın hattı ve vurduğu kare, havanın düştüğü kare, patlama alanı, EMP'nin düştüğü
         /// kare. Dolu ve alev almamış buluta değerse bulut bir sonraki turun evre sonunda parlar.</summary>
-        static void Fire(BState B, int x, int y)
+        static void Fire(BState B, int x, int y, bool emp = false)
         {
+            // Kereste (§B.9): atış, alev ve patlama yığını tutuşturur; EMP ateş sayılmaz (gazı yine tutuşturur)
+            if (!emp) Kindle(B, x, y);
             if (!Is(B, "gaz") || B.InEvent || B.Ev.Due != 0 || !Inb(x, y) || !CellAt(B, x, y).Gas) return;
             B.Ev.Due = B.Turn + 1;
             AddFx(B, new Fx { K = "ev", Obj = "gaz_alev", X = x, Y = y });
@@ -340,6 +359,30 @@ namespace Corrigible.Core
                 Say(B, Loc.T("Kaynak kolu sarsıldı: evre sonunda bir adım fazla dönecek."), "sys");
                 return true;
             }
+            // Kereste (§B.9): darbe yığına işlemez; yalnız ateş tutuşturur (Kindle). Ateş önce Kindle'dan geçtiği için ikinci telsiz satırı çıkmaz
+            if (o.K == "kereste" && Is(B, "kereste"))
+            {
+                if (B.Ev.Fuses.Any(t => t.X == x && t.Y == y && t.Due == 0)) Say(B, Loc.T("Kereste yığını darbeye dayanır: yalnız ateş yakar."), "sys");
+                return true;
+            }
+            // Varil (§B.9): darbe fitili kurar (bir tur sonra patlar); varil hasar almaz, tutuşmuşa yeni darbe bir şey yapmaz
+            if (o.K == "varil" && Is(B, "varil"))
+            {
+                var f = B.Ev.Fuses.FirstOrDefault(t => t.X == x && t.Y == y);
+                if (f != null && f.Due == 0)
+                {
+                    f.Due = B.Turn + 1;
+                    AddFx(B, new Fx { K = "ev", Obj = "varil_fitil", X = x, Y = y });
+                    Say(B, Loc.T("Varil delindi, tutuşuyor: bir tur sonra patlayacak."), "sys");
+                }
+                return true;
+            }
+            // Robot kol (§B.9): kaide hasar almaz, darbe dönüşü değiştirmez
+            if (o.K == "kol" && Is(B, "robotkol"))
+            {
+                Say(B, Loc.T("Robot kolun kaidesi sağlam: darbe dönüşünü değiştirmez."), "sys");
+                return true;
+            }
             return false;
         }
 
@@ -353,6 +396,15 @@ namespace Corrigible.Core
         static bool FreezeAt(BState B, int t) => t % 2 == 0 && t + 1 < B.MaxTurns;
         static bool GateTurnAt(BState B, int t) => !B.Ev.Stop && (t == 2 || t == 4) && t < B.MaxTurns - 2;
         static bool DrainAt(int t) => t == 3 || t == 6;
+        /// <summary>Su basmış bölme (§B.9, "bolme"): karede duran birim eylem yapamaz. Tek kural yeri; olay yoksa (savunma, örnek tahta) hep
+        /// false.</summary>
+        /// <summary>Soğuk koridor (§B.9, "koridor"): karede duran birim darbeden 1 fazla hasar alır (tek kural yeri Hurt). Olay yoksa
+        /// (savunma, örnek tahta) ya da kimlik başkaysa false.</summary>
+        public static bool InCold(BState B, int x, int y) => B != null && B.Ev != null && B.Ev.Id == "koridor" && Inb(x, y) && CellAt(B, x, y).Cold;
+
+        public static bool InFlood(BState B, int x, int y) => B != null && B.Ev != null && B.Ev.Id == "bolme" && Inb(x, y) && CellAt(B, x, y).Flood;
+        /// <summary>Gökdelen asansörünün kalkışı (§B.9, "kabin"): çift turlar, 2. turdan, son iki turda değil (6 turda 2, 4; 10 turda 2…8).</summary>
+        static bool CabinDeparts(BState B, int t) => t % 2 == 0 && t >= 2 && t < B.MaxTurns - 1;
 
         static Pt ArmTile(EvState ev, int dir) => new Pt(ev.P.X + Dirs[dir][0], ev.P.Y + Dirs[dir][1]);
         /// <summary>Kol bu yöne kaynak yapabilir mi: duvara, tahta kenarına ve hedefe bakan yönler atlanır.</summary>
@@ -423,12 +475,20 @@ namespace Corrigible.Core
                 case "raf": ok = SetupShelf(B, tg); break;
                 case "gaz": ok = SetupGas(B, tg); break;
                 case "tavan": ok = SetupCracks(B, tg, rows); break;
-                case "asansor": ok = SetupLift(B, tg); break;
+                case "asansor": case "kabin": ok = SetupLift(B, tg); break;
+                case "varil": ok = SetupBarrels(B, tg); break;
                 case "kriyo": ok = SetupFreeze(B, tg); break;
                 case "turnike": ok = SetupGates(B, tg); break;
-                case "kaynak": ok = SetupArm(B, tg); break;
+                case "kaynak": case "robotkol": ok = SetupArm(B, tg); break;
                 case "faz": ok = SetupPhases(B); break;
                 case "suzgec": ok = SetupDrain(B, tg); break;
+                case "yuruyenyol": ok = SetupBelts(B, tg); break;
+                case "oluk": ok = SetupTroughs(B, tg); break;
+                case "bolme": ok = SetupPools(B, tg); break;
+                case "kereste": ok = SetupLumber(B, tg); break;
+                case "koridor": ok = SetupColdAisles(B, tg); break;
+                case "istif": ok = SetupStack(B, tg); break;
+                case "yorunge": ok = SetupShelters(B, tg); break;
                 case "tup": ok = SetupTubes(B, tg); break;
                 case "yag": ok = SetupOil(B, tg); break;
                 // Aşama 12: kenar geometriden, yatış takvimden gelir; kurulum çekimsiz ve hep tutar (parça yok)
@@ -795,6 +855,57 @@ namespace Corrigible.Core
             return false;
         }
 
+        /// <summary>
+        /// Akaryakıt varilleri (§B.9, "varil"): 3 varil (kademeden bağımsız), nesne olarak; zemin, birimsiz, çıkışlara ve komşularına
+        /// değil, hedefe ve sivil sunucuya bitişik değil; patlama alanında en az iki açık kare. Biri patlama alanıyla hedefin yanına ya da
+        /// hedef yoluna değer ("sıcak"); variller birbirine en az 2 (ilk kademede 3) kare uzak. Yolu kapatan varil konmaz (kaçış güvencesi).
+        /// Koşullar kademe kademe gevşer; RNG yok.
+        /// </summary>
+        static bool SetupBarrels(BState B, Pt tg)
+        {
+            const int count = 3;
+            var before = ExitSteps(B);
+            var path = TargetPath(B, tg);
+            var spawn = SpawnerSides(B);
+            for (int tier = 0; tier < 3; tier++)
+            {
+                var cands = new List<Pt>();
+                foreach (var t in AllTiles())
+                {
+                    var c = CellAt(B, t.X, t.Y);
+                    if (c.T != "floor" || c.O != null || c.Door != 0 || c.Vent != 0 || UnitAt(B, t.X, t.Y) != null || ExitDist(B, t.X, t.Y) < 2) continue;
+                    if (tier < 2 && (CanonX(B, t) < 2 || CanonX(B, t) > 6 || spawn.Contains(Key(t)))) continue;
+                    if (Dirs.Any(d => Inb(t.X + d[0], t.Y + d[1]) && CellAt(B, t.X + d[0], t.Y + d[1]).O is Obj o && (IsTarget(o.K) || o.K == "civ"))) continue;
+                    if (BlastArea(t.X, t.Y).Count(a => Passable(B, a.X, a.Y)) < 2) continue;
+                    cands.Add(t);
+                }
+                bool Hot(Pt p) => BlastArea(p.X, p.Y).Any(a => Dist(a, tg) == 1 || path.Contains(Key(a)));
+                // Duvar dibi önce (koridoru az kapatır), sonra hedefe yakın
+                double Score(Pt p) => Dirs.Count(d => !Inb(p.X + d[0], p.Y + d[1]) || CellAt(B, p.X + d[0], p.Y + d[1]).T == "wall") * 2 - Dist(p, tg) * 0.1;
+                var hot = cands.Where(Hot).OrderByDescending(Score).ToList();
+                if (tier < 2 && hot.Count == 0) continue;
+                var pick = new List<Fuse>();
+                // Önce sıcak adaylar sırayla (biri yolu kapatırsa sıradaki); sonra öbürleri
+                foreach (var p in hot.Concat(cands.OrderByDescending(Score)))
+                {
+                    if (pick.Count >= count) break;
+                    if (pick.Count == 0 && tier < 2 && !Hot(p)) break;
+                    if (pick.Any(q => q.X == p.X && q.Y == p.Y || Man(q.X, q.Y, p.X, p.Y) < (tier == 0 ? 3 : 2))) continue;
+                    CellAt(B, p.X, p.Y).O = NewObj("varil", 1);
+                    if (!ExitSafe(B, before)) { CellAt(B, p.X, p.Y).O = null; continue; }
+                    pick.Add(new Fuse { X = p.X, Y = p.Y });
+                }
+                if (pick.Count == 0 || tier < 2 && (pick.Count < count || !pick.Any(f => Hot(new Pt(f.X, f.Y)))))
+                {
+                    foreach (var f in pick) CellAt(B, f.X, f.Y).O = null;
+                    continue;
+                }
+                B.Ev.Fuses = pick;
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>Güney Amerika: 3 tüp (3. kademeden 4) duvar dibinde, vanası duvardan dışarı bakar; en az birinin hattı hedefin
         /// bir komşusundan geçer. Tüpler nesnedir: yolu kapatan tüp konmaz.</summary>
         static bool SetupTubes(BState B, Pt tg)
@@ -893,11 +1004,18 @@ namespace Corrigible.Core
                 case "gaz": EndGas(B, t); break;
                 case "tavan": EndCracks(B, t); break;
                 case "asansor": EndLift(B, t); break;
+                case "kabin": EndCabin(B, t); break;
+                case "varil": EndBarrels(B, t); break;
                 case "kriyo": EndFreeze(B, t); break;
                 case "turnike": EndGates(B, t); break;
-                case "kaynak": EndArm(B); break;
+                case "kaynak": case "robotkol": EndArm(B); break;
                 case "faz": EndPhases(B, t); break;
                 case "suzgec": EndDrain(B, t); break;
+                case "oluk": EndTroughs(B); break;
+                case "kereste": EndLumber(B, t); break;
+                case "istif": EndStack(B, t); break;
+                case "yorunge": EndStorm(B, t); break;
+                // §B.9 soğuk koridor: olay adımı yok (kural Hurt'te); aşağıdaki Hurt.Clear koridorun tavanını da sıfırlar
                 case "tup": EndTubes(B, t); break;
                 case "yag": EndOil(B, t); break;
                 // Aşama 12: Katar'ın adımı yok (kenar her itmede); Yalpa'nın yatışı
@@ -1075,6 +1193,49 @@ namespace Corrigible.Core
             Say(B, Loc.F("Kabin kalktı: {0} bir evre yolculukta.", LowerName(UnitTypes[u.Type].Name)), "sys");
         }
 
+        /// <summary>
+        /// Gökdelen asansörü (§B.9, "kabin"): kalkış turunda kabin (Mode 0 P'de, 1 Q'da) öbür durağa geçer; kabinin durağındaki birim (tarafa
+        /// bakmaz; cıvata tutmaz, çünkü taşınma itme değildir) doğrudan öbür durağa konur. İniş durağı doluysa (birim ya da nesne) kabin
+        /// bekler, kimse hasar almaz. Boş kabin de geçer. Yolculuk evresi ve iniş hasarı yok; RNG yok.
+        /// </summary>
+        static void EndCabin(BState B, int t)
+        {
+            var ev = B.Ev;
+            if (!CabinDeparts(B, t)) return;
+            var from = ev.Mode == 0 ? ev.P : ev.Q;
+            var to = ev.Mode == 0 ? ev.Q : ev.P;
+            if (UnitAt(B, to.X, to.Y) != null || !Passable(B, to.X, to.Y))
+            {
+                AddFx(B, new Fx { K = "ev", Obj = "kabin_bekle", X = to.X, Y = to.Y });
+                Say(B, Loc.T("Kabin kalkmadı: iniş durağı dolu."), "sys");
+                return;
+            }
+            var u = UnitAt(B, from.X, from.Y);
+            ev.Mode = ev.Mode == 0 ? 1 : 0;
+            AddFx(B, new Fx { K = "ev", Obj = "kabin_kalk", X = from.X, Y = from.Y, Unit = u?.Id ?? 0 });
+            AddFx(B, new Fx { K = "ev", Obj = "kabin_in", X = to.X, Y = to.Y, Unit = u?.Id ?? 0 });
+            if (u == null) return;
+            u.X = to.X; u.Y = to.Y;
+            Say(B, Loc.F("Kabin {0} öbür durağa taşıdı.", LowerName(UnitTypes[u.Type].Name)), "sys");
+        }
+
+        /// <summary>
+        /// Varil (§B.9, "varil"): fitili dolan varil kalkar (kare açık zemin olur) ve dört komşusundaki her birim 1 hasar alır (tarafa bakmaz;
+        /// olay hasarı tavanı: aynı adımda birden çok varilden en çok 1). İtme, nesne hasarı ve zincir yok (olay adımında HurtObj işlemez).
+        /// </summary>
+        static void EndBarrels(BState B, int t)
+        {
+            foreach (var f in B.Ev.Fuses.Where(f => f.Due != 0 && f.Due <= t).ToList())
+            {
+                B.Ev.Fuses.Remove(f);
+                if (CellAt(B, f.X, f.Y).O?.K == "varil") CellAt(B, f.X, f.Y).O = null;
+                AddFx(B, new Fx { K = "ev", Obj = "varil_patla", X = f.X, Y = f.Y });
+                Say(B, Loc.T("Varil patladı."), "sys");
+                foreach (var a in BlastArea(f.X, f.Y))
+                    if (UnitAt(B, a.X, a.Y) is Unit u) Hurt(B, u, 1, Loc.T("varil"));
+            }
+        }
+
         static void EndFreeze(BState B, int t)
         {
             // Önceki dondurmanın buzu çözülür (birim sırasını ve bir makine evresini donmuş geçirdi)
@@ -1121,8 +1282,10 @@ namespace Corrigible.Core
             var u = UnitAt(B, w.X, w.Y);
             if (u != null)
             {
-                Say(B, Loc.F("Kaynak kolu {0} yaktı.", LowerName(UnitTypes[u.Type].Name)), "sys");
-                Hurt(B, u, 1, Loc.T("kaynak"));
+                // §B.9: robot kolun telsizi kendi adıyla (vuruş aynı)
+                if (Is(B, "robotkol")) Say(B, Loc.F("Robot kol {0} vurdu.", LowerName(UnitTypes[u.Type].Name)), "sys");
+                else Say(B, Loc.F("Kaynak kolu {0} yaktı.", LowerName(UnitTypes[u.Type].Name)), "sys");
+                Hurt(B, u, 1, Is(B, "robotkol") ? Loc.T("robot kol") : Loc.T("kaynak"));
             }
             ev.Mode = ArmTurn(B, ev.Mode, 1 + ev.Count);
             ev.Count = 0;
@@ -1246,7 +1409,21 @@ namespace Corrigible.Core
                     if (!FreezeAt(B, t) || !ev.Area.Any(a => Same(a, pos))) return 0;
                     // Atıcılar ve bakım robotu yerinde çalışır (buz kabuğu ödül); yakın dövüşçü ve kalkan dronu yürümek zorunda
                     return type.Kinds.Contains("repair") || type.Ranged && !type.Kinds.Contains("shield") ? 0.5 : -1.5;
-                case "kaynak": return Same(pos, ArmTile(ev, ev.Mode)) ? -3 : 0;
+                case "kaynak": case "robotkol": return Same(pos, ArmTile(ev, ev.Mode)) ? -3 : 0;
+                case "oluk": return c.Melt ? -3 : 0;
+                case "bolme": return c.Flood ? (type.Ranged ? -1.5 : -0.5) : 0;
+                case "koridor": return c.Cold ? (type.Ranged ? -1.5 : -1) : 0;
+                case "kabin":
+                    // Kalkış turunda kabinin durağı: P'den kalkan hedefin dibine taşır, Q'dan kalkan uzağa (asansörün kalkış puanı)
+                    if (!CabinDeparts(B, t) || !Same(pos, ev.Mode == 0 ? ev.P : ev.Q)) return 0;
+                    return ev.Mode == 0 ? (type.Ranged ? 0.5 : 1.5) : -1.5;
+                // §B.9 istif: taşıma turunda iniş yerinde durmaz
+                case "istif": return StackAt(B, t) && Same(pos, StackLand(ev)) ? -2 : 0;
+                // Mars: fırtına turunda makine siper arar
+                case "yorunge": return StormAt(B, t) && !c.Shelter ? -1.5 : 0;
+                case "varil":
+                    foreach (var f in ev.Fuses) if (f.Due != 0 && f.Due <= t && BlastArea(f.X, f.Y).Any(a => Same(a, pos))) return -2;
+                    return 0;
                 case "faz": return c.T == "cable" && c.Phase == LivePhase(t) ? -3 : 0;
                 case "suzgec": return DrainAt(t) && Man(pos.X, pos.Y, ev.P.X, ev.P.Y) == 1 ? (type.Ranged ? -1.5 : -0.5) : 0;
                 case "tup":
@@ -1328,6 +1505,30 @@ namespace Corrigible.Core
                     }
                     return s;
                 }
+                case "varil":
+                {
+                    // Varili tutuşturmak: komşularındaki birimlerin değeri (patlayan robotun kendisi sayılmaz)
+                    if (kind == "lock") return 0;
+                    double s = 0;
+                    foreach (var f in ev.Fuses)
+                    {
+                        if (f.Due != 0 || claims.Tubes.Contains(f.Y * N + f.X) || !tiles.Any(h => h.X == f.X && h.Y == f.Y)) continue;
+                        s += BlastArea(f.X, f.Y).Select(a => UnitAt(B, a.X, a.Y)).Where(v => v != null && v.Id != e.Id).Sum(v => V(v, 2, -1));
+                    }
+                    return s;
+                }
+                case "kereste":
+                {
+                    // Siperi yakmak: yığının komşularındaki ekip (yakın vuruş ve kilit ateş değil)
+                    if (kind == "lock" || kind == "melee") return 0;
+                    double s = 0;
+                    foreach (var f in ev.Fuses)
+                    {
+                        if (f.Due != 0 || claims.Tubes.Contains(f.Y * N + f.X) || !tiles.Any(h => h.X == f.X && h.Y == f.Y)) continue;
+                        s += BlastArea(f.X, f.Y).Select(a => UnitAt(B, a.X, a.Y)).Where(v => v != null && v.Id != e.Id).Sum(v => V(v, 1, -0.5));
+                    }
+                    return s;
+                }
                 case "yag":
                 {
                     if (kind == "blast" || kind == "lock") return 0;
@@ -1351,7 +1552,8 @@ namespace Corrigible.Core
             if (ev.Id == "kaynak" && tiles.Any(h => Same(h, ev.P))) claims.ArmHits++;
             if (ev.Id == "gaz" && kind != "melee" && tiles.Any(h => Inb(h.X, h.Y) && CellAt(B, h.X, h.Y).Gas)) claims.Gas = true;
             if (ev.Id == "tavan" && (kind == "lob" || kind == "blast")) foreach (var p in tiles.SelectMany(h => CrackNear(B, h.X, h.Y))) claims.Cracks.Add(Key(p));
-            if (ev.Id == "tup") foreach (var f in ev.Fuses) if (tiles.Any(h => h.X == f.X && h.Y == f.Y)) claims.Tubes.Add(f.Y * N + f.X);
+            // Kereste: yakın vuruş ateş değil, yığını sahiplenmez (EventAim de onu 0 sayar)
+            if (ev.Id == "tup" || ev.Id == "varil" || ev.Id == "kereste" && kind != "melee") foreach (var f in ev.Fuses) if (tiles.Any(h => h.X == f.X && h.Y == f.Y)) claims.Tubes.Add(f.Y * N + f.X);
         }
 
         // ---------- Sunum ----------
@@ -1383,7 +1585,8 @@ namespace Corrigible.Core
         /// kenarı), tilt_next (bir tur sonraki yatışın kenarı).</summary>
         public sealed class HazardEdge { public int X, Y, X2, Y2; public string Kind; public bool Soon; }
         /// <summary>Hat: tüpün uçuş hattı (tube; ıslık çalan tube_hot), süzgecin çekişi (pull; Hit: süzgeçte biri var, çarpışır). Aşama 12:
-        /// Yalpa'nın kayması (slide; (X2, Y2) kaymanın yönündeki kare, Hit: çarpar ve 1 hasar alır, kaymaz; <see cref="Slides"/>).</summary>
+        /// Yalpa'nın kayması (slide; (X2, Y2) kaymanın yönündeki kare, Hit: çarpar ve 1 hasar alır, kaymaz; <see cref="Slides"/>). §B.9 istif:
+        /// vincin itme oku (shove; (X2, Y2) itme karesi, Hit: itilmez, vinç bekler).</summary>
         public sealed class HazardLine { public int X, Y, X2, Y2; public string Kind; public bool Hit; }
         /// <summary>Birim uyarısı: bu turun evre sonunda olayın birime yapacağı (Damage: hasar; birim düşecekse Down).</summary>
         public sealed class HazardWarn { public int Unit, Damage; public bool Down; public string Text; }
@@ -1394,7 +1597,7 @@ namespace Corrigible.Core
         /// </summary>
         public static string RoomName(BState B)
         {
-            var def = GameData.Regions.FirstOrDefault(r => r.Id == B.Params?.Region);
+            var def = GameData.Find(B.Params?.Region);
             if (def == null) return Loc.T(B.Layout);
             int i = GameData.SectorIndex(B.Params.SectorId);
             return i >= 0 ? Loc.F("{0} · {1}", def.Building, def.Sector(i)) : def.Building;
@@ -1415,6 +1618,8 @@ namespace Corrigible.Core
                 if (t != null && !t.None) ApplyIntent(pre, e, t);
             }
             for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) pre.Cells[y, x].Smoke = false;
+            // EndTurn gibi aygıtlar sisin dağılmasından sonra çalışır (yem birimi iniş yerine yürütebilir; RNG çekmez)
+            RunDevices(pre);
             // EndTurn gibi: kaçışta itilen uzman çıkışta tahliye olur; uyanma karesinde duran 1 hasar alır, boş karede makine uyanır
             if (pre.Escape) CheckEscape(pre);
             if (!pre.Fog)
@@ -1516,6 +1721,46 @@ namespace Corrigible.Core
                     if (ev.Mode >= 2 && ev.Count != 0) Mark(ev.Mode == 2 ? ev.Q : ev.P, "ghost", null, ev.Count);
                     break;
                 }
+                case "kabin":
+                {
+                    bool departs = step && CabinDeparts(pre, t);
+                    var to = ev.Mode == 0 ? ev.Q : ev.P;
+                    bool blocked = UnitAt(pre, to.X, to.Y) != null || !Passable(pre, to.X, to.Y);
+                    foreach (var (s, name, mode) in new[] { (ev.P, "A", 0), (ev.Q, "B", 1) })
+                    {
+                        string label = departs && ev.Mode == mode ? (blocked ? Loc.T("KABİN BEKLER") : Loc.F("KABİN {0}", 1)) : name;
+                        Mark(s, ev.Mode == mode ? "stop_cab" : "stop", label);
+                    }
+                    if (departs && !blocked && UnitAt(pre, (ev.Mode == 0 ? ev.P : ev.Q).X, (ev.Mode == 0 ? ev.P : ev.Q).Y) is Unit rider)
+                        Mark(to, "ghost", null, rider.Id);
+                    break;
+                }
+                case "varil":
+                    foreach (var f in ev.Fuses)
+                    {
+                        if (f.Due == 0 || f.Due >= B.MaxTurns) continue;
+                        Mark(new Pt(f.X, f.Y), "barrel_hot", Loc.F("VARİL {0}", In(f.Due)));
+                        // Patlama nesneye işlemez: yalnız nesnesiz kareler işaretli
+                        foreach (var a in BlastArea(f.X, f.Y)) if (Inb(a.X, a.Y) && CellAt(pre, a.X, a.Y).T != "wall" && CellAt(pre, a.X, a.Y).O == null) Mark(a, "barrel_blast");
+                    }
+                    break;
+                case "kereste":
+                    // §B.9: yığın kalıcı işaret; tutuşmuş yığın "YANAR n" (niyetlerden sonraki kopyada: bu tur vurulacak yığın da)
+                    foreach (var f in ev.Fuses)
+                    {
+                        if (CellAt(pre, f.X, f.Y).O?.K != "kereste") continue;
+                        bool lit = f.Due != 0 && f.Due < B.MaxTurns;
+                        Mark(new Pt(f.X, f.Y), lit ? "lumber_lit" : "lumber", lit ? Loc.F("YANAR {0}", In(f.Due)) : null);
+                    }
+                    break;
+                case "koridor":
+                    // §B.9: koridor kalıcı işaret (Kırağı'nın "frost"undan ayrı); bu evre fazla almamış koridordaki birime uyarı (hasar sayılmaz)
+                    foreach (var p in AllTiles()) if (CellAt(pre, p.X, p.Y).Cold) Mark(p, "cold");
+                    foreach (var u in B.Units.Where(OnBoard))
+                        if (InCold(B, u.X, u.Y) && !B.Ev.Hurt.Contains(u.Id)) hv.Warnings.Add(new HazardWarn { Unit = u.Id, Text = Loc.F("{0} · DARBE +1", Loc.T(def.Tag)) });
+                    break;
+                case "istif": StackHazards(pre, post, step && StackAt(pre, t), hv); break;
+                case "yorunge": StormHazards(pre, step, t, hv); break;
                 case "kriyo":
                 {
                     bool fire = step && FreezeAt(pre, t);
@@ -1534,9 +1779,24 @@ namespace Corrigible.Core
                         hv.Edges.Add(new HazardEdge { X = g.X, Y = g.Y, X2 = g.X2, Y2 = g.Y2, Kind = g.Both ? "both" : ev.Mode == 0 ? "in" : "out", Soon = flips && !g.Both });
                     break;
                 }
-                case "kaynak":
+                case "oluk":
+                    // §B.9: oluk kalıcı işaret (takvim yok; olukta turunu bitiren Warn ile uyarılır)
+                    foreach (var p in AllTiles()) if (CellAt(pre, p.X, p.Y).Melt) Mark(p, "melt");
+                    break;
+                case "bolme":
+                    // §B.9: su kalıcı işaret; suda duran birime "EYLEM YOK" (şimdiki konumdan; yürüyüş önizlemesinde varılan kare)
+                    foreach (var p in AllTiles()) if (CellAt(pre, p.X, p.Y).Flood) Mark(p, "flood");
+                    foreach (var u in B.Units.Where(OnBoard))
+                        if (InFlood(B, u.X, u.Y)) hv.Warnings.Add(new HazardWarn { Unit = u.Id, Text = Loc.F("{0} · EYLEM YOK", Loc.T(def.Tag)) });
+                    break;
+                case "yuruyenyol":
+                    // §B.9: bant kalıcı işaret; okun yönü işaret türünde
+                    foreach (var p in AllTiles()) { int belt = CellAt(pre, p.X, p.Y).Belt; if (belt != 0) Mark(p, BeltMark(belt)); }
+                    break;
+                case "kaynak": case "robotkol":
                     if (step)
                     {
+                        // Robot kolda Count hep 0 (darbe dönüşü değiştirmez): sıradaki kare bir adım
                         var w = ArmTile(ev, ev.Mode);
                         if (Inb(w.X, w.Y)) Mark(w, "weld", Loc.T("KAYNAK"));
                         var n = ArmTile(ev, ArmTurn(pre, ev.Mode, 1 + ev.Count));
@@ -1649,11 +1909,18 @@ namespace Corrigible.Core
                     return null;
                 }
                 case "kriyo": return FreezeAt(B, i) ? Loc.T("DONDURMA") : null;
+                case "kabin": return CabinDeparts(B, i) ? Loc.T("KABİN") : null;
+                case "varil": return ev.Fuses.Any(f => f.Due == i) ? Loc.T("VARİL") : null;
+                case "kereste": return ev.Fuses.Any(f => f.Due == i) ? Loc.T("YANGIN") : null;
+                case "istif": return StackAt(B, i) ? Loc.T("VİNÇ") : null;
+                case "yorunge": return StormAt(B, i) ? Loc.T("FIRTINA") : null;
                 case "turnike": return ev.Stop ? null : B.Escape ? (i == B.Turn ? Loc.T("TAHLİYE MODU") : null)
                     : i == B.MaxTurns - 2 ? Loc.T("TAHLİYE MODU") : GateTurnAt(B, i) ? Loc.T("VARDİYA") : null;
                 // Kaynak her evre işler: şeritte işaret bilgi taşımaz (tahtada KAYNAK karesi)
-                case "kaynak": return null;
+                case "kaynak": case "robotkol": return null;
                 case "suzgec": return DrainAt(i) ? Loc.T("EMME") : null;
+                // §B.9: yürüyen yolun takvimi yok (bant hep açık)
+                case "yuruyenyol": case "oluk": case "bolme": case "koridor": return null;
                 case "tup": return ev.Fuses.Any(f => f.Due == i) ? Loc.T("TÜP") : null;
                 case "yag": return i == 2 && !ev.Stop ? Loc.T("HORTUM") : null;
                 // Aşama 12: Yalpa'nın şerit çipi yatışın yönüdür (K47); Katar'ın takvimi yok
@@ -1705,7 +1972,9 @@ namespace Corrigible.Core
             foreach (var p in AllTiles())
             {
                 var c = CellAt(B, p.X, p.Y);
-                string f = (c.Cloud ? "b" : "") + (c.Gas ? "g" : "") + (c.Crack ? "k" : "") + (c.Oil ? "y" : "");
+                string f = (c.Cloud ? "b" : "") + (c.Gas ? "g" : "") + (c.Crack ? "k" : "") + (c.Oil ? "y" : "")
+                    + (c.Belt != 0 ? "w" + c.Belt.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")
+                    + (c.Melt ? "m" : "") + (c.Flood ? "s" : "") + (c.Cold ? "c" : "") + (c.Shelter ? "h" : "");
                 if (f.Length > 0) cells.Add($"{p.X}{p.Y}{f}");
             }
             return $"{ev.Id}:{ev.Mode},{ev.Count},{ev.Due}{(ev.Stop ? "s" : "")}|" + string.Join(",", cells)

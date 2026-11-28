@@ -360,7 +360,8 @@ namespace Corrigible.Tests
             CollectionAssert.AreEqual(new[] { "Kumanya güvertesi", "Bant galerisi", "Makine dairesi" }, new[] { oc.Sector(0), oc.Sector(1), oc.Sector(2) });
             StringAssert.Contains("hortumu", oc.BuildingNote);
             StringAssert.Contains("batıya, doğuya, batıya", oc.FacilityNote);
-            Assert.AreEqual(2, GameData.Regions.Count(r => r.FacilityNote != null), "tesis notu yalnız na ve oc'de");
+            // §B.9: cn (robot kol) ve sea (yürüyen yol) de tesis notu taşır
+            CollectionAssert.AreEquivalent(new[] { "na", "sa", "eeu", "ru", "me", "af", "in", "cn", "jk", "sea", "oc" }, GameData.Regions.Where(r => r.FacilityNote != null).Select(r => r.Id).ToArray(), "tesis notu yalnız yeni şartlı bölgelerde");
         }
     }
 }
