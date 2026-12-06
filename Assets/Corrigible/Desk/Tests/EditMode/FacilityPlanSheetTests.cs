@@ -18,6 +18,9 @@ namespace Corrigible.Desk.Tests
     /// Tesis aşama 5 (Docs/TESIS-BASKINLARI-TASARIMI.md §7.1): görev fişinin yanındaki bina planının üç paftası. Kurucu yalnız tesis
     /// odasının planını okur (robot, niyet, uyanma yok; baskın tohumundan bağımsız; RNG çekmez), bilinen oda çizilir, bilinmeyende
     /// PLAN YOK; simülasyon ya da bölge yokken veri yok. Sahne: SiginakHud'da kadro raporunun altında, fişe bağlı.
+    /// Rev6 3.11 (K23, S31): pafta 380 × 340 (215 px çizim), bilinen paftada A–H / 1–8 kenar adları (baskın tahtasıyla aynı), lejant
+    /// (planın karelerinden, öncelik sırasıyla, en çok <see cref="FacilityPlanBuilder.LegendMax"/>) ve kutulu durum satırı; bilinmeyende
+    /// dönük PLAN YOK damgası ve "dinleme bekleniyor". Bütün pafta yazıları ≥ 14 px ve antet sütununa en çok iki satırla sığar.
     /// </summary>
     public class FacilityPlanSheetTests
     {
@@ -60,6 +63,9 @@ namespace Corrigible.Desk.Tests
                 Assert.IsEmpty(s.Marks);
                 Assert.IsNull(s.Caption, "oda adı bilinmez (türünü ele verir)");
                 Assert.IsNull(s.Note);
+                // Rev6 3.11 (S31): bilinmeyen paftada lejant yok, durum "dinleme bekleniyor"
+                Assert.IsEmpty(s.Legend, "bilinmeyen paftada lejant yok");
+                Assert.AreEqual(Loc.T("dinleme bekleniyor"), s.Status);
                 StringAssert.DoesNotContain(wing[i].Name, s.HoverTitle + s.HoverLine);
             }
             CollectionAssert.AreEqual(new[] { "PAFTA 1/3 · GİRİŞ", "PAFTA 2/3 · ARA ODA", "PAFTA 3/3 · HEDEF" }, d.Sheets.Select(s => s.Title));
@@ -85,6 +91,14 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(room.Name, first.Caption);
             Assert.IsFalse(first.NoteIsEvent, "giriş odasında şart yok");
             Assert.AreEqual(Loc.T(Baskin.ObjNames[room.Device]), first.Note, "antette donanım");
+            // Rev6 3.11 (S31): bilinen paftada durum "plan biliniyor"; lejant en çok LegendMax satır, şartsız odada donanım lejantta yok
+            Assert.AreEqual(Loc.T("plan biliniyor"), first.Status);
+            Assert.AreEqual(Loc.T("dinleme bekleniyor"), d.Sheets[1].Status);
+            Assert.LessOrEqual(first.Legend.Count, FacilityPlanBuilder.LegendMax);
+            Assert.IsFalse(first.Legend.Any(e => e.Word == first.Note), "antetteki donanım lejantta tekrarlanmaz");
+            bool anyMark = first.Tiles.Any(t => t.Item == PlanItem.Target || t.Item == PlanItem.Copy || t.Item == PlanItem.Cooler || t.Item == PlanItem.Civilian
+                || t.Ground == PlanGround.Cable || t.Ground == PlanGround.Shutter || t.Vent != 0);
+            Assert.AreEqual(anyMark, first.Legend.Count > 0, "lejant planda işaret varsa dolu");
 
             // Planın kendisi: giriş odası şartsız, kareler satır dökümüyle bire bir (tahtayla aynı yön: y = 0 kuzey)
             foreach (var t in first.Tiles)
@@ -109,7 +123,7 @@ namespace Corrigible.Desk.Tests
         public void Data_HasNoRobotFields_AndIgnoresTheRaidSeed()
         {
             // Model sınıflarında robot, niyet, uyanma ya da tohum alanı yok
-            foreach (var type in new[] { typeof(FacilityPlanData), typeof(FacilityPlanSheetData), typeof(PlanTile), typeof(PlanMark) })
+            foreach (var type in new[] { typeof(FacilityPlanData), typeof(FacilityPlanSheetData), typeof(PlanTile), typeof(PlanMark), typeof(PlanLegendEntry) })
                 foreach (var f in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
                     foreach (var word in Forbidden)
                         Assert.IsFalse(f.Name.ToLowerInvariant().Contains(word), type.Name + "." + f.Name);
@@ -354,7 +368,9 @@ namespace Corrigible.Desk.Tests
                 var k = FacilityPlanSketch.Draw(s, 22);
                 Assert.AreEqual(14, k.Grid.Count, "7 + 7 iç ızgara çizgisi");
                 int wallTiles = s.Tiles.Count(t => t.Ground == PlanGround.Wall);
-                Assert.AreEqual(wallTiles * 22f, k.Walls.Sum(p => p[1].x - p[0].x), 0.01f, s.RoomId + ": duvar sıraları bütün duvar karelerini kaplar");
+                // Ek 4 · E3 4e (kls.js paftaPlan "wall"): duvar karesi başına bir parça, iki ucu 2 px içeride (dolu kare; kalınlığı kare − 4)
+                Assert.AreEqual(wallTiles, k.Walls.Count, s.RoomId + ": duvar karesi başına bir parça");
+                Assert.AreEqual(wallTiles * (22f - 2 * FacilityPlanSketch.WallInset), k.Walls.Sum(p => p[1].x - p[0].x), 0.01f, s.RoomId + ": duvar kareleri 2 px içeride");
                 Assert.AreEqual(s.Tiles.Count(t => t.Vent != 0) / 2, k.Links.Count, "menfez çifti bir bağ");
                 foreach (var path in k.Grid.Concat(k.Walls).Concat(k.Lines).Concat(k.Areas).Concat(k.Parts).SelectMany(p => p))
                 {
@@ -375,6 +391,98 @@ namespace Corrigible.Desk.Tests
                     Assert.IsTrue(forward.All(t => e == 0 ? t.Y == 0 : e == 1 ? t.X == 7 : e == 2 ? t.Y == 7 : t.X == 0), s.RoomId + ": ileri geçit kenarı " + e);
                 }
             }
+        }
+
+        /// <summary>
+        /// Rev6 3.11 (S31): lejant planın karelerinden, öncelik sırasıyla (hedef, şartlı odada donanım, kopya, soğutma, sivil, kablo,
+        /// kepenk, menfez), en çok <see cref="FacilityPlanBuilder.LegendMax"/>. Her satırın işareti planda var; şartsız odada donanım
+        /// antette (Note) olduğu için lejantta yok; sözcükler iki dilde çevrili (EN'de Türkçe harf yok).
+        /// </summary>
+        [Test]
+        public void Legend_FollowsThePlanTiles_InPriorityOrder_AtMostFour()
+        {
+            var table = Loc.ParseTable(File.ReadAllText("Assets/Corrigible/Resources/Localization/strings.txt"));
+            try
+            {
+                foreach (var lang in Loc.Languages)
+                {
+                    Loc.SetLanguage(lang, lang == Loc.Turkish ? null : table[lang]);
+                    var sim = Simulation.NewGame(79, FacilityDeskKit.Bal());
+                    foreach (var r in sim.S.Liberation.Regions)
+                        for (int w = 0; w < r.Sectors.Count; w++)
+                            foreach (var room in sim.FacilityPlan.Wing(r.Sectors[w].Id))
+                                if (!sim.Facility.Known.Contains(room.Id)) sim.Facility.Known.Add(room.Id);
+                    int sheets = 0, withDevice = 0;
+                    foreach (var r in sim.S.Liberation.Regions)
+                        foreach (var s in FacilityPlanBuilder.Build(sim, r.Id).Sheets)
+                        {
+                            sheets++;
+                            var room = sim.FacilityPlan.Rooms.First(x => x.Id == s.RoomId);
+                            // Beklenen: aynı öncelik sırası, karelerden
+                            var expected = new List<(PlanItem item, PlanGround ground, bool vent, string word)>();
+                            if (s.Tiles.Any(t => t.Item == PlanItem.Target))
+                                expected.Add((PlanItem.Target, PlanGround.Floor, false, room.Mission == "loot" ? Loc.T("İkmal kasası") : Loc.T("Hedef dolap")));
+                            var dev = FacilityPlanBuilder.Item(room.Device);
+                            if (s.NoteIsEvent && room.Device != null && dev != PlanItem.None && s.Tiles.Any(t => t.Item == dev))
+                                expected.Add((dev, PlanGround.Floor, false, Loc.T(Baskin.ObjNames[room.Device])));
+                            if (s.Tiles.Any(t => t.Item == PlanItem.Copy)) expected.Add((PlanItem.Copy, PlanGround.Floor, false, Loc.T("Kopya dolabı")));
+                            if (s.Tiles.Any(t => t.Item == PlanItem.Cooler)) expected.Add((PlanItem.Cooler, PlanGround.Floor, false, Loc.T("Soğutma ünitesi")));
+                            if (s.Tiles.Any(t => t.Item == PlanItem.Civilian)) expected.Add((PlanItem.Civilian, PlanGround.Floor, false, Loc.T("Sivil sunucu")));
+                            if (s.Tiles.Any(t => t.Ground == PlanGround.Cable)) expected.Add((PlanItem.None, PlanGround.Cable, false, Loc.T("Kablo kanalı")));
+                            if (s.Tiles.Any(t => t.Ground == PlanGround.Shutter)) expected.Add((PlanItem.None, PlanGround.Shutter, false, Loc.T("Ağır kepenk")));
+                            if (s.Tiles.Any(t => t.Vent != 0)) expected.Add((PlanItem.None, PlanGround.Floor, true, Loc.T("Menfez")));
+                            var want = expected.Take(FacilityPlanBuilder.LegendMax).ToList();
+                            CollectionAssert.AreEqual(want.Select(e => e.ToString()), s.Legend.Select(e => (e.Item, e.Ground, e.Vent, e.Word).ToString()), lang + " " + s.RoomId);
+                            Assert.LessOrEqual(s.Legend.Count, FacilityPlanBuilder.LegendMax, s.RoomId);
+                            if (!s.NoteIsEvent && s.Note != null) Assert.IsFalse(s.Legend.Any(e => e.Word == s.Note), s.RoomId + ": donanım antette");
+                            if (s.Legend.Any(e => e.Item != PlanItem.None && e.Item != PlanItem.Target && e.Item == dev)) withDevice++;
+                            foreach (var e in s.Legend)
+                            {
+                                Assert.IsFalse(string.IsNullOrEmpty(e.Word), s.RoomId);
+                                if (lang != Loc.Turkish) Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(e.Word, "[ğüşıöçĞÜŞİÖÇ]"), lang + ": " + e.Word);
+                            }
+                            Assert.AreEqual(Loc.T("plan biliniyor"), s.Status, s.RoomId);
+                        }
+                    Assert.AreEqual(sim.S.Liberation.Regions.Count * 3, sheets);
+                    Assert.Greater(withDevice, 0, "şartlı ara odada donanım lejantta (antette şartın adı var)");
+                }
+            }
+            finally { Loc.SetLanguage(Loc.Turkish); }
+        }
+
+        /// <summary>Rev6 3.11: paftanın kenar adları baskın tahtasının kare adlarıyla aynı (sütun A–H, satır 8 üstte).</summary>
+        [Test]
+        public void EdgeNames_MatchTheRaidBoard()
+        {
+            for (int x = 0; x < FacilityPlanSketch.N; x++)
+                for (int y = 0; y < FacilityPlanSketch.N; y++)
+                    Assert.AreEqual(Corrigible.Game.Raid.RaidBoard3D.CellName(x, y), FacilityPlanSketch.ColumnName(x) + FacilityPlanSketch.RowName(y), x + "," + y);
+            Assert.AreEqual("8", FacilityPlanSketch.RowName(0), "kuzey (y = 0) en üstte, 8");
+            Assert.AreEqual("A", FacilityPlanSketch.ColumnName(0));
+            Assert.AreEqual("H", FacilityPlanSketch.ColumnName(7));
+        }
+
+        /// <summary>Rev6 3.11 (S31): lejantın her türü için örnek işaret çizilir ve size × size karenin içinde kalır.</summary>
+        [Test]
+        public void Sample_DrawsEveryLegendKind()
+        {
+            var kinds = new[] { PlanItem.Target, PlanItem.Copy, PlanItem.Cooler, PlanItem.Civilian, PlanItem.Panel, PlanItem.Antenna, PlanItem.Valve }
+                .Select(i => new PlanLegendEntry { Item = i, Word = i.ToString() }).ToList();
+            kinds.Add(new PlanLegendEntry { Ground = PlanGround.Cable, Word = "kablo" });
+            kinds.Add(new PlanLegendEntry { Ground = PlanGround.Shutter, Word = "kepenk" });
+            kinds.Add(new PlanLegendEntry { Vent = true, Word = "menfez" });
+            const float size = 16;
+            foreach (var e in kinds)
+            {
+                var paths = FacilityPlanSketch.Sample(e, size);
+                Assert.IsNotEmpty(paths, e.Word);
+                foreach (var p in paths.SelectMany(x => x))
+                {
+                    Assert.That(p.x, Is.InRange(-0.01f, size + 0.01f), e.Word);
+                    Assert.That(p.y, Is.InRange(-0.01f, size + 0.01f), e.Word);
+                }
+            }
+            Assert.IsEmpty(FacilityPlanSketch.Sample(null, size));
         }
 
         /// <summary>Çizimin <paramref name="layer"/> katmanında y = <paramref name="y"/> üzerinde yatan yatay parçaların toplam boyu.</summary>
@@ -477,6 +585,12 @@ namespace Corrigible.Desk.Tests
             }
         }
 
+        /// <summary>
+        /// Rev6 3.11: paftanın yazıları iki dilde yerine sığar. Başlık ölçeğin (1:50) solunda 8 px payla; oda adı, lejant sözcükleri ve
+        /// antet notu (şart ya da donanım) antet sütununda en çok iki satır; antetin en kötü yüksekliği (oda adı + dört lejant satırı +
+        /// not) sütuna sığar; durum kutusu paftanın içinde; PLAN YOK damgası (planStamp, 28 px) çizim alanında. Bütün yazılar ≥ 14 px.
+        /// Ölçüm, rol tokenı varsa onunla (kod ApplyType ile uygular), yoksa sahnedeki değerle.
+        /// </summary>
         [Test]
         public void TitlesAndCaptions_FitTheSheet_InBothLanguages()
         {
@@ -485,41 +599,97 @@ namespace Corrigible.Desk.Tests
             try
             {
                 var plans = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<FacilityPlanSheets>(true)).Single();
-                var sheet = new SerializedObject(plans).FindProperty("sheets").GetArrayElementAtIndex(0).objectReferenceValue;
+                var sheet = (FacilityPlanSheet)new SerializedObject(plans).FindProperty("sheets").GetArrayElementAtIndex(0).objectReferenceValue;
                 var so = new SerializedObject(sheet);
-                var title = (TMP_Text)so.FindProperty("title").objectReferenceValue;
-                var caption = (TMP_Text)so.FindProperty("caption").objectReferenceValue;
-                var stampWord = (TMP_Text)so.FindProperty("stampWord").objectReferenceValue;
+                TMP_Text Ref(string f) => (TMP_Text)so.FindProperty(f).objectReferenceValue;
+                var title = Ref("title");
+                var caption = Ref("caption");
+                var note = Ref("note");
+                var stampWord = Ref("stampWord");
+                var scale = Ref("scale");
+                var status = Ref("status");
+                var legend = so.FindProperty("legend");
+                Assert.AreEqual(FacilityPlanBuilder.LegendMax, legend.arraySize);
+                var word = (TMP_Text)legend.GetArrayElementAtIndex(0).FindPropertyRelative("word").objectReferenceValue;
+                var glyph = (UILineGraphic)legend.GetArrayElementAtIndex(0).FindPropertyRelative("glyph").objectReferenceValue;
                 var drawing = (RectTransform)so.FindProperty("drawing").objectReferenceValue;
+                var antet = (RectTransform)caption.transform.parent;
+                Assert.AreSame(antet, note.transform.parent, "oda adı ve not aynı antet sütununda");
+                var legendRoot = (RectTransform)word.transform.parent.parent;
+                float antetSpacing = antet.GetComponent<UnityEngine.UI.VerticalLayoutGroup>().spacing;
+                float legendSpacing = legendRoot.GetComponent<UnityEngine.UI.VerticalLayoutGroup>().spacing;
+                float rowSpacing = word.transform.parent.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().spacing;
+                float glyphW = glyph.GetComponent<UnityEngine.UI.LayoutElement>().preferredWidth;
+                float sheetW = sheet.Rect.rect.width, antetW = antet.rect.width, wordW = antetW - glyphW - rowSpacing;
+                var theme = SiginakTheme.Active;
                 var text = probe.AddComponent<TextMeshProUGUI>();
-                text.textWrappingMode = TextWrappingModes.NoWrap;
-                float Width(TMP_Text like, string s)
+                // Rol tokenı varsa onunla (kodun ApplyType'ı), yoksa sahnedeki yazı tipi, boyut ve harf aralığı
+                void Like(TMP_Text like, string role, bool wrap)
                 {
                     text.font = like.font; text.fontSize = like.fontSize; text.characterSpacing = like.characterSpacing;
-                    return text.GetPreferredValues(s).x;
+                    if (role != null) theme.ApplyType(text, role);
+                    text.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
                 }
+                float Width(TMP_Text like, string role, string s) { Like(like, role, false); return text.GetPreferredValues(s).x; }
+                float Height(TMP_Text like, string role, string s, float w) { Like(like, role, true); return text.GetPreferredValues(s, w, 0).y; }
+                float OneLine(TMP_Text like, string role, float w) => Height(like, role, "Ag", w);
+
                 var table = Loc.ParseTable(File.ReadAllText("Assets/Corrigible/Resources/Localization/strings.txt"));
                 var sim = FacilityDeskKit.New();
                 var rooms = sim.FacilityPlan.Rooms;
                 var bad = new List<string>();
+                // Başlık ölçeğin solunda 8 px payla biter
+                float titleRoom = sheetW + scale.rectTransform.anchoredPosition.x - scale.rectTransform.rect.width - 8 - title.rectTransform.anchoredPosition.x;
                 foreach (var lang in Loc.Languages)
                 {
                     Loc.SetLanguage(lang, lang == Loc.Turkish ? null : table[lang]);
                     foreach (RoomType type in System.Enum.GetValues(typeof(RoomType)))
                     {
-                        string s = Loc.F("PAFTA {0}/3 · {1}", (int)type, FacilityPlanBuilder.TypeWord(type));
-                        if (Width(title, s) > title.rectTransform.rect.width + 0.5f) bad.Add(lang + " başlık: " + s);
+                        string s = Loc.F("PAFTA {0}/3 · {1}", 3, FacilityPlanBuilder.TypeWord(type));
+                        float w = Width(title, null, s);
+                        if (w > title.rectTransform.rect.width + 0.5f || w > titleRoom + 0.5f) bad.Add(lang + " başlık: " + s + " (" + w + ")");
                     }
-                    var lines = rooms.Select(r => r.Name)
-                        .Concat(Baskin.RegionEvents.Values.Select(e => Loc.T(e.Name)))
-                        .Concat(new[] { "pano", "anten", "vana" }.Select(k => Loc.T(Baskin.ObjNames[k]))).Distinct();
-                    foreach (var s in lines)
-                        if (Width(caption, s) > caption.rectTransform.rect.width + 0.5f) bad.Add(lang + " antet: " + s + " (" + Width(caption, s) + ")");
-                    if (Width(stampWord, Loc.T("PLAN YOK")) + 16 > drawing.rect.width) bad.Add(lang + " damga");
+                    if (Width(scale, "planScale", Loc.T("1:50")) > scale.rectTransform.rect.width + 0.5f) bad.Add(lang + " ölçek");
+
+                    float capMax = 0, noteMax = 0, wordMax = 0;
+                    float capOne = OneLine(caption, null, antetW), noteOne = OneLine(note, null, antetW), wordOne = OneLine(word, "planLegend", wordW);
+                    foreach (var s in rooms.Select(r => r.Name).Distinct())
+                    {
+                        float h = Height(caption, null, s, antetW);
+                        capMax = Mathf.Max(capMax, h);
+                        if (h > capOne * 2.5f) bad.Add(lang + " oda adı ikiden çok satır: " + s);
+                    }
+                    var notes = Baskin.RegionEvents.Values.Select(e => Loc.T(e.Name))
+                        .Concat(new[] { "pano", "anten", "vana" }.Select(k => Loc.T(Baskin.ObjNames[k]))).Distinct().ToList();
+                    foreach (var s in notes)
+                    {
+                        float h = Height(note, null, s, antetW);
+                        noteMax = Mathf.Max(noteMax, h);
+                        if (h > noteOne * 2.5f) bad.Add(lang + " not ikiden çok satır: " + s);
+                    }
+                    var words = new[] { "İkmal kasası", "Hedef dolap", "Kopya dolabı", "Soğutma ünitesi", "Sivil sunucu", "Kablo kanalı", "Ağır kepenk", "Menfez" }
+                        .Select(k => Loc.T(k)).Concat(new[] { "pano", "anten", "vana" }.Select(k => Loc.T(Baskin.ObjNames[k]))).Distinct().ToList();
+                    foreach (var s in words)
+                    {
+                        float h = Height(word, "planLegend", s, wordW);
+                        wordMax = Mathf.Max(wordMax, h);
+                        if (h > wordOne * 2.5f) bad.Add(lang + " lejant ikiden çok satır: " + s);
+                    }
+                    // En kötü antet: oda adı + dört lejant satırı + not (her biri en uzunuyla)
+                    int n = FacilityPlanBuilder.LegendMax;
+                    float worst = capMax + antetSpacing + (n * Mathf.Max(glyphW, wordMax) + (n - 1) * legendSpacing) + antetSpacing + noteMax;
+                    if (worst > antet.rect.height + 0.5f) bad.Add(lang + " antet yüksekliği " + worst + " > " + antet.rect.height);
+                    foreach (var s in new[] { Loc.T("plan biliniyor"), Loc.T("dinleme bekleniyor") })
+                        if (Width(status, "planStatus", s) + 16 > sheetW - 20) bad.Add(lang + " durum: " + s);
+                    if (Width(stampWord, "planStamp", Loc.T("PLAN YOK")) + 16 > drawing.rect.width) bad.Add(lang + " damga");
                 }
                 Assert.IsEmpty(bad, string.Join("\n", bad));
-                Assert.GreaterOrEqual(title.fontSize, 14f);
-                Assert.GreaterOrEqual(caption.fontSize, 14f);
+                foreach (var (t, role) in new[] { (title, (string)null), (caption, null), (note, null), (scale, "planScale"), (status, "planStatus"), (word, "planLegend"), (stampWord, "planStamp") })
+                {
+                    Like(t, role, false);
+                    Assert.GreaterOrEqual(text.fontSize, 14f, t.name);
+                }
+                Assert.GreaterOrEqual(text.fontSize, 26f, "PLAN YOK damgası karedeki gibi büyük (≈ 26–28 px)");
             }
             finally
             {
@@ -529,9 +699,13 @@ namespace Corrigible.Desk.Tests
             }
         }
 
-        /// <summary>Sahne: SiginakHud'da kadro raporunun altında (fiş ve rapor üstte kalır), fişe ve SiginakMap'e bağlı, kapalı.</summary>
+        /// <summary>
+        /// Sahne: SiginakHud'da kadro raporunun altında (fiş ve rapor üstte kalır), fişe, kadro raporuna ve SiginakMap'e bağlı, kapalı.
+        /// Rev6 3.11: pafta space.planSheet.size (380 × 340), çizim space.planSheet.drawing (215), sahnede dönük değil (dönüşü kod verir);
+        /// 8 + 8 kenar adı, LegendMax lejant satırı, ölçek, başlık çizgisi ve durum kutusu bağlı; kâğıtların sprite'ları yumuşak kenarlı.
+        /// </summary>
         [Test]
-        public void DeskGameScene_PlansSitBesideTheSlip()
+        public void DeskGameScene_PlansSitInTheBottomCorner()
         {
             var scene = EditorSceneManager.OpenScene(DeskSpriteManifest.Root + "/Scenes/DeskGame.unity", OpenSceneMode.Additive);
             try
@@ -545,22 +719,50 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(1, scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<FacilityPlanSheets>(true)).Count());
                 var so = new SerializedObject(plans);
                 Assert.AreSame(slip, so.FindProperty("slip").objectReferenceValue, "paftaların yaslandığı fiş");
+                Assert.AreSame(report, so.FindProperty("report").objectReferenceValue, "kadro raporu (açıkken paftalar yanından başlar)");
                 AllReferencesSet(so);
                 var sheets = so.FindProperty("sheets");
                 Assert.AreEqual(3, sheets.arraySize);
                 var hud = slip.transform.parent;
                 var tag = hud.GetComponent<HoverTag>();
+                var theme = SiginakTheme.Active;
+                var size = new Vector2(theme.NumberOf("space.planSheet.size[0]", 380), theme.NumberOf("space.planSheet.size[1]", 340));
+                float drawingSize = theme.NumberOf("space.planSheet.drawing", 215);
                 for (int i = 0; i < 3; i++)
                 {
                     var sheet = (FacilityPlanSheet)sheets.GetArrayElementAtIndex(i).objectReferenceValue;
                     Assert.IsNotNull(sheet, "pafta " + i);
                     var sso = new SerializedObject(sheet);
                     AllReferencesSet(sso);
+                    Assert.AreEqual(size.x, sheet.Rect.sizeDelta.x, 0.5f, sheet.name + ": token = sahne (genişlik)");
+                    Assert.AreEqual(size.y, sheet.Rect.sizeDelta.y, 0.5f, sheet.name + ": token = sahne (yükseklik)");
+                    Assert.AreEqual(0f, Quaternion.Angle(Quaternion.identity, sheet.Rect.localRotation), 0.01f, sheet.name + ": sahnede dönük değil (dönüşü kod verir)");
+                    var drawing = (RectTransform)sso.FindProperty("drawing").objectReferenceValue;
+                    Assert.AreEqual(drawingSize, drawing.rect.width, 0.5f, sheet.name + ": çizim");
+                    Assert.AreEqual(drawingSize, drawing.rect.height, 0.5f, sheet.name + ": çizim kare");
+                    foreach (var f in new[] { "columnNames", "rowNames" })
+                    {
+                        var arr = sso.FindProperty(f);
+                        Assert.AreEqual(FacilityPlanSketch.N, arr.arraySize, sheet.name + "." + f);
+                        for (int k = 0; k < arr.arraySize; k++) Assert.IsNotNull(arr.GetArrayElementAtIndex(k).objectReferenceValue, sheet.name + "." + f + k);
+                    }
+                    var legend = sso.FindProperty("legend");
+                    Assert.AreEqual(FacilityPlanBuilder.LegendMax, legend.arraySize, sheet.name + ": lejant havuzu");
+                    for (int k = 0; k < legend.arraySize; k++)
+                        foreach (var f in new[] { "root", "glyph", "word" })
+                            Assert.IsNotNull(legend.GetArrayElementAtIndex(k).FindPropertyRelative(f).objectReferenceValue, sheet.name + ".legend" + k + "." + f);
                     var hover = (UiHoverTarget)sso.FindProperty("hover").objectReferenceValue;
                     Assert.AreSame(tag, new SerializedObject(hover).FindProperty("hoverTag").objectReferenceValue, "ortak üzerine gelme etiketi");
                     Assert.IsTrue(((UnityEngine.UI.Image)sso.FindProperty("fill").objectReferenceValue).raycastTarget, "kâğıt ışın hedefi (üzerine gelme)");
                     foreach (var f in new[] { "frameSolid", "frameDashed" })
                         StringAssert.EndsWith(SiginakSpriteManifest.SoftSuffix, ((Sprite)sso.FindProperty(f).objectReferenceValue).name, f);
+                    // Paftalar Play'de hafif dönük: kâğıt sprite'ları yumuşak kenarlı (SiginakSoftEdgeTests'in kuralı)
+                    foreach (var img in sheet.GetComponentsInChildren<UnityEngine.UI.Image>(true))
+                    {
+                        if (img.sprite != null) StringAssert.EndsWith(SiginakSpriteManifest.SoftSuffix, img.sprite.name, sheet.name + "/" + img.name);
+                        if (img != (UnityEngine.UI.Image)sso.FindProperty("fill").objectReferenceValue) Assert.IsFalse(img.raycastTarget, sheet.name + "/" + img.name + " ışın hedefi değil");
+                    }
+                    foreach (var line in sheet.GetComponentsInChildren<UILineGraphic>(true)) Assert.IsFalse(line.raycastTarget, sheet.name + "/" + line.name);
                     foreach (var tmp in sheet.GetComponentsInChildren<TMP_Text>(true))
                     {
                         Assert.GreaterOrEqual(tmp.fontSize, 14f, tmp.name);
@@ -573,6 +775,94 @@ namespace Corrigible.Desk.Tests
                 Assert.IsNotNull(plans.GetComponent<UnityEngine.UI.GraphicRaycaster>());
                 Assert.Less(plans.transform.GetSiblingIndex(), report.transform.GetSiblingIndex(), "kadro raporu ve fiş paftaların üstünde");
                 Assert.AreEqual(slip.transform.GetSiblingIndex() - 1, report.transform.GetSiblingIndex(), "R6 sırası korunur");
+            }
+            finally { EditorSceneManager.CloseScene(scene, true); }
+        }
+
+        /// <summary>
+        /// Rev6 3.11: çizim (sahne açık). Bilinen paftada kenar adları açık (A çizimin ilk karesinin ortasında, 8 en üstte), lejant
+        /// satırları veri kadar, durum kutusu ve ölçek; damga kapalı. Bilinmeyende kenar adları ve lejant kapalı, damga açık,
+        /// space.planSheet.stampDeg kadar dönük ve planStamp boyunda (28 px); durum "dinleme bekleniyor".
+        /// </summary>
+        [Test]
+        public void Render_KnownShowsEdgesLegendStatus_UnknownShowsStamp()
+        {
+            var scene = EditorSceneManager.OpenScene(DeskSpriteManifest.Root + "/Scenes/DeskGame.unity", OpenSceneMode.Additive);
+            try
+            {
+                var plans = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<FacilityPlanSheets>(true)).Single();
+                var sheet = plans.Sheet(0);
+                var so = new SerializedObject(sheet);
+                var theme = SiginakTheme.Active;
+                TMP_Text[] Texts(string f)
+                {
+                    var p = so.FindProperty(f);
+                    return Enumerable.Range(0, p.arraySize).Select(i => (TMP_Text)p.GetArrayElementAtIndex(i).objectReferenceValue).ToArray();
+                }
+                var cols = Texts("columnNames");
+                var rows = Texts("rowNames");
+                var legend = so.FindProperty("legend");
+                GameObject LegendRoot(int i) => (GameObject)legend.GetArrayElementAtIndex(i).FindPropertyRelative("root").objectReferenceValue;
+                TMP_Text LegendWord(int i) => (TMP_Text)legend.GetArrayElementAtIndex(i).FindPropertyRelative("word").objectReferenceValue;
+                var drawing = (RectTransform)so.FindProperty("drawing").objectReferenceValue;
+                var statusBox = (RectTransform)so.FindProperty("statusBox").objectReferenceValue;
+                var status = (TMP_Text)so.FindProperty("status").objectReferenceValue;
+                var scale = (TMP_Text)so.FindProperty("scale").objectReferenceValue;
+                var stamp = (RectTransform)so.FindProperty("stamp").objectReferenceValue;
+                var stampWord = (TMP_Text)so.FindProperty("stampWord").objectReferenceValue;
+
+                var sim = FacilityDeskKit.New();
+                var next = sim.NextLiberationSector(Region(sim));
+                foreach (var room in sim.FacilityPlan.Wing(next.Id)) sim.Facility.Known.Add(room.Id);
+                var known = FacilityPlanBuilder.Build(sim, Region(sim)).Sheets.First(s => s.Legend.Count > 0);
+                sheet.Render(known);
+                float c = drawing.rect.width / FacilityPlanSketch.N;
+                Assert.AreEqual(FacilityPlanSketch.N, cols.Length);
+                Assert.AreEqual(FacilityPlanSketch.N, rows.Length);
+                Assert.IsTrue(cols.Concat(rows).All(l => l.gameObject.activeSelf), "bilinen paftada kenar adları açık");
+                Assert.AreEqual("A", cols[0].text);
+                Assert.AreEqual("H", cols[7].text);
+                Assert.AreEqual(drawing.anchoredPosition.x + 0.5f * c, cols[0].rectTransform.anchoredPosition.x, 0.01f, "A ilk karenin ortasında");
+                Assert.Less(cols[0].rectTransform.anchoredPosition.y, drawing.anchoredPosition.y - drawing.rect.height, "sütun adları çizimin altında");
+                Assert.AreEqual("8", rows[0].text);
+                Assert.AreEqual("1", rows[7].text);
+                Assert.Greater(rows[0].rectTransform.anchoredPosition.y, rows[7].rectTransform.anchoredPosition.y, "8 en üstte");
+                Assert.Less(rows[0].rectTransform.anchoredPosition.x, drawing.anchoredPosition.x, "satır adları çizimin solunda");
+                for (int i = 0; i < legend.arraySize; i++)
+                {
+                    Assert.AreEqual(i < known.Legend.Count, LegendRoot(i).activeSelf, "lejant satırı " + i);
+                    if (i < known.Legend.Count) Assert.AreEqual(known.Legend[i].Word, LegendWord(i).text);
+                }
+                // Ek 4 · E3 4e (tasarım K23): bilinen paftada durum satırı yazılmaz (plan çizimde); harfli kutuların harfleri havuzda
+                Assert.IsFalse(statusBox.gameObject.activeSelf, "bilinen paftada durum satırı yok");
+                Assert.IsFalse(stamp.gameObject.activeSelf, "bilinen paftada damga yok");
+                var letters = Texts("letters");
+                var sketch = FacilityPlanSketch.Draw(known, c);
+                Assert.AreEqual(sketch.Letters.Count, letters.Count(l => l.gameObject.activeSelf), "harf havuzu çizimdeki harfli kutular kadar");
+                for (int i = 0; i < sketch.Letters.Count && i < letters.Length; i++) Assert.AreEqual(sketch.Letters[i].letter, letters[i].text);
+                Assert.IsFalse(((UnityEngine.UI.Image)so.FindProperty("unknownFrame").objectReferenceValue).gameObject.activeSelf, "bilinen paftada iç çerçeve yok");
+                Assert.AreEqual(Loc.T("1:50"), scale.text);
+                Assert.GreaterOrEqual(status.fontSize, 14f);
+
+                var unknown = FacilityPlanBuilder.Build(FacilityDeskKit.New(), Region(sim)).Sheets[1];
+                Assert.IsFalse(unknown.Known);
+                sheet.Render(unknown);
+                Assert.IsTrue(cols.Concat(rows).All(l => !l.gameObject.activeSelf), "bilinmeyen paftada kenar adı yok");
+                for (int i = 0; i < legend.arraySize; i++) Assert.IsFalse(LegendRoot(i).activeSelf, "bilinmeyende lejant yok " + i);
+                Assert.IsTrue(stamp.gameObject.activeSelf);
+                Assert.AreEqual(Loc.T("PLAN YOK"), stampWord.text);
+                Assert.AreEqual(theme.NumberOf("space.planSheet.stampDeg", 8), Mathf.DeltaAngle(0, stamp.localEulerAngles.z), 0.01f, "damga dönük");
+                Assert.AreEqual(theme.TryType("planStamp", out var st) ? st.size : 28f, stampWord.fontSize, 0.01f, "planStamp boyu");
+                // Ek 4 · E3 4e: PLAN YOK 30 px, iç çerçevenin ortasında, en çok stampMaxPx (TR iki satır)
+                Assert.AreEqual(30f, stampWord.fontSize, 0.01f, "PLAN YOK 30 px");
+                var frame = (UnityEngine.UI.Image)so.FindProperty("unknownFrame").objectReferenceValue;
+                Assert.IsTrue(frame.gameObject.activeSelf, "bilinmeyen paftada iç çerçeve");
+                Assert.LessOrEqual(stamp.rect.width, theme.NumberOf("space.planSheet.stampMaxPx", 187) + 0.5f, "damga kutusu en çok stampMaxPx");
+                var fc = sheet.Rect.InverseTransformPoint(frame.rectTransform.TransformPoint(frame.rectTransform.rect.center));
+                var sc = sheet.Rect.InverseTransformPoint(stamp.TransformPoint(stamp.rect.center));
+                Assert.Less(Vector2.Distance(fc, sc), 0.5f, "damga iç çerçevenin ortasında");
+                Assert.IsTrue(statusBox.gameObject.activeSelf);
+                Assert.AreEqual(Loc.T("dinleme bekleniyor"), status.text);
             }
             finally { EditorSceneManager.CloseScene(scene, true); }
         }
@@ -596,6 +886,10 @@ namespace Corrigible.Desk.Tests
                 foreach (var t in s.Tiles) sb.Append(t.X).Append(',').Append(t.Y).Append(t.Ground).Append(t.Phase).Append(t.Door).Append(t.Vent).Append(t.Item).Append(';');
                 sb.Append('\n');
                 foreach (var m in s.Marks) sb.Append(m.Kind).Append(m.X).Append(m.Y).Append(m.ToX).Append(m.ToY).Append(m.Dir).Append(';');
+                sb.Append('\n');
+                // Rev6 3.11 (S31): lejant ve durum da tohumdan bağımsız
+                sb.Append(s.Status).Append('|');
+                foreach (var e in s.Legend) sb.Append(e.Item).Append(e.Ground).Append(e.Vent).Append(e.Word).Append(';');
                 sb.Append('\n');
             }
             return sb.ToString();

@@ -2,14 +2,16 @@ using System;
 
 namespace Corrigible.Desk
 {
-    /// <summary>Revizyon 3 kartlı panonun kart türleri (R16: kişi 80 × 120, eşya 80 × 50, hammadde 80 × 56, fiş 56 × 40, tarif 112 × 80 mm).</summary>
+    /// <summary>Revizyon 3 kartlı panonun kart türleri (R16; Rev6 3.23: kişi 84 × 128, eşya 80 × 50, hammadde 80 × 56, fiş 56 × 40, tarif 112 × 80 mm).</summary>
     public enum BoardCardKind { Person, Item, Material, Chip, Recipe }
 
     /// <summary>Eşya kartının yuvası; kimlik bandının deseni (kit düz, zırh taralı, yardımcı noktalı) bundan gelir.</summary>
     public enum ItemSlotKind { Kit, Armor, Aid }
 
-    /// <summary>Kişi kartı şeridinin tonu (renk tek başına durum taşımaz; metin de yazar).</summary>
-    public enum StripTone { Ink, Blue, Red, Mute }
+    /// <summary>Kişi kartı şeridinin tonu → bant rengi (Rev6 3.23, token <c>cards.person.stripColors</c>; renk tek başına durum taşımaz,
+    /// metin de yazar). Değer sırası sabit: yeniler sona (<see cref="Hurt"/> amber "kapanışta +n can", <see cref="Bed"/> kahve yatış).
+    /// <see cref="Red"/> yalnız kişi dosyası satırları ve eski çağıranlar için; kart bandında görev rengine düşer (S22: kırmızı yalnız YZ).</summary>
+    public enum StripTone { Ink, Blue, Red, Mute, Hurt, Bed }
 
     /// <summary>
     /// Panonun ses olayları; köprü <c>Sfx</c>'e çevirir (sunum Game assembly'sini görmez). Aşama 5 (R18, PLAN §1.13) sona ekler:

@@ -77,6 +77,9 @@ namespace Corrigible.Desk.EditorTools
             theme.lfBold = F("LF-Bold"); theme.lfExtraBold = F("LF-ExtraBold");
             theme.kalamRegular = F("Kalam-Regular"); theme.kalamBold = F("Kalam-Bold");
             theme.stencilExtraBold = F("BSS-ExtraBold");
+            // Rev6 S10: IBM Plex Mono (baskın etiketleri ve şart çipleri; varlık yoksa Courier Prime'a düşer)
+            theme.plexMonoRegular = F(DeskFontSetup.PlexMonoRegular);
+            theme.plexMonoBold = F(DeskFontSetup.PlexMonoBold);
             theme.styleSheet = AssetDatabase.LoadAssetAtPath<TMP_StyleSheet>(DeskFontSetup.StyleSheetPath);
 
             EditorUtility.SetDirty(theme);

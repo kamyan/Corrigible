@@ -93,6 +93,9 @@ namespace Corrigible.Desk.Tests
                 Mastery = Loc.F("{0} · {1}", PlanningBoardSnapshotBuilder.TopicLabel(subject), PlanningBoardSnapshotBuilder.TierWord(2)),
                 Stats = Loc.F("CAN {0}/{1} · HAR {2} · GÜÇ {3}", 4, 4, 3, 2),
                 Tier = tier, TierName = DeskText.Upper(CandidateData.TierName(tier)),
+                // Rev6 A3 (S29): kurucunun üç kademe adı (KADEME üç kutu); tarama üç kutuyla yapılır
+                TierNames = new[] { DeskText.Upper(CandidateData.TierName(0)), DeskText.Upper(CandidateData.TierName(1)), DeskText.Upper(CandidateData.TierName(2)) },
+                TierColor = "#2B2722",
                 Suspicion = CandidateData.SuspicionLine(suspicionKey, "Zeynep 12"),
                 CanChoose = true,
             };
@@ -221,6 +224,80 @@ namespace Corrigible.Desk.Tests
             TestContext.WriteLine(cases + " kart · en derin içerik " + deepest.ToString("0.0") + " mm / " + CandidateCardFace.ContentBottomLimitMm.ToString("0.0") + " mm");
         }
 
+        /// <summary>
+        /// Rev6 A3 (S29): KADEME üç kutu, renksiz: üç kutunun yazısı veriden (TierNames), hiçbiri eski kırmızı/yeşil/kahverengi değil
+        /// (ΔE00 &gt; 15); etkin kutu veri renginde (mürekkep) ve tam kalın, öbürleri soluk; "✓" tiki KABUL mavisinde
+        /// (<c>admission.readCard.admitInk</c>) etkin kutunun köşesine biner; etiket "KADEME" (DeskLocText), tik çevrilmez. Kısa ve en uzun
+        /// adla, üç kademe, TR ve EN: taşma yok. Eski fikstür (TierNames yok) yalnız etkin kutuyu çizer.
+        /// </summary>
+        [Test]
+        public void TierBoxes_ThreeColourless_ActiveInkedWithBlueTick()
+        {
+            var face = Spawn<CandidateCardFace>(AdmissionFixtures.CardPrefab);
+            Assert.IsNotNull(face.TierLabel, "CandidateCardFace.tierLabel (prefab: Kademe etiketi)");
+            Assert.IsNotNull(face.TierTick, "CandidateCardFace.tierTick (prefab: Kademe tiki)");
+            for (int i = 0; i < CandidateCardFace.TierCount; i++) Assert.IsNotNull(face.TierBoxText(i), "kademe kutusu " + (i + 1));
+            var loc = face.TierLabel.GetComponent<DeskLocText>();
+            Assert.IsNotNull(loc, "KADEME etiketi DeskLocText");
+            Assert.AreEqual("KADEME", loc.Source);
+            Assert.IsNull(face.TierTick.GetComponent<DeskLocText>(), "tik simge: çevrilmez");
+            var tickInk = SiginakTheme.Active.ColorOf("admission.readCard.admitInk");
+            Assert.AreEqual("2C4C8E", ColorUtility.ToHtmlStringRGB(tickInk), "tik KABUL mavisi");
+            var old = new[] { "#9A1E14", "#24592E", "#854005" };
+            var b = new Balance { shelterEventsEnabled = false };
+            foreach (bool en in new[] { false, true })
+            {
+                Use(en);
+                for (int tier = 0; tier < CandidateCardFace.TierCount; tier++)
+                    foreach (string name in new[] { "Ada", LongName })
+                    {
+                        var d = Card(b, name, tier, CandidateData.Suspicions[tier][0], "emp", tier == 2 ? new[] { "devre", "erzak" } : new[] { "devre" });
+                        face.Bind(d);
+                        string at = (en ? "EN " : "TR ") + Describe(d);
+                        Assert.IsFalse(face.Overflowing, at + ": taşma");
+                        Assert.IsTrue(face.TierLabel.gameObject.activeSelf, at + ": KADEME etiketi");
+                        for (int i = 0; i < CandidateCardFace.TierCount; i++)
+                        {
+                            var t = face.TierBoxText(i);
+                            Assert.IsTrue(t.gameObject.activeSelf, at + ": kutu " + i);
+                            Assert.AreEqual(d.TierNames[i], t.text, at + ": kutu " + i + " yazısı veriden");
+                            foreach (string hex in old)
+                            {
+                                Assert.IsTrue(ColorUtility.TryParseHtmlString(hex, out var oldColour));
+                                Assert.Greater(ColorDE00.DeltaE00(new Color(t.color.r, t.color.g, t.color.b), oldColour), 15.0, at + ": kutu " + i + " renksiz (" + hex + " değil)");
+                            }
+                            var rect = face.TierBoxRectMm(i);
+                            Assert.Greater(rect.width, 0f, at + ": kutu " + i + " çizildi");
+                            Assert.LessOrEqual(rect.xMax, CandidateCardFace.ContentRightMm + 0.01f, at + ": kutu kartın içinde");
+                            if (i > 0) Assert.Greater(rect.xMin, face.TierBoxRectMm(i - 1).xMax, at + ": kutular yan yana");
+                        }
+                        Assert.AreSame(face.TierBoxText(tier), face.TierText, at + ": etkin kutu Tier");
+                        Assert.IsTrue(ColorUtility.TryParseHtmlString(d.TierColor, out var ink));
+                        Assert.AreEqual(ink.r, face.TierText.color.r, 0.01f, at + ": etkin kutu mürekkepli (veri rengi)");
+                        Assert.AreEqual(ink.g, face.TierText.color.g, 0.01f, at);
+                        for (int i = 0; i < CandidateCardFace.TierCount; i++)
+                            if (i != tier) Assert.Less(face.TierBoxText(i).color.a, face.TierText.color.a, at + ": edilgin kutu " + i + " soluk");
+                        Assert.IsTrue(face.TierTick.gameObject.activeSelf, at + ": tik görünür");
+                        Assert.AreEqual("\u2713", face.TierTick.text);
+                        Assert.AreEqual(tickInk.r, face.TierTick.color.r, 0.01f, at + ": tik mavi");
+                        Assert.AreEqual(tickInk.b, face.TierTick.color.b, 0.01f, at);
+                        Assert.IsTrue(face.TierTickRectMm.Overlaps(face.TierBoxRectMm(tier)), at + ": tik etkin kutunun köşesine biner");
+                    }
+            }
+
+            // Eski fikstür (TierNames yok): yalnız etkin kutu, tik yine biner
+            Use(false);
+            var legacy = Card(b, "Ada", 1, CandidateData.Suspicions[1][0], "emp", "devre");
+            legacy.TierNames = null;
+            face.Bind(legacy);
+            Assert.IsFalse(face.Overflowing, "eski fikstür");
+            Assert.IsTrue(face.TierText.gameObject.activeSelf);
+            Assert.AreEqual(legacy.TierName, face.TierText.text);
+            Assert.IsFalse(face.TierBoxText(0).gameObject.activeSelf, "adı olmayan kutu çizilmez");
+            Assert.IsFalse(face.TierBoxText(2).gameObject.activeSelf);
+            Assert.IsTrue(face.TierTick.gameObject.activeSelf);
+        }
+
         /// <summary>KABUL izi kartın içinde kalır (TR ve EN), 4° dönük, rengi veriden; basış 0 → 1 <c>stampPressS</c> içinde; izsiz veri iz göstermez.</summary>
         [Test]
         public void Card_Impression_InsideTheCard()
@@ -314,14 +391,20 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(g.SlipTitle, face.Title.text);
                 Assert.AreEqual(g.WaitLine, face.Body.text);
                 Assert.AreEqual(g.HintLine, face.Hint.text);
-                Assert.AreEqual(g.RoomTitle, face.RoomTitle.text);
-                Assert.AreEqual(en ? "NO ROOM · 10/10" : "YER YOK · 10/10", face.RoomTitle.text);
+                // Rev6 A3 (3.16): yer durumu iki satır (üstte başlık, altında iri sayı); metin veride aynı
+                Assert.AreEqual(g.RoomTitle, face.RoomText, at + ": yer durumu (iki satırın birleşimi)");
+                Assert.AreEqual(en ? "NO ROOM · 10/10" : "YER YOK · 10/10", face.RoomText);
+                Assert.AreEqual(en ? "NO ROOM" : "YER YOK", face.RoomTitle.text, at + ": üst satır");
+                Assert.IsNotNull(face.RoomCount, "CandidateGroupSlipFace.roomCount (prefab: Yer sayısı)");
+                Assert.AreEqual("10/10", face.RoomCount.text, at + ": alt satır");
+                Assert.Greater(face.RoomCount.fontSize, face.RoomTitle.fontSize, at + ": sayı başlıktan iri");
                 Assert.AreEqual(g.RoomHint, face.RoomHint.text);
                 Assert.AreEqual(g.ReplaceLine, face.ReplaceLine.text);
                 Assert.IsTrue(face.ReplaceLine.gameObject.activeSelf);
                 Assert.IsFalse(face.Note.gameObject.activeSelf, at + ": acil satırı yok");
                 var alarm = Alarm;
                 Assert.AreEqual(alarm.r, face.RoomTitle.color.r, 0.01f, at + ": YER YOK uyarı renginde");
+                Assert.AreEqual(alarm.r, face.RoomCount.color.r, 0.01f, at + ": sayı da uyarı renginde");
                 for (int i = 0; i < 10; i++)
                 {
                     var row = g.Replace[i];
@@ -406,6 +489,9 @@ namespace Corrigible.Desk.Tests
                 Assert.IsFalse(face.ReplaceLine.gameObject.activeSelf, at);
                 Assert.AreEqual(-1, face.RowAt(new Vector2(120, 30)), "satır yokken tık satıra düşmez");
                 Assert.Greater(Mathf.Abs(face.RoomTitle.color.r - alarm.r) + Mathf.Abs(face.RoomTitle.color.g - alarm.g), 0.05f, at + ": YER VAR kırmızı değil");
+                Assert.AreEqual(g.RoomTitle, face.RoomText, at + ": yer durumu iki satırda, metin aynı");
+                Assert.IsTrue(face.RoomCount.gameObject.activeSelf, at + ": yer sayısı satırı");
+                Assert.Greater(Mathf.Abs(face.RoomCount.color.r - alarm.r) + Mathf.Abs(face.RoomCount.color.g - alarm.g), 0.05f, at + ": sayı kırmızı değil");
                 Assert.Greater(Mathf.Abs(face.Body.color.r - alarm.r) + Mathf.Abs(face.Body.color.g - alarm.g), 0.05f, at + ": ilk vardiya kırmızı değil");
                 Assert.IsFalse(face.Stamp.gameObject.activeSelf, at + ": iz yok");
 

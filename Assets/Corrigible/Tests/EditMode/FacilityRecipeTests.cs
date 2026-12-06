@@ -9,7 +9,7 @@ namespace Corrigible.Tests
 {
     /// <summary>
     /// Tesis aşama 8, pano tarafı (Docs/TESIS-BASKINLARI-TASARIMI.md §5.1, §5.6): ödülle açılan tarifler (kilit, sıra, girdi, süre,
-    /// erzak bedeli), otomatik yolun yalnız eski altıyı tanıması, tesis kipinde emir açıkken eksik kitin üretimi, kadroya ekipman
+    /// erzak bedeli), otomatik yolun yalnız eski temel tarifleri tanıması, tesis kipinde emir açıkken eksik kitin üretimi, kadroya ekipman
     /// (yardımcı yuva, baskın hakkı), köpeğin dinlenmesi ve ölen sahibin köpeği. Tarif ödülü komutla verilir (bekleyen ödül elle kurulur).
     /// </summary>
     public class FacilityRecipeTests
@@ -69,10 +69,12 @@ namespace Corrigible.Tests
             Unlock(sim, FacilityGear.Wire);
             Unlock(sim, FacilityGear.Turret);
             var ids = sim.BoardRecipes.Select(r => r.Id).ToList();
-            CollectionAssert.AreEqual(old, ids.Take(6), "eski sayfaların dizini kaymaz");
-            CollectionAssert.AreEqual(new[] { FacilityGear.Dog, FacilityGear.Wire, FacilityGear.Turret }, ids.Skip(6), "açılış sırası");
-            Assert.IsTrue(sim.BoardRecipes.Skip(6).All(r => r.Reward));
-            Assert.IsTrue(sim.BoardRecipes.Take(6).All(r => !r.Reward));
+            // Kayıt 24: temel tarifler beş (bakım kiti kalktı)
+            Assert.AreEqual(5, old.Count);
+            CollectionAssert.AreEqual(old, ids.Take(5), "eski sayfaların dizini kaymaz");
+            CollectionAssert.AreEqual(new[] { FacilityGear.Dog, FacilityGear.Wire, FacilityGear.Turret }, ids.Skip(5), "açılış sırası");
+            Assert.IsTrue(sim.BoardRecipes.Skip(5).All(r => r.Reward));
+            Assert.IsTrue(sim.BoardRecipes.Take(5).All(r => !r.Reward));
         }
 
         static readonly Dictionary<string, (int metal, int devre, int kumas, int kimyasal, double supplies, int turns)> Table =
@@ -186,7 +188,7 @@ namespace Corrigible.Tests
             Assert.IsTrue(sim.EnableAutomaticProduction().Ok);
             Assert.IsTrue(sim.StageProductionMaterial("metal", 2).Ok);
             Assert.IsTrue(sim.StageProductionMaterial("kumas", 1).Ok);
-            Assert.AreEqual("armor", sim.AutomaticProductionRecipe.Id, "örme ve vinç zırhla aynı girdiyi ister; otomatik yol yalnız eski altıyı tanır");
+            Assert.AreEqual("armor", sim.AutomaticProductionRecipe.Id, "örme ve vinç zırhla aynı girdiyi ister; otomatik yol yalnız eski temel tarifleri tanır");
             int armor = Count(sim, "armor");
             ShelterEventKit.Close(sim);
             Assert.AreEqual(armor + 1, Count(sim, "armor"));
@@ -247,7 +249,7 @@ namespace Corrigible.Tests
             // Kişiye bağlı eşya tavana sayılmaz; tavanın son boş yeri eksik kite gider, emir ilerlemez
             sim.Board.Equipment.Add(new BoardEquipment { Id = "bound-fixture", Kind = "armor", Bound = true });
             while (sim.BoardDepotCount < sim.B.boardEquipmentCapacity - 1)
-                sim.Board.Equipment.Add(new BoardEquipment { Id = "fixture-" + sim.Board.Equipment.Count, Kind = "medkit" });
+                sim.Board.Equipment.Add(new BoardEquipment { Id = "fixture-" + sim.Board.Equipment.Count, Kind = "armor" });
             int metal = Qty(sim, "metal");
             ShelterEventKit.Close(sim);
             Assert.AreEqual(1, Count(sim, "kit_ana"));
@@ -266,13 +268,13 @@ namespace Corrigible.Tests
             var people = sim.PlanningSquad().Select(x => x.PersonId).ToList();
             Assert.IsNotNull(sim.AddBoardEquipment(FacilityGear.Charge, people[0]));
             Assert.IsNotNull(sim.AddBoardEquipment(FacilityGear.Dog, people[1]));
-            Assert.IsNotNull(sim.AddBoardEquipment("medkit", people[2]));
+            Assert.IsNotNull(sim.AddBoardEquipment("emp_cell", people[2]));
             var squad = sim.PlanningSquad();
             Assert.AreEqual(FacilityGear.Charge, squad[0].Gear);
             Assert.AreEqual(sim.B.facilityChargeCharges, squad[0].GearCharges);
             Assert.AreEqual(FacilityGear.Dog, squad[1].Gear);
             Assert.AreEqual(-1, squad[1].GearCharges, "köpek sürekli");
-            Assert.IsNull(squad[2].Gear, "bakım kiti ekipman değil");
+            Assert.IsNull(squad[2].Gear, "EMP hücresi ekipman değil");
             Assert.AreEqual(0, squad[2].GearCharges);
             CollectionAssert.AreEqual(squad.Select(x => x.Gear), sim.LiberationSquadPreview().Squad.Select(x => x.Gear), "görev fişi aynı hakkı gösterir");
             ShelterEventKit.StartRaid(sim);

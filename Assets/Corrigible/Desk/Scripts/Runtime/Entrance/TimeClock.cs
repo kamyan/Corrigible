@@ -5,15 +5,22 @@ using UnityEngine;
 
 namespace Corrigible.Desk
 {
-    /// <summary>R2 puantaj saati: kayıt kartı, 80 bitmiş vardiya deliği, iki tıklı yeni harekât ve fiziksel zımba.</summary>
+    /// <summary>
+    /// R2 puantaj saati: kayıt kartı, iki tıklı yeni harekât ve fiziksel zımba. Rev6 Aşama 2: üzerine gelince kart raftan kalkar
+    /// (M2: 45 mm yukarı, 8 mm öne, −0,035 rad); kayıt yoksa sol rafın kepengi iner; damgada yelkovan bir dakika atlar ve zımbanın
+    /// amber lambası giriş bitene dek yanık kalır. Ek 4 · E1 (K9, K10): saatin üç penceresi vardiya numarasının birer rakamı
+    /// (14 → "0 1 4"); kartın damga satırları bitmiş vardiyaların son sekizi ("V.006" … "V.013", eskiden yeniye, yukarıdan aşağı);
+    /// damgada başlanan vardiya yeni satır olarak basılır (sekiz doluysa liste bir kayar).
+    /// </summary>
     public sealed class TimeClock : MonoBehaviour
     {
         [SerializeField] DeskTarget clockTarget;
         [Header("Komutanın kartı")]
         [SerializeField] DeskTarget cardTarget;
         [SerializeField] Transform card;
-        [SerializeField] TMP_Text cardSummary, cardRole, cardShelter, cardFree;
-        [SerializeField] GameObject[] punches = Array.Empty<GameObject>();
+        [SerializeField] TMP_Text cardSummary, cardFree;
+        [Tooltip("Kartın damga satırları, yukarıdan aşağı (Ek 4 · K10: sağ sütun, bitmiş vardiyaların son sekizi).")]
+        [SerializeField] TMP_Text[] stampRows = Array.Empty<TMP_Text>();
         [SerializeField] Transform cardTilt;
         [SerializeField] GameObject voidTag;
         [SerializeField] TMP_Text voidText;
@@ -21,14 +28,27 @@ namespace Corrigible.Desk
         [SerializeField] DeskTarget stackTarget;
         [SerializeField] Transform blank;
         [SerializeField] TMP_Text newCardShift, newCardFree;
-        [SerializeField] GameObject freshPunch;
+        [Tooltip("Boş kartın ilk damga satırı: yeni harekâtın damgasında \"V.001\" basılır.")]
+        [SerializeField] TMP_Text freshRow;
         [SerializeField] Transform clip;
         [SerializeField] float clipOpenDeg = -70;
         [Header("Saat")]
         [SerializeField] Transform slotAbove, slotIn, plunger;
         [SerializeField] float plungerDrop = .012f;
         [SerializeField] PartDriver clipPart, tiltPart, plungerPart, lampPart, hourPart, minutePart;
+        [Tooltip("Eski sayaç tamburları (Ek 4'te boş; pencereler yazıyla).")]
         [SerializeField] CounterWheel[] digits = Array.Empty<CounterWheel>();
+        [Tooltip("Saatin üç penceresi, soldan sağa: vardiya numarasının yüzler, onlar, birler basamağı (Ek 4 · K9).")]
+        [SerializeField] TMP_Text[] windows = Array.Empty<TMP_Text>();
+        [Header("Rev6 menüsü")]
+        [Tooltip("Kartın üzerine gelince kalkan ara düğümü (kıskaç eğiminden ayrı); boşsa kart kalkmaz.")]
+        [SerializeField] Transform cardHover;
+        [Tooltip("Kayıt yokken DEVAM rafını örten kepenk (rayın altından boy ölçeğiyle iner: y 0 açık, 1 kapalı).")]
+        [SerializeField] Transform shutter;
+        [Tooltip("Damgadan sonra zımbanın lambası yanık kalır (giriş dizisi).")]
+        [SerializeField] bool holdLampAfterPunch = true;
+        [Tooltip("Boş deste rafta görünür kart olarak durur (Rev6: V.001 yazısı baştan basılı).")]
+        [SerializeField] bool showBlankCode;
 
         static readonly string VoidSource = Loc.N("İPTAL EDİLİR\nV.{0:000}"),
             ArmLine = Loc.N("Kıskacı kaldır, yeniden bas: eski kart iptal edilir."),
@@ -36,8 +56,14 @@ namespace Corrigible.Desk
         static SiginakTheme T => SiginakTheme.Active;
         bool hasCard, armed, punching, structured;
         float armedAt, clipAngle, tilt, plungerRest, punchAt = -1;
-        int shift, completed, freed, regions, minute = -1;
-        GameObject newHole;
+        int shift, completed, freed, regions, minute = -1, minuteOffset;
+        float hoverK, shutterK, shutterGoal;
+        bool cardHovered, freshShown;
+        Vector3 hoverRest;
+        Quaternion hoverRestRot;
+        int rowsLast;
+        float rowAlpha = 1;
+        TMP_Text newRow;
         public bool HasCard => hasCard;
         public bool Armed => armed;
         public bool Punching => punching;
@@ -51,10 +77,15 @@ namespace Corrigible.Desk
             if(plunger)plungerRest=plunger.localPosition.y;
             if(clockTarget)clockTarget.Clicked+=()=>{if(hasCard&&!punching)ClockClicked?.Invoke();};
             if(cardTarget)cardTarget.Clicked+=()=>{if(hasCard&&!punching){Disarm();ContinueChosen?.Invoke();}};
+            if(cardTarget)cardTarget.Hovered+=on=>cardHovered=on;
+            if(cardHover){hoverRest=cardHover.localPosition;hoverRestRot=cardHover.localRotation;}
             if(stackTarget)stackTarget.Clicked+=Stack;
             if(voidTag)voidTag.SetActive(false);
-            if(freshPunch)freshPunch.SetActive(false);
-            if(hourPart)hourPart.Set(T.NumberOf("menu.clock.hourDeg", -240));
+            foreach(var r in stampRows)if(r){rowAlpha=r.color.a;break;}
+            if(freshRow)freshRow.text=string.Empty;
+            if(shutter){shutterK=0;shutter.gameObject.SetActive(false);}
+            if(hourPart)hourPart.Set(T.NumberOf("menu.clock.hourDeg", -250));
+            if(showBlankCode&&blank){blank.gameObject.SetActive(true);if(newCardShift){newCardShift.gameObject.SetActive(true);newCardShift.text=Loc.F("V.{0:000}",1);}}
             DeskLoc.Instance.Changed+=Relabel;
         }
         void OnDestroy()=>DeskLoc.Instance.Changed-=Relabel;
@@ -65,12 +96,25 @@ namespace Corrigible.Desk
             structured=false;
             hasCard=true;completed=Mathf.Max(0,shifts);shift=completed+1;
             if(card)card.gameObject.SetActive(true);
+            SetShutter(false);
             if(cardSummary)cardSummary.text=summary;
             if(cardTarget)cardTarget.LineOverride=summary;
-            for(int i=0;i<punches.Length;i++)if(punches[i])punches[i].SetActive(i<completed);
-            for(int i=0;i<digits.Length;i++)if(digits[i])digits[i].Set(shift/(int)Mathf.Pow(10,2-i)%10);
+            RenderRows(completed);
+            for(int i=0;i<digits.Length;i++)if(digits[i])digits[i].Set(Digit(i));
+            // Pencere rakamı veri, çevrilmez (K9: pencere başına bir basamak)
+            for(int i=0;i<windows.Length;i++)if(windows[i])windows[i].text=Digit(i).ToString(System.Globalization.CultureInfo.InvariantCulture);
             StackLine();
         }
+        int Digit(int i)=>shift/(int)Mathf.Pow(10,2-i)%10;
+        /// <summary>Damga satırları: <paramref name="last"/>'la biten son sekiz vardiya, eskiden yeniye; boş satırlar boş kalır (K10).</summary>
+        void RenderRows(int last)
+        {
+            rowsLast=Mathf.Max(0,last);
+            int n=stampRows.Length,first=Mathf.Max(1,rowsLast-n+1);
+            for(int i=0;i<n;i++)if(stampRows[i])stampRows[i].text=first+i<=rowsLast?Loc.F("V.{0:000}",first+i):string.Empty;
+        }
+        /// <summary>Damgada basılan yeni satır (<paramref name="value"/> vardiyasının satırı), yoksa null.</summary>
+        TMP_Text RowOf(int value){int n=stampRows.Length,first=Mathf.Max(1,rowsLast-n+1),i=value-first;return i>=0&&i<n?stampRows[i]:null;}
         public void ShowCard(int completedShifts,int free,int total)
         {
             freed=free;regions=total;
@@ -82,17 +126,32 @@ namespace Corrigible.Desk
         {
             if(structured&&hasCard)
             {
-                if(cardRole)cardRole.text=Loc.T("KOMUTAN");
-                if(cardShelter)cardShelter.text=Loc.T("SIĞINAK 07");
+                // Ek 4 · S2: "KOMUTAN / SIĞINAK 07" satırları kalktı
                 if(cardSummary)cardSummary.text=Loc.F("V.{0:000}",shift);
                 if(cardFree)cardFree.text=Loc.F("özgür {0}/{1}",freed,regions);
-                if(cardTarget)cardTarget.LineOverride=Loc.F("V.{0:000} · özgür {1}/{2}",shift,freed,regions);
+                // M2 etiketi: "DEVAM · V.014" / "tıkla: kart saate basılır" (EN "CONTINUE · S.014")
+                if(cardTarget){cardTarget.DisplayTitleOverride=Loc.F("DEVAM · V.{0:000}",shift);cardTarget.LineOverride=Loc.T("tıkla: kart saate basılır");}
             }
             if(armed&&voidText)voidText.text=Loc.F(VoidSource,shift);
+            if(showBlankCode&&newCardShift&&!punching)newCardShift.text=Loc.F("V.{0:000}",1);
+            if(rowsLast>0)RenderRows(rowsLast);
+            if(freshShown&&freshRow)freshRow.text=Loc.F("V.{0:000}",1);
             StackLine();
         }
         void StackLine(){if(stackTarget)stackTarget.LineOverride=hasCard?Loc.T(armed?ConfirmLine:ArmLine):null;}
-        public void HideCard(){hasCard=false;structured=false;if(card)card.gameObject.SetActive(false);StackLine();}
+        /// <summary>Kartı gizler; <paramref name="lowerShutter"/> ise DEVAM kepengi iner (açılışta özet beklenirken inmez).</summary>
+        public void HideCard(bool lowerShutter=true){hasCard=false;structured=false;if(card)card.gameObject.SetActive(false);if(lowerShutter)SetShutter(true);else{if(cardTarget)cardTarget.Interactable=false;if(clockTarget)clockTarget.Interactable=false;}StackLine();}
+        /// <summary>DEVAM rafının kepengi (kayıt yok: iner, kart ve saat tıklanmaz).</summary>
+        void SetShutter(bool down)
+        {
+            if(cardTarget)cardTarget.Interactable=!down;
+            if(clockTarget)clockTarget.Interactable=!down;
+            shutterGoal=down?1:0;
+        }
+        /// <summary>İmleç saatin, kartın ya da boş destenin üstünde mi (kurulu kıskaç başka yere tıkta kapanır).</summary>
+        public bool PointerOnClock=>(clockTarget&&clockTarget.IsHovered)||(cardTarget&&cardTarget.IsHovered)||(stackTarget&&stackTarget.IsHovered);
+        /// <summary>Kepenk inik mi (kayıt yok).</summary>
+        public bool ShutterDown=>!hasCard;
         void Stack()
         {
             if(punching)return;
@@ -109,33 +168,49 @@ namespace Corrigible.Desk
         public void Punch(bool fresh,Action done)
         {
             var c=fresh?blank:card;
-            if(!c||!slotAbove||!slotIn){done?.Invoke();return;}
+            if(!c||!slotAbove||!slotIn){Stamped?.Invoke();done?.Invoke();return;}
             c.gameObject.SetActive(true);
             if(fresh)
             {
                 if(newCardShift)newCardShift.text=Loc.F("V.{0:000}",1);
                 if(newCardFree)newCardFree.text=string.Empty;
+                if(freshRow)freshRow.text=string.Empty;
             }
             punching=true;StartCoroutine(PunchRoutine(c,fresh,done));
         }
         System.Collections.IEnumerator PunchRoutine(Transform c,bool fresh,Action done)
         {
+            // Kalkık kart (M2 üzerine gelme) zımbaya kalktığı yerden gider: kalkış kökün pozuna katılır, ara düğüm dinlenmeye döner
+            if(!fresh&&cardHover&&cardHover.IsChildOf(c)&&hoverK>0)
+            {
+                Vector3 hp=cardHover.position;Quaternion hr=cardHover.rotation;
+                cardHover.localPosition=hoverRest;cardHover.localRotation=hoverRestRot;hoverK=0;
+                c.rotation=hr*Quaternion.Inverse(cardHover.rotation)*c.rotation;
+                c.position+=hp-cardHover.position;
+            }
             Vector3 p0=c.position;Quaternion r0=c.rotation;
             float lift=N("cardLiftS",.12f),carry=T.NumberOf("motion.cardCarryS",.4f),push=T.NumberOf("motion.cardPushS",.14f);
             for(float t=0;t<lift;t+=Time.unscaledDeltaTime){c.position=p0+Vector3.up*(.012f*Ease(t/lift));yield return null;}
             var raised=c.position;
+            // Ek 4 · E1: kart saatin önünden geçer (yarık ön yüzde; düz yol saat gövdesinin içinden geçiyordu). Yol karesel eğri:
+            // ara nokta kartın kendi hizasında, derinlikte yuvanın üstündeki noktanın carryFrontM önünde (kartın yüzü yönünde).
+            // Kart önce öne çıkar, yana geç kayar; yayın yüksekliği carryArcM.
+            Vector3 above=slotAbove.position,front=r0*Vector3.back;
+            Vector3 via=raised+front*(Vector3.Dot(above-raised,front)+T.NumberOf("menu.clock.carryFrontM",.08f));
             for(float t=0;t<carry;t+=Time.unscaledDeltaTime)
             {
-                float k=Ease(t/carry);
-                c.SetPositionAndRotation(Vector3.Lerp(raised,slotAbove.position,k)+Vector3.up*Mathf.Sin(k*Mathf.PI)*T.NumberOf("menu.clock.carryArcM",.08f),Quaternion.Slerp(r0,slotAbove.rotation,k));yield return null;
+                float k=Ease(t/carry),m=1-k;
+                c.SetPositionAndRotation(m*m*raised+2*m*k*via+k*k*above+Vector3.up*Mathf.Sin(k*Mathf.PI)*T.NumberOf("menu.clock.carryArcM",.08f),Quaternion.Slerp(r0,slotAbove.rotation,k));yield return null;
             }
             for(float t=0;t<push;t+=Time.unscaledDeltaTime){c.SetPositionAndRotation(Vector3.Lerp(slotAbove.position,slotIn.position,t/push),slotIn.rotation);yield return null;}
             c.SetPositionAndRotation(slotIn.position,slotIn.rotation);
             float down=N("stampDownS",.1f),up=N("stampReturnS",.2f);
             for(float t=0;t<down;t+=Time.unscaledDeltaTime){SetPlunger(t/down);yield return null;}
-            SetPlunger(1);Stamped?.Invoke();punchAt=Time.unscaledTime;
-            newHole=fresh?freshPunch:completed<punches.Length?punches[completed]:null;
-            if(newHole){newHole.transform.localScale=Vector3.zero;newHole.SetActive(true);}
+            SetPlunger(1);minuteOffset++;minute=-1;Stamped?.Invoke();punchAt=Time.unscaledTime;
+            // K10: başlanan vardiya yeni damga satırı olarak basılır (sekiz doluysa liste bir kayar); yeni kartta "V.001"
+            if(fresh){if(freshRow){freshRow.text=Loc.F("V.{0:000}",1);freshShown=true;}newRow=freshRow;}
+            else{RenderRows(shift);newRow=RowOf(shift);}
+            if(newRow){newRow.transform.localScale=Vector3.zero;newRow.alpha=0;}
             for(float t=0;t<up;t+=Time.unscaledDeltaTime){SetPlunger(1-t/up);yield return null;}
             SetPlunger(0);punching=false;done?.Invoke();
         }
@@ -152,10 +227,33 @@ namespace Corrigible.Desk
             if(clipPart)clipPart.Set(clipAngle);else if(clip)clip.localRotation=Quaternion.Euler(clipAngle,0,0);
             tilt=Mathf.MoveTowards(tilt,armed?1:0,dt/N("cardTiltS",.2f));
             if(tiltPart)tiltPart.Set(-14*tilt);else if(cardTilt)cardTilt.localRotation=Quaternion.Euler(-14*tilt,0,0);
-            if(lampPart)lampPart.SetSwap(punchAt>=0&&Time.unscaledTime-punchAt<N("clockLampS",.08f)?1:0);
-            if(newHole)newHole.transform.localScale=Vector3.one*Mathf.Clamp01((Time.unscaledTime-punchAt)/N("punchHoleS",.3f));
-            int m=(int)(Time.unscaledTime/60);
-            if(minutePart&&minute!=m){minute=m;minutePart.Set(-Mathf.Repeat(T.NumberOf("menu.clock.minuteDeg",-102)*-1+minute*6,360));}
+            if(lampPart)lampPart.SetSwap(punchAt>=0&&(holdLampAfterPunch||Time.unscaledTime-punchAt<N("clockLampS",.08f))?1:0);
+            if(shutter)
+            {
+                shutterK=Mathf.MoveTowards(shutterK,shutterGoal,dt/Mathf.Max(.01f,T.NumberOf("menu.rev6.shutterS",.35f)));
+                var sc=shutter.localScale;sc.y=Mathf.Max(.001f,Ease(shutterK));shutter.localScale=sc;
+                if(shutter.gameObject.activeSelf!=shutterK>.002f)shutter.gameObject.SetActive(shutterK>.002f);
+            }
+            if(cardHover)
+            {
+                // M2: kart raftan kalkar (dünya ölçüsünde; kart ölçekli olsa da milimetreler korunur)
+                hoverK=Mathf.MoveTowards(hoverK,cardHovered&&hasCard&&!punching?1:0,dt/Mathf.Max(.01f,T.NumberOf("menu.rev6.hoverM2.liftS",.15f)));
+                float k=Ease(hoverK);
+                var parent=cardHover.parent;
+                Vector3 world=new Vector3(0,T.NumberOf("menu.rev6.hoverM2.cardLiftMm",45),0)/1000f-(parent?parent.forward:Vector3.forward)*T.NumberOf("menu.rev6.hoverM2.cardFwdMm",8)/1000f;
+                Vector3 local=parent?parent.InverseTransformVector(world):world;
+                cardHover.localPosition=hoverRest+local*k;
+                cardHover.localRotation=hoverRestRot*Quaternion.Euler(0,0,T.NumberOf("menu.rev6.hoverM2.cardRotRad",-.035f)*Mathf.Rad2Deg*k);
+            }
+            if(newRow)
+            {
+                // Yeni damga satırı punchHoleS içinde ölçek ve alfayla belirir
+                float k=Mathf.Clamp01((Time.unscaledTime-punchAt)/N("punchHoleS",.3f));
+                newRow.transform.localScale=Vector3.one*k;newRow.alpha=rowAlpha*k;
+                if(k>=1)newRow=null;
+            }
+            int m=(int)(Time.unscaledTime/60)+minuteOffset;
+            if(minutePart&&minute!=m){minute=m;minutePart.Set(-Mathf.Repeat(T.NumberOf("menu.clock.minuteDeg",-120)*-1+minute*6,360));}
         }
         static float Ease(float t)=>t<.5f?2*t*t:1-Mathf.Pow(-2*t+2,2)/2;
     }

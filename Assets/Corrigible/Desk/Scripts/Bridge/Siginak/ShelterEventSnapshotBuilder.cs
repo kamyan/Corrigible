@@ -60,7 +60,8 @@ namespace Corrigible.Desk.Bridge
             {
                 Key = key,
                 Kind = e.Kind,
-                Shift = Loc.F("V.{0:000}", e.OpenedShift + 1),
+                // Ek 4 · E3 9d (K50, cevap Q8; SORU K8R-11): künyenin sağı vardiya ve belgenin geldiği yer
+                Shift = Loc.F("V.{0:000} · belge çekmecesi", e.OpenedShift + 1),
                 Title = ShelterEventData.Title(e.Kind),
                 Body = sim.ShelterEventBody(e),
             };
@@ -92,6 +93,9 @@ namespace Corrigible.Desk.Bridge
                     ClosedStamp = o.Open ? null : Loc.T("KAPALI"),
                     Safe = o.Safe,
                     Enabled = o.Open && general == null,
+                    // Rev6 S30: RİSK tonu ve KAPALI izinin rengi Core'un salt okunur bayraklarından (metne göre karar yok)
+                    RiskTone = string.IsNullOrEmpty(o.Risk) ? ShelterRiskTone.Neutral : o.RiskAi ? ShelterRiskTone.Ai : ShelterRiskTone.Warn,
+                    ClosedAi = !o.Open && o.ClosedAi,
                 };
                 row.Selected = same && row.Enabled && ui.SelectedId == o.Id;
                 if (row.Selected) selected = row;
@@ -195,6 +199,33 @@ namespace Corrigible.Desk.Bridge
             return ExposurePanel.BeaconFor(sim.Shelter.Exposure, sim.B.exposureThreshold, sim.Shelter.FallPending);
         }
 
+        /// <summary>
+        /// İFŞA penceresi (Rev6 Aşama 3 · S72): panonun kırmızı ışıklı iki satırı; salt okur, RNG yok. Öncelik: konum çözüldü
+        /// ("KONUM ÇÖZÜLDÜ" / "n VARDİYA KALDI", son vardiyada "SON VARDİYA"), Mars finali açık ("AÇIK HAT · FİNAL" / "İFŞA e/eşik"),
+        /// değilse üst boş, alt "İFŞA e/eşik". Eşik Balance'tan; görünmüyorsa iki satır da boş.
+        /// </summary>
+        public static (string Top, string Bottom) ExposureWindow(Simulation sim)
+        {
+            if (!ExposureVisible(sim)) return (string.Empty, string.Empty);
+            int e = sim.Shelter.Exposure, t = sim.B.exposureThreshold;
+            if (sim.Shelter.FallPending && sim.LocationCompromised)
+            {
+                int left = sim.FallShiftsLeft;
+                return (Loc.T("KONUM ÇÖZÜLDÜ"), left > 1 ? Loc.F("{0} VARDİYA KALDI", left) : Loc.T("SON VARDİYA"));
+            }
+            string value = Loc.F("İFŞA {0}/{1}", e, t);
+            if (sim.MarsOpen) return (Loc.T("AÇIK HAT · FİNAL"), value);
+            return (string.Empty, value);
+        }
+
+        /// <summary>
+        /// İFŞA kutusunun sayı penceresi (Ek 4 · E2 2e, K29): "e/eşik" (tavansız; eşik üstünde de aynı biçim, alt yuvadaki "İFŞA e/eşik" ile
+        /// aynı değer; "e (eşik t)" 67 px'lik pencereye sığmaz). Salt okur; görünmüyorsa boş. Alt yuvanın iki satırı <see cref="ExposureWindow"/>
+        /// ile aynı kalır (S-E2-2 varsayılanı: olağanda alt satır "İFŞA e/eşik"; bölme geliştirici onayından sonra).
+        /// </summary>
+        public static string ExposureCount(Simulation sim) =>
+            ExposureVisible(sim) ? Loc.F("{0}/{1}", sim.Shelter.Exposure, sim.B.exposureThreshold) : string.Empty;
+
         /// <summary>İfşanın değeri: eşiğe kadar "E/T", eşiği aşınca "E (eşik T)".</summary>
         static string ExposureValue(int e, int t) => e <= t ? Loc.F("{0}/{1}", e, t) : Loc.F("{0} (eşik {1})", e, t);
 
@@ -269,17 +300,23 @@ namespace Corrigible.Desk.Bridge
 
         // ---------------------------------------------------------------- teleks
 
-        /// <summary>Teleks satırı: durum sözcüğü, ileti ve tür.</summary>
+        /// <summary>
+        /// Teleks satırı: durum sözcüğü, ileti ve tür; şeridin tür etiketi ve YZ/tehdit bayrağı (Rev6 S27: duyuru BELGE, günlük OLAY,
+        /// kararın kaydı KARAR; konumun çözülmesi ve ifşa uyarıları kırmızı).
+        /// </summary>
         public readonly struct TelexEntry
         {
             public readonly string Status, Message;
             public readonly TelexKind Kind;
-            public TelexEntry(string status, string message, TelexKind kind) { Status = status; Message = message; Kind = kind; }
+            public readonly TelexTag Tag;
+            public readonly bool Ai;
+            public TelexEntry(string status, string message, TelexKind kind, TelexTag tag = TelexTag.None, bool ai = false)
+            { Status = status; Message = message; Kind = kind; Tag = tag; Ai = ai; }
         }
 
         /// <summary>Yeni olay duyurusu (OLAY satırı).</summary>
         public static TelexEntry Announcement(ShelterEventInstance e) =>
-            new TelexEntry(Loc.T("OLAY"), Loc.F("{0} · tutanak kapıya bırakıldı. Karar verilmeden vardiya kapanmaz.", ShelterEventData.Title(e.Kind)), TelexKind.Alarm);
+            new TelexEntry(Loc.T("OLAY"), Loc.F("{0} · tutanak kapıya bırakıldı. Karar verilmeden vardiya kapanmaz.", ShelterEventData.Title(e.Kind)), TelexKind.Alarm, TelexTag.Belge);
 
         /// <summary>
         /// Günlüğün <paramref name="from"/>'dan sonraki girdileri teleks satırı olarak (o anki dilde); <paramref name="next"/> günlüğün
@@ -326,36 +363,36 @@ namespace Corrigible.Desk.Bridge
                 // Günlüğün miktarı uyarının süresi (vardiya); eski girdilerde 0 = bir vardiya
                 int shifts = (int)g.Amount;
                 if (shifts > 1)
-                    return new TelexEntry(Loc.T("KONUM ÇÖZÜLDÜ"), Loc.F("YZ sığınağın yerini buldu. {0} vardiyan var: son baskın ya da sorgu.", shifts), TelexKind.Alarm);
-                return new TelexEntry(Loc.T("KONUM ÇÖZÜLDÜ"), Loc.T("YZ sığınağın yerini buldu. Bu vardiya son: son baskın ya da sorgu."), TelexKind.Alarm);
+                    return new TelexEntry(Loc.T("KONUM ÇÖZÜLDÜ"), Loc.F("YZ sığınağın yerini buldu. {0} vardiyan var: son baskın ya da sorgu.", shifts), TelexKind.Alarm, TelexTag.Olay, true);
+                return new TelexEntry(Loc.T("KONUM ÇÖZÜLDÜ"), Loc.T("YZ sığınağın yerini buldu. Bu vardiya son: son baskın ya da sorgu."), TelexKind.Alarm, TelexTag.Olay, true);
             }
             if (g.Kind == "konum_kalkti")
-                return new TelexEntry(Loc.T("İFŞA"), Loc.T("Sorgu izi sildi: ifşa eşiğin altında, konum uyarısı kalktı."), TelexKind.Done);
+                return new TelexEntry(Loc.T("İFŞA"), Loc.T("Sorgu izi sildi: ifşa eşiğin altında, konum uyarısı kalktı."), TelexKind.Done, TelexTag.Olay);
             string name = NameOf(sim, g.PersonId);
             switch (g.Kind)
             {
                 case "bulgu":
-                    return new TelexEntry(Loc.T("TECRİT"), Loc.F("{0}: tecritte bulgu çıktı; sökülerek sığınaktan çıkarıldı.", name), TelexKind.Alarm);
+                    return new TelexEntry(Loc.T("TECRİT"), Loc.F("{0}: tecritte bulgu çıktı; sökülerek sığınaktan çıkarıldı.", name), TelexKind.Alarm, TelexTag.Olay);
                 case "bulgu_yok":
-                    return new TelexEntry(Loc.T("TECRİT"), Loc.F("{0}: tecrit bitti, bulgu yok. Görev alabilir.", name), TelexKind.Info);
+                    return new TelexEntry(Loc.T("TECRİT"), Loc.F("{0}: tecrit bitti, bulgu yok. Görev alabilir.", name), TelexKind.Info, TelexTag.Olay);
                 case "sokuldu":
-                    return new TelexEntry(Loc.T("TECRİT"), Loc.F("{0}: sorgu bitti; sökülerek sığınaktan çıkarıldı.", name), TelexKind.Alarm);
+                    return new TelexEntry(Loc.T("TECRİT"), Loc.F("{0}: sorgu bitti; sökülerek sığınaktan çıkarıldı.", name), TelexKind.Alarm, TelexTag.Olay);
                 case "ayrilma":
-                    return new TelexEntry(Loc.T("ERZAK"), Loc.F("{0} açlıktan sığınağı terk etti.", name), TelexKind.Alarm);
+                    return new TelexEntry(Loc.T("ERZAK"), Loc.F("{0} açlıktan sığınağı terk etti.", name), TelexKind.Alarm, TelexTag.Olay);
                 case "kapandi":
-                    return new TelexEntry(Loc.T("OLAY"), Loc.F("{0} tutanağı kapandı: {1} artık sığınakta değil.", ShelterEventData.Title(g.Option), name), TelexKind.Info);
+                    return new TelexEntry(Loc.T("OLAY"), Loc.F("{0} tutanağı kapandı: {1} artık sığınakta değil.", ShelterEventData.Title(g.Option), name), TelexKind.Info, TelexTag.Olay);
                 case "vadeli":
                     switch (g.Option)
                     {
-                        case "yatis_uzar": return new TelexEntry(Loc.T("OLAY"), Loc.F("{0}: yarası kötüleşti, bir vardiya daha yatacak.", name), TelexKind.Info);
-                        case "kavga_yara": return new TelexEntry(Loc.T("OLAY"), Loc.F("{0} kavgada yaralandı: bir vardiya yatacak.", name), TelexKind.Info);
-                        case "yas": return new TelexEntry(Loc.T("OLAY"), Loc.F("{0} yasta: bu vardiya görev alamaz.", name), TelexKind.Info);
-                        case "cagri_guven": return new TelexEntry(Loc.T("OLAY"), Loc.T("Özgür bölge yardımsız kaldı: güven −1."), TelexKind.Info);
+                        case "yatis_uzar": return new TelexEntry(Loc.T("OLAY"), Loc.F("{0}: yarası kötüleşti, bir vardiya daha yatacak.", name), TelexKind.Info, TelexTag.Olay);
+                        case "kavga_yara": return new TelexEntry(Loc.T("OLAY"), Loc.F("{0} kavgada yaralandı: bir vardiya yatacak.", name), TelexKind.Info, TelexTag.Olay);
+                        case "yas": return new TelexEntry(Loc.T("OLAY"), Loc.F("{0} yasta: bu vardiya görev alamaz.", name), TelexKind.Info, TelexTag.Olay);
+                        case "cagri_guven": return new TelexEntry(Loc.T("OLAY"), Loc.T("Özgür bölge yardımsız kaldı: güven −1."), TelexKind.Info, TelexTag.Olay);
                         default: return null;
                     }
                 default:
                     if (ShelterEventData.Options(g.Kind).Length == 0) return null;
-                    return new TelexEntry(Loc.T("KARAR"), Loc.F("{0}: {1}", ShelterEventData.Title(g.Kind), ShelterEventData.OptionName(g.Kind, g.Option)), TelexKind.Done);
+                    return new TelexEntry(Loc.T("KARAR"), Loc.F("{0}: {1}", ShelterEventData.Title(g.Kind), ShelterEventData.OptionName(g.Kind, g.Option)), TelexKind.Done, TelexTag.Karar);
             }
         }
 
@@ -369,17 +406,17 @@ namespace Corrigible.Desk.Bridge
             int delta = (int)g.Amount, t = sim.B.exposureThreshold;
             if (delta == 0) return null;
             string status = Loc.T("İFŞA");
-            if (after < 0) return new TelexEntry(status, Loc.F("{0} {1}", ExposureSource(g.Option), DeskFormat.Signed(delta, 0)), TelexKind.Info);
+            if (after < 0) return new TelexEntry(status, Loc.F("{0} {1}", ExposureSource(g.Option), DeskFormat.Signed(delta, 0)), TelexKind.Info, TelexTag.Olay);
             int before = after - delta;
             string value = ExposureValue(after, t);
             if (delta > 0 && t > 0)
             {
-                if (before < t && after >= t) return new TelexEntry(status, Loc.F("{0}: eşikte. Bu kapanışta konum çözülür.", value), TelexKind.Alarm);
+                if (before < t && after >= t) return new TelexEntry(status, Loc.F("{0}: eşikte. Bu kapanışta konum çözülür.", value), TelexKind.Alarm, TelexTag.Olay, true);
                 int w2 = sim.B.exposureWarnAt2, w1 = sim.B.exposureWarnAt1;
-                if (w2 > 0 && before < w2 && after >= w2) return new TelexEntry(status, Loc.F("{0}: arama daralıyor; {1}'da konum çözülür.", value, t), TelexKind.Alarm);
-                if (w1 > 0 && before < w1 && after >= w1) return new TelexEntry(status, Loc.F("{0}: YZ dinleme istasyonları sığınağın yayınlarını arıyor.", value), TelexKind.Alarm);
+                if (w2 > 0 && before < w2 && after >= w2) return new TelexEntry(status, Loc.F("{0}: arama daralıyor; {1}'da konum çözülür.", value, t), TelexKind.Alarm, TelexTag.Olay, true);
+                if (w1 > 0 && before < w1 && after >= w1) return new TelexEntry(status, Loc.F("{0}: YZ dinleme istasyonları sığınağın yayınlarını arıyor.", value), TelexKind.Alarm, TelexTag.Olay, true);
             }
-            return new TelexEntry(status, Loc.F("{0} ({1} {2})", value, ExposureSource(g.Option), DeskFormat.Signed(delta, 0)), TelexKind.Info);
+            return new TelexEntry(status, Loc.F("{0} ({1} {2})", value, ExposureSource(g.Option), DeskFormat.Signed(delta, 0)), TelexKind.Info, TelexTag.Olay);
         }
     }
 }

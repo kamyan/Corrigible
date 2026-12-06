@@ -1,0 +1,2026 @@
+{
+ "_note": "Tools/ek4/salter_glb.py üretir; elle düzenleme. Rev6Ek4MenuGlb.SalterSet bu dosyadan doku ayarını, e4_salter_* malzemelerini ve Prefabs/Rev6Ek4/Salter varyantlarını kurar (düğüm adı ya da Node-i → alt ağ başına malzeme).",
+ "source": "Docs/UI_Rev6/uygulama/SonSalter_Rev6_Unity/modeller/salter",
+ "usedGlbs": [
+  "son_salter",
+  "son_salter_tabela",
+  "son_salter_bant",
+  "son_salter_bant_dusmus",
+  "son_salter_muhur",
+  "son_salter_muhur_kesik"
+ ],
+ "glbs": {
+  "son_salter": {
+   "materials": [
+    {
+     "materialIndex": 0,
+     "catalogId": null,
+     "unity": "e4_salter_arka_plaka",
+     "raw": "e4_salter_arka_plaka",
+     "nodes": [
+      0
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 1,
+     "catalogId": null,
+     "unity": "e4_salter_celik",
+     "raw": "e4_salter_celik",
+     "nodes": [
+      1,
+      3,
+      5,
+      7,
+      20,
+      21,
+      23,
+      24,
+      27,
+      28,
+      29,
+      41,
+      42,
+      44
+     ],
+     "baseHex": "#8B9193",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 2,
+     "catalogId": null,
+     "unity": "e4_salter_koyu",
+     "raw": "e4_salter_koyu",
+     "nodes": [
+      2,
+      4,
+      6,
+      8,
+      9,
+      31
+     ],
+     "baseHex": "#1D1F1C",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 3,
+     "catalogId": null,
+     "unity": "e4_salter_krom",
+     "raw": "e4_salter_krom",
+     "nodes": [
+      10,
+      16,
+      17,
+      18,
+      19,
+      30,
+      45
+     ],
+     "baseHex": "#D2D6D8",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 4,
+     "catalogId": null,
+     "unity": "e4_salter_lamba_sonuk",
+     "raw": "e4_salter_lamba_sonuk",
+     "nodes": [
+      11
+     ],
+     "baseHex": "#BDB8A8",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.9
+    },
+    {
+     "materialIndex": 5,
+     "catalogId": null,
+     "unity": "e4_salter_hat_etiketi",
+     "raw": "e4_salter_hat_etiketi",
+     "nodes": [
+      12
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 6,
+     "catalogId": null,
+     "unity": "e4_salter_kutu",
+     "raw": "e4_salter_kutu",
+     "nodes": [
+      14
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 7,
+     "catalogId": null,
+     "unity": "e4_salter_kutu_ust",
+     "raw": "e4_salter_kutu_ust",
+     "nodes": [
+      14
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.2
+    },
+    {
+     "materialIndex": 8,
+     "catalogId": null,
+     "unity": "e4_salter_kutu_on",
+     "raw": "e4_salter_kutu_on",
+     "nodes": [
+      15
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 9,
+     "catalogId": null,
+     "unity": "e4_salter_kol_yuvasi",
+     "raw": "e4_salter_kol_yuvasi",
+     "nodes": [
+      22
+     ],
+     "baseHex": "#0B120C",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 10,
+     "catalogId": null,
+     "unity": "e4_salter_etiket_I",
+     "raw": "e4_salter_etiket_I",
+     "nodes": [
+      25
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 11,
+     "catalogId": null,
+     "unity": "e4_salter_etiket_O",
+     "raw": "e4_salter_etiket_O",
+     "nodes": [
+      26
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 12,
+     "catalogId": null,
+     "unity": "e4_salter_kanal",
+     "raw": "e4_salter_kanal",
+     "nodes": [
+      32
+     ],
+     "baseHex": "#1E1F1D",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 13,
+     "catalogId": null,
+     "unity": "e4_salter_kapak",
+     "raw": "e4_salter_kapak",
+     "nodes": [
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.22
+    },
+    {
+     "materialIndex": 14,
+     "catalogId": null,
+     "unity": "e4_salter_kapak_on",
+     "raw": "e4_salter_kapak_on",
+     "nodes": [
+      34
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.22
+    },
+    {
+     "materialIndex": 15,
+     "catalogId": null,
+     "unity": "e4_salter_kapak_ic",
+     "raw": "e4_salter_kapak_ic",
+     "nodes": [
+      34,
+      35,
+      36
+     ],
+     "baseHex": "#4E1A14",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 16,
+     "catalogId": null,
+     "unity": "e4_salter_bakalit",
+     "raw": "e4_salter_bakalit",
+     "nodes": [
+      46
+     ],
+     "baseHex": "#E4DDCA",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 17,
+     "catalogId": null,
+     "unity": "e4_salter_kaucuk",
+     "raw": "e4_salter_kaucuk",
+     "nodes": [
+      47,
+      48
+     ],
+     "baseHex": "#191A18",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 18,
+     "catalogId": null,
+     "unity": "e4_salter_geri_alinmaz",
+     "raw": "e4_salter_geri_alinmaz",
+     "nodes": [
+      50
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    }
+   ],
+   "hiddenNodes": [],
+   "nodeNames": {
+    "arka_plaka": 0,
+    "lamba_cam": 11,
+    "lamba": 13,
+    "kutu": 33,
+    "kapak": 43,
+    "kol": 49,
+    "plaka": 50,
+    "son_salter": 52
+   },
+   "nodeMaterials": {
+    "0": [
+     "e4_salter_arka_plaka"
+    ],
+    "1": [
+     "e4_salter_celik"
+    ],
+    "2": [
+     "e4_salter_koyu"
+    ],
+    "3": [
+     "e4_salter_celik"
+    ],
+    "4": [
+     "e4_salter_koyu"
+    ],
+    "5": [
+     "e4_salter_celik"
+    ],
+    "6": [
+     "e4_salter_koyu"
+    ],
+    "7": [
+     "e4_salter_celik"
+    ],
+    "8": [
+     "e4_salter_koyu"
+    ],
+    "9": [
+     "e4_salter_koyu"
+    ],
+    "10": [
+     "e4_salter_krom"
+    ],
+    "11": [
+     "e4_salter_lamba_sonuk"
+    ],
+    "12": [
+     "e4_salter_hat_etiketi"
+    ],
+    "14": [
+     "e4_salter_kutu",
+     "e4_salter_kutu",
+     "e4_salter_kutu_ust",
+     "e4_salter_kutu",
+     "e4_salter_kutu",
+     "e4_salter_kutu"
+    ],
+    "15": [
+     "e4_salter_kutu_on"
+    ],
+    "16": [
+     "e4_salter_krom"
+    ],
+    "17": [
+     "e4_salter_krom"
+    ],
+    "18": [
+     "e4_salter_krom"
+    ],
+    "19": [
+     "e4_salter_krom"
+    ],
+    "20": [
+     "e4_salter_celik"
+    ],
+    "21": [
+     "e4_salter_celik"
+    ],
+    "22": [
+     "e4_salter_kol_yuvasi"
+    ],
+    "23": [
+     "e4_salter_celik"
+    ],
+    "24": [
+     "e4_salter_celik"
+    ],
+    "25": [
+     "e4_salter_etiket_I"
+    ],
+    "26": [
+     "e4_salter_etiket_O"
+    ],
+    "27": [
+     "e4_salter_celik"
+    ],
+    "28": [
+     "e4_salter_celik"
+    ],
+    "29": [
+     "e4_salter_celik"
+    ],
+    "30": [
+     "e4_salter_krom"
+    ],
+    "31": [
+     "e4_salter_koyu"
+    ],
+    "32": [
+     "e4_salter_kanal"
+    ],
+    "34": [
+     "e4_salter_kapak",
+     "e4_salter_kapak",
+     "e4_salter_kapak",
+     "e4_salter_kapak",
+     "e4_salter_kapak_on",
+     "e4_salter_kapak_ic"
+    ],
+    "35": [
+     "e4_salter_kapak",
+     "e4_salter_kapak",
+     "e4_salter_kapak",
+     "e4_salter_kapak",
+     "e4_salter_kapak",
+     "e4_salter_kapak_ic"
+    ],
+    "36": [
+     "e4_salter_kapak",
+     "e4_salter_kapak",
+     "e4_salter_kapak",
+     "e4_salter_kapak",
+     "e4_salter_kapak",
+     "e4_salter_kapak_ic"
+    ],
+    "37": [
+     "e4_salter_kapak"
+    ],
+    "38": [
+     "e4_salter_kapak"
+    ],
+    "39": [
+     "e4_salter_kapak"
+    ],
+    "40": [
+     "e4_salter_kapak"
+    ],
+    "41": [
+     "e4_salter_celik"
+    ],
+    "42": [
+     "e4_salter_celik"
+    ],
+    "44": [
+     "e4_salter_celik"
+    ],
+    "45": [
+     "e4_salter_krom"
+    ],
+    "46": [
+     "e4_salter_bakalit"
+    ],
+    "47": [
+     "e4_salter_kaucuk"
+    ],
+    "48": [
+     "e4_salter_kaucuk"
+    ],
+    "50": [
+     "e4_salter_geri_alinmaz"
+    ]
+   }
+  },
+  "son_salter_tabela": {
+   "materials": [
+    {
+     "materialIndex": 0,
+     "catalogId": null,
+     "unity": "e4_salter_tabela",
+     "raw": "e4_salter_tabela",
+     "nodes": [
+      0
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    }
+   ],
+   "hiddenNodes": [],
+   "nodeNames": {
+    "tabela": 0,
+    "son_salter_tabela": 2
+   },
+   "nodeMaterials": {
+    "0": [
+     "e4_salter_tabela"
+    ]
+   }
+  },
+  "son_salter_bant": {
+   "materials": [
+    {
+     "materialIndex": 0,
+     "catalogId": null,
+     "unity": "e4_salter_serit_101",
+     "raw": "e4_salter_serit_101",
+     "nodes": [
+      0
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 1,
+     "catalogId": null,
+     "unity": "e4_salter_serit_023",
+     "raw": "e4_salter_serit_023",
+     "nodes": [
+      1
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 2,
+     "catalogId": null,
+     "unity": "e4_salter_serit_042",
+     "raw": "e4_salter_serit_042",
+     "nodes": [
+      2
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 3,
+     "catalogId": null,
+     "unity": "e4_salter_serit_147",
+     "raw": "e4_salter_serit_147",
+     "nodes": [
+      3
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 4,
+     "catalogId": null,
+     "unity": "e4_salter_serit_042",
+     "raw": "e4_salter_serit_042",
+     "nodes": [
+      4
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 5,
+     "catalogId": null,
+     "unity": "e4_salter_serit_023",
+     "raw": "e4_salter_serit_023",
+     "nodes": [
+      5
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 6,
+     "catalogId": null,
+     "unity": "e4_salter_serit_101",
+     "raw": "e4_salter_serit_101",
+     "nodes": [
+      6
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 7,
+     "catalogId": null,
+     "unity": "e4_salter_koyu",
+     "raw": "e4_salter_koyu",
+     "nodes": [
+      7
+     ],
+     "baseHex": "#1D1F1C",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 8,
+     "catalogId": null,
+     "unity": "e4_salter_etiket_kilitli",
+     "raw": "e4_salter_etiket_kilitli",
+     "nodes": [
+      7
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 9,
+     "catalogId": null,
+     "unity": "e4_salter_krom",
+     "raw": "e4_salter_krom",
+     "nodes": [
+      8,
+      9
+     ],
+     "baseHex": "#D2D6D8",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    }
+   ],
+   "hiddenNodes": [],
+   "nodeNames": {
+    "bant": 10,
+    "son_salter_bant": 12
+   },
+   "nodeMaterials": {
+    "0": [
+     "e4_salter_serit_101"
+    ],
+    "1": [
+     "e4_salter_serit_023"
+    ],
+    "2": [
+     "e4_salter_serit_042"
+    ],
+    "3": [
+     "e4_salter_serit_147"
+    ],
+    "4": [
+     "e4_salter_serit_042"
+    ],
+    "5": [
+     "e4_salter_serit_023"
+    ],
+    "6": [
+     "e4_salter_serit_101"
+    ],
+    "7": [
+     "e4_salter_koyu",
+     "e4_salter_koyu",
+     "e4_salter_koyu",
+     "e4_salter_koyu",
+     "e4_salter_etiket_kilitli",
+     "e4_salter_koyu"
+    ],
+    "8": [
+     "e4_salter_krom"
+    ],
+    "9": [
+     "e4_salter_krom"
+    ]
+   }
+  },
+  "son_salter_bant_dusmus": {
+   "materials": [
+    {
+     "materialIndex": 0,
+     "catalogId": null,
+     "unity": "e4_salter_serit_101",
+     "raw": "e4_salter_serit_101",
+     "nodes": [
+      0
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 1,
+     "catalogId": null,
+     "unity": "e4_salter_serit_dusmus",
+     "raw": "e4_salter_serit_dusmus",
+     "nodes": [
+      1
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 2,
+     "catalogId": null,
+     "unity": "e4_salter_koyu",
+     "raw": "e4_salter_koyu",
+     "nodes": [
+      2
+     ],
+     "baseHex": "#1D1F1C",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 3,
+     "catalogId": null,
+     "unity": "e4_salter_etiket_kilitli",
+     "raw": "e4_salter_etiket_kilitli",
+     "nodes": [
+      2
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    }
+   ],
+   "hiddenNodes": [],
+   "nodeNames": {
+    "bant_dusmus": 4,
+    "son_salter_bant_dusmus": 6
+   },
+   "nodeMaterials": {
+    "0": [
+     "e4_salter_serit_101"
+    ],
+    "1": [
+     "e4_salter_serit_dusmus"
+    ],
+    "2": [
+     "e4_salter_koyu",
+     "e4_salter_koyu",
+     "e4_salter_koyu",
+     "e4_salter_koyu",
+     "e4_salter_etiket_kilitli",
+     "e4_salter_koyu"
+    ]
+   }
+  },
+  "son_salter_muhur": {
+   "materials": [
+    {
+     "materialIndex": 0,
+     "catalogId": null,
+     "unity": "e4_salter_tel",
+     "raw": "e4_salter_tel",
+     "nodes": [
+      0,
+      1
+     ],
+     "baseHex": "#B9BDBD",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 1,
+     "catalogId": null,
+     "unity": "e4_salter_kursun",
+     "raw": "e4_salter_kursun",
+     "nodes": [
+      2
+     ],
+     "baseHex": "#8F9394",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 2,
+     "catalogId": null,
+     "unity": "e4_salter_muhur_07",
+     "raw": "e4_salter_muhur_07",
+     "nodes": [
+      2
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    }
+   ],
+   "hiddenNodes": [],
+   "nodeNames": {
+    "muhur": 4,
+    "son_salter_muhur": 6
+   },
+   "nodeMaterials": {
+    "0": [
+     "e4_salter_tel"
+    ],
+    "1": [
+     "e4_salter_tel"
+    ],
+    "2": [
+     "e4_salter_kursun",
+     "e4_salter_muhur_07",
+     "e4_salter_kursun"
+    ]
+   }
+  },
+  "son_salter_muhur_kesik": {
+   "materials": [
+    {
+     "materialIndex": 0,
+     "catalogId": null,
+     "unity": "e4_salter_tel",
+     "raw": "e4_salter_tel",
+     "nodes": [
+      0,
+      1
+     ],
+     "baseHex": "#B9BDBD",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 1,
+     "catalogId": null,
+     "unity": "e4_salter_kursun",
+     "raw": "e4_salter_kursun",
+     "nodes": [
+      2
+     ],
+     "baseHex": "#8F9394",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    },
+    {
+     "materialIndex": 2,
+     "catalogId": null,
+     "unity": "e4_salter_muhur_07",
+     "raw": "e4_salter_muhur_07",
+     "nodes": [
+      2
+     ],
+     "baseHex": "#FFFFFF",
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque",
+     "envK": 0.55
+    }
+   ],
+   "hiddenNodes": [],
+   "nodeNames": {
+    "muhur_kesik": 4,
+    "son_salter_muhur_kesik": 6
+   },
+   "nodeMaterials": {
+    "0": [
+     "e4_salter_tel"
+    ],
+    "1": [
+     "e4_salter_tel"
+    ],
+    "2": [
+     "e4_salter_kursun",
+     "e4_salter_muhur_07",
+     "e4_salter_kursun"
+    ]
+   }
+  }
+ },
+ "unityMaterials": [
+  {
+   "name": "e4_salter_ana_hat_etiketi",
+   "kind": "ek",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#E6DCC0",
+   "alpha": 1.0,
+   "metallic": 0.1,
+   "smoothness": 0.45,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": []
+  },
+  {
+   "name": "e4_salter_arka_plaka",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": null,
+   "smoothness": null,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {
+    "ms": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_arka_plaka_ms.png",
+    "normal": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_arka_plaka_normal.jpg",
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_arka_plaka_taban.jpg"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "bumpScale": 0.5,
+   "users": [
+    "son_salter#m0"
+   ]
+  },
+  {
+   "name": "e4_salter_asma_kilit",
+   "kind": "ek",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#4A4438",
+   "alpha": 1.0,
+   "metallic": 0.1,
+   "smoothness": 0.45,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": []
+  },
+  {
+   "name": "e4_salter_bakalit",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#E4DDCA",
+   "alpha": 1.0,
+   "metallic": 0.02,
+   "smoothness": 0.68,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter#m16"
+   ]
+  },
+  {
+   "name": "e4_salter_celik",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#8B9193",
+   "alpha": 1.0,
+   "metallic": 0.85,
+   "smoothness": 0.65,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter#m1"
+   ]
+  },
+  {
+   "name": "e4_salter_etiket_I",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.1,
+   "smoothness": 0.45,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_etiket_I_taban.jpg"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter#m10"
+   ]
+  },
+  {
+   "name": "e4_salter_etiket_O",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.1,
+   "smoothness": 0.45,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_etiket_O_taban.jpg"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter#m11"
+   ]
+  },
+  {
+   "name": "e4_salter_etiket_kilitli",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.1,
+   "smoothness": 0.55,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_etiket_kilitli_yazisiz_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter_bant#m8",
+    "son_salter_bant_dusmus#m3"
+   ]
+  },
+  {
+   "name": "e4_salter_geri_alinmaz",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.1,
+   "smoothness": 0.45,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_geri_alinmaz_yazisiz_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter#m18"
+   ]
+  },
+  {
+   "name": "e4_salter_hat_etiketi",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.1,
+   "smoothness": 0.45,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_hat_etiketi_yazisiz_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter#m5"
+   ]
+  },
+  {
+   "name": "e4_salter_kanal",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#1E1F1D",
+   "alpha": 1.0,
+   "metallic": 0.15,
+   "smoothness": 0.3,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {
+    "normal": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kanal_normal.png"
+   },
+   "tiling": [
+    1.0,
+    9.0
+   ],
+   "wrap": "Repeat",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter#m12"
+   ]
+  },
+  {
+   "name": "e4_salter_kapak",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": null,
+   "smoothness": null,
+   "envK": 0.22,
+   "emissionLinear": null,
+   "textures": {
+    "ms": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kapak_ms.png",
+    "normal": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kapak_normal.jpg",
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kapak_taban.jpg"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "bumpScale": 0.5,
+   "users": [
+    "son_salter#m13"
+   ]
+  },
+  {
+   "name": "e4_salter_kapak_ic",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#4E1A14",
+   "alpha": 1.0,
+   "metallic": 0.1,
+   "smoothness": 0.15,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter#m15"
+   ]
+  },
+  {
+   "name": "e4_salter_kapak_on",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": null,
+   "smoothness": null,
+   "envK": 0.22,
+   "emissionLinear": null,
+   "textures": {
+    "ms": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kapak_on_ms.png",
+    "normal": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kapak_on_normal.jpg",
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kapak_on_taban.jpg"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "bumpScale": 0.5,
+   "users": [
+    "son_salter#m14"
+   ]
+  },
+  {
+   "name": "e4_salter_kaucuk",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#191A18",
+   "alpha": 1.0,
+   "metallic": 0.02,
+   "smoothness": 0.12,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter#m17"
+   ]
+  },
+  {
+   "name": "e4_salter_kol_yuvasi",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#0B120C",
+   "alpha": 1.0,
+   "metallic": 0.05,
+   "smoothness": 0.08,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter#m9"
+   ]
+  },
+  {
+   "name": "e4_salter_koyu",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#1D1F1C",
+   "alpha": 1.0,
+   "metallic": 0.35,
+   "smoothness": 0.45,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter#m2",
+    "son_salter_bant#m7",
+    "son_salter_bant_dusmus#m2"
+   ]
+  },
+  {
+   "name": "e4_salter_krom",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#D2D6D8",
+   "alpha": 1.0,
+   "metallic": 0.95,
+   "smoothness": 0.82,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter#m3",
+    "son_salter_bant#m9"
+   ]
+  },
+  {
+   "name": "e4_salter_kursun",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#8F9394",
+   "alpha": 1.0,
+   "metallic": 0.65,
+   "smoothness": 0.52,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter_muhur#m1",
+    "son_salter_muhur_kesik#m1"
+   ]
+  },
+  {
+   "name": "e4_salter_kutu",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": null,
+   "smoothness": null,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {
+    "ms": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_ms.png",
+    "normal": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_normal.jpg",
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_taban.jpg"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "bumpScale": 0.5,
+   "users": [
+    "son_salter#m6"
+   ]
+  },
+  {
+   "name": "e4_salter_kutu_on",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": null,
+   "smoothness": null,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {
+    "ms": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_on_ms.png",
+    "normal": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_on_normal.jpg",
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_on_taban.jpg"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "bumpScale": 0.5,
+   "users": [
+    "son_salter#m8"
+   ]
+  },
+  {
+   "name": "e4_salter_kutu_ust",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": null,
+   "smoothness": null,
+   "envK": 0.2,
+   "emissionLinear": null,
+   "textures": {
+    "ms": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_ust_ms.png",
+    "normal": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_ust_normal.jpg",
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_ust_taban.jpg"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "bumpScale": 0.5,
+   "users": [
+    "son_salter#m7"
+   ]
+  },
+  {
+   "name": "e4_salter_lamba_amber",
+   "kind": "ek",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFC46A",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.8,
+   "envK": 0.9,
+   "emissionLinear": [
+    1.0,
+    0.323143,
+    0.013702,
+    3.2
+   ],
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": []
+  },
+  {
+   "name": "e4_salter_lamba_kirmizi",
+   "kind": "ek",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FF5A40",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.8,
+   "envK": 0.9,
+   "emissionLinear": [
+    1.0,
+    0.023153,
+    0.006995,
+    3.6
+   ],
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": []
+  },
+  {
+   "name": "e4_salter_lamba_sonuk",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#BDB8A8",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.72,
+   "envK": 0.9,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter#m4"
+   ]
+  },
+  {
+   "name": "e4_salter_muhur_07",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.55,
+   "smoothness": 0.5,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_muhur_07_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter_muhur#m2",
+    "son_salter_muhur_kesik#m2"
+   ]
+  },
+  {
+   "name": "e4_salter_serit_023",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.02,
+   "smoothness": 0.38,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_serit_taban.jpg"
+   },
+   "tiling": [
+    0.230263,
+    1.0
+   ],
+   "wrap": "Repeat",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter_bant#m1",
+    "son_salter_bant#m5"
+   ]
+  },
+  {
+   "name": "e4_salter_serit_042",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.02,
+   "smoothness": 0.38,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_serit_taban.jpg"
+   },
+   "tiling": [
+    0.423026,
+    1.0
+   ],
+   "wrap": "Repeat",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter_bant#m2",
+    "son_salter_bant#m4"
+   ]
+  },
+  {
+   "name": "e4_salter_serit_101",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.02,
+   "smoothness": 0.38,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_serit_taban.jpg"
+   },
+   "tiling": [
+    1.014474,
+    1.0
+   ],
+   "wrap": "Repeat",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter_bant#m0",
+    "son_salter_bant#m6",
+    "son_salter_bant_dusmus#m0"
+   ]
+  },
+  {
+   "name": "e4_salter_serit_147",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.02,
+   "smoothness": 0.38,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_serit_taban.jpg"
+   },
+   "tiling": [
+    1.467105,
+    1.0
+   ],
+   "wrap": "Repeat",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter_bant#m3"
+   ]
+  },
+  {
+   "name": "e4_salter_serit_dusmus",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.38,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_serit_dusmus_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Repeat",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "cull": "Off",
+   "users": [
+    "son_salter_bant_dusmus#m1"
+   ]
+  },
+  {
+   "name": "e4_salter_tabela",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.1,
+   "smoothness": 0.45,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_tabela_taban.jpg"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter_tabela#m0"
+   ]
+  },
+  {
+   "name": "e4_salter_tabela_ayrac",
+   "kind": "ek",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#2A2620",
+   "alpha": 0.35,
+   "metallic": 0.1,
+   "smoothness": 0.45,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Transparent",
+   "receiveShadows": true,
+   "users": []
+  },
+  {
+   "name": "e4_salter_tel",
+   "kind": "glb",
+   "catalogId": null,
+   "catalogName": null,
+   "baseHex": "#B9BDBD",
+   "alpha": 1.0,
+   "metallic": 0.9,
+   "smoothness": 0.7,
+   "envK": 0.55,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "users": [
+    "son_salter_muhur#m0",
+    "son_salter_muhur_kesik#m0"
+   ]
+  }
+ ],
+ "textures": [
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_arka_plaka_ms.png",
+   "role": "ms",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "pişirme",
+   "sources": [
+    "son_salter#image0 MR → MS (R = B·1, A = 255 − G·1)"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_arka_plaka_normal.jpg",
+   "role": "normal",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter#image2"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_arka_plaka_taban.jpg",
+   "role": "taban",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter#image1"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_etiket_I_taban.jpg",
+   "role": "taban",
+   "w": 128,
+   "h": 128,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter#image13"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_etiket_O_taban.jpg",
+   "role": "taban",
+   "w": 128,
+   "h": 128,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter#image14"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_etiket_kilitli_yazisiz_taban.png",
+   "role": "taban",
+   "w": 512,
+   "h": 176,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "türev",
+   "sources": [
+    "son_salter_bant#image1 yazısız (\"KİLİTLİ\" dolduruldu, 67876 px)",
+    "son_salter_bant_dusmus#image2 yazısız (\"KİLİTLİ\" dolduruldu, 67876 px)"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_geri_alinmaz_yazisiz_taban.png",
+   "role": "taban",
+   "w": 512,
+   "h": 176,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "türev",
+   "sources": [
+    "son_salter#image22 yazısız (\"GERİ ALINMAZ\" dolduruldu, 16950 px)"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_hat_etiketi_yazisiz_taban.png",
+   "role": "taban",
+   "w": 320,
+   "h": 128,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "türev",
+   "sources": [
+    "son_salter#image3 yazısız (\"HAT\" dolduruldu, 7023 px)"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kanal_normal.png",
+   "role": "normal",
+   "w": 64,
+   "h": 256,
+   "wrap": "Repeat",
+   "compression": "HighQuality",
+   "kind": "türev",
+   "sources": [
+    "son_salter#image15 EXT_materials_bump (bumpFactor 1.5) → normal, k 5, G çevrik"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kapak_ms.png",
+   "role": "ms",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "pişirme",
+   "sources": [
+    "son_salter#image16 MR → MS (R = B·1, A = 255 − G·1)"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kapak_normal.jpg",
+   "role": "normal",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter#image18"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kapak_on_ms.png",
+   "role": "ms",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "pişirme",
+   "sources": [
+    "son_salter#image19 MR → MS (R = B·1, A = 255 − G·1)"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kapak_on_normal.jpg",
+   "role": "normal",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter#image21"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kapak_on_taban.jpg",
+   "role": "taban",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter#image20"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kapak_taban.jpg",
+   "role": "taban",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter#image17"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_ms.png",
+   "role": "ms",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "pişirme",
+   "sources": [
+    "son_salter#image4 MR → MS (R = B·1, A = 255 − G·1)"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_normal.jpg",
+   "role": "normal",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter#image6"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_on_ms.png",
+   "role": "ms",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "pişirme",
+   "sources": [
+    "son_salter#image10 MR → MS (R = B·1, A = 255 − G·1)"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_on_normal.jpg",
+   "role": "normal",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter#image12"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_on_taban.jpg",
+   "role": "taban",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter#image11"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_taban.jpg",
+   "role": "taban",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter#image5"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_ust_ms.png",
+   "role": "ms",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "pişirme",
+   "sources": [
+    "son_salter#image7 MR → MS (R = B·1, A = 255 − G·1)"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_ust_normal.jpg",
+   "role": "normal",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter#image9"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_kutu_ust_taban.jpg",
+   "role": "taban",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter#image8"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_muhur_07_taban.png",
+   "role": "taban",
+   "w": 128,
+   "h": 128,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter_muhur#image0",
+    "son_salter_muhur_kesik#image0"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_serit_dusmus_taban.png",
+   "role": "taban",
+   "w": 256,
+   "h": 64,
+   "wrap": "Repeat",
+   "wrapV": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter_bant_dusmus#image1"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_serit_taban.jpg",
+   "role": "taban",
+   "w": 256,
+   "h": 64,
+   "wrap": "Repeat",
+   "wrapV": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter_bant#image0",
+    "son_salter_bant_dusmus#image0"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Textures/e4st_tabela_taban.jpg",
+   "role": "taban",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "son_salter_tabela#image0"
+   ]
+  }
+ ],
+ "triangles": 18976
+}

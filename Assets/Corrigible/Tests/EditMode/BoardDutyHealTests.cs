@@ -16,8 +16,8 @@ namespace Corrigible.Tests
             var sim = ShelterEventKit.New(new Balance { shelterEventsEnabled = events, planningBoardEnabled = true, liberationAlarmPerShift = 0,
                 admissionKnockMin = 100, admissionKnockMax = 100 });
             Assert.IsTrue(sim.EnableAutomaticProduction().Ok);
-            // Panonun emekli görevleri (Bakım en yaralıyı ayrıca iyileştirirdi) oyundaki gibi Boşta'ya
-            foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "care" || p.Job == "gather" || p.Job == "contact")).ToArray())
+            // Panonun emekli görevi (Dış temas) oyundaki gibi Boşta'ya; kayıt 24'ten beri kurucular zaten bu görevde başlamaz
+            foreach (var p in sim.Board.People.Where(p => p.Alive && p.Job == "contact").ToArray())
                 Assert.IsTrue(sim.AssignResident(p.Id, "rest").Ok);
             return sim;
         }
@@ -52,6 +52,20 @@ namespace Corrigible.Tests
             ShelterEventKit.Close(sim);
             Assert.AreEqual(1 + sim.B.boardDutyHeal, sim.Board.Person(field.Id).Hp, "saha rolü de iyileşir");
             if (idle != null) Assert.AreEqual(1 + sim.B.boardRestHeal, sim.Board.Person(idle.Id).Hp, "Boşta iyileşir");
+        }
+
+        /// <summary>Kayıt 24: gelişim yuvasındaki kişi çalışmaz ama görevdeki gibi <c>boardDutyHeal</c> ile iyileşir.</summary>
+        [Test]
+        public void Developing_HealsLikeDuty()
+        {
+            var sim = New();
+            var p = sim.Board.People.First(x => x.Alive && x.Down <= 0 && x.Job == "rest" && x.MaxHp >= 3);
+            Assert.IsTrue(sim.DevelopResident(p.Id, "har").Ok || sim.DevelopResident(p.Id, "can").Ok);
+            p.Hp = p.MaxHp - 2;
+            ShelterEventKit.Close(sim);
+            Assert.IsTrue(PlanningBoardData.IsDevelop(p.Job), "üç kapanış dolmadan yuvada kalır");
+            Assert.AreEqual(1, p.Growth);
+            Assert.AreEqual(p.MaxHp - 1, p.Hp, "gelişimde +boardDutyHeal");
         }
 
         [Test]

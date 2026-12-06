@@ -464,7 +464,7 @@ namespace Corrigible.Desk.Tests
             var g = K.Last.Group;
             int alive = Alive, capacity = Sim.B.boardResidentCapacity, day = Sim.S.Day;
             Assert.IsTrue(g.Full, "sığınak dolu");
-            Assert.AreEqual(Loc.F("YER YOK · {0}/{1}", alive, capacity), View.SlipFace.RoomTitle.text, "fişte yer durumu");
+            Assert.AreEqual(Loc.F("YER YOK · {0}/{1}", alive, capacity), View.SlipFace.RoomText, "fişte yer durumu (Rev6 A3: iki satır, metin aynı)");
             Assert.AreEqual(alive, g.Replace.Count, "listede bütün canlılar");
             Assert.AreEqual(alive, View.SlipFace.RowCount, "satırlar fişte");
             Assert.IsFalse(View.SlipFace.Overflowing, "dolu fiş taşmıyor");
@@ -654,7 +654,7 @@ namespace Corrigible.Desk.Tests
             var saved = SaveStore.Load();
             Assert.IsNotNull(saved, "kayıt yazıldı");
             Assert.AreEqual(GameRecord.CurrentVersion, saved.version, "kayıt biçimi");
-            Assert.AreEqual(23, saved.version, "kayıt biçimi 23 (23: Mars finali; 22: görevde iyileşme; 21: tek kip, tesis baskını tek baskın kipi; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18 üretilmiş harita; 17 sonlar; 16 aday grubu)");
+            Assert.AreEqual(24, saved.version, "kayıt biçimi 24 (24: bakım/ikmal kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip, tesis baskını tek baskın kipi; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18 üretilmiş harita; 17 sonlar; 16 aday grubu)");
             CollectionAssert.AreEqual(lines, ShiftPlayKit.CommandLines(saved), "kayıt dosyasının komutları canlıyla aynı");
 
             yield return ShiftPlayKit.Continue();
@@ -758,7 +758,8 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Gerçek ışın, K8A: her aday kartının çarpıştırıcısına kameradan giden ışının ilk çarptığı nesne o karttır; tık (Input System 1.19
-        /// kuralı: basış ve tık <c>CandidateGroupView</c>'a) kartı okumaya açar (K8R, çapa kartın üstünde), ikinci tık K8A'ya döner. Komut yok.
+        /// kuralı: basış ve tık <c>CandidateGroupView</c>'a) kartı ekran kartında açar (Rev6 S28, K8A-oku: kamera K8A'da kalır, okunan aday o
+        /// kartınki), geri (<c>HandleBack</c>) kapatır. Komut yok.
         /// </summary>
         [UnityTest]
         public IEnumerator RealRay_K8A_CardClick_OpensThatCard()
@@ -779,24 +780,17 @@ namespace Corrigible.Desk.Tests
                     var handler = ExecuteEvents.GetEventHandler<IPointerClickHandler>(CardHit(i).gameObject);
                     Assert.AreSame(View.gameObject, handler, "kart tıkını aday görünümü alır");
                 }
-                yield return ShiftPlayKit.WaitForPose(SiginakPose.AdmissionRead, 3);
                 yield return K.Settle();
-                var anchor = K.ReadAnchor;
-                var flat = Vector3.ProjectOnPlane(anchor.position - paper.position, CounterUp);
-                Assert.Less(flat.magnitude, 0.12f, "okuma çapası " + (i + 1) + ". kartın üstünde (" + flat.magnitude.ToString("0.000", CultureInfo.InvariantCulture) + " m)");
-                var cam = BoardPlayKit.View;
-                var face = View.CardFace(i);
-                Note("K8R kart " + (i + 1) + " punto (1080p px): ad " + K.ScreenPx(face.NameText, cam).ToString("0.0", CultureInfo.InvariantCulture) +
-                     " · ustalık " + K.ScreenPx(face.Profession, cam).ToString("0.0", CultureInfo.InvariantCulture) +
-                     " · şüphe " + K.ScreenPx(face.Origin, cam).ToString("0.0", CultureInfo.InvariantCulture) +
-                     " · beden " + K.ScreenPx(face.Stats, cam).ToString("0.0", CultureInfo.InvariantCulture) +
-                     (face.Data.Perks.Count > 0 ? " · özellik adı " + K.ScreenPx(face.PerkName(0), cam).ToString("0.0", CultureInfo.InvariantCulture) +
-                         " · özellik etkisi " + K.ScreenPx(face.PerkEffect(0), cam).ToString("0.0", CultureInfo.InvariantCulture) : ""));
-                var sp = cam.WorldToViewportPoint(paper.position);
-                Assert.IsTrue(sp.z > 0 && sp.x > 0.1f && sp.x < 0.9f && sp.y > 0.1f && sp.y < 0.9f, "okunan kart kadrajın içinde (" + sp + ")");
+                // Rev6 S28 (k8-okuma): kart K8R'ye gitmez, ekran kartında açılır; kamera K8A'da kalır
+                Assert.IsTrue(K.Admission.ReadingCard, "kart " + (i + 1) + " ekran kartında açıldı");
+                Assert.AreEqual(View.CardFace(i).Data.Id, K.Admission.ReadingCandidateId, "okunan aday " + (i + 1) + ". kartınki");
+                Assert.AreEqual(SiginakPose.Admission, Rig.Current, "kart okunurken kamera K8A'da kalır");
+                var sp = BoardPlayKit.View.WorldToViewportPoint(paper.position);
+                Assert.IsTrue(sp.z > 0, "kart K8A'nın önünde (" + sp + ")");
                 K.Admission.HandleBack();
-                yield return ShiftPlayKit.WaitForPose(SiginakPose.Admission, 3);
                 yield return K.Settle();
+                Assert.IsFalse(K.Admission.ReadingCard, "geri: ekran kartı kapandı");
+                Assert.AreEqual(SiginakPose.Admission, Rig.Current, "geri sonrası K8A");
             }
             Note("gerçek ışınla tıklanan kart: " + real + "/" + n);
             ShiftPlayKit.AssertUnchanged(mark, "kart okumak");

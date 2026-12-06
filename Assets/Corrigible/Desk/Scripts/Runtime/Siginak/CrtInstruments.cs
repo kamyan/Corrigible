@@ -2,7 +2,14 @@ using UnityEngine;
 
 namespace Corrigible.Desk
 {
-    /// <summary>R8 model parçaları: kanal arama, sinyal ibresi ve tüpün ışıması. Yalnız sunum durumu.</summary>
+    /// <summary>
+    /// R8 model parçaları: kanal arama, sinyal ibresi ve tüpün ışıması. Yalnız sunum durumu.
+    /// <para>
+    /// Ek 4 · E3 2 (K39): ekran sızıntısının (<see cref="spill"/>, poz tarifinde crtLeak) tabanı Awake'teki değerde donmaz; tarifin o anki
+    /// değerinden <see cref="BeginApproach"/> ve <see cref="Power"/>(true) anında, ışık çarpılmamışken (<see cref="Boost"/> 1) kaydedilir.
+    /// Illuminate tabanı okumaz (dalışta her karede çağrılır; okusaydı × boost birikirdi), yalnız taban × boost yazar.
+    /// </para>
+    /// </summary>
     public sealed class CrtInstruments : MonoBehaviour
     {
         [SerializeField] Renderer glass, led;
@@ -29,7 +36,9 @@ namespace Corrigible.Desk
         }
         public void BeginApproach() { approachAt = Time.unscaledTime; Power(true); }
         public void CompleteApproach() { approachAt = -1; Illuminate(1.4f); if (dial) dial.Set(0); if (tune) tune.Set(0); }
-        public void Power(bool on) { powered = on; if (!on) approachAt = -1; Illuminate(on ? 1 : 0); }
+        public void Power(bool on) { if (on) CaptureSpill(); powered = on; if (!on) approachAt = -1; Illuminate(on ? 1 : 0); }
+        // Tarifin (PoseLighting) yazdığı taban: yalnız ışık çarpılmamışken (boost 1) okunur; dönüşte (boost 0) önceki taban kalır
+        void CaptureSpill() { if (spill && Boost == 1f) spillIntensity = spill.intensity; }
         void Illuminate(float boost)
         {
             Boost = boost;
@@ -38,10 +47,13 @@ namespace Corrigible.Desk
             if (dialLight) dialLight.enabled = powered;
             Emission(glass, emission * boost); Emission(led, ledEmission * (powered ? 1 : 0));
         }
+        // Ek 4 · E3 2: malzemenin HDR ışıması (_EmissionColor) doğrusal saklanır ve öyle okunur (GetColor); MaterialPropertyBlock.SetColor ise
+        // rengi gama sayıp doğrusala çevirir. Gama karşılığı yazılır: blok malzemeyle aynı ışımayı verir (boost 1), dalışın × 1,4'ü doğrusalda
+        // çarpar. Eskiden ham değer yazılıyordu: ilk Power/dalıştan sonra ışıma (LED, ekran camı) bir kez kararıyordu.
         void Emission(Renderer renderer, Color value)
         {
             if (!renderer) return;
-            block ??= new MaterialPropertyBlock(); renderer.GetPropertyBlock(block); block.SetColor("_EmissionColor", value); renderer.SetPropertyBlock(block);
+            block ??= new MaterialPropertyBlock(); renderer.GetPropertyBlock(block); block.SetColor("_EmissionColor", value.gamma); renderer.SetPropertyBlock(block);
         }
         void Update()
         {

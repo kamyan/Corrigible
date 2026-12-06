@@ -21,7 +21,7 @@ namespace Corrigible.Desk.Tests
     public sealed class TelexTypewriterSceneTests
     {
         const string ScenePath = "Assets/Corrigible/Desk/Scenes/DeskGame.unity";
-        const string TypewriterPrefab = "Assets/Typewriter/Prefabs/Typewriter_FBX_Unity.prefab";
+        const string TypewriterPrefab = "Assets/3rdParty/Typewriter/Prefabs/Typewriter_FBX_Unity.prefab";   // Ek 4 · E2 3c (K49): 3rdParty taşınmasından sonra
         const string MeshDir = "Assets/Corrigible/Desk/Art/Rev3/SceneMeshes/Telex/";
 
         Scene scene, previous;
@@ -54,6 +54,15 @@ namespace Corrigible.Desk.Tests
 
         T One<T>() where T : Component => roots.SelectMany(r => r.GetComponentsInChildren<T>(true)).Single();
 
+        /// <summary>Ek 4 · E2 3c (K14): daktilo modelinin ölçeği (<c>layout3d.teleprinter.modelScale</c>).</summary>
+        static float ModelScale => SiginakTheme.Active.NumberOf("layout3d.teleprinter.modelScale", 1);
+
+        /// <summary>
+        /// Ek 4 · E2 3c: kâğıt yolunun (kâğıt, hedefi, yazım çizgisi, kopya, fiş çapaları) silindirle birlikte kayması (Teleprinter yereli;
+        /// <c>layout3d.teleprinter.paperShift</c> = (ölçek − 1) × silindirin 1.4 merkezi). Silindire bağlı 1.4 yükseklikleri buna göre kayar.
+        /// </summary>
+        static Vector3 PaperShift => SiginakTheme.Active.Vector("layout3d.teleprinter.paperShift");
+
         static T Reference<T>(Object owner, string field) where T : Object
         {
             var property = new SerializedObject(owner).FindProperty(field);
@@ -71,8 +80,9 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Daktilo Teleprinter'ın altında, kullanıcının prefab örneği, çarpıştırıcısız; eski Rev3 Telex gövdesi sahnede yok. Kullanıcının
-        /// koyduğu yer, ölçek ve malzeme asıldır: Teleprinter yerelinde (−0,0053; −0,004; −0,097), y 0,1°, ölçek 1; prefab ezmeleri
-        /// yalnız kök nesnenin adı/etkinliği ve kök dönüşümü (malzeme ya da mesh ezmesi yok).
+        /// koyduğu yer, ölçek ve malzeme asıldır: Teleprinter yerelinde (−0,0053; −0,004; −0,097), y 0,1°, ölçek 1; Ek 4 · E2 3c'den beri
+        /// kök etrafında <c>layout3d.teleprinter.modelScale</c> ile ölçekli (yer = 1.4 yeri × ölçek, K14); prefab ezmeleri yalnız kök nesnenin
+        /// adı/etkinliği ve kök dönüşümü (malzeme ya da mesh ezmesi yok).
         /// </summary>
         [Test]
         public void Typewriter_IsTheTelexModel_OldBodyGone()
@@ -90,13 +100,18 @@ namespace Corrigible.Desk.Tests
             Assert.AreSame(printer, Reference<Teleprinter>(One<TelexFeed>(), "printer"));
 
             Assert.AreSame(tp, typewriter.parent);
-            Assert.AreEqual(-0.0053f, typewriter.localPosition.x, 1e-4f, "kullanıcının yeri (x)");
-            Assert.AreEqual(-0.004f, typewriter.localPosition.y, 1e-4f, "kullanıcının yeri (y)");
-            Assert.AreEqual(-0.097f, typewriter.localPosition.z, 1e-4f, "kullanıcının yeri (z)");
+            var basePos = SiginakTheme.Active.Vector("layout3d.teleprinter.modelLocal1_4");
+            Assert.AreEqual(-0.0053f, basePos.x, 1e-4f, "1.4 yeri (x)");
+            Assert.AreEqual(-0.004f, basePos.y, 1e-4f, "1.4 yeri (y)");
+            Assert.AreEqual(-0.097f, basePos.z, 1e-4f, "1.4 yeri (z)");
+            float s = ModelScale;
+            Assert.AreEqual(basePos.x * s, typewriter.localPosition.x, 1e-4f, "kullanıcının yeri × ölçek (x)");
+            Assert.AreEqual(basePos.y * s, typewriter.localPosition.y, 1e-4f, "kullanıcının yeri × ölçek (y)");
+            Assert.AreEqual(basePos.z * s, typewriter.localPosition.z, 1e-4f, "kullanıcının yeri × ölçek (z)");
             Assert.AreEqual(0.1f, Mathf.DeltaAngle(0, typewriter.localEulerAngles.y), 0.05f, "kullanıcının dönüşü (y 0,1°)");
             Assert.AreEqual(0f, Mathf.DeltaAngle(0, typewriter.localEulerAngles.x), 0.01f);
             Assert.AreEqual(0f, Mathf.DeltaAngle(0, typewriter.localEulerAngles.z), 0.01f);
-            Assert.Less((typewriter.localScale - Vector3.one).magnitude, 1e-5f, "kullanıcının ölçeği (1)");
+            Assert.Less((typewriter.localScale - Vector3.one * s).magnitude, 1e-5f, "model ölçeği (layout3d.teleprinter.modelScale)");
             foreach (var m in PrefabUtility.GetPropertyModifications(typewriter.gameObject))
             {
                 bool root = m.target is GameObject g ? g.name == "Typewriter_FBX_Unity" && (m.propertyPath == "m_Name" || m.propertyPath == "m_IsActive")
@@ -133,16 +148,17 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("telexPaper", sheet.sharedMaterial.name);
 
             var b = LocalBounds(tp, sheet);
-            Assert.Less(b.min.y, 0.105f, "alt kenar silindirin altında (K1'den görünmez)");
-            Assert.Greater(b.min.y, 0.05f);
-            Assert.Greater(b.max.y, 0.29f, "kâğıt silindirin ~15 cm üstüne çıkar");
+            float dy = PaperShift.y;   // 1.4 yükseklikleri silindirle birlikte kayar (E2 3c)
+            Assert.Less(b.min.y, 0.105f + dy, "alt kenar silindirin altında (K1'den görünmez)");
+            Assert.Greater(b.min.y, 0.05f + dy);
+            Assert.Greater(b.max.y, 0.29f + dy, "kâğıt silindirin ~15 cm üstüne çıkar");
             Assert.Greater(b.max.z, b.min.z + 0.02f, "arkaya yaslanır");
             foreach (var slot in new[] { "frontCode", "frontStatus", "frontMessage", "frontPrev" })
             {
                 var text = Reference<TMP_Text>(printer, slot);
                 Assert.IsNotNull(text, slot);
                 Assert.IsTrue(text.transform.IsChildOf(sheet.transform), slot + " kâğıdın üstünde");
-                Assert.Greater(tp.InverseTransformPoint(text.transform.position).y, 0.14f, slot + " silindirin üstünde");
+                Assert.Greater(tp.InverseTransformPoint(text.transform.position).y, 0.14f + dy, slot + " silindirin üstünde");
             }
             float RectY(TMP_Text text, bool top)
             {
@@ -152,7 +168,7 @@ namespace Corrigible.Desk.Tests
             }
             var prev = Reference<TMP_Text>(printer, "frontPrev");
             var message = Reference<TMP_Text>(printer, "frontMessage");
-            Assert.GreaterOrEqual(RectY(prev, false), 0.142f + 0.025f - 1e-4f, "önceki satır silindirin en az 25 mm üstünde");
+            Assert.GreaterOrEqual(RectY(prev, false), 0.142f + dy + 0.025f - 1e-4f, "önceki satır silindirin en az 25 mm üstünde");
             Assert.LessOrEqual(RectY(prev, true), RectY(message, false) + 1e-4f, "önceki satır ileti yuvasının altında");
             var torn = Reference<Transform>(printer, "torn");
             Assert.Less(Vector3.Distance(torn.position, sheet.bounds.center), 0.06f, "koparılan kopya kâğıdın yerinde");
@@ -165,7 +181,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsNotNull(line, "Teleprinter.printLine");
             Assert.AreSame(tp, line.parent);
             var at = tp.InverseTransformPoint(line.position);
-            Assert.That(at.y, Is.InRange(0.135f, 0.155f), "yazım çizgisi silindirin üstünde");
+            Assert.That(at.y, Is.InRange(0.135f + dy, 0.155f + dy), "yazım çizgisi silindirin üstünde");
             Assert.Less(at.y, tp.InverseTransformPoint(Reference<TMP_Text>(printer, "frontCode").transform.position).y, "kod yuvasının altında");
             // kâğıt düzlemi: alt ve üst kenarın orta noktalarından geçen doğru (Teleprinter yereli y–z)
             var pts = mesh.vertices.Select(v => tp.InverseTransformPoint(sheet.transform.TransformPoint(v))).ToList();
@@ -201,26 +217,20 @@ namespace Corrigible.Desk.Tests
             Assert.IsEmpty(feed.GetComponentsInChildren<Collider>(true));
         }
 
-        /// <summary>TELEKS plakası daktilonun kapağının önünde (pirinç levha + CP yazı, DeskLocText "TELEKS"), yazı levhanın ortasında.</summary>
+        /// <summary>
+        /// TELEKS plakası (pirinç levha + CP yazı, DeskLocText "TELEKS") daktilonun kapağındaydı. Ek 4 · E2 3c (K38): tasarımda görünmediği
+        /// için kapandı; Ek 4 · E3 1a (Ek4-S33/S40): bağı olmadığından sahneden silindi, <c>layout3d.teleprinter.hidden</c> boş. Daktilonun
+        /// adı hedef kutusunun başlığında (TELEKS) ve üzerine gelme satırında kalır.
+        /// </summary>
         [Test]
-        public void Plate_OnTypewriterHood()
+        public void Plate_Removed()
         {
             RequireScene();
             var tp = One<Teleprinter>().transform;
-            var plate = tp.Find("Telex plate");
-            Assert.IsNotNull(plate, "Telex plate");
-            Assert.AreEqual(MeshDir + "TelexPlate_SM.asset", AssetDatabase.GetAssetPath(plate.GetComponent<MeshFilter>().sharedMesh));
-            var text = plate.Find("TXT_Plate");
-            Assert.IsNotNull(text);
-            Assert.AreEqual("TELEKS", text.GetComponent<DeskLocText>().Source);
-            var rt = (RectTransform)text;
-            Assert.Less(rt.anchoredPosition.magnitude, 1e-5f, "yazı levhanın ortasında");
-            Assert.Less(Mathf.Abs(rt.localPosition.z), 0.005f);
-            var local = tp.InverseTransformPoint(plate.position);
-            Assert.Less(local.z, -0.1f, "kapağın önünde");
-            Assert.That(local.y, Is.InRange(0.11f, 0.15f));
-            Assert.Greater(Vector3.Dot(plate.forward * -1, tp.TransformDirection(new Vector3(0, 0.5f, -1).normalized)), 0.9f, "yüz öne ve yukarı");
-            Assert.IsEmpty(plate.GetComponentsInChildren<Collider>(true));
+            Assert.IsNull(tp.Find("Telex plate"), "E3 1a: TELEKS levhası silindi");
+            Assert.IsFalse(tp.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Telex plate"), "daktilonun altında levha kalmadı");
+            CollectionAssert.DoesNotContain(SiginakTheme.Active.Texts("layout3d.teleprinter.hidden") ?? new string[0], "Telex plate", "token layout3d.teleprinter.hidden");
+            Assert.AreEqual("TELEKS", tp.GetComponent<DeskTarget>().Title, "daktilonun adı hedef kutusunda");
         }
 
         /// <summary>
@@ -374,15 +384,16 @@ namespace Corrigible.Desk.Tests
                 var p = Teleprinter.TearPose(i / 20f, theme);
                 var at = torn.localPosition + p.position;
                 Assert.GreaterOrEqual(at.z, torn.localPosition.z - 1e-5f, "öne (klavyeye) gitmez (t " + i / 20f + ")");
-                if (at.z < 0.2f) Assert.Greater(at.y, 0.15f, "kapağın üstünden geçerken merkez kapağın üstünde (t " + i / 20f + ")");
+                // Ek 4 · E2 3c: kapak model ölçeğiyle büyüdü (z ve y × modelScale)
+                if (at.z < 0.2f * ModelScale) Assert.Greater(at.y, 0.15f * ModelScale, "kapağın üstünden geçerken merkez kapağın üstünde (t " + i / 20f + "): " + at.ToString("F4"));
                 peak = Mathf.Max(peak, at.y);
             }
             Assert.Greater(peak, torn.localPosition.y + 0.02f, "önce yukarı çekilir");
             var end = Teleprinter.TearPose(1, theme);
             Assert.Greater(end.position.z, 0.1f, "arkaya atılır");
             var last = torn.localPosition + end.position;
-            Assert.Greater(last.z, 0.3f, "rulonun arkasında biter (daktilonun gövdesi örter)");
-            Assert.Less(last.y, 0.05f, "masa hizasına düşer (havada sönmez)");
+            Assert.Greater(last.z, 0.3f * ModelScale, "rulonun arkasında biter (daktilonun gövdesi örter; rulo z × modelScale): " + last.ToString("F4"));
+            Assert.Less(last.y, 0.05f, "masa hizasına düşer (havada sönmez): " + last.ToString("F4"));
             Assert.AreEqual(theme.NumberOf("motion.telexTear.moveMm[1]") - theme.NumberOf("motion.telexTear.fallMm"), end.position.y * 1000f, 1e-3f);
             Assert.AreEqual(theme.NumberOf("motion.telexTear.euler[0]"), Mathf.DeltaAngle(0, end.rotation.eulerAngles.x), 0.01f, "üstü arkaya yatar");
         }

@@ -322,7 +322,7 @@ namespace Corrigible.Tests
             var restored = Replay.Restore(UnityEngine.JsonUtility.FromJson<GameRecord>(UnityEngine.JsonUtility.ToJson(sim.Record)));
             CollectionAssert.AreEqual(new[] { "tek", "ana", "duman" }, restored.S.Raid.Params.Squad.Select(x => x.Type).ToArray());
             Assert.AreEqual(UnityEngine.JsonUtility.ToJson(sim.S.Raid), UnityEngine.JsonUtility.ToJson(restored.S.Raid));
-            Assert.AreEqual(23, GameRecord.CurrentVersion, "23: Mars finali; 22: görevdeki yatmayan da iyileşir; 21: tek tahta kaldırıldı, tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18: üretilmiş harita ve parmak izi (17: sonlar: ifşa eşiği ve ara bedel, dusus, terk, son şalter; 16: aday grubu, kişiye bağlı teçhizat, acil grup, kit kilidi)");
+            Assert.AreEqual(24, GameRecord.CurrentVersion, "24: bakım/ikmal ve eğitim kalktı, karakter geliştirme (board_develop); 23: Mars finali; 22: görevdeki yatmayan da iyileşir; 21: tek tahta kaldırıldı, tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18: üretilmiş harita ve parmak izi (17: sonlar: ifşa eşiği ve ara bedel, dusus, terk, son şalter; 16: aday grubu, kişiye bağlı teçhizat, acil grup, kit kilidi)");
         }
 
         [Test]
@@ -666,6 +666,70 @@ namespace Corrigible.Tests
             FacilityKit.ResolveRaid(mid, true);
             Assert.AreEqual(UnityEngine.JsonUtility.ToJson(sim.S.RaidLog.Last()), UnityEngine.JsonUtility.ToJson(mid.S.RaidLog.Last()));
             Assert.AreEqual(sim.S.Rng.State, mid.S.Rng.State);
+        }
+
+        /// <summary>
+        /// Kayıt 24: yukarıdaki testin kartlı oyun eşi (kartsız kipte vardiya panosu, dolayısıyla gelişim yuvası yok). Bir kişi CAN
+        /// gelişimine alınır, iki baskın ve iki kapanış sonra bekleyen baskınla kaydedilir; devam sektör ilerlemesini, bekleyen baskını
+        /// ve gelişim sayacını aynen kurar, üçüncü kapanışta iki oyunda da CAN artar.
+        /// </summary>
+        [Test]
+        public void SaveReplay_WithDevelopment_RestoresGrowthAndPendingRaidExactly()
+        {
+            var sim = Simulation.NewGame(142, new Balance { shelterEventsEnabled = false, startFon = 100 });
+            var person = sim.Board.People.First(p => p.Alive && p.Job == "rest");
+            int maxHp = person.MaxHp;
+            var developed = sim.DevelopResident(person.Id, "can");
+            Assert.IsTrue(developed.Ok, developed.Msg);
+            void Launch(Simulation s)
+            {
+                FacilityKit.ChooseReward(s);
+                var launched = s.StartLiberationRaid(s.NextLiberationSector(s.S.Liberation.CurrentRegion).Id);
+                Assert.IsTrue(launched.Ok, launched.Msg);
+            }
+            void CloseShift(Simulation s)
+            {
+                var printed = s.PrintShift();
+                Assert.IsTrue(printed.Ok, printed.Msg);
+                Assert.IsTrue(s.FileShift(s.Board.ReceiptId).Ok);
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                Launch(sim);
+                FacilityKit.ResolveRaid(sim, true);
+                CloseShift(sim);
+            }
+            Assert.AreEqual(2, person.Growth);
+            Assert.AreEqual(PlanningBoardData.DevelopHp, person.Job);
+            Assert.IsTrue(sim.Record.commands.Any(c => c.kind == "board_develop" && c.a == person.Id && c.b == "can"));
+            Launch(sim);
+
+            sim.Record.day = sim.S.Day;
+            var restored = Replay.Restore(UnityEngine.JsonUtility.FromJson<GameRecord>(UnityEngine.JsonUtility.ToJson(sim.Record)));
+            Assert.AreEqual(0, restored.ReplayFailures);
+            Assert.AreEqual(UnityEngine.JsonUtility.ToJson(sim.S.Liberation), UnityEngine.JsonUtility.ToJson(restored.S.Liberation));
+            Assert.AreEqual(UnityEngine.JsonUtility.ToJson(sim.S.Raid), UnityEngine.JsonUtility.ToJson(restored.S.Raid));
+            Assert.AreEqual(sim.S.Rng.State, restored.S.Rng.State);
+            Assert.AreEqual(UnityEngine.JsonUtility.ToJson(sim.Board), UnityEngine.JsonUtility.ToJson(restored.Board));
+            var back = restored.Board.Person(person.Id);
+            Assert.AreEqual(person.Growth, back.Growth);
+            Assert.AreEqual(person.Job, back.Job);
+
+            FacilityKit.ResolveRaid(sim, true);
+            FacilityKit.ResolveRaid(restored, true);
+            CloseShift(sim);
+            CloseShift(restored);
+            Assert.AreEqual(maxHp + sim.B.boardDevelopHp, person.MaxHp);
+            Assert.AreEqual(1, person.HpGains);
+            Assert.AreEqual(0, person.Growth);
+            Assert.AreEqual("rest", person.Job);
+            Assert.AreEqual(person.MaxHp, back.MaxHp);
+            Assert.AreEqual(person.Hp, back.Hp);
+            Assert.AreEqual(person.HpGains, back.HpGains);
+            Assert.AreEqual(person.Growth, back.Growth);
+            Assert.AreEqual(sim.S.Rng.State, restored.S.Rng.State);
+            Assert.AreEqual(UnityEngine.JsonUtility.ToJson(sim.S.Liberation), UnityEngine.JsonUtility.ToJson(restored.S.Liberation));
+            Assert.AreEqual(UnityEngine.JsonUtility.ToJson(sim.Board), UnityEngine.JsonUtility.ToJson(restored.Board));
         }
     }
 }

@@ -40,7 +40,24 @@ namespace Corrigible.Desk.EditorTools
     /// </summary>
     public static class Rev3CaptureSet
     {
-        public const string OutDir = "Docs/UI_Siginak_Rev3/screens_unity_rev3";
+        public const string DefaultOutDir = "Docs/UI_Siginak_Rev3/screens_unity_rev3";
+        static string isolatedDir;
+
+        /// <summary>Karelerin klasörü: <see cref="DefaultOutDir"/> (Rev3 kanıtı) ya da yalıtıldıysa yalıtım klasörü.</summary>
+        public static string OutDir => isolatedDir ?? DefaultOutDir;
+
+        /// <summary>Yalıtılmış mı (Ek 4 kare zinciri sürüyor).</summary>
+        public static bool Isolated => isolatedDir != null;
+
+        /// <summary>
+        /// Ek 4 kare zinciri (<c>Rev6Ek4Capture</c>) için: kareler, gri kareler ve dil ölçümleri <paramref name="dir"/>'e gider; Rev3 kanıtı
+        /// (screens_unity_rev3, A10_dil_olcumleri.json) yazılmaz. null ya da boş kapatır. Etki alanı yeniden yüklenince kendiliğinden kapanır.
+        /// </summary>
+        public static void Isolate(string dir)
+        {
+            isolatedDir = string.IsNullOrEmpty(dir) ? null : dir;
+            SiginakTextScan.IsolatedDir = isolatedDir;
+        }
         public const string StatusPath = "Temp/capture_set.txt";
         const string AllStatusPath = "Temp/capture_set_all.txt";
         const string StorageKey = "Corrigible.TestStorage";
@@ -49,12 +66,198 @@ namespace Corrigible.Desk.EditorTools
 
         sealed class Step
         {
+            /// <summary>
+            /// Ek 4 · E3 adım 0b (§18 C12): Ek 4'ün fikstür adımları hangi oturumda olursa olsun rehbersiz (<c>Done</c>); kareleri
+            /// geliştiricinin PlayerPrefs'ine bağlı kalmaz. Öbür k1 dışı (Rev3) adımlar eskisi gibi dokunmaz (<c>Keep</c>).
+            /// </summary>
+            public static readonly HashSet<string> Ek4Steps = new HashSet<string>
+            {
+                "K3t", "K4t", "S6t", "S6r", "ER2", "ER1k", "FR3", "K1i", "A1t", "O1t",
+                // Ek 4 · E4 adım 0b: K9 ve KLS kartlarının adımları, son şalterin bilgi kareleri
+                "K9t", "KLSt", "KLSa", "KLSp",
+            };
+            /// <summary>Ek 4 · E4 adım 0b (plan §0.1): ses ve dil tercihleri adım süresince E1 değerlerine sabitlenen adımlar (<see cref="AudioPrefsScope"/>).</summary>
+            public static readonly HashSet<string> AudioPinned = new HashSet<string> { "K9t" };
             public readonly string Session, Id;
             public readonly Func<IEnumerator> Body;
             public readonly string OnlyLang;
             public readonly float Timeout;
+            /// <summary>Adım süresince rehber tercihleri (<see cref="TutorialPrefsScope"/>): k1 oturumu ve Ek 4 adımları rehbersiz (<c>Done</c>), K1r taze rehberle (<c>Fresh</c>).</summary>
+            public readonly TutorialPrefsScope.Mode Prefs;
+            /// <summary>Ses ve dil tercihleri adım süresince sabit (<see cref="AudioPinned"/>).</summary>
+            public bool PinAudio => AudioPinned.Contains(Id);
             public Step(string session, string id, Func<IEnumerator> body, string onlyLang = null, float timeout = 75f)
-            { Session = session; Id = id; Body = body; OnlyLang = onlyLang; Timeout = timeout; }
+            {
+                Session = session; Id = id; Body = body; OnlyLang = onlyLang; Timeout = timeout;
+                // Ek 4 · E2 adım 0b (K52): k1 karesi oyuncunun PlayerPrefs'ine bağlı kalmasın; rehber yalnız K1r'de (ve 6c'nin Z1r'sinde) açılır
+                Prefs = id == "K1r" || id == "Z1r" ? TutorialPrefsScope.Mode.Fresh
+                    : session == "k1" || Ek4Steps.Contains(id) ? TutorialPrefsScope.Mode.Done : TutorialPrefsScope.Mode.Keep;
+            }
+        }
+
+        /// <summary>Adımın rehber kipi (test ve günlük için); adım yoksa null.</summary>
+        public static TutorialPrefsScope.Mode? PrefsOf(string id) => Steps.FirstOrDefault(s => s.Id == id)?.Prefs;
+
+        /// <summary>Adım ses ve dil tercihlerini sabitler mi (test ve günlük için); adım yoksa null.</summary>
+        public static bool? PinsAudio(string id) => Steps.FirstOrDefault(s => s.Id == id)?.PinAudio;
+
+        /// <summary>
+        /// Rehber tercihlerinin editör kapsamı (Ek 4 · E2 adım 0b, K4, K52): altı PlayerPrefs anahtarının (<see cref="SiginakTutorial.DoneKey"/>,
+        /// <see cref="SiginakTutorial.PlanningDoneKey"/>, <c>PlanningSeedKey</c>, <c>PlanningStepKey</c>, <c>PlanningStepIdKey</c>,
+        /// <c>FirstNotesKey</c>) koşu başındaki hâlini (var mı, tür ve değer) tutar; adım için <see cref="Apply"/> ile kurar, adım biter bitmez
+        /// (başarılı, düşen ya da zaman aşan) ve koşu biterken <see cref="Restore"/> ile geri yükler. PlayMode testlerinin
+        /// <c>TutorialPreferenceScope</c>'u kullanılamaz: test derlemesinde (aynı altı anahtarı o da geri yükler; E2 adım 6 düzeltmesinden
+        /// önce yalnız üçünü). Adımın kendisi iterator olduğu için
+        /// geri yükleme koşucudadır (iterator'ın finally'si yarıda bırakılan yığında çalışmaz): <c>Runner.Complete</c> ve
+        /// <c>Runner.Finish</c>; böylece düşen bir adım rehberi sonraki adımlara (K2a, K3*, k4'ün taze panosu) açık bırakmaz.
+        /// </summary>
+        public sealed class TutorialPrefsScope
+        {
+            /// <summary>Keep: dokunma · Done: kartlı rehber bitmiş (PlanningDone 1) · Fresh: kartlı rehber baştan (PlanningDone 0, ilerleme yok).</summary>
+            public enum Mode { Keep, Done, Fresh }
+
+            public static readonly string[] Keys =
+            {
+                SiginakTutorial.DoneKey, SiginakTutorial.PlanningDoneKey, SiginakTutorial.PlanningSeedKey, SiginakTutorial.PlanningStepKey,
+                SiginakTutorial.PlanningStepIdKey, SiginakTutorial.FirstNotesKey,
+            };
+
+            internal sealed class Entry
+            {
+                public string Key;
+                public bool Has;
+                /// <summary>'i' int, 'f' float, 's' dizgi.</summary>
+                public char Kind;
+                public int Int;
+                public float Float;
+                public string Text;
+                public override string ToString() => !Has ? "yok" : Kind == 'i' ? Int.ToString() : Kind == 'f' ? Float.ToString("R") : "\"" + Text + "\"";
+            }
+
+            readonly List<Entry> saved;
+            /// <summary>Koşu başındaki değerler (günlük için).</summary>
+            public readonly string Before;
+
+            public TutorialPrefsScope()
+            {
+                saved = Keys.Select(Read).ToList();
+                Before = Describe();
+            }
+
+            const string NoText = "\u0001yok";
+
+            /// <summary>Anahtarı türüyle okur: PlayerPrefs türü saklar, yanlış türle okuma varsayılanı döndürür.</summary>
+            internal static Entry Read(string key)
+            {
+                var e = new Entry { Key = key, Has = PlayerPrefs.HasKey(key) };
+                if (!e.Has) return e;
+                string text = PlayerPrefs.GetString(key, NoText);
+                if (text != NoText) { e.Kind = 's'; e.Text = text; return e; }
+                int lo = PlayerPrefs.GetInt(key, int.MinValue), hi = PlayerPrefs.GetInt(key, int.MaxValue);
+                if (lo == hi) { e.Kind = 'i'; e.Int = lo; return e; }
+                e.Kind = 'f'; e.Float = PlayerPrefs.GetFloat(key);
+                return e;
+            }
+
+            /// <summary>Altı anahtarın şimdiki değerleri (kısa adlarla).</summary>
+            public static string Describe() => string.Join(" · ", Keys.Select(k => k.Replace("Corrigible.", "") + "=" + Read(k)));
+
+            public void Apply(Mode mode)
+            {
+                if (mode == Mode.Keep) return;
+                if (mode == Mode.Done) PlayerPrefs.SetInt(SiginakTutorial.PlanningDoneKey, 1);
+                else
+                {
+                    PlayerPrefs.SetInt(SiginakTutorial.PlanningDoneKey, 0);
+                    foreach (var k in new[] { SiginakTutorial.PlanningSeedKey, SiginakTutorial.PlanningStepKey, SiginakTutorial.PlanningStepIdKey, SiginakTutorial.FirstNotesKey })
+                        PlayerPrefs.DeleteKey(k);
+                }
+                PlayerPrefs.Save();
+            }
+
+            /// <summary>Koşu başındaki hâle döner (anahtar yoksa silinir).</summary>
+            public void Restore()
+            {
+                foreach (var e in saved) Write(e);
+                PlayerPrefs.Save();
+            }
+
+            /// <summary>Anahtarı kayıtlı hâline yazar: türüyle ve değeriyle; yoktuysa siler (kaydetmez).</summary>
+            internal static void Write(Entry e)
+            {
+                if (!e.Has) PlayerPrefs.DeleteKey(e.Key);
+                else if (e.Kind == 'i') PlayerPrefs.SetInt(e.Key, e.Int);
+                else if (e.Kind == 'f') PlayerPrefs.SetFloat(e.Key, e.Float);
+                else PlayerPrefs.SetString(e.Key, e.Text);
+            }
+        }
+
+        /// <summary>
+        /// Ses ve dil tercihlerinin editör kapsamı (Ek 4 · E4 adım 0b, plan §0.1): K9t karesi geliştiricinin tercihine bağlı kalmasın diye
+        /// dolabın okuduğu altı anahtar (<c>corrigible.audio.Master/Music/Ambience/Effects/muted</c>, <c>corrigible.language</c>) koşu başında
+        /// türüyle saklanır; adım için ses E1 değerlerine (0,8 / 1 / 1 / 1, muted 0) <see cref="Corrigible.Game.Audio.AudioPrefs"/> üzerinden
+        /// kurulur (değerleri statik önbellekte de tutar; yalnız PlayerPrefs'e yazmak yetmez). Dil anahtarı yazılmaz: dolabın DİL'i
+        /// <c>DeskLoc</c>'tan okur, koşu onu işin diline zaten kurdu (<c>BridgeSettings.ApplyLanguage</c> kullanılmaz); yalnız saklanır ve
+        /// geri yazılır. Adım biter bitmez (<c>Runner.Complete</c>) ve koşu biterken (<c>Runner.Finish</c>) önbellek ve anahtarlar eski hâline
+        /// döner; olmayan anahtar silinir.
+        /// </summary>
+        public sealed class AudioPrefsScope
+        {
+            public const string LanguageKey = "corrigible.language";
+            static readonly Corrigible.Game.Audio.AudioPrefs.Channel[] Channels =
+            {
+                Corrigible.Game.Audio.AudioPrefs.Channel.Master, Corrigible.Game.Audio.AudioPrefs.Channel.Music,
+                Corrigible.Game.Audio.AudioPrefs.Channel.Ambience, Corrigible.Game.Audio.AudioPrefs.Channel.Effects,
+            };
+            /// <summary>E1'in değerleri (kanal sırasıyla) ve sessiz mod.</summary>
+            public static readonly float[] Pinned = { 0.8f, 1f, 1f, 1f };
+            public const bool PinnedMuted = false;
+            public static readonly string[] Keys =
+            {
+                "corrigible.audio.Master", "corrigible.audio.Music", "corrigible.audio.Ambience", "corrigible.audio.Effects", "corrigible.audio.muted",
+                LanguageKey,
+            };
+
+            readonly List<TutorialPrefsScope.Entry> saved;
+            /// <summary>Koşu başındaki değerler (günlük için).</summary>
+            public readonly string Before;
+            /// <summary>Bu koşuda en az bir kez kuruldu.</summary>
+            public bool Applied { get; private set; }
+
+            public AudioPrefsScope()
+            {
+                saved = Keys.Select(TutorialPrefsScope.Read).ToList();
+                Before = Describe();
+            }
+
+            /// <summary>Altı anahtarın şimdiki değerleri (kısa adlarla).</summary>
+            public static string Describe() => string.Join(" · ", Keys.Select(k => k.Replace("corrigible.", "") + "=" + TutorialPrefsScope.Read(k)));
+
+            public void Apply()
+            {
+                Applied = true;
+                for (int i = 0; i < Channels.Length; i++) Corrigible.Game.Audio.AudioPrefs.Set(Channels[i], Pinned[i]);
+                if (Corrigible.Game.Audio.AudioPrefs.Muted != PinnedMuted) Corrigible.Game.Audio.AudioPrefs.Muted = PinnedMuted;
+                PlayerPrefs.Save();
+            }
+
+            /// <summary>Koşu başındaki hâle döner: önce önbellek (<c>AudioPrefs</c>, kayıtlı değer ya da yoksa varsayılanı), sonra altı anahtar
+            /// türüyle ve değeriyle (yoktuysa silinir).</summary>
+            public void Restore()
+            {
+                for (int i = 0; i < Channels.Length; i++)
+                {
+                    var e = saved[i];
+                    float v = e.Has ? (e.Kind == 'f' ? e.Float : e.Kind == 'i' ? e.Int : Corrigible.Game.Audio.AudioPrefs.Get(Channels[i]))
+                        : Channels[i] == Corrigible.Game.Audio.AudioPrefs.Channel.Master ? 0.8f : 1f;
+                    Corrigible.Game.Audio.AudioPrefs.Set(Channels[i], v);
+                }
+                var m = saved[4];
+                bool muted = m.Has && (m.Kind == 'i' ? m.Int == 1 : m.Kind == 'f' && m.Float == 1f);
+                if (Corrigible.Game.Audio.AudioPrefs.Muted != muted) Corrigible.Game.Audio.AudioPrefs.Muted = muted;
+                foreach (var e in saved) TutorialPrefsScope.Write(e);
+                PlayerPrefs.Save();
+            }
         }
 
         // ---------------------------------------------------------------- oturum tablosu (PLAN §1.3)
@@ -77,6 +280,7 @@ namespace Corrigible.Desk.EditorTools
             new Step("k1", "K1b", K1b),
             new Step("k1", "K1c", K1c),
             new Step("k1", "K1d", K1d),
+            new Step("k1", "K1e", K1e),
             new Step("k1", "BR", Br),
             new Step("k1", "K2a", K2a),
             new Step("k1", "K3a", K3a),
@@ -86,6 +290,11 @@ namespace Corrigible.Desk.EditorTools
             new Step("k1", "C1", C1),
             new Step("k1", "C2", C2),
             new Step("k1", "C4", C4),
+            // Ek 4 · E3 adım 0b: K23 (K3t, tasarımın 13. günü, kendi fikstürü) ve İFŞA'nın ölçüm karesi (K1i); K1r'den önce
+            new Step("k1", "K3t", K3t),
+            new Step("k1", "K1i", K1i),
+            // Rehber açık kalır (kare sonrası durdurulur): k1 oturumunun en sonunda (Ek 4 · E2 adım 0b, K4)
+            new Step("k1", "K1r", K1r),
 
             new Step("k4", "K4a", K4a),
             new Step("k4", "K4b", K4b),
@@ -106,6 +315,8 @@ namespace Corrigible.Desk.EditorTools
             new Step("k4", "BK1", () => Book("BK1", 0)),
             new Step("k4", "BK2", () => Book("BK2", 1)),
             new Step("k4", "BK3", () => Book("BK3", 2)),
+            // Ek 4 · E3 adım 0b: K4 (tasarımın 13. günü; kayıplar gerçek baskında)
+            new Step("k4", "K4t", K4t),
 
             new Step("k6", "S1", S1),
             new Step("k6", "S2", S2),
@@ -117,17 +328,36 @@ namespace Corrigible.Desk.EditorTools
             new Step("k6", "S8", S8),
             new Step("k6", "K9a", K9a),
             new Step("k6", "K9b", K9b),
+            new Step("k6", "KLS1", KLS1),
             new Step("k6", "FR1", () => FinalReport("FR1", "silme")),
             new Step("k6", "FR2", () => FinalReport("FR2", "dagilma")),
+            // Ek 4 · E3 adım 0b: K6 (V.014 fişi, yalnız sunum), gerçek fişin bilgi karesi (S6r), FIN (uzun harekât; FR3s SİCİL sayfası)
+            new Step("k6", "S6t", S6t),
+            new Step("k6", "S6r", S6r),
+            new Step("k6", "FR3", FR3, timeout: 240f),
+            // Ek 4 · E4 adım 0b: K9 (13. gün, dolap açık, MENÜYE DÖN kapağı kalkık; ses tercihleri sabit), KLS (FR3'ün komutlarıyla 7/12, mühürlü
+            // tık, teleks, etiket) ve son şalterin bilgi kareleri (KLSa 12/12 çekilebilir, KLSp ödül bekliyor)
+            new Step("k6", "K9t", K9t),
+            new Step("k6", "KLSt", KLSt, timeout: 120f),
+            new Step("k6", "KLSa", KLSa, timeout: 150f),
+            new Step("k6", "KLSp", KLSp, timeout: 150f),
 
             new Step("k8", "D1", D1),
             new Step("k8", "D2", D2),
+            new Step("k8", "D3", D3),
+            new Step("k8", "D4", D4),
             new Step("k8", "A1", () => Admission("A1", "group")),
             new Step("k8", "A2", () => Admission("A2", "group_full")),
             new Step("k8", "A3", () => Admission("A3", "group_stamped")),
             new Step("k8", "A7", A7),
             new Step("k8", "AR1", () => ReadPaper("AR1", "group", AdmissionPaper.Candidate, 0)),
             new Step("k8", "AR2", () => ReadPaper("AR2", "group_full", AdmissionPaper.GroupSlip, 0)),
+            new Step("k8", "AR3", () => ReadCard("AR3", 0)),
+            new Step("k8", "ER1", () => ER1("ER1")),
+            // Ek 4 · E3 adım 0b: K8A (canlı ilk grup), K8R (13. gün, kabul satırı seçili) ve ER1'in kopyası (kapalı satırın stili)
+            new Step("k8", "A1t", A1t),
+            new Step("k8", "ER2", ER2),
+            new Step("k8", "ER1k", () => ER1("ER1k")),
 
             new Step("hover", "H1", H1, timeout: 420f),
 
@@ -145,6 +375,11 @@ namespace Corrigible.Desk.EditorTools
             new Step("raid", "O1", O1),
             new Step("raid", "Z11", Z11),
             new Step("raid", "O2", O2),
+            // Ek 4 · E3 adım 0b: OP'nin verisi (iki baskın arası kapanış, ikincide yaralı)
+            new Step("raid", "O1t", O1t),
+            // Ek 4 · E2 adım 6c: rehber açıkken ilk baskın odası (baskın kipindeki not ve işaretçi; yalnız yan etki denetimi, kartı yok).
+            // Rehber açık kalır (kare sonrası durdurulur): raid oturumunun en sonunda
+            new Step("raid", "Z1r", Z1r),
         };
 
         /// <summary>Oturumlar ve adımları.</summary>
@@ -155,12 +390,29 @@ namespace Corrigible.Desk.EditorTools
 
         static Runner current;
 
+        /// <summary>Bu koşu kanıt köküne yazabilir mi (<see cref="Start"/>'ın <c>allowEvidence</c>'ı; koşu bitince ve etki alanı yeniden yüklenince false).</summary>
+        static bool allowEvidenceRun;
+
+        /// <summary>
+        /// Yazma anı koruması (Ek 4 · E3 adım 0a): yol bir kanıt kökündeyse (<see cref="Rev6Paths.IsEvidence"/>) ve koşu buna açıkça izin
+        /// almadıysa true; yazılmaz, adım düşer.
+        /// </summary>
+        static bool EvidenceBlocked(string path) => !allowEvidenceRun && Rev6Paths.IsEvidence(path);
+
         /// <summary>
         /// Koşuyu başlatır ve hemen döner: <paramref name="session"/> (<see cref="Sessions"/>), <paramref name="lang"/> <c>tr</c> ya da <c>en</c>,
         /// <paramref name="only"/> virgülle ayrılmış kimlikler (boşsa oturumun hepsi). Çalışan koşu varsa reddeder.
+        /// <para>
+        /// Sert koruma (Ek 4 · E3 adım 0a; E2 §10'un kazası): çıktı klasörü (<see cref="OutDir"/>) bir kanıt kökündeyse
+        /// (<see cref="Rev6Paths.IsEvidence"/>: Revizyon 3 kökleri, <c>Docs/UI_Rev6/uygulama_kareleri</c>, <c>Docs/UI_Rev5</c>) koşu
+        /// <paramref name="allowEvidence"/> açıkça verilmeden başlamaz. Yalıtımsız çağrının çıktısı Rev3 kanıtıdır; denetim Play
+        /// denetiminden önce koşar. Aynı denetim yazma anında da yapılır (<see cref="Capture"/>, gri kareler, dil ölçümleri, kâğıt dikdörtgenleri).
+        /// </para>
         /// </summary>
-        public static string Start(string session, string lang, string only = null)
+        public static string Start(string session, string lang, string only = null, bool allowEvidence = false)
         {
+            if (Rev6Paths.IsEvidence(OutDir) && !allowEvidence)
+                return "reddedildi: çıktı kanıt kökünde (" + OutDir + "); yalıtım (Isolate) ya da açık allowEvidence gerekir";
             if (!EditorApplication.isPlaying) return "Play gerekli";
             if (current != null) return "koşu sürüyor: " + current.Label;
             if (string.IsNullOrEmpty(SessionState.GetString(StorageKey, ""))) return "TestStorage ayarlı değil (SessionState \"" + StorageKey + "\"): oyuncunun kaydı korunamaz, koşu başlamadı";
@@ -174,6 +426,7 @@ namespace Corrigible.Desk.EditorTools
             if (!active.IsValid() || active.name != needed) return "sahne: " + needed + " gerekli, açık: " + active.name;
             Directory.CreateDirectory(OutDir);
             Directory.CreateDirectory(Path.GetDirectoryName(StatusPath));
+            allowEvidenceRun = allowEvidence;
             current = new Runner(session, english, steps);
             EditorApplication.update += Tick;
             return "başladı · " + current.Label + " · " + steps.Count + " adım · " + StatusPath;
@@ -236,6 +489,10 @@ namespace Corrigible.Desk.EditorTools
             readonly List<string> shots = new List<string>();
             readonly List<string> notes = new List<string>();
             readonly DeskLang bootLang;
+            /// <summary>Rehber tercihlerinin koşu başındaki hâli; her adımdan sonra ve koşu sonunda geri yüklenir.</summary>
+            readonly TutorialPrefsScope prefs = new TutorialPrefsScope();
+            /// <summary>Ses ve dil tercihlerinin koşu başındaki hâli; sabitleyen adımdan sonra ve koşu sonunda geri yüklenir.</summary>
+            readonly AudioPrefsScope audio = new AudioPrefsScope();
             bool finished;
             string finishReason;
 
@@ -254,6 +511,8 @@ namespace Corrigible.Desk.EditorTools
                 runStart = Time.realtimeSinceStartup;
                 SiginakTextScan.BeginLiveAll();
                 Line($"# Rev3CaptureSet · {Label} · {DateTime.Now:yyyy-MM-dd HH:mm} · {steps.Count} adım · tohum {Seed} · depo {SaveStore.StorageDirectory}");
+                Line("# rehber tercihleri (önce): " + prefs.Before);
+                if (steps.Any(s => s.PinAudio)) Line("# ses ve dil tercihleri (önce): " + audio.Before);
             }
 
             public void Line(string s)
@@ -289,6 +548,9 @@ namespace Corrigible.Desk.EditorTools
                 if (index >= steps.Count) { Finish("bitti"); return; }
                 notes.Clear();
                 try { ClearTelexStrip(); } catch (Exception e) { Note("teleks şeridi: " + e.Message); }
+                try { prefs.Apply(steps[index].Prefs); } catch (Exception e) { Note("rehber tercihleri: " + e.Message); }
+                if (steps[index].PinAudio)
+                    try { audio.Apply(); Note(steps[index].Id + " ses: " + AudioPrefsScope.Describe()); } catch (Exception e) { Note("ses tercihleri: " + e.Message); }
                 stepStart = Time.realtimeSinceStartup;
                 pump = new Pump(steps[index].Body());
             }
@@ -296,6 +558,11 @@ namespace Corrigible.Desk.EditorTools
             void Complete(Exception failure)
             {
                 var step = steps[index];
+                // Adımın finally'si: tercihler adım nasıl biterse bitsin geri döner
+                if (step.Prefs != TutorialPrefsScope.Mode.Keep)
+                    try { prefs.Restore(); } catch (Exception e) { Note("rehber tercihleri geri yüklenemedi: " + e.Message); }
+                if (step.PinAudio)
+                    try { audio.Restore(); } catch (Exception e) { Note("ses tercihleri geri yüklenemedi: " + e.Message); }
                 float took = Time.realtimeSinceStartup - stepStart;
                 string detail = notes.Count > 0 ? string.Join(" ; ", notes) : "";
                 if (failure == null) { ok++; Line($"OK   {step.Id,-6} {Suffix} {took,6:0.0}s {detail}"); }
@@ -318,10 +585,25 @@ namespace Corrigible.Desk.EditorTools
                 string gray = "", merged = "", restored = "";
                 try { SiginakTextScan.EndLiveAll(); } catch (Exception e) { Debug.LogWarning(e); }
                 try { if (!english) gray = WriteGray(shots) + " gri · "; } catch (Exception e) { gray = "gri hatası: " + e.Message + " · "; }
-                try { merged = SiginakTextScan.WriteLiveAll(); } catch (Exception e) { merged = "ölçüm birleştirme hatası: " + e.Message; }
+                try { merged = SiginakTextScan.WriteLiveAll(allowEvidenceRun); } catch (Exception e) { merged = "ölçüm birleştirme hatası: " + e.Message; }
                 try { RestoreEnvironment(startLang); restored = "dil " + startLang; } catch (Exception e) { restored = "geri yükleme hatası: " + e.Message; }
+                try
+                {
+                    prefs.Restore();
+                    string after = TutorialPrefsScope.Describe();
+                    Line("# rehber tercihleri (sonra): " + after + " · " + (after == prefs.Before ? "aynı" : "FARKLI"));
+                }
+                catch (Exception e) { Line("# rehber tercihleri geri yüklenemedi: " + e.Message); }
+                if (audio.Applied)
+                    try
+                    {
+                        audio.Restore();
+                        string after = AudioPrefsScope.Describe();
+                        Line("# ses ve dil tercihleri (sonra): " + after + " · " + (after == audio.Before ? "aynı" : "FARKLI"));
+                    }
+                    catch (Exception e) { Line("# ses ve dil tercihleri geri yüklenemedi: " + e.Message); }
                 Line($"{(reason == "bitti" ? "bitti" : "bitti (" + reason + ")")} · ok={ok} fail={fail} · {Time.realtimeSinceStartup - runStart:0}s · {gray}{merged} · {restored}");
-                if (current == this) current = null;
+                if (current == this) { current = null; allowEvidenceRun = false; }
             }
         }
 
@@ -374,11 +656,12 @@ namespace Corrigible.Desk.EditorTools
             return string.Join("/", parts);
         }
 
-        /// <summary>Teleks şeridindeki bekleyen satırları atar (DEFECTS §5.11): önceki durumun satırı bu durumun ölçümüne ve görüntüsüne düşmesin.</summary>
+        /// <summary>Teleks şeridini durultur (Rev6 Aşama 3: şerit kalıcı, son satırı gösterir; silinmez): bekleyen satır hemen,
+        /// kayma animasyonu bitmiş hâliyle görünür.</summary>
         static void ClearTelexStrip()
         {
             var strip = Get<TelexStrip>(Any<TelexFeed>(), "strip");
-            if (strip != null) strip.Clear();
+            if (strip != null) strip.Settle();
         }
 
         /// <summary>Teleks yazıcısı en yeni satırı basıp bitirene dek bekler (harf harf basım, <c>Teleprinter.TypedChars</c>); yarım satır görüntüye düşmesin.</summary>
@@ -402,6 +685,17 @@ namespace Corrigible.Desk.EditorTools
                 if (p != null && p.GetIndexParameters().Length == 0) return p.GetValue(owner) is T pv ? pv : default;
             }
             return default;
+        }
+
+        /// <summary>Özel alanı yazar (yalnız kare anını tutmak için; Ek 4 · E2 8a, <see cref="M3dShot"/>).</summary>
+        static void Set(object owner, string name, object value)
+        {
+            for (var type = owner.GetType(); type != null; type = type.BaseType)
+            {
+                var f = type.GetField(name, Members);
+                if (f != null) { f.SetValue(owner, value); return; }
+            }
+            throw new MissingFieldException(owner.GetType().Name, name);
         }
 
         static object Call(object owner, string method, params object[] args)
@@ -494,13 +788,49 @@ namespace Corrigible.Desk.EditorTools
                 if (tag != null && tag.Owner != null) tag.Hide(tag.Owner);
         }
 
+        /// <summary>
+        /// Ek 4 · E4 adım 0a (test_arac §2.1): imlecin park yeri, ekranın dışı. GraphicRaycaster ve PhysicsRaycaster ekran dikdörtgeni dışını
+        /// atar: hiçbir yüzey üzerine gelme almaz, <c>HoverTag</c>'ın imleç izleyen yerleşimi (HoverTag.cs Place) da bayat fareyi okumaz.
+        /// </summary>
+        public static readonly Vector2 ParkedMouse = new Vector2(-4000f, -4000f);
+
+        /// <summary>Fareyi ekran dışına koyar (yalnız Play'de; Edit'te ve fare yokken hiçbir şey yapmaz). Bayat editör imleci E3 12c'de K23'te
+        /// etiket açmıştı; PROMPT §3.1: "imleç gizli, hover etiketleri yalnız hover gösteren kartlarda".</summary>
+        static void ParkMouse()
+        {
+            var m = UnityEngine.InputSystem.Mouse.current;
+            if (m == null || !Application.isPlaying) return;
+            UnityEngine.InputSystem.LowLevel.InputState.Change(m.position, ParkedMouse);
+        }
+
+        /// <summary>Görünür kalan etiket (gizlenemeyen, sahibi olmayan kâğıt): yolu ve sahibi; yoksa null.</summary>
+        static string VisibleHoverOwner()
+        {
+            foreach (var tag in Object.FindObjectsByType<HoverTag>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if (tag != null && tag.Visible) return PathOf(tag.transform) + (tag.Owner is Object o && o != null ? " (" + o.name + ")" : "");
+            return null;
+        }
+
         // ---------------------------------------------------------------- ölçüm ve görüntü
 
         static string ShotName(string id) => "A10_" + id + "_" + Cur.Suffix + ".png";
 
-        /// <summary>Bir durumun taraması ve görüntüsü. Biri atarsa öteki yine çalışır; hatalar adımı FAIL yapar.</summary>
-        static void Capture(string id, bool shot = true, Func<TMPro.TMP_Text, bool> only = null, Camera camera = null)
+        /// <summary>
+        /// Bir durumun taraması ve görüntüsü. Biri atarsa öteki yine çalışır; hatalar adımı FAIL yapar.
+        /// <para>Ek 4 · E4 adım 0a: <paramref name="keepHover"/> false ise (varsayılan) önce imleç ekran dışına (<see cref="ParkMouse"/>) ve
+        /// bütün etiketler kapanır (<see cref="HideAllHover"/>); yine görünen etiket nota UYARI olarak düşer. Etiketi bilerek açan adımlar
+        /// (M2, MS, K3a, K4m, K4n, A7, H1, Z9, KLSt; ForceTag ve Sweep yalnız tarar) <c>keepHover</c>'ı true verir. Kimlik listesi yerine
+        /// parametre: adım adı değişince koruma sessizce kaybolmaz (<c>Rev6Ek4BaseTests.Capture_ParksMouse_UnlessKeepHover</c> kaynağı tarar).</para>
+        /// </summary>
+        static void Capture(string id, bool shot = true, Func<TMPro.TMP_Text, bool> only = null, Camera camera = null, bool keepHover = false)
         {
+            if (!keepHover)
+            {
+                ParkMouse();
+                HideAllHover();
+                string stray = VisibleHoverOwner();
+                if (stray != null) Cur.Note(id + ": UYARI görünür etiket " + stray);
+            }
             string scan = null, file = null;
             Exception first = null;
             try { scan = SiginakTextScan.ScanLiveAll(camera != null ? camera : CurrentCamera(), id, only); }
@@ -510,6 +840,7 @@ namespace Corrigible.Desk.EditorTools
                 try
                 {
                     string path = Path.Combine(OutDir, ShotName(id));
+                    if (EvidenceBlocked(path)) throw new InvalidOperationException("kanıt koruması: " + path + " yazılmadı");
                     file = CorrigibleDebug.Capture(path);
                     Cur.Shot(path);
                 }
@@ -522,9 +853,69 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>Oda kamerasıyla (Overlay'siz) görüntü: raf ve K5a gibi Overlay dışı kareler için (<see cref="SiginakCapture.Render"/>; rig'in pozu geri alınır).</summary>
         static void RenderRoom(string id, string pose)
         {
+            if (EvidenceBlocked(SiginakCapture.OutDir)) throw new InvalidOperationException("kanıt koruması: " + SiginakCapture.OutDir + " yazılmadı");
             string path = SiginakCapture.Render(pose, ShotName(id));
             Cur.Shot(Path.Combine(OutDir, ShotName(id)));
             Cur.Note(id + " oda görüntüsü: " + path);
+        }
+
+        // ---------------------------------------------------------------- kâğıt dikdörtgenleri (Ek 4 · E3 adım 0a, K11)
+
+        /// <summary>Kâğıt dikdörtgenleri dosyasının adı (karenin yanında): <c>A10_&lt;adım&gt;_&lt;TR|EN&gt;_kagitlar.json</c>.</summary>
+        public static string PapersName(string id, string suffix) => "A10_" + id + "_" + suffix + "_kagitlar.json";
+
+        /// <summary>Görüntü alanı noktası (0–1, sol alt köken) → kare pikseli (1920 × 1080, sol üst köken, y aşağı). Kare
+        /// (<see cref="CorrigibleDebug.Capture"/>) 1920 × 1080 çizilir; editörün <c>Screen.width</c>'i Game görünümünün penceresidir, kullanılmaz.</summary>
+        static Vector2 ToFrame(Vector2 viewport) => new Vector2(viewport.x * 1920f, (1f - viewport.y) * 1080f);
+
+        /// <summary>RectTransform'un kare pikselindeki köşeleri (<c>GetWorldCorners</c> sırası: sol alt, sol üst, sağ üst, sağ alt).
+        /// Overlay tuvalde dünya köşeleri tuvalin piksel alanındadır (<c>pixelRect</c>); kameralı ya da dünya tuvalinde kamerayla izdüşürülür.</summary>
+        static Vector2[] ScreenCorners(RectTransform rt)
+        {
+            var world = new Vector3[4];
+            rt.GetWorldCorners(world);
+            var canvas = rt.GetComponentInParent<Canvas>();
+            canvas = canvas != null ? canvas.rootCanvas : null;
+            if (canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay)
+            {
+                var area = canvas != null ? canvas.pixelRect : new Rect(0, 0, Screen.width, Screen.height);
+                return world.Select(p => ToFrame(new Vector2((p.x - area.x) / Mathf.Max(1, area.width), (p.y - area.y) / Mathf.Max(1, area.height)))).ToArray();
+            }
+            var cam = canvas.worldCamera != null ? canvas.worldCamera : CurrentCamera();
+            return world.Select(p => ToFrame(cam.WorldToViewportPoint(p))).ToArray();
+        }
+
+        /// <summary>Dünyadaki dikdörtgen kâğıdın (merkezi kökte, x sağa, y yukarı; metre) kare pikselindeki köşeleri, aynı sırayla.</summary>
+        static Vector2[] QuadCorners(Transform t, float widthM, float heightM)
+        {
+            var cam = CurrentCamera();
+            float x = widthM / 2, y = heightM / 2;
+            return new[] { new Vector3(-x, -y), new Vector3(-x, y), new Vector3(x, y), new Vector3(x, -y) }
+                .Select(p => ToFrame(cam.WorldToViewportPoint(t.TransformPoint(p)))).ToArray();
+        }
+
+        /// <summary>yazi_olc'un <c>--kagitlar</c> biçimi: merkez, boyut (üst ve sol kenarın boyu), <c>aciDerece</c> tuval yönünde (y aşağı,
+        /// + saat yönü; Unity'nin +z dönüşü eksi). Köşeler <see cref="ScreenCorners"/> sırasıyla.</summary>
+        static string PaperJson(string name, Vector2[] c)
+        {
+            var centre = (c[0] + c[1] + c[2] + c[3]) / 4f;
+            var top = c[2] - c[1];
+            float w = top.magnitude, h = (c[0] - c[1]).magnitude;
+            float angle = Mathf.Atan2(top.y, top.x) * Mathf.Rad2Deg;
+            string F(float v, string f) => v.ToString(f, System.Globalization.CultureInfo.InvariantCulture);
+            return "{\"ad\":\"" + name + "\",\"merkez\":[" + F(centre.x, "0.0") + "," + F(centre.y, "0.0") + "],\"boyut\":[" + F(w, "0.0") + "," + F(h, "0.0") +
+                   "],\"aciDerece\":" + F(angle, "0.00") + "}";
+        }
+
+        /// <summary>Adımın kâğıt dikdörtgenlerini karenin yanına yazar (kare zinciri <c>&lt;kart&gt;_kagitlar.json</c> olarak kopyalar).</summary>
+        static void WritePapers(string id, params (string name, Vector2[] corners)[] papers)
+        {
+            string path = Path.Combine(OutDir, PapersName(id, Cur.Suffix));
+            if (EvidenceBlocked(path)) throw new InvalidOperationException("kanıt koruması: " + path + " yazılmadı");
+            var rows = papers.Where(p => p.corners != null && p.corners.Length == 4).Select(p => PaperJson(p.name, p.corners)).ToList();
+            if (rows.Count == 0) throw new InvalidOperationException(id + ": kâğıt dikdörtgeni yok");
+            File.WriteAllText(path, "[" + string.Join(",\n ", rows) + "]\n");
+            Cur.Note(id + " kâğıtlar: " + string.Join(" ; ", rows));
         }
 
         static string WriteGray(List<string> shots)
@@ -532,6 +923,7 @@ namespace Corrigible.Desk.EditorTools
             int n = 0;
             foreach (var path in shots.Where(File.Exists).Distinct())
             {
+                if (EvidenceBlocked(path)) continue;
                 var tex = new Texture2D(2, 2, TextureFormat.RGB24, false);
                 try
                 {
@@ -599,6 +991,7 @@ namespace Corrigible.Desk.EditorTools
             yield return PrinterDone();
             yield return Frames(3);
             PhysicsOff();
+            ParkMouse();
         }
 
         static IEnumerator LoadDesk(GameLaunch.Mode mode)
@@ -614,6 +1007,7 @@ namespace Corrigible.Desk.EditorTools
             if (mode == GameLaunch.Mode.None) yield return WaitFor(() => Briefing != null && Briefing.Busy, 6, "açılış başlamadı");
             else yield return WaitFor(() => GameLaunch.Pending == GameLaunch.Mode.None, 3, "kayıttan devam alınmadı");
             PhysicsOff();
+            ParkMouse();
         }
 
         /// <summary>V.(n+1) kapıda/masada: <c>AdmissionFixtures</c> tarifi (panonun açılış komutları + kapanışlar).</summary>
@@ -622,6 +1016,40 @@ namespace Corrigible.Desk.EditorTools
             var sim = AdmissionFixtures.NewSimulation(Seed);
             AdmissionFixtures.CloseTo(sim, day);
             if (exact && sim.S.Day != day) throw new InvalidOperationException($"fikstür {day}. güne varmadı (gün {sim.S.Day}: kapanış reddedildi)");
+            return sim;
+        }
+
+        /// <summary>
+        /// K1 fikstürü (Ek 4 · E2 adım 0b): <see cref="FixtureAt"/> gibi gerçek kapanışlar, ama karar bekleyen olay kapanışı durdurursa
+        /// (<see cref="Simulation.PrintShift"/> reddeder; tohum 79'da 7. günde) olay tutanağı güvenli seçenekle (yoksa ilk açık seçenekle)
+        /// karara bağlanır (<c>event_decide</c>; kayda girer). Hedef günde de bekleyen olay kalmaz: tasarımın K1'inde şalter hazırda.
+        /// Hedef günde kapıda bekleyen aday grubu gerçek komutla geri çevrilir (<see cref="Simulation.PassCandidates"/>,
+        /// <c>candidate_pass</c>; ceza yok): tasarımın K1'inde kapıda dikkat yok (üç mücevher sönük), bekleyen aday ise kapı lambasını
+        /// (<c>DoorProp.lampLight</c>, amber nokta ışık, menzil 3,5 m) yakar ve dolap kapağıyla tavanı ısıtırdı (Ek 4 · E2 adım 0, düzeltme 1).
+        /// Varamazsa vardığı gün döner (veri). Kararlar nota yazılır.
+        /// </summary>
+        static Simulation FixtureDecided(int day, string id)
+        {
+            var sim = AdmissionFixtures.NewSimulation(Seed);
+            var decided = new List<string>();
+            for (int guard = 0; guard < 64; guard++)
+            {
+                if (sim.PendingShelterEvent != null)
+                {
+                    var options = sim.ShelterEventOptions();
+                    var pick = options.FirstOrDefault(o => o.Safe && o.Open) ?? options.FirstOrDefault(o => o.Open);
+                    string kind = sim.PendingShelterEvent.Kind;
+                    if (pick == null || !sim.DecideShelterEvent(pick.Id).Ok) break;
+                    decided.Add("g" + sim.S.Day + " " + kind + "→" + pick.Id);
+                }
+                if (sim.S.Day >= day || !sim.PrintShift().Ok || !sim.FileShift(sim.Board.ReceiptId).Ok) break;
+            }
+            int waiting = sim.Admission?.Group.Count ?? 0;
+            bool passed = waiting > 0 && sim.PassCandidates().Ok;
+            Cur?.Note(id + " fikstürü: gün " + sim.S.Day + " (V." + (sim.S.Day + 1).ToString("000") + ")" +
+                      (decided.Count > 0 ? " · olay kararları " + string.Join(", ", decided) : "") +
+                      (sim.PendingShelterEvent != null ? " · BEKLEYEN OLAY" : "") +
+                      (waiting == 0 ? " · kapı boş" : passed ? " · kapıdaki " + waiting + " aday geri çevrildi" : " · kapıda " + waiting + " aday (geri çevrilemedi)"));
             return sim;
         }
 
@@ -645,6 +1073,7 @@ namespace Corrigible.Desk.EditorTools
             yield return PrinterDone();
             yield return Frames(3);
             PhysicsOff();
+            ParkMouse();
         }
 
         static IEnumerator ToPose(SiginakPose pose, float settle = 0.5f)
@@ -681,13 +1110,14 @@ namespace Corrigible.Desk.EditorTools
             if (ray != null && ray.enabled) { ray.enabled = false; disabledRaycaster = ray; }
         }
 
-        static IEnumerator CamMenu(string anchorField, string fovField)
+        /// <summary>Menü kamerasını bir poza oturtur (Rev6: çapa, dikey FOV ve lens kaydırması EntranceController'ın MenuPose alanında).</summary>
+        static IEnumerator CamMenu(string poseField)
         {
             var ctrl = Entrance;
             var cam = Get<EntranceCamera>(ctrl, "cam");
-            var anchor = Get<Transform>(ctrl, anchorField);
-            if (cam == null || anchor == null) throw new InvalidOperationException("çapa yok: " + anchorField);
-            cam.Go(anchor, Get<float>(ctrl, fovField), 0);
+            var pose = Get<MenuPose>(ctrl, poseField);
+            if (cam == null || pose.anchor == null) throw new InvalidOperationException("çapa yok: " + poseField);
+            cam.Go(pose, 0);
             yield return Frames(2);
         }
 
@@ -696,7 +1126,7 @@ namespace Corrigible.Desk.EditorTools
             if (Cur.BootLang != DeskLang.En)
                 throw new InvalidOperationException("Temiz EN açılış için Play'den önce PlayerPrefs corrigible.language=en olmalı (şimdi " + Cur.BootLang + ")");
             yield return MenuReady();
-            yield return CamMenu("overview", "overviewFieldOfView");
+            yield return CamMenu("overview");
             Capture("B1");
         }
 
@@ -704,8 +1134,9 @@ namespace Corrigible.Desk.EditorTools
         {
             yield return MenuReady();
             Clock.HideCard();
-            yield return CamMenu("overview", "overviewFieldOfView");
+            yield return CamMenu("overview");
             yield return Wait(0.3f);
+            yield return MenuSettled("M0a");
             Capture("M0a");
         }
 
@@ -713,8 +1144,11 @@ namespace Corrigible.Desk.EditorTools
         {
             yield return MenuReady();
             Clock.ShowCard(13, 3, 12);
-            yield return CamMenu("overview", "overviewFieldOfView");
+            yield return CamMenu("overview");
+            // Eskiden yalnız 0,3 s beklenirdi: kepenk 0,35 s'de kalkar (menu.rev6.shutterS), kare onu yarıda ve her koşuda başka
+            // yerde yakalıyordu (E1 adım 6: iki çekim arasında kart rafında 2149 piksel)
             yield return Wait(0.3f);
+            yield return MenuSettled("M0b");
             Capture("M0b");
         }
 
@@ -736,9 +1170,16 @@ namespace Corrigible.Desk.EditorTools
         {
             yield return MenuReady();
             Clock.ShowCard(13, 3, 12);
-            yield return CamMenu("clockPose", "clockFieldOfView");
-            yield return Wait(0.3f);
-            Capture("M2");
+            yield return CamMenu("clockPose");
+            // Rev6 M2: kartın üzerine gelinir: kart 45 mm kalkar, kâğıt etiket kartın solunda
+            var card = Get<DeskTarget>(Clock, "cardTarget");
+            card.OnPointerEnter(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current));
+            yield return Wait(0.6f);
+            var cardTag = TagOf(card);
+            yield return WaitFor(() => cardTag != null && cardTag.Visible && cardTag.Owner == (IHoverSource)card, 2, "DEVAM etiketi açılmadı");
+            yield return MenuSettled("M2");
+            Capture("M2", keepHover: true);
+            card.OnPointerExit(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current));
         }
 
         static IEnumerator M2c()
@@ -746,7 +1187,7 @@ namespace Corrigible.Desk.EditorTools
             yield return MenuReady();
             var clock = Clock;
             clock.ShowCard(13, 3, 12);
-            yield return CamMenu("clockPose", "clockFieldOfView");
+            yield return CamMenu("clockPose");
             if (!clock.Armed) Call(clock, "Stack");
             if (!clock.Armed) throw new InvalidOperationException("yeni harekât kurulmadı");
             yield return Wait(0.3f);
@@ -759,40 +1200,223 @@ namespace Corrigible.Desk.EditorTools
         {
             yield return MenuReady();
             var sw = Get<ShiftSwitch>(Entrance, "mainSwitch");
-            if (sw == null) throw new InvalidOperationException("son şalter yok");
-            yield return CamMenu("switchPose", "switchFieldOfView");
-            sw.Press();
-            yield return WaitFor(() => !sw.Moving, 3, "kapak açılmadı");
+            if (sw == null) throw new InvalidOperationException("ÇIKIŞ yok");
+            sw.Press();   // 1. adım: sarı dil kalkar, kamera MS pozuna gider (EntranceController.SwitchArmed)
+            yield return WaitFor(() => !sw.Moving, 3, "dil kalkmadı");
             yield return Wait(0.6f);
-            Capture("MS");
-            yield return Sweep("MS_kapak");
+            // Rev6 MS: ÇIKIŞ'ın üzerine gelinir (M2'deki kart gibi), üç satırlı etiket kolun sağında. Eskiden burada ForceTag vardı: etiketi
+            // açıp yazılarını ölçüyor, ama finally'de kare çekilmeden kapatıyordu; MS karesinde etiket hiç yoktu (Ek 4 · E1 adım 6)
+            var exit = sw.Target;
+            var exitTag = TagOf(exit);
+            exit.OnPointerEnter(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current));
+            yield return WaitFor(() => exitTag != null && exitTag.Visible && exitTag.Owner == (IHoverSource)exit, 2, "ÇIKIŞ etiketi açılmadı");
+            yield return Frames(2);
+            yield return MenuSettled("MS");
+            Capture("MS", keepHover: true);
+            exit.OnPointerExit(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current));
+            yield return Sweep("MS_dil");
             sw.Cancel();
             yield return WaitFor(() => !sw.Moving, 3, "kapak kapanmadı");
-            yield return CamMenu("overview", "overviewFieldOfView");
+            yield return CamMenu("overview");
         }
 
-        /// <summary>Kart delgisi, sonra kapı ve siyah tutuş; metin beklenmez, görüntü kart delinirken alınır. Son adım: sahne DeskGame'e geçer.</summary>
+        /// <summary>
+        /// Menüde hareket eden her şey durana dek bekler; aynı adım her koşuda bayt bayt aynı kareyi versin (Ek 4 · E1 adım 8): kamera
+        /// geçişi ve Rev6Son karışımı, puantaj saatinin DEVAM kepengi, kartın kalkışı, kıskaç, kart eğimi, damga ve yeni damga satırı,
+        /// ÇIKIŞ'ın dili ve kolu. Parçalar MoveTowards ile hedefe tam varır; bekleme bu eşitliği arar (süreyle değil).
+        /// </summary>
+        static IEnumerator MenuSettled(string what)
+        {
+            var ctrl = Entrance;
+            var cam = Get<EntranceCamera>(ctrl, "cam");
+            var son = Get<Rev6SonDriver>(cam, "son");
+            var clock = Clock;
+            var sw = Get<ShiftSwitch>(ctrl, "mainSwitch");
+            yield return WaitFor(() => (cam == null || !cam.Moving) && (son == null || !Get<bool>(son, "blending")) && ClockSettled(clock) &&
+                                       (sw == null || !sw.Moving), 3, what + ": menü durulmadı");
+        }
+
+        /// <summary>Puantaj saatinin bütün animasyonları hedefinde mi (TimeClock.Update'in MoveTowards'ları ve damga).</summary>
+        static bool ClockSettled(TimeClock clock)
+        {
+            if (clock == null) return true;
+            if (clock.Punching || Get<TMPro.TMP_Text>(clock, "newRow") != null) return false;
+            bool armed = clock.Armed;
+            bool lifted = Get<bool>(clock, "cardHovered") && clock.HasCard;
+            return Get<float>(clock, "shutterK") == Get<float>(clock, "shutterGoal") &&
+                   Get<float>(clock, "hoverK") == (lifted ? 1f : 0f) &&
+                   Get<float>(clock, "tilt") == (armed ? 1f : 0f) &&
+                   Get<float>(clock, "clipAngle") == (armed ? Get<float>(clock, "clipOpenDeg") : 0f);
+        }
+
+        /// <summary>
+        /// M3 (Rev6; Ek 4 E1 adım 7, K36): menü DEVAM pozuna denetleyicinin kendi yolundan gider (ShowClock; kamera çekicinin doğrudan
+        /// geçişi denetleyiciye "M2'de" dedirtmez), kart orada saate basılır; kamera damgada cameraS'de (0,4 s) M0'a döner. Üç kare: tıktan
+        /// hemen önceki an (M3-1: M2 kadrajı, kart rafta; tasarımın 1. paneli "0,0 s" kartı rafta ve kesik okla gösterir, 8d tur 17),
+        /// lambalar sönmüş ve başlık lekesi yarıda (M3b = M3-2, damgadan 0,6 s: M0 kadrajı), kararmanın sonu ve hayalet başlık
+        /// (M3c = M3-3: örtü tam kapandığı ilk kare, damgadan fadeAtS + blackS = 0,95 s). Dördüncü kare (M3d = M3-4, Ek 4 · E2 adım 0b)
+        /// DeskGame'in kısa dönüşünde (<see cref="M3dShot"/>): bunun için damgadan önce fikstür kaydı yazılır (kayıtsız KAYITTAN DEVAM
+        /// "Kayıt açılamadı" der ve tam açılışı oynatır; menü kaydı yalnız açılışta okur, menü hazır olduktan sonra yazılan kayıt M3-1…3'ü
+        /// değiştirmez). Kayıttan sonraki dört kare <see cref="Guarded"/> içinde koşar; hangisi düşerse düşsün menü yeniden yüklenir ve kayıt
+        /// silinir (<see cref="DropFixtureSave"/>).
+        /// </summary>
         static IEnumerator M3()
         {
             yield return MenuReady();
+            // M3d'nin kaydı: menü kaydı yalnız Start'ta okur (EntranceController.Start), M3-1…3'ün ekranı değişmez. Fikstür (13 kapanış)
+            // damgadan hemen önce hesaplanınca çöp toplayıcı damgadan sonraki bir kareyi uzatıyor, M3b 0,6 s yerine ≈ 1 s'de çekiliyordu
+            // (Ek 4 · E2 adım 0): kayıt bu yüzden kareden önce yazılır, çöp toplanır ve menü birkaç kare dinlenir.
+            WriteFixtureSave(FixtureDecided(13, "M3d"));
+            // Kayıttan sonraki her şey kendi pompasında koşar: M3, M3b, M3c ya da M3d hangisi düşerse düşsün menü yeniden yüklenir ve kayıt
+            // silinir (iterator'ın finally'si yield edemez; Ek 4 · E2 adım 0, düzeltme 4). Hata temizlikten sonra atılır.
+            Exception failure = null;
+            yield return Guarded(M3Shots(), e => failure = e);
+            yield return DropFixtureSave();
+            if (failure != null) throw failure;
+        }
+
+        /// <summary><see cref="M3"/>'ün kareleri (kayıt yazıldıktan sonra): M3, M3b, M3c ve M3d.</summary>
+        static IEnumerator M3Shots()
+        {
+            GC.Collect();
+            yield return Frames(3);
             var clock = Clock;
             var ctrl = Entrance;
             clock.ShowCard(13, 3, 12);
-            yield return CamMenu("clockPose", "clockFieldOfView");
-            Call(ctrl, "Enter", GameLaunch.Mode.Continue);
-            yield return WaitFor(() => clock.Punching, 3, "delgi başlamadı");
-            yield return Wait(0.70f);   // kaldırma 0,12 + taşıma 0,40 + itme 0,14 s: kart yuvada (TimeClock.PunchRoutine)
+            var cam = Get<EntranceCamera>(ctrl, "cam");
+            Call(ctrl, "ShowClock");
+            yield return WaitFor(() => !cam.Moving, 2, "M2'ye varılmadı");
+            yield return Frames(2);
+            yield return MenuSettled("M3");
             Capture("M3");
-            // Sahne geçişi başlamadan koşu sonlanır: yükleme sonrası EntranceController yok olur
-            yield return Wait(0.5f);
+            float stamped = -1;
+            System.Action onStamp = () => stamped = Time.unscaledTime;
+            clock.Stamped += onStamp;
+            Call(ctrl, "Enter", GameLaunch.Mode.Continue);
+            yield return WaitFor(() => stamped >= 0, 4, "damga yok");
+            clock.Stamped -= onStamp;
+            yield return WaitFor(() => Time.unscaledTime - stamped >= 0.6f, 2, "zaman");
+            Capture("M3b");
+            var fade = Get<UnityEngine.UI.Image>(ctrl, "fade");
+            yield return WaitFor(() => fade != null && fade.color.a >= 0.999f, 2, "kararma bitmedi");
+            Capture("M3c");
+            yield return M3dShot(stamped);
+        }
+
+        /// <summary>Fikstürü test deposuna kayıt olarak yazar (<see cref="ContinueFrom"/>'un ilk yarısı; sahne yüklemez).</summary>
+        static void WriteFixtureSave(Simulation sim)
+        {
+            sim.Record.day = sim.S.Day;
+            DeleteSaves();
+            SaveStore.Write(sim.Record);
+            if (SaveStore.Load() == null) throw new InvalidOperationException("fikstür kaydı okunamadı");
+            Cur.Note("M3d kaydı: gün " + sim.S.Day + " · " + SaveStore.StorageDirectory);
+        }
+
+        /// <summary>Test deposundaki kaydı ve masanın yan dosyasını siler.</summary>
+        static void DeleteSaves()
+        {
+            SaveStore.Delete();
+            string desk = Path.Combine(SaveStore.StorageDirectory, SiginakDeskStore.FileName);
+            if (File.Exists(desk)) File.Delete(desk);
+        }
+
+        /// <summary>
+        /// M3'ün temizliği (kare alınsa da düşse de): menü yeniden yüklenir (DeskGame'in GameController'ı Play kapanırken OnApplicationQuit ile
+        /// kaydı yeniden yazardı; teleks satırları da yan dosyayı yazar; sahne damgadan sonra yükleniyor olabilir), sonra kayıt ve masa yan
+        /// dosyası silinir: M0a'nın yeniden denemesi ve sonraki işler boş depo görür.
+        /// </summary>
+        static IEnumerator DropFixtureSave()
+        {
+            needReload = true;
+            var load = SceneManager.LoadSceneAsync(GameLaunch.EntranceScene, LoadSceneMode.Single);
+            if (load == null) { DeleteSaves(); throw new InvalidOperationException("Giris yüklenemedi (kayıt yine de silindi)"); }
+            while (!load.isDone) yield return null;
+            yield return Frames(2);
+            DeleteSaves();
+            Cur.Note("M3: menü yeniden yüklendi, kayıt silindi (" + (File.Exists(SaveStore.SavePath) ? "KAYIT DURUYOR" : "depo boş") + ")");
+        }
+
+        /// <summary><paramref name="body"/>'yi kendi pompasında yürütür; istisnayı yutup <paramref name="failed"/>'e verir.</summary>
+        static IEnumerator Guarded(IEnumerator body, Action<Exception> failed)
+        {
+            var pump = new Pump(body);
+            while (pump.MoveNext()) yield return null;
+            if (pump.Failure != null) failed(pump.Failure);
+        }
+
+        /// <summary>
+        /// M3d (M3-4; Ek 4 · E2 adım 0b, K5, K6): damgadan sonra DeskGame yüklenir, <see cref="SiginakBriefing.OpenReturn"/> kısa dönüşü oynar
+        /// (<c>brief</c>, <c>deskAt</c> &gt; 0): masa lambası damgadan <c>motion.entrance.m3.deskLampAtS</c> sonra 0,1 s'de, ampul ondan
+        /// <c>motion.opening.returnS</c> sonra düz çizgiyle K1'e. Kare ampul 1'e varıp açılış bittikten (End ipucu, +0,05 s) iki kare sonra
+        /// (damgadan ≈ 1,9 s; oda K1 tarifinde, bütün dinleyiciler güncel).
+        /// Editörde DeskGame'in ilk karesi (kayıttan devamın yeniden oynatması ve ilk çizim) ≈ 1,4 s sürüyor ve açılışın saati o karenin
+        /// başında başladığı için rampa tek karede atlanır; kare o zaman damgadan ≈ 2,4 s'de gelir (ışık yine K1; ipuçları aynı karede).
+        /// Gerçek <c>deskAt</c>, zaman damgası ve kare süreleri nota yazılır. Zaman Time.captureDeltaTime ile sabitlenemez: açılış
+        /// unscaledTime ile yürür, o da gerçek zamandır (denendi, Ek 4 · E2 adım 0). Sonra <see cref="M3"/> <see cref="DropFixtureSave"/> ile
+        /// temizler.
+        /// Radyal örtü (Ek 4 · E2 8a, K5, K6): <c>OpeningSequence.radialShade</c> oda K1'e vardığı ilk kareye dek tam, o kareden
+        /// <c>motion.entrance.m3.radialFadeS</c> içinde söner. Tasarımın 4. paneli o anı gösterir ("1,8 s": ışık K1, örtü tam); oyunda bu an tek
+        /// karedir ve o karede öbür dinleyiciler bir kare geride kalabilir. Kare bu yüzden dinleyiciler oturduktan sonra (yukarıdaki iki kare)
+        /// alınır ve sönüşün saati ampulün 1'e vardığı karede kare için tutulur (<c>radialFrom</c> sonsuz: örtü tam kalır); kareden sonra
+        /// bırakılır. Örtünün K1 karesindeki ve karedeki alfası nota yazılır.
+        /// </summary>
+        static IEnumerator M3dShot(float stamped)
+        {
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == GameLaunch.DeskScene && Any<OpeningSequence>() != null && Rig != null, 10,
+                "DeskGame yüklenmedi");
+            var seq = Any<OpeningSequence>();
+            yield return WaitFor(() => seq.Playing, 3, "dönüş açılışı başlamadı");
+            PhysicsOff();
+            ParkMouse();
+            bool brief = Get<bool>(seq, "brief");
+            float deskAt = Get<float>(seq, "deskAt"), started = Get<float>(seq, "startedAt");
+            if (!brief || deskAt <= 0)
+                throw new InvalidOperationException($"kısa dönüş oynamadı (brief {brief}, deskAt {deskAt:0.000}); kayıt açılamadı mı?");
+            var theme = SiginakTheme.Active;
+            float lampAtS = theme.NumberOf("motion.entrance.m3.deskLampAtS", 1.2f), returnS = theme.NumberOf("motion.opening.returnS", 0.6f);
+            var bulb = Get<BulbFlicker>(seq, "bulb");
+            var radial = Get<UnityEngine.UI.Image>(seq, "radialShade");
+            if (radial == null) throw new InvalidOperationException("radyal örtü bağlı değil (OpeningSequence.radialShade; Ek 4 · E2 8a)");
+            float RadialA() => radial.gameObject.activeInHierarchy ? radial.color.a : 0;
+            var ticks = new List<string>();
+            int lastFrame = -1;
+            yield return WaitFor(() =>
+            {
+                if (Time.frameCount != lastFrame)
+                {
+                    lastFrame = Time.frameCount;
+                    ticks.Add($"{Time.frameCount}:{Time.unscaledTime - stamped:0.000}/{Time.unscaledDeltaTime:0.000}/{(bulb != null ? bulb.Scale : -1):0.00}/{RadialA():0.00}");
+                }
+                return bulb != null ? bulb.Scale >= 0.9999f : Time.unscaledTime - started >= deskAt + returnS;
+            }, 6, "ampul K1'e çıkmadı");
+            // Açılışın saati yükleme karesinin başında başlar (startedAt); o kare (Replay.Restore + ilk çizim) uzun sürerse lamba ve ampul
+            // rampası tek karede atlanır, kare damgadan 1,8 s'den geç gelir. Kareler nota yazılır (Ek 4 · E2 adım 0, 8a'ya bulgu).
+            float lit = Time.unscaledTime, radialAtK1 = RadialA();
+            // 8a: sönüşün saati kare için tutulur (örtü tam kalır; yukarıdaki özet)
+            Set(seq, "radialFrom", float.PositiveInfinity);
+            // Ampulün 1'e vardığı karede öbür dinleyiciler (teleks şeridinin oda ışığı, ATLA plakası, poz ışığı) kendi Update'lerinde bir
+            // önceki seviyeyi gösterebilir: açılış bitene (End ipucu) ve iki kare daha beklenir; oda o zaman K1'de
+            yield return WaitFor(() => !seq.Playing, 2, "dönüş açılışı bitmedi");
+            yield return Frames(2);
+            Cur.Note("M3d kareleri (kare:damgadan s/unscaledΔ/ampul/örtü): " + string.Join(" ", ticks.Take(24)) + (ticks.Count > 24 ? " …" : "") +
+                     $" · ampul 1'de damgadan {lit - stamped:0.000} s, örtü {radialAtK1:0.000}");
+            float at = Time.unscaledTime, radialAtShot = RadialA();
+            bool dimmed = bulb != null && Get<bool>(bulb, "dimmed");
+            if (radialAtShot < 0.999f) throw new InvalidOperationException($"M3d: radyal örtü tam değil ({radialAtShot:0.000})");
+            Capture("M3d");
+            Set(seq, "radialFrom", Time.unscaledTime);
+            Cur.Note($"M3d: açılış damgadan {started - stamped:0.000} s sonra, deskAt {deskAt:0.000} s, kare damgadan {at - stamped:0.000} s " +
+                     $"(hedef {lampAtS + returnS:0.00}), ampul {(bulb != null ? bulb.Scale : -1):0.000}{(dimmed ? " KISIK" : "")}, " +
+                     $"radyal örtü {radialAtShot:0.000} (K1 karesinde {radialAtK1:0.000}; sönüş kare için tutuldu), kare {Time.frameCount}");
         }
 
         static IEnumerator MenuSweep(string label)
         {
             yield return MenuReady();
-            if (label == "M0") { Clock.ShowCard(13, 3, 12); yield return CamMenu("overview", "overviewFieldOfView"); }
-            else if (label == "M2") yield return CamMenu("clockPose", "clockFieldOfView");
-            else yield return CamMenu("switchPose", "switchFieldOfView");
+            if (label == "M0") { Clock.ShowCard(13, 3, 12); yield return CamMenu("overview"); }
+            else if (label == "M2") yield return CamMenu("clockPose");
+            else yield return CamMenu("switchPose");
             yield return Sweep(label);
             if (label == "M0") yield return M0Targets();
         }
@@ -810,7 +1434,7 @@ namespace Corrigible.Desk.EditorTools
             yield return ForceTag(stack);
             var sw = Get<ShiftSwitch>(Entrance, "mainSwitch");
             yield return ForceTag(sw != null ? sw.Target : null);
-            yield return ForceTag(Get<DeskTarget>(Entrance, "doorTarget"));
+            foreach (var plate in new[] { "plateContinue", "plateNew", "plateSettings", "plateExit" }) yield return ForceTag(Get<DeskTarget>(Entrance, plate));
             if (stack == null || clock.Armed) yield break;
             Call(clock, "Stack");
             if (!clock.Armed) yield break;
@@ -849,14 +1473,14 @@ namespace Corrigible.Desk.EditorTools
             HandoverSlipFixtures.Present("V031");
             var board = Any<FreedRegionsBoard>();
             if (board == null) throw new InvalidOperationException("FreedRegionsBoard yok");
-            // Adlar açık harekâtın haritasından (tohum 79; üretilmiş haritada da aynı paketler, ad haritanınki)
+            // Adlar açık harekâtın haritasından (tohum 79; üretilmiş haritada da aynı paketler, ad haritanınki). Ek 4 · E2 2c (K25): on iki
+            // yuvada harekâtın bölge sırasıyla bütün bölgeler; beşi özgür (damgalı kart)
             var sim = Sim;
-            var freed = new List<(string name, int shift)>
-            {
-                (SampleMap.RegionName(sim, "weu"), 6), (SampleMap.RegionName(sim, "eeu"), 12), (SampleMap.RegionName(sim, "me"), 19),
-                (SampleMap.RegionName(sim, "af"), 24), (SampleMap.RegionName(sim, "ru"), 30),
-            };
-            board.Show(freed, SampleMap.RegionName(sim, "in"), false);
+            var shifts = new Dictionary<string, int> { ["weu"] = 6, ["eeu"] = 12, ["me"] = 19, ["af"] = 24, ["ru"] = 30 };
+            var ids = sim.S.Liberation.Regions.Count > 0 ? sim.S.Liberation.Regions.Select(r => r.Id) : GameData.Regions.Select(r => r.Id);
+            var regions = ids.Select(id => new FreedRegionsBoard.RegionCardData(DeskText.Upper(SampleMap.RegionName(sim, id)), shifts.ContainsKey(id),
+                shifts.TryGetValue(id, out var shift) ? shift : 0)).ToList();
+            board.Show(regions, false);
             yield return Wait(0.6f);
             Capture("K1c");
         }
@@ -867,6 +1491,306 @@ namespace Corrigible.Desk.EditorTools
             yield return Wait(0.8f);
             Capture("K1d");
         }
+
+        /// <summary>
+        /// K1e (Ek 4 · E2 adım 0b, K2): tasarımın K1 durumu. Fikstür 13. gün (<see cref="FixtureDecided"/>; masada V.014, tasarımdaki gibi;
+        /// kapıdaki adaylar geri çevrilmiş, kapı lambası sönük), kayıttan devam, daktiloda devir fişi (<see cref="SlipOnTypewriter"/>; yalnız
+        /// sunum, komut yok), 0,8 s, kırpışmasız ampul. K1 ve K1-EN kartları.
+        /// </summary>
+        static IEnumerator K1e()
+        {
+            yield return ContinueFrom(FixtureDecided(13, "K1e"));
+            // Kapıda aday kalırsa kapı lambası (amber nokta ışık) dolabı ve tavanı ısıtır, KAPI mücevheri 1 Hz yanıp söner: kare çekilmez
+            if (AdmissionSnapshotBuilder.GroupWaiting(Sim)) throw new InvalidOperationException("K1e: kapıda aday var (kapı lambası yanar; tasarımda kapı boş)");
+            yield return SlipOnTypewriter("K1e", true);
+            yield return Wait(0.8f);
+            // Kırpışmasız ampul. Dikkat kırpışması kalmamalı (tasarımda üç mücevher sönük, K34); kalırsa sönük evresi beklenir ve nota yazılır
+            var bulb = Get<BulbFlicker>(Any<OpeningSequence>(), "bulb");
+            yield return WaitOrNote(() => BulbIsSteady(bulb) && KeysResting(), 10, "K1e: ampul kırpışıyor ya da dikkat mücevheri yanık");
+            int attention = Object.FindObjectsByType<StationKey>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Count(k => k.Attention);
+            if (attention > 0) Cur.Note("K1e: dikkat kırpışan anahtar " + attention + " (tasarımda 0)");
+            CheckSlip("K1e", true);
+            Capture("K1e");
+        }
+
+        /// <summary>
+        /// K1r (Ek 4 · E2 adım 0b, K4): K1-rehber kartı. Taze kartlı rehberle yeni harekât (tercihler adım süresince <see cref="TutorialPrefsScope"/>
+        /// ile, sonra geri), notun SONRAKİ düğmesiyle "counters" adımına (2/N; hedef <c>desk.counters</c>, etiket BAK), fiş K1e'deki gibi
+        /// yalnız sunumla. Fişin silindirden düşürdüğü teleks kâğıdı kaybolunca, notun kayması ve işaretçinin girişi bitince, nabız
+        /// tepedeyken (CanvasGroup α ≥ 0,995) çekilir (adım 3B düzeltmesi: deterministik kare). Kareden sonra rehber durdurulur (tercih
+        /// yazmaz) ve sahne yeniden yüklenir.
+        /// </summary>
+        static IEnumerator K1r()
+        {
+            yield return Fresh();
+            var tutor = Any<SiginakTutorial>();
+            if (tutor == null) throw new InvalidOperationException("SiginakTutorial yok");
+            var note = Get<TutorialNoteView>(tutor, "note");
+            var pointer = tutor.Pointer;
+            if (note == null || pointer == null) throw new InvalidOperationException("rehber notu ya da işaretçi bağlı değil");
+            try
+            {
+                yield return WaitFor(() => tutor.CurrentStepId == "intro", 5, "rehber açılmadı (adım " + tutor.CurrentStepId + ")");
+                yield return Frames(2);
+                // Oyuncunun yolu: notun SONRAKİ düğmesi (PlanningTutorialPlayTests ile aynı)
+                Get<UnityEngine.UI.Button>(note, "ok").onClick.Invoke();
+                yield return WaitFor(() => tutor.CurrentStepId == "counters", 3, "rehber counters adımına geçmedi (" + tutor.CurrentStepId + ")");
+                // Rehber ilk baskına dek vardiya şalterini mühürler (SiginakTutorial.SealsShift): şalter Locked, veri
+                yield return SlipOnTypewriter("K1r", false);
+                // Fiş silindiri tutunca o anki teleks kâğıdının kopyası düşer (Teleprinter.Eject → Drop, 0,4 s: yukarı çekilir, daktilonun
+                // arkasına düşer). K1e 0,8 s bekler; K1r nabız tepesinde hemen çekildiğinden kâğıt fişin arkasında koşuya bağlı bir
+                // yükseklikte görünebiliyordu (Ek 4 · E2 adım 3B düzeltmesi D3). Düşüş bitmeden kare çekilmez; tasarımda kâğıt yok
+                float slipAt = Time.realtimeSinceStartup;
+                bool dropping = TelexDropping();
+                yield return WaitFor(() => !TelexDropping(), 2, "düşen teleks kâğıdı kaybolmadı");
+                if (dropping) Cur.Note($"K1r: düşen teleks kâğıdı beklendi ({Time.realtimeSinceStartup - slipAt:0.00} s)");
+                var noteGroup = Get<CanvasGroup>(note, "group");
+                var pointerGroup = Get<CanvasGroup>(pointer, "group");
+                yield return WaitFor(() => noteGroup.alpha >= 1f && Time.unscaledTime - Get<float>(note, "shownAt") >= 0.25f && pointer.Visible, 4,
+                    "not ya da işaretçi gelmedi");
+                // Nabız tepesi ve kırpışmasız ampul aynı karede (1 Hz nabızda tepe penceresi ≈ 0,08 s); düşen teleks kâğıdı yok
+                var bulb = Get<BulbFlicker>(Any<OpeningSequence>(), "bulb");
+                yield return WaitFor(() => pointerGroup.alpha >= 0.995f && BulbIsSteady(bulb) && !TelexDropping(), 6,
+                    "işaretçinin nabzı tepeye varmadı (ya da ampul kırpışıyor, teleks kâğıdı düşüyor)");
+                CheckSlip("K1r", false);
+                Cur.Note($"K1r: adım {tutor.CurrentStepId} ({PlanningTutorialFlow.IndexOf(tutor.CurrentStepId) + 1}/{PlanningTutorialFlow.Steps.Length}), işaretçi α {pointerGroup.alpha:0.000}, etiket {pointer.Label}, dikkat kırpışan anahtar {Object.FindObjectsByType<StationKey>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Count(k => k.Attention)}");
+                Capture("K1r");
+            }
+            finally
+            {
+                // Rehber durur (Stop tercih yazmaz); bir sonraki adım taze sahne yükler
+                try { Call(tutor, "Stop"); } catch (Exception) { }
+                needReload = true;
+            }
+        }
+
+        // ---------------------------------------------------------------- Ek 4 · E3 adım 0b: fikstür adımları
+
+        /// <summary>Adımın notuna rehber tercihlerinin o anki hâli (E3 §0b: her Ek 4 adımında).</summary>
+        static void NotePrefs(string id) => Cur.Note(id + " rehber: " + TutorialPrefsScope.Describe());
+
+        /// <summary>
+        /// Seçilecek cephenin etiketi sağ yarıda mı (fiş solda; <see cref="SiginakMap.SlipOnRight"/>): sahnedeki harita katmanına
+        /// <paramref name="seed"/>'in üretilmiş haritası konur (yalnız Play'deki sahne nesnesi; <c>GeneratedMapLayoutTests</c> kalıbı), etiket
+        /// noktaları onun yerleşiminden. Sonraki KAYITTAN DEVAM sahneyi yeniden yükler.
+        /// </summary>
+        static Func<string, bool> LabelRight(uint seed)
+        {
+            var map = MapView;
+            var layer = Get<LiberationMapLayer>(map, "layer");
+            if (map == null || layer == null) throw new InvalidOperationException("SiginakMap ya da harita katmanı yok");
+            var probe = AdmissionFixtures.NewSimulation(seed);
+            if (probe.Map == null) throw new InvalidOperationException("üretilmiş harita yok (liberationMapGen 0?)");
+            layer.SetMap(probe.Map);
+            return id => !map.SlipOnRight(id);
+        }
+
+        /// <summary>
+        /// K23Seed taraması (Ek 4 · E3 adım 0b; Play, DeskGame): <paramref name="from"/>'dan başlayarak <paramref name="count"/> tohumda K3t tarifi
+        /// (<see cref="Ek4Fixtures.K3t"/>) o tohumun haritasıyla denenir; tutan ilk <paramref name="want"/> tohum ve her tohumun nedeni döner.
+        /// Simülasyonlar ayrıdır, kayıt yazılmaz; harita katmanı sonda oyunun haritasına döner.
+        /// </summary>
+        public static string ScanK23Seed(int from = 79, int count = 20, int want = 3)
+        {
+            if (!EditorApplication.isPlaying) return "Play gerekli";
+            var map = MapView;
+            var layer = Get<LiberationMapLayer>(map, "layer");
+            if (map == null || layer == null) return "SiginakMap ya da harita katmanı yok";
+            var sb = new StringBuilder();
+            int found = 0;
+            try
+            {
+                for (uint s = (uint)from; s < from + count && found < want; s++)
+                {
+                    try
+                    {
+                        var fx = Ek4Fixtures.K3t(LabelRight(s), s);
+                        found++;
+                        sb.AppendLine("tohum " + s + ": TUTTU · cephe " + fx.Region + " · " + fx.Note);
+                    }
+                    catch (Exception e) { sb.AppendLine("tohum " + s + ": " + e.Message); }
+                }
+            }
+            finally { if (Sim?.Map != null) layer.SetMap(Sim.Map); }
+            return sb.ToString();
+        }
+
+        /// <summary>Harita pozundaki kâğıtlar: görev fişi (<c>fis</c>) ve açık paftalar (<c>pafta1..3</c>, odaların sırasıyla).</summary>
+        static (string, Vector2[])[] MapPapers()
+        {
+            var list = new List<(string, Vector2[])>();
+            var slip = Get<OperationSlip>(MapView, "slip");
+            if (slip != null && slip.Paper != null && slip.Paper.gameObject.activeInHierarchy) list.Add(("fis", ScreenCorners(slip.Paper)));
+            var plans = Get<FacilityPlanSheets>(MapView, "plans");
+            for (int i = 0; i < 3; i++)
+            {
+                var sheet = plans != null ? plans.Sheet(i) : null;
+                if (sheet != null && sheet.gameObject.activeInHierarchy) list.Add(("pafta" + (i + 1), ScreenCorners(sheet.Rect)));
+            }
+            return list.ToArray();
+        }
+
+        /// <summary>
+        /// K3t (Ek 4 · E3 adım 0b, K4; K23 ve K23-EN): tasarımın K23 durumu, kendi açık tarifiyle (<see cref="Ek4Fixtures.K3t"/>; K1e'den
+        /// türemez). Önce tohum 79'la yeni harekât (haritanın etiket noktaları), sonra fikstür ayrı simülasyonda gerçek komutlarla kurulur ve
+        /// KAYITTAN DEVAM ile açılır; harita pozunda görev fişi açılır. Denetim: 13. gün (fişte V.014), fiş solda
+        /// (<c>SlipOnRight == false</c>), en az bir pafta çizili, kadroda yaralı. Kâğıt dikdörtgenleri karenin yanına.
+        /// </summary>
+        static IEnumerator K3t()
+        {
+            NotePrefs("K3t");
+            if (needReload || MapView == null) yield return Fresh();
+            var fx = Ek4Fixtures.K3t(LabelRight(Ek4Fixtures.K23Seed));
+            Cur.Note("K3t fikstürü: " + fx.Note);
+            yield return ContinueFrom(fx.Sim);
+            if (Sim.S.Day != Ek4Fixtures.DesignDay) throw new InvalidOperationException("K3t: gün " + Sim.S.Day + " (13 bekleniyordu)");
+            string region = Sim.S.Liberation.CurrentRegion;
+            if (MapView.SlipOnRight(region)) throw new InvalidOperationException("K3t: fiş sağda (" + region + ")");
+            yield return ToPose(SiginakPose.Map);
+            MapView.ShowMissions();
+            yield return WaitFor(() => MapView.SlipOpen, 3, "görev fişi açılmadı");
+            yield return Wait(1.0f);
+            var plan = FacilityPlanBuilder.Build(Sim, region);
+            int known = plan?.Sheets.Count(s => s.Known) ?? 0;
+            if (known == 0) throw new InvalidOperationException("K3t: çizili pafta yok");
+            Cur.Note($"K3t: cephe {region} · {plan.SectorId} · bilinen pafta {known}/3 · fiş solda");
+            yield return RoomSteady("K3t");
+            Capture("K3t");
+            WritePapers("K3t", MapPapers());
+            needReload = true;
+        }
+
+        /// <summary>
+        /// K1i (Ek 4 · E3 adım 0b, 3b'nin ölçüm karesi): K1e'nin durumu ve İFŞA 2/6. İfşa hata ayıklama kurulumuyla yazılır
+        /// (<c>KosEndingsPlayTests</c> kalıbı; komut değil, kayda girmez, günlükte); iki hücre yandıktan ve dikkat flaşı bittikten sonra çekilir.
+        /// </summary>
+        static IEnumerator K1i()
+        {
+            NotePrefs("K1i");
+            yield return ContinueFrom(FixtureDecided(Ek4Fixtures.DesignDay, "K1i"));
+            if (AdmissionSnapshotBuilder.GroupWaiting(Sim)) throw new InvalidOperationException("K1i: kapıda aday var");
+            var panel = Any<ExposurePanel>();
+            if (panel == null) throw new InvalidOperationException("ExposurePanel yok");
+            // Önce ifşa (game.Changed sunulan fişi gerçek fişe döndürür), sonra K1e'nin fişi
+            Sim.Shelter.Exposure = 2;   // hata ayıklama kurulumu (komut değil, kayda girmez)
+            RaiseChanged();
+            needReload = true;
+            Cur.Note("K1i: hata ayıklama kurulumu Shelter.Exposure = 2 (komut değil)");
+            yield return WaitFor(() => panel.LitCount == 2, 3, "iki İFŞA hücresi yanmadı");
+            // Ek 4 · E3 3b düzeltmesi: dikkat flaşı hücreler yandıktan sonra (Animating bitince) bekleyen bayraktan başlar; eskiden flaş henüz
+            // başlamamışken "bitti" sayılıyordu ve kare flaşın sönük anına (≈ 0,83 s) düşüyordu (kapaklar görünür, hücreler sönük)
+            var desk = Any<SiginakDesk>();
+            bool FlashDone() => !panel.Flashing && (desk == null || !Get<bool>(desk, "flashPending"));
+            yield return WaitFor(FlashDone, 4, "İFŞA dikkat flaşı bitmedi");
+            yield return SlipOnTypewriter("K1i", true);
+            yield return Wait(0.8f);
+            var bulb = Get<BulbFlicker>(Any<OpeningSequence>(), "bulb");
+            yield return WaitOrNote(() => BulbIsSteady(bulb) && KeysResting(), 10, "K1i: ampul kırpışıyor ya da dikkat mücevheri yanık");
+            yield return WaitFor(FlashDone, 4, "İFŞA dikkat flaşı bitmedi (kareden önce)");
+            if (panel.LitCount != 2 || panel.Cap(0).enabled || panel.Cap(1).enabled)
+                throw new InvalidOperationException("K1i: iki hücre yanık değil (LitCount " + panel.LitCount + ")");
+            CheckSlip("K1i", true);
+            Capture("K1i");
+        }
+
+        /// <summary>
+        /// K1e ve K1r: daktilodaki devir fişi (tasarımda V.014'ün fişi silindirde). Oyunun kendi basılı fişi daktilodaysa o kalır. Değilse
+        /// yalnız sunumla: <see cref="HandoverSlipFixtures.Present"/>("V031", wear: false) yüzleri bağlar (masanın geç yıpranması açılmaz),
+        /// <see cref="ShiftReceiptPaper.Present(string, HandoverSlipFacts, ShiftReceiptPaper.Entry)"/> Instant fişi dil pozuna koyar. Komut
+        /// yazılmaz, simülasyon değişmez; gerçek baskı (board_print) şalteri Waiting'e geçirirdi (K33 ile çelişki). Şalter fişten sonra da
+        /// aynı durumda kalmalı (<paramref name="ready"/> ise Ready); kalmazsa kare çekilmez (S-E2-16).
+        /// </summary>
+        static IEnumerator SlipOnTypewriter(string id, bool ready)
+        {
+            var paper = Paper;
+            if (paper == null) throw new InvalidOperationException(id + ": fiş yok (SiginakShiftClose.machine.Paper)");
+            var sw = ShiftLever;
+            var before = sw != null ? sw.Phase : ShiftPhase.Ready;
+            if (ready && before != ShiftPhase.Ready)
+                throw new InvalidOperationException(id + ": şalter fişten önce " + before + " (Ready bekleniyordu; plaka \"" + (sw.LockPlate ?? "").Replace("\n", " / ") + "\")");
+            var board = Sim?.Board;
+            if (board != null && board.Printed && !paper.ReadOnly && paper.State == ShiftReceiptPaper.Where.Tongue)
+            {
+                Cur.Note(id + ": daktiloda oyunun fişi (" + paper.ReceiptId + ")");
+                yield break;
+            }
+            Cur.Note(id + ": " + HandoverSlipFixtures.Present("V031", wear: false));
+            var facts = HandoverSlipFixtures.V031();
+            paper.Present(facts.receiptId, facts, ShiftReceiptPaper.Entry.Instant);
+            yield return Frames(2);
+            if (sw != null && sw.Phase != before)
+                throw new InvalidOperationException(id + ": şalter " + before + " → " + sw.Phase + " (S-E2-16: yalnız sunumlu fiş şalteri değiştirdi)");
+            Cur.Note(id + ": fiş " + paper.State + " · şalter " + (sw != null ? sw.Phase + " · plaka \"" + (sw.LockPlate ?? "").Replace("\n", " / ") + "\"" : "yok"));
+        }
+
+        /// <summary>Kareden hemen önce: sunulan fiş hâlâ dilde mi (bir game.Changed gizlemiş olabilir) ve şalter Ready mi.</summary>
+        static void CheckSlip(string id, bool ready)
+        {
+            var paper = Paper;
+            if (paper == null || paper.State != ShiftReceiptPaper.Where.Tongue) throw new InvalidOperationException(id + ": fiş dilde değil (" + paper?.State + ")");
+            var sw = ShiftLever;
+            if (ready && sw != null && sw.Phase != ShiftPhase.Ready) throw new InvalidOperationException(id + ": şalter " + sw.Phase + " (S-E2-16)");
+        }
+
+        /// <summary>Teleks yazıcısının düşen kâğıdı (fiş silindiri tutunca o anki kâğıdın kopyası, <see cref="Teleprinter.Dropping"/>) hâlâ görünür.</summary>
+        static bool TelexDropping()
+        {
+            var printer = Get<Teleprinter>(Any<TelexFeed>(), "printer");
+            return printer != null && printer.Dropping;
+        }
+
+        /// <summary>
+        /// Ek 4 · E3 adım 0d.3 (belirlenimcilik): odanın ışığı oturdu: tavan ampulü kırpışmıyor ve poz ışığının geçişi bitti
+        /// (<c>PoseLighting.blending</c>; yansımayla okunur). Ampulün rastgele kırpışması bütün kareyi ≈ 4 düzey karartıyordu (K4t'nin iki
+        /// koşusu); Ek 4 adımlarında kareden hemen önce beklenir, süre dolarsa not düşülür.
+        /// </summary>
+        static IEnumerator RoomSteady(string id)
+        {
+            var bulb = Get<BulbFlicker>(Any<OpeningSequence>(), "bulb");
+            var lighting = Any<PoseLighting>();
+            yield return WaitOrNote(() => BulbIsSteady(bulb) && (lighting == null || !Get<bool>(lighting, "blending")), 10, id + ": ampul kırpışıyor ya da poz ışığı geçişte");
+        }
+
+        /// <summary><see cref="RoomSteady"/>'nin anlık sınaması: başka bir koşulla aynı karede beklenmesi gereken yerler için (D3, D4: çekmece
+        /// lambasının açık evresi ve oturmuş oda ışığı birlikte; Ek 4 · E4 adım 0 düzeltmesi, denetimin 2. bulgusu).</summary>
+        static bool RoomSteadyNow()
+        {
+            var lighting = Any<PoseLighting>();
+            return BulbIsSteady(Get<BulbFlicker>(Any<OpeningSequence>(), "bulb")) && (lighting == null || !Get<bool>(lighting, "blending"));
+        }
+
+        /// <summary>
+        /// Ek 4 · E3 adım 0 düzeltmesi (denetimin 3. bulgusu): kâğıdın kare pikselindeki köşeleri art arda <paramref name="frames"/> karede
+        /// <paramref name="eps"/> px'ten az değişene dek bekler (yalnız kare zamanlaması; oyuna yazmaz). Süre dolarsa adım düşmez, not
+        /// düşülür. Oturma süresi, son kare farkı ve köşeler (0,001 px) nota yazılır: iki zincirin aynı konumu verdiği notlardan sınanır.
+        /// </summary>
+        static IEnumerator PaperStill(string id, Func<Vector2[]> corners, float eps = 0.01f, int frames = 2, float seconds = 3f)
+        {
+            float from = Time.realtimeSinceStartup, until = from + seconds, delta = float.MaxValue;
+            var last = corners();
+            int still = 0, count = 0;
+            while (still < frames)
+            {
+                if (Time.realtimeSinceStartup > until) { Cur.Note("zaman aşımı: " + id + ": kâğıt oturmadı"); break; }
+                yield return null;
+                var now = corners();
+                delta = 0;
+                for (int i = 0; i < 4; i++) delta = Mathf.Max(delta, Vector2.Distance(now[i], last[i]));
+                still = delta < eps ? still + 1 : 0;
+                last = now;
+                count++;
+            }
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            Cur.Note(id + ": kâğıt durgun (" + count + " kare, " + (Time.realtimeSinceStartup - from).ToString("0.00", inv) + " s, son fark " +
+                     delta.ToString("0.0000", inv) + " px) köşeler " + string.Join(" ", last.Select(p => p.x.ToString("0.000", inv) + "," + p.y.ToString("0.000", inv))));
+        }
+
+        /// <summary>Tavan ampulü kırpışmıyor (BulbFlicker'ın kısık hâli ve süren dizisi yansımayla okunur, oyuna yazılmaz).</summary>
+        static bool BulbIsSteady(BulbFlicker bulb) => bulb == null || !Get<bool>(bulb, "dimmed") && Get<int>(bulb, "blinksLeft") == 0;
+
+        /// <summary>Dikkat kırpışması olan anahtarların mücevheri sönük evrede (StationKey: unscaledTime % 1 ≥ 0,5; yansımayla okunur).</summary>
+        static bool KeysResting() => Object.FindObjectsByType<StationKey>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+            .Where(k => k.Attention).All(k => Get<Renderer>(k, "jewel") == null || Get<Renderer>(k, "jewel").sharedMaterial != Get<Material>(k, "jewelAttention"));
 
         static IEnumerator Br()
         {
@@ -886,23 +1810,57 @@ namespace Corrigible.Desk.EditorTools
 
         static IEnumerator Prep() { if (needReload || Game == null) yield return Fresh(); }
 
+        /// <summary>
+        /// K3a (bilgi kartı): harita pozunda cephe bölgesinin üzerine gelme vurgusu (sarı ad etiketi, açık dolgu).
+        /// <para>Ek 4 · E4 adım 0 düzeltmesi (denetimin 1. bulgusu): (1) kendi fikstürü: K2a gibi taze 1. gün (Rev3 A10 başvurusunun
+        /// durumu); eskiden <see cref="Prep"/> önceki adımın oyununu devralıyordu (32 kartlık zincirde K1e'nin 13. günü, tek başına 1. gün).
+        /// (2) Sanal giriş bölgenin <b>abone olunan</b> yüzeyine (<c>LiberationRegionMarks.Hit</c>) gider: her bölgenin dört
+        /// <see cref="RegionMeshGraphic"/>'i aynı kimliği taşır (tarama, çapraz tarama, renk, dolgu), katman yalnız <c>Hit</c>'in
+        /// <c>Hovered</c>'ına abonedir; sırasız <c>FindObjectsByType</c> taramayı seçerse vurgu sessizce açılmıyordu. (3) Önce imleç park edilir
+        /// ve iki kare beklenir (modül park edilmiş imleci işler; bayat girişin <c>pointerExit</c>'i vurgudan önce düşer), sonra giriş; kareden
+        /// hemen önce katmanın ve işaretin vurgusu sınanır, kaybolduysa giriş yinelenir, üç denemede tutmazsa adım düşer.</para>
+        /// </summary>
         static IEnumerator K3a()
         {
-            yield return Prep();
-            if (Rig.Current != SiginakPose.Map) yield return ToPose(SiginakPose.Map);
-            var region = Object.FindObjectsByType<RegionMeshGraphic>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
-                .FirstOrDefault(r => r.RegionId == Sim.S.Liberation.CurrentRegion)
-                ?? Object.FindObjectsByType<RegionMeshGraphic>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).FirstOrDefault();
-            if (region == null) throw new InvalidOperationException("harita bölgesi yok");
-            ExecuteEvents.Execute(region.gameObject, Ped(region.gameObject, new Vector2(Screen.width * 0.5f, Screen.height * 0.5f)), ExecuteEvents.pointerEnterHandler);
-            yield return Wait(0.7f);
-            Capture("K3a");
+            yield return Fresh();
+            yield return ToPose(SiginakPose.Map);
+            var layer = Any<LiberationMapLayer>();
+            if (layer == null) throw new InvalidOperationException("LiberationMapLayer yok");
+            var marks = layer.Regions.Where(r => r != null && r.isActiveAndEnabled && r.Hit != null).ToList();
+            var mark = marks.FirstOrDefault(r => r.RegionId == Sim.S.Liberation.CurrentRegion) ?? marks.FirstOrDefault();
+            if (mark == null) throw new InvalidOperationException("harita bölgesi yok");
+            var region = mark.Hit;
+            // Ek 4 · E4 adım 0a: bölgenin üzerine gelmesi HoverTag değil, bölge vurgusu (LiberationMapLayer.SetHovered): imleci izlemez. Gerçek
+            // imleç ekran dışında kalır (ekranın ortasına konsaydı EventSystem altındaki başka bölgeye gerçek giriş gönderir, vurguyu o bölgeye
+            // taşırdı); vurgu yalnız bu bölgenin sanal girişiyle
+            bool Lit() => Get<string>(layer, "hovered") == mark.RegionId && Get<bool>(mark, "hovered");
+            for (int attempt = 1; ; attempt++)
+            {
+                ParkMouse();
+                yield return Frames(2);
+                ExecuteEvents.Execute(region.gameObject, Ped(region.gameObject, new Vector2(Screen.width * 0.5f, Screen.height * 0.5f)), ExecuteEvents.pointerEnterHandler);
+                yield return Wait(0.7f);
+                yield return RoomSteady("K3a");
+                if (Lit()) break;
+                string seen = Get<string>(layer, "hovered") ?? "yok";
+                if (attempt == 3) throw new InvalidOperationException("K3a: bölge vurgusu tutmadı (" + mark.RegionId + "; katmanın vurgusu " + seen + ")");
+                Cur.Note("K3a: vurgu tutmadı (katmanın vurgusu " + seen + "), giriş yineleniyor");
+            }
+            Cur.Note("K3a: vurgu " + mark.RegionId + " (" + region.name + ")");
+            Capture("K3a", keepHover: true);
             ExecuteEvents.Execute(region.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerExitHandler);
         }
 
+        /// <summary>
+        /// K3b (Ek 4 K23 kartı): görev fişi açık harita pozu. Kendi fikstürünü kurar: sahne yeniden yüklenir, yeni harekât (tohum 79,
+        /// V.001; E2'nin yan etki tabanıyla aynı durum). Eskiden yalnız <see cref="Prep"/> çağırıyordu: aynı Play işinde önce K1e koştuysa
+        /// onun 13. gün oyununu ve sahnesini devralıyor, K23 karesi kart setine bağlı oluyordu (Ek 4 · E2 adım 8d; adim_1 açık iş 3,
+        /// adim_7 B2). Tasarımın K23'ündeki günün (görev fişinde V.013) hangisi olacağı E3'ün kararı.
+        /// </summary>
         static IEnumerator K3b()
         {
-            yield return Prep();
+            needReload = true;
+            yield return Fresh();
             yield return ToPose(SiginakPose.Map);
             MapView.ShowMissions();
             yield return WaitFor(() => MapView.SlipOpen, 3, "görev fişi açılmadı");
@@ -1112,7 +2070,9 @@ namespace Corrigible.Desk.EditorTools
             var tag = Any<HoverTag>();
             if (tag.Owner == null) Call(drag, "ShowPreview", preview, to, true);
             yield return Frames(3);
-            Capture("K4m");
+            // Ek 4 · E4 adım 0 düzeltmesi (denetimin 2. bulgusu): oturmuş oda ışığı (önizleme sürükleme boyunca açık kalır)
+            yield return RoomSteady("K4m");
+            Capture("K4m", keepHover: true);
             drag.Cancel();
             ExecuteEvents.Execute(go, ped, ExecuteEvents.pointerUpHandler);
             ExecuteEvents.Execute(go, ped, ExecuteEvents.endDragHandler);
@@ -1137,9 +2097,13 @@ namespace Corrigible.Desk.EditorTools
                 if (!p.Valid && !string.IsNullOrEmpty(p.Title) && !string.IsNullOrEmpty(p.Body)) { invalid = p; break; }
             }
             if (invalid == null) throw new InvalidOperationException("geçersiz bırakma hedefi bulunamadı");
+            // Ek 4 · E4 adım 0 düzeltmesi (denetimin 2. bulgusu): oturmuş oda ışığı; ret etiketi motion.board.reasonLabelS (2 s) sonra
+            // kapandığı için önce beklenir, etiketten sonra yalnız süren bir kırpışmanın bitişi (en çok 3 × 2 × 0,12 s)
+            yield return RoomSteady("K4n");
             Call(Board.Drag, "ShowReason", invalid.Value, BoardScreen(BoardLayout.Order.center));
             yield return Frames(3);
-            Capture("K4n");
+            yield return WaitFor(RoomSteadyNow, 1.2f, "K4n: oda ışığı oturmadı");
+            Capture("K4n", keepHover: true);
             Board.Drag.Cancel();
             HideAllHover();
             yield return Wait(0.3f);
@@ -1197,6 +2161,37 @@ namespace Corrigible.Desk.EditorTools
             yield return Wait(0.3f);
             Capture(id);
             if (id == "BK3") { book.Close(false); yield return Wait(0.5f); }
+        }
+
+        /// <summary>
+        /// K4t (Ek 4 · E3 adım 0b, K5; K4 kartı): tasarımın 13. günü gerçek komutlarla (<see cref="Ek4Fixtures.K4t"/>: K3t'nin günleri,
+        /// tasarımın cepleri, iki kayıp gerçek baskında, gelişimde bir kişi, bir kişi boşta), KAYITTAN DEVAM, K4. Sunum kopyası yalnız
+        /// iş emri, seçili kişi ve kit yığınları için (<see cref="ProductionFixtures"/> "tasarim"). Denetim: anlık görüntüde
+        /// <c>Lost.Count ≥ 2</c> ve <c>Development[0]</c> dolu (düzenlemesiz).
+        /// </summary>
+        static IEnumerator K4t()
+        {
+            NotePrefs("K4t");
+            var fx = Ek4Fixtures.K4t();
+            Cur.Note("K4t fikstürü: " + fx.Note);
+            yield return ContinueFrom(fx.Sim);
+            if (Sim.S.Day != Ek4Fixtures.DesignDay) throw new InvalidOperationException("K4t: gün " + Sim.S.Day);
+            yield return AtBoard();
+            var live = Board.Last;
+            if (live == null) throw new InvalidOperationException("K4t: pano anlık görüntüsü yok");
+            int lost = live.Lost?.Count ?? 0;
+            bool develop = live.Development.Length > 0 && live.Development[0] != null && !string.IsNullOrEmpty(live.Development[0].PersonId);
+            if (lost < 2 || !develop) throw new InvalidOperationException($"K4t: kayıp {lost}, gelişim {(develop ? "dolu" : "boş")} (tasarımda 2 ve dolu)");
+            Cur.Note(ProductionFixtures.Present("tasarim"));
+            // YENİ zırh plakası K4'te kayışla yığına kayar (sunum; BoardView3D): kayış bitmeden kare çekilmez (iki zincirde aynı kare, 0d.3)
+            float from = Time.realtimeSinceStartup;
+            yield return Frames(2);
+            yield return WaitOrNote(() => !Board.NewItemWaiting && !Board.NewItemSliding, 6, "K4t: yeni ürünün kayışı bitmedi");
+            Cur.Note($"K4t: kayış {Time.realtimeSinceStartup - from:0.00} s");
+            yield return Wait(1.5f);   // kayıştan sonra kart yerine oturur (0,6 s ile iki koşuda kart bölgesinde ≤ 13 düzey fark)
+            yield return RoomSteady("K4t");
+            Capture("K4t");
+            needReload = true;
         }
 
         // ---------------------------------------------------------------- K6, K9, son rapor
@@ -1275,8 +2270,11 @@ namespace Corrigible.Desk.EditorTools
             yield return WaitFor(() => paper.State == ShiftReceiptPaper.Where.Hand, 3, "fiş ele gelmedi (" + paper.State + ")");
             yield return Wait(0.5f);
             Cur.Note(HandoverSlipFixtures.Present(fixture));
+            var dropFrame = UnityEngine.Object.FindFirstObjectByType<EvrakDropFrame>(FindObjectsInactive.Include);   // Rev6 K6 kare çifti
+            if (dropFrame != null) dropFrame.Preview = id == "S6";
             yield return Frames(2);
             Capture(id);
+            if (dropFrame != null) dropFrame.Preview = false;
             needReload = true;
         }
 
@@ -1318,6 +2316,170 @@ namespace Corrigible.Desk.EditorTools
             needReload = true;
         }
 
+        /// <summary>Rev6 Aşama 3 · 3.20: son şalter yakın pozu (KLS); plaka mühürlü ("mühürlü · n/12 bölge"), SON ŞALTER 52 px.</summary>
+        static IEnumerator KLS1()
+        {
+            yield return Fresh();
+            yield return ToPose(SiginakPose.LastSwitch, 0.4f);
+            Capture("KLS1");
+        }
+
+        // ---------------------------------------------------------------- Ek 4 · E4 adım 0b: K9t, KLSt, KLSa, KLSp
+
+        /// <summary>
+        /// K9t (K9 kartı): K1e'nin günü (13. gün, V.014; <see cref="FixtureDecided"/>), dolap açık (<c>RequestOpen</c>, <c>Open</c> ≤ 5 s), oda
+        /// durulunca MENÜYE DÖN kapağına gerçek 1. tık (<see cref="Click"/>: kapak kalkar, ses; 2. tık yok, komut ve <c>Rec</c> yok: K9-S2
+        /// varsayılanı, tasarımda kapak açık). Kapak açısı hedefine varınca <c>post.rev6Son.blendSec</c> + 0,15 s beklenir (Rev6Son yalnız
+        /// K9'da açık). Kapak <c>motion.coverAutoCloseS</c> (4 s) sonra kendiliğinden iner: kare ondan önce, kapak kare anında kapalıysa nota.
+        /// Ses tercihleri adım süresince E1 değerlerinde (<see cref="AudioPrefsScope"/>), dil işin dili.
+        /// </summary>
+        static IEnumerator K9t()
+        {
+            NotePrefs("K9t");
+            yield return ContinueFrom(FixtureDecided(13, "K9t"));
+            var cabinet = SettingsCabinet.Instance;
+            if (cabinet == null) throw new InvalidOperationException("K9t: ayarlar dolabı yok");
+            cabinet.RequestOpen();
+            yield return WaitFor(() => cabinet.Current == SettingsCabinet.State.Open, 5, "K9t: dolap açılmadı");
+            yield return RoomSteady("K9t");
+            var exit = cabinet.Exit;
+            if (exit == null || exit.Target == null) throw new InvalidOperationException("K9t: MENÜYE DÖN şalteri yok");
+            if (exit.Current != ShiftSwitch.State.Idle)
+                throw new InvalidOperationException("K9t: MENÜYE DÖN " + exit.Current + " (\"" + (exit.LockLine ?? "") + "\")");
+            Click(exit.Target.gameObject);
+            yield return WaitFor(() => exit.Current == ShiftSwitch.State.CoverOpen && !Mathf.Approximately(exit.CoverGoalDeg, 0f) &&
+                                       Mathf.Approximately(exit.CoverDeg, exit.CoverGoalDeg), 2, "K9t: MENÜYE DÖN kapağı kalkmadı (" + exit.Current + ")");
+            float raised = Time.realtimeSinceStartup;
+            yield return Wait(Rev6Son.BlendSeconds(SiginakTheme.Active) + 0.15f);
+            Cur.Note($"K9t: kapak {exit.CoverDeg:0.0}° (hedef {exit.CoverGoalDeg:0.0}°, {Time.realtimeSinceStartup - raised:0.00} s önce kalktı) · {exit.Current}");
+            if (exit.Current != ShiftSwitch.State.CoverOpen) Cur.Note("K9t: UYARI kapak kare anında kalkık değil");
+            Capture("K9t");
+            exit.Cancel();
+            cabinet.Close();
+            yield return WaitFor(() => cabinet.Current == SettingsCabinet.State.Closed, 4, "K9t: dolap kapanmadı");
+            needReload = true;
+        }
+
+        /// <summary>Tasarımın KLS imleç noktası (kls.js cursorAt; 1920 × 1080 kare pikseli, sol üst köken): etiketin çapası.</summary>
+        public static readonly Vector2 KlsDesignCursor = new Vector2(930f, 590f);
+
+        /// <summary>
+        /// Kare pikseli (1920 × 1080, sol üst köken) → etiketin tuvalindeki ekran noktası (sol alt köken; <c>HoverTag.Place</c>'in uzayı:
+        /// nokta / <c>scaleFactor</c> tuvalin dikdörtgeninde). <paramref name="size"/>: tuvalin piksel boyutu.
+        /// <para>Ek 4 · E4 adım 0 düzeltmesi: eskiden <c>Screen.width/height</c> okunuyordu; <c>EditorApplication.update</c> içinde Screen son
+        /// çizilen editör görünümünün boyutunu verebilir (yeniden çekimde 2560 × 20: çapa (1240,0; 9,1), etiket karenin altına düştü;
+        /// <see cref="ToFrame"/>'in notu). Tuvalin dikdörtgenini ve ölçeğini oyun döngüsü yazar.</para>
+        /// </summary>
+        static Vector2 FrameToScreen(Vector2 frame, HoverTag tag, out Vector2 size)
+        {
+            var canvas = Get<Canvas>(tag, "canvas");
+            if (canvas == null) throw new InvalidOperationException("etiketin tuvali yok");
+            size = ((RectTransform)canvas.transform).rect.size * canvas.scaleFactor;
+            return new Vector2(frame.x / 1920f * size.x, (1f - frame.y / 1080f) * size.y);
+        }
+
+        /// <summary>
+        /// KLSt (KLS kartı, KLSM): FR3'ün gerçek komutlarıyla 7/12 (<see cref="Ek4Fixtures.KLSt"/>; E3 notlarına göre g22, V.023; tasarım V.026:
+        /// veri), kayıttan devam; sav: gün fikstürünki, özgür 7, levha "mühürlü · 7/12 bölge". Son şalter pozu (<see cref="ToPose"/>) bir sunum
+        /// kurulumudur: oyuncu mühürlüyken bu poza bugün gelemez (§15 cevap 4 (c): "oyuncunun ulaşamadığı kurulum"). Şaltere bir gerçek tık
+        /// (mühürlü: kapak titrer, <c>Denied</c> teleks satırını basar; komut ve <c>Rec</c> yok), teleks satırı biter, titreme durur; sonra şalterin
+        /// etiketi tasarımın imleç noktasında (<see cref="KlsDesignCursor"/>) çapalı açılır ve kare etiketle alınır (<c>keepHover</c>).
+        /// </summary>
+        static IEnumerator KLSt()
+        {
+            NotePrefs("KLSt");
+            float started = Time.realtimeSinceStartup;
+            var fx = Ek4Fixtures.KLSt();
+            Cur.Note($"KLSt fikstürü ({Time.realtimeSinceStartup - started:0.0} s, dur {fx.StoppedAfter}): " + fx.Note);
+            int day = fx.Sim.S.Day;
+            yield return ContinueFrom(fx.Sim);
+            int free = Sim.S.Liberation.Regions.Count(r => r.Completed), total = Sim.S.Liberation.Regions.Count;
+            if (Sim.S.Day != day || free != Ek4Fixtures.KlsRegions)
+                throw new InvalidOperationException($"KLSt: gün {Sim.S.Day} (fikstür {day}), özgür {free} (beklenen {Ek4Fixtures.KlsRegions})");
+            var link = Any<SiginakLastSwitch>();
+            if (link == null || link.Switch == null || link.Switch.Target == null) throw new InvalidOperationException("KLSt: son şalter yok");
+            string plate = LastSwitchViewBuilder.Lock(Sim, default).plate;
+            if (plate == null || !plate.Contains(Ek4Fixtures.KlsRegions + "/" + total)) throw new InvalidOperationException("KLSt: beklenen levha yok (\"" + plate + "\")");
+            yield return WaitFor(() => link.LockPlate == plate, 3, "KLSt: levha \"" + plate + "\" değil (\"" + link.LockPlate + "\")");
+            yield return ToPose(SiginakPose.LastSwitch, 0.4f);
+            Cur.Note("KLSt: levha \"" + link.LockPlate + "\" · son şalter pozu sunum kurulumu (oyuncunun ulaşamadığı kurulum; §15 cevap 4 (c))");
+            var sw = link.Switch;
+            var target = sw.Target;
+            bool denied = false;
+            Action onDenied = () => denied = true;
+            sw.Denied += onDenied;
+            try { Click(target.gameObject); }
+            finally { sw.Denied -= onDenied; }
+            if (!denied)
+            {
+                Cur.Note("KLSt: UYARI tık Denied vermedi (" + sw.Current + "), Press() ile yinelendi");
+                sw.Press();
+            }
+            yield return PrinterDone();
+            ClearTelexStrip();
+            yield return WaitFor(() => !Get<bool>(sw, "jiggling"), 2, "KLSt: titreme bitmedi");
+            var feed = Any<TelexFeed>();
+            var last = feed != null && feed.Lines.Count > 0 ? feed.Lines[feed.Lines.Count - 1] : default;
+            Cur.Note("KLSt teleks: " + last.code + " · " + last.status + " · " + last.message);
+            var tag = TagOf(target);
+            target.OnPointerEnter(new PointerEventData(EventSystem.current));
+            if (tag == null) throw new InvalidOperationException("KLSt: şalterin etiketi yok");
+            var point = FrameToScreen(KlsDesignCursor, tag, out var area);
+            tag.SetAnchor(target, point);
+            yield return WaitFor(() => tag != null && tag.Visible && tag.Owner == (IHoverSource)target, 2, "KLSt: şalter etiketi açılmadı");
+            yield return Frames(2);
+            yield return RoomSteady("KLSt");
+            Cur.Note($"KLSt etiket: \"{target.HoverTitle}\" / \"{target.Line}\" · çapa ({point.x:0.0}, {point.y:0.0}) tuval {area.x:0}×{area.y:0}");
+            // Ek 4 · E4 5d: tıkın titreme yayları 0,6 s sürer (teleks ve titreme beklenirken biter); karede tasarımın KLSM'si gibi görünsün
+            var shake = Any<LastSwitchShake>();
+            if (shake != null) { shake.Preview = true; shake.Refresh(); }
+            yield return Frames(2);
+            Cur.Note("KLSt yaylar: " + (shake == null ? "yok" : (shake.Visible ? "açık" : "kapalı") + $" · merkezler ({shake.LeftPx.x:0}, {shake.LeftPx.y:0}) ({shake.RightPx.x:0}, {shake.RightPx.y:0}) · ölçek {shake.Scale:0.000}"));
+            try { Capture("KLSt", keepHover: true); }
+            finally { if (shake != null) { shake.Preview = false; shake.Refresh(); } }
+            target.OnPointerExit(new PointerEventData(EventSystem.current));
+            needReload = true;
+        }
+
+        /// <summary>KLSa (bilgi; göz ve EN taşma): 12/12, ödül seçilmiş, son şalter çekilebilir (<see cref="Ek4Fixtures.KLSa"/>; g45). Poz sunum
+        /// kurulumudur (oyuncu poza ilk tıkla gelir, kapak kalkar); şalter dokunulmaz.</summary>
+        static IEnumerator KLSa()
+        {
+            NotePrefs("KLSa");
+            float started = Time.realtimeSinceStartup;
+            var fx = Ek4Fixtures.KLSa();
+            Cur.Note($"KLSa fikstürü ({Time.realtimeSinceStartup - started:0.0} s, dur {fx.StoppedAfter}): " + fx.Note);
+            yield return ContinueFrom(fx.Sim);
+            string why = Sim.LastSwitchCheck();
+            if (!Sim.AllRegionsFree || why != null) throw new InvalidOperationException("KLSa: şalter çekilebilir değil (" + (why ?? "12/12 değil") + ")");
+            yield return ToPose(SiginakPose.LastSwitch, 0.4f);
+            yield return RoomSteady("KLSa");
+            var link = Any<SiginakLastSwitch>();
+            Cur.Note("KLSa: gün " + Sim.S.Day + " · şalter " + (link != null && link.Switch != null ? link.Switch.Phase + " " + link.Switch.Current : "-") +
+                     " · kilit \"" + (link != null ? link.LockPlate ?? "yok" : "-") + "\" · poz sunum kurulumu");
+            Capture("KLSa");
+            needReload = true;
+        }
+
+        /// <summary>KLSp (bilgi; 4b'nin "bekleyen karar" satırı): 12/12'nin baskını kazanıldı, sunucu ödülü bekliyor (<see cref="Ek4Fixtures.KLSp"/>).
+        /// Poz sunum kurulumudur.</summary>
+        static IEnumerator KLSp()
+        {
+            NotePrefs("KLSp");
+            float started = Time.realtimeSinceStartup;
+            var fx = Ek4Fixtures.KLSp();
+            Cur.Note($"KLSp fikstürü ({Time.realtimeSinceStartup - started:0.0} s, dur {fx.StoppedAfter}): " + fx.Note);
+            yield return ContinueFrom(fx.Sim);
+            if (string.IsNullOrEmpty(Sim.Facility?.PendingReward)) throw new InvalidOperationException("KLSp: bekleyen ödül yok");
+            yield return ToPose(SiginakPose.LastSwitch, 0.4f);
+            yield return RoomSteady("KLSp");
+            var link = Any<SiginakLastSwitch>();
+            Cur.Note("KLSp: gün " + Sim.S.Day + " · ödül " + Sim.Facility.PendingReward + " · kilit \"" + (link != null ? link.LockPlate ?? "yok" : "-") +
+                     "\" · \"" + (Sim.LastSwitchCheck() ?? "-") + "\" · poz sunum kurulumu");
+            Capture("KLSp");
+            needReload = true;
+        }
+
         /// <summary>Son rapor (Fix; kartlı oyunun canlı son yolu UNVERIFIED): ayrı fikstürde sonuç işaretlenir, rapor o fikstürden kurulur.</summary>
         static IEnumerator FinalReport(string id, string ending)
         {
@@ -1329,11 +2491,158 @@ namespace Corrigible.Desk.EditorTools
             var view = FinalReportView.Instance != null ? FinalReportView.Instance : Any<FinalReportView>();
             if (view == null) throw new InvalidOperationException("FinalReportView yok");
             view.Bind(data);
-            var chart = Get<OccupationChart>(view, "chart");
-            if (chart == null) yield return Wait(5f);
-            else yield return WaitFor(() => chart.Drawn >= 1f, 8, "grafik çizimi bitmedi");
-            yield return Wait(0.8f);   // işaretler, satırlar ve göstergelerin yazımı grafiğin sonunda biter
+            // Ek 4 · E3 adım 6: ızgaranın açılışı ve anlar bitince (FinalReportView.Settled) + 0,8 s (eski grafik görünümden kalktı)
+            yield return WaitFor(() => view.Settled, 8, "son raporun açılışı bitmedi");
+            yield return Wait(0.8f);
             Capture(id);
+            needReload = true;
+        }
+
+        /// <summary>Elde (Rev6 K6 ekran kâğıdı) duran devir fişinin dikdörtgeni (<c>devir_fisi</c>).</summary>
+        static (string, Vector2[]) HeldSlipPaper()
+        {
+            var held = Paper != null ? Paper.Held : null;
+            if (held == null || held.Root == null) throw new InvalidOperationException("elde fiş yok (HeldSlipOverlay)");
+            return ("devir_fisi", ScreenCorners(held.Root));
+        }
+
+        /// <summary>
+        /// S6t (Ek 4 · E3 adım 0b, K6; K6 kartı): S6'nın akışı (taze oyun, şalter iki tık, fiş ele), yüz tasarımın V.014 satır yapısıyla
+        /// yalnız sunum (<see cref="HandoverSlipFixtures.V014"/>, masanın geç görünüşü kapalı). Denetim: şalter <c>Waiting</c>.
+        /// </summary>
+        static IEnumerator S6t()
+        {
+            NotePrefs("S6t");
+            needReload = true;
+            yield return Fresh();
+            yield return ToPose(SiginakPose.ShiftClose);
+            var sw = ShiftLever;
+            sw.Press();
+            yield return WaitFor(() => !sw.Moving, 3, "kapak açılmadı");
+            sw.Press();
+            var paper = Paper;
+            yield return WaitFor(() => paper.State == ShiftReceiptPaper.Where.Tongue && !paper.FeedPending, 4, "fiş dile çıkmadı");
+            Click(paper.gameObject);
+            yield return WaitFor(() => paper.State == ShiftReceiptPaper.Where.Hand, 3, "fiş ele gelmedi (" + paper.State + ")");
+            yield return Wait(0.5f);
+            Cur.Note(HandoverSlipFixtures.Present("V014", wear: false));
+            var dropFrame = Object.FindFirstObjectByType<EvrakDropFrame>(FindObjectsInactive.Include);   // Rev6 K6 kare çifti (S6 ile aynı)
+            if (dropFrame != null) dropFrame.Preview = true;
+            yield return Frames(2);
+            if (sw.Phase != ShiftPhase.Waiting) throw new InvalidOperationException("S6t: şalter " + sw.Phase + " (Waiting bekleniyordu)");
+            Cur.Note(SlipRowsCheck(paper.Held != null ? paper.Held.Face : null));
+            yield return RoomSteady("S6t");
+            Capture("S6t");
+            WritePapers("S6t", HeldSlipPaper());
+            if (dropFrame != null) dropFrame.Preview = false;
+            needReload = true;
+        }
+
+        /// <summary>
+        /// Ek 4 · E3 adım 0 düzeltmesi (plan 0b, S6t'nin "satır yapısı tasarımınki" denetimi): tasarımın K6 devir fişinin satır yapısı.
+        /// GÖREVLER SAHA, ÜRETİM, MUTFAK, GÖZETİM, BOŞTA sırasıyla, SAHA'nın ayrıntısı dolu ve tek satır; İYİLEŞME iki satır; UYARILAR
+        /// KAPI, ERZAK, İFŞA. Tutuyorsa null, tutmuyorsa nedeni (EditMode testi fikstürün biçimini de bununla sınar).
+        /// </summary>
+        public static string SlipRowsProblem(HandoverSlipLines l)
+        {
+            if (l == null) return "fiş satırı yok";
+            var p = new List<string>();
+            string duties = string.Join(",", l.Duties.Select(d => d.Kind));
+            if (duties != "Field,Craft,Cook,Watch,Idle") p.Add("görevler " + duties);
+            var field = l.Duties.FirstOrDefault(d => d.Kind == HandoverSlipLines.DutyKind.Field);
+            if (field == null || string.IsNullOrEmpty(field.Detail) || field.Detail.Contains("\n")) p.Add("SAHA ayrıntısı tek satır değil");
+            if (l.Healing.Count != 2) p.Add("İYİLEŞME " + l.Healing.Count + " satır");
+            string warnings = string.Join(",", l.Warnings.Select(b => b.Kind));
+            if (warnings != "Door,Rations,Exposure") p.Add("uyarılar " + warnings);
+            return p.Count == 0 ? null : string.Join("; ", p);
+        }
+
+        /// <summary>S6t'nin elde fiş yüzü: <see cref="SlipRowsProblem"/> ve yüzün kendisi (beş görev satırı, SAHA ayrıntısı TMP'de tek satır,
+        /// üç uyarı kutusu, taşma yok). Tutmazsa adım düşer.</summary>
+        static string SlipRowsCheck(HandoverSlipFace face)
+        {
+            if (face == null || face.Lines == null) throw new InvalidOperationException("S6t: elde fiş yüzü yok");
+            var p = new List<string>();
+            string model = SlipRowsProblem(face.Lines);
+            if (model != null) p.Add(model);
+            var detail = face.DutyRows.Count > 0 ? face.DutyRows[0].DetailText : null;
+            int detailLines = -1;
+            if (detail != null) { detail.ForceMeshUpdate(); detailLines = detail.textInfo.lineCount; }
+            if (face.DutyRows.Count != 5) p.Add("yüzde " + face.DutyRows.Count + " görev satırı");
+            if (detailLines != 1) p.Add("SAHA ayrıntısı yüzde " + detailLines + " satır");
+            if (face.Warnings.Count != 3) p.Add("yüzde " + face.Warnings.Count + " uyarı kutusu");
+            if (face.Overflowing) p.Add("fiş taşıyor");
+            if (p.Count > 0) throw new InvalidOperationException("S6t: satır yapısı tasarımınki değil: " + string.Join("; ", p));
+            return "S6t: satır yapısı tasarımınki (görevler 5, SAHA ayrıntısı 1 satır, İYİLEŞME " + face.Lines.Healing.Count + ", uyarılar " +
+                   string.Join(" · ", face.Lines.Warnings.Select(b => b.Kind)) + ")";
+        }
+
+        /// <summary>
+        /// S6r (Ek 4 · E3 adım 0b; bilgi karesi, kabul kartı değil): K3t'nin simülasyonundan (13. gün, GÖZETİM'li) gerçek fiş: kayıttan devam,
+        /// şalter iki tık (gerçek <c>board_print</c>), fiş ele; yüz <c>HandoverSlipFactsBuilder</c>'ın gerçek verisi. K1e'nin dünya fişiyle
+        /// tutarlılık ve taşma denetimi (dünya yüzünün ve ekran kâğıdının <c>Overflowing</c>'i nota).
+        /// </summary>
+        static IEnumerator S6r()
+        {
+            NotePrefs("S6r");
+            if (needReload || MapView == null) yield return Fresh();
+            var fx = Ek4Fixtures.K3t(LabelRight(Ek4Fixtures.K23Seed));
+            Cur.Note("S6r fikstürü: " + fx.Note);
+            yield return ContinueFrom(fx.Sim);
+            yield return ToPose(SiginakPose.ShiftClose);
+            var sw = ShiftLever;
+            if (sw.Phase != ShiftPhase.Ready) throw new InvalidOperationException("S6r: şalter " + sw.Phase + " (plaka \"" + (sw.LockPlate ?? "").Replace("\n", " / ") + "\")");
+            sw.Press();
+            yield return WaitFor(() => !sw.Moving, 3, "kapak açılmadı");
+            sw.Press();
+            var paper = Paper;
+            yield return WaitFor(() => paper.State == ShiftReceiptPaper.Where.Tongue && !paper.FeedPending, 4, "fiş dile çıkmadı");
+            Click(paper.gameObject);
+            yield return WaitFor(() => paper.State == ShiftReceiptPaper.Where.Hand, 3, "fiş ele gelmedi (" + paper.State + ")");
+            yield return Wait(0.5f);
+            var facts = HandoverSlipFactsBuilder.Build(Sim);
+            var world = Get<HandoverSlipFace>(paper, "face");
+            var held = paper.Held != null ? paper.Held.Face : null;
+            Cur.Note($"S6r: fiş V.{facts.shift:000} · saha {facts.field.Count} · sığınak {facts.shelter.Count} · gözetim {(facts.watchOpen ? "açık" : "kapalı")} · uyarı {facts.warnings.Count}" +
+                     $" · dünya yüzü taşma {(world != null && world.Overflowing ? "VAR" : "yok")} · ekran kâğıdı taşma {(held != null && held.Overflowing ? "VAR" : "yok")}");
+            yield return RoomSteady("S6r");
+            Capture("S6r");
+            WritePapers("S6r", HeldSlipPaper());
+            needReload = true;
+        }
+
+        /// <summary>
+        /// FR3 (Ek 4 · E3 adım 0b, K10; FIN ve S6-son-rapor): uzun harekâtın son raporu (<see cref="Ek4Fixtures.FR3"/>: gerçek komutlar, Mars
+        /// 3/3, n = 46, bir yeniden işgal). Görünüm FR1 kalıbıyla: taze oyunun odasında <c>FinalReportBuilder.Build</c> + <c>Bind</c> (biten
+        /// oyun kaydedilmez, <c>ContinueFrom</c> olmaz). Açılış bitince (<c>FinalReportView.Settled</c>: ızgara ve anlar; 6b) + 0,8 s.
+        /// Ardından SİCİL sayfası (<c>ShowPage(1)</c>) <c>FR3s</c> karesi (FIN-sicil, bilgi).
+        /// </summary>
+        static IEnumerator FR3()
+        {
+            NotePrefs("FR3");
+            needReload = true;
+            yield return Fresh();
+            float started = Time.realtimeSinceStartup;
+            var fx = Ek4Fixtures.FR3();
+            Cur.Note($"FR3 fikstürü ({Time.realtimeSinceStartup - started:0.0} s): " + fx.Note);
+            var data = FinalReportBuilder.Build(fx.Sim);
+            if (data == null) throw new InvalidOperationException("rapor verisi yok");
+            var view = FinalReportView.Instance != null ? FinalReportView.Instance : Any<FinalReportView>();
+            if (view == null) throw new InvalidOperationException("FinalReportView yok");
+            view.Bind(data);
+            yield return WaitFor(() => view.Settled, 8, "son raporun açılışı bitmedi");
+            yield return Wait(0.8f);
+            yield return RoomSteady("FR3");
+            Capture("FR3");
+            var sheet = Get<RectTransform>(view, "sheet");
+            if (sheet != null) WritePapers("FR3", ("son_rapor", ScreenCorners(sheet)));
+            if (view.HasRecord)
+            {
+                view.ShowPage(1);
+                yield return Wait(0.6f);
+                Capture("FR3s");
+            }
+            else Cur.Note("FR3s: SİCİL sayfası yok (HasRecord false)");
             needReload = true;
         }
 
@@ -1355,6 +2664,65 @@ namespace Corrigible.Desk.EditorTools
             Capture("D2");
             door.SetOpen(false);
             yield return WaitFor(() => !door.Moving, 5, "kapı kapanmadı");
+        }
+
+        /// <summary>Konvoy tutanağı çekmecede (hata ayıklama kurulumu: komut değil, RNG çekmez); kamera K8, çekmece kapalı.</summary>
+        static IEnumerator ConvoyAtDoor()
+        {
+            yield return Fresh();
+            var flow = Any<SiginakShelterEvent>();
+            if (flow == null || flow.View == null) throw new InvalidOperationException("SiginakShelterEvent/olay tutanağı yok");
+            var sim = Game.Sim;
+            sim.ShelterEvents.Pending = new ShelterEventInstance { Kind = "konvoy", OpenedShift = sim.S.Day, Amount = 3, Resource = "erzak", Area = "uretim" };
+            flow.RefreshNow();
+            needReload = true;   // simülasyona kurulum yazıldı: sonraki adım taze oyunla başlar
+            yield return WaitFor(() => flow.View.State == ShelterEventPaperView.Where.Door && !flow.View.Moving, 4, "tutanak çekmeceye inmedi (" + flow.View.State + ")");
+            yield return ToPose(SiginakPose.Door);
+        }
+
+        /// <summary>K8-amber (Rev6 3.15): tutanak çekmecede, çekmece kapalı, lamba amber; yanıp sönmenin açık yarısında çekilir.</summary>
+        static IEnumerator D3()
+        {
+            yield return ConvoyAtDoor();
+            var drawer = Any<PassDrawer>();
+            if (drawer == null) throw new InvalidOperationException("PassDrawer yok");
+            // Ek 4 · E4 adım 0 düzeltmesi (denetimin 2. bulgusu): lambanın açık evresi ve oturmuş oda ışığı (ampul kırpışmıyor, poz ışığı
+            // geçişte değil) aynı karede; ampulün rastgele kırpışması K8 karelerini koşudan koşuya karartıyordu
+            yield return RoomSteady("D3");
+            yield return WaitFor(() => drawer.State == DocDrawerState.DocWaiting && drawer.LampPart != null && drawer.LampPart.SwapState == 1 && RoomSteadyNow(), 3,
+                "lamba amber yanmadı ya da oda ışığı oturmadı");
+            Cur.Note("D3: belge var (amber yanıp söner), çekmece kapalı");
+            Capture("D3");
+        }
+
+        /// <summary>K8-yeşil (Rev6 3.15): çekmece açılır, tutanak alınır (K8D), "reddet" seçilip karar verilir (komut); kâğıt tablaya iner,
+        /// kamera K8'e döner, lamba yeşil yanıp söner.</summary>
+        static IEnumerator D4()
+        {
+            yield return ConvoyAtDoor();
+            var flow = Any<SiginakShelterEvent>();
+            var drawer = Any<PassDrawer>();
+            drawer.ClickDrawer();
+            yield return WaitFor(() => drawer.FullyOpen && flow.View.HitArea.enabled, 3, "çekmece açılmadı");
+            yield return Frames(2);
+            // Kâğıdın tık işleyicisi görünümde (ER1 ile aynı yol: kâğıdın ortasına tık)
+            flow.View.ClickAt(new Vector2(ShelterEventPaperFace.WidthMm / 2f, ShelterEventPaperFace.HeightMm / 2f));
+            yield return WaitFor(() => flow.View.State == ShelterEventPaperView.Where.Hand && !flow.View.Moving && !Rig.InTransition, 4,
+                "tutanak ele gelmedi (" + flow.View.State + ")");
+            int row = flow.Last.Rows.FindIndex(r => r.Id == "reddet");
+            if (row < 0 || !flow.Select(row)) throw new InvalidOperationException("reddet satırı işaretlenmedi");
+            yield return Frames(1);
+            if (!flow.Confirm()) throw new InvalidOperationException("karar verilmedi");
+            needReload = true;   // event_decide komutu
+            yield return WaitFor(() => flow.View.State == ShelterEventPaperView.Where.Outbox && !flow.Busy, 5, "karar çekmeceye konmadı (" + flow.View.State + ")");
+            yield return WaitFor(() => !Rig.InTransition, 3, "kamera durmadı");
+            if (Rig.Current != SiginakPose.Door) yield return ToPose(SiginakPose.Door);
+            // Ek 4 · E4 adım 0 düzeltmesi (denetimin 2. bulgusu): D3 gibi lambanın açık evresi ve oturmuş oda ışığı aynı karede
+            yield return RoomSteady("D4");
+            yield return WaitFor(() => drawer.State == DocDrawerState.DecisionReady && drawer.LampPart.SwapState == 2 && RoomSteadyNow(), 3,
+                "lamba yeşil yanmadı ya da oda ışığı oturmadı");
+            Cur.Note("D4: karar hazır (yeşil yanıp söner), kâğıt tablada");
+            Capture("D4");
         }
 
         /// <summary>Üzerine gelme kâğıdının yazıları (kâğıt bağı yoksa etiketin altı).</summary>
@@ -1395,12 +2763,160 @@ namespace Corrigible.Desk.EditorTools
                 var screen = CurrentCamera().WorldToScreenPoint(stamp.transform.position);
                 tag.ShowAt(stamp, screen, true);
                 yield return Frames(2);
-                Capture("A7_" + stamp.Choice, true, OnlyPaper(tag));
+                Capture("A7_" + stamp.Choice, true, OnlyPaper(tag), keepHover: true);
                 tag.Hide(stamp);
             }
             // Raf plakaları ve sap yazıları EN'de ayrıca ölçülür (A7 satırının bütünü)
             Capture("A7_rack", false);
             AdmissionFixtures.Restore();
+        }
+
+        /// <summary>
+        /// Rev6 S28 (K8A-oku): aday kartının ekran kartı. Gerçek grup kapıda (ilk grup fikstürü, KAYITTAN DEVAM), K8A'da
+        /// <c>SiginakAdmission.OpenReadCard</c> (karta tıkın yolu; komut yazmaz), açılıştan sonra görüntü. Kamera K8A'da kalır.
+        /// </summary>
+        static IEnumerator ReadCard(string id, int index)
+        {
+            yield return ContinueFrom(AdmissionFixtures.FirstGroup(Seed));
+            yield return ToPose(SiginakPose.Admission);
+            var admission = AdmissionFlow;
+            var station = Get<AdmissionStation>(admission, "station");
+            yield return WaitOrNote(() => station == null || !station.Moving, 3, "istasyon durmadı (kartlar)");
+            if (!admission.OpenReadCard(index)) throw new InvalidOperationException("ekran kartı açılmadı (kapıda grup yok ya da etkileşim kapalı)");
+            yield return Wait(0.4f);
+            Cur.Note("ekran kartı: " + admission.ReadingCandidateId + " · poz " + Rig.Current + (admission.ReadCard != null && admission.ReadCard.Degraded ? " · ayrıntısız" : ""));
+            // Ek 4 · E3 adım 0 düzeltmesi: kart iki karede kıpırdamayana dek (yalnız kare zamanlaması; AR3'ün durumu değişmez)
+            if (admission.ReadCard != null && admission.ReadCard.Card != null) yield return PaperStill(id, () => ScreenCorners(admission.ReadCard.Card));
+            Capture(id);
+            // Ek 4 · E3 adım 0a: K8A-oku'nun kâğıdı (ekran kartı)
+            if (admission.ReadCard != null && admission.ReadCard.Card != null) WritePapers(id, ("aday_karti", ScreenCorners(admission.ReadCard.Card)));
+            admission.HandleBack();
+            yield return Wait(0.3f);
+            needReload = true;
+        }
+
+        /// <summary>
+        /// Rev6 3.18 (K8R → K8D): olay tutanağı K8D'de okunurken. Hata ayıklama kurulumu (komut değildir, kayda girmez;
+        /// <c>Rev3ShelterEventSnapshotTests</c> kalıbı): açık konvoy, alarm eşiğe yakın → "kabul" YZ nedenli KAPALI (kırmızı kesik iz). Kâğıt
+        /// çekmeceye iner, çekmece açılır, kâğıda tık onu ele getirir (kamera K8D'ye, kâğıt solda), sonra görüntü; kâğıt çekmeceye geri konur.
+        /// </summary>
+        static IEnumerator ER1(string id)
+        {
+            if (id != "ER1") NotePrefs(id);
+            yield return ContinueFrom(FixtureAt(4));
+            var flow = Any<SiginakShelterEvent>();
+            var passDrawer = Any<SiginakPassDrawer>();
+            if (flow == null || flow.View == null) throw new InvalidOperationException("SiginakShelterEvent ya da kâğıdı yok");
+            Sim.S.Alarm = Sim.B.liberationAlarmThreshold - 1;
+            Sim.ShelterEvents.Pending = new ShelterEventInstance { Kind = "konvoy", OpenedShift = Sim.S.Day };
+            flow.RefreshNow();
+            yield return WaitFor(() => flow.AtDoor && !flow.View.Moving, 6, "tutanak çekmeceye inmedi");
+            yield return ToPose(SiginakPose.Door);
+            if (passDrawer != null && passDrawer.Drawer != null && !passDrawer.Drawer.FullyOpen)
+            {
+                passDrawer.ClickDrawer();
+                yield return WaitFor(() => passDrawer.Drawer.FullyOpen, 3, "çekmece açılmadı");
+            }
+            yield return Frames(2);
+            flow.View.ClickAt(new Vector2(ShelterEventPaperFace.WidthMm / 2f, ShelterEventPaperFace.HeightMm / 2f));
+            yield return WaitFor(() => flow.View.State == ShelterEventPaperView.Where.Hand && !flow.View.Moving && !Rig.InTransition, 4,
+                "tutanak ele gelmedi (" + flow.View.State + ")");
+            if (Rig.Current != SiginakPose.DocRead) Cur.Note("K8D yuvası yok: kâğıt " + Rig.Current + " pozunda okundu (Rev6A3K8OkumaOnce koşmadı mı?)");
+            yield return Wait(0.3f);
+            if (id != "ER1")   // Rev3'ün ER1'i olduğu gibi; Ek 4 kopyası (ER1k) ışık ve kâğıt oturunca
+            {
+                yield return RoomSteady(id);
+                yield return PaperStill(id, () => HeldEventPaper(flow).Item2);
+            }
+            Capture(id);
+            WritePapers(id, HeldEventPaper(flow));
+            flow.PutBack();
+            yield return Wait(0.5f);
+            needReload = true;
+        }
+
+        /// <summary>Eldeki olay tutanağının (dünya kâğıdı, merkezi kökte) dikdörtgeni (<c>tutanak</c>); boyu tokenlardan. Ek 4 · E3 9c: elde
+        /// kâğıt yüz tuvalinin PostWorld kâğıdıdır (Quad kapalı, tuval kâğıdın 0,4 mm önünde): dikdörtgen tuvalin köşelerinden (adım 0'ın
+        /// bulgu 5'i: görünen kenar Quad'ın izdüşümünden ≈ 1 px taşıyordu).</summary>
+        static (string, Vector2[]) HeldEventPaper(SiginakShelterEvent flow)
+        {
+            var face = flow.View != null ? flow.View.Face : null;
+            if (face != null && face.PostWorld && face.FaceRect != null) return ("tutanak", ScreenCorners(face.FaceRect));
+            var theme = SiginakTheme.Active;
+            float w = (theme != null ? theme.NumberOf("shelterEvent.paper.widthMm", ShelterEventPaperFace.WidthMm) : ShelterEventPaperFace.WidthMm) * 0.001f;
+            float h = (theme != null ? theme.NumberOf("shelterEvent.paper.heightMm", ShelterEventPaperFace.HeightMm) : ShelterEventPaperFace.HeightMm) * 0.001f;
+            return ("tutanak", QuadCorners(flow.View.transform, w, h));
+        }
+
+        /// <summary>
+        /// A1t (Ek 4 · E3 adım 0b, isteğe bağlı; K8A kartı): canlı oyun ilk grupla (<c>ContinueFrom(AdmissionFixtures.FirstGroup(79))</c>;
+        /// sayaçlar ve teleks istasyonla tutarlı), K8A. A1 olduğu gibi kalır. Denetim: iki kart ve grup fişi.
+        /// </summary>
+        static IEnumerator A1t()
+        {
+            NotePrefs("A1t");
+            yield return ContinueFrom(AdmissionFixtures.FirstGroup(Seed));
+            yield return ToPose(SiginakPose.Admission);
+            var station = Get<AdmissionStation>(AdmissionFlow, "station");
+            yield return WaitOrNote(() => station == null || !station.Moving, 3, "istasyon durmadı (kartlar)");
+            yield return Wait(0.5f);
+            int cards = Sim.Admission?.Group.Count ?? 0;
+            if (cards != 2) throw new InvalidOperationException("A1t: kapıda " + cards + " aday (2 bekleniyordu)");
+            // Ek 4 · E3 adım 0 düzeltmesi (plan 0b'nin denetimi): tezgâhta iki kart ve grup fişi görünüyor
+            var group = station != null ? station.Candidates : null;
+            var slip = group != null ? group.PaperOf(AdmissionPaper.GroupSlip, 0) : null;
+            int shownCards = group != null ? Enumerable.Range(0, group.CardCount).Count(i => group.PaperOf(AdmissionPaper.Candidate, i) is Transform t && t.gameObject.activeInHierarchy) : 0;
+            if (group == null || !group.Shown || shownCards != 2 || slip == null || !slip.gameObject.activeInHierarchy)
+                throw new InvalidOperationException("A1t: tezgâhta " + shownCards + " kart, grup fişi " + (slip != null && slip.gameObject.activeInHierarchy ? "görünür" : "yok") + " (2 kart + grup fişi bekleniyordu)");
+            Cur.Note("A1t: V." + (Sim.S.Day + 1).ToString("000") + " · " + cards + " aday · tezgâhta 2 kart + grup fişi");
+            yield return RoomSteady("A1t");
+            Capture("A1t");
+            needReload = true;
+        }
+
+        /// <summary>
+        /// ER2 (Ek 4 · E3 adım 0b, K8; K8R kartı): 13. gün (<c>FixtureDecided(13)</c>, V.014; olay kararları kayda girer), kurulumdan önce
+        /// bekleyen olay yok; sonra ER1'in hata ayıklama kalıbıyla açık konvoy ve eşikten uzak alarm (kabul açık; komut değil, kayda girmez,
+        /// günlükte). Çekmece → ele al → K8D; kabul satırı seçilir (<c>flow.Select</c>; sunum durumu, <c>Confirm</c> yok, komut yazılmaz).
+        /// </summary>
+        static IEnumerator ER2()
+        {
+            NotePrefs("ER2");
+            var sim = FixtureDecided(Ek4Fixtures.DesignDay, "ER2");
+            if (sim.S.Day != Ek4Fixtures.DesignDay || sim.PendingShelterEvent != null)
+                throw new InvalidOperationException("ER2: gün " + sim.S.Day + (sim.PendingShelterEvent != null ? ", bekleyen olay " + sim.PendingShelterEvent.Kind : ""));
+            yield return ContinueFrom(sim);
+            var flow = Any<SiginakShelterEvent>();
+            var passDrawer = Any<SiginakPassDrawer>();
+            if (flow == null || flow.View == null) throw new InvalidOperationException("SiginakShelterEvent ya da kâğıdı yok");
+            double alarm = Sim.S.Alarm;
+            Sim.S.Alarm = Math.Min(Sim.S.Alarm, 4);
+            Sim.ShelterEvents.Pending = new ShelterEventInstance { Kind = "konvoy", OpenedShift = Sim.S.Day };
+            needReload = true;
+            Cur.Note($"ER2: hata ayıklama kurulumu: konvoy açık, alarm {alarm:0.#} → {Sim.S.Alarm:0.#} (komut değil)");
+            flow.RefreshNow();
+            yield return WaitFor(() => flow.AtDoor && !flow.View.Moving, 6, "tutanak çekmeceye inmedi");
+            yield return ToPose(SiginakPose.Door);
+            if (passDrawer != null && passDrawer.Drawer != null && !passDrawer.Drawer.FullyOpen)
+            {
+                passDrawer.ClickDrawer();
+                yield return WaitFor(() => passDrawer.Drawer.FullyOpen, 3, "çekmece açılmadı");
+            }
+            yield return Frames(2);
+            flow.View.ClickAt(new Vector2(ShelterEventPaperFace.WidthMm / 2f, ShelterEventPaperFace.HeightMm / 2f));
+            yield return WaitFor(() => flow.View.State == ShelterEventPaperView.Where.Hand && !flow.View.Moving && !Rig.InTransition, 4,
+                "tutanak ele gelmedi (" + flow.View.State + ")");
+            if (Rig.Current != SiginakPose.DocRead) Cur.Note("K8D yuvası yok: kâğıt " + Rig.Current + " pozunda okundu");
+            int row = flow.Last.Rows.FindIndex(r => r.Id == "kabul");
+            if (row < 0 || !flow.Select(row)) throw new InvalidOperationException("ER2: kabul satırı seçilemedi (kapalı mı?)");
+            yield return Frames(2);
+            yield return Wait(0.3f);
+            yield return RoomSteady("ER2");
+            yield return PaperStill("ER2", () => HeldEventPaper(flow).Item2);
+            Capture("ER2");
+            WritePapers("ER2", HeldEventPaper(flow));
+            flow.PutBack();
+            yield return Wait(0.5f);
         }
 
         static IEnumerator ReadPaper(string id, string fixture, AdmissionPaper kind, int index)
@@ -1443,7 +2959,7 @@ namespace Corrigible.Desk.EditorTools
                 var src = (IHoverSource)longestSource;
                 longestTag.ShowAt(src, longestScreen, true);
                 yield return Frames(3);
-                Capture("H1_longest", true, OnlyPaper(longestTag));
+                Capture("H1_longest", true, OnlyPaper(longestTag), keepHover: true);
                 longestTag.Hide(src);
                 Cur.Note("en uzun: " + longestPose + " · " + longestSource.name + " · " + longestLen + " harf");
             }
@@ -1537,6 +3053,53 @@ namespace Corrigible.Desk.EditorTools
         }
 
         /// <summary>
+        /// Z1r (Ek 4 · E2 adım 6c): rehber açıkken ilk baskın odası. Taze kartlı rehberle yeni harekât (tercihler adım süresince
+        /// <see cref="TutorialPrefsScope"/> ile, sonra geri), ilk baskın emri; rehber "raidBoard" adımına geçer, not baskın yerleşiminde
+        /// (<c>TutorialNoteView.SetRaid(true)</c>) ve işaretçi baskın tahtasının hedefinde. Notun kayması ve işaretçinin girişi bitince, nabız
+        /// tepedeyken çekilir. Masa kipindeki not değişikliklerinin (6c, K42) baskın kipine sızmadığını göstermek içindir (önce ↔ sonra);
+        /// kartı yoktur. Kareden sonra rehber durdurulur (tercih yazmaz) ve sahne yeniden yüklenir.
+        /// <para>
+        /// Karşılaştırma yalnız arayüz kırpımlarıyla yapılır (not kâğıdının içi, sekme, çerçeve ve kollar): bütün kare koşudan koşuya
+        /// deterministik DEĞİLDİR. Baskın kamerası TAA'lıdır (<c>Baskin.unity</c>, <c>m_Antialiasing</c> 3); jitter ve geçmiş her koşuda
+        /// ayrı birikir, tahtanın bütün kenarları (ızgara, duvarlar, kayıt makarası) birkaç düzey oynar (E2 adım 6: aynı kodla üç koşuda
+        /// tahta 228 601–414 183 piksel farklı, not içi, sekme ve çerçeve 0 piksel; DeskGame'in K1 kameradaki aynı olgu: adım 0d).
+        /// Baskin sahnesi E2'de değişmez, kamera ayarına dokunulmaz.
+        /// </para>
+        /// </summary>
+        static IEnumerator Z1r()
+        {
+            yield return Fresh();
+            var tutor = Any<SiginakTutorial>();
+            if (tutor == null) throw new InvalidOperationException("SiginakTutorial yok");
+            var note = Get<TutorialNoteView>(tutor, "note");
+            var pointer = tutor.Pointer;
+            if (note == null || pointer == null) throw new InvalidOperationException("rehber notu ya da işaretçi bağlı değil");
+            try
+            {
+                yield return WaitFor(() => tutor.CurrentStepId == "intro", 5, "rehber açılmadı (adım " + tutor.CurrentStepId + ")");
+                var next = Sim.NextLiberationSector(Sim.S.Liberation.CurrentRegion);
+                var r = Game.StartLiberationRaid(next.Id);
+                if (!r.Ok) throw new InvalidOperationException("baskın emri: " + r.Msg);
+                yield return WaitFor(() => Src != null && Src.State != null, 12, "baskın sahnesi yüklenmedi");
+                yield return WaitFor(() => tutor.CurrentStepId == "raidBoard", 5, "rehber raidBoard adımına geçmedi (" + tutor.CurrentStepId + ")");
+                var noteGroup = Get<CanvasGroup>(note, "group");
+                var pointerGroup = Get<CanvasGroup>(pointer, "group");
+                yield return Wait(1.2f);
+                yield return WaitFor(() => noteGroup.alpha >= 1f && Time.unscaledTime - Get<float>(note, "shownAt") >= 0.25f && pointer.Visible, 4,
+                    "not ya da işaretçi gelmedi");
+                yield return WaitFor(() => pointerGroup.alpha >= 0.995f, 6, "işaretçinin nabzı tepeye varmadı");
+                Cur.Note($"Z1r: adım {tutor.CurrentStepId} ({PlanningTutorialFlow.IndexOf(tutor.CurrentStepId) + 1}/{PlanningTutorialFlow.Steps.Length}), işaretçi α {pointerGroup.alpha:0.000}, etiket {pointer.Label}, hedef {pointer.Target}");
+                Capture("Z1r");
+            }
+            finally
+            {
+                // Rehber durur (Stop tercih yazmaz); bir sonraki adım taze sahne yükler
+                try { Call(tutor, "Stop"); } catch (Exception) { }
+                needReload = true;
+            }
+        }
+
+        /// <summary>
         /// K5a'da baskın (DEFECTS §5.2): oyuncunun gördüğü kare dalışın sonudur (HAT AÇILIYOR, <c>CrtState.Establishing</c>); baskın sahnesi açıkken oda kökü gizlidir.
         /// Simülasyon baskını kurar, sahne yüklenmez (K4c deseni). <c>C3_canli</c>: Live durumunun yazıları aynı ekrana bağlanır (yalnız ekran yazıları ölçülür; sunum, kayda girmez).
         /// </summary>
@@ -1586,7 +3149,7 @@ namespace Corrigible.Desk.EditorTools
             var hover = enemy != null ? new Vector2Int(enemy.X, enemy.Y) : Vector2Int.zero;
             src.Hover(hover);
             yield return Wait(0.5f);
-            Capture("Z9");
+            Capture("Z9", keepHover: true);
             src.ClearHover();
             yield return Wait(0.2f);
         }
@@ -1717,14 +3280,92 @@ namespace Corrigible.Desk.EditorTools
             yield return ReturnFromRaid(src);
         }
 
+        /// <summary>
+        /// O1 (OP'nin Rev3 karesi): Z10'un kazanç dönüşünün operasyon raporu. Ek 4 · E3 adım 0a (K1): kendine yeter; rapor açık değilse Z10'un
+        /// gövdesi kare almadan koşar (aynı işte Z10 koştuysa rapor zaten açıktır, ikinci baskın yapılmaz). Rapor oturunca çekilir (K2):
+        /// bloklar sırayla belirir (0,35 + 3 × 0,12 s), eski 0,5 s'lik bekleme BÖLGE'yi yarım, YZ'yi hiç çizmiyordu.
+        /// </summary>
         static IEnumerator O1()
         {
             var op = Any<SiginakOperation>();
+            if (needReload || op == null || !op.ReportOpen)
+            {
+                Cur.Note("O1: rapor açık değil, Z10'un gövdesi kare almadan koşar");
+                yield return OpenRaid();
+                var src = Src;
+                yield return WinChain(src);
+                yield return Wait(1.3f);   // Z10'un kareden önceki beklemesi: sonuç kartı oturmadan DEVAM baskını kapatmıyor
+                yield return ReturnFromRaid(src);
+                op = Any<SiginakOperation>();
+            }
+            yield return ReportSettled(op, "O1");
+            Capture("O1");
+            WritePapers("O1", ReportPaper(op));
+            needReload = true;
+        }
+
+        /// <summary>Operasyon raporu açık ve oturmuş (<see cref="OperationReportView.Settled"/>) + 0,1 s.</summary>
+        static IEnumerator ReportSettled(SiginakOperation op, string id)
+        {
             if (op == null) throw new InvalidOperationException("SiginakOperation yok");
             yield return WaitFor(() => op.ReportOpen, 6, "operasyon raporu açılmadı");
-            yield return Wait(0.5f);
-            Capture("O1");
+            var report = Get<OperationReportView>(op, "report");
+            if (report == null) throw new InvalidOperationException("OperationReportView yok");
+            float from = Time.realtimeSinceStartup;
+            yield return WaitFor(() => report.Settled, 4, "operasyon raporu oturmadı");
+            yield return Wait(0.1f);
+            Cur.Note($"{id}: rapor {Time.realtimeSinceStartup - from + 0.1f:0.00} s'de oturdu");
+        }
+
+        /// <summary>Operasyon raporunun kâğıdı (<c>op_rapor</c>: <c>Sheet</c>).</summary>
+        static (string, Vector2[]) ReportPaper(SiginakOperation op)
+        {
+            var report = Get<OperationReportView>(op, "report");
+            if (report == null || report.Sheet == null) throw new InvalidOperationException("operasyon raporunun kâğıdı yok");
+            return ("op_rapor", ScreenCorners(report.Sheet));
+        }
+
+        /// <summary>
+        /// O1t (Ek 4 · E3 adım 0b, K9; OP kartı): OP'nin verisi gerçek komutlarla. Birinci baskın kazanılır (kayıtla), vardiya kapanır
+        /// (ekip <c>Busy</c> biter); ayrı simülasyonda kurulup KAYITTAN DEVAM ile açılır. İkinci sektöre baskın canlı oyunda simülasyona
+        /// doğrudan (K4c kalıbı; baskın sahnesi yüklenmez) <c>RaidChainFixture.Resolve(Win, Returns, Returns, Rescued)</c>; olaylar boşaltılır,
+        /// rapor açılır ve oturunca çekilir. O1 olduğu gibi kalır. Denetim: üç kişi satırı, biri yaralı.
+        /// </summary>
+        static IEnumerator O1t()
+        {
+            NotePrefs("O1t");
+            var sim = AdmissionFixtures.NewSimulation(Seed);
+            var first = sim.NextLiberationSector(sim.S.Liberation.CurrentRegion);
+            var r = sim.StartLiberationRaid(first.Id);
+            if (!r.Ok) throw new InvalidOperationException("O1t baskın 1: " + r.Msg);
+            RaidChainFixture.Win(sim);
+            if (!sim.PrintShift().Ok || !sim.FileShift(sim.Board.ReceiptId).Ok) throw new InvalidOperationException("O1t: vardiya kapanmadı");
+            Cur.Note("O1t: " + first.Id + " kazanıldı, vardiya kapandı (gün " + sim.S.Day + ")");
+            yield return ContinueFrom(sim);
+            var next = Sim.NextLiberationSector(Sim.S.Liberation.CurrentRegion);
+            var started = Sim.StartLiberationRaid(next.Id);
+            if (!started.Ok) throw new InvalidOperationException("O1t baskın 2: " + started.Msg);
+            RaidChainFixture.Resolve(Sim, RaidChainFixture.End.Win, RaidChainFixture.Returns, RaidChainFixture.Returns, RaidChainFixture.Rescued);
+            Sim.DrainEvents();
+            RaiseChanged();
             needReload = true;
+            var op = Any<SiginakOperation>();
+            yield return ReportSettled(op, "O1t");
+            var log = Sim.S.RaidLog[Sim.S.RaidLog.Count - 1];
+            var outcomes = log.LiberationReward?.Squad ?? new List<SquadOutcome>();
+            int squad = outcomes.Count, rescued = outcomes.Count(o => o.Down && !o.Dead);
+            // Ek 4 · E3 adım 0 düzeltmesi (plan 0b'nin denetimi): üç kişi satırı, biri yaralı ve onun satırı iki satır (sonuç + CAN satırı)
+            var people = Get<OperationReportView.PersonSlot[]>(Get<OperationReportView>(op, "report"), "people") ?? new OperationReportView.PersonSlot[0];
+            int shown = people.Count(s => s != null && s.root != null && s.root.gameObject.activeSelf);
+            int hurtAt = outcomes.FindIndex(o => o.Down && !o.Dead);
+            var hurtSlot = hurtAt >= 0 && hurtAt < people.Length ? people[hurtAt] : null;
+            bool twoLines = hurtSlot != null && hurtSlot.injury != null && hurtSlot.injury.gameObject.activeSelf && !string.IsNullOrEmpty(hurtSlot.injury.text);
+            if (squad != 3 || shown != 3 || rescued != 1 || !twoLines)
+                throw new InvalidOperationException($"O1t: kadro {squad}, satır {shown}, yaralı {rescued}, yaralının ikinci satırı {(twoLines ? "var" : "yok")} (3 · 3 · 1 · var bekleniyordu)");
+            Cur.Note($"O1t: {next.Id} · kadro satırı {shown} · yaralı {hurtSlot.name.text} iki satır ({hurtSlot.outcome.text} / {hurtSlot.injury.text})");
+            yield return RoomSteady("O1t");
+            Capture("O1t");
+            WritePapers("O1t", ReportPaper(op));
         }
 
         static IEnumerator Z11()
@@ -1744,12 +3385,28 @@ namespace Corrigible.Desk.EditorTools
             yield return ReturnFromRaid(src);
         }
 
+        /// <summary>O2: Z11'in geri çekilme dönüşünün raporu; O1 gibi kendine yeter (Z11'in gövdesi kare almadan) ve oturunca çekilir (E3 0a).</summary>
         static IEnumerator O2()
         {
             var op = Any<SiginakOperation>();
-            if (op == null) throw new InvalidOperationException("SiginakOperation yok");
-            yield return WaitFor(() => op.ReportOpen, 6, "operasyon raporu açılmadı");
-            yield return Wait(0.5f);
+            if (needReload || op == null || !op.ReportOpen)
+            {
+                Cur.Note("O2: rapor açık değil, Z11'in gövdesi kare almadan koşar");
+                yield return OpenRaid();
+                var src = Src;
+                src.EndTurn();
+                yield return Wait(0.3f);
+                src.EndTurn();
+                yield return Wait(0.5f);
+                yield return WaitFor(() => !src.Busy && !src.Executing, 25, "makine evresi bitmedi");
+                src.Retreat();
+                yield return Wait(0.2f);
+                src.Retreat();
+                yield return Wait(1.3f);
+                yield return ReturnFromRaid(src);
+                op = Any<SiginakOperation>();
+            }
+            yield return ReportSettled(op, "O2");
             Capture("O2");
             needReload = true;
         }
@@ -1768,6 +3425,9 @@ namespace Corrigible.Desk.EditorTools
             };
             foreach (var p in src.People) s.People.Add(p);
             foreach (var kv in src.PocketOccupant) s.PocketOccupant[kv.Key] = kv.Value;
+            // Rev6 A3 · K4: KARAKTER GELİŞTİRME panelleri kaynağın verisiyle
+            for (int i = 0; i < s.Development.Length && i < src.Development.Length; i++) s.Development[i] = src.Development[i];
+            s.DevelopHint = src.DevelopHint;
             foreach (var id in src.DeckOrder) s.DeckOrder.Add(id);
             var template = src.People.First();
             string[] names = { "Rauf", "Melek", "Tarık", "Ebru" };
@@ -1782,19 +3442,22 @@ namespace Corrigible.Desk.EditorTools
                 Array.Copy(template.MasteryTiers, p.MasteryTiers, 7);
                 Array.Copy(template.StatLabels, p.StatLabels, 3);
                 Array.Copy(template.StatValues, p.StatValues, 3);
+                p.IsNew = i == 0;   // Rev6 3.23: destenin ilk ek kartı YENİ etiketiyle (kabul edildiği vardiya)
                 s.People.Add(p);
                 s.DeckOrder.Add(p.Id);
             }
             var pocketed = s.PocketOccupant.Values.ToList();
             if (pocketed.Count >= 4)
             {
+                // Rev6 3.23 (C-kisi): yaralı amber bant "kapanışta +n can"; tecrit ve kısıt koyu bant + damga; yatış kahve bant (S22: kırmızı yok)
                 s.Person(pocketed[0]).Injured = true; s.Person(pocketed[0]).Hurt = true;
-                s.Person(pocketed[1]).Isolated = true; s.Person(pocketed[1]).StripTone = StripTone.Red;
-                s.Person(pocketed[2]).Restricted = true; s.Person(pocketed[2]).StripTone = StripTone.Red;
-                s.Person(pocketed[3]).Bedridden = true; s.Person(pocketed[3]).StripTone = StripTone.Blue;
+                s.Person(pocketed[0]).StripTone = StripTone.Hurt; s.Person(pocketed[0]).Strip = Loc.F("kapanışta +{0} can", 1);
+                s.Person(pocketed[1]).Isolated = true; s.Person(pocketed[1]).StripTone = StripTone.Ink;
+                s.Person(pocketed[2]).Restricted = true; s.Person(pocketed[2]).StripTone = StripTone.Ink;
+                s.Person(pocketed[3]).Bedridden = true; s.Person(pocketed[3]).StripTone = StripTone.Bed;
             }
             var proto = src.Items.GroupBy(i => i.Kind).ToDictionary(g => g.Key, g => g.First());
-            string[] kinds = { "kit_tek", "armor", "medkit" };
+            string[] kinds = { "kit_tek", "armor", "emp_cell" };
             ItemSlotKind[] slots = { ItemSlotKind.Kit, ItemSlotKind.Armor, ItemSlotKind.Aid };
             int n = 0;
             foreach (var p in s.People)
@@ -1808,7 +3471,7 @@ namespace Corrigible.Desk.EditorTools
                         UseLine = proto.TryGetValue(kind, out var pr) ? pr.UseLine : "", HoverTitle = PlanningBoardData.EquipmentName(kind), HoverLine = "",
                     });
                 }
-            for (int k = 0; k < 6; k++)
+            for (int k = 0; k < BoardLayout.KitKinds.Length; k++)
             {
                 var kit = new KitStackData { Kind = BoardLayout.KitKinds[k] };
                 if (k < 2)

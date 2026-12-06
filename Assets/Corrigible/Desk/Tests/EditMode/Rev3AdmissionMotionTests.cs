@@ -12,7 +12,7 @@ namespace Corrigible.Desk.Tests
     /// <summary>
     /// Revizyon 3 · Aşama 6 (R17, PLAN §1.6–§1.12, paket W2) ve KOS aşama 2: kabul istasyonunun hareketi (tezgâh, lamba, çekmece, iki karar
     /// damgası, aday kartları ve grup fişi). Sahne açılmaz: paket model prefab'ları (<c>Prefabs/Rev3/admission</c>) DeskGame'deki yerlerinde
-    /// (ADM tabanı (2,20; 0,98; −0,27) yaw 90) örneklenir; aday kartı ve grup fişi prefab'ları istasyonun altında. Kamera K8A token'ından
+    /// (ADM tabanı (2,20; 0,98; z) yaw 90; z = <c>cameras.K8A.pos</c> z'si, Rev6 A3: −0,63) örneklenir; aday kartı ve grup fişi prefab'ları istasyonun altında. Kamera K8A token'ından
     /// (1920 × 1080). Zaman <c>Advance</c> ile ilerler (Edit modda <c>Update</c> çalışmaz); süreler <c>SiginakTheme</c>'den, uç değerler tam
     /// (E M2–M8). Eski tek adaylı kabulün araçları (büyüteç, talep defteri, buğu camı, interkom), belgesi, talimat şeridi, bulgu fişleri ve
     /// tenekeleri aşama 7'de söküldü; testleri de.
@@ -144,7 +144,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// İstasyon kökü (2,20; 0,98; −0,27) yaw 90, altında AdmissionCounter ve AdmissionPanel (yerel 0), CounterLamp (0,16; 0,80; 0);
+        /// İstasyon kökü (2,20; 0,98; K8A z'si) yaw 90, altında AdmissionCounter ve AdmissionPanel (yerel 0), CounterLamp (0,16; 0,80; 0);
         /// Top'ta bir gevşek nesne grubu (MASA tuşu). <paramref name="tools"/>: iki karar damgası (rafın orta yuvaları), üç aday kartı ve
         /// grup fişi (prefab örnekleri) ve K8A kamerası.
         /// </summary>
@@ -152,7 +152,8 @@ namespace Corrigible.Desk.Tests
         {
             var b = new Bench();
             b.root = Make("Admission station");
-            b.root.transform.SetPositionAndRotation(new Vector3(2.2f, 0.98f, -0.27f), Quaternion.Euler(0f, 90f, 0f));
+            // Rev6 A3 (3.14): tezgâh K8A kamerasıyla aynı z'de (cameras.K8A.pos; sahnede de öyle)
+            b.root.transform.SetPositionAndRotation(new Vector3(2.2f, 0.98f, Theme.Vector("cameras.K8A.pos").z), Quaternion.Euler(0f, 90f, 0f));
             b.counter = Model("admission", "AdmissionCounter", b.root.transform, Vector3.zero);
             b.panel = Model("admission", "AdmissionPanel", b.root.transform, Vector3.zero);
             b.lamp = Model("admission", "CounterLamp", b.root.transform, new Vector3(0.16f, 0.80f, 0f));
@@ -497,9 +498,20 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.AreEqual(new[] { StampChoice.Admit }, presses, "basış anında bir kez");
             Assert.AreEqual(AdmissionSound.StampPress, b.sounds.Last(), "'tak'");
             Near(target.position, stamp.transform.position, 2e-4f, "kartın iz merkezinde");
+            // Ek 4 · E3 12ab: kullanılmış poz keçede (admission.stamp.usedLocal y 0,003); yol kavisli (admission.stamp.arcMm): yolun ortasında
+            // damga doğrusal ara noktanın arcMm üstünde (komşu kâğıtların içinden geçmez)
+            var pressedAt = stamp.transform.position;
+            var usedAt = b.top.transform.TransformPoint(StampDecision.UsedLocal);
+            b.To(StampDecision.PressS + StampDecision.ReturnS / 2f);
+            float eMid = CardEasing.Evaluate(CardEase.EaseInOut, 0.5f);
+            var chord = Vector3.LerpUnclamped(pressedAt, usedAt, eMid);
+            Assert.Greater(StampDecision.UsedArcMm, 20f, "12ab: kavis tokendan (25 mm)");
+            Assert.AreEqual(StampDecision.UsedArcMm / 1000f * Mathf.Sin(Mathf.PI * eMid), Vector3.Dot(stamp.transform.position - chord, b.top.transform.up), 2e-3f,
+                "12ab: yolun ortasında damga doğrusal ara noktanın kavis kadar üstünde");
             b.To(StampDecision.PressS + StampDecision.ReturnS + Edge);
             Assert.AreEqual(StampDecision.StampState.Used, stamp.State);
-            Near(b.top.transform.TransformPoint(StampDecision.UsedLocal), stamp.transform.position, 1e-5f, "kullanılmış poz");
+            Near(usedAt, stamp.transform.position, 1e-5f, "kullanılmış poz");
+            Assert.AreEqual(0.003f, b.top.transform.InverseTransformPoint(stamp.transform.position).y, 1e-5f, "12ab: kullanılmış damga keçeye oturur (Top yereli y 0,003)");
             Assert.IsFalse(stamp.Hit.enabled, "kullanılmış damga tıklanmaz");
 
             // Tezgâh katlanırken rafına döner
@@ -674,7 +686,10 @@ namespace Corrigible.Desk.Tests
             var b = GroupBench(group);
             var view = b.view;
             var presses = new List<StampChoice>();
-            foreach (var s in b.stamps) s.Pressed += presses.Add;
+            // Basış anındaki damga yeri (Pressed basış pozuna oturduktan hemen sonra yayılır; sonra damga kullanılmış pozuna gider — Ek 4 · E3 10
+            // düzeltmesinden beri rafın arkasında, uzak: Edge kadar sonra ölçmek o yolun başını da ölçerdi)
+            var pressedAt = new List<Vector3>();
+            foreach (var s in b.stamps) { var stamp = s; s.Pressed += c => { presses.Add(c); pressedAt.Add(stamp.transform.position); }; }
             var admit = b.Admit;
             var reject = b.Reject;
             var admitRest = admit.transform.position;
@@ -695,7 +710,7 @@ namespace Corrigible.Desk.Tests
             var target = view.StampPose(StampChoice.Admit);
             b.To(b.time + StampDecision.PressS + Edge);
             CollectionAssert.AreEqual(new[] { StampChoice.Admit }, presses, "basış anında bir kez");
-            Near(target.position, admit.transform.position, 2e-4f, "damga kartın iz merkezinde");
+            Near(target.position, pressedAt[0], 1e-5f, "damga kartın iz merkezinde (basış anı)");
             Assert.Less((target.position - view.CardPapers[1].position).magnitude, 0.08f, "iz merkezi kartın içinde");
             admit.ReturnToRack(false);
 
@@ -710,7 +725,7 @@ namespace Corrigible.Desk.Tests
             var pass = view.StampPose(StampChoice.Reject);
             b.To(b.time + StampDecision.PressS + Edge);
             CollectionAssert.AreEqual(new[] { StampChoice.Admit, StampChoice.Reject }, presses);
-            Near(pass.position, reject.transform.position, 2e-4f, "damga fişin sol bloğunda");
+            Near(pass.position, pressedAt[1], 1e-5f, "damga fişin sol bloğunda (basış anı)");
         }
 
         /// <summary>Tık-tık: elde damga varken karta tık damgaya gider (kart okunmaz, basış başlar); elde damga yokken aynı tık okumadır.</summary>
@@ -821,9 +836,12 @@ namespace Corrigible.Desk.Tests
             b.To(delay + AdmissionStation.DocDropS + Edge);
             Assert.IsFalse(view.Moving);
             for (int i = 0; i < 3; i++)
-                Near(b.drawer.transform.TransformPoint(AdmissionStation.DocInDrawerLocal + new Vector3(0f, CandidateGroupView.StowStepM * (i + 1), 0f)),
+                Near(b.drawer.transform.TransformPoint(CandidateGroupView.StowLocal + new Vector3(0f, CandidateGroupView.StowStepM * (i + 1), 0f)),
                     view.CardPapers[i].position, 2e-4f, "kart " + i + " çekmecede");
-            Assert.IsTrue(view.CardPapers[0].gameObject.activeSelf, "çekmece kapanana dek görünür");
+            // Ek 4 · E3 10b düzeltmesi: giriş noktası varsa (lipAt > 0) kâğıtlar ağza girince gizli; yoksa (1.4) çekmece kapanana dek görünür
+            bool mouth = CandidateGroupView.LipAt > 0f;
+            Assert.AreEqual(!mouth, view.CardPapers[0].gameObject.activeSelf, mouth ? "ağza giren kart gizli" : "çekmece kapanana dek görünür");
+            Assert.IsTrue(view.Shown, "grup dizi bitene dek bağlı (kâğıtlar yalnız ağzın içinde)");
 
             float guard = 0f;
             while (!done && guard < 4f) { b.Advance(Dt); guard += Dt; }

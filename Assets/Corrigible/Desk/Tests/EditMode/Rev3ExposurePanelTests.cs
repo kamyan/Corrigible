@@ -3,6 +3,7 @@ using System.Linq;
 using Corrigible.Core;
 using Corrigible.Desk.Bridge;
 using NUnit.Framework;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using K = Corrigible.Desk.Tests.KosDeskKit;
@@ -199,6 +200,175 @@ namespace Corrigible.Desk.Tests
             var noThreshold = K.New(tweak: b => b.exposureThreshold = 0);
             Assert.IsFalse(ShelterEventSnapshotBuilder.ExposureVisible(noThreshold));
             Assert.AreEqual(0, ShelterEventSnapshotBuilder.ExposureLevel(noThreshold));
+            Assert.AreEqual((string.Empty, string.Empty), ShelterEventSnapshotBuilder.ExposureWindow(off), "olaylar kapalı: pencere boş");
+            Assert.AreEqual((string.Empty, string.Empty), ShelterEventSnapshotBuilder.ExposureWindow(noThreshold), "eşik kapalı: pencere boş");
+        }
+
+        // ---------------------------------------------------------------- pencere (Rev6 Aşama 3 · S72)
+
+        static void NoTurkishLetters((string Top, string Bottom) w, string what)
+        {
+            foreach (var s in new[] { w.Top, w.Bottom })
+                Assert.IsFalse(s.Any(c => "çğışÇĞİŞÖÜöü".IndexOf(c) >= 0), what + ": İngilizcede Türkçe harf yok: " + s);
+        }
+
+        /// <summary>
+        /// Pencerenin önceliği (S72): harekât boyunca üst boş, alt "İFŞA e/eşik" (tavansız); konum çözülünce "KONUM ÇÖZÜLDÜ" /
+        /// "n VARDİYA KALDI", son vardiyada "SON VARDİYA". Sayılar Balance'tan.
+        /// </summary>
+        [Test]
+        public void Window_Priority_LocationThenValue_NumbersFromBalance([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
+        {
+            DeskLoc.Instance.SetLanguage(lang);
+            var sim = K.New(tweak: b => b.exposureThreshold = 7);
+            Assert.AreEqual((string.Empty, Loc.F("İFŞA {0}/{1}", 0, 7)), ShelterEventSnapshotBuilder.ExposureWindow(sim));
+            K.Expose(sim, "iz", 2);
+            Assert.AreEqual((string.Empty, Loc.F("İFŞA {0}/{1}", 2, 7)), ShelterEventSnapshotBuilder.ExposureWindow(sim));
+            sim.Shelter.Exposure = 7;
+            Assert.AreEqual((string.Empty, Loc.F("İFŞA {0}/{1}", 7, 7)), ShelterEventSnapshotBuilder.ExposureWindow(sim), "eşikte uyarı kurulmadan değer");
+            sim.Shelter.Exposure = 9;
+            Assert.AreEqual((string.Empty, Loc.F("İFŞA {0}/{1}", 9, 7)), ShelterEventSnapshotBuilder.ExposureWindow(sim), "tavansız değer");
+            if (lang == DeskLang.En) NoTurkishLetters(ShelterEventSnapshotBuilder.ExposureWindow(sim), "değer");
+            sim.Shelter.FallPending = true;
+            sim.Shelter.FallGrace = 1;
+            Assert.AreEqual((Loc.T("KONUM ÇÖZÜLDÜ"), Loc.F("{0} VARDİYA KALDI", 2)), ShelterEventSnapshotBuilder.ExposureWindow(sim), "kararla varılan eşik: iki vardiya");
+            if (lang == DeskLang.En) NoTurkishLetters(ShelterEventSnapshotBuilder.ExposureWindow(sim), "kalan vardiya");
+            sim.Shelter.FallGrace = 0;
+            Assert.AreEqual((Loc.T("KONUM ÇÖZÜLDÜ"), Loc.T("SON VARDİYA")), ShelterEventSnapshotBuilder.ExposureWindow(sim), "son vardiya");
+            if (lang == DeskLang.En) NoTurkishLetters(ShelterEventSnapshotBuilder.ExposureWindow(sim), "son vardiya");
+        }
+
+        /// <summary>Mars finali açıkken üst satır "AÇIK HAT · FİNAL", alt değer; konum çözülürse KONUM ÇÖZÜLDÜ yine önce gelir (S-ifsa).</summary>
+        [Test]
+        public void Window_FinalOpen_OpenLine_LocationStillFirst([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
+        {
+            DeskLoc.Instance.SetLanguage(lang);
+            var sim = K.New();
+            foreach (var r in sim.S.Liberation.Regions) foreach (var s in r.Sectors) s.Captured = true;
+            Assert.IsTrue(sim.AllRegionsFree, "kurulum: on iki bölge özgür");
+            K.Expose(sim, "iz", 2);
+            Assert.IsTrue(sim.PullLastSwitch().Ok, "son şalter");
+            Assert.IsTrue(sim.MarsOpen, "final açık");
+            int t = sim.B.exposureThreshold;
+            Assert.AreEqual((Loc.T("AÇIK HAT · FİNAL"), Loc.F("İFŞA {0}/{1}", sim.Shelter.Exposure, t)), ShelterEventSnapshotBuilder.ExposureWindow(sim));
+            Assert.AreEqual(2, sim.Shelter.Exposure, "son şalter ifşayı kendisi artırmaz (artış vardiya kapanışında)");
+            if (lang == DeskLang.En) NoTurkishLetters(ShelterEventSnapshotBuilder.ExposureWindow(sim), "final");
+            sim.Shelter.Exposure = t;
+            sim.Shelter.FallPending = true;
+            sim.Shelter.FallGrace = 1;
+            Assert.AreEqual((Loc.T("KONUM ÇÖZÜLDÜ"), Loc.F("{0} VARDİYA KALDI", 2)), ShelterEventSnapshotBuilder.ExposureWindow(sim), "konum finalden önce");
+        }
+
+        /// <summary>
+        /// Ek 4 · E2 2e (K29): İFŞA kutusunun sayı penceresi "e/eşik" (tavansız; eşik üstünde de aynı biçim); konum çözülünce ve Mars
+        /// finalinde de değer; olaylar ya da eşik kapalıyken boş. Alt yuva <see cref="ShelterEventSnapshotBuilder.ExposureWindow"/>'da aynı
+        /// kaldı (S-E2-2 varsayılanı). Sayılar Balance'tan, salt okuma.
+        /// </summary>
+        [Test]
+        public void ExposureCount_States_NumbersFromBalance([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
+        {
+            DeskLoc.Instance.SetLanguage(lang);
+            var sim = K.New(tweak: b => b.exposureThreshold = 7);
+            Assert.AreEqual(Loc.F("{0}/{1}", 0, 7), ShelterEventSnapshotBuilder.ExposureCount(sim), "olağan");
+            K.Expose(sim, "iz", 2);
+            Assert.AreEqual(Loc.F("{0}/{1}", 2, 7), ShelterEventSnapshotBuilder.ExposureCount(sim));
+            Assert.AreEqual((string.Empty, Loc.F("İFŞA {0}/{1}", 2, 7)), ShelterEventSnapshotBuilder.ExposureWindow(sim), "alt yuva aynı (S-E2-2)");
+            sim.Shelter.Exposure = 9;
+            Assert.AreEqual(Loc.F("{0}/{1}", 9, 7), ShelterEventSnapshotBuilder.ExposureCount(sim), "eşik üstü: tavansız, aynı biçim");
+            sim.Shelter.FallPending = true;
+            sim.Shelter.FallGrace = 1;
+            Assert.AreEqual(Loc.F("{0}/{1}", 9, 7), ShelterEventSnapshotBuilder.ExposureCount(sim), "konum çözüldü: değer (durum alt yuvada)");
+            Assert.AreEqual(Loc.T("KONUM ÇÖZÜLDÜ"), ShelterEventSnapshotBuilder.ExposureWindow(sim).Top);
+            Assert.IsFalse(ShelterEventSnapshotBuilder.ExposureCount(sim).Any(c => "çğışÇĞİŞÖÜöü".IndexOf(c) >= 0), "rakam ve /");
+
+            var mars = K.New();
+            foreach (var r in mars.S.Liberation.Regions) foreach (var sec in r.Sectors) sec.Captured = true;
+            K.Expose(mars, "iz", 2);
+            Assert.IsTrue(mars.PullLastSwitch().Ok, "son şalter");
+            Assert.IsTrue(mars.MarsOpen, "final açık");
+            Assert.AreEqual(Loc.F("{0}/{1}", 2, mars.B.exposureThreshold), ShelterEventSnapshotBuilder.ExposureCount(mars), "Mars: değer (AÇIK HAT alt yuvada)");
+
+            Assert.AreEqual(string.Empty, ShelterEventSnapshotBuilder.ExposureCount(K.New(tweak: b => b.shelterEventsEnabled = false)), "olaylar kapalı: boş");
+            Assert.AreEqual(string.Empty, ShelterEventSnapshotBuilder.ExposureCount(K.New(tweak: b => b.exposureThreshold = 0)), "eşik kapalı: boş");
+        }
+
+        /// <summary>
+        /// Ek 4 · E2 2e (K30): hücre başına kare kapak; sönük hücrede kapak görünür, yanınca kalkar (mercek görünür); dikkat flaşının karanlık
+        /// yarısında kapaklar geri gelir. Sayı penceresi <see cref="ExposurePanel.ShowCount"/> ile yazılır (null boş).
+        /// </summary>
+        [Test]
+        public void Caps_HideOnLitCells_CountWindowWrites()
+        {
+            var p = Panel(out var cells, out _, out var m);
+            var caps = new Renderer[6];
+            for (int i = 0; i < 6; i++) { caps[i] = GameObject.CreatePrimitive(PrimitiveType.Cube).GetComponent<Renderer>(); caps[i].transform.SetParent(p.transform); }
+            var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Corrigible/Desk/Resources/Fonts & Materials/CP-Bold SDF.asset");
+            var go = new GameObject("TXT_Count", typeof(RectTransform));
+            go.transform.SetParent(p.transform, false);
+            var count = go.AddComponent<TextMeshPro>();
+            count.font = font;
+            count.fontSharedMaterial = font.material;
+            var so = new SerializedObject(p);
+            var arr = so.FindProperty("caps");
+            arr.arraySize = 6;
+            for (int i = 0; i < 6; i++) arr.GetArrayElementAtIndex(i).objectReferenceValue = caps[i];
+            so.FindProperty("count").objectReferenceValue = count;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            p.Show(2, 6, 3, false, false, "x");
+            for (int i = 0; i < 6; i++) Assert.AreEqual(i >= 2, caps[i].enabled, "kapak " + (i + 1) + (i < 2 ? " yanık hücrede kalkar" : " sönük hücrede görünür"));
+            Assert.AreSame(p.Cap(0), caps[0]);
+            Assert.IsNull(p.Cap(6));
+            p.Show(0, 6, 3, false, false, "x");
+            Assert.IsTrue(caps.All(c => c.enabled), "0/6: bütün kapaklar");
+            p.Show(6, 6, 3, false, false, "x");
+            Assert.IsFalse(caps.Any(c => c.enabled), "eşikte kapak yok");
+
+            p.ShowCount("2/6");
+            Assert.AreEqual("2/6", count.text);
+            Assert.AreSame(count, p.Count);
+            p.ShowCount(null);
+            Assert.AreEqual(string.Empty, count.text, "null boş");
+        }
+
+        /// <summary><see cref="ExposurePanel.ShowWindow"/>: iki satırı yazar, null boş satırdır, renk <c>exposure.window.ink</c>.</summary>
+        [Test]
+        public void ShowWindow_WritesLines_NullIsEmpty_InkFromToken()
+        {
+            var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Corrigible/Desk/Resources/Fonts & Materials/CP-Bold SDF.asset");
+            Assert.IsNotNull(font, "CP-Bold SDF");
+            var root = new GameObject("Exposure window test");
+            made.Add(root);
+            TextMeshPro Make(string n)
+            {
+                var go = new GameObject(n, typeof(RectTransform));
+                go.transform.SetParent(root.transform, false);
+                var t = go.AddComponent<TextMeshPro>();
+                t.font = font;                       // önce font: varsayılan fontun yedeği kirlenmesin
+                t.fontSharedMaterial = font.material;
+                return t;
+            }
+            var top = Make("TXT_WindowTop");
+            var bottom = Make("TXT_WindowBottom");
+            var p = root.AddComponent<ExposurePanel>();
+            var so = new SerializedObject(p);
+            so.FindProperty("windowTop").objectReferenceValue = top;
+            so.FindProperty("windowBottom").objectReferenceValue = bottom;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Assert.AreSame(top, p.WindowTop);
+            Assert.AreSame(bottom, p.WindowBottom);
+
+            p.ShowWindow(Loc.T("AÇIK HAT · FİNAL"), "İFŞA 4/6");
+            Assert.AreEqual(Loc.T("AÇIK HAT · FİNAL"), top.text);
+            Assert.AreEqual("İFŞA 4/6", bottom.text);
+            p.ShowWindow(null, "x");
+            Assert.AreEqual(string.Empty, top.text, "null boş satır");
+            Assert.AreEqual("x", bottom.text);
+
+            var th = SiginakTheme.Active;
+            Color ink = th != null && th.TryGet("exposure.window.ink", out Color c) ? c : new Color32(0xFF, 0x3A, 0x22, 0xFF);
+            foreach (var t in new[] { top, bottom })
+                Assert.Less(Mathf.Abs(t.color.r - ink.r) + Mathf.Abs(t.color.g - ink.g) + Mathf.Abs(t.color.b - ink.b), 0.01f, t.name + ": renk exposure.window.ink");
         }
 
         // ---------------------------------------------------------------- teleks

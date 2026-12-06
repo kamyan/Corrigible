@@ -494,7 +494,7 @@ namespace Corrigible.Desk.Bridge
                 // Karar 7: eksik yalnız fonsa komut çağrılmaz; gerekçe teleksten, FON sayacı iki kez titrer
                 if (slip.ActionState == SlipActionState.Shortfall && TelexReasons.RaidFundsOnly(sim, next.Id))
                 {
-                    telex.Post(Shift, Loc.T("YAPILAMADI"), TelexReasons.Raid(sim, next.Id), TelexKind.Failed);
+                    telex.Post(Shift, Loc.T("YAPILAMADI"), TelexReasons.Raid(sim, next.Id), TelexKind.Failed, tag: TelexTag.Harekat);
                     if (counters != null) counters[CounterBank.Slot.Funds].Shake(2);
                     return;
                 }
@@ -582,7 +582,7 @@ namespace Corrigible.Desk.Bridge
             // Seçim ikiden azsa emir verilmez (boş seçim komutta varsayılan kadroya döner, fişin dediği olmaz)
             if (!FixedSquad && Pick != null && Pick.Count < Simulation.PickCount)
             {
-                telex.Post(Shift, Loc.T("YAPILAMADI"), Loc.T("Teknisyen'in yanına iki uzman seç."), TelexKind.Failed);
+                telex.Post(Shift, Loc.T("YAPILAMADI"), Loc.T("Teknisyen'in yanına iki uzman seç."), TelexKind.Failed, tag: TelexTag.Harekat);
                 return false;
             }
             var result = surface.LaunchSector(sectorId, FixedSquad ? null : Pick == null ? null : Simulation.PickKey(Pick));
@@ -711,11 +711,11 @@ namespace Corrigible.Desk.Bridge
             var last = sim.S.RaidLog.LastOrDefault();
             bool repeat = last?.LiberationReward?.RegionRepeat == true && last.Region == id;
             telex.Post(Shift, Loc.T("BÖLGE ÖZGÜR"), repeat ? Loc.F("{0} · yeniden özgür", sim.RegionName(id)) : Loc.F("{0} · {1} fon", sim.RegionName(id),
-                DeskFormat.Signed(sim.B.liberationCaptureFunds, 0)), TelexKind.Done);
+                DeskFormat.Signed(sim.B.liberationCaptureFunds, 0)), TelexKind.Done, tag: TelexTag.Harekat);
             PostCountermeasures(sim);
             var candidates = state.Regions.Where(r => r.Kind == MapRegionKind.Candidate).Select(r => r.Id).ToList();
             if (candidates.Count == 0) return;
-            telex.Post(Shift, Loc.T("BEKLENİYOR"), Loc.T("Sıradaki cepheyi seç"), TelexKind.Info);
+            telex.Post(Shift, Loc.T("BEKLENİYOR"), Loc.T("Sıradaki cepheyi seç"), TelexKind.Info, tag: TelexTag.Harekat);
             layer.PlayCandidates(candidates, 0.7f);
         }
 
@@ -734,8 +734,9 @@ namespace Corrigible.Desk.Bridge
                 {
                     var (first, second) = FacilityCounterText.Telex(sim, sim.Facility.Learned[i]);
                     if (first == null) continue;
-                    telex.Post(Shift, FacilityCounterText.TelexStatus, first, TelexKind.Alarm);
-                    telex.Post(Shift, FacilityCounterText.TelexStatus, second, TelexKind.Alarm);
+                    // Rev6 S27: YZ'nin önlemi; kırmızı satır
+                    telex.Post(Shift, FacilityCounterText.TelexStatus, first, TelexKind.Alarm, tag: TelexTag.Harekat, ai: true);
+                    telex.Post(Shift, FacilityCounterText.TelexStatus, second, TelexKind.Alarm, tag: TelexTag.Harekat, ai: true);
                 }
             seenLearned = count;
         }
@@ -767,9 +768,9 @@ namespace Corrigible.Desk.Bridge
                     if (e == null) continue;
                     string was = i < seenSieges.Count ? seenSieges[i] : null, now = SiegeKey(e);
                     if (was == null && now == Simulation.SiegePending && log?.LiberationReward?.Siege != e.Sector)
-                        telex.Post(Shift, FacilityDefenseText.PendingStatus, FacilityDefenseText.PendingLine(sim, e.Sector), TelexKind.Alarm);
+                        telex.Post(Shift, FacilityDefenseText.PendingStatus, FacilityDefenseText.PendingLine(sim, e.Sector), TelexKind.Alarm, tag: TelexTag.Harekat, ai: true);
                     else if (was != now && now == Simulation.SiegeAuto)
-                        telex.Post(Shift, FacilityDefenseText.FallStatus, FacilityDefenseText.AutoYieldLine(sim, e.Sector), TelexKind.Alarm);
+                        telex.Post(Shift, FacilityDefenseText.FallStatus, FacilityDefenseText.AutoYieldLine(sim, e.Sector), TelexKind.Alarm, tag: TelexTag.Harekat, ai: true);
                 }
             SeeSieges(sim);
         }
@@ -816,13 +817,38 @@ namespace Corrigible.Desk.Bridge
             if (figure.gameObject.activeSelf == team.Hidden) figure.gameObject.SetActive(!team.Hidden);
             if (team.Hidden) return;
             figure.SetDown(team.Down);
+            bool injuredTag = ShowsInjuredTag(team, Sim.Board != null);
             figure.SetInjured(DeskText.Upper(LiberationMapBuilder.TeamName(Sim.S.Teams.FirstOrDefault())),
-                team.AtShelter ? Loc.F("{0} GÜN", team.Days) : null);
+                injuredTag ? Loc.F("{0} GÜN", team.Days) : null);
+            if (injuredTag) figure.SetInjuredShift(InjuredTagShift(TeamWorld(), team.Region));
             figureTarget.LineOverride = team.Ready
                 ? Loc.F("{0} · {1}\n{2}", Loc.T("HAZIR"), team.Members, Loc.T("Sürükle: adaya taşı"))
                 : Loc.F("{0}\n{1}", Loc.F("TEKNİSYEN YARALI · {0} GÜN", team.Days), team.Members);
             if (drag.Carrying || figureDisplaced) return;
             figure.Place(TeamWorld(), instant);
+        }
+
+        /// <summary>
+        /// Ek 4 · E4 1H (cevap 16): yaralı etiketi ("N GÜN") yalnız ekip S-07'de beklerken; kartlı oyunda yalnız gerçek
+        /// iyileşme günü varken (eksik kadro "0 GÜN" yazmaz: <see cref="TeamFigureState.Days"/> kartlı oyunda 0).
+        /// </summary>
+        public static bool ShowsInjuredTag(TeamFigureState team, bool cardGame) => team != null && team.AtShelter && (!cardGame || team.Days > 0);
+
+        readonly Vector3[] tagCorners = new Vector3[4];
+
+        /// <summary>
+        /// Ek 4 · E3 4s düzeltmesi (doğrulayıcı bulgusu 4): figür <paramref name="at"/>'tayken yaralı etiketinin kayması (dünya vektörü):
+        /// etiket komşu bölgenin adını ve işaretlerini örtmeyen yana kayar (<see cref="LiberationMapLayer.InjuredTagShift"/>).
+        /// </summary>
+        Vector3 InjuredTagShift(Vector3 at, string region)
+        {
+            if (!figure.InjuredTagCorners(tagCorners)) return Vector3.zero;
+            Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = new Vector2(float.MinValue, float.MinValue);
+            foreach (var c in tagCorners) { var p = layer.WorldToMap(at + c); min = Vector2.Min(min, p); max = Vector2.Max(max, p); }
+            float dx = layer.InjuredTagShift(region, Rect.MinMaxRect(min.x, min.y, max.x, max.y));
+            if (dx == 0) return Vector3.zero;
+            var p0 = layer.WorldToMap(at);
+            return layer.MapToWorld(p0 + new Vector2(dx, 0)) - layer.MapToWorld(p0);
         }
 
         bool CanPick() => !Locked && Sim != null && TelexReasons.Pick(Sim) == null;
@@ -832,15 +858,18 @@ namespace Corrigible.Desk.Bridge
             figure.Wobble();
             var sim = Sim;
             string why = sim != null ? TelexReasons.Pick(sim) : null;
-            if (why != null) telex.Post(Shift, Loc.T("YAPILAMADI"), why, TelexKind.Failed);
+            if (why != null) telex.Post(Shift, Loc.T("YAPILAMADI"), why, TelexKind.Failed, tag: TelexTag.Harekat);
         }
 
         void FigureHovered(bool on) => figureHovered = on;
 
-        /// <summary>Tık: figürün durduğu bölgenin fişi (sürükleme zorunlu değil).</summary>
+        /// <summary>
+        /// Tık: figür S-07'de beklerken sığınağın, hazırken cephenin fişi (sürükleme zorunlu değil). Ek 4 · E4 1H: kartlı oyunda hazır
+        /// figür de S-07'de durur (<see cref="LiberationMapBuilder"/>), fiş yine cephenin; eski oyunda hazır figür zaten cephede.
+        /// </summary>
         void FigureClicked()
         {
-            if (state != null && !Locked) RegionClicked(state.Team.AtShelter ? state.Shelter : state.Team.Region);
+            if (state != null && !Locked) RegionClicked(state.Team.AtShelter ? state.Shelter : state.Front);
         }
 
         void Dropped(Vector3 world)
@@ -860,7 +889,7 @@ namespace Corrigible.Desk.Bridge
             if (why != null)
             {
                 figure.SlideBack(drag.Origin);
-                telex.Post(Shift, Loc.T("YAPILAMADI"), why, TelexKind.Failed);
+                telex.Post(Shift, Loc.T("YAPILAMADI"), why, TelexKind.Failed, tag: TelexTag.Harekat);
                 return;
             }
             if (state.FrontOpen || id == state.Front)

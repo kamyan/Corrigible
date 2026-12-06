@@ -22,7 +22,7 @@ namespace Corrigible.Desk.Tests
         static readonly BackRoute[] BackRoutes = { BackRoute.BackSign, BackRoute.Esc, BackRoute.RightClick };
 
         /// <summary>Cep sırası (BoardSnapshot.PocketOccupant anahtarları); dosyası açılacak kişi ilk dolu cepten.</summary>
-        static readonly string[] PocketOrder = { "tek", "emp", "ana", "craft", "cook", "train" };
+        static readonly string[] PocketOrder = { "tek", "emp", "ana", "craft", "cook", Corrigible.Core.PlanningBoardData.DevelopMove, Corrigible.Core.PlanningBoardData.DevelopHp };
 
         PoseLog log;
 
@@ -41,18 +41,18 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// P1: SIĞINAK tuşunun DeskTarget'ına sol tık → hemen <c>Current == Shelf</c>, kalan süre 0,6 s; geçişin her karesinde
-        /// kenar satırı gizli; 0,6 s + iki karede varış, kamera <c>Cam_K4</c> çapasında ±0,1 mm. Pano girdisi geçiş sırasında
+        /// P1: SIĞINAK tuşunun DeskTarget'ına sol tık → hemen <c>Current == Shelf</c>, kalan süre 0,6 s (Rev6 S26: üst kenar satırı
+        /// kalktı; alt teleks şeridi kalıcı); 0,6 s + iki karede varış, kamera <c>Cam_K4</c> çapasında ±0,1 mm. Pano girdisi geçiş sırasında
         /// kapalı, varınca açık (PLAN §1.5, eleştiri #8).
         /// </summary>
         [UnityTest]
-        public IEnumerator SiginakKey_GoesToK4_In06s_EdgeLineHidden()
+        public IEnumerator SiginakKey_GoesToK4_In06s()
         {
             var rig = BoardPlayKit.Rig;
             float toK4 = Token("motion.board.toK4S", 0.6f);
             Assert.AreEqual(toK4, rig.PoseSeconds(rig.Current, SiginakPose.Shelf), 1e-6f, "PoseSeconds(K1 → K4) = motion.board.toK4S");
-            var edge = BoardPlayKit.Find<EdgeLine>();
-            Assert.IsNotNull(edge, "EdgeLine");
+            var strip = BoardPlayKit.Find<TelexStrip>();
+            Assert.IsNotNull(strip, "TelexStrip");
             var key = ShelterKey();
             var board = BoardPlayKit.Board;
             var start = BoardPlayKit.Snapshot();
@@ -71,7 +71,6 @@ namespace Corrigible.Desk.Tests
                 yield return null;
                 BoardPlayKit.TrackFrame();
                 frame++;
-                Assert.IsFalse(edge.Visible, "K4 geçişinin " + frame + ". karesinde kenar satırı gizli olmalı (SiginakDesk → EdgeLine.SetVisible, hiddenByPose)");
                 if (board != null && rig.InTransition)
                     Assert.IsFalse(board.Interactive, "geçiş sürerken pano girdisi kapalı (" + frame + ". kare)");
                 if (Time.unscaledTime > until) Assert.Fail("K4 geçişi " + (toK4 + 1f) + " s içinde bitmedi");
@@ -80,7 +79,7 @@ namespace Corrigible.Desk.Tests
 
             Assert.AreEqual(SiginakPose.Shelf, rig.Current);
             Assert.IsFalse(rig.InTransition, "0,6 s + iki karede vardı");
-            Assert.IsFalse(edge.Visible, "K4'te kenar satırı gizli");
+            Assert.IsTrue(strip.StripRect != null && strip.StripRect.gameObject.activeInHierarchy, "K4'te alt teleks şeridi görünür (Rev6: bütün pozlarda kalıcı)");
             BoardPlayKit.AssertTransition(log, SiginakPose.Shelf, toK4, "SIĞINAK tuşu");
             Assert.AreEqual(1, log.Arrivals.Count(a => a.Pose == SiginakPose.Shelf), "K4'e tek varış (SiginakCameraRig.Arrived)");
             BoardPlayKit.AssertAtAnchor(SiginakPose.Shelf, "K4");

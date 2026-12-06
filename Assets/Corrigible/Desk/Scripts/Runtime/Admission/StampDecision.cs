@@ -18,7 +18,8 @@ namespace Corrigible.Desk
     /// (<see cref="ReturnToRack"/>) = rafına.</item>
     /// </list>
     /// Basış bitince <see cref="Pressed"/> yayılır (komutu sunucu yazar); işleyici damgayı rafına döndürmediyse damga "kullanılmış"
-    /// pozuna gider (Top yereli (0,072; 0,038; −0,087) yaw −14) ve tezgâh katlanırken rafına döner.
+    /// pozuna gider (Top yereli <see cref="UsedLocal"/>, yaw −14; kâğıtların dışında, keçenin üstünde; yol <see cref="UsedArcMm"/> kavisli)
+    /// ve tezgâh katlanırken rafına döner (katlanışın başında raf ve araçlarla birlikte gizlenir).
     /// Kilitliyken (<see cref="StampData.Enabled"/> false) damga kalkmaz, yuvanın önünde pirinç dil görünür, tıkta 2 mm titrer
     /// (<c>motion.board.denyShakeMm</c>) ve <see cref="AdmissionSound.Deny"/>. Komut yazmaz, ses çalmaz. Edit modda <see cref="Advance"/>.
     /// </summary>
@@ -41,9 +42,26 @@ namespace Corrigible.Desk
             "prefab'dan geldiği için DeskLocText yok (bütünleyici C).")]
         [SerializeField] TMP_Text capLabel;
 
-        /// <summary>Kullanılmış poz (Top yereli; DA:153–154).</summary>
-        public static readonly Vector3 UsedLocal = new Vector3(0.072f, 0.038f, -0.087f);
+        /// <summary>
+        /// Kullanılmış poz (Top yereli, m; <c>admission.stamp.usedLocal</c>, yedek 1.4 değeri (0,072; 0,038; −0,087), DA:153–154). Ek 4 · E3 10
+        /// düzeltmesi: kâğıtların dışında, damga rafının arkasında (yeni sırada 1.4 yeri fişin ya da üçüncü kartın üstüne düşüyordu). Ek 4 · E3
+        /// 12ab: y keçenin üstü (damganın kökü lastik yüzün ortası; damga keçeye oturur, 38 mm havada durmaz).
+        /// </summary>
+        public static Vector3 UsedLocal => new Vector3(BoardViewUtil.Num("admission.stamp.usedLocal[0]", 0.072f),
+            BoardViewUtil.Num("admission.stamp.usedLocal[1]", 0.038f), BoardViewUtil.Num("admission.stamp.usedLocal[2]", -0.087f));
         public const float UsedYaw = -14f;
+        /// <summary>
+        /// Basış → kullanılmış poz geçişinin kavisi (mm; <c>admission.stamp.arcMm</c>, yedek 0 = 1.4'ün düz yolu). Ek 4 · E3 12ab: kullanılmış poz
+        /// keçede olduğundan düz yol komşu kâğıtların içinden geçerdi; damga yolun ortasında bu kadar kalkar (<see cref="UsedPathPoint"/>).
+        /// </summary>
+        public static float UsedArcMm => BoardViewUtil.Num("admission.stamp.arcMm", 0f);
+
+        /// <summary>
+        /// Basış pozundan (<paramref name="from"/>) kullanılmış poza (<paramref name="to"/>) giden yolun <paramref name="e"/> (0–1, kolaylaştırılmış)
+        /// noktası: doğrusal ara değer + <paramref name="up"/> × <see cref="UsedArcMm"/> × sin(π·e). Görünüm ve testler aynı formülü kullanır.
+        /// </summary>
+        public static Vector3 UsedPathPoint(Vector3 from, Vector3 to, Vector3 up, float e) =>
+            Vector3.LerpUnclamped(from, to, e) + up * (UsedArcMm / 1000f) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(e));
         /// <summary>Sürükleme düzlemi Top yerelinde belge yüzeyi yüksekliğinde (0,0043).</summary>
         public const float DragPlaneY = 0.0043f;
 
@@ -374,7 +392,12 @@ namespace Corrigible.Desk
                 case StampState.Lifting: p = Blend(from, HeldTarget(), e); break;
                 case StampState.Held: p = HeldTarget(); break;
                 case StampState.Pressing: p = Blend(from, heldPose, e); break;
-                case StampState.Used: p = Blend(from, UsedPose, e); break;
+                case StampState.Used:
+                {
+                    var used = UsedPose;
+                    p = new Pose(UsedPathPoint(from.position, used.position, Up, e), Quaternion.SlerpUnclamped(from.rotation, used.rotation, e));
+                    break;
+                }
                 case StampState.Returning:
                 {
                     var rest = RestPose;

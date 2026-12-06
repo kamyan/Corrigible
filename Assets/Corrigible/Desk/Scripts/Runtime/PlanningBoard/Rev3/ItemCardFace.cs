@@ -20,8 +20,8 @@ namespace Corrigible.Desk
     {
         [SerializeField] TMP_Text slotLabel, useLine, nameText;
         [SerializeField] Image pictogram, bandIcon;
-        [Tooltip("Kit yığınlarının sırasıyla (BoardLayout.KitKinds): kit_tek, kit_emp, kit_ana, armor, medkit, emp_cell.")]
-        [SerializeField] Sprite[] pictograms = new Sprite[6];
+        [Tooltip("Kit yığınlarının sırasıyla (BoardLayout.KitKinds): kit_tek, kit_emp, kit_ana, armor, emp_cell (kayıt 24: bakım kiti kalktı).")]
+        [SerializeField] Sprite[] pictograms = new Sprite[5];
         [Tooltip("Piktogram ve bant simgesinin boyası (resim beyazsa tasarım rengi, renkliyse beyaz).")]
         [SerializeField] Color pictogramTint = Color.white, bandIconTint = Color.white;
         [SerializeField] float nameMaxMm = 63.5f, slotLabelMaxMm = 46f;

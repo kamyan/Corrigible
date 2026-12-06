@@ -19,6 +19,8 @@ namespace Corrigible.Desk.Tests
     {
         const string LockedMessage = "Plan kilitli. Fişi devir kutusuna bırak.";
         static readonly string[] PocketJobs = { "tek", "emp", "ana", "craft", "cook" };
+        /// <summary>KARAKTER GELİŞTİRME yuvaları (kayıt 24): cep görevleri ama komutları <c>board_develop</c>.</summary>
+        static readonly string[] DevelopJobs = { PlanningBoardData.DevelopMove, PlanningBoardData.DevelopHp };
 
         [SetUp]
         public void Turkish() => Loc.SetLanguage(Loc.Turkish);
@@ -33,22 +35,26 @@ namespace Corrigible.Desk.Tests
             planningBoardEnabled = true, liberationAlarmPerShift = 0, admissionKnockMin = 100, admissionKnockMax = 100,
         });
 
-        /// <summary>Sunucunun ilk açılıştaki <c>RetireJobs</c>'u: otomatik üretim ve emekli görevlerin BOŞTA'ya alınması.</summary>
+        /// <summary>
+        /// Sunucunun ilk açılıştaki <c>RetireJobs</c>'u: otomatik üretim ve emekli görevlerin BOŞTA'ya alınması; depoda sahipsiz bir
+        /// yardımcı eşya (test düzeni; kayıt 24'ten beri başlangıç kitinde sahipsiz eşya yok).
+        /// </summary>
         static Simulation Retired(uint seed = 79)
         {
             var sim = Ready(seed);
             Assert.IsTrue(sim.EnableAutomaticProduction().Ok);
-            foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "care" || p.Job == "gather" || p.Job == "watch" || p.Job == "contact")).ToArray())
+            foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "watch" || p.Job == "contact")).ToArray())
                 Assert.IsTrue(sim.AssignResident(p.Id, "rest").Ok);
+            Assert.IsNotNull(sim.AddBoardEquipment("emp_cell"));   // test düzeni: depodaki sahipsiz eşya
             return sim;
         }
 
-        /// <summary>Karışık kadro: 5 kısıtlı, 6 yatıyor, 7 Üretim eğitiminde, 0 EMP'de usta. Cepler 0–4'te (tek emp ana craft cook).</summary>
+        /// <summary>Karışık kadro: 5 kısıtlı, 6 yatıyor, 7 CAN gelişiminde, 0 EMP'de usta. Cepler 0–4'te (tek emp ana craft cook).</summary>
         static Simulation Mixed()
         {
             var sim = Retired();
             Restrict(sim, At(sim, 5).Id);
-            Assert.IsTrue(sim.TrainResident(At(sim, 7).Id, "craft").Ok);
+            Assert.IsTrue(sim.DevelopResident(At(sim, 7).Id, "can").Ok);
             At(sim, 6).Down = 2;                                    // test düzeni: yatan yaralı
             SetSkill(At(sim, 0), "emp", sim.B.boardExpertAt);       // test düzeni: konuda usta
             return sim;
@@ -78,6 +84,9 @@ namespace Corrigible.Desk.Tests
 
         static BoardEquipment Item(Simulation sim, string kind, string ownerId) =>
             sim.Board.Equipment.First(e => e.Kind == kind && e.OwnerId == ownerId);
+
+        /// <summary>Depodaki sahipsiz yardımcı eşya (<see cref="Retired"/>'ın EMP hücresi).</summary>
+        static BoardEquipment Spare(Simulation sim) => Item(sim, "emp_cell", null);
 
         static int Metal(Simulation sim) => sim.Board.Material("metal")?.Quantity ?? 0;
 
@@ -139,7 +148,7 @@ namespace Corrigible.Desk.Tests
             var b = sim.Board;
             var sb = new StringBuilder();
             sb.Append(sim.S.Rng.State).Append('|').Append(sim.Record.commands.Count).Append('|').Append(b.Locked).Append(b.Printed).Append('|');
-            foreach (var p in b.People) sb.Append(p.Id).Append(p.Job).Append(p.TrainingSubject).Append(p.Restricted).Append(';');
+            foreach (var p in b.People) sb.Append(p.Id).Append(p.Job).Append(p.Growth).Append(p.Restricted).Append(';');
             foreach (var e in b.Equipment) sb.Append(e.Id).Append(e.OwnerId).Append(';');
             foreach (var m in b.Materials) sb.Append(m.Kind).Append(m.Quantity).Append(';');
             foreach (var m in b.ProductionInputs) sb.Append(m.Kind).Append(m.Quantity).Append(';');
@@ -208,20 +217,55 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("rest", cook.Job);
         }
 
-        // ---------------------------------------------------------------- eğitim
+        // ---------------------------------------------------------------- KARAKTER GELİŞTİRME (kayıt 24)
 
-        /// <summary>2026-11-24 (geliştirici: "sığınaktaki eğitim bölümünü kaldır"): EĞİTİM cebi ve konu satırları bırakma hedefi değildir;
-        /// eski kayıtta eğitimdeki kişi BOŞTA'da görünür (emekli görev). Core'daki <c>board_train</c> durur ama kayıt 22 eski kayıtları yüklemediği için yalnız testlerden ulaşılır (ölü yol).</summary>
+        /// <summary>
+        /// Eski EĞİTİM cebi ve konu satırları bırakma hedefi değildir. Gelişim yuvası (HAREKET +1 / CAN +1) bir cep: destedeki kart →
+        /// tek <c>board_develop(kişi, yol)</c>; yuva tek kişilik (takas yok: "Yuva dolu."); yuvadaki kişinin üstü de yuvadır; yatan ve
+        /// kısıtlı giremez; HAREKET tavanda ve CAN gelişimi bitmişken reddedilir; Core'a doğrudan atama gelişim yuvasını reddeder;
+        /// gelişimdeki kişi başka bir dolu cebe takas edilemez, BOŞTA'ya <c>board_assign(kişi, rest)</c> ile döner.
+        /// </summary>
         [Test]
-        public void TrainingSection_IsGone_NoTargetAndTraineeShowsIdle()
+        public void DevelopSlots_OneCommandEach_SingleOccupancyAndCaps()
         {
             var sim = Retired();
             var c = At(sim, 7);
             Assert.IsFalse(BoardLayout.PocketOpen("train", true), "EĞİTİM cebi kapalı");
             Assert.IsFalse(BoardDropRules.Valid(BoardCardKind.Person, c.Id, BoardTarget.Pocket("train"), sim), "cebe bırakılmaz");
             Assert.IsFalse(BoardDropRules.Valid(BoardCardKind.Person, c.Id, BoardTarget.Topic(2), sim), "konu satırı yok");
-            Assert.IsTrue(sim.TrainResident(c.Id, "ana").Ok, "Core komutu eski kayıtlar için durur");
-            Assert.AreEqual("rest", BoardDropRules.PlaceOf(sim.Board, c, BoardDropRules.WatchOpen(sim)), "eğitimdeki kişi BOŞTA'da görünür");
+
+            c.Move = sim.B.boardMaxFieldMove - 1;   // test düzeni: HAREKET tavanın bir altında
+            AssertCommand(Drop(sim, BoardCardKind.Person, c.Id, BoardTarget.Pocket(PlanningBoardData.DevelopMove)), "board_develop", c.Id, "har");
+            Assert.AreEqual(PlanningBoardData.DevelopMove, c.Job);
+            Assert.AreEqual(0, c.Growth);
+            Assert.AreEqual(PlanningBoardData.DevelopMove, BoardDropRules.PlaceOf(sim.Board, c, BoardDropRules.WatchOpen(sim)));
+            Assert.AreSame(c, BoardDropRules.Occupant(sim.Board, PlanningBoardData.DevelopMove));
+            AssertNoCommand(sim, BoardCardKind.Person, c.Id, BoardTarget.Pocket(PlanningBoardData.DevelopMove));
+
+            // Yuva tek kişilik: ikinci kişi ne yuvaya ne yuvadaki kişinin üstüne girer
+            var other = At(sim, 6);
+            AssertRefused(sim, BoardCardKind.Person, other.Id, BoardTarget.Pocket(PlanningBoardData.DevelopMove), "Yuva dolu.");
+            AssertRefused(sim, BoardCardKind.Person, other.Id, BoardTarget.Person(c.Id), "Yuva dolu.");
+            Assert.AreEqual("Gelişim yuvasına sürükle.", sim.AssignResidentCheck(other.Id, PlanningBoardData.DevelopHp), "doğrudan atama yok");
+
+            // Gelişimdeki kişi dolu bir cebe takas edilemez; BOŞTA'ya döner
+            AssertRefused(sim, BoardCardKind.Person, c.Id, BoardTarget.Pocket("tek"), "Gelişimdeki kişi takas edilemez; önce Boşta'ya al.");
+            AssertCommand(Drop(sim, BoardCardKind.Person, c.Id, BoardTarget.Bosta()), "board_assign", c.Id, "rest");
+            Assert.AreEqual("rest", c.Job);
+
+            // Tavanlar: HAREKET tavanda ise HAREKET yuvası kapalı, CAN açık; CAN gelişimi bitince CAN yuvası kapalı
+            c.Move = sim.B.boardMaxFieldMove;   // test düzeni
+            AssertRefused(sim, BoardCardKind.Person, c.Id, BoardTarget.Pocket(PlanningBoardData.DevelopMove), "HAREKET en yüksek değerde.");
+            Assert.IsTrue(BoardDropRules.Valid(BoardCardKind.Person, c.Id, BoardTarget.Pocket(PlanningBoardData.DevelopHp), sim));
+            c.HpGains = sim.B.boardDevelopMaxHpGain;   // test düzeni
+            AssertRefused(sim, BoardCardKind.Person, c.Id, BoardTarget.Pocket(PlanningBoardData.DevelopHp), "CAN gelişimi tamamlandı.");
+
+            // Kısıtlı ve yatan kişi gelişime giremez (gerekçe Core'un)
+            var r = At(sim, 5);
+            Restrict(sim, r.Id);
+            AssertRefused(sim, BoardCardKind.Person, r.Id, BoardTarget.Pocket(PlanningBoardData.DevelopHp), "Kısıtlı sakin bu göreve erişemez.");
+            other.Down = 2;   // test düzeni: yatan yaralı
+            AssertRefused(sim, BoardCardKind.Person, other.Id, BoardTarget.Pocket(PlanningBoardData.DevelopHp), "Yatan yaralı önce dinlenmeli.");
         }
 
 
@@ -233,9 +277,9 @@ namespace Corrigible.Desk.Tests
             var sim = Retired();
             var tek = At(sim, 0);
             var emp = At(sim, 1);
-            var medkit = Item(sim, "medkit", null);
-            AssertCommand(Drop(sim, BoardCardKind.Item, medkit.Id, BoardTarget.Person(tek.Id)), "board_equip", medkit.Id, tek.Id);
-            Assert.AreEqual(tek.Id, medkit.OwnerId);
+            var spare = Spare(sim);
+            AssertCommand(Drop(sim, BoardCardKind.Item, spare.Id, BoardTarget.Person(tek.Id)), "board_equip", spare.Id, tek.Id);
+            Assert.AreEqual(tek.Id, spare.OwnerId);
 
             // Aynı yuvadaki eski eşya yeni eşyanın önceki sahibine geçer (iki kişilik takas, tek komut)
             var kitTek = Item(sim, "kit_tek", tek.Id);
@@ -252,9 +296,9 @@ namespace Corrigible.Desk.Tests
             var tek = At(sim, 0);
             var ana = At(sim, 2);
             var cook = At(sim, 4);
-            var medkit = Item(sim, "medkit", null);
-            AssertCommand(Drop(sim, BoardCardKind.Item, medkit.Id, BoardTarget.Pocket("cook")), "board_equip", medkit.Id, cook.Id);
-            Assert.AreEqual(cook.Id, medkit.OwnerId);
+            var spare = Spare(sim);
+            AssertCommand(Drop(sim, BoardCardKind.Item, spare.Id, BoardTarget.Pocket("cook")), "board_equip", spare.Id, cook.Id);
+            Assert.AreEqual(cook.Id, spare.OwnerId);
 
             var armor = Item(sim, "armor", tek.Id);
             AssertCommand(Drop(sim, BoardCardKind.Item, armor.Id, BoardTarget.Pocket("ana")), "board_equip", armor.Id, ana.Id);
@@ -389,11 +433,13 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Material_WithoutAFreeUnit_IsRefused_AndCannotBePicked()
         {
+            // Zırh emri + kumaşın son serbest birimi ayrıldı (öbürü eski konmuş fiş): kumaşın serbesti 0
             var sim = Retired();
-            Assert.IsTrue(sim.QueueProduction("medkit").Ok);
-            Assert.IsTrue(sim.ReserveProductionMaterial("kimyasal", 1).Ok);
-            Assert.AreEqual(0, sim.BoardMaterialFree("kimyasal"));
-            Assert.AreEqual("Serbest hammadde yetersiz.", BoardDropRules.CanPick(BoardCardKind.Material, "kimyasal", sim));
+            Assert.IsTrue(sim.StageProductionMaterial("kumas", sim.BoardMaterialFree("kumas") - sim.B.boardArmorCloth).Ok);
+            Assert.IsTrue(sim.QueueProduction("armor").Ok);
+            Assert.IsTrue(sim.ReserveProductionMaterial("kumas", sim.B.boardArmorCloth).Ok);
+            Assert.AreEqual(0, sim.BoardMaterialFree("kumas"));
+            Assert.AreEqual("Serbest hammadde yetersiz.", BoardDropRules.CanPick(BoardCardKind.Material, "kumas", sim));
 
             // Tarifin istediği türde serbest 0 ve ihtiyaç dolmamış: Core "Serbest hammadde yetersiz." der
             var tight = Retired();
@@ -418,7 +464,7 @@ namespace Corrigible.Desk.Tests
             AssertNoCommand(sim, BoardCardKind.Person, idle.Id, BoardTarget.Person(At(sim, 6).Id));
             AssertNoCommand(sim, BoardCardKind.Item, Item(sim, "kit_tek", tek.Id).Id, BoardTarget.Person(tek.Id));
             AssertNoCommand(sim, BoardCardKind.Item, Item(sim, "kit_tek", tek.Id).Id, BoardTarget.Pocket("tek"));
-            AssertNoCommand(sim, BoardCardKind.Item, Item(sim, "medkit", null).Id, BoardTarget.Store());
+            AssertNoCommand(sim, BoardCardKind.Item, Spare(sim).Id, BoardTarget.Store());
             AssertNoCommand(sim, BoardCardKind.Material, "metal", BoardTarget.Store());
         }
 
@@ -428,7 +474,7 @@ namespace Corrigible.Desk.Tests
             var sim = Retired();
             Assert.IsTrue(sim.StageProductionMaterial("metal", 1).Ok);
             var tek = At(sim, 0);
-            var medkit = Item(sim, "medkit", null).Id;
+            var spare = Spare(sim).Id;
             var outside = new[]
             {
                 BoardTarget.None, new BoardTarget(BoardTargetKind.Empty), new BoardTarget(BoardTargetKind.Back),
@@ -443,10 +489,10 @@ namespace Corrigible.Desk.Tests
             AssertNoCommand(sim, BoardCardKind.Person, "yok-1", BoardTarget.Pocket("cook"));
             AssertNoCommand(sim, BoardCardKind.Person, null, BoardTarget.Pocket("cook"));
 
-            // Eşya: boş cep (eğitim), BOŞTA, deste, iş emri, konu, pano dışı; bilinmeyen eşya
+            // Eşya: kapalı EĞİTİM cebi, BOŞTA, deste, iş emri, konu, pano dışı; bilinmeyen eşya
             foreach (var t in new[] { BoardTarget.Pocket("train"), BoardTarget.Bosta(), Deck(), BoardTarget.Order(), BoardTarget.Topic(0) }.Concat(outside))
-                AssertNoCommand(sim, BoardCardKind.Item, medkit, t);
-            AssertNoCommand(sim, BoardCardKind.Item, medkit, BoardTarget.Person("yok-1"));
+                AssertNoCommand(sim, BoardCardKind.Item, spare, t);
+            AssertNoCommand(sim, BoardCardKind.Item, spare, BoardTarget.Person("yok-1"));
             AssertNoCommand(sim, BoardCardKind.Item, "esya-999", BoardTarget.Hurda());
 
             // Stok kartı yalnız iş emrine; fiş yalnız DEPO'ya (iş emri içinde yer değiştirme komutsuzdur)
@@ -478,7 +524,7 @@ namespace Corrigible.Desk.Tests
         {
             var sim = Retired();
             Assert.IsTrue(sim.StageProductionMaterial("metal", 1).Ok);
-            Assert.IsTrue(sim.TrainResident(At(sim, 7).Id, "craft").Ok);
+            Assert.IsTrue(sim.DevelopResident(At(sim, 7).Id, "can").Ok);
             Assert.IsTrue(sim.PrintShift().Ok, sim.BoardPlanCheck());
             Assert.IsTrue(sim.Board.Locked);
             var tek = At(sim, 0);
@@ -487,7 +533,8 @@ namespace Corrigible.Desk.Tests
             AssertRefused(sim, BoardCardKind.Person, At(sim, 5).Id, BoardTarget.Pocket("tek"), LockedMessage);
             AssertRefused(sim, BoardCardKind.Person, At(sim, 6).Id, BoardTarget.Person(At(sim, 4).Id), LockedMessage);
             AssertRefused(sim, BoardCardKind.Person, tek.Id, BoardTarget.Bosta(), LockedMessage);
-            AssertRefused(sim, BoardCardKind.Item, Item(sim, "medkit", null).Id, BoardTarget.Person(tek.Id), LockedMessage);
+            AssertRefused(sim, BoardCardKind.Person, At(sim, 5).Id, BoardTarget.Pocket(PlanningBoardData.DevelopMove), LockedMessage);
+            AssertRefused(sim, BoardCardKind.Item, Spare(sim).Id, BoardTarget.Person(tek.Id), LockedMessage);
             AssertRefused(sim, BoardCardKind.Item, Item(sim, "armor", tek.Id).Id, BoardTarget.Store(), LockedMessage);
             AssertRefused(sim, BoardCardKind.Item, Item(sim, "kit_ana", At(sim, 2).Id).Id, BoardTarget.Hurda(), LockedMessage);
             AssertRefused(sim, BoardCardKind.Material, "metal", BoardTarget.Order(), LockedMessage);
@@ -540,8 +587,8 @@ namespace Corrigible.Desk.Tests
             AssertCommand(Drop(sim, BoardCardKind.Person, first.Id, BoardTarget.Person(cook.Id)), "board_assign", first.Id, "watch");
             Assert.AreEqual("cook", cook.Job);
 
-            var medkit = Item(sim, "medkit", null);
-            AssertCommand(Drop(sim, BoardCardKind.Item, medkit.Id, BoardTarget.Pocket("watch")), "board_equip", medkit.Id, first.Id);
+            var spare = Spare(sim);
+            AssertCommand(Drop(sim, BoardCardKind.Item, spare.Id, BoardTarget.Pocket("watch")), "board_equip", spare.Id, first.Id);
             AssertCommand(Drop(sim, BoardCardKind.Person, first.Id, BoardTarget.Bosta()), "board_assign", first.Id, "rest");
             Assert.IsNull(BoardDropRules.Occupant(sim.Board, "watch", true));
         }
@@ -552,7 +599,7 @@ namespace Corrigible.Desk.Tests
             var sim = MixedWatch();
             var ids = sim.Board.People.Select(p => p.Id).ToArray();
             var targets = new List<BoardTarget> { BoardTarget.Pocket("watch"), BoardTarget.Bosta() };
-            targets.AddRange(PocketJobs.Select(job => BoardTarget.Pocket(job)));
+            targets.AddRange(PocketJobs.Concat(DevelopJobs).Select(job => BoardTarget.Pocket(job)));
             targets.AddRange(ids.Select(id => BoardTarget.Person(id)));
             var counts = Predict(ref sim, BoardCardKind.Person, ids, targets, MixedWatch);
             Assert.Greater(counts.accepted, 0);
@@ -564,7 +611,7 @@ namespace Corrigible.Desk.Tests
         {
             var sim = Retired();
             Restrict(sim, At(sim, 5).Id);
-            Assert.IsTrue(sim.TrainResident(At(sim, 7).Id, "craft").Ok);
+            Assert.IsTrue(sim.DevelopResident(At(sim, 7).Id, "can").Ok);
             At(sim, 6).Down = 2;
             Assert.IsTrue(sim.AssignResident(At(sim, 4).Id, "watch").Ok);
             return sim;
@@ -572,7 +619,7 @@ namespace Corrigible.Desk.Tests
 
         // ---------------------------------------------------------------- kısıtlı ve yatan kişi
 
-        /// <summary>Olay kısıtındaki kişi: hiçbir cep açık değil (gerekçe Core'un; 2026-11-24'ten beri EĞİTİM de yok); BOŞTA zaten yeri
+        /// <summary>Olay kısıtındaki kişi: hiçbir cep (gelişim yuvaları dahil) açık değil (gerekçe Core'un); BOŞTA zaten yeri
         /// (komutsuz).</summary>
         [Test]
         public void RestrictedPerson_OnlyBosta()
@@ -589,13 +636,15 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(sim.AssignResidentCheck(r.Id, job), reason, job);
                 Assert.AreEqual("Kısıtlı sakin bu göreve erişemez.", reason, job);
             }
+            foreach (var job in DevelopJobs)
+                Assert.AreEqual("Kısıtlı sakin bu göreve erişemez.", BoardDropRules.Reason(BoardCardKind.Person, r.Id, BoardTarget.Pocket(job), sim), job);
             Assert.IsFalse(BoardDropRules.Valid(BoardCardKind.Person, r.Id, BoardTarget.Person(At(sim, 0).Id), sim));
             AssertNoCommand(sim, BoardCardKind.Person, r.Id, BoardTarget.Bosta());
 
             // Kısıtlı kişiye eşya verilmez
-            AssertRefused(sim, BoardCardKind.Item, Item(sim, "medkit", null).Id, BoardTarget.Person(r.Id), "Bu sakin teçhizat kullanamıyor.");
+            AssertRefused(sim, BoardCardKind.Item, Spare(sim).Id, BoardTarget.Person(r.Id), "Bu sakin teçhizat kullanamıyor.");
 
-            // Test düzeni: kısıtlı kişi bir ceptedir; geçerli hedefler BOŞTA (ve açıksa Eğitim)
+            // Test düzeni: kısıtlı kişi bir ceptedir; geçerli hedef yalnız BOŞTA
             Assert.IsTrue(sim.AssignResident(At(sim, 4).Id, "rest").Ok);
             r.Job = "cook";
             var valid = PocketJobs.Select(job => BoardTarget.Pocket(job)).Concat(new[] { BoardTarget.Bosta(), Deck() })
@@ -617,8 +666,8 @@ namespace Corrigible.Desk.Tests
 
             // Cepteki biri yatan yarayla takas olmaz; destedeki kartın üstü BOŞTA olduğu için geçerlidir
             Assert.IsTrue(BoardDropRules.Valid(BoardCardKind.Person, At(sim, 0).Id, BoardTarget.Person(bed.Id), sim));
-            var medkit = Item(sim, "medkit", null);
-            AssertCommand(Drop(sim, BoardCardKind.Item, medkit.Id, BoardTarget.Person(bed.Id)), "board_equip", medkit.Id, bed.Id);
+            var spare = Spare(sim);
+            AssertCommand(Drop(sim, BoardCardKind.Item, spare.Id, BoardTarget.Person(bed.Id)), "board_equip", spare.Id, bed.Id);
         }
 
         // ---------------------------------------------------------------- Valid = Core'un sonucu
@@ -629,7 +678,7 @@ namespace Corrigible.Desk.Tests
             var sim = Mixed();
             var ids = sim.Board.People.Select(p => p.Id).ToArray();
             var targets = new List<BoardTarget>();
-            targets.AddRange(PocketJobs.Select(job => BoardTarget.Pocket(job)));
+            targets.AddRange(PocketJobs.Concat(DevelopJobs).Select(job => BoardTarget.Pocket(job)));
             targets.Add(BoardTarget.Bosta());
             for (int row = 0; row < PlanningBoardData.Subjects.Length; row++) targets.Add(BoardTarget.Topic(row));
             targets.AddRange(ids.Select(id => BoardTarget.Person(id)));

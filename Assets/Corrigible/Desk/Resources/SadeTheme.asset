@@ -1740,6 +1740,7 @@ MonoBehaviour:
     value: 0.14
   - key: motion.dimS
     value: 0.15
+  strings: []
   type:
   - role: chipLabel
     font: 1

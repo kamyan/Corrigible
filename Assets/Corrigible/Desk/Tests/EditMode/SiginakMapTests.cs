@@ -553,6 +553,39 @@ namespace Corrigible.Desk.Tests
             finally { EditorSceneManager.CloseScene(scene, true); }
         }
 
+        /// <summary>
+        /// Ek 4 · E4 1H (cevap 17, tasarım K23): kartlı oyunda figür baskın emrine dek S-07'de, fişinin yanında bekler. Karargâh özgür,
+        /// cephe komşu bölgede (komutlarla, <see cref="FacilityDeskKit.Reach"/>): figürün bölgesi yine karargâh, haritada; baskın emriyle
+        /// haritadan kalkar. Kartlı oyunda iyileşme günü yok (Days 0): yaralı etiketi ("0 GÜN") hiç görünmez (cevap 16);
+        /// eski oyunda S-07'de bekleyen ekibin etiketi görünür. Yalnız sunum: Core'a, kayda ve RNG'ye dokunulmaz.
+        /// </summary>
+        [Test]
+        public void CardGame_FigureWaitsAtS07_UntilTheRaidOrder_NoZeroDayTag()
+        {
+            var probe = FacilityDeskKit.New(79);
+            string target = probe.Links.Select(l => l.A == Simulation.HQ ? l.B : l.B == Simulation.HQ ? l.A : null).First(x => x != null);
+            var sim = FacilityDeskKit.Reach(79, target);
+            Assert.IsNotNull(sim.Board, "kartlı oyun");
+            Assert.IsNull(sim.S.Raid, "baskın yok");
+            var s = LiberationMapBuilder.Build(sim);
+            Assert.AreEqual(target, s.Front, "cephe karargâhın komşusu");
+            Assert.AreNotEqual(Simulation.HQ, s.Front);
+            bool complete = sim.PlanningSquad().Count == PlanningBoardData.FieldJobs.Length;
+            Assert.AreEqual(Simulation.HQ, s.Team.Region, "figür S-07'de (kadro " + (complete ? "tam" : "eksik") + ")");
+            Assert.IsFalse(s.Team.Hidden, "baskın emrine dek haritada");
+            Assert.AreEqual(!complete, s.Team.AtShelter);
+            Assert.AreEqual(0, s.Team.Days, "kartlı oyunda iyileşme günü yok");
+            Assert.IsFalse(SiginakMap.ShowsInjuredTag(s.Team, cardGame: true), "kartlı oyunda 0 GÜN etiketi yok");
+            Assert.IsFalse(SiginakMap.ShowsInjuredTag(new TeamFigureState { Region = Simulation.HQ, AtShelter = true }, cardGame: true), "eksik kadro: etiket yok");
+            Assert.IsTrue(SiginakMap.ShowsInjuredTag(new TeamFigureState { Region = Simulation.HQ, AtShelter = true, Days = 2 }, cardGame: true), "gerçek gün varsa etiket");
+            Assert.IsTrue(SiginakMap.ShowsInjuredTag(new TeamFigureState { Region = Simulation.HQ, AtShelter = true, Days = 2 }, cardGame: false), "eski oyunda S-07'deki ekip");
+            Assert.IsFalse(SiginakMap.ShowsInjuredTag(new TeamFigureState { Region = target, Days = 2 }, cardGame: false), "eski oyunda cephedeki ekip");
+
+            var started = sim.StartLiberationRaid(sim.NextLiberationSector(target).Id);
+            Assert.IsTrue(started.Ok, "baskın emri: " + started.Msg);
+            Assert.IsTrue(LiberationMapBuilder.Build(sim).Team.Hidden, "baskın emriyle figür haritadan kalkar");
+        }
+
         [Test]
         public void DeskGameScene_InjuredTeamStandsOnLandInShelterRegion()
         {

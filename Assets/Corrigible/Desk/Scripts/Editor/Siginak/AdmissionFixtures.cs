@@ -45,7 +45,7 @@ namespace Corrigible.Desk.EditorTools
         public static Simulation NewSimulation(uint seed = 79)
         {
             var sim = ProductionFixtures.NewSimulation(seed);
-            foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "care" || p.Job == "gather" || p.Job == "watch" || p.Job == "contact")).ToArray())
+            foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "watch" || p.Job == "contact")).ToArray())
                 sim.AssignResident(p.Id, "rest");
             return sim;
         }

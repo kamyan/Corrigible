@@ -97,7 +97,8 @@ namespace Corrigible.Desk.Tests
             Filled(station, problems, "hoverTag", "counterBody", "top", "bracketL", "bracketR", "counterHit", "deskKeyHit", "lampBody", "lampOn", "lampOff",
                 "counterSpot", "panel", "drawer", "candidates");
             ArrayOf(station, "stamps", 2, problems);
-            ArrayOf(station, "looseTools", 3, problems);
+            // Ek 4 · E3 10d: kalem dördüncü gevşek araç (KABUL levhası duvarda kalır; kalkık kanat onu K8'de örter)
+            ArrayOf(station, "looseTools", 4, problems);
             Assert.AreEqual(4, new SerializedObject(station).FindProperty("lampSlot").intValue, "lamba camı yuvası 4");
             foreach (var s in stamps) Filled(s, problems, "hit", "band", "lockTongue", "frame", "view", "capLabel");
             Filled(tag, problems, "label");
@@ -126,8 +127,9 @@ namespace Corrigible.Desk.Tests
         // ================================================================== S2 · yerleşim
 
         /// <summary>
-        /// S2: modeller manifestteki yerde (±1 mm): istasyon ADM tabanında, lamba (2,20; 1,78; −0,43), raf ve MASA tuşu Top yerelinde (DA:112–133),
-        /// iki damga rafın orta yuvalarında (KABUL Slot2, GERİ ÇEVİR Slot3; aşama 7, K1), rafın yuva dipleri ahşap (boş yuva görünmez); buğu
+        /// S2: modeller manifestteki yerde (±1 mm): istasyon ADM tabanında (Rev6 A3 3.14: tezgâh 0,36 m sağa, z = <c>cameras.K8A.pos</c> z'si),
+        /// lamba (2,20; 1,78; z − 0,16), raf ve MASA tuşu Top yerelinde (DA:112–133), iki damga iki yuvalı rafta (Rev6 A3 3.16 StampRack2:
+        /// KABUL Slot1 mavi lastik, GERİ ÇEVİR Slot2 siyah lastik; ceviz gövde, krem levhalar); buğu
         /// camının gövdesi kanat pivotunun (Bunker door/Leaf) çocuğu ve kanat 95° açılınca birlikte döner. Uydu model örneklerinde parça taşıma
         /// geçersiz kılması yok; tezgâh ve panelde yalnız bileşenin sürdüğü parçalar (katlı hâl).
         /// </summary>
@@ -136,14 +138,16 @@ namespace Corrigible.Desk.Tests
         {
             Open();
             var station = Station;
-            Near(new Vector3(2.2f, 0.98f, -0.27f), station.transform.position, Mm, "istasyon kökü");
+            float stationZ = Theme.Vector("cameras.K8A.pos").z;
+            Assert.LessOrEqual(stationZ, -0.63f + 1e-4f, "Rev6 A3 (3.14): tezgâh en az 0,36 m sağa (cameras.K8A.pos z)");
+            Near(new Vector3(2.2f, 0.98f, stationZ), station.transform.position, Mm, "istasyon kökü (K8A ile aynı z)");
             Assert.Less(Quaternion.Angle(Quaternion.Euler(0f, 90f, 0f), station.transform.rotation), 0.05f, "yaw 90");
             var counter = ModelUnder(station, "AdmissionCounter");
             var panel = ModelUnder(station, "AdmissionPanel");
             var lamp = ModelUnder(station, "CounterLamp");
             Near(station.transform.position, counter.transform.position, Mm, "AdmissionCounter");
             Near(station.transform.position, panel.transform.position, Mm, "AdmissionPanel");
-            Near(new Vector3(2.2f, 1.78f, -0.43f), lamp.transform.position, Mm, "CounterLamp");
+            Near(new Vector3(2.2f, 1.78f, stationZ - 0.16f), lamp.transform.position, Mm, "CounterLamp");
             var top = counter.Part("Top");
             Assert.AreSame(top, Reference<PartDriver>(station, "top"));
 
@@ -154,48 +158,42 @@ namespace Corrigible.Desk.Tests
                 Near(local, m.transform.localPosition, Mm, model);
                 Assert.Less(Quaternion.Angle(Quaternion.Euler(0f, yaw, 0f), m.transform.localRotation), 0.1f, model + " yaw " + yaw);
             }
-            OnTop("DecisionStampRack", new Vector3(0.30f, 0.003f, -0.22f), -8f);
+            // Ek 4 · E3 10e (K52; kapi_kabul §3.5): raf tasarımın yerinde (1.4: (0,30; 0,003; −0,22), −8°)
+            OnTop("DecisionStampRack", Theme.Vector("admission.stampRack.localPos"), Theme.NumberOf("admission.stampRack.yawDeg", -8f));
             OnTop("KeyKey", new Vector3(-0.385f, 0f, -0.225f), 0f);
             var key = ModelUnder(station, "KeyKey");
             Assert.IsFalse(key.Part("Tag").gameObject.activeSelf, "MASA tuşunda dikkat fişi (Tag) gizli");
 
             var rack = ModelUnder(station, "DecisionStampRack");
+            Assert.AreEqual(2, rack.Anchors.Length, "Rev6 A3 (3.16): iki yuvalı raf (StampRack2)");
             foreach (var s in station.GetComponentsInChildren<StampDecision>(true))
             {
-                var slot = rack.Anchor(s.Choice == StampChoice.Admit ? "Slot2" : "Slot3");
+                var slot = rack.Anchor(s.Choice == StampChoice.Admit ? "Slot1" : "Slot2");
                 Assert.AreSame(slot, s.transform.parent, s.name + " kendi yuvasında (" + s.Choice + ")");
                 Near(new Vector3(0f, 0.0005f, 0f), s.transform.localPosition, 1e-4f, s.name);
                 Assert.IsNotNull(s.LockTongue, s.name + " kilit dili");
                 Assert.IsNull(s.LockTongue.GetComponent<Collider>(), "kilit dilinde çarpıştırıcı yok (ışını yutmasın)");
                 Assert.AreSame(slot, s.LockTongue.transform.parent, s.name + ": kilit dili kendi yuvasında");
             }
-            foreach (string empty in new[] { "Slot1", "Slot4" })
-                Assert.AreEqual(0, rack.Anchor(empty).childCount, empty + ": dış yuva boş (dil ve damga söküldü)");
-            var rackBody = rack.GetComponentsInChildren<MeshRenderer>(true).Single(r => r.sharedMaterials.Length == 4);
-            Assert.AreSame(rackBody.sharedMaterials[0], rackBody.sharedMaterials[1], "yuva dipleri gövdenin ahşabında (boş yuva görünmez)");
+            // rafın kendi gövdesi (yuvalardaki damgaların da "Body" renderer'ı var)
+            var rackBody = rack.GetComponentsInChildren<MeshRenderer>(true).Single(r => r.name == "Body" && r.GetComponentInParent<StampDecision>(true) == null);
+            // Ek 4 · E3 10e (K52, cevap Q10: tasarım): pedler ahşap (örneğin malzeme geçersiz kılması), ön plakalar krem kaldı (plan "koyu";
+            // koyu plakada KABUL yazısı okunmuyordu, adım 10 sapma 4 / SORU 2; StampRack2.prefab aynı)
+            string pad = Theme.Text("admission.stampRack.padMaterial"), plateMat = Theme.Text("admission.stampRack.plateMaterial");
+            CollectionAssert.AreEqual(new[] { "m6r_walnut", pad, pad, plateMat }, rackBody.sharedMaterials.Select(m => m != null ? m.name : "-").ToArray(),
+                "ceviz gövde, iki yuvada ahşap ped, krem ön plakalar (admission.stampRack.plateMaterial)");
             var drawer = panel.Part("Drawer");
             Assert.IsFalse(drawer.GetComponentsInChildren<Rev3Model>(true).Any(m => m.ModelName == "RationTin"), "çekmecede teneke yok");
 
-            // Buğu camı: kanat pivotunun (Bunker door/Leaf; yeni kapı modelinin menteşe ekseni, yerel y aşağı) çocuğu, kapalıyken kanadın
-            // iç panosunda (2,263; 1,46; 0,58), yüzü odaya; kanatla döner
+            // Buğu camı: Ek 4 · E3 8d (K32, cevap Q10) sahneden silindi (tasarımın K8'inde yok); kanadın gözetleme kapağı (DoorProp.peepCover)
+            // kanat pivotunun (Bunker door/Leaf) altında boş dönüşüm olarak kalır
             var hinge = Reference<Transform>(Door, "leaf");
-            var glass = hinge.GetComponentsInChildren<Rev3Model>(true).Single(m => m.ModelName == "ColdGlass");
-            Assert.AreSame(hinge, glass.transform.parent, "ColdGlass Bunker door/Leaf'in çocuğu");
-            Near(new Vector3(0.0775f, -1.466f, -0.369f), glass.transform.localPosition, 1e-4f, "Leaf yereli");
-            Assert.Less(Quaternion.Angle(Quaternion.Euler(0f, 90f, 0f), glass.transform.rotation), 0.01f, "yüzü odaya (dünya y 90°)");
-            Near(new Vector3(2.263f, 1.46f, 0.58f), glass.transform.position, 2 * Mm, "kapalı kapıda cam");
-            var rest = hinge.localRotation;
-            try
-            {
-                hinge.localRotation = rest * Quaternion.Euler(0f, 95f, 0f);
-                Assert.Greater(Vector3.Distance(new Vector3(2.263f, 1.46f, 0.58f), glass.transform.position), 0.1f, "kanat 95°: cam birlikte döner");
-                Near(hinge.TransformPoint(glass.transform.localPosition), glass.transform.position, 1e-5f, "cam kanadın çerçevesinde");
-            }
-            finally { hinge.localRotation = rest; }
+            Assert.IsFalse(hinge.GetComponentsInChildren<Rev3Model>(true).Any(m => m.ModelName == "ColdGlass"), "buğu camı silindi (Ek 4 · E3 8d)");
+            Assert.IsTrue(Reference<Transform>(Door, "peepCover").IsChildOf(hinge), "gözetleme kapağı kanatta");
 
             // Parça taşıma geçersiz kılmaları
             var problems = new List<string>();
-            var satellites = new List<Rev3Model> { rack, key, glass, One<FileTagView>().GetComponent<Rev3Model>() };
+            var satellites = new List<Rev3Model> { rack, key, One<FileTagView>().GetComponent<Rev3Model>() };
             satellites.AddRange(station.GetComponentsInChildren<StampDecision>(true).Select(s => s.GetComponent<Rev3Model>()));
             foreach (var m in satellites) problems.AddRange(PartMoves(m.gameObject, new HashSet<string>()));
             var driven = new HashSet<string> { "Top", "BracketL", "BracketR", "Drawer" };
@@ -244,7 +242,7 @@ namespace Corrigible.Desk.Tests
         // ================================================================== S4 · tıklanmayanlar ve gerçek ışın
 
         /// <summary>
-        /// S4: kanat, çark, gözetleme kapağı, buğu camı ve interkom tıklanmaz (aşama 7: kanatta ve interkom kutusunda çarpıştırıcı yok; K8'den
+        /// S4: kanat, çark ve gözetleme kapağı tıklanmaz (aşama 7: kanatta çarpıştırıcı yok; buğu camı ve interkom Ek 4 · E3 8d'de silindi; K8'den
         /// çarka/gözetlemeye ışın yalnız kapının kendi kutusuna çarpar, ayrı hedef yok). K8A'dan EVRAK çekmecesi kapı kutusunca yutulmaz.
         /// </summary>
         [Test]
@@ -255,8 +253,8 @@ namespace Corrigible.Desk.Tests
             var leaf = Reference<Transform>(door, "leaf");
             var doorBox = door.GetComponent<BoxCollider>();
             Assert.IsEmpty(leaf.GetComponentsInChildren<Collider>(true), "kanatta çarpıştırıcı yok (buğu camı emekli)");
-            var intercom = door.GetComponentsInChildren<Rev3Model>(true).Single(m => m.ModelName == "IntercomBox");
-            Assert.IsEmpty(intercom.GetComponentsInChildren<Collider>(true), "interkom kutusunda çarpıştırıcı yok (emekli)");
+            // Ek 4 · E3 8d (cevap Q10): interkom kutusu sahneden silindi
+            Assert.IsFalse(door.GetComponentsInChildren<Rev3Model>(true).Any(m => m.ModelName == "IntercomBox"), "interkom kutusu silindi (Ek 4 · E3 8d)");
             Assert.IsTrue(Rig.TryGetPose(SiginakPose.Door, out var k8));
             Assert.IsTrue(Rig.TryGetPose(SiginakPose.Admission, out var k8a));
             Physics.SyncTransforms();
@@ -265,9 +263,9 @@ namespace Corrigible.Desk.Tests
                 var hits = Hits(k8.anchor.position, part.position);
                 Assert.IsTrue(hits.Count == 0 || hits[0].collider == doorBox, what + ": ayrı hedef yok (ilk çarpılan " + (hits.Count > 0 ? hits[0].collider.name : "-") + ")");
             }
-            var panel = ModelUnder(Station, "AdmissionPanel");
-            var drawerFace = panel.Slot("TXT_Drawer").transform.position;
-            Assert.IsFalse(Hits(k8a.anchor.position, drawerFace).Any(h => h.collider == doorBox), "EVRAK çekmecesi kapı kutusunca yutulmaz");
+            // Ek 4 · E3 10b: panelin EVRAK çekmecesi görünmez; kâğıtların kaydığı pirinç ağız kapı kutusunca örtülmez
+            var mouth = Reference<Transform>(One<CandidateGroupView>(), "stowFrame").position;
+            Assert.IsFalse(Hits(k8a.anchor.position, mouth).Any(h => h.collider == doorBox), "pirinç ağız kapı kutusunca yutulmaz");
         }
 
         List<RaycastHit> Hits(Vector3 from, Vector3 to)
@@ -344,15 +342,18 @@ namespace Corrigible.Desk.Tests
         // ================================================================== S6 · pozlar
 
         /// <summary>S6: K8A, K8G, K8R çapaları <c>Poses</c> altında token kameralarında (K8R tezgâh çerçevesinden; çalışma anında kâğıda göre),
-        /// FOV 47/30/40; K8 değişmedi (D8: 58°); akışın okuma çapası K8R.</summary>
+        /// FOV 47/30/40; K8'in FOV'u Ek 4 · E3 8b'de 58° → 53,1° (konum aynı); akışın okuma çapası K8R.</summary>
         [Test]
         public void S6_Poses_K8A_K8G_K8R()
         {
             Open();
             var rig = Rig;
             Assert.IsTrue(rig.TryGetPose(SiginakPose.Door, out var k8));
-            Assert.AreEqual(58f, k8.fieldOfView, 0.01f, "K8 58° (D8)");
-            Near(new Vector3(0.05f, 1.35f, 0.95f), k8.anchor.position, Mm, "K8 çapası");
+            // Ek 4 · E3 8b (K30): K8 tasarıma uyduruldu (58° → 53,1°; konum aynı); fovV belge kaydı cameras.door'da
+            Assert.AreEqual(Theme.NumberOf("cameras.door.fovV", -1f), k8.fieldOfView, 0.01f, "K8 fovV = cameras.door.fovV (E3 8b)");
+            Assert.AreEqual(53.1f, k8.fieldOfView, 0.01f, "K8 53,1° (E3 8b; D8'in 58°'si)");
+            // Rev6 A3 (k8-mekan Run3_K8Frame(930)): kapı merkezi K8'de ekran x 930 px'e gelsin diye çapa z 0,95 → 0,683
+            Near(new Vector3(0.05f, 1.35f, 0.683f), k8.anchor.position, Mm, "K8 çapası (Rev6 A3: kapı merkezi 930 px)");
             var counter = ModelUnder(Station, "AdmissionCounter").transform;
             var cases = new (SiginakPose pose, string name, Vector3 pos, Vector3 target, float fov)[]
             {
@@ -372,7 +373,7 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(0f, slot.lensShiftY, 1e-6f, name + " lens kaydırmasız");
             }
             Assert.AreEqual(47f, cases[0].fov, 0.01f); Assert.AreEqual(30f, cases[1].fov, 0.01f); Assert.AreEqual(40f, cases[2].fov, 0.01f);
-            Near(new Vector3(1.87f, 1.38f, -0.27f), cases[2].pos, 2 * Mm, "K8R başlangıcı (D §1.3)");
+            Near(new Vector3(1.87f, 1.38f, Theme.Vector("cameras.K8A.pos").z), cases[2].pos, 2 * Mm, "K8R başlangıcı (D §1.3; tezgâhla birlikte kaydı)");
             Assert.IsTrue(rig.TryGetPose(SiginakPose.AdmissionRead, out var k8r));
             Assert.AreSame(k8r.anchor, Reference<Transform>(Flow, "readAnchor"), "akışın okuma çapası K8R");
         }
@@ -382,7 +383,9 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// S7: CounterSpot koni 68° (three.js yarım açı 34°), gölgeli, <c>shadowNearPlane</c> ≥ 0,1, ışık ve nesnesi kapalı kaydedilir (istasyon
         /// nesneyi, PoseLighting ışığı sürer); PoseLighting bağı <c>counterSpot</c>; tarifte K8A/K8G/K8R 3 gölgeli (ampul, masa, tezgâh), K8 en
-        /// çok 3 ve tezgâh lambası açık; öteki pozlarda tezgâh lambası kapalı.
+        /// çok 4 (Rev6 A3 R10: çekmece spotu <c>drawerSpot</c> yanık ve gölgeli) ve tezgâh lambası açık; K8D'de (Ek 4 · E3 9f) tezgâh lambası
+        /// kapalı ya da ≤ 0,3; öteki pozlarda tezgâh lambası kapalı;
+        /// kabul dizisinde kanat açıkken ampul, masa, çekmece spotu ve koridor (tezgâh lambası katlı) = en çok 4.
         /// </summary>
         [Test]
         public void S7_PoseLight_K8Family()
@@ -392,8 +395,8 @@ namespace Corrigible.Desk.Tests
             var light = spotGo.GetComponent<Light>();
             Assert.IsNotNull(light);
             Assert.AreEqual(LightType.Spot, light.type);
-            Assert.AreEqual(Theme.NumberOf("admission.counterSpot.spotAngle", 68f), light.spotAngle, 0.01f);
-            Assert.AreEqual(68f, light.spotAngle, 0.01f, "three.js yarım açı 34° → Unity koni 68°");
+            Assert.AreEqual(Theme.NumberOf("admission.counterSpot.spotAngle", 68f), light.spotAngle, 0.01f, "koni = token (Ek 4 · E3 10h turları; 1.4: 68°)");
+            if (Theme.TryNumber("admission.counterSpot.innerSpotAngle", out float inner)) Assert.AreEqual(inner, light.innerSpotAngle, 0.01f, "iç koni = token");
             Assert.AreNotEqual(LightShadows.None, light.shadows);
             Assert.GreaterOrEqual(light.shadowNearPlane, 0.1f, "lambanın kendi siperi gölge düşürmesin");
             Assert.IsFalse(spotGo.activeSelf, "aday yokken tezgâh lambası nesnesi kapalı");
@@ -403,21 +406,32 @@ namespace Corrigible.Desk.Tests
             Assert.AreSame(light, bindings.Single(b => b.id == "counterSpot").light, "PoseLighting counterSpot");
 
             var recipe = AssetDatabase.LoadAssetAtPath<PoseLightRecipe>(RecipePath);
+            // Ek 4 · E3 10h (§0.5, §14 K49; turlardan önce): K8A (poz 8) kendi turlarıyla: tezgâh lambası yanık ve gölgeli, en çok 4 gölgeli;
+            // K8G ve eski K8R (poz 9, 10) 1.4 sözleşmesinde (3 gölgeli)
             foreach (var pose in new[] { SiginakPose.Admission, SiginakPose.BreathGlass, SiginakPose.AdmissionRead })
             {
                 Assert.IsTrue(recipe.TryGet(pose, out var e), pose.ToString());
-                Assert.AreEqual(3, PoseLightRecipe.ShadowedCount(e), pose + " 3 gölgeli");
+                if (pose == SiginakPose.Admission) Assert.LessOrEqual(PoseLightRecipe.ShadowedCount(e), 4, pose + " en çok 4 gölgeli");
+                else Assert.AreEqual(3, PoseLightRecipe.ShadowedCount(e), pose + " 3 gölgeli");
                 Assert.IsTrue(e.lights.Single(l => l.id == "counterSpot").on && e.lights.Single(l => l.id == "counterSpot").shadows, pose + " tezgâh lambası");
             }
             Assert.IsTrue(recipe.TryGet(SiginakPose.Door, out var k8));
-            Assert.LessOrEqual(PoseLightRecipe.ShadowedCount(k8), 3, "K8 en çok 3 gölgeli (kabul dizisinde tezgâh lambası kanat açılmadan söner)");
+            Assert.LessOrEqual(PoseLightRecipe.ShadowedCount(k8), 4, "K8 en çok 4 gölgeli: ampul, masa, tezgâh lambası, çekmece spotu (R10)");
+            var drawerSpot = k8.lights.Single(l => l.id == "drawerSpot");
+            Assert.IsTrue(drawerSpot.on && drawerSpot.shadows, "K8'de çekmece spotu yanık ve gölgeli (R10)");
             Assert.IsTrue(k8.lights.Single(l => l.id == "counterSpot").on, "K8'de aday varken tezgâh lambası (3. gölgeli)");
-            foreach (var e in recipe.Entries.Where(x => x.pose != SiginakPose.Door && x.pose != SiginakPose.Admission && x.pose != SiginakPose.BreathGlass && x.pose != SiginakPose.AdmissionRead))
+            // Rev6 A3 (k8-okuma): K8D (DocRead) girişi K8'in kopyasıydı; Ek 4 · E3 9f (§0.5, §14 K49): K8D'nin kendi turlarında tezgâh lambası
+            // kapalı ya da ≤ 0,3 (tasarımda sağ tezgâh karanlık; eldeki kâğıt PostWorld'de ışıksız)
+            Assert.IsTrue(recipe.TryGet(SiginakPose.DocRead, out var k8d), "DocRead tarif girişi");
+            var k8dCounter = k8d.lights.Single(l => l.id == "counterSpot");
+            Assert.IsFalse(k8dCounter.on && k8dCounter.intensity > 0.3f, "K8D tezgâh lambası kapalı ya da ≤ 0,3 (Ek 4 · E3 9f)");
+            Assert.LessOrEqual(PoseLightRecipe.ShadowedCount(k8d), 4, "K8D en çok 4 gölgeli");
+            foreach (var e in recipe.Entries.Where(x => x.pose != SiginakPose.Door && x.pose != SiginakPose.DocRead && x.pose != SiginakPose.Admission && x.pose != SiginakPose.BreathGlass && x.pose != SiginakPose.AdmissionRead))
                 Assert.IsFalse(e.lights.Single(l => l.id == "counterSpot").on, e.pose + ": tezgâh lambası kapalı");
             // kanat açıkken koridorun yakın lambası gölgeli: K8'in tarifi + koridor = en çok 4, tezgâh lambası o anda sönük (§1.11)
             var stairs = References<Light>(Door, "stairLights");
-            Assert.LessOrEqual(PoseLightRecipe.ShadowedCount(k8) - 1 + stairs.Count(l => l.shadows != LightShadows.None), 3,
-                "kabul dizisinde kanat açıkken: ampul, masa, koridor (tezgâh lambası katlı)");
+            Assert.LessOrEqual(PoseLightRecipe.ShadowedCount(k8) - 1 + stairs.Count(l => l.shadows != LightShadows.None), 4,
+                "kabul dizisinde kanat açıkken: ampul, masa, çekmece spotu, koridor (tezgâh lambası katlı)");
         }
 
         // ================================================================== S9 · kâğıtlar
@@ -480,8 +494,8 @@ namespace Corrigible.Desk.Tests
         // ================================================================== plakalar
 
         /// <summary>
-        /// R17-EN: plakalar yuva yuva (EVRAK/PAPERS, KABUL/ADMISSION, raf TXT_S2 (KABUL) ve TXT_S3 (GERİ ÇEVİR), BUĞU CAMI/BREATH GLASS ve
-        /// İNTERKOM/INTERCOM gövde plakaları, MASA/DESK) <c>DeskLocText</c> kaynağı = metin ve tablodaki EN; 3B plakalar ışıklı TMP malzemesinde;
+        /// R17-EN: plakalar yuva yuva (EVRAK/PAPERS, KABUL/ADMISSION, raf TXT_Admit (KABUL) ve TXT_Reject (GERİ ÇEVİR; Rev6 A3 StampRack2), MASA/DESK;
+        /// BUĞU CAMI ve İNTERKOM gövde plakaları modelleriyle Ek 4 · E3 8d'de silindi) <c>DeskLocText</c> kaynağı = metin ve tablodaki EN; 3B plakalar ışıklı TMP malzemesinde;
         /// damga sapları ve dosya etiketi koddan yazılır (DeskLocText yok). Aşama 7: emekli etiketler (GİDEN · TELSİZ, TALİMAT, ESKİ, BULGU,
         /// BULGULAR), rafın dış plakaları ve tenekelerin şablonu söküldü.
         /// </summary>
@@ -496,10 +510,8 @@ namespace Corrigible.Desk.Tests
             {
                 (station, "AdmissionPanel", "TXT_Drawer", "EVRAK", "PAPERS"),
                 (station, "AdmissionCounter", "TXT_Under", "KABUL", "ADMISSION"),
-                (station, "DecisionStampRack", "TXT_S2", "KABUL ·\nTAM ERİŞİM", "ADMIT ·\nFULL ACCESS"),
-                (station, "DecisionStampRack", "TXT_S3", "GERİ\nÇEVİR", "TURN\nAWAY"),   // KOS aşama 2: REDDET plakası GERİ ÇEVİR oldu
-                (door, "ColdGlass", "TXT_Plate", "BUĞU CAMI", "BREATH GLASS"),
-                (door, "IntercomBox", "TXT_Plate", "İNTERKOM", "INTERCOM"),
+                (station, "DecisionStampRack", "TXT_Admit", "KABUL@@stamp", "ADMIT"),   // Ek 4 · E3 10e: tek satır KABUL, damga bağlamı (tablo satırı KABUL@@stamp)
+                (station, "DecisionStampRack", "TXT_Reject", "GERİ\nÇEVİR", "TURN\nAWAY"),   // KOS aşama 2: REDDET plakası GERİ ÇEVİR oldu
             };
             var problems = new List<string>();
             void Check(TMP_Text t, string what, string tr, string en)
@@ -507,7 +519,8 @@ namespace Corrigible.Desk.Tests
                 var loc = t != null ? t.GetComponent<DeskLocText>() : null;
                 if (loc == null) { problems.Add(what + ": DeskLocText yok"); return; }
                 if (loc.Source != tr) problems.Add(what + ": kaynak '" + loc.Source + "' ≠ '" + tr + "'");
-                if (t.text != loc.Source) problems.Add(what + ": metin kaynakla aynı değil");
+                // Bağlamlı kaynak (Ek 4 · E3 10e; "metin@@bağlam"): TMP'de bağlamsız Türkçe metin, tablo anahtarı kaynağın kendisi
+                if (t.text != loc.SourceText) problems.Add(what + ": metin kaynakla aynı değil");
                 if (!english.TryGetValue(tr, out var got) || got != en) problems.Add(what + ": EN '" + got + "' ≠ '" + en + "'");
                 if (t is TextMeshPro && (t.fontSharedMaterial == null || !t.fontSharedMaterial.name.Contains("URP Lit"))) problems.Add(what + ": ışıklı TMP malzemesi değil (" + t.fontSharedMaterial?.name + ")");
             }
@@ -516,13 +529,19 @@ namespace Corrigible.Desk.Tests
                 var m = under.GetComponentsInChildren<Rev3Model>(true).Single(x => x.ModelName == model);
                 Check(m.Slot(slot)?.Text, model + "/" + slot, tr, en);
             }
-            // Sökülen yuvalar: model örneğinden kaldırıldı (Rev3Model.Slot null)
-            var rack = ModelUnder(station, "DecisionStampRack");
+            // Sökülen yuvalar: model örneğinden kaldırıldı (Rev3Model.Slot null); Rev6 A3: iki yuvalı rafın dış plakası yok
             var panelModel = ModelUnder(station, "AdmissionPanel");
             var counterModel = ModelUnder(station, "AdmissionCounter");
-            foreach (var (m, slot) in new[] { (rack, "TXT_S1"), (rack, "TXT_S4"), (panelModel, "TXT_Out"), (panelModel, "TXT_Holder"), (panelModel, "TXT_Archive"),
+            foreach (var (m, slot) in new[] { (panelModel, "TXT_Out"), (panelModel, "TXT_Holder"), (panelModel, "TXT_Archive"),
                          (panelModel, "TXT_Slip"), (panelModel, "TXT_Strip"), (counterModel, "TXT_Findings") })
                 if (m.Slot(slot) != null) problems.Add(m.ModelName + "/" + slot + ": emekli yuva sahnede");
+            // Ek 4 · E3 10a: KABUL levhasının iki satırı (yeni satır EN elle; ışıklı TMP)
+            var sign = station.GetComponentsInChildren<LocVariant>(true).Select(v => v.transform).Single(x => x.parent == station.transform);
+            var signTexts = sign.GetComponentsInChildren<TextMeshPro>(true).ToList();
+            Assert.AreEqual(2, signTexts.Count, "KABUL levhasında iki yazı");
+            Check(signTexts.Single(x => x.GetComponent<DeskLocText>()?.Source == "KABUL"), "KABUL levhası/başlık", "KABUL", "ADMISSION");
+            Check(signTexts.Single(x => x.GetComponent<DeskLocText>()?.Source != "KABUL"), "KABUL levhası/alt satır", "karta KABUL · fişe GERİ ÇEVİR",
+                "ADMIT on a card · TURN AWAY on the slip");
             var masa = station.GetComponentsInChildren<TextMeshPro>(true).Where(t => t.GetComponent<DeskLocText>() != null && t.GetComponent<DeskLocText>().Source == "MASA").ToList();
             Assert.AreEqual(1, masa.Count, "MASA plakası");
             Check(masa[0], "MASA plakası", "MASA", "DESK");
@@ -562,7 +581,11 @@ namespace Corrigible.Desk.Tests
             Assert.IsEmpty(problems, string.Join("\n", problems));
             Assert.AreSame(Reference<HoverTag>(station, "hoverTag"), Reference<HoverTag>(view, "hoverTag"), "etiket istasyonunkiyle aynı");
             Assert.AreSame(Reference<Component>(station, "top").transform, Reference<Transform>(view, "frame"), "kartlar tezgâh kanadının (Top) yerelinde");
-            Assert.AreSame(Reference<Component>(station, "drawer").transform, Reference<Transform>(view, "stowFrame"), "karar dizisinde evrak çekmecesine");
+            // Ek 4 · E3 10b (K51, cevap Q10: tasarım): kâğıtlar tezgâhın arkasındaki pirinç ağza kayar (panelin çekmecesi görünmez, sürücüsü bağlı)
+            var stow = Reference<Transform>(view, "stowFrame");
+            Assert.AreNotSame(Reference<Component>(station, "drawer").transform, stow, "karar dizisinde çekmeceye değil, pirinç ağza");
+            Assert.AreSame(station.transform, stow.parent, "ağız çapası istasyonun çocuğu");
+            Near(Theme.Vector("admission.mouth.local"), stow.localPosition, Mm, "pirinç ağız (admission.mouth.local)");
 
             var cardAsset = AssetDatabase.LoadAssetAtPath<GameObject>(AdmissionFixtures.CardPrefab);
             var slipAsset = AssetDatabase.LoadAssetAtPath<GameObject>(AdmissionFixtures.GroupSlipPrefab);
@@ -596,9 +619,10 @@ namespace Corrigible.Desk.Tests
             var stamps = station.GetComponentsInChildren<StampDecision>(true);
             CollectionAssert.AreEquivalent(new[] { StampChoice.Admit, StampChoice.Reject }, stamps.Select(x => x.Choice));
             var rack = ModelUnder(station, "DecisionStampRack");
-            Assert.AreEqual("KABUL ·\nTAM ERİŞİM", rack.Slot("TXT_S2").Text.text, "KABUL'ün raf plakası (orta yuva)");
-            Assert.AreEqual("GERİ\nÇEVİR", rack.Slot("TXT_S3").Text.text, "raf plakası");
-            Assert.AreEqual("GERİ\nÇEVİR", rack.Slot("TXT_S3").Text.GetComponent<DeskLocText>().Source);
+            Assert.AreEqual("KABUL", rack.Slot("TXT_Admit").Text.text, "KABUL'ün raf plakası (Slot1; Ek 4 · E3 10e tek satır)");
+            Assert.AreEqual("KABUL@@stamp", rack.Slot("TXT_Admit").Text.GetComponent<DeskLocText>().Source, "damga bağlamı (EN ADMIT)");
+            Assert.AreEqual("GERİ\nÇEVİR", rack.Slot("TXT_Reject").Text.text, "raf plakası");
+            Assert.AreEqual("GERİ\nÇEVİR", rack.Slot("TXT_Reject").Text.GetComponent<DeskLocText>().Source);
 
             // Oyunun dengesi: kapı 3–4 vardiyada bir çalar; grup 2–3 kişi, 2 vardiya bekler (asset aşama 1 alanlarını varsayılanlarıyla taşır)
             var config = AssetDatabase.LoadAssetAtPath<Corrigible.Game.BalanceConfig>("Assets/Corrigible/Settings/BalanceConfig.asset");

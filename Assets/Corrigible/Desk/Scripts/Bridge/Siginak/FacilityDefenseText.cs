@@ -312,9 +312,9 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Savunmanın sonuç teleksi: "KANAT TUTULDU" (Done) ya da "KANAT DÜŞTÜ" (Failed); ileti "{bölge} · {sektör} · {t} tur · {n} oda terk ·
-        /// ekip {a}/{b} ayakta" (+ "· {k} düştü").
+        /// ekip {a}/{b} ayakta" (+ "· {k} düştü"). Tür etiketi RAPOR (Rev6 S27).
         /// </summary>
-        public static (string Status, string Message, TelexKind Kind) Telex(Simulation sim, RaidLogEntry log, RaidResult result)
+        public static (string Status, string Message, TelexKind Kind, TelexTag Tag) Telex(Simulation sim, RaidLogEntry log, RaidResult result)
         {
             var sector = sim.LiberationSector(log.SectorId);
             var reward = log.LiberationReward;
@@ -324,7 +324,7 @@ namespace Corrigible.Desk.Bridge
                 ? Loc.F("{0} · {1} · {2} tur · {3} oda terk · ekip {4}/{5} ayakta", region, sectorName, result.Turns, abandoned, standing, total)
                 : Loc.F("{0} · {1} · {2} oda terk · ekip {3}/{4} ayakta", region, sectorName, abandoned, standing, total);
             if (total - standing > 0) message = Loc.F("{0} · {1} düştü", message, total - standing);
-            return log.Success ? (Loc.T("KANAT TUTULDU"), message, TelexKind.Done) : (Loc.T("KANAT DÜŞTÜ"), message, TelexKind.Failed);
+            return log.Success ? (Loc.T("KANAT TUTULDU"), message, TelexKind.Done, TelexTag.Rapor) : (Loc.T("KANAT DÜŞTÜ"), message, TelexKind.Failed, TelexTag.Rapor);
         }
 
         /// <summary>Pano kilidinin nedeni (süren ya da bu vardiya biten savunma): "savunma emri verildi".</summary>

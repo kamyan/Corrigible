@@ -152,14 +152,14 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.Frames(2);
         }
 
-        /// <summary>Çekmecedeki tutanak ele alınır (K8), Esc ile bırakılır: çekmeceye döner; kamera K8'de kalır.</summary>
+        /// <summary>Çekmecedeki tutanak ele alınır (K8 → K8D), Esc ile bırakılır: çekmeceye döner; kamera K8D'den K8'e döner.</summary>
         static IEnumerator TakeFromDoorThenBack(string what)
         {
             yield return ShiftPlayKit.TakeFromDoor(View, what);
             yield return BoardPlayKit.Frames(1);
             yield return BoardPlayKit.PressKey(Key.Escape);
             yield return WaitBack(what + " Esc");
-            Assert.AreEqual(SiginakPose.Door, BoardPlayKit.Rig.Current, what + ": Esc kamerayı K8'den oynatmaz");
+            Assert.AreEqual(SiginakPose.Door, BoardPlayKit.Rig.Current, what + ": Esc: kamera K8D'den K8'e döner");
             Assert.IsTrue(UnderDoorBoard, what + ": bırakılan kâğıt yine tablanın çocuğu");
             Assert.IsTrue(Flow.AtDoor, what + ": tutanak çekmecede bekliyor");
         }
@@ -385,7 +385,10 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("reddet", Flow.Ui.SelectedId, "satır işaretlendi");
             Assert.IsTrue(Flow.Last.ConfirmReady);
             Assert.IsFalse(ShiftPlayKit.Tray.AttentionLit, "elde ışık söner");
-            Assert.AreEqual(Loc.F("{0} · damgala", ShelterEventData.OptionName("konvoy", "reddet")), Face.ConfirmText.text, "KARAR kutusunun alt satırı");
+            // Ek 4 · E3 9d (K50, SORU K8R-14): KARAR kutusunda seçili satırın adı, altında ayrı siyah düğme "KARARI DAMGALA"
+            Assert.AreEqual(Loc.F("{0} · {1}", reject + 1, ShelterEventData.OptionName("konvoy", "reddet")), Face.ConfirmText.text, "KARAR kutusundaki seçim");
+            Assert.IsTrue(Face.ConfirmButton != null && Face.ConfirmButton.gameObject.activeInHierarchy, "KARARI DAMGALA düğmesi görünür");
+            Assert.AreEqual(Loc.T("KARARI DAMGALA"), Face.ConfirmButton.text, "düğmenin yazısı (DeskLocText)");
             CollectionAssert.Contains(sounds, ShelterEventSound.Mark);
             ShiftPlayKit.AssertUnchanged(mark, "satır işareti");
 
@@ -466,7 +469,7 @@ namespace Corrigible.Desk.Tests
             // Çekmeceye geri koy, masaya dön, dili değiştir: çekmecedeki kâğıt yeni dilde, son ret (eski dilde) taşınmaz
             yield return BoardPlayKit.PressKey(Key.Escape);
             yield return WaitBack("Esc");
-            Assert.AreEqual(SiginakPose.Door, BoardPlayKit.Rig.Current, "Esc kamerayı K8'den oynatmaz");
+            Assert.AreEqual(SiginakPose.Door, BoardPlayKit.Rig.Current, "Esc: kamera K8D'den K8'e döner");
             yield return BackToDesk();
             DeskLoc.Instance.SetLanguage(DeskLang.En);
             yield return BoardPlayKit.Frames(2);
@@ -541,7 +544,7 @@ namespace Corrigible.Desk.Tests
             int accept = RowIndex("kabul");
             yield return BoardPlayKit.PressKey(Key.Digit1 + accept);
             Assert.AreEqual("kabul", Flow.Ui.SelectedId, "tuş satırı işaretler");
-            Assert.IsTrue(Face.RowTick(accept).gameObject.activeInHierarchy, "işaret kutusu dolu");
+            Assert.IsTrue(Face.RowCross(accept).gameObject.activeInHierarchy, "işaret kutusunda × (Ek 4 · E3 9d)");
             yield return BoardPlayKit.PressKey(Key.Digit1 + accept);
             Assert.IsNull(Flow.Ui.SelectedId, "ikinci basış işareti kaldırır");
             yield return BoardPlayKit.PressKey(Key.Digit1 + accept);
@@ -607,7 +610,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Çekmeceden (K8) alınan tutanağı elde Esc çekmeceye geri koyar (komutsuz), kamera K8'de kalır, askı kalkar, EVRAK'ın ışığı sönük
+        /// Çekmeceden (K8) alınan tutanağı (K8D'de okunur) elde Esc çekmeceye geri koyar (komutsuz), kamera K8'e döner, askı kalkar, EVRAK'ın ışığı sönük
         /// kalır. Çekmece açık kalır: yeniden alınan tutanağı sürüklemesiz sağ tık ve kâğıdın boş yerine tık da çekmeceye koyar.
         /// </summary>
         [UnityTest]
@@ -630,7 +633,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(UnderDoorBoard, "geri konan kâğıt tablanın çocuğu");
             Assert.IsTrue(Flow.AtDoor, "tutanak yine çekmecede bekliyor");
             Assert.IsTrue(K.Admission.DeliveryWaiting, "kapıda belge var");
-            Assert.AreEqual(SiginakPose.Door, BoardPlayKit.Rig.Current, "Esc kamerayı oynatmaz (K8'de kalır, kapının geri zincirine ulaşmaz)");
+            Assert.AreEqual(SiginakPose.Door, BoardPlayKit.Rig.Current, "Esc: kamera K8D'den K8'e döner (kapının geri zincirine ulaşmaz)");
             Assert.IsFalse(BoardPlayKit.Rig.InputSuspended, "askı kalktı");
             Assert.IsFalse(SettingsCabinet.Instance != null && SettingsCabinet.Instance.IsOpen, "Esc ayarları açmaz");
             Assert.IsFalse(ShiftPlayKit.Tray.AttentionLit, "EVRAK'ın ışığı sönük");
@@ -639,7 +642,7 @@ namespace Corrigible.Desk.Tests
             yield return ShiftPlayKit.TakeFromDoor(View, "yeniden al");
             yield return BoardPlayKit.RightDrag(BoardPlayKit.ScreenCentre, Vector2.zero, 0);
             yield return WaitBack("sağ tık");
-            Assert.AreEqual(SiginakPose.Door, BoardPlayKit.Rig.Current, "sağ tık kamerayı oynatmaz");
+            Assert.AreEqual(SiginakPose.Door, BoardPlayKit.Rig.Current, "sağ tık: kamera K8D'den K8'e döner");
 
             yield return ShiftPlayKit.TakeFromDoor(View, "üçüncü kez al");
             yield return ClickPaper(new Vector2(12, 12), "kâğıdın boş köşesi");
@@ -649,6 +652,208 @@ namespace Corrigible.Desk.Tests
             ShiftPlayKit.AssertUnchanged(mark, "çekmeceye dönüş");
             yield return BackToDesk();
             Assert.AreEqual(pose, BoardPlayKit.Rig.Current, "masaya dönüldü");
+        }
+
+        /// <summary>
+        /// Rev6 3.18 (K8D): çekmeceden alınan tutanak okuma pozunda okunur: kamera çekmeceye bakan K8D'ye oturur, kâğıt ekranın solunda;
+        /// gövde ve sütun değerleri ≥ 20 px, sütun başlıkları ≥ 14 px (1080p). Satıra gerçek ışınla tık işaretler; Esc kâğıdı çekmeceye
+        /// koyar ve kamera K8'e döner (komut yok); karar verilince kâğıt dosyalanırken kamera K8'e döner. Ek 4 · E3 9 düzeltmesi
+        /// (doğrulayıcı bulgu 1): ele gelirken, dönerken ve dosyalanırken kâğıt kare kare PostWorld'de, ışıklı Quad kapalı, örtünün
+        /// kazancı çekmecedeki parlaklık ile 1 arasında ve sıçramadan; kâğıdın boş noktasının ekrandaki L*'ı eldekinin %60'ından aşağı
+        /// inmez (önce ≈ 0,3 s L* ≈ 8'e kararıyordu) (<see cref="PaperWatch"/>).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator K8D_TakeFocusesDocRead_TextIs20px()
+        {
+            yield return K.Begin();
+            yield return K.ContinueFrom(ConvoyOpen(ConvoyOnly()));
+            RequireWired();
+            Listen();
+            yield return WaitDoor("kayıttan devam");
+            var rig = BoardPlayKit.Rig;
+            Assert.IsTrue(rig.TryGetPose(SiginakPose.DocRead, out _), "sahnede K8D (DocRead) yuvası");
+            var mark = ShiftPlayKit.Mark();
+            var watch = new PaperWatch();
+            try
+            {
+                yield return ShiftPlayKit.TakeFromDoor(View, "çekmeceden al");
+                yield return BoardPlayKit.WaitFor(() => !rig.InTransition, 2, "kamera K8D'ye oturmadı");
+                yield return BoardPlayKit.Frames(2);
+                Assert.AreEqual(SiginakPose.DocRead, rig.Current, "kâğıt elde: K8D");
+                Assert.IsTrue(rig.InputSuspended, "kâğıt eldeyken kamera kısayolları askıda");
+                var cam = BoardPlayKit.View;
+                var centre = cam.WorldToScreenPoint(View.transform.position);
+                Assert.Less(centre.x, cam.pixelWidth * 0.45f, "kâğıt ekranın solunda (" + centre.x + " / " + cam.pixelWidth + ")");
+                float value = ShelterEventPaperFace.ValuePx - 0.5f;
+                Assert.GreaterOrEqual(K.ScreenPx(Face.Body, cam), 19.5f, "gövde ≥ 20 px");
+                Assert.GreaterOrEqual(K.ScreenPx(Face.RowCost(0), cam), value, "bedel ≥ 20 px");
+                int withRisk = Flow.Last.Rows.FindIndex(r => !string.IsNullOrEmpty(r.Risk) && r.Enabled);
+                if (withRisk >= 0) Assert.GreaterOrEqual(K.ScreenPx(Face.RowRisk(withRisk), cam), value, "risk ≥ 20 px");
+                foreach (var t in new[] { Face.ColDecision, Face.ColCost, Face.ColRisk })
+                    Assert.GreaterOrEqual(K.ScreenPx(t, cam), 13.5f, t.name + " ≥ 14 px");
+                Note("K8D gövde " + K.ScreenPx(Face.Body, cam).ToString("0.0", CultureInfo.InvariantCulture) + " px, kâğıt merkezi x " + centre.x.ToString("0", CultureInfo.InvariantCulture));
+
+                int row = RowIndex("reddet");
+                yield return ClickRow(row);
+                Assert.AreEqual("reddet", Flow.Ui.SelectedId, "gerçek tık satırı işaretler");
+                yield return BoardPlayKit.PressKey(Key.Escape);
+                yield return WaitBack("Esc");
+                Assert.AreEqual(SiginakPose.Door, rig.Current, "Esc: kâğıt çekmeceye, kamera K8'e");
+                Assert.IsFalse(rig.InputSuspended, "askı kalktı");
+                ShiftPlayKit.AssertUnchanged(mark, "K8D okuması komut yazmaz");
+
+                yield return ShiftPlayKit.TakeFromDoor(View, "yeniden al");
+                yield return BoardPlayKit.WaitFor(() => !rig.InTransition, 2, "kamera K8D'ye oturmadı (ikinci)");
+                Assert.AreEqual(SiginakPose.DocRead, rig.Current, "yeniden K8D");
+                if (Flow.Ui.SelectedId != "reddet") yield return ClickRow(RowIndex("reddet"));
+                yield return ClickConfirm();
+                Assert.IsNull(Sim.PendingShelterEvent, "karar verildi");
+                yield return BoardPlayKit.WaitFor(() => View.State == ShelterEventPaperView.Where.Outbox && !Flow.Busy, 4,
+                    "karara bağlanan tutanak çekmeceye konmadı (" + View.State + ")");
+                Assert.AreEqual(SiginakPose.Door, rig.Current, "dosyalamada kamera K8D'den K8'e döndü");
+                // Askıyı denetleyicinin Update'i (SyncSuspend) kaldırır: Busy'nin düştüğü karenin ardından bir kare
+                yield return BoardPlayKit.Frames(1);
+                Assert.IsFalse(rig.InputSuspended, "askı kalktı");
+            }
+            finally { watch.Dispose(); }
+            watch.AssertSmooth();
+            Unlisten();
+        }
+
+        /// <summary>
+        /// Ek 4 · E3 9 düzeltmesi (doğrulayıcı bulgu 1): tutanağın kare kare kaydı (her karenin sonunda): durumu, PostWorld'ü, ışıklı
+        /// Quad'ın açıklığı, PostWorld örtüsünün alfası, oda ışığı ve kâğıdın boş noktasının (60; 95 mm) ekrandaki L*'ı (kamera küçük bir
+        /// dokuya yeniden çizilir; PostWorld katmanı dahil; <c>ShiftClosePlayTests</c>'in yöntemi). Doku ve kayıt <see cref="Dispose"/>'da
+        /// bırakılır.
+        /// </summary>
+        sealed class PaperWatch : IDisposable
+        {
+            struct Frame
+            {
+                public int frame;
+                public ShelterEventPaperView.Where state;
+                public bool postWorld, quad;
+                public float shade, room, lstar;
+            }
+
+            static readonly ShelterEventPaperView.Where[] Transit =
+                { ShelterEventPaperView.Where.ToHand, ShelterEventPaperView.Where.ToTray, ShelterEventPaperView.Where.Filing };
+            static readonly ShelterEventPaperView.Where[] Held =
+            {
+                ShelterEventPaperView.Where.ToHand, ShelterEventPaperView.Where.Hand, ShelterEventPaperView.Where.Stamping,
+                ShelterEventPaperView.Where.ToTray, ShelterEventPaperView.Where.Filing,
+            };
+
+            readonly List<Frame> frames = new List<Frame>();
+            readonly RenderTexture hdr, ldr;
+            readonly Texture2D pixel;
+            readonly Renderer quad;
+            readonly Coroutine run;
+
+            public PaperWatch()
+            {
+                var cam = BoardPlayKit.View;
+                int w = 480, h = Mathf.Max(2, Mathf.RoundToInt(w / Mathf.Max(0.1f, cam.aspect)));
+                hdr = new RenderTexture(w, h, 24, RenderTextureFormat.DefaultHDR);
+                ldr = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                pixel = new Texture2D(3, 3, TextureFormat.RGB24, false);
+                quad = ShiftPlayKit.Get<Renderer>(View, "paper");
+                Assert.IsNotNull(quad, "tutanağın Quad'ı");
+                run = BoardPlayKit.Rig.StartCoroutine(Loop());
+            }
+
+            IEnumerator Loop()
+            {
+                var end = new WaitForEndOfFrame();
+                while (true)
+                {
+                    yield return end;
+                    var v = View;
+                    if (v == null || v.Face == null) continue;
+                    var shade = v.Face.PostWorldShade;
+                    var f = new Frame
+                    {
+                        frame = Time.frameCount, state = v.State, postWorld = v.PostWorld, quad = quad.enabled,
+                        shade = shade != null && shade.gameObject.activeInHierarchy ? shade.color.a : -1f, room = TelexStrip.RoomLight, lstar = -1f,
+                    };
+                    if (Held.Contains(f.state)) f.lstar = Sample(BoardPlayKit.View, BoardPlayKit.View.WorldToViewportPoint(PaperWorld(new Vector2(60f, 95f))));
+                    frames.Add(f);
+                }
+            }
+
+            float Sample(Camera cam, Vector3 vp)
+            {
+                if (vp.z <= 0f || vp.x < 0.01f || vp.x > 0.99f || vp.y < 0.01f || vp.y > 0.99f) return -1f;
+                var old = cam.targetTexture;
+                var previous = RenderTexture.active;
+                try
+                {
+                    cam.targetTexture = hdr;
+                    cam.Render();
+                    Graphics.Blit(hdr, ldr);
+                    RenderTexture.active = ldr;
+                    int x = Mathf.Clamp(Mathf.RoundToInt(vp.x * ldr.width) - 1, 0, ldr.width - 3);
+                    int y = Mathf.Clamp(Mathf.RoundToInt(vp.y * ldr.height) - 1, 0, ldr.height - 3);
+                    pixel.ReadPixels(new Rect(x, y, 3, 3), 0, 0);
+                    pixel.Apply(false);
+                }
+                finally
+                {
+                    cam.targetTexture = old;
+                    RenderTexture.active = previous;
+                }
+                float lum = 0f;
+                foreach (var c in pixel.GetPixels())
+                    lum += 0.2126f * Mathf.GammaToLinearSpace(c.r) + 0.7152f * Mathf.GammaToLinearSpace(c.g) + 0.0722f * Mathf.GammaToLinearSpace(c.b);
+                lum /= 9f;
+                return lum > 0.008856f ? 116f * Mathf.Pow(lum, 1f / 3f) - 16f : 903.3f * lum;
+            }
+
+            /// <summary>
+            /// Elde ve yoldaki her karede PostWorld açık, Quad kapalı. Yoldaki karelerde (ele gelirken, dönerken, dosyalanırken) örtünün
+            /// açıklığı (1 − alfa, oda ışığı 1 iken) <see cref="ShelterEventPaperView.DrawerGain"/> ile 1 arasında ve iki yol karesi arasında
+            /// ≤ 0,1 değişir; kâğıdın L*'ı eldeki ortancanın %60'ından aşağı inmez.
+            /// </summary>
+            public void AssertSmooth()
+            {
+                var hand = frames.Where(f => f.state == ShelterEventPaperView.Where.Hand && f.lstar >= 0f).Select(f => f.lstar).OrderBy(l => l).ToList();
+                Assert.Greater(hand.Count, 0, "elde kâğıdın ölçümü");
+                float handL = hand[hand.Count / 2], gate = 0.6f * handL, drawer = ShelterEventPaperView.DrawerGain;
+                int transit = 0;
+                var lines = new List<string>();
+                for (int i = 0; i < frames.Count; i++)
+                {
+                    var f = frames[i];
+                    string at = "kare " + f.frame + " " + f.state;
+                    if (!Held.Contains(f.state)) continue;
+                    Assert.IsTrue(f.postWorld, at + ": PostWorld");
+                    Assert.IsFalse(f.quad, at + ": ışıklı Quad kapalı");
+                    if (!Transit.Contains(f.state)) continue;
+                    transit++;
+                    lines.Add(f.frame + " " + f.state + " örtü " + f.shade.ToString("0.000", CultureInfo.InvariantCulture) + " L* " + f.lstar.ToString("0.0", CultureInfo.InvariantCulture));
+                    if (f.room >= 0.99f)
+                    {
+                        Assert.GreaterOrEqual(f.shade, 0f, at + ": örtü açık");
+                        Assert.That(1f - f.shade, Is.InRange(Mathf.Min(drawer, 1f) - 0.02f, 1.001f), at + ": örtünün açıklığı çekmecedeki ile eldeki arasında");
+                        var p = i > 0 ? frames[i - 1] : f;
+                        if (i > 0 && Transit.Contains(p.state) && p.room >= 0.99f && p.shade >= 0f)
+                            Assert.LessOrEqual(Mathf.Abs(f.shade - p.shade), 0.1f, at + ": örtü tek karede sıçramaz");
+                    }
+                    if (f.lstar >= 0f) Assert.GreaterOrEqual(f.lstar, gate, at + ": kâğıt yolda kararmaz (eldeki L* " + handL.ToString("0.0", CultureInfo.InvariantCulture) + ")");
+                }
+                Assert.GreaterOrEqual(transit, 6, "yol kareleri kaydedildi (ele, geri, yeniden ele, dosyalama)");
+                Note("yol kareleri " + transit + ", eldeki L* " + handL.ToString("0.0", CultureInfo.InvariantCulture) + " · " + string.Join(" | ", lines));
+            }
+
+            public void Dispose()
+            {
+                if (run != null && BoardPlayKit.Rig != null) BoardPlayKit.Rig.StopCoroutine(run);
+                hdr.Release();
+                ldr.Release();
+                UnityEngine.Object.Destroy(hdr);
+                UnityEngine.Object.Destroy(ldr);
+                UnityEngine.Object.Destroy(pixel);
+            }
         }
 
         // ================================================================== P5 · zincir: iz kâğıdı ve tecrit

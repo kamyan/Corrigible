@@ -6,6 +6,10 @@ ayarlar dolabı olur, çıkış için birşey olur, fikir üret". **Uygulandı (
 uygula"):** Katman 1–4 ve 6–9, her kararda önerilen seçenek; ayrıntı ve sapmalar en sonda, "Uygulama" başlığında.
 "Sliderlar kaldırmalı" ifadesi kollu, yukarı kaldırılan sürgü diye okundu; Karar 2'de teyit isteniyor._
 
+_Sonraki değişiklikler: Rev6 Aşama 2 (29 Kasım 2026) dolabı ve menüyü yeniden düzenledi (`Docs/UI_Rev6/rapor/asama2.md`); Rev6
+Aşama 3 (29 Kasım 2026) kenar satırını kaldırdı ve MENÜYE DÖN kolunu kapaklı mantar düğmeye çevirdi (en sonda, "Rev6 Aşama 3").
+Aşağıdaki öneri ve uygulama metni 2026-11-03'ün hâlidir; "kenar satırı" geçen yerler o günü anlatır._
+
 Öneri tek cümleyle şu: **ayarlar da odanın bir eşyası olur, oyun da kapıdan başlar.** Ayarlar artık kâğıt bir pencere
 değil, sol duvardaki çelik bir dolap. İçinde kollar, şalterler ve bir kademe anahtarı var. Oyun, sığınağın kapısının
 dışında, ziyaretçilerin durduğu sahanlıkta açılır. Oyuncu vardiya kartını basar, kapıyı açar ve içeri girer.
@@ -23,7 +27,7 @@ dışında, ziyaretçilerin durduğu sahanlıkta açılır. Oyuncu vardiya kart�
   - Dil `DeskLoc` ve `corrigible.language` ile değişiyor, sahne yeniden yüklenmiyor. Gün 0'da oyun yeniden kuruluyor.
 - Ayarlar dört yoldan açılıyor:
   - sağ üstteki AYARLAR plakası (`SettingsPlaque`);
-  - kenar satırının son çipi (`EdgeLine`);
+  - kenar satırının son çipi (`EdgeLine`; şerit Rev6 Aşama 3'te tümden kalktı, S26);
   - Esc (`LiberationDeskView.Escape`);
   - emir belgesi açıkken Esc (`SiginakBriefing.LateUpdate`'teki kare hilesi).
 - `SettingsView.Instance.IsOpen` beş yerde okunuyor: `LiberationDeskView.InputBlocked`, `CommandPostDesk` (kamera girdisi),
@@ -94,6 +98,7 @@ Dolabın toplam maliyeti (1–4) yaklaşık L, menünün toplamı (6–9) da yak
   odayı dengeler. K1'den görünmez; kamera sola ~90° döner. **Önerilen.**
   - Artı: duvar boş; dolap hiçbir pozla kadraj paylaşmaz; dönüş kısa; ışık sorununu dolabın iç lambası tek başına çözer.
   - Eksi: K1'den görünmediği için oyuncu dolabı AYARLAR plakası, kenar satırı ve Esc sayesinde bulur. Bugün de durum böyle.
+    (Dolap sonra K1'den görünen yere kondu; plaka ve kenar satırı yolları kalktı, bkz. "Uygulama" ve "Rev6 Aşama 3".)
 - (b) **Sağ duvar, kapının yanı** (z −0,6…0,2). Menüdeki yeriyle aynı mantık: "kapının hat dolabı".
   - Eksi: kapı pozu (K8) ziyaretçiye ait. Ayarlar ölümcül kapıyla aynı kadraja girer; interkomla da yer çakışır.
 - (c) **Ön duvar, kameranın arkası.** "Arkandaki dolap"; kamera 180° döner.
@@ -124,7 +129,7 @@ Katman 5 seçilirse panelin altına bir GÖRÜNTÜ sırası eklenir.
 
 **Açılış ve kapanış**
 - Dolap dört yoldan açılır: dolaba tıklama (etiket "AYARLAR · Ses ve dil"), AYARLAR plakası, kenar satırının çipi ya da
-  Esc. Kamera yeni K9 pozuna geçer (öteki pozlar gibi 0,45 s). Kamera varınca mandal döner (0,15 s), kanat açılır (0,45 s)
+  Esc. (Bugün iki yol kaldı: dolaba tıklama ve Esc.) Kamera yeni K9 pozuna geçer (öteki pozlar gibi 0,45 s). Kamera varınca mandal döner (0,15 s), kanat açılır (0,45 s)
   ve ampul yanar.
 - Dolap **tek tıkla açılır** (kamera + kapak). **Önerilen.** İki tıklama (önce poz, sonra mandal) daha fiziksel olurdu, ama
   ayarlar sık yapılan, zararsız bir iş.
@@ -344,7 +349,8 @@ başkaları çalar; menüde kapıya gelen, nöbete gelen komutanın kendisidir. 
   demek.
 
 **DeskGame'de** (bugün hiç çıkış yok)
-- (i) **Dolabın içinde kapaklı bir kol:** "MENÜYE DÖN" (menü sahnesi yokken "ÇIKIŞ"). **Önerilen.**
+- (i) **Dolabın içinde kapaklı bir kol:** "MENÜYE DÖN" (menü sahnesi yokken "ÇIKIŞ"). **Önerilen.** (Rev6 Aşama 3'te kol,
+  şeffaf kapaklı mantar düğmeye çevrildi; iki adım aynı.)
   - Oyunların duraklatma menüsünde olduğu gibi ayarların yanında durur ve iki adımlıdır.
   - Önce `GameController.Save()` ve masa durumu (`SiginakDeskStore`) kaydedilir; sonra ekran kararır ve menü açılır.
     Oyundan menüdeki son şalterle çıkılır.
@@ -382,7 +388,7 @@ DeskGame: GameController.Awake → NewGame() (bugünkü gibi) → menü niyeti o
   gelir. Maliyeti M; geçişlerin en güzeli bu (Karar 10).
 - **Eski kayıt:** yeni harekât onaylandığında eski kayıt bugünkü gibi ilk komutta mı üstüne yazılsın, yoksa hemen mi
   silinsin? (Karar 12)
-- **Son rapor:** YENİDEN BAŞLA olduğu yerde kalır; yanına "MENÜYE DÖN" eklenebilir.
+- **Son rapor:** YENİDEN BAŞLA olduğu yerde kalır; yanına "MENÜYE DÖN" eklenebilir. (Rev6 Aşama 3'te eklendi, S34.)
 
 **Riskler**
 - `SiginakCaptureSet` ve testler DeskGame'i niyetsiz açmalı. `SiginakBriefingTests` (sekme ve `HasSave`) yalnız "Yok"
@@ -407,7 +413,7 @@ Bugün baskında ayarlara ulaşılamıyor. Oda baskında gizlendiği için dolap
    - Testler: sahne bağlantı testi; sürgü değer hesabı için saf C# testi (işaretçi → değer, %5 adım, tekerlek);
      `DeskGameScene_ShowsNoKeyboardHints`; LocalizationTests.
    - Ölçümler: K9'da TR ve EN punto taraması; K9'da TAA ölçümü.
-   - Play'de: dolabı plakadan, kenar satırından, Esc'le ve emir belgesi açıkken açmak; sürükleme, tekerlek, sessiz mod ve
+   - Play'de: dolabı plakadan, kenar satırından (ikisi de sonra kalktı), Esc'le ve emir belgesi açıkken açmak; sürükleme, tekerlek, sessiz mod ve
      dil; tercihlerin oyun yeniden açılınca kalması.
 2. **Odadan çıkış** (Katman 8, (i)). Menü gelene kadar kol oyundan çıkar. Ucuz bir iş; oyun ilk kez görünür bir çıkışa
    kavuşur.
@@ -468,7 +474,8 @@ olmayan sorular (5 görüntü ayarları, 11 merdivenin tepesindeki kırmızı ı
   tekerleri (masanın `CounterWheel`'i ve rakam dokusu), ibre değeri yaylı izler (seçenek i), amber lamba. Değer etiketin
   satırında (“%85”); `HoverTag` değişen satırı yeniler.
 - **SES anahtarı, dil kademe anahtarı, MENÜYE DÖN kolu:** yarasa kollu anahtar (yukarı AÇIK); kademe anahtarı iki konum (40° /
-  −40°); kol `ShiftSwitch` (kapak + kol, 4 s), menüde bu kol kapalı.
+  −40°); kol `ShiftSwitch` (kapak + kol, 4 s), menüde bu kol kapalı. (Rev6 Aşama 2'de SES döner düğmeye, Rev6 Aşama 3'te
+  MENÜYE DÖN kapaklı mantar düğmeye geçti.)
 - **Klavye:** dolap açıkken Tab/Shift+Tab kontroller arasında, ↑/↓ ve ←/→ odaktakini çevirir; Esc kapatır. Ekranda yazmaz.
 - **Menü sahnesi** (`Desk/Scenes/Giris.unity`): sahanlık x 2,2–4,6, z −1,35–1,55; kapı duvarında soldan dolap, kart rafı ve
   puantaj saati, dış interkom, kapı, sağda son şalter (“ANA ŞALTER · MAIN SWITCH” plakası sabit); merdiven yukarı kata
@@ -480,7 +487,7 @@ olmayan sorular (5 görüntü ayarları, 11 merdivenin tepesindeki kırmızı ı
 
 - **Ekrandaki AYARLAR düğmeleri kaldırıldı** (kullanıcı, 2026-11-03, dolabın K1'den görünür yere taşınmasından sonra): sağ
   üstteki plaka artık yalnız atlanabilir dizilerde ATLA (`SettingsPlaque.SetSkip`; “ATLA” çeviri tablosuna girdi, İngilizcesi
-  SKIP), kenar satırında AYARLAR çipi yok. Dolap odada tıklanarak ya da Esc ile açılır. Fareyle oynayan oyuncu emir belgesi
+  SKIP), kenar satırında AYARLAR çipi yok (kenar satırının kendisi Rev6 Aşama 3'te kalktı). Dolap odada tıklanarak ya da Esc ile açılır. Fareyle oynayan oyuncu emir belgesi
   açıkken dolaba ulaşamaz (oda kilitli); dili ve sesi oyuna girmeden menüdeki dolapta ayarlar.
 
 **Sapmalar**
@@ -517,3 +524,25 @@ olmayan sorular (5 görüntü ayarları, 11 merdivenin tepesindeki kırmızı ı
   çalışılıyor (konsolda “'en' çevirisi yok: Western Europe” uyarıları; eski ayarlar kartında da aynı yol). (“ATLA”nın eksik
   çevirisi plaka değişirken düzeldi.)
 
+
+## Rev6 Aşama 3 (29 Kasım 2026)
+
+Komuta odasının Rev6 turu dolabın iki yerine dokundu (`Docs/UI_Rev6/rapor/asama3.md`, kartlar K9 ve FIN).
+
+- **Kenar satırı kalktı (S26).** Üstteki `EdgeLine` şeridi (sayaç değerleri ve SIĞINAK/KAPI/MASA çipleri) sahneden ve koddan
+  silindi. Yerine bütün pozlarda kalıcı alt teleks şeridi var (`TelexStrip`, `Docs/MIMARI.md` › DeskGame). Dolap yine iki yoldan
+  açılır: dolaba tıklama ve Esc.
+- **MENÜYE DÖN: kapaklı mantar düğme (3.19).** Dolabın `Exit lever` yuvasında eski kol (`Prefabs/Rev3/cabinet/CabMenuLever.prefab`)
+  yerine `Prefabs/Rev6/cabinet/CabMenuButton.prefab` var: taban, mantar başı, şeffaf kapak (`m6_coverClear`) ve KİLİTLİ bandı
+  (mesh'ler `Art/Rev6/SceneMeshes/Cabinet/CabMenuButton*_SM`). Sürücü yine `ShiftSwitch` (eski kip): birinci tık kapağı 60° kaldırır
+  (4 s sonra kendiliğinden kapanır), ikinci tık düğmeyi 8 mm panele indirir ve `SiginakCabinet.ReturnToMenu()` çalışır (kayıt,
+  `OpeningSequence.FadeOut`, `Giris`; bir kez). Masa meşgulken (açık kâğıt, baskın, dizi) kapak titrer, KİLİTLİ bandı görünür, ret
+  sesi gelir; neden üzerine gelme satırındadır. Ölçüler `cabinet.controls.menuButton` (`coverDeg` [0, 60], `travelMm` 8,
+  `coverAlpha` 0,28). Menü dolabında (`SettingsCabinetMenu`) düğme yok; kör kapak ve YALNIZ OYUNDA kaldı.
+- **K9 kadrajı.** fovV 48 → 24; kamera dolaba dik, mesafe 2,115 m, çapa dolap yerelinde (−0,167; 0,325; −2,303; `cameras.K9`). Dolap
+  kaydırılmadı; son şalter kadrajın solunda kısmen ya da hiç görünmez (bilinçli sapma).
+- **Son rapor.** FIN'de MENÜYE DÖN (açık zeminli, solda) ve YENİDEN BAŞLA (koyu, sağda, Enter) yan yana (S34). MENÜYE DÖN de
+  `SiginakCabinet.ReturnToMenu()`'yu çağırır (`SiginakFinal.cabinet`).
+- **Kullanılmayanlar:** `CabMenuLever.prefab` ve token `cabinet.controls.menuLever` duruyor; silinmeleri ACIK_SORULAR S86'da.
+- **Testler:** `Rev6K9KlsFinTests` (`CabinetPrefab_ExitIsCoveredMushroomButton`, `DeskScene_K9Framing_Fov24`, iki düğmeli son rapor),
+  `CabinetRoomPlayTests.IdleDesk_AllowsTheExitCover_WhenCabinetIsOpen` (kapak 55–61°), `FinalReportMenuPlayTests.MenuButton_ReturnsToEntrance`.

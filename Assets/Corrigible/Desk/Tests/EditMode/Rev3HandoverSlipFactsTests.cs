@@ -13,9 +13,10 @@ using NUnit.Framework;
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// Revizyon 3 · Aşama 4 devir fişinin verisi (PLAN W4; E8–E12): gerçek bir kartlı simülasyondan V.001 değerleri, saha ve sığınak
-    /// satırları, durum ekleri, KAPANIŞTA BEKLENEN tahmini (gerçek kapanışla aynı), kapı ve DOSYA uyarıları. Veri kurmak RNG
-    /// çekmez, komut yazmaz, Core durumunu değiştirmez, dilden bağımsızdır; gizli geleceği okumaz. Sahneye bağlı değildir.
+    /// Revizyon 3 · Aşama 4 devir fişinin verisi (PLAN W4; E8–E12; Rev6 · S35 dört bölüm): gerçek bir kartlı simülasyondan V.001
+    /// değerleri, saha ve sığınak satırları, durum ekleri, ERZAK, ÜRETİM ve İYİLEŞME tahmini (gerçek kapanışla aynı), GÖZETİM ayrıntısı
+    /// (<c>FacilityWatchText</c> ile aynı) ve kapı uyarıları. Veri kurmak RNG çekmez, komut yazmaz, Core durumunu değiştirmez, dilden
+    /// bağımsızdır; gizli geleceği okumaz. Sahneye bağlı değildir.
     /// </summary>
     public sealed class Rev3HandoverSlipFactsTests
     {
@@ -52,7 +53,7 @@ namespace Corrigible.Desk.Tests
         {
             var sim = Ready(seed);
             Assert.IsTrue(sim.EnableAutomaticProduction().Ok);
-            foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "care" || p.Job == "gather" || p.Job == "watch" || p.Job == "contact")).ToArray())
+            foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "watch" || p.Job == "contact")).ToArray())
                 Assert.IsTrue(sim.AssignResident(p.Id, "rest").Ok);
             return sim;
         }
@@ -107,7 +108,7 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// E11 durumu: V.002'de ilk gruptan bir aday (bedelsiz özellikli) alınır ve kısıtlanır, V.003'te ikinci grup kapıda (geliş
-        /// vardiyası: son vardiya değil); bir kişi sıfırdan eğitimde, bir kişi yaralı ama ayakta; baskın dönüşünde kadronun ilki kurtarılır
+        /// vardiyası: son vardiya değil); bir kişi CAN gelişiminde, bir kişi yaralı ama ayakta; baskın dönüşünde kadronun ilki kurtarılır
         /// (yatıyor), üçüncüsü geride kalır (ölür). Plan baskınla kilitli.
         /// </summary>
         static Simulation Mixed(out string rescued, out string lost, out string restricted)
@@ -127,11 +128,10 @@ namespace Corrigible.Desk.Tests
             foreach (var e in sim.Board.Equipment.Where(e => e.OwnerId == rid && !e.Bound)) e.OwnerId = null;
             Close(sim);
             Assert.Greater(sim.Admission.Group.Count, 1, "V.003: ikinci aday grubu kapıda.");
-            Assert.AreEqual("care", At(sim, 5).Job);
-            Assert.AreEqual(0, At(sim, 5).Skill("emp"));
-            var trained = sim.TrainResident(At(sim, 5).Id, "emp");
-            Assert.IsTrue(trained.Ok, trained.Msg);
-            Assert.AreEqual("gather", At(sim, 6).Job);
+            Assert.AreEqual("rest", At(sim, 5).Job, "Kayıt 24: kurucu 6–8 Boşta başlar.");
+            var developing = sim.DevelopResident(At(sim, 5).Id, "can");
+            Assert.IsTrue(developing.Ok, developing.Msg);
+            Assert.AreEqual("rest", At(sim, 6).Job);
             At(sim, 6).Hp = At(sim, 6).MaxHp - 1;
             var squad = sim.PlanningSquad();
             Assert.AreEqual(3, squad.Count);
@@ -155,7 +155,7 @@ namespace Corrigible.Desk.Tests
               .Append(sim.Shelter.Supplies.ToString("R")).Append('|').Append(b.Locked).Append(b.Printed).Append(b.Filing).Append('|')
               .Append(b.ReceiptId).Append('|').Append(b.LastFiledReceiptId).Append('|').Append(b.AutomaticProduction).Append('|');
             foreach (var p in b.People)
-                sb.Append(p.Id).Append(p.Job).Append(p.Hp).Append(p.Down).Append(p.Restricted).Append(p.Alive).Append(p.TrainingSubject)
+                sb.Append(p.Id).Append(p.Job).Append(p.Hp).Append(p.Down).Append(p.Restricted).Append(p.Alive).Append(p.Move).Append(p.MaxHp).Append(p.Growth).Append(p.HpGains)
                   .Append(string.Join(",", p.Experience.Select(x => x.Subject + x.Points))).Append(';');
             foreach (var e in b.Equipment) sb.Append(e.Id).Append(e.Kind).Append(e.OwnerId).Append(e.Charges).Append(e.Bound).Append(';');
             foreach (var m in b.Materials) sb.Append(m.Kind).Append(m.Quantity).Append(';');
@@ -170,24 +170,31 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Fişi kurar, vardiyayı kapatır ve tahmini gerçek kapanışla karşılaştırır: ERZAK, EĞİTİM (deneyim, kademe), ÜRETİM (ilerleme,
-        /// tamamlanan).
+        /// Fişi kurar, vardiyayı kapatır ve tahmini gerçek kapanışla karşılaştırır: ERZAK, ÜRETİM (ilerleme, tamamlanan), İYİLEŞME (Rev6 ·
+        /// S35: her satırın tutarı kapanıştaki can artışı; CAN gelişimindeki kişi dışarıda, gelişimi bitince azami can da artar). Gelişim
+        /// yuvasındaki her kişi kendi yuvasıyla bir satırdır (biçimleyici BOŞTA'da "gelişimde" yazar); ölü EĞİTİM verisi yok.
         /// </summary>
         static HandoverSlipFacts CloseAndCompare(Simulation sim, string label)
         {
             var f = Build(sim);
-            var trainee = BoardDropRules.Occupant(sim.Board, "train");
+            var developers = sim.Board.People.Where(p => p.Alive && PlanningBoardData.IsDevelop(p.Job)).Select(p => p.Name + ":" + p.Job).ToList();
             var order = sim.Board.Orders.FirstOrDefault();
             int remaining = order?.Remaining ?? 0;
+            Assert.IsTrue(f.healKnown, label + ": İYİLEŞME verisi");
+            var healed = f.heal.Select(h => (h, p: sim.Board.People.First(p => p.Alive && p.Name == h.name))).ToList();
+            var hpBefore = healed.ToDictionary(x => x.p.Id, x => x.p.Hp);
+            var growing = new HashSet<string>(sim.Board.People.Where(p => p.Job == PlanningBoardData.DevelopHp).Select(p => p.Id));
+            CollectionAssert.AreEqual(sim.Board.People.Where(p => p.Alive && (p.Down > 0 || p.Hp < p.MaxHp)).Select(p => p.Name), f.heal.Select(h => h.name),
+                label + ": İYİLEŞME canı eksik ya da yatan herkes, panodaki sırayla");
             Close(sim);
             Assert.AreEqual(f.suppliesAfter, sim.Shelter.Supplies, Eps, label + ": ERZAK");
-            if (f.training.active)
+            CollectionAssert.AreEquivalent(developers, f.shelter.Where(r => PlanningBoardData.IsDevelop(r.job)).Select(r => r.name + ":" + r.job),
+                label + ": GELİŞİM satırları");
+            foreach (var (h, p) in healed)
             {
-                Assert.IsNotNull(trainee, label);
-                Assert.AreEqual(f.training.xpAfter, trainee.Skill(f.training.subject), label + ": EĞİTİM deneyimi");
-                Assert.AreEqual(f.training.tierAfter, sim.BoardSkillTier(trainee, f.training.subject), label + ": EĞİTİM kademesi");
+                if (growing.Contains(p.Id) || !p.Alive) continue;
+                Assert.AreEqual(h.amount, p.Hp - hpBefore[p.Id], label + ": İYİLEŞME " + h.name);
             }
-            else Assert.IsNull(trainee, label + ": eğitim cebi boştu");
             var completed = sim.Board.LastCompleted;
             if (f.production.kind == SlipProductionKind.Progress && f.production.after >= f.production.turns)
             {
@@ -221,8 +228,7 @@ namespace Corrigible.Desk.Tests
         {
             var sim = Retired();
             var trainee = At(sim, 5);
-            Assert.AreEqual("care", trainee.TrainingSubject, "Kurucu 6, kendi konusunda (Bakım) eğitimli başlar.");
-            Assert.IsTrue(sim.TrainResident(trainee.Id, "care").Ok);
+            Assert.IsTrue(sim.DevelopResident(trainee.Id, "can").Ok);
             var f = Build(sim);
             Assert.IsNotNull(f);
 
@@ -242,18 +248,19 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.AreEqual(new[] { "kit_emp", "armor" }, f.field[1].items);
             CollectionAssert.AreEqual(new[] { "kit_ana" }, f.field[2].items);
 
-            // SIĞINAK: ÜRETİM, MUTFAK, sonra BOŞTA'lar (2026-11-24: EĞİTİM yok; eski kayıttan eğitimdeki kişi BOŞTA satırı)
+            // SIĞINAK: ÜRETİM, MUTFAK, GELİŞİM · CAN, sonra BOŞTA'lar
             CollectionAssert.AreEqual(new[] { At(sim, 3).Name, At(sim, 4).Name, trainee.Name, At(sim, 6).Name, At(sim, 7).Name }, f.shelter.Select(r => r.name));
-            CollectionAssert.AreEqual(new[] { "craft", "cook", "rest", "rest", "rest" }, f.shelter.Select(r => r.job));
+            CollectionAssert.AreEqual(new[] { "craft", "cook", PlanningBoardData.DevelopHp, "rest", "rest" }, f.shelter.Select(r => r.job));
             Assert.IsTrue(f.shelter.All(r => string.IsNullOrEmpty(r.subject)), "Konu satırı yok.");
             Assert.IsTrue(f.shelter.All(r => r.state == SlipPersonState.None && r.stateShifts == 0), "V.001'de durum eki yok.");
 
-            // KAPANIŞTA BEKLENEN: ERZAK 24,0 → 21,5 / 60 −2,5 · EĞİTİM +2 (2→4) · ÜRETİM iş emri yok · çıktı yok · KAPI açık başvuru yok
+            // KAPANIŞTA BEKLENEN: ERZAK 24,0 → 21,5 / 60 −2,5 · ÜRETİM iş emri yok · çıktı yok · KAPI açık başvuru yok
             // (tasarım fişi 21,9 / −2,1 yazar: tüketim 0,35; aşama 8 dengesiyle 8 × 0,40 − 0,7 = 2,5)
             Assert.AreEqual(21.5, f.suppliesAfter, Eps);
             Assert.AreEqual(-2.5, f.suppliesAfter - f.supplies, Eps);
             Assert.AreEqual(sim.BoardFoodPreview, f.suppliesAfter - f.supplies, Eps);
-            Assert.IsFalse(f.training.active, "EĞİTİM bölümü yok (2026-11-24)");
+            Assert.IsTrue(f.healKnown, "İYİLEŞME verisi var");
+            CollectionAssert.IsEmpty(f.heal, "V.001'de yaralı yok");
             Assert.AreEqual(SlipProductionKind.None, f.production.kind, "Otomatik üretim açık ama girdisiz: uygun tarif yok.");
             Assert.IsTrue(string.IsNullOrEmpty(f.production.itemType));
             Assert.AreEqual(0, f.openApplications);
@@ -272,7 +279,7 @@ namespace Corrigible.Desk.Tests
             var sim = Retired();
             Assert.IsTrue(sim.StageProductionMaterial("metal", 2).Ok);
             Assert.IsTrue(sim.StageProductionMaterial("kumas", 1).Ok);
-            Assert.IsTrue(sim.TrainResident(At(sim, 7).Id, "craft").Ok);
+            Assert.IsTrue(sim.DevelopResident(At(sim, 7).Id, "can").Ok);
             string before = Fingerprint(sim);
             uint rng = sim.S.Rng.State;
             int commands = sim.Record.commands.Count, day = sim.S.Day;
@@ -307,7 +314,7 @@ namespace Corrigible.Desk.Tests
         public void Facts_SameBeforeAndAfterPrint()
         {
             var sim = Retired();
-            Assert.IsTrue(sim.TrainResident(At(sim, 5).Id, "care").Ok);
+            Assert.IsTrue(sim.DevelopResident(At(sim, 5).Id, "can").Ok);
             Assert.IsTrue(sim.StageProductionMaterial("metal", 2).Ok);
             Assert.IsTrue(sim.StageProductionMaterial("kumas", 1).Ok);
             var before = Build(sim);
@@ -329,7 +336,9 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(2, next.shift, "Devirden sonra yeni vardiyanın fişi: No. 002/1.");
             Assert.AreEqual(1, next.copy);
             Assert.IsTrue(string.IsNullOrEmpty(next.receiptId));
-            Assert.IsFalse(next.training.active, "Eğitim kapanışta biter; kişi BOŞTA'ya döner.");
+            Assert.IsTrue(next.healKnown);
+            Assert.AreEqual(1, At(sim, 5).Growth, "Gelişim üç kapanış sürer: kişi yuvada kalır.");
+            Assert.AreEqual(PlanningBoardData.DevelopHp, next.shelter.Single(r => r.name == At(sim, 5).Name).job);
         }
 
         [Test]
@@ -338,8 +347,8 @@ namespace Corrigible.Desk.Tests
             var sim = Mixed(out _, out _, out _);
             var f = Build(sim);
             var back = UnityEngine.JsonUtility.FromJson<HandoverSlipFacts>(Json(f));
-            // JsonUtility 17 haneli bir double'ı en çok bir ulp kaydırarak okuyabilir (aşama 8 dengesiyle bu senaryoda
-            // 20.299999999999998 → 20.3); fişte erzak bir ondalıkla yazılır. Sayılar toleransla, metin ikinci gidiş-dönüşte birebir.
+            // JsonUtility 17 haneli bir double'ı en çok bir ulp kaydırarak okuyabilir (ör. 20.299999999999998 → 20.3); fişte erzak
+            // bir ondalıkla yazılır. Sayılar toleransla, metin ikinci gidiş-dönüşte birebir.
             var again = UnityEngine.JsonUtility.FromJson<HandoverSlipFacts>(Json(back));
             Assert.AreEqual(Json(back), Json(again), "ikinci gidiş-dönüş birebir");
             Assert.AreEqual(f.supplies, back.supplies, Eps);
@@ -352,6 +361,12 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(f.shelter.Count, back.shelter.Count);
             Assert.AreEqual(f.warnings.Count, back.warnings.Count);
             Assert.AreEqual(f.suppliesAfter, back.suppliesAfter, Eps);
+            // Rev6 · S35: İYİLEŞME ve GÖZETİM alanları gidip gelir
+            Assert.IsTrue(back.healKnown);
+            Assert.Greater(f.heal.Count, 0, "kurulum: yatan ve yaralı var");
+            CollectionAssert.AreEqual(f.heal.Select(h => h.name + ":" + h.amount), back.heal.Select(h => h.name + ":" + h.amount));
+            Assert.AreEqual(f.watchOpen, back.watchOpen);
+            Assert.AreEqual((f.watchSheet, f.watchSheets, f.watchIntel, f.watchCost, f.watchGain), (back.watchSheet, back.watchSheets, back.watchIntel, back.watchCost, back.watchGain));
         }
 
         // ---------------------------------------------------------------- E11 · durumlar ve uyarılar
@@ -380,8 +395,8 @@ namespace Corrigible.Desk.Tests
                 At(sim, 3).Name, At(sim, 4).Name, At(sim, 5).Name, At(sim, 6).Name, At(sim, 7).Name,
                 sim.Board.Person(rescued).Name, sim.Board.Person(restricted).Name,
             }, rows.Select(r => r.name));
-            // 2026-11-24: EĞİTİM kaldırıldı; eski kayıttan eğitimdeki kişi BOŞTA satırıdır (emekli görev)
-            CollectionAssert.AreEqual(new[] { "craft", "cook", "rest", "rest", "rest", "rest", "rest" }, rows.Select(r => r.job));
+            // Gelişimdeki kişi ceplerden sonra kendi yuvasıyla (GELİŞİM · CAN)
+            CollectionAssert.AreEqual(new[] { "craft", "cook", PlanningBoardData.DevelopHp, "rest", "rest", "rest", "rest" }, rows.Select(r => r.job));
             Assert.IsTrue(string.IsNullOrEmpty(rows[2].subject));
             CollectionAssert.AreEqual(new[]
             {
@@ -395,8 +410,16 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(rows.Any(r => r.name == sim.Board.Person(lost).Name), "Ölüler fişte yok.");
             Assert.AreEqual(f.alive, f.shelter.Count + f.field.Count(r => !string.IsNullOrEmpty(r.name)), "Her canlı tek satırda.");
 
-            // EĞİTİM bölümü yok (2026-11-24)
-            Assert.IsFalse(f.training.active);
+            // İYİLEŞME: yaralı (Boşta) ve yatan, Core'un kapanış kuralıyla
+            Assert.IsTrue(f.healKnown);
+            foreach (var who in new[] { At(sim, 6), sim.Board.Person(rescued) })
+            {
+                var h = f.heal.SingleOrDefault(x => x.name == who.Name);
+                Assert.IsNotNull(h, who.Name + " İYİLEŞME'de");
+                Assert.AreEqual(BoardPreviewText.CloseHeal(sim, who, who.Job), h.amount, who.Name);
+                Assert.Greater(h.amount, 0, who.Name + " (yarım tayın yok)");
+            }
+            Assert.IsFalse(f.heal.Any(h => h.name == sim.Board.Person(lost).Name), "ölü İYİLEŞME'de yok");
 
             // ÜRETİM: iş emri yok, otomatik üretim kapalı
             Assert.AreEqual(SlipProductionKind.None, f.production.kind);
@@ -478,17 +501,19 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Facts_PredictionMatchesClosing()
         {
-            // V.001: emeklilik + kendi konusunda eğitim (2→4)
+            // V.001: emeklilik + CAN gelişimi (1/3)
             var sim = Retired();
-            Assert.IsTrue(sim.TrainResident(At(sim, 5).Id, "care").Ok);
+            var grower = At(sim, 5);
+            int maxHp = grower.MaxHp;
+            Assert.IsTrue(sim.DevelopResident(grower.Id, "can").Ok);
             var v001 = CloseAndCompare(sim, "V.001");
             Assert.AreEqual(SlipProductionKind.None, v001.production.kind);
 
-            // V.002: otomatik üretim girdileri tam (zırh plakası 0/1 → 1/1) + sıfırdan eğitim (→ EĞİTİMLİ)
+            // V.002: otomatik üretim girdileri tam (zırh plakası 0/1 → 1/1) + HAREKET gelişimi (CAN 2/3, HAREKET 1/3)
             Assert.IsTrue(sim.StageProductionMaterial("metal", 2).Ok);
             Assert.IsTrue(sim.StageProductionMaterial("kumas", 1).Ok);
-            Assert.AreEqual(0, At(sim, 6).Skill("emp"));
-            Assert.IsTrue(sim.TrainResident(At(sim, 6).Id, "emp").Ok);
+            At(sim, 6).Move = sim.B.boardMaxFieldMove - 1;   // test düzeni: HAREKET tavanın altında
+            Assert.IsTrue(sim.DevelopResident(At(sim, 6).Id, "har").Ok);
             var v002 = CloseAndCompare(sim, "V.002 otomatik üretim");
             Assert.AreEqual(SlipProductionKind.Progress, v002.production.kind);
             Assert.AreEqual("armor", v002.production.itemType);
@@ -497,14 +522,18 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(1, v002.production.turns);
             Assert.AreEqual(At(sim, 3).Name, v002.production.maker);
 
-            // V.003: tarif uygun ama üretici yok → bakım kiti · çıktı yok
-            Assert.IsTrue(sim.StageProductionMaterial("kumas", 1).Ok);
-            Assert.IsTrue(sim.StageProductionMaterial("kimyasal", 1).Ok);
+            // V.003: tarif uygun ama üretici yok → EMP hücresi · çıktı yok; CAN gelişimi biter (CAN +1, Boşta), HAREKET 2/3
+            Assert.IsTrue(sim.StageProductionMaterial("metal", 1).Ok);
+            Assert.IsTrue(sim.StageProductionMaterial("devre", 1).Ok);
             Assert.IsTrue(sim.AssignResident(At(sim, 3).Id, "rest").Ok);
             var v003 = CloseAndCompare(sim, "V.003 üreticisiz otomatik üretim");
             Assert.AreEqual(SlipProductionKind.NoOutput, v003.production.kind);
-            Assert.AreEqual("medkit", v003.production.itemType);
-            Assert.IsFalse(v003.training.active);
+            Assert.AreEqual("emp_cell", v003.production.itemType);
+            Assert.AreEqual("rest", grower.Job, "CAN gelişimi üçüncü kapanışta biter.");
+            Assert.AreEqual(maxHp + sim.B.boardDevelopHp, grower.MaxHp);
+            Assert.AreEqual(1, grower.HpGains);
+            Assert.AreEqual(PlanningBoardData.DevelopMove, At(sim, 6).Job);
+            Assert.AreEqual(2, At(sim, 6).Growth);
 
             // İş emri: EMP hücresi 2 vardiya (0/2 → 1/2, sonra 1/2 → 2/2), sonra üreticisiz zırh emri ilerlemez
             var orders = Ready();
@@ -529,10 +558,81 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("armor", idle.production.itemType);
             Assert.AreEqual(0, idle.production.after);
 
-            // Baskın dönüşü: kilitli plan, yatan, kısıtlı, kapıda aday, ikmalde yaralı
+            // Baskın dönüşü: kilitli plan, yatan, kısıtlı, kapıda aday, Boşta'da yaralı, CAN gelişiminde bir kişi
             var raid = Mixed(out _, out _, out _);
             var back = CloseAndCompare(raid, "baskın dönüşü");
-            Assert.IsFalse(back.training.active, "EĞİTİM bölümü yok (2026-11-24)");
+            Assert.Greater(back.heal.Count, 0, "baskın dönüşü: yatan ve yaralı İYİLEŞME'de");
+        }
+
+        // ---------------------------------------------------------------- Rev6 · S35 İYİLEŞME ve GÖZETİM
+
+        /// <summary>
+        /// Yarım tayında ayaktaki yaralının tutarı 0 (biçimleyici "+0 · yarım tayın" yazar), yatan en az 1 canla kalkar; kapanış aynısını
+        /// yapar. Yarım tayın hata ayıklama kurulumudur (<c>KosDeskKit</c> kalıbı); fişi okumak durumu değiştirmez.
+        /// </summary>
+        [Test]
+        public void Facts_Heal_HalfRationZero()
+        {
+            var sim = KosDeskKit.New();
+            var hurt = At(sim, 6);
+            var down = At(sim, 7);
+            Assert.AreEqual("rest", hurt.Job);
+            Assert.AreEqual("rest", down.Job);
+            hurt.Hp = hurt.MaxHp - 1;
+            down.Down = 2;
+            down.Hp = 0;
+            sim.Shelter.HalfRationUntil = sim.S.Day + 3;
+            Assert.IsTrue(sim.HalfRationActive, "kurulum: yarım tayın");
+            string before = Fingerprint(sim);
+            var f = Build(sim);
+            Assert.AreEqual(before, Fingerprint(sim), "fişi okumak durumu değiştirmez");
+            Assert.IsTrue(f.healKnown);
+            Assert.Greater(f.halfRationLeft, 0);
+            CollectionAssert.AreEqual(new[] { hurt.Name + ":0", down.Name + ":1" }, f.heal.Select(h => h.name + ":" + h.amount));
+            var lines = HandoverSlipFormat.Format(f);
+            // Ek 4 · E3 7d: iyileşme tutarı argümanda kalın (HandoverSlipFormat.BoldAmount; çeviri anahtarı aynı)
+            CollectionAssert.AreEqual(new[] { Loc.F("{0} +{1} can", down.Name, string.Format(HandoverSlipFormat.BoldAmount, 1)), Loc.F("{0} +0 · yarım tayın", hurt.Name) },
+                lines.Healing);
+
+            int hurtHp = hurt.Hp;
+            KosDeskKit.Close(sim);
+            Assert.AreEqual(hurtHp, hurt.Hp, "yarım tayında ayaktaki can almaz");
+            Assert.AreEqual(1, down.Hp, "yatan 1 canla kalkar");
+        }
+
+        /// <summary>
+        /// GÖZETİM ayrıntısı <c>FacilityWatchText</c>'in saf okumalarıyla aynı (yalnız görevli varken); görevli yokken pafta 0. Fişi okumak
+        /// durumu değiştirmez.
+        /// </summary>
+        [Test]
+        public void Facts_Watch_ReadsFacilityWatchText()
+        {
+            var sim = Retired();
+            var none = Build(sim);
+            Assert.AreEqual(BoardDropRules.WatchOpen(sim), none.watchOpen);
+            Assert.IsTrue(none.watchOpen, "oyunda GÖZETİM cebi hep açık");
+            Assert.AreEqual(0, none.watchSheet, "görevli yokken pafta yok");
+            Assert.AreEqual(0, none.watchSheets);
+
+            var p = At(sim, 6);
+            Assert.IsTrue(sim.AssignResident(p.Id, BoardLayout.WatchJob).Ok);
+            string before = Fingerprint(sim);
+            var f = Build(sim);
+            Assert.AreEqual(before, Fingerprint(sim), "fişi okumak durumu değiştirmez");
+            Assert.IsTrue(f.watchOpen);
+            Assert.AreEqual(FacilityWatchText.Target(sim)?.Index ?? 0, f.watchSheet);
+            Assert.AreEqual(FacilityWatchText.SheetsPerClose(sim), f.watchSheets);
+            Assert.AreEqual(FacilityWatchText.Intel(sim), f.watchIntel);
+            Assert.AreEqual(FacilityWatchText.Cost(sim), f.watchCost);
+            Assert.AreEqual(FacilityWatchText.Gain(sim), f.watchGain);
+            var lines = HandoverSlipFormat.Format(f);
+            var watch = lines.Duties.Single(d => d.Kind == HandoverSlipLines.DutyKind.Watch);
+            Assert.AreEqual(p.Name, watch.Names);
+            if (FacilityWatchText.Target(sim) != null)
+                Assert.AreEqual(FacilityWatchText.CloseLine(sim), HandoverSlipFormat.WatchLine(f), "ayrıntı bırakma önizlemesinin sonuç satırıyla aynı");
+            else
+                Assert.AreEqual(Loc.T("Dinleme · bitti"), HandoverSlipFormat.WatchLine(f), "açılacak pafta yok");
+            StringAssert.StartsWith(HandoverSlipFormat.WatchLine(f), watch.Detail);
         }
 
         // ---------------------------------------------------------------- E12 · gizli gelecek

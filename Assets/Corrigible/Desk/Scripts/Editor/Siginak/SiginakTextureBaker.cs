@@ -13,6 +13,7 @@ namespace Corrigible.Desk.EditorTools
     /// beton (arka duvar, yan duvar, zemin), linolyum, telsiz kadranı, afiş piktogramı ve merdiven fayansı. Taban renkleri
     /// tokenlardan; leke, iz ve gürültü oranları JS'teki sabitlerdir. Rastgelelik sabit tohumlu, çıktı her çalıştırmada aynı.
     /// Yazılar dokuya basılmaz (TMP + çeviri). Menü: Corrigible › Sığınak › Dokuları üret.
+    /// Ara çizimleri bilerek 8 bit LDR: doku pişirir, renk ölçümü için değil (Ek 4 · E2 adım 0a).
     /// </summary>
     public static class SiginakTextureBaker
     {
@@ -299,10 +300,17 @@ namespace Corrigible.Desk.EditorTools
         public static readonly string[] KeyIconNames = { "tx_key_shelter", "tx_key_missions", "tx_key_door", "tx_key_desk", "tx_key_settings" };
 
         /// <summary>
+        /// Elle çizilen simgeler: <see cref="KeyIcons"/> bunları üretmez (yeniden üretim elle çizimi ezerdi). Ek 4 · E2 3b (K35): MASA
+        /// simgesi masa lambası silüeti, <c>Tools/ek4/tus_simge.py</c> (beyaz, şekil alfada; Rev3TextureBaker.BakeKeyIcon("desk") karoyu pişirir).
+        /// </summary>
+        public static readonly string[] HandDrawnKeyIcons = { "tx_key_desk" };
+
+        /// <summary>
         /// İstasyon tuşlarının simgeleri (tuş adının yerine): 128 px, beyaz çizgi saydam zeminde (renk malzemeden ya da
         /// RawImage'dan), Revizyon 2 işaretlerinin çizgisi (resmin ~%72'si, kalınlık ~%8, yuvarlak uç). Zemin beyaz ve saydam:
         /// mip seviyelerinde kenar kararmaz. SIĞINAK yer altındaki odalar, GÖREVLER görev fişi, KAPI çarklı çelik kapı, MASA
-        /// lambalı masa, AYARLAR dişli. Menü: Corrigible › Sığınak › Tuş simgelerini üret.
+        /// lambalı masa (eski çizim; Ek 4 · E2'den beri MASA elle çizilir ve yazılmaz: <see cref="HandDrawnKeyIcons"/>), AYARLAR dişli.
+        /// Menü: Corrigible › Sığınak › Tuş simgelerini üret.
         /// </summary>
         [MenuItem("Corrigible/Sığınak/Tuş simgelerini üret")]
         public static string KeyIcons()
@@ -351,11 +359,17 @@ namespace Corrigible.Desk.EditorTools
             Ring(settings, 64, 64, 10, w * 0.8f, ink);
 
             var all = new[] { shelter, missions, door, desk, settings };
-            for (int i = 0; i < all.Length; i++) Save(KeyIconNames[i], all[i]);
+            int made = 0;
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (Array.IndexOf(HandDrawnKeyIcons, KeyIconNames[i]) >= 0) continue;   // elle çizilmiş (MASA, K35): ezilmez
+                Save(KeyIconNames[i], all[i]);
+                made++;
+            }
             AssetDatabase.Refresh();
-            foreach (var name in KeyIconNames)
+            foreach (var name in KeyIconNames.Where(n => Array.IndexOf(HandDrawnKeyIcons, n) < 0))
                 AssetDatabase.ImportAsset(SiginakSpriteManifest.TexturesDir + "/" + name + ".png", ImportAssetOptions.ForceUpdate);
-            return KeyIconNames.Length + " simge üretildi";
+            return made + " simge üretildi (elle çizilen: " + string.Join(", ", HandDrawnKeyIcons) + ")";
         }
 
         static void Outline(Canvas c, float x0, float y0, float x1, float y1, float width, Color ink) =>

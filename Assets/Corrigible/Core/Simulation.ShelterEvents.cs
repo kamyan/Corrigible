@@ -629,10 +629,21 @@ namespace Corrigible.Core
                     Id = id, Name = ShelterEventData.OptionName(e.Kind, id), Cost = cost, Risk = risk,
                     KitLock = KeepsPersonOnBoard(id) ? KitLockLine(e.PersonId) : null,
                     Open = closed == null, ClosedReason = closed, Safe = id == safe,
+                    RiskAi = risk != null && ShelterRiskTouchesAi(id),
+                    ClosedAi = closed != null && ShelterClosedByAi(id),
                 });
             }
             return list;
         }
+
+        // Rev6 S30: iki salt okunur sınıflama; yalnız seçenek kimliğine bakar (kimlik, RNG ve durum okunmaz, kayda girmez).
+        // ShelterOptionText ve ShelterOptionClosed'a yeni seçenek eklenirse bu iki tablo da gözden geçirilir.
+
+        /// <summary>Rev6 S30: riski YZ'ye dokunan seçenek: "yoksay" (iz: yeni iz; öteki olaylar: sabotajla ifşa).</summary>
+        static bool ShelterRiskTouchesAi(string option) => option == "yoksay";
+
+        /// <summary>Rev6 S30: kapalılığı YZ alarmından gelen seçenek: konvoy "kabul" (alarm eşiğe çok yakın).</summary>
+        static bool ShelterClosedByAi(string option) => option == "kabul";
 
         /// <summary>Seçeneğin kapalılık gerekçesi; açıksa null. Yalnız public duruma bakar.</summary>
         string ShelterOptionClosed(ShelterEventInstance e, string option)
@@ -926,14 +937,14 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Olay kısıtı: yalnız Eğitim ve Boşta açık; gözetmen yok, birden çok kişi kısıtlı olabilir, süre dolunca kendiliğinden
+        /// Olay kısıtı: yalnız Boşta açık (kayıt 24: eğitim yok); gözetmen yok, birden çok kişi kısıtlı olabilir, süre dolunca kendiliğinden
         /// kalkar. Bağlı olmayan teçhizat depoya döner, bağlı olan kişide kalır.
         /// </summary>
         void ApplyEventRestriction(ResidentAdmissionFile f, int shifts)
         {
             f.Resident.Restricted = true;
             f.RestrictedUntil = S.Day + Math.Max(1, shifts);
-            if (f.Resident.Job != "train") f.Resident.Job = "rest";
+            f.Resident.Job = "rest";
             ReleaseResidentEquipment(f.PersonId, false);
         }
 

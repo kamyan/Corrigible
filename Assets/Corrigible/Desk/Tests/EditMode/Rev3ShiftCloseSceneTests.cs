@@ -22,14 +22,17 @@ namespace Corrigible.Desk.Tests
     /// Revizyon 3 · Aşama 4 (R19 vardiya kapanışı) kaydedilmiş <c>DeskGame</c>: tek seferlik sahne script'inin (PLAN §2.2) kurduğu
     /// bağlar ve ölçüler. Plakanın iki satırı TR/EN sığar (E6), fiş yolu teleks daktilosunun çapalarından (E16, Karar D12-B;
     /// teleks modeli değişimi: fiş ağzı kalktı), kapanış odadaki şaltere ve modelin parçalarına bağlı (E17), EVRAK hedef ışığı (E18),
-    /// K6 ve K1 kadrajları (E19), token ↔ tablo ↔ kod metinleri (E7), çalışma kodunda ada göre arama yok (E20), kolun sesi (D10). Sahne açıkken (kullanıcının sahnesi) sahne testleri atlanır;
-    /// sahne kaydedilmeden kapatılır.
+    /// K6 ve K1 kadrajları (E19), token ↔ tablo ↔ kod metinleri (E7), çalışma kodunda ada göre arama yok (E20), kolun sesi (D10). Rev6 K6:
+    /// elde ekran kâğıdı (<see cref="HeldSlipOverlay"/>), EVRAK kesik çerçevesi (<see cref="EvrakDropFrame"/>) ve EVRAK lambası; ekran kâğıdı
+    /// K6'da şalteri, tepsiyi ve plakayı örtmez. Sahne açıkken (kullanıcının sahnesi) sahne testleri atlanır; sahne kaydedilmeden kapatılır.
     /// </summary>
     public sealed class Rev3ShiftCloseSceneTests
     {
         const string Path = "Assets/Corrigible/Desk/Scenes/DeskGame.unity";
         const string StringsPath = "Assets/Corrigible/Resources/Localization/strings.txt";
         const string SlipViewPath = "Assets/Corrigible/Desk/Prefabs/Siginak/HandoverSlipView.prefab";
+        const string HeldFacePath = "Assets/Corrigible/Desk/Prefabs/Siginak/HeldSlipFace.prefab";
+        const string AmberOffPath = "Assets/Corrigible/Desk/Art/Rev3/Materials/jewelAmberOff.mat", AmberOnPath = "Assets/Corrigible/Desk/Art/Rev3/Materials/jewelAmberOn.mat";
         const string SoundBankPath = "Assets/Corrigible/Settings/SoundBank.asset";
         /// <summary>CP-Bold SDF: punto birimi başına büyük harf (16 mm ↔ 0,27169812; D §2).</summary>
         const float CapMmToFontSize = 0.27169812f / 16f;
@@ -296,9 +299,11 @@ namespace Corrigible.Desk.Tests
         {
             (typeof(SiginakShiftClose), new[] { "game", "surface", "desk", "rig", "shiftSwitch", "machine", "tray", "telex", "fade", "view", "briefing" }),
             (typeof(ShiftPlate), new[] { "line2", "target" }),
-            (typeof(ShiftReceiptPaper), new[] { "output", "start", "dragSurface", "hitArea", "view", "face", "tray" }),
+            (typeof(ShiftReceiptPaper), new[] { "output", "start", "dragSurface", "hitArea", "view", "face", "tray", "held", "worldVisual" }),
             (typeof(ShiftReceiptMachine), new[] { "shiftSwitch", "paper", "tray", "view", "output" }),
-            (typeof(EvrakTray), new[] { "sheet", "sheetTitle", "receiptDropArea", "targetLight", "slipOver", "filedSlip" }),
+            (typeof(EvrakTray), new[] { "sheet", "sheetTitle", "receiptDropArea", "targetLight", "slipOver", "filedSlip", "lamp", "lampOff", "lampOn" }),
+            (typeof(HeldSlipOverlay), new[] { "paper", "root", "group", "paperImage", "face", "canvasRect" }),
+            (typeof(EvrakDropFrame), new[] { "tray", "view", "frame", "tab", "tabText", "canvasRect" }),
         };
 
         /// <summary>
@@ -409,6 +414,59 @@ namespace Corrigible.Desk.Tests
             AssertNear(new Vector3(0, 0, -0.003f), box.center, 1e-5f, "fiş kutusunun merkezi (6 mm kıvrım)");
             Assert.AreEqual(1, paper.GetComponentsInChildren<Collider>(true).Length, "fiş ağacında tek çarpıştırıcı");
             Assert.IsEmpty(paper.GetComponentsInChildren<GraphicRaycaster>(true), "fiş yüzü ışın yakalamaz");
+
+            // Rev6 K6: elde ekran kâğıdı (SiginakHud/Held slip) ve EVRAK kesik çerçevesi (SiginakHud/Evrak drop frame)
+            var hud = roots.Single(r => r.name == "SiginakRoom").transform.Find("SiginakHud");
+            Assert.IsNotNull(hud, "SiginakRoom/SiginakHud");
+            var overlay = One<HeldSlipOverlay>();
+            Assert.AreSame(paper, Reference<ShiftReceiptPaper>(overlay, "paper"));
+            Assert.AreSame(overlay, Reference<HeldSlipOverlay>(paper, "held"));
+            Assert.AreEqual("Held slip", overlay.name);
+            Assert.AreSame(hud, overlay.transform.parent, "katman SiginakHud'ın çocuğu");
+            Assert.IsNotNull(overlay.GetComponent<Canvas>(), "iç içe tuval");
+            Assert.IsNotNull(overlay.GetComponent<GraphicRaycaster>(), "katmanın ışın yakalayıcısı (kâğıdın dokusu)");
+            Assert.AreSame(hud, Reference<RectTransform>(overlay, "canvasRect"));
+            Assert.AreSame(face.gameObject, Reference<GameObject>(paper, "worldVisual"), "gizlenen dünya görünüşü kâğıdın yüzü");
+            var heldFace = Reference<HandoverSlipFace>(overlay, "face");
+            Assert.IsTrue(PrefabUtility.IsOutermostPrefabInstanceRoot(heldFace.gameObject), "ekran yüzü prefab örneğinin kökü");
+            Assert.AreEqual(HeldFacePath, PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(heldFace.gameObject), "HeldSlipFace örneği");
+            var slipRoot = Reference<RectTransform>(overlay, "root");
+            Assert.IsFalse(slipRoot.gameObject.activeSelf, "ekran kâğıdı kaydedilmiş hâlde kapalı");
+            Assert.IsTrue(heldFace.transform.IsChildOf(slipRoot));
+            Assert.AreSame(slipRoot.gameObject, Reference<CanvasGroup>(overlay, "group").gameObject);
+            AssertNear(new Vector3(0, 1, 0), slipRoot.pivot, 1e-6f, "sol üst pivot");
+            var paperImage = Reference<Image>(overlay, "paperImage");
+            Assert.AreEqual(Image.Type.Sliced, paperImage.type, "9 dilimli kâğıt");
+            Assert.IsTrue(paperImage.raycastTarget, "ışın hedefi kâğıdın dokusu");
+            Assert.AreEqual("held_slip_paper", paperImage.sprite != null ? paperImage.sprite.name : null);
+            Assert.AreEqual(1, overlay.GetComponentsInChildren<Graphic>(true).Count(g => g.raycastTarget), "katmanda tek ışın hedefi");
+
+            var dropFrame = One<EvrakDropFrame>();
+            Assert.AreEqual("Evrak drop frame", dropFrame.name);
+            Assert.AreSame(hud, dropFrame.transform.parent);
+            Assert.AreSame(tray, Reference<EvrakTray>(dropFrame, "tray"));
+            Assert.AreSame(rig.View, Reference<Camera>(dropFrame, "view"), "çerçeve rig'in kamerasıyla izdüşer");
+            Assert.AreSame(hud, Reference<RectTransform>(dropFrame, "canvasRect"));
+            var frameRect = Reference<RectTransform>(dropFrame, "frame");
+            var tabRect = Reference<RectTransform>(dropFrame, "tab");
+            Assert.IsFalse(frameRect.gameObject.activeSelf, "çerçeve kaydedilmiş hâlde kapalı");
+            Assert.IsFalse(tabRect.gameObject.activeSelf, "sekme kaydedilmiş hâlde kapalı");
+            var frameImage = frameRect.GetComponent<Image>();
+            Assert.AreEqual("ui_frame_dashed_2px_aa", frameImage.sprite != null ? frameImage.sprite.name : null, "kesik çerçeve (yumuşak kenarlı)");
+            Assert.AreEqual(Image.Type.Tiled, frameImage.type);
+            Assert.IsFalse(frameImage.raycastTarget);
+            var tabText = Reference<TMP_Text>(dropFrame, "tabText");
+            Assert.IsTrue(tabText.transform.IsChildOf(tabRect));
+            var tabLoc = tabText.GetComponent<DeskLocText>();
+            Assert.IsNotNull(tabLoc, "sekme metni DeskLocText");
+            Assert.AreEqual("EVRAK · BIRAK", tabLoc.Source);
+            Assert.IsEmpty(dropFrame.GetComponentsInChildren<Graphic>(true).Where(g => g.raycastTarget), "çerçeve ışın yakalamaz");
+
+            // Kardeş sırası: Evrak drop frame < Held slip < Hover tag (Facility plan < Squad report < Operation slip < Hover tag korunur)
+            var hover = hud.Find("Hover tag");
+            Assert.IsNotNull(hover);
+            Assert.Less(dropFrame.transform.GetSiblingIndex(), overlay.transform.GetSiblingIndex());
+            Assert.Less(overlay.transform.GetSiblingIndex(), hover.GetSiblingIndex(), "Held slip Hover tag'den önce (etiket kâğıdın üstünde çizilir)");
         }
 
         static void CheckSlipInstance(HandoverSlipFace face, string what)
@@ -486,15 +544,43 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("Slip over", over.name);
             Assert.AreSame(tray.transform, over.parent);
             AssertNear(new Vector3(0, 0.10f, 0), over.localPosition, 0.001f, "EVRAK üstü konum (tepsi yereli)");
-            Assert.Less(Quaternion.Angle(Quaternion.Euler(77.39f, -4f, 4.58f), over.rotation), 0.1f, "EVRAK üstü dönüş (dress_room_switch.js:59)");
+            // Ek 4 · E2 3d: tepsiye göre (tepsinin yaw'ı layout3d.paperTray.yawDeg; 1.4'te −4°, dünyada Euler(77,39; −4; 4,58))
+            Assert.Less(Quaternion.Angle(tray.transform.rotation * Quaternion.Euler(77.39f, 0f, 4.58f), over.rotation), 0.1f, "EVRAK üstü dönüş tepsiye göre (dress_room_switch.js:59)");
+            Assert.AreEqual(theme.NumberOf("layout3d.paperTray.yawDeg"), tray.transform.eulerAngles.y, 0.1f, "tepsi döndürülmedi (K13)");
             Assert.IsEmpty(over.GetComponentsInChildren<Collider>(true));
             Assert.AreSame(over, Reference<Transform>(One<ShiftReceiptPaper>(), "dragSurface"));
+
+            // Rev6 K6: EVRAK lambası (SlipMouth lambasının sahnedeki kopyası): yalnız malzeme değiştirir, ışık bütçesine girmez
+            var lamp = Reference<Renderer>(tray, "lamp");
+            Assert.AreEqual("EVRAK lamp", lamp.name);
+            Assert.AreSame(tray.transform, lamp.transform.parent, "tepsinin çocuğu");
+            var off = AssetDatabase.LoadAssetAtPath<Material>(AmberOffPath);
+            // Ek 4 · E3 7 düzeltmesi: yanık cam oda kopyası (shiftClose.evrakLamp.on → materials.room.e3.evrakLamba); jewelAmberOn değişmez
+            string onPath = Corrigible.Desk.EditorTools.Rev6Ek4RoomMaterials.Dir + "/" + theme.Text("shiftClose.evrakLamp.on") + ".mat";
+            var on = AssetDatabase.LoadAssetAtPath<Material>(onPath);
+            Assert.IsNotNull(off, AmberOffPath);
+            Assert.IsNotNull(on, onPath);
+            Assert.AreSame(AssetDatabase.LoadAssetAtPath<Material>(AmberOnPath).shader, on.shader, "oda kopyası jewelAmberOn'un shader'ında");
+            Assert.IsTrue(on.IsKeywordEnabled("_EMISSION"), "yanık cam ışır");
+            Assert.AreSame(off, Reference<Material>(tray, "lampOff"));
+            Assert.AreSame(on, Reference<Material>(tray, "lampOn"));
+            Assert.AreSame(off, lamp.sharedMaterial, "kaydedilmiş hâlde sönük");
+            Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, lamp.shadowCastingMode);
+            Assert.IsEmpty(lamp.GetComponentsInChildren<Collider>(true), "tepsi tıkını bozmaz");
+            Assert.IsEmpty(lamp.GetComponentsInChildren<PartDriver>(true), "malzemeyi Awake'te sıfırlamaz");
+            Assert.IsEmpty(lamp.GetComponentsInChildren<Light>(true), "ışık değil");
+            var lampInBox = box.transform.InverseTransformPoint(lamp.transform.position) - box.center;
+            Assert.LessOrEqual(Mathf.Abs(lampInBox.x), box.size.x / 2, "tepsinin xz sınırında (x)");
+            Assert.Less(tray.transform.InverseTransformPoint(lamp.transform.position).z, -0.13f, "tepsinin ön yüzünde");
+            var tokenPos = new Vector3(theme.NumberOf("shiftClose.evrakLamp.localPos[0]", -0.115f), theme.NumberOf("shiftClose.evrakLamp.localPos[1]", 0.02f),
+                theme.NumberOf("shiftClose.evrakLamp.localPos[2]", -0.1335f));
+            AssertNear(tokenPos, lamp.transform.localPosition, 0.0005f, "lamba konumu token'dan");
         }
 
         // ================================================================== E19 · K6
 
         /// <summary>
-        /// E19: K6 pozu <c>cameras.K6</c> (0,40; 1,28; 0,42) → (0,665; 0,82; 1,08), FOV 42, lens kaydırması yok; 1920 × 1080'de şalter,
+        /// E19: K6 pozu <c>cameras.K6</c> (Ek 4 · E3 7a: (0,3109; 1,2691; 0,4355) → (0,7776; 0,82; 1,0832), FOV 43,91; 1.4 değeri (0,40; 1,28; 0,42), 42), lens kaydırması yok; 1920 × 1080'de şalter,
         /// EVRAK bırakma kutusu ve plakanın iki satırı dört köşesiyle kadrajda (fiş teleks daktilosunda basılır, K1'de görülür:
         /// <see cref="K1Pose_FramesTypewriterSlipAndTray"/>).
         /// </summary>
@@ -544,6 +630,91 @@ namespace Corrigible.Desk.Tests
                     var corners = new Vector3[4];
                     t.rectTransform.GetWorldCorners(corners);
                     InFrame(cam, corners, "plaka " + t.name, problems);
+                }
+            }
+            finally
+            {
+                go.GetComponent<Camera>().targetTexture = null;
+                Object.DestroyImmediate(texture);
+                Object.DestroyImmediate(go);
+            }
+            Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
+        /// <summary>
+        /// Rev6 K6: ekran kâğıdı en uzun hâlinde (<c>handMaxPx</c> 1000) ve 1,5° dönükken K6'da (rig yuvası) 1920 × 1080'de şalter modelinin,
+        /// EVRAK bırakma kutusunun ve plakanın iki satırının ekran AABB'leriyle kesişmez ve alttaki teleks şeridinin üstünde (y &lt; 1021)
+        /// biter. K6 kamerası değişmez.
+        /// </summary>
+        [Test]
+        public void K6_ScreenSlipLeavesSwitchTrayAndPlateOpen()
+        {
+            RequireScene();
+            var rig = One<SiginakCameraRig>();
+            Assert.IsTrue(rig.TryGetPose(SiginakPose.ShiftClose, out var k6), "rig'de ShiftClose (K6) yuvası");
+            var sw = RoomSwitch();
+            var switchModel = ModelUnder(sw.transform, "ShiftSwitch");
+            var trayBox = (BoxCollider)Reference<Collider>(One<EvrakTray>(), "receiptDropArea");
+            var plate = Reference<ShiftPlate>(sw, "plate");
+
+            // Ekran kâğıdının dönük dikdörtgeni (1080p referans, y aşağı): sol üst pivot etrafında +1,5° (uGUI z+, saat yönünün tersi)
+            var rest = HeldSlipOverlay.RestRectRef(HeldSlipOverlay.HandMaxPx);
+            float a = HeldSlipOverlay.RotationDeg * Mathf.Deg2Rad, cos = Mathf.Cos(a), sin = Mathf.Sin(a);
+            var slipCorners = new[] { new Vector2(0, 0), new Vector2(rest.width, 0), new Vector2(0, -rest.height), new Vector2(rest.width, -rest.height) }
+                .Select(c => new Vector2(rest.x + c.x * cos - c.y * sin, rest.y - (c.x * sin + c.y * cos))).ToList();
+            var slip = Rect.MinMaxRect(slipCorners.Min(c => c.x), slipCorners.Min(c => c.y), slipCorners.Max(c => c.x), slipCorners.Max(c => c.y));
+            TestContext.WriteLine($"ekran kâğıdı x {slip.xMin:0}–{slip.xMax:0}, y {slip.yMin:0}–{slip.yMax:0}");
+            Assert.GreaterOrEqual(slip.yMin, 0, "kâğıt ekranın üstünden taşmaz");
+            Assert.Less(slip.yMax, 1021, "kâğıt teleks şeridinin üstünde biter");
+
+            var go = new GameObject("K6 ekran kâğıdı testi", typeof(Camera)) { hideFlags = HideFlags.HideAndDontSave };
+            var texture = new RenderTexture(1920, 1080, 0) { hideFlags = HideFlags.HideAndDontSave };
+            var problems = new List<string>();
+            try
+            {
+                var cam = go.GetComponent<Camera>();
+                cam.enabled = false;
+                cam.targetTexture = texture;
+                cam.aspect = 16f / 9f;
+                cam.usePhysicalProperties = true;
+                cam.sensorSize = new SerializedObject(rig).FindProperty("sensorSizeMm").vector2Value;
+                cam.gateFit = Camera.GateFitMode.Vertical;
+                cam.focalLength = Camera.FieldOfViewToFocalLength(k6.fieldOfView, cam.sensorSize.y);
+                cam.lensShift = new Vector2(0, k6.lensShiftY);
+                cam.nearClipPlane = 0.03f;
+                go.transform.SetPositionAndRotation(k6.anchor.position, k6.anchor.rotation);
+
+                void Clear(IEnumerable<Vector3> world, string what)
+                {
+                    var pts = world.Select(w => cam.WorldToViewportPoint(w)).Select(v => new Vector2(v.x * 1920f, (1 - v.y) * 1080f)).ToList();
+                    var r = Rect.MinMaxRect(pts.Min(p => p.x), pts.Min(p => p.y), pts.Max(p => p.x), pts.Max(p => p.y));
+                    TestContext.WriteLine($"{what}: x {r.xMin:0}–{r.xMax:0}, y {r.yMin:0}–{r.yMax:0}");
+                    if (r.Overlaps(slip)) problems.Add($"{what} ekran kâğıdıyla örtüşüyor (x {r.xMin:0}–{r.xMax:0}, y {r.yMin:0}–{r.yMax:0})");
+                }
+                Clear(BoundsCorners(switchModel.ManifestBounds).Select(switchModel.transform.TransformPoint), "şalter");
+                // Ek 4 · E3 7a/7b: alçak tepsi K1 öncelikli; yeni K6'da kutunun sol-arka alt köşesi kâğıdın sağ kenarının altına girer (tasarımda da
+                // kâğıt ile bırakma çerçevesi bitişik, 588–610 ↔ 605). Ölçüt: kutunun ortası ve ön sol üst köşesi kâğıdın sağında, örtüşme kutu
+                // genişliğinin ≤ %10'u.
+                {
+                    var pts = BoundsCorners(new Bounds(trayBox.center, trayBox.size)).Select(trayBox.transform.TransformPoint)
+                        .Select(w => cam.WorldToViewportPoint(w)).Select(v => new Vector2(v.x * 1920f, (1 - v.y) * 1080f)).ToList();
+                    var r = Rect.MinMaxRect(pts.Min(q => q.x), pts.Min(q => q.y), pts.Max(q => q.x), pts.Max(q => q.y));
+                    TestContext.WriteLine($"EVRAK kutusu: x {r.xMin:0}–{r.xMax:0}, y {r.yMin:0}–{r.yMax:0}");
+                    // kâğıdın dönük sağ kenarı (sağ üst → sağ alt köşe) o yükseklikte
+                    var tr = slipCorners[1]; var br = slipCorners[3];
+                    float EdgeX(float y) => tr.x + (br.x - tr.x) * Mathf.Clamp01((y - tr.y) / (br.y - tr.y));
+                    float overlap = pts.Max(q => Mathf.Max(0, EdgeX(q.y) - q.x));
+                    var flv = cam.WorldToViewportPoint(trayBox.transform.TransformPoint(trayBox.center + Vector3.Scale(trayBox.size * 0.5f, new Vector3(-1, 1, -1))));
+                    var fl = new Vector2(flv.x * 1920f, (1 - flv.y) * 1080f);
+                    TestContext.WriteLine($"EVRAK kutusu: kâğıdın dönük kenarına örtüşme {overlap:0.0} px (kutu {r.width:0} px), ön sol üst köşe ({fl.x:0}, {fl.y:0})");
+                    if (r.center.x <= EdgeX(r.center.y) || overlap > 0.1f * r.width || fl.x <= EdgeX(fl.y))
+                        problems.Add($"EVRAK kutusu ekran kâğıdıyla örtüşüyor (x {r.xMin:0}–{r.xMax:0}, örtüşme {overlap:0} px)");
+                }
+                foreach (var t in new[] { switchModel.Slot("TXT_Plate").Text, Reference<TMP_Text>(plate, "line2") })
+                {
+                    var corners = new Vector3[4];
+                    t.rectTransform.GetWorldCorners(corners);
+                    Clear(corners, "plaka " + t.name);
                 }
             }
             finally
@@ -641,7 +812,7 @@ namespace Corrigible.Desk.Tests
             foreach (var key in new[]
                      {
                          "shiftClose.plate.line1", "shiftClose.states.ready.plate2", "shiftClose.states.cover.plate2", "shiftClose.states.waiting.plate2",
-                         "shiftClose.states.locked.plate2", "shiftClose.afterDrop.telex",
+                         "shiftClose.states.locked.plate2", "shiftClose.afterDrop.telex", "shiftClose.evrakTarget.tab",
                      })
             {
                 string tr = theme.Text(key + ".tr"), enToken = theme.Text(key + ".en");
@@ -650,6 +821,7 @@ namespace Corrigible.Desk.Tests
                 else if (e != enToken) problems.Add($"{key}: strings.txt EN '{e}' ≠ token '{enToken}'");
             }
             Assert.AreEqual("file the slip in PAPERS", theme.Text("shiftClose.states.waiting.plate2.en"), "D3-A yerel ezme (_local_a4)");
+            Assert.AreEqual("PAPERS · DROP", theme.Text("shiftClose.evrakTarget.tab.en"), "Rev6 K6 sekmesi (D3-A: EVRAK = PAPERS)");
 
             bool wasEnglish = DeskLoc.Instance.Lang == DeskLang.En;
             try
@@ -669,6 +841,9 @@ namespace Corrigible.Desk.Tests
                 var sw = RoomSwitch();
                 var plate1 = ModelUnder(sw.transform, "ShiftSwitch").Slot("TXT_Plate").Text.GetComponent<DeskLocText>();
                 if (plate1 == null || plate1.Source != theme.Text("shiftClose.plate.line1.tr")) problems.Add("TXT_Plate kaynağı token line1.tr değil");
+                var tab = roots.SelectMany(r => r.GetComponentsInChildren<EvrakDropFrame>(true)).Select(f => f.TabText).FirstOrDefault();
+                var tabLoc = tab != null ? tab.GetComponent<DeskLocText>() : null;
+                if (tabLoc == null || tabLoc.Source != theme.Text("shiftClose.evrakTarget.tab.tr")) problems.Add("EVRAK sekmesinin kaynağı token evrakTarget.tab.tr değil");
                 // Fiş ağzının DEVİR FİŞİ plakası odadan kalktı (teleks modeli değişimi)
                 if (roots.SelectMany(r => r.GetComponentsInChildren<DeskLocText>(true)).Any(t => t.Source == theme.Text("shiftClose.slipMouth.plate.tr")))
                     problems.Add("DEVİR FİŞİ plakası hâlâ sahnede");
@@ -687,7 +862,8 @@ namespace Corrigible.Desk.Tests
             var files = new[] { "Assets/Corrigible/Desk/Scripts/Runtime", "Assets/Corrigible/Desk/Scripts/Bridge" }
                 .SelectMany(d => Directory.GetFiles(d, "*.cs", SearchOption.AllDirectories)).ToList();
             Assert.Greater(files.Count, 100, "kaynaklar bulundu");
-            foreach (var r19 in new[] { "SiginakShiftClose.cs", "ShiftPlate.cs", "HandoverSlipFace.cs", "ShiftReceiptPaper.cs", "ShiftReceiptMachine.cs", "EvrakTray.cs", "ShiftSwitch.cs" })
+            foreach (var r19 in new[] { "SiginakShiftClose.cs", "ShiftPlate.cs", "HandoverSlipFace.cs", "ShiftReceiptPaper.cs", "ShiftReceiptMachine.cs", "EvrakTray.cs", "ShiftSwitch.cs",
+                         "HeldSlipOverlay.cs", "EvrakDropFrame.cs" })
                 Assert.IsTrue(files.Any(f => f.Replace('\\', '/').EndsWith("/" + r19, StringComparison.Ordinal)), r19 + " taranır");
             var hits = new List<string>();
             foreach (var file in files)

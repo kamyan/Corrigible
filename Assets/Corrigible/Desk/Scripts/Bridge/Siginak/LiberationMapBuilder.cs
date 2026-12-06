@@ -91,11 +91,13 @@ namespace Corrigible.Desk.Bridge
             {
                 var squad = sim.PlanningSquad();
                 bool complete = squad.Count == PlanningBoardData.FieldJobs.Length;
+                // Ek 4 · E4 1H (cevap 17, tasarım K23): kartlı oyunda figür baskın emrine dek S-07'de, fişinin yanında bekler (ekip
+                // tamamlansa da cepheye yürümez); baskın emriyle (sim.S.Raid) haritadan kalkar. Tık cephenin fişini açar (FigureClicked).
                 return new TeamFigureState
                 {
                     Name = Loc.F("EKİP {0}", DeskText.Upper(TeamName(team))),
                     Members = string.Join(" · ", squad.Select(p => Loc.F("{0} · {1}", p.PersonName, Baskin.UnitTypes[p.Type].Name))),
-                    Region = complete ? front : Simulation.HQ, Hidden = sim.S.Raid != null, AtShelter = !complete,
+                    Region = Simulation.HQ, Hidden = sim.S.Raid != null, AtShelter = !complete,
                     Down = sim.Board.People.Count(p => p.Alive && p.Down > 0), Days = 0,
                 };
             }
@@ -165,7 +167,10 @@ namespace Corrigible.Desk.Bridge
 
         static string N(double v) => DeskFormat.Number(v, 0);
         static string Kind(LiberationSectorState s) => s.MissionKind == "loot" ? Loc.T("YAĞMA") : Loc.T("SUNUCU YIKIMI");
-        static SlipReward Reward(double amount, string unit) => new SlipReward { Amount = DeskFormat.Signed(amount, 0), Unit = unit };
+        static SlipReward Reward(double amount, string unit) => new SlipReward { Amount = DeskFormat.Signed(amount, 0), Unit = unit, Zero = amount == 0 };
+
+        /// <summary>Ek 4 · E3 4d (tasarım K23): kartlı fişin ÖDÜL öğesi tek ondalıkla ("+10,0"; satırda "FON +10,0").</summary>
+        static SlipReward BoardReward(double amount, string unit) => new SlipReward { Amount = DeskFormat.Signed(amount, 1), Unit = unit, Zero = amount == 0 };
 
         /// <summary>
         /// SAHA satırları (S2): bölge özelliği, bölge olayı, imza makinesi (kare çerçeveli işaretleriyle) ve tehdit kademesi.
@@ -314,26 +319,35 @@ namespace Corrigible.Desk.Bridge
             if (siege != null) return SiegeSlip(sim, regionId, area, siege, pick, fixedSquad, d);
             int siegeIndex = SiegeIndex(sim, area);
             d.Code = front && next != null ? Loc.F("HAREKÂT FORMU · OP-{0:00}", next.Index + 1) : Loc.T("HAREKÂT FORMU");
-            if (sim.Board != null) d.Code = Loc.F("KYGA · {0} · V.{1:000}", d.Code, sim.S.Day + 1);
             d.Region = DeskText.Upper(sim.RegionName(regionId));
             d.Building = GameData.Region(regionId).Building;
+            // Ek 4 · E3 4d (tasarım K23, cevap Q7): kartlı fişte üst satır "KYGA · GÖREV FİŞİ", vardiya sağda ayrı; bina satırında
+            // sıradaki kanadın numarası ("Arıtma tesisi · kanat 02"; cephe dışında yalnız bina)
+            if (sim.Board != null)
+            {
+                d.Code = Loc.F("{0} · {1}", "KYGA", Loc.T("GÖREV FİŞİ"));
+                d.Version = Loc.F("V.{0:000}", sim.S.Day + 1);
+                if (front && next != null) d.Building = Loc.F("{0} · {1}", d.Building, Loc.F("kanat {0:00}", next.Index + 1));
+            }
             // Bina satırının üzerine gelince binanın notu (bilgi fişinde de)
-            d.BuildingHoverTitle = Loc.F("BİNA · {0}", DeskText.Upper(d.Building));
+            d.BuildingHoverTitle = Loc.F("BİNA · {0}", DeskText.Upper(GameData.Region(regionId).Building));
             // Tesis aşama 12: şartın notu (Simulation.RegionNote: oynanan şart bugünkü olaydan farklıysa tesis notu, değilse binanın notu)
             d.BuildingHoverLine = sim.RegionNote(regionId);
             d.Progress = area.Completed
                 ? Loc.F("SEKTÖRLER {0}/{1} · ÖZGÜR", captured, count)
                 : Loc.F("SEKTÖRLER {0}/{1} · İŞGAL {2}", captured, count, DeskFormat.Percent(occupation, captured > 0 ? 1 : 0));
             Fields(sim, regionId, d.Fields, fixedSquad);
-            PerkField(sim, d.Fields);
-            // Tesis aşama 10 (K37): ÖNLEM satırı KAZANIM'dan sonra (önlem defteri açıkken, önlem ya da YZ gözlemi varken). Fiş beş SAHA
-            // satırıyla 1080'e sığar (altıncı satırla BASKIN EMRİ VER kadrajdan taşar): beşi doluysa KAZANIM ile tek satır
+            // Ek 4 · E3 4d (tasarım K23, cevap Q7): ÖNLEM satırı KAZANIM'dan önce (önlem defteri açıkken, önlem ya da YZ gözlemi varken;
+            // tesis aşama 10'un K37 sırası KAZANIM → ÖNLEM idi). Fiş beş SAHA satırıyla sığar: iki satır beş yuvayı aşacaksa KAZANIM ile
+            // tek satır (K37'nin birleşmesi, değişmedi)
             var counter = FacilityCounterText.SlipField(sim);
-            if (counter != null)
+            var perks = new List<SlipField>();
+            PerkField(sim, perks);
+            if (counter != null && perks.Count > 0 && d.Fields.Count + 2 > SlipFieldsMax) d.Fields.Add(FacilityCounterText.MergeWithPerks(sim, perks[0], counter));
+            else
             {
-                int perk = d.Fields.FindLastIndex(f => f.Label == Loc.T("KAZANIM"));
-                if (d.Fields.Count >= SlipFieldsMax && perk >= 0) d.Fields[perk] = FacilityCounterText.MergeWithPerks(sim, d.Fields[perk], counter);
-                else d.Fields.Add(counter);
+                if (counter != null) d.Fields.Add(counter);
+                d.Fields.AddRange(perks);
             }
             foreach (var s in area.Sectors)
             {
@@ -371,6 +385,8 @@ namespace Corrigible.Desk.Bridge
             // Mars finali: kanadın görevi ve şartın hatırlatması
             if (MarsText.Is(regionId)) d.Task = MarsText.SlipTask(next);
             d.Cost = Loc.F("{0} fon", N(b.liberationRaidCost));
+            // Ek 4 · E3 4d (tasarım K23): kartlı fişin BEDEL sütunu "FON 12,0" (tek ondalık; "1 vardiya" oyunda veri değil, yazılmaz)
+            if (sim.Board != null) d.Cost = Loc.F("{0} {1}", Loc.T("FON"), DeskFormat.Number(b.liberationRaidCost, 1));
             bool last = captured == count - 1;
             // Ödül 2 × 2 (S2): yeşil miktar + birim
             if (sim.Board != null)
@@ -378,10 +394,10 @@ namespace Corrigible.Desk.Bridge
                 bool loot = next.MissionKind == "loot";
                 d.Planning = true;
                 // Tesis aşama 11 (§9.3): yeniden alınan bölgenin fonu ikinci kez verilmez (Core RegionFundsDue; savunma kapalıyken hep true)
-                d.Rewards.Add(Reward((loot ? b.liberationLootFunds : b.liberationServerFunds) + (last && !MarsText.Is(regionId) && sim.RegionFundsDue(regionId) ? b.liberationCaptureFunds : 0), Loc.T("fon")));
-                d.Rewards.Add(Reward(loot ? b.boardLootSupplies : 0, Loc.T("erzak")));
+                d.Rewards.Add(BoardReward((loot ? b.liberationLootFunds : b.liberationServerFunds) + (last && !MarsText.Is(regionId) && sim.RegionFundsDue(regionId) ? b.liberationCaptureFunds : 0), Loc.T("fon")));
+                d.Rewards.Add(BoardReward(loot ? b.boardLootSupplies : 0, Loc.T("erzak")));
                 var amounts = RaidPaperFacts.Nominal(sim, loot);
-                for (int i = 0; i < amounts.Length; i++) d.Rewards.Add(Reward(amounts[i], PlanningBoardData.MaterialName(PlanningBoardData.MaterialKinds[i])));
+                for (int i = 0; i < amounts.Length; i++) d.Rewards.Add(BoardReward(amounts[i], PlanningBoardData.MaterialName(PlanningBoardData.MaterialKinds[i])));
             }
             else
             {
@@ -469,7 +485,12 @@ namespace Corrigible.Desk.Bridge
             int captured = area.CapturedCount, count = area.Sectors.Count;
             d.Siege = true;
             d.Code = FacilityDefenseText.SlipCode(siege);
-            if (sim.Board != null) d.Code = Loc.F("KYGA · {0} · V.{1:000}", d.Code, sim.S.Day + 1);
+            // Ek 4 · E3 4d: kuşatma kipinin kodu kalır (FacilityDefenseText.SlipCode), vardiya sağda ayrı (görev fişiyle aynı düzen)
+            if (sim.Board != null)
+            {
+                d.Code = Loc.F("{0} · {1}", "KYGA", d.Code);
+                d.Version = Loc.F("V.{0:000}", sim.S.Day + 1);
+            }
             d.Region = DeskText.Upper(sim.RegionName(regionId));
             d.Building = GameData.Region(regionId).Building;
             d.BuildingHoverTitle = Loc.F("BİNA · {0}", DeskText.Upper(d.Building));

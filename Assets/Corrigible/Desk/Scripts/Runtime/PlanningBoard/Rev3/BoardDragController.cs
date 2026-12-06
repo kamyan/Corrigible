@@ -63,13 +63,15 @@ namespace Corrigible.Desk
 
         /// <summary>
         /// Klavye hedeflerinin sırası (PLAN §1.5): tek, emp, ana, üretim, mutfak, gözetim (tesis aşama 5; cebi kapalıyken
-        /// atlanır), BOŞTA, iş emri, depo, hurda.
+        /// atlanır), BOŞTA, iş emri, depo, KARAKTER GELİŞTİRME HAREKET ve CAN (Rev6 A3 · K4; depodan sonra, hurdadan önce), hurda.
         /// </summary>
         public static readonly BoardTarget[] KeyboardTargets =
         {
             BoardTarget.Pocket("tek"), BoardTarget.Pocket("emp"), BoardTarget.Pocket("ana"), BoardTarget.Pocket("craft"),
             BoardTarget.Pocket("cook"), BoardTarget.Pocket(BoardLayout.WatchJob), BoardTarget.Bosta(),
-            BoardTarget.Order(), BoardTarget.Store(), BoardTarget.Hurda(),
+            BoardTarget.Order(), BoardTarget.Store(),
+            BoardTarget.Pocket(Corrigible.Core.PlanningBoardData.DevelopMove), BoardTarget.Pocket(Corrigible.Core.PlanningBoardData.DevelopHp),
+            BoardTarget.Hurda(),
         };
 
         /// <summary>Hedef bu panoda var mı: GÖZETİM cebi yalnız <paramref name="watchOpen"/> iken.</summary>
@@ -423,22 +425,29 @@ namespace Corrigible.Desk
 
         Transform CardFrame(BoardCardView c) => c.transform.parent != null ? c.transform.parent : Frame;
 
-        static Vector2 CardSizeMm(BoardCardKind kind)
+        /// <summary>Kartın pano mm boyu (kişi ve eşya BoardLayout'tan, token <c>cards.sizesMm.*</c>); çerçeve ve isabet için.</summary>
+        public static Vector2 CardSizeMm(BoardCardKind kind)
         {
             switch (kind)
             {
-                case BoardCardKind.Person: return new Vector2(80, 120);
-                case BoardCardKind.Item: return new Vector2(80, 50);
-                case BoardCardKind.Material: return new Vector2(80, 56);
-                case BoardCardKind.Chip: return new Vector2(56, 40);
-                default: return new Vector2(112, 80);
+                case BoardCardKind.Person: return BoardLayout.PersonSizeMm;
+                case BoardCardKind.Item: return BoardLayout.ItemSizeMm;
+                // Ek 4 · E3 11.8–11.9: hammadde kartı 97 × 70, fiş 95 × 55 (token cards.sizesMm.*)
+                case BoardCardKind.Material: return BoardLayout.MaterialSizeMm;
+                case BoardCardKind.Chip: return BoardLayout.ChipSizeMm;
+                default: return BoardLayout.RecipeSizeMm;
             }
         }
 
         static Rect CardRectMm(BoardCardView c)
         {
             var centre = BoardLayout.LocalToMm(c.Target);
-            var size = CardSizeMm(c.Kind);
+            // Ek 4 · E3 11.5: sahibi olan eşya cepte çip yüzüyle (72 × 26,5 mm) durur; 11.9: depodaki eşya kit kartı (122 × 70);
+            // 11.8: formdaki tarif kartı şerit (284 × 49)
+            var size = c.Kind == BoardCardKind.Item && c.ChipMode ? BoardLayout.ItemChipSizeMm
+                : c.Kind == BoardCardKind.Item && c.DepotMode ? BoardLayout.ItemDepotSizeMm
+                : c.Kind == BoardCardKind.Recipe && c.FormMode ? BoardLayout.RecipeStripSizeMm
+                : CardSizeMm(c.Kind);
             return new Rect(centre.x - size.x / 2, centre.y - size.y / 2, size.x, size.y);
         }
 
@@ -456,7 +465,6 @@ namespace Corrigible.Desk
                 case BoardTargetKind.Bosta: rect = BoardLayout.BostaZone(watchOpen); return true;
                 case BoardTargetKind.Order: rect = BoardLayout.Order; return true;
                 case BoardTargetKind.Store: rect = BoardLayout.Depot; return true;
-                case BoardTargetKind.Topic: rect = BoardLayout.TopicRow(t.Row); return t.Row >= 0;
                 default: rect = default; return false;
             }
         }
@@ -888,7 +896,10 @@ namespace Corrigible.Desk
                                 dimRects.Add(BoardLayout.Pocket(job));
                         break;
                     case BoardCardKind.Material:
-                        if (!CanDrop(c, BoardTarget.Order())) dimRects.Add(BoardLayout.Order);
+                        bool orderOk = CanDrop(c, BoardTarget.Order());
+                        if (!orderOk) dimRects.Add(BoardLayout.Order);
+                        // Rev6 A3 · K4: bırakılabilirse türün ilk boş yuvası yeşil kesik yanar (EndHold söndürür)
+                        HighlightOrderSlot(orderOk ? c.Id : null);
                         break;
                     case BoardCardKind.Recipe:
                         // Defterin kopyası: emir aynı tarifse ya da plan kuyruğu almıyorsa iş emri sönük
@@ -912,9 +923,18 @@ namespace Corrigible.Desk
 
         static Vector3 Pose3(Vector2 mm, float angle) => new Vector3(mm.x, mm.y, angle);
 
+        /// <summary>Rev6 A3 · K4: iş emrinde türün ilk boş yuvasını vurgular (null söndürür); görünüm bağlı değilse bir şey yapmaz.</summary>
+        void HighlightOrderSlot(string kind)
+        {
+            if (board == null) return;
+            var order = board.Order;
+            if (order != null) order.HighlightKind(kind);
+        }
+
         /// <summary>Tutmanın ortak sonu: işaretler, etiket, kamera kısayolları; bir kez <c>DragChanged(false)</c>.</summary>
         void EndHold()
         {
+            HighlightOrderSlot(null);
             if (marks != null) { marks.ClearGlow(); marks.ClearDim(); }
             if (hurda != null && !hurdaFocusedByKeys) hurda.SetTargeted(false);
             HidePreview();
@@ -966,7 +986,7 @@ namespace Corrigible.Desk
         BoardCardView SwapPartner(BoardCardView c, BoardTarget t)
         {
             if (c.Kind != BoardCardKind.Person || board == null) return null;
-            string job = t.Kind == BoardTargetKind.Topic ? "train" : t.Kind == BoardTargetKind.Pocket ? t.Job : null;
+            string job = t.Kind == BoardTargetKind.Pocket ? t.Job : null;
             var s = Snap;
             if (job == null || s == null || !s.PocketOccupant.TryGetValue(job, out var id) || string.IsNullOrEmpty(id) || id == c.Id) return null;
             return board.CardFor(id);
@@ -1020,8 +1040,13 @@ namespace Corrigible.Desk
                 case BoardCardKind.Chip:
                     if (t.Kind == BoardTargetKind.Order)
                     {
+                        // Rev6 A3 · K4: yuvası olan fiş yuvasına döner (WorkOrderView.SetSeats); yuvasız (eski) fiş bırakıldığı yerde kalır
                         var to = BoardLayout.MmToLocal(new Vector2(LastDropPose.x, LastDropPose.y), c.Target.z);
-                        c.MoveTo(to, LastDropPose.z, SettleS, CardEase.EaseIn);
+                        float angle = LastDropPose.z;
+                        var order = board != null ? board.Order : null;
+                        if (order != null && order.TrySeat(c.Id, out int seat))
+                            to = BoardLayout.MmToLocal(order.SeatMm(seat, out angle), c.Target.z);
+                        c.MoveTo(to, angle, SettleS, CardEase.EaseIn);
                         c.SetLift(0, 0, SettleS);
                         AddAnim(c, BoardSound.Settle);
                     }
@@ -1050,7 +1075,7 @@ namespace Corrigible.Desk
 
         void AcceptPerson(BoardCardView c, BoardTarget t, BoardCardView partner)
         {
-            string job = t.Kind == BoardTargetKind.Topic ? "train" : t.Kind == BoardTargetKind.Pocket ? t.Job : null;
+            string job = t.Kind == BoardTargetKind.Pocket ? t.Job : null;
             if (job != null && BoardLayout.SlotIndexOfJob(job) >= 0)
             {
                 var dest = BoardLayout.MmToLocal(BoardLayout.CardCentre(job), BoardLayout.CardZ(BoardLayout.PocketLevel));

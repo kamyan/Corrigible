@@ -107,3 +107,15 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Ek 4 ölçüm araçlarının Python sanal ortamı
+/Tools/.venv/
+__pycache__/
+
+# Asset Store ses paketleri (~29 GB): git'te izlenmez. Yok sayılmazlarsa Codex'in her turda aldığı
+# çalışma ağacı kopyası bunları .git'e yazıyor. Oyunun SoundBank'ta kullandığı 12 dosya da buradadır
+# (önceden olduğu gibi git dışında); paket kaldırılacaksa önce onlar .meta'larıyla taşınmalı.
+/[Aa]ssets/Total Music Collection/
+/[Aa]ssets/Total Music Collection.meta
+/[Aa]ssets/Ultimate SFX Bundle - HD Remaster/
+/[Aa]ssets/Ultimate SFX Bundle - HD Remaster.meta

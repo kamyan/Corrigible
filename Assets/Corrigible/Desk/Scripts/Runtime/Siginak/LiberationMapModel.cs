@@ -111,6 +111,8 @@ namespace Corrigible.Desk
     public sealed class SlipReward
     {
         public string Amount, Unit;
+        /// <summary>Ek 4 · E3 4d: tutar sıfır (kartlı fişin ÖDÜL satırında yazılmaz; eski ızgara gösterirdi).</summary>
+        public bool Zero;
     }
 
     /// <summary>Ekip diski: rol harfi (baskın piyonuyla aynı), can (“3/3”); yedek ya da eksik rol ayrıca.</summary>
@@ -121,6 +123,12 @@ namespace Corrigible.Desk
         public string PersonId, Name, Profession, Stats, Equipment, Hover;
         public string[] Slots = new string[3];
         public int Health, MaxHealth;
+        /// <summary>
+        /// Ek 4 · E3 4d (görev fişinin kadro satırı, tasarım K23): sağ sütunun iki satırı ("CAN 3/4" ve "HAR 2 · GÜÇ 1"), rol kimliği (diskin
+        /// rengi colors.slip.k23.roleDisc.&lt;rol&gt;) ve can eksik mi (CAN satırı colors.slip.k23.hpHurt). Boşsa eski tek satır (<see cref="Stats"/>).
+        /// </summary>
+        public string HpLine, MoveLine, Role;
+        public bool Hurt;
     }
 
     /// <summary>
@@ -138,6 +146,8 @@ namespace Corrigible.Desk
     {
         public bool Planning;
         public string RegionId, Code, Region, Progress;
+        /// <summary>Ek 4 · E3 4d: kartlı fişin sağ üstündeki vardiya ("V.014"); kod satırından ayrıldı. Boşsa yazılmaz.</summary>
+        public string Version;
         /// <summary>Bölgenin binası (bölge adının altında; baskınlar bu binanın odalarında geçer).</summary>
         public string Building;
         /// <summary>Bina satırının üzerine gelme etiketi: başlık (“BİNA · DEVLET ARŞİVİ”) ve binanın notu; başlık boşsa etiket yok.</summary>

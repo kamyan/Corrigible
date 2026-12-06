@@ -6,22 +6,42 @@ using UnityEngine;
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Arka duvardaki KURTARILAN BÖLGELER panosu (Revizyon 2 · S1): başlık kartında sayaç (x/12), her özgür bölgeye mavi ÖZGÜR
-    /// damgalı kart (ad + V.###), sıradaki hedefin yuvasında kurşun kalemle adı. Yeni özgür bölgenin kartı üstten düşer; bölge
-    /// özgürlüğünü kaybederse kartı panodan kalkar. Değerleri bağlayıcı (SiginakDesk) yazar.
+    /// Arka duvardaki KURTARILAN BÖLGELER panosu (Revizyon 2 · S1; Ek 4 · E2 2c, K25): başlık şeridi, siyah kutuda sayaç (x/12) ve
+    /// on iki yuva. Her yuvada simülasyonun bölge sırasıyla sabit bir bölge durur: özgür değilse krem fişte adı, özgürse büyük beyaz
+    /// kartta adı ve mavi halka ÖZGÜR / V.### damgası; ikisi de yuvanın siyah raptiyesinde. Yeni özgürleşen bölgenin kartı üstten düşer; bölge özgürlüğünü kaybederse kartı
+    /// panodan düşer ve fişi kalır. Eski kurşun kalem "sıradaki hedef" notu gösterilmez (bağı kalır). Değerleri bağlayıcı
+    /// (SiginakDesk) yazar; pano yalnız gösterir.
     /// </summary>
     public sealed class FreedRegionsBoard : MonoBehaviour
     {
+        /// <summary>Yuvadaki bölge: görünen ad (büyük harf), özgür mü, özgürleştiği vardiya (V.###; özgür değilse kullanılmaz).</summary>
+        public readonly struct RegionCardData
+        {
+            public readonly string Name;
+            public readonly bool Freed;
+            public readonly int Shift;
+
+            public RegionCardData(string name, bool freed, int shift)
+            {
+                Name = name;
+                Freed = freed;
+                Shift = shift;
+            }
+        }
+
         [Serializable]
         public sealed class Slot
         {
-            [Tooltip("Özgür bölge kartı: kâğıt, ad, vardiya, ÖZGÜR damgası, mavi raptiye.")]
+            [Tooltip("Özgür bölgenin büyük kartı: beyaz kâğıt, ad, mavi halka ÖZGÜR / V.### damgası (raptiyesi panonun, emptyPin).")]
             public Transform card;
             public TMP_Text name, shift;
-            [Tooltip("Sıradaki hedef: soluk kâğıt, kurşun kalemle ad, kırmızı raptiye.")]
+            [Tooltip("Özgür olmayan bölgenin fişi (Ek 4 · E2 2c): krem kâğıt şerit, ad.")]
+            public GameObject strip;
+            public TMP_Text stripName;
+            [Tooltip("Eski kurşun kalem notu (sıradaki hedef). Ek 4 · E2'den beri gösterilmez; bağı kalır.")]
             public GameObject next;
             public TMP_Text nextName;
-            [Tooltip("Boş yuvadaki ahşap raptiye.")]
+            [Tooltip("Yuvanın siyah raptiyesi (fişin ve özgür kartın üst ortası): yuvada bölge varsa görünür.")]
             public GameObject emptyPin;
         }
 
@@ -36,9 +56,9 @@ namespace Corrigible.Desk
         Vector3[] rest;
         Quaternion[] restRotation;
         float[] droppedAt, fallAt;
-        int shown = -1;
+        bool shownOnce;
 
-        static readonly string TargetLine = Corrigible.Core.Loc.N("Her özgür bölgeye bir kart; kurşun kalemle yazılan sıradaki hedef.");
+        static readonly string TargetLine = Corrigible.Core.Loc.N("On iki bölgenin kartı; özgür olanlar damgalı.");
 
         public int Count => slots.Length;
 
@@ -57,46 +77,50 @@ namespace Corrigible.Desk
             }
         }
 
-        /// <param name="freed">Özgür bölgeler, özgürleşme sırasıyla: gösterilecek ad ve vardiya numarası.</param>
-        /// <param name="next">Sıradaki hedefin adı (yoksa null); özgür kartlardan sonraki yuvaya kurşun kalemle.</param>
-        /// <param name="animate">Yeni eklenen kartlar üstten düşer (vardiya raporu kapanınca); karşı saldırıda özgürlüğünü
-        /// yitiren bölgenin kartı raptiyeden kurtulup panodan aşağı düşer (Revizyon 2 · S5b).</param>
-        public void Show(IReadOnlyList<(string name, int shift)> freed, string next, bool animate)
+        /// <param name="regions">Bütün bölgeler, simülasyonun bölge sırasıyla (yuva i = bölge i); yuvadan fazlası gösterilmez, eksik
+        /// yuvalar boş kalır.</param>
+        /// <param name="animate">Yeni özgürleşen bölgenin kartı üstten düşer (vardiya raporu kapanınca); karşı saldırıda özgürlüğünü
+        /// yitiren bölgenin kartı raptiyeden kurtulup panodan aşağı düşer (Revizyon 2 · S5b). İlk gösterim canlandırılmaz.</param>
+        public void Show(IReadOnlyList<RegionCardData> regions, bool animate)
         {
             if (rest == null) Awake();
-            int n = Mathf.Min(freed.Count, slots.Length);
-            if (count != null) count.text = n.ToString("00");
+            int n = regions != null ? Mathf.Min(regions.Count, slots.Length) : 0, freedCount = 0;
+            for (int i = 0; i < n; i++) if (regions[i].Freed) freedCount++;
+            if (count != null) count.text = freedCount.ToString("00");
             if (target != null) target.LineOverride = Corrigible.Core.Loc.T(TargetLine);
+            bool live = animate && shownOnce && Application.isPlaying;
             for (int i = 0; i < slots.Length; i++)
             {
                 var s = slots[i];
-                bool filled = i < n, isNext = !filled && i == n && !string.IsNullOrEmpty(next);
+                bool has = i < n, freed = has && regions[i].Freed;
                 if (s.card != null)
                 {
-                    bool wasFilled = s.card.gameObject.activeSelf && fallAt[i] < 0;
-                    if (!filled && wasFilled && animate && shown >= 0 && Application.isPlaying)
+                    bool wasFreed = s.card.gameObject.activeSelf && fallAt[i] < 0;
+                    if (!freed && wasFreed && live)
                     {
                         // Kart düşer; düşüş bitince kapanır
                         fallAt[i] = Time.unscaledTime;
                     }
-                    else if (filled || fallAt[i] < 0)
+                    else if (freed || fallAt[i] < 0)
                     {
-                        if (filled) fallAt[i] = -1;
-                        s.card.gameObject.SetActive(filled);
-                        if (filled && !wasFilled && animate && shown >= 0 && Application.isPlaying) droppedAt[i] = Time.unscaledTime;
-                        if (!filled) { s.card.localPosition = rest[i]; s.card.localRotation = restRotation[i]; }
+                        if (freed && !wasFreed) s.card.localRotation = restRotation[i];
+                        if (freed) fallAt[i] = -1;
+                        s.card.gameObject.SetActive(freed);
+                        if (freed && !wasFreed && live) droppedAt[i] = Time.unscaledTime;
+                        if (!freed) { s.card.localPosition = rest[i]; s.card.localRotation = restRotation[i]; }
                     }
                 }
-                if (filled)
+                if (freed)
                 {
-                    if (s.name != null) s.name.text = freed[i].name;
-                    if (s.shift != null) s.shift.text = Corrigible.Core.Loc.F("V.{0:000}", freed[i].shift);
+                    if (s.name != null) s.name.text = regions[i].Name;
+                    if (s.shift != null) s.shift.text = Corrigible.Core.Loc.F("V.{0:000}", regions[i].Shift);
                 }
-                if (s.next != null) s.next.SetActive(isNext);
-                if (isNext && s.nextName != null) s.nextName.text = next + "?";
-                if (s.emptyPin != null) s.emptyPin.SetActive(!filled && !isNext);
+                if (has && s.stripName != null) s.stripName.text = regions[i].Name;
+                if (s.strip != null) s.strip.SetActive(has && !freed);
+                if (s.emptyPin != null) s.emptyPin.SetActive(has);
+                if (s.next != null) s.next.SetActive(false);
             }
-            shown = n;
+            shownOnce = true;
         }
 
         void Update()

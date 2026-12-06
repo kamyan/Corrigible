@@ -47,11 +47,23 @@ namespace Corrigible.Desk
         static readonly string[] WaterOffset = { "space.mapGen.waterlineOffset[0]", "space.mapGen.waterlineOffset[1]", "space.mapGen.waterlineOffset[2]" };
         static readonly string[] WaterWidth = { "space.mapGen.waterlineWidth[0]", "space.mapGen.waterlineWidth[1]", "space.mapGen.waterlineWidth[2]" };
         static readonly string[] WaterAlpha = { "space.mapGen.waterlineAlpha[0]", "space.mapGen.waterlineAlpha[1]", "space.mapGen.waterlineAlpha[2]" };
-        // Haritanın masadaki nesnelerin altında kalan yerleri (x, y, genişlik, yükseklik)
+        // Haritanın masadaki nesnelerin altında kalan yerleri (x, y, genişlik, yükseklik). Ek 4 · E3 düzen: harita anahtar rayına
+        // yaklaşınca ray, harita pozundan kâğıdın ön bandını örter (occluderRail)
         static readonly string[][] Occluders =
         {
             new[] { "space.mapGen.occluderTypewriter[0]", "space.mapGen.occluderTypewriter[1]", "space.mapGen.occluderTypewriter[2]", "space.mapGen.occluderTypewriter[3]" },
             new[] { "space.mapGen.occluderPencil[0]", "space.mapGen.occluderPencil[1]", "space.mapGen.occluderPencil[2]", "space.mapGen.occluderPencil[3]" },
+            new[] { "space.mapGen.occluderRail[0]", "space.mapGen.occluderRail[1]", "space.mapGen.occluderRail[2]", "space.mapGen.occluderRail[3]" },
+        };
+        // Ek 4 · E4 1b: seçeneklerin seyreltmesi (Δx, Δy, hücre başına en çok)
+        static readonly string[] Thin = { "space.mapGen.thin[0]", "space.mapGen.thin[1]", "space.mapGen.thin[2]" };
+        // Ek 4 · E4 1d: harita pozunda kâğıt boyunca oran, x 960'ta (y, oran) noktaları
+        static readonly string[][] PoseRatio =
+        {
+            new[] { "space.mapGen.mapPoseRatio[0][0]", "space.mapGen.mapPoseRatio[0][1]" },
+            new[] { "space.mapGen.mapPoseRatio[1][0]", "space.mapGen.mapPoseRatio[1][1]" },
+            new[] { "space.mapGen.mapPoseRatio[2][0]", "space.mapGen.mapPoseRatio[2][1]" },
+            new[] { "space.mapGen.mapPoseRatio[3][0]", "space.mapGen.mapPoseRatio[3][1]" },
         };
 
         GeneratedMapGeometry geometry;
@@ -66,10 +78,13 @@ namespace Corrigible.Desk
         /// <summary>
         /// Haritayı kurar, yerleşimi hesaplar ve bölge işaretlerine verir. Aynı harita için ikinci çağrı bir şey yapmaz (yalnız
         /// renk değişir). <paramref name="legend"/>: lejantın harita dikdörtgenini veren çağrı (kablo satırı açıldıktan sonra
-        /// ölçülür); <paramref name="pixelsPerMeter"/>: figür tabanının harita pikseli.
+        /// ölçülür); <paramref name="pixelsPerMeter"/>: figür tabanının harita pikseli. <paramref name="legendWordEm"/>: lejantın en küçük
+        /// sözcüğünün taban ölçekteki em'i (harita pikseli; Ek 4 · E4 1d köşe ölçeği, 0: köşe ölçeği yok). <paramref name="pawnEye"/>:
+        /// K1 kamerasının harita pikselindeki izdüşümü ve yüksekliği (Ek 4 · E4 1H düzeltmesi; S-07 piyonların gölgesine konmaz; varsayılan
+        /// kapalı, bkz. <see cref="GeneratedMapLayout.Metrics.PawnEye"/>).
         /// </summary>
         public void Apply(WorldMap map, IReadOnlyList<LiberationRegionMarks> regions, Func<Rect> legend = null, float pixelsPerMeter = 1600,
-            Vector2 shelterSize = default)
+            Vector2 shelterSize = default, float legendWordEm = 0, Vector3 pawnEye = default)
         {
             if (map == null) { Clear(regions); return; }
             if (geometry != null && geometry.Map == map) return;
@@ -77,7 +92,7 @@ namespace Corrigible.Desk
             geometry = BuildGeometry(map, t);
             frontierKey = null;
             BuildLayers(t);
-            Relayout(regions, legend, pixelsPerMeter, shelterSize);
+            Relayout(regions, legend, pixelsPerMeter, shelterSize, legendWordEm, pawnEye);
         }
 
         void BuildLayers(SiginakTheme t)
@@ -107,18 +122,21 @@ namespace Corrigible.Desk
         /// çağrılır; lejant sahne yüklenirken henüz ölçülemediyse (yazılar kurulmadan) katman ilk karede yeniden çağırır.
         /// </summary>
         public void Relayout(IReadOnlyList<LiberationRegionMarks> regions, Func<Rect> legend = null, float pixelsPerMeter = 1600,
-            Vector2 shelterSize = default)
+            Vector2 shelterSize = default, float legendWordEm = 0, Vector3 pawnEye = default)
         {
             if (geometry == null) return;
             var map = geometry.Map;
             var t = SiginakTheme.Active;
             // Yerleşim: adlar iki dilde ölçülür, aynı konum iki dilde kullanılır
-            var metrics = Metrics(regions, t, legend != null ? legend() : default, pixelsPerMeter);
+            var metrics = Metrics(regions, t, legend != null ? legend() : default, pixelsPerMeter, legendWordEm, pawnEye);
             // S-07 fişi sahnede ölçülür (yerleşim onun büyümesini görsün); pay her yana 4 px
             if (shelterSize != Vector2.zero) metrics.Shelter = shelterSize + Vector2.one * 8;
             var measure = MeasureWith(regions);
             layout = GeneratedMapLayout.Compute(map, geometry, Names(map), measure, metrics);
-            if (!layout.Clean) Debug.LogWarning($"[Harita] Yerleşim çakışmasız bulunamadı (tohum {map.Seed}, {layout.Overlaps().Count} çakışma)");
+            // Ek 4 · E4 1a: zorla konan bölgelerin parçaları da (yalnız günlük; oyuncuya görünmez)
+            if (!layout.Clean)
+                Debug.LogWarning($"[Harita] Yerleşim çakışmasız bulunamadı (tohum {map.Seed}, {layout.Overlaps().Count} çakışma"
+                    + (layout.Dropped.Count > 0 ? $"; zorla konan: {string.Join(", ", layout.Dropped)})" : ")"));
 
             foreach (var r in regions)
             {
@@ -175,14 +193,24 @@ namespace Corrigible.Desk
             };
         }
 
-        /// <summary>Yerleşimin ölçüleri: punto kademesi ve sınırlar temadan, damga ve yazı boyları sahnedeki işaretlerden.</summary>
-        public static GeneratedMapLayout.Metrics Metrics(IReadOnlyList<LiberationRegionMarks> regions, SiginakTheme t, Rect legend, float pixelsPerMeter)
+        /// <summary>
+        /// Yerleşimin ölçüleri: punto kademesi ve sınırlar temadan, damga ve yazı boyları sahnedeki işaretlerden. Ek 4 · E4: seyreltme
+        /// (<c>space.mapGen.thin</c>) ve lejantın köşe ölçeği (<c>map.smallText.legendScale</c>, <c>legendMinPx</c>, <c>legendMaxScale</c>,
+        /// <c>space.mapGen.mapPoseRatio</c>; <paramref name="legendWordEm"/> 0 ise köşe ölçeği yok) ve YENİDEN İŞGAL'in okunurluk tabanı
+        /// (<c>map.smallText.reoccupiedMinPx</c>; puntosu sahnedeki damgadan). Ek 4 · E4 1H (SORU-H1 (b)): ADAY ve YENİDEN İŞGAL'in
+        /// satır puntosu <c>clamp(hedef / R(y), taban, token puntosu)</c> (<c>map.smallText.candidateMinPx</c>, <c>candidateFloorPx</c>,
+        /// <c>reoccupiedMinPx</c>, <c>reoccupiedFloorPx</c>). Ek 4 · E4 1H düzeltmesi: figürün piyon sırası (<c>space.teamFigure</c>:
+        /// <c>pawnSpacingMm</c>, <c>pawnRadiusMm</c>, <c>pawnRowMm</c>, <c>baseMm[2]</c> + <c>pawnHeightMm</c>) ve K1'in gözü
+        /// (<paramref name="pawnEye"/>): S-07 piyonların K1'de örttüğü yere konmaz.
+        /// </summary>
+        public static GeneratedMapLayout.Metrics Metrics(IReadOnlyList<LiberationRegionMarks> regions, SiginakTheme t, Rect legend, float pixelsPerMeter,
+            float legendWordEm = 0, Vector3 pawnEye = default)
         {
             var m = new GeneratedMapLayout.Metrics
             {
                 FontTiers = new[]
                 {
-                    t.NumberOf("space.mapGen.labelSize[0]", 34), t.NumberOf("space.mapGen.labelSize[1]", 31), t.NumberOf("space.mapGen.labelSize[2]", 28),
+                    t.NumberOf("space.mapGen.labelSize[0]", 48), t.NumberOf("space.mapGen.labelSize[1]", 45), t.NumberOf("space.mapGen.labelSize[2]", 42),
                 },
                 MaxLineWidth = t.NumberOf("space.mapGen.labelMaxLine", 200),
                 MaxSingleLine = t.NumberOf("space.mapGen.labelMaxSingle", 340),
@@ -197,7 +225,25 @@ namespace Corrigible.Desk
                 FrontierWidth = t.NumberOf("space.mapGen.frontierWidth", 3),
                 CableSag = t.NumberOf("space.mapGen.cableSag", 0.08f),
                 Legend = legend,
+                ThinDx = t.NumberOf(Thin[0], 32),
+                ThinDy = t.NumberOf(Thin[1], 28),
+                ThinPerCell = Mathf.RoundToInt(t.NumberOf(Thin[2], 4)),
+                LegendBaseScale = t.NumberOf("map.smallText.legendScale", 1),
+                LegendWordEm = legendWordEm,
+                LegendMinPx = t.NumberOf("map.smallText.legendMinPx", 14.3f),
+                LegendMaxScale = t.NumberOf("map.smallText.legendMaxScale", 1.4f),
+                ReoccupiedMinPx = t.NumberOf("map.smallText.reoccupiedMinPx", 14.3f),
+                CandidateMinPx = t.NumberOf("map.smallText.candidateMinPx", 14.3f),
+                CandidateFloorPx = t.NumberOf("map.smallText.candidateFloorPx", 27),
+                ReoccupiedFloorPx = t.NumberOf("map.smallText.reoccupiedFloorPx", 26.5f),
             };
+            var ratio = new List<Vector2>(PoseRatio.Length);
+            foreach (var keys in PoseRatio)
+            {
+                float y = t.NumberOf(keys[0], -1), r = t.NumberOf(keys[1], -1);
+                if (y >= 0 && r > 0) ratio.Add(new Vector2(y, r));
+            }
+            m.PoseRatio = ratio.ToArray();
             foreach (var keys in Occluders)
             {
                 var r = new Rect(t.NumberOf(keys[0]), t.NumberOf(keys[1]), t.NumberOf(keys[2]), t.NumberOf(keys[3]));
@@ -212,6 +258,14 @@ namespace Corrigible.Desk
             m.FigureBase = basePx;
             m.Figure = basePx + new Vector2(t.NumberOf("space.mapGen.figureSidePad", 4), pawnPad);
             m.FigureOffset = new Vector2(0, -pawnPad * 0.5f);
+            // Ek 4 · E4 1H düzeltmesi (doğrulayıcı bulgusu 1): piyon sırası figür noktasına göre (mm → harita pikseli; sıra tabanın
+            // ortasının pawnRowMm gerisinde) ve K1'in gözü; göz yoksa kural kapalı (GeneratedMapLayout.PawnShadow)
+            float mmPx = pixelsPerMeter / 1000f, pawnRadius = t.NumberOf("space.teamFigure.pawnRadiusMm"), pawnRow = t.NumberOf("space.teamFigure.pawnRowMm");
+            m.PawnEye = pawnEye;
+            m.PawnHalfWidth = (t.NumberOf("space.teamFigure.pawnSpacingMm") + pawnRadius) * mmPx;
+            m.PawnBack = (pawnRow + pawnRadius) * mmPx;
+            m.PawnFront = (pawnRow - pawnRadius) * mmPx;
+            m.PawnTop = (t.NumberOf("space.teamFigure.baseMm[2]") + t.NumberOf("space.teamFigure.pawnHeightMm")) * mmPx;
             return m;
         }
 

@@ -16,7 +16,9 @@ namespace Corrigible.Desk
     /// <see cref="Bind"/>(…, false) animasyonsuz son duruma oturur.</item>
     /// <item>Gevşek nesneler T4 başında gizlenir, T1'de Top 30°'nin altına inince görünür (katlı kanatta panelle çakışırlar).</item>
     /// <item>Karar dizisi (<see cref="PlayDecision(StampChoice, Action, Action)"/>): çekmece açılır, aday kâğıtları çekmeceye iner,
-    /// çekmece kapanır, tezgâh katlanır.</item>
+    /// çekmece kapanır, tezgâh katlanır. Ek 4 · E3 10b (K51, cevap Q10: tasarım): panelin gövdesi ve çekmecesi sahnede görünmez
+    /// (renderer kapalı); çekmece sürücüsü dizinin zamanlaması için bağlı kalır, kâğıtlar tezgâhın arkasındaki pirinç ağza kayar
+    /// (<see cref="CandidateGroupView"/>'ın kaldırma çerçevesi; süreler aynı).</item>
     /// </list>
     /// Eski tek adaylı kabulün parçaları (belge, talimat şeridi ve ESKİ cebi, bulgu fişleri ve kıskacı, talimat işaretçisi, erzak
     /// tenekeleri, büyüteç, talep defteri) aşama 7'de söküldü.
@@ -47,8 +49,9 @@ namespace Corrigible.Desk
         [SerializeField] GameObject counterSpot;
 
         [Header("Panel (AdmissionPanel)")]
-        [Tooltip("AdmissionPanel model kökü (model uzayı).")]
+        [Tooltip("AdmissionPanel model kökü (model uzayı). Ek 4 · E3 10b: gövdesi görünmez.")]
         [SerializeField] Transform panel;
+        [Tooltip("Panelin çekmecesi: görünmez (Ek 4 · E3 10b), karar dizisinin zamanlaması için sürülür (null değil).")]
         [SerializeField] PartDriver drawer;
 
         [Header("Damgalar ve gevşek nesneler")]

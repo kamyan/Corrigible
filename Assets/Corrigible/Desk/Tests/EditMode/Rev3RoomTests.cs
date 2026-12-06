@@ -133,31 +133,70 @@ namespace Corrigible.Desk.Tests
                 Assert.LessOrEqual(PoseLightRecipe.ShadowedCount(e), PoseLightRecipe.MaxShadowed, pose.ToString());
                 Assert.AreEqual(e.lights.Length, e.lights.Select(l => l.id).Distinct().Count(), "aynı ışık iki kez: " + pose);
             }
+            // Ek 4 · E2 adım 1a (K26): planlama panosu sol duvarda, K1 kadrajının dışında; pano lambası K1'de kapalı. Gölgeli ışık sayısı
+            // token lightsRecipe.K1'in "· N gölgeli" sonundan (bugün 2: ampul, masa lambası), kural yine en çok 4
             recipe.TryGet(SiginakPose.Desk, out var k1);
-            Assert.AreEqual(3, PoseLightRecipe.ShadowedCount(k1), "K1: ampul, masa lambası, pano lambası");
+            var k1Text = SiginakTheme.Active != null ? SiginakTheme.Active.Text("lightsRecipe.K1") : null;
+            Assert.IsNotNull(k1Text, "token lightsRecipe.K1");
+            var k1Count = System.Text.RegularExpressions.Regex.Match(k1Text, @"(\d+)\s+gölgeli\s*$");
+            Assert.IsTrue(k1Count.Success, "lightsRecipe.K1 '· N gölgeli' ile biter: " + k1Text);
+            Assert.AreEqual(int.Parse(k1Count.Groups[1].Value), PoseLightRecipe.ShadowedCount(k1), "K1 gölgeli ışık sayısı tarifte ve tokenda aynı: " + k1Text);
+            Assert.LessOrEqual(PoseLightRecipe.ShadowedCount(k1), PoseLightRecipe.MaxShadowed, "K1 en çok 4 gölgeli");
+            Assert.IsFalse(k1.lights.Single(l => l.id == "boardLamp").on, "K1'de pano lambası kapalı (pano kadraj dışında, K26)");
+            // Ek 4 · E2 2c (K26): KURTARILAN BÖLGELER'in çerezli spotu bütün pozların tarifinde, yalnız K1'de açık, gölgesiz (sayıyı değiştirmez)
+            foreach (var e in recipe.Entries)
+            {
+                var freed = e.lights.Single(l => l.id == "freedBoardLamp");
+                Assert.AreEqual(e.pose == SiginakPose.Desk, freed.on, "freedBoardLamp yalnız K1'de: " + e.pose);
+                Assert.IsFalse(freed.shadows, "freedBoardLamp gölgesiz: " + e.pose);
+            }
             recipe.TryGet(SiginakPose.Shelf, out var k4);
             Assert.AreEqual(1, PoseLightRecipe.ShadowedCount(k4), "K4: yalnız pano lambası");
             Assert.IsTrue(k4.lights.Single(l => l.id == "boardLamp").shadows);
-            // Revizyon 3 · Aşama 4: K6 (ShiftClose) girdisi K6a'nın (Shift) kopyası; 2 gölgeli: ampul spotu + masa lambası (§3.13, E18).
-            // Tek fark ortam dolgusu 0,4 → 0,3: kamerayı izleyen dolgu eldeki fişi 0,29 m'den aydınlatır; R19b_elde ve R19a_inik'le
-            // bölge parlaklığına göre (kâğıt 209 → ~175, şalter gövdesi 99 → ~66'ya doğru)
+            // Ek 4 · E3 7e (§14 K49; tarif sözleşmesi turlardan önce güncellendi): K6 (ShiftClose) artık K6a'nın (Shift) kopyası değil, kendi
+            // turlarıyla (hedef/K6.png; adim_7.md). Kalan sözleşme: 2 gölgeli (ampul spotu + masa lambası), pano lambası kapalı (pano E2'de sol
+            // duvarda, K6 kadrajında değil), ortam dolgusu açık, kabul ve çekmece spotları sönük.
             recipe.TryGet(SiginakPose.ShiftClose, out var k6);
-            recipe.TryGet(SiginakPose.Shift, out var k6a);
             Assert.AreEqual(2, PoseLightRecipe.ShadowedCount(k6), "K6: ampul ve masa lambası");
             CollectionAssert.AreEquivalent(new[] { "bulbSpot", "deskLamp" }, k6.lights.Where(l => l.shadows).Select(l => l.id).ToArray());
-            Assert.AreEqual(k6a.ambientScale, k6.ambientScale, 1e-5f, "K6 ortamı K6a'nınki");
-            CollectionAssert.AreEquivalent(k6a.lights.Select(l => l.id + ":" + l.on + ":" + (l.id == "envFill" ? 0.3f : l.intensity) + ":" + l.shadows).ToArray(),
-                k6.lights.Select(l => l.id + ":" + l.on + ":" + l.intensity + ":" + l.shadows).ToArray(), "K6 ışıkları K6a'nın kopyası (ortam dolgusu 0,3)");
-            // Revizyon 3 · Aşama 6 (PLAN §1.5, §2.2 #11): K8A/K8G/K8R 3 gölgeli = ampul spotu + masa lambası + tezgâh lambası (counterSpot);
-            // K8 aday varken de tezgâh lambası yanar (en çok 3; kabul dizisinde koridor ışığı tezgâh katlandıktan sonra gelir, DoorProp sürer)
-            foreach (var pose in new[] { SiginakPose.Admission, SiginakPose.BreathGlass, SiginakPose.AdmissionRead })
+            Assert.IsTrue(k6.lights.Where(l => l.id == "boardLamp").All(l => !l.on || l.intensity == 0), "K6: pano lambası kapalı (7e)");
+            Assert.IsTrue(k6.lights.Single(l => l.id == "envFill").on, "K6: ortam dolgusu açık");
+            Assert.IsFalse(k6.lights.Single(l => l.id == "counterSpot").on, "K6: tezgâh lambası sönük");
+            Assert.IsFalse(k6.lights.Single(l => l.id == "drawerSpot").on, "K6: çekmece spotu sönük");
+            // Revizyon 3 · Aşama 6 (PLAN §1.5, §2.2 #11): K8G ve eski K8R (poz 9, 10) 3 gölgeli = ampul spotu + masa lambası + tezgâh lambası
+            // (counterSpot); K8 aday varken de tezgâh lambası yanar (kabul dizisinde koridor ışığı tezgâh katlandıktan sonra gelir, DoorProp sürer)
+            foreach (var pose in new[] { SiginakPose.BreathGlass, SiginakPose.AdmissionRead })
             {
                 recipe.TryGet(pose, out var e);
                 Assert.AreEqual(3, PoseLightRecipe.ShadowedCount(e), pose + ": ampul, masa lambası, tezgâh lambası");
                 CollectionAssert.AreEquivalent(new[] { "bulbSpot", "deskLamp", "counterSpot" }, e.lights.Where(l => l.on && l.shadows).Select(l => l.id).ToArray(), pose.ToString());
             }
+            // Ek 4 · E3 10h (§0.5, §14 K49; turlardan önce güncellendi): K8A (poz 8) kendi turlarıyla (hedef/K8A.png; adim_10.md): tezgâh lambası
+            // yanık ve gölgeli, en çok 4 gölgeli; KABUL levhasının görünmez dolgusu (signFill) gölgesiz ve yalnız K8A'da yanık
+            recipe.TryGet(SiginakPose.Admission, out var k8a);
+            Assert.LessOrEqual(PoseLightRecipe.ShadowedCount(k8a), 4, "K8A en çok 4 gölgeli");
+            Assert.IsTrue(k8a.lights.Single(l => l.id == "counterSpot").on && k8a.lights.Single(l => l.id == "counterSpot").shadows, "K8A: tezgâh lambası gölgeli");
+            // turların sonucu (adim_10.md): masa lambasını kapatma turu K8A'da görünür etki yapmadığı için geri alındı. Ek 4 · E4 6d (kapi.md
+            // §2.1; sözleşme turdan önce): masa lambası yanık (3,26) ama gölgesiz (kapalı K1↔K8A geçişinde masayı kararta kararta söndürürdü)
+            // → 2 gölgeli
+            CollectionAssert.AreEquivalent(new[] { "bulbSpot", "counterSpot" }, k8a.lights.Where(l => l.on && l.shadows).Select(l => l.id).ToArray(), "K8A gölgelileri");
+            Assert.IsTrue(k8a.lights.Single(l => l.id == "deskLamp").on, "K8A: masa lambası yanık (gölgesiz)");
+            Assert.IsTrue(k8a.lights.Single(l => l.id == "signFill").on, "K8A: KABUL levhası dolgusu yanık");
+            // Ek 4 · E4 6e (S78) ve 6h: keçenin sol ucunun görünmez dolgusu (feltFill) yalnız K8A'da, K8D'nin yönlü sıcak dolgusu (drawerFill)
+            // yalnız DocRead'de (K8D/K8R); ikisi de gölgesiz ve bütün pozların tarifinde (öbür pozlarda sönük)
+            foreach (var (id, only) in new[] { ("signFill", SiginakPose.Admission), ("feltFill", SiginakPose.Admission), ("drawerFill", SiginakPose.DocRead) })
+                foreach (var e in recipe.Entries)
+                {
+                    var fill = e.lights.Where(l => l.id == id).ToList();
+                    Assert.AreEqual(1, fill.Count, id + " bütün pozların tarifinde (öbür pozlarda sönsün): " + e.pose);
+                    Assert.IsFalse(fill[0].shadows, id + " gölgesiz: " + e.pose);
+                    if (e.pose != only) Assert.IsFalse(fill[0].on, id + " yalnız " + only + "'da: " + e.pose);
+                    else Assert.IsTrue(fill[0].on && fill[0].intensity > 0, id + " " + only + "'da yanık");
+                }
+            // Rev6 Aşama 3 (3.15 R10): K8'de çekmece spotu (drawerSpot) da gölgeli: ampul, masa, tezgâh lambası, çekmece spotu = en çok 4
+            // (kabul dizisinde kanat açıkken tezgâh lambası söner, koridor lambası gelir: yine 4). drawerSpot öteki pozlarda sönük.
             recipe.TryGet(SiginakPose.Door, out var k8);
-            Assert.LessOrEqual(PoseLightRecipe.ShadowedCount(k8), 3, "K8 en çok 3 gölgeli (token lightsRecipe.K8)");
+            Assert.LessOrEqual(PoseLightRecipe.ShadowedCount(k8), 4, "K8 en çok 4 gölgeli (token lightsRecipe.K8; çekmece spotu R10)");
         }
 
         [Test]

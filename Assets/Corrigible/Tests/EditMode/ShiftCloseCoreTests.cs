@@ -45,7 +45,7 @@ namespace Corrigible.Tests
               .Append(sim.Shelter.Supplies.ToString("R")).Append('|').Append(b.Locked).Append(b.Printed).Append(b.Filing).Append('|')
               .Append(b.ReceiptId).Append('|').Append(b.LastFiledReceiptId).Append('|').Append(b.ReceiptText).Append('|');
             foreach (var p in b.People)
-                sb.Append(p.Id).Append(p.Job).Append(p.Hp).Append(p.Down).Append(p.Alive).Append(p.TrainingSubject)
+                sb.Append(p.Id).Append(p.Job).Append(p.Hp).Append(p.Down).Append(p.Alive).Append(p.TrainingSubject).Append(p.Growth)
                   .Append(string.Join(",", p.Experience.Select(x => x.Subject + x.Points))).Append(';');
             foreach (var e in b.Equipment) sb.Append(e.Id).Append(e.OwnerId).Append(';');
             foreach (var m in b.Materials) sb.Append(m.Kind).Append(m.Quantity).Append(';');
@@ -180,7 +180,8 @@ namespace Corrigible.Tests
         {
             var sim = Ready();
             Assert.IsTrue(sim.EnableAutomaticProduction().Ok);
-            Assert.IsTrue(sim.TrainResident(sim.Board.People.Single(p => p.Job == "rest").Id, "craft").Ok);
+            // Gelişim yuvasının fiş satırı da önizlemede (kayıt 24: eğitim yerine karakter geliştirme)
+            Assert.IsTrue(sim.DevelopResident(sim.Board.People.First(p => p.Job == "rest").Id, "can").Ok);
             Assert.IsTrue(sim.QueueProduction("emp_cell").Ok);
             foreach (var input in sim.BoardRecipes.Single(r => r.Id == "emp_cell").Inputs)
                 Assert.IsTrue(sim.ReserveProductionMaterial(input.Kind, input.Quantity).Ok);

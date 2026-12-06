@@ -191,6 +191,15 @@ namespace Corrigible.Game.Raid
         readonly List<Rect> occupiedLabels = new List<Rect>(), labelKeepOuts = new List<Rect>(), keepOutsRead = new List<Rect>();
         /// <summary>HUD panellerinin ekran dikdörtgenlerini (piksel, sol alt köken) listeye ekler; etiketler bu alanların dışına itilir. Boşsa yalnız birbirinden kaçarlar.</summary>
         public Action<List<Rect>> LabelKeepOuts;
+        /// <summary>
+        /// Rev6 Aşama 1 · şart stilleri (RaidTheme'in rules.* dalı; köprü <c>RaidDataSource</c> verir). Tesis şartlarının (13 kural)
+        /// işaret, etiket ve efekt renkleri yalnız buradan gelir. Null (editör önizlemesi, temasız test) ya da kural temada yoksa ve
+        /// örnek tahtanın eski olaylarında (<see cref="RaidRuleStyle.RuleKeyForEvent"/> null) eski renkler (<see cref="RaidPieceLibrary"/>
+        /// hazard* yedekleri) kullanılır. Desen ve glif adları stilde taşınır, çizimi Aşama 5'tir.
+        /// </summary>
+        public IRaidRuleStyles RuleStyles { get; set; }
+        /// <summary>Çizilen olay katmanının olayı (<see cref="Baskin.HazardView.Event"/>; SyncHazards yazar).</summary>
+        string hazardEvent;
         readonly List<Mesh> effectMeshes = new List<Mesh>();
         readonly Dictionary<int, Baskin.IntentView> shownIntents = new Dictionary<int, Baskin.IntentView>();
         readonly Dictionary<int, RaidArrow> intentArrowByUnit = new Dictionary<int, RaidArrow>();
@@ -861,6 +870,8 @@ namespace Corrigible.Game.Raid
             }
             // Sise kesilen niyet: gri kesik çizgi sisli kareye kadar, ucu yok. Söndürme bulutuna kesilen (niyetin kendi işareti; aynı
             // karede sis ve bulut varsa motorun seçtiği) aynı çizgi bulutun renginde (sis gri, bulut beyaz)
+            // Rev6: buluta kesilen okun rengi rules.bulut'un mürekkebi (stil yoksa eski soğuk gri)
+            var cloudCut = RuleStyleFor(RuleStyles, B.Ev?.Id, "cloud")?.Ink ?? lib.hazardCloudEdge;
             foreach (var cut in m.SmokedArrows)
             {
                 var arrow = Extra(extrasUsed++);
@@ -868,7 +879,7 @@ namespace Corrigible.Game.Raid
                 var to = W(cut.tx, cut.ty) + Vector3.up * 0.30f;
                 var dir = (to - from).normalized;
                 float rise = cut.kind == "lob" ? RisePx(Mathf.Max(0.4f * Vector3.Distance(from, to) / PixelWorld, 90)) : cut.kind == "shoot" ? 0 : RisePx(20);
-                arrow.Set(from + dir * 0.24f, to - dir * 0.18f, Alpha(cut.cloud ? lib.hazardCloudEdge : graphiteColor, cut.cloud ? 0.85f : 0.7f), true, PixelWorld * 3.4f, rise, 0, false);
+                arrow.Set(from + dir * 0.24f, to - dir * 0.18f, Alpha(cut.cloud ? cloudCut : graphiteColor, cut.cloud ? 0.85f : 0.7f), true, PixelWorld * 3.4f, rise, 0, false);
             }
             for (int i = m.Arrows.Count; i < arrows.Count; i++) arrows[i].gameObject.SetActive(false);
             for (int i = shadowsUsed; i < arrowShadows.Count; i++) arrowShadows[i].gameObject.SetActive(false);
@@ -1164,6 +1175,7 @@ namespace Corrigible.Game.Raid
         {
             hazardFillsUsed = hazardMarksUsed = hazardStrokesUsed = hazardLabelsUsed = 0;
             hazardPulse.Clear(); hazardShown.Clear();
+            hazardEvent = hv?.Event;
             if (hv != null)
             {
                 float px = PixelWorld;
@@ -1185,9 +1197,147 @@ namespace Corrigible.Game.Raid
             for (int i = hazardLabelsUsed; i < hazardLabels.Count; i++) hazardLabels[i].gameObject.SetActive(false);
         }
 
-        /// <summary>Tek kare işareti: dolgu, çerçeve, tarama, halka ya da çizgiler (birden çok işaret aynı karede üst üste).</summary>
+        /// <summary>
+        /// İşaret türünün şart stili (Rev6 Aşama 1; testler de okur): stil kaynağı verilmiş, olay tesis şartı
+        /// (<see cref="RaidRuleStyle.RuleKeyForEvent"/>) ve tür bir kuralın işaretiyse (<see cref="RaidRuleStyle.RuleKeyForKind"/>; Kırağı'nın
+        /// "frost"u değil) kuralın stili; değilse null (eski renkler).
+        /// </summary>
+        public static RaidRuleStyle RuleStyleFor(IRaidRuleStyles styles, string eventId, string kind)
+        {
+            if (styles == null || RaidRuleStyle.RuleKeyForEvent(eventId) == null) return null;
+            var key = RaidRuleStyle.RuleKeyForKind(kind);
+            return key != null ? styles.For(key) : null;
+        }
+
+        /// <summary>Çizilen olay katmanında türün şart stili (yoksa null).</summary>
+        RaidRuleStyle RuleOf(string kind) => RuleStyleFor(RuleStyles, hazardEvent, kind);
+
+        /// <summary>Olayın kendi kuralının stili (efektler); örnek tahtanın eski olayında ya da stil yokken null.</summary>
+        RaidRuleStyle EventRule(string eventId) =>
+            RuleStyles != null && RaidRuleStyle.RuleKeyForEvent(eventId) is string key ? RuleStyles.For(key) : null;
+
+        /// <summary>Olay efektinin mürekkebi: olayın şart stili varsa onun ink'i, yoksa <paramref name="legacy"/> (eski renk).</summary>
+        Color EventInk(Baskin.BState after, Color legacy) => EventRule(after?.Ev?.Id ?? lastState?.Ev?.Id)?.Ink ?? legacy;
+
+        /// <summary>
+        /// Şartın kare işareti, renkleri yalnız stilden (rules.family ve rules.state; C-sart): dolgu aile dolgu rengi hâlin saydamlığıyla,
+        /// çerçeve, halka, tarama ve çizgiler aile mürekkebiyle; olay hâlinin titreyen çerçevesi öneri açıkken mürekkep, kapalıyken kırmızı
+        /// (rules.state.event.flicker). Geometri bugünkü çizimin aynısı (desenler Aşama 5). Bilinmeyen türde false (eski yol).
+        /// </summary>
+        bool DrawRuleHazard(Baskin.BState B, RaidRuleStyle r, string kind, int k, float px)
+        {
+            var ink = r.Ink;
+            var pulse = r.EventPulse(lib.threat);
+            switch (kind)
+            {
+                case "cloud":
+                    HzFill(k, kind, r.FillAt("flat"));
+                    HzMark(k, kind).SetFrame(0.9f, px * 2, ink);
+                    return true;
+                case "cloud_next":
+                    HzFill(k, kind, r.FillAt("next"));
+                    HzMark(k, kind).SetFrame(0.9f, px * 2.6f, ink, true);
+                    return true;
+                case "nozzle":
+                    HzMark(k, kind, 0.034f).SetCircle(0.15f, ink, px * 2.4f, false, true);
+                    return true;
+                case "stop":
+                    HzFill(k, kind, r.FillAt("land"));
+                    HzMark(k, kind).SetFrame(0.88f, px * 2.6f, ink, false, true);
+                    return true;
+                case "stop_cab":
+                {
+                    // Kabinin bulunduğu durak: kalıcı hâl (dolgu ve ince tarama) ve durağın çift çerçevesi
+                    var perm = r.State("perm");
+                    HzFill(k, kind, r.FillAt("perm"));
+                    HzMark(k, kind, 0.024f).SetHatch(0.86f, Alpha(ink, perm.HatchAlpha > 0 ? perm.HatchAlpha : 0.3f), px * 2, true, 0.12f);
+                    HzMark(k, kind).SetFrame(0.88f, px * 2.6f, ink, false, true);
+                    return true;
+                }
+                case "ghost":
+                    HzMark(k, kind, 0.04f).SetCircle(0.3275f, Alpha(ink, 0.95f), 0.035f, true, true);
+                    return true;
+                case "melt":
+                    // Döküm: solid (kalın koyu kenar; titremez)
+                    HzFill(k, kind, r.FillAt("solid"));
+                    HzMark(k, kind).SetFrame(0.94f, px * 2, ink);
+                    return true;
+                case "flood":
+                    HzFill(k, kind, r.FillAt("flat"));
+                    HzMark(k, kind, 0.026f).SetLines(WaveStrokes, Alpha(ink, 0.85f), px * 2.6f);
+                    return true;
+                case "lumber":
+                    // Kereste yığını: thin (ince kesik çerçeve). thin dolgusu (%5) Aşama 5'te desenle gelir; şimdilik bugünkü gibi
+                    // yalnız çerçeve (karede tek işaret: FacilityConditionPlayTests sayar)
+                    HzMark(k, kind).SetFrame(0.9f, px * 2, ink, true);
+                    return true;
+                case "lumber_lit":
+                    HzFill(k, kind, r.FillAt("event"));
+                    Pulse(HzMark(k, kind, 0.034f)).SetCircle(0.36f, pulse, px * 3);
+                    return true;
+                case "cold":
+                    HzFill(k, kind, r.FillAt("flat"));
+                    HzMark(k, kind, 0.026f).SetLines(ColdStrokes, Alpha(ink, 0.85f), px * 2.4f);
+                    return true;
+                case "crane_spot":
+                    HzFill(k, kind, r.FillAt("land"));
+                    HzMark(k, kind).SetFrame(0.88f, px * 2.6f, ink, false, true);
+                    return true;
+                case "crane_land":
+                    // VİNÇ 1: olay hâli; titreme öneri açıkken şerit mürekkebiyle (S-kararlar), kapalıyken kırmızı
+                    HzFill(k, kind, r.FillAt("event"));
+                    Pulse(HzMark(k, kind)).SetFrame(0.84f, px * 3, pulse);
+                    return true;
+                case "crane_wait":
+                    HzFill(k, kind, r.FillAt("next"));
+                    HzMark(k, kind).SetFrame(0.88f, px * 2.4f, ink, true);
+                    return true;
+                case "container":
+                    // Konteyner kendi modeliyle görünür; karede işaret yok
+                    return true;
+                case "shelter":
+                    HzFill(k, kind, r.FillAt("land"));
+                    HzMark(k, kind).SetFrame(0.88f, px * 2.6f, ink, false, true);
+                    return true;
+                case "belt_n": case "belt_e": case "belt_s": case "belt_w":
+                    HzFill(k, kind, r.FillAt("perm"));
+                    HzMark(k, kind, 0.026f).SetLines(BeltStrokes(kind), ink, px * 3.4f);
+                    return true;
+                case "weld":
+                    HzFill(k, kind, r.FillAt("event"));
+                    HzMark(k, kind).SetFrame(0.88f, px * 2.6f, ink);
+                    Pulse(HzMark(k, kind, 0.034f)).SetCircle(0.2f, pulse, px * 2.2f, false, true);
+                    WeldArm(B, k, kind, px, ink);
+                    return true;
+                case "weld_next":
+                    // Robot kolun sıradaki karesi: gelecek hâli, kuralın "faded" görünümü (soluk kesik çerçeve)
+                    HzFill(k, kind, r.FillAt("next"));
+                    HzMark(k, kind).SetFrame(0.88f, px * 2, Alpha(ink, 0.55f), true);
+                    return true;
+                case "barrel_hot":
+                    Pulse(HzMark(k, kind, 0.034f)).SetCircle(0.36f, pulse, px * 3);
+                    return true;
+                case "barrel_blast":
+                    HzFill(k, kind, r.FillAt("event"));
+                    HzMark(k, kind).SetFrame(0.9f, px * 2.2f, Alpha(ink, 0.85f));
+                    return true;
+                case "tilt":
+                case "tilt_next":
+                    // Yalpa: yalnız etiketin taşıyıcısı (oklar kenarda: DrawGate)
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// Tek kare işareti: dolgu, çerçeve, tarama, halka ya da çizgiler (birden çok işaret aynı karede üst üste). Tesis şartının türü
+        /// stil varken <see cref="DrawRuleHazard"/>'la (renkler rules.*'tan); aşağıdaki switch örnek tahtanın olayları, Kırağı'nın buzu ve
+        /// stilsiz çizim (eski renkler, yedek) içindir.
+        /// </summary>
         void DrawHazard(Baskin.BState B, string kind, int k, float px, HashSet<int> rails)
         {
+            if (RuleOf(kind) is RaidRuleStyle rule && DrawRuleHazard(B, rule, kind, k, px)) return;
             switch (kind)
             {
                 case "cloud":
@@ -1312,7 +1462,7 @@ namespace Corrigible.Game.Raid
                     HzFill(k, kind, Alpha(lib.hazardWeld, 0.32f));
                     HzMark(k, kind).SetFrame(0.88f, px * 2.6f, lib.hazardWeld);
                     Pulse(HzMark(k, kind, 0.034f)).SetCircle(0.2f, lib.hazardWeld, px * 2.2f, false, true);
-                    WeldArm(B, k, kind, px);
+                    WeldArm(B, k, kind, px, lib.hazardWeld);
                     break;
                 case "weld_next":
                     HzMark(k, kind).SetFrame(0.88f, px * 2, Alpha(lib.hazardWeld, 0.55f), true);
@@ -1464,8 +1614,9 @@ namespace Corrigible.Game.Raid
             HzMark(k, kind, 0.026f).SetLines(new List<(Vector3, Vector3)> { (-along + side, along + side), (-along - side, along - side) }, Alpha(lib.hazardRail, 0.85f), px * 2.4f);
         }
 
-        /// <summary>Kaynak kolu: kaideden (kaynak karesinin komşusundaki "kol") kareye kalın turuncu kol.</summary>
-        void WeldArm(Baskin.BState B, int k, string kind, float px)
+        /// <summary>Kaynak kolu: kaideden (kaynak karesinin komşusundaki "kol") kareye kalın kol; renk çağırandan (robot kolda şart
+        /// mürekkebi, örnek tahtada eski turuncu).</summary>
+        void WeldArm(Baskin.BState B, int k, string kind, float px, Color ink)
         {
             int x = k % Baskin.N, y = k / Baskin.N;
             foreach (var d in Baskin.Dirs)
@@ -1473,7 +1624,7 @@ namespace Corrigible.Game.Raid
                 int bx = x + d[0], by = y + d[1];
                 if (bx < 0 || by < 0 || bx >= Baskin.N || by >= Baskin.N || Baskin.CellAt(B, bx, by).O?.K != "kol") continue;
                 if (objects.TryGetValue(Key(bx,by),out var model) && model.AimAt(W(x,y))) return;
-                HzStroke(kind, k).Set(W(bx, by) + Vector3.up * WeldArmHeight, W(x, y) + Vector3.up * 0.1f, lib.hazardWeld, false, px * 6, 0, 0, false);
+                HzStroke(kind, k).Set(W(bx, by) + Vector3.up * WeldArmHeight, W(x, y) + Vector3.up * 0.1f, ink, false, px * 6, 0, 0, false);
                 return;
             }
         }
@@ -1490,17 +1641,21 @@ namespace Corrigible.Game.Raid
             const float reach = 0.24f;
             // Tesis aşama 12 · Katar'ın açık kenarı: kare kenarı boyunca kesik uyarı çizgisi (~3 px) ve dışa bakan tek kısa tırnak; titremez.
             // Tırnak karenin içinde kalır (güney kenarında sütun harflerinin üstüne binmez)
+            // Rev6: renk rules.katar'ın mürekkebi (stil yoksa eski hazardBrink)
             if (e.Kind == "brink")
             {
-                HzStroke(e.Kind, k).Set(mid - along * 0.46f, mid + along * 0.46f, lib.hazardBrink, true, px * 3, 0, 0, false);
-                HzStroke(e.Kind, k).Set(mid - outward * 0.22f, mid - outward * 0.03f, lib.hazardBrink, false, px * 2.6f, 0, 0, true, px * 9);
+                var brink = RuleOf(e.Kind)?.Ink ?? lib.hazardBrink;
+                HzStroke(e.Kind, k).Set(mid - along * 0.46f, mid + along * 0.46f, brink, true, px * 3, 0, 0, false);
+                HzStroke(e.Kind, k).Set(mid - outward * 0.22f, mid - outward * 0.03f, brink, false, px * 2.6f, 0, 0, true, px * 9);
                 return;
             }
             // Yalpa: yokuş aşağı kenarda dışa bakan ok; bir tur önceden soluk ve kesik (tilt_next), yatış turunda koyu (tilt)
             if (e.Kind == "tilt" || e.Kind == "tilt_next")
             {
                 bool soon = e.Kind == "tilt_next";
-                HzStroke(e.Kind, k).Set(mid - outward * 0.42f, mid - outward * 0.04f, soon ? Alpha(lib.hazardTilt, 0.5f) : lib.hazardTilt, soon, px * (soon ? 3f : 3.6f), 0, 0, true, px * 12);
+                // Rev6: renk rules.yalpa'nın mürekkebi (stil yoksa eski hazardTilt)
+                var tilt = RuleOf(e.Kind)?.Ink ?? lib.hazardTilt;
+                HzStroke(e.Kind, k).Set(mid - outward * 0.42f, mid - outward * 0.04f, soon ? Alpha(tilt, 0.5f) : tilt, soon, px * (soon ? 3f : 3.6f), 0, 0, true, px * 12);
                 return;
             }
             HzStroke("edge", k).Set(mid - along * 0.3f, mid + along * 0.3f, Alpha(lib.hazardGate, 0.45f), false, px * 2, 0, 0, false);
@@ -1535,7 +1690,8 @@ namespace Corrigible.Game.Raid
             // §B.9 istif'in itme oku (shove) aynı kalıp, vinç renginde
             if (l.Kind == "slide" || l.Kind == "shove")
             {
-                var ink = l.Kind == "shove" ? lib.hazardCrane : lib.hazardTilt;
+                // Rev6: rules.vinc / rules.yalpa mürekkebi (stil yoksa eski renkler); çarpan ucun kırmızısı hasardır, kalır
+                var ink = RuleOf(l.Kind)?.Ink ?? (l.Kind == "shove" ? lib.hazardCrane : lib.hazardTilt);
                 var from = a + Vector3.up * 0.07f + dir * 0.2f;
                 if (!l.Hit) { HzStroke(l.Kind, k).Set(from, b + Vector3.up * 0.07f - dir * 0.28f, ink, false, px * 3.2f, 0, 0, true, px * 12); return; }
                 var stop = a + Vector3.up * 0.07f + dir * 0.47f;
@@ -1559,13 +1715,26 @@ namespace Corrigible.Game.Raid
             // Aşama 12: "YALPA 1" (bu tur sonunda yatış) tehlike; "YALPA 2" geleceğin kesik kenarıyla
             bool danger = kind == "rail_close" || kind == "gas_lit" || kind == "crack_due" || kind == "tube_hot" || kind == "barrel_hot" || kind == "weld" || kind == "drain_next" || kind == "tilt" || kind == "crane_land" || (kind == "leak" && lit);
             tag.SetAnchor(HazardAt(k, 0.75f));
-            tag.Show(text, danger ? lib.threat : graphiteColor, danger ? lib.threat : HazardInk(kind), kind.EndsWith("_next", StringComparison.Ordinal));
+            bool dashed = kind.EndsWith("_next", StringComparison.Ordinal);
+            // Rev6 Aşama 1 · şartın etiketi renklerini stilden alır: olay hâli (VİNÇ 1, VARİL n, KAYNAK, YALPA 1 …) çip rengiyle
+            // (rules.family.*.chip; öneri kapalıyken kırmızı), gelecek hâli kesik kenar chipStroke'la, öteki hâller grafit yazı ve
+            // aile mürekkebi kenar. Kâğıt etiket olarak kalır; dolu çip (chip zemin, chipText) Aşama 5'in çizimidir
+            if (RuleOf(kind) is RaidRuleStyle r)
+            {
+                bool ev = RaidRuleStyle.StateForKind(kind) == "event";
+                var chip = r.EventFlickerInk ? r.Chip : lib.threat;
+                tag.Show(text, ev ? chip : graphiteColor, ev ? chip : dashed ? r.ChipStroke : r.Ink, dashed);
+            }
+            else tag.Show(text, danger ? lib.threat : graphiteColor, danger ? lib.threat : HazardInk(kind), dashed);
             labelGroups.Add(new[] { tag });
             hazardShown.Add((kind, k, tag.gameObject));
         }
 
-        /// <summary>Olay türünün mürekkebi (etiket kenarı, patlama halkası).</summary>
-        Color HazardInk(string kind) => kind switch
+        /// <summary>Olay türünün mürekkebi (etiket kenarı, patlama halkası): tesis şartında stilin mürekkebi (rules.*), değilse eski renk.</summary>
+        Color HazardInk(string kind) => RuleOf(kind) is RaidRuleStyle r ? r.Ink : LegacyHazardInk(kind);
+
+        /// <summary>Stil yokken (örnek tahta, editör önizlemesi, içe aktarılmamış tema) türün eski mürekkebi.</summary>
+        Color LegacyHazardInk(string kind) => kind switch
         {
             "cloud" or "cloud_next" or "nozzle" => lib.hazardCloudEdge,
             "rail" or "rail_gap" or "rail_close" or "rail_open" => lib.hazardRail,
@@ -2175,13 +2344,14 @@ namespace Corrigible.Game.Raid
                     case "clouded":
                         // Söndürme bulutuna kesilen niyet ("smoked"un beyaz eşi)
                         Sfx.Play(Cue.RaidSmoked, 1, Pan(W(f.X, f.Y)));
-                        StartCoroutine(Popup(W(f.X, f.Y), Loc.T("BULUTA KESİLDİ"), graphiteColor, popups++ * 0.04f, lib.hazardCloudEdge));
+                        StartCoroutine(Popup(W(f.X, f.Y), Loc.T("BULUTA KESİLDİ"), graphiteColor, popups++ * 0.04f, EventInk(after, lib.hazardCloudEdge)));
                         yield return Wait(0.35f);
                         break;
                     case "brittle":
                         // §B.9 soğuk koridor: darbe 1 fazla
-                        if (units.TryGetValue(f.Unit, out var brittle)) brittle.Flash(lib.hazardCold);
-                        StartCoroutine(Popup(W(f.X, f.Y), Loc.T("SOĞUK +1"), graphiteColor, popups++ * 0.04f, lib.hazardCold));
+                        var coldInk = EventInk(after, lib.hazardCold);
+                        if (units.TryGetValue(f.Unit, out var brittle)) brittle.Flash(coldInk);
+                        StartCoroutine(Popup(W(f.X, f.Y), Loc.T("SOĞUK +1"), graphiteColor, popups++ * 0.04f, coldInk));
                         Sfx.Play(Cue.EvIce, 0.7f, Pan(W(f.X, f.Y)));
                         yield return Wait(enemyTurn ? 0.2f : 0.15f);
                         break;
@@ -2254,7 +2424,7 @@ namespace Corrigible.Game.Raid
                     case "flooded":
                         // Sırası gelen sudaki makinenin bayrağı söner (saldırı yok)
                         if (enemyTurn) { SetIntentPresentation(f.Unit, "cancel"); LayoutLabels(); }
-                        StartCoroutine(Popup(W(f.X, f.Y), Loc.T("SUDA SÖNDÜ"), lib != null ? lib.hazardFlood : graphiteColor, popups++ * 0.04f));
+                        StartCoroutine(Popup(W(f.X, f.Y), Loc.T("SUDA SÖNDÜ"), lib != null ? EventInk(after, lib.hazardFlood) : graphiteColor, popups++ * 0.04f));
                         yield return Wait(0.3f);
                         break;
                     case "smoked":
@@ -2714,8 +2884,8 @@ namespace Corrigible.Game.Raid
             {
                 case "bulut":
                     Sfx.Play(Cue.EvCo2Burst, 1, pan);
-                    StartCoroutine(Burst(at, lib.hazardCloudEdge, 1.8f, 0.4f));
-                    StartCoroutine(Popup(at, Loc.T("BULUT"), graphiteColor, delay, lib.hazardCloudEdge));
+                    StartCoroutine(Burst(at, EventInk(after, lib.hazardCloudEdge), 1.8f, 0.4f));
+                    StartCoroutine(Popup(at, Loc.T("BULUT"), graphiteColor, delay, EventInk(after, lib.hazardCloudEdge)));
                     yield return Wait(0.3f);
                     break;
                 case "bulut_dagil":
@@ -2755,10 +2925,10 @@ namespace Corrigible.Game.Raid
                     // blok inişte yükselir, kalkılan yerde çöker (Sync karoları oturtur). İtilen birim ve kayan gövde bu efektten önce oynar
                     int landK = Key(f.X, f.Y), fromK = Key(f.Dx, f.Dy);
                     Sfx.Play(Cue.EvLiftMotor, 0.8f, pan);
-                    StartCoroutine(Popup(at, Loc.T("VİNÇ"), graphiteColor, delay, lib.hazardCrane));
+                    StartCoroutine(Popup(at, Loc.T("VİNÇ"), graphiteColor, delay, EventInk(after, lib.hazardCrane)));
                     HideHazards(landK, "crane_land", "crane_wait", "crane_spot");
                     bool sinking = InBoard(f.Dx, f.Dy) && walls[fromK] && tileObjects[fromK] != null, rising = InBoard(f.X, f.Y) && !walls[landK];
-                    if (InBoard(f.Dx, f.Dy)) StartCoroutine(Streak(W(f.Dx, f.Dy) + Vector3.up * 0.7f, at + Vector3.up * 0.7f, lib.hazardCrane, stepTime * 1.1f));
+                    if (InBoard(f.Dx, f.Dy)) StartCoroutine(Streak(W(f.Dx, f.Dy) + Vector3.up * 0.7f, at + Vector3.up * 0.7f, EventInk(after, lib.hazardCrane), stepTime * 1.1f));
                     if (rising) { BuildTile(f.X, f.Y, "wall"); SkinTile(after, landK); }
                     if (sinking && tileSkins[fromK] != null) tileSkins[fromK].HideBridges();
                     if (rising && tileSkins[landK] != null) tileSkins[landK].HideBridges();
@@ -2767,19 +2937,19 @@ namespace Corrigible.Game.Raid
                     else yield return Wait(0.3f);
                     if (version != buildVersion) yield break;
                     Sfx.Play(Cue.EvArmClank, 1, pan);
-                    StartCoroutine(Burst(at, lib.hazardCrane, 1f, 0.25f));
+                    StartCoroutine(Burst(at, EventInk(after, lib.hazardCrane), 1f, 0.25f));
                     if (InBoard(f.X, f.Y)) SkinAround(after, landK);
                     if (InBoard(f.Dx, f.Dy)) SkinAround(after, fromK);
                     break;
                 }
                 case "istif_bekle":
                     Sfx.Play(Cue.EvPhase, 0.7f, pan);
-                    StartCoroutine(Popup(at, Loc.T("VİNÇ BEKLİYOR"), graphiteColor, delay, lib.hazardCrane));
+                    StartCoroutine(Popup(at, Loc.T("VİNÇ BEKLİYOR"), graphiteColor, delay, EventInk(after, lib.hazardCrane)));
                     yield return Wait(0.3f);
                     break;
                 case "istif_sikisti":
                     Sfx.Play(Cue.EvShelfJam, 1, pan);
-                    StartCoroutine(Popup(at, Loc.T("VİNÇ SIKIŞTI"), graphiteColor, delay, lib.hazardCrane));
+                    StartCoroutine(Popup(at, Loc.T("VİNÇ SIKIŞTI"), graphiteColor, delay, EventInk(after, lib.hazardCrane)));
                     yield return Wait(0.3f);
                     break;
                 case "gaz_dol":
@@ -2833,8 +3003,8 @@ namespace Corrigible.Game.Raid
                     break;
                 case "kabin_kalk":
                     Sfx.Play(Cue.EvLiftMotor, 1, pan);
-                    StartCoroutine(Burst(at, lib.hazardLift, 1f, 0.3f));
-                    StartCoroutine(Popup(at, Loc.T("KALKIŞ"), graphiteColor, delay, lib.hazardLift));
+                    StartCoroutine(Burst(at, EventInk(after, lib.hazardLift), 1f, 0.3f));
+                    StartCoroutine(Popup(at, Loc.T("KALKIŞ"), graphiteColor, delay, EventInk(after, lib.hazardLift)));
                     // Duraktaki birim kabine bindi: parçası yükselip gizlenir (havuzda kalır), etiketleri kalkar
                     if (f.Unit != 0 && units.TryGetValue(f.Unit, out var rider) && rider != null && rider.gameObject.activeSelf)
                     {
@@ -2845,8 +3015,8 @@ namespace Corrigible.Game.Raid
                     break;
                 case "kabin_in":
                     Sfx.Play(Cue.EvLiftDing, 1, pan);
-                    StartCoroutine(Burst(at, lib.hazardLift, 1f, 0.3f));
-                    StartCoroutine(Popup(at, Loc.T("İNİŞ"), graphiteColor, delay, lib.hazardLift));
+                    StartCoroutine(Burst(at, EventInk(after, lib.hazardLift), 1f, 0.3f));
+                    StartCoroutine(Popup(at, Loc.T("İNİŞ"), graphiteColor, delay, EventInk(after, lib.hazardLift)));
                     // Yolcu (X, Y)'de iner (dolu durakta yanına)
                     if (f.Unit != 0 && units.TryGetValue(f.Unit, out var landed) && landed != null)
                     {
@@ -2857,7 +3027,7 @@ namespace Corrigible.Game.Raid
                     break;
                 case "kabin_bekle":
                     Sfx.Play(Cue.EvPhase, 0.7f, pan);
-                    StartCoroutine(Popup(at, Loc.T("KABİN BEKLİYOR"), graphiteColor, delay, lib.hazardLift));
+                    StartCoroutine(Popup(at, Loc.T("KABİN BEKLİYOR"), graphiteColor, delay, EventInk(after, lib.hazardLift)));
                     yield return Wait(0.3f);
                     break;
                 case "donma":
@@ -2880,16 +3050,16 @@ namespace Corrigible.Game.Raid
                     break;
                 case "kaynak":
                     Sfx.Play(Cue.EvWeldArc, 0.8f, pan);
-                    StartCoroutine(Burst(at, lib.hazardWeld, 0.9f, 0.2f));
-                    StartCoroutine(Burst(at, lib.hazardWeld, 1.4f, 0.35f));
-                    StartCoroutine(Popup(at, Loc.T("KAYNAK"), lib.threat, delay, lib.hazardWeld));
+                    StartCoroutine(Burst(at, EventInk(after, lib.hazardWeld), 0.9f, 0.2f));
+                    StartCoroutine(Burst(at, EventInk(after, lib.hazardWeld), 1.4f, 0.35f));
+                    StartCoroutine(Popup(at, Loc.T("KAYNAK"), lib.threat, delay, EventInk(after, lib.hazardWeld)));
                     yield return Wait(0.3f);
                     break;
                 case "kol":
                     // Kola gelen darbe dönüşe bir adım ekler (kol hasar almaz)
-                    if (objects.TryGetValue(Key(f.X, f.Y), out var arm) && arm != null) arm.Flash(lib.hazardWeld);
+                    if (objects.TryGetValue(Key(f.X, f.Y), out var arm) && arm != null) arm.Flash(EventInk(after, lib.hazardWeld));
                     Sfx.Play(Cue.EvArmClank, 1, pan);
-                    StartCoroutine(Popup(at, Loc.T("KOL SARSILDI"), graphiteColor, delay, lib.hazardWeld));
+                    StartCoroutine(Popup(at, Loc.T("KOL SARSILDI"), graphiteColor, delay, EventInk(after, lib.hazardWeld)));
                     yield return Wait(0.25f);
                     break;
                 case "faz":
@@ -2907,8 +3077,8 @@ namespace Corrigible.Game.Raid
                 case "oluk":
                     // §B.9 döküm oluğu: oluktaki birim yandı
                     Sfx.Play(Cue.EvWeldArc, 0.8f, pan);
-                    StartCoroutine(Burst(at, lib.hazardMelt, 1.1f, 0.3f));
-                    StartCoroutine(Popup(at, Loc.T("DÖKÜM"), lib.threat, delay, lib.hazardMelt));
+                    StartCoroutine(Burst(at, EventInk(after, lib.hazardMelt), 1.1f, 0.3f));
+                    StartCoroutine(Popup(at, Loc.T("DÖKÜM"), lib.threat, delay, EventInk(after, lib.hazardMelt)));
                     yield return Wait(0.25f);
                     break;
                 case "varil_fitil":
@@ -2920,7 +3090,7 @@ namespace Corrigible.Game.Raid
                     break;
                 case "kereste_tutus":
                     // §B.9 kereste: ateş değen yığın tutuştu; bir tur sonra yanar
-                    if (objects.TryGetValue(Key(f.X, f.Y), out var pile) && pile != null) pile.Flash(lib.hazardFlame, 0.6f);
+                    if (objects.TryGetValue(Key(f.X, f.Y), out var pile) && pile != null) pile.Flash(EventInk(after, lib.hazardFlame), 0.6f);
                     Sfx.Play(Cue.EvGasFlash, 0.6f, pan);
                     StartCoroutine(Popup(at, Loc.T("TUTUŞTU"), lib.threat, delay));
                     yield return Wait(0.3f);
@@ -2930,7 +3100,7 @@ namespace Corrigible.Game.Raid
                     // Yığın yandı: kalkar, yol açılır
                     HideHazards(Key(f.X, f.Y), "lumber", "lumber_lit");
                     Sfx.Play(Cue.EvCeilingFall, 0.6f, pan);
-                    StartCoroutine(Burst(at, lib.hazardFlame, 1.2f, 0.35f));
+                    StartCoroutine(Burst(at, EventInk(after, lib.hazardFlame), 1.2f, 0.35f));
                     StartCoroutine(Popup(at, Loc.T("YANDI"), lib.threat, delay));
                     if (objects.TryGetValue(Key(f.X, f.Y), out var burnt) && burnt != null) burnt.gameObject.SetActive(false);
                     yield return Wait(0.3f);
@@ -2942,9 +3112,9 @@ namespace Corrigible.Game.Raid
                     HideHazards(Key(f.X, f.Y), "barrel_hot");
                     HideHazards(-1, "barrel_blast");
                     Sfx.Play(Cue.EvGasFlash, 1, pan);
-                    StartCoroutine(Burst(at, lib.hazardFlame, 1.4f, 0.35f));
+                    StartCoroutine(Burst(at, EventInk(after, lib.hazardFlame), 1.4f, 0.35f));
                     foreach (var a in Baskin.BlastArea(f.X, f.Y))
-                        if (a.X >= 0 && a.Y >= 0 && a.X < Baskin.N && a.Y < Baskin.N) StartCoroutine(Burst(W(a.X, a.Y), lib.hazardFlame, 0.9f, 0.3f));
+                        if (a.X >= 0 && a.Y >= 0 && a.X < Baskin.N && a.Y < Baskin.N) StartCoroutine(Burst(W(a.X, a.Y), EventInk(after, lib.hazardFlame), 0.9f, 0.3f));
                     StartCoroutine(Popup(at, Loc.T("PATLAMA"), lib.threat, delay));
                     if (objects.TryGetValue(Key(f.X, f.Y), out var barrel) && barrel != null) barrel.gameObject.SetActive(false);
                     yield return Wait(0.35f);
@@ -2987,16 +3157,16 @@ namespace Corrigible.Game.Raid
                     // Mars finali: güneş fırtınası istasyonu döver (karesi yok): tahtanın ortasında dalga, siper dışındakiler ardından yanar
                     var mid = (W(3, 3) + W(4, 4)) * 0.5f;
                     Sfx.Play(Cue.EvPhase, 1);
-                    StartCoroutine(Burst(mid, lib.hazardStorm, 4.2f, 0.45f));
-                    StartCoroutine(Popup(mid, Loc.T("FIRTINA"), lib.threat, delay, lib.hazardStorm));
+                    StartCoroutine(Burst(mid, EventInk(after, lib.hazardStorm), 4.2f, 0.45f));
+                    StartCoroutine(Popup(mid, Loc.T("FIRTINA"), lib.threat, delay, EventInk(after, lib.hazardStorm)));
                     yield return Wait(0.35f);
                     break;
                 }
                 case "firtina_vur":
                     // Siperde durmayan birim radyasyon aldı
-                    if (units.TryGetValue(f.Unit, out var stormed) && stormed != null) stormed.Flash(lib.hazardStorm, 0.5f);
+                    if (units.TryGetValue(f.Unit, out var stormed) && stormed != null) stormed.Flash(EventInk(after, lib.hazardStorm), 0.5f);
                     Sfx.Play(Cue.EvWeldArc, 0.6f, pan);
-                    StartCoroutine(Burst(at, lib.hazardStorm, 1.1f, 0.3f));
+                    StartCoroutine(Burst(at, EventInk(after, lib.hazardStorm), 1.1f, 0.3f));
                     yield return Wait(0.12f);
                     break;
             }
@@ -3018,7 +3188,7 @@ namespace Corrigible.Game.Raid
                 for (int i = Mathf.Max(0, next); i < fx.Count && fx[i].K != "ev"; i++)
                     if (fx[i].K == "slide") slides.Add(fx[i]);
             foreach (var sl in slides) playedSlides.Add(sl);
-            StartCoroutine(Popup(W(3.5f, 3.5f), Loc.T("YALPA"), graphiteColor, delay, lib.hazardTilt));
+            StartCoroutine(Popup(W(3.5f, 3.5f), Loc.T("YALPA"), graphiteColor, delay, EventInk(null, lib.hazardTilt)));
             float scale = FastMachines ? 1 / 3.125f : 1;
             var roots = PageRoots.Where(r => r != null).ToArray();
             var saved = roots.Select(r => (r.position, r.rotation)).ToArray();

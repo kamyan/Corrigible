@@ -163,16 +163,29 @@ namespace Corrigible.Desk.Tests
         // ---------------------------------------------------------------- yerleşim
 
         /// <summary>
-        /// 2 ve 3 kart: sıra <c>rowCenterX</c> çevresinde ortalı, adım kart eni × ölçek + boşluk; kart kutuları birbiriyle ve fişle
-        /// çakışmaz; damga rafının sol kenarını (x 0,19), MASA tuşunu (x −0,36) ve tezgâhın ön kenarını (z −0,30) geçmez. Fazla kart kapalı.
+        /// 2 ve 3 kart (Ek 4 · E3 10c; tasarımın K8A karesi, kapi_kabul §3.3): iki kartta sıra <c>rowCenterX</c>'te ortalı ve grup fişi aynı
+        /// sırada kartların sağında (<c>slipX</c>, <c>slipZ</c>); üç kartta sıranın sol kenarı aynı, sıra sağa uzar, fiş öne iner
+        /// (<c>candidates.three</c>; SORU K8A-S2). Adım kart eni × ölçek + boşluk, kartların dönüşü <c>cardRot</c>. Kâğıt kutuları birbiriyle,
+        /// damga rafının izdüşümüyle (<c>admission.stampRack.localPos</c>, gövde 200 × 75,5 mm), MASA tuşuyla (Top yereli (−0,385; −0,225) ± 30 mm)
+        /// ve kalemle (<c>admission.pencil</c>, 156 mm) çakışmaz; tezgâhın kenarlarını (x ±0,41; z −0,295 … 0) geçmez. Fazla kart kapalı. Damganın
+        /// kullanılmış pozu (<c>admission.stamp.usedLocal</c>) kâğıtların ve rafın dışında.
         /// </summary>
         [Test]
-        public void Layout_TwoAndThreeCards_Centred_NoOverlap()
+        public void Layout_TwoAndThreeCards_DesignRow_NoOverlap()
         {
             float scale = CandidateGroupView.CardScale;
             Assert.That(scale, Is.InRange(0.5f, 1f), "admission.candidates.cardScale");
             var cardSize = new Vector2(CandidateCardFace.WidthMm, CandidateCardFace.HeightMm);
             var slipSize = new Vector2(CandidateGroupSlipFace.WidthMm, CandidateGroupSlipFace.HeightMm);
+            var theme = SiginakTheme.Active;
+            Assert.IsNotNull(theme, "SiginakTheme");
+            var rackAt = theme.Vector("admission.stampRack.localPos");
+            var rack = Rect.MinMaxRect(rackAt.x - 0.1f, rackAt.z - 0.0378f, rackAt.x + 0.1f, rackAt.z + 0.0377f);
+            var key = Rect.MinMaxRect(-0.385f - 0.03f, -0.225f - 0.03f, -0.385f + 0.03f, -0.225f + 0.03f);
+            var eraser = theme.Vector("admission.pencil.eraserLocal");
+            float toward = theme.NumberOf("admission.pencil.towardDeg", 21f) * Mathf.Deg2Rad;
+            var penA = new Vector2(eraser.x, eraser.z);
+            var penB = penA + new Vector2(Mathf.Sin(toward), -Mathf.Cos(toward)) * 0.1565f;
             foreach (int n in new[] { 2, 3 })
             {
                 var r = Shown(Cards(n));
@@ -188,6 +201,8 @@ namespace Corrigible.Desk.Tests
                     Near(CandidateGroupView.CardLocal(i, n), local, 1e-5f, n + " kart: kart " + i + " yeri");
                     Assert.AreEqual(scale, r.cards[i].localScale.x, 1e-6f, "kart ölçeği temadan");
                     Assert.Greater(Vector3.Dot(r.cards[i].rotation * Vector3.back, r.top.up), 0.999f, "kartın yüzü yukarı");
+                    var want = r.top.rotation * AdmissionStation.PaperRotation(Vector3.up, Vector3.forward, CandidateGroupView.CardRotDeg(i));
+                    Assert.Less(Quaternion.Angle(want, r.cards[i].rotation), 0.01f, n + " kart: kart " + i + " dönüşü cardRot");
                     sum += local.x;
                     boxes.Add(Footprint(r.top, r.cards[i], cardSize, scale));
                     Assert.AreSame(r.cards[i], r.view.PaperOf(AdmissionPaper.Candidate, i));
@@ -195,29 +210,146 @@ namespace Corrigible.Desk.Tests
                     Assert.IsFalse(r.view.CardFace(i).Overflowing, "kart " + i + " taşmaz");
                 }
                 Assert.IsNull(r.view.PaperOf(AdmissionPaper.Candidate, n), "olmayan kart");
-                Assert.AreEqual(CandidateGroupView.RowCenterX, sum / n, 1e-5f, n + " kart: sıra ortalı");
+                if (n == 2) Assert.AreEqual(CandidateGroupView.RowCenterX, sum / n, 1e-5f, "iki kart: sıra rowCenterX'te ortalı");
+                else Assert.AreEqual(CandidateGroupView.CardLocal(0, 2).x, CandidateGroupView.CardLocal(0, 3).x, 1e-6f, "üç kart: sıranın sol kenarı aynı");
                 float pitch = (CandidateCardFace.WidthMm * scale + CandidateGroupView.GapMm) / 1000f;
                 Assert.AreEqual(pitch, CandidateGroupView.CardLocal(1, n).x - CandidateGroupView.CardLocal(0, n).x, 1e-6f, "adım = kart eni + boşluk");
                 for (int i = 0; i < boxes.Count; i++)
                     for (int k = i + 1; k < boxes.Count; k++) Assert.IsFalse(boxes[i].Overlaps(boxes[k]), n + " kart: " + i + " ve " + k + " çakışıyor");
 
                 Assert.IsTrue(r.slip.gameObject.activeSelf, "grup fişi görünür");
-                Near(CandidateGroupView.SlipLocal, r.top.InverseTransformPoint(r.slip.position), 1e-5f, "fişin yeri");
+                Near(CandidateGroupView.SlipLocalFor(n), r.top.InverseTransformPoint(r.slip.position), 1e-5f, "fişin yeri");
+                if (n == 2) Near(CandidateGroupView.SlipLocal, CandidateGroupView.SlipLocalFor(2), 1e-6f, "iki kartta fiş slipX/slipZ'de");
                 Assert.AreSame(r.slip, r.view.PaperOf(AdmissionPaper.GroupSlip, 0));
                 var slipBox = Footprint(r.top, r.slip, slipSize, 1f);
                 foreach (var box in boxes)
                 {
                     Assert.IsFalse(box.Overlaps(slipBox), n + " kart: kart fişle çakışıyor");
-                    Assert.Greater(box.yMin, slipBox.yMax, "fiş kartların önünde (oyuncuya yakın)");
+                    if (n == 2) Assert.Greater(slipBox.xMin, box.xMax, "iki kart: fiş kartların sağında (aynı sırada)");
+                    else Assert.Greater(box.yMin, slipBox.yMax, "üç kart: fiş kartların önünde (oyuncuya yakın)");
                 }
                 foreach (var box in boxes.Concat(new[] { slipBox }))
                 {
-                    Assert.LessOrEqual(box.xMax, 0.19f, n + " kart: damga rafının sol kenarını geçmez");
-                    Assert.GreaterOrEqual(box.xMin, -0.36f, n + " kart: MASA tuşuna girmez");
-                    Assert.GreaterOrEqual(box.yMin, -0.30f, n + " kart: tezgâhın ön kenarından taşmaz");
+                    Assert.IsFalse(box.Overlaps(rack), n + " kart: damga rafının üstüne biner (" + box + " ↔ raf " + rack + ")");
+                    Assert.IsFalse(box.Overlaps(key), n + " kart: MASA tuşuna girer");
+                    for (int sIdx = 0; sIdx <= 20; sIdx++)
+                    {
+                        var q = Vector2.Lerp(penA, penB, sIdx / 20f);
+                        Assert.IsFalse(box.Contains(q), n + " kart: kalemin üstüne biner (" + q.ToString("F3") + ")");
+                    }
+                    Assert.GreaterOrEqual(box.xMin, -0.41f, n + " kart: tezgâhın sol kenarı");
+                    Assert.LessOrEqual(box.xMax, 0.41f, n + " kart: tezgâhın sağ kenarı");
+                    Assert.GreaterOrEqual(box.yMin, -0.295f, n + " kart: tezgâhın ön kenarından taşmaz");
                     Assert.LessOrEqual(box.yMax, 0f, n + " kart: tezgâhın menteşe kenarını geçmez");
                 }
+                // Ek 4 · E3 10 düzeltmesi (doğrulayıcının bulgusu 3): damganın 'kullanılmış' pozu (admission.stamp.usedLocal; damga gövdesi
+                // 54 × 32 mm, yaw UsedYaw) kâğıtların ve rafın izdüşümünün dışında, keçenin (x ±0,39; z −0,2675 … −0,0175) üstünde
+                var used = StampDecision.UsedLocal;
+                float usedYaw = Mathf.Abs(StampDecision.UsedYaw) * Mathf.Deg2Rad;
+                float uhx = 0.027f * Mathf.Cos(usedYaw) + 0.016f * Mathf.Sin(usedYaw), uhz = 0.027f * Mathf.Sin(usedYaw) + 0.016f * Mathf.Cos(usedYaw);
+                var usedBox = Rect.MinMaxRect(used.x - uhx, used.z - uhz, used.x + uhx, used.z + uhz);
+                foreach (var box in boxes.Concat(new[] { slipBox, rack }))
+                    Assert.IsFalse(box.Overlaps(usedBox), n + " kart: kullanılmış damga " + usedBox + " ↔ " + box);
+                Assert.IsTrue(usedBox.xMin >= -0.39f && usedBox.xMax <= 0.39f && usedBox.yMin >= -0.2675f && usedBox.yMax <= -0.0175f,
+                    n + " kart: kullanılmış damga keçenin üstünde " + usedBox);
                 Assert.AreEqual(n + " ADAY", r.view.SlipFace.Title.text);
+            }
+        }
+
+        /// <summary>Kâğıdın köşelerinin tezgâh kanadı yerelindeki XZ noktaları (döndürülmüş dikdörtgen, çevre sırasıyla).</summary>
+        static Vector2[] Corners2(Transform top, Transform paper, Vector2 sizeMm, float scale)
+        {
+            var c = new Vector2[4];
+            int k = 0;
+            foreach (var (sx, sy) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) })
+            {
+                var local = top.InverseTransformPoint(paper.position + paper.rotation * new Vector3(sx * sizeMm.x / 2000f * scale, sy * sizeMm.y / 2000f * scale, 0f));
+                c[k++] = new Vector2(local.x, local.z);
+            }
+            return c;
+        }
+
+        /// <summary>İki dışbükey dörtgen (XZ) kesişiyor mu (ayırma ekseni).</summary>
+        static bool Overlaps(Vector2[] a, Vector2[] b)
+        {
+            foreach (var poly in new[] { a, b })
+                for (int i = 0; i < poly.Length; i++)
+                {
+                    var e = poly[(i + 1) % poly.Length] - poly[i];
+                    var axis = new Vector2(-e.y, e.x);
+                    float aMin = float.MaxValue, aMax = float.MinValue, bMin = float.MaxValue, bMax = float.MinValue;
+                    foreach (var p in a) { float d = Vector2.Dot(p, axis); aMin = Mathf.Min(aMin, d); aMax = Mathf.Max(aMax, d); }
+                    foreach (var p in b) { float d = Vector2.Dot(p, axis); bMin = Mathf.Min(bMin, d); bMax = Mathf.Max(bMax, d); }
+                    if (aMax < bMin || bMax < aMin) return false;
+                }
+            return true;
+        }
+
+        /// <summary>
+        /// Ek 4 · E3 12ab (adım 10'un devri): kullanılmış damga keçeye oturur (<c>admission.stamp.usedLocal</c> y 0,003: damganın kökü lastik yüzün
+        /// ortası, keçe Top yerelinde 0,003) ve basış → kullanılmış poz yolu (<see cref="StampDecision.UsedPathPoint"/>, kavis
+        /// <c>admission.stamp.arcMm</c>) iki ve üç kartta, KABUL'de her kartın iz merkezinden, GERİ ÇEVİR'de fişten başlayarak: damganın 54 × 32 mm'lik
+        /// tabanı komşu kâğıtların ≥ 0,5 mm üstünden geçer, kendi kâğıdının altına ve keçenin altına inmez, damga rafının izdüşümüne (gövde
+        /// 200 × 75,5 mm; içinde öbür damga ayakta) hiç girmez. Yolun sonu kullanılmış poz. Katlanışta damga raf ve araçlarla birlikte anında gizlenip
+        /// rafına döner (<c>AdmissionStation.StartFold</c>; hareketli yol yok).
+        /// </summary>
+        [Test]
+        public void UsedStamp_PathClearsPapersAndRack()
+        {
+            var theme = SiginakTheme.Active;
+            Assert.IsNotNull(theme, "SiginakTheme");
+            const float FeltY = 0.003f, PaperClearM = 0.0005f;
+            var used = StampDecision.UsedLocal;
+            Assert.AreEqual(FeltY, used.y, 1e-5f, "kullanılmış damga keçeye oturur (Top yereli y 0,003)");
+            Assert.Greater(StampDecision.UsedArcMm, 0f, "yolun kavisi tokendan (admission.stamp.arcMm)");
+            var usedRot = Quaternion.Euler(0f, StampDecision.UsedYaw, 0f);
+            var rackAt = theme.Vector("admission.stampRack.localPos");
+            var rack = new[] { new Vector2(rackAt.x - 0.1f, rackAt.z - 0.0378f), new Vector2(rackAt.x + 0.1f, rackAt.z - 0.0378f),
+                new Vector2(rackAt.x + 0.1f, rackAt.z + 0.0377f), new Vector2(rackAt.x - 0.1f, rackAt.z + 0.0377f) };
+            var cardSize = new Vector2(CandidateCardFace.WidthMm, CandidateCardFace.HeightMm);
+            var slipSize = new Vector2(CandidateGroupSlipFace.WidthMm, CandidateGroupSlipFace.HeightMm);
+            foreach (int n in new[] { 2, 3 })
+            {
+                var r = Shown(Cards(n));
+                var papers = new List<Vector2[]>();
+                for (int i = 0; i < n; i++) papers.Add(Corners2(r.top, r.cards[i], cardSize, CandidateGroupView.CardScale));
+                papers.Add(Corners2(r.top, r.slip, slipSize, 1f));
+                for (int target = 0; target <= n; target++)
+                {
+                    bool slip = target == n;
+                    var choice = slip ? StampChoice.Reject : StampChoice.Admit;
+                    var paper = slip ? r.slip : r.cards[target];
+                    string tag = n + " kart, " + (slip ? "GERİ ÇEVİR fişte" : "KABUL kart " + target);
+                    Assert.IsTrue(r.view.AcceptStamp(choice, paper.position), tag + ": hedef kabul edilir");
+                    var press = r.view.StampPose(choice);
+                    var from = r.top.InverseTransformPoint(press.position);
+                    var fromRot = Quaternion.Inverse(r.top.rotation) * press.rotation;
+                    float minPaper = float.MaxValue;
+                    for (int s = 0; s <= 200; s++)
+                    {
+                        float e = s / 200f;
+                        var pos = StampDecision.UsedPathPoint(from, used, Vector3.up, e);
+                        var rot = Quaternion.SlerpUnclamped(fromRot, usedRot, e);
+                        var foot = new Vector2[4];
+                        int k = 0;
+                        foreach (var (sx, sz) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) })
+                        {
+                            var q = pos + rot * new Vector3(sx * 0.027f, 0f, sz * 0.016f);
+                            foot[k++] = new Vector2(q.x, q.z);
+                        }
+                        Assert.GreaterOrEqual(pos.y, FeltY - 1e-5f, tag + ": e " + e.ToString("0.000") + " keçenin altına iner");
+                        Assert.IsFalse(Overlaps(foot, rack), tag + ": e " + e.ToString("0.000") + " damga rafının izdüşümüne girer (" + pos.ToString("F4") + ")");
+                        for (int p = 0; p < papers.Count; p++)
+                        {
+                            if (!Overlaps(foot, papers[p])) continue;
+                            if (p == target) { Assert.GreaterOrEqual(pos.y, CandidateGroupView.SurfaceY - 1e-4f, tag + ": kendi kâğıdının altına iner"); continue; }
+                            minPaper = Mathf.Min(minPaper, pos.y - CandidateGroupView.SurfaceY);
+                            Assert.GreaterOrEqual(pos.y, CandidateGroupView.SurfaceY + PaperClearM, tag + ": e " + e.ToString("0.000") + " kâğıt " + p + "'nin içinden geçer (" + pos.ToString("F4") + ")");
+                        }
+                    }
+                    Near(used, StampDecision.UsedPathPoint(from, used, Vector3.up, 1f), 1e-6f, tag + ": yolun sonu kullanılmış poz");
+                    TestContext.Out.WriteLine(tag + ": komşu kâğıtlardan en az " + (minPaper == float.MaxValue ? "—" : (minPaper * 1000f).ToString("0.0") + " mm") + " yukarıda");
+                }
             }
         }
 
@@ -441,8 +573,9 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Karar dizisi: <c>Stow</c> görünen bütün kâğıtları o anki pozundan evrak çekmecesine kaldırır (<c>DocDrop</c> bir kez, çarpıştırıcılar
-        /// kapalı, damga ve tık yok), süre sonunda kâğıtlar çekmece pozunda üst üste; <c>HideAll</c> gizler ve veriyi, hedefi sıfırlar.
+        /// Karar dizisi: <c>Stow</c> görünen bütün kâğıtları o anki pozundan kaldırma çerçevesine (<c>StowLocal</c>; oyunda pirinç ağız, burada sahte çekmece) kaldırır (<c>DocDrop</c> bir kez, çarpıştırıcılar
+        /// kapalı, damga ve tık yok), süre sonunda kâğıtlar çekmece pozunda üst üste (Ek 4 · E3 10b düzeltmesinden beri giriş noktası varsa
+        /// ağza girince gizli); <c>HideAll</c> gizler ve veriyi, hedefi sıfırlar.
         /// </summary>
         [Test]
         public void Stow_ThenHide()
@@ -466,14 +599,17 @@ namespace Corrigible.Desk.Tests
             Assert.Greater((mid - start).magnitude, 0.01f, "yolda");
             r.Advance(0.15f);
             Assert.IsFalse(r.view.Moving);
+            // Ek 4 · E3 10b düzeltmesi: giriş noktası varsa (lipAt > 0) kâğıtlar ağza girince gizlenir; yoksa (1.4) çekmece kapanana dek görünür
+            bool mouth = CandidateGroupView.LipAt > 0f;
             for (int i = 0; i < 3; i++)
             {
-                var expected = r.drawer.TransformPoint(AdmissionStation.DocInDrawerLocal + new Vector3(0f, CandidateGroupView.StowStepM * (i + 1), 0f));
+                var expected = r.drawer.TransformPoint(CandidateGroupView.StowLocal + new Vector3(0f, CandidateGroupView.StowStepM * (i + 1), 0f));
                 Near(expected, r.cards[i].position, 1e-4f, "kart " + i + " çekmece pozunda");
-                Assert.IsTrue(r.cards[i].gameObject.activeSelf, "çekmece kapanana dek görünür");
+                Assert.AreEqual(!mouth, r.cards[i].gameObject.activeSelf, mouth ? "ağza giren kart gizli" : "çekmece kapanana dek görünür");
             }
-            Near(r.drawer.TransformPoint(AdmissionStation.DocInDrawerLocal + new Vector3(0f, CandidateGroupView.StowStepM * (CandidateGroupView.MaxCards + 1), 0f)),
+            Near(r.drawer.TransformPoint(CandidateGroupView.StowLocal + new Vector3(0f, CandidateGroupView.StowStepM * (CandidateGroupView.MaxCards + 1), 0f)),
                 r.slip.position, 1e-4f, "fiş çekmece pozunda, en üstte");
+            Assert.AreEqual(!mouth, r.slip.gameObject.activeSelf, mouth ? "ağza giren fiş gizli" : "çekmece kapanana dek görünür");
             Assert.AreEqual(g.Cards[0].Id, r.view.StampCandidateId, "hedef karar bitene dek durur");
 
             r.view.HideAll();
@@ -487,6 +623,64 @@ namespace Corrigible.Desk.Tests
             r.view.Bind(Cards(2), false);
             Near(CandidateGroupView.CardLocal(0, 2), r.top.InverseTransformPoint(r.cards[0].position), 1e-5f, "yeni grup tezgâhta");
             Assert.IsTrue(r.CardHit(0).enabled);
+            Assert.IsTrue(r.cards[0].gameObject.activeSelf && r.cards[1].gameObject.activeSelf && r.slip.gameObject.activeSelf, "yeni grubun kâğıtları görünür");
+        }
+
+        /// <summary>
+        /// Ek 4 · E3 10b düzeltmesi (doğrulayıcının bulgusu 1): sahnenin ölçüleriyle (Top istasyonun (0; 0; −0,085)'inde, kaldırma çerçevesi
+        /// pirinç ağız çapası <c>admission.mouth.local</c>'da) kâğıtlar ağza giden yolda keçenin altına inmez: görünen her karede kâğıt Top yerelinde
+        /// dinlenme yüksekliğinde ya da üstündedir (<see cref="CandidateGroupView.SurfaceY"/>) ve ağza yaklaşır; giriş noktasına (<c>lipLocal</c>,
+        /// <c>lipAt</c>) gelince kâğıtların hepsi aynı karede gizlenir (yarım görünen grup yok), dizi sonuna dek gizli kalır ve yol ağzın içinde
+        /// (<c>stowLocal</c>) biter. İki ve üç kartlı grup.
+        /// </summary>
+        [Test]
+        public void Stow_StaysOnFeltUntilMouth_ThenHidden()
+        {
+            Assert.Greater(CandidateGroupView.LipAt, 0f, "admission.mouth.lipAt");
+            var mouthLocal = SiginakTheme.Active.Vector("admission.mouth.local");
+            foreach (int n in new[] { 2, 3 })
+            {
+                var r = Shown(Cards(n));
+                r.top.localPosition = new Vector3(0f, 0f, -0.085f);
+                r.drawer.localPosition = mouthLocal;
+                r.drawer.localRotation = Quaternion.identity;
+                r.Advance(Dt);
+                var papers = r.cards.Take(n).Concat(new[] { r.slip }).ToArray();
+                int[] stack = Enumerable.Range(0, n).Concat(new[] { CandidateGroupView.MaxCards }).ToArray();
+                var lip = stack.Select(i => r.drawer.TransformPoint(CandidateGroupView.LipLocal + new Vector3(0f, CandidateGroupView.StowStepM * (i + 1), 0f))).ToArray();
+                var rest = papers.Select(p => p.position).ToArray();
+                var last = (Vector3[])rest.Clone();
+                r.view.Stow(0.2f);
+                bool hidden = false;
+                int visibleFrames = 0;
+                for (float t = 0f; t < 0.26f; t += Dt)
+                {
+                    r.view.Advance(Dt);
+                    int active = papers.Count(p => p.gameObject.activeSelf);
+                    Assert.IsTrue(active == 0 || active == papers.Length, n + " kart: kâğıtlar ağza birlikte girer (t " + t.ToString("0.000") + ")");
+                    if (active == 0) { hidden = true; continue; }
+                    Assert.IsFalse(hidden, n + " kart: ağza giren kâğıt yeniden görünmez");
+                    visibleFrames++;
+                    for (int k = 0; k < papers.Length; k++)
+                    {
+                        float h = r.top.InverseTransformPoint(papers[k].position).y;
+                        Assert.GreaterOrEqual(h, CandidateGroupView.SurfaceY - 1e-5f, n + " kart: kâğıt " + k + " keçenin altına inmez (t " + t.ToString("0.000") + ")");
+                        Assert.LessOrEqual(Vector3.Distance(papers[k].position, lip[k]), Vector3.Distance(last[k], lip[k]) + 1e-5f, "kâğıt " + k + " ağza yaklaşır");
+                        last[k] = papers[k].position;
+                    }
+                }
+                Assert.IsTrue(hidden, n + " kart: kâğıtlar ağza girdi");
+                Assert.Greater(visibleFrames, 10, "kayış görünür");
+                Assert.IsFalse(r.view.Moving);
+                for (int k = 0; k < papers.Length; k++)
+                {
+                    Assert.Less(Vector3.Distance(last[k], lip[k]), 0.02f, n + " kart: kâğıt " + k + " son görünen karede giriş noktasının 2 cm içinde");
+                    Assert.Greater(Vector3.Distance(rest[k], lip[k]), 0.05f, "kâğıt " + k + " tezgâhın üstünden kayar");
+                    Near(r.drawer.TransformPoint(CandidateGroupView.StowLocal + new Vector3(0f, CandidateGroupView.StowStepM * (stack[k] + 1), 0f)), papers[k].position, 1e-4f,
+                        n + " kart: kâğıt " + k + " ağzın içinde");
+                    Assert.IsFalse(papers[k].gameObject.activeSelf, "dizi sonuna dek gizli");
+                }
+            }
         }
     }
 }

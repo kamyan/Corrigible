@@ -58,6 +58,30 @@ namespace Corrigible.Desk
         /// kapalıyken ve bilinmeyen paftada boş.
         /// </summary>
         public readonly List<int> OpenEdges = new List<int>();
+        /// <summary>Rev6 3.11 (S31): bilinen paftada lejant (öncelik sırasıyla, en çok FacilityPlanBuilder.LegendMax); bilinmeyende boş.</summary>
+        public readonly List<PlanLegendEntry> Legend = new List<PlanLegendEntry>();
+        /// <summary>Rev6 3.11 (S31): planın bilinip bilinmediği ("plan biliniyor" / "dinleme bekleniyor"); kim, hangi vardiya yazılmaz.</summary>
+        public string Status;
+        /// <summary>
+        /// Ek 4 · E3 4e (cevap Q13 (b), kls.js paftaPlan): harfli kutu nesnelerinin harfi, nesnenin var olan çevrilmiş adının ilk harfi
+        /// (iki nesnenin harfi çakışırsa ilk iki harf). Hedef, kopya, soğutma, sivil ve donanım (pano, anten); öbür nesneler işaretiyle.
+        /// </summary>
+        public readonly Dictionary<PlanItem, string> ItemLetters = new Dictionary<PlanItem, string>();
+    }
+
+    /// <summary>
+    /// Rev6 3.11 (S31): paftanın lejant satırı: çizimdeki işaretin küçük örneği ve adı (çevrilmiş). Nesne (Item), zemin (kablo,
+    /// kepenk) ya da menfez. Kişi, vardiya ve YZ satırı yoktur (S31 cevabı).
+    /// </summary>
+    public sealed class PlanLegendEntry
+    {
+        public PlanItem Item;
+        /// <summary>Ek 4 · E3 4e (Q13 (b)): harfli nesnenin harfi (lejant "harf + ad"); işaretli satırda boş.</summary>
+        public string Letter;
+        /// <summary>Zemin işareti (Cable, Shutter); nesne satırında Floor.</summary>
+        public PlanGround Ground;
+        public bool Vent;
+        public string Word;
     }
 
     /// <summary>Karenin zemini: boş zemin, duvar, kablo kanalı, ağır kepenk.</summary>

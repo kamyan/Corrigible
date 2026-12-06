@@ -34,6 +34,7 @@ Ayrıntılar `Docs/` altında; burada bağlam, değişmez kurallar ve en sık ku
 | `Docs/UI_Rev6/BRIEF_rev6.md` | Claude Design brifi (24 Kasım 2026): menü, komuta odası ve baskın tahtasının bugünkü hâli, istenen tasarım, kısıtlar; ekleri `ekler/` |
 | `Docs/UI_Rev6/BRIEF_rev6_ek1_baskin_yerleri.md` | Brifin Ek 1'i (27 Kasım 2026): on üç baskın yeri ve kuralları (B.9), son şalterin finale bağlanması ve Mars finali; kesin olanlar ve ÖNERİ'ler ayrı |
 | `Docs/UI_Rev6/BRIEF_rev6_ek3_son_hal.md` | Brifin Ek 3'ü (28 Kasım 2026, Claude Design prompt'u): on iki yerin, Mars'ın (yer, kural, İtki dronu, final) ve son şalterin uygulanmış son hâli; Ek 1'in ÖNERİ'lerinin yerine geçer |
+| `Docs/UI_Rev6/uygulama_ek4/` | Ek 4 "tasarımın aynısı" (29 Kasım 2026'dan): Claude Design paketi `SonSalter_Rev6_Ek4/` (PROMPT_rev6_ek4.md, hedef kareler, çapalar), Unity kareleri `unity/`, aşama planları, günlükleri ve raporları `raporlar/<aşama>/` (E0, E1, E2 ve E3 bitti; E4 sırada) |
 | `Docs/UI_Siginak_Rev3/IMPLEMENTATION_MAP.md` | Revizyon 3 (model paketi, token 1.3): güncel eşleme, kararlar, açık sorular, aşama sonuçları ve günlük |
 | `Docs/UI_Siginak_Rev3/A10_DOGRULAMA.md` | Aşama 10 kanıtı: dil ve punto ölçümleri, gölge atlası ve kare süresi, T1 temizliği |
 | `Docs/UI_Siginak_Rev3/IMPLEMENTATION_MAP_A9.md` | Haritanın Aşama 9 sonundaki tam metni (son hâl sadeleşmeden önceki kopya) |
@@ -55,7 +56,7 @@ Ayrıntılar `Docs/` altında; burada bağlam, değişmez kurallar ve en sık ku
    Simülasyon hiçbir kararı metne göre vermez.
 4. **Simülasyonu yalnızca komutlar değiştirir.** Oyuncu eylemleri `LiberationDeskView` → `GameController` →
    `Simulation` public metotları (`StartLiberationRaid`, `ResolveRaid`, `SelectLiberationRegion`, `ShelterUpgrade`,
-   `ShelterAssign`) üzerinden gider; vardiya `GameController.AdvanceShift` → `Simulation.Step` ile biter (kartlı oyunda pano komutları `GameController.ExecuteBoardCommand`, vardiya `PrintBoardShift` → `FileBoardShift`;
+   `ShelterAssign`; panoda `AssignResident`, `DevelopResident` (kayıt 24, `board_develop`) …) üzerinden gider; vardiya `GameController.AdvanceShift` → `Simulation.Step` ile biter (kartlı oyunda pano komutları `GameController.ExecuteBoardCommand`, vardiya `PrintBoardShift` → `FileBoardShift`;
    kapı, olay ve son: `ChooseCandidate`, `PassCandidates`, `DecideShelterEvent`, `PullLastSwitch`; tesis baskınında
    biten her oda: `AdvanceRaidRoom` (Katar'ın AYIR'ı ayrı komut değil, oda raporunun `Decouple`'ı); tesisin sunucu ödülü: `ExecuteBoardCommand(s => s.ChooseServerReward(…))`, kayıtta
    `server_reward`; kuşatmanın kararı: `GameController.DefendSector`/`YieldSector` → `Simulation.DefendSector`/`YieldSector`, kayıtta

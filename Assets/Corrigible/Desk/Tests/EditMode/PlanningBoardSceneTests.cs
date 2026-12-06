@@ -36,38 +36,54 @@ namespace Corrigible.Desk.Tests
         /// <summary>PLAN §3.6 (D3) sabit plakaları: yuva, token anahtarı (board.plates.*), font, em mm, renk.</summary>
         static readonly (string slot, string key, DeskFont font, float em, string colour)[] StaticPlates =
         {
-            ("TXT_P_tek", "tek", DeskFont.CpBold, 12f, "#1C150E"),
-            ("TXT_P_emp", "emp", DeskFont.CpBold, 10.6f, "#1C150E"),
-            ("TXT_P_ana", "ana", DeskFont.CpBold, 12f, "#1C150E"),
-            ("TXT_P_uret", "uret", DeskFont.CpBold, 12f, "#1C150E"),
-            ("TXT_P_mutf", "mutf", DeskFont.CpBold, 12f, "#1C150E"),
-            ("TXT_P_egit", "egit", DeskFont.CpBold, 12f, "#1C150E"),
-            // Tesis aşama 5: GÖZETİM plakası (sahnede kapalı kaydedilir; görünüm çalışma anında açar, tek kipte hep açık)
-            ("TXT_P_gozet", "gozet", DeskFont.CpBold, 12f, "#1C150E"),
-            ("TXT_P_bosta", "bosta", DeskFont.CpBold, 12f, "#1C150E"),
-            ("TXT_P_order", "order", DeskFont.CpBold, 12f, "#1C150E"),
-            ("TXT_P_dosya", "dosya", DeskFont.CpBold, 12f, "#1C150E"),
-            ("TXT_P_ham", "ham", DeskFont.CpBold, 10.86f, "#1C150E"),
-            ("TXT_P_kit", "kit", DeskFont.CpBold, 10.86f, "#1C150E"),
-            ("TXT_Back", "back", DeskFont.CpBold, 11.71f, "#1E1B16"),
-            ("TXT_FlapA", "flapA", DeskFont.CpBold, 12.29f, "#1E1B16"),
-            ("TXT_FlapB", "flapB", DeskFont.CpBold, 12.29f, "#F2E9CC"),
-            ("TXT_Title", "title", DeskFont.StencilExtraBold, 20f, "#D9D2BF"),
-            ("TXT_FieldBand", "field", DeskFont.CpBold, 6.57f, "#E8D9B0"),
-            ("TXT_P_hurda", "hurda", DeskFont.StencilExtraBold, 18.6f, "#2A2B27"),
+            // Ek 4 · E3 11.4 (tasarım K4, board.k4.fieldBand/prodBand): uzman bantları zeytin, yazı açık; üretim bantları krem, yazı koyu; em 15 mm
+            ("TXT_P_tek", "tek", DeskFont.CpBold, 15f, "#E0DAC6"),
+            ("TXT_P_emp", "emp", DeskFont.CpBold, 15f, "#E0DAC6"),
+            ("TXT_P_ana", "ana", DeskFont.CpBold, 15f, "#E0DAC6"),
+            ("TXT_P_uret", "uret", DeskFont.CpBold, 15f, "#3C2E14"),
+            ("TXT_P_mutf", "mutf", DeskFont.CpBold, 15f, "#3C2E14"),
+            // Tesis aşama 5: GÖZETİM plakası (sahnede kapalı kaydedilir; görünüm çalışma anında açar, tek kipte hep açık). E3 11.6: mavi, em 15.
+            // BOŞTA bandı E3 11.6'dan beri dinamik ("BOŞTA — {0} kişi"; DynamicPlates)
+            ("TXT_P_gozet", "gozet", DeskFont.CpBold, 15f, "#6F8EC4"),
+            // Ek 4 · E3 11b (board.k4.order/folder/depot/develop): formun başlığı (k4b CP 700 19 px), dosya kâğıdının başlığı, krem DEPO bantları,
+            // KARAKTER GELİŞTİRME bandı (k4b CP 700 17 px)
+            ("TXT_P_order", "order", DeskFont.CpBold, 16.8f, "#33302B"),
+            ("TXT_P_dosya", "dosya", DeskFont.CpBold, 15f, "#2D1F05"),
+            ("TXT_P_ham", "ham", DeskFont.CpBold, 14.1f, "#3D3016"),
+            ("TXT_P_kit", "kit", DeskFont.CpBold, 14.1f, "#3D3016"),
+            ("TXT_P_gelis", "gelis", DeskFont.CpBold, 15f, "#33302B"),
+            // Ek 4 · E3 11.3 (board.k4.back/flap/title, board.colors.flapLocked): siyah emaye levha, metal kapak, kâğıt başlık
+            ("TXT_Back", "back", DeskFont.CpBold, 19.4f, "#A8A59C"),
+            ("TXT_FlapA", "flapA", DeskFont.CpBold, 18.6f, "#070500"),
+            ("TXT_FlapB", "flapB", DeskFont.CpBold, 18.6f, "#FFB060"),
+            ("TXT_Title", "title", DeskFont.CpBold, 23f, "#4E432F"),
+            // E3 11.4: SAHA bandı em 12,4 (K4'te 14 px), board.k4.saha
+            ("TXT_FieldBand", "field", DeskFont.CpBold, 12.4f, "#EFE6CF"),
+            // Ek 4 · E3 11.11: cephane kutusunun ön yüzünde krem şablon (board.k4.hurda.stencil: büyük harf 34 mm → em 42,5 mm)
+            ("TXT_P_hurda", "hurda", DeskFont.StencilExtraBold, 42.5f, "#D6D0B9"),
             ("TXT_LockTag", "lockTag[0]", DeskFont.KalamBold, 7.14f, "#1A2F5A"),
         };
 
         /// <summary>Dinamik yuvalar (görünüm yazar; DeskLocText yok).</summary>
         static readonly (string slot, DeskFont font, float em, string colour)[] DynamicPlates =
         {
-            ("TXT_Header", DeskFont.KalamBold, 15f, "#EDEBE2"),
-            ("TXT_Count_0", DeskFont.CpBold, 9.43f, "#1C150E"), ("TXT_Count_1", DeskFont.CpBold, 9.43f, "#1C150E"),
-            ("TXT_Count_2", DeskFont.CpBold, 9.43f, "#1C150E"), ("TXT_Count_3", DeskFont.CpBold, 9.43f, "#1C150E"),
-            ("TXT_Count_4", DeskFont.CpBold, 9.43f, "#1C150E"), ("TXT_Count_5", DeskFont.CpBold, 9.43f, "#1C150E"),
+            // Ek 4 · E3 11.3: bakalit sürüm şeridi (board.k4.slate.text); 11.6: BOŞTA bandı (board.k4.bosta.text)
+            ("TXT_Header", DeskFont.CpBold, 19.4f, "#DCD2BD"),
+            ("TXT_P_bosta", DeskFont.CpBold, 15f, "#3A3631"),
         };
 
-        static readonly string[] HiddenSlots = { "TXT_S_tek", "TXT_S_emp", "TXT_S_ana", "TXT_S_uret", "TXT_S_mutf", "TXT_S_egit", "TXT_Topics" };
+        /// <summary>
+        /// Ek 4 · E3 11.9: eski kit sayaçları (kayıt 24: beş yığın; TXT_Count_5 silindi) kapalı kaydedilir: yığının sayısı kit kartının yüzünde
+        /// (ItemDepotFace). StoreView onları boş yazar; okunurluk taraması kapalı yazıyı da ölçtüğü için em 12,4 mm.
+        /// </summary>
+        static readonly (string slot, DeskFont font, float em, string colour)[] HiddenCounters =
+        {
+            ("TXT_Count_0", DeskFont.CpBold, 12.4f, "#1C150E"), ("TXT_Count_1", DeskFont.CpBold, 12.4f, "#1C150E"),
+            ("TXT_Count_2", DeskFont.CpBold, 12.4f, "#1C150E"), ("TXT_Count_3", DeskFont.CpBold, 12.4f, "#1C150E"),
+            ("TXT_Count_4", DeskFont.CpBold, 12.4f, "#1C150E"),
+        };
+
+        static readonly string[] HiddenSlots = { "TXT_S_tek", "TXT_S_emp", "TXT_S_ana", "TXT_S_uret", "TXT_S_mutf" };
 
         /// <summary>Her bileşenin dolu olması gereken alanları (tek seferlik bağlayıcı yazar; R3 yeniden içe aktarma bekçisi).</summary>
         static readonly (Type type, string[] fields)[] Required =
@@ -78,12 +94,18 @@ namespace Corrigible.Desk.Tests
                 // Revizyon 3 · Aşama 5 (PLAN §2.3 #8)
                 "recipePrefab", "book", "boardFace",
                 // Tesis aşama 5: GÖZETİM cebinin plakası, bandı ve şeritleri
-                "watchParts", "deckTray" }),
+                "watchParts", "deckTray",
+                // Rev6 A3 · K4 (S25): KARAKTER GELİŞTİRME bandı; Ek 4 · E3 11a: üst sıranın dinamik süsleri
+                "developBand", "topRow" }),
+            (typeof(BoardTopRowView), new[] { "bostaLabel", "sheetTitle", "sheetLine", "kitLetters", "armorLetters", "aidLetters", "ghosts", "ghostNames" }),
             (typeof(BoardDragController), new[] { "view", "modelRoot", "rig", "board", "marks", "hurda", "hoverTag" }),
             (typeof(BoardMarks), new[] { "root", "modelRoot", "glowPrefab", "focusPrefab", "dimPrefab", "smudge" }),
             (typeof(HurdaBin), new[] { "lid", "front", "slot", "focusFrame" }),
             (typeof(StoreView), new[] { "counts", "newTag" }),
-            (typeof(WorkOrderView), new[] { "numberText", "recipeText", "stampText", "stampFrame", "recipeHome", "dropHintText" }),
+            (typeof(WorkOrderView), new[] { "numberText", "recipeText", "stampText", "stampFrame", "recipeHome", "dropHintText",
+                // Rev6 A3 · K4: dört girdi yuvası, çıktı kutusu, EKSİK damgası, "← defterden" notu
+                "slotFrames", "slotKinds", "slotHints", "outputFrame", "outputName", "outputLine", "missingFrame", "missingStamp", "bookNote" }),
+            (typeof(DevelopmentBandView), new[] { "hint", "slots" }),
             // Aşama 5 (R18a, R18d): defter (dört RecipeBookPage ayrı denetlenir: sahnede dört tane) ve YENİ etiketi
             (typeof(RecipeBookView), new[] { "root", "frame", "cover", "leaf", "pageLeft", "pageRight", "leafFront", "leafBack", "closedHit", "hitLeft", "hitRight" }),
             (typeof(NewItemTag), new[] { "background", "word", "group" }),
@@ -95,6 +117,10 @@ namespace Corrigible.Desk.Tests
             (typeof(LostEnvelopeView), new[] { "cover", "frame", "body", "coverText", "hit", "hoverTag", "page", "pageTitle", "rowTemplate" }),
             (typeof(PlanningBoardPresenter), new[] { "board3D", "drag", "backSign", "hurdaFront", "admission" }),
         };
+
+        /// <summary>Rev6 A3 · K4: iki KARAKTER GELİŞTİRME yuvasının zorunlu alanları (sahnede iki tane; Required tek bileşen bekler).</summary>
+        static readonly string[] DevelopmentSlotFields =
+            { "title", "sub", "who", "valueFrom", "valueTo", "shiftWord", "remain", "note", "emptyHint", "emptyFrame", "boxes", "fills", "ticks" };
 
         [OneTimeSetUp]
         public void OpenSavedScene()
@@ -151,7 +177,11 @@ namespace Corrigible.Desk.Tests
                 Assert.AreSame(admission, Reference<SiginakAdmission>(owner, "admission"), owner.GetType().Name + ".admission");
         }
 
-        /// <summary>Pano eski sığınak dolabının yerinde; görünen pano kullanıcının mantar panosu (SM_Board), baskı alanı onun yüzünde; K4 kamerası modelin Cam_K4 çapası, FOV 41° (D1).</summary>
+        /// <summary>
+        /// Pano sol duvarda (Ek 4 · E2 1a: kök board.place.pos / yawDeg, K1 kadrajının dışında; eskiden sığınak dolabının yerindeydi); görünen
+        /// pano kullanıcının mantar panosu (SM_Board), baskı alanı onun yüzünde; K4 kamerası modelin
+        /// Cam_K4 çapası, FOV 41° (D1). Rev6 A3 · K4 (S73): iç alan 1430 × 820 mm; SM_Board genişlik ve yükseklikte ×1,24.
+        /// </summary>
         [Test]
         public void SavedScene_SmallerBoardOccupiesOldShelterAreaAndPreservesSettingsCabinet()
         {
@@ -162,8 +192,24 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(room.Find("Shelter controller"), "T1a: maket denetçisi silindi");
             Assert.IsEmpty(roots.SelectMany(r => r.GetComponentsInChildren<SiginakShelter>(true)), "T1a: sahnede SiginakShelter yok");
             Assert.IsTrue(One<SiginakTutorial>().enabled, "Kartlı başlangıç rehberi sahnede etkin");
-            Assert.Less(Vector3.Distance(presenter.transform.position, oldShelfPosition), .35f,
-                "Pano eski sığınak dolabının alanında olmalı; duvarı aşmamak için küçük poz düzeltmesi yapılabilir.");
+            // Ek 4 · E2 adım 1a (K7): pano eski raf alanından (oldShelfPosition) sol duvara taşındı; kök token board.place.pos / yawDeg'de
+            // (±1 mm, ±0,1°), K1'de bütün parça ve çarpıştırıcı köşeleri kadrajın solunda (u < −8 px)
+            var theme = SiginakTheme.Active;
+            Assert.IsNotNull(theme, "SiginakTheme");
+            Assert.Less(Vector3.Distance(presenter.transform.position, theme.Vector("board.place.pos")), 0.001f,
+                "pano kökü board.place.pos: " + presenter.transform.position.ToString("F4"));
+            Assert.AreEqual(0f, Mathf.DeltaAngle(presenter.transform.eulerAngles.y, theme.NumberOf("board.place.yawDeg", float.NaN)), 0.1f, "pano yaw'ı board.place.yawDeg");
+            Assert.Greater(Vector3.Distance(presenter.transform.position, oldShelfPosition), .35f, "pano eski raf alanında değil (sol duvar)");
+            var k1Cam = Rev6K1Camera.Make(One<SiginakCameraRig>());
+            Assert.IsNotNull(k1Cam, "K1 yuvası");
+            try
+            {
+                var screen = BoardCorners(presenter.transform).Select(c => (c.name, p: Rev6K1Camera.ToScreen(k1Cam, c.p))).ToList();
+                Assert.Greater(screen.Count, 8, "panonun parça köşeleri");
+                var right = screen.Where(s => s.p.z > 0).OrderByDescending(s => s.p.x).FirstOrDefault();
+                Assert.IsTrue(right.name == null || right.p.x < -8f, "K1'de pano kadraj dışında: en sağ köşe " + right.name + " u " + right.p.x.ToString("0.0") + " px");
+            }
+            finally { Rev6K1Camera.Release(k1Cam); }
             var cabinet = One<SettingsCabinet>();
             Assert.IsTrue(cabinet.gameObject.activeInHierarchy);
             var model = Model();
@@ -203,12 +249,13 @@ namespace Corrigible.Desk.Tests
             var rig = One<SiginakCameraRig>();
             Assert.IsTrue(rig.TryGetPose(SiginakPose.Shelf, out var k4));
             Assert.AreEqual(model.Anchor("Cam_K4"), k4.anchor);
-            // D1: 41° → kart düzleminde 1,50 px/mm; token cameras.K4.fovV 42,5 olarak kalır (SiginakFoundationTests)
+            // D1: 41° (Rev6 A3 · K4: Cam_K4 1,1695 m geride → kart düzleminde 1,235 px/mm); token cameras.K4.fovV 42,5 olarak kalır (SiginakFoundationTests)
             Assert.AreEqual(41f, k4.fieldOfView, 0.01f, "D1: K4 FOV 41°");
         }
 
         /// <summary>
-        /// Yedi cep (GÖZETİM dahil), BOŞTA, iş emri, depo ve hurda hedefleri token board.layoutMm'den; model çapaları aynı yerde (±0,5 mm).
+        /// Sekiz cep (GÖZETİM ve iki KARAKTER GELİŞTİRME yuvası dahil), BOŞTA, iş emri, depo ve hurda hedefleri token board.layoutMm'den; model
+        /// çapaları aynı yerde (±0,5 mm).
         /// Deste tepsisinin çarpıştırıcısı destenin altında (sahne GÖZETİM kapalı kaydedilir: 1098; GÖZETİM açıkken, yani tek kipte hep, çalışma anında 980).
         /// </summary>
         [Test]
@@ -229,7 +276,7 @@ namespace Corrigible.Desk.Tests
                 Assert.IsTrue(BoardLayout.Pocket(job).Contains(Mm(anchor)), job + " çapası cebinde");
                 Near(BoardLayout.CardCentre(job), Mm(anchor), 0.5f, job);
             }
-            Assert.AreEqual(180f, BoardLayout.Pocket("train").width, 0.01f, "EĞİTİM 180 mm (konu listesi dahil)");
+            Assert.AreEqual(0f, BoardLayout.Pocket("train").width, 0.01f, "EĞİTİM cebi kalktı (Rev6 A3 · K4)");
             var deck = model.Anchor("Bosta_Deck");
             // Sahne GÖZETİM kapalı kaydedilir: deste ve tepsi kapalı geometrinin yerinde; BoardView3D tepsiyi çalışma anında kaydırır
             Assert.IsTrue(BoardLayout.BostaZone(false).Contains(Mm(deck)));
@@ -259,11 +306,16 @@ namespace Corrigible.Desk.Tests
             var hurda = Reference<HurdaBin>(view3D, "hurda");
             var front = (BoxCollider)hurda.Front;
             Assert.IsNotNull(front, "hurda ön yüzü");
-            var centre = model.transform.InverseTransformPoint(front.transform.TransformPoint(front.center));
-            Near(BoardLayout.Hurda.center, BoardLayout.LocalToMm(centre), 1f, "HURDA");
-            Assert.AreEqual(BoardLayout.Hurda.width, front.size.x * 1000f, 1f, "HURDA genişlik");
-            Assert.AreEqual(BoardLayout.Hurda.height, front.size.y * 1000f, 1f, "HURDA yükseklik");
-            Assert.AreEqual(-0.089f, centre.z - front.size.z / 2f, 0.001f, "hurda ön yüzü z −0,089 (75 mm öne çıkık)");
+            // Ek 4 · E3 11.11 (K4-S9): bırakma hedefi cephane kutusunun hacmi (gövde + kapak; board.k4.hurda.body ve lid), ön yüzü z −0,168
+            var (hx0, hx1, hy0, hy1, hzf, hzb) = Rev6Ek4RoomMeshes.HurdaBody();
+            float thick = SiginakTheme.Active.NumberOf("board.k4.hurda.lid.thickMm", float.NaN) / 1000f;
+            float over = SiginakTheme.Active.NumberOf("board.k4.hurda.lid.overhangMm", float.NaN) / 1000f;
+            var lo = model.transform.InverseTransformPoint(front.transform.TransformPoint(front.center - front.size / 2f));
+            var hi = model.transform.InverseTransformPoint(front.transform.TransformPoint(front.center + front.size / 2f));
+            Assert.AreEqual(hx0 - over, lo.x, 0.001f, "HURDA sol"); Assert.AreEqual(hx1 + over, hi.x, 0.001f, "HURDA sağ");
+            Assert.AreEqual(hy0, lo.y, 0.001f, "HURDA alt"); Assert.AreEqual(hy1 + thick, hi.y, 0.001f, "HURDA üst (kapak dahil)");
+            Assert.AreEqual(hzf - over, lo.z, 0.001f, "HURDA ön yüzü (kapağın ön kenarı)"); Assert.AreEqual(hzb, hi.z, 0.001f, "HURDA arka yüzü");
+            Assert.Less(hzf, BoardLayout.FaceZ - 0.15f, "kutu panodan ≈ 15 cm öne çıkık");
 
             var statics = References<Collider>(view3D, "staticColliders");
             var face = statics.OfType<BoxCollider>().SingleOrDefault(c => c.name == "Pano yüzü");
@@ -286,21 +338,43 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// KOS aşama 8 (ikinci tur kararı): hurda kutusu yeni panonun (SM_Board) çerçevesinin içinde. Kutunun gövdesi (türev mesh'in galv alt
-        /// mesh'i), kapağı ve hedef kutusu K4 kadrajında çerçevenin iç kenarının solunda ve kadrajın içinde (alttan taşmaz); kutunun sol yanı
-        /// 5. kit kartının sağ kenarının sağında (kart üstüne binmez). Çerçevenin iç kenarı panonun ön yüz mesh'inden ölçülür.
+        /// KOS aşama 8'den beri hurda kutusu panonun sağ alt köşesinde. Ek 4 · E3 11.11 (k4.md §4.11, K4-S9; adı tarihî): tasarımın zeytin cephane
+        /// kutusu panonun önünde ve çerçeveden sağa taşar (hedef karede kutu 1460–1772 × 745–1038 px, çerçevenin dış kenarı 1746 px). Kutunun
+        /// gövdesi, dirseği ve kapağı (e3_k4_hurda, e3_k4_hurda_kapak) ile bırakma hacmi K4 kadrajında hedefin kutusunda ± 6 px; ön yüz hedefin ön
+        /// yüzünde ± 6 px; kadrajın içinde (alttan taşmaz); DEPO'nun altında, CAN gelişim panelinin sağında ve KAYIPLAR klasörüyle kesişmez. Eski
+        /// galvaniz gövde "Pano ekleri"nden çıktı (bütün alt mesh'leri boş). Kapağın menteşesi gövdenin arka üst kenarında (HurdaLid ve
+        /// PartDriver.pivotLocal), yarık çapası kapağın üstünde.
         /// </summary>
         [Test]
         public void SavedScene_HurdaBinInsideTheBoardFrame_AtK4()
         {
             var model = Model();
+            var theme = SiginakTheme.Active;
+            float N(string key) => theme.NumberOf(key, float.NaN);
             var boardMesh = model.GetComponentsInChildren<MeshFilter>(true).Single(f => f.sharedMesh != null && f.sharedMesh.name == "SM_Board_LOD0");
-            // Çerçevenin sağ dikmesi: ön yüzde (FaceZ) x > 0,58 olan köşelerin iki ayrı değeri iç ve dış kenardır
+            // Çerçevenin sağ dikmesi: ön yüzde (FaceZ) x > iç alanın sağı − 5 cm olan köşelerin iki değeri iç ve dış kenardır
             var front = boardMesh.sharedMesh.vertices.Select(v => model.transform.InverseTransformPoint(boardMesh.transform.TransformPoint(v)))
-                .Where(v => Mathf.Abs(v.z - BoardLayout.FaceZ) < 0.0015f && v.x > 0.58f).Select(v => Mathf.Round(v.x * 1000f) / 1000f).Distinct().OrderBy(x => x).ToArray();
+                .Where(v => Mathf.Abs(v.z - BoardLayout.FaceZ) < 0.0015f && v.x > InnerRight - 0.05f).Select(v => Mathf.Round(v.x * 1000f) / 1000f).Distinct().OrderBy(x => x).ToArray();
             Assert.GreaterOrEqual(front.Length, 2, "çerçevenin iç ve dış kenarı");
-            float inner = front[front.Length - 2];
-            Assert.AreEqual(0.595f, inner, 0.002f, "SM_Board çerçevesinin iç kenarı");
+            // Ek 4 · E3 11.1 (cevap Q1 C): SM_Board'ın profili ≈ 23 mm; iç alanın sağ kenarı profilin ≈ 9 mm altına girer (adim_11a.md sapma 2)
+            Assert.AreEqual(InnerRight - 0.009f, front[front.Length - 2], 0.004f, "SM_Board çerçevesinin iç kenarı (iç alanın ≈ 9 mm solunda)");
+            float outer = front[front.Length - 1];
+
+            var inserts = model.GetComponentsInChildren<MeshFilter>(true).Single(f => f.sharedMesh != null && f.sharedMesh.name == Rev6Ek4RoomMeshes.K4InsertsMesh);
+            for (int sm = 0; sm < inserts.sharedMesh.subMeshCount; sm++) Assert.AreEqual(0, inserts.sharedMesh.GetTriangles(sm).Length, "Pano ekleri alt mesh " + sm + " boş (eski galvaniz gövde dahil)");
+            var box = model.GetComponentsInChildren<MeshFilter>(true).SingleOrDefault(f => f.sharedMesh != null && f.sharedMesh.name == Rev6Ek4RoomMeshes.K4HurdaMesh);
+            Assert.IsNotNull(box, "cephane kutusu (e3_k4_hurda) modelde");
+            var lid = model.Part("HurdaLid");
+            Assert.AreEqual(Rev6Ek4RoomMeshes.K4HurdaLidMesh, lid.GetComponent<MeshFilter>().sharedMesh.name, "kapak e3_k4_hurda_kapak");
+            var pivot = Rev6Ek4RoomMeshes.HurdaLidPivot();
+            Assert.Less(Vector3.Distance(pivot, lid.PivotLocal), 1e-4f, "kapağın menteşesi gövdenin arka üst kenarında (pivotLocal)");
+            Assert.Less(Vector3.Distance(pivot, lid.transform.localPosition), 1e-4f, "kapak menteşede");
+            Assert.AreEqual(PartAxis.X, lid.Axis);
+            Assert.AreEqual(28f, lid.RangeTo, 1e-4f, "kapak 0 → 28° (+x ön kenarı kaldırır)");
+            var slot = model.Anchor("Hurda_Slot");
+            var (x0, x1, y0, y1, zf, zb) = Rev6Ek4RoomMeshes.HurdaBody();
+            Assert.Greater(slot.localPosition.y, y1, "yarık çapası kapağın üstünde");
+            Assert.IsTrue(slot.localPosition.x > x0 && slot.localPosition.x < x1 && slot.localPosition.z > zf && slot.localPosition.z < zb, "yarık çapası kutunun üstünde");
 
             var rig = One<SiginakCameraRig>();
             Assert.IsTrue(rig.TryGetPose(SiginakPose.Shelf, out var k4));
@@ -310,32 +384,52 @@ namespace Corrigible.Desk.Tests
                 var cam = go.AddComponent<Camera>();
                 cam.enabled = false; cam.aspect = 16f / 9f; cam.fieldOfView = k4.fieldOfView;
                 cam.transform.SetPositionAndRotation(k4.anchor.position, k4.anchor.rotation);
-                Vector3 Vp(Vector3 local) => cam.WorldToViewportPoint(model.transform.TransformPoint(local));
-
-                var inserts = model.GetComponentsInChildren<MeshFilter>(true).Single(f => f.sharedMesh != null && f.sharedMesh.name == "PlanningBoardInserts_SM");
-                var im = inserts.sharedMesh; var iv = im.vertices;
-                var points = im.GetTriangles(3).Distinct().Select(i => model.transform.InverseTransformPoint(inserts.transform.TransformPoint(iv[i]))).ToList();
-                var lid = model.Part("HurdaLid").GetComponent<MeshFilter>();
-                points.AddRange(lid.sharedMesh.vertices.Select(v => model.transform.InverseTransformPoint(lid.transform.TransformPoint(v))));
+                // Kadraj pikseli (1920 × 1080, üstten)
+                Vector2 Px(Vector3 local) { var v = cam.WorldToViewportPoint(model.transform.TransformPoint(local)); return new Vector2(v.x * 1920f, (1f - v.y) * 1080f); }
+                Rect PxRect(IEnumerable<Vector3> pts) { var p = pts.Select(Px).ToList(); return Rect.MinMaxRect(p.Min(q => q.x), p.Min(q => q.y), p.Max(q => q.x), p.Max(q => q.y)); }
+                var points = new List<Vector3>();
+                foreach (var mf in new[] { box, lid.GetComponent<MeshFilter>() })
+                {
+                    var m = model.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+                    var mesh = mf.sharedMesh;
+                    // Kalemlik ve tornavidalar (alt mesh k4HurdaKalemlik, k4HurdaCelik) kutunun solunda: hedefin kutusu onları saymaz
+                    var mats = mf.GetComponent<MeshRenderer>().sharedMaterials;
+                    for (int sm = 0; sm < mesh.subMeshCount; sm++)
+                    {
+                        if (mats[sm] != null && (mats[sm].name.StartsWith("e3_k4_hurda_kalemlik", StringComparison.Ordinal) || mats[sm].name == "e3_k4_hurda_celik")) continue;
+                        points.AddRange(mesh.GetTriangles(sm).Distinct().Select(i => m.MultiplyPoint3x4(mesh.vertices[i])));
+                    }
+                }
+                var got = PxRect(points);
+                var want = Rect.MinMaxRect(N("board.k4.hurda.boxPx[0]"), N("board.k4.hurda.boxPx[1]"), N("board.k4.hurda.boxPx[2]"), N("board.k4.hurda.boxPx[3]"));
+                foreach (var (w, g, what) in new[] { (want.xMin, got.xMin, "sol"), (want.yMin, got.yMin, "üst"), (want.xMax, got.xMax, "sağ"), (want.yMax, got.yMax, "alt") })
+                    Assert.AreEqual(w, g, 6f, "K4'te kutunun " + what + " kenarı hedefin kutusunda ± 6 px: " + got);
+                var face = PxRect(new[] { new Vector3(x0, y0, zf), new Vector3(x1, y1, zf) });
+                var wantFace = Rect.MinMaxRect(N("board.k4.hurda.frontPx[0]"), N("board.k4.hurda.frontPx[1]"), N("board.k4.hurda.frontPx[2]"), N("board.k4.hurda.frontPx[3]"));
+                foreach (var (w, g, what) in new[] { (wantFace.xMin, face.xMin, "sol"), (wantFace.yMin, face.yMin, "üst"), (wantFace.xMax, face.xMax, "sağ"), (wantFace.yMax, face.yMax, "alt") })
+                    Assert.AreEqual(w, g, 6f, "ön yüzün " + what + " kenarı hedefin ön yüzünde ± 6 px: " + face);
+                // Çerçeveden sağa taşar (tasarım), kadrajın içinde kalır
+                Assert.Greater(got.xMax, Px(new Vector3(outer, 1.05f, BoardLayout.FaceZ)).x, "kutu çerçevenin dış kenarından sağa taşar (tasarım)");
+                Assert.Less(got.xMax, 1920f, "kadrajın sağında kalır");
+                Assert.Less(got.yMax, 1080f, "K4 kadrajının altından taşmaz");
+                // Bırakma hacmi kutunun ön yüzünü kaplar
                 var hurda = Reference<HurdaBin>(One<BoardView3D>(), "hurda");
-                var box = (BoxCollider)hurda.Front;
+                var col = (BoxCollider)hurda.Front;
+                var colPts = new List<Vector3>();
                 for (int i = 0; i < 8; i++)
                 {
-                    var c = box.center + Vector3.Scale(box.size * 0.5f, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-                    points.Add(model.transform.InverseTransformPoint(box.transform.TransformPoint(c)));
+                    var c = col.center + Vector3.Scale(col.size * 0.5f, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    colPts.Add(model.transform.InverseTransformPoint(col.transform.TransformPoint(c)));
                 }
-                Assert.Greater(points.Count, 8, "kutu gövdesi (galv alt mesh'i) bulundu");
-                float right = points.Max(p => Vp(p).x), bottom = points.Min(p => Vp(p).y);
-                float frameRight = Vp(new Vector3(inner, 1.05f, BoardLayout.FaceZ)).x;
-                Assert.Less(right, frameRight, "K4'te kutunun sağ kenarı çerçevenin iç kenarının solunda");
-                Assert.Greater(bottom, 0f, "K4 kadrajının altından taşmaz");
-                // Son kit kartı (80 × 50 mm) ile aynı yükseklikteki kutu parçaları kartın sağ kenarının sağında
-                var kit = BoardLayout.Kit(BoardLayout.KitKinds.Length - 1);
-                var kitTopRight = BoardLayout.MmToLocal(kit + new Vector2(40f, -25f), BoardLayout.FaceZ);
-                var kitBottom = BoardLayout.MmToLocal(kit + new Vector2(40f, 25f), BoardLayout.FaceZ);
-                var beside = points.Where(p => p.y <= kitTopRight.y && p.y >= kitBottom.y).ToList();
-                Assert.IsNotEmpty(beside);
-                Assert.GreaterOrEqual(beside.Min(p => p.x), kitTopRight.x - 0.0005f, "kutu son kit kartının sağında");
+                var colPx = PxRect(colPts);
+                Assert.IsTrue(colPx.xMin <= face.xMin + 1 && colPx.xMax >= face.xMax - 1 && colPx.yMin <= face.yMin + 1 && colPx.yMax >= face.yMax - 1, "bırakma hacmi ön yüzü kaplar: " + colPx);
+                // DEPO'nun altında, CAN gelişim panelinin sağında, KAYIPLAR klasörüyle kesişmez (pano mm'si)
+                var box2 = BoardLayout.Hurda;
+                Assert.GreaterOrEqual(box2.yMin, BoardLayout.Depot.yMax, "kutu DEPO bandının altında");
+                Assert.GreaterOrEqual(box2.xMin, BoardLayout.Pocket(PlanningBoardData.DevelopHp).xMax, "kutu CAN gelişim panelinin sağında");
+                var lost = Reference<LostEnvelopeView>(One<BoardView3D>(), "lostEnvelope");
+                var lostRect = MeshRectMm(model.transform, lost.Face.transform);
+                Assert.IsFalse(lostRect.Overlaps(box2), "kutu KAYIPLAR klasörüyle kesişmez: " + lostRect);
             }
             finally { Object.DestroyImmediate(go); }
         }
@@ -399,8 +493,9 @@ namespace Corrigible.Desk.Tests
             Assert.AreSame(presenter.gameObject, Reference<BostaDeckView>(view3D, "deckView").gameObject);
 
             var counts = References<TMP_Text>(Reference<StoreView>(view3D, "store"), "counts");
-            Assert.AreEqual(6, counts.Length);
-            for (int i = 0; i < 6; i++) Assert.AreSame(model.Slot("TXT_Count_" + i).Text, counts[i], "TXT_Count_" + i);
+            Assert.AreEqual(BoardLayout.KitKinds.Length, counts.Length, "kayıt 24: beş kit yığını");
+            for (int i = 0; i < counts.Length; i++) Assert.AreSame(model.Slot("TXT_Count_" + i).Text, counts[i], "TXT_Count_" + i);
+            Assert.IsNull(model.Slot("TXT_Count_5"), "6. kit sayacı silindi");
 
             // Eleştiri #7: üzerine gelme etiketinin ≈ 2 px çerçevesi kâğıdın çocuğu, kapalı başlar
             var frame = Reference<Image>(entry.Tag, "frame");
@@ -497,6 +592,39 @@ namespace Corrigible.Desk.Tests
                 Assert.LessOrEqual(((RectTransform)Reference<Collider>(folder, nav).transform).anchoredPosition.y, -148f + 1e-3f, nav + " sağ sayfanın altında");
             Assert.IsEmpty(folder.GetComponentsInChildren<GraphicRaycaster>(true));
             Assert.IsEmpty(folder.GetComponentsInChildren<DeskTarget>(true), "dosya tıklamayı kendisi alır");
+            // Ek 4 · E3 11.7: kapalı dosya modeli (Body) dinlenmede gizli; panoda yerine açık kâğıt durur (11b düzeltmesi: bağlar kilitli)
+            var closedModel = Reference<GameObject>(folder, "closedModel");
+            Assert.AreSame(folder.transform, closedModel.transform.parent, "closedModel dosya kökünün çocuğu");
+            Assert.AreEqual("Body", closedModel.name);
+            Assert.IsTrue(fm.Part("Cover").transform.IsChildOf(closedModel.transform), "kapak gizlenen modelin içinde");
+            var restCopy = Object.Instantiate(folder.gameObject, folder.transform.parent).GetComponent<PersonFolderView>();
+            try
+            {
+                Assert.IsTrue(restCopy.ModelVisible, "kayıtlı sahnede model etkin (Awake'ten önce)");
+                typeof(PersonFolderView).GetMethod("Awake", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .Invoke(restCopy, null);
+                Assert.IsFalse(restCopy.ModelVisible, "dinlenmede (kapalı, yerinde) model gizli");
+            }
+            finally { Object.DestroyImmediate(restCopy.gameObject); }
+            var paper = Reference<PersonFilePaperView>(view3D, "folderPaper");
+            Assert.IsTrue(paper.transform.IsChildOf(presenter.transform), "dosya kâğıdı Planning board altında");
+            var paperRows = References<TMP_Text>(paper, "rows");
+            Assert.GreaterOrEqual(paperRows.Length, 14, "satır havuzu ≥ 14");
+            foreach (var row in paperRows)
+                Assert.IsTrue(row != null && row.transform.IsChildOf(paper.transform), "satır kâğıdın çocuğu");
+            var paperRules = References<Renderer>(paper, "rules");
+            Assert.IsNotEmpty(paperRules, "bölüm çizgileri");
+            foreach (var rule in paperRules)
+                Assert.IsTrue(rule != null && rule.transform.IsChildOf(paper.transform), "çizgi kâğıdın çocuğu");
+            foreach (var field in new[] { "nameText", "jobText", "hintText" })
+                Assert.IsTrue(Reference<TMP_Text>(paper, field).transform.IsChildOf(paper.transform), field);
+            var portrait = Reference<MeshRenderer>(paper, "portrait");
+            Assert.IsTrue(portrait.transform.IsChildOf(paper.transform), "portre kâğıdın çocuğu");
+            Assert.AreSame(Reference<PortraitLibrary>(view3D, "portraits"), Reference<PortraitLibrary>(paper, "portraits"), "portre kitaplığı panonunki");
+            var clip = Reference<Renderer>(paper, "portraitClip");
+            Assert.IsTrue(clip.transform.IsChildOf(paper.transform), "ataş kâğıdın çocuğu");
+            Assert.AreEqual(Rev6Ek4RoomMeshes.K4FolderClipMesh, clip.GetComponent<MeshFilter>().sharedMesh.name, "ataş kendi mesh'inde (e3_k4_dosya_atas)");
+            Assert.AreEqual(portrait.gameObject.activeSelf, clip.gameObject.activeSelf, "ataş portreyle aynı durumda kaydedilir");
 
             var lost = Reference<LostEnvelopeView>(view3D, "lostEnvelope");
             var body = Reference<GameObject>(lost, "body");
@@ -504,16 +632,52 @@ namespace Corrigible.Desk.Tests
             Assert.AreSame(lost.transform, body.transform.parent);
             var lm = body.GetComponent<Rev3Model>();
             Assert.AreEqual("PersonFolder", lm.ModelName);
-            var offset = Local(lost.transform) - Local(folder.transform);
-            Assert.AreEqual(0.050f, offset.x, 1e-4f, "D5: kişi dosyasının 50 mm sağında");
-            Assert.Greater(offset.z, 0f, "D5: kişi dosyasının arkasında");
+            // Ek 4 · E3 11.11 (k4.md §4.10): dinlenmedeki görünüş manila klasör (face); model klasörün ortasından okuma pozuna çıkar (root = model)
+            Assert.AreSame(body.transform, Reference<Transform>(lost, "root"), "okuma pozuna giden kök modelin kendisi (klasör yerinde kalır)");
+            var faceGo = Reference<GameObject>(lost, "face");
+            Assert.IsTrue(faceGo.transform.IsChildOf(lost.transform) && faceGo.activeSelf, "klasör yüzü KAYIPLAR altında, etkin kaydedilir (kayıp yokken görünüm gizler)");
+            Assert.AreEqual(Rev6Ek4RoomMeshes.K4LostMesh, faceGo.GetComponent<MeshFilter>().sharedMesh.name, "klasör e3_k4_kayip");
+            var lostRect = MeshRectMm(model.transform, faceGo.transform);
+            var lostWant = new Rect(SiginakTheme.Active.NumberOf("board.k4.lost.rectMm[0]", float.NaN), SiginakTheme.Active.NumberOf("board.k4.lost.rectMm[1]", float.NaN),
+                SiginakTheme.Active.NumberOf("board.k4.lost.rectMm[2]", float.NaN), SiginakTheme.Active.NumberOf("board.k4.lost.rectMm[3]", float.NaN));
+            Assert.AreEqual(BoardLayout.LostCentre.x, lostRect.center.x, 1f, "KAYIPLAR merkezi x (board.layoutMm.lostCentre)");
+            Assert.AreEqual(BoardLayout.LostCentre.y, lostRect.center.y, 1f, "KAYIPLAR merkezi y");
+            Assert.AreEqual(lostWant.width, lostRect.width, 2f, "klasörün eni (sekmeler dahil; k4.md §4.10 [858, 627, 189, 225])");
+            Assert.AreEqual(lostWant.height, lostRect.height, 1f, "klasörün boyu");
+            var inner = new Rect(0, 0, BoardLayout.InnerWidthMm, BoardLayout.InnerHeightMm);
+            Assert.IsTrue(inner.Contains(lostRect.min) && inner.Contains(lostRect.max), "KAYIPLAR iç alanda: " + lostRect);
+            foreach (var other in new[] { BoardLayout.Depot, BoardLayout.Hurda, BoardLayout.Pocket(PlanningBoardData.DevelopHp), BoardLayout.Folder })
+                Assert.IsFalse(lostRect.Overlaps(other), "KAYIPLAR " + other + " ile kesişmez");
+            var modelRect = MeshRectMm(model.transform, body.transform);
+            Assert.Less(Vector2.Distance(modelRect.center, lostRect.center), 1f, "model klasörün ortasında (oradan okuma pozuna çıkar)");
+            Assert.Less(Local(body.transform).z, BoardLayout.FaceZ, "model pano yüzünün önünde");
             Assert.IsFalse(lm.Slot("TXT_Face").gameObject.activeSelf, "KAYIPLAR örneğinin kapak yazısı gizli");
             Assert.AreSame(lm.Part("Cover"), Reference<PartDriver>(lost, "cover"));
-            Assert.IsTrue(Reference<TMP_Text>(lost, "coverText").transform.IsChildOf(lm.Part("Cover").transform));
+            var so = new SerializedObject(lost);
+            var stripText = Reference<TMP_Text>(lost, "coverText");
+            Assert.IsTrue(stripText.transform.IsChildOf(lm.Part("Cover").transform), "modelin kapak şeridi yazısı (okuma pozunda kapakta)");
+            Assert.IsFalse(stripText.gameObject.activeSelf, "eski dikey şerit kapalı (yüz bağlıyken görünüm açmaz; etiket ve sayfa başlığı taşır)");
+            Assert.IsTrue(Reference<TMP_Text>(lost, "countText").transform.IsChildOf(faceGo.transform), "sayı satırı klasörde");
+            var tabs = so.FindProperty("tabs");
+            Assert.GreaterOrEqual(tabs.arraySize, 4, "en çok dört sekme");
+            Assert.AreEqual(tabs.arraySize, so.FindProperty("tabNames").arraySize);
+            Assert.AreEqual(tabs.arraySize, so.FindProperty("tabJobs").arraySize);
+            for (int i = 0; i < tabs.arraySize; i++)
+            {
+                var tab = (Transform)tabs.GetArrayElementAtIndex(i).objectReferenceValue;
+                Assert.IsTrue(tab != null && tab.IsChildOf(faceGo.transform), "sekme " + i + " klasörde");
+                Assert.IsFalse(tab.gameObject.activeSelf, "sekme " + i + " kapalı kaydedilir (görünüm kayıp sayısınca açar)");
+                Assert.IsTrue(((TMP_Text)so.FindProperty("tabNames").GetArrayElementAtIndex(i).objectReferenceValue).transform.IsChildOf(tab), "sekme " + i + " adı");
+                Assert.IsTrue(((TMP_Text)so.FindProperty("tabJobs").GetArrayElementAtIndex(i).objectReferenceValue).transform.IsChildOf(tab), "sekme " + i + " mesleği");
+            }
             Assert.IsTrue(Reference<Collider>(lost, "hit").transform.IsChildOf(lost.transform));
             Assert.AreSame(lm.Slot("TXT_PageR").transform, Reference<RectTransform>(lost, "page").parent);
-            var strip = BoardLayout.LocalToMm(model.transform.InverseTransformPoint(lost.transform.TransformPoint(new Vector3(0.105f, 0.09f, 0f))));
-            Assert.IsTrue(BoardLayout.Folder.Contains(strip), "görünen şerit KİŞİ DOSYASI bölgesinde (K4 kadrajında)");
+            Assert.IsTrue(lostRect.Contains(BoardLayout.LocalToMm(model.transform.InverseTransformPoint(lost.SlotWorld))), "ölen kartın gittiği nokta klasörün cebinde");
+            var hit = (BoxCollider)Reference<Collider>(lost, "hit");
+            var hitMm = BoardLayout.LocalToMm(model.transform.InverseTransformPoint(hit.transform.TransformPoint(hit.center)));
+            Assert.IsTrue(lostRect.Contains(hitMm), "tıklama kutusu klasörün üstünde");
+            Assert.AreEqual(lostRect.width, hit.size.x * 1000f, 2f, "tıklama kutusu görünen klasörü kaplar (genişlik)");
+            Assert.AreEqual(lostRect.height, hit.size.y * 1000f, 1.5f, "tıklama kutusu görünen klasörü kaplar (boy)");
         }
 
         /// <summary>
@@ -541,8 +705,8 @@ namespace Corrigible.Desk.Tests
                 if (t == null) { problems.Add(slot + ": yuva yok"); continue; }
                 string tr = theme.Text("board.plates.tr." + key), enToken = theme.Text("board.plates.en." + key);
                 if (key == "hurda") { tr = First(tr); enToken = First(enToken); }
-                // GÖZETİM plakası kapalı kaydedilir (görünüm çalışma anında açar); EĞİTİM'inki kaldırıldı (2026-11-24, kapalı); ötekiler etkin
-                bool off = key == "gozet" || key == "egit";
+                // GÖZETİM plakası kapalı kaydedilir (görünüm çalışma anında açar); EĞİTİM'inki silindi (Rev6 A3 · K4); ötekiler etkin
+                bool off = key == "gozet";
                 if (t.gameObject.activeSelf == off) problems.Add(slot + (off ? ": sahnede açık" : ": etkin değil"));
                 var loc = t.GetComponent<DeskLocText>();
                 if (loc == null) problems.Add(slot + ": DeskLocText yok");
@@ -559,13 +723,22 @@ namespace Corrigible.Desk.Tests
                 if (t.GetComponent<DeskLocText>() != null) problems.Add(slot + ": dinamik yuvada DeskLocText var");
                 CheckStyle(t, slot, desk.Font(font), em, colour, problems);
             }
+            foreach (var (slot, font, em, colour) in HiddenCounters)
+            {
+                var t = model.Slot(slot)?.Text;
+                if (t == null) { problems.Add(slot + ": yuva yok"); continue; }
+                if (t.gameObject.activeSelf) problems.Add(slot + ": sahnede açık (E3 11.9: sayı kit kartının yüzünde)");
+                if (t.GetComponent<DeskLocText>() != null) problems.Add(slot + ": dinamik yuvada DeskLocText var");
+                CheckStyle(t, slot, desk.Font(font), em, colour, problems);
+            }
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
 
         /// <summary>
-        /// Tesis aşama 5 (§7.2): GÖZETİM cebinin plakası, ayrı pirinç bandı (TEKNİSYEN bandının kopyası: brass + steelBare vidalar) ve
-        /// üç şeridi <c>BoardView3D.watchParts</c>'a bağlı ve sahnede kapalı (görünüm çalışma anında açar; kapalı geometri ertelenen sadeleştirmeye kadar durur). Hepsi
-        /// GÖZETİM cebinin içinde, bant cebin üst kenarında (öteki ceplerin bantlarıyla aynı 2 mm iç pay).
+        /// Tesis aşama 5 (§7.2): GÖZETİM cebinin plakası ve bandı <c>BoardView3D.watchParts</c>'a bağlı ve sahnede kapalı (görünüm çalışma anında
+        /// açar). Ek 4 · E3 11.6 (tasarım K4): "Gözetim bandı" mavi kenarlı beyaz bant, kraft panel ve PAFTA çipi (mesh e3_k4_gozetim, cebin tamamı);
+        /// PAFTA çipinin iki yazısı bandın çocuğu (1. satır dinamik, BoardTopRowView; 2. satır "kapanışta"). GÖZETİM'in şerit satırları kalktı (çip
+        /// sütunu yok; yerinde PAFTA çipi).
         /// </summary>
         [Test]
         public void SavedScene_WatchPocketParts_AreBoundAndHiddenByDefault()
@@ -573,65 +746,106 @@ namespace Corrigible.Desk.Tests
             var model = Model();
             var view = One<BoardView3D>();
             var parts = References<GameObject>(view, "watchParts");
-            CollectionAssert.AreEquivalent(new[] { "TXT_P_gozet", "Gözetim bandı", "Şerit · gozet · 1", "Şerit · gozet · 2", "Şerit · gozet · 3" },
-                parts.Select(p => p.name).ToArray());
+            CollectionAssert.AreEquivalent(new[] { "TXT_P_gozet", "Gözetim bandı" }, parts.Select(p => p.name).ToArray());
             CollectionAssert.AreEqual(parts, view.WatchParts);
             foreach (var part in parts) Assert.IsFalse(part.activeSelf, part.name + ": sahnede kapalı");
             Assert.AreSame(model.Slot("TXT_P_gozet").gameObject, parts.Single(p => p.name == "TXT_P_gozet"));
             Assert.AreEqual("WATCH", model.Slot("TXT_P_gozet").SampleEn);
+            Assert.IsNull(presenter.transform.Find("Pano yazıları/Şerit · gozet · 1"), "GÖZETİM şerit satırı yok");
 
             var pocket = BoardLayout.Pocket("watch");
             Vector2 Mm(Vector3 world) => BoardLayout.LocalToMm(model.transform.InverseTransformPoint(world));
-            foreach (var part in parts.Where(p => p.name != "Gözetim bandı"))
-                Assert.IsTrue(pocket.Contains(Mm(part.transform.position)), part.name + " GÖZETİM cebinde");
+            Assert.IsTrue(pocket.Contains(Mm(model.Slot("TXT_P_gozet").transform.position)), "plaka GÖZETİM cebinde");
 
             var band = parts.Single(p => p.name == "Gözetim bandı");
             Assert.IsTrue(band.transform.IsChildOf(model.transform), "bant modelin Body'sinde");
             var renderer = band.GetComponent<MeshRenderer>();
-            CollectionAssert.AreEqual(new[] { "brass", "steelBare" }, renderer.sharedMaterials.Select(m => m.name).ToArray());
-            var bounds = band.GetComponent<MeshFilter>().sharedMesh.bounds;
+            CollectionAssert.AreEqual(new[] { "e3_k4_kraft_acik", "e3_k4_beyaz_kagit", "e3_k4_mavi", "e3_k4_vida" }, renderer.sharedMaterials.Select(m => m.name).ToArray());
+            var mesh = band.GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreEqual(Rev6Ek4RoomMeshes.K4WatchMesh, mesh.name);
+            var bounds = mesh.bounds;
             var min = Mm(band.transform.TransformPoint(new Vector3(bounds.min.x, bounds.max.y, bounds.center.z)));
             var max = Mm(band.transform.TransformPoint(new Vector3(bounds.max.x, bounds.min.y, bounds.center.z)));
-            Assert.AreEqual(pocket.xMin + 2, min.x, 0.1f, "bandın sol kenarı");
-            Assert.AreEqual(pocket.xMax - 2, max.x, 0.1f, "bandın sağ kenarı");
-            Assert.AreEqual(pocket.yMin + 2, min.y, 0.1f, "bandın üst kenarı");
-            Assert.AreEqual(pocket.yMin + 20, max.y, 0.1f, "bandın alt kenarı (18 mm)");
+            Assert.AreEqual(pocket.xMin, min.x, 0.6f, "bant ve panel cebin sol kenarında");
+            Assert.AreEqual(pocket.xMax, max.x, 0.6f, "sağ kenar");
+            Assert.AreEqual(pocket.yMin, min.y, 0.6f, "üst kenar (bant)");
+            Assert.AreEqual(pocket.yMax, max.y, 0.6f, "alt kenar (panel)");
+
+            var top = Reference<BoardTopRowView>(view, "topRow");
+            var title = Reference<TMP_Text>(top, "sheetTitle");
+            var line = Reference<GameObject>(top, "sheetLine");
+            Assert.IsTrue(title.transform.IsChildOf(band.transform) && line.transform.IsChildOf(band.transform), "PAFTA yazıları bantla birlikte görünür");
+            Assert.IsNull(title.GetComponent<DeskLocText>(), "1. satır dinamik");
+            Assert.IsEmpty(title.text, "boş kaydedilir");
+            Assert.AreEqual("kapanışta", line.GetComponent<DeskLocText>().Source);
+            var theme = SiginakTheme.Active;
+            var chip = new Rect(theme.Number("board.k4.pafta.rectMm[0]"), theme.Number("board.k4.pafta.rectMm[1]"), theme.Number("board.k4.pafta.rectMm[2]"),
+                theme.Number("board.k4.pafta.rectMm[3]"));
+            Assert.IsTrue(Inside(pocket, chip), "PAFTA çipi cepte");
+            Assert.IsTrue(chip.Contains(Mm(title.transform.position)) && chip.Contains(Mm(line.transform.position)), "yazılar çipin üstünde");
+            var card = new Rect(BoardLayout.CardCentre("watch") - BoardLayout.PersonSizeMm / 2, BoardLayout.PersonSizeMm);
+            Assert.IsFalse(card.Overlaps(chip), "çip kişi kartının sağında");
         }
 
+        static bool Inside(Rect outer, Rect inner) =>
+            inner.xMin >= outer.xMin - 0.01f && inner.xMax <= outer.xMax + 0.01f && inner.yMin >= outer.yMin - 0.01f && inner.yMax <= outer.yMax + 0.01f;
+
         /// <summary>
-        /// TXT_S_* ve TXT_Topics gizli; yerlerinde Pano yazıları altında 21 şerit satırı (yedi cep × 3, 14 mm aralık; GÖZETİM'inkiler
-        /// kapalı kaydedilir) ve 7 konu satırı (16 mm).
+        /// TXT_S_* gizli. Ek 4 · E3 11.5 (K4-S3, tasarım K4): Pano yazıları altındaki şerit satırları boş yuva oldu: uzman ceplerinde üç ("kit yok",
+        /// "zırh yok", "yardımcı —"), ÜRETİM ve MUTFAK'ta bir ("yardımcı —"), GÖZETİM ve gelişimde yok. Her biri çip sütununun satırında
+        /// (<see cref="BoardLayout.ItemOffsetMm"/>; sol kenar çipin solu + board.k4.placeholder.text.leftMm), LF 400 em 12,4 #8A8070, tek satır; sekme
+        /// harfi ayrı yazı (DeskLocText'siz, BoardTopRowView yazar). Sahibi olan eşyanın çipi boş yuvayı örter.
         /// </summary>
         [Test]
-        public void SavedScene_StripAndTopicRowsReplaceImportedSlots()
+        public void SavedScene_StripRowsReplaceImportedSlots()
         {
             var model = Model();
             foreach (var name in HiddenSlots) Assert.IsFalse(model.Slot(name).gameObject.activeSelf, name + " gizli");
             var texts = presenter.transform.Find("Pano yazıları");
             Assert.IsNotNull(texts, "eleştiri #12: Planning board/Pano yazıları");
             Assert.IsFalse(PrefabUtility.IsPartOfPrefabInstance(texts), "sahneye ait (model örneğinin içinde değil)");
-            var cp = DeskTheme.Active.Font(DeskFont.CpBold);
+            var lf = DeskTheme.Active.Font(DeskFont.LfRegular);
+            var theme = SiginakTheme.Active;
+            float leftMm = theme.Number("board.k4.placeholder.text.leftMm");
+            var chip = BoardLayout.ItemChipSizeMm;
+            var top = Reference<BoardTopRowView>(One<BoardView3D>(), "topRow");
+            var letters = new[] { References<TMP_Text>(top, "kitLetters"), References<TMP_Text>(top, "armorLetters"), References<TMP_Text>(top, "aidLetters") };
             var problems = new List<string>();
             Vector2 Mm(Transform t) => BoardLayout.LocalToMm(model.transform.InverseTransformPoint(t.position));
+            Assert.IsNull(model.Slot("TXT_S_egit"), "EĞİTİM şerit yuvası silindi");
+            Assert.IsNull(model.Slot("TXT_Topics"), "konu satırları silindi");
+            string[] words = { "kit yok", "zırh yok", "yardımcı —" };
             for (int s = 0; s < BoardLayout.Slots.Length; s++)
             {
-                bool field = s < 3;
-                var centre = BoardLayout.CardCentre(BoardLayout.Jobs[s]);
+                string job = BoardLayout.Jobs[s];
+                bool field = BoardLayout.IsFieldJob(job);
+                int rows = field ? 3 : (job == "craft" || job == "cook") ? 1 : 0;
+                var centre = BoardLayout.CardCentre(job);
                 for (int i = 0; i < 3; i++)
                 {
                     string name = "Şerit · " + BoardLayout.Slots[s] + " · " + (i + 1);
                     var t = texts.GetComponentsInChildren<TMP_Text>(true).SingleOrDefault(x => x.name == name);
-                    // 2026-11-24: EĞİTİM cebinin şeritleri kaldırıldı
-                    if (BoardLayout.Jobs[s] == BoardLayout.TrainJob) { if (t != null) problems.Add(name + " kaldırılmalıydı"); continue; }
+                    var letter = texts.GetComponentsInChildren<TMP_Text>(true).SingleOrDefault(x => x.name == "Sekme harfi · " + BoardLayout.Slots[s] + " · " + (i + 1));
+                    if (i >= rows) { if (t != null || letter != null) problems.Add(name + " olmamalı"); continue; }
                     if (t == null) { problems.Add(name + " yok"); continue; }
-                    string source = i == 0 ? (field ? "KİT · GEREKLİ" : "KİT") : i == 1 ? "ZIRH" : "YARDIMCI";
+                    int slot = field ? i : 2;
                     var loc = t.GetComponent<DeskLocText>();
-                    if (loc == null || loc.Source != source) problems.Add(name + ": kaynak " + (loc != null ? loc.Source : "(yok)") + " ≠ " + source);
+                    if (loc == null || loc.Source != words[slot]) problems.Add(name + ": kaynak " + (loc != null ? loc.Source : "(yok)") + " ≠ " + words[slot]);
+                    var at = centre + BoardLayout.ItemOffsetMm(i);
                     var mm = Mm(t.transform);
-                    if (Mathf.Abs(mm.x - centre.x) > 0.5f || Mathf.Abs(mm.y - (centre.y + 67.5f + 14f * i)) > 0.5f) problems.Add(name + ": yer " + mm);
-                    CheckStyle(t, name, cp, 9.4f, i == 0 && field ? "#F0A08A" : "#E8E0C89E", problems);
+                    if (Mathf.Abs(mm.x - (at.x - chip.x / 2 + leftMm)) > 0.5f || Mathf.Abs(mm.y - at.y) > 0.5f) problems.Add(name + ": yer " + mm + " (beklenen " + (at.x - chip.x / 2 + leftMm) + ", " + at.y + ")");
+                    if (!Mathf.Approximately(t.rectTransform.pivot.x, 0f)) problems.Add(name + ": sola dayalı değil");
+                    CheckStyle(t, name, lf, 12.4f, "#8A8070", problems);
+                    if (letter == null) { problems.Add(name + ": sekme harfi yok"); continue; }
+                    if (letter.GetComponent<DeskLocText>() != null) problems.Add(letter.name + ": dinamik olmalı");
+                    if (!letters[slot].Contains(letter)) problems.Add(letter.name + ": BoardTopRowView'da yuvasının dizisinde değil");
+                    var lm = Mm(letter.transform);
+                    if (Mathf.Abs(lm.y - at.y) > 0.5f || lm.x > at.x - chip.x / 2 + theme.Number("board.k4.chip.tabMm") || lm.x < at.x - chip.x / 2) problems.Add(letter.name + ": sekmede değil " + lm);
                 }
             }
+            Assert.AreEqual(3, letters[0].Length, "kit harfi: üç uzman cebi");
+            Assert.AreEqual(3, letters[1].Length, "zırh harfi: üç uzman cebi");
+            Assert.AreEqual(5, letters[2].Length, "yardımcı harfi: üç uzman cebi + ÜRETİM + MUTFAK");
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
 
@@ -649,9 +863,13 @@ namespace Corrigible.Desk.Tests
             Assert.IsNotNull(book, "kapalı 3B RecipeBook");
             Assert.AreSame(presenter.transform, book.transform.parent);
             var local = model.transform.InverseTransformPoint(book.transform.position);
-            Assert.Less(Vector3.Distance(new Vector3(-0.562f, 0.993f, -0.033f), local), 1e-4f, "D11: Aşama 3 pozu (−0,562, 0,993, −0,033)");
+            // Ek 4 · E3 11.11 (K4-S8): kanca pozu board.k4.book.hook (kapak ön yüzünün K4 izdüşüm merkezi hedefin (292; 755,5) px'i), ölçek recipeBook.hookScale
+            Assert.Less(Vector3.Distance(RecipeBookView.ClosedPoseLocal.position, local), 1e-4f, "kanca pozu (board.k4.book.hook)");
             var tilt = Quaternion.Inverse(model.transform.rotation) * book.transform.rotation;
             Assert.Less(Quaternion.Angle(Quaternion.Euler(-4f, 0f, 0f), tilt), 0.05f, "x −4° eğik");
+            float hookScale = SiginakTheme.Active.NumberOf("recipeBook.hookScale", float.NaN);
+            Assert.AreEqual(1.55f, hookScale, 1e-4f, "recipeBook.hookScale 1,55 (K4-S8)");
+            Assert.Less(Vector3.Distance(Vector3.one * hookScale, book.transform.localScale), 1e-4f, "kancada kök × 1,55");
             var coverText = book.Slot("TXT_Cover").Text;
             Assert.AreEqual("TARİF DEFTERİ", coverText.GetComponent<DeskLocText>().Source);
             Assert.AreEqual(TextWrappingModes.Normal, coverText.textWrappingMode, "TARİF / DEFTERİ iki satır");
@@ -717,7 +935,21 @@ namespace Corrigible.Desk.Tests
             // Malzemeler (sahne örneğinde; prefab ve paylaşılan malzemeler değişmez)
             var coverMats = cover.GetComponent<MeshRenderer>().sharedMaterials;
             var bodyMats = body.GetComponent<MeshRenderer>().sharedMaterials;
-            Assert.AreEqual(Rev3BoardTextureBaker.BookCoverMaterialPath, AssetDatabase.GetAssetPath(coverMats[0]), "Cover yuva 0");
+            // Ek 4 · E3 11.11 (k4.md §4.12): yeşil bez kapak ve sırt (oda kopyası e3_k4_defter_bez; Rev3 malzemeleri değişmez), ipsiz gövde mesh'i
+            Assert.AreEqual(Rev6Ek4RoomMaterials.Dir + "/e3_k4_defter_bez.mat", AssetDatabase.GetAssetPath(coverMats[0]), "Cover yuva 0 (yeşil bez)");
+            Assert.AreEqual(Rev6Ek4RoomMaterials.Dir + "/e3_k4_defter_bez.mat", AssetDatabase.GetAssetPath(bodyMats[0]), "Body yuva 0 (yeşil bez)");
+            Assert.AreEqual(Rev6Ek4RoomMeshes.K4BookBodyMesh, body.GetComponent<MeshFilter>().sharedMesh.name, "ipsiz gövde (ip panoda, e3_k4_defter_ip)");
+            Assert.IsNotNull(cover.transform.Find("Kapak giysisi"), "kapak giysisi (sırt, köşelikler, etiket) Cover'ın çocuğu");
+            var bso = new SerializedObject(view);
+            Assert.AreEqual(3, bso.FindProperty("spreadTabs").arraySize, "üç açılım sekmesi");
+            Assert.AreEqual(3, bso.FindProperty("spreadTabMaterials").arraySize, "sekme malzemeleri: açık, sonraki, öbür");
+            Assert.IsNotNull(bso.FindProperty("hookString").objectReferenceValue, "çivi ve ip bağlı");
+            for (int i = 0; i < 3; i++)
+            {
+                var tabR = (Renderer)bso.FindProperty("spreadTabs").GetArrayElementAtIndex(i).objectReferenceValue;
+                Assert.IsTrue(tabR != null && tabR.transform.IsChildOf(book.transform), "sekme " + (i + 1) + " defterin çocuğu");
+                Assert.IsNull(tabR.GetComponent<Collider>(), "sekme tıklanmaz (çarpıştırıcı yok)");
+            }
             Assert.AreEqual(Rev3BoardTextureBaker.RecipePageLeftMaterialPath, AssetDatabase.GetAssetPath(coverMats[2]), "Cover yuva 2 (sol sayfa)");
             Assert.AreEqual(Rev3BoardTextureBaker.RecipePageRightMaterialPath, AssetDatabase.GetAssetPath(bodyMats[2]), "Body yuva 2 (sağ sayfa)");
             foreach (var (page, path) in new[] { (leafFront, Rev3BoardTextureBaker.RecipePageRightMaterialPath), (leafBack, Rev3BoardTextureBaker.RecipePageLeftMaterialPath) })
@@ -879,6 +1111,11 @@ namespace Corrigible.Desk.Tests
                 Reference<TMP_Text>(Reference<FileTagView>(Reference<PersonFolderView>(view3D, "folder"), "fileTag"), "label"),
             };
             dynamic.AddRange(References<TMP_Text>(Reference<StoreView>(view3D, "store"), "counts"));
+            // Ek 4 · E3 11a: BOŞTA bandı, PAFTA çipinin 1. satırı, hayalet adları ve boş yuvaların sekme harfleri koddan (BoardTopRowView)
+            var top = Reference<BoardTopRowView>(view3D, "topRow");
+            dynamic.Add(Reference<TMP_Text>(top, "bostaLabel"));
+            dynamic.Add(Reference<TMP_Text>(top, "sheetTitle"));
+            foreach (var f in new[] { "ghostNames", "kitLetters", "armorLetters", "aidLetters" }) dynamic.AddRange(References<TMP_Text>(top, f));
             foreach (var t in dynamic)
                 Assert.IsNull(t.GetComponent<DeskLocText>(), "Dinamik yazı; sabit çevirici metni ezmemeli: " + t.name);
 
@@ -913,12 +1150,80 @@ namespace Corrigible.Desk.Tests
                     else if (p.objectReferenceValue == null) problems.Add(type.Name + "." + field + ": boş");
                 }
             }
+            // Rev6 A3 · K4: iki gelişim yuvası (HAREKET, CAN), her biri bütün alanlarıyla
+            var slots = roots.SelectMany(r => r.GetComponentsInChildren<DevelopmentSlotView>(true)).ToList();
+            if (slots.Count != 2) problems.Add("DevelopmentSlotView: sahnede " + slots.Count + " tane (2 olmalı)");
+            foreach (var view in slots)
+            {
+                var so = new SerializedObject(view);
+                foreach (var field in DevelopmentSlotFields)
+                {
+                    var p = so.FindProperty(field);
+                    if (p == null) { problems.Add("DevelopmentSlotView." + field + ": alan yok"); continue; }
+                    if (p.isArray)
+                    {
+                        if (p.arraySize != 3) problems.Add(view.name + "." + field + ": " + p.arraySize + " öğe (3 olmalı)");
+                        for (int i = 0; i < p.arraySize; i++)
+                            if (p.GetArrayElementAtIndex(i).objectReferenceValue == null) problems.Add(view.name + "." + field + "[" + i + "]: boş");
+                    }
+                    else if (p.objectReferenceValue == null) problems.Add(view.name + "." + field + ": boş");
+                }
+            }
+            CollectionAssert.AreEquivalent(new[] { PlanningBoardData.DevelopMove, PlanningBoardData.DevelopHp }, slots.Select(v => v.Job).ToArray(), "yuvaların görevi");
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
 
         // ================================================================== yardımcılar
 
         Rev3Model Model() => presenter.GetComponentsInChildren<Rev3Model>(true).Single(m => m.ModelName == "PlanningBoard");
+
+        /// <summary>
+        /// Kökün altındaki bütün renderer'ların (yerel sınır) ve çarpıştırıcıların sekiz köşesi, dünyada (kapalılar dahil; Ek 4 · E2 1a:
+        /// pano K1 kadrajının dışında mı).
+        /// </summary>
+        static IEnumerable<(string name, Vector3 p)> BoardCorners(Transform root)
+        {
+            IEnumerable<Vector3> Eight(Bounds b) => Enumerable.Range(0, 8)
+                .Select(i => b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1)));
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is ParticleSystemRenderer || r.localBounds.size.sqrMagnitude < 1e-12f) continue;
+                foreach (var c in Eight(r.localBounds)) yield return (r.name, r.transform.TransformPoint(c));
+            }
+            foreach (var col in root.GetComponentsInChildren<Collider>(true))
+            {
+                Bounds b;
+                switch (col)
+                {
+                    case BoxCollider bc: b = new Bounds(bc.center, bc.size); break;
+                    case MeshCollider mc when mc.sharedMesh != null: b = mc.sharedMesh.bounds; break;
+                    case SphereCollider sc: b = new Bounds(sc.center, Vector3.one * 2 * sc.radius); break;
+                    case CapsuleCollider cc: b = new Bounds(cc.center, Vector3.one * Mathf.Max(cc.height, 2 * cc.radius)); break;
+                    default: continue;
+                }
+                foreach (var c in Eight(b)) yield return ("çarpıştırıcı " + col.name, col.transform.TransformPoint(c));
+            }
+        }
+
+        /// <summary>İç alanın sağ kenarı (model yereli x).</summary>
+        static float InnerRight => BoardLayout.InnerLeft + BoardLayout.InnerWidthMm / 1000f;
+
+        /// <summary>Kökün altındaki mesh'lerin (TMP hariç, etkin olmayanlar dahil) pano mm dikdörtgeni.</summary>
+        static Rect MeshRectMm(Transform model, Transform root)
+        {
+            float x0 = float.MaxValue, x1 = float.MinValue, y0 = float.MaxValue, y1 = float.MinValue;
+            foreach (var f in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (f.sharedMesh == null || f.GetComponent<TMP_Text>() != null) continue;
+                var m = model.worldToLocalMatrix * f.transform.localToWorldMatrix;
+                foreach (var v in f.sharedMesh.vertices)
+                {
+                    var mm = BoardLayout.LocalToMm(m.MultiplyPoint3x4(v));
+                    x0 = Mathf.Min(x0, mm.x); x1 = Mathf.Max(x1, mm.x); y0 = Mathf.Min(y0, mm.y); y1 = Mathf.Max(y1, mm.y);
+                }
+            }
+            return x0 > x1 ? default : Rect.MinMaxRect(x0, y0, x1, y1);
+        }
 
         static void CheckStyle(TMP_Text t, string what, TMP_FontAsset font, float emMm, string colour, List<string> problems)
         {

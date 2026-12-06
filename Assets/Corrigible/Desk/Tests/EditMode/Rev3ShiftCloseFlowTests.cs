@@ -81,10 +81,13 @@ namespace Corrigible.Desk.Tests
             {
                 new SlipFieldRow { role = "tek", name = "Ayla", items = { "kit_tek", "armor" } },
                 new SlipFieldRow { role = "emp" },
-                new SlipFieldRow { role = "ana", name = "Kerem", items = { "medkit" } },
+                new SlipFieldRow { role = "ana", name = "Kerem", items = { "emp_cell" } },
             },
-            shelter = { new SlipShelterRow { name = "Deniz", job = "train", subject = "tek", state = SlipPersonState.Restricted, stateShifts = 2 } },
-            training = { active = true, name = "Deniz", subject = "tek", xpBefore = 1, xpAfter = 3, tierBefore = 0, tierAfter = 1 },
+            shelter =
+            {
+                new SlipShelterRow { name = "Selin", job = PlanningBoardData.DevelopMove },
+                new SlipShelterRow { name = "Deniz", job = "rest", state = SlipPersonState.Restricted, stateShifts = 2 },
+            },
             production = { kind = SlipProductionKind.Progress, itemType = "kit_tek", maker = "Ayla", done = 1, after = 2, turns = 3 },
             openApplications = 1,
             warnings = { new SlipWarning { kind = SlipWarningKind.DoorLastShift }, new SlipWarning { kind = SlipWarningKind.Rations, name = "Deniz" } },
@@ -310,12 +313,11 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("Ayla", f7.field[0].name);
             CollectionAssert.AreEqual(new[] { "kit_tek", "armor" }, f7.field[0].items);
             Assert.IsTrue(string.IsNullOrEmpty(f7.field[1].name), "boş cep (JsonUtility null → boş dizgi)");
-            Assert.AreEqual(SlipPersonState.Restricted, f7.shelter[0].state);
-            Assert.AreEqual(2, f7.shelter[0].stateShifts);
-            Assert.AreEqual("train", f7.shelter[0].job);
-            Assert.IsTrue(f7.training.active);
-            Assert.AreEqual(3, f7.training.xpAfter);
-            Assert.AreEqual(1, f7.training.tierAfter);
+            CollectionAssert.AreEqual(new[] { "emp_cell" }, f7.field[2].items);
+            Assert.AreEqual(PlanningBoardData.DevelopMove, f7.shelter[0].job, "gelişim yuvası");
+            Assert.AreEqual("rest", f7.shelter[1].job);
+            Assert.AreEqual(SlipPersonState.Restricted, f7.shelter[1].state);
+            Assert.AreEqual(2, f7.shelter[1].stateShifts);
             Assert.AreEqual(SlipProductionKind.Progress, f7.production.kind);
             Assert.AreEqual(2, f7.production.after);
             Assert.AreEqual(1, f7.openApplications);

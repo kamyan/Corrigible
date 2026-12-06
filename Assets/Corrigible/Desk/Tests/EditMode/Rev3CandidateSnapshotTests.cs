@@ -160,7 +160,7 @@ namespace Corrigible.Desk.Tests
                     StringAssert.EndsWith(PlanningBoardSnapshotBuilder.TierWord(sim.BoardSkillTier(r, r.TrainingSubject)), card.Mastery, at);
                     Assert.AreEqual(c.Tier, card.Tier, at);
                     Assert.AreEqual(DeskText.Upper(CandidateData.TierName(c.Tier)), card.TierName, at);
-                    Assert.AreEqual(new[] { "#24592E", "#854005", "#9A1E14" }[c.Tier], card.TierColor, at + ": kademe rengi temadan");
+                    Assert.AreEqual("#2B2722", card.TierColor, at + ": kademe rengi temadan (Rev6 A3 S29: üç kademe de mürekkep)");
                     Assert.AreEqual(CandidateData.SuspicionLine(c.SuspicionKey, c.SuspicionArg), card.Suspicion, at);
                     Assert.IsFalse(string.IsNullOrEmpty(card.Suspicion), at);
                     CollectionAssert.Contains(CandidateData.Suspicions[c.Tier], c.SuspicionKey, at + ": şüphe satırı kademenin havuzundan");
@@ -339,6 +339,40 @@ namespace Corrigible.Desk.Tests
                 Assert.IsFalse(source.Contains(command), "kurucu komut çağırmaz: " + command);
         }
 
+        /// <summary>
+        /// Rev6 A3 (S29): her kartta üç kademe adı (KADEME üç kutu; büyük harf, o anki dilde) ve etkin kutu <c>Tier</c>; insanla sızmacıda
+        /// birebir aynı; üç kademenin rengi de mürekkep (#2B2722, kırmızı yalnız YZ'nin).
+        /// </summary>
+        [Test]
+        public void Cards_CarryAllThreeTierNames_SameForHumanAndInfiltrator()
+        {
+            foreach (bool english in new[] { false, true })
+            {
+                if (english) Rev3AdmissionEnglish.Use(); else Loc.SetLanguage(Loc.Turkish);
+                var want = english ? new[] { "VOUCHED", "UNREGISTERED", "SUSPECT" } : new[] { "KEFİLLİ", "KAYITSIZ", "ŞÜPHELİ" };
+                foreach (uint seed in new uint[] { 79, 3, 11 })
+                {
+                    var human = Build(ToGroup(Game(seed, robot: 0))).Group;
+                    var robot = Build(ToGroup(Game(seed, robot: 1))).Group;
+                    Assert.AreEqual(human.Cards.Count, robot.Cards.Count, "tohum " + seed);
+                    for (int i = 0; i < human.Cards.Count; i++)
+                    {
+                        var h = human.Cards[i];
+                        var r = robot.Cards[i];
+                        string at = (english ? "EN" : "TR") + " tohum " + seed + " kart " + i;
+                        Assert.IsNotNull(h.TierNames, at + ": TierNames");
+                        CollectionAssert.AreEqual(want, h.TierNames, at + ": üç kutu");
+                        CollectionAssert.AreEqual(h.TierNames, r.TierNames, at + ": sızmacı aynı");
+                        Assert.AreEqual(h.Tier, r.Tier, at);
+                        Assert.AreEqual(want[h.Tier], h.TierName, at + ": etkin kutu");
+                        Assert.AreEqual("#2B2722", h.TierColor, at + ": renksiz (mürekkep)");
+                        Assert.AreEqual(h.TierColor, r.TierColor, at);
+                    }
+                }
+            }
+            Loc.SetLanguage(Loc.Turkish);
+        }
+
         /// <summary>Grubun, damgaların ve araçların hiçbir metni kimliği ele veren söz taşımaz (TR ve EN; sızmacı olasılığı 1).</summary>
         [Test]
         public void Snapshot_NeverSaysRobot_TrEn()
@@ -465,11 +499,13 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(sim.CandidateChoiceCheck(id, null));
             Assert.IsNull(sim.CandidatePassCheck());
             Assert.IsFalse(s.Locked);
-            Assert.AreEqual("KABUL ·\nTAM ERİŞİM", admit.Plate);
-            Assert.AreEqual("GERİ\nÇEVİR", reject.Plate, "raf plakası (TXT_S3 ile aynı)");
+            // Ek 4 · E3 10e (K52, cevap Q10: tasarım): raf plakası tek satır KABUL, damga bağlamında (EN ADMIT)
+            Assert.AreEqual(DeskLoc.Instance.Ctx("stamp", "KABUL"), admit.Plate);
+            Assert.AreEqual("KABUL", admit.Plate, "TR'de bağlam fark etmez");
+            Assert.AreEqual("GERİ\nÇEVİR", reject.Plate, "raf plakası (TXT_Reject ile aynı)");
             Assert.AreEqual("GERİ", reject.Cap);
-            Assert.AreEqual("#24592E", admit.BandColor);
-            Assert.AreEqual("#9A1E14", reject.BandColor);
+            Assert.AreEqual("#2C4C8E", admit.BandColor, "Rev6 A3 (S22): KABUL mavi");
+            Assert.AreEqual("#2B2722", reject.BandColor, "Rev6 A3 (S22): GERİ ÇEVİR koyu mürekkep");
             foreach (var retired in new[] { StampChoice.Restricted, StampChoice.Aid })
             {
                 Assert.IsFalse(s.Stamps[(int)retired].Enabled, retired.ToString());
@@ -677,7 +713,7 @@ namespace Corrigible.Desk.Tests
             AdmissionSnapshotBuilder.StampCard(g, id, sim.B);
             Assert.AreEqual("admit", g.Cards[1].StampChoiceId);
             CollectionAssert.AreEqual(new[] { "KABUL", "TAM ERİŞİM" }, g.Cards[1].StampLines);
-            Assert.AreEqual("#24592E", g.Cards[1].StampColor);
+            Assert.AreEqual("#2C4C8E", g.Cards[1].StampColor);
             Assert.IsTrue(g.Cards.Where(c => c.Id != id).All(c => c.StampChoiceId == null && c.StampLines == null && c.StampColor == null));
             Assert.IsNull(g.PassStampLines);
 
@@ -687,7 +723,7 @@ namespace Corrigible.Desk.Tests
 
             AdmissionSnapshotBuilder.StampPass(g);
             CollectionAssert.AreEqual(new[] { "GERİ ÇEVRİLDİ" }, g.PassStampLines);
-            Assert.AreEqual("#9A1E14", g.PassStampColor);
+            Assert.AreEqual("#2B2722", g.PassStampColor);
             AdmissionSnapshotBuilder.StampPass(null);
 
             // İz yalnız görüntüde: Core'a dokunmaz, yeni görüntü izsiz
@@ -763,8 +799,8 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.AreEqual(new[] { "REDDET" }, AdmissionSnapshotBuilder.ImpressionLines(StampChoice.Reject, b));
             Assert.IsEmpty(AdmissionSnapshotBuilder.ImpressionLines(StampChoice.Restricted, b));
             Assert.IsEmpty(AdmissionSnapshotBuilder.ImpressionLines(StampChoice.Aid, b));
-            Assert.AreEqual("#24592E", AdmissionSnapshotBuilder.StampColorHex(StampChoice.Admit));
-            Assert.AreEqual("#9A1E14", AdmissionSnapshotBuilder.StampColorHex(StampChoice.Reject));
+            Assert.AreEqual("#2C4C8E", AdmissionSnapshotBuilder.StampColorHex(StampChoice.Admit), "Rev6 A3 (S22): KABUL mavi");
+            Assert.AreEqual("#2B2722", AdmissionSnapshotBuilder.StampColorHex(StampChoice.Reject), "Rev6 A3 (S22): GERİ ÇEVİR koyu mürekkep");
             Rev3AdmissionEnglish.Use();
             CollectionAssert.AreEqual(new[] { "ADMIT", "FULL ACCESS" }, AdmissionSnapshotBuilder.ImpressionLines(StampChoice.Admit, b));
         }

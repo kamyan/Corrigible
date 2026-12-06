@@ -21,6 +21,8 @@ namespace Corrigible.Desk.Bridge
     /// duran çekmece dışarıdan çekilip kapanır. Vardiya dosyalanırken gönderilmemiş belge kendiliğinden gider.</item>
     /// <item>Kayıttan devamda ve yeni oyunda çekmece kapalıdır; gönderilmemiş belge kaydedilmez (karar zaten kayıtta).</item>
     /// </list>
+    /// Rev6 Aşama 3 (3.15): çekmece beş durumla çizilir (<see cref="StateOf"/> → <see cref="PassDrawer.SetState"/>): boş, belge var
+    /// (amber yanıp söner), açık (amber sabit), karar hazır (yeşil yanıp söner), gönderiliyor (şalter çekildi: lamba söner).
     /// </summary>
     [DefaultExecutionOrder(-5)]
     public sealed class SiginakPassDrawer : MonoBehaviour
@@ -172,9 +174,7 @@ namespace Corrigible.Desk.Bridge
             if (EventView != null) EventView.DoorOpen = open;
             if (RewardView != null) RewardView.DoorOpen = open;
             bool outgoing = Outgoing, incoming = Incoming;
-            if (outgoing) drawer.SetLamp(PassDrawer.Lamp.Green, true);
-            else if (incoming) drawer.SetLamp(PassDrawer.Lamp.Amber, !drawer.IsOpen);
-            else drawer.SetLamp(PassDrawer.Lamp.Off, false);
+            drawer.SetState(StateOf(sending || drawer.Pulling, outgoing, incoming, drawer.IsOpen));
             if (drawer.DrawerTarget != null)
             {
                 drawer.DrawerTarget.TitleOverride = outgoing ? DrawerOutgoingTitle : incoming ? DrawerIncomingTitle : DrawerTitle;
@@ -186,6 +186,16 @@ namespace Corrigible.Desk.Bridge
                 drawer.SwitchTarget.LineOverride = Loc.T(outgoing ? SwitchReadyLine : SwitchIdleLine);
             }
         }
+
+        /// <summary>
+        /// Beş durum (Rev6 TABLOLAR Durum-oda): gönderiliyor (şalter çekildi, kapanıyor) &gt; karar hazır &gt; belge var (kapalı: yanıp
+        /// söner / açık: sabit) &gt; boş.
+        /// </summary>
+        public static DocDrawerState StateOf(bool sendingNow, bool outgoing, bool incoming, bool open) =>
+            sendingNow ? DocDrawerState.Sending
+            : outgoing ? DocDrawerState.DecisionReady
+            : incoming ? (open ? DocDrawerState.Open : DocDrawerState.DocWaiting)
+            : DocDrawerState.Empty;
 
         void Play(PassDrawerSound sound) => Sfx.Play(CueOf(sound));
 

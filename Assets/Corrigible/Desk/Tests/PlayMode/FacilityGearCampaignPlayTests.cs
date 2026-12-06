@@ -97,7 +97,7 @@ namespace Corrigible.Desk.Tests
 
             // ---------- 1. Ödül → tarif (7)
             for (int i = 0; i < Rewards.Length; i++) yield return ChooseRecipe(i);
-            Assert.AreEqual(13, Sim.BoardRecipes.Count, "defterde 6 + 7 sayfa");
+            Assert.AreEqual(12, Sim.BoardRecipes.Count, "defterde 5 + 7 sayfa (kayıt 24: beş temel tarif)");
 
             // ---------- 2. Üretim (7)
             yield return BoardPlayKit.EnterBoard();

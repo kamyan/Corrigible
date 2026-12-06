@@ -24,6 +24,12 @@ namespace Corrigible.Desk
     /// <see cref="SetAwaitingReceipt(bool, bool)"/>, <see cref="SetDisabled(bool, string, string)"/> …) kurar; <c>Awake</c> bir kez
     /// kurulduysa açıları yeniden yazmaz (önce gelen bekleme duruşu korunur).
     /// </para>
+    /// <para>
+    /// Ek 4 · E4 4b (son şalterin Ek 3 modeli; isteğe bağlı alanlar, varsayılanları bugünkü davranış): <see cref="coverModelScale"/>
+    /// mantıksal kapak açısını modelin menteşesine çevirir (çizilen açı = mantıksal × ölçek; <see cref="CoverDeg"/> mantıksal kalır);
+    /// <see cref="leverSlideM"/> &gt; 0 ise kol dönmez, mantıksal açının oranıyla (yukarı → aşağı) <see cref="leverSlideAxis"/> boyunca
+    /// kayar; <see cref="SetFinal"/> final duruşu (kol <c>{Tokens}.states.final.lever</c>'da durur, <see cref="Phase"/> kilitli kalır).
+    /// </para>
     /// </summary>
     public sealed class ShiftSwitch : MonoBehaviour
     {
@@ -55,6 +61,16 @@ namespace Corrigible.Desk
         [Tooltip("R19 kipinde açıların ve kendiliğinden kapanmanın token öneki: \"{stateTokens}.states.*\". Odadaki vardiya şalteri " +
                  "shiftClose, son şalter (KOS aşama 6) lastSwitch. Token yoksa serileştirilmiş açı kalır.")]
         [SerializeField] string stateTokens = "shiftClose";
+        [Header("Ek 4 · E4 · model eşlemesi (isteğe bağlı)")]
+        [Tooltip("Çizilen kapak açısı = (mantıksal açı + kalkış + titreme) × ölçek. 1 bugünkü davranış; son şalterin Ek 3 modelinde " +
+                 "lastSwitch.model.coverOpenDeg / lastSwitch.states.cover.cover (−83,08 / 115).")]
+        [SerializeField] float coverModelScale = 1f;
+        [Tooltip("> 0 ise kol dönmez, kayar (m; son şalter lastSwitch.model.leverSlideM 0,187): yukarıdan aşağıya mantıksal açının oranıyla.")]
+        [SerializeField] float leverSlideM;
+        [Tooltip("Kayma yönü (kolun yerel ekseninde, kolun ebeveyninin çerçevesinde); yukarı duruştan aşağı duruşa.")]
+        [SerializeField] Vector3 leverSlideAxis = Vector3.down;
+        [Tooltip("Kolun yukarı duruştaki yerel konumu (kayma kipinde).")]
+        [SerializeField] Vector3 leverRestLocal;
 
         /// <summary>
         /// Üzerine gelme kalkışının süresi (s): <see cref="DeskTarget"/>'ın kalkış süresiyle aynı (<c>DeskTarget.cs</c> 0,08 s);
@@ -92,6 +108,7 @@ namespace Corrigible.Desk
         float stateSince, cover, coverGoal, leverAngle, leverGoal;
         bool disabled, awaitingReceipt;
         bool initialized;
+        bool finalPose;
 
         // R19 kipi
         float clock;
@@ -152,6 +169,25 @@ namespace Corrigible.Desk
         public float LeverGoalDeg => leverGoal;
         /// <summary>Kapak ya da kol hareket ediyor (R19 kipi).</summary>
         public bool Moving => coverMove.Active || leverMove.Active;
+        /// <summary>Final duruşu açık (<see cref="SetFinal"/>).</summary>
+        public bool FinalPose => finalPose;
+        /// <summary>Model eşlemesi: çizilen kapak açısı / mantıksal açı (varsayılan 1).</summary>
+        public float CoverModelScale => coverModelScale;
+        /// <summary>Kolun kayma boyu (m); 0 ise kol döner.</summary>
+        public float LeverSlideM => leverSlideM;
+        /// <summary>Kolun yukarı → aşağı oranı (0 yukarı, 1 aşağı; kayma kipinin konumu bununla).</summary>
+        public float LeverTravel => SlideT(leverAngle);
+
+        /// <summary>Ek 4 · E4 4b: model eşlemesini bağlar (tek seferlik prefab script'i ve testler).</summary>
+        public void ConfigureModel(float coverScale, float slideM, Vector3 slideAxis, Vector3 restLocal, float radiusM)
+        {
+            coverModelScale = coverScale;
+            leverSlideM = slideM;
+            leverSlideAxis = slideAxis;
+            leverRestLocal = restLocal;
+            if (radiusM > 0) coverRadiusM = radiusM;
+            if (initialized) Place();
+        }
 
         public void Configure(Transform hinge, Transform leverPivot, Renderer lamp, Material on, Material off, GameObject band, DeskTarget clickTarget)
         {
@@ -297,6 +333,23 @@ namespace Corrigible.Desk
             Apply();
         }
 
+        /// <summary>
+        /// Ek 4 · E4 4b: son şalterin final duruşu (Ek4-S12: kol inik, lamba kırmızı; <see cref="Phase"/> kilitli kalır). Açıkken kolun
+        /// dinlenme yeri <c>{Tokens}.states.final.lever</c> (kalkışta kol inik kalır, kapak kapanır). Kol inikken ya da fiş beklenirken
+        /// yalnız işaretlenir, duruşu sonraki kalkış uygular. <paramref name="instant"/>: anında oturur (kayıttan yükleme).
+        /// </summary>
+        public void SetFinal(bool on, bool instant)
+        {
+            EnsureInit();
+            if (finalPose == on) return;
+            finalPose = on;
+            if (state == State.Thrown || awaitingReceipt || rejecting) return;
+            float rest = RestLeverDeg;
+            if (instant) { leverGoal = rest; Snap(); }
+            else if (!Mathf.Approximately(leverGoal, rest)) MoveLever(rest, LeverS, Curve.InOut);
+            Apply();
+        }
+
         /// <summary>Esc: açık kapağı kapatır. Bir şey yaptıysa true.</summary>
         public bool Cancel()
         {
@@ -329,13 +382,15 @@ namespace Corrigible.Desk
         {
             rejecting = false;
             Enter(disabled ? State.Disabled : State.Idle);
+            float rest = RestLeverDeg;
             if (animate)
             {
-                MoveLever(UpDeg, LeverS, Curve.InOut);
+                if (!Mathf.Approximately(leverAngle, rest)) MoveLever(rest, LeverS, Curve.InOut);
+                else { leverMove.Active = false; leverGoal = rest; }
                 MoveCover(0, CoverCloseS, Curve.InOut);
                 Sound?.Invoke(ShiftSound.CoverShut);
             }
-            else { leverGoal = UpDeg; coverGoal = 0; Snap(); }
+            else { leverGoal = rest; coverGoal = 0; Snap(); }
         }
 
         void Close(bool notify)
@@ -460,8 +515,12 @@ namespace Corrigible.Desk
 
         void Place()
         {
-            if (coverHinge != null) coverHinge.localRotation = Quaternion.Euler(cover + hoverDeg + jiggleDeg, 0, 0);
-            if (lever != null) lever.localRotation = Quaternion.Euler(leverAngle, 0, 0);
+            if (coverHinge != null) coverHinge.localRotation = Quaternion.Euler((cover + hoverDeg + jiggleDeg) * coverModelScale, 0, 0);
+            if (lever != null)
+            {
+                if (leverSlideM > 0) lever.localPosition = leverRestLocal + leverSlideAxis.normalized * (leverSlideM * SlideT(leverAngle));
+                else lever.localRotation = Quaternion.Euler(leverAngle, 0, 0);
+            }
             if (pushButton) pushButton.localPosition = buttonRest + Vector3.down * (state == State.Thrown || Now < buttonPressedUntil ? buttonTravel : 0);
         }
 
@@ -506,6 +565,15 @@ namespace Corrigible.Desk
         float OpenDeg => shiftClose ? Num(Tokens + ".states.cover.cover", coverOpenDeg) : coverOpenDeg;
         float UpDeg => shiftClose ? Num(Tokens + ".states.ready.lever", leverUpDeg) : leverUpDeg;
         float DownDeg => shiftClose ? Num(Tokens + ".states.waiting.lever", leverDownDeg) : leverDownDeg;
+        /// <summary>Kolun dinlenme açısı: final duruşunda <c>{Tokens}.states.final.lever</c>, değilse yukarı.</summary>
+        float RestLeverDeg => finalPose ? Num(Tokens + ".states.final.lever", DownDeg) : UpDeg;
+
+        /// <summary>Mantıksal kol açısının yukarı (0) → aşağı (1) oranı (R19 kipinde token açıları, eski kipte serileştirilmiş).</summary>
+        float SlideT(float deg)
+        {
+            float up = UpDeg, down = DownDeg;
+            return Mathf.Approximately(up, down) ? 0f : (up - deg) / (up - down);
+        }
         static float CoverS => Num("motion.shiftClose.coverS", 0.25f);
         static float CoverCloseS => Num("motion.shiftClose.coverCloseS", 0.3f);
         static float LeverS => Num("motion.shiftClose.leverS", 0.3f);

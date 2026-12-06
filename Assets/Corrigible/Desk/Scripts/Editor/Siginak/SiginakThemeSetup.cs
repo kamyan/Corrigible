@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
@@ -12,7 +13,9 @@ namespace Corrigible.Desk.EditorTools
     /// <c>Resources/SiginakTheme.asset</c>. Kurallar Sade içe aktarıcısıyla aynı: “colors” öneksiz, öteki dallar adıyla,
     /// “_” ile başlayan açıklamalar, “meta”, “_new” ve “reuse” atlanır. Farklar: “hex”li nesnenin öteki alanları da okunur
     /// (malzeme pürüzlülüğü, ışık şiddeti); [renk, kelime] çifti renk + “.edge” metni olur; renk olmayan metinler
-    /// <see cref="SiginakTheme.strings"/>'e girer.
+    /// <see cref="TokenTheme.strings"/>'e girer (null boş metin olur). Kaldırılmış düğümler (<c>{"removed": true}</c>) önce
+    /// “_was_1_N” bloklarından geri konur (<see cref="RestoreRemoved"/>); geri konmayan düğüm temaya hiç girmez. <c>{"restore": false}</c>
+    /// taşıyan kaldırma işareti geri konmaz (<see cref="Restorable"/>; Rev6 A3 · K4: sahnede karşılığı silinen EĞİTİM düğümleri).
     /// </summary>
     public static class SiginakThemeSetup
     {
@@ -100,8 +103,8 @@ namespace Corrigible.Desk.EditorTools
             foreach (var kv in sink.colors) theme.colors.Add(new TokenTheme.NamedColor { key = kv.Key, color = kv.Value });
             theme.numbers = new List<TokenTheme.NamedFloat>();
             foreach (var kv in sink.numbers) theme.numbers.Add(new TokenTheme.NamedFloat { key = kv.Key, value = kv.Value });
-            theme.strings = new List<SiginakTheme.NamedString>();
-            foreach (var kv in sink.strings) theme.strings.Add(new SiginakTheme.NamedString { key = kv.Key, value = kv.Value });
+            theme.strings = new List<TokenTheme.NamedString>();
+            foreach (var kv in sink.strings) theme.strings.Add(new TokenTheme.NamedString { key = kv.Key, value = kv.Value });
             theme.type = types;
             theme.shadows = new List<SadeTheme.NamedShadow>();
             foreach (var kv in sink.shadows) theme.shadows.Add(new SadeTheme.NamedShadow { key = kv.Key, layers = kv.Value.ToArray() });
@@ -113,26 +116,50 @@ namespace Corrigible.Desk.EditorTools
             return r;
         }
 
+        static readonly Regex WasRx = new Regex(@"^_was_(\d+)_(\d+)$", RegexOptions.Compiled);
+
         /// <summary>
-        /// Token 1.3 (Revizyon 3, ek 11-05) kartlı oyundan çıkan değerleri <c>{"removed": true}</c> düğümüne çevirir; eski
-        /// değerleri “_was_1_3”te durur. Eski yol (<c>planningBoardEnabled = false</c>) bunları hâlâ okuduğu için kaldırılmış
-        /// düğüm eski değeriyle yerine konur (Rev3 IMPLEMENTATION_MAP › Soru 5). Kaldırılmamış, yalnız değişmiş yollar
-        /// (ör. <c>cameras.K4</c>) yeni değeriyle kalır.
+        /// Kaldırılmış düğümleri eski değerleriyle yerine koyar. Token 1.3 (Revizyon 3, ek 11-05) kartlı oyundan çıkan değerleri
+        /// <c>{"removed": true}</c> düğümüne çevirdi; eski değerler kökteki “_was_1_N” nesnelerinde durur. Eski yol
+        /// (<c>planningBoardEnabled = false</c>) bunları hâlâ okuduğu için kaldırılmış düğüm eski değeriyle yerine konur (Rev3
+        /// IMPLEMENTATION_MAP › Soru 5). Kaldırılmamış, yalnız değişmiş yollar (ör. <c>cameras.K4</c>) yeni değeriyle kalır.
+        /// <para>
+        /// Bütün “_was_M_N” blokları okunur, sürüme göre YENİDEN ESKİYE; bir düğümü ilk geri koyan blok kazanır (geri konan düğüm
+        /// artık kaldırılmış sayılmaz). Böylece aynı yol iki blokta varsa en son kaldırılmadan önceki değer gelir: ör.
+        /// <c>type.roomCardNameTex</c> hem “_was_1_1”de (1.0 değeri, 29 px) hem “_was_1_3”te (84 px); doğrusu 84 (Revizyon 6, S12).
+        /// Sığınak ve baskın içe aktarıcıları (<see cref="SadeThemeSetup.FillRaid"/>) aynı yardımcıyı kullanır.
+        /// </para>
         /// </summary>
-        static void RestoreRemoved(JObject root)
+        public static void RestoreRemoved(JObject root)
         {
-            if (!(root["_was_1_3"] is JObject was)) return;
-            foreach (var p in was.Properties())
-            {
-                var keys = p.Name.Split('.');
-                JObject parent = root;
-                for (int i = 0; i < keys.Length - 1 && parent != null; i++) parent = parent[keys[i]] as JObject;
-                if (parent == null) continue;
-                string last = keys[keys.Length - 1];
-                if (parent[last] is JObject node && node["removed"] is JValue removed && removed.Type == JTokenType.Boolean && (bool)removed)
-                    parent[last] = p.Value.DeepClone();
-            }
+            var blocks = root.Properties()
+                .Select(p => (p, m: WasRx.Match(p.Name)))
+                .Where(x => x.m.Success && x.p.Value is JObject)
+                .OrderByDescending(x => int.Parse(x.m.Groups[1].Value))
+                .ThenByDescending(x => int.Parse(x.m.Groups[2].Value))
+                .Select(x => (JObject)x.p.Value)
+                .ToList();
+            foreach (var was in blocks)
+                foreach (var p in was.Properties())
+                {
+                    if (p.Name.StartsWith("_")) continue;
+                    var keys = p.Name.Split('.');
+                    JObject parent = root;
+                    for (int i = 0; i < keys.Length - 1 && parent != null; i++) parent = parent[keys[i]] as JObject;
+                    if (parent == null) continue;
+                    string last = keys[keys.Length - 1];
+                    if (IsRemoved(parent[last]) && Restorable(parent[last])) parent[last] = p.Value.DeepClone();
+                }
         }
+
+        /// <summary>Kaldırma işareti geri konabilir mi: <c>{"restore": false}</c> olan düğüm _was'tan geri konmaz (sahnede karşılığı silindi;
+        /// Rev6 A3 · egit).</summary>
+        public static bool Restorable(JToken tok) =>
+            !(tok is JObject n && n["restore"] is JValue r && r.Type == JTokenType.Boolean && !(bool)r);
+
+        /// <summary>Düğüm bir kaldırma işareti mi (<c>{"removed": true, …}</c>); böyle bir düğüm temaya sayı ya da metin olarak girmez.</summary>
+        public static bool IsRemoved(JToken tok) =>
+            tok is JObject node && node["removed"] is JValue removed && removed.Type == JTokenType.Boolean && (bool)removed;
 
         static string Join(string path, string name) => string.IsNullOrEmpty(path) ? name : path + "." + name;
 
@@ -141,6 +168,7 @@ namespace Corrigible.Desk.EditorTools
             switch (tok)
             {
                 case JObject o:
+                    if (IsRemoved(o)) return;
                     if (o["hex"] is JValue h && h.Type == JTokenType.String)
                     {
                         sink.colors[path] = Hex((string)h, o["alpha"] != null ? (float)o["alpha"] : 1, path, sink);
@@ -184,6 +212,7 @@ namespace Corrigible.Desk.EditorTools
                     }
                     else if (v.Type == JTokenType.Integer || v.Type == JTokenType.Float) sink.numbers[path] = (float)v;
                     else if (v.Type == JTokenType.Boolean) sink.numbers[path] = (bool)v ? 1 : 0;
+                    else if (v.Type == JTokenType.Null) sink.strings[path] = "";
                     return;
             }
         }
@@ -216,7 +245,7 @@ namespace Corrigible.Desk.EditorTools
         }
 
         static bool Mapped(string family) => family.StartsWith("Courier") || family.StartsWith("Kalam") || family.StartsWith("Libre Franklin")
-            || family.StartsWith("Big Shoulders Stencil");
+            || family.StartsWith("Big Shoulders Stencil") || family.StartsWith("IBM Plex Mono");
 
         /// <summary>
         /// Aile + ağırlık → masa fontu. Big Shoulders Stencil Revizyon 3'te eklendi (tek ağırlık, 800); projede olmayan başka
@@ -227,6 +256,8 @@ namespace Corrigible.Desk.EditorTools
             if (family.StartsWith("Courier")) return weight >= 700 ? DeskFont.CpBold : DeskFont.CpRegular;
             if (family.StartsWith("Kalam")) return weight >= 700 ? DeskFont.KalamBold : DeskFont.KalamRegular;
             if (family.StartsWith("Big Shoulders Stencil")) return DeskFont.StencilExtraBold;
+            // Rev6 S10: baskın etiketleri ve şart çipleri
+            if (family.StartsWith("IBM Plex Mono")) return weight >= 600 ? DeskFont.PlexMonoBold : DeskFont.PlexMonoRegular;
             if (!family.StartsWith("Libre Franklin")) return DeskFont.CpBold;
             return weight >= 800 ? DeskFont.LfExtraBold : weight >= 700 ? DeskFont.LfBold : weight >= 600 ? DeskFont.LfSemiBold
                 : weight >= 500 ? DeskFont.LfMedium : DeskFont.LfRegular;

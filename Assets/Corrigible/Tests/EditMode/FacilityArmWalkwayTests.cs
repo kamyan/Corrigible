@@ -247,7 +247,7 @@ namespace Corrigible.Tests
             Assert.AreEqual("Havalimanı terminali", sea.Building);
             CollectionAssert.AreEqual(new[] { "Gidiş holü", "Kapı iskelesi", "Bagaj holü" }, new[] { sea.Sector(0), sea.Sector(1), sea.Sector(2) });
             StringAssert.Contains("okun yönüne atılan adım sayılmaz", sea.FacilityNote);
-            StringAssert.DoesNotContain("adım", sea.BuildingNote, "bina notu iki hâle de uyar (bayrak kapalıyken süzgeç)");
+            Assert.AreEqual(sea.FacilityNote, sea.BuildingNote, "Rev6 (S55): binanın notu şimdiki şartı anlatır");
             var cn = GameData.Region("cn");
             Assert.AreEqual("Otomobil fabrikası", cn.Building, "PARAGON: Mars finali turunda bina adı değişti, kanatlar kaldı");
             Assert.IsNotNull(cn.FacilityNote);

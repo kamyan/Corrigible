@@ -26,8 +26,10 @@ namespace Corrigible.Desk.Bridge
     /// Yalnız sunum yerleşimi (<c>planning_board_layout.json</c>); komut geçmişini, rastgeleliği ve görev kararlarını değiştirmez.
     /// Sürüm 2 (Revizyon 3 · Aşama 3): fiş yerleri pano mm ve açıyla, kimse eğitimde değilken halkalı konu
     /// (<see cref="TrainingTopic"/>). Sürüm 3 (Aşama 5 · R18, PLAN §1.15): defterin son açılımı (<see cref="BookSpread"/>), tarif
-    /// kartlarının yerleri (<see cref="Entries"/>'te <c>recipe:</c> girdileri) ve yeni ürünün durumu (<see cref="NewItem"/>). Sürüm
-    /// alanı olmayan dosya sürüm 1'dir; sürüm 2 dosyası olduğu gibi okunur (yeni alanlar varsayılanla).
+    /// kartlarının yerleri (<see cref="Entries"/>'te <c>recipe:</c> girdileri) ve yeni ürünün durumu (<see cref="NewItem"/>). Sürüm 4
+    /// (Rev6 A3 · K4): pano büyüdü, iş emri yuvalı; eski fiş ve tarif kartı yerleri geçersiz (okunurken atılır). Sürüm 5 (Ek 4 · E3 11.8):
+    /// pano × 0,918, iç alanın kökeni, iş emri formu, yuvalar, fiş boyu (95 × 55) ve formdaki tarif şeridi değişti; eski fiş ve tarif kartı yerleri
+    /// yine geçersiz (okunurken atılır). Sürüm alanı olmayan dosya sürüm 1'dir.
     /// </summary>
     [Serializable]
     public sealed class PlanningBoardLayout
@@ -45,14 +47,18 @@ namespace Corrigible.Desk.Bridge
     }
 
     /// <summary>
-    /// <c>planning_board_layout.json</c> deposu: tohum denetimi, atomik yazma, sürüm 1 → 3 ve 2 → 3 geçişi ve
+    /// <c>planning_board_layout.json</c> deposu: tohum denetimi, atomik yazma, eski sürümlerden 5'e geçiş ve
     /// <see cref="BoardUiState"/> ile karşılıklı çeviri. Dosya oyun kaydına girmez; okumak ve yazmak RNG çekmez.
     /// </summary>
     public static class PlanningBoardLayoutStore
     {
         public const string FileName = "planning_board_layout.json";
-        /// <summary>Güncel dosya biçimi (pano mm, fiş açısı, eğitim konusu; sürüm 3: defter açılımı, tarif kartı yerleri, yeni ürün).</summary>
-        public const int CurrentVersion = 3;
+        /// <summary>
+        /// Güncel dosya biçimi (pano mm, fiş açısı, eğitim konusu; sürüm 3: defter açılımı, tarif kartı yerleri, yeni ürün; sürüm 4
+        /// (Rev6 A3 · K4): pano büyüdü, iş emri yuvalı; eski fiş ve tarif kartı yerleri geçersiz; sürüm 5 (Ek 4 · E3 11.8): yeni iç alan, k4b'nin
+        /// formu, 95 × 55 fiş ve formdaki tarif şeridi; eski fiş ve tarif kartı yerleri yine geçersiz). Oyun kaydı (24) değişmez.
+        /// </summary>
+        public const int CurrentVersion = 5;
         /// <summary>Defterin açılım sayısı (altı tarif, açılım başına iki; <c>cards.recipe.spreads</c>).</summary>
         public const int BookSpreads = 3;
         const string ProductionPrefix = "production:", RecipePrefix = "recipe:";
@@ -60,8 +66,10 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Bu harekâtın yerleşimini okur; dosya yoksa, tohum tutmazsa ya da okunamazsa null. Sürüm 1 dosyasında tohum denetimi
-        /// korunur, tuval birimli <c>production:*</c> girdileri ve konu atılır. Sürüm 2 dosyasının fiş yerleri ve konusu korunur
-        /// (yalnız sürüm alanı yükselir; yeni alanlar varsayılanla gelir). Sonuç bellekte güncel sürümdedir.
+        /// korunur, tuval birimli <c>production:*</c> girdileri ve konu atılır. Sürüm 2 dosyasının konusu korunur; sürüm 3'ün defter
+        /// açılımı ve yeni ürünü korunur. Sürüm 4'ten eski dosyanın fiş (<c>production:</c>) ve tarif kartı (<c>recipe:</c>) yerleri
+        /// atılır (pano büyüdü, fiş yuvasına oturur); sürüm 5'ten eski dosyanınkiler de (Ek 4 · E3 11.8: iç alan, form, fiş ve tarif şeridi değişti).
+        /// Sonuç bellekte güncel sürümdedir.
         /// </summary>
         public static PlanningBoardLayout Load(GameRecord record)
         {
@@ -78,13 +86,18 @@ namespace Corrigible.Desk.Bridge
                     layout.Entries.RemoveAll(e => e.Key != null && e.Key.StartsWith(ProductionPrefix, StringComparison.Ordinal));
                     layout.TrainingTopic = null;
                 }
-                if (layout.Version < CurrentVersion)
+                if (layout.Version < 3)
                 {
                     layout.Entries.RemoveAll(e => e.Key != null && e.Key.StartsWith(RecipePrefix, StringComparison.Ordinal));
                     layout.BookSpread = 0;
                     layout.NewItem = null;
-                    layout.Version = CurrentVersion;
                 }
+                // Rev6 A3 · K4: pano büyüdü, iş emri yuvalı; eski fiş ve tarif kartı yerleri anlamsız. Ek 4 · E3 11.8 (sürüm 5): iç alanın kökeni,
+                // form, yuvalar, fiş boyu ve tarif şeridi değişti: sürüm 4'ün de fiş ve tarif kartı yerleri anlamsız (v4 göçünün kalıbı)
+                if (layout.Version < 5)
+                    layout.Entries.RemoveAll(e => e.Key != null && (e.Key.StartsWith(ProductionPrefix, StringComparison.Ordinal)
+                                                                    || e.Key.StartsWith(RecipePrefix, StringComparison.Ordinal)));
+                layout.Version = CurrentVersion;
                 return layout;
             }
             catch (Exception e) { Debug.LogWarning("Pano yerleşimi okunamadı: " + e.Message); return null; }

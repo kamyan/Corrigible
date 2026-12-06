@@ -33,6 +33,13 @@ namespace Corrigible.Desk
         /// ayırt edici çizimle: yıkık duvarda moloz taraması, açık kepenkte kalkık kanat, kırık donanım ve nesnede eski işaret ve çarpı.
         /// Engel ve hurda nesne işaretidir (<see cref="Lines"/>). İzsiz paftada boş.</summary>
         public readonly List<List<Vector2>> Traces = new List<List<Vector2>>();
+        /// <summary>Ek 4 · E3 4e (kls.js paftaPlan): kesik mürekkep (pano ve anten kutusu "dash" 5/4, geçidin kesik çeyrek yayı).</summary>
+        public readonly List<List<Vector2>> Dashed = new List<List<Vector2>>();
+        /// <summary>Ek 4 · E3 4e: harfli kutuların açık zemini (kutunun ortasından yatay parça; kalınlık kare − 6).</summary>
+        public readonly List<List<Vector2>> Fills = new List<List<Vector2>>();
+        /// <summary>Ek 4 · E3 4e (cevap Q13 (b)): harfli kutuların merkezi ve harfi (paftanın harf havuzu yazar).</summary>
+        public readonly List<(Vector2 center, string letter)> Letters = new List<(Vector2, string)>();
+        Dictionary<PlanItem, string> letters;
 
         /// <summary>Tahtanın yönleri (Core <c>Baskin.Dirs</c>): 0 kuzey, 1 doğu, 2 güney, 3 batı; y aşağı.</summary>
         static readonly Vector2Int[] Dirs = { new Vector2Int(0, -1), new Vector2Int(1, 0), new Vector2Int(0, 1), new Vector2Int(-1, 0) };
@@ -57,6 +64,7 @@ namespace Corrigible.Desk
                 s.Lines.Add(new List<Vector2> { new Vector2(0, 0), new Vector2(w, 0), new Vector2(w, w), new Vector2(0, w), new Vector2(0, 0) });
                 return s;
             }
+            s.letters = d.ItemLetters;
             foreach (var t in d.Tiles) if (t.X >= 0 && t.X < N && t.Y >= 0 && t.Y < N) s.tiles[t.Y * N + t.X] = t;
             foreach (int row in d.OpenEdges)
             {
@@ -75,6 +83,29 @@ namespace Corrigible.Desk
             return s;
         }
 
+        /// <summary>Rev6 3.11: kenar adları baskın tahtasıyla aynı kural (Game RaidBoard3D.CellName): sütun 'A' + x, satır N − y (8 üstte).</summary>
+        public static string ColumnName(int x) => ((char)('A' + x)).ToString();
+        public static string RowName(int y) => (N - y).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// Rev6 3.11 (S31): lejant satırının örneği: çizimdeki işaretin aynısı, <paramref name="size"/> × <paramref name="size"/> kare
+        /// (sol üst orijin; mürekkep ve şart katmanları birlikte, tek renk). Menfez halkası, kablo dalgası, kepenk ya da nesne işareti.
+        /// </summary>
+        public static List<List<Vector2>> Sample(PlanLegendEntry e, float size)
+        {
+            var s = new FacilityPlanSketch(size);
+            if (e == null) return s.Lines;
+            var p = s.Center(0, 0);
+            if (e.Vent) s.Lock(0, 0);
+            else if (e.Ground == PlanGround.Cable) s.Wave(p);
+            else if (e.Ground == PlanGround.Shutter) s.Shutter(0, 0);
+            else s.Item(e.Item, p);
+            s.Lines.AddRange(s.Dashed);
+            var all = new List<List<Vector2>>(s.Lines);
+            all.AddRange(s.Parts);
+            return all;
+        }
+
         PlanTile At(int x, int y) => x < 0 || y < 0 || x >= N || y >= N ? null : tiles[y * N + x];
         Vector2 Center(int x, int y) => new Vector2((x + 0.5f) * c, (y + 0.5f) * c);
         float R => c * 0.32f;
@@ -89,18 +120,18 @@ namespace Corrigible.Desk
             }
         }
 
-        // Duvar sırası: yatay parça, kalınlık bir kare (UILineGraphic'in düz ucu karenin kenarında biter)
+        /// <summary>Ek 4 · E3 4e (kls.js paftaPlan "wall"): duvar karesinin içinde 2 px içeriden dolu kare.</summary>
+        public const float WallInset = 2;
+
+        // Duvar karesi: kare başına yatay parça, iki ucu 2 px içeride; kalınlığı (kare − 4) paftanın duvar katmanı verir (dolu kare)
         void DrawWalls()
         {
             for (int y = 0; y < N; y++)
                 for (int x = 0; x < N; x++)
                 {
                     if (At(x, y)?.Ground != PlanGround.Wall) continue;
-                    int end = x;
-                    while (end + 1 < N && At(end + 1, y)?.Ground == PlanGround.Wall) end++;
                     float cy = (y + 0.5f) * c;
-                    Walls.Add(new List<Vector2> { new Vector2(x * c, cy), new Vector2((end + 1) * c, cy) });
-                    x = end;
+                    Walls.Add(new List<Vector2> { new Vector2(x * c + WallInset, cy), new Vector2((x + 1) * c - WallInset, cy) });
                 }
         }
 
@@ -205,8 +236,8 @@ namespace Corrigible.Desk
                     if (t.Door != 0) Door(t, p);
                     if (t.Vent != 0)
                     {
-                        Circle(Lines, p, R * 0.8f);
-                        Circle(Lines, p, R * 0.25f, 6);
+                        // Ek 4 · E3 4e (kls.js "lock"): menfez kare içinde daire ve yatay çizgi; çiftin bağı noktalı
+                        Lock(x, y);
                         if (vents.TryGetValue(t.Vent, out var other)) Links.Add(new List<Vector2> { other, p });
                         else vents[t.Vent] = p;
                     }
@@ -226,30 +257,66 @@ namespace Corrigible.Desk
             Lines.Add(path);
         }
 
+        // Ek 4 · E3 4e (kls.js "hatch"): ağır kepenk 2,5 px içeride kare ve 6 px aralıklı çapraz tarama
         void Shutter(int x, int y)
         {
-            float x0 = x * c + 2, y0 = y * c + 2, x1 = (x + 1) * c - 2, y1 = (y + 1) * c - 2, cy = (y + 0.5f) * c;
+            float x0 = x * c + 2.5f, y0 = y * c + 2.5f, x1 = (x + 1) * c - 2.5f, y1 = (y + 1) * c - 2.5f;
             Lines.Add(Rect(x0, y0, x1, y1));
-            Lines.Add(new List<Vector2> { new Vector2(x0, cy - 3), new Vector2(x1, cy - 3) });
-            Lines.Add(new List<Vector2> { new Vector2(x0, cy + 3), new Vector2(x1, cy + 3) });
+            float a = x * c + 3, b = y * c + 3, side = c - 6;
+            for (float i = -side + 6; i < side; i += 6)
+            {
+                var p0 = new Vector2(a + Mathf.Max(0, i), b + Mathf.Max(0, -i));
+                var p1 = new Vector2(a + side + Mathf.Min(0, i), b + side + Mathf.Min(0, -i));
+                if ((p1 - p0).sqrMagnitude > 1) Lines.Add(Seg(p0, p1));
+            }
         }
 
-        // Geçit oku: batı girişi içeri, ileri geçit dışarı (açık kenara doğru)
+        // Ek 4 · E3 4e (kls.js "lock"): kare (3 px içeride), ortasında daire (r 0,26 kare) ve daireyi kesen yatay çizgi
+        void Lock(int x, int y)
+        {
+            var p = Center(x, y);
+            Lines.Add(Rect(x * c + 3, y * c + 3, (x + 1) * c - 3, (y + 1) * c - 3));
+            Circle(Lines, p, c * 0.26f);
+            Lines.Add(Seg(p - new Vector2(c * 0.26f, 0), p + new Vector2(c * 0.26f, 0)));
+        }
+
+        // Ek 4 · E3 4e (tasarım K23): geçit, kenarın üstünde ince dikdörtgen (kapı kanadı) ve içeri açılan kesik çeyrek yay
         void Door(PlanTile t, Vector2 p)
         {
             int edge = DoorEdge(t);
             if (edge < 0) return;
-            var outward = (Vector2)Dirs[edge];
-            var dir = t.Door == 1 ? -outward : outward;
-            var tip = p + dir * (c * 0.3f);
-            var side = new Vector2(-dir.y, dir.x) * (c * 0.18f);
-            var back = tip - dir * (c * 0.22f);
-            Lines.Add(new List<Vector2> { back + side, tip, back - side });
+            var o = (Vector2)Dirs[edge];
+            var tan = new Vector2(-o.y, o.x);
+            // Kanat kenarın hemen içinde (çizim alanının dışına taşmaz): kenardan içeri 0,36 kare, boyu 0,84 kare
+            var m = p + o * (c * 0.5f);
+            float half = c * 0.42f, depth = c * 0.36f;
+            // Üç kenar: kenarın üstünde çizgi yok (çerçevenin geçit boşluğu açık kalır)
+            Lines.Add(new List<Vector2> { m - tan * half, m - tan * half - o * depth, m + tan * half - o * depth, m + tan * half });
+            var hinge = m + tan * half - o * depth;
+            float r = c * 0.84f;
+            var arc = new List<Vector2>();
+            for (int i = 0; i <= 8; i++)
+            {
+                float th = i / 8f * Mathf.PI * 0.5f;
+                arc.Add(hinge + r * (Mathf.Cos(th) * -tan + Mathf.Sin(th) * -o));
+            }
+            Dashed.Add(arc);
         }
 
         void Item(PlanItem item, Vector2 p)
         {
             float r = R;
+            // Ek 4 · E3 4e (cevap Q13 (b), kls.js paftaPlan "box"/"dash"): harfi olan nesne 3 px içeride kare (pano ve anten kesik), açık
+            // zemin ve ortasında harf; harfsiz (lejant örneği, eski veri) işaretiyle
+            if (letters != null && letters.TryGetValue(item, out var letter) && !string.IsNullOrEmpty(letter))
+            {
+                var box = Rect(p.x - c * 0.5f + 3, p.y - c * 0.5f + 3, p.x + c * 0.5f - 3, p.y + c * 0.5f - 3);
+                if (item == PlanItem.Panel || item == PlanItem.Antenna) Dashed.Add(box);
+                else Lines.Add(box);
+                Fills.Add(Seg(new Vector2(p.x - c * 0.5f + 3, p.y), new Vector2(p.x + c * 0.5f - 3, p.y)));
+                Letters.Add((p, letter));
+                return;
+            }
             switch (item)
             {
                 case PlanItem.Target:

@@ -44,11 +44,15 @@ namespace Corrigible.Desk
         }
     }
 
+    /// <summary>Rev6 S30: RİSK sütununun tonu. Neutral = ikincil mürekkep (sunucu ödülünün girdi satırı); Warn = amber; Ai = kırmızı.</summary>
+    public enum ShelterRiskTone { Neutral, Warn, Ai }
+
     /// <summary>
-    /// Tutanağın bir seçenek satırı. <see cref="Number"/> "1".."3"; <see cref="SafeTag"/> güvenli seçenekte "GÜVENLİ" (yoksa null);
-    /// <see cref="Cost"/>, <see cref="Risk"/> ("Risk: …"), <see cref="KitLock"/> ve <see cref="Closed"/> ("KAPALI · gerekçe") sağ sütunda
-    /// alt alta; <see cref="ClosedStamp"/> kapalı satırın sol sütunundaki küçük iz. <see cref="Enabled"/>: seçilebilir (seçenek açık
-    /// ve genel kilit yok).
+    /// Tutanağın bir seçenek satırı (Rev6 3.18: üç sütun SEÇENEK | BEDEL | RİSK). <see cref="Number"/> "1".."3"; <see cref="SafeTag"/>
+    /// güvenli seçenekte "GÜVENLİ" (yoksa null) SEÇENEK sütununda adın altında; <see cref="Cost"/> BEDEL sütununda; <see cref="Risk"/>
+    /// ("Risk: …"), <see cref="KitLock"/> ve <see cref="Closed"/> ("KAPALI · gerekçe") RİSK sütununda alt alta; <see cref="ClosedStamp"/>
+    /// kapalı satırda BEDEL sütunundaki kesik iz (bedel o zaman yazılmaz). <see cref="Enabled"/>: seçilebilir (seçenek açık ve genel
+    /// kilit yok).
     /// </summary>
     public sealed class ShelterEventRowData
     {
@@ -56,6 +60,10 @@ namespace Corrigible.Desk
         public bool Enabled, Safe, Selected;
         /// <summary>KOS aşama 6: "güvenli" seçenek ifşayı eşiğe vardırır; etiket "EŞİK" ve uyarı mürekkebinde.</summary>
         public bool SafeWarn;
+        /// <summary>Rev6 S30: RİSK satırının tonu (Core <c>ShelterEventOption.RiskAi</c>'den; risk yoksa Neutral).</summary>
+        public ShelterRiskTone RiskTone;
+        /// <summary>Rev6 S30: kapalılığın nedeni YZ alarmı; KAPALI izi ve gerekçesi kırmızı (yoksa gri).</summary>
+        public bool ClosedAi;
     }
 
     /// <summary>Olay tutanağının ses olayları (görünüm yayar, köprü <c>Sfx</c>'e çevirir).</summary>

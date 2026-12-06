@@ -126,8 +126,56 @@ namespace Corrigible.Desk
             bool on = !string.IsNullOrEmpty(days);
             if (injuredTag != null && injuredTag.activeSelf != on) injuredTag.SetActive(on);
             if (!on) return;
+            ApplyInjuredSize();
             if (injuredName != null && injuredName.text != name) injuredName.text = name;
             if (injuredDays != null && injuredDays.text != days) injuredDays.text = days;
+        }
+
+        /// <summary>
+        /// Ek 4 · E3 4s (geliştiricinin 3 Aralık 17:25 cevabı 3: haritanın küçük yazıları harita pozunda ≥ 14 px): etiketin üç yazısı
+        /// (ad, YARALI, gün) <c>map.smallText.injuredPx</c> puntosunda (önce 15 / 14); kâğıt yazıya göre büyür. Sahne aynı değeri taşır.
+        /// </summary>
+        void ApplyInjuredSize()
+        {
+            if (injuredTag == null) return;
+            float px = T.NumberOf("map.smallText.injuredPx", 17);
+            foreach (var text in injuredTag.GetComponentsInChildren<TMP_Text>(true))
+                if (!Mathf.Approximately(text.fontSize, px)) text.fontSize = px;
+        }
+
+        Vector3 injuredRest;
+        bool injuredRestSet;
+
+        void RestInjured()
+        {
+            if (injuredRestSet || injuredTag == null) return;
+            injuredRest = injuredTag.transform.localPosition;
+            injuredRestSet = true;
+        }
+
+        /// <summary>
+        /// Ek 4 · E3 4s düzeltmesi (doğrulayıcı bulgusu 4): yaralı etiketinin kâğıdının dört köşesi, kaymasız yerinde, figürün kökünden
+        /// dünya vektörü olarak (kâğıt yazıya göre yeniden ölçülür). Etiket kapalıysa false.
+        /// </summary>
+        public bool InjuredTagCorners(Vector3[] corners)
+        {
+            if (injuredTag == null || !injuredTag.activeSelf || injuredName == null) return false;
+            RestInjured();
+            if (!(injuredName.rectTransform.parent is RectTransform paper)) return false;
+            UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(paper);
+            paper.GetWorldCorners(corners);
+            var shift = injuredTag.transform.position - injuredTag.transform.parent.TransformPoint(injuredRest);
+            for (int i = 0; i < corners.Length; i++) corners[i] -= shift + transform.position;
+            return true;
+        }
+
+        /// <summary>Yaralı etiketini kaymasız yerinden dünya vektörü kadar kaydırır (<see cref="LiberationMapLayer.InjuredTagShift"/>).</summary>
+        public void SetInjuredShift(Vector3 worldOffset)
+        {
+            if (injuredTag == null) return;
+            RestInjured();
+            var local = injuredRest + injuredTag.transform.parent.InverseTransformVector(worldOffset);
+            if ((injuredTag.transform.localPosition - local).sqrMagnitude > 1e-12f) injuredTag.transform.localPosition = local;
         }
 
         /// <summary>Yaralı ekip alınamaz: yerinde sallanır.</summary>

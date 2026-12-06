@@ -75,7 +75,8 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void DropAction_NewActionsAppended()
         {
-            CollectionAssert.AreEqual(new[] { "None", "Assign", "Train", "Equip", "Scrap", "Stage", "Queue", "Reserve", "Cancel", "Replace" },
+            // Kayıt 24: Train → Develop (KARAKTER GELİŞTİRME; aynı sırada)
+            CollectionAssert.AreEqual(new[] { "None", "Assign", "Develop", "Equip", "Scrap", "Stage", "Queue", "Reserve", "Cancel", "Replace" },
                 Enum.GetNames(typeof(BoardDropAction)));
         }
 
@@ -88,7 +89,7 @@ namespace Corrigible.Desk.Tests
                 planningBoardEnabled = true, liberationAlarmPerShift = 0, admissionKnockMin = 100, admissionKnockMax = 100
             });
             Assert.IsTrue(sim.EnableAutomaticProduction().Ok);
-            foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "care" || p.Job == "gather" || p.Job == "watch" || p.Job == "contact")).ToArray())
+            foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "watch" || p.Job == "contact")).ToArray())
                 Assert.IsTrue(sim.AssignResident(p.Id, "rest").Ok);
             return sim;
         }
@@ -137,6 +138,19 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(0, sim.Board.Orders.Count);
         }
 
+        /// <summary>KARAKTER GELİŞTİRME (kayıt 24): gelişim planı tek <c>board_develop(kişi, yol)</c> yazar.</summary>
+        [Test]
+        public void DropPlan_Develop_RunsBoardDevelop()
+        {
+            var sim = Retired();
+            var idle = sim.Board.People.First(p => p.Alive && p.Job == "rest");
+            var written = Run(sim, new BoardDropPlan(BoardDropAction.Develop, idle.Id, "can"), 1);
+            AssertRecord(written[0], "board_develop", idle.Id, "can");
+            Assert.AreEqual(PlanningBoardData.DevelopHp, idle.Job);
+            var second = sim.Board.People.First(p => p.Alive && p.Job == "rest");
+            Assert.AreEqual("Yuva dolu.", BoardDropRules.Reason(new BoardDropPlan(BoardDropAction.Develop, second.Id, "can"), sim), "yuva tek kişilik");
+        }
+
         [Test]
         public void DropPlan_Replace_IsCancelThenQueue_TwoRecordsSameDay()
         {
@@ -144,11 +158,11 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(sim.QueueProduction("armor").Ok);
             string oldId = sim.Board.Orders.Single().Id;
 
-            var written = Run(sim, new BoardDropPlan(BoardDropAction.Replace, "medkit", job: oldId), 2);
+            var written = Run(sim, new BoardDropPlan(BoardDropAction.Replace, "emp_cell", job: oldId), 2);
             AssertRecord(written[0], "board_cancel", oldId, null);
-            AssertRecord(written[1], "board_queue", "medkit", null);
+            AssertRecord(written[1], "board_queue", "emp_cell", null);
             var order = sim.Board.Orders.Single();
-            Assert.AreEqual("medkit", order.RecipeId);
+            Assert.AreEqual("emp_cell", order.RecipeId);
             Assert.AreNotEqual(oldId, order.Id, "yeni emir yeni kimlikle");
         }
 
@@ -158,7 +172,7 @@ namespace Corrigible.Desk.Tests
             var sim = Retired();
             Assert.IsTrue(sim.QueueProduction("armor").Ok);
             int before = sim.Record.commands.Count;
-            var result = new BoardDropPlan(BoardDropAction.Replace, "medkit", job: "is-999").Command()(sim);
+            var result = new BoardDropPlan(BoardDropAction.Replace, "emp_cell", job: "is-999").Command()(sim);
             Assert.IsFalse(result.Ok);
             Assert.AreEqual(Loc.T("Böyle bir iş emri yok."), result.Msg, "iptalin iletisi döner");
             Assert.AreEqual(before, sim.Record.commands.Count, "reddedilen değiştirme kayda girmez");
@@ -227,19 +241,21 @@ namespace Corrigible.Desk.Tests
             var t = Fresh();
             try
             {
-                Assert.AreEqual(new Vector3(0f, 1.227f, -0.665f), t.Vector("recipeBook.readPoseLocal.pos"));
+                // Ek 4 · E3 11.1: K4 kamerası z −1,290; okuma pozları aynı Δz −0,1065 ile taşındı (1.4 değerleri _was_1_5'te)
+                Assert.AreEqual(new Vector3(0.135f, 1.093f, -0.975f), t.Vector("recipeBook.readPoseLocal.pos"), "Rev6 A3 · K4: K4 kamerasıyla taşındı (Ek 4 · E3 11.1)");
                 Assert.AreEqual(-9f, t.Number("recipeBook.readPoseLocal.tiltX"), 1e-4);
-                Assert.AreEqual(new Vector3(-0.02f, 1.062f, -0.62f), t.Vector("recipeBook.lowPoseLocal.pos"));
+                Assert.AreEqual(new Vector3(0.115f, 0.928f, -0.930f), t.Vector("recipeBook.lowPoseLocal.pos"), "Rev6 A3 · K4 (Ek 4 · E3 11.1)");
                 Assert.AreEqual(-14f, t.Number("recipeBook.lowPoseLocal.tiltX"), 1e-4);
                 Assert.AreEqual(4f, t.Number("recipeBook.hoverMm"), 1e-4);
                 Assert.AreEqual(0.1f, t.Number("recipeBook.coverDelayS"), 1e-4);
                 Assert.AreEqual(6f, t.Number("cards.recipeHeldTiltDeg"), 1e-4);
                 Assert.AreEqual(0.25f, t.Number("motion.board.bookDropS"), 1e-4);
-                Assert.AreEqual("B4291C", ColorUtility.ToHtmlStringRGB(t.ColorOf("board.newTag.color")));
+                // Ek 4 · E3 11.9 (K4-S12, tasarım K4): YENİ mavi (#1A4789; kırmızı yalnız YZ, S22), kit kartının sağ altında 47 × 13 mm
+                Assert.AreEqual("1A4789", ColorUtility.ToHtmlStringRGB(t.ColorOf("board.newTag.color")));
                 Assert.AreEqual("F7EFD8", ColorUtility.ToHtmlStringRGB(t.ColorOf("board.newTag.ink")));
-                Assert.AreEqual(new Vector2(32, 13), t.Vector2Of("board.newTag.sizeMm"));
+                Assert.AreEqual(new Vector2(47, 13), t.Vector2Of("board.newTag.sizeMm"));
                 Assert.AreEqual(9.4f, t.Number("board.newTag.capMm"), 1e-4);
-                Assert.AreEqual("9A1E14", ColorUtility.ToHtmlStringRGB(t.ColorOf("stamp.stopped")));
+                Assert.AreEqual("8A4A12", ColorUtility.ToHtmlStringRGB(t.ColorOf("stamp.stopped")), "Rev6 Aşama 3 (S22): DURDU amber");
                 Assert.AreEqual("solid", t.Text("stamp.stopped.edge"));
                 Assert.AreEqual("öne gelir, kadrajın altına kayar; ekranda düğme yok (sekmeler ve kapak)", t.Text("recipeBook.readPose"),
                     "paketin metin düğümü yerinde");

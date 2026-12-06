@@ -223,7 +223,7 @@ Hidrolik yağ sızıntısı	Hydraulic oil leak
 2. tur sonunda hortum patlar: yağdaki birim itilince, çekilince ya da vurulunca yağ bitene kadar kayar; çarpışma 1 hasar.	At the end of turn 2 the hose bursts: a unit on the oil slides until the oil ends when it is pushed, pulled or hit; a crash deals 1 damage.
 YAĞ	OIL
 Katar	Train
-Vagonların kuzey ve güney kenarı açık: dışarı itilen düşer; makine yok olur, ekip üyesi yaralı döner. Dönüşte bağlantıya yakın makineler sonraki vagona geçer; Teknisyen vagonu ayırabilir.	The cars' north and south sides are open: anything pushed off falls; machines are lost, crew come back injured. On the way back, machines near the coupling follow into the next car; the Technician can uncouple it.
+Vagonların kuzey ve güney kenarı açık: dışarı itilen düşer; makine yok olur, ekip üyesi yaralı döner. Dönüşte bağlantıya yakın makineler sonraki vagona geçer; Teknisyen vagonu ayırabilir (AYIR).	The cars' north and south sides are open: anything pushed off falls; machines are lost, crew come back injured. On the way back, machines near the coupling follow into the next car; the Technician can uncouple it (DETACH).
 KATAR	TRAIN
 Yalpa	Roll
 Zemin 2., 4. ve 6. tur sonunda batıya, doğuya, batıya yatar; sabitlenmemiş her şey 1 kare kayar, engele çarpan 1 hasar alır.	The deck rolls west, east, west at the end of turns 2, 4 and 6; anything not fixed slides 1 square, and whatever hits an obstacle takes 1 damage.
@@ -663,8 +663,7 @@ Sevkiyat katarı	Freight train
 Yük vagonları	Freight cars
 Ayıklama vagonu	Sorting car
 Sunucu vagonu	Server car
-Kıtayı boydan boya geçen bir sevkiyat katarı; şimdi bir istasyona yanaşık duruyor. İstasyonun iki duraklı yük asansörü YZ'den önce kurulmuş bir zaman rölesiyle çalışır.	A freight train that runs the length of the continent, now berthed at a station. The station's two-stop freight lift runs on a timer relay set up before the AI.
-Kıtayı boydan boya geçen bir sevkiyat katarı. Vagonların kuzey ve güney kenarı açık; dönüşte bağlantıya yakın makineler sonraki vagona atlar.	A freight train that runs the length of the continent. The cars' north and south sides are open; on the way back, machines near the coupling jump to the next car.
+Kıtayı boydan boya geçen bir sevkiyat katarı; şimdi bir istasyona yanaşık duruyor. Vagonların kuzey ve güney kenarı açık: dışarı itilen düşer; dönüşte bağlantıya yakın makineler sonraki vagona geçer.	A freight train that runs the length of the continent, now berthed at a station. The cars' north and south sides are open: anything pushed off falls; on the way back, machines near the coupling follow into the next car.
 HEADWATER	HEADWATER
 Güney Amerika	South America
 Hidroelektrik santrali	Hydro power plant
@@ -698,7 +697,6 @@ Orta Doğu	Middle East
 Akaryakıt deposu	Fuel depot
 Dolum sahası	Filling yard
 Varil ambarı	Drum store
-YZ'nin işlettiği bir akaryakıt deposu. Gaz dedektörleri susturuldu; sızdıran bir flanştan yanıcı gaz geliyor.	A fuel depot run by the AI. The gas detectors were silenced; flammable gas seeps from a leaking flange.
 CAIRN	CAIRN
 Afrika	Africa
 Cevher hangarı	Ore hangar
@@ -719,7 +717,6 @@ Otomobil fabrikası	Car factory
 Parça ambarı	Parts store
 Kaynak hattı	Welding line
 Hat kontrol odası	Line control room
-YZ'nin kendi robotlarını kaynakladığı eski bir otomobil fabrikası. Zemine cıvatalı bir kaynak kolu ağdan kopmuş, döngüsünü kimseye sormadan sürdürüyor.	An old car factory where the AI welds its own robots. A welding arm bolted to the floor has dropped off the network and keeps cycling without asking anyone.
 TESSEL	TESSEL
 Japonya-Kore	Japan-Korea
 Çip fabrikası	Chip fab
@@ -740,8 +737,7 @@ Yüzer maden platformu	Floating mining rig
 Kumanya güvertesi	Provision deck
 Bant galerisi	Belt gallery
 Makine dairesi	Engine room
-Açık denizde demirli, uzaktan yönetilen ıssız bir maden platformu. Hidrolik kaldırıcının hortumu patlamak üzere.	A deserted, remotely run mining rig moored at sea. The hydraulic lift's hose is about to burst.
-Açık denizde demirli bir maden platformu. Güverte dalgayla 2., 4. ve 6. turun sonunda sırayla batıya, doğuya, batıya yatar.	A mining rig moored at sea. The deck rolls with the swell at the end of turns 2, 4 and 6: west, east, west.
+Açık denizde demirli bir maden platformu. Güverte dalgayla 2., 4. ve 6. turun sonunda sırayla batıya, doğuya, batıya yatar; sabitlenmemiş her şey 1 kare kayar, engele çarpan 1 hasar alır.	A mining rig moored at sea. The deck rolls with the swell at the end of turns 2, 4 and 6: west, east, west; anything not bolted down slides 1 tile, and whatever hits an obstacle takes 1 damage.
 Son kişi	The last person
 Sığınağın son sakini de kaybedildi. Panoda yalnız boş görev cepleri ve geri dönmeyenlerin kartları kaldı.	The shelter's last resident was lost. Only empty duty pockets and the cards of those who never returned remain on the board.
 Silme	Erasure
@@ -1256,7 +1252,7 @@ Boşta · +{0} can	Idle · +{0} HP
 {0} · karartma	{0} · blackout
 Kayıp · V.{0:000}	Lost · S.{0:000}
 Kayıp	Lost
-T E A Ü M B İ	T E A P K C F
+T E A Ü M	T E A P K
 saha rolü: {0}	field role: {0}
 ilk hasarı karşılar, kırılır	absorbs the first hit, then breaks
 EMP uzmanı: ilk atış +{0} hasar; baskında tükenir	EMP specialist: first shot +{0} damage; one raid
@@ -2500,7 +2496,6 @@ SONUÇLAR	RESULTS
 MASAYA DÖN	BACK TO DESK
 FON	FUNDS
 ERZAK	RATIONS
-MALZEME	MATERIALS
 KURTULAN	SURVIVOR
 GERİ ALINDI	RETAKEN
 İŞGAL ALTINDA	OCCUPIED
@@ -2753,7 +2748,7 @@ Depo sınırı · {0}	Storage limit · {0}
 Erzak tükendi	Rations ran out
 HASARLI	DAMAGED
 DEPO DOLU	STORAGE FULL
-MALZEME YOK	NO MATERIALS
+HAMMADDE YOK	NO RAW MATERIALS
 {0} kişi × {1} · açlık × {2} · plaka {3} malzeme	{0} people × {1} · starvation × {2} · plate {3} materials
 {0} kişi × {1} · plaka {2} malzeme	{0} people × {1} · plate {2} materials
 Zırh plakası · {0}/{1}	Armour plates · {0}/{1}
@@ -3088,6 +3083,7 @@ Türkçe · English	Türkçe · English
 {0}  ({1})	{0}  ({1})
 # Assets/Corrigible/Desk/Scripts/Runtime/Siginak/FreedRegionsBoard.cs
 Her özgür bölgeye bir kart; kurşun kalemle yazılan sıradaki hedef.	One card for every free region; the next target is pencilled in.
+On iki bölgenin kartı; özgür olanlar damgalı.	A card for each of the twelve regions; freed ones are stamped.
 # Assets/Corrigible/Desk/Scripts/Runtime/Siginak/FrontSlip.cs
 {0}  {1}  ·  {2}	{0}  {1}  ·  {2}
 # Assets/Corrigible/Desk/Scripts/Runtime/Siginak/HandoverSlipFormat.cs
@@ -3224,6 +3220,7 @@ SES	SOUND
 DİL · LANGUAGE	DİL · LANGUAGE
 MENÜYE DÖN	BACK TO MENU
 SES · DİL	SOUND · LANGUAGE
+ses · dil · menü	sound · language · menu
 # Assets/Corrigible/Desk/Prefabs/Siginak/SettingsCabinetMenu.prefab
 Kapağı kaldır, kolu indir: oyun kaydedilir, kapının önüne çıkılır.	Lift the cover, pull the lever: the game is saved and you step outside the door.
 # Assets/Corrigible/Desk/Prefabs/Siginak/ShelterEventPaper.prefab
@@ -3298,6 +3295,25 @@ PUANTAJ	TIME CLOCK
 KYGA · SİVİL SAVUNMA	KYGA · CIVIL DEFENCE
 YENİ HAREKÂT	NEW CAMPAIGN
 ANA ŞALTER	MAIN SWITCH
+DEVAM	CONTINUE
+kartını saate bas	punch your card
+boş kartı saate bas	punch a blank card
+ses · dil	sound · language
+ana şalteri indir	pull the main switch
+SIĞINAK 07 · KYGA SİVİL SAVUNMA	SHELTER 07 · KYGA CIVIL DEFENCE
+DİKKAT	CAUTION
+kol serbest: aşağı çek	lever free: pull down
+vazgeç: başka yere bas	cancel: click elsewhere
+DEVAM · V.{0:000}	CONTINUE · S.{0:000}
+tıkla: kart saate basılır	click: the card is punched
+YALNIZ OYUNDA	IN-GAME ONLY
+AYAR KARTI	SETTINGS CARD
+Sürgüler: kanal sesi (0–10)	Sliders: channel volume (0–10)
+SES: bütün kanallar açık / kapalı	SOUND: all channels on / off
+DİL: Türkçe · English	LANGUAGE: Türkçe · English
+Dönmek için kapağı kapat.	Close the door to go back.
+KAPALI@@switch	OFF
+AÇIK@@switch	ON
 # Tesis baskınları aşama 13
 Alev robotu	Flame robot
 Önündeki kareleri yakar. Alev, basınçlı tüpü tetikler.	Burns the tiles in front of it. Flames trigger pressurized cylinders.
@@ -3467,7 +3483,6 @@ Yürüyen yolda okun yönüne atılan adım sayılmaz; banda binmek ve ters yön
 BANT	BELT
 Havalimanı terminali	Airport terminal
 Gidiş holü	Departure hall
-YZ'nin bagaj ve yedek parça ağına bağladığı boş bir havalimanı terminali. Yağmur suyu döşeme ızgaralarından bodruma çekiliyor; yürüyen yollar kimseyi taşımadan akıyor.	An empty airport terminal the AI has wired into its baggage and spare-parts network. Rainwater is drawn through the floor grates into the basement; the walkways keep running with no one on them.
 YZ'nin bagaj ve yedek parça ağına bağladığı boş bir havalimanı terminali. Yürüyen yollar kimseyi taşımadan akmayı sürdürüyor; okun yönüne atılan adım sayılmaz.	An empty airport terminal the AI has wired into its baggage and spare-parts network. The walkways keep running with no one on them; steps taken in the arrow's direction are free.
 Yürüyen yol: ok yönünde adım sayılmaz	Moving walkway: steps in the arrow's direction are free
 Kapı iskelesi	Gate pier
@@ -3490,7 +3505,6 @@ Gökdelen	Skyscraper
 Lobi	Lobby
 Asansör holü	Elevator hall
 Sunucu katı	Server floor
-YZ'nin ele geçirdiği bir banka gökdeleni. Kart okuyucular kapalı; lobinin turnikeleri ve asansörler yalnız onun vardiya takvimiyle çalışıyor.	A bank skyscraper the AI has seized. The card readers are off; the lobby turnstiles and the elevators run only on its shift schedule.
 YZ'nin ele geçirdiği bir banka gökdeleni. Asansör kabini çift turların sonunda içindekini öbür durağa taşır; iniş durağı doluysa bekler.	A bank skyscraper the AI has seized. At the end of even turns the elevator car carries whoever is in it to the other stop; if the landing stop is occupied it waits.
 YZ'nin işlettiği bir akaryakıt deposu. Akaryakıt varilleri ambardan taşmış: darbe alan varil bir tur sonra patlar, dört yanındaki herkes 1 hasar alır.	A fuel depot run by the AI. Fuel barrels have spilled out of the store: a barrel that takes a hit explodes a turn later, and everyone on its four sides takes 1 damage.
 Vurulursa bir tur sonra patlar: dört yanına 1 hasar	If hit, it explodes a turn later: 1 damage on its four sides
@@ -3503,11 +3517,11 @@ Varil: vurulan bir tur sonra patlar, dört yanına 1 hasar	Barrel: a hit barrel 
 İniş durağı: burada biri durursa kabin kalkmaz, bekler	Landing stop: if anyone stands here, the car does not leave and waits
 Kabin bu durakta: kalkınca üstündekini öbür durağa taşır	The car is at this stop: when it leaves it carries whoever stands here to the other stop
 Döküm oluğu	Casting trough
-Tur sonunda erimiş metal oluğunda duran her birim 1 hasar alır.	At the end of the turn every unit standing in a molten-metal trough takes 1 damage.
+Tur sonunda erimiş metal oluğunda duran her birim 1 hasar alır. Oluk geçilir, üstünde durulmaz. Ara odada bir, hedefte iki oluk bulunur. Hep açık bir kuraldır.	At the end of the turn every unit standing in a molten-metal trough takes 1 damage. Cross a trough; don't stop in it. There is one trough in the middle room and two in the target room. This rule is always on.
 DÖKÜM	MELT
 döküm	molten metal
 Su basmış bölme	Flooded compartment
-Su basmış karede duran birim eylem yapamaz, yalnız yürür.	A unit standing on a flooded tile cannot act; it can only walk.
+Su basmış karede duran birim eylem yapamaz, yalnız yürür. Islanan alet ve robot kısa devre yapar. Hep açık bir kuraldır.	A unit standing on a flooded tile cannot act; it can only walk. Wet tools and robots short out. This rule is always on.
 SU	WATER
 {0} · EYLEM YOK	{0} · NO ACTION
 {0} suda: eylem yok.	{0} is in the water: no action.
@@ -3517,9 +3531,7 @@ Denizaltı	Submarine
 Torpido dairesi	Torpedo room
 Akü dairesi	Battery room
 Kumanda merkezi	Command center
-Zambiya Bakır Kuşağı'nda YZ'nin işlettiği bir bakır izabe tesisi. Erimiş bakır zemine gömülü açık oluklarda akar; yıkılan duvarlar taşıyıcıydı, tavan çatlak.	A copper smelter the AI runs in Zambia's Copperbelt. Molten copper flows in open troughs sunk into the floor; the walls that fell were load-bearing, and the ceiling is cracked.
 Zambiya Bakır Kuşağı'nda bir bakır izabe tesisi. Erimiş bakır ocaktan potaya açık oluklarda akar: tur sonunda olukta duran her birim 1 hasar alır.	A copper smelter in Zambia's Copperbelt. Molten copper runs from furnace to ladle in open troughs: at the end of the turn every unit standing in a trough takes 1 damage.
-Karadeniz'de bir üsse yanaşık, YZ'nin ele geçirdiği bir denizaltı. Bölmeler su almış; raylı torpido rafları YZ'nin takvimiyle kayar.	A submarine the AI has seized, moored at a Black Sea base. The compartments have taken on water; the railed torpedo racks slide on the AI's schedule.
 Karadeniz'de bir üsse yanaşık bir denizaltı. Bölmeleri su basmış: ıslanan alet ve robot kısa devre yapar; suda duran eylem yapamaz, yalnız yürür.	A submarine moored at a Black Sea base. Its compartments are flooded: wet tools and robots short out; whoever stands in the water cannot act, only walk.
 Döküm oluğu: geçilir, durulmaz; tur sonunda olukta duran 1 hasar alır	Casting trough: cross it, don't stop in it; a unit ending the turn in it takes 1 damage
 Su basmış bölme: suda duran eylem yapamaz, yalnız yürür	Flooded compartment: a unit in the water cannot act, only walk
@@ -3537,10 +3549,10 @@ Kereste yığını yandı.	The lumber pile burned away.
 Kereste yığını darbeye dayanır: yalnız ateş yakar.	The lumber pile takes the blow: only fire burns it.
 Kereste yığını	Lumber pile
 Yangın	Fire
-Atış, alev ya da patlama değen kereste yığını bir tur sonra yanar ve yok olur.	A lumber pile touched by a shot, a flame or a blast burns a turn later and is gone.
+Atış, alev ya da patlama değen kereste yığını bir tur sonra yanar ve yok olur. Yığın siperdir; ara odada 3, hedefte 4 tane bulunur. Sabotaj, koşu darbesi, çarpma, dinamit ve EMP yığını tutuşturmaz.	A lumber pile touched by a shot, a flame or a blast burns a turn later and is gone. Piles are cover; there are 3 in the middle room and 4 in the target room. Sabotage, running charges, collisions, dynamite and EMP do not set a pile alight.
 YANGIN	FIRE
 Soğuk koridor	Cold aisle
-Soğuk koridorda duran birim aldığı darbeden 1 fazla hasar alır (evre başına bir kez).	A unit standing in the cold aisle takes 1 extra damage from a hit (once per phase).
+Soğuk koridorda duran birim aldığı darbeden 1 fazla hasar alır (evre başına bir kez). Eksi kırkta çelik cam gibi kırılır. Hep açık bir kuraldır.	A unit standing in the cold aisle takes 1 extra damage from a hit (once per phase). At minus forty, steel shatters like glass. This rule is always on.
 SOĞUK	COLD
 {0}: soğuk koridorda darbe 1 fazla.	{0}: the hit lands 1 harder in the cold aisle.
 YANAR {0}	BURNS {0}
@@ -3549,11 +3561,9 @@ YANAR {0}	BURNS {0}
 Kereste fabrikası	Sawmill
 Tomruk sahası	Log yard
 Hızar holü	Saw hall
-Amazon kıyısında YZ'nin işlettiği bir kereste fabrikası. Tomruk yığınları sahayı doldurmuş; oksijen ve asetilen tüpleri zincirlenmeden duvar diplerine dizilmiş, vanası kopan tüp füze gibi uçar.	A sawmill on the Amazon bank that the AI runs. Log piles fill the yard; oxygen and acetylene cylinders stand unchained along the walls, and a cylinder whose valve snaps off flies like a rocket.
 Amazon kıyısında bir kereste fabrikası. Kereste yığınları siper olur: atış, alev ya da patlama değen yığın bir tur sonra yanar ve yok olur.	A sawmill on the Amazon bank. Lumber piles make cover: a pile touched by a shot, a flame or a blast burns a turn later and is gone.
 Dış hava panjuru	Air intake louvre
 Sunucu bunkeri	Server bunker
-Sibirya'da donmuş toprağa gömülü bir veri merkezi. Eksi kırk derecelik dış hava panjurlardan raf sıralarının önündeki soğuk koridora basılır; sıvı azotlu yedek soğutma hattı YZ'nin çevrimine bağlı ve takvimle boşalır.	A data centre buried in Siberian permafrost. Minus-forty outside air is blown through the louvres into the cold aisle in front of the rack rows; the backup liquid-nitrogen cooling line is tied to the AI's cycle and vents on a schedule.
 Sibirya'da donmuş toprağa gömülü bir veri merkezi. Eksi kırk derecelik dış hava soğuk koridora basılır; eksi kırkta çelik cam gibi kırılır: soğuk koridorda duran birim aldığı darbeden 1 fazla hasar alır.	A data centre buried in Siberian permafrost. Minus-forty outside air is blown into the cold aisle; at minus forty steel shatters like glass: a unit standing in the cold aisle takes 1 extra damage from a hit.
 Kereste: atış, alev ya da patlama değen yığın bir tur sonra yanar	Lumber: a pile touched by a shot, flame or blast burns a turn later
 Soğuk koridor: burada duran aldığı darbeden 1 fazla hasar alır	Cold aisle: a unit standing here takes 1 extra damage from a hit
@@ -3562,7 +3572,7 @@ Kereste tutuştu: bir tur sonra yanıp kalkar	Lumber lit: it burns away next tur
 YANDI	BURNT
 SOĞUK +1	COLD +1
 İstif	Stacking
-Vinç çift turların sonunda işaretli konteyneri öbür işaretli yere taşır; iniş yerindeki birim 1 hasar alır ve konteynerin gidiş yönünde bir kare itilir, itilemezse vinç o sefer bekler.	At the end of even turns the crane moves the marked container to the other marked spot; the unit on the landing spot takes 1 damage and is pushed one tile in the container's direction of travel; if it cannot be pushed, the crane waits that time.
+Vinç çift turların sonunda işaretli konteyneri öbür işaretli yere taşır. İniş yerindeki birim 1 hasar alır ve konteynerin gidiş yönünde bir kare itilir; itilemezse vinç o sefer bekler. İniş yerinde nesne varsa vinç bekler, kimse hasar almaz. Konteyner dinamitle yıkılmaz.	At the end of even turns the crane moves the marked container to the other marked spot. The unit on the landing spot takes 1 damage and is pushed one tile in the container's direction of travel; if it cannot be pushed, the crane waits that time. If an object is on the landing spot, the crane waits and nobody takes damage. Dynamite does not destroy the container.
 VİNÇ	CRANE
 VİNÇ {0}	CRANE {0}
 VİNÇ BEKLER	CRANE WAITS
@@ -3578,7 +3588,6 @@ Konteyner limanı	Container port
 İstif sahası	Stacking yard
 Vinç altı	Under the crane
 Kontrol kulesi	Control tower
-YZ'nin işlettiği otomatik bir konteyner limanı. Rıhtım panoları vinçlerin yükünü iki faz arasında aktarır; döşeme altındaki kablo kanalları sırayla canlanır.	An automated container port run by the AI. Quay panels shift the cranes' load between two phases; the cable ducts under the floor come alive in turn.
 YZ'nin işlettiği otomatik bir konteyner limanı. Vinç çift turların sonunda işaretli konteyneri öbür işaretli yere taşır; iniş yerindeki birim 1 hasar alır ve itilir.	An automated container port run by the AI. At the end of even turns the crane moves the marked container to the other marked spot; the unit on the landing spot takes 1 damage and is pushed.
 İstif: vinç çift turların sonunda konteyneri öbür işaretli yere taşır; iniş yerindeki 1 hasar alır ve itilir	Stacking: at the end of even turns the crane moves the container to the other marked spot; whoever is on the landing spot takes 1 damage and is pushed
 Geçilmez; atışı durdurur; dinamit işlemez	Impassable; stops shots; dynamite has no effect
@@ -3661,3 +3670,168 @@ Son şalter çekildi · {0} uyandı	Last switch pulled · {0} woke
 Hat açık. Mars'ta {0} kanat kaldı.	The line is open. {0} wings remain on Mars.
 Hat açıkken sığınak ağa bağlı kalır. Baskın yine telsiz ve ozalit paftayla oynanır.	While the line is open the shelter stays on the network. Raids are still run by radio and blueprint.
 çekilirse son hat açılır. Geri alınmaz.	if pulled, the last line opens. Cannot be undone.
+# Kayıt 24 · KARAKTER GELİŞTİRME (Rev6 S25)
+Gelişim · HAREKET	Development · MOVE
+Gelişim · CAN	Development · HP
+Böyle bir gelişim yuvası yok.	No such development slot.
+Kişi zaten bu yuvada.	Already in this slot.
+Yuva dolu.	The slot is taken.
+HAREKET en yüksek değerde.	MOVE is already at its maximum.
+CAN gelişimi tamamlandı.	HP development is complete.
+Gelişim yuvasına sürükle.	Drag onto a development slot.
+Gelişimdeki kişi takas edilemez; önce Boşta'ya al.	A person in development can't be swapped; move them to Unassigned first.
+{0}: gelişim {1} {2}/{3}	{0}: development {1} {2}/{3}
+GELİŞİM	DEVELOPMENT
+HAREKET +1	MOVE +1
+CAN +1	HP +1
+{0} kapanış sonra HAREKET {1} → {2}	MOVE {1} → {2} after {0} closings
+{0} kapanış sonra CAN {1} → {2}	HP {1} → {2} after {0} closings
+bu sürede çalışmaz, baskına çıkmaz	no work or raids meanwhile
+gelişim bırakılır	development is dropped
+Gelişimde · {0}/{1}	Developing {0}/{1}
+GELİŞİM · HAREKET	DEVELOPMENT · MOVE
+GELİŞİM · CAN	DEVELOPMENT · HP
+KARAKTER GELİŞTİRME	CHARACTER DEVELOPMENT
+# Rev6 Aşama 3 · teleks tür etiketleri (S27)
+DEVİR	HANDOVER
+BELGE	DOCUMENT
+RAPOR	REPORT
+# Rev6 Aşama 3 · İFŞA penceresi (S72)
+İFŞA {0}/{1}	EXPOSURE {0}/{1}
+AÇIK HAT · FİNAL	OPEN LINE · FINAL
+{0} VARDİYA KALDI	{0} SHIFTS LEFT
+SON VARDİYA	LAST SHIFT
+# Rev6 Aşama 3 · K2/K3 görev fişi ve paftalar (S31)
+1:50	1:50
+dinleme bekleniyor	awaiting listening
+plan biliniyor	plan known
+# Rev6 Aşama 3 · K4 kişi kartı (S16)
++0 · yarım tayın	+0 · half rations
+# Rev6 Aşama 3 · K4 pano: İŞ EMRİ yuvaları ve KARAKTER GELİŞTİRME
+← defterden	← from the book
+depodan	from store
+depoda {0}	{0} in store
+ödendi	paid
+EKSİK	MISSING
+{0}/{1} hazır · {2} bekliyor	{0}/{1} ready · waiting for {2}
+{0}/{1} hazır	{0}/{1} ready
+üretimde · {0}/{1}	in production · {0}/{1}
+tarifi defterden, hammaddeyi depodan sürükle	drag the recipe from the book, raw materials from the store
+kişiyi sürükle · {0} kapanış sonra kalıcı +1	drag a person · permanent +1 after {0} closings
+en çok CAN	max HP
+HAR {0}	MOVE {0}
+CAN {0}	HP {0}
+→ {0}	→ {0}
++{0}	+{0}
+CAN tavanı	HP cap
+kimse yok	nobody
+{0} kapanış kaldı	{0} closings left
+{0} kapanış	{0} closings
+bu vardiya çalışmaz	off work this shift
+bırakınca sayaç başlar	the counter starts on drop
+kişi sürükle	drag a person
+# Rev6 Aşama 3 · K6 devir fişi dört bölüm (S35) ve EVRAK
+GÖREVLER@@slip	DUTIES
+İYİLEŞME	HEALING
+UYARILAR	WARNINGS
+beklenen değişim {0}	expected change {0}
+{0} +{1} can	{0} +{1} HP
+{0} +0 · yarım tayın	{0} +0 · half rations
+yaralı yok	no injured
+{0} gelişimde · {1}	{0} developing · {1}
+{0} {1}/{2} → {3}/{2}	{0} {1}/{2} → {3}/{2}
+EVRAK · BIRAK	PAPERS · DROP
+# Rev6 Aşama 3 · K8A kademe
+KADEME	TIER
+# Rev6 Aşama 3 · K8A-oku ekran kartı (S28) ve K8R tutanak
+GERİ ÇEVİR	TURN AWAY
+NEDEN@@readCard	REASON
+{0} · kapı	{0} · door
+kapı fişi: {0}	door slip: {0}
+karta bas · BOŞTA destesine	on the card · to the IDLE pile
+fişe bas · gönderilir	on the slip · sent away
+sağ tık / ESC: kartı bırak	right-click / ESC: put the card down
+SEÇENEK	OPTION
+RİSK	RISK
+# Rev6 Aşama 3 · OP operasyon raporu ve FIN
+KİŞİLER	PERSONNEL
+YZ	AI
+yeni unvan: {0}	new title: {0}
+Kayıp yok.	No losses.
+Kayıp: {0}.	Lost: {0}.
+Deneyim yalnız saha rolünden, üretimden ve mutfaktan gelir.	Experience comes only from field roles, production and the kitchen.
+CAN {0}/{1} · kapanışta +{2}	HP {0}/{1} · +{2} at closing
+CAN {0}/{1} · kapanışta +0 · yarım tayın	HP {0}/{1} · +0 at closing · half rations
+{0} +{1} · kademe {2} ({3}/{4})	{0} +{1} · tier {2} ({3}/{4})
+{0} +{1} · kademe {2}	{0} +{1} · tier {2}
+kanat {0} hazır	wing {0} ready
+YZ ALARMI {0} → {1}	AI ALARM {0} → {1}
+kırılan sivil: {0}	civilian servers broken: {0}
+GÜVEN aynı	TRUST unchanged
+GÜVEN {0} · {1}/{2}	TRUST {0} · {1}/{2}
+# Rev6 Aşama 3 · inceleme: gelişim kazancı Balance'tan
+HAREKET +{0}	MOVE +{0}
+CAN +{0}	HP +{0}
+kişiyi sürükle · {0} kapanış sonra kalıcı +{1}	drag a person · permanent +{1} after {0} closings
+kişiyi sürükle · {0} kapanış sonra kalıcı artış	drag a person · permanent gain after {0} closings
+# Ek 4 · E3 · Ek4-S29: rehberin iki cümlesi yeni yerleşimde (geliştirici cevabı (a); eski satırlar yerinde kalır)
+Masadaki SIĞINAK tuşuna tıkla: vardiya panosu sol duvarda. Sekiz kişinin kartları burada; aynı kişiler sığınakta çalışır ve baskına çıkar.	Click SHELTER on the desk: the shift board hangs on the left wall. These are the cards of your eight residents; the same people work in the shelter and go on raids.
+YZ ALARMI'nın sağındaki İFŞA kutusu YZ'nin seni ne kadar bildiğini sayar. Bir iz şüphedir, iki iz güçlü kanıttır; görmezden gelinen iz ifşayı artırır, tecrit her zaman bulgu vermez. İfşa {0} olunca teleks KONUM ÇÖZÜLDÜ der: sorgu ya da son baskın yetişmezse sığınak düşer.	The EXPOSURE box right of the AI ALARM counts what the AI knows. One trace is suspicion, two are proof; ignored traces raise it, isolation may find nothing. At {0} the telex reads LOCATION COMPROMISED: interrogate or win the final raid in time, or the shelter falls.
+YZ ALARMI'nın sağındaki İFŞA kutusu YZ'nin seni ne kadar bildiğini sayar. Bir iz şüphedir, iki iz güçlü kanıttır; görmezden gelinen iz ifşayı artırır. Sahada köpeğin hırlaması ve EMP sonrası kilitlenme şüphe uyandırır; insanlarda da görülebilir. İfşa {0} olunca KONUM ÇÖZÜLDÜ: sorgu ya da son baskın yetişmezse sığınak düşer.	The EXPOSURE box right of the AI ALARM counts what the AI knows. One trace is suspicion, two are proof; ignored traces raise it. In the field, a dog's growl or freezing after an EMP is a clue, but humans show these too. At {0} the telex reads LOCATION COMPROMISED: interrogate or win the final raid in time, or the shelter falls.
+# Ek 4 · E3 adım 4: görev fişinin SAHA başlığı, ANALİST NOTU kutusu ve bina satırının kanadı (yeni satırlar; eski satırlar yerinde kalır)
+SAHA	FIELD
+ANALİST NOTU	ANALYST NOTE
+kanat {0:00}	wing {0:00}
+# Ek 4 · E3 adım 6: son raporun ana sayfası (tasarım FIN; künye, ızgara, FİNAL · MARS, HAREKÂT/SİCİL sütunları, ton satırı; eski satırlar yerinde kalır)
+KYGA · SON RAPOR	KYGA · FINAL REPORT
+SIĞINAK 07 · V.{0:000}	SHELTER 07 · S.{0:000}
+İŞGAL ŞERİDİ · bölge × vardiya	OCCUPATION STRIP · region × shift
+V.{0:000}–{1:000} yeniden işgal	S.{0:000}–{1:000} reoccupied
+V.{0:000} yeniden işgal	S.{0:000} reoccupied
+FİNAL · MARS	FINAL · MARS
+KANAT {0} · V.{1:000} ✓	WING {0} · S.{1:000} ✓
+KANAT {0}	WING {0}
+Vardiya	Shifts
+Baskın	Raids
+{0} · {1} ✓	{0} · {1} ✓
+Geri alınan sektör	Sectors retaken
+Kırılan sivil	Civilians broken
+Kabul edilen	Admitted
+En düşük GÜVEN	Lowest TRUST
+TEMİZ ZAFER	CLEAN VICTORY
+BEDELLİ ZAFER	COSTLY VICTORY
+GÖLGELİ ZAFER	SHADOWED VICTORY
+{0}/{1} bölge	{0}/{1} regions
+Mars {0}/3	Mars {0}/3
+# Ek 4 · E3 adım 7: devir fişinin künyesi ve alt satırı (tasarım K6, cevap Q8; eski satırlar yerinde kalır)
+KYGA · DEVİR FİŞİ	KYGA · HANDOVER SLIP
+EVRAK tepsisine bırak: vardiya kapanır	Drop it in the PAPERS tray: the shift closes
+# Ek 4 · E3 adım 9: olay tutanağının künye sağı ve KARAR düğmesi (tasarım K8R, cevap Q8; eski satırlar yerinde kalır)
+V.{0:000} · belge çekmecesi	S.{0:000} · document drawer
+KARARI DAMGALA	STAMP THE DECISION
+# Ek 4 · E3 adım 10: kabul tezgâhının KABUL levhasının alt satırı (tasarım K8A; eski satırlar yerinde kalır)
+karta KABUL · fişe GERİ ÇEVİR	ADMIT on a card · TURN AWAY on the slip
+# Ek 4 · E3 adım 11a: K4 panosunun üst sırası (tasarım K4; başlık alt satırı, BOŞTA bandı, gelişim hayaleti, PAFTA çipi, boş yuvalar; eski satırlar yerinde kalır)
+kartı cebe sürükle · boştakiler destede bekler	drag a card into a pocket · idle cards wait in the pile
+BOŞTA — {0} kişi	IDLE — {0} people
+BOŞTA — 1 kişi	IDLE — 1 person
+gelişimde	developing
+PAFTA {0}/{1}	SHEET {0}/{1}
+kapanışta	at closing
+kit yok	no kit
+zırh yok	no armour
+yardımcı —	aid —
+# Ek 4 · E3 adım 11b: K4 panosunun ikinci bölümü (tasarım K4; dosya sekmesi, iş emrinin üretim ekibi satırı, hammadde kartının "ayrılan n"i, gelişimdeki kartın şeridi; eski satırlar yerinde kalır)
+DOSYA	FILE
+ÜRETİM EKİBİ: {0}	PRODUCTION CREW: {0}
+ayrılan {0}	{0} held
+Gelişimde	Developing
+# Ek 4 · E3 adım 11c: K4 panosunun son bölümü (KAYIPLAR klasörünün etiketi ve sayısı, tarif defterinin kapak alt satırı; eski satırlar yerinde kalır)
+KAYIPLAR	CASUALTIES
+vardiya kayıpları	shift losses
+{0} kişi	{0} people
+1 kişi	1 person
+SIĞINAK 07 · ÜRETİM	SHELTER 07 · PRODUCTION
+# Ek 4 · E4 adım 4: son şalterin Ek 3 modeli (lamba yanındaki HAT etiketi, LastSwitchEk3.prefab) ve ANA HAT kanalının etiketi (DeskGame.unity, Shell/Main line)
+HAT	LINE
+ANA HAT	MAIN LINE

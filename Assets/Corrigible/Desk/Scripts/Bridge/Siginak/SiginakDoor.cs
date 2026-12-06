@@ -232,7 +232,7 @@ namespace Corrigible.Desk.Bridge
             prop.Knock();
             if (bulb != null) bulb.Burst();
             Sfx.Play(Cue.DoorKnock, 0.9f, Pan());
-            telex.Post(surface.Shift, Loc.T("KAPI ÇALIYOR"), Loc.T("Sığınağın kapısında biri var · KAPI'dan bak"), TelexKind.Alarm);
+            telex.Post(surface.Shift, Loc.T("KAPI ÇALIYOR"), Loc.T("Sığınağın kapısında biri var · KAPI'dan bak"), TelexKind.Alarm, tag: TelexTag.Kapi);
             turnAt = Time.unscaledTime + knockSeconds;
         }
 
@@ -352,8 +352,9 @@ namespace Corrigible.Desk.Bridge
             if (phase == DoorPhase.Result)
             {
                 logSeen = sim.S.Door.Log.Count;
+                // Rev6 S27: harekâtı bitiren kapı (atış ya da sızma) YZ/tehdit satırı, kırmızı
                 telex.Post(surface.Shift, visit.Ending != null ? Loc.T("KAPI") : visit.Open ? Loc.T("KAPI AÇILDI") : Loc.T("KAPI AÇILMADI"),
-                    DoorViewBuilder.Telex(visit), visit.Ending != null ? TelexKind.Alarm : TelexKind.Done);
+                    DoorViewBuilder.Telex(visit), visit.Ending != null ? TelexKind.Alarm : TelexKind.Done, tag: TelexTag.Kapi, ai: visit.Ending != null);
             }
             card.Bind(Build());
         }
@@ -418,7 +419,7 @@ namespace Corrigible.Desk.Bridge
             {
                 var v = log[logSeen];
                 if (!v.Auto) continue;
-                telex.Post(surface.Shift, Loc.T("KAPI AÇILMADI"), DoorViewBuilder.Telex(v), TelexKind.Info);
+                telex.Post(surface.Shift, Loc.T("KAPI AÇILMADI"), DoorViewBuilder.Telex(v), TelexKind.Info, tag: TelexTag.Kapi);
                 if (v == announced) { announced = null; prop.SetKnocking(false); }
                 if (v.Open) { prop.SetOpen(false); Sfx.Play(Cue.DoorClose, 0.8f, Pan()); }
             }

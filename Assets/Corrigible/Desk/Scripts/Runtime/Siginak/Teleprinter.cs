@@ -498,7 +498,7 @@ namespace Corrigible.Desk
             }
             var t = SiginakTheme.Active;
             var l = shown[0];
-            string ink3 = ColorUtility.ToHtmlStringRGB(t.ColorOf("ink3")), status = ColorUtility.ToHtmlStringRGB(t.ColorOf(l.kind == TelexKind.Failed ? "status.threat" : "ink"));
+            string ink3 = ColorUtility.ToHtmlStringRGB(t.ColorOf("ink3")), status = ColorUtility.ToHtmlStringRGB(t.ColorOf(l.ai ? "status.threat" : "ink"));
             // Basılan satır harf harf: önce kod, sonra durum, sonra ileti dolar
             string code = l.code ?? "", st = l.status ?? "", msg = l.message ?? "";
             int n = newestChars;
@@ -579,7 +579,7 @@ namespace Corrigible.Desk
                     sb.Append("\n").Append(Plain(l).Substring(0, newestChars));
                     continue;
                 }
-                string statusColor = ColorUtility.ToHtmlStringRGB(t.ColorOf(l.kind == TelexKind.Failed ? "status.threat" : "ink"));
+                string statusColor = ColorUtility.ToHtmlStringRGB(t.ColorOf(l.ai ? "status.threat" : "ink"));
                 sb.Append("\n<color=#").Append(ink3).Append(">").Append(l.code).Append("</color>  <b><color=#").Append(statusColor).Append(">")
                     .Append(l.status).Append("</color></b>\n").Append(l.message);
             }

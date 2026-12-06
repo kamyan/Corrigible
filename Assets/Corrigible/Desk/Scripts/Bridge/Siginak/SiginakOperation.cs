@@ -9,8 +9,8 @@ namespace Corrigible.Desk.Bridge
     /// <summary>
     /// Baskından dönüşün oyun bağlantısı: operasyon raporu (Revizyon 2 · S7c/S7d). Baskın sahnesi kapanınca kamera CRT'den
     /// girişteki yolun tersiyle başlangıç pozuna döner (RaidLauncher → SiginakCrt.Depart; o sırada başlatıcı geçişte sayılır);
-    /// harita pozunda değilse oraya geçer (0,6 s; karartma yok), kamera varınca rapor yukarıdan iner (0,4 s), iplik raporun iğnesinden ekip figürüne
-    /// gerilir (0,25 s) ve figürün çevresine kırmızı halka çizilir (0,2 s). Sayaçlar o ana kadar eski değerde bekler, sonra
+    /// harita pozunda değilse oraya geçer (0,6 s), kamera varınca rapor yukarıdan iner (0,4 s) ve harita %55 kararır (kâğıdın karartması,
+    /// Rev6 OP; iplik ve halka kalktı). Sayaçlar o ana kadar eski değerde bekler, sonra
     /// döner; başarılı raporda ± fişleri asılır ve haritada geri alınan sektörün işareti mavi onaya döner. Enter, düğme ya
     /// da Esc: rapor EVRAK tepsisine kayar, fişler kalkar, kamera başlangıç pozuna döner, rapor okundu sayılır. Rapor
     /// açıkken masa kilitlidir. Oyun bittiyse rapor açılmaz (son rapor açılır).
@@ -33,16 +33,17 @@ namespace Corrigible.Desk.Bridge
         [Header("Hareket (S7)")]
         [Tooltip("Kamera harita pozunda değilse oraya geçiş; rapor kamera varınca iner (en geç bu sürede).")]
         [SerializeField, Min(0.01f)] float cameraSeconds = 0.6f;
-        [SerializeField, Min(0.01f)] float stringSeconds = 0.25f;
-        [SerializeField, Min(0.01f)] float ringSeconds = 0.2f;
         [Tooltip("MASAYA DÖN: kamera başlangıç pozuna.")]
         [SerializeField, Min(0.01f)] float deskSeconds = 0.6f;
 
         OperationReportData data;
-        /// <summary>Sonuç teleksinin satırı (Begin'de kurulur, rapor inince bir kez basılır; tesis kipi değilse boş).</summary>
-        (string Status, string Message, TelexKind Kind) resultLine;
-        /// <summary>Tesis aşama 11: başarısız baskının kurduğu kuşatmanın teleks satırı (sonuç satırından sonra, bir kez); yoksa boş.</summary>
-        (string Status, string Message, TelexKind Kind) siegeLine;
+        /// <summary>Sonuç teleksinin satırı (Begin'de kurulur, rapor inince bir kez basılır; tesis kipi değilse boş). Etiket RAPOR.</summary>
+        (string Status, string Message, TelexKind Kind, TelexTag Tag) resultLine;
+        /// <summary>
+        /// Tesis aşama 11: başarısız baskının kurduğu kuşatmanın teleks satırı (sonuç satırından sonra, bir kez); yoksa boş. Rev6 S27:
+        /// HAREKÂT, YZ satırı (kırmızı).
+        /// </summary>
+        (string Status, string Message, TelexKind Kind, TelexTag Tag, bool Ai) siegeLine;
         float startedAt = -1, shownAt;
         int countersFor = -1;
         bool shown;
@@ -86,15 +87,14 @@ namespace Corrigible.Desk.Bridge
                 shown = true;
                 shownAt = Time.unscaledTime;
                 report.Show(data, true);
-                if (resultLine.Status != null) telex.Post(surface.Shift, resultLine.Status, resultLine.Message, resultLine.Kind);
-                if (siegeLine.Status != null) telex.Post(surface.Shift, siegeLine.Status, siegeLine.Message, siegeLine.Kind);
+                if (resultLine.Status != null) telex.Post(surface.Shift, resultLine.Status, resultLine.Message, resultLine.Kind, tag: resultLine.Tag);
+                if (siegeLine.Status != null) telex.Post(surface.Shift, siegeLine.Status, siegeLine.Message, siegeLine.Kind, tag: siegeLine.Tag, ai: siegeLine.Ai);
                 resultLine = default;
                 siegeLine = default;
             }
             float settled = Time.unscaledTime - shownAt - report.DropSeconds;
             if (settled >= 0 && countersFor != sim.S.RaidLog.Count) ReleaseCounters(sim);
             if (!report.IsOpen) return;
-            Thread(settled);
             if (report.Animating) return;
             var kb = Keyboard.current;
             if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame)) File();
@@ -112,7 +112,7 @@ namespace Corrigible.Desk.Bridge
             resultLine = telex != null ? OperationReportBuilder.Telex(sim, last) : default;
             // Tesis aşama 11 (§8.1): baskın eşiğe vardırıp kuşatma kurduysa "KARŞI SALDIRI BEKLİYOR" (Alarm); savunma kapalıyken boş
             siegeLine = telex != null && FacilityDefenseText.On(sim) && !string.IsNullOrEmpty(last.LiberationReward?.Siege)
-                ? (FacilityDefenseText.PendingStatus, FacilityDefenseText.PendingLine(sim, last.LiberationReward.Siege), TelexKind.Alarm) : default;
+                ? (FacilityDefenseText.PendingStatus, FacilityDefenseText.PendingLine(sim, last.LiberationReward.Siege), TelexKind.Alarm, TelexTag.Harekat, true) : default;
             startedAt = Time.unscaledTime;
             shown = false;
             rig.Locked = true;
@@ -133,21 +133,6 @@ namespace Corrigible.Desk.Bridge
             if (sector != null && sim.LiberationRegion(log.Region)?.Completed == false) map.PlayRetaken(log.Region, sector.Index, 0);
         }
 
-        /// <summary>İplik iğneden figüre gerilir, sonra halka çizilir; figür gizliyse ikisi de yok.</summary>
-        void Thread(float settled)
-        {
-            var figure = map.FigureWorld;
-            bool on = settled >= 0 && figure.HasValue;
-            map.SetReportString(on ? report.PinScreen : (Vector2?)null, Mathf.Clamp01(settled / stringSeconds));
-            Vector2? screen = null;
-            if (on)
-            {
-                var p = rig.View.WorldToScreenPoint(figure.Value);
-                if (p.z > 0) screen = p;
-            }
-            report.SetRing(screen, Mathf.Clamp01((settled - stringSeconds) / ringSeconds));
-        }
-
         /// <summary>Enter, düğme ya da Esc: rapor tepsiye kayar, kamera başlangıç pozuna döner, rapor okundu sayılır.</summary>
         void File()
         {
@@ -162,6 +147,7 @@ namespace Corrigible.Desk.Bridge
 
         void Release()
         {
+            // Rev6 OP: iplik çizilmez; eski bir ipliği temizlemek zararsız
             map.SetReportString(null);
             counters.Unpin();
             if (startedAt >= 0) rig.Locked = false;

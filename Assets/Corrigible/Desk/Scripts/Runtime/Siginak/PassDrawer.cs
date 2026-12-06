@@ -7,10 +7,19 @@ namespace Corrigible.Desk
     public enum PassDrawerSound { Open, Close, Switch, Deny }
 
     /// <summary>
+    /// Belge çekmecesinin beş durumu (Rev6 TABLOLAR Durum-oda): lamba, tabla ve kol bunlardan çizilir. Boş: lamba sönük. Belge var
+    /// (kapalı): amber yanıp söner. Açık: amber sabit. Karar hazır: yeşil yanıp söner. Gönderiliyor: lamba söner (kol çekildi).
+    /// </summary>
+    public enum DocDrawerState { Empty, DocWaiting, Open, DecisionReady, Sending }
+
+    /// <summary>
     /// Kapının yanındaki çift taraflı belge çekmecesi (Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md §A): duvarı geçen bir çekmece, dış
     /// kapağı sığınağın dışında. Dışarıdan gelen belge (olay tutanağı, sunucu ödülü) çekmecenin tablasına konur ve lamba amber yanar;
     /// oyuncu çekmeceyi açıp belgeyi alır. Karar verilen belge yeniden tablaya konur, lamba yeşil yanıp söner; yanındaki şalter
     /// çekilince çekmece kapanır ve belge duvarın öbür yanına geçer.
+    /// <para>Rev6 Aşama 3 (3.15): beş durum (<see cref="DocDrawerState"/>, <see cref="SetState"/>); süreler, kol açıları, lamba
+    /// renkleri ve lambanın gölgesiz nokta ışığı <c>admission.docDrawer.*</c> tokenlarından (eski <c>passDrawer.*</c> okunmaz).
+    /// Yanıp sönme iç saatle (<see cref="Advance"/>): bir döngü <c>blinkS</c>, ikinci yarısı sönük; edit modda ölçülür.</para>
     /// <para>
     /// Yalnız çizer ve olay yayar (<see cref="DrawerClicked"/>, <see cref="SwitchClicked"/>, <see cref="Sound"/>): belgeleri, komutları ve
     /// simülasyonu bilmez; durumu köprü (<c>SiginakPassDrawer</c>) her karede yazar. Parçalar <see cref="PartDriver"/>'dır: çekmece
@@ -30,6 +39,8 @@ namespace Corrigible.Desk
         [SerializeField] DeskTarget drawerTarget;
         [Tooltip("Şalter: tık belgeyi duvarın öbür yanına bildirir.")]
         [SerializeField] DeskTarget switchTarget;
+        [Tooltip("Lambanın nokta ışığı (gölgesiz; admission.docDrawer.lampLight / lampRangeM). Lamba yanarken ve yanıp sönmenin açık yarısında yanar.")]
+        [SerializeField] Light lampLight;
 
         public enum Lamp { Off = 0, Amber = 1, Green = 2 }
 
@@ -37,6 +48,9 @@ namespace Corrigible.Desk
         Lamp lampState;
         bool blink;
         float pullTimer = -1f;
+        DocDrawerState state;
+        /// <summary>Yanıp sönmenin iç saati (<see cref="Advance"/> sürer; durum ya da yanıp sönme değişince sıfırlanır).</summary>
+        float blinkClock;
 
         /// <summary>Çekmecenin önüne tıklandı.</summary>
         public event Action DrawerClicked;
@@ -56,6 +70,9 @@ namespace Corrigible.Desk
         public bool Pulling => pullTimer >= 0f;
         public Lamp LampState => lampState;
         public bool Blinking => blink;
+        /// <summary>Son <see cref="SetState"/> (TABLOLAR Durum-oda).</summary>
+        public DocDrawerState State => state;
+        public Light LampLight => lampLight;
         public PartDriver Drawer => drawer;
         public PartDriver LampPart => lamp;
         public PartDriver Lever => lever;
@@ -66,15 +83,31 @@ namespace Corrigible.Desk
         float PulledValue => lever == null ? 0f : Mathf.Approximately(lever.Rest, lever.RangeFrom) ? lever.RangeTo : lever.RangeFrom;
 
         static float Num(string key, float fallback) => SiginakTheme.Active != null ? SiginakTheme.Active.NumberOf(key, fallback) : fallback;
-        static float SlideS => Num("passDrawer.motion.slideS", 0.35f);
-        static float LeverS => Num("passDrawer.motion.leverS", 0.16f);
-        static float LeverHoldS => Num("passDrawer.motion.leverHoldS", 0.12f);
-        static float BlinkHz => Num("passDrawer.lamp.blinkHz", 1.5f);
+        static Color Col(string key, Color fallback) => BoardViewUtil.Col(key, fallback);
+        /// <summary>Bir tam yanıp sönme döngüsü (s; ikinci yarısı sönük).</summary>
+        public static float BlinkS => Mathf.Max(0.05f, Num("admission.docDrawer.blinkS", 0.8f));
+        /// <summary>Tablanın açılış süresi (s).</summary>
+        public static float TrayOutS => Num("admission.docDrawer.trayOutS", 0.45f);
+        /// <summary>Tablanın kapanış süresi (s).</summary>
+        public static float TrayInS => Num("admission.docDrawer.trayInS", 0.6f);
+        /// <summary>Kolun inişi ve dönüşü (s).</summary>
+        public static float LeverS => Num("admission.docDrawer.leverS", 0.15f);
+        /// <summary>Kolun aşağıda bekleyişi (s).</summary>
+        public static float LeverHoldS => Num("admission.docDrawer.leverHoldS", 0.12f);
+        /// <summary>Lambanın nokta ışığının şiddeti ve menzili (m).</summary>
+        public static float LampLightIntensity => Num("admission.docDrawer.lampLight", 0.8f);
+        public static float LampRangeM => Num("admission.docDrawer.lampRangeM", 1.3f);
 
-        /// <summary>Bağlar (tek seferlik sahne script'i ve testler).</summary>
-        public void Configure(PartDriver drawerPart, PartDriver lampPart, PartDriver leverPart, DeskTarget drawerHit, DeskTarget switchHit)
+        /// <summary>Lamba durumunun rengi (token <c>admission.docDrawer.lamp.*</c>).</summary>
+        public static Color LampColor(Lamp l) => l == Lamp.Amber ? Col("admission.docDrawer.lamp.amber", new Color32(0xFF, 0xB0, 0x60, 0xFF))
+            : l == Lamp.Green ? Col("admission.docDrawer.lamp.green", new Color32(0x7F, 0xE0, 0x8F, 0xFF))
+            : Col("admission.docDrawer.lamp.off", new Color32(0x3A, 0x2A, 0x12, 0xFF));
+
+        /// <summary>Bağlar (tek seferlik sahne script'i ve testler); <paramref name="light"/> lambanın nokta ışığı (isteğe bağlı).</summary>
+        public void Configure(PartDriver drawerPart, PartDriver lampPart, PartDriver leverPart, DeskTarget drawerHit, DeskTarget switchHit,
+            Light light = null)
         {
-            drawer = drawerPart; lamp = lampPart; lever = leverPart; drawerTarget = drawerHit; switchTarget = switchHit;
+            drawer = drawerPart; lamp = lampPart; lever = leverPart; drawerTarget = drawerHit; switchTarget = switchHit; lampLight = light;
         }
 
         void OnEnable()
@@ -101,7 +134,7 @@ namespace Corrigible.Desk
         {
             if (open) return;
             open = true;
-            if (drawer != null) drawer.AnimateTo(OpenValue, SlideS);
+            if (drawer != null) drawer.AnimateTo(OpenValue, TrayOutS);
             Sound?.Invoke(PassDrawerSound.Open);
         }
 
@@ -110,7 +143,7 @@ namespace Corrigible.Desk
         {
             if (!open) return;
             open = false;
-            if (drawer != null) drawer.AnimateTo(drawer.Rest, SlideS);
+            if (drawer != null) drawer.AnimateTo(drawer.Rest, TrayInS);
             Sound?.Invoke(PassDrawerSound.Close);
         }
 
@@ -123,11 +156,29 @@ namespace Corrigible.Desk
             if (lever != null) lever.Set(lever.Rest);
         }
 
-        /// <summary>Lamba: durum ve yanıp sönme (yanıp sönerken yarı süre sönük).</summary>
-        public void SetLamp(Lamp state, bool blinking)
+        /// <summary>
+        /// Beş durumdan biri (köprü her karede yazar): boş → sönük; belge var → amber yanıp söner; açık → amber sabit; karar hazır →
+        /// yeşil yanıp söner; gönderiliyor → sönük.
+        /// </summary>
+        public void SetState(DocDrawerState s)
         {
-            lampState = state;
-            blink = blinking && state != Lamp.Off;
+            state = s;
+            switch (s)
+            {
+                case DocDrawerState.DocWaiting: SetLamp(Lamp.Amber, true); break;
+                case DocDrawerState.Open: SetLamp(Lamp.Amber, false); break;
+                case DocDrawerState.DecisionReady: SetLamp(Lamp.Green, true); break;
+                default: SetLamp(Lamp.Off, false); break;
+            }
+        }
+
+        /// <summary>Lamba: durum ve yanıp sönme (yanıp sönerken döngünün ikinci yarısı sönük; durum değişince döngü baştan).</summary>
+        public void SetLamp(Lamp lampValue, bool blinking)
+        {
+            bool b = blinking && lampValue != Lamp.Off;
+            if (lampValue != lampState || b != blink) blinkClock = 0f;
+            lampState = lampValue;
+            blink = b;
             ApplyLamp();
         }
 
@@ -148,6 +199,7 @@ namespace Corrigible.Desk
         /// <summary>Şalterin dönüşünü ve lambanın yanıp sönmesini ilerletir (edit modda testler sürer; parçalar kendi Update'inde).</summary>
         public void Advance(float dt)
         {
+            blinkClock += Mathf.Max(0f, dt);
             if (pullTimer >= 0f)
             {
                 pullTimer -= Mathf.Max(0f, dt);
@@ -162,10 +214,17 @@ namespace Corrigible.Desk
 
         void ApplyLamp()
         {
-            if (lamp == null) return;
             int s = (int)lampState;
-            if (blink && Application.isPlaying && Mathf.Repeat(Time.unscaledTime * BlinkHz, 1f) >= 0.5f) s = 0;
-            if (lamp.SwapState != s) lamp.SetSwap(s);
+            // Yanıp sönme: döngünün (blinkS) ikinci yarısı sönük; saat 0'da açık yarıdadır
+            if (blink && Mathf.Repeat(blinkClock / BlinkS, 1f) >= 0.5f) s = 0;
+            if (lamp != null && lamp.SwapState != s) lamp.SetSwap(s);
+            if (lampLight == null) return;
+            bool on = s != 0;
+            if (lampLight.enabled != on) lampLight.enabled = on;
+            if (!on) return;
+            lampLight.color = LampColor((Lamp)s);
+            lampLight.intensity = LampLightIntensity;
+            lampLight.range = LampRangeM;
         }
     }
 }

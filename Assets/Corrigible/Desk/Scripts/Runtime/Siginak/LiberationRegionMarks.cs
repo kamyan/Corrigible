@@ -12,6 +12,9 @@ namespace Corrigible.Desk
     /// + saha işaretleri (bölge özelliği mürekkep, imza makinesi kırmızı) + raptiye, özgürde ✓✓✓ ve sabit yerde mavi ÖZGÜR
     /// damgası. Durum yalnız <see cref="Bind"/> ile gelir; damga, silinme, ADAY damgası ve raptiye kısa canlandırmalardır
     /// (K3 notu). Konumlar harita pikselidir (sol üst, y aşağı); kök etiket noktasındadır.
+    /// Ek 4 · E3 4s (geliştiricinin 3 Aralık 17:25 cevabı 3): yüzdelerin, ADAY'ın ve YENİDEN İŞGAL / KUŞATMA'nın puntosu
+    /// <c>map.smallText</c>'ten (harita pozunda SiginakTextScan'in ölçüsüyle ≥ 14 px; üst sınır üretilmiş haritanın yerleşimi); ADAY
+    /// damgası yüzdenin altına bitişik (<see cref="GeneratedMapLayout.CandidateDrop"/>, yerleşimle aynı ölçü).
     /// </summary>
     public sealed class LiberationRegionMarks : MonoBehaviour
     {
@@ -87,6 +90,8 @@ namespace Corrigible.Desk
         Vector2 reoccupiedOffset = GeneratedMapLayout.ReoccupiedBelow;
         // Üretilmiş haritada raptiyenin yanı (+1 adın sağı, −1 solu; 0: şeride göre, şerit soldaysa sağda)
         int pinSide;
+        // Ek 4 · E4 1H (SORU-H1 (b)): üretilmiş haritada ADAY ve YENİDEN İŞGAL'in satır puntosu (0: token puntosu)
+        float generatedCandidatePx, generatedReoccupiedPx;
         public string RegionId => regionId;
         public RegionMeshGraphic Hit => hit;
         public Vector2 LabelPoint => labelPoint;
@@ -212,6 +217,8 @@ namespace Corrigible.Desk
             stampScale = place.StampScale > 0 ? place.StampScale : 1;
             reoccupiedOffset = place.ReoccupiedOffset;
             pinSide = place.PinRight ? 1 : -1;
+            generatedCandidatePx = place.CandidatePx;
+            generatedReoccupiedPx = place.ReoccupiedPx;
             leadPoint = Vector2.zero;
             root.anchoredPosition = Local(place.Label);
             if (state != null) Bind(state);
@@ -239,6 +246,7 @@ namespace Corrigible.Desk
             stampScale = 1;
             reoccupiedOffset = GeneratedMapLayout.ReoccupiedBelow;
             pinSide = 0;
+            generatedCandidatePx = generatedReoccupiedPx = 0;
             ((RectTransform)transform).anchoredPosition = d.root;
             if (state != null) Bind(state);
         }
@@ -267,17 +275,23 @@ namespace Corrigible.Desk
         }
 
         /// <summary>
-        /// Yerleşimin iki dile bağlı ölçüleri: yüzdeler (CP 700 28 ve cephede 32), ADAY ve YENİDEN İŞGAL damgaları; her biri
-        /// iki dilin büyüğü. Damga ve figür gibi sabit ölçüler <see cref="GeneratedMapLayout.Metrics"/>'teki varsayılanlardır.
+        /// Yerleşimin iki dile bağlı ölçüleri: yüzdeler (CP 700, <c>map.smallText.percentPx</c> ve cephede <c>frontPercentPx</c>),
+        /// ADAY ve YENİDEN İŞGAL damgaları (punto <c>candidatePx</c>, <c>reoccupiedPx</c>); her biri iki dilin büyüğü. Damga ve
+        /// figür gibi sabit ölçüler <see cref="GeneratedMapLayout.Metrics"/>'teki varsayılanlardır.
         /// </summary>
         public void MeasureMetrics(GeneratedMapLayout.Metrics m)
         {
+            var t = SiginakTheme.Active;
             float subSize = sub.fontSize;
-            sub.fontSize = 28;
+            sub.fontSize = PercentPx(t, false);
             m.Percent = Vector2.Max(sub.GetPreferredValues("%100"), sub.GetPreferredValues("100%")) + new Vector2(6, 2);
-            sub.fontSize = 32;
+            sub.fontSize = PercentPx(t, true);
             m.FrontPercent = Vector2.Max(sub.GetPreferredValues("%66,7"), sub.GetPreferredValues("66.7%")) + new Vector2(6, 2);
             sub.fontSize = subSize;
+            // Ek 4 · E4 1H: damgalar token puntosunda (en büyük) ölçülür; yerleşim satır puntosunu bundan ölçekler (Metrics.CandidateAt).
+            // Ölçüden sonra yazıların puntosu eski değerine döner (bağlanmamış bölgenin yazısı ölçüyle değişmesin; punto yalnız Bind'da)
+            float candidateSize = candidateWord.fontSize, reoccSize = reoccWord.fontSize;
+            ApplyStampSizes(t, tokenOnly: true);
             string candidateEn = DeskLoc.Instance.In("ADAY", Corrigible.Core.Loc.English);
             m.Candidate = Vector2.Max(candidateWord.GetPreferredValues("ADAY"), candidateWord.GetPreferredValues(candidateEn)) + new Vector2(22, 12);
             string reoccEn = DeskLoc.Instance.In("YENİDEN İŞGAL", Corrigible.Core.Loc.English);
@@ -285,9 +299,17 @@ namespace Corrigible.Desk
             // Tesis aşama 11: aynı yuvaya KUŞATMA damgası da iner (iki dilin büyüğü; bugünkü sözcüklerden kısa, yerleşim değişmez)
             string siegeEn = DeskLoc.Instance.In("KUŞATMA", Corrigible.Core.Loc.English);
             m.Reoccupied = Vector2.Max(m.Reoccupied, Vector2.Max(reoccWord.GetPreferredValues("KUŞATMA"), reoccWord.GetPreferredValues(siegeEn)) + new Vector2(24, 14));
-            // Damga eğik basılır: kutu dönmüş dikdörtgenin sınırı (eğiklik sahnede)
+            // Damga eğik basılır: kutu dönmüş dikdörtgenin sınırı (eğiklik sahnede). Ek 4 · E4 1H: dönmemiş kutu ve eğiklik de yerleşime
+            // (satır puntosunda kutu yeniden döndürülür; Metrics.ReoccupiedAt)
             float tilt = Mathf.Abs(Mathf.DeltaAngle(0, reoccStamp.localEulerAngles.z)) * Mathf.Deg2Rad;
+            m.ReoccupiedFlat = m.Reoccupied;
+            m.ReoccupiedTilt = tilt;
             m.Reoccupied = new Vector2(m.Reoccupied.x * Mathf.Cos(tilt) + m.Reoccupied.y * Mathf.Sin(tilt), m.Reoccupied.x * Mathf.Sin(tilt) + m.Reoccupied.y * Mathf.Cos(tilt));
+            // Ek 4 · E4 1e: okunurluk tabanı için damganın puntosu (kutu gibi harita pikseli: yazı birimi = harita pikseli)
+            m.ReoccupiedPx = reoccWord.fontSize;
+            m.CandidatePx = candidateWord.fontSize;
+            if (!Mathf.Approximately(candidateWord.fontSize, candidateSize)) candidateWord.fontSize = candidateSize;
+            if (!Mathf.Approximately(reoccWord.fontSize, reoccSize)) reoccWord.fontSize = reoccSize;
             if (stamp != null) m.FreeStamp = Mathf.Max(stamp.rect.width, stamp.rect.height) * (Mathf.Cos(0.12f) + Mathf.Sin(0.12f)) * 1.1f;
             if (pin != null) m.Pin = Mathf.Max(pin.rectTransform.rect.width, pin.rectTransform.rect.height);
         }
@@ -358,12 +380,13 @@ namespace Corrigible.Desk
                 rt.anchoredPosition = Local(strip + new Vector2(i * step + markSize / 2, markSize / 2));
             }
 
-            // Yüzde: işgal/aday adın altında (CP 700 28, ink3); cephede şeridin sağında (CP 700 32, mürekkep, hale)
+            // Yüzde: işgal/aday adın altında (CP 700, ink3); cephede şeridin sağında (CP 700, mürekkep, hale). Punto
+            // map.smallText.ten (Ek 4 · E3 4s: önce kodda sabit 28 / 32; değer aynı)
             sub.gameObject.SetActive(!free);
             if (!free)
             {
                 sub.text = front ? DeskFormat.Percent(s.Occupation, s.Captured > 0 && s.Captured < 3 ? 1 : 0) : DeskFormat.Percent(s.Occupation);
-                sub.fontSize = front ? 32 : 28;
+                sub.fontSize = PercentPx(t, front);
                 sub.color = front ? t.ColorOf("ink") : t.ColorOf("ink3");
                 sub.alignment = front ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Top;
                 var size = sub.GetPreferredValues(sub.text);
@@ -372,7 +395,9 @@ namespace Corrigible.Desk
                 sub.rectTransform.anchoredPosition = front ? Local(strip + new Vector2(3 * step + 10, markSize / 2 + 1)) : Local(new Vector2(0, below + 6));
             }
 
-            // ADAY: kesik grafit damga (seçiliyse mürekkep), yüzdenin altında
+            // ADAY: kesik grafit damga (seçiliyse mürekkep), yüzdenin altına bitişik (yerleşimin UnderRects'iyle aynı ölçü:
+            // yüzde kutusu = tercih edilen boy + 2, damga = yazı + 22 × 12)
+            ApplyStampSizes(t);
             bool candidate = s.Kind == MapRegionKind.Candidate;
             candidateStamp.gameObject.SetActive(candidate);
             if (candidate)
@@ -380,8 +405,10 @@ namespace Corrigible.Desk
                 var c = s.Selected ? t.ColorOf("ink") : t.ColorOf("ink2");
                 candidateWord.text = Corrigible.Core.Loc.T("ADAY");
                 candidateWord.color = candidateFrame.color = c;
-                candidateStamp.sizeDelta = candidateWord.GetPreferredValues(candidateWord.text) + new Vector2(22, 12);
-                candidateStamp.anchoredPosition = Local(new Vector2(0, below + 62));
+                var stampSize = candidateWord.GetPreferredValues(candidateWord.text) + new Vector2(22, 12);
+                candidateStamp.sizeDelta = stampSize;
+                float percentH = sub.GetPreferredValues("%100").y + 2;
+                candidateStamp.anchoredPosition = Local(new Vector2(0, below + GeneratedMapLayout.CandidateDrop(percentH, stampSize.y)));
             }
 
             // Saha işaretleri: şeridin altında, kâğıt zeminde bölge özelliği (mürekkep) + imza makinesi (kırmızı)
@@ -439,6 +466,28 @@ namespace Corrigible.Desk
                 // Bant yazısı beyaz kalır (sprites/README); vardiya kodu mavi
                 stampDay.color = blue;
             }
+        }
+
+        /// <summary>
+        /// Ek 4 · E3 4s: yüzdenin puntosu (harita pikseli; <c>map.smallText.percentPx</c>, cephede <c>frontPercentPx</c>). Harita
+        /// pozunda taramanın ölçüsüyle ≥ 14 px (geliştiricinin 3 Aralık 17:25 cevabı 3).
+        /// </summary>
+        static float PercentPx(SiginakTheme t, bool front) =>
+            front ? t.NumberOf("map.smallText.frontPercentPx", 32) : t.NumberOf("map.smallText.percentPx", 28);
+
+        /// <summary>
+        /// Ek 4 · E3 4s: ADAY ve YENİDEN İŞGAL / KUŞATMA damgalarının puntosu (<c>map.smallText.candidatePx</c>, <c>reoccupiedPx</c>);
+        /// damga kutusu yazıdan ölçülür. Aynı değer yeniden yazılmaz (Edit modda sahne kirlenmez). Ek 4 · E4 1H (SORU-H1 (b)): üretilmiş
+        /// haritada yerleşimin satır puntosu (<see cref="GeneratedMapLayout.Placement.CandidatePx"/>, <c>ReoccupiedPx</c>); dünya
+        /// haritasında ve <paramref name="tokenOnly"/> ile token puntosu.
+        /// </summary>
+        void ApplyStampSizes(SiginakTheme t, bool tokenOnly = false)
+        {
+            float c = t.NumberOf("map.smallText.candidatePx", 27), r = t.NumberOf("map.smallText.reoccupiedPx", 26.5f);
+            if (!tokenOnly && generatedCandidatePx > 0) c = generatedCandidatePx;
+            if (!tokenOnly && generatedReoccupiedPx > 0) r = generatedReoccupiedPx;
+            if (candidateWord != null && !Mathf.Approximately(candidateWord.fontSize, c)) candidateWord.fontSize = c;
+            if (reoccWord != null && !Mathf.Approximately(reoccWord.fontSize, r)) reoccWord.fontSize = r;
         }
 
         /// <summary>Cephe şeridinin sol üstü (harita pikseli, etiket noktasına göre).</summary>

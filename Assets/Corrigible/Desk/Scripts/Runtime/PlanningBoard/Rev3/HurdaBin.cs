@@ -4,7 +4,8 @@ using UnityEngine;
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Kartlı panonun HURDA bidonu (Revizyon 3 · R15b, R16b): geçerli bir eşya kartı ön yüzün üstüne gelince kapak aralanır
+    /// Kartlı panonun HURDA kutusu (Revizyon 3 · R15b, R16b; Ek 4 · E3 11.11'den beri tasarımın zeytin cephane kutusu, kapak menteşesi arka üst
+    /// kenarda, kapakta yarık): geçerli bir eşya kartı ön yüzün üstüne gelince kapak aralanır
     /// (≈ 4,5°, 76 mm kapakta 6 mm); kart bırakılınca kapak 0,15 s'de 28° kalkar ("tunk"), kart yarığa düşüp gizlenir, kapak
     /// 0,10 s bekleyip 0,15 s'de kapanır. Kapak <see cref="PartDriver"/>'ı yumuşatılmış kendi aranımıyla sürülür (parçanın kendi
     /// hareketi sabit hızlıdır). Bırakma hedefi bidonun bütün ön yüzüdür (<see cref="Front"/>, ışınla çözülür; pano yüzünün
@@ -15,7 +16,7 @@ namespace Corrigible.Desk
     {
         [Tooltip("PlanningBoard › HurdaLid (dönme, x, 0 → 28°; +28° ön kenarı kaldırır).")]
         [SerializeField] PartDriver lid;
-        [Tooltip("Bidonun ön yüzü (130 × 126 mm, z −0,089): bırakma ve tıklama hedefi.")]
+        [Tooltip("Kutunun hacmi (Ek 4 · E3 11.11: zeytin cephane kutusu, board.k4.hurda.body + kapak; ön yüz z −0,168): bırakma ve tıklama hedefi.")]
         [SerializeField] Collider front;
         [Tooltip("Kapaktaki yarık (Hurda_Slot çapası); yutulan kart buraya iner. Boşsa board.layoutMm.hurda'nın ortası, üst kenarın 10 mm üstü, z −0,074.")]
         [SerializeField] Transform slot;

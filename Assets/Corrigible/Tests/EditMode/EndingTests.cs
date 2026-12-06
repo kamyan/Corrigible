@@ -1326,8 +1326,8 @@ namespace Corrigible.Tests
             // ÇEKİLME ve TAHLİYE alanları kalktı
             foreach (string removed in new[] { "lastSwitchMinShift", "evacuationTrustBelow" })
                 Assert.IsNull(typeof(Balance).GetField(removed), removed);
-            Assert.AreEqual(23, GameRecord.CurrentVersion, "23: Mars finali (son şalter finali açar, 12/12 kartlı oyunu bitirmez, finalde vardiyalık İFŞA; biçim 17; 18 üretilmiş harita; 19: tesis oda zinciri (raid_room), tesis parmak izi; 20: g5 paket yerleşimi; 21: tesis baskını tek kip; 22: görevde iyileşme)");
-            Assert.AreEqual(23, new GameRecord().version);
+            Assert.AreEqual(24, GameRecord.CurrentVersion, "24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali (son şalter finali açar, 12/12 kartlı oyunu bitirmez, finalde vardiyalık İFŞA; biçim 17; 18 üretilmiş harita; 19: tesis oda zinciri (raid_room), tesis parmak izi; 20: g5 paket yerleşimi; 21: tesis baskını tek kip; 22: görevde iyileşme)");
+            Assert.AreEqual(24, new GameRecord().version);
         }
 
         /// <summary>
@@ -1359,7 +1359,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(sim.Shelter.SwitchShift, restored.Shelter.SwitchShift);
             Assert.AreEqual(sim.Shelter.SwitchExposure, restored.Shelter.SwitchExposure);
             Assert.AreEqual(State(sim), State(restored));
-            Assert.AreEqual(23, RoundTrip(sim.Record).version);
+            Assert.AreEqual(24, RoundTrip(sim.Record).version);
 
             Assert.AreEqual(Loc.T("Önce önceki sektörü geri al."), sim.LiberationRaidCheck("mars_2"));
             for (int i = 0; i < 3; i++)

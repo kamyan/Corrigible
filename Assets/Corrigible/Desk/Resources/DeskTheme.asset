@@ -289,6 +289,8 @@ MonoBehaviour:
   kalamRegular: {fileID: 11400000, guid: ccccfdab9498044df9eba8c083c84262, type: 2}
   kalamBold: {fileID: 11400000, guid: a47e6710c1c454464b7ad219b6d95629, type: 2}
   stencilExtraBold: {fileID: 11400000, guid: a1833657853974ce187d4ba17cbbaa63, type: 2}
+  plexMonoRegular: {fileID: 11400000, guid: 682dc123de0a6435bb4028f6ac166356, type: 2}
+  plexMonoBold: {fileID: 11400000, guid: b6480edbc917a4395be074500c99b103, type: 2}
   styleSheet: {fileID: 11400000, guid: cda843c5121d346a8bfdaa6e73f23c2b, type: 2}
   s1:
     offset: {x: 1, y: 2}

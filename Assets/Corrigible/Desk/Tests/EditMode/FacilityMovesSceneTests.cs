@@ -313,18 +313,21 @@ namespace Corrigible.Desk.Tests
             finally { EditorSceneManager.CloseScene(scene, true); }
         }
 
-        /// <summary>Operasyon raporu kâğıdının SONUÇLAR yuvası modelin sınırıyla aynı (aşama 7, belge §9): büyük sandık satırı
-        /// eklenince kurucu bu sınıra göre değişmemiş alarm satırını düşürür; prefab/sahne yuvası değişirse sınır da değişmeli.</summary>
+        /// <summary>Operasyon raporu kâğıdının yuvaları modelle aynı (Rev6 OP): KİŞİLER satırı <see cref="OperationReportData.MaxPeople"/>,
+        /// üç blok (KAZANÇ, BÖLGE, YZ). SONUÇLAR listesi kâğıtta gösterilmez (bütçesi <c>MaxResults</c> teleks ve testler için kalır).</summary>
         [Test]
-        public void OperationReport_RowSlots_MatchModel()
+        public void OperationReport_PeopleSlots_MatchModel()
         {
             var scene = EditorSceneManager.OpenScene("Assets/Corrigible/Desk/Scenes/DeskGame.unity", OpenSceneMode.Additive);
             try
             {
                 var view = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<OperationReportView>(true)).Single();
-                var rows = new SerializedObject(view).FindProperty("rows");
-                Assert.IsNotNull(rows, "OperationReportView.rows");
-                Assert.AreEqual(OperationReportData.MaxResults, rows.arraySize, "rapor kâğıdının SONUÇLAR yuvası");
+                var so = new SerializedObject(view);
+                var people = so.FindProperty("people");
+                Assert.IsNotNull(people, "OperationReportView.people");
+                Assert.AreEqual(OperationReportData.MaxPeople, people.arraySize, "rapor kâğıdının KİŞİLER yuvası");
+                Assert.AreEqual(OperationReportData.MaxPeople, view.PeopleSlots);
+                Assert.AreEqual(3, so.FindProperty("blocks").arraySize, "KAZANÇ · BÖLGE · YZ");
             }
             finally { EditorSceneManager.CloseScene(scene, true); }
         }

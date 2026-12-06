@@ -67,6 +67,20 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(over.Moments.Any(m => m.Alert), "kazanınca kırmızı an yok");
             CollectionAssert.AreEqual(Enumerable.Range(1, over.Moments.Count), over.Moments.Select(m => m.Number));
             Assert.AreEqual(Loc.T("YENİDEN BAŞLA"), over.Action);
+
+            // Ek 4 · E3 adım 6 (tasarım FIN): işgal ızgarası (savunma açık, eski oda yolu: varsayılan Balance'ta DefenseOn). 12/12'yi getiren
+            // alma bugünkü vardiyada: n = S.Day + 1; ilk sütun hepsi işgal, son sütun hepsi özgür; öz denetim tuttu; satırlar ilk özgür kalış sırasıyla
+            Assert.IsTrue(sim.DefenseOn, "varsayılan Balance: savunma açık");
+            Assert.AreEqual(sim.S.Day + 1, over.GridShifts);
+            Assert.IsTrue(over.GridVerified, "ızgara S.Hist'le tutar");
+            Assert.AreEqual(GameData.Regions.Length, over.Grid.Count);
+            Assert.IsTrue(over.Grid.All(r => r.Free.Length == over.GridShifts));
+            Assert.IsTrue(over.Grid.All(r => !r.Free[0]), "ilk sütun hepsi işgal");
+            Assert.IsTrue(over.Grid.All(r => r.Free[over.GridShifts - 1]), "son sütun hepsi özgür");
+            for (int i = 1; i < over.Grid.Count; i++) Assert.LessOrEqual(over.Grid[i - 1].FirstFree, over.Grid[i].FirstFree);
+            Assert.AreEqual(GameData.Region(first.Region).Ai, over.Grid[0].Name, "ilk özgür bölge ilk satır");
+            Assert.IsNull(over.MarsTitle, "Mars yokken FİNAL · MARS kutusu yok");
+            Assert.AreEqual(Loc.F("{0}/{1}", 36, 36), over.Campaign[2].Value);
         }
 
         /// <summary>Harekâtı <paramref name="shifts"/> vardiyaya uzatır (karşı saldırı ve güven kaybı olmadan), sonra Dağılma ile bitirir.</summary>
@@ -282,17 +296,44 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void DeskGameScene_OperationReport_SitsLeftOfTheMap_AndIsWired()
+        public void DeskGameScene_OperationReport_LandscapePaperOverDimmedMap_AndIsWired()
         {
             InScene(scene =>
             {
-                // Revizyon 2 · S7c/S7d: Overlay, sol 24 · üst 274, 560 px; harita pozunda açılır, odanın ekran katmanında
+                // Rev6 Aşama 3 · OP (KARTLAR OP): Overlay, yatay kâğıt; harita kararır (kâğıdın karartması Sheet'ten önce çizilir ve
+                // tıklamayı tutar); harita pozunda açılır, odanın ekran katmanında. Ek 4 · E3 adım 5: 1062 × 598, +0,30° dönük (pivot üst
+                // ortada: (x + w/2; −y) = (957,8; −64,5)); karartma siyah, doğrusal α (report.opDim)
                 var view = All<OperationReportView>(scene).Single();
                 Assert.AreEqual(RenderMode.ScreenSpaceOverlay, view.GetComponentInParent<Canvas>(true).rootCanvas.renderMode);
+                var theme = SiginakTheme.Active;
+                float x = theme.NumberOf("space.opReport.x", 426.8f), y = theme.NumberOf("space.opReport.y", 64.5f);
+                float w = theme.NumberOf("space.opReport.w", 1062), h = theme.NumberOf("space.opReport.h", 598);
                 var sheet = (RectTransform)Ref(view, "sheet");
+                Assert.AreSame(sheet, view.Sheet);
                 Assert.AreEqual(new Vector2(0, 1), sheet.anchorMin);
-                Assert.AreEqual(new Vector2(24 + 280, -274), sheet.anchoredPosition);
-                Assert.AreEqual(560, sheet.sizeDelta.x, 0.5f);
+                Assert.AreEqual(new Vector2(0, 1), sheet.anchorMax);
+                Assert.AreEqual(new Vector2(0.5f, 1), sheet.pivot);
+                Assert.AreEqual(x + w / 2, sheet.anchoredPosition.x, 0.5f);
+                Assert.AreEqual(-y, sheet.anchoredPosition.y, 0.5f);
+                Assert.AreEqual(w, sheet.sizeDelta.x, 0.5f);
+                Assert.AreEqual(h, sheet.sizeDelta.y, 0.5f);
+                Assert.AreEqual(theme.NumberOf("space.opReport.rot", 0.3f), Mathf.DeltaAngle(0, sheet.localEulerAngles.z), 0.01f,
+                    "kâğıt +0,30° dönük (tasarım; kenarlar yumuşak sprite'la, SiginakSoftEdgeTests)");
+                Assert.AreEqual(0.3f, theme.NumberOf("space.opReport.rot", float.NaN), 1e-4f, "space.opReport.rot");
+                Assert.AreEqual(new Vector2(1062, 598), new Vector2(w, h), "space.opReport 1062 × 598");
+                var dim = view.Dim;
+                Assert.IsNotNull(dim, "OperationReportView.dim");
+                Assert.AreSame(view.transform, dim.transform.parent);
+                Assert.AreEqual(Vector2.zero, dim.rectTransform.anchorMin);
+                Assert.AreEqual(Vector2.one, dim.rectTransform.anchorMax);
+                Assert.AreEqual(Vector2.zero, dim.rectTransform.offsetMin);
+                Assert.AreEqual(Vector2.zero, dim.rectTransform.offsetMax);
+                Assert.Less(dim.transform.GetSiblingIndex(), sheet.GetSiblingIndex(), "karartma kâğıdın altında");
+                Assert.IsTrue(dim.raycastTarget, "karartma haritaya tıklamayı tutar");
+                var dimInk = theme.ColorOf("report.opDim");
+                Assert.AreEqual("000000", ColorUtility.ToHtmlStringRGB(dimInk), "karartma siyah (K22)");
+                Assert.That(dimInk.a, Is.InRange(0.5f, 0.9f), "doğrusal α (yeni arka planla kalibre)");
+                Assert.AreEqual(0, Vector4.Distance(dimInk, dim.color), 1e-3f, "sahnedeki karartma tokenla aynı");
                 Assert.IsFalse(view.gameObject.activeSelf, "rapor yalnız baskından dönünce açılır");
                 var op = All<SiginakOperation>(scene).Single();
                 foreach (string field in new[] { "game", "surface", "desk", "rig", "map", "counters", "report", "tray", "launcher", "telex" })
@@ -304,32 +345,63 @@ namespace Corrigible.Desk.Tests
             });
         }
 
+        /// <summary>
+        /// Ek 4 · E3 adım 6 (tasarım FIN; op_fin §3): Overlay, kâğıt 1242 × 784, sol üst (340,4; 43,3), −0,20° (pivot sol üst; token
+        /// space.finalReport); karartma siyah, doğrusal α (sahnede tokenla aynı); harita pozu. Izgara: n ≤ 46'da adım 15 sola dayalı,
+        /// n = 51'de genişlik 690, adım 690/51, hücre = adım − <c>papers.fin.grid.cellGap</c> (S6, K60). Eski işgal oranı çizgisi kapalı (bağı duruyor).
+        /// </summary>
         [Test]
-        public void DeskGameScene_FinalReport_FullPaperOverTheMap_StripFillsItsWidth()
+        public void DeskGameScene_FinalReport_DesignPaperOverTheMap_GridColumns()
         {
             InScene(scene =>
             {
-                // Revizyon 2 · S8: Overlay, 1620 × 952 (sol 150 · üst 64); harita karartılır, kamera harita pozuna geçer
                 var view = All<FinalReportView>(scene).Single();
+                var theme = SiginakTheme.Active;
                 Assert.AreEqual(RenderMode.ScreenSpaceOverlay, view.GetComponentInParent<Canvas>(true).rootCanvas.renderMode);
                 var sheet = (RectTransform)Ref(view, "sheet");
-                Assert.AreEqual(new Vector2(150, -64), sheet.anchoredPosition);
-                Assert.AreEqual(new Vector2(1620, 952), sheet.sizeDelta);
+                Assert.AreEqual(new Vector2(0, 1), sheet.anchorMin);
+                Assert.AreEqual(new Vector2(0, 1), sheet.pivot);
+                Assert.AreEqual(new Vector2(theme.NumberOf("space.finalReport.pos[0]", float.NaN), -theme.NumberOf("space.finalReport.pos[1]", float.NaN)), sheet.anchoredPosition);
+                Assert.AreEqual(new Vector2(1242, 784), sheet.sizeDelta, "space.finalReport.size");
+                Assert.AreEqual(new Vector2(1242, 784), new Vector2(theme.NumberOf("space.finalReport.size[0]", 0), theme.NumberOf("space.finalReport.size[1]", 0)));
+                Assert.AreEqual(-0.2f, Mathf.DeltaAngle(0, sheet.localEulerAngles.z), 0.01f, "kâğıt −0,20° (saat yönünde)");
+                Assert.AreEqual(-0.2f, theme.NumberOf("space.finalReport.rot", float.NaN), 1e-4f);
+                var dim = (UnityEngine.UI.Image)Ref(view, "dim");
+                var dimInk = theme.ColorOf("report.dim");
+                Assert.AreEqual("000000", ColorUtility.ToHtmlStringRGB(dimInk), "karartma siyah (K22)");
+                Assert.That(dimInk.a, Is.InRange(0.5f, 0.95f), "doğrusal α (arka planla kalibre)");
+                Assert.AreEqual(0, Vector4.Distance(dimInk, dim.color), 1e-3f, "sahnedeki karartma tokenla aynı");
                 Assert.IsFalse(((GameObject)Ref(view, "root")).activeSelf, "rapor yalnız harekât bitince açılır");
                 var final = All<SiginakFinal>(scene).Single();
                 Assert.AreSame(view, Ref(final, "report"));
                 Assert.IsNotNull(Ref(final, "rig"));
-                // x = vardiya 1…N her zaman tam genişlik (29 ve 48 vardiya)
-                var chart = (OccupationChart)Ref(view, "chart");
-                var r = chart.rectTransform.rect;
-                Assert.AreEqual(1480, r.width, 1);
-                foreach (int n in new[] { 29, 48 })
+                Assert.IsFalse(((OccupationChart)Ref(view, "chart")).gameObject.activeSelf, "işgal oranı çizgisi görünümden kalktı (bağı duruyor)");
+                var grid = (OccupationGrid)Ref(view, "grid");
+                Assert.IsNotNull(grid, "FinalReportView.grid");
+                Assert.IsTrue(grid.transform.IsChildOf(((CanvasGroup)Ref(view, "mainPage")).transform), "ızgara ana sayfada");
+                Assert.IsFalse(grid.raycastTarget);
+
+                // n = 46: adım 15, ilk sütun ortası 161 + 6; n = 51: genişlik 690
+                var sim = KosDeskKit.New();
+                sim.S.Ending = "silme";
+                var data = FinalReportBuilder.Build(sim);
+                view.Bind(data);
+                try
                 {
-                    chart.SetSeries(new[] { new Vector2(1, 100), new Vector2(n, 40) }, n);
-                    Assert.AreEqual(r.xMin, chart.Local(1, 0).x, 0.01f, n + ": ilk vardiya sol kenarda");
-                    Assert.AreEqual(r.xMax, chart.Local(n, 0).x, 0.01f, n + ": son vardiya sağ kenarda");
-                    Assert.AreEqual(70, chart.ValueAt((1 + n) / 2f), 0.01f);
+                    foreach (int n in new[] { 46, 51 })
+                    {
+                        data.GridShifts = n;
+                        foreach (var row in data.Grid) row.Free = new bool[n];
+                        view.Bind(data);
+                        float step = n <= 46 ? 15 : 690f / n, x0 = theme.NumberOf("papers.fin.grid.x0", float.NaN);
+                        Assert.AreEqual(n, grid.Columns);
+                        Assert.AreEqual(step, grid.ColumnStep, 1e-4f, n + ": adım");
+                        Assert.AreEqual(n <= 46 ? theme.NumberOf("papers.fin.grid.cellW", float.NaN) : step - theme.NumberOf("papers.fin.grid.cellGap", float.NaN), grid.CellWidth, 1e-4f, n + ": hücre");
+                        Assert.AreEqual(x0 + grid.CellWidth / 2, grid.ColumnCenter(1), 1e-4f, n + ": sola dayalı");
+                        Assert.LessOrEqual(grid.Cell(0, n - 1).xMax, x0 + 690 + 1e-3f, n + ": genişlik ≤ 690");
+                    }
                 }
+                finally { view.Bind(null); }
             });
         }
 

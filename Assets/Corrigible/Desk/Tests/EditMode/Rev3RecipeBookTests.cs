@@ -25,7 +25,8 @@ namespace Corrigible.Desk.Tests
         const string PagePrefabPath = "Assets/Corrigible/Desk/Prefabs/Rev3Board/RecipeBookPage.prefab";
         const string TablePath = "Assets/Corrigible/Resources/Localization/strings.txt";
         const float Dt = 1f / 240f;
-        static readonly string[] Ids = { "armor", "medkit", "emp_cell", "kit_tek", "kit_emp", "kit_ana" };
+        /// <summary>Beş temel tarif (kayıt 24: bakım kiti yok): üç açılım, sonuncusunun sağ sayfası boş.</summary>
+        static readonly string[] Ids = { "armor", "emp_cell", "kit_tek", "kit_emp", "kit_ana" };
 
         readonly List<Object> created = new List<Object>();
 
@@ -132,7 +133,7 @@ namespace Corrigible.Desk.Tests
             b.view.Clicked += () => b.clicks++;
             b.view.RecipeLifted += (id, e, pose) => b.lifted.Add((id, pose));
             b.recipes = Recipes();
-            b.view.Bind(b.recipes, Words(), "TARİF DEFTERİ", "6 tarif");
+            b.view.Bind(b.recipes, Words(), "TARİF DEFTERİ", "5 tarif");
             return b;
         }
 
@@ -286,7 +287,7 @@ namespace Corrigible.Desk.Tests
             Step(v, forward + 0.05f);
             Assert.AreEqual(2, v.Spread);
             Assert.AreSame(b.recipes[4], b.left.Recipe);
-            Assert.AreSame(b.recipes[5], b.right.Recipe);
+            Assert.IsNull(b.right.Recipe, "beş tarif: son açılımın sağ sayfası boş");
         }
 
         [Test]
@@ -324,18 +325,20 @@ namespace Corrigible.Desk.Tests
         {
             // Kapalı (Aşama 3 sahne pozu, PBST:493–495 kilitli), okuma ve alçak (dress_room_board.js:169; yerel token)
             var closed = RecipeBookView.ClosedPoseLocal;
-            Near(new Vector3(-0.562f, 0.993f, -0.033f), closed.position, 1e-6f, "kanca");
+            // Ek 4 · E3 11.11: kanca pozu token board.k4.book.hook (yedek aynı); Aşama 3'ün (−0,562; 0,993; −0,033)'ü defter × 1,55 olunca taşındı
+            Near(new Vector3(-0.5176f, 0.8613f, -0.033f), closed.position, 1e-5f, "kanca");
             Assert.Less(Quaternion.Angle(Quaternion.Euler(-4, 0, 0), closed.rotation), 0.01f);
             var read = RecipeBookView.ReadPoseLocal;
             Near(Theme.Vector("recipeBook.readPoseLocal.pos"), read.position, 1e-6f, "okuma pozu token");
-            Near(new Vector3(0f, 1.227f, -0.665f), read.position, 1e-5f, "okuma pozu");
+            // Ek 4 · E3 11.1: K4 kamerası z −1,1835 → −1,290; okuma pozları aynı Δz −0,1065 ile (kameraya 0,315 m korunur)
+            Near(new Vector3(0.135f, 1.093f, -0.975f), read.position, 1e-5f, "okuma pozu (Rev6 A3 · K4: K4 kamerasıyla taşındı; Ek 4 · E3 11.1)");
             Assert.Less(Quaternion.Angle(Quaternion.Euler(Token("recipeBook.readPoseLocal.tiltX"), 0, 0), read.rotation), 0.01f);
             Assert.AreEqual(-9f, Token("recipeBook.readPoseLocal.tiltX"), 1e-6f);
             var low = RecipeBookView.LowPoseLocal;
             Near(Theme.Vector("recipeBook.lowPoseLocal.pos"), low.position, 1e-6f, "alçak poz token");
-            Near(new Vector3(-0.02f, 1.062f, -0.62f), low.position, 1e-5f, "alçak poz");
+            Near(new Vector3(0.115f, 0.928f, -0.930f), low.position, 1e-5f, "alçak poz (Rev6 A3 · K4; Ek 4 · E3 11.1)");
             Assert.AreEqual(-14f, Token("recipeBook.lowPoseLocal.tiltX"), 1e-6f);
-            // R18a "kameranın 0,32 m önüne": K4 kamerası pano yerelinde z −0,98
+            // R18a "kameranın 0,32 m önüne": K4 kamerası pano yerelinde z −1,290 (Ek 4 · E3 11.1; önce −1,1835, Rev6 A3 · K4; daha önce −0,98)
             Assert.AreEqual(0.315f, read.position.z - Token("cameras.K4.localPos[2]"), 1e-3f, "kameraya 0,315 m");
 
             var b = Build();
@@ -560,7 +563,7 @@ namespace Corrigible.Desk.Tests
             var b = Build();
             var v = b.view;
             Assert.AreEqual("TARİF DEFTERİ", v.HoverTitle);
-            Assert.AreEqual("6 tarif", v.Line);
+            Assert.AreEqual("5 tarif", v.Line);
             var closed = v.BasePose.position;
 
             v.OnPointerEnter(Event(b.closed.gameObject, Vector3.zero));
@@ -592,11 +595,11 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("TARİF DEFTERİ", tr.BookTitle);
             // Tesis tek kip: yedi tesis tarifi kapalı sayfa (sunucu ödülüyle açılır)
             int locked = FacilityGear.Kinds.Length;
-            Assert.AreEqual(Loc.F("{0} tarif · {1} kapalı", 6, locked), tr.BookLine);
+            Assert.AreEqual(Loc.F("{0} tarif · {1} kapalı", 5, locked), tr.BookLine);
             UseEnglish();
             var en = PlanningBoardSnapshotBuilder.Build(sim, new BoardUiState(), true, false, false);
             Assert.AreEqual("RECIPE BOOK", en.BookTitle);
-            Assert.AreEqual("6 recipes · " + locked + " locked", en.BookLine);
+            Assert.AreEqual("5 recipes · " + locked + " locked", en.BookLine);
         }
 
         // ================================================================== B10 · kilitli plan
@@ -831,8 +834,8 @@ namespace Corrigible.Desk.Tests
             {
                 if (english) UseEnglish(); else Loc.SetLanguage(Loc.Turkish);
                 var s = PlanningBoardSnapshotBuilder.Build(sim, new BoardUiState(), english, false, false);
-                // Altı temel tarif ve tesisin yedi kapalı sayfası (tek kip)
-                Assert.AreEqual(6 + FacilityGear.Kinds.Length, s.Recipes.Count, "altı tarif ve yedi kapalı sayfa");
+                // Beş temel tarif ve tesisin yedi kapalı sayfası (tek kip)
+                Assert.AreEqual(5 + FacilityGear.Kinds.Length, s.Recipes.Count, "beş tarif ve yedi kapalı sayfa");
                 int spreads = (s.Recipes.Count + 1) / 2;
                 for (int i = 0; i < s.Recipes.Count; i++)
                 {
@@ -852,7 +855,7 @@ namespace Corrigible.Desk.Tests
                     {
                         page.OutName.ForceMeshUpdate(true, true);
                         Assert.LessOrEqual(page.OutName.textInfo.lineCount, 2, where + ": '" + page.OutName.text + "' en çok iki satır");
-                        if (i < 6) Assert.AreEqual(1, page.OutName.textInfo.lineCount, where + ": temel tarifin adı tek satır");
+                        if (i < 5) Assert.AreEqual(1, page.OutName.textInfo.lineCount, where + ": temel tarifin adı tek satır");
                     }
                 }
             }
@@ -888,7 +891,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(new Vector3(99, 140, 2), page.Hit.size, "99 × 140 × 2 mm");
             Assert.IsFalse(page.Hit.enabled, "kapalı başlar; defter açar");
             Assert.IsNotNull(page.Content);
-            Assert.AreEqual(6, page.Icons.Count);
+            Assert.AreEqual(BoardLayout.KitKinds.Length, page.Icons.Count, "Rev6 A3 · K4: kit simgeleri 5 (6. kit yuvası kalktı)");
             Assert.AreEqual(4, page.MaterialIcons.Count);
             Assert.IsTrue(page.Icons.All(s => s != null) && page.MaterialIcons.All(s => s != null), "simgeler kart setinden");
             Assert.IsNotNull(page.Clock.sprite, "SÜRE saati");

@@ -15,6 +15,10 @@ namespace Corrigible.Desk
     /// sonrakine devreder (çark bitince kalan zaman kanadı sürer); uçlar tam değere oturur (±1e-6 s). Kabul dizisi kanadı
     /// <c>admission.motion.admitWheelS/admitLeafS</c> süreleriyle açar (<see cref="SetOpen(bool, IReadOnlyList{string}, float, bool, float, float)"/>);
     /// kartlı oyunda koridor boştur (siluet yok) ve kırmızı lamba hiç yanmaz.</para>
+    /// <para>Rev6 Aşama 3 (3.14, Kararlar 8): kanat koridora açılır. Tek seferlik sahne script'i kanadın dış yüz köşesindeki
+    /// menteşe çizgisini (<c>outHinge</c>, ebeveyn yerelinde) ve kanadın odaya hiç girmediği dönüş yönünü (<c>outSign</c>) yazar;
+    /// kanat bu çizgi etrafında döner (<see cref="LeafPose"/>). Token <c>layout3d.door.swingOut</c> 0 ise ya da menteşe yazılmamışsa
+    /// bugünkü içe açılış (pivot ve yön aynen).</para>
     /// </summary>
     public sealed class DoorProp : MonoBehaviour
     {
@@ -41,8 +45,16 @@ namespace Corrigible.Desk
         [SerializeField] Light[] stairLights = System.Array.Empty<Light>();
         [Tooltip("Ziyaretçinin silueti (merdiven boşluğunda).")]
         [SerializeField] VisitorSilhouette silhouette;
+        [Tooltip("Kanat koridora açılır (Kararlar 8; tokens › layout3d.door.swingOut): menteşe çizgisi kanadın dış yüz köşesinde. " +
+                 "Tek seferlik sahne script'i yazar; boşken (outHingeSet false) bugünkü içe açılış.")]
+        [SerializeField] bool outHingeSet;
+        [Tooltip("Dış menteşe noktası, kanadın ebeveyni (Bunker door) yerelinde.")]
+        [SerializeField] Vector3 outHinge;
+        [Tooltip("Dışa açılışın dönüş yönü (−1 ya da +1; script kanadın odaya hiç girmediği yönü seçer).")]
+        [SerializeField] float outSign = -1f;
 
         Quaternion leafRest, wheelRest;
+        Vector3 leafRestPos;
         Vector3 peepRest;
         float[] stairBase = System.Array.Empty<float>();
         float spin, swing, glow, peep, peepTarget;
@@ -84,6 +96,27 @@ namespace Corrigible.Desk
         public float StairGlow => glow;
         public Transform Leaf => leaf;
         public VisitorSilhouette Silhouette => silhouette;
+        /// <summary>Kanat koridora açılır (dış menteşe yazılı ve token <c>layout3d.door.swingOut</c> açık).</summary>
+        public bool SwingsOut => SwingOut;
+
+        bool SwingOut => outHingeSet && (T == null || T.NumberOf("layout3d.door.swingOut", 1f) != 0f);
+
+        /// <summary>Kanadın <paramref name="degrees"/> açıdaki yerel pozu (dışa açılışta dış menteşe çizgisi etrafında; yoksa pivotta).</summary>
+        public void LeafPose(float degrees, out Vector3 localPos, out Quaternion localRot)
+        {
+            Rest();
+            if (!SwingOut) { localPos = leafRestPos; localRot = leafRest * Quaternion.Euler(0, degrees, 0); return; }
+            // Menteşe ekseni ebeveyn yerelinde: kanadın dinlenmedeki yerel y'si
+            var q = Quaternion.AngleAxis(outSign * degrees, leafRest * Vector3.up);
+            localRot = q * leafRest;
+            localPos = outHinge + q * (leafRestPos - outHinge);
+        }
+
+        /// <summary>Tek seferlik sahne script'i: dış menteşe (ebeveyn yerelinde) ve dönüş yönü.</summary>
+        public void ConfigureSwingOut(bool on, Vector3 hingeLocal, float sign)
+        {
+            outHingeSet = on; outHinge = hingeLocal; outSign = sign < 0 ? -1f : 1f;
+        }
 
         void Awake() => Rest();
 
@@ -91,7 +124,7 @@ namespace Corrigible.Desk
         {
             if (rested) return;
             rested = true;
-            if (leaf != null) leafRest = leaf.localRotation;
+            if (leaf != null) { leafRest = leaf.localRotation; leafRestPos = leaf.localPosition; }
             if (wheel != null) wheelRest = wheel.localRotation;
             if (peepCover != null) peepRest = peepCover.localPosition;
             stairBase = new float[stairLights.Length];
@@ -243,7 +276,7 @@ namespace Corrigible.Desk
         void Apply()
         {
             if (wheel != null) wheel.localRotation = wheelRest * Quaternion.Euler(0, 0, Ease(spin) * 360 * wheelTurns);
-            if (leaf != null) leaf.localRotation = leafRest * Quaternion.Euler(0, openAngle * Ease(swing), 0);
+            if (leaf != null) { LeafPose(openAngle * Ease(swing), out var p, out var r); leaf.localPosition = p; leaf.localRotation = r; }
             for (int i = 0; i < stairLights.Length; i++)
             {
                 var l = stairLights[i];

@@ -119,7 +119,7 @@ namespace Corrigible.Desk.Bridge
             {
                 holdCounters = false;
                 map.ReleaseFigure(true);
-                telex.Post(closing, Loc.T("YAPILAMADI"), Loc.T("Vardiya şu anda bitirilemez."), TelexKind.Failed);
+                telex.Post(closing, Loc.T("YAPILAMADI"), Loc.T("Vardiya şu anda bitirilemez."), TelexKind.Failed, tag: TelexTag.Devir);
                 shiftSwitch.Release();
                 return;
             }
@@ -140,7 +140,7 @@ namespace Corrigible.Desk.Bridge
                     break;
                 case ShiftSequence.Cue.Telex:
                     if (pending != null)
-                        pending.code = telex.Post(closing, Loc.F("VARDİYA {0:000} KAPANDI", closing), Loc.T("Rapor basılıyor…"), TelexKind.Info).code;
+                        pending.code = telex.Post(closing, Loc.F("VARDİYA {0:000} KAPANDI", closing), Loc.T("Rapor basılıyor…"), TelexKind.Info, tag: TelexTag.Devir).code;
                     // Karşı saldırı: rapordan önce duvardaki alarm lambası üç kez yanar (alçak uğultu)
                     if (pending != null && ShiftReportBuilder.Alarmed(pending) && !skipped)
                     {
@@ -171,13 +171,13 @@ namespace Corrigible.Desk.Bridge
             // Karşı saldırı: teleks satırı önce basılır, kodu raporun kutusuna yazılır (dosyalanan raporda da)
             if (data.Counterattack != null)
             {
-                pending.counterCode = telex.Post(surface.Shift, Loc.T("YZ KARŞI SALDIRISI"), data.Counterattack, TelexKind.Alarm).code;
+                pending.counterCode = telex.Post(surface.Shift, Loc.T("YZ KARŞI SALDIRISI"), data.Counterattack, TelexKind.Alarm, tag: TelexTag.Harekat, ai: true).code;
                 data = ShiftReportBuilder.Build(pending);
             }
             // Tesis aşama 11 (§8.1): kapanışta kurulan kuşatma "KARŞI SALDIRI BEKLİYOR" (kutuda karşı saldırı yoksa kod bu satırın)
             if (data.Siege != null)
             {
-                string code = telex.Post(surface.Shift, FacilityDefenseText.PendingStatus, data.Siege, TelexKind.Alarm).code;
+                string code = telex.Post(surface.Shift, FacilityDefenseText.PendingStatus, data.Siege, TelexKind.Alarm, tag: TelexTag.Harekat, ai: true).code;
                 if (pending.counterCode == null) { pending.counterCode = code; data = ShiftReportBuilder.Build(pending); }
             }
             counterMap = data.CounterMap;
@@ -199,7 +199,7 @@ namespace Corrigible.Desk.Bridge
                 telex.Post(surface.Shift, front ? Loc.F("{0} CEPHEDE", name) : Loc.F("{0} HAZIR", name),
                     front ? Loc.F("Ekip toparlandı · {0}", Sim.RegionName(map.State.Front))
                         : MarsText.SealBroken(Sim) ? Loc.T("Ekip toparlandı · son şalter açık") : Loc.T("Ekip toparlandı · sıradaki cepheyi seç"),
-                    TelexKind.Done);
+                    TelexKind.Done, tag: TelexTag.Harekat);
             }
         }
 

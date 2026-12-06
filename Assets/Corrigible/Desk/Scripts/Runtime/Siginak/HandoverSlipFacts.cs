@@ -10,7 +10,12 @@ namespace Corrigible.Desk
     /// Dosyalanan fişin kopyası EVRAK arşivine <c>JsonUtility</c> ile yazılır (son 5; oyun kaydına girmez).
     /// <para>
     /// Dikkat: <c>JsonUtility</c> null dizgiyi boş dizgi olarak geri verir; okuyan her yer boş adı <c>string.IsNullOrEmpty</c>
-    /// ile sınar (boş cep, eğitim yok, üretici yok).
+    /// ile sınar (boş cep, üretici yok).
+    /// </para>
+    /// <para>
+    /// Rev6 · S35 (dört bölüm: GÖREVLER, ERZAK | İYİLEŞME, UYARILAR): ölü EĞİTİM verisi silindi (eski arşivdeki <c>training</c>
+    /// anahtarını <c>JsonUtility</c> yok sayar); İYİLEŞME (<see cref="heal"/>) ve GÖZETİM ayrıntısı (<see cref="watchOpen"/> …) eklendi.
+    /// Eski arşiv fişlerinde bunlar varsayılan değerdedir (<see cref="healKnown"/> false: sütunda "—").
     /// </para>
     /// </summary>
     [Serializable]
@@ -28,15 +33,25 @@ namespace Corrigible.Desk
         public double supplies, suppliesCapacity, suppliesAfter;
         /// <summary>Saha kadrosu: hep üç satır, cep sırasıyla tek, emp, ana.</summary>
         public List<SlipFieldRow> field = new List<SlipFieldRow>();
-        /// <summary>Sığınaktaki kişiler: cep sırası (craft, cook, train), sonra Boşta'lar deste sırasıyla.</summary>
+        /// <summary>Sığınaktaki kişiler: cep sırası (craft, cook, gelisim_har, gelisim_can; cebi açıkken watch), sonra Boşta'lar deste sırasıyla.</summary>
         public List<SlipShelterRow> shelter = new List<SlipShelterRow>();
-        /// <summary>KAPANIŞTA BEKLENEN · EĞİTİM.</summary>
-        public SlipTraining training = new SlipTraining();
-        /// <summary>KAPANIŞTA BEKLENEN · ÜRETİM.</summary>
+        /// <summary>GÖREVLER · ÜRETİM satırının ayrıntısı.</summary>
         public SlipProduction production = new SlipProduction();
-        /// <summary>KAPANIŞTA BEKLENEN · KAPI: kapıdaki aday sayısı (0–3).</summary>
+        /// <summary>Kapıdaki aday sayısı (0–3): grubun son vardiyası değilse UYARILAR'da KAPI satırı (biçimleyici üretir).</summary>
         public int openApplications;
-        /// <summary>Uyarı kutuları (KAPI, ERZAK, DOSYA); sırası kutu sırasıdır.</summary>
+        /// <summary>
+        /// İYİLEŞME (S35): kapanışta can alacak kişiler (canı eksik ya da yatan), panodaki sırayla; tutar Core'un kapanış kuralıyla
+        /// (<c>BoardPreviewText.CloseHeal</c>). <see cref="healKnown"/> false: eski arşiv fişi (veri yok, sütunda "—").
+        /// </summary>
+        public List<SlipHeal> heal = new List<SlipHeal>();
+        public bool healKnown;
+        /// <summary>
+        /// GÖZETİM ayrıntısı (S35; <c>FacilityWatchText</c>'in saf okumaları, yalnız görevli varken): cep açık mı, açılacak paftanın
+        /// sırası (0: yok), bir kapanışta açılacak pafta sayısı, dinleme puanı, bedel ve kazanç.
+        /// </summary>
+        public bool watchOpen;
+        public int watchSheet, watchSheets, watchIntel, watchCost, watchGain;
+        /// <summary>Uyarı kutuları (KARŞI SALDIRI, KAPI, İFŞA, SIĞINAK EKSİK, ERZAK); sırası kutu sırasıdır.</summary>
         public List<SlipWarning> warnings = new List<SlipWarning>();
         /// <summary>
         /// KOS aşama 4 (ERZAK kutusu; olaylar kapalıyken hep boş): üst üste aç kapanış sayısı, kalan yarım tayın kapanışı, bu kapanış
@@ -71,8 +86,9 @@ namespace Corrigible.Desk
     }
 
     /// <summary>
-    /// Sığınak satırı. <see cref="job"/>: craft | cook | train | watch (yalnız GÖZETİM açıkken) | rest (<c>BoardDropRules.PlaceOf</c>); <see cref="subject"/> yalnız
-    /// train'de (eğitim konusu kimliği). <see cref="state"/> ve <see cref="stateShifts"/>: durum eki (“yatıyor 2”, “kısıtlı 2”).
+    /// Sığınak satırı. <see cref="job"/>: craft | cook | gelisim_har | gelisim_can | watch (yalnız GÖZETİM açıkken) | rest
+    /// (<c>BoardDropRules.PlaceOf</c>); eski arşivde train ve öteki bilinmeyen işler BOŞTA'ya düşer. <see cref="subject"/> eski arşivden
+    /// kalır (okunmaz). <see cref="state"/> ve <see cref="stateShifts"/>: durum eki (“yatıyor 2”, “kısıtlı 2”).
     /// </summary>
     [Serializable]
     public sealed class SlipShelterRow
@@ -88,22 +104,19 @@ namespace Corrigible.Desk
     /// </summary>
     public enum SlipPersonState { None, Hurt, Down, Restricted, RestrictionEnded, Isolated, Idle }
 
-    /// <summary>
-    /// Eğitim tahmini: train cebindeki kişi, konu, deneyim önce/sonra (<c>boardExpertAt</c>'ta durur) ve kademe önce/sonra
-    /// (kademe değişirse satır “→ EĞİTİMLİ” gibi biter). <see cref="active"/> false ise eğitim yok.
-    /// </summary>
+    /// <summary>İYİLEŞME satırı (S35): kişinin adı ve kapanışta alacağı can (0: yarım tayında ayakta olan).</summary>
     [Serializable]
-    public sealed class SlipTraining
+    public sealed class SlipHeal
     {
-        public bool active;
-        public string name, subject;
-        public int xpBefore, xpAfter, tierBefore, tierAfter;
+        public string name;
+        public int amount;
     }
 
     /// <summary>
     /// Üretim tahmini. <see cref="kind"/>: <see cref="SlipProductionKind.None"/> iş emri yok · çıktı yok;
     /// <see cref="SlipProductionKind.NoOutput"/> {ürün} · çıktı yok; <see cref="SlipProductionKind.Progress"/>
-    /// {ürün} done/turns → after/turns · {üretici}. <see cref="itemType"/> ürünün eşya türü kimliği, <see cref="maker"/> üreticinin adı.
+    /// {ürün} done/turns → after/turns (S35: üreticinin adı GÖREVLER · ÜRETİM satırının ad sütununda). <see cref="itemType"/> ürünün eşya
+    /// türü kimliği, <see cref="maker"/> üreticinin adı (eski arşiv; yeni fişte de yazılır).
     /// </summary>
     [Serializable]
     public sealed class SlipProduction
@@ -135,5 +148,7 @@ namespace Corrigible.Desk
     /// boş kalır. Eski yan dosyada bu sayılarla saklanmış uyarı fişte yazılmaz (<c>HandoverSlipFormat</c> tanımsız türü atlar).
     /// </remarks>
     /// <remarks>Tesis aşama 11: <see cref="Siege"/>: karşı saldırıya karar verilmedi, kapanışta kanat kendiliğinden bırakılır.</remarks>
-    public enum SlipWarningKind { DoorLastShift = 4, Rations = 5, Exposure = 6, ShelterShort = 7, Siege = 8 }
+    /// <remarks>Rev6 · S35: <see cref="Door"/>: kapıda aday var (son vardiya değil). Biçimleyici <c>openApplications</c>'tan üretir,
+    /// köprü yazmaz.</remarks>
+    public enum SlipWarningKind { DoorLastShift = 4, Rations = 5, Exposure = 6, ShelterShort = 7, Siege = 8, Door = 9 }
 }

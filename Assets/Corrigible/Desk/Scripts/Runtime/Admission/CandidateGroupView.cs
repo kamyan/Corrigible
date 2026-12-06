@@ -14,7 +14,9 @@ namespace Corrigible.Desk
     /// geri kalanına → <see cref="SlipClicked"/>. Elde damga varken tık damgaya gider (<see cref="HeldStamp"/>).</item>
     /// <item>Damga: KABUL bir kartın üstüne (<see cref="AcceptStamp"/> hedef kartı saklar; <see cref="StampCandidateId"/>), GERİ ÇEVİR
     /// fişin üstüne. Basış pozu <see cref="StampPose"/>: hedefin iz merkezi, yüzeyin 0,2 mm üstü.</item>
-    /// <item>Karar dizisi: <see cref="Stow"/> bütün kâğıtları evrak çekmecesine kaldırır (<c>docDropS</c>), <see cref="HideAll"/> gizler.</item>
+    /// <item>Karar dizisi: <see cref="Stow"/> bütün kâğıtları kaldırma çerçevesine kaldırır (<c>docDropS</c>; Ek 4 · E3 10b'den beri tezgâhın
+    /// arkasındaki pirinç ağız, 1.4'te evrak çekmecesi), <see cref="HideAll"/> gizler. Ağızda yol iki parçalı (10b düzeltmesi): kâğıtlar
+    /// keçenin üstünde ağzın önündeki giriş noktasına kayar (<see cref="LipLocal"/>, <see cref="LipAt"/>), oradan ağza girer ve gizlenir.</item>
     /// </list>
     /// Kendi <c>Update</c>'i yoktur: tek saat istasyondadır (<see cref="AdmissionStation"/> her karede <see cref="Advance"/> çağırır).
     /// Yerleşim ölçüleri temadan (<c>admission.candidates.*</c>). Çarpıştırıcılar yalnız etkileşimliyken ve kâğıt görünürken açık.
@@ -24,8 +26,8 @@ namespace Corrigible.Desk
         IPointerDownHandler, IPointerClickHandler
     {
         public const int MaxCards = 3;
-        /// <summary>Kartların tezgâhtaki dönüşü (derece; sıra dizinine göre).</summary>
-        public static readonly float[] CardRot = { -2f, 1f, -1.5f };
+        /// <summary>Kartların tezgâhtaki dönüşünün yedeği (derece; sıra dizinine göre; 1.4 değeri). Değer <c>admission.candidates.cardRot</c>.</summary>
+        static readonly float[] CardRotFallback = { -2f, 1f, -1.5f };
         public const float SlipRot = 1f;
         /// <summary>Kâğıtların tezgâh yüzeyinden yüksekliği (Top yereli; belgeyle aynı).</summary>
         public const float SurfaceY = 0.0043f;
@@ -37,7 +39,8 @@ namespace Corrigible.Desk
         [SerializeField] HoverTag hoverTag;
         [Tooltip("Tezgâh kanadı (AdmissionCounter/Top): kartlar bunun yerelinde durur.")]
         [SerializeField] Transform frame;
-        [Tooltip("Evrak çekmecesi (AdmissionPanel/Drawer): karar dizisinde kâğıtlar buraya kalkar.")]
+        [Tooltip("Karar dizisinde kâğıtların kalktığı çerçeve: Ek 4 · E3 10b'den beri tezgâhın arkasındaki pirinç ağız (istasyonun 'Pirinç ağız' " +
+                 "çapası; 1.4'te AdmissionPanel/Drawer). Kâğıt bu çerçevede admission.mouth.stowLocal'a iner.")]
         [SerializeField] Transform stowFrame;
         [SerializeField] Transform[] cardPapers = new Transform[MaxCards];
         [SerializeField] Transform slipPaper;
@@ -125,16 +128,56 @@ namespace Corrigible.Desk
         public static float RowZ => BoardViewUtil.Num("admission.candidates.rowZ", -0.122f);
         public static float SlipX => BoardViewUtil.Num("admission.candidates.slipX", -0.075f);
         public static float SlipZ => BoardViewUtil.Num("admission.candidates.slipZ", -0.235f);
+        /// <summary>Üç adaylı grupta fişin yeri (Ek 4 · E3 10c, SORU K8A-S2): kartlar fişin ve rafın yerine taşar, fiş öne (kalemle raf arasına) iner.</summary>
+        public static float SlipXThree => BoardViewUtil.Num("admission.candidates.three.slipX", SlipX);
+        public static float SlipZThree => BoardViewUtil.Num("admission.candidates.three.slipZ", SlipZ);
 
-        /// <summary><paramref name="n"/> karttan <paramref name="i"/>.'nin yeri (Top yereli, m): sıra ortalanır, adım kart eni + boşluk.</summary>
-        public static Vector3 CardLocal(int i, int n)
+        /// <summary><paramref name="i"/>. kartın tezgâhtaki dönüşü (derece; <c>admission.candidates.cardRot</c>, yedek 1.4 değeri).</summary>
+        public static float CardRotDeg(int i)
         {
-            float pitch = (CandidateCardFace.WidthMm * CardScale + GapMm) / 1000f;
-            return new Vector3(RowCenterX + (i - (Mathf.Max(1, n) - 1) / 2f) * pitch, SurfaceY, RowZ);
+            int k = ((i % CardRotFallback.Length) + CardRotFallback.Length) % CardRotFallback.Length;
+            return BoardViewUtil.Num("admission.candidates.cardRot[" + k + "]", CardRotFallback[k]);
         }
 
-        /// <summary>Grup fişinin yeri (Top yereli, m).</summary>
+        /// <summary>
+        /// <paramref name="n"/> karttan <paramref name="i"/>.'nin yeri (Top yereli, m); adım kart eni × ölçek + boşluk. Ek 4 · E3 10c: sıranın sol
+        /// kenarı iki kartlı sıranınki (<c>rowCenterX</c> tasarımın iki kartlı karesinden, sıra ortası): iki kartta sıra <c>rowCenterX</c>'te
+        /// ortalı, üç kartta sağa uzar (tezgâhın sol kenarı ve MASA tuşu yerinde kalır).
+        /// </summary>
+        public static Vector3 CardLocal(int i, int n)
+        {
+            float w = CandidateCardFace.WidthMm * CardScale / 1000f, gap = GapMm / 1000f;
+            float left = RowCenterX - (2f * w + gap) / 2f;
+            return new Vector3(left + w / 2f + i * (w + gap), SurfaceY, RowZ);
+        }
+
+        /// <summary>İki kartlı grubun fişinin yeri (Top yereli, m; kartların sağında, aynı sırada).</summary>
         public static Vector3 SlipLocal => new Vector3(SlipX, SurfaceY, SlipZ);
+
+        /// <summary><paramref name="n"/> kartlı grubun fişinin yeri: üç kartta öne iner (<see cref="SlipXThree"/>, <see cref="SlipZThree"/>).</summary>
+        public static Vector3 SlipLocalFor(int n) => n >= 3 ? new Vector3(SlipXThree, SurfaceY, SlipZThree) : SlipLocal;
+
+        /// <summary>
+        /// Karar dizisinde kâğıdın kalktığı yer (kaldırma çerçevesinin yereli, m; <c>admission.mouth.stowLocal</c>): pirinç ağzın altında,
+        /// tezgâhın arka sırtının içinde (kâğıt ağza kayıp görünmez olur). Yedek: 1.4'ün evrak çekmecesi tablası
+        /// (<see cref="AdmissionStation.DocInDrawerLocal"/>).
+        /// </summary>
+        public static Vector3 StowLocal => new Vector3(BoardViewUtil.Num("admission.mouth.stowLocal[0]", AdmissionStation.DocInDrawerLocal.x),
+            BoardViewUtil.Num("admission.mouth.stowLocal[1]", AdmissionStation.DocInDrawerLocal.y), BoardViewUtil.Num("admission.mouth.stowLocal[2]", AdmissionStation.DocInDrawerLocal.z));
+
+        /// <summary>
+        /// Karar dizisinde kâğıdın ağza girmeden önce kaydığı giriş noktası (kaldırma çerçevesinin yereli, m; <c>admission.mouth.lipLocal</c>;
+        /// Ek 4 · E3 10b düzeltmesi): ağzın önünde, keçenin üstünde, kâğıdın dinlenme yüksekliğinde; kartın arka kenarı ağzın ön kenarına
+        /// değmez. Kâğıtlar buraya keçenin üstünden kayar, sonra ağza girer (<see cref="LipAt"/>).
+        /// </summary>
+        public static Vector3 LipLocal => new Vector3(BoardViewUtil.Num("admission.mouth.lipLocal[0]", 0f), BoardViewUtil.Num("admission.mouth.lipLocal[1]", 0f),
+            BoardViewUtil.Num("admission.mouth.lipLocal[2]", 0f));
+
+        /// <summary>
+        /// Kâğıtların giriş noktasına vardığı ilerleme (kolaylaştırılmış 0–1; <c>admission.mouth.lipAt</c>). Bu noktadan sonra kâğıt ağzın
+        /// içindedir: gizlenir, yol <see cref="StowLocal"/>'a görünmeden biter. 0 (token yok): 1.4'ün düz yolu, kâğıt dizi sonuna dek görünür.
+        /// </summary>
+        public static float LipAt => Mathf.Clamp(BoardViewUtil.Num("admission.mouth.lipAt", 0f), 0f, 0.99f);
 
         // ------------------------------------------------------------------ kurulum
 
@@ -235,7 +278,7 @@ namespace Corrigible.Desk
             ApplyColliders();
         }
 
-        /// <summary>Karar dizisi: görünen bütün kâğıtlar o anki pozundan evrak çekmecesine (<paramref name="seconds"/>).</summary>
+        /// <summary>Karar dizisi: görünen bütün kâğıtlar o anki pozundan kaldırma çerçevesine (pirinç ağız; <paramref name="seconds"/>).</summary>
         public void Stow(float seconds)
         {
             EnsureInit();
@@ -282,48 +325,66 @@ namespace Corrigible.Desk
         /// <summary>Kâğıdın tezgâhtaki pozu; dizin <see cref="MaxCards"/> grup fişidir.</summary>
         Pose RestPose(int i)
         {
-            if (i >= MaxCards) return InFrame(frame, SlipLocal, AdmissionStation.PaperRotation(Vector3.up, Vector3.forward, SlipRot));
-            return InFrame(frame, CardLocal(i, CardCount), AdmissionStation.PaperRotation(Vector3.up, Vector3.forward, CardRot[i % CardRot.Length]));
+            if (i >= MaxCards) return InFrame(frame, SlipLocalFor(CardCount), AdmissionStation.PaperRotation(Vector3.up, Vector3.forward, SlipRot));
+            return InFrame(frame, CardLocal(i, CardCount), AdmissionStation.PaperRotation(Vector3.up, Vector3.forward, CardRotDeg(i)));
         }
 
-        Pose StowPose(int i)
-        {
-            var local = AdmissionStation.DocInDrawerLocal + new Vector3(0f, StowStepM * (i + 1), 0f);
-            return InFrame(stowFrame != null ? stowFrame : frame, local, AdmissionStation.PaperRotation(Vector3.up, Vector3.forward, AdmissionStation.DocInDrawerRot));
-        }
+        /// <summary>Kâğıdın kaldırma çerçevesindeki pozu (<paramref name="local"/> + üst üste binme adımı; dönüş ağızdaki kâğıdınki).</summary>
+        Pose StowFramePose(int i, Vector3 local) => InFrame(stowFrame != null ? stowFrame : frame, local + new Vector3(0f, StowStepM * (i + 1), 0f),
+            AdmissionStation.PaperRotation(Vector3.up, Vector3.forward, AdmissionStation.DocInDrawerRot));
 
+        Pose StowPose(int i) => StowFramePose(i, StowLocal);
+
+        /// <summary>Giriş noktasındaki poz (<see cref="LipLocal"/>; dönüş ağızdakiyle aynı).</summary>
+        Pose LipPose(int i) => StowFramePose(i, LipLocal);
+
+        static Pose Blend(Pose a, Pose b, float t) =>
+            new Pose(Vector3.LerpUnclamped(a.position, b.position, t), Quaternion.SlerpUnclamped(a.rotation, b.rotation, t));
+
+        /// <summary>Kâğıtlar ağzın içinde (giriş noktası geçildi): görünmezler (<see cref="LipAt"/> 0 ise hiç).</summary>
+        bool InMouth => stowing && LipAt > 0f && stowT.Value >= LipAt;
+
+        /// <summary>
+        /// Kaldırma yolu: giriş noktası varsa önce dinlenme pozundan ona (keçenin üstünde, <see cref="LipAt"/>'e dek), sonra ağzın içine
+        /// (<see cref="StowLocal"/>; kâğıt gizli); yoksa 1.4'ün düz yolu.
+        /// </summary>
         Pose CurrentPose(int i)
         {
             if (!stowing) return RestPose(i);
             float t = stowT.Value;
             var a = stowFrom[i]; var b = StowPose(i);
             if (t >= 1f) return b;
-            return new Pose(Vector3.LerpUnclamped(a.position, b.position, t), Quaternion.SlerpUnclamped(a.rotation, b.rotation, t));
+            float k = LipAt;
+            if (k <= 0f) return Blend(a, b, t);
+            var lip = LipPose(i);
+            return t < k ? Blend(a, lip, t / k) : Blend(lip, b, (t - k) / (1f - k));
         }
 
         void Apply()
         {
             EnsureInit();
             bool on = data != null && shown;
+            // Ağza giren kâğıt gizlenir (kâğıt tezgâhın içinde kaybolur, yüzün tuvali keçenin altından görünmez); pozu yolun sonuna dek izler
+            bool inMouth = InMouth;
             int n = CardCount;
             float scale = CardScale;
             for (int i = 0; i < cardPapers.Length; i++)
             {
                 var p = cardPapers[i];
                 if (p == null) continue;
-                bool visible = on && i < n;
-                if (visible)
+                bool present = on && i < n;
+                if (present)
                 {
                     Place(p, CurrentPose(i));
                     var s = Vector3.one * scale;
                     if (p.localScale != s) p.localScale = s;
                 }
-                SetActive(p.gameObject, visible);
+                SetActive(p.gameObject, present && !inMouth);
             }
             if (slipPaper != null)
             {
                 if (on) Place(slipPaper, CurrentPose(MaxCards));
-                SetActive(slipPaper.gameObject, on);
+                SetActive(slipPaper.gameObject, on && !inMouth);
             }
             ApplyColliders();
         }

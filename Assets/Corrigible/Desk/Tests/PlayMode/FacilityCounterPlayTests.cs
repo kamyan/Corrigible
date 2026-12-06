@@ -177,12 +177,15 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(LiberationMapBuilder.SlipFieldsMax, fields.Length);
                 Assert.LessOrEqual(data.Fields.Count, LiberationMapBuilder.SlipFieldsMax, "en çok beş SAHA satırı");
                 Assert.IsTrue(Sim.Facility.Perks.Count > 0, "seçilen kazanım");
-                // K37: beş yuva doluyken KAZANIM ve ÖNLEM tek satır ("1 · ÖNLEM 3"); değilse ayrı ÖNLEM satırı ("3 önlem"); değer kırmızı
-                var last = fields[data.Fields.Count - 1];
-                Assert.IsTrue(last.root.activeInHierarchy, lang + ": son satır açık");
-                Assert.AreEqual(data.Fields.Last().Label, last.label.text);
-                Assert.AreEqual(data.Fields.Last().Value, last.value.text);
-                bool merged = data.Fields.Last().Label == Loc.T("KAZANIM");
+                // K37: beş yuva doluyken KAZANIM ve ÖNLEM tek satır ("1 · ÖNLEM 3"); değilse ayrı ÖNLEM satırı ("3 önlem"); değer kırmızı.
+                // Ek 4 · E3 4d (Q7): ayrı satırlarda ÖNLEM KAZANIM'dan önce; önlemi taşıyan satır (Alert) aranır
+                int at = data.Fields.FindIndex(f => f.Alert);
+                Assert.GreaterOrEqual(at, 0, lang + ": önlem satırı");
+                var last = fields[at];
+                Assert.IsTrue(last.root.activeInHierarchy, lang + ": önlem satırı açık");
+                Assert.AreEqual(data.Fields[at].Label, last.label.text);
+                Assert.AreEqual(data.Fields[at].Value, last.value.text);
+                bool merged = data.Fields[at].Label == Loc.T("KAZANIM");
                 Assert.AreEqual(data.Fields.Count == LiberationMapBuilder.SlipFieldsMax && merged || !merged, true);
                 StringAssert.Contains(merged ? Loc.F("{0} · ÖNLEM {1}", Sim.Facility.Perks.Count, 3) : Loc.F("{0} önlem", 3), last.value.text);
                 Debug.Log("A10D fiş satırları " + lang + ": " + string.Join(" | ", data.Fields.Select(f => f.Label + "=" + f.Value)));
@@ -202,7 +205,10 @@ namespace Corrigible.Desk.Tests
                 yield return BoardPlayKit.WaitSeconds(.8f);
                 Assert.AreEqual(baseAction.yMin, ScreenRect((RectTransform)Field<UnityEngine.UI.Button>(slip, "action").transform).yMin, 0.5f,
                     lang + ": ÖNLEM fişi uzatmaz");
-                if (lang == DeskLang.Tr) Assert.That(action.yMin, Is.GreaterThanOrEqualTo(0f), "TR: BASKIN EMRİ VER kadrajda (beş satırlı fiş)");
+                // Rev6 3.10: 600 × 944 sabit kâğıt; beş satırlı fişte içerik sığar, BASKIN EMRİ VER iki dilde kâğıdın altında, kadrajda
+                Assert.IsFalse(slip.Overflowing, lang + ": fiş içeriği sabit kâğıda sığar (" + slip.ContentHeight + ")");
+                Assert.AreEqual(theme.NumberOf("space.slipH", 944), slip.Paper.rect.height, 0.5f, lang + ": sabit yükseklik");
+                Assert.That(action.yMin, Is.GreaterThanOrEqualTo(Screen.height * 74f / 1080f - 1), lang + ": BASKIN EMRİ VER kadrajda (beş satırlı fiş, teleks şeridinin üstünde)");
                 Assert.IsTrue(map.PlansOpen, "paftalar açık");
                 Assert.IsFalse(ScreenRect(plans.Band).Overlaps(paper), lang + ": paftalar fişi örtmez");
                 for (int i = 0; i < 2; i++)

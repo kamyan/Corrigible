@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 namespace Corrigible.Tests
 {
-    /// <summary>İsimli kişi/eşya sahipliği, vardiya kilidi, gerçek üretim ve eğitim için deterministik regresyonlar.</summary>
+    /// <summary>İsimli kişi/eşya sahipliği, vardiya kilidi, gerçek üretim ve gelişim yuvası için deterministik regresyonlar.</summary>
     public class PlanningBoardTests
     {
         static Simulation Ready(uint seed = 79) => Simulation.NewGame(seed, new Balance
@@ -218,7 +218,7 @@ namespace Corrigible.Tests
             Assert.IsTrue(sim.AssignResident(producer.Id, "rest").Ok);
             Close(sim);
             Assert.AreEqual(1, order.Remaining, "İşçisiz iş durur; ilerleme kişiye bağlı değildir.");
-            var replacement = sim.Board.People.Single(p => p.Job == "gather");
+            var replacement = sim.Board.People.First(p => p.Alive && p.Job == "rest" && p.Id != producer.Id);
             Assert.IsTrue(sim.AssignResident(replacement.Id, "craft").Ok);
             Close(sim);
             Assert.AreEqual(0, sim.Board.Orders.Count);
@@ -256,40 +256,41 @@ namespace Corrigible.Tests
             Assert.AreEqual(0, sim.Board.Equipment.Count(e => e.Kind == "emp_cell"));
         }
 
+        /// <summary>
+        /// Kayıt 24 (KARAKTER GELİŞTİRME): gelişim yuvası işi dışlar (üretici yuvadayken emir başlamaz, iş deneyimi yok); eski
+        /// eğitimin aksine kişi tek kapanışta Boşta'ya dönmez, sayaç sürer. Elle göreve dönüş sayacı sıfırlar; tamamlanan CAN
+        /// gelişimi yeniden açılmaz.
+        /// </summary>
         [Test]
-        public void Training_IsOneExclusiveShift_PersistsEachField_AndRejectsUselessExpertLesson()
+        public void Development_IsExclusive_KeepsTheSlot_AndRejectsACompletedTrack()
         {
             var sim = Ready();
             var producer = sim.Board.People.Single(p => p.Job == "craft");
             int craft = producer.Skill("craft");
             ReserveRecipe(sim, "armor");
-            Assert.IsTrue(sim.TrainResident(producer.Id, "ana").Ok);
+            Assert.IsTrue(sim.DevelopResident(producer.Id, "can").Ok);
             Close(sim);
-            Assert.AreEqual(sim.B.boardTrainingGain, producer.Skill("ana"));
-            Assert.AreEqual(craft, producer.Skill("craft"), "Eğitim ve iş deneyimi aynı kişiye aynı vardiyada verilmez.");
-            Assert.AreEqual("rest", producer.Job);
+            Assert.AreEqual(craft, producer.Skill("craft"), "Gelişim ve iş deneyimi aynı kişiye aynı vardiyada verilmez.");
+            Assert.AreEqual(PlanningBoardData.DevelopHp, producer.Job, "Gelişim üç kapanış sürer; kişi yuvada kalır.");
+            Assert.AreEqual(1, producer.Growth);
             Assert.IsFalse(sim.Board.Orders.Single().Started);
-            Assert.IsTrue(sim.TrainResident(producer.Id, "cook").Ok);
+            Assert.IsTrue(sim.AssignResident(producer.Id, "craft").Ok);
+            Assert.AreEqual(0, producer.Growth);
             Close(sim);
-            Assert.AreEqual(sim.B.boardTrainingGain, producer.Skill("ana"));
-            Assert.AreEqual(sim.B.boardTrainingGain, producer.Skill("cook"));
-            producer.Experience.Add(new ResidentSkill { Subject = "tek", Points = sim.B.boardExpertAt });
-            Assert.IsFalse(sim.TrainResident(producer.Id, "tek").Ok);
-            Assert.AreEqual("rest", producer.Job);
+            Assert.IsTrue(sim.Board.Orders.Count == 0 || sim.Board.Orders.Single().Started, "Göreve dönen üretici işi başlatır.");
+            producer.HpGains = sim.B.boardDevelopMaxHpGain;
+            Assert.IsFalse(sim.DevelopResident(producer.Id, "can").Ok);
+            Assert.AreEqual("craft", producer.Job);
         }
 
         [Test]
-        public void EmptyProductionAndEmptyTriage_DoNotCreateExperienceOrConsumeMedkit()
+        public void EmptyProduction_DoesNotCreateExperience()
         {
             var sim = Ready();
             var producer = sim.Board.People.Single(p => p.Job == "craft");
-            var carer = sim.Board.People.Single(p => p.Job == "care");
-            int craft = producer.Skill("craft"), care = carer.Skill("care");
-            int medkits = sim.Board.Equipment.Count(e => e.Kind == "medkit");
+            int craft = producer.Skill("craft");
             Close(sim);
             Assert.AreEqual(craft, producer.Skill("craft"));
-            Assert.AreEqual(care, carer.Skill("care"));
-            Assert.AreEqual(medkits, sim.Board.Equipment.Count(e => e.Kind == "medkit"));
         }
 
         [Test]
@@ -319,8 +320,8 @@ namespace Corrigible.Tests
         public void Replay_RestoresPendingReceiptAndStartedProduction_ThenContinuesIdentically()
         {
             var sim = Ready();
-            var trainee = sim.Board.People.Single(p => p.Job == "rest");
-            Assert.IsTrue(sim.TrainResident(trainee.Id, "craft").Ok);
+            var trainee = sim.Board.People.First(p => p.Job == "rest");
+            Assert.IsTrue(sim.DevelopResident(trainee.Id, "can").Ok);
             ReserveRecipe(sim, "emp_cell");
             Close(sim);
             Assert.IsTrue(sim.PrintShift().Ok);
@@ -332,7 +333,9 @@ namespace Corrigible.Tests
             Assert.IsTrue(restored.Board.Printed);
             Assert.AreEqual(sim.Board.Orders.Single().Remaining, restored.Board.Orders.Single().Remaining);
             Assert.AreEqual(sim.Board.Material("metal").Quantity, restored.Board.Material("metal").Quantity);
-            Assert.AreEqual(sim.Board.Person(trainee.Id).Skill("craft"), restored.Board.Person(trainee.Id).Skill("craft"));
+            Assert.AreEqual(1, trainee.Growth);
+            Assert.AreEqual(trainee.Job, restored.Board.Person(trainee.Id).Job);
+            Assert.AreEqual(trainee.Growth, restored.Board.Person(trainee.Id).Growth);
             Assert.AreEqual(sim.S.Rng.State, restored.S.Rng.State);
             string receipt = sim.Board.ReceiptId;
             Assert.IsTrue(sim.FileShift(receipt).Ok);
@@ -340,6 +343,9 @@ namespace Corrigible.Tests
             Assert.AreEqual(sim.S.Day, restored.S.Day);
             Assert.AreEqual(sim.Shelter.Supplies, restored.Shelter.Supplies);
             CollectionAssert.AreEqual(sim.Board.Equipment.Select(e => e.Id + ":" + e.Kind + ":" + e.OwnerId), restored.Board.Equipment.Select(e => e.Id + ":" + e.Kind + ":" + e.OwnerId));
+            Assert.AreEqual(2, trainee.Growth);
+            Assert.AreEqual(trainee.Growth, restored.Board.Person(trainee.Id).Growth);
+            Assert.AreEqual(trainee.MaxHp, restored.Board.Person(trainee.Id).MaxHp);
             Assert.AreEqual(sim.S.Rng.State, restored.S.Rng.State);
         }
 
@@ -364,7 +370,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(preview[0].Power, actual.Power);
             Assert.AreEqual(preview[0].PersonName, actual.PersonName);
             Assert.IsTrue(sim.Board.Locked);
-            Assert.IsFalse(sim.TrainResident(sim.Board.People.Last().Id, "craft").Ok);
+            Assert.IsFalse(sim.DevelopResident(sim.Board.People.Last().Id, "can").Ok);
         }
 
         [Test]
@@ -394,13 +400,15 @@ namespace Corrigible.Tests
             Assert.AreEqual(sim.Board.ReceiptText, restored.Board.ReceiptText);
         }
 
+        /// <summary>
+        /// Bütün kadro kaybı: oyun bitmez; kalan üretici eksik rol kitlerini başlangıç stoğundan yeniden yapar (kit kilidi: eksik kit
+        /// <c>boardMissingKitCircuits</c> kadar devre ister) ve beş kişi yeniden baskına çıkabilir; kayıttan devam aynıdır.
+        /// </summary>
         [Test]
-        public void WholeSquadLoss_WorkingGathererRebuildsMissingKitsAndFiveSurvivorsCanLaunchAgain_AfterReplay()
+        public void WholeSquadLoss_ProducerRebuildsMissingKitsAndFiveSurvivorsCanLaunchAgain_AfterReplay()
         {
             var sim = Ready();
             var lost = sim.PlanningSquad().Select(p => p.PersonId).ToArray();
-            Assert.Less(sim.Board.Material("devre").Quantity, PlanningBoardData.FieldJobs.Length * sim.B.boardKitCircuits,
-                "Başlangıç devre stoğu üç yeni kit için tek başına yetmez; toparlanma gerçekten ikmale dayanmalı.");
             Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);
             FacilityKit.ResolveRaid(sim, false, 1, 1, 1);
             Assert.IsTrue(lost.All(id => !sim.Board.Person(id).Alive));
@@ -409,26 +417,11 @@ namespace Corrigible.Tests
             Assert.IsNull(sim.S.Ending, "Topluluk yaşarken bir saha kaybı oyunu gizlice sona erdirmemeli.");
             Close(sim);
 
-            var gatherer = sim.Board.People.Single(p => p.Alive && p.Job == "gather");
-            int worked = sim.Board.GatheringProgress;
-            int metal = sim.Board.Material("metal").Quantity;
-            int circuits = sim.Board.Material("devre").Quantity;
-            Assert.IsTrue(sim.AssignResident(gatherer.Id, "rest").Ok);
-            Close(sim);
-            Assert.AreEqual(worked, sim.Board.GatheringProgress, "İkmalci başka işteyken kurtarma sayacı ilerlemez.");
-            Assert.AreEqual(metal, sim.Board.Material("metal").Quantity);
-            Assert.AreEqual(circuits, sim.Board.Material("devre").Quantity);
-            Assert.IsTrue(sim.AssignResident(gatherer.Id, "gather").Ok);
-
             foreach (string role in PlanningBoardData.FieldJobs)
             {
-                int wait = 0;
-                while (sim.BoardMaterialFree("metal") < sim.B.boardKitMetal || sim.BoardMaterialFree("devre") < sim.B.boardKitCircuits)
-                {
-                    Assert.Less(wait++, sim.B.boardGatherSalvageInterval * PlanningBoardData.FieldJobs.Length,
-                        "Canlı ikmalci ve üretici ile temel saha kitine geri dönüş mümkün olmalı.");
-                    Close(sim);
-                }
+                foreach (var input in sim.BoardRecipes.Single(r => r.Id == "kit_" + role).Inputs)
+                    Assert.GreaterOrEqual(sim.BoardMaterialFree(input.Kind), input.Quantity,
+                        "Eksik kitin tarifi başlangıç stoğuyla karşılanmalı (kit kilidi).");
                 ReserveRecipe(sim, "kit_" + role);
                 int production = 0;
                 while (sim.BoardKitMissing("kit_" + role))
@@ -441,12 +434,8 @@ namespace Corrigible.Tests
                 foreach (var o in sim.Board.Orders.ToList()) Assert.IsTrue(sim.CancelProduction(o.Id).Ok);
             }
             Assert.AreEqual(3, sim.Board.Equipment.Count(e => e.Kind.StartsWith("kit_")));
-            var replacements = new[]
-            {
-                sim.Board.People.Single(p => p.Alive && p.Job == "craft"),
-                sim.Board.People.Single(p => p.Alive && p.Job == "care"),
-                sim.Board.People.Single(p => p.Alive && p.Job == "rest")
-            };
+            var idle = sim.Board.People.Where(p => p.Alive && p.Job == "rest").Take(2).ToArray();
+            var replacements = new[] { sim.Board.People.Single(p => p.Alive && p.Job == "craft"), idle[0], idle[1] };
             for (int i = 0; i < replacements.Length; i++)
             {
                 string role = PlanningBoardData.FieldJobs[i];
@@ -463,7 +452,6 @@ namespace Corrigible.Tests
             Assert.IsNull(restored.LiberationRaidCheck("weu_1"));
             Assert.AreEqual(sim.S.Rng.State, restored.S.Rng.State);
             Assert.AreEqual(sim.Shelter.Supplies, restored.Shelter.Supplies);
-            Assert.AreEqual(sim.Board.GatheringProgress, restored.Board.GatheringProgress);
             CollectionAssert.AreEqual(sim.Board.Materials.Select(m => m.Kind + ":" + m.Quantity), restored.Board.Materials.Select(m => m.Kind + ":" + m.Quantity));
             CollectionAssert.AreEqual(sim.Board.Equipment.Select(e => e.Id + ":" + e.Kind + ":" + e.OwnerId), restored.Board.Equipment.Select(e => e.Id + ":" + e.Kind + ":" + e.OwnerId));
             CollectionAssert.AreEqual(sim.Board.People.Select(p => p.Id + ":" + p.Alive + ":" + p.Job), restored.Board.People.Select(p => p.Id + ":" + p.Alive + ":" + p.Job));

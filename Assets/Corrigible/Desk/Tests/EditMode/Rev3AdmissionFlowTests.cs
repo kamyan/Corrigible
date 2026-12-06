@@ -216,7 +216,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(t.CloseAtS, fallback.CloseAtS, 1e-5f);
         }
 
-        /// <summary>PLAN §1.5: K8 ↔ K8A motion.poseS (0,45), K8A ↔ K8R admission.motion.readS (0,25). K8G aşama 7'de emekli: varsayılan süre.</summary>
+        /// <summary>PLAN §1.5: K8 ↔ K8A motion.poseS (0,45), K8A ↔ K8R admission.motion.readS (0,25); Rev6 3.18: K8 ↔ K8D da readS. K8G aşama 7'de
+        /// emekli: varsayılan süre.</summary>
         [Test]
         public void PoseSeconds_K8Family()
         {
@@ -231,36 +232,37 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(0.45f, rig.PoseSeconds(SiginakPose.Admission, SiginakPose.BreathGlass), 1e-6f, "K8G'nin özel süresi yok (emekli)");
             Assert.AreEqual(read, rig.PoseSeconds(SiginakPose.Admission, SiginakPose.AdmissionRead), 1e-6f, "K8A → K8R");
             Assert.AreEqual(read, rig.PoseSeconds(SiginakPose.AdmissionRead, SiginakPose.Admission), 1e-6f, "K8R → K8A");
+            Assert.AreEqual(read, rig.PoseSeconds(SiginakPose.Door, SiginakPose.DocRead), 1e-6f, "K8 → K8D (Rev6 3.18)");
+            Assert.AreEqual(read, rig.PoseSeconds(SiginakPose.DocRead, SiginakPose.Door), 1e-6f, "K8D → K8");
             Assert.AreEqual(0.45f, rig.PoseSeconds(SiginakPose.Desk, SiginakPose.Door), 1e-6f, "K1 → K8 değişmedi");
             Assert.AreEqual(Theme.NumberOf("motion.board.backToDeskS", -1), rig.PoseSeconds(SiginakPose.Shelf, SiginakPose.Door), 1e-6f,
                 "K4'ten çıkış kuralı önce gelir");
         }
 
-        /// <summary>PLAN §1.5: kenar satırı kartlı oyunda K8, K8A, K8R'de gizli (eski yolun K8'i değişmez); K8 ailesinde KAPI tuşu yanık. K8G aileden çıktı (aşama 7).</summary>
+        /// <summary>PLAN §1.5: K8 ailesi (K8, K8A, K8R; Rev6 3.18 K8D) ve ailede KAPI tuşu yanık. K8G aileden çıktı (aşama 7). Rev6 S26: üst kenar
+        /// satırı kalktı; alt teleks şeridi bütün pozlarda kalıcı.</summary>
         [Test]
-        public void EdgeLine_HiddenInK8Family()
+        public void K8Family_LightsTheDoorKey()
         {
             foreach (SiginakPose pose in Enum.GetValues(typeof(SiginakPose)))
             {
-                bool family = pose == SiginakPose.Door || pose == SiginakPose.Admission || pose == SiginakPose.AdmissionRead;
+                bool family = pose == SiginakPose.Door || pose == SiginakPose.Admission || pose == SiginakPose.AdmissionRead ||
+                    pose == SiginakPose.DocRead;
                 Assert.AreEqual(family, SiginakAdmission.InFamily(pose), pose + " K8 ailesi");
-                // KOS aşama 6: son şalterin KLS pozunda da kenar satırı gizli
-                bool always = pose == SiginakPose.Shelf || pose == SiginakPose.ShiftClose || pose == SiginakPose.LastSwitch;
-                Assert.AreEqual(always || family, SiginakDesk.EdgeHidden(pose, true), pose + " kartlı oyun");
-                Assert.AreEqual(always, SiginakDesk.EdgeHidden(pose, false), pose + " eski yol");
                 if (family) Assert.AreEqual(StationKeyRail.Door, SiginakDesk.StationOf(pose), pose + " KAPI tuşu");
             }
             Assert.AreEqual(StationKeyRail.Desk, SiginakDesk.StationOf(SiginakPose.Desk));
             Assert.AreEqual(StationKeyRail.Shelter, SiginakDesk.StationOf(SiginakPose.Shelf));
             Assert.AreEqual(-1, SiginakDesk.StationOf(SiginakPose.ShiftClose));
             Assert.AreEqual(-1, SiginakDesk.StationOf(SiginakPose.BreathGlass), "emekli K8G bir istasyon değil");
+            Assert.AreEqual(StationKeyRail.Door, SiginakDesk.StationOf(SiginakPose.DocRead), "K8D (olay belgesi okuma) KAPI tuşu");
         }
 
         /// <summary>PLAN §1.5 (eleştiri 18): KAYITTAN DEVAM K8 ailesinin hiçbir pozuna dönmez; masaya (K1) döner.</summary>
         [Test]
         public void SavedPose_K8FamilyToDesk()
         {
-            foreach (var pose in new[] { SiginakPose.Door, SiginakPose.Admission, SiginakPose.BreathGlass, SiginakPose.AdmissionRead })
+            foreach (var pose in new[] { SiginakPose.Door, SiginakPose.Admission, SiginakPose.BreathGlass, SiginakPose.AdmissionRead, SiginakPose.DocRead })
                 Assert.AreEqual(SiginakPose.Desk, SiginakDesk.SavedPose(pose), pose.ToString());
             Assert.AreEqual(SiginakPose.Map, SiginakDesk.SavedPose(SiginakPose.Map));
             Assert.AreEqual(SiginakPose.Shelf, SiginakDesk.SavedPose(SiginakPose.Shelf));
@@ -576,7 +578,8 @@ namespace Corrigible.Desk.Tests
         // ---------------------------------------------------------------- geri zinciri
 
         /// <summary>
-        /// PLAN §1.5 (D13), KOS §7: K8 → K8A (inik tezgâha tık) → aday kartı K8R (karta tık) → Esc K8A → grup fişi K8R → ikinci tık K8A →
+        /// PLAN §1.5 (D13), KOS §7, Rev6 S28: K8 → K8A (inik tezgâha tık) → aday kartı ekran kartında (karta tık; kamera K8A'da) → Esc kartı
+        /// kapatır → grup fişi K8R → ikinci tık K8A →
         /// geri K8 → K8A → KABUL dizisi → geri diziyi sona atlar (K8) → geri K1; K1'de Esc kabulü tüketmez. Hiçbir poz adımı komut yazmaz.
         /// </summary>
         [Test]
@@ -591,9 +594,12 @@ namespace Corrigible.Desk.Tests
             f.Admission.ClickCounter();
             Assert.AreEqual(SiginakPose.Admission, f.Rig.Current, "inik tezgâh → K8A");
             f.Admission.ClickPaper(AdmissionPaper.Candidate, 1);
-            Assert.AreEqual(SiginakPose.AdmissionRead, f.Rig.Current, "aday kartı doğrudan okunur (K8R)");
+            Assert.AreEqual(SiginakPose.Admission, f.Rig.Current, "aday kartı ekran kartında açılır: kamera K8A'da (Rev6 S28)");
+            Assert.IsTrue(f.Admission.ReadingCard, "ekran kartı açık");
+            Assert.AreEqual(f.Admission.Last.Group.Cards[1].Id, f.Admission.ReadingCandidateId, "okunan kart tıklanan kart");
             Assert.IsTrue(f.Admission.HandleEscape());
-            Assert.AreEqual(SiginakPose.Admission, f.Rig.Current, "K8R → K8A");
+            Assert.IsFalse(f.Admission.ReadingCard, "Esc ekran kartını kapatır");
+            Assert.AreEqual(SiginakPose.Admission, f.Rig.Current, "kamera K8A'da kalır");
             f.Admission.ClickPaper(AdmissionPaper.GroupSlip, 0);
             Assert.AreEqual(SiginakPose.AdmissionRead, f.Rig.Current, "grup fişi → K8R");
             f.Admission.ClickPaper(AdmissionPaper.GroupSlip, 0);
@@ -634,9 +640,158 @@ namespace Corrigible.Desk.Tests
             f.Admission.Enter();
             f.Admission.ClickCounter();
             f.Admission.ClickPaper(AdmissionPaper.Candidate, 0);
-            Assert.AreEqual(SiginakPose.AdmissionRead, f.Rig.Current);
+            Assert.AreEqual(SiginakPose.Admission, f.Rig.Current, "aday kartı ekran kartında (K8A)");
+            Assert.IsTrue(f.Admission.ReadingCard);
+            f.Admission.ClickDeskKey();
+            Assert.AreEqual(SiginakPose.Desk, f.Rig.Current, "MASA → K1 (ekran kartından)");
+            Assert.IsFalse(f.Admission.ReadingCard, "MASA ekran kartını kapatır");
+            f.Admission.Enter();
+            f.Admission.ClickCounter();
+            f.Admission.ClickPaper(AdmissionPaper.GroupSlip, 0);
+            Assert.AreEqual(SiginakPose.AdmissionRead, f.Rig.Current, "grup fişi K8R'de okunur (değişmedi)");
             f.Admission.ClickDeskKey();
             Assert.AreEqual(SiginakPose.Desk, f.Rig.Current, "MASA → K1 (K8R'den)");
+            Assert.AreEqual(before, f.Commands);
+        }
+
+        // ---------------------------------------------------------------- Rev6 S28 · ekran kartı (K8A-oku)
+
+        /// <summary>Kameranın poz olayını akışa bağlar (edit modda OnEnable koşmaz; oyunda <c>rig.PoseChanged</c> aynı yöntemi çağırır).</summary>
+        static void WirePoses(Flow f)
+        {
+            var m = typeof(SiginakAdmission).GetMethod("PoseChanged", BindingFlags.NonPublic | BindingFlags.Instance);
+            Assert.IsNotNull(m, "SiginakAdmission.PoseChanged");
+            f.Rig.PoseChanged += pose => m.Invoke(f.Admission, new object[] { pose });
+        }
+
+        /// <summary>K8A'da karta tık ekran kartını açar: kamera K8A'da kalır, komut yazılmaz, RNG çekilmez; kart açıkken tezgâh ve fiş tıkları etkisiz.</summary>
+        [Test]
+        public void ReadCard_Opens_StaysInK8A_NoCommand()
+        {
+            var f = Build();
+            AtCounter(f);
+            int before = f.Commands;
+            uint rng = f.Sim.S.Rng.State;
+            string board = JsonUtility.ToJson(f.Sim.Board);
+            f.Admission.ClickPaper(AdmissionPaper.Candidate, 0);
+            Assert.IsTrue(f.Admission.ReadingCard);
+            Assert.AreEqual(f.Admission.Last.Group.Cards[0].Id, f.Admission.ReadingCandidateId);
+            Assert.AreEqual(SiginakPose.Admission, f.Rig.Current, "kamera K8A'da");
+            Assert.AreEqual(AdmissionSound.DocDrop, f.Sounds.Last(), "kâğıt sesi");
+            Assert.IsFalse(f.Admission.Busy, "okuma kartı masa kilidi değildir");
+            f.Admission.ClickPaper(AdmissionPaper.GroupSlip, 0);
+            f.Admission.ClickCounter();
+            Assert.AreEqual(SiginakPose.Admission, f.Rig.Current, "kart açıkken dünya tıkları etkisiz");
+            Assert.AreEqual(f.Admission.Last.Group.Cards[0].Id, f.Admission.ReadingCandidateId, "aynı kart açık");
+            Assert.IsFalse(f.Admission.OpenReadCard(99), "olmayan kart açılmaz");
+            Assert.AreEqual(before, f.Commands, "okuma komut yazmaz");
+            Assert.AreEqual(rng, f.Sim.S.Rng.State, "okuma RNG çekmez");
+            Assert.AreEqual(board, JsonUtility.ToJson(f.Sim.Board), "okuma panoyu değiştirmez");
+        }
+
+        /// <summary>Ekran kartının KABUL'ü mevcut damga yolundan tek <c>candidate_choose</c> yazar (a = okunan aday); kart kapanır, kabul dizisi başlar.</summary>
+        [Test]
+        public void ReadCard_Admit_IsOneChooseCandidate()
+        {
+            var f = Build(withDoor: true);
+            AtCounter(f);
+            Assert.IsTrue(f.Admission.OpenReadCard(1));
+            string id = f.Admission.ReadingCandidateId;
+            int before = f.Commands;
+            Assert.IsTrue(f.Admission.ReadStamp(StampChoice.Admit));
+            Assert.AreEqual(before + 1, f.Commands, "tek komut");
+            Assert.AreEqual("candidate_choose", f.LastCommand.kind);
+            Assert.AreEqual(id, f.LastCommand.a, "okunan aday alındı");
+            Assert.IsTrue(string.IsNullOrEmpty(f.LastCommand.b));
+            Assert.IsFalse(f.Admission.ReadingCard, "kart kapandı");
+            Assert.IsTrue(f.Admission.Busy, "kabul dizisi başladı");
+            Assert.AreEqual(AdmissionSound.StampPress, f.Sounds.Last(), "damga sesi");
+            Assert.IsFalse(f.Admission.ReadStamp(StampChoice.Admit), "kart kapalıyken düğme etkisiz");
+            Assert.AreEqual(before + 1, f.Commands);
+        }
+
+        /// <summary>Ekran kartının GERİ ÇEVİR'i bütün gruba tek <c>candidate_pass</c> yazar (oyun kuralı: fişe basılır).</summary>
+        [Test]
+        public void ReadCard_Reject_IsPassCandidates()
+        {
+            var f = Build();
+            AtCounter(f);
+            int size = f.Sim.Admission.Group.Count;
+            Assert.IsTrue(f.Admission.OpenReadCard(0));
+            int before = f.Commands;
+            Assert.IsTrue(f.Admission.ReadStamp(StampChoice.Reject));
+            Assert.AreEqual(before + 1, f.Commands, "tek komut");
+            Assert.AreEqual("candidate_pass", f.LastCommand.kind);
+            Assert.AreEqual(0, f.Sim.Admission.Group.Count, "bütün grup gitti");
+            Assert.IsTrue(f.Sim.Admission.Passed.Skip(f.Sim.Admission.Passed.Count - size).All(p => p.Kind == "pass"));
+            Assert.IsFalse(f.Admission.ReadingCard);
+        }
+
+        /// <summary>
+        /// Dolu sığınak: ekran kartının KABUL'ü yollanacak kişi işaretlenmeden komutsuz reddedilir (ret sesi, kart açık); kart açıkken fişteki
+        /// satır tıkı etkisiz; kart bırakılıp kişi işaretlenince yeniden açılan kartın KABUL'ü tek komutla adayı alır ve kişiyi yollar.
+        /// </summary>
+        [Test]
+        public void ReadCard_FullShelter_AdmitDeniedUntilReplace()
+        {
+            var f = Build(capacity: 8);
+            AtCounter(f);
+            var leaver = f.Sim.Board.People.Last(p => p.Alive);
+            Assert.IsTrue(f.Admission.OpenReadCard(0));
+            string id = f.Admission.ReadingCandidateId;
+            Assert.IsFalse(AdmissionSnapshotBuilder.ReadCard(f.Admission.Last, 0, f.Sim.B).AdmitEnabled, "işaretsiz KABUL soluk");
+            int before = f.Commands;
+            Assert.IsFalse(f.Admission.ReadStamp(StampChoice.Admit), "işaretsiz KABUL");
+            Assert.AreEqual(before, f.Commands, "komut yok");
+            Assert.AreEqual(AdmissionSound.Deny, f.Sounds.Last(), "ret sesi");
+            Assert.IsTrue(f.Admission.ReadingCard, "kart açık kalır");
+            f.Admission.ClickReplace(leaver.Id);
+            Assert.IsNull(f.Admission.Ui.ReplaceId, "kart açıkken fiş tıkı etkisiz");
+
+            f.Admission.HandleBack();
+            Assert.IsFalse(f.Admission.ReadingCard, "sağ tık kartı bırakır");
+            f.Admission.ClickReplace(leaver.Id);
+            Assert.AreEqual(leaver.Id, f.Admission.Ui.ReplaceId, "kişi işaretlendi");
+            Assert.IsTrue(f.Admission.OpenReadCard(0));
+            Assert.IsTrue(AdmissionSnapshotBuilder.ReadCard(f.Admission.Last, 0, f.Sim.B).AdmitEnabled, "işaretle KABUL açıldı");
+            Assert.IsTrue(f.Admission.ReadStamp(StampChoice.Admit));
+            Assert.AreEqual(before + 1, f.Commands, "tek komut");
+            Assert.AreEqual("candidate_choose", f.LastCommand.kind);
+            Assert.AreEqual(id, f.LastCommand.a);
+            Assert.AreEqual(leaver.Id, f.LastCommand.b, "işaretli kişi aynı komutla yollandı");
+        }
+
+        /// <summary>Ekran kartı yalnız K8A'da açık kalır: poz değişimi (2/3/F/Home, MASA, K8) kartı komutsuz kapatır.</summary>
+        [Test]
+        public void ReadCard_ClosesOnPoseChange()
+        {
+            var f = Build();
+            WirePoses(f);
+            AtCounter(f);
+            int before = f.Commands;
+            Assert.IsTrue(f.Admission.OpenReadCard(0));
+            f.Rig.Focus(SiginakPose.Desk);
+            Assert.IsFalse(f.Admission.ReadingCard, "K1'e geçiş kartı kapatır");
+            f.Rig.Snap(SiginakPose.Admission);
+            Assert.IsTrue(f.Admission.OpenReadCard(0));
+            f.Rig.Focus(SiginakPose.Door);
+            Assert.IsFalse(f.Admission.ReadingCard, "K8'e geçiş de kartı kapatır");
+            Assert.AreEqual(before, f.Commands);
+        }
+
+        /// <summary>Geri zinciri: Esc ekran kartını kapatır (K8A'da kalınır), ikinci Esc K8A → K8; komut yok.</summary>
+        [Test]
+        public void ReadCard_BackChain()
+        {
+            var f = Build();
+            AtCounter(f);
+            int before = f.Commands;
+            Assert.IsTrue(f.Admission.OpenReadCard(0));
+            Assert.IsTrue(f.Admission.HandleEscape(), "Esc kartı kapatır");
+            Assert.IsFalse(f.Admission.ReadingCard);
+            Assert.AreEqual(SiginakPose.Admission, f.Rig.Current, "K8A'da kalınır");
+            Assert.IsTrue(f.Admission.HandleEscape(), "ikinci Esc");
+            Assert.AreEqual(SiginakPose.Door, f.Rig.Current, "K8A → K8");
             Assert.AreEqual(before, f.Commands);
         }
 
@@ -806,8 +961,9 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.AreEqual(new[] { "REDDET" }, SiginakAdmission.ImpressionLines(StampChoice.Reject, b));
             Assert.IsEmpty(SiginakAdmission.ImpressionLines(StampChoice.Restricted, b));
             Assert.IsEmpty(SiginakAdmission.ImpressionLines(StampChoice.Aid, b));
-            Assert.AreEqual("#24592E", SiginakAdmission.ImpressionColor(StampChoice.Admit), "admission.stampMarks.admit.color");
-            Assert.AreEqual("#9A1E14", SiginakAdmission.ImpressionColor(StampChoice.Reject));
+            // Rev6 3.16 (S22, k8-mekan tokenları): KABUL mavi, GERİ ÇEVİR koyu mürekkep
+            Assert.AreEqual("#2C4C8E", SiginakAdmission.ImpressionColor(StampChoice.Admit), "admission.stampMarks.admit.color");
+            Assert.AreEqual("#2B2722", SiginakAdmission.ImpressionColor(StampChoice.Reject), "admission.stampMarks.reject.color");
 
             DeskLoc.Instance.SetLanguage(DeskLang.En);
             CollectionAssert.AreEqual(new[] { "ADMIT", "FULL ACCESS" }, SiginakAdmission.ImpressionLines(StampChoice.Admit, b));

@@ -63,8 +63,8 @@ namespace Corrigible.Tests
             Assert.IsFalse(new FacilityRules(true, true, true, true, true, true, true, true, true, true, false).Equals(FacilityRules.All), "önbellek anahtarı istifi ayırır");
             Assert.AreEqual("Konteyner limanı", jk.Building);
             CollectionAssert.AreEqual(new[] { "İstif sahası", "Vinç altı", "Kontrol kulesi" }, new[] { jk.Sector(0), jk.Sector(1), jk.Sector(2) });
-            StringAssert.Contains("iki faz", jk.BuildingNote, "bayrak kapalıyken faz notu tutar");
             Assert.IsFalse(string.IsNullOrEmpty(jk.FacilityNote));
+            Assert.AreEqual(jk.FacilityNote, jk.BuildingNote, "Rev6 (S55): binanın notu şimdiki şartı (istif) anlatır");
             for (uint seed = 1; seed <= 30; seed++)
             {
                 var plan = FacilityMaps.For(seed);

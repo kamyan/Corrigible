@@ -112,5 +112,28 @@ namespace Corrigible.Desk.Tests
         {
             var instruments=Object.FindFirstObjectByType<CrtInstruments>();Assert.IsNotNull(instruments);var before=BoardPlayKit.Snapshot();instruments.BeginApproach();yield return BoardPlayKit.WaitSeconds(.35f);instruments.CompleteApproach();Assert.AreEqual(1.4f,instruments.Boost,.001f);instruments.Power(false);Assert.IsFalse(instruments.Powered);Assert.AreEqual(0,instruments.Boost);instruments.Power(true);Assert.IsTrue(instruments.Powered);Assert.AreEqual(before,BoardPlayKit.Snapshot());
         }
+        /// <summary>
+        /// Ek 4 · E3 2 (K39): ekran sızıntısının tabanı poz tarifinin o anki değeridir (Awake'teki değer değil). Açılışta ve dalışın başında
+        /// ışık çarpılmamışken kaydedilir; dalışın sonu taban × 1,4, ikinci çağrıda birikmez; dönüşte (kapalıdan açığa) aynı taban. Ekran
+        /// camının ışıması dalışın sonunda doğrusalda malzemeninki × 1,4.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Crt_SpillBase_FollowsPoseRecipe()
+        {
+            var instruments=Object.FindFirstObjectByType<CrtInstruments>();Assert.IsNotNull(instruments);var spill=Field<Light>(instruments,"spill");Assert.IsNotNull(spill,"ekran sızıntısı (crtLeak)");
+            Assert.AreEqual(1f,instruments.Boost,1e-6f);
+            // Tarif (PoseLighting) tabanı değiştirmiş gibi: Awake'teki değerden farklı
+            float recipe=spill.intensity+.37f;spill.intensity=recipe;
+            instruments.Power(true);Assert.AreEqual(recipe,spill.intensity,1e-4f,"Power(true) tarifin değerini Awake'teki tabanla ezmez");
+            instruments.BeginApproach();yield return BoardPlayKit.WaitSeconds(.2f);
+            instruments.CompleteApproach();Assert.AreEqual(recipe*1.4f,spill.intensity,1e-3f,"dalışın sonu taban × 1,4");
+            // Ekran camının ışıması: blok gama yazılır (MaterialPropertyBlock doğrusala çevirir), doğrusalda malzemenin ışıması × 1,4
+            var glass=Field<Renderer>(instruments,"glass");var mpb=new MaterialPropertyBlock();glass.GetPropertyBlock(mpb);
+            var lit=mpb.GetColor("_EmissionColor").linear;var baseEm=glass.sharedMaterial.GetColor("_EmissionColor");
+            Assert.AreEqual(baseEm.g*1.4f,lit.g,1e-4f,"camın ışıması doğrusalda × 1,4");Assert.Greater(baseEm.g,0f,"camın ışıması siyah değil (colors.crt.screenBase)");
+            instruments.CompleteApproach();Assert.AreEqual(recipe*1.4f,spill.intensity,1e-3f,"× boost birikmez");
+            instruments.Power(false);Assert.AreEqual(0f,spill.intensity,1e-6f);Assert.IsFalse(spill.enabled);
+            instruments.Power(true);Assert.AreEqual(recipe,spill.intensity,1e-4f,"dönüşte (boost 0 → 1) önceki taban");Assert.IsTrue(spill.enabled);
+        }
     }
 }

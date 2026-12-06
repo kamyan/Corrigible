@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de54a13224fa748a2bb529bb73ddf406, type: 3}
+  m_Name: e4_roomenv_sh
+  m_EditorClassIdentifier: Corrigible.Desk::Corrigible.Desk.Rev6AmbientSh
+  coefficients:
+  - 0.98254526
+  - 0.47062987
+  - -0.39648262
+  - 0.058304712
+  - 0.054472655
+  - -0.34210062
+  - 0.032029167
+  - 0.047655523
+  - -0.15040922
+  - 0.98254526
+  - 0.47062987
+  - -0.39648262
+  - 0.058304712
+  - 0.054472655
+  - -0.34210062
+  - 0.032029167
+  - 0.047655523
+  - -0.15040922
+  - 0.98254526
+  - 0.47062987
+  - -0.39648262
+  - 0.058304712
+  - 0.054472655
+  - -0.34210062
+  - 0.032029167
+  - 0.047655523
+  - -0.15040922
+  source: "Rev6Env_R0 \xB7 d\xF6n\xFC\u015F 0 \xB7 ortam \u015Fiddeti 1 \xB7 Skybox
+    ortam\u0131ndan DynamicGI.UpdateEnvironment (Unity 6000.3.12f1)"

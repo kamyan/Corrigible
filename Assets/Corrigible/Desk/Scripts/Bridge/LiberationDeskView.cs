@@ -102,7 +102,7 @@ namespace Corrigible.Desk.Bridge
             if (launch == GameLaunch.Mode.Continue)
             {
                 if (game.ContinueSaved()) { siginakBriefing.OpenReturn(); return; }
-                telex.Post(Shift, Loc.T("YAPILAMADI"), Loc.T("Kayıt açılamadı."), TelexKind.Failed);
+                telex.Post(Shift, Loc.T("YAPILAMADI"), Loc.T("Kayıt açılamadı."), TelexKind.Failed, tag: TelexTag.Harekat);
             }
             OpenStory(launch != GameLaunch.Mode.None);
         }
@@ -143,14 +143,14 @@ namespace Corrigible.Desk.Bridge
         {
             if (InputBlocked) return null;
             string why = TelexReasons.Upgrade(Sim, roomId);
-            return Report(game.ShelterUpgrade(roomId), why);
+            return Report(game.ShelterUpgrade(roomId), why, tag: TelexTag.None);
         }
 
         public ActResult AssignRoom(string roomId, int workers)
         {
             if (InputBlocked) return null;
             string why = TelexReasons.Assign(Sim, roomId, workers);
-            return Report(game.ShelterAssign(roomId, workers), why);
+            return Report(game.ShelterAssign(roomId, workers), why, tag: TelexTag.None);
         }
 
         public ActResult OpenFront(string regionId)
@@ -208,7 +208,7 @@ namespace Corrigible.Desk.Bridge
             if (BlockedExceptDoor) return null;
             string why = Sim.DoorAnswerCheck(option);
             var result = game.AnswerDoor(option);
-            if (!result.Ok && telex != null) telex.Post(Shift, Loc.T("YAPILAMADI"), why ?? result.Msg, TelexKind.Failed);
+            if (!result.Ok && telex != null) telex.Post(Shift, Loc.T("YAPILAMADI"), why ?? result.Msg, TelexKind.Failed, tag: TelexTag.Kapi);
             source.MarkDirty();
             return result;
         }
@@ -251,13 +251,14 @@ namespace Corrigible.Desk.Bridge
 
         string RegionName(string id) => string.IsNullOrEmpty(id) ? "—" : Sim.RegionName(id);
 
-        ActResult Report(ActResult result, string failDetail = null, string doneDetail = null, bool doneFirst = false)
+        ActResult Report(ActResult result, string failDetail = null, string doneDetail = null, bool doneFirst = false, TelexTag tag = TelexTag.Harekat)
         {
-            // Başarılı komutun iletisi boşsa (baskın emri, cephe) teleks satırı neyin uygulandığını yazar; doneFirst: kendi satırı (aşama 11)
+            // Başarılı komutun iletisi boşsa (baskın emri, cephe) teleks satırı neyin uygulandığını yazar; doneFirst: kendi satırı (aşama 11).
+            // tag (Rev6 S27): cephe, baskın, savun, bırak HAREKÂT; eski oda yolu (UpgradeRoom/AssignRoom) etiketsiz
             if (telex != null && result != null)
                 telex.Post(Shift, result.Ok ? Loc.T("EMİR UYGULANDI") : Loc.T("YAPILAMADI"),
                     result.Ok ? (doneFirst && !string.IsNullOrEmpty(doneDetail) || string.IsNullOrEmpty(result.Msg) ? doneDetail ?? "" : result.Msg) : failDetail ?? result.Msg,
-                    result.Ok ? TelexKind.Done : TelexKind.Failed);
+                    result.Ok ? TelexKind.Done : TelexKind.Failed, tag: tag);
             source.MarkDirty();
             return result;
         }

@@ -10,6 +10,7 @@ namespace Corrigible.Desk.EditorTools
     /// (<c>threejs/r3/prints.js</c>, <c>dress_room_*.js</c>); burada aynı tarifle C#'ta üretilir ya da projedeki Revizyon 2
     /// dokusundan türetilir. Çıktı <c>Art/Rev3/Textures/&lt;tx_ad&gt;.png</c>; <see cref="Rev3MaterialSetup"/> malzeme anahtarının
     /// doku notundaki adla bulup bağlar. Kelime yoktur (yazılar TMP). Rastgelelik sabit tohumla, çıktı her seferinde aynı.
+    /// Ara dokuları bilerek 8 bit LDR: doku pişirir, renk ölçümü için değil (Ek 4 · E2 adım 0a).
     /// </summary>
     public static class Rev3TextureBaker
     {
@@ -338,6 +339,22 @@ namespace Corrigible.Desk.EditorTools
 
         /// <summary>Tuş başlığı ikonları (token keyIcon: krem karo, koyu çizgi #1E1B16); şekil Revizyon 2'nin saydam ikonlarından.</summary>
         public static readonly string[] KeyIcons = { "shelter", "missions", "door", "desk" };
+
+        /// <summary>
+        /// Ek 4 · E2 3b (K35): yalnız bir tuşun karosunu (<c>tx_keyIcon_&lt;key&gt;</c>) pişirir ve içe aktarır; öbür dokulara dokunmaz.
+        /// <see cref="BakeAll"/> sayaç rakamlarını, tebeşiri, afişi ve bütün tuş ikonlarını yeniden yazardı (ortak malzemeler ve Courier Prime
+        /// atlasına bağlı rakamlar). Kaynak <c>Art/Siginak/Textures/tx_key_&lt;key&gt;.png</c>: şekil alfa kanalında (MASA'nınki
+        /// <c>Tools/ek4/tus_simge.py</c> ile elle çizildi).
+        /// </summary>
+        public static string BakeKeyIcon(string key)
+        {
+            if (Array.IndexOf(KeyIcons, key) < 0) throw new ArgumentException("bilinmeyen tuş: " + key);
+            Directory.CreateDirectory(Dir);
+            Save("tx_keyIcon_" + key, KeyIconTile(key), false);
+            AssetDatabase.ImportAsset(Dir + "/tx_keyIcon_" + key + ".png", ImportAssetOptions.ForceUpdate);
+            Import("tx_keyIcon_" + key, false);
+            return Dir + "/tx_keyIcon_" + key + ".png";
+        }
 
         static Canvas KeyIconTile(string key)
         {

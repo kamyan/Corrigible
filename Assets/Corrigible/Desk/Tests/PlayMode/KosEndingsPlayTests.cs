@@ -91,6 +91,13 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(2, steps, "her hücre bir kez Stepped (ses)");
                 Assert.AreEqual(0, Exposure.BeaconLevel);
                 StringAssert.StartsWith(Loc.F("İfşa {0}.", Loc.F("{0}/{1}", 2, Sim.B.exposureThreshold)), Exposure.Target.Line);
+                Assert.AreEqual(string.Empty, Exposure.WindowTop.text, "pencerenin üst satırı harekâtta boş (S72)");
+                Assert.AreEqual(Loc.F("İFŞA {0}/{1}", 2, Sim.B.exposureThreshold), Exposure.WindowBottom.text, "pencerenin alt satırı değer");
+                // Ek 4 · E2 2e: sayı penceresi köprüden (K29); yanık hücrelerin kapağı kalkar, sönüklerinki görünür (K30)
+                Assert.AreEqual(ShelterEventSnapshotBuilder.ExposureCount(Sim), Exposure.Count.text, "sayı penceresi");
+                yield return BoardPlayKit.WaitFor(() => !Exposure.Flashing, 3, "dikkat flaşı biter (karanlık yarıda kapaklar geri gelir)");
+                for (int i = 0; i < Exposure.CellCount; i++)
+                    if (Exposure.Cap(i) != null) Assert.AreEqual(i >= 2, Exposure.Cap(i).enabled, "hücre " + (i + 1) + " kapağı");
 
                 Sim.Shelter.Exposure = Sim.B.exposureThreshold;
                 Sim.Shelter.FallPending = true;
@@ -100,6 +107,9 @@ namespace Corrigible.Desk.Tests
                 yield return BoardPlayKit.Frames(3);
                 // Son şalter kaçış değil: metin onu seçenek olarak önermez
                 Assert.AreEqual(Loc.T("KONUM ÇÖZÜLDÜ · bu vardiya son vardiya: son baskın ya da sorgu."), Exposure.Target.Line);
+                Assert.AreEqual(ShelterEventSnapshotBuilder.ExposureWindow(Sim), (Exposure.WindowTop.text, Exposure.WindowBottom.text), "pencere köprüden (KONUM ÇÖZÜLDÜ önce)");
+                Assert.AreEqual(Loc.T("KONUM ÇÖZÜLDÜ"), Exposure.WindowTop.text);
+                Assert.AreEqual(ShelterEventSnapshotBuilder.ExposureCount(Sim), Exposure.Count.text, "sayı penceresi eşikte");
             }
             finally { Exposure.Stepped -= onStep; }
         }
@@ -255,7 +265,15 @@ namespace Corrigible.Desk.Tests
                 "teleks son YZ'nin satırını basar: " + string.Join(" | ", telexLines.Select(t => t.status + " · " + t.message)));
             Assert.AreEqual("LODESTAR", MarsText.TelexStatus, "son YZ'nin adı");
             Assert.IsFalse(Bridge.OrderOpen, "kâğıt kapalı");
-            yield return BoardPlayKit.WaitFor(() => Bridge.Switch.Phase == ShiftPhase.Locked, 3, "kol kalkar, final sürerken şalter kilitli");
+            // Ek 4 · E4 4b (Ek4-S12): finalde kol inik kalır, kapak kapanır, şalter kilitli; lamba kırmızı, bant ve mühür yok, asma kilit
+            yield return BoardPlayKit.WaitFor(() => Bridge.Switch.Phase == ShiftPhase.Locked && !Bridge.Switch.Moving, 3, "kapak kapanır, final sürerken şalter kilitli");
+            Assert.IsTrue(Bridge.Switch.FinalPose, "final duruşu");
+            Assert.AreEqual(1f, Bridge.Switch.LeverTravel, 1e-3f, "kol inik kalır (Ek4-S12)");
+            Assert.AreEqual(0f, Bridge.Switch.CoverGoalDeg, 1e-3f, "kapak kapalı");
+            Assert.IsNotNull(Bridge.Look, "SiginakLastSwitch.look");
+            Assert.AreEqual(LastSwitchLook.Lamp.Red, Bridge.Look.Current.Lamp, "lamba kırmızı");
+            Assert.AreEqual(LastSwitchLook.Band.None, Bridge.Look.Current.Band, "bant yok");
+            Assert.AreEqual(LastSwitchLook.Seal.None, Bridge.Look.Current.Seal, "mühür yok");
             Assert.AreEqual(LastSwitchViewBuilder.FinalPlate(Sim), Bridge.Plate.Text, "plakada kanat ve İFŞA");
             Assert.AreEqual(LastSwitchViewBuilder.FinalLine(Sim), Bridge.Plate.Line, "üzerine gelme satırı finalin bedeli");
             Assert.AreEqual(Loc.T("Son şalter çekildi: final sürüyor."), Sim.LastSwitchCheck());

@@ -7,6 +7,11 @@ namespace Corrigible.Desk
     /// Anahtar rayındaki tek tuş (K1 notu › anahtar): normal · üzerinde (4 mm kalkar, plaka parlar) · etkin (6 mm içeride,
     /// amber lamba) · devre dışı (lamba sönük, plaka soluk). Tıklama <see cref="DeskTarget"/>'tan gelir. Revizyon 2: tuş
     /// dikkat isteyebilir (4 · KAPI, ziyaretçi bekliyor): lamba 1 Hz yanıp söner, halka ve el yazısı fiş görünür.
+    /// <para>
+    /// Ek 4 · E2 3b (K34, S-E2-5): tasarımın K1'inde (MASA etkin) üç mücevher de sönük bakır. Etkin tuşun lambası yalnız
+    /// <c>stationKey.activeJewelLit</c> açıksa yanar (token; varsayılan kapalı, eski davranış token ile geri gelir); tuş yine 6 mm içeride
+    /// durur. Dikkat kırpışması (KAPI) değişmez.
+    /// </para>
     /// </summary>
     public sealed class StationKey : MonoBehaviour
     {
@@ -81,7 +86,7 @@ namespace Corrigible.Desk
             var t = SiginakTheme.Active;
             bool hovered = target != null && target.IsHovered && !disabled;
             goal = active && !disabled ? -t.Number("motion.keyPressMm", 6) / 1000f : hovered ? t.Number("motion.hoverLiftMm", 4) / 1000f : 0;
-            if (jewel != null) jewel.sharedMaterial = active && !disabled ? jewelOn : jewelOff;
+            if (jewel != null) jewel.sharedMaterial = active && !disabled && ActiveJewelLit(t) ? jewelOn : jewelOff;
             if (plate != null)
             {
                 float k = disabled ? 0.6f : hovered ? 1.15f : 1;
@@ -101,6 +106,9 @@ namespace Corrigible.Desk
                 }
             }
         }
+
+        /// <summary>Etkin tuşun lambası yanar mı (token <c>stationKey.activeJewelLit</c>; tema yoksa eski davranış: yanar).</summary>
+        public static bool ActiveJewelLit(SiginakTheme t) => t == null || t.Bool("stationKey.activeJewelLit", true);
 
         void Update()
         {

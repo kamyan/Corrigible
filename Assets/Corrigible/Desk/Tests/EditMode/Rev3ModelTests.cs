@@ -21,6 +21,20 @@ namespace Corrigible.Desk.Tests
 
         static GameObject PrefabOf(Rev3Manifest m) => AssetDatabase.LoadAssetAtPath<GameObject>(Rev3ModelImporter.PrefabPath(m.family, m.name));
 
+        /// <summary>
+        /// Ek 4 · E1 3a/3b: yalnız Giris'in kullandığı iki model manifestten bilerek ayrılır (Ek4-S1, Ek4-S2, K10). Vardiya kartı
+        /// (ShiftCard) yeniden kuruldu, manifest eşitliğinden tümüyle çıkar; puantaj saatinden (PunchClock) yalnız üç yazı yuvası
+        /// kalktı (adım 4: PUANTAJ, ×1,25 saat kökünden birim tutucu <c>Menu wall/Saat yazıları</c>'na), geri kalanı manifestle sınanır.
+        /// Yeni yapıyı <see cref="Ek4MenuModels_KeepTheirE1Structure"/> kilitler.
+        /// </summary>
+        const string Ek4Card = "ShiftCard";
+        static readonly Dictionary<string, string[]> Ek4RemovedSlots = new Dictionary<string, string[]>
+        {
+            { "PunchClock", new[] { "TXT_ShiftLabel", "TXT_Maker", "TXT_Plate" } }, // "VARDİYA", "KYGA · SİVİL SAVUNMA" (Ek4-S1); "PUANTAJ" (E1 adım 4)
+        };
+        static IEnumerable<Rev3Manifest.Text> TextsOf(Rev3Manifest m) =>
+            Ek4RemovedSlots.TryGetValue(m.name, out var removed) ? m.texts.Where(t => !removed.Contains(t.name)) : m.texts;
+
         [Test]
         public void EveryManifestHasAPrefab()
         {
@@ -40,6 +54,7 @@ namespace Corrigible.Desk.Tests
             var bad = new List<string>();
             foreach (var m in Manifests)
             {
+                if (m.name == Ek4Card) continue; // Ek 4 · E1 3b: yüz dörtgeniyle yeniden kuruldu (Ek4MenuModels_KeepTheirE1Structure)
                 var model = PrefabOf(m).GetComponent<Rev3Model>();
                 int tris = Rev3ModelImporter.Tris(model);
                 if (tris != m.tris) bad.Add($"{m.name}: üçgen {tris} ≠ {m.tris}");
@@ -61,7 +76,9 @@ namespace Corrigible.Desk.Tests
             var bad = new List<string>();
             foreach (var m in Manifests)
             {
+                if (m.name == Ek4Card) continue; // Ek 4 · E1 3b (Ek4MenuModels_KeepTheirE1Structure)
                 var model = PrefabOf(m).GetComponent<Rev3Model>();
+                var texts = TextsOf(m).ToArray();
                 if (model.Parts.Length != m.parts.Length) bad.Add($"{m.name}: parça {model.Parts.Length} ≠ {m.parts.Length}");
                 foreach (var p in m.parts)
                 {
@@ -72,8 +89,8 @@ namespace Corrigible.Desk.Tests
                     if ((d.PivotLocal - Rev3Manifest.V(p.pivotLocal)).magnitude > 1e-5f) bad.Add($"{m.name}/{p.name}: pivot");
                     if (p.kind != "swap" && Mathf.Abs(d.Rest - (p.rest ?? 0)) > 1e-4f) bad.Add($"{m.name}/{p.name}: rest");
                 }
-                if (model.Slots.Length != m.texts.Length) bad.Add($"{m.name}: yazı yuvası {model.Slots.Length} ≠ {m.texts.Length}");
-                foreach (var x in m.texts)
+                if (model.Slots.Length != texts.Length) bad.Add($"{m.name}: yazı yuvası {model.Slots.Length} ≠ {texts.Length}");
+                foreach (var x in texts)
                 {
                     var s = model.Slot(x.name);
                     if (s == null) { bad.Add($"{m.name}/{x.name}: yuva yok"); continue; }
@@ -91,6 +108,51 @@ namespace Corrigible.Desk.Tests
                 if (model.Lights.Any(l => l.enabled)) bad.Add($"{m.name}: prefab ışığı açık (poz ışığı açar)");
             }
             Assert.IsEmpty(bad, string.Join("\n", bad));
+        }
+
+        /// <summary>
+        /// Ek 4 · E1 3a/3b: Giris'in iki modeli. Puantaj saatinde yazı yuvası yok: "VARDİYA" ve "KYGA · SİVİL SAVUNMA" kalktı, PUANTAJ
+        /// (adım 4) lossy 1 olsun diye sahnede <c>Menu wall/Saat yazıları</c> altında. Vardiya kartı: kök kartın merkezinde ve ölçek 1; Tilt'in pivotu alt kenarda (kıskaç eğimi oradan); 165 × 290 mm
+        /// yüz dörtgeni <c>e4m_MAT14_vardiya_karti</c>, eski kart mesh'i görünmez; yalnız TXT_Shift ve TXT_Free yuvası (kart
+        /// merkezinden plan 3b'nin yerinde); 80 delik çapası ve KOMUTAN / SIĞINAK / imza yuvaları yok (K10, Ek4-S2).
+        /// </summary>
+        [Test]
+        public void Ek4MenuModels_KeepTheirE1Structure()
+        {
+            var clock = PrefabOf(Manifests.Single(m => m.name == "PunchClock")).GetComponent<Rev3Model>();
+            CollectionAssert.IsEmpty(clock.Slots.Select(s => s.SlotName), "saatte yazı yuvası yok (PUANTAJ Saat yazıları'nda)");
+            foreach (var removed in Ek4RemovedSlots["PunchClock"])
+                Assert.IsFalse(clock.GetComponentsInChildren<Transform>(true).Any(t => t.name == removed), removed + " silindi");
+
+            var m = Manifests.Single(x => x.name == Ek4Card);
+            var card = PrefabOf(m).GetComponent<Rev3Model>();
+            Assert.AreEqual(Vector3.one, card.transform.localScale, "kök ölçeği 1");
+            Assert.AreEqual(1, card.Parts.Length);
+            var tilt = card.Part("Tilt");
+            Assert.AreEqual(Vector3.zero, tilt.transform.parent.localPosition, "Body (hover) kartın merkezinde");
+            Assert.Less((tilt.PivotLocal - new Vector3(0, -0.145f, 0)).magnitude, 1e-5f, "Tilt'in pivotu kartın alt kenarında");
+            Assert.Less((tilt.transform.localPosition - tilt.PivotLocal).magnitude, 1e-5f);
+            Assert.IsFalse(tilt.GetComponent<MeshRenderer>().enabled, "eski kart mesh'i görünmez");
+
+            var face = tilt.transform.Find("Yüz");
+            Assert.IsNotNull(face, "yüz dörtgeni");
+            var faceRenderer = face.GetComponent<MeshRenderer>();
+            Assert.IsTrue(faceRenderer.enabled);
+            Assert.AreEqual("e4m_MAT14_vardiya_karti", faceRenderer.sharedMaterial.name);
+            var faceSize = Vector3.Scale(face.GetComponent<MeshFilter>().sharedMesh.bounds.size, face.localScale);
+            Assert.AreEqual(0.165f, faceSize.x, 1e-4f, "yüz genişliği"); Assert.AreEqual(0.290f, faceSize.y, 1e-4f, "yüz yüksekliği");
+            Assert.Less((tilt.transform.localPosition + face.localPosition).magnitude, 1e-5f, "yüz kartın merkezinde");
+            Assert.AreEqual(m.tris + 2, Rev3ModelImporter.Tris(card), "manifestin üçgenleri + yüz dörtgeni");
+
+            CollectionAssert.AreEqual(new[] { "TXT_Shift", "TXT_Free" }, card.Slots.Select(s => s.SlotName), "iki yazı yuvası");
+            foreach (var (slot, at) in new[] { ("TXT_Shift", new Vector2(-0.0715f, 0.110f)), ("TXT_Free", new Vector2(-0.0715f, 0.087f)) })
+            {
+                var local = card.transform.InverseTransformPoint(card.Slot(slot).transform.position);
+                Assert.Less(((Vector2)local - at).magnitude, 1e-4f, slot + " kart merkezinden plan 3b'nin yerinde");
+            }
+            Assert.AreEqual(0, card.Anchors.Length, "delik çapası yok (K10)");
+            foreach (var removed in new[] { "TXT_Role", "TXT_Shelter", "TXT_Sign", "H01", "H80" })
+                Assert.IsFalse(card.GetComponentsInChildren<Transform>(true).Any(t => t.name == removed), removed + " silindi");
         }
 
         static Vector3 AxisOf(PartDriver d) => d.Axis == PartAxis.X ? Vector3.right : d.Axis == PartAxis.Y ? Vector3.up : Vector3.forward;

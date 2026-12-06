@@ -845,7 +845,7 @@ namespace Corrigible.Desk.Bridge
         /// ve buraya girerse kişi her karede BOŞTA'ya inerdi. "contact" emekli kalır.
         /// </summary>
         bool RetiredJob(string job) =>
-            job == "care" || job == "gather" || job == "contact" || job == "train" || job == BoardLayout.WatchJob && !BoardDropRules.WatchOpen(Sim);
+            job == "contact" || job == BoardLayout.WatchJob && !BoardDropRules.WatchOpen(Sim);
         void RetireJobs()
         {
             if (Sim?.Board == null || Sim.Board.Locked || game.StoryHold || Sim.S.Raid != null || Sim.S.Ending != null) return;

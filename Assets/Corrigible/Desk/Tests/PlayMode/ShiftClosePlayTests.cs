@@ -309,7 +309,7 @@ namespace Corrigible.Desk.Tests
         // ================================================================== P3
 
         /// <summary>
-        /// P3: dildeki fişe tık → 0,25 s'de el pozu; fiş ekran yüksekliğinin %67'si (± %2), dört köşesi kadrajda; masa kilitli, fişin
+        /// P3: dildeki fişe tık → 0,25 s'de el pozu; Rev6 K6: elde ekran kâğıdı (<see cref="HeldSlipPlayKit.AssertOnScreen"/>); masa kilitli, fişin
         /// kendisi tıklanır, kamera girdisi askıda. 5 s okuma (otomatik kapanıştan uzun) boyunca her karede gün, komut, RNG, basılı fiş
         /// ve kimlik aynı, şalter fiş bekliyor; Enter ve <c>Surface.AdvanceShift()</c> günü ilerletmez. Fişe ikinci tık 0,25 s'de dile
         /// döndürür.
@@ -335,10 +335,8 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(ShiftPlayKit.Close.Holding, "fiş ele geliyor (Holding)");
             yield return BoardPlayKit.WaitFor(() => paper.State == Where.Hand, 1, "fiş ele gelmedi (" + paper.State + ")");
             AssertDuration(log.At("Slip", Where.Hand.ToString(), clicked) - clicked, toHandS, "dil → el");
-            yield return BoardPlayKit.Frames(2);
-            float fraction = ShiftPlayKit.SlipHeightFraction();
-            Assert.That(fraction, Is.InRange(0.67f * 0.98f, 0.67f * 1.02f), "elde fiş ekran yüksekliğinin %67'si (" + fraction.ToString("0.000") + ")");
-            Assert.IsTrue(ShiftPlayKit.SlipInFrame(), "eldeki fişin dört köşesi kadrajda");
+            yield return BoardPlayKit.WaitSeconds(0.2f);
+            HeldSlipPlayKit.AssertOnScreen("elde");   // Rev6 K6: elde ekran kâğıdı (sol üst, handPx; E3 7c 560 px), dünya kâğıdı gizli, EVRAK lambası sabit
             Assert.IsTrue(surface.InputBlocked, "fiş eldeyken masa kilitli");
             Assert.IsFalse(surface.BlockedExceptShift, "fişin kendisi tıklanır kalır (BlockedExceptShift)");
             Assert.IsTrue(ShiftPlayKit.Rig.InputSuspended, "fiş eldeyken kamera kısayolları, bakış ve sağ tık askıda");
@@ -375,6 +373,206 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(1, log.Count("SlipSound", ShiftSound.SlipReturn.ToString()), "dile dönüş ses olayı (BoardReturn)");
             ShiftPlayKit.AssertUnchanged(printed, "fişi dile geri koymak");
             AssertWaiting("fiş dile döndü");
+        }
+
+        // ================================================================== Ek 4 · E2 adım 4: post sonrası plakalar derinlik testli
+
+        /// <summary>
+        /// Sayaç plakaları son işlemden sonra çizilir (PostWorld katmanı, <c>PC_Renderer_Oda</c>) ama derinlik testlidir (LessEqual): fiş elden
+        /// daktiloya dönerken (kamera K6 → K1) plakaların önünden geçer ve onları örter. Dönüşün ilk karesinde fişin gövdesinin plakadan önde
+        /// olduğu plaka pikselleri (3 px aşınmış) kameranın ışınlarıyla bulunur; ana kamera aynı karede iki kez
+        /// çizdirilir (A bütün katmanlar, B altı plakanın tuvali kapalı): o piksellerde A = B (≤ 2 düzey); fişin örtmediği plaka piksellerinin
+        /// çoğunda A ≠ B (plakalar bu karede çiziliyor). Adım 4'teki Always'te plakalar her vardiya kapanışında fişin üstüne çiziliyordu
+        /// (ölçüm: örtülen örneklerin tamamında A ≠ B). 7. adımdan (K45) beri fişin yüzü de PostWorld'de: B'de katmanın tamamı değil yalnız
+        /// plakaların tuvalleri kapatılır (yoksa fişin kâğıdı A'da çizilip B'de çizilmez, örtülen örnekler yanlışlıkla farklı çıkardı).
+        /// Ek 4 · E3 1d (Q2): raf ve plakalar haritanın arkasına 24,4 cm gidince dönüş yolu plakaların önünden geçmiyor; dönüşte örtülen örnek
+        /// yoksa fiş dönüşten sonra K1'de plakaların önüne konur (yalnız sunum, aynı karede) ve aynı ölçüm yapılır.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Slip_Returning_InFrontOfCounterPlates_HidesThem()
+        {
+            yield return ShiftPlayKit.Begin();
+            yield return ShiftPlayKit.PrintToTongue();
+            var paper = ShiftPlayKit.Paper;
+            var bank = ShiftPlayKit.Counters;
+            Assert.IsNotNull(bank, "sayaç rafı bağlı");
+            ShiftPlayKit.ClickSlip();
+            yield return BoardPlayKit.WaitFor(() => paper.State == Where.Hand, 1, "fiş ele gelmedi (" + paper.State + ")");
+            yield return BoardPlayKit.WaitSeconds(0.2f);
+            ShiftPlayKit.ClickSlip();
+            Assert.AreEqual(Where.Returning, paper.State, "eldeki fişe tık: fiş daktiloya döner");
+
+            List<Vector2Int> covered = null, free = null;
+            for (int f = 0; f < 60 && paper.State == Where.Returning; f++)
+            {
+                Physics.SyncTransforms();
+                SamplePlates(ShiftPlayKit.Cam, paper, bank, out covered, out free);
+                if (covered.Count >= 200) break;
+                yield return null;
+            }
+            // Ek 4 · E3 1d (Q2): raf ve plakalar 24,4 cm geri gidince dönüş yolu plakaların önünden geçmez (K6'da plakalar kadrajın sol
+            // üstünde, fiş altında; K1'e inerken fiş daktilonun önünde; ölçüm: 8 karenin hiçbirinde örtülen örnek yok). Derinlik testi aynı
+            // fişle sınanır: dönüş bitince (K1) fiş, kameradan plaka sırasının ortasına giden ışında plakaların 12 cm önüne konur (yalnız
+            // sunum; aynı karede ölçülür, iki kez çizilir ve yerine döner).
+            Vector3? rest = null;
+            if ((covered?.Count ?? 0) < 200)
+            {
+                yield return BoardPlayKit.WaitFor(() => paper.State == Where.Tongue, 2, "fiş dile dönmedi (" + paper.State + ")");
+                // Ek 4 · E3 7a: yeni K6 kamerasından K1'e dönüş bitmeden örneklenirse plakalar kadrajın üst kenarında kalıyordu (örtülmeyen 30 < 50)
+                yield return BoardPlayKit.WaitFor(() => !ShiftPlayKit.Rig.InTransition, 3, "kamera dönüşü bitmedi (" + ShiftPlayKit.Rig.Current + ")");
+                yield return BoardPlayKit.WaitSeconds(0.3f);
+                var view = ShiftPlayKit.Cam;
+                var pc = new Vector3[4];
+                var row = Vector3.zero;
+                for (int i = 0; i < bank.PlateCount; i++) { bank.Plate((CounterBank.Slot)i).Plate.GetWorldCorners(pc); row += (pc[0] + pc[2]) / 2; }
+                row /= bank.PlateCount;
+                var eye = view.transform.position;
+                var at = eye + (row - eye).normalized * (Vector3.Distance(eye, row) - 0.12f);
+                var bodyMf = paper.GetComponentsInChildren<MeshFilter>(false).First(m => m.GetComponent<MeshRenderer>() != null && m.GetComponent<MeshRenderer>().enabled);
+                rest = paper.transform.position;
+                paper.transform.position += at - bodyMf.transform.TransformPoint(bodyMf.sharedMesh.bounds.center);
+                Physics.SyncTransforms();
+                SamplePlates(view, paper, bank, out covered, out free);
+            }
+            try
+            {
+            Assert.GreaterOrEqual(covered?.Count ?? 0, 200, "fiş plakaların önünde (ölçülecek kare; E3 1d'den beri dönüşten sonra K1'de plakaların önüne konur)");
+            var cam = ShiftPlayKit.Cam;
+            var all = RenderCamera(cam, ~0);
+            // Ek 4 · E2 7. adım (K45): fişin yüzü de PostWorld'de; B yalnız plakaların tuvallerini kapatır
+            var plateCanvases = Enumerable.Range(0, bank.PlateCount).Select(i => bank.Plate((CounterBank.Slot)i).GetComponentInParent<Canvas>(true))
+                .Where(c => c != null && c.enabled).Distinct().ToList();
+            Assert.AreEqual(bank.PlateCount, plateCanvases.Count, "her plaka kendi tuvalinde");
+            Texture2D noPlates;
+            foreach (var c in plateCanvases) c.enabled = false;
+            try { noPlates = RenderCamera(cam, ~0); }
+            finally { foreach (var c in plateCanvases) c.enabled = true; }
+            try
+            {
+                int Differ(List<Vector2Int> px) => px.Count(p =>
+                {
+                    Color a = all.GetPixel(p.x, p.y), b = noPlates.GetPixel(p.x, p.y);
+                    return Mathf.Max(Mathf.Abs(a.r - b.r), Mathf.Abs(a.g - b.g), Mathf.Abs(a.b - b.b)) * 255f > 2f;
+                });
+                int hidden = Differ(covered), shown = Differ(free);
+                Assert.AreEqual(0, hidden, "fişin önde olduğu plaka piksellerinde plaka görünmez: " + hidden + " / " + covered.Count + " örnekte plaka fişin üstünde");
+                // Ek 4 · E3 7a: yeni K6 kamerasında plakaların görünen payı küçük (dönüşte kamera K6'da kalır); örnek sayısının alt sınırı 50 → 25
+                Assert.GreaterOrEqual(free.Count, 25, "fişin örtmediği plaka örnekleri");
+                Assert.GreaterOrEqual(shown, free.Count / 2, "fişin örtmediği plaka pikselleri çiziliyor: " + shown + " / " + free.Count);
+            }
+            finally
+            {
+                Object.DestroyImmediate(all);
+                Object.DestroyImmediate(noPlates);
+            }
+            }
+            finally
+            {
+                if (rest.HasValue) paper.transform.position = rest.Value;
+            }
+        }
+
+        /// <summary>
+        /// Plaka pikselleri (3 px adımla, kameranın piksel uzayı): fişin gövdesi plakadan önde olanlar (<paramref name="covered"/>) ve fişin hiç
+        /// örtmedikleri (<paramref name="free"/>); ikisi de 3 px aşınmış (köşegen dört komşu aynı sınıfta), kenar yumuşatması sayılmaz. Fiş,
+        /// gövde ağının (Body; Play'de köşeleri okunamaz) sınır kutusunun orta düzlemindeki dikdörtgen: 6 mm'lik kıvrım ve kâğıdın alfa kesmeli
+        /// yırtık üst kenarı (dokunun ilk 4 satırı) için kenarlarından 5 mm'lik şerit, ayrıca kameranın yakın düzleminin önü belirsiz sayılır
+        /// (örnek alınmaz). Kutunun kendisi değil: yan yüzü yandan bakışta kâğıdın dışına taşar.
+        /// </summary>
+        static void SamplePlates(Camera cam, ShiftReceiptPaper paper, CounterBank bank, out List<Vector2Int> covered, out List<Vector2Int> free)
+        {
+            covered = new List<Vector2Int>();
+            free = new List<Vector2Int>();
+            var body = paper.GetComponentsInChildren<MeshFilter>(false).FirstOrDefault(m => m.GetComponent<MeshRenderer>() != null && m.GetComponent<MeshRenderer>().enabled);
+            if (body == null || body.sharedMesh == null) return;
+            var box = body.sharedMesh.bounds;
+            const float margin = 0.005f;
+            var plates = Enumerable.Range(0, bank.PlateCount).Select(i => bank.Plate((CounterBank.Slot)i).Plate).ToList();
+            // ışın ↔ fişin orta düzlemi (yerel z = kutunun ortası) → dünya uzaklığı; kâğıdın dışında +∞; kenar şeridi ya da yakın düzlemin önü: NaN
+            float PaperT(Ray ray)
+            {
+                Vector3 o = body.transform.InverseTransformPoint(ray.origin), d = body.transform.InverseTransformDirection(ray.direction);
+                if (Mathf.Abs(d.z) < 1e-9f) return float.PositiveInfinity;
+                float t = (box.center.z - o.z) / d.z;
+                if (t <= 0) return float.PositiveInfinity;
+                var l = o + d * t;
+                float dx = Mathf.Max(box.min.x - l.x, l.x - box.max.x), dy = Mathf.Max(box.min.y - l.y, l.y - box.max.y), edge = Mathf.Max(dx, dy);
+                if (edge > margin) return float.PositiveInfinity;
+                var hit = body.transform.TransformPoint(l);
+                if (edge > -margin || Vector3.Dot(hit - cam.transform.position, cam.transform.forward) < cam.nearClipPlane + 0.005f) return float.NaN;
+                return Vector3.Distance(ray.origin, hit);
+            }
+            float PlateT(Ray ray)
+            {
+                float best = float.PositiveInfinity;
+                foreach (var rt in plates)
+                {
+                    if (!new Plane(rt.forward, rt.position).Raycast(ray, out float t)) continue;
+                    var lp = rt.InverseTransformPoint(ray.GetPoint(t));
+                    if (rt.rect.Contains(new Vector2(lp.x, lp.y))) best = Mathf.Min(best, t);
+                }
+                return best;
+            }
+            // 0: plaka yok, 1: plaka görünür (fiş yok ya da arkada), 2: fiş plakanın önünde, −1: belirsiz
+            int Kind(float x, float y)
+            {
+                var ray = cam.ScreenPointToRay(new Vector3(x, y, 0));
+                float tq = PlateT(ray);
+                if (float.IsInfinity(tq)) return 0;
+                float tp = PaperT(ray);
+                if (float.IsNaN(tp)) return -1;
+                return tp < tq ? 2 : 1;
+            }
+            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+            var corners = new Vector3[4];
+            foreach (var rt in plates)
+            {
+                rt.GetWorldCorners(corners);
+                foreach (var c in corners.Select(w => cam.WorldToScreenPoint(w)).Where(c => c.z > 0))
+                {
+                    x0 = Mathf.Min(x0, c.x); x1 = Mathf.Max(x1, c.x); y0 = Mathf.Min(y0, c.y); y1 = Mathf.Max(y1, c.y);
+                }
+            }
+            const int e = 3;
+            for (int y = Mathf.Max(0, (int)y0); y < Mathf.Min(cam.pixelHeight, (int)y1 + 1); y += 3)
+                for (int x = Mathf.Max(0, (int)x0); x < Mathf.Min(cam.pixelWidth, (int)x1 + 1); x += 3)
+                {
+                    float cx = x + 0.5f, cy = y + 0.5f;
+                    int k = Kind(cx, cy);
+                    if (k <= 0 || Kind(cx - e, cy - e) != k || Kind(cx + e, cy - e) != k || Kind(cx - e, cy + e) != k || Kind(cx + e, cy + e) != k) continue;
+                    (k == 2 ? covered : free).Add(new Vector2Int(x, y));
+                }
+        }
+
+        /// <summary>Kameranın bu karedeki görüntüsü (ekran boyunda, HDR + MSAA 4×, sRGB 8 bite inerek); <paramref name="mask"/> katman maskesi.</summary>
+        static Texture2D RenderCamera(Camera cam, int mask)
+        {
+            int w = cam.pixelWidth, h = cam.pixelHeight;
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.DefaultHDR) { antiAliasing = 4 };
+            var ldr = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            int old = cam.cullingMask;
+            var previous = RenderTexture.active;
+            try
+            {
+                cam.cullingMask = mask;
+                cam.targetTexture = rt;
+                cam.Render();
+                Graphics.Blit(rt, ldr);
+                RenderTexture.active = ldr;
+                tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                tex.Apply();
+            }
+            finally
+            {
+                cam.targetTexture = null;
+                cam.cullingMask = old;
+                RenderTexture.active = previous;
+                rt.Release();
+                Object.DestroyImmediate(rt);
+                RenderTexture.ReleaseTemporary(ldr);
+            }
+            return tex;
         }
 
         // ================================================================== P4
@@ -876,7 +1074,7 @@ namespace Corrigible.Desk.Tests
             var sim = ShiftPlayKit.Sim;
             var saved = SaveStore.Load();
             Assert.IsNotNull(saved, "basımdan sonra kayıt dosyası var (GameController.Run kaydeder)");
-            Assert.AreEqual(23, GameRecord.CurrentVersion, "kayıt biçimi 23 (23: Mars finali; 22: görevde iyileşme; 21: tek kip, tesis baskını tek baskın kipi; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18 üretilmiş harita; 17 sonlar; 16 aday grubu)");
+            Assert.AreEqual(24, GameRecord.CurrentVersion, "kayıt biçimi 24 (24: bakım/ikmal kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip, tesis baskını tek baskın kipi; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18 üretilmiş harita; 17 sonlar; 16 aday grubu)");
             Assert.AreEqual(GameRecord.CurrentVersion, saved.version, "kaydın sürümü");
             Assert.AreEqual("board_print", saved.commands.Last().kind, "kaydın son komutu board_print");
             Assert.AreEqual(sim.S.Day, saved.day, "kaydın günü");
@@ -944,14 +1142,16 @@ namespace Corrigible.Desk.Tests
             ShiftPlayKit.AssertUnchanged(mark, "aynı fişi yeniden dosyalamak");
 
             // Basılı fiş yokken kayıttan devam (tek kâğıt akışı): kayıttaki son satır silindirdeki kâğıtta geri gelir (yükleme düşüş
-            // çıkarmaz), açılışın KAYITTAN DEVAM satırı onu düşürüp yeni kâğıda basılır (şeride düşmez; fiş silindirde değil)
+            // çıkarmaz), açılışın KAYITTAN DEVAM satırı onu düşürüp yeni kâğıda basılır; Rev6 Aşama 3: her satır kalıcı şeride de düşer
             yield return BoardPlayKit.WaitFor(() => ShiftPlayKit.TelexSettled && !ShiftPlayKit.TornActive, 6, "devir satırı bitmedi");
             var lastLine = ShiftPlayKit.LastTelex;
             yield return ShiftPlayKit.Continue();
             Assert.IsFalse(ShiftPlayKit.Sim.Board.Printed, "dosyalanan fiş: basılı fiş yok");
             Assert.AreEqual(Where.Hidden, ShiftPlayKit.Paper.State, "fiş gizli");
             Assert.AreEqual(Loc.T("KAYITTAN DEVAM"), ShiftPlayKit.LastTelex.status, "açılışın satırı");
-            Assert.IsFalse(ShiftPlayKit.StripQueue.Any(l => l.code == ShiftPlayKit.LastTelex.code), "KAYITTAN DEVAM kâğıda basılır, şeride düşmez");
+            Assert.IsTrue(ShiftPlayKit.Strip.HasLine, "kayıttan devamda şerit dolu");
+            Assert.AreEqual(ShiftPlayKit.LastTelex.code, ShiftPlayKit.StripLine.code, "KAYITTAN DEVAM kâğıda basılır ve şeride de düşer (Rev6: her satır şeritte)");
+            Assert.AreEqual(Loc.T("KAYITTAN DEVAM"), ShiftPlayKit.StripLine.status, "şeritte açılışın satırı");
             Assert.IsTrue(ShiftPlayKit.TelexSheetPresent, "fiş yokken teleks kâğıdı silindirde");
             yield return BoardPlayKit.WaitFor(() => ShiftPlayKit.TelexSettled && !ShiftPlayKit.TornActive, 6, "KAYITTAN DEVAM satırı bitmedi");
             Assert.AreEqual(0f, ShiftPlayKit.SheetRetractM, 1e-6f, "kâğıt dinlenme pozunda");
@@ -1020,7 +1220,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(SiginakPose.ShiftClose, rig.Current, "K1'den fişe tık K6'ya götürür");
             yield return BoardPlayKit.WaitFor(() => paper.State == Where.Hand, 1, "fiş ele gelmedi");
             yield return ShiftPlayKit.WaitForPose(SiginakPose.ShiftClose);
-            Assert.IsTrue(ShiftPlayKit.SlipInFrame(), "K1'den alınan fiş K6'da elde, kadrajda");
+            yield return BoardPlayKit.WaitSeconds(0.2f);
+            HeldSlipPlayKit.AssertOnScreen("K1'den alınan fiş K6'da elde");
             int backs = log.Count("Back");
             yield return BoardPlayKit.RightDrag(BoardPlayKit.ScreenCentre, new Vector2(3, 0), 1);
             Assert.AreEqual(backs, log.Count("Back"), "fiş eldeyken sağ tık kameraya ulaşmaz (rig.InputSuspended)");
@@ -1047,6 +1248,7 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// P13 (Karar D7-A): dosyalanan son fiş tepside üst kâğıt; fiş basılı değilken EVRAK'a tık onu elde salt okunur açar (K6'ya,
         /// tepsideki kopya gizli), sürüklenmez ve dosyalanmaz, tık tepsiye döndürür (kopya geri gelir, kamera K1'e); komut yok.
+        /// Ek 4 · E2 3A: EVRAK tıkı gerçek ışınla (ortası ve sağ yarısı vardiya şalterine değil tepsiye düşer).
         /// </summary>
         [UnityTest]
         public IEnumerator EvrakClick_ReadsLastFiledSlip_ReadOnly()
@@ -1067,7 +1269,17 @@ namespace Corrigible.Desk.Tests
             var start = ShiftPlayKit.Mark();
             var log = ShiftPlayKit.Log();
 
-            BoardPlayKit.Click(target.gameObject);
+            // Ek 4 · E2 3A düzeltmesi: tık gerçek ışınla, tepsinin görünen ortasına. Sağ yarısı da (kapağın solu) tepsiye düşer: vardiya
+            // şalterinin çarpıştırıcısı yalnız gövde ve kapak kutusu, kapağın üstündeki boşluk tepsiyi örtmez.
+            var trayBox = target.GetComponent<Collider>();
+            Assert.IsNotNull(trayBox, "EVRAK'ın çarpıştırıcısı");
+            var rightHalf = BoardPlayKit.ScreenPoint(target.transform.TransformPoint(new Vector3(0.08f, 0.045f, 0f)));
+            Assert.AreSame(target.gameObject, BoardPlayKit.FirstHit(rightHalf).gameObject,
+                "EVRAK'ın sağ yarısına ışın tepsiye düşer (" + BoardPlayKit.DescribeHits(rightHalf) + ")");
+            var centre = BoardPlayKit.ScreenPoint(trayBox.bounds.center);
+            var hit = BoardPlayKit.FirstHit(centre);
+            Assert.AreSame(target.gameObject, hit.gameObject, "EVRAK'ın ortasına ışın tepsiye düşer (" + BoardPlayKit.DescribeHits(centre) + ")");
+            Assert.IsTrue(BoardPlayKit.ClickHit(hit), "EVRAK'a gerçek ışınla tık");
             Assert.IsTrue(paper.ReadOnly, "EVRAK'a tık son fişi salt okunur açar");
             Assert.AreEqual(Where.Reading, paper.State, "arşiv fişi ele geliyor");
             Assert.AreEqual(id, paper.Facts.receiptId, "okunan fiş dosyalanan fiş");
@@ -1077,8 +1289,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(1, log.Count("SlipSound", ShiftSound.SlipLift.ToString()), "ele alış ses olayı");
             yield return ShiftPlayKit.WaitForPose(SiginakPose.ShiftClose);
             yield return ShiftPlayKit.Watch(null, 0.3f);
-            Assert.IsTrue(ShiftPlayKit.SlipInFrame(), "arşiv fişi elde, kadrajda");
-            Assert.That(ShiftPlayKit.SlipHeightFraction(), Is.InRange(0.67f * 0.98f, 0.67f * 1.02f), "arşiv fişi de ekranın %67'si");
+            HeldSlipPlayKit.AssertOnScreen("arşiv");   // Rev6 K6: arşiv fişi de ekran kâğıdında
+            Assert.AreEqual(EvrakTray.LampMode.Off, ShiftPlayKit.Tray.Lamp, "salt okunur fiş EVRAK lambasını yakmaz");
             Assert.IsTrue(ShiftPlayKit.Close.Busy, "okurken masa kilitli");
             Assert.IsFalse(ShiftPlayKit.Machine.LampLit, "arşiv okuması fiş ağzı lambasını yakmaz");
 

@@ -60,8 +60,12 @@ namespace Corrigible.Desk
     public sealed class CandidateCardData
     {
         public string Id, Name, PortraitKey, Arrived, Mastery, Stats, TierName, TierColor, Suspicion, HoverLine;
+        /// <summary>Rev6 S28: çevrilmiş meslek (insan ve sızmacıda aynı konudan türer); ekran kartının ikinci satırı.</summary>
+        public string Profession;
         public bool PortraitFlip;
         public int Tier;
+        /// <summary>Üç kademe kutusunun çevrilmiş adları (KEFİLLİ, KAYITSIZ, ŞÜPHELİ; büyük harf). Her kartta aynı; etkin kutu <see cref="Tier"/> (S29).</summary>
+        public string[] TierNames;
         public readonly List<PerkRowData> Perks = new List<PerkRowData>();
         /// <summary>Core'un seçim denetimi (kart ve seçili yollanacak kişi); neden Core iletisi aynen.</summary>
         public bool CanChoose;
@@ -69,6 +73,32 @@ namespace Corrigible.Desk
         /// <summary>KABUL izi: Core seçim kimliği (null = iz yok), çevrilmiş satırlar, "#RRGGBB" renk.</summary>
         public string StampChoiceId, StampColor;
         public string[] StampLines;
+    }
+
+    /// <summary>
+    /// Rev6 S28: aday kartının ekran kartı (K8A-oku). <c>AdmissionSnapshotBuilder.ReadCard</c> kurar; metinler çevrilmiş gelir, gizli
+    /// kimlik okunmaz (aynı kademedeki insan ve sızmacıda birebir aynı).
+    /// </summary>
+    public sealed class CandidateReadCardData
+    {
+        public string CandidateId, Shift, Name, Profession, Stats, PortraitKey, Foot;
+        public bool PortraitFlip;
+        public int Tier;
+        /// <summary>Üç kademe adı (dünyadaki kartın <see cref="CandidateCardData.TierNames"/>'i; büyük harf).</summary>
+        public readonly string[] TierNames = new string[3];
+        /// <summary>NEDEN, varsa GETİRİ, varsa BEDEL.</summary>
+        public readonly List<ReadCardRow> Rows = new List<ReadCardRow>();
+        public string AdmitTitle, AdmitSub, RejectTitle, RejectSub, SlipLine, DismissLine;
+        public bool AdmitEnabled, RejectEnabled;
+        /// <summary>Başarılı KABUL'de karta basılan iz (çevrilmiş satırlar ve "#RRGGBB" renk).</summary>
+        public string[] AdmitImpression;
+        public string AdmitImpressionColor;
+    }
+
+    /// <summary>Ekran kartının bir satırı: etiket, değer (adlar) ve ayrıntı (etkiler; sığmazsa görünüm atlar).</summary>
+    public sealed class ReadCardRow
+    {
+        public string Label, Value, Detail;
     }
 
     /// <summary>Kartın bir özellik satırı. <see cref="Tag"/>: çevrilmiş "GETİRİ" / "BEDEL".</summary>

@@ -12,7 +12,7 @@ namespace Corrigible.Desk.Bridge
     /// tamamlayan baskının operasyon raporu dosyalanınca (<see cref="SiginakOperation"/> → <see cref="Present"/>) ödül kâğıdı kapıdan gelir
     /// (Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md §A): kapının yanındaki belge çekmecesinin tablasına konur, kapı bir kez vurur
     /// (<see cref="SiginakAdmission.KnockDelivery"/>), çekmecenin lambası, kapı lambası ve KAPI tuşu belgeyi gösterir; oyuncu çekmeceyi açar,
-    /// tabladaki kâğıda tık onu ele getirir (<see cref="SiginakPassDrawer"/>).
+    /// tabladaki kâğıda tık onu ele getirir (<see cref="SiginakPassDrawer"/>; Rev6 3.18: tutanak gibi K8D'de okunur, <see cref="DocReadFocus"/>).
     /// Kâğıt sığınak olayı tutanağının görünümünün ikinci örneğidir (<see cref="ShelterEventPaperView"/>): iki satır (TARİF, KAZANIM), 1/2
     /// ya da satır tıkı işaretler (sunum durumu; kayda girmez), Enter ya da KARAR kutusu tek komutu verir:
     /// <c>GameController.ExecuteBoardCommand(s =&gt; s.ChooseServerReward(bölge, seçim))</c> (<c>server_reward</c>; Rec ve Replay Core'da).
@@ -58,6 +58,8 @@ namespace Corrigible.Desk.Bridge
         float stampTimer = -1f;
         int inputFrame = -10;
         RightButtonGesture right;
+        /// <summary>Rev6 K8D: kâğıt eldeyken kamera okuma pozunda (kapıdan alınmışsa).</summary>
+        readonly DocReadFocus docRead = new DocReadFocus();
 
         Simulation Sim => game != null ? game.Sim : null;
 
@@ -115,6 +117,7 @@ namespace Corrigible.Desk.Bridge
                 view.Sound -= Play;
             }
             right.Reset();
+            docRead.Leave(rig, view, true);
             if (suspendedByMe && rig != null) rig.InputSuspended = false;
             suspendedByMe = false;
             ClearTrayOverride();
@@ -133,6 +136,7 @@ namespace Corrigible.Desk.Bridge
         public void Restore()
         {
             var sim = Sim;
+            docRead.Leave(rig, view, true);
             stampTimer = -1f;
             arrivalPending = false;
             selected = denied = null;
@@ -252,6 +256,8 @@ namespace Corrigible.Desk.Bridge
             if (view == null || last == null || stampTimer >= 0f || !Open) return false;
             if (view.View == null && rig != null) view.View = rig.View;
             if (!view.ToHand()) return false;
+            // Rev6 K8D: kapıdan alınan ödül kâğıdı da okuma pozunda
+            docRead.Enter(rig, view);
             if (denied != null) { denied = null; Render(); }
             ClearTrayOverride();
             SyncSuspend();
@@ -328,11 +334,11 @@ namespace Corrigible.Desk.Bridge
             try { result = game.ExecuteBoardCommand(s => s.ChooseServerReward(region, choice)); }
             finally { commanding = false; }
             if (result == null || !result.Ok) return Deny(result?.Msg);
-            Post(Loc.T("EMİR UYGULANDI"), result.Msg, TelexKind.Done);
+            Post(Loc.T("EMİR UYGULANDI"), result.Msg, TelexKind.Done, TelexTag.Karar);
             if (choice == FacilityGear.ChoiceRecipe)
             {
                 string page = FacilityRewardText.NewPageLine(sim, region);
-                if (!string.IsNullOrEmpty(page)) Post(Loc.T("EMİR UYGULANDI"), page, TelexKind.Done);
+                if (!string.IsNullOrEmpty(page)) Post(Loc.T("EMİR UYGULANDI"), page, TelexKind.Done, TelexTag.Karar);
             }
             shownRegion = FacilityRewardText.Region(sim);
             selected = denied = null;
@@ -352,10 +358,11 @@ namespace Corrigible.Desk.Bridge
             return false;
         }
 
-        void Post(string status, string message, TelexKind kind)
+        /// <summary>Teleks satırı; <paramref name="tag"/>: şeridin tür etiketi (Rev6 S27; sunucu ödülünün seçimi KARAR).</summary>
+        void Post(string status, string message, TelexKind kind, TelexTag tag)
         {
             int shift = surface != null ? surface.Shift : (Sim?.S.Day ?? 0) + 1;
-            if (telex != null) telex.Post(shift, status, message, kind);
+            if (telex != null) telex.Post(shift, status, message, kind, tag: tag);
             TelexLine?.Invoke(status, message);
         }
 
@@ -377,6 +384,8 @@ namespace Corrigible.Desk.Bridge
             // Son ekran (K29): oyun bitince bekleyen ödül gösterilmez
             if (last != null && Sim != null && !FacilityRewardText.Pending(Sim) && stampTimer < 0f) Refresh();
             ReadHandInput();
+            // Kâğıt elden çıktıysa (bırakma, dosyalama, gizlenme) kamera K8D'den geldiği poza döner
+            docRead.Sync(rig, view);
             SyncSuspend();
         }
 

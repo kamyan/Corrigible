@@ -1,8 +1,8 @@
 {
  "meta": {
   "name": "Son Şalter · Baskın (taktik harita) tokenları",
-  "version": "1.3",
-  "date": "2026-11-05",
+  "version": "1.4",
+  "date": "2026-11-28",
   "extends": "UI_C/spec/tokens.json (renk, yazı, boşluk, gölge, bileşen ölçüleri aynen geçerli)",
   "units": "UI: 1920×1080 referans px. 3D: dünya birimi (1 birim = 1 kare). Renkler sRGB hex; alfa 0–1.",
   "fonts": {
@@ -10,11 +10,208 @@
    "body_buttons": "Libre Franklin 400–800 (damga 800)",
    "hand_only": "Kalam 400/700, en küçük 15 px",
    "minimumPx": 11,
-   "fallbackGlyphs": "DejaVu Sans (← → ↗ ↘ ✓ ✗ ·)"
+   "fallbackGlyphs": "DejaVu Sans (← → ↗ ↘ ✓ ✗ ·)",
+   "labels_chips": "IBM Plex Mono 700 (S10; yalnız baskın etiketleri ve şart çipleri)"
   },
   "changes": "1.1 (Revizyon 2): kenar panelleri ozalit + kontrplak; tur şeridi 34 px + son iki tur işareti + SON TUR damgası; evre çipi; makine türü işaretleri; can etiketi 11 px pip + tür işareti; sıra bayrağı 30 × 28 / 20 px; kilit niyeti; uzman canı altlıkta; TELSİZ fişi; sonuç kartı; EN metinleri. 1.2: üç makine türü (zırhlı dron, patlayan robot, çoğaltıcı: işaret + 3D ölçü), on bölge özelliği işareti (regionTraits), dört niyet (havan atışı, patlama, kalkan, kopyalama), kopyalama hedef halkası, zarar vermeyen niyet kuralı, etikette zırh simgesi. Yalnız ekleme: 1.1 değerlerinden hiçbiri değişmedi.",
-  "newMarker": "1.1: YENİ “_new_1_1”, DEĞİŞEN “_changed_1_1” (eski değer “_was_1_1”); yeni grupların “_” açıklamasında ★2. 1.2: YENİ “_new_1_2”; yeni grupların “_” açıklamasında ★3.",
-  "revision3": "Revizyon 3: kit rölyef modelleri, sivil ekipman, giriş kapıları, kanal parçaları, yeni 3B malzemeler. YENİ: “_new_1_3” (Claude Code’un kits.* girdileriyle birleşik); DEĞİŞEN: “_changed_1_3”."
+  "newMarker": "1.1: YENİ “_new_1_1”, DEĞİŞEN “_changed_1_1” (eski değer “_was_1_1”); yeni grupların “_” açıklamasında ★2. 1.2: YENİ “_new_1_2”; yeni grupların “_” açıklamasında ★3. 1.4 (Revizyon 6): YENİ “_new_1_4”, DEĞİŞEN “_changed_1_4” (eski değer “_was_1_4”; kaldırılanlar dahil, kaldırılan düğüm {\"removed\": true} ve içe aktarıcı onu en yeni “_was_1_N”den geri koyar); bekleyen “_pending_1_4” (yol → {value, stage, why}); yeni grupların “_” açıklamasında ★1.4. “_ref_*” anahtarları oyun metninin referans kopyasıdır: içe aktarılmaz, kod okumaz; metin oyunda Core'dan Loc ile gelir.",
+  "revision3": "Revizyon 3: kit rölyef modelleri, sivil ekipman, giriş kapıları, kanal parçaları, yeni 3B malzemeler. YENİ: “_new_1_3” (Claude Code’un kits.* girdileriyle birleşik); DEĞİŞEN: “_changed_1_3”.",
+  "revision6": "Revizyon 6 · Aşama 1 (28 Kasım 2026): TABLOLAR Token (baskın HUD'u layout1080, rehber notu, tur şeridi 10 hücre, rehber elması, yürüyüş yolu, GELİYOR etiketi, raidpieces), E-token (Ek 2 · EDDY havalimanı terminali kiti kits.sea.*, bant işaretleri, kopya niyeti), PROMPT §7 Aşama 4 (VERITY kiti kits.weu.wall/bridge/detached) ve Aşama 7 (Mars), Ek 3 yaması (TABLOLAR C-sart-token, tokens/ek3_tokens.json: rules.*, kits.mars, kits.jk, kits.sea.wings, models.*), S23 kit kapısı (kits.gate, CIEDE2000). Ek 3'ün oyun metinleri (kural etiketi, kart adı, bekleme, geri sayım, çip, birim uyarısı; kit adı, bölge, kanat, oda, hedef, bina notu, parça etiketleri, imza adı) “_ref_*” anahtarlarında durur (içe aktarılmaz). rules.options.family ve rules.state.event.flicker öneri anahtarlarıdır (_local_rev6a1). Bugün okunan ve testle kilitli değerlerin yenileri “_pending_1_4”te (A4/A6)."
+ },
+ "_new_1_4": [
+  "trainingNote.rectAlt",
+  "layout1080.dogCard",
+  "layout1080.logDrawer",
+  "layout1080.radioButton",
+  "turnStrip.cellPx10",
+  "turnStrip.gapPx10",
+  "marks.guideDiamond",
+  "marks.path",
+  "marks.selectedRing",
+  "labels.incoming",
+  "kits.sea.wall",
+  "kits.sea.bridge",
+  "kits.sea.wall2",
+  "kits.sea.detached",
+  "kits.sea.rubble",
+  "kits.sea.door",
+  "kits.sea.civil",
+  "kits.sea.copyCabinet",
+  "kits.sea.ambience",
+  "kits.sea.walkway",
+  "marks.belt",
+  "marks.beltStopped",
+  "marks.pathFree",
+  "marks.copyIntent",
+  "marks.ghostWake.ringDashUnits",
+  "marks.ghostWake.ghostTint",
+  "marks.ghostWake.ghostAlpha",
+  "labels.walkway",
+  "labels.moveBelt",
+  "labels.walkwayChips",
+  "labels.copyWake",
+  "kits.weu.wall",
+  "kits.weu.bridge",
+  "kits.weu.detached",
+  "kits.gate",
+  "kits.mars",
+  "kits.jk._ref_name",
+  "kits.jk._ref_wings",
+  "kits.jk.texture",
+  "kits.jk.parts",
+  "kits.jk._ref_labels",
+  "kits.jk.rule",
+  "kits.jk.signature",
+  "kits.sea._ref_wings",
+  "rules",
+  "models"
+ ],
+ "_changed_1_4": [
+  "trainingNote.header",
+  "trainingNote.font",
+  "trainingNote.rect",
+  "layout1080.targetForm",
+  "layout1080.teamCards",
+  "layout1080.opLog",
+  "layout1080.undoButton",
+  "layout1080.endTurnButton",
+  "layout1080.rulesCard.button",
+  "layout1080.retreatButton",
+  "models3d.families.raidpieces",
+  "kits._rule"
+ ],
+ "_was_1_4": {
+  "trainingNote.header": "BASKIN · ADIM {n}/30",
+  "trainingNote.font": [
+   "Kalam",
+   700,
+   22,
+   0
+  ],
+  "trainingNote.rect": [
+   1560,
+   796,
+   336,
+   0
+  ],
+  "layout1080.targetForm": [
+   20,
+   102,
+   592,
+   147
+  ],
+  "layout1080.teamCards": [
+   [
+    26,
+    976,
+    237,
+    84
+   ],
+   [
+    269,
+    976,
+    237,
+    84
+   ],
+   [
+    512,
+    976,
+    237,
+    84
+   ]
+  ],
+  "layout1080.opLog": [
+   1528,
+   344,
+   376,
+   648
+  ],
+  "layout1080.undoButton": [
+   1436,
+   994,
+   136,
+   56
+  ],
+  "layout1080.endTurnButton": [
+   1580,
+   994,
+   318,
+   56
+  ],
+  "layout1080.rulesCard.button": [
+   1540,
+   22,
+   184,
+   52
+  ],
+  "layout1080.retreatButton": [
+   1724,
+   22,
+   174,
+   52
+  ],
+  "models3d.families.raidpieces": [
+   "ArmorDrone",
+   "BackupCore",
+   "Bomber",
+   "CeilingDebris",
+   "CoolingUnit",
+   "CopyCabinet",
+   "CoreCabinet",
+   "Drone",
+   "GhostRing",
+   "HitQuad",
+   "Locker",
+   "LootCrate",
+   "LootCrateOpen",
+   "MaintRobot",
+   "Mortar",
+   "MoveQuad",
+   "NodeCabinet",
+   "Pawn_A",
+   "Pawn_E",
+   "Pawn_T",
+   "Replicator",
+   "ShieldDrone",
+   "Tube",
+   "WakePin",
+   "WeldArm",
+   "WeldArmBase"
+  ],
+  "kits._rule": "Bina kitleri (BASKIN-MEKANLARI Katman 3–4, Aşama A): duvar bloğunun yüzlerinin ve kanal içinin ortalama rengi (sRGB). RaidKitTextureBaker dokuyu motifle çizer ve doğrusal ortalamasını bu renge eşitler; güney yüzü batı dokusunun parlaklık tonudur. Kapı (RaidRoomKitTests): üst L* 58–74, yan L* ≥40, C* ≤22; ahşaba ΔE ≥15, ayrılmış renklere ΔE ≥20 (CIE76); desen ΔL* ≤15; kanal ve kuyu L* ≤30. detailA/detailB, channelDetail, wellDetail motifin vurgu renkleri."
+ },
+ "_pending_1_4": {
+  "radioDesk": {
+   "value": {
+    "removed": true
+   },
+   "stage": "A4",
+   "why": "Telsiz masası Aşama 4'te kalkar (YAYINDA lambası TELSİZ düğmesine geçer, S44). Bugün RaidOnAirLampView ve RaidTapeDeckView okur; bileşenlerle birlikte kaldırılır ve değerler _was_1_4'e yazılır."
+  },
+  "kits.sea.channel": {
+   "value": {
+    "model": "CableLoom",
+    "rubber": "#151617",
+    "core": "#A9AAA5",
+    "shell": "#2C2D2F",
+    "floor": "#18191A",
+    "tris": 240
+   },
+   "stage": "A6",
+   "why": "E-token'ın kanal nesnesi bugünkü kits.sea.channel rengiyle (#343A33) aynı adı taşıyor. Renk yerine konursa RaidKitTextureBaker 'token yok' der, RaidRoomKitTests (sea kanalı ≈ #343A33) kırılır. Aşama 6'da düz renkler kaldırılıp nesne canlı yola taşınır. Kalaylı göbek ahşaba ΔE00 8,8 (E-token notunda bilinen sapma)."
+  },
+  "marks.ghostWake.ring": {
+   "value": "#854005",
+   "stage": "A6",
+   "why": "E-token ghostWake'i 'YENİ' sanıyor; düğüm 1.2'den beri var ve aynı renk 'color' alanında (RaidTokens_Rev2Addendum12 color ve dashes'i kilitler). Yalnız yeni alanlar eklendi (ringDashUnits, ghostTint, ghostAlpha); 'ring' adı Aşama 6'da kod geçerken color'la birleştirilir."
+  }
+ },
+ "_local_rev6a1": {
+  "_": "UYGULAMA EKİ (Unity, Revizyon 6 Aşama 1): paket dosyasında (Ek 3 tokens/ek3_tokens.json) olmayan yerel öneri anahtarları; düğümlerinde “_local_rev6a1” notu var. rules.options.family: \"families\" (öneri açık, varsayılan) | \"move\"; rules.state.event.flicker: \"ink\" (öneri açık) | \"red\". Tema içe aktarımı bu notu atlar.",
+  "new": [
+   "rules.options.family",
+   "rules.state.event.flicker"
+  ]
  },
  "_new_1_3": [
   "kits.weu",
@@ -1445,7 +1642,72 @@
     "fromUnits": 0.38,
     "toUnits": 0.47,
     "px": 2.2
+   },
+   "ringDashUnits": [
+    0.06,
+    0.045
+   ],
+   "ghostTint": "#E0B183",
+   "ghostAlpha": 0.5
+  },
+  "guideDiamond": {
+   "_": "★1.4 (Rev6 Aşama 4): eğik kareye oturan rehber işareti (sarı yalnız rehber).",
+   "color": "#F5D646",
+   "fillAlpha": 0.55,
+   "edgePx": 3,
+   "insetUnits": 0.04,
+   "pulseHz": 1
+  },
+  "path": {
+   "_": "★1.4 (Rev6 Aşama 4): yürüyüş yolu çizgisi, 5 px, köşeler dolu, uçlu; S41: kesik çizgi (kesik ölçüsü karelerden ölçülecek, dashPx eklenmedi).",
+   "color": "#1A4789",
+   "widthPx": 5,
+   "cornerDotPx": 9,
+   "arrowPx": 16
+  },
+  "selectedRing": {
+   "_": "★1.4 (Rev6 Aşama 4, S40): seçili uzmanın piyon altı halkası, sarı (karedeki gibi).",
+   "color": "#F5D646"
+  },
+  "belt": {
+   "_": "★1.4 (Rev6 Aşama 6 · E-token): yürüyen yol işareti, şart ailesinden (move); ok yönü her karede.",
+   "fill": "#C7A8F0",
+   "ink": "#3D1C70",
+   "inkPx": 2,
+   "stripe": "#7A44C8",
+   "stripeUnits": 0.05,
+   "chevronsPerSquare": 2,
+   "liftUnits": 0.006,
+   "anim": {
+    "surfaceScrollSqPerS": 0.25,
+    "chevrons": "static"
    }
+  },
+  "beltStopped": {
+   "_": "★1.4: savunmada durmuş bant; şart rengi yok.",
+   "fill": "#9AA1A5",
+   "alpha": 0.32,
+   "ink": null,
+   "stripe": null,
+   "anim": null
+  },
+  "pathFree": {
+   "_": "★1.4: bant üstündeki bedava adım; marks.path (5 px) aynen kalır.",
+   "color": "#9CC2FF",
+   "widthPx": 2.5,
+   "dashPx": [
+    5,
+    6
+   ]
+  },
+  "copyIntent": {
+   "_": "★1.4: kopya niyeti; bant okundan biçimce ayrı (noktalı, havada). intents.clone aynen kalır.",
+   "color": "#854005",
+   "dotPx": 3.6,
+   "haloPx": 5.6,
+   "halo": "#FFFFFF",
+   "stepPx": 13,
+   "arrowPx": 15
   }
  },
  "intents": {
@@ -1707,6 +1969,69 @@
     0.06
    ],
    "rotDeg": -4
+  },
+  "incoming": {
+   "_": "★1.4 (Rev6 Aşama 4): savunmada bir tur önceden gelen makine; kesik kırmızı kare. Metin oyunda Loc ile.",
+   "_ref_text": "GELİYOR · +1 TUR",
+   "color": "#9A1E14",
+   "dash": true
+  },
+  "walkway": {
+   "_": "★1.4 (Rev6 Aşama 6 · E-token): oyun metni; yalnız referans (_ref), içe aktarılmaz. Oyunda Loc ve strings.txt.",
+   "_ref": {
+    "tr": [
+     "YÜRÜYEN YOL",
+     "Yürüyen yolda okun yönüne atılan adım sayılmaz.",
+     "Yürüyen yol: ok yönünde adım sayılmaz",
+     "binmek 1 adım · ters yön normal bedel"
+    ],
+    "en": [
+     "MOVING WALKWAY",
+     "Steps taken in the arrow's direction are free.",
+     "Moving walkway: steps in the arrow's direction are free",
+     "boarding 1 step · against the arrow normal"
+    ],
+    "_s56": "S56: hover İngilizcesi oyundaki çeviri (strings.txt); şart kartının EN şeması yeni metin olarak Loc'a girer."
+   }
+  },
+  "moveBelt": {
+   "_": "★1.4 (Rev6 Aşama 6 · E-token): oyun metni; yalnız referans (_ref), içe aktarılmaz. Oyunda Loc ve strings.txt.",
+   "_ref": {
+    "tr": [
+     "Hareket {n} kare",
+     "+{b} BANT"
+    ],
+    "en": [
+     "Move {n} squares",
+     "+{b} BELT"
+    ]
+   }
+  },
+  "walkwayChips": {
+   "_": "★1.4 (Rev6 Aşama 6 · E-token): oyun metni; yalnız referans (_ref), içe aktarılmaz. Oyunda Loc ve strings.txt.",
+   "_ref": {
+    "tr": [
+     "OK YÖNÜ · +{b} BEDAVA",
+     "HEDEFE",
+     "ÇIKIŞA"
+    ],
+    "en": [
+     "WITH ARROW · +{b} FREE",
+     "TO TARGET",
+     "TO EXIT"
+    ]
+   }
+  },
+  "copyWake": {
+   "_": "★1.4 (Rev6 Aşama 6 · E-token): oyun metni; yalnız referans (_ref), içe aktarılmaz. Oyunda Loc ve strings.txt.",
+   "_ref": {
+    "tr": [
+     "KOPYA UYANIR · TUR SONU"
+    ],
+    "en": [
+     "COPY WAKES · END OF TURN"
+    ]
+   }
   }
  },
  "layout1080": {
@@ -1730,22 +2055,22 @@
   ],
   "teamCards": [
    [
-    26,
-    976,
-    237,
-    84
+    16,
+    920,
+    300,
+    146
    ],
    [
-    269,
-    976,
-    237,
-    84
+    328,
+    920,
+    300,
+    146
    ],
    [
-    512,
-    976,
-    237,
-    84
+    640,
+    920,
+    300,
+    146
    ]
   ],
   "teamCardSelectedLiftPx": 6,
@@ -1764,10 +2089,10 @@
     300
    ],
    "button": [
-    1540,
-    22,
-    184,
-    52
+    1638,
+    16,
+    136,
+    50
    ]
   },
   "legend": [
@@ -1777,10 +2102,10 @@
    166
   ],
   "retreatButton": [
-   1724,
-   22,
-   174,
-   52
+   1780,
+   16,
+   124,
+   50
   ],
   "retreatButtonArmed": [
    16,
@@ -1795,17 +2120,16 @@
    120
   ],
   "targetForm": [
-   20,
-   102,
-   592,
-   147
+   16,
+   16,
+   392,
+   304
   ],
-  "opLog": [
-   1528,
-   344,
-   376,
-   648
-  ],
+  "opLog": {
+   "_": "KALDIRILDI (Rev6 1.4)",
+   "removed": true,
+   "why": "Telsiz masası kalktı; saha günlüğü sol alt çekmecede (layout1080.logDrawer, L)"
+  },
   "infoLine": [
    408,
    1018,
@@ -1813,10 +2137,10 @@
    44
   ],
   "undoButton": [
-   1436,
-   994,
-   136,
-   56
+   1528,
+   980,
+   116,
+   88
   ],
   "abilityButton": [
    1392,
@@ -1825,10 +2149,10 @@
    44
   ],
   "endTurnButton": [
-   1580,
-   994,
-   318,
-   56
+   1656,
+   980,
+   248,
+   88
   ],
   "boardViewport": [
    408,
@@ -1853,7 +2177,26 @@
   "spotRadiusPx": [
    96,
    104
-  ]
+  ],
+  "dogCard": [
+   952,
+   920,
+   300,
+   146
+  ],
+  "logDrawer": [
+   16,
+   760,
+   388,
+   160
+  ],
+  "radioButton": [
+   1512,
+   16,
+   120,
+   50
+  ],
+  "_rev6": "★1.4 (Rev6 Aşama 4): sol sütun hedef formu (392 px) ve günlük çekmecesi, alt sıra ekip kartları + köpek kartı (kart adı 18 px), sağ üstte TELSİZ · KURALLAR · ÇEKİL, sağ altta GERİ AL + TURU BİTİR. Tahta [408..1512] serbest; boardViewport ve gridDiamondPx (8 × 125 × 71,7) değişmez. layout1080.cartouche'un y'si karelerden ölçülecek (eklenmedi)."
  },
  "motion": {
   "slidePerTileS": 0.16,
@@ -2173,7 +2516,10 @@
    3,
    -6
   ],
-  "lastLabel": "SON 2 TUR"
+  "lastLabel": "SON 2 TUR",
+  "cellPx10": 25,
+  "gapPx10": 3,
+  "_rev6": "★1.4: ≤ 6 hücre cellPx/gapPx (34/6); 10 hücrede (hedef odası, savunma) cellPx10/gapPx10 (25/3)."
  },
  "phaseChip": {
   "_": "★2 evre çipi: biçim + kelime.",
@@ -2283,16 +2629,22 @@
  "trainingNote": {
   "_": "★2 analist notu baskında.",
   "rect": [
-   1560,
-   796,
-   336,
+   1528,
+   452,
+   376,
    0
   ],
-  "header": "BASKIN · ADIM {n}/30",
+  "header": "REHBER · ADIM {n}/35",
   "font": [
    "Kalam",
-   700,
-   22,
+   400,
+   19,
+   0
+  ],
+  "rectAlt": [
+   16,
+   452,
+   376,
    0
   ]
  },
@@ -2351,7 +2703,7 @@
   }
  },
  "kits": {
-  "_rule": "Bina kitleri (BASKIN-MEKANLARI Katman 3–4, Aşama A): duvar bloğunun yüzlerinin ve kanal içinin ortalama rengi (sRGB). RaidKitTextureBaker dokuyu motifle çizer ve doğrusal ortalamasını bu renge eşitler; güney yüzü batı dokusunun parlaklık tonudur. Kapı (RaidRoomKitTests): üst L* 58–74, yan L* ≥40, C* ≤22; ahşaba ΔE ≥15, ayrılmış renklere ΔE ≥20 (CIE76); desen ΔL* ≤15; kanal ve kuyu L* ≤30. detailA/detailB, channelDetail, wellDetail motifin vurgu renkleri.",
+  "_rule": "Bina kitleri (BASKIN-MEKANLARI Katman 3–4, Aşama A): duvar bloğunun yüzlerinin ve kanal içinin ortalama rengi (sRGB). RaidKitTextureBaker dokuyu motifle çizer ve doğrusal ortalamasını bu renge eşitler; güney yüzü batı dokusunun parlaklık tonudur. Kapı (Rev6, S23; PROMPT §3 Kit kabul kapısı; eşikler ve renkler kits.gate'te): üst L* 58–74, C* ≤ 22; yan L* ≥ 40; kanal ve kuyu L* ≤ 30; ahşaba (kits.gate.wood #B58A57) ΔE00 ≥ 15, ayrılmış renklere (kits.gate.reserved) ΔE00 ≥ 20 (CIEDE2000); desen ΔL* ≤ 15. detailA/detailB, channelDetail, wellDetail motifin vurgu renkleri. kits.gate ve kits.mars kit değildir.",
   "weu": {
    "_draws": "sökülmüş rack kabinleri: kapı çizgisi, delikli havalandırma bandı, üstte kablo tavası (varsayılana en yakın)",
    "wallTop": "#A8A194",
@@ -2394,7 +2746,65 @@
      "tris": 314,
      "note": "Grafit kasa, düz çelik kanat, dar dikey gözetleme camı, kollu kol ve tekmelik; güney kasada kart okuyucu kutusu. Paftanın dışında, batı kenar payında (u = −0,15) giriş satırının ortasında durur; dış yüz −x (kameranın gördüğü yüz), kapı +x yönünde tahtanın içine açılır. El çarkı yok, kırmızı/mavi/turuncu bant yok."
     }
-   }
+   },
+   "wall": {
+    "model": "DataBlock",
+    "top": "#9CA09F",
+    "vaultBase": "#8E9291",
+    "vaultDoors": "#BBBEBC",
+    "doorGap": "#4F5352",
+    "cabinetFrame": "#5F6565",
+    "perforated": "#767A79",
+    "holes": "#3F4342",
+    "band": "#4F5352",
+    "base": "#262928",
+    "tiers": {
+     "base": [
+      0.9,
+      0,
+      0.035
+     ],
+     "lower": [
+      0.94,
+      0.035,
+      0.29
+     ],
+     "band": [
+      0.955,
+      0.29,
+      0.302
+     ],
+     "upper": [
+      0.94,
+      0.302,
+      0.547
+     ],
+     "cap": [
+      0.95,
+      0.545,
+      0.56
+     ]
+    },
+    "tris": 300
+   },
+   "bridge": {
+    "model": "FillPanel",
+    "panel": "#5F6565",
+    "cap": "#9CA09F",
+    "sizeUnits": [
+     0.07,
+     0.5,
+     0.88
+    ],
+    "tris": 220
+   },
+   "detached": {
+    "model": "SteelSafe",
+    "body": "#5F6565",
+    "door": "#6B6F6E",
+    "tris": 300
+   },
+   "_rev6": "★1.4 (Rev6 Aşama 4): VERITY veri merkezi kiti (iki katlı blok: kiralık kasa + delikli veri dolabı; köprü dolgu paneli; ayrık blok çelik kasa). Düz renkler (wallTop…wellDetail) baker ve RaidRoomKitTests'te kilitli; GLB kit Aşama 4'te gelince kaldırılır (_was)."
   },
   "eeu": {
    "_draws": "çelik arşiv rafı, kurşuni ve krem dosya kutuları",
@@ -2705,7 +3115,7 @@
    }
   },
   "jk": {
-   "_draws": "sökülmüş pano gövdeleri: kapı çizgileri, panjur yarıkları, kilitler; kanalda krem izolatörler üstünde baralar",
+   "_draws": "bugünkü doku: sökülmüş pano gövdeleri (çip fabrikasından kalma; kapı çizgileri, panjur yarıkları, kilitler; kanalda krem izolatörler üstünde baralar). Rev6 (Ek 3): TESSEL konteyner limanı; oluklu sac konteyner istifi, sahiplik kodu, pas (texture, parts; GLB kit Aşama 5'te). Düz renkler RaidKitTextureBaker/RaidRoomKitTests'te kilitli, o aşamaya dek kalır.",
    "wallTop": "#B2B6B0",
    "wallWest": "#A0A49F",
    "wallSouth": "#818580",
@@ -2746,6 +3156,57 @@
      "tris": 290,
      "note": "Kalın paslanmaz kasa ve eşik rampası, açık gri emaye kanat, ortada paslanmaz çerçeveli yuvarlak koyu pencere, dikey çekme kolu. Paftanın dışında, batı kenar payında (u = −0,15) giriş satırının ortasında durur; dış yüz −x (kameranın gördüğü yüz), kapı +x yönünde tahtanın içine açılır. El çarkı yok, kırmızı/mavi/turuncu bant yok."
     }
+   },
+   "_ref_name": "Konteyner limanı",
+   "_ref_wings": [
+    "İstif sahası",
+    "Vinç altı",
+    "Kontrol kulesi"
+   ],
+   "texture": {
+    "sides": [
+     "#7B4A35",
+     "#3F6B6A",
+     "#6C7378",
+     "#9A8458",
+     "#5A6A7E"
+    ],
+    "corrugation": 14,
+    "code": "TSLU",
+    "roofGrey": 0.78,
+    "rust": true
+   },
+   "parts": {
+    "wall": "TESSEL/duvar.glb",
+    "wall2": "TESSEL/duvar2.glb",
+    "bridge": "TESSEL/kopru.glb",
+    "rubble": "TESSEL/gedik_molozu.glb",
+    "channel": "TESSEL/kanal_3kare.glb",
+    "channelLive": "TESSEL/kanal_elektrikli_3kare.glb",
+    "door": "TESSEL/kapi_giris.glb"
+   },
+   "_ref_labels": {
+    "wall": "Konteyner istifi",
+    "wall2": "Soğutmalı konteyner",
+    "bridge": "Twistlok köprüsü",
+    "rubble": "Ezik sac",
+    "channel": "Vinç rayı",
+    "channelLive": "Bara",
+    "door": "Liman kapısı"
+   },
+   "rule": {
+    "cargo": "kural/konteyner.glb",
+    "cargoLanded": "kural/konteyner_inmis.glb",
+    "craneLeg": "kural/vinc_ayagi.glb",
+    "land": "double",
+    "_ref_wait": "VİNÇ BEKLER"
+   },
+   "signature": {
+    "id": "sealer",
+    "_ref_name": "Mühürleyici",
+    "glyph": "seal",
+    "model": "makine/muhurleyici.glb",
+    "builds": "kural/kalas.glb"
    }
   },
   "sea": {
@@ -2790,7 +3251,107 @@
      "tris": 226,
      "note": "Gemi grisi perde sacı, koyu oval kasa ağzı içinde gri oval kanat, çevrede altı küçük mandal kolu, iki menteşe (çark yok). Paftanın dışında, batı kenar payında (u = −0,15) giriş satırının ortasında durur; dış yüz −x (kameranın gördüğü yüz), kapı +x yönünde tahtanın içine açılır. El çarkı yok, kırmızı/mavi/turuncu bant yok."
     }
-   }
+   },
+   "_text": "Ek 2: yer havalimanı terminali (anahtar adı sea korunur). Ad, kanatlar ve bina notu oyun metnidir: Core/GameData.cs (Loc.N; S55 bina notları Core'da yeniden yazılır); kanatların Ek 3 referansı _ref_wings. Düz renkler (wallTop…wellDetail) bugünkü kum torbası kitinin ve RaidKitTextureBaker/RaidRoomKitTests'in; Aşama 6'da GLB kit gelince kaldırılır.",
+   "wall": {
+    "model": "BaggageStack",
+    "top": [
+     "#909797",
+     "#96958D",
+     "#A4A398",
+     "#969C94",
+     "#9C9B93",
+     "#9FA3A2"
+    ],
+    "side": [
+     "#748183",
+     "#5F6E66",
+     "#7F8D90",
+     "#85807B",
+     "#6E7466"
+    ],
+    "strap": "#2C2D30",
+    "cart": "#3D3E40",
+    "tris": 300
+   },
+   "bridge": {
+    "model": "StretchWrap",
+    "film": "#DFE6E8",
+    "filmAlpha": 0.5,
+    "strap": "#2C2D30",
+    "tris": 220
+   },
+   "wall2": {
+    "model": "BaggageDolly",
+    "canvas": "#6F8285",
+    "roof": "#A0A6A6",
+    "frame": "#636567",
+    "tris": 280
+   },
+   "detached": {
+    "model": "BaggageCage",
+    "frame": "#8E9394",
+    "net": "#3A3E2E",
+    "tris": 300
+   },
+   "rubble": {
+    "model": "SpilledBaggage",
+    "crate": "#6A7A6E",
+    "cloth": [
+     "#8F8E84",
+     "#696C73",
+     "#C9C2B2",
+     "#7B6F63"
+    ],
+    "tris": 300
+   },
+   "door": {
+    "model": "SlidingGlassDoor",
+    "frame": "#BABEBD",
+    "glass": "#D3E3E7",
+    "glassAlpha": 0.36,
+    "tris": 320
+   },
+   "civil": {
+    "model": "InfoKiosk",
+    "body": "#E3E6E8",
+    "tris": 300,
+    "_": "kapının halka, çarpı ve mavi bandı; emission yok"
+   },
+   "copyCabinet": {
+    "model": "CopyScanner",
+    "body": "#900020",
+    "trim": "#2E0B09",
+    "rollers": "#999D9D",
+    "tris": 320
+   },
+   "ambience": [
+    "chime_wordless",
+    "walkway_hum",
+    "baggage_belt_tick"
+   ],
+   "walkway": {
+    "model": "MovingWalkway",
+    "pieces": [
+     "head",
+     "body",
+     "end"
+    ],
+    "lenSquares": [
+     3,
+     5
+    ],
+    "surface": "#3E4140",
+    "comb": "#B7BBBA",
+    "rail": "#1A1B1C",
+    "glass": "#D3E3E7",
+    "tris": 994
+   },
+   "_ref_wings": [
+    "Gidiş holü",
+    "Kapı iskelesi",
+    "Bagaj holü"
+   ]
   },
   "sa": {
    "_draws": "ahşap takoz üstünde çelik levha ve kalıp istifi; kanalda jeneratör kablo demeti, göbekte çelik ızgara",
@@ -2879,6 +3440,416 @@
      "note": "İki kare dikme, iki kanatlı boru çerçeveli kapı, tel örgü dolgu (alfa), kanat başına çapraz gergi ve ortada sürgü. Paftanın dışında, batı kenar payında (u = −0,15) giriş satırının ortasında durur; dış yüz −x (kameranın gördüğü yüz), kapı +x yönünde tahtanın içine açılır. El çarkı yok, kırmızı/mavi/turuncu bant yok."
     }
    }
+  },
+  "gate": {
+   "_": "★1.4 (Rev6 Aşama 1, S23/S46): kit kabul kapısı, CIEDE2000 (kL = kC = kH = 1). Rev6/Renk kapısı ve RaidRoomKitTests bunları okur. wood: ahşap referansı (piyon C9A77A bu renge ΔE00 ≈ 8,8, bilgi). reserved: ayrılmış renkler (PROMPT §3: #1A4789 yürüyüş, #3D7BE0 yürüme dolgusu, kırmızılar, #854005 kalkan/kopya, #F5D646 rehber, şart işaret renkleri rules.family.*.mark); ruleMarks bunların şart işareti olanları: şart işaretleri birbirine karşı değil, öteki ayrılmış renklere karşı ölçülür. infoOnly: eski listede olup PROMPT'ta olmayanlar (sivil mavisi, iyi yeşili, tehlike turuncusu); yalnız raporlanır, geçer/kalır hesabına girmez. exceptions [{mark, reserved, why}]: bilinen istisna çiftleri (C-sart: A moru ekip mavisine ΔE00 19,2, desen ve glifle ayrılır). topLMin/topLMax/chromaMax/sideLMin/floorLMax: L*, C* sınırları (floor = kanal ve kuyu tabanı). rev6Pending: bugün kapıdan geçmeyen ve Aşama 4/5'te yeniden renklenecek kitler; testler kapıyı bu liste DIŞINDAKİ kitlere uygular ve listenin yalnız gerçekten kalan kitleri içerdiğini denetler.",
+   "wood": "#B58A57",
+   "woodMinDE00": 15,
+   "reserved": [
+    "#1A4789",
+    "#3D7BE0",
+    "#9A1E14",
+    "#B8241A",
+    "#D2483F",
+    "#854005",
+    "#F5D646",
+    "#7A44C8",
+    "#CB57B5",
+    "#13909A"
+   ],
+   "reservedMinDE00": 20,
+   "ruleMarks": [
+    "#7A44C8",
+    "#CB57B5",
+    "#13909A"
+   ],
+   "infoOnly": [
+    "#2C4C8E",
+    "#24592E",
+    "#A9520A"
+   ],
+   "exceptions": [
+    {
+     "mark": "#7A44C8",
+     "reserved": "#1A4789",
+     "why": "C-sart: şart A (hareket) moru ekip ve yürüyüş mavisine ΔE00 19,2; desen ve glifle ayrılır (PROMPT §7 Aşama 1 madde 5)."
+    },
+    {
+     "mark": "#7A44C8",
+     "reserved": "#CB57B5",
+     "why": "İkisi de şart işareti (A hareket, B ısı), ΔE00 19,4; aileler desen ve glifle de ayrılır."
+    }
+   ],
+   "topLMin": 58,
+   "topLMax": 74,
+   "chromaMax": 22,
+   "sideLMin": 40,
+   "floorLMax": 30,
+   "rev6Pending": [
+    "default",
+    "af",
+    "cn",
+    "eeu",
+    "jk",
+    "na",
+    "ru",
+    "sa"
+   ],
+   "_rev6Pending": "Aşama 1 ölçümü (28 Kasım 2026; RaidKitGate, diskteki dokular × _BaseColor): default ve na ahşaba, af ahşaba ve #3D7BE0'a, cn #CB57B5'e, eeu ve jk #13909A'ya, ru #3D7BE0'a, sa #3D7BE0 ve #7A44C8'e yakın. Token düz renklerinden CIEDE2000 tahmini de aynı kitleri verir (eeu üst 19,5 / batı 17,7; af üst ahşaba 13,0, güney 16,8; na üst ahşaba 13,5, batı 11,6; ru batı 19,5, güney 17,1; cn batı 19,7; jk güney 19,99, sınırda; sa batı 17,0, güney 15,7); weu, me, in, sea, oc geçer. Kit yeniden renklenip geçince listeden çıkar."
+  },
+  "mars": {
+   "_": "★1.4 (Rev6 Aşama 7 · Ek 3 §4): Mars yörünge istasyonu (LODESTAR). Kit değildir: bölge listesinde (Regions) yok, kit testleri gezmez. Oyun metinleri “_ref_*” (GameData.cs Mars, FacilityMaps orbitRooms, Baskin.cs UnitTypes); signature.range denge değeridir (Balance.facilityThrustRange), yalnız referans. parts: paket köküne göre glb yolları (TABLOLAR'daki prefab adları _local_partNames'te); siper (Shelter) modeli pakette yok. light TABLOLAR'dan (ek3_tokens'ta yok). audio: SoundBank kimliklerine eşlenecek ses adları (kural 7: sesler SoundBank.asset'te).",
+   "_ref_name": "Yörünge istasyonu",
+   "_ref_region": "Mars yörüngesi",
+   "_ref_ai": "LODESTAR",
+   "_ref_wings": [
+    "Yaşam halkası",
+    "Reaktör modülü",
+    "Çekirdek modülü"
+   ],
+   "_ref_rooms": [
+    [
+     "Kenetlenme kilidi",
+     "Halka koridoru",
+     "Kumanya bölmesi"
+    ],
+    [
+     "Bağlantı tüneli",
+     "Soğutucu galerisi",
+     "Reaktör denetimi"
+    ],
+    [
+     "Hava kilidi",
+     "Kablo tüneli",
+     "Çekirdek odası"
+    ]
+   ],
+   "_ref_targets": [
+    "İkmal sandığı",
+    "İkmal sandığı",
+    "Çekirdek"
+   ],
+   "_ref_buildingNote": "Mars yörüngesinde, Phobos'a kenetli eski bir araştırma istasyonu. Son YZ yaşam halkasının dönüşünü durdurdu: içeride ağırlık yok, güneş fırtınası gövdeyi döver.",
+   "parts": {
+    "wall": "MARS/duvar.glb",
+    "wall2": "MARS/duvar2.glb",
+    "wall3": "MARS/duvar3.glb",
+    "bridge": "MARS/kopru.glb",
+    "channel": "MARS/kanal_3kare.glb",
+    "door": "MARS/kapi_giris.glb",
+    "doorClosed": "MARS/kapi_gecit_kapali.glb",
+    "rubble": "MARS/gedik_molozu.glb",
+    "reaktor": {
+     "wall": "MARS/reaktor_duvar.glb",
+     "channel": "MARS/reaktor_kanal_3kare.glb"
+    },
+    "cekirdek": {
+     "wall": "MARS/cekirdek_duvar.glb",
+     "channel": "MARS/cekirdek_kanal_3kare.glb"
+    },
+    "core": {
+     "ok": "kural/cekirdek_2x2.glb",
+     "hit": "kural/cekirdek_2x2_hasarli.glb",
+     "down": "kural/cekirdek_2x2_dustu.glb"
+    }
+   },
+   "_local_partNames": {
+    "wall": "CargoNetStack",
+    "wall2": "QuiltedPanel",
+    "wall3": "StrapCase",
+    "bridge": "CargoNet",
+    "channel": "AirDuct",
+    "door": "Airlock",
+    "rubble": "FloatingDebris",
+    "shelter": "Shelter",
+    "reaktor": {
+     "wall": "CoolantTanks",
+     "channel": "CopperPipes"
+    },
+    "cekirdek": {
+     "wall": "DataColumn",
+     "channel": "CableTunnel"
+    },
+    "core": {
+     "model": "Core2x2",
+     "states": [
+      "ok",
+      "hit",
+      "down"
+     ]
+    }
+   },
+   "light": {
+    "key": "#FF5A3A",
+    "intensity": 0.8,
+    "warn": "#FFB347"
+   },
+   "wingLight": {
+    "halka": "#FF7A4A",
+    "reaktor": [
+     "#FF5A3A",
+     "#FFB347"
+    ],
+    "cekirdek": "#FF5A3A"
+   },
+   "audio": {
+    "ambience": {
+     "halka": "hull_creak+air_recycler",
+     "reaktor": "coolant_pump_pulse",
+     "cekirdek": "server_fans+relay_ticks"
+    },
+    "storm2": "low_rumble_swell",
+    "storm1": "hull_impact+static",
+    "float": "long_whoosh",
+    "hit": "dull_metal_thud",
+    "itki": "pneumatic_thump+recoil",
+    "airlock": "pressure_hiss+latch",
+    "coreDown": "power_down_sweep"
+   },
+   "signature": {
+    "id": "itkiDrone",
+    "_ref_name": "İtki dronu",
+    "_ref_short": "İ",
+    "glyph": "itki",
+    "model": "makine/itki_dronu.glb",
+    "_ref_range": 4
+   },
+   "rule": {
+    "key": "firtina",
+    "_ref_card": "AĞIRLIKSIZLIK VE FIRTINA",
+    "_ref_label": "FIRTINA"
+   }
+  }
+ },
+ "rules": {
+  "_": "★1.4 (Rev6 Aşama 1/5 · Ek 3, TABLOLAR C-sart-token): baskın yeri kuralları (şart şeritleri). family: üç renk ailesi (A hareket mor, B ısı gülkurusu, C ortam camgöbeği; uiBg {hex, alpha}); state: hâller (perm kalıcı, next gelecek, event olay; land, flat, thin, solid kural parçaları; turnStrip HUD); <kural>: aile, desen, glif. Kodda şart renkleri ve desenleri yalnız buradan okunur (PROMPT §7 Aşama 1; Desk/Bridge/RaidRuleStyles). Oyun metinleri (etiket, kart adı, bekleme, geri sayım, çip, birim uyarısı, fırtına turları) “_ref_*” referansıdır: içe aktarılmaz; oyunda Core'dan Loc ile gelir (Baskin.RegionEvents Tag/Name, Hazards). S24: perm.frame JSON'daki gibi 'single' + frameUnits (TABLOLAR'daki 1 yerine).",
+  "options": {
+   "_local_rev6a1": "Rev6 Aşama 1 yerel öneri anahtarı (PROMPT §8: öneri tek token arkasında): family = \"families\" üç şerit ailesi (varsayılan, öneri açık) | \"move\" bütün kurallar hareket moru (öneri kapalı, Ek 1/2'nin bugünkü hâli). Olay titremesinin anahtarı rules.state.event.flicker (\"ink\" şerit mürekkebi | \"red\" kırmızı).",
+   "family": "families"
+  },
+  "family": {
+   "move": {
+    "ink": "#3D1C70",
+    "mark": "#7A44C8",
+    "fill": "#C7A8F0",
+    "chip": "#7A44C8",
+    "chipBg": "#2A1F3A",
+    "chipStroke": "#A57CEB",
+    "chipText": "#D9C4FA",
+    "ui": "#C9AAF2",
+    "uiMark": "#9B6BE6",
+    "uiBg": {
+     "hex": "#9B6BE6",
+     "alpha": 0.16
+    }
+   },
+   "heat": {
+    "ink": "#7B2458",
+    "mark": "#CB57B5",
+    "fill": "#F9BCEA",
+    "chip": "#A63C93",
+    "chipBg": "#3A1730",
+    "chipStroke": "#E07CC8",
+    "chipText": "#F6C6EA",
+    "ui": "#F4B6E4",
+    "uiMark": "#D86BC2",
+    "uiBg": {
+     "hex": "#CB57B5",
+     "alpha": 0.16
+    }
+   },
+   "env": {
+    "ink": "#0B4F57",
+    "mark": "#13909A",
+    "fill": "#A9DCE3",
+    "chip": "#0E7882",
+    "chipBg": "#0F2E33",
+    "chipStroke": "#3FB6C0",
+    "chipText": "#BDEBF0",
+    "ui": "#9EDDE4",
+    "uiMark": "#3FB6C0",
+    "uiBg": {
+     "hex": "#13909A",
+     "alpha": 0.18
+    }
+   },
+   "_not": "move = Ek 1/2 moru (aynen). Öneri reddedilirse bütün kurallar 'move' ailesine döner (bugünkü hâl)."
+  },
+  "state": {
+   "perm": {
+    "frame": "single",
+    "frameUnits": 0.035,
+    "fill": 0.26,
+    "hatch": 0.3
+   },
+   "next": {
+    "frame": "dash",
+    "dashUnits": [
+     0.117,
+     0.07
+    ],
+    "fill": 0.12,
+    "chip": "dash",
+    "_ref_label": "{ETİKET} 2"
+   },
+   "event": {
+    "frame": "double",
+    "innerInsetUnits": 0.07,
+    "hatch": "cross",
+    "fill": 0.4,
+    "flicker": "ink",
+    "chip": "solid",
+    "_ref_label": "{ETİKET} 1",
+    "_local_rev6a1": "Öneri (S-kararlar 10): olay titremesi şerit mürekkebiyle (flicker \"ink\"; VİNÇ 1 dahil, kırmızı yalnız YZ). Kapalıyken \"red\"."
+   },
+   "land": {
+    "frame": "double",
+    "fill": 0.14
+   },
+   "flat": {
+    "frame": "single",
+    "fill": 0.34
+   },
+   "thin": {
+    "frame": "dash",
+    "dashUnits": [
+     0.078,
+     0.055
+    ],
+    "fill": 0.05
+   },
+   "solid": {
+    "frame": "thick",
+    "frameUnits": 0.07,
+    "fill": 0.6,
+    "flicker": false
+   },
+   "turnStrip": {
+    "glyph": "rule",
+    "pastAlpha": 0.45,
+    "currentRing": "ui",
+    "alwaysOn": null
+   }
+  },
+  "vinc": {
+   "_ref_label": "VİNÇ",
+   "_ref_card": "İstif",
+   "family": "move",
+   "pattern": "land",
+   "glyph": "hook",
+   "_ref_wait": "VİNÇ BEKLER"
+  },
+  "kabin": {
+   "_ref_label": "KABİN",
+   "_ref_card": "Asansör",
+   "family": "move",
+   "pattern": "twoStops",
+   "glyph": "cabin",
+   "_ref_wait": "KABİN BEKLER"
+  },
+  "bant": {
+   "_ref_label": "BANT",
+   "_ref_card": "Yürüyen yol",
+   "family": "move",
+   "pattern": "beltArrows",
+   "glyph": null
+  },
+  "yalpa": {
+   "_ref_label": "YALPA",
+   "_ref_card": "Yalpa",
+   "family": "move",
+   "pattern": "edgeArrows",
+   "glyph": "tilt"
+  },
+  "katar": {
+   "_ref_label": "KATAR",
+   "_ref_card": "Katar",
+   "family": "move",
+   "pattern": "openEdge",
+   "glyph": null,
+   "_ref_tags": [
+    "DÜŞER",
+    "TAKİP EDER",
+    "AYIR"
+   ]
+  },
+  "yangin": {
+   "_ref_label": "YANGIN",
+   "_ref_card": "Yangın",
+   "family": "heat",
+   "pattern": "thinDash",
+   "glyph": "flame",
+   "_ref_countdown": "YANAR {n}"
+  },
+  "dokum": {
+   "_ref_label": "DÖKÜM",
+   "_ref_card": "Döküm oluğu",
+   "family": "heat",
+   "pattern": "solidEdge",
+   "glyph": null,
+   "flicker": false
+  },
+  "varil": {
+   "_ref_label": "VARİL",
+   "_ref_card": "Varil",
+   "family": "heat",
+   "pattern": "plusArea",
+   "glyph": "barrel",
+   "_ref_countdown": "VARİL {n}"
+  },
+  "kaynak": {
+   "_ref_label": "KAYNAK",
+   "_ref_card": "Robot kol",
+   "family": "heat",
+   "pattern": "spark",
+   "glyph": "spark",
+   "next": "faded"
+  },
+  "firtina": {
+   "_ref_label": "FIRTINA",
+   "_ref_card": "Ağırlıksızlık ve fırtına",
+   "family": "heat",
+   "pattern": "shelter",
+   "glyph": "storm",
+   "_ref_chip": "FIRTINA",
+   "_ref_events": [
+    3,
+    6,
+    9
+   ],
+   "float": {
+    "family": "move",
+    "path": "dashChevron",
+    "land": "double",
+    "hit": "star",
+    "_ref_dmg": "ÇARPAR {n}",
+    "_ref_extra": "+1"
+   }
+  },
+  "su": {
+   "_ref_label": "SU",
+   "_ref_card": "Su basmış bölme",
+   "family": "env",
+   "pattern": "wave2",
+   "glyph": null,
+   "_ref_unitTag": "EYLEM YOK"
+  },
+  "soguk": {
+   "_ref_label": "SOĞUK",
+   "_ref_card": "Soğuk koridor",
+   "family": "env",
+   "pattern": "lines3",
+   "glyph": null,
+   "_ref_unitTag": "DARBE +1",
+   "frostIce": "doubleHatch+redDash"
+  },
+  "bulut": {
+   "_ref_label": "BULUT",
+   "_ref_card": "Söndürme bulutu",
+   "family": "env",
+   "pattern": "dots",
+   "glyph": "cloud",
+   "_ref_after": "DAĞILIR"
   }
  },
  "models3d": {
@@ -2996,9 +3967,20 @@
     "Tube",
     "WakePin",
     "WeldArm",
-    "WeldArmBase"
+    "WeldArmBase",
+    "FuseBoard",
+    "Antenna",
+    "MainValve",
+    "FieldRelay"
    ]
-  }
+  },
+  "_rev6": "★1.4: raidpieces'e PANO (FuseBoard), ANTEN (Antenna), VANA (MainValve) ve saha rölesi (FieldRelay; tek kare, S38) eklendi."
+ },
+ "models": {
+  "_": "★1.4 (Rev6 · Ek 3): kural nesnelerinin modelleri (paket köküne göre glb). itkiDrone = kits.mars.signature.model.",
+  "logPile": "kural/kereste_yigini.glb",
+  "logPileBurning": "kural/kereste_yigini_yaniyor.glb",
+  "itkiDrone": "makine/itki_dronu.glb"
  },
  "blueprint": {
   "hoverS": 0.4

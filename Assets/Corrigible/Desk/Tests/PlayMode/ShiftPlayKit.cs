@@ -337,8 +337,22 @@ namespace Corrigible.Desk.Tests
         }
         /// <summary>Teleks kâğıdının hedef kutusu (dinlenme pozunda kâğıdın merkezi; fişin dil pozu da burası).</summary>
         public static Collider PaperTarget => Get<Collider>(Printer, "sheetTarget");
-        /// <summary>Ekran şeridinde bekleyen satırlar (<see cref="TelexStrip"/>).</summary>
-        public static IReadOnlyCollection<TelexLine> StripQueue => Get<Queue<TelexLine>>(Get<TelexStrip>(Telex, "strip"), "queue");
+        /// <summary>Ekranın altındaki kalıcı teleks şeridi (Rev6 Aşama 3; kuyruk yok, son satırı gösterir).</summary>
+        public static TelexStrip Strip => Get<TelexStrip>(Telex, "strip");
+        /// <summary>
+        /// Şeridin son satırı: MinHold içinde bekleyen satır varsa önce animasyonsuz gösterilir (<see cref="TelexStrip.Settle"/>),
+        /// sonra <see cref="TelexStrip.Shown"/> okunur. Şeritte satır yoksa default.
+        /// </summary>
+        public static TelexLine StripLine
+        {
+            get
+            {
+                var strip = Strip;
+                if (strip == null) return default;
+                strip.Settle();
+                return strip.HasLine ? strip.Shown : default;
+            }
+        }
 
         /// <summary>Fişe sürüklemesiz sol tık (kâğıdın IPointerClickHandler'ı; anlamını kapanış verir).</summary>
         public static void ClickSlip() => BoardPlayKit.Click(Paper.gameObject);
@@ -508,7 +522,8 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(hit.gameObject != null && view.HitArea != null && hit.gameObject == view.HitArea.gameObject,
                 what + ": çekmecedeki kâğıdın ortasına ışın kâğıda düşer (" + BoardPlayKit.DescribeHits(centre) + ")");
             BoardPlayKit.ClickHit(hit);
-            yield return BoardPlayKit.WaitFor(() => view.State == ShelterEventPaperView.Where.Hand && !view.Moving, 3,
+            // Rev6 3.18: kapıdan alınan kâğıt K8D'de okunur; kamera da otursun (readS 0,25 < toHandS 0,30, yine de beklenir)
+            yield return BoardPlayKit.WaitFor(() => view.State == ShelterEventPaperView.Where.Hand && !view.Moving && !BoardPlayKit.Rig.InTransition, 3,
                 what + ": çekmecedeki kâğıt ele gelmedi (" + view.State + ")");
         }
 

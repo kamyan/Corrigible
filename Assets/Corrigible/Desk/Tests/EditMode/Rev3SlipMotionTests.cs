@@ -13,9 +13,9 @@ namespace Corrigible.Desk.Tests
 {
     /// <summary>
     /// Revizyon 3 · Aşama 4 (R19b, PLAN §1.5–§1.7, paket W2) ve teleks modeli değişimi: devir fişinin hareketi ve EVRAK hedefi.
-    /// Sahne açılmaz; teleks daktilosu, şalter ve EVRAK tepsisi DeskGame'deki yerlerinde (Teleprinter (−0,765; 0,76; 1,21) yaw −12,
-    /// fişin çıkış çapaları <c>shiftClose.slip.typewriterLocal*</c>, şalter (0,765; 0,76; 0,885) yaw 10, tepsi (0,765; 0,76; 1,30)
-    /// yaw −4) boş nesnelerle kurulur; kamera K6 token'ından (1920 × 1080). Zaman <c>Advance</c> ile ilerler (Edit modda
+    /// Sahne açılmaz; teleks daktilosu, şalter ve EVRAK tepsisi DeskGame'deki yerlerinde (Teleprinter <c>layout3d.teleprinter</c>,
+    /// fişin çıkış çapaları <c>shiftClose.slip.typewriterLocal*</c>, şalter (0,765; 0,76; 0,885) yaw 10, tepsi <c>layout3d.paperTray</c>;
+    /// Ek 4 · E2 3c/3d'den beri tokendan) boş nesnelerle kurulur; kamera K6 token'ından (1920 × 1080). Zaman <c>Advance</c> ile ilerler (Edit modda
     /// <c>Update</c> ve <c>OnEnable</c> çalışmaz), süreler <c>SiginakTheme</c>'den okunur. Lamba makinenin isteğe bağlı lambasıdır
     /// (odada fiş ağzı kalmadı; burada yalnız ışığın fişin durumunu izlediği sınanır).
     /// </summary>
@@ -117,7 +117,8 @@ namespace Corrigible.Desk.Tests
         {
             var b = new Bench();
             var printer = Make("Teleprinter");
-            printer.transform.SetPositionAndRotation(new Vector3(-0.765f, 0.76f, 1.21f), Quaternion.Euler(0, 348, 0));
+            // Ek 4 · E2 3c/3d: daktilo ve tepsi sahnedeki yerlerinde (layout3d.teleprinter, layout3d.paperTray)
+            printer.transform.SetPositionAndRotation(Theme.Vector("layout3d.teleprinter.pos"), Quaternion.Euler(0, Theme.NumberOf("layout3d.teleprinter.yawDeg"), 0));
             b.printerRoot = printer.transform;
             var euler = Quaternion.Euler(Theme.Vector("shiftClose.slip.typewriterLocalEuler"));
             b.exit = Make("SlipExit", printer.transform).transform;
@@ -128,18 +129,19 @@ namespace Corrigible.Desk.Tests
             b.start.localRotation = euler;
 
             var trayGo = Make("Paper tray");
-            trayGo.transform.SetPositionAndRotation(new Vector3(0.765f, 0.76f, 1.30f), Quaternion.Euler(0, -4, 0));
+            trayGo.transform.SetPositionAndRotation(Theme.Vector("layout3d.paperTray.pos"), Quaternion.Euler(0, Theme.NumberOf("layout3d.paperTray.yawDeg"), 0));
             b.trayBox = trayGo.AddComponent<BoxCollider>();
-            b.trayBox.center = new Vector3(0, 0.045f, 0);
-            b.trayBox.size = new Vector3(0.33f, 0.09f, 0.27f);
+            // Ek 4 · E3 7b: alçak tepsinin kutusu (layout3d.paperTray.model.collider)
+            b.trayBox.center = Theme.Vector("layout3d.paperTray.model.collider.center");
+            b.trayBox.size = Theme.Vector("layout3d.paperTray.model.collider.size");
             b.tray = trayGo.AddComponent<EvrakTray>();
             var sheet = Make("Report sheet", trayGo.transform);
-            sheet.transform.localPosition = new Vector3(-0.012f, 0.0285f, 0.008f);
+            sheet.transform.localPosition = new Vector3(-0.012f, 0.0285f + Theme.NumberOf("layout3d.paperTray.model.block.topDelta"), 0.008f);
             sheet.SetActive(false);
             b.sheet = sheet.transform;
             b.over = Make("Slip over", trayGo.transform).transform;
             b.over.localPosition = new Vector3(0, 0.10f, 0);
-            b.over.rotation = Quaternion.Euler(77.39f, -4f, 4.58f);
+            b.over.rotation = trayGo.transform.rotation * Quaternion.Euler(77.39f, 0f, 4.58f);
             var lightGo = Make("Slip target light", trayGo.transform);
             lightGo.transform.localPosition = new Vector3(0, 0.11f, -0.02f);
             b.light = lightGo.AddComponent<Light>();
@@ -246,7 +248,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(0.67f * 1080f, px, 0.01f * 0.67f * 1080f, "fişin ekrandaki yüksekliği");
 
             float d = Vector3.Dot(pose.position - cam.transform.position, cam.transform.forward);
-            Assert.AreEqual(0.225f / (0.67f * 2 * Mathf.Tan(21f * Mathf.Deg2Rad)), d, 1e-4f, "K6'da uzaklık ≈ 0,4374 m");
+            // Ek 4 · E3 7a: K6'nın fovV'si tokendan (43,91; 1.4'te 42 → 0,4374 m)
+            Assert.AreEqual(0.225f / (0.67f * 2 * Mathf.Tan(Token("cameras.K6.fovV") * 0.5f * Mathf.Deg2Rad)), d, 1e-4f, "K6'da uzaklık (fovV tokendan)");
             Assert.Greater(Vector3.Dot(pose.rotation * Vector3.back, cam.transform.position - pose.position), 0, "yüz (−z) kameraya bakar");
             Assert.Less(Vector3.Angle(pose.rotation * Vector3.forward, cam.transform.forward), 0.1f, "x eğimi 0° (D5; acos kayan nokta payı)");
             Assert.AreEqual(-1.1f, Vector3.SignedAngle(cam.transform.up, pose.rotation * Vector3.up, cam.transform.forward), 0.01f, "düzlem içi −1,1°");
@@ -291,8 +294,10 @@ namespace Corrigible.Desk.Tests
             float half = Token("shiftClose.slip.sizeMm[1]") * 0.0005f;
             Assert.AreEqual(0.1125f, half, 1e-6f);
             float bottom = local.y - half * top.y, upper = local.y + half * top.y;
-            Assert.Less(bottom, 0.105f, "alt kenar silindirin ve kart tutucunun arkasında (K1'den görünmez)");
-            Assert.Greater(upper, 0.30f, "fiş teleks kâğıdı gibi silindirin ~17 cm üstüne çıkar");
+            // Ek 4 · E2 3c: silindir (ve kâğıt yolu) model ölçeğiyle layout3d.teleprinter.paperShift kadar kaydı
+            float dy = Token("layout3d.teleprinter.paperShift[1]");
+            Assert.Less(bottom, 0.105f + dy, "alt kenar silindirin ve kart tutucunun arkasında (K1'den görünmez)");
+            Assert.Greater(upper, 0.30f + dy, "fiş teleks kâğıdı gibi silindirin ~17 cm üstüne çıkar");
 
             var stat = ShiftReceiptPaper.TonguePose(b.exit, offset, Vector3.zero);
             Assert.Less(Vector3.Distance(stat.position, tongue.position), 1e-6f, "serileşmiş varsayılan = token");
@@ -329,7 +334,8 @@ namespace Corrigible.Desk.Tests
             var up = Quaternion.Euler(Theme.Vector("shiftClose.slip.typewriterLocalEuler")) * Vector3.up;
             var from = b.printerRoot.InverseTransformPoint(b.paper.FeedFrom);
             Assert.Less(Vector3.Distance(exitLocal - up * 0.24f, from), 0.0005f, "çıkış çapasının 240 mm altında (SlipStart + 40 mm)");
-            Assert.Less(from.y + Token("shiftClose.slip.sizeMm[1]") * 0.0005f * up.y, 0.146f, "başta fişin üst kenarı yazım çizgisinin altında (görünmez)");
+            // Ek 4 · E2 3c: yazım çizgisi (1.4'te y 0,146) silindirle birlikte layout3d.teleprinter.paperShift kadar kaydı
+            Assert.Less(from.y + Token("shiftClose.slip.sizeMm[1]") * 0.0005f * up.y, 0.146f + Token("layout3d.teleprinter.paperShift[1]"), "başta fişin üst kenarı yazım çizgisinin altında (görünmez)");
             Assert.AreEqual(0.26f, b.paper.FeedPathM, 0.0005f, "yol 260 mm");
 
             RaiseLeverArrived(b.shiftSwitch, true);

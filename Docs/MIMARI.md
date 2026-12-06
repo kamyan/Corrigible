@@ -4,7 +4,7 @@
 
 | Sorumluluk | Güncel kaynak |
 |---|---|
-| Emir, pafta ve yeniden oynatma | `Simulation.Facility` emri açar, `FacilityMaps` ve `FacilityRoom` deterministik kurulumu verir, `RaidChain` oda raporlarını uygular. `AdvanceRaidRoom` her oynanan odanın raporunu kaydeder. `Replay.Restore` komutları yeniden yürütür. Dosya sürümü 21, üretilmiş harita g5, tesis izi saha kapalı f8 / açık f9. |
+| Emir, pafta ve yeniden oynatma | `Simulation.Facility` emri açar, `FacilityMaps` ve `FacilityRoom` deterministik kurulumu verir, `RaidChain` oda raporlarını uygular. `AdvanceRaidRoom` her oynanan odanın raporunu kaydeder. `Replay.Restore` komutları yeniden yürütür. Dosya sürümü 24, üretilmiş harita g5, tesis izi saha açık f15 / kapalı f8s15 (`FacilityMaps.GeneratorVersion` 15). |
 | Tahta | `Baskin.Actions/Gear/Counters/Conditions/Signatures/Infiltrators` hamle, araç, önlem, şart, niyet ve saha dönüşünü çözer. `FacilityMarks` kanat izlerini, `FacilityTitles` kişilerin iş ve unvanını tutar. |
 | Sığınak ve savunma | `FacilityGear` tarif ve takım kazanımlarını, `FacilityCounters` öğrenme ve cevapları tanımlar. `Simulation.Siege` kuşatma kararı, `Baskin.Defense` dalga ve röle içindir. |
 | Görünüm | Görev fişi ve bina planı emir öncesini, `LiveRaidDataSource` ve `RaidDataSource` aktif paftayı tahtaya aktarır. `SiginakTutorial` mevcut adımı `PlanningTutorialFlow.BodyText` ile çevirir. Notun açılması komut üretmez. |
@@ -20,8 +20,13 @@ Corrigible/                          (Unity proje kökü, git deposu)
 ├─ Docs/                             bu belgeler; UI_Siginak (oda tasarımı, ilk tur), UI_Siginak_Rev2 (Revizyon 2: önceki tur eşlemesi,
 │                                    S1–S9 panoları, görüntü seti), UI_Siginak_Rev3 (Revizyon 3 + ek 11-05: model paketi,
 │                                    token 1.3, IMPLEMENTATION_MAP: güncel eşleme), UI_Sade ve UI_C (masa/baskın arayüzü
-│                                    kökenleri), SonSalter_Baskin_Paketi (baskın görsel referansı)
+│                                    kökenleri), SonSalter_Baskin_Paketi (baskın görsel referansı), UI_Rev6 (Claude Design
+│                                    brifleri ve Rev6 raporları; uygulama_ek4/: Ek 4 paketi, Unity kareleri, aşama raporları)
 ├─ Tools/unity-helpers.sh            Unity CLI kısayolları
+├─ Tools/ek4/, ek4-python,           Ek 4 ölçümü: menu_glb.py (menü GLB'lerinden doku ve malzeme tablosu), hover_golge.py,
+│  ek4_karsilastir.sh                fark_haritasi.py, yazi_olc.py (paketteki aracın düzeltilmiş kopyası); E2: k1_yerlesim.py,
+│                                    k1_yazi.py, m3_maske.py, tus_simge.py, plaka_golge.py; Python Tools/.venv'den (git dışı),
+│                                    ek4_karsilastir.sh kare karşılaştırması
 ├─ Tools/Audio/                      yer tutucu ses üreticileri: raid_site_audio.py (9 yatak, 22 olay sesi), cabinet_audio.py (dolap, menü),
 │                                    rev3_placeholder_audio.py (Revizyon 3'ün 42 ipucu)
 └─ Assets/Corrigible/
@@ -38,14 +43,17 @@ Corrigible/                          (Unity proje kökü, git deposu)
    │  │                              menü sahnesi, SimDesk*, baskın veri kaynağı)
    │  ├─ Scripts/Editor/             varlık hattı (Import/), oda araçları (Siginak/), bina kiti araçları (Raid/),
    │  │                              Revizyon 3 model hattı (Rev3/)
-   │  ├─ Scenes/Giris.unity          menü sahnesi: sığınağın kapısının dışı (build listesinde ilk)
+   │  ├─ Scenes/Giris.unity          menü sahnesi: kapısız sahanlık (Rev6 Aşama 2; build listesinde ilk)
    │  ├─ Scenes/DeskGame.unity       oyunun sahnesi (build listesinde ikinci)
    │  ├─ Prefabs/                    Siginak/ (SettingsCabinet: ayarlar dolabı),
-   │  │                              Sade/Raid/ (baskın HUD, kart, panel, etiket prefab'ları), Rev3/<aile>/ (198 model)
+   │  │                              Sade/Raid/ (baskın HUD, kart, panel, etiket prefab'ları), Rev3/<aile>/ (198 model),
+   │  │                              Rev6Ek4/Menu/ (menü GLB'lerinin varyantları)
    │  ├─ Resources/                  temalar (DeskTheme, SadeTheme, RaidTheme, SiginakTheme), DeskSprites, fontlar
    │  ├─ Data/                       tema kaynakları (tokens_*.json), harita ekip noktaları, stil sayfası
    │  ├─ Art/, Fonts/                sprite'lar, atlaslar, dokular, modeller, malzemeler (Rev3/: OBJ kopyaları ve
-   │  │                              malzeme kitaplığı); font dosyaları ve lisansları
+   │  │                              malzeme kitaplığı; Rev6/Ek4/: Rev6Son, çerezler, ortam haritası, menü GLB'leri, malzeme
+   │  │                              ve dokuları, Oda/: odanın e2_* malzeme kopyaları, mesh'leri, pano çerezi); font dosyaları
+   │  │                              ve lisansları
    │  └─ Tests/EditMode/             asmdef Corrigible.Desk.Tests
    ├─ Scenes/Baskin.unity            taktik baskın; DeskGame'in üstüne eklemeli yüklenir
    ├─ Prefabs/Raid/                  3B baskın parçaları (karo, duvar, kanal, dolaplar, olay nesneleri, birimler; Kits/ gedik molozları)
@@ -65,13 +73,13 @@ Corrigible/                          (Unity proje kökü, git deposu)
 |---|---|---|
 | `Corrigible.Core` | — | `noEngineReferences: true`. Deterministik simülasyon, veri, kayıt, taktik motor, `Loc` |
 | `Corrigible.Game` | Core, Input System, UI, TMP | GameController, ses, dil seçimi, 3B baskın tahtası ve RaidLauncher |
-| `Corrigible.Desk` | Core (yalnız `Loc` ve veri tipleri), UI, TMP, Input System | Oda ve ekran kâğıtları; oyun kuralı görmez |
+| `Corrigible.Desk` | Core (yalnız `Loc` ve veri tipleri), UI, TMP, Input System, URP ve Core RP Runtime | Oda ve ekran kâğıtları; oyun kuralı görmez. URP başvurusu Ek 4'ün `Rev6SonFeature`'ı (Full Screen Pass alt sınıfı) için |
 | `Corrigible.Desk.Bridge` | Core, Game, Desk, UI, TMP, Input System | Oyunu odaya bağlar; Game'den Bridge'e ters bağımlılık yok |
 | `Corrigible.Steam` | Game, com.rlabrecque.steamworks.net | `defineConstraints: STEAMWORKS_NET`; paket kurulunca derlenir |
 | `Corrigible.Editor` | Core, Game, UI, TMP, URP | Editör araçları |
 | `Corrigible.Desk.Editor` | Core, Desk, Bridge, Game, Editor, URP | Varlık hattı, oda yakalama ve denetim araçları |
 | `Corrigible.Tests.EditMode` | Core, Game, Editor | Simülasyon, taktik motor, sığınak, lokalizasyon testleri |
-| `Corrigible.Desk.Tests` | Core, Desk, Desk.Editor, Bridge, Game | Sahne bağlantıları, oda, raporlar, baskın sunumu testleri |
+| `Corrigible.Desk.Tests` | Core, Desk, Desk.Editor, Editor, Bridge, Game, URP | Sahne bağlantıları, oda, raporlar, baskın sunumu testleri; `Editor` başvurusu kare çekicinin testi için (Ek 4 · E1) |
 
 ## Katmanlar
 
@@ -92,7 +100,7 @@ Corrigible/                          (Unity proje kökü, git deposu)
 ```
 
 - **`Simulation`** (`Core/Simulation.cs` + partial'lar): bütün kurallar. `NewGame(seed, balance)`, `Step()` (bir vardiya),
-  komutlar (`StartLiberationRaid`, `ResolveRaid`, `SelectLiberationRegion`, `AssignResident`, `TrainResident`,
+  komutlar (`StartLiberationRaid`, `ResolveRaid`, `SelectLiberationRegion`, `AssignResident`, `DevelopResident`,
   `EquipResident`, `ScrapEquipment`, `QueueProduction`, `ReserveProductionMaterial`, `CancelProduction`, `PrintShift`, `FileShift`,
   `ChooseCandidate`, `PassCandidates`, `DecideShelterEvent`, `PullLastSwitch`),
   denetimler (`LiberationRaidCheck`, `PlanningRaidCheck`, `BoardPlanCheck`, `CandidateChoiceCheck`, `CandidatePassCheck`, olay ve
@@ -102,7 +110,7 @@ Corrigible/                          (Unity proje kökü, git deposu)
   `ReviewResident`, `RestrictResident`, `DismissResident`) ve okuyucuları KOS aşama 7'de silindi.
   Komutlar `RunCommand` üstünden geçer: `ActResult { Ok, Msg }` döner, fon değişimini `TransactionLedger`'a, komutu kayda
   yazar. Dosyalar: `CampaignLiberation.cs` (bölge/sektör ve baskın), `Simulation.PlanningBoard.cs` (kart komutları,
-  üretim, eğitim, devir), `Simulation.PlanningRaid.cs` (gerçek kişiden kadro ve kişiye dönüş),
+  üretim, karakter geliştirme, devir), `Simulation.PlanningRaid.cs` (gerçek kişiden kadro ve kişiye dönüş),
   `Simulation.CommunityAdmissions.cs` (kurucu dosyaları, kapı aralığı, grubun süre aşımı), `Simulation.CandidateGroups.cs` (aday
   grubu, seçim, geri çevirme, yollama), `Simulation.ShelterEvents.cs` (olaylar, sızma zinciri, tecrit, kısıt), `Simulation.Endings.cs`
   (ifşa, `dusus`, `terk`, son şalter, zafer tonu), veri ve durum dosyaları `CommunityAdmissionState.cs` (aday, kişi dosyası,
@@ -113,7 +121,7 @@ Corrigible/                          (Unity proje kökü, git deposu)
 - **`WorldState`** (`Core/WorldState.cs`): oyunun tüm durumu (gün, fon, ekipler, süren baskın, baskın günlüğü, harekât ve
   sığınak, kapı (`DoorState`: bekleyen ziyaretçi, sıradaki vuruş, bayraklar, zincirler, ziyaretler), işgal geçmişi, kırılma
   anları, son). `Shelter.Plan` (`PlanningBoardState`) isimli sakinler, tek sahipli eşya, tür bazlı stok, üretim emri,
-  ikmal hammadde ilerlemesi, plan kilidi ve fiş kimliğini taşır; `Simulation.Board` burayı okur. `Board.Admission` kapıdaki aday grubu,
+  plan kilidi ve fiş kimliğini taşır; `Simulation.Board` burayı okur. `Board.Admission` kapıdaki aday grubu,
   geri çevrilenler, kalıcı kişi dosyası, gizli kimlik ve izleri tutar; `Board.ShelterEvents` açık olayı, sırayı ve günlüğü. Görünümler doğrudan yazmaz. `S.Raid` varken veya kartlı
   oyunda etkin fiş dosyalanmıyorken `Step` çalışmaz.
 - **`Baskin`** (`Core/Baskin.cs`): 8×8 taktik savaş motoru, kendi RNG'si (`BState.Rs`), Unity yok. `Create(RaidParams)` →
@@ -302,18 +310,19 @@ Corrigible/                          (Unity proje kökü, git deposu)
   yayındaysa kayıt sürümü artar (şimdi **5**. Ayrı `KARI` akışındaki açılış karıştırması ve karargâh alan eşikleri g3/g4'ten
   gelir. g5'te yer adları ve ortak imza için komşuluk takasları kalktı). Görsel döküm `Tools/HaritaDokumu/dokum.sh`. Anahtar `Settings/BalanceConfig.asset`'te **1** (oyun
   üretilmiş haritayla açılır); C# varsayılanı 0 kalır (dünya haritası; eski testler ve geri dönüş yolu).
-- `GameRecord` (`Core/GameRecord.cs`): `version` (**21**; 16 aday grubu ve olaylar, 17 ifşa ve sonlar, 18 üretilmiş harita,
-  19 tesis oda zinciri, 20 g5 harita, 21 tek kip: tek tahta kaldırıldı, tesis izi hep f8/f9), `seed`, `balance`, `commands[]`, `day`, `map` (haritanın parmak izi: `m0-…` dünya, `m1-…` üretilmiş;
+- `GameRecord` (`Core/GameRecord.cs`): `version` (**24**; 16 aday grubu ve olaylar, 17 ifşa ve sonlar, 18 üretilmiş harita,
+  19 tesis oda zinciri, 20 g5 harita, 21 tek kip: tek tahta kaldırıldı, 22 görevde iyileşme, 23 Mars finali, 24 bakım ve ikmal
+  kalktı, ölü eğitim yolu silindi, karakter geliştirme `board_develop`), `seed`, `balance`, `commands[]`, `day`, `map` (haritanın parmak izi: `m0-…` dünya, `m1-…` üretilmiş;
   `Replay.MapMatches` yükleme süzgeci ve `SaveStore.Write`'ta `.map.backup` arşivi, `Replay.Restore` uyuşmazsa hata verir,
   izsiz geçici kayıtları denetlemez ve izlerini doldurur; `GameController.ContinueSaved` başarısız komut sayısını loglar),
-  `facility` (saha alt bayrağına göre `f8` veya `f9`; kayıt 21'den beri hiç boş değil, boş izli kayıt `MapMatches`'ten geçmez).
+  `facility` (`FacilityMaps.FingerprintFor`: saha açıkken `f<GeneratorVersion>`, kapalıyken `f8s<GeneratorVersion>`, bugün f15 / f8s15; kayıt 21'den beri hiç boş değil, boş izli kayıt `MapMatches`'ten geçmez).
   `MapMatches` iki izi de sınar. f2–f6 tesis kurallarını, f7 imza makinelerini ve Katar/Yalpa pafta adlarını, f8 unvan işlerini, f9 sahadaki sızmacının sonucunu izler.
   g5 üretilmiş harita sonucu tesis kipinden bağımsız değiştiği için kayıt süzgeci tüm sürüm 19 dosyalarını reddeder; sürüm 20
   dosyaları tek tahtanın sonucunu taşıyabildiği için reddedilir (`SaveStoreTests.Load_RejectsVersion20`).
   `SavedCommand { day, kind, a, b }`. Harekât komutları `liberation_region`, `liberation_raid`, `raid_room` (tesis
   baskınında biten oda, a = `RoomReport.Encode()`), `raidres`, `server_reward` (tesis, aşama 8: a ödülü bekleyen bölge, b
   `tarif` ya da `kazanim`), `siege_defend` ve `siege_yield` (tesis, aşama 11: kuşatmanın karar vardiyasında savun ya da bırak; argümansız);
-  pano komutları `board_assign`, `board_train`, `board_equip`, `board_queue`, `board_reserve`, `board_cancel`,
+  pano komutları `board_assign`, `board_develop` (a kişi, b `har`/`can`; kayıt 24), `board_equip`, `board_queue`, `board_reserve`, `board_cancel`,
   `board_print`, `board_file`, `board_scrap`; kapı, olay ve son komutları `candidate_choose` (a aday, b yollanacak kişi),
   `candidate_pass`, `event_decide` (a seçenek), `last_switch`. `shelter_upgrade`, `shelter_assign`, `door_answer` eski yol için
   korunur. Eski kabulün beş türü (`inspectApplicant`, `decideApplicant`, `reviewResident`, `restrictResident`, `dismissResident`)
@@ -334,7 +343,7 @@ Corrigible/                          (Unity proje kökü, git deposu)
 - `GameController.Save()` → `SaveStore.Write` → `persistentDataPath/liberation_savegame.json` (JsonUtility); her
   başarılı komutta, kapanışta ve uygulama kapanırken. Dosya önce `.writing` olarak yazılıp atomik değiştirilir. Farklı
   sürümdeki eski dosya üzerine ilk yazmada `.v<eski sürüm>.backup` kopyası tutulur; bu, sürüm göçü değildir.
-  Sürümü 22 olmayan dosya (22: görevde iyileşme) `SaveStore.Load`'da yüklenmez (`rec.version != GameRecord.CurrentVersion`); eski harekât yeni
+  Sürümü 24 olmayan dosya (24: bakım ve ikmal kalktı, karakter geliştirme) `SaveStore.Load`'da yüklenmez (`rec.version != GameRecord.CurrentVersion`); eski harekât yeni
   sürümde devam etmez. Kayda girmeyen oda durumu (`SiginakDeskStore`, `liberation_desk.json`)
   tohum eşleşmezse yok sayılır.
 - Editörde `SessionState["Corrigible.TestStorage"]` doluysa `SaveStore.StorageDirectory` ve `SiginakDeskStore` ayrı
@@ -352,19 +361,21 @@ Game                     GameController (BalanceConfig), RaidLauncher
 Audio                    AudioDirector (SoundBank)
 CommandPost3D            CommandPostDesk (kamera girdisi kapısı); Main Camera + SiginakCameraRig
 SiginakRaidLink          baskın sahnesi yüklüyken odayı gizler, CRT geçişini RaidLauncher'a verir
-SiginakRoom              oda: masa (sayaçlar, anahtar rayı, şalter, teleks daktilosu, evrak tepsisi, Desk/MapMount altında kâğıt
+SiginakRoom              oda: masa (sayaçlar ve plakaları, anahtar rayı, şalter, teleks daktilosu, evrak tepsisi, Desk/MapMount altında kâğıt
                          harita SadeMapCanvas), vardiya şalteri (basma düğmesi; devir fişi teleks daktilosundan çıkar) ve mevcut EVRAK kutusu; Planning board (daha küçük ayaklı pano,
                          kişi kartları, görev alanları, ayrı depo ve üretim alanı),
                          CRT, duvar; sağ duvarda Bunker door
                          (DoorProp, DeskTarget; SM_Door = kasa, Leaf = menteşe pivotu (LeafMesh, Wheel, PeepCover, ColdGlass),
-                         kanat odaya açılır; ziyaretçi çentiği; yanda IntercomBox) ve ardında Corridor (merdiven boşluğu, iki lamba, Visitors:
+                         kanat koridora açılır (Rev6 A3, layout3d.door.swingOut); ziyaretçi çentiği; yanda IntercomBox) ve ardında Corridor (merdiven boşluğu, iki lamba, Visitors:
                          VisitorSilhouette); Admission station (AdmissionStation: kabul tezgâhı, panel, tezgâh lambası,
-                         damga rafı (KABUL, GERİ ÇEVİR), Aday grubu (CandidateGroupView: üç kart, grup fişi)),
-                         Admission controller (SiginakAdmission); Poses/K8 (kapı pozu), K8A, K8R (K8G emekli çapa);
+                         iki yuvalı damga rafı StampRack2 (KABUL, GERİ ÇEVİR), Aday grubu (CandidateGroupView: üç kart, grup fişi)),
+                         Admission controller (SiginakAdmission); kapı ile tezgâh arasında Belge çekmecesi (PassDrawer, DocDrawer6
+                         örneği; tavanda drawerSpot); Poses/K8 (kapı pozu), K8A, K8R, K8D (K8G emekli çapa);
                          arka duvarın sağında, CRT'nin üstünde Settings cabinet (SettingsCabinet prefab'ı; K9 çapası içinde) ve Cabinet controller
                          (SiginakCabinet);
-                         SiginakHud (Overlay 45: karartma, kenar satırı, görev fişi, ATLA plakası, vardiya raporu,
-                         operasyon raporu, emir belgesi, kapı kâğıdı, teleks şeridi, üzerine gelme etiketi)
+                         SiginakHud (Overlay 45: karartma, görev fişi, paftalar, kadro raporu, ATLA plakası, vardiya raporu,
+                         operasyon raporu, emir belgesi, kapı kâğıdı, Held slip (elde devir fişi), Evrak drop frame, Aday okuma
+                         kartı (ekran kartı), Telex strip (kalıcı teleks şeridi), üzerine gelme etiketi; Rev6 A3'te kenar satırı kalktı)
 Planning closing fade   Overlay; fiziksel devir kâğıdı mevcut EVRAK kutusuna girince kararıp açılır
 SiginakCrtOverlay        Overlay 60, CRT'ye dalış geçişi
 ```
@@ -377,6 +388,8 @@ SiginakCrtOverlay        Overlay 60, CRT'ye dalış geçişi
     `DoorWheel_SM`; köşeler SM_Door koordinatında): kasa `SM_Door_LOD0`'da kalır (LODGroup kapalı, LOD1–4 kapalı), kanat ve çark
     `Bunker door/Leaf` pivotunun altında. Pivot menteşe ekseninde (SM_Door yereli −0,1265; y; −0,540) ve yerel y'si aşağı bakar:
     `DoorProp`'un +95°'si kanadı odaya açar. Yeni kapıda gözetleme deliği yok; `Leaf/PeepCover` görünmeyen bir Transform.
+    Rev6 Aşama 3: kanat koridora açılır. `DoorProp` dış menteşeyi (`outHinge`, `outSign`) tutar ve kanadı `LeafPose` ile yazar;
+    menteşe yazılmamışsa ya da `layout3d.door.swingOut` 0 ise eski içe açılış. İnterkom kapının öbür yanında (`layout3d.door.intercom`).
   - Monitörün ekranı eski `Crt` modelinin `Screen` parçası (tüp + `Display` tuvali + `ScreenLight`), TV'nin tüp çukurunda
     (`CRT/Body/Screen`); `Body` yalnız taşıyıcı. Telsizde ayrı ibre/düğme yok: `CrtInstruments.dial/needle/tune` boş, `DialLight`
     `Radio` kökünde. KOS aşama 8'den beri `SM_Radio`'nun LOD0–4 renderer'ları ahize kordonu çıkarılmış türev mesh'leri çizer
@@ -389,7 +402,12 @@ SiginakCrtOverlay        Overlay 60, CRT'ye dalış geçişi
   - Ayarlar dolabı `SM_PowerBox1` (odada ve menüde aynı): `SceneMeshes/PowerBox/PowerBox1*`
     gövde/kapak/kilit; kapak `<model>/Body/Leaf`, kilit `Leaf/Latch`, gövde iç içe Rev3 modelinin altında (hover kaldırma).
     `Interior` 0,70 ölçekli, `Camera anchor` aynı afinle yaklaşır. Menüde (`Giris`) `SettingsCabinetMenu` prefab örneği aynı sahne
-    override'larıyla çevrildi (prefab'lar Rev3 dolabını göstermeye devam eder); MENÜYE DÖN yok, kör kapak kalır.
+    override'larıyla çevrildi (prefab'lar Rev3 dolabını göstermeye devam eder); MENÜYE DÖN yok, kör kapak ve altında YALNIZ OYUNDA.
+    Rev6 Aşama 2 (iki prefab birlikte, S2/S3/S7): kapak −118°, kanal sayaçları yok, kanal ve SES lambaları yeşil (CabLamp swap
+    `readyLampOff` ↔ `readyLamp`), SES döner düğme (`CabinetToggle.rotary`, KAPALI/AÇIK "switch" bağlamıyla çevrilir), düzen
+    rmenu2.js'in sütunlarıyla, CabPlate punto 0,205 (M1'den em ≥ 16 px; plaka yazıya göre genişler, yazı gerilmez), iç levha
+    galvaniz (`cabPanel`). Kapağın iç yüzü (sahnede `PowerBox door/Kapak iç yüzü`): lamba ve gösterge arkaları, kablolar, cep ve
+    AYAR KARTI (DeskLocText). Sağ tık (sürüklemesiz) kapağı kapatır.
   - Teleks daktilosu (kullanıcının modeli `Assets/Typewriter/Prefabs/Typewriter_FBX_Unity`, `Desk/Teleprinter` altında, çarpıştırıcısız;
     eski Rev3 `Telex` örneği silindi): kâğıt `TelexPaper` silindirden çıkar (kök 13° döndürülüp silindire oturtuldu, türev mesh
     `SceneMeshes/Telex/TypewriterTelexPaper_SM` yalnız ön kâğıt, alt kenarı silindirin altında), rulo `Paper roll`
@@ -397,10 +415,8 @@ SiginakCrtOverlay        Overlay 60, CRT'ye dalış geçişi
     `Telex plate` (`TelexPlate_SM` + `TXT_Plate` "TELEKS") kapakta. Kökteki DeskTarget kutusu gövdeyle sınırlı, kâğıdın kendi
     `Paper target`'ı var. Devir fişinin çıkış çapaları `Teleprinter/Slip feed/SlipStart, SlipExit` (token
     `shiftClose.slip.typewriterLocal*`); şalterin fiş ağzı (`SlipMouth`) odadan kalktı.
-  - Menü kapısı (`Giris/Entrance/Bunker door`) odadaki kapının aynısı ve aynı dünya pozunda (iki sahne aynı koordinatları paylaşır):
-    `SM_Door` (LOD0 = `DoorFrame_SM`), `Leaf/LeafMesh`, `Leaf/Wheel/WheelMesh` (çark mesh'i iki yüzdeki çarkı tek milde taşır), kanat
-    odaya açılır. Koridor yüzünde `Leaf/TXT_StencilOuter` ("SIĞINAK 07 · KYGA"). Eski Rev3 `DoorFrame`/`DoorLeaf`/`OuterWheel`/`PeepRing`
-    hiçbir sahnede yok (manifest hattında duruyorlar).
+  - Menüde kapı yok (Rev6 Aşama 2); eski menü kapısı, zil, interkom ve son şalter örneği Giris'ten kalktı. Eski Rev3 `DoorFrame`/`DoorLeaf`/`OuterWheel`/`PeepRing`,
+    `DoorBell`, `OuterIntercom`, `LandingLamp`, `Stairs` ve `CardRack` prefab'ları hiçbir sahnede yok (manifest hattında duruyorlar).
 - Oda, yerleşim ve bileşen bağlantıları sahnede serileştirilir; kalıcı kurucu yoktur (son kurucu `eed2824`'te). Tasarım
   eşlemesi ve değişiklik günlüğü: `Docs/UI_Siginak_Rev3/IMPLEMENTATION_MAP.md` (Revizyon 3, güncel); önceki turlar
   `Docs/UI_Siginak_Rev2/IMPLEMENTATION_MAP.md` ve `Docs/UI_Siginak/IMPLEMENTATION_MAP.md` (ilk tur, poz/kamera ayrıntısı).
@@ -408,23 +424,239 @@ SiginakCrtOverlay        Overlay 60, CRT'ye dalış geçişi
   `AutomaticProduction` yalnız yeni komutla açılır; eski geçmişte false kalıp eski emir sonuçlarını korur. `ProductionInputs`
   serbest stok hesabına dahildir. Kapanışta uygun tarif/üretici/yer varsa tek kez ödenip tek ürün depoya eklenir. Sunum
   `ProductionMaterials` kartlarıyla yalnız bu durumu gösterir. Eğitim işaretleri sahnede serileştirilmiş kalem halkalarıdır.
+- **Teleks şeridi, sayaç plakaları, İFŞA penceresi, rehber işaretçisi (Rev6 Aşama 3; `Docs/UI_Rev6/rapor/asama3.md`):**
+  - **Alt teleks şeridi** (`SiginakHud/Telex strip`, `TelexStrip`): bütün pozlarda kalıcı 960 × 44 kâğıt şerit, alt ortaya çapalı (y 15),
+    iki uçta üçer delik (adım 12; `space.telexStrip`). Son satırı gösterir: kod (CP 700 19 #6E665A), tür etiketi (`colors.telexKind.*`),
+    durum ve ileti. Yeni satır `motion.telexStripInS` (0,15 s) aşağıdan kayar, art arda gelenler en az `motion.telexStripMinHoldS` (1,2 s)
+    kalır. Kuyruk ve gizlenme yok; `TelexFeed` her satırı şeride verir (eski "yalnız kâğıt okunmuyorken" koşulu kalktı). `Restore(line)`
+    kayıttan devamda son satırı animasyonsuz koyar, `Settle()` kare çekimi içindir. Şerit yalnız oda ışığıyla kararır
+    (`TelexStrip.RoomLight`, 0–1; `OpeningSequence` yazar, şeridin `shade` örtüsü 1 − ışık); modal karartmalar (OP, FIN, aday ekran kartı)
+    şeridin üstünde biter (alt 59 px açık).
+  - **Tür etiketi (S27):** `TelexTag` { None, Devir, Belge, Karar, Kapi, Olay, Rapor, Harekat } ve `TelexLine.ai`; `TelexFeed.Post(...,
+    tag, ai)`. Çizim: `kod · ETİKET · DURUM · ileti`; durum etiketle aynıysa yinelenmez; `ai` satırında etiket yerine kırmızı durum metni
+    (`status.threat`). Kırmızı yalnız YZ ve tehdit: "Failed → kırmızı" kuralı kalktı (YAPILAMADI artık kırmızı değil); `TelexKind`
+    korunur (`ShiftReportBuilder` Failed'ı süzer). Kâğıda etiket basılmaz. Yan dosya `SiginakDeskStore`'daki eski satır None/false açılır.
+    Damga renkleri (S22): KUŞATMA `stamp.siege`, BASKINA HAZIR `stamp.ready` yeşil, DURDU `stamp.stopped` amber.
+  - **Üst kenar satırı (S26):** `EdgeLine` ve `SiginakHud/Edge line` silindi; `SiginakDesk`'in şerit kolları ve "VARDİYA {0:000} · FON …"
+    dizgisi kalktı (`CounterBank.Face` durur).
+  - **Sayaç plakaları:** `CounterPlate` (`Runtime/Siginak`, prefab `Prefabs/Rev3/desk/CounterPlate.prefab`; `CounterBank.Plate(slot)`,
+    `ConfigurePlates`): sayaç rafının önünde, K1 kamerasına dik krem emaye plaka; kök dünya tuvali, bir birim K1'de bir piksel. Yükseklik
+    26 px (`space.counterPlate.hPx`), yazı CP 700 16 (`type.counterPlateLabel`), genişlik sütun (124 px) ya da yazı + iç pay (TR 13, EN 8)
+    hangisi büyükse; yazı sığmazsa plaka genişler, punto küçülmez. Komşular çakışırsa `CounterBank.LateUpdate` → `CounterPlate.Spread`
+    en az 6 px açar (EN RAW MATERIALS / FREE REGIONS). Işıksız; renkler yerindeki ışık çarpanı (0,85) × `TelexStrip.RoomLight` ile.
+    Yazının kaynağı nesnedeki `DeskLocText`. (Ek 4 · E2'de değişti: sabit genişlik, EN 40 px, yayıcı yok, PostWorld; aşağıda.)
+  - **İFŞA penceresi (S72):** `ExposurePanel.windowTop/windowBottom` (3B TMP, CP Bold, ışıksız kırmızı `exposure.window.ink`; koyu cam
+    `Exposure window.mat`), `ShowWindow(top, bottom)` yalnız değişeni yazar. Metni `SiginakDesk` `ShelterEventSnapshotBuilder.ExposureWindow(sim)`
+    ile yazar (salt okuma; öncelik: konum çözüldü → Mars finali → "İFŞA e/eşik"). Pano 0,58 × 0,226 m (`layout3d.exposureBoard.size`),
+    KONUM lambası ve plakası camın sağındaki sütunda; ölçüler `exposure.window.*`. (Ek 4 · E2'de pano İFŞA kutusu oldu; aşağıda.)
+  - **Rehber işaretçisi:** `TutorialPointerView` hedefin ekran dikdörtgenine dört sarı köşe parantezi çizer (`guide.marker` #F5D646,
+    6 px, 1 Hz, opaklık %70 → 100) ve aralarında ince soluk çerçeve; tıklamayı yutmaz. (Ek 4 · E2'de masa kipi değişti; aşağıda.)
+  - **Harita adları (S33):** `space.mapGen.labelSize` 48/45/42 (`GeneratedMapLayout.Metrics.FontTiers`); adın yatay em'i K1'de ≥ 14 px
+    (`space.mapGen.labelMinScreenPxK1`; ölçü `Rev6MapLabelK1Tests`).
+  - **Görev fişi, paftalar, kadro raporu (3.10, 3.11):** `OperationSlip` 600 × 944 sabit kâğıt (`space.slipW/slipH`; bilgi fişi içerik
+    boyunda), sektör satırları başlıktaki 01/02/03 kutularına indi (`SectorBox`: ✓ alındı, ▶ sırada sarı zemin, kilit, ✕ yeniden işgal;
+    kuşatılan kanat `stamp.siege` çerçeveli), `Overflowing` testlere söyler. Paftaların yeri `FacilityPlanBandLayout.Solve` (statik, saf):
+    fişin karşı tarafında alt köşe; düz diziliş sığmazsa (dar oran, kadro raporu açık) yelpaze, tek pafta sığmazsa gizli. Paftada lejant
+    (`PlanLegendEntry`, en çok 4; `FacilityPlanBuilder`), durum ("dinleme bekleniyor" / "plan biliniyor"), ölçek, A–H/1–8 kenar adları,
+    PLAN YOK damgası `space.planSheet.stampDeg` (+8°). Kadro raporu fişin üst iç köşesinde (`SquadReportSlip.Place`).
+- **Ek 4 · E2: oda kabuğu, K1 (1–2 Aralık 2026; rapor `Docs/UI_Rev6/uygulama_ek4/raporlar/E2/E2_rapor.md`):** oda Ek 4 paketinin §5.1
+  yerleşim tablosunda, K1 tasarım karesine kalibre. Yukarıdaki Rev6 Aşama 3 maddelerinden değişenler burada; çelişirse bu madde geçerli.
+  - **Görüntü hattı:** DeskGame `Main Camera`'da `allowMSAA` açık, AA None (MSAA 4× URP varlığından; E2 K1) ve renderer indeks 2:
+    `Assets/Settings/PC_Renderer_Oda.asset` (`PC_Renderer`'ın kopyası). `PC_RPAsset` listesi [PC_Renderer (varsayılan; baskın),
+    PC_Renderer_Menu (Giris), PC_Renderer_Oda (DeskGame)]; `Mobile_RPAsset`'te oda renderer'ı yok.
+  - **Post sonrası dünya katmanı `PostWorld` (kullanıcı katmanı 8):** yalnız `PC_Renderer_Oda` ayrı çizer: RenderObjects "Rev6 PostWorld"
+    (After Rendering Post Processing, Transparent, yalnız 8. katman, derinlik testi LessEqual, derinliğe yazmaz); opak ve saydam maskeler
+    8'i dışlar. Bu katmandaki nesne ton eşlemeden, bloom'dan ve vinyetten geçmez: tasarım parlak yüzeyleri son işlemden sonra boyadı,
+    ışıksız yüzey Neutral tavanında L\* ≈ 83'te kalıyordu. Önünden geçen opak nesne onu örter
+    (`ShiftClosePlayTests.Slip_Returning_InFrontOfCounterPlates_HidesThem`); bir şeyi "üstüne boyamak" gerekirse nesne derinlikte öne
+    alınır (sayaç plakaları rafın üst kenarının 14 mm önünde, `space.counterPlate.k1.plateZ` 1,490). Öbür renderer'lar bütün katmanları
+    normal geçişte çizer: Giris ve Baskin'de 8. katmanda nesne olmamalı (bekçi `Rev6Ek4RoomTests.PostWorld_LayerOnlyInRoomRenderer`).
+    Renk doğruluğu ±2 sRGB düzeyi (B10G11R11 ara tampon). `Rev6Son` aynı olayda, özellik listesinde önce.
+  - **Katmandakiler:** altı sayaç plakası (`CounterPlate`, prefab katman 8); masadaki devir fişinin yüz tuvali (kâğıt Image'ı #E4DCCC ve
+    yazılar; `SlipPostWorldPaper` daktilodayken kâğıdı çıkışın `belowExitMm` (30 mm) altında keser, token `shiftClose.slip.postWorld`);
+    EVRAK dik levhası (ışıksız saydam `e2_evrak_levha_pw`, kuyruk 2990 < yazının 3000'i). Işıksız yüzeyler oda ışığına iki yoldan uyar:
+    `CounterPlate` kendi boyar (`lightFactor` × `TelexStrip.RoomLight`); yeni `PostWorldRoomLight` (Runtime/Siginak) bağlı Graphic'lerin
+    rengini ve renderer'ların `_BaseColor`'ını `Clamp01(TelexStrip.RoomLight)` ile çarpar (renderer'da MaterialPropertyBlock, ışık tamken
+    blok kalkar, paylaşılan malzeme değişmez; Edit modunda çalışmaz). Sahnede iki örnek: fişin kâğıdı ve EVRAK levhası.
+  - **Sayaç plakaları (yukarıdakinin yerine):** sabit genişlik (`columnPx` = `space.counterPlate.k1.wPx`), kök pivotu üstte; TR 26 px tek
+    satır, EN 40 px ve sarar (`space.counterPlate.hEnPx`, `lineStepEnPx`, `padXEnPx`), aşağı uzar; `lightFactor` 0–1,2
+    (`colors.counterPlate.lightFactor`); gölge sabit, yumuşak 9 dilim `ui_soft_r4` (`Tools/ek4/plaka_golge.py`,
+    `space.counterPlate.shadow`); `CounterBank`'ın yayıcısı (`Spread`) kalktı. Yer ve ölçek K1 izdüşümünden (`space.counterPlate.k1`;
+    paketin kfix tablosu `k1.counterPlates`).
+  - **Teleks şeridi:** `TelexStrip.Format` kodu ve tür etiketini `<b>` ile kalın basar (CP-Regular SDF'in ağırlık tablosunda 700 →
+    CP-Bold SDF; sahte kalın yok), durum ve ileti ince (YZ/tehdit satırında durum kırmızı ve kalın); aralıklar
+    `space.telexStrip.gapCodePx`/`gapTagPx`. Yazının dinlenme yeri sahnedeki `Text` y'si (`RestTextY`; taban 1050 = şeridin üstü +
+    `space.telexStrip.baselinePx`); `Update` yalnız yeni satırın kayma payını ekler. Katmanlar: Fill (#EFE4BC), `Bottom line` (2 px opak
+    #D3C9A5), delikler, Text, Shade (oda ışığı örtüsü); Edge, Shadow ve Grain kapalı.
+  - **İFŞA kutusu (K29–K32; yukarıdaki pano ve KONUM sütununun yerine):** kök (0,3375; 1,0565; 2,27), 45 mm derin kutu. `ExposurePanel`'in
+    yeni alanları: `caps` (hücre başına kare amber kapak; sönük hücrede görünür, yanınca kalkar; mercekler `cells`), `count` ("n/6" sayı
+    penceresi, `ShowCount`; metni `ShelterEventSnapshotBuilder.ExposureCount(sim)`, salt okuma) ve `title` (İFŞA plakası; harf aralığı
+    dile göre `ApplyLanguage`, `layout3d.exposureBoard.inner.titlePlate.cs`/`csEn`). Alt yuva (`Frame/Window`) bugünkü metinleri gösterir
+    (`ExposureWindow`; S-E2-2 varsayılanı). KONUM lambası kutunun tepe kubbesi (`Frame/Tepe lambası/Kubbe`, glow onun çocuğu; mesh'ler
+    `Rev6Ek4RoomMeshes.BuildBeacon`); "KONUM" levhası kapalı.
+  - **KURTARILAN BÖLGELER:** `FreedRegionsBoard.Show(IReadOnlyList<RegionCardData> regions, bool animate)`: on iki yuvada bütün bölgeler
+    simülasyonun sırasıyla (yuvada fiş: `strip`, `stripName`), özgür olan damgalı büyük karta döner (raptiye yuvanın), kurşun kalem notu
+    gösterilmez. Veri `SiginakDesk.FreedBoardData(sim)` (salt okuma). Işığı `SiginakRoom/Freed board lamp` (`lights.freedBoardLamp`;
+    PoseLighting'de yalnız K1'de açık; çerezli, gölgesiz, panonun sağ-alt-önünde görünmez dolgu); `boardLamp` K1'de kapalı.
+  - **Tuşlar ve vardiya plakası:** `StationKey.ActiveJewelLit(theme)` (token `stationKey.activeJewelLit`, false: dinlenmede üç mücevher
+    sönük), `ShiftPlate.ReadyLineShown()` (`shiftClose.states.ready.plate2Shown`, false: hazırda görünen ikinci satır boş; `Text` ve
+    üzerine gelme satırı aynı). MASA simgesi elle çizilir (`Tools/ek4/tus_simge.py` → `Art/Siginak/Textures/tx_key_desk.png`;
+    `SiginakTextureBaker.HandDrawnKeyIcons` onu üretmez), karosu `Rev3TextureBaker.BakeKeyIcon("desk")` ile tek başına pişirilir.
+    Vardiya şalterinin çarpıştırıcısı iki kutu (gövde; kapak ve kol; `layout3d.shiftSwitch.colliders`): K1'de EVRAK'ın görünen yeri
+    tepsiye tıklanır.
+  - **CRT:** kanal satırı ("TELSİZ · KANAL 07"; `CrtScreen.channelSize`, boşsa gizli). Satırların sönük fosforu: masadaki monitör
+    `crt.deskPhosphorDim` (#88C09C; `CrtScreen.Bind`), baskın geçişinin düz katmanı (`SiginakCrtOverlay`) `crt.phosphorDim` (#5E9C73; sahne
+    değeri, tasarımın K5b'si). Ekranın zemini `CRT/Body/Screen` (`crtScreen.mat`, URP/Lit) ve onu aydınlatan ışıklardan (ScreenLight,
+    tavan, masa lambası) gelir; `Display` tuvalindeki `Scanlines` (siyah, α 0,3) ve `Vignette` yalnız karartır. CRT'nin yeri E3'te.
+  - **Rehber notu ve işaretçi (K42):** `TutorialNoteView` iki görünüş tutar: masada sahnedeki (Ek 4: sağ üst, 376 px, Kalam 400 19 koyu,
+    sarı bant), baskında `raidLook` (Ek 4 öncesinin kopyası; E5'e dek). `SetRaid(bool)` görünüşü değiştirir; `SiginakTutorial.UpdatePointer`
+    kipi işaretçiye de verir (`TutorialPointerView.SetRaid`; masa değerleri temadan: `guide.frame`, `guide.tab`, `guide.marker.armPx`,
+    çerçeve rengi `guide.frame.color`; baskında `guide.marker.color`). `TutorialAnchor`'ın isteğe bağlı yerel çerçeve kutusu
+    (`frameCenter`, `frameSize`; `ConfigureFrame`): işaretçi renderer sınırına değil o kutuya oturur (sayaç rafında tasarımın dikdörtgeni).
+  - **M3 kısa dönüşünün radyal örtüsü (K5):** `OpeningSequence.radialShade` (`[SerializeField] Image`; `SiginakHud` indeks 1: siyahın
+    üstünde, ATLA plakası ve teleks şeridinin altında; ışın almaz). Yalnız menüden gelen kısa dönüşte (`deskAt` > 0). Doku çalışma anında
+    bir kez (`BuildRadialTexture`, 512 × 288; `motion.entrance.m3.radial`: merkez, r0Px, r1Px, α(r) durakları, a = 1 − (1 − α)^linearK,
+    linearK 1,8). Oda K1 tarifine vardığı ilk kareye dek tam, sonra `motion.entrance.m3.radialFadeS` (0,6 s) içinde düz çizgiyle söner;
+    açılış bittikten sonra da sürer, kilit eklemez. Yeni harekâtta, menüsüz kayıttan devamda, Stop, Skip ve FadeOut'ta yok. E1'in
+    zamanlaması aynı (`deskLampAtS` 1,2, `motion.opening.returnS` 0,6). `OpeningSequence.deskLamp` sahnede bağsız (HEAD'de de; E3).
+  - **Oda malzemeleri ve mesh'leri:** kalıcı, idempotent editör yardımcıları `Rev6Ek4RoomMaterials` ("Corrigible/Rev6/Ek 4/Oda
+    malzemeleri"; `materials.room.e2.*` → `Art/Rev6/Ek4/Oda/Materials/e2_*.mat`; `shader`, `surface: transparent`, `queue`,
+    `emissivePower` anahtarları; `e4m_*` kaynaklarının Occlusion'sız kopyası) ve `Rev6Ek4RoomMeshes` ("… Oda mesh'leri ve çerezi": pano
+    gövdesi, özgür kart, pano çerezi, damga halkası, tepe lambası, lamba prizi ve kablosu → `Art/Rev6/Ek4/Oda/{Meshes,Cookies,Textures}`).
+    Sahne kurmazlar. Malzemeler DeskGame örneklerinde yuva yuva geçersiz kılınır (`layout3d.*.materials`,
+    `layout3d.counterBank.materialSlots`); ortak Rev3 malzemeleri ve prefab varlıkları değişmez.
+  - **Yerleşim ve bekçi:** kök pozları `layout3d.*` tokenlarında (uygulanan değerler). PROMPT §8.1'in tasarım değerleri belge kaydı
+    `layout3d.k1.design` (ve E2 öncesi `designToday`; okuyan kod yok). Bekçi `Rev6Ek4RoomLayoutTests.Scene_Section51_RootPosesMatchTokens`:
+    §5.1'in 16 nesnesi ve E2'nin taşıdığı 5 süs (tablo `Section51`: yol, konum tokenu, yaw ya da euler, ölçek, `layout3d.k1.design`
+    anahtarı); ±1 mm, ±0,1°, ölçek ±1e-4; bütün sapmalar tek iletide. Harita (K19) dışarıda, kilidi `SiginakRoomTests`'te. Aynı sınıfta
+    görünmemesi gerekenler (`K1Hidden_NotDrawnInK1`), K4 frustumu (`K4Frustum_NothingButTheBoard`) ve adım adım sahne = token savları.
+  - **Oda yerleşimi (dünya):** planlama panosu sol duvarda (−2,171; 0; 1,16), Y 270° (K1 kadrajının dışında; panoya SIĞINAK tuşuyla);
+    son şalter (1,33; 1,153; 2,30); ayarlar dolabı (2,06; 1,176; 2,30), E4'e dek geçici; KLS çapası (0,901; 1,293; 1,472); duvar şablonu
+    (−1,5516; 1,744; 2,30), ışıksız; doktrin afişi (−0,0615; 1,3507; 2,30) × 1,09; YZ ALARMI (−0,456; 1,078; 2,258) × 1,395; sayaç rafı
+    (0,0045; 0,049; −0,1415) × 0,935; anahtar rayı (−0,0365; 0,76; 0,8163) × 0,965; teleks (−0,8332; 0,76; 1,0799), Y 338,68°, model
+    × 0,9665; EVRAK tepsisi (0,7438; 0,76; 1,1778), Y 356° + dik levha (`Paper tray/EVRAK levhası`); masa lambası duvar rafında
+    (`Desk/Desk lamp` (0,8699; 0,86228; 2,0777), Y 57,49°, × 1,1365; `Shell/Lamp shelf`, `Lamp socket`, `Lamp cable` çarpıştırıcısız);
+    CRT yerinde (1,3436; 0,76; 1,915), Y 35° (E3). Tebeşir çetelesi ve çocuk resmi sol duvarda (K1 ve K4 dışında); `Shell/Pipe run`,
+    `Junction box` ve fincan kapalı.
+- **Ek 4 · E3: istasyonlar ve kâğıtlar (2–5 Aralık 2026; rapor `Docs/UI_Rev6/uygulama_ek4/raporlar/E3/E3_rapor.md`):** harita pozu,
+  OP, FIN, K6, kapı, olay tutanağı, kabul tezgâhı ve K4 panosu paketin tasarımına; geliştiricinin 3 Aralık düzeni. Yukarıdaki E2
+  maddesinden ve daha eski maddelerden değişenler burada; çelişirse bu madde geçerli.
+  - **Oda yerleşimi (E3 sonu):** sol duvarın iç yüzü x −2,356 (`layout3d.shell.leftWallX`; zemin, tavan ve ön duvar şeridi üç parça,
+    `layout3d.shell.stripX/stripZ`); harita kökü `Desk/MapMount` z 1,2383 (`layout3d.mapMount`; ön kenarı tuş rayının 1 cm arkasında,
+    `railClearM`); sayaç rafı z 0,0233 (`layout3d.counterBank`, haritanın 9,9 mm arkasında, `mapClearM`; gövdesi oda mesh'i
+    `e3_sayac_rafi_govde`, eski pirinç ad şeritleri ve vidaları yok, `layout3d.counterBank.bodyMesh`); YZ ALARMI, İFŞA ve tepe lambası
+    tasarım yüksekliğinde (`layout3d.k1.wallBoxLiftM` 0); CRT grubu `CRT desk/CRT` E2'nin CrtSpot'unda (yaw 35°): `CRT` (SM_TV_2, ölçek 1,
+    yerel y 0,10338) ve altında `Ayak` (SM_Device_1, dünya ölçeği 0,6), kökte iki BoxCollider (CRT ve ayak, DeskTarget "TELSİZ HATTI");
+    telsiz `CRT desk/Radio` masanın üst yüzünde (masa yereli 0,208; 0,248; kutusu yalnız telsize, "TELSİZ · K-07"); CRT masasının gövdesi
+    oda mesh'i `e3_crt_masasi_govde` (telsiz yükseltisi yok; `CrtTable.obj` Rev3 manifestindeki hâlinde; `RadioSpot` kullanılmıyor);
+    alçak EVRAK tepsisi `e3_evrak_tepsi` (`layout3d.paperTray.model`; PaperTray örneğinin Body MeshFilter geçersiz kılması); belge
+    çekmecesi `admission.docDrawer.rootPos` (+13,8 cm); kabul tezgâhında `Admission station/KABUL levhası`. Kök pozlarını yerleşim bekçisi
+    `Rev6Ek4RoomLayoutTests.Scene_Section51_RootPosesMatchTokens` kilitler (biçim: `local <yol>`, `x <yol>`, `local0`; E3 satırları CRT,
+    ayak, telsiz, EVRAK tepsisi, sayaç rafı, YZ ALARMI, İFŞA, tepe lambası, sol duvar, harita, pano, KABUL levhası, çekmece).
+  - **Harita pozu ve kâğıdı:** `cameras.map` (0; 2,45; −0,0181) → (0; 0,7616; 1,2065), 54,047°, fovV 27,18: iki raf (üstte plakalar,
+    altta tuş rayı) kadrajda, harita yatayda ortada. Harita tuvali, ön fiş, yaralı etiketi, seçim halkası ve taşıma gölgesi PostWorld'de
+    (katman 8; `map.paper.layer`). **`MapPaperShade`** (Runtime/Siginak; tuvalin son çocuğu, ön fişte, yaralı etiketinde ve olay tutanağının
+    yüzünde de): üç siyah örtü, alfa = 1 − oda ışığı × pozun kazancı (`map.paper.poseShade`: Desk 1/0, Map 1/0,35 düşüş, ShiftClose 0,85/0),
+    pişmiş düşüş `e3_harita_dususu`; `Hold(value, weight)`/`EffectiveGain`: pozun kazancının üstüne karışan sabit kazanç (olay tutanağı ve
+    sunucu ödülü yazar). Haritanın küçük yazıları `map.smallText`'ten (`LiberationRegionMarks`, `LiberationMapLayer.ApplySmallTextScale`,
+    `FrontSlip`, `TeamFigure`; ADAY damgası `GeneratedMapLayout.CandidateDrop`); yerleşimin örtücüleri daktilo, kalem ve anahtar rayı
+    (`space.mapGen.occluder*`, harita pikselinde, harita pozu kamerasından ölçülür; `GeneratedMapLayout.ClearOfBands`); yaralı etiketi
+    adları örtmeyen yana kayar (`LiberationMapLayer.InjuredTagShift`/`InjuredTagCover`). `SiginakTextScan`'de harita istisnası yok.
+  - **Görev fişi ve paftalar:** `OperationSlip`'in K23 düzeni (`papers.k23.slip`; sağdaki fişte başlık aynalı, `MirrorHead`), `slipAt`
+    [52; 67]; `FieldMemberFace.SlipLine`; ortak çift çizgi `report.head.rule`; paftalar `FacilityPlanSheet` (harf havuzu: var olan adın
+    ilk harfi, iç çerçeve, PLAN YOK), bant `space.planBand` (`at` [36; 148]).
+  - **OP (`OperationReportView`):** yerleşim `papers.op`'tan sahneye yazılır; yazı rolleri `type.op*`; KİŞİLER akışı (`peopleGap`,
+    `PeopleFlow`); damga `report.stampInk` (çift çerçeve `ui_frame_double_6px_aa` × `papers.op.stamp.frameScale` 0,8); düğme gölgesi
+    `space.inkButtonDrop`; karartma siyah, doğrusal α (`report.opDim`); kâğıt +0,30° (`space.opReport.rot`); çizgiler `ui_fill_r0_aa`
+    Sliced, kutu = mürekkep × 4/3; numara `V.{0:000}`; `Settled` (salt okunur; kare zinciri).
+  - **FIN:** Bridge **`OccupationGridBuilder`** (salt okunur: RaidLog + kuşatma günlüğü, savunma kapalıyken anlar `S.Hist`'le; `HistPoint.Day`
+    öz denetimi, `GridVerified`); `OccupationGrid` (MaskableGraphic; kâğıt-yerel px, tarama dokusu, yumuşak kenar, `Drawn`; n ≤ 46 adım
+    15, n > 46 adım 690/n); `FinalReportView`'ın ana sayfası (ızgara, sağ sütun akışı ve sıkışma seviyeleri, HAREKÂT/SİCİL sütunları) ve
+    SİCİL ikinci sayfası (`mainPage`/`recordPage`, Tab, ←/→, iki sekme; etkin sekmenin çizgisi `report.page.tabActiveInk`); yerleşim
+    `papers.fin`, yazı rolleri `type.fin*`, mürekkepler `colors.report.fin`; neden damgası `PlaceReason`; `Settled`.
+  - **K6:** `HandoverSlipFace` tasarımın tabanlarıyla dizer (`shiftClose.slip.screenMetrics`), çift çizgi `InkLine`, desenli çizgiler
+    `PatternLine` (`held_slip_dots/dashes`), iki alanlı başlık, satır içi uyarılar (`HandoverSlipWarning.TextXMm`), sığmayan fişte sıkı
+    ikinci geçiş (`Tight`); ekran kâğıdı `HeldSlipPaperBaker` tokendan (`shiftClose.slip.paper`, `.rules`); alçak tepside
+    `CampaignWear.traySheetLow/High` 0,0339 / 0,0636, geç yığın bloğun üstünde, `EvrakTray.SlipDropPose` üst kâğıdı izler, EVRAK lambasının
+    yanık camı `e3_evrak_lamba`.
+  - **Kapı, çekmece, olay tutanağı:** kafes lambası `layout3d.door.knockLampLocal` (başlığın ortasında); interkom ve buğu camı yok; K8
+    kamerası `cameras.door` belge kaydı (FOV 53,1); çekmece lambası ve şalteri oda mesh'leri (`Rev6Ek4RoomMeshes.SaveDocDrawerParts`;
+    çarpıştırıcı `model.lever.collider`); çekmece spotu `lights.drawerSpot.*` (`drawerLocalEuler` 56,2°, koni 20,5/17,94°). Olay tutanağı
+    ve sunucu ödülü yüzü `ShelterEventPaperFace` (240 × `shelterEvent.paper.heightMm` 145,2 mm; ölçüler `shelterEvent.layout.*`; sıkı
+    yerleşim `Compact`; iz `LayoutStamp`; kıskaç `UIVerticalGradient`; KARAR düğmesi sabit `DeskLocText`); `ShelterEventPaperView`
+    `Busy` iken PostWorld (ele gelirken, elde, iz basılırken, dönerken, dosyalanırken; kökteki `MapPaperShade`'i `Hold` ile sürer,
+    `shelterEvent.paper.drawerGain` 0,97); K8D el yerleşimi `shelterEvent.hand.k8d.*` (`DocReadFocus`), K8D kamerası `cameras.K8D` (fov 38).
+  - **Kabul tezgâhı:** KABUL levhası (oda mesh'leri `e3_kabul_levha`, vidalar; iki ışıklı 3B TMP + `DeskLocText`; EN'de `LocVariant`
+    genişletir; görünmez gölgesiz dolgu `signFill`, yalnız poz 8); AdmissionPanel görünmez; `CandidateGroupView` kaldırma yolu dinlenme →
+    `admission.mouth.lipLocal` → ağzın içi (`stowLocal`; `lipAt`'ten sonra gizli), aday sırası `CardLocal`, `SlipLocalFor(n)`,
+    `CardRotDeg(i)` (`admission.candidates.*`, `three`); `StampDecision.UsedLocal` = `admission.stamp.usedLocal` (keçede),
+    `UsedPathPoint` (doğrusal + up × `admission.stamp.arcMm` × sin(π·e)); katlanışta damga raf ve araçlarla gizlenir; okuma kartı
+    `admission.readCard.layout.*`, gölge `e3u_okuma_golge`, kademe adları `CandidateData.TierName`. `DeskLocText` bağlamlı kaynak
+    (`metin@@bağlam` → `DeskLoc.Ctx`).
+  - **K4 panosu:** ölçek C (pano × 0,918, 1,132 px/mm); `BoardLayout` kökeni (−0,545; 1,609), iç alan 1360 × 870 (dört const "her ölçü
+    tokendadır" kuralının belgelenmiş istisnası, `board.innerMm`); yeni bileşenler `BoardTopRowView` (üst sıra, BOŞTA bandı `BostaLine`,
+    PAFTA çipi), `ItemChipFace`, `ItemDepotFace`, `PersonFilePaperView` (panoda açık dosya, ataş), `RecipeStripFace` (formdaki tarif şeridi;
+    `BoardLayout.RecipeOnOrder`: TARİF satırına kırpılır), `TextTailTint`, `LostEnvelopeView` (KAYIPLAR), `RecipeBookView` (sekmeler, ip;
+    kancada × `RecipeBookMotion.ClosedScale`); `BoardSnapshot.WatchSheet`/`WatchSheetCount` (saf okuma; Ek4-S80); HURDA cephane kutusu
+    (`HurdaBin`; bırakma hacmi gövde + kapak). Pano lambası `board.lamp.modelPos/tiltDeg/cookie/k4Recipe` (0,61 m, #FFDCAE, çerez
+    `Art/Rev6/Ek4/Oda/Cookies/e3_k4_pano_cerezi.png`, `Tools/ek4/k4_cerez.py`; HURDA kutusu için `kutu` alt komutu). Yerleşim dosyası
+    **`PlanningBoardLayoutStore` sürüm 5**: v5'ten eski `planning_board_layout.json`'un `production:` ve `recipe:` girdileri bir kez
+    atılır (aşağıdaki "v4" açıklamasının yerine; oyun kaydı 24 aynı).
+  - **K1 ayrıntıları:** teleks şeridi köşesiz (`space.telexStrip.cornerPx` 0, `ui_frame_1px_r0`); İFŞA eski şerit hücrelerini ve gövde
+    lambasını örnekte kaldırılmış GameObject geçersiz kılmasıyla bırakır; İFŞA'nın mercekleri `materials.room.e3.ifsaMercek/ifsaMercekBos`,
+    alarm bölgesinin kesik kenarları `ExposurePanel.alarmRims` (PostWorld, `exposure.cellLens.alarmRims.enabled`); YZ ALARMI başlığı
+    `e3_krem_alarm`; `OpeningSequence.deskLamp` bağlı (lambayı yalnız açılış ve menüye dönüş karartması sürerken yazar; taban o anın değeri);
+    sayaç plakaları rafın Body yerelinde eğik yüzde (`space.counterPlate.k1.rackMount`; EN kaldırması `CounterPlate.Layout`), altısı 140
+    birim, `CounterPlate` genişlemez (sığmayan yazıda yalnız harf aralığı daralır).
+  - **Oda mesh'leri yöntemi (`Rev6Ek4RoomMeshes`):** Rev3 manifestine bağlı bir modelin parçası silinecekse OBJ düzenlenmez; oda mesh'i
+    üretilir (prefab mesh'inin kopyası, alt mesh sayısı ve sırası korunur, kullanılmayan köşeler atılır; uv boyutu kaynaktan) ve sahne
+    örneğine MeshFilter geçersiz kılması yapılır (`SaveCounterRackBody`, `SaveCrtTableBody`, `SaveEvrakTray`, `SaveDocDrawerParts`,
+    `SaveAdmissionSign`, `SaveBoardK4`, K4 kitleri). `SaveMeshAsset` var olan mesh'e yazınca GPU tamponunu da yeniler (köşe sayısı aynı
+    kalınca eski geometri çiziliyordu). `Rev6MeshKit.Reserve(anahtar)` geometrisiz anahtarın alt mesh'ini korur. `Rev6Ek4RoomMaterials`
+    iki kök okur (`materials.room.e2`, `.e3`; `Build(kök)` kökün bütün malzemelerini yeniden yazar).
+  - **Kare zinciri (E3):** yeni fikstür adımları K3t (K23/K23-EN; tohum 86), K4t (K4), S6t (K6), A1t (K8A), ER2 (K8R), O1t (OP), FR3 (FIN;
+    FR3s = FIN-sicil); bilgi ve ölçüm kareleri K1i (İFŞA 2/6), ER1k, S6r, `K1r-EN`, `K5a` (C1), `K5a-baskin` (C3); Rev3 adımları (K3b, K4j,
+    S6, D3, D4, A1, AR3, ER1, O1, FR1) anlamını korur; Ek 4 adımları kareden önce `RoomSteady` bekler; kâğıt kartlarının adımları
+    `<kart>_kagitlar.json` yazar; `Rev3CaptureSet.Start` kanıt kökünde `allowEvidence` olmadan reddeder.
 - **Kartlı pano (Revizyon 3 · Aşama 3; `Desk/Scripts/Runtime/PlanningBoard/Rev3`, `Bridge/Board3D`):** pano modelin
   (`SiginakRoom/Planning board`, `PlanningBoard` modeli) üstünde 3B kartlarla çizilir.
   - **Akış:** `PlanningBoardPresenter` simülasyondan `PlanningBoardSnapshotBuilder` ile yerelleştirilmiş bir `BoardSnapshot`
     kurar (RNG çekmez, komut yazmaz) ve `BoardView3D.Render`'a verir. Çizim yalnız değişimde (oyun `Changed`, yükleme, dil,
     poz, sürükleme sonu). Bırakma: `BoardDragController.DropRequested` → `BoardDropRules.CommandFor` (tek Core komutu) →
-    `GameController.ExecuteBoardCommand` → `drag.Resolve(ok)`; önizleme `BoardPreviewText`. Seçim, eğitim konusu ve fiş
-    yerleri sunumdur (`BoardUiState`; `PlanningBoardLayoutStore` v2, `planning_board_layout.json`).
+    `GameController.ExecuteBoardCommand` → `drag.Resolve(ok)`; önizleme `BoardPreviewText`. Seçim, defter açılımı ve fiş
+    yerleri sunumdur (`BoardUiState`; `PlanningBoardLayoutStore` v4, `planning_board_layout.json`; Rev6 A3'te v3 → v4: eski dosyanın
+    `production:` ve `recipe:` yerleri bir kez atılır, defter açılımı, yeni ürün ve konu korunur; iş emrindeki fiş artık yuvasına oturur).
   - **Geometri:** `BoardLayout` pano mm'sini (iç alanın sol üstü, y aşağı) model yereline çevirir (x = −0,580 + mm/1000,
     y = 1,593 − mm/1000; yüz z −0,014, kartlar seviyeyle öne). Ölçüler tema (`board.layoutMm`); saf hesap, testten çağrılır.
+    Rev6 Aşama 3 (S73): iç alan 1430 × 820 mm (orijin aynı; `SM_Board` genişlik ve yükseklikte ×1,24), K4 kamerası geri çekildi
+    (≈ 1,235 px/mm; kişi dosyası ve defter okuma pozları aynı farkla taşındı). Kişi kartı 84 × 128 (`BoardLayout.PersonSizeMm`),
+    eşya şeridi kartın altından 53 + 14n mm (`ItemOffsetMm`). `Slots/Jobs` altı görev ve iki gelişim cebi (`gelisim_har`,
+    `gelisim_can`); EĞİTİM, `TrainJob`, `TopicRow` silindi. Hurda kutusu x 1266 (çerçevenin iç kenarını aşmasın diye 6 mm sola).
   - **Kartlar:** `Prefabs/Rev3Board/{PersonCard, ItemCard, MaterialCard, ChipCard}` = paketin kart modeli (iç içe, geçersiz
     kılmasız) + `BoardCardView` (havuz Core kimliğiyle, `Place`/`MoveTo`/`ArcTo`, mıknatıs) + yüzde tek World Space tuval
     (1 birim = 1 mm, ölçek 0,001; raycaster yok) ve altında pişirilmiş sözcüksüz ışıklı taban malzemesi. Yüzler
     (`PersonCardFace`, `ItemCardFace`, `MaterialCardFace`, `ChipCardFace`) yalnız değişince bağlar (`CardFace.ChangedBinds`).
     `CardStateOverlay` durum katmanlarını ve modelin bayrak parçasını sürer. Portre `PortraitLibrary` (kırpma döşemesi).
-  - **Pano parçaları:** `BostaDeckView`, `StoreView`, `WorkOrderView`, `TrainingTopics`, `PersonFolderView`,
-    `LostEnvelopeView`, `HurdaBin`, `BoardMarks`; üzerine gelme etiketi `HoverTag` (bırakma önizlemesi `IHoverFrame` ile
+    Rev6 Aşama 3 (3.23): kişi kartının geometri ve renkleri `PersonCardLayout`'ta (statik, temadan; `cards.person.*`): portre dörtgeni,
+    beş ustalık satırı ve kare pipler, CAN | HAR | GÜÇ hücreleri, alttaki şerit bandı (`StripTone` Ink/Blue/Red/Mute/Hurt/Bed; banda
+    sığmayan şerit en çok `cards.person.stripMinScale` 0,62'ye küçülür). `CardStateOverlay`: YATIŞ çapraz bandı, KISITLI (gri kesik) ve
+    TECRİT (çift çizgi) damgası, YENİ etiketi (`PersonStates.New`, bu vardiya kabul edilen), KAYIP köşesi; kırmızı yok. Yaralının şeridi
+    `PlanningBoardSnapshotBuilder.HurtLine` (S16, `BoardPreviewText.CloseHeal`). Taban dokusu `Rev3BoardTextureBaker.PersonBase`.
+  - **Pano parçaları:** `BostaDeckView`, `StoreView`, `WorkOrderView`, `DevelopmentBandView` (Rev6 A3), `PersonFolderView`,
+    `LostEnvelopeView`, `HurdaBin`, `BoardMarks` (`TrainingTopics` 2026-11-24'te silindi); üzerine gelme etiketi `HoverTag` (bırakma önizlemesi `IHoverFrame` ile
     mavi/amber çerçeve). Sesler `BoardSound` → sunucu → `Sfx` (97–106).
+  - **KARAKTER GELİŞTİRME (Rev6 A3, S25; kayıt 24):** `Planning board/Gelişim` altında `DevelopmentBandView` (pirinç bandın
+    sağındaki ipucu ve iki yuva) ve iki `DevelopmentSlotView` ([0] HAREKET `gelisim_har`, [1] CAN `gelisim_can`; kâğıt panel, değer önce →
+    sonra, 3 kutulu VARDİYA sayacı, kalan kapanış; boşken kesik kart yeri ve "kişi sürükle"). Veri `BoardSnapshot.Development[2]` ve
+    `DevelopHint` (`BoardDevelopmentData.cs`: `DevelopmentData`); saf kurucu `DevelopmentSlotsBuilder` (Core `AdvanceDevelopment` ile aynı
+    formül). Kişi kartını cebe `BoardView3D` koyar. Bırakma `BoardDropRules` `Develop` → `DevelopResident(id, track)`; reddi
+    `DevelopResidentCheck`. Klavye hedefleri 12 (depodan sonra HAREKET, CAN, sonra hurda).
+  - **İş emri yuvaları (Rev6 A3, 3.24):** form sola genişledi (900 mm); tarifin girdileri sırasıyla birim başına bir yuva, en çok
+    `BoardLayout.OrderSlotCount` 4 (fazlası son yuvanın ipucunda "+n"), çıktı kutusu, EKSİK damgası ve boş formda "← defterden" notu.
+    Veri `OrderData.Slots` (`OrderSlotData`: tür, ad, ipucu "depodan" / "depoda 0" / "ödendi", oturan fiş; `OrderSlotState` Empty,
+    Filled, Missing); saf kurucu `WorkOrderSlotsBuilder` (`PlanningBoardSnapshotBuilder` formu kurduktan sonra çağırır). `WorkOrderView`:
+    `SetSeats`, `TrySeat`, `HighlightKind` (hammadde sürüklenirken türün ilk boş yuvası yeşil), yuvalı fiş `ChipSeat`'e oturur; DURDU
+    damgası amber (`stamp.stopped`, S22). Kit dizileri 5 eleman (bakım kiti kalktı; `KitKinds`).
   - **Girdi:** kartın ve pano parçalarının çarpıştırıcıları odanın `PhysicsRaycaster`'ıyla; boş pano tıklaması hiyerarşi
     boyunca `BoardDragController`'a çıkar. Sürükleme pano düzlemine ışınla; kamera girdisi bu sırada askıda.
     Esc/sağ tık/MASAYA DÖN `SiginakCameraRig.BackClicked` → sunucunun geri zinciri (açık dosya, deste, sonra masa).
@@ -433,11 +665,11 @@ SiginakCrtOverlay        Overlay 60, CRT'ye dalış geçişi
     public API'leri durur (`SetCamera`, `SetStatus` boş alanla güvenli; `Motion`'ın deste yolu kartlı oyunda çalışmaz). Kapının eski uGUI kabul penceresi Aşama 6'da silindi (`PlanningBoardView` kabul alanları
     boş, yerine kabul istasyonu), tarif defteri Aşama 5'ten beri 3B. Aşağıdaki üç madde eski uGUI panonun kodunu anlatır; sahnede karşılığı kalmadı.
 - **Defter ve yedek eli:** `PlanningBoardMotion` sahneye kaydedilmiş kapak, iki sayfa, gezinme düğmeleri ve yedek elini unscaled zamanla hareket ettirir. Tarifler yalnız açık sayfada görünür; sürüklenen tarif kapanan defterden bağımsız kalır. Boşta kişiler kapalı deste/yan yana el arasında taşınır; ilk kişi en üstte çizilir ve kapalı desteden doğrudan sürüklenebilir. Yalnız tıklama üst karttan başlayarak eli açar; kişi alınırken diğerleri geri döner. Açık elde kart, boş görev alanı veya `PlanningBoardSurface.Clicked` eli kapatır. Başarılı Boşta bırakışında `AcceptReserveDrop`, kartın `KeepPosition` dönüş noktasını ve ilk deste yerleşimini korur; eski göreve sıçrama olmaz. Ek el paneli/başlığı/Topla düğmesi yoktur. `PlanningBoardCard` pointer-down ile tıklama durumunu sıfırlar ve sürüklemenin bırakılışını tıklama olarak iletmez. Açılış üstten, kapanış alttan 70 ms aralıkla 320 ms hareketleri başlatır. Geçiş başlangıcında konum/ölçek ve kart sırası yakalanır; yeniden çizim veya yön değişimi animasyonu eski konuma sıçratmaz. Konum/animasyon Core komutu değildir.
-- **Güncel kutu oyunu tahtası:** dikey kişi kartları ve yedi alan (tek/emp/ana/craft/cook/train/rest). care/gather/watch/contact alanları kaldırıldı (KOS aşama 7: `watch`/`contact`'ın kabul bağları da söküldü; gözetmen yok). Eski kilitsiz plandaki bu görevler `PlanningBoardPresenter.RetireJobs` üzerinden kayıtlı AssignResident(rest) komutlarıyla bırakılır; kilitliyken kartlar Boşta gösterilip kapanış beklenir. Portreler sahnede stilize yer tutucudur.
+- **Güncel kutu oyunu tahtası:** dikey kişi kartları ve alanlar tek/emp/ana/craft/cook/rest, iki gelişim cebi (gelisim_har/gelisim_can; Rev6 A3) ve tesis kipinde Gözetim (watch). train 2026-11-24'te, care/gather kayıt 24'te Core'dan da kalktı; contact alanı kaldırıldı (KOS aşama 7: `watch`/`contact`'ın kabul bağları da söküldü; gözetmen yok). Eski kilitsiz plandaki bu görevler `PlanningBoardPresenter.RetireJobs` üzerinden kayıtlı AssignResident(rest) komutlarıyla bırakılır; kilitliyken kartlar Boşta gösterilip kapanış beklenir. Portreler sahnede stilize yer tutucudur.
 - **Planlama panosu:** `PlanningBoardPresenter` (Bridge) → `GameController.ExecuteBoardCommand` → Core komutları.
   `PlanningBoardView`, `PlanningBoardCard`, `PlanningBoardSurface` ve `PlanningBoardDropZone` yalnız kartları çizer,
   seçme/sürükleme/bırakma olaylarını iletir. Her görev alanı `PlanningDropKind.Job` ve sabit Core görev kimliği taşır;
-  kişi kartı bu alana bırakılınca `AssignResident` komuta gider (EĞİTİM alanı 2026-11-24'te kaldırıldı: `BoardLayout.PocketOpen("train")` hep false, `TrainingTopics` silindi; `TrainResident`/`board_train` Core'da durur ama kayıt 22 eski kayıtları yüklemediği için ölü yoldur (yalnız testler), `PlanningBoardPresenter.RetireJobs` eğitimdeki kişiyi Boşta'ya alır). Dolu alanın geçerli
+  kişi kartı bu alana bırakılınca `AssignResident` komuta gider (EĞİTİM alanı 2026-11-24'te kaldırıldı: `BoardLayout.PocketOpen("train")` hep false, `TrainingTopics` silindi; `TrainResident`/`board_train` kayıt 24'te Core'dan da silindi; eski kayıtlar yüklenmediği için train/care/gather işleri oyunda oluşmaz). Dolu alanın geçerli
   ataması iki kişinin görevini takas eder. Sürüklenirken kart ortak düzleme çıkar; Boşta kişileri ve depodaki teçhizat
   kaydırılan içeriğin altında maskelenir. Son konumlar görev alanlarının serileştirilmiş `CardAnchor` referanslarından
   ve Core durumundan hesaplanır. Eski serbest kişi konumları yüklenmez.
@@ -476,6 +708,17 @@ SiginakCrtOverlay        Overlay 60, CRT'ye dalış geçişi
     Dragging, ToTray, Tray, Returning, Reading) `LateUpdate`'te yürür; el pozu canlı kameradan (`HandPose`, saf). `EvrakTray` hedef ışığını,
     bırakma pozunu ve dosyalanmış kopyayı tutar. Fiş yüzü `HandoverSlipFace` (World Space tuval, 1 birim = 1 mm, ışıksız TMP);
     veri `HandoverSlipFactsBuilder.Build(sim)` (saf, gizli gelecek okunmaz) → `HandoverSlipFacts` → `HandoverSlipFormat` (o anki dil).
+  - **Rev6 Aşama 3 (K6, S35):** fiş yüzü dört bölüm (`HandoverSlipFormat`: GÖREVLER `GÖREVLER@@slip` (SAHA, ÜRETİM, MUTFAK, [GÖZETİM],
+    BOŞTA; gelişimdekiler BOŞTA'da "X gelişimde · HAREKET"), ERZAK | İYİLEŞME (iki sütun), UYARILAR (tehdit öneki kırmızı, öbürü amber;
+    kapıda aday varsa `SlipWarningKind.Door`)); veri `HandoverSlipFacts` (`heal`, `healKnown`, `watch*`; `training` kalktı, eski arşiv
+    JSON'u okunur), saf kurucu `HandoverSlipFactsBuilder.FillWatch/FillHealing`. Elde (Hand), arşivden okunurken ve sürüklenirken dünya
+    kâğıdı gizlenir, `SiginakHud/Held slip` (`HeldSlipOverlay`, `[DefaultExecutionOrder(110)]`) ekranın sol üstünde dik bir kâğıt gösterir
+    (`shiftClose.slip.handPx` 580 × 740, `handAtPx` (30, 20), 1,5° dönük; içerik sığmazsa `handMaxPx` 1000'e uzar; yüzü `HeldSlipFace`
+    prefab örneği, kâğıt dokusu `Art/Rev6/Textures/held_slip_paper.png`). Sürüklerken ×0,45 küçülüp imleci izler; tık ve sürükleme
+    olaylarını `ShiftReceiptPaper`'a iletir, karar vermez (`ShiftReceiptPaper.ConfigureHeld`, `HandTarget` → `HeldSlipOverlay.AnchorPose`).
+    EVRAK lambası: fiş eldeyken amber sabit, dikkat isteyen durumda yanıp söner (`EvrakTray.LampMode`, `SetReceiptHeld`;
+    `ShiftReceiptMachine.HoldsSlip`). Sürüklenen fiş tepsinin üstündeyken `SiginakHud/Evrak drop frame` (`EvrakDropFrame`) tepsinin
+    bırakma kutusunu mavi kesik çerçeve ve "EVRAK · BIRAK" sekmesiyle çevreler (yalnız sunum; renkler `shiftClose.evrakTarget.*`).
   - **Komutlar:** kolun ikinci tıkı `PrintBoardShift` (`board_print`); EVRAK'a kabul edilen bırakıştan sonra tam karanlıkta
     `FileBoardShift(id)` (`board_file`). Okuma, el ve geri dönüş komut yazmaz. Kayıttan devamda `GameLoaded` → basılı fiş dile, şalter
     bekleme hâline anında.
@@ -504,11 +747,21 @@ SiginakCrtOverlay        Overlay 60, CRT'ye dalış geçişi
     127–128 (yer tutucu; 123–126 aşama 7'de söküldü; damga 63, dönüş 99, ret 100, kapı 50/51/62).
   - **Pozlar ve geri:** `SiginakPose.Admission` 8 (K8A), `AdmissionRead` 10 (K8R: çapa `Poses/K8R` her okumada
     `station.ReadPose(kâğıt, sıra, admission.readDistanceM)` ile kâğıda göre kurulur). `BreathGlass` 9 (K8G) emeklidir: sayısı
-    `PoseLightRecipe`'te ve çapası sahnede durur, hiçbir yol odaklamaz, K8 ailesinden çıktı. Geri zinciri: elde damga → dizi → K8R →
-    K8A → K8 → K1; MASA tuşu doğrudan K1. K8 ailesinde kenar satırı gizli, kapı hedefi `BlockedOverride` ile susar.
+    `PoseLightRecipe`'te ve çapası sahnede durur, hiçbir yol odaklamaz, K8 ailesinden çıktı. Geri zinciri: elde damga → dizi → ekran
+    kartı ya da K8R → K8A → K8 → K1; MASA tuşu doğrudan K1. K8 ailesinde (`SiginakAdmission.InFamily`, K8D dahil) kapı hedefi
+    `BlockedOverride` ile susar.
+  - **Ekran kartı (Rev6 A3, S28):** aday kartına tık artık K8R'ye gitmez: `SiginakAdmission.OpenReadCard` kartı `CandidateReadCardView`
+    (`Runtime/Admission`, `SiginakHud/Aday okuma kartı`; 700 × 640, karşı saat yönüne 0,7°, %58 karartma teleks şeridinin üstünde biter) ile açar, kamera
+    K8A'da kalır (`ReadingCard`, `ReadingCandidateId`). Veri `AdmissionSnapshotBuilder.ReadCard(s, i, b)` → `CandidateReadCardData`
+    (`ReadCardRow`: NEDEN = `Suspicion`, GETİRİ, BEDEL; meslek Core `Profession`'dan, kademe adları kartın `TierNames`'inden). Görünüm
+    `Loc` çağırmaz, komut yazmaz: KABUL ve GERİ ÇEVİR düğmeleri `StampClicked` → `ReadStamp` → aynı `PressStamp` yolu; sağ tık ya da Esc
+    `Dismissed`. Satırlar sığmazsa önce etkiler düşer (`Degraded`), yine sığmazsa `Overflowing`. Kart açıkken istasyonun girdisi kapalı,
+    `ClickCounter`/`ClickReplace` etkisiz; poz değişince, `Leave`, `NewGame`, `Restore` ve `OnDisable` kartı kapatır. Grup fişi K8R'de okunur.
   - **Sahne:** `SiginakRoom/Admission station` (istasyon kökü; aday grubu ve damgalar onun altında, tıklar ata zincirinde
-    istasyona/görünüme çıkar). Damgalar rafın orta yuvalarında (KABUL `Slot2`, GERİ ÇEVİR `Slot3`); rafın yuva dipleri gövdenin
-    ahşabıyla boyalı (aşama 7: boş dış yuvalar görünmesin; model hâlâ dört yuvalı). Kapıdaki buğu camı ve interkomun gövdesi durur,
+    istasyona/görünüme çıkar). Rev6 A3: istasyon z −0,86 (0,59 m sağa; `cameras.K8A`), raf iki yuvalı `StampRack2`
+    (`Prefabs/Rev6/oda/StampRack2.prefab`, kök adı `DecisionStampRack`; KABUL `Slot1` mavi lastik, GERİ ÇEVİR `Slot2` siyah lastik, krem
+    levhalar `TXT_Admit`/`TXT_Reject`; `AdmissionSnapshot.Stamps` dört yerli kaldı). Aday kartında KADEME üç renksiz kutu, etkin kutu
+    mürekkepli ve mavi tikli (`CandidateCardFace.TierBox*`, `TierTick`, S29); grup fişinde iri yer sayısı (`CandidateGroupSlipFace.roomCount`). Kapıdaki buğu camı ve interkomun gövdesi durur,
     etkileşimleri (bileşen ve çarpıştırıcı) söküldü. Kâğıt prefab'ları `Prefabs/Rev3Admission/` (aday kartı, grup fişi). Bağlar
     `Configure*` ve `[SerializeField]`; kayıtlı hâl katlı tezgâh. `PlanningBoardPresenter.ShowAdmissions`/`CloseAdmissions` →
     `admission.Enter()`/`Leave()` (public API korundu).
@@ -524,21 +777,23 @@ SiginakCrtOverlay        Overlay 60, CRT'ye dalış geçişi
   arka duvarın sağında, CRT masasının üstünde (K1'den görünür) çelik hat dolabı. `SettingsCabinet` kapağı (mandal 0,15 s, kanat 0,45 s), iç ampulü, kontrolleri ve
   `IDeskSettings` bağını yönetir; `CabinetFader` (kollu dikey sürgü: işaretçinin ışını panel düzlemine düşürülür, %5 adım,
   %10'da çentik, sayaç tekerleri, yaylı ibre, lamba; tekerlek ±%5, çift tık varsayılan), `CabinetToggle` (yarasa kollu
-  sessiz mod anahtarı), `CabinetSelector` (dil kademe anahtarı; TÜRKÇE / ENGLISH ve “DİL · LANGUAGE” çevrilmez), kapaklı
-  kol MENÜYE DÖN (`ShiftSwitch`, vardiya şalterinin bileşeni). Kontroller `DeskTarget`'tır (üzerine gelme etiketi, çeviri
+  sessiz mod anahtarı), `CabinetSelector` (dil kademe anahtarı; TÜRKÇE / ENGLISH ve “DİL · LANGUAGE” çevrilmez), MENÜYE DÖN
+  (`ShiftSwitch`, vardiya şalterinin bileşeni, eski kip; Rev6 Aşama 3'ten beri kol yerine kapaklı mantar düğme `CabMenuButton`:
+  birinci tık şeffaf kapağı 60° kaldırır, ikinci tık düğmeyi 8 mm indirir; `cabinet.controls.menuButton`). Kontroller `DeskTarget`'tır (üzerine gelme etiketi, çeviri
   aracı başlıkları toplar) ama odanın kilidine değil dolabın açık olmasına bakar (`DeskTarget.BlockedOverride`); etiketin
   satırı değeri gösterir (`HoverTag` değişen satırı yeniler). Dolap Desk'te olduğu için ses çalmaz: `Sound` olayını
   bağlayıcı `Sfx`'e çevirir (`Cue.CabinetOpen` 89 … `SelectorClunk` 93). `SettingsCabinet.Instance.IsOpen` odanın beş
   kilidinde okunur (`LiberationDeskView.InputBlocked`, `CommandPostDesk`, eğitim, emir belgesi, `DeskInput`). Oda tarafı
   `SiginakCabinet`: dolaba tıklama (K1'den görünür) ve Esc `RequestOpen` → kamera K9'a (`SiginakPose.Cabinet`,
-  dikey 48°), kapak kamera varınca açılır; kapanınca önceki poz. Emir belgesi açıkken belge gizlenir
+  dikey 24°, mesafe 2,115 m, çapa dolap yerelinde; Rev6 A3, önce 48°), kapak kamera varınca açılır; kapanınca önceki poz. Emir belgesi açıkken belge gizlenir
   (`BriefingView.SetVeiled`); dolapta gün 0'da dil değişirse oyun dolap kapanınca yeni dilde kurulur
   (`BridgeSettings.RebuildIfPending`). Aşama 8: model pivotları `PartDriver` üzerinden sürülür; menü dolabı ayrı
   `SettingsCabinetMenu` prefab'ıdır (kör kapak, MENÜYE DÖN yok). İki sahnedeki dolap da sahne override'larıyla aynı `SM_PowerBox1`
-  kutusudur, kapak −160° (prefab'lardaki −95° / −120° Rev3 dolabının değerleri). `LiberationDeskView.MenuExitBlocked` dolabın kendi
-  odağı dışındaki kâğıt/işlem kilitlerini okur; `SiginakCabinet` menü koluna neden ve mühür bandı uygular. Aşama 10: `SiginakCabinet.radio` K9'da gizlenir (anten açılan kanadın yayına giriyor), başka poza geçişin başında geri gelir.
-  `ShiftSwitch.lockedFeedback` kilitli tıkı yalnız titreme ve sesle yanıtlar. MENÜYE DÖN: kayıt, `OpeningSequence.FadeOut`, `Giris` sahnesi (build'de yoksa çıkış).
-- **Bağlayıcılar** (Bridge/Siginak): `SiginakDesk` (sayaçlar, anahtarlar, şalter), `SiginakMap` (kâğıt harita, görev ve
+  kutusudur, kapak −118° (Rev6 Aşama 2; önce −160°). `LiberationDeskView.MenuExitBlocked` dolabın kendi
+  odağı dışındaki kâğıt/işlem kilitlerini okur; `SiginakCabinet` menü düğmesine neden ve KİLİTLİ bandı uygular. Aşama 10: `SiginakCabinet.radio` K9'da gizlenir (anten açılan kanadın yayına giriyor), başka poza geçişin başında geri gelir.
+  `ShiftSwitch.lockedFeedback` kilitli tıkı yalnız titreme ve sesle yanıtlar. MENÜYE DÖN: `SiginakCabinet.ReturnToMenu()` (public, bir kez):
+  kayıt, `OpeningSequence.FadeOut`, `Giris` sahnesi (build'de yoksa çıkış). Son raporun MENÜYE DÖN'ü de onu çağırır (`SiginakFinal.cabinet`).
+- **Bağlayıcılar** (Bridge/Siginak): `SiginakDesk` (sayaçlar, anahtarlar, şalter, İFŞA panosu ve penceresi), `SiginakMap` (kâğıt harita, görev ve
   cephe fişleri, ekip figürü), `SiginakShelter` (eski maket ve oda kartları; Aşama 10'dan beri sahnede örneği yok, eski yol kodu olarak durur), `SiginakCrt` (telsiz hattı, `IRaidTransition`),
   `SiginakShift` (kartlı oyunda panoya/basıma yönlendirir; eski vardiya dizisi, vardiya raporu, evrak tepsisi, karşı saldırının alarm lambası ve harita ✕'i; raporu saf C#
   `ShiftReportBuilder` kurar, renk kuralı `ReportTones`), `SiginakBriefing` (açılış ve emir belgesi),
@@ -553,22 +808,35 @@ SiginakCrtOverlay        Overlay 60, CRT'ye dalış geçişi
   `BriefingBuilder`); odanın bileşenleri (Runtime/Siginak) yalnız modeli çizer.
 - `CommandPostDesk` masa kamerasının girdi kapısıdır: açık bir ekran kâğıdı ya da sunumun kilidi (`ExternalBlocked`)
   varken kamera girdisi kapalıdır. Kamerayı `SiginakCameraRig` sürer (K1 masa, K2/K3 harita, K4 raf, K5 CRT).
+  Rev6 Aşama 3: `SiginakPose.DocRead` = 12 (K8D; sayılar asset'lerde saklı olduğu için sona eklendi; K8 ↔ K8D geçişi
+  `admission.motion.readS`). `PoseSlot.nearClip` (yakın kesme düzlemi; 0 = 0,03 m): K4 (`Shelf`)
+  0,05 m (`cameras.K4.nearM`; Ek 4 · E2 1a). Rev6 Aşama 3'teki 0,45 m'nin nedeni (geri çekilen kameranın önüne masadaki teleks kâğıdı
+  giriyordu) pano sol duvara taşınınca kalktı: masa artık K4 kamerasının arkasında; 0,45'te açık tarif defteri yakın düzlemin içinde
+  kalıyor, ışın deftere çarpmıyordu. Geçişte iki pozun değeri harmanlanır.
 - **Ekran kâğıtları:** `SimDeskDataSource` GameController olaylarıyla kirlenir ve karede en çok bir kez
   `SimDeskBuilder.Build(sim, state)` çağırır: harekât bittiyse (kapının kâğıdı kapandıysa) son rapor
   (`FinalReportBuilder` → `FinalReportData`). `DeskPresenter` modeli `FinalReportView`'a dağıtır, YENİDEN BAŞLA'yı
   (`"Restart"`) `SimDeskCommands`'a iletir; `SiginakFinal` rapor açılınca kamerayı harita pozuna alır ve damganın sesini
-  çalar. Rapor (Revizyon 2 · S8): işgal şeridi `OccupationChart` (`Graphic.OnPopulateMesh`, x = vardiya 1…N tam genişlik),
+  çalar. Rev6 Aşama 3 (S34): YENİDEN BAŞLA'nın solunda MENÜYE DÖN (`FinalReportData.MenuAction`, `FinalReportView.MenuClicked`) →
+  `SiginakFinal` → `SiginakCabinet.ReturnToMenu()`; KAZANILDI damgası mavi (`stamp.won`, S22), KAYBEDİLDİ `stamp.lost`; ölçüt satırları
+  dikey yığılır (düğmelerin üstünde kalır), gövde yazıları 18 px; karartmanın alt kenarı teleks şeridinin üstünde (59 px). Rapor (Revizyon 2 · S8): işgal şeridi `OccupationChart` (`Graphic.OnPopulateMesh`, x = vardiya 1…N tam genişlik),
   kırılma anları sunumda türetilir (baskın kaydı, `S.Moments`, kapı kaydı). Ayarlar dolabı `IDeskSettings`
   (`BridgeSettings`: `AudioPrefs`, dil) ile çalışır; `DeskPresenter.settingsCabinet` bağlar.
 - **Operasyon raporu** (Revizyon 2 · S7, `SiginakOperation` + `OperationReportBuilder` + `OperationReportView`,
   `SiginakHud › Operation report`): okunmamış baskın günlüğü (`LiberationDeskView.RaidReportPending`) baskın sahnesi
-  kapanınca açılır: kamera harita pozuna, kâğıt iner, iplik iğneden ekip figürüne (`SiginakMap.SetReportString`), halka
-  figürün çevresine. Sayaçlar o ana kadar bekler (`SiginakOperation.HoldCounters`), sonra döner; başarılıda ± fişleri ve
+  kapanınca açılır: kamera harita pozuna, kâğıt iner. Rev6 Aşama 3 (OP): harita %55 kararır (`colors.report.opDim`; teleks şeridi
+  karartmanın üstünde), yatay kâğıt 1060 × 600 @ (430, 65) (`space.opReport`); tek damga (SEKTÖR GERİ ALINDI mavi çift
+  `stamp.sectorRetaken`, İŞGAL ALTINDA / KANAT DÜŞTÜ kırmızı çift `stamp.lost`), KAZANÇ / BÖLGE / YZ blokları (`OperationBlock`),
+  KİŞİLER (en çok 4 yuva, `OperationPerson`: rol yuvarlağı, sonuç, amber yara satırı `InjuryLine` (S16), deneyim, yeni unvan ve
+  KAYBEDİLDİ damgaları; yaralı satırı uzar, satırlar `rowsBottom` 514'te biter), not ve dipnot (`contentBottom` 590), MASAYA DÖN.
+  Model `OperationReportData` (`Region`, `Subtitle`, `Stamp`, `Blocks`, `People`, `Note`, `Footnote`); kurucu önce `Structure`'ı yazar,
+  eski alanlar (SONUÇLAR çıktısı) aynen. İplik ve halka (`SiginakMap.SetReportString`) kalktı; `Release` iplik kalıntısını temizler. Sayaçlar o ana kadar bekler (`SiginakOperation.HoldCounters`), sonra döner; başarılıda ± fişleri ve
   sektör işaretinin mavi onayı (`LiberationRegionMarks.AnimateRetaken`). Enter/Esc/düğme tepsiye dosyalar ve
   `LiberationDeskView.MarkRaidReportSeen` raporu okundu sayar. Açıkken masa kilitli (`InputBlocked`).
 - **Sunucu ödülü** (tesis aşama 9; `SiginakServerReward`, `Desk/Scripts/Bridge/Siginak/`; veri `FacilityRewardText`): bölgeyi
   tamamlayan baskının raporu dosyalanınca (`SiginakOperation` → `Present`) ödül kâğıdı kapıdan gelir: kapının yanındaki panoya iner
-  ve kapı vurur (`Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` §A; olay tutanağı da aynı yoldan gelir). Kâğıt sığınak olayı tutanağının
+  ve kapı vurur (`Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` §A; olay tutanağı da aynı yoldan gelir; bugün panoya değil belge
+  çekmecesine, aşağıda). Kâğıt sığınak olayı tutanağının
   görünümünün (`ShelterEventPaper.prefab`, `ShelterEventPaperView`) DeskGame'deki ikinci örneğidir ("Sunucu ödülü", EVRAK tepsisinin
   ikinci çapasında); denetleyici "Sunucu ödülü denetleyicisi" nesnesinde, `LiberationDeskView`, `SiginakDesk` ve `SiginakOperation`'a
   `serverReward` ile bağlı. Karar tek komuttur: `GameController.ExecuteBoardCommand(s => s.ChooseServerReward(bölge, seçim))`
@@ -577,50 +845,147 @@ SiginakCrtOverlay        Overlay 60, CRT'ye dalış geçişi
   verilince kâğıt tablaya konur (`ShelterEventPaperView.Where.Outbox`) ve şalter çekilince gizlenir (yalnız sunum, kayda girmez). Yeni
   belge çekmece kapalı ve boşken gelir (`RequestDelivery`). Çapasız sahnede eski tepsi yolu sürer. Kayıttan devamda kâğıt animasyonsuz
   çekmecededir, çekmece kapalıdır (`Where.Door`). Eldeyken masa
-  kilitli (`LiberationDeskView.RewardBusy`). Bekleyen ödül kilidinin bütün yüzeyleri (`RaidPaperFacts.DisabledReason`,
+  kilitli (`LiberationDeskView.RewardBusy`).
+  **Rev6 Aşama 3 (tasarım §A.0a):** çekmece `DocDrawer6` modelidir (`Prefabs/Rev6/oda`, kalıcı kurucu `Rev6RoomModels`; sahnedeki
+  `Belge çekmecesi`, `Tabla` ve çapalar aynı adla korundu), kapı ile kabul tezgâhının arasında (kök 2,2 · 0,97 · −0,10). Beş durum
+  (`DocDrawerState`: Empty, DocWaiting, Open, DecisionReady, Sending; `PassDrawer.SetState`, `SiginakPassDrawer.StateOf`), iç saatli
+  yanıp sönme (`Advance`, döngü 0,8 s), lambanın gölgesiz nokta ışığı; değerler `admission.docDrawer.*`. Tavanda gölgeli `drawerSpot`
+  (R10, `lights.drawerSpot`). Çekmeceden alınan kâğıt kamerayı K8D okuma pozuna götürür: `DocReadFocus` (Bridge, düz sınıf; iki belge
+  köprüsünde birer örnek: `Take` sonrası `Enter`, `Update` sonunda `Sync`, `Restore`/`OnDisable` başında `Leave`) kâğıdı ekranın soluna
+  alır (`ShelterEventPaperView.SetHandLayout`, `shelterEvent.hand.k8d`) ve kâğıt elden çıkınca kamerayı geldiği poza döndürür; yalnız K8
+  ailesinden girilir, poz yoksa eski davranış. Tutanak yüzü (`ShelterEventPaperFace`) 240 × 148 mm, üç sütun SEÇENEK | BEDEL | RİSK,
+  puntolar K8D pikselinden; risk tonu ve kesik KAPALI izi `ShelterEventPaperData.RiskTone`/`ClosedAi`'den (S30), onlar da Core'un salt
+  okunur `ShelterEventOption.RiskAi`/`ClosedAi` bayraklarından (`ShelterRiskTouchesAi`, `ShelterClosedByAi`; komut değil, RNG yok). Bekleyen ödül kilidinin bütün yüzeyleri (`RaidPaperFacts.DisabledReason`,
   `TelexReasons`, `CrtViewBuilder`, `RadioLogBuilder`, `OperationReportBuilder`) tek yardımcıyı okur: `FacilityRewardText.Pending`
   (bayrak, kartlı oyun, `Ending == null`, baskın yok).
 - `DeskInput` klavyenin tek sahibidir: ayarlar dolabı açıkken Esc (dolabın kendi Tab/okları ayrıca); son raporda Enter; aksi hâlde 3 planlama, Esc
-  ayarlar/geri. Odanın anahtarları (`StationKeyRail`: SIĞINAK, KAPI, MASA; üst kenar şeridi `EdgeLine` aynı sıra;
+  ayarlar/geri. Odanın anahtarları (`StationKeyRail`: SIĞINAK, KAPI, MASA; üst kenar şeridi `EdgeLine` Rev6 Aşama 3'te kalktı, S26;
   AYARLAR çipi yok: ayarlar odadaki dolapta, sağ üstteki plaka yalnız dizilerde ATLA), vardiya raporu ve operasyon raporu kendi tuşlarını dinler. DeskGame klavye tuşu **yazmaz**: tuş
   fişi, “Enter/Esc/Home” ipucu ve üzerine gelme etiketinde kısayol yok (`IHoverSource` yalnız başlık ve satır); her
-  kısayolun tıklanan bir karşılığı vardır (kapı kâğıdının alt satırı `DoorCardView.Dismissed`). Tuş başlıklarında ve
-  şeridin tuş kutularında istasyon simgeleri (`tx_key_*`, `SiginakTextureBaker.KeyIcons`; başlıkta aydınlatılan saydam
-  dörtgen `Key icon *.mat`, şeritte RawImage). Baskın tahtası (Baskin) kendi kısayol ipuçlarını gösterir.
+  kısayolun tıklanan bir karşılığı vardır (kapı kâğıdının alt satırı `DoorCardView.Dismissed`). Tek istisna aday ekran kartının alt
+  satırı "sağ tık / ESC: kartı bırak" (karedeki gibi; ACIK_SORULAR S79). Tuş başlıklarında istasyon simgeleri (`tx_key_*`,
+  `SiginakTextureBaker.KeyIcons`; başlıkta aydınlatılan saydam dörtgen `Key icon *.mat`). Baskın tahtası (Baskin) kendi kısayol ipuçlarını gösterir.
 
 ## Menü sahnesi (`Desk/Scenes/Giris.unity`)
 
-Sığınak 07'nin kapısının önündeki sahanlık (Docs/AYARLAR-DOLABI-VE-MENU.md Katman 6–9). Build listesinde ilk; oyun buradan
-açılır. Sahne tek seferlik bir betikle kuruldu (kalıcı kurucu yok); dünya koordinatları DeskGame'inkilerle aynı (kapı x 2,2).
+Sığınak 07'nin kapısız sahanlığı (Rev6 Aşama 2, kartlar M0–M3; yerleşim `Docs/UI_Rev6/uygulama/.../kaynak/three/rmenu2.js`).
+Ek 4 · E1'den (1 Aralık 2026) beri modelleri Ek 4 paketinin GLB'leri, görünüşü paketin tasarım karelerine kalibre (ayrıntı
+`Docs/UI_Rev6/uygulama_ek4/raporlar/E1/E1_rapor.md`). Build listesinde ilk; oyun buradan açılır. Sahne tek seferlik betiklerle
+kuruldu (kalıcı kurucu yok); dünya koordinatları DeskGame'inkilerle aynı. Duvara takılı her şey `Entrance/Menu wall` çerçevesinde:
+kök (2,2; 0; 0,25), dönüş (0, −90, 0); yerel +x ekranda sağ, −z kameraya; rmenu2'nin (x, y, z) noktası bu çerçevede (x, y, −z)
+(tokens › `menu.rev6.origin`).
 
 ```
 EventSystem          [InputSystemUIInputModule]
-Entrance             Landing (koridorun malzemeleriyle genişletilmiş sahanlık, merdiven, üç ana ışık + gölgesiz kart dolgusu),
-                     Bunker door (DeskGame'deki kapının kopyası: dış yüzde çark, “07”, SIĞINAK 07, gözetleme halkası;
-                     DoorProp dıştaki çarkı döndürür, içeriden sızan ışığı yakar), Inside (karanlık iç, sıcak ışık),
-                     Intercom outside, Title root (“SON ŞALTER” / “CORRIGIBLE”), Settings cabinet (SettingsCabinetMenu prefab; kör kapak), Time clock (TimeClock: puantaj saati ve kart rafı), Main switch (ShiftSwitch: son şalter),
-                     Poses (M0 sahanlık, M2 saat, yükseltilmiş M2, MS ana şalter, M3 eşik ve içerisi), Main Camera (EntranceCamera, PhysicsRaycaster)
-EntranceUI           Overlay 45: HoverTag (DeskGame'deki etiketin kopyası), Fade (Overlay 100, siyah örtü)
+Entrance             Menu wall: GLB_kok (Y180; Ek 4 GLB varyantları: duvar, puantaj_saati, kart_rafi_V014/V001, buat, boru_kablo,
+                     lamba_sol/sag, dört levha, cikis_govde), Pivot_ibreler (akrep, yelkovan), Saat yazıları (üç pencere, PUANTAJ),
+                     Pivot_kol (Kol telafi → cikis_kol), Pivot_dil (Dil yönü/Dil → cikis_dil), ÇIKIŞ yazıları (DİKKAT, CAUTION
+                     kutusu), EN genişlemeleri (LocVariant), Kart rafı · DEVAM (ShiftCard, Kepenk), Kart rafı · YENİ HAREKÂT
+                     (BlankDeck: boş V.001 kartı), PunchClock, SettingsCabinet (SettingsCabinetMenu: kapalı GLB + Interior),
+                     ÇIKIŞ (ShiftSwitch, DeskTarget), Lamba · sol/sağ (spot + yakın dolgu), Işıklar (Başlık lekesi, Uzak dolgu;
+                     Levha dolgusu kapalı), 4 × Levha (TXT_Main, TXT_Sub; DeskTarget), Title root (TXT_Title, 2. geçiş,
+                     Damlalar · TR/EN, TXT_Subtitle); Rev6 Aşama 2'nin modelleri kapalı (silinmedi);
+                     Time clock (TimeClock), Poses (M0 overview, M2 clock, MS son şalter, M1 ayarlar; her biri Rev6Son poz adıyla),
+                     Main Camera (EntranceCamera, Rev6SonDriver, PhysicsRaycaster; fiziksel kamera, renderer 1, AA yok),
+                     Menu volume (yalnız bu sahnenin hacmi: Art/Rev6/MenuVolumeProfile)
+EntranceUI           Overlay 45: HoverTag (Rev6Menu düzeni: Shadow, Fill, Edge, üçgen Pointer), Fade (Overlay 100, #050505 örtü;
+                     çocuğu Hayalet başlık)
 Audio                AudioDirector (game boş)
-Entrance controller  EntranceController, BridgeSettings (veri kaynağı yok)
+Entrance controller  EntranceController, BridgeSettings (veri kaynağı yok), EntranceInstruments
 ```
 
 - `EntranceController` (Bridge/Entrance): karanlıktan açılış (lambalar iki kırpışmayla), kayıt özeti
-  (`SaveStore.Load` → `BriefingBuilder.Summarize`, arka iş parçacığında; Core saf C#) karta yazılır. Karta veya saate tıklamak
-  kayıttan devam, boş deste yeni harekât (kayıt varsa kıskaç iki adım: `TimeClock.Armed`, 4 s). Seçilen kart saate basılır
-  (`TimeClock.Punch` → `Stamped`), kapının zili, kapı açılır, kamera eşikten geçer (`EntranceCamera.Walk`), ekran kararır;
-  DeskGame `LoadSceneAsync` ile çark bittikten sonra kanat açılırken yüklenmeye başlar; yürüyüşün son 0,3 s
-  kararması ve en az 0,2 s tam siyah ardından etkinleşir. Girişte Esc dahil tüm girdiler kilitli ve imleç gizlidir. Niyet `GameLaunch.Pending`
-  (Game, statik). Son şalter (`ShiftSwitch`: kapak + kol) lambaları söndürür, `Application.Quit` (editörde Play durur).
-  Esc dolabı kapatır, kıskacı bırakır ya da saatten sahanlığa döner; oyundan çıkarmaz. `DeskTarget.Blocked` menüde
-  geçişler ve dolap için kurulur.
-  `EntranceInstruments` zil tokmağını, lamba ışımasını ve gölge geçişini yönetir. Saat kartında dört satır ve en çok
-  80 bitmiş vardiya deliği vardır. Paket OBJ UV'leri için sahne ağ kopyaları `Art/Rev3/SceneMeshes/Menu`, baskı dokuları
-  `Rev3TextureBaker.BakeStage8()` içindedir. R1–R4 ve kamera kalibrasyonu: `Docs/UI_Siginak_Rev3/A8_DOGRULAMA.md`.
-- **DeskGame açılışı:** `LiberationDeskView.Start` `GameLaunch.Take()`'i okur. Devam: `ContinueSaved` →
-  `SiginakBriefing.OpenReturn` (siyahtan ampul 0,6 s, `OpeningSequence.Play(..., shortReturn: true)`, kamera K1, teleks
-  KAYITTAN DEVAM · V.nnn); açılamazsa teleks ve yeni oyun. Yeni: açılış + emir belgesi dosyasız (`BriefingData.NoDossier`,
-  BAŞLA tek basış). Niyet yoksa (DeskGame doğrudan açıldı: editör, testler, görüntü seti) bugünkü açılış.
+  (`SaveStore.Load` → `BriefingBuilder.Summarize`, arka iş parçacığında) karta yazılır; kayıt yoksa DEVAM rafının kepengi iner
+  (`TimeClock.shutter`, boy ölçeği) ve kart, saat ve DEVAM levhası tıklanmaz. Pozlar `MenuPose` (çapa, dikey FOV, lens
+  kaydırması, Rev6Son poz adı `sonPose`); kamera fizikseldir (`EntranceCamera`, sensör 36 × 20,25, M0 lensShift.y 0,0912; S8).
+  Levhalar: DEVAM ve YENİ HAREKÂT M2'ye, AYARLAR dolaba, ÇIKIŞ şalterin ilk adımına götürür. Karta ya da saate tık kayıttan devam,
+  boş deste yeni harekât (kayıt varsa kıskaç iki adım, İPTAL EDİLİR fişi; S5).
+- **Görüntü hattı (Ek 4 · E1 5):** menü kamerası `PC_RPAsset`'in ikinci renderer'ını kullanır: `Assets/Settings/PC_Renderer_Menu.asset`
+  (indeks 1; PC_Renderer'ın kopyası, farkı menünün SSAO'su: 0,08 m, şiddet 1,0, doğrudan 0,9, After Opaque). İndeks 0 (varsayılan)
+  baskının; Ek 4 · E2'den beri oda indeks 2'yi (`PC_Renderer_Oda`) kullanır ("DeskGame sahnesi › Ek 4 · E2"). URP varlığında MSAA 4×;
+  menü kamerasında TAA yok, kenarlar MSAA'dan. Baskin kamerasında `allowMSAA` kapalı (TAA High kaldı; karar E5'te); DeskGame'inkinde
+  E2'den beri açık, AA None. Hacim `MenuVolumeProfile`: ACES, pozlama 0,737, bloom (eşik 0,95, şiddet
+  0,55, saçılma 0,75); URP vinyeti, greni, mercek bozulması ve renk saçılması 0. Vinyet, gren ve mercek `Rev6Son` geçişindedir
+  (Ek 4 · E0: `Runtime/Graphics/Rev6Son*`; `Rev6SonFeature` varlığın her renderer'ında, After Rendering Post Processing; yalnız
+  `Rev6SonDriver`'ın sürdüğü kamerada koşar, değerler kamera başına). `EntranceCamera.Go(MenuPose, s)` pozun `sonPose` adını
+  sürücüye verir (`post.rev6Son.poses`: M0, M1, M2, MS; geçişte 0,25 s karışım). Gökyüzü `Art/Rev6/Ek4/Env/Rev6Env_R90` (roomenv
+  HDR'si 90° döndürülmüş; K21), ortam ve yansıma Skybox ×1, pişirilmiş `Scenes/Giris/LightingData.asset` (`Giris.lighting`'te
+  Baked ve Realtime GI kapalı). Spotlar PROMPT tablosundan: three şiddeti ÷ π, çerezler `Art/Rev6/Ek4/Cookies`, Custom gölge
+  çözünürlüğü, `normalBias` 0 (URP spot sapmasını menzille büyütüyor); değerler `menu.rev6.lights`, `Rev6Ek4MenuTests` sahne = token
+  sınar. Dolap açıkken (M1) `EntranceController.shadowOffInCabinet` (Başlık lekesi) gölgesiz: kabin lambasıyla gölgeli ışık en çok 4
+  (K23).
+- **M3 (giriş dizisi; Ek 4 · E1 7 ve 8d):** yükleme tıkla başlar (`allowSceneActivation` false). t = 0 damga anı (`TimeClock.Stamped`,
+  `GameLaunch.StampedAt`). Kart M2'de basıldıysa kamera 0,4 s'de M0'a döner (K36), M0'da basıldıysa kıpırdamaz. Anlar
+  `motion.entrance.m3.*`'ta: zil (`Cue.ClockBell`, eski DoorBuzzer numarası 95) 0,05; sağ lamba 0,10, sol lamba 0,30, uzak dolgu
+  0,40'ta kırpışarak söner (`lampOffS` 0,08); camlar ışıktan yavaş, `glassOffAtS`'e (0,75) dek düz çizgiyle. Ortam ışığı ve yansıma
+  (`RenderSettings.ambientProbe`, `reflectionIntensity`) üçünün en yükseğiyle söner, başlık lekesi yandıkça `ambientFloor` ×
+  seviyesinin altına inmez; yalnız menü sahnesi etkin sahneyken yazılır, `OnDisable` ve `OnDestroy` tabanı geri yazar. Başlık lekesi
+  sol lambadan 0,6'ya dek `titleHalfLevel`'e (1,1; tasarım karesi kazandı) çıkar, 0,75'te 0,2 s içinde söner. Gösterge lambaları
+  `EntranceInstruments.SetIndicators` ile: ÇIKIŞ'ınkiler lambalarla söner, dolabınkiler başlık yandıkça `cabinetIndicatorFloor`
+  (0,3) seviyesinde kalır. Örtü (#050505) 0,6'dan 0,35 s'de kapanır; çocuğu "SON ŞALTER" hayaleti (K37) aynı aralıkta `ghostAlpha`'ya
+  (0,02; doğrusal uzayın alfası) çıkar. Örtünün tuvalinde `vertexColorAlwaysGammaSpace` açık (kapalıyken #050505 8 bit doğrusalda
+  0 oluyordu). `blackHoldS` (0,05) sonra örtü hayaletle `EntranceVeil`'e geçer ve DeskGame etkinleşir. Zımbanın amber lambası giriş
+  bitene dek yanık kalır. Yeni harekâtta da menü adımları aynı; DeskGame'de emir belgeli açılış değişmez (S6).
+- **Sahneler arası örtü (`EntranceVeil`, Bridge/Entrance; 8d tur 25):** sahnede durmaz, çalışma anında kurulur. M3'ün sonunda
+  `EntranceController` `HandOver(fade)` çağırır: örtü (Fade) ve çocuğu hayalet, `DontDestroyOnLoad` yeni bir Overlay tuvaline taşınır
+  (en üst sıra; ölçekleyici menünün kök tuvalinden kopya). DeskGame'de `SiginakBriefing.OpenReturn` örtüyü masa lambasının anına
+  bırakır (`ReleaseAt`), `OpenOpening` hemen kaldırır (`Release`). Örtüyü kimse almazsa yeni sahnenin üçüncü karesinde kendiliğinden
+  kalkar (menüsüz akış ya da hata siyahta kalmaz). Oyun durumuna dokunmaz.
+- **ÇIKIŞ (MS):** `ShiftSwitch` (eski kip): ilk tık sarı kilit dilini 68,75° (1,2 rad) kaldırır, kamera MS'e gider, etiket üç satır
+  (ÇIKIŞ / kol serbest: aşağı çek / vazgeç: başka yere bas); ikinci tık kolu −126°'ye indirir, lambalar söner, `Application.Quit`.
+  Başka yere sol tık, sağ tık ya da Esc dili indirir ve M0'a döner. Ek 4 · E1'den beri gövde, kol ve dil paketin GLB'leri
+  (`cikis_govde`, `cikis_kol`, `cikis_dil`): `ShiftSwitch.lever` = `Menu wall/Pivot_kol` → `Kol telafi` (Rx +18,3°) → `cikis_kol`, dil
+  `Pivot_dil` → `Dil yönü` (Y270) → `Dil` → `cikis_dil`. Çarpıştırıcı gövde, kol ve kalkık dilin köşe noktalarının kutusu. Eski gövde
+  (`PowerBox3Body_SM`), kol, dil zinciri ve DİKKAT plakası kapalı.
+- **Işıyan parçalar (`EntranceInstruments`, Runtime/Entrance):** iki lambanın camı (`lamba_sol`/`lamba_sag` Node-1), ÇIKIŞ'ın üç
+  gösterge lambası (`exitLamps`: `cikis_govde` Node-3/5/7) ve kapalı dolabın gösterge lambaları (`cabinetLamps`: `ayarlar_dolabi`
+  Node-3/5/7; `OnEnable`'da seviye 1). Hepsi URP/Lit ışıması: malzemenin `_EmissionColor`'ı × seviye, renderer başına
+  MaterialPropertyBlock (`SetColor`); paylaşılan malzemeye dokunulmaz (MAT16/17/18 ÇIKIŞ ile dolabın kanal lambalarında ortak, K43).
+  `SetLamp`, `SetPower` (açılış, kapanış), `SetExitIndicators`, `SetIndicators(exitLevel, cabinetLevel)` (M3). Eski `_Emissive_Power`
+  yolu kalktı. **K29 notu:** malzemenin HDR `_EmissionColor`'u GPU'ya sRGB → doğrusal çevrilmeden gidiyor,
+  `MaterialPropertyBlock.SetColor` çeviriyor (Play'de kanıtlandı). Ek 4 kurucusu (`Rev6Ek4MenuGlb`) ışımayı gama yazdığı için
+  malzemeyle yanan lamba soluk ve beyazımsı kalır; dolabın lambaları bu yüzden blok yolundan yanar. Açık dolabın yeşil lambaları ve
+  kabin lambası şeridi hâlâ malzeme yolunda. Kök düzeltme (kurucu doğrusal yazar, blok `SetVector` kullanır) M1'in dengesini değiştirir;
+  geliştiricinin kararı.
+- **Puantaj saati ve kartlar (Ek 4 · E1 3a–3b; S1, S2, K9, K10):** `TimeClock.windows` üç pencereye vardiya numarasını birer rakamla
+  yazar (14 → "0 1 4"); `stampRows` kartın sekiz damga satırına bitmiş son sekiz vardiyayı yazar (`V.{0:000}`, eskiden yeniye);
+  `freshRow` damgada boş kartın ilk satırına "V.001" basar. Eski delikler (`punches`) ile rol ve sığınak satırları ("KOMUTAN /
+  SIĞINAK 07") kalktı. Akrep ve yelkovan `Menu wall/Pivot_ibreler` altında GLB düğümlerinin kopyaları; yelkovan
+  `Time.unscaledTime / 60` ve basış sayısıyla döner.
+- **Dolap (Ek 4 · E1 3c):** Giris'e özel `Siginak/SettingsCabinetMenu.prefab`'ta kapalı ve açık dolap iki ayrı GLB. `CabinetClosedModel`
+  (Runtime/Settings, iç kökte) iç kök açılınca kapalı modeli gizler, kapanınca geri açar; ortak `SettingsCabinet` değişmedi, odadaki
+  dolapta bu bileşen yok. Kapak `Interior/Pivot_kapak` +118°. Kabin lambasının şiddeti `SettingsCabinet.bulbIntensityKey`'den (Giris
+  `menu.rev6.lights.cabinetLamp`, oda varsayılanı `cabinet.bulbIntensity`). Dolap sesleri `EntranceController.cabinetSoundAt`'tan
+  panlanır (dolap kökü artık Menu wall'un orijininde).
+- **Yazılar (Ek 4 · E1 4 ve 8d):** menünün bütün yazıları 3B `TextMeshPro`: lossy ölçek 1, punto = em × 10, `Baseline`, yüzeyden
+  0,5 mm önde, otomatik boyut kapalı. Harf aralığı 0 değilse `fontFeatures`'tan `kern` çıkar (tasarımın tarayıcı tuvali harf aralıklı
+  yazıda kern uygulamaz). Malzemeler `Art/Siginak/Materials/Text/` altında, shader `TextMeshPro/SRP/TMP_SDF-URP Lit EnvK`: TMP'nin
+  ışıklı grafiğinin proje kopyası (`Art/Rev6/Ek4/Menu/TMP_SDF-URP Lit EnvK.shadergraph`), Occlusion ← `_EnvK`, Smoothness ←
+  `_Smoothness`. Değerler `menu.rev6.textEnvK` (duvar 0,08, yüzey 0,12, etiket 0,28) ve `menu.rev6.textSmoothness`; test malzeme =
+  token sınar. 3rdParty'deki `TMP_SDF-URP Lit.shadergraph` değişmedi: TMP paketi güncellenirse kopya elle eşitlenmeli. DeskGame'in de
+  kullandığı `BSS-ExtraBold SDF URP Lit` ve `CP-Bold SDF URP Lit` değişmedi. EN'de punto küçülmez, yüzey genişler (`LocVariant`,
+  aşağıda "Lokalizasyon").
+- **Geri adım:** Esc ve sürüklemesiz sağ tık bir seviye: dolap → kıskaç → kilit dili → yakın poz → M0; oyundan çıkarmaz.
+- **Üzerine gelme (M2/MS):** `DeskTarget.tagAnchor` doluysa `HoverTag` kâğıdı imleç yerine çapanın yanında, boş duvarda açar
+  (`IHoverAnchor`). Giris'teki örnek `Layout.Rev6Menu` düzenindedir (Ek 4 · E1 6; odanınki `Classic` kaldı): kâğıt düzen grubuyla değil
+  kodla kurulur, ölçüler `menu.rev6.hoverTag.*`'tan (w = en geniş satır + 36, h = 30 + 28 × satır, çapadan 26 px; işaretçi
+  `UIPolygonGraphic` üçgeni). Gölge önceden bulanıklaştırılmış 9 dilimli doku (`Art/Rev6/Ek4/UI/e4u_hover_golge.png`,
+  `Tools/ek4/hover_golge.py`). Arayüz doğrusal karıştığı için doku ve Image alfası tasarımın gama karışımına pişirilir
+  (`shadow.linearK` 1,55; Image alfası 1 − (1 − α)^k). k zeminin tonuna bağlı (menünün koyu duvarı); etiket açık zeminde açılırsa
+  yeniden bakılmalı. Kart üzerine gelince 45 mm kalkar, 8 mm öne gelir, −0,035 rad döner (`TimeClock.cardHover`).
+- **Modeller ve dokular:** Ek 4 · E1'den beri görünen modeller paketin GLB'leri (glTFast; `Art/Rev6/Ek4/Menu/Glb`).
+  `Tools/ek4/menu_glb.py` GLB'lerden dokuları ve `menu_glb_malzeme.json`'u çıkarır. `Rev6Ek4MenuGlb` ("Corrigible/Rev6/Ek 4/Menü GLB
+  setini kur") dokuların içe aktarma ayarını, 81 URP/Lit malzemeyi (`Menu/Materials/e4m_*`, envK `Rev6EnvK.Apply` ile) ve 18 prefab
+  varyantını (`Prefabs/Rev6Ek4/Menu`: düğüm başına malzeme, gizlilik, gölge) kurar. Kalıcı ve idempotenttir, sahne kurmaz; varyantların
+  geçersiz kılmaları düğüm kimliklerine bağlı olduğu için GLB yeniden alınırsa araç yeniden koşulur. Sahneye yerleştirme tek seferlik
+  betiklerle yapıldı (`Rev6SceneRefs.RefsInto` dış bağları sayar, `PlaceLike` dünya pozunu kopyalar). Rev6 Aşama 2'nin üreticileri
+  `Rev6MenuModels` ve `Rev6MenuWallBaker` yerinde (`Rev6MeshKit` yordamsal mesh yardımcısı); `Rev6MenuModels`'in ÇIKIŞ mesh'leri
+  (`MenuExitLever_SM`, `MenuExitLatch_SM`, `MenuCaution_SM`, `PowerBox3Body_SM`) menüde artık kullanılmıyor.
+- **DeskGame açılışı:** `LiberationDeskView.Start` `GameLaunch.Take()`'i okur. Devam: `SiginakBriefing.OpenReturn` — menüden
+  gelindiyse (`GameLaunch.TakeStampedAt`) masa lambası damgadan `deskLampAtS` (1,2 s) sonra yanar; menünün örtüsü o ana dek açılışı
+  örter (`EntranceVeil.ReleaseAt`). Oda ampulü masa lambasının anından `motion.opening.returnS` (0,6 s) içinde kırpışmadan, düz
+  çizgiyle yanar (`OpeningSequence.Play(..., deskLampAt)`); kamera K1, teleks KAYITTAN DEVAM · V.nnn. Yeni: açılış + emir belgesi
+  (damga anı yok sayılır, örtü hemen kalkar). Niyet yoksa (DeskGame doğrudan açıldı: editör, testler, görüntü seti) bugünkü açılış.
 
 ## Baskın sahnesi (`Scenes/Baskin.unity`)
 
@@ -698,7 +1063,7 @@ RaidPanelCanvas   RaidPanels (olay, onay, günlük, kurallar, geri çekilme, son
     - Okumalar: `FacilityKnown`, `FacilityIntelTarget`, `FacilityPlanCells` (odanın makinesiz plan tahtasının kopyası).
     - Hiçbiri RNG çekmez ve komut eklemez.
   - **Görev fişinin yanındaki paftalar:** `FacilityPlanBuilder` (Bridge, saf) → `FacilityPlanData` (Runtime) →
-    `FacilityPlanSheets` (fişe yaslanır, fişle kayar ve kapanır) → `FacilityPlanSheet` (altı `UILineGraphic` katmanı; aşama 10'da
+    `FacilityPlanSheets` (fişle kayar ve kapanır; Rev6 Aşama 3'ten beri fişin karşı alt köşesinde, `FacilityPlanBandLayout`) → `FacilityPlanSheet` (altı `UILineGraphic` katmanı; aşama 10'da
     yedincisi `counter`, önlemlerin kırmızı kalemi, `plan.counter`;
     geometri `FacilityPlanSketch`'te). Sahnede `SiginakHud › Facility plan`, kadro raporunun önünde; bağ `SiginakMap.plans`.
   - **Gözetim cebi:**
@@ -940,6 +1305,11 @@ Unity Localization paketi kullanılmadı: metinlerin bir kısmı motordan bağı
 - **Tablo:** `Resources/Localization/strings.txt`, sekmeyle ayrılmış `tr<TAB>en`; `\n`, `\t`, `\\` kaçış dizileri; `#`
   satırları yorum (kaynağın geldiği dosya).
 - **Sahne/prefab:** sabit yazılarda `DeskLocText` bileşeni kaynağı saklar ve Play'de çevirir.
+- **Dile göre yüzey (`LocVariant`, `Desk/Scripts/Runtime/Localization`; Ek 4 · E1, K16):** İngilizce metin Türkçesinden uzunsa punto
+  küçülmez, yazının durduğu yüzey genişler. Her girdi bir düğümün yerel ölçeğini (TR ↔ EN), bir renderer'ın malzemesini (3 dilimli EN
+  dokusu: perçin ve kenar gerilmez) ya da yalnız bir dilde görünen nesneyi (CAUTION kutusu, başlık damlaları) değiştirir. Değerler
+  sahnede ve prefab'ta durur, belgesi `menu.rev6.en` tokenıdır. Awake'te ve `DeskLoc.Changed`'de uygulanır; editörde çalışmaz (kayıtlı
+  hâl Türkçe). Menüde 10 girdi (sahnede 4, dolap prefab'ında 6). Yazıyı yine `DeskLocText` çevirir.
 - **Bağlamlı çeviri (Aşama 10):** `DeskLoc.Instance.Ctx("bağlam", "KAYNAK")` aynı Türkçe kaynağa yere göre ayrı EN verir (KABUL damgada ADMIT, tezgâh şablonunda ADMISSION). Tablo anahtarı `kaynak@@bağlam`;
   satır yoksa düz `Loc.T` gibi davranır, Türkçede kaynağın kendisidir. İki argüman da dizgi sabiti olmalı (`LocalizationTool` toplar). Desk katmanındadır, Core kullanmaz.
 - **Zaten çevrilmiş değerler:** `RegionDef.Name` ve `EndingDef.Title/Text` çevrilmiş döner; ikinci `Loc.T` EN'de `Loc.Missing` tetikler. Türkçe sayıya uyumlu ayrılma eki `TrNumber.WithAblative`.
@@ -994,16 +1364,41 @@ Unity Localization paketi kullanılmadı: metinlerin bir kısmı motordan bağı
 
 ## Editör araçları
 
-- `CorrigibleDebug` (`Editor/CorrigibleDebug.cs`): `Capture(path)` (Overlay canvas'ları geçici olarak kameraya bağlayıp
-  PNG alır; edit ve Play modda), `Status()` (harekât özeti).
+- `CorrigibleDebug` (`Editor/CorrigibleDebug.cs`): `Capture(path)` (önce ana kamera, sonra Overlay canvas'lar dik izdüşümlü ayrı bir
+  arayüz kamerasıyla saydam dokuya; edit ve Play modda), `Status()` (harekât özeti). Ek 4 · E1'den beri kare ekranın aynısı
+  (`ScreenCapture`'la en çok 1 düzey fark, birkaç yazı kenarı pikselinde 2–3): ana kameranın dokusu ekrandaki renk biçimini (`ScreenColorFormat`; menüde HDR
+  B10G11R11) ve MSAA'yı (`ScreenMsaa`) taşır, sonra sRGB 8 bite iner; arayüz ekrandaki gibi ön çarpımlı ve doğrusal uzayda birleşir
+  (`Over`). Kilit `Rev6Ek4BaseTests.Capture_CompositesAndRendersLikeTheScreen` (test asmdef'i bu yüzden `Corrigible.Editor`'a başvurur).
+  Ek 4 · E2 8d: etkin `RenderTexture` `Blit`'ten önce saklanır (sonradan saklanınca sonda etkin dokuyu `Release` edip "Releasing render
+  texture that is set to be RenderTexture.active!" uyarısı veriyordu; kare aynı).
+- **Ek 4 araçları** (`Desk/Scripts/Editor/Rev6`; kullanım GELISTIRME "Ek 4 karelerini çekmek ve karşılaştırmak"): `Rev6Ek4Capture`
+  (kare zinciri: kart → Rev3 setinin adımı `Rev6CardMap`'ten, Rev3 seti `Temp/ek4_rev3`'e yalıtılır), `Rev6Ek4Assets` (temel varlıklar:
+  çerezler, ortam haritası, gökyüzü malzemeleri `Rev6Env_R{0,90,270}`, her renderer'a `Rev6SonFeature`), `Rev6EnvLighting` (sahnenin
+  Lighting ayarı, ortam denetimi), `Rev6EnvK`, `Rev6Ek4MenuGlb`, `Rev6SceneRefs`, `Rev6Paths` (çıktı yolları; `Guard` Revizyon 3 kanıt
+  köklerine yazmayı engeller); Ek 4 · E2: `Rev6Ek4RoomMaterials` ve `Rev6Ek4RoomMeshes` (odanın malzeme kopyaları ve mesh'leri; "DeskGame
+  sahnesi › Ek 4 · E2"); Ek 4 · E3: `HeldSlipPaperBaker` (devir fişinin ekran kâğıdı, tokendan), `Rev6MeshKit.Reserve`, oda mesh'leri
+  yöntemi ve yeni fikstür adımları ("DeskGame sahnesi › Ek 4 · E3"); `Rev6Paths.Evidence` (`Rev3CaptureSet.Start`'ın sert koruması).
+  Ölçüm betikleri `Tools/ek4/` altında.
 - Oda araçları (`Desk/Scripts/Editor/Siginak`): `Rev3CaptureSet` (Aşama 10 tam görüntü ve dil/punto seti: oturumlar `menu`, `k1`, `k4`, `k6`, `k8`,
-  `hover`, `raid`; tohum 79, 1920×1080, TR ve EN → `Docs/UI_Siginak_Rev3/screens_unity_rev3/A10_*`; `EditorApplication.update` üstünde yürür, yeni MonoBehaviour yok), `SiginakCapture`
-  (`Render(poz)`: Overlay'siz 3B görüntü, `SiginakPose` adıyla), `SiginakFixtures` (V014, V031, K6, V019, injured, V015ca),
+  `hover`, `raid`; tohum 79, 1920×1080, TR ve EN → `Docs/UI_Siginak_Rev3/screens_unity_rev3/A10_*`, `Isolate(klasör)` ile yalıtılınca oraya; `EditorApplication.update` üstünde yürür, yeni MonoBehaviour yok;
+  Ek 4 · E1: menü adımları kareden önce menünün durulmasını bekler (`MenuSettled`), M3 adımı M3-1'i tıktan önce çeker (8d tur 17), MS adımı
+  ÇIKIŞ'ın etiketini üzerine gelerek açar; Ek 4 · E2: `K1e` (K1, K1-EN: 13. gün fikstürü, fiş yalnız sunumla daktiloda), `K1r` (K1-rehber;
+  altı rehber anahtarı `TutorialPrefsScope` ile geri yüklenir), M3 adımının dördüncü karesi `M3d` (gerçek kısa dönüş; fikstür kaydı
+  kareden sonra silinir), `K3b` (K23) kendi fikstürünü kurar), `SiginakCapture`
+  (`Render(poz)`: Overlay'siz 3B görüntü, `SiginakPose` adıyla; Ek 4 · E2'den beri ekranın HDR ve MSAA yolunda), `SiginakFixtures` (V014, V031, K6, V019, injured, V015ca),
   `SiginakTextScan` (punto taraması: oda, CRT, eğitim notu, DeskUI, Baskin sahnesi, devir fişi, defter ve kabul kâğıtları
   ("KAPI VE KABUL", K8R okuma pozunda); rapor `Docs/UI_Siginak_Rev3/punto_taramasi.txt`; canlı tarama `ScanLiveAll(cam, tag)` durum başına satır yazar, `ResetLiveAll`/`WriteLiveAll` →
   `Docs/UI_Siginak_Rev3/A10_dil_olcumleri.json`), `AdmissionFixtures` (kabul sunum
   fikstürleri `present`…`inspect_en`, düz kâğıt çizimi), `HandoverSlipFixtures`, `SiginakFontPreview`, `SiginakTextureBaker`,
   token içe aktarıcı.
+- **Rev6 kalıcı üreticiler** (`Desk/Scripts/Editor/Rev6`; sahne kurmazlar, idempotent): `Rev6MenuModels` ve `Rev6MenuWallBaker`
+  (menü, Aşama 2); `Rev6RoomModels` ("Corrigible/Rev6/Oda modellerini üret", Aşama 3: belge çekmecesi `DocDrawer6` ve iki yuvalı damga
+  rafı `StampRack2`; mesh'ler `Art/Rev6/SceneMeshes/Room`, malzemeler `m6r_*`, prefab'lar `Prefabs/Rev6/oda`; hareketli parçalar sahnedeki
+  var olan nesnelere tek seferlik script'le takıldı, bağlar korunur); `HeldSlipPaperBaker` ("Corrigible/Rev6/Elde devir fişi kâğıdını
+  üret": `Art/Rev6/Textures/held_slip_paper.png`, 604 × 764, deterministik); `HeldSlipScan` (elde fişin punto taraması). Dolabın kapaklı
+  mantar düğmesi `Prefabs/Rev6/cabinet/CabMenuButton.prefab` (mesh'ler `Art/Rev6/SceneMeshes/Cabinet/CabMenuButton*_SM`, malzeme
+  `m6_coverClear`) Aşama 3'ün tek seferlik script'iyle kuruldu. `Rev3BoardTextureBaker.BakeSprites(params string[] only)` adla süzer
+  (argümansız hepsi). Aşama 3'ün tek seferlik sahne script'leri (`Rev6A3*Once`) koşulup silindi.
 - Varlık hattı (`Desk/Scripts/Editor/Import`): sprite içe aktarıcı ve kaydı, atlas, font asset'leri (tek font için
   `DeskFontSetup.BuildOne`), tema içe aktarıcıları (sığınak token'ının kaldırılmış düğümleri `_was_1_3`'ten korunur).
 - **Revizyon 3 model hattı** (`Desk/Scripts/Editor/Rev3`; Docs/UI_Siginak_Rev3/PROMPT §4). Kalıcı bir asset hattıdır,
@@ -1032,7 +1427,10 @@ Unity Localization paketi kullanılmadı: metinlerin bir kısmı motordan bağı
   sönecek ışık sonunda kapanır. Ampul ve dolgusu `BulbFlicker.BaseIntensity` / `SetFillBase` üzerinden (kırpışma ve vardiya
   karartması üstüne çarpar). Ortam: sahnenin üç renkli ortamı × poz çarpanı × `ShiftSequence.AmbientScale`, yalnız DeskGame
   etkin sahneyken. Bir pozda en çok 4 gölgeli ışık (`Rev3RoomTests`; K8A/K8R (ve emekli K8G) tam 3: ampul spotu, masa lambası, `counterSpot`;
-  `counterSpot` K8 ailesi dışında tarifte açıkça kapalı). Tarifte olmayan ışıklara (kapı, koridor, dolap,
+  `counterSpot` K8 ailesi dışında tarifte açıkça kapalı). Rev6 Aşama 3: K8 (kapı) ve K8D tam 4: üçüne belge çekmecesinin tavan spotu
+  `drawerSpot` eklendi (R10; `lights.drawerSpot`: 52°/20,8°, #FFE2B8, URP 9, gölgeli; öbür pozlarda sönük; kapı kanadı açıkken de ≤ 4,
+  `Rev3AdmissionSceneTests`). Tarifte K8D (`DocRead`) girişi kapının `drawerSpot`'lu kopyasıdır, tek bilinçli farkı `envFill` 0,4 açık
+  olmasıdır (elde tutulan tutanak kapı pervazının gölgesinde simsiyah kalıyordu). Tarifte olmayan ışıklara (kapı, koridor, dolap,
   şalterin amber ışığı, umut ışığı) sahipleri dokunur. İki pozda aynı kalan şiddet yazılmaz. `cameraFill` (tarifte
   `envFill`) kamerayı izleyen gölgesiz geniş spottur: three.js referansının ortam haritasının karşılığı; odanın içinde durur,
   baskında oda gizlenince söner.

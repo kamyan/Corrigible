@@ -6,7 +6,7 @@ namespace Corrigible.Desk
 {
     /// <summary>
     /// Kartlı panodaki bir kart (Revizyon 3 · R15/R16): kişi, eşya, hammadde, fiş ya da (Aşama 5) tarif. Prefab kökündedir (<c>Prefabs/Rev3Board/*Card</c>):
-    /// altında iç içe kart modeli (<c>Model</c>, geçersiz kılma yok), yüz tuvali (<c>Face</c>, <see cref="CardFace"/>) ve kişide ışık
+    /// altında iç içe kart modeli (<c>Model</c>; kişide yalnız kök ölçeği geçersiz kılınır), yüz tuvali (<c>Face</c>, <see cref="CardFace"/>) ve kişide ışık
     /// alan portre dörtgeni.
     /// <list type="bullet">
     /// <item><b>Kimlik:</b> havuzdan alınır, <c>Bind</c> ile Core kimliğine bağlanır (kişi <c>sakin-N</c>, eşya <c>esya-N</c>, hammadde
@@ -18,7 +18,8 @@ namespace Corrigible.Desk
     /// <see cref="Controller"/>'a aktarılır, kart kendisi karar vermez.</item>
     /// <item><b>Görünüm:</b> türün ışık alan yüz malzemesi model gövdesinin <c>cardFace</c> yuvasına <c>Awake</c>'te yazılır (iç içe
     /// prefab'da geçersiz kılma olmasın diye); eşya kartı yuvasına göre üç malzemeden birini alır. Modelin <c>Tape</c> parçası hep
-    /// gizli (bant yüze çizilir), <c>Flag</c> da hep gizli (eski İNCELE bayrağı, aşama 7'de söküldü), mıknatıs <see cref="SetMagnetVisible"/> ile.</item>
+    /// gizli (YARALI bandı Rev6 3.23'te kalktı), <c>Flag</c> da hep gizli (eski İNCELE bayrağı, aşama 7'de söküldü), mıknatıs <see cref="SetMagnetVisible"/> ile.
+    /// Kişi kartında iç içe modelin tek geçersiz kılması kök ölçeğidir (Rev6 3.23: 80 × 120 model 84 × 128'e, FACE yuvasından).</item>
     /// </list>
     /// Sunum simülasyonu okumaz: veriler anlık görüntüden (<see cref="BoardSnapshot"/>) gelir, zaten çevrilmiştir.
     /// </summary>
@@ -40,12 +41,23 @@ namespace Corrigible.Desk
         [Tooltip("Modelin swap parçaları (fişte mıknatıs yok; bayrak ve bant yalnız kişide).")]
         [SerializeField] PartDriver magnet;
         [SerializeField] PartDriver flag, tape;
-        [Tooltip("Kişi: 44 × 48,2 mm portre dörtgeni.")]
+        [Tooltip("Kişi: 31,2 × 41,2 mm portre dörtgeni (Rev6 3.23; ağı kırpmanın orta dilimini gösterir).")]
         [SerializeField] MeshRenderer portrait;
         [SerializeField] PortraitLibrary portraits;
+        [Tooltip("Eşya kartı: cepteki çip yüzü (Ek 4 · E3 11.5, K4-S3; 72 × 26,5 mm). Sahibi olan eşyada açık (kart gövdesi, yüz tuvali ve " +
+                 "mıknatıs gizli, çarpıştırıcı çip boyunda); depodaki eşyada kapalı (80 × 50 kart). Boşsa kart hep depodaki yüzüyle.")]
+        [SerializeField] ItemChipFace chipFace;
+        [Tooltip("Eşya kartı: depodaki kit kartı yüzü (Ek 4 · E3 11.9; 122 × 70 mm). Sahibi olmayan eşyada açık (kart gövdesi, yüz tuvali ve " +
+                 "mıknatıs gizli, çarpıştırıcı kit kartı boyunda). Boşsa depodaki eşya eski 80 × 50 kartla görünür.")]
+        [SerializeField] ItemDepotFace depotFace;
+        [Tooltip("Tarif kartı: formdaki şerit yüzü (Ek 4 · E3 11.8; 284 × 49 mm). İş emrindeki kartta açık (SetFormMode); defterden alınan kopya kart boyunda.")]
+        [SerializeField] RecipeStripFace stripFace;
+        [Tooltip("Ek 4 · E3 11.8–11.9: fiş ve hammadde kartı tasarımın düz kâğıdıyla (kökteki 'Fiş kâğıdı' / 'Kart kâğıdı' mesh'i); iç içe modelin " +
+                 "gövdesi çalışma anında gizlenir (iç içe modelde geçersiz kılma yok).")]
+        [SerializeField] bool designPaper;
 
         string id, hoverTitle, hoverLine, portraitKey;
-        bool initialised, magnetWanted = true, magnetBlocked;
+        bool initialised, magnetWanted = true, magnetBlocked, chipMode, chipKnown, formMode;
         Material appliedFace;
 
         // poz (ara geçişin çıktısı) ve hedefi
@@ -94,6 +106,17 @@ namespace Corrigible.Desk
         public float LiftMm => liftMm;
         public float TiltDeg => tiltDeg;
         public bool MagnetVisible => magnet != null && magnet.gameObject.activeSelf;
+        /// <summary>Eşya kartı çip yüzünde mi (sahibi var; Ek 4 · E3 11.5).</summary>
+        public bool ChipMode => chipMode;
+        public ItemChipFace ChipFace => chipFace;
+        /// <summary>Eşya kartı depodaki kit kartı yüzünde mi (Ek 4 · E3 11.9).</summary>
+        public bool DepotMode => depotFace != null && depotFace.gameObject.activeSelf;
+        public ItemDepotFace DepotFace => depotFace;
+        /// <summary>Tarif kartı formda şerit yüzünde mi (Ek 4 · E3 11.8).</summary>
+        public bool FormMode => formMode;
+        public RecipeStripFace StripFace => stripFace;
+        /// <summary>Kart tasarımın düz kâğıdıyla mı (model gövdesi gizli; Ek 4 · E3 11.8–11.9).</summary>
+        public bool DesignPaper => designPaper;
 
         public CardFace Face => face;
         public Rev3Model Model => model;
@@ -131,6 +154,7 @@ namespace Corrigible.Desk
                     Restricted = Corrigible.Core.Loc.T(tr.Restricted), Isolated = Corrigible.Core.Loc.T(tr.Isolated),
                     Lost = Corrigible.Core.Loc.T(tr.Lost), Free = Corrigible.Core.Loc.T(tr.Free),
                     Kit = Corrigible.Core.Loc.T(tr.Kit), Armor = Corrigible.Core.Loc.T(tr.Armor), Aid = Corrigible.Core.Loc.T(tr.Aid),
+                    New = Corrigible.Core.Loc.T(tr.New),
                 };
                 localWordsLang = lang;
                 return localWords;
@@ -151,6 +175,7 @@ namespace Corrigible.Desk
             baseAngle = targetAngle = SignedAngle(transform.localEulerAngles.z);
             if (tape != null) tape.SetVisible(false);
             if (flag != null) flag.SetVisible(false);
+            if (designPaper && body != null) body.enabled = false;
             ApplyMagnet();
             SetFaceMaterial(kind == BoardCardKind.Item ? ItemMaterial(ItemSlotKind.Kit) : faceMaterial);
         }
@@ -167,8 +192,8 @@ namespace Corrigible.Desk
             if (face is PersonCardFace pf)
             {
                 pf.Bind(d, Words ?? DefaultWords, IsEnglish);
-                // KISITLI ve KAYIP köşe şeridi mıknatısın yerini alır (R16a: köşeli kartta mıknatıs çizilmez; sözcüğü örtmesin)
-                SetMagnetBlocked(pf.NameUsesMagnetSpace || d.Restricted || d.Isolated || d.Lost);
+                // Rev6 3.23: kısıt köşesi kalktı (KISITLI/TECRİT portre üstünde damga); mıknatısı yalnız sağ üst yas köşesi ve uzun ad örter
+                SetMagnetBlocked(pf.NameUsesMagnetSpace || d.Lost);
             }
             BindPortrait(string.IsNullOrEmpty(d.PortraitKey) ? d.Name : d.PortraitKey);
         }
@@ -182,6 +207,62 @@ namespace Corrigible.Desk
             hoverLine = d.HoverLine;
             if (face is ItemCardFace f) f.Bind(d);
             SetFaceMaterial(ItemMaterial(d.Slot));
+            if (depotFace != null) depotFace.Bind(d);
+            if (chipFace != null)
+            {
+                chipFace.Bind(d, Words ?? DefaultWords);
+                SetChipMode(!string.IsNullOrEmpty(d.OwnerId));
+            }
+        }
+
+        /// <summary>Depodaki yığının sayısı ("×n"); yığının üst kartına <see cref="StoreView"/> yazar, alttakilerde boş.</summary>
+        public void SetDepotCount(string text)
+        {
+            if (depotFace != null) depotFace.SetCount(text);
+        }
+
+        /// <summary>
+        /// Ek 4 · E3 11.5 (K4-S3): sahibi olan eşya cepte çip yüzüyle görünür. Çipte kart gövdesi, yüz tuvali ve mıknatıs gizlenir, kutu
+        /// çarpıştırıcısı çip boyuna (token <c>cards.sizesMm.itemChip</c>) iner; depoda eski kart (80 × 50 mm). Sürükleme ve bırakma aynı.
+        /// </summary>
+        void SetChipMode(bool on)
+        {
+            if (chipFace == null || (chipKnown && chipMode == on)) return;
+            chipKnown = true;
+            chipMode = on;
+            // Ek 4 · E3 11.9: sahibi olmayan eşya depoda kit kartı yüzüyle (yüz bağlıysa); eski 80 × 50 kart yalnız yüz yokken
+            bool depot = !on && depotFace != null;
+            bool card = !on && !depot;
+            if (chipFace.gameObject.activeSelf != on) chipFace.gameObject.SetActive(on);
+            if (depotFace != null && depotFace.gameObject.activeSelf != depot) depotFace.gameObject.SetActive(depot);
+            if (face != null && face.gameObject.activeSelf != card) face.gameObject.SetActive(card);
+            if (body != null) body.enabled = card;
+            if (hit != null)
+            {
+                var size = on ? BoardLayout.ItemChipSizeMm : depot ? BoardLayout.ItemDepotSizeMm : BoardLayout.ItemSizeMm;
+                hit.size = new Vector3(size.x / 1000f, size.y / 1000f, hit.size.z);
+            }
+            ApplyMagnet();
+        }
+
+        /// <summary>
+        /// Ek 4 · E3 11.8 (K4-S7): tarif kartı iş emrinde şerit yüzüyle (284 × 49 mm; kendi raptiyesi) durur: kart gövdesi, yüz tuvali ve
+        /// mıknatıs gizlenir, kutu çarpıştırıcısı şerit boyuna iner. Kapalıyken 112 × 80 kart (defterden alınan kopya). Şerit yüzü yoksa dokunmaz.
+        /// </summary>
+        public void SetFormMode(bool on)
+        {
+            if (stripFace == null || kind != BoardCardKind.Recipe) return;
+            formMode = on;
+            if (stripFace.gameObject.activeSelf != on) stripFace.gameObject.SetActive(on);
+            if (face != null && face.gameObject.activeSelf == on) face.gameObject.SetActive(!on);
+            if (body != null && body.enabled == on) body.enabled = !on;
+            if (hit != null)
+            {
+                var size = on ? BoardLayout.RecipeStripSizeMm : BoardLayout.RecipeSizeMm;
+                var want = new Vector3(size.x / 1000f, size.y / 1000f, hit.size.z);
+                if (hit.size != want) hit.size = want;
+            }
+            ApplyMagnet();
         }
 
         public void Bind(MaterialCardData d)
@@ -191,7 +272,8 @@ namespace Corrigible.Desk
             id = d.Kind;
             hoverTitle = string.IsNullOrEmpty(d.HoverTitle) ? d.Name : d.HoverTitle;
             hoverLine = d.HoverLine;
-            if (face is MaterialCardFace f) f.Bind(d, (Words ?? DefaultWords).Free);
+            // Ek 4 · E3 11.9: kartın sol altında "ayrılan n" (yeni satır; eski "ayrı n" kart yüzünde yok)
+            if (face is MaterialCardFace f) f.Bind(d, (Words ?? DefaultWords).Free, Corrigible.Core.Loc.F("ayrılan {0}", d.Held));
         }
 
         public void Bind(ChipData d)
@@ -201,7 +283,8 @@ namespace Corrigible.Desk
             id = d.Id;
             hoverTitle = d.Name;
             hoverLine = null;
-            if (face is ChipCardFace f) f.Bind(d);
+            // Ek 4 · E3 11.8 (k4b): fişin altında "depodan" (var olan satır; kart yazısında DeskLocText yok, yüz Loc çağırmaz)
+            if (face is ChipCardFace f) f.Bind(d, Corrigible.Core.Loc.T("depodan"));
         }
 
         /// <summary>
@@ -216,6 +299,18 @@ namespace Corrigible.Desk
             hoverTitle = d.Name;
             hoverLine = null;
             if (face is RecipeCardFace f) f.Bind(d);
+            if (stripFace != null) stripFace.Bind(d.Name, d.ShortName, StripLine(d));
+        }
+
+        /// <summary>Şeridin alt satırı: vardiya ve girdiler ("1 vardiya · Metal ×2, Kumaş ×1"); var olan "{0} · {1}" ve "{0} {1}" satırları.</summary>
+        static string StripLine(RecipeCardData d)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            foreach (var input in d.Inputs)
+                if (input != null && !string.IsNullOrEmpty(input.Name)) parts.Add(Corrigible.Core.Loc.F("{0} {1}", input.Name, input.CardQty));
+            string inputs = string.Join(", ", parts);
+            if (string.IsNullOrEmpty(d.TurnsLine)) return inputs;
+            return string.IsNullOrEmpty(inputs) ? d.TurnsLine : Corrigible.Core.Loc.F("{0} · {1}", d.TurnsLine, inputs);
         }
 
         /// <summary>Havuza dönen kart: kimlik ve yüz önbelleği silinir (sonraki bağlama her şeyi yazar).</summary>
@@ -223,6 +318,8 @@ namespace Corrigible.Desk
         {
             id = null; hoverTitle = null; hoverLine = null;
             if (face != null) face.Invalidate();
+            // Havuza dönen tarif kartı yeniden defter kopyası olabilir: kart yüzüne döner (form yeniden şerit yapar)
+            if (formMode) SetFormMode(false);
         }
 
         bool Expect(BoardCardKind k)
@@ -407,9 +504,15 @@ namespace Corrigible.Desk
             if (t >= 1) lifting = false;
         }
 
+        /// <summary>
+        /// Sarsıntının bir karede ilerleyebileceği en uzun süre (s). Ret anındaki uzun bir kare (editörde ≈ 0,6 s) <c>denyShakeS</c>'i
+        /// (0,18 s) tek adımda bitirip sarsıntıyı hiç göstermemesin (Ek 4 · E2 adım 1; ProductionPlayTests.InsufficientStock_…).
+        /// </summary>
+        const float MaxShakeStepS = 1f / 30f;
+
         void StepShake(float dt)
         {
-            shakeElapsed += dt;
+            shakeElapsed += Mathf.Min(dt, MaxShakeStepS);
             float u = shakeSeconds > 0 ? shakeElapsed / shakeSeconds : 1;
             if (u >= 1) { shaking = false; shakeOffsetMm = 0; return; }
             shakeOffsetMm = shakeMm * Mathf.Sin(3 * Mathf.PI * u);
@@ -480,7 +583,8 @@ namespace Corrigible.Desk
 
         void ApplyMagnet()
         {
-            if (magnet != null) magnet.SetVisible(magnetWanted && !magnetBlocked);
+            // Çipte, depodaki kit kartında ve formdaki şeritte mıknatıs yok (kendi raptiyeleri ya da tasarımda yok)
+            if (magnet != null) magnet.SetVisible(magnetWanted && !magnetBlocked && !chipMode && !formMode && !DepotMode);
         }
 
         // ------------------------------------------------------------------ işaretçi (denetçiye aktarılır)

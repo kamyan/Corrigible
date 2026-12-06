@@ -254,18 +254,13 @@ MonoBehaviour:
     boardSuppliesPerResident: 0.4
     boardCookSaving: 0.6
     boardCookSavingPerTier: 0.1
-    boardGatherSupplies: 1.25
-    boardGatherSuppliesPerTier: 0.15
-    boardGatherSalvageInterval: 3
-    boardGatherMetal: 1
-    boardGatherCircuits: 1
     boardCookingMaxSavingFraction: 0.5
     boardRestHeal: 1
     boardDutyHeal: 1
-    boardCareHeal: 1
-    boardCareHealPerTier: 1
-    boardMedkitHeal: 1
-    boardTrainingGain: 2
+    boardDevelopShifts: 3
+    boardDevelopMove: 1
+    boardDevelopHp: 1
+    boardDevelopMaxHpGain: 2
     boardWorkGain: 1
     boardCraftSpeedTier: 2
     boardCraftExtraProgress: 1
@@ -273,15 +268,11 @@ MonoBehaviour:
     boardExperiencedAt: 6
     boardExpertAt: 12
     boardStartArmor: 2
-    boardStartMedkits: 1
     boardEquipmentCapacity: 32
     boardScrapMetal: 1
     boardArmorMetal: 2
     boardArmorCloth: 1
     boardArmorTurns: 1
-    boardMedkitCloth: 1
-    boardMedkitChemicals: 1
-    boardMedkitTurns: 1
     boardEmpMetal: 1
     boardEmpCircuits: 1
     boardEmpTurns: 2

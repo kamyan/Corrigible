@@ -39,9 +39,13 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>
         /// Fikstür adları: <c>durdu_aclik</c>, <c>durdu_depo</c> (DURDU + neden), <c>eksik</c> (metal 2, "eksik: 1 kumaş"), <c>fis8</c>
         /// (8 fiş, <c>ChipCap</c>), <c>en_uzun</c> (bu dilin en uzun tarif adı TARİF kutusunda), <c>ilerleme</c> (iki vardiyalık EMP
-        /// hücresi 1/2), <c>yeni</c> (YENİ + kayış).
+        /// hücresi 1/2), <c>yeni</c> (YENİ + kayış), <c>tasarim</c> (Ek 4 · E3 K4t: <c>eksik</c> biçiminde iş emri, depoda bir kit ×1 ve
+        /// zırh ×1 YENİ, seçili kişi <see cref="DesignSelected"/>).
         /// </summary>
-        public static readonly string[] Names = { "durdu_aclik", "durdu_depo", "eksik", "fis8", "en_uzun", "ilerleme", "yeni" };
+        public static readonly string[] Names = { "durdu_aclik", "durdu_depo", "eksik", "fis8", "en_uzun", "ilerleme", "yeni", "tasarim" };
+
+        /// <summary>Ek 4 · E3 adım 0b: <c>tasarim</c> fikstüründe seçili kişi (tasarımın K4'ünde KİŞİ DOSYASI bu kişinin).</summary>
+        public const string DesignSelected = "Victor";
 
         // ================================================================== veri
 
@@ -103,6 +107,38 @@ namespace Corrigible.Desk.EditorTools
             Chips(s, list.ToArray());
         }
 
+        /// <summary>
+        /// Ek 4 · E3 11b (K4t): fikstürün formuna yuvalar (her birim bir yuva; fişli birimler dolu, son <paramref name="lessOfLast"/> birim
+        /// eksik "depoda 0"), çıktı kutusu ("n/m hazır · TÜR bekliyor") ve EKSİK damgası; <c>WorkOrderSlotsBuilder</c>'ın sözcükleriyle.
+        /// </summary>
+        static void SlotsFor(OrderData o, RecipeData r, int lessOfLast, DeskLang lang)
+        {
+            o.Slots.Clear();
+            var used = new Dictionary<string, int>();
+            var waiting = new List<string>();
+            for (int i = 0; i < r.Inputs.Count; i++)
+            {
+                var input = r.Inputs[i];
+                string label = DeskText.Upper(PlanningBoardData.MaterialName(input.Kind), lang);
+                int missingFrom = input.Quantity - (i == r.Inputs.Count - 1 ? lessOfLast : 0);
+                for (int q = 0; q < input.Quantity && o.Slots.Count < BoardLayout.OrderSlotCount; q++)
+                {
+                    used.TryGetValue(input.Kind, out int j);
+                    used[input.Kind] = j + 1;
+                    var slot = new OrderSlotData { Kind = input.Kind, KindLabel = label };
+                    if (q < missingFrom) { slot.State = OrderSlotState.Filled; slot.ChipId = BoardUiState.ChipId(input.Kind, j); slot.Hint = string.Empty; }
+                    else { slot.State = OrderSlotState.Missing; slot.Hint = Loc.F("depoda {0}", 0); if (!waiting.Contains(label)) waiting.Add(label); }
+                    o.Slots.Add(slot);
+                }
+            }
+            int filled = o.Slots.Count(x => x.State == OrderSlotState.Filled);
+            o.OutputName = r.Name ?? string.Empty;
+            o.OutputLine = waiting.Count > 0 ? Loc.F("{0}/{1} hazır · {2} bekliyor", filled, o.Slots.Count, PlanningBoardSnapshotBuilder.JoinPlus(waiting))
+                : Loc.F("{0}/{1} hazır", filled, o.Slots.Count);
+            o.MissingStamp = waiting.Count > 0 ? Loc.T("EKSİK") : string.Empty;
+            o.BookNote = string.Empty;
+        }
+
         static OrderData Order(BoardSnapshot s, RecipeData r, OrderState state, string status, int done = 0)
         {
             const string id = "is-fikstur";
@@ -116,6 +152,27 @@ namespace Corrigible.Desk.EditorTools
         }
 
         static RecipeData Recipe(BoardSnapshot s, string id) => s.Recipes.FirstOrDefault(r => r != null && r.Id == id);
+
+        /// <summary>Depodaki kullanılabilir kit yığınına bir sunum kartı koyar (×1; <see cref="BoardLayout.KitKinds"/> sırası); yığının dizini.</summary>
+        static int DepotStack(BoardSnapshot s, string kind, string id, BoardWords words)
+        {
+            int k = System.Array.IndexOf(BoardLayout.KitKinds, kind);
+            if (k < 0) return -1;
+            bool kit = kind.StartsWith("kit_", System.StringComparison.Ordinal);
+            string name = PlanningBoardData.EquipmentName(kind);
+            s.Items.Add(new ItemCardData
+            {
+                Id = id, Kind = kind, Name = name, Slot = kit ? ItemSlotKind.Kit : kind == "armor" ? ItemSlotKind.Armor : ItemSlotKind.Aid,
+                SlotLabel = Loc.T(kit ? "KİT" : kind == "armor" ? "ZIRH" : "YARDIMCI"), UseLine = PlanningBoardSnapshotBuilder.UseLine(null, kind),
+                HoverTitle = name, HoverLine = Loc.T("DEPO"),
+            });
+            var stack = s.Kits[k] ?? new KitStackData { Kind = kind };
+            var fresh = new KitStackData { Kind = kind, Count = stack.Count + 1, CountText = Loc.F("×{0}", stack.Count + 1) };
+            fresh.TopIds.AddRange(stack.TopIds);
+            fresh.TopIds.Add(id);
+            s.Kits[k] = fresh;
+            return k;
+        }
 
         /// <summary>
         /// Fikstürü anlık görüntüye uygular (yerinde); bilinmeyen adda false. Durum satırları ve damga kurucunun sözcükleriyle aynı
@@ -169,6 +226,23 @@ namespace Corrigible.Desk.EditorTools
                     s.Chips.Clear();   // başlamış emirde fiş çizilmez (girdiler ödendi; D7-A)
                     return true;
                 }
+                case "tasarim":
+                {
+                    // Ek 4 · E3 adım 0b (K4t): tasarımın K4'ünün yalnız oyunda kurulamayan kısımları. İş emri "eksik" biçiminde (ilk iki girdi
+                    // ayrılmış, sonuncusu depoda 0; tasarımın tarifi oyunda yok); kullanılabilir kitler: bir rol kiti ×1 ve zırh ×1 (YENİ).
+                    // Seçili kişi Present'te (sunucunun seçimi). Kişiler, cepler, kayıplar ve gelişim gerçek oyunun
+                    var last = armor.Inputs[armor.Inputs.Count - 1];
+                    string lack = Loc.F("{0} {1}", 1, PlanningBoardSnapshotBuilder.Lowered(PlanningBoardData.MaterialName(last.Kind), lang));
+                    s.Order = Order(s, armor, OrderState.Missing, Loc.F("eksik: {0}", lack));
+                    ChipsFor(s, armor, 1);
+                    DepotStack(s, "kit_tek", "fx-kit-0", s.Words);
+                    // Ek 4 · E3 11b: formun yuvaları, çıktı kutusu ve EKSİK damgası kurucunun kuralıyla (WorkOrderSlotsBuilder): fişli birimler dolu,
+                    // sonuncusu depoda 0 (tasarımın üç yuvalı formu; 11a'ya dek fikstürde yuva yoktu)
+                    SlotsFor(s.Order, armor, 1, lang);
+                    int stack = DepotStack(s, "armor", "fx-zirh-0", s.Words);
+                    s.NewItem = new NewItemData { ItemId = "fx-zirh-0", Kind = "armor", Stack = stack, Day = -1 };
+                    return true;
+                }
                 case "yeni":
                 {
                     // zırh yığını önce, yoksa ilk dolu yığın: en yeni (üstteki) eşya "yeni ürün"
@@ -203,6 +277,13 @@ namespace Corrigible.Desk.EditorTools
             if (game == null || game.Sim?.Board == null) return "Kartlı oyun yok (GameController.Sim.Board)";
             if (presenter == null || board == null) return "Sahnede PlanningBoardPresenter ya da BoardView3D yok";
             bool english = DeskLoc.Instance.Lang == DeskLang.En;
+            if ((name ?? "").Trim().ToLowerInvariant() == "tasarim")
+            {
+                // Sunucunun seçimi (sunum durumu, komut değil; F1'in ShowPerson'ı gibi): dosya kapağı seçili kişinin
+                var chosen = game.Sim.Board.People.FirstOrDefault(p => p.Alive && p.Name == DesignSelected);
+                if (chosen == null) return "tasarim: seçilecek kişi yok (" + DesignSelected + ")";
+                presenter.Ui.SelectedId = chosen.Id;
+            }
             var s = PlanningBoardSnapshotBuilder.Build(game.Sim, presenter.Ui, english, false, false);
             if (!Apply(name, s)) return "Bilinmeyen ya da uygulanamayan fikstür: " + name + " (" + string.Join(", ", Names) + ")";
             if (s.NewItem != null && s.NewItem.Day < 0) s.NewItem.Day = game.Sim.S.Day;
@@ -233,6 +314,8 @@ namespace Corrigible.Desk.EditorTools
         /// tarifleriyle (<see cref="BookSnapshot"/>) bağlanır ve önden ortografik kamerayla <paramref name="width"/> × width/1,4 çizilir
         /// (varsayılan 2240 × 1600 = tasarım PNG'si). Zemin sayfa rengi (#F3EBD3; doku meshte, prefab'da yok); yazı ve şekiller ışıksız.
         /// Referans varsa <c>…_yan.png</c> (sol Unity, sağ tasarım). Dil <c>Loc</c> ile geçici değişir. Sonuçta taşma alanları yazılır.
+        /// Bilerek 8 bit LDR (ARGB32 sRGB, sabit 4×): yerleşim ve punto içindir, renk ölçümü için değil (renk için oda karesi:
+        /// <see cref="Corrigible.EditorTools.CorrigibleDebug.Capture"/>; Ek 4 · E2 adım 0a).
         /// </summary>
         public static string RenderBookFlat(int spread, bool english, string path = null, int width = 2240)
         {

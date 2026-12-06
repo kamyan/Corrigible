@@ -1,6 +1,6 @@
 # Durum, kararlar ve açık işler
 
-_Son güncelleme · 2026-11-28 (Mars finali: son şalter 12/12'de açılır, LODESTAR'ın yörünge istasyonu, ağırlıksızlık ve güneş fırtınası, İtki dronu, ÇEKİLME/TAHLİYE kalktı, kayıt 23; önce aynı gün bina şartları beşinci aşama: TESSEL istif, tesis izi f15; önce aynı gün dördüncü aşama: kereste ve soğuk koridor, tesis izi f14; önce 2026-11-27: üçüncü aşama: döküm oluğu ve su basmış bölme, tesis izi f13; ikinci aşama: asansör ve varil; ilk aşama: robot kol ve yürüyen yol; Claude Design ek brifi; önce 2026-11-24: görevde iyileşme, kayıt 22; eğitim bölümü kaldırıldı; Claude Design brifi Rev6; önce: oda başına istihbarat, yürüyüş yolu, adım adım rehber; önce: belge çekmecesi, geçenlerle devam, kasayı her uzman açar, kayan oda geçişi, döndürülmüş odalarla simetrik geçit; zafer %45 → %31, tur telafisiyle (6/6/10, dönüş 6) %43. Önce 2026-11-22: tek kip: tesis baskını oyunun tek baskın kipi, eski tek tahta yolu ve senaryolu eğitim baskını silindi, sahadaki sızmacı varsayılan açık, kayıt 21. Önce 21 Kasım’da tesis baskınları aşama 17 bitti, 80 tohumluk hedef tablosu ve iki dilli rehber tamamlandı. Aynı gün aşama 16 bitti, tek tahta ve eski hurda kaydı uyumu korundu. Aynı gün aşama 15 bitti, ayrı kapalı saha bayrağı, gizlilik doğrulaması ve koşullu f9 izi. Önce 20 Kasım’da tesis baskınları aşama 14 bitti, altı unvan, f8 ve kayıt 20; önce aynı gün aşama 13 bitti, 12 ayrı imza, g5/f7 ve kayıt 20; önce aynı gün aşama 12 bitti: Katar (açık kenar, kenardan düşen ölmez 5 vardiya yatar, dönüşte takip,
+_Son güncelleme · 2026-12-05 (Ek 4 · E3 bitti: istasyonlar ve kâğıtlar (harita pozu ve görev fişi, OP, FIN işgal ızgarası, K6 devir fişi, kapı, olay tutanağı, kabul tezgâhı, K4 vardiya panosu) tasarımın düzeninde; geliştiricinin 3 Aralık düzeni (harita ve raflar öne, iki raflı harita kadrajı, CRT eski yerinde ayağın üstünde); karşılaştırıcı hiçbir kartta tam geçmedi, her kart tabana göre ilerledi (K4 7/10 · 5/5, K8A-oku 9/10 · 5/5); E4 sırada, geliştiricinin onayıyla; önce 2026-12-02: Ek 4 · E2 bitti: oda kabuğu (K1) tasarımın §5.1 yerleşiminde, sayaç plakaları post sonrası katmanda, teleks şeridi, K1 ışık ve renk kalibrasyonu, M3-4 radyal örtü; karşılaştırıcı K1 6/10 · 4/5, M3-4 geçti; E3 sırada; önce 2026-12-01: Ek 4 · E1 bitti: menü (Giris) tasarım karelerinin aynısı, karşılaştırıcı 5/5; önce 2026-11-29: Ek 4 · E0: ölçüm araçları, kare zinciri, Rev6Son geçişi; önce aynı gün Rev6 Aşama 3: komuta odası; kayıt 24: bakım ve ikmal kalktı, KARAKTER GELİŞTİRME; kalıcı alt teleks şeridi, sayaç plakaları, İFŞA penceresi, belge çekmecesi DocDrawer6 ve K8D okuma pozu, aday ekran kartı, devir fişi dört bölüm ve elde ekran kâğıdı, OP yatay kâğıt, FIN'de MENÜYE DÖN, K4 pano 1430 × 820 ve kişi kartı 84 × 128; önce aynı gün Rev6 Aşama 2: kapısız menü sahanlığı, M0–M3, ayarlar dolabı; önce 2026-11-28: Mars finali: son şalter 12/12'de açılır, LODESTAR'ın yörünge istasyonu, ağırlıksızlık ve güneş fırtınası, İtki dronu, ÇEKİLME/TAHLİYE kalktı, kayıt 23; önce aynı gün bina şartları beşinci aşama: TESSEL istif, tesis izi f15; önce aynı gün dördüncü aşama: kereste ve soğuk koridor, tesis izi f14; önce 2026-11-27: üçüncü aşama: döküm oluğu ve su basmış bölme, tesis izi f13; ikinci aşama: asansör ve varil; ilk aşama: robot kol ve yürüyen yol; Claude Design ek brifi; önce 2026-11-24: görevde iyileşme, kayıt 22; eğitim bölümü kaldırıldı; Claude Design brifi Rev6; önce: oda başına istihbarat, yürüyüş yolu, adım adım rehber; önce: belge çekmecesi, geçenlerle devam, kasayı her uzman açar, kayan oda geçişi, döndürülmüş odalarla simetrik geçit; zafer %45 → %31, tur telafisiyle (6/6/10, dönüş 6) %43. Önce 2026-11-22: tek kip: tesis baskını oyunun tek baskın kipi, eski tek tahta yolu ve senaryolu eğitim baskını silindi, sahadaki sızmacı varsayılan açık, kayıt 21. Önce 21 Kasım’da tesis baskınları aşama 17 bitti, 80 tohumluk hedef tablosu ve iki dilli rehber tamamlandı. Aynı gün aşama 16 bitti, tek tahta ve eski hurda kaydı uyumu korundu. Aynı gün aşama 15 bitti, ayrı kapalı saha bayrağı, gizlilik doğrulaması ve koşullu f9 izi. Önce 20 Kasım’da tesis baskınları aşama 14 bitti, altı unvan, f8 ve kayıt 20; önce aynı gün aşama 13 bitti, 12 ayrı imza, g5/f7 ve kayıt 20; önce aynı gün aşama 12 bitti: Katar (açık kenar, kenardan düşen ölmez 5 vardiya yatar, dönüşte takip,
 Teknisyen'le AYIR) ve Yalpa (2/4/6. tur sonunda batı/doğu/batı yatış, kayma); iki alt bayrak `facilityKatar`/`facilityYalpa`; adlar
 "Sevkiyat katarı" ve "Yüzer maden platformu" (bayraktan bağımsız); paftada kesik kenar ve yatış takvimi, baskında kenar çizgisi, düşme
 önizlemesi ve canlandırması, AYIR (Q, Teknisyen kartı), TAKİP EDER, Yalpa okları, kayma hatları ve eğilme; bitti ölçütü
@@ -9,6 +9,183 @@ Teknisyen'le AYIR) ve Yalpa (2/4/6. tur sonunda batı/doğu/batı yatış, kayma
 bitti, ölçüm yarısı tutmadı: kalıcı tahta (sekiz iz türü, YZ onarımı, planda ve emirde iz), bekleyen karşı saldırı (kuşatma günlüğü, karar vardiyası, `siege_defend`/`siege_yield`, kendiliğinden bırakma), üç odalı savunma (barikat turu, üç dalga, içeri çekilme, saha rölesi, kapı sığınak değil), yeniden alınan bölgenin fonu ve güveni bir kez, Siper; görev fişinin kuşatma kipi ve BIRAK, haritada KUŞATMA, paftada izler, baskında SAVUNMA anteti, 10 hücreli şerit, saha rölesi parçası, KANAT TUTULDU; bitti ölçütü `FacilityDefensePlayTests` yeşil; bot `SAVUN`/`CEKIL`, 7 etiket × 80 tohum: savunma başarısı %100 (hedef %40–60 tutmadı; denge ve kural değişmedi, kuşatma başına tutulan kanat %46); S1–S4 varsayılanla, onaya açık; bayrak kapalı, kayıt biçimi 19, tesis izi f5; önceki 2026-11-19: tesis baskınları aşama 10 bitti: önlem defteri; sayım (pusu sayılmaz, ölçüm anahtarı), öğrenme, altı önlem iki kademe, beş cevap tarifi ekip düzeyinde, taslak iptali, plan kaplaması; olay nişanı sınıf süzgeci; ÖNLEM satırı (beş yuvada, gerekirse KAZANIM ile birleşik), ÖNLEM ve sonuç teleksi, paftada kırmızı kalem, CIVATALI, yayıcı parçası; bot `ODUL=onlem`, `TAK=hic`, yayıcı ve makine aklı terimleri; 10 etiket × 80 tohum ölçümü: hedef (tek araç 5–10 puan düşük) tutmadı (+0,1 ±0,6p), cezalı taşıma tutar (%61 / %39); S1–S4 varsayılanla, onaya açık; bayrak kapalı, kayıt biçimi 19, tesis izi f4; önce aynı gün aşama 9 bitti: ekipmanın ve ödülün sunumu; R tuşu ve köpeğin dördüncü kartı, kurgu parça modelleri, tahta işaretleri ve canlandırma, depo ikinci sırası, 13 sayfalık defter, ödül kâğıdı; bitti ölçütü `FacilityGearCampaignPlayTests` yeşil; Core değişmedi, bayrak kapalı, kayıt biçimi 19; önce aynı gün aşama 8 bitti: ekipman, tarif ve sunucu ödülü, kazanımlar, köpek ve kelepçe, Sedye yeni tanımı; bot politikası ve 80 tohum ölçümü; bayrak kapalı, kayıt biçimi 19, tesis izi f3; önce aynı gün aşama 7 bitti: hamlelerin sunumu; tek tuş E ve kart satırları, tahta işaretleri ve önizleme, canlandırma, makine evresinin pusu bölmesi, telsiz fişleri, son nefes gösterimi, büyük sandık operasyon raporunda; Core, sahne ve prefab değişmedi, bayrak kapalı, kayıt biçimi 19; önce aynı gün aşama 6 bitti: Core hamleleri (pusu, koşu darbesi, sürükleme, fırlatma, iki kişilik iş, menfez), gövde ve ölüm kuralı, son nefes, yük, büyük sandık; bot eylem kimliği ve düşen politikası, 80 tohum ölçümü: ölü hedefi tutmadı; bayrak kapalı, kayıt biçimi 19, tesis izi f2; önceki 2026-11-18: tesis baskınları aşama 5 bitti: bina planı; teyp, evrak ve dinleme nöbeti, görev fişinin yanında üç pafta, kartlı panoda Gözetim cebi, baskında YAYINDA lambası ve makaralı teyp; bayrak kapalı, kayıt biçimi 19; aşama 4 bitti: dikey dilim ölçüldü, bot tesis puanı düzeltildi; karar: giriş ve ara oda birer makine, dönüş 5 tur; aşama 3: sunumda üç odalı baskın, YZ adları, İngilizce sakin adları, bayrak kapalı; aşama 2: Core üç odalı baskın, kayıt biçimi 19, bayrak kapalı; aşama 1: Core odaları; önceki 2026-11-17: tesis baskınları: tasarım belgesi ve aşama 0 ölçüm tabanı; önceki 2026-11-16: üretilmiş harita aşama 2: sunum, metinler, açılış karıştırması; oyun artık üretilmiş haritayla açılır; önceki 2026-11-15: teleks modeli: kullanıcının daktilosu teleks olarak bağlandı, devir fişi şalterin yanındaki ağızdan değil teleks daktilosundan basılıyor; KOS aşama 8, denge ve belgeler: altı `Balance` alanı bot ölçümüyle değişti, bütün ölçüm sunumun kuralıyla ve 80 tohumla, tüketim 0,40, olay aralığı 2–3 kaldı, bot `Tools/DengeBotu/`'da; inceleme sonrası rehber düzeltmeleri; belgeler son hâlinde; KOS aşama 8, rehber: aday grubu, olay tutanağı, hedef satırı, İFŞA ve son şalter adımları; KOS aşama 8, ilk adım: ikinci tur kararları uygulandı; KOS aşama 7: eski tek adaylı kabulün Core, sunum, sahne, test, çeviri ve ses sökümü; menüde kapı ve ayarlar dolabı odadaki yeni modellerle; 2026-11-13 model entegrasyonu: kullanıcının yerleştirdiği masa, kapı, monitör, telsiz ve duvar modelleri sisteme bağlandı, eskileri sahneden çıktı; 2026-11-09: kartlı başlangıç rehberi; Revizyon 3 Aşama 10: EN ve punto geçişi, gölge atlası ve kare süresi, onaylı eski görünüm temizliği (T1), 42 yer tutucu ses; Aşama 9: model baskın kitleri, isimli saha, ozalit antet ve son tur kayıp onayı; Aşama 8: menü sahanlığı, puantaj/kart, giriş sekansı ve iki ayarlar dolabı; Aşama 7: isimli saha kâğıtları, iki sayfalık kişi dosyası ve CRT; Aşama 6: kapı ve kabul, gözetmen kuralı ve kayıt biçimi 15; Aşama 5: tarif defteri ve üretim; Aşama 4: vardiya kapanışı ve devir fişi; Aşama 3: 3B kartlı pano ve kartlar; Aşama 2: komuta odasının modelleri ve poz ışığı; Aşama 0–1: keşif ve model hattı; önceki: vardiya şalterinin eski modeli geri geldi; kartla görev alanına atama, ayrı üretim/depo ve 3D devir makinesi; kartlı vardiya panosu, isimli topluluk, kişisel eğitim/üretim, belgeyle kabul ve gecikmeli sızma; önceki: ayarlar dolabı ve menü, baskın mekânları)_
 
 ## Nerede kaldık
+
+**Rev6 Ek 4 · tasarımın aynısı: E0, E1, E2 ve E3 bitti, E4 sırada (29 Kasım – 5 Aralık 2026).** Talimat: Claude Design'ın Ek 4 paketi
+(`Docs/UI_Rev6/uygulama_ek4/SonSalter_Rev6_Ek4/PROMPT_rev6_ek4.md`): Unity tasarım karelerinin aynısı görünsün, yalnız veri farklı
+olsun; aşamalar E0 → E6. Unity kareleri `Docs/UI_Rev6/uygulama_ek4/unity/<kart>.png`, plan, günlük ve raporlar `raporlar/<aşama>/`;
+sorular, cevaplar ve varsayımlar `Docs/UI_Rev6/ACIK_SORULAR.md` "Ek 4 · SORU" ve sonrası. Yöntem GELISTIRME "Ek 4 karelerini çekmek ve
+karşılaştırmak", menünün yapısı MIMARI "Menü sahnesi", odanınki MIMARI "DeskGame sahnesi › Ek 4 · E2".
+- **E0 · temel (29 Kasım; `raporlar/E0/E0_rapor.md`):** ölçüm araçları (`Tools/.venv`, `Tools/ek4-python`, `Tools/ek4_karsilastir.sh`),
+  kare zinciri `Rev6Ek4Capture` ("Corrigible/Rev6/Kareleri çek (Ek 4)"), son işlem geçişi `Rev6Son` (vinyet, gren, mercek; yalnız
+  `Rev6SonDriver`'ın kamerasında), spot çerezleri, roomenv ortam haritası ve envK kuralı (`Rev6EnvK`). Oyunun görünüşü değişmedi.
+  Bu oturumun yalıtılmamış Rev3 seti koşuları `Docs/UI_Siginak_Rev3/A10_dil_olcumleri.json`'u kısaltmıştı; dosya HEAD'den geri
+  yazıldı, set artık yalıtılıyor (`Rev3CaptureSet.Isolate`). `screens_unity_rev3/` altındaki 58 yeni PNG'yi kaldırmak geliştiriciye kaldı.
+- **E1 · menü, Giris (30 Kasım – 1 Aralık):** rapor `raporlar/E1/E1_rapor.md`, plan `raporlar/E1/plan/E1_plan.md`, kalibrasyon
+  `raporlar/E1/kalibrasyon_sonuc.md`. Kartlar M0, M0-EN, M1, M2, MS ve M3 dizisi.
+  - **Sonuç:** karşılaştırıcı 5/5 GEÇTİ (çapa 50/50, ortalama sapma 0,2–0,6 px, renk bölgeleri 25/25, en büyük ΔE00 M1'de 3,3).
+    Tam kare ΔE00 ortalaması 8c tabanına göre her kartta indi (M0 2,65 → 2,02, M1 3,96 → 3,22, M3-2 4,35 → 2,85). Kalibrasyonun 20
+    ölçütünden 18'i karşılandı; kalan ikisi M1'in iç köşeleri (URP SSAO ile tasarımın GTAO'su farklı) ve kapağın iç yüz probu (5,1;
+    ölçüt ≤ 5).
+  - **Sahne:** menü Ek 4'ün GLB setinden kuruldu (glTFast; 18 prefab varyantı `Prefabs/Rev6Ek4/Menu`, malzeme ve dokular
+    `Art/Rev6/Ek4/Menu`; üreticiler `Tools/ek4/menu_glb.py` ve "Corrigible/Rev6/Ek 4/Menü GLB setini kur"). Eski modeller kapalı,
+    silinmedi. Saatin üç penceresi vardiya numarasını, kartın sekiz damga satırı bitmiş son sekiz vardiyayı yazar (S1, S2, K9, K10).
+    Dolap: kapalı ve açık iki ayrı GLB (`CabinetClosedModel`), kapak +118°, DİL levhası 140 mm (K6). ÇIKIŞ'ın gövdesi, kolu ve dili GLB.
+  - **Işık ve görüntü:** ışıklar PROMPT tablosundan (three şiddeti ÷ π, çerezler, Custom gölge). Gökyüzü `Rev6Env_R90` ve pişirilmiş
+    `Giris/LightingData` (K21: PROMPT'un 270'i ölçümle 90 oldu). Menüye ayrı renderer `PC_Renderer_Menu` (PC_RPAsset'te indeks 1, kendi
+    SSAO'su), URP varlığında MSAA 4×, menü kamerasında `Rev6SonDriver`. Hacim `MenuVolumeProfile`: ACES, pozlama 0,737, bloom 0,95 /
+    0,55 / 0,75; URP vinyeti ve greni 0 (ikisi Rev6Son'da). Dolap açıkken Başlık lekesi gölgesiz (K23).
+  - **Yazılar:** bütün menü yazıları 3B TMP, lossy 1, taban hizalı, otomatik boyut kapalı. Işıklı TMP grafiğinin proje kopyası
+    (`TMP_SDF-URP Lit EnvK`) ortam payını ve düzgünlüğü tokenlardan alır (`menu.rev6.textEnvK`, `textSmoothness`). Harf aralıklı
+    yazılarda kern kapalı. EN'de punto küçülmez, yüzey genişler (`LocVariant`, `menu.rev6.en`; K16).
+  - **Üzerine gelme etiketleri (M2, MS):** `HoverTag`'in yeni `Rev6Menu` düzeni (yalnız Giris; oda `Classic` kaldı). Gölge dokusu
+    doğrusal karışıma pişirildi (`menu.rev6.hoverTag.shadow.linearK` 1,55).
+  - **M3 (menüden masaya):** M2'de basılan kartta kamera M0'a döner (K36). Lambalar sağ, sol, uzak dolgu sırasıyla söner; ortam ışığı
+    ve yansıma onlarla söner. Başlık lekesi önce %110'a çıkar, en son söner. Ekran #050505'e kararır, "SON ŞALTER" hayaleti belirir.
+    Örtü ve hayalet DeskGame'e taşınır (`EntranceVeil`), masa lambası damgadan 1,2 s sonra yanınca kalkar. Menüden dönüşte oda ampulü
+    kırpışmadan, düz çizgiyle yanar.
+  - **Kare çekici düzeltildi (`CorrigibleDebug.Capture`):** sahne ekrandaki HDR biçiminde çizilir, Overlay arayüzü ekrandaki gibi ön
+    çarpımlı ve doğrusal uzayda birleşir, arayüz kamerası dik. Ekranla fark en çok 1 düzey (yalnız birkaç yazı kenarı pikselinde
+    2–3). E0'ın oda ve baskın kareleri eski çekiciyle çekildi.
+  - **Kararlar:** geliştiricinin cevapları ve onayları ACIK_SORULAR "Ek 4 · cevaplar" ve "Ek 4 · E1 kararları"nda. Ortam için özel SH
+    gerekmedi, Skybox ortamı kaldı (Ek4-S15). M3'te tasarımın metni ile dizi panosu birkaç yerde ayrışıyor: bazı değerler panoya
+    çekildi (ör. `motion.entrance.m3.titleHalfLevel` 0,5 → 1,1), kartın yeri ve lambaların ışığı metne uyuyor. Hangisinin geçerli
+    olduğu geliştiriciye soruldu (Ek4-S17).
+  - **Dokunulan öbür sahneler:** DeskGame ve Baskin'de yalnız kameranın `m_AllowMSAA` satırı (1 → 0; TAA kaldı). Menünün yeni
+    malzemelerini, renderer'ını ve hacmini yalnız Giris kullanıyor.
+  - **Doğrulama:** tam EditMode 2566 test; yalnız bilinen üç eski kırık. PlayMode `EntrancePlayTests` 12/12,
+    `EntranceRaycastTests` 1/1, `CabinetRoomPlayTests` 2/2, `ProductionPlayTests` 14/21 (aşağıda "Açık işler").
+- **E2 · oda kabuğu, K1 (1–2 Aralık):** rapor `raporlar/E2/E2_rapor.md`, plan `raporlar/E2/plan/E2_plan.md`, kalibrasyon
+  `raporlar/E2/kalibrasyon.md`, yazı denetimi `raporlar/E2/K1_yazi.md`. Kartlar K1, K1-EN, K1-rehber, M3-4. Değişen tek sahne DeskGame.
+  - **Sonuç:** karşılaştırıcı K1 6/10 çapa · 4/5 renk bölgesi, K1-EN 6/10 · 4/5, K1-rehber 7/10 · 3/5 (taban 0/10 · 1/5, 0/10 · 1/5,
+    0/10 · 0/5). Üçü de KALDI; plan K1 için 8/10 bekliyordu. Kalanların nedenleri ölçüldü: fiş boyu (çapa 3, E3), abajurun emaye
+    yansıması (çapa 7, E4), S3 ile kalkan alt plaka (çapa 8, kalıcı), E4'ün nesneleri (çapa 10), CRT'nin yeri (bölge 4, E3). Tam kare
+    ΔE00 ortalaması K1 19,84 → 11,49, K1-rehber 22,12 → 11,16. M3-4 geçti: bant oranları 5/5, ΔE00 18,93 → 9,71.
+  - **Yerleşim (§5.1):** planlama panosu sol duvarda (K1 kadrajının dışında; K4'ün yakın düzlemi 0,45 → 0,05, `ProductionPlayTests`
+    21/21), son şalter ve ayarlar dolabı sağa (E4'e dek geçici), boru ve buat kapalı. Duvar şablonu, doktrin afişi, yeniden kurulan
+    KURTARILAN BÖLGELER panosu (on iki bölgenin hepsi, özgür olan damgalı), YZ ALARMI ve İFŞA kutusu (plaka, "n/6" penceresi, kapaklı
+    hücreler, tepe lambası) tasarımın yerinde. Masada sayaç rafı, anahtar rayı (MASA simgesi masa lambası), teleks, EVRAK tepsisi ve dik
+    levhası, rafta masa lambası. Kök pozlarını yerleşim bekçisi `Rev6Ek4RoomLayoutTests.Scene_Section51_RootPosesMatchTokens` kilitler.
+  - **Görüntü hattı:** DeskGame kamerası allowMSAA açık, AA None; kendi renderer'ı `PC_Renderer_Oda` (PC_RPAsset indeks 2) ve son
+    işlemden sonra çizilen 8. katman `PostWorld` (sayaç plakaları, masadaki fişin kâğıdı, EVRAK levhası; tasarımın parlaklığı, hâlesiz).
+    Oda malzemelerinin kopyaları `Art/Rev6/Ek4/Oda` (`Rev6Ek4RoomMaterials`).
+  - **Yazı ve arayüz:** sayaç plakaları tasarımın yerinde (EN altısı 40 px, aşağı uzar); teleks şeridi kod CP 700, taban 1050, 2 px alt
+    çizgi; rehber notu ve işaretçi masada tasarımın aynısı, baskın kipi E5'e dek eski görünüşünde. Bütün K1 dünya yazıları ±1 px.
+  - **Işık:** ampul #FFD798, masa lambası #FFE2B5, envFill 0,6, KURTARILAN BÖLGELER'e görünmez çerezli dolgu (`freedBoardLamp`); yeni
+    oda malzemeleri (7. adım, `kalibrasyon.md`). Öbür oda pozları kalibre edilmedi; yan etkileri ölçüldü (K23, K4, K6, K8-amber, KLS, K9).
+  - **M3-4:** menüden kısa dönüşte radyal örtü (`OpeningSequence.radialShade`): oda K1'e varana dek tam, sonra 0,6 s'de söner (S-E2-11).
+  - **Kararlar:** geliştirici cevabı beklenmedi; §10'un 53 maddesi, §11'in soruları ve uygulamadan çıkan yeni sorular varsayılanla
+    (ACIK_SORULAR "Ek 4 · E2 kararları" ve altındaki bölümler: Ek4-S23…S51, Ek4-V32…V49). Oyun kuralı, simülasyon, kayıt (24) ve
+    Balance değişmedi; çeviri tablosuna yalnız bir satır eklendi (panonun üzerine gelme satırı, EN elle).
+  - **Doğrulama:** tam EditMode 2 604 / 2 601: iki bilinen eski kırık (`SoundBank_LeverUsesSwitchClackClip`, E2 dışı;
+    `SiginakRoomTests:115`, CRT taşınmadı) ve bir zamanlama kırığı (`FacilityMapsTests.Generation_IsFastEnough`, Core, E2 dışı: yalnız
+    ~700 s'lik tam koşuda, tek başına geçiyor). PlayMode oda takımları 77/77. Menü (Giris) her ortak dokunuştan sonra E1'in son
+    kareleriyle aynı farkla (saat yelkovanı); Giris ve Baskin bayt bayt değişmedi.
+- **E3 · istasyonlar ve kâğıtlar (2–5 Aralık):** rapor `raporlar/E3/E3_rapor.md`, plan `raporlar/E3/plan/E3_plan.md`, özet
+  `raporlar/E3/OZET.md`, geliştiriciye sorular `raporlar/E3/SORULAR_E3.md`. Kartlar K23, K23-EN, K4, K6, K8-amber, K8-yeşil, K8A, K8A-oku,
+  K8R, OP, FIN; gerileme K1, K1-EN, K1-rehber, M3-4. Değişen tek sahne DeskGame (son özet `6f0446c4…`).
+  - **Sonuç:** karşılaştırıcı hiçbir kartta tam geçmedi; fikstürlü tabana göre K23 2/10 · 1/3 → 5/10 · 3/3, K23-EN 0/10 → 3/10 · 2/2,
+    K4 0/10 · 0/5 → 7/10 · 5/5 (KALDI: veri + ışık; SORU), K6 0/10 → 5/10 · 2/5, K8-amber 0/10 · 0/5 → 0/10 · 1/5, K8-yeşil 0/10 · 0/5,
+    K8A 1/10 · 0/5 → 6/10 · 3/5, K8A-oku 6/10 · 4/5 → 9/10 · 5/5, K8R 0/10 → 4/10 · 0/4, OP 1/10 → 5/10 · 1/5, FIN 0/10 → 6/10 · 1/5 ve
+    ızgara GEÇTİ. Tam kare ΔE00: K4 23,25 → 7,57, FIN 22,79 → 8,92, K8R 17,39 → 6,34, K23 15,44 → 11,81. K1 5/10 · 4/5 · 12,95 (E2'de
+    6/10 · 4/5 · 11,49: raf ve plakalar Q2 ve düzenle, CRT düzenle bilerek değişti); M3-4 geçti. Kalanların nedenleri `E3_rapor.md` §3.2.
+  - **Geliştiricinin 3 Aralık düzeni** (Q2 ve Q4'ün yerine): harita ve sayaç rafı 7,92 cm öne, harita pozu iki rafı birlikte alır
+    (fovV 27,18; K23 tasarım karesinden bilerek sapar), duvar kutuları tasarım yüksekliğinde, plakalar rafın eğik yüzüne yapışık,
+    simetrik ve aynı boyda (eski pirinç şeritler oda mesh'iyle silindi), CRT E2 yerinde ×0,6 ölçer cihazının üstünde, telsiz masada,
+    CRT masasının yükseltisi silindi (oda mesh'i; Rev3 OBJ'si HEAD'deki hâlinde). 17:25 cevapları: paftalar tasarımın yerinde, görev
+    fişi böyle, haritanın küçük yazıları büyür (`map.smallText`; `SiginakTextScan`'in harita istisnası kalktı).
+  - **Kartlar:** harita kâğıdı her pozda PostWorld + `MapPaperShade`; görev fişi ve paftalar tasarımın düzeninde (Q7, Q13); OP kâğıdı
+    ve ortak çift çizgi; FIN'in ana sayfası işgal ızgarası (`OccupationGridBuilder` + `OccupationGrid`) ve altıya dek kırılma anı,
+    SİCİL Tab'la ikinci sayfa (Q9); K6 kamerası, alçak EVRAK tepsisi, taraklı ekran kâğıdı ve fişin yüzü (Q5, Q8); kapı: interkom ve
+    buğu camı silindi, kafes lambası başlıkta, belge çekmecesi 13,8 cm yukarıda (Q10, Q15); olay tutanağı 145,2 mm, KARAR kutusu ve ayrı
+    düğme, elde ve geçişte PostWorld; kabul tezgâhı: KABUL levhası, kâğıtlar pirinç ağıza, tek KABUL plakası, kullanılmış damga keçede;
+    K4 panosu (ölçek C, BOŞTA destesi yüzü açık (Q11), açık dosya, İŞ EMRİ k4b birebir, depo, gelişim, KAYIPLAR, HURDA cephane kutusu,
+    tarif defteri; lamba #FFDCAE çerezli). K1'de: ölü `CRTMonitor` ve kapalı eski nesneler silindi, teleks köşesi kare, sol duvar 16 cm
+    solda, masa lambası açılışa bağlı (Q6), İFŞA'nın kendi merceği ve kesik kenarları (Q14), rehberin iki cümlesi (Ek4-S29).
+  - **Kararlar:** ACIK_SORULAR "Ek 4 · E3 kararları" (plan §14'ün uygulanan hâli ve sapmalar), uygulamadan çıkan sorular Ek4-S52…S90,
+    varsayımlar Ek4-V50…V76; geliştiriciye önce sorulacak on iki soru `SORULAR_E3.md`. Oyun kuralı, simülasyon, kayıt (24), RNG ve
+    Balance değişmedi; çeviri tablosuna yeni satırlar EN elle (var olan metinler aynı; Ek4-S29 onaylı istisna).
+    `PlanningBoardLayoutStore` sürüm 5 (eski yerleşim dosyasının fiş ve tarif yerleri bir kez atılır).
+  - **Doğrulama:** tam EditMode 2 656 / 2 654 (beklenen iki kırmızı: `SoundBank_LeverUsesSwitchClackClip`, yük altında
+    `Generation_IsFastEnough`; sınıfıyla 84/84); PlayMode bütün takım 168/168; ortak Play turu TR ve EN temiz. Menü (Giris) E1'in son
+    kareleriyle aynı farkla (604 / 2 445 / 2 020 / 170 / 0); Giris ve Baskin bayt bayt değişmedi, R01 TAA gürültüsü içinde.
+- **Açık:** "Açık işler › Ek 4 · E3 sonrası", "Ek 4 · E2 sonrası" ve "Ek 4 · E1 sonrası".
+
+**Rev6 Aşama 3 · Komuta odası (29 Kasım 2026).** Talimat: `Docs/UI_Rev6/uygulama/SonSalter_Rev6_Unity/PROMPT.md` §7 Aşama 3 (kartlar
+K1, K1-EN, K1-rehber, K23, K23-EN, K4, K6, K8-amber, K8-yeşil, K8A, K8A-oku, K8R, K9, KLS, OP, FIN). Plan
+`Docs/UI_Rev6/rapor/asama3_plan.md`, rapor `Docs/UI_Rev6/rapor/asama3.md`. Sekiz grup paralel uyguladı; sahne ve prefab tek seferlik
+script'lerle değişti, script'ler silindi.
+- **Core (kayıt 24):** bakım ve toplama (ikmal) konuları, görevleri ve kuralları, bakım kiti ve `boardMedkitHeal`, `boardGather*`,
+  `boardCareHeal*` kalktı (S17, S74); konular beş (T E A Ü M, EN "T E A P K"); kurucu konusu `index % 5` (RNG çekim sayısı aynı).
+  KARAKTER GELİŞTİRME (S25): `DevelopResident` (`board_develop`, `Replay.Restore`'da), iki tek kişilik yuva; 3 kapanışta HAREKET +1
+  (tavan `boardMaxFieldMove` 5) ya da CAN +1 (kişi başı en çok `boardDevelopMaxHpGain` 2, S75); `ResidentState.Growth/HpGains`; RNG
+  çekmez. Ölü `board_train` (`TrainResident`, `boardTrainingGain`) silindi; kısıtlı kişi yalnız Boşta'da. `GameRecord.CurrentVersion`
+  23 → 24; sürüm sabitli ve care/gather kullanan testler güncellendi, yeni `CharacterDevelopmentTests`. Olay seçeneğine yalnız okunur
+  `RiskAi`/`ClosedAi` bayrakları eklendi (komut değil).
+- **Teleks ve damgalar (S26, S27, S22):** alt teleks şeridi bütün pozlarda kalıcı (960 × 44, alt orta y 15, uçlarda üçer delik adım 12,
+  19 px; kuyruk ve gizlenme yok, her satır şeride; yalnız oda ışığıyla kararır, `TelexStrip.RoomLight`). Üst kenar satırı (`EdgeLine`)
+  sahneden ve koddan silindi. Tür etiketi `TelexTag` (DEVİR, BELGE, KARAR, KAPI, OLAY, RAPOR, HAREKÂT) ve `ai`; kırmızı yalnız YZ ve tehdit,
+  YAPILAMADI artık kırmızı değil. KUŞATMA `stamp.siege`, BASKINA HAZIR yeşil, DURDU amber.
+- **K1:** sayaç plakaları (`CounterPlate`; 26 px, CP 700 16, sütun 124 px, EN'de iç pay 8, komşular en az 6 px açılır; ışıksız). İFŞA
+  penceresi (S72; iki satır, öncelik konum çözüldü → Mars finali → "İFŞA e/eşik"; pano 0,58 × 0,226). Harita adları 48/45/42 (S33; K1'de
+  yatay em ≥ 15,3 px). Rehber işaretçisi dört sarı köşe parantezi (`guide.marker`, 6 px, 1 Hz).
+- **K23:** görev fişi 600 × 944 sabit, sektörler başlıkta 01/02/03 kutuları; paftalar fişin karşı alt köşesinde
+  (`FacilityPlanBandLayout`, dar oranda yelpaze), lejant ve durum (S31), ölçek ve kenar adları, PLAN YOK +8°; kadro raporu fişin üst
+  köşesinde.
+- **K6 (S35):** devir fişi dört bölüm (GÖREVLER / ERZAK | İYİLEŞME / UYARILAR; veri aynı, EĞİTİM satırı silindi). Elde fiş ekranın sol
+  üstünde dik ekran kâğıdı (`HeldSlipOverlay`, 580 px, 1,5°); fiş eldeyken EVRAK lambası amber; tepsinin üstünde mavi kesik çerçeve ve
+  "EVRAK · BIRAK" (`EvrakDropFrame`).
+- **K8 ailesi:** kabul tezgâhı 0,59 m sağa, kapı koridora açılır, interkom kapının öbür yanında; belge çekmecesi `DocDrawer6` modeli
+  (kalıcı kurucu `Rev6RoomModels`) kapı ile tezgâhın arasında, beş durum, lamba nokta ışığı, R10 tavan spotu `drawerSpot` (K8'de 4
+  gölgeli ışık). İki yuvalı damga rafı `StampRack2` (KABUL mavi, GERİ ÇEVİR koyu); KADEME üç renksiz kutu, etkin kutu mavi tikli (S29);
+  grup fişinde iri yer sayısı. Aday kartı ekran kartında okunur (`CandidateReadCardView`, 700 × 640, %58 karartma; S28); grup fişi K8R'de.
+  Kapıdan gelen belge K8D okuma pozunda (`SiginakPose.DocRead` = 12, `DocReadFocus`), kâğıt solda; tutanak 240 × 148 mm, SEÇENEK |
+  BEDEL | RİSK, KAPALI gri kesik (YZ riskinde kırmızı, S30). Ayrıntı `Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` §A.0a.
+- **K9, KLS, OP, FIN:** dolabın MENÜYE DÖN'ü kapaklı mantar düğme (`CabMenuButton`; kapak 60°, düğme 8 mm), K9 fovV 24; KLS plakası
+  satır1 52 px, satır2 366 px'e 40 → 26 px; operasyon raporu harita %55 kararmış, yatay kâğıt 1060 × 600, tek damga, KAZANÇ / BÖLGE / YZ,
+  KİŞİLER, iplik ve halka kalktı; son raporda MENÜYE DÖN ve YENİDEN BAŞLA (S34; `SiginakCabinet.ReturnToMenu()`), KAZANILDI mavi.
+- **K4 (S73, S16):** pano iç alanı 1430 × 820 (model ×1,24, K4 kamerası geri çekildi, okuma pozları aynı farkla taşındı). KARAKTER
+  GELİŞTİRME bandı ve iki yuva (`DevelopmentBandView`, `DevelopmentSlotView`), iş emri girdi yuvaları (`WorkOrderSlotsBuilder`, en çok 4,
+  sürüklenen fişin yuvası yeşil, EKSİK). Kişi kartı 84 × 128 (`PersonCardLayout`): beş ustalık satırı, kare pip, şerit bandı (yaralıda
+  amber "kapanışta +n can", yarım tayında "+0 · yarım tayın"), YATIŞ bandı, KISITLI/TECRİT damgası, YENİ etiketi; kartta kırmızı yok.
+  `PlanningBoardLayoutStore` 3 → 4: oyuncunun fiş ve tarif kartı yerleri bir kez sıfırlanır (sunum dosyası, kayıt değil).
+- **Kararlar (ana oturum; onay bekleyenler ACIK_SORULAR S87–S94):** K4 okunurluğu "K4 yakın" pozda ölçülür (D2: ad ≥ 18, ikincil ≥ 14;
+  K4 genelde ad ≥ 14; kart em oranları korunur). Çekmece 0,36 m kaymayla sığmadı, tezgâh toplam 0,59 m (Q-c); K8 çapası z 0,683 (kapı
+  merkezi 930 px). S33'te adın yatay em'i ölçülür; 100 tohum sınırları ölçümle: karargâh figür tabanı %8 → %11, S-07 kontura yakın
+  %5 → %7. KLS çapası 12° yörüngede (masa lambası plakayı örtüyordu), K9'da dolap kaymadı. `PoseSlot.nearClip` (K4 0,45 m; teleks kâğıdı
+  kadraja giriyordu; **Ek 4 · E2 1a'dan beri 0,05**, `cameras.K4.nearM`: pano sol duvarda, masa K4 kamerasının arkasında). K8D tarifinde `envFill` 0,4 (tutanak pervazın gölgesinde simsiyahtı). FIN karartmasının alt kenarı 59 px (şeridin
+  üstü). Hurda kutusu 6 mm sola. KADEME → EN "TIER". Bütün yeni token yolları `_new_1_4`'te (159 yol); `_pending_1_4`'te yalnız
+  `board.plates.*.bosta` kaldı (S85). Okunurlukta pafta antet yazıları "ikincil", iki yeni gerekçeli istisna (kapalı cep alt yazısı,
+  menü düğmesinin KİLİTLİ bandı). Kartsız eski paneller ve üzerine gelme satırı 15–16 → 18 px.
+- **Bilinçli sapmalar:** S9 plakası; K9'da son şalter kadrajda kısmen ya da hiç; KLS'de masa lambası yerinde; İFŞA panosu YZ ALARMI
+  boyunda değil; karedeki örnek içerik eklenmedi (HEADWATER "Arıtma tesisi", "09:40", ANALİST NOTU, MEASURE/GAIN, "Saha · "); sayaç
+  plakasında EN "RAW MATERIALS" (karede "RAW MATERIAL").
+- **Doğrulama:** tam EditMode 2531 test, 2526 geçti (3'ü bilinen eski kırık: SwitchClack klibi, `screenShards`, daktilo yolu; 2'si
+  sonra düzeltildi: harita oranı, kol çarpıştırıcısı; ilgili sınıflar yeniden yeşil). Tam PlayMode 154 test, 150 geçti; 4 kırık (tarif
+  sayısı 6 → 5 iki test, elde fiş küçülme zamanlaması, K8D askı karesi) düzeltildi, sınıf koşuları yeşil. Okunurluk (`Rev6Legibility`,
+  DeskGame + Giris + Baskin, TR/EN): 2335 metin, **0 ihlal**, 146 gerekçeli istisna, 72 belirsiz. Kareler
+  `Docs/UI_Rev6/uygulama_kareleri/` (K1, K1-EN, K23, K23-EN, K4, K6, K8-amber, K8-yesil, K8A, K8A-oku, K8R, K9, KLS, OP, FIN; `index.html`
+  hedef karelerle yan yana); K1-rehber karesi yok (rehber adımı için yakalama adımı yok).
+- **Açık:** CP-Bold Dyn SDF, DejaVuSans-Bold Dyn SDF ve LiberationSans yedeği PlayMode ve tarama sırasında kirleniyor (geri alma
+  sahibin elinde); yeni varlıklar git'te izlenmiyor (Art/Rev6, Prefabs/Rev6, `CounterPlate.prefab`, PlexMono fontları …); Leartes lisansı;
+  kullanılmayan `CabMenuLever.prefab`, `cabinet.controls.menuLever`, `DecisionStampRack.prefab` ve Aşama 2'nin eski menü prefab'ları
+  (S86). Yeni sorular S76–S86; S59–S71 ve S19/S21/S24 varsayımları açık. Play'de bakılacaklar: `drawerSpot` şiddeti (9) K8-amber
+  karesiyle, K8'de dört gölgeli spotla kare süresi, KAYIPLAR zarfının görünümü (S83). Bot gelişimi kullanmaz; denge ölçülmedi.
+
+**Rev6 Aşama 2 · Menü (29 Kasım 2026).** İstek: "Aşama 2'ye geç" (`Docs/UI_Rev6/uygulama/SonSalter_Rev6_Unity/PROMPT.md` §7; kartlar M0, M0-EN, M1, M2, MS, M3). Rapor: `Docs/UI_Rev6/rapor/asama2.md`.
+- **Sahne:** Giris kapısız sahanlık oldu (kapı, zil, interkom, eski son şalter, karolu sahanlık, merdiven kalktı). Yerleşim rmenu2.js'ten,
+  duvar çerçevesi `Entrance/Menu wall` ((2,2; 0; 0,25), dönüş (0, −90, 0)). Tek beton duvar (5,2 × 2,6 m; eskime dokuya fırınlı),
+  kart rafları, saat (×1,25), AYARLAR dolabı, ÇIKIŞ (SM_PowerBox3 kolsuz türevi ×1,17, bizim kol ve sarı dil, DİKKAT plakası), buat,
+  borular ve kablolar, iki kafesli lamba (KnockLight türevleri ×1,4), dört emaye levha, stencil başlık ve altyazı (TMP, çevrilir).
+- **Kamera (S8):** fiziksel, lens kaydırmalı (`MenuPose`; M0 FOV 31,41, lensShift.y 0,0912 = ≈43 mm tam kare). M3 kamerası kıpırdamaz (S1).
+- **Kararlar (varsayım; rapordaki gerekçeyle):** z0 = 0,25 (sahanlığın ekseni); M1 pozu rmenu2'nin aynasız pozu (dolap sağdan menteşeli,
+  S2); t = 0 damga anı; yeni harekâtta da menü adımları oynar; levhalar gölge almaz ve gölgesiz "Levha dolgusu" var (rmenu2'nin
+  ortam haritası dolgusunun karşılığı); Giris'in kendi hacmi (ACES, pozlama +1,0 EV, bloom, vinyet, gren); "dB" yazısı göstergeye
+  basılmadı (okunurluk eşiğinin çok altında kalıyordu).
+- **Dolap (M1/K9, iki prefab):** kapak 118°, sayaçlar kalktı, lambalar yeşil, SES döner düğme (KAPALI/AÇIK "switch" bağlamı), etiket
+  puntosu 0,205 (M1'den em ≥ 16 px), YALNIZ OYUNDA (menü), iç levha galvaniz, kapağın içinde AYAR KARTI, sağ tık kapatır.
+- **Açık:** Leartes paketinin lisansı (`Assets/Alınacaklar.txt`: satın alınacak) yayın öncesi; eski menü prefab'ları (DoorBell,
+  OuterIntercom, LandingLamp, Stairs, OuterWheel, PeepRing, CardRack) kullanılmıyor, silinmedi; saat modeli rmenu2'ninkinden küçük
+  kadranlı (Rev3 PunchClock ×1,25).
 
 **Mars finali (28 Kasım 2026).** İstek: "mars yörünge istasyonu olsun, marsta hem kuralı hemde yedek kuralı uygula, marsın imza
 makinesi itsin, imza makinenin ne olacağına ve yapay zekanın adına sen karar ver, Ember ve Paragonun bina adlarını değiştir". Soru
@@ -145,7 +322,7 @@ geçtikçe iyileşsin, sığınaktaki eğitim bölümünü kaldır"; oyunun bu h
   denge bayrağıyla eski kayıt korunamazdı: eksik alan C# varsayılanıyla dolar). Önizleme "görevde iyileşmez" uyarısı yerine
   "kapanışta +n can" (yarım tayını hesaba katar, `BoardPreviewText.CloseHeal`). Test `BoardDutyHealTests`.
 - **Eğitim bölümü:** panodan kalktı (cep, konu listesi, şeritler, plaka yazısı ve pirinç plakası, doku izleri, devir fişindeki
-  EĞİTİM satırı, Tab hedefi, sürükleme hedefi; `TrainingTopics` silindi). Core'daki `board_train` durur ama kayıt 22 eski kayıtları yüklemediği için ölü yoldur (yalnız testler);
+  EĞİTİM satırı, Tab hedefi, sürükleme hedefi; `TrainingTopics` silindi). Core'daki `board_train` durur ama kayıt 22 eski kayıtları yüklemediği için ölü yoldur (yalnız testler; Rev6 Aşama 3'te, kayıt 24, Core'dan da silindi);
   eğitimdeki kişi emekli görev olarak Boşta'ya iner (Bakım/İkmal emsali). Boşalan alan (~180×194 mm) tasarıma açık. Pano dokusu
   yeniden pişirildi (`tx_board_face.png`), `PlanningBoardInserts_SM`'den EĞİTİM plakası ve vidaları silindi (76 üçgen).
 - **Claude Design brifi:** `Docs/UI_Rev6/BRIEF_rev6.md` (menü, komuta odası, baskın; Rev4'ten bu yana değişenler, öğe ve durum
@@ -253,7 +430,7 @@ kapıdan gelsin; VERITY dışındaki her YZ farklı bir yerde olsun. Belge: `Doc
 3 → 4, `liberationTier3At` 7 → 9, `liberationAlarmPerShift` 1 → 0,5. Bot zaferi %43,3 (iyi3, 80 tohum × 3, 240/240 replay; karışık
 politikalarda %49–61, kefillide %20). Kural, komut ve kayıt sürümü değişmedi. Ölçüm, tarama, ayıklama ve kararlar tesis tasarımı §11.6
 "Tek kip denge ölçümü" ve §14 yirmi ikinci tur; liste `Tools/DengeBotu/denge22.txt`.
-- **Sunum:** alarm buçuklu ilerlediği için kenar satırı ve CRT alarmı ondalığıyla yazar (`SiginakDesk`, `CrtViewBuilder.Alarm`).
+- **Sunum:** alarm buçuklu ilerlediği için kenar satırı ve CRT alarmı ondalığıyla yazar (`SiginakDesk`, `CrtViewBuilder.Alarm`; kenar satırı Rev6 Aşama 3'te kalktı).
 - **Testler:** yeni `BalanceAssetTests.Asset_EqualsCodeDefaults_ExceptMapGen`, `CandidateGroupTests.EmergencyGroup_ThresholdFollowsBalance`,
   `EndingTests.Abandon_DefaultThreshold_…`, `SiginakCrtTests.Alarm_HalfStep_…`; HUD şeridinde 9 tur. Sabit sayılara bağlı yedi test
   güncellendi (V.014/K6 tasarım düzeni alarm payını 1'e sabitler). Tam EditMode (batchmode, son eklerle) 2.199/2.201, 0 kırmızı (2 atlanan ölçüm);
@@ -817,7 +994,7 @@ noktası verisi geri dönüş için duruyor; `SetMap(null)` hepsini birebir geri
   raptiye (gölge, baş, parıltı). Aday: sarı yıkama + içe kaydırılmış kesik kontur + özgür bölgeden ok (kara sınırında ya da
   kablonun aday ucunda). Lejantta "kablo hattı" satırı. Sahneye yalnız ekleme (GenPaper, GenHalo, GenLines, Frontier,
   lejant satırı); bütün yeni grafiklerde raycast kapalı.
-- **Yerleşim (`GeneratedMapLayout`):** etiket `Inner` sırasıyla, iki dilde ölçülür, iki dilde aynı konum; 34/31/28 px; sığarsa
+- **Yerleşim (`GeneratedMapLayout`):** etiket `Inner` sırasıyla, iki dilde ölçülür, iki dilde aynı konum; 34/31/28 px (Rev6 Aşama 3'te 48/45/42, S33); sığarsa
   tek satır. Birinci tur adın ve altındakilerin kendi bölgesinde kalmasını ister, olmazsa yalnız çakışmasızlık. Çakışma
   listesi: adlar, altları, ÖZGÜR damgası, cephe bloğu, figür tabanı, S-07, lejant, kablo raptiyeleri, daktilo ve kalemin
   altı (K2). Cephe bloğu başka bölgenin karasına ve kendi konturunun üstüne düşmemeye, figür tabanı kendi karasında ve kablo
@@ -2688,6 +2865,87 @@ bugünkü odanın tasarım brifidir.)
 
 ## Açık işler
 
+- **Ek 4 · E3 sonrası (2026-12-05; ayrıntı `Docs/UI_Rev6/uygulama_ek4/raporlar/E3/E3_rapor.md` §13, sorular `SORULAR_E3.md`):**
+  - **E2'nin E3'e devrettikleri:** CRT (düzenle E2 yerinde ayağın üstünde; K1 bölge 4 geliştirici kararı), ölü `CRTMonitor` (silindi,
+    `SiginakRoomTests:115` yeşil), harita ve K23 (raf haritanın arkasında, iki raflı kadraj), YZ ALARMI başlığı, İFŞA merceği,
+    `OpeningSequence.deskLamp`, teleks köşesi, K4 panosunun ışığı: yapıldı. Fiş boyu yapıldı ama K1 çapa 3 (dil pozu) Ek4-S69'da;
+    KURTARILAN BÖLGELER kenarı, duvar dağılımı ve sayaç rafının ön yüzü E4'e (Q12); tuş tıkının bir kare boşa gitmesi bilgi (K40).
+  - **E4'e:** sol iç pah ve serbest kalan pano kenarı, duvar ışığı ve sayaç rafının ön yüzü ("/12" ölçütü); K1 çapa 3; okuma
+    pozlarının aydınlığı (defter sayfaları L\* ≥ 70, b\* ≤ 20); K8R uç karesinin tonu (ele alış ve tablaya iniş, ΔE00 ≤ 5); mantar
+    C\* ↔ b\* ve mantar haritası; HURDA kapağı ve kalemlik; poz 8 masa lambasının gölgesi ve K8A'nın sola bakan ikinci dolgusu;
+    kafes lambası ve K8D dolgusu; poz 7 ışığı; ortak çift çizginin tek yöntemi (K23'ün geçişi; Ek4-S65); tepsideki A5 kâğıdı;
+    harita kâğıdının paleti (Ek4-S57); K6 kapak modeli; pano çerçevesinin ince profili; K9 ve KLS (pano lambasının yeni yeri orada
+    0 px); abajur yansıması, ANA HAT, Ek 3 son şalteri; kare zincirinin üzerine gelme etiketlerini gizlemesi (12c'de bayat fare
+    konumu K23'te pafta etiketini açtı); sayaç rafı gövdesinin uv × 4 → × 2 temizliği.
+  - **Geliştiriciye:** `SORULAR_E3.md`'nin on iki sorusu (kapı ışığı ve kafes lambası, K1 çapa 3, sayaç plakaları, harita yazıları,
+    harita paleti, görev fişinin içeriği, OP/FIN karartması, belge çekmecesi, PAFTA çipinin verisi (plan kuralı çiğnendi), K1'de rayın
+    örttüğü bant, kişi dosyasının satır biçimi, rehber sekmesi); öbürleri varsayılanla kalabilir. E4 geliştiricinin onayıyla başlar.
+  - **Bilinen kırıklar:** `SoundBank_LeverUsesSwitchClackClip` (E3 dışı), `FacilityMapsTests.Generation_IsFastEnough` yalnız tam koşu
+    yükünde (sınıfıyla 84/84).
+  - **Oturumun yan etkileri (geri alınmadı):** TMP Dyn SDF'ler (`CP-Bold`, `DejaVuSans`, `DejaVuSans-Bold`, `Kalam-Regular`) ve
+    `LiberationSans SDF - Fallback` Play ve Test Runner koşularında diske yazıldı; `ProjectSettings.asset`, `EditorBuildSettings.asset`,
+    `URPProjectSettings.asset` içeriği aynı yeniden yazıldı. Kullanıcı commit'ten önce bakmalı.
+  - **Temizlik (silinmedi):** İFŞA örneğinin kapalı eski çocukları (Ek4-S52), kapalı `LogBook` ve `Microphone`, defterin kapalı künyesi,
+    FIN'in kapalı göstergeleri ve `Chart`/`Criteria`, kullanılmayan tokenlar ve çeviri satırları (`raporlar/E3/token_denetim.md`; E6).
+
+- **Ek 4 · E2 sonrası (2026-12-02; ayrıntı `Docs/UI_Rev6/uygulama_ek4/raporlar/E2/E2_rapor.md` §13):**
+  - **[E3'te büyük ölçüde kapandı; kalanlar yukarıda "Ek 4 · E3 sonrası".]**
+  - **E3'e:** CRT'nin yeri ve masası (K20, Ek4-S44; ölü `CRTMonitor` silinirse `SiginakRoomTests:115` kapanır, Ek4-S33) ve ekran zemini;
+    K6'nın fiş boyu (K1 çapa 3); harita ve K23 (sayaç rafı haritanın arka 23 cm'sini örtüyor, K23 fikstüründe beş bölge görünmüyor;
+    plakaların yandan şeridi; K23'ün günü); KURTARILAN BÖLGELER'in kenarı (A 7,47 / B 8,37, hedef ≤ 5) ve N22; duvarın dağılımı ve
+    [700, 180] (ampul konisinin kenarı); sayaç rafının ön yüzü; YZ ALARMI başlığı; İFŞA'nın yanık merceği (Ek4-S41); K4 panosunun ışığı;
+    öbür oda pozlarının ışık rengi yan etkisi; odadaki HoverTag düzeni; `OpeningSequence.deskLamp` sahnede bağsız (HEAD'de de);
+    açılışın bittiği karede tuş tıkının bir kare boşa gitmesi; teleks şeridinin 2 px köşe yarıçapı (Ek4-V46). Ölçütleri `E2_rapor.md`
+    §13 ve `adim_7.md`'nin açık işlerinde.
+  - **E4'e:** KLS (kamerası E2'de geçici kaydırıldı, şalter levhası karanlık, masa lambası kadrajda, teleksinde "ŞALTER" etiketi yok);
+    K9'da dolap kapağı sağ duvara giriyor, AYAR KARTI görünmüyor (Ek4-S45; E2 ile E4 arasında bir sürüm gösterilirse bilinen sorun);
+    K9'un kalın teleks iletisi (`BoldMessage`) ve şerit dolgusu; çapa 10 ve sağ üçte bir; abajurun emaye yansıması (çapa 7, K44:
+    Skybox/roomenv); ANA HAT (EN "MAIN LINE" tabloya eklenecek); Ek 3 son şalter modeli ve levhası.
+  - **E5'e:** rehber notu ve işaretçinin baskın kipi (önce ↔ sonra Rev3 setinin Z1r adımıyla, yalnız arayüz kırpımları); IBM Plex Mono
+    SemiBold'un indirilmesi (Ek4-S16'nın cevabı; kullanıcının izniyle).
+  - **Geliştiriciye:** §11'in on bir sorusu (Ek4-S23…S33) ve S34…S51 varsayılanla uygulandı, cevap bekliyor. Önce bakılmaya değer:
+    KURTARILAN BÖLGELER'de 12 ad (S23), İFŞA'nın alt yuvası (S24), post sonrası katman (S25, S47), tablodaki üç metin (S29), CRT (S44).
+  - **Bilinen kırıklar:** `SoundBank_LeverUsesSwitchClackClip` (E2 dışı), `SiginakRoomTests:115` (K49), `FacilityMapsTests.Generation_IsFastEnough`
+    yalnız ~700 s'lik tam koşuda (Core'un süre testi; tek başına ≈ 0,4 s/tohum, eşik 1,5 s; eşik ya da ölçüm biçimi Core'un kararı).
+  - **Oturumun yan etkileri (geri alınmadı):** Test Runner PlayMode'a girerken ve editör yeniden başlarken TMP Dyn SDF'leri diske yazdı
+    (aşamanın sonunda git'ten farklı kalanlar `CP-Bold Dyn SDF`, `Kalam-Bold Dyn SDF`, `LiberationSans SDF - Fallback`); `DejaVuSans SDF.asset`'in malzeme oranları
+    (`_ScaleRatioA/B/C`) adım 6'da güncellendi; `TagManager.asset` Unity 6 biçimiyle yazıldı (8. katman `PostWorld`); Unity AI Assistant
+    paketinin `ProjectSettings/Packages/com.unity.ai.assistant/Settings.json`'u bir bayrak değiştirdi. Kullanıcı commit'ten önce bakmalı.
+  - **Temizlik (silinmedi):** DeskGame'de kapalı eski nesneler (eski pano gövdesi, KONUM ve TELEKS levhaları (Ek4-S40), fincan, boru,
+    buat, İFŞA'nın eski şerit hücreleri, teleks şeridinin Edge/Shadow/Grain'i); `strings.txt`'te panonun eski üzerine gelme satırı
+    ("…kurşun kalemle yazılan sıradaki hedef."; kod kullanmıyor).
+
+- **Ek 4 · E1 sonrası (2026-12-01; ayrıntı `Docs/UI_Rev6/uygulama_ek4/raporlar/E1/E1_rapor.md`):**
+  - **[E2'de kapandı: 1a'da yakın düzlem 0,05 ve `StepShake` kırpması; `ProductionPlayTests` 21/21, iki FacilityGear testi yeşil.]**
+  - **E2'ye:** `ProductionPlayTests` editörde 14/21. Altısı E1'den önce de kırıktı (defter ve tarif testleri; ışın önce "Pano
+    yüzü"ne çarpıyor). Kök neden (E2 planı §2 1a, K8): K4 pozunun `nearClip` 0,45'i (yukarıda Rev6 Aşama 3: "teleks kâğıdı kadraja
+    giriyordu"). Açık defter yakın düzlemin içinde kalıyor; E2'nin 1a adımı onu 0,05'e indiriyor (token `cameras.K4.nearM`).
+    Yedincisi `InsufficientStock_NoLift_Shake_RedFlash` E1 içinde kırıldı; neden kanıtlı: pano ilk basışta ve ilk rette tek seferlik
+    ≈ 0,58 s'lik bir iş yapıyor, ret karesinden sonraki kare 0,59–0,62 s sürüyor ve `BoardCardView.StepShake` süreyi kırpmadığı için
+    0,18 s'lik sarsıntı tek adımda bitiyor. Öneri: `StepShake`'te adım süresini kırpmak (`Mathf.Min(dt, 1/30)`) ya da testte ısıtma.
+    `FacilityGear*PlayTests`'in "önceden de kırıktı" iddiası E2'de koşulmalı; E2 planı iki FacilityGear testinin kırığını da aynı
+    yakın düzleme bağlıyor (K8).
+  - **[E2'de kapanan yarısı: DeskGame'de allowMSAA açık, AA None (K1); oda kareleri yeni çekicide yeniden çekildi (E2 tabanı);
+    `SiginakCapture.Render` ekranın yolunda (0a). Baskin, `RaidKitPreview.PageKits` ve `normalBias` E5'te.]**
+  - **E2 ve E5'e:** DeskGame ve Baskin kameralarında `allowMSAA` o sahnelerin MSAA/TAA kararıyla geri açılır. E0'ın oda ve baskın
+    kareleri yeni kare çekiciyle yeniden çekilir (parlak bölgeler ve yarı saydam Overlay arayüzü değişir). 8 bit çizen öbür yollar
+    düzeltilmedi: `SiginakCapture.Render`, `RaidKitPreview.PageKits`, `HandoverSlipFixtures`, `ProductionFixtures`, `SiginakFontPreview`.
+    Menzili büyük spotlarda URP'nin `normalBias` ölçeklemesi gölgeyi içe çekebilir (menüde 0 yapıldı; odada ve baskında bakılmadı).
+  - **Geliştiriciye (ACIK_SORULAR "Ek 4 · E1 · 8d kalibrasyonundan çıkanlar"):** Ek4-S17 (M3'te metin mi pano mu) ve Ek4-V16
+    (kalibrasyonun yerel gerilemeyle kalan turları; geri alma değerleri ACIK_SORULAR'da). Ek4-S18: SSAO'nun ara şiddeti denensin mi,
+    yoksa GTAO farkı kalıntı mı sayılsın. Ek4-S19: K23'ün yeniden kararı (dolap açıkken hangi ışığın gölgesi kapansın). Ek4-S20: M1
+    kapak probu 5,1 (ölçüt ≤ 5) gölgesiz kapak bölgeleriyle mi ölçülsün, kalıntı mı sayılsın. Ek4-S21: Ek 4 ışımalarının kök
+    düzeltmesi (K29: kurucu değeri gama yazıyor, malzemenin HDR ışıması GPU'ya doğrusala çevrilmeden gidiyor; düzeltme M1'in dengesini
+    değiştirir). Ek4-S22: saat camındaki yansıma için menüye bulanık bir ortam haritası.
+  - **Temizlik (silinmedi):** Giris'te kapalı eski nesneler (gövde, kol, dil zinciri, kafes, cam, duvar, buat, borular) ve kapalı eski
+    TMP'ler; `Rev6MenuModels`'in artık kullanılmayan ÇIKIŞ mesh'leri; `BSS-ExtraBold Spray.mat`; okuyanı olmayan `menu.rev6.lightScale`
+    tokenı; `strings.txt`'te sahipsiz "KOMUTAN" ve "SIĞINAK 07" satırları.
+  - **Oturumun yan etkileri (geri alınmadı):** `CP-Bold Dyn SDF.asset` 30 Kasım 22:13'te Giris'in sahne kaydıyla diske yazıldı.
+    `Mobile_RPAsset.asset` URP'nin serileştirme yükseltmesiyle, `QualitySettings.asset` MSAA 4× ile (PC `antiAliasing` 4) yeniden
+    yazıldı; ayar değerlerinde başka fark yok.
+  - **Ölçülmedi:** hayaletin süresi oyun derlemesinde (editörde DeskGame'in etkinleşmesi 0,5–1,2 s sürüyor; örtü ilk gerçek DeskGame
+    karesinde kalkıyor). Saatin yelkovanı Play süresiyle döndüğü için menü oturumu 60 s'yi aşarsa M kareleri değişir.
+
 - **Tek kip sonrası (2026-11-22):**
   - **Kapanış doğrulaması (2026-11-22):** tam EditMode batchmode kopyada tek koşuda 2.197 test, 2.195 geçti, 0 kırmızı (2 atlanan
     ölçüm testi); tam PlayMode canlı editörde 128/128; Mono koşucusu 1.087 (bilinen 3 taklit testi); depodaki son kodla
@@ -2753,13 +3011,13 @@ bugünkü odanın tasarım brifidir.)
     dagilma'nın geç sarmalı (`liberationTrustStart` 12 etkisiz çıktı).
   - **Bot düzeneği** `Tools/DengeBotu/`'da (README). Projeye denge testi (Unity) olarak alınması açık iş; 80 tohumluk koşu
     ~1,5 saat sürdüğü için EditMode'a uygun değil.
-  - **Raf ve panel modeli (karar: şimdilik böyle):** kabul tezgâhının dört yuvalı damga rafı ve panel kalır (iki damga orta
-    yuvalarda, dış yuvalar boş); iki yuvalı yeni model geliştiricinin işi.
+  - ~~**Raf ve panel modeli (karar: şimdilik böyle):** kabul tezgâhının dört yuvalı damga rafı ve panel kalır (iki damga orta
+    yuvalarda, dış yuvalar boş); iki yuvalı yeni model geliştiricinin işi.~~ Rev6 Aşama 3'te iki yuvalı `StampRack2` geldi (`Rev6RoomModels`).
   - **Steam kimlikleri:** altı başarım yalnız kodda eşli (aşağıda "Steam"); Steamworks'te tanımlanmalı.
   - **Telsiz ahize kordonu:** kordonsuz türev mesh'ler geliştirici onayı bekliyor; kalıcı çözüm model işi.
   - **Kalıcı hedef satırı** (ONERILER Ö4) yalnız rehberde; fiş ya da CRT'de kalıcı yeri açık karar.
-  - **Ölüm ve İkmal/Bakım:** yayındaki panoda İkmal ve Bakım yuvası yok (soru 12, "bu iş boyunca geri gelmeyecek"); Core'un
-    `gather`/`care` kuralları ve `Balance` alanları duruyor. Geri gelirlerse tüketim yeniden ölçülmeli (toplayıcı net tüketimi
+  - **Ölüm ve İkmal/Bakım:** yayındaki panoda İkmal ve Bakım yuvası yok (soru 12, "bu iş boyunca geri gelmeyecek"); Rev6 Aşama 3'te
+    (kayıt 24, S17/S74) Core'un `gather`/`care` kuralları, `Balance` alanları ve bakım kiti de silindi. Geri gelirlerse tüketim yeniden ölçülmeli (toplayıcı net tüketimi
     ~1,4 düşürür).
 
 - **Revizyon 3 · Aşama 10'dan kalanlar (2026-11-08; ayrıntı `UI_Siginak_Rev3/IMPLEMENTATION_MAP` ve `A10_DOGRULAMA`):**

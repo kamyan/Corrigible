@@ -15,11 +15,12 @@ namespace Corrigible.Desk.Tests
     /// <summary>
     /// Bina kitleri (BASKIN-MEKANLARI Katman 3–4, Aşama A) ve okunurluk kapısı. Motifi çizilen her kit kütüphanede ve harekât
     /// baskınında (MapSeed ≠ 0) kendi bölgesine verilir; MapSeed 0 (eğitim, örnek baskın, testler) ve kiti olmayan bölge
-    /// varsayılan kiti alır. Her kitin (varsayılan dahil) yüzleri kapıdan geçer: renk = doku ortalaması × _BaseColor, CIE76 ΔE*ab
-    /// (sRGB → Lab, D65); üst L* 58–74, yan L* ≥ 40, kanal ve kuyu L* ≤ 30, C* ≤ 22, ahşaba ΔE ≥ 15, ayrılmış renklere ΔE ≥ 20,
-    /// duvar deseni ΔL* ≤ 15 (%5–%95), URP Lit, mat, ışımasız; duvar karosu en çok 3 renderer. On iki bölgenin hepsinin kiti var ve
-    /// kapıdan geçer; Batı Avrupa kiti varsayılana en yakın kittir (eğitim ile weu_2 aynı binada geçer); su (Güneydoğu Asya kanalı)
-    /// mavi değildir. Gedik molozu (Katman 5): her bölge kitinin alçak, tek renderer'lı, çarpıştırıcısız, kırmızısız kendi molozu var;
+    /// varsayılan kiti alır. Her kitin (varsayılan dahil) yüzleri kapıdan geçer: renk = doku ortalaması × _BaseColor, CIEDE2000 ΔE00
+    /// (sRGB → Lab, D65; Rev6 · S23); üst L* 58–74, yan L* ≥ 40, kanal ve kuyu L* ≤ 30, C* ≤ 22, ahşaba (kits.gate.wood) ΔE00 ≥ 15,
+    /// ayrılmış renklere (kits.gate.reserved) ΔE00 ≥ 20, duvar deseni ΔL* ≤ 15 (%5–%95), URP Lit, mat, ışımasız; duvar karosu en çok
+    /// 3 renderer. kits.gate.rev6Pending'deki kitler (ΔE00'a geçişte kalanlar, Aşama 4/5'te yeniden renklenecek) ahşap ve ayrılmış renk
+    /// uzaklığından muaftır; listede yalnız gerçekten kalan kitler durur. On iki bölgenin hepsinin kiti var ve kapıdan geçer; Batı Avrupa
+    /// kiti varsayılana en yakın kittir (eğitim ile weu_2 aynı binada geçer); su (Güneydoğu Asya kanalı) mavi değildir. Gedik molozu (Katman 5): her bölge kitinin alçak, tek renderer'lı, çarpıştırıcısız, kırmızısız kendi molozu var;
     /// varsayılan kit bugünkü kırık dolap enkazına düşer.
     /// </summary>
     public class RaidRoomKitTests
@@ -135,8 +136,35 @@ namespace Corrigible.Desk.Tests
             Near(new Vector3(53.585f, 0, 0), new Color32(128, 128, 128, 255));
             Near(new Vector3(70.498f, 6.239f, 27.938f), RaidKitGate.Hex("C9A77A"));
             Near(new Vector3(33.257f, 11.315f, -40.126f), RaidKitGate.Hex("2C4C8E"));
-            Assert.AreEqual(6.501f, RaidKitGate.DeltaE(RaidKitGate.Hex("C9A77A"), RaidKitGate.Hex("C9A36B")), 0.01f, "CIE76");
-            Assert.AreEqual(79.798f, RaidKitGate.DeltaE(RaidKitGate.Hex("9A1E14"), RaidKitGate.Hex("24592E")), 0.01f);
+            // Kapı ΔE00 kullanır (S23); CIE76 yalnız bilgi olarak kalır (eski değerler)
+            Assert.AreEqual(2.848f, RaidKitGate.DeltaE00(RaidKitGate.Hex("C9A77A"), RaidKitGate.Hex("C9A36B")), 0.01f, "CIEDE2000");
+            Assert.AreEqual(52.121f, RaidKitGate.DeltaE00(RaidKitGate.Hex("9A1E14"), RaidKitGate.Hex("24592E")), 0.01f, "CIEDE2000");
+            Assert.AreEqual(6.501f, RaidKitGate.DeltaE76(RaidKitGate.Hex("C9A77A"), RaidKitGate.Hex("C9A36B")), 0.01f, "CIE76");
+            Assert.AreEqual(79.798f, RaidKitGate.DeltaE76(RaidKitGate.Hex("9A1E14"), RaidKitGate.Hex("24592E")), 0.01f, "CIE76");
+        }
+
+        /// <summary>
+        /// Kapının ayarları raid_tokens.json › kits.gate'ten (D4): ahşap referansı kits.gate.wood (içe aktarılan anahtar, #B58A57),
+        /// ayrılmış renkler kits.gate.reserved (PROMPT §3: #1A4789, #3D7BE0, kırmızılar, #854005, #F5D646, şart işaret renkleri),
+        /// eşikler kits.gate.reservedMinDE00 / woodMinDE00, bekleyen kitler kits.gate.rev6Pending.
+        /// </summary>
+        [Test]
+        public void GateSettings_ComeFromKitsGateTokens()
+        {
+            RaidKitGate.ReloadGate();
+            var gate = RaidKitGate.Gate;
+            Assert.IsTrue(gate.FromTokens, gate.Source);
+            CollectionAssert.IsEmpty(gate.MissingKeys, "kits.gate'te eksik anahtar");
+            Assert.IsTrue(RaidTheme.Active.TryGet("kits.gate.wood", out var wood), "RaidTheme › kits.gate.wood (Tokenları içe aktar)");
+            Assert.Less(RaidKitGate.DeltaE00(wood, RaidKitGate.Hex("B58A57")), 0.5f, "ahşap referansı #B58A57");
+            CollectionAssert.Contains(gate.Wood.Select(w => ColorDE00.Hex(w.color)).ToList(), "#B58A57");
+            var reserved = gate.Reserved.Select(r => ColorDE00.Hex(r.color)).ToList();
+            foreach (var hex in new[] { "#1A4789", "#3D7BE0", "#9A1E14", "#B8241A", "#D2483F", "#854005", "#F5D646", "#7A44C8", "#CB57B5", "#13909A" })
+                CollectionAssert.Contains(reserved, hex, "kits.gate.reserved");
+            Assert.AreEqual(20f, gate.ReservedMinDE00);
+            Assert.AreEqual(15f, gate.WoodMinDE00);
+            Assert.AreEqual(58f, gate.TopLMin); Assert.AreEqual(74f, gate.TopLMax); Assert.AreEqual(40f, gate.SideLMin);
+            Assert.AreEqual(30f, gate.FloorLMax); Assert.AreEqual(22f, gate.ChromaMax);
         }
 
         [Test]
@@ -149,16 +177,46 @@ namespace Corrigible.Desk.Tests
                     string at = kit.id + " " + f.Name;
                     if (f.Material == null) { failures.Add(at + ": malzeme yok"); continue; }
                     float L = f.Lab.x;
-                    if (f.Kind == RaidKitGate.FaceKind.Top && (L < 58 || L > 74)) failures.Add($"{at}: üst yüz L* {L:F1} (58–74)");
-                    if (f.Kind == RaidKitGate.FaceKind.Side && L < 40) failures.Add($"{at}: yan yüz L* {L:F1} (≥ 40)");
-                    if (f.Kind == RaidKitGate.FaceKind.Floor && L > 30) failures.Add($"{at}: kanal L* {L:F1} (≤ 30)");
-                    if (f.Chroma > 22) failures.Add($"{at}: C* {f.Chroma:F1} (≤ 22)");
+                    if (f.Kind == RaidKitGate.FaceKind.Top && (L < RaidKitGate.TopLMin || L > RaidKitGate.TopLMax))
+                        failures.Add($"{at}: üst yüz L* {L:F1} ({RaidKitGate.TopLMin}–{RaidKitGate.TopLMax})");
+                    if (f.Kind == RaidKitGate.FaceKind.Side && L < RaidKitGate.SideLMin) failures.Add($"{at}: yan yüz L* {L:F1} (≥ {RaidKitGate.SideLMin})");
+                    if (f.Kind == RaidKitGate.FaceKind.Floor && L > RaidKitGate.FloorLMax) failures.Add($"{at}: kanal L* {L:F1} (≤ {RaidKitGate.FloorLMax})");
+                    if (f.Chroma > RaidKitGate.ChromaMax) failures.Add($"{at}: C* {f.Chroma:F1} (≤ {RaidKitGate.ChromaMax})");
+                    // Bekleyen kit (kits.gate.rev6Pending) ΔE00 uzaklığından muaf; listenin doğruluğu Rev6Pending_* testinde
+                    if (RaidKitGate.Gate.IsPending(kit.id)) continue;
                     foreach (var (name, color) in RaidKitGate.Wood)
-                        if (RaidKitGate.DeltaE(f.Mean, color) < 15) failures.Add($"{at}: {name} ΔE {RaidKitGate.DeltaE(f.Mean, color):F1} (≥ 15)");
+                    {
+                        float de = RaidKitGate.DeltaE00(f.Mean, color);
+                        if (de < RaidKitGate.WoodDeltaEMin) failures.Add($"{at}: {name} ΔE00 {de:F1} (≥ {RaidKitGate.WoodDeltaEMin})");
+                    }
                     foreach (var (name, color) in RaidKitGate.Reserved)
-                        if (RaidKitGate.DeltaE(f.Mean, color) < 20) failures.Add($"{at}: {name} ΔE {RaidKitGate.DeltaE(f.Mean, color):F1} (≥ 20)");
+                    {
+                        float de = RaidKitGate.DeltaE00(f.Mean, color);
+                        if (de < RaidKitGate.ReservedDeltaEMin) failures.Add($"{at}: {name} ΔE00 {de:F1} (≥ {RaidKitGate.ReservedDeltaEMin})");
+                    }
                 }
             Assert.IsEmpty(failures, string.Join("\n", failures));
+        }
+
+        /// <summary>
+        /// kits.gate.rev6Pending yalnız bilinen kitleri ve yalnız ΔE00 kapısında gerçekten kalanları sayar (D4): yeniden renklenip geçen
+        /// kit listeden çıkarılmalı. Bekleyen kitlerin ölçümü TestContext'e yazılır (Aşama 4/5'in girdisi).
+        /// </summary>
+        [Test]
+        public void Rev6Pending_ListsOnlyKitsThatFailTheDE00Gate()
+        {
+            var lib = Lib;
+            var known = new HashSet<string>(AllKits().Select(k => k.id));
+            var stale = new List<string>();
+            foreach (var id in RaidKitGate.Gate.Rev6Pending.OrderBy(x => x, System.StringComparer.Ordinal))
+            {
+                Assert.IsTrue(known.Contains(id), "rev6Pending'de bilinmeyen kit: " + id);
+                var kit = id == lib.defaultKit.id ? lib.defaultKit : Linked(id);
+                var failures = RaidKitGate.DistanceFailures(kit);
+                TestContext.WriteLine(id + ": " + (failures.Count == 0 ? "geçiyor" : string.Join("; ", failures)));
+                if (failures.Count == 0) stale.Add(id);
+            }
+            Assert.IsEmpty(stale, "ΔE00 kapısından geçen kitler rev6Pending'den çıkarılmalı: " + string.Join(", ", stale));
         }
 
         [Test]
@@ -248,7 +306,7 @@ namespace Corrigible.Desk.Tests
         public void KitTokens_AreInTheRaidThemeAndListedAsNew13()
         {
             var root = JObject.Parse(File.ReadAllText(SadeThemeSetup.RaidTokensPath));
-            Assert.AreEqual("1.3", (string)root["meta"]["version"], "Revizyon 3 paketi (1.3); kit grupları _new_1_3'te");
+            Assert.AreEqual("1.4", (string)root["meta"]["version"], "Revizyon 6 paketi (1.4); kit grupları 1.3'te geldi (_new_1_3)");
             var listed = ((JArray)root["_new_1_3"]).Select(t => (string)t).ToList();
             foreach (var id in RaidKitTextureBaker.KitIds)
             {
@@ -258,39 +316,40 @@ namespace Corrigible.Desk.Tests
                     Assert.IsNotNull(root["kits"]?[id]?[key], $"raid_tokens.json › kits.{id}.{key}");
                     Assert.IsTrue(RaidTheme.Active.TryGet($"kits.{id}.{key}", out _), $"RaidTheme › kits.{id}.{key} (Tokenları içe aktar)");
                 }
-                // Yüzlerin ortalaması token rengine eşit (baker dokuyu eşitler)
+                // Yüzlerin ortalaması token rengine eşit (baker dokuyu eşitler; 28 Kasım 2026 ölçümünde en kötü ΔE00 ≈ 0,01)
                 var kit = Linked(id);
                 foreach (var (face, key) in new[] { ("wallTop", "wallTop"), ("wallWest", "wallWest"), ("wallSouth", "wallSouth"), ("columnWest", "wallWest"),
                              ("columnSouth", "wallSouth"), ("channelFloor", "channel"), ("wellFloor", "well") })
                 {
                     var f = RaidKitGate.Faces(kit).First(x => x.Name == face);
-                    Assert.Less(RaidKitGate.DeltaE(f.Mean, RaidTheme.Active.Get($"kits.{id}.{key}")), 1.5f, $"{id} {face} ≈ kits.{id}.{key}");
+                    Assert.Less(RaidKitGate.DeltaE00(f.Mean, RaidTheme.Active.Get($"kits.{id}.{key}")), 1f, $"{id} {face} ≈ kits.{id}.{key} (ΔE00)");
                 }
             }
         }
 
         // ------------------------------------------------------------------ kitlerin birbirine göre yeri
 
-        /// <summary>Duvarın üç yüzünün (üst, batı, güney) ortalama renginin varsayılan kite ortalama CIE76 uzaklığı.</summary>
+        /// <summary>Duvarın üç yüzünün (üst, batı, güney) ortalama renginin varsayılan kite ortalama ΔE00 uzaklığı.</summary>
         static float WallDistance(RaidRoomKit a, RaidRoomKit b)
         {
             var fa = RaidKitGate.Faces(a); var fb = RaidKitGate.Faces(b);
             return new[] { "wallTop", "wallWest", "wallSouth" }
-                .Average(n => RaidKitGate.DeltaE(fa.First(f => f.Name == n).Mean, fb.First(f => f.Name == n).Mean));
+                .Average(n => RaidKitGate.DeltaE00(fa.First(f => f.Name == n).Mean, fb.First(f => f.Name == n).Mean));
         }
 
         /// <summary>Batı Avrupa kiti varsayılana en yakın kit (BASKIN-MEKANLARI Katman 3: eğitim, MapSeed 0 ile varsayılan kitte;
-        /// weu_2 aynı binada geçiyor gibi görünmeli): aynı renk ailesi (ortalama ΔE ≤ 4) ve başka hiçbir bölge kiti ondan yakın değil.</summary>
+        /// weu_2 aynı binada geçiyor gibi görünmeli): aynı renk ailesi (ortalama ΔE00 ≤ 3) ve başka hiçbir bölge kiti ondan yakın değil.
+        /// ΔE00 sınırları 28 Kasım 2026 ölçümüyle kalibre edildi: weu 1,65, ikinci (na) 3,82 (CIE76'da 1,98 ve 4,11; eski sınırlar 4 ve 1).</summary>
         [Test]
         public void WesternEuropeKit_IsTheClosestToTheDefault()
         {
             var lib = Lib;
             var ranked = lib.kits.Where(k => k != null).Select(k => (k.id, d: WallDistance(k, lib.defaultKit))).OrderBy(x => x.d).ToList();
             var line = string.Join(", ", ranked.Select(x => $"{x.id} {x.d:F1}"));
-            TestContext.WriteLine("varsayılana uzaklık (duvar yüzleri, ortalama ΔE): " + line);
+            TestContext.WriteLine("varsayılana uzaklık (duvar yüzleri, ortalama ΔE00): " + line);
             Assert.AreEqual("weu", ranked[0].id, line);
-            Assert.LessOrEqual(ranked[0].d, 4f, line);
-            Assert.Greater(ranked[1].d - ranked[0].d, 1f, "weu ile en yakın ikinci kit arasında açık fark: " + line);
+            Assert.LessOrEqual(ranked[0].d, 3f, line);
+            Assert.Greater(ranked[1].d - ranked[0].d, 1.5f, "weu ile en yakın ikinci kit arasında açık fark: " + line);
         }
 
         /// <summary>Kanal ve kuyu tabanı hiçbir kitte mavi değil (mavi geri alınmış kare ve hareket demek): b* ≥ −3; Güneydoğu Asya'nın
@@ -306,8 +365,8 @@ namespace Corrigible.Desk.Tests
                     if (kit.id == "sea") Assert.AreEqual(0.35f, smooth, 1e-4f, "sea " + f.Name + ": su");
                     else Assert.LessOrEqual(smooth, 0.15f, kit.id + " " + f.Name + ": mat");
                 }
-            Assert.Less(RaidKitGate.DeltaE(RaidKitGate.Faces(Linked("sea")).First(f => f.Name == "channelFloor").Mean, RaidKitGate.Hex("343A33")), 1.5f,
-                "sea kanalı koyu reçine su #343A33");
+            Assert.Less(RaidKitGate.DeltaE00(RaidKitGate.Faces(Linked("sea")).First(f => f.Name == "channelFloor").Mean, RaidKitGate.Hex("343A33")), 1f,
+                "sea kanalı koyu reçine su #343A33 (ΔE00)");
         }
 
         // ------------------------------------------------------------------ gedik molozu (Katman 5)

@@ -38,10 +38,10 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(report.Success);
             Assert.AreEqual(Loc.T("SEKTÖR GERİ ALINDI"), report.Title);
             Assert.AreEqual(Loc.T("BAŞARILI"), report.ResultStamp);
-            CollectionAssert.AreEqual(new[] { Loc.T("FON"), Loc.T("MALZEME"), Loc.T("ERZAK"), Loc.T("KURTULAN") }, report.Gains.Select(g => g.Label));
+            CollectionAssert.AreEqual(new[] { Loc.T("FON"), Loc.T("HAMMADDE"), Loc.T("ERZAK"), Loc.T("KURTULAN") }, report.Gains.Select(g => g.Label));
             Assert.AreEqual(Gain(sim.B.liberationLootFunds), GainOf(report, "FON").Value);
             Assert.AreEqual(Gain(sim.B.shelterLootSupplies), GainOf(report, "ERZAK").Value);
-            Assert.AreEqual(Gain(sim.B.shelterLootMaterials), GainOf(report, "MALZEME").Value);
+            Assert.AreEqual(Gain(sim.B.shelterLootMaterials), GainOf(report, "HAMMADDE").Value);
             Assert.AreEqual(Gain(sim.B.shelterLootResidents), GainOf(report, "KURTULAN").Value);
             Assert.AreEqual(GainOf(report, "FON").Value, report.Slips[1], "FON sayacına aynı fiş");
             Assert.IsNull(report.Slips[0], "VARDİYA sayacına fiş asılmaz");
@@ -99,7 +99,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(log.LiberationReward.RegionCompleted);
             Assert.AreEqual(Loc.T("SEKTÖR GERİ ALINDI"), report.Title);
             Assert.AreEqual(Gain(sim.B.liberationServerFunds + sim.B.liberationCaptureFunds), GainOf(report, "FON").Value);
-            Assert.AreEqual(Gain(sim.B.shelterServerMaterials), GainOf(report, "MALZEME").Value);
+            Assert.AreEqual(Gain(sim.B.shelterServerMaterials), GainOf(report, "HAMMADDE").Value);
             Assert.IsTrue(GainOf(report, "ERZAK").Zero && GainOf(report, "KURTULAN").Zero, "sunucudan erzak ve kurtulan gelmez");
             Assert.AreEqual(Loc.F("{0} özgür; haritadan sınırdaki bir bölgeyi seç ve yeni cepheyi aç.", "VERITY"), report.Sentence);
         }
@@ -133,7 +133,7 @@ namespace Corrigible.Desk.Tests
             Finish(sim, "weu_1");
             var report = Build(sim);
             Assert.AreEqual(Gain(1), GainOf(report, "ERZAK").Value);
-            Assert.AreEqual(Gain(1), GainOf(report, "MALZEME").Value);
+            Assert.AreEqual(Gain(1), GainOf(report, "HAMMADDE").Value);
             Assert.IsTrue(GainOf(report, "KURTULAN").Zero);
             Assert.AreEqual(1, sim.S.RaidLog.Last().LiberationReward.Supplies);
             Assert.AreEqual(0, sim.S.RaidLog.Last().LiberationReward.Residents);

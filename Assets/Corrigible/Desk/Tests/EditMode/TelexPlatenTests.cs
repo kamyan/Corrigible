@@ -159,9 +159,6 @@ namespace Corrigible.Desk.Tests
             return r;
         }
 
-        static int StripCount(TelexStrip strip) =>
-            ((Queue<TelexLine>)typeof(TelexStrip).GetField("queue", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(strip)).Count;
-
         static List<TelexLine> Lines(params string[] statuses)
         {
             var l = new List<TelexLine>();
@@ -272,33 +269,55 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Fiş silindirdeyken gelen satır: kayda girer (<see cref="TelexFeed.Lines"/>, kod sayacı ilerler), kâğıda basılmaz ve ekran
-        /// şeridine düşer; silindir boşalınca (okunur kâğıtta) satır şeride düşmez.
+        /// Rev6 Aşama 3: alt teleks şeridi kalıcı, kuyruk yok. Her satır kayda girer (<see cref="TelexFeed.Lines"/>, kod sayacı ilerler) ve
+        /// şeride gider: okunur kâğıtta da, fiş silindirdeyken de (o zaman kâğıda basılmaz). Şerit son satırı gösterir
+        /// (<see cref="TelexStrip.Shown"/>); önceki satır <c>motion.telexStripMinHoldS</c> dolmadan gelen satır bekler,
+        /// <see cref="TelexStrip.Settle"/> onu hemen gösterir (EditMode'da zaman ilerlemediği için bekleme Settle ile sınanır).
+        /// Kayıttan devam son satırı animasyonsuz koyar; yeni oyun şeridi boşaltır.
         /// </summary>
         [Test]
         public void TelexFeed_PostWhileBusy_GoesToStrip()
         {
             var r = Build();
-            r.feed.Post(1, "HAT AÇIK", "Analog hat açık.", TelexKind.Info, header: true);
-            Assert.AreEqual(0, StripCount(r.strip), "okunur kâğıtta şerit yok");
+            Assert.IsFalse(r.strip.HasLine, "başta şerit boş");
+            float t0 = Time.unscaledTime;
+            var header = r.feed.Post(1, "HAT AÇIK", "Analog hat açık.", TelexKind.Info, header: true);
+            Assert.IsTrue(r.strip.HasLine, "okunur kâğıtta da satır şeride gider");
+            Assert.AreEqual(header.code, r.strip.Shown.code, "ilk satır hemen gösterilir");
+            Assert.AreEqual("HAT AÇIK", r.strip.Shown.status);
 
             bool busy = true;
             r.feed.PlatenBusy = () => busy;
             Assert.IsNotNull(r.printer.PlatenBusy, "TelexFeed.PlatenBusy Teleprinter'a iletilir");
             var a = r.feed.Post(1, "YAPILAMADI", "Kapı kapalı.", TelexKind.Failed);
             Assert.AreEqual("001/01", a.code);
-            Assert.AreEqual(1, StripCount(r.strip), "fiş silindirde: satır şeritte");
+            // Önceki satır en az MinHold kalır: süre dolmadıysa yeni satır bekler (zaman EditMode'da genelde ilerlemez)
+            if (Time.unscaledTime - t0 < 1.2f - 0.01f) Assert.AreEqual(header.code, r.strip.Shown.code, "MinHold içinde gelen satır bekler");
+            r.strip.Settle();
+            Assert.AreEqual("001/01", r.strip.Shown.code, "fiş silindirde: satır şeritte");
+            Assert.AreEqual("YAPILAMADI", r.strip.Shown.status);
             Assert.AreEqual(2, r.feed.Lines.Count, "satır kayda girdi");
             Assert.IsFalse(r.feed.Typing, "basım yok");
             Assert.IsFalse(r.printer.SheetPresent);
             var b = r.feed.Post(1, "DİL", "Türkçe.", TelexKind.Info);
             Assert.AreEqual("001/02", b.code, "kod sayacı ilerler");
-            Assert.AreEqual(2, StripCount(r.strip));
+            r.strip.Settle();
+            Assert.AreEqual("001/02", r.strip.Shown.code, "şerit son satırı gösterir");
 
             busy = false;
-            r.feed.Post(1, "VARDİYA DEVREDİLDİ", "Yeni vardiya.", TelexKind.Done);
-            Assert.AreEqual(2, StripCount(r.strip), "silindir boşken okunur: şeride düşmez");
+            var c = r.feed.Post(1, "VARDİYA DEVREDİLDİ", "Yeni vardiya.", TelexKind.Done);
+            r.strip.Settle();
+            Assert.AreEqual(c.code, r.strip.Shown.code, "silindir boşken de satır şeride düşer");
+            Assert.AreEqual("VARDİYA DEVREDİLDİ", r.strip.Shown.status);
             Assert.AreEqual(4, r.feed.Lines.Count);
+
+            // Kayıttan devam: son satır şeritte; yeni oyun: şerit boş
+            var saved = new List<TelexLine>(r.feed.Lines);
+            r.feed.Clear();
+            Assert.IsFalse(r.strip.HasLine, "yeni oyun: şerit boş");
+            r.feed.Restore(saved);
+            Assert.IsTrue(r.strip.HasLine);
+            Assert.AreEqual(c.code, r.strip.Shown.code, "kayıttan devam: son satır");
         }
     }
 }

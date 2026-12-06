@@ -97,7 +97,10 @@ namespace Corrigible.Desk.Bridge
                     Mastery = Loc.F("{0} · {1}", PlanningBoardSnapshotBuilder.TopicLabel(r.TrainingSubject),
                         PlanningBoardSnapshotBuilder.TierWord(sim.BoardSkillTier(r, r.TrainingSubject))),
                     Stats = Loc.F("CAN {0}/{1} · HAR {2} · GÜÇ {3}", r.Hp, r.MaxHp, r.Move, r.Power),
+                    // Rev6 S28: meslek Core'da Loc.N anahtarı (pano kartı kalıbı); insan ve sızmacıda aynı konudan türer
+                    Profession = string.IsNullOrEmpty(r.Profession) ? null : Loc.T(r.Profession),
                     Tier = c.Tier, TierName = DeskText.Upper(CandidateData.TierName(c.Tier)),
+                    TierNames = new[] { DeskText.Upper(CandidateData.TierName(0)), DeskText.Upper(CandidateData.TierName(1)), DeskText.Upper(CandidateData.TierName(2)) },
                     TierColor = ThemeHex("admission.candidates.tier" + c.Tier.ToString(CultureInfo.InvariantCulture)),
                     Suspicion = CandidateData.SuspicionLine(c.SuspicionKey, c.SuspicionArg),
                     CanChoose = why == null, ChooseReason = why,
@@ -130,7 +133,7 @@ namespace Corrigible.Desk.Bridge
                     string no = sim.CandidateChoiceCheck(adm.Group[0].Resident.Id, p.Id);
                     // Yer kısa yazılır (eğitimde konu eklenmez): satır 57 mm'lik sütuna sığmalı
                     string place = BoardDropRules.PlaceOf(sim.Board, p, BoardDropRules.WatchOpen(sim));
-                    string job = place == "train" ? PlanningBoardData.JobName("train") : PlanningBoardSnapshotBuilder.PlaceText(p, place);
+                    string job = PlanningBoardSnapshotBuilder.PlaceText(p, place);
                     g.Replace.Add(new ReplaceRowData
                     {
                         Id = p.Id, Name = p.Name, Job = job, Label = Loc.F("{0} · {1}", p.Name, job),
@@ -149,6 +152,58 @@ namespace Corrigible.Desk.Bridge
             g.SlipHoverLine = pass ?? Loc.T("GERİ ÇEVİR damgasını bu fişe bas.");
             g.RowHoverLine = Loc.T("Tıkla: yollanacak kişi olarak işaretle.");
             return g;
+        }
+
+        /// <summary>
+        /// Rev6 S28 · K8A-oku: <paramref name="index"/>. kartın ekran kartı; kart yoksa null. Saf: yalnız anlık görüntüden ve dengeden kurar
+        /// (gizli kimlik okunmaz, RNG ve komut yok). Satırlar: NEDEN (şüphe satırı), varsa GETİRİ ve BEDEL (adlar " · " ile, etkiler ayrıntı).
+        /// Alt not Core'un seçim gerekçesi, yoksa grup fişinin ipucu. Kademe adları <see cref="CandidateData.TierName"/> (Ek 4 · E3 10g: büyük harfe çevrilmez; dünyadaki kart büyük harf).
+        /// </summary>
+        public static CandidateReadCardData ReadCard(AdmissionSnapshot s, int index, Balance b)
+        {
+            var g = s?.Group;
+            if (g == null || index < 0 || index >= g.Cards.Count) return null;
+            var card = g.Cards[index];
+            var d = new CandidateReadCardData
+            {
+                CandidateId = card.Id,
+                Shift = Loc.F("{0} · kapı", card.Arrived),
+                Name = card.Name, Profession = card.Profession, Stats = card.Stats,
+                PortraitKey = card.PortraitKey, PortraitFlip = card.PortraitFlip,
+                Tier = card.Tier,
+                Foot = card.ChooseReason ?? g.HintLine,
+                AdmitTitle = StampCap(StampChoice.Admit),
+                AdmitSub = Loc.T("karta bas · BOŞTA destesine"),
+                RejectTitle = Loc.T("GERİ ÇEVİR"),
+                RejectSub = Loc.T("fişe bas · gönderilir"),
+                AdmitEnabled = card.CanChoose && !s.Locked,
+                RejectEnabled = g.CanPass,
+                SlipLine = Loc.F("kapı fişi: {0}", g.RoomTitle),
+                DismissLine = Loc.T("sağ tık / ESC: kartı bırak"),
+                AdmitImpression = ImpressionLines(StampChoice.Admit, b),
+                AdmitImpressionColor = StampColorHex(StampChoice.Admit),
+            };
+            // Ek 4 · E3 10g (kapi_kabul §4): ekran kartında kademe adları tablonun yazımıyla ("Kefilli", "Kayıtsız", "Şüpheli"; büyük harfe
+            // çevrilmez); dünyadaki kart büyük harf kalır (CandidateCardData.TierNames)
+            for (int i = 0; i < d.TierNames.Length; i++) d.TierNames[i] = CandidateData.TierName(i);
+            d.Rows.Add(new ReadCardRow { Label = DeskLoc.Instance.Ctx("readCard", "NEDEN"), Value = card.Suspicion });
+            AddPerkRow(d, card, false, Loc.T("GETİRİ"));
+            AddPerkRow(d, card, true, Loc.T("BEDEL"));
+            return d;
+        }
+
+        /// <summary>Ekran kartının GETİRİ ya da BEDEL satırı: adlar " · " ile, etkiler boşlukla (her adım <c>Loc.F</c>); özellik yoksa satır yok.</summary>
+        static void AddPerkRow(CandidateReadCardData d, CandidateCardData card, bool cost, string label)
+        {
+            string names = null, effects = null;
+            foreach (var p in card.Perks)
+            {
+                if (p.Cost != cost) continue;
+                if (!string.IsNullOrEmpty(p.Name)) names = names == null ? p.Name : Loc.F("{0} · {1}", names, p.Name);
+                if (!string.IsNullOrEmpty(p.Effect)) effects = effects == null ? p.Effect : Loc.F("{0} {1}", effects, p.Effect);
+            }
+            if (names == null && effects == null) return;
+            d.Rows.Add(new ReadCardRow { Label = label, Value = names, Detail = effects });
         }
 
         /// <summary>Seçilen karta KABUL izini yazar (komuttan ÖNCEKİ görüntünün üstüne; komuttan sonra grup Core'dan düşer).</summary>
@@ -180,12 +235,16 @@ namespace Corrigible.Desk.Bridge
 
         // ---------------------------------------------------------------- damgalar
 
-        /// <summary>Raf plakası (iki satır; rafın <c>TXT_S2</c> ve <c>TXT_S3</c> yazılarıyla aynı metin). KISITLI ve YARDIM'ın plakası yok.</summary>
+        /// <summary>
+        /// Raf plakası (rafın <c>TXT_Admit</c> ve <c>TXT_Reject</c> yazılarıyla aynı metin; damganın üzerine gelme başlığı). Ek 4 · E3 10e
+        /// (K52, cevap Q10: tasarım): KABUL tek satır, damga bağlamında (EN ADMIT; tezgâh şablonunun ADMISSION'ı değil). KISITLI ve
+        /// YARDIM'ın plakası yok.
+        /// </summary>
         public static string StampPlate(StampChoice choice)
         {
             switch (choice)
             {
-                case StampChoice.Admit: return Loc.T("KABUL ·\nTAM ERİŞİM");
+                case StampChoice.Admit: return DeskLoc.Instance.Ctx("stamp", "KABUL");
                 case StampChoice.Reject: return Loc.T("GERİ\nÇEVİR");
                 default: return string.Empty;
             }

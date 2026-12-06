@@ -305,6 +305,28 @@ MonoBehaviour:
     color: {r: 0.101960786, g: 0.2784314, b: 0.5372549, a: 1}
   - key: marks.ghostWake.color
     color: {r: 0.52156866, g: 0.2509804, b: 0.019607844, a: 1}
+  - key: marks.ghostWake.ghostTint
+    color: {r: 0.8784314, g: 0.69411767, b: 0.5137255, a: 1}
+  - key: marks.guideDiamond.color
+    color: {r: 0.9607843, g: 0.8392157, b: 0.27450982, a: 1}
+  - key: marks.path.color
+    color: {r: 0.101960786, g: 0.2784314, b: 0.5372549, a: 1}
+  - key: marks.selectedRing.color
+    color: {r: 0.9607843, g: 0.8392157, b: 0.27450982, a: 1}
+  - key: marks.belt.fill
+    color: {r: 0.78039217, g: 0.65882355, b: 0.9411765, a: 1}
+  - key: marks.belt.ink
+    color: {r: 0.23921569, g: 0.10980392, b: 0.4392157, a: 1}
+  - key: marks.belt.stripe
+    color: {r: 0.47843137, g: 0.26666668, b: 0.78431374, a: 1}
+  - key: marks.beltStopped.fill
+    color: {r: 0.6039216, g: 0.6313726, b: 0.64705884, a: 1}
+  - key: marks.pathFree.color
+    color: {r: 0.6117647, g: 0.7607843, b: 1, a: 1}
+  - key: marks.copyIntent.color
+    color: {r: 0.52156866, g: 0.2509804, b: 0.019607844, a: 1}
+  - key: marks.copyIntent.halo
+    color: {r: 1, g: 1, b: 1, a: 1}
   - key: intents.color
     color: {r: 0.72156864, g: 0.14117648, b: 0.101960786, a: 1}
   - key: intents.shadow.color
@@ -360,6 +382,8 @@ MonoBehaviour:
   - key: labels.pawnTag.donePaper
     color: {r: 0.9137255, g: 0.8666667, b: 0.7764706, a: 1}
   - key: labels.wake.color
+    color: {r: 0.6039216, g: 0.11764706, b: 0.078431375, a: 1}
+  - key: labels.incoming.color
     color: {r: 0.6039216, g: 0.11764706, b: 0.078431375, a: 1}
   - key: panel.plywood.top
     color: {r: 0.7882353, g: 0.6392157, b: 0.41960785, a: 1}
@@ -439,6 +463,32 @@ MonoBehaviour:
     color: {r: 0.14901961, g: 0.14509805, b: 0.13725491, a: 1}
   - key: kits.weu.wellDetail
     color: {r: 0.46666667, g: 0.45490196, b: 0.42352942, a: 1}
+  - key: kits.weu.wall.top
+    color: {r: 0.6117647, g: 0.627451, b: 0.62352943, a: 1}
+  - key: kits.weu.wall.vaultBase
+    color: {r: 0.5568628, g: 0.57254905, b: 0.5686275, a: 1}
+  - key: kits.weu.wall.vaultDoors
+    color: {r: 0.73333335, g: 0.74509805, b: 0.7372549, a: 1}
+  - key: kits.weu.wall.doorGap
+    color: {r: 0.30980393, g: 0.3254902, b: 0.32156864, a: 1}
+  - key: kits.weu.wall.cabinetFrame
+    color: {r: 0.37254903, g: 0.39607844, b: 0.39607844, a: 1}
+  - key: kits.weu.wall.perforated
+    color: {r: 0.4627451, g: 0.47843137, b: 0.4745098, a: 1}
+  - key: kits.weu.wall.holes
+    color: {r: 0.24705882, g: 0.2627451, b: 0.25882354, a: 1}
+  - key: kits.weu.wall.band
+    color: {r: 0.30980393, g: 0.3254902, b: 0.32156864, a: 1}
+  - key: kits.weu.wall.base
+    color: {r: 0.14901961, g: 0.16078432, b: 0.15686275, a: 1}
+  - key: kits.weu.bridge.panel
+    color: {r: 0.37254903, g: 0.39607844, b: 0.39607844, a: 1}
+  - key: kits.weu.bridge.cap
+    color: {r: 0.6117647, g: 0.627451, b: 0.62352943, a: 1}
+  - key: kits.weu.detached.body
+    color: {r: 0.37254903, g: 0.39607844, b: 0.39607844, a: 1}
+  - key: kits.weu.detached.door
+    color: {r: 0.41960785, g: 0.43529412, b: 0.43137255, a: 1}
   - key: kits.eeu.wallTop
     color: {r: 0.56078434, g: 0.59607846, b: 0.57254905, a: 1}
   - key: kits.eeu.wallWest
@@ -583,6 +633,16 @@ MonoBehaviour:
     color: {r: 0.14901961, g: 0.14901961, b: 0.15294118, a: 1}
   - key: kits.jk.wellDetail
     color: {r: 0.56078434, g: 0.5803922, b: 0.56078434, a: 1}
+  - key: 'kits.jk.texture.sides[0]'
+    color: {r: 0.48235294, g: 0.2901961, b: 0.20784314, a: 1}
+  - key: 'kits.jk.texture.sides[1]'
+    color: {r: 0.24705882, g: 0.41960785, b: 0.41568628, a: 1}
+  - key: 'kits.jk.texture.sides[2]'
+    color: {r: 0.42352942, g: 0.4509804, b: 0.47058824, a: 1}
+  - key: 'kits.jk.texture.sides[3]'
+    color: {r: 0.6039216, g: 0.5176471, b: 0.34509805, a: 1}
+  - key: 'kits.jk.texture.sides[4]'
+    color: {r: 0.3529412, g: 0.41568628, b: 0.49411765, a: 1}
   - key: kits.sea.wallTop
     color: {r: 0.6509804, g: 0.654902, b: 0.6, a: 1}
   - key: kits.sea.wallWest
@@ -601,6 +661,76 @@ MonoBehaviour:
     color: {r: 0.1882353, g: 0.21176471, b: 0.18431373, a: 1}
   - key: kits.sea.wellDetail
     color: {r: 0.42352942, g: 0.44313726, b: 0.41568628, a: 1}
+  - key: 'kits.sea.wall.top[0]'
+    color: {r: 0.5647059, g: 0.5921569, b: 0.5921569, a: 1}
+  - key: 'kits.sea.wall.top[1]'
+    color: {r: 0.5882353, g: 0.58431375, b: 0.5529412, a: 1}
+  - key: 'kits.sea.wall.top[2]'
+    color: {r: 0.6431373, g: 0.6392157, b: 0.59607846, a: 1}
+  - key: 'kits.sea.wall.top[3]'
+    color: {r: 0.5882353, g: 0.6117647, b: 0.5803922, a: 1}
+  - key: 'kits.sea.wall.top[4]'
+    color: {r: 0.6117647, g: 0.60784316, b: 0.5764706, a: 1}
+  - key: 'kits.sea.wall.top[5]'
+    color: {r: 0.62352943, g: 0.6392157, b: 0.63529414, a: 1}
+  - key: 'kits.sea.wall.side[0]'
+    color: {r: 0.45490196, g: 0.5058824, b: 0.5137255, a: 1}
+  - key: 'kits.sea.wall.side[1]'
+    color: {r: 0.37254903, g: 0.43137255, b: 0.4, a: 1}
+  - key: 'kits.sea.wall.side[2]'
+    color: {r: 0.49803922, g: 0.5529412, b: 0.5647059, a: 1}
+  - key: 'kits.sea.wall.side[3]'
+    color: {r: 0.52156866, g: 0.5019608, b: 0.48235294, a: 1}
+  - key: 'kits.sea.wall.side[4]'
+    color: {r: 0.43137255, g: 0.45490196, b: 0.4, a: 1}
+  - key: kits.sea.wall.strap
+    color: {r: 0.17254902, g: 0.1764706, b: 0.1882353, a: 1}
+  - key: kits.sea.wall.cart
+    color: {r: 0.23921569, g: 0.24313726, b: 0.2509804, a: 1}
+  - key: kits.sea.bridge.film
+    color: {r: 0.8745098, g: 0.9019608, b: 0.9098039, a: 1}
+  - key: kits.sea.bridge.strap
+    color: {r: 0.17254902, g: 0.1764706, b: 0.1882353, a: 1}
+  - key: kits.sea.wall2.canvas
+    color: {r: 0.43529412, g: 0.50980395, b: 0.52156866, a: 1}
+  - key: kits.sea.wall2.roof
+    color: {r: 0.627451, g: 0.6509804, b: 0.6509804, a: 1}
+  - key: kits.sea.wall2.frame
+    color: {r: 0.3882353, g: 0.39607844, b: 0.40392157, a: 1}
+  - key: kits.sea.detached.frame
+    color: {r: 0.5568628, g: 0.5764706, b: 0.5803922, a: 1}
+  - key: kits.sea.detached.net
+    color: {r: 0.22745098, g: 0.24313726, b: 0.18039216, a: 1}
+  - key: kits.sea.rubble.crate
+    color: {r: 0.41568628, g: 0.47843137, b: 0.43137255, a: 1}
+  - key: 'kits.sea.rubble.cloth[0]'
+    color: {r: 0.56078434, g: 0.5568628, b: 0.5176471, a: 1}
+  - key: 'kits.sea.rubble.cloth[1]'
+    color: {r: 0.4117647, g: 0.42352942, b: 0.4509804, a: 1}
+  - key: 'kits.sea.rubble.cloth[2]'
+    color: {r: 0.7882353, g: 0.7607843, b: 0.69803923, a: 1}
+  - key: 'kits.sea.rubble.cloth[3]'
+    color: {r: 0.48235294, g: 0.43529412, b: 0.3882353, a: 1}
+  - key: kits.sea.door.frame
+    color: {r: 0.7294118, g: 0.74509805, b: 0.7411765, a: 1}
+  - key: kits.sea.door.glass
+    color: {r: 0.827451, g: 0.8901961, b: 0.90588236, a: 1}
+  - key: kits.sea.civil.body
+    color: {r: 0.8901961, g: 0.9019608, b: 0.9098039, a: 1}
+  - key: kits.sea.copyCabinet.body
+    color: {r: 0.5647059, g: 0, b: 0.1254902, a: 1}
+  - key: kits.sea.copyCabinet.trim
+    color: {r: 0.18039216, g: 0.043137256, b: 0.03529412, a: 1}
+  - key: kits.sea.copyCabinet.rollers
+    color: {r: 0.6, g: 0.6156863, b: 0.6156863, a: 1}
+  - key: kits.sea.walkway.surface
+    color: {r: 0.24313726, g: 0.25490198, b: 0.2509804, a: 1}
+  - key: kits.sea.walkway.comb
+    color: {r: 0.7176471, g: 0.73333335, b: 0.7294118, a: 1}
+  - key: kits.sea.walkway.rail
+    color: {r: 0.101960786, g: 0.105882354, b: 0.10980392, a: 1}
+  - key: kits.sea.walkway.glass
+    color: {r: 0.827451, g: 0.8901961, b: 0.90588236, a: 1}
   - key: kits.sa.wallTop
     color: {r: 0.58431375, g: 0.6117647, b: 0.63529414, a: 1}
   - key: kits.sa.wallWest
@@ -637,6 +767,120 @@ MonoBehaviour:
     color: {r: 0.15294118, g: 0.14509805, b: 0.14117648, a: 1}
   - key: kits.oc.wellDetail
     color: {r: 0.47843137, g: 0.45490196, b: 0.4392157, a: 1}
+  - key: kits.gate.wood
+    color: {r: 0.70980394, g: 0.5411765, b: 0.34117648, a: 1}
+  - key: 'kits.gate.reserved[0]'
+    color: {r: 0.101960786, g: 0.2784314, b: 0.5372549, a: 1}
+  - key: 'kits.gate.reserved[1]'
+    color: {r: 0.23921569, g: 0.48235294, b: 0.8784314, a: 1}
+  - key: 'kits.gate.reserved[2]'
+    color: {r: 0.6039216, g: 0.11764706, b: 0.078431375, a: 1}
+  - key: 'kits.gate.reserved[3]'
+    color: {r: 0.72156864, g: 0.14117648, b: 0.101960786, a: 1}
+  - key: 'kits.gate.reserved[4]'
+    color: {r: 0.8235294, g: 0.28235295, b: 0.24705882, a: 1}
+  - key: 'kits.gate.reserved[5]'
+    color: {r: 0.52156866, g: 0.2509804, b: 0.019607844, a: 1}
+  - key: 'kits.gate.reserved[6]'
+    color: {r: 0.9607843, g: 0.8392157, b: 0.27450982, a: 1}
+  - key: 'kits.gate.reserved[7]'
+    color: {r: 0.47843137, g: 0.26666668, b: 0.78431374, a: 1}
+  - key: 'kits.gate.reserved[8]'
+    color: {r: 0.79607844, g: 0.34117648, b: 0.70980394, a: 1}
+  - key: 'kits.gate.reserved[9]'
+    color: {r: 0.07450981, g: 0.5647059, b: 0.6039216, a: 1}
+  - key: 'kits.gate.ruleMarks[0]'
+    color: {r: 0.47843137, g: 0.26666668, b: 0.78431374, a: 1}
+  - key: 'kits.gate.ruleMarks[1]'
+    color: {r: 0.79607844, g: 0.34117648, b: 0.70980394, a: 1}
+  - key: 'kits.gate.ruleMarks[2]'
+    color: {r: 0.07450981, g: 0.5647059, b: 0.6039216, a: 1}
+  - key: 'kits.gate.infoOnly[0]'
+    color: {r: 0.17254902, g: 0.29803923, b: 0.5568628, a: 1}
+  - key: 'kits.gate.infoOnly[1]'
+    color: {r: 0.14117648, g: 0.34901962, b: 0.18039216, a: 1}
+  - key: 'kits.gate.infoOnly[2]'
+    color: {r: 0.6627451, g: 0.32156864, b: 0.039215688, a: 1}
+  - key: kits.gate.exceptions[0].mark
+    color: {r: 0.47843137, g: 0.26666668, b: 0.78431374, a: 1}
+  - key: kits.gate.exceptions[0].reserved
+    color: {r: 0.101960786, g: 0.2784314, b: 0.5372549, a: 1}
+  - key: kits.gate.exceptions[1].mark
+    color: {r: 0.47843137, g: 0.26666668, b: 0.78431374, a: 1}
+  - key: kits.gate.exceptions[1].reserved
+    color: {r: 0.79607844, g: 0.34117648, b: 0.70980394, a: 1}
+  - key: kits.mars.light.key
+    color: {r: 1, g: 0.3529412, b: 0.22745098, a: 1}
+  - key: kits.mars.light.warn
+    color: {r: 1, g: 0.7019608, b: 0.2784314, a: 1}
+  - key: kits.mars.wingLight.halka
+    color: {r: 1, g: 0.47843137, b: 0.2901961, a: 1}
+  - key: 'kits.mars.wingLight.reaktor[0]'
+    color: {r: 1, g: 0.3529412, b: 0.22745098, a: 1}
+  - key: 'kits.mars.wingLight.reaktor[1]'
+    color: {r: 1, g: 0.7019608, b: 0.2784314, a: 1}
+  - key: kits.mars.wingLight.cekirdek
+    color: {r: 1, g: 0.3529412, b: 0.22745098, a: 1}
+  - key: rules.family.move.ink
+    color: {r: 0.23921569, g: 0.10980392, b: 0.4392157, a: 1}
+  - key: rules.family.move.mark
+    color: {r: 0.47843137, g: 0.26666668, b: 0.78431374, a: 1}
+  - key: rules.family.move.fill
+    color: {r: 0.78039217, g: 0.65882355, b: 0.9411765, a: 1}
+  - key: rules.family.move.chip
+    color: {r: 0.47843137, g: 0.26666668, b: 0.78431374, a: 1}
+  - key: rules.family.move.chipBg
+    color: {r: 0.16470589, g: 0.12156863, b: 0.22745098, a: 1}
+  - key: rules.family.move.chipStroke
+    color: {r: 0.64705884, g: 0.4862745, b: 0.92156863, a: 1}
+  - key: rules.family.move.chipText
+    color: {r: 0.8509804, g: 0.76862746, b: 0.98039216, a: 1}
+  - key: rules.family.move.ui
+    color: {r: 0.7882353, g: 0.6666667, b: 0.9490196, a: 1}
+  - key: rules.family.move.uiMark
+    color: {r: 0.60784316, g: 0.41960785, b: 0.9019608, a: 1}
+  - key: rules.family.move.uiBg
+    color: {r: 0.60784316, g: 0.41960785, b: 0.9019608, a: 0.16}
+  - key: rules.family.heat.ink
+    color: {r: 0.48235294, g: 0.14117648, b: 0.34509805, a: 1}
+  - key: rules.family.heat.mark
+    color: {r: 0.79607844, g: 0.34117648, b: 0.70980394, a: 1}
+  - key: rules.family.heat.fill
+    color: {r: 0.9764706, g: 0.7372549, b: 0.91764706, a: 1}
+  - key: rules.family.heat.chip
+    color: {r: 0.6509804, g: 0.23529412, b: 0.5764706, a: 1}
+  - key: rules.family.heat.chipBg
+    color: {r: 0.22745098, g: 0.09019608, b: 0.1882353, a: 1}
+  - key: rules.family.heat.chipStroke
+    color: {r: 0.8784314, g: 0.4862745, b: 0.78431374, a: 1}
+  - key: rules.family.heat.chipText
+    color: {r: 0.9647059, g: 0.7764706, b: 0.91764706, a: 1}
+  - key: rules.family.heat.ui
+    color: {r: 0.95686275, g: 0.7137255, b: 0.89411765, a: 1}
+  - key: rules.family.heat.uiMark
+    color: {r: 0.84705883, g: 0.41960785, b: 0.7607843, a: 1}
+  - key: rules.family.heat.uiBg
+    color: {r: 0.79607844, g: 0.34117648, b: 0.70980394, a: 0.16}
+  - key: rules.family.env.ink
+    color: {r: 0.043137256, g: 0.30980393, b: 0.34117648, a: 1}
+  - key: rules.family.env.mark
+    color: {r: 0.07450981, g: 0.5647059, b: 0.6039216, a: 1}
+  - key: rules.family.env.fill
+    color: {r: 0.6627451, g: 0.8627451, b: 0.8901961, a: 1}
+  - key: rules.family.env.chip
+    color: {r: 0.05490196, g: 0.47058824, b: 0.50980395, a: 1}
+  - key: rules.family.env.chipBg
+    color: {r: 0.05882353, g: 0.18039216, b: 0.2, a: 1}
+  - key: rules.family.env.chipStroke
+    color: {r: 0.24705882, g: 0.7137255, b: 0.7529412, a: 1}
+  - key: rules.family.env.chipText
+    color: {r: 0.7411765, g: 0.92156863, b: 0.9411765, a: 1}
+  - key: rules.family.env.ui
+    color: {r: 0.61960787, g: 0.8666667, b: 0.89411765, a: 1}
+  - key: rules.family.env.uiMark
+    color: {r: 0.24705882, g: 0.7137255, b: 0.7529412, a: 1}
+  - key: rules.family.env.uiBg
+    color: {r: 0.07450981, g: 0.5647059, b: 0.6039216, a: 0.18}
   - key: radioDesk.lamp.bezel
     color: {r: 0.16470589, g: 0.14901961, b: 0.13333334, a: 1}
   - key: radioDesk.lamp.on
@@ -1180,6 +1424,52 @@ MonoBehaviour:
     value: 0.47
   - key: marks.ghostWake.rays.px
     value: 2.2
+  - key: 'marks.ghostWake.ringDashUnits[0]'
+    value: 0.06
+  - key: 'marks.ghostWake.ringDashUnits[1]'
+    value: 0.045
+  - key: marks.ghostWake.ghostAlpha
+    value: 0.5
+  - key: marks.guideDiamond.fillAlpha
+    value: 0.55
+  - key: marks.guideDiamond.edgePx
+    value: 3
+  - key: marks.guideDiamond.insetUnits
+    value: 0.04
+  - key: marks.guideDiamond.pulseHz
+    value: 1
+  - key: marks.path.widthPx
+    value: 5
+  - key: marks.path.cornerDotPx
+    value: 9
+  - key: marks.path.arrowPx
+    value: 16
+  - key: marks.belt.inkPx
+    value: 2
+  - key: marks.belt.stripeUnits
+    value: 0.05
+  - key: marks.belt.chevronsPerSquare
+    value: 2
+  - key: marks.belt.liftUnits
+    value: 0.006
+  - key: marks.belt.anim.surfaceScrollSqPerS
+    value: 0.25
+  - key: marks.beltStopped.alpha
+    value: 0.32
+  - key: marks.pathFree.widthPx
+    value: 2.5
+  - key: 'marks.pathFree.dashPx[0]'
+    value: 5
+  - key: 'marks.pathFree.dashPx[1]'
+    value: 6
+  - key: marks.copyIntent.dotPx
+    value: 3.6
+  - key: marks.copyIntent.haloPx
+    value: 5.6
+  - key: marks.copyIntent.stepPx
+    value: 13
+  - key: marks.copyIntent.arrowPx
+    value: 15
   - key: intents.shadow.alpha
     value: 0.28
   - key: 'intents.shadow.offsetPx[0]'
@@ -1334,6 +1624,8 @@ MonoBehaviour:
     value: 0.06
   - key: labels.wake.rotDeg
     value: -4
+  - key: labels.incoming.dash
+    value: 1
   - key: 'layout1080.rail[0]'
     value: 0
   - key: 'layout1080.rail[1]'
@@ -1359,29 +1651,29 @@ MonoBehaviour:
   - key: 'layout1080.bottomWoodRow[3]'
     value: 76
   - key: 'layout1080.teamCards[0][0]'
-    value: 26
+    value: 16
   - key: 'layout1080.teamCards[0][1]'
-    value: 976
+    value: 920
   - key: 'layout1080.teamCards[0][2]'
-    value: 237
+    value: 300
   - key: 'layout1080.teamCards[0][3]'
-    value: 84
+    value: 146
   - key: 'layout1080.teamCards[1][0]'
-    value: 269
+    value: 328
   - key: 'layout1080.teamCards[1][1]'
-    value: 976
+    value: 920
   - key: 'layout1080.teamCards[1][2]'
-    value: 237
+    value: 300
   - key: 'layout1080.teamCards[1][3]'
-    value: 84
+    value: 146
   - key: 'layout1080.teamCards[2][0]'
-    value: 512
+    value: 640
   - key: 'layout1080.teamCards[2][1]'
-    value: 976
+    value: 920
   - key: 'layout1080.teamCards[2][2]'
-    value: 237
+    value: 300
   - key: 'layout1080.teamCards[2][3]'
-    value: 84
+    value: 146
   - key: layout1080.teamCardSelectedLiftPx
     value: 6
   - key: 'layout1080.rulesCard.folded[0]'
@@ -1401,13 +1693,13 @@ MonoBehaviour:
   - key: 'layout1080.rulesCard.open[3]'
     value: 300
   - key: 'layout1080.rulesCard.button[0]'
-    value: 1540
+    value: 1638
   - key: 'layout1080.rulesCard.button[1]'
-    value: 22
+    value: 16
   - key: 'layout1080.rulesCard.button[2]'
-    value: 184
+    value: 136
   - key: 'layout1080.rulesCard.button[3]'
-    value: 52
+    value: 50
   - key: 'layout1080.legend[0]'
     value: 16
   - key: 'layout1080.legend[1]'
@@ -1417,13 +1709,13 @@ MonoBehaviour:
   - key: 'layout1080.legend[3]'
     value: 166
   - key: 'layout1080.retreatButton[0]'
-    value: 1724
+    value: 1780
   - key: 'layout1080.retreatButton[1]'
-    value: 22
+    value: 16
   - key: 'layout1080.retreatButton[2]'
-    value: 174
+    value: 124
   - key: 'layout1080.retreatButton[3]'
-    value: 52
+    value: 50
   - key: 'layout1080.retreatButtonArmed[0]'
     value: 16
   - key: 'layout1080.retreatButtonArmed[1]'
@@ -1441,13 +1733,13 @@ MonoBehaviour:
   - key: 'layout1080.retreatConfirmSlip[3]'
     value: 120
   - key: 'layout1080.targetForm[0]'
-    value: 20
+    value: 16
   - key: 'layout1080.targetForm[1]'
-    value: 102
+    value: 16
   - key: 'layout1080.targetForm[2]'
-    value: 592
+    value: 392
   - key: 'layout1080.targetForm[3]'
-    value: 147
+    value: 304
   - key: 'layout1080.opLog[0]'
     value: 1528
   - key: 'layout1080.opLog[1]'
@@ -1465,13 +1757,13 @@ MonoBehaviour:
   - key: 'layout1080.infoLine[3]'
     value: 44
   - key: 'layout1080.undoButton[0]'
-    value: 1436
+    value: 1528
   - key: 'layout1080.undoButton[1]'
-    value: 994
+    value: 980
   - key: 'layout1080.undoButton[2]'
-    value: 136
+    value: 116
   - key: 'layout1080.undoButton[3]'
-    value: 56
+    value: 88
   - key: 'layout1080.abilityButton[0]'
     value: 1392
   - key: 'layout1080.abilityButton[1]'
@@ -1481,13 +1773,13 @@ MonoBehaviour:
   - key: 'layout1080.abilityButton[3]'
     value: 44
   - key: 'layout1080.endTurnButton[0]'
-    value: 1580
+    value: 1656
   - key: 'layout1080.endTurnButton[1]'
-    value: 994
+    value: 980
   - key: 'layout1080.endTurnButton[2]'
-    value: 318
+    value: 248
   - key: 'layout1080.endTurnButton[3]'
-    value: 56
+    value: 88
   - key: 'layout1080.boardViewport[0]'
     value: 408
   - key: 'layout1080.boardViewport[1]'
@@ -1516,6 +1808,30 @@ MonoBehaviour:
     value: 96
   - key: 'layout1080.spotRadiusPx[1]'
     value: 104
+  - key: 'layout1080.dogCard[0]'
+    value: 952
+  - key: 'layout1080.dogCard[1]'
+    value: 920
+  - key: 'layout1080.dogCard[2]'
+    value: 300
+  - key: 'layout1080.dogCard[3]'
+    value: 146
+  - key: 'layout1080.logDrawer[0]'
+    value: 16
+  - key: 'layout1080.logDrawer[1]'
+    value: 760
+  - key: 'layout1080.logDrawer[2]'
+    value: 388
+  - key: 'layout1080.logDrawer[3]'
+    value: 160
+  - key: 'layout1080.radioButton[0]'
+    value: 1512
+  - key: 'layout1080.radioButton[1]'
+    value: 16
+  - key: 'layout1080.radioButton[2]'
+    value: 120
+  - key: 'layout1080.radioButton[3]'
+    value: 50
   - key: motion.slidePerTileS
     value: 0.16
   - key: motion.dashS
@@ -1620,6 +1936,10 @@ MonoBehaviour:
     value: 3
   - key: 'turnStrip.lastStamp[3]'
     value: -6
+  - key: turnStrip.cellPx10
+    value: 25
+  - key: turnStrip.gapPx10
+    value: 3
   - key: 'radioSlip.label[1][1]'
     value: 700
   - key: 'radioSlip.label[1][2]'
@@ -1671,18 +1991,26 @@ MonoBehaviour:
   - key: resultCard.rotDeg
     value: 0.8
   - key: 'trainingNote.rect[0]'
-    value: 1560
+    value: 1528
   - key: 'trainingNote.rect[1]'
-    value: 796
+    value: 452
   - key: 'trainingNote.rect[2]'
-    value: 336
+    value: 376
   - key: 'trainingNote.rect[3]'
     value: 0
   - key: 'trainingNote.font[1]'
-    value: 700
+    value: 400
   - key: 'trainingNote.font[2]'
-    value: 22
+    value: 19
   - key: 'trainingNote.font[3]'
+    value: 0
+  - key: 'trainingNote.rectAlt[0]'
+    value: 16
+  - key: 'trainingNote.rectAlt[1]'
+    value: 452
+  - key: 'trainingNote.rectAlt[2]'
+    value: 376
+  - key: 'trainingNote.rectAlt[3]'
     value: 0
   - key: regionTraits.texturePx
     value: 34
@@ -1700,6 +2028,48 @@ MonoBehaviour:
     value: 320
   - key: kits.weu.models.entryDoor.tris
     value: 314
+  - key: 'kits.weu.wall.tiers.base[0]'
+    value: 0.9
+  - key: 'kits.weu.wall.tiers.base[1]'
+    value: 0
+  - key: 'kits.weu.wall.tiers.base[2]'
+    value: 0.035
+  - key: 'kits.weu.wall.tiers.lower[0]'
+    value: 0.94
+  - key: 'kits.weu.wall.tiers.lower[1]'
+    value: 0.035
+  - key: 'kits.weu.wall.tiers.lower[2]'
+    value: 0.29
+  - key: 'kits.weu.wall.tiers.band[0]'
+    value: 0.955
+  - key: 'kits.weu.wall.tiers.band[1]'
+    value: 0.29
+  - key: 'kits.weu.wall.tiers.band[2]'
+    value: 0.302
+  - key: 'kits.weu.wall.tiers.upper[0]'
+    value: 0.94
+  - key: 'kits.weu.wall.tiers.upper[1]'
+    value: 0.302
+  - key: 'kits.weu.wall.tiers.upper[2]'
+    value: 0.547
+  - key: 'kits.weu.wall.tiers.cap[0]'
+    value: 0.95
+  - key: 'kits.weu.wall.tiers.cap[1]'
+    value: 0.545
+  - key: 'kits.weu.wall.tiers.cap[2]'
+    value: 0.56
+  - key: kits.weu.wall.tris
+    value: 300
+  - key: 'kits.weu.bridge.sizeUnits[0]'
+    value: 0.07
+  - key: 'kits.weu.bridge.sizeUnits[1]'
+    value: 0.5
+  - key: 'kits.weu.bridge.sizeUnits[2]'
+    value: 0.88
+  - key: kits.weu.bridge.tris
+    value: 220
+  - key: kits.weu.detached.tris
+    value: 300
   - key: kits.eeu.models.relief.tris
     value: 379
   - key: kits.eeu.models.isolated.tris
@@ -1796,6 +2166,12 @@ MonoBehaviour:
     value: 280
   - key: kits.jk.models.entryDoor.tris
     value: 290
+  - key: kits.jk.texture.corrugation
+    value: 14
+  - key: kits.jk.texture.roofGrey
+    value: 0.78
+  - key: kits.jk.texture.rust
+    value: 1
   - key: kits.sea.models.relief.tris
     value: 308
   - key: kits.sea.models.isolated.tris
@@ -1808,6 +2184,32 @@ MonoBehaviour:
     value: 376
   - key: kits.sea.models.entryDoor.tris
     value: 226
+  - key: kits.sea.wall.tris
+    value: 300
+  - key: kits.sea.bridge.filmAlpha
+    value: 0.5
+  - key: kits.sea.bridge.tris
+    value: 220
+  - key: kits.sea.wall2.tris
+    value: 280
+  - key: kits.sea.detached.tris
+    value: 300
+  - key: kits.sea.rubble.tris
+    value: 300
+  - key: kits.sea.door.glassAlpha
+    value: 0.36
+  - key: kits.sea.door.tris
+    value: 320
+  - key: kits.sea.civil.tris
+    value: 300
+  - key: kits.sea.copyCabinet.tris
+    value: 320
+  - key: 'kits.sea.walkway.lenSquares[0]'
+    value: 3
+  - key: 'kits.sea.walkway.lenSquares[1]'
+    value: 5
+  - key: kits.sea.walkway.tris
+    value: 994
   - key: kits.sa.models.relief.tris
     value: 359
   - key: kits.sa.models.isolated.tris
@@ -1832,6 +2234,58 @@ MonoBehaviour:
     value: 376
   - key: kits.oc.models.entryDoor.tris
     value: 328
+  - key: kits.gate.woodMinDE00
+    value: 15
+  - key: kits.gate.reservedMinDE00
+    value: 20
+  - key: kits.gate.topLMin
+    value: 58
+  - key: kits.gate.topLMax
+    value: 74
+  - key: kits.gate.chromaMax
+    value: 22
+  - key: kits.gate.sideLMin
+    value: 40
+  - key: kits.gate.floorLMax
+    value: 30
+  - key: kits.mars.light.intensity
+    value: 0.8
+  - key: rules.state.perm.frameUnits
+    value: 0.035
+  - key: rules.state.perm.fill
+    value: 0.26
+  - key: rules.state.perm.hatch
+    value: 0.3
+  - key: 'rules.state.next.dashUnits[0]'
+    value: 0.117
+  - key: 'rules.state.next.dashUnits[1]'
+    value: 0.07
+  - key: rules.state.next.fill
+    value: 0.12
+  - key: rules.state.event.innerInsetUnits
+    value: 0.07
+  - key: rules.state.event.fill
+    value: 0.4
+  - key: rules.state.land.fill
+    value: 0.14
+  - key: rules.state.flat.fill
+    value: 0.34
+  - key: 'rules.state.thin.dashUnits[0]'
+    value: 0.078
+  - key: 'rules.state.thin.dashUnits[1]'
+    value: 0.055
+  - key: rules.state.thin.fill
+    value: 0.05
+  - key: rules.state.solid.frameUnits
+    value: 0.07
+  - key: rules.state.solid.fill
+    value: 0.6
+  - key: rules.state.solid.flicker
+    value: 0
+  - key: rules.state.turnStrip.pastAlpha
+    value: 0.45
+  - key: rules.dokum.flicker
+    value: 0
   - key: blueprint.hoverS
     value: 0.4
   - key: radioDesk.lamp.holdS
@@ -1840,3 +2294,1859 @@ MonoBehaviour:
     value: 120
   - key: radioDesk.tape.writeS
     value: 0.45
+  strings:
+  - key: camera.projection
+    value: orthographic
+  - key: camera.orthographicSizeFormula
+    value: orthoSize = (Screen.height / canvasScale) / 176.777
+  - key: 'camera.visibleFaces[0]'
+    value: top
+  - key: 'camera.visibleFaces[1]'
+    value: west (ekranda sol alt)
+  - key: 'camera.visibleFaces[2]'
+    value: "south (ekranda sa\u011F alt)"
+  - key: camera.gridToWorld
+    value: "x = c (do\u011Fu +), z = \u2212r (kuzey +); kamera +x +z y\xF6n\xFCne
+      bakar \u2192 (0,0) ekranda sol k\xF6\u015Fe, (7,0) \xFCst, (7,7) sa\u011F,
+      (0,7) alt"
+  - key: camera.screenFromGrid1080
+    value: "x = 460 + (u + v) \xB7 62.5 ; y = 528 + (v \u2212 u) \xB7 35.85 \u2212
+      z \xB7 72.41  (u = s\xFCtun, v = sat\u0131r, z = y\xFCkseklik; kare merkezi
+      u+0.5, v+0.5)"
+  - key: camera.framing.viewportUI
+    value: "x 408 \u2026 W/s \u2212 408 ; y 50 \u2026 H/s \u2212 78"
+  - key: camera.framing.rule
+    value: "\u0131zgaran\u0131n ortas\u0131 (4,4) g\xF6r\xFC\u015F alan\u0131n\u0131n
+      ortas\u0131na; kamera sa\u011F/yukar\u0131 ekseninde (dx, \u2212dy) / 88.39
+      birim kayd\u0131r\u0131l\u0131r"
+  - key: light.key.type
+    value: "directional (masa lambas\u0131)"
+  - key: light.key.from
+    value: "kuzeybat\u0131, 50\xB0 y\xFCkseklik"
+  - key: light.key.shadows
+    value: "soft, k\u0131sa (distance 20, cascade 1)"
+  - key: light.fill.type
+    value: directional ya da ambient
+  - key: light.fill.shadows
+    value: none
+  - key: light.emissive
+    value: "yok (k\u0131rm\u0131z\u0131 mercek ve g\xF6z d\xFCz renk)"
+  - key: materials3d.boardBase.texture
+    value: "tx_plywood (kenar katlar\u0131) + tx_ozalit (\xFCst)"
+  - key: materials3d.floorTile.texture
+    value: "tx_ozalit (2048\xB2, 8\xD78 \u0131zgara, \xE7ift \xE7er\xE7eve, \xF6l\xE7\xFC
+      \xE7entikleri, giri\u015F kap\u0131lar\u0131)"
+  - key: materials3d.wall.texture
+    value: "tx_chipboard (yan y\xFCzlerde 2 katman \xE7izgisi)"
+  - key: materials3d.channel.note
+    value: "kom\u015Fu kanal kareleriyle birle\u015Fir; kenarlarda turuncu \xE7izgiler
+      bas\u0131l\u0131"
+  - key: materials3d.nodeCabinet.details
+    value: "\xFCstte k\u0131rm\u0131z\u0131 d\xFC\u011F\xFCm simgesi, g\xFCneyde
+      krem etiket, bat\u0131da sunucu yuvalar\u0131"
+  - key: materials3d.coreCabinet.hp
+    value: "5 (yedek \xE7ekirdek varsa 4)"
+  - key: materials3d.coreCabinet.details
+    value: "g\xFCneyde k\u0131rm\u0131z\u0131 \u201C\xC7\u201D rozeti"
+  - key: materials3d.backupCore.details
+    value: "kesik \xE7izgili \u201C\xC7\u201D + YEDEK etiketi"
+  - key: materials3d.civilServer.details
+    value: "mavi \u015Ferit, havaland\u0131rma yar\u0131klar\u0131, tepede mavi art\u0131"
+  - key: materials3d.coolingUnit.shape
+    value: silindir 16 kenar
+  - key: materials3d.coolingUnit.explodes
+    value: "4 kom\u015Fu kareye 1 hasar"
+  - key: materials3d.copyCabinet.details
+    value: "g\xFCneyde ayna paneli, tepede kopya simgesi"
+  - key: materials3d.debris.pieces
+    value: "5\u20137 kutu + e\u011Fik kapak"
+  - key: materials3d.debris.soot
+    value: "zeminde \u03B1 .45 elips r 0.44"
+  - key: materials3d.damage.cracks
+    value: "2 y\xFCzde boya \xE7atla\u011F\u0131 (ah\u015Fap rengi)"
+  - key: materials3d.damage.perHpLost
+    value: "1 \xE7atlak decal'\u0131"
+  - key: materials3d.standee.letter
+    value: Courier Prime Bold 28 px @1080
+  - key: materials3d.standee.states.ready
+    value: "krem \xF6n y\xFCz"
+  - key: materials3d.standee.states.damaged
+    value: "sa\u011F \xFCst k\xF6\u015Fe y\u0131rt\u0131k + bant"
+  - key: materials3d.standee.states.done
+    value: "Y'de 180\xB0 \u2192 kraft arka y\xFCz, kontur harf, tik"
+  - key: materials3d.standee.states.down
+    value: "geriye yatm\u0131\u015F kart + k\u0131rm\u0131z\u0131 kalem \xE7arp\u0131"
+  - key: materials3d.standee.states.selected
+    value: "karede mavi \xE7ift \xE7er\xE7eve"
+  - key: materials3d.armorDrone.hull.shape
+    value: sekizgen
+  - key: materials3d.armorDrone.lens.side
+    value: "\xF6n"
+  - key: materials3d.bomber.body.shape
+    value: "k\xFCre"
+  - key: materials3d.bomber.horns.layout
+    value: "1 tepede + 6 tanesi 24\xB0 y\xFCkseklikte"
+  - key: materials3d.bomber.lens.side
+    value: "\xF6n"
+  - key: materials3d.replicator.bay.side
+    value: "\xF6n"
+  - key: materials3d.replicator.miniDrone.lens
+    value: "yok (g\xF6z makinenin)"
+  - key: materials3d.replicator.lens.side
+    value: "\xF6n, sol \xFCst k\xF6\u015Fe"
+  - key: marks.move.hatch.direction
+    value: "v-sabit (ekranda \u2197)"
+  - key: marks.hitCertain.hatch.direction
+    value: "u-sabit (ekranda \u2198)"
+  - key: marks.repair.cap
+    value: round
+  - key: marks.scanArea.metricInDrawing
+    value: "Manhattan \u2264 3 (oyunun kendi hesab\u0131 ge\xE7erli)"
+  - key: marks.belt.anim.chevrons
+    value: static
+  - key: marks.beltStopped.ink
+    value: 
+  - key: marks.beltStopped.stripe
+    value: 
+  - key: marks.beltStopped.anim
+    value: 
+  - key: intents.repair.icon
+    value: anahtar, krem daire r 9.5 px
+  - key: intents.repair.popup
+    value: +1
+  - key: intents.certainty.sure
+    value: "d\xFCz \xE7izgi, bayrak k\u0131rm\u0131z\u0131 kenar"
+  - key: intents.certainty.maybe
+    value: "kesik 10/6 px, bayrak turuncu kesik kenar + halkal\u0131 Kalam \u201C?\u201D"
+  - key: intents.certainty.scanned
+    value: "d\xFCz \xE7izgi, bayrak mavi kenar + ONAYLANDI m\xFChr\xFC (\u2713)"
+  - key: intents.execution.now.flag
+    value: "k\u0131rm\u0131z\u0131 dolgu, krem rakam 16 px"
+  - key: intents.execution.cancel
+    value: "bayrak gri, rakam k\u0131rm\u0131z\u0131 \xE7izili"
+  - key: intents.depth
+    value: "ZTest Always (par\xE7alar\u0131n \xFCst\xFCnde)"
+  - key: intents.lock.badge
+    value: "\xD826 krem daire + k\u0131ska\xE7, yay\u0131n ortas\u0131nda"
+  - key: intents.lob.arcRise.direction
+    value: "ekranda dikey yukar\u0131 (kontrol noktas\u0131 kiri\u015F ortas\u0131n\u0131n
+      2 \xD7 tepe \xFCst\xFCnde)"
+  - key: intents.lob.start
+    value: "namlu a\u011Fz\u0131 (havan robotu, z 0.8)"
+  - key: intents.lob.end
+    value: "hedef par\xE7an\u0131n tepe noktas\u0131n\u0131n 10 px \xFCst\xFC; bo\u015F
+      karede zemin + 0.16"
+  - key: intents.lob.targetMark
+    value: "marks.hitCertain (belki \u2192 marks.hitMaybeLie)"
+  - key: intents.blast.areaMark
+    value: "marks.hitCertain d\xF6rt kom\u015Fu karede (belki \u2192 marks.hitMaybeLie)"
+  - key: intents.blast.outline.shape
+    value: "art\u0131: merkez + 4 kom\u015Fu kare, d\u0131\u015F kontur"
+  - key: intents.blast.now
+    value: "fosforlu kalem d\u0131\u015F konturun alt\u0131nda (+9 px)"
+  - key: intents.shield.arrowhead
+    value: yok
+  - key: intents.shield.badge.sprite
+    value: badge_shield
+  - key: intents.shield.badge.anchor
+    value: "kalkan\u0131 alacak makinenin tepe noktas\u0131n\u0131n 22 px \xFCst\xFC;
+      \xE7izgi rozetin kenar\u0131nda biter"
+  - key: intents.shield.now
+    value: "fosforlu kalem \xE7ift \xE7izginin alt\u0131nda (+9 px)"
+  - key: intents.clone.cap
+    value: round
+  - key: intents.clone.targetMark
+    value: marks.ghostWake
+  - key: intents.clone.badge.sprite
+    value: badge_clone
+  - key: intents.clone.badge.anchor
+    value: hedef karenin merkezi, z 0.3
+  - key: intents.clone.onResolve
+    value: marks.ghostWake kalkar, marks.wake gelir
+  - key: intents.nonHarmful.maybe
+    value: "\xE7izgi kesik 10/6 (\xE7ift \xE7izgide ikisi birlikte); kare ve alan
+      i\u015Faretleri marks.hitMaybeLie"
+  - key: intents.nonHarmful.repairNote
+    value: "intents.repair 1.1\u2019deki gibi k\u0131rm\u0131z\u0131 noktal\u0131
+      kald\u0131; bu kurala \xE7ekilecekse tek de\u011Fer eklenir: intents.repair.color
+      = #854005"
+  - key: labels.hpTag.shadow
+    value: "(1,2) #000 \u03B1 .35"
+  - key: labels.hpTag.font
+    value: Courier Prime Bold 15
+  - key: labels.hpTag.colors.teamDone
+    value: "k\xE2\u011F\u0131t #E9DDC6"
+  - key: labels.hpTag.placement.object
+    value: "tepe noktas\u0131n\u0131n 28 px \xFCst\xFC, ortal\u0131"
+  - key: labels.hpTag.placement.unit
+    value: "altl\u0131\u011F\u0131n \xF6n\xFC (u\u22120.24, v+0.24)"
+  - key: labels.hpTag.placement.robot
+    value: "altl\u0131\u011F\u0131n \xF6n\xFC (u\u22120.24, v+0.24), ortal\u0131"
+  - key: labels.hpTag.placement.unitDown
+    value: "altl\u0131\u011F\u0131n \xF6n\xFC"
+  - key: labels.hpTag.armorIcon.sprite
+    value: icon_armor
+  - key: labels.hpTag.armorIcon.order
+    value: "t\xFCr i\u015Fareti \u2192 z\u0131rh \u2192 pipler"
+  - key: labels.orderFlag.font
+    value: Courier Prime Bold 20
+  - key: labels.orderFlag.anchor
+    value: "robotun tepe noktas\u0131, bayrak sa\u011Fa a\xE7\u0131l\u0131r"
+  - key: labels.popup.damage.text
+    value: "\u2212N (U+2212)"
+  - key: labels.popup.damage.font
+    value: Courier Prime Bold 16
+  - key: labels.popup.repair.text
+    value: +1
+  - key: labels.popup.repair.icon
+    value: anahtar
+  - key: labels.popup.armorStamp.text
+    value: ZIRH
+  - key: labels.popup.armorStamp.font
+    value: Libre Franklin 800 13
+  - key: labels.popup.winStamp.text
+    value: HEDEF KIRILIR
+  - key: labels.popup.winStamp.font
+    value: Libre Franklin 800 15
+  - key: labels.popup.brokenStamp.text
+    value: KIRILDI
+  - key: labels.compass.letters.K
+    value: "kuzey (ekranda sol \xFCst kenar)"
+  - key: labels.compass.letters.D
+    value: "do\u011Fu (sa\u011F \xFCst)"
+  - key: labels.compass.letters.G
+    value: "g\xFCney (sa\u011F alt)"
+  - key: labels.compass.letters.B
+    value: "bat\u0131 (sol alt)"
+  - key: labels.pawnTag.placement
+    value: "altl\u0131\u011F\u0131n \xF6n\xFC (u\u22120.24, v+0.24), ortal\u0131"
+  - key: 'labels.pawnTag.lostPip[1]'
+    value: kenar 1,5 px
+  - key: labels.wake.text
+    value: UYANDI
+  - key: 'labels.wake.font[0]'
+    value: Courier Prime
+  - key: motion.easing.move
+    value: ease-in-out
+  - key: motion.easing.impact
+    value: ease-out
+  - key: motion.easing.collapse
+    value: ease-in
+  - key: strings.title
+    value: "SAHA OPERASYONU \xB7 BATI AVRUPA \xB7 ANA SUNUCU SALONU"
+  - key: strings.phase.you
+    value: SIRA SENDE
+  - key: strings.phase.ai
+    value: "MAK\u0130NELER HAREKET ED\u0130YOR"
+  - key: strings.phase.aiSub
+    value: girdi kilitli
+  - key: strings.phase.end
+    value: "OPERASYON B\u0130TT\u0130"
+  - key: strings.turn.label
+    value: TUR
+  - key: strings.turn.format
+    value: '{n}/{max}'
+  - key: strings.turn.lastStamp
+    value: SON TUR
+  - key: strings.turn.left
+    value: kalan {k} tur
+  - key: strings.turn.timeout
+    value: "s\xFCre doldu"
+  - key: strings.teamStatus.go
+    value: HAREKET + YETENEK
+  - key: strings.teamStatus.ab
+    value: YETENEK
+  - key: strings.teamStatus.done
+    value: "TUR B\u0130TT\u0130"
+  - key: strings.teamStatus.down
+    value: "D\xDC\u015ET\xDC"
+  - key: strings.buttons.endTurn
+    value: Turu bitir
+  - key: strings.buttons.undo
+    value: Geri al
+  - key: strings.buttons.ability
+    value: Yetenek
+  - key: strings.buttons.retreat
+    value: "Geri \xE7ekil"
+  - key: strings.buttons.retreatArmed
+    value: Emin misin? Tekrar bas
+  - key: strings.buttons.toReport
+    value: "Operasyon raporuna ge\xE7"
+  - key: 'strings.keys.select[0]'
+    value: 1
+  - key: 'strings.keys.select[1]'
+    value: 2
+  - key: 'strings.keys.select[2]'
+    value: 3
+  - key: strings.keys.ability
+    value: Q
+  - key: strings.keys.undo
+    value: Z
+  - key: strings.keys.endTurn
+    value: Enter
+  - key: strings.keys.menu
+    value: Esc
+  - key: strings.en.title
+    value: "FIELD OPERATION \xB7 {region} \xB7 {site}"
+  - key: strings.en.phase.you
+    value: YOUR TURN
+  - key: strings.en.phase.ai
+    value: MACHINES
+  - key: strings.en.phase.aiLong
+    value: MACHINES ARE MOVING
+  - key: strings.en.phase.aiSub
+    value: input locked
+  - key: strings.en.phase.end
+    value: OPERATION OVER
+  - key: strings.en.turn.label
+    value: TURN
+  - key: strings.en.turn.lastStamp
+    value: LAST TURN
+  - key: strings.en.turn.lastTwo
+    value: LAST 2 TURNS
+  - key: strings.en.turn.left
+    value: '{k} turns left'
+  - key: strings.en.teamStatus.go
+    value: MOVE + ABILITY
+  - key: strings.en.teamStatus.ab
+    value: ABILITY
+  - key: strings.en.teamStatus.done
+    value: TURN DONE
+  - key: strings.en.teamStatus.down
+    value: DOWN
+  - key: strings.en.teamStatus.injured
+    value: INJURED
+  - key: strings.en.teamStatus.lockThreat
+    value: "LOCK THREAT \xB7 #{n}"
+  - key: strings.en.buttons.endTurn
+    value: SEND ORDERS
+  - key: strings.en.buttons.undo
+    value: Undo
+  - key: strings.en.buttons.retreat
+    value: RETREAT
+  - key: strings.en.buttons.retreatArmed
+    value: Sure? Press again
+  - key: strings.en.buttons.toReport
+    value: GO TO OPERATION REPORT
+  - key: strings.en.buttons.radio
+    value: RADIO
+  - key: strings.en.buttons.rules
+    value: RULES
+  - key: strings.en.mission.head
+    value: "MISSION \xB7 {type}"
+  - key: strings.en.mission.goal
+    value: 'Goal: {goal}'
+  - key: strings.en.mission.hp
+    value: HP
+  - key: strings.en.mission.trust
+    value: TRUST
+  - key: strings.en.mission.civilian
+    value: CIVILIAN SERVERS
+  - key: strings.en.ability.move
+    value: Move
+  - key: strings.en.ability.squares
+    value: '{n} squares'
+  - key: strings.en.ability.takeSupplies
+    value: Take supplies
+  - key: strings.en.ability.adjacent
+    value: adjacent square
+  - key: strings.en.ability.fromCrate
+    value: Take from crate
+  - key: strings.en.ability.hitRobot
+    value: "Hit robot \xB7 \u22121 HP"
+  - key: strings.en.result.head
+    value: OPERATION RESULT
+  - key: strings.en.result.retaken
+    value: SECTOR RETAKEN
+  - key: strings.en.result.withdrawn
+    value: WITHDRAWN
+  - key: strings.en.result.crate
+    value: Supply crate
+  - key: strings.en.result.civBroken
+    value: Civilian servers broken
+  - key: strings.en.result.team
+    value: Team
+  - key: strings.en.result.standing
+    value: '{a}/{b} standing'
+  - key: strings.en.woke
+    value: WOKE UP
+  - key: strings.en.plate
+    value: PLATE
+  - key: strings.en.machines.armorDrone
+    value: Armored drone
+  - key: strings.en.machines.bomber
+    value: Exploder
+  - key: strings.en.machines.replicator
+    value: Replicator
+  - key: strings.en.regionTraits.safeEntry
+    value: Safe entry
+  - key: strings.en.regionTraits.shortWatch
+    value: Short watch
+  - key: strings.en.regionTraits.reinforcement
+    value: Reinforcements
+  - key: strings.en.regionTraits.openGround
+    value: Open ground
+  - key: strings.en.regionTraits.coolingNet
+    value: Cooling network
+  - key: strings.en.regionTraits.crowdedCity
+    value: Crowded city
+  - key: strings.en.regionTraits.armoredCabinet
+    value: Armored cabinets
+  - key: strings.en.regionTraits.powerGrid
+    value: Power grid
+  - key: strings.en.regionTraits.copyFactory
+    value: Copy factory
+  - key: strings.en.regionTraits.fastPatrol
+    value: Fast patrol
+  - key: strings.en.intents.lob
+    value: Lob
+  - key: strings.en.intents.blast
+    value: Blast
+  - key: strings.en.intents.shield
+    value: Shield
+  - key: strings.en.intents.clone
+    value: Clone
+  - key: strings.tr2.phase.aiShort
+    value: "MAK\u0130NELER"
+  - key: strings.tr2.phase.aiLong
+    value: "MAK\u0130NELER HAREKET ED\u0130YOR"
+  - key: strings.tr2.turn.lastTwo
+    value: SON 2 TUR
+  - key: strings.tr2.teamStatus.injured
+    value: YARALI
+  - key: strings.tr2.teamStatus.lockThreat
+    value: "K\u0130L\u0130T TEHD\u0130D\u0130 \xB7 #{n}"
+  - key: strings.tr2.buttons.endTurn
+    value: "EMR\u0130 \u0130LET"
+  - key: strings.tr2.buttons.radio
+    value: "TELS\u0130Z"
+  - key: strings.tr2.buttons.rules
+    value: KURALLAR
+  - key: strings.tr2.mission.head
+    value: "G\xD6REV \xB7 {t\xFCr}"
+  - key: strings.tr2.mission.goal
+    value: "Ama\xE7: {ama\xE7}"
+  - key: strings.tr2.mission.hp
+    value: CAN
+  - key: strings.tr2.mission.trust
+    value: "G\xDCVEN"
+  - key: strings.tr2.mission.civilian
+    value: "S\u0130V\u0130L SUNUCU"
+  - key: strings.tr2.ability.fromCrate
+    value: Kasadan ikmal al
+  - key: strings.tr2.ability.hitRobot
+    value: "Robota vur \xB7 \u22121 can"
+  - key: strings.tr2.result.head
+    value: OPERASYON SONUCU
+  - key: strings.tr2.result.retaken
+    value: "SEKT\xD6R GER\u0130 ALINDI"
+  - key: strings.tr2.result.withdrawn
+    value: "GER\u0130 \xC7EK\u0130LD\u0130"
+  - key: strings.tr2.woke
+    value: UYANDI
+  - key: strings.tr2.plate
+    value: PLAKA
+  - key: strings.tr2.machines.armorDrone
+    value: "Z\u0131rhl\u0131 dron"
+  - key: strings.tr2.machines.bomber
+    value: Patlayan robot
+  - key: strings.tr2.machines.replicator
+    value: "\xC7o\u011Falt\u0131c\u0131"
+  - key: strings.tr2.regionTraits.safeEntry
+    value: "G\xFCvenli giri\u015F"
+  - key: strings.tr2.regionTraits.shortWatch
+    value: "K\u0131sa n\xF6bet"
+  - key: strings.tr2.regionTraits.reinforcement
+    value: Takviye
+  - key: strings.tr2.regionTraits.openGround
+    value: "A\xE7\u0131k arazi"
+  - key: strings.tr2.regionTraits.coolingNet
+    value: "So\u011Futma a\u011F\u0131"
+  - key: strings.tr2.regionTraits.crowdedCity
+    value: "Kalabal\u0131k \u015Fehir"
+  - key: strings.tr2.regionTraits.armoredCabinet
+    value: "Z\u0131rhl\u0131 dolap"
+  - key: strings.tr2.regionTraits.powerGrid
+    value: "Elektrik \u015Febekesi"
+  - key: strings.tr2.regionTraits.copyFactory
+    value: "Kopya fabrikas\u0131"
+  - key: strings.tr2.regionTraits.fastPatrol
+    value: "H\u0131zl\u0131 devriye"
+  - key: strings.tr2.intents.lob
+    value: "Havan at\u0131\u015F\u0131"
+  - key: strings.tr2.intents.blast
+    value: Patlama
+  - key: strings.tr2.intents.shield
+    value: Kalkan
+  - key: strings.tr2.intents.clone
+    value: Kopyalama
+  - key: 'panel.ozalit.labelFont[0]'
+    value: Courier Prime
+  - key: 'turnStrip.turnFont[0]'
+    value: Courier Prime
+  - key: 'turnStrip.cellFont[0]'
+    value: Courier Prime
+  - key: 'turnStrip.lastTwo[1]'
+    value: dashed
+  - key: 'turnStrip.lastStamp[0]'
+    value: SON TUR
+  - key: turnStrip.lastLabel
+    value: SON 2 TUR
+  - key: 'phaseChip.you[0]'
+    value: SIRA SENDE
+  - key: 'phaseChip.you[2]'
+    value: daire
+  - key: 'phaseChip.ai[0]'
+    value: "MAK\u0130NELER"
+  - key: 'phaseChip.ai[2]'
+    value: baklava
+  - key: 'phaseChip.end[0]'
+    value: "OPERASYON B\u0130TT\u0130"
+  - key: 'phaseChip.end[2]'
+    value: kare
+  - key: machineTypes.drone
+    value: "X + 4 rotor halkas\u0131"
+  - key: machineTypes.maintenanceRobot
+    value: anahtar
+  - key: machineTypes.locker
+    value: "iki k\u0131ska\xE7 + merkez nokta"
+  - key: machineTypes.mortar
+    value: "\xE7apraz namlu + kesik yay"
+  - key: machineTypes.shieldDrone
+    value: "alt\u0131gen kalkan"
+  - key: machineTypes.armorDrone
+    value: "dron X\u2019i + kal\u0131n rotor halkalar\u0131 + ortada dolu z\u0131rh
+      kalkan\u0131"
+  - key: machineTypes.bomber
+    value: "sekiz k\xF6\u015Feli patlama y\u0131ld\u0131z\u0131"
+  - key: machineTypes.replicator
+    value: "dolu daire + yan\u0131nda kesik daire (uyand\u0131raca\u011F\u0131 dron)"
+  - key: machineTypes.glyph.drone
+    value: glyph_drone
+  - key: machineTypes.glyph.armorDrone
+    value: glyph_armordrone
+  - key: machineTypes.glyph.maintenanceRobot
+    value: glyph_maint
+  - key: machineTypes.glyph.locker
+    value: glyph_locker
+  - key: machineTypes.glyph.mortar
+    value: glyph_mortar
+  - key: machineTypes.glyph.shieldDrone
+    value: glyph_shield
+  - key: machineTypes.glyph.bomber
+    value: glyph_bomber
+  - key: machineTypes.glyph.replicator
+    value: glyph_replicator
+  - key: 'radioSlip.label[0]'
+    value: "TELS\u0130Z \xB7 K-07"
+  - key: 'radioSlip.label[1][0]'
+    value: Courier Prime
+  - key: 'radioSlip.text[0]'
+    value: Courier Prime
+  - key: abilityCard.subNoTarget
+    value: kesikli kenar
+  - key: abilityCard.subTarget
+    value: "d\xFCz kenar 2 px"
+  - key: 'resultCard.stampFont[0]'
+    value: Courier Prime
+  - key: resultCard.stampBorder
+    value: "6 px \xE7ift"
+  - key: trainingNote.header
+    value: "REHBER \xB7 ADIM {n}/35"
+  - key: 'trainingNote.font[0]'
+    value: Kalam
+  - key: regionTraits.narrowCorridor.glyph
+    value: glyph_corridor
+  - key: regionTraits.narrowCorridor.draws
+    value: "iki duvar aras\u0131nda ok"
+  - key: regionTraits.sandstorm.glyph
+    value: glyph_sand
+  - key: regionTraits.sandstorm.draws
+    value: "\xFC\xE7 dalga"
+  - key: regionTraits.safeEntry.glyph
+    value: glyph_safe
+  - key: regionTraits.safeEntry.draws
+    value: "kapal\u0131 g\xF6z: makineler uyuyor"
+  - key: regionTraits.shortWatch.glyph
+    value: glyph_short
+  - key: regionTraits.shortWatch.draws
+    value: "kumu bitmek \xFCzere kum saati"
+  - key: regionTraits.reinforcement.glyph
+    value: glyph_reinforce
+  - key: regionTraits.reinforcement.draws
+    value: "biri \xF6b\xFCr\xFCn\xFCn arkas\u0131nda iki robot ba\u015F\u0131"
+  - key: regionTraits.openGround.glyph
+    value: glyph_open
+  - key: regionTraits.openGround.draws
+    value: "al\xE7ak y\u0131k\u0131k duvarlar\u0131n \xFCst\xFCnden uzun ok"
+  - key: regionTraits.coolingNet.glyph
+    value: glyph_cooling
+  - key: regionTraits.coolingNet.draws
+    value: "so\u011Futma \xFCnitesinin \xFC\xE7 kanatl\u0131 pervanesi"
+  - key: regionTraits.crowdedCity.glyph
+    value: glyph_crowd
+  - key: regionTraits.crowdedCity.draws
+    value: "\xFC\xE7 ki\u015Filik kalabal\u0131k"
+  - key: regionTraits.armoredCabinet.glyph
+    value: glyph_armored
+  - key: regionTraits.armoredCabinet.draws
+    value: "sunucu yuval\u0131 dolu z\u0131rh kalkan\u0131"
+  - key: regionTraits.powerGrid.glyph
+    value: glyph_grid
+  - key: regionTraits.powerGrid.draws
+    value: "y\xFCksek gerilim \xFC\xE7geni + \u015Fim\u015Fek"
+  - key: regionTraits.copyFactory.glyph
+    value: glyph_factory
+  - key: regionTraits.copyFactory.draws
+    value: "testere \xE7at\u0131l\u0131 fabrika"
+  - key: regionTraits.fastPatrol.glyph
+    value: glyph_patrol
+  - key: regionTraits.fastPatrol.draws
+    value: "\xE7ift k\xF6\u015Feli ok (\xBB)"
+  - key: kits.weu.models.relief.model
+    value: Relief_weu
+  - key: kits.weu.models.relief.note
+    value: "Her y\xFCzde \xFC\xE7 dar rack kabini: \xE7er\xE7eve i\xE7inde kap\u0131,
+      dikey kol \xE7ubu\u011Fu (detailB), \xFCstte koyu delikli havaland\u0131rma
+      band\u0131 (delikler doku), koyu s\xFCp\xFCrgelik; \xFCst y\xFCzde ortadan
+      x boyunca merdiven kablo tavas\u0131 (k\xF6pr\xFCyle kom\u015Fuya devam eder).
+      Gri tonda: uzun dikey paneller + dikey kollar. \u0130ki kat: s\xFCp\xFCrgelik
+      + kabin g\xF6vdesi. G\xF6vde dahil: iki katl\u0131 g\xF6vde ve kabartma tek
+      mesh (kare ba\u015F\u0131na 1 renderer + en \xE7ok 2 k\xF6pr\xFC = 3). Alt
+      mesh: kitin \xFCst / bat\u0131 / g\xFCney y\xFCz malzemesi (y\xFCz normaline
+      g\xF6re) + detailA / detailB. Ayak izi 0,94 i\xE7inde, d\xFCz \xFCst 0,55\u20130,56.
+      Sabit kamerada g\xF6r\xFCnmeyen \xFC\xE7genler (do\u011Fu, kuzey, alt) silindi;
+      g\xF6lge i\xE7in Cast Shadows = Two Sided."
+  - key: kits.weu.models.isolated.model
+    value: ReliefIso_weu
+  - key: kits.weu.models.isolated.note
+    value: "Tek uzun rack kabini (0,70 g\xF6vde, 0,78 s\xFCp\xFCrgelik, 0,74 ba\u015Fl\u0131k):
+      her y\xFCzde tek kap\u0131, ortada uzun koyu delikli panel, dikey kol; \xFCstte
+      k\u0131sa kablo tavas\u0131. Kolon gibi okunur: taban + ince g\xF6vde + ba\u015Fl\u0131k.
+      Ayr\u0131k blok: 8 kom\u015Fusunda duvar olmayan karede g\xF6vdenin yerine
+      ge\xE7er (tek renderer). D\xFCz \xFCst 0,55\u20130,56; \xFCst y\xFCz daha dar
+      oldu\u011Fundan i\u015Faretler kenardan biraz ta\u015Fabilir. G\xF6r\xFCnmeyen
+      \xFC\xE7genler silindi."
+  - key: kits.weu.models.bridge.model
+    value: Bridge_weu
+  - key: kits.weu.models.bridge.note
+    value: "Kom\u015Fu iki rack s\u0131ras\u0131 aras\u0131nda \xFCst tava devam
+      eder (taban detailA, raylar ve basamak detailB); aradaki derz g\xF6vde renginde,
+      y\xFCzlerden 12 mm geride. Kare ba\u015F\u0131na en \xE7ok iki k\xF6pr\xFC
+      (do\u011Fu: oldu\u011Fu gibi, kuzey: y ekseninde \u221290\xB0, +x \u2192 +z).
+      \u0130ki y\xF6nde de g\xF6r\xFCnen y\xFCzler b\u0131rak\u0131ld\u0131; \u2212z
+      y\xFCz\xFC g\xFCney, +z y\xFCz\xFC (kuzey y\xF6n\xFCnde bat\u0131ya d\xF6ner)
+      bat\u0131 malzemesi al\u0131r. \xDCst \u2264 0,556; bo\u015Flukta yaln\u0131z
+      \xFCst 6 cm ve y\xFCze yak\u0131n 6 cm g\xF6r\xFCn\xFCr, k\xF6pr\xFC par\xE7alar\u0131
+      oraya yerle\u015Fti."
+  - key: kits.weu.models.rubble.model
+    value: Rubble_weu
+  - key: kits.weu.models.rubble.note
+    value: "Yat\u0131k rack kapa\u011F\u0131, kopmu\u015F \xE7er\xE7eve ray\u0131,
+      bir kabin par\xE7as\u0131, k\u0131vr\u0131k kablo (detailA) ve yonga; toz lekesi.
+      Gedik molozu: karenin i\xE7inde (\xB10,47), 0,10\u20130,19 y\xFCksek, tek renderer;
+      kitin y\xFCz malzemeleri + vurgu, toz lekesi d\xF6rtgeni (rk_dust, UV 0\u20131,
+      g\xF6lgesiz). G\xF6r\xFCnmeyen \xFC\xE7genler silindi."
+  - key: kits.weu.models.civil.model
+    value: Civil_weu
+  - key: kits.weu.models.civil.note
+    value: "Banka veri merkezi: duvara g\xF6m\xFCl\xFC ATM (g\xFCney y\xFCz): uzun
+      koyu \xF6n y\xFCz, gri siperlik ve yanaklarla ekran oyu\u011Fu, e\u011Fik tu\u015F
+      tak\u0131m\u0131 raf\u0131, \xE7elik kart ve para a\u011Fz\u0131. \xD6nce sivil
+      okunur: krem g\xF6vde, mavi bant, tepede mavi halka + \xE7arp\u0131 (\xD8 0,32);
+      ekipman bat\u0131/g\xFCney y\xFCzde ikinci siluet. G\xF6vde ekipmana yer a\xE7mak
+      i\xE7in +x +z y\xF6n\xFCne 0,03 kayd\u0131r\u0131ld\u0131 (tamam\u0131 0,66
+      kare i\xE7inde)."
+  - key: kits.weu.models.entryDoor.model
+    value: EntryDoor_weu
+  - key: kits.weu.models.entryDoor.note
+    value: "Grafit kasa, d\xFCz \xE7elik kanat, dar dikey g\xF6zetleme cam\u0131,
+      kollu kol ve tekmelik; g\xFCney kasada kart okuyucu kutusu. Paftan\u0131n d\u0131\u015F\u0131nda,
+      bat\u0131 kenar pay\u0131nda (u = \u22120,15) giri\u015F sat\u0131r\u0131n\u0131n
+      ortas\u0131nda durur; d\u0131\u015F y\xFCz \u2212x (kameran\u0131n g\xF6rd\xFC\u011F\xFC
+      y\xFCz), kap\u0131 +x y\xF6n\xFCnde tahtan\u0131n i\xE7ine a\xE7\u0131l\u0131r.
+      El \xE7ark\u0131 yok, k\u0131rm\u0131z\u0131/mavi/turuncu bant yok."
+  - key: kits.weu.wall.model
+    value: DataBlock
+  - key: kits.weu.bridge.model
+    value: FillPanel
+  - key: kits.weu.detached.model
+    value: SteelSafe
+  - key: kits.eeu.models.relief.model
+    value: Relief_eeu
+  - key: kits.eeu.models.relief.note
+    value: "A\xE7\u0131k \xE7elik raf: d\xF6rt k\xF6\u015Fe dikmesi, \xFC\xE7 raf
+      duda\u011F\u0131 (alt, orta, \xFCst), aralarda 2\u20133 geni\u015Flikte kur\u015Funi
+      (detailA) ve krem (detailB) dosya kutular\u0131, raf duda\u011F\u0131ndan geride.
+      Gri tonda: yatay raflar + d\xFCzensiz kutu \u0131zgaras\u0131. \u0130ki kat:
+      alt ve \xFCst raf g\xF6z\xFC. G\xF6vde dahil: iki katl\u0131 g\xF6vde ve kabartma
+      tek mesh (kare ba\u015F\u0131na 1 renderer + en \xE7ok 2 k\xF6pr\xFC = 3).
+      Alt mesh: kitin \xFCst / bat\u0131 / g\xFCney y\xFCz malzemesi (y\xFCz normaline
+      g\xF6re) + detailA / detailB. Ayak izi 0,94 i\xE7inde, d\xFCz \xFCst 0,55\u20130,56.
+      Sabit kamerada g\xF6r\xFCnmeyen \xFC\xE7genler (do\u011Fu, kuzey, alt) silindi;
+      g\xF6lge i\xE7in Cast Shadows = Two Sided."
+  - key: kits.eeu.models.isolated.model
+    value: ReliefIso_eeu
+  - key: kits.eeu.models.isolated.note
+    value: "Ar\u015Fiv raf\u0131n\u0131n ucu (0,80): bat\u0131da \xFC\xE7 krem etiket
+      \xE7er\xE7eveli u\xE7 levhas\u0131, g\xFCneyde iki g\xF6z dosya kutusu, k\xF6\u015Fe
+      dikmeleri \xFCstte kapakl\u0131. Kolon gibi okunur: dar, dikmeli. Ayr\u0131k
+      blok: 8 kom\u015Fusunda duvar olmayan karede g\xF6vdenin yerine ge\xE7er (tek
+      renderer). D\xFCz \xFCst 0,55\u20130,56; \xFCst y\xFCz daha dar oldu\u011Fundan
+      i\u015Faretler kenardan biraz ta\u015Fabilir. G\xF6r\xFCnmeyen \xFC\xE7genler
+      silindi."
+  - key: kits.eeu.models.bridge.model
+    value: Bridge_eeu
+  - key: kits.eeu.models.bridge.note
+    value: "Raf dudaklar\u0131 (alt, orta, \xFCst) ve g\xF6zlerin arkas\u0131 kom\u015Fu
+      rafa devam eder; alt g\xF6zde derzi \xF6rten bir kutu (y\xFCz ba\u015F\u0131na
+      bir; E ve K y\xF6n\xFCnde g\xF6r\xFCnen y\xFCzlerde). Kare ba\u015F\u0131na
+      en \xE7ok iki k\xF6pr\xFC (do\u011Fu: oldu\u011Fu gibi, kuzey: y ekseninde
+      \u221290\xB0, +x \u2192 +z). \u0130ki y\xF6nde de g\xF6r\xFCnen y\xFCzler b\u0131rak\u0131ld\u0131;
+      \u2212z y\xFCz\xFC g\xFCney, +z y\xFCz\xFC (kuzey y\xF6n\xFCnde bat\u0131ya
+      d\xF6ner) bat\u0131 malzemesi al\u0131r. \xDCst \u2264 0,556; bo\u015Flukta
+      yaln\u0131z \xFCst 6 cm ve y\xFCze yak\u0131n 6 cm g\xF6r\xFCn\xFCr, k\xF6pr\xFC
+      par\xE7alar\u0131 oraya yerle\u015Fti."
+  - key: kits.eeu.models.rubble.model
+    value: Rubble_eeu
+  - key: kits.eeu.models.rubble.note
+    value: "Devrilmi\u015F ve da\u011F\u0131lm\u0131\u015F dosya kutular\u0131 (kur\u015Funi
+      ve krem), b\xFCk\xFClm\xFC\u015F raf duda\u011F\u0131, yere sa\xE7\u0131lm\u0131\u015F
+      dosyalar (d\xFCz k\xE2\u011F\u0131tlar); toz lekesi. Gedik molozu: karenin
+      i\xE7inde (\xB10,47), 0,10\u20130,19 y\xFCksek, tek renderer; kitin y\xFCz
+      malzemeleri + vurgu, toz lekesi d\xF6rtgeni (rk_dust, UV 0\u20131, g\xF6lgesiz).
+      G\xF6r\xFCnmeyen \xFC\xE7genler silindi."
+  - key: kits.eeu.models.civil.model
+    value: Civil_eeu
+  - key: kits.eeu.models.civil.note
+    value: "Devlet ar\u015Fivi: mikrofilm okuyucu (bat\u0131 y\xFCz): derin siperlikli,
+      geriye yat\u0131k b\xFCy\xFCk ekran, film tablas\u0131nda iki makara, yan kol
+      (krank). \xD6nce sivil okunur: krem g\xF6vde, mavi bant, tepede mavi halka
+      + \xE7arp\u0131 (\xD8 0,32); ekipman bat\u0131/g\xFCney y\xFCzde ikinci siluet.
+      G\xF6vde ekipmana yer a\xE7mak i\xE7in +x +z y\xF6n\xFCne 0,03 kayd\u0131r\u0131ld\u0131
+      (tamam\u0131 0,66 kare i\xE7inde)."
+  - key: kits.eeu.models.entryDoor.model
+    value: EntryDoor_eeu
+  - key: kits.eeu.models.entryDoor.note
+    value: "Koyu cilal\u0131 ah\u015Fap kasa ve kay\u0131t, a\xE7\u0131k ah\u015Fap
+      iki kanat, tablalar, \xFCstte caml\u0131 vasistas, pirin\xE7 topuzlar. Paftan\u0131n
+      d\u0131\u015F\u0131nda, bat\u0131 kenar pay\u0131nda (u = \u22120,15) giri\u015F
+      sat\u0131r\u0131n\u0131n ortas\u0131nda durur; d\u0131\u015F y\xFCz \u2212x
+      (kameran\u0131n g\xF6rd\xFC\u011F\xFC y\xFCz), kap\u0131 +x y\xF6n\xFCnde tahtan\u0131n
+      i\xE7ine a\xE7\u0131l\u0131r. El \xE7ark\u0131 yok, k\u0131rm\u0131z\u0131/mavi/turuncu
+      bant yok."
+  - key: kits.me.models.relief.model
+    value: Relief_me
+  - key: kits.me.models.relief.note
+    value: "Al\xFCminyum kapl\u0131 boru demeti kutu sehpa \xFCst\xFCnde: bat\u0131
+      ve g\xFCney y\xFCz\xFCnde iki s\u0131ra \xD7 \xFC\xE7 boru a\u011Fz\u0131 (sekizgen,
+      yumu\u015Fak normal; a\u011F\u0131z i\xE7i detailA), \xFCstte iki kelep\xE7e
+      (detailB), altta koyu sehpa kiri\u015Fi ve \xFC\xE7 ayak. Gri tonda: iri yuvarlaklar.
+      \u0130ki kat: sehpa + demet. G\xF6vde dahil: iki katl\u0131 g\xF6vde ve kabartma
+      tek mesh (kare ba\u015F\u0131na 1 renderer + en \xE7ok 2 k\xF6pr\xFC = 3).
+      Alt mesh: kitin \xFCst / bat\u0131 / g\xFCney y\xFCz malzemesi (y\xFCz normaline
+      g\xF6re) + detailA / detailB. Ayak izi 0,94 i\xE7inde, d\xFCz \xFCst 0,55\u20130,56.
+      Sabit kamerada g\xF6r\xFCnmeyen \xFC\xE7genler (do\u011Fu, kuzey, alt) silindi;
+      g\xF6lge i\xE7in Cast Shadows = Two Sided."
+  - key: kits.me.models.isolated.model
+    value: ReliefIso_me
+  - key: kits.me.models.isolated.note
+    value: "Kare \xE7elik \xE7er\xE7evede (0,80) dik duran 3 \xD7 3 ince boru: \xFCstten
+      boru a\u011F\u0131zlar\u0131 (koyu i\xE7), y\xFCzlerde dikey borular; \xE7er\xE7evenin
+      ortas\u0131nda ku\u015Fak. Tek iri silindir ya da fan yok (so\u011Futma \xFCnitesiyle
+      kar\u0131\u015Fmaz). Ayr\u0131k blok: 8 kom\u015Fusunda duvar olmayan karede
+      g\xF6vdenin yerine ge\xE7er (tek renderer). D\xFCz \xFCst 0,55\u20130,56; \xFCst
+      y\xFCz daha dar oldu\u011Fundan i\u015Faretler kenardan biraz ta\u015Fabilir.
+      G\xF6r\xFCnmeyen \xFC\xE7genler silindi."
+  - key: kits.me.models.bridge.model
+    value: Bridge_me
+  - key: kits.me.models.bridge.note
+    value: "Kom\u015Fu demetler aras\u0131nda \xFCstte, iki y\xFCze yak\u0131n iki
+      k\u0131sa boru makaras\u0131 (her biri iki flan\u015Fl\u0131); altta sehpa
+      kiri\u015Fi devam eder; derz g\xF6vde renginde. Kare ba\u015F\u0131na en \xE7ok
+      iki k\xF6pr\xFC (do\u011Fu: oldu\u011Fu gibi, kuzey: y ekseninde \u221290\xB0,
+      +x \u2192 +z). \u0130ki y\xF6nde de g\xF6r\xFCnen y\xFCzler b\u0131rak\u0131ld\u0131;
+      \u2212z y\xFCz\xFC g\xFCney, +z y\xFCz\xFC (kuzey y\xF6n\xFCnde bat\u0131ya
+      d\xF6ner) bat\u0131 malzemesi al\u0131r. \xDCst \u2264 0,556; bo\u015Flukta
+      yaln\u0131z \xFCst 6 cm ve y\xFCze yak\u0131n 6 cm g\xF6r\xFCn\xFCr, k\xF6pr\xFC
+      par\xE7alar\u0131 oraya yerle\u015Fti."
+  - key: kits.me.models.rubble.model
+    value: Rubble_me
+  - key: kits.me.models.rubble.note
+    value: "Yere d\xFC\u015Fm\xFC\u015F iki kesik boru par\xE7as\u0131 (a\u011F\u0131zlar\u0131
+      koyu), yat\u0131k bir flan\u015F, kaplama sac\u0131 par\xE7alar\u0131 ve yonga;
+      toz lekesi. Gedik molozu: karenin i\xE7inde (\xB10,47), 0,10\u20130,19 y\xFCksek,
+      tek renderer; kitin y\xFCz malzemeleri + vurgu, toz lekesi d\xF6rtgeni (rk_dust,
+      UV 0\u20131, g\xF6lgesiz). G\xF6r\xFCnmeyen \xFC\xE7genler silindi."
+  - key: kits.me.models.civil.model
+    value: Civil_me
+  - key: kits.me.models.civil.note
+    value: "K\xF6rfez rafinerisi: gaz analiz dolab\u0131 (bat\u0131 y\xFCz): dolap
+      kapa\u011F\u0131nda iki b\xFCy\xFCk yuvarlak g\xF6sterge ve \xF6rnek panjuru;
+      tepenin kuzeybat\u0131 k\xF6\u015Fesinde \u015Fapkal\u0131 havaland\u0131rma
+      bacas\u0131. \xD6nce sivil okunur: krem g\xF6vde, mavi bant, tepede mavi halka
+      + \xE7arp\u0131 (\xD8 0,32); ekipman bat\u0131/g\xFCney y\xFCzde ikinci siluet.
+      G\xF6vde ekipmana yer a\xE7mak i\xE7in +x +z y\xF6n\xFCne 0,03 kayd\u0131r\u0131ld\u0131
+      (tamam\u0131 0,66 kare i\xE7inde)."
+  - key: kits.me.models.entryDoor.model
+    value: EntryDoor_me
+  - key: kits.me.models.entryDoor.note
+    value: "Kal\u0131n koyu d\xF6k\xFCm kasa ve e\u015Fik, boyal\u0131 a\u011F\u0131r
+      \xE7elik kanat, kilit taraf\u0131nda \xFC\xE7 kollu mandal, mente\u015Fe taraf\u0131nda
+      iki a\u011F\u0131r mente\u015Fe (\xE7ark yok). Paftan\u0131n d\u0131\u015F\u0131nda,
+      bat\u0131 kenar pay\u0131nda (u = \u22120,15) giri\u015F sat\u0131r\u0131n\u0131n
+      ortas\u0131nda durur; d\u0131\u015F y\xFCz \u2212x (kameran\u0131n g\xF6rd\xFC\u011F\xFC
+      y\xFCz), kap\u0131 +x y\xF6n\xFCnde tahtan\u0131n i\xE7ine a\xE7\u0131l\u0131r.
+      El \xE7ark\u0131 yok, k\u0131rm\u0131z\u0131/mavi/turuncu bant yok."
+  - key: kits.af.models.relief.model
+    value: Relief_af
+  - key: kits.af.models.relief.note
+    value: "Oluklu galvaniz sac bunker: her y\xFCzde 12 ince dikey oluk, a\xE7\u0131k
+      renk k\xF6\u015Fe k\xF6\u015Febentleri (detailB), \xFCst kenarda sac a\u011F\u0131z;
+      i\xE7inde a\u011Fz\u0131n alt\u0131nda bas\u0131k cevher y\u0131\u011F\u0131n\u0131
+      (detailA, en \xE7ok 0,546). Gri tonda: ince s\u0131k dikey \xE7izgiler + i\xE7i
+      oyuk \xFCst. \u0130ki kat: k\u0131zak + bunker. G\xF6vde dahil: iki katl\u0131
+      g\xF6vde ve kabartma tek mesh (kare ba\u015F\u0131na 1 renderer + en \xE7ok
+      2 k\xF6pr\xFC = 3). Alt mesh: kitin \xFCst / bat\u0131 / g\xFCney y\xFCz malzemesi
+      (y\xFCz normaline g\xF6re) + detailA / detailB. Ayak izi 0,94 i\xE7inde, d\xFCz
+      \xFCst 0,55\u20130,56. Sabit kamerada g\xF6r\xFCnmeyen \xFC\xE7genler (do\u011Fu,
+      kuzey, alt) silindi; g\xF6lge i\xE7in Cast Shadows = Two Sided."
+  - key: kits.af.models.isolated.model
+    value: ReliefIso_af
+  - key: kits.af.models.isolated.note
+    value: "Dar oluklu bunker (0,76): her y\xFCzde 9 dikey oluk, a\xE7\u0131k k\xF6\u015Fe
+      k\xF6\u015Febentleri, i\xE7inde cevher; g\xFCney y\xFCz\xFCn\xFCn alt\u0131nda
+      e\u011Fik bo\u015Faltma olu\u011Fu (koyu a\u011F\u0131z). Kolon gibi okunur:
+      dar, dikey \xE7izgili. Ayr\u0131k blok: 8 kom\u015Fusunda duvar olmayan karede
+      g\xF6vdenin yerine ge\xE7er (tek renderer). D\xFCz \xFCst 0,55\u20130,56; \xFCst
+      y\xFCz daha dar oldu\u011Fundan i\u015Faretler kenardan biraz ta\u015Fabilir.
+      G\xF6r\xFCnmeyen \xFC\xE7genler silindi."
+  - key: kits.af.models.bridge.model
+    value: Bridge_af
+  - key: kits.af.models.bridge.note
+    value: "Kom\u015Fu bunkerlerin \xFCst a\u011F\u0131zlar\u0131 aras\u0131nda iki
+      I kiri\u015Fi (detailB); arada oluklu sac derz, y\xFCze yak\u0131n birer oluk
+      devam eder. Kare ba\u015F\u0131na en \xE7ok iki k\xF6pr\xFC (do\u011Fu: oldu\u011Fu
+      gibi, kuzey: y ekseninde \u221290\xB0, +x \u2192 +z). \u0130ki y\xF6nde de
+      g\xF6r\xFCnen y\xFCzler b\u0131rak\u0131ld\u0131; \u2212z y\xFCz\xFC g\xFCney,
+      +z y\xFCz\xFC (kuzey y\xF6n\xFCnde bat\u0131ya d\xF6ner) bat\u0131 malzemesi
+      al\u0131r. \xDCst \u2264 0,556; bo\u015Flukta yaln\u0131z \xFCst 6 cm ve y\xFCze
+      yak\u0131n 6 cm g\xF6r\xFCn\xFCr, k\xF6pr\xFC par\xE7alar\u0131 oraya yerle\u015Fti."
+  - key: kits.af.models.rubble.model
+    value: Rubble_af
+  - key: kits.af.models.rubble.note
+    value: "Bas\u0131k cevher y\u0131\u011F\u0131n\u0131 (detailA), b\xFCk\xFClm\xFC\u015F
+      oluklu sac par\xE7as\u0131 (\xFCst\xFCnde \xFC\xE7 oluk), k\xF6\u015Febent
+      par\xE7as\u0131 ve ta\u015Flar; toz lekesi. Gedik molozu: karenin i\xE7inde
+      (\xB10,47), 0,10\u20130,19 y\xFCksek, tek renderer; kitin y\xFCz malzemeleri
+      + vurgu, toz lekesi d\xF6rtgeni (rk_dust, UV 0\u20131, g\xF6lgesiz). G\xF6r\xFCnmeyen
+      \xFC\xE7genler silindi."
+  - key: kits.af.models.civil.model
+    value: Civil_af
+  - key: kits.af.models.civil.note
+    value: "Cevher hangar\u0131: sevk telsizi konsolu (bat\u0131 y\xFCz): koyu \xF6n
+      panelde b\xFCy\xFCk beyaz ayar kadran\u0131; yan\u0131nda krem g\xF6vdeye as\u0131l\u0131
+      kara ahize. \xD6nce sivil okunur: krem g\xF6vde, mavi bant, tepede mavi halka
+      + \xE7arp\u0131 (\xD8 0,32); ekipman bat\u0131/g\xFCney y\xFCzde ikinci siluet.
+      G\xF6vde ekipmana yer a\xE7mak i\xE7in +x +z y\xF6n\xFCne 0,03 kayd\u0131r\u0131ld\u0131
+      (tamam\u0131 0,66 kare i\xE7inde)."
+  - key: kits.af.models.entryDoor.model
+    value: EntryDoor_af
+  - key: kits.af.models.entryDoor.note
+    value: "Galvaniz oluklu kepenk perdesi (yatay nerv\xFCrler), iki yan k\u0131lavuz
+      ray, \xFCstte yuvarlat\u0131lm\u0131\u015F sarma kutusu, alt \xE7\u0131ta ve
+      tutamak. Paftan\u0131n d\u0131\u015F\u0131nda, bat\u0131 kenar pay\u0131nda
+      (u = \u22120,15) giri\u015F sat\u0131r\u0131n\u0131n ortas\u0131nda durur;
+      d\u0131\u015F y\xFCz \u2212x (kameran\u0131n g\xF6rd\xFC\u011F\xFC y\xFCz),
+      kap\u0131 +x y\xF6n\xFCnde tahtan\u0131n i\xE7ine a\xE7\u0131l\u0131r. El \xE7ark\u0131
+      yok, k\u0131rm\u0131z\u0131/mavi/turuncu bant yok."
+  - key: kits.na.models.relief.model
+    value: Relief_na
+  - key: kits.na.models.relief.note
+    value: "Altta ah\u015Fap palet: \xFCst tahtalar, y\xFCz ba\u015F\u0131na \xFC\xE7
+      takoz, aralar\u0131nda koyu forklift a\u011F\u0131zlar\u0131 (rk_void); \xFCstte
+      \xFC\xE7 kat koli (2\xD72, 3\xD73 \u015Fa\u015F\u0131rtmal\u0131 derzler) ve
+      filmle kapanm\u0131\u015F yumu\u015Fak kenarl\u0131 \xFCst kat; ortay\u0131
+      saran a\xE7\u0131k renk, yar\u0131 parlak stre\xE7 film band\u0131 (rk_film).
+      Gri tonda: \xE7\u0131tal\u0131 koyu taban + a\xE7\u0131k yatay bant + sade
+      yumu\u015Fak \xFCst. \u0130ki kat: palet + y\xFCk. G\xF6vde dahil: iki katl\u0131
+      g\xF6vde ve kabartma tek mesh (kare ba\u015F\u0131na 1 renderer + en \xE7ok
+      2 k\xF6pr\xFC = 3). Alt mesh: kitin \xFCst / bat\u0131 / g\xFCney y\xFCz malzemesi
+      (y\xFCz normaline g\xF6re) + detailA / detailB. Ayak izi 0,94 i\xE7inde, d\xFCz
+      \xFCst 0,55\u20130,56. Sabit kamerada g\xF6r\xFCnmeyen \xFC\xE7genler (do\u011Fu,
+      kuzey, alt) silindi; g\xF6lge i\xE7in Cast Shadows = Two Sided."
+  - key: kits.na.models.isolated.model
+    value: ReliefIso_na
+  - key: kits.na.models.isolated.note
+    value: "Paletin (0,80) \xFCst\xFCnde dar ve uzun d\xF6rt kat koli istifi (0,72):
+      \u015Fa\u015F\u0131rtmal\u0131 derzler, filmle kapanm\u0131\u015F yumu\u015Fak
+      \xFCst, ortada a\xE7\u0131k renk stre\xE7 film band\u0131; paletin koyu a\u011F\u0131zlar\u0131
+      g\xF6r\xFCn\xFCr. Ayr\u0131k blok: 8 kom\u015Fusunda duvar olmayan karede g\xF6vdenin
+      yerine ge\xE7er (tek renderer). D\xFCz \xFCst 0,55\u20130,56; \xFCst y\xFCz
+      daha dar oldu\u011Fundan i\u015Faretler kenardan biraz ta\u015Fabilir. G\xF6r\xFCnmeyen
+      \xFC\xE7genler silindi."
+  - key: kits.na.models.bridge.model
+    value: Bridge_na
+  - key: kits.na.models.bridge.note
+    value: "Kom\u015Fu paletler aras\u0131nda, iki y\xFCze yak\u0131n galvaniz kutu
+      kiri\u015F (rk_galv, turuncu de\u011Fil); palet tahtas\u0131 ve koli derzi
+      devam eder. Kare ba\u015F\u0131na en \xE7ok iki k\xF6pr\xFC (do\u011Fu: oldu\u011Fu
+      gibi, kuzey: y ekseninde \u221290\xB0, +x \u2192 +z). \u0130ki y\xF6nde de
+      g\xF6r\xFCnen y\xFCzler b\u0131rak\u0131ld\u0131; \u2212z y\xFCz\xFC g\xFCney,
+      +z y\xFCz\xFC (kuzey y\xF6n\xFCnde bat\u0131ya d\xF6ner) bat\u0131 malzemesi
+      al\u0131r. \xDCst \u2264 0,556; bo\u015Flukta yaln\u0131z \xFCst 6 cm ve y\xFCze
+      yak\u0131n 6 cm g\xF6r\xFCn\xFCr, k\xF6pr\xFC par\xE7alar\u0131 oraya yerle\u015Fti."
+  - key: kits.na.models.rubble.model
+    value: Rubble_na
+  - key: kits.na.models.rubble.note
+    value: "Y\u0131k\u0131lm\u0131\u015F \xFC\xE7 koli (biri yan yatm\u0131\u015F),
+      k\u0131r\u0131k palet tahtas\u0131 (detailA), koli yongalar\u0131; toz lekesi.
+      Gedik molozu: karenin i\xE7inde (\xB10,47), 0,10\u20130,19 y\xFCksek, tek renderer;
+      kitin y\xFCz malzemeleri + vurgu, toz lekesi d\xF6rtgeni (rk_dust, UV 0\u20131,
+      g\xF6lgesiz). G\xF6r\xFCnmeyen \xFC\xE7genler silindi."
+  - key: kits.na.models.civil.model
+    value: Civil_na
+  - key: kits.na.models.civil.note
+    value: "Da\u011F\u0131t\u0131m merkezi: depo kiosku (g\xFCney y\xFCz): g\xF6vdenin
+      \xF6n\xFCnde ayakl\u0131 direk, \xFCst\xFCnde e\u011Fik barkod terminali, fi\u015F
+      a\u011Fz\u0131ndan sarkan fi\u015F. \xD6nce sivil okunur: krem g\xF6vde, mavi
+      bant, tepede mavi halka + \xE7arp\u0131 (\xD8 0,32); ekipman bat\u0131/g\xFCney
+      y\xFCzde ikinci siluet. G\xF6vde ekipmana yer a\xE7mak i\xE7in +x +z y\xF6n\xFCne
+      0,03 kayd\u0131r\u0131ld\u0131 (tamam\u0131 0,66 kare i\xE7inde)."
+  - key: kits.na.models.entryDoor.model
+    value: EntryDoor_na
+  - key: kits.na.models.entryDoor.note
+    value: "A\xE7\u0131k gri seksiyonel rampa kap\u0131s\u0131, \xE7evresinde kara
+      kau\xE7uk k\xF6r\xFCk yast\u0131klar\u0131, altta iki kara tampon ve rampa
+      sac\u0131. Paftan\u0131n d\u0131\u015F\u0131nda, bat\u0131 kenar pay\u0131nda
+      (u = \u22120,15) giri\u015F sat\u0131r\u0131n\u0131n ortas\u0131nda durur;
+      d\u0131\u015F y\xFCz \u2212x (kameran\u0131n g\xF6rd\xFC\u011F\xFC y\xFCz),
+      kap\u0131 +x y\xF6n\xFCnde tahtan\u0131n i\xE7ine a\xE7\u0131l\u0131r. El \xE7ark\u0131
+      yok, k\u0131rm\u0131z\u0131/mavi/turuncu bant yok."
+  - key: kits.ru.models.relief.model
+    value: Relief_ru
+  - key: kits.ru.models.relief.note
+    value: "Sandvi\xE7 panel kabin: her y\xFCzde \xFC\xE7 geni\u015F d\xFCz panel,
+      iki dikey derz \xE7\u0131tas\u0131 ve k\xF6\u015Fe \xE7\u0131talar\u0131; \xFCst
+      kenarlarda a\xE7\u0131k renk k\u0131ra\u011F\u0131 duda\u011F\u0131 (detailB),
+      \xFCstte nerv\xFCrl\xFC \xE7at\u0131 \u015Feridi (x boyunca 5 nerv\xFCr). Gri
+      tonda: geni\u015F sade paneller + parlak \xFCst kenar + \xE7izgili \xFCst.
+      \u0130ki kat: taban profili + panel. G\xF6vde dahil: iki katl\u0131 g\xF6vde
+      ve kabartma tek mesh (kare ba\u015F\u0131na 1 renderer + en \xE7ok 2 k\xF6pr\xFC
+      = 3). Alt mesh: kitin \xFCst / bat\u0131 / g\xFCney y\xFCz malzemesi (y\xFCz
+      normaline g\xF6re) + detailA / detailB. Ayak izi 0,94 i\xE7inde, d\xFCz \xFCst
+      0,55\u20130,56. Sabit kamerada g\xF6r\xFCnmeyen \xFC\xE7genler (do\u011Fu,
+      kuzey, alt) silindi; g\xF6lge i\xE7in Cast Shadows = Two Sided."
+  - key: kits.ru.models.isolated.model
+    value: ReliefIso_ru
+  - key: kits.ru.models.isolated.note
+    value: "Sandvi\xE7 panelden kabin (0,84): g\xFCneyde koyu \xE7er\xE7eveli kap\u0131
+      ve b\xFCy\xFCk kol (detailB), bat\u0131da iki panel ve derz \xE7\u0131tas\u0131,
+      \xFCstte k\u0131ra\u011F\u0131 duda\u011F\u0131 ve nerv\xFCrl\xFC \xE7at\u0131.
+      Ayr\u0131k blok: 8 kom\u015Fusunda duvar olmayan karede g\xF6vdenin yerine
+      ge\xE7er (tek renderer). D\xFCz \xFCst 0,55\u20130,56; \xFCst y\xFCz daha dar
+      oldu\u011Fundan i\u015Faretler kenardan biraz ta\u015Fabilir. G\xF6r\xFCnmeyen
+      \xFC\xE7genler silindi."
+  - key: kits.ru.models.bridge.model
+    value: Bridge_ru
+  - key: kits.ru.models.bridge.note
+    value: "Kom\u015Fu kabinler aras\u0131nda \xFCstte iki yal\u0131t\u0131ml\u0131
+      yuvarlak kanal (iki ceket band\u0131, detailB); k\u0131ra\u011F\u0131 duda\u011F\u0131
+      ve \xE7at\u0131 derzi devam eder. Kare ba\u015F\u0131na en \xE7ok iki k\xF6pr\xFC
+      (do\u011Fu: oldu\u011Fu gibi, kuzey: y ekseninde \u221290\xB0, +x \u2192 +z).
+      \u0130ki y\xF6nde de g\xF6r\xFCnen y\xFCzler b\u0131rak\u0131ld\u0131; \u2212z
+      y\xFCz\xFC g\xFCney, +z y\xFCz\xFC (kuzey y\xF6n\xFCnde bat\u0131ya d\xF6ner)
+      bat\u0131 malzemesi al\u0131r. \xDCst \u2264 0,556; bo\u015Flukta yaln\u0131z
+      \xFCst 6 cm ve y\xFCze yak\u0131n 6 cm g\xF6r\xFCn\xFCr, k\xF6pr\xFC par\xE7alar\u0131
+      oraya yerle\u015Fti."
+  - key: kits.ru.models.rubble.model
+    value: Rubble_ru
+  - key: kits.ru.models.rubble.note
+    value: "K\u0131r\u0131lm\u0131\u015F iki sandvi\xE7 panel par\xE7as\u0131, a\xE7\u0131k
+      renk k\xF6p\xFCk par\xE7alar\u0131 (detailB), k\u0131ra\u011F\u0131 yongalar\u0131;
+      toz lekesi. Gedik molozu: karenin i\xE7inde (\xB10,47), 0,10\u20130,19 y\xFCksek,
+      tek renderer; kitin y\xFCz malzemeleri + vurgu, toz lekesi d\xF6rtgeni (rk_dust,
+      UV 0\u20131, g\xF6lgesiz). G\xF6r\xFCnmeyen \xFC\xE7genler silindi."
+  - key: kits.ru.models.civil.model
+    value: Civil_ru
+  - key: kits.ru.models.civil.note
+    value: "Sibirya veri merkezi: operat\xF6r konsolu (g\xFCney y\xFCz): b\xFCy\xFCk
+      koyu ekranl\u0131 CRT ve alt\u0131nda a\xE7\u0131k tu\u015Flu e\u011Fik klavye
+      raf\u0131. \xD6nce sivil okunur: krem g\xF6vde, mavi bant, tepede mavi halka
+      + \xE7arp\u0131 (\xD8 0,32); ekipman bat\u0131/g\xFCney y\xFCzde ikinci siluet.
+      G\xF6vde ekipmana yer a\xE7mak i\xE7in +x +z y\xF6n\xFCne 0,03 kayd\u0131r\u0131ld\u0131
+      (tamam\u0131 0,66 kare i\xE7inde)."
+  - key: kits.ru.models.entryDoor.model
+    value: EntryDoor_ru
+  - key: kits.ru.models.entryDoor.note
+    value: "Paslanmaz kasa, kal\u0131n yuvarlat\u0131lm\u0131\u015F beyaz yal\u0131t\u0131ml\u0131
+      kanat, kilit taraf\u0131nda b\xFCy\xFCk kollu mandal, iki a\u011F\u0131r blok
+      mente\u015Fe. Paftan\u0131n d\u0131\u015F\u0131nda, bat\u0131 kenar pay\u0131nda
+      (u = \u22120,15) giri\u015F sat\u0131r\u0131n\u0131n ortas\u0131nda durur;
+      d\u0131\u015F y\xFCz \u2212x (kameran\u0131n g\xF6rd\xFC\u011F\xFC y\xFCz),
+      kap\u0131 +x y\xF6n\xFCnde tahtan\u0131n i\xE7ine a\xE7\u0131l\u0131r. El \xE7ark\u0131
+      yok, k\u0131rm\u0131z\u0131/mavi/turuncu bant yok."
+  - key: kits.in.models.relief.model
+    value: Relief_in
+  - key: kits.in.models.relief.note
+    value: "Alt kat: \xE7ekmeceli dosya dolaplar\u0131 (y\xFCz ba\u015F\u0131na iki
+      dolap \xD7 iki \xE7ekmece, a\xE7\u0131k renk kulp). \xDCst kat: ofis b\xF6lme
+      panelleri \u2014 a\xE7\u0131k al\xFCminyum \xE7er\xE7eve (detailB) i\xE7inde
+      koyu kuma\u015F (detailA). Gri tonda: \xE7er\xE7eve \u0131zgaras\u0131 + \xE7ekmece
+      \xE7izgileri. \u0130ki kat: dolaplar + paneller. G\xF6vde dahil: iki katl\u0131
+      g\xF6vde ve kabartma tek mesh (kare ba\u015F\u0131na 1 renderer + en \xE7ok
+      2 k\xF6pr\xFC = 3). Alt mesh: kitin \xFCst / bat\u0131 / g\xFCney y\xFCz malzemesi
+      (y\xFCz normaline g\xF6re) + detailA / detailB. Ayak izi 0,94 i\xE7inde, d\xFCz
+      \xFCst 0,55\u20130,56. Sabit kamerada g\xF6r\xFCnmeyen \xFC\xE7genler (do\u011Fu,
+      kuzey, alt) silindi; g\xF6lge i\xE7in Cast Shadows = Two Sided."
+  - key: kits.in.models.isolated.model
+    value: ReliefIso_in
+  - key: kits.in.models.isolated.note
+    value: "D\xF6rt \xE7ekmeceli uzun dosya dolab\u0131 (0,68): g\xFCneyde \xE7ekmeceler
+      (kulp + etiket yeri, detailB), bat\u0131da dolaba dayal\u0131 \xE7er\xE7eveli
+      b\xF6lme paneli (detailB \xE7er\xE7eve, detailA kuma\u015F). Ayr\u0131k blok:
+      8 kom\u015Fusunda duvar olmayan karede g\xF6vdenin yerine ge\xE7er (tek renderer).
+      D\xFCz \xFCst 0,55\u20130,56; \xFCst y\xFCz daha dar oldu\u011Fundan i\u015Faretler
+      kenardan biraz ta\u015Fabilir. G\xF6r\xFCnmeyen \xFC\xE7genler silindi."
+  - key: kits.in.models.bridge.model
+    value: Bridge_in
+  - key: kits.in.models.bridge.note
+    value: "Kom\u015Fu istifler aras\u0131nda al\xE7ak b\xF6lme paneli: dolap derzi,
+      alt al\xFCminyum ray ve \xFCst\xFC al\xFCminyum kapakl\u0131 koyu kuma\u015F
+      panel (0,445 y\xFCksekli\u011Fe kadar; \xFCst\xFC a\xE7\u0131k). Kare ba\u015F\u0131na
+      en \xE7ok iki k\xF6pr\xFC (do\u011Fu: oldu\u011Fu gibi, kuzey: y ekseninde
+      \u221290\xB0, +x \u2192 +z). \u0130ki y\xF6nde de g\xF6r\xFCnen y\xFCzler b\u0131rak\u0131ld\u0131;
+      \u2212z y\xFCz\xFC g\xFCney, +z y\xFCz\xFC (kuzey y\xF6n\xFCnde bat\u0131ya
+      d\xF6ner) bat\u0131 malzemesi al\u0131r. \xDCst \u2264 0,556; bo\u015Flukta
+      yaln\u0131z \xFCst 6 cm ve y\xFCze yak\u0131n 6 cm g\xF6r\xFCn\xFCr, k\xF6pr\xFC
+      par\xE7alar\u0131 oraya yerle\u015Fti."
+  - key: kits.in.models.rubble.model
+    value: Rubble_in
+  - key: kits.in.models.rubble.note
+    value: "Yere sa\xE7\u0131lm\u0131\u015F k\xE2\u011F\u0131tlar (d\xFCz, detailB),
+      d\xFC\u015Fm\xFC\u015F bir \xE7ekmece, k\u0131r\u0131k b\xF6lme paneli par\xE7as\u0131
+      (koyu kuma\u015F) ve yonga; toz lekesi. Gedik molozu: karenin i\xE7inde (\xB10,47),
+      0,10\u20130,19 y\xFCksek, tek renderer; kitin y\xFCz malzemeleri + vurgu, toz
+      lekesi d\xF6rtgeni (rk_dust, UV 0\u20131, g\xF6lgesiz). G\xF6r\xFCnmeyen \xFC\xE7genler
+      silindi."
+  - key: kits.in.models.civil.model
+    value: Civil_in
+  - key: kits.in.models.civil.note
+    value: "\xC7a\u011Fr\u0131 merkezi: masa \xFCnitesi: g\xFCneybat\u0131 k\xF6\u015Fesini
+      saran L tezg\xE2h; g\xFCney kanatta kara masa telefonu, bat\u0131 y\xFCzde
+      kancaya as\u0131l\u0131 kulakl\u0131k. \xD6nce sivil okunur: krem g\xF6vde,
+      mavi bant, tepede mavi halka + \xE7arp\u0131 (\xD8 0,32); ekipman bat\u0131/g\xFCney
+      y\xFCzde ikinci siluet. G\xF6vde ekipmana yer a\xE7mak i\xE7in +x +z y\xF6n\xFCne
+      0,03 kayd\u0131r\u0131ld\u0131 (tamam\u0131 0,66 kare i\xE7inde)."
+  - key: kits.in.models.entryDoor.model
+    value: EntryDoor_in
+  - key: kits.in.models.entryDoor.note
+    value: "Eloksal al\xFCminyum kasa ve kanat \xE7er\xE7evesi, a\xE7\u0131k gri
+      cam (saydam), \xF6nde yatay itme bar\u0131. Paftan\u0131n d\u0131\u015F\u0131nda,
+      bat\u0131 kenar pay\u0131nda (u = \u22120,15) giri\u015F sat\u0131r\u0131n\u0131n
+      ortas\u0131nda durur; d\u0131\u015F y\xFCz \u2212x (kameran\u0131n g\xF6rd\xFC\u011F\xFC
+      y\xFCz), kap\u0131 +x y\xF6n\xFCnde tahtan\u0131n i\xE7ine a\xE7\u0131l\u0131r.
+      El \xE7ark\u0131 yok, k\u0131rm\u0131z\u0131/mavi/turuncu bant yok."
+  - key: kits.cn.models.relief.model
+    value: Relief_cn
+  - key: kits.cn.models.relief.note
+    value: "\u0130ki kat plastik par\xE7a kasas\u0131 (y\xFCz ba\u015F\u0131na 3
+      \xD7 2): her kasada koyu tutamak yuvas\u0131 (rk_void) ve a\xE7\u0131k renk
+      etiket cebi (detailB); \xFCst kattaki kasalar a\xE7\u0131k, a\u011F\u0131zlar\u0131n\u0131n
+      alt\u0131nda koyu taban ve k\xFC\xE7\xFCk par\xE7alar (somun, pul). Gri tonda:
+      s\u0131k k\xFC\xE7\xFCk kutular + koyu nokta dizisi. \u0130ki kat: iki kasa
+      s\u0131ras\u0131. G\xF6vde dahil: iki katl\u0131 g\xF6vde ve kabartma tek mesh
+      (kare ba\u015F\u0131na 1 renderer + en \xE7ok 2 k\xF6pr\xFC = 3). Alt mesh:
+      kitin \xFCst / bat\u0131 / g\xFCney y\xFCz malzemesi (y\xFCz normaline g\xF6re)
+      + detailA / detailB. Ayak izi 0,94 i\xE7inde, d\xFCz \xFCst 0,55\u20130,56.
+      Sabit kamerada g\xF6r\xFCnmeyen \xFC\xE7genler (do\u011Fu, kuzey, alt) silindi;
+      g\xF6lge i\xE7in Cast Shadows = Two Sided."
+  - key: kits.cn.models.isolated.model
+    value: ReliefIso_cn
+  - key: kits.cn.models.isolated.note
+    value: "Koyu altl\u0131k \xFCst\xFCnde \xFC\xE7 kat dar par\xE7a kasas\u0131
+      (0,62): kaburgal\u0131 yanlar, koyu tutamak yuvalar\u0131, etiket cepleri;
+      en \xFCst kasa a\xE7\u0131k, i\xE7inde par\xE7alar. Ayr\u0131k blok: 8 kom\u015Fusunda
+      duvar olmayan karede g\xF6vdenin yerine ge\xE7er (tek renderer). D\xFCz \xFCst
+      0,55\u20130,56; \xFCst y\xFCz daha dar oldu\u011Fundan i\u015Faretler kenardan
+      biraz ta\u015Fabilir. G\xF6r\xFCnmeyen \xFC\xE7genler silindi."
+  - key: kits.cn.models.bridge.model
+    value: Bridge_cn
+  - key: kits.cn.models.bridge.note
+    value: "Kom\u015Fu kasa y\u0131\u011F\u0131nlar\u0131 aras\u0131nda, iki y\xFCze
+      yak\u0131n, orta y\xFCkseklikte mafsall\u0131 kablo zinciri (koyu baklalar
+      detailA, pimler detailB); kasa derzi g\xF6vde renginde. Kare ba\u015F\u0131na
+      en \xE7ok iki k\xF6pr\xFC (do\u011Fu: oldu\u011Fu gibi, kuzey: y ekseninde
+      \u221290\xB0, +x \u2192 +z). \u0130ki y\xF6nde de g\xF6r\xFCnen y\xFCzler b\u0131rak\u0131ld\u0131;
+      \u2212z y\xFCz\xFC g\xFCney, +z y\xFCz\xFC (kuzey y\xF6n\xFCnde bat\u0131ya
+      d\xF6ner) bat\u0131 malzemesi al\u0131r. \xDCst \u2264 0,556; bo\u015Flukta
+      yaln\u0131z \xFCst 6 cm ve y\xFCze yak\u0131n 6 cm g\xF6r\xFCn\xFCr, k\xF6pr\xFC
+      par\xE7alar\u0131 oraya yerle\u015Fti."
+  - key: kits.cn.models.rubble.model
+    value: Rubble_cn
+  - key: kits.cn.models.rubble.note
+    value: "Yan yatm\u0131\u015F bir par\xE7a kasas\u0131 (koyu tutamak yuvas\u0131
+      yukar\u0131da), yere sa\xE7\u0131lm\u0131\u015F k\xFC\xE7\xFCk par\xE7alar
+      (somun, pul; detailB ve detailA); toz lekesi. Gedik molozu: karenin i\xE7inde
+      (\xB10,47), 0,10\u20130,19 y\xFCksek, tek renderer; kitin y\xFCz malzemeleri
+      + vurgu, toz lekesi d\xF6rtgeni (rk_dust, UV 0\u20131, g\xF6lgesiz). G\xF6r\xFCnmeyen
+      \xFC\xE7genler silindi."
+  - key: kits.cn.models.civil.model
+    value: Civil_cn
+  - key: kits.cn.models.civil.note
+    value: "Montaj fabrikas\u0131: kalite kontrol panosu (g\xFCney y\xFCz): ekranl\u0131
+      pano, i\u015F raf\u0131 ve raf\u0131n \xFCst\xFCne e\u011Filen kollu b\xFCy\xFCk
+      b\xFCy\xFCte\xE7 lambas\u0131. \xD6nce sivil okunur: krem g\xF6vde, mavi bant,
+      tepede mavi halka + \xE7arp\u0131 (\xD8 0,32); ekipman bat\u0131/g\xFCney y\xFCzde
+      ikinci siluet. G\xF6vde ekipmana yer a\xE7mak i\xE7in +x +z y\xF6n\xFCne 0,03
+      kayd\u0131r\u0131ld\u0131 (tamam\u0131 0,66 kare i\xE7inde)."
+  - key: kits.cn.models.entryDoor.model
+    value: EntryDoor_cn
+  - key: kits.cn.models.entryDoor.note
+    value: "D\xF6k\xFCm kasa, d\xF6rt geni\u015F yatay panelli seksiyonel kap\u0131,
+      \xFC\xE7\xFCnc\xFC panelde pencere s\u0131ras\u0131, alt kau\xE7uk conta ve
+      tutamak. Paftan\u0131n d\u0131\u015F\u0131nda, bat\u0131 kenar pay\u0131nda
+      (u = \u22120,15) giri\u015F sat\u0131r\u0131n\u0131n ortas\u0131nda durur;
+      d\u0131\u015F y\xFCz \u2212x (kameran\u0131n g\xF6rd\xFC\u011F\xFC y\xFCz),
+      kap\u0131 +x y\xF6n\xFCnde tahtan\u0131n i\xE7ine a\xE7\u0131l\u0131r. El \xE7ark\u0131
+      yok, k\u0131rm\u0131z\u0131/mavi/turuncu bant yok."
+  - key: kits.jk.models.relief.model
+    value: Relief_jk
+  - key: kits.jk.models.relief.note
+    value: "S\xF6k\xFClm\xFC\u015F \u015Falt pano g\xF6vdeleri: her y\xFCzde iki
+      geni\u015F kap\u0131, kap\u0131 \xE7izgileri, kap\u0131 ba\u015F\u0131na be\u015F
+      yatay kabar\u0131k panjur \xE7\u0131tas\u0131 ve yuvarlak kilit topuzu (detailB);
+      \xFCstte ta\u015Fan \xE7at\u0131 sac\u0131, altta koyu taban profili. Gri tonda:
+      yatay panjur taramas\u0131. \u0130ki kat: taban profili + pano. G\xF6vde dahil:
+      iki katl\u0131 g\xF6vde ve kabartma tek mesh (kare ba\u015F\u0131na 1 renderer
+      + en \xE7ok 2 k\xF6pr\xFC = 3). Alt mesh: kitin \xFCst / bat\u0131 / g\xFCney
+      y\xFCz malzemesi (y\xFCz normaline g\xF6re) + detailA / detailB. Ayak izi 0,94
+      i\xE7inde, d\xFCz \xFCst 0,55\u20130,56. Sabit kamerada g\xF6r\xFCnmeyen \xFC\xE7genler
+      (do\u011Fu, kuzey, alt) silindi; g\xF6lge i\xE7in Cast Shadows = Two Sided."
+  - key: kits.jk.models.isolated.model
+    value: ReliefIso_jk
+  - key: kits.jk.models.isolated.note
+    value: "Tek \u015Falt pano h\xFCcresi (0,72): g\xFCneyde kap\u0131 (iki grup
+      yatay panjur, kilit topuzu), bat\u0131 yan sac\u0131nda \xFCstte panjur grubu;
+      \xE7at\u0131da kablo giri\u015F plakas\u0131 ve rakorlar. Ayr\u0131k blok:
+      8 kom\u015Fusunda duvar olmayan karede g\xF6vdenin yerine ge\xE7er (tek renderer).
+      D\xFCz \xFCst 0,55\u20130,56; \xFCst y\xFCz daha dar oldu\u011Fundan i\u015Faretler
+      kenardan biraz ta\u015Fabilir. G\xF6r\xFCnmeyen \xFC\xE7genler silindi."
+  - key: kits.jk.models.bridge.model
+    value: Bridge_jk
+  - key: kits.jk.models.bridge.note
+    value: "Kom\u015Fu panolar aras\u0131nda \xFCstte bara kanal\u0131 (detailB,
+      iki ucunda flan\u015F); pano ve \xE7at\u0131 derzi g\xF6vde renginde. Kare
+      ba\u015F\u0131na en \xE7ok iki k\xF6pr\xFC (do\u011Fu: oldu\u011Fu gibi, kuzey:
+      y ekseninde \u221290\xB0, +x \u2192 +z). \u0130ki y\xF6nde de g\xF6r\xFCnen
+      y\xFCzler b\u0131rak\u0131ld\u0131; \u2212z y\xFCz\xFC g\xFCney, +z y\xFCz\xFC
+      (kuzey y\xF6n\xFCnde bat\u0131ya d\xF6ner) bat\u0131 malzemesi al\u0131r. \xDCst
+      \u2264 0,556; bo\u015Flukta yaln\u0131z \xFCst 6 cm ve y\xFCze yak\u0131n 6
+      cm g\xF6r\xFCn\xFCr, k\xF6pr\xFC par\xE7alar\u0131 oraya yerle\u015Fti."
+  - key: kits.jk.models.rubble.model
+    value: Rubble_jk
+  - key: kits.jk.models.rubble.note
+    value: "Yere d\xFC\u015Fm\xFC\u015F pano kapa\u011F\u0131 (\xFCst\xFCnde panjur
+      \xE7\u0131talar\u0131), kopuk kablo (detailA), sac par\xE7alar\u0131; toz lekesi.
+      Gedik molozu: karenin i\xE7inde (\xB10,47), 0,10\u20130,19 y\xFCksek, tek renderer;
+      kitin y\xFCz malzemeleri + vurgu, toz lekesi d\xF6rtgeni (rk_dust, UV 0\u20131,
+      g\xF6lgesiz). G\xF6r\xFCnmeyen \xFC\xE7genler silindi."
+  - key: kits.jk.models.civil.model
+    value: Civil_jk
+  - key: kits.jk.models.civil.note
+    value: "\xC7ip fabrikas\u0131: temiz oda terminali: g\xFCney y\xFCzde contal\u0131
+      e\u011Fik ekranl\u0131 paslanmaz kutu; bat\u0131 y\xFCzde iki b\xFCy\xFCk eldiven
+      a\u011Fz\u0131. \xD6nce sivil okunur: krem g\xF6vde, mavi bant, tepede mavi
+      halka + \xE7arp\u0131 (\xD8 0,32); ekipman bat\u0131/g\xFCney y\xFCzde ikinci
+      siluet. G\xF6vde ekipmana yer a\xE7mak i\xE7in +x +z y\xF6n\xFCne 0,03 kayd\u0131r\u0131ld\u0131
+      (tamam\u0131 0,66 kare i\xE7inde)."
+  - key: kits.jk.models.entryDoor.model
+    value: EntryDoor_jk
+  - key: kits.jk.models.entryDoor.note
+    value: "Kal\u0131n paslanmaz kasa ve e\u015Fik rampas\u0131, a\xE7\u0131k gri
+      emaye kanat, ortada paslanmaz \xE7er\xE7eveli yuvarlak koyu pencere, dikey
+      \xE7ekme kolu. Paftan\u0131n d\u0131\u015F\u0131nda, bat\u0131 kenar pay\u0131nda
+      (u = \u22120,15) giri\u015F sat\u0131r\u0131n\u0131n ortas\u0131nda durur;
+      d\u0131\u015F y\xFCz \u2212x (kameran\u0131n g\xF6rd\xFC\u011F\xFC y\xFCz),
+      kap\u0131 +x y\xF6n\xFCnde tahtan\u0131n i\xE7ine a\xE7\u0131l\u0131r. El \xE7ark\u0131
+      yok, k\u0131rm\u0131z\u0131/mavi/turuncu bant yok."
+  - key: kits.jk.texture.code
+    value: TSLU
+  - key: kits.jk.parts.wall
+    value: TESSEL/duvar.glb
+  - key: kits.jk.parts.wall2
+    value: TESSEL/duvar2.glb
+  - key: kits.jk.parts.bridge
+    value: TESSEL/kopru.glb
+  - key: kits.jk.parts.rubble
+    value: TESSEL/gedik_molozu.glb
+  - key: kits.jk.parts.channel
+    value: TESSEL/kanal_3kare.glb
+  - key: kits.jk.parts.channelLive
+    value: TESSEL/kanal_elektrikli_3kare.glb
+  - key: kits.jk.parts.door
+    value: TESSEL/kapi_giris.glb
+  - key: kits.jk.rule.cargo
+    value: kural/konteyner.glb
+  - key: kits.jk.rule.cargoLanded
+    value: kural/konteyner_inmis.glb
+  - key: kits.jk.rule.craneLeg
+    value: kural/vinc_ayagi.glb
+  - key: kits.jk.rule.land
+    value: double
+  - key: kits.jk.signature.id
+    value: sealer
+  - key: kits.jk.signature.glyph
+    value: seal
+  - key: kits.jk.signature.model
+    value: makine/muhurleyici.glb
+  - key: kits.jk.signature.builds
+    value: kural/kalas.glb
+  - key: kits.sea.models.relief.model
+    value: Relief_sea
+  - key: kits.sea.models.relief.note
+    value: "D\xF6rt s\u0131ra kum torbas\u0131 (yuvarlak kenarl\u0131 yast\u0131klar,
+      k\xF6\u015Fede s\u0131ra s\u0131ra \u015Fa\u015F\u0131rtmal\u0131 ba\u011F);
+      en alt s\u0131ra koyu \u0131slak bant (detailA); \xFCst s\u0131ra 2 \xD7 3
+      torbayla \xFCst\xFC kaplar. Gri tonda: yuvarlak yatay s\u0131ralar + koyu alt
+      bant. \u0130ki kat: alt iki s\u0131ra + \xFCst iki s\u0131ra. G\xF6vde dahil:
+      iki katl\u0131 g\xF6vde ve kabartma tek mesh (kare ba\u015F\u0131na 1 renderer
+      + en \xE7ok 2 k\xF6pr\xFC = 3). Alt mesh: kitin \xFCst / bat\u0131 / g\xFCney
+      y\xFCz malzemesi (y\xFCz normaline g\xF6re) + detailA / detailB. Ayak izi 0,94
+      i\xE7inde, d\xFCz \xFCst 0,55\u20130,56. Sabit kamerada g\xF6r\xFCnmeyen \xFC\xE7genler
+      (do\u011Fu, kuzey, alt) silindi; g\xF6lge i\xE7in Cast Shadows = Two Sided."
+  - key: kits.sea.models.isolated.model
+    value: ReliefIso_sea
+  - key: kits.sea.models.isolated.note
+    value: "D\xF6rt kat \xE7apraz \xF6r\xFClm\xFC\u015F kum torbas\u0131 s\xFCtunu
+      (0,62): her katta iki torba, kat kat y\xF6n de\u011Fi\u015Ftirir; en alt kat
+      koyu \u0131slak (detailA). Ayr\u0131k blok: 8 kom\u015Fusunda duvar olmayan
+      karede g\xF6vdenin yerine ge\xE7er (tek renderer). D\xFCz \xFCst 0,55\u20130,56;
+      \xFCst y\xFCz daha dar oldu\u011Fundan i\u015Faretler kenardan biraz ta\u015Fabilir.
+      G\xF6r\xFCnmeyen \xFC\xE7genler silindi."
+  - key: kits.sea.models.bridge.model
+    value: Bridge_sea
+  - key: kits.sea.models.bridge.note
+    value: "Kom\u015Fu torba y\u0131\u011F\u0131nlar\u0131 aras\u0131nda \xFCstte,
+      torbalara g\xF6m\xFCl\xFC yat\u0131k tahta (detailB); arada torba rengi derz
+      (yuvarlak torbalar nedeniyle 40 mm geride). Kare ba\u015F\u0131na en \xE7ok
+      iki k\xF6pr\xFC (do\u011Fu: oldu\u011Fu gibi, kuzey: y ekseninde \u221290\xB0,
+      +x \u2192 +z). \u0130ki y\xF6nde de g\xF6r\xFCnen y\xFCzler b\u0131rak\u0131ld\u0131;
+      \u2212z y\xFCz\xFC g\xFCney, +z y\xFCz\xFC (kuzey y\xF6n\xFCnde bat\u0131ya
+      d\xF6ner) bat\u0131 malzemesi al\u0131r. \xDCst \u2264 0,556; bo\u015Flukta
+      yaln\u0131z \xFCst 6 cm ve y\xFCze yak\u0131n 6 cm g\xF6r\xFCn\xFCr, k\xF6pr\xFC
+      par\xE7alar\u0131 oraya yerle\u015Fti."
+  - key: kits.sea.models.rubble.model
+    value: Rubble_sea
+  - key: kits.sea.models.rubble.note
+    value: "Yass\u0131lm\u0131\u015F patlak torbalar, d\xF6k\xFClm\xFC\u015F kum
+      y\u0131\u011F\u0131n\u0131 (\xFCst rengi), \u0131slak koyu bir torba (detailA)
+      ve yonga; toz lekesi. Gedik molozu: karenin i\xE7inde (\xB10,47), 0,10\u20130,19
+      y\xFCksek, tek renderer; kitin y\xFCz malzemeleri + vurgu, toz lekesi d\xF6rtgeni
+      (rk_dust, UV 0\u20131, g\xF6lgesiz). G\xF6r\xFCnmeyen \xFC\xE7genler silindi."
+  - key: kits.sea.models.civil.model
+    value: Civil_sea
+  - key: kits.sea.models.civil.note
+    value: "Elektronik fabrikas\u0131: test tezg\xE2h\u0131 (bat\u0131 y\xFCz): koyu
+      rafta yuvarlak ekranl\u0131 b\xFCy\xFCk osiloskop, raf ucundan sarkan iki prob
+      kablosu. \xD6nce sivil okunur: krem g\xF6vde, mavi bant, tepede mavi halka
+      + \xE7arp\u0131 (\xD8 0,32); ekipman bat\u0131/g\xFCney y\xFCzde ikinci siluet.
+      G\xF6vde ekipmana yer a\xE7mak i\xE7in +x +z y\xF6n\xFCne 0,03 kayd\u0131r\u0131ld\u0131
+      (tamam\u0131 0,66 kare i\xE7inde)."
+  - key: kits.sea.models.entryDoor.model
+    value: EntryDoor_sea
+  - key: kits.sea.models.entryDoor.note
+    value: "Gemi grisi perde sac\u0131, koyu oval kasa a\u011Fz\u0131 i\xE7inde gri
+      oval kanat, \xE7evrede alt\u0131 k\xFC\xE7\xFCk mandal kolu, iki mente\u015Fe
+      (\xE7ark yok). Paftan\u0131n d\u0131\u015F\u0131nda, bat\u0131 kenar pay\u0131nda
+      (u = \u22120,15) giri\u015F sat\u0131r\u0131n\u0131n ortas\u0131nda durur;
+      d\u0131\u015F y\xFCz \u2212x (kameran\u0131n g\xF6rd\xFC\u011F\xFC y\xFCz),
+      kap\u0131 +x y\xF6n\xFCnde tahtan\u0131n i\xE7ine a\xE7\u0131l\u0131r. El \xE7ark\u0131
+      yok, k\u0131rm\u0131z\u0131/mavi/turuncu bant yok."
+  - key: kits.sea.wall.model
+    value: BaggageStack
+  - key: kits.sea.bridge.model
+    value: StretchWrap
+  - key: kits.sea.wall2.model
+    value: BaggageDolly
+  - key: kits.sea.detached.model
+    value: BaggageCage
+  - key: kits.sea.rubble.model
+    value: SpilledBaggage
+  - key: kits.sea.door.model
+    value: SlidingGlassDoor
+  - key: kits.sea.civil.model
+    value: InfoKiosk
+  - key: kits.sea.copyCabinet.model
+    value: CopyScanner
+  - key: 'kits.sea.ambience[0]'
+    value: chime_wordless
+  - key: 'kits.sea.ambience[1]'
+    value: walkway_hum
+  - key: 'kits.sea.ambience[2]'
+    value: baggage_belt_tick
+  - key: kits.sea.walkway.model
+    value: MovingWalkway
+  - key: 'kits.sea.walkway.pieces[0]'
+    value: head
+  - key: 'kits.sea.walkway.pieces[1]'
+    value: body
+  - key: 'kits.sea.walkway.pieces[2]'
+    value: end
+  - key: kits.sa.models.relief.model
+    value: Relief_sa
+  - key: kits.sa.models.relief.note
+    value: "Altta iki ah\u015Fap takoz (detailA) \xFCst\xFCnde \xFC\xE7 \xE7elik
+      levha (kenarlar\u0131 ka\xE7\u0131k); \xFCstte \xE7elik kal\u0131p panosu:
+      s\u0131k nerv\xFCr \u0131zgaras\u0131 (y\xFCz ba\u015F\u0131na 4 \xD7 3 g\xF6z).
+      Gri tonda: kare \u0131zgara + ince yatay levha \xE7izgileri. \u0130ki kat:
+      levha istifi + kal\u0131p. G\xF6vde dahil: iki katl\u0131 g\xF6vde ve kabartma
+      tek mesh (kare ba\u015F\u0131na 1 renderer + en \xE7ok 2 k\xF6pr\xFC = 3).
+      Alt mesh: kitin \xFCst / bat\u0131 / g\xFCney y\xFCz malzemesi (y\xFCz normaline
+      g\xF6re) + detailA / detailB. Ayak izi 0,94 i\xE7inde, d\xFCz \xFCst 0,55\u20130,56.
+      Sabit kamerada g\xF6r\xFCnmeyen \xFC\xE7genler (do\u011Fu, kuzey, alt) silindi;
+      g\xF6lge i\xE7in Cast Shadows = Two Sided."
+  - key: kits.sa.models.isolated.model
+    value: ReliefIso_sa
+  - key: kits.sa.models.isolated.note
+    value: "Kare kolon kal\u0131b\u0131 (0,72): d\xF6rt kal\u0131p panosu, y\xFCzlerde
+      nerv\xFCr \u0131zgaras\u0131, iki kat koyu \xE7elik kelep\xE7e (k\xF6\u015Felerden
+      ta\u015Fan kamalar), altta galvaniz levha; \xFCstte d\xFCz kapak. Ayr\u0131k
+      blok: 8 kom\u015Fusunda duvar olmayan karede g\xF6vdenin yerine ge\xE7er (tek
+      renderer). D\xFCz \xFCst 0,55\u20130,56; \xFCst y\xFCz daha dar oldu\u011Fundan
+      i\u015Faretler kenardan biraz ta\u015Fabilir. G\xF6r\xFCnmeyen \xFC\xE7genler
+      silindi."
+  - key: kits.sa.models.bridge.model
+    value: Bridge_sa
+  - key: kits.sa.models.bridge.note
+    value: "Kom\u015Fu kal\u0131p istifleri aras\u0131nda, iki y\xFCze yak\u0131n
+      orta nerv\xFCr hizas\u0131nda \xE7elik U kiri\u015F (detailA); levha istifi
+      ve kal\u0131p derzi devam eder. Kare ba\u015F\u0131na en \xE7ok iki k\xF6pr\xFC
+      (do\u011Fu: oldu\u011Fu gibi, kuzey: y ekseninde \u221290\xB0, +x \u2192 +z).
+      \u0130ki y\xF6nde de g\xF6r\xFCnen y\xFCzler b\u0131rak\u0131ld\u0131; \u2212z
+      y\xFCz\xFC g\xFCney, +z y\xFCz\xFC (kuzey y\xF6n\xFCnde bat\u0131ya d\xF6ner)
+      bat\u0131 malzemesi al\u0131r. \xDCst \u2264 0,556; bo\u015Flukta yaln\u0131z
+      \xFCst 6 cm ve y\xFCze yak\u0131n 6 cm g\xF6r\xFCn\xFCr, k\xF6pr\xFC par\xE7alar\u0131
+      oraya yerle\u015Fti."
+  - key: kits.sa.models.rubble.model
+    value: Rubble_sa
+  - key: kits.sa.models.rubble.note
+    value: "Birbirine yaslanm\u0131\u015F e\u011Fri \xE7elik levhalar, kal\u0131p
+      nerv\xFCr\xFC par\xE7as\u0131, ah\u015Fap takoz (detailA) ve yonga; toz lekesi.
+      Gedik molozu: karenin i\xE7inde (\xB10,47), 0,10\u20130,19 y\xFCksek, tek renderer;
+      kitin y\xFCz malzemeleri + vurgu, toz lekesi d\xF6rtgeni (rk_dust, UV 0\u20131,
+      g\xF6lgesiz). G\xF6r\xFCnmeyen \xFC\xE7genler silindi."
+  - key: kits.sa.models.civil.model
+    value: Civil_sa
+  - key: kits.sa.models.civil.note
+    value: "Hidroelektrik santrali: r\xF6le panosu (g\xFCney y\xFCz): mente\u015Feli
+      dolap kapa\u011F\u0131nda 2\xD72 yuvarlak saya\xE7 ve r\xF6le, dikey kol. \xD6nce
+      sivil okunur: krem g\xF6vde, mavi bant, tepede mavi halka + \xE7arp\u0131 (\xD8
+      0,32); ekipman bat\u0131/g\xFCney y\xFCzde ikinci siluet. G\xF6vde ekipmana
+      yer a\xE7mak i\xE7in +x +z y\xF6n\xFCne 0,03 kayd\u0131r\u0131ld\u0131 (tamam\u0131
+      0,66 kare i\xE7inde)."
+  - key: kits.sa.models.entryDoor.model
+    value: EntryDoor_sa
+  - key: kits.sa.models.entryDoor.note
+    value: "Kal\u0131n galvaniz d\xF6rt kenarl\u0131 kasa (e\u015Fikli), koyu d\xF6k\xFCm
+      kapak ve \xE7apraz takviyeleri, kasada somun s\u0131ras\u0131. Paftan\u0131n
+      d\u0131\u015F\u0131nda, bat\u0131 kenar pay\u0131nda (u = \u22120,15) giri\u015F
+      sat\u0131r\u0131n\u0131n ortas\u0131nda durur; d\u0131\u015F y\xFCz \u2212x
+      (kameran\u0131n g\xF6rd\xFC\u011F\xFC y\xFCz), kap\u0131 +x y\xF6n\xFCnde tahtan\u0131n
+      i\xE7ine a\xE7\u0131l\u0131r. El \xE7ark\u0131 yok, k\u0131rm\u0131z\u0131/mavi/turuncu
+      bant yok."
+  - key: kits.oc.models.relief.model
+    value: Relief_oc
+  - key: kits.oc.models.relief.note
+    value: "Baklava sac k\u0131zak (iki k\u0131zak aya\u011F\u0131, aralar\u0131nda
+      koyu bo\u015Fluk; baklava deseni doku) \xFCst\xFCnde yedek par\xE7a sand\u0131\u011F\u0131:
+      derin \xE7\u0131ta \xE7er\xE7eve (tahtalar 5 cm geride), her y\xFCzde \xE7apraz
+      destek \xE7\u0131tas\u0131 (k\xF6\u015Fede V olu\u015Fturur), alt ve \xFCst
+      k\xF6\u015Felerde koyu \xE7elik k\xF6\u015Fe sac\u0131 (detailA), kapakta iki
+      \xE7\u0131ta; k\u0131z\u0131l toz dokuda. Gri tonda: \xE7apraz \xE7\u0131talar
+      + k\u0131zak. \u0130ki kat: k\u0131zak + sand\u0131k. G\xF6vde dahil: iki katl\u0131
+      g\xF6vde ve kabartma tek mesh (kare ba\u015F\u0131na 1 renderer + en \xE7ok
+      2 k\xF6pr\xFC = 3). Alt mesh: kitin \xFCst / bat\u0131 / g\xFCney y\xFCz malzemesi
+      (y\xFCz normaline g\xF6re) + detailA / detailB. Ayak izi 0,94 i\xE7inde, d\xFCz
+      \xFCst 0,55\u20130,56. Sabit kamerada g\xF6r\xFCnmeyen \xFC\xE7genler (do\u011Fu,
+      kuzey, alt) silindi; g\xF6lge i\xE7in Cast Shadows = Two Sided."
+  - key: kits.oc.models.isolated.model
+    value: ReliefIso_oc
+  - key: kits.oc.models.isolated.note
+    value: "Baklava sac k\u0131zak \xFCst\xFCnde dar ve uzun yedek par\xE7a sand\u0131\u011F\u0131
+      (0,72): \xE7\u0131ta \xE7er\xE7eve, her y\xFCzde \xE7apraz \xE7\u0131ta, \xFCst
+      k\xF6\u015Felerde \xE7elik k\xF6\u015Fe sac\u0131, kapakta \xE7\u0131ta. Ayr\u0131k
+      blok: 8 kom\u015Fusunda duvar olmayan karede g\xF6vdenin yerine ge\xE7er (tek
+      renderer). D\xFCz \xFCst 0,55\u20130,56; \xFCst y\xFCz daha dar oldu\u011Fundan
+      i\u015Faretler kenardan biraz ta\u015Fabilir. G\xF6r\xFCnmeyen \xFC\xE7genler
+      silindi."
+  - key: kits.oc.models.bridge.model
+    value: Bridge_oc
+  - key: kits.oc.models.bridge.note
+    value: "Kom\u015Fu sand\u0131klar\u0131n kapaklar\u0131 \xFCst\xFCnde baklava
+      sac \u015Ferit (detailA, desen doku); k\u0131zak ayaklar\u0131 ve sand\u0131k
+      derzi devam eder. Kare ba\u015F\u0131na en \xE7ok iki k\xF6pr\xFC (do\u011Fu:
+      oldu\u011Fu gibi, kuzey: y ekseninde \u221290\xB0, +x \u2192 +z). \u0130ki
+      y\xF6nde de g\xF6r\xFCnen y\xFCzler b\u0131rak\u0131ld\u0131; \u2212z y\xFCz\xFC
+      g\xFCney, +z y\xFCz\xFC (kuzey y\xF6n\xFCnde bat\u0131ya d\xF6ner) bat\u0131
+      malzemesi al\u0131r. \xDCst \u2264 0,556; bo\u015Flukta yaln\u0131z \xFCst
+      6 cm ve y\xFCze yak\u0131n 6 cm g\xF6r\xFCn\xFCr, k\xF6pr\xFC par\xE7alar\u0131
+      oraya yerle\u015Fti."
+  - key: kits.oc.models.rubble.model
+    value: Rubble_oc
+  - key: kits.oc.models.rubble.note
+    value: "Baklava sac par\xE7as\u0131 (detailA), k\u0131r\u0131k sand\u0131k tahtas\u0131,
+      da\u011F\u0131lm\u0131\u015F c\u0131vatalar (detailB) ve yonga; toz lekesi.
+      Gedik molozu: karenin i\xE7inde (\xB10,47), 0,10\u20130,19 y\xFCksek, tek renderer;
+      kitin y\xFCz malzemeleri + vurgu, toz lekesi d\xF6rtgeni (rk_dust, UV 0\u20131,
+      g\xF6lgesiz). G\xF6r\xFCnmeyen \xFC\xE7genler silindi."
+  - key: kits.oc.models.civil.model
+    value: Civil_oc
+  - key: kits.oc.models.civil.note
+    value: "Maden liman\u0131: vin\xE7 kumanda kiosk\u0131 (bat\u0131 y\xFCz): kay\u0131tl\u0131
+      koyu pencere, alt\u0131nda e\u011Fik kumanda masas\u0131 ve iki kumanda kolu.
+      \xD6nce sivil okunur: krem g\xF6vde, mavi bant, tepede mavi halka + \xE7arp\u0131
+      (\xD8 0,32); ekipman bat\u0131/g\xFCney y\xFCzde ikinci siluet. G\xF6vde ekipmana
+      yer a\xE7mak i\xE7in +x +z y\xF6n\xFCne 0,03 kayd\u0131r\u0131ld\u0131 (tamam\u0131
+      0,66 kare i\xE7inde)."
+  - key: kits.oc.models.entryDoor.model
+    value: EntryDoor_oc
+  - key: kits.oc.models.entryDoor.note
+    value: "\u0130ki kare dikme, iki kanatl\u0131 boru \xE7er\xE7eveli kap\u0131,
+      tel \xF6rg\xFC dolgu (alfa), kanat ba\u015F\u0131na \xE7apraz gergi ve ortada
+      s\xFCrg\xFC. Paftan\u0131n d\u0131\u015F\u0131nda, bat\u0131 kenar pay\u0131nda
+      (u = \u22120,15) giri\u015F sat\u0131r\u0131n\u0131n ortas\u0131nda durur;
+      d\u0131\u015F y\xFCz \u2212x (kameran\u0131n g\xF6rd\xFC\u011F\xFC y\xFCz),
+      kap\u0131 +x y\xF6n\xFCnde tahtan\u0131n i\xE7ine a\xE7\u0131l\u0131r. El \xE7ark\u0131
+      yok, k\u0131rm\u0131z\u0131/mavi/turuncu bant yok."
+  - key: kits.gate.exceptions[0].why
+    value: "C-sart: \u015Fart A (hareket) moru ekip ve y\xFCr\xFCy\xFC\u015F mavisine
+      \u0394E00 19,2; desen ve glifle ayr\u0131l\u0131r (PROMPT \xA77 A\u015Fama
+      1 madde 5)."
+  - key: kits.gate.exceptions[1].why
+    value: "\u0130kisi de \u015Fart i\u015Fareti (A hareket, B \u0131s\u0131), \u0394E00
+      19,4; aileler desen ve glifle de ayr\u0131l\u0131r."
+  - key: 'kits.gate.rev6Pending[0]'
+    value: default
+  - key: 'kits.gate.rev6Pending[1]'
+    value: af
+  - key: 'kits.gate.rev6Pending[2]'
+    value: cn
+  - key: 'kits.gate.rev6Pending[3]'
+    value: eeu
+  - key: 'kits.gate.rev6Pending[4]'
+    value: jk
+  - key: 'kits.gate.rev6Pending[5]'
+    value: na
+  - key: 'kits.gate.rev6Pending[6]'
+    value: ru
+  - key: 'kits.gate.rev6Pending[7]'
+    value: sa
+  - key: kits.mars.parts.wall
+    value: MARS/duvar.glb
+  - key: kits.mars.parts.wall2
+    value: MARS/duvar2.glb
+  - key: kits.mars.parts.wall3
+    value: MARS/duvar3.glb
+  - key: kits.mars.parts.bridge
+    value: MARS/kopru.glb
+  - key: kits.mars.parts.channel
+    value: MARS/kanal_3kare.glb
+  - key: kits.mars.parts.door
+    value: MARS/kapi_giris.glb
+  - key: kits.mars.parts.doorClosed
+    value: MARS/kapi_gecit_kapali.glb
+  - key: kits.mars.parts.rubble
+    value: MARS/gedik_molozu.glb
+  - key: kits.mars.parts.reaktor.wall
+    value: MARS/reaktor_duvar.glb
+  - key: kits.mars.parts.reaktor.channel
+    value: MARS/reaktor_kanal_3kare.glb
+  - key: kits.mars.parts.cekirdek.wall
+    value: MARS/cekirdek_duvar.glb
+  - key: kits.mars.parts.cekirdek.channel
+    value: MARS/cekirdek_kanal_3kare.glb
+  - key: kits.mars.parts.core.ok
+    value: kural/cekirdek_2x2.glb
+  - key: kits.mars.parts.core.hit
+    value: kural/cekirdek_2x2_hasarli.glb
+  - key: kits.mars.parts.core.down
+    value: kural/cekirdek_2x2_dustu.glb
+  - key: kits.mars.audio.ambience.halka
+    value: hull_creak+air_recycler
+  - key: kits.mars.audio.ambience.reaktor
+    value: coolant_pump_pulse
+  - key: kits.mars.audio.ambience.cekirdek
+    value: server_fans+relay_ticks
+  - key: kits.mars.audio.storm2
+    value: low_rumble_swell
+  - key: kits.mars.audio.storm1
+    value: hull_impact+static
+  - key: kits.mars.audio.float
+    value: long_whoosh
+  - key: kits.mars.audio.hit
+    value: dull_metal_thud
+  - key: kits.mars.audio.itki
+    value: pneumatic_thump+recoil
+  - key: kits.mars.audio.airlock
+    value: pressure_hiss+latch
+  - key: kits.mars.audio.coreDown
+    value: power_down_sweep
+  - key: kits.mars.signature.id
+    value: itkiDrone
+  - key: kits.mars.signature.glyph
+    value: itki
+  - key: kits.mars.signature.model
+    value: makine/itki_dronu.glb
+  - key: kits.mars.rule.key
+    value: firtina
+  - key: rules.options.family
+    value: families
+  - key: rules.state.perm.frame
+    value: single
+  - key: rules.state.next.frame
+    value: dash
+  - key: rules.state.next.chip
+    value: dash
+  - key: rules.state.event.frame
+    value: double
+  - key: rules.state.event.hatch
+    value: cross
+  - key: rules.state.event.flicker
+    value: ink
+  - key: rules.state.event.chip
+    value: solid
+  - key: rules.state.land.frame
+    value: double
+  - key: rules.state.flat.frame
+    value: single
+  - key: rules.state.thin.frame
+    value: dash
+  - key: rules.state.solid.frame
+    value: thick
+  - key: rules.state.turnStrip.glyph
+    value: rule
+  - key: rules.state.turnStrip.currentRing
+    value: ui
+  - key: rules.state.turnStrip.alwaysOn
+    value: 
+  - key: rules.vinc.family
+    value: move
+  - key: rules.vinc.pattern
+    value: land
+  - key: rules.vinc.glyph
+    value: hook
+  - key: rules.kabin.family
+    value: move
+  - key: rules.kabin.pattern
+    value: twoStops
+  - key: rules.kabin.glyph
+    value: cabin
+  - key: rules.bant.family
+    value: move
+  - key: rules.bant.pattern
+    value: beltArrows
+  - key: rules.bant.glyph
+    value: 
+  - key: rules.yalpa.family
+    value: move
+  - key: rules.yalpa.pattern
+    value: edgeArrows
+  - key: rules.yalpa.glyph
+    value: tilt
+  - key: rules.katar.family
+    value: move
+  - key: rules.katar.pattern
+    value: openEdge
+  - key: rules.katar.glyph
+    value: 
+  - key: rules.yangin.family
+    value: heat
+  - key: rules.yangin.pattern
+    value: thinDash
+  - key: rules.yangin.glyph
+    value: flame
+  - key: rules.dokum.family
+    value: heat
+  - key: rules.dokum.pattern
+    value: solidEdge
+  - key: rules.dokum.glyph
+    value: 
+  - key: rules.varil.family
+    value: heat
+  - key: rules.varil.pattern
+    value: plusArea
+  - key: rules.varil.glyph
+    value: barrel
+  - key: rules.kaynak.family
+    value: heat
+  - key: rules.kaynak.pattern
+    value: spark
+  - key: rules.kaynak.glyph
+    value: spark
+  - key: rules.kaynak.next
+    value: faded
+  - key: rules.firtina.family
+    value: heat
+  - key: rules.firtina.pattern
+    value: shelter
+  - key: rules.firtina.glyph
+    value: storm
+  - key: rules.firtina.float.family
+    value: move
+  - key: rules.firtina.float.path
+    value: dashChevron
+  - key: rules.firtina.float.land
+    value: double
+  - key: rules.firtina.float.hit
+    value: star
+  - key: rules.su.family
+    value: env
+  - key: rules.su.pattern
+    value: wave2
+  - key: rules.su.glyph
+    value: 
+  - key: rules.soguk.family
+    value: env
+  - key: rules.soguk.pattern
+    value: lines3
+  - key: rules.soguk.glyph
+    value: 
+  - key: rules.soguk.frostIce
+    value: doubleHatch+redDash
+  - key: rules.bulut.family
+    value: env
+  - key: rules.bulut.pattern
+    value: dots
+  - key: rules.bulut.glyph
+    value: cloud
+  - key: 'models3d.families.raidkit[0]'
+    value: BoardBase
+  - key: 'models3d.families.raidkit[1]'
+    value: Bridge_af
+  - key: 'models3d.families.raidkit[2]'
+    value: Bridge_cn
+  - key: 'models3d.families.raidkit[3]'
+    value: Bridge_eeu
+  - key: 'models3d.families.raidkit[4]'
+    value: Bridge_in
+  - key: 'models3d.families.raidkit[5]'
+    value: Bridge_jk
+  - key: 'models3d.families.raidkit[6]'
+    value: Bridge_me
+  - key: 'models3d.families.raidkit[7]'
+    value: Bridge_na
+  - key: 'models3d.families.raidkit[8]'
+    value: Bridge_oc
+  - key: 'models3d.families.raidkit[9]'
+    value: Bridge_ru
+  - key: 'models3d.families.raidkit[10]'
+    value: Bridge_sa
+  - key: 'models3d.families.raidkit[11]'
+    value: Bridge_sea
+  - key: 'models3d.families.raidkit[12]'
+    value: Bridge_weu
+  - key: 'models3d.families.raidkit[13]'
+    value: ReliefIso_af
+  - key: 'models3d.families.raidkit[14]'
+    value: ReliefIso_cn
+  - key: 'models3d.families.raidkit[15]'
+    value: ReliefIso_eeu
+  - key: 'models3d.families.raidkit[16]'
+    value: ReliefIso_in
+  - key: 'models3d.families.raidkit[17]'
+    value: ReliefIso_jk
+  - key: 'models3d.families.raidkit[18]'
+    value: ReliefIso_me
+  - key: 'models3d.families.raidkit[19]'
+    value: ReliefIso_na
+  - key: 'models3d.families.raidkit[20]'
+    value: ReliefIso_oc
+  - key: 'models3d.families.raidkit[21]'
+    value: ReliefIso_ru
+  - key: 'models3d.families.raidkit[22]'
+    value: ReliefIso_sa
+  - key: 'models3d.families.raidkit[23]'
+    value: ReliefIso_sea
+  - key: 'models3d.families.raidkit[24]'
+    value: ReliefIso_weu
+  - key: 'models3d.families.raidkit[25]'
+    value: Relief_af
+  - key: 'models3d.families.raidkit[26]'
+    value: Relief_cn
+  - key: 'models3d.families.raidkit[27]'
+    value: Relief_eeu
+  - key: 'models3d.families.raidkit[28]'
+    value: Relief_in
+  - key: 'models3d.families.raidkit[29]'
+    value: Relief_jk
+  - key: 'models3d.families.raidkit[30]'
+    value: Relief_me
+  - key: 'models3d.families.raidkit[31]'
+    value: Relief_na
+  - key: 'models3d.families.raidkit[32]'
+    value: Relief_oc
+  - key: 'models3d.families.raidkit[33]'
+    value: Relief_ru
+  - key: 'models3d.families.raidkit[34]'
+    value: Relief_sa
+  - key: 'models3d.families.raidkit[35]'
+    value: Relief_sea
+  - key: 'models3d.families.raidkit[36]'
+    value: Relief_weu
+  - key: 'models3d.families.raidkit[37]'
+    value: Rubble_af
+  - key: 'models3d.families.raidkit[38]'
+    value: Rubble_cn
+  - key: 'models3d.families.raidkit[39]'
+    value: Rubble_eeu
+  - key: 'models3d.families.raidkit[40]'
+    value: Rubble_in
+  - key: 'models3d.families.raidkit[41]'
+    value: Rubble_jk
+  - key: 'models3d.families.raidkit[42]'
+    value: Rubble_me
+  - key: 'models3d.families.raidkit[43]'
+    value: Rubble_na
+  - key: 'models3d.families.raidkit[44]'
+    value: Rubble_oc
+  - key: 'models3d.families.raidkit[45]'
+    value: Rubble_ru
+  - key: 'models3d.families.raidkit[46]'
+    value: Rubble_sa
+  - key: 'models3d.families.raidkit[47]'
+    value: Rubble_sea
+  - key: 'models3d.families.raidkit[48]'
+    value: Rubble_weu
+  - key: 'models3d.families.raidkit[49]'
+    value: SlidingShelf
+  - key: 'models3d.families.raidkit[50]'
+    value: Tile
+  - key: 'models3d.families.raidkit[51]'
+    value: WallBlock
+  - key: 'models3d.families.raidcivil[0]'
+    value: ChannelArm
+  - key: 'models3d.families.raidcivil[1]'
+    value: ChannelEdge
+  - key: 'models3d.families.raidcivil[2]'
+    value: ChannelHub
+  - key: 'models3d.families.raidcivil[3]'
+    value: ChannelSingle
+  - key: 'models3d.families.raidcivil[4]'
+    value: Civil_af
+  - key: 'models3d.families.raidcivil[5]'
+    value: Civil_cn
+  - key: 'models3d.families.raidcivil[6]'
+    value: Civil_default
+  - key: 'models3d.families.raidcivil[7]'
+    value: Civil_eeu
+  - key: 'models3d.families.raidcivil[8]'
+    value: Civil_in
+  - key: 'models3d.families.raidcivil[9]'
+    value: Civil_jk
+  - key: 'models3d.families.raidcivil[10]'
+    value: Civil_me
+  - key: 'models3d.families.raidcivil[11]'
+    value: Civil_na
+  - key: 'models3d.families.raidcivil[12]'
+    value: Civil_oc
+  - key: 'models3d.families.raidcivil[13]'
+    value: Civil_ru
+  - key: 'models3d.families.raidcivil[14]'
+    value: Civil_sa
+  - key: 'models3d.families.raidcivil[15]'
+    value: Civil_sea
+  - key: 'models3d.families.raidcivil[16]'
+    value: Civil_weu
+  - key: 'models3d.families.raidcivil[17]'
+    value: EntryDoor_af
+  - key: 'models3d.families.raidcivil[18]'
+    value: EntryDoor_cn
+  - key: 'models3d.families.raidcivil[19]'
+    value: EntryDoor_default
+  - key: 'models3d.families.raidcivil[20]'
+    value: EntryDoor_eeu
+  - key: 'models3d.families.raidcivil[21]'
+    value: EntryDoor_in
+  - key: 'models3d.families.raidcivil[22]'
+    value: EntryDoor_jk
+  - key: 'models3d.families.raidcivil[23]'
+    value: EntryDoor_me
+  - key: 'models3d.families.raidcivil[24]'
+    value: EntryDoor_na
+  - key: 'models3d.families.raidcivil[25]'
+    value: EntryDoor_oc
+  - key: 'models3d.families.raidcivil[26]'
+    value: EntryDoor_ru
+  - key: 'models3d.families.raidcivil[27]'
+    value: EntryDoor_sa
+  - key: 'models3d.families.raidcivil[28]'
+    value: EntryDoor_sea
+  - key: 'models3d.families.raidcivil[29]'
+    value: EntryDoor_weu
+  - key: 'models3d.families.raidpieces[0]'
+    value: ArmorDrone
+  - key: 'models3d.families.raidpieces[1]'
+    value: BackupCore
+  - key: 'models3d.families.raidpieces[2]'
+    value: Bomber
+  - key: 'models3d.families.raidpieces[3]'
+    value: CeilingDebris
+  - key: 'models3d.families.raidpieces[4]'
+    value: CoolingUnit
+  - key: 'models3d.families.raidpieces[5]'
+    value: CopyCabinet
+  - key: 'models3d.families.raidpieces[6]'
+    value: CoreCabinet
+  - key: 'models3d.families.raidpieces[7]'
+    value: Drone
+  - key: 'models3d.families.raidpieces[8]'
+    value: GhostRing
+  - key: 'models3d.families.raidpieces[9]'
+    value: HitQuad
+  - key: 'models3d.families.raidpieces[10]'
+    value: Locker
+  - key: 'models3d.families.raidpieces[11]'
+    value: LootCrate
+  - key: 'models3d.families.raidpieces[12]'
+    value: LootCrateOpen
+  - key: 'models3d.families.raidpieces[13]'
+    value: MaintRobot
+  - key: 'models3d.families.raidpieces[14]'
+    value: Mortar
+  - key: 'models3d.families.raidpieces[15]'
+    value: MoveQuad
+  - key: 'models3d.families.raidpieces[16]'
+    value: NodeCabinet
+  - key: 'models3d.families.raidpieces[17]'
+    value: Pawn_A
+  - key: 'models3d.families.raidpieces[18]'
+    value: Pawn_E
+  - key: 'models3d.families.raidpieces[19]'
+    value: Pawn_T
+  - key: 'models3d.families.raidpieces[20]'
+    value: Replicator
+  - key: 'models3d.families.raidpieces[21]'
+    value: ShieldDrone
+  - key: 'models3d.families.raidpieces[22]'
+    value: Tube
+  - key: 'models3d.families.raidpieces[23]'
+    value: WakePin
+  - key: 'models3d.families.raidpieces[24]'
+    value: WeldArm
+  - key: 'models3d.families.raidpieces[25]'
+    value: WeldArmBase
+  - key: 'models3d.families.raidpieces[26]'
+    value: FuseBoard
+  - key: 'models3d.families.raidpieces[27]'
+    value: Antenna
+  - key: 'models3d.families.raidpieces[28]'
+    value: MainValve
+  - key: 'models3d.families.raidpieces[29]'
+    value: FieldRelay
+  - key: models.logPile
+    value: kural/kereste_yigini.glb
+  - key: models.logPileBurning
+    value: kural/kereste_yigini_yaniyor.glb
+  - key: models.itkiDrone
+    value: makine/itki_dronu.glb

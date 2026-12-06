@@ -112,10 +112,10 @@ namespace Corrigible.Desk.Tests
                     Assert.IsFalse(parent.enabled, s.transform.parent.name + " ana görsel kapalı");
                     Assert.AreEqual(parent.color, s.color, s.transform.parent.name);
                 }
-                // Kodun atadığı sprite'lar (damga çerçevesi, alarm hücresi) eğik kâğıtlarda yumuşak
+                // Kodun atadığı sprite'lar (damga çerçevesi, alarm hücresi) eğik kâğıtlarda yumuşak. Operasyon raporu (Rev6 OP) sprite atamaz:
+                // dönük damgaların çerçevesi sahnede yumuşak (_aa), yukarıdaki tarama yakalar.
                 foreach (var (type, field) in new[] { (typeof(OperationSlip), "frameSolid"), (typeof(OperationSlip), "frameDashed"), (typeof(DoorCardView), "frameSolid"),
-                    (typeof(DoorCardView), "frameDashed"), (typeof(ShiftReportView), "cellFill"), (typeof(ShiftReportView), "cellFrame"),
-                    (typeof(OperationReportView), "cellFill"), (typeof(OperationReportView), "cellFrame") })
+                    (typeof(DoorCardView), "frameDashed"), (typeof(ShiftReportView), "cellFill"), (typeof(ShiftReportView), "cellFrame") })
                 {
                     var c = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren(type, true)).Single();
                     var sprite = (Sprite)new SerializedObject(c).FindProperty(field).objectReferenceValue;

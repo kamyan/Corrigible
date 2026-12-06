@@ -78,18 +78,24 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.Frames(2);
             var s0 = Board.Last;
             int wire = s0.Recipes.FindIndex(r => r.Id == FacilityGear.Wire);
-            Assert.AreEqual(6, wire, "örme seti yedinci sayfa (açık sayfaların sonu)");
+            Assert.AreEqual(5, wire, "örme seti altıncı sayfa (açık sayfaların sonu; kayıt 24: beş temel tarif)");
             Assert.IsFalse(s0.Recipes[wire].Locked);
             Assert.IsTrue(s0.Recipes[wire + 1].Locked, "sonraki sayfa kapalı");
-            Assert.AreEqual(7, Book.SpreadCount, "13 sayfa, 7 açılım");
+            Assert.AreEqual(6, Book.SpreadCount, "12 sayfa, 6 açılım");
 
-            // ---- kapalı sayfa (sağda, 8. sayfa) sürüklenmez; örme seti sayfası (solda) iş emrine
-            yield return OpenBookAt(wire / 2);
-            Assert.AreEqual(FacilityGear.Wire, Book.PageLeft.Recipe.Id);
-            Assert.IsTrue(Book.PageRight.Recipe.Locked, "sağ sayfa kapalı");
-            Assert.AreEqual(BookZone.Page, Book.ZoneOf(PageHit(true, RecipePageMetrics.Default.Geometry(true).Box.center, "kapalı kutu")), "kapalı sayfanın kutusu sayfa sayılır");
+            // ---- kapalı sayfa (açılım 3'ün solunda, 7. sayfa) sürüklenmez; geri dönülür, örme seti sayfası (açılım 2'nin sağında) iş emrine
+            yield return OpenBookAt(wire / 2 + 1);
+            Assert.IsTrue(Book.PageLeft.Recipe.Locked, "sol sayfa kapalı");
+            Assert.AreEqual(BookZone.Page, Book.ZoneOf(PageHit(false, RecipePageMetrics.Default.Geometry(false).Box.center, "kapalı kutu")), "kapalı sayfanın kutusu sayfa sayılır");
+            {
+                int from = Book.Spread;
+                BoardPlayKit.ClickHit(PageHit(false, RecipePageMetrics.Default.Geometry(false).PrevHit.center, "önceki"));
+                yield return BoardPlayKit.WaitFor(() => Book.State == BookState.Open && !Book.Moving && Book.Spread == from - 1, 3, "sayfa geri çevrilmedi");
+                yield return BoardPlayKit.Frames(1);
+            }
+            Assert.AreEqual(FacilityGear.Wire, Book.PageRight.Recipe.Id);
             var mark = ShiftPlayKit.Mark();
-            var boxHit = PageHit(false, RecipePageMetrics.Default.Geometry(false).Box.center, "örme seti kutusu");
+            var boxHit = PageHit(true, RecipePageMetrics.Default.Geometry(true).Box.center, "örme seti kutusu");
             gesture = BoardPlayKit.Press(boxHit);
             yield return gesture.Move(boxHit.screenPosition + new Vector2(16, -16), 1);
             Assert.IsNotNull(Drag.Adopted, "tarif kopyası denetçide");
@@ -130,7 +136,8 @@ namespace Corrigible.Desk.Tests
             Assert.IsNotNull(card, "eşya kartı");
             Assert.IsTrue(card.gameObject.activeInHierarchy, "kart görünür");
             var at = BoardLayout.LocalToMm(card.Target);
-            Assert.Less(Vector2.Distance(at, BoardLayout.Gear(0)), 1.5f, "kart ikinci sıranın çapasında: " + at);
+            // Ek 4 · E3 11.9 (K4-S6): ekipman kitlerle aynı bantta, dolu yığınlar soldan sıkışık
+            Assert.Less(Vector2.Distance(at, StoreView.StackCard(s, 1, 0, 0)), 1.5f, "kart depo bandındaki sırasında: " + at);
             var person = Sim.Board.People.First(p => p.Alive && p.Job == "tek");
             var personCard = Board.CardFor(person.Id);
             mark = ShiftPlayKit.Mark();

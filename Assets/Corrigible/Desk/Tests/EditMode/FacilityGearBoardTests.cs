@@ -59,38 +59,38 @@ namespace Corrigible.Desk.Tests
         {
             var sim = FacilityDeskKit.New();
             var s = Snap(sim);
-            Assert.AreEqual(13, s.Recipes.Count, "6 açık + 7 kapalı sayfa");
-            CollectionAssert.AreEqual(FacilityGear.Kinds, s.Recipes.Skip(6).Select(r => r.Id).ToArray(), "kapalı sayfalar FacilityGear.Kinds sırasıyla");
-            Assert.IsTrue(s.Recipes.Skip(6).All(r => r.Locked), "açılmamış temel tarifler kapalı");
-            Assert.AreEqual("KAPALI · VERITY sunucusundan", s.Recipes[6].LockedStamp);
-            Assert.AreEqual("6 tarif · 7 kapalı", s.BookLine);
-            Assert.AreEqual(BookZone.Page, RecipeBookView.RecipeZone(BookZone.RecipeL, s.Recipes[6]), "kapalı sayfanın kutusu sürüklenmez");
+            Assert.AreEqual(12, s.Recipes.Count, "5 açık + 7 kapalı sayfa (kayıt 24: bakım kiti tarifi yok)");
+            CollectionAssert.AreEqual(FacilityGear.Kinds, s.Recipes.Skip(5).Select(r => r.Id).ToArray(), "kapalı sayfalar FacilityGear.Kinds sırasıyla");
+            Assert.IsTrue(s.Recipes.Skip(5).All(r => r.Locked), "açılmamış temel tarifler kapalı");
+            Assert.AreEqual("KAPALI · VERITY sunucusundan", s.Recipes[5].LockedStamp);
+            Assert.AreEqual("5 tarif · 7 kapalı", s.BookLine);
+            Assert.AreEqual(BookZone.Page, RecipeBookView.RecipeZone(BookZone.RecipeL, s.Recipes[5]), "kapalı sayfanın kutusu sürüklenmez");
             Assert.AreEqual(BookZone.RecipeR, RecipeBookView.RecipeZone(BookZone.RecipeR, s.Recipes[1]), "açık sayfa sürüklenir");
 
-            var before = s.Recipes.Take(6).Select(r => r.Id).ToArray();
+            var before = s.Recipes.Take(5).Select(r => r.Id).ToArray();
             // Ödülle açılan sayfa kapalı kuyruktan açık listenin sonuna geçer; eski açık sayfaların dizini kaymaz (K17)
             FacilityDeskKit.Reward(sim, "sa");   // taret
             s = Snap(sim);
-            CollectionAssert.AreEqual(before, s.Recipes.Take(6).Select(r => r.Id).ToArray());
-            Assert.AreEqual("turret", s.Recipes[6].Id);
-            Assert.IsFalse(s.Recipes[6].Locked);
-            Assert.IsTrue(s.Recipes[6].Reward);
+            CollectionAssert.AreEqual(before, s.Recipes.Take(5).Select(r => r.Id).ToArray());
+            Assert.AreEqual("turret", s.Recipes[5].Id);
+            Assert.IsFalse(s.Recipes[5].Locked);
+            Assert.IsTrue(s.Recipes[5].Reward);
             Assert.AreEqual("PARAGON", sim.RegionName("cn"), "denetim: YZ adları");
-            Assert.AreEqual(sim.RegionName("sa"), s.Recipes[6].Source);
-            StringAssert.StartsWith(sim.RegionName("sa") + " sunucusundan", s.Recipes[6].Note, "ödül sayfasının el notu");
-            Assert.AreEqual(13, s.Recipes.Count);
-            Assert.IsFalse(s.Recipes.Skip(7).Any(r => r.Id == "turret"));
-            Assert.AreEqual("7 tarif · 6 kapalı", s.BookLine);
+            Assert.AreEqual(sim.RegionName("sa"), s.Recipes[5].Source);
+            StringAssert.StartsWith(sim.RegionName("sa") + " sunucusundan", s.Recipes[5].Note, "ödül sayfasının el notu");
+            Assert.AreEqual(12, s.Recipes.Count);
+            Assert.IsFalse(s.Recipes.Skip(6).Any(r => r.Id == "turret"));
+            Assert.AreEqual("6 tarif · 6 kapalı", s.BookLine);
             FacilityDeskKit.Reward(sim, "weu");
             s = Snap(sim);
-            Assert.AreEqual("turret", s.Recipes[6].Id, "açık sayfa yerinde kalır");
-            Assert.AreEqual("wire_kit", s.Recipes[7].Id);
+            Assert.AreEqual("turret", s.Recipes[5].Id, "açık sayfa yerinde kalır");
+            Assert.AreEqual("wire_kit", s.Recipes[6].Id);
 
             s = Snap(AllSeven());
-            Assert.AreEqual(13, s.Recipes.Count);
-            Assert.AreEqual(7, (s.Recipes.Count + 1) / 2, "SpreadCount 7");
+            Assert.AreEqual(12, s.Recipes.Count);
+            Assert.AreEqual(6, (s.Recipes.Count + 1) / 2, "SpreadCount 6");
             Assert.IsFalse(s.Recipes.Any(r => r.Locked));
-            Assert.AreEqual("13 tarif", s.BookLine);
+            Assert.AreEqual("12 tarif", s.BookLine);
             for (int i = 0; i < s.Recipes.Count; i++) Assert.AreEqual(i, s.Recipes[i].Index);
         }
 
@@ -120,7 +120,7 @@ namespace Corrigible.Desk.Tests
                 for (int i = 0; i < s.Recipes.Count; i++)
                 {
                     int spread = i / 2;
-                    page.Bind(s.Recipes[i], s.Book, i % 2 == 1, spread > 0, spread < 6, true);
+                    page.Bind(s.Recipes[i], s.Book, i % 2 == 1, spread > 0, spread < (s.Recipes.Count + 1) / 2 - 1, true);
                     string where = (english ? "EN " : "TR ") + s.Recipes[i].Id;
                     Assert.IsFalse(page.Overflowing, where + ": " + string.Join(", ", page.OverflowFields));
                     if (s.Recipes[i].Id == "decoy")
@@ -134,7 +134,7 @@ namespace Corrigible.Desk.Tests
             }
             // Kapalı sayfa: GİRDİ ve SÜRE yok, damga el notu yerinde, İŞ EMRİ sekmesi yok
             Loc.SetLanguage(Loc.Turkish);
-            var locked = Snap(FacilityDeskKit.New()).Recipes[6];
+            var locked = Snap(FacilityDeskKit.New()).Recipes[5];
             page.Bind(locked, Snap(FacilityDeskKit.New()).Book, false, true, false, true);
             Assert.IsFalse(page.ShowsTab, "kapalı sayfada İŞ EMRİ sekmesi yok");
             Assert.IsFalse(page.InputLabel.gameObject.activeSelf, "GİRDİ yok");
@@ -173,10 +173,10 @@ namespace Corrigible.Desk.Tests
                     Assert.LessOrEqual(r.Inputs.Count, 3, r.Id + ": en çok üç girdi türü");
                     Assert.IsTrue(r.Inputs.Any(i => i.Kind == "devre"), r.Id + ": devre");
                     Assert.IsFalse(string.IsNullOrEmpty(r.Note), r.Id + ": cevap notu");
-                    page.Bind(r, s.Book, r.Index % 2 == 1, r.Index / 2 > 0, r.Index / 2 < 6, true);
+                    page.Bind(r, s.Book, r.Index % 2 == 1, r.Index / 2 > 0, r.Index / 2 < (s.Recipes.Count + 1) / 2 - 1, true);
                     Assert.IsFalse(page.Overflowing, (english ? "EN " : "TR ") + r.Id + ": " + string.Join(", ", page.OverflowFields));
                 }
-                Assert.AreEqual(english ? "13 recipes · 7 answers" : "13 tarif · 7 cevap", s.BookLine);
+                Assert.AreEqual(english ? "12 recipes · 7 answers" : "12 tarif · 7 cevap", s.BookLine);
             }
         }
 
@@ -263,41 +263,55 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(Snap(sim).Gear[2], "taret kişide: yığın boş");
         }
 
+        /// <summary>
+        /// Ek 4 · E3 11.9 (K4-S6): ekipman yığınları kitlerle aynı KİTLER bandında, yalnız dolu yığınlar soldan sıkışık (StoreView.StackCard,
+        /// BoardLayout.DepotStackCentre): önce dolu kitler, sonra dolu ekipman. Bütün yığınlar (5 kit + 7 ekipman) doluyken üst kartlar (122 × 70)
+        /// sırayla sağa dizilir, son yığın bandın içinde; hammadde kartları, HURDA ve iç alanla kesişmez; yığının alttaki kartları da iç alanda.
+        /// </summary>
         [Test]
         public void GearRow_InsideBoard_NoOverlap()
         {
             var inner = new Rect(0, 0, BoardLayout.InnerWidthMm, BoardLayout.InnerHeightMm);
-            Rect Card(Vector2 c, float w = 80, float h = 50) => new Rect(c.x - w / 2, c.y - h / 2, w, h);
+            var size = BoardLayout.ItemDepotSizeMm;
+            Rect Card(Vector2 c, Vector2 sz) => new Rect(c.x - sz.x / 2, c.y - sz.y / 2, sz.x, sz.y);
             var others = new List<(Rect r, string what)>();
-            for (int i = 0; i < BoardLayout.MaterialKinds.Length; i++) others.Add((Card(BoardLayout.Material(i), 80, 56), "hammadde " + i));
-            for (int i = 0; i < BoardLayout.KitKinds.Length; i++)
-            {
-                // Kit yığınının çizilen üç kartı (0,9 mm kayık) ve ×n etiketi
-                others.Add((Card(BoardLayout.Kit(i)), "kit " + i));
-                others.Add((new Rect(BoardLayout.KitCount(i).x - 10, BoardLayout.KitCount(i).y - 4, 20, 8), "kit sayacı " + i));
-            }
+            for (int i = 0; i < BoardLayout.MaterialKinds.Length; i++) others.Add((Card(BoardLayout.Material(i), BoardLayout.MaterialSizeMm), "hammadde " + i));
             others.Add((BoardLayout.Hurda, "hurda"));
             Assert.AreEqual(7, BoardLayout.GearKinds.Length);
-            for (int i = 0; i < BoardLayout.GearKinds.Length; i++)
-            {
-                // Üst kart (çapada) öbür öğelerle kesişmez; yığının alttaki kartları (0,9 mm kayık) pano iç alanında kalır. Kit yığınının
-                // son kartı da hurda kutusuna aynı 1,8 mm sokulur (PlanningBoardSceneTests üst kartı ölçer)
-                var r = Card(BoardLayout.GearCard(i, 0));
-                Assert.IsTrue(BoardLayout.Depot.Contains(r.center), "DEPO bandında");
-                foreach (var o in others) Assert.IsFalse(r.Overlaps(o.r), "ekipman " + i + " ↔ " + o.what + ": " + r + " / " + o.r);
-                for (int k = 0; k < i; k++) Assert.IsFalse(r.Overlaps(Card(BoardLayout.Gear(k))), "ekipman " + i + " ↔ " + k);
-                foreach (int j in new[] { 0, 2 })
+            var s = new BoardSnapshot();
+            for (int k = 0; k < s.Kits.Length; k++) { s.Kits[k] = new KitStackData { Kind = BoardLayout.KitKinds[k], Count = 1 }; s.Kits[k].TopIds.Add("k" + k); }
+            for (int k = 0; k < s.Gear.Length; k++) { s.Gear[k] = new KitStackData { Kind = BoardLayout.GearKinds[k], Count = 3 }; s.Gear[k].TopIds.AddRange(new[] { "a" + k, "b" + k, "c" + k }); }
+            float lastX = float.MinValue;
+            for (int row = 0; row < 2; row++)
+                for (int k = 0; k < (row == 0 ? s.Kits.Length : s.Gear.Length); k++)
                 {
-                    var rj = Card(BoardLayout.GearCard(i, j));
-                    Assert.IsTrue(inner.Contains(rj.min) && inner.Contains(rj.max), "ekipman " + i + " pano iç alanında: " + rj);
+                    Assert.AreEqual(row * s.Kits.Length + k, StoreView.StackOrder(s, row, k, out int n), "sıra: önce kitler, sonra ekipman");
+                    Assert.AreEqual(12, n, "dolu yığın sayısı");
+                    var r = Card(StoreView.StackCard(s, row, k, 0), size);
+                    string what = (row == 0 ? "kit " : "ekipman ") + k;
+                    Assert.IsTrue(BoardLayout.Depot.Contains(r.center), what + " DEPO bandında");
+                    Assert.Greater(r.center.x, lastX, what + " öncekinin sağında");
+                    lastX = r.center.x;
+                    Assert.LessOrEqual(r.xMax, BoardLayout.KitBand.xMax + 0.01f, what + " KİTLER bandının içinde");
+                    foreach (var o in others) Assert.IsFalse(r.Overlaps(o.r), what + " ↔ " + o.what + ": " + r + " / " + o.r);
+                    foreach (int j in new[] { 0, 2 })
+                    {
+                        var rj = Card(StoreView.StackCard(s, row, k, j), size);
+                        Assert.IsTrue(inner.Contains(rj.min) && inner.Contains(rj.max), what + " pano iç alanında: " + rj);
+                    }
                 }
-            }
-            // Token'lar temada (içe aktarıldı) ve kod yedeğiyle aynı
+            // Boş yığın çizilmez: yalnız iki ekipman doluyken ilk ekipman ilk sırada (721)
+            var two = new BoardSnapshot();
+            two.Gear[3] = new KitStackData { Kind = BoardLayout.GearKinds[3], Count = 1 }; two.Gear[3].TopIds.Add("x");
+            two.Gear[5] = new KitStackData { Kind = BoardLayout.GearKinds[5], Count = 1 }; two.Gear[5].TopIds.Add("y");
+            Assert.AreEqual(new Vector2(721, 571), StoreView.StackCard(two, 1, 3, 0), "ilk dolu yığın bandın solunda");
+            Assert.AreEqual(853f, StoreView.StackCard(two, 1, 5, 0).x, 0.01f, "ikinci dolu yığın 132 mm sağda");
+            // Token'lar temada; gearX/gearY 11.9'dan beri yerleşimde kullanılmaz (belge kaydı, 11a'nın yeni kökendeki değerleri)
             var theme = Resources.Load<SiginakTheme>("SiginakTheme");
             Assert.IsNotNull(theme);
-            Assert.AreEqual(571f, theme.NumberOf("board.layoutMm.gearY", -1));
-            Assert.AreEqual(459f, theme.NumberOf("board.layoutMm.gearX[0]", -1));
-            Assert.AreEqual(951f, theme.NumberOf("board.layoutMm.gearX[6]", -1));
+            Assert.AreEqual(721f, theme.NumberOf("board.layoutMm.kitsX[0]", -1));
+            Assert.AreEqual(571f, theme.NumberOf("board.layoutMm.kitsY", -1));
+            Assert.AreEqual(132f, theme.NumberOf("board.layoutMm.kitStepMax", -1));
         }
 
         [Test]

@@ -9,7 +9,8 @@ namespace Corrigible.Desk
     /// ("3 ADAY"), kırmızı çizgi, bekleme satırı (son vardiyada uyarı kırmızısı), acil satırı, alta yaslı ipucu. GERİ ÇEVİR damgası bu
     /// bloğa basılır; izi bloğun ortasında, 3° dönük, kalın tek kenar. Sağ blok (dikey bölmenin sağı): yer durumu ("YER VAR · 8/10" /
     /// "YER YOK · 10/10"), dolu sığınakta ipucu (yolluk), yollanabilir kişiler iki sütun × 5 satır (işaret karesi + "Ad · Yer"; seçili
-    /// satır uyarı kırmızısı) ve en altta seçimin özeti (yolluk ön izlemesi).
+    /// satır uyarı kırmızısı) ve en altta seçimin özeti (yolluk ön izlemesi). Rev6 Aşama 3 (3.16): yer durumu iki satır: üstte
+    /// başlık ("YER VAR"), altında iri sayı ("8/10"); metin veride aynı, yüz son " · "dan böler (<see cref="SplitRoom"/>).
     /// <para><b>Veri sözleşmesi</b> (<see cref="CandidateGroupData"/>): bütün metinler çevrilmiş gelir; yüz <c>Loc</c> çağırmaz. Canlı
     /// sayısı <see cref="MaxRows"/>'u aşarsa ilk on satır yazılır ve <see cref="AdmissionPaperFace.Overflowing"/> yanar (kapasite dengede
     /// 10). Satır tıklaması görünümde (<c>CandidateGroupView</c>): <see cref="RowAt"/> kâğıt yerelindeki mm'yi satıra çevirir.</para>
@@ -31,6 +32,7 @@ namespace Corrigible.Desk
         const float RuleGap = 6 * Px, RuleMm = 2 * Px;
         const float BodyEm = 17 * Px, BodyLine = 17 * 1.25f * Px, NoteEm = 14 * Px, NoteLine = 14 * 1.25f * Px, NoteGap = 4 * Px;
         const float RoomEm = 18 * Px, RoomLine = 22 * Px, RoomSpacing = 0.04f, RoomGap = 4 * Px, RowsGap = 6 * Px;
+        const float RoomCountEm = 32 * Px, RoomCountLine = 32 * 1.05f * Px;
         const float RowEm = 15 * Px, RowLine = 5.2f, ColumnGap = 3f, MarkMm = 2.6f, MarkGap = 1.5f;
         const float StampEm = 22 * Px, StampLine = 22 * 1.08f * Px, StampSpacing = 0.1f, StampBorder = 4 * Px;
         const float StampPadTop = 4 * Px, StampPadSide = 10 * Px, StampPadBottom = 3 * Px;
@@ -56,6 +58,8 @@ namespace Corrigible.Desk
         [Header("Sağ blok (yer durumu)")]
         [SerializeField] Image divider;
         [SerializeField] TMP_Text roomTitle;
+        [Tooltip("Yer sayısı (\"8/10\"; başlığın altında iri satır).")]
+        [SerializeField] TMP_Text roomCount;
         [SerializeField] TMP_Text roomHint;
         [SerializeField] TMP_Text replaceLine;
         [SerializeField] TMP_Text[] rows = new TMP_Text[MaxRows];
@@ -90,6 +94,21 @@ namespace Corrigible.Desk
         public TMP_Text Note => note;
         public TMP_Text Hint => hint;
         public TMP_Text RoomTitle => roomTitle;
+        public TMP_Text RoomCount => roomCount;
+        /// <summary>
+        /// Yer durumunun iki satırı tek metin olarak (testler; oyuncuya gösterilmez): "YER VAR · 8/10". <see cref="SplitRoom"/>'un
+        /// tersi: verideki çevrilmiş metni geri kurar (yeni metin üretmez; yüz <c>Loc</c> çağırmaz).
+        /// </summary>
+        public string RoomText
+        {
+            get
+            {
+                string head = roomTitle != null && roomTitle.gameObject.activeSelf ? roomTitle.text : null;
+                string count = roomCount != null && roomCount.gameObject.activeSelf ? roomCount.text : null;
+                if (string.IsNullOrEmpty(count)) return head;
+                return string.IsNullOrEmpty(head) ? count : string.Join(RoomSeparator, head, count);
+            }
+        }
         public TMP_Text RoomHint => roomHint;
         public TMP_Text ReplaceLine => replaceLine;
         public RectTransform Stamp => stamp;
@@ -153,6 +172,20 @@ namespace Corrigible.Desk
 
         static float ColumnW => (RightW - ColumnGap) / 2f;
 
+        const string RoomSeparator = " · ";
+
+        /// <summary>"YER VAR · 8/10" → ("YER VAR", "8/10"): metin değişmez, yalnız iki satıra dizilir (son " · " ayırır; yoksa sayı boş).</summary>
+        public static void SplitRoom(string title, out string head, out string count)
+        {
+            head = title;
+            count = null;
+            if (string.IsNullOrEmpty(title)) return;
+            int i = title.LastIndexOf(RoomSeparator, System.StringComparison.Ordinal);
+            if (i <= 0 || i + RoomSeparator.Length >= title.Length) return;
+            head = title.Substring(0, i);
+            count = title.Substring(i + RoomSeparator.Length);
+        }
+
         /// <summary>Satır kutusu (mm; sol üst köken, y aşağı).</summary>
         public Rect RowRect(int i)
         {
@@ -199,9 +232,17 @@ namespace Corrigible.Desk
 
             // ---- sağ blok: yer durumu, ipucu, satırlar, seçim özeti
             float rx = RightX, rw = RightW, ry = TopMm;
-            Put(roomTitle, g.RoomTitle, rx, ry, rw, RoomEm, RoomLine, RoomSpacing, g.Full ? alarm : ink, false);
-            overflow = Mathf.Max(overflow, WidthOf(roomTitle, g.RoomTitle, RoomEm, RoomSpacing) - rw);
+            SplitRoom(g.RoomTitle, out string roomHead, out string roomNumber);
+            var roomColour = g.Full ? alarm : ink;
+            Put(roomTitle, roomHead, rx, ry, rw, RoomEm, RoomLine, RoomSpacing, roomColour, false);
+            overflow = Mathf.Max(overflow, WidthOf(roomTitle, roomHead, RoomEm, RoomSpacing) - rw);
             ry += RoomLine;
+            Put(roomCount, roomNumber, rx, ry, rw, RoomCountEm, RoomCountLine, RoomSpacing, roomColour, false);
+            if (!string.IsNullOrEmpty(roomNumber))
+            {
+                overflow = Mathf.Max(overflow, WidthOf(roomCount, roomNumber, RoomCountEm, RoomSpacing) - rw);
+                ry += RoomCountLine;
+            }
             if (!string.IsNullOrEmpty(g.RoomHint)) ry += RoomGap;
             ry += Put(roomHint, g.RoomHint, rx, ry, rw, NoteEm, NoteLine, 0f, label, true);
             ry += RowsGap;

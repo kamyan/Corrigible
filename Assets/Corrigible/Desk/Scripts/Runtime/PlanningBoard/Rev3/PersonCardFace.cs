@@ -7,25 +7,25 @@ using UnityEngine.UI;
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Kişi kartının yüzü, 80 × 120 mm (PLAN §3.2; <c>boardtex.js</c> <c>personCard</c>; D1/D2 kararlarıyla). Yüz mm'si sol üstten,
-    /// y aşağı; yazıların konumu taban çizgisidir:
+    /// Kişi kartının yüzü, 84 × 128 mm (Rev6 3.23, <c>kareler/bilesen/C-kisi.png</c>; ölçüler ve renkler <see cref="PersonCardLayout"/>'ta,
+    /// prefab'a tek seferlik kurulum yazar). Yüz mm'si sol üstten, y aşağı; yazıların konumu taban çizgisidir:
     /// <list type="bullet">
-    /// <item>Ad: Libre Franklin 700, 14 mm, (4,6; 14,6), en çok 58,4 mm (mıknatıs x ≥ 63). Sığmayan numaralı adın eki 9,4 mm
-    /// yazılır; yine sığmazsa kart mıknatısı gizler ve ad 70,8 mm'ye kadar uzar (<see cref="NameUsesMagnetSpace"/>).</item>
-    /// <item>Meslek: LF 600, 9,5 mm, (4,8; 26,2), en çok 72 mm. Portre (5, 29) 44 × 48,2 mm, ışık alan dörtgen (kartta, tuvalde değil).</item>
-    /// <item>Ustalık: 7 satır (Soru 1), harf CP 700 9,5 mm x 52,5; taban çizgileri 35,4 / 41,7 / 48,0 / 55,8 / 62,1 / 68,4 / 76,2
-    /// (eleştirmen 5: Ü ve İ satırlarının üstünde 7,8 mm, ötekilerde 6,3 mm); kademe kadar dolu pip (x 61,4 / 66,0 / 70,6, y = taban − 2,8,
-    /// Ø 3,8), kalanı soluk halka. Kademe 0'da harf soluk.</item>
-    /// <item>Değerler: etiket taban 89, değer taban 100,6 (CP 700 9,5 / 11,5 mm); TR üç hücre × 23,4 mm (merkez 16,2 / 39,6 / 63,0),
-    /// EN hücreleri genişler (HP 3,5–24,5 · MOVE 24,5–47,5 · POWER 47,5–76,5) ki "2/3" (20,7 mm), MOVE ve POWER 9,5 mm'de sığsın.
-    /// Yaralıyken CAN değeri kırmızı.</item>
-    /// <item>Şerit: LF 600 9,4 mm, merkez (40; 113,7), en çok 72 mm; rengi tonundan (mavi yatıyor, kırmızı kısıtlı, soluk boşta).</item>
+    /// <item>Ad: Libre Franklin 700, 14 mm, (4,6; 14,6), en çok 61,5 mm (mıknatısın solu). Sığmayan numaralı adın eki 9,4 mm
+    /// yazılır; yine sığmazsa kart mıknatısı gizler ve ad 74,8 mm'ye kadar uzar (<see cref="NameUsesMagnetSpace"/>).</item>
+    /// <item>Meslek: LF 600, 9,5 mm, (4,8; 26,2), en çok 76 mm. Portre fotoğraf kâğıdı (4; 38) 34 × 44, resim içte 31,2 × 41,2;
+    /// ışık alan dörtgen (kartta, tuvalde değil), ağı kütüphane kırpmasının orta dilimini gösterir.</item>
+    /// <item>Ustalık: 5 satır (T E A Ü M · EN T E A P K), harf CP 700 9,5 mm x 44, satır merkezleri 43 … 83 (adım 10); kademe kadar dolu
+    /// kare pip (6,2 mm; x 58,2 / 66,6 / 75,0), kalanı boş kare. Kademe 0'da harf soluk.</item>
+    /// <item>Değerler: etiket taban 97, değer taban 110 (CP 700 9,5 / 11,5 mm); TR hücreler CAN 3–33 · HAR 33–60 · GÜÇ 60–81, EN hücreler
+    /// HP 3–24 · MOVE 24–50 · POWER 50–81 (harf aralığı sıkılmaz). Yaralıyken CAN değeri amber.</item>
+    /// <item>Şerit: (3; 114) 78 × 11 bant, rengi tonundan (görev koyu, yaralı amber, yatış kahve, gözetim mavi; kırmızı yok, S22); yazı krem
+    /// LF 600 9,4 mm, merkez (42; 123), en çok 75 mm; uzun şerit banda sığana kadar küçülür (en az <see cref="stripMinScale"/>).</item>
     /// </list>
-    /// Durum katmanları <see cref="CardStateOverlay"/>'dedir.
+    /// Durum katmanları (YATIŞ bandı, KISITLI/TECRİT damgası, YENİ etiketi, KAYIP köşesi, seçim) <see cref="CardStateOverlay"/>'dedir.
     /// </summary>
     public sealed class PersonCardFace : CardFace
     {
-        public const int Rows = 7, PipsPerRow = 3, Stats = 3;
+        public const int Rows = PersonCardLayout.Rows, PipsPerRow = PersonCardLayout.PipsPerRow, Stats = 3;
 
         [SerializeField] TMP_Text nameText, jobText, stripText;
         [SerializeField] TMP_Text[] letters = new TMP_Text[Rows];
@@ -35,6 +35,11 @@ namespace Corrigible.Desk
         [SerializeField] RectTransform[] dividers = new RectTransform[Stats - 1];
         [SerializeField] CardStateOverlay overlay;
 
+        [Header("Görev şeridi bandı (Rev6 3.23)")]
+        [SerializeField] Image stripBand;
+        [Tooltip("Şeridin tasarım puntosu (mm) ve banda sığdırmada inilebilecek en küçük oran.")]
+        [SerializeField] float stripEmMm = 9.4f, stripMinScale = 0.62f;
+
         [Header("Pipler (resim beyazsa renk boyar, renkliyse beyaz)")]
         [SerializeField] Sprite pipFill;
         [SerializeField] Sprite pipRing;
@@ -42,20 +47,20 @@ namespace Corrigible.Desk
 
         [Header("Renkler (kurucu prefab'a yazar)")]
         [SerializeField] Color ink;
-        [SerializeField] Color mute, dim, red, blue;
+        [SerializeField] Color mute, dim;
 
         [Header("Ad (mm)")]
-        [SerializeField] float nameMaxMm = 58.4f;
-        [SerializeField] float nameMaxNoMagnetMm = 70.8f, suffixEmMm = 9.4f;
+        [SerializeField] float nameMaxMm = 61.5f;
+        [SerializeField] float nameMaxNoMagnetMm = 74.8f, suffixEmMm = 9.4f;
 
         [Header("Alan genişlikleri ve değer hücreleri (mm)")]
-        [SerializeField] float jobMaxMm = 72f;
-        [SerializeField] float stripMaxMm = 72f;
-        [SerializeField] float[] statCentresTr = { 16.2f, 39.6f, 63.0f }, statWidthsTr = { 23.4f, 23.4f, 23.4f }, dividersTr = { 28.4f, 51.8f };
-        [SerializeField] float[] statCentresEn = { 14.0f, 36.0f, 62.0f }, statWidthsEn = { 21f, 23f, 29f }, dividersEn = { 24.5f, 47.5f };
-        [Tooltip("EN değer etiketlerinin harf aralığı (TMP birimi, em/100). CP-Bold eşaralıklı: 9,5 mm'de MOVE 22,8, POWER 28,5 mm; " +
-                 "hücreleri kenara kadar doldurup ayraçta birleşmesinler diye sıkılır (punto küçülmez).")]
-        [SerializeField] float statLabelSpacingEn = -6f;
+        [SerializeField] float jobMaxMm = 76f;
+        [SerializeField] float stripMaxMm = 75f;
+        [SerializeField] float[] statCentresTr = { 18f, 46.5f, 70.5f }, statWidthsTr = { 30f, 27f, 21f }, dividersTr = { 33f, 60f };
+        [SerializeField] float[] statCentresEn = { 13.5f, 37f, 65.5f }, statWidthsEn = { 21f, 26f, 31f }, dividersEn = { 24f, 50f };
+        [Tooltip("EN değer etiketlerinin harf aralığı (TMP birimi, em/100). 84 mm kartta hücreler MOVE (22,8 mm) ve POWER (28,5 mm) için " +
+                 "yeterince geniş: sıkılmaz (0).")]
+        [SerializeField] float statLabelSpacingEn = 0f;
 
         // ---- önbellek
         bool bound, cachedEnglish, cellsEnglish, cellsPlaced, cachedHurt;
@@ -64,7 +69,7 @@ namespace Corrigible.Desk
         PersonStates cachedStates;
         string[] cachedLetters, cachedLabels, cachedValues;
         int[] cachedTiers;
-        string wInjured, wBed, wRestricted, wIsolated, wLost;
+        string wBed, wRestricted, wIsolated, wLost, wNew;
         string suffixOpen;
         bool nameUsesMagnetSpace;
 
@@ -73,14 +78,22 @@ namespace Corrigible.Desk
         public CardStateOverlay Overlay => overlay;
         public TMP_Text JobText => jobText;
         public TMP_Text StripText => stripText;
+        /// <summary>Görev şeridinin renkli bandı (Rev6 3.23).</summary>
+        public Image StripBand => stripBand;
         public IReadOnlyList<TMP_Text> Letters => letters;
         public IReadOnlyList<Image> Pips => pips;
         public IReadOnlyList<TMP_Text> StatLabels => statLabels;
         public IReadOnlyList<TMP_Text> StatValues => statValues;
         public IReadOnlyList<RectTransform> Dividers => dividers;
+        /// <summary>Şeridin tasarım puntosu ve en küçük oranı (testler ve tarama).</summary>
+        public float StripEmMm => stripEmMm;
+        public float StripMinScale => stripMinScale;
 
-        /// <summary>Ad 58,4 mm'ye sığmadı: kart mıknatısı gizlenmeli (D2; süs, durum taşımaz).</summary>
+        /// <summary>Ad 61,5 mm'ye sığmadı: kart mıknatısı gizlenmeli (D2; süs, durum taşımaz).</summary>
         public bool NameUsesMagnetSpace => nameUsesMagnetSpace;
+
+        /// <summary>Şerit banda sığmadığı için tasarım puntosunun altına indi.</summary>
+        public bool StripShrunk => stripText != null && stripText.fontSize < stripEmMm - 0.01f;
 
         public override IEnumerable<TMP_Text> ValueTexts
         {
@@ -90,7 +103,7 @@ namespace Corrigible.Desk
                 foreach (var t in letters) if (t != null) yield return t;
                 foreach (var t in statLabels) if (t != null) yield return t;
                 foreach (var t in statValues) if (t != null) yield return t;
-                if (stripText != null) yield return stripText;
+                if (stripText != null && !StripShrunk) yield return stripText;
             }
         }
 
@@ -98,11 +111,13 @@ namespace Corrigible.Desk
         {
             get
             {
+                if (stripText != null && StripShrunk)
+                    yield return (stripText, "banda sığmayan uzun şerit küçülür (Rev6 3.23; tasarım puntosu 9,4 mm): aynı bilgi kartın üzerine gelme satırında ≥ 14 px");
                 if (overlay == null) yield break;
-                if (overlay.InjuredWord != null) yield return (overlay.InjuredWord, "YARALI sözcüğü: bant deseni, kırmızı CAN değeri ve şerit taşır");
-                if (overlay.StampWord != null) yield return (overlay.StampWord, "YATIYOR damgası: şerit 'Yatıyor · n v.' taşır");
-                if (overlay.RestrictedWord != null) yield return (overlay.RestrictedWord, "KISITLI / TECRİT köşe sözcüğü: köşe şekli ve şerit taşır");
+                if (overlay.StampWord != null) yield return (overlay.StampWord, "YATIŞ bandının sözcüğü: şerit 'Yatıyor · n v.' taşır");
+                if (overlay.RestrictedWord != null) yield return (overlay.RestrictedWord, "KISITLI / TECRİT damgası: şerit 'Kısıtlı / Tecritte · n v.' taşır");
                 if (overlay.LostWord != null) yield return (overlay.LostWord, "KAYIP köşe sözcüğü: yas köşesi ve şerit taşır");
+                if (overlay.NewWord != null) yield return (overlay.NewWord, "YENİ etiketi: kişi dosyası KABUL V.n taşır");
             }
         }
 
@@ -119,7 +134,8 @@ namespace Corrigible.Desk
                     if (statLabels[i] != null) yield return (statLabels[i], widths[i]);
                     if (statValues[i] != null) yield return (statValues[i], widths[i]);
                 }
-                if (overlay != null && overlay.InjuredWord != null) yield return (overlay.InjuredWord, 42.5f);
+                if (overlay != null && overlay.NewWord != null && overlay.NewWord.gameObject.activeInHierarchy)
+                    yield return (overlay.NewWord, PersonCardLayout.NewTagSizeMm.x - 2f);
             }
         }
 
@@ -143,6 +159,7 @@ namespace Corrigible.Desk
             ApplyName(d.Name);
             SetText(jobText, d.Job);
 
+            // Ustalık: yüz ilk Rows (5) öğeyi okur; verinin dizisi daha uzun olabilir (Rev3CaptureSet'in kopyası 7)
             for (int i = 0; i < Rows; i++)
             {
                 int tier = Mathf.Clamp(d.MasteryTiers != null && i < d.MasteryTiers.Length ? d.MasteryTiers[i] : 0, 0, PipsPerRow);
@@ -169,27 +186,39 @@ namespace Corrigible.Desk
                 if (i < statValues.Length)
                 {
                     SetText(statValues[i], d.StatValues != null && i < d.StatValues.Length ? d.StatValues[i] : "");
-                    SetColor(statValues[i], i == 0 && d.Hurt ? red : ink);
+                    SetColor(statValues[i], i == 0 && d.Hurt ? PersonCardLayout.HurtInk : ink);
                 }
             }
 
-            SetText(stripText, d.Strip);
-            SetColor(stripText, ToneColor(d.StripTone));
+            FitStrip(d.Strip);
+            SetColor(stripText, StripTextColor(d.StripTone));
+            SetColor(stripBand, StripBandColor(d.StripTone));
+            SetActive(stripBand, !string.IsNullOrEmpty(d.Strip));
 
             if (overlay != null) overlay.Apply(states, words);
             bound = true;
             return true;
         }
 
-        public Color ToneColor(StripTone tone)
+        /// <summary>Şerit bandının rengi (token <c>cards.person.stripColors</c>).</summary>
+        public Color StripBandColor(StripTone tone) => PersonCardLayout.Band(tone);
+
+        /// <summary>Şerit yazısının rengi: her tonda krem (C-kisi).</summary>
+        public Color StripTextColor(StripTone tone) => PersonCardLayout.StripInk;
+
+        /// <summary>
+        /// Şerit tek satırda bandın içine sığar: tasarım puntosunda sığmazsa <see cref="stripMinScale"/>'e kadar küçülür (otomatik punto
+        /// değil; bkz. <c>CardStateOverlay.Fit</c>). Bugün sığmayanlar: "Dinleme · PAFTA n" (~87 mm), "Listening · SHEET n" (~92),
+        /// "Tecritte · karar bekliyor" (~103), "Sonraki vardiya görev yok" (~114), "Isolated · awaiting decision" (~119).
+        /// </summary>
+        void FitStrip(string value)
         {
-            switch (tone)
-            {
-                case StripTone.Blue: return blue;
-                case StripTone.Red: return red;
-                case StripTone.Mute: return mute;
-                default: return ink;
-            }
+            if (stripText == null) return;
+            if (!Mathf.Approximately(stripText.fontSize, stripEmMm)) stripText.fontSize = stripEmMm;
+            SetText(stripText, value);
+            float w = PreferredWidth(stripText, value);
+            // GetPreferredValues 0,01 birime yukarı yuvarlar: hedef 0,02 mm içeride (taşma testi en çok + 0,01 kabul eder)
+            if (w > stripMaxMm + 0.01f) stripText.fontSize = Mathf.Max(stripEmMm * stripMinScale, stripEmMm * (stripMaxMm - 0.02f) / w);
         }
 
         bool Matches(PersonCardData d, BoardWords w, bool english, PersonStates states) =>
@@ -197,7 +226,7 @@ namespace Corrigible.Desk
             && cachedHurt == d.Hurt && cachedStates == states
             && Same(cachedLetters, d.MasteryLetters) && Same(cachedTiers, d.MasteryTiers)
             && Same(cachedLabels, d.StatLabels) && Same(cachedValues, d.StatValues)
-            && wInjured == w.Injured && wBed == w.Bedridden && wRestricted == w.Restricted && wIsolated == w.Isolated && wLost == w.Lost;
+            && wBed == w.Bedridden && wRestricted == w.Restricted && wIsolated == w.Isolated && wLost == w.Lost && wNew == w.New;
 
         void Store(PersonCardData d, BoardWords w, bool english, PersonStates states)
         {
@@ -205,7 +234,7 @@ namespace Corrigible.Desk
             cachedHurt = d.Hurt; cachedStates = states;
             Copy(ref cachedLetters, d.MasteryLetters); Copy(ref cachedTiers, d.MasteryTiers);
             Copy(ref cachedLabels, d.StatLabels); Copy(ref cachedValues, d.StatValues);
-            wInjured = w.Injured; wBed = w.Bedridden; wRestricted = w.Restricted; wIsolated = w.Isolated; wLost = w.Lost;
+            wBed = w.Bedridden; wRestricted = w.Restricted; wIsolated = w.Isolated; wLost = w.Lost; wNew = w.New;
         }
 
         /// <summary>

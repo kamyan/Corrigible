@@ -64,8 +64,8 @@ namespace Corrigible.Game.Audio
         // Ayarlar dolabı (Docs/AYARLAR-DOLABI-VE-MENU.md): mandal ve menteşe, kapanış, sürgünün çentiği, yarasa kollu anahtarın
         // “klak”ı, kademe anahtarının “klonk”u
         CabinetOpen = 89, CabinetClose = 90, FaderDetent = 91, SwitchClack = 92, SelectorClunk = 93,
-        // Menü sahnesi: kart basma saatinin “ka-çunk”u, kapının zili, son şalter (ışıklar söner, jeneratör susar)
-        TimeClockPunch = 94, DoorBuzzer = 95, PowerDown = 96,
+        // Menü sahnesi: kart basma saatinin “ka-çunk”u, saatin zili (Rev6: giriş dizisi), ana şalter (ışıklar söner, jeneratör susar)
+        TimeClockPunch = 94, ClockBell = 95, PowerDown = 96,
         // Kartlı pano (Revizyon 3 · Aşama 3, PLAN §1.8): kart kalkışı (kâğıt hışırtısı), mıknatıs “tık”ı, geri dönüşün yumuşak
         // “tak”ı, kilitli planın “tok”u, destenin kayışı ve toplanışı (“şırp”), eşyanın kartın arkasına sıkışması (“şık”), hurda
         // kutusunun “tunk”u, asma kilidin “klak”ı, plan kapağının metal “tık”ı.

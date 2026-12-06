@@ -28,7 +28,7 @@ namespace Corrigible.Desk.Tests
                 admissionKnockMax = 100, facilityIntelCost = cost,
             });
             Assert.IsTrue(sim.EnableAutomaticProduction().Ok);
-            foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "care" || p.Job == "gather" || p.Job == "contact")).ToArray())
+            foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "contact")).ToArray())
                 Assert.IsTrue(sim.AssignResident(p.Id, "rest").Ok);
             return sim;
         }
@@ -228,7 +228,7 @@ namespace Corrigible.Desk.Tests
             int at = facts.shelter.IndexOf(row);
             Assert.IsTrue(facts.shelter.Skip(at + 1).All(r => r.job == "rest"), "GÖZETİM cep satırlarının sonunda, BOŞTA'dan önce");
             var lines = HandoverSlipFormat.Format(facts);
-            Assert.AreEqual("GÖZETİM", lines.Shelter.Single(l => l.Name == p.Name).Value);
+            Assert.AreEqual(p.Name, lines.Duties.Single(d => d.Kind == HandoverSlipLines.DutyKind.Watch).Names);
         }
     }
 }

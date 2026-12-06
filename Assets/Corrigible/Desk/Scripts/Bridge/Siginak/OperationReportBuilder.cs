@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Corrigible.Core;
 
@@ -7,10 +8,13 @@ namespace Corrigible.Desk.Bridge
     /// <summary>
     /// Operasyon raporunun içeriği (Revizyon 2 · S7c/S7d; görünüm <see cref="OperationReportView"/>). Başlık sonucu söyler
     /// (SEKTÖR GERİ ALINDI / SEKTÖR İŞGAL ALTINDA), altında tek cümle (bölgenin kalan sektörü ya da “Ekip geri döndü…”;
-    /// Teknisyen yedeksiz düştüyse ya da güven azaldıysa onun uyarısı). Başarılıda KAZANÇ gözleri (FON, MALZEME, ERZAK,
+    /// Teknisyen yedeksiz düştüyse ya da güven azaldıysa onun uyarısı). Başarılıda KAZANÇ gözleri (FON, HAMMADDE, ERZAK,
     /// KURTULAN) ve sayaçların ± fişleri; başarısızda ödül alanı yok, YZ alarmı ölçekle. SONUÇLAR: sektör, kırılan sivil
     /// sunucu, ekip (düşen, yeni yara, kırılan plaka), sivil güven, YZ alarmı ve karşı saldırı; tesiste açılan büyük sandık
     /// sektör satırından hemen sonra. Yalnız simülasyonu okur.
+    /// Rev6 Aşama 3 (OP): aynı veriden kâğıdın düzeni de kurulur (<see cref="Structure"/>): bölge · kanat başlığı ve bina · tur alt
+    /// satırı, tek damga (SEKTÖR GERİ ALINDI mavi çift / İŞGAL ALTINDA kırmızı çift), KAZANÇ · BÖLGE · YZ blokları, KİŞİLER (S16 yara
+    /// satırı simülasyondan), not ve dipnot (S17). SONUÇLAR listesi kâğıtta gösterilmez (teleks ve testler).
     /// </summary>
     public static class OperationReportBuilder
     {
@@ -41,7 +45,27 @@ namespace Corrigible.Desk.Bridge
 
         public static OperationReportData Build(Simulation sim, RaidLogEntry log)
         {
-            var S = sim.S;
+            // Bir rapor kurulumu boyunca sonuçtan önceki oyun (kayıt oynatması) bir kez kurulur: kazançlar, SONUÇLAR ve KİŞİLER paylaşır
+            try { return BuildCore(sim, log); }
+            finally { beforeSim = null; beforeLog = null; before = null; }
+        }
+
+        static Simulation beforeSim, before;
+        static RaidLogEntry beforeLog;
+
+        /// <summary>Sonuçtan önceki oyun (<see cref="RaidPaperFacts.BeforeResult"/>), kurulum boyunca önbellekte.</summary>
+        static Simulation Before(Simulation sim, RaidLogEntry log)
+        {
+            if (!ReferenceEquals(sim, beforeSim) || !ReferenceEquals(log, beforeLog))
+            {
+                beforeSim = sim; beforeLog = log;
+                before = RaidPaperFacts.BeforeResult(sim, log);
+            }
+            return before;
+        }
+
+        static OperationReportData BuildCore(Simulation sim, RaidLogEntry log)
+        {
             var sector = sim.LiberationSector(log.SectorId);
             var region = sim.LiberationRegion(log.Region);
             var reward = log.LiberationReward;
@@ -53,7 +77,9 @@ namespace Corrigible.Desk.Bridge
             var d = new OperationReportData
             {
                 Head = Loc.T("KYGA · OPERASYON RAPORU"),
-                Number = Loc.F("No. {0} · tek nüsha", Loc.F("SO-{0}/{1}", (log.Day + (sim.Board != null ? 1 : 0)).ToString("000"), Math.Max(1, S.RaidLog.IndexOf(log) + 1))),
+                // Ek 4 · E3 adım 5 (OP-S1): numara alanı vardiyanın kodu (tasarım "V.014 · 09:40"; oyunda saat yok); eski
+                // "No. SO-… · tek nüsha" satırları tabloda kalır. Kartsız eski yolda TARİH'le aynı gün kodu.
+                Number = sim.Board != null ? Loc.F("V.{0:000}", log.Day + 1) : DeskFormat.DayCode(log.Day),
                 DateLabel = Loc.T("TARİH"), Date = sim.Board != null ? Loc.F("V.{0:000}", log.Day + 1) : DeskFormat.DayCode(log.Day),
                 ResultLabel = Loc.T("SONUÇ"), ResultStamp = log.Success ? Loc.T("BAŞARILI") : Loc.T("BAŞARISIZ"),
                 TargetLabel = Loc.T("HEDEF"), Target = Loc.F("{0} · {1}", regionName, sectorName),
@@ -74,13 +100,13 @@ namespace Corrigible.Desk.Bridge
                 if (sim.Board != null)
                 {
                     d.Gains.Add(Gain(reward.Supplies, Loc.T("ERZAK")));
-                    var gains = RaidPaperFacts.MaterialGains(sim, log);
+                    var gains = RaidPaperFacts.MaterialGains(sim, log, Before(sim, log));
                     for (int i = 0; i < gains.Length; i++)
                         d.Gains.Add(Gain(gains[i], DeskText.Upper(PlanningBoardData.MaterialName(PlanningBoardData.MaterialKinds[i]))));
                 }
                 else
                 {
-                    d.Gains.Add(Gain(reward.Materials, Loc.T("MALZEME")));
+                    d.Gains.Add(Gain(reward.Materials, Loc.T("HAMMADDE")));
                     d.Gains.Add(Gain(reward.Supplies, Loc.T("ERZAK")));
                     d.Gains.Add(Gain(reward.Residents, Loc.T("KURTULAN")));
                 }
@@ -148,6 +174,7 @@ namespace Corrigible.Desk.Bridge
             // olmayan YZ alarmı satırı düşer (alarm CRT'de ve sayaçta görünür)
             if (d.Results.Count > OperationReportData.MaxResults && server != null && log.Collateral <= 0) d.Results.Remove(civilians);
             if (d.Results.Count > OperationReportData.MaxResults && server != null && alarm != null && alarm.Tone != OperationTone.Alert) d.Results.Remove(alarm);
+            Structure(d, sim, log, region, regionName, reward, gear);
             return d;
         }
 
@@ -169,6 +196,7 @@ namespace Corrigible.Desk.Bridge
             var gear = GearRow(sim, reward);
             if (gear != null && d.Results.Count < OperationReportData.MaxResults) d.Results.Add(gear);
             while (d.Results.Count > OperationReportData.MaxResults) d.Results.RemoveAt(d.Results.Count - 1);
+            Structure(d, sim, log, sim.LiberationRegion(log.Region), sim.RegionName(log.Region), reward, gear);
             return d;
         }
 
@@ -176,11 +204,11 @@ namespace Corrigible.Desk.Bridge
         /// Tesis aşama 10 (K40, aşama 7'den taşındı; TESIS §7.3): CRT'nin "SONUÇ TELEKSTE" sözünün satırı, raporun kısa hâli. Başarıda
         /// "SEKTÖR GERİ ALINDI" (Done), "{bölge} · {sektör} · {n} tur · ekip {a}/{t} ayakta" (+ "· {n} düştü", "· bölge özgür");
         /// başarısızlıkta "BASKIN BAŞARISIZ" ya da geri çekilmede "GERİ ÇEKİLDİ" (Failed). Sayılar raporunkiyle aynı kaynaktan
-        /// (<see cref="RaidPaperFacts.Result"/>, <c>reward.Squad</c>). Yalnız okur.
+        /// (<see cref="RaidPaperFacts.Result"/>, <c>reward.Squad</c>). Tür etiketi her satırda RAPOR (Rev6 S27). Yalnız okur.
         /// </summary>
-        public static (string Status, string Message, TelexKind Kind) Telex(Simulation sim, RaidLogEntry log)
+        public static (string Status, string Message, TelexKind Kind, TelexTag Tag) Telex(Simulation sim, RaidLogEntry log)
         {
-            if (sim == null || log == null) return (null, null, TelexKind.Info);
+            if (sim == null || log == null) return (null, null, TelexKind.Info, TelexTag.None);
             var sector = sim.LiberationSector(log.SectorId);
             var reward = log.LiberationReward;
             var result = RaidPaperFacts.Result(sim, log);
@@ -194,9 +222,9 @@ namespace Corrigible.Desk.Bridge
             int fallen = total - standing;
             if (fallen > 0) message = Loc.F("{0} · {1} düştü", message, fallen);
             if (log.Success && sim.LiberationRegion(log.Region)?.Completed == true) message = Loc.F("{0} · bölge özgür", message);
-            if (log.Success && sim.LiberationRegion(log.Region)?.Completed == true && MarsText.SealBroken(sim)) return (Loc.T("MÜHÜR KIRILDI"), message, TelexKind.Done);
-            if (log.Success) return (Loc.T("SEKTÖR GERİ ALINDI"), message, TelexKind.Done);
-            return (result != null && result.Retreat ? Loc.T("GERİ ÇEKİLDİ") : Loc.T("BASKIN BAŞARISIZ"), message, TelexKind.Failed);
+            if (log.Success && sim.LiberationRegion(log.Region)?.Completed == true && MarsText.SealBroken(sim)) return (Loc.T("MÜHÜR KIRILDI"), message, TelexKind.Done, TelexTag.Rapor);
+            if (log.Success) return (Loc.T("SEKTÖR GERİ ALINDI"), message, TelexKind.Done, TelexTag.Rapor);
+            return (result != null && result.Retreat ? Loc.T("GERİ ÇEKİLDİ") : Loc.T("BASKIN BAŞARISIZ"), message, TelexKind.Failed, TelexTag.Rapor);
         }
 
         /// <summary>
@@ -259,19 +287,17 @@ namespace Corrigible.Desk.Bridge
             if (reward == null || reward.Squad.Count == 0) return;
             if (sim.Board != null)
             {
-                var before = RaidPaperFacts.BeforeResult(sim, log);
+                var before = Before(sim, log);
                 // Tesis aşama 12 (Katar): kenardan düşenin yatışı Core'un sonuçta yazdığı değerdir: ReturnPlanningSquad'ın kuralı
                 // max(1, facilityFallInjuryTurns), denge kayıtla geldiği için sonradan değişmez (FallShifts; kişinin bugünkü Down'ı her
                 // vardiya azalır, okunmaz). Beceri indirimi bu dala uygulanmaz. Aşama 12 kapanışı: kayıttan ikinci yeniden oynatma kalktı
                 foreach (var o in reward.Squad)
                 {
                     var p = before?.Board?.Person(o.PersonId) ?? sim.Board.Person(o.PersonId);
-                    string state = o.Turned ? (o.Subdued ? Loc.T("Sızmacı yakalandı · tecrit") : Loc.T("Sızmacı tesiste kaldı")) : o.Dead ? Loc.T("KALICI KAYIP") : o.Overboard
-                        ? FacilityConditionText.ReportOverboard(FacilityConditionText.FallShifts(sim.B))
-                        : o.Down
-                        ? Loc.F("kurtarıldı · {0} vardiya yatış", Math.Max(1, sim.B.boardInjuryTurns - (p != null && sim.BoardSkillTier(p, o.Type) >= sim.B.boardFieldSkillRecoveryTier ? sim.B.boardFieldSkillRecoveryBonus : 0)))
-                        : o.HpAfter < o.HpBefore ? Loc.F("döndü · CAN {0}/{1} · yeni yara", o.HpAfter, p?.MaxHp ?? o.HpBefore)
-                        : Loc.T("döndü");
+                    // Sızmacı sonucu ölümden önce sınanır (FieldFate Turned'ı da içerir; metinler Rev6 KİŞİLER ile ortak)
+                    string state = o.Turned ? FieldFate(sim, o, p) : o.Dead ? Loc.T("KALICI KAYIP")
+                        : FieldFate(sim, o, p)
+                        ?? (o.HpAfter < o.HpBefore ? Loc.F("döndü · CAN {0}/{1} · yeni yara", o.HpAfter, p?.MaxHp ?? o.HpBefore) : Loc.T("döndü"));
                     if (!o.Dead && !o.Down && (!FacilityDefenseText.IsDefense(log) || log.Success)) state = Loc.F("{0} · +{1} deneyim", state, Math.Max(0, Math.Min(Math.Max(0, sim.B.boardExpertAt) - (p?.Skill(o.Type) ?? 0), Math.Max(0, sim.B.boardWorkGain))));
                     if (o.PlateBroken) state = Loc.F("{0} · zırh kırıldı", state);
                     if (o.NewTitles != FacilityTitle.None)
@@ -332,6 +358,200 @@ namespace Corrigible.Desk.Bridge
                 Value = Loc.F("{0} · {1}/{2}", DeskFormat.Signed(reward.Trust, 0), sim.S.Trust, sim.TrustMax),
                 Tone = reward.Trust > 0 ? OperationTone.Good : OperationTone.Plain,
             });
+        }
+
+        /// <summary>Düşen, kenardan düşen ve sızmacı sonuçları (SONUÇLAR ve KİŞİLER ortak; metinleri aynı); değilse null.</summary>
+        static string FieldFate(Simulation sim, SquadOutcome o, ResidentState was) =>
+            o.Turned ? (o.Subdued ? Loc.T("Sızmacı yakalandı · tecrit") : Loc.T("Sızmacı tesiste kaldı"))
+            : o.Overboard ? FacilityConditionText.ReportOverboard(FacilityConditionText.FallShifts(sim.B))
+            : o.Down ? Loc.F("kurtarıldı · {0} vardiya yatış", Math.Max(1, sim.B.boardInjuryTurns - (was != null && sim.BoardSkillTier(was, o.Type) >= sim.B.boardFieldSkillRecoveryTier ? sim.B.boardFieldSkillRecoveryBonus : 0)))
+            : null;
+
+        /// <summary>
+        /// Rev6 OP: kâğıdın düzeni (bölge · kanat başlığı, bina · tur alt satırı, tek damga, KAZANÇ · BÖLGE · YZ, KİŞİLER, not, dipnot).
+        /// Eski alanları değiştirmez; yalnız okur.
+        /// </summary>
+        static void Structure(OperationReportData d, Simulation sim, RaidLogEntry log, LiberationRegionState region, string regionName,
+            LiberationRaidReward reward, OperationRow gear)
+        {
+            var sector = sim.LiberationSector(log.SectorId);
+            string upper = DeskText.Upper(regionName);
+            d.Region = sector != null ? Loc.F("{0} · {1}", upper, (sector.Index + 1).ToString("00")) : upper;
+            // Bina adı bölge tanımından (Mars dahil); yoksa yalnız süre
+            string building = GameData.Find(log.Region)?.Building;
+            d.Subtitle = string.IsNullOrEmpty(building) ? d.Duration : Loc.F("{0} · {1}", building, d.Duration);
+            // Tek damga: başlığın metni (savunmada KANAT TUTULDU / KANAT DÜŞTÜ)
+            d.Stamp = d.Title;
+            d.StampKey = log.Success ? "stamp.sectorRetaken" : "stamp.lost";
+            d.Blocks.Clear();
+            d.Blocks.Add(GainsBlock(d, sim, log, reward));
+            d.Blocks.Add(RegionBlock(sim, log, region, upper, reward));
+            d.Blocks.Add(AiBlock(sim, log, reward));
+            d.PeopleTitle = Loc.T("KİŞİLER");
+            d.LostLabel = Loc.T("KAYBEDİLDİ");
+            People(d, sim, reward, log);
+            d.Note = Note(sim, log, region, regionName, reward, out d.NoteTone);
+            d.Footnote = Footnote(sim, reward, gear);
+        }
+
+        /// <summary>Parçaları " · " ile birleştirir (her adım <c>Loc.F("{0} · {1}")</c>; BoardPreviewText.Join gibi); boşsa null.</summary>
+        static string JoinDot(IEnumerable<string> parts)
+        {
+            string t = null;
+            foreach (var p in parts)
+                if (!string.IsNullOrEmpty(p)) t = t == null ? p : Loc.F("{0} · {1}", t, p);
+            return t;
+        }
+
+        /// <summary>KAZANÇ: sıfır olmayan kazançlar tek satırda ("FON +12 · ERZAK +3 …"), büyük sandık ayrı satır; başarısızda "—".</summary>
+        static OperationBlock GainsBlock(OperationReportData d, Simulation sim, RaidLogEntry log, LiberationRaidReward reward)
+        {
+            var b = new OperationBlock { Title = d.GainsTitle };
+            string gains = JoinDot(d.Gains.Where(g => !g.Zero).Select(g => Loc.F("{0} {1}", g.Label, g.Value)));
+            b.Lines.Add(new OperationLine { Text = gains ?? "—", Tone = gains == null ? OperationTone.Neutral : OperationTone.Plain });
+            if (log.Success && reward?.BigCrate == true && !d.Defense)
+                b.Lines.Add(new OperationLine
+                {
+                    Text = Loc.F("{0}: {1}", Loc.T("Büyük sandık"), Loc.F("+{0} metal · +{1} devre", sim.B.facilityBigCrateMetal, sim.B.facilityBigCrateCircuits)),
+                    Tone = OperationTone.Good,
+                });
+            return b;
+        }
+
+        /// <summary>
+        /// BÖLGE: "{BÖLGE} %67 · kanat 03 hazır" (ya da "· bölge özgür"), ÖZGÜR BÖLGE n/12; savunmada terk edilen oda, karşı saldırı ya
+        /// da kuşatma, sunucu ödülü. En çok dört satır: ek satır iki olunca ÖZGÜR BÖLGE satırı düşer (sayaç plakasında da okunur).
+        /// </summary>
+        static OperationBlock RegionBlock(Simulation sim, RaidLogEntry log, LiberationRegionState region, string upper, LiberationRaidReward reward)
+        {
+            var b = new OperationBlock { Title = Loc.T("BÖLGE") };
+            if (region != null)
+            {
+                double pct = region.Sectors.Count == 0 ? 0 : 100.0 * region.CapturedCount / region.Sectors.Count;
+                string head = Loc.F("{0} {1}", upper, DeskFormat.Percent(pct, Places(pct)));
+                var next = log.Success && !region.Completed ? sim.NextLiberationSector(log.Region) : null;
+                string text = region.Completed ? Loc.F("{0} · bölge özgür", head)
+                    : next != null ? Loc.F("{0} · {1}", head, Loc.F("kanat {0} hazır", (next.Index + 1).ToString("00"))) : head;
+                b.Lines.Add(new OperationLine { Text = text, Tone = region.Completed ? OperationTone.Retaken : OperationTone.Plain });
+            }
+            var extras = new List<OperationLine>();
+            void Extra(OperationRow r) { if (r != null) extras.Add(new OperationLine { Text = Loc.F("{0}: {1}", r.Label, r.Value), Tone = r.Tone }); }
+            bool defense = FacilityDefenseText.IsDefense(log);
+            if (defense) Extra(FacilityDefenseText.AbandonRow(sim, reward));
+            if (reward?.Counterattack != null)
+                Extra(new OperationRow { Label = Loc.T("YZ karşı saldırısı"), Value = SectorLabel(sim, reward.Counterattack), Tone = OperationTone.Alert });
+            else Extra(FacilityDefenseText.SiegeRow(sim, reward));
+            if (!defense) Extra(FacilityRewardText.ReportRow(sim, log));
+            if (extras.Count < 2)
+            {
+                var lib = sim.S.Liberation;
+                int free = lib?.Regions.Count(r => r.Completed) ?? 0, total = lib?.Regions.Count ?? 0;
+                if (total > 0) b.Lines.Add(new OperationLine { Text = Loc.F("{0} {1}", Loc.T("ÖZGÜR BÖLGE"), Loc.F("{0}/{1}", free, total)), Tone = OperationTone.Plain });
+            }
+            b.Lines.AddRange(extras);
+            if (b.Lines.Count == 0) b.Lines.Add(new OperationLine { Text = "—", Tone = OperationTone.Neutral });
+            return b;
+        }
+
+        /// <summary>YZ: alarm önce → sonra (karşı saldırı ya da kuşatmada EŞİK AŞILDI) ve kırılan sivil sunucu · güven.</summary>
+        static OperationBlock AiBlock(Simulation sim, RaidLogEntry log, LiberationRaidReward reward)
+        {
+            var b = new OperationBlock { Title = Loc.T("YZ") };
+            if (reward == null) { b.Lines.Add(new OperationLine { Text = "—", Tone = OperationTone.Neutral }); return b; }
+            if (reward.Counterattack != null || !string.IsNullOrEmpty(reward.Siege))
+                b.Lines.Add(new OperationLine { Text = Loc.F("{0} · {1}", Loc.T("YZ ALARMI"), Loc.T("EŞİK AŞILDI")), Tone = OperationTone.Alert });
+            else
+            {
+                // AlarmRow ile aynı kaynak (rapor yalnız son baskın için kurulur: bugünkü değer)
+                double after = sim.S.Alarm, before = after - reward.Alarm;
+                b.Lines.Add(new OperationLine
+                {
+                    Text = Loc.F("YZ ALARMI {0} → {1}", N(before, Places(before)), N(after, Places(after))),
+                    Tone = Math.Abs(reward.Alarm) < 0.05 ? OperationTone.Neutral : OperationTone.Plain,
+                });
+            }
+            string trust = reward.Trust == 0 ? Loc.T("GÜVEN aynı")
+                : Loc.F("GÜVEN {0} · {1}/{2}", DeskFormat.Signed(reward.Trust, 0), sim.S.Trust, sim.TrustMax);
+            b.Lines.Add(new OperationLine { Text = Loc.F("{0} · {1}", Loc.F("kırılan sivil: {0}", N(log.Collateral, 0)), trust), Tone = OperationTone.Plain });
+            return b;
+        }
+
+        /// <summary>Rol yuvarlağının rengi (ekip figürünün rol renkleri).</summary>
+        static string RoleColor(string type) => type switch
+        {
+            "tek" => "team.technician",
+            "emp" => "team.empSpecialist",
+            "ana" => "team.analyst",
+            _ => "ink2",
+        };
+
+        /// <summary>S16: yara alt satırı simülasyondan (BoardPreviewText.CloseHeal): "CAN 3/4 · kapanışta +1"; yarım tayında "+0 · yarım tayın".</summary>
+        public static string InjuryLine(int hp, int max, int heal, bool half) => half && heal <= 0
+            ? Loc.F("CAN {0}/{1} · kapanışta +0 · yarım tayın", hp, max)
+            : Loc.F("CAN {0}/{1} · kapanışta +{2}", hp, max, Math.Max(0, heal));
+
+        /// <summary>
+        /// KİŞİLER (yalnız kartlı oyun; eski yolda boş): rol, ad, sonuç (kayıpta boş, KAYBEDİLDİ damgası), yara satırı, deneyim (kazanç
+        /// SONUÇLAR'daki "+n deneyim" formülüyle aynı; kademe ve puan bugünkü kişiden), yeni unvan.
+        /// </summary>
+        static void People(OperationReportData d, Simulation sim, LiberationRaidReward reward, RaidLogEntry log)
+        {
+            d.People.Clear();
+            if (reward == null || sim.Board == null) return;
+            var before = Before(sim, log);
+            bool xpAllowed = !FacilityDefenseText.IsDefense(log) || log.Success;
+            foreach (var o in reward.Squad.Take(OperationReportData.MaxPeople))
+            {
+                var was = before?.Board?.Person(o.PersonId) ?? sim.Board.Person(o.PersonId);
+                var now = sim.Board.Person(o.PersonId);
+                var type = Baskin.UnitTypes[o.Type];
+                var p = new OperationPerson
+                {
+                    PersonId = o.PersonId, Role = type.Short, RoleColorKey = RoleColor(o.Type),
+                    Name = string.IsNullOrEmpty(o.PersonName) ? type.Name : o.PersonName, Lost = o.Dead,
+                };
+                p.Outcome = o.Dead ? string.Empty
+                    : FieldFate(sim, o, was) ?? (o.HpAfter < o.HpBefore ? Loc.F("{0} · {1}", Loc.T("döndü"), Loc.T("yaralı")) : Loc.T("döndü"));
+                if (o.PlateBroken && !o.Dead) p.Outcome = Loc.F("{0} · zırh kırıldı", p.Outcome);
+                p.OutcomeTone = o.Down || o.Overboard || (o.Turned && !o.Subdued) ? OperationTone.Alert : OperationTone.Plain;
+                if (!o.Dead && now != null && now.Alive && now.Hp < now.MaxHp)
+                    p.Injury = InjuryLine(now.Hp, now.MaxHp, BoardPreviewText.CloseHeal(sim, now, now.Job), sim.HalfRationActive);
+                if (!o.Dead && !o.Down && xpAllowed && now != null)
+                {
+                    int gain = Math.Max(0, Math.Min(Math.Max(0, sim.B.boardExpertAt) - (was?.Skill(o.Type) ?? 0), Math.Max(0, sim.B.boardWorkGain)));
+                    int tier = sim.BoardSkillTier(now, o.Type), xp = now.Skill(o.Type);
+                    int next = tier == 0 ? sim.B.boardTrainedAt : tier == 1 ? sim.B.boardExperiencedAt : tier == 2 ? sim.B.boardExpertAt : -1;
+                    p.Xp = next > 0 ? Loc.F("{0} +{1} · kademe {2} ({3}/{4})", type.Short, gain, tier, xp, next)
+                                    : Loc.F("{0} +{1} · kademe {2}", type.Short, gain, tier);
+                }
+                if (o.NewTitles != FacilityTitle.None)
+                    p.Title = Loc.F("yeni unvan: {0}", string.Join(" / ", FacilityTitles.Order.Where(t => FacilityTitles.Has(o.NewTitles, t)).Select(FacilityTitles.Name)));
+                d.People.Add(p);
+            }
+        }
+
+        /// <summary>Not: uyarı (kırmızı), savunma, başarısız dönüş, Mars, mühür, bölge özgür; olağan raporda null (bölge BÖLGE bloğunda).</summary>
+        static string Note(Simulation sim, RaidLogEntry log, LiberationRegionState region, string regionName, LiberationRaidReward reward, out OperationTone tone)
+        {
+            tone = OperationTone.Plain;
+            if (Warning(sim, reward) is string w) { tone = OperationTone.Alert; return w; }
+            if (FacilityDefenseText.IsDefense(log)) return FacilityDefenseText.ReportSentence(log);
+            if (!log.Success) return Loc.T("Ekip geri döndü. Toparlandıktan sonra yeniden deneyebilirsin.");
+            if (region == null) return null;
+            if (MarsText.Is(region.Id)) return MarsText.Sentence(region);
+            if (region.Completed && MarsText.SealBroken(sim)) return Loc.F("{0} özgür. On iki bölge özgür: son şalterin mührü kırıldı.", regionName);
+            if (region.Completed) return Loc.F("{0} özgür; haritadan sınırdaki bir bölgeyi seç ve yeni cepheyi aç.", regionName);
+            return null;
+        }
+
+        /// <summary>Dipnot (S17): kayıp, deneyimin kaynağı (kartlı oyun) ve ekipman.</summary>
+        static string Footnote(Simulation sim, LiberationRaidReward reward, OperationRow gear)
+        {
+            var lost = reward?.Squad.Where(o => o.Dead).Select(o => string.IsNullOrEmpty(o.PersonName) ? Baskin.UnitTypes[o.Type].Name : o.PersonName).ToList();
+            string text = lost == null || lost.Count == 0 ? Loc.T("Kayıp yok.") : Loc.F("Kayıp: {0}.", string.Join(", ", lost));
+            if (sim.Board != null) text = Loc.F("{0} {1}", text, Loc.T("Deneyim yalnız saha rolünden, üretimden ve mutfaktan gelir."));
+            if (gear != null) text = Loc.F("{0} · {1}", text, Loc.F("{0}: {1}", gear.Label, gear.Value));
+            return text;
         }
 
         /// <summary>YZ alarmı: “değişmedi · 5/10” ya da “+1 · 6/10”; başarısızda ölçekle; karşı saldırıda EŞİK AŞILDI.</summary>

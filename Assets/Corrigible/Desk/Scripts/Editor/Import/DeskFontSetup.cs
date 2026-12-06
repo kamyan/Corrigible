@@ -27,6 +27,11 @@ namespace Corrigible.Desk.EditorTools
         sealed class Spec
         {
             public string Ttf, Name, Ext = ".ttf"; public int Weight, Atlas = 1024; public bool Symbol;
+            /// <summary>
+            /// Fontta kerning çifti yok (eşaralıklı). Var olan statik asset'in kerning'i boş diye her tam kurulumda atlas
+            /// baştan çizilmesin; yalnız <c>refillExisting</c> ile yeniden doldurulur.
+            /// </summary>
+            public bool NoKern;
             public Spec(string ttf, string name, int weight) { Ttf = ttf; Name = name; Weight = weight; }
             public string File => FontsDir + "/" + Ttf + Ext;
         }
@@ -40,12 +45,23 @@ namespace Corrigible.Desk.EditorTools
             new Spec("Kalam-Regular", "Kalam-Regular", 400), new Spec("Kalam-Bold", "Kalam-Bold", 700),
             // Revizyon 3: şablon yazılar (pano başlığı, HURDA, duvar şablonu); OFL, statik ExtraBold (xotypeco/big_shoulders)
             new Spec("BigShouldersStencilDisplay-ExtraBold", "BSS-ExtraBold", 800) { Ext = ".otf" },
+            // Rev6 (S10): baskın etiketleri ve şart çipleri; OFL 1.1 (IBM, RFN "Plex"), eşaralıklı → kerning yok.
+            // Kullanım Aşama 5'te; burada yalnız asset'ler kurulur.
+            new Spec("IBMPlexMono-Regular", PlexMonoRegular, 400) { NoKern = true },
+            new Spec("IBMPlexMono-Bold", PlexMonoBold, 700) { NoKern = true },
             new Spec("DejaVuSans", "DejaVuSans", 400) { Atlas = 512, Symbol = true },
             new Spec("DejaVuSans-Bold", "DejaVuSans-Bold", 700) { Atlas = 512, Symbol = true },
         };
 
+        /// <summary>IBM Plex Mono asset adları (Rev6 S10): "PlexMono-Regular SDF", "PlexMono-Bold SDF" ve "… Dyn SDF".</summary>
+        public const string PlexMonoRegular = "PlexMono-Regular", PlexMonoBold = "PlexMono-Bold";
+
+        /// <summary>Kurulan fontların özeti (testler ve araçlar için; tablo yalnız <see cref="Specs"/>'te düzenlenir).</summary>
+        public static IReadOnlyList<(string Ttf, string Name, int Weight, bool Symbol, bool NoKern)> SpecTable =>
+            Specs.Select(s => (s.Ttf + s.Ext, s.Name, s.Weight, s.Symbol, s.NoKern)).ToList();
+
         public static string AssetPath(string name) => AssetDir + "/" + name + " SDF.asset";
-        static string DynPath(string name) => AssetDir + "/" + name + " Dyn SDF.asset";
+        public static string DynPath(string name) => AssetDir + "/" + name + " Dyn SDF.asset";
 
         static bool refill;
 
@@ -92,6 +108,7 @@ namespace Corrigible.Desk.EditorTools
             Weights(assets, new[] { ("CP-Regular", 4), ("CP-Bold", 7) });
             Weights(assets, new[] { ("LF-Regular", 4), ("LF-Medium", 5), ("LF-SemiBold", 6), ("LF-Bold", 7), ("LF-ExtraBold", 8) });
             Weights(assets, new[] { ("Kalam-Regular", 4), ("Kalam-Bold", 7) });
+            Weights(assets, PlexWeights);
             Weights(assets, new[] { ("DejaVuSans", 4), ("DejaVuSans-Bold", 7) });
 
             StyleSheet();
@@ -101,7 +118,7 @@ namespace Corrigible.Desk.EditorTools
 
         /// <summary>
         /// Tek bir fontun statik ve dinamik asset'ini kurar; öteki fontlara dokunmaz (tam <see cref="Build(bool)"/> kerning'i
-        /// olmayan statik asset'leri her seferinde yeniden doldurur). Ana fontta glifi olmayan karakterler DejaVu yedeğine gider.
+        /// olmayan statik asset'leri, <see cref="Spec.NoKern"/> değilse, her seferinde yeniden doldurur). Ana fontta glifi olmayan karakterler DejaVu yedeğine gider.
         /// </summary>
         public static string BuildOne(string name)
         {
@@ -126,6 +143,31 @@ namespace Corrigible.Desk.EditorTools
 
         [MenuItem("Corrigible/Desk UI/Şablon fontunu kur (Big Shoulders Stencil)")]
         static void BuildStencil() => Debug.Log("[Desk] " + BuildOne("BSS-ExtraBold"));
+
+        static readonly (string, int)[] PlexWeights = { (PlexMonoRegular, 4), (PlexMonoBold, 7) };
+
+        /// <summary>
+        /// Rev6 (S10): IBM Plex Mono 400/700'ün statik ve dinamik asset'lerini kurar, ağırlık tablosunu bağlar
+        /// (<c>&lt;b&gt;</c> → Bold asset). Öbür fontlara dokunmaz; DejaVu asset'leri önceden kurulmuş olmalı.
+        /// Yeniden çalıştırmak atlası baştan çizmez (<see cref="Spec.NoKern"/>).
+        /// </summary>
+        [MenuItem("Corrigible/Rev6/Baskın etiket fontunu kur (IBM Plex Mono)")]
+        public static string BuildPlexMono()
+        {
+            var log = new StringBuilder();
+            foreach (var name in new[] { PlexMonoRegular, PlexMonoBold }) log.AppendLine(name + ": " + BuildOne(name));
+            var assets = new Dictionary<string, TMP_FontAsset>();
+            foreach (var name in new[] { PlexMonoRegular, PlexMonoBold })
+            {
+                var fa = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(AssetPath(name));
+                if (fa == null) { log.AppendLine(name + ": asset kurulamadı, ağırlık tablosu bağlanmadı"); Debug.LogWarning("[Desk] " + log); return log.ToString(); }
+                assets[name] = fa;
+            }
+            Weights(assets, PlexWeights);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Desk] IBM Plex Mono hazır.\n" + log);
+            return log.ToString();
+        }
 
         /// <summary>
         /// F7 düzeltmesi: mevcut statik asset'lere eksik boşluk karakterini ekler (atlas yeniden çizilmez; boşluğun bitmap'i yok)
@@ -205,7 +247,7 @@ namespace Corrigible.Desk.EditorTools
             if (existing != null)
             {
                 // Yerinde yeniden doldur (GUID ve referanslar korunur); kerning çiftleri de alınır
-                if (refill || existing.fontFeatureTable.glyphPairAdjustmentRecords.Count == 0)
+                if (refill || (!s.NoKern && existing.fontFeatureTable.glyphPairAdjustmentRecords.Count == 0))
                 {
                     existing.atlasPopulationMode = AtlasPopulationMode.Dynamic;
                     existing.ClearFontAssetData();

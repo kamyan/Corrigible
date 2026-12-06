@@ -14,7 +14,9 @@ namespace Corrigible.Desk.Bridge
     /// (Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md §A; <see cref="SiginakPassDrawer"/>): kapanışta açılan olayın tutanağı dosyalama karanlığı
     /// bittikten sonra çekmecenin tablasına konur, kapı bir kez vurur (<see cref="SiginakAdmission.KnockDelivery"/>), teleks OLAY satırını
     /// basar; çekmecenin lambası, kapı lambası ve KAPI tuşu belgeyi gösterir. Oyuncu çekmeceyi açar, tabladaki kâğıda tık onu ele getirir
-    /// (yeni kamera pozu yok: el pozu o anki kameradan). Okunup bırakılan (Esc, sağ tık) kâğıt tablaya döner. Elde satıra tık ya da 1–3 satırı işaretler (sunum durumu, <see cref="ShelterEventUi"/>;
+    /// (Rev6 3.18: el pozu K8D'de, <see cref="SiginakPose.DocRead"/>; kamera çekmeceye bakar, kâğıt ekranın solunda, açık tabla sağda;
+    /// <see cref="DocReadFocus"/>; çekmecesiz sahnede ve EVRAK tepsisinden alınınca el pozu o anki kameradan). Okunup bırakılan (Esc, sağ
+    /// tık) kâğıt tablaya döner ve kamera geldiği poza (K8) döner. Elde satıra tık ya da 1–3 satırı işaretler (sunum durumu, <see cref="ShelterEventUi"/>;
     /// kayda girmez), KARAR kutusuna tık ya da Enter kararı verir: önce Core'un denetimi (<c>ShelterEventDecisionCheck</c>), sonra
     /// tek komut <c>GameController.ExecuteBoardCommand(s =&gt; s.DecideShelterEvent(id))</c>. Kapalı satır ve seçimsiz karar komutsuz
     /// bir ret sesidir, gerekçe kâğıdın not satırına yazılır. Başarıda kâğıda "KARARA BAĞLANDI" izi basılır, teleks KARAR satırı
@@ -63,6 +65,8 @@ namespace Corrigible.Desk.Bridge
 
         readonly ShelterEventUi ui = new ShelterEventUi();
         readonly List<TelexEntry> pendingTelex = new List<TelexEntry>();
+        /// <summary>Rev6 K8D: kâğıt eldeyken kamera okuma pozunda (kapıdan alınmışsa).</summary>
+        readonly DocReadFocus docRead = new DocReadFocus();
         GameRecord uiOf;
         ShelterEventPaperData last;
         /// <summary>Sunulmuş (ya da yüklemede var sayılan) açık olayın anahtarı; null = olay yok.</summary>
@@ -132,6 +136,7 @@ namespace Corrigible.Desk.Bridge
                 view.Sound -= Play;
             }
             right.Reset();
+            docRead.Leave(rig, view, true);
             if (suspendedByMe && rig != null) rig.InputSuspended = false;
             suspendedByMe = false;
             ClearTrayOverride();
@@ -152,6 +157,7 @@ namespace Corrigible.Desk.Bridge
         public void Restore()
         {
             var sim = Sim;
+            docRead.Leave(rig, view, true);
             stampTimer = -1f;
             arrivalPending = false;
             archiveNext = false;
@@ -247,7 +253,7 @@ namespace Corrigible.Desk.Bridge
         void Post(TelexEntry t)
         {
             int shift = surface != null ? surface.Shift : (Sim?.S.Day ?? 0) + 1;
-            if (telex != null) telex.Post(shift, t.Status, t.Message, t.Kind);
+            if (telex != null) telex.Post(shift, t.Status, t.Message, t.Kind, tag: t.Tag, ai: t.Ai);
             TelexLine?.Invoke(t.Status, t.Message);
         }
 
@@ -277,6 +283,8 @@ namespace Corrigible.Desk.Bridge
             if (view == null || last == null || !Open || stampTimer >= 0f) return false;
             if (view.View == null && rig != null) view.View = rig.View;
             if (!view.ToHand()) return false;
+            // Rev6 K8D: kapıdan (K8 ailesinden) alınan kâğıt okuma pozunda, ekranın solunda okunur
+            docRead.Enter(rig, view);
             archiveNext = false;
             // Önceki elde kalmanın reddi (eski dilde ya da bayat) yeni bakışa taşınmaz
             if (ui.LastDenied != null) { ui.LastDenied = null; Render(); }
@@ -393,6 +401,8 @@ namespace Corrigible.Desk.Bridge
                 }
             }
             ReadHandInput();
+            // Kâğıt elden çıktıysa (bırakma, dosyalama, gizlenme) kamera K8D'den geldiği poza döner
+            docRead.Sync(rig, view);
             SyncSuspend();
         }
 

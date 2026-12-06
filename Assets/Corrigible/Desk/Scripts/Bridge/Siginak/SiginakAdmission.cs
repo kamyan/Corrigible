@@ -25,6 +25,12 @@ namespace Corrigible.Desk.Bridge
     /// inceleme araçları (büyüteç, interkom, buğu camı, talep defteri), belgesi, talimat şeridi ve bulgu fişleri aşama 7'de söküldü.
     /// </para>
     /// <para>
+    /// Rev6 S28 (K8A-oku): K8A'da aday kartına tık kamerayı oynatmaz; kart SiginakHud'daki ekran kartında açılır
+    /// (<see cref="CandidateReadCardView"/>, <see cref="OpenReadCard"/>). Ekran kartının KABUL ve GERİ ÇEVİR düğmeleri aynı
+    /// <see cref="PressStamp(StampChoice, string)"/> yolunu çağırır (yeni komut yok). Grup fişi K8R'de okunur (değişmez). Ekran kartı Esc,
+    /// sağ tık, MASA ya da poz değişimiyle kapanır.
+    /// </para>
+    /// <para>
     /// Esc'in tek girişi <c>LiberationDeskView.Escape</c> → <see cref="HandleEscape"/>; sürüklemesiz sağ tık <c>SiginakDesk.Back</c> →
     /// <see cref="HandleBack"/>. Bir dizi oynarken masa kilitlidir (<see cref="Busy"/>): o sırada Esc ve sağ tıkı bu bileşen kendisi
     /// okur ve diziyi sona atlatır.
@@ -56,6 +62,9 @@ namespace Corrigible.Desk.Bridge
         [SerializeField] Transform readAnchor;
         [Tooltip("K8 kadrajının altındaki masa kenarı (\"MASA · masaya dön\"); isteğe bağlı. Sahnede bilinçli olarak boş: K8 kadrajında görünmüyor (Aşama 6).")]
         [SerializeField] DeskTarget deskEdge;
+        [Header("K8A-oku (Rev6 S28)")]
+        [Tooltip("Aday kartının ekran kartı (SiginakHud/Aday okuma kartı). Boşsa okuma durumu yine tutulur (testler).")]
+        [SerializeField] CandidateReadCardView readCard;
 
         enum Sequence { None, Admit, Out }
 
@@ -69,6 +78,8 @@ namespace Corrigible.Desk.Bridge
         bool commanding, lockedByMe;
         int escapeFrame = -10;
         RightButtonGesture right;
+        /// <summary>Ekran kartında okunan adayın kimliği (sunum durumu; kayda girmez); null = kart kapalı.</summary>
+        string readId;
 
         Sequence sequence;
         StampChoice sequenceChoice;
@@ -91,15 +102,20 @@ namespace Corrigible.Desk.Bridge
         public AdmissionSnapshot Last => last;
         public SiginakDoor DoorController => doorController;
         public PlanningBoardPresenter PlanningBoard => planningBoard;
+        /// <summary>Rev6 S28: aday kartı ekran kartında açık.</summary>
+        public bool ReadingCard => readId != null;
+        /// <summary>Ekran kartında okunan adayın kimliği; kart kapalıysa null.</summary>
+        public string ReadingCandidateId => readId;
+        public CandidateReadCardView ReadCard => readCard;
 
         /// <summary>Kapanış teleksine satır (başlık, gövde): "KAPI" + grubun gelişi ya da gidişi.</summary>
         public event Action<string, string> TelexLine;
         /// <summary>Çalınan her ses olayı (testler; ses <see cref="Sfx"/> ile ayrıca çalar).</summary>
         public event Action<AdmissionSound> Sounded;
 
-        /// <summary>K8 ailesi: kapı (K8), tezgâh (K8A), okuma (K8R).</summary>
+        /// <summary>K8 ailesi: kapı (K8), tezgâh (K8A), okuma (K8R) ve kapıdan gelen belgenin okuması (K8D, Rev6 3.18).</summary>
         public static bool InFamily(SiginakPose pose) => pose == SiginakPose.Door || pose == SiginakPose.Admission ||
-            pose == SiginakPose.AdmissionRead;
+            pose == SiginakPose.AdmissionRead || pose == SiginakPose.DocRead;
 
         // ------------------------------------------------------------------ yaşam döngüsü
 
@@ -118,6 +134,7 @@ namespace Corrigible.Desk.Bridge
                 if (station.Tag == null && hoverTag != null) station.Tag = hoverTag;
             }
             foreach (var s in stamps) if (s != null) { s.Pressed += StampPressed; s.Sound += Play; }
+            if (readCard != null) { readCard.StampClicked += OnReadStamp; readCard.Dismissed += DismissReadCard; }
             ShareHoverTag();
             if (deskEdge != null) { deskEdge.Clicked += ClickDeskKey; deskEdge.BlockedOverride = DeskEdgeBlocked; }
             Restore();
@@ -137,7 +154,9 @@ namespace Corrigible.Desk.Bridge
                 station.Sound -= Play;
             }
             foreach (var s in stamps) if (s != null) { s.Pressed -= StampPressed; s.Sound -= Play; }
+            if (readCard != null) { readCard.StampClicked -= OnReadStamp; readCard.Dismissed -= DismissReadCard; }
             if (deskEdge != null) { deskEdge.Clicked -= ClickDeskKey; deskEdge.BlockedOverride = null; }
+            CloseReadCard(false);
             EndSequence(false);
             right.Reset();
         }
@@ -163,7 +182,8 @@ namespace Corrigible.Desk.Bridge
             if (station != null)
             {
                 station.SetReading(rig != null && rig.Current == SiginakPose.AdmissionRead);
-                station.SetInteractive(on);
+                // Ekran kartı açıkken dünyaya tık gitmez (karartmanın altındaki teleks bandından da)
+                station.SetInteractive(on && !ReadingCard);
             }
         }
 
@@ -189,9 +209,11 @@ namespace Corrigible.Desk.Bridge
         /// </summary>
         void ReadSequenceInput()
         {
-            if (sequence == Sequence.None) { right.Reset(); return; }
+            // Dizi sürerken sağ tık ve Esc diziyi atlar; ekran kartı açıkken sağ tık kartı bırakır (KABUL/GERİ ÇEVİR düğmelerinin
+            // üstünde de: Button sağ tıkı yutar, kartın kökü onu görmez). Kart açıkken Esc'i HandleEscape işler.
+            if (sequence == Sequence.None && !ReadingCard) { right.Reset(); return; }
             var kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) { escapeFrame = Time.frameCount; Skip(); return; }
+            if (sequence != Sequence.None && kb != null && kb.escapeKey.wasPressedThisFrame) { escapeFrame = Time.frameCount; Skip(); return; }
             var mouse = Mouse.current;
             if (mouse == null) { right.Reset(); return; }
             var button = mouse.rightButton;
@@ -199,7 +221,7 @@ namespace Corrigible.Desk.Bridge
             if (button.wasPressedThisFrame) right.Press(position);
             if (!right.Held) return;
             if (button.isPressed) right.Move(position, mouse.delta.ReadValue(), SiginakCameraRig.RightClickSlop);
-            else if (button.wasReleasedThisFrame) { if (right.Release()) Skip(); }
+            else if (button.wasReleasedThisFrame) { if (right.Release()) { if (sequence != Sequence.None) Skip(); else DismissReadCard(); } }
             else right.Reset();
         }
 
@@ -219,6 +241,7 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Yeni oyun: sunum durumu sıfır, kapıdaki grup (varsa) duyurulmuş sayılır; vuruş yok.</summary>
         void NewGame()
         {
+            CloseReadCard(false);
             EndSequence(false);
             ResetPresentation();
             uiOf = Sim?.Record;
@@ -233,6 +256,7 @@ namespace Corrigible.Desk.Bridge
         /// </summary>
         public void Restore()
         {
+            CloseReadCard(false);
             EndSequence(false);
             ResetPresentation();
             uiOf = Sim?.Record;
@@ -305,6 +329,13 @@ namespace Corrigible.Desk.Bridge
                 s.Counter = CounterState.Down;
             last = s;
             BindAll(s, animate);
+            // Ekran kartı: okunan kart gruptan düştüyse kapanır, yoksa yeni görüntüyle (dil, yer durumu) yenilenir
+            if (readId != null)
+            {
+                int index = s.Group != null ? s.Group.Cards.FindIndex(c => c.Id == readId) : -1;
+                if (index < 0) CloseReadCard(false);
+                else if (readCard != null) readCard.Rebind(AdmissionSnapshotBuilder.ReadCard(s, index, sim.B));
+            }
         }
 
         void BindAll(AdmissionSnapshot s, bool animate)
@@ -352,6 +383,7 @@ namespace Corrigible.Desk.Bridge
         /// <summary>K8 ailesinden masaya (K1) döner (MASA tuşu, masa kenarı, K8'de Esc / sağ tık).</summary>
         public void Leave()
         {
+            CloseReadCard(true);
             if (sequence != Sequence.None) Skip();
             ReturnStamps(false);
             if (rig != null) rig.ResetView();
@@ -365,17 +397,20 @@ namespace Corrigible.Desk.Bridge
             return Back();
         }
 
-        /// <summary>Sürüklemesiz sağ tık: bir seviye geri (damga → dizi → K8R → K8A → K8 → K1).</summary>
+        /// <summary>Sürüklemesiz sağ tık: bir seviye geri (damga → dizi → ekran kartı → K8R → K8A → K8 → K1).</summary>
         public void HandleBack() => Back();
 
         bool Back()
         {
             foreach (var s in stamps)
                 if (s != null && s.Held) { s.ReturnToRack(true); return true; }
+            if (ReadingCard) { CloseReadCard(true); return true; }
             if (sequence != Sequence.None) { Skip(); return true; }
             if (rig == null || Sim?.Board == null) return false;
             switch (rig.Current)
             {
+                // K8D: kâğıt eldeyken Esc'i belge köprüsü alır; bu yol yalnız güvenlik (kâğıtsız kalmış poz)
+                case SiginakPose.DocRead: rig.Focus(SiginakPose.Door); return true;
                 case SiginakPose.AdmissionRead: rig.Focus(SiginakPose.Admission); return true;
                 case SiginakPose.Admission: rig.Focus(SiginakPose.Door); return true;
                 case SiginakPose.Door: Leave(); return true;
@@ -385,6 +420,8 @@ namespace Corrigible.Desk.Bridge
 
         void PoseChanged(SiginakPose pose)
         {
+            // Ekran kartı yalnız K8A'da açık kalır (2/3/F/Home, MASA, kabul dizisi)
+            if (ReadingCard && pose != SiginakPose.Admission) CloseReadCard(false);
             if (!InFamily(pose))
             {
                 ReturnStamps(false);
@@ -401,30 +438,78 @@ namespace Corrigible.Desk.Bridge
 
         // ------------------------------------------------------------------ istasyon girdileri (olayların karşılığı)
 
-        /// <summary>Tezgâha tık: K8'de inik tezgâh K8A'ya götürür; K8R'de okumayı bitirir.</summary>
+        /// <summary>Tezgâha tık: K8'de inik tezgâh K8A'ya götürür; K8R'de okumayı bitirir. Ekran kartı açıkken etkisiz.</summary>
         public void ClickCounter()
         {
-            if (!Interactive) return;
+            if (!Interactive || ReadingCard) return;
             if (rig.Current == SiginakPose.AdmissionRead) { rig.Focus(SiginakPose.Admission); return; }
             if (rig.Current != SiginakPose.Admission && CounterDown) rig.Focus(SiginakPose.Admission);
         }
 
         /// <summary>
-        /// Kâğıda tık (aday kartı, grup fişi): K8A'da kâğıt K8R'de okunur (çapa kâğıda göre); K8R'de ikinci tık K8A'ya döner; K8'de tezgâha
-        /// tık gibi.
+        /// Kâğıda tık (aday kartı, grup fişi): K8A'da aday kartı ekran kartında açılır (Rev6 S28; kamera K8A'da kalır), grup fişi K8R'de
+        /// okunur (çapa kâğıda göre); K8R'de ikinci tık K8A'ya döner; K8'de tezgâha tık gibi. Ekran kartı açıkken etkisiz.
         /// </summary>
         public void ClickPaper(AdmissionPaper kind, int index)
         {
-            if (!Interactive) return;
+            if (!Interactive || ReadingCard) return;
             var pose = rig.Current;
             if (pose == SiginakPose.AdmissionRead) { rig.Focus(SiginakPose.Admission); return; }
             if (pose != SiginakPose.Admission) { if (CounterDown) rig.Focus(SiginakPose.Admission); return; }
+            if (kind == AdmissionPaper.Candidate) { OpenReadCard(index); return; }
             if (station != null && readAnchor != null)
             {
                 var read = station.ReadPose(kind, index, ReadDistance);
                 readAnchor.SetPositionAndRotation(read.position, read.rotation);
             }
             rig.Focus(SiginakPose.AdmissionRead);
+        }
+
+        /// <summary>Rev6 S28: <paramref name="index"/>. aday kartını ekran kartında açar (kamera K8A'da kalır); komut yazmaz. Açtıysa true.</summary>
+        public bool OpenReadCard(int index)
+        {
+            var cards = last?.Group?.Cards;
+            if (!Interactive || cards == null || index < 0 || index >= cards.Count) return false;
+            readId = cards[index].Id;
+            ApplyInteractive();
+            if (readCard != null) readCard.Show(AdmissionSnapshotBuilder.ReadCard(last, index, Sim.B), true);
+            Play(AdmissionSound.DocDrop);
+            return true;
+        }
+
+        void DismissReadCard() => CloseReadCard(true);
+
+        void CloseReadCard(bool animate)
+        {
+            if (readId == null) return;
+            readId = null;
+            if (readCard != null) readCard.Hide(animate);
+            ApplyInteractive();
+        }
+
+        void OnReadStamp(StampChoice choice) => ReadStamp(choice);
+
+        /// <summary>
+        /// Ekran kartının damga düğmesi: mevcut <see cref="PressStamp(StampChoice, string)"/> yolu (KABUL → okunan karta
+        /// <c>ChooseCandidate</c>, GERİ ÇEVİR → bütün gruba <c>PassCandidates</c>). Ret: Core reddeder, <c>Deny</c> sesi, kart açık kalır.
+        /// Başarıda KABUL izi kartta görünür ve kart söner (kabul dizisi basışta başlamıştır). İşlediyse true.
+        /// </summary>
+        public bool ReadStamp(StampChoice choice)
+        {
+            if (!ReadingCard) return false;
+            string id = readId;
+            var data = readCard != null ? readCard.Data : null;
+            if (!PressStamp(choice, id)) return false;
+            Play(AdmissionSound.StampPress);
+            readId = null;
+            if (readCard != null)
+            {
+                if (choice == StampChoice.Admit && data?.AdmitImpression != null && ColorUtility.TryParseHtmlString(data.AdmitImpressionColor, out var colour))
+                    readCard.PlayImpression(data.AdmitImpression, colour);
+                else readCard.Hide(true);
+            }
+            ApplyInteractive();
+            return true;
         }
 
         /// <summary>MASA tuşu ve masa kenarı: doğrudan K1.</summary>
@@ -439,11 +524,12 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Grup fişindeki bir satıra tık (dolu sığınak): kişi yollanacak olarak işaretlenir; aynı kişiye ikinci tık işareti kaldırır.
-        /// Yalnız sunum durumu (<see cref="AdmissionUi.ReplaceId"/>): komut yazmaz. Kişi KABUL basışında aynı komutla yollanır.
+        /// Yalnız sunum durumu (<see cref="AdmissionUi.ReplaceId"/>): komut yazmaz. Kişi KABUL basışında aynı komutla yollanır. Ekran
+        /// kartı açıkken etkisiz (fiş karartmanın altında; önce kart bırakılır).
         /// </summary>
         public void ClickReplace(string personId)
         {
-            if (!Interactive || string.IsNullOrEmpty(personId)) return;
+            if (!Interactive || ReadingCard || string.IsNullOrEmpty(personId)) return;
             string key = GroupKey;
             if (key == null) return;
             bool same = ui.Replace(key) == personId;
@@ -616,7 +702,7 @@ namespace Corrigible.Desk.Bridge
             int shift = surface != null ? surface.Shift : (Sim?.S.Day ?? 0) + 1;
             foreach (var (title, body) in pendingTelex)
             {
-                if (telex != null) telex.Post(shift, title, body, TelexKind.Info);
+                if (telex != null) telex.Post(shift, title, body, TelexKind.Info, tag: TelexTag.Kapi);
                 TelexLine?.Invoke(title, body);
             }
             pendingTelex.Clear();

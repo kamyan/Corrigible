@@ -3,83 +3,74 @@ using UnityEngine;
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Menü sahnesinin (kapının dışı) kamerası: çapalar arasında yumuşak geçiş (sığınak kamerasının eğrisiyle) ve kapıdan
-    /// içeri yürüyüş (<see cref="Walk"/>: noktalar boyunca tek ve kesintisiz hareket). Girdi okumaz; ne zaman nereye
-    /// gideceğini menünün bağlayıcısı söyler.
+    /// Menü sahnesinin (sahanlık) kamerası: pozlar arasında yumuşak geçiş (sığınak kamerasının eğrisiyle). Kamera fizikseldir
+    /// (Rev6 Aşama 2, S8): dikey görüş açısı odak uzaklığına çevrilir ve dikey lens kaydırması uygulanır; böylece doğal
+    /// objektifte (M0, ≈43 mm tam kare karşılığı) dikeyler dik kalır. Girdi okumaz; ne zaman nereye gideceğini menünün
+    /// bağlayıcısı söyler. Ek 4 · E1 5f: poza giderken pozun Rev6Son değerlerini sürücüden ister (<see cref="MenuPose.sonPose"/>);
+    /// istek burada, çünkü kare çekici de denetleyiciyi atlayıp <see cref="Go(MenuPose, float)"/>'yu çağırır.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class EntranceCamera : MonoBehaviour
     {
         [SerializeField] Camera view;
+        [Tooltip("Pozun Rev6Son değerlerini süren sürücü (Main Camera'da). Boşsa kamera geçişi son işlemi değiştirmez.")]
+        [SerializeField] Rev6SonDriver son;
         [SerializeField, Min(0.01f)] float transitionSeconds = 0.6f;
 
-        struct State { public Vector3 position; public Quaternion rotation; public float fieldOfView; }
+        [Tooltip("Fiziksel sensör (mm); oda kamerasıyla aynı (SiginakCameraRig).")] [SerializeField]
+        Vector2 sensorSizeMm = new Vector2(36f, 20.25f);
+
+        struct State
+        {
+            public Vector3 position;
+            public Quaternion rotation;
+            public float fieldOfView, shift;
+        }
 
         State from, to;
-        Transform[] path;
-        float[] pathFov;
         float elapsed = float.MaxValue, duration = 1;
-        bool linearWalk;
 
         public Camera View => view;
         public bool Moving => elapsed < duration;
         public float Remaining => Mathf.Max(0, duration - elapsed);
 
-        void Awake() { if (view == null) view = GetComponent<Camera>(); }
+        /// <summary>Şu anki dikey görüş açısı (derece; fiziksel kameranın odak uzaklığından).</summary>
+        public float FieldOfView => view != null && view.usePhysicalProperties ? Camera.FocalLengthToFieldOfView(view.focalLength, view.sensorSize.y) : view != null ? view.fieldOfView : 60;
 
-        /// <summary>Çapaya geçer; <paramref name="seconds"/> &lt; 0 ise varsayılan süre, 0 ise hemen.</summary>
-        public void Go(Transform anchor, float fieldOfView, float seconds = -1)
+        /// <summary>Şu anki dikey lens kaydırması.</summary>
+        public float LensShiftY => view != null ? view.lensShift.y : 0;
+
+        void Awake()
         {
-            if (anchor == null) return;
-            path = null;
-            linearWalk = false;
+            if (view == null) view = GetComponent<Camera>();
+        }
+
+        /// <summary>
+        /// Poza geçer; <paramref name="seconds"/> &lt; 0 ise varsayılan süre, 0 ise hemen. Pozun Rev6Son adı varsa sürücü o pozun
+        /// değerlerine geçer (kendi karışım süresiyle; hemen geçişte hemen).
+        /// </summary>
+        public void Go(MenuPose pose, float seconds = -1)
+        {
+            if (pose.anchor == null) return;
+            if (view == null) view = GetComponent<Camera>();
             from = Capture();
-            to = new State { position = anchor.position, rotation = anchor.rotation, fieldOfView = fieldOfView };
+            to = new State { position = pose.anchor.position, rotation = pose.anchor.rotation, fieldOfView = pose.fieldOfView, shift = pose.lensShiftY };
             duration = seconds < 0 ? transitionSeconds : Mathf.Max(0.0001f, seconds);
             elapsed = seconds == 0 ? duration : 0;
             if (seconds == 0) Apply(to);
+            if (son != null && !string.IsNullOrEmpty(pose.sonPose)) son.Request(pose.sonPose, seconds == 0);
         }
 
-        /// <summary>Bulunduğu yerden <paramref name="points"/> boyunca yürür (uzunluğa göre zamanlanır, baş ve son yumuşak).</summary>
-        public void Walk(Transform[] points, float fieldOfView, float seconds, bool linear = false)
-        {
-            path = points;
-            linearWalk = linear;
-            pathFov = new float[points.Length];
-            for (int i = 0; i < pathFov.Length; i++) pathFov[i] = fieldOfView;
-            from = Capture();
-            duration = Mathf.Max(0.01f, seconds);
-            elapsed = 0;
-        }
+        /// <summary>Kaydırmasız poza geçer (dolabın kendi çapası gibi).</summary>
+        public void Go(Transform anchor, float fieldOfView, float seconds = -1) => Go(new MenuPose(anchor, fieldOfView), seconds);
 
-        State Capture() => new State { position = transform.position, rotation = transform.rotation, fieldOfView = view.fieldOfView };
+        State Capture() => new State { position = transform.position, rotation = transform.rotation, fieldOfView = FieldOfView, shift = LensShiftY };
 
         void LateUpdate()
         {
             if (elapsed >= duration) return;
             elapsed += Time.unscaledDeltaTime;
-            float progress = Mathf.Clamp01(elapsed / duration);
-            float t = linearWalk ? progress : Ease(progress);
-            Apply(path != null ? AlongPath(t) : Lerp(from, to, t));
-        }
-
-        State AlongPath(float t)
-        {
-            // Durakların konumları: başlangıç + noktalar; parça, uzunluk oranına göre seçilir
-            int n = path.Length + 1;
-            var stops = new State[n];
-            stops[0] = from;
-            for (int i = 1; i < n; i++) stops[i] = new State { position = path[i - 1].position, rotation = path[i - 1].rotation, fieldOfView = pathFov[i - 1] };
-            float total = 0;
-            var lengths = new float[n - 1];
-            for (int i = 0; i < n - 1; i++) { lengths[i] = Vector3.Distance(stops[i].position, stops[i + 1].position); total += lengths[i]; }
-            float d = t * Mathf.Max(1e-4f, total);
-            for (int i = 0; i < n - 1; i++)
-            {
-                if (d <= lengths[i] || i == n - 2) return Lerp(stops[i], stops[i + 1], lengths[i] > 0 ? Mathf.Clamp01(d / lengths[i]) : 1);
-                d -= lengths[i];
-            }
-            return stops[n - 1];
+            Apply(Lerp(from, to, Ease(Mathf.Clamp01(elapsed / duration))));
         }
 
         static State Lerp(State a, State b, float t) => new State
@@ -87,12 +78,17 @@ namespace Corrigible.Desk
             position = Vector3.Lerp(a.position, b.position, t),
             rotation = Quaternion.Slerp(a.rotation, b.rotation, t),
             fieldOfView = Mathf.Lerp(a.fieldOfView, b.fieldOfView, t),
+            shift = Mathf.Lerp(a.shift, b.shift, t),
         };
 
         void Apply(State s)
         {
             transform.SetPositionAndRotation(s.position, s.rotation);
-            view.fieldOfView = s.fieldOfView;
+            view.usePhysicalProperties = true;
+            view.sensorSize = sensorSizeMm;
+            view.gateFit = Camera.GateFitMode.Vertical;
+            view.focalLength = Camera.FieldOfViewToFocalLength(Mathf.Clamp(s.fieldOfView, 5, 100), sensorSizeMm.y);
+            view.lensShift = new Vector2(0, s.shift);
         }
 
         static float Ease(float t) => t < 0.5f ? 4 * t * t * t : 1 - Mathf.Pow(-2 * t + 2, 3) / 2;

@@ -6,18 +6,21 @@ namespace Corrigible.Desk
 {
     /// <summary>
     /// Panonun DEPO bandı (R15a, R16b): dört hammadde stok kartı <c>Mat_*</c> çapalarında (sırayla metal, devre, kumaş,
-    /// kimyasal; havuzdan çıkmaz), altı kit yığını <c>Kit_0..5</c>'te (kit_tek, kit_emp, kit_ana, armor, medkit, emp_cell). Tesis
+    /// kimyasal; havuzdan çıkmaz), beş kit yığını <c>Kit_0..4</c>'te (kit_tek, kit_emp, kit_ana, armor, emp_cell; kayıt 24: bakım kiti kalktı). Tesis
     /// aşama 9: kitlerin altında yedi ekipmanın ikinci sırası (<see cref="BoardLayout.Gear"/>; yalnız tesis kipinde ve dolu yığında).
     /// Yığında en çok üç kart çizilir: en yenisi üstte, çapada ve en önde (seviye 2), alttakiler 0,9 mm sağ-aşağıda ve
     /// arkada; "×n" etiketi (TXT_Count_i), boş yığında "×0" soluk. Reddedilen hazırlamada stok kartının serbest sayısı 0,2 s
     /// kırmızı yanar. Aşama 5 (R18d): yeni ürün TARİF kutusundan yığına 0,3 s'de kayar (<see cref="SlideIn"/>) ve üstünde kırmızı
     /// YENİ levhası durur (<see cref="ShowNew"/>). Kartları <see cref="BoardView3D"/> verir; sürükleme denetleyicisinin tuttuğu kart için null gelir ve
     /// dokunulmaz.
+    /// <para>Ek 4 · E3 11.9 (K4-S6): yalnız dolu yığınlar çizilir, kitler ve ekipman aynı bantta soldan sıkışık (<see cref="StackCard"/>,
+    /// <see cref="BoardLayout.DepotStackCentre"/>); yığının sayısı üst kartın kit kartı yüzünde ("×n", <see cref="BoardCardView.SetDepotCount"/>),
+    /// <c>TXT_Count_i</c> sayaçları boş kalır (sahnede kapalı). Hammadde kartları tasarımda raptiyesiz (mıknatıs gizli).</para>
     /// </summary>
     public sealed class StoreView : MonoBehaviour
     {
-        [Tooltip("TXT_Count_0..5 (kit yığınlarının ×n etiketi; dinamik, DeskLocText yok).")]
-        [SerializeField] TMP_Text[] counts = new TMP_Text[6];
+        [Tooltip("TXT_Count_0..4 (beş kit yığınının ×n etiketi; dinamik, DeskLocText yok).")]
+        [SerializeField] TMP_Text[] counts = new TMP_Text[5];
         [Tooltip("Aşama 5: yeni ürünün kırmızı YENİ levhası (sahnede; başta pasif).")]
         [SerializeField] NewItemTag newTag;
 
@@ -107,13 +110,45 @@ namespace Corrigible.Desk
                     {
                         if (kit.TopIds[d] != itemId) continue;
                         int j = m - 1 - d;
-                        var at = row == 0 ? BoardLayout.KitCard(k, j) : BoardLayout.GearCard(k, j);
-                        local = BoardLayout.MmToLocal(at, BoardLayout.CardZ(BoardLayout.KitLevel(j)));
+                        local = BoardLayout.MmToLocal(StackCard(s, row, k, j), BoardLayout.CardZ(BoardLayout.KitLevel(j)));
                         return true;
                     }
                 }
             }
             return false;
+        }
+
+        /// <summary>Dolu yığın mı (çizilecek kartı var).</summary>
+        static bool Filled(KitStackData k) => k != null && k.TopIds.Count > 0;
+
+        /// <summary>
+        /// Ek 4 · E3 11.9 (K4-S6): yığının (satır 0 kitler, 1 ekipman; k türün dizini) sıkıştırılmış sırası ve dolu yığın sayısı: önce dolu
+        /// kitler <see cref="BoardLayout.KitKinds"/> sırasıyla, sonra dolu ekipman. Boş yığında −1.
+        /// </summary>
+        public static int StackOrder(BoardSnapshot s, int row, int k, out int filled)
+        {
+            filled = 0;
+            int at = -1;
+            if (s == null) return -1;
+            for (int r = 0; r < 2; r++)
+            {
+                var stacks = r == 0 ? s.Kits : s.Gear;
+                for (int i = 0; i < stacks.Length; i++)
+                {
+                    if (!Filled(stacks[i])) continue;
+                    if (r == row && i == k) at = filled;
+                    filled++;
+                }
+            }
+            return at;
+        }
+
+        /// <summary>Yığının j. kartının (0 = üst) pano mm merkezi, sıkıştırılmış düzende (<see cref="BoardLayout.DepotStackCard"/>).</summary>
+        public static Vector2 StackCard(BoardSnapshot s, int row, int k, int j)
+        {
+            int c = StackOrder(s, row, k, out int n);
+            if (c < 0) { c = 0; n = Mathf.Max(1, n); }
+            return BoardLayout.DepotStackCard(c, n, j);
         }
 
         /// <summary>Kayışı ilerletir (Edit modda testler, Play'de <c>Update</c>).</summary>
@@ -168,7 +203,8 @@ namespace Corrigible.Desk
                 if (card == null) continue;
                 lastMaterials[i] = card;
                 if (s.Materials[i] != null) card.Bind(s.Materials[i]);
-                card.SetMagnetVisible(true);
+                // Ek 4 · E3 11.9: hammadde kartı tasarımda raptiyesiz (pervazın üstünde durur)
+                card.SetMagnetVisible(false);
                 var target = BoardLayout.MmToLocal(BoardLayout.Material(i), BoardLayout.CardZ(matLevel));
                 BoardViewUtil.Pose(card, target, 0, animate && materialPlaced[i], settle, CardEase.EaseOut);
                 card.SetVisible(true);
@@ -179,42 +215,37 @@ namespace Corrigible.Desk
             for (int k = 0; k < kitCount; k++)
             {
                 var kit = s.Kits[k];
-                if (kit != null && itemCard != null)
-                {
-                    int m = kit.TopIds.Count;
-                    for (int d = 0; d < m; d++)
-                    {
-                        var card = itemCard(kit.TopIds[d]);
-                        if (card == null) continue;
-                        int j = m - 1 - d;   // 0 = üst (en yeni), çapada ve en önde
-                        var target = BoardLayout.MmToLocal(BoardLayout.KitCard(k, j), BoardLayout.CardZ(BoardLayout.KitLevel(j)));
-                        card.SetMagnetVisible(true);
-                        card.SetVisible(true);
-                        BoardViewUtil.Pose(card, target, 0, animate, settle, CardEase.EaseOut);
-                    }
-                }
-                SetCount(k, kit);
+                if (kit != null && itemCard != null) LayoutStack(s, 0, k, kit, itemCard, animate, settle);
+                SetCount(k, null);
             }
 
-            // Tesis aşama 9: ekipman yığınları (ikinci sıra; sayı kart yüzünde "×n", ayrı sayaç yok)
+            // Tesis aşama 9: ekipman yığınları (Ek 4 · E3 11.9: kitlerle aynı bantta, sıkıştırılmış; sayı kart yüzünde "×n")
             for (int k = 0; k < s.Gear.Length; k++)
             {
                 var gear = s.Gear[k];
                 if (gear == null || itemCard == null) continue;
-                int m = gear.TopIds.Count;
-                for (int d = 0; d < m; d++)
-                {
-                    var card = itemCard(gear.TopIds[d]);
-                    if (card == null) continue;
-                    int j = m - 1 - d;
-                    var target = BoardLayout.MmToLocal(BoardLayout.GearCard(k, j), BoardLayout.CardZ(BoardLayout.KitLevel(j)));
-                    card.SetMagnetVisible(true);
-                    card.SetVisible(true);
-                    BoardViewUtil.Pose(card, target, 0, animate, settle, CardEase.EaseOut);
-                }
+                LayoutStack(s, 1, k, gear, itemCard, animate, settle);
             }
         }
 
+        /// <summary>Yığının kartları sıkıştırılmış yerinde (0 = üst, en yeni, en önde); üst kartın yüzünde yığının sayısı.</summary>
+        static void LayoutStack(BoardSnapshot s, int row, int k, KitStackData stack, Func<string, BoardCardView> itemCard, bool animate, float settle)
+        {
+            int m = stack.TopIds.Count;
+            for (int d = 0; d < m; d++)
+            {
+                var card = itemCard(stack.TopIds[d]);
+                if (card == null) continue;
+                int j = m - 1 - d;   // 0 = üst (en yeni), çapada ve en önde
+                var target = BoardLayout.MmToLocal(StackCard(s, row, k, j), BoardLayout.CardZ(BoardLayout.KitLevel(j)));
+                card.SetMagnetVisible(true);
+                card.SetDepotCount(j == 0 ? stack.CountText : "");
+                card.SetVisible(true);
+                BoardViewUtil.Pose(card, target, 0, animate, settle, CardEase.EaseOut);
+            }
+        }
+
+        /// <summary>Eski "×n" sayacı (TXT_Count_i). Ek 4 · E3 11.9'dan beri sayı kit kartının yüzünde: sayaç boş yazılır (sahnede kapalı).</summary>
         void SetCount(int k, KitStackData kit)
         {
             if (counts == null || k >= counts.Length || counts[k] == null) return;

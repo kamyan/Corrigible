@@ -240,7 +240,7 @@ namespace Corrigible.Desk.Bridge
             string note = null, badge = null;
             if (workshop == null || workshop.level <= 0) badge = Loc.T("HASARLI");
             else if (b.plates >= b.plateCapacity) badge = Loc.T("DEPO DOLU");
-            else if (cast == 0 && b.materials < r.plateMaterials) badge = Loc.T("MALZEME YOK");
+            else if (cast == 0 && b.materials < r.plateMaterials) badge = Loc.T("HAMMADDE YOK");
             else note = a.starving
                 ? Loc.F("{0} kişi × {1} · açlık × {2} · plaka {3} malzeme", workshop.workers, Compact(r.platesPerWorker), Compact(r.starvingMultiplier), Compact(r.plateMaterials))
                 : Loc.F("{0} kişi × {1} · plaka {2} malzeme", workshop.workers, Compact(r.platesPerWorker), Compact(r.plateMaterials));

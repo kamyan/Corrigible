@@ -27,6 +27,12 @@ namespace Corrigible.Desk
     /// defterin sayfa bloğunun içinden geçirirdi (<see cref="PersonFolderView"/>'in kapağıyla aynı kural). <c>PartDriver.AnimateTo</c>
     /// doğrusal olduğundan açılar her karede görünümden yazılır. Edit modda <c>Update</c> çalışmaz: geçişler <see cref="Advance"/> ile.
     /// Çarpıştırıcılar yalnız K4 etkileşimliyken açık: kapalıyken gövde (<c>closedHit</c>), açıkken iki sayfa.
+    /// <para>
+    /// Ek 4 · E3 11.11 (k4.md §4.12, K4-S8): kancadaki defter kök ölçeği <c>recipeBook.hookScale</c> (1,55; sahnede kayıtlı ölçek), okuma ve alçak
+    /// pozda × 1 (modelin kendi boyu); ölçek pozla aynı geçişte (<c>bookForwardS</c> / <c>bookCloseS</c>) değişir. Sağ kenardaki üç sekme
+    /// (<see cref="spreadTabs"/>) o anki açılımı gösterir (açık olan amber, sonraki krem, öbürleri gri; tıklanmaz, ışın almaz). Panodaki ip
+    /// (<see cref="hookString"/>) yalnız defter kapalı ve kancadayken görünür.
+    /// </para>
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class RecipeBookView : MonoBehaviour, IHoverSource, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler,
@@ -47,6 +53,15 @@ namespace Corrigible.Desk
         [SerializeField] BoxCollider closedHit, hitLeft, hitRight;
         [Tooltip("[B] Sayfalarda İŞ EMRİ ▶ sekmesi çizilir (D1-B; A'da çizilmez).")]
         [SerializeField] bool orderTab = true;
+        [Header("Ek 4 · E3 11.11: sekmeler ve ip")]
+        [Tooltip("Sağ kenardaki açılım sekmeleri (1, 2, 3 …; tıklanmaz).")]
+        [SerializeField] Renderer[] spreadTabs = new Renderer[0];
+        [Tooltip("Sekmelerin numaraları (spreadTabs ile aynı sırada).")]
+        [SerializeField] TMPro.TMP_Text[] spreadTabLabels = new TMPro.TMP_Text[0];
+        [Tooltip("Sekme malzemeleri: [0] açık açılım (amber), [1] sonraki (krem), [2] öbürleri (gri).")]
+        [SerializeField] Material[] spreadTabMaterials = new Material[0];
+        [Tooltip("Panodaki çivi ve ip (yalnız defter kapalı ve kancadayken görünür).")]
+        [SerializeField] Renderer hookString;
 
         /// <summary>Defterin ses olayları (açılış, sayfa, kapanış; [B] ret). Sunucu <c>CueOf</c> ile çalar.</summary>
         public event Action<BoardSound> Sound;
@@ -116,12 +131,15 @@ namespace Corrigible.Desk
         public static float DenyMm => BoardViewUtil.Num("motion.board.denyShakeMm", 2f);
         public static float DenyS => BoardViewUtil.Num("motion.board.denyShakeS", 0.18f);
 
-        /// <summary>Kancadaki kapalı poz (model yereli; Aşama 3 sahne pozu, three.js <c>P(18, 600, zf − 0,019)</c>): (−0,562; 0,993; −0,033), x −4°.</summary>
-        public static Pose ClosedPoseLocal => new Pose(new Vector3(-0.562f, 0.993f, -0.033f), Quaternion.Euler(-4f, 0f, 0f));
-        /// <summary>Okuma pozu (model yereli; token <c>recipeBook.readPoseLocal</c>, yedek (0; 1,227; −0,665), x −9°).</summary>
-        public static Pose ReadPoseLocal => PoseToken("recipeBook.readPoseLocal", new Vector3(0f, 1.227f, -0.665f), -9f);
-        /// <summary>[B] Alçak poz (token <c>recipeBook.lowPoseLocal</c>, yedek (−0,02; 1,062; −0,62), x −14°).</summary>
-        public static Pose LowPoseLocal => PoseToken("recipeBook.lowPoseLocal", new Vector3(-0.02f, 1.062f, -0.62f), -14f);
+        /// <summary>Kancadaki kapalı poz (model yereli; token <c>board.k4.book.hook</c>, yedek (−0,5176; 0,8613; −0,033), x −4°). Aşama 3'ün sahne pozu
+        /// (−0,562; 0,993; −0,033) Ek 4 · E3 11.11'de defter × 1,55 olunca taşındı (kapak ön yüzünün K4 izdüşüm merkezi hedefin (292; 755,5) px'i).
+        /// Sahnedeki kök bu pozdadır; görünüm kapalı pozu sahneden yakalar (bu değer testlerin ve belgenin).</summary>
+        public static Pose ClosedPoseLocal => PoseToken("board.k4.book.hook", new Vector3(-0.5176f, 0.8613f, -0.033f), -4f);
+        /// <summary>Okuma pozu (model yereli; token <c>recipeBook.readPoseLocal</c>, yedek (0,135; 1,093; −0,975), x −9°). Rev6 A3 · K4: K4
+        /// kamerasıyla aynı farkla taşındı (kameraya 0,315 m; eski (0; 1,227; −0,665)); Ek 4 · E3 11.1: K4 kamerası z −1,290, poz z −0,8685 → −0,975.</summary>
+        public static Pose ReadPoseLocal => PoseToken("recipeBook.readPoseLocal", new Vector3(0.135f, 1.093f, -0.975f), -9f);
+        /// <summary>[B] Alçak poz (token <c>recipeBook.lowPoseLocal</c>, yedek (0,115; 0,928; −0,930), x −14°; eski (−0,02; 1,062; −0,62); E3 11.1'den önce z −0,8235).</summary>
+        public static Pose LowPoseLocal => PoseToken("recipeBook.lowPoseLocal", new Vector3(0.115f, 0.928f, -0.930f), -14f);
 
         static Pose PoseToken(string key, Vector3 fallback, float tilt) =>
             new Pose(new Vector3(BoardViewUtil.Num(key + ".pos[0]", fallback.x), BoardViewUtil.Num(key + ".pos[1]", fallback.y),
@@ -154,6 +172,38 @@ namespace Corrigible.Desk
             SetLeafFacesActive(false);
             if (leaf != null) leaf.SetVisible(true);
             UpdateColliders();
+            UpdateDress();
+        }
+
+        /// <summary>Kapalı defterin kanca ölçeği (sahnede kayıtlı kök ölçeği; okuma pozunda × 1).</summary>
+        public Vector3 HookScale => motion != null ? motion.ClosedScale : Root.localScale;
+        public IReadOnlyList<Renderer> SpreadTabs => spreadTabs;
+        public Renderer HookString => hookString;
+
+        /// <summary>Sekmelerin malzemesi ve görünürlüğü ile ipin görünürlüğü (Ek 4 · E3 11.11).</summary>
+        void UpdateDress()
+        {
+            int count = SpreadCount, at = Spread;
+            for (int i = 0; i < spreadTabs.Length; i++)
+            {
+                var r = spreadTabs[i];
+                if (r == null) continue;
+                bool on = count <= 0 || i < count;
+                if (r.gameObject.activeSelf != on) r.gameObject.SetActive(on);
+                int kind = i == at ? 0 : i == at + 1 ? 1 : 2;
+                if (kind < spreadTabMaterials.Length && spreadTabMaterials[kind] != null && r.sharedMaterial != spreadTabMaterials[kind])
+                    r.sharedMaterial = spreadTabMaterials[kind];
+                if (i < spreadTabLabels.Length && spreadTabLabels[i] != null)
+                {
+                    string label = (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    if (spreadTabLabels[i].text != label) spreadTabLabels[i].text = label;
+                }
+            }
+            if (hookString != null)
+            {
+                bool hung = state == BookState.Closed && (motion == null || !motion.PoseMoving);
+                if (hookString.enabled != hung) hookString.enabled = hung;
+            }
         }
 
         // ------------------------------------------------------------------ veri
@@ -167,6 +217,7 @@ namespace Corrigible.Desk
             words = bookWords;
             title = hoverTitle;
             line = hoverLine;
+            UpdateDress();
             if (state == BookState.Turning) return;   // çevirme bitince son veriyle yazılır
             if (state != BookState.Closed) BindStatic(Spread);
         }
@@ -205,6 +256,7 @@ namespace Corrigible.Desk
             motion.CoverTo(true, CoverDelayS, CoverS);
             Sound?.Invoke(BoardSound.BookOpen);
             UpdateColliders();
+            UpdateDress();
         }
 
         public void Close(bool animate = true)
@@ -227,6 +279,7 @@ namespace Corrigible.Desk
             motion.CoverTo(false, 0f, Mathf.Min(CoverS, CloseS));
             Sound?.Invoke(BoardSound.BookClose);
             UpdateColliders();
+            UpdateDress();
         }
 
         void FinishClose()
@@ -238,6 +291,7 @@ namespace Corrigible.Desk
             if (leaf != null) leaf.SetVisible(true);
             motion.Tick(0f);
             UpdateColliders();
+            UpdateDress();
         }
 
         /// <summary>+1 sonraki, −1 önceki açılım (yalnız açıkken; çevirme sürerken ve sınırda yok sayılır).</summary>
@@ -274,6 +328,7 @@ namespace Corrigible.Desk
             Sound?.Invoke(BoardSound.PageTurn);
             SpreadChanged?.Invoke(to);
             UpdateColliders();
+            UpdateDress();
         }
 
         /// <summary>Açılımı anında ayarlar (kayıttan devam; açılınca buradan başlar). Olay yaymaz.</summary>
@@ -283,6 +338,7 @@ namespace Corrigible.Desk
             if (state == BookState.Turning) FinishTurn();
             spread = Mathf.Max(0, value);
             if (state != BookState.Closed) BindStatic(Spread);
+            UpdateDress();
         }
 
         void StepTurn()
@@ -537,9 +593,11 @@ namespace Corrigible.Desk
 
         readonly Transform root, frame;
         readonly PartDriver cover, leaf;
-        readonly Vector3 closedPos;
+        readonly Vector3 closedPos, closedScale;
         readonly Quaternion closedRot;
 
+        // Ek 4 · E3 11.11: kanca ölçeği (sahnedeki kök ölçeği) ↔ okuma/alçak pozda × 1, pozla aynı geçişte
+        Vector3 baseScale, fromScale, toScale;
         Vector3 basePos, fromPos, toPos;
         Quaternion baseRot, fromRot, toRot;
         float poseElapsed, poseSeconds;
@@ -557,7 +615,11 @@ namespace Corrigible.Desk
             this.root = root; this.frame = frame; this.cover = cover; this.leaf = leaf;
             closedPos = basePos = root.localPosition;
             closedRot = baseRot = root.localRotation;
+            closedScale = baseScale = root.localScale;
         }
+
+        public Vector3 ClosedScale => closedScale;
+        public Vector3 BaseScale => baseScale;
 
         public Target Current { get; private set; } = Target.Closed;
         public bool PoseMoving { get; private set; }
@@ -573,16 +635,18 @@ namespace Corrigible.Desk
         public void GoTo(Target target, float seconds, CardEase ease)
         {
             Resolve(target, out toPos, out toRot);
-            fromPos = basePos; fromRot = baseRot;
+            toScale = ScaleOf(target);
+            fromPos = basePos; fromRot = baseRot; fromScale = baseScale;
             Current = target;
             poseElapsed = 0; poseSeconds = seconds; poseEase = ease;
-            PoseMoving = seconds > 0 && ((toPos - basePos).sqrMagnitude > 1e-12f || Quaternion.Angle(toRot, baseRot) > 1e-4f);
-            if (!PoseMoving) { basePos = toPos; baseRot = toRot; }
+            PoseMoving = seconds > 0 && ((toPos - basePos).sqrMagnitude > 1e-12f || Quaternion.Angle(toRot, baseRot) > 1e-4f || (toScale - baseScale).sqrMagnitude > 1e-12f);
+            if (!PoseMoving) { basePos = toPos; baseRot = toRot; baseScale = toScale; }
         }
 
         public void SnapTo(Target target)
         {
             Resolve(target, out basePos, out baseRot);
+            baseScale = ScaleOf(target);
             Current = target;
             PoseMoving = false;
         }
@@ -626,7 +690,8 @@ namespace Corrigible.Desk
                 float e = CardEasing.Evaluate(poseEase, u);
                 basePos = Vector3.LerpUnclamped(fromPos, toPos, e);
                 baseRot = Quaternion.SlerpUnclamped(fromRot, toRot, e);
-                if (u >= 1f) { PoseMoving = false; basePos = toPos; baseRot = toRot; }
+                baseScale = Vector3.LerpUnclamped(fromScale, toScale, e);
+                if (u >= 1f) { PoseMoving = false; basePos = toPos; baseRot = toRot; baseScale = toScale; }
             }
             if (CoverMoving)
             {
@@ -664,6 +729,7 @@ namespace Corrigible.Desk
             if (!Mathf.Approximately(shakeOffsetMm, 0f)) p += ParentVector(new Vector3(shakeOffsetMm * 0.001f, 0f, 0f));
             if (root.localPosition != p) root.localPosition = p;
             if (root.localRotation != baseRot) root.localRotation = baseRot;
+            if (root.localScale != baseScale) root.localScale = baseScale;
             // Tam karşılaştırma: Approximately son karedeki 0,99999 → 1 geçişini "değişmedi" sayar, uçtaki PartDriver.Set (−178°)
             // hiç çalışmaz, parçanın değeri 0'da kalırdı (görünüş aynı, değer yanlış)
             if (appliedCover != cover01) { ApplyPart(cover, cover01); appliedCover = cover01; }
@@ -691,6 +757,9 @@ namespace Corrigible.Desk
             tr.localPosition = part.PivotLocal;
             tr.localRotation = Quaternion.AngleAxis(Sweep(part) * t, axis);
         }
+
+        /// <summary>Hedefin kök ölçeği: kancada sahnedeki ölçek (kanca ölçeği), okuma ve alçak pozda × 1 (modelin kendi boyu).</summary>
+        Vector3 ScaleOf(Target target) => target == Target.Closed ? closedScale : Vector3.one;
 
         void Resolve(Target target, out Vector3 pos, out Quaternion rot)
         {

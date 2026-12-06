@@ -255,6 +255,205 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("A, B", FinalReportBuilder.Names(new[] { "A", "B" }, 60));
         }
 
+        // ---------------------------------------------------------------- Ek 4 · E4 4b · görünüş (LastSwitchLook)
+
+        const string SalterMats = "Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter/Materials/";
+
+        static LastSwitchLook.Look LookOf(Simulation sim, ShiftPhase phase, bool stamping = false)
+            => LastSwitchLook.Resolve(LastSwitchViewBuilder.LookInputs(sim, phase, stamping));
+
+        static void AreLook(LastSwitchLook.Band band, LastSwitchLook.Seal seal, LastSwitchLook.Lamp lamp, bool padlock, LastSwitchLook.Look actual, string what)
+        {
+            Assert.AreEqual(band, actual.Band, what + ": bant");
+            Assert.AreEqual(seal, actual.Seal, what + ": mühür");
+            Assert.AreEqual(lamp, actual.Lamp, what + ": lamba");
+            Assert.AreEqual(padlock, actual.Padlock, what + ": asma kilit");
+        }
+
+        /// <summary>
+        /// Ek 4 · E4 4b: <see cref="LastSwitchViewBuilder.DecisionPending"/>, <see cref="Simulation.LastSwitchCheck"/>'in on iki bölgeden sonraki
+        /// iki yüklemiyle (kuşatma, sunucu ödülü) aynı: bekleyen ödül ve vadesi gelmemiş kuşatma (<c>SiegeDecisionDue</c> false) için doğru, ikisi
+        /// yokken yanlış; metne bakmaz (TR ve EN).
+        /// </summary>
+        [Test]
+        public void DecisionPending_MatchesLastSwitchCheck([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
+        {
+            DeskLoc.Instance.SetLanguage(lang);
+            Assert.IsFalse(LastSwitchViewBuilder.DecisionPending(null), "simülasyon yok");
+            var sim = K.New();
+            FreeAll(sim);
+            Assert.IsNull(sim.LastSwitchCheck(), "12/12, karar yok: çekilebilir");
+            Assert.IsFalse(LastSwitchViewBuilder.DecisionPending(sim));
+
+            var all = sim.S.Liberation.Regions;
+            sim.Facility.PendingReward = all[all.Count - 1].Id;
+            Assert.IsTrue(LastSwitchViewBuilder.DecisionPending(sim), "bekleyen sunucu ödülü");
+            Assert.AreEqual(Loc.T("Önce sunucu ödülünü seç: tarif ya da kazanım."), sim.LastSwitchCheck());
+            sim.Facility.PendingReward = "";
+
+            Assume.That(sim.DefenseOn, "savunma açık (Balance.facilityDefenseEnabled)");
+            var reg = all[0];
+            sim.Facility.Sieges.Add(new FacilitySiegeEntry { Sector = reg.Sectors[0].Id, Region = reg.Id, Day = sim.S.Day, Due = sim.S.Day + 1 });
+            Assert.IsFalse(sim.SiegeDecisionDue, "kurulum: kuşatmanın vadesi gelmedi");
+            Assert.IsTrue(LastSwitchViewBuilder.DecisionPending(sim), "vadesi gelmemiş kuşatma da bekleyen karar");
+            Assert.AreEqual(Loc.T("Önce karşı saldırıya karar ver: savun ya da bırak."), sim.LastSwitchCheck());
+            sim.Facility.PendingReward = all[all.Count - 1].Id;
+            Assert.AreEqual(Loc.T("Önce karşı saldırıya karar ver: savun ya da bırak."), sim.LastSwitchCheck(), "kuşatma ödülden önce (aynı sıra)");
+            Assert.IsTrue(LastSwitchViewBuilder.DecisionPending(sim));
+            sim.Facility.PendingReward = "";
+            sim.Facility.Sieges.RemoveAt(sim.Facility.Sieges.Count - 1);
+            Assert.IsFalse(LastSwitchViewBuilder.DecisionPending(sim));
+            Assert.IsNull(sim.LastSwitchCheck());
+        }
+
+        /// <summary>
+        /// Ek 4 · E4 4b (E4_plan §5 tablosu): sim durumundan son şalterin görünüşü (bant, mühür, lamba, asma kilit), satırlar öncelik sırasıyla
+        /// (ilk tutan kazanır): final &gt; on iki bölge özgür değil &gt; bekleyen karar &gt; sunum kilidi &gt; çekilebilir (evre: kapak, kol, damga).
+        /// TR ve EN aynı (metin karşılaştırılmaz). Bekleyen ödül ve vadesi gelmemiş kuşatma birer durum; KLSP (12/12 + bekleyen karar) "&lt; 12/12"
+        /// satırına eşit. Bileşende kapak kalkık, kol inik ve damgada bandın renderer'ı çizilmez. Kayıttan yükleme: görünüş yalnız sim'den türer;
+        /// kayıtlı (mühürlü) hâldeki yeni bileşen finalin görünüşüne oturur (kolun final duruşu <c>Rev3ShiftSwitchTests</c>'te).
+        /// </summary>
+        [Test]
+        public void LastSwitchLook_StatesFromSim([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
+        {
+            DeskLoc.Instance.SetLanguage(lang);
+            const LastSwitchLook.Band BOn = LastSwitchLook.Band.On, BNone = LastSwitchLook.Band.None, BFallen = LastSwitchLook.Band.Fallen;
+            const LastSwitchLook.Seal SIntact = LastSwitchLook.Seal.Intact, SCut = LastSwitchLook.Seal.Cut, SNone = LastSwitchLook.Seal.None;
+            const LastSwitchLook.Lamp LOff = LastSwitchLook.Lamp.Off, LAmber = LastSwitchLook.Lamp.Amber, LRed = LastSwitchLook.Lamp.Red;
+            var theme = SiginakTheme.Active;
+            Assume.That(theme != null, "SiginakTheme");
+            bool padlock = theme.Bool("lastSwitch.plate.padlockInFinal", true);
+
+            AreLook(BOn, SIntact, LOff, false, LookOf(null, ShiftPhase.Locked), "simülasyon yok (eski oda yolu)");
+            var sim = K.New();
+            var sealedLook = LookOf(sim, ShiftPhase.Locked);
+            AreLook(BOn, SIntact, LOff, false, sealedLook, "0/12");
+            var all = sim.S.Liberation.Regions;
+            foreach (var r in all.Take(all.Count - 1)) foreach (var s in r.Sectors) s.Captured = true;
+            AreLook(BOn, SIntact, LOff, false, LookOf(sim, ShiftPhase.Locked), "11/12");
+            sim.Facility.PendingReward = all[all.Count - 1].Id;
+            AreLook(BOn, SIntact, LOff, false, LookOf(sim, ShiftPhase.Locked), "11/12 + bekleyen ödül");
+            sim.Facility.PendingReward = "";
+
+            FreeAll(sim);
+            sim.Facility.PendingReward = all[all.Count - 1].Id;
+            var klsp = LookOf(sim, ShiftPhase.Locked);
+            AreLook(BOn, SIntact, LOff, false, klsp, "12/12 + bekleyen ödül (KLSP)");
+            Assert.AreEqual(sealedLook.ToString(), klsp.ToString(), "KLSP = mühürlü satırı");
+            Assert.AreEqual(Loc.T("mühürlü"), LastSwitchViewBuilder.Lock(sim, Ui()).plate, "plaka da mühürlü");
+            AreLook(BOn, SIntact, LOff, false, LookOf(sim, ShiftPhase.Ready), "bekleyen karar evreden önce");
+            sim.Facility.PendingReward = "";
+
+            Assume.That(sim.DefenseOn, "savunma açık");
+            var reg = all[0];
+            sim.Facility.Sieges.Add(new FacilitySiegeEntry { Sector = reg.Sectors[0].Id, Region = reg.Id, Day = sim.S.Day, Due = sim.S.Day + 1 });
+            Assert.IsFalse(sim.SiegeDecisionDue, "kurulum: kuşatmanın vadesi gelmedi");
+            AreLook(BOn, SIntact, LOff, false, LookOf(sim, ShiftPhase.Locked), "12/12 + vadesi gelmemiş kuşatma");
+            sim.Facility.Sieges.RemoveAt(sim.Facility.Sieges.Count - 1);
+
+            Assert.IsNotNull(LastSwitchViewBuilder.Lock(sim, Ui(tutorial: true)).plate, "kurulum: rehber kilidi");
+            AreLook(BNone, SCut, LOff, false, LookOf(sim, ShiftPhase.Locked), "12/12 + sunum kilidi");
+            Assert.IsNull(LastSwitchViewBuilder.Lock(sim, Ui()).plate, "kurulum: çekilebilir");
+            AreLook(BFallen, SCut, LAmber, false, LookOf(sim, ShiftPhase.Ready), "çekilebilir");
+            AreLook(BNone, SCut, LAmber, false, LookOf(sim, ShiftPhase.CoverUp), "kapak kalkık");
+            AreLook(BNone, SCut, LAmber, false, LookOf(sim, ShiftPhase.Waiting), "kol inik");
+            AreLook(BNone, SCut, LAmber, false, LookOf(sim, ShiftPhase.Rejecting), "ret");
+            AreLook(BNone, SCut, LRed, false, LookOf(sim, ShiftPhase.Waiting, true), "damga");
+
+            var off = AssetDatabase.LoadAssetAtPath<Material>(SalterMats + "e4_salter_lamba_sonuk.mat");
+            var amber = AssetDatabase.LoadAssetAtPath<Material>(SalterMats + "e4_salter_lamba_amber.mat");
+            var red = AssetDatabase.LoadAssetAtPath<Material>(SalterMats + "e4_salter_lamba_kirmizi.mat");
+            Assert.IsNotNull(off); Assert.IsNotNull(amber); Assert.IsNotNull(red);
+            var roots = new System.Collections.Generic.List<GameObject>();
+            LastSwitchLook Build(out GameObject band, out GameObject fallen, out GameObject seal, out GameObject cut, out GameObject lockObj, out MeshRenderer glass, out Light light)
+            {
+                var root = new GameObject("look test");
+                roots.Add(root);
+                GameObject Part(string n) { var p = new GameObject(n); p.transform.SetParent(root.transform, false); p.AddComponent<MeshRenderer>(); return p; }
+                band = Part("bant"); fallen = Part("düşmüş bant"); seal = Part("mühür"); cut = Part("kesik mühür"); lockObj = Part("asma kilit");
+                glass = Part("lamba camı").GetComponent<MeshRenderer>();
+                glass.sharedMaterial = off;
+                light = new GameObject("lamba ışığı").AddComponent<Light>();
+                light.transform.SetParent(root.transform, false);
+                light.enabled = false;
+                // prefab'ın kayıtlı hâli: mühürlü
+                fallen.SetActive(false); cut.SetActive(false); lockObj.SetActive(false);
+                var look = root.AddComponent<LastSwitchLook>();
+                look.Configure(new[] { band }, new[] { fallen }, new[] { seal }, new[] { cut }, lockObj, glass, off, amber, red, light);
+                return look;
+            }
+            try
+            {
+                var l = Build(out var b, out var f, out var s, out var c, out var p, out var g, out var li);
+                foreach (var (phase, stamping, what) in new[] { (ShiftPhase.CoverUp, false, "kapak kalkık"), (ShiftPhase.Waiting, false, "kol inik"), (ShiftPhase.Waiting, true, "damga") })
+                {
+                    l.Show(LastSwitchViewBuilder.LookInputs(sim, phase, stamping));
+                    Assert.IsFalse(b.activeInHierarchy && b.GetComponent<Renderer>().enabled, what + ": bandın renderer'ı çizilmez");
+                    Assert.IsFalse(f.activeInHierarchy, what + ": düşmüş bant yok");
+                    Assert.IsFalse(s.activeSelf, what + ": sağlam mühür yok");
+                    Assert.IsTrue(c.activeSelf, what + ": kesik mühür");
+                    Assert.AreSame(stamping ? red : amber, g.sharedMaterial, what + ": lamba camı");
+                    Assert.IsTrue(li.enabled, what + ": lambanın ışığı yanar");
+                    Assert.AreEqual(theme.ColorOf(stamping ? "lastSwitch.lamp.red" : "lastSwitch.lamp.amber"), li.color, what + ": ışığın rengi");
+                }
+                l.Show(LastSwitchViewBuilder.LookInputs(sim, ShiftPhase.Ready, false));
+                Assert.IsTrue(f.activeSelf, "çekilebilir: bant düşmüş");
+                Assert.IsFalse(b.activeSelf);
+                sim.Facility.PendingReward = all[all.Count - 1].Id;
+                l.Show(LastSwitchViewBuilder.LookInputs(sim, ShiftPhase.Locked, false));
+                Assert.IsTrue(b.activeSelf && s.activeSelf, "KLSP: bant ve mühür takılı");
+                Assert.IsFalse(f.activeSelf || c.activeSelf || p.activeSelf);
+                Assert.AreSame(off, g.sharedMaterial, "KLSP: lamba sönük");
+                Assert.IsFalse(li.enabled, "KLSP: ışık kapalı");
+                sim.Facility.PendingReward = "";
+
+                Assert.IsTrue(sim.PullLastSwitch().Ok, "kurulum: şalter çekilir");
+                Assert.IsTrue(sim.MarsOpen);
+                AreLook(BNone, SNone, LRed, padlock, LookOf(sim, ShiftPhase.Locked), "final");
+                AreLook(BNone, SNone, LRed, padlock, LookOf(sim, ShiftPhase.Ready), "final evreden önce");
+                // kayıttan yükleme: kayıtlı hâldeki yeni bileşen yalnız sim'den finalin görünüşüne oturur
+                var fresh = Build(out var b2, out var f2, out var s2, out var c2, out var p2, out var g2, out var li2);
+                fresh.Show(LastSwitchViewBuilder.LookInputs(sim, ShiftPhase.Locked, false));
+                Assert.IsFalse(b2.activeSelf || f2.activeSelf || s2.activeSelf || c2.activeSelf, "final: bant ve mühür yok");
+                Assert.AreEqual(padlock, p2.activeSelf, "final: asma kilit");
+                Assert.AreSame(red, g2.sharedMaterial, "final: lamba kırmızı");
+                Assert.IsTrue(li2.enabled);
+                Assert.AreEqual(fresh.Current.ToString(), LookOf(sim, ShiftPhase.Locked).ToString());
+            }
+            finally { foreach (var r in roots) Object.DestroyImmediate(r); }
+        }
+
+        /// <summary>
+        /// Ek 4 · E4 4b, adım 4 düzeltmesi (doğrulayıcı bulgu 5): gerçek kayıttan yükleme. FR3'ün gerçek komutlarıyla 12/12 ve ödül seçilmiş
+        /// (<see cref="Corrigible.Desk.EditorTools.Ek4Fixtures.KLSa"/>; çekilebilir, amber), sonra <c>PullLastSwitch</c>; kayıt JSON'a yazılıp
+        /// okunur ve <see cref="Replay.Restore"/> ile yeniden oynatılır. Geri gelen simülasyonda final açık; son şalterin görünüşü (bant, mühür,
+        /// lamba, asma kilit) ve köprünün final duruşu girdisi (<c>HasSwitch &amp;&amp; MarsOpen</c>) kaydedilen oyununkiyle aynı.
+        /// </summary>
+        [Test, Category("Uzun")]
+        public void LastSwitchLook_FinalSurvivesSaveAndReplay()
+        {
+            var theme = SiginakTheme.Active;
+            Assume.That(theme != null, "SiginakTheme");
+            bool padlock = theme.Bool("lastSwitch.plate.padlockInFinal", true);
+            var sim = Corrigible.Desk.EditorTools.Ek4Fixtures.KLSa().Sim;
+            AreLook(LastSwitchLook.Band.Fallen, LastSwitchLook.Seal.Cut, LastSwitchLook.Lamp.Amber, false, LookOf(sim, ShiftPhase.Ready), "KLSa: çekilebilir");
+            Assert.IsTrue(sim.PullLastSwitch().Ok, "son şalter çekilir (gerçek komut)");
+            Assert.IsTrue(sim.MarsOpen);
+            Assert.AreEqual(1, sim.Record.commands.Count(c => c.kind == "last_switch"));
+            sim.Record.day = sim.S.Day;
+            var restored = Replay.Restore(JsonUtility.FromJson<GameRecord>(JsonUtility.ToJson(sim.Record)));
+            Assert.AreEqual(0, restored.ReplayFailures, "kayıt aynen oynar");
+            Assert.IsTrue(restored.MarsOpen, "kayıttan devamda final açık");
+            foreach (var phase in new[] { ShiftPhase.Locked, ShiftPhase.Ready })
+            {
+                var saved = LookOf(sim, phase);
+                var loaded = LookOf(restored, phase);
+                Assert.AreEqual(saved.ToString(), loaded.ToString(), "görünüş kayıttan aynen gelir (" + phase + ")");
+                AreLook(LastSwitchLook.Band.None, LastSwitchLook.Seal.None, LastSwitchLook.Lamp.Red, padlock, loaded, "kayıttan final (" + phase + ")");
+            }
+            Assert.IsTrue(LastSwitchViewBuilder.HasSwitch(restored) && restored.MarsOpen, "SiginakLastSwitch.ShowLook'un SetFinal girdisi kayıttan da doğru");
+        }
+
         [Test]
         public void ShiftSwitch_StateTokens_DefaultUnchanged_LastSwitchFromTokens()
         {

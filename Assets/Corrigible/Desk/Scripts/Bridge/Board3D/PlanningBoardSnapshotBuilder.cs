@@ -49,6 +49,7 @@ namespace Corrigible.Desk.Bridge
             s.Header = s.LockReason = s.EntryLine = s.HurdaLine = s.HurdaPlateLine = s.LostCover = string.Empty;
             s.FolderCoverLine = Loc.T("— kart seç —");
             s.Order.Number = s.Order.Status = s.Order.Stamp = s.Order.StopReason = s.Order.DropHint = string.Empty;
+            s.DevelopHint = s.Order.OutputName = s.Order.OutputLine = s.Order.MissingStamp = s.Order.BookNote = string.Empty;
             var board = sim?.Board;
             FillMaterials(s, sim, board, lang);
             FillKits(s, board);
@@ -76,6 +77,11 @@ namespace Corrigible.Desk.Bridge
 
             // ---------------- cepler ve deste (canlılar); GÖZETİM yalnız BoardDropRules.WatchOpen iken cep (oyunda hep; kapalıyken "watch" emekli, destede)
             s.WatchOpen = BoardDropRules.WatchOpen(sim);
+            // Ek 4 · E3 11.6: GÖZETİM'in PAFTA çipi ("PAFTA 2/3"): kart şeridiyle aynı kaynak (FacilityWatchText.Target); kanat üç paftadır
+            // (görev fişinin "PAFTA n/3"ü). Açılacak plan yoksa 0 (çipin yazısı gizli). Saf okuma.
+            var watchRoom = FacilityWatchText.Target(sim);
+            s.WatchSheet = watchRoom != null ? watchRoom.Index : 0;
+            s.WatchSheetCount = watchRoom != null ? 3 : 0;
             var place = new Dictionary<string, string>();
             foreach (string job in BoardLayout.Jobs)
             {
@@ -100,6 +106,9 @@ namespace Corrigible.Desk.Bridge
             foreach (var p in board.People.Where(r => r.Alive).Concat(board.People.Where(r => !r.Alive)))
                 s.People.Add(PersonCard(sim, p, place.TryGetValue(p.Id, out var at) ? at : "rest", squad, letters, ui, s.Words));
 
+            // Rev6 A3 · K4 (S25): KARAKTER GELİŞTİRME yuvalarının panelleri (kişi kartlarından sonra)
+            DevelopmentSlotsBuilder.Fill(s, sim, board);
+
             // ---------------- eşyalar (yuva sırası, sonra oluşturma sırası; OrderBy kararlıdır)
             foreach (var e in board.Equipment.OrderBy(x => SlotRank(x.Kind)))
                 s.Items.Add(ItemCard(sim, board, e, s.Words));
@@ -107,6 +116,8 @@ namespace Corrigible.Desk.Bridge
 
             FillChips(s, board, lang);
             FillOrder(s, sim, board, lang);
+            // Rev6 A3 · K4: iş emrinin girdi yuvaları, çıktı kutusu, EKSİK damgası ve "← defterden" notu
+            WorkOrderSlotsBuilder.Fill(s.Order, sim, board, s.Editable, lang);
             s.NewItem = NewItemOf(sim, ui);
             s.RecipesDraggable = s.Editable;
 
@@ -169,8 +180,6 @@ namespace Corrigible.Desk.Bridge
                 case "ana": return Loc.T("Analiz");
                 case "craft": return Loc.T("Üretim");
                 case "cook": return Loc.T("Mutfak");
-                case "care": return Loc.T("Bakım");
-                case "gather": return Loc.T("İkmal");
                 default: return PlanningBoardData.SubjectName(subject);
             }
         }
@@ -232,34 +241,45 @@ namespace Corrigible.Desk.Bridge
             d.Restricted = p.Alive && p.Restricted;
             d.Isolated = p.Alive && p.Isolated;
             d.Lost = !p.Alive;
+            d.IsNew = p.Alive && IsNew(sim, p);
             d.Selected = ui.SelectedId == p.Id;
             d.HoverTitle = p.Name;
+            if (d.StripTone == StripTone.Hurt)
+            {
+                // Rev6 3.23 · S16: yaralının şeridi kapanış canını yazar; yeri (görev, Boşta, Gelişimde, dinleme) üzerine gelme satırının başında
+                PlaceLine(sim, p, place, out string where, out _);
+                d.HoverLine = Loc.F("{0} · {1}", where, d.Strip);
+            }
             // GÖZETİM: şerit puanı, üzerine gelme satırı açılacak paftayı da söyler (yatan, kısıtlı vb. kendi şeridini korur)
-            d.HoverLine = place == BoardLayout.WatchJob && d.StripTone == StripTone.Ink ? FacilityWatchText.Line(sim) : d.Strip;
-            // Kayıt 22: görevdeki yaralı da kapanışta iyileşir (şerit ≤ 66 mm; ipucu üzerine gelme satırında; Boşta şeridi zaten yazar)
-            if (p.Alive && p.Down <= 0 && place != "rest" && d.StripTone == StripTone.Ink && BoardPreviewText.CloseHeal(sim, p, p.Job) is int dutyHeal && dutyHeal > 0)
-                d.HoverLine = Loc.F("{0} · kapanışta +{1} can", d.HoverLine, dutyHeal);
+            else if (place == BoardLayout.WatchJob && d.StripTone == StripTone.Blue) d.HoverLine = FacilityWatchText.Line(sim);
+            // Ek 4 · E3 11.4: uzman cebinin şeridi "Saha · TEKNİSYEN"; üzerine gelme satırı E3'ten önceki gibi görev adı
+            else if (BoardLayout.IsFieldJob(place) && d.Strip == FieldStrip(place)) { PlaceLine(sim, p, place, out string job, out _); d.HoverLine = job; }
+            else d.HoverLine = d.Strip;
             return d;
         }
 
-        /// <summary>Kart şeridi, ilk eşleşen: kayıp, yatıyor, kısıtlı, eğitim, boşta, gözetim (dinleme puanı), cep adı (karışık harf, ≤ 66 mm).</summary>
+        /// <summary>
+        /// Kart şeridi ve bandının tonu (Rev6 3.23), ilk eşleşen: kayıp, yatış (kahve), tecrit, kısıt, görev yok, yaralı (amber; S16
+        /// <see cref="HurtLine"/>), sonra yerin satırı (<see cref="PlaceLine"/>: gelişim, Boşta, gözetim mavi, görev adı). Kırmızı yok (S22):
+        /// kısıt ve tecridi damga taşır.
+        /// </summary>
         static void Strip(Simulation sim, ResidentState p, string place, out string text, out StripTone tone)
         {
             if (!p.Alive) { text = LostLine(sim, p); tone = StripTone.Ink; return; }
-            if (p.Down > 0) { text = Loc.F("Yatıyor · {0} v.", p.Down); tone = StripTone.Blue; return; }
+            if (p.Down > 0) { text = Loc.F("Yatıyor · {0} v.", p.Down); tone = StripTone.Bed; return; }
             if (p.Isolated)
             {
                 // KOS aşama 4: tecrit (kalan kapanış); sabotaj kararı bekleyen sorgunun bitişi yok
                 int until = sim.Admission?.File(p.Id)?.IsolatedUntil ?? -1;
                 text = until < 0 ? Loc.T("Tecritte · karar bekliyor") : Loc.F("Tecritte · {0} v.", Math.Max(0, until - sim.S.Day));
-                tone = StripTone.Red;
+                tone = StripTone.Ink;
                 return;
             }
             if (p.Restricted)
             {
                 int left = (sim.Admission?.File(p.Id)?.RestrictedUntil ?? -1) - sim.S.Day;
                 text = left > 0 ? Loc.F("Kısıtlı · {0} v.", left) : Loc.T("Kısıtlı · bitti");
-                tone = StripTone.Red;
+                tone = StripTone.Ink;
                 return;
             }
             int idle = IdleLeft(sim, p);
@@ -267,37 +287,70 @@ namespace Corrigible.Desk.Bridge
             {
                 // Görev yok (ikna, yas): Boşta'da kalan vardiya; kilitli planda çalışan kişinin bedeli sonraki vardiyada
                 text = place == "rest" ? Loc.F("Görev yok · {0} v.", idle) : Loc.T("Sonraki vardiya görev yok");
-                tone = StripTone.Red;
-                return;
-            }
-            if (place == "train")
-            {
-                string subject = p.TrainingSubject;
-                int xp = p.Skill(subject);
-                int gain = Math.Max(0, Math.Min(sim.B.boardExpertAt, xp + sim.B.boardTrainingGain) - xp);
-                text = Loc.F("{0} +{1}", TopicLabel(subject), gain);
                 tone = StripTone.Ink;
                 return;
             }
-            if (place == "rest")
+            if (p.Hp < p.MaxHp && HurtLine(sim, p) is string hurt) { text = hurt; tone = StripTone.Hurt; return; }
+            PlaceLine(sim, p, place, out text, out tone);
+            // Ek 4 · E3 11.4 (tasarım C-kisi, K4): uzman cebinin kart şeridi "Saha · TEKNİSYEN" (FieldStrip); üzerine gelme satırı görev adını korur
+            if (BoardLayout.IsFieldJob(place)) text = FieldStrip(place);
+        }
+
+        /// <summary>
+        /// Ek 4 · E3 11.4: uzman cebindeki kişinin kart şeridi, var olan "Saha" ve "{0} · {1}" satırlarıyla: görevin ilk sözcüğü büyük harfle
+        /// ("Teknisyen" → "Saha · TEKNİSYEN", "EMP uzmanı" → "Saha · EMP"; EN "Field · TECHNICIAN").
+        /// </summary>
+        static string FieldStrip(string place) => Loc.F("{0} · {1}", Loc.T("Saha"), FirstWord(DeskText.Upper(PlanningBoardData.JobName(place))));
+
+        /// <summary>
+        /// S16: yaralının bu kapanışta alacağı can (<see cref="BoardPreviewText.CloseHeal"/> = Core <c>AdvancePlanningBoard</c>, görevine göre);
+        /// yarım tayında kimse can almaz: "+0 · yarım tayın". İyileşme başka nedenle 0 ise null (şerit yeri yazar).
+        /// </summary>
+        static string HurtLine(Simulation sim, ResidentState p)
+        {
+            if (sim.HalfRationActive) return Loc.T("+0 · yarım tayın");
+            int heal = BoardPreviewText.CloseHeal(sim, p, p.Job);
+            return heal > 0 ? Loc.F("kapanışta +{0} can", heal) : null;
+        }
+
+        /// <summary>Kişinin bulunduğu yerin satırı: gelişim sayacı, Boşta, gözetim (mavi bant; dinleme puanı), görev adı (karartma eki).</summary>
+        static void PlaceLine(Simulation sim, ResidentState p, string place, out string text, out StripTone tone)
+        {
+            if (PlanningBoardData.IsDevelop(place))
             {
-                // Yarım tayında dinlenme can vermez (Core AdvancePlanningBoard; kuralı Core'un görevine göre: BoardPreviewText.CloseHeal)
-                int heal = BoardPreviewText.CloseHeal(sim, p, p.Job);
-                text = heal > 0 ? Loc.F("Boşta · +{0} can", heal) : Loc.T("Boşta");
-                tone = StripTone.Mute;
+                // KARAKTER GELİŞTİRME (kayıt 24): Ek 4 · E3 11.10 (k4b): kartın şeridi düz "Gelişimde"; kapanış sayacı panelin VARDİYA kutularında
+                text = Loc.T("Gelişimde");
+                tone = StripTone.Ink;
                 return;
             }
+            // Boşta: kapanış canı artık yaralının şeridinde (S16)
+            if (place == "rest") { text = Loc.T("Boşta"); tone = StripTone.Mute; return; }
             if (place == BoardLayout.WatchJob)
             {
                 // Tesis aşama 5: dinleme puanı (n/3) ya da açılacak plan yok
                 text = FacilityWatchText.Strip(sim);
-                tone = StripTone.Ink;
+                tone = StripTone.Blue;
                 return;
             }
             text = PlanningBoardData.JobName(place);
             // Karartmada Üretim ve Mutfak çalışmaz (Core)
             if (sim.BlackoutActive && (place == "craft" || place == "cook")) text = Loc.F("{0} · karartma", text);
             tone = StripTone.Ink;
+        }
+
+        /// <summary>Metnin ilk sözcüğü (boşluğa kadar); boşsa kendisi.</summary>
+        static string FirstWord(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return s;
+            int cut = s.IndexOf(' ');
+            return cut > 0 ? s.Substring(0, cut) : s;
+        }
+
+        /// <summary>Rev6 3.23 YENİ: kurucu değil, sığınaktan ayrılmamış ve bu vardiya kabul edildi (salt okuma).</summary>
+        static bool IsNew(Simulation sim, ResidentState p)
+        {
+            var file = sim.Admission?.File(p.Id);
+            return file != null && !file.Founder && !file.Departed && file.AcceptedShift == sim.S.Day;
         }
 
         /// <summary>"Kayıp · V.024" (ölüm vardiyası baskın günlüğünden); günlükte yoksa "Kayıp".</summary>
@@ -307,10 +360,10 @@ namespace Corrigible.Desk.Bridge
             return day.HasValue ? Loc.F("Kayıp · V.{0:000}", day.Value + 1) : Loc.T("Kayıp");
         }
 
-        /// <summary>Yedi ustalık harfi (TR T E A Ü M B İ · EN T E A P K C F), tek çeviri anahtarından.</summary>
+        /// <summary>Beş ustalık harfi (kayıt 24; TR T E A Ü M · EN T E A P K), tek çeviri anahtarından.</summary>
         static string[] MasteryLetters()
         {
-            string source = Loc.N("T E A Ü M B İ");
+            string source = Loc.N("T E A Ü M");
             var parts = Loc.T(source).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             return parts.Length == Subjects.Length ? parts : source.Split(' ');
         }
@@ -376,8 +429,6 @@ namespace Corrigible.Desk.Bridge
                     return shots == 1 ? Loc.F("EMP uzmanı: ilk atış +{0} hasar; baskında tükenir", damage)
                         : Loc.F("EMP uzmanı: ilk {0} atış +{1} hasar; baskında tükenir", shots, damage);
                 }
-                case "medkit":
-                    return Loc.F("bakım görevinde +{0} can; panoda bakım cebi yok", Math.Max(0, sim?.B.boardMedkitHeal ?? 1));
                 default:
                     // Tesis aşama 9: ekipmanın baskın hakkı ve etkisi
                     return FacilityBoardText.UseLine(sim, kind) ?? string.Empty;
@@ -482,6 +533,7 @@ namespace Corrigible.Desk.Bridge
             w.Kit = Loc.T("KİT");
             w.Armor = Loc.T("ZIRH");
             w.Aid = Loc.T("YARDIMCI");
+            w.New = Loc.T("YENİ");
         }
 
         // ---------------------------------------------------------------- tarif defteri (Aşama 5 · R18a)
@@ -702,11 +754,13 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>
-        /// Girdi alanının ipucu (R18c, D-F). Yalnız hammadde kabul eden taslakta: tarifi konmuş, girdisi eksik (<see cref="OrderState.Recipe"/>,
-        /// <see cref="OrderState.Missing"/>) ve plan düzenlenebilir. Boş form hammadde almaz; tam, başlamış ve durmuş emirde ayıracak girdi kalmaz.
+        /// Formun el yazısı ipucu (Rev6 A3 · K4; R18c, D-F): plan düzenlenebilirken boş formda ve girdisi eksik taslakta (<see cref="OrderState.Empty"/>,
+        /// <see cref="OrderState.Recipe"/>, <see cref="OrderState.Missing"/>) "tarifi defterden, hammaddeyi depodan sürükle"; tam, başlamış ve
+        /// durmuş emirde ayıracak girdi kalmaz.
         /// </summary>
         public static string OrderDropHint(OrderState state, bool editable) =>
-            editable && (state == OrderState.Recipe || state == OrderState.Missing) ? Loc.T("GİRDİLER (hammaddeyi buraya bırak)") : string.Empty;
+            editable && (state == OrderState.Empty || state == OrderState.Recipe || state == OrderState.Missing)
+                ? Loc.T("tarifi defterden, hammaddeyi depodan sürükle") : string.Empty;
 
         /// <summary>"2 metal + 1 kumaş": parçalar <c>"{0} + {1}"</c> ile soldan birleşir.</summary>
         public static string JoinPlus(IReadOnlyList<string> parts)
@@ -959,7 +1013,6 @@ namespace Corrigible.Desk.Bridge
         public static string PlaceText(ResidentState p, string place)
         {
             if (!p.Alive) return Loc.T("Kayıp");
-            if (place == "train") return Loc.F("{0} · {1}", PlanningBoardData.JobName("train"), TopicLabel(p.TrainingSubject));
             if (place == "rest") return Loc.T("Boşta");
             return PlanningBoardData.JobName(place);
         }

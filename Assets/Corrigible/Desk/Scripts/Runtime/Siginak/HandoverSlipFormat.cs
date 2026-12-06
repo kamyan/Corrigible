@@ -5,29 +5,37 @@ using Corrigible.Core;
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// <see cref="HandoverSlipFacts"/> → o anki dilde fiş satırları (Revizyon 3 · R19c, PLAN W3 ve §4). Bütün sözcükler
+    /// <see cref="HandoverSlipFacts"/> → o anki dilde fiş satırları (Revizyon 3 · R19c; Rev6 · S35 dört bölüm). Bütün sözcükler
     /// <c>Loc.T</c> / <c>Loc.F</c> dizgi sabitleriyle; sayılar <see cref="DeskFormat"/> ile (TR virgül, EN nokta, eksi U+2212),
     /// büyük harf <see cref="DeskText.Upper(string)"/> ile. Kişi adları çevrilmez. Saf: yalnız verilen veriyi okur, durum tutmaz.
     /// <list type="bullet">
-    /// <item>Saha satırı: disk harfi ustalık harflerinin ilk üçü (<c>Loc.N("T E A Ü M B İ")</c>, pano kartıyla aynı anahtar), ad
-    /// (boş cep "—"), eşyalar " · " ile (kit · zırh · EMP hücresi · bakım kiti).</item>
-    /// <item>Sığınak satırı: ad, görev (ÜRETİM, MUTFAK, EĞİTİM · KONU, BOŞTA) ve durum eki (yaralı, yatıyor n, kısıtlı n,
-    /// kısıtlı · bitti). Görev kalın yazılır, ek ince (yüz birleştirir).</item>
-    /// <item>KAPANIŞTA BEKLENEN: ERZAK "önce → sonra / tavan" ve kalın fark; EĞİTİM (kademe değişirse kalın "→ EĞİTİMLİ",
-    /// değişmezse "(2→4)"); ÜRETİM; KAPI.</item>
-    /// <item>Uyarılar (Karar D9-A): tür başına tek kutu, aynı türün adları virgülle (veride tek tek ya da virgülle birleşik
-    /// gelebilir; ad ad ayrılır), sıra verideki ilk görünüş sırası (köprü Core'un sırasıyla yazar: kapı, kısıt süresi doldu,
-    /// iki bulgu, inceleme). Yüz sığmazsa son kutuyu <see cref="WarningText"/> ile "… +n" diye kısaltır.</item>
+    /// <item>GÖREVLER (<c>GÖREVLER@@slip</c> → DUTIES): SAHA (dolu ceplerin adları; ayrıntı kişi kişi eşyalar), ÜRETİM (üretici;
+    /// ayrıntı üretim tahmini), MUTFAK, GÖZETİM (yalnız cebi açıkken ya da görevli varken; ayrıntı dinleme ve pafta, veriden), BOŞTA
+    /// (Boşta'dakiler, sonra gelişimdekiler; ayrıntı durum ekleri ve "X gelişimde · HAREKET/CAN"). Durum ekleri görev satırının
+    /// ayrıntısında "ad durum" parçaları olarak " · " ile. Bilinmeyen eski iş (train, care…) BOŞTA'ya düşer.</item>
+    /// <item>ERZAK (sol sütun): "önce → sonra" ve "beklenen değişim ±n"; tavan sayaçta (Ek 4 · E3 7d: alt başlık yok).</item>
+    /// <item>İYİLEŞME (sağ sütun): tutara göre gruplu ("Selin, İpek +1 can"); yarım tayında "+0 · yarım tayın"; yaralı yoksa
+    /// "yaralı yok"; eski arşiv fişinde "—".</item>
+    /// <item>UYARILAR (Karar D9-A): tür başına tek satır, aynı türün adları virgülle, sıra verideki ilk görünüş sırası. Kapıda aday
+    /// varsa ve grubun son vardiyası değilse KAPI satırı (<see cref="SlipWarningKind.Door"/>; KARŞI SALDIRI'dan sonra, yoksa başta).
+    /// Önek rengi: tehdit (İFŞA, KARŞI SALDIRI; <see cref="IsThreat"/>) kırmızı, öteki amber (yüz boyar).</item>
     /// </list>
     /// </summary>
     public static class HandoverSlipFormat
     {
-        /// <summary>Eşya listesi ve görev ile durum eki arasındaki ayraç (sözcük değil; dile göre değişmez).</summary>
+        /// <summary>Eşya listesi ve durum ekleri arasındaki ayraç (sözcük değil; dile göre değişmez).</summary>
         public const string Separator = " · ";
-        /// <summary>Aynı türden uyarının adları arasındaki ayraç.</summary>
+        /// <summary>Aynı satırdaki adlar ve aynı türden uyarının adları arasındaki ayraç.</summary>
         public const string NameSeparator = ", ";
-        /// <summary>Boş saha cebi.</summary>
+        /// <summary>SAHA ayrıntısında kişiler arası ayraç (sözcük değil).</summary>
+        public const string GroupSeparator = "; ";
+        /// <summary>Boş saha cebi, boş görev ve bilinmeyen veri.</summary>
         public const string EmptyPocket = "—";
+        /// <summary>Ek 4 · E3 7d (tasarım): iyileşme tutarı kalın; çeviri anahtarı değişmez, tutar argümanda biçimlenir (sözcük değil).</summary>
+        public const string BoldAmount = "<b>{0}</b>";
+
+        /// <summary>Uyarı önekinin rengi: tehdit (kırmızı) mi, değilse amber (S22/S27: kırmızı yalnız YZ ve tehdit).</summary>
+        public static bool IsThreat(SlipWarningKind k) => k == SlipWarningKind.Exposure || k == SlipWarningKind.Siege;
 
         /// <summary>Fişin satırları; <paramref name="f"/> null ise boş satırlar.</summary>
         public static HandoverSlipLines Format(HandoverSlipFacts f)
@@ -36,53 +44,35 @@ namespace Corrigible.Desk
             if (f == null) return l;
             int shift = Math.Max(0, f.shift), copy = Math.Max(1, f.copy);
 
-            l.HeaderLeft = Loc.T("KYGA · SIĞINAK 07");
+            // Ek 4 · E3 7d (cevap Q8: tasarım): künye "KYGA · DEVİR FİŞİ" (yeni satır); başlık iki alan: büyük "V.014", küçük " → V.015"
+            // (var olan "V.{0:000}" ve "{0} → {1}" satırları; birleştirme yok, kural 9); alt başlık gösterilmez (kişi ve erzak tavanı sayaçlarda)
+            l.HeaderLeft = Loc.T("KYGA · DEVİR FİŞİ");
             l.HeaderRight = Loc.F("No. {0:000}/{1}", shift, copy);
-            l.Title = Loc.F("VARDİYA {0:000} · DEVİR FİŞİ", shift);
-            l.Subtitle = Loc.F("{0}/{1} kişi · erzak {2}/{3}", f.alive, f.capacity, Floor(f.supplies), Floor(f.suppliesCapacity));
+            l.Title = Loc.F("V.{0:000}", shift);
+            l.TitleNext = Loc.F("{0} → {1}", string.Empty, Loc.F("V.{0:000}", shift + 1));
+            l.Subtitle = string.Empty;
 
-            l.FieldLabel = Loc.T("SAHA · BASKIN KADROSU");
-            var letters = MasteryLetters();
-            if (f.field != null)
-                foreach (var r in f.field)
-                {
-                    if (r == null) continue;
-                    l.Field.Add(new HandoverSlipLines.Row
-                    {
-                        Disc = DiscLetter(r.role, letters),
-                        Name = string.IsNullOrEmpty(r.name) ? EmptyPocket : r.name,
-                        Value = string.IsNullOrEmpty(r.name) ? string.Empty : Items(r.items),
-                    });
-                }
+            // ---- GÖREVLER
+            l.DutiesLabel = DeskLoc.Instance.Ctx("slip", "GÖREVLER");
+            Duties(f, l);
 
-            l.ShelterLabel = Loc.T("SIĞINAK");
-            if (f.shelter != null)
-                foreach (var r in f.shelter)
-                {
-                    if (r == null) continue;
-                    l.Shelter.Add(new HandoverSlipLines.Row
-                    {
-                        Name = r.name ?? string.Empty,
-                        Value = JobWord(r.job, r.subject),
-                        Suffix = StateWord(r.state, r.stateShifts),
-                    });
-                }
+            // ---- ERZAK | İYİLEŞME
+            l.RationsLabel = Loc.T("ERZAK");
+            // Fark ekranda yazılan iki değerden: "24,0 → 21,9" altında "−2,1" (yuvarlama farkı görünmesin)
+            double before = Math.Round(f.supplies, 1, MidpointRounding.AwayFromZero);
+            double after = Math.Round(f.suppliesAfter, 1, MidpointRounding.AwayFromZero);
+            l.RationsValue = Loc.F("{0} → {1}", DeskFormat.Number(before, 1), DeskFormat.Number(after, 1));
+            l.RationsDetail = Loc.F("beklenen değişim {0}", DeskFormat.Signed(after - before, 1));
+            l.HealingLabel = Loc.T("İYİLEŞME");
+            Healing(f, l.Healing);
 
-            l.ExpectedLabel = Loc.T("KAPANIŞTA BEKLENEN");
-            l.Expected.Add(Rations(f));
-            // 2026-11-24: EĞİTİM bölümü kaldırıldı; fişte EĞİTİM satırı basılmaz
-            l.Expected.Add(new HandoverSlipLines.Row { Name = Loc.T("ÜRETİM"), Value = Production(f.production) });
-            l.Expected.Add(new HandoverSlipLines.Row
-            {
-                Name = Loc.T("KAPI"),
-                Value = f.openApplications > 0 ? Loc.F("{0} aday bekliyor", f.openApplications) : Loc.T("aday yok"),
-            });
-
+            // ---- UYARILAR
+            l.WarningsLabel = Loc.T("UYARILAR");
             if (f.warnings != null)
                 foreach (var w in f.warnings)
                 {
-                    // Eski yan dosyanın sökülmüş türleri (0–3) yazılmaz
-                    if (w == null || !Enum.IsDefined(typeof(SlipWarningKind), w.kind)) continue;
+                    // Eski yan dosyanın sökülmüş türleri (0–3) yazılmaz; KAPI (aday bekliyor) veriden değil openApplications'tan
+                    if (w == null || !Enum.IsDefined(typeof(SlipWarningKind), w.kind) || w.kind == SlipWarningKind.Door) continue;
                     var box = l.Warnings.Find(b => b.Kind == w.kind);
                     if (box == null)
                     {
@@ -103,20 +93,167 @@ namespace Corrigible.Desk
                     : box.Kind == SlipWarningKind.ShelterShort ? ShelterShortText(f)
                     : box.Kind == SlipWarningKind.Siege ? SiegeText(f)
                     : WarningText(box.Kind, box.Names);
+            if (f.openApplications > 0 && !l.Warnings.Exists(b => b.Kind == SlipWarningKind.DoorLastShift))
+            {
+                // Eski KAPANIŞTA · KAPI satırı UYARILAR'a taşındı (S35): KARŞI SALDIRI'dan sonra, yoksa başta
+                int at = l.Warnings.FindIndex(b => b.Kind == SlipWarningKind.Siege) + 1;
+                l.Warnings.Insert(at, new HandoverSlipLines.Box
+                {
+                    Kind = SlipWarningKind.Door,
+                    Prefix = WarningPrefix(SlipWarningKind.Door),
+                    Text = Loc.F("{0} aday bekliyor", f.openApplications),
+                });
+            }
 
-            l.Footer = Loc.F("plan {0:000}/{1} · tek kullanımlık · yeniden basılmaz", shift, copy);
-            l.Action = Loc.T("fişi EVRAK’a koy");
+            // Ek 4 · E3 7d: alt blok tek satır (yeni satır); plan satırı ve eylem satırı fişte gösterilmez (eski satırlar tabloda kalır)
+            l.Footer = Loc.T("EVRAK tepsisine bırak: vardiya kapanır");
+            l.Action = string.Empty;
             return l;
+        }
+
+        // ---------------------------------------------------------------- GÖREVLER
+
+        static void Duties(HandoverSlipFacts f, HandoverSlipLines l)
+        {
+            // SAHA: dolu ceplerin adları cep sırasıyla; ayrıntı eşyası olan her kişi
+            var fieldNames = new List<string>();
+            var fieldItems = new List<string>();
+            if (f.field != null)
+                foreach (var r in f.field)
+                {
+                    if (r == null || string.IsNullOrEmpty(r.name)) continue;
+                    fieldNames.Add(r.name);
+                    string items = Items(r.items);
+                    if (!string.IsNullOrEmpty(items)) fieldItems.Add(Loc.F("{0}: {1}", r.name, items));
+                }
+            l.Duties.Add(new HandoverSlipLines.Duty
+            {
+                Kind = HandoverSlipLines.DutyKind.Field,
+                Label = DeskText.Upper(Loc.T("Saha")),
+                Names = fieldNames.Count > 0 ? string.Join(NameSeparator, fieldNames) : EmptyPocket,
+                Detail = string.Join(GroupSeparator, fieldItems),
+            });
+
+            var craft = new List<SlipShelterRow>();
+            var cook = new List<SlipShelterRow>();
+            var watch = new List<SlipShelterRow>();
+            var idle = new List<SlipShelterRow>();
+            var develop = new List<SlipShelterRow>();
+            if (f.shelter != null)
+                foreach (var r in f.shelter)
+                {
+                    if (r == null) continue;
+                    switch (r.job)
+                    {
+                        case "craft": craft.Add(r); break;
+                        case "cook": cook.Add(r); break;
+                        case "watch": watch.Add(r); break;
+                        default:
+                            if (PlanningBoardData.IsDevelop(r.job)) develop.Add(r);
+                            else idle.Add(r);   // rest ve bilinmeyen eski iş (train, care, gather)
+                            break;
+                    }
+                }
+
+            // ÜRETİM: üretici adı ad sütununda; ayrıntı üretim tahmini ve durum ekleri
+            var craftDetail = new List<string> { Production(f.production) };
+            AddStates(craft, craftDetail);
+            l.Duties.Add(Duty(HandoverSlipLines.DutyKind.Craft, Loc.T("ÜRETİM"), craft, craftDetail));
+
+            var cookDetail = new List<string>();
+            AddStates(cook, cookDetail);
+            l.Duties.Add(Duty(HandoverSlipLines.DutyKind.Cook, Loc.T("MUTFAK"), cook, cookDetail));
+
+            if (f.watchOpen || watch.Count > 0)
+            {
+                var watchDetail = new List<string>();
+                if (watch.Count > 0) watchDetail.Add(WatchLine(f));
+                AddStates(watch, watchDetail);
+                l.Duties.Add(Duty(HandoverSlipLines.DutyKind.Watch, Loc.T("GÖZETİM"), watch, watchDetail));
+            }
+
+            // BOŞTA: Boşta'dakiler veri sırasıyla, sonra gelişimdekiler ("X gelişimde · HAREKET"; ayrı satır değil)
+            var idleDetail = new List<string>();
+            AddStates(idle, idleDetail);
+            foreach (var r in develop)
+            {
+                string topic = r.job == PlanningBoardData.DevelopHp ? Loc.T("CAN") : Loc.T("HAREKET");
+                string part = Loc.F("{0} gelişimde · {1}", r.name ?? string.Empty, topic);
+                string state = StateWord(r.state, r.stateShifts);
+                idleDetail.Add(string.IsNullOrEmpty(state) ? part : Loc.F("{0} · {1}", part, state));
+            }
+            var idleAll = new List<SlipShelterRow>(idle);
+            idleAll.AddRange(develop);
+            l.Duties.Add(Duty(HandoverSlipLines.DutyKind.Idle, DeskText.Upper(Loc.T("Boşta")), idleAll, idleDetail));
+        }
+
+        static HandoverSlipLines.Duty Duty(HandoverSlipLines.DutyKind kind, string label, List<SlipShelterRow> rows, List<string> detail)
+        {
+            var names = new List<string>(rows.Count);
+            foreach (var r in rows) if (!string.IsNullOrEmpty(r.name)) names.Add(r.name);
+            detail.RemoveAll(string.IsNullOrEmpty);
+            return new HandoverSlipLines.Duty
+            {
+                Kind = kind,
+                Label = label,
+                Names = names.Count > 0 ? string.Join(NameSeparator, names) : EmptyPocket,
+                Detail = string.Join(Separator, detail),
+            };
+        }
+
+        /// <summary>Durum eki olan her kişi için "ad durum" parçası (yaralı, yatıyor n …).</summary>
+        static void AddStates(List<SlipShelterRow> rows, List<string> parts)
+        {
+            foreach (var r in rows)
+            {
+                string state = StateWord(r.state, r.stateShifts);
+                if (!string.IsNullOrEmpty(state)) parts.Add(Loc.F("{0} {1}", r.name ?? string.Empty, state));
+            }
+        }
+
+        /// <summary>
+        /// GÖZETİM ayrıntısı: <c>FacilityWatchText.CloseLine</c>'ın aynısı, fişin verisinden ("kapanışta PAFTA 2 çıkar", "kapanışta
+        /// PAFTA 2–3 çıkar", "kapanışta dinleme 0/3 → 1/3"); açılacak pafta yoksa "Dinleme · bitti".
+        /// </summary>
+        public static string WatchLine(HandoverSlipFacts f)
+        {
+            if (f == null) return string.Empty;
+            int s = f.watchSheet, sheets = f.watchSheets, i = f.watchIntel, c = f.watchCost, g = f.watchGain;
+            if (s > 0 && sheets > 1) return Loc.F("kapanışta PAFTA {0}–{1} çıkar", s, s + sheets - 1);
+            if (s > 0 && g > 0 && i + g >= c) return Loc.F("kapanışta PAFTA {0} çıkar", s);
+            if (c > 0 && s > 0) return Loc.F("kapanışta dinleme {0}/{1} → {2}/{1}", i, c, Math.Min(i + g, c));
+            return Loc.T("Dinleme · bitti");
+        }
+
+        // ---------------------------------------------------------------- İYİLEŞME
+
+        static void Healing(HandoverSlipFacts f, List<string> lines)
+        {
+            if (!f.healKnown) { lines.Add(EmptyPocket); return; }
+            if (f.heal == null || f.heal.Count == 0) { lines.Add(Loc.T("yaralı yok")); return; }
+            var amounts = new List<int>();
+            foreach (var h in f.heal) if (h != null && !amounts.Contains(h.amount)) amounts.Add(h.amount);
+            amounts.Sort((a, b) => b.CompareTo(a));
+            foreach (int n in amounts)
+            {
+                var names = new List<string>();
+                foreach (var h in f.heal) if (h != null && h.amount == n && !string.IsNullOrEmpty(h.name)) names.Add(h.name);
+                if (names.Count == 0) continue;
+                string who = string.Join(NameSeparator, names);
+                lines.Add(n == 0 && f.halfRationLeft > 0 ? Loc.F("{0} +0 · yarım tayın", who) : Loc.F("{0} +{1} can", who, string.Format(BoldAmount, Math.Max(0, n))));
+            }
+            if (lines.Count == 0) lines.Add(Loc.T("yaralı yok"));
         }
 
         // ---------------------------------------------------------------- uyarılar
 
-        /// <summary>Uyarı kutusunun öneki: "KAPI ·", "ERZAK ·", "İFŞA ·" ya da "SIĞINAK EKSİK ·".</summary>
+        /// <summary>Uyarı satırının öneki: "KAPI ·" (son vardiya ve aday bekliyor), "ERZAK ·", "İFŞA ·", "SIĞINAK EKSİK ·" ya da "KARŞI SALDIRI ·".</summary>
         public static string WarningPrefix(SlipWarningKind kind)
         {
             switch (kind)
             {
-                case SlipWarningKind.DoorLastShift: return Loc.T("KAPI ·");
+                case SlipWarningKind.DoorLastShift:
+                case SlipWarningKind.Door: return Loc.T("KAPI ·");
                 case SlipWarningKind.Rations: return Loc.T("ERZAK ·");
                 case SlipWarningKind.Exposure: return Loc.T("İFŞA ·");
                 case SlipWarningKind.ShelterShort: return Loc.T("SIĞINAK EKSİK ·");
@@ -152,7 +289,7 @@ namespace Corrigible.Desk
         /// <summary>
         /// ERZAK kutusunun metni (KOS aşama 4): "aç n V", "sürerse {ad} ayrılır", "yarım tayın n V", "karartma", <see cref="Separator"/>
         /// ile. Kesilmez (tek kutu, ad tek); dört parçası birden KAPI uyarısıyla en kötü fişe sığsın diye kısa
-        /// (<c>Rev3HandoverSlipFaceTests.Layout_WorstCase_WithFourPartRations_TrEn_NoOverflow</c>; karartmanın açıklaması CRT'de).
+        /// (<c>Rev3HandoverSlipFaceTests.Layout_Screen_WorstCase_TrEn_FitsWithinMax</c>; karartmanın açıklaması CRT'de).
         /// </summary>
         public static string RationsText(HandoverSlipFacts f)
         {
@@ -189,44 +326,13 @@ namespace Corrigible.Desk
 
         // ---------------------------------------------------------------- satırlar
 
-        static HandoverSlipLines.Row Rations(HandoverSlipFacts f)
-        {
-            // Fark ekranda yazılan iki değerden: "24,0 → 21,9" yanında "−2,1" (yuvarlama farkı görünmesin)
-            double before = Math.Round(f.supplies, 1, MidpointRounding.AwayFromZero);
-            double after = Math.Round(f.suppliesAfter, 1, MidpointRounding.AwayFromZero);
-            return new HandoverSlipLines.Row
-            {
-                Name = Loc.T("ERZAK"),
-                Value = Loc.F("{0} → {1} / {2}", DeskFormat.Number(before, 1), DeskFormat.Number(after, 1), DeskFormat.Int(Floor(f.suppliesCapacity))),
-                Suffix = DeskFormat.Signed(after - before, 1),
-            };
-        }
-
-        static HandoverSlipLines.Row Training(SlipTraining t)
-        {
-            var row = new HandoverSlipLines.Row { Name = Loc.T("EĞİTİM") };
-            if (t == null || !t.active || string.IsNullOrEmpty(t.name))
-            {
-                row.Value = Loc.T("eğitim yok");
-                return row;
-            }
-            string topic = TopicLabel(t.subject);
-            int gain = t.xpAfter - t.xpBefore;
-            if (t.tierAfter != t.tierBefore)
-            {
-                row.Strong = DeskText.Upper(TierWord(t.tierAfter));
-                row.Value = Loc.F("{0} · {1} +{2} → {3}", t.name, topic, gain, row.Strong);
-            }
-            else row.Value = Loc.F("{0} · {1} +{2} ({3}→{4})", t.name, topic, gain, t.xpBefore, t.xpAfter);
-            return row;
-        }
-
-        static string Production(SlipProduction p)
+        /// <summary>ÜRETİM ayrıntısı: "iş emri yok · çıktı yok", "{ürün} · çıktı yok" ya da "{ürün} 0/1 → 1/1" (üretici ad sütununda).</summary>
+        public static string Production(SlipProduction p)
         {
             if (p == null || p.kind == SlipProductionKind.None || string.IsNullOrEmpty(p.itemType)) return Loc.T("iş emri yok · çıktı yok");
             string item = PlanningBoardData.EquipmentName(p.itemType);
             if (p.kind == SlipProductionKind.NoOutput) return Loc.F("{0} · çıktı yok", item);
-            return Loc.F("{0} {1}/{2} → {3}/{2} · {4}", item, p.done, p.turns, p.after, string.IsNullOrEmpty(p.maker) ? EmptyPocket : p.maker);
+            return Loc.F("{0} {1}/{2} → {3}/{2}", item, p.done, p.turns, p.after);
         }
 
         /// <summary>Saha eşyasının fişteki kısa adı (küçük harf): kit, zırh, EMP hücresi, bakım kiti.</summary>
@@ -237,13 +343,13 @@ namespace Corrigible.Desk
             switch (kind)
             {
                 case "armor": return Loc.T("zırh");
-                case "medkit": return Loc.T("bakım kiti");
                 case "emp_cell": return Loc.T("EMP hücresi");
                 default: return PlanningBoardData.EquipmentName(kind);
             }
         }
 
-        static string Items(List<string> items)
+        /// <summary>Kişinin eşyaları " · " ile (kit · zırh · EMP hücresi).</summary>
+        public static string Items(List<string> items)
         {
             if (items == null || items.Count == 0) return string.Empty;
             var words = new List<string>(items.Count);
@@ -253,21 +359,6 @@ namespace Corrigible.Desk
                 if (!string.IsNullOrEmpty(w)) words.Add(w);
             }
             return string.Join(Separator, words);
-        }
-
-        /// <summary>Sığınak görevinin büyük harfli adı: ÜRETİM, MUTFAK, EĞİTİM · KONU, GÖZETİM (tesis aşama 5; kurucu yalnız cebi açıkken
-        /// yazar), öteki her şey BOŞTA.</summary>
-        public static string JobWord(string job, string subject)
-        {
-            switch (job)
-            {
-                case "craft": return Loc.T("ÜRETİM");
-                case "cook": return Loc.T("MUTFAK");
-                case "train":
-                    return string.IsNullOrEmpty(subject) ? Loc.T("EĞİTİM") : Loc.F("EĞİTİM · {0}", DeskText.Upper(TopicLabel(subject)));
-                case "watch": return Loc.T("GÖZETİM");
-                default: return DeskText.Upper(Loc.T("Boşta"));
-            }
         }
 
         /// <summary>Durum eki (ince): yaralı, yatıyor n, kısıtlı n, kısıtlı · bitti, tecritte n, görev yok n; durum yoksa boş.</summary>
@@ -285,68 +376,28 @@ namespace Corrigible.Desk
             }
         }
 
-        /// <summary>Eğitim konusunun kısa adı (karışık harf; pano kartındaki <c>TopicLabel</c> ile aynı anahtarlar).</summary>
-        public static string TopicLabel(string subject)
-        {
-            switch (subject)
-            {
-                case "tek": return Loc.T("Teknisyen");
-                case "emp": return Loc.T("EMP");
-                case "ana": return Loc.T("Analiz");
-                case "craft": return Loc.T("Üretim");
-                case "cook": return Loc.T("Mutfak");
-                case "care": return Loc.T("Bakım");
-                case "gather": return Loc.T("İkmal");
-                default: return PlanningBoardData.SubjectName(subject);
-            }
-        }
-
-        /// <summary>Kademe sözcüğü (küçük harf; pano kişi dosyasıyla aynı anahtarlar).</summary>
-        public static string TierWord(int tier)
-        {
-            switch (tier)
-            {
-                case 3: return Loc.T("usta");
-                case 2: return Loc.T("deneyimli");
-                case 1: return Loc.T("eğitimli");
-                default: return Loc.T("acemi");
-            }
-        }
-
-        /// <summary>Yedi ustalık harfi (TR T E A Ü M B İ · EN T E A P K C F), tek çeviri anahtarından.</summary>
-        static string[] MasteryLetters()
-        {
-            string source = Loc.N("T E A Ü M B İ");
-            var parts = Loc.T(source).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            return parts.Length == PlanningBoardData.Subjects.Length ? parts : source.Split(' ');
-        }
-
-        static string DiscLetter(string role, string[] letters)
-        {
-            int i = Array.IndexOf(PlanningBoardData.Subjects, role);
-            return i >= 0 && i < letters.Length ? letters[i] : string.Empty;
-        }
-
-        static int Floor(double v) => (int)Math.Floor(v + 1e-9);
+        /// <summary>Tabanı alınmış tam sayı (alt başlığın erzak ve tavanı).</summary>
+        public static int Floor(double v) => (int)Math.Floor(v + 1e-9);
     }
 
     /// <summary>
-    /// Fişin o anki dildeki satırları, yukarıdan aşağı yüzdeki sırasıyla: başlık satırı (sol/sağ), başlık, alt başlık, SAHA,
-    /// SIĞINAK ve KAPANIŞTA BEKLENEN bölümleri, uyarı kutuları, alt satır ve eylem satırı. Düz metin (zengin metin etiketi
-    /// yok); kalın kısımları yüz ekler.
+    /// Fişin o anki dildeki satırları, yukarıdan aşağı yüzdeki sırasıyla (Rev6 · S35): başlık satırı (sol/sağ), başlık, alt başlık,
+    /// GÖREVLER (SAHA, ÜRETİM, MUTFAK, [GÖZETİM], BOŞTA), ERZAK | İYİLEŞME iki sütunu, UYARILAR, alt satır ve eylem satırı. Düz metin
+    /// (zengin metin etiketi yok).
     /// </summary>
     public sealed class HandoverSlipLines
     {
-        /// <summary>
-        /// Bir satır: disk harfi (yalnız saha), ad ya da etiket, sağdaki değer, ek (sığınakta durum eki, ERZAK'ta fark).
-        /// <see cref="Strong"/>: değerin sonundaki kalın sözcük (EĞİTİM'in "→ EĞİTİMLİ"si); yoksa boş.
-        /// </summary>
-        public sealed class Row
+        /// <summary>GÖREVLER satırının türü.</summary>
+        public enum DutyKind { Field, Craft, Cook, Watch, Idle }
+
+        /// <summary>GÖREVLER satırı: etiket (SAHA…), adlar (yoksa "—") ve ayrıntı (eşyalar, üretim, dinleme, durum ekleri; boş olabilir).</summary>
+        public sealed class Duty
         {
-            public string Disc = string.Empty, Name = string.Empty, Value = string.Empty, Suffix = string.Empty, Strong = string.Empty;
+            public DutyKind Kind;
+            public string Label = string.Empty, Names = string.Empty, Detail = string.Empty;
         }
 
-        /// <summary>Uyarı kutusu: tür, önek (“KAPI ·”), metin ve (ad taşıyan kutuda) adlar.</summary>
+        /// <summary>Uyarı satırı: tür, önek (“KAPI ·”), metin ve (ad taşıyan türde) adlar.</summary>
         public sealed class Box
         {
             public SlipWarningKind Kind;
@@ -354,11 +405,11 @@ namespace Corrigible.Desk
             public readonly List<string> Names = new List<string>();
         }
 
-        public string HeaderLeft = string.Empty, HeaderRight = string.Empty, Title = string.Empty, Subtitle = string.Empty;
-        public string FieldLabel = string.Empty, ShelterLabel = string.Empty, ExpectedLabel = string.Empty;
-        public readonly List<Row> Field = new List<Row>();
-        public readonly List<Row> Shelter = new List<Row>();
-        public readonly List<Row> Expected = new List<Row>();
+        public string HeaderLeft = string.Empty, HeaderRight = string.Empty, Title = string.Empty, TitleNext = string.Empty, Subtitle = string.Empty;
+        public string DutiesLabel = string.Empty, RationsLabel = string.Empty, HealingLabel = string.Empty, WarningsLabel = string.Empty;
+        public readonly List<Duty> Duties = new List<Duty>();
+        public string RationsValue = string.Empty, RationsDetail = string.Empty;
+        public readonly List<string> Healing = new List<string>();
         public readonly List<Box> Warnings = new List<Box>();
         public string Footer = string.Empty, Action = string.Empty;
     }

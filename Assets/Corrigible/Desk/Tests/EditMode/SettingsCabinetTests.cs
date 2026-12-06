@@ -24,6 +24,20 @@ namespace Corrigible.Desk.Tests
         static SerializedProperty P(Object owner, string field) => new SerializedObject(owner).FindProperty(field);
         static Object Ref(Object owner, string field) => P(owner, field).objectReferenceValue;
 
+        /// <summary>
+        /// Ek 4 · E4 2b: K9 dolabında eski düzen (Body, Rev3 modeli, Cab* örnekleri, eski iç parçalar) GameObject düzeyinde kapalıdır;
+        /// Interior ise kapalı dolapta kapalıdır (açılınca SetActive). Nesne, Interior'a ya da köke dek atalarının hepsi açıksa sayılır.
+        /// </summary>
+        static bool Live(Transform t, GameObject interior)
+        {
+            for (; t != null; t = t.parent)
+            {
+                if (t.gameObject == interior) return true;
+                if (!t.gameObject.activeSelf) return false;
+            }
+            return true;
+        }
+
         static void InScene(string path, System.Action<Scene> check)
         {
             var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
@@ -87,23 +101,32 @@ namespace Corrigible.Desk.Tests
             {
                 var fader = (CabinetFader)channels.GetArrayElementAtIndex(i).objectReferenceValue;
                 foreach (var f in new[] { "target", "handle", "needle", "lamp", "lampOn", "lampOff" }) Assert.IsNotNull(Ref(fader, f), fader.name + "." + f);
-                var digits = P(fader, "digits");
-                Assert.AreEqual(3, digits.arraySize, fader.name);
-                for (int k = 0; k < 3; k++) Assert.IsNotNull(digits.GetArrayElementAtIndex(k).objectReferenceValue, fader.name + " teker " + k);
+                Assert.AreEqual(0, P(fader, "digits").arraySize, fader.name + ": Rev6 S7, kanal sayaçları kalktı");
+                Assert.AreEqual("e4k9_MAT16_lamba_yesil", ((Material)Ref(fader, "lampOn")).name, fader.name + " lambası yeşil (Ek 4 · E4 2c: K9 GLB'nin malzemesi)");
                 Assert.Greater(P(fader, "travelMax").floatValue, P(fader, "travelMin").floatValue, fader.name);
             }
             Assert.AreEqual(2, P(Ref(cabinet, "language"), "angles").arraySize, "Türkçe, English");
             // Her tıklanır parçanın üzerine gelme başlığı var (çeviri aracı toplar)
             foreach (var t in prefab.GetComponentsInChildren<DeskTarget>(true))
                 Assert.IsNotEmpty(P(t, "title").stringValue, t.name);
-            // Dil kademe anahtarının yazıları kendi dillerinde ve sabit
-            var labels = prefab.GetComponentsInChildren<TMPro.TMP_Text>(true);
+            // Dil kademe anahtarının yazıları kendi dillerinde ve sabit (Ek 4 · E4 2b: eski düzen GameObject düzeyinde kapalı, sayılmaz)
+            var interior = (GameObject)Ref(cabinet, "interior");
+            var labels = prefab.GetComponentsInChildren<TMPro.TMP_Text>(true).Where(l => Live(l.transform, interior)).ToArray();
             foreach (var fixedText in new[] { "TÜRKÇE", "ENGLISH", "DİL · LANGUAGE" })
             {
                 var t = labels.Single(l => l.text == fixedText);
                 Assert.IsNull(t.GetComponent<DeskLocText>(), fixedText + " çevrilmez");
             }
             Assert.IsNotNull(labels.Single(l => l.text == "MÜZİK").GetComponent<DeskLocText>());
+            // Rev6 S7: SES döner düğme (KAPALI solda, AÇIK sağda; switch bağlamıyla çevrilir) ve yanında yeşil lamba; sayaç yok
+            var sound = (CabinetToggle)Ref(cabinet, "sound");
+            Assert.IsTrue(P(sound, "rotary").boolValue);
+            Assert.AreEqual("KAPALI", ((TMPro.TMP_Text)Ref(sound, "offLabel")).text);
+            Assert.AreEqual("AÇIK", ((TMPro.TMP_Text)Ref(sound, "onLabel")).text);
+            Assert.AreEqual(PartAxis.Z, ((PartDriver)Ref(sound, "handlePart")).Axis, "döner düğme");
+            Assert.IsNotNull(Ref(sound, "lampPart"));
+            Assert.IsFalse(prefab.GetComponentsInChildren<Rev3Model>(true).Any(m => m.ModelName == "CabCounter"), "kanal sayaçları kalktı");
+            Assert.AreEqual(-118, P(cabinet, "leafOpenDeg").floatValue, "S3: kapak 118°");
         }
 
         [Test]
@@ -127,7 +150,7 @@ namespace Corrigible.Desk.Tests
                 // yanlardan en az 1,5 cm payla; kutu modelinde çarpıştırıcı yok, yalnız LOD0 görünür (açık kapakta LOD1+ kapalı kutuyu gösterirdi)
                 var box = (BoxCollider)((DeskTarget)Ref(cabinet, "closedTarget")).GetComponent<Collider>();
                 var interior = (GameObject)Ref(cabinet, "interior");
-                foreach (var mf in interior.GetComponentsInChildren<MeshFilter>(true).Where(f => f.sharedMesh != null && f.GetComponent<MeshRenderer>() != null))
+                foreach (var mf in interior.GetComponentsInChildren<MeshFilter>(true).Where(f => f.sharedMesh != null && f.GetComponent<MeshRenderer>() != null && Live(f.transform, interior)))
                 {
                     var b = mf.sharedMesh.bounds;
                     for (int i = 0; i < 8; i++)
@@ -169,27 +192,69 @@ namespace Corrigible.Desk.Tests
             InScene(EntranceScene, scene =>
             {
                 var ctrl = All<EntranceController>(scene).Single();
-                foreach (var f in new[] { "cam", "overview", "clockPose", "threshold", "inside", "cabinet", "settings", "clock", "door", "doorTarget", "mainSwitch", "fade", "glassOn", "glassOff" })
+                foreach (var f in new[] { "cam", "instruments", "cabinet", "settings", "clock", "mainSwitch", "fade", "plateContinue", "plateNew", "plateSettings", "plateExit" })
                     Assert.IsNotNull(Ref(ctrl, f), f);
-                Assert.AreEqual(4, P(ctrl, "lamps").arraySize, "üç sahanlık ışığı ve gölgesiz kart dolgusu");
+                foreach (var f in new[] { "overview", "clockPose", "switchPose", "cabinetPose" })
+                {
+                    Assert.IsNotNull(P(ctrl, f).FindPropertyRelative("anchor").objectReferenceValue, f + " çapası");
+                    Assert.Greater(P(ctrl, f).FindPropertyRelative("fieldOfView").floatValue, 0, f + " FOV");
+                }
+                Assert.AreEqual(2, P(ctrl, "rightLamp").arraySize, "sağ lamba: spot + dolgu");
+                Assert.AreEqual(2, P(ctrl, "leftLamp").arraySize, "sol lamba: spot + dolgu");
+                // Ek 4 E1 adım 7: başlık lekesi ve uzak dolgu ayrı gruplar (M3'te ayrı anlarda söner)
+                Assert.AreEqual(1, P(ctrl, "titleLights").arraySize, "başlık lekesi");
+                Assert.AreEqual(1, P(ctrl, "fillLights").arraySize, "uzak dolgu");
+                Assert.IsNotNull(Ref(ctrl, "ghostTitle"), "hayalet başlık");
                 var cabinet = (SettingsCabinet)Ref(ctrl, "cabinet");
                 Assert.IsInstanceOf<HoverTag>(Ref(cabinet, "hoverTag"));
                 Assert.IsNull(Ref(cabinet, "exit"), "menüde MENÜYE DÖN yok");
                 Assert.IsFalse(cabinet.transform.Find("Interior/Exit lever").gameObject.activeSelf);
+                // Ek 4 · E1: dolap kökü Menu wall'un orijininde; sesler dolabın görünen merkezinden (kapalı hedefin kutusu) panlanır
+                var soundAt = (Transform)Ref(ctrl, "cabinetSoundAt");
+                Assert.IsNotNull(soundAt, "dolap seslerinin çapası");
+                Assert.IsTrue(soundAt.IsChildOf(cabinet.transform));
+                var closedBox = (BoxCollider)cabinet.GetComponent<Collider>();
+                Assert.Less(Vector3.Distance(closedBox.transform.TransformPoint(closedBox.center), soundAt.position), 0.01f, "ses çapası dolabın ortasında");
                 var clock = (TimeClock)Ref(ctrl, "clock");
                 foreach (var f in new[] { "clockTarget", "cardTarget", "card", "cardSummary", "cardTilt", "voidTag", "voidText", "stackTarget", "blank", "clip", "slotAbove", "slotIn", "plunger" })
                     Assert.IsNotNull(Ref(clock, f), f);
-                Assert.AreEqual(80, P(clock, "punches").arraySize);
-                var door = (DoorProp)Ref(ctrl, "door");
-                // Model entegrasyonu: menü kapısı odadaki Leartes kapısı; çark mesh'i iki yüzdeki çarkı tek milde taşır, kapı koridordan görünen çarkla açılır
-                var wheel = (Transform)Ref(door, "wheel");
-                Assert.IsTrue(wheel.IsChildOf((Transform)Ref(door, "leaf")), "çark kanatla döner");
-                Assert.AreEqual("DoorWheel_SM", wheel.GetComponentInChildren<MeshFilter>().sharedMesh.name, "kapı dışarıdaki çarkla açılır");
-                Assert.IsNull(Ref(door, "silhouette"));
-                Assert.AreEqual(1, P(door, "stairLights").arraySize);
-                Assert.IsNotNull(P(door, "stairLights").GetArrayElementAtIndex(0).objectReferenceValue, "içeriden sızan ışık");
+                Assert.AreEqual(8, P(clock, "stampRows").arraySize, "Ek 4 · K10: kartın sekiz damga satırı");
+                Assert.AreEqual(3, P(clock, "windows").arraySize, "Ek 4 · K9: saatin üç penceresi");
+                Assert.IsEmpty(All<DoorProp>(scene), "Rev6: menüde kapı yok");
                 var sw = (ShiftSwitch)Ref(ctrl, "mainSwitch");
-                foreach (var f in new[] { "coverHinge", "lever", "target" }) Assert.IsNotNull(Ref(sw, f), "son şalter " + f);
+                foreach (var f in new[] { "coverHinge", "lever", "target" }) Assert.IsNotNull(Ref(sw, f), "ÇIKIŞ " + f);
+                Assert.AreEqual(68.75f, P(sw, "coverOpenDeg").floatValue, .1f, "kilit dili 1,2 rad");
+                Assert.IsFalse(P(sw, "shiftClose").boolValue);
+                // Ek 4 · E1 3d: ÇIKIŞ gövdesi GLB (cikis_govde örneği etkin); gösterge lambaları onun Node-3/5/7'si (yeşil, kırmızı, sarı)
+                var lamps = P(Ref(ctrl, "instruments"), "exitLamps");
+                Assert.AreEqual(3, lamps.arraySize, "ÇIKIŞ'ın üç gösterge lambası");
+                var govde = ((Renderer)lamps.GetArrayElementAtIndex(0).objectReferenceValue).transform.parent;
+                Assert.AreEqual("cikis_govde", govde.name);
+                Assert.IsTrue(govde.gameObject.activeInHierarchy, "cikis_govde örneği etkin");
+                Assert.AreEqual("Assets/Corrigible/Desk/Prefabs/Rev6Ek4/Menu/cikis_govde.prefab", AssetDatabase.GetAssetPath(PrefabUtility.GetCorrespondingObjectFromSource(govde.gameObject)));
+                for (int i = 0; i < 3; i++)
+                {
+                    var lamp = (Renderer)lamps.GetArrayElementAtIndex(i).objectReferenceValue;
+                    Assert.IsNotNull(lamp, "exitLamps " + i);
+                    Assert.AreSame(govde, lamp.transform.parent);
+                    Assert.AreEqual("Node-" + (3 + 2 * i), lamp.name);
+                    Assert.IsTrue(lamp.enabled && lamp.gameObject.activeInHierarchy, lamp.name + " görünür");
+                    Assert.IsTrue(lamp.sharedMaterial.IsKeywordEnabled("_EMISSION"), lamp.name + " ışıyor (K43)");
+                }
+                // 8d tur 15: kapalı dolabın üç gösterge lambası da aynı MaterialPropertyBlock yolundan yanar (malzeme yolu HDR ışımayı
+                // doğrusala çevirmiyor; EntranceInstruments sınıf notu). Malzemeleri ÇIKIŞ'ınkilerle aynı sırada (yeşil, kırmızı, sarı)
+                var cabinetLamps = P(Ref(ctrl, "instruments"), "cabinetLamps");
+                Assert.AreEqual(3, cabinetLamps.arraySize, "kapalı dolabın üç gösterge lambası");
+                for (int i = 0; i < 3; i++)
+                {
+                    var lamp = (Renderer)cabinetLamps.GetArrayElementAtIndex(i).objectReferenceValue;
+                    Assert.IsNotNull(lamp, "cabinetLamps " + i);
+                    Assert.AreEqual("Node-" + (3 + 2 * i), lamp.name);
+                    Assert.AreEqual("ayarlar_dolabi", lamp.transform.parent.name);
+                    Assert.AreEqual("Dolap · kapalı", lamp.transform.parent.parent.parent.name, "kapalı model");
+                    var exit = (Renderer)lamps.GetArrayElementAtIndex(i).objectReferenceValue;
+                    Assert.AreSame(exit.sharedMaterial, lamp.sharedMaterial, lamp.name + ": ÇIKIŞ'la aynı malzeme (K43)");
+                }
                 var director = All<AudioDirector>(scene).Single();
                 Assert.IsNotNull(Ref(director, "bank"));
                 Assert.IsNull(Ref(director, "game"), "menüde oyun yok: drone ve uğultu");

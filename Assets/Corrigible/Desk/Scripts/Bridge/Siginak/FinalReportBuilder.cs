@@ -63,8 +63,9 @@ namespace Corrigible.Desk.Bridge
 
             var d = new FinalReportData
             {
-                Head = Loc.T("KYGA · HAREKÂT SONU RAPORU"),
-                Number = Loc.F("SIĞINAK 07 · V.{0:000} · tek nüsha", shifts),
+                // Ek 4 · E3 adım 6 (tasarım FIN, FIN-S12): künye "KYGA · SON RAPOR", numara "SIĞINAK 07 · V.051" (eski satırlar tabloda kalır)
+                Head = Loc.T("KYGA · SON RAPOR"),
+                Number = Loc.F("SIĞINAK 07 · V.{0:000}", shifts),
                 Outcome = outcome,
                 Stamp = outcome == FinalOutcome.Won ? Loc.T("KAZANILDI") : Loc.T("KAYBEDİLDİ"),
                 Reason = ReasonStamp(S.Ending, r, end),
@@ -75,6 +76,7 @@ namespace Corrigible.Desk.Bridge
                 RetakenLabel = Loc.T("GERİ ALINAN"),
                 MomentsTitle = Loc.T("KIRILMA ANLARI"),
                 Action = Loc.T("YENİDEN BAŞLA"),
+                MenuAction = Loc.T("MENÜYE DÖN"),
             };
             switch (S.Ending)
             {
@@ -144,12 +146,66 @@ namespace Corrigible.Desk.Bridge
             if (r != null)
             {
                 d.ToneLine = ToneLine(sim, r);
+                d.ToneKey = r.Ending == "silme" ? r.Tone : null;
                 Criteria(sim, r, d);
                 d.Record = Record(sim, r);
                 d.MainTab = Loc.T("HAREKÂT");
                 d.RecordTab = Loc.T("SİCİL");
             }
+            Grid(sim, d, raids, wins, captured, sectors, mars);
+            if (r != null) Record2(sim, r, d);
             return d;
+        }
+
+        // ---------------------------------------------------------------- ana sayfa (Ek 4 · E3 adım 6; tasarım FIN, cevap Q9)
+
+        /// <summary>SİCİL'in kayıp adlarının en çok karakteri (<c>finalReport.record.lossNamesMaxChars</c>; sağa dayalı değer sütunu).</summary>
+        public static int LossNamesMaxChars => Measure("finalReport.record.lossNamesMaxChars", 40);
+
+        /// <summary>
+        /// İşgal ızgarası (<see cref="OccupationGridBuilder"/>), lejant, olay notları (Mars kutusu varken en son yeniden işgal, yoksa en
+        /// çok üçü; FIN-S13), FİNAL · MARS kanatları ve HAREKÂT sütunu (vardiya, baskın · başarı, geri alınan sektör, kırılan sivil).
+        /// </summary>
+        static void Grid(Simulation sim, FinalReportData d, int raids, int wins, int captured, int sectors, bool mars)
+        {
+            var g = OccupationGridBuilder.Build(sim);
+            d.GridTitle = Loc.T("İŞGAL ŞERİDİ · bölge × vardiya");
+            d.GridShifts = g.Shifts;
+            d.Grid = g.Rows;
+            d.GridVerified = g.Verified;
+            d.OccupiedLegend = Loc.T("işgal");
+            d.FreeLegend = Loc.T("özgür");
+            int keep = mars ? 1 : 3;
+            d.Events = g.Reoccupations.Skip(Math.Max(0, g.Reoccupations.Count - keep)).ToList();
+            if (mars)
+            {
+                d.MarsTitle = Loc.T("FİNAL · MARS");
+                d.Wings = OccupationGridBuilder.Wings(sim);
+            }
+            d.CampaignTitle = Loc.T("HAREKÂT");
+            int collateral = sim.S.RaidLog.Sum(l => Math.Max(0, l.Collateral));
+            d.Campaign.Add(new FinalStat { Label = Loc.T("Vardiya"), Value = DeskFormat.Int(sim.S.Day + 1) });
+            d.Campaign.Add(new FinalStat { Label = Loc.T("Baskın"), Value = Loc.F("{0} · {1} ✓", raids, wins) });
+            d.Campaign.Add(new FinalStat { Label = Loc.T("Geri alınan sektör"), Value = Loc.F("{0}/{1}", captured, sectors) });
+            d.Campaign.Add(new FinalStat { Label = Loc.T("Kırılan sivil"), Value = DeskFormat.Int(collateral) });
+        }
+
+        /// <summary>
+        /// SİCİL sütunu (ana sayfa): kabul edilen, kayıp (sayı · adlar), ifşa (Mars finalinde şalterin çekildiği andaki; FIN-S9) ve en düşük
+        /// güven. Gizli bilgi okumaz (kayıplar ve ifşa oyuncunun gördüğü sayılardır); gizli bilgi SİCİL sayfasında (Record) kalır.
+        /// </summary>
+        static void Record2(Simulation sim, EndReport r, FinalReportData d)
+        {
+            d.Record2Title = Loc.T("SİCİL");
+            d.Record2.Add(new FinalStat { Label = Loc.T("Kabul edilen"), Value = DeskFormat.Int(r.Admitted) });
+            string dead = r.Dead.Count == 0 ? DeskFormat.Int(0)
+                : Loc.F("{0} · {1}", r.Dead.Count, Names(r.Dead.Select(p => p.Name).ToList(), LossNamesMaxChars));
+            d.Record2.Add(new FinalStat { Label = Loc.T("Kayıp"), Value = dead });
+            var atSwitch = r.Criteria.FirstOrDefault(c => c.Id == "ifsa");
+            bool pulled = r.SwitchShift >= 0;
+            int exposure = pulled && atSwitch != null ? (int)atSwitch.Value : r.Exposure;
+            d.Record2.Add(new FinalStat { Label = pulled ? Loc.T("İfşa (şalter çekilirken)") : Loc.T("İfşa"), Value = Loc.F("{0}/{1}", exposure, sim.B.exposureThreshold) });
+            d.Record2.Add(new FinalStat { Label = Loc.T("En düşük GÜVEN"), Value = Loc.F("{0}/{1}", r.MinTrust, sim.TrustMax) });
         }
 
         // ---------------------------------------------------------------- damga ve metin (KOS aşama 6)
@@ -172,7 +228,11 @@ namespace Corrigible.Desk.Bridge
             }
         }
 
-        /// <summary>Ton satırı: sonun gerekçesi sayılarla (tonun keyfî görünmemesi için ölçüt kutusuyla birlikte).</summary>
+        /// <summary>
+        /// Ton satırı: sonun gerekçesi sayılarla. Zaferde tasarımın bileşimi (Ek 4 · E3 adım 6, FIN-S8; kls.js finMars): "TEMİZ ZAFER ·
+        /// 12/12 bölge · Mars 3/3 · Silme", "BEDELLİ ZAFER · 12/12 bölge · Mars 3/3 · 3 kayıp · Silme" (bedeller tutmayan ölçütlerden),
+        /// "GÖLGELİ ZAFER · Çekirdek düştü. İçeride Quinn hâlâ dinliyordu." (görünüm koyu kırmızı ve italik yazar, <see cref="FinalReportData.ToneKey"/>).
+        /// </summary>
         static string ToneLine(Simulation sim, EndReport r)
         {
             switch (r.Ending)
@@ -183,27 +243,26 @@ namespace Corrigible.Desk.Bridge
                         // Core'un golge ölçütüyle aynı küme: içeride, izi görmezden gelinmiş ortaya çıkmamış sızmacı
                         int minIgnored = Math.Max(1, sim.B.victoryShadowIgnoredTraces);
                         var listening = r.Hidden.Where(h => h.Where == "icerde" && h.IgnoredTraces >= minIgnored).Select(h => h.Name).ToList();
-                        return r.SwitchShift >= 0 ? Loc.F("Çekirdek düştü. İçeride {0} hâlâ dinliyordu.", Names(listening, ToneNamesMaxChars))
+                        string why = r.SwitchShift >= 0 ? Loc.F("Çekirdek düştü. İçeride {0} hâlâ dinliyordu.", Names(listening, ToneNamesMaxChars))
                             : Loc.F("Son sunucu düştü. İçeride {0} hâlâ dinliyordu.", Names(listening, ToneNamesMaxChars));
+                        return Loc.F("{0} · {1}", Loc.T("GÖLGELİ ZAFER"), why);
                     }
-                    if (r.Tone == "temiz")
-                    {
-                        var founders = r.Survivors.Where(p => p.Founder).Select(p => p.Name).ToList();
-                        return Loc.F("Temiz zafer: {0} kurucu sağ: {1}.", founders.Count, Names(founders, ToneNamesMaxChars));
-                    }
-                    var costs = new List<string>();
-                    foreach (var c in r.Criteria)
-                    {
-                        if (c.Met) continue;
-                        switch (c.Id)
+                    string line = Loc.F("{0} · {1}", r.Tone == "temiz" ? Loc.T("TEMİZ ZAFER") : Loc.T("BEDELLİ ZAFER"),
+                        Loc.F("{0}/{1} bölge", r.RegionsFree, sim.S.Liberation.Regions.Count));
+                    if (r.SwitchShift >= 0) line = Loc.F("{0} · {1}", line, Loc.F("Mars {0}/3", r.FinalWings));
+                    if (r.Tone != "temiz")
+                        foreach (var c in r.Criteria)
                         {
-                            case "olum": costs.Add(Loc.F("{0} kayıp", (int)c.Value)); break;
-                            case "aclik": costs.Add(Loc.F("{0} ayrılan", (int)c.Value)); break;
-                            case "ifsa": costs.Add(Loc.F("ifşa {0}", (int)c.Value)); break;
-                            case "guven": costs.Add(Loc.F("en düşük güven {0}", (int)c.Value)); break;
+                            if (c.Met) continue;
+                            switch (c.Id)
+                            {
+                                case "olum": line = Loc.F("{0} · {1}", line, Loc.F("{0} kayıp", (int)c.Value)); break;
+                                case "aclik": line = Loc.F("{0} · {1}", line, Loc.F("{0} ayrılan", (int)c.Value)); break;
+                                case "ifsa": line = Loc.F("{0} · {1}", line, Loc.F("ifşa {0}", (int)c.Value)); break;
+                                case "guven": line = Loc.F("{0} · {1}", line, Loc.F("en düşük güven {0}", (int)c.Value)); break;
+                            }
                         }
-                    }
-                    return Loc.F("Bedelli zafer: {0}.", string.Join(" · ", costs));
+                    return Loc.F("{0} · {1}", line, GameData.Ending("silme").Title);
                 case "dusus":
                 {
                     int traces = r.ExposureSteps.Count(x => x.Cause == "iz" || x.Cause == "ikinci_iz");
@@ -457,6 +516,17 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Anın metni bir sektörün yeniden işgaliyse "YZ karşı saldırısı: … yeniden işgal"; değilse null.</summary>
         static string Reoccupation(Simulation sim, Moment m)
         {
+            var s = ReoccupiedSector(sim, m);
+            return s == null ? null : Loc.F("YZ karşı saldırısı: {0} {1:00} yeniden işgal", Name(sim, s.Region), s.Index + 1);
+        }
+
+        /// <summary>
+        /// Anın metni bir sektörün yeniden işgaliyse ("{bölge}: {sektör} yeniden işgal altında.", yazıldığı dilde: her dilin biçimi denenir)
+        /// o sektör; değilse null. Kırılma anları ve işgal ızgarasının savunma kapalı yolu (<see cref="OccupationGridBuilder"/>) okur.
+        /// </summary>
+        internal static LiberationSectorState ReoccupiedSector(Simulation sim, Moment m)
+        {
+            if (m?.Text == null) return null;
             foreach (var s in sim.S.Liberation.Regions.SelectMany(r => r.Sectors))
                 foreach (var lang in Loc.Languages)
                 {
@@ -464,7 +534,7 @@ namespace Corrigible.Desk.Bridge
                     var loc = DeskLoc.Instance;
                     string text = string.Format(loc.In(Loc.N("{0}: {1} yeniden işgal altında."), lang), loc.In(sim.RegionSourceName(s.Region), lang),
                         loc.In(GameData.Region(s.Region).SourceSector(s.Index), lang));
-                    if (text == m.Text) return Loc.F("YZ karşı saldırısı: {0} {1:00} yeniden işgal", Name(sim, s.Region), s.Index + 1);
+                    if (text == m.Text) return s;
                 }
             return null;
         }

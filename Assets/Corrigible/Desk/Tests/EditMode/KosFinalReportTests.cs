@@ -172,7 +172,10 @@ namespace Corrigible.Desk.Tests
             var d = FinalReportBuilder.Build(sim);
             Assert.AreEqual(FinalOutcome.Won, d.Outcome);
             Assert.AreEqual(Loc.T("TEMİZ"), d.Reason);
-            StringAssert.StartsWith(Loc.F("Temiz zafer: {0} kurucu sağ: {1}.", r.Survivors.Count(p => p.Founder), "").TrimEnd('.'), d.ToneLine);
+            // Ek 4 · E3 adım 6 (tasarım FIN, FIN-S8): ton satırı tasarımın bileşimi "TEMİZ ZAFER · 12/12 bölge · Silme" (Mars yokken Mars parçası yok)
+            Assert.AreEqual(Loc.F("{0} · {1}", Loc.F("{0} · {1}", Loc.T("TEMİZ ZAFER"), Loc.F("{0}/{1} bölge", r.RegionsFree, sim.S.Liberation.Regions.Count)),
+                GameData.Ending("silme").Title), d.ToneLine);
+            Assert.AreEqual("temiz", d.ToneKey);
             Assert.AreEqual(Loc.T("TON ÖLÇÜTLERİ"), d.CriteriaTitle);
             Assert.AreEqual(r.Criteria.Count, d.Criteria.Count, "ölçüt satırları EndReport.Criteria ile birebir");
             for (int i = 0; i < r.Criteria.Count; i++) Assert.AreEqual(r.Criteria[i].Met, d.Criteria[i].Met, r.Criteria[i].Id);
@@ -181,7 +184,10 @@ namespace Corrigible.Desk.Tests
             sim.Shelter.Exposure = sim.B.victoryCleanMaxExposure + 2;
             var costly = FinalReportBuilder.Build(sim);
             Assert.AreEqual(Loc.T("BEDELLİ"), costly.Reason);
-            Assert.AreEqual(Loc.F("Bedelli zafer: {0}.", Loc.F("ifşa {0}", sim.Shelter.Exposure)), costly.ToneLine);
+            // Bedeller tutmayan ölçütlerden, bölge sayısından sonra ve sonun adından önce
+            Assert.AreEqual(Loc.F("{0} · {1}", Loc.F("{0} · {1}", Loc.F("{0} · {1}", Loc.T("BEDELLİ ZAFER"), Loc.F("{0}/{1} bölge", r.RegionsFree, sim.S.Liberation.Regions.Count)),
+                Loc.F("ifşa {0}", sim.Shelter.Exposure)), GameData.Ending("silme").Title), costly.ToneLine);
+            Assert.AreEqual("bedelli", costly.ToneKey);
             Assert.AreEqual(Loc.T("TUTMADI"), costly.Criteria.Single(c => c.Met == false).Verdict);
         }
 

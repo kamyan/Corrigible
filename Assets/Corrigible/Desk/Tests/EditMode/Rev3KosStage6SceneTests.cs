@@ -12,8 +12,8 @@ using Object = UnityEngine.Object;
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// KOS aşama 6: kaydedilmiş <c>DeskGame</c>'de tek seferlik sahne script'inin kurduğu bağlar. İFŞA şeridi (altı hücre, KONUM lambası,
-    /// çarpıştırıcı ↔ DeskTarget), son şalter (R19 kipi, <c>lastSwitch</c> açıları, gerekçe plakası, mühür bandı, DeskLocText'ler), KLS pozu,
+    /// KOS aşama 6: kaydedilmiş <c>DeskGame</c>'de tek seferlik sahne script'inin kurduğu bağlar. İFŞA kutusu (altı hücre ve kapakları,
+    /// tepe lambası ve ışığı, sayı penceresi, çarpıştırıcı ↔ DeskTarget; Ek 4 · E2 2e'den beri YZ ALARMI'nın yanında), son şalter (R19 kipi, <c>lastSwitch</c> açıları, gerekçe plakası, mühür bandı, DeskLocText'ler), KLS pozu,
     /// dosyasız emir kâğıdı, köprünün ve yüzeyin bağları, son raporunun yeni yuvaları ve <c>Cue.ExposureStep</c>'in klibi. Sahne açıkken
     /// (kullanıcının sahnesi) atlanır; sahne kaydedilmeden kapatılır.
     /// </summary>
@@ -64,14 +64,41 @@ namespace Corrigible.Desk.Tests
             foreach (var n in new[] { "cellEmpty", "cellEmptyHigh", "cellLow", "cellHigh", "lampOn", "lampOff", "beacon", "target" })
                 Assert.IsNotNull(so.FindProperty(n).objectReferenceValue, n);
             var alarm = One<AlarmPanel>();
-            Assert.AreSame(Ref(alarm, "cellHigh"), so.FindProperty("cellHigh").objectReferenceValue, "alarm panosunun malzemeleri");
-            Assert.AreNotSame(so.FindProperty("cellEmpty").objectReferenceValue, so.FindProperty("cellEmptyHigh").objectReferenceValue,
-                "alarm bölgesi ve eşik hücresi boşken de ayırt edilir (kırmızı kenarlı boş hücre)");
+            // Ek 4 · E3 3b (Ek4-S41): İFŞA kendi ışımalı merceğini alır (e3_ifsa_mercek); YZ ALARMI'nın ortak malzemesi (alarmStepRed) değişmez
+            Assert.AreEqual("alarmStepRed", Ref(alarm, "cellHigh").name, "YZ ALARMI'nın malzemesi değişmez");
+            Assert.AreEqual("e3_ifsa_mercek", so.FindProperty("cellHigh").objectReferenceValue.name, "İFŞA'nın yanık merceği kendi malzemesi");
+            Assert.AreNotSame(Ref(alarm, "cellHigh"), so.FindProperty("cellHigh").objectReferenceValue, "İFŞA YZ ALARMI'nın merceğini paylaşmaz");
+            // Q14: alarm bölgesi ve eşik hücresi boşken kesik kırmızı kenarla ayırt edilir (kırmızı kenarlı boş mercek yerine; iki kırmızı
+            // işaret üst üste çizilmez): altı kenar bağlı, bayrak açık
+            Assert.AreSame(so.FindProperty("cellEmpty").objectReferenceValue, so.FindProperty("cellEmptyHigh").objectReferenceValue,
+                "boş mercek tek malzeme (e3_ifsa_mercek_bos); ayrımı kesik kenar yapar");
+            Assert.AreEqual(6, panel.AlarmRimCount, "altı kesik kenar");
+            Assert.IsTrue(so.FindProperty("alarmRimsEnabled").boolValue, "kesik kenarlar açık (Q14)");
             var labels = panel.GetComponentsInChildren<TMP_Text>(true);
+            // Ek 4 · E2 2e (K32): KONUM lambası kutunun tepesindeki kubbe; ışığı kubbenin çocuğu; "KONUM" levhası kapalı (tasarımda yok)
+            var beacon = (Renderer)so.FindProperty("beacon").objectReferenceValue;
+            Assert.AreEqual("Kubbe", beacon.name, "beacon tepe lambasının kubbesi");
+            Assert.AreEqual("Tepe lambası", beacon.transform.parent.name);
+            var glow = (Light)so.FindProperty("glow").objectReferenceValue;
+            Assert.IsNotNull(glow, "glow");
+            Assert.AreSame(beacon.transform, glow.transform.parent, "ışık kubbenin çocuğu");
+            Assert.IsFalse(glow.enabled, "ışık uyarıda yanar, sahnede kapalı");
             var beaconLabel = labels.FirstOrDefault(t => t.name == "TXT_BeaconLabel");
-            Assert.IsNotNull(beaconLabel, "KONUM lambasının plakası");
-            Assert.AreEqual("KONUM", beaconLabel.GetComponent<DeskLocText>()?.Source);
-            Assert.IsTrue(beaconLabel.gameObject.activeInHierarchy || !panel.gameObject.activeInHierarchy);
+            Assert.IsTrue(beaconLabel == null || !beaconLabel.gameObject.activeInHierarchy, "KONUM levhası kapalı");
+            // K30: hücre başına mercek ve kapak; K29: sayı penceresi
+            var caps = so.FindProperty("caps");
+            Assert.AreEqual(6, caps.arraySize, "altı kapak");
+            for (int i = 0; i < 6; i++)
+            {
+                var cap = (Renderer)caps.GetArrayElementAtIndex(i).objectReferenceValue;
+                var lens = (Renderer)so.FindProperty("cells").GetArrayElementAtIndex(i).objectReferenceValue;
+                Assert.IsNotNull(cap, "kapak " + i);
+                Assert.AreNotSame(lens, cap, "mercek ve kapak ayrı renderer");
+                Assert.AreSame(lens.transform.parent.parent.parent, cap.transform.parent, "kapak ve mercek aynı hücrede " + i);
+            }
+            var count = (TMP_Text)so.FindProperty("count").objectReferenceValue;
+            Assert.IsNotNull(count, "sayı penceresi");
+            Assert.IsNull(count.GetComponent<DeskLocText>(), "veri yazısı DeskLocText taşımaz");
             var note = labels.FirstOrDefault(t => t.name == "TXT_Note");
             if (note != null)
             {
@@ -82,7 +109,15 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("İFŞA", panel.Target.Title);
             var title = panel.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "TXT_Title");
             Assert.AreEqual("İFŞA", title.GetComponent<DeskLocText>().Source);
-            Assert.Less(panel.transform.position.y + 0.14f, alarm.transform.position.y - 0.15f, "şerit alarm panosunun altında");
+            // Ek 4 · E2 2d/2e: yan yana (tasarım K1): kutular x'te ayrık, İFŞA sağda, görünen merkezlerin y farkı ≤ 5 mm; kökler token
+            var tokens = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(Corrigible.Desk.EditorTools.SiginakThemeSetup.TokensPath));
+            Vector3 V3(string path) { var a = tokens.SelectToken(path); return new Vector3((float)a[0], (float)a[1], (float)a[2]); }
+            Assert.Less(Vector3.Distance(V3("layout3d.alarmBoard.pos"), alarm.transform.position), 0.001f, "alarm kökü layout3d.alarmBoard.pos");
+            Assert.Less(Vector3.Distance(V3("layout3d.exposureBoard.pos"), panel.transform.position), 0.001f, "İFŞA kökü layout3d.exposureBoard.pos");
+            var alarmB = alarm.transform.Find("AlarmBoard/Body").GetComponent<Renderer>().bounds;
+            var rimB = panel.transform.Find("ExposureBoard/Frame/Rim").GetComponentInChildren<Renderer>().bounds;
+            Assert.Greater(rimB.min.x, alarmB.max.x, "İFŞA alarmın sağında, x'te ayrık");
+            Assert.AreEqual(alarmB.center.y, rimB.center.y, 0.005f, "aynı satırda: merkez y farkı ≤ 5 mm");
         }
 
         [Test]
@@ -104,10 +139,17 @@ namespace Corrigible.Desk.Tests
             Assert.AreSame(name, plate.Line1, "birinci satır (şalterin adı) köprüden yazılır");
             Assert.IsNull(name.GetComponent<DeskLocText>(), "oyunun adı olan \"SON ŞALTER\" anahtarı (EN CORRIGIBLE) kullanılmaz");
             Assert.AreEqual("SON ŞALTERİ ÇEK", sw.Target.Title, "üzerine gelme başlığı kendi anahtarıyla");
-            Assert.AreEqual("HAZIR", sw.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "TXT_Lamp").GetComponent<DeskLocText>().Source);
-            var band = (GameObject)Ref(sw, "lockBand");
-            Assert.IsNotNull(band, "mühür bandı");
-            Assert.IsTrue(band.transform.IsChildOf(sw.transform), "bant son şalterin kapağında");
+            // Ek 4 · E4 4c: Ek 3 modelinde HAZIR yazısı yok; lambanın yanındaki dokuya basılı HAT etiketi TMP + DeskLocText ("HAT" → "LINE")
+            Assert.AreEqual("HAT", sw.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "TXT_Lamp").GetComponent<DeskLocText>().Source);
+            // Ek 4 · E4 4b: bandın, mührün ve lamba camının sahibi LastSwitchLook; ShiftSwitch.lockBand ve readyLamp boş (iki bileşen aynı nesneye yazmaz)
+            Assert.IsNull((GameObject)Ref(sw, "lockBand"), "ShiftSwitch.lockBand boş: bandın sahibi LastSwitchLook");
+            Assert.IsNull((Renderer)Ref(sw, "readyLamp"), "ShiftSwitch.readyLamp boş: lamba camının sahibi LastSwitchLook");
+            var look = (LastSwitchLook)Ref(bridge, "look");
+            Assert.IsNotNull(look, "SiginakLastSwitch.look");
+            Assert.IsTrue(look.transform.IsChildOf(sw.transform), "görünüş son şalterin modelinde");
+            Assert.IsNotEmpty(look.BandParts, "mühür bandı");
+            Assert.IsTrue(look.BandParts.All(b => b != null && b.transform.IsChildOf(sw.transform)), "bant son şalterde");
+            Assert.IsNotNull(look.LampGlass, "lamba camı");
             Assert.IsNotNull(sw.GetComponent<Collider>().GetComponent<DeskTarget>());
             Assert.AreSame(sw.Target, plate.Target);
             Assert.AreNotSame(sw, Ref(One<SiginakDesk>(), "shiftSwitch"), "vardiya şalterinden ayrı nesne");
@@ -123,9 +165,9 @@ namespace Corrigible.Desk.Tests
             var rig = One<SiginakCameraRig>();
             Assert.IsTrue(rig.TryGetPose(SiginakPose.LastSwitch, out var slot), "KLS pozu");
             Assert.AreEqual("KLS", slot.anchor.name);
-            Assert.AreEqual(44, slot.fieldOfView, 0.01f, "plaka hizasından önden bakış (görsel düzeltme)");
+            // Ek 4 · E4 5a: tasarımın KLS kamerası (cameras.KLS.fovV 45,754; 1.4 değeri 44 _was_1_5'te)
+            Assert.AreEqual(SiginakTheme.Active.NumberOf("cameras.KLS.fovV", float.NaN), slot.fieldOfView, 0.01f, "KLS dikey FOV = token");
             Assert.AreEqual(SiginakPose.Desk, SiginakDesk.SavedPose(SiginakPose.LastSwitch), "kayıttan devam masaya döner");
-            Assert.IsTrue(SiginakDesk.EdgeHidden(SiginakPose.LastSwitch, true), "KLS'de kenar satırı gizli");
         }
 
         [Test]
@@ -138,9 +180,38 @@ namespace Corrigible.Desk.Tests
             var so = new SerializedObject(view);
             Assert.AreEqual(5, so.FindProperty("criteria").arraySize);
             Assert.AreEqual(3, so.FindProperty("record").arraySize);
+            // Ek 4 · E3 adım 6 (cevap Q9): ölçüt kutusu görünümden kalktı (bağı duruyor); SİCİL ikinci sayfa, sekmeler ve sayfa grupları bağlı;
+            // ana sayfanın yeni yuvaları (ızgara, bölge adları, eksen, lejant, olay notları, FİNAL · MARS, HAREKÂT / SİCİL sütunları)
+            Assert.IsFalse(((GameObject)Ref(view, "criteriaRoot")).activeSelf, "ölçüt kutusu kapalı");
+            foreach (var f in new[] { "grid", "gridTitle", "legendOccupied", "legendFree", "marsTitle" })
+                Assert.IsNotNull(Ref(view, f), "FinalReportView." + f);
+            Assert.AreEqual(12, so.FindProperty("gridRowLabels").arraySize);
+            Assert.AreEqual(20, so.FindProperty("gridAxisLabels").arraySize);
+            Assert.AreEqual(3, so.FindProperty("events").arraySize);
+            Assert.AreEqual(3, so.FindProperty("wingLabels").arraySize);
+            foreach (var col in new[] { "campaignColumn", "recordColumn" })
+                foreach (var arr in new[] { "labels", "values", "rules" })
+                {
+                    var p = so.FindProperty(col).FindPropertyRelative(arr);
+                    Assert.AreEqual(4, p.arraySize, col + "." + arr);
+                    for (int i = 0; i < 4; i++) Assert.IsNotNull(p.GetArrayElementAtIndex(i).objectReferenceValue, col + "." + arr + "[" + i + "]");
+                }
             var action = (RectTransform)((Component)Ref(view, "action")).transform;
-            var crit = (RectTransform)((GameObject)Ref(view, "criteriaRoot")).transform;
-            Assert.Less(action.anchoredPosition.y, crit.anchoredPosition.y - crit.sizeDelta.y, "YENİDEN BAŞLA ölçüt kutusunun altında");
+            var lastRule = (RectTransform)((Component)so.FindProperty("recordColumn").FindPropertyRelative("rules").GetArrayElementAtIndex(3).objectReferenceValue).transform;
+            Assert.Less(action.anchoredPosition.y, lastRule.anchoredPosition.y - 40, "YENİDEN BAŞLA SİCİL sütununun son satırının altında");
+            var recordTab = (RectTransform)((Component)Ref(view, "recordTab")).transform;
+            Assert.Less(recordTab.anchoredPosition.x + recordTab.sizeDelta.x, ((RectTransform)((Component)Ref(view, "menuAction")).transform).anchoredPosition.x,
+                "sekmeler düğme satırının solunda");
+            // Adım 6 düzeltmesi: sekmelerin alt çizgisi dönük kâğıtta yumuşak kenarlı (boş sprite sert kenarlıdır) ve etkin sekmenin
+            // mürekkebiyle (eskiden beyaz: krem kâğıtta görünmüyordu); kod da ShowPage'de aynı mürekkebi verir
+            foreach (var f in new[] { "mainTabLine", "recordTabLine" })
+            {
+                var line = (UnityEngine.UI.Image)Ref(view, f);
+                Assert.IsNotNull(line, "FinalReportView." + f);
+                Assert.IsNotNull(line.sprite, f + ": sprite (boş sprite sert kenarlı)");
+                StringAssert.EndsWith(Corrigible.Desk.EditorTools.SiginakSpriteManifest.SoftSuffix, line.sprite.name, f);
+                Assert.AreEqual(0, Vector4.Distance(SiginakTheme.Active.ColorOf("report.page.tabActiveInk"), line.color), 1e-3f, f + ": report.page.tabActiveInk");
+            }
         }
 
         [Test]

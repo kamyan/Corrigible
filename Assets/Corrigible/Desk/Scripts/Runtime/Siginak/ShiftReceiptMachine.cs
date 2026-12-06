@@ -79,7 +79,7 @@ namespace Corrigible.Desk
         void OnDisable()
         {
             Unwire();
-            if (tray) tray.SetReceiptTarget(false);
+            if (tray) { tray.SetReceiptTarget(false); tray.SetReceiptHeld(false); }
         }
 
         void Update() => PollLever();
@@ -192,7 +192,16 @@ namespace Corrigible.Desk
             bool lit = paper ? paper.LiveSlipOut : printedWithoutPaper;
             LampLit = lit;
             if (slipLamp) slipLamp.SetSwap(lit ? 1 : 0);
+            if (tray) tray.SetReceiptHeld(HoldsSlip(paper));   // Rev6 K6: EVRAK lambası fiş elde ya da sürüklenirken sabit yanar
         }
+
+        /// <summary>
+        /// Rev6 K6: canlı fiş elde (ele geliyor, elde ya da sürükleniyor); EVRAK lambası bununla sabit yanar. Arşiv okuması ve
+        /// daktilodaki fiş yakmaz (saf).
+        /// </summary>
+        public static bool HoldsSlip(ShiftReceiptPaper p) =>
+            p != null && !p.ReadOnly && !string.IsNullOrEmpty(p.ReceiptId)
+            && (p.State == ShiftReceiptPaper.Where.ToHand || p.State == ShiftReceiptPaper.Where.Hand || p.State == ShiftReceiptPaper.Where.Dragging);
 
         // ------------------------------------------------------------------ sunum
 

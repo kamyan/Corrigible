@@ -241,8 +241,10 @@ namespace Corrigible.Desk.Tests
 
                 var prop = (DoorProp)so.FindProperty("prop").objectReferenceValue;
                 var ps = new SerializedObject(prop);
-                foreach (var f in new[] { "leaf", "wheel", "lamp", "lampOn", "lampOff", "lampFatal", "lampLight", "peepCover", "intercomLed", "ledOn", "ledOff", "silhouette" })
+                foreach (var f in new[] { "leaf", "wheel", "lamp", "lampOn", "lampOff", "lampFatal", "lampLight", "peepCover", "ledOn", "ledOff", "silhouette" })
                     Assert.IsNotNull(ps.FindProperty(f).objectReferenceValue, f);
+                // Ek 4 · E3 8d (K32, cevap Q10): interkom kutusu sahneden silindi; amber noktası boş (DoorProp.Led null-güvenli)
+                Assert.IsNull(ps.FindProperty("intercomLed").objectReferenceValue, "intercomLed boş (interkom silindi)");
                 Assert.IsFalse(((Light)ps.FindProperty("lampLight").objectReferenceValue).enabled, "lamba yalnız biri çalınca");
                 var stairs = ps.FindProperty("stairLights");
                 Assert.GreaterOrEqual(stairs.arraySize, 2, "merdiven boşluğunda iki ışık");
@@ -260,11 +262,8 @@ namespace Corrigible.Desk.Tests
                 Assert.IsTrue(byKind.All(f => f.root != null && !f.root.gameObject.activeSelf), "siluet kapı kapalıyken görünmez");
                 Assert.GreaterOrEqual(new SerializedObject(silhouette).FindProperty("slots").arraySize, 3);
 
-                // Ölümcülde kenar satırının tuşları kesik ve soluk (S4c)
-                var edge = new SerializedObject(roots.SelectMany(g => g.GetComponentsInChildren<EdgeLine>(true)).Single());
-                Assert.AreEqual(edge.FindProperty("chips").arraySize, edge.FindProperty("chipKeys").arraySize);
-                Assert.IsNotNull(edge.FindProperty("chipGroup").objectReferenceValue);
-                Assert.IsNotNull(edge.FindProperty("keyDashed").objectReferenceValue);
+                // Rev6 S26: üst kenar satırı kalktı
+                Assert.IsEmpty(roots.SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Where(t => t.name == "Edge line"), "kenar satırı sahnede yok");
                 var target = (DeskTarget)so.FindProperty("target").objectReferenceValue;
                 Assert.AreEqual("SIĞINAK KAPISI", target.Title);
 

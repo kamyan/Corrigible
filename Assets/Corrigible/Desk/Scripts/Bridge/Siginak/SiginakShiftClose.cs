@@ -163,7 +163,7 @@ namespace Corrigible.Desk.Bridge
             string line = sim.BoardPlanCheck() ?? ShelterEventSnapshotBuilder.PrintIssue(sim) ?? Loc.T("Plan hazır. Devir fişini çıkar.");
             // Tesis aşama 11 (§8.5): karar vardiyasında karar verilmediyse kanat kapanışta bırakılır
             if (FacilityDefenseText.PreCheck(sim) is string siege) line = Loc.F("{0} · {1}", line, siege);
-            telex.Post(surface.Shift, Loc.T("ÖN KONTROL"), line, TelexKind.Info);
+            telex.Post(surface.Shift, Loc.T("ÖN KONTROL"), line, TelexKind.Info, tag: TelexTag.Devir);
         }
 
         /// <summary>
@@ -192,7 +192,7 @@ namespace Corrigible.Desk.Bridge
             rejectPending = true;
             if (rig != null) rig.Focus(SiginakPose.ShiftClose);
             if (shiftSwitch != null) shiftSwitch.RejectThrow();
-            if (telex != null && surface != null) telex.Post(surface.Shift, Loc.T("YAPILAMADI"), printed.Msg, TelexKind.Failed);
+            if (telex != null && surface != null) telex.Post(surface.Shift, Loc.T("YAPILAMADI"), printed.Msg, TelexKind.Failed, tag: TelexTag.Devir);
         }
 
         /// <summary>
@@ -421,7 +421,7 @@ namespace Corrigible.Desk.Bridge
                 if (rig != null) rig.Snap(SiginakPose.Desk);
                 if (desk != null) desk.SaveNotes();
             }
-            else if (telex != null && surface != null) telex.Post(surface.Shift, Loc.T("YAPILAMADI"), filed.Msg, TelexKind.Failed);
+            else if (telex != null && surface != null) telex.Post(surface.Shift, Loc.T("YAPILAMADI"), filed.Msg, TelexKind.Failed, tag: TelexTag.Devir);
 
             // K1 kesmesi de karanlıkta çizilir; açılma (DarkOutS) dosyalamadan sonraki ilk kareden sayılır
             yield return null;
@@ -443,7 +443,7 @@ namespace Corrigible.Desk.Bridge
                 if (desk != null) desk.ShowCounters(true, 0, -1, true, timeline.CountersS);
                 if (telex != null && surface != null)
                     telex.Post(surface.Shift, Loc.T("VARDİYA DEVREDİLDİ"), Loc.T("Devir fişi EVRAK kutusuna kondu. Yeni vardiya başladı."),
-                        TelexKind.Done, typeSeconds: timeline.TelexS);
+                        TelexKind.Done, typeSeconds: timeline.TelexS, tag: TelexTag.Devir);
                 Refresh(true);
             }
             else

@@ -146,12 +146,13 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// <c>PlanningBoardPresenter.RetireJobs</c>'un komutları aynı sırayla (<c>board_auto</c>, sonra emekli görevli her canlı BOŞTA'ya):
-        /// canlı oyunun ilk karelerinde yazılanlarla aynı kayıt (K4-A gözetmeni Boşta'dan; tohum 79'da Victor, Margot, Iris).
+        /// canlı oyunun ilk karelerinde yazılanlarla aynı kayıt. Kayıt 24: kurucular bakım ve ikmalde başlamaz (6.–8. Boşta); emekli görev
+        /// yalnız "contact" (GÖZETİM oyunda hep açık, emekli değil), açılışta kimse inmez.
         /// </summary>
         public static void Retire(Simulation sim)
         {
             if (!sim.Board.AutomaticProduction) Ok(sim.EnableAutomaticProduction(), "board_auto");
-            foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "care" || p.Job == "gather" || p.Job == "watch" || p.Job == "contact")).ToArray())
+            foreach (var p in sim.Board.People.Where(p => p.Alive && p.Job == "contact").ToArray())
                 Ok(sim.AssignResident(p.Id, "rest"), "emekli görev BOŞTA'ya: " + p.Name);
         }
 

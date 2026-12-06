@@ -7,8 +7,8 @@ namespace Corrigible.Desk
 {
     /// <summary>
     /// Kadro raporu: BASKIN EMRİ VER'e basınca görev fişinin iç yanında (fiş solda ise sağında) açılan kâğıt; emir ancak burada
-    /// onaylanınca verilir. Görev fişinin kâğıt dili (kırmızı başlık çizgisi, kesik ayraç, mürekkep düğme), +1,2° dönük, alt kenarı
-    /// fişin alt kenarının 10 px üstünde; fiş kayarken onunla gider. Başlıkta bölge ve sektör, her uzman için disk + ad + durum
+    /// onaylanınca verilir. Görev fişinin kâğıt dili (kırmızı başlık çizgisi, kesik ayraç, mürekkep düğme), +1,2° dönük; Rev6 3.11: üst
+    /// kenarı fişin üst kenarının 10 px altında (paftalar alt köşede kalır); fiş kayarken onunla gider. Başlıkta bölge ve sektör, her uzman için disk + ad + durum
     /// (sağlam yeşil, öteki kırmızı); altta “BASKINA ÇIK” (sağında bedel, fişteki gibi) ve “Vazgeç”. Odada klavye ipucu yok:
     /// Enter ve Esc bağlayıcıda. Açılışta 12 px yukarıdan oturup belirir (motion.slipOpenS). Kararı bağlayıcı verir.
     /// </summary>
@@ -36,7 +36,7 @@ namespace Corrigible.Desk
         [SerializeField] RectTransform actionFace;
         [SerializeField] Image actionShadow;
         [SerializeField] TMP_Text actionLabel, actionCost, cancelLabel;
-        [Tooltip("Fişle arası (1080p referans px): yatay boşluk, alt kenardan yukarı kayma.")]
+        [Tooltip("Fişle arası (1080p referans px): yatay boşluk, fişin üst kenarından aşağı kayma (Rev6 3.11).")]
         [SerializeField] Vector2 gap = new Vector2(14, 10);
         [SerializeField] float tilt = 1.2f;
 
@@ -47,6 +47,8 @@ namespace Corrigible.Desk
         /// <summary>Rapor açık (kapanırken değil).</summary>
         public bool IsOpen => gameObject.activeSelf && closeAt < 0;
         public string RegionId { get; private set; }
+        /// <summary>Kâğıdın kendisi (paftalar açık raporun yanından başlar).</summary>
+        public RectTransform Paper => paper;
 
         static float OpenSeconds => Mathf.Max(0.01f, SiginakTheme.Active.NumberOf("motion.slipSlideS", 0.22f));
         static float CloseSeconds => SiginakTheme.Active.NumberOf("motion.slipCloseS", 0.09f);
@@ -161,18 +163,21 @@ namespace Corrigible.Desk
             cancelLabel.color = cancelHover.Over ? t.ColorOf("ink") : t.ColorOf("ink2");
         }
 
-        /// <summary>Fiş solda ise sağ alt köşesinin yanına, sağda ise sol alt köşesinin yanına (alt kenarlar hizalı).</summary>
+        /// <summary>
+        /// Rev6 3.11: fiş solda ise sağ üst köşesinin yanına, sağda ise sol üst köşesinin yanına (üst kenardan gap.y aşağı); paftalar alt
+        /// köşede kalır.
+        /// </summary>
         void Place(float rise, float slide)
         {
             if (slip == null || slip.Paper == null) return;
             var s = slip.Paper;
             bool right = slip.OnRight;
             var r = s.rect;
-            var corner = s.TransformPoint(new Vector3(right ? r.xMin : r.xMax, r.yMin, 0));
+            var corner = s.TransformPoint(new Vector3(right ? r.xMin : r.xMax, r.yMax, 0));
             var parent = (RectTransform)paper.parent;
-            paper.pivot = new Vector2(right ? 1 : 0, 0);
+            paper.pivot = new Vector2(right ? 1 : 0, 1);
             paper.localRotation = Quaternion.Euler(0, 0, right ? -tilt : tilt);
-            paper.position = corner + parent.TransformVector(new Vector3((right ? -gap.x : gap.x) + (right ? 1 : -1) * paper.rect.width * slide, gap.y + rise, 0));
+            paper.position = corner + parent.TransformVector(new Vector3((right ? -gap.x : gap.x) + (right ? 1 : -1) * paper.rect.width * slide, -gap.y + rise, 0));
         }
     }
 }

@@ -123,7 +123,8 @@ namespace Corrigible.Desk.Bridge
             {
                 Key = "odul:" + region,
                 Kind = "server_reward",
-                Shift = Loc.F("V.{0:000}", sim.S.Day + 1),
+                // Ek 4 · E3 9d: ödül de belge çekmecesinden gelir (tutanakla aynı künye)
+                Shift = Loc.F("V.{0:000} · belge çekmecesi", sim.S.Day + 1),
                 // Künye ("KYGA · SUNUCU ÖDÜLÜ") kâğıdın sahnedeki sabit yazısı; başlık YZ'nin adı (zaten görünür ad), kişi satırı bina
                 Title = sim.RegionName(region),
                 Person = building,

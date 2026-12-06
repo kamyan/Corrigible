@@ -15,6 +15,9 @@ namespace Corrigible.Desk
         [SerializeField] string id;
         [Tooltip("3B hedefi gösteren kamera (masa kamerası); boşsa Camera.main. UI öğesinde tuvalin kamerası kullanılır.")]
         [SerializeField] Camera view;
+        [Tooltip("Ek 4 · E2 6c: boyu sıfır değilse 3B hedefin kutusu renderer'lardan değil bu yerel kutudan (merkez ve boy, nesnenin yereli) " +
+                 "okunur; işaretçinin çerçevesi tasarımdaki yere oturur (K1-rehber: sayaç rafı). Sıfırsa bugünkü gibi.")]
+        [SerializeField] Vector3 frameCenter, frameSize;
 
         static readonly List<TutorialAnchor> Live = new List<TutorialAnchor>();
         static readonly Vector3[] Corners = new Vector3[4];
@@ -23,6 +26,12 @@ namespace Corrigible.Desk
 
         /// <summary>Kurulum (tek seferlik sahne betiği ve testler).</summary>
         public void Configure(string anchorId, Camera camera = null) { id = anchorId; view = camera; }
+
+        /// <summary>Yerel çerçeve kutusu (boyu sıfırsa yok): merkez ve boy, nesnenin yereli (m).</summary>
+        public (Vector3 center, Vector3 size) Frame => (frameCenter, frameSize);
+
+        /// <summary>Kurulum (tek seferlik sahne betiği ve testler): yerel çerçeve kutusu; boy sıfırsa renderer'ların sınırına döner.</summary>
+        public void ConfigureFrame(Vector3 center, Vector3 size) { frameCenter = center; frameSize = size; }
 
         void OnEnable() { if (!Live.Contains(this)) Live.Add(this); }
         void OnDisable() => Live.Remove(this);
@@ -76,6 +85,17 @@ namespace Corrigible.Desk
         bool Bounds(out Bounds b)
         {
             b = default; bool any = false;
+            if (frameSize != Vector3.zero)
+            {
+                // Yerel kutunun sekiz köşesi dünyaya (dönüş ve ölçek dahil)
+                for (int i = 0; i < 8; i++)
+                {
+                    var c = frameCenter + Vector3.Scale(frameSize * 0.5f, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    var w = transform.TransformPoint(c);
+                    if (!any) { b = new Bounds(w, Vector3.zero); any = true; } else b.Encapsulate(w);
+                }
+                return true;
+            }
             foreach (var r in GetComponentsInChildren<Renderer>())
             {
                 if (!r.enabled || !r.gameObject.activeInHierarchy) continue;

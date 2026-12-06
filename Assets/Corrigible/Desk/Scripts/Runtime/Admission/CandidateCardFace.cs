@@ -6,8 +6,8 @@ namespace Corrigible.Desk
 {
     /// <summary>
     /// Aday kartının yüzü (148 × 105 mm; KOS aşama 2, tasarım §7; ölçü ailesi eski kimlik belgesiyle aynı, 1× = 4 px/mm).
-    /// Yukarıdan aşağı: künye "KYGA · ADAY KARTI" + sağda geliş vardiyası; ad (Courier 700, 7 mm) ve aynı satırın sağında kademe kutusu
-    /// (KEFİLLİ / KAYITSIZ / ŞÜPHELİ, rengi veriden); ustalık; kırmızı çizgi; solda portre, sağında ŞÜPHE satırı ve BEDEN; altında en
+    /// Yukarıdan aşağı: künye "KYGA · ADAY KARTI" + sağda geliş vardiyası; ad (Courier 700, 7 mm) ve aynı satırın sağında KADEME üç
+    /// kutu (KEFİLLİ / KAYITSIZ / ŞÜPHELİ; Rev6 S29: renksiz, etkin kutu mürekkepli ve mavi tikli; insanla sızmacı aynı çizilir); ustalık; kırmızı çizgi; solda portre, sağında ŞÜPHE satırı ve BEDEN; altında en
     /// çok üç özellik satırı (GETİRİ / BEDEL etiketi + ad, altında etki; bedel etiketi uyarı kırmızısı). Koçan yok.
     /// <para>KABUL izi kartın yerelinde (38; 5) mm'de (kart merkezinden; y yukarı; portrenin sağındaki boş alan), 4° dönük: çift kenar + bölme çizgisi + ikinci satır
     /// (eski kimlik belgesinin KABUL izi). <see cref="ShowImpression"/> basış anında animasyonlu
@@ -29,6 +29,11 @@ namespace Corrigible.Desk
         const float HeaderEm = 14 * Px, HeaderLine = 18 * Px, HeaderSpacing = 0.08f, IssuedSpacing = 0.04f;
         const float NameGap = 3 * Px, NameEm = 28 * Px, NameLine = 28 * 1.1f * Px, NameSpacing = 0.04f;
         const float TierEm = 14 * Px, TierLine = 18 * Px, TierSpacing = 0.08f, TierBorder = 2 * Px, TierPad = 4 * Px, TierGap = 12 * Px;
+        /// <summary>KADEME bloğu (S29): üstte etiket, altında üç kutu; etkin kutunun sağ üst köşesine mavi tik biner.</summary>
+        public const int TierCount = 3;
+        const float TierLabelEm = 13.5f * Px, TierLabelLine = 15 * Px, TierBoxGap = 6 * Px, TickEm = 20 * Px, TickLine = 20 * Px;
+        /// <summary>Etkin kutunun tiki: simge, metin değil (çevrilmez; DejaVu yedeğinde var).</summary>
+        const string TickGlyph = "\u2713";
         const float JobEm = 17 * Px, JobLine = 17 * 1.3f * Px;
         const float RuleGap = 6 * Px, RuleMm = 2 * Px, GridGap = 10 * Px;
         const float PortraitW = 108 * Px, PortraitH = 122 * Px, PortraitBorder = 1.5f * Px, PortraitColumn = 112 * Px, PortraitGap = 14 * Px;
@@ -61,9 +66,13 @@ namespace Corrigible.Desk
         [Tooltip("Ustalık (\"Teknisyen · eğitimli\").")]
         [SerializeField] TMP_Text profession;
         [SerializeField] Image redRule;
-        [Tooltip("Kademe işareti (ad satırının sağında kutu).")]
-        [SerializeField] TMP_Text tierText;
-        [SerializeField] AdmissionFrame tierFrame = new AdmissionFrame();
+        [Tooltip("\"KADEME\" (sabit, DeskLocText).")]
+        [SerializeField] TMP_Text tierLabel;
+        [Tooltip("Üç kademe kutusunun yazıları (KEFİLLİ, KAYITSIZ, ŞÜPHELİ).")]
+        [SerializeField] TMP_Text[] tierBoxTexts = new TMP_Text[TierCount];
+        [SerializeField] AdmissionFrame[] tierBoxFrames = { new AdmissionFrame(), new AdmissionFrame(), new AdmissionFrame() };
+        [Tooltip("Etkin kutunun mavi tiki (\"✓\"; admission.readCard.admitInk).")]
+        [SerializeField] TMP_Text tierTick;
 
         [Header("Portre")]
         [SerializeField] PortraitLibrary portraits;
@@ -104,6 +113,10 @@ namespace Corrigible.Desk
         public Vector2 ImpressionCenterMm { get; private set; } = new Vector2(WidthMm / 2f + ImpressionOffsetMm.x, HeightMm / 2f - ImpressionOffsetMm.y);
         /// <summary>Özellik satırlarının alt kenarı (mm; son yerleşim).</summary>
         public float PerksBottomMm { get; private set; }
+        /// <summary>Tikin satır kutusu (mm; sol üst köken, y aşağı; son yerleşim; tik yoksa boş).</summary>
+        public Rect TierTickRectMm { get; private set; }
+
+        readonly Rect[] tierBoxRects = new Rect[TierCount];
 
         public override Vector2 SizeMm => new Vector2(WidthMm, HeightMm);
         protected override bool HasData => Data != null;
@@ -113,7 +126,13 @@ namespace Corrigible.Desk
         public TMP_Text Issued => issued;
         public TMP_Text NameText => nameText;
         public TMP_Text Profession => profession;
-        public TMP_Text TierText => tierText;
+        /// <summary>Etkin kademe kutusunun yazısı (veri yoksa ya da kademe aralık dışındaysa null).</summary>
+        public TMP_Text TierText => Data != null && Data.Tier >= 0 && Data.Tier < TierCount ? At(tierBoxTexts, Data.Tier) : null;
+        public TMP_Text TierLabel => tierLabel;
+        public TMP_Text TierTick => tierTick;
+        public TMP_Text TierBoxText(int i) => At(tierBoxTexts, i);
+        /// <summary>Kademe kutusunun dış dikdörtgeni (mm; sol üst köken, y aşağı; son yerleşim; kutu çizilmediyse boş).</summary>
+        public Rect TierBoxRectMm(int i) { EnsureLaidOut(); return i >= 0 && i < TierCount ? tierBoxRects[i] : default; }
         public TMP_Text OriginLabel => originLabel;
         public TMP_Text Origin => origin;
         public TMP_Text Stats => stats;
@@ -187,29 +206,15 @@ namespace Corrigible.Desk
             if (headW > w + Eps) overflow = headW - w;
             y += HeaderLine;
 
-            // ---- ad + kademe kutusu (aynı satır; kutu sağa yaslı, satırda dikey ortalı)
+            // ---- ad + KADEME bloğu (aynı satır; blok sağa yaslı: üstte etiket, altında üç kutu; ad satırın altına yaslı)
             y += NameGap;
-            Put(nameText, d.Name, x0, y, w, NameEm, NameLine, NameSpacing, ink, false);
             float nameW = WidthOf(nameText, d.Name, NameEm, NameSpacing);
-            float tierW = 0f;
-            bool hasTier = !string.IsNullOrEmpty(d.TierName);
-            if (hasTier)
-            {
-                var tierColour = AdmissionPaperStyle.Hex(d.TierColor, TierFallback(d.Tier));
-                float textW = WidthOf(tierText, d.TierName, TierEm, TierSpacing);
-                tierW = textW + 2 * (TierBorder + TierPad);
-                float tierH = TierLine + 2 * TierBorder, tx = x0 + w - tierW, ty = y + (NameLine - tierH) / 2f;
-                tierFrame.Place(tx, ty, tierW, tierH, TierBorder, tierColour);
-                Put(tierText, d.TierName, tx + TierBorder + TierPad, ty + TierBorder, textW, TierEm, TierLine, TierSpacing, tierColour, false);
-            }
-            else
-            {
-                tierFrame.SetActive(false);
-                Put(tierText, null, 0, 0, 0, TierEm, TierLine, TierSpacing, label, false);
-            }
-            float nameRow = nameW + (hasTier ? TierGap + tierW : 0f);
+            float blockW = LayoutTier(d, x0 + w, y, out float blockH);
+            float rowH = Mathf.Max(NameLine, blockH);
+            Put(nameText, d.Name, x0, y + rowH - NameLine, w, NameEm, NameLine, NameSpacing, ink, false);
+            float nameRow = nameW + (blockW > 0f ? TierGap + blockW : 0f);
             if (nameRow > w + Eps) overflow = Mathf.Max(overflow, nameRow - w);
-            y += NameLine;
+            y += rowH;
 
             // ---- ustalık, kırmızı çizgi
             Put(profession, d.Mastery, x0, y, w, JobEm, JobLine, 0f, secondary, false);
@@ -263,16 +268,101 @@ namespace Corrigible.Desk
             Overflowing = overflow > Eps || y > ContentBottomLimitMm + Eps;
         }
 
-        /// <summary>Kademe işaretinin yedek rengi (veri renk vermezse): kefilli yeşil, kayıtsız kahverengi, şüpheli kırmızı.</summary>
-        static Color TierFallback(int tier)
+        /// <summary>Etkin kutunun tiki: KABUL mavisi (okuma kartının mürekkebiyle aynı token).</summary>
+        static Color TickInk => BoardViewUtil.Col("admission.readCard.admitInk", new Color32(0x2C, 0x4C, 0x8E, 0xFF));
+
+        /// <summary>
+        /// Üç kutunun adları: veride <see cref="CandidateCardData.TierNames"/> varsa onlar; yoksa (eski fikstür) yalnız etkin kutu
+        /// <see cref="CandidateCardData.TierName"/> ile. Hiç ad yoksa null.
+        /// </summary>
+        static string[] TierNamesOf(CandidateCardData d)
         {
-            switch (tier)
-            {
-                case 0: return BoardViewUtil.Col("admission.candidates.tier0", new Color32(0x24, 0x59, 0x2E, 0xFF));
-                case 1: return BoardViewUtil.Col("admission.candidates.tier1", new Color32(0x85, 0x40, 0x05, 0xFF));
-                default: return BoardViewUtil.Col("admission.candidates.tier2", new Color32(0x9A, 0x1E, 0x14, 0xFF));
-            }
+            if (d.TierNames != null && d.TierNames.Length == TierCount) return d.TierNames;
+            if (string.IsNullOrEmpty(d.TierName) || d.Tier < 0 || d.Tier >= TierCount) return null;
+            var only = new string[TierCount];
+            only[d.Tier] = d.TierName;
+            return only;
         }
+
+        /// <summary>
+        /// KADEME bloğu (S29), sağ kenarı <paramref name="right"/>, üstü <paramref name="top"/> (mm): etiket (bloğun soluna yaslı), altında üç
+        /// kutu yan yana (sağa yaslı).
+        /// Etkin kutu mürekkepli (veri rengi, yoksa mürekkep) ve tam kalın çerçeveli, sağ üst köşesine mavi tik biner; edilgin kutular
+        /// soluk etiket mürekkebiyle, yarım kalınlıkta. Dönen değer bloğun genişliği (blok yoksa 0).
+        /// </summary>
+        float LayoutTier(CandidateCardData d, float right, float top, out float height)
+        {
+            height = 0f;
+            for (int i = 0; i < TierCount; i++) tierBoxRects[i] = default;
+            TierTickRectMm = default;
+            var names = TierNamesOf(d);
+            if (names == null)
+            {
+                Put(tierLabel, null, 0, 0, 0, TierLabelEm, TierLabelLine, LabelSpacing, AdmissionPaperStyle.Label, false);
+                for (int i = 0; i < TierCount; i++)
+                {
+                    Put(At(tierBoxTexts, i), null, 0, 0, 0, TierEm, TierLine, TierSpacing, AdmissionPaperStyle.Label, false);
+                    FrameAt(i)?.SetActive(false);
+                }
+                Put(tierTick, null, 0, 0, 0, TickEm, TickLine, 0f, TickInk, false);
+                return 0f;
+            }
+
+            Color active = AdmissionPaperStyle.Hex(d.TierColor, AdmissionPaperStyle.Ink);
+            Color passive = Fade(AdmissionPaperStyle.Label, 0.7f);
+            var widths = new float[TierCount];
+            float boxesW = 0f;
+            int shown = 0;
+            for (int i = 0; i < TierCount; i++)
+            {
+                if (string.IsNullOrEmpty(names[i])) continue;
+                widths[i] = WidthOf(At(tierBoxTexts, i), names[i], TierEm, TierSpacing) + 2 * (TierBorder + TierPad);
+                boxesW += widths[i];
+                shown++;
+            }
+            if (shown > 1) boxesW += TierBoxGap * (shown - 1);
+            string labelText = Text(tierLabel);
+            float labelW = WidthOf(tierLabel, labelText, TierLabelEm, LabelSpacing);
+            float blockW = Mathf.Max(boxesW, labelW);
+            float boxH = TierLine + 2 * TierBorder;
+            height = TierLabelLine + boxH;
+
+            // Etiket bloğun soluna yaslı (ilk kutunun üstü): sağdaki kutunun tiki etikete binmez
+            Put(tierLabel, labelText, right - blockW, top, labelW, TierLabelEm, TierLabelLine, LabelSpacing, AdmissionPaperStyle.Label, false);
+            float bx = right - boxesW, by = top + TierLabelLine;
+            bool tickPlaced = false;
+            for (int i = 0; i < TierCount; i++)
+            {
+                var text = At(tierBoxTexts, i);
+                var frame = FrameAt(i);
+                if (string.IsNullOrEmpty(names[i]))
+                {
+                    Put(text, null, 0, 0, 0, TierEm, TierLine, TierSpacing, passive, false);
+                    frame?.SetActive(false);
+                    continue;
+                }
+                bool on = i == d.Tier;
+                var colour = on ? active : passive;
+                float bw = widths[i];
+                frame?.Place(bx, by, bw, boxH, on ? TierBorder : TierBorder * 0.5f, colour);
+                Put(text, names[i], bx + TierBorder + TierPad, by + TierBorder, bw - 2 * (TierBorder + TierPad), TierEm, TierLine, TierSpacing, colour, false);
+                tierBoxRects[i] = new Rect(bx, by, bw, boxH);
+                if (on)
+                {
+                    // Tik kutunun sağ üst köşesine biner (yarısı kutunun içinde)
+                    float tickW = Mathf.Max(WidthOf(tierTick, TickGlyph, TickEm, 0f), TickEm * 0.6f);
+                    float tx = bx + bw - tickW * 0.6f, ty = by - TickLine * 0.55f;
+                    Put(tierTick, TickGlyph, tx, ty, tickW, TickEm, TickLine, 0f, TickInk, false);
+                    TierTickRectMm = new Rect(tx, ty, tickW, TickLine);
+                    tickPlaced = true;
+                }
+                bx += bw + TierBoxGap;
+            }
+            if (!tickPlaced) Put(tierTick, null, 0, 0, 0, TickEm, TickLine, 0f, TickInk, false);
+            return blockW;
+        }
+
+        AdmissionFrame FrameAt(int i) => tierBoxFrames != null && i >= 0 && i < tierBoxFrames.Length ? tierBoxFrames[i] : null;
 
         /// <summary>Etiket (Courier 700, 13 px) + değer (sarar); dönen değer kapladığı yükseklik.</summary>
         static float Field(TMP_Text labelText, TMP_Text value, string v, float x, float top, float width, float em, float line, Color ink)

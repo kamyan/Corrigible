@@ -122,7 +122,8 @@ namespace Corrigible.Desk.Tests
             int count = ShiftPlayKit.Telex.Lines.Count;
             var line = ShiftPlayKit.Telex.Post(BoardPlayKit.Surface.Shift, "YAPILAMADI", "Fiş silindirde; satır şeritte.", TelexKind.Failed);
             Assert.AreEqual(count + 1, ShiftPlayKit.Telex.Lines.Count, "satır kayda girer");
-            Assert.IsTrue(ShiftPlayKit.StripQueue.Any(l => l.code == line.code), "satır ekran şeridinde");
+            Assert.AreEqual(line.code, ShiftPlayKit.StripLine.code, "satır ekran şeridinde (şerit son satırı gösterir)");
+            Assert.AreEqual("YAPILAMADI", ShiftPlayKit.StripLine.status);
             Assert.IsFalse(printer.Typing, "kâğıda basılmaz (fişin beslemesi beklemez)");
             Assert.IsFalse(printer.SheetPresent);
             Assert.IsFalse(printer.Dropping, "fiş düşmez");

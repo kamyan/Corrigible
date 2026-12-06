@@ -75,7 +75,12 @@ namespace Corrigible.Desk.Tests
 
                 string tr = key == "locked" ? lockTr : t.Text(k + ".plate2.tr");
                 Assert.AreEqual(tr, rig.Plate.Text, n + "plaka TR");
-                Assert.AreEqual(tr, rig.Line2.text, n + "TXT_Plate2 TR");
+                // Ek 4 · E2 3e (K33): hazırda plakanın görünen ikinci satırı boş (shiftClose.states.ready.plate2Shown kapalı);
+                // Text ve üzerine gelme satırı "kapağı kaldır" kalır
+                bool shown = key != "ready" || t.Bool("shiftClose.states.ready.plate2Shown", true);
+                if (key == "ready") Assert.IsFalse(shown, "token: hazırda ikinci satır plakada görünmez (K33)");
+                Assert.AreEqual(shown ? tr : string.Empty, rig.Line2.text, n + "TXT_Plate2 TR");
+                if (key == "ready") Assert.AreEqual(tr, rig.Target.LineOverride, n + "üzerine gelme satırı kalır");
                 AssertColor(t.ColorOf(key == "waiting" ? "shiftClose.plate.line2InkWaiting" : "shiftClose.plate.line2Ink"), rig.Line2.color, n + "plaka rengi");
 
                 if (key == "locked")
@@ -605,6 +610,64 @@ namespace Corrigible.Desk.Tests
             rig.Switch.SetDisabled(false, null, null);
             for (int i = 0; i < 3; i++) { rig.Switch.SetDisabled(false, null, null); rig.Step(); }
             Assert.AreEqual("kapağı kaldır", rig.Target.LineOverride);
+        }
+
+        // ================================================================== Ek 4 · E4 4b · model eşlemesi (son şalterin Ek 3 modeli)
+
+        /// <summary>
+        /// <see cref="ShiftSwitch.CoverModelScale"/> varsayılanı 1: kapak bugünkü gibi mantıksal açıyla döner (masa şalteri ve dolap kolu
+        /// değişmez). Ölçek verilince (son şalter: <c>lastSwitch.model.coverOpenDeg</c> / <c>states.cover.cover</c> = −83,08 / 115) modelin açısı
+        /// mantıksal açı × ölçek; <see cref="ShiftSwitch.CoverDeg"/> mantıksal kalır. <see cref="ShiftSwitch.LeverSlideM"/> &gt; 0: kol dönmez,
+        /// mantıksal açının oranıyla eksen boyunca kayar (yukarı 0, aşağı 1). Final duruşu (<see cref="ShiftSwitch.SetFinal"/>, anında: kayıttan
+        /// yükleme) kolu kilitliyken de inik oturtur (Ek4-S12).
+        /// </summary>
+        [Test]
+        public void CoverModelScale_DefaultOne_ScaledMapsModelAngle_LeverSlides()
+        {
+            var t = Theme;
+            float open = Num(t, "shiftClose.states.cover.cover");
+            var plain = Make();
+            Assert.AreEqual(1f, plain.Switch.CoverModelScale, "varsayılan ölçek 1");
+            Assert.AreEqual(0f, plain.Switch.LeverSlideM, "varsayılan: kol döner");
+            plain.Switch.Press();
+            plain.Run(1f);
+            Assert.AreEqual(open, plain.Switch.CoverDeg, 0.01f);
+            Assert.AreEqual(open, XAngle(plain.Hinge), 0.01f, "ölçek 1: bugünkü dönüş");
+
+            const float scale = -83.08f / 115f, slide = 0.187f;
+            var rest = new Vector3(-0.185f, -0.25f, 0.1685f);
+            var model = Make(init: false);                     // sahnedeki gibi: model eşlemesi kurulumdan önce
+            model.Lever.localPosition = rest;
+            model.Switch.ConfigureModel(scale, slide, Vector3.down, rest, 0.1854f);
+            model.Switch.Advance(0);
+            model.Switch.Press();
+            model.Run(1f);
+            Assert.AreEqual(open, model.Switch.CoverDeg, 0.01f, "CoverDeg mantıksal kalır");
+            Assert.AreEqual(open * scale, XAngle(model.Hinge), 0.01f, "modelin açısı = mantıksal × ölçek");
+            Assert.AreEqual(0f, model.Switch.LeverTravel, 1e-4f, "kol yukarıda");
+            Assert.Less(Vector3.Distance(rest, model.Lever.localPosition), 1e-5f, "kol dinlenme yerinde");
+            Assert.Less(Quaternion.Angle(Quaternion.identity, model.Lever.localRotation), 0.01f, "kayma kipinde kol dönmez");
+            model.Switch.Press();
+            model.Run(1f);
+            Assert.AreEqual(1f, model.Switch.LeverTravel, 1e-4f, "kol indi");
+            Assert.Less(Vector3.Distance(rest + Vector3.down * slide, model.Lever.localPosition), 1e-5f, "kol 0,187 m aşağı kaydı");
+            Assert.Less(Quaternion.Angle(Quaternion.identity, model.Lever.localRotation), 0.01f, "inikken de dönmez");
+
+            var fin = Make(init: false);
+            fin.Lever.localPosition = rest;
+            fin.Switch.ConfigureModel(scale, slide, Vector3.down, rest, 0.1854f);
+            fin.Switch.Advance(0);
+            fin.Switch.SetDisabled(true, RaidLine, RaidPlate);
+            fin.Switch.SetFinal(true, true);
+            Assert.IsTrue(fin.Switch.FinalPose);
+            Assert.AreEqual(ShiftPhase.Locked, fin.Switch.Phase, "final kilitli kalır");
+            Assert.AreEqual(1f, fin.Switch.LeverTravel, 1e-4f, "final: kol anında inik");
+            Assert.Less(Vector3.Distance(rest + Vector3.down * slide, fin.Lever.localPosition), 1e-5f);
+            Assert.AreEqual(0f, XAngle(fin.Hinge), 0.01f, "kapak kapalı");
+            fin.Run(1f);
+            Assert.AreEqual(1f, fin.Switch.LeverTravel, 1e-4f, "Update duruşu bozmaz");
+            fin.Switch.SetFinal(false, true);
+            Assert.AreEqual(0f, fin.Switch.LeverTravel, 1e-4f, "final dışında kol yukarı");
         }
 
         // ================================================================== kurulum

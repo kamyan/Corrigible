@@ -42,6 +42,11 @@ namespace Corrigible.Desk
         AdmissionRead = 10,
         /// <summary>KLS son şalter (KOS aşama 6): arka duvardaki son şaltere sol çaprazdan yakın bakış; çapa <c>Poses/KLS</c>, 40°.</summary>
         LastSwitch = 11,
+        /// <summary>
+        /// K8D olay belgesi okuma (Rev6 Aşama 3 · 3.18): çekmeceye bakan poz, elde kâğıt ekranın solunda; çapa <c>Poses/K8D</c>
+        /// (<c>cameras.K8D</c>, çekmece yerelinde), 40°. Sayı asset'lerde saklı: sonda.
+        /// </summary>
+        DocRead = 12,
     }
 
     /// <summary>
@@ -63,7 +68,12 @@ namespace Corrigible.Desk
             public Transform anchor;
             [Tooltip("Dikey görüş açısı (derece).")] public float fieldOfView;
             [Tooltip("Dikey lens kaydırması (sensör yüksekliği oranı); yalnız K1'de −0,324.")] public float lensShiftY;
+            [Tooltip("Yakın kesme düzlemi (m); 0 = varsayılan 0,03. Rev6 A3 · K4: pano büyüyünce geri çekilen kameranın önündeki masa " +
+                     "nesneleri (teleks kâğıdı) kesilir.")] public float nearClip;
         }
+
+        const float DefaultNear = 0.03f;
+        static float NearOf(PoseSlot slot) => slot.nearClip > 0 ? slot.nearClip : DefaultNear;
 
         [SerializeField] Camera view;
         [Tooltip("Girdi kilidi ve Overlay üstündeki imleç (CommandPostDesk).")]
@@ -99,7 +109,7 @@ namespace Corrigible.Desk
         float yaw, pitch, zoom = 1, shownYaw, shownPitch, shownZoom = 1;
         RightButtonGesture right;
 
-        struct State { public Vector3 position; public Quaternion rotation; public float fieldOfView, shift; }
+        struct State { public Vector3 position; public Quaternion rotation; public float fieldOfView, shift, near; }
 
         public SiginakPose Current => current;
         /// <summary>Odanın kamerası (ekran noktası → harita düzlemi).</summary>
@@ -180,7 +190,8 @@ namespace Corrigible.Desk
         /// Varsayılan geçiş süresi (PROMPT §0.3: süreler motion.* tokenlarından): herhangi bir pozdan K4'e (pano)
         /// <c>motion.board.toK4S</c> (0,6 s), K4'ten herhangi bir poza <c>motion.board.backToDeskS</c> (0,5 s); öteki geçişler
         /// <c>motion.poseS</c> (<c>transitionSeconds</c>, 0,45 s). Kapının K8 ailesi (Aşama 6): K8R'ye ve K8R'den
-        /// <c>admission.motion.readS</c> (0,25 s). Süresini kendisi veren
+        /// <c>admission.motion.readS</c> (0,25 s); kapıdan gelen belgenin okuma pozu K8D'ye (DocRead) ve K8D'den de aynı süre (Rev6 3.18:
+        /// kâğıdın ele gelişi 0,30 s'den kısa, kamera önce oturur). Süresini kendisi veren
         /// çağrılar (vardiya dizisi, açılış, operasyon) bundan etkilenmez.
         /// </summary>
         public float PoseSeconds(SiginakPose from, SiginakPose to)
@@ -191,7 +202,8 @@ namespace Corrigible.Desk
             if (from == SiginakPose.Shelf) return theme != null ? theme.NumberOf("motion.board.backToDeskS", 0.5f) : 0.5f;
             // Aşama 6 K8 ailesi (PLAN §1.5): K8 ↔ K8A motion.poseS (varsayılan);
             // K8A ↔ K8R admission.motion.readS (0,25; R17-not "0,25 s'de kameraya döner")
-            if (to == SiginakPose.AdmissionRead || from == SiginakPose.AdmissionRead)
+            if (to == SiginakPose.AdmissionRead || from == SiginakPose.AdmissionRead
+                || to == SiginakPose.DocRead || from == SiginakPose.DocRead)
                 return theme != null ? theme.NumberOf("admission.motion.readS", 0.25f) : 0.25f;
             return transitionSeconds;
         }
@@ -206,7 +218,7 @@ namespace Corrigible.Desk
             yaw = pitch = 0; zoom = 1;
             // Önceki pozda başlamış sağ basış yeni pozda ne bakış ne geri tık sayılır
             right.Reset();
-            to = new State { position = slot.anchor.position, rotation = slot.anchor.rotation, fieldOfView = slot.fieldOfView, shift = slot.lensShiftY };
+            to = new State { position = slot.anchor.position, rotation = slot.anchor.rotation, fieldOfView = slot.fieldOfView, shift = slot.lensShiftY, near = NearOf(slot) };
             if (instant)
             {
                 from = to;
@@ -337,7 +349,7 @@ namespace Corrigible.Desk
         /// </summary>
         public void BeginDive(Transform target, float fieldOfView)
         {
-            var end = new State { position = target.position, rotation = target.rotation, fieldOfView = fieldOfView, shift = 0 };
+            var end = new State { position = target.position, rotation = target.rotation, fieldOfView = fieldOfView, shift = 0, near = DefaultNear };
             Plan(Capture(), target, end, false, 0);
         }
 
@@ -347,9 +359,9 @@ namespace Corrigible.Desk
         /// </summary>
         public void BeginReturn(Transform from, float fieldOfView, float delay)
         {
-            var monitor = new State { position = from.position, rotation = from.rotation, fieldOfView = fieldOfView, shift = 0 };
+            var monitor = new State { position = from.position, rotation = from.rotation, fieldOfView = fieldOfView, shift = 0, near = DefaultNear };
             var pose = TryGetPose(current, out var slot)
-                ? new State { position = slot.anchor.position, rotation = slot.anchor.rotation, fieldOfView = slot.fieldOfView, shift = slot.lensShiftY }
+                ? new State { position = slot.anchor.position, rotation = slot.anchor.rotation, fieldOfView = slot.fieldOfView, shift = slot.lensShiftY, near = NearOf(slot) }
                 : Capture();
             Plan(pose, from, monitor, true, delay);
         }
@@ -387,7 +399,7 @@ namespace Corrigible.Desk
             diveFrom = from;
             diveTo = to;
             diveBackState = diveBack != null
-                ? new State { position = diveBack.position, rotation = diveBack.rotation, fieldOfView = diveBackFieldOfView, shift = 0 }
+                ? new State { position = diveBack.position, rotation = diveBack.rotation, fieldOfView = diveBackFieldOfView, shift = 0, near = DefaultNear }
                 : from;
             // Geri çekilme yerinden CRT'ye bakış: yaklaşma bu bakış doğrusuna yakın gider
             diveTurned = diveBackState;
@@ -423,6 +435,7 @@ namespace Corrigible.Desk
                 rotation = Quaternion.Euler(pitch, yaw, 0),
                 fieldOfView = diveFrom.fieldOfView + back * (diveBackState.fieldOfView - diveFrom.fieldOfView) + push * (diveTo.fieldOfView - diveBackState.fieldOfView),
                 shift = diveFrom.shift + back * (diveBackState.shift - diveFrom.shift) + push * (diveTo.shift - diveBackState.shift),
+                near = Mathf.Lerp(diveFrom.near, diveTo.near, push),
             };
         }
 
@@ -447,6 +460,7 @@ namespace Corrigible.Desk
             rotation = Quaternion.Slerp(a.rotation, b.rotation, t),
             fieldOfView = Mathf.Lerp(a.fieldOfView, b.fieldOfView, t),
             shift = Mathf.Lerp(a.shift, b.shift, t),
+            near = Mathf.Lerp(a.near, b.near, t),
         };
 
         State Capture() => new State
@@ -454,6 +468,7 @@ namespace Corrigible.Desk
             position = transform.position, rotation = transform.rotation,
             fieldOfView = view != null && view.usePhysicalProperties ? Camera.FocalLengthToFieldOfView(view.focalLength, view.sensorSize.y) : view != null ? view.fieldOfView : 60,
             shift = view != null ? view.lensShift.y : 0,
+            near = view != null ? view.nearClipPlane : DefaultNear,
         };
 
         void Apply(State s, float lookYaw, float lookPitch, float lookZoom)
@@ -466,7 +481,7 @@ namespace Corrigible.Desk
             view.gateFit = Camera.GateFitMode.Vertical;
             view.focalLength = Camera.FieldOfViewToFocalLength(Mathf.Clamp(s.fieldOfView * lookZoom, 10, 100), sensorSizeMm.y);
             view.lensShift = new Vector2(0, s.shift);
-            view.nearClipPlane = 0.03f;
+            view.nearClipPlane = s.near > 0 ? s.near : DefaultNear;
         }
 
         static bool TextFieldSelected()

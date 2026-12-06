@@ -15,7 +15,8 @@ namespace Corrigible.Desk.EditorTools
     /// Aşama 1 font denemesi (Docs/UI_Siginak PROMPT §5): sığınak arayüzünün kullandığı her yüzde zorunlu glif satırı ve
     /// TR/EN örnek metin. <c>Scenes/Siginak_FontTest.unity</c> sahnesini kurar (açık sahneye dokunmadan, ek sahne olarak),
     /// kameradan 1920×1080 PNG çeker ve statik atlas zincirinde bulunmayan glifleri raporlar. Örnek metinler geliştirici
-    /// içindir, oyuncuya gösterilmez.
+    /// içindir, oyuncuya gösterilmez. Görüntü bilerek 8 bit LDR (ARGB32 sRGB): glif denetimi içindir, renk ölçümü için değil
+    /// (Ek 4 · E2 adım 0a).
     /// </summary>
     public static class SiginakFontPreview
     {

@@ -57,6 +57,35 @@ namespace Corrigible.Desk.Bridge
             return (plate, why);
         }
 
+        /// <summary>
+        /// Ek 4 · E4 4b: bekleyen karar (kuşatma ya da sunucu ödülü). <see cref="Simulation.LastSwitchCheck"/>'in on iki bölgeden sonraki iki
+        /// yüklemiyle aynı ve aynı sırada (vadesi gelmemiş kuşatma da sayılır; <c>SiegeDecisionDue</c> değil). Metin karşılaştırmaz: her dilde
+        /// doğru. Son şalterin görünüşü bununla "mühürlü" kalır (tasarımın KLSP'si: bant ve mühür takılı).
+        /// </summary>
+        public static bool DecisionPending(Simulation sim)
+            => sim != null && (sim.PendingSiege != null || !string.IsNullOrEmpty(sim.Facility?.PendingReward));
+
+        /// <summary>Kayıtta son şalter var: kartlı oyun ve final yolu (eski oda yolunda yok).</summary>
+        public static bool HasSwitch(Simulation sim) => sim?.Board != null && sim.FinalPath;
+
+        /// <summary>
+        /// Ek 4 · E4 4b: <see cref="LastSwitchLook"/>'un girdileri (köprü her karede verir; testler aynı yolu kullanır). Sim'den yalnız okur:
+        /// <c>MarsOpen</c>, <c>AllRegionsFree</c>, <see cref="DecisionPending"/>; şalterin evresi ve damga sunumdan.
+        /// </summary>
+        public static LastSwitchLook.Inputs LookInputs(Simulation sim, ShiftPhase phase, bool stamping)
+        {
+            bool has = HasSwitch(sim);
+            return new LastSwitchLook.Inputs
+            {
+                HasSwitch = has,
+                MarsOpen = has && sim.MarsOpen,
+                AllRegionsFree = has && sim.AllRegionsFree,
+                DecisionPending = has && DecisionPending(sim),
+                Phase = phase,
+                Stamping = stamping,
+            };
+        }
+
         /// <summary>Final sürerken plakanın kısa satırı: oynanacak kanat ve (olaylar açıksa) İFŞA ("kanat 2/3 · İFŞA 4/6").</summary>
         public static string FinalPlate(Simulation sim)
         {

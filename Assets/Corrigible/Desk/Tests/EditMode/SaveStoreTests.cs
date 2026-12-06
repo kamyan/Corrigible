@@ -52,11 +52,12 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void DiskRoundTrip_RestoresLockedReceiptProductionTrainingAndCandidateGroup_ThenContinuesIdentically()
+        public void DiskRoundTrip_RestoresLockedReceiptProductionDevelopmentAndCandidateGroup_ThenContinuesIdentically()
         {
             var sim = NewGame();
-            var trainee = sim.Board.People.Single(p => p.Job == "rest");
-            Assert.IsTrue(sim.TrainResident(trainee.Id, "craft").Ok);
+            // KARAKTER GELİŞTİRME (board_develop): iki kapanış yuvada, üçüncüsü yüklemeden sonra iki oyunda da tamamlanır
+            var trainee = sim.Board.People.First(p => p.Job == "rest");
+            Assert.IsTrue(sim.DevelopResident(trainee.Id, "can").Ok);
             Assert.IsTrue(sim.QueueProduction("emp_cell").Ok);
             foreach (var input in sim.BoardRecipes.Single(r => r.Id == "emp_cell").Inputs)
                 Assert.IsTrue(sim.ReserveProductionMaterial(input.Kind, input.Quantity).Ok);
@@ -68,6 +69,7 @@ namespace Corrigible.Desk.Tests
             Close(sim);
             Assert.Greater(sim.Admission.Group.Count, 1, "ikinci grup");
             Assert.IsTrue(sim.PrintShift().Ok);
+            Assert.AreEqual(2, trainee.Growth, "kurulum: gelişim 2/3 kapanış");
             sim.Record.day = sim.S.Day;
 
             SaveStore.Write(sim.Record);
@@ -75,6 +77,7 @@ namespace Corrigible.Desk.Tests
             var loaded = SaveStore.Load();
             Assert.IsNotNull(loaded);
             Assert.IsTrue(loaded.commands.Any(c => c.kind == "candidate_choose" && c.a == chosen), "seçim komutu kayıtta");
+            Assert.IsTrue(loaded.commands.Any(c => c.kind == "board_develop" && c.a == trainee.Id && c.b == "can"), "gelişim komutu kayıtta");
             var restored = Replay.Restore(loaded);
             Assert.AreEqual(JsonUtility.ToJson(sim.Board), JsonUtility.ToJson(restored.Board));
             Assert.AreEqual(sim.S.Rng.State, restored.S.Rng.State);
@@ -88,6 +91,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(sim.S.Rng.State, restored.S.Rng.State);
             Assert.AreEqual(sim.Shelter.Supplies, restored.Shelter.Supplies);
             Assert.AreEqual(sim.S.Day, restored.S.Day);
+            Assert.AreEqual("rest", restored.Board.Person(trainee.Id).Job, "gelişim üçüncü kapanışta bitti");
+            Assert.AreEqual(1, restored.Board.Person(trainee.Id).HpGains);
 
             // Aynı seçim iki oyunda aynı duruma varır
             Assert.AreEqual(GroupDump(sim), GroupDump(restored));
@@ -131,7 +136,7 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Load_RejectsVersion20()
         {
-            Assert.AreEqual(23, GameRecord.CurrentVersion);
+            Assert.AreEqual(24, GameRecord.CurrentVersion);
             var sim = NewGame();
             Close(sim);
             sim.Record.day = sim.S.Day;

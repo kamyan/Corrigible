@@ -20,6 +20,11 @@ namespace Corrigible.Desk.Bridge
     /// Core'un gerekçesi (on iki bölge özgür değil). Kilitliyken KİLİTLİ bandı görünür, lamba söner, tık yalnız titretir. Simülasyonu yalnız okur; tek komutu
     /// <c>last_switch</c>. Kâğıdın ve kolun durumu kayda girmez (kayıttan devamda kol yukarıda, kâğıt kapalı).
     /// </para>
+    /// <para>
+    /// Ek 4 · E4 4b: bant, mühür, lamba ve asma kilit <see cref="LastSwitchLook"/>'tadır; köprü her karede <c>MarsOpen</c>,
+    /// <c>AllRegionsFree</c>, bekleyen kararı (<see cref="LastSwitchViewBuilder.DecisionPending"/>), şalterin evresini ve damgayı verir.
+    /// Finalde kol inik kalır (<see cref="ShiftSwitch.SetFinal"/>; Ek4-S12); kayıttan yüklenince duruş sim'den türer.
+    /// </para>
     /// </summary>
     public sealed class SiginakLastSwitch : MonoBehaviour
     {
@@ -28,6 +33,8 @@ namespace Corrigible.Desk.Bridge
         [SerializeField] SiginakCameraRig rig;
         [SerializeField] ShiftSwitch lastSwitch;
         [SerializeField] LastSwitchPlate plate;
+        [Tooltip("Ek 4 · E4 4b: bant, mühür, lamba camı ve asma kilit (Ek 3 modeli).")]
+        [SerializeField] LastSwitchLook look;
         [Tooltip("BAĞLANTI EMRİ: emir belgesinin dosyasız kopyası (SiginakHud/Withdrawal order).")]
         [SerializeField] BriefingView order;
         [SerializeField] TelexFeed telex;
@@ -51,6 +58,7 @@ namespace Corrigible.Desk.Bridge
         public bool OrderOpen => step == Step.Open || step == Step.Stamping;
         public ShiftSwitch Switch => lastSwitch;
         public LastSwitchPlate Plate => plate;
+        public LastSwitchLook Look => look;
         public BriefingView Order => order;
         /// <summary>Son kilidin kısa nedeni (yoksa null; testler).</summary>
         public string LockPlate { get; private set; }
@@ -115,6 +123,7 @@ namespace Corrigible.Desk.Bridge
                 // Eski oda yolunda son şalter yok
                 lastSwitch.SetDisabled(true, Loc.T("Bu kayıtta son şalter yok."), Loc.T("mühürlü"));
                 ShowPlate(sim);
+                ShowLook(sim);
                 return;
             }
             if (step == Step.Idle)
@@ -125,6 +134,18 @@ namespace Corrigible.Desk.Bridge
             }
             if (step == Step.Pending && Time.unscaledTime >= orderAt) OpenOrder();
             ShowPlate(sim);
+            ShowLook(sim);
+        }
+
+        /// <summary>
+        /// Ek 4 · E4 4b: final duruşu (kol inik) ve görünüş (bant, mühür, lamba, asma kilit). Yalnız okur; final dışına çıkış ve kayıttan
+        /// yükleme anında oturur (çekimden sonraki geçişi <see cref="Stamped"/> canlandırır).
+        /// </summary>
+        void ShowLook(Simulation sim)
+        {
+            lastSwitch.SetFinal(LastSwitchViewBuilder.HasSwitch(sim) && sim.MarsOpen, true);
+            if (look == null) return;
+            look.Show(LastSwitchViewBuilder.LookInputs(sim, lastSwitch.Phase, step == Step.Stamping));
         }
 
         void ShowPlate(Simulation sim)
@@ -205,9 +226,11 @@ namespace Corrigible.Desk.Bridge
                 Sfx.Play(Cue.PowerDown);
                 if (order != null) order.Hide();
                 step = Step.Idle;
+                // Ek 4 · E4 4b: final duruşu kalkıştan önce; kol inik kalır, kapak kapanır (Ek4-S12)
+                if (lastSwitch != null && Sim?.MarsOpen == true) lastSwitch.SetFinal(true, false);
                 if (lastSwitch != null) lastSwitch.SetAwaitingReceipt(false);
                 // Mars finali: hattın öbür ucundan son YZ'nin satırı
-                Post(MarsText.TelexStatus, MarsText.WakeLine, TelexKind.Alarm);
+                Post(MarsText.TelexStatus, MarsText.WakeLine, TelexKind.Alarm, ai: true);
                 return;
             }
             Post(Loc.T("YAPILAMADI"), r.Msg, TelexKind.Alarm);
@@ -262,9 +285,12 @@ namespace Corrigible.Desk.Bridge
             if (OrderOpen && sim != null && sim.S.Ending == null && order != null) order.Bind(LastSwitchViewBuilder.Order(sim));
         }
 
-        void Post(string status, string message, TelexKind kind)
+        /// <summary>
+        /// Teleks satırı; şeridin tür etiketi HAREKÂT (Rev6 S27). <paramref name="ai"/>: YZ'nin satırı (Mars finalinde LODESTAR), kırmızı.
+        /// </summary>
+        void Post(string status, string message, TelexKind kind, TelexTag tag = TelexTag.Harekat, bool ai = false)
         {
-            if (telex != null && surface != null) telex.Post(surface.Shift, status, message, kind);
+            if (telex != null && surface != null) telex.Post(surface.Shift, status, message, kind, tag: tag, ai: ai);
             TelexLine?.Invoke(status, message);
         }
 

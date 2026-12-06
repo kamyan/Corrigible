@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using Corrigible.Core;
 using Corrigible.Desk.Bridge;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -12,16 +13,19 @@ using Object = UnityEngine.Object;
 namespace Corrigible.Desk.EditorTools
 {
     /// <summary>
-    /// Devir fişinin (R19c) sunum fikstürleri (Revizyon 3 · Aşama 4, Karar D8 karma "B" kolu): tasarımın iki örnek fişinin
-    /// (<c>tasarim/kagit_kaynak/devir_fisi_v001_*.html</c>, <c>devir_fisi_v031_*.html</c>; görüntüleri
-    /// <c>threejs/r10/papers_new/devir_fisi_*@2x.png</c>) dilden bağımsız verisi ve en kötü gerçekçi fiş (E13). Core'a dokunmaz:
-    /// veri elle kurulur, simülasyondan okunmaz (V.031'e gerçek komutlarla birebir ulaşmak UNVERIFIED; D8).
+    /// Devir fişinin (R19c) sunum fikstürleri (Revizyon 3 · Aşama 4, Karar D8 karma "B" kolu; Rev6 · S35 dört bölüm: GÖREVLER,
+    /// ERZAK | İYİLEŞME, UYARILAR): tasarımın iki örnek fişinin (<c>tasarim/kagit_kaynak/devir_fisi_v001_*.html</c>,
+    /// <c>devir_fisi_v031_*.html</c>; görüntüleri <c>threejs/r10/papers_new/devir_fisi_*@2x.png</c>) dilden bağımsız verisi ve en kötü
+    /// gerçekçi fiş (E13). Core'a dokunmaz: veri elle kurulur, simülasyondan okunmaz (V.031'e gerçek komutlarla birebir ulaşmak
+    /// UNVERIFIED; D8).
     /// <list type="bullet">
-    /// <item><see cref="V001"/>, <see cref="V031"/>, <see cref="Worst"/>: veri (punto taraması ve görüntüler aynı veriyi kullanır).</item>
-    /// <item><see cref="Present"/> (Play): verilen fişi odadaki canlı fişin ve tepsideki kopyanın yüzüne yazar, isteğe bağlı masanın
-    /// geç görünüşü (<c>CampaignWear.Show</c>); bir sonraki <c>game.Changed</c> ya da dil değişimi gerçek fişe döner.</item>
-    /// <item><see cref="RenderFlat"/>: fiş yüzünün düz, dik çizimi (960 × 1440, tasarım PNG'siyle aynı boy) ve referansla yan yana
-    /// kopyası (<c>A4_R19c_*</c> görüntüleri için). Önizleme sahnesinde kurar, açık sahneye dokunmaz.</item>
+    /// <item><see cref="V001"/>, <see cref="V031"/>, <see cref="Worst"/>: veri (punto taraması, ekran kâğıdı ölçümü ve görüntüler aynı
+    /// veriyi kullanır). Ölü EĞİTİM verisi yok; gelişimdeki kişi BOŞTA'da, İYİLEŞME ve GÖZETİM ayrıntısı veride.</item>
+    /// <item><see cref="Present"/> (Play): verilen fişi odadaki canlı fişin (dünya ve Rev6 K6 ekran kâğıdı) ve tepsideki kopyanın yüzüne
+    /// yazar, isteğe bağlı masanın geç görünüşü (<c>CampaignWear.Show</c>); bir sonraki <c>game.Changed</c> ya da dil değişimi gerçek
+    /// fişe döner.</item>
+    /// <item><see cref="RenderFlat"/>: dünya yüzünün düz, dik çizimi (960 × 1440) ve referansla yan yana kopyası (<c>A4_R19c_*</c>
+    /// görüntüleri için). Önizleme sahnesinde kurar, açık sahneye dokunmaz. Okunan yüz ekran kâğıdıdır (<see cref="ScreenPrefabPath"/>).</item>
     /// </list>
     /// Kişi adları çevrilmez (R19c "isimler Türkçe"); sözcükleri <see cref="HandoverSlipFormat"/> o anki dilde yazar.
     /// </summary>
@@ -29,6 +33,8 @@ namespace Corrigible.Desk.EditorTools
     {
         /// <summary>Fiş görünümünün prefab'ı (W3 kurucusu).</summary>
         public const string PrefabPath = DeskSpriteManifest.Root + "/Prefabs/Siginak/HandoverSlipView.prefab";
+        /// <summary>Rev6 K6: elde gösterilen ekran kâğıdının yüzü (tuvalsiz, ölçek 4,8; <c>Rev6A3K6DevirOnce</c> üretti).</summary>
+        public const string ScreenPrefabPath = DeskSpriteManifest.Root + "/Prefabs/Siginak/HeldSlipFace.prefab";
         /// <summary>Tasarımın fiş görüntüleri (@2x, 960 × 1440).</summary>
         public const string ReferenceDir = "Docs/UI_Siginak_Rev3/threejs/r10/papers_new";
         /// <summary>Düz çizimlerin varsayılan klasörü (entegratör görüntüleri <c>screens_unity_rev3/</c>'e taşır).</summary>
@@ -45,6 +51,7 @@ namespace Corrigible.Desk.EditorTools
                 case "v001": return V001();
                 case "v031": return V031();
                 case "worst": return Worst();
+                case "v014": return V014();
                 default: return null;
             }
         }
@@ -62,9 +69,9 @@ namespace Corrigible.Desk.EditorTools
             new SlipShelterRow { name = name, job = job, subject = subject, state = state, stateShifts = shifts };
 
         /// <summary>
-        /// R19c V.001 (ilk vardiya; <c>devir_fisi_v001_tr.html</c>, C §7.3): 8/10 kişi, erzak 24/60 → 21,9 (−2,1); T Cem kit · zırh,
-        /// E İpek kit · zırh, A Zeynep kit; Suna ÜRETİM, Deniz MUTFAK, Selin EĞİTİM · TEKNİSYEN, Eren ve Nermin BOŞTA; EĞİTİM Selin ·
-        /// Teknisyen +2 (2→4); ÜRETİM iş emri yok · çıktı yok; KAPI açık başvuru yok; uyarı yok.
+        /// R19c V.001 (ilk vardiya; <c>devir_fisi_v001_tr.html</c>, C §7.3; Rev6 · S35 dört bölüm): 8/10 kişi, erzak 24/60 → 21,9
+        /// (−2,1); SAHA Cem kit · zırh, İpek kit · zırh, Zeynep kit; ÜRETİM Suna (iş emri yok · çıktı yok), MUTFAK Deniz, BOŞTA Eren,
+        /// Nermin ve Selin (gelişimde · HAREKET); İYİLEŞME yaralı yok; kapıda aday yok; uyarı yok.
         /// </summary>
         public static HandoverSlipFacts V001()
         {
@@ -72,26 +79,27 @@ namespace Corrigible.Desk.EditorTools
             {
                 receiptId = "vardiya-0", shift = 1, copy = 1, alive = 8, capacity = 10,
                 supplies = 24.0, suppliesCapacity = 60, suppliesAfter = 21.9,
-                training = new SlipTraining { active = true, name = "Selin", subject = "tek", xpBefore = 2, xpAfter = 4, tierBefore = 1, tierAfter = 1 },
                 production = new SlipProduction { kind = SlipProductionKind.None },
                 openApplications = 0,
+                healKnown = true,
             };
             f.field.Add(Field("tek", "Cem", "kit_tek", "armor"));
             f.field.Add(Field("emp", "İpek", "kit_emp", "armor"));
             f.field.Add(Field("ana", "Zeynep", "kit_ana"));
             f.shelter.Add(Shelter("Suna", "craft"));
             f.shelter.Add(Shelter("Deniz", "cook"));
-            f.shelter.Add(Shelter("Selin", "train", "tek"));
+            f.shelter.Add(Shelter("Selin", PlanningBoardData.DevelopMove));
             f.shelter.Add(Shelter("Eren", "rest"));
             f.shelter.Add(Shelter("Nermin", "rest"));
             return f;
         }
 
         /// <summary>
-        /// R19c V.031 (geç harekât; <c>devir_fisi_v031_tr.html</c>, PNG): 9/10 kişi, erzak 17/60 → 15,6 (−1,4); T Deniz kit · zırh,
-        /// E Cem kit · zırh · EMP hücresi, A Zeynep kit · bakım kiti; Rauf ÜRETİM, Nermin MUTFAK, Suna EĞİTİM · EMP, Selin BOŞTA ·
-        /// yaralı, İpek BOŞTA · yatıyor 2, Aylin BOŞTA · kısıtlı 2; EĞİTİM Suna · EMP +2 → EĞİTİMLİ; ÜRETİM Zırh plakası 0/1 → 1/1 ·
-        /// Rauf; KAPI 1 açık başvuru; uyarı KAPI (grubun son vardiyası). Tasarımdaki DOSYA kutusu (inceleme fişi) eski kabule aitti, aşama 7'de söküldü.
+        /// R19c V.031 (geç harekât; <c>devir_fisi_v031_tr.html</c>, PNG; Rev6 · S35): 9/10 kişi, erzak 17/60 → 15,6 (−1,4); SAHA Deniz
+        /// kit · zırh, Cem kit · zırh · EMP hücresi, Zeynep kit · EMP hücresi (S74: bakım kiti yok); ÜRETİM Rauf (Zırh plakası 0/1 → 1/1),
+        /// MUTFAK Nermin, BOŞTA Selin yaralı, İpek yatıyor 2, Aylin kısıtlı 2 ve Suna gelişimde · CAN; İYİLEŞME Selin, İpek +1 can; 1 aday,
+        /// uyarı KAPI (grubun son vardiyası; bu yüzden "aday bekliyor" satırı yok). Tasarımdaki DOSYA kutusu (inceleme fişi) eski kabule
+        /// aitti, aşama 7'de söküldü.
         /// </summary>
         public static HandoverSlipFacts V031()
         {
@@ -99,27 +107,70 @@ namespace Corrigible.Desk.EditorTools
             {
                 receiptId = "vardiya-30", shift = 31, copy = 1, alive = 9, capacity = 10,
                 supplies = 17.0, suppliesCapacity = 60, suppliesAfter = 15.6,
-                training = new SlipTraining { active = true, name = "Suna", subject = "emp", xpBefore = 0, xpAfter = 2, tierBefore = 0, tierAfter = 1 },
                 production = new SlipProduction { kind = SlipProductionKind.Progress, itemType = "armor", maker = "Rauf", done = 0, after = 1, turns = 1 },
                 openApplications = 1,
+                healKnown = true,
             };
             f.field.Add(Field("tek", "Deniz", "kit_tek", "armor"));
             f.field.Add(Field("emp", "Cem", "kit_emp", "armor", "emp_cell"));
-            f.field.Add(Field("ana", "Zeynep", "kit_ana", "medkit"));
+            f.field.Add(Field("ana", "Zeynep", "kit_ana", "emp_cell"));
             f.shelter.Add(Shelter("Rauf", "craft"));
             f.shelter.Add(Shelter("Nermin", "cook"));
-            f.shelter.Add(Shelter("Suna", "train", "emp"));
+            f.shelter.Add(Shelter("Suna", PlanningBoardData.DevelopHp));
             f.shelter.Add(Shelter("Selin", "rest", null, SlipPersonState.Hurt));
             f.shelter.Add(Shelter("İpek", "rest", null, SlipPersonState.Down, 2));
             f.shelter.Add(Shelter("Aylin", "rest", null, SlipPersonState.Restricted, 2));
+            f.heal.Add(new SlipHeal { name = "Selin", amount = 1 });
+            f.heal.Add(new SlipHeal { name = "İpek", amount = 1 });
             f.warnings.Add(new SlipWarning { kind = SlipWarningKind.DoorLastShift });
             return f;
         }
 
         /// <summary>
-        /// En kötü gerçekçi fiş (E13; W3'ün taşma testindeki veriyle aynı): 10 canlı (3 saha + 7 sığınak), en uzun adlar (aday havuzu
-        /// + sayı eki), her görev × olası durum (Core: yatan yalnız dinlenir, kısıtlı yalnız Eğitim ya da Boşta, yaralı her işe girer),
-        /// eğitim + üretim + kapı, KAPI (son vardiya) ve SIĞINAK EKSİK kutuları. Punto taraması fişi bununla da ölçer.
+        /// Ek 4 · E3 adım 0b (S6t, K6 kartı): tasarımın V.014 fişinin satır yapısı, oyunun türleriyle (yalnız sunum; yazı kabulünün "aynı
+        /// yer" eşlemesi tasarımın satır yapısını ister, bu yapı gerçek oyunda birebir kurulamaz). V.014 → V.015, 8/10 kişi; SAHA Agnes,
+        /// Walter, Quinn ve tek satır ayrıntı (rol kitleri); ÜRETİM Nell (zırh · çıktı yok); MUTFAK Robin (durum eki "yaralı", E3 7d); GÖZETİM Victor ("kapanışta
+        /// PAFTA 3 çıkar"); BOŞTA Margot, Iris; ERZAK 22,0 → 19,5; İYİLEŞME iki satır (Quinn +1, Agnes +0 · yarım tayın); UYARILAR KAPI
+        /// (2 aday bekliyor), ERZAK (yarım tayın 3 V), İFŞA. <see cref="Names"/>'te değildir: punto taraması (<c>HeldSlipScan</c>) eski üç
+        /// fişle kalır.
+        /// </summary>
+        public static HandoverSlipFacts V014()
+        {
+            var f = new HandoverSlipFacts
+            {
+                receiptId = "vardiya-13", shift = 14, copy = 1, alive = 8, capacity = 10,
+                supplies = 22.0, suppliesCapacity = 60, suppliesAfter = 19.5,
+                production = new SlipProduction { kind = SlipProductionKind.NoOutput, itemType = "armor", maker = "Nell" },
+                openApplications = 2,
+                healKnown = true,
+                watchOpen = true, watchSheet = 3, watchSheets = 1, watchIntel = 0, watchCost = 1, watchGain = 1,
+                halfRationLeft = 3,
+            };
+            f.field.Add(Field("tek", "Agnes", "kit_tek"));
+            f.field.Add(Field("emp", "Walter", "kit_emp"));
+            f.field.Add(Field("ana", "Quinn", "kit_ana"));
+            f.shelter.Add(Shelter("Nell", "craft"));
+            // Ek 4 · E3 7d: tasarımın MUTFAK satırı iki satırlı (ad + tek satır ayrıntı; plan §1.7 "MUTFAK bir kişi + tek ayrıntı (durum eki)"):
+            // oyunun durum ekiyle (yalnız sunum). Bu olmadan sonraki satırlar tasarımdan bir ayrıntı satırı (24 px) yukarıda kalıyordu.
+            f.shelter.Add(Shelter("Robin", "cook", null, SlipPersonState.Hurt));
+            f.shelter.Add(Shelter("Victor", BoardLayout.WatchJob));
+            f.shelter.Add(Shelter("Margot", "rest"));
+            f.shelter.Add(Shelter("Iris", "rest"));
+            f.heal.Add(new SlipHeal { name = "Quinn", amount = 1 });
+            f.heal.Add(new SlipHeal { name = "Agnes", amount = 0 });
+            // Kutu sırası tasarımınki: KAPI (aday bekliyor; biçimci başa ekler), ERZAK, İFŞA
+            f.warnings.Add(new SlipWarning { kind = SlipWarningKind.Rations });
+            f.warnings.Add(new SlipWarning { kind = SlipWarningKind.Exposure });
+            return f;
+        }
+
+        /// <summary>
+        /// En kötü gerçekçi fiş (E13; Rev6 · S35): 10 canlı (3 saha + 7 sığınak), en uzun adlar (aday havuzu + sayı eki), her görev ×
+        /// olası durum (Core: yatan yalnız dinlenir, kısıtlı yalnız Boşta, yaralı her işe girer), GÖZETİM'de yaralı görevli (dinleme
+        /// 0/1 → PAFTA 2), gelişimde bir kişi, üretim; beş uyarı: KARŞI SALDIRI, KAPI (son vardiya), İFŞA (konum çözüldü · 2 vardiya),
+        /// SIĞINAK EKSİK 2/3 ve dört parçalı ERZAK (aç 2 V, sürerse Levent 30 ayrılır, yarım tayın 3 V, karartma). Yarım tayında
+        /// ayaktaki yaralılar can almaz (+0 · yarım tayın), yatan Gülizar 1 canla kalkar (Core kuralı). Ekran kâğıdı bununla en uzun
+        /// hâline uzar; punto taraması fişi bununla da ölçer.
         /// </summary>
         public static HandoverSlipFacts Worst()
         {
@@ -127,23 +178,35 @@ namespace Corrigible.Desk.EditorTools
             {
                 receiptId = "vardiya-118", shift = 119, copy = 1, alive = 10, capacity = 10,
                 supplies = 59.9, suppliesCapacity = 60, suppliesAfter = 60.0,
-                training = new SlipTraining { active = true, name = "Levent 31", subject = "craft", xpBefore = 1, xpAfter = 3, tierBefore = 0, tierAfter = 1 },
                 production = new SlipProduction { kind = SlipProductionKind.Progress, itemType = "armor", maker = "Nermin 18", done = 0, after = 1, turns = 1 },
                 openApplications = 1,
+                healKnown = true,
+                watchOpen = true, watchSheet = 2, watchSheets = 1, watchIntel = 0, watchCost = 1, watchGain = 1,
+                siegeTrust = 1,
+                exposurePending = true, exposureShiftsLeft = 2,
+                hungryStreak = 2, nextDeserter = "Levent 30", halfRationLeft = 3, blackout = true,
             };
             f.field.Add(Field("tek", "Levent 30", "kit_tek", "armor", "emp_cell"));
-            f.field.Add(Field("emp", "Yalcin 12", "kit_emp", "armor", "medkit"));
+            f.field.Add(Field("emp", "Yalcin 12", "kit_emp", "armor", "emp_cell"));
             f.field.Add(Field("ana", "Feride 21", "kit_ana", "armor", "emp_cell"));
+            // Kurucunun sırası: cepler (craft, cook, gelişim, GÖZETİM), sonra BOŞTA destesi (yatan ve kısıtlılar sonda)
             f.shelter.Add(Shelter("Nermin 18", "craft", null, SlipPersonState.Hurt));
             f.shelter.Add(Shelter("Zeynep 27", "cook", null, SlipPersonState.Hurt));
-            f.shelter.Add(Shelter("Levent 31", "train", "craft", SlipPersonState.Hurt));
+            f.shelter.Add(Shelter("Levent 31", PlanningBoardData.DevelopMove, null, SlipPersonState.Hurt));
+            f.shelter.Add(Shelter("Kerem 22", BoardLayout.WatchJob, null, SlipPersonState.Hurt));
             f.shelter.Add(Shelter("Gülizar", "rest", null, SlipPersonState.Down, 12));
             f.shelter.Add(Shelter("Mehmet 19", "rest", null, SlipPersonState.Restricted, 12));
-            f.shelter.Add(Shelter("Kerem 22", "rest", null, SlipPersonState.RestrictionEnded));
-            f.shelter.Add(Shelter("Orhan 25", "rest", null, SlipPersonState.Hurt));
+            f.shelter.Add(Shelter("Orhan 25", "rest", null, SlipPersonState.RestrictionEnded));
+            // İYİLEŞME: yarım tayında ayaktakiler 0 (Orhan 25'in canı da eksik; durum eki önceliği kısıtı yazar), yatan 1 canla kalkar
+            foreach (var n in new[] { "Nermin 18", "Zeynep 27", "Levent 31", "Kerem 22" }) f.heal.Add(new SlipHeal { name = n, amount = 0 });
+            f.heal.Add(new SlipHeal { name = "Gülizar", amount = 1 });
+            f.heal.Add(new SlipHeal { name = "Orhan 25", amount = 0 });
             f.shelterShort = 2; f.shelterShortMax = 3;
+            f.warnings.Add(new SlipWarning { kind = SlipWarningKind.Siege });
             f.warnings.Add(new SlipWarning { kind = SlipWarningKind.DoorLastShift });
+            f.warnings.Add(new SlipWarning { kind = SlipWarningKind.Exposure });
             f.warnings.Add(new SlipWarning { kind = SlipWarningKind.ShelterShort });
+            f.warnings.Add(new SlipWarning { kind = SlipWarningKind.Rations, name = f.nextDeserter });
             return f;
         }
 
@@ -164,9 +227,10 @@ namespace Corrigible.Desk.EditorTools
 
         /// <summary>
         /// Play içinde (yalnız sunum): <paramref name="name"/> fikstürünü odadaki fişin yüzüne (basılı fiş dilde ya da elde, ya da
-        /// okunan arşiv fişi) ve tepsideki kopyaya yazar; <paramref name="wear"/> ise masanın geç görünüşü fişin vardiyasıyla
-        /// (<c>CampaignWear.Show(shift, true)</c>; ör. V031 → kupa, kâğıt yığını). Simülasyon değişmez, komut yazılmaz; bir sonraki
-        /// <c>game.Changed</c> ya da dil değişimi gerçek fişi geri getirir. Fişi görmek için önce basıp ele al (A4_R19c_* görüntüleri).
+        /// okunan arşiv fişi), Rev6 K6 ekran kâğıdına (gizliyse de bağlanır, açılınca yerleşir) ve tepsideki kopyaya yazar;
+        /// <paramref name="wear"/> ise masanın geç görünüşü fişin vardiyasıyla (<c>CampaignWear.Show(shift, true)</c>; ör. V031 → kupa,
+        /// kâğıt yığını). Simülasyon değişmez, komut yazılmaz; bir sonraki <c>game.Changed</c> ya da dil değişimi gerçek fişi geri getirir.
+        /// Fişi görmek için önce basıp ele al (A4_R19c_* ve K6 görüntüleri).
         /// </summary>
         public static string Present(string name, bool wear = true)
         {
@@ -175,10 +239,12 @@ namespace Corrigible.Desk.EditorTools
             if (facts == null) return "Bilinmeyen fiş fikstürü: " + name + " (" + string.Join(", ", Names) + ")";
             var close = Object.FindFirstObjectByType<SiginakShiftClose>(FindObjectsInactive.Include);
             if (close == null) return "Sahnede SiginakShiftClose yok (W6 sahne adımı)";
-            int bound = 0;
+            int bound = 0, screen = 0;
             var machine = CloseMachine?.GetValue(close) as ShiftReceiptMachine;
             var paper = machine != null ? machine.Paper : null;
             if (paper != null && PaperFace?.GetValue(paper) is HandoverSlipFace face && face != null) { face.Bind(facts); bound++; }
+            var held = paper != null ? paper.Held : null;
+            if (held != null && held.Face != null) { held.Face.Bind(facts); bound++; screen++; }
             var tray = CloseTray?.GetValue(close) as EvrakTray;
             if (tray != null && TrayFiled?.GetValue(tray) is HandoverSlipFace filed && filed != null && filed.gameObject.activeInHierarchy) { filed.Bind(facts); bound++; }
             if (wear)
@@ -187,7 +253,7 @@ namespace Corrigible.Desk.EditorTools
                 if (campaign != null) campaign.Show(facts.shift, true);
             }
             string where = paper == null ? "fiş yok" : paper.State.ToString();
-            return $"{name}: {bound} yüz yazıldı (fiş {where}); vardiya {facts.shift:000}, dil {Corrigible.Core.Loc.Lang}";
+            return $"{name}: {bound} yüz yazıldı (ekran kâğıdı {screen}{(held != null && held.Shown ? ", gösteriliyor" : "")}; fiş {where}); vardiya {facts.shift:000}, dil {Corrigible.Core.Loc.Lang}";
         }
 
         // ================================================================== düz çizim (960 × 1440)
@@ -197,6 +263,7 @@ namespace Corrigible.Desk.EditorTools
         /// <paramref name="width"/> × 1,5·<paramref name="width"/> çizilir (varsayılan 960 × 1440 = tasarım PNG'sinin @2x boyu). Işık:
         /// önizleme sahnesine eklenen tek yönlü beyaz ışık (oda ışığı değil; renk karşılaştırması için değil, yerleşim için). Referans
         /// görüntü varsa yanına konup <c>…_yan.png</c> da yazılır (sol Unity, sağ tasarım). Dil <c>Loc</c> ile geçici değişir.
+        /// Bilerek 8 bit LDR (ARGB32 sRGB, sabit 4×): renk ölçümü için değil (renk için oda karesi; Ek 4 · E2 adım 0a).
         /// Işıklı uGUI yazısının önizleme sahnesinde çizimi UNVERIFIED (W3 sapma 6); yazılar görünmüyorsa kare odada alınmalı.
         /// </summary>
         public static string RenderFlat(string name, bool english, string path = null, int width = 960)

@@ -34,14 +34,14 @@ namespace Corrigible.Desk.Tests
         });
 
         /// <summary>
-        /// Sunucunun ilk açılıştaki <c>RetireJobs</c>'u: otomatik üretim ve emekli görevlerin (care, gather, contact) BOŞTA'ya alınması.
+        /// Sunucunun ilk açılıştaki <c>RetireJobs</c>'u: otomatik üretim ve emekli görevin (contact) BOŞTA'ya alınması.
         /// Açılışta kimse "watch"ta değildir.
         /// </summary>
         static Simulation Retired(uint seed = 79)
         {
             var sim = Ready(seed);
             Assert.IsTrue(sim.EnableAutomaticProduction().Ok);
-            foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "care" || p.Job == "gather" || p.Job == "watch" || p.Job == "contact")).ToArray())
+            foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "watch" || p.Job == "contact")).ToArray())
                 Assert.IsTrue(sim.AssignResident(p.Id, "rest").Ok);
             return sim;
         }
@@ -86,7 +86,7 @@ namespace Corrigible.Desk.Tests
             sb.Append(sim.S.Rng.State).Append('|').Append(sim.Record.commands.Count).Append('|').Append(sim.S.Day).Append('|')
               .Append(sim.Shelter.Supplies.ToString("R")).Append('|').Append(b.Locked).Append(b.Printed).Append('|');
             foreach (var p in b.People)
-                sb.Append(p.Id).Append(p.Job).Append(p.Hp).Append(p.Down).Append(p.Restricted).Append(p.TrainingSubject)
+                sb.Append(p.Id).Append(p.Job).Append(p.Hp).Append(p.Down).Append(p.Restricted).Append(p.Move).Append(p.MaxHp).Append(p.Growth).Append(p.HpGains)
                   .Append(string.Join(",", p.Experience.Select(x => x.Subject + x.Points))).Append(';');
             foreach (var e in b.Equipment) sb.Append(e.Id).Append(e.OwnerId).Append(e.Charges).Append(';');
             foreach (var m in b.Materials) sb.Append(m.Kind).Append(m.Quantity).Append(';');
@@ -162,7 +162,7 @@ namespace Corrigible.Desk.Tests
             var empty = PlanningBoardSnapshotBuilder.Build(null, null, false, false, false);
             Assert.IsFalse(empty.Editable);
             Assert.AreEqual(4, empty.Materials.Count(m => m != null));
-            Assert.AreEqual(6, empty.Kits.Count(k => k != null && k.Count == 0));
+            Assert.AreEqual(5, empty.Kits.Count(k => k != null && k.Count == 0), "beş yığın (kayıt 24: bakım kiti yok)");
         }
 
         [Test]
@@ -170,7 +170,7 @@ namespace Corrigible.Desk.Tests
         {
             var sim = Retired();
             Assert.IsTrue(sim.StageProductionMaterial("metal", 1).Ok);
-            Assert.IsTrue(sim.TrainResident(At(sim, 7).Id, "craft").Ok);
+            Assert.IsTrue(sim.DevelopResident(At(sim, 7).Id, "can").Ok);
             string before = Fingerprint(sim);
             uint rng = sim.S.Rng.State;
             int commands = sim.Record.commands.Count;
@@ -203,7 +203,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(At(sim, 4).Id, s.PocketOccupant["cook"]);
             Assert.IsFalse(s.PocketOccupant.ContainsKey("train"));
             CollectionAssert.AreEqual(new[] { At(sim, 5).Id, At(sim, 6).Id, At(sim, 7).Id }, s.DeckOrder);
-            Assert.AreEqual("rest", s.Person(At(sim, 5).Id).JobId, "Emekli görevler BOŞTA destesindedir.");
+            Assert.AreEqual("rest", s.Person(At(sim, 5).Id).JobId, "Kurucu 6–8 BOŞTA destesinde başlar.");
 
             // Kısıtlı kişi üst karttan iner (K4-A: üst kart Boşta'nın ilk uygun kişisi)
             Restrict(sim, At(sim, 5).Id);
@@ -227,7 +227,7 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.DoesNotContain(s.DeckOrder, idle.Id);
             Assert.AreEqual("watch", s.Person(idle.Id).JobId);
             Assert.AreEqual("Dinleme · PAFTA 1", s.Person(idle.Id).Strip, "her vardiya bir pafta (bedel 1)");
-            Assert.AreEqual(StripTone.Ink, s.Person(idle.Id).StripTone);
+            Assert.AreEqual(StripTone.Blue, s.Person(idle.Id).StripTone, "Rev6 3.23: gözetimin şerit bandı mavi");
             Assert.AreEqual("her vardiya bir pafta · sıradaki: PAFTA 1", s.Person(idle.Id).HoverLine);
         }
 
@@ -236,7 +236,7 @@ namespace Corrigible.Desk.Tests
         {
             var sim = RaidWithLoss(out string lost, out string rescued);
             var s = Build(sim);
-            // Emeklilik bu kayıtta çalışmadı: care ve gather destede, sırayla; yatan en altta
+            // Kurucu 6–8 destede, sırayla; yatan en altta
             CollectionAssert.AreEqual(new[] { At(sim, 5).Id, At(sim, 6).Id, At(sim, 7).Id, rescued }, s.DeckOrder);
             Assert.IsFalse(s.DeckOrder.Contains(lost));
             Assert.IsFalse(s.PocketOccupant.ContainsValue(lost));
@@ -261,7 +261,7 @@ namespace Corrigible.Desk.Tests
 
             var bed = s.Person(rescued);
             Assert.AreEqual("Yatıyor · " + sim.Board.Person(rescued).Down + " v.", bed.Strip);
-            Assert.AreEqual(StripTone.Blue, bed.StripTone);
+            Assert.AreEqual(StripTone.Bed, bed.StripTone, "Rev6 3.23: yatışın şerit bandı kahve (yatış yaralılıktan önce gelir)");
             Assert.IsTrue(bed.Bedridden);
             Assert.IsTrue(bed.Injured);
             Assert.IsTrue(bed.Hurt);
@@ -269,34 +269,40 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void Strip_RestrictedTrainingRestAndDuty_FirstMatchWins()
+        public void Strip_RestrictedDevelopRestAndDuty_FirstMatchWins()
         {
             var sim = Retired();
             var restricted = At(sim, 5);
             var trainee = At(sim, 6);
             var hurt = At(sim, 7);
             Restrict(sim, restricted.Id);
-            Assert.IsTrue(sim.TrainResident(trainee.Id, "craft").Ok);
+            Assert.IsTrue(sim.DevelopResident(trainee.Id, "can").Ok);
             var s = Build(sim);
             Assert.AreEqual("Kısıtlı · 3 v.", s.Person(restricted.Id).Strip);
-            Assert.AreEqual(StripTone.Red, s.Person(restricted.Id).StripTone);
+            Assert.AreEqual(StripTone.Ink, s.Person(restricted.Id).StripTone, "Rev6 3.23: kırmızı yok (S22); kısıtı damga taşır");
             Assert.IsTrue(s.Person(restricted.Id).Restricted);
-            // 2026-11-24: EĞİTİM bölümü kaldırıldı; eski kayıttan eğitimdeki kişi BOŞTA'da görünür (emekli görev)
-            Assert.AreEqual("Boşta", s.Person(trainee.Id).Strip);
-            Assert.AreEqual("rest", s.Person(trainee.Id).JobId);
+            // KARAKTER GELİŞTİRME (kayıt 24, Rev6 A3 · K4): yuva cep; yuvadaki kişi cebinde ve "Gelişimde" şeridiyle (Ek 4 · E3 11.10)
+            Assert.AreEqual("Gelişimde", s.Person(trainee.Id).Strip);
+            Assert.AreEqual(PlanningBoardData.DevelopHp, s.Person(trainee.Id).JobId);
             Assert.AreEqual("Boşta", s.Person(hurt.Id).Strip);
             Assert.AreEqual(StripTone.Mute, s.Person(hurt.Id).StripTone);
-            Assert.AreEqual("Teknisyen", s.Person(At(sim, 0).Id).Strip);
-            Assert.AreEqual("EMP uzmanı", s.Person(At(sim, 1).Id).Strip);
+            // Ek 4 · E3 11.4 (tasarım C-kisi, K4): uzman cebinin kart şeridi "Saha · TEKNİSYEN" (görevin ilk sözcüğü); üzerine gelme
+            // satırı E3'ten önceki gibi görev adı
+            Assert.AreEqual("Saha · TEKNİSYEN", s.Person(At(sim, 0).Id).Strip);
+            Assert.AreEqual("Saha · EMP", s.Person(At(sim, 1).Id).Strip);
+            Assert.AreEqual("Teknisyen", s.Person(At(sim, 0).Id).HoverLine, "üzerine gelme satırı görev adını korur");
+            Assert.AreEqual("EMP uzmanı", s.Person(At(sim, 1).Id).HoverLine);
             Assert.AreEqual(StripTone.Ink, s.Person(At(sim, 0).Id).StripTone);
 
             hurt.Hp = hurt.MaxHp - 1;   // test düzeni: yaralı dinlenen
             var injured = Build(sim).Person(hurt.Id);
-            Assert.AreEqual("Boşta · +1 can", injured.Strip);
+            // Rev6 3.23 · S16: yaralının amber şeridi kapanış canını yazar; yeri üzerine gelme satırının başında
+            Assert.AreEqual("kapanışta +1 can", injured.Strip);
+            Assert.AreEqual(StripTone.Hurt, injured.StripTone);
             Assert.IsTrue(injured.Injured);
             Assert.AreEqual(hurt.Hp + "/" + hurt.MaxHp, injured.StatValues[0]);
             Assert.AreEqual(hurt.Name, injured.HoverTitle);
-            Assert.AreEqual("Boşta · +1 can", injured.HoverLine);
+            Assert.AreEqual("Boşta · kapanışta +1 can", injured.HoverLine);
         }
 
         [Test]
@@ -307,7 +313,8 @@ namespace Corrigible.Desk.Tests
             tek.Experience.Single(e => e.Subject == "tek").Points = sim.B.boardExperiencedAt;   // test düzeni: kademe 2
             var s = Build(sim, new BoardUiState { SelectedId = tek.Id });
             var card = s.Person(tek.Id);
-            CollectionAssert.AreEqual(new[] { "T", "E", "A", "Ü", "M", "B", "İ" }, card.MasteryLetters);
+            // Kayıt 24: beş ustalık satırı (bakım ve ikmal kalktı); kartın dizisi yedi yerli, son ikisi boş kalır
+            CollectionAssert.AreEqual(new[] { "T", "E", "A", "Ü", "M" }, card.MasteryLetters.Take(PlanningBoardData.Subjects.Length));
             Assert.AreEqual(2, card.MasteryTiers[0]);
             Assert.IsTrue(card.MasteryTiers.Skip(1).All(t => t == 0));
             CollectionAssert.AreEqual(new[] { "CAN", "HAR", "GÜÇ" }, card.StatLabels);
@@ -390,14 +397,14 @@ namespace Corrigible.Desk.Tests
         public void KitStacks_CountTextAndNewestOnTop()
         {
             var sim = Retired();
+            var cell = sim.AddBoardEquipment("emp_cell");   // test düzeni: depoda bir EMP hücresi
             var s = Build(sim);
-            CollectionAssert.AreEqual(new[] { "kit_tek", "kit_emp", "kit_ana", "armor", "medkit", "emp_cell" }, s.Kits.Select(k => k.Kind));
+            CollectionAssert.AreEqual(new[] { "kit_tek", "kit_emp", "kit_ana", "armor", "emp_cell" }, s.Kits.Where(k => k != null).Select(k => k.Kind));
             Assert.AreEqual(0, s.Kits[0].Count);
             Assert.AreEqual("×0", s.Kits[0].CountText);
             Assert.IsEmpty(s.Kits[0].TopIds);
-            var medkit = sim.Board.Equipment.Single(e => e.Kind == "medkit");
             Assert.AreEqual(1, s.Kits[4].Count);
-            CollectionAssert.AreEqual(new[] { medkit.Id }, s.Kits[4].TopIds);
+            CollectionAssert.AreEqual(new[] { cell.Id }, s.Kits[4].TopIds);
 
             var worn = sim.Board.Equipment.First(e => e.Kind == "armor" && e.OwnerId != null);
             Assert.IsTrue(sim.EquipResident(worn.Id, null).Ok);
@@ -413,15 +420,15 @@ namespace Corrigible.Desk.Tests
         {
             var sim = Retired();
             var owner = At(sim, 0);
-            var medkit = sim.Board.Equipment.Single(e => e.Kind == "medkit");
-            Assert.IsTrue(sim.EquipResident(medkit.Id, owner.Id).Ok);
+            var cell = sim.AddBoardEquipment("emp_cell");   // test düzeni: depodaki yardımcı eşya
+            Assert.IsTrue(sim.EquipResident(cell.Id, owner.Id).Ok);
             var s = Build(sim);
             CollectionAssert.AreEqual(new[] { ItemSlotKind.Kit, ItemSlotKind.Armor, ItemSlotKind.Aid },
                 s.Items.Where(i => i.OwnerId == owner.Id).Select(i => i.Slot));
-            var card = s.Item(medkit.Id);
-            Assert.AreEqual("Bakım kiti", card.Name);
+            var card = s.Item(cell.Id);
+            Assert.AreEqual("EMP hücresi", card.Name);
             Assert.AreEqual("YARDIMCI", card.SlotLabel);
-            Assert.AreEqual("bakım görevinde +1 can; panoda bakım cebi yok", card.UseLine);
+            Assert.AreEqual("EMP uzmanı: ilk atış +1 hasar; baskında tükenir", card.UseLine);
             Assert.AreEqual(owner.Name + " · " + card.UseLine, card.HoverLine);
             Assert.AreEqual("saha rolü: Teknisyen", s.Items.Single(i => i.Kind == "kit_tek").UseLine);
 
@@ -469,7 +476,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(p.Id, f.PersonId);
             Assert.AreEqual(p.Name, f.Name);
             Assert.IsTrue(f.Left.Any(l => l.Label == "MESLEK" && l.Value == Loc.T(p.Profession)));
-            Assert.AreEqual(7 + 1, f.Left.SkipWhile(l => l.Label != "USTALIK").TakeWhile(l => l.Label != "TEÇHİZAT").Count());
+            Assert.AreEqual(5 + 1, f.Left.SkipWhile(l => l.Label != "USTALIK").TakeWhile(l => l.Label != "TEÇHİZAT").Count(), "USTALIK başlığı + beş konu (kayıt 24)");
+            Assert.AreEqual(5, PlanningBoardData.Subjects.Length, "kayıt 24: beş ustalık konusu");
             Assert.AreEqual("sakin-8", p.Id, "kurucu fikstürü");
             Assert.AreEqual("KALICI KİŞİ DOSYASI", f.RightHeader, "sağ sayfanın üst satırı (ikinci tur kararı)");
             Assert.IsFalse(f.Right.Any(l => l.Label == "KALICI KİŞİ DOSYASI"), "başlık satırlar arasında tekrarlanmaz");
@@ -534,7 +542,7 @@ namespace Corrigible.Desk.Tests
 
         static void FillStore(Simulation sim)
         {
-            while (sim.Board.Equipment.Count < sim.B.boardEquipmentCapacity) Assert.IsNotNull(sim.AddBoardEquipment("medkit"));   // test düzeni
+            while (sim.Board.Equipment.Count < sim.B.boardEquipmentCapacity) Assert.IsNotNull(sim.AddBoardEquipment("emp_cell"));   // test düzeni
         }
 
         /// <summary>
@@ -549,7 +557,7 @@ namespace Corrigible.Desk.Tests
             Ok(sim.ReserveProductionMaterial("metal", 2));
             Ok(sim.ReserveProductionMaterial("kumas", 1));
             int capacity = sim.B.boardEquipmentCapacity;
-            while (sim.BoardDepotCount < capacity - 1) Assert.IsNotNull(sim.AddBoardEquipment("medkit"));   // test düzeni
+            while (sim.BoardDepotCount < capacity - 1) Assert.IsNotNull(sim.AddBoardEquipment("emp_cell"));   // test düzeni
             string owner = At(sim, 6).Id;
             Assert.IsNotNull(sim.AddBoardEquipment("armor", owner, true), "bağlı eşya tavana bakmadan eklenir");
             Assert.IsNotNull(sim.AddBoardEquipment("kit_tek", owner, true));
@@ -561,7 +569,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(open.StopReason);
             Assert.IsNull(sim.BoardPlanCheck(), "Core da fişi engellemez");
 
-            Assert.IsNotNull(sim.AddBoardEquipment("medkit"));
+            Assert.IsNotNull(sim.AddBoardEquipment("emp_cell"));
             Assert.AreEqual(capacity, sim.BoardDepotCount);
             var full = ProductionForecast.Of(sim);
             Assert.AreEqual(ProductionStop.StoreFull, full.Stop);
@@ -614,7 +622,7 @@ namespace Corrigible.Desk.Tests
 
             // Sıra: dolu depo açlıktan önce
             var stored = new List<BoardEquipment>();
-            while (sim.BoardDepotCount < sim.B.boardEquipmentCapacity) stored.Add(sim.AddBoardEquipment("medkit"));   // test düzeni
+            while (sim.BoardDepotCount < sim.B.boardEquipmentCapacity) stored.Add(sim.AddBoardEquipment("emp_cell"));   // test düzeni
             Assert.AreEqual(ProductionStop.StoreFull, ProductionForecast.Of(sim).Stop, "dolu depo eksik kiti de durdurur");
             foreach (var e in stored) sim.Board.Equipment.Remove(e);
 
@@ -646,26 +654,27 @@ namespace Corrigible.Desk.Tests
         {
             var sim = Retired();
             var core = sim.BoardRecipes;
-            // Tesis tek kip: altı temel tarifin ardından yedi kapalı tesis sayfası (FacilityGearBoardTests); bu test temel altıyı okur
+            // Tesis tek kip: beş temel tarifin (kayıt 24: bakım kiti yok) ardından yedi kapalı tesis sayfası (FacilityGearBoardTests); bu test
+            // temel beşi okur
             var s = Build(sim);
-            Assert.AreEqual(6 + FacilityGear.Kinds.Length, s.Recipes.Count);
-            s.Recipes.RemoveRange(6, s.Recipes.Count - 6);
-            CollectionAssert.AreEqual(new[] { "armor", "medkit", "emp_cell", "kit_tek", "kit_emp", "kit_ana" }, s.Recipes.Select(r => r.Id));
-            CollectionAssert.AreEqual(core.Take(6).Select(r => r.Id), s.Recipes.Select(r => r.Id), "Sayfa i = BoardRecipes[i].");
-            CollectionAssert.AreEqual(Enumerable.Range(0, 6), s.Recipes.Select(r => r.Index));
-            CollectionAssert.AreEqual(new[] { "ZIRH PLAKASI", "BAKIM KİTİ", "EMP HÜCRESİ", "TEKNİSYEN KİTİ", "EMP KİTİ", "ANALİST KİTİ" },
+            Assert.AreEqual(5 + FacilityGear.Kinds.Length, s.Recipes.Count);
+            s.Recipes.RemoveRange(5, s.Recipes.Count - 5);
+            CollectionAssert.AreEqual(new[] { "armor", "emp_cell", "kit_tek", "kit_emp", "kit_ana" }, s.Recipes.Select(r => r.Id));
+            CollectionAssert.AreEqual(core.Take(5).Select(r => r.Id), s.Recipes.Select(r => r.Id), "Sayfa i = BoardRecipes[i].");
+            CollectionAssert.AreEqual(Enumerable.Range(0, 5), s.Recipes.Select(r => r.Index));
+            CollectionAssert.AreEqual(new[] { "ZIRH PLAKASI", "EMP HÜCRESİ", "TEKNİSYEN KİTİ", "EMP KİTİ", "ANALİST KİTİ" },
                 s.Recipes.Select(r => r.Title), "Başlık TR büyük harfle (İ).");
-            CollectionAssert.AreEqual(new[] { "TARİF 01", "TARİF 02", "TARİF 03", "TARİF 04", "TARİF 05", "TARİF 06" }, s.Recipes.Select(r => r.Number));
-            CollectionAssert.AreEqual(new[] { "zırh yuvası", "yardımcı yuvası", "yardımcı yuvası", "kit yuvası", "kit yuvası", "kit yuvası" },
+            CollectionAssert.AreEqual(new[] { "TARİF 01", "TARİF 02", "TARİF 03", "TARİF 04", "TARİF 05" }, s.Recipes.Select(r => r.Number));
+            CollectionAssert.AreEqual(new[] { "zırh yuvası", "yardımcı yuvası", "kit yuvası", "kit yuvası", "kit yuvası" },
                 s.Recipes.Select(r => r.SlotWord));
             Assert.IsTrue(s.Recipes.All(r => r.OutLine == "1 ×"));
-            CollectionAssert.AreEqual(new[] { "1 vardiya", "1 vardiya", "2 vardiya", "1 vardiya", "1 vardiya", "1 vardiya" }, s.Recipes.Select(r => r.TurnsLine));
+            CollectionAssert.AreEqual(new[] { "1 vardiya", "2 vardiya", "1 vardiya", "1 vardiya", "1 vardiya" }, s.Recipes.Select(r => r.TurnsLine));
             CollectionAssert.AreEqual(core.Select(r => r.Turns), s.Recipes.Select(r => r.Turns));
-            CollectionAssert.AreEqual(new[] { "s. 1", "s. 2", "s. 3", "s. 4", "s. 5", "s. 6" }, s.Recipes.Select(r => r.PageLabel));
-            // Yedi açılım: altı temel tarif ve yedi kapalı tesis sayfası (13 sayfa)
-            CollectionAssert.AreEqual(new[] { "AÇILIM 1/7", "AÇILIM 1/7", "AÇILIM 2/7", "AÇILIM 2/7", "AÇILIM 3/7", "AÇILIM 3/7" }, s.Recipes.Select(r => r.SpreadLabel));
-            // El notu: yalnız EMP hücresinde (iki vardiya, deneyimli üretici tek kapanışta bitirir); [B] 04'ün notu çizilmez (D8)
-            CollectionAssert.AreEqual(new[] { "", "", "→ deneyimli üretici: tek kapanış", "", "", "" }, s.Recipes.Select(r => r.Note));
+            CollectionAssert.AreEqual(new[] { "s. 1", "s. 2", "s. 3", "s. 4", "s. 5" }, s.Recipes.Select(r => r.PageLabel));
+            // Altı açılım: beş temel tarif ve yedi kapalı tesis sayfası (12 sayfa)
+            CollectionAssert.AreEqual(new[] { "AÇILIM 1/6", "AÇILIM 1/6", "AÇILIM 2/6", "AÇILIM 2/6", "AÇILIM 3/6" }, s.Recipes.Select(r => r.SpreadLabel));
+            // El notu: yalnız EMP hücresinde (iki vardiya, deneyimli üretici tek kapanışta bitirir); [B] kit sayfasının notu çizilmez (D8)
+            CollectionAssert.AreEqual(new[] { "", "→ deneyimli üretici: tek kapanış", "", "", "" }, s.Recipes.Select(r => r.Note));
             var armor = s.Recipes[0];
             Assert.AreEqual("Zırh plakası", armor.Name);
             CollectionAssert.AreEqual(new[] { "metal", "kumas" }, armor.Inputs.Select(i => i.Kind));
@@ -673,7 +682,7 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.AreEqual(new[] { 2, 1 }, armor.Inputs.Select(i => i.Quantity));
             CollectionAssert.AreEqual(new[] { "× 2", "× 1" }, armor.Inputs.Select(i => i.BookQty));
             CollectionAssert.AreEqual(new[] { "×2", "×1" }, armor.Inputs.Select(i => i.CardQty));
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 5; i++)
                 CollectionAssert.AreEqual(core[i].Inputs.Select(m => m.Kind + m.Quantity), s.Recipes[i].Inputs.Select(m => m.Kind + m.Quantity), core[i].Id);
 
             // Sabit sözcükler ve kapalı defterin üzerine gelme satırları
@@ -685,7 +694,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("◄ önceki", s.Book.Prev);
             Assert.AreEqual("İŞ EMRİ", s.Book.Tab);
             Assert.AreEqual("TARİF DEFTERİ", s.BookTitle);
-            Assert.AreEqual(Loc.F("{0} tarif · {1} kapalı", 6, FacilityGear.Kinds.Length), s.BookLine);
+            Assert.AreEqual(Loc.F("{0} tarif · {1} kapalı", 5, FacilityGear.Kinds.Length), s.BookLine);
 
             // Denge değişince sayfa değişir (PROMPT §7: kartlar veriden çizilir)
             var heavy = Simulation.NewGame(79, new Balance
@@ -695,8 +704,8 @@ namespace Corrigible.Desk.Tests
             });
             var h = Build(heavy);
             Assert.AreEqual("× 3", h.Recipes[0].Inputs[0].BookQty);
-            Assert.AreEqual("3 vardiya", h.Recipes[2].TurnsLine);
-            Assert.AreEqual("", h.Recipes[2].Note, "Üç vardiyalık işi deneyimli üretici de tek kapanışta bitiremez: not çizilmez.");
+            Assert.AreEqual("3 vardiya", h.Recipes[1].TurnsLine);
+            Assert.AreEqual("", h.Recipes[1].Note, "Üç vardiyalık işi deneyimli üretici de tek kapanışta bitiremez: not çizilmez.");
 
             // EN
             Loc.SetLanguage(Loc.English, new Dictionary<string, string>
@@ -711,19 +720,19 @@ namespace Corrigible.Desk.Tests
             var en = Build(sim, english: true);
             Assert.AreEqual("ARMOUR PLATE", en.Recipes[0].Title);
             Assert.AreEqual("Armour plate", en.Recipes[0].Name);
-            Assert.AreEqual("TECHNICIAN KIT", en.Recipes[3].Title);
+            Assert.AreEqual("TECHNICIAN KIT", en.Recipes[2].Title);
             Assert.AreEqual("RECIPE 01", en.Recipes[0].Number);
             Assert.AreEqual("armour slot", en.Recipes[0].SlotWord);
             Assert.AreEqual("1 shift", en.Recipes[0].TurnsLine);
-            Assert.AreEqual("2 shifts", en.Recipes[2].TurnsLine);
-            Assert.AreEqual("→ experienced maker: one closing", en.Recipes[2].Note);
+            Assert.AreEqual("2 shifts", en.Recipes[1].TurnsLine);
+            Assert.AreEqual("→ experienced maker: one closing", en.Recipes[1].Note);
             Assert.AreEqual("Cloth", en.Recipes[0].Inputs[1].Name);
             Assert.AreEqual("p. 3", en.Recipes[2].PageLabel);
-            Assert.AreEqual("SPREAD 2/7", en.Recipes[2].SpreadLabel);
+            Assert.AreEqual("SPREAD 2/6", en.Recipes[2].SpreadLabel);
             Assert.AreEqual("KYGA · RECIPE BOOK", en.Book.Header);
             Assert.AreEqual("next ►", en.Book.Next);
             Assert.AreEqual("RECIPE BOOK", en.BookTitle);
-            Assert.AreEqual("6 recipes · " + FacilityGear.Kinds.Length + " locked", en.BookLine);
+            Assert.AreEqual("5 recipes · " + FacilityGear.Kinds.Length + " locked", en.BookLine);
         }
 
         // ---------------------------------------------------------------- E14 · iş emri formu
@@ -743,7 +752,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(empty.OrderId);
             Assert.AreEqual("", empty.Status);
             Assert.AreEqual("", empty.Stamp);
-            Assert.AreEqual("", empty.DropHint, "Boş form hammadde almaz: ipucu yok.");
+            Assert.AreEqual("tarifi defterden, hammaddeyi depodan sürükle", empty.DropHint, "Rev6 A3 · K4: düzenlenebilir boş formda el yazısı ipucu.");
             Assert.IsFalse(empty.CardDraggable);
             Assert.IsTrue(Build(sim).RecipesDraggable, "Plan açık: tarif defterden sürüklenebilir.");
 
@@ -756,7 +765,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("armor", recipe.RecipeId);
             Assert.AreEqual("eksik: 2 metal + 1 kumaş", recipe.Status);
             Assert.AreEqual("", recipe.Stamp);
-            const string dropHint = "GİRDİLER (hammaddeyi buraya bırak)";
+            const string dropHint = "tarifi defterden, hammaddeyi depodan sürükle";   // Rev6 A3 · K4
             Assert.AreEqual(dropHint, recipe.DropHint, "Tarifi konmuş taslak hammadde bekler.");
             Assert.AreEqual("", Build(sim, storyHold: true).Order.DropHint, "Düzenlenemeyen planda ipucu yok.");
             Assert.IsNotNull(recipe.Card);
@@ -798,7 +807,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(sim.BoardPlanCheck());
 
             // tek emir kuralı (SPB:262)
-            var second = sim.QueueProduction("medkit");
+            var second = sim.QueueProduction("emp_cell");
             Assert.IsFalse(second.Ok);
             Assert.AreEqual("Önce mevcut üretim emrini tamamla veya iptal et.", second.Msg);
             Assert.AreEqual(OrderState.Full, Build(sim).Order.State);
@@ -1175,9 +1184,9 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.IsEmpty(sim.Board.LastCompleted);
             Assert.IsNull(Build(sim).NewItem);
 
-            // uç durum: bakım kiti çıktı ama bakımda tüketildi (B §5): depoda yoksa yeni ürün yok
-            sim.Board.LastCompleted.Add("medkit");   // test düzeni
-            sim.Board.Equipment.RemoveAll(e => e.Kind == "medkit");
+            // uç durum: ürün çıktı ama depoda yok (B §5): yeni ürün yok
+            sim.Board.LastCompleted.Add("emp_cell");   // test düzeni
+            sim.Board.Equipment.RemoveAll(e => e.Kind == "emp_cell");
             Assert.IsNull(Build(sim).NewItem);
             Assert.IsNull(PlanningBoardSnapshotBuilder.NewestStoredProduct(sim.Board));
         }
@@ -1186,7 +1195,10 @@ namespace Corrigible.Desk.Tests
         public void NewItem_NumericSuffix_FixedForTheDay()
         {
             var sim = Retired();
-            for (int i = 0; i < 3; i++) Assert.IsNotNull(sim.AddBoardEquipment("armor"));   // test düzeni: esya-7, 8, 9 depoda
+            // test düzeni: esya-6, 7, 8, 9 depoda (kayıt 24'te başlangıç bakım kiti yok; ürünün soneki iki basamaklı kalsın diye dört eşya)
+            string lastStored = null;
+            for (int i = 0; i < 4; i++) lastStored = sim.AddBoardEquipment("armor").Id;
+            Assert.AreEqual("esya-9", lastStored, "kurgu: depodaki son eşya esya-9");
             ArmorOrder(sim);
             Close(sim);
             Assert.AreEqual("esya-10", PlanningBoardSnapshotBuilder.NewestStoredProduct(sim.Board), "Sayısal sonek: esya-10 > esya-9.");
@@ -1337,7 +1349,7 @@ namespace Corrigible.Desk.Tests
                 traceDelayMin = 1, traceDelayMax = 1, secondTraceGapMin = 1, secondTraceGapMax = 1,
             });
             Ok(sim.EnableAutomaticProduction());
-            foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "care" || p.Job == "gather" || p.Job == "watch" || p.Job == "contact")).ToArray())
+            foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "watch" || p.Job == "contact")).ToArray())
                 Ok(sim.AssignResident(p.Id, "rest"));
             for (int i = 0; i < 8 && sim.Admission.Group.Count == 0; i++) Close(sim);
             Ok(sim.PassCandidates());

@@ -158,7 +158,8 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(FacilityCounterText.SlipField(With(new[] { 1, 0, 0, 0, 0, 0 }, null, sub)), "alt bayrak kapalı: satır yok");
         }
 
-        /// <summary>K37: ÖNLEM KAZANIM'dan sonra boş yuvaya; beş yuva doluysa KAZANIM'la tek satır ("KAZANIM 2 · ÖNLEM 1", hover ikisi).</summary>
+        /// <summary>K37: beş yuva doluysa KAZANIM'la tek satır ("KAZANIM 2 · ÖNLEM 1", hover ikisi). Ek 4 · E3 4d (tasarım K23, cevap Q7):
+        /// ayrı satırlarda sıra ÖNLEM → KAZANIM (önce K37'nin KAZANIM → ÖNLEM'i).</summary>
         [Test]
         public void Slip_CounterRow_AfterPerks_MergesWhenFiveSlotsFull()
         {
@@ -186,8 +187,8 @@ namespace Corrigible.Desk.Tests
             }
             else
             {
-                Assert.AreEqual("KAZANIM", d.Fields[d.Fields.Count - 2].Label, "ÖNLEM KAZANIM'dan sonra");
-                Assert.AreEqual("ÖNLEM", d.Fields.Last().Label);
+                Assert.AreEqual("ÖNLEM", d.Fields[d.Fields.Count - 2].Label, "ÖNLEM KAZANIM'dan önce (E3 4d, Q7)");
+                Assert.AreEqual("KAZANIM", d.Fields.Last().Label);
             }
             // Dört taban satırı (bölge, olay, imza, tehdit) olan bölge: birleşme sınanır
             var full = sim.S.Liberation.Regions.Select(r => r.Id).FirstOrDefault(id =>
@@ -213,7 +214,7 @@ namespace Corrigible.Desk.Tests
             FacilityDeskKit.StartFirst(sim);
             FacilityDeskKit.WinRaid(sim);
             var log = sim.S.RaidLog.Last();
-            var (status, message, kind) = OperationReportBuilder.Telex(sim, log);
+            var (status, message, kind, _) = OperationReportBuilder.Telex(sim, log);
             Assert.AreEqual("SEKTÖR GERİ ALINDI", status);
             Assert.AreEqual(TelexKind.Done, kind);
             var result = RaidPaperFacts.Result(sim, log);

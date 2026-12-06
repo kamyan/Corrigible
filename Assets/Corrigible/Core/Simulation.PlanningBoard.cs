@@ -24,7 +24,6 @@ namespace Corrigible.Core
                 var list = new List<BoardRecipe>
                 {
                     Recipe("armor", Loc.T("Zırh plakası"), "armor", B.boardArmorTurns, "metal", B.boardArmorMetal, "kumas", B.boardArmorCloth),
-                    Recipe("medkit", Loc.T("Bakım kiti"), "medkit", B.boardMedkitTurns, "kumas", B.boardMedkitCloth, "kimyasal", B.boardMedkitChemicals),
                     Recipe("emp_cell", Loc.T("EMP hücresi"), "emp_cell", B.boardEmpTurns, "metal", B.boardEmpMetal, "devre", B.boardEmpCircuits),
                     // Son teknisyenin kaybı, kalan sakinlerin temel saha kitine erişimini kapatmaz.
                     KitRecipe("kit_tek", Loc.T("Teknisyen kiti")),
@@ -76,7 +75,8 @@ namespace Corrigible.Core
                 int other = (int)Math.Floor(S.Rng.Next() * (i + 1));
                 string hold = names[i]; names[i] = names[other]; names[other] = hold;
             }
-            string[] jobs = { "tek", "emp", "ana", "craft", "cook", "care", "gather", "rest" };
+            // Kayıt 24: bakım ve ikmal kurucuları (6. ve 7.) Boşta başlar
+            string[] jobs = { "tek", "emp", "ana", "craft", "cook", "rest", "rest", "rest" };
             int count = Math.Min(Math.Max(3, B.boardStartResidents), Math.Max(3, B.boardResidentCapacity));
             for (int i = 0; i < count; i++)
             {
@@ -91,7 +91,6 @@ namespace Corrigible.Core
             AddBoardMaterial("kimyasal", B.boardStartChemicals);
             for (int i = 0; i < PlanningBoardData.FieldJobs.Length; i++) AddBoardEquipment("kit_" + PlanningBoardData.FieldJobs[i], Board.People[i].Id);
             for (int i = 0; i < Math.Max(0, B.boardStartArmor); i++) AddBoardEquipment("armor", i < 2 ? Board.People[i].Id : null);
-            for (int i = 0; i < Math.Max(0, B.boardStartMedkits); i++) AddBoardEquipment("medkit", null);
             Shelter.Supplies = Math.Min(B.boardSuppliesCapacity, Math.Max(0, B.boardStartSupplies));
             Shelter.Population = Board.People.Count(p => p.Alive);
             // Eski anonim oda işçileri, yedekler ve plaka stoku yeni panoda ikinci katkı sağlamaz.
@@ -101,11 +100,15 @@ namespace Corrigible.Core
             SyncBoardMaterialTotal();
         }
 
-        /// <summary>Kurucu üretimi: çekim sırası (konu yalnız dizin dışındaysa, sonra profil) kayıt biçiminin parçasıdır.</summary>
+        /// <summary>
+        /// Kurucu üretimi: çekim sırası (konu yalnız dizin dışındaysa, sonra profil) kayıt biçiminin parçasıdır. Kayıt 24: konular beş;
+        /// eskiden konusu dizinden gelen ilk yedi kurucu (bakım ve ikmal dahil) yine çekimsiz, konuları dizin mod 5 (çekim sayısı aynı).
+        /// </summary>
         ResidentState CreateBoardResident(string id, string name, int index)
         {
             string[] subjects = PlanningBoardData.Subjects;
-            int subject = index >= 0 && index < subjects.Length ? index : (int)Math.Floor(S.Rng.Next() * subjects.Length);
+            const int FixedFounders = 7;
+            int subject = index >= 0 && index < FixedFounders ? index % subjects.Length : (int)Math.Floor(S.Rng.Next() * subjects.Length);
             int profile = (int)Math.Floor(S.Rng.Next() * 4);
             return MakeBoardResident(id, name, subjects[subject], profile);
         }
@@ -139,9 +142,7 @@ namespace Corrigible.Core
                 case "emp": return Loc.N("Elektrikçi");
                 case "ana": return Loc.N("Haberleşmeci");
                 case "craft": return Loc.N("Tamirci");
-                case "cook": return Loc.N("Aşçı");
-                case "care": return Loc.N("Sağlık çalışanı");
-                default: return Loc.N("Depo görevlisi");
+                default: return Loc.N("Aşçı");
             }
         }
 
@@ -181,8 +182,8 @@ namespace Corrigible.Core
             if (person.Down > 0 || person.Hp <= 0) return Loc.T("Yatan yaralı önce dinlenmeli.");
             if (person.Isolated) return Loc.T("Tecritteki sakin görev alamaz.");
             if (S.Day < (Admission?.File(person.Id)?.IdleUntil ?? -1)) return Loc.T("Bu sakin bu vardiya görev alamaz.");
-            // Olay kısıtı: yalnız Eğitim ve Boşta açık. Kısıtı yalnız olay kararı kurar; olaylar kapalıyken kimse kısıtlı olmaz.
-            if (person.Restricted && job != "train") return Loc.T("Kısıtlı sakin bu göreve erişemez.");
+            // Olay kısıtı: yalnız Boşta açık. Kısıtı yalnız olay kararı kurar; olaylar kapalıyken kimse kısıtlı olmaz.
+            if (person.Restricted) return Loc.T("Kısıtlı sakin bu göreve erişemez.");
             return null;
         }
 
@@ -194,16 +195,15 @@ namespace Corrigible.Core
             why = BoardResidentJobCheck(person, jobId);
             if (why != null) return why;
             if (person.Job == jobId) return Loc.T("Kişi zaten bu görevde.");
+            // Gelişim yuvasına yalnız DevelopResident girer (yuvanın kendi denetimleri); takas da birini yuvaya sokamaz
+            if (PlanningBoardData.IsDevelop(jobId)) return Loc.T("Gelişim yuvasına sürükle.");
             var other = jobId == "rest" ? null : Board.People.FirstOrDefault(p => p.Alive && p.Id != personId && p.Job == jobId);
             if (other != null)
             {
+                if (PlanningBoardData.IsDevelop(person.Job)) return Loc.T("Gelişimdeki kişi takas edilemez; önce Boşta'ya al.");
                 why = BoardResidentJobCheck(other, person.Job);
                 if (why != null) return why;
-                if (person.Job == "train" && (!PlanningBoardData.Subjects.Contains(other.TrainingSubject) || other.Skill(other.TrainingSubject) >= B.boardExpertAt))
-                    return Loc.T("Takas edilecek kişinin uygun eğitim alanını seç.");
             }
-            if (jobId == "train" && (!PlanningBoardData.Subjects.Contains(person.TrainingSubject) || person.Skill(person.TrainingSubject) >= B.boardExpertAt))
-                return Loc.T("Önce uygun eğitim alanını seç.");
             return null;
         }
 
@@ -215,30 +215,41 @@ namespace Corrigible.Core
             var other = jobId == "rest" ? null : Board.People.FirstOrDefault(p => p.Alive && p.Id != personId && p.Job == jobId);
             if (other != null) other.Job = person.Job;
             person.Job = jobId;
+            person.Growth = 0;
             return ActResult.Success(Loc.F("{0}: {1}.", person.Name, PlanningBoardData.JobName(jobId)));
         }, "board_assign", personId, jobId);
 
-        public ActResult TrainResident(string personId, string subject) => RunCommand(() =>
+        /// <summary>
+        /// KARAKTER GELİŞTİRME (kayıt 24, Rev6 S25) denetimi: <paramref name="track"/> "har" (HAREKET +1) ya da "can" (CAN +1). Yuva tek
+        /// kişiliktir (takas yok); yatan, tecritteki, kısıtlı ve bu vardiya görev alamayan kişi giremez; HAREKET <c>boardMaxFieldMove</c>'da,
+        /// CAN kişinin <c>boardDevelopMaxHpGain</c> gelişiminden sonra durur.
+        /// </summary>
+        public string DevelopResidentCheck(string personId, string track)
         {
             string why = BoardCommandCheck();
+            if (why != null) return why;
+            string job = PlanningBoardData.DevelopJob(track);
+            if (job == null) return Loc.T("Böyle bir gelişim yuvası yok.");
+            var person = Board.Person(personId);
+            why = BoardResidentJobCheck(person, job);
+            if (why != null) return why;
+            if (person.Job == job) return Loc.T("Kişi zaten bu yuvada.");
+            if (Board.People.Any(p => p.Alive && p.Id != personId && p.Job == job)) return Loc.T("Yuva dolu.");
+            if (track == "har" && person.Move >= B.boardMaxFieldMove) return Loc.T("HAREKET en yüksek değerde.");
+            if (track == "can" && person.HpGains >= Math.Max(0, B.boardDevelopMaxHpGain)) return Loc.T("CAN gelişimi tamamlandı.");
+            return null;
+        }
+
+        /// <summary>Kişiyi gelişim yuvasına alır; sayaç sıfırdan başlar. Kayıtta <c>board_develop</c>.</summary>
+        public ActResult DevelopResident(string personId, string track) => RunCommand(() =>
+        {
+            string why = DevelopResidentCheck(personId, track);
             if (why != null) return ActResult.Fail(why);
             var person = Board.Person(personId);
-            why = BoardResidentJobCheck(person, "train");
-            if (why != null) return ActResult.Fail(why);
-            if (!PlanningBoardData.Subjects.Contains(subject)) return ActResult.Fail(Loc.T("Böyle bir eğitim alanı yok."));
-            if (person.Skill(subject) >= B.boardExpertAt) return ActResult.Fail(Loc.T("Kişi bu alanda zaten uzman."));
-            if (person.Job == "train" && person.TrainingSubject == subject) return ActResult.Fail(Loc.T("Bu eğitim zaten seçili."));
-            var other = Board.People.FirstOrDefault(p => p.Alive && p.Id != personId && p.Job == "train");
-            if (other != null)
-            {
-                why = BoardResidentJobCheck(other, person.Job);
-                if (why != null) return ActResult.Fail(why);
-                other.Job = person.Job;
-            }
-            person.TrainingSubject = subject;
-            person.Job = "train";
-            return ActResult.Success(Loc.F("{0}, {1} eğitimine ayrıldı.", person.Name, PlanningBoardData.SubjectName(subject)));
-        }, "board_train", personId, subject);
+            person.Job = PlanningBoardData.DevelopJob(track);
+            person.Growth = 0;
+            return ActResult.Success(Loc.F("{0}: {1}.", person.Name, PlanningBoardData.JobName(person.Job)));
+        }, "board_develop", personId, track);
 
         public ActResult EquipResident(string equipmentId, string personId) => RunCommand(() =>
         {
@@ -368,8 +379,6 @@ namespace Corrigible.Core
                 {
                     why = BoardResidentJobCheck(person, person.Job);
                     if (why != null) return Loc.F("{0}: {1}", person.Name, why);
-                    if (person.Job == "train" && (!PlanningBoardData.Subjects.Contains(person.TrainingSubject) || person.Skill(person.TrainingSubject) >= B.boardExpertAt))
-                        return Loc.F("{0} için uygun eğitim alanını seç.", person.Name);
                 }
             }
             foreach (var order in Board.Orders.Where(o => !o.Started))
@@ -397,8 +406,7 @@ namespace Corrigible.Core
                 double consumption = BoardRawConsumption;
                 // Yarım tayın, aşçı tasarrufu düşüldükten sonra çarpılır. Yarım tayın yokken aritmetik eskisiyle bit düzeyinde aynıdır.
                 if (HalfRationActive) consumption *= Math.Max(0, B.halfRationFactor);
-                var gather = Board.People.FirstOrDefault(p => p.Alive && p.Down <= 0 && p.Hp > 0 && p.Job == "gather");
-                double gain = gather == null ? 0 : B.boardGatherSupplies + BoardSkillTier(gather, "gather") * B.boardGatherSuppliesPerTier;
+                double gain = 0;
                 // Erzak taksiti kazanca burada eklenir ki fiş ön izlemesi ile kapanış aynı sayıyı yazsın.
                 int sacks = SupplyFiles(f => f.SupplyInstallments > 0).Count();
                 if (sacks > 0) gain += sacks * Math.Max(0, B.perkSupplies) / Math.Max(1, B.perkSupplyShifts);
@@ -473,8 +481,9 @@ namespace Corrigible.Core
                 lines.Add(Loc.F("{0}: kalan {1} vardiya.", recipe.Name, order.Remaining));
             }
             if(Board.AutomaticProduction)lines.Add(Loc.F("Üretim alanı: {0}",AutomaticProductionRecipe?.Name??Loc.T("Uygun tarif yok; malzemeler korunur.")));
-            foreach (var person in Board.People.Where(p => p.Alive && p.Job == "train"))
-                lines.Add(Loc.F("{0}: {1} alanında +{2} eğitim.", person.Name, PlanningBoardData.SubjectName(person.TrainingSubject), B.boardTrainingGain));
+            foreach (var person in Board.People.Where(p => p.Alive && PlanningBoardData.IsDevelop(p.Job)))
+                lines.Add(Loc.F("{0}: gelişim {1} {2}/{3}", person.Name, person.Job == PlanningBoardData.DevelopMove ? Loc.T("HAREKET") : Loc.T("CAN"),
+                    Math.Min(person.Growth + 1, Math.Max(1, B.boardDevelopShifts)), Math.Max(1, B.boardDevelopShifts)));
             if (B.shelterEventsEnabled && Shelter != null)
             {
                 if (Shelter.HungryStreak > 0) lines.Add(Loc.F("ERZAK · aç vardiya: {0}.", Shelter.HungryStreak));
@@ -528,17 +537,6 @@ namespace Corrigible.Core
                 AddBoardMaterial("devre", total * (paid + 1) / n - total * paid / n);
                 file.CircuitInstallments--;
             }
-            // Bütün saha kitleri kaybedilse de gerideki topluluk yavaşça yeniden sefere hazırlanabilir.
-            if (!Shelter.Starving && Board.People.Any(p => working.Contains(p.Id) && p.Job == "gather"))
-            {
-                Board.GatheringProgress++;
-                if (Board.GatheringProgress >= Math.Max(1, B.boardGatherSalvageInterval))
-                {
-                    Board.GatheringProgress = 0;
-                    AddBoardMaterial("metal", B.boardGatherMetal);
-                    AddBoardMaterial("devre", B.boardGatherCircuits);
-                }
-            }
             foreach (var person in Board.People.Where(p => p.Alive).ToList())
             {
                 // Yarım tayında dinlenme ve yatış can vermez; yatış süresi yine azalır (yatan kişi en az 1 canla kalkar).
@@ -546,20 +544,14 @@ namespace Corrigible.Core
                 // Kayıt 22 (geliştirici, 2026-11-24: "boşta olmayan ekip üyeleri de vardiya geçtikçe iyileşsin"): yatmayan herkes kapanışta
                 // iyileşir; Boşta boardRestHeal, görevdeki (saha rolleri dahil) boardDutyHeal. Yarım tayında kimse can almaz.
                 int heal = person.Job == "rest" ? B.boardRestHeal : B.boardDutyHeal;
-                if (person.Job == "train")
-                {
-                    GainBoardExperience(person, person.TrainingSubject, B.boardTrainingGain);
-                    person.Job = "rest";
-                }
-                else if (person.Job == "cook" && blackout) { }
-                else if (person.Job == "cook" || person.Job == "gather") BoardGainExperience(person, person.Job);
+                if (PlanningBoardData.IsDevelop(person.Job)) AdvanceDevelopment(person);
+                else if (person.Job == "cook" && !blackout) BoardGainExperience(person, person.Job);
                 if (!half) person.Hp = Math.Min(person.MaxHp, person.Hp + Math.Max(0, heal));
             }
             // Tesis aşama 8: düşen köpeğin dinlenmesi her kapanışta bir azalır (çekimsiz)
             foreach (var item in Board.Equipment) if (item.Rest > 0) item.Rest--;
             // Karartmada Üretim çalışmaz (Mutfak da: tasarruf ve deneyim yok).
             if (!blackout) AdvanceBoardProduction(working);
-            AdvanceBoardCare(working);
             // Dinleme nöbeti: bu vardiya çalışan Gözetim görevlisi puan üretir; görev düzeltmesinden önce, öbür
             // görevlerle aynı çalışan kümesiyle
             AdvanceFacilityIntel(working);
@@ -570,8 +562,11 @@ namespace Corrigible.Core
             // iner. Tecrit ve kısıt kararı görevi kilitli planda da hemen indirir; o iki koşul yalnız değişmez korumasıdır.
             // Olaylar kapalıyken bu durumların hiçbiri kurulmaz; döngü bir şey yapmaz.
             foreach (var person in Board.People.Where(p => p.Alive && p.Job != "rest"))
-                if (person.Isolated || S.Day < (Admission?.File(person.Id)?.IdleUntil ?? -1) || person.Restricted && person.Job != "train")
+                if (person.Isolated || S.Day < (Admission?.File(person.Id)?.IdleUntil ?? -1) || person.Restricted)
                     person.Job = "rest";
+            // Gelişim yuvasının dışındaki herkesin sayacı sıfır (olay, tecrit ya da elle çıkarılan kişi baştan başlar)
+            foreach (var person in Board.People)
+                if (!PlanningBoardData.IsDevelop(person.Job)) person.Growth = 0;
             Board.Locked = false;
             Board.Printed = false;
             Board.Filing = false;
@@ -657,19 +652,25 @@ namespace Corrigible.Core
             return true;
         }
 
-        void AdvanceBoardCare(HashSet<string> working)
+        /// <summary>
+        /// Gelişim yuvasındaki (yatmayan) kişinin kapanışı: sayaç bir artar; <c>boardDevelopShifts</c>'e varınca HAREKET ya da CAN kalıcı
+        /// olarak artar (CAN'da can da dolar), kişi Boşta'ya döner. RNG çekmez.
+        /// </summary>
+        void AdvanceDevelopment(ResidentState person)
         {
-            var carer = Board.People.FirstOrDefault(p => working.Contains(p.Id) && p.Job == "care");
-            if (carer == null || Shelter.Starving) return;
-            var patient = Board.People.Where(p => p.Alive && p.Id != carer.Id && p.Hp < p.MaxHp)
-                .OrderByDescending(p => p.Wounds).ThenBy(p => p.Id, StringComparer.Ordinal).FirstOrDefault();
-            if (patient == null) return;
-            int heal = Math.Max(0, B.boardCareHeal + BoardSkillTier(carer, "care") * B.boardCareHealPerTier);
-            var medkit = Board.Equipment.FirstOrDefault(e => e.Kind == "medkit" && e.Charges > 0 && (e.OwnerId == null || e.OwnerId == carer.Id));
-            if (medkit != null) { heal += Math.Max(0, B.boardMedkitHeal); Board.Equipment.Remove(medkit); }
-            if (heal <= 0) return;
-            patient.Hp = Math.Min(patient.MaxHp, patient.Hp + heal);
-            BoardGainExperience(carer, "care");
+            person.Growth++;
+            if (person.Growth < Math.Max(1, B.boardDevelopShifts)) return;
+            if (person.Job == PlanningBoardData.DevelopMove)
+                person.Move = Math.Min(Math.Max(person.Move, B.boardMaxFieldMove), person.Move + Math.Max(0, B.boardDevelopMove));
+            else
+            {
+                int gain = Math.Max(0, B.boardDevelopHp);
+                person.MaxHp += gain;
+                person.Hp = Math.Min(person.MaxHp, person.Hp + gain);
+                person.HpGains++;
+            }
+            person.Growth = 0;
+            person.Job = "rest";
         }
 
         public void AddBoardMaterial(string kind, int amount)

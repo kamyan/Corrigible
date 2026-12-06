@@ -70,6 +70,10 @@ namespace Corrigible.Core
     {
         public string Id, Name, Cost, Risk, KitLock, ClosedReason;
         public bool Open, Safe;
+        /// <summary>Rev6 S30: bilinen risk YZ'ye dokunuyor (yeni iz ya da sızmacı sabotajıyla ifşa); kâğıtta kırmızı. Okuyucu çıktısı, kayda girmez.</summary>
+        public bool RiskAi;
+        /// <summary>Rev6 S30: seçenek kapalı ve nedeni YZ alarmı; KAPALI izi kırmızı. Açık seçenekte false.</summary>
+        public bool ClosedAi;
     }
 
     [Serializable]

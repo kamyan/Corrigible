@@ -322,11 +322,11 @@ namespace Corrigible.Tests
 
         // ---------- Sürüm ve parmak izi ----------
         [Test]
-        public void Version_Is23()
+        public void Version_Is24()
         {
-            Assert.AreEqual(23, GameRecord.CurrentVersion, "23: Mars finali; 22: görevde iyileşme; 21: tek tahta kaldırıldı, tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
-            Assert.AreEqual(23, new GameRecord().version);
-            Assert.AreEqual(23, Simulation.NewGame(79, new Balance()).Record.version);
+            Assert.AreEqual(24, GameRecord.CurrentVersion, "24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek tahta kaldırıldı, tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
+            Assert.AreEqual(24, new GameRecord().version);
+            Assert.AreEqual(24, Simulation.NewGame(79, new Balance()).Record.version);
         }
 
         /// <summary>Tek kip (kayıt 21): tesis izi hiç boş değil. Varsayılan denge (saha açık) f10, saha kapalıyken f8s10 (sürüm 10); boş izli kayıt (eski

@@ -6,24 +6,19 @@ using UnityEngine;
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Sığınak komuta odası teması (Docs/UI_Siginak › tokens_siginak.json): renkler, sayılar, metin değerleri, yazı tablosu
-    /// ve gölgeler JSON yoluyla. “colors” dalı öneksiz (“brass.metal”), öteki dallar adıyla (“materials.brass.roughness”,
-    /// “cameras.K1.pos[0]”). Sade'den aynen kullanılan anahtarlar (reuse: ink, paper, status.*…) burada bulunmazsa
+    /// Sığınak komuta odası teması (Docs/UI_Siginak › tokens_siginak.json): renkler, sayılar, metin değerleri (tabanda,
+    /// <see cref="TokenTheme.strings"/>), yazı tablosu ve gölgeler JSON yoluyla. “colors” dalı öneksiz (“brass.metal”), öteki
+    /// dallar adıyla (“materials.brass.roughness”, “cameras.K1.pos[0]”). Sade'den aynen kullanılan anahtarlar (reuse: ink, paper, status.*…) burada bulunmazsa
     /// <see cref="SadeTheme"/>'den okunur. İçeriği “Corrigible/Sığınak/Tokenları içe aktar” doldurur.
     /// </summary>
     [CreateAssetMenu(menuName = "Corrigible/Siginak Theme", fileName = "SiginakTheme")]
     public sealed class SiginakTheme : TokenTheme
     {
-        [Serializable] public struct NamedString { public string key; public string value; }
-
         public List<SadeTheme.TypeStyle> type = new List<SadeTheme.TypeStyle>();
         public List<SadeTheme.NamedShadow> shadows = new List<SadeTheme.NamedShadow>();
-        /// <summary>Renk ya da sayı olmayan değerler: damga kenarı (“stamp.free.edge” = round), ışık türü, doku adı.</summary>
-        public List<NamedString> strings = new List<NamedString>();
 
         Dictionary<string, SadeTheme.TypeStyle> typeMap;
         Dictionary<string, SadeTheme.ShadowLayer[]> shadowMap;
-        Dictionary<string, string> stringMap;
 
         static SiginakTheme active;
         public static SiginakTheme Active
@@ -32,7 +27,7 @@ namespace Corrigible.Desk
             set => active = value;
         }
 
-        public override void Invalidate() { base.Invalidate(); typeMap = null; shadowMap = null; stringMap = null; }
+        public override void Invalidate() { base.Invalidate(); typeMap = null; shadowMap = null; }
 
         /// <summary>Anahtarın rengi; burada yoksa Sade temasından, orada da yoksa eflatun.</summary>
         public Color ColorOf(string key)
@@ -54,18 +49,6 @@ namespace Corrigible.Desk
         public Vector3 Vector(string key) => new Vector3(Number(key + "[0]"), Number(key + "[1]"), Number(key + "[2]"));
 
         public Vector2 Vector2Of(string key) => new Vector2(Number(key + "[0]"), Number(key + "[1]"));
-
-        public bool TryText(string key, out string value)
-        {
-            if (stringMap == null)
-            {
-                stringMap = new Dictionary<string, string>(strings.Count);
-                foreach (var s in strings) stringMap[s.key] = s.value;
-            }
-            return stringMap.TryGetValue(key, out value);
-        }
-
-        public string Text(string key) => TryText(key, out var v) ? v : null;
 
         public bool TryType(string role, out SadeTheme.TypeStyle style)
         {

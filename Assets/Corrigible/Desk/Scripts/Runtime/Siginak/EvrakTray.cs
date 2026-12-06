@@ -16,6 +16,12 @@ namespace Corrigible.Desk
     /// kaldırır) yüksekliğine iner (<see cref="SlipDropPose"/>); dosyalanan son fiş tepside üst kâğıt olarak durur
     /// (<see cref="ShowFiled"/>), elde okunurken kopya gizlenir (<see cref="SetFiledHidden"/>).
     /// </para>
+    /// <para>
+    /// Rev6 K6: tepsinin önündeki amber cam (<see cref="LampRenderer"/>; SlipMouth lambasının sahnedeki kopyası) yalnız malzeme değiştirir:
+    /// canlı fiş elde ya da sürüklenirken sabit yanar (<see cref="SetReceiptHeld"/>, makine yazar), tepside karar bekleyen belge varken
+    /// (<see cref="SetAttention"/>) <c>shiftClose.evrakLamp.pulseHz</c> ile yanıp söner, öteki durumda sönük (<see cref="Lamp"/>). Işık
+    /// bütçesine girmez; hedef ışığı davranışı değişmez.
+    /// </para>
     /// </summary>
     public sealed class EvrakTray : MonoBehaviour
     {
@@ -35,9 +41,13 @@ namespace Corrigible.Desk
         [SerializeField] HandoverSlipFace filedSlip;
         [Tooltip("Fişin bırakma pozu: tepsi yereli ofset (m; y üst kâğıdın üstünden) ve dönüş (three.js dress_room_switch.js:60).")]
         [SerializeField] Vector3 slipDropOffset = new Vector3(0.006f, 0.0015f, -0.004f), slipDropEuler = new Vector3(90, -0.3f, 0);
+        [Header("Rev6 · K6 EVRAK lambası")]
+        [Tooltip("Tepsinin önündeki amber cam (SlipMouth lambasının kopyası).")]
+        [SerializeField] Renderer lamp;
+        [SerializeField] Material lampOff, lampOn;
 
         readonly List<ShiftReportInput> reports = new List<ShiftReportInput>();
-        bool sheetOut, briefing, briefingOut, filedHidden, attention;
+        bool sheetOut, briefing, briefingOut, filedHidden, attention, receiptHeld;
         float restIntensity = -1f, litIntensity;
 
         public IReadOnlyList<ShiftReportInput> Reports => reports;
@@ -53,7 +63,8 @@ namespace Corrigible.Desk
         public Pose SlipOverPose => slipOver != null ? new Pose(slipOver.position, slipOver.rotation) : new Pose(transform.position, transform.rotation);
         /// <summary>
         /// R19: fişin tepsiye indiği poz. Yükseklik üstteki kâğıdı izler (<c>sheet</c>'in tepsi yereli y'si + 1,5 mm; erken yığın
-        /// 0,0285, geç yığın 0,0582), dönüş tepsininki · (90, −0,3, 0): yüz yukarı, üst kenar oyuncudan uzakta.
+        /// 0,0285, geç yığın 0,0582; Ek 4 · E3 7'nin alçak tepsisinde ikisi de + <c>layout3d.paperTray.model.block.topDelta</c>: 0,0339 /
+        /// 0,0636, <c>CampaignWear</c> yazar), dönüş tepsininki · (90, −0,3, 0): yüz yukarı, üst kenar oyuncudan uzakta.
         /// </summary>
         public Pose SlipDropPose
         {
@@ -69,6 +80,53 @@ namespace Corrigible.Desk
         /// <summary>R19: tepsideki kopya, arşiv fişi elde okunduğu için gizli.</summary>
         public bool FiledHidden => filedHidden;
         public Light TargetLight => targetLight;
+
+        /// <summary>Rev6 K6: EVRAK lambasının kipi.</summary>
+        public enum LampMode { Off, Held, Attention }
+        /// <summary>Lambanın kipi: fiş elde (sabit) &gt; tepside bekleyen belge (nabız) &gt; sönük.</summary>
+        public LampMode Lamp => receiptHeld ? LampMode.Held : attention ? LampMode.Attention : LampMode.Off;
+        /// <summary>Lamba şu an yanık mı (nabızda yarım periyot).</summary>
+        public bool LampLit { get; private set; }
+        /// <summary>Canlı fiş elde ya da sürükleniyor (makine yazar).</summary>
+        public bool ReceiptHeld => receiptHeld;
+        /// <summary>Fişin bırakma kutusu (Rev6 K6 kesik çerçeve bunun ekran AABB'sini çizer).</summary>
+        public Collider ReceiptDropArea => receiptDropArea;
+        public Renderer LampRenderer => lamp;
+        static float PulseHz
+        {
+            get
+            {
+                var theme = SiginakTheme.Active;
+                return theme != null ? theme.NumberOf("shiftClose.evrakLamp.pulseHz", 1f) : 1f;
+            }
+        }
+
+        /// <summary>Rev6 K6: canlı fiş elde (makine her durum değişiminde yazar).</summary>
+        public void SetReceiptHeld(bool on)
+        {
+            if (receiptHeld == on) return;
+            receiptHeld = on;
+            ApplyLamp(Time.unscaledTime);
+        }
+
+        /// <summary>Rev6 K6 bağları (tek seferlik sahne script'i ve testler).</summary>
+        public void ConfigureLamp(Renderer renderer, Material off, Material on)
+        {
+            lamp = renderer; lampOff = off; lampOn = on;
+            ApplyLamp(0);
+        }
+
+        /// <summary>Lamba yanık mı (saf): elde sabit, bekleyişte <paramref name="hz"/> ile yarım periyot yanık, yoksa sönük.</summary>
+        public static bool LampOn(LampMode mode, float time, float hz) =>
+            mode == LampMode.Held || (mode == LampMode.Attention && Mathf.Repeat(time * Mathf.Max(0.01f, hz), 1f) < 0.5f);
+
+        void ApplyLamp(float time)
+        {
+            LampLit = LampOn(Lamp, time, PulseHz);
+            if (lamp == null) return;
+            var m = LampLit ? lampOn : lampOff;
+            if (m != null && lamp.sharedMaterial != m) lamp.sharedMaterial = m;
+        }
 
         /// <summary>
         /// R19: hedef ışığını yakar / söndürür. Yanarken tür, renk, şiddet (× <c>targetIntensityScale</c>), menzil ve gölge
@@ -93,6 +151,7 @@ namespace Corrigible.Desk
             if (attention == on) return;
             attention = on;
             ApplyLight();
+            ApplyLamp(Time.unscaledTime);
         }
 
         /// <summary>Işık fiş hedefi ya da tutanak bekleyişi için yanar; yanarken tür, renk, şiddet ve menzil tokenlardan.</summary>
@@ -164,6 +223,7 @@ namespace Corrigible.Desk
             if (filedSlip != null && filedSlip.gameObject.activeSelf) PlaceFiled();
             if (attention && !ReceiptTargetLit && targetLight != null && targetLight.enabled)
                 targetLight.intensity = litIntensity * AttentionLevel(Time.unscaledTime);
+            if (attention && !receiptHeld) ApplyLamp(Time.unscaledTime);
         }
 
         /// <summary>R19: arşivdeki fiş elde okunurken tepsideki kopya gizlenir.</summary>
@@ -192,12 +252,16 @@ namespace Corrigible.Desk
         {
             Apply();
             SetReceiptTarget(false);
+            receiptHeld = false;
+            ApplyLamp(0);
         }
 
         void OnDisable()
         {
             attention = false;
             SetReceiptTarget(false);
+            receiptHeld = false;
+            ApplyLamp(0);
         }
 
         /// <summary>Yeni rapor (en sona); en eskisi düşer.</summary>

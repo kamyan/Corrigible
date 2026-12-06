@@ -1,4 +1,5 @@
 using System.IO;
+using Corrigible.EditorTools;
 using UnityEngine;
 
 namespace Corrigible.Desk.EditorTools
@@ -9,7 +10,7 @@ namespace Corrigible.Desk.EditorTools
     /// </summary>
     public static class SiginakCapture
     {
-        public const string OutDir = Rev3CaptureSet.OutDir;
+        public const string OutDir = Rev3CaptureSet.DefaultOutDir;
 
         static SiginakCameraRig Rig() => Object.FindFirstObjectByType<SiginakCameraRig>(FindObjectsInactive.Include);
 
@@ -52,17 +53,26 @@ namespace Corrigible.Desk.EditorTools
             finally { rig.Snap(before); }
         }
 
+        /// <summary>
+        /// Ekrandaki yolun aynısı (<see cref="CorrigibleDebug.Capture"/> ile aynı desen; Ek 4 · E2 adım 0a): kare dokusu kameranın ekrandaki
+        /// ara tamponunun biçiminde (<see cref="CorrigibleDebug.ScreenColorFormat"/>; HDR açıksa B10G11R11) ve MSAA'sıyla
+        /// (<see cref="CorrigibleDebug.ScreenMsaa"/>) açılır; URP hedef dokusu olan kamerada ikisini de dokudan alır. Sonra ekrana son
+        /// kopyadaki gibi <c>Graphics.Blit</c> ile sRGB 8 bite iner (MSAA burada çözülür), piksel o dokudan okunur. Eskiden doku ARGB32
+        /// sRGB ve sabit 4× idi: sahne HDR'siz çiziliyor, 1'i aşan yüzeyler (lamba başı, lamba altındaki kâğıt) kırpılıyordu.
+        /// </summary>
         static void Write(Camera cam, int width, int height, string path, bool gray)
         {
-            var rt = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-            rt.antiAliasing = 4;
+            var rt = new RenderTexture(width, height, 24, CorrigibleDebug.ScreenColorFormat(cam)) { antiAliasing = CorrigibleDebug.ScreenMsaa(cam) };
+            var ldr = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             var previous = RenderTexture.active;
             var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
             try
             {
                 cam.targetTexture = rt;
                 cam.Render();
-                RenderTexture.active = rt;
+                // Ekrana son kopya: doğrusal HDR → sRGB 8 bit (MSAA burada çözülür)
+                Graphics.Blit(rt, ldr);
+                RenderTexture.active = ldr;
                 tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
                 if (gray)
                 {
@@ -78,7 +88,9 @@ namespace Corrigible.Desk.EditorTools
             {
                 cam.targetTexture = null;
                 RenderTexture.active = previous;
-                RenderTexture.ReleaseTemporary(rt);
+                rt.Release();
+                Object.DestroyImmediate(rt);
+                RenderTexture.ReleaseTemporary(ldr);
                 Object.DestroyImmediate(tex);
             }
         }

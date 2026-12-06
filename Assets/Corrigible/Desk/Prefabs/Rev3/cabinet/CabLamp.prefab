@@ -214,7 +214,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: ae95923ba68ce40cfbb0c737cffbdaeb, type: 2}
+  - {fileID: 2100000, guid: 433f9d7d179da42cab8ef591935c2990, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -260,5 +260,5 @@ MonoBehaviour:
   swapRenderer: {fileID: 3578083602079950660}
   swapSlot: 0
   swapMaterials:
-  - {fileID: 2100000, guid: ae95923ba68ce40cfbb0c737cffbdaeb, type: 2}
-  - {fileID: 2100000, guid: d7756a18c866140c6b62dddd3ed633c4, type: 2}
+  - {fileID: 2100000, guid: 433f9d7d179da42cab8ef591935c2990, type: 2}
+  - {fileID: 2100000, guid: f6ee45c2613f247c1b6c3b7f9443fb25, type: 2}

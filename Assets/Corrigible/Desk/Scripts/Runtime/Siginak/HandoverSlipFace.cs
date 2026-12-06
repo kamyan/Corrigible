@@ -8,54 +8,61 @@ using UnityEngine.UI;
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Devir fişinin yüzü (Revizyon 3 · R19c, PLAN W3, Karar D4-A): World Space tuval, 1 birim = 1 tasarım mm'si, sol üst orijin, y
-    /// aşağı. Tek kâğıt akışında fiş teleks kâğıdıyla aynı boyda (dünyada 260 × 225 mm): tasarım ölçüsü 173,33 × 150 mm (tasarım
-    /// HTML'inin punto ve boşlukları aynı, içerik tam genişlikte), tuval dünyada ×1,5 ölçeklenir
-    /// (<see cref="HandoverSlipMetrics.worldScale"/>, <see cref="CanvasScale"/>); ışın almaz (tuvalde <c>GraphicRaycaster</c> yok, tıklama fişin çarpıştırıcısından). Kâğıt, kesik kenar,
-    /// delik sırası ve kenar çizgisi modelin dokusundadır (<c>tx_handoverSlip</c>); tuvalde yalnız yazılar, çizgiler, diskler ve
-    /// simgeler durur.
+    /// Devir fişinin yüzü (Revizyon 3 · R19c, PLAN W3, Karar D4-A; Rev6 · S35 dört bölüm). İki kullanımı var:
     /// <list type="bullet">
-    /// <item><see cref="Bind"/> veriyi <see cref="HandoverSlipFormat.Format"/> ile o anki dilde satırlara çevirir ve yukarıdan
-    /// aşağı dizer (tasarım HTML'inin CSS akışı, <see cref="HandoverSlipMetrics"/>); alt satır ve eylem satırı alta yaslıdır.
-    /// Satırlar şablonlardan (<see cref="HandoverSlipRow"/>, <see cref="HandoverSlipWarning"/>) havuzla çoğaltılır.</item>
-    /// <item>Kıvrım (D §0.5): model kâğıdı üst kenara doğru yüz yönüne 4 tasarım mm'si (dünyada 6 mm) kıvrılır; her öğe kendi üst
-    /// kenarındaki kâğıdın 0,4 mm önünde durur: yerel z = −(4 · ((150 − y) / 150)² + 0,4) mm (<see cref="CurlZ"/>). Tuval modelin
-    /// düz düzleminde (z 0) durur.</item>
-    /// <item>Satır sarar, punto küçülmez, otomatik punto yok. Sığmazsa (D9-A) son ad taşıyan kutunun adları "… +n" ile kesilir;
-    /// yine sığmazsa <see cref="Overflowing"/>.</item>
-    /// <item>Dil değişince (<c>DeskLoc.Changed</c>) aynı veriyi yeniden yazar (yalnız sözcükler ve ondalık ayırıcı değişir).
-    /// Nesne kapalıyken gelen bağlama açıldıktan sonraki ilk karede uygulanır (TMP ölçüsü uyanık yazı ister).</item>
+    /// <item>Dünya yüzü (<c>HandoverSlipView</c>): World Space tuval, 1 birim = 1 tasarım mm'si, sol üst orijin, y aşağı; tasarım 173,33 ×
+    /// 150 mm (832 × 720 px @4,8), tuval dünyada ×1,5 (<see cref="HandoverSlipMetrics.worldScale"/>, <see cref="CanvasScale"/>) = teleks
+    /// kâğıdının 260 × 225 mm'si. Işın almaz. Kıvrım (D §0.5): her öğe kendi üst kenarındaki kâğıdın 0,4 mm önünde (<see cref="CurlZ"/>).
+    /// Alt bloğu aşan satırlar gizlenir (<see cref="HandoverSlipMetrics.clipOverflow"/>; yakından ekran kâğıdı okunur).</item>
+    /// <item>Ekran yüzü (<c>HeldSlipFace</c>, Rev6 K6): elde gösterilen ekran kâğıdının (<see cref="HeldSlipOverlay"/>) yüzü; tuvalsiz,
+    /// ölçek 4,8 (1 mm = 4,8 px @1080p), kıvrım yok; içerik sığmazsa kâğıt aşağı uzar (<see cref="HandoverSlipMetrics.maxHeightMm"/>,
+    /// <see cref="HeightMm"/>).</item>
     /// </list>
-    /// Yüz <c>Loc</c> çağırmaz; sözcükler biçimleyiciden gelir. Renkler ve ölçüler prefab'da serileştirilir (kurucu token'dan yazar).
+    /// <see cref="Bind"/> veriyi <see cref="HandoverSlipFormat.Format"/> ile o anki dilde satırlara çevirir ve yukarıdan aşağı dizer
+    /// (Ek 4 · E3 7d, tasarım K6): künye, altında çift çizgi, iki alanlı başlık ("V.014" büyük, " → V.015" küçük; alt başlık yok),
+    /// GÖREVLER (<see cref="HandoverSlipRow"/>; noktalı ayraç), 2 px koyu çizginin altında ERZAK | İYİLEŞME iki sütunu, UYARILAR
+    /// (<see cref="HandoverSlipWarning"/>; önek satır içinde), alta yaslı kesik çizgi ve ortalı tek alt satır (eylem satırı yok). Satır
+    /// sarar, punto küçülmez, otomatik punto yok. Dil değişince
+    /// (<c>DeskLoc.Changed</c>) aynı veriyi yeniden yazar. Nesne kapalıyken gelen bağlama açıldıktan sonraki ilk karede (ya da
+    /// <see cref="EnsureLaidOut"/> ile) uygulanır. Yüz <c>Loc</c> çağırmaz; sözcükler biçimleyiciden gelir. Renkler ve ölçüler
+    /// prefab'da serileştirilir (kurucu token'dan yazar).
     /// </summary>
     public sealed class HandoverSlipFace : MonoBehaviour
     {
         const float Eps = 0.01f;
 
-        [Tooltip("Yüz tuvali (173,33 × 150 birim, sol üst pivot, ölçek 0,0015 = 0,001 × worldScale).")]
+        [Tooltip("Yüz kökü (dünyada World Space tuval 173,33 × 150 birim, ölçek 0,0015; ekranda ölçek 4,8). Sol üst pivot.")]
         [SerializeField] RectTransform face;
-        [Tooltip("Yazıların kökü (tuvalin çocuğu, tuvali kaplar); boş yüzde kapalı.")]
+        [Tooltip("Yazıların kökü (yüzün çocuğu, yüzü kaplar); boş yüzde kapalı.")]
         [SerializeField] RectTransform content;
 
         [Header("Başlık")]
         [SerializeField] TMP_Text headerLeft;
         [SerializeField] TMP_Text headerRight;
         [SerializeField] TMP_Text title;
+        [Tooltip("Ek 4 · E3 7d: başlığın yanındaki küçük alan (“ → V.015”); büyük alanın ölçülen genişliğinden sonra başlar.")]
+        [SerializeField] TMP_Text titleNext;
+        [Tooltip("Ek 4 · E3 7d (cevap Q8: tasarım): alt başlık gösterilmez; alan kapalı kalır.")]
         [SerializeField] TMP_Text subtitle;
+        [Tooltip("Künyenin altındaki çift çizginin kalın çizgisi (report.head.rule; Rev6: mürekkep; kırmızı yalnız tehdit).")]
         [SerializeField] Image redRule;
+        [Tooltip("Ek 4 · E3 7d: künyenin altındaki çift çizginin ince çizgisi (report.head.rule.thin).")]
+        [SerializeField] Image headRuleThin;
 
-        [Header("Bölüm etiketleri ve çizgileri")]
-        [SerializeField] TMP_Text fieldLabel;
-        [SerializeField] Image fieldRule;
-        [SerializeField] TMP_Text shelterLabel;
-        [SerializeField] Image shelterRule;
-        [SerializeField] TMP_Text expectedLabel;
-        [SerializeField] Image expectedRule;
+        [Header("Bölümler (S35)")]
+        [SerializeField] TMP_Text dutiesLabel;
+        [SerializeField] Image dutiesRule;
+        [SerializeField] Image columnsRule;
+        [SerializeField] TMP_Text rationsLabel;
+        [SerializeField] TMP_Text rationsValue;
+        [SerializeField] TMP_Text rationsDetail;
+        [SerializeField] TMP_Text healingLabel;
+        [SerializeField] TMP_Text healingText;
+        [SerializeField] TMP_Text warningsLabel;
+        [SerializeField] Image warningsRule;
 
         [Header("Şablonlar (pasif kökün altında)")]
-        [SerializeField] HandoverSlipRow fieldTemplate;
-        [SerializeField] HandoverSlipRow shelterTemplate;
-        [SerializeField] HandoverSlipRow expectedTemplate;
+        [SerializeField] HandoverSlipRow dutyTemplate;
         [SerializeField] HandoverSlipWarning warningTemplate;
 
         [Header("Alt")]
@@ -74,11 +81,9 @@ namespace Corrigible.Desk
         /// <summary>Bütün fiş yüzlerinde gerçekleşen yerleşim sayısı (önbellekten dönmeyen bağlamalar; test ve başarım).</summary>
         public static int LayoutCount;
 
-        readonly List<HandoverSlipRow> fieldRows = new List<HandoverSlipRow>();
-        readonly List<HandoverSlipRow> shelterRows = new List<HandoverSlipRow>();
-        readonly List<HandoverSlipRow> expectedRows = new List<HandoverSlipRow>();
+        readonly List<HandoverSlipRow> dutyRows = new List<HandoverSlipRow>();
         readonly List<HandoverSlipWarning> boxes = new List<HandoverSlipWarning>();
-        int usedField, usedShelter, usedExpected, usedBoxes;
+        int usedDuties, usedBoxes;
         string cachedKey, cachedLang;
         bool laidOut, pending, subscribed;
 
@@ -86,14 +91,20 @@ namespace Corrigible.Desk
         public HandoverSlipFacts Facts { get; private set; }
         /// <summary>Son yerleşimin satırları (dil o anki dil).</summary>
         public HandoverSlipLines Lines { get; private set; }
-        /// <summary>İçerik alt sınırı aştı (en son kutu “… +n” ile kesildikten sonra bile).</summary>
+        /// <summary>İçerik alt bloğu aştı (en son kutu “… +n” ile kesildikten sonra ve kâğıt uzadıktan sonra bile).</summary>
         public bool Overflowing { get; private set; }
-        /// <summary>İçeriğin (son satırın ya da kutunun) alt kenarı (fişin üstünden mm).</summary>
+        /// <summary>İçeriğin (son satırın) alt kenarı (fişin üstünden mm).</summary>
         public float ContentBottomMm { get; private set; }
         /// <summary>Alta yaslı alt bloğun üstü (alt çizginin üstündeki boşluk dahil; içerik bunu aşmamalı).</summary>
         public float FooterTopMm { get; private set; }
         /// <summary>Son ad taşıyan kutu kesildiyse kutuda kalan ad sayısı; kesilmediyse −1.</summary>
         public int CutNames { get; private set; } = -1;
+        /// <summary>Son yerleşimin kâğıt boyu (tasarım mm; ekran yüzünde içerik sığmazsa <see cref="HandoverSlipMetrics.maxHeightMm"/>'ye dek uzar).</summary>
+        public float HeightMm { get; private set; }
+        /// <summary>Dünya yüzünde alt bloğu aştığı için gizlenen öğe sayısı (<see cref="HandoverSlipMetrics.clipOverflow"/>).</summary>
+        public int ClippedCount { get; private set; }
+        /// <summary>UYARILAR metinlerinin başladığı x (satır yereli, mm): en geniş önek + boşluk.</summary>
+        public float WarningPrefixColumnMm { get; private set; }
 
         public HandoverSlipMetrics Layout => layout;
         public HandoverSlipPalette Palette => palette;
@@ -102,42 +113,44 @@ namespace Corrigible.Desk
         public TMP_Text HeaderLeft => headerLeft;
         public TMP_Text HeaderRight => headerRight;
         public TMP_Text Title => title;
+        public TMP_Text TitleNext => titleNext;
         public TMP_Text Subtitle => subtitle;
         public Image RedRule => redRule;
-        public TMP_Text FieldLabel => fieldLabel;
-        public TMP_Text ShelterLabel => shelterLabel;
-        public TMP_Text ExpectedLabel => expectedLabel;
-        public Image FieldRule => fieldRule;
-        public Image ShelterRule => shelterRule;
-        public Image ExpectedRule => expectedRule;
+        public Image HeadRuleThin => headRuleThin;
+        public TMP_Text DutiesLabel => dutiesLabel;
+        public Image DutiesRule => dutiesRule;
+        public Image ColumnsRule => columnsRule;
+        public TMP_Text RationsLabel => rationsLabel;
+        public TMP_Text RationsValue => rationsValue;
+        public TMP_Text RationsDetail => rationsDetail;
+        public TMP_Text HealingLabel => healingLabel;
+        public TMP_Text HealingText => healingText;
+        public TMP_Text WarningsLabel => warningsLabel;
+        public Image WarningsRule => warningsRule;
         public Image FooterRule => footerRule;
         public TMP_Text Footer => footer;
         public Image ActionRuleTop => actionRuleTop;
         public Image ActionRuleBottom => actionRuleBottom;
         public Image ActionIcon => actionIcon;
         public TMP_Text Action => action;
-        public HandoverSlipRow FieldTemplate => fieldTemplate;
-        public HandoverSlipRow ShelterTemplate => shelterTemplate;
-        public HandoverSlipRow ExpectedTemplate => expectedTemplate;
+        public HandoverSlipRow DutyTemplate => dutyTemplate;
         public HandoverSlipWarning WarningTemplate => warningTemplate;
 
-        /// <summary>Kullanılan saha satırları (yukarıdan aşağı).</summary>
-        public IReadOnlyList<HandoverSlipRow> FieldRows => fieldRows.GetRange(0, usedField);
-        public IReadOnlyList<HandoverSlipRow> ShelterRows => shelterRows.GetRange(0, usedShelter);
-        public IReadOnlyList<HandoverSlipRow> ExpectedRows => expectedRows.GetRange(0, usedExpected);
+        /// <summary>Kullanılan GÖREVLER satırları (yukarıdan aşağı).</summary>
+        public IReadOnlyList<HandoverSlipRow> DutyRows => dutyRows.GetRange(0, usedDuties);
+        /// <summary>Kullanılan UYARILAR satırları.</summary>
         public IReadOnlyList<HandoverSlipWarning> Warnings => boxes.GetRange(0, usedBoxes);
 
-        /// <summary>18 px sınıfındaki yazılar: saha ve sığınak satırlarının adları (punto taraması, D9: gövde ≥ 18).</summary>
+        /// <summary>18 px sınıfındaki adlar: kullanılan GÖREVLER satırlarının adları (punto taraması, D9: gövde ≥ 18).</summary>
         public IEnumerable<TMP_Text> NameTexts
         {
             get
             {
-                for (int i = 0; i < usedField; i++) if (fieldRows[i].NameText != null) yield return fieldRows[i].NameText;
-                for (int i = 0; i < usedShelter; i++) if (shelterRows[i].NameText != null) yield return shelterRows[i].NameText;
+                for (int i = 0; i < usedDuties; i++) if (dutyRows[i] != null && dutyRows[i].NameText != null) yield return dutyRows[i].NameText;
             }
         }
 
-        /// <summary>14 px sınıfındaki öteki görünür yazılar (D9: ikincil ≥ 14).</summary>
+        /// <summary>Öteki görünür yazılar (D9: ikincil ≥ 14; ekran yüzünde gövde 18 px tasarımdır).</summary>
         public IEnumerable<TMP_Text> ValueTexts
         {
             get
@@ -175,6 +188,12 @@ namespace Corrigible.Desk
         {
             cachedLang = Loc.Lang;
             Apply();
+        }
+
+        /// <summary>Bekleyen (kapalıyken gelmiş) bağlamayı şimdi uygular; nesne kapalıysa bir şey yapmaz. Katman yüksekliği okumadan önce çağırır.</summary>
+        public void EnsureLaidOut()
+        {
+            if (pending && gameObject.activeInHierarchy) Relayout();
         }
 
         void Apply()
@@ -224,7 +243,7 @@ namespace Corrigible.Desk
             return new Vector3(-size.x * 0.0005f, size.y * 0.0005f, 0f);
         }
 
-        /// <summary>Kıvrım ofseti: üst kenarı fişin üstünden <paramref name="yTopMm"/> mm'de olan öğenin tuval yereli z'si (mm).</summary>
+        /// <summary>Kıvrım ofseti: üst kenarı fişin üstünden <paramref name="yTopMm"/> mm'de olan öğenin tuval yereli z'si (mm; ekran yüzünde 0).</summary>
         public static float CurlZ(float yTopMm, HandoverSlipMetrics m)
         {
             float h = m != null && m.sizeMm.y > 0 ? m.sizeMm.y : 150f;
@@ -238,6 +257,7 @@ namespace Corrigible.Desk
             laidOut = true;
             LayoutCount++;
             CutNames = -1;
+            ClippedCount = 0;
             var m = layout ?? (layout = new HandoverSlipMetrics());
             var p = palette ?? (palette = new HandoverSlipPalette());
             var l = HandoverSlipFormat.Format(Facts);
@@ -248,65 +268,136 @@ namespace Corrigible.Desk
             {
                 Overflowing = false;
                 ContentBottomMm = 0;
+                HeightMm = m.sizeMm.y;
+                SetFaceHeight(m, HeightMm);
                 FooterTopMm = m.ContentBottomMm;
-                usedField = usedShelter = usedExpected = usedBoxes = 0;
+                usedDuties = usedBoxes = 0;
+                WarningPrefixColumnMm = 0;
+                Tight = false;
                 return;
             }
 
-            float x0 = m.ContentLeftMm, w = m.ContentWidthMm, y = m.ContentTopMm;
-
-            // ---- başlık satırı (sol ve sağ; ikisi de tek satır)
-            Single(headerLeft, l.HeaderLeft, m.headerEmMm, m.headerSpacingEm, p.label, x0, y, m.headerLineMm, TextAlignmentOptions.BaselineLeft);
-            Single(headerRight, l.HeaderRight, m.headerEmMm, m.headerRightSpacingEm, p.label, x0 + w, y, m.headerLineMm, TextAlignmentOptions.BaselineRight);
-            y += m.headerLineMm;
-
-            // ---- başlık ve alt başlık (sarabilir)
-            y += m.titleGapMm;
-            y += Wrapped(title, l.Title, m.titleEmMm, m.titleSpacingEm, p.ink, x0, y, w, m.titleLineMm);
-            y += m.subtitleGapMm;
-            y += Wrapped(subtitle, l.Subtitle, m.subtitleEmMm, 0, p.secondary, x0, y, w, m.subtitleLineMm);
-            y += m.redRuleGapMm;
-            Box(redRule, x0, y, w, m.redRuleMm, p.red);
-            y += m.redRuleMm;
-
-            // ---- bölümler
-            y = Section(fieldLabel, fieldRule, l.FieldLabel, y + m.sectionFirstGapMm, m, p);
-            y = Rows(fieldRows, fieldTemplate, l.Field, y, ref usedField, "Saha", m, p);
-            y = Section(shelterLabel, shelterRule, l.ShelterLabel, y + m.sectionGapMm, m, p);
-            y = Rows(shelterRows, shelterTemplate, l.Shelter, y, ref usedShelter, "Sığınak", m, p);
-            y = Section(expectedLabel, expectedRule, l.ExpectedLabel, y + m.sectionGapMm, m, p);
-            y = Rows(expectedRows, expectedTemplate, l.Expected, y, ref usedExpected, "Kapanışta", m, p);
-
-            // ---- uyarı kutuları
-            float lastTop = y;
-            usedBoxes = 0;
-            for (int i = 0; i < l.Warnings.Count; i++)
+            // Ek 4 · E3 7d: tasarımın aralıklarıyla sığmazsa (ekranda en çok boyda bile, dünyada sabit boyda) bir kez sıkı aralıklarla
+            // (screenMetrics.tight: görev ayracı, sonraki satır, uyarı aralığı) yeniden dizilir; punto küçülmez.
+            Tight = false;
+            LayoutBody(l, m, p);
+            if (Overflowing && m.HasTight)
             {
-                var box = Pooled(boxes, warningTemplate, i, "Uyarı");
-                if (box == null) break;
-                y += i == 0 ? m.boxFirstGapMm : m.boxGapMm;
-                lastTop = y;
-                var data = l.Warnings[i];
-                float h = box.Apply(data.Prefix, data.Text, m, p, w);
-                HandoverSlipText.Place(box.Rect, x0, y, w, h, new Vector2(0, 1), CurlZ(y, m));
+                Tight = true;
+                CutNames = -1;
+                l = HandoverSlipFormat.Format(Facts);   // ilk geçişin "… +n" kesimi geri alınır
+                Lines = l;
+                LayoutBody(l, m.Tightened(), p);
+            }
+            if (m.clipOverflow && Overflowing) Clip(FooterTopMm);
+        }
+
+        /// <summary>Son yerleşim sıkı aralıklarla mı yapıldı (tasarımın aralıklarıyla sığmadı).</summary>
+        public bool Tight { get; private set; }
+
+        void LayoutBody(HandoverSlipLines l, HandoverSlipMetrics m, HandoverSlipPalette p)
+        {
+            float x0 = m.ContentLeftMm, w = m.ContentWidthMm;
+
+            // ---- künye (Ek 4 · E3 7d: tasarımın tabanında; sol ve sağ tek satır)
+            SingleAt(headerLeft, l.HeaderLeft, m.headerEmMm, m.headerSpacingEm, p.label, x0, m.headerBaselineMm, TextAlignmentOptions.BaselineLeft);
+            SingleAt(headerRight, l.HeaderRight, m.headerEmMm, m.headerRightSpacingEm, p.label, x0 + w, m.headerBaselineMm, TextAlignmentOptions.BaselineRight);
+
+            // ---- künyenin altında çift çizgi (report.head.rule: kalın, boşluk, ince; mürekkep)
+            InkLine(redRule, x0, m.ruleTopMm, w, m.ruleThickMm, p.red);
+            InkLine(headRuleThin, x0, m.ruleTopMm + m.ruleThickMm + m.ruleGapMm, w, m.ruleThinMm, p.red);
+
+            // ---- başlık: büyük alan ("V.014") ve yanında küçük alan (" → V.015"; büyük alanın ölçülen genişliğinden sonra başlar)
+            float titleWidth = SingleAt(title, l.Title, m.titleEmMm, m.titleSpacingEm, p.ink, x0, m.titleBaselineMm, TextAlignmentOptions.BaselineLeft);
+            SingleAt(titleNext, l.TitleNext, m.titleNextEmMm, m.titleNextSpacingEm, p.ink, x0 + titleWidth, m.titleBaselineMm, TextAlignmentOptions.BaselineLeft);
+            HandoverSlipText.Set(subtitle, string.Empty);
+            SetActive(subtitle, false);
+
+            // ---- GÖREVLER (etiket çizgisiz; satırlar tasarımın adımıyla, aralarında noktalı ayraç)
+            float sectionBaseline = m.titleBaselineMm + m.sectionFirstMm;
+            SectionAt(dutiesLabel, l.DutiesLabel, x0, sectionBaseline, m, p);
+            SetActive(dutiesRule, false);
+            float y = sectionBaseline + m.sectionToRowMm - m.dutyNextMm;
+            float lastBaseline = sectionBaseline;
+            usedDuties = 0;
+            for (int i = 0; i < l.Duties.Count; i++)
+            {
+                var row = Pooled(dutyRows, dutyTemplate, i, "Görev");
+                if (row == null) break;
+                float h = row.Apply(l.Duties[i], m, p, w, i < l.Duties.Count - 1);
+                HandoverSlipText.Place(row.Rect, x0, y, w, h, new Vector2(0, 1), CurlZ(y, m));
+                lastBaseline = y + row.LastBaselineMm;
                 y += h;
-                usedBoxes = i + 1;
+                usedDuties = i + 1;
+            }
+            Hide(dutyRows, usedDuties);
+
+            // ---- ERZAK | İYİLEŞME (üstünde 2 px koyu çizgi)
+            float columnsRuleTop = lastBaseline + m.columnsRuleGapMm;
+            InkLine(columnsRule, x0, columnsRuleTop, w, m.columnsRuleMm, Fade(p.ink, p.columnsRuleAlpha));
+            float colW = Mathf.Max(1f, (w - m.columnsGutterMm) / 2), xR = x0 + colW + m.columnsGutterMm;
+            float labelBaseline = columnsRuleTop + m.columnsLabelGapMm;
+            ColumnLabelAt(rationsLabel, l.RationsLabel, x0, labelBaseline, colW, m, p);
+            ColumnLabelAt(healingLabel, l.HealingLabel, xR, labelBaseline, colW, m, p);
+            float yl = WrappedAt(rationsValue, l.RationsValue, m.columnsValueEmMm, 0, p.ink, x0, labelBaseline + m.columnsValueGapMm, colW, m.columnsValueLineMm);
+            yl = WrappedAt(rationsDetail, l.RationsDetail, m.detailEmMm, 0, p.soft, x0, yl + m.columnsDetailGapMm, colW, m.detailLineMm);
+            float yr = WrappedAt(healingText, HealingMarkup(l.Healing, m, p), m.healEmMm, 0, p.ink, xR, labelBaseline + m.healGapMm, colW, m.healLineMm);
+            float columnsBaseline = Mathf.Max(yl, yr);
+            y = columnsBaseline + m.detailLineMm * DescentShare;
+
+            // ---- UYARILAR (etiket çizgisiz; önek satır içinde, metin önekten sonra başlar: ortak sütun yok)
+            float lastTop = y, textCol = 0;
+            usedBoxes = 0;
+            if (l.Warnings.Count > 0)
+            {
+                float warnLabel = columnsBaseline + m.warnSectionGapMm;
+                SectionAt(warningsLabel, l.WarningsLabel, x0, warnLabel, m, p);
+                SetActive(warningsRule, false);
+                float baseline = warnLabel + m.warnFirstMm;
+                for (int i = 0; i < l.Warnings.Count; i++)
+                {
+                    var box = Pooled(boxes, warningTemplate, i, "Uyarı");
+                    if (box == null) break;
+                    var data = l.Warnings[i];
+                    float h = box.Apply(data.Prefix, data.Text, Ink(data.Kind, p), m, p, w);
+                    float top = baseline - box.FirstBaselineMm;
+                    lastTop = top;
+                    HandoverSlipText.Place(box.Rect, x0, top, w, h, new Vector2(0, 1), CurlZ(top, m));
+                    textCol = Mathf.Max(textCol, box.TextXMm);
+                    y = top + h;
+                    baseline = y + m.warnGapMm + box.FirstBaselineMm;
+                    usedBoxes = i + 1;
+                }
+            }
+            else
+            {
+                SetActive(warningsLabel, false);
+                SetActive(warningsRule, false);
             }
             Hide(boxes, usedBoxes);
+            WarningPrefixColumnMm = textCol;
 
-            // ---- alt blok (alta yaslı)
-            FooterTopMm = LayoutFooter(l, m, p);
+            // ---- alt blok (alta yaslı); ekran yüzünde içerik sığmazsa kâğıt aşağı uzar
+            float height = m.sizeMm.y;
+            FooterTopMm = LayoutFooter(l, m, p, height);
+            if (y > FooterTopMm + Eps && m.maxHeightMm > height)
+            {
+                height = Mathf.Min(m.maxHeightMm, height + (y - FooterTopMm));
+                FooterTopMm = LayoutFooter(l, m, p, height);
+            }
+            HeightMm = height;
+            SetFaceHeight(m, height);
 
             // ---- taşma (D9-A): son ad taşıyan kutunun adları "… +n"
             if (y > FooterTopMm + Eps && usedBoxes > 0)
             {
                 var data = l.Warnings[usedBoxes - 1];
                 var box = boxes[usedBoxes - 1];
-                if (data.Kind != SlipWarningKind.DoorLastShift && data.Kind != SlipWarningKind.Rations && data.Names.Count > 1)
+                if (data.Kind != SlipWarningKind.DoorLastShift && data.Kind != SlipWarningKind.Door && data.Kind != SlipWarningKind.Rations && data.Names.Count > 1)
                     for (int shown = data.Names.Count - 1; shown >= 1; shown--)
                     {
                         data.Text = HandoverSlipFormat.WarningText(data.Kind, data.Names, shown);
-                        float h = box.Apply(data.Prefix, data.Text, m, p, w);
+                        float h = box.Apply(data.Prefix, data.Text, Ink(data.Kind, p), m, p, w);
                         HandoverSlipText.Place(box.Rect, x0, lastTop, w, h, new Vector2(0, 1), CurlZ(lastTop, m));
                         y = lastTop + h;
                         CutNames = shown;
@@ -318,110 +409,180 @@ namespace Corrigible.Desk
             Overflowing = y > FooterTopMm + Eps;
         }
 
-        float Section(TMP_Text label, Image rule, string text, float top, HandoverSlipMetrics m, HandoverSlipPalette p)
+        /// <summary>İçeriğin alt kenarı için son tabanın altına eklenen pay (satır yüksekliğinin kesri; inen harfler).</summary>
+        const float DescentShare = 0.3f;
+
+        /// <summary>Dünya yüzü: alt kenarı alt bloğun üstünü aşan görev satırı, sütun yazısı ve uyarı satırı gizlenir.</summary>
+        void Clip(float limit)
         {
-            float x0 = m.ContentLeftMm, w = m.ContentWidthMm;
+            for (int i = 0; i < usedDuties; i++) ClipOne(dutyRows[i].Rect, limit);
+            for (int i = 0; i < usedBoxes; i++) ClipOne(boxes[i].Rect, limit);
+            foreach (var t in new[] { rationsLabel, rationsValue, rationsDetail, healingLabel, healingText, warningsLabel })
+                if (t != null && t.gameObject.activeSelf) ClipOne(t.rectTransform, limit);
+            if (warningsRule != null && warningsRule.gameObject.activeSelf) ClipOne(warningsRule.rectTransform, limit);
+            if (columnsRule != null && columnsRule.gameObject.activeSelf) ClipOne(columnsRule.rectTransform, limit);
+        }
+
+        void ClipOne(RectTransform rt, float limit)
+        {
+            if (rt == null || !rt.gameObject.activeSelf) return;
+            if (BottomMm(rt) <= limit + Eps) return;
+            rt.gameObject.SetActive(false);
+            ClippedCount++;
+        }
+
+        /// <summary>Dikdörtgenin alt kenarı (yüzün üstünden mm; sol üst çapa). Yazıda satır sayısı kadar aşağı iner.</summary>
+        static float BottomMm(RectTransform rt)
+        {
+            float top = -rt.anchoredPosition.y - (1 - rt.pivot.y) * rt.sizeDelta.y;
+            float h = rt.sizeDelta.y;
+            var t = rt.GetComponent<TMP_Text>();
+            if (t != null && t.textInfo != null && t.textInfo.lineCount > 1) h *= t.textInfo.lineCount;
+            return top + h;
+        }
+
+        void SetFaceHeight(HandoverSlipMetrics m, float height)
+        {
+            if (face == null) return;
+            var size = new Vector2(m.sizeMm.x, height);
+            if (face.sizeDelta != size) face.sizeDelta = size;
+        }
+
+        static Color Ink(SlipWarningKind kind, HandoverSlipPalette p) => HandoverSlipFormat.IsThreat(kind) ? p.threat : p.caution;
+
+        /// <summary>
+        /// İYİLEŞME metni (Ek 4 · E3 7d, tasarım): ilk satır gövde (healEm, mürekkep), sonrakiler ikincil (healSoftEm, açık ikincil renk;
+        /// zengin metin etiketiyle, sözcük değil).
+        /// </summary>
+        static string HealingMarkup(List<string> lines, HandoverSlipMetrics m, HandoverSlipPalette p)
+        {
+            if (lines == null || lines.Count == 0) return string.Empty;
+            if (lines.Count == 1) return lines[0];
+            var sb = new System.Text.StringBuilder(lines[0]);
+            string open = string.Format(System.Globalization.CultureInfo.InvariantCulture, SoftOpen, m.healSoftEmMm, ColorUtility.ToHtmlStringRGB(p.soft));
+            for (int i = 1; i < lines.Count; i++) sb.Append('\n').Append(open).Append(lines[i]).Append(SoftClose);
+            return sb.ToString();
+        }
+
+        const string SoftOpen = "<size={0:0.####}><color=#{1}>", SoftClose = "</color></size>";
+
+        /// <summary>Bölüm etiketi (GÖREVLER, UYARILAR): taban <paramref name="baseline"/>'da, çizgisiz.</summary>
+        void SectionAt(TMP_Text label, string text, float x, float baseline, HandoverSlipMetrics m, HandoverSlipPalette p)
+        {
+            if (label == null) return;
+            SetActive(label, true);
             HandoverSlipText.Style(label, m.sectionEmMm, m.sectionSpacingEm * 100f, p.label, false);
             HandoverSlipText.Set(label, text);
-            float line = label != null ? HandoverSlipText.NormalLine(label, m.sectionEmMm) : m.sectionEmMm * 1.123f;
-            float labelWidth = HandoverSlipText.Width(label, text);
-            if (label != null)
-                HandoverSlipText.PlaceLine(label, x0, top + HandoverSlipText.Baseline(label, m.sectionEmMm, line), labelWidth, line,
-                    TextAlignmentOptions.BaselineLeft, CurlZ(top, m));
-            float rx = x0 + labelWidth + m.sectionRuleGapMm;
-            Box(rule, rx, top + (line - m.sectionRuleMm) / 2, Mathf.Max(0, x0 + w - rx), m.sectionRuleMm, Fade(p.secondary, p.ruleAlpha));
-            return top + line + m.sectionAfterMm;
+            float line = HandoverSlipText.NormalLine(label, m.sectionEmMm);
+            HandoverSlipText.PlaceLine(label, x, baseline, HandoverSlipText.Width(label, text), line, TextAlignmentOptions.BaselineLeft, CurlZ(baseline - m.sectionEmMm, m));
         }
 
-        float Rows(List<HandoverSlipRow> pool, HandoverSlipRow template, List<HandoverSlipLines.Row> data, float y, ref int used,
-            string name, HandoverSlipMetrics m, HandoverSlipPalette p)
+        /// <summary>Sütun etiketi (ERZAK, İYİLEŞME): bölüm etiketi biçiminde, çizgisiz, taban <paramref name="baseline"/>'da.</summary>
+        void ColumnLabelAt(TMP_Text label, string text, float x, float baseline, float width, HandoverSlipMetrics m, HandoverSlipPalette p)
         {
-            used = 0;
-            for (int i = 0; i < data.Count; i++)
-            {
-                var row = Pooled(pool, template, i, name);
-                if (row == null) break;
-                float h = row.Apply(data[i], m, p, m.ContentWidthMm);
-                HandoverSlipText.Place(row.Rect, m.ContentLeftMm, y, m.ContentWidthMm, h, new Vector2(0, 1), CurlZ(y, m));
-                y += h;
-                used = i + 1;
-            }
-            Hide(pool, used);
-            return y;
+            SetActive(label, !string.IsNullOrEmpty(text));
+            HandoverSlipText.Style(label, m.sectionEmMm, m.sectionSpacingEm * 100f, p.label, false);
+            HandoverSlipText.Set(label, text);
+            if (label == null) return;
+            float line = HandoverSlipText.NormalLine(label, m.sectionEmMm);
+            HandoverSlipText.PlaceLine(label, x, baseline, width, line, TextAlignmentOptions.BaselineLeft, CurlZ(baseline - m.sectionEmMm, m));
         }
 
-        /// <summary>Alt çizgi, alt satır, çift çizgi ve eylem satırı alttan yukarı; dönen değer alt bloğun üstü (mm).</summary>
-        float LayoutFooter(HandoverSlipLines l, HandoverSlipMetrics m, HandoverSlipPalette p)
+        /// <summary>
+        /// Alt blok alttan yukarı (<paramref name="heightMm"/> kâğıt boyu; Ek 4 · E3 7d, tasarım): ortalı tek alt satır (tabanı içeriğin
+        /// alt kenarında; sararsa yukarı büyür) ve üstünde kesik çizgi. Eylem satırı (ok, çift çizgi, "fişi EVRAK'a koy") gösterilmez.
+        /// Dönen değer alt bloğun üstü (mm; içerik bunu aşmamalı).
+        /// </summary>
+        float LayoutFooter(HandoverSlipLines l, HandoverSlipMetrics m, HandoverSlipPalette p, float heightMm)
         {
-            float x0 = m.ContentLeftMm, w = m.ContentWidthMm, bottom = m.ContentBottomMm;
+            float x0 = m.ContentLeftMm, w = m.ContentWidthMm, bottom = m.ContentBottomAt(heightMm);
+            HandoverSlipText.Set(action, string.Empty);
+            SetActive(action, false);
+            SetActive(actionIcon, false);
+            SetActive(actionRuleTop, false);
+            SetActive(actionRuleBottom, false);
 
-            // eylem: simge + yazı ortada; içerik yüksekliği simge ile yazının "normal" satırının büyüğü
-            HandoverSlipText.Style(action, m.actionEmMm, m.actionSpacingEm * 100f, p.ink, false);
-            HandoverSlipText.Set(action, l.Action);
-            float actionLine = action != null ? HandoverSlipText.NormalLine(action, m.actionEmMm) : m.actionEmMm * 1.123f;
-            float inner = Mathf.Max(m.actionIconMm, actionLine);
-            float innerTop = bottom - m.actionPadBottomMm - inner;
-            float ruleTop = innerTop - m.actionPadTopMm - m.actionRuleMm;
-            float textWidth = HandoverSlipText.Width(action, l.Action);
-            float total = m.actionIconMm + m.actionIconGapMm + textWidth;
-            float start = x0 + (w - total) / 2;
-            if (actionIcon != null)
-            {
-                float iy = innerTop + (inner - m.actionIconMm) / 2;
-                Box(actionIcon, start, iy, m.actionIconMm, m.actionIconMm, p.ink);
-            }
-            if (action != null)
-            {
-                float textTop = innerTop + (inner - actionLine) / 2;
-                HandoverSlipText.PlaceLine(action, start + m.actionIconMm + m.actionIconGapMm, textTop + HandoverSlipText.Baseline(action, m.actionEmMm, actionLine),
-                    textWidth, actionLine, TextAlignmentOptions.BaselineLeft, CurlZ(textTop, m));
-            }
-            float thin = m.actionRuleMm / 3f;   // CSS 3 px double: çizgi, boşluk, çizgi
-            Box(actionRuleTop, x0, ruleTop, w, thin, p.ink);
-            Box(actionRuleBottom, x0, ruleTop + 2 * thin, w, thin, p.ink);
-
-            // alt satır (sarabilir; alt kenarı çift çizginin 1,25 mm üstünde)
-            HandoverSlipText.Style(footer, m.footerEmMm, 0, p.secondary, true, m.footerLineMm);
-            HandoverSlipText.Set(footer, l.Footer);
-            float textBottom = ruleTop - m.actionGapMm;
-            HandoverSlipText.PlaceLine(footer, x0, textBottom, w, m.footerLineMm, TextAlignmentOptions.BaselineLeft);
-            int lines = Mathf.Max(1, HandoverSlipText.Lines(footer));
-            float footerTop = textBottom - lines * m.footerLineMm;
+            float firstBaseline = bottom;
             if (footer != null)
-                HandoverSlipText.PlaceLine(footer, x0, footerTop + HandoverSlipText.Baseline(footer, m.footerEmMm, m.footerLineMm), w, m.footerLineMm,
-                    TextAlignmentOptions.BaselineLeft, CurlZ(footerTop, m));
-
-            float footerRuleTop = footerTop - m.footerTextGapMm - m.footerRuleMm;
-            Box(footerRule, x0, footerRuleTop, w, m.footerRuleMm, Fade(p.secondary, p.ruleAlpha));
-            return footerRuleTop - m.footerPadMm;
+            {
+                bool on = !string.IsNullOrEmpty(l.Footer);
+                SetActive(footer, on);
+                HandoverSlipText.Style(footer, m.footerEmMm, 0, p.footer, true, m.footerLineMm);
+                HandoverSlipText.Set(footer, l.Footer);
+                HandoverSlipText.PlaceLine(footer, x0 + w / 2, bottom, w, m.footerLineMm, TextAlignmentOptions.Baseline);
+                int lines = on ? Mathf.Max(1, HandoverSlipText.Lines(footer)) : 1;
+                firstBaseline = bottom - (lines - 1) * m.footerLineMm;
+                HandoverSlipText.PlaceLine(footer, x0 + w / 2, firstBaseline, w, m.footerLineMm, TextAlignmentOptions.Baseline, CurlZ(firstBaseline - m.footerEmMm, m));
+            }
+            float ruleCentre = firstBaseline - m.footerRuleUpMm;
+            PatternLine(footerRule, x0, ruleCentre, w, m, Fade(p.ink, p.footerRuleAlpha));
+            return ruleCentre - m.footerPadMm;
         }
 
         // ================================================================== yardımcılar
 
-        void Single(TMP_Text t, string text, float em, float spacingEm, Color colour, float x, float top, float line, TextAlignmentOptions align)
+        /// <summary>Tek satırlık yazı, taban <paramref name="baseline"/>'da; boş metinde kapanır. Dönen değer yazının ölçülen genişliği (mm).</summary>
+        float SingleAt(TMP_Text t, string text, float em, float spacingEm, Color colour, float x, float baseline, TextAlignmentOptions align)
         {
-            if (t == null) return;
+            if (t == null) return 0f;
+            bool on = !string.IsNullOrEmpty(text);
+            SetActive(t, on);
             HandoverSlipText.Style(t, em, spacingEm * 100f, colour, false);
             HandoverSlipText.Set(t, text);
-            HandoverSlipText.PlaceLine(t, x, top + HandoverSlipText.Baseline(t, em, line), HandoverSlipText.Width(t, text), line, align, CurlZ(top, layout));
+            if (!on) return 0f;
+            float width = HandoverSlipText.Width(t, text);
+            HandoverSlipText.PlaceLine(t, x, baseline, width, HandoverSlipText.NormalLine(t, em), align, CurlZ(baseline - em, layout));
+            return width;
         }
 
-        /// <summary>Sarabilen yazı; kapladığı yükseklik (satır × satır yüksekliği).</summary>
-        float Wrapped(TMP_Text t, string text, float em, float spacingEm, Color colour, float x, float top, float width, float line)
+        /// <summary>
+        /// Sarabilen yazı, ilk satırın tabanı <paramref name="baseline"/>'da; dönen değer son satırın tabanı. Boş metinde nesne kapanır ve
+        /// <paramref name="baseline"/> döner.
+        /// </summary>
+        float WrappedAt(TMP_Text t, string text, float em, float spacingEm, Color colour, float x, float baseline, float width, float line)
         {
-            if (t == null) return line;
-            HandoverSlipText.Style(t, em, spacingEm * 100f, colour, true, line);
+            if (t == null) return baseline;
+            bool on = !string.IsNullOrEmpty(text);
+            SetActive(t, on);
             HandoverSlipText.Set(t, text);
-            HandoverSlipText.PlaceLine(t, x, top + HandoverSlipText.Baseline(t, em, line), width, line, TextAlignmentOptions.BaselineLeft, CurlZ(top, layout));
-            return Mathf.Max(1, HandoverSlipText.Lines(t)) * line;
+            if (!on) return baseline;
+            HandoverSlipText.Style(t, em, spacingEm * 100f, colour, true, line);
+            HandoverSlipText.PlaceLine(t, x, baseline, width, line, TextAlignmentOptions.BaselineLeft, CurlZ(baseline - em, layout));
+            return baseline + (Mathf.Max(1, HandoverSlipText.Lines(t)) - 1) * line;
+        }
+
+        /// <summary>
+        /// Düz mürekkep çizgisi: mürekkebin üstü <paramref name="inkTop"/>, kalınlığı <paramref name="ink"/> (mm). Yumuşak kenarlı sprite'ta
+        /// (<c>ui_fill_r0_aa</c>, 1 texel saydam halka) kutu mürekkep × 4/3 ve ortası mürekkebinkiyle aynı (OP/FIN yöntemi; dönük kâğıtta
+        /// basamak yok); sprite'sız görselde kutu = mürekkep.
+        /// </summary>
+        void InkLine(Image g, float x, float inkTop, float width, float ink, Color colour)
+        {
+            if (g == null) return;
+            bool soft = g.sprite != null && g.sprite.name.EndsWith("_aa", StringComparison.Ordinal);
+            float box = soft ? ink * 4f / 3f : ink;
+            Box(g, x, inkTop + ink / 2 - box / 2, width, box, colour);
+        }
+
+        /// <summary>Desenli çizgi (noktalı ya da kesik; sprite'ı prefab'da, Tiled): ortası <paramref name="centre"/>, kutu deseninin yüksekliği.</summary>
+        void PatternLine(Image g, float x, float centre, float width, HandoverSlipMetrics m, Color colour)
+        {
+            if (g == null) return;
+            Box(g, x, centre - m.patternMm / 2, width, m.patternMm, colour);
         }
 
         /// <summary>Çizgi ya da simge: sol üst köşesi (x, top), kıvrım ofseti kendi üst kenarından.</summary>
         void Box(Graphic g, float x, float top, float width, float height, Color colour)
         {
             if (g == null) return;
+            SetActive(g, true);
             HandoverSlipText.Place(g.rectTransform, x, top, width, height, new Vector2(0, 1), CurlZ(top, layout));
             if (g.color != colour) g.color = colour;
+        }
+
+        static void SetActive(Component c, bool on)
+        {
+            if (c != null && c.gameObject.activeSelf != on) c.gameObject.SetActive(on);
         }
 
         static Color Fade(Color c, float alpha) => new Color(c.r, c.g, c.b, c.a * alpha);
@@ -451,95 +612,243 @@ namespace Corrigible.Desk
     }
 
     /// <summary>
-    /// Fiş yüzünün ölçüleri (tasarım mm'si, fişin sol üstünden, y aşağı). Kaynak tasarım HTML'i <c>tasarim/kagit_kaynak/devir_fisi_*.html</c>
-    /// (4,8 px/mm; C §7.2): her değer CSS pikselinden yazılır. Yazı boyutları em (mm), harf aralıkları em. Tek kâğıt akışında kâğıt
-    /// teleks kâğıdının boyunda: tasarım 832 × 720 px (173,33 × 150 mm; genişlik tam), dünyada × <see cref="worldScale"/> (1,5) =
-    /// 260 × 225 mm.
+    /// Fiş yüzünün ölçüleri (tasarım mm'si, fişin sol üstünden, y aşağı; 4,8 px/mm). Rev6 · S35: değerler ekran kâğıdının 1080p
+    /// pikselinden (token <c>shiftClose.slip.screenMetrics</c>, px / 4,8); varsayılanlar dünya yüzününkiler (<see cref="World"/>: 832 ×
+    /// 720 px, dünyada × 1,5 = 260 × 225 mm, kıvrık, sığmayan gizlenir). Ekran yüzü <see cref="Screen"/> (<c>handPx</c> 560 × 731 px,
+    /// uzayabilir 1000 px'e, kıvrımsız). Yazı boyutları em (mm), harf aralıkları em.
+    /// <para>Ek 4 · E3 7d (tasarım K6): künye, çift çizgi ve başlık kâğıdın üstünden ölçülen tabanlarda (<c>header.baseline</c>,
+    /// <c>rule.top</c>, <c>title.baseline</c>); gövde tabandan tabana aralıklarla akar (bölüm → ilk satır, ad → ayrıntı, ayrıntı → ayraç →
+    /// sonraki ad, son taban → ERZAK çizgisi → sütun etiketleri …); alt satırın tabanı içeriğin alt kenarında (<c>pad[2]</c>), kesik çizgi
+    /// onun <c>footer.ruleUp</c> üstünde. Dünya yüzünün alt payı ayrı (<c>worldPadBottom</c>; K1'de boş alt bant).</para>
     /// </summary>
     [Serializable]
     public sealed class HandoverSlipMetrics
     {
         public const float PxPerMm = 4.8f;
         const float Px = 1f / PxPerMm;
-        /// <summary>Tasarım genişliği: teleks kâğıdının 260 mm'si / 1,5 (832 px).</summary>
+        /// <summary>Dünya yüzünün tasarım genişliği: teleks kâğıdının 260 mm'si / 1,5 (832 px).</summary>
         public const float DesignWidthMm = 832 * Px;
+        const string Token = "shiftClose.slip.screenMetrics.";
 
         [Header("Kâğıt")]
-        [Tooltip("Tasarım ölçüsü (mm): 832 × 720 px @4,8; dünyada × worldScale (token shiftClose.slip.sizeMm = 260 × 225).")]
-        public Vector2 sizeMm = new Vector2(DesignWidthMm, 150);
-        [Tooltip("Tasarım mm'sinden dünyaya (token shiftClose.slip.faceScale 1,5): punto, boşluk ve satır adımı eş ölçekli büyür.")]
+        [Tooltip("Tasarım ölçüsü (mm): dünyada 832 × 720 px @4,8 (× worldScale = token shiftClose.slip.sizeMm); ekranda handPx / 4,8.")]
+        public Vector2 sizeMm = new Vector2(DesignWidthMm, 720 * Px);
+        [Tooltip("Tasarım mm'sinden dünyaya (token shiftClose.slip.faceScale 1,5); ekran yüzünde 1.")]
         public float worldScale = 1.5f;
-        [Tooltip("Gövdenin üstü (kesik kenar 0–7 px; gövde 6 px'ten başlar).")]
-        public float bodyTopMm = 6 * Px;
+        [Tooltip("Dünya yüzü: alt bloğu aşan satırlar gizlenir (yakından ekran kâğıdı okunur).")]
+        public bool clipOverflow = true;
+        [Tooltip("Ekran yüzü: içerik sığmazsa kâğıt bu boya dek uzar (mm; 0 = sabit boy).")]
+        public float maxHeightMm;
+        [Tooltip("Gövdenin üstü (kesik kenar ve delik sırasının altı).")]
+        public float bodyTopMm = 24 * Px;
         [Tooltip("Sol, sağ ve alt kenar çizgisi (1 px #C9B98A, dokuda).")]
         public float borderMm = 1 * Px;
-        public float padTopMm = 12 * Px, padRightMm = 26 * Px, padBottomMm = 14 * Px, padLeftMm = 26 * Px;
+        public float padTopMm = 14 * Px, padRightMm = 24 * Px, padBottomMm = 16 * Px, padLeftMm = 26 * Px;
 
         [Header("Başlık")]
         public float headerEmMm = 14 * Px, headerLineMm = 18 * Px, headerSpacingEm = 0.08f, headerRightSpacingEm = 0.04f;
-        public float titleGapMm = 4 * Px, titleEmMm = 23 * Px, titleLineMm = 23 * 1.15f * Px, titleSpacingEm = 0.03f;
-        public float subtitleGapMm = 2 * Px, subtitleEmMm = 15 * Px, subtitleLineMm = 15 * 1.3f * Px;
+        [Tooltip("Ek 4 · E3 7d: künyenin tabanı (kâğıdın üstünden).")]
+        public float headerBaselineMm = 46 * Px;
+        public float titleGapMm = 4 * Px, titleEmMm = 26 * Px, titleLineMm = 30 * Px, titleSpacingEm = 0.03f;
+        [Tooltip("Ek 4 · E3 7d: başlığın tabanı (kâğıdın üstünden) ve yanındaki küçük alanın puntosu, harf aralığı.")]
+        public float titleBaselineMm = 112 * Px, titleNextEmMm = 24 * Px, titleNextSpacingEm = 0f;
+        public float subtitleGapMm = 2 * Px, subtitleEmMm = 16 * Px, subtitleLineMm = 21 * Px;
         public float redRuleGapMm = 8 * Px, redRuleMm = 2 * Px;
+        [Tooltip("Ek 4 · E3 7d: künyenin altındaki çift çizgi (report.head.rule): kalın çizginin mürekkep üstü, kalınlık, boşluk, ince.")]
+        public float ruleTopMm = 59.5f * Px, ruleThickMm = 3 * Px, ruleGapMm = 3 * Px, ruleThinMm = 1 * Px;
 
         [Header("Bölüm etiketi (satır yüksekliği yazının 'normal'i)")]
-        public float sectionFirstGapMm = 8 * Px, sectionGapMm = 7 * Px, sectionAfterMm = 1 * Px;
-        public float sectionEmMm = 14 * Px, sectionSpacingEm = 0.08f, sectionRuleGapMm = 8 * Px, sectionRuleMm = 1 * Px;
+        public float sectionFirstGapMm = 12 * Px, sectionGapMm = 12 * Px, sectionAfterMm = 4 * Px;
+        public float sectionEmMm = 14 * Px, sectionSpacingEm = 0.1f, sectionRuleGapMm = 8 * Px, sectionRuleMm = 1 * Px;
+        [Tooltip("Ek 4 · E3 7d: başlık tabanı → GÖREVLER tabanı; GÖREVLER tabanı → ilk görev satırının tabanı.")]
+        public float sectionFirstMm = 40 * Px, sectionToRowMm = 28.5f * Px;
 
-        [Header("Satırlar (adım 5 mm)")]
-        public float rowMm = 24 * Px;
-        public float discMm = 22 * Px, discRingMm = 1.5f * Px, discBottomMm = 1 * Px, discGapMm = 8 * Px, discEmMm = 14 * Px;
-        public float nameEmMm = 18 * Px, valueEmMm = 15 * Px, jobEmMm = 14 * Px, jobSpacingEm = 0.04f;
-        public float leaderMarginMm = 6 * Px, leaderBottomMm = 6 * Px, leaderHeightMm = 3 * Px, leaderMinMm = 14 * Px, leaderPitchMm = 5 * Px;
-        public float labelColumnMm = 104 * Px, labelEmMm = 14 * Px, labelSpacingEm = 0.06f, deltaEmMm = 18 * Px, deltaGapMm = 8 * Px;
+        [Header("GÖREVLER satırı")]
+        public float dutyLabelColumnMm = 104 * Px, dutyLabelEmMm = 15 * Px, dutyLabelSpacingEm = 0.04f;
+        public float nameEmMm = 18 * Px, nameLineMm = 22 * Px, detailEmMm = 18 * Px, detailLineMm = 22 * Px, dutyPadMm = 4 * Px, dutyRuleMm = 1 * Px;
+        [Tooltip("Ek 4 · E3 7d: adın son tabanı → ayrıntının tabanı; son taban → noktalı ayraç (satırın altı); ayraç → sonraki satırın tabanı.")]
+        public float dutyDetailGapMm = 24.3f * Px, dutyRuleGapMm = 12 * Px, dutyNextMm = 21.2f * Px;
 
-        [Header("Uyarı kutusu")]
-        public float boxFirstGapMm = 10 * Px, boxGapMm = 6 * Px, boxBorderMm = 1.5f * Px, boxBarMm = 5 * Px;
-        public float boxPadTopMm = 5 * Px, boxPadRightMm = 8 * Px, boxPadBottomMm = 6 * Px, boxPadLeftMm = 6 * Px;
-        public float boxIconColumnMm = 18 * Px, boxIconGapMm = 7 * Px, boxIconMm = 16 * Px, boxIconTopMm = 1 * Px;
-        public float boxTextEmMm = 15 * Px, boxTextLineMm = 20 * Px, boxPrefixEmMm = 14 * Px, boxPrefixSpacingEm = 0.06f;
+        [Header("ERZAK | İYİLEŞME sütunları")]
+        public float columnsGapMm = 12 * Px, columnsGutterMm = 20 * Px, columnsValueEmMm = 22 * Px, columnsValueLineMm = 26 * Px;
+        [Tooltip("Ek 4 · E3 7d: son görev tabanı → çizginin üstü; çizgi kalınlığı; çizgi → etiket tabanı; etiket → değer; değer → ayrıntı.")]
+        public float columnsRuleGapMm = 24.5f * Px, columnsRuleMm = 2 * Px, columnsLabelGapMm = 21.8f * Px, columnsValueGapMm = 25 * Px, columnsDetailGapMm = 24.2f * Px;
+        [Tooltip("Ek 4 · E3 7d: İYİLEŞME ilk satırı (punto) ve sonrakiler (ikincil punto); etiket → ilk taban; satır adımı.")]
+        public float healEmMm = 18 * Px, healSoftEmMm = 17 * Px, healGapMm = 27.7f * Px, healLineMm = 24.3f * Px;
+
+        [Header("UYARILAR satırı")]
+        public float warnGapMm = 4 * Px, warnPrefixEmMm = 15 * Px, warnPrefixSpacingEm = 0.06f, warnPrefixGapMm = 10 * Px, warnTextEmMm = 18 * Px, warnLineMm = 22 * Px;
+        [Tooltip("Ek 4 · E3 7d: sütunların son tabanı → UYARILAR tabanı; UYARILAR tabanı → ilk uyarının tabanı.")]
+        public float warnSectionGapMm = 30 * Px, warnFirstMm = 33.2f * Px;
 
         [Header("Alt (alta yaslı)")]
-        public float footerPadMm = 8 * Px, footerRuleMm = 1 * Px, footerTextGapMm = 5 * Px, footerEmMm = 14 * Px, footerLineMm = 14 * 1.3f * Px;
+        public float footerPadMm = 8 * Px, footerRuleMm = 1 * Px, footerTextGapMm = 5 * Px, footerEmMm = 18 * Px, footerLineMm = 22 * Px;
+        [Tooltip("Ek 4 · E3 7d: alt satırın ilk tabanı → kesik çizginin ortası; desenli çizgilerin (noktalı, kesik) kutu yüksekliği.")]
+        public float footerRuleUpMm = 30 * Px, patternMm = 3 * Px;
+        [Tooltip("Ek 4 · E3 7d: tasarımın aralıklarıyla sığmayan fişin sıkı aralıkları (görev ayracı, ayraç → sonraki satır, uyarı aralığı; 0 = yok).")]
+        public float tightDutyRuleGapMm = 8 * Px, tightDutyNextMm = 17 * Px, tightWarnGapMm = 6 * Px;
+
+        /// <summary>Sıkı aralıklar tanımlı mı.</summary>
+        public bool HasTight => tightDutyRuleGapMm > 0 && tightDutyNextMm > 0 && tightWarnGapMm > 0;
+
+        /// <summary>Aynı ölçülerin sıkı aralıklı kopyası (görev ayracı, sonraki satır, uyarı aralığı küçülür; puntolar aynı).</summary>
+        public HandoverSlipMetrics Tightened()
+        {
+            var t = (HandoverSlipMetrics)MemberwiseClone();
+            t.dutyRuleGapMm = Mathf.Min(dutyRuleGapMm, tightDutyRuleGapMm);
+            t.dutyNextMm = Mathf.Min(dutyNextMm, tightDutyNextMm);
+            t.warnGapMm = Mathf.Min(warnGapMm, tightWarnGapMm);
+            return t;
+        }
         [Tooltip("Alt satır ile çift çizgi arası; çift çizgi toplam 3 px (çizgi, boşluk, çizgi).")]
         public float actionGapMm = 6 * Px, actionRuleMm = 3 * Px, actionPadTopMm = 6 * Px, actionPadBottomMm = 2 * Px;
         public float actionIconMm = 20 * Px, actionIconGapMm = 10 * Px, actionEmMm = 19 * Px, actionSpacingEm = 0.04f;
 
-        [Header("Kıvrım (model: z = −0,006 · ((y + 0,1125) / 0,225)²; tasarım mm'sinde 4)")]
+        [Header("Kıvrım (model: z = −0,006 · ((y + 0,1125) / 0,225)²; tasarım mm'sinde 4; ekran yüzünde 0)")]
         public float curlMm = 4f;
         [Tooltip("Her öğe kâğıdın bu kadar önünde.")]
         public float liftMm = 0.4f;
 
-        /// <summary>İçeriğin sol kenarı (kenar çizgisi + sol boşluk; 5,63 mm).</summary>
+        /// <summary>İçeriğin sol kenarı (kenar çizgisi + sol boşluk).</summary>
         public float ContentLeftMm => borderMm + padLeftMm;
-        /// <summary>İçeriğin üst kenarı (gövdenin üstü + üst boşluk; 3,75 mm).</summary>
+        /// <summary>İçeriğin üst kenarı (gövdenin üstü + üst boşluk).</summary>
         public float ContentTopMm => bodyTopMm + padTopMm;
         /// <summary>Dünya ölçüsü (mm): tasarım × <see cref="worldScale"/> (260 × 225).</summary>
         public Vector2 WorldSizeMm => sizeMm * (worldScale > 0 ? worldScale : 1f);
-        /// <summary>İçerik genişliği (162,08 tasarım mm'si; dünyada 243 mm).</summary>
+        /// <summary>İçerik genişliği.</summary>
         public float ContentWidthMm => sizeMm.x - 2 * borderMm - padLeftMm - padRightMm;
-        /// <summary>İçeriğin alt kenarı (146,88 mm).</summary>
-        public float ContentBottomMm => sizeMm.y - borderMm - padBottomMm;
+        /// <summary>İçeriğin alt kenarı (sabit boyda).</summary>
+        public float ContentBottomMm => ContentBottomAt(sizeMm.y);
+        /// <summary><paramref name="heightMm"/> boyundaki kâğıtta içeriğin alt kenarı.</summary>
+        public float ContentBottomAt(float heightMm) => heightMm - borderMm - padBottomMm;
+
+        /// <summary>Dünya yüzü (<c>HandoverSlipView</c>): varsayılanlar; 832 × 720 px, × 1,5, kıvrık, sığmayan gizlenir.</summary>
+        public static HandoverSlipMetrics World(SiginakTheme theme = null)
+        {
+            var m = new HandoverSlipMetrics();
+            theme ??= SiginakTheme.Active;
+            m.ReadTokens(theme);
+            // Ek 4 · E3 7d: dünya yüzünün alt payı ayrı (K1'de daktilodaki fişin altında boş bant)
+            m.padBottomMm = Num(theme, Token + "worldPadBottom", m.padBottomMm * PxPerMm) * Px;
+            m.sizeMm = new Vector2(DesignWidthMm, 720 * Px);
+            m.worldScale = 1.5f;
+            m.curlMm = 4f;
+            m.liftMm = 0.4f;
+            m.clipOverflow = true;
+            m.maxHeightMm = 0;
+            return m;
+        }
+
+        /// <summary>
+        /// Ekran yüzü (<c>HeldSlipFace</c>, Rev6 K6): token px'ten (<c>shiftClose.slip.screenMetrics.*</c>; yedekler aynı) / 4,8; boy
+        /// <c>shiftClose.slip.handPx</c> (580 × 740), en çok <c>handMaxPx</c> (1000); ölçek 1, kıvrımsız, gizleme yok.
+        /// </summary>
+        public static HandoverSlipMetrics Screen(SiginakTheme theme)
+        {
+            var m = new HandoverSlipMetrics();
+            m.ReadTokens(theme);
+            m.sizeMm = new Vector2(Num(theme, "shiftClose.slip.handPx[0]", 560) * Px, Num(theme, "shiftClose.slip.handPx[1]", 731) * Px);
+            m.maxHeightMm = Num(theme, "shiftClose.slip.handMaxPx", 1000) * Px;
+            m.worldScale = 1f;
+            m.curlMm = 0f;
+            m.liftMm = 0f;
+            m.clipOverflow = false;
+            return m;
+        }
+
+        static float Num(SiginakTheme t, string key, float fallback) => t != null ? t.NumberOf(key, fallback) : fallback;
+
+        /// <summary>Punto ve boşlukları <c>shiftClose.slip.screenMetrics</c>'ten okur (px; yedek alanın şimdiki değeri).</summary>
+        void ReadTokens(SiginakTheme t)
+        {
+            if (t == null) return;
+            float N(string key, float mm) => t.NumberOf(Token + key, mm * PxPerMm) * Px;
+            float E(string key, float em) => t.NumberOf(Token + key, em);
+            bodyTopMm = N("bodyTop", bodyTopMm); borderMm = N("border", borderMm);
+            padTopMm = N("pad[0]", padTopMm); padRightMm = N("pad[1]", padRightMm); padBottomMm = N("pad[2]", padBottomMm); padLeftMm = N("pad[3]", padLeftMm);
+            headerEmMm = N("header.em", headerEmMm); headerLineMm = N("header.line", headerLineMm); headerSpacingEm = E("header.spacing", headerSpacingEm);
+            headerRightSpacingEm = E("header.rightSpacing", headerRightSpacingEm); headerBaselineMm = N("header.baseline", headerBaselineMm);
+            titleGapMm = N("title.gap", titleGapMm); titleEmMm = N("title.em", titleEmMm); titleLineMm = N("title.line", titleLineMm); titleSpacingEm = E("title.spacing", titleSpacingEm);
+            titleBaselineMm = N("title.baseline", titleBaselineMm); titleNextEmMm = N("title.nextEm", titleNextEmMm); titleNextSpacingEm = E("title.nextSpacing", titleNextSpacingEm);
+            // ortak çift çizgi (report.head.rule, px) ve yeri
+            ruleTopMm = N("rule.top", ruleTopMm);
+            ruleThickMm = t.NumberOf("report.head.rule.thick", ruleThickMm * PxPerMm) * Px; ruleGapMm = t.NumberOf("report.head.rule.gap", ruleGapMm * PxPerMm) * Px;
+            ruleThinMm = t.NumberOf("report.head.rule.thin", ruleThinMm * PxPerMm) * Px;
+            subtitleGapMm = N("subtitle.gap", subtitleGapMm); subtitleEmMm = N("subtitle.em", subtitleEmMm); subtitleLineMm = N("subtitle.line", subtitleLineMm);
+            redRuleGapMm = N("rule.gap", redRuleGapMm); redRuleMm = N("rule.h", redRuleMm);
+            sectionFirstGapMm = N("section.firstGap", sectionFirstGapMm); sectionGapMm = N("section.gap", sectionGapMm); sectionAfterMm = N("section.after", sectionAfterMm);
+            sectionEmMm = N("section.em", sectionEmMm); sectionSpacingEm = E("section.spacing", sectionSpacingEm);
+            sectionRuleGapMm = N("section.ruleGap", sectionRuleGapMm); sectionRuleMm = N("section.rule", sectionRuleMm);
+            sectionFirstMm = N("section.first", sectionFirstMm); sectionToRowMm = N("section.toRow", sectionToRowMm);
+            dutyLabelColumnMm = N("duty.labelColumn", dutyLabelColumnMm); dutyLabelEmMm = N("duty.labelEm", dutyLabelEmMm); dutyLabelSpacingEm = E("duty.labelSpacing", dutyLabelSpacingEm);
+            nameEmMm = N("duty.nameEm", nameEmMm); nameLineMm = N("duty.nameLine", nameLineMm); detailEmMm = N("duty.detailEm", detailEmMm); detailLineMm = N("duty.detailLine", detailLineMm);
+            dutyPadMm = N("duty.pad", dutyPadMm); dutyRuleMm = N("duty.rule", dutyRuleMm);
+            dutyDetailGapMm = N("duty.detailGap", dutyDetailGapMm); dutyRuleGapMm = N("duty.ruleGap", dutyRuleGapMm); dutyNextMm = N("duty.next", dutyNextMm);
+            columnsGapMm = N("columns.gap", columnsGapMm); columnsGutterMm = N("columns.gutter", columnsGutterMm);
+            columnsValueEmMm = N("columns.valueEm", columnsValueEmMm); columnsValueLineMm = N("columns.valueLine", columnsValueLineMm);
+            columnsRuleGapMm = N("columns.ruleGap", columnsRuleGapMm); columnsRuleMm = N("columns.rule", columnsRuleMm); columnsLabelGapMm = N("columns.labelGap", columnsLabelGapMm);
+            columnsValueGapMm = N("columns.valueGap", columnsValueGapMm); columnsDetailGapMm = N("columns.detailGap", columnsDetailGapMm);
+            healEmMm = N("columns.healEm", healEmMm); healSoftEmMm = N("columns.healSoftEm", healSoftEmMm); healGapMm = N("columns.healGap", healGapMm); healLineMm = N("columns.healLine", healLineMm);
+            warnGapMm = N("warn.gap", warnGapMm); warnPrefixEmMm = N("warn.prefixEm", warnPrefixEmMm); warnPrefixSpacingEm = E("warn.prefixSpacing", warnPrefixSpacingEm);
+            warnPrefixGapMm = N("warn.prefixGap", warnPrefixGapMm); warnTextEmMm = N("warn.textEm", warnTextEmMm); warnLineMm = N("warn.line", warnLineMm);
+            warnSectionGapMm = N("warn.sectionGap", warnSectionGapMm); warnFirstMm = N("warn.first", warnFirstMm);
+            footerPadMm = N("footer.pad", footerPadMm); footerRuleMm = N("footer.rule", footerRuleMm); footerTextGapMm = N("footer.textGap", footerTextGapMm);
+            footerEmMm = N("footer.em", footerEmMm); footerLineMm = N("footer.line", footerLineMm);
+            footerRuleUpMm = N("footer.ruleUp", footerRuleUpMm); patternMm = N("pattern", patternMm);
+            tightDutyRuleGapMm = N("tight.dutyRuleGap", tightDutyRuleGapMm); tightDutyNextMm = N("tight.dutyNext", tightDutyNextMm); tightWarnGapMm = N("tight.warnGap", tightWarnGapMm);
+            actionGapMm = N("action.gap", actionGapMm); actionRuleMm = N("action.rule", actionRuleMm); actionPadTopMm = N("action.padTop", actionPadTopMm);
+            actionPadBottomMm = N("action.padBottom", actionPadBottomMm); actionIconMm = N("action.icon", actionIconMm); actionIconGapMm = N("action.iconGap", actionIconGapMm);
+            actionEmMm = N("action.em", actionEmMm); actionSpacingEm = E("action.spacing", actionSpacingEm);
+        }
     }
 
-    /// <summary>Fiş yüzünün renkleri (C §7.2; kurucu token karşılıklarından yazar).</summary>
+    /// <summary>Fiş yüzünün renkleri (C §7.2; Rev6 · S35 uyarı önekleri; kurucu token karşılıklarından yazar, <see cref="FromTheme"/>).</summary>
     [Serializable]
     public sealed class HandoverSlipPalette
     {
-        [Tooltip("Mürekkep #1E1B16: başlık, adlar, değerler, kutu çerçevesi, çift çizgi, simgeler.")]
+        [Tooltip("Mürekkep #1E1B16: başlık, adlar, değerler, çift çizgi, simgeler, uyarı metni.")]
         public Color ink = new Color32(0x1E, 0x1B, 0x16, 0xFF);
-        [Tooltip("Etiket #675F50 (colors.doorPaper.head): başlık satırı, bölüm etiketleri, KAPANIŞTA etiketleri.")]
+        [Tooltip("Etiket #675F50 (colors.doorPaper.head): başlık satırı, bölüm, sütun ve görev etiketleri.")]
         public Color label = new Color32(0x67, 0x5F, 0x50, 0xFF);
-        [Tooltip("İkincil #463F34 (colors.report.summaryLine): alt başlık, bölüm ve alt çizgiler, alt satır.")]
+        [Tooltip("İkincil #463F34 (colors.report.summaryLine): alt başlık, ayrıntılar, çizgiler, alt satır.")]
         public Color secondary = new Color32(0x46, 0x3F, 0x34, 0xFF);
-        [Tooltip("Kırmızı çizgi #D2483F (colors.doorPaper.rule).")]
-        public Color red = new Color32(0xD2, 0x48, 0x3F, 0xFF);
-        [Tooltip("Takım diski #C9A36B (colors.slip.teamDisc) ve halkası #5C4826 (colors.slip.teamDiscRim).")]
-        public Color disc = new Color32(0xC9, 0xA3, 0x6B, 0xFF);
-        public Color discRim = new Color32(0x5C, 0x48, 0x26, 0xFF);
-        [Tooltip("Nokta çizgisi #8E8166 (colors.ui.reportRule).")]
-        public Color leader = new Color32(0x8E, 0x81, 0x66, 0xFF);
-        [Tooltip("Bölüm ve alt çizgilerinin saydamlığı (CSS opacity 0,55).")]
+        [Tooltip("Başlık çizgisi (Rev6: shiftClose.slip.headRule #1E1B16 mürekkep; eski kırmızı #D2483F kapı kâğıdında kalır).")]
+        public Color red = new Color32(0x1E, 0x1B, 0x16, 0xFF);
+        [Tooltip("Tehdit uyarısının öneki (İFŞA, KARŞI SALDIRI; shiftClose.slip.warnInk.threat #9A1E14).")]
+        public Color threat = new Color32(0x9A, 0x1E, 0x14, 0xFF);
+        [Tooltip("Öteki uyarıların öneki (KAPI, ERZAK, SIĞINAK EKSİK; shiftClose.slip.warnInk.caution #8A4A12).")]
+        public Color caution = new Color32(0x8A, 0x4A, 0x12, 0xFF);
+        [Tooltip("Bölüm, satır ve alt çizgilerinin saydamlığı (CSS opacity 0,55).")]
         public float ruleAlpha = 0.55f;
+        [Tooltip("Ek 4 · E3 7d: görev etiketi (SAHA, ÜRETİM…; shiftClose.slip.inks.dutyLabel #352C14).")]
+        public Color dutyLabel = new Color32(0x35, 0x2C, 0x14, 0xFF);
+        [Tooltip("Ek 4 · E3 7d: açık ikincil ('beklenen değişim', İYİLEŞME'nin sonraki satırları; shiftClose.slip.inks.soft #786D4F).")]
+        public Color soft = new Color32(0x78, 0x6D, 0x4F, 0xFF);
+        [Tooltip("Ek 4 · E3 7d: alt satır (shiftClose.slip.inks.footer #382E18).")]
+        public Color footer = new Color32(0x38, 0x2E, 0x18, 0xFF);
+        [Tooltip("Ek 4 · E3 7d: noktalı görev ayracı, ERZAK çizgisi ve alttaki kesik çizginin mürekkep saydamlığı (shiftClose.slip.rules.*).")]
+        public float dutyRuleAlpha = 0.17f, columnsRuleAlpha = 0.9f, footerRuleAlpha = 0.5f;
+
+        /// <summary>Tokenlardan (yoksa varsayılanlar).</summary>
+        public static HandoverSlipPalette FromTheme(SiginakTheme t)
+        {
+            var p = new HandoverSlipPalette();
+            if (t == null) return p;
+            p.label = C(t, "colors.doorPaper.head", p.label);
+            p.secondary = C(t, "colors.report.summaryLine", p.secondary);
+            p.red = C(t, "shiftClose.slip.headRule", p.red);
+            p.threat = C(t, "shiftClose.slip.warnInk.threat", p.threat);
+            p.caution = C(t, "shiftClose.slip.warnInk.caution", p.caution);
+            p.dutyLabel = C(t, "shiftClose.slip.inks.dutyLabel", p.dutyLabel);
+            p.soft = C(t, "shiftClose.slip.inks.soft", p.soft);
+            p.footer = C(t, "shiftClose.slip.inks.footer", p.footer);
+            p.dutyRuleAlpha = t.NumberOf("shiftClose.slip.rules.dutyAlpha", p.dutyRuleAlpha);
+            p.columnsRuleAlpha = t.NumberOf("shiftClose.slip.rules.columnsAlpha", p.columnsRuleAlpha);
+            p.footerRuleAlpha = t.NumberOf("shiftClose.slip.rules.footerAlpha", p.footerRuleAlpha);
+            return p;
+        }
+
+        static Color C(SiginakTheme t, string key, Color fallback) => t.TryGet(key, out var c) ? c : fallback;
     }
 
     /// <summary>

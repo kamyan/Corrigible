@@ -68,9 +68,11 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// E26: K4 kamerasından (Cam_K4) kapalı defterin merkezine atılan ışının ilk çarpıştırıcısı defterin gövdesi (K4 etkileşimi
         /// taklit edilir: Pano erişimi kapalı, defter gövdesi açık; sabit hedefler, KAYIPLAR, dosya önüne geçmez). K1'de (kaydedilmiş
-        /// hâl: defter etkileşimsiz, çarpıştırıcıları kapalı) aynı ışın panoda önce Pano erişimi kutusuna çarpar: defter tıkı çalmaz.
+        /// hâl: defter etkileşimsiz, çarpıştırıcıları kapalı) defter ışında yok; Ek 4 · E2 1a'dan beri pano ve defter K1 kadrajının dışında
+        /// (sol duvar; K1'den panoya tık yok, SIĞINAK tuşu K4'e götürür), eski "K1'de ilk çarpışma Pano erişimi" savı kalktı.
         /// Okuma pozunda (kök <see cref="RecipeBookView.ReadPoseLocal"/>, kapak −178°, yaprak gizli) iki köşe sekmesinin merkezine atılan
-        /// ışın o sayfanın çarpıştırıcısına, sekmenin bölgesinde çarpar.
+        /// ışın o sayfanın çarpıştırıcısına, sekmenin bölgesinde çarpar. K4 ışınları <c>PhysicsRaycaster</c> gibi yakın düzlemden başlar
+        /// (<see cref="HitsFromNear"/>; çapadan atılan ışın K4'ün yakın düzlem kırığını görmüyordu, Ek 4 · E2 1a).
         /// </summary>
         [Test]
         public void BookHit_NotOccluded_K4_And_NotStealingK1()
@@ -88,13 +90,18 @@ namespace Corrigible.Desk.Tests
             Assert.AreSame(model.Anchor("Cam_K4"), k4.anchor);
             var centre = closedHit.transform.TransformPoint(closedHit.center);
 
-            // K1: kaydedilmiş hâl
+            // K1: kaydedilmiş hâl. Defter çarpıştırıcısı ışında yok; pano (Pano erişimi) ve defter K1 kadrajının dışında (Ek 4 · E2 1a)
             Physics.SyncTransforms();
-            var k1Hits = Hits(k1.anchor.position, centre);
+            var k1Hits = HitsFromNear(k1, centre);
             Assert.IsFalse(k1Hits.Any(h => h.collider.transform.IsChildOf(view.transform)), "K1'de defter çarpıştırıcısı ışında yok");
-            var k1Board = k1Hits.FirstOrDefault(h => h.collider.transform.IsChildOf(presenter.transform));
-            Assert.IsNotNull(k1Board.collider, "K1'den defterin yönündeki ışın panoya ulaşır");
-            Assert.AreSame(entry, k1Board.collider, "K1'de panodaki ilk çarpışma Pano erişimi: " + k1Board.collider.name);
+            var k1Cam = Rev6K1Camera.Make(rig);
+            Assert.IsNotNull(k1Cam, "K1 ölçüm kamerası");
+            try
+            {
+                foreach (var (what, p) in new[] { ("defter", centre), ("Pano erişimi", entry.bounds.center), ("Pano erişimi sağ ucu", entry.bounds.max) })
+                    Assert.IsFalse(Rev6K1Camera.InFrame(k1Cam, p), "K1'de " + what + " kadraj dışında: " + Rev6K1Camera.ToScreen(k1Cam, p).ToString("F0"));
+            }
+            finally { Rev6K1Camera.Release(k1Cam); }
 
             // K4 etkileşimi: Pano erişimi kapanır, kapalı defterin gövdesi açılır (BoardView3D.ApplyInteractivity, RecipeBookView.UpdateColliders)
             try
@@ -102,7 +109,7 @@ namespace Corrigible.Desk.Tests
                 entry.enabled = false;
                 closedHit.enabled = true;
                 Physics.SyncTransforms();
-                var k4Hits = Hits(k4.anchor.position, centre);
+                var k4Hits = HitsFromNear(k4, centre);
                 Assert.IsNotEmpty(k4Hits, "K4'ten defterin merkezine ışın");
                 Assert.AreSame(closedHit, k4Hits[0].collider, "K4'te defterin önünde başka çarpıştırıcı yok: ilk çarpışma " + k4Hits[0].collider.name);
             }
@@ -132,7 +139,7 @@ namespace Corrigible.Desk.Tests
                 foreach (var (page, right, mm) in new[] { (pageRight, true, new Vector2(91f, 132f)), (pageLeft, false, new Vector2(8f, 132f)) })
                 {
                     var target = page.WorldAt(mm);
-                    var hits = Hits(k4.anchor.position, target);
+                    var hits = HitsFromNear(k4, target);
                     Assert.IsNotEmpty(hits, page.name);
                     Assert.AreSame(page.Hit, hits[0].collider, page.name + ": köşe sekmesinin önünde " + hits[0].collider.name);
                     var got = page.PageMm(hits[0].point);
@@ -151,6 +158,63 @@ namespace Corrigible.Desk.Tests
             }
         }
 
+        /// <summary>
+        /// Ek 4 · E2 1a (K8): K4 yuvasının yakın düzlemi token <c>cameras.K4.nearM</c>'de ve açık defterin (okuma ve alçak poz; kapak −178°,
+        /// yaprak gizli, sayfalar açık) kameraya en yakın noktasından en az 3 cm önde. Eski 0,45 m, 0,315 m'deki açık defteri kesiyordu:
+        /// defter K4'te çizilmiyor, yakın düzlemden başlayan ışın onu atlayıp "Pano yüzü"ne çarpıyordu (ProductionPlayTests 6/21).
+        /// </summary>
+        [Test]
+        public void K4NearClip_InFrontOfOpenBook()
+        {
+            Open();
+            var model = Model();
+            var view = Book();
+            Assert.IsTrue(Rig().TryGetPose(SiginakPose.Shelf, out var k4), "K4 pozu");
+            var theme = SiginakTheme.Active;
+            Assert.IsNotNull(theme, "SiginakTheme");
+            Assert.AreEqual(theme.NumberOf("cameras.K4.nearM", float.NaN), k4.nearClip, 1e-4f, "K4 nearClip = cameras.K4.nearM");
+            var cam = k4.anchor;
+            var root = view.Root;
+            var cover = Reference<PartDriver>(view, "cover");
+            var leaf = Reference<PartDriver>(view, "leaf");
+            var pages = new[] { Reference<RecipeBookPage>(view, "pageLeft"), Reference<RecipeBookPage>(view, "pageRight") };
+            Vector3 rootPos = root.position; Quaternion rootRot = root.rotation; Quaternion coverRot = cover.transform.localRotation;
+            var pageActive = pages.Select(p => p.gameObject.activeSelf).ToArray();
+            bool leafActive = leaf.gameObject.activeSelf;
+            try
+            {
+                cover.Set(-178f);
+                leaf.gameObject.SetActive(false);
+                foreach (var p in pages) p.gameObject.SetActive(true);
+                foreach (var (name, pose) in new[] { ("okuma", RecipeBookView.ReadPoseLocal), ("alçak", RecipeBookView.LowPoseLocal) })
+                {
+                    root.SetPositionAndRotation(model.transform.TransformPoint(pose.position), model.transform.rotation * pose.rotation);
+                    float nearest = float.MaxValue; string what = null;
+                    foreach (var r in root.GetComponentsInChildren<Renderer>(false))
+                    {
+                        if (!r.enabled || r is ParticleSystemRenderer || r.localBounds.size.sqrMagnitude < 1e-12f) continue;
+                        var b = r.localBounds;
+                        for (int i = 0; i < 8; i++)
+                        {
+                            var c = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                            float depth = Vector3.Dot(r.transform.TransformPoint(c) - cam.position, cam.forward);
+                            if (depth < nearest) { nearest = depth; what = r.name; }
+                        }
+                    }
+                    Assert.Less(nearest, 1f, name + " pozu: defterin parçaları bulundu");
+                    Debug.Log($"[Rev3RecipeBookSceneTests] {name} pozu: defterin K4 kamerasına en yakın noktası {nearest:0.000} m ({what}), yakın düzlem {Near(k4):0.000} m");
+                    Assert.Less(Near(k4), nearest - 0.03f, name + " pozu: K4 yakın düzlemi açık defterin en yakın noktasından (" + what + ", " + nearest.ToString("0.000") + " m) en az 3 cm önde");
+                }
+            }
+            finally
+            {
+                for (int i = 0; i < pages.Length; i++) pages[i].gameObject.SetActive(pageActive[i]);
+                leaf.gameObject.SetActive(leafActive);
+                cover.transform.localRotation = coverRot;
+                root.SetPositionAndRotation(rootPos, rootRot);
+            }
+        }
+
         /// <summary>Bu sahnenin çarpıştırıcılarına <paramref name="from"/>'dan <paramref name="to"/>'ya (biraz ötesine) ışın; yakından uzağa.</summary>
         List<RaycastHit> Hits(Vector3 from, Vector3 to)
         {
@@ -158,6 +222,22 @@ namespace Corrigible.Desk.Tests
             return Physics.RaycastAll(from, dir.normalized, dir.magnitude + 0.05f, ~0, QueryTriggerInteraction.Collide)
                 .Where(h => h.collider != null && h.collider.gameObject.scene == scene)
                 .OrderBy(h => h.distance).ToList();
+        }
+
+        /// <summary>Yuvanın yakın düzlemi; 0 = rig'in varsayılanı 0,03 (<c>SiginakCameraRig.NearOf</c>).</summary>
+        static float Near(SiginakCameraRig.PoseSlot slot) => slot.nearClip > 0 ? slot.nearClip : 0.03f;
+
+        /// <summary>
+        /// Yuvanın kamerasından <paramref name="to"/>'ya ışın, <c>Camera.ScreenPointToRay</c> ve <c>PhysicsRaycaster</c> gibi yakın düzlemden
+        /// (yuvanın <c>nearClip</c>'i; ışının yakın düzlemi kestiği nokta) başlar: yakın düzlemin önündeki çarpıştırıcıyı oyun da görmez.
+        /// </summary>
+        List<RaycastHit> HitsFromNear(SiginakCameraRig.PoseSlot slot, Vector3 to)
+        {
+            var cam = slot.anchor;
+            var dir = (to - cam.position).normalized;
+            float cos = Vector3.Dot(dir, cam.forward);
+            Assert.Greater(cos, 0.1f, "hedef kameranın önünde");
+            return Hits(cam.position + dir * (Near(slot) / cos), to);
         }
 
         // ================================================================== sayfa tuvalleri
@@ -294,8 +374,8 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// Sahnedeki Aşama 5 yazıları: kapağın "TARİF DEFTERİ" ve "KYGA · 07" kaynaklarının İngilizcesi tabloda (RECIPE BOOK, KYGA · 07);
         /// kapak alt yazısı CP 700 em 6,2 mm rgba(233,223,194,0,65); YENİ levhası token <c>board.newTag.*</c> (32 × 13 mm, #B4291C,
-        /// #F7EFD8, em 9,4 mm, ışıksız CP-Bold); DURDU damgası CP 700 em 9,4 mm, <c>stamp.stopped</c>, tasarım −6° (Unity z +6°), boş,
-        /// formun içinde ve fiş yerleriyle çakışmaz.
+        /// #F7EFD8, em 9,4 mm, ışıksız CP-Bold); DURDU damgası CP 700 em 9,4 mm, <c>stamp.stopped</c>, tasarım −3° (Unity z +3°; Rev6 A3 · K4:
+        /// EKSİK damgasıyla aynı yerde, <c>board.layoutMm.orderMissing</c>), boş, formun içinde ve fiş yerleriyle çakışmaz.
         /// </summary>
         [Test]
         public void Texts_TokensAndTableAgree()
@@ -365,7 +445,9 @@ namespace Corrigible.Desk.Tests
             if (stamp.GetComponent<DeskLocText>() != null) problems.Add("damga: DeskLocText");
             if (stamp.enableAutoSizing || stamp.textWrappingMode != TextWrappingModes.NoWrap) problems.Add("damga: otomatik punto ya da sarma");
             var rel = Quaternion.Inverse(model.transform.rotation) * stamp.transform.rotation;
-            if (Quaternion.Angle(Quaternion.Euler(0f, 0f, 6f), rel) > 0.05f) problems.Add("damga: dönüş " + rel.eulerAngles + " (tasarım −6° = Unity z +6°)");
+            if (Quaternion.Angle(Quaternion.Euler(0f, 0f, 3f), rel) > 0.05f) problems.Add("damga: dönüş " + rel.eulerAngles + " (tasarım −3° = Unity z +3°)");
+            if (Vector2.Distance(BoardLayout.LocalToMm(model.transform.InverseTransformPoint(stamp.transform.position)), BoardLayout.OrderMissing.center) > 0.5f)
+                problems.Add("damga EKSİK damgasının kutusunda değil (board.layoutMm.orderMissing)");
             var mmStamp = BoardLayout.LocalToMm(model.transform.InverseTransformPoint(stamp.transform.position));
             if (!BoardLayout.Sheet.Contains(mmStamp)) problems.Add("damga formun dışında: " + mmStamp);
             var box = ((RectTransform)stamp.transform).sizeDelta * 1000f;

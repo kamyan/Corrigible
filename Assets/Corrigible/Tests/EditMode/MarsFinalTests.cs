@@ -565,12 +565,12 @@ namespace Corrigible.Tests
 
         /// <summary>
         /// Yalnız komutla on iki bölge, son şalter, kazanılan ve kaybedilen Mars baskını ve süren bir Mars baskını: kayıt (JSON gidiş-dönüş)
-        /// aynı oyuna döner, final ve süren baskın aynıdır; iki taraf aynı biçimde sürdürülünce aynı kalır. Sürüm 23.
+        /// aynı oyuna döner, final ve süren baskın aynıdır; iki taraf aynı biçimde sürdürülünce aynı kalır. Sürüm 24.
         /// </summary>
         [Test]
         public void Replay_ThroughSwitchAndMarsRaids_RestoresTheSameFinal()
         {
-            Assert.AreEqual(23, GameRecord.CurrentVersion, "23: Mars finali (last_switch finali açar, 12/12 bitirmez, vardiyalık İFŞA)");
+            Assert.AreEqual(24, GameRecord.CurrentVersion, "24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali (last_switch finali açar, 12/12 bitirmez, vardiyalık İFŞA)");
             var b = FacilityKit.Bal();
             b.liberationAlarmPerShift = 0;
             b.liberationAlarmPerFailure = 0;
@@ -596,7 +596,7 @@ namespace Corrigible.Tests
 
             sim.Record.day = sim.S.Day;
             var rec = RoundTrip(sim.Record);
-            Assert.AreEqual(23, rec.version);
+            Assert.AreEqual(24, rec.version);
             var restored = Replay.Restore(rec);
             Assert.AreEqual(0, restored.ReplayFailures);
             Assert.IsTrue(restored.MarsOpen);

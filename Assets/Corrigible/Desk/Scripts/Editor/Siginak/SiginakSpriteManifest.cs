@@ -98,6 +98,13 @@ namespace Corrigible.Desk.EditorTools
             new Entry("tx_stair_tiles", Kind.Texture, repeat: true, generated: true),
             // CRT geçiş camının köşe örtüsü (K5b: köşe 74/64): dış kenar opak, içi saydam; çerçeve rengiyle boyanır
             new Entry("ui_crt_glass_cover", Kind.Sliced, 96, generated: true),
+            // Ek 4 · E2 4b (D10): sayaç plakasının yumuşak gölgesi (kfix blur 4, σ 2 px; doğrusal karışıma pişirilmiş), Tools/ek4/plaka_golge.py
+            // space.counterPlate.shadow'dan üretir; dilim kenarı pad 7 + ⌈3σ⌉ + 1 = 14 (betik basar; token değişirse burası da)
+            new Entry("ui_soft_r4", Kind.Sliced, 14, generated: true),
+            // Ek 4 · E3 1b (Ek4-V46): teleks şeridinin kapalı Edge katmanının köşesiz 1 px çerçevesi (32 × 32, dış 1 px halka opak beyaz,
+            // içi saydam; dilim kenarı 1). Paketin kitinde yok: bir kez çizildi (Art/Siginak/Sprites/ui_frame_1px_r0.png), CopyFromPackage
+            // onu kopyalamaz (Docs/UI_Siginak korunan kanıt kökü)
+            new Entry("ui_frame_1px_r0", Kind.Sliced, 1, generated: true),
             // Görev fişinin ekip diski (Revizyon 2 · S2): dolgu ve kenar renkli, 44 px çizilip 22 px gösterilir
             new Entry("ui_team_disc", Kind.Simple, generated: true),
             // Baskın parçalarının küçük resimleri (SiginakTextureBaker.PieceThumbs): 3D prefab'lardan çizilir, kayıtta adla aranır.
@@ -116,7 +123,8 @@ namespace Corrigible.Desk.EditorTools
             new Entry("thumb_emitter", Kind.Simple, generated: true),
             // Tesis aşama 11: savunmanın saha rölesinin küçük resmi
             new Entry("thumb_relay", Kind.Simple, generated: true),
-            // İstasyon simgeleri (SiginakTextureBaker.KeyIcons): masadaki tuş başlıkları ve üst şeridin tuş kutuları; beyaz, boyanır
+            // İstasyon simgeleri (SiginakTextureBaker.KeyIcons): masadaki tuş başlıkları ve üst şeridin tuş kutuları; beyaz, boyanır.
+            // tx_key_desk Ek 4 · E2 3b'den beri elle çizilir (Tools/ek4/tus_simge.py; SiginakTextureBaker.HandDrawnKeyIcons), raw'dan kopyalanmaz
             new Entry("tx_key_shelter", Kind.Texture, generated: true), new Entry("tx_key_missions", Kind.Texture, generated: true),
             new Entry("tx_key_door", Kind.Texture, generated: true), new Entry("tx_key_desk", Kind.Texture, generated: true),
             new Entry("tx_key_settings", Kind.Texture, generated: true),

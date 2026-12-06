@@ -16,10 +16,10 @@ namespace Corrigible.Tests
     /// </summary>
     public sealed class CampaignBot
     {
-        /// <summary>Sunumun kuralı (Camp8 RETIRE=1): yayındaki panoda yuvası olmayan görevler (care, gather, watch, contact) Boşta'ya
-        /// iner, bot onlara kimseyi atamaz.</summary>
+        /// <summary>Sunumun kuralı (Camp8 RETIRE=1): yayındaki panoda yuvası olmayan görevler (watch, contact) Boşta'ya iner, bot onlara
+        /// kimseyi atamaz. Kayıt 24: bakım ve ikmal Core'dan kalktı.</summary>
         public bool Retire = true;
-        /// <summary>Camp6 davranışı (Camp8 OLDBOT=1): yalnız depodaki kit devredilir, eksik kitte toplayıcı üretime alınmaz.</summary>
+        /// <summary>Camp6 davranışı (Camp8 OLDBOT=1): yalnız depodaki kit devredilir.</summary>
         public bool OldBot;
         /// <summary>Sunucu ödülü: "tarif" (hep tarif; cevap paketinde de, K22: kazanımsız kalır), "kazanim" ya da "onlem" (aşama 10,
         /// K31: temel pakette tarif; cevap paketinde tarif yalnız cevabın sınıfında önlem kademesi ≥ 1 ve temel tarifi bu harekâtta
@@ -126,7 +126,7 @@ namespace Corrigible.Tests
         {
             var board = sim.Board;
             if (Retire)
-                foreach (var rp in board.People.Where(x => x.Alive && (x.Job == "care" || x.Job == "gather" || x.Job == "watch" || x.Job == "contact")).ToList())
+                foreach (var rp in board.People.Where(x => x.Alive && (x.Job == "watch" || x.Job == "contact")).ToList())
                     sim.AssignResident(rp.Id, "rest");
             if (!board.AutomaticProduction) sim.EnableAutomaticProduction();
             foreach (string role in PlanningBoardData.FieldJobs)
@@ -161,13 +161,10 @@ namespace Corrigible.Tests
                 if (holder != null && holder.Job != role) sim.AssignResident(holder.Id, role);
             }
             EquipGear(sim);
-            foreach (string job in Retire ? new[] { "craft", "cook" } : new[] { "craft", "cook", "gather" })
+            foreach (string job in new[] { "craft", "cook" })
             {
                 if (board.People.Any(p => p.Alive && p.Job == job)) continue;
                 var p2 = board.People.Where(p => Fit(sim, p) && p.Job == "rest").OrderByDescending(p => p.Skill(job)).FirstOrDefault();
-                // Eksik rol kiti varken üretici yoksa toplayıcı ya da bakıcı üretime alınır (OldBot'ta yok)
-                if (p2 == null && job == "craft" && !OldBot && PlanningBoardData.FieldJobs.Any(r => !board.Equipment.Any(e => e.Kind == "kit_" + r && e.Charges > 0)))
-                    p2 = board.People.Where(p => Fit(sim, p) && (p.Job == "gather" || p.Job == "care")).OrderByDescending(p => p.Skill(job)).FirstOrDefault();
                 if (p2 != null) sim.AssignResident(p2.Id, job);
             }
         }

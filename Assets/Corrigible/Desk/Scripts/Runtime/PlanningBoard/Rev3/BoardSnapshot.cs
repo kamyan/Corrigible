@@ -28,17 +28,22 @@ namespace Corrigible.Desk
         /// klavye hedefidir. Kapalıyken o köşe boştur ve BOŞTA sayılır.
         /// </summary>
         public bool WatchOpen;
+        /// <summary>
+        /// Ek 4 · E3 11.6: GÖZETİM nöbetinin açacağı pafta (kanattaki sırası, 1–3) ve kanadın pafta sayısı; açılacak plan yoksa 0 (PAFTA çipinin
+        /// yazısı gizli). Köprü kart şeridiyle aynı kaynaktan (<c>FacilityWatchText.Target</c>) yazar.
+        /// </summary>
+        public int WatchSheet, WatchSheetCount;
 
         public readonly List<PersonCardData> People = new List<PersonCardData>();
-        /// <summary>Cepteki kişi: görev (tek, emp, ana, craft, cook, train; GÖZETİM açıkken watch) → kişi kimliği.</summary>
+        /// <summary>Cepteki kişi: görev (tek, emp, ana, craft, cook, gelisim_har, gelisim_can; GÖZETİM açıkken watch) → kişi kimliği.</summary>
         public readonly Dictionary<string, string> PocketOccupant = new Dictionary<string, string>();
         /// <summary>Boşta destesi, üstten alta (0 = üst kart = ilk uygun kişi).</summary>
         public readonly List<string> DeckOrder = new List<string>();
         public readonly List<ItemCardData> Items = new List<ItemCardData>();
         /// <summary>Dört hammadde, sırayla metal, devre, kumaş, kimyasal.</summary>
         public readonly MaterialCardData[] Materials = new MaterialCardData[4];
-        /// <summary>Altı kit yığını, sırayla kit_tek, kit_emp, kit_ana, armor, medkit, emp_cell.</summary>
-        public readonly KitStackData[] Kits = new KitStackData[6];
+        /// <summary>Beş kit yığını, <see cref="BoardLayout.KitKinds"/> sırasıyla (kayıt 24: bakım kiti kalktı).</summary>
+        public readonly KitStackData[] Kits = new KitStackData[BoardLayout.KitKinds.Length];
         /// <summary>
         /// Tesis aşama 9: yedi ekipman yığını (<see cref="BoardLayout.GearKinds"/> sırası; depodaki ikinci sıra). Yalnız türün depoda
         /// kartı varken dolu; öbür yuvalar null (boş yığın gölgesi yok). Tesis durumu yokken hepsi null.
@@ -58,7 +63,8 @@ namespace Corrigible.Desk
 
         // ------------------------------------------------------------------ tarif defteri ve üretim (Aşama 5 · R18, PLAN §3 W0)
 
-        /// <summary>Defterin altı sayfası, Core sırasıyla: armor, medkit, emp_cell, kit_tek, kit_emp, kit_ana (denge değerlerinden).</summary>
+        /// <summary>Defterin sayfaları, Core sırasıyla: armor, emp_cell, kit_tek, kit_emp, kit_ana (kayıt 24: bakım kiti kalktı), sonra
+        /// tesisin açtığı tarifler (denge değerlerinden).</summary>
         public readonly List<RecipeData> Recipes = new List<RecipeData>();
         /// <summary>ÜRETİM · İŞ EMRİ formunun durumu ve TARİF kutusundaki kart.</summary>
         public OrderData Order = new OrderData();
@@ -70,6 +76,13 @@ namespace Corrigible.Desk
         public string BookTitle, BookLine;
         /// <summary>[B] Tarifler defterden iş emrine sürüklenebilir mi (<see cref="Editable"/>); [A] hep false.</summary>
         public bool RecipesDraggable;
+
+        // ------------------------------------------------------------------ KARAKTER GELİŞTİRME (Rev6 A3 · K4, S25)
+
+        /// <summary>KARAKTER GELİŞTİRME yuvaları: [0] HAREKET (gelisim_har), [1] CAN (gelisim_can). Kurucu doldurur; yoksa null.</summary>
+        public readonly DevelopmentData[] Development = new DevelopmentData[2];
+        /// <summary>Gelişim bandının sağındaki ipucu ("kişiyi sürükle · 3 kapanış sonra kalıcı +1"); çevrilmiş gelir.</summary>
+        public string DevelopHint;
 
         public PersonCardData Person(string id)
         {
@@ -92,14 +105,17 @@ namespace Corrigible.Desk
         public string Isolated = "TECRİT";
         public string Free = "serbest";
         public string Kit = "KİT", Armor = "ZIRH", Aid = "YARDIMCI";
+        /// <summary>YENİ etiketi (Rev6 3.23).</summary>
+        public string New = "YENİ";
     }
 
     public sealed class PersonCardData
     {
         public string Id, Name, Job, PortraitKey;
-        /// <summary>Core görevi: tek, emp, ana, craft, cook, train, watch (yalnız GÖZETİM açıkken), rest (emekli görevler rest sayılır).</summary>
+        /// <summary>Core görevi: tek, emp, ana, craft, cook, gelisim_har, gelisim_can, watch (yalnız GÖZETİM açıkken), rest (emekli görevler rest sayılır).</summary>
         public string JobId;
-        /// <summary>Yedi konu harfi (TR: T E A Ü M B İ · EN: T E A P K C F) ve kademe 0–3.</summary>
+        /// <summary>Beş konu harfi (kayıt 24; TR: T E A Ü M · EN: T E A P K) ve kademe 0–3. Yüz ilk <c>PersonCardFace.Rows</c> (5) öğeyi
+        /// okur; uzunluk Rev3CaptureSet'in kopyası için 7.</summary>
         public readonly string[] MasteryLetters = new string[7];
         public readonly int[] MasteryTiers = new int[7];
         /// <summary>CAN/HAR/GÜÇ etiketleri ve değerleri ("2/3", "3", "1").</summary>
@@ -111,6 +127,8 @@ namespace Corrigible.Desk
         public bool Injured, Bedridden, Restricted, Lost;
         /// <summary>Tecritte (KOS aşama 4): kart kısıt köşesini <see cref="BoardWords.Isolated"/> sözcüğüyle taşır.</summary>
         public bool Isolated;
+        /// <summary>Kabul edildiği vardiyada (Rev6 3.23): kartta mavi YENİ etiketi. Kurucu ve kayıp hiç.</summary>
+        public bool IsNew;
         public bool Selected;
         public string HoverTitle, HoverLine;
     }
@@ -194,12 +212,12 @@ namespace Corrigible.Desk
     // ---------------------------------------------------------------------- tarif defteri ve üretim (Aşama 5 · R18)
 
     /// <summary>
-    /// Defterin bir sayfası (bir tarif; PLAN §1.5). <see cref="Index"/> 0–5: açılım <c>Index / 2</c>, sayfa <c>Index % 2</c>
+    /// Defterin bir sayfası (bir tarif; PLAN §1.5). <see cref="Index"/>: açılım <c>Index / 2</c>, sayfa <c>Index % 2</c>
     /// (0 sol, 1 sağ). Metinler çevrilmiş ve biçimlenmiştir; görünüm <c>Loc</c> çağırmaz.
     /// </summary>
     public sealed class RecipeData
     {
-        /// <summary>Core tarif kimliği (armor, medkit, emp_cell, kit_tek, kit_emp, kit_ana).</summary>
+        /// <summary>Core tarif kimliği (armor, emp_cell, kit_tek, kit_emp, kit_ana; tesis tarifleri).</summary>
         public string Id;
         /// <summary>Tarifin adı (cümle düzeni) ve sayfa başlığı (büyük harf, <c>DeskText.Upper</c>).</summary>
         public string Name, Title;
@@ -282,8 +300,9 @@ namespace Corrigible.Desk
         /// <summary>Damga sözcüğü ("DURDU"); damga yoksa boş.</summary>
         public string Stamp;
         /// <summary>
-        /// Girdi alanının basılı ipucu (R18c, D-F: "GİRDİLER (hammaddeyi buraya bırak)"); yalnız düzenlenebilir ve girdisi eksik taslakta
-        /// dolu (<see cref="OrderState.Recipe"/>, <see cref="OrderState.Missing"/>), öteki durumlarda boş. Çevrilmiş gelir.
+        /// Formun el yazısı ipucu (Rev6 A3 · K4: "tarifi defterden, hammaddeyi depodan sürükle"); yalnız düzenlenebilir boş form ve
+        /// girdisi eksik taslakta dolu (<see cref="OrderState.Empty"/>, <see cref="OrderState.Recipe"/>, <see cref="OrderState.Missing"/>),
+        /// öteki durumlarda boş. Çevrilmiş gelir.
         /// </summary>
         public string DropHint;
         /// <summary>Durma nedeni ("üretici yok", "açlık", "eşya deposu dolu"); durmuyorsa boş.</summary>
@@ -294,10 +313,22 @@ namespace Corrigible.Desk
         public RecipeCardData Card;
         /// <summary>[B] Formdaki kart tutulabilir mi (<see cref="BoardSnapshot.Editable"/> ve kart var).</summary>
         public bool CardDraggable;
+
+        // ------------------------------------------------------------------ Rev6 A3 · K4: girdi yuvaları ve çıktı kutusu
+
+        /// <summary>Girdi yuvaları (en çok <see cref="BoardLayout.OrderSlotCount"/>), tarifin girdileri sırasıyla her birimi bir yuva.
+        /// Emir yoksa boş.</summary>
+        public readonly List<OrderSlotData> Slots = new List<OrderSlotData>();
+        /// <summary>Çıktı kutusunun adı ve satırı ("1/3 hazır · DEVRE bekliyor"); emir yoksa boş.</summary>
+        public string OutputName, OutputLine;
+        /// <summary>EKSİK damgası (serbesti 0 olan girdi varken); yoksa boş.</summary>
+        public string MissingStamp;
+        /// <summary>TARİF kutusunun yanındaki el notu ("← defterden"); düzenlenebilir ve tarif kartı beklenen formda dolu.</summary>
+        public string BookNote;
     }
 
     /// <summary>
-    /// Son kapanışta depoya gelen yeni ürün (PLAN §1.11): eşya kimliği (esya-N), türü, kit yığını (0–5, <see cref="BoardSnapshot.Kits"/>
+    /// Son kapanışta depoya gelen yeni ürün (PLAN §1.11): eşya kimliği (esya-N), türü, kit yığını (0–4, <see cref="BoardSnapshot.Kits"/>
     /// sırası; tesis aşama 9: ekipmanda <see cref="Gear"/> ve <see cref="BoardSnapshot.Gear"/> dizini) ve günü (S.Day).
     /// </summary>
     public sealed class NewItemData

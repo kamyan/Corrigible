@@ -24,6 +24,10 @@ namespace Corrigible.Desk.Bridge
                     // Baskına çıkacak can kadro yuvasından (yarım tayında eksik çıkar; Core PlanningSquad); yuva yoksa kişinin canı
                     Health = slot?.Hp ?? p?.Hp ?? 0, MaxHealth = p?.MaxHp ?? 0, Hp = p == null ? "—" : Loc.F("{0}/{1}", slot?.Hp ?? p.Hp, p.MaxHp),
                     Stats = p == null ? "—" : Loc.F("CAN {0}/{1} · HAR {2} · GÜÇ {3}", slot?.Hp ?? p.Hp, p.MaxHp, slot?.Move ?? p.Move, slot?.Power ?? p.Power),
+                    // Ek 4 · E3 4d (tasarım K23): görev fişinin sağ sütunu iki satır; var olan çeviri satırlarından
+                    HpLine = p == null ? "—" : Loc.F("CAN {0}", Loc.F("{0}/{1}", slot?.Hp ?? p.Hp, p.MaxHp)),
+                    MoveLine = p == null ? null : Loc.F("{0} · {1}", Loc.F("{0} {1}", Loc.T("HAR"), slot?.Move ?? p.Move), Loc.F("{0} {1}", Loc.T("GÜÇ"), slot?.Power ?? p.Power)),
+                    Role = role, Hurt = p != null && (slot?.Hp ?? p.Hp) < p.MaxHp,
                     Slots = gear, Equipment = string.Join(" · ", gear.Where(s => !string.IsNullOrEmpty(s))),
                     Hover = p == null ? null : Loc.F("{0} · ustalık {1}", Baskin.UnitTypes[role].Name, sim.BoardSkillTier(p, role)),
                 };
@@ -60,12 +64,15 @@ namespace Corrigible.Desk.Bridge
         /// büyük sandık açıldıysa (<see cref="LiberationRaidReward.BigCrate"/>) metal ve devreye sandığın eki de sayılır; kapasite
         /// kırpması tek <c>min</c> ile (Core'un iki ardışık <c>AddBoardMaterial</c> kırpmasıyla aynı sonuç).
         /// </summary>
-        public static int[] MaterialGains(Simulation sim, RaidLogEntry log)
+        public static int[] MaterialGains(Simulation sim, RaidLogEntry log) => MaterialGains(sim, log, null);
+
+        /// <summary>Aynısı; <paramref name="before"/> verilirse sonuçtan önceki oyun yeniden oynatılmaz (rapor kurulumu paylaşır).</summary>
+        public static int[] MaterialGains(Simulation sim, RaidLogEntry log, Simulation before)
         {
             var gains = new int[4];
             // Tesis aşama 11: savunma hammadde getirmez
             if (!log.Success || sim.Board == null || sim.Record == null || FacilityDefenseText.IsDefense(log)) return gains;
-            var before = BeforeResult(sim, log);
+            before ??= BeforeResult(sim, log);
             if (before?.Board == null) return gains;
             int[] nominal = Nominal(before, log.MissionKind == "loot");
             if (log.LiberationReward?.BigCrate == true)

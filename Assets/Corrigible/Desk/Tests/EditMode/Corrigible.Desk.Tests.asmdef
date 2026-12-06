@@ -5,13 +5,16 @@
         "Corrigible.Core",
         "Corrigible.Desk",
         "Corrigible.Desk.Editor",
+        "Corrigible.Editor",
         "UnityEngine.UI",
         "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Corrigible.Desk.Bridge",
         "Corrigible.Game",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
     ],
     "includePlatforms": [
         "Editor"

@@ -149,6 +149,47 @@ namespace Corrigible.Desk.Tests
             AssertNotRefused();
         }
 
+        /// <summary>
+        /// Ek 4 · E3 11.6 (K4, Q11): cepteki kart (MUTFAK) BOŞTA panelinin boş yerine → tek <c>board_assign(kişi, rest)</c>, RNG çekilmez;
+        /// kart destede (yüzü açık deste [731, 197]), BOŞTA bandının sayısı bir artar (<see cref="BoardTopRowView.BostaLine"/>).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator PocketCard_ToBosta_Rests_CountUp()
+        {
+            const string from = "cook";
+            yield return Arrive();
+            var before = Board.Last;
+            Assert.IsTrue(before.PocketOccupant.TryGetValue(from, out var person) && !string.IsNullOrEmpty(person), "V.001'de MUTFAK cebinde biri var");
+            Assert.IsNull(Sim.AssignResidentCheck(person, "rest"), "Core bu atamayı kabul eder");
+            var card = Board.CardFor(person);
+            Assert.IsNotNull(card, "kartın görünümü");
+            Assert.IsNotNull(Board.TopRow, "BoardView3D.topRow");
+            int deck = before.DeckOrder.Count;
+            Assert.AreEqual(BoardTopRowView.BostaLine(deck), Board.TopRow.BostaLabel.text, "BOŞTA sayısı başta");
+
+            // BOŞTA panelinin sol altı (deste kartlarının ve hayaletin dışı): hedef çarpıştırıcıyla değil bölgeyle çözülür
+            var bosta = BoardLayout.Bosta;
+            var spot = new Vector2(bosta.xMin + 39, bosta.yMax - 30);
+            mark = ShiftPlayKit.Mark();
+            BoardPlayKit.ResetFrameStats();
+            yield return BoardPlayKit.Drag(card.gameObject, BoardPlayKit.BoardWorld(spot), 12);
+            Assert.AreEqual(1, drops.Count, "tek bırakma sonucu (BoardDragController.Resolved)");
+            Assert.AreSame(card, drops[0].Card, "sonuç sürüklenen kartın");
+            Assert.AreEqual(BoardTargetKind.Bosta, drops[0].Target.Kind, "hedef BOŞTA");
+            Assert.IsTrue(drops[0].Accepted, "bırakma kabul edildi");
+            yield return BoardPlayKit.WaitFor(() => !Drag.Busy && !card.Moving, 3, "kart desteye oturmadı");
+
+            AssertCommand(person, "rest");
+            Assert.AreEqual("rest", Sim.Board.Person(person).Job, "kişi Boşta");
+            var after = Board.Last;
+            Assert.IsFalse(after.PocketOccupant.TryGetValue(from, out var left) && !string.IsNullOrEmpty(left), "MUTFAK boşaldı (" + left + ")");
+            CollectionAssert.Contains(after.DeckOrder, person, "destede");
+            Assert.AreEqual(deck + 1, after.DeckOrder.Count, "deste bir arttı");
+            Assert.IsTrue(Board.Deck.Contains(card), "deste görünümünde");
+            Assert.AreEqual(BoardTopRowView.BostaLine(deck + 1), Board.TopRow.BostaLabel.text, "BOŞTA sayısı bir arttı");
+            AssertNotRefused();
+        }
+
         // ------------------------------------------------------------------ yardımcılar
 
         /// <summary>K4'e gider, süren kart hareketlerinin bitmesini bekler, bırakma ve ses günlüklerini açar.</summary>

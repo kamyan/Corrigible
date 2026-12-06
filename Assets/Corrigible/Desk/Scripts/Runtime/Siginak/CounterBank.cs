@@ -12,18 +12,28 @@ namespace Corrigible.Desk
         public enum Slot { Shift, Funds, Supplies, Materials, FreeRegions, Trust }
 
         [SerializeField] CounterModule[] modules = new CounterModule[6];
-        [Tooltip("Görünürlük denetimi için yüz (kenar satırı sayaç rafı kadrajdayken kapanır).")]
+        [Tooltip("Görünürlük denetimi için yüz (rehber ve görünürlük denetimi).")]
         [SerializeField] Renderer face;
+        [Tooltip("Rev6 Aşama 3 · K1: sayaçların önündeki krem emaye ad plakaları (Slot sırasıyla).")]
+        [SerializeField] CounterPlate[] plates = new CounterPlate[0];
 
         public event Action Ticked;
         public Renderer Face => face;
+        /// <summary>Ad plakası (Slot sırasıyla; kurulmamışsa null).</summary>
+        public CounterPlate Plate(Slot slot) => plates != null && (int)slot < plates.Length ? plates[(int)slot] : null;
+        public int PlateCount => plates?.Length ?? 0;
         public CounterModule this[Slot slot] => modules[(int)slot];
 
         public void Configure(CounterModule[] slots, Renderer faceRenderer) { modules = slots; face = faceRenderer; }
 
+        public void ConfigurePlates(CounterPlate[] namePlates) => plates = namePlates;
+
         void Awake() { foreach (var m in modules) if (m != null) m.Ticked += Tick; }
         void OnDestroy() { foreach (var m in modules) if (m != null) m.Ticked -= Tick; }
         void Tick() => Ticked?.Invoke();
+
+        // Ek 4 · E2 4b: plakaların yayıcısı (komşular en az 6 px; Rev6 Aşama 3) kalktı. Genişlikler sabit, EN sarar ve aşağı uzar;
+        // HAMMADDE ile ÖZGÜR BÖLGE arası tasarımda 2 px.
 
         /// <summary>
         /// Bütün değerler; <paramref name="stagger"/> modüller arası gecikme, <paramref name="shiftRoll"/> VARDİYA çarkının

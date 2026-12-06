@@ -10,6 +10,9 @@ namespace Corrigible.Core
     {
         public string Id, Name, Profession, Trait, Job = "rest", TrainingSubject;
         public int Hp, MaxHp, Move, Power, Down;
+        /// <summary>Kayıt 24 (KARAKTER GELİŞTİRME): gelişim yuvasında geçen kapanış sayısı (0 … <c>boardDevelopShifts</c> − 1) ve
+        /// kişinin şimdiye dek aldığı CAN gelişimi (tavan <c>boardDevelopMaxHpGain</c>).</summary>
+        public int Growth, HpGains;
         public bool Alive = true, Restricted;
         /// <summary>Tecritte: hiçbir göreve konamaz, teçhizat alamaz, yer.</summary>
         public bool Isolated;
@@ -82,7 +85,7 @@ namespace Corrigible.Core
         public bool Locked, Printed, Filing;
         public bool AutomaticProduction;
         public List<BoardMaterial> ProductionInputs = new List<BoardMaterial>();
-        public int Shift, GatheringProgress, NextResidentId = 9, NextEquipmentId = 1, NextOrderId = 1;
+        public int Shift, NextResidentId = 9, NextEquipmentId = 1, NextOrderId = 1;
         public string ReceiptId, LastFiledReceiptId;
         /// <summary>Fişte o anda bilinen plan; sonraki vardiyanın gizli olaylarını açmaz.</summary>
         public string ReceiptText, RaidSummary;
@@ -97,10 +100,16 @@ namespace Corrigible.Core
     public static class PlanningBoardData
     {
         public static readonly string[] FieldJobs = { "tek", "emp", "ana" };
-        public static readonly string[] Subjects = { "tek", "emp", "ana", "craft", "cook", "care", "gather" };
-        /// <summary>Kapıya gelen adayların konuları (bakım ve ikmal oyuncuya kapalı).</summary>
+        /// <summary>Kayıt 24: bakım ve ikmal konuları kalktı (Rev6 S17); konular kişinin ustalık satırlarıdır (T E A Ü M).</summary>
+        public static readonly string[] Subjects = { "tek", "emp", "ana", "craft", "cook" };
+        /// <summary>Kapıya gelen adayların konuları.</summary>
         public static readonly string[] CandidateSubjects = { "tek", "emp", "ana", "craft", "cook" };
-        public static readonly string[] Jobs = { "tek", "emp", "ana", "craft", "cook", "care", "gather", "train", "rest", "watch", "contact" };
+        /// <summary>KARAKTER GELİŞTİRME yuvaları (kayıt 24, Rev6 S25): HAREKET +1 ve CAN +1.</summary>
+        public const string DevelopMove = "gelisim_har", DevelopHp = "gelisim_can";
+        public static readonly string[] DevelopTracks = { "har", "can" };
+        public static readonly string[] Jobs = { "tek", "emp", "ana", "craft", "cook", DevelopMove, DevelopHp, "rest", "watch", "contact" };
+        public static bool IsDevelop(string job) => job == DevelopMove || job == DevelopHp;
+        public static string DevelopJob(string track) => track == "har" ? DevelopMove : track == "can" ? DevelopHp : null;
         public static readonly string[] MaterialKinds = { "metal", "devre", "kumas", "kimyasal" };
 
         public static string JobName(string id)
@@ -112,9 +121,8 @@ namespace Corrigible.Core
                 case "ana": return Loc.T("Analist");
                 case "craft": return Loc.T("Üretim");
                 case "cook": return Loc.T("Mutfak");
-                case "care": return Loc.T("Bakım ve dönüş triyajı");
-                case "gather": return Loc.T("İkmal");
-                case "train": return Loc.T("Eğitim");
+                case DevelopMove: return Loc.T("Gelişim · HAREKET");
+                case DevelopHp: return Loc.T("Gelişim · CAN");
                 case "watch": return Loc.T("Gözetim");
                 case "contact": return Loc.T("Dış temas");
                 default: return Loc.T("Dinlenme / yedek");
@@ -146,7 +154,6 @@ namespace Corrigible.Core
                 case "kit_emp": return Loc.T("EMP kiti");
                 case "kit_ana": return Loc.T("Analist kiti");
                 case "armor": return Loc.T("Zırh plakası");
-                case "medkit": return Loc.T("Bakım kiti");
                 case "emp_cell": return Loc.T("EMP hücresi");
                 // Tesis aşama 8: sunucu ödülüyle açılan yedi ekipman (FacilityGear.Kinds)
                 case "wire_kit": return Loc.T("Örme seti");

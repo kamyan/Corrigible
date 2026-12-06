@@ -162,6 +162,8 @@ namespace Corrigible.Desk.Bridge
             if(board!=null)
             {
                 board.SetDress(forced?kitOverride:State.Params?.Region,State.Params?.MapSeed??0,forced);
+                // Rev6 Aşama 1: şart renkleri RaidTheme'in rules.* dalından (tahta temayı göremez; stil yoksa eski renkler)
+                board.RuleStyles=RaidRuleStyles.Live;
                 if(board.Kit!=null)KitId=board.Kit.id;
                 board.FastMachines=false;board.MachineDelay=.25f;board.Build(State);
             }

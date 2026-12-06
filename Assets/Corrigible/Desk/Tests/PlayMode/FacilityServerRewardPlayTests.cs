@@ -175,12 +175,13 @@ namespace Corrigible.Desk.Tests
             yield return RegionAndReport("2. bölge");
             region = Sim.Facility.PendingReward;
             var pose = ShiftPlayKit.Rig.Current;
+            Assert.AreEqual(SiginakPose.DocRead, pose, "ödül kâğıdı elde: K8D (Rev6 3.18)");
             yield return BoardPlayKit.PressKey(Key.Escape);
             yield return BoardPlayKit.WaitFor(() => Reward.View.State == ShelterEventPaperView.Where.Door && !Reward.View.Moving, 3,
                 "Esc kâğıdı çekmeceye koymadı (" + Reward.View.State + ")");
             Assert.IsTrue(Reward.AtDoor, "Esc kâğıdı çekmeceye geri koyar");
             Assert.IsFalse(Reward.InTray, "EVRAK tepsisine inmez");
-            Assert.AreEqual(pose, ShiftPlayKit.Rig.Current, "Esc'te kamera yerinde kalır");
+            Assert.AreEqual(SiginakPose.Door, ShiftPlayKit.Rig.Current, "Esc kâğıdı bırakır, kamera K8D'den K8'e döner");
             Assert.IsFalse(BoardPlayKit.Surface.InputBlocked, "kâğıt çekmecedeyken masa açık");
             yield return BoardPlayKit.Frames(2);
             Assert.IsFalse(ShiftPlayKit.Tray.AttentionLit, "EVRAK ışığı sönük");

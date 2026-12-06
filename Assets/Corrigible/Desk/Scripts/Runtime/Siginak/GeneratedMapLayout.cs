@@ -12,7 +12,8 @@ namespace Corrigible.Desk
     /// EditMode testi 100 tohumda iki dilde denetleyebilir. Harita pikseli (1920×1080, sol üst orijin, y aşağı).
     /// <list type="bullet">
     /// <item><b>Etiket:</b> <see cref="MapRegion.Inner"/> aday sırasıyla (en içteki önce) hücre merkezi ve küçük kaydırmalar; punto
-    /// kademesi <see cref="Metrics.FontTiers"/> (34 → 31 → 28; 28 K2'de ≈ 17,6 ekran pikseli, A10'un 14 px alt sınırının üstünde).
+    /// kademesi <see cref="Metrics.FontTiers"/> (48 → 45 → 42; Rev6 A3 · S33: 42, K1'de haritanın uzak kenarında adın yatay em'i
+    /// ≈ 14,7 ekran pikseli (14 px alt sınırının üstünde), K2'de ≈ 26 px; dikey izdüşüm bakış açısıyla kısalır, ölçüye girmez).
     /// Ad iki dilde ölçülür; tek satırı <see cref="Metrics.MaxLineWidth"/>'ı aşan dil iki satıra bölünür
     /// (<see cref="LiberationRegionMarks.TwoLines"/>). Kutu iki dilin büyüğüdür; konum iki dilde aynıdır.</item>
     /// <item><b>Çakışma listesi:</b> etiket, adın altı (yüzde, ADAY, ✓✓✓), ÖZGÜR damgası, cephe bloğu (şerit + yüzde, saha işaretleri,
@@ -43,8 +44,11 @@ namespace Corrigible.Desk
         /// <summary>Ölçüler (harita pikseli). İki dile bağlı olanlar iki dilin büyüğüdür.</summary>
         public sealed class Metrics
         {
-            /// <summary>Ad puntoları, büyükten küçüğe; sonuncusu alt sınır.</summary>
-            public float[] FontTiers = { 34, 31, 28 };
+            /// <summary>
+            /// Ad puntoları, büyükten küçüğe; sonuncusu alt sınır (Rev6 A3 · S33: 42, K1'de uzak kenarda yatay em ≈ 14,7 px; oyunda
+            /// <c>space.mapGen.labelSize</c>).
+            /// </summary>
+            public float[] FontTiers = { 48, 45, 42 };
             /// <summary>Tek satırı bunu aşan ad iki satıra bölünür.</summary>
             public float MaxLineWidth = 200;
             /// <summary>
@@ -54,11 +58,11 @@ namespace Corrigible.Desk
             public float MaxSingleLine = 340;
             /// <summary>Seçim çipi payı (ad kutusu + bu).</summary>
             public Vector2 ChipPad = new Vector2(14, 2);
-            /// <summary>İşgal/aday yüzdesi (CP 700 28).</summary>
+            /// <summary>İşgal/aday yüzdesi (CP 700; oyunda <c>map.smallText.percentPx</c> ile ölçülür, varsayılan 28'in kutusu).</summary>
             public Vector2 Percent = new Vector2(90, 34);
-            /// <summary>ADAY damgası (yazı + 22 × 12).</summary>
+            /// <summary>ADAY damgası (yazı + 22 × 12; oyunda <c>map.smallText.candidatePx</c>).</summary>
             public Vector2 Candidate = new Vector2(110, 44);
-            /// <summary>Cephe yüzdesi (CP 700 32, şeridin sağında).</summary>
+            /// <summary>Cephe yüzdesi (CP 700, şeridin sağında; oyunda <c>map.smallText.frontPercentPx</c>, varsayılan 32'nin kutusu).</summary>
             public Vector2 FrontPercent = new Vector2(100, 40);
             /// <summary>YENİDEN İŞGAL damgası (yazı + 24 × 14).</summary>
             public Vector2 Reoccupied = new Vector2(230, 44);
@@ -82,8 +86,8 @@ namespace Corrigible.Desk
             /// <summary>Basılı lejantın sahnedeki dikdörtgeni (harita pikseli); boşsa yok.</summary>
             public Rect Legend;
             /// <summary>
-            /// Haritanın masadaki nesnelerin (daktilo, kalem) altında kalan yerleri (harita pikseli, K2 kamerası): hiçbir işaret ve
-            /// lejant buraya konmaz.
+            /// Haritanın masadaki nesnelerin (daktilo, kalem, anahtar rayı) altında kalan yerleri (harita pikseli, K2 kamerası): hiçbir
+            /// işaret ve lejant buraya konmaz (lejant köşesi alttan kesen bandın üstüne kayar).
             /// </summary>
             public List<Rect> Occluders = new List<Rect>();
             /// <summary>Ad ve altındakilerin bölge dışında kalabilecek en çok payı (Türkçe noktalı harf ve kuyruk payı).</summary>
@@ -125,6 +129,165 @@ namespace Corrigible.Desk
             /// <summary>Karargâhın ad kutusu (çip payı dahil) bu kadar büyütülünce köşeleri ve kenar ortaları karargâhta olmalı.</summary>
             public float HqLabelPad = 3;
             public float MinFont => FontTiers[FontTiers.Length - 1];
+
+            /// <summary>
+            /// Ek 4 · E4 1b (S62 cevabı (c): adaylar seyreltilir; <c>space.mapGen.thin</c>): etiket seçenekleri puan sırasıyla gezilir; aynı
+            /// kovada, aynı punto kademesinde ve aynı satır düzeninde kabul edilmiş bir seçeneğe hem |Δx| &lt; <see cref="ThinDx"/> hem
+            /// |Δy| &lt; <see cref="ThinDy"/> yakın olan atlanır; hücre başına (kova, kademe, düzen) en çok <see cref="ThinPerCell"/> seçenek
+            /// kalır. Sıralama kararlı olduğundan ilk seçenek seyreltmesiz listeninkiyle aynıdır. <see cref="ThinPerCell"/> 0: seyreltme yok.
+            /// </summary>
+            public float ThinDx = 32, ThinDy = 28;
+            public int ThinPerCell = 25;
+
+            /// <summary>
+            /// Ek 4 · E4 1b (plan §2 1b, "MRV ve onarım yalnız gerekirse"): sıra kısıtlı-önce (<see cref="Mrv"/>; karargâh önce, sonra
+            /// durağan gevşeklik) ve tek düzeyli onarım (bir Compute'ta en çok <see cref="RepairBudget"/> deneme; sığmayan bölgenin ilk
+            /// <see cref="RepairOptions"/> seçeneği, en çok <see cref="RepairBlockers"/> engel). Algoritmanın sabitleri (denge değeri değil).
+            /// </summary>
+            public bool Mrv = true;
+            public int RepairBudget = 8, RepairOptions = 24, RepairBlockers = 2;
+
+            /// <summary>
+            /// Ek 4 · E4 1d (köşeye göre lejant ölçeği): lejantın taban ölçeği (<c>map.smallText.legendScale</c>; <see cref="Legend"/> bu
+            /// ölçekte ölçülür), en küçük sözcüğünün taban ölçekteki em'i (harita pikseli; <see cref="LiberationMapLayer"/> ölçer; 0: köşe
+            /// ölçeği yok), harita pozunda hedeflenen ekran puntosu (<c>map.smallText.legendMinPx</c>) ve ölçeğin üst sınırı
+            /// (<c>legendMaxScale</c>). Köşe i'nin ölçeği <c>clamp(taban × legendMinPx / (em × R(y_i + 12)), taban, legendMaxScale)</c>.
+            /// </summary>
+            public float LegendBaseScale = 1, LegendWordEm, LegendMinPx = 14.3f, LegendMaxScale = 1.4f;
+
+            /// <summary>
+            /// Ek 4 · E4 1e (okunurluk tabanı): YENİDEN İŞGAL damgasının puntosu (harita pikseli; <c>map.smallText.reoccupiedPx</c>, sahnedeki
+            /// damgadan ölçülür) ve harita pozunda en küçük ekran puntosu (<c>map.smallText.reoccupiedMinPx</c>): cephe bloğu, damganın
+            /// merkezinde <c>ReoccupiedPx × R(y) &lt; ReoccupiedMinPx</c> olan düzenleri denemez (kâğıdın arka kenarı). 0: taban yok.
+            /// </summary>
+            public float ReoccupiedPx, ReoccupiedMinPx;
+
+            /// <summary>
+            /// Ek 4 · E4 1H (SORU-H1 cevabı (b), cevap 15): ADAY damgasının en büyük puntosu (harita pikseli; <c>map.smallText.candidatePx</c>,
+            /// <see cref="Candidate"/> bu puntoda ölçülür), harita pozunda hedeflenen ekran puntosu (<c>candidateMinPx</c>) ve punto tabanı
+            /// (<c>candidateFloorPx</c>); YENİDEN İŞGAL için taban <c>reoccupiedFloorPx</c> (hedef <see cref="ReoccupiedMinPx"/>, tavan
+            /// <see cref="ReoccupiedPx"/>). Yazının gerçek satırında punto <c>clamp(hedef / R(y), taban, tavan)</c>, kutunun yazı kısmı puntoyla
+            /// ölçeklenir, payı sabit (<see cref="CandidateAt"/>, <see cref="ReoccupiedAt"/>; <see cref="LiberationRegionMarks"/> damgayı
+            /// yazı + pay olarak çizer). Değerlerden biri 0 ya da oran tablosu boşsa punto hep tavandır.
+            /// </summary>
+            public float CandidatePx, CandidateMinPx, CandidateFloorPx, ReoccupiedFloorPx;
+
+            /// <summary>
+            /// Ek 4 · E4 1H: damgaların yazı payı (ADAY yazı + 22 × 12, YENİDEN İŞGAL yazı + 24 × 14; <see cref="LiberationRegionMarks"/>
+            /// ile aynı), YENİDEN İŞGAL'in dönmemiş kutusu (<see cref="ReoccupiedPx"/>'te; sıfırsa <see cref="Reoccupied"/>) ve eğikliği
+            /// (radyan; <see cref="Reoccupied"/> dönmüş dikdörtgenin sınırıdır).
+            /// </summary>
+            public Vector2 CandidatePad = new Vector2(22, 12), ReoccupiedPad = new Vector2(24, 14), ReoccupiedFlat;
+            public float ReoccupiedTilt;
+
+            /// <summary>
+            /// Ek 4 · E4 1H düzeltmesi (doğrulayıcı bulgusu 1; cevap 17: figür S-07'de, fişinin yanında): K1'in eğik kamerasında figürün
+            /// piyonları arkalarındaki kâğıdı örter. <see cref="PawnEye"/> K1 kamerasının (<c>cameras.K1.pos</c>) harita pikselinde dik
+            /// izdüşümü (x, y) ve haritadan yüksekliği (z, harita pikseli; <see cref="LiberationMapLayer"/> hesaplar); z piyon tepesinden
+            /// alçaksa kural kapalı. Piyon sırası figür noktasına göre (<c>space.teamFigure</c>, mm → harita pikseli): yarı genişlik
+            /// <see cref="PawnHalfWidth"/>, arka ve ön kenarı <see cref="PawnBack"/> / <see cref="PawnFront"/> (figür noktasının gerisi,
+            /// kameradan uzağa, pozitif), tepe yüksekliği <see cref="PawnTop"/>. S-07 fişi bu gölgeye (<see cref="PawnShadow"/>) konmaz.
+            /// </summary>
+            public Vector3 PawnEye;
+            public float PawnHalfWidth, PawnBack, PawnFront, PawnTop;
+
+            /// <summary>ADAY damgasının y satırındaki puntosu (harita pikseli).</summary>
+            public float CandidateRowPx(float y) => RowPx(CandidatePx, CandidateFloorPx, CandidateMinPx, y);
+
+            /// <summary>YENİDEN İŞGAL damgasının y satırındaki puntosu (harita pikseli).</summary>
+            public float ReoccupiedRowPx(float y) => RowPx(ReoccupiedPx, ReoccupiedFloorPx, ReoccupiedMinPx, y);
+
+            float RowPx(float max, float floor, float target, float y)
+            {
+                float r = PoseRatioAt(y);
+                if (max <= 0 || floor <= 0 || target <= 0 || r <= 0) return max;
+                return Mathf.Clamp(target / r, Mathf.Min(floor, max), max);
+            }
+
+            /// <summary>ADAY kutusu <paramref name="px"/> puntoda (<see cref="Candidate"/> <see cref="CandidatePx"/>'te ölçülmüş; yazı ölçeklenir, pay sabit).</summary>
+            public Vector2 CandidateAt(float px) =>
+                CandidatePx > 0 && px > 0 && !Mathf.Approximately(px, CandidatePx) ? (Candidate - CandidatePad) * (px / CandidatePx) + CandidatePad : Candidate;
+
+            /// <summary>YENİDEN İŞGAL kutusu <paramref name="px"/> puntoda (dönmemiş kutunun yazısı ölçeklenir, pay sabit; sonra eğiklikle döner).</summary>
+            public Vector2 ReoccupiedAt(float px)
+            {
+                if (ReoccupiedPx <= 0 || px <= 0 || Mathf.Approximately(px, ReoccupiedPx)) return Reoccupied;
+                var flat = ReoccupiedFlat != Vector2.zero ? ReoccupiedFlat : Reoccupied;
+                var f = (flat - ReoccupiedPad) * (px / ReoccupiedPx) + ReoccupiedPad;
+                float c = Mathf.Cos(ReoccupiedTilt), s = Mathf.Sin(ReoccupiedTilt);
+                return new Vector2(f.x * c + f.y * s, f.x * s + f.y * c);
+            }
+
+            /// <summary>
+            /// Ek 4 · E4 1d: harita pozunda kâğıt boyunca 1 harita pikselinin ekran boyu, x 960'ta y'ye göre (<c>space.mapGen.mapPoseRatio</c>;
+            /// her öğe (y, oran), y artan); ara değer ve dışı için bkz. <see cref="PoseRatioAt"/>. Boşsa köşe ölçeği yok.
+            /// </summary>
+            public Vector2[] PoseRatio = Array.Empty<Vector2>();
+
+            /// <summary>
+            /// Harita pozunda y'deki oran (<see cref="PoseRatio"/>); tablo boşsa 0. Ek 4 · E4 1H düzeltmesi (doğrulayıcı bulgusu 2): eğik
+            /// düzlemin perspektifinde oran y'ye göre 1 / (a + b·y)² biçimindedir; ara değer 1/√oran üzerinden doğrusal, dışı uçtaki iki
+            /// noktadan aynı biçimde uzatılır (kameraya göre en çok %0,01 sapma). Düz doğrusal ara değer 30–540 arasında oranı %0,5'e dek
+            /// büyük veriyordu: satır puntosunun 14,3 hedefi gerçek yerde 14,23 px çıkıyordu.
+            /// </summary>
+            public float PoseRatioAt(float y)
+            {
+                if (PoseRatio == null || PoseRatio.Length == 0) return 0;
+                if (PoseRatio.Length == 1) return PoseRatio[0].y;
+                int i = 1;
+                while (i < PoseRatio.Length - 1 && y > PoseRatio[i].x) i++;
+                Vector2 a = PoseRatio[i - 1], b = PoseRatio[i];
+                if (Mathf.Approximately(a.x, b.x)) return b.y;
+                float t = (y - a.x) / (b.x - a.x);
+                if (a.y <= 0 || b.y <= 0) return a.y + (b.y - a.y) * t;
+                float qa = 1 / Mathf.Sqrt(a.y), q = qa + (1 / Mathf.Sqrt(b.y) - qa) * t;
+                return q > 0 ? 1 / (q * q) : 0;
+            }
+
+            /// <summary>Kopya (listeler ve diziler ayrı): testler ölçüleri değiştirip yeniden yerleştirir.</summary>
+            public Metrics Clone()
+            {
+                var c = (Metrics)MemberwiseClone();
+                c.FontTiers = (float[])FontTiers.Clone();
+                c.StampTiers = (float[])StampTiers.Clone();
+                c.Occluders = new List<Rect>(Occluders);
+                c.PoseRatio = PoseRatio != null ? (Vector2[])PoseRatio.Clone() : Array.Empty<Vector2>();
+                return c;
+            }
+        }
+
+        /// <summary>
+        /// Ek 4 · E4 1a (S63): son çarede kuralla yerleşemeyen bölgenin parçası. Bölge yine de zorla yerleşir (<see cref="Placement.Forced"/>):
+        /// hiçbir oyun bilgisi gizlenmez, kutuları çakışabilir; çakışan her parça buraya yazılır (çakışan yoksa ad). Oyuncuya görünmez.
+        /// </summary>
+        public readonly struct Drop
+        {
+            public readonly string Region;
+            public readonly Kind Part;
+            public readonly string Reason;
+            public Drop(string region, Kind part, string reason) { Region = region; Part = part; Reason = reason; }
+            public override string ToString() => $"{Region}:{Part} ({Reason})";
+        }
+
+        /// <summary>Ek 4 · E4 1d: lejantın aday köşesi, ölçeği ve kullanılabilirliği (örtücü, kablo ya da S-07 yüzünden atlanmadı).</summary>
+        public readonly struct LegendCorner
+        {
+            public readonly Rect Rect;
+            public readonly float Scale;
+            public readonly bool Usable;
+            public LegendCorner(Rect rect, float scale, bool usable) { Rect = rect; Scale = scale; Usable = usable; }
+            public override string ToString() => $"{Rect} ×{Scale:0.000}{(Usable ? "" : " atlandı")}";
+        }
+
+        /// <summary>Ek 4 · E4 1b: bir etiket seçeneğinin özeti (testler ve tanı; <see cref="LabelOptionsOf"/>).</summary>
+        public readonly struct OptionInfo
+        {
+            public readonly Vector2 Point;
+            public readonly int Tier, Bucket, Cell;
+            public readonly bool SingleLine;
+            public readonly float Score;
+            public OptionInfo(Vector2 point, int tier, int bucket, int cell, bool singleLine, float score)
+            { Point = point; Tier = tier; Bucket = bucket; Cell = cell; SingleLine = singleLine; Score = score; }
         }
 
         /// <summary>Metnin (büyük harfli, gerekirse iki satır) verilen puntodaki tercih edilen boyu (TMP <c>GetPreferredValues</c>).</summary>
@@ -161,6 +324,13 @@ namespace Corrigible.Desk
             public bool FrontOwnLand;
             /// <summary>Karargâh en sıkı kademesiyle yerleşti (figür içeride, bütün cephe bloğu ve raptiye kendi karasında, kablo ipine değmiyor).</summary>
             public bool HqStrict;
+            /// <summary>Ek 4 · E4 1a (S63): son çarede hiçbir kuralla yerleşemedi, zorla konuldu (<see cref="Dropped"/>).</summary>
+            public bool Forced;
+            /// <summary>
+            /// Ek 4 · E4 1H (SORU-H1 (b)): ADAY ve YENİDEN İŞGAL damgalarının yazının gerçek satırındaki puntosu (harita pikseli;
+            /// <see cref="Metrics.CandidateRowPx"/>, <see cref="Metrics.ReoccupiedRowPx"/>; <see cref="Commit"/> doldurur). 0: token puntosu.
+            /// </summary>
+            public float CandidatePx, ReoccupiedPx;
         }
 
         public WorldMap Map { get; }
@@ -179,12 +349,28 @@ namespace Corrigible.Desk
         /// (<see cref="MapRegion.Inner"/>) ad, ilk cephe bloğu ve figürle birlikte en iyi sığan yer seçilir (sunumdur, kayda girmez).
         /// </summary>
         public Vector2 ShelterPoint { get; private set; }
-        /// <summary>Lejantın bu haritadaki yeri (harita pikseli; boşsa lejant yok).</summary>
+        /// <summary>Lejantın bu haritadaki yeri (harita pikseli; boşsa lejant yok). Ek 4 · E4 1d: köşenin ölçeğiyle (<see cref="LegendScale"/>).</summary>
         public Rect Legend { get; private set; }
+        /// <summary>
+        /// Ek 4 · E4 1d: seçilen köşenin lejant ölçeği (<see cref="Metrics.LegendBaseScale"/> … <see cref="Metrics.LegendMaxScale"/>);
+        /// <see cref="LiberationMapLayer"/> lejantın <c>localScale</c>'ine yazar.
+        /// </summary>
+        public float LegendScale { get; private set; } = 1;
+        /// <summary>Ek 4 · E4 1d: lejantın beş aday köşesi sahnedeki sırasıyla (sahnedeki yer, sol ön, sol arka, sağ arka, sağ ön).</summary>
+        public IReadOnlyList<LegendCorner> LegendCorners => legendCorners;
+        /// <summary>Ek 4 · E4 1a (S63): son çarede zorla yerleşen bölgelerin çakışan parçaları; temiz yerleşimde boş.</summary>
+        public IReadOnlyList<Drop> Dropped => dropped;
+        /// <summary>
+        /// Ek 4 · E4 1b: başarılı tek düzeyli onarımların sayısı (yerleşmiş en çok iki engel kaldırılıp sığmayan bölge araya alındı;
+        /// <see cref="Metrics.RepairBudget"/>). Baştan yerleştirmeyle kaybolan onarımlar da sayılır.
+        /// </summary>
+        public int Repairs { get; private set; }
 
         public Placement Of(string id) => id != null && placements.TryGetValue(id, out var p) ? p : null;
 
         readonly Dictionary<string, Placement> placements = new Dictionary<string, Placement>();
+        readonly List<Drop> dropped = new List<Drop>();
+        readonly List<LegendCorner> legendCorners = new List<LegendCorner>();
         readonly List<Box> boxes = new List<Box>();
         readonly List<Box> fixedBoxes = new List<Box>();
         readonly GeneratedMapGeometry geometry;
@@ -333,12 +519,67 @@ namespace Corrigible.Desk
         {
             float below = labelBox.y * 0.5f;
             percent = new Rect(label.x - m.Percent.x * 0.5f, label.y + below + 6, m.Percent.x, m.Percent.y);
-            candidate = Centered(label + new Vector2(0, below + 62), m.Candidate);
+            // Ek 4 · E4 1H: ADAY kutusu yazının gerçek satırındaki puntoda (CandidatePxAt)
+            var box = m.CandidateAt(CandidatePxAt(label, labelBox, m));
+            candidate = Centered(label + new Vector2(0, below + CandidateDrop(m.Percent.y, box.y)), box);
             ticks = Rect.MinMaxRect(label.x - 60, label.y + below + 8, label.x + 60, label.y + below + 44);
+        }
+
+        /// <summary>
+        /// ADAY damgasının merkezinin adın alt kenarından uzaklığı: yüzde kutusunun (6 px aşağıda başlar) altına bitişik. Varsayılan
+        /// ölçülerle (yüzde 34, damga 44) eski sabit 62; Ek 4 · E3 4s'te yüzde ve damga büyüyünce (map.smallText) birlikte kayar.
+        /// <see cref="LiberationRegionMarks"/> aynı ölçüyle çizer.
+        /// </summary>
+        public static float CandidateDrop(float percentHeight, float candidateHeight) => 6 + percentHeight + candidateHeight * 0.5f;
+
+        /// <summary>
+        /// Ek 4 · E4 1H (SORU-H1 (b), cevap 15): ADAY damgasının puntosu, yazının gerçek satırında (<see cref="Metrics.CandidateRowPx"/>).
+        /// Damganın merkezi kutusunun boyuna bağlı (<see cref="CandidateDrop"/>), kutu puntoya: en büyük kutudan başlayıp iki kez
+        /// yinelenir (punto 27–30 arasında merkez en çok ~2 px kayar; ikinci adımda fark &lt; 0,01 punto). <see cref="LiberationRegionMarks"/>
+        /// bu puntoyla çizer (<see cref="Placement.CandidatePx"/>).
+        /// </summary>
+        public static float CandidatePxAt(Vector2 label, Vector2 labelBox, Metrics m)
+        {
+            float top = label.y + labelBox.y * 0.5f;
+            var box = m.Candidate;
+            float px = m.CandidatePx;
+            for (int i = 0; i < 2; i++)
+            {
+                px = m.CandidateRowPx(top + CandidateDrop(m.Percent.y, box.y));
+                box = m.CandidateAt(px);
+            }
+            return px;
+        }
+
+        /// <summary>
+        /// Ek 4 · E4 1H: YENİDEN İŞGAL damgasının puntosu, damganın merkez satırında (<see cref="Metrics.ReoccupiedRowPx"/>; merkez
+        /// <see cref="FrontRects"/>'teki gibi şeridin sol üstü + <paramref name="reoccupiedOffset"/>, kutunun boyundan bağımsız).
+        /// </summary>
+        public static float ReoccupiedPxAt(Vector2 label, Vector2 labelBox, LiberationRegionMarks.StripSide side, Vector2 offset, Vector2 reoccupiedOffset, Metrics m) =>
+            m.ReoccupiedRowPx(label.y + StripCorner(labelBox, side, offset).y + reoccupiedOffset.y);
+
+        /// <summary>Cephe şeridinin sol üstü, etiket merkezine göre (<see cref="LiberationRegionMarks"/> › StripOrigin ile aynı).</summary>
+        static Vector2 StripCorner(Vector2 labelBox, LiberationRegionMarks.StripSide side, Vector2 offset)
+        {
+            float w = labelBox.x, below = labelBox.y * 0.5f;
+            return side switch
+            {
+                LiberationRegionMarks.StripSide.Right => new Vector2(w * 0.5f + offset.x, offset.y),
+                LiberationRegionMarks.StripSide.Left => new Vector2(-w * 0.5f + offset.x, offset.y),
+                _ => new Vector2(-w * 0.5f, below + 10),
+            };
         }
 
         /// <summary>YENİDEN İŞGAL'in dünya haritasındaki yeri: saha işaretlerinin sağ altı (şeridin sol üstüne göre).</summary>
         public static readonly Vector2 ReoccupiedBelow = new Vector2(150, 128);
+
+        /// <summary>
+        /// Ek 4 · E4 1e: <see cref="ReoccupiedBelow"/> damganın boyuna göre. Saha işaretlerinin alt kenarı şeridin üstünden 93 px aşağıda;
+        /// büyüyen damga (<c>map.smallText.reoccupiedPx</c> 31,5: kutu 64 px) onlara <see cref="Metrics.Gap"/>'ten fazla yaklaşmasın diye
+        /// gerektiği kadar aşağı iner (eski ölçülerde 128 aynen kalır). Yoksa "altta" düzenleri hep elenir ve cephe bloğunun yarısı kaybolur.
+        /// </summary>
+        public static Vector2 ReoccupiedBelowFor(Metrics m) =>
+            new Vector2(ReoccupiedBelow.x, Mathf.Max(ReoccupiedBelow.y, 93 + m.Gap + 0.5f + m.Reoccupied.y * 0.5f));
 
         /// <summary>
         /// Sıkı düzen: YENİDEN İŞGAL saha işaretlerinin sağında, aynı satırda (blok 55 px kısalır); eğik damganın kutusu
@@ -349,7 +590,7 @@ namespace Corrigible.Desk
         /// <summary>Cephe bloğunun kutuları: şerit + yüzde, saha işaretleri, YENİDEN İŞGAL ve raptiye (Below/StripOrigin ile aynı).</summary>
         public static void FrontRects(Vector2 label, Vector2 labelBox, LiberationRegionMarks.StripSide side, Vector2 offset, Metrics m,
             out Rect strip, out Rect fields, out Rect reoccupied, out Rect pin) =>
-            FrontRects(label, labelBox, side, offset, ReoccupiedBelow, m, out strip, out fields, out reoccupied, out pin);
+            FrontRects(label, labelBox, side, offset, ReoccupiedBelowFor(m), m, out strip, out fields, out reoccupied, out pin);
 
         public static void FrontRects(Vector2 label, Vector2 labelBox, LiberationRegionMarks.StripSide side, Vector2 offset, Vector2 reoccupiedOffset,
             Metrics m, out Rect strip, out Rect fields, out Rect reoccupied, out Rect pin) =>
@@ -359,20 +600,15 @@ namespace Corrigible.Desk
         public static void FrontRects(Vector2 label, Vector2 labelBox, LiberationRegionMarks.StripSide side, Vector2 offset, Vector2 reoccupiedOffset,
             bool pinRight, Metrics m, out Rect strip, out Rect fields, out Rect reoccupied, out Rect pin)
         {
-            float w = labelBox.x, below = labelBox.y * 0.5f;
-            var s = side switch
-            {
-                LiberationRegionMarks.StripSide.Right => new Vector2(w * 0.5f + offset.x, offset.y),
-                LiberationRegionMarks.StripSide.Left => new Vector2(-w * 0.5f + offset.x, offset.y),
-                _ => new Vector2(-w * 0.5f, below + 10),
-            };
+            var s = StripCorner(labelBox, side, offset);
             // Şerit: 3 × 38 px (44 aralık) + 10 px + yüzde (sol orta, şeridin ortasının 1 px altı)
             var marks = new Rect(s.x, s.y, 2 * 44 + 38, 38);
             var percent = new Rect(s.x + 3 * 44 + 10, s.y + 20 - m.FrontPercent.y * 0.5f, m.FrontPercent.x, m.FrontPercent.y);
             strip = Union(marks, percent);
             // Saha işaretleri: merkez şerit + (19 − 25 + 48, 70), 96 × 46
             fields = Centered(s + new Vector2(42, 70), new Vector2(96, 46));
-            reoccupied = Centered(s + reoccupiedOffset, m.Reoccupied);
+            // Ek 4 · E4 1H: YENİDEN İŞGAL kutusu merkez satırındaki puntoda (ofsetler en büyük kutudan: ReoccupiedBelowFor, ReoccupiedBeside)
+            reoccupied = Centered(s + reoccupiedOffset, m.ReoccupiedAt(m.ReoccupiedRowPx(label.y + s.y + reoccupiedOffset.y)));
             strip.position += label; fields.position += label; reoccupied.position += label;
             pin = PinRect(label, labelBox, pinRight, m);
         }
@@ -383,6 +619,46 @@ namespace Corrigible.Desk
 
         public static Rect StampRect(Vector2 stamp, float scale, Metrics m) => Centered(stamp, Vector2.one * (m.FreeStamp * scale));
         public static Rect TeamRect(Vector2 anchor, Metrics m) => Centered(anchor + m.FigureOffset, m.Figure);
+
+        /// <summary>
+        /// Ek 4 · E4 1H düzeltmesi (doğrulayıcı bulgusu 1): K1 kamerasından bakınca figürün (<paramref name="anchor"/>) piyonlarının
+        /// örttüğü kâğıt: piyon sırasının tabanı ve tepesinin gözden (<see cref="Metrics.PawnEye"/>) haritaya izdüşümünün sınır
+        /// dikdörtgeni. Kural kapalıysa boş (genişlik 0).
+        /// </summary>
+        public static Rect PawnShadow(Vector2 anchor, Metrics m)
+        {
+            var e = m.PawnEye;
+            if (m.PawnTop <= 0 || e.z <= m.PawnTop) return default;
+            float k = e.z / (e.z - m.PawnTop);
+            float x0 = anchor.x - m.PawnHalfWidth, x1 = anchor.x + m.PawnHalfWidth, yBack = anchor.y - m.PawnBack, yFront = anchor.y - m.PawnFront;
+            float xMin = x0, xMax = x1, yMin = yBack, yMax = yFront;
+            for (int i = 0; i < 4; i++)
+            {
+                float x = (i & 1) == 0 ? x0 : x1, y = i < 2 ? yBack : yFront;
+                float px = e.x + (x - e.x) * k, py = e.y + (y - e.y) * k;
+                xMin = Mathf.Min(xMin, px); xMax = Mathf.Max(xMax, px); yMin = Mathf.Min(yMin, py); yMax = Mathf.Max(yMax, py);
+            }
+            return Rect.MinMaxRect(xMin, yMin, xMax, yMax);
+        }
+
+        /// <summary>
+        /// Ek 4 · E4 1H düzeltmesi: S-07 kutusu (<paramref name="shelter"/>) figür kutusunun (<paramref name="team"/>, <see cref="TeamRect"/>)
+        /// piyon gölgesinde mi (<see cref="PawnShadow"/>; figür noktası kutunun merkezi − <see cref="Metrics.FigureOffset"/>)? K1'de
+        /// piyonlar fişi örter; cevap 17'de fiş figürün yanında okunur.
+        /// </summary>
+        public static bool BehindPawns(Rect team, Rect shelter, Metrics m)
+        {
+            var shadow = PawnShadow(team.center - m.FigureOffset, m);
+            return shadow.width > 0 && Touch(shadow, shelter, 0);
+        }
+
+        /// <summary>İki kutudan biri ekip figürü, öbürü S-07 ise S-07 piyon gölgesinde mi (<see cref="BehindPawns"/>)? Değilse false.</summary>
+        bool ShadowHits(in Box a, in Box b)
+        {
+            if (a.Kind == Kind.Team && b.Kind == Kind.Shelter) return BehindPawns(a.Rect, b.Rect, Sizes);
+            if (a.Kind == Kind.Shelter && b.Kind == Kind.Team) return BehindPawns(b.Rect, a.Rect, Sizes);
+            return false;
+        }
 
         /// <summary>Bir yerleşimin bütün kutuları (bölgesiyle).</summary>
         public static IEnumerable<Box> BoxesOf(Placement p, Metrics m)
@@ -563,10 +839,84 @@ namespace Corrigible.Desk
 
         const int MaxRestarts = 16;
 
+        /// <summary>
+        /// Ek 4 · E4 1H düzeltmeleri 2 (doğrulayıcı bulgusu: K23'te karargâhın adı yerinden oynuyordu): piyon gölgesi kuralı yerleşime
+        /// (<see cref="ChooseShelter"/>'ın hızlı yolu, <see cref="TeamSpots"/>'un cezası, <see cref="Place"/>'in iki denemesi) yalnız ikinci
+        /// koşuda girer. Birinci koşu kuralsız yerleşir (1H teslimindeki yerleşim); bitince S-07 gölgedeyse yalnız S-07 taşınır
+        /// (<see cref="ShelterOutOfShadow"/>), öbür kutular yerinde kalır. S-07 yine gölgedeyse (<see cref="ShelterInShadow"/>) her şey
+        /// piyon kuralıyla baştan yerleşir; ikinci koşu yalnız S-07'yi gölgeden çıkarır, karargâhın adını (yer ve punto) yerinde bırakır ve
+        /// temizliği bozmazsa kalır, yoksa birinci koşunun yerleşimi geri gelir (S-07 gölgede kalır): karargâhın adı oyuncunun ilk ekranının
+        /// ve K23'ün dayanağıdır, S-07 için yerinden oynamaz. <see cref="Restarts"/> ve <see cref="Repairs"/> iki koşunun toplamıdır.
+        /// </summary>
         void Run()
+        {
+            pawnRule = false;
+            RunOnce();
+            if (Sizes.PawnTop <= 0 || !ShelterInShadow()) return;
+            var first = new RunState(this);
+            pawnRule = true;
+            RunOnce();
+            pawnRule = false;
+            var hp = Of(hq);
+            bool sameName = hp != null && first.Hq != null && (hp.Label - first.Hq.Label).sqrMagnitude < 1e-4f && hp.FontSize == first.Hq.FontSize;
+            if (ShelterInShadow() || !sameName || first.Clean && !Clean) first.Restore(this);
+        }
+
+        /// <summary>Piyon gölgesi kuralı yerleşimde mi (<see cref="Run"/>'ın ikinci koşusu)?</summary>
+        bool pawnRule;
+
+        /// <summary><see cref="Run"/>'ın birinci koşusunun sonucu (ikinci koşu kalmazsa geri gelir).</summary>
+        sealed class RunState
+        {
+            readonly Dictionary<string, Placement> placements;
+            readonly List<Box> boxes, fixedBoxes;
+            readonly List<Drop> dropped;
+            readonly List<LegendCorner> corners;
+            public readonly bool Clean;
+            readonly bool firstPass;
+            readonly Vector2 shelterPoint;
+            readonly Rect legend;
+            readonly float legendScale;
+            public readonly Placement Hq;
+
+            public RunState(GeneratedMapLayout l)
+            {
+                placements = new Dictionary<string, Placement>(l.placements);
+                boxes = new List<Box>(l.boxes);
+                fixedBoxes = new List<Box>(l.fixedBoxes);
+                dropped = new List<Drop>(l.dropped);
+                corners = new List<LegendCorner>(l.legendCorners);
+                Clean = l.Clean; firstPass = l.FirstPass; shelterPoint = l.ShelterPoint; legend = l.Legend; legendScale = l.LegendScale;
+                Hq = l.Of(l.hq);
+            }
+
+            public void Restore(GeneratedMapLayout l)
+            {
+                l.placements.Clear();
+                foreach (var kv in placements) l.placements[kv.Key] = kv.Value;
+                l.boxes.Clear(); l.boxes.AddRange(boxes);
+                l.fixedBoxes.Clear(); l.fixedBoxes.AddRange(fixedBoxes);
+                l.dropped.Clear(); l.dropped.AddRange(dropped);
+                l.legendCorners.Clear(); l.legendCorners.AddRange(corners);
+                l.Clean = Clean; l.FirstPass = firstPass; l.ShelterPoint = shelterPoint; l.Legend = legend; l.LegendScale = legendScale;
+            }
+        }
+
+        /// <summary>S-07 karargâh figürünün K1'deki piyon gölgesinde mi (<see cref="BehindPawns"/>)?</summary>
+        bool ShelterInShadow()
+        {
+            var hp = Of(hq);
+            int index = boxes.FindIndex(b => b.Kind == Kind.Shelter);
+            return hp != null && index >= 0 && BehindPawns(TeamRect(hp.Team, Sizes), boxes[index].Rect, Sizes);
+        }
+
+        void RunOnce()
         {
             hq = Map.Hq;
             var m = Sizes;
+            cables.Clear();
+            dropped.Clear();
+            Clean = FirstPass = false;
             // Sabitler: S-07, lejant, kablo raptiyeleri
             foreach (var l in Map.Links)
             {
@@ -586,11 +936,11 @@ namespace Corrigible.Desk
 
             // S-07 karargâhın içinde durur: aday yerler iç hücrelerin merkezleri ve küçük kaymaları; her lejant yerinde karargâhın
             // adı, ilk cephe bloğu ve figürüyle birlikte en iyi sığanı seçilir (ChooseShelter)
-            var hqNeighbors = new HashSet<string>(Map.Region(hq).Neighbors);
             var shelters = ShelterSpots();
             ShelterPoint = shelters[0].Point;
-            var slots = LegendSlots(shelters);
+            var slots = LegendSlots(shelters, out var slotScales);
             List<string> order = null;
+            repairTries = 0;
             // Birinci tur: her bölge adını (ve altındakileri) kendi bölgesinde ister; ilk sırada bile buna sığmayan bölgenin adı
             // taşabilir. Karargâh birinci turda adını ve cephe bloğunu hiç bırakmaz: adı kendi karasında, cephe bloğu başka bölgenin
             // karasında değil ve şeridi kendi konturunu kesmiyor (oyuncunun ilk ekranı). Üstüne üç sıkı kademe (HqFull: figür
@@ -606,28 +956,40 @@ namespace Corrigible.Desk
                 {
                     var shelter = ChooseShelter(shelters, slots[slot], options[hq], pass == 0, out int hqLevel);
                     SetFixed(ShelterBox(shelter), slots[slot]);
+                    LegendScale = slotScales[slot];
+                    // Ek 4 · E4 1b (MRV): sıra bu lejant yerinin sabitleriyle durağan gevşekliğe göre (karargâh önce)
+                    var slotStart = m.Mrv ? MrvOrder(start, options) : start;
                     // Karargâh sıkı kademedeyken birinci tur bu yerde bitmezse karargâh genel kurala inip aynı yerde bir kez daha
                     // denenir (sıradaki lejant yerine ve ikinci tura geçmeden)
                     for (bool again = true; again; )
                     {
                         again = false;
-                        order = new List<string>(start);
+                        order = new List<string>(slotStart);
                         // Gevşetme kademesi (bölge başına): 0 ad ve cephe bloğu kendi yerinde, 1 cephe bloğu serbest, 2 ad da serbest
                         var relax = new Dictionary<string, int>();
                         for (int attempt = 0; attempt <= (pass == 0 ? 24 : MaxRestarts); attempt++)
                         {
                             Reset();
                             string failed = null;
-                            foreach (var id in order)
+                            for (int i = 0; i < order.Count; i++)
                             {
+                                var id = order[i];
                                 relax.TryGetValue(id, out int level);
                                 var p = Place(Map.Region(id), options[id], strict: true, inRegionOnly: pass == 0 && level < 2, ownLandFront: pass == 0 && level < 1,
                                     hqLevel: id == hq ? hqLevel : HqLoose);
+                                // Ek 4 · E4 1b (onarım): bütün gevşeme kademelerinde sığmayan bölge için önce yerleşmiş en çok iki engel
+                                // kaldırılıp bölge araya alınır (turlar 0–1; bütçe Metrics.RepairBudget)
+                                if (p == null && pass < 2 && id != hq && (pass == 1 || level >= 2) && repairTries < m.RepairBudget)
+                                {
+                                    repairTries++;
+                                    if (Repair(id, order, i, options, relax, pass)) continue;
+                                }
                                 if (p == null) { failed = id; break; }
                                 Commit(p);
                             }
                             Restarts++;
-                            if (failed == null) { Clean = true; FirstPass = pass == 0; ShelterPoint = shelter; Restarts--; return; }
+                            // Ek 4 · E4 1H düzeltmesi: S-07 karargâh figürünün K1'deki piyon gölgesinde kaldıysa yanına taşınır
+                            if (failed == null) { Clean = true; FirstPass = pass == 0; ShelterPoint = ShelterOutOfShadow(shelters, shelter); Restarts--; return; }
                             if (pass == 0)
                             {
                                 // Sığmayan bölge bir kademe gevşer (ilk sıradaysa yerinde, değilse öne alınarak); tam gevşemişken ilk
@@ -639,9 +1001,9 @@ namespace Corrigible.Desk
                                 if (failed == hq) lv = 2;
                                 if (order[0] == failed && lv >= 2) break;
                                 bool relaxNow = lv < 2 && (order[0] == failed || attempt >= 4);
-                                // Karargâhın komşusu gevşemeden önce karargâh en sıkı kademesinden iner (figür içeride kalır): bütün bloğu
-                                // kendi karasında isteyen karargâh komşunun adını ve cephe bloğunu kendi karasından itmesin (genel ölçüler)
-                                if (relaxNow && hqLevel < HqFigure && hqNeighbors.Contains(failed)) { hqLevel++; relaxNow = false; }
+                                // Ek 4 · E4 1H (cevap 15, kural 16): karargâhın komşusu da öteki bölgeler gibi gevşer; karargâh en sıkı kademesinden
+                                // komşusu yüzünden inmez (eski kural tersiydi: komşu gevşemeden önce karargâh iniyordu). Karargâh yalnız
+                                // kendisi ilk sırada sığmayınca (yukarıda) ya da tur sonunda (aşağıda) gevşer.
                                 if (relaxNow) relax[failed] = lv + 1;
                                 if (order[0] == failed) continue;
                             }
@@ -657,12 +1019,198 @@ namespace Corrigible.Desk
             // En az çakışmalı yerleşim, ilk lejant yeriyle ve S-07'nin ilk adayıyla (testler bunu yakalar)
             Clean = false;
             SetFixed(ShelterBox(shelters[0].Point), slots[0]);
+            LegendScale = slotScales[0];
             ShelterPoint = shelters[0].Point;
             Reset();
+            dropped.Clear();
+            // Ek 4 · E4 1a (S63): gevşek arama da bir şey bulamazsa (seçenek yok ya da hiçbir ekip noktası yok) bölge zorla konur;
+            // Commit hiçbir zaman null almaz, bölgenin hiçbir yazısı kaybolmaz (çakışanlar Dropped'a)
             foreach (var id in order)
-                Commit(Place(Map.Region(id), options[id], strict: true) ?? Place(Map.Region(id), options[id], strict: false));
-            // Son sıra her bölgeyi kurala uygun yerleştirmiş olabilir: çakışma yoksa yerleşim temizdir
-            Clean = Overlaps().Count == 0 && boxes.TrueForAll(b => b.Region == null || NeverShown(b, hq) || Inside(b.Rect));
+            {
+                var r = Map.Region(id);
+                var p = Place(r, options[id], strict: true) ?? Place(r, options[id], strict: false) ?? Forced(r, options[id]);
+                Commit(p);
+            }
+            // Son sıra her bölgeyi kurala uygun yerleştirmiş olabilir: çakışma ve zorla konan bölge yoksa yerleşim temizdir
+            Clean = dropped.Count == 0 && Overlaps().Count == 0 && boxes.TrueForAll(b => b.Region == null || NeverShown(b, hq) || Inside(b.Rect));
+        }
+
+        /// <summary>
+        /// Ek 4 · E4 1a (S63): son çarenin son çaresi. Etiket en iyi seçenekte (<paramref name="options"/>[0]); liste boşsa bölgenin
+        /// ilk iç hücresinin merkezinde, en küçük puntoda, harita payına kıstırılmış. Damga <see cref="StampSpots"/>'un (gevşek) ilki,
+        /// yoksa adın altı; cephe bloğu sahnedeki düzende (adın altı, YENİDEN İŞGAL saha işaretlerinin sağ altı); figür bölgenin
+        /// ekip çapasında (<see cref="GeneratedMapGeometry.TeamAnchors"/>). Kutular çakışabilir: kurala göre çakışan (ya da harita
+        /// dışında kalan) her parça <see cref="Dropped"/>'a yazılır, hiçbiri çakışmıyorsa ad. <see cref="Placement.Forced"/> açık.
+        /// </summary>
+        Placement Forced(MapRegion r, List<LabelOption> options)
+        {
+            var m = Sizes;
+            Vector2 point, box;
+            float font, maxLine;
+            int cell;
+            if (options != null && options.Count > 0)
+            {
+                var o = options[0];
+                point = o.Point; box = o.Box; font = m.FontTiers[o.Tier]; maxLine = o.MaxLine; cell = o.Cell;
+            }
+            else
+            {
+                cell = r.Inner.Count > 0 ? r.Inner[0] : r.Cells[0];
+                font = m.MinFont;
+                maxLine = m.MaxLineWidth;
+                box = LabelBoxOf(r.Id, font, maxLine);
+                var size = box + m.ChipPad;
+                var c = GeneratedMapGeometry.Center(Map.Cells[cell]);
+                float W = (float)WorldMap.Width, H = (float)WorldMap.Height, e = m.Margin;
+                point = new Vector2(size.x < W - 2 * e ? Mathf.Clamp(c.x, e + size.x * 0.5f, W - e - size.x * 0.5f) : W * 0.5f,
+                    size.y < H - 2 * e ? Mathf.Clamp(c.y, e + size.y * 0.5f, H - e - size.y * 0.5f) : H * 0.5f);
+            }
+            var p = new Placement
+            {
+                Id = r.Id, Label = point, FontSize = font, MaxLineWidth = maxLine, LabelBox = box, LabelCell = cell,
+                LabelInRegion = false, HadInRegionOption = options != null && options.Count > 0 && options[0].Bucket == 0,
+                StripSide = LiberationRegionMarks.StripSide.Below, StripOffset = Vector2.zero, ReoccupiedOffset = ReoccupiedBelowFor(Sizes), PinRight = false,
+                Forced = true,
+            };
+            var stamps = StampSpots(r, false);
+            if (stamps.Count > 0) { p.Stamp = stamps[0].Point; p.StampScale = stamps[0].Scale; }
+            else { p.Stamp = point + new Vector2(0, box.y * 0.5f + m.FreeStamp * 0.5f); p.StampScale = m.StampTiers[m.StampTiers.Length - 1]; }
+            p.Team = geometry.TeamAnchors.TryGetValue(r.Id, out var anchor) ? anchor : GeneratedMapGeometry.Center(Map.Cells[cell]);
+            // Çakışan parçalar (yerleşmiş kutulara, sabitlere ve bölgenin kendi parçalarına göre; harita dışı da sayılır)
+            var own = new List<Box>(12);
+            var kinds = new List<Kind>();
+            foreach (var b in BoxesOf(p, m))
+            {
+                if (NeverShown(b, hq)) continue;
+                if (Conflicts(b, own, strict: true) > 0 && !kinds.Contains(b.Kind)) kinds.Add(b.Kind);
+                own.Add(b);
+            }
+            if (kinds.Count == 0) kinds.Add(Kind.Label);
+            foreach (var k in kinds) dropped.Add(new Drop(r.Id, k, "zorunlu: yer yok"));
+            Clean = false;
+            return p;
+        }
+
+        /// <summary>Ek 4 · E4 1a: bölgenin yerleşimini ve kutularını geri alır (sabitler kalır); onarım (<see cref="Repair"/>) kullanır.</summary>
+        void Uncommit(string id)
+        {
+            if (id == null || !placements.Remove(id)) return;
+            boxes.RemoveAll(b => b.Region == id);
+        }
+
+        int repairTries;
+
+        /// <summary>
+        /// Ek 4 · E4 1b (MRV, kısıtlı-önce): karargâh önce, ötekiler durağan gevşekliği artan sırada (eşitlikte hücre sayısı, sonra kimlik).
+        /// Gevşeklik: bölgenin kendi bölgesinde kalan (kova 0) seçeneklerinden yalnız sabitlerle (S-07, lejant, örtücüler, kablo
+        /// raptiyeleri) ad ve altı çakışmasız olanların sayısı. Sabitler lejant yerine bağlı: her yerde yeniden hesaplanır.
+        /// </summary>
+        List<string> MrvOrder(List<string> start, Dictionary<string, List<LabelOption>> options)
+        {
+            Reset();
+            var none = new List<Box>(4);
+            var slack = new Dictionary<string, int>();
+            foreach (var id in start)
+            {
+                if (id == hq) continue;
+                int n = 0;
+                foreach (var o in options[id])
+                {
+                    if (o.Bucket != 0) break;
+                    none.Clear();
+                    bool ok = true;
+                    foreach (var b in LabelParts(id, o))
+                    {
+                        if (Conflicts(b, none, strict: true) > 0) { ok = false; break; }
+                        none.Add(b);
+                    }
+                    if (ok) n++;
+                }
+                slack[id] = n;
+            }
+            var rest = new List<string>(slack.Keys);
+            rest.Sort((x, y) => slack[x] != slack[y] ? slack[x].CompareTo(slack[y])
+                : Map.Region(x).Cells.Count != Map.Region(y).Cells.Count ? Map.Region(x).Cells.Count.CompareTo(Map.Region(y).Cells.Count)
+                : string.CompareOrdinal(x, y));
+            var order = new List<string> { hq };
+            order.AddRange(rest);
+            return order;
+        }
+
+        /// <summary>Etiket seçeneğinin ad ve altı kutuları (karargâhın yüzdesi ve ADAY'ı hiç görünmez: yalnız ad ve ✓✓✓).</summary>
+        Box[] LabelParts(string id, LabelOption o) => id == hq
+            ? new[] { new Box(id, Kind.Label, o.Label), new Box(id, Kind.Ticks, o.Ticks) }
+            : new[] { new Box(id, Kind.Label, o.Label), new Box(id, Kind.Percent, o.Percent), new Box(id, Kind.Candidate, o.Candidate), new Box(id, Kind.Ticks, o.Ticks) };
+
+        /// <summary>
+        /// Ek 4 · E4 1b (tek düzeyli onarım, en-az-çakışma): sığmayan bölgenin ilk <see cref="Metrics.RepairOptions"/> seçeneğinin her biri
+        /// için adına ve altına değen yerleşmiş bölgeler (engeller) bulunur; sabitlere ya da karargâha değen ve
+        /// <see cref="Metrics.RepairBlockers"/>'tan çok engeli olan seçenek atlanır. En az engelli seçenekler sırayla (eşitlikte puan; en çok
+        /// dört) denenir: engeller kaldırılır, bölge yalnız o seçenekle sıkı yerleşir, engeller sıradaki yerleriyle sıkı yeniden yerleşir.
+        /// Biri sığmazsa kutular geri yüklenir. Başarıda <see cref="Repairs"/> artar.
+        /// </summary>
+        bool Repair(string id, List<string> order, int index, Dictionary<string, List<LabelOption>> options, Dictionary<string, int> relax, int pass)
+        {
+            var m = Sizes;
+            var r = Map.Region(id);
+            relax.TryGetValue(id, out int level);
+            bool inRegion = pass == 0 && level < 2, ownLand = pass == 0 && level < 1;
+            var cands = new List<(int count, int rank, LabelOption o, HashSet<string> set)>();
+            int seen = 0;
+            foreach (var o in options[id])
+            {
+                if (inRegion && o.Bucket != 0) break;
+                if (++seen > m.RepairOptions) break;
+                var set = new HashSet<string>();
+                bool blocked = false;
+                foreach (var part in LabelParts(id, o))
+                {
+                    if (!Inside(part.Rect)) { blocked = true; break; }
+                    foreach (var b in boxes)
+                    {
+                        if (!Exclusive(part, b, hq) || !Touch(part.Rect, b.Rect, m.Gap)) continue;
+                        if (b.Region == null || b.Region == hq) { blocked = true; break; }
+                        set.Add(b.Region);
+                    }
+                    if (blocked) break;
+                }
+                if (blocked || set.Count == 0 || set.Count > m.RepairBlockers) continue;
+                cands.Add((set.Count, seen, o, set));
+            }
+            if (cands.Count == 0) return false;
+            cands.Sort((a, b) => a.count != b.count ? a.count.CompareTo(b.count) : a.rank.CompareTo(b.rank));
+            var savedBoxes = new List<Box>(boxes);
+            var savedPlacements = new Dictionary<string, Placement>(placements);
+            var single = new List<LabelOption>(1);
+            for (int c = 0; c < cands.Count && c < 4; c++)
+            {
+                var (_, _, o, set) = cands[c];
+                foreach (var b in set) Uncommit(b);
+                single.Clear();
+                single.Add(o);
+                var p = Place(r, single, strict: true, inRegionOnly: inRegion, ownLandFront: ownLand);
+                bool ok = p != null;
+                if (ok)
+                {
+                    p.HadInRegionOption = options[id].Count > 0 && options[id][0].Bucket == 0;
+                    Commit(p);
+                    for (int k = 0; k < index && ok; k++)
+                    {
+                        var bid = order[k];
+                        if (!set.Contains(bid)) continue;
+                        relax.TryGetValue(bid, out int bl);
+                        var q = Place(Map.Region(bid), options[bid], strict: true, inRegionOnly: pass == 0 && bl < 2, ownLandFront: pass == 0 && bl < 1);
+                        if (q == null) ok = false;
+                        else Commit(q);
+                    }
+                }
+                if (ok) { Repairs++; return true; }
+                boxes.Clear();
+                boxes.AddRange(savedBoxes);
+                placements.Clear();
+                foreach (var kv in savedPlacements) placements[kv.Key] = kv.Value;
+            }
+            return false;
         }
 
         Box ShelterBox(Vector2 point) => new Box(null, Kind.Shelter, Centered(point, Sizes.Shelter));
@@ -705,6 +1253,79 @@ namespace Corrigible.Desk
             foreach (var x in indexed) list.Add(x.s);
             return list;
         }
+
+        /// <summary>
+        /// Ek 4 · E4 1H düzeltmesi (doğrulayıcı bulgusu 1; cevap 17): biten yerleşimde S-07 karargâh figürünün K1'deki piyon gölgesinde
+        /// kaldıysa (<see cref="BehindPawns"/>; <see cref="Run"/>'ın kuralsız birinci koşusunda ya da ikincide karargâh S-07 seçildikten sonra
+        /// başka bir sırayla yeniden yerleşince) S-07 taşınır: önce
+        /// figürün sağına, sonra soluna (tasarımın K1'i: fiş figürün yanında; satırı figürün ortası, 20 px geri ya da ileri; önce bitişik, sonra
+        /// 11 ve 22 px açık), yoksa
+        /// <paramref name="spots"/>'un ceza sırasıyla. Yeni yer karargâhın karasında, kurallara uyan (<see cref="Spot.Clear"/>), hiçbir kutuya
+        /// değmeyen, cephe satırına yapışmayan ve gölgede olmayan ilk yerdir; yoksa son çare figürün yanında kıyıda
+        /// (<see cref="ShelterCoastOwn"/>, başka karaya değmeden); o da yoksa S-07 yerinde kalır. Öbür kutular değişmez.
+        /// </summary>
+        Vector2 ShelterOutOfShadow(List<Spot> spots, Vector2 shelter)
+        {
+            var m = Sizes;
+            var hp = Of(hq);
+            int index = boxes.FindIndex(b => b.Kind == Kind.Shelter);
+            if (hp == null || index < 0 || m.PawnTop <= 0) return shelter;
+            var team = TeamRect(hp.Team, m);
+            if (!BehindPawns(team, boxes[index].Rect, m)) return shelter;
+            var arrows = FrontierArrows(hq);
+            float dx = (m.Figure.x + m.Shelter.x) * 0.5f + m.Gap + 1;
+            foreach (float extra in BesideExtra)
+            foreach (float side in new[] { 1f, -1f })
+                foreach (float dy in new[] { 0f, -20f, 20f })
+                {
+                    var p = team.center + new Vector2(side * (dx + extra), dy);
+                    var rect = Centered(p, m.Shelter);
+                    if (RegionAt(p) != hq || !Inside(rect) || Coverage(rect, hq, 0).own < 0.95f) continue;
+                    if (!PaddedInside(rect, m.ShelterContourPad, hq) || arrows.Exists(a => Touch(a, rect, m.Gap)) || CableRopeHits(rect)) continue;
+                    if (Open(rect)) return Move(p, rect);
+                }
+            foreach (var s in spots)
+                if (s.Clear && Open(s.Rect)) return Move(s.Point, s.Rect);
+            // Son çare (karargâh figürle dolu, ör. K1'in haritası, tohum 79): figürün yanında, kıyıda; noktası karargâhta, kutusunun en az
+            // yarısı karargâhın karasında, kalanı denizde (başka bölgenin karasına değmez; tasarımın K1'inde de fiş figürün sağında, kâğıdın
+            // kıyısında). Testler bunu ayrı sayar (S-07 kıyıda).
+            foreach (float extra in BesideExtra)
+            foreach (float side in new[] { 1f, -1f })
+                foreach (float dy in new[] { 0f, -20f, 20f })
+                {
+                    var p = team.center + new Vector2(side * (dx + extra), dy);
+                    var rect = Centered(p, m.Shelter);
+                    if (RegionAt(p) != hq || !Inside(rect)) continue;
+                    var cover = Coverage(rect, hq, 0);
+                    if (cover.own < ShelterCoastOwn || cover.foreign > 0 || arrows.Exists(a => Touch(a, rect, m.Gap)) || CableRopeHits(rect)) continue;
+                    if (Open(rect)) return Move(p, rect);
+                }
+            return shelter;
+
+            bool Open(Rect rect)
+            {
+                if (BehindPawns(team, rect, m) || InFrontRow(rect, hp)) return false;
+                var box = new Box(null, Kind.Shelter, rect);
+                for (int i = 0; i < boxes.Count; i++)
+                    if (i != index && Touch(rect, boxes[i].Rect, m.Gap) && (boxes[i].Region == null || Exclusive(box, boxes[i], hq))) return false;
+                return true;
+            }
+
+            Vector2 Move(Vector2 p, Rect rect)
+            {
+                var box = new Box(null, Kind.Shelter, rect);
+                boxes[index] = box;
+                int f = fixedBoxes.FindIndex(b => b.Kind == Kind.Shelter);
+                if (f >= 0) fixedBoxes[f] = box;
+                return p;
+            }
+        }
+
+        /// <summary>Figürün yanındaki S-07 adaylarında figürden ek yatay uzaklıklar (önce bitişik; hepsi <see cref="Beside"/>'ın payında).</summary>
+        static readonly float[] BesideExtra = { 0, 11, 22 };
+
+        /// <summary>Kıyıdaki S-07'nin (<see cref="ShelterOutOfShadow"/>'un son çaresi) karargâhın karasındaki en küçük payı.</summary>
+        public const float ShelterCoastOwn = 0.5f;
 
         /// <summary>S-07 aday seçiminde iç sıranın bir adımının cezası (karargâhın ortasına yakın yer önce).</summary>
         const float ShelterRankCost = 1.5f;
@@ -785,8 +1406,9 @@ namespace Corrigible.Desk
 
         /// <summary>
         /// Bu lejant yerinde S-07'nin yeri. Önce karargâhın kendisi (ad, ✓✓✓, damga, ilk cephe bloğu, figür) S-07'siz, yalnız
-        /// öteki sabitlerle (lejant, örtücü, kablo raptiyesi) yerleşir; bu en iyi yerleşimdir. Onun kutularına ve sabitlere değmeyen,
-        /// cephe satırına yapışmayan, kurallara uyan (<see cref="Spot.Clear"/>) adaylardan cezası en küçük olan seçilir. Yoksa her
+        /// öteki sabitlerle (lejant, örtücü, kablo raptiyesi) yerleşir; bu en iyi yerleşimdir. Onun kutularına, sabitlere ve figürün K1'deki
+        /// piyon gölgesine (<see cref="PawnShadow"/>, Ek 4 · E4 1H düzeltmesi) değmeyen, cephe satırına yapışmayan, kurallara uyan
+        /// (<see cref="Spot.Clear"/>) adaylardan cezası en küçük olan seçilir. Yoksa her
         /// aday için karargâh S-07 ile yeniden yerleşir; puan: etiket seçeneği, cephe düzeni ve figür puanı + adayın cezası (+ cephe
         /// satırına yapışıksa <see cref="ShelterRowCost"/>); en küçüğü seçilir. <paramref name="strict"/> (birinci tur): ad kendi
         /// karasında, cephe bloğu kendi karasında ya da denizde, şerit konturu kesmiyor; karargâhın sıkı kademeleri sırayla denenir
@@ -814,8 +1436,12 @@ namespace Corrigible.Desk
                 if (free == null) continue;
                 var taken = new List<Box>();
                 foreach (var b in BoxesOf(free, m)) if (!NeverShown(b, hq)) taken.Add(b);
+                // Ek 4 · E4 1H düzeltmesi: figürün piyonlarının K1'deki gölgesi de dolu sayılır (ShadowHits); ikinci adımda ve sonraki
+                // yerleşimde S-07 sabitken karargâh önce figürü S-07'yi gölgede bırakmayan yerleşimle denenir (Place), yoksa o figür
+                // noktası cezalı (TeamSpots, PawnShadowCost). 1H düzeltmeleri 2: yalnız Run'ın ikinci koşusunda (pawnRule)
                 foreach (var s in open)
-                    if (s.Clear && !taken.Exists(b => Touch(b.Rect, s.Rect, m.Gap)) && !InFrontRow(s.Rect, free)) return s.Point;
+                    if (s.Clear && !taken.Exists(b => Touch(b.Rect, s.Rect, m.Gap) || pawnRule && ShadowHits(b, new Box(null, Kind.Shelter, s.Rect))) && !InFrontRow(s.Rect, free))
+                        return s.Point;
                 // Adaylar ceza sırasıyla denenir. Budama sezgiseldir: S-07'siz puan (freeQ) çoğu zaman alt sınırdır, ama S-07
                 // karargâha daha geç bir etiket seçeneği seçtirince cephe ve figür puanı düşebilir; budamasız arama aynı ölçüleri
                 // (Mono aynası 600 tohum) yaklaşık 1,6 kat sürede veriyor
@@ -838,6 +1464,18 @@ namespace Corrigible.Desk
             return open.Count > 0 ? open[0].Point : spots[0].Point;
         }
 
+        /// <summary>S-07'nin yatay payı: figürün yanındaki S-07 ile figür kutusu arasında <see cref="Metrics.Gap"/>'ten en çok bu kadar fazla boşluk.</summary>
+        const float BesideSlack = 24;
+
+        /// <summary>S-07 figürün yanında mı: aynı satırda (dikey örtüşme S-07'nin yarısından çok) ve aradaki yatay boşluk
+        /// 0 ile <see cref="Metrics.Gap"/> + <see cref="BesideSlack"/> arasında?</summary>
+        public static bool Beside(Rect team, Rect shelter, Metrics m)
+        {
+            float overlap = Mathf.Min(team.yMax, shelter.yMax) - Mathf.Max(team.yMin, shelter.yMin);
+            float gapX = Mathf.Max(shelter.xMin - team.xMax, team.xMin - shelter.xMax);
+            return overlap > shelter.height * 0.5f && gapX >= 0 && gapX <= m.Gap + BesideSlack;
+        }
+
         void SetFixed(Box shelter, Rect legend)
         {
             var m = Sizes;
@@ -855,51 +1493,129 @@ namespace Corrigible.Desk
 
         /// <summary>
         /// Lejantın aday köşeleri: altında kara payı <see cref="Metrics.LegendLand"/>'ı aşmayanlar önce (aralarında sahnedeki yer
-        /// önce), sonra kara payı en az olan (eşitlik payı 5 %: sahnedeki yer önce). Örtücünün altında kalanlar ve kablo
+        /// önce), sonra kara payı en az olan (eşitlik payı 5 %: sahnedeki yer önce). Köşeyi alttan ya da üstten kesen örtücü bandı
+        /// köşeyi dikeyde kaydırır (<see cref="ClearOfBands"/>). Örtücünün altında kalanlar ve kablo
         /// raptiyesine ya da çizgisine <see cref="Metrics.LegendCableGap"/>'ten yakın olanlar atlanır; S-07 adaylarının hepsine değen köşe de. Yerleşim ilkinde sığmazsa
         /// sıradakiyle yeniden dener.
+        /// Ek 4 · E4 1d: her köşenin kendi ölçeği var (<see cref="CornerScale"/>; harita pozunda arka köşe uzakta, sözcükler küçük
+        /// görünür): köşe kutusu taban boyun ölçek / taban katı; sahnedeki yer sol üst köşesinde, öbürleri kendi köşesinde büyür.
+        /// <paramref name="scales"/> dönen listeyle aynı sırada; beş köşe ve kullanılabilirlikleri <see cref="LegendCorners"/>'ta.
         /// </summary>
-        List<Rect> LegendSlots(List<Spot> shelters)
+        List<Rect> LegendSlots(List<Spot> shelters, out List<float> scales)
         {
             var m = Sizes;
             var home = m.Legend;
             var list = new List<Rect>();
-            if (home.width <= 0 || home.height <= 0) { list.Add(default); return list; }
-            if (!m.MoveLegend) { list.Add(home); return list; }
-            float w = home.width, h = home.height, W = (float)WorldMap.Width, H = (float)WorldMap.Height, e = m.Margin;
-            var slots = new[]
+            scales = new List<float>();
+            legendCorners.Clear();
+            float baseScale = m.LegendBaseScale > 0 ? m.LegendBaseScale : 1;
+            LegendScale = baseScale;
+            if (home.width <= 0 || home.height <= 0) { list.Add(default); scales.Add(baseScale); return list; }
+            if (!m.MoveLegend) { list.Add(home); scales.Add(baseScale); legendCorners.Add(new LegendCorner(home, baseScale, true)); return list; }
+            float W = (float)WorldMap.Width, H = (float)WorldMap.Height, e = m.Margin;
+            // Köşe kutusu ölçekle: 0 sahnedeki yer (sol üstü sabit), 1 sol ön, 2 sol arka, 3 sağ arka, 4 sağ ön
+            Rect Corner(int i, float s)
             {
-                home,
-                new Rect(e, H - e - h, w, h),
-                new Rect(e, e, w, h),
-                new Rect(W - e - w, e, w, h),
-                new Rect(W - e - w, H - e - h, w, h),
-            };
-            var scored = new List<(Rect r, int bucket, float land, int i)>();
-            for (int i = 0; i < slots.Length; i++)
-            {
-                var slot = slots[i];
-                // S-07 lejanttan sonra seçilir: köşe ancak bütün S-07 adaylarına değiyorsa elenir
-                if (shelters.TrueForAll(s => Touch(slot, s.Rect, m.Gap))) continue;
-                bool blocked = false;
-                // Örtücü lejantın onda birinden çoğunu kapatıyorsa (kalemin ucu sahnedeki yerde de lejantın köşesine değer)
-                foreach (var o in m.Occluders)
+                float w = home.width * s / baseScale, h = home.height * s / baseScale;
+                return i switch
                 {
-                    float ow = Mathf.Min(slot.xMax, o.xMax) - Mathf.Max(slot.xMin, o.xMin), oh = Mathf.Min(slot.yMax, o.yMax) - Mathf.Max(slot.yMin, o.yMin);
-                    if (ow > 0 && oh > 0 && ow * oh > 0.1f * slot.width * slot.height) { blocked = true; break; }
+                    0 => new Rect(home.x, home.y, w, h),
+                    1 => new Rect(e, H - e - h, w, h),
+                    2 => new Rect(e, e, w, h),
+                    3 => new Rect(W - e - w, e, w, h),
+                    _ => new Rect(W - e - w, H - e - h, w, h),
+                };
+            }
+            var scored = new List<(Rect r, float s, int bucket, float land, int i)>();
+            for (int i = 0; i < 5; i++)
+            {
+                // Köşeyi alttan ya da üstten kesen örtücü bandından (anahtar rayının ön bandı) dikeyde kaçar; sırası aynı kalır.
+                // Ölçek köşenin (kaçtıktan sonraki) üst kenarına bağlı, kutu ölçeğe: ölçek artarken birkaç adımda oturur
+                float s = baseScale;
+                var slot = ClearOfBands(Corner(i, s), m);
+                for (int k = 0; k < 6; k++)
+                {
+                    float next = CornerScale(slot.yMin);
+                    if (next <= s + 1e-4f) break;
+                    s = next;
+                    slot = ClearOfBands(Corner(i, s), m);
                 }
-                var wide = new Rect(slot.x - m.LegendCableGap, slot.y - m.LegendCableGap, slot.width + 2 * m.LegendCableGap, slot.height + 2 * m.LegendCableGap);
-                foreach (var (a, b) in cables) if (SegmentHits(a, b, wide)) { blocked = true; break; }
-                if (blocked) continue;
+                bool usable = Usable(slot, shelters);
+                legendCorners.Add(new LegendCorner(slot, s, usable));
+                if (!usable) continue;
                 float land = Land(slot);
-                scored.Add((slot, land <= m.LegendLand ? 0 : 1, land + (i == 0 ? 0 : 0.05f), i));
+                scored.Add((slot, s, land <= m.LegendLand ? 0 : 1, land + (i == 0 ? 0 : 0.05f), i));
             }
             scored.Sort((a, b) => a.bucket != b.bucket ? a.bucket.CompareTo(b.bucket)
                 : a.bucket == 0 ? a.i.CompareTo(b.i)
                 : a.land != b.land ? a.land.CompareTo(b.land) : a.i.CompareTo(b.i));
-            foreach (var x in scored) list.Add(x.r);
-            if (list.Count == 0) list.Add(home);
+            foreach (var x in scored) { list.Add(x.r); scales.Add(x.s); }
+            if (list.Count == 0) { list.Add(legendCorners[0].Rect); scales.Add(legendCorners[0].Scale); }
             return list;
+        }
+
+        /// <summary>
+        /// Ek 4 · E4 1d: üst kenarı <paramref name="top"/>'ta duran lejantın ölçeği: en küçük sözcüğü harita pozunda
+        /// <see cref="Metrics.LegendMinPx"/> ekran pikseli olsun (<c>taban × legendMinPx / (em × R(top + 12))</c>), taban ile
+        /// <see cref="Metrics.LegendMaxScale"/> arasında. Em ya da oran tablosu yoksa taban.
+        /// </summary>
+        float CornerScale(float top)
+        {
+            var m = Sizes;
+            float baseScale = m.LegendBaseScale > 0 ? m.LegendBaseScale : 1;
+            float ratio = m.PoseRatioAt(top + 12);
+            if (m.LegendWordEm <= 0 || ratio <= 0 || m.LegendMinPx <= 0) return baseScale;
+            float s = baseScale * m.LegendMinPx / (m.LegendWordEm * ratio);
+            return Mathf.Clamp(s, baseScale, Mathf.Max(baseScale, m.LegendMaxScale));
+        }
+
+        /// <summary>Lejant köşesi kullanılabilir mi (<see cref="LegendSlots"/>'un eleme kuralları)?</summary>
+        bool Usable(Rect slot, List<Spot> shelters)
+        {
+            var m = Sizes;
+            // S-07 lejanttan sonra seçilir: köşe ancak bütün S-07 adaylarına değiyorsa elenir
+            if (shelters.TrueForAll(s => Touch(slot, s.Rect, m.Gap))) return false;
+            // Örtücü lejantın onda birinden çoğunu kapatıyorsa (kalemin ucu sahnedeki yerde de lejantın köşesine değer)
+            foreach (var o in m.Occluders)
+            {
+                float ow = Mathf.Min(slot.xMax, o.xMax) - Mathf.Max(slot.xMin, o.xMin), oh = Mathf.Min(slot.yMax, o.yMax) - Mathf.Max(slot.yMin, o.yMin);
+                if (ow > 0 && oh > 0 && ow * oh > 0.1f * slot.width * slot.height) return false;
+            }
+            var wide = new Rect(slot.x - m.LegendCableGap, slot.y - m.LegendCableGap, slot.width + 2 * m.LegendCableGap, slot.height + 2 * m.LegendCableGap);
+            foreach (var (a, b) in cables) if (SegmentHits(a, b, wide)) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// Ek 4 · E3 düzen: köşeyi alttan ya da üstten kesen örtücü bandından köşe dikeyde kaçar (harita anahtar rayına yaklaşınca
+        /// harita pozunda rayın örttüğü ön bant, <c>space.mapGen.occluderRail</c>; lejant sahnedeki sağ alt yerinde, bandın üstünde
+        /// kalır). Örtücü köşenin yüksekliğinin en çok yarısını alttan (üstten) kesiyorsa köşe örtücünün üstüne (altına)
+        /// <see cref="Metrics.Gap"/> payıyla kayar; kayan köşe harita payının dışına taşar ya da başka bir örtücü onun onda birinden çoğunu
+        /// kapatırsa (<see cref="LegendSlots"/>'un kuralı: kalemin ucu sahnedeki yerin köşesine değer) köşe yerinde kalır ve onda bir kuralı
+        /// onu eler. Yanından ya da baştan sona kesen örtücü (daktilo) köşeyi kaydırmaz.
+        /// </summary>
+        static Rect ClearOfBands(Rect slot, Metrics m)
+        {
+            float H = (float)WorldMap.Height, e = m.Margin;
+            foreach (var o in m.Occluders)
+            {
+                float ow = Mathf.Min(slot.xMax, o.xMax) - Mathf.Max(slot.xMin, o.xMin), oh = Mathf.Min(slot.yMax, o.yMax) - Mathf.Max(slot.yMin, o.yMin);
+                if (ow <= 0 || oh <= 0 || oh > slot.height * 0.5f) continue;
+                Rect moved;
+                if (o.yMin > slot.yMin && o.yMax >= slot.yMax) moved = new Rect(slot.x, o.yMin - m.Gap - slot.height, slot.width, slot.height);
+                else if (o.yMax < slot.yMax && o.yMin <= slot.yMin) moved = new Rect(slot.x, o.yMax + m.Gap, slot.width, slot.height);
+                else continue;
+                if (moved.yMin < e || moved.yMax > H - e) continue;
+                bool hits = false;
+                foreach (var p in m.Occluders)
+                {
+                    if (p == o) continue;
+                    float pw = Mathf.Min(moved.xMax, p.xMax) - Mathf.Max(moved.xMin, p.xMin), ph = Mathf.Min(moved.yMax, p.yMax) - Mathf.Max(moved.yMin, p.yMin);
+                    if (pw > 0 && ph > 0 && pw * ph > 0.1f * moved.width * moved.height) { hits = true; break; }
+                }
+                if (!hits) return moved;
+            }
+            return slot;
         }
 
         float Land(Rect r)
@@ -924,6 +1640,9 @@ namespace Corrigible.Desk
         void Commit(Placement p)
         {
             placements[p.Id] = p;
+            // Ek 4 · E4 1H: damgaların satır puntosu, kutularla aynı hesap (BoxesOf)
+            p.CandidatePx = CandidatePxAt(p.Label, p.LabelBox, Sizes);
+            p.ReoccupiedPx = ReoccupiedPxAt(p.Label, p.LabelBox, p.StripSide, p.StripOffset, p.ReoccupiedOffset, Sizes);
             boxes.AddRange(BoxesOf(p, Sizes));
         }
 
@@ -935,7 +1654,7 @@ namespace Corrigible.Desk
         static readonly float[] Dxs = { 0, -16, 16, -32, 32 }, Dys = { -20, -6, -34, 8, -46 };
         static readonly float[] WideDxs = { 0, -16, 16, -32, 32, -48, 48, -64, 64, -80, 80 }, WideDys = { -20, -6, -34, 8, -46, 22, -60 };
 
-        List<LabelOption> LabelOptions(MapRegion r, bool wide = false)
+        List<LabelOption> LabelOptions(MapRegion r, bool wide = false, bool thin = true)
         {
             var m = Sizes;
             var list = new List<LabelOption>();
@@ -989,24 +1708,79 @@ namespace Corrigible.Desk
             indexed.Sort((a, b) => a.o.Score != b.o.Score ? a.o.Score.CompareTo(b.o.Score) : a.i.CompareTo(b.i));
             list.Clear();
             foreach (var x in indexed) list.Add(x.o);
-            return list;
+            return thin ? Thin(list) : list;
+        }
+
+        /// <summary>
+        /// Ek 4 · E4 1b (S62): seçenekleri seyreltir (<see cref="Metrics.ThinDx"/>, <see cref="Metrics.ThinDy"/>,
+        /// <see cref="Metrics.ThinPerCell"/>). Puan sırasıyla gezilir; aynı kova, punto kademesi ve satır düzeninde kabul edilmiş bir
+        /// seçeneğe iki eksende de eşikten yakın olan ve hücre kotası dolmuş olan atlanır. Izgara (eşik boyunda göz) ve 3 × 3 komşu
+        /// bakışıyla doğrusal. Sıra korunur: ilk seçenek aynı kalır. Kova 0 ve kova 1 birbirini bastırmaz.
+        /// </summary>
+        List<LabelOption> Thin(List<LabelOption> sorted)
+        {
+            var m = Sizes;
+            if (m.ThinPerCell <= 0 || m.ThinDx <= 0 || m.ThinDy <= 0 || sorted.Count == 0) return sorted;
+            var kept = new List<LabelOption>(sorted.Count / 3 + 1);
+            var grid = new Dictionary<(int bucket, int tier, bool single, int gx, int gy), List<Vector2>>();
+            var perCell = new Dictionary<(int bucket, int cell, int tier, bool single), int>();
+            foreach (var o in sorted)
+            {
+                bool single = o.MaxLine >= SingleLine;
+                var cellKey = (o.Bucket, o.Cell, o.Tier, single);
+                perCell.TryGetValue(cellKey, out int n);
+                if (n >= m.ThinPerCell) continue;
+                int gx = Mathf.FloorToInt(o.Point.x / m.ThinDx), gy = Mathf.FloorToInt(o.Point.y / m.ThinDy);
+                bool near = false;
+                for (int dy = -1; dy <= 1 && !near; dy++)
+                    for (int dx = -1; dx <= 1 && !near; dx++)
+                        if (grid.TryGetValue((o.Bucket, o.Tier, single, gx + dx, gy + dy), out var pts))
+                            foreach (var q in pts)
+                                if (Mathf.Abs(q.x - o.Point.x) < m.ThinDx && Mathf.Abs(q.y - o.Point.y) < m.ThinDy) { near = true; break; }
+                if (near) continue;
+                var key = (o.Bucket, o.Tier, single, gx, gy);
+                if (!grid.TryGetValue(key, out var list)) grid[key] = list = new List<Vector2>(2);
+                list.Add(o.Point);
+                perCell[cellKey] = n + 1;
+                kept.Add(o);
+            }
+            return kept;
+        }
+
+        /// <summary>
+        /// Ek 4 · E4 1b: bölgenin etiket seçenekleri yerleşimin sırasıyla (<paramref name="thin"/> false: seyreltmesiz). Testler ve tanı
+        /// için; yerleşimi değiştirmez.
+        /// </summary>
+        public List<OptionInfo> LabelOptionsOf(string id, bool wide = false, bool thin = true)
+        {
+            var r = Map.Region(id);
+            var result = new List<OptionInfo>();
+            if (r == null) return result;
+            foreach (var o in LabelOptions(r, wide, thin))
+                result.Add(new OptionInfo(o.Point, o.Tier, o.Bucket, o.Cell, o.MaxLine >= SingleLine, o.Score));
+            return result;
         }
 
         /// <summary>Kutunun kurala göre çakışma sayısı (harita dışı 1 sayılır); <paramref name="stopAt"/>'ta durur.</summary>
         int Conflicts(in Box b, List<Box> against, int stopAt)
         {
+            // Ek 4 · E4 1b: önce ucuz kutu denetimi (çoğu çift değmez), sonra kural; sonuç aynı
             int n = 0;
+            float gap = Sizes.Gap;
             foreach (var o in against)
-                if (Exclusive(b, o, hq) && Touch(b.Rect, o.Rect, Sizes.Gap) && ++n >= stopAt) return n;
+                if (Touch(b.Rect, o.Rect, gap) && Exclusive(b, o, hq) && ++n >= stopAt) return n;
             return n;
         }
 
-        int Conflicts(in Box b, List<Box> own, bool strict)
+        int Conflicts(in Box b, List<Box> own, bool strict) => Conflicts(b, boxes, own, strict);
+
+        /// <param name="placed">Yerleşmiş kutular ya da onların <paramref name="b"/>'ye değebilecek alt kümesi (Ek 4 · E4 1b, süre).</param>
+        int Conflicts(in Box b, List<Box> placed, List<Box> own, bool strict)
         {
             int stop = strict ? 1 : int.MaxValue;
             int n = Inside(b.Rect) ? 0 : 1;
             if (strict && n > 0) return n;
-            n += Conflicts(b, boxes, stop - n);
+            n += Conflicts(b, placed, stop - n);
             if (strict && n > 0) return n;
             return n + Conflicts(b, own, strict ? 1 : int.MaxValue);
         }
@@ -1020,15 +1794,52 @@ namespace Corrigible.Desk
         const int HqFull = 0, HqFigure = 1, HqFigureOnly = 2, HqLoose = 3;
 
         /// <param name="hqLevel">Karargâhın kademesi (yalnız birinci turda, <paramref name="ownLandFront"/> ile; bkz. <see cref="HqFull"/>).</param>
+        /// <remarks>Ek 4 · E4 1H düzeltmesi (doğrulayıcı bulgusu 1): S-07 sabitken karargâh önce figürü S-07'yi K1'de piyon gölgesinde
+        /// bırakmayan (<see cref="BehindPawns"/>) bir yerleşimle denenir (gerekirse sonraki etiket seçeneğiyle); hiçbiri yoksa eski kural.
+        /// 1H düzeltmeleri 2: yalnız <see cref="Run"/>'ın ikinci koşusunda (<see cref="pawnRule"/>).</remarks>
         Placement Place(MapRegion r, List<LabelOption> options, bool strict, bool inRegionOnly = false, bool ownLandFront = false, int hqLevel = HqLoose)
+        {
+            if (pawnRule && r.Id == hq && strict && Sizes.PawnTop > 0)
+            {
+                int f = fixedBoxes.FindIndex(b => b.Kind == Kind.Shelter && b.Rect.width > 0);
+                if (f >= 0)
+                {
+                    // Damga ve ekip adayları iki denemede aynı (yerleşmiş kutulara göre süzülür); gölgesiz ekip noktası hiç yoksa ilk
+                    // deneme sonuçsuz kalacağından atlanır (süre)
+                    var shelter = fixedBoxes[f].Rect;
+                    var stamps = StampSpots(r, strict);
+                    var teams = TeamSpots(r, strict, (ownLandFront ? hqLevel : HqLoose) <= HqFigureOnly);
+                    if (teams.Exists(s => !BehindPawns(s.Rect, shelter, Sizes)))
+                    {
+                        shadeShelter = shelter;
+                        avoidShade = true;
+                        try
+                        {
+                            var p = PlaceOnce(r, options, strict, inRegionOnly, ownLandFront, hqLevel, stamps, teams);
+                            if (p != null) return p;
+                        }
+                        finally { avoidShade = false; }
+                    }
+                    return PlaceOnce(r, options, strict, inRegionOnly, ownLandFront, hqLevel, stamps, teams);
+                }
+            }
+            return PlaceOnce(r, options, strict, inRegionOnly, ownLandFront, hqLevel);
+        }
+
+        /// <summary>Karargâhın figürü S-07'yi piyon gölgesinde bırakamaz mı (<see cref="Place"/>'in ilk denemesi)? S-07'nin kutusu.</summary>
+        bool avoidShade;
+        Rect shadeShelter;
+
+        Placement PlaceOnce(MapRegion r, List<LabelOption> options, bool strict, bool inRegionOnly, bool ownLandFront, int hqLevel,
+            List<Spot> stampsIn = null, List<Spot> teamsIn = null)
         {
             var m = Sizes;
             // Damga ve ekip adayları: yerleşmiş kutulara göre bir kez süzülür (etiket seçeneğinden bağımsız)
-            var stamps = StampSpots(r, strict);
+            var stamps = stampsIn ?? StampSpots(r, strict);
             // Karargâhın sıkı kademeleri (oyuncunun ilk ekranı): figürü içeride, bütün cephe bloğu kendi karasında
             int level = r.Id == hq && ownLandFront ? hqLevel : HqLoose;
             bool hqFigure = level <= HqFigureOnly, hqPin = level <= HqFigure, hqBlock = level <= HqFull;
-            var teams = TeamSpots(r, strict, hqFigure);
+            var teams = teamsIn ?? TeamSpots(r, strict, hqFigure);
             var own = new List<Box>(12);
             Placement best = null;
             int bestTotal = int.MaxValue;
@@ -1075,6 +1886,19 @@ namespace Corrigible.Desk
             return best;
         }
 
+        /// <summary>ChooseFront'un düzenleri ve süzdüğü yerleşmiş kutular (yeniden kullanılan listeler).</summary>
+        readonly List<FrontChoice> frontChoices = new List<FrontChoice>(64);
+        readonly List<Box> nearBoxes = new List<Box>(64);
+        readonly List<(Rect strip, Rect fields, Rect reocc)> frontRects = new List<(Rect, Rect, Rect)>(64);
+
+        /// <summary>Cephe bloğunun bir düzeni: şeridin yanı ve kayması, YENİDEN İŞGAL'in şeride göre yeri, maliyet.</summary>
+        readonly struct FrontChoice
+        {
+            public readonly LiberationRegionMarks.StripSide Side;
+            public readonly Vector2 Offset, Reocc;
+            public readonly float Cost;
+            public FrontChoice(LiberationRegionMarks.StripSide side, Vector2 offset, Vector2 reocc, float cost) { Side = side; Offset = offset; Reocc = reocc; Cost = cost; }
+        }
         /// <summary>Son katı yerleşimin puanı (etiket seçeneği + cephe düzeni + figür; küçük iyi): S-07 seçimi karşılaştırır.</summary>
         float lastQuality, lastFrontScore, lastTeamScore;
 
@@ -1108,6 +1932,12 @@ namespace Corrigible.Desk
             if (!rawTeams.TryGetValue(r.Id, out var raw)) rawTeams[r.Id] = raw = RawTeamSpots(r);
             var list = new List<Spot>(raw.Count);
             var none = new List<Box>(0);
+            // Ek 4 · E4 1H düzeltmesi (doğrulayıcı bulgusu 1; cevap 17): S-07 sabitken figürün S-07'yi piyon gölgesinde (K1) bırakan noktası
+            // cezalı; çakışma değil (karargâhın sıkı kademeleri bu yüzden düşmesin; Place önce gölgesiz yerleşimi dener). 1H düzeltmeleri 2:
+            // yalnız Run'ın ikinci koşusunda (pawnRule)
+            bool shelterFixed = false;
+            Rect shelter = default;
+            foreach (var f in fixedBoxes) if (f.Kind == Kind.Shelter) { shelter = f.Rect; shelterFixed = pawnRule && Sizes.PawnTop > 0; break; }
             foreach (var s in raw)
             {
                 if (hqFirst && (s.Own < Sizes.HqFigureOwn || s.Foreign > Sizes.HqFigureForeign)) continue;
@@ -1115,12 +1945,20 @@ namespace Corrigible.Desk
                 if (strict && c > 0) continue;
                 var spot = s;
                 spot.Score += c * 1000;
+                if (shelterFixed && BehindPawns(s.Rect, shelter, Sizes)) spot.Score += PawnShadowCost;
                 list.Add(spot);
             }
             return list;
         }
 
         readonly Dictionary<string, List<Spot>> rawTeams = new Dictionary<string, List<Spot>>();
+
+        /// <summary>
+        /// Ek 4 · E4 1H düzeltmesi: S-07'yi K1'de piyon gölgesinde bırakan ekip noktasının cezası (<see cref="TeamSpots"/>). Böyle bir nokta
+        /// yalnız <see cref="Place"/>'in ikinci denemesinde (gölgesiz yerleşim yokken) seçilir; ceza o yerleşimin puanına girer ve
+        /// <see cref="ChooseShelter"/> S-07 adaylarını karşılaştırırken figürü gölgede bırakan adayı geri iter. 1000'den küçük (çakışma sayılmaz).
+        /// </summary>
+        const float PawnShadowCost = 40;
 
         List<Spot> RawTeamSpots(MapRegion r)
         {
@@ -1230,37 +2068,81 @@ namespace Corrigible.Desk
         {
             var m = Sizes;
             float stripWidth = 3 * 44 + 10 + m.FrontPercent.x, half = p.LabelBox.y * 0.5f, w = p.LabelBox.x;
-            Vector2 below = ReoccupiedBelow, beside = ReoccupiedBeside(m);
+            Vector2 below = ReoccupiedBelowFor(m), beside = ReoccupiedBeside(m);
             // Blok yüksekliği şeridin üstünden: sahnedeki düzende YENİDEN İŞGAL'in altı, sıkı düzende saha işaretlerinin altı
             float tallBelow = below.y + m.Reoccupied.y * 0.5f, tallBeside = Mathf.Max(93, beside.y + m.Reoccupied.y * 0.5f);
             var R = LiberationRegionMarks.StripSide.Right;
             var L = LiberationRegionMarks.StripSide.Left;
-            var choices = new (LiberationRegionMarks.StripSide side, Vector2 offset, Vector2 reocc, float cost)[]
+            var choices = frontChoices;
+            choices.Clear();
+            void Add(LiberationRegionMarks.StripSide side, Vector2 offset, Vector2 reocc, float cost) => choices.Add(new FrontChoice(side, offset, reocc, cost));
+            Add(LiberationRegionMarks.StripSide.Below, Vector2.zero, below, 0);
+            Add(LiberationRegionMarks.StripSide.Below, Vector2.zero, beside, 0.5f);
+            Add(R, new Vector2(18, -half - 14), below, 1);
+            Add(R, new Vector2(18, -half - 14), beside, 1.2f);
+            Add(R, new Vector2(18, -half + 4), beside, 1.3f);
+            Add(L, new Vector2(-stripWidth - 18, -half - 14), below, 1.5f);
+            Add(L, new Vector2(-stripWidth - 18, -half - 14), beside, 1.7f);
+            // Adın üstünde (sağ yan + sola kaydırma: şerit adın sol kenarından başlar)
+            Add(R, new Vector2(-w, -half - 10 - tallBeside), beside, 2);
+            Add(R, new Vector2(-w, -half - 10 - tallBelow), below, 2.2f);
+            // Adın altında, sağa ya da sola kaydırılmış
+            Add(R, new Vector2(-w + 60, half + 10), beside, 2.5f);
+            Add(R, new Vector2(-w - 60, half + 10), beside, 2.6f);
+            // Ek 4 · E4 1e: YENİDEN İŞGAL 31,5 punto (kutu 302 × 64) sığsın diye ek düzenler (maliyetleri yukarıdakilerden büyük; kolay
+            // yerleşen bölgede ilk düzen aynı kalır): şerit adın solunda ad hizasında, adın altında daha uzağa kaydırılmış, adın üstünde
+            // kaydırılmış
+            Add(L, new Vector2(-stripWidth - 18, -half + 4), beside, 1.8f);
+            Add(R, new Vector2(-w + 60, half + 10), below, 2.7f);
+            Add(R, new Vector2(-w - 60, half + 10), below, 2.8f);
+            Add(R, new Vector2(-w - 120, half + 10), beside, 2.9f);
+            Add(R, new Vector2(-w - 120, half + 10), below, 3.0f);
+            Add(R, new Vector2(-w + 120, half + 10), beside, 3.1f);
+            Add(R, new Vector2(-w - 60, -half - 10 - tallBeside), beside, 3.2f);
+            Add(R, new Vector2(-w + 60, -half - 10 - tallBeside), beside, 3.3f);
+            Add(R, new Vector2(-w - 180, half + 10), beside, 3.4f);
+            Add(R, new Vector2(-w - 180, half + 10), below, 3.5f);
+            // ... ve her şerit yerinde damga şeridin solunda (saha işaretleriyle aynı satır) ya da şeridin üstünde
+            var left = new Vector2(-6 - m.Gap - 0.5f - m.Reoccupied.x * 0.5f, beside.y);
+            var above = new Vector2(150, -m.Gap - 0.5f - m.Reoccupied.y * 0.5f);
+            for (int q = 0, n0 = choices.Count; q < n0; q++)
             {
-                (LiberationRegionMarks.StripSide.Below, Vector2.zero, below, 0),
-                (LiberationRegionMarks.StripSide.Below, Vector2.zero, beside, 0.5f),
-                (R, new Vector2(18, -half - 14), below, 1),
-                (R, new Vector2(18, -half - 14), beside, 1.2f),
-                (R, new Vector2(18, -half + 4), beside, 1.3f),
-                (L, new Vector2(-stripWidth - 18, -half - 14), below, 1.5f),
-                (L, new Vector2(-stripWidth - 18, -half - 14), beside, 1.7f),
-                // Adın üstünde (sağ yan + sola kaydırma: şerit adın sol kenarından başlar)
-                (R, new Vector2(-w, -half - 10 - tallBeside), beside, 2),
-                (R, new Vector2(-w, -half - 10 - tallBelow), below, 2.2f),
-                // Adın altında, sağa ya da sola kaydırılmış
-                (R, new Vector2(-w + 60, half + 10), beside, 2.5f),
-                (R, new Vector2(-w - 60, half + 10), beside, 2.6f),
-            };
+                var c0 = choices[q];
+                Add(c0.Side, c0.Offset, left, c0.Cost + 1.5f);
+                Add(c0.Side, c0.Offset, above, c0.Cost + 1.6f);
+            }
             var parts = new Box[3];
             int bestC = int.MaxValue;
             float bestScore = float.MaxValue;
             int bestIndex = -1;
             bool bestPinRight = false;
-            for (int i = 0; i < choices.Length; i++)
+            // Ek 4 · E4 1b (süre): bütün düzenlerin kutularını kapsayan dikdörtgene değen yerleşmiş kutular bir kez süzülür; her düzen
+            // yalnız onlarla denetlenir (sonuç aynı)
+            // Ek 4 · E4 1 düzeltmesi (süre): düzenlerin kutuları bir kez hesaplanır, aşağıdaki döngü onları kullanır (raptiye kutusu
+            // yana bağlı, şerit, saha işaretleri ve YENİDEN İŞGAL değil; sonuç aynı)
+            var span = new Rect(p.Label, Vector2.zero);
+            frontRects.Clear();
+            foreach (var ch in choices)
+            {
+                FrontRects(p.Label, p.LabelBox, ch.Side, ch.Offset, ch.Reocc, ch.Side == LiberationRegionMarks.StripSide.Left, m, out var s0, out var f0, out var r0, out _);
+                frontRects.Add((s0, f0, r0));
+                span = Union(span, Union(s0, Union(f0, r0)));
+            }
+            nearBoxes.Clear();
+            foreach (var o in boxes) if (Touch(span, o.Rect, m.Gap)) nearBoxes.Add(o);
+            var pinRects = new[] { PinRect(p.Label, p.LabelBox, false, m), PinRect(p.Label, p.LabelBox, true, m) };
+            var pinConflicts = new[] { -1, -1 };
+            var pinInside = new bool[2];
+            for (int i = 0; i < choices.Count; i++)
             {
                 var ch = choices[i];
-                bool defaultRight = ch.side == LiberationRegionMarks.StripSide.Left;
-                FrontRects(p.Label, p.LabelBox, ch.side, ch.offset, ch.reocc, defaultRight, m, out var strip, out var fields, out var reocc, out _);
+                // Ek 4 · E4 1b (süre): puan düzenin maliyetinden küçük olamaz; çakışmasız bir düzen bulunduysa maliyeti onun puanını
+                // aşan düzen kazanamaz (sonuç aynı)
+                if (bestC == 0 && ch.Cost >= bestScore) continue;
+                bool defaultRight = ch.Side == LiberationRegionMarks.StripSide.Left;
+                var (strip, fields, reocc) = frontRects[i];
+                // Okunurluk tabanı: YENİDEN İŞGAL kâğıdın arka kenarında harita pozunda tabanın altına düşmesin
+                if (m.ReoccupiedPx > 0 && m.ReoccupiedPx * m.PoseRatioAt(reocc.center.y) < m.ReoccupiedMinPx) continue;
                 parts[0] = new Box(r.Id, Kind.FrontStrip, strip);
                 parts[1] = new Box(r.Id, Kind.FrontFields, fields);
                 parts[2] = new Box(r.Id, Kind.FrontReoccupied, reocc);
@@ -1269,7 +2151,7 @@ namespace Corrigible.Desk
                 int c = 0;
                 foreach (var b in parts)
                 {
-                    c += Conflicts(b, own, strict);
+                    c += Conflicts(b, nearBoxes, own, strict);
                     if (strict && c > 0) break;
                 }
                 if (strict && c > 0) continue;
@@ -1278,25 +2160,34 @@ namespace Corrigible.Desk
                 var cs = Coverage(strip, r.Id);
                 var cf = Coverage(fields, r.Id);
                 var cr = Coverage(reocc, r.Id);
-                if (ownLand && (cs.foreign > 0.1f || cf.foreign > 0.1f || Straddles(strip, r.Id))) continue;
+                // Straddles(x) = Coverage(x).own 0,06 ile 0,94 arasında: üç kutunun payı yukarıda (Ek 4 · E4 1 düzeltmesi, süre; sonuç aynı)
+                bool sStrip = cs.own > 0.06f && cs.own < 0.94f, sFields = cf.own > 0.06f && cf.own < 0.94f, sReocc = cr.own > 0.06f && cr.own < 0.94f;
+                if (ownLand && (cs.foreign > 0.1f || cf.foreign > 0.1f || sStrip)) continue;
                 // Şerit ve saha işaretleri kablo ipine değmesin
                 bool onCable = CableRopeHits(strip) || CableRopeHits(fields);
                 // Karargâh (oyuncunun ilk ekranı) sıkı kademede: bütün blok kendi karasında (şerit ve saha işaretleri kıyıyı ve
                 // konturu kesmez, denizde de durmaz), kablo ipine değmiyor
                 if (hqFirst && (cs.own < HqStripOwn || cf.own < HqFieldsOwn || onCable)) continue;
-                float score = ch.cost + (cs.foreign + cf.foreign) * 30 + cr.foreign * 10
-                    + (Straddles(strip, r.Id) ? 6 : 0) + (Straddles(fields, r.Id) ? 4 : 0) + (Straddles(reocc, r.Id) ? 2 : 0)
+                float score = ch.Cost + (cs.foreign + cf.foreign) * 30 + cr.foreign * 10
+                    + (sStrip ? 6 : 0) + (sFields ? 4 : 0) + (sReocc ? 2 : 0)
                     + (2 - cs.own - cf.own) * 1.5f + (onCable ? 2 : 0);
                 // Raptiye (kırmızı ipin bölge ucu) kendi karasında: şeride göre yanı (şerit soldaysa sağda) önce; orada karada
                 // değilse ya da sığmıyorsa öbür yanı
                 for (int k = 0; k < 2; k++)
                 {
                     bool right = k == 0 ? defaultRight : !defaultRight;
-                    var pin = PinRect(p.Label, p.LabelBox, right, m);
+                    int side = right ? 1 : 0;
+                    var pin = pinRects[side];
                     if (Touch(pin, strip, m.Gap) || Touch(pin, fields, m.Gap) || Touch(pin, reocc, m.Gap)) continue;
-                    int pc = Conflicts(new Box(r.Id, Kind.FrontPin, pin), own, strict);
+                    // Ek 4 · E4 1b (süre): raptiyenin çakışması ve konturun içinde olup olmadığı düzene değil yalnız yana bağlı: yan başına bir kez
+                    if (pinConflicts[side] < 0)
+                    {
+                        pinConflicts[side] = Conflicts(new Box(r.Id, Kind.FrontPin, pin), own, strict);
+                        pinInside[side] = PinInside(pin.center, r.Id);
+                    }
+                    int pc = pinConflicts[side];
                     if (strict && pc > 0) continue;
-                    bool pinIn = PinInside(pin.center, r.Id);
+                    bool pinIn = pinInside[side];
                     if (hqPinRule && !pinIn) continue;
                     float total2 = score + (pinIn ? 0 : 1) + (k == 1 ? 0.3f : 0);
                     if (c + pc < bestC || c + pc == bestC && total2 < bestScore) { bestC = c + pc; bestScore = total2; bestIndex = i; bestPinRight = right; }
@@ -1305,9 +2196,9 @@ namespace Corrigible.Desk
             }
             if (bestIndex < 0) return false;
             lastFrontScore = bestScore;
-            p.StripSide = choices[bestIndex].side;
-            p.StripOffset = choices[bestIndex].offset;
-            p.ReoccupiedOffset = choices[bestIndex].reocc;
+            p.StripSide = choices[bestIndex].Side;
+            p.StripOffset = choices[bestIndex].Offset;
+            p.ReoccupiedOffset = choices[bestIndex].Reocc;
             p.PinRight = bestPinRight;
             total += bestC;
             FrontRects(p.Label, p.LabelBox, p.StripSide, p.StripOffset, p.ReoccupiedOffset, p.PinRight, m, out var s1, out var f1, out var r1, out var p1);
@@ -1329,6 +2220,8 @@ namespace Corrigible.Desk
             {
                 int c = Conflicts(new Box(r.Id, Kind.Team, s.Rect), own, strict ? 1 : int.MaxValue);
                 if (strict && c > 0) continue;
+                // Ek 4 · E4 1H düzeltmesi: Place'in ilk denemesinde S-07'yi piyon gölgesinde bırakan nokta yok sayılır
+                if (avoidShade && BehindPawns(s.Rect, shadeShelter, Sizes)) continue;
                 // Adın üstü cezalı (karargâhta değil: altını cephe bloğu doldurunca figür adın üstünde de içeride durabilir)
                 float score = s.Score + Vector2.Distance(s.Point, ideal) / 40 + (!hqFirst && s.Point.y < p.Label.y ? 2 : 0);
                 if (c < bestC || c == bestC && score < bestScore) { bestC = c; bestScore = score; best = s; }

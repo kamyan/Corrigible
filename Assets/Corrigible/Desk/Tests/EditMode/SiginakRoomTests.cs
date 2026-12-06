@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Corrigible.Desk.Bridge;
@@ -33,7 +34,10 @@ namespace Corrigible.Desk.Tests
                              "Poses/K6", "Desk/Paper tray/Slip over", "Desk/Paper tray/Slip target light", "Desk/Paper tray/Filed slip" })
                     Assert.IsNotNull(room.transform.Find(path), path);
                 var mount = room.transform.Find("Desk/MapMount");
-                Assert.Less(Vector3.Distance(new Vector3(0, 0.7612f, 1.3175f), mount.position), 1e-4f);
+                // Ek 4 · E3 düzen (geliştiricinin 3 Aralık talimatı): harita anahtar rayına yaklaştı; kök layout3d.mapMount.pos'ta
+                // (E3 adım 4'e dek (0; 0,7612; 1,3175) sabitiydi)
+                var mountPos = (Newtonsoft.Json.Linq.JArray)Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(SiginakThemeSetup.TokensPath))["layout3d"]["mapMount"]["pos"];
+                Assert.Less(Vector3.Distance(new Vector3((float)mountPos[0], (float)mountPos[1], (float)mountPos[2]), mount.position), 1e-4f, "harita kökü layout3d.mapMount.pos");
 
                 // Eski komuta odası, eski HUD / alt çubuk, eski hikâye kâğıdı ve eski görev fişi yok
                 var commandPost = roots.Single(g => g.name == "CommandPost3D").transform;
@@ -75,9 +79,9 @@ namespace Corrigible.Desk.Tests
                 foreach (var collider in room.GetComponentsInChildren<Collider>(true))
                 {
                     if (collider.GetComponent<DeskTarget>() != null) continue;
-                    // Model entegrasyonu: kullanıcının sahnede KAPALI park ettiği üçüncü taraf alternatif (Pekdata monitörünün cam
-                    // kırıkları; Rigidbody + MeshCollider). Kapalı hiyerarşide ışın almaz; mesh'i Assets/Corrigible dışından gelir.
-                    if (IsParkedThirdPartyCollider(collider)) continue;
+                    // Ek 4 · E3 1a (Ek4-S33/S40): kullanıcının CRT'ye park ettiği üçüncü taraf monitör (Pekdata CRTMonitor; cam kırıklarının
+                    // Rigidbody + MeshCollider'ı) sahneden silindi. Paket 0387ee79'da silinince mesh'leri kopmuştu ve buradaki istisna
+                    // (IsParkedThirdPartyCollider: kapalı, mesh'i Assets/Corrigible dışından) onları tanımıyordu; başka park edilmiş model yok.
                     // Revizyon 3 kartlı pano: konu satırları, deste tepsisi, pano yüzü, dosya ve KAYIPLAR sayfaları panonun girdi
                     // alanlarıdır. Ya bir pano bileşeni çarpıştırıcıyı serileştirilmiş alanında tutar ya da tık hiyerarşi boyunca
                     // bir atadaki pano işleyicisine çıkar (işleyicisiz sayfa yüzeyi → PersonFolderView, pano yüzü → BoardDragController).
@@ -139,14 +143,6 @@ namespace Corrigible.Desk.Tests
             finally { EditorSceneManager.CloseScene(scene, true); }
         }
 
-        /// <summary>Kapalı hiyerarşide duran ve mesh'i <c>Assets/Corrigible</c> dışından gelen MeshCollider (park edilmiş alternatif model).</summary>
-        static bool IsParkedThirdPartyCollider(Collider collider)
-        {
-            if (collider.gameObject.activeInHierarchy || !(collider is MeshCollider mesh) || mesh.sharedMesh == null) return false;
-            string path = AssetDatabase.GetAssetPath(mesh.sharedMesh);
-            return !string.IsNullOrEmpty(path) && !path.StartsWith("Assets/Corrigible/");
-        }
-
         static readonly System.Type[] BoardInputTypes =
         {
             typeof(BoardDragController), typeof(BoardView3D), typeof(PersonFolderView), typeof(LostEnvelopeView),
@@ -195,11 +191,32 @@ namespace Corrigible.Desk.Tests
             {
                 var room = scene.GetRootGameObjects().Single(g => g.name == "SiginakRoom");
                 int checkedTargets = 0;
+                var named = new List<string>();
                 foreach (var target in room.GetComponentsInChildren<DeskTarget>(true))
                 {
                     var box = target.GetComponent<BoxCollider>();
-                    var meshes = target.GetComponentsInChildren<MeshFilter>(true)
-                        .Where(f => f.sharedMesh != null && f.GetComponent<TMP_Text>() == null).ToList();
+                    // Ek 4 · E4 2b: K9 dolabının eski düzeni (Rev3 modeli, Cab* örnekleri) GameObject düzeyinde kapalı; görünen düğmeler GLB
+                    // düğümleri. Dolabın hedeflerinde, hedefle arasında kapalı bir ata olan model ölçüye girmez (hedefin kendisi ve üstü, ör.
+                    // kapalı Interior, sayılmaz). Öbür hedefler eskisi gibi kapalı modelleriyle ölçülür
+                    var cabinet = target.GetComponentInParent<SettingsCabinet>(true);
+                    var all = target.GetComponentsInChildren<MeshFilter>(true).Where(f => f.sharedMesh != null && f.GetComponent<TMP_Text>() == null).ToList();
+                    var meshes = cabinet == null ? all : all.Where(f => LiveUnder(f.transform, target.transform)).ToList();
+                    // Süzgeç bir dolap hedefinin bütün modelini düşürdüyse (görünen parçaları hedefin altında değil) hedef sessizce atlanmaz:
+                    // adlı listedeki görünen modeliyle (düğme kopyası + GLB levhası) ölçülür; listede yoksa test kırılır
+                    if (cabinet != null && all.Count > 0 && meshes.Count == 0)
+                    {
+                        Assert.IsTrue(CabinetVisibleModels.TryGetValue(target.name, out var paths),
+                            target.name + ": kapalı eski düzen bütün modelini düşürdü; görünen modeli CabinetVisibleModels'ta yok");
+                        meshes = paths.SelectMany(p =>
+                        {
+                            var model = cabinet.transform.Find(p);
+                            Assert.IsNotNull(model, target.name + " → " + p);
+                            return model.GetComponentsInChildren<MeshFilter>(true)
+                                .Where(f => f.sharedMesh != null && f.GetComponent<TMP_Text>() == null && LiveUnder(f.transform, model.parent));
+                        }).ToList();
+                        Assert.IsNotEmpty(meshes, target.name + ": görünen modelinde açık mesh yok");
+                        named.Add(target.name);
+                    }
                     if (box == null || meshes.Count == 0) continue;
                     var min = Vector3.positiveInfinity; var max = Vector3.negativeInfinity;
                     foreach (var f in meshes)
@@ -218,11 +235,29 @@ namespace Corrigible.Desk.Tests
                     checkedTargets++;
                 }
                 Assert.Greater(checkedTargets, 8);
+                CollectionAssert.AreEquivalent(CabinetVisibleModels.Keys, named, "adlı görünen modelle ölçülen dolap hedefleri (2: SES ve DİL)");
             }
             finally { EditorSceneManager.CloseScene(scene, true); }
         }
 
-        /// <summary>Odadaki her yazı: çevrilebilir sabit metinse kaynak = yazı; fontun statik atlası her glifi içerir (TR + EN).</summary>
+        /// <summary>
+        /// Ek 4 · E4 2b (doğrulayıcı düzeltmesi): görünen parçaları hedefin altında olmayan dolap hedefleri. SES ve DİL'in hedef kutusu levhanın
+        /// eninde (104 / 143 mm); görünen model düğme kopyası (<c>Interior/… düğmesi</c>) ile GLB levhası (düğüm 98 / 105). Yollar dolap kökünden.
+        /// </summary>
+        static readonly Dictionary<string, string[]> CabinetVisibleModels = new Dictionary<string, string[]>
+        {
+            ["Sound switch"] = new[] { "Interior/SES düğmesi", "Rev6_K9_kok/GLB_kok/k9_dolap_govde/Node-98" },
+            ["Language selector"] = new[] { "Interior/DİL düğmesi", "Rev6_K9_kok/GLB_kok/k9_dolap_govde/Node-105" },
+        };
+
+        static bool LiveUnder(Transform t, Transform target)
+        {
+            for (; t != null && t != target; t = t.parent)
+                if (!t.gameObject.activeSelf) return false;
+            return true;
+        }
+
+        /// <summary>Odadaki her yazı: çevrilebilir sabit metinse kaynak = yazı (bağlamlı kaynakta "@@"dan önceki metin); fontun statik atlası her glifi içerir (TR + EN).</summary>
         [Test]
         public void RoomTexts_AreLocalizableAndCovered()
         {
@@ -239,7 +274,8 @@ namespace Corrigible.Desk.Tests
                     Assert.AreEqual("", SiginakFontPreview.MissingStatic(t.font, t.text), t.name + " eksik glif (TR)");
                     var loc = t.GetComponent<DeskLocText>();
                     if (loc == null) continue;
-                    Assert.AreEqual(t.text, loc.Source, t.name);
+                    // Bağlamlı kaynak ("metin@@bağlam", Ek 4 · E3 10e): yazı bağlamsız Türkçe metin, tablo anahtarı kaynağın kendisi
+                    Assert.AreEqual(t.text, loc.SourceText, t.name);
                     Assert.IsTrue(english.TryGetValue(loc.Source, out var en) && !string.IsNullOrEmpty(en), "çevirisi yok: " + loc.Source);
                     Assert.AreEqual("", SiginakFontPreview.MissingStatic(t.font, en), t.name + " eksik glif (EN)");
                 }

@@ -93,8 +93,8 @@ oda zinciri yardımcılarına geçti: Core'da `FacilityKit.ResolveRaid`/`WinRaid
 | `Desk/Tests/EditMode/Rev3AdmissionPaperTests`, `Rev3AdmissionFlowTests`, `Rev3AdmissionSceneTests` | kâğıt prefab kuralları (aday kartı, grup fişi; ışıksız mürekkep, FileTag sığması, kâğıt malzemeleri; buğu dokusu aşama 7'de söküldü); akış (her damga tam bir komut, kilitte komut yok, vuruş grup başına bir kez, geri zinciri, KABUL'de kapı, işaret yan dosyaya yazılmaz, teleks, ad araması yok); sahnede istasyon bağları, model yerleri (damgalar orta yuvalarda), emekli nesnelerin ve eksik script'in yokluğu, çarpıştırıcılar ve gerçek ışınlar, K8A/K8R pozları, plakalar TR/EN |
 | `Desk/Tests/EditMode/SadeRaid*Tests`, `LootRaidPresentationTests` | baskın HUD komutları, kamera izdüşümü, Baskin sahnesi bağlantıları |
 | `Desk/Tests/EditMode/DeskAssetTests`, `CommandPostProjectionTests` | sprite/font/tema varlıkları, dünya-ekran izdüşümü |
-| `Desk/Tests/EditMode/Rev3RoomTests` | Revizyon 3 odası: sayaç tamburu rakam başına 36°, tebeşir çetelesinin hücreleri, teleks kâğıdının dört yuvası, telsiz defterinin sayfası, poz ışığı tarifi (her pozda en çok 4 gölgeli ışık, K1'de 3, K4'te yalnız pano lambası), gölgeli her ışık Spot (DeskGame ve Giris, kapalılar dahil), üç ana ışık 2048 ve sahnedeki bağlamalar |
-| `Desk/Tests/EditMode/Rev3ModelTests` | Revizyon 3 model hattı: 198 manifestin prefab'ı, üçgen sayısı ve bütçe, sıfır pozda kutu (OBJ köşeleriyle ≤ 0,1 mm, manifestin ≤ 1 mm içinde), parça hiyerarşisi ve pivotlar, yazı yuvalarının yeri ve normali, çapa ve ışık sayıları, parçaların aralığında kendi ekseninde dönmesi/kayması, swap malzemeleri, `_AxisTest` eksenleri, büyük harf yüksekliği ve şablon fontu, malzeme kitaplığının değerleri, onarılan devir fişi |
+| `Desk/Tests/EditMode/Rev3RoomTests` | Revizyon 3 odası: sayaç tamburu rakam başına 36°, tebeşir çetelesinin hücreleri, teleks kâğıdının dört yuvası, telsiz defterinin sayfası, poz ışığı tarifi (her pozda en çok 4 gölgeli ışık; K1'de `lightsRecipe.K1`'in sayısı, Ek 4 · E2'den beri 2: pano lambası K1'de kapalı; K4'te yalnız pano lambası), gölgeli her ışık Spot (DeskGame ve Giris, kapalılar dahil), üç ana ışık 2048 ve sahnedeki bağlamalar |
+| `Desk/Tests/EditMode/Rev3ModelTests` | Revizyon 3 model hattı: 198 manifestin prefab'ı, üçgen sayısı ve bütçe, sıfır pozda kutu (OBJ köşeleriyle ≤ 0,1 mm, manifestin ≤ 1 mm içinde), parça hiyerarşisi ve pivotlar, yazı yuvalarının yeri ve normali, çapa ve ışık sayıları, parçaların aralığında kendi ekseninde dönmesi/kayması, swap malzemeleri, `_AxisTest` eksenleri, büyük harf yüksekliği ve şablon fontu, malzeme kitaplığının değerleri, onarılan devir fişi. Ek 4 · E1: Giris'in vardiya kartı (`ShiftCard`) manifest eşitliğinden çıkar, puantaj saatinin (`PunchClock`) silinen iki yuvası (VARDİYA, KYGA) süzülür; yeni yapıyı `Ek4MenuModels_KeepTheirE1Structure` kilitler (yüz dörtgeni, Tilt pivotu, iki yuva, çapasız) |
 | `Desk/Tests/EditMode/PlanningTutorialFlowTests` | İlk vardiyada gerçek eylem sırası, bilgi onayı, fişin basılması ile dosyalanmasının ayrımı, doğrudan atama/erken baskın/kayıp, bloke durum ve geçerli devam adımı; aşama 8: dosyalanmış vardiyada hedefe atlama, olay/grup konularının geliş sırasına göre seçilmesi, tezgâhtan ya da tutanaktan geri dönüş, süresi dolan grup ve bekleme sınırı, konu içinde devam, canlı yer tutucular (hedef satırı), eski kabul sözcüklerinin yokluğu |
 | `Desk/Tests/PlayMode/PlanningTutorialPlayTests` | Rehber açık gerçek DeskGame: gerçek kart sürüklemesiyle ilerleme, kendi komut/RNG'sini yazmaması, aynı kayıttan rehbere devam ve kapatma, eski kayda dayatılmama, açılışta ilerlemenin korunması, TR/EN okunurluk ve Esc geri zinciri; aşama 8: gerçek akışta hedef satırı, ilk olay tutanağı (EVRAK'a gerçek ışınla tık, satır, KARAR) ve ilk aday grubu (KAPI, tezgâh, GERİ ÇEVİR damgası fişe), rehber sürerken son şalterin "mühürlü · rehber" olması ve bitince kalkması; 26 adımın canlı metninin TR/EN notun kâğıdına ve ekrana sığması |
 | `Desk/Tests/EditMode/Rev3Stage9RaidTests` | 13 model kiti ve 0,29 m giriş kapıları, 16 tek renderer'lı/gölgesiz kanal maskesi, piyon menteşeleri, kaynak kolu, antet/istatistik/kalıcı kayıp bağları; sağlık şeridi → bayrak/durum geçişinde taşma yok |
@@ -102,8 +102,12 @@ oda zinciri yardımcılarına geçti: Core'da `FacilityKit.ResolveRaid`/`WinRaid
 | `Desk/Tests/EditMode/EnglishCardBuildersTests` | Kartlı harekât gerçek çeviri tablosuyla EN (V.001/005/009/031): Bridge kurucularının her dizgesi yansımayla toplanır; Türkçe harf, harfsiz Türkçe sözcük (KABUL, SEVK), çevrilmemiş kaynak yok, `Loc.Missing` hiç tetiklenmez |
 | `Desk/Tests/PlayMode/PersonCardDragPlayTests` | (PlayMode, 2) gerçek DeskGame K4: deste kartını boş cebe sürükleme atar, dolu ceplerde takas; `BoardDragController` → `BoardDropRules` → `ExecuteBoardCommand`, tek `board_assign` |
 | `Tests/EditMode/SoundBankTests` | bölge yatakları, olay sesleri ve `EventFx` eşlemesi, saha ipuçlarının telsiz bandı, her `Cue`'nun duyulur klibi (`EveryCue_HasAnAudibleClip`) |
-| `Desk/Tests/EditMode/Rev3Stage8EntranceTests` | R1–R4: dolap pivotları/plakaları, 80 ayrı delik çapası, yeni kart alanları ve baskı UV'leri |
-| `Desk/Tests/PlayMode/EntrancePlayTests`, `CabinetRoomPlayTests` | Kartın gerçek vardiyası/TR–EN, 80 delik sınırı, onay zaman aşımı, sessizde değer korunması, gerçek ışınla sürgü, kayıt/devam ve yeni girişin sahne yükleme/siyah sırası; açık belgenin menü kolunu kilitlemesi, boş masada kapağın açılması |
+| `Desk/Tests/EditMode/Rev3Stage8EntranceTests` | R1–R4: dolap pivotları/plakaları, yeni kart alanları ve baskı UV'leri. Ek 4 · E1: GLB setinin eski modellerin yerini alması (`Menu_Ek4GlbSet_ReplacesOldModels`), saatin pencereleri ve damga satırları (`Clock_Ek4_WindowsAndStampRows`; eski 80 delik testi kalktı), İPTAL fişinin dünya ölçüsü, dolabın Giris dalında +118° ve yeni etiketler |
+| `Desk/Tests/PlayMode/EntrancePlayTests`, `CabinetRoomPlayTests` | Kartın gerçek vardiyası/TR–EN, son sekiz damga satırı, onay zaman aşımı, sessizde değer korunması, gerçek ışınla sürgü, kayıt/devam ve yeni girişin sahne yükleme/siyah sırası; açık belgenin menü kolunu kilitlemesi, boş masada kapağın açılması. Ek 4 · E1: M3'ün iki varyantı (M0'dan basışta kamera kalır, M2'den basışta M0'a döner), 0,6 s anı ve geçişteki örtü, Rev6Son'un M0 → M2 → M0 geçişi, Rev6Menu etiketinin kutusu, yazıları ve üçgeni |
+| `Desk/Tests/EditMode/Rev6Ek4BaseTests`, `Rev6Ek4MenuTests` | Ek 4. Temel (E0): Rev6Son poz değerleri ve shader'ın paketle aynı hesabı, her renderer'da `Rev6SonFeature`, çerez ve gökyüzü içe aktarımı, envK, ortam sondası, kare zincirinin Rev3 yalıtımı ve kart tablosu, kare çekicinin ekranla aynı birleştirmesi (`Capture_CompositesAndRendersLikeTheScreen`). Menü (E1): GLB malzemeleri ve varyantları (glTF shader'ı yok), dokuların içe aktarma ayarı, yazılar (ışıklı, lossy 1, Baseline, otomatik boyutsuz; envK ve düzgünlük = token; M1 etiketleri ≥ 16 px), `LocVariant`, kartların yerleşimi, ışıklar = token, R90 gökyüzü ve pişirilmiş ortam, hacim, renderer ve MSAA, kameralar, Rev6Son sürücüsü, Rev6Menu etiketi, M3 örtüsü ve hayalet |
+| `Desk/Tests/PlayMode/EntranceRaycastTests` | Ek 4 · E1: menünün M0, M2, MS ve M1 pozlarında her hedefin (dört levha, saat, kart, deste, kapalı dolap, ÇIKIŞ; M1'de kapak, dört sürgü, SES, DİL) çarpıştırıcı merkezinin ekran noktasından atılan ışın (`Physics.Raycast` ve `EventSystem.RaycastAll`'ın ilk sonucu) o hedefe çarpar; ekranda merkezi görünen öbür etkin hedefler de (M1'de yalnız dolabınkiler). Öbür PlayMode testleri tıkı doğrudan çağırdığı için kapanan eski gövdelerin ya da yeni GLB'lerin bir hedefi örtmesini yakalamaz |
+| `Desk/Tests/EditMode/Rev6Ek4RoomLayoutTests`, `Rev6Ek4RoomTests`, `FreedRegionsBoardTests` | Ek 4 · E2 (oda, K1). Yerleşim bekçisi `Scene_Section51_RootPosesMatchTokens` (§5.1'in 21 kök pozu = `layout3d.*` tokenu, ±1 mm, ±0,1°), görünmemesi gerekenler (`K1Hidden_NotDrawnInK1`), K4 frustumunda yalnız pano (`K4Frustum_NothingButTheBoard`), duvar süsleri ve yıpranma eşyaları K1 dışında ve çakışmasız, oda malzemeleri = token ve kaynakları dokunulmamış, adım adım sahne = token (`Scene_Step2A_*` … `Scene_Step7_*`; plakaların K1 kutuları ve derinliği, EVRAK levhası, tepsinin vardiya şalterinin yanında tıklanması), `PostWorldRoomLight`. `PostWorld` katmanı yalnız oda renderer'ında ve katmandakiler (`PostWorld_LayerOnlyInRoomRenderer`); M3 radyal örtüsü: token ve dokunun α(r) profili, yalnız menüden kısa dönüşte, belirlenimci saatle zaman çizelgesi (`M3_Timeline_DeterministicClock`), şeridin altında. KURTARILAN BÖLGELER'in on iki sabit yuvası ve salt okunur verisi |
+| PlayMode `ShiftClosePlayTests.Slip_Returning_InFrontOfCounterPlates_HidesThem`, `PlanningTutorialPlayTests.RaidLayout_NoteAndPointerAreUnchanged_DeskLayoutIsNew`, `EntrancePlayTests.M3Sequence` (8a ekleri) | Ek 4 · E2: uçan vardiya fişi post sonrası çizilen plakaları örter (kamera aynı karede iki kez çizilir, fark ışınla bulunan piksellerde); rehber notu ve işaretçinin baskın kipi E5'e dek değişmedi, masa kipi yeni; menüden kısa dönüşte masa lambası, ampul ve radyal örtünün zamanı (`TestResults.xml`'e "M3 8a: …" satırı) |
 
 ### Yeni pano ve eski testler
 
@@ -174,6 +178,23 @@ Koşmak: önce **boş sahne aç**, Play'de olmadığından emin ol, sonra `uptes
 HTTP üstünden eşzamanlı koşamaz: `uptest` `run_tests --mode playmode --async_tests true` ile başlatır ve `test_status`'u
 bitene dek yoklar (Play'e girişteki domain reload sırasında bağlantı hataları beklenir). Bittikten sonra `* Dyn SDF.asset`
 değişikliklerini geri al (asset'lerde commit edilmemiş iş varsa `git checkout` onu da siler; önceden aldığın yedekten dön) ve kendi sahneni yeniden aç.
+
+**Bilinen kırıklar (2 Aralık 2026, Ek 4 · E2 sonu; editörde, boş sahnede).** Bunlar dışında kalan her kırık yenidir.
+
+- **EditMode (2 604 test, 2 601 geçti):** iki eski kırık: `Rev3ShiftCloseSceneTests.SoundBank_LeverUsesSwitchClackClip` (klip
+  `CueSwitchClack` yerine `Switch sounds 3`) ve `SiginakRoomTests.DeskGameScene_SiginakRoomIsTheOnlyPresentation` (:115,
+  `screenShards.001`: ölü `CRTMonitor` alt ağacı; CRT E3'te taşınıp alt ağaç silinirse kapanır). E1'in üçüncü eski kırığı
+  `TelexTypewriterSceneTests.Typewriter_IsTheTelexModel_OldBodyGone` E2'nin 3c adımında kapandı.
+- **`FacilityMapsTests.Generation_IsFastEnough` yalnız tam koşunun yükünde kırmızı** (Core, `Tests/EditMode/FacilityMapsTests.cs`):
+  beş tohumda `FacilityMaps.For(seed)`'in duvar saati ortalaması < 1 500 ms ister. Tek başına 415–429 ms/tohum, sınıfıyla 398 ms/tohum;
+  ~700 s'lik tam koşuda 1 781,8 ve 1 941,2 ms ölçüldü (aynı kod ≈ 4,2–4,9 kat yavaş: uzun editör oturumu, bellek ve GC). Tam koşuda
+  kırmızıysa testi tek başına koş; o da kırmızıysa yenidir. Eşik ya da ölçüm biçimi (en kötü tohum, ısınma turu) Core'un kararı.
+- **PlayMode oda takımları 77/77** (E2 8c: `ProductionPlayTests` 21/21, üç FacilityGear takımı, `ShiftClosePlayTests`,
+  `CabinetRoomPlayTests`, `BoardCameraPlayTests`, `PlanningTutorialPlayTests`, `KosEndingsPlayTests`, `EntrancePlayTests`,
+  `EntranceRaycastTests`). E1'in `ProductionPlayTests` 14/21'i E2'nin 1. adımında kapandı: K4'ün yakın düzlemi 0,45 → 0,05
+  (`cameras.K4.nearM`; açık defter yakın düzlemin içinde kalıyor, ışın onu atlayıp önce "Pano yüzü"ne çarpıyordu; aynı neden iki
+  FacilityGear testini de kırıyordu) ve `BoardCardView.StepShake`'in adım süresi 1/30 s'ye kırpıldı (ilk retten sonraki ≈ 0,59 s'lik
+  kare 0,18 s'lik sarsıntıyı tek adımda bitiriyordu; `InsufficientStock_NoLift_Shake_RedFlash`).
 
 ## Otomatik üretimi doğrulamak
 
@@ -367,6 +388,10 @@ surface.LaunchSector(game.Sim.NextLiberationSector(game.Sim.S.Liberation.Current
     Dil, oyun kurulmadan seçilir: Core'un gün 0 metinleri üretildikleri dilde kalır, kurulu oyunda dil değiştirmek ölçüm sayılmaz.
   - **İzleme ve çıktı:** `Status()` ya da `Temp/capture_set.txt` (son satır `bitti` ile başlar); bütün koşuların özeti `Temp/capture_set_all.txt`, `FAIL` satırlarına bak. Görüntüler
     `Docs/UI_Siginak_Rev3/screens_unity_rev3/A10_<ID>_{TR,EN}.png`, TR'de `_gray` (Aşama 10'un 259 görüntüsü sonradan boyut için `.jpg`'ye çevrildi).
+  - **Kanıt klasörü:** bu çıktılar ve `A10_dil_olcumleri.json` Revizyon 3'ün kanıtıdır. Seti kanıtı yeniden üretmek dışında bir iş için
+    koşarken önce `Rev3CaptureSet.Isolate("Temp/<klasör>")` ile yalıt (kareler, gri kareler ve dil ölçümleri oraya gider). Ek 4 · E0'da
+    yalıtılmamış koşular `A10_dil_olcumleri.json`'u 17.939 satırdan 2.119'a indirdi; dosya HEAD'den geri yazıldı. Ek 4 zinciri seti
+    kendisi yalıtır (aşağıda).
 - **Canlı dil ve punto (`SiginakTextScan.ScanLiveAll`):** çizilen puntoyu 1080p'ye ölçer (14 px; kart adı, fiş adı, defter adı ve belgedeki ad 18 px). Bayraklar: kesilme, dikey/yatay taşma, otomatik punto alt sınırı, `.notdef`, Dyn yedek, EN'de Türkçe,
   çevrilmemiş kaynak, `Loc.Missing`. Sonda `WriteLiveAll()` satırları `Docs/UI_Siginak_Rev3/A10_dil_olcumleri.json`'a yazar ve okuma alanını atar (`okuma`, `uzak`, `kagit`, `form`, `gecis`); `küçük` yalnız `okuma` satırına konur.
   Dikey taşma bayrağını bilinen tuzaklardaki `textBounds` notuyla oku.
@@ -390,6 +415,173 @@ surface.LaunchSector(game.Sim.NextLiberationSector(game.Sim.S.Liberation.Current
   `DeskGameScene_MainShadowLightsAskFor2048`). Yeni gölgeli ışık eklerken poz başına en çok 4 gölgeli ışık kuralına ve geçiş birleşimine de bak.
 - Sahnede bir nesneyi statik işaretlemeden önce: çalışırken taşınmıyor, ölçeklenmiyor ve TMP değil mi bak (statik birleştirme
   dönüşü ve TMP'nin yeniden kurulan mesh'ini dondurur; renk ve malzeme değişimi sorun değil).
+
+## Ek 4 karelerini çekmek ve karşılaştırmak
+
+Ek 4 ("tasarımın aynısı", `Docs/UI_Rev6/uygulama_ek4/`): Unity karesi tasarım karesiyle aynı olmalı, yalnız veri farklı. Paket
+`SonSalter_Rev6_Ek4/` (PROMPT_rev6_ek4.md, `hedef/`, `capalar/`, `kartlar/`, `araclar/`), Unity kareleri `unity/<kart>.png`, plan,
+günlük ve raporlar `raporlar/<aşama>/`. E1'in bütün yöntemi ve sayıları `raporlar/E1/E1_rapor.md`'de, E2'ninkiler (oda, K1)
+`raporlar/E2/E2_rapor.md`'de, E3'ünkiler (istasyonlar ve kâğıtlar) `raporlar/E3/E3_rapor.md`'de.
+
+- **Python:** yalnız `Tools/ek4-python -I …`. Sanal ortam `Tools/.venv` (git dışı; numpy, opencv, Pillow + raqm, scipy, pytesseract);
+  sarmalayıcı Homebrew'un fribidi kitaplık yolunu ekler. Sistem `python3`'ünü kullanma.
+- **Kare çekmek:** Edit modda menü **Corrigible › Rev6 › Kareleri çek (Ek 4)** ya da
+  `ueval 'return Corrigible.Desk.EditorTools.Rev6Ek4Capture.Start("M0,M0-EN,M1");'`. Kartlar virgülle verilir, boşsa hepsi; ikinci
+  argüman çıkış klasörü. Eval hemen döner, zincir her işi kendi Play oturumunda koşar. Durum `Temp/ek4_kareler.txt`, son satır
+  `bitti · ok=… kaldı=… · hata=… · yok=… · sahneler geri yüklendi · test deposu silindi`. Durdurmak: **Kareleri çekmeyi durdur (Ek 4)**
+  ya da `Rev6Ek4Capture.Stop()`.
+  - Play açıkken, kaydedilmemiş ya da adsız sahne varken başlamaz. Bitince açık sahneler geri yüklenir.
+  - Oyuncunun kaydına dokunmaz: test deposu `Temp/ek4_depo` her koşuda boş başlar. Rev3 seti `Temp/ek4_rev3`'e yalıtılır.
+  - Varsayılan çıkış `Docs/UI_Rev6/uygulama_ek4/unity/`; oraya yalnız aşamanın son kareleri gider. Ara turlarda ikinci argümanla
+    `Temp/` altına çek (ör. `Start("M0,M1", "Temp/ek4_e2/4a_1")`).
+  - Süre: bütün set ≈ 2,5 dk, menünün dokuz kartı ≈ 3,5 dk. M3-1…4'ün hedefi bir dizi panosu (`hedef/M3.png`).
+  - Durum satırı zaman damgasıyla başlar (`hh:mm:ss bitti …`): `grep "^bitti"` eşleşmez, " bitti" ara.
+  - Koşudan sonra `Temp/ek4_depo` kayıtlarla kalabiliyor (Play çıkışındaki kayıt silmeden sonra yazılıyor); elle sil. Oyuncunun
+    klasörüne gitmez.
+- **Oda kartları (E2; Rev3 setinin `k1` oturumu, `Rev6CardMap`):**
+  - **K1e** (K1, K1-EN): fikstür 13. gün (`FixtureDecided(13)`: V.014, olay kararlarıyla; kapıdaki adaylar `candidate_pass` ile geri
+    çevrilir, yoksa kapı lambası K1'i ısıtır); devir fişi yalnız sunumla daktiloda (`HandoverSlipFixtures.Present("V031", wear: false)`
+    + `ShiftReceiptPaper.Present(…, Entry.Instant)`), şalter `Ready` kalır, komut yazılmaz.
+  - **K1r** (K1-rehber): rehber "counters" adımında; oturumun en sonunda. Altı rehber anahtarı (`SiginakTutorial.DoneKey`,
+    `PlanningDoneKey`, `PlanningSeedKey`, `PlanningStepKey`, `PlanningStepIdKey`, `FirstNotesKey`; dizgileri `Corrigible.TutorialDone`
+    ve `Corrigible.PlanningTutorial{Done,Seed,Step,StepId,FirstNotes}`) `Rev3CaptureSet.TutorialPrefsScope` ile her koşuda geri
+    yüklenir; `Describe()` (önekini atarak, ör. `PlanningTutorialSeed=…`) önce ve sonra aynı olmalı. Fiş daktiloya konunca düşen teleks kâğıdının (`Teleprinter.Dropping`, 0,4 s) bitmesi beklenir; fişten hemen sonra
+    çekilen yeni bir kare eklenirse aynı bekleyiş gerekir.
+  - **M3d** (M3-4): M3 adımının dördüncü karesi, menüden gerçek kısa dönüş. Menü hazır olunca fikstür kaydı yazılır, kareden sonra her
+    hata yolunda silinir (`Guarded`, `DropFixtureSave`). Radyal örtünün sönüşü kare için tutulur (`radialFrom`; yalnız araç). Editörde
+    DeskGame'in ilk karesi uzun olduğu için kare damgadan ≈ 1,9–2,4 s'de (hedef 1,8). Hedefi `hedef/M3.png`'nin 4. paneli; ayrıca
+    `raporlar/E2/M3-4_turetilmis_hedef.png` (`hedef/K1.png` × (1 − α), `m3_maske.py hedef`).
+  - **K3b** (K23) **kendi fikstürünü kurar** (8d: `needReload = true; Fresh()`, yeni harekât, V.001). Zincirin adımları aynı Play işinde
+    sahneyi paylaşır: `Prep()` ya da yeniden yüklemesiz `Fresh()` önceki adımın oyununu devralabilir (eskiden K23, K1e'nin 13. gününü
+    alıyordu). Yeni bir kart adımında zincirden bağımsızlığı `Start("<önceki>,<kart>")` ↔ `Start("<kart>")` kareleriyle sına (MSAA'da en
+    çok 1 düzey).
+  - Kareler MSAA'da belirlenimci: iki çekim bayt bayt aynı (gürültü payı 0). Baskın kareleri (Z1, Z1r) TAA'lı olduğu için tam kare
+    belirlenimci değil; yalnız ekran üstü arayüz kırpımları pikselce karşılaştırılır.
+- **E2'nin ölçüm araçları** (`Tools/ek4/`, `Tools/ek4-python -I` ile; girdiler argüman, çıktı belirlenimci):
+  - `k1_yerlesim.py`: K1 izdüşümü (`izdusum X,Y,Z`; kamera (0; 1,52; −0,15), f 1000, ana nokta (960, 190)), geri izdüşüm (`geri U,V
+    --z|--y`), raf, ray ve teleks uydurmaları, sekiz köşe denetimi (`pano-kose`: bir kutu K1 kadrajının dışında mı). Oda nesnesini
+    taşımadan önce tasarım pikselini dünyaya çevirmek ve sonucu sınamak için. Girdisi eski bir kareden geliyorsa bugünkü karede doğrula
+    (3c'de E0'ın tuş pikselleri 40 px kaymıştı).
+  - `k1_yazi.py`: yazının satır profili (`satir`), sözcük kesimi (`bolut`), aynı kutunun iki görüntüde farkı (`iki`): büyük harf, taban,
+    sol x (§2.7 denetimi, ±1 px). Kenarı düşük karşıtlıklı yazıda bant ölçümü yanılabilir; sap yöntemi `raporlar/E2/8d/py/evrak.py`.
+  - `m3_maske.py`: M3 panelinin modeli (`panel`), türetilmiş hedef (`hedef --cikti`), iki karenin bant oranları (`oran <m3> <k1>
+    --disla x,y,w,h`; verisi farklı kutular dışarıda). M3'ün radyal örtüsü değişince.
+  - `tus_simge.py`: MASA tuşunun alfalı simgesi (`ciz`, `onizle`); sonra `Rev3TextureBaker.BakeKeyIcon("desk")` (yalnız o karo;
+    `BakeAll` on ortak dokuyu yeniden yazar).
+  - `plaka_golge.py`: sayaç plakası gölgesinin 9 dilim dokusu `ui_soft_r4` (token `space.counterPlate.shadow`; `--sina` yalnız sınar).
+    Token değişip dilim kenarı değişirse `SiginakSpriteManifest` de güncellenir.
+  - `fark_haritasi.py` ve `ek4_karsilastir.sh` oda kartlarında da aynı: yan etki kartlarını (K23, K4, K6, K8-amber, KLS, K9) ayrı bir
+    aşama adıyla çek ve karşılaştır (`Tools/ek4_karsilastir.sh E2/8d/yan K23 …`, `fark_haritasi.py … --asama E2/8d/yan`); tabana karşı
+    piksel farkı ve Lab kayması `raporlar/E2/8d/py/yan_8d.py`. M3-4'ü `fark_haritasi` panel 4'e karşı ölçer.
+  - Adımların kalıcı ölçüm betikleri `raporlar/E2/` altında (`adim2A/pano_kenar_olcut.py`, `adim7/olc7.py`, `adim7/duzeltme/*.py`,
+    `adim8bc/py/token_denetim.py` ve `plan_tablo.py`, `8d/py/*.py`). Teleks şeridinin kenar ölçütü `8d/py/serit_8d.py` (veri maskesi
+    500–1439 × 1028–1064, kenar = üst + sol; satırın kayma anına dayanıklı). Token işaret denetimi (yeni yol dosyada önceden yok,
+    `_was_1_5` 1.4 değeri ve bir kez yazılmış, tür değişikliği yok): `token_denetim.py <güncel> <E2 başı> <Ek 4 öncesi> <yedek kökü>`;
+    E6'da 1.5'e geçerken yeniden koşulabilir.
+- **E3'ün kartları ve kare zinciri** (Ek 4 · E3; yöntem ve sayılar `raporlar/E3/E3_rapor.md`):
+  - **Fikstür adımları:** K3t → K23/K23-EN (tohum 86, 13 gün gerçek komut), K4t → K4, S6t → K6 (V.014 sunumu; S6r gerçek fiş, bilgi),
+    A1t → K8A, ER2 → K8R (ER1k bilgi), O1t → OP, FR3 → FIN (FR3s = FIN-sicil); bilgi kareleri K1i (İFŞA 2/6), `K1r-EN`, `K5a`,
+    `K5a-baskin`. Hepsi `Mode.Done`. O1 ve O2 kendine yeter (rapor açık değilse Z10'un / Z11'in gövdesi kare almadan koşar). O1t, S6t ve
+    A1t'nin denetimleri tutmazsa adım düşer. Ek 4 adımları kareden önce `RoomSteady` bekler (ampulün kırpışması bütün kareyi ≈ 4 düzey
+    karartıyordu); son rapor kareleri `FinalReportView.Settled` + 0,8 s, OP `OperationReportView.Settled` + 0,1 s.
+  - **Sert koruma:** `Rev3CaptureSet.Start` kanıt kökünde (`Rev6Paths.Evidence`) çıktıyı `allowEvidence` olmadan reddeder; aynı denetim
+    yazma anında da (kare, gri kare, dil ölçümleri, kâğıt dikdörtgenleri, `RenderRoom`).
+  - **Kâğıt dikdörtgenleri:** kâğıt kartlarının adımları karenin yanına `<kart>_kagitlar.json` yazar (RectTransform'dan,
+    `aciDerece = −eulerAngles.z`; Overlay'de tuvalin `pixelRect`'i, kamerada `WorldToViewportPoint`; `Screen.width` editörde Game
+    penceresinin boyudur, kullanma). JSON sürekli kuralda, `kagit_kenar.py` piksel merkezi kuralında (−0,5 px).
+  - **Üzerine gelme etiketleri (12c):** uygulama arka plandayken Input System bayat fare konumunu tutar (`Mouse.current.position`) ve
+    Play'de UI modülü onu kullanır; konum bir hedefin üstüne düşerse kare `HoverTag` ile çekilir (12c'de K23'te pafta 3). Edit modda
+    kuyruğa konan fare olayı Play'e girişteki domain reload'dan sonra geri gelmez. Geçici çözüm: Play başladıktan sonra `ueval` ile bir
+    `EditorApplication.update` dinleyicisi kurup açık `HoverTag`'leri her karede gizlemek ve Play bitince kendini kaldırmak
+    (`raporlar/E3/12c/betikler/cek_ipucusuz.sh`). Kalıcı çözüm kare zincirinde (E4). Kareden sonra önceki adımın karesiyle piksel farkı al.
+- **E3'ün ölçüm araçları** (`Tools/ek4/`):
+  - `kagit_karsilastir.sh <aşama> <kart…>` (K23, K23-EN, K6, K8R, OP, FIN, K8A-oku): kâğıt kartlarının yazı kabulü (PROMPT §3.3: x ve taban
+    ±2 px, punto ±0,5, harf aralığı ±0,5, aile ve ağırlık; LF ±1 kademe). Hedef küratörlü `raporlar/E3/yazi/hedef_<kart>_kabul.json`
+    (`kurator.py`; örnek içerik dışlanır), Unity tarafı karenin `<kart>_kagitlar.json`'u; FIN parçalı ölçülür. `EK4_KARELER`,
+    `EK4_KAGITLAR` ile başka klasör. OCR eşlemesi aynı karede koşudan koşuya ±1–2 satır oynar: sınırdaki satırları `elle_olc.py` ile
+    (karma satırların elle kutulu parçaları; iş dosyası `[[metin, [x0, y0, x1, y1]], …]` kâğıt pikselinde; örnek `raporlar/E3/12c/elle/`).
+  - `fin_izgara.py <FIN.png> --n 46 --hedef …` (hücre kenarları ±1 px, renk ΔE00 ≤ 5), `kagit_kenar.py` (dört kenar ±1 px, açı ±0,1°;
+    K8R'de `--aci 0.5 --x0 290`), `e3_prob.py` (poz başına yüzey probları), `crt_coz.py`, `k23_kamera.py`, `sahne_oku.py`,
+    `k4_cerez.py` (`olc`, `cerez`, `tahmin`, `kutu`: çerez tek düzleme izdüşer; düzlemin önüne çıkan nesne (HURDA kutusu) için yalnız onun
+    tekseli değişir, kenarı `--kirp` ile içeri çekilir), `okuma_golge.py`.
+  - Teleks şeridinin kenarı E2'nin `raporlar/E2/8d/py/serit_8d.py`'si ile (on oda kartı, ≤ 1); İFŞA'nın yanık merceği
+    `raporlar/E3/3/py/mercek.py <K1i.png> [ux1 uy1 ux2 uy2]`.
+  - Adımların kalıcı betikleri `raporlar/E3/<adım>/` altında (ör. `5/betikler/cizgi_tara.py`, `11a/betikler/olcum_araclari/serit_kontrast.py`,
+    `12ab/py/token_denetim.py`, `12c/betikler/olc_son.sh`).
+- **Oda malzemeleri ve mesh'leri:** **Corrigible › Rev6 › Ek 4 › Oda malzemeleri** (`Rev6Ek4RoomMaterials.Build()`) ve **… › Oda mesh'leri
+  ve çerezi** (`Rev6Ek4RoomMeshes.Build()`); değerler `materials.room.e2.*` ve `layout3d.*`. İkisi de idempotent, sahne kurmaz. `Build()`
+  bütün `e2_*` malzemelerini yeniden yazar (`_Color`'ın 1e−7 yuvarlaması bile dosyayı değiştirir): tek malzeme değişecekse yalnız ona
+  uygula ya da sonra yuvarlama farkı olan dosyaları yedekten geri koy.
+- **Karşılaştırmak (çapalar ve renk bölgeleri):** `Tools/ek4_karsilastir.sh <aşama> [kart …]` → `raporlar/<aşama>/<kart>_rapor.md`,
+  `<kart>_yanyana.jpg` ve `OZET.md`. Ölçüt (PROMPT §3.2): çapa |dx|, |dy| ≤ 6 px ve skor ≥ 0,55; renk bölgesi ΔE00 ≤ 5. Hedefi olmayan
+  kart (M3-1…4) atlanır. Çıkış kodu 0 (hepsi geçti), 1 (kalan ya da hata), 2 (özet yazılamadı).
+- **Tam kare fark haritası:** `Tools/ek4-python -I Tools/ek4/fark_haritasi.py <kart> [<kart> …] [--asama E1] [--unity <png>]
+  [--hedef <png>] [--cikti <klasör>]` → `<kart>_fark.{jpg,md,json}`: tam kare ΔE00 (ortalama, p95), 48 × 27 hücre (40 px), en kötü 15
+  hücre ve problar; M3-1…4'ü panoyla panel panel karşılaştırır. Belirlenimci. İki çekimi ya da iki turu karşılaştırmak için de
+  kullanılır (`--unity` ve `--hedef`).
+- **Menü GLB seti:** `Tools/ek4-python -I Tools/ek4/menu_glb.py` paketin GLB'lerinden dokuları ve `menu_glb_malzeme.json`'u yazar
+  (değişmeyen dosyaya dokunmaz). Sonra **Corrigible › Rev6 › Ek 4 › Menü GLB setini kur** (`Rev6Ek4MenuGlb.Start()`, durum
+  `Temp/ek4_menu_glb.txt`): içe aktarma ayarları, malzemeler, prefab varyantları. GLB yeniden alınırsa ikisi de yeniden koşulur. Etiket
+  gölgesinin dokusu `Tools/ek4/hover_golge.py` (tokenlardan). Temel varlıklar **Corrigible › Rev6 › Ek 4 › Temel varlıkları içe aktar**,
+  ortam sınaması **… › Ortam denetimi (roomenv, ±%7)**.
+- **Tuzaklar:**
+  - **Kare çekici E1'de düzeltildi** (`CorrigibleDebug.Capture`). Sahne artık ekrandaki HDR biçiminde çizilir; eski 8 bit dokuda
+    ışıklar kırpılıyor, bloom zayıf çıkıyordu. Overlay arayüzü ekrandaki gibi ön çarpımlı ve doğrusal uzayda birleşir; eski √a
+    birleştirmesi etiket gölgesini ≈ 19 düzey koyu veriyordu. Arayüz kamerası dik ve dünya merkezinde. Ekranla fark en çok 1 düzey
+    (yalnız birkaç yazı kenarı pikselinde 2–3).
+    E0'ın oda ve baskın kareleri eski çekiciyle çekildi: parlak bölgeleri ve yarı saydam Overlay'leri değişir, karşılaştırmadan önce
+    yeniden çek (oda kartlarının tabanı E2'de yeni çekicide alındı: `raporlar/E2/taban/`). `SiginakCapture.Render` E2'de ekranın
+    yoluna geçti (HDR, ekranın MSAA'sı). 8 bit çizen öbür yollar düzeltilmedi: `RaidKitPreview.PageKits` (E5), `HandoverSlipFixtures`,
+    `ProductionFixtures`, `SiginakFontPreview` ("renk ölçümü için değil" notlu). E2 8d: `Capture` etkin `RenderTexture`'ı `Blit`'ten
+    önce saklar; sonradan saklanınca "Releasing render texture that is set to be RenderTexture.active!" uyarısı çıkıyordu.
+  - **Kanıt klasörlerine yazma.** `Rev3CaptureSet`'i yalıtmadan koşma (yukarıda). `Rev6Captures`'ın varsayılan çıkışı Rev6 Aşama 3'ün
+    kareleri (`Docs/UI_Rev6/uygulama_kareleri/`); deneme için çıkış klasörü ver. `SiginakCapture.Render*` de Rev3 kanıtına yazar
+    ("Bilinen tuzaklar").
+    - **Yalıtım Play'e girişteki domain reload'dan sağ çıkmaz.** `Rev3CaptureSet.Isolate(dir)` statik bir alan yazar; etki alanı yeniden
+      yüklenince kendiliğinden kapanır. E2'nin 4. adımında bir doğrulama yoklaması `Isolate`'i Edit modda çağırıp sonra Play'e girdi;
+      koşu `Docs/UI_Siginak_Rev3/A10_dil_olcumleri.json`'a ve iki `screens_unity_rev3/A10_K1e_TR*.png`'ye yazdı (JSON `git show HEAD`
+      ile geri yazıldı, PNG'ler taşındı). Elle Play'de kare fikstürü kurarken `Isolate("Temp/<klasör>")`'ı **Play'e girdikten sonra**,
+      `Rev3CaptureSet.Start("k1", "tr", "K1e")`'den hemen önce çağır; sonunda `Isolate(null)`. `Rev6Ek4Capture.Start` bunu her Play işinde
+      kendisi yapar.
+    - **Her kare ya da Play koşusundan önce ve sonra** kanıt klasörlerinin (`Docs/UI_Siginak_Rev3`, `Docs/UI_Siginak_Rev2`,
+      `Docs/UI_Siginak`, `Docs/UI_Rev5`) `git status --short`'unu karşılaştır. E2 boyunca 58 satır (29 Kasım tarihli izlenmeyen A10
+      kareleri); yenisi varsa senindir: izlenmeyeni taşı, izleneni `git show HEAD:<yol> > <yol>` ile geri yaz.
+  - Edit modda `Capture` Giris'te siyah kare verir: sahnedeki örtü tam siyahtır, onu Play'deki açılış kaldırır.
+  - Puantaj saatinin yelkovanı Play süresiyle döner: menü oturumu 60 s'yi aşarsa M kareleri değişir.
+  - **E3'ün tuzakları:**
+    - **Mesh tamponu:** `Rev6Ek4RoomMeshes.SaveMeshAsset` 11c'ye dek var olan mesh'e `CopySerialized` ile yazıyordu; köşe sayısı aynı
+      kalınca bellekteki mesh'in çizim tamponu yenilenmiyor, Edit ve Play kareleri editör yeniden başlayana dek eski geometriyi
+      çiziyordu (dosya doğruydu). Artık `old.vertices = old.vertices` ile tampon yüklenir. Mesh kopyalarında köşe düzeni korunmalı
+      (uv boyutu `GetVertexAttributeDimension`'dan; × 4 uv BatchingStatic komşuları değiştirebilir).
+    - **`MarkSceneDirty`:** `SerializedObject.ApplyModifiedPropertiesWithoutUndo` ile yazılan Transform değişikliği sahneyi kirletmez;
+      kare zinciri sahneyi diskten yeniden açınca değişiklik kaybolur. Yalnız dönüşüm değiştiren betik `EditorSceneManager.MarkSceneDirty`
+      çağırmalı.
+    - **Play'de kare kare:** `CorrigibleDebug.Capture` kullan (`ScreenCapture.CaptureScreenshot` kareyi sonraki karede ve editör arka
+      plandayken daha geç bir anı yazar). Geçiş kusurları yalnız kare kare görünür (adım 9: tutanak ele gelirken tek karelik kararma);
+      bir geçişi 60 fps izlemek için bileşeni kapatıp saatini her karede elle ilerlet (`raporlar/E3/10/duzeltme/betikler/kabul_fix.cs`).
+      `CorrigibleDebug.Capture`'ın çıktı klasörü önceden var olmalı (yoksa kamera ve tuvaller yakalama durumunda kalır; Play'den çık,
+      `CaptureUI`'yi ve dokuları sil).
+    - **Rev3 kaynak modeli düzenlenmez:** parçası silinecek model için oda mesh'i üretilir ve sahne örneğine MeshFilter geçersiz kılması
+      yapılır (`Rev3ModelTests.TrisAndBoundsMatchManifest` OBJ düzenlemesini yakalar). Prefab örneğinin çocuğu `DestroyImmediate` ile
+      kaldırılabilir (kaldırılmış GameObject geçersiz kılması); örneğin listeleri ona başvuruyorsa önce `SerializedObject` ile düş, onu
+      hedefleyen geçersiz kılmaları `Get/SetPropertyModifications` ile süz.
+    - **Sahne kaydından önce:** bütün `LayoutGroup`'ları `ForceRebuildLayoutImmediate` ile kur ve `Canvas.ForceUpdateCanvases()`; sonra
+      `SaveScene(…, saveAsCopy: true)` ile kopya, yedekle belge düzeyinde fark (`raporlar/E3/1abc/py/sahne_fark.py`), sonra asıl kayıt
+      (sürülen RectTransform'lar ve doktrin afişinin TMP renk önbelleği sahte fark üretir). Kayıttan hemen önce dosyanın özetini yeniden
+      oku: geliştirici editörde elle kaydetmiş olabilir.
+    - **`Rev6Ek4RoomMaterials.Build(kök)`** kökün bütün malzemelerini yeniden yazar (`_Color`'ın son basamağı): önce `mat/` yedeği, sonra
+      bayt karşılaştırması ve istenmeyenleri geri koy.
+    - **İki ajan aynı editörde:** bir iş akışı alt ajanına `SendMessage` göndermek onu ikinci örnek olarak başlatabilir; sahne, token
+      ve Play çakışır. Adım başlamadan `ListAgents` ve alt ajan transkriptlerinin son yazma saati; her kayıttan önce sahne ve token özeti.
+    - **Elle Play:** masaya dönüş Home (`SiginakCameraRig`); harita, CRT ve kapı pozlarında Esc ayarlar dolabını açar ve dolap açıkken masa
+      girdisi kilitlidir; harita pozundan MASA tuşuyla. Kapaklı şalterler iki tık ister (kapak, kol). Gerçek fare/klavye: `InputSystem`
+      `backgroundBehavior = IgnoreFocus`, `editorInputBehaviorInPlayMode = AllDeviceInputAlwaysGoesToGameView`, sanal `Mouse`
+      (`AddDevice` + `MakeCurrent`, sonda `RemoveDevice`), `QueueStateEvent` (`MouseState.WithButton` yapının kendisini değiştirir;
+      bırakış ayrı); sürüklemeden önce gerçek fareyi `DisableDevice` ile kapat. Kalan sanal aygıtlar (ör. `BoardPlayKitKeyboard`) editör
+      yeniden başlayınca gider.
+    - **Testler:** PlayMode koşusu TMP Dyn SDF'leri diske yazabilir (`SaveAssets` çağrılmasa da). `PoseLightRecipe`'i değiştiren adım
+      tarife bağlı PlayMode testlerini de grep'leyip koşmalı (11.11b → `FinalReportMenuPlayTests`); paylaşılan bir biçimlendiriciyi
+      (ör. `HandoverSlipFormat`) ya da pano yerleşim tokenlarını değiştiren adım onu okuyan bütün test sınıflarını koşmalı.
 
 ## Baskın sunumunu düzenlemek
 
@@ -595,7 +787,9 @@ dosyayı yeniden oku; dosyayı baştan yazma). Dosya sonundaki "Kullanılmayan �
 - **Sıcak döngüde `IReadOnlyList<T>` üstünden dizi okuma Unity'de çok yavaş:** `GeneratedMapGeometry.InRing` arayüzle okurken
   40 bin `RegionAt` 134 ms, diziyle 7 ms sürdü (Mono'da fark küçük). Çok çağrılan geometri döngülerinde dizi ver.
 - **Tema içe aktarıcısı (Corrigible › Sığınak › Tokenları içe aktar) `SaveAssets` çağırır:** o an dinamik olarak kirlenmiş
-  `* Dyn SDF.asset`'leri de yazar. Koşudan önce SDF'leri yedekle, sonra geri koy ve yeniden içe aktar.
+  `* Dyn SDF.asset`'leri de yazar. Koşudan önce SDF'leri yedekle, sonra geri koy ve yeniden içe aktar. Ek 4'te tema
+  `SiginakThemeSetup.Fill` + `AssetDatabase.SaveAssetIfDirty(theme)` ile yazıldı (`SaveAssets` yok). Bu Unity sürümünde sahne kaydı da
+  kirli varlıkları yazabiliyor: E1'de `CP-Bold Dyn SDF.asset` Giris'in `SaveScene`'iyle aynı saniyede diske indi.
 - **`LiberationSans SDF - Fallback.asset` de kirlenir** (`Assets/TextMesh Pro/Resources/Fonts & Materials/`): fontsuz kurulan TMP
   (testlerde `AddComponent<TextMeshPro>()`, ör. `SiginakBriefingTests`'in "HAREKÂT EMRİ" başlığı) TMP'nin varsayılan fontuna düşer,
   varsayılanın dinamik yedeği Türkçe glifleri (ı, İ) atlasına ekler ve bir `SaveAssets` onu diske yazar (tesis aşama 9'da görüldü).
@@ -683,6 +877,12 @@ dosyayı yeniden oku; dosyayı baştan yazma). Dosya sonundaki "Kullanılmayan �
 - **Işıklı TMP malzemesinin dış çizgi renkleri saydam olmalı.** `TMP_SDF-URP Lit` gölgelendiricisinin varsayılan
   `_OutlineColor1` camgöbeği; genişlik 0'ken de yumuşak kenar piksellerine karışır ve küçük koyu yazı mavi-yeşil görünür
   (Aşama 3'te pano plakaları). Yeni ışıklı TMP malzemesinde `_OutlineColor1–3` = (0, 0, 0, 0).
+- **Menünün ışıklı TMP grafiği bir kopyadır:** `Art/Rev6/Ek4/Menu/TMP_SDF-URP Lit EnvK.shadergraph` (shader
+  `TextMeshPro/SRP/TMP_SDF-URP Lit EnvK`; Occlusion ← `_EnvK`, Smoothness ← `_Smoothness`) 3rdParty'deki `TMP_SDF-URP Lit.shadergraph`'ın
+  kopyası. TMP paketi güncellenirse kopyayı elle eşitle.
+- **TMP harf aralığına kern ekler:** `characterSpacing`'e ek olarak fontun kern çiftlerini uygular; tasarımın tarayıcı tuvali harf
+  aralıklı yazıda kerni kapatır. Harf aralıklı ve tasarım karesine uyması gereken yazıda `fontFeatures`'tan `kern`'i çıkar (Ek 4 · E1:
+  TR başlık tasarımdan ≈ 22 px dardı).
 - **Işığın kendi siperi gölge düşürür.** Model gövdesine gömülü lamba siperi (pano lambası) gölge haritasına girip panoya V
   biçimli gölge çiziyordu; ışığın `shadowNearPlane`'i siperi dışarıda bırakacak kadar (0,1) olmalı.
 - **İç içe model prefab'ında parça taşıma geçersiz kılma yazar;** kart prefab testleri bunu yasaklar (model hattı kaynaktır).
@@ -700,6 +900,17 @@ dosyayı yeniden oku; dosyayı baştan yazma). Dosya sonundaki "Kullanılmayan �
 - **URP ışımalı malzeme:** `globalIlluminationFlags = None` olan URP Lit malzemesinde `_EMISSION` anahtar sözcüğü test
   koşusunda bellekte sıfırlanır; dosyada durur ama oyun bellekteki nesneyi çizer ve bir sonraki `SaveAssets` diske de
   yazar. Projedeki gibi `RealtimeEmissive` ver (`Rev3MaterialSetup`).
+- **Malzemenin HDR ışıması doğrusala çevrilmez:** URP/Lit malzemenin `_EmissionColor`'u GPU'ya sRGB → doğrusal çevrilmeden gidiyor;
+  `MaterialPropertyBlock.SetColor` çeviriyor, `SetVector` çevirmiyor (Ek 4 · E1'de Play'de kanıtlandı, K29). Aynı değer blokla ve
+  malzemeyle farklı parlaklıkta yanar. Ek 4 kurucusu ışımayı gama yazdığı için malzemeyle yanan Ek 4 lambaları soluk kalır
+  (`EntranceInstruments` notu, MIMARI "Menü sahnesi").
+- **URP spot gölgesinin `normalBias`'ı menzille büyür:** sapma tan(dış açı / 2) × menzil ile ölçeklenir. Menüde menzili 20 m'lik
+  spotta 0,3 normal sapma 16 mm ediyordu; kabin lambasında gölge düşüreni 38 mm içe çekiyordu. Menü spotlarında 0. Menzili büyük
+  spotta gölge kenarını ölçerek seç.
+- **Yarı saydam arayüz doğrusal uzayda karışır:** UI/Default ve TMP SDF ön çarpımlıdır (`One, OneMinusSrcAlpha`), proje Linear.
+  Tasarımın tarayıcı tuvali gamada karıştırdığı için aynı alfa ekranda daha açık görünür (menü etiket gölgesi ≈ 7 düzey). Tasarıma
+  uymak için alfayı ya da dokuyu doğrusal karışıma pişir (`menu.rev6.hoverTag.shadow.linearK`). `vertexColorAlwaysGammaSpace` kapalı
+  tuvalde köşe rengi 8 bit doğrusala çevrilir, çok koyu renk 0 olur (#050505 → #000000); menünün örtü tuvalinde bayrak açık.
 - **Yeni URP malzemesi ilk kayıtta “yükseltilir”:** `new Material` + `CreateAsset`'ten sonra URP postprocessor'ı anahtar
   sözcükleri o anki değerlerden kurar. Değerleri kayıttan sonra bir kez daha yaz.
 - **Transform'u olan nesneye `TextMeshPro` / `RectTransform` eklemek eski `Transform`'u yok eder;** elindeki `Transform`
@@ -710,7 +921,8 @@ dosyayı yeniden oku; dosyayı baştan yazma). Dosya sonundaki "Kullanılmayan �
   `PlaneGeometry`); doğrulama OBJ köşelerine karşı, fiş içe aktarıcıda onarılır (IMPLEMENTATION_MAP › Aşama 1).
 - **Tek seferlik sahne script'inde aynı ada sahip yeni nesne:** eskisini, yenisini koymadan önce sil (adla silen yardımcı
   yeni örneği de götürür). Sildikten sonra `Rev3SceneRefAudit.Compare` ile boşalan referansları denetle.
-- **`SiginakCapture.Render*` çıktıyı `Docs/UI_Siginak_Rev2/screens_unity_rev2/`'ye yazar;** deneme görüntülerini oradan
+- **`SiginakCapture.Render*` göreli adla çıktıyı Revizyon 3 kanıt klasörüne (`Docs/UI_Siginak_Rev3/screens_unity_rev3/`) yazar**
+  (sabit `Rev3CaptureSet.DefaultOutDir`; `Rev3CaptureSet.Isolate` onu kapsamaz). Deneme görüntüsüne mutlak yol ver ya da oradan
   geçici klasöre taşı.
 - **three.js referans görüntüleri** her malzemeye ortam haritası (`envMapIntensity` 0,22) ve ACES ton eşleme uygular;
   kameraya bakıp ışık almayan dikey yüzeyler (teleks kâğıdı, plakalar) orada aydınlık. URP'de yalnız ortam ışığı (Trilight)
@@ -877,3 +1089,81 @@ dosyayı yeniden oku; dosyayı baştan yazma). Dosya sonundaki "Kullanılmayan �
   tıklayacağı yere (gövde, blok tepesi) tıkla.
 - **Vardiya kaydı vardiya sonunda alınır:** işgal geçmişi (`S.Hist`) yalnız `Step`'te yazılır; vardiya içinde değişen
   değeri gösteren sunum (harekât sonu raporunun şeridi) güncel değeri ayrıca ekler.
+
+**Ek 4 · E2'den (oda kabuğu, 1–2 Aralık 2026):**
+
+- **Domain reload oturum süresiyle büyüyor; editörü yeniden başlatmak çözüyor.** Asıl neden bilinmiyor. Ölçülenler:
+
+  | Zaman | Oturum | Reload (başta → sonra) | Ne yapıldı |
+  |---|---|---|---|
+  | 1 Aralık ≈ 12:00 | ≈ 35 saat | ≈ 3 s → 82 s | kullanıcı editörü yeniden başlattı, ≈ 2 s'ye indi |
+  | 2 Aralık 00:50 | ≈ 11 saat, 256 reload | 2,2 s → 23,9 s | profil ve bellek taraması (aşağıda); 00:52'de yeniden başlatma: açılışta 0,56 s, ilk derlemede 3,4 s |
+  | 2 Aralık 09:34 | ≈ 8,5 saat | 7. adımın başında 6,8 s, derlemelerinde 9,4–11,3 s | yeniden başlatma (7. adımın ortasında); sonra 2,6–3,8 s |
+
+  - `Editor.log`'un "Domain Reload Profiling" satırında büyüyen kalemler (2 Aralık 00:50): `ProcessInitializeOnLoadAttributes` 478 →
+    11 773 ms, `BeforeProcessingInitializeOnLoad` 103 → 2 665 ms, `AwakeInstancesAfterBackupRestoration` 313 → 4 228 ms.
+  - Bellekte 486 adsız 1920 × 1080 HideAndDontSave `RenderTexture` vardı (≈ 4 GB): `SiginakTextScan.Release` dokuyu `Release()` ediyor
+    ama yok etmiyordu, her metin taramasında poz başına bir doku sızıyordu. Düzeltildi (`DestroyImmediate`; aynı kural
+    `Rev6K1Camera.Release`'te). Ama reload süresi değişmedi (23,9 s): yavaşlamanın nedeni bu değil. Kalanlar: 2 379 boş adsız
+    HideAndDontSave `Mesh` (kaynağı bilinmiyor; TMP olabilir), 255 `EditorWindowViewData` (reload başına +1). Elenenler: konsol girişleri,
+    `Temp/pipeline_console_log.json`, Temp'in boyutu; `Editor.log` (88 MB) ilgisi kanıtlanmadı.
+  - Uygulama: derlemeleri ve Play giriş-çıkışlarını az tut, tek seferlik betik düzenlemelerini derlemeden önce topla, derleme
+    gerektirmeyen `ueval` yoklamalarını seç; `Tools/unity-helpers.sh`'tan sonra reload süresi `grep "Domain Reload Profiling"
+    ~/Library/Logs/Unity/Editor.log | tail -1` ile izlenir. ≈ 40 s'yi aşınca kullanıcıdan yeniden başlatma iste.
+  - Araçta yeni bir ölçüm kamerası ya da `RenderTexture` açarsan `Release()` **ve** `DestroyImmediate` et.
+  - Editör ayrıca 2 Aralık 12:38'de (8bc sırasında) ve 14:59'da (8d'den sonra) yeniden başladı; oturumun başlangıcı `Editor.log`'un ve
+    `Editor-prev.log`'un `Date:` satırında (UTC). Editör kapanırken kirli varlıkları (TMP Dyn SDF'ler, `EditorBuildSettings.asset`)
+    diske yazıyor.
+- **Editörün yeniden başlatılması `Temp/`'i siler** (`Temp/ek4_rev3`, `Temp/ek4_e2`, kare turları). Saklanacak ara kareleri hemen
+  oturumun geçici klasörüne, kalıcı kanıtları `raporlar/<aşama>/` altına kopyala.
+- **Test Runner PlayMode'a girerken Play'de kirlenen TMP Dyn SDF varlıklarını diske yazıyor** (E2 8c: `CP-Bold Dyn SDF`,
+  `Kalam-Regular Dyn SDF`, `DejaVuSans Dyn SDF`, `LiberationSans SDF - Fallback`; dosya tarihleri PlayMode koşularının başlangıcıyla
+  aynı). Editör kapanırken de yazılabiliyor (`Kalam-Bold Dyn SDF`). `SaveAssets` çağrılmasa da olur; commit'ten önce bak.
+- **`Corrigible.TestStorage` koşudan sonra "" kalıyorsa** nedeni `EntrancePlayTests` ve `EntranceRaycastTests`'in TearDown'uydu
+  (önceki değeri koşulsuz geri yazıyordu; `BoardPlayKit` zaten siliyordu). E2 8b'den beri ikisi de önceki değer boşsa
+  `SessionState.EraseString` çağırıyor. Ajan koşularında kural: Play'den sonra anahtar yok, klasör silinmiş.
+- **Play ya da kare zincirinden sonra sahneyi kaydetmeden önce diskten yeniden aç.** DeskUI'nin yerleşim grupları (harita lejantı, CRT
+  ekran yazıları) Play'den çıkınca bellekte değişebiliyor, sahne kirli görünmeyebiliyor; bir sonraki kayıt bunları yazar. Kayıttan sonra
+  yedekle farkı belge belge (`m_GameObject` sahibine göre) incele. Düzenleme modunda DeskGame açıkken `DeskLoc.Instance.SetLanguage`
+  çağırma: `[ExecuteAlways]` bileşenler yerleşimi yeniden dizer.
+- **RectTransform'u betikle taşırken** `anchoredPosition3D` ya da `SerializedObject` yaz (prefab örneğinde
+  `RecordPrefabInstancePropertyModifications`). `Transform.localPosition` bellekte görünür ama `m_AnchoredPosition` güncellenmeyebilir,
+  kayıtta eski yer kalır.
+- **Önizleme sahnesi etkin sahneyi kirletir:** `EditorSceneManager.NewPreviewScene` + `new GameObject` + `MoveGameObjectToScene` (nesne
+  önce etkin sahnede doğar). İçerik değişmez; `SaveScene(…, saveAsCopy: true)` ile doğrulayıp sahneyi diskten yeniden aç.
+- **Kirli sahnede `utest`** Test Runner'ın kaydetme diyaloğunda kalır ve komut sunucusunu kilitler. Boş sahne açan `ueval`'ın yanıtını
+  dizgeyle sına ("DUR" yanıtı da 0 döner, `uempty && utest …` zinciri durmaz). `uptest`'ten sonra boş sahne açık kalır: elle Play'den
+  önce DeskGame'i yeniden aç.
+- **`ueval`'da `Screen` Game penceresinin boyudur** (ör. 1510 × 730): piksel yoklamalarında `camera.pixelHeight` (`rig.View`) kullan.
+  `EventSystem.RaycastAll` ile tık denemesini oyun döngüsünde (eşyordam) yap. Vardiya şalterinin kapağı 4 s'de kendiliğinden kapanır:
+  tık dizisini tek eşyordamla sür. Sağ tık benzetimi `SiginakCameraRig.BackClicked` (`Action<SiginakPose>`; geçerli pozla çağır).
+  Betikle tıkta `pointerPressRaycast`/`pointerCurrentRaycast` okuyan işleyiciler için `PointerEventData` bu alanlarla kurulur.
+- **Düzenleme kipinde ışınla tıklanabilirlik:** `Physics.SyncTransforms()` + `Physics.RaycastAll` açık sahnenin çarpıştırıcılarında
+  çalışır (`ueval`'da ve EditMode testinde); görünen sahip için ağlarla ışın-üçgen kesişimi yeter. Play'de statik toplu çizim
+  `Renderer.localBounds`'u bozar: sınır denetimini Edit modda yap; oda nesnelerinde çakışmayı yönlü kutu ve LOD0 ile ölç. PlayMode test
+  koşucusunda içe aktarılmış (Read/Write kapalı) ağın köşeleri okunamaz: orada sınır kutusu kullan.
+- **Post sonrası katman (`PostWorld`) derinliğe yazmaz:** "üstüne boyamak" için nesneyi derinlikte öne al. Örtülmeyi sınamak için kamerayı
+  aynı karede iki kez çizdir (bütün katmanlar / katman maskesiz) ve farkı ışınla bulunan piksellerde ölç
+  (`ShiftClosePlayTests.RenderCamera`, `SamplePlates`). URP 17'de bu geçiş HDR ara dokuya (B10G11R11) yazar: renkler ±2 sRGB düzeyi.
+- **URP malzemesinde kuyruk:** `renderQueue`'yu yalnız atamak kalıcı değil (yüklemede saydam 3000 + `_QueueOffset`'ten yeniden kurulur);
+  `_QueueOffset`'i de yaz. URP/Unlit malzemede `GetFloat("_Smoothness")` hata günlüğü yazar (test "Unhandled log message" ile kırılır):
+  önce `HasProperty`. Leartes (S_SimpleAsset) malzemelerinde ışıma `_Emissive` × `_Emissive_Power`; bloom hâlesi ışıktan değil
+  buradan gelebilir.
+- **`PrefabUtility.LoadPrefabContents` `[ExecuteAlways]` bileşenlerin `OnEnable`'ını çalıştırır:** `DeskLocText` boş `source`'u TMP
+  metniyle doldurur, `SaveAsPrefabAsset` bunu yazar. Prefab'ı düzenledikten sonra yedekle farka bak. Kapattığın prefab çocuğunu sahnede
+  başka bileşen başvurmuyorsa kayıtta "stripped" taslak belgesi silinir (yedek farkında "silinmiş" görünür, nesne silinmiş değildir).
+- **`Quaternion == default`** (0, 0, 0, 0) için `false` döner (Unity nokta çarpımıyla karşılaştırır): "verilmedi" denetimini bileşen
+  bileşen yap, yoksa `Matrix4x4.TRS` "Quaternion To Matrix conversion failed" yazar (`Rev6MeshKit.OrIdentity`). Editör betiklerinde
+  `GetComponent<T>() ?? AddComponent<T>()` kullanma (editörün sahte null'u).
+- **Ağır `ueval`** (malzeme kaydında shader derlemesi, `NewScene`, tema üretimi, kare zinciri başlatma) 5 s'yi aşıp "timed out" dönse de
+  iş tamamlanır: sonucu ayrı bir `ueval`'la (varlığın içeriğiyle) denetle, aynı işi ikinci kez başlatma.
+- **`tokens_siginak.json` bayt bayt geri yazılır:** `json.dumps(d, indent=2, ensure_ascii=False) + "\n"` (`Tools/ek4-python -I`); ya da
+  Edit aracıyla. Sonra `SiginakThemeSetup` ile tema, `Rev6TokenImportTests` ve `SiginakFoundationTests.Tokens_Ek4`.
+- **Unity 6 `ProjectSettings/TagManager.asset`'i ilk yazımda yükseltir:** `serializedVersion` 2 → 3, adsız rendering layer satırları
+  kırpılır (32 → 8; adlı 0–7 aynı). Tek katman eklemenin git farkı +2 / −26 satır; davranış aynı.
+- **TMP:** Ellipsis'li bir yazının `characterInfo`'su okunacaksa önce `preferredWidth`, sonra `ForceMeshUpdate`, sonra `textInfo`
+  (`preferredWidth` `textInfo`'yu kesilmemiş düzenle yeniden üretir). `ForceMeshUpdate` sahneyi kirli gösterir; yeniden kayıt bayt bayt
+  aynıdır. Testte `Loc.SetLanguage(Loc.English)` tablo vermeden çeviri yapmaz: `Loc.ParseTable(…)[Loc.English]` ver.
+- **`Editor.log` ≈ 90 MB'a çıkınca** derleme hatası `awk`'ı dakikalar sürer: son `Requested script compilation` satırının numarasını
+  bul (`grep -n … | tail -1`), oradan sonrasını `grep "error CS"` ile oku.
+- **Kabukta `rm -f $OUT/$c…`** güvenlik denetimine takılır: `"${OUT:?}/${c:?}"` biçimini kullan.

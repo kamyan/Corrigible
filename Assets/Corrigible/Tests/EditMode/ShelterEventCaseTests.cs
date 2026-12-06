@@ -50,7 +50,7 @@ namespace Corrigible.Tests
             Assert.AreEqual("rest", person.Job);
             Assert.AreEqual(sim.S.Day + 1, f.IdleUntil);
             Assert.AreEqual(Loc.T("Bu sakin bu vardiya görev alamaz."), sim.AssignResident(person.Id, "cook").Msg);
-            Assert.AreEqual(Loc.T("Bu sakin bu vardiya görev alamaz."), sim.TrainResident(person.Id, "cook").Msg);
+            Assert.AreEqual(Loc.T("Bu sakin bu vardiya görev alamaz."), sim.DevelopResident(person.Id, "har").Msg);
             Assert.AreEqual(0, sim.Shelter.Supplies);
             sim.Shelter.Supplies = 50;
             CloseTo(sim, "-");
@@ -152,11 +152,11 @@ namespace Corrigible.Tests
             Assert.AreEqual(4, sim.HalfRationShiftsLeft);
             Assert.AreEqual(eaten, sim.BoardConsumption, 1e-12, "tam tayın tüketimi çarpansız okunur");
 
-            // Yaralı ve yatan kişi: yarım tayında can kazanmazlar (Bakım yuvası boş: bakımcının iyileştirmesi ayrı kuraldır)
-            sim.Board.People.First(p => p.Job == "care").Job = "watch";
-            var resting = sim.Board.People.First(p => p.Job == "rest");
+            // Yaralı ve yatan kişi: yarım tayında can kazanmazlar (kayıt 24: 6.–8. kurucular Boşta başlar)
+            var idle = sim.Board.People.Where(p => p.Job == "rest").ToList();
+            var resting = idle[0];
             resting.Hp = 1;
-            var bed = sim.Board.People.First(p => p.Job == "gather");
+            var bed = idle[1];
             bed.Hp = 1;
             bed.Down = 2;
             bed.Job = "rest";
@@ -545,7 +545,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(why, sim.PlanningRaidCheck(), "ikinci vardiya");
             // Biri kadrodan çıkarsa baskın açılır
             string role = sim.Board.Person(other).Job;
-            var spare = sim.Board.People.First(p => p.Job == "rest" || p.Job == "watch" || p.Job == "gather" || p.Job == "care");
+            var spare = sim.Board.People.First(p => p.Job == "rest" || p.Job == "watch");
             Assert.IsTrue(sim.AssignResident(spare.Id, role).Ok);
             FillSquad(sim);
             Assert.IsNull(sim.PlanningRaidCheck());
@@ -1136,7 +1136,7 @@ namespace Corrigible.Tests
         // ---------------------------------------------------------------- kısıt ve D3
 
         [Test]
-        public void Restricted_OnlyTrainingAndIdle_NoWatcher_Several_ExpiresAlone()
+        public void Restricted_OnlyIdle_NoWatcher_Several_ExpiresAlone()
         {
             var b = For("hirsizlik");
             var sim = New(b);
@@ -1148,23 +1148,22 @@ namespace Corrigible.Tests
             if (person.Job == "rest") Assert.IsTrue(sim.AssignResident(first, "watch").Ok);
             // Bağsız zırh depoya döner, bağlı zırh kişide kalır
             sim.Board.Equipment.RemoveAll(x => x.OwnerId == first);
-            var loose = sim.AddBoardEquipment("medkit", first);
+            var loose = sim.AddBoardEquipment("armor", first);
             var bound = sim.AddBoardEquipment("armor", first, true);
             Decide(sim, "kisitla");
             Assert.IsTrue(person.Restricted);
-            Assert.AreEqual("rest", person.Job, "eğitimde olmayan kısıtlı kişi Boşta'ya iner");
+            Assert.AreEqual("rest", person.Job, "kısıtlı kişi Boşta'ya iner");
             Assert.AreEqual(sim.S.Day + 3, f.RestrictedUntil);
             Assert.IsNull(loose.OwnerId);
             Assert.AreEqual(first, bound.OwnerId);
 
-            // Yalnız Eğitim ve Boşta açık; gözetmen aranmaz
-            foreach (string job in new[] { "tek", "emp", "ana", "craft", "cook", "care", "gather", "watch", "contact" })
+            // Yalnız Boşta açık (kayıt 24: gelişim yuvaları da kapalı); gözetmen aranmaz
+            foreach (string job in new[] { "tek", "emp", "ana", "craft", "cook", PlanningBoardData.DevelopMove, PlanningBoardData.DevelopHp, "watch", "contact" })
                 Assert.AreEqual(Loc.T("Kısıtlı sakin bu göreve erişemez."), sim.AssignResident(first, job).Msg, job);
+            foreach (string track in PlanningBoardData.DevelopTracks)
+                Assert.AreEqual(Loc.T("Kısıtlı sakin bu göreve erişemez."), sim.DevelopResident(first, track).Msg, track);
             Assert.AreEqual(Loc.T("Bu sakin teçhizat kullanamıyor."), sim.EquipResident(loose.Id, first).Msg);
-            string subject = PlanningBoardData.Subjects.First(s => person.Skill(s) == 0);
-            var trained = sim.TrainResident(first, subject);
-            Assert.IsTrue(trained.Ok, trained.Msg);
-            Assert.AreEqual("train", person.Job);
+            Assert.AreEqual("rest", person.Job);
             Assert.IsNull(sim.BoardPlanCheck());
 
             // İkinci kişi de kısıtlanabilir (tek gözetim yeri yok)
@@ -1172,7 +1171,6 @@ namespace Corrigible.Tests
             e = CloseTo(sim, "hirsizlik");
             string second = e.PersonId;
             Assert.AreNotEqual(first, second, "kısıtlı kişi olay hedefi olmaz");
-            Assert.AreEqual(sim.B.boardTrainingGain, person.Skill(subject), "kısıtlı kişi eğitim aldı");
             Decide(sim, "kisitla");
             Assert.AreEqual(2, sim.Board.People.Count(p => p.Restricted));
             Assert.AreEqual(sim.S.Day + 3, sim.Admission.File(second).RestrictedUntil);

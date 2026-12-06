@@ -78,8 +78,8 @@ namespace Corrigible.Desk
         [SerializeField] TMP_Text cornerText;
 
         [Header("Simgeler (kart setinden)")]
-        [Tooltip("BoardLayout.KitKinds sırasıyla: kit_tek, kit_emp, kit_ana, armor, medkit, emp_cell.")]
-        [SerializeField] Sprite[] icons = new Sprite[6];
+        [Tooltip("BoardLayout.KitKinds sırasıyla: kit_tek, kit_emp, kit_ana, armor, emp_cell (kayıt 24: bakım kiti kalktı).")]
+        [SerializeField] Sprite[] icons = new Sprite[5];
         [Tooltip("BoardLayout.MaterialKinds sırasıyla: metal, devre, kumas, kimyasal.")]
         [SerializeField] Sprite[] materialIcons = new Sprite[4];
 

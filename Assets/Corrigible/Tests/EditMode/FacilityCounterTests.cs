@@ -445,7 +445,7 @@ namespace Corrigible.Tests
             var sim = NewSim();
             Grant(sim, FacilityGear.AnsPiercer);
             Grant(sim, FacilityGear.AnsSpring);
-            Assert.AreEqual(6, sim.BoardRecipes.Count, "temel açık değilse sayfa yok");
+            Assert.AreEqual(5, sim.BoardRecipes.Count, "temel açık değilse sayfa yok (kayıt 24: beş açık temel tarif)");
             Assert.IsTrue(sim.BoardRecipes.All(r => r.Answer == null));
             Grant(sim, FacilityGear.Winch);
             var winch = sim.BoardRecipes.Single(r => r.Id == FacilityGear.Winch);
@@ -456,7 +456,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(FacilityGear.AnsSpring, decoy.Answer);
             Assert.AreEqual(sim.B.facilityDecoyCircuits + 1, Qty(decoy, "devre"));
             Assert.AreEqual(3, decoy.Inputs.Count, "üç girdi türü korunur");
-            Assert.AreEqual(7, sim.BoardRecipes.FindIndex(r => r.Id == FacilityGear.Decoy), "açılış sırasıyla");
+            Assert.AreEqual(6, sim.BoardRecipes.FindIndex(r => r.Id == FacilityGear.Decoy), "açılış sırasıyla (beş temel + vinç)");
         }
 
         [Test]
@@ -484,7 +484,7 @@ namespace Corrigible.Tests
             var plain = sim.BoardRecipes.Single(r => r.Id == "kit_tek");
             Grant(sim, FacilityGear.AnsSokum);
             var kit = sim.BoardRecipes.Single(r => r.Id == "kit_tek");
-            Assert.AreEqual(3, sim.BoardRecipes.FindIndex(r => r.Id == "kit_tek"), "Teknisyen kitinin sayfası");
+            Assert.AreEqual(2, sim.BoardRecipes.FindIndex(r => r.Id == "kit_tek"), "Teknisyen kitinin sayfası (zırh, EMP hücresi, kit)");
             Assert.AreEqual(FacilityGear.AnsSokum, kit.Answer);
             Assert.AreEqual(FacilityGear.RecipeName(FacilityGear.AnsSokum), kit.Name);
             Assert.IsFalse(kit.Reward, "kit gibi: otomatik yol ve eksik kit yolu tanır");

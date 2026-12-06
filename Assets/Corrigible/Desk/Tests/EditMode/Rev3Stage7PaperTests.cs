@@ -86,7 +86,7 @@ namespace Corrigible.Desk.Tests
                     face.Turn(1);
                 }
                 Assert.AreEqual(pages-1,face.Page);for(int i=0;i<pages+1;i++)face.Turn(-1);Assert.AreEqual(0,face.Page);
-                Assert.AreEqual(7,data.Mastery.Count);Assert.AreEqual(person.Name,data.Name);
+                Assert.AreEqual(5,data.Mastery.Count,"kayıt 24: beş ustalık satırı (PlanningBoardData.Subjects)");Assert.AreEqual(person.Name,data.Name);
             }
             finally {EditorSceneManager.CloseScene(scene,true);}
         }

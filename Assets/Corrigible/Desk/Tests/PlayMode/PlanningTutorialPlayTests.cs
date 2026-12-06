@@ -234,6 +234,14 @@ namespace Corrigible.Desk.Tests
                     var corners=new Vector3[4];F<RectTransform>(Note,"card").GetWorldCorners(corners);
                     float top=corners.Max(c=>c.y),left=corners.Min(c=>c.x),right=corners.Max(c=>c.x),bottom=corners.Min(c=>c.y);
                     string at=lang+(simulation==plain?" · alt bayraksız":" · tesis")+" · "+step.Id+(raidLayout?" · baskın":"");
+                    if(!raidLayout)
+                    {
+                        // Ek 4 · E2 6c: masa notunda başlık tek satırlık yuvada; kırılırsa metin aşağı iner (başlığın son satırı metnin ilk satırına binmez)
+                        var ti=F<TMP_Text>(Note,"title");var bo=F<TMP_Text>(Note,"body");ti.ForceMeshUpdate();bo.ForceMeshUpdate();
+                        float titleLow=ti.transform.TransformPoint(new Vector3(0,ti.textInfo.lineInfo[ti.textInfo.lineCount-1].descender,0)).y;
+                        float bodyHigh=bo.transform.TransformPoint(new Vector3(0,bo.textInfo.lineInfo[0].ascender,0)).y;
+                        if(titleLow<bodyHigh-1)bad.Add(at+": başlık ("+ti.textInfo.lineCount+" satır) metne biniyor ("+(bodyHigh-titleLow).ToString("0.0")+" px)");
+                    }
                     Debug.Log("[PlanningTutorialPlayTests] not "+at+" · üst "+top.ToString("0")+" alt "+bottom.ToString("0")+" / "+Screen.height);
                     if(top>Screen.height+1||bottom< -1||left< -1||right>Screen.width+1)bad.Add(at+": kâğıt ekrandan taşıyor (üst "+top.ToString("0")+", alt "+bottom.ToString("0")+" / "+Screen.height+")");
                 }
@@ -241,6 +249,114 @@ namespace Corrigible.Desk.Tests
             }
             Assert.IsEmpty(bad,string.Join("\n",bad));
         }
+        static string Hex(Color c)=>ColorUtility.ToHtmlStringRGB(c);
+        static Vector2 Size(Graphic g)=>g.rectTransform.sizeDelta;
+
+        /// <summary>
+        /// Ek 4 · E2 adım 6c (K42): baskın kipinde not ve işaretçi Ek 4 öncesinin aynısı (E5'e dek; PROMPT §6.4'ün çelik paneli E5): not
+        /// sağ üstten (−20, −310), 338 px, −1,5° eğik, dolgu + tahıl + kenar + gölge, Kalam-Bold 17 mavi metin, CP-Bold 14/18 başlıklar,
+        /// LF-Regular 15 düğmeler (EĞİTİMİ BİTİR TMP alt çizgili), bant/ok/çizgi yok; işaretçi 1 px α 0,45 çerçeve, çerçeveye bitişik
+        /// 32 × 6 kollar, düz 180 × 34 sekme (CP 700 16), iğne ve gölge yok. Masa kipine dönünce yeni görünüş: 376 px, Kalam 400 19,
+        /// süsler açık; 2 px çerçeve (guide.frame.alpha), ondan 2 px aralı 25 px'lik kollar, yazıya göre geniş eğik sekme, iğne ve gölge.
+        /// </summary>
+        [UnityTest] public IEnumerator RaidLayout_NoteAndPointerAreUnchanged_DeskLayoutIsNew()
+        {
+            F<Button>(Note,"skip").onClick.Invoke();yield return BoardPlayKit.Frames(2);Assert.IsFalse(Tutor.Active,"rehber durdu: not ve işaretçi elle sürülür");
+            DeskLoc.Instance.SetLanguage(DeskLang.Tr);yield return BoardPlayKit.Frames(1);
+            var p=Tutor.Pointer;var th=SiginakTheme.Active;
+            var raidStep=PlanningTutorialFlow.Steps[PlanningTutorialFlow.IndexOf("raidBoard")];
+            var data=new TutorialNoteData{Head=Loc.T("REHBER"),Step=Loc.F("ADIM {0}/{1}",PlanningTutorialFlow.IndexOf("raidBoard")+1,PlanningTutorialFlow.Steps.Length),Title=Loc.T(raidStep.Title),
+                Body=PlanningTutorialFlow.BodyText(raidStep,BoardPlayKit.Sim),ShowOk=true,Ok=Loc.T("SONRAKİ"),Skip=Loc.T("EĞİTİMİ BİTİR")};
+            var target=new Rect(600,380,720,200);
+            var rt=(RectTransform)Note.transform;var card=F<RectTransform>(Note,"card");
+            TMP_Text T(string n)=>F<TMP_Text>(Note,n);
+            Graphic G(Object o,string n)=>F<Graphic>(o,n);
+
+            // ---- baskın kipi
+            Note.SetRaid(true);p.SetRaid(true);Note.Show(data);p.Point(target,Loc.T("BAK"));
+            yield return BoardPlayKit.Frames(3);
+            Assert.IsTrue(Note.RaidLayout&&p.RaidLayout);
+            Assert.AreEqual(Vector2.one,rt.anchorMin);Assert.AreEqual(Vector2.one,rt.pivot);Assert.AreEqual(new Vector2(-20,-310),rt.anchoredPosition,"raidOffset");
+            Assert.AreEqual(338,rt.sizeDelta.x,1e-3f,"338 px");
+            float pref=T("body").GetPreferredValues(T("body").text,T("body").rectTransform.rect.width,0).y;
+            Assert.AreEqual(Mathf.Ceil(pref+146),rt.sizeDelta.y,1e-3f,"boy = metin + 146");
+            Assert.AreEqual(-1.5f,Mathf.DeltaAngle(0,card.localEulerAngles.z),1e-3f);
+            Assert.AreEqual("F2E9CC",Hex(F<Image>(Note,"fill").color));Assert.AreEqual("C8B996",Hex(F<Image>(Note,"edge").color));
+            Assert.IsTrue(F<Image>(Note,"grain").gameObject.activeSelf&&F<Image>(Note,"paperShadow").gameObject.activeSelf,"tahıl ve gölge");
+            foreach(var n in new[]{"tape","okLine","skipLine"})Assert.IsFalse(G(Note,n).gameObject.activeSelf,n+" baskında yok");
+            Assert.IsFalse(T("okArrow").gameObject.activeSelf,"ok işareti baskında yok");
+            Assert.AreEqual("Kalam-Bold SDF",T("body").font.name);Assert.AreEqual(17,T("body").fontSize);Assert.AreEqual(-14,T("body").lineSpacing);Assert.AreEqual("1A2F5A",Hex(T("body").color));
+            Assert.AreEqual(new Vector2(0,-96),T("body").rectTransform.anchoredPosition);Assert.AreEqual(new Vector2(-36,400),T("body").rectTransform.sizeDelta);
+            Assert.AreEqual("CP-Bold SDF",T("head").font.name);Assert.AreEqual(14,T("head").fontSize);Assert.AreEqual(6,T("head").characterSpacing);
+            Assert.AreEqual(new Vector2(18,-14),T("head").rectTransform.anchoredPosition);
+            Assert.AreEqual(14,T("step").fontSize);Assert.AreEqual("1A4789",Hex(T("step").color));
+            Assert.AreEqual(18,T("title").fontSize);Assert.AreEqual(3,T("title").characterSpacing);Assert.AreEqual(new Vector2(302,44),T("title").rectTransform.sizeDelta);
+            Assert.AreEqual("LF-Regular SDF",T("okLabel").font.name);Assert.AreEqual(15,T("okLabel").fontSize);Assert.AreEqual(2,T("okLabel").characterSpacing);
+            Assert.AreEqual("LF-Regular SDF",T("skipLabel").font.name);Assert.AreEqual(FontStyles.Underline,T("skipLabel").fontStyle);
+            Assert.AreEqual(new Vector2(18,14),((RectTransform)F<Button>(Note,"ok").transform).anchoredPosition);Assert.AreEqual(new Vector2(110,24),((RectTransform)F<Button>(Note,"ok").transform).sizeDelta);
+            Assert.AreEqual(new Vector2(140,14),((RectTransform)F<Button>(Note,"skip").transform).anchoredPosition);Assert.AreEqual(new Vector2(150,24),((RectTransform)F<Button>(Note,"skip").transform).sizeDelta);
+            var corners=p.Corners;var top=F<Image>(p,"top");var tag=F<RectTransform>(p,"tag");
+            Assert.AreEqual(new Vector2(32,6),Size(corners[0]),"yatay kol 26 + 6");Assert.AreEqual(new Vector2(6,26),Size(corners[1]),"dikey kol 26");
+            Assert.AreEqual(1,Size(top).y,1e-3f,"ince çerçeve 1 px");Assert.AreEqual(0.45f,top.color.a,1e-3f);
+            Assert.AreEqual(ColorUtility.ToHtmlStringRGB(th.ColorOf("guide.marker.color")),ColorUtility.ToHtmlStringRGB(top.color),"baskında çerçeve marker renginde");
+            Assert.AreEqual(top.rectTransform.anchoredPosition.y+1,corners[0].rectTransform.anchoredPosition.y,1e-3f,"kol çerçeveye bitişik");
+            Assert.AreEqual(new Vector2(180,34),tag.sizeDelta,"sekme 180 × 34");Assert.AreEqual(0,Mathf.DeltaAngle(0,tag.localEulerAngles.z),1e-3f,"düz sekme");
+            Assert.AreEqual(16,F<TMP_Text>(p,"tagText").fontSize,1e-3f,"type.guideTab 16");
+            Assert.IsFalse(G(p,"tagPin").gameObject.activeSelf,"iğne yok");Assert.IsFalse(F<UnityEngine.UI.Shadow>(p,"tagShadow").enabled,"gölge yok");
+            Log("baskın kipi · not "+rt.anchoredPosition+" "+rt.sizeDelta+" · sekme "+tag.sizeDelta+" "+tag.anchoredPosition);
+
+            // ---- masa kipi
+            Note.SetRaid(false);p.SetRaid(false);Note.Show(data);yield return BoardPlayKit.Frames(3);
+            Assert.AreEqual(th.Number("guide.note.anchorTopRight[0]"),rt.anchoredPosition.x,1e-3f);Assert.AreEqual(th.Number("guide.note.anchorTopRight[1]"),rt.anchoredPosition.y,1e-3f);
+            Assert.AreEqual(th.Number("space.trainingNoteW"),rt.sizeDelta.x,1e-3f,"376 px");
+            Assert.AreEqual(th.Number("guide.note.rotDeg"),Mathf.DeltaAngle(0,card.localEulerAngles.z),1e-3f);
+            Assert.IsFalse(F<Image>(Note,"grain").gameObject.activeSelf||F<Image>(Note,"paperShadow").gameObject.activeSelf,"düz kâğıt");
+            foreach(var n in new[]{"tape","okLine","skipLine"})Assert.IsTrue(G(Note,n).gameObject.activeSelf,n+" masada");
+            Assert.AreEqual("Kalam-Regular SDF",T("body").font.name);Assert.AreEqual(19,T("body").fontSize);
+            Assert.AreEqual(new Vector2(25,6),Size(corners[0]),"yatay kol 25 (köşe dahil)");Assert.AreEqual(new Vector2(6,19),Size(corners[1]),"dikey kol 25 − 6");
+            Assert.AreEqual(2,Size(top).y,1e-3f,"ince çerçeve 2 px");Assert.AreEqual(th.Number("guide.frame.alpha"),top.color.a,1e-3f,"guide.frame.alpha");
+            Assert.AreEqual(ColorUtility.ToHtmlStringRGB(th.ColorOf("guide.frame.color")),ColorUtility.ToHtmlStringRGB(top.color),"masada çerçeve guide.frame.color (7. adım düzeltmesi)");
+            Assert.AreEqual(top.rectTransform.anchoredPosition.y+2+2,corners[0].rectTransform.anchoredPosition.y,1e-3f,"kol çerçeveden 2 px aralı");
+            float tw=F<TMP_Text>(p,"tagText").GetPreferredValues(Loc.T("BAK")).x;
+            Assert.AreEqual(Mathf.Ceil(tw+2*th.Number("guide.tab.padX")),tag.sizeDelta.x,1e-3f,"sekme yazı + 2 × padX");Assert.AreEqual(th.Number("guide.tab.h"),tag.sizeDelta.y,1e-3f);
+            Assert.AreEqual(th.Number("guide.tab.rotDeg"),Mathf.DeltaAngle(0,tag.localEulerAngles.z),1e-3f,"eğik sekme");
+            Assert.AreEqual(th.Number("guide.tab.textPx"),F<TMP_Text>(p,"tagText").fontSize,1e-3f);
+            Assert.IsTrue(G(p,"tagPin").gameObject.activeSelf,"iğne");Assert.IsTrue(F<UnityEngine.UI.Shadow>(p,"tagShadow").enabled,"gölge");
+            float armTop=corners[0].rectTransform.anchoredPosition.y+6;
+            Assert.AreEqual(armTop+th.Number("guide.tab.gapPx")+tag.sizeDelta.y/2,tag.anchoredPosition.y,1e-3f,"sekmenin alt kenarı kol tepesinin 8 px üstünde");
+            Log("masa kipi · not "+rt.anchoredPosition+" "+rt.sizeDelta+" · sekme "+tag.sizeDelta+" "+tag.anchoredPosition);
+            p.Hide();Note.Hide();
+        }
+
+        /// <summary>
+        /// Rehber notu hedefin üstüne binmez: işaretlenen hedef sağ üstteki notun altında kalırsa not sol üst köşeye kaçar (yer aynalanır:
+        /// sol üstten 16 px) ve hedefi örtmez. Sayaçlar adımında hedef (sayaç rafı) notun altında değil: not sağda kalır.
+        /// </summary>
+        [UnityTest] public IEnumerator Note_EscapesLeft_WhenTheTargetIsUnderIt()
+        {
+            F<Button>(Note,"ok").onClick.Invoke();yield return BoardPlayKit.Frames(2);Assert.AreEqual("counters",Tutor.CurrentStepId);
+            yield return BoardPlayKit.WaitFor(()=>Tutor.Pointer.Visible,3,"sayaçlar adımında işaretçi görünmeli");
+            var rt=(RectTransform)Note.transform;
+            Assert.IsFalse(F<bool>(Note,"leftSide"),"sayaç rafı notun altında değil: not sağda");Assert.AreEqual(Vector2.one,rt.pivot);
+            Assert.IsFalse(Note.ScreenRect.Overlaps(Tutor.Pointer.Target),"not rafı örtmez");
+            var real=Object.FindObjectsByType<TutorialAnchor>(FindObjectsInactive.Exclude,FindObjectsSortMode.None).Where(a=>a.Id=="desk.counters").ToList();
+            foreach(var a in real)a.enabled=false;
+            var go=new GameObject("Sahte hedef",typeof(RectTransform));go.transform.SetParent(Tutor.transform,false);
+            var r=(RectTransform)go.transform;r.anchorMin=r.anchorMax=r.pivot=Vector2.one;r.anchoredPosition=new Vector2(-120,-90);r.sizeDelta=new Vector2(140,90);
+            go.AddComponent<TutorialAnchor>().Configure("desk.counters");
+            try
+            {
+                yield return BoardPlayKit.WaitFor(()=>F<bool>(Note,"leftSide"),2,"hedef notun altında: not sola kaçmalı");
+                yield return BoardPlayKit.Frames(2);
+                Assert.AreEqual(new Vector2(0,1),rt.anchorMin);Assert.AreEqual(new Vector2(0,1),rt.pivot,"sol üst köşe");
+                Assert.AreEqual(-SiginakTheme.Active.Number("guide.note.anchorTopRight[0]"),rt.anchoredPosition.x,1e-3f,"x aynalanır (16 px)");
+                Assert.AreEqual(SiginakTheme.Active.Number("guide.note.anchorTopRight[1]"),rt.anchoredPosition.y,1e-3f);
+                Assert.IsFalse(Note.ScreenRect.Overlaps(Tutor.Pointer.Target),"kaçan not hedefi örtmez");
+                Log("sola kaçış · hedef "+Tutor.Pointer.Target+" · not "+Note.ScreenRect);
+            }
+            finally{Object.Destroy(go);foreach(var a in real)a.enabled=true;}
+        }
+
         [UnityTest] public IEnumerator ResumeAndSkip_PreserveTheCampaignAndRememberTheTutorialChoice()
         {
             F<Button>(Note,"ok").onClick.Invoke();yield return BoardPlayKit.Frames(2);Assert.AreEqual("counters",Tutor.CurrentStepId);

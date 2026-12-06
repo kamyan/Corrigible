@@ -271,7 +271,10 @@ sonraki vardiyada tek ürün verir. Malzemesi eksik kombinasyon işlem yapmaz; a
 Birden fazla eşleşmede eksik temel saha kiti önceliklidir, sonra defter sırası uygulanır. Defterin bu moddaki tarifleri
 bir sonraki kapanışta tamamlanır; aşağıdaki eski çok vardiyalı emir kuralları yalnız eski komut geçmişi/başlamış işler içindir.
 
-Üretim kartları alana bırakılan serbest konumda kalır; sabit konuma yapışmaz ve yerleri kayıtla korunur.
+Üretim kartları alana bırakılan serbest konumda kalır; sabit konuma yapışmaz ve yerleri kayıtla korunur. (Ek 4 · E3 11b'den beri:
+hammadde fişleri İŞ EMRİ'nin yuvalarına oturur (Rev6 A3'ten beri), tarif şeridi formun TARİF satırında serbest kalır; yerleşim dosyası
+sürüm 5, eski dosyanın fiş ve tarif yerleri bir kez atılır. HURDA cephane kutusunun kapak yarığına bırakılan eşya 1 metal verir;
+KAYIPLAR klasörü yalnız kayıp varken görünür.)
 Depo altta iki yüzeydir: Hammadde ve Kullanılabilir Kitler. Panodaki EĞİTİM alanı 2026-11-24'te kaldırıldı (yeri boş, tasarıma açık). Boşta destesinin görünen üst kartı doğrudan sürüklenir; alttaki kişi destede kalır.
 Yalnız tıklama kartları görünen üst karttan başlayarak sola tek tek açar. Açılan kartların arkasında ek panel, başlık
 veya Topla düğmesi yoktur. Açık elden kişi alınırken diğerleri desteye döner. Açık kartlara veya boş pano/görev
@@ -293,8 +296,8 @@ Aynı fiş yeniden kullanılamaz. Planın düzeltilmesi gereken bir girdisi vars
 2. **Ekip:** baskın meşguliyeti bir azalır. Yeni panoda anonim uzman/yedek iyileşmesi yapılmaz.
 3. **Kapıdaki grubun süresi:** bekleme süresi dolan aday grubu gider (`AdvanceAdmissions`; KOS aşama 7'den beri yalnız bu).
 4. **Kişiler ve pano işleri:** tecrit ve kısıt süreleri, sızma saatleri ve vadesi gelen izler; erzak dengesi (tayın kipi,
-   taksitler), aç vardiya sayacı ve ayrılma; iyileşme (kayıt 22: Boşta ve görevde; yarım tayında yok), yatış süresi; üretim (karartmada yok) ve en
-   yaralı kişiye bakım (`AdvancePlanningBoard`). Tamamlanan eşya depoya eklenir, plan açılır.
+   taksitler), aç vardiya sayacı ve ayrılma; iyileşme (kayıt 22: Boşta ve görevde; yarım tayında yok), yatış süresi; üretim (karartmada yok) ve
+   karakter geliştirme sayacı (kayıt 24; bakım görevi kalktı) (`AdvancePlanningBoard`). Tamamlanan eşya depoya eklenir, plan açılır.
 5. **Olaylar, kapı ve sonlar:** vadeli olay sonuçları ve tecrit bulgusu; kapı (acil koşulu, grup üretimi); sığınağın sonları
    (`topluluk`, `dusus`, `terk`); olay açılışı; uyarılar (ifşa eşiği, acil kapı). Sıra ve RNG çekimleri:
    [KABUL-OLAYLAR-VE-SONLAR-TASARIMI.md](KABUL-OLAYLAR-VE-SONLAR-TASARIMI.md) §6.
@@ -438,8 +441,10 @@ tek 8×8 tahtada geçtiği eski yol kaldırıldı. Bu bölüm emri, kadroyu, her
   başlık yerinde tek damga (SEKTÖR GERİ ALINDI mavi; GERİ ÇEKİLDİ, EKİP DÜŞTÜ, İKMAL KAYBEDİLDİ, SÜRE DOLDU kırmızı), yer
   satırı (“Doğu Avrupa · 02 Dosya katı”), hedef / kırılan sivil sunucu / ekip (kaçış olduysa "Tahliye edilen n/3"), tek
   düğme (0,6 s girdi kilitli).
-- **Operasyon raporu** (S7c/d): baskından dönünce kamera harita pozuna geçer, rapor solda iner, iplik ekip figürüne gider.
-  Başlık sonucu söyler (SEKTÖR GERİ ALINDI / SEKTÖR İŞGAL ALTINDA), altında tek cümle (bölgenin kalan sektörü ya da
+- **Operasyon raporu** (S7c/d; Rev6 Aşama 3'te yeniden yerleşti): baskından dönünce kamera harita pozuna geçer, harita %55 kararır ve
+  1060 × 600 yatay kâğıt iner (iplik ve halka kalktı). Tek damga sonucu söyler (SEKTÖR GERİ ALINDI mavi çift; İŞGAL ALTINDA / KANAT
+  DÜŞTÜ kırmızı çift); bloklar KAZANÇ, BÖLGE, YZ; KİŞİLER (sonuç, amber yara satırı "kapanışta +n can", deneyim, yeni unvan,
+  KAYBEDİLDİ), not ve dipnot; MASAYA DÖN. Aşağıdaki eski düzenin içeriği bloklara dağıldı. Başlık sonucu söyler (SEKTÖR GERİ ALINDI / SEKTÖR İŞGAL ALTINDA), altında tek cümle (bölgenin kalan sektörü ya da
   “Ekip geri döndü…”; Teknisyen yedeksiz düştüyse ya da güven azaldıysa onun uyarısı). Başarılıda KAZANÇ (fon, türlerine ayrılmış hammadde ve erzak; yeni panoda anonim kurtulan yok) ve sayaçlarda ± fişleri, sektör işareti maviye döner; başarısızda ödül alanı yok, YZ alarmı ölçekle.
   SONUÇLAR: sektör, kırılan sivil sunucu, ekip (düşen, yeni yara, kırılan plaka), sivil güven, YZ alarmı, karşı saldırı
   (`OperationReportBuilder`).
@@ -511,19 +516,29 @@ konumu Core görevinden yeniden çizilir; pano boşluğuna veya yanlış alana b
 | Teknisyen, EMP uzmanı, Analist | Aynı topluluktan üç kişilik baskın kadrosu; görev kiti gerekir |
 | Üretim | Girdi ve yer varsa tek iş emrini ilerletir; deneyimli üretici kapanışta +1 ek çalışma ilerlemesi |
 | Mutfak | Tüketimden 0,6 + kademe başına 0,1 erzak düşer; toplam tüketimin en fazla yarısı |
-| İkmal (yayındaki panoda cebi yok; kilitsiz planda `RetireJobs` Boşta'ya alır) | 1,25 + kademe başına 0,15 erzak; her 3 sağlıklı çalışma vardiyasında 1 metal + 1 devre |
-| Bakım ve dönüş triyajı (yayındaki panoda cebi yok; Boşta'ya iner) | Kendisi dışındaki en yaralı canlı kişiye 1 + kademe başına 1 can; varsa bir bakım kitiyle +1 |
-| Eğitim (2026-11-24'ten beri panoda yok: cebi ve konu listesi kaldırıldı; Core'daki `board_train` durur ama kayıt 22 eski kayıtları yüklemediğinden ölü yoldur; `RetireJobs` Boşta'ya alır) | Seçilen yedi alandan birine +2 deneyim; kapanışta dinlenmeye döner |
+| KARAKTER GELİŞTİRME (kayıt 24, Rev6 S25; iki tek kişilik yuva: HAREKET +1, CAN +1; `board_develop`) | Yuvada geçen her kapanış sayacı bir artırır; `boardDevelopShifts` (3) kapanışta HAREKET `boardDevelopMove` (+1, tavan `boardMaxFieldMove` 5) ya da CAN `boardDevelopHp` (+1, can da dolar; kişi başı en çok `boardDevelopMaxHpGain` = 2 kez) kalıcı artar ve kişi Boşta'ya döner. Gelişimdeki kişi çalışmaz, baskına çıkmaz, görevdeki gibi iyileşir; yatan, tecritteki, kısıtlı kişi giremez; yuvadan çıkan ya da olayla Boşta'ya inen baştan başlar |
 | Dinlenme / yedek (Boşta) | +1 can (`boardRestHeal`); yatış süresi de bir azalır |
 | Her görev (kayıt 22) | Yatmayan herkes kapanışta +1 can (`boardDutyHeal`; Boşta `boardRestHeal`); yarım tayında kimse iyileşmez |
 | Gözetim, Dış temas (eski görevler; panoda cebi yok) | Katkısı yok (KOS aşama 7: kabul bağları söküldü). Kilitsiz planda `RetireJobs` kişiyi Boşta'ya alır. Tesis kipinde (kayıt 21'den beri hep) Gözetim cebi BOŞTA bandının sağ ucunda durur ve dinleme nöbeti tutar (`Docs/TESIS-BASKINLARI-TASARIMI.md` §7.2); boşta destesi 980 mm'den başlar (cepsiz 1098 mm geometrisi kodda duruyor, sadeleştirmesi ertelendi) |
 
-Saha dönüşü ve uygun iş +1 deneyim verir. Alan kademeleri 2/6/12 deneyimde açılır; 12 tavanıdır. Eğitim kişiye aittir,
+**Karakter geliştirme (kayıt 24, Rev6 S25, S75; `Simulation.PlanningBoard.cs` `DevelopResident`, `AdvanceDevelopment`).** Kişi kartı
+panodaki KARAKTER GELİŞTİRME bandının HAREKET +1 ya da CAN +1 yuvasına sürüklenir (`board_develop`, a kişi, b `har`/`can`). Gelişim
+görevine `board_assign` ile girilmez ("Gelişim yuvasına sürükle."); yuvadan çıkış olağan atamayla olur. Ret nedenleri: plan kilidi,
+yatan, tecritteki, kısıtlı ya da bu vardiya görev alamayan kişi; yuva dolu ("Yuva dolu.", takas yok); HAREKET `boardMaxFieldMove` (5)
+tavanında; CAN kişinin `boardDevelopMaxHpGain` (2) gelişiminden sonra ("CAN gelişimi tamamlandı."). Yuvadaki yatmayan kişide her
+kapanış sayacı (`ResidentState.Growth`) bir artırır; `boardDevelopShifts` (3) kapanışta HAREKET `boardDevelopMove` (+1) ya da CAN
+`boardDevelopHp` (+1; can da 1 dolar, `HpGains` sayılır) kalıcı artar, sayaç sıfırlanır ve kişi Boşta'ya döner. Gelişimdeki kişi baskın
+kadrosuna, üretime, mutfağa ve gözetime girmez, görevdeki gibi `boardDutyHeal` ile iyileşir. Olayın Boşta'ya indirmesi, tecrit ve elle
+çıkarma sayacı sıfırlar. RNG çekmez; bot gelişimi kullanmaz. Sunum: yuvanın paneli değeri önce → sonra, 3 kutulu VARDİYA sayacını ve
+kalan kapanışı yazar (boşken "kişi sürükle"); kartın şeridi "Gelişimde · n/3"; devir fişinde kişi BOŞTA satırında "X gelişimde ·
+HAREKET" ekiyle. Testler `CharacterDevelopmentTests`.
+
+Kayıt 24: bakım ve ikmal konuları, görevleri ve bakım kiti kalktı (Rev6 S17, S74); konular beş (T E A Ü M). Saha dönüşü ve uygun iş +1 deneyim verir. Alan kademeleri 2/6/12 deneyimde açılır; 12 tavanıdır. Eğitim kişiye aittir,
 rol veya kit değişince silinmez. Üretim ustalığı 2. kademede her kapanışa +1 çalışma ilerlemesi ekler; iki vardiyalık
 EMP hücresi deneyimli üreticiyle tek kapanışta tamamlanabilir. Girdi maliyeti değişmez ve bir kez ödenir.
 
-**Stok ve üretim:** başlangıçta 3 metal, 2 devre, 2 kumaş, 1 kimyasal, 24/60 erzak, üç rol kiti, iki zırh ve bir bakım
-kiti vardır. Dört hammadde türünün her birinde tavan 60; eşya tavanı 32'dir. Eşyanın tek kimliği ve tek sahibi vardır;
+**Stok ve üretim:** başlangıçta 3 metal, 2 devre, 2 kumaş, 1 kimyasal, 24/60 erzak, üç rol kiti ve iki zırh
+vardır (bakım kiti kayıt 24'te kalktı, S74). Dört hammadde türünün her birinde tavan 60; eşya tavanı 32'dir. Eşyanın tek kimliği ve tek sahibi vardır;
 kişi üzerinde aynı anda bir kit, bir zırh ve bir yardımcı eşya tutulur. Tarif açılıp gerekli hammadde kartları girdi
 ceplerine bırakılır. Rezervasyon malzemeyi hemen tüketmez. Üreticinin ilk çalıştığı kapanışta girdiler bir kez ödenir;
 üretici değişse de ilerleme iş emrinde kalır. İşçi yoksa, açlık varsa veya eşya deposu doluysa üretim durur. Fazla eşya hurda hedefine
@@ -532,7 +547,6 @@ bırakılarak metal deposunda yer varsa 1 metal kazandırır. Köpek ve sahibine
 | Tarif | Girdi | Çalışma süresi |
 |---|---|---|
 | Zırh plakası | 2 metal + 1 kumaş | 1 vardiya |
-| Bakım kiti | 1 kumaş + 1 kimyasal | 1 vardiya |
 | EMP hücresi | 1 metal + 1 devre | 2 vardiya |
 | Teknisyen / EMP / Analist kiti (üç ayrı tarif) | 1 metal + 1 devre | 1 vardiya |
 
@@ -542,15 +556,13 @@ sefer içinde tarif bulma ve rol kiti kilidi uygulanmış değildir.
 
 Her canlı kişi vardiyada 0,40 erzak tüketir (`boardSuppliesPerResident`; KOS aşama 8, önce 0,35; `obur` kişi iki katı). Mutfak
 açığı küçültür; ikmal baskını +4 erzakla destekler. **Erzak hesabı:** sekiz kişi ve kademe 1 aşçıyla vardiya tüketimi
-8 × 0,40 − 0,7 = 2,5. Yayındaki panoda İkmal ve Bakım yuvası yok (toplayıcının 1,25 + kademe başına 0,15'i ve bakımcının
-iyileştirmesi yalnız Core'da ve testlerde işler; kilitsiz planda sunumun `RetireJobs`'u bu kişileri Boşta'ya alır). Başlangıçtaki
+8 × 0,40 − 0,7 = 2,5. İkmal (toplama) ve Bakım görevleri kayıt 24'te Core'dan da kalktı (S17); erzağı yalnız Mutfak ve ikmal
+baskını destekler (eski kayıttaki bu görevler zaten yüklenmez). Başlangıçtaki
 24 erzak baskınsız yedinci kapanışta 6,8'e iner (aşçı deneyim kazandıkça tüketim 2,4'e düşer), üç vardiyalık tüketimin
 altındadır ve `erzak_azaliyor` açılır (tohum 79, Play'de görüldü: V.008); iki ikmal baskını atlanırsa uyarı gelir. Yarım tayın tüketimi aşçıdan sonra yarıya indirir (2,5 → 1,25).
-İkmal görevlisinin üç sağlıklı çalışma vardiyasında topladığı metal/devre, bütün saha kitleri kaybedilse bile yeni
-kit üretme yolunu açık tutar. Açlıkta veya görevli yokken bu hammadde ilerlemesi durur; birikimi görevliye değil
-`Board.GatheringProgress`'e aittir ve kayıttan aynı kurulur. (Yayındaki panoda İkmal cebi olmadığı için bu yol yalnız Core'da
-ve testlerde işler; oyunda kit kilidini KOS aşama 1 kuralı açar: eksik temel rol kiti aç kapanışta da, hiç yoksa devresiz üretilir.)
-Erzak sıfırın altına düşecekse stok sıfırlanır, o kapanışta üretim ve bakım durur. Bütün değerler `Balance.board*`
+Bütün saha kitleri kaybedilse bile kit kilidini KOS aşama 1 kuralı açar: eksik temel rol kiti aç kapanışta da, hiç yoksa devresiz
+üretilir. (Kayıt 24'e dek ikmal görevlisinin topladığı metal/devre de bu yolu açık tutuyordu; `Board.GatheringProgress` kalktı.)
+Erzak sıfırın altına düşecekse stok sıfırlanır, o kapanışta üretim durur. Bütün değerler `Balance.board*`
 alanlarından gelir. Eski sığınak botlarının kazanma oranları bu ekonomi için geçerli değildir; KOS aşama 8 ölçümü aşağıda
 ("Denge ölçümü"); uzun harekât dengesi
 ayrıca ölçülmelidir.
@@ -645,7 +657,9 @@ vardiyada `exposureAlarmBonus` (+0,5) fazla artar. Eşik `exposureThreshold` (6)
 (`Shelter.FallPending`); sabotajla varıldıysa bir, vardiya içindeki bir kararla varıldıysa `exposureDecisionWarnShifts` (2)
 vardiya uyarı (`Shelter.FallGrace`, okuyucu `FallShiftsLeft`). Uyarı süresinde zafer alınabilir, sorgu ifşayı eşiğin altına
 indirirse uyarı hemen kalkar, son şalter çekilebilir; süre sonunda hâlâ eşikteyse `dusus`. Sunum: odadaki altı lambalı İFŞA
-göstergesi (`ExposurePanel`), CRT, teleks ve fiş.
+göstergesi (`ExposurePanel`; altındaki iki satırlı ışıklı pencere harekât boyunca alt satırda "İFŞA e/eşik", Mars finalinde
+üstte "AÇIK HAT · FİNAL", konum çözülünce "KONUM ÇÖZÜLDÜ" / "n VARDİYA KALDI" ya da "SON VARDİYA" yazar; Rev6 S72,
+`ShelterEventSnapshotBuilder.ExposureWindow`), CRT, teleks ve fiş.
 
 ### Sonlar (`Simulation.Endings.cs`, `EndReport.cs`, `GameData.Endings`)
 
@@ -715,7 +729,7 @@ uzunluk ve temiz ton hedefleri daha iyi baskın oyunuyla tutuyor. Sapmaların yo
 |---|---|---|
 | Aday grubu | `Simulation.CandidateGroups.cs` (`ChooseCandidate`, `PassCandidates`, `CandidateChoiceCheck`), `CommunityAdmissionState.cs` (`Board.Admission`) | `SiginakAdmission`, `AdmissionSnapshotBuilder`, `AdmissionUi` (kabul tezgâhı, KABUL / GERİ ÇEVİR) |
 | Kapı aralığı, kurucu dosyaları, grubun süresi | `Simulation.CommunityAdmissions.cs` | Teleks, fiş uyarısı (`HandoverSlipFactsBuilder`) |
-| Olaylar, zincir, tecrit, kısıt, tayın | `Simulation.ShelterEvents.cs`, `ShelterEventData.cs` (tablolar, `SafeOption`), `ShelterEventState.cs` (`Board.ShelterEvents`) | `SiginakShelterEvent`, `ShelterEventSnapshotBuilder`, `ShelterEventPaperView` (kapı panosuna gelen, bırakılınca EVRAK tepsisine inen tutanak; `Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` §A) |
+| Olaylar, zincir, tecrit, kısıt, tayın | `Simulation.ShelterEvents.cs`, `ShelterEventData.cs` (tablolar, `SafeOption`), `ShelterEventState.cs` (`Board.ShelterEvents`) | `SiginakShelterEvent`, `ShelterEventSnapshotBuilder`, `ShelterEventPaperView` (kapının yanındaki belge çekmecesine gelen, K8D'de okunan tutanak; `DocReadFocus`; `Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` §A.0, §A.0a) |
 | Açlık, ayrılma, erzak dengesi | `Simulation.PlanningBoard.cs` (`AdvancePlanningBoard`, `BoardConsumption`, `BoardFoodPreview`) | Pano başlığı, fiş (ERZAK satırı, ayrılacak kişi) |
 | İfşa ve sonlar | `Simulation.Endings.cs`, `ShelterState.cs` (`Exposure`, `FallPending`, `FallGrace`, `HungryStreak`, `UnderstaffedStreak`), `EndReport.cs`, `GameData.Endings` | `ExposurePanel`, `SiginakLastSwitch` + `LastSwitchViewBuilder` + `LastSwitchPlate`, `SiginakFinal` + `FinalReportBuilder` |
 | Başarımlar | — | `Game/Platform.cs › Achievements.ForEnding` |
@@ -849,9 +863,12 @@ kaçmış bir teknisyen… Kapı erzağa, güvene ve alarma bir yüz verir; bask
 
 ## Komuta odası (sunum)
 
-- **Masa (K1):** sayaç bankası (VARDİYA, FON, ERZAK, HAMMADDE, ÖZGÜR BÖLGE, GÜVEN), anahtar rayı (SIĞINAK, KAPI,
+- **Masa (K1):** sayaç bankası (VARDİYA, FON, ERZAK, HAMMADDE, ÖZGÜR BÖLGE, GÜVEN; Rev6 Aşama 3'ten beri adlar rafın önündeki krem
+  emaye plakalarda, EN'de RAW MATERIALS), anahtar rayı (SIĞINAK, KAPI,
   MASA; tuş başlığında istasyonun simgesi: yer altındaki odalar, çarklı kapı, lambalı masa), vardiya şalteri,
-  teleks, evrak tepsisi (harekât emri de orada). Oda klavye tuşu yazmaz: kısayollar (2, 3, 4/K, Home, F, Enter, Esc, Boşluk)
+  teleks, evrak tepsisi (harekât emri de orada). Ekranın alt kenarında bütün pozlarda kalıcı teleks şeridi son teleks satırını
+  gösterir: kod, tür etiketi (DEVİR, BELGE, KARAR, KAPI, OLAY, RAPOR, HAREKÂT) ve ileti; kırmızı yalnız YZ ve tehdit satırında (S27).
+  Üstteki kenar satırı (sayaç değerleri ve istasyon çipleri) Rev6 Aşama 3'te kalktı (S26). Oda klavye tuşu yazmaz: kısayollar (2, 3, 4/K, Home, F, Enter, Esc, Boşluk)
   çalışır ama ekranda ipucu yok; her birinin tıklanan bir karşılığı var (kapı kâğıdında “masaya dön” satırı). Arka duvarda, mantar pano ile posterin
   arasında YZ ALARMI panosu.
 - **Harita (K2, K3; Revizyon 2 · S2):** masadaki haritaya tıklayınca aktif cephenin görev fişi açılır. Yakın görünümde bölge seçilince bölgenin fişi açılır: ekran katmanında sol masa kenarında (Kuzey ya
@@ -861,7 +878,13 @@ kaçmış bir teknisyen… Kapı erzağa, güvene ve alarma bir yüz verir; bask
   TEHDİT n/m (m = `Simulation.MaxTier`, uygulanan dengede 3); karşı saldırının aldığı sektör geri alınana kadar ✕ ve YENİDEN İŞGAL damgasıyla işaretli. Ekip figürü
   haritada sürüklenebilir.
 - **Tarif defteri / Boşta:** tarif şeridi yoktur. Deftere tıklanınca öne açılır; önceki/sonrakiyle üç açılımda altı tarif gezilir, tarif üretime sürüklenir. Boşta tıklanınca tüm kartlar alt sıraya yayılır; bir kişi sürüklenirken diğerleri geri toplanır.
-- **Güncel tahta:** kişi kartları 210×294 dikeydir; aktif yuvalar Teknisyen, EMP, Analist, Üretim, Mutfak, Eğitim ve Boşta. Bakım/İkmal/Gözetim/Dış temas kaldırıldı; eski kayıttaki bu görevler yeni kilitsiz planda kayıtlı atama komutlarıyla Boşta olur. Aşağıdaki eski alanlı yerleşim açıklaması tasarım geçmişidir.
+- **Güncel tahta (Rev6 Aşama 3):** pano iç alanı 1430 × 820 mm (S73; K4 bütün panoyu gösterir). Kişi kartı 84 × 128 mm: portre,
+  beş ustalık satırı (T E A Ü M, kare pipler), CAN | HAR | GÜÇ, altta koyu şerit bandı (yeri ya da durumu; yaralıda amber "kapanışta +n
+  can", yarım tayında "+0 · yarım tayın", S16); yatanda çapraz YATIYOR bandı, kısıtlı ve tecritte damga, yeni gelende mavi YENİ
+  etiketi; kartta kırmızı yok. Aktif yuvalar Teknisyen, EMP, Analist, Üretim, Mutfak, KARAKTER GELİŞTİRME (HAREKET +1, CAN +1),
+  Gözetim (tesis kipinde) ve Boşta. İş emri formunda tarifin girdileri kadar yuva (en çok 4): hammadde fişi sürüklenirken türün ilk
+  boş yuvası yeşil yanar; depoda olmayan girdi amber kesik "depoda 0" ve EKSİK damgası. Bakım/İkmal/Dış temas kaldırıldı. Aşağıdaki
+  eski alanlı yerleşim açıklaması tasarım geçmişidir.
 - **Kartlı planlama panosu (K4):** eski sığınak rafının yerinde (raf ve maket Revizyon 3 Aşama 10'da sahneden kaldırıldı) daha küçük, ayaklı ve sahnede
   kaydedilmiş pano. Topluluk sicil listesi yoktur. Boşta ve her görev için başlığı ve sınırı belli bırakma alanı vardır;
   kişi kartını alana bırakmak atamayı yapar ve kart görev alanında görünür. Gezici görev etiketleri yoktur. Teçhizat
@@ -873,13 +896,20 @@ kaçmış bir teknisyen… Kapı erzağa, güvene ve alarma bir yüz verir; bask
 - **CRT (K5):** telsizin göstergesi (TELSİZ · KANAL 07): dinlemede, hat açılıyor, hat açık, hat kapandı. Yalnız baskın
   emri kamerayı ekrana yaklaştırır. Eksik/yaralı saha kadrosu veya kit için emir gerekçesi gösterilir;
   eski modelde teknisyen ve yedek kontrolü korunur.
-- **Görev fişi** yeni panoda üç saha kişisini adları, gerçek can/hareket/güç değerleri ve teçhizatıyla gösterir.
+- **Görev fişi** yeni panoda üç saha kişisini adları, gerçek can/hareket/güç değerleri ve teçhizatıyla gösterir. Rev6 Aşama 3'ten
+  beri 600 × 944 sabit kâğıt; sektörler başlıktaki 01/02/03 kutularında (alındı ✓, sıradaki sarı zeminli, kuşatılan kendi renginde
+  çerçeveli; adı ve türü üzerine gelmede). Üç pafta fişin karşı tarafında alt köşede durur (bilinen paftada lejant ve "plan biliniyor",
+  bilinmeyende "dinleme bekleniyor" ve PLAN YOK; S31), dar ekranda yelpaze gibi biner; kadro raporu fişin üst iç köşesinde açılır.
   Kadro panoda belirlenir; eski beş uzman seçimi oda geliştirmeli yola aittir. BASKIN EMRİ VER önce kadro raporunu açar;
   emir rapordaki BASKINA ÇIK ile verilir. Eksik kit, yaralı kişi ve yetersiz fon gerekçeleri komuttan okunur.
 - **Vardiya geçişi (K6 → K1):** masadaki kapaklı vardiya şalteri: kapak → kol (basma komutu) → teleks daktilosundan
   satır satır basılan fiş (kamera masaya döner; önce teleksin o anki satırı biter) → mevcut EVRAK kutusu → kararıp açılma. Fiş beklenirken kol inik, kapak açık, hazır lambası sönük kalır. Kâğıdın fiziksel bırakılması tamamlanmadan gün ilerlemez; panoya gidilmez. Kâğıt o anda bilinen
   görevleri, üretim durumunu (EĞİTİM satırı 2026-11-24'te kalktı), beklenen erzak değişimini ve açık dosya uyarılarını yazar; gelecek gizli olayı
-  açıklamaz. EVRAK kutusunun eski rapor arşivi korunur; eski vardiya raporu dizisi oda geliştirmeli oyuna aittir.
+  açıklamaz. Rev6 Aşama 3'ten beri (S35; veri aynı) dört bölüm: GÖREVLER (SAHA, ÜRETİM, MUTFAK, varsa GÖZETİM, BOŞTA; gelişimdekiler
+  BOŞTA satırında), ERZAK (önce → sonra) | İYİLEŞME (kim kaç can alacak; yarım tayında "+0 · yarım tayın"), UYARILAR (tehdit önekleri
+  kırmızı, öbürleri amber; kapıda aday varsa KAPI satırı). Elde fiş ekranın sol üstünde dik bir kâğıt olarak durur (şalter, plaka ve
+  tepsi açıkta kalır); fiş eldeyken EVRAK lambası amber yanar, sürüklenen fiş tepsinin üstüne gelince mavi kesik çerçeve ve "EVRAK ·
+  BIRAK" sekmesi çıkar. EVRAK kutusunun eski rapor arşivi korunur; eski vardiya raporu dizisi oda geliştirmeli oyuna aittir.
 - **Açılış (K7):** açılış dizisi ve emir belgesi; BAŞLA ile oda açılır. Kayıt varsa son rapor kısaca görünür.
 - **Kartlı başlangıç rehberi (2026-11-09):** ilk yeni harekâtta emir belgesi kapandıktan sonra sağda rehber notu açılır.
   `PlanningTutorialFlow` 18 adımda pano → kişi → Mutfağa kart atama → saha kitleri → görev/kadro → gerçek baskında seçim,
@@ -930,10 +960,16 @@ kaçmış bir teknisyen… Kapı erzağa, güvene ve alarma bir yüz verir; bask
 - **Kapı ve kabul tezgâhı (K8, K8A, K8R; Revizyon 3 · Aşama 6, KOS aşama 2 ve 7):** yeni aday grubu gelince kapı bir kez üç
   vuruşla çalar (yüklemede çalmaz, kamera dönmez), lamba amber kalır, teleks “KAPI · n aday kapıda” basar, kapının yanındaki kabul
   tezgâhı iner. KAPI tuşu K8'e, tezgâha tık K8A'ya götürür. Tezgâhta 2–3 aday kartı ve grup fişi (dolu sığınakta YER YOK listesi,
-  satıra tık yollanacak kişiyi işaretler) durur; raftaki iki damga (KABUL · TAM ERİŞİM, GERİ ÇEVİR) sürüklenip ya da tıklanıp
+  satıra tık yollanacak kişiyi işaretler; Rev6 Aşama 3'ten beri yer sayısı iri yazılır) durur; kartta KADEME üç renksiz kutu, etkin
+  olan mürekkepli ve mavi tikli (S29). İki yuvalı raftaki iki damga (KABUL · TAM ERİŞİM, GERİ ÇEVİR) sürüklenip ya da tıklanıp
   basılır: KABUL bir karta (`candidate_choose`), GERİ ÇEVİR grup fişine (`candidate_pass`); kilitliyken pirinç dil ve gerekçe.
   KABUL'de kâğıtlar çekmeceye iner, tezgâh katlanır, kapı açılır (koridor boş), kişinin kartı Boşta'ya düşer. Kâğıtlara tık
-  K8R'de okutur; Esc / sağ tık bir seviye geri, MASA tuşu masaya. Kişinin izleri ve olay kayıtları panodaki kişi dosyasında
+  K8R'de okutur; Esc / sağ tık bir seviye geri, MASA tuşu masaya. **Rev6 Aşama 3 (S28):** aday kartına tık kartı ekran kartı olarak
+  açar (700 × 640, oda %58 kararır, teleks şeridi açık kalır): portre, ad, meslek, beden, KADEME, NEDEN / GETİRİ / BEDEL; yanında
+  KABUL ve GERİ ÇEVİR düğmeleri (komutlar aynı), sağ tık ya da Esc kartı bırakır. Grup fişi K8R'de okunur. Tezgâh 0,59 m sağa kaydı;
+  kapı ile tezgâhın arasında belge çekmecesi durur, kapı artık koridora açılır. Çekmeceden alınan olay tutanağı ve sunucu ödülü
+  çekmeceye bakan K8D pozunda, ekranın solunda okunur; tutanak SEÇENEK | BEDEL | RİSK üç sütun (risk YZ'ye dokunuyorsa kırmızı,
+  değilse amber; olağan KAPALI gri kesik, S30; `Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` §A.0a). Kişinin izleri ve olay kayıtları panodaki kişi dosyasında
   ("robot" yazmaz), dosyada KISITLI / TECRİT / İZ etiketi. Aşama 7'de emekli araçlar (büyüteç, talep defteri, kalem, KISITLI ve
   YARDIM damgaları), belge, talimat şeridi, bulgu fişleri, tenekeler ve panelin etiketleri sahneden söküldü; kapıdaki buğu camı
   ve interkomun gövdesi durur ama tıklanmaz. K8G pozu emeklidir (çapa sahnede, hiçbir yol odaklamaz). Aşağıdaki kapı
@@ -949,29 +985,64 @@ kaçmış bir teknisyen… Kapı erzağa, güvene ve alarma bir yüz verir; bask
   lamba kırmızıya döner, kâğıda çift çizgili damga iner; yalnız Enter / SON RAPORA GEÇ etkindir, son rapor ona basılınca
   açılır. Vardiya raporu açılmayan kapıyı EKİP bölümünde yazar; ön kontrol kapıda bekleyeni uyarır.
 - Komutların gerekçesi ve sonucu teleksten basılır (`TelexReasons`). Ayrıntı: `Docs/UI_Siginak_Rev2/IMPLEMENTATION_MAP.md` (Revizyon 2; ilk tur `Docs/UI_Siginak/IMPLEMENTATION_MAP.md`).
+- **Ek 4 · E3 (2–5 Aralık 2026; oyuncunun gördüğü değişiklikler; kural, komut ve kayıt aynı):** yukarıdaki maddelerden
+  değişenler burada; çelişirse bu madde geçerli (ör. kapıdaki buğu camı ve interkom artık yok).
+  - **Harita pozu:** kadraj üstte sayaç plakalarını, altta tuş rayını alır; harita ortada. Görev fişi açıkken fiş yanındaki iki sayacı ve
+    bir tuşu, paftalar KAPI ile MASA'yı örter; fiş Esc, Home ya da açıktaki bir tuşa/istasyona tıkla kapanır, paftalar da kapanır.
+    Görev fişinde × düğmesi, GÖREV bloğu, hazırken HAZIR damgası ve düğmedeki bedel yok; satırlar ÖNLEM → KAZANIM; değerde yalnız ad.
+    Haritanın küçük yazıları (yüzdeler, ADAY, YENİDEN İŞGAL, S-07, lejant, yaralı etiketi, ön fiş) büyüdü; yaralı etiketi adları örtmeyen
+    yana geçer, ön fişin satırları sarar.
+  - **Masa:** CRT köşede ölçer cihazının üstünde, telsiz masada; EVRAK tepsisi alçak ve ön etiketli; teleks şeridinin köşeleri kare; masa
+    lambası yeni harekâtta ampulden 0,15 s sonra, menüden dönüşte önce yanar; İFŞA'nın yanan hücreleri kırmızı mercek, alarm bölgesinin
+    boş hücreleri kesik kırmızı kenarlı.
+  - **Devir fişi:** künye "KYGA · DEVİR FİŞİ", başlıkta vardiya geçişi (ör. "V.014 → V.015"), alt başlık ve eylem satırı yok, tek alt satır "EVRAK tepsisine bırak:
+    vardiya kapanır".
+  - **Kapı:** interkom ve buğu camı yok; kafes lambası tehlike başlığının ortasında (belge kapıdayken yanar); belge çekmecesinin lambası
+    buzlu kubbe, şalteri koyu ahşap kutuda kısa siyah mandal (etkileşim aynı).
+  - **Olay tutanağı ve sunucu ödülü:** KARAR kutusu seçili satırın adını gösterir; satır seçilince altında "KARARI DAMGALA" düğmesi
+    belirir (seçim yokken gizli; tık alanı kutunun tamamı); seçili satırın kutusunda "×"; künyenin sağında "V.nnn · belge çekmecesi";
+    kâğıt ele gelirken ve çekmeceye dönerken kararmaz; karar izi KARAR kutusunun soluna basılır.
+  - **Kabul tezgâhı:** üstünde "KABUL · karta KABUL · fişe GERİ ÇEVİR" levhası; kabul ya da ret kararında kâğıtlar keçenin üstünden
+    tezgâhın sırtındaki pirinç ağza kayıp girer (EVRAK çekmecesi görünmez); damga rafında tek "KABUL" plakası; tezgâhta kalem; okuma
+    kartında kademe adları "Kefilli / Kayıtsız / Şüpheli"; üç adaylı grupta fiş kartların önünde; kullanılan damga basıştan sonra
+    kâğıtların üstünden kavisle geçip rafın arkasında keçeye oturur, tezgâh katlanırken rafıyla birlikte kaybolur.
+  - **K4 panosu:** BOŞTA destesi yüzü açık, "BOŞTA — n kişi" bandı; GÖZETİM'de PAFTA çipi ("PAFTA n/3 · kapanışta"); seçili kişinin
+    dosyası panoda açık kâğıt; HURDA zeytin cephane kutusu (kapak yarığına bırak); KAYIPLAR manila klasörü; tarif defteri yeşil bez, açılım
+    sekmeleri 1/2/3.
 
 ## Son rapor
 
 Harekât bitince (Revizyon 2 · S8) kamera harita pozuna geçer, harita karartılır ve 1620 × 952 rapor aşağıdan gelir:
-sonuç damgası (Silme: KAZANILDI yeşil; Dağılma, Son kişi ve eski Vuruldu/Sızma sonları: KAYBEDİLDİ kırmızı + küçük neden damgası), sonucu söyleyen
+sonuç damgası (Silme: KAZANILDI mavi (Rev6 S22, `stamp.won`); Dağılma, Son kişi ve eski Vuruldu/Sızma sonları: KAYBEDİLDİ kırmızı + küçük neden damgası), sonucu söyleyen
 cümle (kazanınca altında “AĞA BAĞLANMA · ANALOG KAL”, kayıpta sonun metni), dört gösterge (SÜRE vardiya; BASKIN başarılı ·
 başarısız; ÖZGÜR BÖLGE x/12 + sektör; SIĞINAK NÜFUSU, kayıpta kırmızı “kişi kaldı”), işgal şeridi (x = vardiya 1…N her
 zaman tam genişlik; kırmızı işgal, mavi geri alınan; karşı saldırılar yukarı çıkıntı) ve üstünde numaralı kırılma anları,
 altta aynı numarayla satırlar (en çok altı: ilk özgür bölge, karşı saldırılar, öteki özgür bölgeler, Dağılma'da son güven
-düşüşü, son olay: son sunucu / güvenin sıfırlanması / kapının açılması), **YENİDEN BAŞLA** (Enter). İşaretin ya da satırın
+düşüşü, son olay: son sunucu / güvenin sıfırlanması / kapının açılması), **MENÜYE DÖN** (Rev6 S34; kayıt, karartma, menü) ve
+**YENİDEN BAŞLA** (Enter). İşaretin ya da satırın
 üzerine gelince ikisi birlikte seçilir (`FinalReportBuilder`, `FinalReportView`). KOS sonlarında (aşama 6) başlık ve damga
-sonun kendisinindir (SIĞINAK DÜŞTÜ, SIĞINAK BOŞALDI, ÇEKİLME / TAHLİYE ve nedeni); zaferde ton damgası ve ölçüt satırları
+sonun kendisinindir (SIĞINAK DÜŞTÜ, SIĞINAK BOŞALDI; ÇEKİLME / TAHLİYE kayıt 23'te kalktı); zaferde ton damgası ve ölçüt satırları
 ("tuttu / tutmadı"), her sonda kapı bölümü yazar.
+
+**Ek 4 · E3 (5 Aralık 2026; yukarıdakinin görünüşü değişti, kural ve veri aynı):** rapor 1242 × 784'lük tek kâğıt (karartılmış
+harita pozunun önünde). Ana sayfada dört gösterge ve ton ölçütleri yok; yerlerinde on iki bölge × vardiya **işgal ızgarası** (satır
+başına bölge, sütun başına vardiya; mavi özgür, pembe işgal; 46 vardiyaya dek adım sabit, daha uzun harekâtta sütunlar sığacak kadar
+daralır), sağ sütunda sonuç, FİNAL · MARS ve **kırılma anları** (altıya dek, numarasız; çoksa sütun sıkışır) ve altta HAREKÂT/SİCİL
+sütunları. Gizli bilginin sayfası **SİCİL** ikinci sayfadır: Tab, ←/→ ya da düğme satırının solundaki iki sekme ana sayfa ile SİCİL
+arasında geçer. Kazanınca neden damgası gösterilmez. Zaferin ton satırı "TEMİZ/BEDELLİ/GÖLGELİ ZAFER · 12/12 bölge · Mars n/3 ·
+bedeller · Silme". MENÜYE DÖN ve YENİDEN BAŞLA aynı.
 
 ## Kayıt ve kalıcılık
 
-- Kayıt = tohum + denge değerleri + **komut geçmişi** (`GameRecord`, **biçim 22**, `GameRecord.CurrentVersion`; 22 = görevdeki yatmayan da
+- Kayıt = tohum + denge değerleri + **komut geçmişi** (`GameRecord`, **biçim 24**, `GameRecord.CurrentVersion`; 24 = bakım ve ikmal
+  konuları, görevleri ve bakım kiti kalktı, ölü eğitim yolu (`board_train`) silindi, karakter geliştirme (`board_develop`) geldi;
+  23 = Mars finali (`last_switch` LODESTAR'ın üç kanadını açar); 22 = görevdeki yatmayan da
   vardiya kapanışında iyileşir (`boardDutyHeal`); 16 = aday grubu
   ve olaylar, 17 = ifşa, yeni sonlar ve son şalter, 18 = üretilmiş harita ve haritanın parmak izi `GameRecord.map`, 19 = tesis
   baskınının oda zinciri (`raid_room`) ve tesis izi `GameRecord.facility`, 20 = g5 haritasında paket
   yerleşimi ve YZ adları, 21 = tek tahta kaldırıldı: tesis baskını tek kip, `ResolveRaid` sonucu hep oda raporlarından türetir,
   `RaidParams.MapSlot`/`ExtraTurns` ve görev ek turları yok, saha sızmacısı varsayılan açık; harita kayda yazılmaz, parmak izi tutmayan kayıt yüklenmez, yeniden oynatmada başarısız komutlar
-  `Simulation.ReplayFailures`'ta sayılır). İsimli kişiler, sabit gizli kimlik, görev/eşya, ayrılmış üretim girdisi, eğitim, basılı devir fişi, aday
+  `Simulation.ReplayFailures`'ta sayılır). İsimli kişiler, sabit gizli kimlik, görev/eşya, ayrılmış üretim girdisi, gelişim sayacı, basılı devir fişi, aday
   seçimleri ve olay kararları `Replay.Restore` ile yeniden kurulur. `board_*` komutları (eşya hurdalama `board_scrap` dahil) ve
   `candidate_choose`, `candidate_pass`, `event_decide`, `last_switch` kayda girer. Tesis komutları: `raid_room` (biten oda,
   a = `RoomReport.Encode()`), `server_reward` (a ödülü bekleyen bölge, b `tarif` ya da `kazanim`), `siege_defend` ve
@@ -989,7 +1060,7 @@ sonun kendisinindir (SIĞINAK DÜŞTÜ, SIĞINAK BOŞALDI, ÇEKİLME / TAHLİYE 
   izli kayıtta uyuşmazlıkta hata verir.
 - Baskın sonucu kişilerin kalan canını, plakasını, geride kalanları ve ayakta kalan sivilleri taşır (`RaidResult.Encode`).
   Her başarılı komutta ve uygulama kapanırken kaydedilir; harekât bitince etkin kayıt silinir.
-- Sürümü 22 olmayan kayıt yüklenmez (`SaveStore.Load`: `rec.version != GameRecord.CurrentVersion`); 21 ve öncesi bu
+- Sürümü 24 olmayan kayıt yüklenmez (`SaveStore.Load`: `rec.version != GameRecord.CurrentVersion`); 23 ve öncesi bu
   kurallarla yeniden oynatılmaz. Yeni oyun eski sürüm dosyasının üzerine ilk kez kaydedilirken `SaveStore` sürüm numaralı
   `.v<sürüm>.backup` kopyasını korur; bu bir kayıt göçü değildir, eski harekât yeni sürümde devam etmez.
 - Dosyalar `Application.persistentDataPath` altında: `liberation_savegame.json` (oyun) ve kayda girmeyen sunum durumu

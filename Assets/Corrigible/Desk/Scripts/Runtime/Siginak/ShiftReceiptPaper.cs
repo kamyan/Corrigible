@@ -25,6 +25,12 @@ namespace Corrigible.Desk
     /// kamerasına oturur), EditMode testlerinde doğrudan. Kökün çerçevesi HandoverSlip modelinin çerçevesidir (yüz −z, üst +y).
     /// Sunum kararı vermez: bırakışın kabulüne <see cref="ShiftReceiptMachine"/>, tıkın anlamına köprü karar verir.
     /// </para>
+    /// <para>
+    /// Rev6 K6: <c>held</c> (<see cref="HeldSlipOverlay"/>) bağlıyken elde (Hand, okuma varışta, sürükleme) dünya kâğıdı gizlenir, ekran
+    /// kâğıdı gösterilir (<see cref="OnScreen"/>); dünya kâğıdı gizliyken de el çapasında, ekran kâğıdının altında ve onun genişliğine
+    /// eşit uzaklıkta durur (<see cref="HandTarget"/>), dosyalama ve dönüş hareketleri oradan başlar. Katman tık ve sürüklemeyi kâğıdın
+    /// işleyicilerine iletir; durum makinesi değişmez. <c>held</c> boşken eski el pozu (dünya kâğıdı, %67).
+    /// </para>
     /// </summary>
     [DefaultExecutionOrder(100)]
     public sealed class ShiftReceiptPaper : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
@@ -56,13 +62,18 @@ namespace Corrigible.Desk
         [SerializeField] Vector2 handOffset = new Vector2(0.02f, -0.004f);
         [Tooltip("El pozu: kameraya göre eğim (derece; Karar D5: x 0°, z −2,9° 100 mm'lik fişte; tek kâğıt akışında 260 mm'lik fişte aynı köşe düşüşü için −1,1°).")]
         [SerializeField] Vector3 handEuler = new Vector3(0, 0, -1.1f);
+        [Header("Rev6 · K6 ekran kâğıdı")]
+        [Tooltip("Elde (Hand, Reading, Dragging) fişi gösteren ekran katmanı; boşsa eski el pozu (dünya kâğıdı, %67).")]
+        [SerializeField] HeldSlipOverlay held;
+        [Tooltip("Ekran kâğıdı gösterilirken gizlenen dünya görünüşü (HandoverSlipView örneği); boşsa face'in nesnesi.")]
+        [SerializeField] GameObject worldVisual;
 
         /// <summary>El pozunun varsayılan ofseti (kamera sağ/yukarı, m) ve eğimi (Karar D5).</summary>
         public static readonly Vector2 DefaultHandOffset = new Vector2(0.02f, -0.004f);
         public static readonly Vector3 DefaultHandEuler = new Vector3(0, 0, -1.1f);
 
         Where where = Where.Hidden;
-        bool feedPending, readOnly, dragActive;
+        bool feedPending, readOnly, dragActive, onScreen;
         HandoverSlipFacts liveFacts, archivedFacts;
 
         // hareket (o anki pozdan hedefe)
@@ -130,10 +141,21 @@ namespace Corrigible.Desk
 
         /// <summary>Dil pozu: daktilonun silindirindeki duruş (çıkış çapası + ofset, dönüş çapanınki · <c>tongueEuler</c>).</summary>
         public Pose TongueTarget => TonguePose(output, tongueOffset, tongueEuler);
-        /// <summary>El pozu o anki kameradan (kamera yoksa şimdiki poz).</summary>
-        public Pose HandTarget => view != null
-            ? HandPose(view.transform.position, view.transform.rotation, view.fieldOfView, handHeightFraction, SlipHeightM, handOffset, handEuler)
-            : Current;
+        /// <summary>
+        /// El pozu o anki kameradan (kamera yoksa şimdiki poz). Rev6 K6: ekran kâğıdı bağlıyken ekran kâğıdının dinlenme dikdörtgeninin
+        /// altında (<see cref="HeldSlipOverlay.AnchorPose"/>), yoksa eski %67 pozu.
+        /// </summary>
+        public Pose HandTarget => view == null ? Current
+            : held != null
+                ? HeldSlipOverlay.AnchorPose(view.transform.position, view.transform.rotation, view.fieldOfView, view.pixelWidth, view.pixelHeight,
+                    held.RestRectPx(view.pixelWidth, view.pixelHeight), SlipWidthM, HeldSlipOverlay.RotationDeg)
+                : HandPose(view.transform.position, view.transform.rotation, view.fieldOfView, handHeightFraction, SlipHeightM, handOffset, handEuler);
+        /// <summary>Rev6 K6: elde gösteren ekran katmanı (boşsa eski el pozu).</summary>
+        public HeldSlipOverlay Held => held;
+        /// <summary>Rev6 K6: ekran kâğıdı gösteriliyor (dünya kâğıdı ve çarpıştırıcısı gizli).</summary>
+        public bool OnScreen => onScreen;
+        /// <summary>Sürüklemenin son ekran noktası (ekran kâğıdı imleci izler).</summary>
+        public Vector2 DragScreen => dragScreen;
         /// <summary>
         /// Çıkışın başladığı nokta: SlipStart çapası + daktilonun içine <c>feedHiddenM</c> (Karar D12). SlipStart yoksa çıkışın ekseninde
         /// (<c>output.right</c>) <c>shiftClose.slip.travelMm</c> + pay. Dönüş dil dönüşüdür.
@@ -182,6 +204,7 @@ namespace Corrigible.Desk
         static float PickS => Num("motion.shiftClose.slipPickS", 0.1f);
         static float TravelM => Num("shiftClose.slip.travelMm", 120f) * 0.001f;
         static float SlipHeightM => Num("shiftClose.slip.sizeMm[1]", 225f) * 0.001f;
+        static float SlipWidthM => Num("shiftClose.slip.sizeMm[0]", 260f) * 0.001f;
 
         // ------------------------------------------------------------------ kurulum
 
@@ -191,6 +214,20 @@ namespace Corrigible.Desk
         /// <summary>R19 bağları (tek seferlik sahne script'i ve testler).</summary>
         public void ConfigureSlip(Transform startAnchor, HandoverSlipFace slipFace, EvrakTray inbox)
         { start = startAnchor; face = slipFace; tray = inbox; }
+
+        /// <summary>Rev6 K6 bağları (tek seferlik sahne script'i ve testler): ekran katmanı ve gizlenecek dünya görünüşü.</summary>
+        public void ConfigureHeld(HeldSlipOverlay overlay, GameObject visual)
+        {
+            held = overlay; worldVisual = visual;
+            ApplyHeld();
+        }
+
+        /// <summary>İki yüzü (dünya ve ekran kâğıdı) aynı veriyle bağlar.</summary>
+        void BindFaces(HandoverSlipFacts f)
+        {
+            if (face) face.Bind(f);
+            if (held) held.Bind(f);
+        }
 
         /// <summary>Revizyon 2 kâğıdı: başlık ve gövde metniyle (veri yok, kol inince çıkar).</summary>
         public void Present(string id, string title, string text)
@@ -213,13 +250,13 @@ namespace Corrigible.Desk
                 ReceiptId = id; liveFacts = facts;
                 if (!has) return;
                 EndReading();
-                if (face) face.Bind(facts);
+                BindFaces(facts);
                 ShowLive(entry);
                 return;
             }
             bool changed = ReceiptId != id || (has && where == Where.Hidden && !feedPending);
             ReceiptId = id; liveFacts = facts;
-            if (face) face.Bind(facts);
+            BindFaces(facts);
             if (!has) { HideNow(); return; }
             if (changed) ShowLive(entry);
         }
@@ -352,6 +389,7 @@ namespace Corrigible.Desk
             liveFacts = null;
             HideNow();
             if (wasReading && tray) tray.SetFiledHidden(false);
+            ApplyHeld();
         }
 
         /// <summary>
@@ -366,10 +404,11 @@ namespace Corrigible.Desk
             readOnly = true;
             archivedFacts = facts;
             readFrom = from;
-            if (face) face.Bind(facts);
+            BindFaces(facts);
             if (tray) tray.SetFiledHidden(true);
             Show();
             Place(from);
+            moving = true;   // Rev6 K6: ekran kâğıdı yalnız varışta (SetWhere'in ApplyHeld'i hareketi görsün)
             SetWhere(Where.Reading);
             Emit(ShiftSound.SlipLift);
             StartMove(from, Goal.Hand, default, ToHandS, CardEase.EaseInOut, 0, Where.Reading, false, default);
@@ -432,9 +471,10 @@ namespace Corrigible.Desk
         public void Advance(float dt)
         {
             if (dt < 0) dt = 0;
-            if (moving) { StepMove(dt); return; }
-            if (where == Where.Dragging) { StepDrag(dt); return; }
-            if (where == Where.Hand || where == Where.Reading) Place(HandTarget);
+            if (moving) StepMove(dt);
+            else if (where == Where.Dragging) StepDrag(dt);
+            else if (where == Where.Hand || where == Where.Reading) Place(HandTarget);
+            ApplyHeld();   // okumada hareket bitince Arrive aynı durumu yazar (olay çıkmaz)
         }
 
         void StartMove(Pose from, Goal g, Pose fixedTo, float seconds, CardEase ease, float arcM, Where arrive, bool sound, ShiftSound cue, int lines = 0)
@@ -524,13 +564,30 @@ namespace Corrigible.Desk
             feedPending = false;
             SetWhere(Where.Hidden);
             if (gameObject.activeSelf) gameObject.SetActive(false);
+            ApplyHeld();
         }
 
         void SetWhere(Where w)
         {
             if (where == w) return;
             where = w;
+            ApplyHeld();
             StateChanged?.Invoke(w);
+        }
+
+        /// <summary>Rev6 K6: ekran kâğıdı elde (Hand, okuma varışta, sürükleme; hareket sürmüyor) gösterilir.</summary>
+        bool ScreenState => held != null && !moving && (readOnly || !string.IsNullOrEmpty(ReceiptId))
+            && (where == Where.Hand || where == Where.Reading || where == Where.Dragging);
+
+        /// <summary>Ekran kâğıdını, dünya görünüşünü ve çarpıştırıcıyı durumla eşler (değişmediyse dokunmaz).</summary>
+        void ApplyHeld()
+        {
+            if (held == null && !onScreen) return;
+            bool screen = ScreenState && enabled && gameObject.activeInHierarchy;   // Edit modda da (testler) aynı sonuç
+            if (screen != onScreen) { onScreen = screen; if (held) held.SetShown(screen); }
+            var visual = worldVisual != null ? worldVisual : face != null ? face.gameObject : null;
+            if (visual != null && visual != gameObject && visual.activeSelf == screen) visual.SetActive(!screen);
+            if (hitArea) hitArea.enabled = !screen && !dragActive;
         }
 
         void Emit(ShiftSound s) => Sound?.Invoke(s);
@@ -545,10 +602,11 @@ namespace Corrigible.Desk
         void FinishReading()
         {
             EndReading();
-            if (face) face.Bind(liveFacts);
-            if (!string.IsNullOrEmpty(ReceiptId) && !feedPending) { Place(TongueTarget); SetWhere(Where.Tongue); return; }
+            BindFaces(liveFacts);
+            if (!string.IsNullOrEmpty(ReceiptId) && !feedPending) { Place(TongueTarget); SetWhere(Where.Tongue); ApplyHeld(); return; }
             SetWhere(Where.Hidden);
             if (gameObject.activeSelf) gameObject.SetActive(false);
+            ApplyHeld();
         }
 
         /// <summary>Sürükleme bitti ama bırakış kararı henüz verilmedi (Dragging durumu): poz o anki hâliyle kalır, hareket başlar.</summary>
@@ -563,6 +621,7 @@ namespace Corrigible.Desk
             if (!dragActive) return;
             dragActive = false;
             if (hitArea) hitArea.enabled = true;
+            ApplyHeld();
             DragChanged?.Invoke(false);
         }
 
@@ -602,6 +661,7 @@ namespace Corrigible.Desk
             if (e != null) dragScreen = e.position;
             dragActive = false;
             if (hitArea) hitArea.enabled = true;
+            ApplyHeld();
             // Sıra bilerek: önce DragChanged(false) (köprünün sürükleme bayrağı iner, CanFile masa kilidini görmez), sonra Released.
             DragChanged?.Invoke(false);
             Released?.Invoke(dragScreen);
@@ -631,6 +691,11 @@ namespace Corrigible.Desk
             CancelDrag();
             if (hitArea) hitArea.enabled = true;
             if (wasDragging || where == Where.Dragging) { moving = false; Place(TongueTarget); SetWhere(Where.Tongue); }
+            // Rev6 K6: kâğıt kapanınca ekran kâğıdı da kapanır, dünya görünüşü açık bırakılır (sonraki açılış için)
+            if (onScreen && held) held.SetShown(false);
+            onScreen = false;
+            var visual = worldVisual != null ? worldVisual : face != null ? face.gameObject : null;
+            if (visual != null && visual != gameObject && !visual.activeSelf) visual.SetActive(true);
         }
     }
 }

@@ -12,6 +12,9 @@ namespace Corrigible.Desk
     /// Sayfalar (<c>TXT_PageL/R</c> yüzeylerindeki dünya tuvalleri, 1 birim = 1 mm) <see cref="FolderData"/>'dan çalışma anında
     /// bir TMP satır şablonuyla kurulur; uzun kayıt ek yapraklara bölünür (önceki/sonraki yaprak). Eski kabulün sekmeleri (İNCELE,
     /// ERİŞİM, TAHLİYE) ve TAHLİYE damgası aşama 7'de söküldü: kısıt ve yollama yalnız olay kararıyla. Kapak dönüşü modelin −176°'sine +θ yönünden (öne doğru) gider ve sonda parçaya oturur (C §8-7).
+    /// <para>Ek 4 · E3 11.7 (K4-S2): panoda dosyanın yerinde açık kâğıt durur (<see cref="PersonFilePaperView"/>); kapalı ve yerinde duran dosya modeli
+    /// gizlidir (<see cref="closedModel"/>), tıklanınca kâğıdın ortasından okuma pozuna çıkar, kapanınca geri iner ve gizlenir. Tık kapalı dosyanın
+    /// çarpıştırıcısıyla (kâğıt boyunda) aynı.</para>
     /// </summary>
     public sealed class PersonFolderView : MonoBehaviour, IHoverSource, IPointerEnterHandler, IPointerExitHandler,
         IPointerDownHandler, IPointerClickHandler
@@ -22,6 +25,8 @@ namespace Corrigible.Desk
         [SerializeField] PartDriver cover;
         [Tooltip("Pano modelinin kökü: okuma pozu (personFile.readPose) bu çerçevededir.")]
         [SerializeField] Transform frame;
+        [Tooltip("Ek 4 · E3 11.7: kapalı ve yerinde dururken gizlenen dosya modeli (Body); boşsa hep görünür.")]
+        [SerializeField] GameObject closedModel;
 
         [Header("Kapak")]
         [Tooltip("Kapak 1. satırı (KİŞİ DOSYASI; sabit, DeskLocText). Yalnız etiket başlığı için okunur.")]
@@ -81,6 +86,15 @@ namespace Corrigible.Desk
             SetPagesActive(false);
             SetTag(null);
             UpdateColliders();
+            SetModelVisible(open || Moving);
+        }
+
+        /// <summary>Kapalı ve yerindeki dosya modeli görünür mü (Ek 4 · E3 11.7: panoda yerine açık kâğıt).</summary>
+        public bool ModelVisible => closedModel == null || closedModel.activeSelf;
+
+        void SetModelVisible(bool on)
+        {
+            if (closedModel != null && closedModel.activeSelf != on) closedModel.SetActive(on);
         }
 
         void EnsureMotion()
@@ -136,6 +150,7 @@ namespace Corrigible.Desk
             if (d == null) return;
             EnsureMotion();
             current = d;
+            SetModelVisible(true);  // Ek 4 · E3 11.7: model kâğıdın ortasından çıkar (sayfalar etkin hiyerarşide ölçülsün)
             SetPagesActive(true);   // önce: satır kopyaları etkin hiyerarşide uyansın (TMP ölçüsü)
             Build(d);
             if (open) { UpdateColliders(); return; }
@@ -335,7 +350,7 @@ namespace Corrigible.Desk
 
         void Update()
         {
-            if (motion != null && motion.Tick(Time.unscaledDeltaTime) && !open) SetPagesActive(false);
+            if (motion != null && motion.Tick(Time.unscaledDeltaTime) && !open) { SetPagesActive(false); SetModelVisible(false); }
             if (hovered && (Blocked || !interactive || open)) EndHover();
         }
 
@@ -379,8 +394,10 @@ namespace Corrigible.Desk
 
         void ComputeReadPose()
         {
-            var pos = new Vector3(BoardViewUtil.Num("personFile.readPose.pos[0]", 0.015f), BoardViewUtil.Num("personFile.readPose.pos[1]", 1.203f),
-                BoardViewUtil.Num("personFile.readPose.pos[2]", -0.680f));
+            // Rev6 A3 · K4: K4 kamerası (0,135; 1,159; −1,1835)'e çekilince okuma pozu da aynı farkla taşındı (kameraya göre yeri, ekrandaki
+            // boyu değişmedi; eski yer (0,015; 1,203; −0,680)). Ek 4 · E3 11.1: kamera z −1,290, poz z −0,8835 → −0,990 (kameraya aynı uzaklık)
+            var pos = new Vector3(BoardViewUtil.Num("personFile.readPose.pos[0]", 0.150f), BoardViewUtil.Num("personFile.readPose.pos[1]", 1.069f),
+                BoardViewUtil.Num("personFile.readPose.pos[2]", -0.990f));
             float tilt = BoardViewUtil.Num("personFile.readPose.tiltX", -8f);
             var frameRot = frame != null ? frame.rotation : Quaternion.identity;
             Vector3 world = frame != null ? frame.TransformPoint(pos) : pos;

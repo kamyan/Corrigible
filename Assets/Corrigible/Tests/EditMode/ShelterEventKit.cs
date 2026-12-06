@@ -31,7 +31,7 @@ namespace Corrigible.Tests
 
         /// <summary>
         /// Olaylar açık, olağan olayların hepsi susturulmuş (sınır 0; affın vadeli sonucu olan büyük hırsızlık dışında). Alarm ve açlıktan ayrılma kapalı, acil grup yok, erzak ve fon
-        /// bol, aralık 1 vardiya; İkmal erzak ve hurda getirmez (erzak değişimi yalnız tüketimdir). Kapı <paramref name="knock"/> = 100
+        /// bol, aralık 1 vardiya; erzak değişimi yalnız tüketimdir. Kapı <paramref name="knock"/> = 100
         /// iken kapalıdır.
         /// </summary>
         public static Balance Quiet(int knock = 100)
@@ -41,7 +41,6 @@ namespace Corrigible.Tests
                 shelterEventsEnabled = true, planningBoardEnabled = true, liberationAlarmPerShift = 0, liberationAlarmPerFailure = 0,
                 admissionKnockMin = knock, admissionKnockMax = knock, boardStartSupplies = 60, boardSuppliesCapacity = 100, startFon = 900,
                 eventGapMin = 1, eventGapMax = 1, desertStreak = 0, candidateEmergencyBelow = 0, candidateTier0CostChance = 0,
-                boardGatherSupplies = 0, boardGatherSuppliesPerTier = 0, boardGatherMetal = 0, boardGatherCircuits = 0,
             };
             // Büyük hırsızlık kendiliğinden tetiklenmez (yalnız affın vadeli sonucu); varsayılan sınırı kalır.
             foreach (string kind in ShelterEventData.Ordinary) if (kind != "buyuk_hirsizlik") Limit(b, kind, 0);

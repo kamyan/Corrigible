@@ -10,7 +10,7 @@ namespace Corrigible.Desk
     /// merkezine göre açısı en yakın konuma oturur). Konumların yazıları kendi dillerinde ve sabittir (çevrilmez). Yalnız
     /// dolap açıkken çalışır.
     /// </summary>
-    public sealed class CabinetSelector : MonoBehaviour, IBeginDragHandler, IDragHandler
+    public sealed class CabinetSelector : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         [SerializeField] DeskTarget target;
         [Tooltip("Düğme (yerel z ekseninde döner).")]
@@ -63,6 +63,9 @@ namespace Corrigible.Desk
         }
 
         public void OnBeginDrag(PointerEventData e) => dragged = false;
+
+        // Bırakış düğmenin dışındaysa tık gelmez: bayrak burada temizlenir, sonraki tık yutulmaz (tık, bırakışta OnEndDrag'den önce gelir)
+        public void OnEndDrag(PointerEventData e) => dragged = false;
 
         public void OnDrag(PointerEventData e)
         {

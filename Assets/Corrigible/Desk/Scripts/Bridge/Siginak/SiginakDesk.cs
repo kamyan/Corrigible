@@ -40,7 +40,7 @@ namespace Corrigible.Desk.Bridge
         [SerializeField] CounterBank counters;
         [Tooltip("Arka duvardaki YZ ALARMI panosu (sayaç + kırmızı ışık).")]
         [SerializeField] AlarmPanel alarm;
-        [Tooltip("KOS aşama 6: alarm panosunun altındaki İFŞA şeridi (odadaki tek yeni kalıcı gösterge).")]
+        [Tooltip("KOS aşama 6; Ek 4 · E2 2e: YZ ALARMI'nın sağındaki İFŞA kutusu (odadaki tek yeni kalıcı gösterge).")]
         [SerializeField] ExposurePanel exposure;
         [SerializeField] StationKeyRail rail;
         [SerializeField] ShiftSwitch shiftSwitch;
@@ -54,7 +54,6 @@ namespace Corrigible.Desk.Bridge
         [SerializeField] CampaignWear wear;
         [SerializeField] DeskTarget shelfTarget, crtTarget, trayTarget, telexTarget;
         [Header("Ekran")]
-        [SerializeField] EdgeLine edge;
         [SerializeField] SettingsPlaque plaque;
         [Tooltip("Harita fişleri: Enter ve Esc önce onlara gider.")]
         [SerializeField] SiginakMap map;
@@ -109,13 +108,13 @@ namespace Corrigible.Desk.Bridge
 
         public void Configure(GameController controller, LiberationDeskView desk, SiginakCameraRig cameraRig, SiginakSettings settingsAsset, Camera camera,
             CounterBank bank, StationKeyRail keys, ShiftSwitch lever, TelexFeed feed, HopeMarks marks, FreedRegionsBoard freed,
-            DeskTarget shelf, DeskTarget crt, DeskTarget tray, DeskTarget telexPaper, EdgeLine edgeLine, SettingsPlaque settingsPlaque,
+            DeskTarget shelf, DeskTarget crt, DeskTarget tray, DeskTarget telexPaper, SettingsPlaque settingsPlaque,
             SiginakMap liberationMap, SiginakShift shiftSequence, SiginakBriefing orderPaper)
         {
             map = liberationMap; shift = shiftSequence; briefing = orderPaper;
             game = controller; surface = desk; rig = cameraRig; settings = settingsAsset; view = camera;
             counters = bank; rail = keys; shiftSwitch = lever; telex = feed; hope = marks; freedBoard = freed;
-            shelfTarget = shelf; crtTarget = crt; trayTarget = tray; telexTarget = telexPaper; edge = edgeLine; plaque = settingsPlaque;
+            shelfTarget = shelf; crtTarget = crt; trayTarget = tray; telexTarget = telexPaper; plaque = settingsPlaque;
         }
 
         void OnEnable()
@@ -124,7 +123,6 @@ namespace Corrigible.Desk.Bridge
             if (game != null) { game.Changed += Refresh; game.GameLoaded += Loaded; game.NewGameStarted += NewGame; }
             DeskLoc.Instance.Changed += Relabel;
             rail.Pressed += Station;
-            edge.StationClicked += Station;
             plaque.SkipClicked += Skip;
             rig.PoseChanged += PoseChanged;
             rig.BackClicked += Back;
@@ -143,7 +141,6 @@ namespace Corrigible.Desk.Bridge
             if (game != null) { game.Changed -= Refresh; game.GameLoaded -= Loaded; game.NewGameStarted -= NewGame; }
             DeskLoc.Instance.Changed -= Relabel;
             rail.Pressed -= Station;
-            edge.StationClicked -= Station;
             plaque.SkipClicked -= Skip;
             rig.PoseChanged -= PoseChanged;
             rig.BackClicked -= Back;
@@ -226,10 +223,6 @@ namespace Corrigible.Desk.Bridge
             int active = StationOf(rig.Current);
             rail.SetActive(active, locked);
             DoorKey();
-            edge.SetActiveStation(active);
-            edge.SetEnded(Sim != null && Sim.S.Ending != null);
-            // K4 ve K6'da sayaç şeridi ve istasyon çipleri gizli (bulgu 20, PROMPT §2); kartlı oyunda K8 ailesinde de (Aşama 6)
-            edge.SetVisible(CounterBankInView(), locked, EdgeHidden(rig.Current, Sim?.Board != null));
             // Dizi boyunca sağ üstte ATLA (kenar satırı açık olsa da); başka zaman plaka yok (ayarlar odadaki dolapta)
             bool playing = shift != null && shift.Playing || briefing != null && briefing.OpeningPlaying;
             plaque.SetSkip(playing);
@@ -252,17 +245,10 @@ namespace Corrigible.Desk.Bridge
             SiginakPose.Door => StationKeyRail.Door,
             SiginakPose.Admission => StationKeyRail.Door,
             SiginakPose.AdmissionRead => StationKeyRail.Door,
+            SiginakPose.DocRead => StationKeyRail.Door,
             SiginakPose.LastSwitch => StationKeyRail.Desk,
             _ => -1,
         };
-
-        /// <summary>
-        /// Kenar satırı (sayaç şeridi + istasyon çipleri) gizli mi: K4 ve K6'da her zaman; kartlı oyunda K8, K8A, K8R'de de (PROMPT §2,
-        /// R17-not). Eski yolun K8'i (ziyaretçi kâğıdı) değişmez.
-        /// </summary>
-        public static bool EdgeHidden(SiginakPose pose, bool boardMode) => pose == SiginakPose.Shelf || pose == SiginakPose.ShiftClose ||
-            pose == SiginakPose.LastSwitch ||
-            boardMode && SiginakAdmission.InFamily(pose);
 
         void ReadKeys()
         {
@@ -282,14 +268,6 @@ namespace Corrigible.Desk.Bridge
             return selected && (selected.GetComponentInParent<TMP_InputField>() || selected.GetComponentInParent<InputField>());
         }
 
-        bool CounterBankInView()
-        {
-            var face = counters.Face;
-            if (face == null || view == null) return false;
-            var p = view.WorldToViewportPoint(face.bounds.center);
-            return p.z > 0 && p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1;
-        }
-
         // ---------- Vardiya şalteri ----------
 
         /// <summary>Kapak kalkınca ön kontrol: boşta kişi, görevlisi olup duran oda, verilmemiş baskın emri (K6 notu). Pencere açılmaz.</summary>
@@ -301,7 +279,7 @@ namespace Corrigible.Desk.Bridge
             {
                 if (shiftClose != null) { shiftClose.PreCheck(); return; }
                 rig.Focus(SiginakPose.Shift);
-                telex.Post(surface.Shift, Loc.T("ÖN KONTROL"), sim.BoardPlanCheck() ?? Loc.T("Plan hazır. Devir fişini çıkar."), TelexKind.Info);
+                telex.Post(surface.Shift, Loc.T("ÖN KONTROL"), sim.BoardPlanCheck() ?? Loc.T("Plan hazır. Devir fişini çıkar."), TelexKind.Info, tag: TelexTag.Devir);
                 return;
             }
             var notes = new System.Collections.Generic.List<string>();
@@ -316,7 +294,7 @@ namespace Corrigible.Desk.Bridge
             // Tesis aşama 11 (§8.5): karar vardiyasında karar verilmediyse kanat kapanışta bırakılır
             if (FacilityDefenseText.PreCheck(sim) is string siege) notes.Add(siege);
             telex.Post(surface.Shift, Loc.T("ÖN KONTROL"),
-                notes.Count == 0 ? Loc.T("eksik yok · kolu indirmek için yeniden bas") : string.Join(" · ", notes), TelexKind.Info);
+                notes.Count == 0 ? Loc.T("eksik yok · kolu indirmek için yeniden bas") : string.Join(" · ", notes), TelexKind.Info, tag: TelexTag.Devir);
         }
 
         // ---------- Durum ----------
@@ -390,23 +368,11 @@ namespace Corrigible.Desk.Bridge
             var shelter = sim.Shelter;
             var lib = sim.S.Liberation;
             int free = lib.Regions.Count(r => r.Completed), regions = lib.Regions.Count;
-            double capacity = ShelterLogic.SuppliesCapacity(shelter, sim.B);
             // Vardiya dizisinde sayaçlar 0,40'a kadar eski değerde bekler (SiginakShift sırayla döndürür)
             // Baskından dönüşte de rapor inene kadar (SiginakOperation); kartlı oyunda dosyalama karanlığı açılana kadar (SiginakShiftClose)
             if ((shift == null || !shift.HoldCounters) && (shiftClose == null || !shiftClose.HoldCounters) &&
                 (operation == null || !operation.HoldCounters)) ShowCounters(countersShown);
-            // Revizyon 2: GÜVEN, ALARM ve 4 KAPI fişiyle tek satıra sığsın diye ayırıcılar tek boşluklu. Revizyon 3: sayaç plakası
-            // gibi HAMMADDE (Soru 3)
-            string values = Loc.F("VARDİYA {0:000} · FON {1} · ERZAK {2}/{3} · HAMMADDE {4} · ÖZGÜR {5}/{6} · GÜVEN {7}/{8} · ALARM {9}/{10}", surface.Shift,
-                DeskFormat.Number(sim.S.Fon, 1), DeskFormat.Number(System.Math.Floor(shelter.Supplies), 0), DeskFormat.Number(capacity, 0),
-                DeskFormat.Number(System.Math.Floor(shelter.Materials), 0), free, regions, sim.S.Trust, sim.TrustMax,
-                ShelterViewBuilder.Rate(sim.S.Alarm), DeskFormat.Number(sim.B.liberationAlarmThreshold, 0));
-            // Alarm buçuklu ilerler (vardiya payı 0,5, tek kip denge turu): raporlar gibi ondalığıyla yazılır; tam sayıya yuvarlansa 9,5
-            // "ALARM 10/10" görünür, eşik dolmuş sanılır.
-            // KOS aşama 4: açlık, yarım tayın ve karartma kenar satırına yazılmaz: satır zaten sınırda (1920 × 1080'de 1040 px'lik kutuda
-            // en uzun değerler TR 981 / EN 991 px), tek etiket bile taşırır (TR 1065 / EN 1118 px). Gösterge ERZAK sayacının fişinde,
-            // CRT ipucunda, pano başlığında ve devir fişinin ERZAK kutusunda.
-            edge.SetValues(values);
+            // Rev6 S26: üst kenar satırı kalktı; değerler yalnız K1'deki sayaç rafında, satırlar alt teleks şeridinde
             hope.Show(free, settings == null || settings.hopeMarks);
             FreedList(sim);
             if (tally != null) tally.Show(surface.Shift);
@@ -445,7 +411,8 @@ namespace Corrigible.Desk.Bridge
         /// <summary>
         /// İFŞA şeridi (KOS aşama 6): alarm panosuyla aynı yoldan ve aynı tutmayla (kapanış karanlığında eski değer). Yeni hücreler
         /// sırayla yanar (her biri <see cref="Cue.ExposureStep"/>); olay tutanağı tepsiye ya da dosyaya gidince şerit üç kez yanıp söner
-        /// (kâğıttaki "İfşa +n" duvarda karşılık bulur). İniş (sorgu) SwitchClack, KONUM ÇÖZÜLDÜ kuruluşu AlarmHum.
+        /// (kâğıttaki "İfşa +n" duvarda karşılık bulur). İniş (sorgu) SwitchClack, KONUM ÇÖZÜLDÜ kuruluşu AlarmHum. Ek 4 · E2 2e: kutunun sayı
+        /// penceresi (<see cref="ShelterEventSnapshotBuilder.ExposureCount"/>) de buradan yazılır; alt yuva aynı kaldı (S-E2-2).
         /// </summary>
         void ShowExposure(Simulation sim, bool animate)
         {
@@ -457,6 +424,9 @@ namespace Corrigible.Desk.Bridge
             bool pending = sim.Shelter.FallPending && sim.LocationCompromised;
             exposure.Show(e, sim.B.exposureThreshold, sim.B.exposureAlarmAt, pending, animate && shownExposure >= 0,
                 ShelterEventSnapshotBuilder.ExposureHint(sim));
+            var (top, bottom) = ShelterEventSnapshotBuilder.ExposureWindow(sim);
+            exposure.ShowWindow(top, bottom);
+            exposure.ShowCount(ShelterEventSnapshotBuilder.ExposureCount(sim));
             if (shownExposure >= 0 && countersShown)
             {
                 if (e > shownExposure) flashPending = true;
@@ -500,21 +470,21 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>
-        /// Mantar panodaki KURTARILAN BÖLGELER: özgürleşme sırasıyla kartlar (ad, son sunucu sektörünün vardiyası), sonraki yuvada
-        /// sıradaki hedef (cephe bölgesi, özgür değilse) kurşun kalemle. Yeni kart vardiya dizisi dışında da düşer.
+        /// Mantar panodaki KURTARILAN BÖLGELER (Ek 4 · E2 2c, K25): on iki yuvada simülasyonun bölge sırasıyla bütün bölgeler; özgür
+        /// olanın büyük kartı damgalı (son sunucu sektörünün vardiyası). Yeni kart vardiya dizisi dışında da düşer.
         /// </summary>
         void FreedList(Simulation sim)
         {
             if (freedBoard == null) return;
-            var lib = sim.S.Liberation;
-            var freed = lib.Regions.Where(r => r.Completed)
-                .Select(r => (id: r.Id, day: r.Sectors.Max(s => s.CapturedDay)))
-                .OrderBy(r => r.day)
-                // Kartta ad iki satır (“BATI / AVRUPA”): raptiye ilk satırın ortasına düşmesin
-                .Select(r => (DeskText.Upper(sim.RegionName(r.id)).Replace(' ', '\n'), r.day + 1)).ToList();
-            var front = lib.Regions.FirstOrDefault(r => r.Id == lib.CurrentRegion);
-            string next = front != null && !front.Completed ? sim.RegionName(front.Id) : null;
-            freedBoard.Show(freed, next, countersShown);
+            freedBoard.Show(FreedBoardData(sim), countersShown);
         }
+
+        /// <summary>
+        /// Panonun yuvaları (yalnız okur): <c>Liberation.Regions</c> sırasıyla bölgenin görünen adı (büyük harf), özgür olup olmadığı ve
+        /// özgürleştiği vardiya (sektörlerin en geç ele geçirildiği gün + 1). Komut, kayıt ve simülasyon değişmez.
+        /// </summary>
+        public static System.Collections.Generic.List<FreedRegionsBoard.RegionCardData> FreedBoardData(Simulation sim) =>
+            sim.S.Liberation.Regions.Select(r => new FreedRegionsBoard.RegionCardData(DeskText.Upper(sim.RegionName(r.Id)), r.Completed,
+                r.Completed && r.Sectors.Count > 0 ? r.Sectors.Max(s => s.CapturedDay) + 1 : 0)).ToList();
     }
 }

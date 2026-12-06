@@ -151,7 +151,10 @@ namespace Corrigible.Desk.Tests
                 var bank = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<CounterBank>(true)).Single();
                 var modules = new SerializedObject(bank).FindProperty("modules");
                 Assert.AreEqual(System.Enum.GetValues(typeof(CounterBank.Slot)).Length, modules.arraySize);
-                // Revizyon 3: tekerler sayaç rafı modelinin tamburları, etiketler modelin TXT_Label_0–5 yuvaları
+                // Revizyon 3: tekerler sayaç rafı modelinin tamburları. Rev6 Aşama 3: etiketler modelin TXT_Label_0–5 yuvalarından
+                // sayaç plakalarına (CounterPlate) taşındı; yuvalar boş ve çevrilmezdi. Ek 4 · E3 plaka (geliştiricinin 3 Aralık talimatı "sarı
+                // eski isim etiketlerini sil"): boş yuvalar DeskGame örneğinden kaldırıldı (eski pirinç şeritler gövde mesh'inden de silindi)
+                Assert.AreEqual(modules.arraySize, bank.PlateCount, "her sayaca bir plaka");
                 var rack = bank.GetComponentsInChildren<Rev3Model>(true).Single(m => m.ModelName == "CounterRack");
                 float last = float.NegativeInfinity;
                 for (int i = 0; i < modules.arraySize; i++)
@@ -162,14 +165,23 @@ namespace Corrigible.Desk.Tests
                     Assert.Greater(wheels.arraySize, 0, module.name);
                     var first = (CounterWheel)wheels.GetArrayElementAtIndex(0).objectReferenceValue;
                     Assert.IsNotNull(new SerializedObject(first).FindProperty("drum").objectReferenceValue, module.name + " tamburu");
-                    var label = rack.Slot("TXT_Label_" + i).Text;
+                    var plate = bank.Plate((CounterBank.Slot)i);
+                    Assert.IsNotNull(plate, module.name + " plakası");
+                    var label = plate.Label;
+                    Assert.IsNotNull(label, module.name + " plakasının yazısı");
+                    Assert.IsNotNull(label.GetComponent<DeskLocText>(), module.name + " plakasının yazısı çevrilir");
+                    Assert.IsNull(rack.Slot("TXT_Label_" + i), "eski yazı yuvası TXT_Label_" + i + " kaldırıldı (E3 plaka)");
+                    Assert.IsFalse(rack.GetComponentsInChildren<Transform>(true).Any(c => c.name == "TXT_Label_" + i), "TXT_Label_" + i + " sahnede yok");
                     float x = rack.transform.InverseTransformPoint(first.transform.position).x;
-                    // Etiket kendi tekerlerinin üstünde; sayaçlar soldan sağa sırayla
-                    Assert.Less(Mathf.Abs(rack.transform.InverseTransformPoint(label.transform.position).x - x), 0.12f, module.name + " etiketi");
+                    // Plaka kendi tekerlerinin hizasında (rafın yatay ekseninde); sayaçlar soldan sağa sırayla
+                    Assert.Less(Mathf.Abs(rack.transform.InverseTransformPoint(label.transform.position).x - x), 0.12f, module.name + " plakası");
                     Assert.Greater(x, last, module.name);
                     last = x;
                 }
-                Assert.AreEqual("GÜVEN", rack.Slot("TXT_Label_" + (int)CounterBank.Slot.Trust).Text.GetComponent<DeskLocText>().Source);
+                var sources = new[] { "VARDİYA", "FON", "ERZAK", "HAMMADDE", "ÖZGÜR BÖLGE", "GÜVEN" };
+                for (int i = 0; i < sources.Length; i++)
+                    Assert.AreEqual(sources[i], bank.Plate((CounterBank.Slot)i).Label.GetComponent<DeskLocText>().Source, "plaka " + (CounterBank.Slot)i);
+                Assert.AreEqual("GÜVEN", bank.Plate(CounterBank.Slot.Trust).Label.GetComponent<DeskLocText>().Source);
             }
             finally { EditorSceneManager.CloseScene(scene, true); }
         }
@@ -242,9 +254,18 @@ namespace Corrigible.Desk.Tests
                 var desk = roots.SelectMany(g => g.GetComponentsInChildren<SiginakDesk>(true)).Single();
                 var so = new SerializedObject(desk);
                 foreach (var f in new[] { "game", "surface", "rig", "settings", "view", "counters", "rail", "shiftSwitch", "telex", "hope", "shelfTarget",
-                             "crtTarget", "trayTarget", "telexTarget", "edge", "plaque", "door", "freedBoard", "tally" })
-                    Assert.IsNotNull(so.FindProperty(f).objectReferenceValue, f);
+                             "crtTarget", "trayTarget", "telexTarget", "plaque", "door", "freedBoard", "tally" })
+                    Assert.IsNotNull(so.FindProperty(f)?.objectReferenceValue, f);
+                // Rev6 Aşama 3: üst kenar satırı (EdgeLine) silindi; alt teleks şeridi kalıcı ve teleks akışına bağlı
+                Assert.IsNull(so.FindProperty("edge"), "masada kenar satırı alanı yok");
+                var telexFeed = (TelexFeed)so.FindProperty("telex").objectReferenceValue;
+                Assert.IsNotNull(new SerializedObject(telexFeed).FindProperty("strip").objectReferenceValue, "teleks akışı şeride bağlı");
                 Assert.AreEqual(12, ((FreedRegionsBoard)so.FindProperty("freedBoard").objectReferenceValue).Count, "her bölgeye bir kart yuvası");
+                // Ek 4 · E2 2c (K25): her yuvada özgür kart (ad, damga) ve özgür olmayan bölgenin fişi (ad), fişin raptiyesi
+                var freedSlots = new SerializedObject(so.FindProperty("freedBoard").objectReferenceValue).FindProperty("slots");
+                for (int i = 0; i < freedSlots.arraySize; i++)
+                    foreach (var f in new[] { "card", "name", "shift", "strip", "stripName", "emptyPin" })
+                        Assert.IsNotNull(freedSlots.GetArrayElementAtIndex(i).FindPropertyRelative(f).objectReferenceValue, "yuva " + (i + 1) + ": " + f);
 
                 var surface = roots.SelectMany(g => g.GetComponentsInChildren<LiberationDeskView>(true)).Single();
                 var sv = new SerializedObject(surface);
@@ -273,10 +294,6 @@ namespace Corrigible.Desk.Tests
                         && m.GetTexture("_BaseMap").name == icons[i]), rail[i].name);
                     Assert.IsNull(cap.GetComponent<Collider>());
                 }
-                // Üst kenar şeridi aynı istasyonlar (AYARLAR çipi yok: ayarlar odadaki dolapta); tuş kutularında simge
-                var edgeLine = new SerializedObject(room.transform.root.GetComponentsInChildren<EdgeLine>(true).Single());
-                foreach (var field in new[] { "chips", "chipBacks", "chipLabels", "chipKeys" })
-                    Assert.AreEqual(rail.Count, edgeLine.FindProperty(field).arraySize, field);
                 foreach (var target in room.GetComponentsInChildren<DeskTarget>(true))
                     Assert.Greater(target.GetComponent<BoxCollider>().size.sqrMagnitude, 0, target.name + " çarpıştırıcısı boş");
                 // Ekran katmanı Overlay; harita fişleri (Aşama 5) ayrı World Space canvas'lardır

@@ -28,10 +28,11 @@ namespace Corrigible.Tests
         /// birer aday alınır, sonrakiler geri çevrilir; her olayda güvenli seçenek seçilir. Değerler gerçek Core'dan üretildi.
         /// Aşama 8 dengesiyle (2026-11-15: tüketim 0,40, olay aralığı 2–3) yeniden üretildi; başlangıç erzağı 11 → 13 ki baskınsız
         /// sığınak eskisi gibi 9. vardiya dolayında tükensin ve aynı olay türleri görülsün (kurallar ve çekim noktaları aynı, yalnız sayılar).
+        /// Kayıt 24 (ikmal kalktı, erzak kazancı yok): başlangıç erzağı 13 → 21; ilk sekiz kapanışın çekimleri ve olayları eskisiyle aynı.
         /// </summary>
         static List<string> Timeline(uint seed, int closes)
         {
-            var b = new Balance { liberationAlarmPerShift = 0, boardStartSupplies = 13 };
+            var b = new Balance { liberationAlarmPerShift = 0, boardStartSupplies = 21 };
             b.candidateTier0Robot = b.candidateTier1Robot = b.candidateTier2Robot = 1;
             var sim = Simulation.NewGame(seed, b);
             var lines = new List<string>();
@@ -64,28 +65,28 @@ namespace Corrigible.Tests
             var seen = Timeline(79, 16);
             var expected = new[]
             {
-                "vardiya 1 · cekim 0 · rng 440012158 · erzak 11.9 · grup 0 · sonraki 2 · olay -",
-                "vardiya 2 · cekim 0 · rng 440012158 · erzak 10.8 · grup 0 · sonraki 2 · olay -",
-                "vardiya 3 · cekim 0 · rng 440012158 · erzak 9.7 · grup 0 · sonraki 2 · olay -",
-                "vardiya 4 · cekim 32 · rng 3215543326 · erzak 8.6 · grup 1+2 · sonraki 2 · olay -",
-                "vardiya 5 · cekim 2 · rng 2583707656 · erzak 7.35 · grup 1 · sonraki 7 · olay erzak_azaliyor:-:-:0",
-                "vardiya 6 · cekim 0 · rng 2583707656 · erzak 6.1 · grup 1 · sonraki 7 · olay iz:resident-9:nobet:0",
-                "vardiya 7 · cekim 34 · rng 432435858 · erzak 2.85 · grup 2+2 · sonraki 9 · olay hirsizlik:sakin-5:erzak:2",
-                "vardiya 8 · cekim 2 · rng 4095567484 · erzak 1.2 · grup 2 · sonraki 9 · olay -",
-                "vardiya 9 · cekim 2 · rng 3463731814 · erzak 0 · grup 2 · sonraki 12 · olay takas:-:-:0",
+                "vardiya 1 · cekim 0 · rng 440012158 · erzak 18.5 · grup 0 · sonraki 2 · olay -",
+                "vardiya 2 · cekim 0 · rng 440012158 · erzak 16 · grup 0 · sonraki 2 · olay -",
+                "vardiya 3 · cekim 0 · rng 440012158 · erzak 13.5 · grup 0 · sonraki 2 · olay -",
+                "vardiya 4 · cekim 32 · rng 3215543326 · erzak 11 · grup 1+2 · sonraki 2 · olay -",
+                "vardiya 5 · cekim 2 · rng 2583707656 · erzak 8.2 · grup 1 · sonraki 7 · olay erzak_azaliyor:-:-:0",
+                "vardiya 6 · cekim 0 · rng 2583707656 · erzak 5.4 · grup 1 · sonraki 7 · olay iz:resident-9:nobet:0",
+                "vardiya 7 · cekim 34 · rng 432435858 · erzak 0.6 · grup 2+2 · sonraki 9 · olay hirsizlik:sakin-5:erzak:2",
+                "vardiya 8 · cekim 2 · rng 4095567484 · erzak 0 · grup 2 · sonraki 9 · olay -",
+                "vardiya 9 · cekim 2 · rng 3463731814 · erzak 0 · grup 2 · sonraki 12 · olay kacak:sakin-1:-:0",
                 "vardiya 10 · cekim 0 · rng 3463731814 · erzak 0 · grup 2 · sonraki 12 · olay -",
                 "vardiya 11 · cekim 32 · rng 1944295686 · erzak 0 · grup 3+2 · sonraki 12 · olay -",
                 "vardiya 12 · cekim 2 · rng 1312460016 · erzak 0 · grup 3 · sonraki 15 · olay kacak:sakin-1:-:0",
                 "vardiya 13 · cekim 0 · rng 1312460016 · erzak 0 · grup 3 · sonraki 15 · olay -",
                 "vardiya 14 · cekim 32 · rng 4087991184 · erzak 0 · grup 4+2 · sonraki 15 · olay -",
                 "vardiya 15 · cekim 2 · rng 3456155514 · erzak 0 · grup 4 · sonraki 18 · olay kacak:sakin-1:-:0",
-                "vardiya 16 · cekim 0 · rng 3456155514 · erzak 0 · grup 4 · sonraki 18 · olay -",
-                "gunluk 5:erzak_azaliyor/tam 6:ifsa/iz 6:iz/yoksay 7:hirsizlik/affet 9:takas/reddet 11:ayrilma 12:ayrilma 12:kacak/ikna 13:ayrilma 14:ayrilma 15:ayrilma 15:kacak/ikna 16:ayrilma",
-                "ifsa 1 · ac 8 · guven 10 · canli 4",
+                "vardiya 16 · cekim 32 · rng 1936719386 · erzak 0 · grup 5+3 · sonraki 18 · olay -",
+                "gunluk 5:erzak_azaliyor/tam 6:ifsa/iz 6:iz/yoksay 7:hirsizlik/affet 9:kacak/ikna 10:ayrilma 11:ayrilma 12:ayrilma 12:kacak/ikna 13:ayrilma 14:ayrilma 15:ayrilma 15:kacak/ikna 16:ayrilma",
+                "ifsa 1 · ac 9 · guven 10 · canli 3",
             };
             CollectionAssert.AreEqual(expected, seen, "gözlenen:\n" + string.Join("\n", seen.Select(x => "                \"" + x + "\",")));
-            // Çizelgenin okunuşu: grup üretimi 32 çekim (4, 7, 11, 14), olağan olay açılışı 2 (5, 7, 9, 12, 15; aralık 2–3), affın vadeli
-            // kaydı 2 (8); iz (6), ayrılma (11–16) ve karar çekimsiz. Aynı kapanışta önce kapı, sonra olay çekilir (7: 34).
+            // Çizelgenin okunuşu: grup üretimi 32 çekim (4, 7, 11, 14, 16), olağan olay açılışı 2 (5, 7, 9, 12, 15; aralık 2–3), affın
+            // vadeli kaydı 2 (8); iz (6), ayrılma (10–16) ve karar çekimsiz. Aynı kapanışta önce kapı, sonra olay çekilir (7: 34).
         }
 
         /// <summary>
@@ -262,6 +263,39 @@ namespace Corrigible.Tests
             }
         }
 
+        /// <summary>
+        /// Rev6 S30: seçeneklerin YZ bayrakları salt okunur sınıflamadır (yalnız seçenek kimliği): riski YZ'ye dokunan tek seçenek "yoksay"
+        /// (riski yazılıysa), kapalılığı YZ alarmından gelen tek seçenek konvoyun "kabul"ü. Okuma RNG çekmez, komut yazmaz.
+        /// </summary>
+        [Test]
+        public void Options_AiFlags_ReadOnly_ById()
+        {
+            foreach (string kind in ShelterEventData.Kinds)
+            {
+                var sim = Open(kind);
+                uint rng = sim.S.Rng.State;
+                int commands = sim.Record.commands.Count;
+                foreach (var o in sim.ShelterEventOptions())
+                {
+                    Assert.AreEqual(o.Id == "yoksay" && o.Risk != null, o.RiskAi, kind + "/" + o.Id + ": RiskAi");
+                    if (o.RiskAi) Assert.IsFalse(string.IsNullOrEmpty(o.Risk), kind + "/" + o.Id + ": YZ riski yazılı");
+                    if (o.ClosedAi) Assert.IsFalse(o.Open, kind + "/" + o.Id + ": ClosedAi yalnız kapalı seçenekte");
+                    Assert.AreEqual(!o.Open && o.Id == "kabul", o.ClosedAi, kind + "/" + o.Id + ": ClosedAi");
+                }
+                Assert.AreEqual(rng, sim.S.Rng.State, kind + ": okuyucu çekim yapmaz");
+                Assert.AreEqual(commands, sim.Record.commands.Count, kind + ": okuyucu komut yazmaz");
+            }
+
+            var convoy = Open("konvoy");
+            convoy.S.Alarm = convoy.B.liberationAlarmThreshold;
+            uint before = convoy.S.Rng.State;
+            var accept = convoy.ShelterEventOptions().Single(o => o.Id == "kabul");
+            Assert.IsFalse(accept.Open, "kurulum: alarm eşikte, kabul kapalı");
+            Assert.IsTrue(accept.ClosedAi, "konvoy kabulünün kapalılığı YZ alarmından");
+            Assert.IsFalse(convoy.ShelterEventOptions().Single(o => o.Id != "kabul" && o.Safe).ClosedAi, "güvenli seçenek açık");
+            Assert.AreEqual(before, convoy.S.Rng.State);
+        }
+
         [Test]
         public void EventData_CoversFourteenKinds_EachWithOneSafeOption()
         {
@@ -379,7 +413,8 @@ namespace Corrigible.Tests
             {
                 "olay:" + (e == null ? "-" : e.Kind + "|" + e.PersonId + "|" + e.OtherId + "|" + e.Area + "|" + e.Resource + "|" + e.Amount + "|" + e.OpenedShift),
                 "govde:" + sim.ShelterEventBody(e),
-                "secenek:" + string.Join(";", sim.ShelterEventOptions().Select(o => o.Id + "|" + o.Name + "|" + o.Cost + "|" + o.Risk + "|" + o.Open + "|" + o.ClosedReason + "|" + o.Safe)),
+                "secenek:" + string.Join(";", sim.ShelterEventOptions().Select(o => o.Id + "|" + o.Name + "|" + o.Cost + "|" + o.Risk + "|" + o.Open + "|" + o.ClosedReason + "|" + o.Safe
+                    + "|" + o.RiskAi + "|" + o.ClosedAi)),
                 "fis:" + sim.BoardReceiptPreview,
                 "sayac:" + sim.S.Rng.State + "|" + sim.Shelter.Supplies + "|" + sim.S.Fon + "|" + sim.S.Alarm + "|" + sim.S.Trust + "|" + sim.Shelter.Exposure
                     + "|" + sim.Shelter.HungryStreak + "|" + sim.Shelter.Deserted + "|" + sim.IsolationFree + "|" + sim.S.Ending,
@@ -1073,11 +1108,11 @@ namespace Corrigible.Tests
             for (int i = 0; i < 4; i++) CloseTo(sim, "-");
         }
 
-        /// <summary>Saat görev ayırmaz: Boşta ya da Eğitimde tutulan sızmacı da aynı kapanışta iz bırakır.</summary>
+        /// <summary>Saat görev ayırmaz: Boşta ya da gelişim yuvasında tutulan sızmacı da aynı kapanışta iz bırakır.</summary>
         [Test]
-        public void Chain_IdleOrTrainingInfiltrator_ClockStillRuns()
+        public void Chain_IdleOrDevelopingInfiltrator_ClockStillRuns()
         {
-            foreach (string job in new[] { "rest", "train", "cook", "tek" })
+            foreach (string job in new[] { "rest", PlanningBoardData.DevelopHp, "cook", "tek" })
             {
                 var sim = New(Robots(Quiet(1), 3));
                 string id = Admit(sim);
@@ -1087,7 +1122,8 @@ namespace Corrigible.Tests
                 for (int i = 0; i < 3; i++)
                 {
                     Assert.AreEqual("-", Pending(sim));
-                    if (job == "train") Assert.IsTrue(sim.TrainResident(id, person.TrainingSubject == "cook" ? "craft" : "cook").Ok);
+                    // Gelişim yuvası üç kapanış sürer: kişi yuvadayken yeniden alınmaz
+                    if (job == PlanningBoardData.DevelopHp) { if (person.Job != job) Assert.IsTrue(sim.DevelopResident(id, "can").Ok); }
                     else if (job != "rest" && person.Job != job) Assert.IsTrue(sim.AssignResident(id, job).Ok);
                     Close(sim);
                 }
@@ -1338,7 +1374,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(a, kit.OwnerId, "bağlı teçhizat kişide kalır");
             Assert.AreEqual(0, sim.Shelter.Exposure, "tecrit ifşayı artırmaz");
             Assert.AreEqual(Loc.T("Tecritteki sakin görev alamaz."), sim.AssignResident(a, "cook").Msg);
-            Assert.AreEqual(Loc.T("Tecritteki sakin görev alamaz."), sim.TrainResident(a, "cook").Msg);
+            Assert.AreEqual(Loc.T("Tecritteki sakin görev alamaz."), sim.DevelopResident(a, "can").Msg);
             Assert.AreEqual(Loc.T("Bu sakin teçhizat kullanamıyor."), sim.EquipResident(armor.Id, a).Msg);
             Assert.IsTrue(sim.AssignResident(a, "rest").Ok || person.Job == "rest");
             Assert.Greater(sim.BoardConsumption, eaten, "tecritteki kişi yer; aşçılığı ise durur");
@@ -1630,8 +1666,11 @@ namespace Corrigible.Tests
             return UnityEngine.JsonUtility.FromJson<GameRecord>(UnityEngine.JsonUtility.ToJson(sim.Record));
         }
 
-        /// <summary>Varsayılan denge (olaylar açık); kapı sık çalar ki zincir de oynansın.</summary>
-        static Balance Campaign() => new Balance { admissionKnockMin = 2, admissionKnockMax = 3, candidateTier1Robot = 0.5, candidateTier2Robot = 0.8 };
+        /// <summary>
+        /// Varsayılan denge (olaylar açık); kapı sık çalar ki zincir de oynansın. Kayıt 24: kurucuların ikmalcisi (+1,25 erzak/vardiya)
+        /// kalktı; rastgele politika erzak üretmediği için kişi başı tüketim 0,40 → 0,25 (8 × 0,15 ≈ 1,25), yoksa oyunların çoğu terkle biter.
+        /// </summary>
+        static Balance Campaign() => new Balance { boardSuppliesPerResident = 0.25, admissionKnockMin = 2, admissionKnockMax = 3, candidateTier1Robot = 0.5, candidateTier2Robot = 0.8 };
 
         [Test]
         public void Replay_EventDecide_JsonRoundTrip_AndContinuesIdentically()
@@ -1657,7 +1696,7 @@ namespace Corrigible.Tests
 
                 var record = RoundTrip(sim);
                 Assert.AreEqual(GameRecord.CurrentVersion, record.version);
-                Assert.AreEqual(23, record.version, "23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
+                Assert.AreEqual(24, record.version, "24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
                 Assert.AreEqual(sim.Record.commands.Count, record.commands.Count);
                 Assert.IsTrue(record.balance.shelterEventsEnabled);
                 Assert.AreEqual(sim.B.isolationFindChance, record.balance.isolationFindChance, "yeni denge alanları kayıtla taşınır");
@@ -1682,6 +1721,7 @@ namespace Corrigible.Tests
         /// <summary>
         /// Altmış tohum, rastgele politika: kayıttan yeniden kurulan oyun aynı duruma ve aynı sona varır. Aşama 8 dengesiyle
         /// (2026-11-14) büyük hırsızlık 1000–1049'da hiç açılmadı (yalnız 1052'de); aralık on dört olayın hepsini görsün diye 1060'a uzadı.
+        /// Kayıt 24 (ikmal kalktı): 1000–1059'da büyük hırsızlık açılmadı (1157 ve 1189'da açılır); aralık 1150–1209'a kaydı.
         /// </summary>
         [Test]
         public void Replay_CampaignWithEvents_SameStateAndEnding()
@@ -1689,7 +1729,7 @@ namespace Corrigible.Tests
             var endings = new Dictionary<string, int>();
             var kinds = new HashSet<string>();
             int decisions = 0;
-            for (uint seed = 1000; seed < 1060; seed++)
+            for (uint seed = 1150; seed < 1210; seed++)
             {
                 var sim = Simulation.NewGame(seed, Campaign());
                 // Tek tohumlar sert oynar (çok sivil kaybı): bazı oyunlar sonla biter
@@ -1796,7 +1836,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(3, d.desertStreak);
             Assert.AreEqual(4, d.halfRationShifts);
             Assert.AreEqual(0.5, d.halfRationFactor);
-            Assert.AreEqual(23, GameRecord.CurrentVersion, "23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
+            Assert.AreEqual(24, GameRecord.CurrentVersion, "24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
         }
     }
 }

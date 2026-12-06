@@ -33,7 +33,7 @@ namespace Corrigible.Desk.Bridge
             if (plan.IsNone) return DropPreview.Invalid;
             string title = plan.Action == BoardDropAction.Cancel
                 ? Loc.T("İŞİ İPTAL ET")
-                : Loc.F("{0} ← {1}", TargetWord(plan, board), CardWord(kind, id, board, sim));
+                : Loc.F("{0} ← {1}", TargetWord(plan, board, sim), CardWord(kind, id, board, sim));
             string why = BoardDropRules.Reason(plan, sim);
             if (why != null) return new DropPreview(title, why, true, false);
 
@@ -42,7 +42,7 @@ namespace Corrigible.Desk.Bridge
             switch (plan.Action)
             {
                 case BoardDropAction.Assign: AssignNotes(sim, plan, notes, warnings); break;
-                case BoardDropAction.Train: TrainNotes(sim, plan, notes, warnings); break;
+                case BoardDropAction.Develop: DevelopNotes(sim, plan, notes, warnings); break;
                 case BoardDropAction.Equip: EquipNotes(sim, plan, notes, warnings); break;
                 case BoardDropAction.Scrap: ScrapNotes(sim, plan, notes, warnings); break;
                 case BoardDropAction.Stage: StageNotes(sim, plan, notes, warnings); break;
@@ -66,13 +66,14 @@ namespace Corrigible.Desk.Bridge
 
         // ---------------------------------------------------------------- başlık
 
-        static string TargetWord(BoardDropPlan plan, PlanningBoardState board)
+        static string TargetWord(BoardDropPlan plan, PlanningBoardState board, Simulation sim)
         {
             switch (plan.Action)
             {
                 case BoardDropAction.Assign: return PlaceWord(plan.Job);
-                case BoardDropAction.Train:
-                    return Loc.F("{0} · {1}", PlaceWord("train"), DeskText.Upper(PlanningBoardSnapshotBuilder.TopicLabel(plan.Job)));
+                case BoardDropAction.Develop:
+                    return Loc.F("{0} · {1}", Loc.T("GELİŞİM"), plan.Job == "har"
+                        ? Loc.F("HAREKET +{0}", Math.Max(0, sim.B.boardDevelopMove)) : Loc.F("CAN +{0}", Math.Max(0, sim.B.boardDevelopHp)));
                 case BoardDropAction.Equip:
                     return plan.PersonId == null ? Loc.T("DEPO") : DeskText.Upper(board.Person(plan.PersonId)?.Name);
                 case BoardDropAction.Scrap: return Loc.T("HURDA");
@@ -132,7 +133,6 @@ namespace Corrigible.Desk.Bridge
             {
                 int heal = CloseHeal(sim, mover, "rest");   // bırakılınca görevi "rest" olur (Core'un kuralı)
                 if (heal > 0) notes.Add(Loc.F("kapanışta +{0} can", heal));
-                if (from == "train") notes.Add(Loc.T("eğitim bırakılır"));
             }
             else
             {
@@ -148,22 +148,24 @@ namespace Corrigible.Desk.Bridge
                 int heal = CloseHeal(sim, mover, to);
                 if (heal > 0) notes.Add(Loc.F("kapanışta +{0} can", heal));
             }
+            // Gelişim yuvasından herhangi bir yere (BOŞTA ya da görev cebi) giden kişinin sayacı sıfırlanır (AssignResident: Growth = 0)
+            if (PlanningBoardData.IsDevelop(from)) notes.Add(Loc.T("gelişim bırakılır"));
             FieldWarnings(board, mover, to, partner, from, warnings);
         }
 
-        static void TrainNotes(Simulation sim, BoardDropPlan plan, List<string> notes, List<string> warnings)
+        /// <summary>Gelişim yuvası (kayıt 24): üç kapanış sonra kalıcı +1; o süre çalışmaz, baskına çıkmaz.</summary>
+        static void DevelopNotes(Simulation sim, BoardDropPlan plan, List<string> notes, List<string> warnings)
         {
             var board = sim.Board;
             var mover = board.Person(plan.Id);
             string from = BoardDropRules.PlaceOf(board, mover, BoardDropRules.WatchOpen(sim));
-            int xp = mover.Skill(plan.Job);
-            int gain = Math.Max(0, Math.Min(sim.B.boardExpertAt, xp + sim.B.boardTrainingGain) - xp);
-            notes.Add(Loc.F("kapanışta {0} +{1}", PlanningBoardSnapshotBuilder.TopicLabel(plan.Job), gain));
-            if (from == "train") return;   // aynı kişi konu değiştiriyor: takas yok
-            var trainee = BoardDropRules.Occupant(board, "train");
-            if (trainee == mover) trainee = null;
-            if (trainee != null) notes.Add(SwapLine(board, trainee, from));
-            FieldWarnings(board, mover, "train", trainee, from, warnings);
+            int shifts = Math.Max(1, sim.B.boardDevelopShifts);
+            if (plan.Job == "har") notes.Add(Loc.F("{0} kapanış sonra HAREKET {1} → {2}", shifts, mover.Move, Math.Min(Math.Max(mover.Move, sim.B.boardMaxFieldMove), mover.Move + sim.B.boardDevelopMove)));
+            else notes.Add(Loc.F("{0} kapanış sonra CAN {1} → {2}", shifts, mover.MaxHp, mover.MaxHp + sim.B.boardDevelopHp));
+            notes.Add(Loc.T("bu sürede çalışmaz, baskına çıkmaz"));
+            // Öbür gelişim yuvasından gelen kişinin o yuvadaki ilerlemesi sıfırlanır
+            if (PlanningBoardData.IsDevelop(from) && from != PlanningBoardData.DevelopJob(plan.Job) && mover.Growth > 0) notes.Add(Loc.T("gelişim bırakılır"));
+            FieldWarnings(board, mover, PlanningBoardData.DevelopJob(plan.Job), null, from, warnings);
         }
 
         static void EquipNotes(Simulation sim, BoardDropPlan plan, List<string> notes, List<string> warnings)

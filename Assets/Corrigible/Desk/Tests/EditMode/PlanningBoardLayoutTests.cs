@@ -145,14 +145,14 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Sürüm 3 (Aşama 5 · PLAN §1.15, E22): defter açılımı, formdaki tarif kartının yeri (<c>recipe:&lt;iş emri&gt;</c>) ve yeni ürünün
-        /// durumu diskten aynı döner. Sürüm 2 dosyası hatasız okunur ve <b>fiş yerleri ile eğitim konusu korunur</b> (eleştiri 1); yeni
-        /// alanlar varsayılanla gelir. Sürüm 1'in tuval birimli fiş girdileri yine atılır. Simülasyon değişmez.
+        /// Sürüm 5 (Ek 4 · E3 11.8; sürüm 4'ün biçimi, Rev6 A3 · K4; sürüm 3'ün alanları, Aşama 5 · PLAN §1.15, E22): defter açılımı, formdaki tarif kartının yeri
+        /// (<c>recipe:&lt;iş emri&gt;</c>) ve yeni ürünün durumu diskten aynı döner. Sürüm 2 dosyası hatasız okunur, eğitim konusu korunur;
+        /// pano büyüyüp iş emri yuvalı olduğu için eski fiş yerleri atılır. Sürüm 1'in tuval birimli fiş girdileri yine atılır. Simülasyon değişmez.
         /// </summary>
         [Test]
-        public void Layout_V3_RoundTrip_V2Compatible()
+        public void Layout_V4_RoundTrip_OldFilesLoad()
         {
-            Assert.AreEqual(3, PlanningBoardLayoutStore.CurrentVersion);
+            Assert.AreEqual(5, PlanningBoardLayoutStore.CurrentVersion, "Ek 4 · E3 11.8: sürüm 5 (oyun kaydı 24 değişmez)");
             var sim = Simulation.NewGame(79, new Balance { shelterEventsEnabled = false });
             int commands = sim.Record.commands.Count;
             uint rng = sim.S.Rng.State;
@@ -173,7 +173,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("esya-12", layout.NewItem.Id);
             PlanningBoardLayoutStore.Save(sim.Record, layout);
             string json = File.ReadAllText(PlanningBoardLayoutStore.FilePath);
-            StringAssert.Contains("\"Version\":3", json);
+            StringAssert.Contains("\"Version\":5", json);
             StringAssert.Contains("\"BookSpread\":2", json);
 
             var back = new BoardUiState { SelectedId = "sakin-1" };
@@ -209,7 +209,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(0, noneBack.BookSpread);
             Assert.IsEmpty(noneBack.RecipePoses, "Kimliksiz tarif anahtarı okunmaz.");
 
-            // v2 dosyası: fiş yerleri ve konu korunur, yeni alanlar varsayılan
+            // v2 dosyası: konu korunur; fiş yerleri atılır (Rev6 A3 · K4: pano büyüdü, fiş yuvasına oturur); yeni alanlar varsayılan
             Directory.CreateDirectory(directory);
             File.WriteAllText(PlanningBoardLayoutStore.FilePath,
                 "{\"Version\":2,\"Seed\":" + seed + ",\"TrainingTopic\":\"cook\",\"Entries\":[" +
@@ -217,15 +217,15 @@ namespace Corrigible.Desk.Tests
                 "{\"Key\":\"production:devre:1\",\"OwnerId\":\"\",\"Position\":{\"x\":742.25,\"y\":326.0},\"Angle\":3.0}]}");
             var v2 = PlanningBoardLayoutStore.Load(sim.Record);
             Assert.IsNotNull(v2, "Sürüm 2 dosyası hatasız okunur.");
-            Assert.AreEqual(3, v2.Version, "Bellekte sürüm 3.");
-            Assert.AreEqual(2, v2.Entries.Count, "Sürüm 2'nin fiş yerleri silinmez.");
+            Assert.AreEqual(5, v2.Version, "Bellekte sürüm 5.");
+            Assert.AreEqual(0, v2.Entries.Count, "Sürüm 2'nin fiş yerleri atılır (pano büyüdü).");
             Assert.AreEqual("cook", v2.TrainingTopic, "Sürüm 2'nin eğitim konusu silinmez.");
             var v2ui = new BoardUiState { BookSpread = 1 };
             v2ui.SetRecipePose("is-1", Vector3.one);
             PlanningBoardLayoutStore.Apply(v2, v2ui);
             Assert.AreEqual("cook", v2ui.TrainingTopic);
-            Assert.AreEqual(new Vector3(612.5f, 318f, -7.5f), v2ui.ChipPose("chip:metal:0"));
-            Assert.AreEqual(new Vector3(742.25f, 326f, 3f), v2ui.ChipPose("chip:devre:1"));
+            Assert.IsNull(v2ui.ChipPose("chip:metal:0"), "eski fiş yeri yok");
+            Assert.IsEmpty(v2ui.ChipPoses);
             Assert.AreEqual(0, v2ui.BookSpread);
             Assert.IsEmpty(v2ui.RecipePoses);
             Assert.IsNull(v2ui.NewItem);
@@ -235,10 +235,94 @@ namespace Corrigible.Desk.Tests
                 "{\"Seed\":" + seed + ",\"TrainingTopic\":\"cook\",\"Entries\":[" +
                 "{\"Key\":\"production:metal:0\",\"OwnerId\":\"\",\"Position\":{\"x\":-120.0,\"y\":80.0}}]}");
             var v1 = PlanningBoardLayoutStore.Load(sim.Record);
-            Assert.AreEqual(3, v1.Version);
+            Assert.AreEqual(5, v1.Version);
             Assert.IsEmpty(v1.Entries);
             Assert.IsNull(v1.TrainingTopic);
 
+            Assert.AreEqual(commands, sim.Record.commands.Count, "Yerleşim komut üretmez.");
+            Assert.AreEqual(rng, sim.S.Rng.State, "Yerleşim RNG çekmez.");
+        }
+
+        /// <summary>
+        /// Rev6 A3 · K4: sürüm 3 dosyasında fiş (<c>production:</c>) ve tarif kartı (<c>recipe:</c>) yerleri atılır (pano 1430 × 820'ye büyüdü,
+        /// iş emri yuvalı); defter açılımı, yeni ürün ve eğitim konusu korunur; öteki girdiler (kişi, eşya) silinmez. Okumak RNG çekmez.
+        /// </summary>
+        [Test]
+        public void V3File_DropsChipAndRecipePoses_KeepsBookSpreadAndNewItem()
+        {
+            var sim = Simulation.NewGame(79, new Balance { shelterEventsEnabled = false });
+            int commands = sim.Record.commands.Count;
+            uint rng = sim.S.Rng.State;
+            string seed = sim.Record.seed.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(PlanningBoardLayoutStore.FilePath,
+                "{\"Version\":3,\"Seed\":" + seed + ",\"TrainingTopic\":\"cook\",\"BookSpread\":2," +
+                "\"NewItem\":{\"Day\":4,\"Id\":\"esya-12\",\"Slid\":true,\"Touched\":false},\"Entries\":[" +
+                "{\"Key\":\"production:metal:0\",\"OwnerId\":\"\",\"Position\":{\"x\":612.5,\"y\":318.0},\"Angle\":-7.5}," +
+                "{\"Key\":\"recipe:is-3\",\"OwnerId\":\"\",\"Position\":{\"x\":520.5,\"y\":330.25},\"Angle\":-6.0}," +
+                "{\"Key\":\"0:sakin-1\",\"OwnerId\":\"\",\"Position\":{\"x\":12.5,\"y\":-3.0}}]}");
+
+            var v3 = PlanningBoardLayoutStore.Load(sim.Record);
+            Assert.IsNotNull(v3, "Sürüm 3 dosyası hatasız okunur.");
+            Assert.AreEqual(5, v3.Version, "Bellekte sürüm 5.");
+            CollectionAssert.AreEqual(new[] { "0:sakin-1" }, v3.Entries.ConvertAll(e => e.Key), "fiş ve tarif kartı yerleri atılır, öteki girdi kalır");
+            Assert.AreEqual(2, v3.BookSpread, "defter açılımı korunur");
+            Assert.IsNotNull(v3.NewItem, "yeni ürün korunur");
+            Assert.AreEqual("esya-12", v3.NewItem.Id);
+            Assert.AreEqual("cook", v3.TrainingTopic);
+            var ui = new BoardUiState();
+            PlanningBoardLayoutStore.Apply(v3, ui);
+            Assert.IsEmpty(ui.ChipPoses, "eski fiş yeri uygulanmaz");
+            Assert.IsEmpty(ui.RecipePoses, "eski tarif kartı yeri uygulanmaz");
+            Assert.AreEqual(2, ui.BookSpread);
+            Assert.AreEqual("esya-12", ui.NewItem.Id);
+            Assert.AreEqual(commands, sim.Record.commands.Count, "Yerleşim komut üretmez.");
+            Assert.AreEqual(rng, sim.S.Rng.State, "Yerleşim RNG çekmez.");
+        }
+
+        /// <summary>
+        /// Ek 4 · E3 11.8 (sürüm 5): pano × 0,918, iç alanın kökeni, k4b'nin formu, 95 × 55 fiş ve formdaki tarif şeridi değişti: sürüm 4 dosyasının fiş
+        /// (<c>production:</c>) ve tarif kartı (<c>recipe:</c>) yerleri atılır (v4 göçünün kalıbı); defter açılımı, yeni ürün, eğitim konusu ve öteki
+        /// girdiler (kişi, eşya) korunur. Sürüm 5 dosyasının yerleri korunur. Okumak komut yazmaz, RNG çekmez; oyun kaydı (24) değişmez.
+        /// </summary>
+        [Test]
+        public void V4File_DropsChipAndRecipePoses_V5Keeps()
+        {
+            Assert.AreEqual(5, PlanningBoardLayoutStore.CurrentVersion);
+            Assert.AreEqual(24, Corrigible.Core.GameRecord.CurrentVersion, "oyun kaydının sürümü değişmez");
+            var sim = Simulation.NewGame(79, new Balance { shelterEventsEnabled = false });
+            int commands = sim.Record.commands.Count;
+            uint rng = sim.S.Rng.State;
+            string seed = sim.Record.seed.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Directory.CreateDirectory(directory);
+            string entries = "\"Entries\":[" +
+                "{\"Key\":\"production:metal:0\",\"OwnerId\":\"\",\"Position\":{\"x\":577.0,\"y\":330.0},\"Angle\":-4.0}," +
+                "{\"Key\":\"recipe:is-3\",\"OwnerId\":\"\",\"Position\":{\"x\":287.0,\"y\":356.0},\"Angle\":0.0}," +
+                "{\"Key\":\"0:sakin-1\",\"OwnerId\":\"\",\"Position\":{\"x\":12.5,\"y\":-3.0}}]}";
+            File.WriteAllText(PlanningBoardLayoutStore.FilePath,
+                "{\"Version\":4,\"Seed\":" + seed + ",\"TrainingTopic\":\"cook\",\"BookSpread\":1," +
+                "\"NewItem\":{\"Day\":6,\"Id\":\"esya-4\",\"Slid\":false,\"Touched\":false}," + entries);
+            var v4 = PlanningBoardLayoutStore.Load(sim.Record);
+            Assert.IsNotNull(v4, "Sürüm 4 dosyası hatasız okunur.");
+            Assert.AreEqual(5, v4.Version, "Bellekte sürüm 5.");
+            CollectionAssert.AreEqual(new[] { "0:sakin-1" }, v4.Entries.ConvertAll(e => e.Key), "fiş ve tarif kartı yerleri atılır, öteki girdi kalır");
+            Assert.AreEqual(1, v4.BookSpread, "defter açılımı korunur");
+            Assert.AreEqual("esya-4", v4.NewItem.Id, "yeni ürün korunur");
+            Assert.AreEqual("cook", v4.TrainingTopic, "eğitim konusu korunur");
+            var ui = new BoardUiState();
+            PlanningBoardLayoutStore.Apply(v4, ui);
+            Assert.IsEmpty(ui.ChipPoses, "eski fiş yeri uygulanmaz");
+            Assert.IsEmpty(ui.RecipePoses, "eski tarif kartı yeri uygulanmaz");
+
+            // Sürüm 5 dosyası: aynı girdiler yerinde kalır
+            File.WriteAllText(PlanningBoardLayoutStore.FilePath,
+                "{\"Version\":5,\"Seed\":" + seed + ",\"TrainingTopic\":\"cook\",\"BookSpread\":1," + entries);
+            var v5 = PlanningBoardLayoutStore.Load(sim.Record);
+            CollectionAssert.AreEqual(new[] { "production:metal:0", "recipe:is-3", "0:sakin-1" }, v5.Entries.ConvertAll(e => e.Key), "sürüm 5'in yerleri korunur");
+            var ui5 = new BoardUiState();
+            PlanningBoardLayoutStore.Apply(v5, ui5);
+            Assert.AreEqual(new Vector3(577f, 330f, -4f), ui5.ChipPose("chip:metal:0"));
+            Assert.AreEqual(new Vector3(287f, 356f, 0f), ui5.RecipePose("is-3"));
             Assert.AreEqual(commands, sim.Record.commands.Count, "Yerleşim komut üretmez.");
             Assert.AreEqual(rng, sim.S.Rng.State, "Yerleşim RNG çekmez.");
         }

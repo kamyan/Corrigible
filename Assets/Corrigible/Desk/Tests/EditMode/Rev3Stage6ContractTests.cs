@@ -40,8 +40,9 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(8, (int)SiginakPose.Admission);
             Assert.AreEqual(9, (int)SiginakPose.BreathGlass);
             Assert.AreEqual(10, (int)SiginakPose.AdmissionRead);
-            Assert.AreEqual(11, (int)SiginakPose.LastSwitch, "KOS aşama 6: KLS sonda");
-            CollectionAssert.AreEqual(new[] { "Desk", "Map", "Shelf", "Crt", "Shift", "Door", "Cabinet", "ShiftClose", "Admission", "BreathGlass", "AdmissionRead", "LastSwitch" },
+            Assert.AreEqual(11, (int)SiginakPose.LastSwitch, "KOS aşama 6: KLS");
+            Assert.AreEqual(12, (int)SiginakPose.DocRead, "Rev6 K8D sonda");
+            CollectionAssert.AreEqual(new[] { "Desk", "Map", "Shelf", "Crt", "Shift", "Door", "Cabinet", "ShiftClose", "Admission", "BreathGlass", "AdmissionRead", "LastSwitch", "DocRead" },
                 Enum.GetNames(typeof(SiginakPose)));
             for (int i = 0; i <= 10; i++) Assert.IsTrue(Enum.IsDefined(typeof(SiginakPose), i), i.ToString());
         }
@@ -73,10 +74,10 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.AreEqual(new[] { "Admit", "Restricted", "Reject", "Aid" }, Enum.GetNames(typeof(StampChoice)), "sahnede sayıyla (0 KABUL, 2 GERİ ÇEVİR)");
             CollectionAssert.AreEqual(new[] { "Document", "Strip", "Slip", "Request", "Carbon", "Candidate", "GroupSlip" }, Enum.GetNames(typeof(AdmissionPaper)),
                 "KOS aşama 2: aday kartı ve grup fişi sonda");
-            CollectionAssert.AreEqual(new[] { "DoorLastShift", "Rations", "Exposure", "ShelterShort", "Siege" }, Enum.GetNames(typeof(SlipWarningKind)),
+            CollectionAssert.AreEqual(new[] { "DoorLastShift", "Rations", "Exposure", "ShelterShort", "Siege", "Door" }, Enum.GetNames(typeof(SlipWarningKind)),
                 "fiş verisi yan dosyada sayıyla saklanır: yeni tür sonda; aşama 7'de sökülen 0–3 boş");
-            // Tesis aşama 11: KARŞI SALDIRI (Siege = 8) sona eklendi
-            CollectionAssert.AreEqual(new[] { 4, 5, 6, 7, 8 }, Enum.GetValues(typeof(SlipWarningKind)).Cast<int>().ToArray(), "sayılar korunur");
+            // Tesis aşama 11: KARŞI SALDIRI (Siege = 8) sona eklendi; Rev6 · S35 (K6): KAPI · aday bekliyor (Door = 9) sona eklendi
+            CollectionAssert.AreEqual(new[] { 4, 5, 6, 7, 8, 9 }, Enum.GetValues(typeof(SlipWarningKind)).Cast<int>().ToArray(), "sayılar korunur");
             CollectionAssert.AreEqual(new[]
             {
                 "CounterDown", "Drawer", "StampLift", "CounterFold", "StampPress", "StampReturn", "Deny", "DocDrop", "Knock", "Open", "Close",
@@ -311,9 +312,10 @@ namespace Corrigible.Desk.Tests
                 var missing = paths.Where(p => !HasKey(t, p)).ToList();
                 Assert.IsEmpty(missing, "temada karşılığı olmayan yerel tokenlar: " + string.Join(", ", missing));
                 Assert.IsFalse(t.strings.Any(s => s.key.Contains("_local_kos2")), "notlar temaya girmez");
-                Assert.AreEqual("24592E", ColorUtility.ToHtmlStringRGB(t.ColorOf("admission.candidates.tier0")), "kefilli: KABUL izinin yeşili");
-                Assert.AreEqual("854005", ColorUtility.ToHtmlStringRGB(t.ColorOf("admission.candidates.tier1")));
-                Assert.AreEqual("9A1E14", ColorUtility.ToHtmlStringRGB(t.ColorOf("admission.candidates.tier2")));
+                // Rev6 A3 (S29): kademe renksiz; üç kutu da mürekkep, etkin kutu mavi tikli (kırmızı yalnız YZ'nin)
+                Assert.AreEqual("2B2722", ColorUtility.ToHtmlStringRGB(t.ColorOf("admission.candidates.tier0")), "S29: kademe renksiz (mürekkep)");
+                Assert.AreEqual("2B2722", ColorUtility.ToHtmlStringRGB(t.ColorOf("admission.candidates.tier1")), "S29: kademe renksiz (mürekkep)");
+                Assert.AreEqual("2B2722", ColorUtility.ToHtmlStringRGB(t.ColorOf("admission.candidates.tier2")), "S29: kademe renksiz (mürekkep)");
                 Assert.Greater(t.Number("admission.candidates.cardScale"), 0.5f);
                 Assert.LessOrEqual(t.Number("admission.candidates.cardScale"), 1f);
                 // Kayıtlı tema asset'i tokenlarla aynı (içe aktarım çalıştırılmış)
@@ -337,10 +339,13 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(0.4f, t.Number("admission.motion.hoverDelayS"), 1e-4);
                 Assert.AreEqual(0.318f, t.Number("admission.readDistanceM"), 1e-4);
                 Assert.AreEqual(0.93f, t.Number("admission.stampMarks.opacity"), 1e-4);
-                Assert.AreEqual("24592E", ColorUtility.ToHtmlStringRGB(t.ColorOf("admission.stampMarks.admit.color")));
+                Assert.AreEqual("2C4C8E", ColorUtility.ToHtmlStringRGB(t.ColorOf("admission.stampMarks.admit.color")), "Rev6 A3 (S22): KABUL mavi");
                 Assert.AreEqual(new Vector2(60f, 29.9f), t.Vector2Of("admission.stampMarks.admit.sizeMm"));
-                Assert.AreEqual("9A1E14", ColorUtility.ToHtmlStringRGB(t.ColorOf("admission.stampMarks.reject.color")));
-                Assert.AreEqual(68f, t.Number("admission.counterSpot.spotAngle"), 1e-4);
+                Assert.AreEqual("2B2722", ColorUtility.ToHtmlStringRGB(t.ColorOf("admission.stampMarks.reject.color")), "Rev6 A3 (S22): GERİ ÇEVİR koyu mürekkep");
+                // Ek 4 · E3 10h (poz 8 turları): tezgâh lambasının konisi değişebilir; 1.4 değeri 68 (_was_1_5'te ya da hâlâ canlı yolda)
+                var tok = JObject.Parse(System.IO.File.ReadAllText(SiginakThemeSetup.TokensPath));
+                var was14 = tok["_was_1_5"]?["admission.counterSpot.spotAngle"];
+                Assert.AreEqual(68f, was14 != null ? (float)was14 : t.Number("admission.counterSpot.spotAngle"), 1e-4, "1.4 değeri: three.js yarım açı 34° → 68°");
                 Assert.AreEqual("9A1E14", ColorUtility.ToHtmlStringRGB(t.ColorOf("admission.paper.alarm")));
                 // Paketin değerleri değişmedi
                 Assert.AreEqual(0.4f, t.Number("admission.motion.counterLeafS"), 1e-4);

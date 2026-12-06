@@ -247,7 +247,7 @@ namespace Corrigible.Tests
                 Assert.AreEqual(Math.Min(sim.Shelter.Supplies, sim.B.dismissSupplies), sim.DismissSuppliesPreview);
                 Assert.IsNotNull(sim.BoardReceiptPreview);
                 Assert.IsFalse(sim.BoardKitMissing("kit_tek"));
-                Assert.AreEqual(6, sim.BoardRecipes.Count);
+                Assert.AreEqual(5, sim.BoardRecipes.Count, "kayıt 24: bakım kiti tarifi kalktı");
                 foreach (var c in group)
                 {
                     Assert.IsNotEmpty(CandidateData.TierName(c.Tier));
@@ -507,7 +507,7 @@ namespace Corrigible.Tests
             Assert.IsTrue(sim.PassCandidates().Ok);
             var person = NextGroup(sim)[0].Resident;
             Assert.IsTrue(sim.ChooseCandidate(person.Id).Ok);
-            Assert.IsTrue(sim.AssignResident(person.Id, "gather").Ok);
+            Assert.IsTrue(sim.AssignResident(person.Id, "watch").Ok);
             for (int i = 0; i < 6; i++) Close(sim);
             Assert.AreEqual(0, sim.Admission.File(person.Id).ClueCount);
             CollectionAssert.IsEmpty(sim.Admission.File(person.Id).TraceAreas);
@@ -892,7 +892,8 @@ namespace Corrigible.Tests
             var b = Bal();
             b.boardStartResidents = 9;
             b.candidateEmergencyBelow = 10;
-            b.boardEquipmentCapacity = 6;
+            // Kayıt 24: başlangıç bakım kiti kalktı; kurucu teçhizatı 3 rol kiti + 2 zırh = 5 (depo yine dolu)
+            b.boardEquipmentCapacity = 5;
             b.candidateTier0CostChance = 0;
             return b;
         }
@@ -931,7 +932,7 @@ namespace Corrigible.Tests
             var armor = sim.Board.Equipment.First(e => e.Kind == "armor");
             Assert.IsTrue(sim.EquipResident(armor.Id, id).Ok);
             Assert.AreEqual(id, armor.OwnerId);
-            // (Olay kısıtında bağlı olmayan depoya döner, bağlı eşya kişide kalır: ShelterEventCaseTests.Restricted_OnlyTrainingAndIdle_…)
+            // (Olay kısıtında bağlı olmayan depoya döner, bağlı eşya kişide kalır: ShelterEventCaseTests.Restricted_OnlyIdle_…)
         }
 
         [Test]
@@ -978,15 +979,12 @@ namespace Corrigible.Tests
 
         // ---------------------------------------------------------------- taksitler ve obur
 
-        /// <summary>Erzak dengesi ustalıkla kaymasın ve ikmalci hurda devresi getirmesin: taksitler tek başına ölçülür.</summary>
+        /// <summary>Erzak dengesi ustalıkla kaymasın: taksitler tek başına ölçülür.</summary>
         static Balance Flat(int residents = 8)
         {
             var b = Bal();
             b.boardStartResidents = residents;
             b.boardCookSavingPerTier = 0;
-            b.boardGatherSuppliesPerTier = 0;
-            b.boardGatherCircuits = 0;
-            b.boardGatherMetal = 0;
             return b;
         }
 
@@ -1077,9 +1075,8 @@ namespace Corrigible.Tests
             double consumption = sim.Board.People.Count(p => p.Alive) * Math.Max(0, b.boardSuppliesPerResident);
             var cook = sim.Board.People.FirstOrDefault(p => p.Alive && p.Down <= 0 && p.Hp > 0 && p.Job == "cook");
             if (cook != null) consumption -= Math.Min(consumption * b.boardCookingMaxSavingFraction, b.boardCookSaving + sim.BoardSkillTier(cook, "cook") * b.boardCookSavingPerTier);
-            var gather = sim.Board.People.FirstOrDefault(p => p.Alive && p.Down <= 0 && p.Hp > 0 && p.Job == "gather");
-            double gain = gather == null ? 0 : b.boardGatherSupplies + sim.BoardSkillTier(gather, "gather") * b.boardGatherSuppliesPerTier;
-            return gain - Math.Max(0, consumption);
+            // Kayıt 24: ikmal kalktı; erzak kazancı yok
+            return -Math.Max(0, consumption);
         }
 
         /// <summary>Fişteki erzak ön izlemesinin biçim 15 hâli (depo sınırlarıyla).</summary>
@@ -1192,7 +1189,7 @@ namespace Corrigible.Tests
             Assert.IsNotNull(c, "test düzeni: bağlı teçhizatlı aday bulunamadı");
             int bound = c.Perks.Count(x => x == "zirh" || x == "kit");
             int cap = sim.B.boardEquipmentCapacity;
-            while (sim.Board.Equipment.Count < cap - 1) Assert.IsNotNull(sim.AddBoardEquipment("medkit"));
+            while (sim.Board.Equipment.Count < cap - 1) Assert.IsNotNull(sim.AddBoardEquipment("emp_cell"));
             Assert.IsTrue(sim.QueueProduction("armor").Ok);
             foreach (var input in sim.BoardRecipes.First(r => r.Id == "armor").Inputs)
             {
@@ -1215,8 +1212,8 @@ namespace Corrigible.Tests
             Assert.IsTrue(sim.Board.Orders.Count == 0 || sim.Board.Orders[0].Started, "üretim durmadı");
 
             // Depo gerçekten dolunca (bağlı olmayan eşya tavanda) eski kural sürer
-            while (sim.BoardDepotCount < cap) Assert.IsNotNull(sim.AddBoardEquipment("medkit"));
-            Assert.IsNull(sim.AddBoardEquipment("medkit"), "dolu depoya bağsız eşya girmez");
+            while (sim.BoardDepotCount < cap) Assert.IsNotNull(sim.AddBoardEquipment("emp_cell"));
+            Assert.IsNull(sim.AddBoardEquipment("emp_cell"), "dolu depoya bağsız eşya girmez");
             if (sim.Board.Orders.Count > 0) Assert.AreEqual(Loc.T("Teçhizat deposu dolu. Üretimden önce yer aç."), sim.BoardPlanCheck());
         }
 
@@ -1520,7 +1517,7 @@ namespace Corrigible.Tests
             var group = NextGroup(sim);
             var first = group[0].Resident;
             Assert.IsTrue(sim.ChooseCandidate(first.Id).Ok);                      // seçim (b = null)
-            Assert.IsTrue(sim.AssignResident(first.Id, "gather").Ok);
+            Assert.IsTrue(sim.AssignResident(first.Id, "watch").Ok);
             group = NextGroup(sim);
             Assert.IsTrue(sim.ChooseCandidate(group[group.Count - 1].Resident.Id, "sakin-9").Ok);   // yer açarak seçim
             group = NextGroup(sim);
@@ -1683,10 +1680,10 @@ namespace Corrigible.Tests
             Assert.AreEqual(4, b.candidateEmergencyBelow, "tek kip denge turu (2026-11-22): 3 → 4");
             Assert.AreEqual(0, b.boardMissingKitCircuits);
             Assert.IsTrue(b.boardStarvingKitProduction);
-            Assert.AreEqual(23, GameRecord.CurrentVersion, "23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; üretilmiş harita (biçim 18); sonlar (biçim 17); aday grubu, kişiye bağlı teçhizat, acil grup ve kit kilidi biçim 16'da girdi; eski biçim yüklenmez");
-            Assert.AreEqual(23, new GameRecord().version);
+            Assert.AreEqual(24, GameRecord.CurrentVersion, "24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; üretilmiş harita (biçim 18); sonlar (biçim 17); aday grubu, kişiye bağlı teçhizat, acil grup ve kit kilidi biçim 16'da girdi; eski biçim yüklenmez");
+            Assert.AreEqual(24, new GameRecord().version);
             var sim = New();
-            Assert.AreEqual(23, sim.Record.version);
+            Assert.AreEqual(24, sim.Record.version);
             Assert.AreEqual(0, sim.Admission.Group.Count);
             Assert.AreEqual(-1, sim.Admission.GroupArrivalShift);
             Assert.AreEqual(0, sim.Admission.Passed.Count);

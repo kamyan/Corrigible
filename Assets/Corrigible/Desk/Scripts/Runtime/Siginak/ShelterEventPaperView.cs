@@ -9,8 +9,9 @@ namespace Corrigible.Desk
     /// gelir (<see cref="doorAnchor"/>, <see cref="PassDrawer"/>; Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md §A); okunup bırakılınca
     /// (Esc) yine tablaya döner, karar verilince tablaya konur (<see cref="Where.Outbox"/>) ve şalter çekilince gizlenir (<see cref="Send"/>).
     /// Çapası olmayan kâğıt eskisi gibi EVRAK tepsisinin dinlenme çapasına (<see cref="restAnchor"/>) iner. Tablada (çekmece açıkken,
-    /// <see cref="DoorOpen"/>) ya da tepside tıklanınca ele gelir (yeni kamera pozu yok: el pozu her karede canlı kameradan,
-    /// <see cref="ShiftReceiptPaper.HandPose(Vector3, Quaternion, float, float, float, Vector2, Vector3)"/>). Elde satıra tık
+    /// <see cref="DoorOpen"/>) ya da tepside tıklanınca ele gelir (el pozu her karede canlı kameradan,
+    /// <see cref="ShiftReceiptPaper.HandPose(Vector3, Quaternion, float, float, float, Vector2, Vector3)"/>; Rev6 K8D'de köprü kamerayı
+    /// okuma pozuna alır ve <see cref="SetHandLayout"/> ile kâğıdı ekranın soluna, daha küçük kesirle koyar). Elde satıra tık
     /// <see cref="RowClicked"/>, KARAR kutusuna tık <see cref="ConfirmClicked"/>, kâğıdın başka yerine tık <see cref="PutBackClicked"/>.
     /// Yalnız çizer ve olay yayar: komut yazmaz, ses çalmaz (<see cref="Sound"/>), simülasyonu okumaz; durum
     /// <see cref="ShelterEventPaperData"/>'dan gelir.
@@ -20,6 +21,13 @@ namespace Corrigible.Desk
     /// <see cref="Where.ToHand"/>, <see cref="Where.Hand"/>, <see cref="Where.Stamping"/> (karar izi elde), <see cref="Where.ToTray"/>
     /// (tepsiye ya da tablaya dönüş), <see cref="Where.Filing"/> (karardan sonra tablaya iniş; çapasızda tepsiye iniş ve gizlenme).</item>
     /// <item>Görsel gizleme kâğıdın Quad'ını ve yüz tuvalini kapatır, nesneyi kapatmaz (TMP ölçüsü uyanık yazı ister).</item>
+    /// <item>Ek 4 · E3 9c (S47 yolu, K18, cevap Q3): elde (<see cref="Where.Hand"/>, <see cref="Where.Stamping"/>) yüz tuvali bütün alt
+    /// ağacıyla son işlem sonrası katmanda (PostWorld, <c>map.paper.layer</c>) ve ışıksızdır: Quad kapanır, tuvalin ışıksız kâğıdı ve oda
+    /// ışığı örtüsü açılır (<see cref="ShelterEventPaperFace.SetPostWorld"/>). 9 düzeltmesi: ele gelirken ve tepsiye/çekmeceye dönerken
+    /// (<see cref="Where.ToHand"/>, <see cref="Where.ToTray"/>, <see cref="Where.Filing"/>) de PostWorld'dedir (ışıklı Quad K8D'nin
+    /// dolgusuz ışığında kararıyordu); örtünün kazancı (<see cref="MapPaperShade.Hold"/>) hareketle çekmecedeki ışıklı kâğıdın
+    /// parlaklığı (<c>shelterEvent.paper.drawerGain</c>) ile eldeki parlaklık arasında kayar. Tepside ve çekmecede ışıklı Quad ve eski
+    /// katman. Yüzün son işlem sonrası kâğıdı yoksa (testlerin yalın görünümü) hiçbir şey değişmez.</item>
     /// <item>Çarpıştırıcı yalnız veri varken, etkileşimliyken ve kâğıt tepside, kapı panosunda ya da eldeyken açık; kaydedilmiş sahnede
     /// kapalıdır.</item>
     /// <item>Tepside üzerine gelme etiketini tepsinin kendi hedefi verir (kâğıt tepsinin çocuğudur; işaretçi girişi ona da ulaşır);
@@ -41,6 +49,8 @@ namespace Corrigible.Desk
         [SerializeField] Renderer paper;
         [Tooltip("Yüz tuvali (gizlenince kapanır; nesne açık kalır).")]
         [SerializeField] Canvas faceCanvas;
+        [Tooltip("Ek 4 · E3 9 düzeltmesi: PostWorld örtüsünü süren bileşen (kökte); yoldayken çekmecedeki parlaklıktan eldekine karıştırılır.")]
+        [SerializeField] MapPaperShade shade;
         [Tooltip("Tepsideki dinlenme çapası (EVRAK tepsisinin çocuğu).")]
         [SerializeField] Transform restAnchor;
         [Tooltip("Kapının yanındaki panoda dinlenme çapası: dışarıdan gelen kâğıt önce buraya iner. Boşsa kâğıt doğrudan tepsiye gelir.")]
@@ -68,6 +78,12 @@ namespace Corrigible.Desk
         /// <summary>Kâğıdın sahnedeki ebeveyni (tepsi); kapı panosundan dönünce yeniden ona bağlanır.</summary>
         Transform home, wantParent;
         bool homeKnown, parentPending;
+        Vector2 handCentre = new Vector2(0.5f, 0.5f);
+        float handFraction = -1f, handRoll = float.NaN;
+        bool postWorld, worldLayerKnown;
+        int worldLayer;
+        /// <summary>Örtüde çekmecedeki parlaklığın ağırlığı (1 = çekmecedeki ışıklı kâğıt, 0 = eldeki) ve hareketin iki ucu.</summary>
+        float hold, holdFrom, holdTo;
 
         /// <summary>Tepsideki kâğıda tıklandı (köprü ele alır).</summary>
         public event Action Clicked;
@@ -116,15 +132,49 @@ namespace Corrigible.Desk
         static float ToTrayS => Num("shelterEvent.motion.toTrayS", 0.3f);
         static float DropFromM => Num("shelterEvent.tray.dropFromM", 0.08f);
         static float HandHeightFraction => Num("shelterEvent.hand.heightFraction", 0.8f);
-        static float PaperHeightM => Num("shelterEvent.paper.heightMm", ShelterEventPaperFace.HeightMm) * 0.001f;
+        static float PaperHeightM => ShelterEventPaperFace.HeightMm * 0.001f;
+        /// <summary>Ek 4 · E3 9c: elde kâğıdın katmanı (PostWorld; haritanın kâğıdıyla aynı token).</summary>
+        static int PostWorldLayer => Mathf.RoundToInt(Num("map.paper.layer", 8));
+        /// <summary>
+        /// Ek 4 · E3 9 düzeltmesi: çekmecede (ve tepside) ışıklı kâğıdın ekrandaki parlaklığına denk örtü kazancı; ele gelen kâğıt
+        /// PostWorld'e bununla geçer, dönen kâğıt ışıklı Quad'a bununla döner.
+        /// </summary>
+        public static float DrawerGain => Num("shelterEvent.paper.drawerGain", 0.97f);
+
+        // ------------------------------------------------------------------ el yerleşimi (Rev6 K8D)
+
+        /// <summary>
+        /// Rev6 K8D: el pozunda kâğıdın merkezi (görüntü kesri, x sağa, y yukarı) ve yüksekliği (ekran kesri); Ek 4 · E3 9b: dönüşü
+        /// (<paramref name="rollDeg"/>, derece, kameranın ileri ekseni çevresinde; + ekranda saat yönünün tersi; NaN = <see cref="handEuler"/>).
+        /// Köprü K8D'ye girerken yazar, kâğıt elden çıkınca <see cref="ResetHandLayout"/>.
+        /// </summary>
+        public void SetHandLayout(Vector2 centre01, float heightFraction, float rollDeg = float.NaN)
+        {
+            handCentre = centre01; handFraction = heightFraction; handRoll = rollDeg;
+        }
+
+        /// <summary>Varsayılan el yerleşimi: görüntünün ortası, <c>shelterEvent.hand.heightFraction</c>, eğim <see cref="handEuler"/>.</summary>
+        public void ResetHandLayout() { handCentre = new Vector2(0.5f, 0.5f); handFraction = -1f; handRoll = float.NaN; }
+
+        public Vector2 HandCentre => handCentre;
+        public float HandFraction => handFraction > 0f ? handFraction : HandHeightFraction;
+        /// <summary>El pozunun eğimi (derece): K8D'de <c>shelterEvent.hand.k8d.rollDeg</c>, yoksa <see cref="handEuler"/>.z.</summary>
+        public float HandRoll => float.IsNaN(handRoll) ? handEuler.z : handRoll;
+        /// <summary>Ek 4 · E3 9c: kâğıt şu an son işlem sonrası katmanda (elde; 9 düzeltmesi: ele gelirken ve dönerken de).</summary>
+        public bool PostWorld => postWorld;
+        /// <summary>PostWorld örtüsünü süren bileşen (yoksa örtü pozun kazancıyla kalır).</summary>
+        public MapPaperShade Shade => shade;
+        /// <summary>Örtüde çekmecedeki parlaklığın ağırlığı (PostWorld dışında 0).</summary>
+        public float HoldWeight => postWorld ? hold : 0f;
 
         // ------------------------------------------------------------------ kurulum
 
         /// <summary>Bağlar (tek seferlik sahne script'i ve testler).</summary>
         public void Configure(ShelterEventPaperFace paperFace, Collider hit, Renderer quad, Canvas canvas, Transform rest, Camera camera, HoverTag tag,
-            Transform door = null)
+            Transform door = null, MapPaperShade paperShade = null)
         {
             face = paperFace; hitArea = hit; paper = quad; faceCanvas = canvas; restAnchor = rest; view = camera; hoverTag = tag; doorAnchor = door;
+            if (paperShade != null) shade = paperShade;
         }
 
         void Awake()
@@ -162,7 +212,8 @@ namespace Corrigible.Desk
 
         /// <summary>
         /// El pozu o anki kameradan (kamera yoksa tepsi pozu). Fiziksel kameranın lens kaydırması (K1'de dikey −0,324) görüntünün
-        /// merkezini taşır: kâğıt o uzaklıkta kaydırılmış merkeze oturur (yeni kamera pozu yok; K1 ve K6'dan aynı görünür).
+        /// merkezini taşır: kâğıt o uzaklıkta kaydırılmış merkeze oturur (K1 ve K6'dan aynı görünür). Rev6 K8D: <see cref="SetHandLayout"/>
+        /// merkezi de kaydırır (görüntü kesri) ve yükseklik kesrini değiştirir.
         /// </summary>
         public Pose HandTarget
         {
@@ -170,12 +221,13 @@ namespace Corrigible.Desk
             {
                 if (view == null) return RestPose;
                 var cam = view.transform;
-                float frac = HandHeightFraction, height = PaperHeightM;
-                var pose = ShiftReceiptPaper.HandPose(cam.position, cam.rotation, view.fieldOfView, frac, height, handOffset, handEuler);
-                if (!view.usePhysicalProperties || view.lensShift == Vector2.zero) return pose;
+                float frac = HandFraction, height = PaperHeightM;
+                var euler = new Vector3(handEuler.x, handEuler.y, HandRoll);
+                var pose = ShiftReceiptPaper.HandPose(cam.position, cam.rotation, view.fieldOfView, frac, height, handOffset, euler);
+                var shift = (view.usePhysicalProperties ? view.lensShift : Vector2.zero) + (handCentre - new Vector2(0.5f, 0.5f));
+                if (shift == Vector2.zero) return pose;
                 float d = height / (Mathf.Max(0.01f, frac) * 2 * Mathf.Tan(Mathf.Clamp(view.fieldOfView, 1, 179) * 0.5f * Mathf.Deg2Rad));
                 float frustumH = 2f * d * Mathf.Tan(Mathf.Clamp(view.fieldOfView, 1, 179) * 0.5f * Mathf.Deg2Rad);
-                var shift = view.lensShift;
                 pose.position += cam.rotation * new Vector3(shift.x * frustumH * view.aspect, shift.y * frustumH, 0f);
                 return pose;
             }
@@ -193,6 +245,9 @@ namespace Corrigible.Desk
             moveFrom = from; goal = to; moveTo = fixedTo; moveSeconds = Mathf.Max(0f, seconds); moveEase = ease; arriveAs = arrive;
             moveElapsed = 0f;
             moving = true;
+            // Örtü: ele gelirken çekmecedeki parlaklıktan eldekine, dönerken tersine (yarıda dönen kâğıt bulunduğu yerden)
+            holdFrom = hold;
+            holdTo = to == Goal.Hand ? 0f : 1f;
             if (moveSeconds <= 0f) Advance(0f);
         }
 
@@ -311,6 +366,7 @@ namespace Corrigible.Desk
         public void HideNow()
         {
             moving = false;
+            ResetHandLayout();
             data = null;
             if (face != null) { face.ShowStamp(false, false); face.Bind(null); }
             SetWhere(Where.Hidden);
@@ -324,12 +380,49 @@ namespace Corrigible.Desk
         {
             where = w;
             if (!InHand) hoverRow = -1;
+            ApplyPostWorld();
         }
 
         void SetVisuals(bool on)
         {
-            if (paper != null && paper.enabled != on) paper.enabled = on;
+            bool quad = on && !postWorld;
+            if (paper != null && paper.enabled != quad) paper.enabled = quad;
             if (faceCanvas != null && faceCanvas.enabled != on) faceCanvas.enabled = on;
+        }
+
+        /// <summary>
+        /// Ek 4 · E3 9c: elde (Hand, Stamping) yüz tuvali bütün alt ağacıyla PostWorld katmanına geçer, Quad kapanır ve yüz ışıksız
+        /// kâğıdını açar; tepsiye ya da çekmeceye oturunca eski katman ve ışıklı Quad. 9 düzeltmesi: yolda (<see cref="Busy"/>: ToHand,
+        /// ToTray, Filing) da PostWorld. Yüzün son işlem sonrası kâğıdı yoksa değişmez.
+        /// </summary>
+        void ApplyPostWorld()
+        {
+            bool on = Busy && face != null && face.HasPostWorldPaper && faceCanvas != null;
+            if (on == postWorld) return;
+            postWorld = on;
+            // Işıklı Quad'dan gelen kâğıt çekmecedeki parlaklıkla başlar
+            hold = on ? 1f : 0f;
+            PushHold();
+            if (faceCanvas != null)
+            {
+                if (!worldLayerKnown) { worldLayer = faceCanvas.gameObject.layer; worldLayerKnown = true; }
+                int layer = on ? PostWorldLayer : worldLayer;
+                // TMP'nin alt ağları çalışma anında doğar: her geçişte alt ağaç yeniden taranır
+                foreach (var t in faceCanvas.GetComponentsInChildren<Transform>(true))
+                    if (t.gameObject.layer != layer) t.gameObject.layer = layer;
+            }
+            if (face != null) face.SetPostWorld(on);
+            if (paper != null)
+            {
+                bool quad = !on && where != Where.Hidden;
+                if (paper.enabled != quad) paper.enabled = quad;
+            }
+        }
+
+        /// <summary>Örtünün kazancına çekmecedeki parlaklığı yazar (PostWorld dışında ağırlık 0).</summary>
+        void PushHold()
+        {
+            if (shade != null) shade.Hold(DrawerGain, postWorld ? hold : 0f);
         }
 
         void ApplyCollider()
@@ -360,12 +453,14 @@ namespace Corrigible.Desk
                 {
                     moving = false;
                     Place(to);
+                    if (postWorld) { hold = holdTo; PushHold(); }
                     Arrive();
                 }
                 else
                 {
                     float e = CardEasing.Evaluate(moveEase, u);
                     Place(new Pose(Vector3.LerpUnclamped(moveFrom.position, to.position, e), Quaternion.SlerpUnclamped(moveFrom.rotation, to.rotation, e)));
+                    if (postWorld) { hold = Mathf.Clamp01(Mathf.Lerp(holdFrom, holdTo, e)); PushHold(); }
                 }
             }
             else if (where == Where.Hand || where == Where.Stamping) Place(HandTarget);
@@ -386,7 +481,8 @@ namespace Corrigible.Desk
         public Vector2 PaperMm(Vector3 world)
         {
             var local = transform.InverseTransformPoint(world);
-            return new Vector2(local.x * 1000f + ShelterEventPaperFace.WidthMm / 2f, ShelterEventPaperFace.HeightMm / 2f - local.y * 1000f);
+            float h = ShelterEventPaperFace.HeightMm;
+            return new Vector2(local.x * 1000f + ShelterEventPaperFace.WidthMm / 2f, h / 2f - local.y * 1000f);
         }
 
         /// <summary>Elde kâğıttaki bir noktaya tık (sentetik testler; işaretçi olayının dalıyla aynı). Tepside ve kapı panosunda <see cref="Clicked"/>.</summary>

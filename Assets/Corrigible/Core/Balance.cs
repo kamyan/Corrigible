@@ -413,8 +413,7 @@ namespace Corrigible.Core
         public int boardMaterialsCapacity = 60;
         /// <summary>
         /// Kişi başı vardiya tüketimi (aşçı tasarrufu ayrıca düşülür). Aşama 8 (2026-11-15): 0,35 → 0,40; sekiz kişi ve kademe 1
-        /// aşçıyla 8 × 0,40 − 0,7 = 2,5 erzak/vardiya. Yayındaki panoda İkmal ve Bakım yuvası yok (sunum bu görevleri Boşta'ya
-        /// indirir); bu kuralla bot ölçümünde (karışık+tecrit, karışık+ucuz, kefilli+ucuz; 120 harekât, olay aralığı 2–3) iyi politikada
+        /// aşçıyla 8 × 0,40 − 0,7 = 2,5 erzak/vardiya. Panoda İkmal ve Bakım yok (kayıt 24'ten beri Core'da da yok); bu kuralla bot ölçümünde (karışık+tecrit, karışık+ucuz, kefilli+ucuz; 120 harekât, olay aralığı 2–3) iyi politikada
         /// `erzak_azaliyor` görülen harekât 0,375'te %28, 0,40'ta %47, 0,425'te %62; terk %0 / %6 / %6 (80 tohumda 0,40: %53, terk %5).
         /// Eğim dik: küçük bir değişiklik (obur, onuncu kişi) açlığı belirgin kaydırır. 0,45'te terk %16, 0,575'te %42 (ilk ölçümün
         /// önerisi 0,575 toplayıcılı botla yapılmıştı: 3,9 − 1,4 = 2,5 net, buradakiyle aynı). Bot yarım tayın ve takas kullanmaz.
@@ -422,20 +421,18 @@ namespace Corrigible.Core
         public double boardSuppliesPerResident = 0.40;
         public double boardCookSaving = 0.6;
         public double boardCookSavingPerTier = 0.1;
-        public double boardGatherSupplies = 1.25;
-        public double boardGatherSuppliesPerTier = 0.15;
-        public int boardGatherSalvageInterval = 3;
-        public int boardGatherMetal = 1;
-        public int boardGatherCircuits = 1;
         public double boardCookingMaxSavingFraction = 0.5;
         public int boardRestHeal = 1;
         /// <summary>Kayıt 22: Boşta olmayan (görevdeki, saha rolündeki) yatmayan kişinin vardiya kapanışındaki iyileşmesi; Boşta
         /// <see cref="boardRestHeal"/> alır. Yarım tayında ikisi de 0.</summary>
         public int boardDutyHeal = 1;
-        public int boardCareHeal = 1;
-        public int boardCareHealPerTier = 1;
-        public int boardMedkitHeal = 1;
-        public int boardTrainingGain = 2;
+        /// <summary>Kayıt 24 (KARAKTER GELİŞTİRME, Rev6 S25): gelişim yuvasında geçen kapanış sayısı; dolunca HAREKET ya da CAN kalıcı
+        /// olarak artar ve kişi Boşta'ya döner. Gelişimdeki kişi çalışmaz, baskına çıkmaz; görevdeki gibi iyileşir.</summary>
+        public int boardDevelopShifts = 3;
+        public int boardDevelopMove = 1;
+        public int boardDevelopHp = 1;
+        /// <summary>Kişinin alabileceği en çok CAN gelişimi (başlangıç canı + bu; S75). HAREKET'in tavanı <see cref="boardMaxFieldMove"/>.</summary>
+        public int boardDevelopMaxHpGain = 2;
         public int boardWorkGain = 1;
         public int boardCraftSpeedTier = 2;
         public int boardCraftExtraProgress = 1;
@@ -443,15 +440,11 @@ namespace Corrigible.Core
         public int boardExperiencedAt = 6;
         public int boardExpertAt = 12;
         public int boardStartArmor = 2;
-        public int boardStartMedkits = 1;
         public int boardEquipmentCapacity = 32;
         public int boardScrapMetal = 1;
         public int boardArmorMetal = 2;
         public int boardArmorCloth = 1;
         public int boardArmorTurns = 1;
-        public int boardMedkitCloth = 1;
-        public int boardMedkitChemicals = 1;
-        public int boardMedkitTurns = 1;
         public int boardEmpMetal = 1;
         public int boardEmpCircuits = 1;
         public int boardEmpTurns = 2;

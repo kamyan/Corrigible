@@ -27,7 +27,9 @@ namespace Corrigible.Desk.Tests
         {
             root = new GameObject("RigTest");
             desk = Anchor("Desk", new Vector3(0, 1.52f, -0.15f), Quaternion.identity);
-            map = Anchor("Map", new Vector3(0, 2.75f, 1.30f), Quaternion.LookRotation(new Vector3(0, 0.76f, 1.36f) - new Vector3(0, 2.75f, 1.30f)));
+            // Ek 4 · E3 4b (cevap Q2): harita pozu cameras.map tokenından (konum, hedef, fovV)
+            var th = SiginakTheme.Active;
+            map = Anchor("Map", th.Vector("cameras.map.pos"), Quaternion.LookRotation(th.Vector("cameras.map.target") - th.Vector("cameras.map.pos")));
             shelf = Anchor("Shelf", new Vector3(-1.5f, 1.15f, 0.8f), Quaternion.Euler(0, -35, 0));
             var camGo = new GameObject("Camera", typeof(Camera));
             camGo.transform.SetParent(root.transform);
@@ -36,7 +38,7 @@ namespace Corrigible.Desk.Tests
             rig.Configure(cam, null, new[]
             {
                 new SiginakCameraRig.PoseSlot { pose = SiginakPose.Desk, anchor = desk, fieldOfView = 56.7f, lensShiftY = -0.324f },
-                new SiginakCameraRig.PoseSlot { pose = SiginakPose.Map, anchor = map, fieldOfView = 30 },
+                new SiginakCameraRig.PoseSlot { pose = SiginakPose.Map, anchor = map, fieldOfView = MapFov },
                 new SiginakCameraRig.PoseSlot { pose = SiginakPose.Shelf, anchor = shelf, fieldOfView = 48 },
             }, new Vector2(36, 20.25f), 0.45f, 0.15f);
             rig.Snap(SiginakPose.Desk);
@@ -54,6 +56,7 @@ namespace Corrigible.Desk.Tests
         }
 
         float Fov => Camera.FocalLengthToFieldOfView(cam.focalLength, cam.sensorSize.y);
+        static float MapFov => SiginakTheme.Active.NumberOf("cameras.map.fovV", 30);
 
         [Test]
         public void Snap_PlacesPhysicalCameraWithLensShift()
@@ -87,7 +90,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(rig.InTransition);
             Assert.Less(Vector3.Distance(map.position, cam.transform.position), 1e-4f);
             Assert.Less(Quaternion.Angle(map.rotation, cam.transform.rotation), 0.01f);
-            Assert.AreEqual(30, Fov, 0.01f);
+            Assert.AreEqual(MapFov, Fov, 0.01f);
             Assert.AreEqual(0, cam.lensShift.y, 1e-5f);
         }
 
@@ -99,7 +102,7 @@ namespace Corrigible.Desk.Tests
             rig.Configure(cam, null, new[]
             {
                 new SiginakCameraRig.PoseSlot { pose = SiginakPose.Desk, anchor = desk, fieldOfView = 56.7f, lensShiftY = -0.324f },
-                new SiginakCameraRig.PoseSlot { pose = SiginakPose.Map, anchor = map, fieldOfView = 30 },
+                new SiginakCameraRig.PoseSlot { pose = SiginakPose.Map, anchor = map, fieldOfView = MapFov },
                 new SiginakCameraRig.PoseSlot { pose = SiginakPose.Shelf, anchor = shelf, fieldOfView = 48 },
                 new SiginakCameraRig.PoseSlot { pose = SiginakPose.Crt, anchor = crt, fieldOfView = 40 },
             }, new Vector2(36, 20.25f), 0.45f, 0.15f);
@@ -294,6 +297,9 @@ namespace Corrigible.Desk.Tests
         public void RaidDive_IsOneSmoothMove_PullBackTurnPushIn()
         {
             var (back, dive) = DiveAnchors();
+            // Dalış yolunun biçimi uzak bir başlangıçtan sınanır (E3 4b'den önceki harita pozu, tavanın üstünde); oyunun harita pozundan
+            // dalış RaidDive_FromDeskClearsLensShift_AndSkipLandsOnTarget ve Play'de denenir
+            map.SetPositionAndRotation(new Vector3(0, 2.75f, 1.30f), Quaternion.LookRotation(new Vector3(0, 0.76f, 1.36f) - new Vector3(0, 2.75f, 1.30f)));
             rig.Snap(SiginakPose.Map);
             float seconds = rig.DiveSeconds;
             Assert.AreEqual(SiginakTheme.Active.NumberOf("motion.crtDiveS"), seconds, 1e-4f);
@@ -348,7 +354,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(rig.Diving);
             Assert.Less(Vector3.Distance(map.position, cam.transform.position), 1e-4f);
             Assert.Less(Quaternion.Angle(map.rotation, cam.transform.rotation), 0.01f);
-            Assert.AreEqual(30, Fov, 0.01f);
+            Assert.AreEqual(MapFov, Fov, 0.01f);
         }
 
         [Test]
@@ -385,13 +391,21 @@ namespace Corrigible.Desk.Tests
                 Assert.IsTrue(sceneRig.enabled, "DeskGame'in tek kamerası");
                 foreach (var pose in new[] { SiginakPose.Desk, SiginakPose.Map, SiginakPose.Shelf, SiginakPose.Crt, SiginakPose.Shift, SiginakPose.ShiftClose })
                     Assert.IsTrue(sceneRig.TryGetPose(pose, out _), pose.ToString());
-                // Revizyon 3 · Aşama 4: kartlı oyunun kapanışı K6'da (cameras.K6, FOV 42, lens kaydırması yok; Karar K8). K6a (Shift)
+                // Revizyon 3 · Aşama 4: kartlı oyunun kapanışı K6'da (cameras.K6; Ek 4 · E3 7a: FOV 43,91, lens kaydırması yok; Karar K8). K6a (Shift)
                 // yalnız eski yolda kalır.
                 sceneRig.TryGetPose(SiginakPose.ShiftClose, out var k6);
                 Assert.AreEqual("K6", k6.anchor.name);
                 Assert.AreEqual(SiginakTheme.Active.NumberOf("cameras.K6.fovV", 42), k6.fieldOfView, 1e-4f);
                 Assert.AreEqual(0, k6.lensShiftY, 1e-6f);
                 Assert.IsTrue(sceneRig.TryGetPose(SiginakPose.Desk, out var k1), "Desk (K1)");
+                // Ek 4 · E3 4b (cevap Q2: harita yerinde): harita pozu K23'e uydurulmuş cameras.map; kamera tavanın (y 2,5) altında
+                var th = SiginakTheme.Active;
+                Assert.IsTrue(sceneRig.TryGetPose(SiginakPose.Map, out var mapSlot), "Map");
+                Assert.Less(Vector3.Distance(th.Vector("cameras.map.pos"), mapSlot.anchor.position), 1e-3f, "harita pozu konumu tokendan");
+                Assert.Less(Vector3.Angle(mapSlot.anchor.forward, th.Vector("cameras.map.target") - th.Vector("cameras.map.pos")), 0.05f, "harita pozu bakışı tokendan");
+                Assert.AreEqual(th.NumberOf("cameras.map.fovV", 0), mapSlot.fieldOfView, 1e-4f, "harita pozu fovV tokendan");
+                Assert.AreEqual(0, mapSlot.lensShiftY, 1e-6f);
+                Assert.Less(mapSlot.anchor.position.y, 2.5f, "harita kamerası tavanın altında");
                 AssertPhysicalReceiptAndTrayFitShiftCloseFrame(roots, sceneRig, k6, k1);
 
                 var surface = roots.SelectMany(g => g.GetComponentsInChildren<LiberationDeskView>(true)).Single();

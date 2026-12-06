@@ -12,12 +12,14 @@ namespace Corrigible.Desk.Bridge
     /// Görünür sözcük üretmez: veri dilden bağımsızdır, metni <c>HandoverSlipFormat</c> o anki dilde yazar.
     /// <list type="bullet">
     /// <item>Saha: <c>BoardDropRules.Occupant</c> + kişinin eşyaları yuva sırasıyla (kit, zırh, yardımcı; aynı yuvada oluşturma sırası).</item>
-    /// <item>Sığınak: cep sırası (craft, cook, train; cebi açıkken watch = GÖZETİM), sonra BOŞTA destesi panodaki sırayla (uygunlar önce, sonra yatan ve kısıtlı;
-    /// <c>PlanningBoardSnapshotBuilder</c> ile aynı); durum eki önceliği yatıyor &gt; kısıtlı &gt; yaralı (kart şeridiyle aynı).</item>
-    /// <item>KAPANIŞTA BEKLENEN: erzak <c>BoardFoodPreview</c>; eğitim ve üretim Core'un kapanış kuralıyla (<c>AdvancePlanningBoard</c>,
-    /// <c>AdvanceBoardProduction</c>); kapıdaki aday.</item>
-    /// <item>Uyarılar, kutu sırasıyla: KAPI (grubun son vardiyası), İFŞA, SIĞINAK EKSİK, ERZAK. Eski DOSYA kutuları (kısıt süresi doldu,
-    /// iki bağımsız bulgu, inceleme fişi) eski kabul yoluyla birlikte aşama 7'de kalktı; arşivdeki eski fişler yine okunur.</item>
+    /// <item>GÖREVLER (Rev6 · S35) · sığınak: cep sırası (craft, cook, gelisim_har, gelisim_can; cebi açıkken watch = GÖZETİM), sonra BOŞTA
+    /// destesi panodaki sırayla (uygunlar önce, sonra yatan ve kısıtlı; <c>PlanningBoardSnapshotBuilder</c> ile aynı); durum eki önceliği
+    /// yatıyor &gt; kısıtlı &gt; yaralı (kart şeridiyle aynı). Üretim Core'un kapanış kuralıyla (<c>AdvanceBoardProduction</c>); GÖZETİM
+    /// ayrıntısı <c>FacilityWatchText</c>'in saf okumalarıyla (yalnız görevli varken).</item>
+    /// <item>ERZAK: <c>BoardFoodPreview</c>. İYİLEŞME: canı eksik ya da yatan her canlı kişi, tutar <c>BoardPreviewText.CloseHeal</c>
+    /// (Core'un <c>AdvancePlanningBoard</c> kuralı; CAN gelişimini bu kapanışta bitirenin can artışı tahmine girmez).</item>
+    /// <item>UYARILAR, kutu sırasıyla: KARŞI SALDIRI, KAPI (grubun son vardiyası), İFŞA, SIĞINAK EKSİK, ERZAK; kapıdaki aday sayısından
+    /// biçimleyici KAPI · aday bekliyor satırını üretir. Eski DOSYA kutuları aşama 7'de kalktı; arşivdeki eski fişler yine okunur.</item>
     /// </list>
     /// Basılıyken plan kilitli olduğundan veri basılan planla aynıdır. Tahmin, kapanışın başında koşan gizli kabul olaylarını
     /// (müdahale, kapatma) bilerek bilmez: R19c "gelecekteki gizli olayı yazmaz".
@@ -25,7 +27,7 @@ namespace Corrigible.Desk.Bridge
     public static class HandoverSlipFactsBuilder
     {
         /// <summary>Sığınak satırlarının cep sırası (saha cepleri ayrı bölümde). GÖZETİM yalnız cebi açıkken (oyunda hep) sona eklenir.</summary>
-        static readonly string[] ShelterPockets = { "craft", "cook", "train" };
+        static readonly string[] ShelterPockets = { "craft", "cook", PlanningBoardData.DevelopMove, PlanningBoardData.DevelopHp };
 
         /// <summary>Fişin verisi; simülasyon ya da kartlı pano yoksa null.</summary>
         public static HandoverSlipFacts Build(Simulation sim)
@@ -48,8 +50,9 @@ namespace Corrigible.Desk.Bridge
             };
             FillField(f, board);
             FillShelter(f, sim, board);
-            FillTraining(f, sim, board);
             FillProduction(f, sim, board);
+            FillWatch(f, sim, board);
+            FillHealing(f, sim, board);
             FillRations(f, sim);
             FillWarnings(f, sim, board);
             return f;
@@ -103,7 +106,7 @@ namespace Corrigible.Desk.Bridge
 
         static SlipShelterRow ShelterRow(Simulation sim, ResidentState p, string job)
         {
-            var row = new SlipShelterRow { name = p.Name, job = job, subject = job == "train" ? p.TrainingSubject : null };
+            var row = new SlipShelterRow { name = p.Name, job = job };
             int idle = (sim.Admission?.File(p.Id)?.IdleUntil ?? -1) - sim.S.Day;
             if (p.Down > 0)
             {
@@ -133,36 +136,31 @@ namespace Corrigible.Desk.Bridge
             return row;
         }
 
-        // ---------------------------------------------------------------- KAPANIŞTA BEKLENEN
+        // ---------------------------------------------------------------- GÖZETİM ve İYİLEŞME (Rev6 · S35)
 
-        /// <summary>
-        /// Eğitim cebindeki kişi: kapanışta yatmıyorsa konusunda <c>boardTrainingGain</c> kazanır, <c>boardExpertAt</c>'ta durur
-        /// (Core'un <c>GainBoardExperience</c> kuralı). Kademe Core'un <see cref="Simulation.BoardSkillTier"/>'ıyla.
-        /// </summary>
-        static void FillTraining(HandoverSlipFacts f, Simulation sim, PlanningBoardState board)
+        /// <summary>GÖZETİM ayrıntısı: cep açık mı; görevli varsa <c>FacilityWatchText</c>'in okumaları (saf).</summary>
+        static void FillWatch(HandoverSlipFacts f, Simulation sim, PlanningBoardState board)
         {
-            var trainee = BoardDropRules.Occupant(board, "train");
-            if (trainee == null) return;
-            var b = sim.B;
-            string subject = trainee.TrainingSubject;
-            int xp = trainee.Skill(subject);
-            int after = trainee.Down > 0 ? xp : Math.Min(Math.Max(0, b.boardExpertAt), xp + Math.Max(0, b.boardTrainingGain));
-            f.training = new SlipTraining
-            {
-                active = true, name = trainee.Name, subject = subject,
-                xpBefore = xp, xpAfter = after,
-                tierBefore = sim.BoardSkillTier(trainee, subject),
-                tierAfter = sim.BoardSkillTier(WithSkill(subject, after), subject),
-            };
+            f.watchOpen = BoardDropRules.WatchOpen(sim);
+            if (!f.watchOpen || BoardDropRules.Occupant(board, BoardLayout.WatchJob, true) == null) return;
+            var room = FacilityWatchText.Target(sim);
+            f.watchSheet = room?.Index ?? 0;
+            f.watchSheets = FacilityWatchText.SheetsPerClose(sim);
+            f.watchIntel = FacilityWatchText.Intel(sim);
+            f.watchCost = FacilityWatchText.Cost(sim);
+            f.watchGain = FacilityWatchText.Gain(sim);
         }
 
-        /// <summary>Yalnız kademe hesabı için geçici kişi (simülasyona girmez).</summary>
-        static ResidentState WithSkill(string subject, int points)
+        /// <summary>İYİLEŞME: canı eksik ya da yatan her canlı kişi panodaki sırayla, kapanışta alacağı canla (yarım tayında 0 olabilir).</summary>
+        static void FillHealing(HandoverSlipFacts f, Simulation sim, PlanningBoardState board)
         {
-            var p = new ResidentState();
-            p.Experience.Add(new ResidentSkill { Subject = subject, Points = points });
-            return p;
+            f.healKnown = true;
+            foreach (var p in board.People)
+                if (p.Alive && (p.Down > 0 || p.Hp < p.MaxHp))
+                    f.heal.Add(new SlipHeal { name = p.Name, amount = BoardPreviewText.CloseHeal(sim, p, p.Job) });
         }
+
+        // ---------------------------------------------------------------- üretim
 
         /// <summary>
         /// Üretim, Core'un <c>AdvanceBoardProduction</c> koşullarıyla (Aşama 5: kural tek yerde, <see cref="ProductionForecast"/>; iş

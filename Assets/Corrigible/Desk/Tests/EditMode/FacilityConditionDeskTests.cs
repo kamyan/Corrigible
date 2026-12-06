@@ -117,8 +117,15 @@ namespace Corrigible.Desk.Tests
             {
                 var d = LiberationMapBuilder.Slip(sim, def.Id);
                 Assert.AreEqual(sim.RegionNote(def.Id), d.BuildingHoverLine, def.Id);
-                Assert.AreEqual(def.Building, d.Building, def.Id);
+                // Ek 4 · E3 4d (tasarım K23, cevap Q7): kartlı oyunda cephenin bina satırı sıradaki kanadı da yazar ("bina · kanat 01");
+                // öbür bölgelerde yalnız bina. Hover'ın başlığı yine yalnız bina
+                var next = sim.NextLiberationSector(def.Id);
+                bool front = sim.Board != null && def.Id == sim.S.Liberation.CurrentRegion && !sim.LiberationRegion(def.Id).Completed && next != null;
+                Assert.AreEqual(front ? Loc.F("{0} · {1}", def.Building, Loc.F("kanat {0:00}", next.Index + 1)) : def.Building, d.Building, def.Id);
+                Assert.AreEqual(Loc.F("BİNA · {0}", DeskText.Upper(def.Building)), d.BuildingHoverTitle, def.Id);
             }
+            Assert.IsNotNull(sim.Board, "kartlı oyun (4d'nin kanat satırı)");
+            Assert.AreEqual("Banka veri merkezi · kanat 01", LiberationMapBuilder.Slip(sim, sim.S.Liberation.CurrentRegion).Building, "cephe: bina · kanat");
             Assert.AreEqual(GameData.Region("na").FacilityNote, LiberationMapBuilder.Slip(sim, "na").BuildingHoverLine, "na: şartın notu");
             Assert.AreEqual(GameData.Region("oc").FacilityNote, LiberationMapBuilder.Slip(sim, "oc").BuildingHoverLine, "oc: şartın notu");
             Assert.AreEqual("Sevkiyat katarı", LiberationMapBuilder.Slip(sim, "na").Building);

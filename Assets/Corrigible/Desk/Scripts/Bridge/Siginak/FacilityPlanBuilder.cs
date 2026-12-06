@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Corrigible.Core;
@@ -16,9 +17,14 @@ namespace Corrigible.Desk.Bridge
     /// Cephe dışındaki bölgenin bilgi fişinde sıradaki kanat yalnız en az bir odası biliniyorsa gösterilir
     /// (<see cref="FacilityPlanData.Front"/> false; plan bilgisi zaten oyuncunundur, emir yine yalnız cepheden verilir). Hiçbir odası
     /// bilinmeyen kanadın üç boş "PLAN YOK" paftası bilgi fişinde haritayı örtmekten başka iş görmez (cephe dışında bilgi kaynağı yok).
+    /// Rev6 3.11 (S31): bilinen paftada lejant (planın karelerinden, en çok <see cref="LegendMax"/> satır) ve kutulu durum satırı
+    /// ("plan biliniyor" / "dinleme bekleniyor"); kişi, vardiya ve YZ satırı yazılmaz.
     /// </summary>
     public static class FacilityPlanBuilder
     {
+        /// <summary>Rev6 3.11 (S31): lejantın en çok satır sayısı (karedeki lejant 4 satır; sahnedeki havuz 4).</summary>
+        public const int LegendMax = 4;
+
         public static FacilityPlanData Build(Simulation sim, string regionId) => Build(sim, regionId, null);
 
         /// <summary>
@@ -59,6 +65,7 @@ namespace Corrigible.Desk.Bridge
             if (!s.Known)
             {
                 s.Stamp = Loc.T("PLAN YOK");
+                s.Status = Loc.T("dinleme bekleniyor");
                 s.HoverTitle = Loc.F("PAFTA {0}/3 · {1}", room.Index, Loc.T("PLAN YOK"));
                 s.HoverLine = Loc.T("Bu odanın planı bilinmiyor. Ekibin girdiği oda teybe kaydedilir; kanat alınınca sıradakinin giriş planı evraktan çıkar; Gözetim görevindeki kişi de her vardiya bir odanın planını çıkarır.");
                 return s;
@@ -133,6 +140,9 @@ namespace Corrigible.Desk.Bridge
             s.Caption = room.Name;
             s.Note = eventName ?? device;
             s.NoteIsEvent = eventName != null;
+            s.Status = Loc.T("plan biliniyor");
+            Letters(s, room, device);
+            Legend(s, room, device, copies, coolers, civilians, cables > 0, shutter, vent);
 
             // Üzerine gelme: plan sözle (çizimin anahtarı)
             var lines = new List<string>();
@@ -159,6 +169,75 @@ namespace Corrigible.Desk.Bridge
             s.HoverTitle = Loc.F("PAFTA {0}/3 · {1}", room.Index, DeskText.Upper(room.Name));
             s.HoverLine = string.Join(" · ", lines);
             return s;
+        }
+
+        /// <summary>
+        /// Rev6 3.11 (S31): lejant planın karelerinden (hedef, donanım, kopya, soğutma, sivil, kablo, kepenk, menfez sırasıyla; en çok
+        /// <see cref="LegendMax"/>). Antet donanımı zaten yazıyorsa (şartsız oda: Note = donanım) donanım lejantta tekrarlanmaz.
+        /// </summary>
+        static void Legend(FacilityPlanSheetData s, FacilityRoom room, string device, int copies, int coolers, int civilians, bool cables, bool shutter, bool vent)
+        {
+            void Add(PlanItem item, string word, PlanGround ground = PlanGround.Floor, bool v = false)
+            {
+                if (s.Legend.Count < LegendMax)
+                    s.Legend.Add(new PlanLegendEntry { Item = item, Ground = ground, Vent = v, Word = word, Letter = s.ItemLetters.TryGetValue(item, out var l) ? l : null });
+            }
+            if (s.Tiles.Any(t => t.Item == PlanItem.Target)) Add(PlanItem.Target, room.Mission == "loot" ? Loc.T("İkmal kasası") : Loc.T("Hedef dolap"));
+            var dev = Item(room.Device);
+            if (s.NoteIsEvent && device != null && dev != PlanItem.None && s.Tiles.Any(t => t.Item == dev)) Add(dev, device);
+            if (copies > 0) Add(PlanItem.Copy, Loc.T("Kopya dolabı"));
+            if (coolers > 0) Add(PlanItem.Cooler, Loc.T("Soğutma ünitesi"));
+            if (civilians > 0) Add(PlanItem.Civilian, Loc.T("Sivil sunucu"));
+            if (cables) Add(PlanItem.None, Loc.T("Kablo kanalı"), PlanGround.Cable);
+            if (shutter) Add(PlanItem.None, Loc.T("Ağır kepenk"), PlanGround.Shutter);
+            if (vent) Add(PlanItem.None, Loc.T("Menfez"), v: true);
+        }
+
+        /// <summary>Ek 4 · E3 4e: harfli kutu olarak çizilen nesneler (kls.js paftaPlan "box"; pano ve anten kesik kutu).</summary>
+        public static bool Lettered(PlanItem item) => item is PlanItem.Target or PlanItem.Copy or PlanItem.Cooler or PlanItem.Civilian or PlanItem.Panel or PlanItem.Antenna;
+
+        /// <summary>
+        /// Ek 4 · E3 4e (cevap Q13 (b)): paftadaki harfli nesnelerin harfi, var olan çevrilmiş adlarının ilk harfi (EN'de EN addan); iki
+        /// nesnenin ilk harfi aynıysa ikisi de ilk iki harfle (yeni çeviri satırı yok).
+        /// </summary>
+        static void Letters(FacilityPlanSheetData s, FacilityRoom room, string device)
+        {
+            var names = new Dictionary<PlanItem, string>();
+            var dev = Item(room.Device);
+            foreach (var t in s.Tiles)
+            {
+                if (!Lettered(t.Item) || names.ContainsKey(t.Item)) continue;
+                string name = t.Item switch
+                {
+                    PlanItem.Target => room.Mission == "loot" ? Loc.T("İkmal kasası") : Loc.T("Hedef dolap"),
+                    PlanItem.Copy => Loc.T("Kopya dolabı"),
+                    PlanItem.Cooler => Loc.T("Soğutma ünitesi"),
+                    PlanItem.Civilian => Loc.T("Sivil sunucu"),
+                    _ => t.Item == dev ? device : null,
+                };
+                if (!string.IsNullOrEmpty(name)) names[t.Item] = name.Trim();
+            }
+            foreach (var kv in names)
+            {
+                string first = Head(kv.Value, 1), two = Head(kv.Value, 2);
+                bool clash = names.Any(o => o.Key != kv.Key && Head(o.Value, 1) == first);
+                // İlk iki harf de çakışırsa (Sivil sunucu ↔ Sigorta panosu) ilk harf + ikinci sözcüğün baş harfi ("Ss", "Sp")
+                bool clash2 = clash && names.Any(o => o.Key != kv.Key && Head(o.Value, 2) == two);
+                s.ItemLetters[kv.Key] = !clash ? first : !clash2 ? two : Initials(kv.Value);
+            }
+        }
+
+        static string Initials(string name)
+        {
+            var words = name.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            return words.Length > 1 ? string.Concat(Head(words[0], 1), DeskText.Lower(words[1].Substring(0, 1), DeskFormat.Lang)) : Head(name, 2);
+        }
+
+        static string Head(string name, int n)
+        {
+            if (string.IsNullOrEmpty(name)) return "";
+            string h = name.Substring(0, Math.Min(n, name.Length));
+            return string.Concat(DeskText.Upper(h.Substring(0, 1)), h.Length > 1 ? DeskText.Lower(h.Substring(1), DeskFormat.Lang) : "");
         }
 
         /// <summary>İz planın karesine uygulanmış mı (Core <c>FacilityMarks.Apply</c>'ın sonucu karede okunur).</summary>

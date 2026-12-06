@@ -18,18 +18,18 @@ MonoBehaviour:
     lights:
     - id: bulbSpot
       on: 1
-      intensity: 2
+      intensity: 1.87
       shadows: 1
     - id: bulbFill
       on: 1
-      intensity: 2
+      intensity: 1.87
       shadows: 0
     - id: deskLamp
       on: 1
-      intensity: 3.5
+      intensity: 5.03
       shadows: 1
     - id: boardLamp
-      on: 1
+      on: 0
       intensity: 0.9
       shadows: 1
     - id: crtLeak
@@ -42,30 +42,66 @@ MonoBehaviour:
       shadows: 0
     - id: envFill
       on: 1
-      intensity: 0.4
+      intensity: 0.6
       shadows: 0
     - id: counterSpot
       on: 0
       intensity: 2
+      shadows: 0
+    - id: drawerSpot
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: freedBoardLamp
+      on: 1
+      intensity: 0.72
+      shadows: 0
+    - id: signFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9Ceiling
+      on: 0
+      intensity: 2.7056
+      shadows: 0
+    - id: k9Fill
+      on: 0
+      intensity: 2.069
+      shadows: 0
+    - id: switchKey
+      on: 0
+      intensity: 1.7189
+      shadows: 0
+    - id: switchFill
+      on: 0
+      intensity: 0.22918
+      shadows: 0
+    - id: feltFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: drawerFill
+      on: 0
+      intensity: 0
       shadows: 0
   - pose: 1
     ambientScale: 1
     lights:
     - id: bulbSpot
       on: 1
-      intensity: 2
+      intensity: 4.8
       shadows: 1
     - id: bulbFill
       on: 1
-      intensity: 2
+      intensity: 1.87
       shadows: 0
     - id: deskLamp
       on: 1
-      intensity: 3.5
+      intensity: 3.26
       shadows: 1
     - id: boardLamp
-      on: 1
-      intensity: 0.9
+      on: 0
+      intensity: 0
       shadows: 0
     - id: crtLeak
       on: 1
@@ -77,30 +113,66 @@ MonoBehaviour:
       shadows: 0
     - id: envFill
       on: 1
-      intensity: 0.4
+      intensity: 3
       shadows: 0
     - id: counterSpot
       on: 0
       intensity: 2
       shadows: 0
+    - id: drawerSpot
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: freedBoardLamp
+      on: 0
+      intensity: 0.8
+      shadows: 0
+    - id: signFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9Ceiling
+      on: 0
+      intensity: 2.7056
+      shadows: 0
+    - id: k9Fill
+      on: 0
+      intensity: 2.069
+      shadows: 0
+    - id: switchKey
+      on: 0
+      intensity: 1.7189
+      shadows: 0
+    - id: switchFill
+      on: 0
+      intensity: 0.22918
+      shadows: 0
+    - id: feltFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: drawerFill
+      on: 0
+      intensity: 0
+      shadows: 0
   - pose: 2
-    ambientScale: 0.83
+    ambientScale: 0.25
     lights:
     - id: bulbSpot
       on: 1
-      intensity: 2
+      intensity: 0.6
       shadows: 0
     - id: bulbFill
       on: 1
-      intensity: 2
+      intensity: 0.4
       shadows: 0
     - id: deskLamp
-      on: 1
-      intensity: 3.5
+      on: 0
+      intensity: 0
       shadows: 0
     - id: boardLamp
       on: 1
-      intensity: 1
+      intensity: 9.575
       shadows: 1
     - id: crtLeak
       on: 1
@@ -112,11 +184,47 @@ MonoBehaviour:
       shadows: 0
     - id: envFill
       on: 1
-      intensity: 0.3
+      intensity: 0.1
       shadows: 0
     - id: counterSpot
       on: 0
       intensity: 2
+      shadows: 0
+    - id: drawerSpot
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: freedBoardLamp
+      on: 0
+      intensity: 0.8
+      shadows: 0
+    - id: signFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9Ceiling
+      on: 0
+      intensity: 2.7056
+      shadows: 0
+    - id: k9Fill
+      on: 0
+      intensity: 2.069
+      shadows: 0
+    - id: switchKey
+      on: 0
+      intensity: 1.7189
+      shadows: 0
+    - id: switchFill
+      on: 0
+      intensity: 0.22918
+      shadows: 0
+    - id: feltFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: drawerFill
+      on: 0
+      intensity: 0
       shadows: 0
   - pose: 3
     ambientScale: 1
@@ -153,6 +261,42 @@ MonoBehaviour:
       on: 0
       intensity: 2
       shadows: 0
+    - id: drawerSpot
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: freedBoardLamp
+      on: 0
+      intensity: 0.8
+      shadows: 0
+    - id: signFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9Ceiling
+      on: 0
+      intensity: 2.7056
+      shadows: 0
+    - id: k9Fill
+      on: 0
+      intensity: 2.069
+      shadows: 0
+    - id: switchKey
+      on: 0
+      intensity: 1.7189
+      shadows: 0
+    - id: switchFill
+      on: 0
+      intensity: 0.22918
+      shadows: 0
+    - id: feltFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: drawerFill
+      on: 0
+      intensity: 0
+      shadows: 0
   - pose: 4
     ambientScale: 0.7
     lights:
@@ -188,20 +332,56 @@ MonoBehaviour:
       on: 0
       intensity: 2
       shadows: 0
+    - id: drawerSpot
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: freedBoardLamp
+      on: 0
+      intensity: 0.8
+      shadows: 0
+    - id: signFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9Ceiling
+      on: 0
+      intensity: 2.7056
+      shadows: 0
+    - id: k9Fill
+      on: 0
+      intensity: 2.069
+      shadows: 0
+    - id: switchKey
+      on: 0
+      intensity: 1.7189
+      shadows: 0
+    - id: switchFill
+      on: 0
+      intensity: 0.22918
+      shadows: 0
+    - id: feltFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: drawerFill
+      on: 0
+      intensity: 0
+      shadows: 0
   - pose: 5
-    ambientScale: 0.3
+    ambientScale: 0.05
     lights:
     - id: bulbSpot
       on: 1
-      intensity: 2
+      intensity: 0.3
       shadows: 1
     - id: bulbFill
-      on: 1
-      intensity: 0.7
+      on: 0
+      intensity: 0
       shadows: 0
     - id: deskLamp
       on: 1
-      intensity: 3.5
+      intensity: 3.26
       shadows: 1
     - id: boardLamp
       on: 1
@@ -212,8 +392,8 @@ MonoBehaviour:
       intensity: 0.3
       shadows: 0
     - id: radioDial
-      on: 1
-      intensity: 0.1
+      on: 0
+      intensity: 0
       shadows: 0
     - id: envFill
       on: 0
@@ -223,59 +403,131 @@ MonoBehaviour:
       on: 1
       intensity: 2
       shadows: 1
+    - id: drawerSpot
+      on: 1
+      intensity: 4
+      shadows: 1
+    - id: freedBoardLamp
+      on: 0
+      intensity: 0.8
+      shadows: 0
+    - id: signFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9Ceiling
+      on: 0
+      intensity: 2.7056
+      shadows: 0
+    - id: k9Fill
+      on: 0
+      intensity: 2.069
+      shadows: 0
+    - id: switchKey
+      on: 0
+      intensity: 1.7189
+      shadows: 0
+    - id: switchFill
+      on: 0
+      intensity: 0.22918
+      shadows: 0
+    - id: feltFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: drawerFill
+      on: 0
+      intensity: 0
+      shadows: 0
   - pose: 6
     ambientScale: 1
     lights:
     - id: bulbSpot
-      on: 1
+      on: 0
       intensity: 2
-      shadows: 1
+      shadows: 0
     - id: bulbFill
-      on: 1
+      on: 0
       intensity: 2
       shadows: 0
     - id: deskLamp
-      on: 1
+      on: 0
       intensity: 3.5
-      shadows: 1
+      shadows: 0
     - id: boardLamp
-      on: 1
+      on: 0
       intensity: 0.9
       shadows: 0
     - id: crtLeak
-      on: 1
+      on: 0
       intensity: 0.3
       shadows: 0
     - id: radioDial
-      on: 1
+      on: 0
       intensity: 0.1
       shadows: 0
     - id: envFill
-      on: 1
+      on: 0
       intensity: 0.3
       shadows: 0
     - id: counterSpot
       on: 0
       intensity: 2
+      shadows: 0
+    - id: drawerSpot
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: freedBoardLamp
+      on: 0
+      intensity: 0.8
+      shadows: 0
+    - id: signFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9Ceiling
+      on: 1
+      intensity: 2.7056
+      shadows: 1
+    - id: k9Fill
+      on: 1
+      intensity: 2.069
+      shadows: 1
+    - id: switchKey
+      on: 0
+      intensity: 1.7189
+      shadows: 0
+    - id: switchFill
+      on: 0
+      intensity: 0.22918
+      shadows: 0
+    - id: feltFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: drawerFill
+      on: 0
+      intensity: 0
       shadows: 0
   - pose: 7
     ambientScale: 0.7
     lights:
     - id: bulbSpot
       on: 1
-      intensity: 2
+      intensity: 1.2
       shadows: 1
     - id: bulbFill
       on: 1
-      intensity: 2
+      intensity: 1.87
       shadows: 0
     - id: deskLamp
       on: 1
-      intensity: 3.5
+      intensity: 3.26
       shadows: 1
     - id: boardLamp
-      on: 1
-      intensity: 0.9
+      on: 0
+      intensity: 0
       shadows: 0
     - id: crtLeak
       on: 1
@@ -293,21 +545,57 @@ MonoBehaviour:
       on: 0
       intensity: 2
       shadows: 0
+    - id: drawerSpot
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: freedBoardLamp
+      on: 0
+      intensity: 0.8
+      shadows: 0
+    - id: signFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9Ceiling
+      on: 0
+      intensity: 2.7056
+      shadows: 0
+    - id: k9Fill
+      on: 0
+      intensity: 2.069
+      shadows: 0
+    - id: switchKey
+      on: 0
+      intensity: 1.7189
+      shadows: 0
+    - id: switchFill
+      on: 0
+      intensity: 0.22918
+      shadows: 0
+    - id: feltFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: drawerFill
+      on: 0
+      intensity: 0
+      shadows: 0
   - pose: 8
-    ambientScale: 0.3
+    ambientScale: 0.12
     lights:
     - id: bulbSpot
       on: 1
-      intensity: 2
+      intensity: 0.3
       shadows: 1
     - id: bulbFill
       on: 1
-      intensity: 0.7
+      intensity: 0.2
       shadows: 0
     - id: deskLamp
       on: 1
-      intensity: 3.5
-      shadows: 1
+      intensity: 3.26
+      shadows: 0
     - id: boardLamp
       on: 1
       intensity: 0.9
@@ -326,8 +614,44 @@ MonoBehaviour:
       shadows: 0
     - id: counterSpot
       on: 1
-      intensity: 2
+      intensity: 3.4
       shadows: 1
+    - id: drawerSpot
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: freedBoardLamp
+      on: 0
+      intensity: 0.8
+      shadows: 0
+    - id: signFill
+      on: 1
+      intensity: 2
+      shadows: 0
+    - id: k9Ceiling
+      on: 0
+      intensity: 2.7056
+      shadows: 0
+    - id: k9Fill
+      on: 0
+      intensity: 2.069
+      shadows: 0
+    - id: switchKey
+      on: 0
+      intensity: 1.7189
+      shadows: 0
+    - id: switchFill
+      on: 0
+      intensity: 0.22918
+      shadows: 0
+    - id: feltFill
+      on: 1
+      intensity: 0.9
+      shadows: 0
+    - id: drawerFill
+      on: 0
+      intensity: 0
+      shadows: 0
   - pose: 9
     ambientScale: 0.3
     lights:
@@ -363,6 +687,42 @@ MonoBehaviour:
       on: 1
       intensity: 2
       shadows: 1
+    - id: drawerSpot
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: freedBoardLamp
+      on: 0
+      intensity: 0.8
+      shadows: 0
+    - id: signFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9Ceiling
+      on: 0
+      intensity: 2.7056
+      shadows: 0
+    - id: k9Fill
+      on: 0
+      intensity: 2.069
+      shadows: 0
+    - id: switchKey
+      on: 0
+      intensity: 1.7189
+      shadows: 0
+    - id: switchFill
+      on: 0
+      intensity: 0.22918
+      shadows: 0
+    - id: feltFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: drawerFill
+      on: 0
+      intensity: 0
+      shadows: 0
   - pose: 10
     ambientScale: 0.3
     lights:
@@ -398,6 +758,42 @@ MonoBehaviour:
       on: 1
       intensity: 2
       shadows: 1
+    - id: drawerSpot
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: freedBoardLamp
+      on: 0
+      intensity: 0.8
+      shadows: 0
+    - id: signFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9Ceiling
+      on: 0
+      intensity: 2.7056
+      shadows: 0
+    - id: k9Fill
+      on: 0
+      intensity: 2.069
+      shadows: 0
+    - id: switchKey
+      on: 0
+      intensity: 1.7189
+      shadows: 0
+    - id: switchFill
+      on: 0
+      intensity: 0.22918
+      shadows: 0
+    - id: feltFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: drawerFill
+      on: 0
+      intensity: 0
+      shadows: 0
   - pose: 11
     ambientScale: 1
     lights:
@@ -419,7 +815,7 @@ MonoBehaviour:
       shadows: 1
     - id: crtLeak
       on: 1
-      intensity: 0.3
+      intensity: 0.1
       shadows: 0
     - id: radioDial
       on: 1
@@ -432,4 +828,111 @@ MonoBehaviour:
     - id: counterSpot
       on: 0
       intensity: 2
+      shadows: 0
+    - id: drawerSpot
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: freedBoardLamp
+      on: 0
+      intensity: 0.8
+      shadows: 0
+    - id: signFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9Ceiling
+      on: 0
+      intensity: 2.7056
+      shadows: 0
+    - id: k9Fill
+      on: 0
+      intensity: 2.069
+      shadows: 0
+    - id: switchKey
+      on: 1
+      intensity: 1.7189
+      shadows: 1
+    - id: switchFill
+      on: 1
+      intensity: 0.22918
+      shadows: 0
+    - id: feltFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: drawerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+  - pose: 12
+    ambientScale: 0.1
+    lights:
+    - id: bulbSpot
+      on: 1
+      intensity: 1.87
+      shadows: 1
+    - id: bulbFill
+      on: 1
+      intensity: 0.65
+      shadows: 0
+    - id: deskLamp
+      on: 1
+      intensity: 3.26
+      shadows: 1
+    - id: boardLamp
+      on: 1
+      intensity: 0.9
+      shadows: 0
+    - id: crtLeak
+      on: 1
+      intensity: 0.3
+      shadows: 0
+    - id: radioDial
+      on: 1
+      intensity: 0.1
+      shadows: 0
+    - id: envFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: counterSpot
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: drawerSpot
+      on: 1
+      intensity: 4
+      shadows: 1
+    - id: freedBoardLamp
+      on: 0
+      intensity: 0.8
+      shadows: 0
+    - id: signFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9Ceiling
+      on: 0
+      intensity: 2.7056
+      shadows: 0
+    - id: k9Fill
+      on: 0
+      intensity: 2.069
+      shadows: 0
+    - id: switchKey
+      on: 0
+      intensity: 1.7189
+      shadows: 0
+    - id: switchFill
+      on: 0
+      intensity: 0.22918
+      shadows: 0
+    - id: feltFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: drawerFill
+      on: 1
+      intensity: 0.14
       shadows: 0

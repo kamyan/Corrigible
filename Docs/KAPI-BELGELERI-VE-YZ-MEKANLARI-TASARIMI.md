@@ -23,12 +23,14 @@ koyulmuş gibi olsun; belge gelince ışığı yansın, çekmeceyi açıp içind
 çekmecenin yanındaki bir şalteri ya da butonu çekelim duvarın diğer tarafına haber vermek için."_
 
 Kapı panosu kalktı. Yerine duvarı geçen bir belge çekmecesi geldi; dış kapağı sığınağın dışındadır. A.1–A.3 panonun
-uygulamasını anlatır; aşağıdaki maddeler onların yerine geçer.
+uygulamasını anlatır; aşağıdaki maddeler onların yerine geçer. Çekmecenin yeri, modeli ve lamba süreleri Rev6 Aşama 3'te
+değişti (A.0a); akış aynı kaldı.
 
-- **Yer.** KABUL penceresinin hemen altında, kapı duvarında (dünya 2,2 · 0,55 · −0,27), bankalardaki gişe çekmecesi gibi.
-  K8'in kadrajındadır. Panonun eski yeri (kapının solu, 1,45 m) çekmece yüksekliğinde CRT masasının teçhizatının arkasında
-  kalıyordu.
-- **Parçalar** (sahnede `SiginakRoom/Belge çekmecesi`; Unity primitifleri ve Rev3 malzemeleri, yeni model yok):
+- **Yer (2026-11-23; A.0a'da taşındı).** KABUL penceresinin hemen altında, kapı duvarında (dünya 2,2 · 0,55 · −0,27), bankalardaki
+  gişe çekmecesi gibi. K8'in kadrajındadır. Panonun eski yeri (kapının solu, 1,45 m) çekmece yüksekliğinde CRT masasının
+  teçhizatının arkasında kalıyordu.
+- **Parçalar** (2026-11-23; A.0a'da DocDrawer6 modeline geçti. Sahnede `SiginakRoom/Belge çekmecesi`; Unity primitifleri ve Rev3
+  malzemeleri, yeni model yok):
   - çerçeve;
   - kayan tabla ("Tabla", `PartDriver` Slide, yerel Z 0 → −0,28 m) ve ön kapağı (çekmecenin hedefi);
   - lamba (`PartDriver` Swap: sönük, amber, yeşil);
@@ -62,6 +64,43 @@ uygulamasını anlatır; aşağıdaki maddeler onların yerine geçer.
   - `ShelterEventPaperDoorTests`: tablaya dönüş, kapalı çekmece, gönderme.
   - Sahne ve PlayMode testleri çekmeceye göre güncellendi.
 - **Sesler** (var olan cue'lar): çekmece `AdmissionDrawer`, şalter `SwitchClack`, ret `BoardDeny`, gönderme `PaperSlide`.
+
+### A.0a Rev6 Aşama 3: DocDrawer6, yeni yer, beş durum, R10 spotu, K8D (29 Kasım 2026)
+
+Rev6 tasarımının K8-amber, K8-yeşil ve K8R kartları uygulandı (`Docs/UI_Rev6/rapor/asama3.md`). Akış (geliş, alma, karar,
+gönderme, bekleyen karar, kayıttan devam) A.0'daki gibidir; Core, kayıt ve RNG değişmedi.
+
+- **Yer.** Çekmece kapı ile kabul tezgâhının arasında, kapı duvarında (kök dünya 2,2 · 0,97 · −0,10). Sığması için kabul tezgâhı
+  toplam 0,59 m sağa kaydı (−0,27 → −0,86; `cameras.K8A` z −0,86; plandaki 0,36 m yetmedi, gereken 0,581 m; ana oturumun kararı,
+  ACIK_SORULAR S88). Kapı artık koridora açılır (`layout3d.door.swingOut`; `DoorProp` dış menteşe ve `LeafPose`; 0 yapılınca eski içe
+  açılış). İnterkom kapının öbür yanına geçti (`layout3d.door.intercom` z 1,5). Kanadın süpürmesiyle çekmece arasındaki gerçek boşluk
+  31 mm (`Rev6K8RoomTests`). K8 kadrajı kapı merkezi ekranda 930 px'e gelecek biçimde ayarlandı (Poses/K8 z 0,683).
+- **Model.** `DocDrawer6` (`Prefabs/Rev6/oda/DocDrawer6.prefab`), kalıcı model kurucu `Rev6RoomModels` ("Corrigible/Rev6/Oda
+  modellerini üret"; sahne kurmaz, idempotent): zeytin boyalı çelik çerçeve, BELGE emaye levhası (EN DOCUMENT; `DeskLocText`),
+  çıplak çelik tabla, ön dudak ve kulp, çerçevenin sol üstünde ayrı tabanlı kafesli lamba, sağında bakalit şalter kutusu ve kırmızı
+  topuzlu kol. Malzemeler `m6r_*`, mesh'ler `Art/Rev6/SceneMeshes/Room`. Sahnedeki `Belge çekmecesi`, `Tabla` ve iki belge çapası
+  adlarıyla korundu (sahne bağları değişmedi); eski primitifler silindi.
+- **Beş durum** (`DocDrawerState`: Empty, DocWaiting, Open, DecisionReady, Sending; `PassDrawer.SetState`, köprü
+  `SiginakPassDrawer.StateOf`): boş: lamba sönük; belge var (kapalı): amber yanıp söner; açık: amber sabit; karar hazır: yeşil yanıp
+  söner; gönderiliyor: kol çekildiği anda lamba söner. Yanıp sönme iç saatle (`Advance`), döngü `blinkS` 0,8 s, ikinci yarısı sönük.
+  Tabla 200 mm dışarı (0,45 s), 0,6 s'de kapanır; kol +40° → −40°. Lambanın gölgesiz nokta ışığı (0,8, 1,3 m). Bütün değerler
+  `admission.docDrawer.*` (eski `passDrawer.*` okunmaz).
+- **R10 tavan spotu.** `drawerSpot` (`lights.drawerSpot`: #FFE2B8, Unity açısı 52°/20,8°, URP şiddeti 9, gölgeli, çekmece yerelinde
+  tavandan). Poz ışığı tarifinde K8 (kapı) ve K8D'de yanık; K8'de gölgeli ışık sayısı 4 (sınır). Şiddet tahmindir; K8-amber karesiyle
+  Play'de ayarlanabilir.
+- **Okuma (K8D).** Çekmeceden alınan belge (olay tutanağı, sunucu ödülü) kamerayı çekmeceye bakan okuma pozuna götürür
+  (`SiginakPose.DocRead` = 12, çapa `Poses/K8D`, `cameras.K8D` çekmece yerelinde, 40°); kâğıt ekranın solunda durur
+  (`shelterEvent.hand.k8d`: merkez 0,30 · 0,63, yükseklik ekranın %62'si), açık tabla sağda görünür. Kâğıt elden çıkınca kamera geldiği
+  poza döner (`DocReadFocus`, iki belge köprüsünde birer örnek). Yalnız K8 ailesinden girilir; EVRAK tepsisinden alınan kâğıt o anki
+  kamerada okunur. K8D tarifinde kamerayı izleyen gölgesiz dolgu (`envFill` 0,4) açık: elde tutulan tutanak kapı pervazının gölgesinde
+  simsiyah kalıyordu.
+- **Tutanak yüzü.** 240 × 148 mm, üç sütun SEÇENEK | BEDEL | RİSK, değerler K8D'de 20 px. Risk YZ'ye dokunuyorsa kırmızı, değilse amber;
+  olağan KAPALI izi gri kesik, kapalılığın nedeni YZ riskiyse kırmızı (S30). Ayrımı Core'un salt okunur bayrakları verir
+  (`ShelterEventOption.RiskAi`, `ClosedAi`; komut değil, RNG çekmez). Metinler değişmedi.
+- **Kol çarpıştırıcısı** DocDrawer6'nın koluna oturtuldu (model + 2 cm).
+- **Testler.** `PassDrawerTests` (beş durum, yanıp sönme, lamba ışığı, süreler), yeni `Rev6K8RoomTests` (ölçüler, BELGE levhası,
+  kapı ile tezgâh arasında, R10, dışa açılan kapı, interkom), `Rev6DocReadSceneTests`, PlayMode `DocDrawerPlayTests.FiveStates_FollowTheRealClicks`;
+  `ShelterEventPlayTests` K8D'yi bekler.
 
 ### A.1 Hangi belgeler
 

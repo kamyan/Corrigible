@@ -34,7 +34,7 @@ namespace Corrigible.Core
                 ["yag"] = (Loc.N("Hidrolik yağ sızıntısı"), Loc.N("2. tur sonunda hortum patlar: yağdaki birim itilince, çekilince ya da vurulunca yağ bitene kadar kayar; çarpışma 1 hasar."), Loc.N("YAĞ")),
                 // Tesis aşama 12: iki tesis şartı (FacilityMaps.EventFor; yalnız tesis planından ve tesis emrinden gelir, örnek tahtada yok).
                 // Kurallar Baskin.Conditions.cs'te
-                ["katar"] = (Loc.N("Katar"), Loc.N("Vagonların kuzey ve güney kenarı açık: dışarı itilen düşer; makine yok olur, ekip üyesi yaralı döner. Dönüşte bağlantıya yakın makineler sonraki vagona geçer; Teknisyen vagonu ayırabilir."), Loc.N("KATAR")),
+                ["katar"] = (Loc.N("Katar"), Loc.N("Vagonların kuzey ve güney kenarı açık: dışarı itilen düşer; makine yok olur, ekip üyesi yaralı döner. Dönüşte bağlantıya yakın makineler sonraki vagona geçer; Teknisyen vagonu ayırabilir (AYIR)."), Loc.N("KATAR")),
                 ["yalpa"] = (Loc.N("Yalpa"), Loc.N("Zemin 2., 4. ve 6. tur sonunda batıya, doğuya, batıya yatar; sabitlenmemiş her şey 1 kare kayar, engele çarpan 1 hasar alır."), Loc.N("YALPA")),
                 // Bina şartları ilk aşama (KAPI-BELGELERI §B.9): robot kol kaynak kolunun kurulumunu ve çizimini paylaşır (darbe dönüşü
                 // değiştirmez); yürüyen yol EDDY'nin havalimanı terminalinin yeni kuralıdır (Baskin.Walkway.cs). Eski kimlikler örnek tahta için kalır
@@ -43,13 +43,13 @@ namespace Corrigible.Core
                 ["kabin"] = (Loc.N("Asansör"), Loc.N("Kabin çift turların sonunda içindekini öbür durağa taşır; iniş durağı doluysa bekler."), Loc.N("KABİN")),
                 ["varil"] = (Loc.N("Varil"), Loc.N("Darbe alan varil bir tur sonra patlar; dört yanındaki herkes 1 hasar alır."), Loc.N("VARİL")),
                 // Üçüncü aşama: CAIRN'in döküm oluğu (hep açık hasar alanı) ve QUORUM'un su basmış bölmesi (eylem kesen alan)
-                ["oluk"] = (Loc.N("Döküm oluğu"), Loc.N("Tur sonunda erimiş metal oluğunda duran her birim 1 hasar alır."), Loc.N("DÖKÜM")),
-                ["bolme"] = (Loc.N("Su basmış bölme"), Loc.N("Su basmış karede duran birim eylem yapamaz, yalnız yürür."), Loc.N("SU")),
+                ["oluk"] = (Loc.N("Döküm oluğu"), Loc.N("Tur sonunda erimiş metal oluğunda duran her birim 1 hasar alır. Oluk geçilir, üstünde durulmaz. Ara odada bir, hedefte iki oluk bulunur. Hep açık bir kuraldır."), Loc.N("DÖKÜM")),
+                ["bolme"] = (Loc.N("Su basmış bölme"), Loc.N("Su basmış karede duran birim eylem yapamaz, yalnız yürür. Islanan alet ve robot kısa devre yapar. Hep açık bir kuraldır."), Loc.N("SU")),
                 // Dördüncü aşama: HEADWATER'ın kereste yığınları (gazın ateş kancası, varilin fitili) ve BOREALIS'in soğuk koridoru (kural Hurt'te)
-                ["kereste"] = (Loc.N("Yangın"), Loc.N("Atış, alev ya da patlama değen kereste yığını bir tur sonra yanar ve yok olur."), Loc.N("YANGIN")),
-                ["koridor"] = (Loc.N("Soğuk koridor"), Loc.N("Soğuk koridorda duran birim aldığı darbeden 1 fazla hasar alır (evre başına bir kez)."), Loc.N("SOĞUK")),
+                ["kereste"] = (Loc.N("Yangın"), Loc.N("Atış, alev ya da patlama değen kereste yığını bir tur sonra yanar ve yok olur. Yığın siperdir; ara odada 3, hedefte 4 tane bulunur. Sabotaj, koşu darbesi, çarpma, dinamit ve EMP yığını tutuşturmaz."), Loc.N("YANGIN")),
+                ["koridor"] = (Loc.N("Soğuk koridor"), Loc.N("Soğuk koridorda duran birim aldığı darbeden 1 fazla hasar alır (evre başına bir kez). Eksi kırkta çelik cam gibi kırılır. Hep açık bir kuraldır."), Loc.N("SOĞUK")),
                 // Beşinci aşama: TESSEL'in konteyner limanı (rafın kayar duvarı, kabinin takvimi; Baskin.Stack.cs)
-                ["istif"] = (Loc.N("İstif"), Loc.N("Vinç çift turların sonunda işaretli konteyneri öbür işaretli yere taşır; iniş yerindeki birim 1 hasar alır ve konteynerin gidiş yönünde bir kare itilir, itilemezse vinç o sefer bekler."), Loc.N("VİNÇ")),
+                ["istif"] = (Loc.N("İstif"), Loc.N("Vinç çift turların sonunda işaretli konteyneri öbür işaretli yere taşır. İniş yerindeki birim 1 hasar alır ve konteynerin gidiş yönünde bir kare itilir; itilemezse vinç o sefer bekler. İniş yerinde nesne varsa vinç bekler, kimse hasar almaz. Konteyner dinamitle yıkılmaz."), Loc.N("VİNÇ")),
                 // Mars finali (Docs/MARS-FINALI-TASARIMI.md §4): iki kural tek kimlikte
                 ["yorunge"] = (Loc.N("Ağırlıksızlık ve fırtına"), Loc.N("İtilen birim bir engele çarpana dek süzülür (bir itmede en çok 1 hasar). Güneş fırtınası 3., 6. ve 9. turun sonunda vurur: siperde durmayan herkes 1 hasar alır."), Loc.N("FIRTINA")),
                 ["yuruyenyol"] = (Loc.N("Yürüyen yol"), Loc.N("Yürüyen yolda okun yönüne atılan adım sayılmaz; banda binmek ve ters yöne yürümek normal bedeldir."), Loc.N("BANT")),

@@ -28,27 +28,28 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void BoardLayout_MmMapsToModelAnchors()
         {
-            AssertAnchor(BoardLayout.CardCentre("tek"), -0.512f, 1.465f, "Slot_tek");
-            AssertAnchor(BoardLayout.CardCentre("emp"), -0.394f, 1.465f, "Slot_emp");
-            AssertAnchor(BoardLayout.CardCentre("ana"), -0.276f, 1.465f, "Slot_ana");
-            AssertAnchor(BoardLayout.CardCentre("craft"), -0.512f, 1.265f, "Slot_uret");
-            AssertAnchor(BoardLayout.CardCentre("cook"), -0.394f, 1.265f, "Slot_mutf");
-            AssertAnchor(BoardLayout.CardCentre("train"), -0.276f, 1.265f, "Slot_egit");
-            // Tesis aşama 5: GÖZETİM BOŞTA bandının sağ ucunda; deste yalnız GÖZETİM açıkken 1098 → 980 mm (model çapası bayraksız yer)
-            AssertAnchor(BoardLayout.CardCentre("watch"), 0.516f, 1.465f, "Slot_gozet");
-            AssertAnchor(BoardLayout.Deck(false), 0.518f, 1.465f, "Bosta_Deck");
-            Assert.That(BoardLayout.MmToLocal(BoardLayout.Deck(true), 0).x, Is.EqualTo(0.400f).Within(AnchorTol), "GÖZETİM açıkken deste x");
-            Assert.That(BoardLayout.MmToLocal(new Vector2(BoardLayout.HandLeftX, 0), 0).x, Is.EqualTo(-0.118f).Within(AnchorTol), "Bosta_HandLeft x");
-            AssertAnchor(BoardLayout.Material(0), -0.400f, 1.091f, "Mat_metal");
-            AssertAnchor(BoardLayout.Material(2), -0.224f, 1.091f, "Mat_kumas");
-            Assert.That(BoardLayout.MmToLocal(BoardLayout.Kit(0), 0).x, Is.EqualTo(-0.039f).Within(AnchorTol), "Kit_0 x");
-            AssertAnchor(BoardLayout.Recipe, -0.066f, 1.265f, "Order_Recipe");
-            AssertAnchor(BoardLayout.FolderFace.center, 0.448f, 1.235f, "Folder (dosya yüzünün merkezi)");
-            // Konu listesi: model çapası ilk satırın sol taban çizgisi (356, 282). Yedi satır × 16 mm (Soru 1) taban çizgisini
-            // 22 mm'lik beş satırlık baskıdan biraz kaydırır; sol kenar aynıdır.
-            AssertAnchor(new Vector2(356, 282), -0.224f, 1.311f, "Topics");
-            Assert.That(BoardLayout.TopicBaseline(0).x, Is.EqualTo(356f).Within(0.5f), "konu yazısının sol kenarı");
-            Assert.That(BoardLayout.TopicBaseline(0).y, Is.EqualTo(282f).Within(2f), "ilk konunun taban çizgisi");
+            // Ek 4 · E3 11a: iç alanın kökeni (−0,545; 1,609); üst sıra tasarımın yerinde (k4.md §4.2–§4.5)
+            AssertAnchor(BoardLayout.CardCentre("tek"), -0.471f, 1.411f, "Slot_tek");
+            AssertAnchor(BoardLayout.CardCentre("emp"), -0.286f, 1.411f, "Slot_emp");
+            AssertAnchor(BoardLayout.CardCentre("ana"), -0.099f, 1.411f, "Slot_ana");
+            AssertAnchor(BoardLayout.CardCentre("craft"), -0.471f, 1.216f, "Slot_uret");
+            AssertAnchor(BoardLayout.CardCentre("cook"), -0.286f, 1.216f, "Slot_mutf");
+            // Rev6 A3 · K4 (S25): EĞİTİM cebi kalktı; KARAKTER GELİŞTİRME yuvaları DEPO'nun altında. Ek 4 · E3 11.10 (k4b): kart merkezleri (273,6 / 598,6; 778,6)
+            AssertAnchor(BoardLayout.CardCentre(Corrigible.Core.PlanningBoardData.DevelopMove), -0.2714f, 0.8304f, "Slot_gelis_har");
+            AssertAnchor(BoardLayout.CardCentre(Corrigible.Core.PlanningBoardData.DevelopHp), 0.0536f, 0.8304f, "Slot_gelis_can");
+            Assert.AreEqual(Vector2.zero, BoardLayout.CardCentre("train"), "EĞİTİM cebi yok");
+            // Tesis aşama 5: GÖZETİM BOŞTA'nın sağında. Ek 4 · E3 11.6 (Q11): yüzü açık deste BOŞTA panelinde (731; 197), GÖZETİM açık da kapalı da
+            AssertAnchor(BoardLayout.CardCentre("watch"), 0.347f, 1.413f, "Slot_gozet");
+            AssertAnchor(BoardLayout.Deck(false), 0.186f, 1.412f, "Bosta_Deck");
+            Assert.That(BoardLayout.MmToLocal(BoardLayout.Deck(true), 0).x, Is.EqualTo(0.186f).Within(AnchorTol), "GÖZETİM açıkken deste x");
+            Assert.That(BoardLayout.MmToLocal(new Vector2(BoardLayout.HandLeftX, 0), 0).x, Is.EqualTo(-0.331f).Within(AnchorTol), "Bosta_HandLeft x");
+            // Ek 4 · E3 11.9: hammadde kartları (263 / 368 / 473 / 578; 571), kit yığınları 721'den sıkışık
+            AssertAnchor(BoardLayout.Material(0), -0.282f, 1.038f, "Mat_metal");
+            AssertAnchor(BoardLayout.Material(2), -0.072f, 1.038f, "Mat_kumas");
+            Assert.That(BoardLayout.MmToLocal(BoardLayout.Kit(0), 0).x, Is.EqualTo(0.176f).Within(AnchorTol), "Kit_0 x");
+            // Ek 4 · E3 11.7–11.8: formdaki tarif şeridi (625; 360,5); kapalı dosya modelinin yüzü kâğıdın ortasında (1183; 306,5)
+            AssertAnchor(BoardLayout.Recipe, 0.080f, 1.2485f, "Order_Recipe");
+            AssertAnchor(BoardLayout.FolderFace.center, 0.638f, 1.3025f, "Folder (dosya yüzünün merkezi = kâğıdın ortası)");
         }
 
         [Test]
@@ -71,27 +72,22 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Deck_SpacingAndSchedule()
         {
-            // GÖZETİM kapalı geometri (saf düzen; tek kipte oyunda kullanılmaz, sadeleştirme ertelendi): deste 1098'de, açık el 462–1098 (636 mm)
-            for (int n = 2; n <= 8; n++) Assert.That(BoardLayout.HandStep(n, false), Is.EqualTo(82f).Within(MmTol), "aralık n = " + n);
-            Assert.That(BoardLayout.HandStep(9, false), Is.EqualTo(79.5f).Within(MmTol), "aralık n = 9");
-            Assert.That(BoardLayout.HandStep(10, false), Is.EqualTo(636f / 9f).Within(MmTol), "aralık n = 10");
-            Assert.That(BoardLayout.HandStep(10, false), Is.EqualTo(70.67f).Within(0.01f));
-            Assert.That(BoardLayout.HandOpen(2, 3, false).x, Is.EqualTo(934f).Within(MmTol), "n = 3");
-            Assert.That(BoardLayout.HandOpen(7, 8, false).x, Is.EqualTo(524f).Within(MmTol), "n = 8");
-            Assert.That(BoardLayout.HandOpen(9, 10, false).x, Is.EqualTo(462f).Within(MmTol), "n = 10");
-            Assert.LessOrEqual(BoardLayout.DeckClosed(9, false).x + 40f, BoardLayout.BostaZone(false).xMax, "kapalı deste BOŞTA'nın içinde");
-
-            // GÖZETİM açık (tesis aşama 5): deste 980'de, açık el 462–980 (518 mm)
-            for (int n = 2; n <= 7; n++) Assert.That(BoardLayout.HandStep(n, true), Is.EqualTo(82f).Within(MmTol), "aralık n = " + n);
-            Assert.That(BoardLayout.HandStep(8, true), Is.EqualTo(74f).Within(MmTol), "aralık n = 8");
-            Assert.That(BoardLayout.HandStep(9, true), Is.EqualTo(64.75f).Within(MmTol), "aralık n = 9");
-            Assert.That(BoardLayout.HandStep(10, true), Is.EqualTo(518f / 9f).Within(MmTol), "aralık n = 10");
-            Assert.That(BoardLayout.HandStep(10, true), Is.EqualTo(57.56f).Within(0.01f));
-            Assert.That(BoardLayout.HandOpen(2, 3, true).x, Is.EqualTo(816f).Within(MmTol), "n = 3");
-            Assert.That(BoardLayout.HandOpen(7, 8, true).x, Is.EqualTo(462f).Within(MmTol), "n = 8");
-            Assert.That(BoardLayout.HandOpen(9, 10, true).x, Is.EqualTo(462f).Within(MmTol), "n = 10");
+            // Ek 4 · E3 11.6 (cevap Q11): yüzü açık deste BOŞTA panelinde (731 mm), GÖZETİM açık da kapalı da aynı yer; el 214'e dek sola açılır
+            // (517 mm; formül aynı, 10 kişide 57,4 mm: E3'ten önceki 57,6 mm'ye yakın)
+            foreach (bool w in new[] { false, true })
+            {
+                for (int n = 2; n <= 7; n++) Assert.That(BoardLayout.HandStep(n, w), Is.EqualTo(82f).Within(MmTol), "aralık n = " + n);
+                Assert.That(BoardLayout.HandStep(8, w), Is.EqualTo(517f / 7f).Within(MmTol), "aralık n = 8");
+                Assert.That(BoardLayout.HandStep(9, w), Is.EqualTo(64.625f).Within(MmTol), "aralık n = 9");
+                Assert.That(BoardLayout.HandStep(10, w), Is.EqualTo(517f / 9f).Within(MmTol), "aralık n = 10");
+                Assert.That(BoardLayout.HandStep(10, w), Is.EqualTo(57.44f).Within(0.01f));
+                Assert.That(BoardLayout.HandOpen(2, 3, w).x, Is.EqualTo(567f).Within(MmTol), "n = 3");
+                Assert.That(BoardLayout.HandOpen(7, 8, w).x, Is.EqualTo(214f).Within(MmTol), "n = 8");
+                Assert.That(BoardLayout.HandOpen(9, 10, w).x, Is.EqualTo(214f).Within(MmTol), "n = 10");
+                Assert.LessOrEqual(BoardLayout.DeckClosed(9, w).x + BoardLayout.PersonSizeMm.x / 2, BoardLayout.BostaZone(w).xMax, "kapalı deste BOŞTA'nın içinde");
+            }
             // Kapalı destenin en alttaki kartı (j = 9, 1 mm sağ-aşağı adım) BOŞTA'da kalır, GÖZETİM'e taşmaz
-            Assert.LessOrEqual(BoardLayout.DeckClosed(9, true).x + 40f, BoardLayout.Bosta.xMax, "kapalı deste BOŞTA'nın içinde");
+            Assert.LessOrEqual(BoardLayout.DeckClosed(9, true).x + BoardLayout.PersonSizeMm.x / 2, BoardLayout.Bosta.xMax, "kapalı deste BOŞTA'nın içinde");
             Assert.Less(BoardLayout.Bosta.xMax, BoardLayout.Pocket("watch").xMin, "BOŞTA ile GÖZETİM arasında boşluk");
 
             foreach (bool watch in new[] { false, true })
@@ -127,10 +123,10 @@ namespace Corrigible.Desk.Tests
             Assert.That(DeckMotion.WaveSeconds(1), Is.EqualTo(0.32f).Within(1e-4f));
 
             // Model yereli pozlar: açık elde j. kart HandOpen'da, kapalıda DeckClosed'da
-            Assert.That(BoardLayout.LocalToMm(DeckMotion.OpenLocal(3, count, false)).x, Is.EqualTo(1098f - 3 * 82f).Within(MmTol));
-            Assert.That(BoardLayout.LocalToMm(DeckMotion.ClosedLocal(3, count, false)).x, Is.EqualTo(1101f).Within(MmTol));
-            Assert.That(BoardLayout.LocalToMm(DeckMotion.OpenLocal(3, count, true)).x, Is.EqualTo(980f - 3 * 82f).Within(MmTol));
-            Assert.That(BoardLayout.LocalToMm(DeckMotion.ClosedLocal(3, count, true)).x, Is.EqualTo(983f).Within(MmTol));
+            Assert.That(BoardLayout.LocalToMm(DeckMotion.OpenLocal(3, count, false)).x, Is.EqualTo(731f - 3 * 82f).Within(MmTol));
+            Assert.That(BoardLayout.LocalToMm(DeckMotion.ClosedLocal(3, count, false)).x, Is.EqualTo(734f).Within(MmTol));
+            Assert.That(BoardLayout.LocalToMm(DeckMotion.OpenLocal(3, count, true)).x, Is.EqualTo(731f - 3 * 82f).Within(MmTol));
+            Assert.That(BoardLayout.LocalToMm(DeckMotion.ClosedLocal(3, count, true)).x, Is.EqualTo(734f).Within(MmTol));
         }
 
         [Test]
@@ -185,19 +181,23 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void ItemStack_OrderAndOffsets()
         {
-            // Kişi kartı 80 × 120 (merkezden alt kenar 60 mm), eşya 80 × 50 (yarı yükseklik 25 mm): her bant 14 mm görünür
-            float personBottom = 60f, itemHalf = 25f, previousBottom = personBottom;
+            // Ek 4 · E3 11.5 (K4-S3): kişi kartı 84 × 128, eşya cepte 72 × 26,5 mm çip; çipler kartın sağında, adım 32,5 mm (ilki kart merkezinin
+            // 49 mm üstünde); depodaki eşya kartı 80 × 50
+            Assert.AreEqual(new Vector2(84, 128), BoardLayout.PersonSizeMm, "kişi kartı");
+            Assert.AreEqual(new Vector2(80, 50), BoardLayout.ItemSizeMm, "eşya kartı (depo)");
+            Assert.AreEqual(new Vector2(72, 26.5f), BoardLayout.ItemChipSizeMm, "eşya çipi (cep)");
+            float personRight = 42f, chipHalf = 36f;
             for (int k = 0; k < 3; k++)
             {
                 var off = BoardLayout.ItemOffsetMm(k);
-                Assert.AreEqual(0f, off.x, "eşya kişinin altında ortalı, k = " + k);
-                Assert.That(off.y, Is.EqualTo(49f + 14f * k).Within(MmTol), "eşya merkezi, k = " + k);
-                Assert.That(off.y + itemHalf - previousBottom, Is.EqualTo(14f).Within(MmTol), "görünen şerit, k = " + k);
-                previousBottom = off.y + itemHalf;
+                Assert.That(off.x, Is.EqualTo(86f).Within(MmTol), "çip kartın sağında, k = " + k);
+                Assert.Greater(off.x - chipHalf, personRight, "çip kartla kesişmez, k = " + k);
+                Assert.That(off.y, Is.EqualTo(-49f + 32.5f * k).Within(MmTol), "çip merkezi, k = " + k);
+                if (k > 0) Assert.Greater(off.y - BoardLayout.ItemOffsetMm(k - 1).y, BoardLayout.ItemChipSizeMm.y, "satırlar kesişmez, k = " + k);
 
-                // Model yerelinde: her bant 14 mm aşağı
+                // Model yerelinde: her satır 32,5 mm aşağı
                 float dy = BoardLayout.MmToLocal(off, 0).y - BoardLayout.MmToLocal(Vector2.zero, 0).y;
-                Assert.That(dy, Is.EqualTo(-0.049f - 0.014f * k).Within(1e-5f), "yerel y, k = " + k);
+                Assert.That(dy, Is.EqualTo(0.049f - 0.0325f * k).Within(1e-5f), "yerel y, k = " + k);
 
                 // Kişinin arkasında, sıradaki daha arkada
                 float z = BoardLayout.CardZ(BoardLayout.ItemLevel(k));
@@ -214,10 +214,12 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void ZoneAt_CentreInsideAndOutside()
         {
-            foreach (var job in BoardLayout.Jobs.Where(j => j != BoardLayout.TrainJob))
+            foreach (var job in BoardLayout.Jobs)
                 ExpectRect(BoardLayout.Pocket(job), BoardCardKind.Person, BoardTarget.Pocket(job), "cep " + job);
-            // 2026-11-24: EĞİTİM cebi kaldırıldı; yeri bırakma hedefi değil
-            Assert.AreEqual(BoardTarget.None, BoardLayout.ZoneAt(BoardLayout.Pocket(BoardLayout.TrainJob).center, BoardCardKind.Person), "eski EĞİTİM alanı");
+            // Rev6 A3 · K4: eski EĞİTİM alanı artık İŞ EMRİ; kişi bırakma hedefi değil (E3 11a: MUTFAK'ın sağında, ceplerin dışında bir nokta).
+            // Gelişim yuvası eşya almaz.
+            Assert.AreEqual(BoardTarget.None, BoardLayout.ZoneAt(new Vector2(700, 380), BoardCardKind.Person), "eski EĞİTİM alanı");
+            Assert.AreEqual(BoardTarget.None, BoardLayout.ZoneAt(BoardLayout.Pocket(Corrigible.Core.PlanningBoardData.DevelopMove).center, BoardCardKind.Item), "gelişim yuvası eşya almaz");
             ExpectRect(BoardLayout.Bosta, BoardCardKind.Person, BoardTarget.Bosta(), "BOŞTA");
             ExpectRect(BoardLayout.Order, BoardCardKind.Material, BoardTarget.Order(), "İŞ EMRİ");
 
@@ -248,29 +250,29 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Tesis aşama 5: GÖZETİM kapalıyken (bayrak) cep yoktur, yeri BOŞTA'dır: bırakma alanı eski 770 mm'lik BOŞTA'yla aynı
-        /// (380–1150), çerçevesi de; kapalı cebin dikdörtgeni yok. Açıkken BOŞTA 380–1032, GÖZETİM 1042–1150, aradaki 10 mm hedefsiz.
+        /// Tesis aşama 5: GÖZETİM kapalıyken (bayrak) cep yoktur, yeri BOŞTA'dır: bırakma alanı BOŞTA'dan GÖZETİM'in sağ kenarına dek, çerçevesi
+        /// de; kapalı cebin dikdörtgeni yok. Ek 4 · E3 11.6: açıkken BOŞTA 586–826, GÖZETİM 844–1014, aradaki 18 mm hedefsiz.
         /// </summary>
         [Test]
         public void ZoneAt_WatchClosed_IsBosta_AsBefore()
         {
             var watch = BoardLayout.Pocket("watch");
-            Assert.AreEqual(new Rect(1042, 44, 108, 194), watch);
-            Assert.AreEqual(new Rect(380, 44, 652, 194), BoardLayout.Bosta);
-            Assert.AreEqual(new Rect(380, 44, 770, 194), BoardLayout.BostaZone(false), "kapalıyken eski BOŞTA");
+            Assert.AreEqual(new Rect(844, 98, 170, 167), watch);
+            Assert.AreEqual(new Rect(586, 98, 240, 167), BoardLayout.Bosta);
+            Assert.AreEqual(new Rect(586, 98, 428, 167), BoardLayout.BostaZone(false), "kapalıyken BOŞTA GÖZETİM'in yerini de alır");
             Assert.AreEqual(BoardLayout.Bosta, BoardLayout.BostaZone(true));
             foreach (var p in new[] { watch.center, new Vector2(watch.xMin + 1, watch.center.y), new Vector2(watch.xMax - 1, watch.center.y),
-                         new Vector2(1037, 128) })
+                         new Vector2(835, 180) })
             {
                 Assert.AreEqual(BoardTarget.Bosta(), BoardLayout.ZoneAt(p, BoardCardKind.Person, false), "kapalı: " + p);
                 Assert.AreEqual(BoardTarget.None, BoardLayout.ZoneAt(p, BoardCardKind.Item, false), "eşya: " + p);
             }
             Assert.AreEqual(BoardTarget.Pocket("watch"), BoardLayout.ZoneAt(watch.center, BoardCardKind.Person, true));
-            Assert.AreEqual(BoardTarget.None, BoardLayout.ZoneAt(new Vector2(1037, 128), BoardCardKind.Person, true), "açıkken aradaki boşluk");
+            Assert.AreEqual(BoardTarget.None, BoardLayout.ZoneAt(new Vector2(835, 180), BoardCardKind.Person, true), "açıkken aradaki boşluk");
             Assert.IsFalse(BoardLayout.PocketOpen("watch", false));
             Assert.IsTrue(BoardLayout.PocketOpen("watch", true));
-            foreach (var job in BoardLayout.Jobs.Where(j => j != "watch" && j != BoardLayout.TrainJob)) Assert.IsTrue(BoardLayout.PocketOpen(job, false), job);
-            Assert.IsFalse(BoardLayout.PocketOpen(BoardLayout.TrainJob, true), "EĞİTİM kaldırıldı");
+            foreach (var job in BoardLayout.Jobs.Where(j => j != "watch")) Assert.IsTrue(BoardLayout.PocketOpen(job, false), job);
+            Assert.IsFalse(BoardLayout.PocketOpen("train", true), "EĞİTİM kaldırıldı");
             Assert.IsFalse(BoardDragController.TargetRectMm(BoardTarget.Pocket("watch"), false, out _), "kapalı cebin çerçevesi yok");
             Assert.IsTrue(BoardDragController.TargetRectMm(BoardTarget.Bosta(), false, out var bosta));
             Assert.AreEqual(BoardLayout.BostaZone(false), bosta, "kapalıyken BOŞTA çerçevesi eski boyda");
@@ -312,29 +314,48 @@ namespace Corrigible.Desk.Tests
         public void RecipeOnOrder_KeepsTheWholeCardOnTheOrder()
         {
             var order = BoardLayout.Order;
-            var size = BoardLayout.RecipeSizeMm;
-            Assert.That(size.x, Is.EqualTo(112f).Within(MmTol));
-            Assert.That(size.y, Is.EqualTo(80f).Within(MmTol));
+            Assert.That(BoardLayout.RecipeSizeMm.x, Is.EqualTo(112f).Within(MmTol), "defter kopyası 112 × 80");
+            Assert.That(BoardLayout.RecipeSizeMm.y, Is.EqualTo(80f).Within(MmTol));
+            // Ek 4 · E3 11.8 (K4-S7): formdaki kart şerittir (284 × 49). 11b düzeltmesi: serbest alan formun TARİF satırı (k4b); şerit,
+            // eğikliğiyle (board.k4.order.strip.angleDeg) birlikte, yuvaları, çıktıyı, EKSİK'i ve TARİF yazısını örtmez
+            var size = BoardLayout.RecipeStripSizeMm;
+            Assert.That(size.x, Is.EqualTo(284f).Within(MmTol));
+            Assert.That(size.y, Is.EqualTo(49f).Within(MmTol));
             var r = BoardLayout.RecipeOnOrder;
-            Assert.That(r.xMin, Is.EqualTo(order.xMin + 56).Within(MmTol));
-            Assert.That(r.xMax, Is.EqualTo(order.xMax - 56).Within(MmTol));
-            Assert.That(r.yMin, Is.EqualTo(order.yMin + 40).Within(MmTol));
-            Assert.That(r.yMax, Is.EqualTo(order.yMax - 40).Within(MmTol));
             Assert.IsTrue(r.Contains(BoardLayout.Recipe), "TARİF kutusunun yeri serbest alanın içinde");
+            Assert.That(r.xMin, Is.EqualTo(BoardLayout.Recipe.x).Within(MmTol), "şerit tasarımın yerinden sola geçmez (TARİF yazısı açık)");
+            Assert.Greater(r.width, 100f, "satırda yatay serbestlik var (sabit yere yapışmaz)");
+            Assert.Greater(r.height, 0f, "satırda dikey pay var");
+            float a = Mathf.Abs(SiginakTheme.Active.Number("board.k4.order.strip.angleDeg")) * Mathf.Deg2Rad;
+            var ext = new Vector2(size.x / 2 * Mathf.Cos(a) + size.y / 2 * Mathf.Sin(a), size.x / 2 * Mathf.Sin(a) + size.y / 2 * Mathf.Cos(a));
+            Rect StripAt(Vector2 c) => new Rect(c - ext, ext * 2);
+            float ruleBottom = SiginakTheme.Active.Number("board.k4.order.ruleThick[1]") + SiginakTheme.Active.Number("board.k4.order.ruleThick[3]");
+            foreach (var c in new[] { new Vector2(r.xMin, r.yMin), new Vector2(r.xMin, r.yMax), new Vector2(r.xMax, r.yMin), new Vector2(r.xMax, r.yMax) })
+            {
+                var s = StripAt(c);
+                Assert.GreaterOrEqual(s.xMin, order.xMin - MmTol, "şerit formda: " + s);
+                Assert.LessOrEqual(s.xMax, order.xMax + MmTol, "şerit formda: " + s);
+                Assert.GreaterOrEqual(s.yMin, ruleBottom - MmTol, "şerit kalın çizginin altında: " + s);
+                for (int used = 1; used <= BoardLayout.OrderSlotCount; used++)
+                {
+                    for (int i = 0; i < used; i++) Assert.IsFalse(s.Overlaps(BoardLayout.OrderSlot(i, used)), "şerit " + used + " girdili düzende " + i + ". yuvayı örtmez: " + s);
+                    Assert.IsFalse(s.Overlaps(BoardLayout.OrderOutputFor(used)), "şerit çıktıyı örtmez: " + s);
+                }
+                Assert.LessOrEqual(s.xMax, BoardLayout.OrderMissing.xMin + MmTol, "şerit EKSİK damgasının solunda: " + s);
+            }
 
-            var inside = BoardLayout.Recipe + new Vector2(12.5f, -7.25f);
-            Assert.AreEqual(inside, BoardLayout.ClampRecipe(inside), "iç nokta olduğu gibi (serbest konum)");
+            var inside = BoardLayout.Recipe + new Vector2(42.5f, 4.25f);
+            Assert.IsTrue(r.Contains(inside));
+            Assert.AreEqual(inside, BoardLayout.ClampRecipe(inside), "satırdaki nokta olduğu gibi (serbest konum)");
             var corner = BoardLayout.ClampRecipe(new Vector2(order.xMax + 30, order.yMax + 30));
             Assert.That(corner.x, Is.EqualTo(r.xMax).Within(1e-4f));
             Assert.That(corner.y, Is.EqualTo(r.yMax).Within(1e-4f));
-            // Kırpılmış kartın dört köşesi iş emrinin içinde
-            foreach (var p in new[] { BoardLayout.ClampRecipe(new Vector2(-100, -100)), corner })
-            {
-                Assert.GreaterOrEqual(p.x - size.x / 2, order.xMin - MmTol);
-                Assert.LessOrEqual(p.x + size.x / 2, order.xMax + MmTol);
-                Assert.GreaterOrEqual(p.y - size.y / 2, order.yMin - MmTol);
-                Assert.LessOrEqual(p.y + size.y / 2, order.yMax + MmTol);
-            }
+            // Formun ortasına (yuvaların üstüne) bırakılan şerit TARİF satırına çıkar, x'i korunur
+            var mid = BoardLayout.OrderSlot(1, 3).center;
+            var up = BoardLayout.ClampRecipe(mid);
+            Assert.That(up.x, Is.EqualTo(Mathf.Clamp(mid.x, r.xMin, r.xMax)).Within(1e-4f), "x serbest");
+            Assert.That(up.y, Is.EqualTo(r.yMax).Within(1e-4f), "y TARİF satırında");
+            Assert.That(BoardLayout.ClampRecipe(new Vector2(-100, -100)), Is.EqualTo(new Vector2(r.xMin, r.yMin)));
             // Formdaki kart fişlerle aynı düzlemde, pano yüzünün önünde
             Assert.Less(BoardLayout.CardZ(BoardLayout.RecipeLevel), BoardLayout.FaceZ);
         }
@@ -345,13 +366,15 @@ namespace Corrigible.Desk.Tests
         public void DragController_PureRules()
         {
             var order = BoardDragController.KeyboardTargets;
-            Assert.AreEqual(10, order.Length, "Tab sırası (tesis aşama 5: gözetim eklendi; 2026-11-24: eğitim kalktı)");
+            Assert.AreEqual(12, order.Length, "Tab sırası (tesis aşama 5: gözetim eklendi; 2026-11-24: eğitim kalktı; Rev6 A3 · K4: iki gelişim yuvası)");
             string[] jobs = { "tek", "emp", "ana", "craft", "cook", "watch" };
             for (int i = 0; i < jobs.Length; i++) Assert.AreEqual(BoardTarget.Pocket(jobs[i]), order[i], "Tab " + i);
             Assert.AreEqual(BoardTarget.Bosta(), order[6]);
             Assert.AreEqual(BoardTarget.Order(), order[7]);
             Assert.AreEqual(BoardTarget.Store(), order[8]);
-            Assert.AreEqual(BoardTarget.Hurda(), order[9]);
+            Assert.AreEqual(BoardTarget.Pocket(Corrigible.Core.PlanningBoardData.DevelopMove), order[9], "depodan sonra HAREKET +1");
+            Assert.AreEqual(BoardTarget.Pocket(Corrigible.Core.PlanningBoardData.DevelopHp), order[10], "sonra CAN +1");
+            Assert.AreEqual(BoardTarget.Hurda(), order[11]);
             // Kapalı GÖZETİM Tab sırasında atlanır; öteki hedefler her zaman açık
             Assert.IsFalse(BoardDragController.TargetOpen(BoardTarget.Pocket("watch"), false));
             Assert.IsTrue(BoardDragController.TargetOpen(BoardTarget.Pocket("watch"), true));
@@ -375,8 +398,9 @@ namespace Corrigible.Desk.Tests
 
             Assert.IsTrue(BoardDragController.TargetRectMm(BoardTarget.Store(), out var store));
             Assert.AreEqual(BoardLayout.Depot, store, "DEPO çerçevesi = depo bandı");
-            Assert.IsTrue(BoardDragController.TargetRectMm(BoardTarget.Pocket("train"), out var train));
-            Assert.AreEqual(BoardLayout.Pocket("train"), train);
+            Assert.IsFalse(BoardDragController.TargetRectMm(BoardTarget.Pocket("train"), out _), "EĞİTİM cebinin çerçevesi yok");
+            Assert.IsTrue(BoardDragController.TargetRectMm(BoardTarget.Pocket(Corrigible.Core.PlanningBoardData.DevelopHp), out var develop));
+            Assert.AreEqual(BoardLayout.Pocket(Corrigible.Core.PlanningBoardData.DevelopHp), develop, "gelişim yuvasının çerçevesi kâğıt panel");
             Assert.IsFalse(BoardDragController.TargetRectMm(BoardTarget.Hurda(), out _), "hurda çerçevesi pano yüzünde değil (ön yüz 75 mm önde)");
         }
     }

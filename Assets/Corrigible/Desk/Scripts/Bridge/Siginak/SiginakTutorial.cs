@@ -220,6 +220,8 @@ namespace Corrigible.Desk.Bridge
         {
             if(pointer==null)return;
             var c=planningContext;
+            // Ek 4 · E2 6c (K42): masada yeni işaretçi, baskında E5'e dek bugünkü (not da SetRaid'le aynı kipte)
+            pointer.SetRaid(c.RaidLoaded);
             var spec=firstNote!=null?null:TutorialTargets.For(planningFlow.Current,c,c.RaidLoaded?raid?.State:null,c.RaidLoaded?raid?.SelectedUnit:null);
             if(spec==null||!TryScreen(spec,out var rect)){pointer.Hide();note.SetLeft(false);return;}
             pointer.Point(rect,spec.Label);
@@ -280,6 +282,9 @@ namespace Corrigible.Desk.Bridge
             if (flow.Finished) Finish();
             else Show();
         }
+
+        /// <summary>Rehber notu (testler ve kare zinciri).</summary>
+        public TutorialNoteView Note=>note;
 
         /// <summary>Esc: not açıkken notlar kapanır (eğitim biter); masada başka kâğıt açık değilse çağrılır.</summary>
         public bool HandleEscape()

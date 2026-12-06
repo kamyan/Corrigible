@@ -1,28 +1,51 @@
 using System;
+using TMPro;
 using UnityEngine;
 
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Arka duvarda YZ ALARMI panosunun altındaki İFŞA şeridi (KOS aşama 6; Docs/KABUL-OLAYLAR-VE-SONLAR-TASARIMI.md §7): odaya eklenen
-    /// tek kalıcı gösterge, alarm panosunun diliyle (aynı hücre ve lamba malzemeleri). Altı hücre ifşayı eşiğe kadar gösterir (sayaç
-    /// tavansızdır; hücreler eşikte kırpılır, gerçek değeri üzerine gelme satırı yazar); alarm ara bedelinin başladığı hücreden sonrası
-    /// kırmızı ışımalı. Sağdaki KONUM lambası eşikte yanar, "konum çözüldü" vardiyasında yanıp söner. Yeni dolan hücreler soldan sağa
-    /// <c>exposure.stepS</c> arayla yanar ve her biri <see cref="Stepped"/> çıkarır (runtime ses çalamaz; köprü çalar). Değeri
-    /// bağlayıcı (SiginakDesk) yazar; simülasyonu görmez.
+    /// Arka duvarda YZ ALARMI panosunun yanındaki İFŞA kutusu (KOS aşama 6; Docs/KABUL-OLAYLAR-VE-SONLAR-TASARIMI.md §7; Ek 4 · E2 2e,
+    /// K29–K32): odaya eklenen tek kalıcı gösterge. Altı hücre ifşayı eşiğe kadar gösterir (sayaç tavansızdır; hücreler eşikte kırpılır,
+    /// gerçek değeri üzerine gelme satırı yazar); alarm ara bedelinin başladığı hücreden sonrası kırmızı ışımalı. Her hücre iki parça (K30):
+    /// yuvarlak mercek (<see cref="cells"/>; malzemesi doluluğa göre) ve önünde kare amber kapak (<see cref="caps"/>): hücre sönükken kapak
+    /// görünür, yanınca kalkar. Kutunun tepesindeki KONUM lambası (kubbe, K32) eşikte yanar, "konum çözüldü" vardiyasında yanıp söner. Yeni
+    /// dolan hücreler soldan sağa <c>exposure.stepS</c> arayla yanar ve her biri <see cref="Stepped"/> çıkarır (runtime ses çalamaz; köprü
+    /// çalar). Değeri bağlayıcı (SiginakDesk) yazar; simülasyonu görmez. Sağ üstte sayı penceresi (<see cref="ShowCount"/>, "e/eşik"),
+    /// altta koyu yuva: iki kırmızı ışıklı satır (Rev6 Aşama 3 · S72), metinleri bağlayıcı yazar (<see cref="ShowWindow"/>).
+    /// <para>
+    /// Ek 4 · E3 3b (Ek4-S41, geliştirici Q14): yanık hücre kutunun kendi ışımalı merceği (<c>e3_ifsa_mercek</c>; YZ ALARMI'nın ortak
+    /// malzemesi değişmez). Alarm bölgesindeki (<c>highFrom</c>'dan sonraki) hücre boşken kapağının önünde kesik kırmızı kenar görünür
+    /// (<see cref="alarmRims"/>; PostWorld'de ışıksız, tasarım karelerinden bilerek sapar); hücre dolunca kalkar, eşikten öncekilerde hiç
+    /// yanmaz. Bayrak <see cref="alarmRimsEnabled"/> sahnede, değeri <c>exposure.cellLens.alarmRims.enabled</c>'dan (kapalıysa hiçbiri yanmaz).
+    /// Kenar hücrenin gerçek doluluğunu izler: dikkat flaşının sönük anında kapak görünse de dolu hücrenin kenarı yanmaz.
+    /// </para>
     /// </summary>
     public sealed class ExposurePanel : MonoBehaviour
     {
-        [Tooltip("Hücreler, soldan sağa (model altı hücre).")]
+        [Tooltip("Hücrelerin mercekleri, soldan sağa (altı hücre).")]
         [SerializeField] Renderer[] cells = Array.Empty<Renderer>();
         [SerializeField] Material cellEmpty, cellEmptyHigh, cellLow, cellHigh;
-        [Tooltip("KONUM lambası (eşikte yanar, son vardiyada yanıp söner).")]
+        [Tooltip("Ek 4 · E2 2e (K30): hücrelerin kare amber kapakları, cells ile aynı sırada. Hücre sönükken kapak görünür, yanınca kalkar.")]
+        [SerializeField] Renderer[] caps = Array.Empty<Renderer>();
+        [Tooltip("Ek 4 · E3 3b (Q14): hücre başına kesik kırmızı kenar (kapağın önünde, kenarını çevreler; PostWorld), cells ile aynı sırada. " +
+                 "Alarm bölgesindeki hücre boşken yanar.")]
+        [SerializeField] Renderer[] alarmRims = Array.Empty<Renderer>();
+        [Tooltip("Ek 4 · E3 3b: kesik kenarlar açık mı (exposure.cellLens.alarmRims.enabled; geliştirici kararı Q14: açık).")]
+        [SerializeField] bool alarmRimsEnabled = true;
+        [Tooltip("KONUM lambası: kutunun tepesindeki kubbe (eşikte yanar, son vardiyada yanıp söner).")]
         [SerializeField] Renderer beacon;
         [SerializeField] Material lampOn, lampOff;
         [Tooltip("Lambanın ışığı (yalnız uyarıda; şiddet exposure.glowIntensity).")]
         [SerializeField] Light glow;
         [Tooltip("Üzerine gelince açıklama (tıklanmaz); satırı bağlayıcı yazar.")]
         [SerializeField] DeskTarget target;
+        [Tooltip("Rev6 Aşama 3 · S72: koyu pencerenin kırmızı ışıklı iki satırı (üst durum, alt değer); metni bağlayıcı yazar.")]
+        [SerializeField] TMP_Text windowTop, windowBottom;
+        [Tooltip("Ek 4 · E2 2e (K29): sağ üstteki sayı penceresi (e/eşik); metni bağlayıcı yazar, renk sahnede.")]
+        [SerializeField] TMP_Text count;
+        [Tooltip("Ek 4 · E2 2B düzeltmesi: başlık plakasının yazısı (DeskLocText \"İFŞA\"). Harf aralığı dile göre (ApplyLanguage).")]
+        [SerializeField] TMP_Text title;
 
         int lit, shown, goal, highFrom = int.MaxValue, level, flashes;
         float nextStepAt = -1, flashAt = -1;
@@ -83,6 +106,74 @@ namespace Corrigible.Desk
             Light(level > 0);
         }
 
+        /// <summary>Pencere yazısının yedek rengi (<c>exposure.window.ink</c> ile aynı; token yoksa).</summary>
+        static readonly Color WindowInkFallback = new Color32(0xFF, 0x3A, 0x22, 0xFF);
+
+        /// <summary>
+        /// Pencerenin iki satırı (S72); boş satır gizlenmez, boş kalır. Renk <c>exposure.window.ink</c> (kırmızı ışıklı gösterge;
+        /// fontun ışıksız malzemesi, oda ışığından bağımsız).
+        /// </summary>
+        public void ShowWindow(string top, string bottom)
+        {
+            var ink = T != null && T.TryGet("exposure.window.ink", out Color c) ? c : WindowInkFallback;
+            WriteLine(windowTop, top, ink);
+            WriteLine(windowBottom, bottom, ink);
+        }
+
+        static void WriteLine(TMP_Text t, string s, Color ink)
+        {
+            if (t == null) return;
+            s = s ?? string.Empty;
+            if (t.text != s) t.text = s;
+            if (t.color != ink) t.color = ink;
+        }
+
+        public TMP_Text WindowTop => windowTop;
+        public TMP_Text WindowBottom => windowBottom;
+        public TMP_Text Count => count;
+        public TMP_Text Title => title;
+        /// <summary>Hücre kapağı (yoksa null).</summary>
+        public Renderer Cap(int i) => i >= 0 && i < caps.Length ? caps[i] : null;
+        /// <summary>Hücrenin kesik kenarı (Ek 4 · E3 3b; yoksa null).</summary>
+        public Renderer AlarmRim(int i) => i >= 0 && i < alarmRims.Length ? alarmRims[i] : null;
+        /// <summary>Kesik kenar sayısı.</summary>
+        public int AlarmRimCount => alarmRims.Length;
+        /// <summary>Kesik kenarlar açık mı (sahnedeki bayrak; testler kapatıp dener, sonra <see cref="Show"/> yeniden boyar).</summary>
+        public bool AlarmRimsEnabled { get => alarmRimsEnabled; set { alarmRimsEnabled = value; Paint(); } }
+
+        /// <summary>Sayı penceresinin metni (K29; "e/eşik"); null boştur. Renk sahnede (pencere mürekkebi kırmızı değil, krem).</summary>
+        public void ShowCount(string s)
+        {
+            if (count == null) return;
+            s = s ?? string.Empty;
+            if (count.text != s) count.text = s;
+        }
+
+        void OnEnable()
+        {
+            DeskLoc.Instance.Changed += ApplyLanguage;
+            ApplyLanguage();
+        }
+
+        void OnDisable() => DeskLoc.Instance.Changed -= ApplyLanguage;
+
+        void ApplyLanguage()
+        {
+            if (Application.isPlaying) ApplyLanguage(DeskLoc.Instance.Lang == DeskLang.En);
+        }
+
+        /// <summary>
+        /// Başlığın harf aralığını dile göre kurar (yazıyı DeskLocText çevirir): <c>layout3d.exposureBoard.inner.titlePlate.cs</c> (TR) ve
+        /// <c>.csEn</c> (EN). Tasarımda "EXPOSURE" plakaya iki yanda ≈ 5 px payla, "İFŞA"dan sık aralıkla basılı. Oyunda açılışta ve dil
+        /// değişince çalışır; testler editörde de çağırır (kayıtlı hâl Türkçedir).
+        /// </summary>
+        public void ApplyLanguage(bool english)
+        {
+            if (title == null) return;
+            float cs = Num(english ? "layout3d.exposureBoard.inner.titlePlate.csEn" : "layout3d.exposureBoard.inner.titlePlate.cs", title.characterSpacing);
+            if (!Mathf.Approximately(title.characterSpacing, cs)) title.characterSpacing = cs;
+        }
+
         /// <summary>Yeni dolan hücrelere dikkat: KONUM lambası ve dolu hücreler <paramref name="times"/> kez söner-yanar (0,15 / 0,15 s).</summary>
         public void Flash(int times = 3)
         {
@@ -94,10 +185,17 @@ namespace Corrigible.Desk
         {
             for (int i = 0; i < cells.Length; i++)
             {
-                if (cells[i] == null) continue;
                 bool high = i + 1 >= highFrom;
                 bool on = i < shown && !dark;
-                cells[i].sharedMaterial = on ? (high ? cellHigh : cellLow) : (i == cells.Length - 1 || high ? cellEmptyHigh : cellEmpty);
+                if (cells[i] != null)
+                    cells[i].sharedMaterial = on ? (high ? cellHigh : cellLow) : (i == cells.Length - 1 || high ? cellEmptyHigh : cellEmpty);
+                // Kapak sönük hücrenin önünde; yanınca kalkar (K30)
+                var cap = Cap(i);
+                if (cap != null && cap.enabled == on) cap.enabled = !on;
+                // Kesik kenar (Ek 4 · E3 3b, Q14): alarm bölgesinde ve gerçekten boşken (flaşın sönük anı sayılmaz)
+                var rim = AlarmRim(i);
+                bool rimOn = alarmRimsEnabled && high && i >= shown;
+                if (rim != null && rim.enabled != rimOn) rim.enabled = rimOn;
             }
         }
 

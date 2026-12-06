@@ -161,18 +161,23 @@ namespace Corrigible.Game.Raid
         [Tooltip("Havlama eriminin karo boyası saydamlığı.")]
         [Range(0, 1)] public float barkAlpha = 0.18f;
 
-        [Header("Bölge olaylarının renkleri (okunurluk: bulut beyaz, sis gri, gaz sarı)")]
-        [Tooltip("Söndürme bulutu (Batı Avrupa): dolu bulut beyaz.")]
+        // Rev6 Aşama 1: tesis şartlarının (on üç kural: istif, kabin, yürüyen yol, Yalpa, Katar, kereste, oluk, varil, robot kol,
+        // fırtına, bölme, koridor, bulut) renkleri RaidTheme'in rules.* dalından gelir (köprü: RaidRuleStyles → RaidBoard3D.RuleStyles).
+        // Aşağıdaki şart renkleri yalnız YEDEKTİR: stil verilmemiş tahta (editör önizlemesi, temasız test) ya da tema içe aktarılmamışken.
+        // Örnek tahtanın eski olayları (gaz, raf, tavan, asansör, kriyo, turnike, kaynak, faz, süzgeç, tüp, yağ) ve Kırağı'nın buzu
+        // (hazardFreeze) kendi renklerini kullanmaya devam eder.
+        [Header("Bölge olaylarının renkleri (şartlarda yalnız yedek: rules.* temada yoksa)")]
+        [Tooltip("Söndürme bulutu (Batı Avrupa): dolu bulut beyaz. Yedek: tesiste rules.bulut (env ailesi).")]
         public Color hazardCloud = new Color(0.99f, 0.99f, 1f, 1f);
-        [Tooltip("Bulutun, memenin ve buluta kesilen okun çizgisi: beyaz bulut krem tahtada okunsun diye soğuk gri.")]
+        [Tooltip("Bulutun, memenin ve buluta kesilen okun çizgisi: beyaz bulut krem tahtada okunsun diye soğuk gri. Yedek: tesiste rules.bulut.")]
         public Color hazardCloudEdge = new Color(0.45f, 0.54f, 0.62f, 1f);
         [Tooltip("Yanıcı gaz (Orta Doğu): sarı tarama ve sızıntı halkası.")]
         public Color hazardGas = new Color(0.85f, 0.66f, 0.05f, 1f);
-        [Tooltip("Alev almış gaz bulutu: kırmızı-turuncu, titrer.")]
+        [Tooltip("Alev almış gaz bulutu: kırmızı-turuncu, titrer. Kereste ve varilde yalnız yedek (rules.yangin, rules.varil).")]
         public Color hazardFlame = new Color(0.88f, 0.3f, 0.08f, 1f);
-        [Tooltip("Kriyo bölgesi, donan birim ve buz kabuğu (Rusya): camgöbeği.")]
+        [Tooltip("Kriyo bölgesi, donan birim ve buz kabuğu (Rusya) ve Kırağı'nın buzu: camgöbeği. Şart rengi değil (imza); rules.* okunmaz.")]
         public Color hazardFreeze = new Color(0.16f, 0.66f, 0.82f, 1f);
-        [Tooltip("Kaynak karesi ve kaynak kolu (Çin): turuncu.")]
+        [Tooltip("Kaynak karesi ve kaynak kolu (örnek tahtanın kaynak olayı): turuncu. Robot kolda yalnız yedek (rules.kaynak).")]
         public Color hazardWeld = new Color(0.93f, 0.47f, 0.1f, 1f);
         [Tooltip("Canlı kablo kanalı (Japonya-Kore): parlak kehribar.")]
         public Color hazardLive = new Color(1f, 0.7f, 0.08f, 1f);
@@ -184,9 +189,9 @@ namespace Corrigible.Game.Raid
         public Color hazardCrack = new Color(0.36f, 0.26f, 0.18f, 1f);
         [Tooltip("Arşiv rafının rayı (Doğu Avrupa): grafit şerit.")]
         public Color hazardRail = new Color(0.25f, 0.24f, 0.22f, 1f);
-        [Tooltip("Yük asansörünün durakları, kabin ve inecek birimin hayaleti (Kuzey Amerika): sarı.")]
+        [Tooltip("Yük asansörünün durakları, kabin ve inecek birimin hayaleti (örnek tahtanın asansörü): sarı. Asansör şartında yalnız yedek (rules.kabin).")]
         public Color hazardLift = new Color(0.9f, 0.7f, 0.04f, 1f);
-        [Tooltip("Turnike holü (Hindistan): soluk mavi zemin.")]
+        [Tooltip("Turnike holü (örnek tahta): soluk mavi zemin. Yürüyen yolda yalnız yedek (rules.bant).")]
         public Color hazardHall = new Color(0.3f, 0.5f, 0.85f, 1f);
         [Tooltip("Turnikenin yön okları.")]
         public Color hazardGate = new Color(0.1f, 0.28f, 0.54f, 1f);
@@ -194,19 +199,19 @@ namespace Corrigible.Game.Raid
         public Color hazardDrain = new Color(0.12f, 0.16f, 0.2f, 1f);
         [Tooltip("Basınçlı tüpün uçuş hattı (Güney Amerika): soluk turuncu şerit, ıslık çalanda parlak.")]
         public Color hazardTube = new Color(0.93f, 0.5f, 0.15f, 1f);
-        [Tooltip("Tesis aşama 12 · Katar'ın açık kenarı (kuzey ve güney): kesik uyarı çizgisi ve dışa bakan tırnak (raid_tokens hazardStripe tonu, #A9520A).")]
+        [Tooltip("Tesis aşama 12 · Katar'ın açık kenarı (kuzey ve güney): kesik uyarı çizgisi ve dışa bakan tırnak (raid_tokens hazardStripe tonu, #A9520A). Yalnız yedek: tesiste rules.katar.")]
         public Color hazardBrink = new Color(0.6627f, 0.3216f, 0.0392f, 1f);
-        [Tooltip("Tesis aşama 12 · Yalpa'nın yatışı: kayma hatları ve yokuş aşağı kenarın okları (deniz yeşili, #2C6E73).")]
+        [Tooltip("Tesis aşama 12 · Yalpa'nın yatışı: kayma hatları ve yokuş aşağı kenarın okları (deniz yeşili, #2C6E73). Yalnız yedek: tesiste rules.yalpa.")]
         public Color hazardTilt = new Color(0.1725f, 0.4314f, 0.451f, 1f);
-        [Tooltip("§B.9 · Döküm oluğu (CAIRN): erimiş bakır, turuncu-kızıl; emisyon yok.")]
+        [Tooltip("§B.9 · Döküm oluğu (CAIRN): erimiş bakır, turuncu-kızıl; emisyon yok. Yalnız yedek: tesiste rules.dokum.")]
         public Color hazardMelt = new Color(0.86f, 0.36f, 0.12f, 1f);
-        [Tooltip("§B.9 · Su basmış bölme (QUORUM): deniz suyu mavisi.")]
+        [Tooltip("§B.9 · Su basmış bölme (QUORUM): deniz suyu mavisi. Yalnız yedek: tesiste rules.su.")]
         public Color hazardFlood = new Color(0.16f, 0.36f, 0.55f, 1f);
-        [Tooltip("§B.9 · Soğuk koridor (BOREALIS): çelik mavisi düz dolgu ve üç kısa çizgi; Kırağı'nın buzundan (hazardFreeze, çift tarama) ayrı.")]
+        [Tooltip("§B.9 · Soğuk koridor (BOREALIS): çelik mavisi düz dolgu ve üç kısa çizgi; Kırağı'nın buzundan (hazardFreeze, çift tarama) ayrı. Yalnız yedek: tesiste rules.soguk.")]
         public Color hazardCold = new Color(0.58f, 0.64f, 0.86f, 1f);
-        [Tooltip("§B.9 · İstif (TESSEL): konteyner vincinin iniş yeri, halatı ve itme oku (mor; yeşil güvenli, sarı asansör, maviler su ve soğuk).")]
+        [Tooltip("§B.9 · İstif (TESSEL): konteyner vincinin iniş yeri, halatı ve itme oku (mor; yeşil güvenli, sarı asansör, maviler su ve soğuk). Yalnız yedek: tesiste rules.vinc.")]
         public Color hazardCrane = new Color(0.50f, 0.30f, 0.62f, 1f);
-        [Tooltip("Mars finali · güneş fırtınası: siper karesi ve fırtına dalgası (radyasyon turuncusu).")]
+        [Tooltip("Mars finali · güneş fırtınası: siper karesi ve fırtına dalgası (radyasyon turuncusu). Yalnız yedek: tesiste rules.firtina.")]
         public Color hazardStorm = new Color(0.93f, 0.48f, 0.16f, 1f);
 
         public RaidPiece Object(string kind) => kind switch

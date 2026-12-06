@@ -73,7 +73,11 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.WaitSeconds(.8f);
             Assert.AreEqual(region, slip.RegionId, "fiş hedef bölgenin");
             var data = LiberationMapBuilder.Slip(Sim, region);
-            Assert.AreEqual(building, data.Building, "bina satırı");
+            // Ek 4 · E3 4d (tasarım K23, cevap Q7): kartlı oyunda cephenin bina satırı sıradaki kanadı da yazar ("bina · kanat 01");
+            // FacilityConditionDeskTests.Slip_BuildingHover_ReadsTheRegionNote'un savıyla aynı kural
+            var next = Sim.NextLiberationSector(region);
+            bool front = Sim.Board != null && region == Sim.S.Liberation.CurrentRegion && !Sim.LiberationRegion(region).Completed && next != null;
+            Assert.AreEqual(front ? Loc.F("{0} · {1}", building, Loc.F("kanat {0:00}", next.Index + 1)) : building, data.Building, "bina satırı");
             Assert.AreEqual(ev, data.Fields.First(f => f.Label == Loc.T("OLAY")).Value, "OLAY satırı");
             int commands = Sim.Record.commands.Count;
             yield return BoardPlayKit.PressKey(Key.Enter);

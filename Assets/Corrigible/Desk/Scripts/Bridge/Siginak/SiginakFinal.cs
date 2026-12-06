@@ -6,13 +6,16 @@ namespace Corrigible.Desk.Bridge
 {
     /// <summary>
     /// Harekât sonu raporunun oda bağlantısı (Revizyon 2 · S8): rapor açılınca kamera harita pozuna geçer (0,6 s) ve kilitlenir,
-    /// damgada ses çalar (kazanınca uzun zil, kaybedince boğuk “tak”); rapor kapanınca (yeniden başla) kilit kalkar. İçeriği
-    /// <see cref="DeskPresenter"/> bağlar (<see cref="FinalReportBuilder"/>).
+    /// damgada ses çalar (kazanınca uzun zil, kaybedince boğuk “tak”); rapor kapanınca (yeniden başla) kilit kalkar. MENÜYE DÖN
+    /// (Rev6 S34) dolabın menüye dönüş yolunu kullanır (<see cref="SiginakCabinet.ReturnToMenu"/>: kayıt, karartma, menü sahnesi; kilit
+    /// açılmaz, sahne yükleniyor). İçeriği <see cref="DeskPresenter"/> bağlar (<see cref="FinalReportBuilder"/>).
     /// </summary>
     public sealed class SiginakFinal : MonoBehaviour
     {
         [SerializeField] FinalReportView report;
         [SerializeField] SiginakCameraRig rig;
+        [Tooltip("S34: son raporun MENÜYE DÖN'ü dolabın menüye dönüş yolunu kullanır (karartma, sahne).")]
+        [SerializeField] SiginakCabinet cabinet;
         [SerializeField, Min(0.01f)] float cameraSeconds = 0.6f;
 
         void OnEnable()
@@ -20,6 +23,7 @@ namespace Corrigible.Desk.Bridge
             report.Opened += Opened;
             report.Closed += Closed;
             report.Stamped += Stamped;
+            report.MenuClicked += Menu;
         }
 
         void OnDisable()
@@ -27,7 +31,10 @@ namespace Corrigible.Desk.Bridge
             report.Opened -= Opened;
             report.Closed -= Closed;
             report.Stamped -= Stamped;
+            report.MenuClicked -= Menu;
         }
+
+        void Menu() { if (cabinet != null) cabinet.ReturnToMenu(); }
 
         void Opened()
         {

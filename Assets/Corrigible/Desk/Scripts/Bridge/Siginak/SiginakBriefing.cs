@@ -80,6 +80,8 @@ namespace Corrigible.Desk.Bridge
         /// </summary>
         public void OpenOpening(bool entrance = false)
         {
+            GameLaunch.TakeStampedAt();   // yeni harekâtın emir belgeli açılışı damga anını kullanmaz (S6)
+            EntranceVeil.Release();       // menünün örtüsü ve hayaleti: emir belgeli açılışın kendi siyahı var
             opening.Stop();
             view.Hide();
             armed = keyboardFocus = false;
@@ -121,18 +123,23 @@ namespace Corrigible.Desk.Bridge
             tray.SetBriefing(true);
             rig.Locked = true;
             rig.Focus(SiginakPose.Desk, true);
+            // Rev6 M3: menüde kart saate basıldıysa masa lambası damgadan deskLampAtS sonra yanar; menünün örtüsü ve hayaleti
+            // (EntranceVeil, 8d tur 25) o ana dek açılışın siyahını örter
+            var stamped = GameLaunch.TakeStampedAt();
+            float deskAt = stamped.HasValue ? Mathf.Max(0.05f, SiginakTheme.Active.NumberOf("motion.entrance.m3.deskLampAtS", 1.8f) - (Time.unscaledTime - stamped.Value)) : 0;
+            EntranceVeil.ReleaseAt(Time.unscaledTime + deskAt);
             opening.Play((cue, _) =>
             {
                 if (cue == OpeningSequence.Cue.Lights && Sim != null)
                 {
                     var lib = Sim.S.Liberation;
                     telex.Post(surface.Shift, Loc.T("KAYITTAN DEVAM"),
-                        Loc.F("V.{0:000} · özgür {1}/{2}", Sim.S.Day + 1, lib.Regions.Count(r => r.Completed), lib.Regions.Count), TelexKind.Info);
+                        Loc.F("V.{0:000} · özgür {1}/{2}", Sim.S.Day + 1, lib.Regions.Count(r => r.Completed), lib.Regions.Count), TelexKind.Info, tag: TelexTag.Harekat);
                 }
                 if (cue != OpeningSequence.Cue.End) return;
                 state = State.Idle;
                 rig.Locked = false;
-            }, true);
+            }, true, deskAt);
         }
 
         /// <summary>Ayarlar dolabı açıkken belge gizlenir (dolabın önünü örtmesin).</summary>
@@ -230,7 +237,7 @@ namespace Corrigible.Desk.Bridge
             {
                 armed = true;
                 var (status, message) = BriefingBuilder.Warning(s);
-                telex.Post(surface.Shift, status, message, TelexKind.Alarm);
+                telex.Post(surface.Shift, status, message, TelexKind.Alarm, tag: TelexTag.Harekat);
                 view.Bind(Data());
                 view.SetFocus(0, keyboardFocus);
                 return;
@@ -258,7 +265,7 @@ namespace Corrigible.Desk.Bridge
             if (!game.ContinueSaved())
             {
                 state = State.Ready;
-                telex.Post(surface.Shift, Loc.T("YAPILAMADI"), Loc.T("Kayıt açılamadı."), TelexKind.Failed);
+                telex.Post(surface.Shift, Loc.T("YAPILAMADI"), Loc.T("Kayıt açılamadı."), TelexKind.Failed, tag: TelexTag.Harekat);
                 return;
             }
             // GameLoaded: teleks, EVRAK ve masa kayda döndü, hikâye kapandı. Belge tepsiye, son rapor kısa görünür, kayıttaki poz.

@@ -10,11 +10,11 @@ namespace Corrigible.Desk.Bridge
     /// Aşama 5 · [B] sona ekler: <see cref="Queue"/> (<c>board_queue</c>), <see cref="Reserve"/> (<c>board_reserve</c>, mutlak),
     /// <see cref="Cancel"/> (<c>board_cancel</c>), <see cref="Replace"/>.
     /// </summary>
-    public enum BoardDropAction { None, Assign, Train, Equip, Scrap, Stage, Queue, Reserve, Cancel, Replace }
+    public enum BoardDropAction { None, Assign, Develop, Equip, Scrap, Stage, Queue, Reserve, Cancel, Replace }
 
     /// <summary>
-    /// Çözülmüş bırakma: hangi komut, hangi bağımsız değişkenlerle. <see cref="Id"/>: kişi (Assign, Train), eşya (Equip, Scrap),
-    /// hammadde türü (Stage, Reserve) ya da tarif (Queue, Replace); <see cref="Job"/>: görev (Assign), eğitim konusu (Train) ya da
+    /// Çözülmüş bırakma: hangi komut, hangi bağımsız değişkenlerle. <see cref="Id"/>: kişi (Assign, Develop), eşya (Equip, Scrap),
+    /// hammadde türü (Stage, Reserve) ya da tarif (Queue, Replace); <see cref="Job"/>: görev (Assign), gelişim yolu (Develop: "har" ya da "can") ya da
     /// iptal edilecek iş emrinin kimliği (Cancel, Replace; <c>is-N</c>); <see cref="PersonId"/>: eşyanın gideceği kişi (Equip; null =
     /// depo); <see cref="Amount"/>: üretim alanındaki (Stage, <c>board_stage</c>) ya da iş emrine ayrılan (Reserve, <c>board_reserve</c>)
     /// mutlak miktar.
@@ -41,7 +41,7 @@ namespace Corrigible.Desk.Bridge
             switch (Action)
             {
                 case BoardDropAction.Assign: return s => s.AssignResident(id, job);
-                case BoardDropAction.Train: return s => s.TrainResident(id, job);
+                case BoardDropAction.Develop: return s => s.DevelopResident(id, job);
                 case BoardDropAction.Equip: return s => s.EquipResident(id, person);
                 case BoardDropAction.Scrap: return s => s.ScrapEquipment(id);
                 case BoardDropAction.Stage: return s => s.StageProductionMaterial(id, amount);
@@ -77,9 +77,9 @@ namespace Corrigible.Desk.Bridge
     /// </summary>
     public static class BoardDropRules
     {
-        /// <summary>Cep görevleri (BOŞTA dışında): tek emp ana craft cook train. GÖZETİM (watch) ayrı: <see cref="WatchOpen"/>.</summary>
-        // 2026-11-24: EĞİTİM cebi kaldırıldı ("train" emekli görev: eğitimdeki kişi, yalnız testlerde kurulabilir, Boşta'da görünür ve oraya iner)
-        static readonly string[] PocketJobs = { "tek", "emp", "ana", "craft", "cook" };
+        /// <summary>Cep görevleri (BOŞTA dışında): tek emp ana craft cook ve iki gelişim yuvası (kayıt 24). GÖZETİM (watch) ayrı:
+        /// <see cref="WatchOpen"/>.</summary>
+        static readonly string[] PocketJobs = { "tek", "emp", "ana", "craft", "cook", PlanningBoardData.DevelopMove, PlanningBoardData.DevelopHp };
 
         /// <summary>
         /// GÖZETİM cebi açık mı (tesis aşama 5, dinleme nöbeti): tesis tek baskın kipi olduğundan simülasyon varken hep açık.
@@ -143,7 +143,7 @@ namespace Corrigible.Desk.Bridge
             switch (plan.Action)
             {
                 case BoardDropAction.Assign: return sim.AssignResidentCheck(plan.Id, plan.Job);
-                case BoardDropAction.Train: return TrainCheck(sim, plan.Id, plan.Job);
+                case BoardDropAction.Develop: return sim.DevelopResidentCheck(plan.Id, plan.Job);
                 case BoardDropAction.Equip: return EquipCheck(sim, plan.Id, plan.PersonId);
                 case BoardDropAction.Scrap: return sim.ScrapEquipmentCheck(plan.Id);
                 case BoardDropAction.Stage: return StageCheck(sim, plan.Id, plan.Amount);
@@ -169,15 +169,6 @@ namespace Corrigible.Desk.Bridge
                 case BoardCardKind.Recipe: return RecipePlan(board, id, t, sim);
                 default: return BoardDropPlan.None;
             }
-        }
-
-        /// <summary>EĞİTİM cebinin halkalı konusu: eğitimdeki kişinin konusu, yoksa sunumda seçilen konu, yoksa "tek".</summary>
-        public static string TrainingSubject(Simulation sim, BoardUiState ui)
-        {
-            var trainee = sim?.Board?.People.FirstOrDefault(p => p.Alive && p.Job == "train");
-            if (trainee != null && IsSubject(trainee.TrainingSubject)) return trainee.TrainingSubject;
-            string topic = ui?.TrainingTopic;
-            return IsSubject(topic) ? topic : "tek";
         }
 
 
@@ -283,9 +274,8 @@ namespace Corrigible.Desk.Bridge
         static BoardDropPlan ToPocket(ResidentState person, string job, int row, Simulation sim, BoardUiState ui)
         {
             if (!IsPocketJob(job, WatchOpen(sim)) || person.Job == job) return BoardDropPlan.None;
-            if (job != "train") return new BoardDropPlan(BoardDropAction.Assign, person.Id, job);
-            string subject = row >= 0 && row < Subjects.Length ? Subjects[row] : TrainingSubject(sim, ui);
-            return new BoardDropPlan(BoardDropAction.Train, person.Id, subject);
+            if (PlanningBoardData.IsDevelop(job)) return new BoardDropPlan(BoardDropAction.Develop, person.Id, job == PlanningBoardData.DevelopMove ? "har" : "can");
+            return new BoardDropPlan(BoardDropAction.Assign, person.Id, job);
         }
 
         static BoardDropPlan ItemPlan(PlanningBoardState board, string id, BoardTarget t, bool watchOpen)
@@ -377,24 +367,9 @@ namespace Corrigible.Desk.Bridge
             if (person.Down > 0 || person.Hp <= 0) return Loc.T("Yatan yaralı önce dinlenmeli.");
             if (person.Isolated) return Loc.T("Tecritteki sakin görev alamaz.");
             if (sim.S.Day < (sim.Admission?.File(person.Id)?.IdleUntil ?? -1)) return Loc.T("Bu sakin bu vardiya görev alamaz.");
-            // Olay kısıtı: yalnız Eğitim ve Boşta açık (kısıtı yalnız olay kararı kurar)
-            if (person.Restricted && job != "train") return Loc.T("Kısıtlı sakin bu göreve erişemez.");
+            // Olay kısıtı: yalnız Boşta açık (kısıtı yalnız olay kararı kurar)
+            if (person.Restricted) return Loc.T("Kısıtlı sakin bu göreve erişemez.");
             return null;
-        }
-
-        /// <summary><c>TrainResident</c>'ın denetimleri (Core'da ayrı bir denetim yöntemi yok).</summary>
-        static string TrainCheck(Simulation sim, string personId, string subject)
-        {
-            string why = CommonCheck(sim);
-            if (why != null) return why;
-            var person = sim.Board.Person(personId);
-            why = JobCheck(sim, person, "train");
-            if (why != null) return why;
-            if (!IsSubject(subject)) return Loc.T("Böyle bir eğitim alanı yok.");
-            if (person.Skill(subject) >= sim.B.boardExpertAt) return Loc.T("Kişi bu alanda zaten uzman.");
-            if (person.Job == "train" && person.TrainingSubject == subject) return Loc.T("Bu eğitim zaten seçili.");
-            var other = sim.Board.People.FirstOrDefault(p => p.Alive && p.Id != personId && p.Job == "train");
-            return other == null ? null : JobCheck(sim, other, person.Job);
         }
 
         /// <summary><c>EquipResident</c>'ın denetimleri.</summary>

@@ -7,21 +7,32 @@ namespace Corrigible.Desk
 {
     public enum TelexKind { Info, Done, Failed, Alarm }
 
-    /// <summary>Teleks satırı: kod “VVV/NN” (vardiya / o vardiyanın satır sayacı), durum, ileti. Metinler gösterime hazır.</summary>
+    /// <summary>
+    /// Satırın türü (Rev6 S27): alt teleks şeridinde kodun yanında kendi renginde yazılan etiket (tokens › colors.telexKind.*).
+    /// Kâğıda basılmaz. None: etiketsiz (hat açılışı, dil).
+    /// </summary>
+    public enum TelexTag { None, Devir, Belge, Karar, Kapi, Olay, Rapor, Harekat }
+
+    /// <summary>
+    /// Teleks satırı: kod “VVV/NN” (vardiya / o vardiyanın satır sayacı), durum, ileti; tür etiketi ve YZ/tehdit bayrağı (Rev6 S27:
+    /// kırmızı yalnız YZ ve tehdit). Metinler gösterime hazır.
+    /// </summary>
     [Serializable]
     public struct TelexLine
     {
         public string code, status, message;
         public TelexKind kind;
+        public TelexTag tag;
+        public bool ai;
     }
 
     /// <summary>
     /// Bütün geri bildirimin tek kapısı (PROMPT §4 TelexFeed): “Emir uygulandı” / “Yapılamadı” ve dizilerin satırları
-    /// buradan geçer. Satır masadaki teleks kâğıdına basılır; teleks kadraj dışındaysa aynı satır ekranın altından kâğıt
-    /// şerit olarak kayar. Son 30 satır tutulur (yan kayıt dosyasına yazılır). Teleks kâğıdı ve devir fişi aynı silindirden çıkar
+    /// buradan geçer. Satır masadaki teleks kâğıdına basılır ve ekranın altındaki kalıcı teleks şeridine (Rev6 Aşama 3; bütün
+    /// pozlarda son satır) yazılır. Son 30 satır tutulur (yan kayıt dosyasına yazılır). Teleks kâğıdı ve devir fişi aynı silindirden çıkar
     /// (tek kâğıt akışı, <see cref="Teleprinter"/>): yeni satırda o anki kâğıt düşer, yenisi alttan yazılarak çıkar; devirde önce
     /// teleks satırı biter (<see cref="Typing"/>), sonra teleks kâğıdı düşer ve fiş aynı yerden basılır. Fiş silindirdeyken
-    /// (<see cref="PlatenBusy"/>) satırlar kâğıda basılmaz, okunur sayılmadıkları için şeritte görünür.
+    /// (<see cref="PlatenBusy"/>) satırlar kâğıda basılmaz; şeride her satır gibi düşer (Rev6 Aşama 3: alt şerit bütün satırları gösterir).
     /// </summary>
     public sealed class TelexFeed : MonoBehaviour
     {
@@ -43,23 +54,21 @@ namespace Corrigible.Desk
         /// K7 açılışı “001/00 KYGA-07 HAT AÇIK”). <paramref name="typeSeconds"/> &gt; 0: satırın tamamı o sürede basılır
         /// (Revizyon 3 · R19b2 “VARDİYA DEVREDİLDİ” 1,2 s); değilse harf başına <c>motion.telexCharS</c>.
         /// </summary>
-        public TelexLine Post(int shiftNumber, string status, string message, TelexKind kind, bool header = false, float typeSeconds = -1)
+        public TelexLine Post(int shiftNumber, string status, string message, TelexKind kind, bool header = false, float typeSeconds = -1,
+            TelexTag tag = TelexTag.None, bool ai = false)
         {
             if (shiftNumber != shift || header) { shift = shiftNumber; counter = 0; }
             if (!header) counter++;
             var line = new TelexLine
             {
                 code = shiftNumber.ToString("000", CultureInfo.InvariantCulture) + "/" + counter.ToString("00", CultureInfo.InvariantCulture),
-                status = status, message = message ?? "", kind = kind,
+                status = status, message = message ?? "", kind = kind, tag = tag, ai = ai,
             };
             lines.Add(line);
             if (lines.Count > keep) lines.RemoveRange(0, lines.Count - keep);
             if (printer != null) printer.Show(lines, true, typeSeconds);
-            // Okunurluk basımdan sonra (yeni satırın durum puntosuyla), kâğıdın dinlenme pozunda ölçülür (yeni kâğıt silindirin içinden
-            // başlar; fiş silindirdeyse okunmaz)
-            bool readable = PrinterReadable;
-            // Kâğıt okunur boyda değilse (ya da uyarı satırıysa, ör. KAYIT VAR) satır şeritte de görünür
-            if (strip != null && (!readable || kind == TelexKind.Alarm)) strip.Enqueue(line);
+            // Rev6: her satır kalıcı şeride de yazılır (kâğıt okunur boyda olsa da)
+            if (strip != null) strip.Show(line);
             Posted?.Invoke(line);
             return line;
         }
@@ -71,7 +80,11 @@ namespace Corrigible.Desk
             if (saved != null) lines.AddRange(saved);
             if (lines.Count > keep) lines.RemoveRange(0, lines.Count - keep);
             shift = -1; counter = 0;
-            if (strip != null) strip.Clear();
+            if (strip != null)
+            {
+                if (lines.Count > 0) strip.Restore(lines[lines.Count - 1]);
+                else strip.Clear();
+            }
             if (lines.Count > 0)
             {
                 var parts = lines[lines.Count - 1].code.Split('/');

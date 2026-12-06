@@ -45,11 +45,18 @@ namespace Corrigible.Desk
         public Image Background => background;
         /// <summary>Levhanın boyutu (mm, temadan).</summary>
         public static Vector2 SizeMm => new Vector2(BoardViewUtil.Num("board.newTag.sizeMm[0]", 32f), BoardViewUtil.Num("board.newTag.sizeMm[1]", 13f));
-        /// <summary>Levhanın merkezinin kart merkezine göre yereli (metre; kartın yüzü −z).</summary>
+        /// <summary>
+        /// Levhanın merkezinin kart merkezine göre yereli (metre; kartın yüzü −z). Ek 4 · E3 11.9 (K4-S12): kit kartının (122 × 70) içinde sağ
+        /// altta, mavi (token <c>board.newTag.cardOffsetMm</c>: merkez kart merkezinden [sağa, aşağı] mm); token yoksa eski kural (kartın üst
+        /// kenarına biner).
+        /// </summary>
         public Vector3 OffsetLocal
         {
             get
             {
+                float ox = BoardViewUtil.Num("board.newTag.cardOffsetMm[0]", float.NaN);
+                if (!float.IsNaN(ox))
+                    return new Vector3(ox, -BoardViewUtil.Num("board.newTag.cardOffsetMm[1]", 21.2f), -frontMm) / 1000f;
                 var size = SizeMm;
                 float cardH = BoardViewUtil.Num("cards.sizesMm.item[1]", 50f);
                 return new Vector3(offsetMm.x + size.x / 2f, cardH / 2f + size.y / 2f - offsetMm.y, -frontMm) / 1000f;
@@ -97,7 +104,7 @@ namespace Corrigible.Desk
                 var half = new Vector2(0.5f, 0.5f);
                 if (rt.pivot != half) rt.pivot = half;
             }
-            backBase = BoardViewUtil.Col("board.newTag.color", new Color32(0xB4, 0x29, 0x1C, 0xFF));
+            backBase = BoardViewUtil.Col("board.newTag.color", new Color32(0x1A, 0x47, 0x89, 0xFF));
             wordBase = BoardViewUtil.Col("board.newTag.ink", new Color32(0xF7, 0xEF, 0xD8, 0xFF));
             if (word != null)
             {

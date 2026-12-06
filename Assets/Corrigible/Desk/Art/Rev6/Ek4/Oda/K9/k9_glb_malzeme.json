@@ -1,0 +1,3093 @@
+{
+ "_note": "Tools/ek4/menu_glb.py --k9 üretir; elle düzenleme. Rev6Ek4MenuGlb (K9 kümesi) bu dosyadan doku ayarını, e4k9_* malzemelerini ve Prefabs/Rev6Ek4/Oda varyantlarını kurar. Menü dokuları (Menu/Textures/e4t_*) salt okunur başvurudur.",
+ "source": "Docs/UI_Rev6/uygulama_ek4/SonSalter_Rev6_Ek4/glb/oda",
+ "usedGlbs": [
+  "k9_dolap_govde",
+  "k9_dolap_kapak",
+  "k9_duvar_ve_boru"
+ ],
+ "glbs": {
+  "k9_dolap_govde": {
+   "materials": [
+    {
+     "materialIndex": 0,
+     "k9CatalogId": "MAT08",
+     "nodes": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "baseHex": "#9FA4A2",
+     "alpha": 1.0,
+     "meshes": 5,
+     "tris": 1500,
+     "unity": "e4k9_MAT15_gri_boya_A",
+     "menuMatch": "ayarlar_dolabi_govde#m0",
+     "catalogId": "MAT15",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 1,
+     "k9CatalogId": "MAT09",
+     "nodes": [
+      5
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT03_dolap_ic_arka",
+     "menuMatch": "ayarlar_dolabi_govde#m1",
+     "catalogId": "MAT03",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "ms": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_ic_arka_ms.png",
+      "normal": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_ic_arka_normal.png",
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_ic_arka_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 2,
+     "k9CatalogId": "MAT10",
+     "nodes": [
+      6,
+      7,
+      8,
+      9
+     ],
+     "baseHex": "#0F0F0F",
+     "alpha": 1.0,
+     "meshes": 4,
+     "tris": 48,
+     "unity": "e4k9_MAT30_kaucuk",
+     "menuMatch": "ayarlar_dolabi_govde#m2",
+     "catalogId": "MAT30",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 3,
+     "k9CatalogId": "MAT11",
+     "nodes": [
+      10
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 300,
+     "unity": "e4k9_MAT32_dolap_montaj_plakasi",
+     "menuMatch": "ayarlar_dolabi_govde#m3",
+     "catalogId": "MAT32",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_montaj_plakasi_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 4,
+     "k9CatalogId": "MAT06",
+     "nodes": [
+      11,
+      13,
+      15,
+      17,
+      30,
+      31,
+      49,
+      50,
+      68,
+      69,
+      87,
+      88
+     ],
+     "baseHex": "#C9C8C2",
+     "alpha": 1.0,
+     "meshes": 12,
+     "tris": 712,
+     "unity": "e4k9_MAT12_nikel",
+     "menuMatch": "ayarlar_dolabi_govde#m4",
+     "catalogId": "MAT12",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 5,
+     "k9CatalogId": "MAT07",
+     "nodes": [
+      12,
+      14,
+      16,
+      18,
+      22,
+      27,
+      32,
+      33,
+      37,
+      41,
+      46,
+      51,
+      52,
+      56,
+      60,
+      65,
+      70,
+      71,
+      75,
+      79,
+      84,
+      89,
+      90,
+      94,
+      99,
+      100,
+      101,
+      106,
+      107,
+      108,
+      111,
+      113,
+      118,
+      120,
+      122
+     ],
+     "baseHex": "#141414",
+     "alpha": 1.0,
+     "meshes": 35,
+     "tris": 7216,
+     "unity": "e4k9_MAT07_siyah",
+     "menuMatch": "ayarlar_dolabi_govde#m5",
+     "catalogId": "MAT07",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 6,
+     "k9CatalogId": "MAT12",
+     "nodes": [
+      19
+     ],
+     "baseHex": "#9A9D9B",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 300,
+     "unity": "e4k9_MAT33_duz_9A9D9B",
+     "menuMatch": "ayarlar_dolabi_govde#m6",
+     "catalogId": "MAT33",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 7,
+     "k9CatalogId": "MAT13",
+     "nodes": [
+      20
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT08_dolap_kanal_yuvasi",
+     "menuMatch": "ayarlar_dolabi_govde#m7",
+     "catalogId": "MAT08",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kanal_yuvasi_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 8,
+     "k9CatalogId": "MAT14",
+     "nodes": [
+      21
+     ],
+     "baseHex": "#2A2A2A",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 300,
+     "unity": "e4k9_MAT34_kabin_lambasi",
+     "menuMatch": "ayarlar_dolabi_govde#m8",
+     "catalogId": "MAT34",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 9,
+     "k9CatalogId": "MAT15",
+     "nodes": [
+      23
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT19_dolap_olcer_dB_ibresiz",
+     "menuMatch": "ayarlar_dolabi_govde#m9",
+     "catalogId": "MAT19",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_olcer_dB_ibresiz_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 10,
+     "k9CatalogId": "MAT16",
+     "nodes": [
+      24
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 0.07,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT20_cam_007",
+     "menuMatch": "ayarlar_dolabi_govde#m10",
+     "catalogId": "MAT20",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Transparent"
+    },
+    {
+     "materialIndex": 11,
+     "k9CatalogId": "MAT17",
+     "nodes": [
+      25,
+      44,
+      63,
+      82,
+      103,
+      112,
+      117
+     ],
+     "baseHex": "#D2D5D6",
+     "alpha": 1.0,
+     "meshes": 7,
+     "tris": 640,
+     "unity": "e4k9_MAT06_krom",
+     "menuMatch": "ayarlar_dolabi_govde#m11",
+     "catalogId": "MAT06",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 12,
+     "k9CatalogId": "MAT18",
+     "nodes": [
+      26,
+      45,
+      64,
+      83,
+      104
+     ],
+     "baseHex": "#1F6A2E",
+     "alpha": 1.0,
+     "meshes": 5,
+     "tris": 2760,
+     "unity": "e4k9_MAT16_lamba_yesil",
+     "menuMatch": "ayarlar_dolabi_govde#m12",
+     "catalogId": "MAT16",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 13,
+     "k9CatalogId": "MAT19",
+     "nodes": [
+      28
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT22_dolap_surgu_levhasi",
+     "menuMatch": "ayarlar_dolabi_govde#m13",
+     "catalogId": "MAT22",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_surgu_levhasi_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 14,
+     "k9CatalogId": "MAT20",
+     "nodes": [
+      29
+     ],
+     "baseHex": "#050505",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 12,
+     "unity": "e4k9_MAT10_duz_050505",
+     "menuMatch": "ayarlar_dolabi_govde#m14",
+     "catalogId": "MAT10",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 15,
+     "k9CatalogId": "MAT21",
+     "nodes": [
+      34
+     ],
+     "baseHex": "#2C2C2C",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 12,
+     "unity": "e4k9_MAT35_duz_2C2C2C",
+     "menuMatch": "ayarlar_dolabi_govde#m15",
+     "catalogId": "MAT35",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 16,
+     "k9CatalogId": "MAT21",
+     "nodes": [
+      35
+     ],
+     "baseHex": "#2C2C2C",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 12,
+     "unity": "e4k9_MAT35_duz_2C2C2C",
+     "menuMatch": "ayarlar_dolabi_govde#m16",
+     "catalogId": "MAT35",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 17,
+     "k9CatalogId": "MAT22",
+     "nodes": [
+      36,
+      55,
+      74,
+      93,
+      102,
+      109
+     ],
+     "baseHex": "#E8E6DF",
+     "alpha": 1.0,
+     "meshes": 6,
+     "tris": 72,
+     "unity": "e4k9_MAT21_beyaz",
+     "menuMatch": "ayarlar_dolabi_govde#m17",
+     "catalogId": "MAT21",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 18,
+     "k9CatalogId": "MAT19",
+     "nodes": [
+      38
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT22_dolap_kanal_etiketi",
+     "menuMatch": "ayarlar_dolabi_govde#m18",
+     "catalogId": "MAT22",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kanal_etiketi_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 19,
+     "k9CatalogId": "MAT23",
+     "nodes": [
+      39,
+      78
+     ],
+     "baseHex": "#151515",
+     "alpha": 1.0,
+     "meshes": 2,
+     "tris": 1536,
+     "unity": "e4k9_MAT36_duz_151515",
+     "menuMatch": "ayarlar_dolabi_govde#m19",
+     "catalogId": "MAT36",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 20,
+     "k9CatalogId": "MAT24",
+     "nodes": [
+      40,
+      77
+     ],
+     "baseHex": "#2B4F8F",
+     "alpha": 1.0,
+     "meshes": 2,
+     "tris": 1536,
+     "unity": "e4k9_MAT37_duz_2B4F8F",
+     "menuMatch": "ayarlar_dolabi_govde#m20",
+     "catalogId": "MAT37",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 21,
+     "k9CatalogId": "MAT15",
+     "nodes": [
+      42
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT19_dolap_olcer_dB_ibresiz",
+     "menuMatch": "ayarlar_dolabi_govde#m21",
+     "catalogId": "MAT19",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_olcer_dB_ibresiz_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 22,
+     "k9CatalogId": "MAT16",
+     "nodes": [
+      43
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 0.07,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT20_cam_007",
+     "menuMatch": "ayarlar_dolabi_govde#m22",
+     "catalogId": "MAT20",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Transparent"
+    },
+    {
+     "materialIndex": 23,
+     "k9CatalogId": "MAT19",
+     "nodes": [
+      47
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT22_dolap_surgu_levhasi",
+     "menuMatch": "ayarlar_dolabi_govde#m23",
+     "catalogId": "MAT22",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_surgu_levhasi_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 24,
+     "k9CatalogId": "MAT20",
+     "nodes": [
+      48
+     ],
+     "baseHex": "#050505",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 12,
+     "unity": "e4k9_MAT10_duz_050505",
+     "menuMatch": "ayarlar_dolabi_govde#m24",
+     "catalogId": "MAT10",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 25,
+     "k9CatalogId": "MAT21",
+     "nodes": [
+      53
+     ],
+     "baseHex": "#2C2C2C",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 12,
+     "unity": "e4k9_MAT35_duz_2C2C2C",
+     "menuMatch": "ayarlar_dolabi_govde#m25",
+     "catalogId": "MAT35",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 26,
+     "k9CatalogId": "MAT21",
+     "nodes": [
+      54
+     ],
+     "baseHex": "#2C2C2C",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 12,
+     "unity": "e4k9_MAT35_duz_2C2C2C",
+     "menuMatch": "ayarlar_dolabi_govde#m26",
+     "catalogId": "MAT35",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 27,
+     "k9CatalogId": "MAT19",
+     "nodes": [
+      57
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT22_dolap_kanal_etiketi",
+     "menuMatch": "ayarlar_dolabi_govde#m27",
+     "catalogId": "MAT22",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kanal_etiketi_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 28,
+     "k9CatalogId": "MAT25",
+     "nodes": [
+      58,
+      97
+     ],
+     "baseHex": "#5A3A22",
+     "alpha": 1.0,
+     "meshes": 2,
+     "tris": 1536,
+     "unity": "e4k9_MAT38_duz_5A3A22",
+     "menuMatch": "ayarlar_dolabi_govde#m28",
+     "catalogId": "MAT38",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 29,
+     "k9CatalogId": "MAT26",
+     "nodes": [
+      59,
+      96
+     ],
+     "baseHex": "#8A8C86",
+     "alpha": 1.0,
+     "meshes": 2,
+     "tris": 1536,
+     "unity": "e4k9_MAT39_duz_8A8C86",
+     "menuMatch": "ayarlar_dolabi_govde#m29",
+     "catalogId": "MAT39",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 30,
+     "k9CatalogId": "MAT15",
+     "nodes": [
+      61
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT19_dolap_olcer_dB_ibresiz",
+     "menuMatch": "ayarlar_dolabi_govde#m30",
+     "catalogId": "MAT19",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_olcer_dB_ibresiz_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 31,
+     "k9CatalogId": "MAT16",
+     "nodes": [
+      62
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 0.07,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT20_cam_007",
+     "menuMatch": "ayarlar_dolabi_govde#m31",
+     "catalogId": "MAT20",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Transparent"
+    },
+    {
+     "materialIndex": 32,
+     "k9CatalogId": "MAT19",
+     "nodes": [
+      66
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT22_dolap_surgu_levhasi",
+     "menuMatch": "ayarlar_dolabi_govde#m32",
+     "catalogId": "MAT22",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_surgu_levhasi_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 33,
+     "k9CatalogId": "MAT20",
+     "nodes": [
+      67
+     ],
+     "baseHex": "#050505",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 12,
+     "unity": "e4k9_MAT10_duz_050505",
+     "menuMatch": "ayarlar_dolabi_govde#m33",
+     "catalogId": "MAT10",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 34,
+     "k9CatalogId": "MAT21",
+     "nodes": [
+      72
+     ],
+     "baseHex": "#2C2C2C",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 12,
+     "unity": "e4k9_MAT35_duz_2C2C2C",
+     "menuMatch": "ayarlar_dolabi_govde#m34",
+     "catalogId": "MAT35",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 35,
+     "k9CatalogId": "MAT21",
+     "nodes": [
+      73
+     ],
+     "baseHex": "#2C2C2C",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 12,
+     "unity": "e4k9_MAT35_duz_2C2C2C",
+     "menuMatch": "ayarlar_dolabi_govde#m35",
+     "catalogId": "MAT35",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 36,
+     "k9CatalogId": "MAT19",
+     "nodes": [
+      76
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT22_dolap_kanal_etiketi",
+     "menuMatch": "ayarlar_dolabi_govde#m36",
+     "catalogId": "MAT22",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kanal_etiketi_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 37,
+     "k9CatalogId": "MAT15",
+     "nodes": [
+      80
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT19_dolap_olcer_dB_ibresiz",
+     "menuMatch": "ayarlar_dolabi_govde#m37",
+     "catalogId": "MAT19",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_olcer_dB_ibresiz_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 38,
+     "k9CatalogId": "MAT16",
+     "nodes": [
+      81
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 0.07,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT20_cam_007",
+     "menuMatch": "ayarlar_dolabi_govde#m38",
+     "catalogId": "MAT20",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Transparent"
+    },
+    {
+     "materialIndex": 39,
+     "k9CatalogId": "MAT19",
+     "nodes": [
+      85
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT22_dolap_surgu_levhasi",
+     "menuMatch": "ayarlar_dolabi_govde#m39",
+     "catalogId": "MAT22",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_surgu_levhasi_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 40,
+     "k9CatalogId": "MAT20",
+     "nodes": [
+      86
+     ],
+     "baseHex": "#050505",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 12,
+     "unity": "e4k9_MAT10_duz_050505",
+     "menuMatch": "ayarlar_dolabi_govde#m40",
+     "catalogId": "MAT10",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 41,
+     "k9CatalogId": "MAT21",
+     "nodes": [
+      91
+     ],
+     "baseHex": "#2C2C2C",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 12,
+     "unity": "e4k9_MAT35_duz_2C2C2C",
+     "menuMatch": "ayarlar_dolabi_govde#m41",
+     "catalogId": "MAT35",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 42,
+     "k9CatalogId": "MAT21",
+     "nodes": [
+      92
+     ],
+     "baseHex": "#2C2C2C",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 12,
+     "unity": "e4k9_MAT35_duz_2C2C2C",
+     "menuMatch": "ayarlar_dolabi_govde#m42",
+     "catalogId": "MAT35",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 43,
+     "k9CatalogId": "MAT19",
+     "nodes": [
+      95
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT22_dolap_kanal_etiketi",
+     "menuMatch": "ayarlar_dolabi_govde#m43",
+     "catalogId": "MAT22",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kanal_etiketi_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 44,
+     "k9CatalogId": "MAT19",
+     "nodes": [
+      98
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT22_dolap_ses_levhasi",
+     "menuMatch": "ayarlar_dolabi_govde#m44",
+     "catalogId": "MAT22",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_ses_levhasi_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 45,
+     "k9CatalogId": "MAT19",
+     "nodes": [
+      105
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT22_dolap_dil_levhasi_genis",
+     "menuMatch": "ayarlar_dolabi_govde#m45",
+     "catalogId": "MAT22",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_dil_levhasi_genis_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 46,
+     "k9CatalogId": "MAT19",
+     "nodes": [
+      110
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT22_dolap_menuye_don_levhasi",
+     "catalogId": "MAT22",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Oda/K9/Textures/e4k9t_dolap_menuye_don_levhasi_taban.png"
+     },
+     "surface": "Opaque",
+     "decision": "yeni doku (image 19)"
+    },
+    {
+     "materialIndex": 47,
+     "k9CatalogId": "MAT27",
+     "nodes": [
+      114
+     ],
+     "baseHex": "#E8EEF0",
+     "alpha": 0.28,
+     "meshes": 1,
+     "tris": 300,
+     "unity": "e4k9_MAT27_kapak_cami",
+     "catalogId": null,
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Transparent",
+     "decision": "kapak camı (K9 MAT27)"
+    },
+    {
+     "materialIndex": 48,
+     "k9CatalogId": "MAT27",
+     "nodes": [
+      115
+     ],
+     "baseHex": "#E8EEF0",
+     "alpha": 0.28,
+     "meshes": 1,
+     "tris": 12,
+     "unity": "e4k9_MAT27_kapak_cami",
+     "catalogId": null,
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Transparent",
+     "decision": "kapak camı (K9 MAT27)"
+    },
+    {
+     "materialIndex": 49,
+     "k9CatalogId": "MAT27",
+     "nodes": [
+      116
+     ],
+     "baseHex": "#E8EEF0",
+     "alpha": 0.28,
+     "meshes": 1,
+     "tris": 12,
+     "unity": "e4k9_MAT27_kapak_cami",
+     "catalogId": null,
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Transparent",
+     "decision": "kapak camı (K9 MAT27)"
+    },
+    {
+     "materialIndex": 50,
+     "k9CatalogId": "MAT19",
+     "nodes": [
+      119
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT22_dolap_etiket_SES",
+     "menuMatch": "ayarlar_dolabi_govde#m46",
+     "catalogId": "MAT22",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_etiket_SES_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 51,
+     "k9CatalogId": "MAT19",
+     "nodes": [
+      121
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT22_dolap_etiket_DIL_yazisiz",
+     "menuMatch": "ayarlar_dolabi_govde#m47",
+     "catalogId": "MAT22",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Oda/K9/Textures/e4k9t_dolap_etiket_DIL_yazisiz_taban.png"
+     },
+     "surface": "Opaque",
+     "decision": "yazısız türev (DİL · LANGUAGE TMP)"
+    },
+    {
+     "materialIndex": 52,
+     "k9CatalogId": "MAT19",
+     "nodes": [
+      123
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT22_dolap_etiket_YALNIZ",
+     "menuMatch": "ayarlar_dolabi_govde#m48",
+     "catalogId": "MAT22",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_etiket_YALNIZ_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 53,
+     "k9CatalogId": "MAT05",
+     "nodes": [
+      124,
+      125,
+      128,
+      131,
+      134
+     ],
+     "baseHex": "#9EA2A0",
+     "alpha": 1.0,
+     "meshes": 5,
+     "tris": 320,
+     "unity": "e4k9_MAT13_galvaniz",
+     "menuMatch": "ayarlar_dolabi_govde#m49",
+     "catalogId": "MAT13",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 54,
+     "k9CatalogId": "MAT03",
+     "nodes": [
+      126,
+      129,
+      132
+     ],
+     "baseHex": "#55595A",
+     "alpha": 1.0,
+     "meshes": 3,
+     "tris": 240,
+     "unity": "e4k9_MAT26_dokum",
+     "menuMatch": "ayarlar_dolabi_govde#m50",
+     "catalogId": "MAT26",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 55,
+     "k9CatalogId": "MAT04",
+     "nodes": [
+      127,
+      130,
+      133
+     ],
+     "baseHex": "#7A7F7E",
+     "alpha": 1.0,
+     "meshes": 3,
+     "tris": 72,
+     "unity": "e4k9_MAT27_dokum_acik",
+     "menuMatch": "ayarlar_dolabi_govde#m51",
+     "catalogId": "MAT27",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    }
+   ],
+   "hiddenNodes": [
+    32,
+    33,
+    34,
+    35,
+    36,
+    51,
+    52,
+    53,
+    54,
+    55,
+    70,
+    71,
+    72,
+    73,
+    74,
+    89,
+    90,
+    91,
+    92,
+    93,
+    101,
+    102,
+    108,
+    109,
+    111,
+    113,
+    114,
+    115,
+    116
+   ]
+  },
+  "k9_dolap_kapak": {
+   "materials": [
+    {
+     "materialIndex": 0,
+     "k9CatalogId": "MAT08",
+     "nodes": [
+      0
+     ],
+     "baseHex": "#9FA4A2",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 588,
+     "unity": "e4k9_MAT15_gri_boya_A",
+     "menuMatch": "ayarlar_dolabi_kapak#m0",
+     "catalogId": "MAT15",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 1,
+     "k9CatalogId": "MAT09",
+     "nodes": [
+      1
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT03_dolap_on_kapak",
+     "menuMatch": "ayarlar_dolabi_kapak#m1",
+     "catalogId": "MAT03",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "ms": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_on_ms.png",
+      "normal": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_on_normal.png",
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_on_kapak_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 2,
+     "k9CatalogId": "MAT17",
+     "nodes": [
+      2,
+      4,
+      6,
+      23
+     ],
+     "baseHex": "#D2D5D6",
+     "alpha": 1.0,
+     "meshes": 4,
+     "tris": 384,
+     "unity": "e4k9_MAT06_krom",
+     "menuMatch": "ayarlar_dolabi_kapak#m2",
+     "catalogId": "MAT06",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 3,
+     "k9CatalogId": "MAT28",
+     "nodes": [
+      3
+     ],
+     "baseHex": "#6A5414",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 552,
+     "unity": "e4k9_MAT18_lamba_sari",
+     "menuMatch": "ayarlar_dolabi_kapak#m5",
+     "catalogId": "MAT18",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 4,
+     "k9CatalogId": "MAT29",
+     "nodes": [
+      5
+     ],
+     "baseHex": "#6A1A14",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 552,
+     "unity": "e4k9_MAT17_lamba_kirmizi",
+     "menuMatch": "ayarlar_dolabi_kapak#m4",
+     "catalogId": "MAT17",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 5,
+     "k9CatalogId": "MAT18",
+     "nodes": [
+      7
+     ],
+     "baseHex": "#1F6A2E",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 552,
+     "unity": "e4k9_MAT16_lamba_yesil",
+     "menuMatch": "ayarlar_dolabi_kapak#m3",
+     "catalogId": "MAT16",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 6,
+     "k9CatalogId": "MAT07",
+     "nodes": [
+      8,
+      11,
+      14,
+      17,
+      18,
+      19,
+      21,
+      24,
+      28,
+      30,
+      32,
+      43
+     ],
+     "baseHex": "#141414",
+     "alpha": 1.0,
+     "meshes": 12,
+     "tris": 2020,
+     "unity": "e4k9_MAT07_siyah",
+     "menuMatch": "ayarlar_dolabi_kapak#m6",
+     "catalogId": "MAT07",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 7,
+     "k9CatalogId": "MAT15",
+     "nodes": [
+      9
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT19_dolap_olcer_Hz",
+     "menuMatch": "ayarlar_dolabi_kapak#m11",
+     "catalogId": "MAT19",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_olcer_Hz_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 8,
+     "k9CatalogId": "MAT16",
+     "nodes": [
+      10
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 0.07,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT20_cam_007",
+     "menuMatch": "ayarlar_dolabi_kapak#m8",
+     "catalogId": "MAT20",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Transparent"
+    },
+    {
+     "materialIndex": 9,
+     "k9CatalogId": "MAT15",
+     "nodes": [
+      12
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT19_dolap_olcer_A",
+     "menuMatch": "ayarlar_dolabi_kapak#m9",
+     "catalogId": "MAT19",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_olcer_A_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 10,
+     "k9CatalogId": "MAT16",
+     "nodes": [
+      13
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 0.07,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT20_cam_007",
+     "menuMatch": "ayarlar_dolabi_kapak#m10",
+     "catalogId": "MAT20",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Transparent"
+    },
+    {
+     "materialIndex": 11,
+     "k9CatalogId": "MAT15",
+     "nodes": [
+      15
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT19_dolap_olcer_V",
+     "menuMatch": "ayarlar_dolabi_kapak#m7",
+     "catalogId": "MAT19",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_olcer_V_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 12,
+     "k9CatalogId": "MAT16",
+     "nodes": [
+      16
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 0.07,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT20_cam_007",
+     "menuMatch": "ayarlar_dolabi_kapak#m12",
+     "catalogId": "MAT20",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Transparent"
+    },
+    {
+     "materialIndex": 13,
+     "k9CatalogId": "MAT22",
+     "nodes": [
+      20
+     ],
+     "baseHex": "#E8E6DF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 12,
+     "unity": "e4k9_MAT21_beyaz",
+     "menuMatch": "ayarlar_dolabi_kapak#m13",
+     "catalogId": "MAT21",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 14,
+     "k9CatalogId": "MAT19",
+     "nodes": [
+      22
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT22_dolap_kapak_etiketi",
+     "menuMatch": "ayarlar_dolabi_kapak#m14",
+     "catalogId": "MAT22",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kapak_etiketi_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 15,
+     "k9CatalogId": "MAT03",
+     "nodes": [
+      25
+     ],
+     "baseHex": "#55595A",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 300,
+     "unity": "e4k9_MAT26_dokum",
+     "menuMatch": "ayarlar_dolabi_kapak#m15",
+     "catalogId": "MAT26",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 16,
+     "k9CatalogId": "MAT05",
+     "nodes": [
+      26
+     ],
+     "baseHex": "#9EA2A0",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 12,
+     "unity": "e4k9_MAT13_galvaniz",
+     "menuMatch": "ayarlar_dolabi_kapak#m16",
+     "catalogId": "MAT13",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 17,
+     "k9CatalogId": "MAT09",
+     "nodes": [
+      27
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT03_dolap_kapak_ic",
+     "menuMatch": "ayarlar_dolabi_kapak#m17",
+     "catalogId": "MAT03",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "ms": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kapak_ic_ms.png",
+      "normal": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kapak_ic_normal.png",
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kapak_ic_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 18,
+     "k9CatalogId": "MAT06",
+     "nodes": [
+      29,
+      31,
+      33,
+      35,
+      36,
+      38,
+      39,
+      41,
+      42
+     ],
+     "baseHex": "#C9C8C2",
+     "alpha": 1.0,
+     "meshes": 9,
+     "tris": 360,
+     "unity": "e4k9_MAT12_nikel",
+     "menuMatch": "ayarlar_dolabi_kapak#m18",
+     "catalogId": "MAT12",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 19,
+     "k9CatalogId": "MAT30",
+     "nodes": [
+      34
+     ],
+     "baseHex": "#1C1C1C",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 112,
+     "unity": "e4k9_MAT40_duz_1C1C1C",
+     "menuMatch": "ayarlar_dolabi_kapak#m19",
+     "catalogId": "MAT40",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 20,
+     "k9CatalogId": "MAT30",
+     "nodes": [
+      37
+     ],
+     "baseHex": "#1C1C1C",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 112,
+     "unity": "e4k9_MAT40_duz_1C1C1C",
+     "menuMatch": "ayarlar_dolabi_kapak#m20",
+     "catalogId": "MAT40",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 21,
+     "k9CatalogId": "MAT30",
+     "nodes": [
+      40
+     ],
+     "baseHex": "#1C1C1C",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 112,
+     "unity": "e4k9_MAT40_duz_1C1C1C",
+     "menuMatch": "ayarlar_dolabi_kapak#m21",
+     "catalogId": "MAT40",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 22,
+     "k9CatalogId": "MAT23",
+     "nodes": [
+      44,
+      48
+     ],
+     "baseHex": "#151515",
+     "alpha": 1.0,
+     "meshes": 2,
+     "tris": 1536,
+     "unity": "e4k9_MAT36_duz_151515",
+     "menuMatch": "ayarlar_dolabi_kapak#m22",
+     "catalogId": "MAT36",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 23,
+     "k9CatalogId": "MAT25",
+     "nodes": [
+      45,
+      49
+     ],
+     "baseHex": "#5A3A22",
+     "alpha": 1.0,
+     "meshes": 2,
+     "tris": 1536,
+     "unity": "e4k9_MAT38_duz_5A3A22",
+     "menuMatch": "ayarlar_dolabi_kapak#m23",
+     "catalogId": "MAT38",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 24,
+     "k9CatalogId": "MAT24",
+     "nodes": [
+      46,
+      50
+     ],
+     "baseHex": "#2B4F8F",
+     "alpha": 1.0,
+     "meshes": 2,
+     "tris": 1536,
+     "unity": "e4k9_MAT37_duz_2B4F8F",
+     "menuMatch": "ayarlar_dolabi_kapak#m24",
+     "catalogId": "MAT37",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 25,
+     "k9CatalogId": "MAT26",
+     "nodes": [
+      47
+     ],
+     "baseHex": "#8A8C86",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 768,
+     "unity": "e4k9_MAT39_duz_8A8C86",
+     "menuMatch": "ayarlar_dolabi_kapak#m25",
+     "catalogId": "MAT39",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 26,
+     "k9CatalogId": "MAT31",
+     "nodes": [
+      51
+     ],
+     "baseHex": "#3A3D3C",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 300,
+     "unity": "e4k9_MAT41_duz_3A3D3C",
+     "menuMatch": "ayarlar_dolabi_kapak#m26",
+     "catalogId": "MAT41",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 27,
+     "k9CatalogId": "MAT32",
+     "nodes": [
+      52
+     ],
+     "baseHex": "#4A4E4D",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 300,
+     "unity": "e4k9_MAT42_duz_4A4E4D",
+     "menuMatch": "ayarlar_dolabi_kapak#m27",
+     "catalogId": "MAT42",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 28,
+     "k9CatalogId": "MAT33",
+     "nodes": [
+      53
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": "e4k9_MAT14_dolap_ayar_karti",
+     "menuMatch": "ayarlar_dolabi_kapak#m28",
+     "catalogId": "MAT14",
+     "castShadows": false,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_ayar_karti_taban.png"
+     },
+     "surface": "Opaque"
+    }
+   ],
+   "hiddenNodes": [
+    23,
+    24,
+    25,
+    26
+   ]
+  },
+  "k9_duvar_ve_boru": {
+   "materials": [
+    {
+     "materialIndex": 0,
+     "k9CatalogId": "MAT01",
+     "nodes": [
+      0
+     ],
+     "baseHex": "#FFFFFF",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 2,
+     "unity": null,
+     "castShadows": false,
+     "receiveShadows": true,
+     "hidden": "duvar alınmaz (sağ duvar sahnede; k9.md §7.1)",
+     "decision": "alınmaz"
+    },
+    {
+     "materialIndex": 1,
+     "k9CatalogId": "MAT02",
+     "nodes": [
+      1
+     ],
+     "baseHex": "#A9ADAB",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 4564,
+     "unity": "e4k9_MAT29_boru",
+     "menuMatch": "boru_kablo#m0",
+     "catalogId": "MAT29",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {
+      "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_boru_taban.png"
+     },
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 2,
+     "k9CatalogId": "MAT03",
+     "nodes": [
+      2
+     ],
+     "baseHex": "#55595A",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 80,
+     "unity": "e4k9_MAT26_dokum",
+     "menuMatch": "boru_kablo#m2",
+     "catalogId": "MAT26",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 3,
+     "k9CatalogId": "MAT04",
+     "nodes": [
+      3
+     ],
+     "baseHex": "#7A7F7E",
+     "alpha": 1.0,
+     "meshes": 1,
+     "tris": 24,
+     "unity": "e4k9_MAT27_dokum_acik",
+     "menuMatch": "boru_kablo#m1",
+     "catalogId": "MAT27",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 4,
+     "k9CatalogId": "MAT05",
+     "nodes": [
+      4,
+      5,
+      6,
+      11,
+      12
+     ],
+     "baseHex": "#9EA2A0",
+     "alpha": 1.0,
+     "meshes": 5,
+     "tris": 112,
+     "unity": "e4k9_MAT13_galvaniz",
+     "menuMatch": "boru_kablo#m3",
+     "catalogId": "MAT13",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 5,
+     "k9CatalogId": "MAT06",
+     "nodes": [
+      7,
+      9,
+      13,
+      15
+     ],
+     "baseHex": "#C9C8C2",
+     "alpha": 1.0,
+     "meshes": 4,
+     "tris": 616,
+     "unity": "e4k9_MAT12_nikel",
+     "menuMatch": "boru_kablo#m4",
+     "catalogId": "MAT12",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 6,
+     "k9CatalogId": "MAT07",
+     "nodes": [
+      8,
+      10,
+      14,
+      16
+     ],
+     "baseHex": "#141414",
+     "alpha": 1.0,
+     "meshes": 4,
+     "tris": 48,
+     "unity": "e4k9_MAT07_siyah",
+     "menuMatch": "boru_kablo#m5",
+     "catalogId": "MAT07",
+     "castShadows": true,
+     "receiveShadows": true,
+     "textures": {},
+     "surface": "Opaque"
+    }
+   ],
+   "hiddenNodes": [
+    0
+   ]
+  }
+ },
+ "unityMaterials": [
+  {
+   "catalogId": "MAT03",
+   "catalogName": "dokulu (912x1112, normal)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": null,
+   "smoothness": null,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "ms": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_ic_arka_ms.png",
+    "normal": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_ic_arka_normal.png",
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_ic_arka_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT03_dolap_ic_arka",
+   "kind": "glb",
+   "menuSource": "e4m_MAT03_dolap_ic_arka",
+   "users": [
+    "k9_dolap_govde#m1"
+   ]
+  },
+  {
+   "catalogId": "MAT03",
+   "catalogName": "dokulu (912x1112, normal)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": null,
+   "smoothness": null,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "ms": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kapak_ic_ms.png",
+    "normal": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kapak_ic_normal.png",
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kapak_ic_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT03_dolap_kapak_ic",
+   "kind": "glb",
+   "menuSource": "e4m_MAT03_dolap_kapak_ic",
+   "users": [
+    "k9_dolap_kapak#m17"
+   ]
+  },
+  {
+   "catalogId": "MAT03",
+   "catalogName": "dokulu (912x1112, normal)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": null,
+   "smoothness": null,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "ms": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_on_ms.png",
+    "normal": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_on_normal.png",
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_on_kapak_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT03_dolap_on_kapak",
+   "kind": "glb",
+   "menuSource": "e4m_MAT03_dolap_on_kapak",
+   "users": [
+    "k9_dolap_kapak#m1"
+   ]
+  },
+  {
+   "catalogId": "MAT06",
+   "catalogName": "krom",
+   "baseHex": "#D2D5D6",
+   "alpha": 1.0,
+   "metallic": 1.0,
+   "smoothness": 0.8,
+   "envK": 0.85,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT06_krom",
+   "kind": "glb",
+   "menuSource": "e4m_MAT06_krom",
+   "users": [
+    "k9_dolap_govde#m11",
+    "k9_dolap_kapak#m2"
+   ]
+  },
+  {
+   "catalogId": "MAT07",
+   "catalogName": "siyah",
+   "baseHex": "#141414",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.58,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT07_siyah",
+   "kind": "glb",
+   "menuSource": "e4m_MAT07_siyah",
+   "users": [
+    "k9_dolap_govde#m5",
+    "k9_dolap_kapak#m6",
+    "k9_duvar_ve_boru#m6"
+   ]
+  },
+  {
+   "catalogId": "MAT08",
+   "catalogName": "dokulu (1024x1024)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.4,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kanal_yuvasi_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT08_dolap_kanal_yuvasi",
+   "kind": "glb",
+   "menuSource": "e4m_MAT08_dolap_kanal_yuvasi",
+   "users": [
+    "k9_dolap_govde#m7"
+   ]
+  },
+  {
+   "catalogId": "MAT10",
+   "catalogName": "düz #050505",
+   "baseHex": "#050505",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.1,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT10_duz_050505",
+   "kind": "glb",
+   "menuSource": "e4m_MAT10_duz_050505",
+   "users": [
+    "k9_dolap_govde#m14",
+    "k9_dolap_govde#m24",
+    "k9_dolap_govde#m33",
+    "k9_dolap_govde#m40"
+   ]
+  },
+  {
+   "catalogId": "MAT12",
+   "catalogName": "nikel",
+   "baseHex": "#C9C8C2",
+   "alpha": 1.0,
+   "metallic": 1.0,
+   "smoothness": 0.7,
+   "envK": 0.8,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT12_nikel",
+   "kind": "glb",
+   "menuSource": "e4m_MAT12_nikel",
+   "users": [
+    "k9_dolap_govde#m4",
+    "k9_dolap_kapak#m18",
+    "k9_duvar_ve_boru#m5"
+   ]
+  },
+  {
+   "catalogId": "MAT13",
+   "catalogName": "galvaniz",
+   "baseHex": "#9EA2A0",
+   "alpha": 1.0,
+   "metallic": 0.7,
+   "smoothness": 0.54,
+   "envK": 0.45,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT13_galvaniz",
+   "kind": "glb",
+   "menuSource": "e4m_MAT13_galvaniz",
+   "users": [
+    "k9_dolap_govde#m53",
+    "k9_dolap_kapak#m16",
+    "k9_duvar_ve_boru#m4"
+   ]
+  },
+  {
+   "catalogId": "MAT14",
+   "catalogName": "dokulu (330x580)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.15,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_ayar_karti_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT14_dolap_ayar_karti",
+   "kind": "glb",
+   "menuSource": "e4m_MAT14_dolap_ayar_karti",
+   "users": [
+    "k9_dolap_kapak#m28"
+   ]
+  },
+  {
+   "catalogId": "MAT15",
+   "catalogName": "gri boya A",
+   "baseHex": "#9FA4A2",
+   "alpha": 1.0,
+   "metallic": 0.25,
+   "smoothness": 0.5,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT15_gri_boya_A",
+   "kind": "glb",
+   "menuSource": "e4m_MAT15_gri_boya_A",
+   "users": [
+    "k9_dolap_govde#m0",
+    "k9_dolap_kapak#m0"
+   ]
+  },
+  {
+   "catalogId": "MAT16",
+   "catalogName": "ışıyan yeşil lamba",
+   "baseHex": "#1F6A2E",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.75,
+   "envK": 0.28,
+   "emissionLinear": [
+    0.025187,
+    1.0,
+    0.102242,
+    1.6
+   ],
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT16_lamba_yesil",
+   "kind": "glb",
+   "menuSource": "e4m_MAT16_lamba_yesil",
+   "users": [
+    "k9_dolap_govde#m12",
+    "k9_dolap_kapak#m5"
+   ]
+  },
+  {
+   "catalogId": "MAT16",
+   "catalogName": "ışıyan yeşil lamba",
+   "baseHex": "#1F6A2E",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.75,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT16_lamba_yesil_sonuk",
+   "kind": "ek",
+   "menuSource": "e4m_MAT16_lamba_yesil_sonuk",
+   "users": []
+  },
+  {
+   "catalogId": "MAT17",
+   "catalogName": "ışıyan kırmızı lamba",
+   "baseHex": "#6A1A14",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.75,
+   "envK": 0.28,
+   "emissionLinear": [
+    1.0,
+    0.042311,
+    0.015996,
+    1.4
+   ],
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT17_lamba_kirmizi",
+   "kind": "glb",
+   "menuSource": "e4m_MAT17_lamba_kirmizi",
+   "users": [
+    "k9_dolap_kapak#m4"
+   ]
+  },
+  {
+   "catalogId": "MAT18",
+   "catalogName": "ışıyan sarı lamba",
+   "baseHex": "#6A5414",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.75,
+   "envK": 0.28,
+   "emissionLinear": [
+    1.0,
+    0.539479,
+    0.042311,
+    1.4
+   ],
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT18_lamba_sari",
+   "kind": "glb",
+   "menuSource": "e4m_MAT18_lamba_sari",
+   "users": [
+    "k9_dolap_kapak#m3"
+   ]
+  },
+  {
+   "catalogId": "MAT19",
+   "catalogName": "dokulu (256x256)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.45,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_olcer_A_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT19_dolap_olcer_A",
+   "kind": "glb",
+   "menuSource": "e4m_MAT19_dolap_olcer_A",
+   "users": [
+    "k9_dolap_kapak#m9"
+   ]
+  },
+  {
+   "catalogId": "MAT19",
+   "catalogName": "dokulu (256x256)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.45,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_olcer_Hz_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT19_dolap_olcer_Hz",
+   "kind": "glb",
+   "menuSource": "e4m_MAT19_dolap_olcer_Hz",
+   "users": [
+    "k9_dolap_kapak#m7"
+   ]
+  },
+  {
+   "catalogId": "MAT19",
+   "catalogName": "dokulu (256x256)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.45,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_olcer_V_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT19_dolap_olcer_V",
+   "kind": "glb",
+   "menuSource": "e4m_MAT19_dolap_olcer_V",
+   "users": [
+    "k9_dolap_kapak#m11"
+   ]
+  },
+  {
+   "catalogId": "MAT19",
+   "catalogName": "dokulu (256x256)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.45,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_olcer_dB_ibresiz_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT19_dolap_olcer_dB_ibresiz",
+   "kind": "ek",
+   "menuSource": "e4m_MAT19_dolap_olcer_dB_ibresiz",
+   "users": [
+    "k9_dolap_govde#m9",
+    "k9_dolap_govde#m21",
+    "k9_dolap_govde#m30",
+    "k9_dolap_govde#m37"
+   ]
+  },
+  {
+   "catalogId": "MAT20",
+   "catalogName": "cam (saydam 0.07)",
+   "baseHex": "#FFFFFF",
+   "alpha": 0.07,
+   "metallic": 0.0,
+   "smoothness": 0.95,
+   "envK": 1.5,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Transparent",
+   "receiveShadows": true,
+   "name": "e4k9_MAT20_cam_007",
+   "kind": "glb",
+   "menuSource": "e4m_MAT20_cam_007",
+   "users": [
+    "k9_dolap_govde#m10",
+    "k9_dolap_govde#m22",
+    "k9_dolap_govde#m31",
+    "k9_dolap_govde#m38",
+    "k9_dolap_kapak#m8",
+    "k9_dolap_kapak#m10",
+    "k9_dolap_kapak#m12"
+   ]
+  },
+  {
+   "catalogId": "MAT21",
+   "catalogName": "beyaz",
+   "baseHex": "#E8E6DF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.6,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT21_beyaz",
+   "kind": "glb",
+   "menuSource": "e4m_MAT21_beyaz",
+   "users": [
+    "k9_dolap_govde#m17",
+    "k9_dolap_kapak#m13"
+   ]
+  },
+  {
+   "catalogId": "MAT22",
+   "catalogName": "dokulu (510x96)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.55,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_dil_levhasi_genis_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT22_dolap_dil_levhasi_genis",
+   "kind": "ek",
+   "menuSource": "e4m_MAT22_dolap_dil_levhasi_genis",
+   "users": [
+    "k9_dolap_govde#m45"
+   ]
+  },
+  {
+   "catalogId": "MAT22",
+   "catalogName": "dokulu (510x96)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.55,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Oda/K9/Textures/e4k9t_dolap_etiket_DIL_yazisiz_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT22_dolap_etiket_DIL_yazisiz",
+   "kind": "glb",
+   "menuSource": "e4m_MAT22_dolap_etiket_DIL",
+   "users": [
+    "k9_dolap_govde#m51"
+   ]
+  },
+  {
+   "catalogId": "MAT22",
+   "catalogName": "dokulu (510x96)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.55,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_etiket_SES_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT22_dolap_etiket_SES",
+   "kind": "glb",
+   "menuSource": "e4m_MAT22_dolap_etiket_SES",
+   "users": [
+    "k9_dolap_govde#m50"
+   ]
+  },
+  {
+   "catalogId": "MAT22",
+   "catalogName": "dokulu (510x96)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.55,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_etiket_YALNIZ_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT22_dolap_etiket_YALNIZ",
+   "kind": "glb",
+   "menuSource": "e4m_MAT22_dolap_etiket_YALNIZ",
+   "users": [
+    "k9_dolap_govde#m52"
+   ]
+  },
+  {
+   "catalogId": "MAT22",
+   "catalogName": "dokulu (510x96)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.55,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kanal_etiketi_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT22_dolap_kanal_etiketi",
+   "kind": "glb",
+   "menuSource": "e4m_MAT22_dolap_kanal_etiketi",
+   "users": [
+    "k9_dolap_govde#m18",
+    "k9_dolap_govde#m27",
+    "k9_dolap_govde#m36",
+    "k9_dolap_govde#m43"
+   ]
+  },
+  {
+   "catalogId": "MAT22",
+   "catalogName": "dokulu (510x96)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.55,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kanal_etiketi_EN_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT22_dolap_kanal_etiketi_EN",
+   "kind": "ek",
+   "menuSource": "e4m_MAT22_dolap_kanal_etiketi_EN",
+   "users": []
+  },
+  {
+   "catalogId": "MAT22",
+   "catalogName": "dokulu (510x96)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.55,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kapak_etiketi_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT22_dolap_kapak_etiketi",
+   "kind": "glb",
+   "menuSource": "e4m_MAT22_dolap_kapak_etiketi",
+   "users": [
+    "k9_dolap_kapak#m14"
+   ]
+  },
+  {
+   "catalogId": "MAT22",
+   "catalogName": "dokulu (510x96)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.55,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Oda/K9/Textures/e4k9t_dolap_menuye_don_levhasi_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT22_dolap_menuye_don_levhasi",
+   "kind": "glb",
+   "menuSource": null,
+   "users": [
+    "k9_dolap_govde#m46"
+   ]
+  },
+  {
+   "catalogId": "MAT22",
+   "catalogName": "dokulu (510x96)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.55,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_ses_levhasi_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT22_dolap_ses_levhasi",
+   "kind": "glb",
+   "menuSource": "e4m_MAT22_dolap_ses_levhasi",
+   "users": [
+    "k9_dolap_govde#m44"
+   ]
+  },
+  {
+   "catalogId": "MAT22",
+   "catalogName": "dokulu (510x96)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.55,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_surgu_levhasi_taban.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT22_dolap_surgu_levhasi",
+   "kind": "glb",
+   "menuSource": "e4m_MAT22_dolap_surgu_levhasi",
+   "users": [
+    "k9_dolap_govde#m13",
+    "k9_dolap_govde#m23",
+    "k9_dolap_govde#m32",
+    "k9_dolap_govde#m39"
+   ]
+  },
+  {
+   "catalogId": "MAT26",
+   "catalogName": "döküm",
+   "baseHex": "#55595A",
+   "alpha": 1.0,
+   "metallic": 0.4,
+   "smoothness": 0.38,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT26_dokum",
+   "kind": "glb",
+   "menuSource": "e4m_MAT26_dokum",
+   "users": [
+    "k9_dolap_govde#m54",
+    "k9_dolap_kapak#m15",
+    "k9_duvar_ve_boru#m2"
+   ]
+  },
+  {
+   "catalogId": "MAT27",
+   "catalogName": "döküm açık",
+   "baseHex": "#7A7F7E",
+   "alpha": 1.0,
+   "metallic": 0.4,
+   "smoothness": 0.42,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT27_dokum_acik",
+   "kind": "glb",
+   "menuSource": "e4m_MAT27_dokum_acik",
+   "users": [
+    "k9_dolap_govde#m55",
+    "k9_duvar_ve_boru#m3"
+   ]
+  },
+  {
+   "name": "e4k9_MAT27_kapak_cami",
+   "kind": "glb",
+   "catalogId": null,
+   "k9CatalogId": "MAT27",
+   "catalogName": "cam (saydam 0.28)",
+   "baseHex": "#E8EEF0",
+   "alpha": 0.28,
+   "metallic": 0.0,
+   "smoothness": 0.95,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Transparent",
+   "receiveShadows": true,
+   "menuSource": null,
+   "users": [
+    "k9_dolap_govde#m47",
+    "k9_dolap_govde#m48",
+    "k9_dolap_govde#m49"
+   ]
+  },
+  {
+   "catalogId": "MAT29",
+   "catalogName": "dokulu (512x64)",
+   "baseHex": "#A9ADAB",
+   "alpha": 1.0,
+   "metallic": 0.62,
+   "smoothness": 0.48,
+   "envK": 0.42,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_boru_taban.png"
+   },
+   "tiling": [
+    3.0,
+    1.0
+   ],
+   "wrap": "Repeat",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT29_boru",
+   "kind": "glb",
+   "menuSource": "e4m_MAT29_boru",
+   "users": [
+    "k9_duvar_ve_boru#m1"
+   ]
+  },
+  {
+   "catalogId": "MAT30",
+   "catalogName": "kauçuk",
+   "baseHex": "#0F0F0F",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.34,
+   "envK": 0.35,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT30_kaucuk",
+   "kind": "glb",
+   "menuSource": "e4m_MAT30_kaucuk",
+   "users": [
+    "k9_dolap_govde#m2"
+   ]
+  },
+  {
+   "catalogId": "MAT32",
+   "catalogName": "dokulu (1024x1024)",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": 0.7,
+   "smoothness": 0.6,
+   "envK": 0.5,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_montaj_plakasi_taban.png"
+   },
+   "tiling": [
+    1.5,
+    2.0
+   ],
+   "wrap": "Repeat",
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT32_dolap_montaj_plakasi",
+   "kind": "glb",
+   "menuSource": "e4m_MAT32_dolap_montaj_plakasi",
+   "users": [
+    "k9_dolap_govde#m3"
+   ]
+  },
+  {
+   "catalogId": "MAT33",
+   "catalogName": "düz #9A9D9B",
+   "baseHex": "#9A9D9B",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.38,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT33_duz_9A9D9B",
+   "kind": "glb",
+   "menuSource": "e4m_MAT33_duz_9A9D9B",
+   "users": [
+    "k9_dolap_govde#m6"
+   ]
+  },
+  {
+   "catalogId": "MAT34",
+   "catalogName": "ışıyan kabin lambası",
+   "baseHex": "#2A2A2A",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.6,
+   "envK": 0.28,
+   "emissionLinear": [
+    1.0,
+    0.879622,
+    0.686685,
+    0.85
+   ],
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT34_kabin_lambasi",
+   "kind": "glb",
+   "menuSource": "e4m_MAT34_kabin_lambasi",
+   "users": [
+    "k9_dolap_govde#m8"
+   ]
+  },
+  {
+   "catalogId": "MAT34",
+   "catalogName": "ışıyan kabin lambası",
+   "baseHex": "#2A2A2A",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.6,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT34_kabin_lambasi_sonuk",
+   "kind": "ek",
+   "menuSource": "e4m_MAT34_kabin_lambasi_sonuk",
+   "users": []
+  },
+  {
+   "catalogId": "MAT35",
+   "catalogName": "düz #2C2C2C",
+   "baseHex": "#2C2C2C",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.5,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT35_duz_2C2C2C",
+   "kind": "glb",
+   "menuSource": "e4m_MAT35_duz_2C2C2C",
+   "users": [
+    "k9_dolap_govde#m15",
+    "k9_dolap_govde#m16",
+    "k9_dolap_govde#m25",
+    "k9_dolap_govde#m26",
+    "k9_dolap_govde#m34",
+    "k9_dolap_govde#m35",
+    "k9_dolap_govde#m41",
+    "k9_dolap_govde#m42"
+   ]
+  },
+  {
+   "catalogId": "MAT36",
+   "catalogName": "düz #151515",
+   "baseHex": "#151515",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.4,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT36_duz_151515",
+   "kind": "glb",
+   "menuSource": "e4m_MAT36_duz_151515",
+   "users": [
+    "k9_dolap_govde#m19",
+    "k9_dolap_kapak#m22"
+   ]
+  },
+  {
+   "catalogId": "MAT37",
+   "catalogName": "düz #2B4F8F",
+   "baseHex": "#2B4F8F",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.45,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT37_duz_2B4F8F",
+   "kind": "glb",
+   "menuSource": "e4m_MAT37_duz_2B4F8F",
+   "users": [
+    "k9_dolap_govde#m20",
+    "k9_dolap_kapak#m24"
+   ]
+  },
+  {
+   "catalogId": "MAT38",
+   "catalogName": "düz #5A3A22",
+   "baseHex": "#5A3A22",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.4,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT38_duz_5A3A22",
+   "kind": "glb",
+   "menuSource": "e4m_MAT38_duz_5A3A22",
+   "users": [
+    "k9_dolap_govde#m28",
+    "k9_dolap_kapak#m23"
+   ]
+  },
+  {
+   "catalogId": "MAT39",
+   "catalogName": "düz #8A8C86",
+   "baseHex": "#8A8C86",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.4,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT39_duz_8A8C86",
+   "kind": "glb",
+   "menuSource": "e4m_MAT39_duz_8A8C86",
+   "users": [
+    "k9_dolap_govde#m29",
+    "k9_dolap_kapak#m25"
+   ]
+  },
+  {
+   "catalogId": "MAT40",
+   "catalogName": "düz #1C1C1C",
+   "baseHex": "#1C1C1C",
+   "alpha": 1.0,
+   "metallic": 0.3,
+   "smoothness": 0.5,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT40_duz_1C1C1C",
+   "kind": "glb",
+   "menuSource": "e4m_MAT40_duz_1C1C1C",
+   "users": [
+    "k9_dolap_kapak#m19",
+    "k9_dolap_kapak#m20",
+    "k9_dolap_kapak#m21"
+   ]
+  },
+  {
+   "catalogId": "MAT41",
+   "catalogName": "düz #3A3D3C",
+   "baseHex": "#3A3D3C",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.4,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT41_duz_3A3D3C",
+   "kind": "glb",
+   "menuSource": "e4m_MAT41_duz_3A3D3C",
+   "users": [
+    "k9_dolap_kapak#m26"
+   ]
+  },
+  {
+   "catalogId": "MAT42",
+   "catalogName": "düz #4A4E4D",
+   "baseHex": "#4A4E4D",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.45,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_MAT42_duz_4A4E4D",
+   "kind": "glb",
+   "menuSource": "e4m_MAT42_duz_4A4E4D",
+   "users": [
+    "k9_dolap_kapak#m27"
+   ]
+  },
+  {
+   "catalogId": "MAT07",
+   "catalogName": "siyah",
+   "baseHex": "#141414",
+   "alpha": 1.0,
+   "metallic": 0.0,
+   "smoothness": 0.58,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true,
+   "name": "e4k9_dB_ibre",
+   "kind": "ek",
+   "menuSource": "e4m_dB_ibre",
+   "users": []
+  }
+ ],
+ "textures": [
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Oda/K9/Textures/e4k9t_dolap_etiket_DIL_yazisiz_taban.png",
+   "role": "taban",
+   "w": 450,
+   "h": 96,
+   "wrap": "Clamp",
+   "compression": "Uncompressed",
+   "kind": "türev",
+   "sources": [
+    "k9_dolap_govde#image22 (MENÜYE DÖN şeridi, yazısız) 3 dilim → 450 px (DİL · LANGUAGE TMP, plan 2d)"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Oda/K9/Textures/e4k9t_dolap_menuye_don_levhasi_taban.png",
+   "role": "taban",
+   "w": 512,
+   "h": 512,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "kind": "kaynak",
+   "sources": [
+    "k9_dolap_govde#image19"
+   ]
+  }
+ ],
+ "sharedTextures": [
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_boru_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_ayar_karti_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_dil_levhasi_genis_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_etiket_SES_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_etiket_YALNIZ_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_ic_arka_ms.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_ic_arka_normal.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_ic_arka_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kanal_etiketi_EN_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kanal_etiketi_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kanal_yuvasi_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kapak_etiketi_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kapak_ic_ms.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kapak_ic_normal.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_kapak_ic_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_montaj_plakasi_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_olcer_A_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_olcer_Hz_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_olcer_V_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_olcer_dB_ibresiz_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_on_kapak_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_on_ms.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_on_normal.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_ses_levhasi_taban.png",
+  "Assets/Corrigible/Desk/Art/Rev6/Ek4/Menu/Textures/e4t_dolap_surgu_levhasi_taban.png"
+ ]
+}

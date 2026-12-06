@@ -10,6 +10,8 @@ namespace Corrigible.Desk
     /// <c>shiftClose.plate.line2InkWaiting</c>), kilitli kısa neden (ör. “baskın sürüyor”), ret “fiş basılamadı”; öteki durumlar
     /// <c>shiftClose.plate.line2Ink</c>. R19 kipinde üzerine gelme etiketinin satırını (<see cref="DeskTarget.LineOverride"/>)
     /// yalnız bu bileşen yazar: kilitliyken uzun neden, değilse plakanın metni. Dil değişince (<c>DeskLoc.Changed</c>) yeniden yazar.
+    /// Ek 4 · E2 3e (K33): hazırda “kapağı kaldır” plakada görünmez (<c>shiftClose.states.ready.plate2Shown</c> kapalı), yalnız
+    /// <see cref="Text"/> ve üzerine gelme satırında kalır.
     /// <para>
     /// Kilit nedenleri köprüden o anki dilde gelir (<see cref="ShiftSwitch.SetDisabled(bool, string, string)"/>); dil değişince
     /// köprünün sonraki kilit denetimi yeni dildeki metni getirir. Plakanın kendi metinleri burada çevrilir. Edit modda
@@ -92,7 +94,9 @@ namespace Corrigible.Desk
             Text = TextFor(phase, lockPlate);
             if (line2 != null)
             {
-                line2.text = Text;
+                // Ek 4 · E2 3e (K33, S-E2-4): hazırda plakanın görünen ikinci satırı boş (tasarımın K1'i tek satır "VARDİYAYI BİTİR");
+                // Text ve üzerine gelme satırı "kapağı kaldır" kalır. Görünürlük tokendan: shiftClose.states.ready.plate2Shown.
+                line2.text = phase == ShiftPhase.Ready && !ReadyLineShown() ? string.Empty : Text;
                 line2.color = InkFor(phase);
             }
             if (target != null)
@@ -118,6 +122,13 @@ namespace Corrigible.Desk
         public static Color InkFor(ShiftPhase phase) => phase == ShiftPhase.Waiting
             ? Col("shiftClose.plate.line2InkWaiting", new Color32(0x7A, 0x18, 0x10, 0xFF))
             : Col("shiftClose.plate.line2Ink", new Color32(0x4A, 0x3A, 0x22, 0xFF));
+
+        /// <summary>Hazırda ikinci satır plakada görünür mü (token <c>shiftClose.states.ready.plate2Shown</c>; tema yoksa eski davranış: görünür).</summary>
+        public static bool ReadyLineShown()
+        {
+            var t = SiginakTheme.Active;
+            return t == null || t.Bool("shiftClose.states.ready.plate2Shown", true);
+        }
 
         static Color Col(string key, Color fallback)
         {

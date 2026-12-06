@@ -353,12 +353,15 @@ namespace Corrigible.Tests
             var na = GameData.Region("na");
             Assert.AreEqual("Sevkiyat katarı", na.Building);
             CollectionAssert.AreEqual(new[] { "Yük vagonları", "Ayıklama vagonu", "Sunucu vagonu" }, new[] { na.Sector(0), na.Sector(1), na.Sector(2) });
-            StringAssert.Contains("yük asansörü", na.BuildingNote, "statik not bugünkü olaya da uyar");
+            // Rev6 (S55): binanın notu şimdiki şartı anlatır; tesis notu aynı metin. Makineler sonraki vagona "geçer" (ATLAR kalktı)
+            Assert.AreEqual(na.FacilityNote, na.BuildingNote);
             StringAssert.Contains("kuzey ve güney kenarı açık", na.FacilityNote);
+            StringAssert.Contains("sonraki vagona geçer", na.FacilityNote);
+            StringAssert.DoesNotContain("atlar", na.FacilityNote);
             var oc = GameData.Region("oc");
             Assert.AreEqual("Yüzer maden platformu", oc.Building);
             CollectionAssert.AreEqual(new[] { "Kumanya güvertesi", "Bant galerisi", "Makine dairesi" }, new[] { oc.Sector(0), oc.Sector(1), oc.Sector(2) });
-            StringAssert.Contains("hortumu", oc.BuildingNote);
+            Assert.AreEqual(oc.FacilityNote, oc.BuildingNote);
             StringAssert.Contains("batıya, doğuya, batıya", oc.FacilityNote);
             // §B.9: cn (robot kol) ve sea (yürüyen yol) de tesis notu taşır
             CollectionAssert.AreEquivalent(new[] { "na", "sa", "eeu", "ru", "me", "af", "in", "cn", "jk", "sea", "oc" }, GameData.Regions.Where(r => r.FacilityNote != null).Select(r => r.Id).ToArray(), "tesis notu yalnız yeni şartlı bölgelerde");

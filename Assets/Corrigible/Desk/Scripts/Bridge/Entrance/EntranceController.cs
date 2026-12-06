@@ -2,23 +2,40 @@ using System;
 using System.Collections;
 using System.Linq;
 using System.Threading.Tasks;
+using Corrigible.Core;
 using Corrigible.Game;
 using Corrigible.Game.Audio;
+#if UNITY_EDITOR
 using UnityEditor;
+#endif
 using UnityEngine;
+using TMPro;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Corrigible.Desk.Bridge
 {
     /// <summary>
-    /// Menü sahnesi (Giris; Docs/AYARLAR-DOLABI-VE-MENU.md Katman 6–9): Sığınak 07'nin kapısının önündeki sahanlık. Oyun
-    /// karanlıktan açılır, merdiven lambaları yanar. Kayıt özeti arka planda çıkar (kaydı bir kez oynatır) ve puantaj saatinin
-    /// rafındaki karta yazılır. Karta tıklamak kayıttan devam, boş kart yeni harekâttır (kayıt varsa iki adım). Seçilen kart
-    /// saate basılır, kapının zili çalar, kapı açılır, kamera eşikten geçer, ekran kararır ve DeskGame (yükleme kapı açılırken
-    /// başladı) niyetle (<see cref="GameLaunch"/>) açılır. Ayarlar dolabı odadakiyle aynıdır. Son şalter (kapaklı bıçaklı şalter)
-    /// ışıkları keser ve oyundan çıkar. Esc dolabı kapatır ya da sahanlığa döner; oyundan çıkarmaz.
+    /// Menü sahnesi (Giris; Rev6 Aşama 2 · M0–M3): Sığınak 07'nin kapısız sahanlığı. Tek beton duvarda soldan sağa kart rafı
+    /// (V.014), puantaj saati, boş kart rafı (V.001), AYARLAR dolabı ve ÇIKIŞ ana şalter kutusu; altlarında dört emaye levha
+    /// (DEVAM, YENİ HAREKÂT, AYARLAR, ÇIKIŞ). Oyun karanlıktan açılır, iki kafesli lamba yanar. Kayıt özeti arka planda çıkar
+    /// (kaydı bir kez oynatır) ve rafın kartına yazılır; kayıt yoksa DEVAM rafının kepengi iner.
+    /// <para>
+    /// Karta ya da saate tık kayıttan devam, boş deste yeni harekâttır (kayıt varsa iki tık: ilk tıkta İPTAL EDİLİR fişi sarkar).
+    /// Giriş dizisi (M3; Ek 4 E1 adım 7, tokens › motion.entrance.m3): kart saate basılır, zil çalar; kart M2'de basıldıysa kamera
+    /// damgada M0'a döner (K36), M0'da basıldıysa kıpırdamaz; lambalar önce sağ, sonra sol söner (camları ışıktan yavaş), ardından uzak
+    /// dolgu (ortam ışığı ve yansıma onlarla birlikte söner, başlık lekesi yandıkça bir tabanın altına inmez); başlık lekesi önce
+    /// titleHalfLevel'e çıkar, en son söner; ekran #050505'e kararır, ortasında "SON ŞALTER" hayaleti belirir (K37); DeskGame (yüklemesi
+    /// tıkla başladı) niyetle (<see cref="GameLaunch"/>) ve damga anıyla açılır, örtü ve hayalet geçişte kalır (<see cref="EntranceVeil"/>),
+    /// K1 masa lambası damgadan deskLampAtS sonra yanınca kalkar (Ek 4 · E1 8d).
+    /// </para>
+    /// <para>
+    /// ÇIKIŞ iki adımdır (MS): ilk tıkta sarı kilit dili kalkar ve kamera kutuya yaklaşır; ikinci tıkta kol iner, lambalar
+    /// söner, oyun kapanır. Başka yere sol tık, sağ tık ya da Esc dili indirir. Esc ve sağ tık bir seviye geri: dolap → kıskaç
+    /// → kilit dili → yakın poz → M0; oyundan çıkarmaz. Ayarlar dolabı odadakiyle aynıdır.
+    /// </para>
     /// </summary>
     public sealed class EntranceController : MonoBehaviour
     {
@@ -26,61 +43,100 @@ namespace Corrigible.Desk.Bridge
         {
             Intro,
             Idle,
-            Clock,
             Entering,
             Leaving
         }
 
+        enum Where
+        {
+            Overview,
+            Clock,
+            Switch,
+            Cabinet
+        }
+
         [SerializeField] EntranceCamera cam;
 
-        [Tooltip("Sahanlık (M0), saat (M2) ve içeri yürüyüşün durakları (M3: eşik, içerisi).")] [SerializeField]
-        Transform overview, clockPose, threshold, inside;
+        [Tooltip("M0 sahanlık, M2 puantaj, MS ÇIKIŞ ve M1 ayarlar pozları (çapa, dikey FOV, lens kaydırması; tokens › cameras.M*).")]
+        [SerializeField] MenuPose overview, clockPose, switchPose, cabinetPose;
 
-        [SerializeField] Transform clockPressPose, switchPose;
-        [SerializeField] float switchFieldOfView = 40;
         [SerializeField] EntranceInstruments instruments;
-        [SerializeField] float overviewFieldOfView = 52, clockFieldOfView = 40;
         [SerializeField] SettingsCabinet cabinet;
+        [Tooltip("Dolap seslerinin pan noktası: dolabın görünen merkezi (Ek 4: dolap kökü Menu wall'un orijininde durur). Boşsa dolap kökü.")]
+        [SerializeField] Transform cabinetSoundAt;
         [SerializeField] BridgeSettings settings;
         [SerializeField] TimeClock clock;
-        [SerializeField] DoorProp door;
-
-        [Tooltip("Kapının tıklama hedefi (kilitli: saate götürür).")] [SerializeField]
-        DeskTarget doorTarget;
-
         [SerializeField] ShiftSwitch mainSwitch;
 
-        [Tooltip("Sahanlığın lambaları: açılışta yanar, son şalterle söner.")] [SerializeField]
-        Light[] lamps = Array.Empty<Light>();
+        [Header("Levhalar")]
+        [SerializeField] DeskTarget plateContinue;
+        [SerializeField] DeskTarget plateNew, plateSettings, plateExit;
 
-        [SerializeField] Renderer[] lampGlass = Array.Empty<Renderer>();
-        [SerializeField] Material glassOn, glassOff;
+        [Header("Işık (sahne şiddeti taban alınır)")]
+        [Tooltip("Sağ kafesli lamba (spot + yakın dolgu).")]
+        [SerializeField] Light[] rightLamp = Array.Empty<Light>();
+        [SerializeField] Light[] leftLamp = Array.Empty<Light>();
+        [Tooltip("Başlık lekesi: M3'te önce yarıya iner (titleHalfLevel), en son söner.")]
+        [SerializeField] Light[] titleLights = Array.Empty<Light>();
+        [Tooltip("Uzak dolgu: M3'te sol lambadan sonra söner (fillAtS); ortam ışığı sağ, sol ve dolgunun en yükseğiyle söner.")]
+        [SerializeField] Light[] fillLights = Array.Empty<Light>();
+        [Tooltip("Dolap açıkken (M1) gölgesi kapanan ışıklar: gölge bütçesi en çok 4 (Ek 4 · K23). Kabin lambası beşinci gölgeli ışık olur; " +
+                 "kapak kapanmaya başlayınca gölgeleri geri gelir.")]
+        [SerializeField] Light[] shadowOffInCabinet = Array.Empty<Light>();
 
-        [Tooltip("Tam ekran siyah örtü (Overlay).")] [SerializeField]
+        [Tooltip("Tam ekran siyah örtü (Overlay; rengi motion.entrance.m3.fadeHex).")] [SerializeField]
         Image fade;
 
+        [Tooltip("Örtünün çocuğu \"SON ŞALTER\" hayaleti: M3'te kararmayla birlikte 0 → ghostAlpha (K37).")] [SerializeField]
+        TMP_Text ghostTitle;
+
         Phase phase = Phase.Intro;
-        float[] lampBase;
+        Where where = Where.Overview;
+        float[] rightBase, leftBase, titleBase, fillBase;
+        // Ortam ışığı ve yansıma (RenderSettings) lambalarla söner; taban ilk yazmadan önce alınır, sahne kapanınca geri yazılır
+        SphericalHarmonicsL2 ambientBase;
+        float reflBase;
+        bool ambientStored;
+        LightShadows[] cabinetShadowBase;
         Task<SavedSummary?> summary;
         bool summaryShown;
         SavedSummary? saved;
         AsyncOperation loading;
-        public bool Ready => phase == Phase.Idle || phase == Phase.Clock;
+        float stampedAt = -1;
+
+        public bool Ready => phase == Phase.Idle;
         public bool Entering => phase == Phase.Entering;
 
         static SiginakTheme T => SiginakTheme.Active;
+        static float N(string key, float fallback) => T != null ? T.NumberOf(key, fallback) : fallback;
+
+        static readonly string ExitTitle = Loc.N("ÇIKIŞ"),
+            ExitIdle = Loc.N("ana şalteri indir"),
+            ExitArmed = Loc.N("kol serbest: aşağı çek"),
+            ExitCancel = Loc.N("vazgeç: başka yere bas");
 
         void Awake()
         {
             GameLaunch.Pending = GameLaunch.Mode.None;
-            lampBase = lamps.Select(l => l != null ? l.intensity : 0).ToArray();
+            GameLaunch.StampedAt = null;
+            rightBase = rightLamp.Select(l => l != null ? l.intensity : 0).ToArray();
+            leftBase = leftLamp.Select(l => l != null ? l.intensity : 0).ToArray();
+            titleBase = titleLights.Select(l => l != null ? l.intensity : 0).ToArray();
+            fillBase = fillLights.Select(l => l != null ? l.intensity : 0).ToArray();
+            cabinetShadowBase = shadowOffInCabinet.Select(l => l != null ? l.shadows : LightShadows.None).ToArray();
+            StoreAmbient();
+            if (fade != null && T != null && T.TryGet("motion.entrance.m3.fadeHex", out var fc)) fade.color = new Color(fc.r, fc.g, fc.b, fade.color.a);
+            SetGhost(0);
             SetLamps(0);
             SetFade(1);
         }
 
+        void OnDestroy() => RestoreAmbient();
+
         void OnEnable()
         {
-            DeskTarget.Blocked = () => phase == Phase.Intro || phase == Phase.Entering || phase == Phase.Leaving || cabinet.IsOpen;
+            // Kayıt özeti gelmeden hiçbir şey tıklanmaz: boş deste kayıt varken onaysız yeni harekât başlatmasın
+            DeskTarget.Blocked = () => phase != Phase.Idle || !summaryShown || cabinet.IsOpen;
             cabinet.OpenRequested += OpenCabinet;
             cabinet.Closing += CabinetClosing;
             cabinet.Sound += CabinetSound;
@@ -89,14 +145,19 @@ namespace Corrigible.Desk.Bridge
             clock.NewChosen += NewCampaign;
             clock.ArmChanged += Armed;
             clock.Stamped += Stamped;
-            if (doorTarget != null) doorTarget.Clicked += ShowClock;
             mainSwitch.Armed += SwitchArmed;
+            mainSwitch.Cancelled += SwitchCancelled;
             mainSwitch.Thrown += PowerDown;
+            if (plateContinue) plateContinue.Clicked += ShowClock;
+            if (plateNew) plateNew.Clicked += ShowClock;
+            if (plateSettings) plateSettings.Clicked += OpenCabinet;
+            if (plateExit) plateExit.Clicked += PressSwitch;
             DeskLoc.Instance.Changed += Relabel;
         }
 
         void OnDisable()
         {
+            RestoreAmbient();
             Cursor.visible = true;
             if (DeskTarget.Blocked != null) DeskTarget.Blocked = null;
             cabinet.OpenRequested -= OpenCabinet;
@@ -107,17 +168,23 @@ namespace Corrigible.Desk.Bridge
             clock.NewChosen -= NewCampaign;
             clock.ArmChanged -= Armed;
             clock.Stamped -= Stamped;
-            if (doorTarget != null) doorTarget.Clicked -= ShowClock;
             mainSwitch.Armed -= SwitchArmed;
+            mainSwitch.Cancelled -= SwitchCancelled;
             mainSwitch.Thrown -= PowerDown;
+            if (plateContinue) plateContinue.Clicked -= ShowClock;
+            if (plateNew) plateNew.Clicked -= ShowClock;
+            if (plateSettings) plateSettings.Clicked -= OpenCabinet;
+            if (plateExit) plateExit.Clicked -= PressSwitch;
             DeskLoc.Instance.Changed -= Relabel;
         }
 
         void Start()
         {
             cabinet.Init(settings);
-            //cam.Go(overview, overviewFieldOfView, 0);
-            clock.HideCard();
+            cam.Go(overview, 0);
+            clock.HideCard(false);   // kepenk özet gelince (kayıt yoksa) iner
+            if (plateContinue) plateContinue.Interactable = false;
+            ExitLabel();
             // Kayıt özeti: Core saf C#, kayıt arka iş parçacığında bir kez oynatılır; kart özet hazır olunca belirir
             var record = SaveStore.Load();
             summary = record == null ? Task.FromResult<SavedSummary?>(null) : Task.Run(() => BriefingBuilder.Summarize(record));
@@ -126,12 +193,12 @@ namespace Corrigible.Desk.Bridge
 
         IEnumerator Intro()
         {
-            float s = T.NumberOf("motion.entrance.introS", 0.9f);
+            float s = N("motion.entrance.introS", 0.6f);
             for (float t = 0; t < s; t += Time.unscaledDeltaTime)
             {
                 float k = t / s;
                 SetFade(1 - k);
-                // Floresan: iki kısa kırpışmayla yanar
+                // Akkor lamba: iki kısa kırpışmayla yanar
                 SetLamps(k < 0.3f ? 0 : k < 0.4f ? 0.6f : k < 0.5f ? 0.1f : k);
                 yield return null;
             }
@@ -147,51 +214,86 @@ namespace Corrigible.Desk.Bridge
             {
                 summaryShown = true;
                 var s = summary.Status == TaskStatus.RanToCompletion ? summary.Result : null;
-                // Delikler biten vardiyalar (kartın vardiyası sıradaki)
+                // Delikler biten vardiyalar (kartın vardiyası sıradaki); girişten sonra (Entering/Leaving) kart değişmez
                 saved = s;
-                if (s is SavedSummary v) clock.ShowCard(v.Shift - 1, v.Free, v.Regions);
-                else clock.HideCard();
+                if (phase == Phase.Intro || phase == Phase.Idle)
+                {
+                    if (s is SavedSummary v) clock.ShowCard(v.Shift - 1, v.Free, v.Regions);
+                    else clock.HideCard();
+                    if (plateContinue) plateContinue.Interactable = s != null;
+                }
             }
 
-            if (phase == Phase.Entering || phase == Phase.Leaving || phase == Phase.Intro) return;
+            if (phase != Phase.Idle) return;
+            var mouse = Mouse.current;
+            // Başka yere sol tık: kalkık dil iner, kurulu kıskaç kapanır
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame && !cabinet.IsOpen)
+            {
+                if (mainSwitch.Current == ShiftSwitch.State.CoverOpen && !Hovered(mainSwitch.Target) && !Hovered(plateExit)) mainSwitch.Cancel();
+                if (clock.Armed && !clock.PointerOnClock) clock.Disarm();
+            }
+
             var kb = Keyboard.current;
-            if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
+            bool back = (kb != null && kb.escapeKey.wasPressedThisFrame) || (mouse != null && mouse.rightButton.wasReleasedThisFrame);
+            if (back) Back();
+        }
+
+        static bool Hovered(DeskTarget t) => t != null && t.IsHovered;
+
+        /// <summary>Esc ve sağ tık: bir seviye geri (dolap → kıskaç → kilit dili → yakın poz → M0).</summary>
+        void Back()
+        {
             if (cabinet.IsOpen) cabinet.Close();
             else if (clock.Armed) clock.Disarm();
             else if (mainSwitch.Cancel())
             {
             }
-            else if (phase == Phase.Clock)
-            {
-                phase = Phase.Idle;
-                cam.Go(overview, overviewFieldOfView);
-            }
+            else if (where != Where.Overview) GoOverview();
+        }
+
+        void GoOverview()
+        {
+            where = Where.Overview;
+            cam.Go(overview);
         }
 
         void Relabel()
         {
             if (saved is SavedSummary v) clock.ShowCard(v.Shift - 1, v.Free, v.Regions);
+            ExitLabel();
         }
 
         // ---------- Dolap ----------
 
         void OpenCabinet()
         {
-            if (phase != Phase.Idle && phase != Phase.Clock) return;
+            if (phase != Phase.Idle || cabinet.IsOpen) return;
             clock.Disarm();
-            cam.Go(cabinet.CameraAnchor, cabinet.CameraFieldOfView);
+            mainSwitch.Cancel();
+            where = Where.Cabinet;
+            CabinetShadows(false);
+            if (cabinetPose.Valid) cam.Go(cabinetPose);
+            // Yedek yol (poz çapası yoksa dolabın kendi çapası): Rev6Son yine M1'e geçsin diye pozun adı taşınır (isik_post §2.9)
+            else cam.Go(new MenuPose(cabinet.CameraAnchor, cabinet.CameraFieldOfView, 0, cabinetPose.sonPose));
             cabinet.Open(cam.Remaining);
         }
 
         void CabinetClosing()
         {
-            if (phase == Phase.Clock) cam.Go(clockPose, clockFieldOfView);
-            else cam.Go(overview, overviewFieldOfView);
+            CabinetShadows(true);
+            GoOverview();
+        }
+
+        /// <summary>K23: dolap açıkken <see cref="shadowOffInCabinet"/> gölgesiz; kapanırken sahnedeki gölge türü geri gelir.</summary>
+        void CabinetShadows(bool on)
+        {
+            for (int i = 0; i < shadowOffInCabinet.Length; i++)
+                if (shadowOffInCabinet[i] != null) shadowOffInCabinet[i].shadows = on ? cabinetShadowBase[i] : LightShadows.None;
         }
 
         void CabinetSound(SettingsCabinet.Noise n)
         {
-            float pan = Sfx.PanOf(cam.View, cabinet.transform.position);
+            float pan = Sfx.PanOf(cam.View, (cabinetSoundAt != null ? cabinetSoundAt : cabinet.transform).position);
             switch (n)
             {
                 case SettingsCabinet.Noise.Open: Sfx.Play(Cue.CabinetOpen, 1, pan); break;
@@ -208,8 +310,9 @@ namespace Corrigible.Desk.Bridge
         void ShowClock()
         {
             if (phase != Phase.Idle) return;
-            phase = Phase.Clock;
-            cam.Go(clockPose, clockFieldOfView);
+            mainSwitch.Cancel();
+            where = Where.Clock;
+            cam.Go(clockPose);
         }
 
         void Armed(bool on) => Sfx.Play(Cue.SwitchClack, on ? 0.6f : 0.4f, Sfx.PanOf(cam.View, clock.transform.position), on ? 1.2f : 1.4f);
@@ -224,55 +327,161 @@ namespace Corrigible.Desk.Bridge
 
         void Enter(GameLaunch.Mode mode)
         {
-            if (phase != Phase.Idle && phase != Phase.Clock) return;
+            if (phase != Phase.Idle) return;
             phase = Phase.Entering;
             Cursor.visible = false;
+            mainSwitch.Cancel();
             GameLaunch.Pending = mode;
-            StartCoroutine(EnterRoutine(mode));
-        }
-
-        IEnumerator EnterRoutine(GameLaunch.Mode mode)
-        {
-            if (Vector3.Distance(cam.transform.position, clockPose.position) > .05f) cam.Go(clockPose, clockFieldOfView, .35f);
-            while (cam.Moving) yield return null;
-            if (clockPressPose) cam.Go(clockPressPose, clockFieldOfView, .18f);
-            clock.Punch(mode == GameLaunch.Mode.NewCampaign, () => StartCoroutine(OpenDoor()));
-        }
-
-        void Stamped() => Sfx.Play(Cue.TimeClockPunch, 1, Sfx.PanOf(cam.View, clock.transform.position));
-
-        IEnumerator OpenDoor()
-        {
-            Sfx.Play(Cue.DoorBuzzer, 1, Sfx.PanOf(cam.View, door.transform.position));
-            if (instruments) instruments.Ring();
-            float pose = T.NumberOf("motion.entrance.overviewS", .45f);
-            cam.Go(overview, overviewFieldOfView, pose);
-            yield return new WaitForSecondsRealtime(pose);
-            Sfx.Play(Cue.DoorOpen, 1, Sfx.PanOf(cam.View, door.transform.position));
-            door.SetOpen(true);
-            yield return new WaitForSecondsRealtime(T.NumberOf("motion.doorWheelS", .5f));
+            // Yükleme tıkla başlar; sahne kararınca etkinleşir
             if (Application.CanStreamedLevelBeLoaded(GameLaunch.DeskScene))
             {
                 loading = SceneManager.LoadSceneAsync(GameLaunch.DeskScene);
                 loading.allowSceneActivation = false;
             }
 
-            while (door.Moving) yield return null;
-            float walk = T.NumberOf("motion.entrance.walkS", 1.6f);
-            cam.Walk(new[] { threshold, inside }, overviewFieldOfView, walk, true);
-            float dark = T.NumberOf("motion.entrance.thresholdFadeS", .3f);
-            yield return new WaitForSecondsRealtime(Mathf.Max(0, walk - dark));
-            yield return Fade(0, 1, dark);
-            yield return new WaitForSecondsRealtime(T.NumberOf("motion.entrance.blackHoldS", .2f));
-            if (loading != null) loading.allowSceneActivation = true;
+            stampedAt = -1;
+            clock.Punch(mode == GameLaunch.Mode.NewCampaign, null);
+            StartCoroutine(EntrySequence());
         }
 
-        // ---------- Son şalter ----------
+        void Stamped()
+        {
+            stampedAt = Time.unscaledTime;
+            GameLaunch.StampedAt = stampedAt;
+            Sfx.Play(Cue.TimeClockPunch, 1, Sfx.PanOf(cam.View, clock.transform.position));
+            // K36 (tasarım, §4.6): kart M2'de basıldıysa kamera damgada M0'a döner (Rev6Son pozun adıyla M0'a karışır);
+            // M0'da basıldıysa kamera yerinde kalır
+            if (phase == Phase.Entering && where == Where.Clock)
+            {
+                where = Where.Overview;
+                cam.Go(overview, N("motion.entrance.m3.cameraS", 0.4f));
+            }
+        }
+
+        /// <summary>
+        /// M3 (tokens › motion.entrance.m3, t = 0 damga anı; isik_post §3.3): zil; sağ lamba, sol lamba, uzak dolgu sırayla kırpışarak
+        /// söner (lamba camları kendi lambalarının anından glassOffAtS'e dek düz çizgiyle), ortam ışığı ve yansıma üçünün en yükseğiyle söner
+        /// (başlık lekesi yandıkça ambientFloor × seviyesinin altına inmez); ÇIKIŞ'ın gösterge lambaları lambalarla söner, dolabınkiler
+        /// başlık lekesi yandıkça cabinetIndicatorFloor'da kalır; başlık lekesi sol lambadan titleHalfAtS'e dek yarıya iner, titleAtS'te
+        /// titleOffS içinde söner; örtü fadeAtS'te blackS içinde kapanır, hayalet başlık aynı aralıkta belirir; siyahta blackHoldS
+        /// beklenir, örtü hayaletle birlikte <see cref="EntranceVeil"/>'e geçer ve DeskGame etkinleşir (örtü masa lambası yanınca kalkar).
+        /// Kamera <see cref="Stamped"/>'de (K36).
+        /// </summary>
+        IEnumerator EntrySequence()
+        {
+            while (stampedAt < 0) yield return null;
+            const string m3 = "motion.entrance.m3.";
+            float bell = N(m3 + "bellAtS", 0.05f), right = N(m3 + "rightLampAtS", 0.1f), left = N(m3 + "leftLampAtS", 0.3f), fill = N(m3 + "fillAtS", 0.4f);
+            float half = N(m3 + "titleHalfAtS", 0.6f), halfLevel = N(m3 + "titleHalfLevel", 0.5f), title = N(m3 + "titleAtS", 0.75f), titleOff = N(m3 + "titleOffS", 0.2f);
+            float fadeAt = N(m3 + "fadeAtS", 0.6f), black = N(m3 + "blackS", 0.35f), off = N(m3 + "lampOffS", 0.08f), ghost = N(m3 + "ghostAlpha", 0.07f);
+            float glassOff = N(m3 + "glassOffAtS", 0.75f), ambientFloor = N(m3 + "ambientFloor", 0), cabinetFloor = N(m3 + "cabinetIndicatorFloor", 0);
+            float end = Mathf.Max(fadeAt + black, title + titleOff, Mathf.Max(right, left, fill) + off, glassOff);
+            bool rang = false;
+            while (true)
+            {
+                float t = Time.unscaledTime - stampedAt;
+                if (!rang && t >= bell) { rang = true; Sfx.Play(Cue.ClockBell, 1, Sfx.PanOf(cam.View, clock.transform.position)); }
+                float r = Dying(right, t, off), l = Dying(left, t, off), f = Dying(fill, t, off);
+                float h = TitleLevel(t, left, half, halfLevel, title, titleOff);
+                SetGroup(rightLamp, rightBase, null, r);
+                SetGroup(leftLamp, leftBase, null, l);
+                // Cam ışığından yavaş söner (8d tur 18; tasarımın 2. paneli 0,6 s'de camları yarı yanık gösterir)
+                if (instruments)
+                {
+                    instruments.SetLamp(true, Mathf.Max(r, Afterglow(right, t, glassOff)));
+                    instruments.SetLamp(false, Mathf.Max(l, Afterglow(left, t, glassOff)));
+                }
+                SetGroup(fillLights, fillBase, null, f);
+                SetGroup(titleLights, titleBase, null, h);
+                // Gösterge lambaları (8d tur 26, 29): ÇIKIŞ'ınkiler lambalarla, sağ ve solun en yükseğiyle söner (tasarımın 2. panelinde
+                // sönüğe yakın); dolabınkiler başlık lekesi yandıkça cabinetIndicatorFloor'un altına inmez, başlıkla söner (panelde dolap
+                // yüzüyle aynı oranda kararmış ama yanık)
+                if (instruments) instruments.SetIndicators(Mathf.Max(r, l), Mathf.Max(Mathf.Max(r, l), cabinetFloor * Mathf.Min(1, h)));
+                // Ortamın tabanı (8d tur 20): başlık lekesi yandıkça ortam ışığı ve yansıma ambientFloor × seviyesinin altına inmez
+                SetAmbient(Mathf.Max(Mathf.Max(r, l, f), ambientFloor * h));
+                float k = Mathf.Clamp01((t - fadeAt) / Mathf.Max(0.01f, black));
+                SetFade(k);
+                SetGhost(ghost * k);
+                if (t >= end) break;
+                yield return null;
+            }
+
+            yield return new WaitForSecondsRealtime(N("motion.entrance.blackHoldS", 0.05f));
+            if (loading != null)
+            {
+                while (loading.progress < 0.89f) yield return null;
+                // Örtü ve hayalet sahne geçişinde kalır, DeskGame masa lambasını yakınca kalkar (8d tur 25; tasarım: hayalet 1,2 s'ye dek)
+                EntranceVeil.HandOver(fade);
+                loading.allowSceneActivation = true;
+            }
+        }
+
+        /// <summary>Sönen lambanın seviyesi: <paramref name="startsAt"/>'ten önce 1, sonra <paramref name="seconds"/> içinde kırpışarak 0.</summary>
+        static float Dying(float startsAt, float now, float seconds)
+        {
+            if (now < startsAt) return 1;
+            float k = (now - startsAt) / Mathf.Max(0.01f, seconds);
+            if (k >= 1) return 0;
+            return (1 - k) * ((int)(k * 5) % 2 == 1 ? 0.25f : 1);
+        }
+
+        /// <summary>
+        /// Lamba camının artçı parlaması (8d tur 18): lambanın sönmeye başladığı <paramref name="startsAt"/>'ten <paramref name="offAt"/>'e
+        /// dek düz çizgiyle 1 → 0, kırpışmasız. Işık (spot ve dolgu) <see cref="Dying"/> ile söner; cam ikisinin büyüğüyle parlar, yani
+        /// ışıktan sonra söner. Önce sönen sağ lambanın camı 0,6 s'de soldakinden sönük (tasarımın 2. paneli).
+        /// </summary>
+        static float Afterglow(float startsAt, float now, float offAt)
+        {
+            if (now < startsAt) return 1;
+            return Mathf.Clamp01(1 - (now - startsAt) / Mathf.Max(0.01f, offAt - startsAt));
+        }
+
+        /// <summary>
+        /// Başlık lekesinin seviyesi (iki aşama): <paramref name="from"/>'a dek 1, oradan <paramref name="halfAt"/>'e düz çizgiyle
+        /// <paramref name="half"/>'a, <paramref name="offAt"/>'te <paramref name="offS"/> içinde düz çizgiyle 0'a.
+        /// </summary>
+        static float TitleLevel(float t, float from, float halfAt, float half, float offAt, float offS)
+        {
+            if (t >= offAt) return Mathf.Lerp(half, 0, (t - offAt) / Mathf.Max(0.01f, offS));
+            if (t >= halfAt) return half;
+            if (t <= from) return 1;
+            return Mathf.Lerp(1, half, (t - from) / Mathf.Max(0.01f, halfAt - from));
+        }
+
+        // ---------- ÇIKIŞ (ana şalter) ----------
+
+        void PressSwitch()
+        {
+            if (phase != Phase.Idle) return;
+            mainSwitch.Press();
+        }
 
         void SwitchArmed()
         {
+            clock.Disarm();
             Sfx.Play(Cue.SwitchClack, .6f, Sfx.PanOf(cam.View, mainSwitch.transform.position), 1.2f);
-            if (switchPose) cam.Go(switchPose, switchFieldOfView, .45f);
+            where = Where.Switch;
+            if (switchPose.Valid) cam.Go(switchPose, .45f);
+            ExitLabel();
+        }
+
+        void SwitchCancelled()
+        {
+            ExitLabel();
+            if (where == Where.Switch) GoOverview();
+        }
+
+        void ExitLabel()
+        {
+            var t = mainSwitch != null ? mainSwitch.Target : null;
+            bool armed = mainSwitch != null && mainSwitch.Current == ShiftSwitch.State.CoverOpen;
+            foreach (var target in new[] { t, plateExit })
+            {
+                if (target == null) continue;
+                target.DisplayTitleOverride = Loc.T(ExitTitle);
+                target.LineOverride = Loc.T(armed ? ExitArmed : ExitIdle);
+                target.Line2Override = armed ? Loc.T(ExitCancel) : null;
+            }
         }
 
         void PowerDown()
@@ -287,7 +496,9 @@ namespace Corrigible.Desk.Bridge
         IEnumerator PowerDownRoutine()
         {
             Sfx.Play(Cue.PowerDown, 1, Sfx.PanOf(cam.View, mainSwitch.transform.position));
-            float s = T.NumberOf("motion.entrance.powerDownS", 0.6f);
+            float lever = N("menu.rev6.exitMS.leverS", 0.35f);
+            yield return new WaitForSecondsRealtime(lever);
+            float s = N("motion.entrance.powerDownS", 0.6f);
             for (float t = 0; t < s; t += Time.unscaledDeltaTime)
             {
                 float k = t / s;
@@ -328,26 +539,65 @@ namespace Corrigible.Desk.Bridge
             if (fade.gameObject.activeSelf != show) fade.gameObject.SetActive(show);
         }
 
+        void SetGhost(float a)
+        {
+            if (ghostTitle != null) ghostTitle.alpha = a;
+        }
+
+        /// <summary>Bütün lambalar ve ortam ışığı birlikte (karanlıktan açılış ve ÇIKIŞ).</summary>
         void SetLamps(float level)
         {
-            for (int i = 0; i < lamps.Length; i++)
+            SetGroup(rightLamp, rightBase, true, level);
+            SetGroup(leftLamp, leftBase, false, level);
+            SetGroup(fillLights, fillBase, null, level);
+            SetGroup(titleLights, titleBase, null, level);
+            if (instruments) instruments.SetExitIndicators(level);
+            SetAmbient(level);
+        }
+
+        /// <summary>
+        /// RenderSettings bu sahnenin mi: yalnız etkin sahnenin ortamı yazılır. DeskGame etkinleşince (sahne değişimi) menü ona
+        /// dokunmaz; ek olarak yüklenmiş menü (test) etkin sahnenin ortamını değiştirmez.
+        /// </summary>
+        bool OwnsRenderSettings => SceneManager.GetActiveScene() == gameObject.scene;
+
+        void StoreAmbient()
+        {
+            if (ambientStored || !OwnsRenderSettings) return;
+            ambientBase = RenderSettings.ambientProbe;
+            reflBase = RenderSettings.reflectionIntensity;
+            ambientStored = true;
+        }
+
+        /// <summary>Ortam sondası ve yansıma çarpanı sahnedeki değerin <paramref name="level"/> katı (M3, açılış, ÇIKIŞ).</summary>
+        void SetAmbient(float level)
+        {
+            StoreAmbient();
+            if (!ambientStored || !OwnsRenderSettings) return;
+            level = Mathf.Clamp01(level);
+            RenderSettings.ambientProbe = ambientBase * level;
+            RenderSettings.reflectionIntensity = reflBase * level;
+        }
+
+        /// <summary>Sahnenin ortamını geri yazar (kapanış ya da Play'den çıkış): çalışma anı değeri kayda ve DeskGame'e sızmaz.</summary>
+        void RestoreAmbient()
+        {
+            if (!ambientStored || !OwnsRenderSettings) return;
+            RenderSettings.ambientProbe = ambientBase;
+            RenderSettings.reflectionIntensity = reflBase;
+        }
+
+        /// <summary>Bir ışık grubunu sahne şiddetinin <paramref name="level"/> katına getirir; <paramref name="glassRight"/> lamba camı.</summary>
+        void SetGroup(Light[] lights, float[] bases, bool? glassRight, float level)
+        {
+            for (int i = 0; i < lights.Length; i++)
             {
-                if (lamps[i] == null) continue;
-                lamps[i].intensity = lampBase[i] * level;
-                lamps[i].enabled = level > 0.001f;
+                if (lights[i] == null) continue;
+                lights[i].intensity = bases[i] * level;
+                lights[i].enabled = level > 0.001f;
             }
 
-            if (instruments)
-            {
-                instruments.SetPower(level);
-                return;
-            }
-
-            var m = level > 0.5f ? glassOn : glassOff;
-            if (m != null)
-                foreach (var g in lampGlass)
-                    if (g != null)
-                        g.sharedMaterial = m;
+            if (glassRight.HasValue && instruments) instruments.SetLamp(glassRight.Value, level);
         }
     }
 }

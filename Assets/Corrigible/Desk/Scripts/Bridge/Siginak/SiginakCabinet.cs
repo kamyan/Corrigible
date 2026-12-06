@@ -9,8 +9,9 @@ namespace Corrigible.Desk.Bridge
     /// <summary>
     /// Ayarlar dolabının oda bağlantısı (Docs/AYARLAR-DOLABI-VE-MENU.md Katman 1, 8). Dolap açılmak isteyince (dolaba tıklama; K1'den
     /// görünür, ya da Esc; ekranda AYARLAR düğmesi yok) kamera K9'a döner ve kapak kamera varınca açılır; kapanınca kamera önceki poza
-    /// döner. Dolabın seslerini çalar, dil değişince teleks bir satır basar. Dolaptaki kapaklı kol (MENÜYE DÖN) oyunu
-    /// kaydeder, oda kararır ve menü sahnesi açılır; menü sahnesi build'de yoksa oyundan çıkar.
+    /// döner. Dolabın seslerini çalar, dil değişince teleks bir satır basar. Dolaptaki kapaklı mantar düğme (MENÜYE DÖN, Rev6 K9) ve
+    /// son raporun MENÜYE DÖN düğmesi (<see cref="ReturnToMenu"/>, S34) oyunu kaydeder, oda kararır ve menü sahnesi açılır; menü sahnesi
+    /// build'de yoksa oyundan çıkar.
     /// </summary>
     public sealed class SiginakCabinet : MonoBehaviour
     {
@@ -106,12 +107,23 @@ namespace Corrigible.Desk.Bridge
 
         void Armed() => Sfx.Play(Cue.SwitchClack, 0.6f, Sfx.PanOf(view, cabinet.transform.position), 1.2f);
 
-        /// <summary>Kol indi: kaydet, karart, menüye dön.</summary>
+        /// <summary>Düğmeye basıldı (K9 MENÜYE DÖN): sesi çalar, menüye döner.</summary>
         void Leave()
         {
             if (leaving) return;
-            leaving = true;
             Sfx.Play(Cue.SwitchClack, 1, Sfx.PanOf(view, cabinet.transform.position), 0.8f);
+            ReturnToMenu();
+        }
+
+        /// <summary>
+        /// Menüye dönüş (K9 düğmesi ve son raporun MENÜYE DÖN'ü, S34): oyunu kaydeder (bitmiş harekâtta GameController.Save yazmaz;
+        /// kayıt sonda silindi, menü "kayıt yok" hâlinde açılır), oda kararır, menü sahnesi açılır; menü build'de yoksa oyundan çıkar.
+        /// Bir kez çalışır.
+        /// </summary>
+        public void ReturnToMenu()
+        {
+            if (leaving) return;
+            leaving = true;
             game.Save();   // masa notları her poz değişiminde zaten yazıldı (SiginakDesk.SaveNotes)
             opening.FadeOut(0.5f, () =>
             {

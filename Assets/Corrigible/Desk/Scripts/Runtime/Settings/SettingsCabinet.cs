@@ -35,6 +35,9 @@ namespace Corrigible.Desk
         [Tooltip("İç parçalar: dolap kapalıyken çizilmez.")]
         [SerializeField] GameObject interior;
         [SerializeField] Light bulb;
+        [Tooltip("Ampul şiddetinin token anahtarı (× kırpışma seviyesi). Oda dolabı ortak cabinet.bulbIntensity'yi okur; menünün dolabı " +
+                 "kendi anahtarını (Ek 4 · K24: menu.rev6.lights.cabinetLamp).")]
+        [SerializeField] string bulbIntensityKey = "cabinet.bulbIntensity";
         [SerializeField] Light panelFill;
         [SerializeField] Renderer bulbGlass;
         [SerializeField] PartDriver bulbPart;
@@ -83,6 +86,7 @@ namespace Corrigible.Desk
         static float LeafS => Mathf.Max(0.05f, T.NumberOf("motion.cabinetLeafS", 0.45f));
         static float LatchS => Mathf.Max(0.02f, T.NumberOf("motion.cabinetLatchS", 0.15f));
         static float CloseS => Mathf.Max(0.05f, T.NumberOf("motion.cabinetCloseS", 0.35f));
+        float BulbIntensity => T.NumberOf(string.IsNullOrEmpty(bulbIntensityKey) ? "cabinet.bulbIntensity" : bulbIntensityKey, 0.9f);
 
         public void Init(IDeskSettings s)
         {
@@ -240,7 +244,7 @@ namespace Corrigible.Desk
             {
                 bool lit = level > 0.001f;
                 if (bulb.enabled != lit) bulb.enabled = lit;
-                bulb.intensity = T.NumberOf("cabinet.bulbIntensity", 0.9f) * level;
+                bulb.intensity = BulbIntensity * level;
             }
             if(panelFill){panelFill.enabled=level>.001f;panelFill.intensity=T.NumberOf("cabinet.panelFillIntensity",.35f)*level;}
             if(bulbPart!=null)bulbPart.SetSwap(level>0.5f?1:0);
@@ -260,17 +264,28 @@ namespace Corrigible.Desk
         {
             if (flickerAt < 0 || bulb == null || state != State.Open) return;
             float t = Time.unscaledTime - flickerAt;
-            if (t > 0.18f) { flickerAt = -1; bulb.intensity = T.NumberOf("cabinet.bulbIntensity", 0.9f); return; }
-            bulb.intensity = T.NumberOf("cabinet.bulbIntensity", 0.9f) * (t < 0.08f ? 0.15f : 1);
+            if (t > 0.18f) { flickerAt = -1; bulb.intensity = BulbIntensity; return; }
+            bulb.intensity = BulbIntensity * (t < 0.08f ? 0.15f : 1);
         }
 
         static float Ease(float t) => t < 0.5f ? 2 * t * t : 1 - Mathf.Pow(-2 * t + 2, 2) / 2;
 
-        // Panelin (ve kanadın) dışına tıklama kapatır; Overlay yüzeyleri (kenar satırı, plaka) kendi işini görür
+        Vector2 rightPressAt;
+        bool rightPressed;
+
+        // Panelin (ve kanadın) dışına tıklama kapatır; Overlay yüzeyleri (kenar satırı, plaka) kendi işini görür. Sağ tık
+        // (sürüklemesiz, ≤ 10 px) bir seviye geri: kapak kapanır (Rev6 M1).
         void ClickOutside()
         {
             var mouse = Mouse.current;
-            if (mouse == null || !mouse.leftButton.wasPressedThisFrame) return;
+            if (mouse == null) return;
+            if (mouse.rightButton.wasPressedThisFrame) { rightPressed = true; rightPressAt = mouse.position.ReadValue(); }
+            if (rightPressed && mouse.rightButton.wasReleasedThisFrame)
+            {
+                rightPressed = false;
+                if ((mouse.position.ReadValue() - rightPressAt).sqrMagnitude <= 100) { Close(); return; }
+            }
+            if (!mouse.leftButton.wasPressedThisFrame) return;
             var events = EventSystem.current;
             if (events != null && events.IsPointerOverGameObject()) return;
             Close();

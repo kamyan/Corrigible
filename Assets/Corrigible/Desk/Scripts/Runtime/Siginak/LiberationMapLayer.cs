@@ -65,9 +65,10 @@ namespace Corrigible.Desk
             if (value == map) return;
             map = value;
             if (generated == null) return;
+            ApplySmallTextScale();
             // Lejant önce sahnedeki yerine: yerleşim sahnedeki yeri tercih eder, köşeyi o seçer
             if (legend != null && sceneLegend != null) { legend.pivot = sceneLegendPivot; legend.anchoredPosition = sceneLegend.Value; }
-            generated.Apply(value, regions, LegendRectBothLanguages, PixelsPerMeter, shelterSlip != null ? shelterSlip.rect.size : default);
+            generated.Apply(value, regions, LegendRectBothLanguages, PixelsPerMeter, ShelterSize, LegendWordEm(), PawnEye());
             if (value != null && state != null) generated.SetFrontier(state);
             legendChecked = value == null;
             LayoutVersion++;
@@ -82,6 +83,9 @@ namespace Corrigible.Desk
         /// Sahne yüklenirken harita uygulanırsa lejantın yazıları henüz kurulmamış olabilir (kutu küçük ölçülür, yerleşim lejantın
         /// altına işaret koyar). Lejant görünür olduğu ilk karede iki dilde yeniden ölçülür; yerleşimin kutusundan büyükse yerleşim
         /// yeniden hesaplanır (geometri ve çizgiler aynı kalır).
+        /// Ek 4 · E4 1d: lejant köşesinin ölçeğiyle (<see cref="GeneratedMapLayout.LegendScale"/>) durur; iki boy da taban ölçeğe
+        /// indirilip karşılaştırılır (yoksa büyük köşedeki lejant her denetimde "büyük" ölçülür, ölçek döngüye girer). Yeniden
+        /// yerleşimden önce lejant taban ölçeğine ve sahnedeki yerine döner.
         /// </summary>
         void LateUpdate()
         {
@@ -89,25 +93,102 @@ namespace Corrigible.Desk
             if (legend == null) { legendChecked = true; return; }
             if (!legend.gameObject.activeInHierarchy) return;
             legendChecked = true;
-            var measured = LegendRectBothLanguages().size;
-            var used = generated.Layout.Legend.size;
+            float baseScale = LegendBaseScale, now = Mathf.Abs(legend.localScale.x), placed = generated.Layout.LegendScale;
+            var measured = LegendRectBothLanguages().size * (baseScale / Mathf.Max(1e-6f, now));
+            var used = generated.Layout.Legend.size * (baseScale / Mathf.Max(1e-6f, placed));
             if (measured.x <= used.x + 1 && measured.y <= used.y + 1) return;
+            SetUniformScale(legend, baseScale);
             if (sceneLegend != null) { legend.pivot = sceneLegendPivot; legend.anchoredPosition = sceneLegend.Value; }
-            generated.Relayout(regions, LegendRectBothLanguages, PixelsPerMeter, shelterSlip != null ? shelterSlip.rect.size : default);
+            generated.Relayout(regions, LegendRectBothLanguages, PixelsPerMeter, ShelterSize, LegendWordEm(), PawnEye());
             LayoutVersion++;
             PlaceLegendAndShelter(map);
+        }
+
+        /// <summary>Lejantın taban ölçeği (<c>map.smallText.legendScale</c>); köşe ölçeği bunun üstüne gelir.</summary>
+        float LegendBaseScale
+        {
+            get
+            {
+                var t = SiginakTheme.Active;
+                float s = t != null ? t.NumberOf("map.smallText.legendScale", 1) : 1;
+                return s > 0 ? s : 1;
+            }
+        }
+
+        /// <summary>
+        /// Ek 4 · E4 1d: lejantın en küçük sözcüğünün taban ölçekteki em'i (harita pikseli): yazıların puntosu × dünya ölçeği × m başına
+        /// harita pikseli, lejantın şimdiki ölçeğinden taban ölçeğe indirilmiş (punto taramasının ve testlerin ölçüsü). Lejant yoksa 0
+        /// (köşe ölçeği yok).
+        /// </summary>
+        public float LegendWordEm()
+        {
+            if (legend == null || frame == null) return 0;
+            float min = float.MaxValue;
+            foreach (var x in legend.GetComponentsInChildren<TMP_Text>(true))
+                min = Mathf.Min(min, x.fontSize * Mathf.Abs(x.transform.lossyScale.y));
+            if (min == float.MaxValue) return 0;
+            return min * PixelsPerMeter / Mathf.Max(1e-6f, Mathf.Abs(legend.localScale.y)) * LegendBaseScale;
+        }
+
+        /// <summary>S-07 fişinin harita pikseli boyu (ölçeğiyle; yerleşim bu kutuyu ayırır).</summary>
+        Vector2 ShelterSize => shelterSlip != null ? Vector2.Scale(shelterSlip.rect.size, (Vector2)shelterSlip.localScale) : default;
+
+        /// <summary>
+        /// Ek 4 · E4 1H düzeltmesi (doğrulayıcı bulgusu 1; cevap 17): K1 kamerasının (<c>cameras.K1.pos</c>, dünya m) haritadaki dik
+        /// izdüşümü (x, y; harita pikseli) ve haritadan yüksekliği (z; harita pikseli). Yerleşim S-07'yi figürün piyonlarının bu gözden
+        /// örttüğü yere koymaz (<see cref="GeneratedMapLayout.PawnShadow"/>). Kamera haritanın altındaysa ya da token yoksa sıfır (kural kapalı).
+        /// </summary>
+        Vector3 PawnEye()
+        {
+            var t = SiginakTheme.Active;
+            if (t == null || frame == null) return default;
+            var eye = new Vector3(t.NumberOf("cameras.K1.pos[0]"), t.NumberOf("cameras.K1.pos[1]"), t.NumberOf("cameras.K1.pos[2]"));
+            float height = MapPlane.GetDistanceToPoint(eye) * PixelsPerMeter;
+            if (height <= 0) return default;
+            var p = WorldToMap(eye);
+            return new Vector3(p.x, p.y, height);
+        }
+
+        void Awake() => ApplySmallTextScale();
+
+        /// <summary>
+        /// Ek 4 · E3 4s (geliştiricinin 3 Aralık 17:25 cevabı 3: haritanın küçük yazıları harita pozunda ≥ 14 px): lejant bütün olarak
+        /// ölçeklenir (yazı, kutu, simgeler, paylar; <c>map.smallText.legendScale</c>); S-07 fişinin yazısı büyür, kutusu aynı kalır
+        /// (<c>map.smallText.shelterTextPx</c>; kutu büyüyünce karargâhın yerleşimi bozuluyordu, adim_4s.md). Sahne aynı değerleri
+        /// taşır (punto taraması kaydedilmiş sahneyi okur); aynı değer yeniden yazılmaz (Edit modda sahne kirlenmez).
+        /// </summary>
+        void ApplySmallTextScale()
+        {
+            var t = SiginakTheme.Active;
+            if (t == null) return;
+            SetUniformScale(legend, t.NumberOf("map.smallText.legendScale", 1));
+            if (shelterSlip != null)
+            {
+                float px = t.NumberOf("map.smallText.shelterTextPx", 27);
+                foreach (var text in shelterSlip.GetComponentsInChildren<TMP_Text>(true))
+                    if (!Mathf.Approximately(text.fontSize, px)) text.fontSize = px;
+            }
+        }
+
+        static void SetUniformScale(Transform tr, float s)
+        {
+            if (tr == null || s <= 0) return;
+            var v = new Vector3(s, s, 1);
+            if ((tr.localScale - v).sqrMagnitude > 1e-12f) tr.localScale = v;
         }
 
         void PlaceLegendAndShelter(WorldMap value)
         {
             // Lejant: üretilmiş haritada yerleşimin seçtiği köşe (altında en az kara); sağ köşede sağ kenarından tutulur ki
             // İngilizcede genişleyen kutu kâğıttan taşmasın. Dönüşte sahnedeki yer ve pivot.
+            // Ek 4 · E4 1d: köşenin ölçeği (arka köşede büyük; SetMap ve LateUpdate lejantı önce taban ölçeğe döndürür)
             if (legend != null)
             {
                 var place = generated.Layout != null ? generated.Layout.Legend : default;
                 if (value != null && place.width > 0)
                 {
                     if (sceneLegend == null) { sceneLegend = legend.anchoredPosition; sceneLegendPivot = legend.pivot; }
+                    SetUniformScale(legend, generated.Layout.LegendScale);
                     var now = LegendRect;
                     // Sağ yarıdaki köşe sağ kenarından tutulur
                     bool right = place.center.x > MapProjection.DesignWidth * 0.5f;
@@ -115,10 +196,11 @@ namespace Corrigible.Desk
                     legend.anchoredPosition += new Vector2(target.x - now.xMin, -(target.y - now.yMin));
                     if (right)
                     {
-                        // Pivot sağ üst: yer değişmeden pivotu kaydır (genişlik dile göre değişince sağ kenar sabit kalır)
+                        // Pivot sağ üst: yer değişmeden pivotu kaydır (genişlik dile göre değişince sağ kenar sabit kalır).
+                        // Ek 4 · E3 4s / E4 1d: lejant ölçekli (taban × köşe); pivotun kayması ebeveyn biriminde × ölçek
                         var size = legend.rect.size;
                         var pivot = new Vector2(1, legend.pivot.y);
-                        legend.anchoredPosition += new Vector2((pivot.x - legend.pivot.x) * size.x, 0);
+                        legend.anchoredPosition += new Vector2((pivot.x - legend.pivot.x) * size.x * legend.localScale.x, 0);
                         legend.pivot = pivot;
                     }
                 }
@@ -291,6 +373,54 @@ namespace Corrigible.Desk
             foreach (var a in teamAnchors) if (a.id == id) return a.point;
             var m = Marks(id);
             return m != null ? m.LabelPoint + SiginakTheme.Active.Vector2Of("space.teamFigure.anchorOffsetMapPx") : shelterPoint;
+        }
+
+        /// <summary>
+        /// Ek 4 · E3 4s düzeltmesi (doğrulayıcı bulgusu 4): yaralı etiketinin yatay kayması (harita pikseli). Etiket yerleşime girmez
+        /// (figür S-07'deyken açılır); figürün altında ortada durur, ama orada bir bölgenin adını, başka bir bölgenin yüzdesini, ADAY'ını,
+        /// ÖZGÜR damgasını, ✓✓✓'sini, S-07'yi ya da lejantı örtüyorsa çeyrek etiket boyu adımlarla sağa ya da sola kayar (0, ±¼ … ±1): en
+        /// az örtülen yer (adlar üç kat ağır), eşitlikte ortaya yakın olan. Kâğıttan taşan yer denenmez. Yerleşim yoksa (sahnedeki dünya
+        /// haritası) 0.
+        /// <paramref name="own"/>: figürün bölgesi (karargâh; yüzdesi ve ADAY'ı hiç görünmez). <paramref name="tag"/>: kaymasız etiket.
+        /// </summary>
+        public float InjuredTagShift(string own, Rect tag)
+        {
+            var layout = Layout;
+            if (layout == null || tag.width <= 0) return 0;
+            float step = tag.width * 0.25f, best = 0, bestCost = float.MaxValue;
+            foreach (float k in new[] { 0f, 1f, -1f, 2f, -2f, 3f, -3f, 4f, -4f })
+            {
+                var r = new Rect(tag.x + k * step, tag.y, tag.width, tag.height);
+                if (r.xMin < 0 || r.xMax > MapProjection.DesignWidth) continue;
+                float cost = InjuredTagCover(layout, own, r);
+                if (cost < bestCost - 0.5f) { bestCost = cost; best = k * step; }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Etiket dikdörtgeninin örttüğü işaret alanı (harita px²; adlar × 3; <see cref="InjuredTagShift"/>'in ölçüsü, testler de
+        /// kullanır). Karargâhın (figürün bölgesi) yüzdesi, ADAY'ı, damgası ve ✓✓✓'si sayılmaz: figür orada beklerken görünmezler ya da
+        /// figürün kendi bölgesinin işaretleridir; adı sayılır.
+        /// </summary>
+        public static float InjuredTagCover(GeneratedMapLayout layout, string own, Rect r)
+        {
+            float cost = 0;
+            foreach (var b in layout.Boxes)
+            {
+                float weight = b.Kind switch
+                {
+                    GeneratedMapLayout.Kind.Label => 3,
+                    GeneratedMapLayout.Kind.Shelter or GeneratedMapLayout.Kind.Legend => 1,
+                    GeneratedMapLayout.Kind.Percent or GeneratedMapLayout.Kind.Candidate or GeneratedMapLayout.Kind.Stamp
+                        or GeneratedMapLayout.Kind.Ticks => b.Region != own ? 1 : 0,
+                    _ => 0,
+                };
+                if (weight <= 0) continue;
+                float w = Mathf.Min(r.xMax, b.Rect.xMax) - Mathf.Max(r.xMin, b.Rect.xMin), h = Mathf.Min(r.yMax, b.Rect.yMax) - Mathf.Max(r.yMin, b.Rect.yMin);
+                if (w > 0 && h > 0) cost += weight * w * h;
+            }
+            return cost;
         }
 
         /// <summary>
