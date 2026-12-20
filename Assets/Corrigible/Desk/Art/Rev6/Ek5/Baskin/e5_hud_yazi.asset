@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b55623169d6ae42ab9a80b24734c6869, type: 3}
+  m_Name: e5_hud_yazi
+  m_EditorClassIdentifier: Corrigible.Desk::Corrigible.Desk.SteelTextInk
+  lightFromLuminance: 0.05
+  fonts:
+  - font: {fileID: 11400000, guid: 682dc123de0a6435bb4028f6ac166356, type: 2}
+    light: {fileID: 2100000, guid: 2084b80f6dde44014aac384c52b2c883, type: 2}
+  - font: {fileID: 11400000, guid: 7109786f1eaf84e0db99d401b86ec352, type: 2}
+    light: {fileID: 2100000, guid: 6d944cd953a2740f4b966629f4b11c78, type: 2}
+  - font: {fileID: 11400000, guid: 492d823693142460aa454b640ecb5f3a, type: 2}
+    light: {fileID: 2100000, guid: fa292a3cbf43540f1bc8c01c1d042b02, type: 2}
+  - font: {fileID: 11400000, guid: f542d27e014da4e7d906d23fb2fcd19d, type: 2}
+    light: {fileID: 2100000, guid: 6548f77fb74e24c46bd7ecc1b5da73b5, type: 2}
+  - font: {fileID: 11400000, guid: 84aee89316a34488db47adb35191f7a4, type: 2}
+    light: {fileID: 2100000, guid: aa1adb9c5284c4b17a4281d5444c3ebc, type: 2}
+  - font: {fileID: 11400000, guid: 0092cda6191414cbfb3706cf491c4b1b, type: 2}
+    light: {fileID: 2100000, guid: 7402ad58da4af4e48ad637f93c018834, type: 2}

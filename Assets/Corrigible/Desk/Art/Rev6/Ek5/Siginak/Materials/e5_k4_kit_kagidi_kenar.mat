@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: e5_k4_kit_kagidi_kenar
+  m_Shader: {fileID: 4800000, guid: bc2a81ab5da4640d0a357ad775a5228b, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _ENVIRONMENTREFLECTIONS_OFF
+  - _SPECULARHIGHLIGHTS_OFF
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2950
+  stringTagMap:
+    RenderType: Transparent
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: bb31b1c65c45141ca9c11e917cb8251f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 2800000, guid: 7b36a0d459ab54c7787085d2c9708f2e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrainMap:
+        m_Texture: {fileID: 2800000, guid: 2f767de980e04486e9ae4a4dc0b95ef8, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _DstBlend: 10
+    - _DstBlendA: 1
+    - _SrcBlend: 5
+    - _SrcBlendA: 0
+    - _Surface: 1
+    - _ZWrite: 0
+    m_Colors:
+    - _BaseColor: {r: 0.8156863, g: 0.7411765, b: 0.62352943, a: 1}
+    - _EdgePower: {r: 1.25, g: 1.2, b: 0, a: 0}
+    - _GrainGain: {r: 0.08257954, g: 0.07690898, b: 0.06827039, a: 0}
+    - _GrainTiling: {r: 6.015556, g: 3.8481865, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
