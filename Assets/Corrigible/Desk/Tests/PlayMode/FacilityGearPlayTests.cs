@@ -16,10 +16,10 @@ namespace Corrigible.Desk.Tests
     /// <summary>
     /// Tesis ekipmanı oyunda (aşama 9; tasarım §2, §5, §6, §11.6): yedi ekipmanın her eylemi gerçek giriş yolundan verilir (uzman seçilir,
     /// R tuşu → ekipman kipi, tahtaya tık → <c>Baskin.DoAction</c>), kart satırı ve R fişi, hedef çerçevesi, geri alma görüntüsü, telsiz
-    /// fişi ve tahtadaki parça doğrulanır, Z ile geri alınır ve yeniden verilir; aygıtlar makine evresinde canlanır (taret vuruşu, yem
-    /// adımı, vinç çekişi) ve süresi bitince hurdaya döner; köpek dördüncü kartta, 4 tuşu ve kart tıkıyla seçilir, E ile havlar, getirir
-    /// ve koklar, düşünce karttan TAHTADAN ÇEKİLDİ olur ve tahtadan kalkar; kelepçelenen makine tahtada tıkla seçilir, E ile komut verir,
-    /// süresi bitince serbest kalır ve NİYETSİZ notu taşır. Masa asset dengesiyle kurulur (asset değişmez). Ekipman, köpek, makineler ve ışınlamalar test kurulumudur (kayda girmez); eylemler gerçek yoldan.
+    /// kaydının satırı ve tahtadaki parça doğrulanır, Z ile geri alınır ve yeniden verilir; aygıtlar makine evresinde canlanır (taret vuruşu, yem
+    /// adımı, vinç çekişi) ve süresi bitince hurdaya döner; köpek dördüncü kartta, 4 tuşu ve kart tıkıyla seçilir, E ile havlar ve
+    /// getirir (iki komutu var, Ek5-S196 a), düşünce karttan TAHTADAN ÇEKİLDİ olur ve tahtadan kalkar; kelepçelenen makine tahtada tıkla seçilir, E ile komut verir,
+    /// süresi bitince serbest kalır, inceleme kartı planı niyetsiz geçirdiğini söyler (Ek5-D4: tahtada notu yok). Masa asset dengesiyle kurulur (asset değişmez). Ekipman, köpek, makineler ve ışınlamalar test kurulumudur (kayda girmez); eylemler gerçek yoldan.
     /// </summary>
     public sealed class FacilityGearPlayTests
     {
@@ -43,12 +43,12 @@ namespace Corrigible.Desk.Tests
             yield return K.Settle(Src, "kurulum");
         }
 
-        /// <summary>Son eylemin tıktan hemen sonraki telsiz fişi.</summary>
-        static string lastSlip;
+        /// <summary>Son eylemin kayda (TELSİZ) yazdığı satırlar; tıktan hemen sonra.</summary>
+        static string[] lastLines;
 
         /// <summary>
         /// Ekipman eylemini oyuncunun yolundan verir: uzman harfle seçilir, R'ye eylem kurulana kadar basılır (kartın ekipman satırı kurulu
-        /// ve R fişi onda, hedef çerçeveli), tahtadaki hedefe tıklanır; geri alma görüntüsü alındı, kip kapandı, fiş yazıldı.
+        /// ve R fişi onda, hedef çerçeveli), tahtadaki hedefe tıklanır; geri alma görüntüsü alındı, kip kapandı, telsiz kaydının satırı yazıldı.
         /// </summary>
         static IEnumerator Give(Baskin.Unit u, string kind, int x, int y)
         {
@@ -65,12 +65,12 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(string.IsNullOrEmpty(vm.GearRows[0].Text), At(kind + ": satırda ekipmanın adı"));
             Assert.IsFalse(vm.ActionArmed, At(kind + ": hamle kipi kapalı (tek kip)"));
             CollectionAssert.Contains(vm.AbilityTargets, new Vector2Int(x, y), At(kind + ": hedef çerçeveli"));
-            int hist = Src.State.Hist.Count;
+            int hist = Src.State.Hist.Count, logged = Src.Current.Log.Length;
             K.ClickTile(x, y);
             Assert.AreEqual(hist + 1, Src.State.Hist.Count, At(kind + ": tahtaya tık eylemi vermedi"));
             Assert.IsFalse(Src.GearArmed, At(kind + ": başarılı eylem kipi kapatır"));
-            lastSlip = Src.Current.EventLine;
-            Assert.IsFalse(string.IsNullOrEmpty(lastSlip), At(kind + ": telsiz fişi"));
+            lastLines = Src.Current.Log.Skip(logged).Select(l => l.Text).ToArray();
+            CollectionAssert.IsNotEmpty(lastLines, At(kind + ": telsiz kaydında satırı"));
             yield return K.Settle(Src, kind);
         }
 
@@ -103,7 +103,9 @@ namespace Corrigible.Desk.Tests
         }
 
         static RaidHudView Hud => (RaidHudView)typeof(RaidDataSource).GetField("hud", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Src);
-        static RaidTeamCardView[] TeamCards => (RaidTeamCardView[])typeof(RaidHudView).GetField("team", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Hud);
+        static T Private<T>(object on, string field) => (T)on.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(on);
+        /// <summary>Seçili kişi kartında yazan ad (Ek5-E5a); kart kapalıysa null.</summary>
+        static string CardName { get { var card = Private<RaidPersonCardView>(Hud, "personCard"); return card.gameObject.activeInHierarchy ? Private<TMPro.TMP_Text>(card, "person").text : null; } }
 
         static bool Near(float yaw, float want) => Mathf.Abs(Mathf.DeltaAngle(yaw, want)) < 1f;
 
@@ -121,7 +123,7 @@ namespace Corrigible.Desk.Tests
             K.Put(t, 3, 4); Src.ClearHover();
             yield return Give(t, Baskin.ActWire, 3, 3);
             Assert.AreEqual("tel", Baskin.CellAt(Src.State, 3, 3).O?.K, "tel kuruldu");
-            StringAssert.Contains(" · tel · ", lastSlip);
+            CollectionAssert.Contains(lastLines, Loc.F("{0} tel ördü.", Baskin.UnitTypes["tek"].Name));
             Assert.IsNotNull(board.ObjectPiece(3, 3)?.transform.Find("Visual/Strand"), "tahtada tel örgü parçası");
             yield return UndoByKey("tel");
             Assert.IsNull(Baskin.CellAt(Src.State, 3, 3).O, "geri alınan tel");
@@ -133,7 +135,7 @@ namespace Corrigible.Desk.Tests
             t = U("tek"); t.Acted = false; Src.ClearHover();
             yield return Give(t, Baskin.ActPlank, 4, 4);
             Assert.AreEqual("kalas", Baskin.CellAt(Src.State, 4, 4).O?.K, "kalas kuruldu");
-            Assert.IsNotNull(board.ObjectPiece(4, 4)?.transform.Find("Visual/Board"), "tahtada kalas parçası");
+            Assert.IsNotNull(board.ObjectPiece(4, 4)?.transform.Find("Visual/GLB_kok/kalas"), "tahtada kalas parçası (Ek5-G2a: kural/kalas)");
             Assert.AreEqual(0, U("tek").GearLeft, "tel 1 + kalas 2 hak");
             yield return UndoByKey("kalas");
             yield return Give(U("tek"), Baskin.ActPlank, 4, 4);
@@ -146,7 +148,7 @@ namespace Corrigible.Desk.Tests
             yield return K.Settle(Src, "duvar");
             yield return Give(e, Baskin.ActCharge, 6, 2);
             Assert.AreEqual("floor", Baskin.CellAt(Src.State, 6, 2).T, "duvar yıkıldı");
-            StringAssert.Contains(" · lokum · ", lastSlip);
+            CollectionAssert.Contains(lastLines, Loc.F("{0} lokumla duvarı yıktı.", Baskin.UnitTypes["emp"].Name));
             yield return UndoByKey("lokum");
             Assert.AreEqual("wall", Baskin.CellAt(Src.State, 6, 2).T, "geri alınan lokum");
             yield return Give(U("emp"), Baskin.ActCharge, 6, 2);
@@ -168,7 +170,7 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual((x, y), board.PieceTile(g.Id), kind + ": parça karesinde");
                 Assert.IsNotNull(board.UnitPiece(g.Id).transform.Find(part), kind + ": kendi parçası (dron değil)");
                 Assert.IsTrue(Near(board.UnitPiece(g.Id).transform.eulerAngles.y, RaidBoard3D.GadgetYaw(g.Dir)), kind + ": Dir'e bakar");
-                StringAssert.Contains(" kuruldu · ", lastSlip);
+                CollectionAssert.Contains(lastLines, Loc.F("{0} {1} kurdu.", Baskin.UnitTypes["ana"].Name, DeskText.Lower(Baskin.UnitTypes[kind].Name, DeskLang.Tr)));
                 yield return UndoByKey(kind);
                 Assert.IsFalse(Src.State.Units.Any(v => Baskin.IsGadget(v) && v.X == x && v.Y == y), kind + ": geri alınan aygıt");
                 Assert.IsNull(board.PieceTile(g.Id), kind + ": geri alınan aygıtın parçası yok");
@@ -182,13 +184,16 @@ namespace Corrigible.Desk.Tests
             var m = K.Machine(Src.State, 6, 5);
             Src.ClearHover();
             yield return K.Settle(Src, "makine");
+            float machineYaw = board.UnitPiece(m.Id).transform.eulerAngles.y;
             yield return Give(c, Baskin.ActClamp, 6, 5);
             Assert.IsTrue(Baskin.IsCaptive(ById(m.Id)), "makine tutsak");
-            StringAssert.Contains(" ele geçirildi · ", lastSlip);
-            Assert.IsTrue(Near(board.UnitPiece(m.Id).transform.eulerAngles.y, 45), "tutsak ekip yönünde");
+            CollectionAssert.Contains(lastLines, Loc.F("{0} {1} makinesini ele geçirdi.", Baskin.UnitTypes["tek"].Name, DeskText.Lower(Baskin.UnitTypes[m.Type].Name, DeskLang.Tr)));
+            // Ek5-C4: tutsağın ekip yönü makinelerin dinlenme yönünün (135) tersi; serbest makine niyetine, niyetsiz 135'e bakar
+            Assert.IsTrue(Near(board.UnitPiece(m.Id).transform.eulerAngles.y, RaidBoard3D.CaptiveYaw), "tutsak ekip yönünde");
             yield return UndoByKey("kelepçe");
             Assert.IsFalse(Baskin.IsCaptive(ById(m.Id)), "geri alınan kelepçe");
-            Assert.IsTrue(Near(board.UnitPiece(m.Id).transform.eulerAngles.y, -135), "geri alınan tutsak makine yönünde");
+            Assert.IsTrue(Near(board.UnitPiece(m.Id).transform.eulerAngles.y, machineYaw), "geri alınan tutsak kelepçeden önceki yönünde");
+            Assert.IsFalse(Near(machineYaw, RaidBoard3D.CaptiveYaw), "ekip yönü makinenin yönünden ayrı");
             yield return Give(U("tek"), Baskin.ActClamp, 6, 5);
             given.Add(Baskin.ActClamp);
 
@@ -243,13 +248,13 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(board.PieceTile(turret.Id), "taretin parçası yok");
             var tx = ById(turret.Id).X; var ty = ById(turret.Id).Y;
             if (Baskin.CellAt(Src.State, tx, ty).O?.K == "hurda")
-                Assert.IsNotNull(board.ObjectPiece(tx, ty)?.transform.Find("Visual/Plate1"), "hurda parçası");
+                Assert.IsNotNull(board.ObjectPiece(tx, ty)?.transform.Find("Visual/GLB_kok/hurda"), "hurda parçası (Ek5-G2a: kural/hurda)");
             Assert.IsTrue(Src.State.Cells.Cast<Baskin.Cell>().Any(cell => cell.O?.K == "hurda"), "en az bir aygıt hurdaya döndü");
             Assert.AreEqual(0, board.DeviceLineCount, "hurdaya dönen aygıtların hattı yok");
         }
 
         [UnityTest]
-        public IEnumerator Dog_Card4_Commands_Withdraw()
+        public IEnumerator Dog_Key4_Card_Commands_Withdraw()
         {
             yield return K.OpenRaid();
             var board = K.Board;
@@ -258,18 +263,23 @@ namespace Corrigible.Desk.Tests
             var owner = U("tek");
             var dog = K.AddDog(Src, owner.Slot, 3, 3);
             yield return K.Settle(Src, "köpek");
-            Assert.AreEqual(4, Src.Current.Team.Length, "dördüncü kart: köpek");
-            Assert.IsTrue(Src.Current.Team[3].Dog, "dördüncü kart köpeğin");
-            Assert.IsTrue(TeamCards[3].gameObject.activeSelf, "Card 4 görünür");
-            Assert.IsNotNull(board.UnitPiece(dog.Id).transform.Find("Visual/Snout"), "tahtada köpek parçası");
+            Assert.AreEqual(4, Src.Current.Team.Length, "kadronun dördüncüsü: köpek");
+            Assert.IsTrue(Src.Current.Team[3].Dog, "dördüncüsü köpek");
+            Assert.IsNotNull(board.UnitPiece(dog.Id).transform.Find("Visual/GLB_kok/kopek"), "tahtada köpek parçası (Ek 4 · E5 B4: ortak/kopek)");
 
-            // 4 tuşu ve kart tıkı seçer
+            // 4 tuşu ve tahtada köpeğe tık seçer; kart köpeğin, hamleleri satırlarında (Ek5-E5a: ekip kartları şeridi kalktı)
             yield return K.SelectDog(Src, dog.Id);
+            Assert.AreEqual(Loc.T("Köpek"), CardName, "köpeğin kartı");
+            CollectionAssert.IsSupersetOf(Src.Current.ActionRows.Select(r => r.Text), new[] { Loc.T("Havla") }, "köpeğin komutları kartta");
             Src.Select('T');
             Assert.AreEqual(0, Src.SelectedOther, "harf seçimi köpeği bırakır");
-            TeamCards[3].Button.onClick.Invoke();
+            Assert.AreNotEqual(Loc.T("Köpek"), CardName, "kart uzmana geçti");
+            Src.ClearSelection();
+            Assert.IsNull(CardName, "kimse seçili değilken kart yok");
+            K.ClickTile(dog.X, dog.Y);
             yield return null;
-            Assert.AreEqual(dog.Id, Src.SelectedOther, "kart tıkı köpeği seçer");
+            Assert.AreEqual(dog.Id, Src.SelectedOther, "tahtadaki tık köpeği seçer");
+            Assert.AreEqual(Loc.T("Köpek"), CardName);
 
             // Havla: E + tık köpeğin karesine
             yield return K.ArmByKey(Src, Baskin.ActBark);
@@ -294,24 +304,9 @@ namespace Corrigible.Desk.Tests
             yield return K.Settle(Src, "getir");
             Assert.IsFalse(board.CargoShown, "yerdeki yük kalktı");
 
-            // Kokla: köpek ileri geçidin yanında
-            var gate = Src.State.Room.Forward[0];
-            var near = K.FreeNeighbor(Src.State, gate, true);
-            var d = ById(dog.Id); d.Acted = false; K.Put(d, near.X, near.Y);
-            Src.ClearHover();
-            yield return K.Settle(Src, "geçit");
-            yield return K.SelectDog(Src, dog.Id);
-            yield return K.ArmByKey(Src, Baskin.ActSniff);
-            hist = Src.State.Hist.Count;
-            K.ClickTile(gate.X, gate.Y);
-            Assert.AreEqual(hist + 1, Src.State.Hist.Count, "kokla verildi");
-            Assert.Greater(Src.State.Sniffed, 0, "oda koklandı");
-            yield return K.Settle(Src, "kokla");
-            Assert.IsTrue(Src.MarksFor(Src.Current).Notes.Any(n => n.text == Loc.T("KOKLANDI")), "KOKLANDI notu");
-
             // Köpek düşer (kurulum: canı 1, karesinde uyanma işareti) → tahtadan ve karttan çekilir
             Src.State.Carrier = 0; Src.State.CargoX = Src.State.CargoY = -1;
-            d = ById(dog.Id); d.Hp = 1;
+            var d = ById(dog.Id); d.Hp = 1;
             Src.State.Spawns.Add(new Baskin.Pt(d.X, d.Y));
             Src.ClearHover();
             var seen = new List<Baskin.Fx>();
@@ -369,8 +364,104 @@ namespace Corrigible.Desk.Tests
             var freed = ById(m.Id);
             Assert.IsFalse(Baskin.IsCaptive(freed), "makine yeniden YZ'nin");
             Assert.AreEqual('e', freed.Side);
-            Assert.IsTrue(Near(board.UnitPiece(m.Id).transform.eulerAngles.y, -135), "makine yönüne döndü");
-            Assert.IsTrue(Src.MarksFor(Src.Current).Notes.Contains((freed.Y * 8 + freed.X, Loc.T("NİYETSİZ"))), "NİYETSİZ notu");
+            Assert.IsTrue(Near(board.UnitPiece(m.Id).transform.eulerAngles.y, RaidBoard3D.DefaultMachineYaw), "makine yönüne döndü (niyetsiz: 135, Ek5-C4)");
+            Assert.IsFalse(Src.MarksFor(Src.Current).Notes.Any(n => n.key == freed.Y * 8 + freed.X), "niyetsiz makinenin tahtada notu yok");
+            Src.Hover(new Vector2Int(freed.X, freed.Y));
+            for (float until = Time.realtimeSinceStartup + 3; Src.Current.HoverCard == null && Time.realtimeSinceStartup < until;) yield return null;
+            Assert.IsNotNull(Src.Current.HoverCard, "inceleme kartı açılmadı");
+            CollectionAssert.Contains(Src.Current.HoverCard.Rows.Select(r => r.Text).ToList(), Loc.T("Bu planı niyetsiz geçiriyor"), "inceleme kartı söyler");
         }
+
+        // ---------- Sedye (kazanım): baskın biterken gövdenin parçası (Ek5-Y7a, Ek5-S183 b) ----------
+
+        /// <summary>
+        /// Gerçek bitiş: kaçışta EMP uzmanı makine evresinde düşer ve bir tur yerde yatar (son nefes değil); öbür iki uzman kapıdan çıkar.
+        /// Sedye'yle gövdenin parçası sonuç kartından önce, son nefesin canlandırmasıyla kapıya doğru kayar ve tahtadan kalkar; kart ve rapor
+        /// bugünkü gibi (ÇIKARILDI, Body 2). Sedye'siz parça yerinde kalır (YERDE, Body 0). Makinenin yeri Core'un kopyasında seçilir.
+        /// </summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator Stretcher_RaidEnds_BodyLeavesTheBoard_BeforeTheResult([Values(true, false)] bool perk)
+        {
+            yield return perk ? K.OpenRaid(FacilityGear.Stretcher) : K.OpenRaid();
+            yield return K.Escape(Src);
+            var B = Src.State; var board = K.Board; var emp = U("emp"); int id = emp.Id;
+            Assert.AreEqual(perk, B.Moves.Stretcher, "kurulum: Sedye");
+
+            // EMP uzmanını iki tur içinde düşüren, başkasına dokunmayan makine kurulumu
+            int machine = 0; Baskin.Pt at = default, from = default;
+            foreach (var p in from y in Enumerable.Range(1, 4) from x in Enumerable.Range(1, 4) select new Baskin.Pt(x, y))
+            {
+                if (!Free(B, p.X, p.Y)) continue;
+                foreach (var m in B.Units.Where(u => u.Side == 'e').Select(u => u.Id).Take(6).ToList())
+                {
+                    foreach (var d in Baskin.Dirs)
+                    {
+                        if (!Free(B, p.X + d[0], p.Y + d[1])) continue;
+                        var copy = B.Clone();
+                        var e = copy.Units.First(u => u.Id == id);
+                        e.X = p.X; e.Y = p.Y; e.Hp = 1; e.Armor = 0;
+                        K.Machine(copy, p.X + d[0], p.Y + d[1], m);
+                        for (int n = 0; n < 2 && !e.Dead && copy.Phase == "player"; n++) if (!Baskin.EndTurn(copy)) break;
+                        if (copy.Phase != "player" || !Baskin.LyingBody(e) || copy.Units.Count(u => u.Side == 'p' && u.Dead) != 1) continue;
+                        machine = m; at = p; from = new Baskin.Pt(p.X + d[0], p.Y + d[1]);
+                        break;
+                    }
+                    if (machine != 0) break;
+                }
+                if (machine != 0) break;
+            }
+            Assert.AreNotEqual(0, machine, At("EMP uzmanını düşüren makine kurulumu bulunamadı"));
+            K.Put(emp, at.X, at.Y); emp.Hp = 1; emp.Armor = 0;
+            K.Machine(B, from.X, from.Y, machine);
+            Src.ClearHover();
+            yield return K.Settle(Src, "kurulum");
+            for (int n = 0; n < 2 && !ById(id).Dead; n++) yield return K.EndTurnConfirmed(Src);
+            Assert.IsTrue(Baskin.LyingBody(ById(id)), At("makine evresinde düştü, yatıyor"));
+            Assert.AreEqual("player", Src.State.Phase, "baskın sürüyor");
+            K.Calm(Src);
+            Assert.AreEqual((at.X, at.Y), board.PieceTile(id), "baskın sürerken gövde karesinde yatar");
+
+            yield return K.ToGate(Src, U("tek"));
+            Assert.AreEqual((at.X, at.Y), board.PieceTile(id), "ilk çıkan gövdeyi kaldırmaz");
+            var last = U("ana");
+            var gate = K.FreeGate(Src.State, last).Value;
+            K.Put(last, gate.X, gate.Y);
+            Src.ClearHover();
+            Src.Select(K.Letter(last));
+            var piece = board.UnitPiece(id);
+            Vector3 rest = piece.transform.position; float moved = 0;
+            Src.EnterGate();
+            Assert.AreNotEqual("player", Src.State.Phase, "son uzman çıktı: baskın bitti");
+            Assert.IsFalse(ById(id).Breath, "son nefes değil");
+            for (float until = Time.realtimeSinceStartup + 10; !Src.Current.Finished && Time.realtimeSinceStartup < until;)
+            {
+                if (piece != null) moved = Mathf.Max(moved, (piece.transform.position - rest).magnitude);
+                yield return null;
+            }
+            Assert.IsTrue(Src.Current.Finished, At("sonuç kartı gelmedi"));
+            yield return BoardPlayKit.Frames(2);
+
+            var card = Src.Current.Team.First(c => c.Letter == 'E');
+            var report = BoardPlayKit.Sim.S.Raid.Reports.Last();
+            Assert.IsTrue(Src.Current.Success, "sonuç Sedye'ye bağlı değil");
+            if (perk)
+            {
+                Assert.Greater(moved, .3f, "parça sonuç kartından önce kapıya doğru kaydı");
+                Assert.IsNull(board.PieceTile(id), "gövdenin parçası tahtada değil");
+                Assert.AreEqual(2, report.Team[emp.Slot].Body, "raporda çıkarıldı");
+                Assert.AreEqual(Loc.T("ÇIKARILDI"), card.DownText);
+            }
+            else
+            {
+                Assert.Less(moved, .02f, "Sedye'siz gövde kıpırdamaz");
+                Assert.AreEqual((at.X, at.Y), board.PieceTile(id), "Sedye'siz gövde yerinde yatar");
+                Assert.AreEqual(0, report.Team[emp.Slot].Body, "raporda yerde kaldı");
+                Assert.AreNotEqual(Loc.T("ÇIKARILDI"), card.DownText);
+            }
+        }
+
+        /// <summary>Kapı karesi olmayan, birimsiz ve nesnesiz zemin.</summary>
+        static bool Free(Baskin.BState b, int x, int y) => x >= 0 && y >= 0 && x < Baskin.N && y < Baskin.N && Baskin.CellAt(b, x, y).T == "floor"
+            && Baskin.CellAt(b, x, y).O == null && Baskin.UnitAt(b, x, y) == null && !Baskin.IsGateTile(b, x, y);
     }
 }

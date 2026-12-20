@@ -7,103 +7,91 @@ namespace Corrigible.Desk
     /// Ek 4 · E3 11a (k4.md §4.2–§4.5; cevap Q11): K4 panosunun üst sırasının anlık görüntüye bağlı süsleri. <see cref="BoardView3D"/> her
     /// çizimde <see cref="Render"/>'ı çağırır; görünüm yalnız okur, komut yazmaz.
     /// <list type="bullet">
-    /// <item>BOŞTA bandının yazısı: "BOŞTA — {0} kişi" (destedeki kişi sayısı); tek kişide ayrı satır "BOŞTA — 1 kişi" (EN "IDLE — 1 person",
-    /// tasarımın K4 fikstürü; Türkçede iki satır aynı okunur, İngilizcede tekil/çoğul ayrılır; <see cref="BostaLine"/>).</item>
-    /// <item>GÖZETİM'in PAFTA çipi: "PAFTA {0}/{1}" (nöbetin açacağı pafta; <see cref="BoardSnapshot.WatchSheet"/>); açılacak plan yoksa
-    /// yazı gizli. Çip ve "kapanışta" satırı GÖZETİM parçasıdır (cep kapalıyken görünmez).</item>
-    /// <item>Boş yuvaların sekme harfleri (kit, zırh, yardımcı sözcüklerinin ilk harfi; anlık görüntünün dilinde).</item>
-    /// <item>Gelişim hayaletleri (K4-S5): KARAKTER GELİŞTİRME'deki her kişi için BOŞTA panelinde kesik çerçeveli kâğıt ("Margot ↓ gelişimde");
-    /// ikincisi <c>board.k4.ghost.stepMm</c> sağa kayar.</item>
+    /// <item>Bantların sayıları "dolu/kapasite" (Ek5-F2, Ek5-S48): BASKIN KADROSU n/3, ÜRETİM ve MUTFAK n/1 (her cepte bir kişi). Bantların adları
+    /// sabittir (DeskLocText). BOŞTA'nın sayısını deste yazar (<see cref="BostaDeckView"/>).</item>
+    /// <item>GÖZETİM'in üç kutusu (Ek5-F5, Ek5-V261): bulunulan bölgenin kanatları, soldan sağa; planı bilinen kanadın kutusu dolu
+    /// (<see cref="BoardSnapshot.WatchWings"/>). Çerçeveleri "Gözetim bandı"nın mesh'i; nöbetçi olmasa da durur, cep kapalıyken görünmez.</item>
+    /// <item>Uzman ceplerinin boş kit yuvaları (Ek5-F4): yazısız kesik çerçeve, kit ve zırh satırında; dolu yuvayı kâğıdı örter. Yeri ve boyu
+    /// kâğıtlarınkidir (<see cref="PlaceEmptySlots"/>).</item>
     /// </list>
     /// </summary>
     public sealed class BoardTopRowView : MonoBehaviour
     {
-        [Tooltip("TXT_P_bosta: BOŞTA bandının dinamik yazısı (DeskLocText yok).")]
-        [SerializeField] TMP_Text bostaLabel;
-        [Tooltip("PAFTA çipinin 1. satırı (dinamik); 2. satır 'kapanışta' sahnede DeskLocText ile.")]
-        [SerializeField] TMP_Text sheetTitle;
-        [SerializeField] GameObject sheetLine;
-        [Tooltip("Boş yuvaların sekme harfleri: kit, zırh, yardımcı.")]
-        [SerializeField] TMP_Text[] kitLetters = new TMP_Text[0], armorLetters = new TMP_Text[0], aidLetters = new TMP_Text[0];
-        [Tooltip("Gelişim hayaletlerinin kökleri (sırayla) ve ad yazıları (ad + alt satırda ↓).")]
-        [SerializeField] Transform[] ghosts = new Transform[0];
-        [SerializeField] TMP_Text[] ghostNames = new TMP_Text[0];
+        /// <summary>Bir cebin kişi kapasitesi (Core: görev başına tek kişi; gelişim yuvaları ve deste sayılmaz).</summary>
+        const int PocketCapacity = 1;
 
-        Vector3[] ghostHome;
-        string lastBosta, lastSheet, lastLetters;
+        [Tooltip("BASKIN KADROSU, ÜRETİM ve MUTFAK bantlarının sayıları (dinamik).")]
+        [SerializeField] TMP_Text squadCount, craftCount, cookCount;
+        [Tooltip("GÖZETİM kutularının dolguları, soldan sağa (bölgenin kanatları).")]
+        [SerializeField] GameObject[] watchFills = new GameObject[0];
+        [Tooltip("Boş kit yuvalarının kesik çerçeveleri: cep sırasıyla tek, emp, ana; her cepte kit, zırh.")]
+        [SerializeField] MeshFilter[] emptySlots = new MeshFilter[0];
+        [Tooltip("Çerçevenin mesh'i: 26 px ve üç kâğıtlı dizide 22 px.")]
+        [SerializeField] Mesh emptyMesh, emptyLowMesh;
 
-        public TMP_Text BostaLabel => bostaLabel;
-        public TMP_Text SheetTitle => sheetTitle;
-        public Transform[] Ghosts => ghosts;
-        public TMP_Text[] GhostNames => ghostNames;
+        public TMP_Text SquadCount => squadCount;
+        public TMP_Text CraftCount => craftCount;
+        public TMP_Text CookCount => cookCount;
+        public GameObject[] WatchFills => watchFills;
+        public MeshFilter[] EmptySlots => emptySlots;
 
         public void Render(BoardSnapshot s)
         {
             if (s == null) return;
-            string bosta = BostaLine(s.DeckOrder.Count);
-            if (bostaLabel != null && bosta != lastBosta) { bostaLabel.text = bosta; lastBosta = bosta; }
-
-            bool sheet = s.WatchSheet > 0 && s.WatchSheetCount > 0;
-            string title = sheet ? Corrigible.Core.Loc.F("PAFTA {0}/{1}", s.WatchSheet, s.WatchSheetCount) : "";
-            if (sheetTitle != null && title != lastSheet) { sheetTitle.text = title; lastSheet = title; }
-            if (sheetTitle != null && sheetTitle.gameObject.activeSelf != sheet) sheetTitle.gameObject.SetActive(sheet);
-            if (sheetLine != null && sheetLine.activeSelf != sheet) sheetLine.SetActive(sheet);
-
-            var w = s.Words ?? BoardCardView.DefaultWords;
-            string k = First(w.Kit), z = First(w.Armor), y = First(w.Aid);
-            string letters = k + z + y;
-            if (letters != lastLetters)
+            int squad = 0, places = 0;
+            foreach (var job in BoardLayout.Jobs)
             {
-                lastLetters = letters;
-                Set(kitLetters, k); Set(armorLetters, z); Set(aidLetters, y);
+                if (!BoardLayout.IsFieldJob(job)) continue;
+                places += PocketCapacity;
+                squad += Occupants(s, job);
             }
-            RenderGhosts(s);
+            Put(squadCount, CountLine(squad, places));
+            Put(craftCount, CountLine(Occupants(s, "craft"), PocketCapacity));
+            Put(cookCount, CountLine(Occupants(s, "cook"), PocketCapacity));
+
+            for (int i = 0; i < watchFills.Length; i++)
+            {
+                bool known = i < s.WatchWings.Count && s.WatchWings[i];
+                if (watchFills[i] != null && watchFills[i].activeSelf != known) watchFills[i].SetActive(known);
+            }
         }
 
-        void RenderGhosts(BoardSnapshot s)
+        static readonly int Above = Shader.PropertyToID("_Above");
+        static MaterialPropertyBlock slotBlock;
+
+        /// <summary>Uzman cebinin boş yuva çerçeveleri kit kâğıtlarının satırlarına oturur (<see cref="KitPaperLayout.Stack"/>).
+        /// <paramref name="filled"/>: n. biti dolu satır. Üstteki kâğıdın gölgesi çerçeveye düşer: kit satırına fişin (<paramref name="person"/>), zırh
+        /// satırına kit kâğıdının.</summary>
+        public void PlaceEmptySlots(string job, KitRow[] rows, bool person, int filled)
         {
-            if (ghosts == null || ghosts.Length == 0) return;
-            if (ghostHome == null || ghostHome.Length != ghosts.Length)
+            const int Slots = 2;
+            int first = BoardLayout.SlotIndexOfJob(job) * Slots;
+            for (int i = 0; i < Slots && first + i < emptySlots.Length; i++)
             {
-                ghostHome = new Vector3[ghosts.Length];
-                for (int i = 0; i < ghosts.Length; i++) if (ghosts[i] != null) ghostHome[i] = ghosts[i].localPosition;
+                var slot = emptySlots[first + i];
+                if (slot == null) continue;
+                var mm = BoardLayout.CardCentre(job) + new Vector2(BoardLayout.ItemOffsetMm(0).x, rows[i].CentrePx / BoardLayout.PxPerMm);
+                slot.transform.localPosition = BoardLayout.MmToLocal(mm, slot.transform.localPosition.z);
+                var mesh = rows[i].HeightPx < KitPaperLayout.SizePx.y - 0.5f ? emptyLowMesh : emptyMesh;
+                if (slot.sharedMesh != mesh) slot.sharedMesh = mesh;
+
+                bool cast = i == 0 ? person : (filled & 1) != 0;
+                string kind = i == 0 ? "board.k4v8.shadow.slip." : "board.k4v8.shadow.kit.";
+                float edge = (i == 0 ? PersonCardLayout.SizePx.y / 2 : rows[0].CentrePx + rows[0].HeightPx / 2) + BoardViewUtil.Num(kind + "offset[1]", i == 0 ? 5 : 2);
+                slotBlock ??= new MaterialPropertyBlock();
+                slotBlock.SetVector(Above, new Vector4(edge - rows[i].CentrePx, BoardViewUtil.Num(kind + "blur", i == 0 ? 9 : 5) / 2, cast ? 1 : 0, 0));
+                slot.GetComponent<Renderer>().SetPropertyBlock(slotBlock);
             }
-            float step = BoardViewUtil.Num("board.k4.ghost.stepMm", 8f) / 1000f;
-            int shown = 0;
-            for (int d = 0; d < s.Development.Length && shown < ghosts.Length; d++)
-            {
-                var dev = s.Development[d];
-                if (dev == null || string.IsNullOrEmpty(dev.PersonId)) continue;
-                var p = s.Person(dev.PersonId);
-                string name = p != null ? p.Name : dev.Who;
-                var g = ghosts[shown];
-                if (g != null)
-                {
-                    if (!g.gameObject.activeSelf) g.gameObject.SetActive(true);
-                    // İkinci hayalet adım kadar sağa ve biraz öne (ilkinin üstüne biner)
-                    g.localPosition = ghostHome[0] + new Vector3(step * shown, 0, -0.0002f * shown);
-                }
-                // Ad ve alt satırında ok (çevrilmez); var olan "{0}\n{1}" satırıyla (kural 9: oyuncu metninde + birleştirme yok)
-                if (shown < ghostNames.Length && ghostNames[shown] != null) ghostNames[shown].text = Corrigible.Core.Loc.F("{0}\n{1}", name, "↓");
-                shown++;
-            }
-            for (int i = shown; i < ghosts.Length; i++)
-                if (ghosts[i] != null && ghosts[i].gameObject.activeSelf) ghosts[i].gameObject.SetActive(false);
         }
 
-        /// <summary>
-        /// BOŞTA bandının yazısı. Tek kişide ayrı çeviri satırı (EN tekil "IDLE — 1 person"; tasarımın K4 fikstürü), başka sayılarda
-        /// "BOŞTA — {0} kişi" (EN "IDLE — {0} people"). Kalıp <c>PlanningBoardSnapshotBuilder.TurnsLine</c>'ın ("1 vardiya") aynısı.
-        /// </summary>
-        public static string BostaLine(int count) =>
-            count == 1 ? Corrigible.Core.Loc.T("BOŞTA — 1 kişi") : Corrigible.Core.Loc.F("BOŞTA — {0} kişi", count);
+        /// <summary>Bandın sayısı: "dolu/kapasite".</summary>
+        public static string CountLine(int count, int capacity) => Corrigible.Core.Loc.F("{0}/{1}", count, capacity);
 
-        static string First(string word) => string.IsNullOrEmpty(word) ? "" : word.Substring(0, 1);
+        static int Occupants(BoardSnapshot s, string job) => s.PocketOccupant.TryGetValue(job, out var id) && !string.IsNullOrEmpty(id) ? 1 : 0;
 
-        static void Set(TMP_Text[] texts, string value)
+        static void Put(TMP_Text text, string value)
         {
-            if (texts == null) return;
-            foreach (var t in texts) if (t != null && t.text != value) t.text = value;
+            if (text != null && text.text != value) text.text = value;
         }
     }
 }

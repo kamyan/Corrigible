@@ -19,33 +19,48 @@ MonoBehaviour:
   wallSouth: {fileID: 2100000, guid: 921967dcea79f41acb24f5213b969bf1, type: 2}
   columnWest: {fileID: 2100000, guid: 708ece9e0e62546d69be29a170a61e01, type: 2}
   columnSouth: {fileID: 2100000, guid: a2102a2fc04bd461e861893aef6bcf10, type: 2}
-  bridges: 1
+  bridges: 0
   channelFloor: {fileID: 2100000, guid: 2c880a94c469f4bd5a4e6c3ca239d8eb, type: 2}
   wellFloor: {fileID: 2100000, guid: 9af4246c9e0ec4761aac4fa472ffedbb, type: 2}
-  wallRubble: {fileID: 5664862082833915359, guid: 4f90c7c56ad674a5b94daef07c0c4530, type: 3}
+  channelStyle: 0
+  channelMaterials:
+  - {fileID: 2100000, guid: 2ecd9acd571f640e88d48d3beb179ea5, type: 2}
+  - {fileID: 2100000, guid: 4e78f0e2d3b564fc98b19e6cf5852a14, type: 2}
+  - {fileID: 2100000, guid: 56c0c15d4d5084a40998355dd88ec8c0, type: 2}
+  - {fileID: 2100000, guid: 1cb48447132de41cdabb09c7e02db3b3, type: 2}
+  - {fileID: 2100000, guid: 1f17de60cde8a4853b4aa9b2a04d68df, type: 2}
+  - {fileID: 2100000, guid: e9efffd7a71a242728968e7e7f4ce50e, type: 2}
+  - {fileID: 2100000, guid: 1cb48447132de41cdabb09c7e02db3b3, type: 2}
+  - {fileID: 2100000, guid: 1f17de60cde8a4853b4aa9b2a04d68df, type: 2}
+  - {fileID: 2100000, guid: 52ce7c7c077b04cd6aaa9af39729d76c, type: 2}
+  - {fileID: 2100000, guid: 4c986fc8e172c402fb8828bc50532a39, type: 2}
+  - {fileID: 2100000, guid: e8761aca4b0734f03a6f9147b7486d8a, type: 2}
+  wallRubble: {fileID: 5607801355186978905, guid: 0652b242e6006424f962370e80f3b295, type: 3}
   wallModel:
-    mesh: {fileID: 2959467708922500008, guid: 318bdae823465460b85016284a094467, type: 3}
+    mesh: {fileID: 4300000, guid: 7b8cbd266c4474dc9adc94ef4885534c, type: 2}
     materials:
-    - {fileID: 2100000, guid: 27257bb99213f4f999c838ccaf1d52a9, type: 2}
-    - {fileID: 2100000, guid: e3406fe6be7a342fe9169a16fd691b2b, type: 2}
-    - {fileID: 2100000, guid: 0bb55bd5e6e364cf199ed6ee8682d8ea, type: 2}
-    - {fileID: 2100000, guid: ec4541e710ca840669870ec6128b8b26, type: 2}
-    - {fileID: 2100000, guid: 3dee24b9b94094daba9386e0710621b4, type: 2}
+    - {fileID: 2100000, guid: 02da0ca0d082941fb8ea55db426859eb, type: 2}
+    - {fileID: 2100000, guid: 49863b363cf844a41998cdf5c005e90d, type: 2}
+    - {fileID: 2100000, guid: 7aaaa28cbdcd7429291a72efe116db95, type: 2}
+    - {fileID: 2100000, guid: 16fa23cfd5afb44e9988602345a29793, type: 2}
+    - {fileID: 2100000, guid: ef71cd95e399545bd92ee5273e441509, type: 2}
+    - {fileID: 2100000, guid: aacb5a887f3c24f2ba5662ad33ea52af, type: 2}
+    - {fileID: 2100000, guid: 59ce2ff3c624947a483b81fb5028caeb, type: 2}
+    - {fileID: 2100000, guid: 268f7bfc95ebb40b59421b28dc2b3ebc, type: 2}
   isolatedModel:
-    mesh: {fileID: 2959467708922500008, guid: 227cd717067d94a09909854005dfc137, type: 3}
+    mesh: {fileID: 4300000, guid: 3282e9fb0a45243eda4681a0a8bcd2ec, type: 2}
     materials:
-    - {fileID: 2100000, guid: 27257bb99213f4f999c838ccaf1d52a9, type: 2}
-    - {fileID: 2100000, guid: e3406fe6be7a342fe9169a16fd691b2b, type: 2}
-    - {fileID: 2100000, guid: 0bb55bd5e6e364cf199ed6ee8682d8ea, type: 2}
-    - {fileID: 2100000, guid: 3dee24b9b94094daba9386e0710621b4, type: 2}
-    - {fileID: 2100000, guid: ec4541e710ca840669870ec6128b8b26, type: 2}
+    - {fileID: 2100000, guid: 00ec9e69d212a4b479d42ff5132630a9, type: 2}
+    - {fileID: 2100000, guid: 5e1892f0c5bb54fe793cf33286413ae6, type: 2}
+    - {fileID: 2100000, guid: 4c5ed5e3e2f50484391962b2cfc0c372, type: 2}
   bridgeModel:
-    mesh: {fileID: 2959467708922500008, guid: a5a0210cf13034f7eb84d3f6f95ff82a, type: 3}
-    materials:
-    - {fileID: 2100000, guid: 0bb55bd5e6e364cf199ed6ee8682d8ea, type: 2}
-    - {fileID: 2100000, guid: e3406fe6be7a342fe9169a16fd691b2b, type: 2}
-    - {fileID: 2100000, guid: 27257bb99213f4f999c838ccaf1d52a9, type: 2}
-    - {fileID: 2100000, guid: ec4541e710ca840669870ec6128b8b26, type: 2}
-    - {fileID: 2100000, guid: 3dee24b9b94094daba9386e0710621b4, type: 2}
+    mesh: {fileID: 0}
+    materials: []
   civilianModel: {fileID: 676148110452424064, guid: c64bb0b2059e845bca36768f284bd4b3, type: 3}
   entryDoor: {fileID: 5917111396580763548, guid: bac05f05cc8b7401ca3e204146eeecf9, type: 3}
+  pairModel:
+    mesh: {fileID: 0}
+    materials: []
+  gateDoor: {fileID: 0}
+  exitDoor: {fileID: 0}
+  designDoorPose: 1

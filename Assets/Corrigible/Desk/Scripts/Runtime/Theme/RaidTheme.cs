@@ -11,6 +11,12 @@ namespace Corrigible.Desk
     [CreateAssetMenu(menuName = "Corrigible/Raid Theme", fileName = "RaidTheme")]
     public sealed class RaidTheme : TokenTheme
     {
+        [Tooltip("Çelik HUD panellerinin ve parçalarının ortak malzemesi (SteelPanelGraphic, SteelPartGraphic; Corrigible/UI/SteelPanel). Değerleri hud.ek5'te; içe aktarma bu alana dokunmaz.")]
+        public Material steelPanel;
+
+        [Tooltip("Çelik HUD yazılarının malzemesini renginden seçer (açık yazı ince malzeme). Değerleri hud.ek5.text'te; içe aktarma bu alana dokunmaz.")]
+        public SteelTextInk steelText;
+
         static RaidTheme active;
         public static RaidTheme Active
         {

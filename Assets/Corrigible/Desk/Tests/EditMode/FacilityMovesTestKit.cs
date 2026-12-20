@@ -8,32 +8,52 @@ using UnityEngine;
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// Tesis hamlelerinin sunum testlerinin ortak kurulumu (aşama 7): kanadın istenen odası (tohum 79: pafta 1 menfezsiz ve kepenksiz,
-    /// pafta 2 menfez ve kepenk, pafta 3 büyük sandık), düz zemin (iş kareleri kalır), birim yerleştirme, gövde, ayakta tek makine.
-    /// Işınlamalar test kurulumudur; hamleler gerçek yoldan (Core ya da veri kaynağı) verilir. Yalnız public API.
+    /// Tesis hamlelerinin sunum testlerinin ortak kurulumu (aşama 7): kanadın saldırı odası (Ek 5, sürüm 16: kanadın tek odası, hedef
+    /// odası; tohum 79'un ilk kanadında, weu_1.3, büyük sandık, menfez çifti ve ağır kepenk var, bölge şartı bulut), düz zemin (iş kareleri
+    /// kalır), sade oda (<see cref="Plain"/>: menfezsiz, kepenksiz, sandıksız; Ek 4'ün giriş odasının yerine), birim yerleştirme, gövde,
+    /// ayakta tek makine. Işınlamalar test kurulumudur; hamleler gerçek yoldan (Core ya da veri kaynağı) verilir. Yalnız public API.
     /// </summary>
     public static class FacilityMovesTestKit
     {
         public static Baskin.Unit Team(Baskin.BState B, string type) => B.Units.First(u => u.Side == 'p' && u.Type == type);
 
-        /// <summary>Kanadın <paramref name="index"/>. odası (önceki odalar betikle geçilir), makineler kalkmış. Aşama 12:
+        /// <summary>Ek 5: kanadın saldırı odası (emrin tek odası, <see cref="RaidChain.AttackRoom"/>), makineler kalkmış. Aşama 12:
         /// <paramref name="region"/> verilirse harekât oraya komutlarla getirilir (<see cref="FacilityDeskKit.Reach"/>, tohum 79) ve o bölgenin
         /// ilk kanadı açılır; verilmezse ilk bölge (bugünkü).</summary>
-        public static (Simulation sim, FacilityRaidSession session, Baskin.BState B) Room(int index, string region = null)
+        public static (Simulation sim, FacilityRaidSession session, Baskin.BState B) AttackRoom(string region = null)
         {
             var sim = region == null ? FacilityDeskKit.New() : FacilityDeskKit.Reach(79, region);
             FacilityDeskKit.StartFirst(sim);
             var session = new FacilityRaidSession(sim, null);
             var B = session.Open();
-            for (int guard = 0; guard < 4 && B.Room.Index < index; guard++)
-            {
-                FacilityDeskKit.PlayRoom(B);
-                Assert.IsTrue(session.File(session.Preview(B)).Ok, "oda raporu: " + B.Room.Id);
-                B = session.Open();
-            }
-            Assert.AreEqual(index, B.Room.Index, "oda açılmadı");
+            Assert.AreEqual(RaidChain.AttackRoom(sim.S.Raid.Params), B.Room.Index, "saldırı odası açılmadı");
             FacilityDeskKit.Calm(B);
             return (sim, session, B);
+        }
+
+        // Ek5-A7a: aşama 7'nin Room(index) çağrı biçimi (üç odalı kanadın paftası) kalktı; çağıranlar AttackRoom'a geçti (giriş odasının
+        // sade tahtası gereken yerde Plain).
+
+        /// <summary>
+        /// Ek5-A7a: sade oda (test kurulumu; Ek 4'ün menfezsiz, kepenksiz giriş odasının yerine): menfez bayrakları ve kepenk kalkar (kare
+        /// zemin), sandık nişi zemine döner ve açılmış sayılır; hedefler (kasa, dolap) sağ üst köşeye taşınır (kaçış kendiliğinden
+        /// başlamasın, testin kareleri boş kalsın; <paramref name="row"/>: hedeflerin satırı, varsayılan üst satır). <see cref="Floor"/>'dan
+        /// sonra çağrılır.
+        /// </summary>
+        public static void Plain(Baskin.BState B, int row = 0)
+        {
+            var targets = new System.Collections.Generic.List<Baskin.Obj>();
+            for (int y = 0; y < Baskin.N; y++)
+                for (int x = 0; x < Baskin.N; x++)
+                {
+                    var c = Baskin.CellAt(B, x, y);
+                    c.Vent = 0;
+                    if (c.Shutter) { c.Shutter = false; c.T = "floor"; }
+                    if (c.Crate) { c.Crate = false; c.T = "floor"; }
+                    if (c.O != null && Baskin.IsTarget(c.O.K)) { targets.Add(c.O); c.O = null; }
+                }
+            B.CrateOpen = true;
+            for (int i = 0; i < targets.Count; i++) Baskin.CellAt(B, Baskin.N - 1 - i, row).O = targets[i];
         }
 
         /// <summary>Tahtayı düz zemine çevirir (nesne, kanal, sis yok); kapalı kepenk ve sandık nişi duvar kalır; menfez bayrakları
@@ -54,7 +74,7 @@ namespace Corrigible.Desk.Tests
         /// <summary>Ekibi sol alt köşeye toplar (testin kurduğu hatlar açık kalsın): menfez, iş ve kapı kareleri atlanır.</summary>
         public static void Park(Baskin.BState B)
         {
-            var gates = B.Room != null ? B.Room.Forward.Concat(B.Room.West).ToList() : new System.Collections.Generic.List<Baskin.Pt>();
+            var gates = B.Room != null ? B.Room.West.ToList() : new System.Collections.Generic.List<Baskin.Pt>();
             var spots = new System.Collections.Generic.List<Baskin.Pt>();
             for (int y = Baskin.N - 1; y >= 0 && spots.Count < 3; y--)
                 for (int x = 0; x < Baskin.N && spots.Count < 3; x++)

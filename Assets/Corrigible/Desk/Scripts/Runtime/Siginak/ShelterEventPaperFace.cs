@@ -137,6 +137,8 @@ namespace Corrigible.Desk
         int rowCount;
         bool stampOn, postWorld;
         float stampT = 1f, rowsBottom;
+        /// <summary>Ek 4 · E4 7b: son işlem sonrası kâğıdın örtücülüğü (görünüm yazar; 1 = tam).</summary>
+        float postWorldCover = 1f;
 
         public ShelterEventPaperData Data { get; private set; }
         public override Vector2 SizeMm => new Vector2(WidthMm, HeightMm);
@@ -155,6 +157,8 @@ namespace Corrigible.Desk
         public bool PostWorld => postWorld;
         /// <summary>Yüzün son işlem sonrası kâğıdı var (görünüm Quad'ı ancak o zaman kapatır).</summary>
         public bool HasPostWorldPaper => postWorldPaper != null;
+        /// <summary>Ek 4 · E4 7b: son işlem sonrası kâğıdın örtücülüğü (0…1; <see cref="SetPostWorldCover"/>).</summary>
+        public float PostWorldCover => postWorldCover;
 
         public TMP_Text Header => header;
         public TMP_Text Shift => shift;
@@ -266,6 +270,10 @@ namespace Corrigible.Desk
         static float Em(float px) => px / Mathf.Max(0.01f, PxPerMm);
         /// <summary>K8D pikselinin mm karşılığı (çizgi kalınlıkları, yumuşak sprite payı).</summary>
         static float PxMm(float px) => px / Mathf.Max(0.01f, PxPerMm);
+        /// <summary>Ek 4 · E4 7a (S65): yumuşak sprite'ta çizgi kutusunun mürekkebe oranı (<c>papers.op.rule.boxPerInk</c>, 4/3).</summary>
+        static float RuleBoxPerInk => ThemeNum("papers.op.rule.boxPerInk", 4f / 3f);
+        /// <summary>Ek 4 · E4 7a (S65): çift çizginin incesinde aynı oran (<c>report.head.rule.boxPerInkThin</c>, 1,8).</summary>
+        static float RuleThinBoxPerInk => ThemeNum("report.head.rule.boxPerInkThin", 1.8f);
 
         // ------------------------------------------------------------------ bağlama
 
@@ -286,6 +294,25 @@ namespace Corrigible.Desk
             Show(postWorldPaper, on);
             Show(postWorldShade, on);
             edge.SetActive(!on);
+        }
+
+        /// <summary>
+        /// Ek 4 · E4 7b (K8R uç karesi): son işlem sonrası kâğıdın örtücülüğü; kâğıdın rengi <c>shelterEvent.paper.postWorld</c>, alfası
+        /// × <paramref name="cover"/>. Görünüm tepsiye/tablaya oturduktan sonraki <c>shelterEvent.motion.crossfadeS</c> saniyede yazar
+        /// (altındaki ışıklı Quad'la çapraz geçiş); örtünün alfasını <see cref="MapPaperShade.SetOpacity"/> aynı değerle çarpar.
+        /// </summary>
+        public void SetPostWorldCover(float cover)
+        {
+            cover = Mathf.Clamp01(cover);
+            if (Mathf.Approximately(cover, postWorldCover)) return;
+            postWorldCover = cover;
+            if (postWorldPaper != null) postWorldPaper.color = PostWorldPaperTint;
+        }
+
+        /// <summary>Son işlem sonrası kâğıdın o anki rengi (<see cref="PostWorldPaperColour"/>, alfa × örtücülük).</summary>
+        Color PostWorldPaperTint
+        {
+            get { var c = PostWorldPaperColour; c.a *= postWorldCover; return c; }
         }
 
         /// <summary>Karar izini gösterir/gizler: <paramref name="animate"/> basış (<c>admission.motion.stampPressS</c>), yoksa hemen.</summary>
@@ -357,13 +384,15 @@ namespace Corrigible.Desk
 
         /// <summary>
         /// Mürekkep çizgisi (üst kenarı <paramref name="inkTop"/>, kalınlığı <paramref name="ink"/>): yumuşak kenarlı sprite'ta (<c>_aa</c>,
-        /// 1 px saydam pay) kutu × 4/3 (devir fişinin <c>InkLine</c>'ı, OP'nin yöntemi).
+        /// 1 px saydam pay) kutu × <paramref name="boxPerInk"/> (devir fişinin <c>InkLine</c>'ı, OP'nin yöntemi). Ek 4 · E4 7a: çarpan
+        /// çağırandan (<see cref="RuleBoxPerInk"/> 4/3, çift çizginin incesi <see cref="RuleThinBoxPerInk"/>); K8R'nin çizgileri
+        /// sprite'sız, çarpan etkisiz.
         /// </summary>
-        static void InkLine(Image g, float x, float inkTop, float width, float ink, Color colour)
+        static void InkLine(Image g, float x, float inkTop, float width, float ink, Color colour, float boxPerInk)
         {
             if (g == null) return;
             bool soft = Soft(g);
-            float box = soft ? ink * 4f / 3f : ink;
+            float box = soft ? ink * boxPerInk : ink;
             Box(g, x, inkTop + ink / 2 - box / 2, width, box, colour);
         }
 
@@ -430,7 +459,7 @@ namespace Corrigible.Desk
             edge.SetActive(!postWorld);
             if (postWorldPaper != null)
             {
-                SoftBox(postWorldPaper, 0, 0, WidthMm, paperH, PostWorldPaperColour);
+                SoftBox(postWorldPaper, 0, 0, WidthMm, paperH, PostWorldPaperTint);
                 Show(postWorldPaper, postWorld);
                 if (postWorldPaper.transform.GetSiblingIndex() != 0) postWorldPaper.transform.SetAsFirstSibling();
             }
@@ -457,8 +486,8 @@ namespace Corrigible.Desk
             float thick = PxMm(ThemeNum("report.head.rule.thick", 3f)), ruleGap = PxMm(ThemeNum("report.head.rule.gap", 3f));
             float thin = PxMm(ThemeNum("report.head.rule.thin", 1f)), ruleTop = L("head.ruleTopMm", 13.2f);
             Color ruleInk = ThemeCol("report.head.rule.ink", new Color32(0x1E, 0x1B, 0x16, 0xFF));
-            InkLine(headRuleThick, x0, ruleTop, w, thick, ruleInk);
-            InkLine(headRuleThin, x0, ruleTop + thick + ruleGap, w, thin, ruleInk);
+            InkLine(headRuleThick, x0, ruleTop, w, thick, ruleInk, RuleBoxPerInk);
+            InkLine(headRuleThin, x0, ruleTop + thick + ruleGap, w, thin, ruleInk, RuleThinBoxPerInk);
 
             // ---- başlık ve sağında kişi (sağ etiket yuvası); sığmazsa kişi başlığın altına iner
             float titleBase = L("title.baselineMm", 24.84f), titleSpacing = L("title.spacingEm", 0.04f);
@@ -499,7 +528,7 @@ namespace Corrigible.Desk
             if (showRiskHeader) overflow = Mathf.Max(overflow, WidthOf(colRisk, cr, colEm, colSpacing) - riskW);
             float ruleMm = L("table.ruleMm", 0.24f);
             float line = colBase + L("table.ruleBelowMm", 0.96f);
-            InkLine(tableRule, x0, line - ruleMm / 2, w, ruleMm, ink);
+            InkLine(tableRule, x0, line - ruleMm / 2, w, ruleMm, ink, RuleBoxPerInk);
 
             // ---- satırlar: her satır üst çizgisinden (line) ölçülür, altında düz çizgi
             int total = d.Rows.Count;
@@ -587,7 +616,7 @@ namespace Corrigible.Desk
                 var bandImg = At(rowBand, i);
                 if (r.Selected) Box(bandImg, x0 - band, line + bandTop, w + 2 * band, nextLine - line - bandTop - bandBottom, SelectedBand);
                 else Show(bandImg, false);
-                InkLine(At(rowRules, i), x0, nextLine - ruleMm / 2, w, ruleMm, ink);
+                InkLine(At(rowRules, i), x0, nextLine - ruleMm / 2, w, ruleMm, ink, RuleBoxPerInk);
                 line = nextLine;
             }
             rowsBottom = line;

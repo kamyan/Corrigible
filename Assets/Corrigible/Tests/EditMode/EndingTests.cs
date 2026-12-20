@@ -81,9 +81,9 @@ namespace Corrigible.Tests
             {
                 var B = sim.OpenRaidRoom();
                 FacilityKit.Calm(B);
-                if (B.Room.Type == RoomType.Target && !B.Escape) FacilityKit.StartEscape(B);
+                if (!B.Escape) FacilityKit.StartEscape(B);
                 FacilityKit.ToGate(B);
-                if (B.Phase == "player") Assert.IsTrue(Baskin.Pass(B), "GEÇ: " + B.Room.Id);
+                Assert.AreNotEqual("player", B.Phase, "ekip çıkınca oda biter: " + B.Room.Id);
                 var ok = sim.AdvanceRaidRoom(sim.RaidRoomReport(B));
                 Assert.IsTrue(ok.Ok, ok.Msg);
             }
@@ -1000,9 +1000,9 @@ namespace Corrigible.Tests
             Assert.AreEqual(sim.S.Trust, sim.Shelter.MinTrust, "başlangıç güveni");
             FillSquad(sim);
             StartRaid(sim);
-            // Kayıpsız geri çekilme; giriş odasında güvenin üç fazlası kadar sivil kırıldı (test düzeni)
+            // Kayıpsız geri çekilme; emrin ilk odasında (Ek5-A2: kanadın tek odası) güvenin üç fazlası kadar sivil kırıldı (test düzeni)
             int costly = sim.S.Trust - 3;
-            FacilityKit.ResolveRaid(sim, false, null, null, B => { if (B.Room.Type == RoomType.Entry && !B.Escape) B.Collateral = costly; });
+            FacilityKit.ResolveRaid(sim, false, null, null, B => { if (FacilityKit.IsFirstRoom(B) && !B.Escape) B.Collateral = costly; });
             int low = sim.S.Trust;
             Assert.Less(low, sim.B.victoryCleanMinTrust);
             Assert.AreEqual(low, sim.Shelter.MinTrust);
@@ -1326,8 +1326,8 @@ namespace Corrigible.Tests
             // ÇEKİLME ve TAHLİYE alanları kalktı
             foreach (string removed in new[] { "lastSwitchMinShift", "evacuationTrustBelow" })
                 Assert.IsNull(typeof(Balance).GetField(removed), removed);
-            Assert.AreEqual(24, GameRecord.CurrentVersion, "24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali (son şalter finali açar, 12/12 kartlı oyunu bitirmez, finalde vardiyalık İFŞA; biçim 17; 18 üretilmiş harita; 19: tesis oda zinciri (raid_room), tesis parmak izi; 20: g5 paket yerleşimi; 21: tesis baskını tek kip; 22: görevde iyileşme)");
-            Assert.AreEqual(24, new GameRecord().version);
+            Assert.AreEqual(26, GameRecord.CurrentVersion, "26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali (son şalter finali açar, 12/12 kartlı oyunu bitirmez, finalde vardiyalık İFŞA; biçim 17; 18 üretilmiş harita; 19: tesis oda zinciri (raid_room), tesis parmak izi; 20: g5 paket yerleşimi; 21: tesis baskını tek kip; 22: görevde iyileşme)");
+            Assert.AreEqual(26, new GameRecord().version);
         }
 
         /// <summary>
@@ -1359,7 +1359,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(sim.Shelter.SwitchShift, restored.Shelter.SwitchShift);
             Assert.AreEqual(sim.Shelter.SwitchExposure, restored.Shelter.SwitchExposure);
             Assert.AreEqual(State(sim), State(restored));
-            Assert.AreEqual(24, RoundTrip(sim.Record).version);
+            Assert.AreEqual(26, RoundTrip(sim.Record).version);
 
             Assert.AreEqual(Loc.T("Önce önceki sektörü geri al."), sim.LiberationRaidCheck("mars_2"));
             for (int i = 0; i < 3; i++)

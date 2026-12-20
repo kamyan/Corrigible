@@ -6,7 +6,7 @@ namespace Corrigible.Core
     /// <summary>
     /// Bina şartları (Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md §B.9), EDDY'nin havalimanı terminali: <b>Yürüyen yol</b>
     /// ("yuruyenyol"): yürüyen yolda okun yönüne atılan adım sayılmaz. Bant bir kare bayrağıdır (<see cref="Cell.Belt"/>: okun
-    /// yönü); kurulum (<see cref="SetupBelts"/>) ara odaya bir, hedef odaya iki zıt bant koyar. Kural yalnız yürüyüşün bedelindedir
+    /// yönü); kurulum (<see cref="SetupBelts"/>) saldırı odasına iki zıt bant koyar. Kural yalnız yürüyüşün bedelindedir
     /// (<see cref="BeltWalk"/>: <see cref="Reachable"/>, <see cref="Walk"/> ve <see cref="WalkDist"/> bu odada onu çağırır): banda binmek
     /// 1 adım, bant karesinden okun yönündeki bant karesine adım 0; son adımıyla banda binen bandın kalanını bedava geçer. Kimse
     /// kendiliğinden kaymaz, itilen süzülmez; takvim, hasar ve RNG yok. Kural tarafa bakmaz: makinelerin planı da Reachable'dan geçer.
@@ -75,7 +75,7 @@ namespace Corrigible.Core
         static string BeltMark(int belt) => belt == 1 ? "belt_n" : belt == 2 ? "belt_e" : belt == 3 ? "belt_s" : "belt_w";
 
         /// <summary>
-        /// Yürüyen yollar: ara odada bir, hedef odada iki bant (1 kare geniş, düz). Birincisi içeri akar (girişten uzaklık artar), ikincisi
+        /// Yürüyen yollar: saldırı odasında iki bant (1 kare geniş, düz). Birincisi içeri akar (girişten uzaklık artar), ikincisi
         /// onun tersine, çıkışa (uzaklık azalır) ve birincinin yanında olmayı yeğler. Bant geçit, menfez, kablo ve kopya dolabının uyanma
         /// karelerine girmez; çıkışlara bitişik değildir; birimli kareye de konabilir (bant nesne değil). Koşullar kademe kademe gevşer
         /// (5–3 kare, girişe yakınlık, yol boyunca olma); birincisi bulunamazsa şart kurulmaz. Kareler zemin kaldığı için kaçış güvencesi
@@ -84,7 +84,7 @@ namespace Corrigible.Core
         static bool SetupBelts(BState B, Pt tg)
         {
             var room = B.Room ?? B.PlanRoom;
-            int want = room != null && room.Type == RoomType.Target ? 2 : 1;
+            int want = room != null ? 2 : 1;
             var dist = ExitSteps(B);
             var path = TargetPath(B, tg);
             var spawn = SpawnerSides(B);
@@ -96,8 +96,6 @@ namespace Corrigible.Core
                 if (spawn.Contains(y * N + x)) return false;
                 // Çıkışlara ve komşularına olay karesi konmaz (EventSetup kuralı; her kademede)
                 if (ExitDist(B, x, y) < 2) return false;
-                // İleri geçide bitişik değil (kapıdaki kareler serbest kalır)
-                foreach (var d in Dirs) if (Inb(x + d[0], y + d[1]) && CellAt(B, x + d[0], y + d[1]).Door == 2) return false;
                 return true;
             }
             // Düz bir dizi: (x, y)'den dir yönünde len kare; inward: girişten uzaklık her adımda 1 artar (+1) ya da azalır (−1), 0: serbest

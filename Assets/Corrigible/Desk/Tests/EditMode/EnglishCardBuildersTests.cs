@@ -192,7 +192,7 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Kayıplar (tek kip: oda zinciri): geri çekilmede biri ölü; kazanılan baskında biri ekipçe çıkarılmış yaralı (yatar), biri
-        /// geride kalmış (ölü). KAYIPLAR, yatan kart ve kısa vardiya sonrası.
+        /// geride kalmış (ölü). Kalkan kart, yatan kart ve kısa vardiya sonrası.
         /// </summary>
         static void PlayRetreat(Harvest h)
         {

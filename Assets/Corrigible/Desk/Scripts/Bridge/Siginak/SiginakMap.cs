@@ -382,8 +382,9 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>
-        /// Bina planı (tesis aşama 5): fişin bölgesinde sıradaki kanadın üç paftası; tesis planı yokken ya da alınacak kanat
-        /// yokken kurucu null döner ve paftalar gizli kalır.
+        /// Bina planı (tesis aşama 5): fişin bölgesinde sıradaki kanadın paftası; tesis planı yokken ya da alınacak kanat
+        /// yokken kurucu null döner ve paftalar gizli kalır. Ek 5 (Ek5-A7b, Ek5-S54): kanat başına tek pafta; sahnenin ilk yaprağı
+        /// (pafta1) yerinde ve ölçüsünde dolar, öbür ikisi kapalı kalır (<c>FacilityPlanSheets.Show</c>).
         /// </summary>
         void ShowPlans(Simulation sim)
         {

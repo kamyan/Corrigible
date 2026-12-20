@@ -282,6 +282,38 @@ namespace Corrigible.Desk.EditorTools
         }
 
         /// <summary>
+        /// Alt teleks şeridinin uç deliği (Ek 5 · Ek5-F12a, Ek5-S136 (a); token <c>space.telexStrip.holeDiaPx</c>): doku deliğin çapı kadar, her
+        /// nokta kendi yerindeki 1 px'lik karenin daireye düşen payı. Böylece 5,6 px çizilirken ekran pikseli tuvalin yumuşak kenarını okur.
+        /// Kenarın payı sRGB karışımına göredir (proje doğrusal karıştırır): zemin teleks kâğıdı, renk <c>colors.telexStripInk.hole</c>. Beyaz, boyanır.
+        /// </summary>
+        [MenuItem("Corrigible/Sığınak/Teleks deliğini üret")]
+        public static string TelexHole()
+        {
+            const int size = 32, sub = 16;
+            var t = SiginakTheme.Active;
+            float dia = t.NumberOf("space.telexStrip.holeDiaPx", 5.6f), r = dia / 2;
+            float paper = t.ColorOf("materials.telexPaper").g, hole = t.ColorOf("telexStripInk.hole").g;
+            var c = new Canvas(size, size, Color.clear);
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    int inside = 0;
+                    for (int j = 0; j < sub; j++)
+                        for (int i = 0; i < sub; i++)
+                        {
+                            float dx = (x + 0.5f) / size * dia - r + (i + 0.5f) / sub - 0.5f, dy = (y + 0.5f) / size * dia - r + (j + 0.5f) / sub - 0.5f;
+                            if (dx * dx + dy * dy <= r * r) inside++;
+                        }
+                    float seen = Mathf.Lerp(paper, hole, inside / (float)(sub * sub)), from = Mathf.GammaToLinearSpace(paper);
+                    c.Px[y * size + x] = new Color(1, 1, 1, Mathf.Clamp01((from - Mathf.GammaToLinearSpace(seen)) / (from - Mathf.GammaToLinearSpace(hole))));
+                }
+            Save("ui_telex_hole", c, SiginakSpriteManifest.SpritesDir);
+            string path = SiginakSpriteManifest.SpritesDir + "/ui_telex_hole.png";
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            return path;
+        }
+
+        /// <summary>
         /// Görev fişindeki ekip diski (Revizyon 2 · S2 › ekip diskleri): Ø 22 px, #C9A36B, 1,5 px kenar #5C4826; 2× çizilir
         /// (44 px), yarı boy gösterilir. Renkli sprite (boyanmaz); harfi TMP.
         /// </summary>
@@ -477,6 +509,11 @@ namespace Corrigible.Desk.EditorTools
             ("thumb_emitter", l => l.scentEmitter, 80, 92, 0, 0),
             // Tesis aşama 11: savunmanın saha rölesi (görev çipi ve hover kartı)
             ("thumb_relay", l => l.relay, 80, 92, 0, 0),
+            // Ek5-G7 (G2a devri): §B.9 varilinin ve kereste yığınının kendi modelleri (kural/varil.glb, kural/kereste_yigini.glb); varil
+            // eskiden basınçlı tüpün, kereste kalasın resmini gösteriyordu. thumb_weld, thumb_plank ve thumb_scrap G2a'nın parçalarından
+            // (RobotArm, Plank, Scrap) yeniden çizildi
+            ("thumb_barrel", l => l.barrel, 80, 92, 0, 0),
+            ("thumb_logs", l => l.logs, 80, 92, 0, 0),
         };
 
         /// <summary>Küçük resmin grafit tonlu kopyası (tahtadan çekilen ya da turu biten köpeğin ekip kartı): gri, koyu, alfa aynı.</summary>

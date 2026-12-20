@@ -7,7 +7,8 @@ namespace Corrigible.Desk.Tests
     /// <summary>
     /// Tesis aşama 9, parça 3: sunucu ödülünün PlayMode kurulumu. Canlı oyunun simülasyonunda bölgeyi komutlarla tamamlar (EditMode
     /// <c>FacilityDeskKit.CompleteRegion</c>'un karşılığı; test derlemeleri ayrı): baskın emri, odalar betikli kazanılır (makineler kalkar,
-    /// hedef odasında kaçış, ekip kapıdan geçer, <c>AdvanceRaidRoom</c>), <c>ResolveRaid</c>, vardiya kapanışı. Komutlar doğrudan
+    /// saldırı odasında kaçış, ekip kapıdan çıkar, <c>AdvanceRaidRoom</c>), <c>ResolveRaid</c>, vardiya kapanışı (Ek 5, Ek5-A7b: tek oda,
+    /// kapıya basan çıkar; GEÇ yok, Ek5-S7 c). Komutlar doğrudan
     /// simülasyona verilir (sahne yüklenmez: <c>Changed</c> yayılmaz, baskın başlatıcısı tetiklenmez) ve kayda yazılır; kayıttan devam
     /// aynı oyunu kurar.
     /// </summary>
@@ -66,9 +67,23 @@ namespace Corrigible.Desk.Tests
                 var B = sim.OpenRaidRoom();
                 onRoom?.Invoke(B);
                 Calm(B);
-                if (B.Room.Type == RoomType.Target && !B.Escape) StartEscape(B);
-                ToGate(B);
-                if (B.Phase == "player") Assert.IsTrue(Baskin.Pass(B), "GEÇ: " + B.Room.Id);
+                if (Baskin.IsDefense(B))
+                {
+                    // Ek 5 (Ek5-A7b düzeltme, Ek5-S8 a): savunma tek oda, kapı ve kaçış yok; süre dolana kadar tutulur (her tur sonu makineler
+                    // kalkar; Core FacilityKit.PlayDefense'in tutma dalı). ShiftPlayKit.End açık bir savunmayı da kapatabilsin
+                    for (int t = 0; t < 40 && B.Phase == "player"; t++)
+                    {
+                        Assert.IsTrue(Baskin.EndTurn(B), "EndTurn t" + B.Turn + ": " + B.Room.Id);
+                        Calm(B);
+                    }
+                }
+                else
+                {
+                    if (!B.Escape) StartEscape(B);
+                    ToGate(B);
+                }
+                // Ek 5 (Ek5-S7 c): kaçışta kapıya basan çıkar; son çıkan odayı bitirir (GEÇ yok)
+                Assert.AreNotEqual("player", B.Phase, "herkes çıktı, oda bitmeli: " + B.Room.Id);
                 Ok(sim.AdvanceRaidRoom(sim.RaidRoomReport(B)), "raid_room");
             }
             Assert.IsTrue(sim.RaidRoomsClosed, "oda zinciri bitmedi");

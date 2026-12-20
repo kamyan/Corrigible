@@ -620,7 +620,9 @@ namespace Corrigible.Desk.Tests
             var f = Build(sim);
             Assert.AreEqual(before, Fingerprint(sim), "fişi okumak durumu değiştirmez");
             Assert.IsTrue(f.watchOpen);
-            Assert.AreEqual(FacilityWatchText.Target(sim)?.Index ?? 0, f.watchSheet);
+            // Ek 5 (Ek5-A7a, Ek5-S55 varsayılanı): pafta numarası odanın dizini değil, kanadın tek paftası (1); açılacak plan yoksa 0
+            Assert.AreEqual(FacilityWatchText.Target(sim) != null ? 1 : 0, f.watchSheet);
+            Assert.AreEqual(FacilityWatchText.Sheet(sim), f.watchSheet);
             Assert.AreEqual(FacilityWatchText.SheetsPerClose(sim), f.watchSheets);
             Assert.AreEqual(FacilityWatchText.Intel(sim), f.watchIntel);
             Assert.AreEqual(FacilityWatchText.Cost(sim), f.watchCost);

@@ -14,7 +14,7 @@ namespace Corrigible.Core
     /// </summary>
     public static partial class Baskin
     {
-        /// <summary>Plan sayısı: ara odada 3, hedef odada 4 yığın (varilin 3'ü gibi plan sabiti; plan dengeden bağımsız).</summary>
+        /// <summary>Plan sayısı: saldırı odasında 4 yığın, odasız örnek tahtada 3 (varilin 3'ü gibi plan sabiti; plan dengeden bağımsız).</summary>
         const int LumberMiddle = 3, LumberTarget = 4;
 
         /// <summary>Ateş (atış, alev, patlama) değen tutuşmamış yığını tutuşturur: bir tur sonra yanar. Olay adımında işlemez (zincir yok).</summary>
@@ -29,15 +29,15 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Yığınları kurar: ara odada 3, hedefte 4. Zemin, nesnesiz, birimsiz, geçit, menfez, uyanma karesi ve çıkışlara (ve komşularına)
-        /// değil; hedefe ve sivile bitişik değil. İlk iki kademede hedef yolunun yanında (üstünde değil), ileri geçide bitişik değil ve
+        /// Yığınları kurar: saldırı odasında 4. Zemin, nesnesiz, birimsiz, geçit, menfez, uyanma karesi ve çıkışlara (ve komşularına)
+        /// değil; hedefe ve sivile bitişik değil. İlk iki kademede hedef yolunun yanında (üstünde değil) ve
         /// odanın orta bandında; yığınlar arası en az 3 (ikinci kademeden 2). Yolu kapatan yığın konmaz (<see cref="ExitSafe"/>). Siper
         /// puanı: yol yanı, açık kare, hedefe yakınlık. İlk iki kademe tam sayı ister; son kademe en az bir yığınla kurar. RNG çekmez.
         /// </summary>
         static bool SetupLumber(BState B, Pt tg)
         {
             var room = B.Room ?? B.PlanRoom;
-            int want = room != null && room.Type == RoomType.Target ? LumberTarget : LumberMiddle;
+            int want = room != null ? LumberTarget : LumberMiddle;
             var before = ExitSteps(B);
             var path = TargetPath(B, tg);
             var spawn = SpawnerSides(B);
@@ -50,7 +50,6 @@ namespace Corrigible.Core
                     var c = CellAt(B, t.X, t.Y);
                     if (c.T != "floor" || c.O != null || c.Door != 0 || c.Vent != 0 || UnitAt(B, t.X, t.Y) != null || ExitDist(B, t.X, t.Y) < 2 || spawn.Contains(Key(t))) continue;
                     if (tier < 2 && (CanonX(B, t) < 2 || CanonX(B, t) > 6 || path.Contains(Key(t)) || !Side(t))) continue;
-                    if (tier < 2 && Dirs.Any(d => Inb(t.X + d[0], t.Y + d[1]) && CellAt(B, t.X + d[0], t.Y + d[1]).Door == 2)) continue;
                     if (Dirs.Any(d => Inb(t.X + d[0], t.Y + d[1]) && CellAt(B, t.X + d[0], t.Y + d[1]).O is Obj o && (IsTarget(o.K) || o.K == "civ"))) continue;
                     cands.Add(t);
                 }

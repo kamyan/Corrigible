@@ -61,13 +61,12 @@ namespace Corrigible.Tests
             {
                 var p = Params(wing, 79);
                 var reps = new List<RoomReport>();
-                for (int sheet = 1; sheet <= 3; sheet++)
-                {
-                    var B = Open(p, reps);
-                    CheckAll(B, wing[sheet - 1].Id);
-                    rooms++;
-                    reps.Add(Rep(sheet));
-                }
+                // Ek5-A2: kanadın tek odası (saldırı odası) tek pafta; adındaki "üç pafta" Ek5-A7'de güncellenir
+                Assert.AreEqual(1, wing.Count);
+                var B = Open(p, reps);
+                Assert.AreEqual(wing[0].Id, B.Room.Id);
+                CheckAll(B, wing[0].Id);
+                rooms++;
             }
             Assert.Greater(rooms, 30);
         }

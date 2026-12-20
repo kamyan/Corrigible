@@ -13,7 +13,7 @@ namespace Corrigible.Desk.Tests
     /// Tesis aşama 9, parça 3 (aşama 9 tasarımı §7.1–7.3, §11.6): ödülle açılan ekipman tarifinin sunumun yolundan üretilip takılması,
     /// gerçek DeskGame'de, Play'de. Örme seti tarifi ödülden açılır (gerçek <c>server_reward</c>; bekleyen ödül elle kurulur), defter
     /// gerçek ışınla açılır ve "Örme seti" sayfasına çevrilir, tarif kutusundan basılı tutup iş emrine sürüklenir (<c>board_queue
-    /// wire_kit</c>), girdiler ayrılır, vardiya şalter ve devir fişiyle kapanır; ürün depodaki ikinci sırada kart olarak durur ve kişiye
+    /// wire_kit</c>), girdiler ayrılır, vardiya şalter ve devir fişiyle kapanır; ürün depoda kart olarak durur ve kişiye
     /// sürüklenir (<c>board_equip</c>). Kapalı sayfa sürüklenmez. Defter testleri gibi editörde koşulur (batchmode'da K4 ışını örtülür).
     /// </summary>
     public sealed class FacilityGearBoardPlayTests
@@ -124,19 +124,19 @@ namespace Corrigible.Desk.Tests
             Assert.IsNotNull(item, "örme seti üretildi");
             Assert.IsNull(item.OwnerId, "depoda");
 
-            // ---- depo ikinci sırası: kart, YENİ, kişiye sürükleme
+            // ---- depo: kart, YENİ satırı, kişiye sürükleme
             yield return BoardPlayKit.EnterBoard();
             yield return BoardPlayKit.WaitFor(() => !Board.NewItemSliding && !Board.NewItemWaiting, 3, "ürün kayışı bitmedi");
             yield return BoardPlayKit.Frames(2);
             var s = Board.Last;
-            Assert.IsNotNull(s.Gear[0], "ikinci sırada örme seti yığını");
+            Assert.IsNotNull(s.Gear[0], "depoda örme seti yığını");
             Assert.AreEqual(item.Id, s.Gear[0].TopIds.Last());
             Assert.IsTrue(s.NewItem != null && s.NewItem.Gear && s.NewItem.ItemId == item.Id, "YENİ ekipmanda");
             var card = Board.CardFor(item.Id);
             Assert.IsNotNull(card, "eşya kartı");
             Assert.IsTrue(card.gameObject.activeInHierarchy, "kart görünür");
             var at = BoardLayout.LocalToMm(card.Target);
-            // Ek 4 · E3 11.9 (K4-S6): ekipman kitlerle aynı bantta, dolu yığınlar soldan sıkışık
+            // Ekipman kitlerle aynı sırada, dolu yığınlar soldan sıkışık (Ek 4 · K4-S6; Ek5-F8'in kartı ve ızgarası)
             Assert.Less(Vector2.Distance(at, StoreView.StackCard(s, 1, 0, 0)), 1.5f, "kart depo bandındaki sırasında: " + at);
             var person = Sim.Board.People.First(p => p.Alive && p.Job == "tek");
             var personCard = Board.CardFor(person.Id);

@@ -19,11 +19,17 @@ namespace Corrigible.Tests
         [Test]
         public void Json_MidRaid_RaidStateRoundTrips()
         {
+            // Ek5-A2: emrin tek odası. Oda açıkken (rapor yok) ve tek rapor dosyalanıp sonuç yazılmadan (baskın sürer) iki ara durum
             var sim = Sim();
-            var G = sim.OpenRaidRoom();
-            Calm(G); ToGate(G); Assert.IsTrue(Baskin.Pass(G));
-            Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(G)).Ok);
-            Assert.AreEqual(new RoomStep(2, false), sim.RaidRoom.Value);
+            sim.Record.day = sim.S.Day;
+            var open = Replay.Restore(RoundTrip(sim.Record));
+            Assert.AreEqual(0, open.ReplayFailures);
+            Assert.AreEqual(Json(sim.S.Raid), Json(open.S.Raid));
+            Assert.AreEqual(Baskin.Signature(sim.OpenRaidRoom()), Baskin.Signature(open.OpenRaidRoom()));
+            var H = sim.OpenRaidRoom();
+            Calm(H); Assert.IsTrue(Baskin.Retreat(H));
+            Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(H)).Ok);
+            Assert.IsTrue(sim.RaidRoomsClosed);
             sim.Record.day = sim.S.Day;
             var rec = RoundTrip(sim.Record);
             Assert.AreEqual(FacilityMaps.FingerprintFor(sim.B), rec.facility);
@@ -31,9 +37,34 @@ namespace Corrigible.Tests
             Assert.AreEqual(0, restored.ReplayFailures);
             Assert.AreEqual(Json(sim.S.Raid), Json(restored.S.Raid));
             var copy = UnityEngine.JsonUtility.FromJson<RaidState>(Json(sim.S.Raid));
-            Assert.AreEqual(3, copy.Params.Rooms.Count);
+            Assert.AreEqual(1, copy.Params.Rooms.Count);
             Assert.AreEqual(sim.S.Raid.Reports[0].Encode(), copy.Reports[0].Encode());
-            Assert.AreEqual(Baskin.Signature(sim.OpenRaidRoom()), Baskin.Signature(restored.OpenRaidRoom()));
+            Assert.IsTrue(restored.RaidRoomsClosed);
+            Assert.AreEqual(sim.FacilityRaidResult().Encode(), restored.FacilityRaidResult().Encode());
+        }
+
+        /// <summary>Ek5-Y7b (Ek5-S196 a): KOKLA'lı eski kayıt dosyası. Dosyanın metninde raid_room dizgisi elle eski biçime çevrilir (Sniff alanı 4);
+        /// JSON'dan okunan kayıt reddedilen komutsuz yeniden oynatılır, baskın günlüğünün dizgisi dışında oyun aynıdır.</summary>
+        [Test]
+        public void Json_OldRecord_SniffField_Loads()
+        {
+            var sim = Sim();
+            PlayRaid(sim);
+            sim.Record.day = sim.S.Day;
+            string json = Json(sim.Record), a = sim.Record.commands.Last(c => c.kind == "raid_room").a;
+            Assert.AreEqual(26, sim.Record.version);
+            var f = a.Split('|').ToList();
+            while (f.Count < 20) f.Add(f.Count == 15 ? "-1" : f.Count == 17 ? "0" : f.Count == 19 ? "4" : "");
+            f[19] = "4";
+            string old = string.Join("|", f);
+            Assert.AreNotEqual(a, old);
+            Assert.AreEqual(4, RoomReport.Decode(old).Sniff);
+            StringAssert.Contains("\"a\":\"" + a + "\"", json);
+            var rec = UnityEngine.JsonUtility.FromJson<GameRecord>(json.Replace("\"a\":\"" + a + "\"", "\"a\":\"" + old + "\""));
+            var back = Replay.Restore(rec);
+            Assert.AreEqual(0, back.ReplayFailures);
+            Assert.AreEqual(old, back.S.RaidLog.Last().Rooms.Last(), "rapor dizgisi aynen durur");
+            Assert.AreEqual(Json(sim.S).Replace(a, old), Json(back.S), "durum aynı");
         }
 
         /// <summary>Aşama 10: önlem defterinin listeleri yeni oyunda boş (olaylı ve varsayılan denge), dolu hâli ve emrin kopyası
@@ -95,7 +126,7 @@ namespace Corrigible.Tests
             f.Marks.Add(new FacilityMark { Room = "weu_1.1", Kind = FacilityMarks.Wire, X = 3, Y = 4, Hp = 2, Max = 3, Day = 7 });
             f.Marks.Add(new FacilityMark { Room = "weu_1.2", Kind = FacilityMarks.Wall, X = 0, Y = 5, Day = 7 });
             f.Repairs.Add(new FacilityMark { Room = "weu_2.1", Kind = FacilityMarks.Device, X = 6, Y = 2, Day = 9 });
-            f.Sieges.Add(new FacilitySiegeEntry { Sector = "weu_1", Region = "weu", Day = 7, Due = 8, Outcome = "tutuldu", Closed = 8, Abandoned = 1 });
+            f.Sieges.Add(new FacilitySiegeEntry { Sector = "weu_1", Region = "weu", Day = 7, Due = 8, Outcome = "tutuldu", Closed = 8 });
             f.Sieges.Add(new FacilitySiegeEntry { Sector = "weu_2", Region = "weu", Day = 9, Due = 9 });
             var copy = UnityEngine.JsonUtility.FromJson<FacilityState>(Json(f));
             Assert.AreEqual(MarkLine(f), MarkLine(copy));
@@ -109,31 +140,29 @@ namespace Corrigible.Tests
             Assert.AreEqual("defense", UnityEngine.JsonUtility.FromJson<RaidLogEntry>(Json(new RaidLogEntry { Mode = "defense" })).Mode);
         }
 
-        /// <summary>Aşama 12: <see cref="RaidResult.Overboard"/> ve oda raporunun Katar kuyruğu (<see cref="RoomReport.Follow"/>,
-        /// <see cref="RoomReport.Decouple"/>, kişi durumu "k") JsonUtility'den aynen döner; Katar'lı harekâtın kaydı diske yazılıp okunduktan
+        /// <summary>Aşama 12: <see cref="RaidResult.Overboard"/> ve oda raporunda kenardan düşen (kişi durumu
+        /// "k") JsonUtility'den aynen döner; Katar'lı harekâtın kaydı diske yazılıp okunduktan
         /// sonra aynı oyuna döner.</summary>
         [Test]
-        public void Json_KatarResultAndReportTail_RoundTrip()
+        public void Json_KatarResultAndReport_RoundTrip()
         {
             var res = new RaidResult { Success = true, Hp = { 2, 0, 3 }, Armor = { 0, 0, 0 }, Down = 1, Overboard = { 1 } };
             var back = UnityEngine.JsonUtility.FromJson<RaidResult>(Json(res));
             CollectionAssert.AreEqual(new[] { 1 }, back.Overboard);
             Assert.AreEqual(res.Encode(), back.Encode());
             StringAssert.Contains("\"Overboard\":[]", Json(new RaidResult()), "boş liste");
-            var rep = new RoomReport { Room = 3, End = "pass", Team = { new RoomMember { State = "k", Fell = 2, X = 3, Y = 0 } },
-                Machines = { new RoomMachine { Type = "dron", X = 1, Y = 3, Hp = 3 } }, Follow = { 0 } };
+            var rep = new RoomReport { Room = 3, End = "won", Team = { new RoomMember { State = "k", Fell = 2, X = 3, Y = 0 } },
+                Machines = { new RoomMachine { Type = "dron", X = 1, Y = 3, Hp = 3 } } };
             var r2 = UnityEngine.JsonUtility.FromJson<RoomReport>(Json(rep));
             Assert.AreEqual(rep.Encode(), r2.Encode());
-            CollectionAssert.AreEqual(new[] { 0 }, r2.Follow);
             Assert.AreEqual("k", r2.Team[0].State);
-            var dec = new RoomReport { Room = 2, Return = true, End = "pass", Decouple = true };
-            Assert.IsTrue(UnityEngine.JsonUtility.FromJson<RoomReport>(Json(dec)).Decouple);
 
             var sim = SimAt(79, "na");
             FacilityConditionCampaignTests.Order(sim);
             RaidState mid = null;
-            FacilityConditionCampaignTests.KatarRaid(sim, onFollowRoom: s => mid = UnityEngine.JsonUtility.FromJson<RaidState>(Json(s.S.Raid)));
-            Assert.IsTrue(mid.Reports.Any(x => x.Follow.Count > 0), "takip raporu baskının ortasındaki durumda");
+            // Ek5-A2: tek oda raporu dosyalanıp sonuç yazılmadan
+            FacilityConditionCampaignTests.KatarRaid(sim, beforeResult: s => mid = UnityEngine.JsonUtility.FromJson<RaidState>(Json(s.S.Raid)));
+            Assert.AreEqual(1, mid.Reports.Count);
             Assert.IsTrue(mid.Reports.Any(x => x.Team.Any(m => m.State == "k")));
             sim.Record.day = sim.S.Day;
             var rec = RoundTrip(sim.Record);
@@ -155,7 +184,7 @@ namespace Corrigible.Tests
             CaptureNext(sim);
             for (int i = 0; i < 4 && !sim.SiegeDecisionDue; i++) ShelterEventKit.Close(sim);
             Defend(sim);
-            PlayDefense(sim, 1, true);
+            PlayDefense(sim, true);
             for (int i = 0; i < 4 && !sim.SiegeDecisionDue; i++) ShelterEventKit.Close(sim);
             Assert.IsTrue(sim.YieldSector().Ok);
             ShelterEventKit.Close(sim);

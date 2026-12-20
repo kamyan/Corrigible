@@ -46,7 +46,7 @@ namespace Corrigible.Tests
 
         /// <summary>
         /// <see cref="FacilityKit.WinRaid"/>'in aynısı; her odada (oda sırası 0'dan) <paramref name="room"/> çağrılır (sayaç yazmak için).
-        /// Gidiş G, A, H ve dönüş A, G: beş rapor.
+        /// Ek5-A2: kanadın tek odası, tek rapor; oda betikli oynanır (<see cref="FacilityKit.PlayRoom"/>).
         /// </summary>
         static void Win(Simulation sim, Action<Baskin.BState, int> room = null)
         {
@@ -55,9 +55,7 @@ namespace Corrigible.Tests
                 var B = sim.OpenRaidRoom();
                 Calm(B);
                 room?.Invoke(B, i);
-                if (B.Room.Type == RoomType.Target && !B.Escape) StartEscape(B);
-                ToGate(B);
-                if (B.Phase == "player") Assert.IsTrue(Baskin.Pass(B), "GEÇ: " + B.Room.Id);
+                PlayRoom(B, 0);
                 var ok = sim.AdvanceRaidRoom(sim.RaidRoomReport(B));
                 Assert.IsTrue(ok.Ok, ok.Msg);
             }
@@ -168,34 +166,28 @@ namespace Corrigible.Tests
         }
 
         // ---------- Toplama ----------
+        /// <summary>Baskının sayacı simülasyona baskın başına tavanla (3) yazılır, oda raporu tavansızdır. Ek5-A2: tek oda, tek rapor
+        /// (sürüm 15'in dönüş ziyaretinin kendi sayacı Ek 5'te yok; raporların toplanıp tavanlanışı <see cref="RaidTally_SumsReports_CapsPerClass"/>).</summary>
         [Test]
-        public void Tally_CappedPerRaid_ReturnVisitIsOwnReport()
+        public void Tally_CappedPerRaid_ReportUncapped()
         {
             var sim = NewSim();
             CollectionAssert.IsEmpty(sim.Facility.Tally, "yeni oyunda boş");
             CollectionAssert.IsEmpty(sim.Facility.Counter);
             Start(sim);
             Assert.IsTrue(sim.OpenRaidRoom().Moves.Tally, "emirde altı kademe: tahta sayar");
-            // G'de 5 koşu darbesi ve 2 köpek komutu, A'da 1 aygıt, ilk dönüş ziyaretinde 2 köpek komutu
-            bool back = false;
-            Win(sim, (B, i) =>
-            {
-                if (i == 0) AddTally(B, L(5, 0, 0, 0, 2, 0));
-                if (i == 1) AddTally(B, L(0, 0, 0, 0, 0, 1));
-                if (sim.RaidRoom.Value.Return && !back) { back = true; AddTally(B, L(0, 0, 0, 0, 2, 0)); }
-            });
-            Assert.IsTrue(back, "dönüş ziyareti oldu");
+            // Saldırı odasında 5 koşu darbesi, 2 köpek komutu ve 1 aygıt
+            Win(sim, First(5, 0, 0, 0, 2, 1));
             var rooms = sim.S.RaidLog.Last().Rooms.Select(RoomReport.Decode).ToList();
-            var ret = rooms.First(r => r.Return);
+            Assert.AreEqual(1, rooms.Count, "tek oda raporu");
             Assert.AreEqual(5, rooms[0].TallyAt(0), "rapor tavansız");
-            Assert.AreEqual(2, ret.TallyAt(4), "dönüş ziyareti kendi sayacıyla");
-            Assert.AreEqual(0, ret.TallyAt(0), "dönüş tahtası sıfırdan sayar (çift sayım yok)");
-            CollectionAssert.AreEqual(new[] { 3, 0, 0, 0, 3, 1 }, sim.Facility.Tally, "baskın başına tavan 3 (5 → 3; 2 + 2 → 3)");
+            Assert.AreEqual(2, rooms[0].TallyAt(4));
+            CollectionAssert.AreEqual(new[] { 3, 0, 0, 0, 2, 1 }, sim.Facility.Tally, "baskın başına tavan 3 (5 → 3)");
             CollectionAssert.AreEqual(new[] { 0, 0, 0, 0, 0, 0 }, sim.Facility.Counter);
             ShelterEventKit.Close(sim);
             Start(sim);
             Win(sim, First(0, 0, 0, 0, 1, 0));
-            CollectionAssert.AreEqual(new[] { 3, 0, 0, 0, 4, 1 }, sim.Facility.Tally, "baskınlar birikir");
+            CollectionAssert.AreEqual(new[] { 3, 0, 0, 0, 3, 1 }, sim.Facility.Tally, "baskınlar birikir");
         }
 
         [Test]
@@ -602,7 +594,7 @@ namespace Corrigible.Tests
         public void Record_F5_LearningCampaignReplays()
         {
             var sim = NewSim();
-            Assert.AreEqual("f15", sim.Record.facility, "güncel tesis izi (saha varsayılan açık)");
+            Assert.AreEqual("f16", sim.Record.facility, "güncel tesis izi (saha varsayılan açık; sürüm 16, Ek 5)");
             Complete(sim, (B, i) => { if (i == 0) AddTally(B, L(3, 0, 0, 0, 2, 0)); if (i == 3) AddTally(B, L(0, 2, 0, 0, 0, 0)); });
             Assert.AreEqual(1, sim.Facility.Learned.Count);
             Assert.IsTrue(ChooseReward(sim));

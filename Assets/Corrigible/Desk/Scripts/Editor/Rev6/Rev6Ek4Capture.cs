@@ -20,10 +20,14 @@ namespace Corrigible.Desk.EditorTools
     /// Zincir Edit modda başlar ve kendini sürer: her iş (sahne, oturum, dil) kendi Play oturumunda koşar; etki alanı yeniden yüklense de
     /// durum <c>SessionState</c>'te kalır. Başlamadan: açık sahnelerin hiçbiri kirli olmamalı (kaydetmez, atmaz); oyuncunun kaydı korunur
     /// (test deposu <c>Temp/ek4_depo</c>, sonunda eski değerine döner); Game görünümü 1920×1080. Bitince açık sahneler geri yüklenir.
-    /// Edit modda çekilen kart: Baskin-ortamlari (kit sayfası, <see cref="RaidKitPreview.PageKits"/>). Bugün ulaşılamayan kartlar
-    /// (R05, R06, R10) "henüz yok" yazılır. M3-4, M3 adımının dördüncü karesidir (M3d: DeskGame'in kısa dönüşü; Ek 4 · E2 adım 0b). Karesi alınamayan kart sonda bir kez yeniden denenir. Play'i kullanıcı kapatırsa
+    /// Edit modda çekilen kart: Baskin-ortamlari (Ek 4 · E5 B4k'dan beri tasarımın 3 × 3 sayfası, <see cref="Rev6Ek4KitDesignPage"/>). Baskın kartları R01–R10 (R05, R06, R10
+    /// dahil) Ek 4 · E5 adım B1'den beri senaryo adımlarıyla (S01–S10, <see cref="Rev6Ek4RaidScenes"/>); eşlemesiz kart "henüz yok" yazılır. M3-4, M3 adımının dördüncü karesidir (M3d: DeskGame'in kısa dönüşü; Ek 4 · E2 adım 0b). Karesi alınamayan kart sonda bir kez yeniden denenir. Play'i kullanıcı kapatırsa
     /// ya da "Kareleri çekmeyi durdur" seçilirse zincir durur; bitiş (sahneler, test deposu) Play tamamen kapanınca yapılır. Durum
     /// <see cref="StatusPath"/>'tedir; son satır "bitti" ile başlar.
+    /// <para>Ek5-A8b: Ek 5 çağrı yolu <see cref="StartEk5"/> (kartlar Ek 5 paketinin <c>hedef/</c>'inden, çıktı varsayılanı
+    /// <see cref="Rev6Paths.Ek5FramesDir"/>). <see cref="Start"/>'ta çıkış klasörü verilmezse her kart kendi klasörüne gider
+    /// (<see cref="Rev6CardMap.FramesDirOf"/>: R01–R10 ve R02-EN Ek 5'inkine). <c>hud: false</c> ("hud: off", PROMPT_rev6_ek5 :866 "önce
+    /// yalnız 3B"): kare çekilirken ekran üstü tuvallerin hepsi kapalı (<see cref="WithHud{T}"/>), kare adı kart + <see cref="HudOffSuffix"/>.</para>
     /// </summary>
     [InitializeOnLoad]
     public static class Rev6Ek4Capture
@@ -40,13 +44,16 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>Play'e girdikten sonra işe başlamadan en az bu kadar beklenir (açılış dizisi ve sahne kurulumu otursun).</summary>
         const float SettleSeconds = 3f;
 
-        /// <summary>Bir kartın kaynağı: Rev3 adımı ve dili; ya da Edit modda kit sayfası; ya da yok.</summary>
+        /// <summary>Bir kartın kaynağı: Rev3 adımı ve dili; ya da Edit modda kit sayfası; ya da yer kartı (Ek5-G8b: Edit modda
+        /// <see cref="Rev6Ek4RaidScenes.Apply"/>, bu zincir çekmez); ya da yok.</summary>
         public sealed class CardSource
         {
             public string Card, Step, Lang, Note;
             /// <summary>Adımın yazdığı karenin adı (çoğunlukla adımın kendisi; M3 adımı M3, M3b, M3c yazar).</summary>
             public string Shot;
             public bool Kit, Missing;
+            /// <summary>Ek5-G8b: yer kartı (<see cref="Rev6CardMap.Kind.Place"/>); eksik değil, Play zincirinin işi de değil.</summary>
+            public bool Place;
         }
 
         /// <summary>Ek 4 dizisinin kareleri (M3 hedefi bir dizi panosu; doğrulama dört anlık kareyle, §4.6). Dördü de M3 adımının karesi:
@@ -70,11 +77,16 @@ namespace Corrigible.Desk.EditorTools
             ("K1a", "K1a", "K1a", "tr"), ("K3a", "K3a", "K3a", "tr"), ("K4m", "K4m", "K4m", "tr"), ("K4n", "K4n", "K4n", "tr"),
         };
 
-        /// <summary>Ek 4 kartları (paketin hedef/ klasörü) ve M3-1…4; her birinin kaynağı.</summary>
-        public static List<CardSource> Cards()
+        /// <summary>
+        /// Ek 4 kartları (paketin hedef/ klasörü) ve M3-1…4; her birinin kaynağı. Ek5-A8b: <paramref name="package"/>
+        /// <see cref="Rev6Paths.Ek5Package"/> ise Ek 5 paketinin hedef/ kartları (Ek 4'ün ölçüm ve bilgi kareleri, <c>Extra</c>, eklenmez);
+        /// null ya da başka değer: Ek 4.
+        /// </summary>
+        public static List<CardSource> Cards(string package = null)
         {
+            bool ek5 = package == Rev6Paths.Ek5Package;
             var list = new List<CardSource>();
-            string hedef = Path.Combine(Rev6Paths.Ek4Package, "hedef");
+            string hedef = Path.Combine(ek5 ? Rev6Paths.Ek5Package : Rev6Paths.Ek4Package, "hedef");
             var names = Directory.Exists(hedef)
                 ? Directory.GetFiles(hedef, "*.png").Select(Path.GetFileNameWithoutExtension).OrderBy(n => n, StringComparer.Ordinal).ToList()
                 : new List<string>();
@@ -85,10 +97,63 @@ namespace Corrigible.Desk.EditorTools
                 if (src == null) list.Add(new CardSource { Card = card, Missing = true, Note = "eşleme yok" });
                 else if (src.Kind == Rev6CardMap.Kind.Rev3Step) list.Add(new CardSource { Card = card, Step = src.Step, Shot = src.Step, Lang = src.Lang, Note = src.Note });
                 else if (src.Kind == Rev6CardMap.Kind.KitPage) list.Add(new CardSource { Card = card, Kit = true, Note = src.Note });
+                else if (src.Kind == Rev6CardMap.Kind.Place) list.Add(new CardSource { Card = card, Place = true, Note = Rev6CardMap.SourceText(src) + " · " + src.Note });
                 else list.Add(new CardSource { Card = card, Missing = true, Note = Rev6CardMap.PendingText(src) + " (" + src.Note + ")" });
             }
-            foreach (var (card, step, shot, lang) in Extra) list.Add(new CardSource { Card = card, Step = step, Shot = shot, Lang = lang, Note = "M3 dizisi" });
+            if (!ek5)
+                foreach (var (card, step, shot, lang) in Extra) list.Add(new CardSource { Card = card, Step = step, Shot = shot, Lang = lang, Note = "M3 dizisi" });
             return list;
+        }
+
+        // ---------------------------------------------------------------- HUD kapalı kare (Ek5-A8b, "hud: off")
+
+        /// <summary>HUD kapalı karenin adı: kart + bu ek (plan Ek5-B7: <c>unity/R02_3B.png</c>); HUD'lu kareyle (<c>R02.png</c>) karışmaz.</summary>
+        public const string HudOffSuffix = "_3B";
+
+        /// <summary>
+        /// Ek5-A8b · "hud: off" (PROMPT_rev6_ek5 :866 "önce yalnız 3B: HUD kapalı çek"; sahne3b §2.5): açık sahnelerdeki etkin, kök,
+        /// ekran üstü (Screen Space Overlay) tuvallerin <c>Canvas</c> bileşenini kapatır ve kapattıklarını döndürür. Baskında
+        /// RaidHUDCanvas (HUD; üstündeki köprü ve komutlar çalışmaya devam eder, yalnız çizim kapanır), RaidPanelCanvas, RaidIntentCanvas,
+        /// WorldLabels ve oda tuvalleri: tasarımın 3B karesi (b7/board7.js) ne HUD'u (ui7) ne ekran katmanını (sr7: niyet okları, etiketler)
+        /// taşır. Kameraya bağlı tuvaller (BoardBackground) 3B'nin parçasıdır, dokunulmaz (kamerası boş olanı Unity ekran üstü çizer ve
+        /// <c>renderMode</c>'u Overlay döner: o da kapanır). Etkin iç içe tuvaller de kapanır (kökün <c>Canvas</c>'ı kapanınca iç içe tuval
+        /// kendi başına kök olup çizilebilir). Küme hiçbiri kapanmadan seçilir. GameObject kapatılmaz (OnDisable yok).
+        /// </summary>
+        public static List<Canvas> HideOverlays()
+        {
+            var hidden = new List<Canvas>();
+            foreach (var c in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (c == null || !c.enabled) continue;
+                var root = c.rootCanvas;
+                if (root == null || !root.enabled || root.renderMode != RenderMode.ScreenSpaceOverlay) continue;
+                hidden.Add(c);
+            }
+            foreach (var c in hidden) c.enabled = false;
+            return hidden;
+        }
+
+        /// <summary>Ek5-A8b: <see cref="HideOverlays"/>'un kapattığı tuvalleri geri açar (yok edilmiş olanı atlar); açılan sayı.</summary>
+        public static int RestoreOverlays(IEnumerable<Canvas> hidden)
+        {
+            int n = 0;
+            if (hidden == null) return 0;
+            foreach (var c in hidden)
+                if (c != null) { c.enabled = true; n++; }
+            return n;
+        }
+
+        /// <summary>
+        /// Ek5-A8b: <paramref name="shot"/>'ı HUD açık (<paramref name="hud"/> true; dokunmaz) ya da kapalı çeker. Kapalıyken tuvaller
+        /// yalnız çekim boyunca kapanır ve <c>finally</c>'de geri açılır: çekim atsa da HUD açık kalmaz.
+        /// </summary>
+        public static T WithHud<T>(bool hud, Func<T> shot)
+        {
+            if (shot == null) throw new ArgumentNullException(nameof(shot));
+            if (hud) return shot();
+            var hidden = HideOverlays();
+            try { return shot(); }
+            finally { RestoreOverlays(hidden); }
         }
 
         // ---------------------------------------------------------------- durum
@@ -107,7 +172,12 @@ namespace Corrigible.Desk.EditorTools
             public int index = -1;
             /// <summary>open: sahneyi aç ve Play'e gir · entering · wait: Play'de birkaç kare bekle · run: Rev3 oturumu sürüyor · exiting · edit: Edit işleri · finishing: Play'den çıkıp bitir · done.</summary>
             public string phase = "";
+            /// <summary>Çıkış klasörü; null ya da boş (JsonUtility'den dönüşte): her kart kendi klasörüne (<see cref="Rev6CardMap.FramesDirOf"/>, Ek5-A8b).</summary>
             public string outDir;
+            /// <summary>Ek5-A8b: kartların paketi (null: Ek 4; <see cref="Rev6Paths.Ek5Package"/>: Ek 5); yeniden denemede aynı liste.</summary>
+            public string package;
+            /// <summary>Ek5-A8b: false ise kareler HUD kapalı ("hud: off", <see cref="WithHud{T}"/>), adı kart + <see cref="HudOffSuffix"/>.</summary>
+            public bool hud = true;
             public string[] scenes;
             public string activeScene;
             public string prevStorage;
@@ -263,11 +333,36 @@ namespace Corrigible.Desk.EditorTools
         [MenuItem("Corrigible/Rev6/Kareleri çekmeyi durdur (Ek 4)")]
         static void MenuStop() => Debug.Log("[Ek4] " + Stop());
 
+        [MenuItem("Corrigible/Rev6/Kareleri çek (Ek 5)")]
+        static void MenuEk5() => Debug.Log("[Ek5] " + StartEk5());
+
         /// <summary>
         /// Zinciri başlatır (Edit modda). <paramref name="only"/>: virgülle kart adları (boşsa hepsi). Hemen döner; ilerleme
-        /// <see cref="StatusPath"/>.
+        /// <see cref="StatusPath"/>. Kartlar Ek 4 paketinden. <paramref name="outDir"/> verilmezse her kart kendi klasörüne
+        /// (<see cref="Rev6CardMap.FramesDirOf"/>; Ek5-A8b'den beri R01–R10 ve R02-EN <see cref="Rev6Paths.Ek5FramesDir"/>'e, öbürleri
+        /// <see cref="Rev6Paths.Ek4FramesDir"/>'e). <paramref name="hud"/> false: HUD kapalı kare ("hud: off", <see cref="WithHud{T}"/>).
         /// </summary>
-        public static string Start(string only = null, string outDir = null)
+        public static string Start(string only = null, string outDir = null, bool hud = true) => StartChain(null, only, outDir, hud);
+
+        /// <summary>
+        /// Ek5-A8b · Ek 5'in çağrı yolu: kartlar Ek 5 paketinin <c>hedef/</c>'inden (R01–R10, R02-EN, K4, A…, E…, AK…, TK, EK, MDL-rev8;
+        /// eşlemesizler "YOK" yazılır), çıktı varsayılanı <see cref="Rev6Paths.Ek5FramesDir"/>. Ara turlar için <paramref name="outDir"/>
+        /// (<c>Temp/ek5/&lt;adım&gt;/&lt;tur&gt;/</c>). <paramref name="hud"/> false: HUD kapalı kare (Ek5-B7'nin R02'si).
+        /// </summary>
+        public static string StartEk5(string only = null, string outDir = null, bool hud = true) =>
+            StartChain(Rev6Paths.Ek5Package, only, string.IsNullOrEmpty(outDir) ? Rev6Paths.Ek5FramesDir : outDir, hud);
+
+        /// <summary>
+        /// Kartın karesinin klasörü: zincirin çıkış klasörü ya da (verilmediyse) kartın kendi klasörü. Durum Play'e girerken JsonUtility'den
+        /// geçer ve boş dizgi null'u da temsil eder (JsonUtility null dizgiyi "" yazar): ikisi de "verilmedi".
+        /// </summary>
+        static string OutDirFor(string card) => string.IsNullOrEmpty(state?.outDir) ? Rev6CardMap.FramesDirOf(card) : state.outDir;
+
+        /// <summary>Kartın karesinin yolu (HUD kapalıyken ad <see cref="HudOffSuffix"/> ekli).</summary>
+        static string FramePath(string card, string extension = ".png") =>
+            Path.Combine(OutDirFor(card), card + (state != null && !state.hud ? HudOffSuffix : "") + extension);
+
+        static string StartChain(string package, string only, string outDir, bool hud)
         {
             if (Running) return "koşu sürüyor · " + StatusPath;
             if (EditorApplication.isPlayingOrWillChangePlaymode) return "Edit modda başlat (Play kapalı olmalı)";
@@ -277,17 +372,22 @@ namespace Corrigible.Desk.EditorTools
                 if (s.isDirty) return "başlamadı: kaydedilmemiş sahne var (" + s.name + "); zincir sahne açar";
                 if (string.IsNullOrEmpty(s.path)) return "başlamadı: adsız sahne açık; zincir sahne düzenini geri yükleyemez";
             }
-            string dir = outDir ?? Rev6Paths.Ek4FramesDir;
-            try { Rev6Paths.Guard(dir); }
-            catch (InvalidOperationException e) { return e.Message; }
 
             var picks = string.IsNullOrWhiteSpace(only) ? null : new HashSet<string>(only.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0));
-            var cards = Cards().Where(c => picks == null || picks.Contains(c.Card)).ToList();
+            var cards = Cards(package).Where(c => picks == null || picks.Contains(c.Card)).ToList();
             if (cards.Count == 0) return "kart yok: " + only;
+            // Ek5-A8b: çıkış klasörü verilmezse kart başına klasör; hepsi Guard'dan geçer (korunan köke, Ek 5 paketi dahil, yazılmaz)
+            if (string.IsNullOrEmpty(outDir)) outDir = null;
+            var dirs = outDir != null ? new List<string> { outDir } : cards.Select(c => Rev6CardMap.FramesDirOf(c.Card)).Distinct().ToList();
+            try { foreach (var d in dirs) Rev6Paths.Guard(d); }
+            catch (InvalidOperationException e) { return e.Message; }
+            string dir = string.Join(", ", dirs);
 
             state = new State
             {
-                outDir = dir,
+                outDir = outDir,
+                package = package,
+                hud = hud,
                 scenes = Enumerable.Range(0, SceneManager.sceneCount).Select(i => SceneManager.GetSceneAt(i).path).ToArray(),
                 activeScene = SceneManager.GetActiveScene().path,
                 hadStorage = !string.IsNullOrEmpty(SessionState.GetString(StorageKey, "")),
@@ -298,16 +398,18 @@ namespace Corrigible.Desk.EditorTools
             state.evidenceOff = state.evidenceBefore == null;
             state.kitCards = cards.Where(c => c.Kit).Select(c => c.Card).ToList();
             state.missing = cards.Where(c => c.Missing).Select(c => c.Card + ": " + c.Note).ToList();
-            Directory.CreateDirectory(dir);
+            foreach (var d in dirs) Directory.CreateDirectory(d);
             // Test deposu her koşuda boş başlar: önceki koşunun kaydı kalırsa M0a'nın "kayıt yok" durumu bozulur (Ek 4 · E1 adım 8).
             // Yalnız bu Temp klasörü silinir; oyuncunun kaydına (Application.persistentDataPath) dokunulmaz.
             if (Directory.Exists(StorageDir)) Directory.Delete(StorageDir, true);
             Directory.CreateDirectory(StorageDir);
             SessionState.SetString(StorageKey, Path.GetFullPath(StorageDir));
             PlayModeWindow.SetCustomRenderingResolution(1920, 1080, "Ek 4 · 1920×1080");
-            Line($"# Rev6 · Ek 4 · kareler · {DateTime.Now:yyyy-MM-dd HH:mm} · {cards.Count} kart · {state.jobs.Count} Play işi · {state.kitCards.Count} Edit işi · çıktı {dir}");
+            Line($"# Rev6 · {(package == Rev6Paths.Ek5Package ? "Ek 5" : "Ek 4")} · kareler · {DateTime.Now:yyyy-MM-dd HH:mm} · {cards.Count} kart · {state.jobs.Count} Play işi · {state.kitCards.Count} Edit işi · çıktı {dir}{(hud ? "" : " · HUD kapalı (" + HudOffSuffix + ")")}");
             Line(state.evidenceOff ? "UYARI kanıt bekçisi kapalı: git okunamadı (" + evidenceError + ")" : "# kanıt bekçisi: " + state.evidenceBefore.Count + " satır (" + EvidencePaths.Length + " yol)");
+            if (Game.VideoPrefs.RaidDoubleScale) Line("UYARI iki kat çözünürlük seçeneği açık (" + Game.VideoPrefs.RaidDoubleScaleKey + "): kareler yine bir kat çizilir, ekranda görülen tahta daha nettir; kabul kapalı hâlde (Ek5-V424)");
             foreach (var m in state.missing) Line("YOK  " + m);
+            foreach (var c in cards.Where(c => c.Place)) Line("YER  " + c.Card + ": Edit modda Rev6Ek4RaidScenes.Apply, bu zincir çekmez (" + c.Note + ")");
             NextJob();
             return "başladı · " + state.jobs.Count + " iş · " + StatusPath;
         }
@@ -360,7 +462,7 @@ namespace Corrigible.Desk.EditorTools
             if (state.index >= state.jobs.Count && !state.retried && state.failedCards.Count > 0)
             {
                 state.retried = true;
-                var again = Cards().Where(c => c.Step != null && state.failedCards.Contains(c.Card)).ToList();
+                var again = Cards(state.package).Where(c => c.Step != null && state.failedCards.Contains(c.Card)).ToList();
                 state.failedCards.Clear();
                 state.jobs.AddRange(BuildJobs(again));
                 Line("YENİDEN DENEME · " + string.Join(", ", again.Select(c => c.Card)));
@@ -493,7 +595,7 @@ namespace Corrigible.Desk.EditorTools
             Directory.CreateDirectory(RawDir);
             Rev3CaptureSet.Isolate(RawDir);
             if (Rev6Paths.IsProtected(Rev3CaptureSet.OutDir)) throw new InvalidOperationException("Rev3 setinin çıktısı yalıtılamadı: " + Rev3CaptureSet.OutDir);
-            string r = Rev3CaptureSet.Start(job.session, job.lang, job.ids);
+            string r = Rev3CaptureSet.Start(job.session, job.lang, job.ids, hud: state.hud);
             Line("     " + r);
             if (!r.StartsWith("başladı"))
             {
@@ -537,7 +639,7 @@ namespace Corrigible.Desk.EditorTools
                     Line($"KALDI {card,-14} ← {step} {job.lang.ToUpperInvariant()}: kare yok ya da eski ({from})");
                     continue;
                 }
-                string to = Path.Combine(state.outDir, card + ".png");
+                string to = FramePath(card);
                 try { File.Copy(from, to, true); }
                 catch (Exception e)
                 {
@@ -551,8 +653,12 @@ namespace Corrigible.Desk.EditorTools
                 // Ek 4 · E3 adım 0a (K11): kâğıt kartlarının adımı kâğıt dikdörtgenlerini karenin yanına yazar → <kart>_kagitlar.json
                 string papers = Path.Combine(Rev3CaptureSet.OutDir, Rev3CaptureSet.PapersName(step, job.lang.ToLowerInvariant() == "en" ? "EN" : "TR"));
                 bool withPapers = File.Exists(papers) && File.GetLastWriteTime(papers) >= since;
-                if (withPapers) File.Copy(papers, Path.Combine(state.outDir, card + "_kagitlar.json"), true);
-                Line($"OK   {card,-14} ← {step} {job.lang.ToUpperInvariant()}{(withPapers ? " + kâğıtlar" : "")}");
+                if (withPapers) File.Copy(papers, FramePath(card, "_kagitlar.json"), true);
+                // Ek5-E13a: baskın kartlarının adımı HUD yazılarını da yazar → <kart>_yazi.json
+                string texts = Path.Combine(Rev3CaptureSet.OutDir, Rev3CaptureSet.TextsName(step, job.lang.ToLowerInvariant() == "en" ? "EN" : "TR"));
+                bool withTexts = File.Exists(texts) && File.GetLastWriteTime(texts) >= since;
+                if (withTexts) File.Copy(texts, FramePath(card, "_yazi.json"), true);
+                Line($"OK   {card,-14} ← {step} {job.lang.ToUpperInvariant()}{(withPapers ? " + kâğıtlar" : "")}{(withTexts ? " + yazılar" : "")}");
             }
             Save();
         }
@@ -574,6 +680,27 @@ namespace Corrigible.Desk.EditorTools
             var src = Rev6CardMap.For(card);
             var lib = AssetDatabase.LoadAssetAtPath<RaidPieceLibrary>(RaidKitPreview.LibraryPath);
             if (src == null || lib == null) { state.fail++; return "KALDI " + card + ": kit kaynağı ya da parça kütüphanesi yok"; }
+            // Ek 4 · E5 B4k (Ek4-V158): Baskin-ortamlari tasarımın 3 × 3 sayfasıdır (senvros.js), kit başına sayfa değil
+            if (card == Rev6Ek4KitDesignPage.Card)
+            {
+                string page = "Temp/ek4_kit_" + card + ".png";
+                string result = Rev6Ek4KitDesignPage.Render(page);
+                if (!File.Exists(page)) { state.fail++; return "KALDI " + card + ": tasarım sayfası yazılmadı"; }
+                File.Copy(page, FramePath(card), true);
+                state.ok++;
+                return $"OK   {card,-14} ← tasarım sayfası (senvros 3 × 3, weu/sa/na, Edit) · {result.Substring(result.IndexOf(" · ", StringComparison.Ordinal) + 3)}";
+            }
+            // Ek5-H3c: Ek 5'in kit sayfaları (AK1, AK2, TK, EK) H3a'nın kurucusundan (tasarımın durum dosyası, kitPages.ek5); PageKits geliştirici aracı kalır
+            if (Rev6Ek5KitPages.Has(card))
+            {
+                string page = "Temp/ek4_kit_" + card + ".png";
+                if (File.Exists(page)) File.Delete(page);
+                string result = Rev6Ek5KitPages.Render(card, page);
+                if (!File.Exists(page)) { state.fail++; return "KALDI " + card + ": Ek 5 kit sayfası yazılmadı"; }
+                File.Copy(page, FramePath(card), true);
+                state.ok++;
+                return $"OK   {card,-14} ← Ek 5 kit sayfası (Rev6Ek5KitPages, {string.Join(", ", src.Kits)}, Edit) · {result.Substring(result.IndexOf(" · ", StringComparison.Ordinal) + 3)}";
+            }
             var ids = src.Kits.Length == 1 && src.Kits[0] == "*"
                 ? new[] { "default" }.Concat((lib.kits ?? new RaidRoomKit[0]).Where(k => k != null).Select(k => k.id)).ToList()
                 : src.Kits.ToList();
@@ -581,7 +708,7 @@ namespace Corrigible.Desk.EditorTools
             string temp = "Temp/ek4_kit_" + card + ".png";
             RaidKitPreview.PageKits(B, ids.Select(lib.KitById).ToList(), temp);
             if (!File.Exists(temp)) { state.fail++; return "KALDI " + card + ": kit sayfası yazılmadı"; }
-            File.Copy(temp, Path.Combine(state.outDir, card + ".png"), true);
+            File.Copy(temp, FramePath(card), true);
             state.ok++;
             return $"OK   {card,-14} ← kit sayfası ({string.Join(", ", ids)}, Edit)";
         }
@@ -636,7 +763,7 @@ namespace Corrigible.Desk.EditorTools
         {
             var sb = new StringBuilder();
             foreach (var c in Cards())
-                sb.AppendLine(c.Card + "\t" + (c.Missing ? "yok · " + c.Note : c.Kit ? "kit sayfası" : c.Step + (c.Shot != c.Step ? " › " + c.Shot : "") + " " + c.Lang.ToUpperInvariant()));
+                sb.AppendLine(c.Card + "\t" + (c.Missing ? "yok · " + c.Note : c.Kit ? "kit sayfası" : c.Place ? "yer kartı · " + c.Note : c.Step + (c.Shot != c.Step ? " › " + c.Shot : "") + " " + c.Lang.ToUpperInvariant()));
             return sb.ToString();
         }
     }

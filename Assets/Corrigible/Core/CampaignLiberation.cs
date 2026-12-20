@@ -64,13 +64,12 @@ namespace Corrigible.Core
         /// <summary>Tesis aşama 10: bu baskınla tamamlanan bölgede YZ'nin öğrendiği önlem ("sınıf:kademe", ör. "itme:1"); yoksa null.
         /// Sunum için; kayda girmez.</summary>
         public string Countermeasure;
-        /// <summary>Tesis aşama 11 (sunum ve bot; kayda girmez): sonuç bir savunmanın mı, kanat tutuldu mu, terk edilen oda sayısı; bu
-        /// sonucun kurduğu kuşatmanın kanadı (başarısız baskın eşiğe vardırdıysa; yoksa null); izlerin defteri (yeni, silinen, terkle
-        /// silinen); yeniden tamamlanan bölge (fon ve bölge güveni ikinci kez verilmedi, belge §9.3).</summary>
+        /// <summary>Tesis aşama 11 (sunum ve bot; kayda girmez): sonuç bir savunmanın mı, kanat tutuldu mu; bu
+        /// sonucun kurduğu kuşatmanın kanadı (başarısız baskın eşiğe vardırdıysa; yoksa null); izlerin defteri (yeni, silinen);
+        /// yeniden tamamlanan bölge (fon ve bölge güveni ikinci kez verilmedi, belge §9.3).</summary>
         public bool Defense, Held;
-        public int Abandoned;
         public string Siege;
-        public int MarksNew, MarksGone, MarksWiped;
+        public int MarksNew, MarksGone;
         public bool RegionRepeat;
     }
 
@@ -158,11 +157,12 @@ namespace Corrigible.Core
             if (why != null) return ActResult.Fail(why);
             S.Liberation.CurrentRegion = regionId;
             foreach (var t in S.Teams.Where(TeamReady)) t.At = regionId;
-            // Plan defteri (tesis aşama 8): yeni cephenin ilk kanadının giriş odası bilinir; dinleme puanından önce (puan boşa gitmesin)
+            // Plan defteri (tesis aşama 8): yeni cephenin ilk kanadının odası bilinir (Ek 5: kanadın tek odası,
+            // saldırı odası); dinleme puanından önce (puan boşa gitmesin)
             if (Facility != null && Facility.Perks.Contains(FacilityGear.PlanBook))
             {
                 var first = NextLiberationSector(regionId);
-                if (first != null) LearnFacilityRoom(FacilityMaps.RoomId(first.Id, 1));
+                if (first != null) LearnFacilityRoom(FacilityMaps.RoomId(first.Id, FacilityMaps.AttackIndex));
             }
             // Dinleme nöbetinin biriken puanı yeni bölgenin ilk bilinmeyen odasını hemen açar (çekimsiz)
             SpendFacilityIntel();
@@ -310,8 +310,9 @@ namespace Corrigible.Core
             // Tesis aşama 11: savunma kipi ve kanadın izlerinin emir kopyası (K23 kalıbı; alt bayrak kapalıyken boş kalır)
             if (defense) S.Raid.Params.Mode = DefenseMode;
             if (MarksOn) S.Raid.Params.Marks = WingMarks(sector.Id);
-            // Tesis baskını: kanadın üç odası (kimlikler plan üretmeden; plan ilk OpenRaidRoom'da tembel üretilir). S.Rng çekmez
-            S.Raid.Params.Rooms = Enumerable.Range(1, 3).Select(i => FacilityMaps.RoomId(sector.Id, i)).ToList();
+            // Tesis baskını (Ek 5, Ek5-A2): kanadın tek odası, saldırı odası (dizin FacilityMaps.AttackIndex = 3); savunma da tek oda (Ek5-S8 a).
+            // Kimlik plan üretmeden; plan ilk OpenRaidRoom'da tembel üretilir. S.Rng çekmez
+            S.Raid.Params.Rooms = new List<string> { FacilityMaps.RoomId(sector.Id, FacilityMaps.AttackIndex) };
             SnapshotFieldIdentities(S.Raid.Params);
             // Zırh plakaları baskın emrinde takılır; kırılan baskın dönüşünde düşer
             if (Board == null) FitPlates(S.Raid.Params.Squad, Shelter.Plates);
@@ -375,7 +376,7 @@ namespace Corrigible.Core
             double oldFon = S.Fon, oldSupplies = Shelter.Supplies, oldMaterials = Shelter.Materials;
             int oldResidents = Shelter.Population;
             sector.Captured = true; sector.CapturedDay = S.Day;
-            // Evrak: alınan kanattan aynı tesisin sıradaki kanadının giriş odası bilinir (çekimsiz)
+            // Evrak: alınan kanattan aynı tesisin sıradaki kanadının saldırı odası bilinir (çekimsiz)
             LearnFacilityPapers(sector.Region);
             if (sector.MissionKind == "loot")
             {

@@ -7,7 +7,7 @@ namespace Corrigible.Desk.Bridge
 {
     /// <summary>
     /// Ayarlar dolabının oyun tarafı (<see cref="SettingsCabinet"/>): ses kanalları ve sessiz mod <see cref="AudioPrefs"/>'te,
-    /// dil <see cref="DeskLoc"/> ile sahneyi yeniden yüklemeden. Menü sahnesinde de aynı bileşen çalışır (veri kaynağı yok).
+    /// baskın tahtasının çözünürlüğü <see cref="VideoPrefs"/>'te, dil <see cref="DeskLoc"/> ile sahneyi yeniden yüklemeden. Menü sahnesinde de aynı bileşen çalışır (veri kaynağı yok).
     /// </summary>
     public sealed class BridgeSettings : MonoBehaviour, IDeskSettings
     {
@@ -23,6 +23,8 @@ namespace Corrigible.Desk.Bridge
         public void Set(int channel, float value) => AudioPrefs.Set(Channels[Mathf.Clamp(channel, 0, 3)], value);
 
         public bool Muted { get => AudioPrefs.Muted; set => AudioPrefs.Muted = value; }
+
+        public bool RaidDoubleScale { get => VideoPrefs.RaidDoubleScale; set => VideoPrefs.RaidDoubleScale = value; }
 
         public DeskLang Language => DeskLoc.Instance.Lang;
 

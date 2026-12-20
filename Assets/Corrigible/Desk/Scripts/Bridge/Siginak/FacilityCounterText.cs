@@ -193,7 +193,7 @@ namespace Corrigible.Desk.Bridge
             if (B?.Room == null || B.Moves == null || u == null) return null;
             switch (kind)
             {
-                case Baskin.ActBark: case Baskin.ActFetch: case Baskin.ActSniff:
+                case Baskin.ActBark: case Baskin.ActFetch:
                     return Baskin.EmitterBlocks(B, u) ? Loc.T("koku yayıcı yakında") : null;
                 case Baskin.ActCharge:
                 {

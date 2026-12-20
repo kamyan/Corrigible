@@ -28,13 +28,14 @@ Ayrıntılar `Docs/` altında; burada bağlam, değişmez kurallar ve en sık ku
 | `Docs/GELISTIRME.md` | Unity CLI ile çalışma, testler, oyunu ajan olarak denemek, sık yapılan işler, bilinen tuzaklar |
 | `Docs/DURUM.md` | Ne yapıldı, hangi kararlar neden alındı, açık işler |
 | `Docs/KABUL-OLAYLAR-VE-SONLAR-TASARIMI.md` | Aday seçimi, sığınak olayları ve yeni sonlar (ifşa, terk, son şalter, zaferin tonu): tasarım, Core tasarımı, testler ve bot ölçümü, uygulama aşamaları, geliştirici kararları (§11) |
-| `Docs/TESIS-BASKINLARI-TASARIMI.md` | Tesis baskınları (aşama 0–18 uygulandı; tesis oyunun tek baskın kipi, kayıt 21; sahadaki sızmacı varsayılan açık; denge hedefleri §11.6'da). Üç odalı baskın, on iki imza makinesi, bina planı, hamleler ve ekipman, önlem defteri, kalıcı tahta, üç odalı savunma, Katar ve Yalpa, kişisel unvanlar ve sahadaki sızmacı. Uygulama ve geliştirici kararları §12 ve §14 |
+| `Docs/TESIS-BASKINLARI-TASARIMI.md` | Tesis baskınları (aşama 0–18 uygulandı; tesis oyunun tek baskın kipi; Ek 5'ten beri baskın tek oda, kayıt 26; sahadaki sızmacı varsayılan açık; denge hedefleri §11.6'da). Tek odalı baskın, on iki imza makinesi, bina planı, hamleler ve ekipman, önlem defteri, kalıcı tahta, tek odalı savunma, Katar ve Yalpa, kişisel unvanlar ve sahadaki sızmacı. Uygulama ve geliştirici kararları §12 ve §14 |
 | `Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` | Dışarıdan gelen belgeler (olay tutanağı, sunucu ödülü) önce kapı panosuna gelir, bırakılınca EVRAK'a iner (§A, uygulandı); VERITY dışındaki YZ'lerin mekân ve kural önerileri ve Mars finalinin şartı (§B, son liste B.9; robot kol, yürüyen yol, asansör, varil, döküm oluğu, su basmış bölme, kereste, soğuk koridor, istif ve Mars finali uygulandı) |
 | `Docs/MARS-FINALI-TASARIMI.md` | Mars finali (28 Kasım 2026): son şalter 12/12'de açılır ve LODESTAR'ın yörünge istasyonunu açar (üç kanat, çekirdek), ağırlıksızlık ve güneş fırtınası (`yorunge`), İtki dronu, finalde İFŞA her vardiya +1; ÇEKİLME/TAHLİYE kalktı; kayıt 23 |
 | `Docs/UI_Rev6/BRIEF_rev6.md` | Claude Design brifi (24 Kasım 2026): menü, komuta odası ve baskın tahtasının bugünkü hâli, istenen tasarım, kısıtlar; ekleri `ekler/` |
 | `Docs/UI_Rev6/BRIEF_rev6_ek1_baskin_yerleri.md` | Brifin Ek 1'i (27 Kasım 2026): on üç baskın yeri ve kuralları (B.9), son şalterin finale bağlanması ve Mars finali; kesin olanlar ve ÖNERİ'ler ayrı |
 | `Docs/UI_Rev6/BRIEF_rev6_ek3_son_hal.md` | Brifin Ek 3'ü (28 Kasım 2026, Claude Design prompt'u): on iki yerin, Mars'ın (yer, kural, İtki dronu, final) ve son şalterin uygulanmış son hâli; Ek 1'in ÖNERİ'lerinin yerine geçer |
-| `Docs/UI_Rev6/uygulama_ek4/` | Ek 4 "tasarımın aynısı" (29 Kasım 2026'dan): Claude Design paketi `SonSalter_Rev6_Ek4/` (PROMPT_rev6_ek4.md, hedef kareler, çapalar), Unity kareleri `unity/`, aşama planları, günlükleri ve raporları `raporlar/<aşama>/` (E0, E1, E2 ve E3 bitti; E4 sırada) |
+| `Docs/UI_Rev6/uygulama_ek4/` | Ek 4 "tasarımın aynısı" (29 Kasım 2026'dan): Claude Design paketi `SonSalter_Rev6_Ek4/` (PROMPT_rev6_ek4.md, hedef kareler, çapalar), Unity kareleri `unity/`, aşama planları, günlükleri ve raporları `raporlar/<aşama>/` (E0–E4, E4C, E4D ve E6 temizliği bitti; E5'in kalanı Ek 5'le birleşti, bkz. `uygulama_ek5`) |
+| `Docs/UI_Rev6/uygulama_ek5/` | Ek 5 (11 Aralık 2026'dan): Claude Design paketi `SonSalter_Rev6_Ek5/` (PROMPT_rev6_ek5.md, hedef kareler, çapalar, sahne, GLB, dokular), Unity kareleri `unity/`, birleşik plan `raporlar/plan/E5_Ek5_plan.md`, aşama raporları ve günlükleri `raporlar/<A…I, Y, Z>/`. Tesis baskını tek oda, kayıt 26 |
 | `Docs/UI_Siginak_Rev3/IMPLEMENTATION_MAP.md` | Revizyon 3 (model paketi, token 1.3): güncel eşleme, kararlar, açık sorular, aşama sonuçları ve günlük |
 | `Docs/UI_Siginak_Rev3/A10_DOGRULAMA.md` | Aşama 10 kanıtı: dil ve punto ölçümleri, gölge atlası ve kare süresi, T1 temizliği |
 | `Docs/UI_Siginak_Rev3/IMPLEMENTATION_MAP_A9.md` | Haritanın Aşama 9 sonundaki tam metni (son hâl sadeleşmeden önceki kopya) |
@@ -57,8 +58,8 @@ Ayrıntılar `Docs/` altında; burada bağlam, değişmez kurallar ve en sık ku
 4. **Simülasyonu yalnızca komutlar değiştirir.** Oyuncu eylemleri `LiberationDeskView` → `GameController` →
    `Simulation` public metotları (`StartLiberationRaid`, `ResolveRaid`, `SelectLiberationRegion`, `ShelterUpgrade`,
    `ShelterAssign`; panoda `AssignResident`, `DevelopResident` (kayıt 24, `board_develop`) …) üzerinden gider; vardiya `GameController.AdvanceShift` → `Simulation.Step` ile biter (kartlı oyunda pano komutları `GameController.ExecuteBoardCommand`, vardiya `PrintBoardShift` → `FileBoardShift`;
-   kapı, olay ve son: `ChooseCandidate`, `PassCandidates`, `DecideShelterEvent`, `PullLastSwitch`; tesis baskınında
-   biten her oda: `AdvanceRaidRoom` (Katar'ın AYIR'ı ayrı komut değil, oda raporunun `Decouple`'ı); tesisin sunucu ödülü: `ExecuteBoardCommand(s => s.ChooseServerReward(…))`, kayıtta
+   kapı, olay ve son: `ChooseCandidate`, `PassCandidates`, `DecideShelterEvent`, `PullLastSwitch`; tesis baskını
+   tek odadır, bitince `AdvanceRaidRoom` (kayıtta `raid_room`, saldırıda baskın başına bir kez; kayıt 26); tesisin sunucu ödülü: `ExecuteBoardCommand(s => s.ChooseServerReward(…))`, kayıtta
    `server_reward`; kuşatmanın kararı: `GameController.DefendSector`/`YieldSector` → `Simulation.DefendSector`/`YieldSector`, kayıtta
    `siege_defend`/`siege_yield`). Her başarılı
    komut `Rec(...)` ile `GameRecord`'a yazılır. Yeni oyuncu eylemi eklersen `Rec(...)` ile kaydet ve `Replay.Restore`'a

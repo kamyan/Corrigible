@@ -96,9 +96,10 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Görev başlığı: "SAVUNMA · {nn} {SEKTÖR}".</summary>
         public static string TaskHead(LiberationSectorState s) => Loc.F("SAVUNMA · {0:00} {1}", s.Index + 1, DeskText.Upper(s.Name));
 
-        /// <summary>Görev cümlesi: süre ve bırakmanın bedeli dengeden.</summary>
+        /// <summary>Görev cümlesi: süre ve bırakmanın bedeli dengeden. Ek5-A9b1: savunma da tek oda (Ek5-S8 a), "üç odada" kalktı (yeni
+        /// anahtar; eski satır tabloda kalır).</summary>
         public static string Task(Simulation sim) =>
-            Loc.F("Kanadı üç odada savun: {0} tur dayan, röleyi koru. Bırakırsan kanat düşer, güven −{1}.",
+            Loc.F("Kanadı savun: {0} tur dayan, röleyi koru. Bırakırsan kanat düşer, güven −{1}.",
                 sim.DefenseTurns, YieldTrust(sim));
 
         /// <summary>BEDEL satırı: savunma fon istemez, vardiyanın baskın hakkını kullanır.</summary>
@@ -124,8 +125,10 @@ namespace Corrigible.Desk.Bridge
         public static string DecideFirst => Loc.T("ÖNCE KARAR VER");
 
         /// <summary>
-        /// Kuşatma kipinin SAHA satırları (beş yuva): DALGA ("{n} dalga · {k} makine"; üzerine gelince geliş turları, kademe ve terk
-        /// gecikmesi), İZ ("{n} iz"; yalnız kalıcı tahta açıkken; üzerine gelince tür ve kare), RÖLE ("{h} can", Siper varsa "· Siper +{d}").
+        /// Kuşatma kipinin SAHA satırları (beş yuva): DALGA ("{n} dalga · {k} makine"; üzerine gelince geliş turları ve kademe), İZ
+        /// ("{n} iz"; yalnız kalıcı tahta açıkken; üzerine gelince tür ve kare), RÖLE ("{h} can", Siper varsa "· Siper +{d}").
+        /// Ek5-A9b1: DALGA'nın üzerine gelme satırında terk gecikmesi yok (Ek5-S8 a: savunma tek oda, terk edilen oda yok; yeni anahtar,
+        /// eski satır tabloda kalır).
         /// </summary>
         public static List<SlipField> SlipFields(Simulation sim, LiberationSectorState sector)
         {
@@ -138,7 +141,7 @@ namespace Corrigible.Desk.Bridge
                 Glyph = SiginakGlyphs.Machine(sim.RegionSignature(sector.Region), framed: true), Label = Loc.T("DALGA"),
                 Value = Loc.F("{0} dalga · {1} makine", waves, size), Alert = true,
                 HoverTitle = Loc.F("DALGA · {0} × {1}", waves, size),
-                HoverLine = Loc.F("Giriş kapısından gelir: {0}. İlk tur barikat, makine yok. Terk edilen her oda dalgayı bir tur geciktirir. Tehdit {1}/{2}.",
+                HoverLine = Loc.F("Giriş kapısından gelir: {0}. İlk tur barikat, makine yok. Tehdit {1}/{2}.",
                     turns, tier, sim.MaxTier),
             });
             if (MarksOn(sim))
@@ -157,7 +160,7 @@ namespace Corrigible.Desk.Bridge
                 Glyph = "ic_shield_s", Label = Loc.T("RÖLE"),
                 Value = relay > bare ? Loc.F("{0} can · Siper +{1}", relay, relay - bare) : Loc.F("{0} can", relay),
                 HoverTitle = Loc.F("SAHA RÖLESİ · {0} can", relay),
-                HoverLine = Loc.T("Hedef odasında durur. Makineler yalnız ekip hedef odasındayken röleyi hedef alır; röle kırılırsa kanat düşer."),
+                HoverLine = Loc.T("Odada durur. Makineler onu da hedef alır; kırılırsa kanat düşer."),
             });
             return o;
         }
@@ -175,10 +178,11 @@ namespace Corrigible.Desk.Bridge
             return string.Join(" · ", parts);
         }
 
-        /// <summary>Tek izin adı ve karesi: "yıkık duvar 1-C3", engelde kalan canıyla "tel 1-D4 (2 can)".</summary>
+        /// <summary>Tek izin adı ve karesi: "yıkık duvar C3", engelde kalan canıyla "tel D4 (2 can)" (Ek 5, Ek5-A7a: saldırı odasında kare
+        /// öneksiz, <see cref="FacilityRaidText.Cell"/>).</summary>
         public static string MarkWord(FacilityMark m, int room)
         {
-            string cell = RaidBoard3D.CellName(room, m.X, m.Y);
+            string cell = FacilityRaidText.Cell(room, m.X, m.Y);
             return FacilityMarks.IsObjectKind(m.Kind) ? Loc.F("{0} {1} ({2} can)", KindName(m.Kind), cell, Math.Max(1, m.Hp))
                 : Loc.F("{0} {1}", KindName(m.Kind), cell);
         }
@@ -295,13 +299,7 @@ namespace Corrigible.Desk.Bridge
             ? Loc.T("YZ'nin karşı saldırısı püskürtüldü; kanat KYGA'da kaldı.")
             : Loc.T("Kanat düştü; sektör yeniden işgal altında. Yeniden alınabilir.");
 
-        /// <summary>Terk edilen odaların satırı: "Terk edilen oda" · "{n} · güven −{n × bedel}"; terk yoksa null.</summary>
-        public static OperationRow AbandonRow(Simulation sim, LiberationRaidReward reward)
-        {
-            int n = reward?.Abandoned ?? 0;
-            if (n <= 0) return null;
-            return new OperationRow { Label = Loc.T("Terk edilen oda"), Value = Loc.F("{0} · güven −{1}", n, n * sim.DefenseRoomTrust), Tone = OperationTone.Alert };
-        }
+        // Ek 5 (Ek5-A7a, Ek5-S8 a): savunma tek oda; "Terk edilen oda" satırı (AbandonRow, facilityDefenseRoomTrust okuyucusu) kalktı.
 
         /// <summary>Başarısız baskının kurduğu kuşatma: "Karşı saldırı bekliyor" · "{bölge} · {sektör}" (Alert); yoksa null.</summary>
         public static OperationRow SiegeRow(Simulation sim, LiberationRaidReward reward)
@@ -311,18 +309,18 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>
-        /// Savunmanın sonuç teleksi: "KANAT TUTULDU" (Done) ya da "KANAT DÜŞTÜ" (Failed); ileti "{bölge} · {sektör} · {t} tur · {n} oda terk ·
-        /// ekip {a}/{b} ayakta" (+ "· {k} düştü"). Tür etiketi RAPOR (Rev6 S27).
+        /// Savunmanın sonuç teleksi: "KANAT TUTULDU" (Done) ya da "KANAT DÜŞTÜ" (Failed); ileti "{bölge} · {sektör} · {t} tur · ekip {a}/{b}
+        /// ayakta" (+ "· {k} düştü"). Tür etiketi RAPOR (Rev6 S27). Ek 5 (Ek5-S8 a): tek oda, "{n} oda terk" kalktı.
         /// </summary>
         public static (string Status, string Message, TelexKind Kind, TelexTag Tag) Telex(Simulation sim, RaidLogEntry log, RaidResult result)
         {
             var sector = sim.LiberationSector(log.SectorId);
             var reward = log.LiberationReward;
             string region = sim.RegionName(log.Region), sectorName = sector?.Name ?? Loc.T("Sektör");
-            int total = reward?.Squad.Count ?? 0, standing = reward?.Squad.Count(o => !o.Down && !o.Dead) ?? 0, abandoned = reward?.Abandoned ?? 0;
+            int total = reward?.Squad.Count ?? 0, standing = reward?.Squad.Count(o => !o.Down && !o.Dead) ?? 0;
             string message = result != null
-                ? Loc.F("{0} · {1} · {2} tur · {3} oda terk · ekip {4}/{5} ayakta", region, sectorName, result.Turns, abandoned, standing, total)
-                : Loc.F("{0} · {1} · {2} oda terk · ekip {3}/{4} ayakta", region, sectorName, abandoned, standing, total);
+                ? Loc.F("{0} · {1} · {2} tur · ekip {3}/{4} ayakta", region, sectorName, result.Turns, standing, total)
+                : Loc.F("{0} · {1} · ekip {2}/{3} ayakta", region, sectorName, standing, total);
             if (total - standing > 0) message = Loc.F("{0} · {1} düştü", message, total - standing);
             return log.Success ? (Loc.T("KANAT TUTULDU"), message, TelexKind.Done, TelexTag.Rapor) : (Loc.T("KANAT DÜŞTÜ"), message, TelexKind.Failed, TelexTag.Rapor);
         }

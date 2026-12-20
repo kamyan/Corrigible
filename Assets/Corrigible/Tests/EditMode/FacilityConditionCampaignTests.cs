@@ -32,76 +32,42 @@ namespace Corrigible.Tests
         }
 
         /// <summary>
-        /// Süren na baskınını (Katar) yalnız komut ve tahta kurulumuyla oynar: G temiz geçilir; A'da (Katar, gidiş) düz zeminde EMP uzmanı
-        /// Analist'i açık kenardan düşürür ("k"). <paramref name="teamDown"/>: öbür iki uzman da yere düşer, baskın A'da biter. Değilse H'de
-        /// kaçış başlar, batı geçidinin bitişiğindeki makine takip eder (rapor Follow); A'nın dönüşü (temiz olsa da) takipçiyle açılır:
-        /// önce <paramref name="onFollowRoom"/> çağrılır, sonra makineler kalkar ve Teknisyen kapıda AYIR verir (rapor Decouple); kalan
-        /// odalar betikli oynanır. Sonuç raporlardan yazılır (<see cref="Simulation.ResolveRaid"/>). Kadro (emir kopyası) döner.
+        /// Süren na baskınını (Katar) yalnız komut ve tahta kurulumuyla oynar. Ek5-A2: emrin tek odası saldırı odasıdır (Katar vagonu);
+        /// <paramref name="beforeRoom"/> oda açılmadan çağrılır. Düz zeminde EMP uzmanı Analist'i açık kenardan düşürür ("k").
+        /// <paramref name="teamDown"/>: öbür iki uzman da yere düşer, baskın odada biter. Değilse oda betikli oynanır (kaçış,
+        /// <see cref="FacilityKit.PlayRoom"/>). Tek rapor dosyalanınca <paramref name="beforeResult"/> çağrılır; sonuç raporlardan yazılır
+        /// (<see cref="Simulation.ResolveRaid"/>). Kadro (emir kopyası) döner. Sürüm 15'in takip ve AYIR yolu (dönüş odası) Ek 5'te yoktur.
         /// </summary>
-        internal static List<SquadSlot> KatarRaid(Simulation sim, bool teamDown = false, Action<Simulation> onFollowRoom = null)
+        internal static List<SquadSlot> KatarRaid(Simulation sim, bool teamDown = false, Action<Simulation> beforeRoom = null, Action<Simulation> beforeResult = null)
         {
             Assert.AreEqual("katar", sim.S.Raid.Params.Event, "na emri Katar taşır");
             var squad = sim.S.Raid.Params.Squad.ToList();
-            // G (giriş vagonu, şartsız): makineler kalkar, geçilir
-            var G = sim.OpenRaidRoom();
-            Assert.AreEqual(1, G.Room.Index);
-            Assert.AreNotEqual("katar", G.Ev?.Id, "giriş vagonu şartsız");
-            Calm(G); ToGate(G); Assert.IsTrue(Baskin.Pass(G));
-            Advance(sim, G, "G");
-            // A (Katar, gidiş): Analist kenardan düşer
-            var A = sim.OpenRaidRoom();
-            Assert.AreEqual(new RoomStep(2, false), sim.RaidRoom.Value);
-            Assert.AreEqual("katar", A.Ev?.Id);
-            Flat(A, FallSpots(A));
-            var ana = OfType(A, "ana");
-            Assert.IsTrue(Baskin.IsOpenEdge(A, ana.X, ana.Y));
-            Assert.IsTrue(Baskin.DoAct(A, OfType(A, "emp").Id, 3, 1), "EMP");
+            Assert.AreEqual(new RoomStep(FacilityMaps.AttackIndex), sim.RaidRoom.Value);
+            beforeRoom?.Invoke(sim);
+            // Saldırı odası (Katar vagonu): Analist kenardan düşer
+            var H = sim.OpenRaidRoom();
+            Assert.AreEqual(FacilityMaps.AttackIndex, H.Room.Index);
+            Assert.AreEqual("katar", H.Ev?.Id, "saldırı odası Katar vagonu");
+            Flat(H, FallSpots(H));
+            var ana = OfType(H, "ana");
+            Assert.IsTrue(Baskin.IsOpenEdge(H, ana.X, ana.Y));
+            Assert.IsTrue(Baskin.DoAct(H, OfType(H, "emp").Id, 3, 1), "EMP");
             Assert.IsTrue(ana.Overboard && ana.Dead, "Analist vagondan düştü");
             if (teamDown)
             {
-                Down(A, OfType(A, "tek"));
-                Down(A, OfType(A, "emp"));
-                Assert.IsTrue(Baskin.EndTurn(A));
-                Assert.AreEqual("lost", A.Phase);
-                Advance(sim, A, "A ekip düştü");
-                Assert.IsTrue(sim.RaidRoomsClosed);
+                Down(H, OfType(H, "tek"));
+                Down(H, OfType(H, "emp"));
+                Assert.IsTrue(Baskin.EndTurn(H));
+                Assert.AreEqual("lost", H.Phase);
+                Advance(sim, H, "ekip düştü");
             }
             else
             {
-                ToGate(A); Assert.IsTrue(Baskin.Pass(A));
-                Advance(sim, A, "A");
-                // H (Katar): kaçış, batı geçidinin bitişiğinde bir makine (takip eder)
-                var H = sim.OpenRaidRoom();
-                Assert.AreEqual(3, H.Room.Index);
-                Flat(H, H.Units.Where(Baskin.IsSpecialist).Where(Baskin.OnBoard).OrderBy(u => u.Slot).Select((u, i) => Pt(5 + i % 2, 5 + i / 2)).ToArray());
-                StartEscape(H);
-                var w = H.Room.West.OrderBy(t => t.Y).First();
-                var follower = AddMachine(H, "dron", Pt(w.X + 1, w.Y));
-                CollectionAssert.AreEqual(new[] { follower.Id }, Baskin.FollowerIds(H));
-                ToGate(H); Assert.IsTrue(Baskin.Pass(H));
-                var hr = sim.RaidRoomReport(H);
-                CollectionAssert.AreEqual(new[] { 0 }, hr.Follow);
-                Assert.IsTrue(sim.AdvanceRaidRoom(hr).Ok);
-                Assert.AreEqual(new RoomStep(2, true), sim.RaidRoom.Value, "takip A'yı temizken de oynatır");
-                // A dönüşü: takipçi raporlardan kurulur
-                onFollowRoom?.Invoke(sim);
-                var R = sim.OpenRaidRoom();
-                Assert.IsTrue(R.Escape);
-                Assert.AreEqual(1, R.Units.Count(u => u.Side == 'e' && !u.Dead && u.Type == "dron"), "takipçi dönüş tahtasında");
-                Calm(R); ToGate(R);
-                Assert.IsTrue(Baskin.CanDecouple(R), "AYIR: " + Baskin.DecoupleBlock(R));
-                Assert.IsTrue(Baskin.Decouple(R));
-                var rr = sim.RaidRoomReport(R);
-                Assert.IsTrue(rr.Decouple);
-                Assert.IsTrue(sim.AdvanceRaidRoom(rr).Ok);
-                for (int guard = 0; guard < 3 && !sim.RaidRoomsClosed; guard++)
-                {
-                    var B = sim.OpenRaidRoom();
-                    PlayRoom(B, 0);
-                    Advance(sim, B, "kalan oda");
-                }
-                Assert.IsTrue(sim.RaidRoomsClosed);
+                PlayRoom(H, 0);
+                Advance(sim, H, "saldırı odası");
             }
+            Assert.IsTrue(sim.RaidRoomsClosed, "tek rapor son rapordur");
+            beforeResult?.Invoke(sim);
             var res = sim.ResolveRaid(sim.FacilityRaidResult());
             Assert.IsTrue(res.Ok, res.Msg);
             return squad;
@@ -139,7 +105,7 @@ namespace Corrigible.Tests
             Order(oc);
             Assert.AreEqual("yalpa", oc.S.Raid.Params.Event);
             Assert.AreEqual(oc.RegionEvent("oc"), oc.S.Raid.Params.Event);
-            Assert.AreEqual(3, oc.S.Raid.Params.Rooms.Count);
+            Assert.AreEqual(1, oc.S.Raid.Params.Rooms.Count, "Ek5-A2: kanadın tek odası");
 
             // Alt bayraklar kapalı: tesis aşama 11'in olayları
             var sub = Bal();
@@ -158,8 +124,8 @@ namespace Corrigible.Tests
         // ---------- 1b. Odanın tur bütçesi okuyucusu (aşama 12 kapanışı) ----------
         /// <summary>
         /// <see cref="Simulation.FacilityRoomTurns"/> (bina planının yatış takvimi bunu okur) = emrin o odada açtığı ilk ziyaret tahtasının
-        /// MaxTurns'ü: na (hedefte "kisa") ve oc, üç oda türü; Eşik kazanımı giriş odasına işler; denge değişince ikisi birlikte değişir.
-        /// Sunum kuralı kopyalamaz; Core'un kuralı değişirse bu test kırılır.
+        /// MaxTurns'ü: na (hedefte "kisa") ve oc, kanadın tek odası (Ek5-A2; hedef tipi); Eşik kazanımı saldırı odasına işler (Ek5-S57);
+        /// denge değişince ikisi birlikte değişir. Sunum kuralı kopyalamaz; Core'un kuralı değişirse bu test kırılır.
         /// </summary>
         [Test]
         public void FacilityRoomTurns_EqualsTheOpenedBoard()
@@ -175,13 +141,12 @@ namespace Corrigible.Tests
                 Order(sim);
                 var p = sim.S.Raid.Params;
                 var rooms = p.Rooms.Select(id => sim.FacilityPlan.Rooms.First(r => r.Id == id)).ToList();
-                CollectionAssert.AreEqual(new[] { RoomType.Entry, RoomType.Middle, RoomType.Target }, rooms.Select(r => r.Type).ToArray());
-                var turns = rooms.Select(r => Baskin.CreateRoom(p, r, RaidChain.Setup(sim.B, r, p, new List<RoomReport>(), false)).MaxTurns).ToArray();
+                CollectionAssert.AreEqual(new[] { RoomType.Target }, rooms.Select(r => r.Type).ToArray());
+                var turns = rooms.Select(r => Baskin.CreateRoom(p, r, RaidChain.Setup(sim.B, r, p)).MaxTurns).ToArray();
                 CollectionAssert.AreEqual(turns, rooms.Select(sim.FacilityRoomTurns).ToArray(), region + (threshold ? " Eşik" : ""));
                 Assert.AreEqual(turns[0], sim.OpenRaidRoom().MaxTurns, "gerçek emrin ilk tahtası");
-                int entry = sim.B.facilityEntryTurns + (threshold ? sim.B.facilityThresholdTurns : 0);
-                int target = sim.B.facilityTargetTurns - (region == "na" ? 1 : 0);
-                CollectionAssert.AreEqual(new[] { entry, sim.B.facilityMiddleTurns, target }, turns, "na hedefi kısa nöbet");
+                int target = sim.B.facilityTargetTurns - (region == "na" ? 1 : 0) + (threshold ? sim.B.facilityThresholdTurns : 0);
+                CollectionAssert.AreEqual(new[] { target }, turns, "na hedefi kısa nöbet; Eşik saldırı odasına");
             }
             Assert.AreEqual(0, SimAt(79, "na").FacilityRoomTurns(null));
         }
@@ -211,7 +176,7 @@ namespace Corrigible.Tests
             var log = sim.S.RaidLog.Last();
             var rooms = log.Rooms.Select(RoomReport.Decode).ToList();
             Assert.AreEqual("k", rooms.Last().Team[a].State, "rapor kenardan düşeni taşır");
-            Assert.IsTrue(rooms.Any(r => r.Follow.Count > 0) && rooms.Any(r => r.Decouple), "takip ve AYIR kayıtta");
+            Assert.AreEqual(1, rooms.Count, "Ek5-A2: tek oda raporu (takip ve AYIR yok)");
             var res = RaidResult.Decode(sim.Record.commands.Last(c => c.kind == "raidres").a);
             CollectionAssert.AreEqual(new[] { a }, res.Overboard);
 
@@ -270,6 +235,11 @@ namespace Corrigible.Tests
         }
 
         // ---------- 4. Rapor denetimi ----------
+        /// <summary>
+        /// Oda raporunda kenardan düşenin ("k") yapısal denetimi, tek odalı emirde (Ek5-A2; rapor kapı kuralından bağımsız, geri
+        /// çekilmeyle): Katar vagonunda (saldırı odası) kabul; düştüğü oda Katar değilse ret. Katar dışı tesiste (weu) reddedilir. Takip ve
+        /// AYIR alanlarının denetimi alanlarla birlikte kalktı (Ek5-Y5a).
+        /// </summary>
         [Test]
         public void AdvanceRaidRoomCheck_KatarFields()
         {
@@ -283,65 +253,28 @@ namespace Corrigible.Tests
                 Assert.AreEqual(n, sim.Record.commands.Count, why + ": kayda girmez");
                 Assert.AreEqual(reps, sim.S.Raid.Reports.Count);
             }
-            const string Where = "Takip ve AYIR yalnız Katar vagonunun dönüş geçişinde olur.";
-            const string Bad = "Raporun takip listesi geçersiz.";
-            const string Both = "Rapor hem takip hem AYIR taşıyor.";
             const string Edge = "Kenardan düşme yalnız Katar vagonunda olur.";
-            // G (şartsız, gidiş)
-            var G = sim.OpenRaidRoom();
-            Calm(G); ToGate(G); Assert.IsTrue(Baskin.Pass(G));
-            var g = sim.RaidRoomReport(G);
-            var g1 = Copy(g); g1.Machines.Add(new RoomMachine { Type = "dron", X = 1, Y = 3, Hp = 3 }); g1.Follow.Add(0); Refused(g1, Where);
-            var g2 = Copy(g); g2.Follow.Add(0); Refused(g2, Bad);
-            var g3 = Copy(g); g3.Decouple = true; Refused(g3, Where);
-            var g4 = Copy(g); g4.Team[2] = new RoomMember { State = "k", Fell = 1, X = 3, Y = 0 }; Refused(g4, Edge);
-            Assert.IsNull(sim.AdvanceRaidRoomCheck(g));
-            Assert.IsTrue(sim.AdvanceRaidRoom(g).Ok);
-            // A (Katar, gidiş): kenardan düşen kabul; takip ve AYIR yok
-            var A = sim.OpenRaidRoom();
-            Flat(A, FallSpots(A));
-            Assert.IsTrue(Baskin.DoAct(A, OfType(A, "emp").Id, 3, 1));
-            ToGate(A); Assert.IsTrue(Baskin.Pass(A));
-            var a = sim.RaidRoomReport(A);
-            Assert.IsTrue(a.Team.Any(m => m.State == "k"));
-            var a1 = Copy(a); a1.Decouple = true; Refused(a1, Where);
-            var a2 = Copy(a); a2.Machines.Add(new RoomMachine { Type = "dron", X = 6, Y = 3, Hp = 3 }); a2.Follow.Add(0); Refused(a2, Where);
-            Assert.IsTrue(sim.AdvanceRaidRoom(a).Ok, "Katar odasında \"k\" geçerli");
-            // H (Katar, kaçış): takip geçerli; aralık dışı, çift ve AYIR'la birlikte değil
+            // Saldırı odası (Katar): Analist kenardan düşer, ekip geri çekilir
             var H = sim.OpenRaidRoom();
-            Flat(H, H.Units.Where(Baskin.IsSpecialist).Where(Baskin.OnBoard).OrderBy(u => u.Slot).Select((u, i) => Pt(5 + i, 5)).ToArray());
-            StartEscape(H);
-            var w = H.Room.West.OrderBy(t => t.Y).First();
-            AddMachine(H, "dron", Pt(w.X + 1, w.Y));
-            ToGate(H); Assert.IsTrue(Baskin.Pass(H));
+            Assert.AreEqual("katar", H.Ev?.Id);
+            Flat(H, FallSpots(H));
+            Assert.IsTrue(Baskin.DoAct(H, OfType(H, "emp").Id, 3, 1));
+            Assert.IsTrue(Baskin.Retreat(H));
             var h = sim.RaidRoomReport(H);
-            CollectionAssert.AreEqual(new[] { 0 }, h.Follow);
-            var h1 = Copy(h); h1.Decouple = true; Refused(h1, Both);
-            var h2 = Copy(h); h2.Follow[0] = h2.Machines.Count; Refused(h2, Bad);
-            var h3 = Copy(h); h3.Follow.Add(0); Refused(h3, Bad);
-            var h4 = Copy(h); h4.Follow[0] = -1; Refused(h4, Bad);
+            Assert.IsTrue(h.Last);
+            Assert.AreEqual("lost", h.End);
+            Assert.IsTrue(h.Team.Any(m => m.State == "k"));
             var h5 = Copy(h); h5.Team.First(m => m.State == "k").Fell = 1; Refused(h5, Edge);
             Assert.IsNull(sim.AdvanceRaidRoomCheck(h));
-            Assert.IsTrue(sim.AdvanceRaidRoom(h).Ok);
+            Assert.IsTrue(sim.AdvanceRaidRoom(h).Ok, "Katar odasında \"k\" geçerli");
 
-            // Katar dışı tesis (weu): hedef odasının kaçışında takip ve kenardan düşen reddedilir
+            // Katar dışı tesis (weu): saldırı odasının raporunda kenardan düşen reddedilir
             var weu = Sim();
-            for (int guard = 0; guard < 2; guard++)
-            {
-                var B = weu.OpenRaidRoom();
-                ClearGate(B); ToGate(B); Assert.IsTrue(Baskin.Pass(B));
-                Assert.IsTrue(weu.AdvanceRaidRoom(weu.RaidRoomReport(B)).Ok);
-            }
             var WH = weu.OpenRaidRoom();
-            Assert.AreEqual(3, WH.Room.Index);
-            StartEscape(WH); Calm(WH); ToGate(WH); Assert.IsTrue(Baskin.Pass(WH));
+            Assert.AreEqual(FacilityMaps.AttackIndex, WH.Room.Index);
+            Assert.IsTrue(Baskin.Retreat(WH));
             var wh = weu.RaidRoomReport(WH);
-            Assert.IsEmpty(wh.Follow);
-            var w1 = Copy(wh); w1.Machines.Add(new RoomMachine { Type = "dron", X = 1, Y = 3, Hp = 3 }); w1.Follow.Add(0);
-            Assert.AreEqual(Loc.T(Where), weu.AdvanceRaidRoomCheck(w1));
-            var w2 = Copy(wh); w2.Decouple = true;
-            Assert.AreEqual(Loc.T(Where), weu.AdvanceRaidRoomCheck(w2));
-            var w3 = Copy(wh); w3.Team[0] = new RoomMember { State = "k", Fell = 3, X = 3, Y = 0 };
+            var w3 = Copy(wh); w3.Team[0] = new RoomMember { State = "k", Fell = FacilityMaps.AttackIndex, X = 3, Y = 0 };
             Assert.AreEqual(Loc.T(Edge), weu.AdvanceRaidRoomCheck(w3));
             Assert.IsNull(weu.AdvanceRaidRoomCheck(wh));
         }
@@ -353,10 +286,12 @@ namespace Corrigible.Tests
             var na = GameData.Region("na");
             Assert.AreEqual("Sevkiyat katarı", na.Building);
             CollectionAssert.AreEqual(new[] { "Yük vagonları", "Ayıklama vagonu", "Sunucu vagonu" }, new[] { na.Sector(0), na.Sector(1), na.Sector(2) });
-            // Rev6 (S55): binanın notu şimdiki şartı anlatır; tesis notu aynı metin. Makineler sonraki vagona "geçer" (ATLAR kalktı)
+            // Rev6 (S55): binanın notu şimdiki şartı anlatır; tesis notu aynı metin. Ek5-Y7a (Ek5-S197 a): baskın tek vagonda geçer, makinelerin
+            // geçtiği sonraki vagonun sözü nottan ve Katar'ın cümlesinden kalktı
             Assert.AreEqual(na.FacilityNote, na.BuildingNote);
             StringAssert.Contains("kuzey ve güney kenarı açık", na.FacilityNote);
-            StringAssert.Contains("sonraki vagona geçer", na.FacilityNote);
+            StringAssert.EndsWith("dışarı itilen düşer.", na.FacilityNote);
+            StringAssert.DoesNotContain("sonraki vagon", na.FacilityNote);
             StringAssert.DoesNotContain("atlar", na.FacilityNote);
             var oc = GameData.Region("oc");
             Assert.AreEqual("Yüzer maden platformu", oc.Building);

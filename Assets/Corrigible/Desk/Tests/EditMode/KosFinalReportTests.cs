@@ -11,7 +11,7 @@ using K = Corrigible.Desk.Tests.KosDeskKit;
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// KOS aşama 6 (sunum · sonlar): son raporunun yeni sonları (düşüş, terk) ve zaferin tonları; ölçüt kutusu ve SİCİL; başarım
+    /// KOS aşama 6 (sunum · sonlar): son raporunun yeni sonları (düşüş, terk) ve zaferin tonları; ton ölçütleri (Core'un <c>EndReport.Criteria</c>'sı) ve SİCİL; başarım
     /// eşlemesi; gizli bilginin yalnız son raporunda okunması (kaynak taraması ve son yokken kurucuların aynılığı). Mars finali
     /// (Docs/MARS-FINALI-TASARIMI.md): son şalter sonu değildir (ÇEKİLME ve TAHLİYE kalktı); zafer Mars'tan sonra gelince başlık Mars'ı anar.
     /// </summary>
@@ -19,12 +19,6 @@ namespace Corrigible.Desk.Tests
     {
         [SetUp] public void Turkish() => DeskLoc.Instance.SetLanguage(DeskLang.Tr);
         [TearDown] public void Back() => DeskLoc.Instance.SetLanguage(DeskLang.Tr);
-
-        static string Everything(FinalReportData d) => string.Join(" | ", new[] { d.Stamp, d.Reason, d.Headline, d.Sub, d.ToneLine, d.CriteriaTitle, d.CriteriaRule }
-            .Concat(d.Indicators.SelectMany(i => new[] { i.Label, i.Value, i.Sub }))
-            .Concat(d.Moments.Select(m => m.Text))
-            .Concat(d.Criteria.SelectMany(c => new[] { c.Label, c.Value, c.Limit, c.Verdict }))
-            .Concat(d.Record.SelectMany(r => new[] { r.Title, r.Body })).Where(s => s != null));
 
         static Simulation AtShiftFive()
         {
@@ -77,17 +71,19 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.T("KAZANILDI"), d.Stamp);
             Assert.AreEqual(Loc.T("Hat kesildi. Mars susuyor."), d.Headline);
             Assert.AreEqual(lang == DeskLang.En ? "The line is cut. Mars is silent." : "Hat kesildi. Mars susuyor.", d.Headline, "sabit beklenen");
-            var exposure = d.Criteria.Single(c => c.Label == Loc.T("İfşa (şalter çekilirken)"));
-            Assert.AreEqual(DeskFormat.Int(atSwitch), exposure.Value);
+            var exposure = r.Criteria.Single(c => c.Id == "ifsa");
+            Assert.AreEqual(atSwitch, exposure.Value);
             Assert.AreEqual(atSwitch <= sim.B.victoryCleanMaxExposure, exposure.Met);
-            Assert.IsFalse(d.Criteria.Any(c => c.Label == Loc.T("İfşa")), "Mars'ta ölçütün adı çekimi anar");
+            var shown = d.Record2.Single(s => s.Label == Loc.T("İfşa (şalter çekilirken)"));
+            Assert.AreEqual(Loc.F("{0}/{1}", atSwitch, sim.B.exposureThreshold), shown.Value, "SİCİL sütunu şalterdeki ifşayı yazar");
+            Assert.IsFalse(d.Record2.Any(s => s.Label == Loc.T("İfşa")), "Mars'ta satırın adı çekimi anar");
 
-            // Mars açılmadan zafer: eski başlık ve düz "İfşa" ölçütü
+            // Mars açılmadan zafer: eski başlık ve düz "İfşa" satırı
             var plain = AtShiftFive();
             plain.S.Ending = "silme";
             var p = FinalReportBuilder.Build(plain);
             Assert.AreEqual(Loc.F("Bütün bölgeler özgür. YZ'nin son sunucusu {0}. vardiyada düştü.", plain.S.Day + 1), p.Headline);
-            Assert.IsTrue(p.Criteria.Any(c => c.Label == Loc.T("İfşa")));
+            Assert.IsTrue(p.Record2.Any(s => s.Label == Loc.T("İfşa")));
             Assert.AreEqual(-1, plain.EndReport.SwitchShift, "şalter çekilmedi");
         }
 
@@ -132,7 +128,6 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.T("Konum çözüldü · Sığınak 07 düştü"), d.Moments.Last().Text);
             Assert.IsTrue(d.Moments.Last().Alert);
             Assert.IsTrue(d.Moments.Any(m => m.Text == Loc.T("KONUM ÇÖZÜLDÜ uyarısı")), "zorunlu ek an");
-            Assert.AreEqual(Loc.T("NEDEN"), d.CriteriaTitle);
             Assert.AreEqual(Loc.F("İfşa {0}/{1}: {2} görmezden gelinen iz, {3} sabotaj. İçeride {4} kişi kaldı · {5} bölge özgürdü.",
                 sim.B.exposureThreshold, sim.B.exposureThreshold, 1, 1, sim.EndReport.Survivors.Count, sim.EndReport.RegionsFree), d.ToneLine);
             var steps = d.Record[2].Body;
@@ -151,13 +146,8 @@ namespace Corrigible.Desk.Tests
             var d = FinalReportBuilder.Build(sim);
             Assert.AreEqual(Loc.T("SIĞINAK BOŞALDI"), d.Reason);
             Assert.AreEqual(Loc.T("Sığınak boşaldı"), d.Moments.Last().Text);
-            Assert.IsTrue(d.Moments.Any(m => m.Text == Loc.F("İlk açlık ayrılması: {0}", gone.Name) && m.Code == Loc.F("V.{0:000}", 3)));
+            Assert.IsTrue(d.Moments.Any(m => m.Text == Loc.F("İlk açlık ayrılması: {0}", gone.Name) && m.Shift == 3));
             StringAssert.StartsWith(Loc.F("Açlıktan ayrılan {0} · kalan {1} · sığınak eksik {2}/{3}.", sim.Shelter.Deserted, sim.EndReport.Survivors.Count, sim.Shelter.UnderstaffedStreak, sim.B.abandonUnderstaffedShifts), d.ToneLine);
-            // NEDEN kutusu gerçek veriyle: dolgu satırı yok, kalanların sınırı acil eşik
-            CollectionAssert.AreEqual(new[] { Loc.T("Açlıktan ayrılan"), Loc.T("Kalan"), Loc.T("Sığınak eksik") }, d.Criteria.Select(c => c.Label).ToArray());
-            var kept = d.Criteria[1];
-            Assert.AreEqual(DeskFormat.Int(sim.EndReport.Survivors.Count), kept.Value);
-            Assert.AreEqual(Loc.F("acil eşik < {0}", sim.B.candidateEmergencyBelow), kept.Limit);
         }
 
         [Test]
@@ -176,10 +166,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.F("{0} · {1}", Loc.F("{0} · {1}", Loc.T("TEMİZ ZAFER"), Loc.F("{0}/{1} bölge", r.RegionsFree, sim.S.Liberation.Regions.Count)),
                 GameData.Ending("silme").Title), d.ToneLine);
             Assert.AreEqual("temiz", d.ToneKey);
-            Assert.AreEqual(Loc.T("TON ÖLÇÜTLERİ"), d.CriteriaTitle);
-            Assert.AreEqual(r.Criteria.Count, d.Criteria.Count, "ölçüt satırları EndReport.Criteria ile birebir");
-            for (int i = 0; i < r.Criteria.Count; i++) Assert.AreEqual(r.Criteria[i].Met, d.Criteria[i].Met, r.Criteria[i].Id);
-            Assert.IsTrue(d.Criteria.All(c => c.Verdict == Loc.T("TUTTU")));
+            Assert.AreEqual(5, r.Criteria.Count, "ton ölçütleri");
+            Assert.IsTrue(r.Criteria.All(c => c.Met), "temiz zafer: bütün ölçütler tuttu");
 
             sim.Shelter.Exposure = sim.B.victoryCleanMaxExposure + 2;
             var costly = FinalReportBuilder.Build(sim);
@@ -188,7 +176,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.F("{0} · {1}", Loc.F("{0} · {1}", Loc.F("{0} · {1}", Loc.T("BEDELLİ ZAFER"), Loc.F("{0}/{1} bölge", r.RegionsFree, sim.S.Liberation.Regions.Count)),
                 Loc.F("ifşa {0}", sim.Shelter.Exposure)), GameData.Ending("silme").Title), costly.ToneLine);
             Assert.AreEqual("bedelli", costly.ToneKey);
-            Assert.AreEqual(Loc.T("TUTMADI"), costly.Criteria.Single(c => c.Met == false).Verdict);
+            Assert.AreEqual("ifsa", sim.EndReport.Criteria.Single(c => !c.Met).Id, "tutmayan tek ölçüt");
         }
 
         [Test]
@@ -207,10 +195,7 @@ namespace Corrigible.Desk.Tests
                     Assert.IsFalse(string.IsNullOrEmpty(d.Headline), ending.Id);
                     Assert.AreEqual(3, d.Record.Count, ending.Id + ": SİCİL");
                     if (ending.Id == "dusus" || ending.Id == "terk" || ending.Id == "silme")
-                    {
                         Assert.IsFalse(string.IsNullOrEmpty(d.ToneLine), ending.Id + ": ton satırı");
-                        Assert.Greater(d.Criteria.Count, 0, ending.Id + ": ölçüt kutusu");
-                    }
                 }
             }
         }

@@ -19,6 +19,10 @@ namespace Corrigible.Desk.Bridge
     /// bilinmeyen kanadın üç boş "PLAN YOK" paftası bilgi fişinde haritayı örtmekten başka iş görmez (cephe dışında bilgi kaynağı yok).
     /// Rev6 3.11 (S31): bilinen paftada lejant (planın karelerinden, en çok <see cref="LegendMax"/> satır) ve kutulu durum satırı
     /// ("plan biliniyor" / "dinleme bekleniyor"); kişi, vardiya ve YZ satırı yazılmaz.
+    /// <para>Ek 5 (Ek5-A7b, Ek5-S54): kanadın tek odası saldırı odasıdır (<see cref="FacilityMaps.AttackIndex"/>); kanat başına tek pafta
+    /// kurulur (<see cref="FacilityPlanSheetData.Index"/> 1, başlık "PAFTA · HEDEF"; "PAFTA 1/1" yazılmaz). Sahnenin üç yaprağından yalnız
+    /// ilki dolar (<c>FacilityPlanSheets.Show</c> veri dışındakileri kapatır). Savunulan kanatta terk notu yazılmaz (Ek5-S8 a: oda terk
+    /// edilmez).</para>
     /// </summary>
     public static class FacilityPlanBuilder
     {
@@ -40,34 +44,35 @@ namespace Corrigible.Desk.Bridge
             if (next != null && next.Region != regionId) next = null;
             var wing = next == null ? null : plan.Wing(next.Id);
             if (wing == null) return null;
+            // Ek 5 (Ek5-S54): kanadın tek paftası, saldırı odasının planı
+            var room = wing.FirstOrDefault(r => r.Index == FacilityMaps.AttackIndex);
+            if (room == null) return null;
             bool defended = siege != null && siege.Id == next.Id;
             var d = new FacilityPlanData
             {
                 RegionId = regionId, SectorId = next.Id, Wing = next.Index + 1,
                 Front = regionId == sim.S.Liberation.CurrentRegion || defended,
             };
-            foreach (var room in wing) d.Sheets.Add(Sheet(sim, room, defended));
+            d.Sheets.Add(Sheet(sim, room));
             return d.Front || d.Sheets.Any(s => s.Known) ? d : null;
         }
 
-        /// <summary>Oda türünün paftadaki kısa adı.</summary>
-        public static string TypeWord(RoomType type) => type switch
-        {
-            RoomType.Entry => Loc.T("GİRİŞ"),
-            RoomType.Middle => Loc.T("ARA ODA"),
-            _ => Loc.T("HEDEF"),
-        };
+        /// <summary>Paftadaki odanın kısa adı (Ek 5: pafta hep saldırı odasıdır).</summary>
+        public static string TypeWord => Loc.T("HEDEF");
 
-        static FacilityPlanSheetData Sheet(Simulation sim, FacilityRoom room, bool defended = false)
+        static FacilityPlanSheetData Sheet(Simulation sim, FacilityRoom room)
         {
-            var s = new FacilityPlanSheetData { RoomId = room.Id, Index = room.Index, Known = sim.FacilityKnown(room.Id) };
-            s.Title = Loc.F("PAFTA {0}/3 · {1}", room.Index, TypeWord(room.Type));
+            // Ek 5 (Ek5-S54): tek pafta, numarası 1; başlıkta pafta sayısı yok (yeni anahtar "PAFTA · {0}")
+            var s = new FacilityPlanSheetData { RoomId = room.Id, Index = 1, Known = sim.FacilityKnown(room.Id) };
+            s.Title = Loc.F("PAFTA · {0}", TypeWord);
             if (!s.Known)
             {
                 s.Stamp = Loc.T("PLAN YOK");
                 s.Status = Loc.T("dinleme bekleniyor");
-                s.HoverTitle = Loc.F("PAFTA {0}/3 · {1}", room.Index, Loc.T("PLAN YOK"));
-                s.HoverLine = Loc.T("Bu odanın planı bilinmiyor. Ekibin girdiği oda teybe kaydedilir; kanat alınınca sıradakinin giriş planı evraktan çıkar; Gözetim görevindeki kişi de her vardiya bir odanın planını çıkarır.");
+                s.HoverTitle = Loc.F("PAFTA · {0}", Loc.T("PLAN YOK"));
+                // Ek 5 (Ek5-A7b düzeltme): evrak sıradaki kanadın tek odasını açar (Core LearnFacilityPapers, AttackIndex); giriş planı yok.
+                // Yeni anahtar; sürüm 15'in "sıradakinin giriş planı" satırı tabloda kalır
+                s.HoverLine = Loc.T("Bu odanın planı bilinmiyor. Ekibin girdiği oda teybe kaydedilir; kanat alınınca sıradaki kanadın planı evraktan çıkar; Gözetim görevindeki kişi de her vardiya bir odanın planını çıkarır.");
                 return s;
             }
 
@@ -75,7 +80,7 @@ namespace Corrigible.Desk.Bridge
             // Şart parçaları planın kareleriyle aynı kurala uyar (Simulation.FacilityPlanCells): bölge olayları açık ve odada şart var
             bool events = sim.B.liberationRegionEvents && room.Event != null;
             int copies = 0, coolers = 0, civilians = 0, cables = 0;
-            bool vent = false, shutter = false, forward = false;
+            bool vent = false, shutter = false;
             for (int y = 0; y < Baskin.N; y++)
                 for (int x = 0; x < Baskin.N; x++)
                 {
@@ -101,7 +106,6 @@ namespace Corrigible.Desk.Bridge
                     if (t.Ground == PlanGround.Cable) cables++;
                     if (t.Ground == PlanGround.Shutter) shutter = true;
                     vent |= t.Vent != 0;
-                    forward |= t.Door == 2;
                     s.Tiles.Add(t);
                 }
             // Tesis aşama 11 (§8.4, K39-6): kalıcı tahtanın izleri; yalnız plana uygulanmış olanlar (Core FacilityMarks.Apply'ın atladığı iz
@@ -154,19 +158,17 @@ namespace Corrigible.Desk.Bridge
             if (cables > 0) lines.Add(Loc.T("Kablo kanalı"));
             if (shutter) lines.Add(Loc.T("Ağır kepenk"));
             if (vent) lines.Add(Loc.T("Menfez"));
-            if (forward) lines.Add(Loc.T("İleri geçit"));
             if (eventName != null) lines.Add(Loc.F("Olay: {0}", eventName));
             // Tesis aşama 12: şartın kuralı (Katar açık kenar, Yalpa yatış takvimi; odanın tur bütçesiyle)
             string condition = FacilityConditionText.PlanLine(sim, room);
             if (condition != null) lines.Add(condition);
             s.CounterRange = sim.B.facilityEmitterRange;
             lines.AddRange(FacilityCounterText.PlanLines(sim, s.Counters.Any(m => m.Kind == "cidar"), s.Counters.Any(m => m.Kind == "yayici")));
-            // Tesis aşama 11: izler, YZ onarımı ve savunulan kanatta terk notu (hedef odası terk edilemez)
+            // Tesis aşama 11: izler ve YZ onarımı. Ek 5 (Ek5-S8 a): savunma tek oda, terk notu (PlanAbandonNote) yazılmaz
             string traceLine = FacilityDefenseText.PlanMarks(shown);
             if (traceLine != null) lines.Add(traceLine);
             lines.AddRange(FacilityDefenseText.PlanRepairs(sim, room));
-            if (defended && room.Type != RoomType.Target && FacilityDefenseText.MarksOn(sim)) lines.Add(FacilityDefenseText.PlanAbandonNote);
-            s.HoverTitle = Loc.F("PAFTA {0}/3 · {1}", room.Index, DeskText.Upper(room.Name));
+            s.HoverTitle = Loc.F("PAFTA · {0}", DeskText.Upper(room.Name));
             s.HoverLine = string.Join(" · ", lines);
             return s;
         }

@@ -100,9 +100,9 @@ namespace Corrigible.Core
         /// <summary>Harekât baskınının işareti ve tohumu (yeni oyunun tohumu, <c>S.Seed</c>); 0 = örnek/test tahtası. Core okumaz;
         /// sunum tesis odasının bina kitini bununla seçer (0 ise varsayılan kit). Silme ya da 0 yazma: tahtalar sessizce varsayılan kite düşer.</summary>
         public uint MapSeed;
-        /// <summary>Tesis baskını: kanadın üç odasının kimliği, sırayla G, A, H (<see cref="FacilityMaps.RoomId"/>). Harekât emrinde hep üç
-        /// oda; koddan kurulan örnek tahtada null. JsonUtility null listeyi boş yazar: tesis olup olmadığı <see cref="RaidChain.IsFacility"/>
-        /// ile (Count == 3) sınanır.</summary>
+        /// <summary>Tesis baskını: emrin odasının kimliği (<see cref="FacilityMaps.RoomId"/>). Ek 5'ten beri harekât emrinde saldırıda da
+        /// savunmada da tek oda, kanadın saldırı odası (dizin <see cref="FacilityMaps.AttackIndex"/>); koddan kurulan örnek tahtada null.
+        /// JsonUtility null listeyi boş yazar: tesis olup olmadığı <see cref="RaidChain.IsFacility"/> ile (Count == 1) sınanır.</summary>
         public List<string> Rooms;
         /// <summary>Makinelerin aklı: 0 temel (örnek baskın, kilitli motor testleri); 1 kampanyanın gelişmiş aklı
         /// (hedefin önünü ve kaçış yolunu tutar, ateş hattını Teknisyen'in geçeceği karelere çevirir, taşıyıcıyı kovalar).</summary>
@@ -125,10 +125,10 @@ namespace Corrigible.Core
         /// değiştirmez (<see cref="Perks"/> kalıbı).</summary>
         public List<int> Counters = new List<int>();
         public List<string> Answers = new List<string>();
-        /// <summary>Tesis aşama 11: baskının kipi: "" saldırı, "defense" üç odalı savunma (<see cref="RaidChain.IsDefense"/>). Savunmada
+        /// <summary>Tesis aşama 11: baskının kipi: "" saldırı, "defense" savunma (tek oda, Ek5-S8 a; <see cref="RaidChain.IsDefense"/>). Savunmada
         /// <see cref="MissionKind"/> sektörünki kalır (plan ve günlük okur); tahta kipi buradan okur.</summary>
         public string Mode = "";
-        /// <summary>Tesis aşama 11: emir anındaki kanadın izleri (<see cref="FacilityState.Marks"/>'tan kanadın üç odası, liste sırasıyla;
+        /// <summary>Tesis aşama 11: emir anındaki kanadın izleri (<see cref="FacilityState.Marks"/>'tan kanadın tek odası, liste sırasıyla;
         /// <see cref="Perks"/> kalıbı: sonraki onarım süren baskını değiştirmez). İzler kapalıyken boş; boş liste tahtayı değiştirmez.</summary>
         public List<FacilityMark> Marks = new List<FacilityMark>();
     }
@@ -140,7 +140,7 @@ namespace Corrigible.Core
         public int N, Seed;
         public RaidParams Params;
         /// <summary>Tesis baskınında biten odaların raporları (raid_room sırasıyla; <see cref="RoomReport.Decode"/>(<see cref="RoomReport.Encode"/>)
-        /// kopyaları). Oynanan oda, yön ve taşınanlar bunlardan türetilir (<see cref="RaidChain.Next"/>, <c>Simulation.RaidRoom</c>).
+        /// kopyaları). Oynanacak oda bunlardan türetilir (<see cref="RaidChain.Next"/>, <c>Simulation.RaidRoom</c>).
         /// Örnek tahtada (oda kimliği olmayan emir) boş.</summary>
         public List<RoomReport> Reports = new List<RoomReport>();
     }

@@ -36,12 +36,12 @@ namespace Corrigible.Desk.Bridge
             Wait("order", Loc.N("BASKIN EMRİ"),
                 Loc.N("Fiş sıradaki sektörü, bedelini, ödülünü, bölgenin özelliğini ve kadroyu yazar. BASKIN EMRİ VER'e bas: yanında kadro raporu açılır; uzmanların durumunu oku, BASKINA ÇIK ile onayla."),
                 (c, f) => c.RaidOrdered),
-            // Baskın tesis odalarında rehbersiz oynanır; not baskın boyunca bu metni yazar
+            // Baskın tesis odalarında rehbersiz oynanır; baskının notu (RaidGuideNoteView) baskın boyunca bu metni yazar: üç cümle, dört satır
             Wait("raid", Loc.N("TAKTİK TAHTA"),
-                Loc.N("Kırmızı oklar gözcünün telsizden bildirdiği makine hamleleri, bayraktaki sayı sırası. Uzmanı seç (1–3), mavi kareye yürü, Q ile yeteneği seç ve hedefe tıkla; Enter emri iletir. Kasayı altıncı turdan önce al."),
+                Loc.N("Kırmızı ok makinenin vuracağı kareyi gösterir. Tab ve 1–3 ile uzman seç, mavi kareye yürü, Q ile hedefe tıkla; Enter emri iletir. Kasayı aç, yükü girişten çıkar."),
                 (c, f) => c.RaidOver || !c.RaidLoaded && !c.RaidOrdered && c.Raids > 0),
             Wait("result", Loc.N("SONUÇ"),
-                Loc.N("Baskın bitti. Alınan hasar sığınağa yara olarak döner; düşen uzman günlerce yatar. OPERASYON RAPORUNA GEÇ'e bas: masaya dönülür, rapor açılır."),
+                Loc.N("Baskın bitti. Alınan hasar sığınağa yara olarak döner; düşen uzman günlerce yatar. RAPORA GEÇ'e bas: masaya dönülür, rapor açılır."),
                 (c, f) => f.ReportSeen),
             Wait("report", Loc.N("OPERASYON RAPORU"),
                 Loc.N("Rapor ödülü, yaraları, sivil güveni ve YZ alarmını yazar. MASAYA DÖN ile kapat."),

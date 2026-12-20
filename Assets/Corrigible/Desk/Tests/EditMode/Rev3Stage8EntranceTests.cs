@@ -45,9 +45,8 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(angle,P(c,"leafOpenDeg").floatValue);Assert.IsNotNull(R<PartDriver>(c,"bulbPart"));
                 // E1 8a: menünün kapak açısı tokenda (menu.rev6.cabinet.leafDeg; cabinet.menu.leafOpenDeg belge tokenı, K51)
                 if(path==EntranceScene){Assert.AreEqual(theme.NumberOf("menu.rev6.cabinet.leafDeg",-1),angle,"menu.rev6.cabinet.leafDeg");Assert.AreEqual(theme.NumberOf("cabinet.menu.leafOpenDeg",-1),angle,"cabinet.menu.leafOpenDeg (K51)");}
-                // Ek 4 · E4 2c (doğrulayıcı düzeltmesi): odada da panel dolgusu yok (tasarımda yok; E1 menüsü gibi bağ boş, kapalı eski düzene bağ kalmaz,
-                // plan §0.2 RefsInto). K9 kapağının mandalı açıkken de tasarımdaki duruşunda: çeyrek tur 0° (rk9 K9 karesi; menüde mandal bağı yok)
-                Assert.IsNull(R<Light>(c,"panelFill"),path==EntranceScene?"Ek 4: menü dolabında panel dolgusu yok":"Ek 4 · E4: oda dolabında panel dolgusu yok");
+                // Panel dolgusu iki dolapta da yok (tasarımda yok; alanı Ek 4 · E6'da silindi). K9 kapağının mandalı açıkken de tasarımdaki duruşunda:
+                // çeyrek tur 0° (rk9 K9 karesi; menüde mandal bağı yok)
                 if(path==DeskScene)Assert.AreEqual(0f,P(c,"latchOpenDeg").floatValue,"Ek 4 · E4: K9'da mandal dönmez (tasarımın açık kapak karesi)");
                 foreach(var f in root.GetComponentsInChildren<CabinetFader>(true))foreach(string key in new[]{"handlePart","needlePart","lampPart"})Assert.IsNotNull(R<PartDriver>(f,key),f.name+key);
                 var interior=R<GameObject>(c,"interior");

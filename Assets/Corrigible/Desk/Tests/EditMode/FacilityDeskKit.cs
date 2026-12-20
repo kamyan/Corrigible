@@ -78,8 +78,9 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Betikli oda: makineler kalkar (<paramref name="keep"/> makine ayakta kalır: oda temiz sayılmaz), hedef odasında kaçış
-        /// başlar, ayaktakiler kapıya girer ve herkes kapıdaysa GEÇ verilir (tesisin girişinde tahliye: baskın biter).
+        /// Betikli oda: makineler kalkar (<paramref name="keep"/> makine ayakta kalır), hedef odasında kaçış
+        /// başlar, ayaktakiler kapıya girer. Ek 5 (Ek5-A7a, Ek5-S7 c): saldırı odasının kaçışında kapıya basan çıkar, herkes çıkınca baskın
+        /// biter.
         /// </summary>
         public static void PlayRoom(Baskin.BState B, int keep = 0)
         {
@@ -88,15 +89,15 @@ namespace Corrigible.Desk.Tests
             foreach (var e in foes.Take(keep)) if (Baskin.IsGateTile(B, e.X, e.Y)) { e.Dead = true; e.Intent = null; }
             B.Spawns.Clear();
             B.SpawnPerTurn = 0;
-            if (B.Room.Type == RoomType.Target && !B.Escape) StartEscape(B);
+            if (!B.Escape) StartEscape(B);
             ToGateCore(B);
-            if (Baskin.CanPass(B)) Assert.IsTrue(Baskin.Pass(B), "GEÇ: " + B.Room.Id);
+            Assert.AreNotEqual("player", B.Phase, "herkes çıktı, oda bitmeli: " + B.Room.Id);
         }
 
         /// <summary>
-        /// Aşama 9: süren tesis baskınını komutlarla kesin kazanır (Core'un <c>FacilityKit.WinRaid</c>'inin public karşılığı): her odada
-        /// makineler kalkar, hedef odasında kaçış başlar, ekip kapıdan geçer, oda raporu <c>AdvanceRaidRoom</c> ile yazılır; sonuç
-        /// <c>ResolveRaid</c>. Kayıttan aynen yeniden oynanır.
+        /// Aşama 9: süren tesis baskınını komutlarla kesin kazanır (Core'un <c>FacilityKit.WinRaid</c>'inin public karşılığı): makineler
+        /// kalkar, saldırı odasında kaçış başlar, ekip kapıdan çıkar (Ek5-S7 c; GEÇ yok), oda raporu <c>AdvanceRaidRoom</c> ile yazılır;
+        /// sonuç <c>ResolveRaid</c>. Kayıttan aynen yeniden oynanır.
         /// </summary>
         public static void WinRaid(Simulation sim)
         {
@@ -104,9 +105,9 @@ namespace Corrigible.Desk.Tests
             {
                 var B = sim.OpenRaidRoom();
                 Calm(B);
-                if (B.Room.Type == RoomType.Target && !B.Escape) StartEscape(B);
+                if (!B.Escape) StartEscape(B);
                 ToGateCore(B);
-                if (B.Phase == "player") Assert.IsTrue(Baskin.Pass(B), "GEÇ: " + B.Room.Id);
+                Assert.AreNotEqual("player", B.Phase, "herkes çıktı, oda bitmeli: " + B.Room.Id);
                 var ok = sim.AdvanceRaidRoom(sim.RaidRoomReport(B));
                 Assert.IsTrue(ok.Ok, ok.Msg);
             }
@@ -123,7 +124,9 @@ namespace Corrigible.Desk.Tests
         public const int Dies = 1;
         /// <summary>Geride kalır: kaçışta süre dolar, çıkamaz (ölür). Yalnız başarılı baskında.</summary>
         public const int LeftBehind = 2;
-        /// <summary>Giriş odasında düşer, ekip dönüşte toplar: tesisten çıkarılır, yaşar (yatar). Yalnız başarılı baskında.</summary>
+        /// <summary>Düşer ve tesisten çıkarılır, yaşar (yatar). Yalnız başarılı baskında. Ek5-A3c (tek oda, Ek5-S7 c; temiz odadan toplama yok):
+        /// saldırı odasında kaçıştan önce düşer, kaçışta <see cref="Returns"/> kaderli bir uzman onu kapıdan sürükleyerek çıkarır (rapor
+        /// <c>Body</c> 2). Sürüm 15'te giriş odasında düşer, ekip dönüşte toplardı.</summary>
         public const int Rescued = 3;
 
         /// <summary>
@@ -154,6 +157,8 @@ namespace Corrigible.Desk.Tests
             var slots = Enumerable.Range(0, count).ToList();
             Assert.IsTrue(success || slots.All(i => Fate(i) == Returns || Fate(i) == Dies), "geri çekilmede yalnız Returns ve Dies olur");
             Assert.IsTrue(!success || slots.Any(i => Fate(i) == Returns), "başarılı baskında en az bir uzman ayakta dönmeli");
+            Assert.IsTrue(!success || slots.Count(i => Fate(i) == Rescued) <= slots.Count(i => Fate(i) == Returns),
+                "tek oda (Ek5-A3c): her kurtarılan için bir dönen sürükleyen gerekir (sürükleyen gövdeyle çıkar)");
             for (int guard = 0; guard < 8 && !sim.RaidRoomsClosed; guard++)
             {
                 var B = sim.OpenRaidRoom();
@@ -167,12 +172,11 @@ namespace Corrigible.Desk.Tests
                 }
                 else
                 {
-                    if (B.Room.Type == RoomType.Entry && !B.Escape)
-                        foreach (int i in slots.Where(i => Fate(i) == Rescued)) DownSlot(B, i);
-                    bool target = B.Room.Type == RoomType.Target && !B.Escape;
+                    bool target = !B.Escape;
                     if (target)
                     {
-                        foreach (int i in slots.Where(i => Fate(i) == Dies)) DownSlot(B, i);
+                        // Ek5-A3c: kurtarılacak da saldırı odasında kaçıştan önce düşer
+                        foreach (int i in slots.Where(i => Fate(i) == Dies || Fate(i) == Rescued)) DownSlot(B, i);
                         foreach (var t in Baskin.TargetsLeft(B)) Baskin.CellAt(B, t.X, t.Y).O = null;
                         if (Baskin.IsLoot(B))
                         {
@@ -181,6 +185,14 @@ namespace Corrigible.Desk.Tests
                             B.Carrier = (carriers.FirstOrDefault(u => u.Type == "tek") ?? carriers[0]).Id;
                         }
                         B.Escape = true;
+                        // Kurtarılan: Returns kaderli bir uzman (önce taşıyıcı olmayan) gövdeyi kapıdan sürükleyerek çıkarır; ikisi de çıkar
+                        foreach (int i in slots.Where(i => Fate(i) == Rescued))
+                        {
+                            var body = B.Units.First(u => Baskin.IsSpecialist(u) && u.Slot == i);
+                            var draggers = Specialists(B).Where(u => Fate(u.Slot) == Returns).ToList();
+                            Assert.IsNotEmpty(draggers, "kurtarılanı sürükleyecek uzman yok: kadro " + i);
+                            DragOut(B, draggers.FirstOrDefault(u => u.Id != B.Carrier) ?? draggers[0], body);
+                        }
                     }
                     // Kaçışta geride kalan tahtada bekler; öbürleri kapıya (geride kalan kapı karesindeyse önce kapı dışına çekilir)
                     if (target)
@@ -199,7 +211,8 @@ namespace Corrigible.Desk.Tests
                         Assert.IsTrue(Baskin.EndTurn(B), "tur sonu: tur " + B.Turn);
                         Calm(B);
                     }
-                    if (B.Phase == "player") Assert.IsTrue(Baskin.Pass(B), "GEÇ: " + B.Room.Id);
+                    // Ek 5 (Ek5-A7a, Ek5-S7 c): GEÇ yok; herkes çıkınca ya da süre dolunca oda biter
+                    Assert.AreNotEqual("player", B.Phase, "oda bitmedi: " + B.Room.Id);
                 }
                 var ok = sim.AdvanceRaidRoom(sim.RaidRoomReport(B));
                 Assert.IsTrue(ok.Ok, "raid_room: " + ok.Msg);
@@ -219,8 +232,8 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Oda düzeni (<see cref="ResolveRaid(Simulation, bool, int[], Action{Baskin.BState})"/>'in <c>act</c>'i): giriş odasının ilk
-        /// ziyaretinde odanın kırılan sivil sayacı <paramref name="collateral"/> olur; ilk ziyaretlerde tahtadaki sivillerden ilk
+        /// Oda düzeni (<see cref="ResolveRaid(Simulation, bool, int[], Action{Baskin.BState})"/>'in <c>act</c>'i): emrin ilk odasının
+        /// (Ek5-A2: kanadın tek odası, saldırı odası) ilk ziyaretinde odanın kırılan sivil sayacı <paramref name="collateral"/> olur; ilk ziyaretlerde tahtadaki sivillerden ilk
         /// <paramref name="keep"/> tanesi ayakta kalır, öbürleri kaldırılır (kırılmış sayılmaz). Core'un <c>LiberationCampaignTests.Civilians</c>'ı.
         /// </summary>
         public static Action<Baskin.BState> Civilians(int keep, int collateral = 0)
@@ -229,7 +242,7 @@ namespace Corrigible.Desk.Tests
             return B =>
             {
                 if (B.Escape) return;
-                if (B.Room.Type == RoomType.Entry) B.Collateral = collateral;
+                if (B.Params?.Rooms != null && B.Params.Rooms.Count > 0 && B.Room.Id == B.Params.Rooms[0]) B.Collateral = collateral;
                 for (int y = 0; y < Baskin.N; y++)
                     for (int x = 0; x < Baskin.N; x++)
                     {
@@ -248,6 +261,57 @@ namespace Corrigible.Desk.Tests
             var r = sim.ChooseServerReward(region, choice);
             Assert.IsTrue(r.Ok, "server_reward: " + r.Msg);
             return true;
+        }
+
+        /// <summary>
+        /// Ek5-A3c (Ek5-S7 c, tek oda): yatan gövdeyi saldırı odasının kaçışında (tesisin girişi) kapıdan sürükleyerek çıkarır: sürükleyen
+        /// boş bir kapı karesinin kapı olmayan komşusuna, gövde onun kapı olmayan öbür komşusuna konur (test düzeni), sonra gerçek sürükleme
+        /// (<c>Baskin.ActDrag</c>) o kapı karesine: ikisi de çıkar (gövde Out; rapor <c>Body</c> 2). Yer yoksa Assert. Core
+        /// <c>FacilityKit.DragOut</c>'un public karşılığı.
+        /// </summary>
+        public static void DragOut(Baskin.BState B, Baskin.Unit dragger, Baskin.Unit body)
+        {
+            Assert.IsTrue(Baskin.IsFinalExit(B), "sürükleyerek çıkarma tesisin girişinde: " + B.Room?.Id);
+            Assert.IsTrue(Baskin.LyingBody(body), "yatan gövde değil");
+            bool Spot(Baskin.Pt t, Baskin.Unit self)
+            {
+                if (t.X < 0 || t.Y < 0 || t.X >= Baskin.N || t.Y >= Baskin.N || Baskin.IsGateTile(B, t.X, t.Y)) return false;
+                var c = Baskin.CellAt(B, t.X, t.Y);
+                var o = Baskin.UnitAt(B, t.X, t.Y);
+                return c.T != "wall" && c.O == null && (o == null || o == self);
+            }
+            // Kapı karelerinde duran öbür uzmanlar (kadronun ilk ikisi kapıda başlar) kapı dışındaki ilk boş kareye çekilir (test düzeni; sonra
+            // kendileri kapıdan çıkar)
+            foreach (var g in Baskin.GateTiles(B))
+            {
+                var o = Baskin.UnitAt(B, g.X, g.Y);
+                if (o == null || o == dragger || o == body) continue;
+                var spot = Enumerable.Range(0, Baskin.N * Baskin.N).Select(k => new Baskin.Pt(k % Baskin.N, k / Baskin.N))
+                    .First(t => Spot(t, null) && !(Math.Abs(t.X - g.X) + Math.Abs(t.Y - g.Y) <= 2) && B.Units.All(u => u.Out || u.X != t.X || u.Y != t.Y));
+                o.X = spot.X; o.Y = spot.Y;
+            }
+            foreach (var g in Baskin.GateTiles(B))
+            {
+                var og = Baskin.UnitAt(B, g.X, g.Y);
+                if (og != null && og != dragger && og != body) continue;
+                foreach (var d in Baskin.Dirs)
+                {
+                    var n = new Baskin.Pt(g.X + d[0], g.Y + d[1]);
+                    if (!Spot(n, dragger)) continue;
+                    foreach (var e in Baskin.Dirs)
+                    {
+                        var m = new Baskin.Pt(n.X + e[0], n.Y + e[1]);
+                        if (m.X == g.X && m.Y == g.Y || !Spot(m, dragger)) continue;
+                        dragger.X = n.X; dragger.Y = n.Y;
+                        body.X = m.X; body.Y = m.Y;
+                        if (!Baskin.ActionTargets(B, dragger, Baskin.ActDrag, body.Id).Any(t => t.X == g.X && t.Y == g.Y)) continue;
+                        Assert.IsTrue(Baskin.DoAction(B, dragger.Id, Baskin.ActDrag, g.X, g.Y, body.Id), "sürükleme");
+                        Assert.IsTrue(dragger.Out && body.Out, "sürükleyen ve gövde çıkar");
+                        return;
+                    }
+                }
+            }
+            Assert.Fail("kapıya sürükleme yeri yok: " + B.Room?.Id);
         }
 
         /// <summary>Kadro sırasıyla uzmanı düşürür (tahtada ayaktaysa): plaka ve buz karşılamaz, can 0 (test kurulumu).</summary>
@@ -387,8 +451,8 @@ namespace Corrigible.Desk.Tests
         /// <summary>Aşama 9: yedi temel tarifin bölgeleri, <c>FacilityGear.Kinds</c> sırasıyla (ödül tablosunun tersi).</summary>
         public static readonly string[] GearRegions = { "weu", "af", "sa", "me", "sea", "in", "jk" };
 
-        /// <summary>Elle oda raporu (Skipped/Closed testleri): oda, yön, bitiş; kadro ayakta.</summary>
-        public static RoomReport Rep(int room, bool ret = false, string end = "pass", int squad = 3)
+        /// <summary>Elle oda raporu (Closed testleri): oda, yön, bitiş; kadro ayakta.</summary>
+        public static RoomReport Rep(int room, bool ret = false, string end = "won", int squad = 3)
         {
             var r = new RoomReport { Room = room, Return = ret, End = end };
             for (int i = 0; i < squad; i++) r.Team.Add(new RoomMember { State = "a", Hp = 3 });

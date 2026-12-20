@@ -21,11 +21,20 @@ namespace Corrigible.Desk.Tests
 
         static void CaptureNext(Simulation sim)
         {
-            string id = sim.NextLiberationSector(sim.S.Liberation.CurrentRegion).Id;
-            while (!sim.S.Teams.Any(Simulation.TeamReady)) sim.Step();
+            Ready(sim);
+            // Ek5-S79: kırılan sunucu alarmı düşürmez; uzun harekâtta kuşatma gelir, karar vardiyasında kanat savunulur ve tutulur
+            if (sim.SiegeDecisionDue)
+            {
+                var defended = sim.DefendSector();
+                Assert.IsTrue(defended.Ok, defended.Msg);
+                FacilitySiegeDeskKit.PlayDefense(sim);
+                Ready(sim);
+            }
             // Tek kip: oda zinciriyle kazanılır; ayakta sivil bırakmaz (güven yalnız bölge ve kırılan sivillerle değişir)
-            FacilityDeskKit.Raid(sim, id, true, null, FacilityDeskKit.Civilians(0));
+            FacilityDeskKit.Raid(sim, sim.NextLiberationSector(sim.S.Liberation.CurrentRegion).Id, true, null, FacilityDeskKit.Civilians(0));
         }
+
+        static void Ready(Simulation sim) { while (!sim.S.Teams.Any(Simulation.TeamReady)) sim.Step(); }
 
         static T[] All<T>(Scene scene) where T : Component => scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<T>(true)).ToArray();
         static Object Ref(Object owner, string field) => new SerializedObject(owner).FindProperty(field).objectReferenceValue;
@@ -54,18 +63,13 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.T("KAZANILDI"), over.Stamp);
             Assert.IsNull(over.Reason, "kazanınca neden damgası yok");
             Assert.IsTrue(over.SubIsMotto);
-            Assert.AreEqual(4, over.Indicators.Count);
-            Assert.AreEqual(Loc.F("{0}/{1}", GameData.Regions.Length, GameData.Regions.Length), over.Indicators[2].Value, "bütün bölgeler özgür");
-            Assert.AreEqual(OperationTone.Retaken, over.Indicators[2].Tone);
             Assert.AreEqual(sim.S.Day + 1, over.Shifts);
-            Assert.AreEqual(new Vector2(1, 100), over.Points[0], "harekât tam işgalle başlar");
-            Assert.AreEqual(new Vector2(over.Shifts, 0), over.Points.Last(), "ve son vardiyada işgalsiz biter");
             Assert.LessOrEqual(over.Moments.Count, FinalReportBuilder.MaxMoments);
             var first = sim.S.RaidLog.First(l => l.Success && l.LiberationReward?.RegionCompleted == true);
             Assert.AreEqual(Loc.F("{0} özgür, ilk bölge", GameData.Region(first.Region).Ai), over.Moments[0].Text, "ilk an ilk özgür bölge");
             Assert.AreEqual(Loc.F("{0} özgür, son sunucu düştü", GameData.Region(sim.S.RaidLog.Last().Region).Ai), over.Moments.Last().Text);
             Assert.IsFalse(over.Moments.Any(m => m.Alert), "kazanınca kırmızı an yok");
-            CollectionAssert.AreEqual(Enumerable.Range(1, over.Moments.Count), over.Moments.Select(m => m.Number));
+            CollectionAssert.IsOrdered(over.Moments.Select(m => m.Shift).ToArray(), "anlar vardiya sırasıyla");
             Assert.AreEqual(Loc.T("YENİDEN BAŞLA"), over.Action);
 
             // Ek 4 · E3 adım 6 (tasarım FIN): işgal ızgarası (savunma açık, eski oda yolu: varsayılan Balance'ta DefenseOn). 12/12'yi getiren
@@ -100,10 +104,8 @@ namespace Corrigible.Desk.Tests
         {
             var report = FinalReportBuilder.Build(Lasting(shifts));
             Assert.AreEqual(shifts, report.Shifts);
-            Assert.AreEqual(1, report.Points[0].x);
-            Assert.AreEqual(shifts, report.Points.Last().x, "x ekseni 1…N: kısa harekât sola sıkışmaz");
-            for (int i = 1; i < report.Points.Count; i++) Assert.Greater(report.Points[i].x, report.Points[i - 1].x, "vardiyalar artan sırada");
-            Assert.AreEqual(Loc.F("VARDİYA 1–{0}", shifts), report.ChartRange);
+            Assert.AreEqual(shifts, report.GridShifts, "ızgara 1…N: kısa harekât sola sıkışmaz");
+            Assert.IsTrue(report.Grid.All(r => r.Free.Length == shifts), "her satırda vardiya başına bir kare");
             Assert.IsTrue(report.Moments.All(m => m.Shift >= 1 && m.Shift <= shifts));
         }
 
@@ -138,8 +140,6 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.T("KAYBEDİLDİ"), over.Stamp);
             Assert.AreEqual(DeskText.Upper(Loc.T(GameData.Ending("dagilma").Title)), over.Reason, "neden damgası");
             Assert.AreEqual(Loc.T("Sivil güven sıfıra indi; Sığınak 07 dağıldı."), over.Headline);
-            Assert.AreEqual(OperationTone.Alert, over.Indicators[3].Tone, "kayıpta kalan nüfus kırmızı");
-            Assert.AreEqual(Loc.T("kişi kaldı"), over.Indicators[3].Sub);
             var last = over.Moments.Last();
             Assert.AreEqual(Loc.T("Güven 0 · sığınak dağıldı"), last.Text);
             Assert.IsTrue(last.Alert, "son an kırmızı");
@@ -348,7 +348,7 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// Ek 4 · E3 adım 6 (tasarım FIN; op_fin §3): Overlay, kâğıt 1242 × 784, sol üst (340,4; 43,3), −0,20° (pivot sol üst; token
         /// space.finalReport); karartma siyah, doğrusal α (sahnede tokenla aynı); harita pozu. Izgara: n ≤ 46'da adım 15 sola dayalı,
-        /// n = 51'de genişlik 690, adım 690/51, hücre = adım − <c>papers.fin.grid.cellGap</c> (S6, K60). Eski işgal oranı çizgisi kapalı (bağı duruyor).
+        /// n = 51'de genişlik 690, adım 690/51, hücre = adım − <c>papers.fin.grid.cellGap</c> (S6, K60). Eski işgal oranı çizgisi Ek 4 · E4 adım 11'de silindi.
         /// </summary>
         [Test]
         public void DeskGameScene_FinalReport_DesignPaperOverTheMap_GridColumns()
@@ -375,7 +375,9 @@ namespace Corrigible.Desk.Tests
                 var final = All<SiginakFinal>(scene).Single();
                 Assert.AreSame(view, Ref(final, "report"));
                 Assert.IsNotNull(Ref(final, "rig"));
-                Assert.IsFalse(((OccupationChart)Ref(view, "chart")).gameObject.activeSelf, "işgal oranı çizgisi görünümden kalktı (bağı duruyor)");
+                // Ek 4 · E4 adım 11: eski işgal oranı çizgisi (OccupationChart) sahneden, görünümden ve koddan silindi
+                Assert.IsNull(new SerializedObject(view).FindProperty("chart"), "FinalReportView.chart silindi");
+                Assert.IsFalse(view.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Chart"), "işgal oranı çizgisi sahnede yok");
                 var grid = (OccupationGrid)Ref(view, "grid");
                 Assert.IsNotNull(grid, "FinalReportView.grid");
                 Assert.IsTrue(grid.transform.IsChildOf(((CanvasGroup)Ref(view, "mainPage")).transform), "ızgara ana sayfada");

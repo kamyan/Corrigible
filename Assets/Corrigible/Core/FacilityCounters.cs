@@ -54,15 +54,15 @@ namespace Corrigible.Core
             switch (cls)
             {
                 case Push: return two ? Loc.T("Bakım robotu da itilmez ve çekilmez.") : Loc.T("İmza makineleri itilmez ve çekilmez.");
-                case Breach:
-                    return two ? Loc.F("Hedef odada da {0} duvar {1} hak ister.", b.facilityDoubleWalls, b.facilityDoubleWallCharges)
-                        : Loc.F("Giriş ve ara odada {0} duvar {1} hak ister.", b.facilityDoubleWalls, b.facilityDoubleWallCharges);
+                // Çift cidar kademe 1'den odada (Ek5-S56), 2. kademede iki katı duvar (Ek5-S75 b, kayıt 26; Baskin.ApplyCounterCells). Eski
+                // satırlar ("Giriş ve ara odada …", "Hedef odada da …", "… ek etkisi yok …") çeviri tablosunda kalır.
+                case Breach: return Loc.F("Odada {0} duvar {1} hak ister.", b.facilityDoubleWalls * (two ? 2 : 1), b.facilityDoubleWallCharges);
                 case Build:
                     return two ? Loc.F("Makineler kalas duvara da {0} fazla hasar verir.", b.facilityCutterDamage)
                         : Loc.F("Makineler tel örgüye {0} fazla hasar verir.", b.facilityCutterDamage);
                 case Capture:
                     return two ? Loc.T("Süresi biten tutsak hemen niyet alır.") : Loc.F("Kelepçe {0} tur kısa sürer.", b.facilityShortClampTurns);
-                case Dog: return Loc.F("Her odada {0} koku yayıcı: {1} kare içinde köpek komut alamaz.", Math.Min(2, level), b.facilityEmitterRange);
+                case Dog: return Loc.F("Odada {0} koku yayıcı: {1} kare içinde köpek komut alamaz.", Math.Min(2, level), b.facilityEmitterRange);
                 case Gadget: return two ? Loc.T("Makineler pusu ve taret hattından kaçınır.") : Loc.F("Aygıtlar {0} tur kısa çalışır.", b.facilityJamTurns);
                 default: return "";
             }

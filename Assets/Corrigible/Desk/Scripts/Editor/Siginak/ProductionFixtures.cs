@@ -39,22 +39,31 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>
         /// Fikstür adları: <c>durdu_aclik</c>, <c>durdu_depo</c> (DURDU + neden), <c>eksik</c> (metal 2, "eksik: 1 kumaş"), <c>fis8</c>
         /// (8 fiş, <c>ChipCap</c>), <c>en_uzun</c> (bu dilin en uzun tarif adı TARİF kutusunda), <c>ilerleme</c> (iki vardiyalık EMP
-        /// hücresi 1/2), <c>yeni</c> (YENİ + kayış), <c>tasarim</c> (Ek 4 · E3 K4t: <c>eksik</c> biçiminde iş emri, depoda bir kit ×1 ve
-        /// zırh ×1 YENİ, seçili kişi <see cref="DesignSelected"/>).
+        /// hücresi 1/2), <c>yeni</c> (YENİ + kayış), <c>tasarim</c> (K4t; Ek 5 · F0: iş emri, depo, cepler ve sayılar gerçek oyunun; sunumda yalnız
+        /// seçili kişi <see cref="DesignSelected"/>, onun kefilli dosya satırları ve <see cref="DesignNew"/>'in YENİ etiketi).
         /// </summary>
         public static readonly string[] Names = { "durdu_aclik", "durdu_depo", "eksik", "fis8", "en_uzun", "ilerleme", "yeni", "tasarim" };
 
         /// <summary>Ek 4 · E3 adım 0b: <c>tasarim</c> fikstüründe seçili kişi (tasarımın K4'ünde KİŞİ DOSYASI bu kişinin).</summary>
         public const string DesignSelected = "Victor";
+        /// <summary>
+        /// Ek 5 · F0: <c>tasarim</c> fikstüründe YENİ etiketini taşıyan kişi ve seçilinin kefili. İkisi de kurucu olduğu için (YENİ ve kefil
+        /// yalnız kapıdan alınanda) Core'un komutlarıyla kurulamaz; yalnız anlık görüntünün kopyasına yazılır.
+        /// </summary>
+        public const string DesignNew = "Margot", DesignVoucher = "Robin";
+        /// <summary>Ek 5 · F0: seçilinin tasarımdaki kayıt vardiyası (V.006 = 5. gün).</summary>
+        const int DesignArrival = 5;
 
         // ================================================================== veri
 
-        /// <summary>Oyunun denge değerleriyle yeni harekât (kartlı pano; sunucunun ilk açılışındaki <c>board_auto</c> dahil).</summary>
-        public static Simulation NewSimulation(uint seed = 79)
+        /// <summary>Oyunun denge değerleriyle yeni harekât (kartlı pano; sunucunun ilk açılışındaki <c>board_auto</c> dahil).
+        /// <paramref name="tune"/> yalnız fikstürün kopyasını değiştirir (değer harekâtın kaydına girer).</summary>
+        public static Simulation NewSimulation(uint seed = 79, System.Action<Balance> tune = null)
         {
             var config = AssetDatabase.LoadAssetAtPath<BalanceConfig>(BalancePath);
             var balance = config != null ? config.CreateRuntimeCopy() : new Balance();
             balance.planningBoardEnabled = true;
+            tune?.Invoke(balance);
             var sim = Simulation.NewGame(seed, balance);
             sim.EnableAutomaticProduction();
             return sim;
@@ -107,72 +116,34 @@ namespace Corrigible.Desk.EditorTools
             Chips(s, list.ToArray());
         }
 
-        /// <summary>
-        /// Ek 4 · E3 11b (K4t): fikstürün formuna yuvalar (her birim bir yuva; fişli birimler dolu, son <paramref name="lessOfLast"/> birim
-        /// eksik "depoda 0"), çıktı kutusu ("n/m hazır · TÜR bekliyor") ve EKSİK damgası; <c>WorkOrderSlotsBuilder</c>'ın sözcükleriyle.
-        /// </summary>
-        static void SlotsFor(OrderData o, RecipeData r, int lessOfLast, DeskLang lang)
-        {
-            o.Slots.Clear();
-            var used = new Dictionary<string, int>();
-            var waiting = new List<string>();
-            for (int i = 0; i < r.Inputs.Count; i++)
-            {
-                var input = r.Inputs[i];
-                string label = DeskText.Upper(PlanningBoardData.MaterialName(input.Kind), lang);
-                int missingFrom = input.Quantity - (i == r.Inputs.Count - 1 ? lessOfLast : 0);
-                for (int q = 0; q < input.Quantity && o.Slots.Count < BoardLayout.OrderSlotCount; q++)
-                {
-                    used.TryGetValue(input.Kind, out int j);
-                    used[input.Kind] = j + 1;
-                    var slot = new OrderSlotData { Kind = input.Kind, KindLabel = label };
-                    if (q < missingFrom) { slot.State = OrderSlotState.Filled; slot.ChipId = BoardUiState.ChipId(input.Kind, j); slot.Hint = string.Empty; }
-                    else { slot.State = OrderSlotState.Missing; slot.Hint = Loc.F("depoda {0}", 0); if (!waiting.Contains(label)) waiting.Add(label); }
-                    o.Slots.Add(slot);
-                }
-            }
-            int filled = o.Slots.Count(x => x.State == OrderSlotState.Filled);
-            o.OutputName = r.Name ?? string.Empty;
-            o.OutputLine = waiting.Count > 0 ? Loc.F("{0}/{1} hazır · {2} bekliyor", filled, o.Slots.Count, PlanningBoardSnapshotBuilder.JoinPlus(waiting))
-                : Loc.F("{0}/{1} hazır", filled, o.Slots.Count);
-            o.MissingStamp = waiting.Count > 0 ? Loc.T("EKSİK") : string.Empty;
-            o.BookNote = string.Empty;
-        }
-
-        static OrderData Order(BoardSnapshot s, RecipeData r, OrderState state, string status, int done = 0)
+        /// <summary>Formun verisi; son <paramref name="missing"/> girdi birimi depoda yok, ötekiler ayrılmış (başlamış emirde ödenmiş).</summary>
+        static OrderData Order(BoardSnapshot s, RecipeData r, OrderState state, string status, int done = 0, int missing = 0)
         {
             const string id = "is-fikstur";
-            return new OrderData
+            var o = new OrderData
             {
-                State = state, Number = s.Order != null ? s.Order.Number : null, OrderId = id, RecipeId = r.Id, Status = status,
-                Stamp = string.Empty, StopReason = string.Empty, DropHint = PlanningBoardSnapshotBuilder.OrderDropHint(state, s.Editable),
+                State = state, OrderId = id, RecipeId = r.Id, Status = status,
+                StopReason = string.Empty, DropHint = PlanningBoardSnapshotBuilder.OrderDropHint(state, s.Editable),
                 Started = state == OrderState.Started, Turns = r.Turns, Done = done,
                 Card = CardOf(s, r, id, done), CardDraggable = false,
             };
+            foreach (var input in r.Inputs)
+                for (int j = 0; j < input.Quantity && !input.Supplies; j++)
+                    o.Slots.Add(new OrderSlotData
+                    {
+                        Kind = input.Kind, KindLabel = DeskText.Upper(PlanningBoardData.MaterialName(input.Kind), LangOf(s)), State = OrderSlotState.Filled,
+                        Paid = o.Started, ChipId = o.Started ? null : BoardUiState.ChipId(input.Kind, j),
+                    });
+            foreach (var slot in o.Slots.Skip(o.Slots.Count - missing))
+            {
+                slot.State = OrderSlotState.Missing;
+                slot.ChipId = null;
+            }
+            o.Stamp = WorkOrderSlotsBuilder.StampOf(o);
+            return o;
         }
 
         static RecipeData Recipe(BoardSnapshot s, string id) => s.Recipes.FirstOrDefault(r => r != null && r.Id == id);
-
-        /// <summary>Depodaki kullanılabilir kit yığınına bir sunum kartı koyar (×1; <see cref="BoardLayout.KitKinds"/> sırası); yığının dizini.</summary>
-        static int DepotStack(BoardSnapshot s, string kind, string id, BoardWords words)
-        {
-            int k = System.Array.IndexOf(BoardLayout.KitKinds, kind);
-            if (k < 0) return -1;
-            bool kit = kind.StartsWith("kit_", System.StringComparison.Ordinal);
-            string name = PlanningBoardData.EquipmentName(kind);
-            s.Items.Add(new ItemCardData
-            {
-                Id = id, Kind = kind, Name = name, Slot = kit ? ItemSlotKind.Kit : kind == "armor" ? ItemSlotKind.Armor : ItemSlotKind.Aid,
-                SlotLabel = Loc.T(kit ? "KİT" : kind == "armor" ? "ZIRH" : "YARDIMCI"), UseLine = PlanningBoardSnapshotBuilder.UseLine(null, kind),
-                HoverTitle = name, HoverLine = Loc.T("DEPO"),
-            });
-            var stack = s.Kits[k] ?? new KitStackData { Kind = kind };
-            var fresh = new KitStackData { Kind = kind, Count = stack.Count + 1, CountText = Loc.F("×{0}", stack.Count + 1) };
-            fresh.TopIds.AddRange(stack.TopIds);
-            fresh.TopIds.Add(id);
-            s.Kits[k] = fresh;
-            return k;
-        }
 
         /// <summary>
         /// Fikstürü anlık görüntüye uygular (yerinde); bilinmeyen adda false. Durum satırları ve damga kurucunun sözcükleriyle aynı
@@ -190,7 +161,6 @@ namespace Corrigible.Desk.EditorTools
                 {
                     string reason = name.EndsWith("aclik") ? Loc.T("açlık") : Loc.T("eşya deposu dolu");
                     var o = Order(s, armor, OrderState.Stopped, Loc.F("{0} · {1}", PlanningBoardSnapshotBuilder.Lowered(armor.Name, lang), reason));
-                    o.Stamp = Loc.T("DURDU");
                     o.StopReason = reason;
                     s.Order = o;
                     ChipsFor(s, armor);
@@ -200,7 +170,7 @@ namespace Corrigible.Desk.EditorTools
                 {
                     var last = armor.Inputs[armor.Inputs.Count - 1];
                     string lack = Loc.F("{0} {1}", 1, PlanningBoardSnapshotBuilder.Lowered(PlanningBoardData.MaterialName(last.Kind), lang));
-                    s.Order = Order(s, armor, OrderState.Missing, Loc.F("eksik: {0}", lack));
+                    s.Order = Order(s, armor, OrderState.Missing, Loc.F("eksik: {0}", lack), missing: 1);
                     ChipsFor(s, armor, 1);
                     return true;
                 }
@@ -228,19 +198,11 @@ namespace Corrigible.Desk.EditorTools
                 }
                 case "tasarim":
                 {
-                    // Ek 4 · E3 adım 0b (K4t): tasarımın K4'ünün yalnız oyunda kurulamayan kısımları. İş emri "eksik" biçiminde (ilk iki girdi
-                    // ayrılmış, sonuncusu depoda 0; tasarımın tarifi oyunda yok); kullanılabilir kitler: bir rol kiti ×1 ve zırh ×1 (YENİ).
-                    // Seçili kişi Present'te (sunucunun seçimi). Kişiler, cepler, kayıplar ve gelişim gerçek oyunun
-                    var last = armor.Inputs[armor.Inputs.Count - 1];
-                    string lack = Loc.F("{0} {1}", 1, PlanningBoardSnapshotBuilder.Lowered(PlanningBoardData.MaterialName(last.Kind), lang));
-                    s.Order = Order(s, armor, OrderState.Missing, Loc.F("eksik: {0}", lack));
-                    ChipsFor(s, armor, 1);
-                    DepotStack(s, "kit_tek", "fx-kit-0", s.Words);
-                    // Ek 4 · E3 11b: formun yuvaları, çıktı kutusu ve EKSİK damgası kurucunun kuralıyla (WorkOrderSlotsBuilder): fişli birimler dolu,
-                    // sonuncusu depoda 0 (tasarımın üç yuvalı formu; 11a'ya dek fikstürde yuva yoktu)
-                    SlotsFor(s.Order, armor, 1, lang);
-                    int stack = DepotStack(s, "armor", "fx-zirh-0", s.Words);
-                    s.NewItem = new NewItemData { ItemId = "fx-zirh-0", Kind = "armor", Stack = stack, Day = -1 };
+                    // Ek 5 · F0 (K4t): iş emri, fişler, depo ve cepler gerçek komutlarla kurulu (Ek4Fixtures.K4t); burada yalnız YENİ etiketi.
+                    // Seçili kişi, dosya satırları ve dokunulmuş yeni ürün Present'te
+                    var fresh = s.People.FirstOrDefault(p => p != null && p.Name == DesignNew);
+                    if (fresh == null) return false;
+                    fresh.IsNew = true;
                     return true;
                 }
                 case "yeni":
@@ -252,7 +214,7 @@ namespace Corrigible.Desk.EditorTools
                     if (stack < 0) return false;
                     var kit = s.Kits[stack];
                     s.NewItem = new NewItemData { ItemId = kit.TopIds[kit.TopIds.Count - 1], Kind = kit.Kind ?? BoardLayout.KitKinds[stack], Stack = stack, Day = -1 };
-                    s.Order = new OrderData { State = OrderState.Empty, Number = s.Order != null ? s.Order.Number : null };
+                    s.Order = new OrderData { State = OrderState.Empty };
                     s.Chips.Clear();
                     return true;
                 }
@@ -277,14 +239,31 @@ namespace Corrigible.Desk.EditorTools
             if (game == null || game.Sim?.Board == null) return "Kartlı oyun yok (GameController.Sim.Board)";
             if (presenter == null || board == null) return "Sahnede PlanningBoardPresenter ya da BoardView3D yok";
             bool english = DeskLoc.Instance.Lang == DeskLang.En;
+            ResidentState chosen = null;
             if ((name ?? "").Trim().ToLowerInvariant() == "tasarim")
             {
                 // Sunucunun seçimi (sunum durumu, komut değil; F1'in ShowPerson'ı gibi): dosya kapağı seçili kişinin
-                var chosen = game.Sim.Board.People.FirstOrDefault(p => p.Alive && p.Name == DesignSelected);
+                chosen = game.Sim.Board.People.FirstOrDefault(p => p.Alive && p.Name == DesignSelected);
                 if (chosen == null) return "tasarim: seçilecek kişi yok (" + DesignSelected + ")";
                 presenter.Ui.SelectedId = chosen.Id;
+                // Son kapanışın ürününe dokunulmuş (NewItemTouched'ın yazdığı sunum durumu): kayış beklemesin
+                if (presenter.Ui.NewItem != null) presenter.Ui.NewItem.Slid = presenter.Ui.NewItem.Touched = true;
             }
             var s = PlanningBoardSnapshotBuilder.Build(game.Sim, presenter.Ui, english, false, false);
+            if (chosen != null)
+            {
+                // Tasarımın gözetimi: ilk kanadın planı biliniyor (cebin kutusu ve dosyanın damgası "GÖZETİM 1/3"; yalnız bu kopyada)
+                if (s.WatchWings.Count > 0) s.WatchWings[0] = true;
+                // Kefilli dosyanın satırları kurucunun (builder) kuralıyla, simülasyona eklenmeyen bir dosya kopyasından
+                var file = new ResidentAdmissionFile
+                {
+                    PersonId = chosen.Id, Resident = chosen, ArrivalShift = DesignArrival, AcceptedShift = DesignArrival,
+                    Tier = 0, SuspicionKey = "kefil", SuspicionArg = DesignVoucher,
+                };
+                s.Folder.DossierRight.Clear();
+                s.Folder.DossierRight.AddRange(PlanningBoardSnapshotBuilder.DossierRows(game.Sim, chosen, file, english ? DeskLang.En : DeskLang.Tr));
+                PlanningBoardSnapshotBuilder.PaperDossier(s, file);
+            }
             if (!Apply(name, s)) return "Bilinmeyen ya da uygulanamayan fikstür: " + name + " (" + string.Join(", ", Names) + ")";
             if (s.NewItem != null && s.NewItem.Day < 0) s.NewItem.Day = game.Sim.S.Day;
             board.Render(s, false);

@@ -11,6 +11,8 @@ namespace Corrigible.Desk.Bridge
     /// verilen <c>advance</c>'tır (canlı oyunda <c>GameController.AdvanceRaidRoom</c>: raid_room kaydedilir); oturumun kendi durumu
     /// yalnız açılan odanın adımı ve açılıştaki kırılan sivil toplamıdır, gerisi her an simülasyondan okunur (kayıttan devam aynı yoldan).
     /// Harekâtın her baskını tesis baskınıdır; koddan kurulan odasız örnek tahtada kurulmaz (<see cref="Applies"/>).
+    /// <para>Ek 5 (Ek5-A7a): baskın tek odadır (kanadın saldırı odası; savunma da, Ek5-S8 a). Tek adım vardır: rapor dosyalanınca
+    /// <see cref="NextStep"/> null olur. Kayıttan devamda rapor varsa baskının odası kapanmıştır (sonuç bekler).</para>
     /// </summary>
     public sealed class FacilityRaidSession
     {
@@ -26,7 +28,7 @@ namespace Corrigible.Desk.Bridge
             Resumed = Filed.Count > 0;
         }
 
-        /// <summary>Süren baskının odaları emirde yazılı (Core her emre kanadın üç odasını yazar; baskın yoksa false).</summary>
+        /// <summary>Süren baskının odası emirde yazılı (Core her emre kanadın tek odasını yazar, Ek 5; baskın yoksa false).</summary>
         public static bool Applies(Simulation sim) => sim != null && RaidChain.IsFacility(sim.S.Raid?.Params);
 
         public Simulation Sim { get; }
@@ -39,7 +41,7 @@ namespace Corrigible.Desk.Bridge
         public bool Resumed { get; }
         /// <summary>En son <see cref="Open"/>'ın açtığı oda.</summary>
         public RoomStep Step { get; private set; }
-        /// <summary>Sıradaki oda (dosyalamadan sonra okunur); baskının odaları bittiyse null.</summary>
+        /// <summary>Sıradaki oda (dosyalamadan sonra okunur); baskının odası raporlandıysa null. Ek 5: tek adım (saldırı odası).</summary>
         public RoomStep? NextStep => Sim.RaidRoom;
         /// <summary>Açılan odadan önce dosyalanmış raporların kırdığı sivil sunucu (güven göstergesi: açılan odanın kırdıkları tahtadan
         /// eklenir; son oda dosyalanınca çift sayılmaz).</summary>
@@ -55,10 +57,10 @@ namespace Corrigible.Desk.Bridge
             return B;
         }
 
-        /// <summary>Biten tahtanın raporu (evre pass, won ya da lost); oda sürüyorsa null. Tahta beklenen oda değilse
+        /// <summary>Biten tahtanın raporu (evre won ya da lost); oda sürüyorsa null. Tahta beklenen oda değilse
         /// InvalidOperationException (olmamalı).</summary>
         public RoomReport Preview(Baskin.BState B) =>
-            B != null && (B.Phase == "pass" || B.Phase == "won" || B.Phase == "lost") ? Sim.RaidRoomReport(B) : null;
+            B != null && (B.Phase == "won" || B.Phase == "lost") ? Sim.RaidRoomReport(B) : null;
 
         /// <summary>Raporu simülasyona verir (raid_room); simülasyonun denetimi reddederse Ok false, hiçbir şey değişmez.</summary>
         public ActResult File(RoomReport r) => advance(r);
@@ -73,19 +75,6 @@ namespace Corrigible.Desk.Bridge
             if (f.Count == 0) return null;
             var team = f[f.Count - 1].Team;
             return team != null && slot >= 0 && slot < team.Count ? team[slot] : null;
-        }
-
-        /// <summary>
-        /// Raporu dosyalanan odadan sonra yürünerek geçilen (temiz) odalar, batıya doğru azalan sırayla: <see cref="RaidChain.Next"/>'in
-        /// atladıkları. Geçişsiz biten odada, gidişte (hedef öncesi) ve atlanan oda yokken boş.
-        /// </summary>
-        public static IReadOnlyList<int> Skipped(RoomReport closed, RoomStep? next)
-        {
-            var o = new List<int>();
-            if (closed == null || closed.End != "pass" || (!closed.Return && closed.Room < 3)) return o;
-            int stop = next?.Room ?? 0;
-            for (int k = closed.Room - 1; k > stop; k--) o.Add(k);
-            return o;
         }
     }
 }

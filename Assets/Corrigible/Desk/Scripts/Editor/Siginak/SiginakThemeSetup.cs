@@ -161,6 +161,11 @@ namespace Corrigible.Desk.EditorTools
         public static bool IsRemoved(JToken tok) =>
             tok is JObject node && node["removed"] is JValue removed && removed.Type == JTokenType.Boolean && (bool)removed;
 
+        /// <summary>Yalnız editör kurucularının token dosyasından okuduğu boya ve görünüş ızgaraları (<c>board.k4v8.*.look</c>, <c>.paint</c>;
+        /// <see cref="Rev6Ek5BoardProps"/>, <see cref="Rev6Ek5BoardSurface"/>). Tema <c>Resources</c>'ta, oyunla yüklenir: binlerce ızgara noktası
+        /// ona girmez (Ek5-F9c).</summary>
+        public static bool BuilderOnly(string parent, string name) => (name == "look" || name == "paint") && parent.StartsWith("board.k4v8");
+
         static string Join(string path, string name) => string.IsNullOrEmpty(path) ? name : path + "." + name;
 
         static void Flatten(JToken tok, string path, Sink sink)
@@ -177,7 +182,7 @@ namespace Corrigible.Desk.EditorTools
                         return;
                     }
                     foreach (var p in o.Properties())
-                        if (!p.Name.StartsWith("_")) Flatten(p.Value, Join(path, p.Name), sink);
+                        if (!p.Name.StartsWith("_") && !BuilderOnly(path, p.Name)) Flatten(p.Value, Join(path, p.Name), sink);
                     return;
                 case JArray a:
                     // Kenar: [genişlik, “#hex”]
@@ -251,13 +256,13 @@ namespace Corrigible.Desk.EditorTools
         /// Aile + ağırlık → masa fontu. Big Shoulders Stencil Revizyon 3'te eklendi (tek ağırlık, 800); projede olmayan başka
         /// aile Courier Prime 700'e düşer ve asıl aile “type.&lt;rol&gt;.fallback” metninde saklanır.
         /// </summary>
-        static DeskFont Font(string family, int weight)
+        public static DeskFont Font(string family, int weight)
         {
             if (family.StartsWith("Courier")) return weight >= 700 ? DeskFont.CpBold : DeskFont.CpRegular;
             if (family.StartsWith("Kalam")) return weight >= 700 ? DeskFont.KalamBold : DeskFont.KalamRegular;
             if (family.StartsWith("Big Shoulders Stencil")) return DeskFont.StencilExtraBold;
             // Rev6 S10: baskın etiketleri ve şart çipleri
-            if (family.StartsWith("IBM Plex Mono")) return weight >= 600 ? DeskFont.PlexMonoBold : DeskFont.PlexMonoRegular;
+            if (family.StartsWith("IBM Plex Mono")) return weight >= 700 ? DeskFont.PlexMonoBold : weight >= 600 ? DeskFont.PlexMonoSemiBold : weight >= 500 ? DeskFont.PlexMonoMedium : DeskFont.PlexMonoRegular;
             if (!family.StartsWith("Libre Franklin")) return DeskFont.CpBold;
             return weight >= 800 ? DeskFont.LfExtraBold : weight >= 700 ? DeskFont.LfBold : weight >= 600 ? DeskFont.LfSemiBold
                 : weight >= 500 ? DeskFont.LfMedium : DeskFont.LfRegular;

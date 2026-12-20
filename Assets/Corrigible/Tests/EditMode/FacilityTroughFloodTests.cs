@@ -8,8 +8,8 @@ namespace Corrigible.Tests
     /// <summary>
     /// Bina şartları üçüncü aşama (Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md §B.9): CAIRN'in döküm oluğu ("oluk") ve QUORUM'un
     /// su basmış bölmesi ("bolme"). Oluk: her olay adımında olukta duran birim 1 hasar alır (tavanlı, tarafa bakmaz); geçilir, durulmaz.
-    /// Su: suda duran birim eylem yapamaz, yalnız yürür (ekip CanAct, makine niyeti, aygıt). İkisi de hep açık, takvimsiz; ara odada
-    /// bir, hedef odada iki alan. Eski kimlikler (tavan, raf) dokunulmadan kalır.
+    /// Su: suda duran birim eylem yapamaz, yalnız yürür (ekip CanAct, makine niyeti, aygıt). İkisi de hep açık, takvimsiz; saldırı
+    /// odasında bir ya da iki alan (Ek5-S73, S74). Eski kimlikler (tavan, raf) dokunulmadan kalır.
     /// </summary>
     public class FacilityTroughFloodTests
     {
@@ -55,14 +55,22 @@ namespace Corrigible.Tests
             CollectionAssert.AreEqual(new[] { "Cevher hangarı", "Döküm holü", "Kumanda kabini" }, new[] { af.Sector(0), af.Sector(1), af.Sector(2) });
             Assert.AreEqual("Denizaltı", eeu.Building);
             CollectionAssert.AreEqual(new[] { "Torpido dairesi", "Akü dairesi", "Kumanda merkezi" }, new[] { eeu.Sector(0), eeu.Sector(1), eeu.Sector(2) });
+            // Ek 5 (sürüm 16): her oda saldırı odası (hedef odası; kapı kuzeyde, hazırlık donanımı, kepenk ve menfez de bu odada, Ek5-S8, S9, S71).
+            // Belgenin kuralı "1–2 oluk" ve "4–8 karelik bir ya da iki havuz" (KAPI-BELGELERI §B.9). Üretici ikincisini dener; sığmazsa oda
+            // tek alanla kalır. Geliştiricinin cevabı (12 Aralık 2026, Ek5-S73 a ve S74 a; Ek5-V51'in %95'inin yerine): üretici değişmez, sınır
+            // oranladır ve kare sayısıyladır (6 karelik tek oluk, 8 karelik tek havuz da sayılır, Ek5-V93).
+            //   Oluk: oda başına ≥ 3 kare, ≥ 6 kare odaların en az %90'ında (bu 30 tohumda 85 / 90; gerçekten iki oluk 83).
+            //   Havuz: oda başına ≥ 4 kare, ≥ 8 kare odaların en az %70'inde (bu 30 tohumda 65 / 90; gerçekten iki havuz 56).
+            int troughRooms = 0, trough6 = 0, poolRooms = 0, pool8 = 0;
             for (uint seed = 1; seed <= 30; seed++)
             {
                 var plan = FacilityMaps.For(seed);
                 foreach (var r in plan.Region("af"))
                 {
-                    if (r.Type == RoomType.Entry) { Assert.IsNull(r.Event, r.Id); continue; }
                     var melt = r.Parts.Where(p => p.Kind == "oluk").ToList();
-                    Assert.GreaterOrEqual(melt.Count, r.Type == RoomType.Target ? 6 : 3, r.Id);
+                    Assert.GreaterOrEqual(melt.Count, 3, r.Id);
+                    troughRooms++;
+                    if (melt.Count >= 6) trough6++;
                     foreach (var p in melt)
                     {
                         var c = r.Cells3[p.At.Y, p.At.X];
@@ -71,13 +79,19 @@ namespace Corrigible.Tests
                 }
                 foreach (var r in plan.Region("eeu"))
                 {
-                    if (r.Type == RoomType.Entry) { Assert.IsNull(r.Event, r.Id); continue; }
                     var wet = r.Parts.Where(p => p.Kind == "su").ToList();
-                    Assert.GreaterOrEqual(wet.Count, r.Type == RoomType.Target ? 8 : 4, r.Id);
+                    Assert.GreaterOrEqual(wet.Count, 4, r.Id);
+                    Assert.LessOrEqual(wet.Count, 16, r.Id);
+                    poolRooms++;
+                    if (wet.Count >= 8) pool8++;
                     foreach (var p in wet) Assert.IsTrue(r.Cells3[p.At.Y, p.At.X].Flood, r.Id);
                     FacilityLumberColdTests.AssertDryPath(r, new HashSet<(int, int)>(wet.Select(q => (q.At.X, q.At.Y))), "su");
                 }
             }
+            Assert.AreEqual(90, troughRooms, "30 tohum × af'ın 3 odası");
+            Assert.GreaterOrEqual(trough6 * 10, troughRooms * 9, $"≥ 6 kare oluklu oda {trough6}/{troughRooms}, en az %90 (Ek5-S74)");
+            Assert.AreEqual(90, poolRooms, "30 tohum × eeu'nun 3 odası");
+            Assert.GreaterOrEqual(pool8 * 10, poolRooms * 7, $"≥ 8 kare havuzlu oda {pool8}/{poolRooms}, en az %70 (Ek5-S73)");
         }
 
         // ---------- Döküm oluğu ----------

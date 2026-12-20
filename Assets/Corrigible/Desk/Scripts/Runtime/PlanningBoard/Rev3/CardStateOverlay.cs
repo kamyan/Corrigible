@@ -1,7 +1,6 @@
 using System;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Corrigible.Desk
 {
@@ -10,7 +9,7 @@ namespace Corrigible.Desk
     public enum PersonStates
     {
         None = 0,
-        /// <summary>Yaralı: Rev6 3.23'te kartta katmanı yok (amber şerit ve amber CAN değeri taşır); bayrak veri için kalır.</summary>
+        /// <summary>Yaralı: kartta katmanı yok (turuncu CAN değeri taşır); bayrak veri için kalır.</summary>
         Injured = 1,
         Bedridden = 2,
         Restricted = 4,
@@ -25,74 +24,54 @@ namespace Corrigible.Desk
     }
 
     /// <summary>
-    /// Kişi kartının durum katmanları (Rev6 3.23, <c>kareler/bilesen/C-kisi.png</c>; ölçü ve renkler <see cref="PersonCardLayout"/>'ta). Hiçbiri
-    /// durumu yalnız renkle taşımaz; her birinin şekli ve sözcüğü vardır, şerit de yazar. Kırmızı yok (S22: kırmızı yalnız YZ; KAYIP siyah):
+    /// Kişi fişinin durum katmanları (Ek 5 · Ek5-F3; ölçü ve renkler <see cref="PersonCardLayout"/>'ta, token <c>board.k4v8.slip</c>). Hiçbiri
+    /// durumu yalnız renkle taşımaz; her birinin şekli ve sözcüğü vardır. Tasarımda olan ikisi YENİ şeridi ve seçim çerçevesi; ötekiler onun
+    /// diliyle, portrenin üstünde (Ek5-S52):
     /// <list type="bullet">
-    /// <item>YATIŞ: portrenin sol altından sağ üstüne çapraz krem bant ((28,5; 58,5) merkezli 62 × 13, +26°), amber çift çerçeve ve
-    /// amber YATIYOR sözcüğü; bant kart kenarını aşmaz.</item>
-    /// <item>KISITLI: portre ile ustalık sütununun üstünde ((41,6; 61) merkezli 60 × 15, +6°) gri kesik çerçeveli damga; TECRİT: aynı yerde
-    /// çift çizgili mürekkep damga.</item>
-    /// <item>YENİ: portrenin alt kenarında mavi etiket ((3,4; 70,4) 34,6 × 11,2), krem sözcük; kayıp kartta yok.</item>
-    /// <item>KAYIP: siyah yas köşesi (sağ üst, 28,4 mm), köşegen sözcük ve portre kararır (<c>_BaseColor</c> 0,601 / 0,588 / 0,566,
-    /// MaterialPropertyBlock).</item>
-    /// <item>Seçili: 1,2 mm sarı çerçeve, 0,6 mm içeride.</item>
+    /// <item>YATIYOR: portrenin üst yarısında krem etiket, amber çift çizgi. KISITLI: alt yarısında gri kesik çizgi; TECRİT: aynı yerde çift
+    /// mürekkep çizgi. Yatan ve kısıtlı kişide ikisi birlikte okunur.</item>
+    /// <item>YENİ: portrenin altında mavi şerit, beyaz sözcük; kayıp kartta yok.</item>
+    /// <item>KAYIP: portre kararır, sağ üst köşesinde siyah yas köşesi, altında siyah şerit ve sözcük.</item>
+    /// <item>Seçili: fişin dışında altın çerçeve.</item>
     /// </list>
-    /// Yaralının katmanı yok: amber şerit "kapanışta +n can" ve amber CAN değeri taşır (eski YARALI bandı kalktı; modelin 3B <c>Tape</c>
-    /// parçası hep gizli). Eski İNCELE bayrağı (modelin 3B <c>Flag</c> parçası) aşama 7'de söküldü; parçayı <see cref="BoardCardView"/> gizler.
+    /// Yaralının katmanı yok: turuncu CAN değeri taşır.
     /// </summary>
     public sealed class CardStateOverlay : MonoBehaviour
     {
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static MaterialPropertyBlock block;
 
-        [Header("YATIŞ çapraz bandı (Rev6 3.23 · C-kisi)")]
-        [Tooltip("Dönen kök (+26°, 62 × 13 mm).")]
-        [SerializeField] RectTransform stamp;
-        [SerializeField] Image stampFill;
-        [Tooltip("Çift çizgili çerçeve (stamp_frame, 9 dilim).")]
-        [SerializeField] Image stampFrame;
+        [SerializeField] GameObject stamp;
         [SerializeField] TMP_Text stampWord;
-        [SerializeField] float stampWordEmMm = 10f, stampWordMaxMm = 58f;
-        [Header("KISITLI (gri kesik) / TECRİT (çift çizgi) damgası")]
-        [SerializeField] RectTransform restrictStamp;
-        [Tooltip("stamp_frame_dashed, döşemeli.")]
-        [SerializeField] Image restrictDashed;
-        [Tooltip("stamp_frame, 9 dilim.")]
-        [SerializeField] Image restrictDouble;
+        [Tooltip("KISITLI ve TECRİT aynı yerde: kesik ve çift çizgili iki etiket, tek sözcük.")]
+        [SerializeField] GameObject restrictStamp;
+        [SerializeField] GameObject restrictDashed, restrictDouble;
         [SerializeField] TMP_Text restrictWord;
-        [SerializeField] float restrictWordEmMm = 10f, restrictWordMaxMm = 52f;
-        [Header("YENİ etiketi")]
-        [SerializeField] Image newTag;
+        [SerializeField] GameObject newTag;
         [SerializeField] TMP_Text newWord;
-        [SerializeField] float newWordEmMm = 8.6f, newWordMaxMm = 32.6f;
-        [Header("KAYIP köşesi")]
-        [SerializeField] Image lostCorner;
+        [Tooltip("KAYIP: yas köşesi ve şerit tek kökte.")]
+        [SerializeField] GameObject lostMark;
         [SerializeField] TMP_Text lostWord;
-        [SerializeField] float cornerWordEmMm = 4.6f, lostWordMaxMm = 22f;
-        [Header("KAYIP portresi ve seçim")]
         [SerializeField] Renderer portrait;
-        [SerializeField] Color lostPortraitTint = new Color(0.601f, 0.588f, 0.566f, 1f);
-        [SerializeField] Image selectedFrame;
+        [SerializeField] GameObject selectedFrame;
 
         PersonStates applied = (PersonStates)(-1);
         string bed, restricted, isolated, lost, fresh;
+        bool darkened;
 
         public PersonStates Applied => applied;
-        /// <summary>YATIŞ bandının sözcüğü.</summary>
+        public GameObject Stamp => stamp;
         public TMP_Text StampWord => stampWord;
+        public GameObject RestrictStamp => restrictStamp;
+        public GameObject RestrictDashed => restrictDashed;
+        public GameObject RestrictDouble => restrictDouble;
         /// <summary>KISITLI / TECRİT damgasının sözcüğü.</summary>
         public TMP_Text RestrictedWord => restrictWord;
-        public TMP_Text LostWord => lostWord;
+        public GameObject NewTag => newTag;
         public TMP_Text NewWord => newWord;
-        public Image NewTag => newTag;
-        public RectTransform Stamp => stamp;
-        public Image StampFill => stampFill;
-        public Image StampFrame => stampFrame;
-        public RectTransform RestrictStamp => restrictStamp;
-        public Image RestrictDashed => restrictDashed;
-        public Image RestrictDouble => restrictDouble;
-        public Image LostCorner => lostCorner;
-        public Image SelectedFrame => selectedFrame;
+        public GameObject LostMark => lostMark;
+        public TMP_Text LostWord => lostWord;
+        public GameObject SelectedFrame => selectedFrame;
         public Renderer Portrait => portrait;
 
         /// <summary>Kişi kartının verisinden durum bayrakları (veri zaten canlılığa göre süzülmüştür).</summary>
@@ -118,86 +97,48 @@ namespace Corrigible.Desk
             applied = s;
             bed = w.Bedridden; restricted = w.Restricted; isolated = w.Isolated; lost = w.Lost; fresh = w.New;
 
-            bool isLost = (s & PersonStates.Lost) != 0;
-
-            // YATIŞ çapraz bandı: krem zemin, amber çift çerçeve ve sözcük (sabit boy; sözcük alanına sığar)
-            bool bedridden = (s & PersonStates.Bedridden) != 0;
-            Show(stamp, bedridden);
-            if (bedridden)
-            {
-                Tint(stampFill, PersonCardLayout.BedFill);
-                Tint(stampFrame, PersonCardLayout.BedInk);
-                Fit(stampWord, bed, stampWordEmMm, stampWordMaxMm);
-                Tint(stampWord, PersonCardLayout.BedInk);
-            }
-
-            // KISITLI: gri kesik çerçeve; TECRİT: çift çizgili mürekkep (bayrak Isolated her zaman Restricted ile gelir)
-            bool isRestricted = (s & PersonStates.Restricted) != 0, isIsolated = (s & PersonStates.Isolated) != 0;
-            Show(restrictStamp, isRestricted);
-            if (isRestricted)
-            {
-                var ink = isIsolated ? PersonCardLayout.IsolatedInk : PersonCardLayout.RestrictedInk;
-                Show(restrictDashed, !isIsolated);
-                Show(restrictDouble, isIsolated);
-                Tint(restrictDashed, PersonCardLayout.RestrictedInk);
-                Tint(restrictDouble, PersonCardLayout.IsolatedInk);
-                Fit(restrictWord, isIsolated ? isolated : restricted, restrictWordEmMm, restrictWordMaxMm);
-                Tint(restrictWord, ink);
-            }
-
-            // YENİ (kayıp kartta yok)
-            bool isNew = (s & PersonStates.New) != 0 && !isLost;
-            Show(newTag, isNew);
-            if (isNew)
-            {
-                Tint(newTag, PersonCardLayout.NewFill);
-                Fit(newWord, fresh, newWordEmMm, newWordMaxMm);
-                Tint(newWord, PersonCardLayout.NewInk);
-            }
-
-            Show(lostCorner, isLost);
-            Show(lostWord, isLost);
-            if (isLost) Fit(lostWord, lost, cornerWordEmMm, lostWordMaxMm);
-            TintPortrait(isLost);
-
+            bool isLost = (s & PersonStates.Lost) != 0, isIsolated = (s & PersonStates.Isolated) != 0;
+            Word(stamp, (s & PersonStates.Bedridden) != 0, stampWord, bed, PersonCardLayout.BedInk);
+            Word(restrictStamp, (s & PersonStates.Restricted) != 0, restrictWord, isIsolated ? isolated : restricted,
+                isIsolated ? PersonCardLayout.IsolatedInk : PersonCardLayout.RestrictedInk);
+            Show(restrictDashed, !isIsolated);
+            Show(restrictDouble, isIsolated);
+            Word(newTag, (s & PersonStates.New) != 0 && !isLost, newWord, fresh, PersonCardLayout.NewInk);
+            Word(lostMark, isLost, lostWord, lost, PersonCardLayout.LostInk);
+            Darken(isLost);
             Show(selectedFrame, (s & PersonStates.Selected) != 0);
         }
 
         /// <summary>Önbelleği boşaltır (sonraki <see cref="Apply"/> her şeyi yeniden yazar).</summary>
         public void Invalidate() => applied = (PersonStates)(-1);
 
-        void TintPortrait(bool on)
+        /// <summary>Portrenin özellik bloğu ortak: ışık yeri <see cref="BoardPaper"/>'ın, baskı <see cref="BoardCardView"/>'ın; yalnız renk yazılır.</summary>
+        void Darken(bool on)
         {
-            if (portrait == null) return;
-            if (!on) { portrait.SetPropertyBlock(null); return; }
+            if (portrait == null || darkened == on) return;
+            darkened = on;
+            var paper = portrait.sharedMaterial.GetColor(BaseColorId);
             block ??= new MaterialPropertyBlock();
-            block.Clear();
-            block.SetColor(BaseColorId, lostPortraitTint);
+            portrait.GetPropertyBlock(block);
+            block.SetColor(BaseColorId, on ? paper * PersonCardLayout.LostPortraitTint : paper);
             portrait.SetPropertyBlock(block);
         }
 
-        static void Show(Component c, bool on)
+        static void Show(GameObject go, bool on)
         {
-            if (c != null && c.gameObject.activeSelf != on) c.gameObject.SetActive(on);
+            if (go != null && go.activeSelf != on) go.SetActive(on);
         }
 
-        static void Tint(Graphic g, Color c)
+        /// <summary>Katmanı açar ve sözcüğünü yazar; etiketine sığmayan sözcük <see cref="PersonCardLayout.StampMinEm"/>'e dek küçülür.</summary>
+        static void Word(GameObject root, bool on, TMP_Text t, string value, Color ink)
         {
-            if (g != null && g.color != c) g.color = c;
-        }
-
-        /// <summary>Süs sözcüğünü alanına sığdırır (tasarımın <c>fit</c>'i, en çok %70'e kadar).</summary>
-        static void Fit(TMP_Text t, string value, float designSize, float maxWidth)
-        {
-            if (t == null) return;
-            value ??= "";
-            if (!Mathf.Approximately(t.fontSize, designSize)) t.fontSize = designSize;
-            t.text = value;
-            if (value.Length == 0) return;
-            // GetPreferredValues genişliği 0,01 birime yukarı yuvarlar; ölçü bu yüzden çizilen yazının sınırından.
-            t.ForceMeshUpdate(true, true);
-            float width = t.textBounds.size.x;
-            if (width > maxWidth && width > 0) t.fontSize = Mathf.Max(designSize * 0.7f, designSize * maxWidth / width);
+            Show(root, on);
+            if (!on || t == null) return;
+            float size = PersonCardLayout.FontSize(PersonCardLayout.StampEm), max = PersonCardLayout.StampWordMaxPx * PersonCardLayout.Metre;
+            if (t.color != ink) t.color = ink;
+            if (!Mathf.Approximately(t.fontSize, size)) t.fontSize = size;
+            float w = CardFace.WriteAndMeasure(t, value);
+            if (w > max) t.fontSize = Mathf.Max(PersonCardLayout.FontSize(PersonCardLayout.StampMinEm), size * max / w);
         }
     }
 }

@@ -28,10 +28,16 @@ namespace Corrigible.Desk
     /// doğrusal olduğundan açılar her karede görünümden yazılır. Edit modda <c>Update</c> çalışmaz: geçişler <see cref="Advance"/> ile.
     /// Çarpıştırıcılar yalnız K4 etkileşimliyken açık: kapalıyken gövde (<c>closedHit</c>), açıkken iki sayfa.
     /// <para>
-    /// Ek 4 · E3 11.11 (k4.md §4.12, K4-S8): kancadaki defter kök ölçeği <c>recipeBook.hookScale</c> (1,55; sahnede kayıtlı ölçek), okuma ve alçak
+    /// Ek 4 · E3 11.11 (k4.md §4.12, K4-S8): kancadaki defter kök ölçeği <c>recipeBook.hookScale</c> (1,493; sahnede kayıtlı ölçek), okuma ve alçak
     /// pozda × 1 (modelin kendi boyu); ölçek pozla aynı geçişte (<c>bookForwardS</c> / <c>bookCloseS</c>) değişir. Sağ kenardaki üç sekme
     /// (<see cref="spreadTabs"/>) o anki açılımı gösterir (açık olan amber, sonraki krem, öbürleri gri; tıklanmaz, ışın almaz). Panodaki ip
     /// (<see cref="hookString"/>) yalnız defter kapalı ve kancadayken görünür.
+    /// </para>
+    /// <para>
+    /// Ek 5 · Ek5-F9b: kancadaki defter hedef karedeki gibi dik durur (ölçek 1,493). Sayfa bloğu ve arka kapağın payı (<see cref="hungParts"/>) da
+    /// yalnız o zaman görünür. Panodaki yumuşak gölgesi (<see cref="hungShadow"/>) pano lambasınındır: yalnız K4'te ve kancadayken çizilir
+    /// (<see cref="ShadowWeight"/>; <see cref="BoardPoseLight"/> yazar). Çiziliyken defterin kendisi gerçek zamanlı gölge atmaz
+    /// (<see cref="shadowCasters"/>), öbür pozlarda ve açılınca atar.
     /// </para>
     /// </summary>
     [DisallowMultipleComponent]
@@ -62,6 +68,12 @@ namespace Corrigible.Desk
         [SerializeField] Material[] spreadTabMaterials = new Material[0];
         [Tooltip("Panodaki çivi ve ip (yalnız defter kapalı ve kancadayken görünür).")]
         [SerializeField] Renderer hookString;
+        [Tooltip("Yalnız kancada asılıyken görünen parçalar (sayfa bloğu ve arka kapağın payı, sırt).")]
+        [SerializeField] Renderer[] hungParts = new Renderer[0];
+        [Tooltip("Asılı defterin pano lambasındaki çizilmiş gölgesi (BoardTint); kayıtlı hâli kapalı, yalnız K4'te çizilir.")]
+        [SerializeField] Renderer hungShadow;
+        [Tooltip("Çizilmiş gölge görünürken gerçek zamanlı gölge atmayan parçalar; öbür pozlarda ve defter açılınca atarlar.")]
+        [SerializeField] Renderer[] shadowCasters = new Renderer[0];
 
         /// <summary>Defterin ses olayları (açılış, sayfa, kapanış; [B] ret). Sunucu <c>CueOf</c> ile çalar.</summary>
         public event Action<BoardSound> Sound;
@@ -131,10 +143,10 @@ namespace Corrigible.Desk
         public static float DenyMm => BoardViewUtil.Num("motion.board.denyShakeMm", 2f);
         public static float DenyS => BoardViewUtil.Num("motion.board.denyShakeS", 0.18f);
 
-        /// <summary>Kancadaki kapalı poz (model yereli; token <c>board.k4.book.hook</c>, yedek (−0,5176; 0,8613; −0,033), x −4°). Aşama 3'ün sahne pozu
-        /// (−0,562; 0,993; −0,033) Ek 4 · E3 11.11'de defter × 1,55 olunca taşındı (kapak ön yüzünün K4 izdüşüm merkezi hedefin (292; 755,5) px'i).
+        /// <summary>Kancadaki kapalı poz (model yereli; token <c>board.k4.book.hook</c>, yedek (−0,5175; 0,8621; −0,0285), eğim 0; Ek5-F9b: kapak dik). Aşama 3'ün sahne pozu
+        /// (−0,562; 0,993; −0,033) Ek 4 · E3 11.11'de defter × 1,55 olunca taşınmıştı.
         /// Sahnedeki kök bu pozdadır; görünüm kapalı pozu sahneden yakalar (bu değer testlerin ve belgenin).</summary>
-        public static Pose ClosedPoseLocal => PoseToken("board.k4.book.hook", new Vector3(-0.5176f, 0.8613f, -0.033f), -4f);
+        public static Pose ClosedPoseLocal => PoseToken("board.k4.book.hook", new Vector3(-0.5175f, 0.8621f, -0.0285f), 0f);
         /// <summary>Okuma pozu (model yereli; token <c>recipeBook.readPoseLocal</c>, yedek (0,135; 1,093; −0,975), x −9°). Rev6 A3 · K4: K4
         /// kamerasıyla aynı farkla taşındı (kameraya 0,315 m; eski (0; 1,227; −0,665)); Ek 4 · E3 11.1: K4 kamerası z −1,290, poz z −0,8685 → −0,975.</summary>
         public static Pose ReadPoseLocal => PoseToken("recipeBook.readPoseLocal", new Vector3(0.135f, 1.093f, -0.975f), -9f);
@@ -179,6 +191,41 @@ namespace Corrigible.Desk
         public Vector3 HookScale => motion != null ? motion.ClosedScale : Root.localScale;
         public IReadOnlyList<Renderer> SpreadTabs => spreadTabs;
         public Renderer HookString => hookString;
+        public IReadOnlyList<Renderer> HungParts => hungParts;
+        public IReadOnlyList<Renderer> ShadowCasters => shadowCasters;
+
+        public Renderer HungShadow => hungShadow;
+
+        float shadowWeight;
+        MaterialPropertyBlock shadowBlock;
+        /// <summary>Asılı defterin çizilmiş gölgesinin ağırlığı (pano lambası: 0 öbür pozlar, 1 K4; <see cref="BoardPoseLight"/> yazar).</summary>
+        public float ShadowWeight
+        {
+            get => shadowWeight;
+            set
+            {
+                shadowWeight = value;
+                if (hungShadow != null)
+                {
+                    shadowBlock ??= new MaterialPropertyBlock();
+                    shadowBlock.SetFloat(BoardPoseLight.WallProperty, value);
+                    hungShadow.SetPropertyBlock(shadowBlock);
+                }
+                UpdateHungShadow();
+            }
+        }
+
+        /// <summary>Çizilmiş gölge yalnız kancada ve pano lambası yanarken; o sırada defter gerçek zamanlı gölge atmaz.</summary>
+        void UpdateHungShadow()
+        {
+            bool painted = Hung && shadowWeight > 0;
+            if (hungShadow != null && hungShadow.enabled != painted) hungShadow.enabled = painted;
+            var cast = painted ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
+            foreach (var r in shadowCasters) if (r != null && r.shadowCastingMode != cast) r.shadowCastingMode = cast;
+        }
+
+        /// <summary>Defter kapalı ve kancada, yerinde.</summary>
+        bool Hung => state == BookState.Closed && (motion == null || !motion.PoseMoving);
 
         /// <summary>Sekmelerin malzemesi ve görünürlüğü ile ipin görünürlüğü (Ek 4 · E3 11.11).</summary>
         void UpdateDress()
@@ -199,11 +246,10 @@ namespace Corrigible.Desk
                     if (spreadTabLabels[i].text != label) spreadTabLabels[i].text = label;
                 }
             }
-            if (hookString != null)
-            {
-                bool hung = state == BookState.Closed && (motion == null || !motion.PoseMoving);
-                if (hookString.enabled != hung) hookString.enabled = hung;
-            }
+            bool hung = Hung;
+            if (hookString != null && hookString.enabled != hung) hookString.enabled = hung;
+            foreach (var r in hungParts) if (r != null && r.enabled != hung) r.enabled = hung;
+            UpdateHungShadow();
         }
 
         // ------------------------------------------------------------------ veri
@@ -424,6 +470,17 @@ namespace Corrigible.Desk
             if (pageRight != null && pageRight.gameObject.activeSelf != on) pageRight.gameObject.SetActive(on);
         }
 
+        /// <summary>
+        /// Sayfaların yazıları defter kancadaki ölçeğindeyken üretilir; TMP harf kenarının keskinliğini yalnız ölçek dörtte birden çok değişince
+        /// yeniler. Okuma pozuna varınca bir kez yeniden üretilir (Ek5-F12a).
+        /// </summary>
+        void SharpenPages()
+        {
+            foreach (var page in new[] { pageLeft, pageRight })
+                if (page != null)
+                    foreach (var t in page.GetComponentsInChildren<TMPro.TMP_Text>(false)) t.ForceMeshUpdate();
+        }
+
         void SetLeafFacesActive(bool on)
         {
             if (leafFront != null && leafFront.gameObject.activeSelf != on) leafFront.gameObject.SetActive(on);
@@ -440,7 +497,7 @@ namespace Corrigible.Desk
             switch (state)
             {
                 case BookState.Opening:
-                    if (!motion.PoseMoving && !motion.CoverMoving) { state = BookState.Open; UpdateColliders(); }
+                    if (!motion.PoseMoving && !motion.CoverMoving) { state = BookState.Open; UpdateColliders(); SharpenPages(); }
                     break;
                 case BookState.Closing:
                     if (!motion.PoseMoving && !motion.CoverMoving) FinishClose();

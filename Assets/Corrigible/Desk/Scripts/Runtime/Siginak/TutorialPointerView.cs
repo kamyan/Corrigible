@@ -14,8 +14,12 @@ namespace Corrigible.Desk
     /// için karede tasarımın çizgi rengini veren değer; tasarımın sRGB karışımındaki 0,35'i değil), rengi <c>guide.frame.color</c> (Ek 4 · E2
     /// 7. adım düzeltmesi, adim_6 D5: tasarımın çizgisi marker sarısı değil, daha nötr; yoksa marker rengi); köşe kolları çerçeveden 2 px aralı,
     /// kolun toplam boyu 25 px (<c>guide.marker.armPx</c>); sekme yazıya göre geniş (yazı + 2 × <c>guide.tab.padX</c>), kol tepesinin
-    /// <c>guide.tab.gapPx</c> üstünde, <c>guide.tab.rotDeg</c> eğik, altında iğne ve hafif gölge. Baskında (<see cref="SetRaid"/>) E5'e dek
-    /// bugünkü işaretçi: sahnedeki alanlar (çerçeve 1 px α 0,45, kollar çerçeveye bitişik ve 26 + 6 px, sekme 180 × 34 düz, iğnesiz).
+    /// <c>guide.tab.gapPx</c> üstünde, <c>guide.tab.rotDeg</c> eğik, altında iğne ve hafif gölge.
+    /// </para>
+    /// <para>
+    /// Baskında (<see cref="SetRaid"/>; Ek5-E8a, Ek5-S112 (a)) HUD'daki hedefi gösterir ve tahtanın rehber sekmesinin ailesindendir (R01,
+    /// <c>labels.ek5.guide</c>): sarı düz çerçeve, sağ üst köşesinde aynı boyda, renkte ve yazıda gölgeli sekme. Kol, iğne, eğiklik ve nabız yok
+    /// (tahtanınkinde de yok). Çerçeve ve yer değerleri raid_tokens <c>hud.ek5.guide.pointer</c>.
     /// </para>
     /// </summary>
     public sealed class TutorialPointerView : MonoBehaviour
@@ -31,17 +35,18 @@ namespace Corrigible.Desk
         [Tooltip("Masa sekmesinin iğnesi ve gölgesi (Ek 4 · E2 6c); baskında kapalı.")]
         [SerializeField] Graphic tagPin;
         [SerializeField] Shadow tagShadow;
-        [Tooltip("Baskın kipi (E5'e dek bugünkü): çerçevenin hedefin dışındaki boşluğu (px) ve köşe kolunun boyu (px).")]
-        [SerializeField, Min(0)] float padding = 8, arm = 26;
-        [Tooltip("Baskın kipi: ince çerçevenin kalınlığı (px) ve opaklığı.")]
-        [SerializeField, Min(0)] float thickness = 1;
-        [SerializeField, Range(0, 1)] float outlineAlpha = 0.45f;
+        [Tooltip("Masa kipi: çerçevenin hedefin dışındaki boşluğu (px).")]
+        [SerializeField, Min(0)] float padding = 8;
+
+        const string RaidTab = "labels.ek5.guide.", RaidFrame = "hud.ek5.guide.pointer.";
 
         RectTransform area;
         Rect target;
         bool visible, raidSide;
         string shownLabel;
-        Vector2 raidTagSize;
+        // Baskın sekmesinin zemini ve gölgesi: ilk baskın kipinde kurulur, sahneye yazılmaz (DeskGame masanın işaretçisini taşır)
+        SteelPartGraphic raidPaper;
+        TutorialNoteView.TextLook deskText;
 
         /// <summary>Gösteriliyor mu ve hedefin ekran dikdörtgeni (testler).</summary>
         public bool Visible => visible;
@@ -53,9 +58,8 @@ namespace Corrigible.Desk
         // Masa kipi (tokenlardan; temada yoksa Ek 4 · E2 6c'nin ölçtüğü değerler, tokenlarla aynı: guide.frame.alpha 0,21, guide.tab.padX 11)
         float deskArm = 25, deskThickness = 2, deskAlpha = 0.21f, deskGap = 2, tabPadX = 11, tabH = 30, tabRot = 2.1f, tabGap = 8, tabTextPx = 17;
         Color marker = new Color32(0xF5, 0xD6, 0x46, 0xFF);
-        // Masa kipinde ince çerçevenin rengi (guide.frame.color; temada yoksa marker rengi). Baskında çerçeve marker renginde kalır.
+        // Masa kipinde ince çerçevenin rengi (guide.frame.color; temada yoksa marker rengi)
         Color deskLine = new Color32(0xF5, 0xD6, 0x46, 0xFF);
-        float raidTabTextPx;
 
         void Awake()
         {
@@ -79,8 +83,7 @@ namespace Corrigible.Desk
                 if (tagText != null) tagText.color = theme.ColorOf("ink");
                 if (tagText != null) theme.ApplyType(tagText, "guideTab");
             }
-            raidTabTextPx = tagText != null ? tagText.fontSize : 16;
-            raidTagSize = tag != null ? tag.sizeDelta : new Vector2(180, 34);
+            if (tagText != null) { tagText.fontSize = tabTextPx; deskText = TutorialNoteView.TextLook.Of(tagText); }
             if (corners != null) foreach (var i in corners) if (i != null) i.color = marker;
             if (tagPaper != null) tagPaper.color = marker;
             foreach (var g in GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
@@ -88,7 +91,7 @@ namespace Corrigible.Desk
             ApplyMode();
         }
 
-        /// <summary>Baskın kipi (E5'e dek bugünkü işaretçi) ya da masa kipi (Ek 4).</summary>
+        /// <summary>Baskın kipi (Ek 5) ya da masa kipi (Ek 4).</summary>
         public void SetRaid(bool raid)
         {
             if (raid == raidSide) return;
@@ -96,28 +99,51 @@ namespace Corrigible.Desk
             ApplyMode();
         }
 
-        /// <summary>Şu anki kipin ölçüleri (testler): çerçeve kalınlığı ve opaklığı, kolların çerçeveden aralığı, kolun toplam boyu.</summary>
-        public (float thickness, float alpha, float gap, float armTotal) Geometry =>
-            raidSide ? (thickness, outlineAlpha, 0f, arm + markerPx) : (deskThickness, deskAlpha, deskGap, deskArm);
-
         void ApplyMode()
         {
-            var line = raidSide ? marker : deskLine; line.a = raidSide ? outlineAlpha : deskAlpha;
+            var raid = RaidTheme.Active;
+            var line = deskLine; line.a = deskAlpha;
+            if (raidSide) line = raid.Get(RaidTab + "fill");
             foreach (var i in new[] { top, bottom, left, right }) if (i != null) i.color = line;
+            if (corners != null) foreach (var i in corners) if (i != null) i.enabled = !raidSide;
+            if (tagPaper != null) tagPaper.enabled = !raidSide;
             if (tagPin != null) tagPin.gameObject.SetActive(!raidSide);
             if (tagShadow != null) tagShadow.enabled = !raidSide;
-            if (tag != null) tag.localEulerAngles = new Vector3(0, 0, raidSide ? 0 : tabRot);
-            if (tagText != null) tagText.fontSize = raidSide ? raidTabTextPx : tabTextPx;
+            if (tag != null) { tag.localEulerAngles = new Vector3(0, 0, raidSide ? 0 : tabRot); tag.localScale = Vector3.one; }
+            if (raidSide) DressRaidTab(raid);
+            else if (tagText != null) deskText.To(tagText);
+            if (raidPaper != null) raidPaper.gameObject.SetActive(raidSide);
             FitTag();
         }
 
-        /// <summary>Sekmenin boyu: baskında sahnedeki (180 × 34), masada yazıya göre (yazı + 2 × padX) × h.</summary>
+        /// <summary>Sekme baskının çeliğinde: zemini ve gölgesi <see cref="SteelPartGraphic"/>, yazısı tahtanın sekmesindeki gibi (soldan, kendi tabanında).</summary>
+        void DressRaidTab(RaidTheme t)
+        {
+            if (tag == null || tagText == null) return;
+            if (raidPaper == null)
+            {
+                var go = new GameObject("Baskın sekmesi", typeof(RectTransform)) { layer = gameObject.layer, hideFlags = HideFlags.DontSave };
+                var r = (RectTransform)go.transform; r.SetParent(tag, false); r.SetAsFirstSibling();
+                r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
+                raidPaper = go.AddComponent<SteelPartGraphic>(); raidPaper.Kind = SteelPartGraphic.PartKind.GuideTab; raidPaper.raycastTarget = false;
+            }
+            float px = t.Number(RaidTab + "fontPx");
+            tagText.font = DeskTheme.Active.Font(DeskFont.PlexMonoSemiBold); tagText.fontSize = px; tagText.fontStyle = FontStyles.Normal;
+            tagText.characterSpacing = t.Number(RaidTab + "letterSpacingPx") / px * 100; tagText.alignment = TextAlignmentOptions.BaselineLeft;
+            t.steelText.Paint(tagText, t.Get(RaidTab + "ink"));
+            var text = tagText.rectTransform;
+            text.anchorMin = text.anchorMax = text.pivot = new Vector2(0, 0.5f); text.sizeDelta = new Vector2(0, 2 * px);
+            text.anchoredPosition = new Vector2(t.Number(RaidTab + "padPx"), -t.Number(RaidTab + "baselinePx"));
+        }
+
+        /// <summary>Sekmenin boyu yazısından: masada (yazı + 2 × padX) × h; baskında tahtanın sekmesinin kuralı (son harfin aralığı da sayılır).</summary>
         void FitTag()
         {
-            if (tag == null) return;
-            if (raidSide || tagText == null) { tag.sizeDelta = raidTagSize; return; }
+            if (tag == null || tagText == null) return;
             float w = tagText.GetPreferredValues(tagText.text).x;
-            tag.sizeDelta = new Vector2(Mathf.Ceil(w + 2 * tabPadX), tabH);
+            var t = RaidTheme.Active;
+            tag.sizeDelta = raidSide ? new Vector2(w + t.Number(RaidTab + "letterSpacingPx") + 2 * t.Number(RaidTab + "padPx"), t.Number(RaidTab + "heightPx"))
+                : new Vector2(Mathf.Ceil(w + 2 * tabPadX), tabH);
         }
 
         /// <summary>Hedefin çevresini işaretler (<paramref name="screen"/>: piksel, sol alt başlangıç); <paramref name="label"/> etiket metni.</summary>
@@ -137,57 +163,46 @@ namespace Corrigible.Desk
 
         void LateUpdate()
         {
-            // Nabız: opaklık 70 → 100 % (1 Hz); görünmezken söner
+            // Nabız (masada): opaklık 70 → 100 % (1 Hz); görünmezken söner
             float s = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * Mathf.PI * 2 * Mathf.Max(0.01f, pulseHz));
             if (group != null)
             {
-                float goal = visible ? Mathf.Lerp(0.7f, 1f, s) : 0;
+                float goal = !visible ? 0 : raidSide ? 1 : Mathf.Lerp(0.7f, 1f, s);
                 group.alpha = visible && group.alpha >= 0.69f ? goal : Mathf.MoveTowards(group.alpha, goal, Time.unscaledDeltaTime / 0.15f);
             }
             if (!visible || area == null) return;
-            float pad = padding;
+            float k = raidSide ? HudScale : 1, pad = raidSide ? 0 : padding;
             var canvas = GetComponentInParent<Canvas>()?.rootCanvas;
             var cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(area, new Vector2(target.xMin - pad, target.yMin - pad), cam, out var lo);
             RectTransformUtility.ScreenPointToLocalPointInRectangle(area, new Vector2(target.xMax + pad, target.yMax + pad), cam, out var hi);
             float w = hi.x - lo.x, h = hi.y - lo.y;
-            if (raidSide) LayoutRaid(lo, hi, w, h);
+            if (raidSide) LayoutRaid(lo, hi, k);
             else LayoutDesk(lo, hi, w, h);
         }
 
-        /// <summary>Baskın kipi: Ek 4 öncesi geometrinin aynısı (E5'e dek; "baskın kipinde not ve işaretçi değişmedi" testi).</summary>
-        void LayoutRaid(Vector2 lo, Vector2 hi, float w, float h)
+        /// <summary>Bu tuvalin biriminde baskın HUD'unun bir px'i: HUD 1920 × 1080'i ekrana sığdırır, bu tuval yalnız ene bakar (16:9'da 1).</summary>
+        float HudScale => Mathf.Min(area.rect.width / 1920, area.rect.height / 1080);
+
+        /// <summary>
+        /// Baskın kipi: çerçeve hedefin <c>padPx</c> dışında; sekme, tahtanınkinin karenin köşesine göre durduğu gibi, çerçevenin sağ üst köşesinden
+        /// <c>offsetPx</c>. Ekranın sağına sığmıyorsa (EMRİ İLET) çerçevenin soluna dayanır ve hedefin üst kenarını <c>risePx</c> aşar.
+        /// </summary>
+        void LayoutRaid(Vector2 lo, Vector2 hi, float k)
         {
-            Place(top, new Vector2(lo.x, hi.y - thickness), new Vector2(w, thickness));
-            Place(bottom, new Vector2(lo.x, lo.y), new Vector2(w, thickness));
-            Place(left, new Vector2(lo.x, lo.y), new Vector2(thickness, h));
-            Place(right, new Vector2(hi.x - thickness, lo.y), new Vector2(thickness, h));
-            if (corners != null && corners.Length >= 8)
-            {
-                float t = markerPx, a = Mathf.Min(arm, w / 2, h / 2);
-                // sol üst
-                Place(corners[0], new Vector2(lo.x - t, hi.y), new Vector2(a + t, t));
-                Place(corners[1], new Vector2(lo.x - t, hi.y - a), new Vector2(t, a));
-                // sağ üst
-                Place(corners[2], new Vector2(hi.x - a, hi.y), new Vector2(a + t, t));
-                Place(corners[3], new Vector2(hi.x, hi.y - a), new Vector2(t, a));
-                // sol alt
-                Place(corners[4], new Vector2(lo.x - t, lo.y - t), new Vector2(a + t, t));
-                Place(corners[5], new Vector2(lo.x - t, lo.y), new Vector2(t, a));
-                // sağ alt
-                Place(corners[6], new Vector2(hi.x - a, lo.y - t), new Vector2(a + t, t));
-                Place(corners[7], new Vector2(hi.x, lo.y), new Vector2(t, a));
-            }
-            if (tag != null && tag.gameObject.activeSelf)
-            {
-                // Etiket çerçevenin üstünde ortada; tuvalin üst kenarına sığmazsa altında. Hafif zıplar.
-                var size = tag.rect.size;
-                float bob = 0;
-                bool below = hi.y + size.y + 10 > area.rect.yMax;
-                float x = Mathf.Clamp((lo.x + hi.x) / 2, area.rect.xMin + size.x / 2, area.rect.xMax - size.x / 2);
-                float y = below ? lo.y - markerPx - 6 - size.y / 2 - bob : hi.y + markerPx + 6 + size.y / 2 + bob;
-                tag.anchoredPosition = new Vector2(x, y) - AreaOffset(tag);
-            }
+            var t = RaidTheme.Active;
+            Vector2 pad = k * t.Number(RaidFrame + "padPx") * Vector2.one, size = hi - lo + 2 * pad;
+            float targetTop = hi.y, th = k * t.Number(RaidFrame + "widthPx");
+            lo -= pad; hi += pad;
+            Place(top, new Vector2(lo.x, hi.y - th), new Vector2(size.x, th));
+            Place(bottom, lo, new Vector2(size.x, th));
+            Place(left, new Vector2(lo.x, lo.y + th), new Vector2(th, size.y - 2 * th));
+            Place(right, new Vector2(hi.x - th, lo.y + th), new Vector2(th, size.y - 2 * th));
+            if (tag == null || !tag.gameObject.activeSelf) return;
+            tag.localScale = new Vector3(k, k, 1);
+            Vector2 box = k * tag.sizeDelta, at = hi + k * new Vector2(t.Number(RaidTab + "offsetPx[0]"), t.Number(RaidTab + "offsetPx[1]"));
+            if (at.x + box.x > area.rect.xMax) at = new Vector2(lo.x, targetTop + k * t.Number(RaidFrame + "risePx") - box.y / 2);
+            tag.anchoredPosition = new Vector2(at.x + box.x / 2, Mathf.Min(at.y, area.rect.yMax - box.y / 2)) - AreaOffset(tag);
         }
 
         /// <summary>

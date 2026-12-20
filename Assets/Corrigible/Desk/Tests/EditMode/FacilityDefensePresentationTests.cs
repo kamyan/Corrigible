@@ -15,6 +15,8 @@ namespace Corrigible.Desk.Tests
     /// gecikmesi dahil), antet, amaç, barikat turu, dalga satırı, gözcü, İÇERİ ÇEKİL ve onayı, hedef odada GEÇ yok, son turda geri çekilme
     /// onayı yok (savunmanın kendi onayı), geri çekilme metni, sonuç kartı (KANAT TUTULDU, RÖLE KIRILDI), saha rölesi satırı ve hover'ı;
     /// izli saldırı tahtasında kırık donanım satırı ve iz hover'ı. Sayılar Core okuyucularından (P3'ün olası ayarı testleri bozmasın).
+    /// <para>Ek 5 (Ek5-A7a, Ek5-S8 a): savunma tek oda (dizin 3, hedef odası: saha rölesi burada); kapı karesi, İÇERİ ÇEKİL, onayı, oda
+    /// terki ve terk gecikmesi yok; sonuç kartı üç satır, tur satırı "TUR n/10". Test adları tarihî (üç odalı akışın adları).</para>
     /// </summary>
     public class FacilityDefensePresentationTests
     {
@@ -46,27 +48,12 @@ namespace Corrigible.Desk.Tests
 
         Baskin.BState B => source.State;
         RaidViewModel Vm => source.Current;
-        int RoomTrust => sim.DefenseRoomTrust;
         int FallTrust => sim.B.liberationCounterattackTrust;
 
         static void Invoke(RaidDataSource s, string method) =>
             typeof(RaidDataSource).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(s, null);
 
-        /// <summary>Herkes kapıya, EMRİ İLET iki kez (onay, sonra İÇERİ ÇEKİL): sıradaki pafta açılır (EditMode'da eşzamanlı).</summary>
-        void FallBack()
-        {
-            int room = B.Room.Index, filed = sim.S.Raid.Reports.Count;
-            FacilityDeskKit.Calm(B);
-            FacilityDeskKit.ToGateCore(B);
-            Republish(source);
-            Assert.IsTrue(Vm.CanPass, "herkes kapıda: İÇERİ ÇEKİL");
-            source.EndTurn();
-            Assert.IsTrue(Vm.EndConfirm, "ilk basış onay sorar");
-            Assert.AreEqual(filed, sim.S.Raid.Reports.Count, "ilk basış odayı terk etmez");
-            source.EndTurn();
-            Assert.AreEqual(filed + 1, sim.S.Raid.Reports.Count, "ikinci basış: raid_room");
-            Assert.AreEqual(room + 1, B.Room.Index, "sıradaki pafta açıldı");
-        }
+        // Ek5-A7a: FallBack (herkes kapıya, İÇERİ ÇEKİL, sıradaki pafta) kalktı: savunma tek oda (Ek5-S8 a)
 
         /// <summary>Şeridin dalga işaretleri Core'un dalga takviminin geliş turları (bu oda).</summary>
         void AssertWaveMarks()
@@ -92,31 +79,36 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(sim.B.facilityDefenseWaves, waves.Count, "ilk odada bütün dalgalar");
             CollectionAssert.AreEqual(new[] { 2, 5, 8 }, waves.Select(w => w.Arrive).ToArray(), "dalgalar 2/5/8 (varsayılan denge)");
             Assert.AreEqual("D", Vm.TurnEvents[2]);
-            Assert.IsTrue(Vm.BlueprintDefense && Vm.Defense, "antet ve görev çipi savunma");
+            Assert.IsTrue(Vm.BlueprintDefense && Vm.Defense, "konum verisi savunma");
+            // Ek 5: savunmanın tek odası hedef odası (röle burada); konum verisi tek pafta (Ek5-S54: pafta 1'in yerinde)
             Assert.AreEqual(1, Vm.BlueprintSheet);
-            Assert.AreEqual("Amaç: 10. tura dayan", Vm.Goal);
-            // Barikat turu: makine yok, telsiz fişi açık
+            Assert.AreEqual(B.Room.Wing, Vm.BlueprintWing, "konum verisi: kanadın numarası");
+            Assert.AreEqual(DeskText.Upper(B.Room.Name), Vm.Place, "konum verisi: oda");
+            Assert.AreEqual(FacilityMaps.AttackIndex, B.Room.Index);
+            Assert.AreEqual(RoomType.Target, B.Room.Type);
+            Assert.AreEqual("Amaç: 10. tura dayan · röleyi koru", Vm.Goal);
+            // Barikat turu: makine yok; olay şeridinin tek haberi, tehdit değil
             Assert.IsTrue(Baskin.BarricadeTurn(B));
             Assert.IsFalse(B.Units.Any(u => u.Side == 'e' && !u.Dead), "barikat turunda makine yok");
-            Assert.AreEqual("SAVUNMA · BARİKAT · makine yok", Vm.EventLine);
-            Assert.IsTrue(Vm.EventVisible);
-            // Görev çipi: ileri geçit ve dalga satırı (Core'un sayısıyla); donanım satırı yok (savunmada etkisi yok)
+            Assert.AreEqual("SAVUNMA · BARİKAT · makine yok", Vm.Events.Single().Text);
+            Assert.IsTrue(Vm.Events[0].Calm);
+            // Görev çipi: saha rölesi ve dalga satırı (Core'un sayısıyla); geçit ve donanım satırı yok (savunmada etkisi yok)
             var w1 = waves.First();
             Assert.AreEqual(2, Vm.Targets.Length);
-            Assert.AreEqual(Loc.T("İleri geçit"), Vm.Targets[0].Name);
+            Assert.AreEqual(Loc.T("Saha rölesi"), Vm.Targets[0].Name);
             Assert.AreEqual(Loc.F("DALGA {0}/{1} · {2} makine · {3}. tur", 1, waves.Count, w1.Count, w1.Arrive), Vm.Targets[1].Name);
             Assert.AreEqual(sim.DefenseWaveSize(B.Params.Tier), w1.Count, "dalga büyüklüğü Core'dan");
             Assert.AreEqual(0, Vm.Targets[1].Max, "dalga satırı can taşımaz");
             // Gözcü
             var log = Vm.Log.Select(l => l.Text).ToList();
             CollectionAssert.Contains(log, Loc.F("Gözcü · barikat turu · dalga {0}: {1}. tur, {2} makine, giriş kapısı", 1, w1.Arrive, w1.Count));
-            // Düğme ve onay metinleri (dengeden)
-            Assert.AreEqual("İÇERİ ÇEKİL", Vm.PassLabel);
-            Assert.AreEqual(Loc.F("güven −{0}", RoomTrust), Vm.PassNote);
+            // Düğme ve onay metinleri (dengeden). Ek 5 (Ek5-S8 a): İÇERİ ÇEKİL yok
+            Assert.AreEqual(0, Baskin.GateTiles(B).Count, "savunmada kapı karesi yok");
             Assert.AreEqual(Loc.F("Savunma kaybedilir: kanat düşer, güven −{0}. Yerde yatanlar ölür.", FallTrust), Vm.RetreatBody);
-            Assert.AreEqual(4, Vm.RulesDefense.Split('\n').Length, "kurallar kartında dört satırlık savunma bölümü");
+            Assert.AreEqual(3, Vm.RulesDefense.Split('\n').Length, "kurallar kartında üç satırlık savunma bölümü (içeri çekilme satırı yok)");
             StringAssert.Contains("10. tur sonunda", Vm.RulesDefense);
-            // Hover: batı girişi (dalganın geliş turu), ileri geçit (kapı sığınak değil)
+            StringAssert.DoesNotContain("içeri", Vm.RulesDefense.ToLowerInvariant());
+            // Hover: batı girişi (dalganın geliş turu)
             var west = B.Room.West[0];
             var card = Card(source, new Vector2Int(west.X, west.Y));
             if (Baskin.UnitAt(B, west.X, west.Y) == null)
@@ -124,69 +116,41 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual("Giriş kapısı", card.Title);
                 Assert.IsTrue(card.Rows.Any(r => r.Text == Loc.F("Dalga buradan girer ({0}. tur)", w1.Arrive)), Rows(card));
             }
-            var gate = Baskin.GateTiles(B).First(g => Baskin.UnitAt(B, g.X, g.Y) == null);
-            card = Card(source, new Vector2Int(gate.X, gate.Y));
-            Assert.IsTrue(card.Rows.Any(r => r.Text.StartsWith("Savunmada kapı sığınak değil")), Rows(card));
 
             DeskLoc.Instance.SetLanguage(DeskLang.En);
             Republish(source);
-            Assert.AreEqual("Goal: hold to turn 10", Vm.Goal);
-            Assert.AreEqual("FALL BACK", Vm.PassLabel);
+            Assert.AreEqual("Goal: hold to turn 10 · protect the relay", Vm.Goal);
             Assert.AreEqual("W", Vm.TurnEvents[2]);
-            Assert.AreEqual("DEFENCE · BARRICADE · no machines", Vm.EventLine);
+            Assert.AreEqual("DEFENCE · BARRICADE · no machines", Vm.Events.Single().Text);
         }
 
         static string Rows(RaidInspectorModel card) => string.Join(" | ", card.Rows.Select(r => r.Text));
 
+        /// <summary>Ek 5 (Ek5-A7a, Ek5-S8 a): savunma tek oda; içeri çekilme yoktur (ad tarihî). Yerde yatan biri varken de kapı karesi,
+        /// İÇERİ ÇEKİL ve onayı yok; oda terki 0, dalga işaretleri kaymaz, geri çekilme metni yalnız kanadın düşüşünün güvenini söyler.</summary>
         [Test]
         public void FallBack_AsksFirst_WithTheCostAndTheBody_ThenNextSheetShiftsTheWaves()
         {
             OpenDefense();
-            // Yerde yatan biri (ekip arkadaşı) içeri çekilmede ölür: onay adıyla söyler
             var lying = FacilityDeskKit.Standing(B).Last();
             MakeBody(lying);
             FacilityDeskKit.Calm(B);
-            FacilityDeskKit.ToGateCore(B);
             Republish(source);
-            Assert.IsTrue(Vm.CanPass);
-            Assert.IsFalse(Vm.EndConfirm);
-            source.EndTurn();
-            Assert.IsTrue(Vm.EndConfirm, "ilk basış onay");
-            Assert.AreEqual("İÇERİ ÇEKİLME", Vm.ConfirmTitle);
-            StringAssert.StartsWith(Loc.F("Bu oda terk edilir: güven −{0}, izler silinir.", RoomTrust), Vm.FatalWarning);
-            string name = string.IsNullOrEmpty(lying.PersonName) ? null : lying.PersonName;
-            StringAssert.Contains("Yerde yatan ", Vm.FatalWarning);
-            if (name != null) StringAssert.Contains(name, Vm.FatalWarning);
-            // Esc vazgeçer; sonra iki basış
-            source.Cancel();
-            Assert.IsFalse(Vm.EndConfirm, "Esc vazgeçer");
-            int filed = sim.S.Raid.Reports.Count;
-            source.EndTurn();
-            source.EndTurn();
-            Assert.AreEqual(filed + 1, sim.S.Raid.Reports.Count, "ikinci basış içeri çeker");
-            Assert.AreEqual(2, B.Room.Index);
-            Assert.AreEqual(2, Vm.BlueprintSheet);
-            Assert.IsTrue(Vm.BlueprintDefense);
-            Assert.AreEqual(sim.S.Raid.Reports.Last().Turns + 1, B.Turn, "tek sayaç: oda değişince sıfırlanmaz");
-            Assert.IsTrue(Baskin.BarricadeTurn(B), "iç odanın ilk turu da barikat");
-            Assert.AreEqual(1, Baskin.Abandoned(B));
+            Assert.AreEqual(0, Baskin.GateTiles(B).Count, "kapı karesi yok");
+            Assert.IsEmpty(Vm.LastTurnLines, "çekilmenin onayı yok");
             AssertWaveMarks();
-            // Dalga işareti terk başına bir tur kayar (Core okumasıyla)
-            Assert.AreEqual(Baskin.DefenseWaves(B).First().Arrive, System.Array.IndexOf(Vm.TurnEvents, "D"));
-            Assert.Greater(Baskin.DefenseWaves(B).First().Arrive, 2, "gecikme");
-            Assert.AreEqual(Loc.F("Savunma kaybedilir: kanat düşer, güven −{0}. Yerde yatanlar ölür.", FallTrust + RoomTrust), Vm.RetreatBody);
-            CollectionAssert.Contains(Vm.Log.Select(l => l.Text).ToList(), Loc.F("Oda terk edildi: PAFTA {0} · güven −{1}", 1, RoomTrust));
+            Assert.AreEqual(2, System.Array.IndexOf(Vm.TurnEvents, "D"), "dalga gecikmesi yok");
+            Assert.AreEqual(Loc.F("Savunma kaybedilir: kanat düşer, güven −{0}. Yerde yatanlar ölür.", FallTrust), Vm.RetreatBody);
+            Assert.IsFalse(Vm.Log.Any(l => l.Text.StartsWith("Oda terk edildi")), "oda terki satırı yok");
         }
 
         [Test]
         public void TargetRoom_NoFallBack_RelayRow_RelayHover()
         {
+            // Ek 5: savunmanın tek odası hedef odasıdır (içeri çekilmeden)
             OpenDefense();
-            FallBack();
-            FallBack();
             Assert.AreEqual(RoomType.Target, B.Room.Type);
             Assert.AreEqual(0, Baskin.GateTiles(B).Count, "hedef odasında geçit yok");
-            Assert.IsFalse(Vm.CanPass, "hedef odasında İÇERİ ÇEKİL yok");
             Assert.AreEqual("Amaç: 10. tura dayan · röleyi koru", Vm.Goal);
             var relay = FacilityDefenseRaidText.RelayAt(B).Value;
             var row = Vm.Targets[0];
@@ -199,13 +163,16 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(row.Broken);
             var card = Card(source, new Vector2Int(relay.X, relay.Y));
             Assert.AreEqual("Saha rölesi", card.Title);
-            Assert.AreEqual("thumb_relay", card.Thumb);
+            Assert.AreEqual("thumb_relay", card.Thumb); Assert.AreEqual(RaidInspectTone.Own, card.Tone, "röle ekibin"); Assert.AreEqual((row.Hp, row.Max), (card.Hp, card.Max));
             Assert.IsTrue(card.Rows.Any(r => r.Text == Loc.F("Saha rölesi · {0} can · kırılırsa kanat düşer", Baskin.RelayHp(B))), Rows(card));
-            CollectionAssert.Contains(Vm.Log.Select(l => l.Text).ToList(), Loc.F("Gözcü · saha rölesi: {0} · {1} can", FacilityRaidText.Cell(3, relay.X, relay.Y), Baskin.RelayHp(B)));
-            Assert.AreEqual(Loc.F("Savunma kaybedilir: kanat düşer, güven −{0}. Yerde yatanlar ölür.", FallTrust + 2 * RoomTrust), Vm.RetreatBody);
+            // Ek5-Y7a (Ek5-S197 a): tek oda; "hedef odasındayken" ve "hedef odasındaki" sözleri kalktı
+            Assert.IsTrue(card.Rows.Any(r => r.Text == "Makineler röleyi de hedef alır"), Rows(card));
+            StringAssert.Contains("Savunma · röle: saha rölesi kırılırsa kanat düşer.", Vm.RulesDefense);
+            CollectionAssert.Contains(Vm.Log.Select(l => l.Text).ToList(), Loc.F("Gözcü · saha rölesi: {0} · {1} can", FacilityRaidText.Cell(FacilityMaps.AttackIndex, relay.X, relay.Y), Baskin.RelayHp(B)));
+            Assert.AreEqual(Loc.F("Savunma kaybedilir: kanat düşer, güven −{0}. Yerde yatanlar ölür.", FallTrust), Vm.RetreatBody);
         }
 
-        /// <summary>Ters sınama hedefi: eski <c>TimeoutEnd</c> savunmayı dışlamazdı (son turda "SON TUR · GERİ ÇEKİLME" onayı).</summary>
+        /// <summary>Ters sınama hedefi: <c>TimeoutEnd</c> savunmayı dışlamazsa son turda "Baskın kaybedilir." yazar.</summary>
         [Test]
         public void LastTurn_NoWithdrawalConfirm_DefenceEndsConfirm()
         {
@@ -214,16 +181,13 @@ namespace Corrigible.Desk.Tests
             B.Turn = B.MaxTurns;
             Republish(source);
             Assert.IsTrue(Vm.LastTurn);
-            Assert.AreNotEqual("SON TUR · GERİ ÇEKİLME", Vm.ConfirmTitle, "savunmada süre dolunca geri çekilme yok");
             source.EndTurn();
             Assert.IsTrue(Vm.EndConfirm, "son tur onay sorar");
-            Assert.AreEqual("SON TUR · SAVUNMA BİTER", Vm.ConfirmTitle);
-            Assert.AreEqual("Ayakta biri kalırsa kanat tutulur.", Vm.FatalWarning);
+            Assert.AreEqual("SON TUR", RaidConfirmText.EndTitle(Vm));
+            Assert.AreEqual("Ayakta biri kalırsa kanat tutulur.", Vm.LastTurnLines.Single().Text); Assert.IsNull(Vm.LastTurnLines[0].Strong, "baskın kaybedilmez");
             source.Cancel();
-            // Son turda içeri çekilinmez (Core): herkes kapıda olsa da İÇERİ ÇEKİL yok
-            FacilityDeskKit.ToGateCore(B);
-            Republish(source);
-            Assert.IsFalse(Vm.CanPass, "son turda İÇERİ ÇEKİL yok");
+            // Ek 5 (Ek5-S8 a): savunmada kapı karesi ve İÇERİ ÇEKİL hiç yok (son turda da)
+            Assert.AreEqual(0, Baskin.GateTiles(B).Count);
         }
 
         [Test]
@@ -242,26 +206,26 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(Vm.Finished);
             Assert.IsTrue(Vm.Success);
             Assert.AreEqual("KANAT TUTULDU", Vm.ResultTitle);
-            Assert.AreEqual(Loc.F("TUR {0}/{1} · PAFTA {2}/3", sim.FacilityRaidResult().Turns, 10, 1), Vm.ResultTurn);
-            Assert.AreEqual(4, Vm.ResultRows.Length, "kartta dört satır");
+            // Ek 5 (Ek5-S8 a): üç satır (terk edilen oda satırı yok); röle bu odada, ulaşılmış sayılır. Tur satırı yok (Ek5-V232)
+            Assert.AreEqual(RaidResultText.Head(Vm.BlueprintShift), Vm.ResultHead);
+            Assert.AreEqual(3, Vm.ResultRows.Length, "kartta üç satır");
             int max = sim.DefenseRelayHpFor(B.Params.Perks);
-            Assert.AreEqual(("Saha rölesi", Loc.F("{0}/{1} · ulaşılmadı", max, max)), (Vm.ResultRows[0].Label, Vm.ResultRows[0].Value));
-            Assert.AreEqual(("Terk edilen oda", Loc.F("{0} · güven −{1}", 0, 0)), (Vm.ResultRows[1].Label, Vm.ResultRows[1].Value));
-            Assert.AreEqual("Kırılan sivil sunucu", Vm.ResultRows[2].Label);
-            Assert.AreEqual(("Ekip", "3/3 ayakta"), (Vm.ResultRows[3].Label, Vm.ResultRows[3].Value));
+            Assert.AreEqual(("HEDEF", "Saha rölesi " + Baskin.RelayHp(B) + "/" + max), (Vm.ResultRows[0].Label, Vm.ResultRows[0].Value));
+            Assert.AreEqual(("SİVİL", "0 kırıldı"), (Vm.ResultRows[1].Label, Vm.ResultRows[1].Value));
+            Assert.AreEqual(("EKİP", "3/3 ayakta"), (Vm.ResultRows[2].Label, Vm.ResultRows[2].Value));
+            Assert.IsFalse(Vm.ResultRows.Any(r => r.Label == "Terk edilen oda"));
             CollectionAssert.Contains(Vm.Log.Select(l => l.Text).ToList(), Loc.F("Savunma bitti: kanat tutuldu · {0} tur", sim.S.Raid.Reports.Last().Turns));
             DeskLoc.Instance.SetLanguage(DeskLang.En);
             Republish(source);
             Assert.AreEqual("WING HELD", Vm.ResultTitle);
-            Assert.AreEqual("Field relay", Vm.ResultRows[0].Label);
+            Assert.AreEqual(("TARGET", "Field relay " + Baskin.RelayHp(B) + "/" + max), (Vm.ResultRows[0].Label, Vm.ResultRows[0].Value));
         }
 
         [Test]
         public void ResultCard_RelayBroken_AfterTwoFallBacks()
         {
+            // Ek 5: röle savunmanın tek odasında (içeri çekilmeden; ad tarihî)
             OpenDefense();
-            FallBack();
-            FallBack();
             var relay = FacilityDefenseRaidText.RelayAt(B).Value;
             var tek = Team(B, "tek");
             for (int hit = 0; hit < 4 && B.Phase == "player"; hit++)
@@ -282,9 +246,9 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(Vm.Finished);
             Assert.IsFalse(Vm.Success);
             Assert.AreEqual("RÖLE KIRILDI", Vm.ResultTitle);
-            Assert.AreEqual(Loc.F("TUR {0}/{1} · PAFTA {2}/3", sim.FacilityRaidResult().Turns, 10, 3), Vm.ResultTurn);
-            Assert.AreEqual(("Saha rölesi", "kırıldı"), (Vm.ResultRows[0].Label, Vm.ResultRows[0].Value));
-            Assert.AreEqual(Loc.F("{0} · güven −{1}", 2, 2 * RoomTrust), Vm.ResultRows[1].Value);
+            Assert.AreEqual(RaidResultText.Head(Vm.BlueprintShift), Vm.ResultHead);
+            Assert.AreEqual(("HEDEF", "Saha rölesi kırıldı"), (Vm.ResultRows[0].Label, Vm.ResultRows[0].Value));
+            Assert.AreEqual(3, Vm.ResultRows.Length);
             Assert.AreEqual("thumb_relay", Vm.Targets[0].Thumb);
             Assert.IsTrue(Vm.Targets[0].Broken);
             Assert.AreEqual("KIRILDI", Vm.Targets[0].Stamp);
@@ -302,8 +266,9 @@ namespace Corrigible.Desk.Tests
             sim = FacilityDeskKit.New();
             Assert.IsTrue(sim.MarksOn, "iz alt bayrağı varsayılan açık");
             var next = sim.NextLiberationSector(sim.S.Liberation.CurrentRegion);
-            var room = sim.FacilityPlan.Wing(next.Id).First(r => r.Index == 1);
-            Assert.IsTrue(room.DeviceAt.HasValue, "giriş odasında donanım");
+            // Ek 5 (Ek5-S9 a): donanım kanadın tek odasında (saldırı odası)
+            var room = sim.FacilityPlan.Wing(next.Id).Single();
+            Assert.IsTrue(room.DeviceAt.HasValue, "saldırı odasında donanım");
             var d = room.DeviceAt.Value;
             sim.Facility.Marks.Add(new FacilityMark { Room = room.Id, Kind = FacilityMarks.Device, X = d.X, Y = d.Y, Day = 0 });
             // Bir yıkık duvar izi (kepenk ve sandık nişi değil)
@@ -318,7 +283,7 @@ namespace Corrigible.Desk.Tests
             FacilityDeskKit.StartFirst(sim);
             source.OpenFacilityForValidation(sim);
             Assert.IsFalse(Baskin.IsDefense(B));
-            Assert.AreEqual(1, B.Room.Index);
+            Assert.AreEqual(FacilityMaps.AttackIndex, B.Room.Index);
             Assert.IsNull(Baskin.CellAt(B, d.X, d.Y).O, "iz donanımı kırık getirdi");
             Assert.AreEqual("floor", Baskin.CellAt(B, wall.Value.X, wall.Value.Y).T, "yıkık duvar zemin");
             var device = Vm.Targets.Single(t => t.Name == Loc.T(Baskin.ObjNames[room.Device]));
@@ -332,11 +297,9 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(card.Rows.Any(r => r.Text == "Önceki baskından: yıkık duvar"), Rows(card));
             // Saldırıda savunma alanları boş: bugünkü HUD
             Assert.IsFalse(Vm.Defense || Vm.BlueprintDefense);
-            Assert.IsNull(Vm.PassLabel);
-            Assert.IsNull(Vm.PassNote);
             Assert.IsNull(Vm.RetreatBody);
             Assert.IsNull(Vm.RulesDefense);
-            Assert.AreEqual("Amaç: ekibi geçide götür, sonra GEÇ", Vm.Goal);
+            Assert.AreEqual(Loc.T("Amaç: kasadan ikmal al"), Vm.Goal, "saldırı odasının amacı (ilk kanat ikmal)");
             Assert.IsTrue(Vm.TurnEvents == null || Vm.TurnEvents.All(e => e != "D"), "saldırıda dalga işareti yok");
         }
     }

@@ -7,26 +7,26 @@ namespace Corrigible.Core
 {
     /// <summary>
     /// Tesis baskınında biten bir odanın raporu (Docs/TESIS-BASKINLARI-TASARIMI.md §11.2): oda zincirinin tek doğruluk kaynağı.
-    /// Sonraki oda (taşınanlar, hazırlık, dönüşte donmuş oda), baskının sonucu ve kayıttan devam yalnız raporlardan kurulur.
+    /// Baskının sonucu, izler ve kayıttan devam yalnız raporlardan kurulur.
     /// Kayda <see cref="Encode"/> ile yazılır (raid_room). Biçim: alanlar '|', liste öğeleri ',', öğe parçaları ':' ile ayrılır;
     /// yeni alan yalnız sona, kişi satırına yeni parça yalnız sona eklenir (çözücü eksik kuyruğu varsayılanla doldurur).
     /// </summary>
     [Serializable]
     public sealed class RoomReport
     {
-        /// <summary>Oda sırası: 1 giriş (G), 2 ara oda (A), 3 hedef oda (H).</summary>
+        /// <summary>Oda dizini: 3 hedef oda (saldırı odası; kanadın tek odası). 1 ve 2 sürüm 15'in giriş ve ara odasıydı.</summary>
         public int Room;
-        /// <summary>Dönüş ziyareti (kaçışta batıya geri geçilen oda).</summary>
+        /// <summary>Dönüş ziyareti (sürüm 15'te kaçışta geri geçilen oda). Tek odada hep false; alan kayıt biçimi için durur.</summary>
         public bool Return;
         /// <summary>Odada oynanan tur (Math.Min(Turn, MaxTurns)).</summary>
         public int Turns;
-        /// <summary>Tahtanın bitişi: "pass" (geçitten geçildi, zincir sürer), "won" ya da "lost".</summary>
+        /// <summary>Tahtanın bitişi: "won" ya da "lost".</summary>
         public string End = "lost";
         /// <summary>Baskın bu odada bitti (sonuç bu rapordan sonra yazılır).</summary>
         public bool Last;
         /// <summary>Baskın kazanıldı (Last iken anlamlı).</summary>
         public bool Success;
-        /// <summary>Geri çekilme ya da giriş/ara odada süre sonu (tahtanın Retreated'i).</summary>
+        /// <summary>Geri çekilme (tahtanın Retreated'i).</summary>
         public bool Retreat;
         /// <summary>İkmal yükü: −1 alınmadı (ya da sunucu görevi), −2 kayboldu, k ≥ 0 taşıyanın kadro sırası.</summary>
         public int Cargo = -1;
@@ -45,24 +45,20 @@ namespace Corrigible.Core
         /// <summary>Oyuncunun yıktığı duvarlar, y*8+x (tahtanın Rubble sırası).</summary>
         public List<int> Rubble = new List<int>();
         /// <summary>Tesis hamleleri (aşama 6): odada yerde kalan yükün karesi (y*8+x; −1 yok), bu ziyarette kalkan kepenkler (y*8+x,
-        /// tahtanın y, x sırası; dönüş tahtası onları açık kurar), bu ziyarette büyük sandık açıldı mı.</summary>
+        /// tahtanın y, x sırası), bu ziyarette büyük sandık açıldı mı.</summary>
         public int CargoAt = -1;
         public List<int> Opened = new List<int>();
         public bool Crate;
         /// <summary>Tesis aşama 8: uzman olmayan ekip birimleri odadan çıkışta (köpekler sahibin kadro sırasıyla, sonra tutsaklar, sonra
-        /// odada ayakta kalan aygıtlar); köpeğin kokladığı oda sırası (1..3; 0 yok); yükü köpek taşıyor (<see cref="Cargo"/> sahibin
-        /// kadro sırasıdır, K33).</summary>
+        /// odada ayakta kalan aygıtlar); <see cref="Sniff"/> sürüm 15'in köpek hamlesiydi (sıradaki odanın planı), hamle kalktı: hep 0
+        /// yazılır, alan kayıt biçimi için durur (<see cref="Return"/> gibi); yükü köpek taşıyor (<see cref="Cargo"/> sahibin kadro
+        /// sırasıdır, K33).</summary>
         public List<RoomUnit> Units = new List<RoomUnit>();
         public int Sniff;
         public bool CargoDog;
         /// <summary>Tesis aşama 10: bu ziyaretin sınıf sayaçları (<see cref="FacilityCounters.Classes"/> sırası; tahtanın Tally alanları).
-        /// Çözülen raporda hep altı öğe (eksik kuyruk altı sıfır); dönüş tahtası sıfırdan sayar (çift sayım yok).</summary>
+        /// Çözülen raporda hep altı öğe (eksik kuyruk altı sıfır).</summary>
         public List<int> Tally = new List<int>();
-        /// <summary>Tesis aşama 12 (Katar): geçişte sonraki vagona geçen makinelerin <see cref="Machines"/> içindeki dizinleri
-        /// (<c>Baskin.FollowerIds</c>; dönüş geçişinde, AYIR'sız) ve oda AYIR'la geçildi mi. Sonraki oda takipçilerle kurulur ve temiz olsa
-        /// da oynanır (<c>RaidChain.Next</c>).</summary>
-        public List<int> Follow = new List<int>();
-        public bool Decouple;
 
         /// <summary>Sınıf sırasındaki sayaç (eksik öğe 0).</summary>
         public int TallyAt(int i) => Tally != null && i >= 0 && i < Tally.Count ? Tally[i] : 0;
@@ -76,8 +72,7 @@ namespace Corrigible.Core
         /// <summary>
         /// Kayıt dizgisi: <c>Room|Return|Turns|End|Last|Success|Retreat|Cargo|Collateral|Civilians|Device|Team|Machines|Objects|Rubble</c>
         /// ve aşama 6'nın kuyruğu <c>|CargoAt|Opened|Crate</c>, aşama 8'in <c>|Units|Sniff|CargoDog</c>, aşama 10'un <c>|Tally</c>
-        /// ("a:b:c:d:e:f"), aşama 12'nin <c>|Follow|Decouple</c> ("0,2" ve 0/1): sondaki varsayılanlar kırpılır (hepsi varsayılandaysa eski
-        /// 15 alan). Makine: <c>Type:X:Y:Hp:Armor</c>, sökülmüşse
+        /// ("a:b:c:d:e:f"): sondaki varsayılanlar kırpılır (hepsi varsayılandaysa eski 15 alan; çözücü fazladan alanı okumaz). Makine: <c>Type:X:Y:Hp:Armor</c>, sökülmüşse
         /// <c>:1</c>. Kişi: <c>State:Hp:Armor:Emp:Charges:Fell:X:Y</c>, sonra <c>:Body:Picked:Gear</c> son
         /// varsayılan dışı parçaya kadar (Body ve Picked 0, Gear −1). Birim: <c>Class:Type:Owner:State:Hp:Armor:X:Y:Dir:Turns</c>. Eski,
         /// gövdesiz ve ekipmansız raporların dizgisi değişmez.
@@ -97,8 +92,7 @@ namespace Corrigible.Core
             var opened = Opened ?? new List<int>();
             var units = Units ?? new List<RoomUnit>();
             bool tally = Enumerable.Range(0, FacilityCounters.Classes.Length).Any(i => TallyAt(i) != 0);
-            var follow = Follow ?? new List<int>();
-            int tail = Decouple ? 9 : follow.Count > 0 ? 8 : tally ? 7 : CargoDog ? 6 : Sniff != 0 ? 5 : units.Count > 0 ? 4 : Crate ? 3 : opened.Count > 0 ? 2 : CargoAt != -1 ? 1 : 0;
+            int tail = tally ? 7 : CargoDog ? 6 : Sniff != 0 ? 5 : units.Count > 0 ? 4 : Crate ? 3 : opened.Count > 0 ? 2 : CargoAt != -1 ? 1 : 0;
             if (tail >= 1) f.Add(I(CargoAt));
             if (tail >= 2) f.Add(string.Join(",", opened.Select(I)));
             if (tail >= 3) f.Add(B(Crate));
@@ -107,8 +101,6 @@ namespace Corrigible.Core
             if (tail >= 5) f.Add(I(Sniff));
             if (tail >= 6) f.Add(B(CargoDog));
             if (tail >= 7) f.Add(string.Join(":", Enumerable.Range(0, FacilityCounters.Classes.Length).Select(i => I(TallyAt(i)))));
-            if (tail >= 8) f.Add(string.Join(",", follow.Select(I)));
-            if (tail >= 9) f.Add(B(Decouple));
             return string.Join("|", f);
         }
 
@@ -159,8 +151,6 @@ namespace Corrigible.Core
                 Sniff = N(19, 0),
                 CargoDog = F(20) == "1",
                 Tally = Tallies(F(21)),
-                Follow = string.IsNullOrEmpty(F(22)) ? new List<int>() : F(22).Split(',').Select(P).ToList(),
-                Decouple = F(23) == "1",
             };
         }
     }
@@ -169,21 +159,21 @@ namespace Corrigible.Core
     [Serializable]
     public sealed class RoomMember
     {
-        /// <summary>"a" ayakta (kapıda, tahliyede ya da baskın bitince tahtada), "w" giriş ya da ara odada süre dolarken kapıya varamadı, ekip onsuz geçti (sağ geri çekildi), "d" düştü, "l" geride kaldı, "k" Katar'da açık kenardan düştü
+        /// <summary>"a" ayakta (tahliyede ya da baskın bitince tahtada), "d" düştü, "l" geride kaldı, "k" Katar'da açık kenardan düştü
         /// (aşama 12: can 0, Fell oda, X/Y son kare, Body 0; sonraki odalara konmaz, ölmez, yatar).</summary>
         public string State = "a";
         /// <summary>t: sızmacı tesiste kaldı; x: döndükten sonra etkisizleştirildi.</summary>
         public bool FieldTurned => State == "t" || State == "x";
         /// <summary>Can, zırh plakası, kalan EMP hücresi, sınırlı yetenek hakkı (−1 sınırsız).</summary>
         public int Hp, Armor, Emp, Charges = -1;
-        /// <summary>Düştüğü ya da geride kaldığı oda (1..3; ekiple taşınıp başka odada bırakılan gövdenin yattığı oda); ayaktaysa 0.</summary>
+        /// <summary>Düştüğü ya da geride kaldığı oda (1..3); ayaktaysa 0.</summary>
         public int Fell;
         /// <summary>Son karesi (düşen ve geride kalan için yattığı kare).</summary>
         public int X = -1, Y = -1;
-        /// <summary>Düşenin gövdesi (aşama 6): 0 yerde (<see cref="Fell"/> odasında X, Y'de yatar), 1 ekiple (geçitten sürüklendi ya da
-        /// atlanan temiz odadan toplandı; sonraki odaya konur), 2 tesisten çıkarıldı (yaşar). Ayaktaki ve geride kalan için 0.</summary>
+        /// <summary>Düşenin gövdesi (aşama 6): 0 yerde (<see cref="Fell"/> odasında X, Y'de yatar), 2 tesisten çıkarıldı (yaşar). Ayaktaki ve
+        /// geride kalan için 0.</summary>
         public int Body;
-        /// <summary>1: gövde dönüşte atlanan temiz odadan en az bir kez toplandı (ölçüm ve telsiz için).</summary>
+        /// <summary>1: gövde dönüşte temiz odadan toplandı (sürüm 15). Tek odada hep 0; alan kayıt biçimi için durur.</summary>
         public int Picked;
         /// <summary>Tesis aşama 8: taşıdığı ekipmanın kalan baskın hakkı (<see cref="Baskin.Unit.GearLeft"/>); ekipmansızda ve köpekte −1.</summary>
         public int Gear = -1;
@@ -193,7 +183,7 @@ namespace Corrigible.Core
 
     /// <summary>
     /// Oda raporunda uzman olmayan bir ekip birimi (tesis aşama 8): köpek (sahibiyle odalar arasında taşınır; düşen köpek "d" olarak
-    /// baskın sonuna kadar), tutsak (ekiple gider), aygıt (odada kalır, dönüş tahtası onu kendi karesine kurar).
+    /// baskın sonuna kadar), tutsak (ekiple gider), aygıt (odada kalır).
     /// </summary>
     [Serializable]
     public sealed class RoomUnit
@@ -217,7 +207,7 @@ namespace Corrigible.Core
     {
         public string Type;
         public int X, Y, Hp, Armor;
-        /// <summary>Tesis aşama 10: cıvatası söküldü (<see cref="Baskin.Unit.Unbolted"/>); dönüş tahtası sökük kurar.</summary>
+        /// <summary>Tesis aşama 10: cıvatası söküldü (<see cref="Baskin.Unit.Unbolted"/>).</summary>
         public bool Unbolted;
         public bool Assembled;
     }

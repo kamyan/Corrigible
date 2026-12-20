@@ -241,18 +241,15 @@ namespace Corrigible.Desk.Tests
             var dogs = s.Gear[6];
             Assert.AreEqual(2, dogs.Count);
             var top = s.Item(dogs.TopIds.Last());
-            Assert.AreEqual(0, top.Rest, "üstteki kart dinlenmeyen köpek");
-            Assert.AreEqual(2, top.Count);
-            StringAssert.EndsWith("×2", top.SlotLabel, "yığın sayısı kart yüzünde");
+            Assert.AreNotEqual(resting.Id, top.Id, "üstteki kart dinlenmeyen köpek");
+            Assert.AreEqual("×2", dogs.CountText, "üst kartın yüzündeki sayı");
             var rest = s.Item(resting.Id);
-            Assert.AreEqual(3, rest.Rest);
             Assert.AreEqual("DİNLENİYOR · 3 V", rest.UseLine, "dinlenen köpeğin damgası");
             var turret = s.Item(s.Gear[2].TopIds.Last());
-            Assert.AreEqual(0, turret.Count);
-            Assert.AreEqual("YARDIMCI", turret.SlotLabel, "tek kartta sayı yok");
+            Assert.AreEqual(1, s.Gear[2].Count);
             Assert.AreEqual("baskında 1 hak · 3 tur çalışır", turret.UseLine);
             Assert.AreEqual("baskında 2 hak · tel ya da kalas", s.Item(s.Gear[0].TopIds.Last()).UseLine);
-            Assert.AreEqual("dördüncü birim · havla, getir, kokla", top.UseLine);
+            Assert.AreEqual("dördüncü birim · havla, getir", top.UseLine);
             Assert.AreEqual("1 hak · kullanılınca tükenir", s.Item(s.Gear[5].TopIds.Last()).UseLine);
             // Yedek çanta örme setine +1 hak
             sim.Facility.Perks.Add(FacilityGear.SpareBag);
@@ -264,54 +261,35 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Ek 4 · E3 11.9 (K4-S6): ekipman yığınları kitlerle aynı KİTLER bandında, yalnız dolu yığınlar soldan sıkışık (StoreView.StackCard,
-        /// BoardLayout.DepotStackCentre): önce dolu kitler, sonra dolu ekipman. Bütün yığınlar (5 kit + 7 ekipman) doluyken üst kartlar (122 × 70)
-        /// sırayla sağa dizilir, son yığın bandın içinde; hammadde kartları, HURDA ve iç alanla kesişmez; yığının alttaki kartları da iç alanda.
+        /// Ekipman yığınları kitlerle aynı alanda (StoreView.StackCard): önce dolu kitler, sonra dolu ekipman, boş yığın yer tutmaz. Yerlerin örtüşmediği
+        /// <c>Rev6K4BoardTests.DepotStacks_*</c>'ta; burada yığının alttaki kartları da iç alanda.
         /// </summary>
         [Test]
         public void GearRow_InsideBoard_NoOverlap()
         {
             var inner = new Rect(0, 0, BoardLayout.InnerWidthMm, BoardLayout.InnerHeightMm);
-            var size = BoardLayout.ItemDepotSizeMm;
-            Rect Card(Vector2 c, Vector2 sz) => new Rect(c.x - sz.x / 2, c.y - sz.y / 2, sz.x, sz.y);
-            var others = new List<(Rect r, string what)>();
-            for (int i = 0; i < BoardLayout.MaterialKinds.Length; i++) others.Add((Card(BoardLayout.Material(i), BoardLayout.MaterialSizeMm), "hammadde " + i));
-            others.Add((BoardLayout.Hurda, "hurda"));
             Assert.AreEqual(7, BoardLayout.GearKinds.Length);
             var s = new BoardSnapshot();
             for (int k = 0; k < s.Kits.Length; k++) { s.Kits[k] = new KitStackData { Kind = BoardLayout.KitKinds[k], Count = 1 }; s.Kits[k].TopIds.Add("k" + k); }
             for (int k = 0; k < s.Gear.Length; k++) { s.Gear[k] = new KitStackData { Kind = BoardLayout.GearKinds[k], Count = 3 }; s.Gear[k].TopIds.AddRange(new[] { "a" + k, "b" + k, "c" + k }); }
-            float lastX = float.MinValue;
             for (int row = 0; row < 2; row++)
                 for (int k = 0; k < (row == 0 ? s.Kits.Length : s.Gear.Length); k++)
                 {
-                    Assert.AreEqual(row * s.Kits.Length + k, StoreView.StackOrder(s, row, k, out int n), "sıra: önce kitler, sonra ekipman");
-                    Assert.AreEqual(12, n, "dolu yığın sayısı");
-                    var r = Card(StoreView.StackCard(s, row, k, 0), size);
+                    int at = row * s.Kits.Length + k;
                     string what = (row == 0 ? "kit " : "ekipman ") + k;
-                    Assert.IsTrue(BoardLayout.Depot.Contains(r.center), what + " DEPO bandında");
-                    Assert.Greater(r.center.x, lastX, what + " öncekinin sağında");
-                    lastX = r.center.x;
-                    Assert.LessOrEqual(r.xMax, BoardLayout.KitBand.xMax + 0.01f, what + " KİTLER bandının içinde");
-                    foreach (var o in others) Assert.IsFalse(r.Overlaps(o.r), what + " ↔ " + o.what + ": " + r + " / " + o.r);
-                    foreach (int j in new[] { 0, 2 })
-                    {
-                        var rj = Card(StoreView.StackCard(s, row, k, j), size);
-                        Assert.IsTrue(inner.Contains(rj.min) && inner.Contains(rj.max), what + " pano iç alanında: " + rj);
-                    }
+                    Assert.AreEqual(at, StoreView.StackOrder(s, row, k, out int n), "sıra: önce kitler, sonra ekipman");
+                    Assert.AreEqual(12, n, "dolu yığın sayısı");
+                    var size = BoardLayout.DepotStack(at, n).size;
+                    Assert.AreEqual(BoardLayout.DepotStack(at, n).center, StoreView.StackCard(s, row, k, 0), what + " üst kartı yerinde");
+                    var low = StoreView.StackCard(s, row, k, 2);
+                    Assert.IsTrue(inner.Contains(low - size / 2) && inner.Contains(low + size / 2), what + " yığının altı pano iç alanında: " + low);
                 }
-            // Boş yığın çizilmez: yalnız iki ekipman doluyken ilk ekipman ilk sırada (721)
+            // Boş yığın çizilmez: yalnız iki ekipman doluyken tasarımın iki kit yeri
             var two = new BoardSnapshot();
             two.Gear[3] = new KitStackData { Kind = BoardLayout.GearKinds[3], Count = 1 }; two.Gear[3].TopIds.Add("x");
             two.Gear[5] = new KitStackData { Kind = BoardLayout.GearKinds[5], Count = 1 }; two.Gear[5].TopIds.Add("y");
-            Assert.AreEqual(new Vector2(721, 571), StoreView.StackCard(two, 1, 3, 0), "ilk dolu yığın bandın solunda");
-            Assert.AreEqual(853f, StoreView.StackCard(two, 1, 5, 0).x, 0.01f, "ikinci dolu yığın 132 mm sağda");
-            // Token'lar temada; gearX/gearY 11.9'dan beri yerleşimde kullanılmaz (belge kaydı, 11a'nın yeni kökendeki değerleri)
-            var theme = Resources.Load<SiginakTheme>("SiginakTheme");
-            Assert.IsNotNull(theme);
-            Assert.AreEqual(721f, theme.NumberOf("board.layoutMm.kitsX[0]", -1));
-            Assert.AreEqual(571f, theme.NumberOf("board.layoutMm.kitsY", -1));
-            Assert.AreEqual(132f, theme.NumberOf("board.layoutMm.kitStepMax", -1));
+            Assert.AreEqual(0, Vector2.Distance(new Vector2(1008, 676), BoardLayout.MmToPx(StoreView.StackCard(two, 1, 3, 0))), 0.5f, "ilk dolu yığın ilk kit yerinde (px)");
+            Assert.AreEqual(0, Vector2.Distance(new Vector2(1158, 676), BoardLayout.MmToPx(StoreView.StackCard(two, 1, 5, 0))), 0.5f, "ikincisi 150 px sağda");
         }
 
         [Test]

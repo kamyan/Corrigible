@@ -35,6 +35,10 @@ namespace Corrigible.Desk.Tests
             FacilityDeskKit.StartFirst(sim);
             source.OpenFacilityForValidation(sim);
             FacilityDeskKit.Calm(B); Floor(B); Park(B);
+            // Ek5-A7a: emrin tek odası saldırı odası; odanın kendi makineleri (imza makinesi dahil; Ek 4'ün giriş odasında imza makinesi
+            // yoktu) tahtadan kalkar: Calm'ın düşürdüğü imza makinesi de cıvatalı sayılır (Core Bolted düşmüşe bakmaz), test kendi
+            // makinelerini kurar
+            B.Units.RemoveAll(u => u.Side == 'e' && u.Dead);
             B.Ev = null;
             Republish(source);
         }
@@ -117,7 +121,7 @@ namespace Corrigible.Desk.Tests
             card = Card(source, new Vector2Int(6, 1));
             Assert.AreEqual("Çift cidar", card.Title);
             Assert.IsTrue(card.Rows.Any(r => r.Text == "ÖNLEM · Çift cidar · yıkmak 2 hak"), Rows(card));
-            Assert.LessOrEqual(card.Rows.Length, 5, "kart beş satır");
+            Assert.LessOrEqual(card.Rows.Length + (card.Max > 0 ? 1 : 0), RaidInspectText.MaxLines, "kartta CAN ile en çok dört satır (Ek5-E6b)");
             Close();
 
             // Kesici kol 1. kademe: kalas etkilenmez
@@ -142,7 +146,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(Baskin.EmitterBlocks(B, dog));
             Assert.IsFalse(Baskin.CanAction(B, dog, Baskin.ActBark), "Core köpeğin komutunu keser");
             Assert.AreEqual("koku yayıcı yakında", FacilityGearText.Reason(B, dog, Baskin.ActBark));
-            Assert.AreEqual("koku yayıcı yakında", FacilityGearText.Reason(B, dog, Baskin.ActSniff));
+            Assert.AreEqual("koku yayıcı yakında", FacilityGearText.Reason(B, dog, Baskin.ActFetch));
             emitter.O = null;
             Assert.IsNull(FacilityCounterText.Reason(B, dog, Baskin.ActBark), "yayıcı yokken önlem nedeni yok");
             dog.Dead = true;

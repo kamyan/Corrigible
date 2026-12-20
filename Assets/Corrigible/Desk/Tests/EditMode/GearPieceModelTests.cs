@@ -29,10 +29,36 @@ namespace Corrigible.Desk.Tests
             foreach (var name in names)
             {
                 Assert.IsTrue(Lib.HasOwnPiece(name), name);
-                Common(name, Lib.Unit(name).gameObject, 1500, teamSide: false);
+                // Ek 4 · E5 B4: altı imza makinesi tasarımın GLB'leriyle (makine/alev_robotu … capa_robotu)
+                GlbCommon(name, Lib.Unit(name).gameObject, teamSide: false);
                 Assert.IsNotNull(Lib.Unit(name).GetComponent<BoxCollider>(), name);
             }
             CollectionAssert.AllItemsAreUnique(names.Select(Lib.Unit));
+        }
+
+        /// <summary>
+        /// Ek5-I2 (Ek5-S172 (b), S178 (b)): beş imza makinesinin iç modeli tasarımın boyunda, yani GLB'nin kök ölçeğinde (parça ölçeği
+        /// ezmez; B4'ün kurucusu 1'e eziyordu, parça ~%9 büyüktü). Çarpıştırıcı ve etiket yüksekliği modelden gelmez, aynı kaldı.
+        /// </summary>
+        [Test]
+        public void SignatureMachines_InnerModel_KeepsTheGlbScale()
+        {
+            var glbs = new Dictionary<string, string>
+            {
+                ["tampon"] = "tampon", ["capa"] = "capa_robotu", ["montaj"] = "montajci", ["muhur"] = "muhurleyici", ["alev"] = "alev_robotu",
+            };
+            foreach (var (kind, glb) in glbs.Select(p => (p.Key, p.Value)))
+            {
+                var piece = Lib.Unit(kind);
+                var inner = piece.GetComponentsInChildren<Transform>(true).Single(t => PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject) && t != piece.transform);
+                var source = AssetDatabase.LoadAssetAtPath<GameObject>(GlbMeshDir + "makine/" + glb + ".glb").transform;
+                Assert.AreEqual(GlbVariantDir + "makine/" + glb + ".prefab", AssetDatabase.GetAssetPath(PrefabUtility.GetCorrespondingObjectFromSource(inner)), kind + " iç modeli");
+                Assert.AreNotEqual(Vector3.one, source.localScale, glb + ": tasarımın kendi ölçeği (g.scale.setScalar)");
+                Assert.AreEqual(source.localScale, inner.localScale, kind + ": iç model GLB'nin ölçeğinde");
+                Assert.IsFalse(new SerializedObject(inner).FindProperty("m_LocalScale").prefabOverride, kind + ": ölçek ezilmez");
+                // Aradaki düğümler (Visual, GLB_kok) ölçeksiz: modelin boyu yalnız GLB'den
+                for (var t = inner.parent; t != null; t = t.parent) Assert.AreEqual(Vector3.one, t.localScale, kind + "/" + t.name + " ölçeksiz");
+            }
         }
 
         static bool IsRed(Color c) { Color.RGBToHSV(c, out float h, out float s, out _); return (h < 0.04f || h > 0.96f) && s > 0.5f; }
@@ -59,13 +85,54 @@ namespace Corrigible.Desk.Tests
                 foreach (var m in r.sharedMaterials)
                 {
                     Assert.IsNotNull(m, name + "/" + f.name + " malzeme");
-                    Assert.IsTrue(AssetDatabase.GetAssetPath(m).StartsWith("Assets/Corrigible/Desk/Art/Rev3/Materials/"), name + "/" + f.name + ": Rev3 malzeme kütüphanesinden");
+                    // Ek5-C2 (Ek5-V105): komuta odasıyla ortak Rev3 malzemesinin yerine envK'lı baskın kopyası (e5_<ad>)
+                    string path = AssetDatabase.GetAssetPath(m);
+                    bool rev3 = path.StartsWith(Rev3MaterialDir);
+                    bool copy = path.StartsWith(RaidCopyPrefix) && AssetDatabase.LoadAssetAtPath<Material>(Rev3MaterialDir + path.Substring(RaidCopyPrefix.Length)) != null;
+                    Assert.IsTrue(rev3 || copy, name + "/" + f.name + ": Rev3 malzeme kütüphanesinden ya da onun baskın kopyası: " + path);
                     if (teamSide) Assert.IsFalse(IsRed(m.GetColor("_BaseColor")), name + " kırmızı yok (ekip tarafı): " + m.name);
                     var e = m.HasProperty("_EmissionColor") ? m.GetColor("_EmissionColor") : Color.black;
                     Assert.IsTrue(e.r + e.g + e.b < 1e-4f, name + " ışıma yok: " + m.name);
                 }
             }
             Assert.LessOrEqual(Triangles(own), budget, name + " üçgen bütçesi");
+        }
+
+        const string Rev3MaterialDir = "Assets/Corrigible/Desk/Art/Rev3/Materials/";
+        const string RaidCopyPrefix = "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/Materials/e5_";
+        const string GlbVariantDir = "Assets/Corrigible/Desk/Prefabs/Rev6Ek4/Baskin/";
+        const string GlbMaterialDir = "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/Materials/";
+        const string GlbMeshDir = "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/Glb/";
+
+        /// <summary>
+        /// Ek 4 · E5 B4: görüntüsü tasarımın GLB'si olan parça. Kök ölçeksiz ve dönüşsüz; görsel çocuk, Baskın GLB setinin varyantı
+        /// (Prefabs/Rev6Ek4/Baskin, kaynağı Art/Rev6/Ek4/Baskin/Glb); mesh'ler asset, her alt meshin malzemesi var ve malzemeler setin
+        /// (değerleri baskin_glb_malzeme.json'dan, Rev6Ek4MenuGlb'nin denetimi); üçgen ve ışıma tasarımın (manifest) değeri.
+        /// </summary>
+        static void GlbCommon(string name, GameObject go, bool teamSide = true)
+        {
+            Assert.IsNotNull(go, name + " atanmış");
+            Assert.AreEqual(Vector3.one, go.transform.localScale, name + " kök ölçeksiz");
+            Assert.AreEqual(Quaternion.identity, go.transform.localRotation, name + " kök dönüşsüz");
+            var variants = go.GetComponentsInChildren<Transform>(true).Select(t => PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject))
+                .Where(src => src != null).Select(AssetDatabase.GetAssetPath).Distinct().ToList();
+            Assert.IsTrue(variants.Any(v => v.StartsWith(GlbVariantDir)), name + ": görsel çocuk Baskın GLB varyantı (" + string.Join(", ", variants) + ")");
+            var filters = go.GetComponentsInChildren<MeshFilter>(true).ToList();
+            Assert.IsNotEmpty(filters, name + " parçaları");
+            foreach (var f in filters)
+            {
+                Assert.IsNotNull(f.sharedMesh, name + "/" + f.name + " mesh");
+                Assert.IsTrue(AssetDatabase.GetAssetPath(f.sharedMesh).StartsWith(GlbMeshDir), name + "/" + f.name + ": mesh GLB setinden");
+                var r = f.GetComponent<MeshRenderer>();
+                Assert.AreEqual(f.sharedMesh.subMeshCount, r.sharedMaterials.Length, name + "/" + f.name + ": her alt meshin malzemesi");
+                foreach (var m in r.sharedMaterials)
+                {
+                    Assert.IsNotNull(m, name + "/" + f.name + " malzeme");
+                    string path = AssetDatabase.GetAssetPath(m);
+                    Assert.IsTrue(path.StartsWith(GlbMaterialDir) || path.StartsWith(RaidCopyPrefix + name + "_"), name + "/" + f.name + ": GLB setinin malzemesi ya da parçanın kendi baskın malzemesi: " + path);
+                    if (teamSide) Assert.IsFalse(IsRed(m.GetColor("_BaseColor")), name + " kırmızı yok (ekip tarafı): " + m.name);
+                }
+            }
         }
 
         [Test]
@@ -82,7 +149,11 @@ namespace Corrigible.Desk.Tests
             foreach (var (kind, piece, unit) in pieces)
             {
                 Assert.IsNotNull(piece, kind + " parçası atanmış");
-                Common(kind, piece.gameObject, unit ? 1500 : 400);
+                // Ek 4 · E5 B4: köpek (ortak/kopek) ve saha rölesi (ortak/saha_rolesi, tek kareye ölçekli; S38) tasarımın GLB'leri
+                if (kind == "kopek" || kind == "role") GlbCommon(kind, piece.gameObject);
+                // Ek 5 · G2a: kalas ve hurda tasarımın GLB'leri (kural/kalas, kural/hurda); hurdanın kırığı sönük makine gözü: koyu kırmızı tasarımın
+                else if (kind == "kalas" || kind == "hurda") GlbCommon(kind, piece.gameObject, kind != "hurda");
+                else Common(kind, piece.gameObject, unit ? 1500 : 400);
                 Assert.IsTrue(lib.HasOwnPiece(kind), kind);
                 Assert.AreEqual(Vector3.one, lib.FallbackScale(kind), kind + ": yedek ölçek uygulanmaz");
                 Assert.AreSame(piece, unit ? lib.Unit(kind) : lib.Object(kind), kind + ": dal kendi alanını döndürür");

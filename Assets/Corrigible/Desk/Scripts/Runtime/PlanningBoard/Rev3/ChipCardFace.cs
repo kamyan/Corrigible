@@ -1,74 +1,46 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Bir birimlik hammadde fişinin yüzü, 56 × 40 mm (PLAN §3.4; <c>boardtex.js</c> <c>materialChip</c>): üstteki kırmızı "ayrılmış"
-    /// bandı tabanda; simge 14 mm (4, 9), "1" CP 700 15 mm sağa yaslı (51, 24), ad CP 700 9,4 mm ortalı (28; 35,4), en çok 50 mm.
-    /// Mıknatısı yoktur.
+    /// Bir birimlik hammadde fişinin yüzü: İŞ EMRİ'nin dolu yuva kâğıdı (<see cref="OrderSlotPaper"/>; Ek5-F6). Adı anlık görüntüden büyük harfle ve
+    /// çevrilmiş gelir; boyunu ve puntosunu form verir (<see cref="Fit"/>). Mıknatısı yoktur.
     /// </summary>
     public sealed class ChipCardFace : CardFace
     {
-        [SerializeField] TMP_Text oneText, nameText;
-        [Tooltip("Ek 4 · E3 11.8 (k4b): adın altındaki soluk satır (\"depodan\"); BoardCardView çevirip verir. Boşsa yazılmaz.")]
-        [SerializeField] TMP_Text subText;
-        [SerializeField] Image icon;
-        [Tooltip("BoardLayout.MaterialKinds sırasıyla: metal, devre, kumas, kimyasal.")]
-        [SerializeField] Sprite[] icons = new Sprite[4];
-        [SerializeField] Color iconTint = Color.white;
-        [SerializeField] float nameMaxMm = 50f, oneMaxMm = 12f;
+        [SerializeField] OrderSlotPaper paper;
 
         bool bound;
-        string cachedKind, cachedName, cachedSub;
+        string cachedName;
 
         public override BoardCardKind Kind => BoardCardKind.Chip;
         public override TMP_Text NameText => null;
-        public TMP_Text ChipName => nameText;
-        public TMP_Text OneText => oneText;
-        public TMP_Text SubText => subText;
+        public TMP_Text ChipName => paper != null ? paper.NameText : null;
+        public OrderSlotPaper Paper => paper;
 
-        public override IEnumerable<TMP_Text> ValueTexts
-        {
-            get
-            {
-                if (nameText != null) yield return nameText;
-                if (oneText != null) yield return oneText;
-                if (subText != null) yield return subText;
-            }
-        }
-
+        public override IEnumerable<TMP_Text> ValueTexts { get { if (ChipName != null) yield return ChipName; } }
         public override IEnumerable<(TMP_Text text, string reason)> SmallTexts { get { yield break; } }
-
-        public override IEnumerable<(TMP_Text text, float maxWidthMm)> SingleLineFields
-        {
-            get
-            {
-                if (nameText != null) yield return (nameText, nameMaxMm);
-                if (oneText != null) yield return (oneText, oneMaxMm);
-            }
-        }
+        public override IEnumerable<(TMP_Text text, float maxWidthMm)> SingleLineFields { get { yield break; } }
 
         public override void Invalidate() => bound = false;
 
         /// <summary>Fişi bağlar; aynıysa hiçbir şey yazmaz. Değiştiyse true.</summary>
-        public bool Bind(ChipData d) => Bind(d, cachedSub);
-
-        /// <summary>Fişi ve alt satırını (çevrilmiş "depodan") bağlar; aynıysa hiçbir şey yazmaz. Değiştiyse true.</summary>
-        public bool Bind(ChipData d, string sub)
+        public bool Bind(ChipData d)
         {
-            if (d == null) return false;
-            if (bound && cachedKind == d.Kind && cachedName == d.Name && cachedSub == sub) return false;
+            if (d == null || bound && cachedName == d.Name) return false;
             bound = true;
-            cachedKind = d.Kind; cachedName = d.Name; cachedSub = sub;
-            if (subText != null) SetText(subText, sub);
+            cachedName = d.Name;
             CountBind();
-            int ki = System.Array.IndexOf(BoardLayout.MaterialKinds, d.Kind);
-            SetSprite(icon, ki >= 0 && ki < icons.Length ? icons[ki] : null, iconTint);
-            SetText(nameText, d.Name);
+            SetText(ChipName, d.Name);
             return true;
+        }
+
+        /// <summary>Kâğıdı <paramref name="used"/> girdili formun yuvasına göre boylar; <paramref name="em"/> formun ortak puntosu (px).</summary>
+        public void Fit(int used, float em)
+        {
+            if (paper != null) paper.Fit(used, em);
         }
     }
 }

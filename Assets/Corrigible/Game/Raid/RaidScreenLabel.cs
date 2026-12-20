@@ -6,10 +6,21 @@ namespace Corrigible.Game.Raid
 {
     /// <summary>
     /// Dünya çapalı ekran etiketi (Revizyon 2 · S6): can etiketi (tür işareti 18 px → zırh → 11 px pipler; kaybedilen pip
-    /// kırmızı kenarlı boş), sıra bayrağı (30 × 28 kâğıt, CP 700 20 rakam) ya da kısa yazı. Görsel hiyerarşi prefab'dadır.
+    /// kırmızı kenarlı boş), sıra sayısı ya da kısa yazı. Görsel hiyerarşi prefab'dadır.
+    /// <see cref="RaidLabelStyle.Ready"/> ise çelik görünüş (Ek 5 · Ek5-D2a, D2b; tasarımın <c>sr7.js</c> tag / orderBox / label / dmg çizimi):
+    /// 32 px koyu kutu, Plex Mono 600. Türleri: <see cref="ShowPawn"/> (harf, can, zırh, yük), <see cref="ShowMachine"/> (simge, kırmızı can),
+    /// <see cref="ShowOrder"/> (iğnesiz 32 × 32 sıra kutusu; etikete bitişik ya da tek başına), <see cref="ShowBuilding"/> (bina ve yer),
+    /// <see cref="ShowDamage"/> (50 × 34), <see cref="ShowGuideTab"/> (rehber sekmesi), Ek5-G6: <see cref="ShowRule"/> (kural etiketi) ve
+    /// <see cref="ShowRuleDamage"/> (kural hasarı, şeridin renginde).
+    /// Kutu, çapanın ekran noktasına göre <see cref="SetScreenOffset"/> ile kayar (y yukarı).
     /// </summary>
     public sealed class RaidScreenLabel : MonoBehaviour
     {
+        /// <summary>Yer etiketinin türü (tasarımın label kind'ı): renk, kenar ve simge.</summary>
+        public enum Kind { None, Plain, Gate, Ai, Relay, Warn, Crate, Civ, Copy }
+        /// <summary>Sıra kutusunun durumu (tasarımın orderBox st'si: bekliyor, sırası, oynadı).</summary>
+        public enum Order { Normal, Active, Done }
+
         [SerializeField] RectTransform root;
         [SerializeField] Image paper, target, armor;
         [SerializeField] Outline border;
@@ -20,11 +31,22 @@ namespace Corrigible.Game.Raid
         [SerializeField] float nameFontPixels = 14;
         [Tooltip("Tür işaretinin ve zırh simgesinin boyu (px); işaretle pipler arası.")]
         [SerializeField] float glyphSize = 18, glyphGap = 4;
-        [Tooltip("Sıra bayrağının kâğıdı (px) ve rakamı.")]
-        [SerializeField] Vector2 flagSize = new Vector2(30, 28);
+        [Tooltip("Kâğıt görünüşte sıra sayısının puntosu.")]
         [SerializeField] float flagFontPixels = 20;
         [Tooltip("Etiketteki zırh / plaka kalkanının rengi (labels.hpTag.armorIcon.color).")]
         [SerializeField] Color edgeArmor = new Color32(0x46, 0x3F, 0x34, 0xFF);
+        [Header("Ek 5: çelik etiket (raid_tokens labels.ek5)")]
+        [SerializeField] RaidLabelStyle steel = new RaidLabelStyle();
+        [Tooltip("Gölge ya da parıltı (kutunun arkasında).")]
+        [SerializeField] Image shade;
+        [Tooltip("Kutunun kenarı (yuvarlak kenar, sıra kutusunun ya da hasar kutusunun çerçevesi).")]
+        [SerializeField] Image edgeLine;
+        [Tooltip("Oynamış sıra kutusunun rakamının çizgisi.")]
+        [SerializeField] Image strikeLine;
+        [Tooltip("Yük çantası (yükü taşıyan uzmanın etiketinde).")]
+        [SerializeField] Image loadIcon;
+        [Tooltip("Kökün saydamlığı (sönen yazı); çelikte renkler yerleşimde verilir.")]
+        [SerializeField] CanvasGroup fade;
 
         Camera view;
         Canvas canvas;
@@ -35,36 +57,88 @@ namespace Corrigible.Game.Raid
         Vector2 lastPixels;
         Color ink, paperColor, edge, loss;
         Sprite targetSprite;
-        bool dirty = true, flag, iconMode;
+        bool dirty = true, iconMode;
         string healthName;
-        float stampAt = -1, stampSeconds;
+        // Çelik görünüş: kip ve kutunun çapaya göre yeri
+        enum Mode { Text, Order, Icon, Health, Place, Damage, Guide, Rule, RuleDamage }
+        Mode mode;
+        // Ek5-G6: kural etiketinin ve kural hasarının şeridi (rules.family.*), hasar kutusunun durduğu zemin (parıltının üssü)
+        RaidRuleStyle rule;
+        RaidRuleStyle.DamageGround damageGround;
+        Kind kind;
+        Order order;
+        Vector2 screenOffset, screenPivot = new Vector2(.5f, .5f);
+        Color pipFill, pipEmpty, edgeInk;
+        int placePips, placeMax;
+        bool healthLoad, styled, selectedEdge, activeEdge;
+        // Harf 24 px'lik yerde ortalı (değilse yazı, pipler ardından); kaybedilen ilk can dolgulu (uzman)
+        bool lettered, wounded;
+        // Yazının tabanı kutunun ortasının ne kadar altında (px, tasarımın değeri); ekrandaki yerini SnapBaseline verir
+        float captionDrop;
 
         public bool IsHealth { get; private set; }
         public int Health { get; private set; }
         public int Maximum { get; private set; }
+        /// <summary>Etikette yazılı can: can etiketinin ya da pipli yer etiketininki.</summary>
+        public int ShownHealth => IsHealth ? Health : placePips;
         public bool HasTarget => target.gameObject.activeSelf;
         public bool HasArmor => armor.gameObject.activeSelf;
+        /// <summary>Çelik görünüş açık mı.</summary>
+        public bool Steel => steel != null && steel.Ready && shade != null && edgeLine != null && strikeLine != null && loadIcon != null && fade != null;
+        /// <summary>Çelik görünüşün değerleri (testler ve tahta okur).</summary>
+        public RaidLabelStyle Style => steel;
+        /// <summary>Kutunun çapaya göre kayması (1080p px, y yukarı) ve kutunun o noktadaki dayanağı (0,5; 0,5 orta).</summary>
+        public Vector2 ScreenOffset => screenOffset;
+        /// <summary>Kutunun boyu (1080p px).</summary>
+        public Vector2 Size { get { Refresh(position); return root.sizeDelta; } }
+        /// <summary>Kutunun sol ve sağ kenarı çapaya göre (1080p px).</summary>
+        public float Left => screenOffset.x - Size.x * screenPivot.x;
+        public float Right => Left + Size.x;
         public Rect ScreenBounds
         {
             get
             {
                 Refresh(position);
-                var center = view.WorldToScreenPoint(position);
-                return new Rect((Vector2)center - root.rect.size * canvas.scaleFactor * .5f, root.rect.size * canvas.scaleFactor);
+                float s = canvas.scaleFactor;
+                var center = (Vector2)view.WorldToScreenPoint(position) + screenOffset * s;
+                var size = root.rect.size * s;
+                return new Rect(center - Vector2.Scale(size, screenPivot), size);
             }
         }
 
         public void Configure(Camera camera, Canvas layer, TMP_FontAsset font, float minimumPixels = 11)
         {
-            view = camera; canvas = layer; caption.font = font; minimumFontPixels = minimumPixels; dirty = true;
+            view = camera; canvas = layer; caption.font = Steel ? steel.font : font; minimumFontPixels = minimumPixels; dirty = true;
+            if (Steel && !styled)
+            {
+                styled = true;
+                // Kâğıdın gölgesi ve kenarı çelikte ayrı görüntülerde
+                foreach (var s in paper.GetComponents<Shadow>()) s.enabled = false;
+                caption.fontStyle = FontStyles.Normal;
+                caption.textWrappingMode = TextWrappingModes.NoWrap;
+                caption.overflowMode = TextOverflowModes.Overflow;
+            }
+        }
+
+        /// <summary>Kutunun çapadan kayması (1080p px, y yukarı) ve kutunun o noktaya oturan dayanağı.</summary>
+        public void SetScreenOffset(Vector2 offset, Vector2? pivot = null)
+        {
+            var at = pivot ?? new Vector2(.5f, .5f);
+            if (screenOffset == offset && screenPivot == at) return;
+            screenOffset = offset; screenPivot = at; dirty = true;
         }
 
         public void SetPaperColor(Color color) { paperColor = color; dirty = true; }
+        /// <summary>Çelikte seçili uzmanın etiketi sarı 2,4 px kenarlı (tasarımın sel'i).</summary>
+        public void SetSelected(bool value) { if (selectedEdge == value) return; selectedEdge = value; dirty = true; }
+        /// <summary>Çelikte sırası gelen makinenin etiketi kırmızı kenarlı (tasarımın stroke'u).</summary>
+        public void SetActiveTurn(bool value) { if (activeEdge == value) return; activeEdge = value; dirty = true; }
         public void SetOpacity(float value) { opacity = value; dirty = true; }
 
         public void ShowText(string value, Color textInk, Color edgeInk, float pixels)
         {
-            IsHealth = false; flag = false; iconMode = false; ink = textInk; edge = edgeInk;
+            if (Steel) { ShowSteelText(value, Kind.None, SteelInk(textInk, false), SteelInk(edgeInk, true), 0, 0); return; }
+            IsHealth = false; iconMode = false; ink = textInk; edge = edgeInk;
             caption.gameObject.SetActive(true); target.gameObject.SetActive(false); armor.gameObject.SetActive(false);
             caption.rectTransform.anchorMin = caption.rectTransform.anchorMax = caption.rectTransform.pivot = new Vector2(.5f,.5f);
             caption.rectTransform.anchoredPosition = Vector2.zero;
@@ -77,48 +151,206 @@ namespace Corrigible.Game.Raid
         }
 
         /// <summary>
-        /// Sıra bayrağı (S6 › orderFlag): sabit 30 × 28 kâğıt, CP 700 20 rakam (çizik ya da kırmızı zemin durumları metin ve
-        /// kâğıt rengiyle). İğneyi tahta çizer.
+        /// Bina ve yer etiketi (tasarımın label'ı): 32 px kutu, Plex 600 16 px, harf aralığı 1; türün simgesi (uyarı, sandık, röle, sivil sunucu)
+        /// ve pipleri. Sivil sunucu mavi, kopya dolabı kahverengi. Çelik değilse düz yazı.
+        /// </summary>
+        public void ShowBuilding(string value, Kind labelKind, int hp = 0, int max = 0)
+        {
+            if (!Steel) { ShowText(max > 0 ? value + " " + hp + "/" + max : value, edgeArmor, edgeArmor, 14); return; }
+            var s = steel;
+            Color text = labelKind switch { Kind.Gate => s.ok, Kind.Ai => s.ai, Kind.Civ => s.civ, Kind.Copy => s.copyInk, Kind.None => s.ink2, _ => s.ink };
+            Color line = labelKind switch { Kind.Gate => s.ok, Kind.Ai => s.ai, Kind.Civ => s.civ, Kind.Copy => s.copyEdge, _ => s.edgeColor };
+            ShowSteelText(value, labelKind, text, line, hp, max);
+        }
+
+        void ShowSteelText(string value, Kind labelKind, Color text, Color line, int hp, int max)
+        {
+            mode = Mode.Place; kind = labelKind; IsHealth = false; iconMode = false;
+            ink = text; edgeInk = line; placePips = Mathf.Max(0, hp); placeMax = Mathf.Clamp(max, 0, pips.Length);
+            caption.text = value;
+            gameObject.SetActive(true); dirty = true; Refresh(position);
+        }
+
+        /// <summary>
+        /// Kâğıt görünüşte sıra sayısı: 20 px rakam (çizik ya da kırmızı zemin durumları metin ve kâğıt rengiyle). Çelikte bekleyen
+        /// sıra kutusu.
         /// </summary>
         public void ShowFlag(string value, Color textInk, Color edgeInk)
         {
+            if (Steel) { ShowOrder(value, Order.Normal); return; }
             ShowText(value, textInk, edgeInk, flagFontPixels);
-            flag = true;
-            root.sizeDelta = flagSize;
-            dirty = true; Refresh(position);
         }
+
+        /// <summary>
+        /// Sıra kutusu (tasarımın orderBox'ı): keskin köşeli 32 × 32 kutu, 2,2 px kırmızı çerçeve, Plex 600 20 rakam, iğnesiz. Sırası gelen:
+        /// kırmızı zemin ve parıltı, çerçevesiz; oynamış: soluk, gri çerçeve, rakam çizik. Yeri <see cref="PlaceOrder"/>. Çelik değilse kâğıt
+        /// sıra sayısı.
+        /// </summary>
+        /// <param name="attached">Makinenin görünen etiketi (kutu ona bitişir); yoksa null.</param>
+        public void ShowOrder(string number, Order state, RaidScreenLabel attached = null)
+        {
+            if (!Steel) { ShowFlag(state == Order.Done ? "<s>" + number + "</s>" : number, edgeArmor, edgeArmor); return; }
+            mode = Mode.Order; order = state; IsHealth = false; iconMode = false;
+            caption.text = number;
+            PlaceOrder(attached);
+            gameObject.SetActive(true); dirty = true; Refresh(position);
+        }
+
+        /// <summary>Sıra kutusunun yeri: etiketi açık makinede ortası etiketin sol kenarının 22 px solunda, aynı satırda (aynı çapa); etiketsizken
+        /// (Alt) çapanın 24 px üstünde.</summary>
+        public void PlaceOrder(RaidScreenLabel tag)
+        {
+            if (!Steel) return;
+            SetScreenOffset(tag == null ? new Vector2(0, steel.orderLift) : new Vector2(tag.Left - steel.orderSide, tag.screenOffset.y));
+        }
+
+        /// <summary>Kutuyu aynı çapadaki etiketin soluna, <see cref="RaidLabelStyle.labelGap"/> boşlukla dayar (UYANDI / GELDİ; tasarımda yok).</summary>
+        public void PlaceBefore(RaidScreenLabel other)
+        {
+            if (Steel && other != null) SetScreenOffset(new Vector2(other.Left - steel.labelGap, other.screenOffset.y), new Vector2(1, .5f));
+        }
+
+        /// <summary>Rehber sekmesi (tasarımın tab'ı): sarı, keskin köşeli 32 px kutu, Plex 600 16 koyu yazı, harf aralığı 1,5; sol kenarı çapanın
+        /// 6 px sağında, ortası 20 px üstünde. Rehberin adımına <see cref="RaidBoard3D.SetGuideTile"/> bağlar (Ek5-D6).</summary>
+        public void ShowGuideTab(string value)
+        {
+            if (!Steel) { ShowText(value, edgeArmor, edgeArmor, 16); return; }
+            mode = Mode.Guide; IsHealth = false; iconMode = false;
+            caption.text = value;
+            SetScreenOffset(steel.guideOffset, new Vector2(0, .5f));
+            gameObject.SetActive(true); dirty = true; Refresh(position);
+        }
+
+        /// <summary>Hasar kutusu (tasarımın dmg'si): 50 × 34, kırmızı 2,4 px kenar ve parıltı, Plex 600 22; ortası çapanın 60 px sağında, 19 px üstünde.</summary>
+        public void ShowDamage(string value)
+        {
+            if (!Steel) { ShowText(value, edgeArmor, edgeArmor, 16); return; }
+            mode = Mode.Damage; IsHealth = false; iconMode = false;
+            caption.text = value;
+            SetScreenOffset(steel.damageOffset);
+            gameObject.SetActive(true); dirty = true; Refresh(position);
+        }
+
+        /// <summary>
+        /// Ek5-G6 · kural etiketi (tasarımın label kind 'rule', sa8.js; PROMPT §7.2): bina etiketinin ölçüsünde 32 px yuvarlak kutu, zemin şeridin
+        /// chipBg'si, kenarı chipStroke (rules.label.edgePx), gölgesi siyah rules.label.shadowAlpha; solda ▲ (ui; doku <see cref="RaidLabelStyle.rule"/>), yazı chipText, Plex 16, harf
+        /// aralığı 1. Yalnız üstüne gelince görünür (tahta <see cref="RaidLabelFocus"/> ile). Çelik değilse ya da stil yoksa düz yazı.
+        /// </summary>
+        public void ShowRule(string value, RaidRuleStyle style)
+        {
+            if (!Steel || style == null || style.Label == null) { ShowText(value, style != null ? style.ChipText : edgeArmor, style != null ? style.ChipStroke : edgeArmor, 14); return; }
+            mode = Mode.Rule; rule = style; IsHealth = false; iconMode = false;
+            caption.text = value;
+            gameObject.SetActive(true); dirty = true; Refresh(position);
+        }
+
+        /// <summary>
+        /// Ek5-G6 · kural hasarı (tasarımın rdmg'si, sa8.js; PROMPT §7.2): keskin köşeli kutu, en yazı + rules.damage.padPx, boy heightPx; zemin
+        /// chipBg, kenar chipStroke, yazı şeridin text rengi, parıltı şeridin sh'si. Parıltının doğrusal karışım üssü ve dokusu kutunun durduğu zemine göre
+        /// (<paramref name="ground"/>: açık plaka, orta, çok koyu; rules.damage.glowLinearK; <see cref="RaidLabelStyle.ruleGlowLight"/> / <see cref="RaidLabelStyle.ruleGlowMid"/> /
+        /// <see cref="RaidLabelStyle.ruleGlowDark"/>; Ek5-G7). Kutunun ortası çapadan <paramref name="offset"/> (tasarımın d'si, y
+        /// aşağı) kayık ve liftPx yukarıda. Makinenin hasarı kırmızı kalır (<see cref="ShowDamage"/>).
+        /// </summary>
+        public void ShowRuleDamage(string value, RaidRuleStyle style, RaidRuleStyle.DamageGround ground, Vector2 offset)
+        {
+            if (!Steel || style == null || style.Damage == null) { ShowText(value, style != null ? style.DamageText : edgeArmor, style != null ? style.ChipStroke : edgeArmor, 16); return; }
+            mode = Mode.RuleDamage; rule = style; damageGround = ground; IsHealth = false; iconMode = false;
+            caption.text = value;
+            SetScreenOffset(new Vector2(offset.x, -offset.y + style.Damage.Lift));
+            gameObject.SetActive(true); dirty = true; Refresh(position);
+        }
+
+        /// <summary>Kural hasarının kutusunun zemini (parıltının üssü ve dokusu; tahta karenin zeminine göre verir).</summary>
+        public RaidRuleStyle.DamageGround Ground => damageGround;
+        /// <summary>Kural hasarının kutusu açık zeminde mi.</summary>
+        public bool LightGround => damageGround == RaidRuleStyle.DamageGround.Light;
+        /// <summary>Ek5-G6 (testler): kural etiketi ya da kural hasarı kutusu çiziliyor; kutunun yazısı.</summary>
+        public bool ShowsRule => mode == Mode.Rule;
+        public bool ShowsRuleDamage => mode == Mode.RuleDamage;
+        public string CaptionText => caption != null ? caption.text : null;
 
         /// <summary>Yalnız simge (niyet rozeti): kâğıtsız, verilen boyda (px).</summary>
         public void ShowIcon(Sprite icon, float size, Color tint)
         {
-            IsHealth = false; flag = false; ink = tint; edge = new Color(0, 0, 0, 0); paperColor = new Color(0, 0, 0, 0);
+            mode = Mode.Icon;
+            IsHealth = false; ink = tint; edge = new Color(0, 0, 0, 0); paperColor = new Color(0, 0, 0, 0);
             caption.gameObject.SetActive(false); armor.gameObject.SetActive(false);
             foreach (var pip in pips) pip.gameObject.SetActive(false);
+            if (Steel) { shade.gameObject.SetActive(false); edgeLine.gameObject.SetActive(false); strikeLine.gameObject.SetActive(false); loadIcon.gameObject.SetActive(false); paper.gameObject.SetActive(false); }
             if (targetSprite == null) targetSprite = target.sprite;
             target.gameObject.SetActive(true); target.sprite = icon; target.preserveAspect = true;
+            target.rectTransform.anchorMin = target.rectTransform.anchorMax = new Vector2(0, .5f); target.rectTransform.pivot = new Vector2(0, .5f);
             target.rectTransform.sizeDelta = Vector2.one * size; target.rectTransform.anchoredPosition = Vector2.zero;
             root.sizeDelta = Vector2.one * size;
             iconMode = true;
             gameObject.SetActive(true); dirty = true; Refresh(position);
         }
 
+        /// <summary>Uzmanın ve köpeğin etiketi (tasarımın tag'i): harf, yeşil can kareleri (kaybedilen ilki %35 kırmızı dolgulu), zırh kalkanı, yük
+        /// çantası. <paramref name="note"/>: harfin yerine yazı (aygıtın kalan turu).</summary>
+        public void ShowPawn(string letter, int hp, int max, bool armor = false, bool load = false, string note = null)
+        {
+            lettered = string.IsNullOrEmpty(note); wounded = true;
+            WriteHealth(hp, max, edgeArmor, false, armor, null, null, lettered ? letter : note, false, load);
+        }
+
+        /// <summary>Makinenin etiketi (tasarımın tag'i): türünün kırmızı simgesi ve kırmızı can kareleri; sırası gelince kenarı kırmızı
+        /// (<see cref="SetActiveTurn"/>). Zırh ve <paramref name="note"/> (CIVATALI, tutsağın kalan turu) tasarımda yok.</summary>
+        public void ShowMachine(Sprite icon, int hp, int max, bool armor = false, string note = null)
+        {
+            lettered = wounded = false;
+            WriteHealth(hp, max, edgeArmor, false, armor, icon, null, note, true, false);
+        }
+
+        /// <summary>Nesnenin can etiketi (dolap, engel) ve kâğıt görünüşte her birimin etiketi.</summary>
         /// <param name="glyph">Makine türünün işareti (önce gelir); uzmanda null.</param>
         /// <param name="lossInk">Kaybedilen pipin kenarı (kırmızı); verilmezse <paramref name="color"/>.</param>
-        public void ShowHealth(int hp, int max, Color color, bool isTarget, bool isArmored, Sprite glyph = null, Color? lossInk = null, string personName = null)
+        /// <param name="machine">Çelikte dolu pipler kırmızı (makine ve nesne; tasarımın pip: C.ai), değilse yeşil (#3DD68C).</param>
+        /// <param name="load">Çelikte yük çantası (yükü taşıyan uzman; tasarımın load'u).</param>
+        public void ShowHealth(int hp, int max, Color color, bool isTarget, bool isArmored, Sprite glyph = null, Color? lossInk = null, string personName = null,
+            bool machine = false, bool load = false)
+        {
+            lettered = wounded = false;
+            WriteHealth(hp, max, color, isTarget, isArmored, glyph, lossInk, personName, machine, load);
+        }
+
+        void WriteHealth(int hp, int max, Color color, bool isTarget, bool isArmored, Sprite glyph, Color? lossInk, string personName, bool machine, bool load)
         {
             // Kenar her etikette nötr (#463F34); renk piplerde ve işarette
+            mode = Mode.Health;
             iconMode = false;
-            IsHealth = true; flag = false; Health = Mathf.Clamp(hp, 0, max); Maximum = max; ink = color; edge = edgeArmor; loss = lossInk ?? color;
+            IsHealth = true; Health = Mathf.Clamp(hp, 0, max); Maximum = max; ink = color; edge = edgeArmor; loss = lossInk ?? color;
             if (targetSprite == null) targetSprite = target.sprite;
             healthName = personName;
             caption.gameObject.SetActive(!string.IsNullOrEmpty(healthName));
             target.gameObject.SetActive(isTarget || glyph != null); armor.gameObject.SetActive(isArmored);
             target.sprite = glyph != null ? glyph : targetSprite;
             target.preserveAspect = true;
+            if (Steel)
+            {
+                pipFill = machine ? steel.ai : steel.ok; pipEmpty = steel.ai; healthLoad = load;
+                gameObject.SetActive(true); dirty = true; Refresh(position);
+                return;
+            }
             target.rectTransform.sizeDelta = Vector2.one * glyphSize;
             armor.rectTransform.sizeDelta = new Vector2(pipSize, pipSize * 1.14f);
             ArrangeHealth();
             gameObject.SetActive(true); dirty = true; Refresh(position);
+        }
+
+        /// <summary>Yazılı canı ve plakayı yerinde değiştirir (Ek5-D4: darbe oynadığı an); harf, simge, kenar ve görünürlük olduğu gibi kalır.
+        /// Canı olmayan etikette bir şey yapmaz.</summary>
+        public void SetHealth(int hp, bool armored)
+        {
+            if (IsHealth)
+            {
+                Health = Mathf.Clamp(hp, 0, Maximum); armor.gameObject.SetActive(armored);
+                if (!Steel) ArrangeHealth();
+            }
+            else if (Steel && mode == Mode.Place && placeMax > 0) placePips = Mathf.Clamp(hp, 0, placeMax);
+            else return;
+            dirty = true;
+            if (gameObject.activeInHierarchy) Refresh(position);
         }
 
         void ArrangeHealth()
@@ -156,15 +388,261 @@ namespace Corrigible.Game.Raid
             root.sizeDelta = new Vector2(x - gap + padding, healthHeight);
         }
 
-        /// <summary>Damga gibi iner: verilen sürede 1,6 kattan bire (UYANDI, Revizyon 2 · S6).</summary>
-        public void Stamp(float seconds) { stampAt = Time.unscaledTime; stampSeconds = Mathf.Max(0.01f, seconds); root.localScale = Vector3.one * 1.6f; }
+        // ---------- Çelik yerleşim (Ek 5 · Ek5-D2a, D2b; ölçüler steel'de) ----------
 
-        void Update()
+        /// <summary>Çocuğu kutunun sol ortasına göre yerleştirir (merkez x, y; boy).</summary>
+        static void At(Graphic g, float cx, float cy, float w, float h)
         {
-            if (stampAt < 0) return;
-            float t = Mathf.Clamp01((Time.unscaledTime - stampAt) / stampSeconds);
-            root.localScale = Vector3.one * Mathf.Lerp(1.6f, 1, t * t);
-            if (t >= 1) stampAt = -1;
+            var r = g.rectTransform;
+            r.anchorMin = r.anchorMax = new Vector2(0, .5f); r.pivot = new Vector2(.5f, .5f);
+            r.anchoredPosition = new Vector2(cx, cy); r.sizeDelta = new Vector2(w, h);
+        }
+
+        static void Stretch(Graphic g, float margin, float dy)
+        {
+            var r = g.rectTransform;
+            r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.pivot = new Vector2(.5f, .5f);
+            r.sizeDelta = Vector2.one * (2 * margin); r.anchoredPosition = new Vector2(0, dy);
+        }
+
+        void Caption(float pixels, float spacing, TextAlignmentOptions align, float x, float baseline, float width, Color color)
+        {
+            caption.gameObject.SetActive(true);
+            caption.font = steel.font;
+            caption.fontSize = Mathf.Max(pixels, minimumFontPixels / Mathf.Max(.01f, canvas.scaleFactor));
+            caption.characterSpacing = spacing;
+            caption.alignment = align;
+            var r = caption.rectTransform;
+            r.anchorMin = r.anchorMax = new Vector2(0, .5f);
+            r.pivot = new Vector2(align == TextAlignmentOptions.BaselineLeft ? 0 : .5f, .5f);
+            // Taban çizgisi dikdörtgenin ortasında (TMP Baseline); kutu yüksekliğinde
+            r.anchoredPosition = new Vector2(x, -baseline); r.sizeDelta = new Vector2(width, steel.height);
+            captionDrop = baseline;
+            caption.color = color;
+            // Çelikte koyu yazı yalnız sarı rehber sekmesinde
+            var material = mode == Mode.Guide || steel.lightText == null ? steel.font.material : steel.lightText;
+            if (caption.fontSharedMaterial != material) caption.fontSharedMaterial = material;
+        }
+
+        /// <summary>
+        /// Yazının tabanını tam piksele oturtur (en çok yarım piksel), tasarımın tuvali gibi: kutu çapasıyla ara pikselde durabilir, ama ara pikseldeki
+        /// harfin yatay kolları bir satır fazla boyanır ve yazı tasarımdan kalın çıkar. Yarım piksel aşağı yuvarlanır (tuvalin kuralı).
+        /// </summary>
+        void SnapBaseline(RectTransform layer)
+        {
+            float y = (layer.InverseTransformPoint(root.TransformPoint(root.rect.center)).y - captionDrop - layer.rect.yMin) * canvas.scaleFactor;
+            var r = caption.rectTransform;
+            r.anchoredPosition = new Vector2(r.anchoredPosition.x, (Mathf.Ceil(y - .5f) - y) / canvas.scaleFactor - captionDrop);
+        }
+
+        float TextWidth(string value, float pixels, float spacing)
+        {
+            caption.font = steel.font; caption.fontSize = pixels; caption.characterSpacing = spacing;
+            return caption.GetPreferredValues(value).x;
+        }
+
+        /// <summary>Kutu: zemin, kenar (dokusu kutudan <see cref="RaidLabelStyle.edgeMargin"/> taşar) ve arkasında gölge ya da parıltı.</summary>
+        void Box(float width, float height, Sprite fillSprite, Color fill, Sprite line, Color lineColor, Sprite shadeSprite, Color shadeColor, float margin, float dy)
+        {
+            root.sizeDelta = new Vector2(width, height);
+            paper.gameObject.SetActive(true); paper.sprite = fillSprite; paper.type = fillSprite != null ? Image.Type.Sliced : Image.Type.Simple; paper.color = fill;
+            Stretch(paper, 0, 0);
+            if (border != null) border.enabled = false;
+            edgeLine.gameObject.SetActive(line != null); if (line != null) { edgeLine.sprite = line; edgeLine.type = Image.Type.Sliced; edgeLine.color = lineColor; Stretch(edgeLine, steel.edgeMargin, 0); }
+            shade.gameObject.SetActive(shadeSprite != null); if (shadeSprite != null) { shade.sprite = shadeSprite; shade.type = Image.Type.Sliced; shade.color = shadeColor; Stretch(shade, margin, dy); }
+        }
+
+        /// <summary>Simgenin tuval boyu: dokusu kendi çözünürlüğünde (PPU 100 = 1 kat).</summary>
+        static float Natural(Sprite s) => s.rect.width * 100 / s.pixelsPerUnit;
+
+        void Pips(float x0, float size, float step, int filled, int count, Color full, Color empty, bool wound = false)
+        {
+            var s = steel;
+            for (int i = 0; i < pips.Length; i++)
+            {
+                var pip = pips[i]; pip.gameObject.SetActive(i < count);
+                if (i >= count) continue;
+                bool on = i < filled;
+                pip.sprite = on ? null : wound && i == filled && s.wound != null ? s.wound : s.frame; pip.type = on ? Image.Type.Simple : Image.Type.Sliced; pip.color = on ? full : empty;
+                pip.preserveAspect = false;
+                At(pip, x0 + i * step + size / 2, 0, size, size);
+            }
+        }
+
+        void LayoutSteel()
+        {
+            var s = steel;
+            strikeLine.gameObject.SetActive(false); loadIcon.gameObject.SetActive(false);
+            if (mode != Mode.Health) { target.gameObject.SetActive(false); armor.gameObject.SetActive(false); }
+            if (mode != Mode.Health && mode != Mode.Place) foreach (var pip in pips) pip.gameObject.SetActive(false);
+            caption.fontStyle = FontStyles.Normal;
+            switch (mode)
+            {
+                case Mode.Health:
+                {
+                    float x = s.padLeft, lw = 0;
+                    bool named = !string.IsNullOrEmpty(healthName);
+                    if (named && lettered)
+                    {
+                        caption.text = healthName;
+                        Caption(s.leadPixels, 0, TextAlignmentOptions.Baseline, x + s.leadCenter, s.leadBaseline, s.leadWidth, s.ink);
+                        lw = s.leadWidth;
+                    }
+                    else if (named)
+                    {
+                        float nw = TextWidth(healthName, s.leadPixels, 0);
+                        caption.text = healthName;
+                        Caption(s.leadPixels, 0, TextAlignmentOptions.BaselineLeft, x, s.leadBaseline, nw + 2, s.ink);
+                        lw = Mathf.Ceil(nw) + s.nameGap;
+                    }
+                    else caption.gameObject.SetActive(false);
+                    if (target.gameObject.activeSelf)
+                    {
+                        target.preserveAspect = true; target.type = Image.Type.Simple; target.color = s.ai;
+                        // Hedef işareti (isTarget) kendi 18 px'inde; çelik tahtada hedef dolap bina etiketiyle yazılır (Ek5-D5)
+                        float size = target.sprite == targetSprite ? glyphSize : s.iconPixels;
+                        At(target, x + lw + s.iconCenter, 0, size, size);
+                        lw += s.leadWidth;
+                    }
+                    float px = x + lw;
+                    Pips(px, s.pip, s.pip + s.pipGap, Health, Maximum, pipFill, pipEmpty, wounded);
+                    float after = px + Maximum * (s.pip + s.pipGap) + s.pipAfter;
+                    if (armor.gameObject.activeSelf)
+                    {
+                        armor.sprite = s.shield != null ? s.shield : armor.sprite; armor.preserveAspect = false; armor.type = Image.Type.Simple; armor.color = s.ink2;
+                        At(armor, after + s.armor.x / 2, -s.armorDrop, s.armor.x, s.armor.y);
+                        after += s.armorWidth;
+                    }
+                    if (healthLoad && s.brief != null)
+                    {
+                        loadIcon.gameObject.SetActive(true); loadIcon.sprite = s.brief; loadIcon.preserveAspect = true; loadIcon.color = s.obj;
+                        At(loadIcon, after + s.loadCenter, 0, s.loadPixels, s.loadPixels);
+                    }
+                    float w = s.inset + lw + Maximum * (s.pip + s.pipGap) + (armor.gameObject.activeSelf ? s.armorWidth : 0) + (healthLoad && s.brief != null ? s.loadWidth : 0) + s.tail;
+                    bool sel = selectedEdge && s.edgeSelected != null;
+                    Box(w, s.height, s.fill, s.fillColor, sel ? s.edgeSelected : s.edge, sel ? s.selectedColor : activeEdge ? s.ai : s.edgeColor, s.shadow, ShadowInk(1), s.shadowMargin, -s.shadowOffsetY);
+                    break;
+                }
+                case Mode.Place:
+                {
+                    bool icon = kind == Kind.Warn || kind == Kind.Crate || kind == Kind.Relay || kind == Kind.Civ;
+                    float spacing = RaidLabelStyle.Em(s.letterSpacing, s.placePixels);
+                    float tw = TextWidth(caption.text, s.placePixels, spacing);
+                    float pw = placeMax > 0 ? placeMax * s.placePipStep + s.placePipLead : 0;
+                    float w = tw + 2 * s.placePad + (icon ? s.placeIcon : 0) + pw;
+                    float tx = s.placePad + (icon ? s.placeIcon : 0);
+                    Caption(s.placePixels, spacing, TextAlignmentOptions.BaselineLeft, tx, s.placeBaseline, tw + 2, ink);
+                    if (icon)
+                    {
+                        var sprite = kind switch { Kind.Warn => s.warn, Kind.Crate => s.crate, Kind.Civ => s.civil, _ => s.relay };
+                        target.gameObject.SetActive(sprite != null);
+                        if (sprite != null)
+                        {
+                            target.sprite = sprite; target.preserveAspect = true; target.type = Image.Type.Simple;
+                            target.color = kind switch { Kind.Warn => Color.white, Kind.Crate => s.ink2, Kind.Civ => s.civ, _ => s.ok };
+                            At(target, s.placeIconCenter, 0, Natural(sprite), Natural(sprite));
+                        }
+                    }
+                    else target.gameObject.SetActive(false);
+                    armor.gameObject.SetActive(false);
+                    Pips(tx + tw + s.placePipLead, s.placePip, s.placePipStep, placePips, placeMax, kind == Kind.Relay ? s.ok : s.ai, s.mute);
+                    Box(w, s.height, s.fill, s.fillColor, s.edge, edgeInk, s.shadow, ShadowInk(1), s.shadowMargin, -s.shadowOffsetY);
+                    break;
+                }
+                case Mode.Order:
+                {
+                    bool active = order == Order.Active, done = order == Order.Done;
+                    float b = s.orderBox, boxAlpha = done ? s.doneBoxAlpha : 1;
+                    // Tasarımın gölgesi ofsetsiz; sırası gelen kutuda gölge yerine kırmızı parıltı, çerçeve yok. Oynamış kutunun çerçevesi ve
+                    // rakamı zemine yakın tonda: doğrusal karışımda da tasarımın alfası
+                    Color glow = RaidLabelStyle.Linear(s.orderGlowColor, s.glowLinearK);
+                    Box(b, b, null, active ? s.ai : RaidLabelStyle.Linear(Alpha(s.fillColor, boxAlpha), s.doneLinearK),
+                        active ? null : s.orderFrame, Alpha(done ? s.mute : s.ai, boxAlpha),
+                        active ? s.orderGlow : s.orderShadow, active ? glow : ShadowInk(boxAlpha), active ? s.orderGlowMargin : s.orderShadowMargin, 0);
+                    Caption(s.orderPixels, 0, TextAlignmentOptions.Baseline, b / 2, s.orderBaseline, b + 10,
+                        active ? s.activeInk : done ? Alpha(s.mute, s.doneTextAlpha) : s.ai);
+                    if (done)
+                    {
+                        // Tasarımın çizgisinin uçları yuvarlak: iki yanda yarım kalınlık taşar (2 px'te köşesi düz çizilir)
+                        strikeLine.gameObject.SetActive(true); strikeLine.sprite = null; strikeLine.type = Image.Type.Simple; strikeLine.color = s.mute;
+                        At(strikeLine, b / 2 + (s.strike.x + s.strike.y) / 2, -s.strikeY, s.strike.y - s.strike.x + s.strikeWidth, s.strikeWidth);
+                    }
+                    break;
+                }
+                case Mode.Damage:
+                {
+                    var size = s.damageBox;
+                    Box(size.x, size.y, null, s.fillColor, s.damageEdge, s.ai, s.damageGlow, RaidLabelStyle.Linear(s.damageGlowColor, s.damageGlowLinearK), s.damageGlowMargin, 0);
+                    if (s.damageEdge == null) { edgeLine.gameObject.SetActive(true); edgeLine.sprite = s.frame; edgeLine.type = Image.Type.Sliced; edgeLine.color = s.ai; Stretch(edgeLine, 0, 0); }
+                    Caption(s.damagePixels, 0, TextAlignmentOptions.Baseline, size.x / 2, s.damageBaseline, size.x + 20, s.ai);
+                    break;
+                }
+                case Mode.Rule:
+                {
+                    // Bina etiketinin ölçüleri (labels.ek5.place); tasarımın k.meas'ı son harfin aralığını da sayar (rehber sekmesi gibi)
+                    float spacing = RaidLabelStyle.Em(s.letterSpacing, s.placePixels);
+                    float tw = TextWidth(caption.text, s.placePixels, spacing);
+                    float w = tw + s.letterSpacing + 2 * s.placePad + s.placeIcon;
+                    Caption(s.placePixels, spacing, TextAlignmentOptions.BaselineLeft, s.placePad + s.placeIcon, s.placeBaseline, tw + 2, rule.ChipText);
+                    // ▲ dokusu Tools/ek5/etiket_doku.py'den (rules.label.iconPx / iconHalfPx; labels.ek5.unity.sprites.rule)
+                    var icon = s.rule;
+                    target.gameObject.SetActive(icon != null);
+                    if (icon != null)
+                    {
+                        target.sprite = icon; target.preserveAspect = true; target.type = Image.Type.Simple; target.color = rule.Ui;
+                        At(target, s.placeIconCenter, 0, Natural(icon), Natural(icon));
+                    }
+                    armor.gameObject.SetActive(false);
+                    foreach (var pip in pips) pip.gameObject.SetActive(false);
+                    // Kenar 2,2 px: en yakın doku seçili kenarın 2,4'ü (yoksa 1,5)
+                    var line = s.edgeSelected != null ? s.edgeSelected : s.edge;
+                    Box(w, s.height, s.fill, rule.ChipBg, line, rule.ChipStroke, s.shadow,
+                        RaidLabelStyle.Linear(new Color(0, 0, 0, rule.Label.ShadowAlpha), s.shadowLinearK), s.shadowMargin, -s.shadowOffsetY);
+                    break;
+                }
+                case Mode.RuleDamage:
+                {
+                    var d = rule.Damage;
+                    float w = TextWidth(caption.text, d.FontPixels, 0) + d.Pad;
+                    Color glow = RaidLabelStyle.Linear(rule.Glow, d.GlowLinearK(damageGround));
+                    // Parıltı tasarımın bulanıklığıyla (rules.damage.glowBlurPx 12; yatay dilimli doku, zeminin üssüyle pişmiş); doku yoksa makinenin
+                    // kutusununki (bulanıklık 14)
+                    var glowSprite = damageGround == RaidRuleStyle.DamageGround.Light ? s.ruleGlowLight : damageGround == RaidRuleStyle.DamageGround.Mid ? s.ruleGlowMid : s.ruleGlowDark;
+                    if (glowSprite == null) glowSprite = s.damageGlow;
+                    Box(w, d.Height, null, rule.ChipBg, s.damageEdge, rule.ChipStroke, glowSprite, glow, s.damageGlowMargin, 0);
+                    if (s.damageEdge == null) { edgeLine.gameObject.SetActive(true); edgeLine.sprite = s.frame; edgeLine.type = Image.Type.Sliced; edgeLine.color = rule.ChipStroke; Stretch(edgeLine, 0, 0); }
+                    Caption(d.FontPixels, 0, TextAlignmentOptions.Baseline, w / 2, d.Baseline, w + 20, rule.DamageText);
+                    break;
+                }
+                case Mode.Guide:
+                {
+                    float spacing = RaidLabelStyle.Em(s.guideSpacing, s.guidePixels);
+                    float tw = TextWidth(caption.text, s.guidePixels, spacing);
+                    Caption(s.guidePixels, spacing, TextAlignmentOptions.BaselineLeft, s.guidePad, s.guideBaseline, tw + 2, s.guideInk);
+                    // Tasarımın ölçüsü (k.meas) son harfin aralığını da sayar, TMP saymaz: kutu o kadar geniş (Ek5-D6)
+                    Box(tw + s.guideSpacing + 2 * s.guidePad, s.guideHeight, null, s.guideColor, null, s.edgeColor, s.orderShadow, ShadowInk(1), s.orderShadowMargin, 0);
+                    break;
+                }
+            }
+        }
+
+        static Color Alpha(Color c, float a) => new Color(c.r, c.g, c.b, c.a * a);
+
+        /// <summary>Kutunun gölgesi, doğrusal karışımın alfasıyla.</summary>
+        Color ShadowInk(float alpha) => RaidLabelStyle.Linear(Alpha(steel.shadowColor, alpha), steel.shadowLinearK);
+
+        /// <summary>
+        /// Kâğıt mürekkebinin çelikteki karşılığı (düz yazı çağıranları için): kırmızı mürekkep tasarımın kırmızısı (#EF4B3C), koyu
+        /// mürekkep (grafit) açık gri yazı (#AEB8BC) ya da nötr kenar (#5B6469); açık ve doygun renkler (olay çipleri) aynen.
+        /// </summary>
+        public Color SteelInk(Color c, bool line)
+        {
+            if (!Steel) return c;
+            bool red = c.r > 0.35f && c.r > c.g * 1.6f && c.r > c.b * 1.6f;
+            if (red) return new Color(steel.ai.r, steel.ai.g, steel.ai.b, c.a);
+            float lum = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+            if (lum < 0.35f) { var o = line ? steel.edgeColor : steel.ink2; return new Color(o.r, o.g, o.b, c.a); }
+            return c;
         }
 
         public void Refresh(Vector3 worldPosition)
@@ -174,18 +652,32 @@ namespace Corrigible.Game.Raid
             var pixels = new Vector2(view.pixelWidth, view.pixelHeight);
             var matrix = view.projectionMatrix * view.worldToCameraMatrix;
             if (!dirty && lastPosition == position && lastCamera == matrix && lastScale == canvas.scaleFactor && lastPixels == pixels) return;
+            bool relayout = dirty || lastScale != canvas.scaleFactor;
             lastPosition = position; lastCamera = matrix; lastScale = canvas.scaleFactor; lastPixels = pixels; dirty = false;
-            if (!IsHealth && !iconMode)
+            bool steelOn = Steel && !iconMode;
+            if (steelOn)
+            {
+                if (relayout) LayoutSteel();
+            }
+            else if (!IsHealth && !iconMode)
             {
                 caption.fontSize = Mathf.Max(requestedFontPixels, minimumFontPixels / Mathf.Max(.01f, canvas.scaleFactor));
-                root.sizeDelta = flag ? flagSize : caption.GetPreferredValues(caption.text) + new Vector2(10, 6);
+                root.sizeDelta = caption.GetPreferredValues(caption.text) + new Vector2(10, 6);
                 caption.rectTransform.sizeDelta=root.sizeDelta-new Vector2(8,4);
             }
             else if (IsHealth && !string.IsNullOrEmpty(healthName)) ArrangeHealth();
             Vector3 screen = view.WorldToScreenPoint(position);
             var layer = (RectTransform)canvas.transform;
             Camera uiCamera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(layer, screen, uiCamera, out var point)) root.anchoredPosition = point;
+            if (Steel) root.pivot = screenPivot;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(layer, screen, uiCamera, out var point)) root.anchoredPosition = point + (Steel ? screenOffset : Vector2.zero);
+            if (steelOn)
+            {
+                if (caption.gameObject.activeSelf) SnapBaseline(layer);
+                // Saydamlık kök grubunda: çelik renkleri yerleşimde verildi
+                if (fade != null) fade.alpha = opacity;
+                return;
+            }
             Color Fade(Color c) => new Color(c.r, c.g, c.b, c.a * opacity);
             paper.color = Fade(paperColor); border.effectColor = Fade(edge); caption.color = Fade(ink);
             target.color = Fade(ink);

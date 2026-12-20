@@ -32,12 +32,10 @@ namespace Corrigible.Desk.EditorTools
             Save("tx_coffeeRing", CoffeeRing(), false);
             Save("tx_drip", Drip(), false);
             Save("tx_hazard", Hazard(), true);
-            Save("tx_dialScale", DialScale(), false);
-            Save("tx_meterFace", MeterFace(), false);
             CopyTexture(SiginakSprites + "/map_stamp_free.png", "tx_stampRing");
             foreach (var key in KeyIcons) Save("tx_keyIcon_" + key, KeyIconTile(key), false);
             AssetDatabase.Refresh();
-            foreach (var name in new[] { "tx_counterDigits", "tx_counterDigitsInv", "tx_chalkTally", "tx_poster", "tx_coffeeRing", "tx_drip", "tx_hazard", "tx_stampRing", "tx_dialScale", "tx_meterFace" })
+            foreach (var name in new[] { "tx_counterDigits", "tx_counterDigitsInv", "tx_chalkTally", "tx_poster", "tx_coffeeRing", "tx_drip", "tx_hazard", "tx_stampRing" })
                 Import(name, name == "tx_hazard");
             foreach (var key in KeyIcons) Import("tx_keyIcon_" + key, false);
             return "Revizyon 3 dokuları üretildi → " + Dir;
@@ -222,29 +220,6 @@ namespace Corrigible.Desk.EditorTools
             return "R11 tarama asetatları üretildi";
         }
 
-        /// <summary>R11 kâğıdının kelimesiz kesik kenarı ve 24 px ızgarası; metinler TMP kalır.</summary>
-        public static string BakeRaidPaper()
-        {
-            Directory.CreateDirectory(Dir);
-            var paper=Hex("#D7D5C9");var ink=Hex("#2C4C8E");
-            var edge=new Canvas(96,96,Color.clear);
-            for(int y=0;y<96;y++)for(int x=0;x<96;x++)
-            {
-                int left=2+(y/11%3),right=94-(y/17%3),bottom=2+(x/13%3),top=94-(x/19%3);
-                if(x>=left&&x<right&&y>=bottom&&y<top)edge.Blend(x,y,paper,1);
-            }
-            var grid=new Canvas(24,24,Color.clear);grid.Line(new Vector2(0,0),new Vector2(24,0),1,ink);grid.Line(new Vector2(0,0),new Vector2(0,24),1,ink);
-            Save("tx_rev3_raid_paper",edge,false);Save("tx_rev3_raid_grid",grid,true);
-            foreach(string n in new[]{"tx_rev3_raid_paper","tx_rev3_raid_grid"})
-            {
-                string path=Dir+"/"+n+".png";AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate);var ti=(TextureImporter)AssetImporter.GetAtPath(path);
-                ti.textureType=TextureImporterType.Sprite;ti.spriteImportMode=SpriteImportMode.Single;ti.spritePixelsPerUnit=100;
-                ti.spriteBorder=n.EndsWith("paper")?Vector4.one*12:Vector4.zero;ti.alphaIsTransparency=true;ti.mipmapEnabled=false;
-                ti.textureCompression=TextureImporterCompression.Uncompressed;ti.wrapMode=n.EndsWith("grid")?TextureWrapMode.Repeat:TextureWrapMode.Clamp;ti.SaveAndReimport();
-            }
-            return "R11 kâğıt kenarı ve ızgarası hazır";
-        }
-
         public static string BakeStage8()
         {
             var theme=SiginakTheme.Active;
@@ -394,41 +369,6 @@ namespace Corrigible.Desk.EditorTools
             return canvas;
         }
 
-        /// <summary>
-        /// dress_room_shelf.js › dialScale(): telsiz kanal penceresi 1000 × 300, turuncu degrade, 51 çentik (beşte bir uzun).
-        /// Kanal rakamları (01–11) sahnede TMP; malzeme sahneye özel (UV metre cinsinden, döşeme UV sınırından).
-        /// </summary>
-        static Canvas DialScale()
-        {
-            var canvas = new Canvas(1000, 300, Color.white);
-            Color top = Hex("#F0BD62"), bottom = Hex("#C4802F");
-            for (int y = 0; y < canvas.H; y++)
-            {
-                var c = Color.Lerp(top, bottom, y / (canvas.H - 1f));
-                for (int x = 0; x < canvas.W; x++) canvas.Px[y * canvas.W + x] = c;
-            }
-            var ink = Hex("#3A240C");
-            for (int i = 0; i <= 50; i++) canvas.Rect(50 + i * 18 - 2, 190, 4, i % 5 == 0 ? 80 : 40, ink);
-            return canvas;
-        }
-
-        /// <summary>dress_room_shelf.js › meterFace(): SİNYAL göstergesi 400 × 350, krem zemin, yay ve 11 çentik (kelime TMP).</summary>
-        static Canvas MeterFace()
-        {
-            var canvas = new Canvas(400, 350, Hex("#EFE4BC"));
-            var ink = Hex("#2A1E10");
-            var center = new Vector2(200, 300);
-            const float R = 230;
-            canvas.Arc(center, R, Mathf.PI * 1.23f, Mathf.PI * 1.77f, 6, ink);
-            for (int i = 0; i <= 10; i++)
-            {
-                float a = Mathf.PI * (1.23f + 0.054f * i), r2 = i % 5 != 0 ? R - 26 : R - 42;
-                var dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-                canvas.Line(center + dir * R, center + dir * r2, i % 5 != 0 ? 4 : 7, ink);
-            }
-            return canvas;
-        }
-
         /// <summary>dress_room_desk.js › posterMat(): 440 × 600, iki kat (880 × 1200); krem bordür, kırmızı zemin, fişi çekilmiş kablo, ayırıcı.</summary>
         static Canvas Poster()
         {
@@ -492,8 +432,8 @@ namespace Corrigible.Desk.EditorTools
         public const string SlipSpriteDir = Rev3ModelImporter.ArtDir + "/Sprites/slip";
         /// <summary>Sprite çözünürlüğü: tasarımın 1× pikselinin 5 katı (24 px/mm).</summary>
         public const float SlipSpritePxPerMm = 24f;
-        /// <summary>Takım diski dolgusu ve halkası, nokta çizgisi hücresi, uyarı üçgeni, eylem oku.</summary>
-        public static readonly string[] SlipSprites = { "slip_disc_fill", "slip_disc_ring", "slip_leader", "slip_warning", "slip_arrow" };
+        /// <summary>Eylem oku (takım diski, nokta çizgisi ve uyarı üçgeni fişin bugünkü yüzünde yok; Ek5-Za).</summary>
+        public static readonly string[] SlipSprites = { "slip_arrow" };
 
         [MenuItem("Corrigible/Revizyon 3/Devir fişi dokusunu üret")]
         static void BakeHandoverSlipMenu() => Debug.Log("[Rev3] " + BakeHandoverSlip());
@@ -505,7 +445,7 @@ namespace Corrigible.Desk.EditorTools
         /// kenar #C9B98A (gövde y 6'dan), üstte testere dişi (adım 8 px, derinlik 5 px; alfa yalnız burada), delik sırası y 8–14
         /// (r 1,4 px, 1,8'de söner; adım 9 × 6; rgba(120,104,70,0,35)). İçe aktarma: NPOT küçültme yok, mip açık, sRGB.</item>
         /// <item><see cref="SlipSprites"/> (<see cref="SlipSpriteDir"/>): beyaz şekiller, <see cref="SlipSpritePxPerMm"/>
-        /// çözünürlükte; nokta çizgisi döşenir (Repeat).</item>
+        /// çözünürlükte.</item>
         /// </list>
         /// Aynı çıktıyı her seferinde üretir (rastgelelik yok).
         /// </summary>
@@ -514,14 +454,10 @@ namespace Corrigible.Desk.EditorTools
             Directory.CreateDirectory(Dir);
             Directory.CreateDirectory(SlipSpriteDir);
             Save(HandoverSlipTexture, HandoverSlipPaper(), false);
-            SaveAt(SlipSpriteDir + "/slip_disc_fill.png", SlipDisc(false));
-            SaveAt(SlipSpriteDir + "/slip_disc_ring.png", SlipDisc(true));
-            SaveAt(SlipSpriteDir + "/slip_leader.png", SlipLeader());
-            SaveAt(SlipSpriteDir + "/slip_warning.png", SlipWarningIcon());
             SaveAt(SlipSpriteDir + "/slip_arrow.png", SlipArrow());
             AssetDatabase.Refresh();
             Import(HandoverSlipTexture, false);
-            foreach (var name in SlipSprites) ImportSlipSprite(SlipSpriteDir + "/" + name + ".png", name == "slip_leader");
+            foreach (var name in SlipSprites) ImportSlipSprite(SlipSpriteDir + "/" + name + ".png");
             return "Devir fişi dokusu " + Dir + "/" + HandoverSlipTexture + ".png (832 × 720) ve " + SlipSprites.Length + " sprite → " + SlipSpriteDir;
         }
 
@@ -532,7 +468,7 @@ namespace Corrigible.Desk.EditorTools
             UnityEngine.Object.DestroyImmediate(tex);
         }
 
-        static void ImportSlipSprite(string path, bool repeat)
+        static void ImportSlipSprite(string path)
         {
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
             if (!(AssetImporter.GetAtPath(path) is TextureImporter ti)) return;
@@ -551,7 +487,7 @@ namespace Corrigible.Desk.EditorTools
             s.sRGBTexture = true;
             s.alphaSource = TextureImporterAlphaSource.FromInput;
             s.alphaIsTransparency = true;
-            s.wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            s.wrapMode = TextureWrapMode.Clamp;
             s.filterMode = FilterMode.Trilinear;
             s.npotScale = TextureImporterNPOTScale.None;
             ti.SetTextureSettings(s);
@@ -613,59 +549,6 @@ namespace Corrigible.Desk.EditorTools
         }
 
         static int SlipPx(float cssPx) => Mathf.RoundToInt(cssPx / 4.8f * SlipSpritePxPerMm);
-
-        /// <summary>Takım diski Ø 22 px: dolgu ya da 1,5 px halka (CSS border-box: halka dairenin içinde).</summary>
-        static Canvas SlipDisc(bool ring)
-        {
-            int n = SlipPx(22);
-            float r = n / 2f, inner = r - 1.5f / 22f * n;
-            var canvas = new Canvas(n, n, new Color(1, 1, 1, 0));
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float d = new Vector2(x + 0.5f - r, y + 0.5f - r).magnitude;
-                    float outer = Mathf.Clamp01(r - d + 0.5f);
-                    float a = ring ? Mathf.Min(outer, Mathf.Clamp01(d - inner + 0.5f)) : outer;
-                    canvas.Px[y * n + x] = new Color(1, 1, 1, a);
-                }
-            return canvas;
-        }
-
-        /// <summary>Nokta çizgisi hücresi 5 × 3 px: ortada r 1 px nokta, 1,4 px'te söner (yatay döşenir).</summary>
-        static Canvas SlipLeader()
-        {
-            int w = SlipPx(5), h = SlipPx(3);
-            float k = w / 5f;
-            var canvas = new Canvas(w, h, new Color(1, 1, 1, 0));
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    float d = new Vector2(x + 0.5f - w / 2f, y + 0.5f - h / 2f).magnitude / k;
-                    canvas.Px[y * w + x] = new Color(1, 1, 1, Mathf.Clamp01((1.4f - d) / 0.4f));
-                }
-            return canvas;
-        }
-
-        /// <summary>Uyarı üçgeni 16 px (viewBox 26): kontur 2,2, ünlem çubuğu 2,4, nokta r 1,5.</summary>
-        static Canvas SlipWarningIcon()
-        {
-            int n = SlipPx(16);
-            float s = n / 26f;
-            var canvas = new Canvas(n, n, new Color(1, 1, 1, 0));
-            var white = Color.white;
-            Vector2 P(float x, float y) => new Vector2(x * s, y * s);
-            canvas.Polyline(new[] { P(13, 3), P(24, 22), P(2, 22), P(13, 3) }, 2.2f * s, white);
-            canvas.Line(P(13, 10), P(13, 15.5f), 2.4f * s, white);
-            var c = P(13, 19);
-            float rr = 1.5f * s;
-            for (int y = Mathf.FloorToInt(c.y - rr - 1); y <= Mathf.CeilToInt(c.y + rr + 1); y++)
-                for (int x = Mathf.FloorToInt(c.x - rr - 1); x <= Mathf.CeilToInt(c.x + rr + 1); x++)
-                {
-                    float d = (new Vector2(x + 0.5f, y + 0.5f) - c).magnitude;
-                    canvas.Blend(x, y, white, Mathf.Clamp01(rr - d + 0.5f));
-                }
-            return canvas;
-        }
 
         /// <summary>Eylem oku 20 px (viewBox 20): "M10 2 V13 M5 9 L10 14 L15 9 M3 17 H17", kontur 2,2, yuvarlak uç.</summary>
         static Canvas SlipArrow()

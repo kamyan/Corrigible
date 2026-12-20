@@ -35,19 +35,19 @@ namespace Corrigible.Desk.Bridge
     /// </summary>
     public static class FacilityMoveView
     {
-        static string Cell(Baskin.BState B, int x, int y) => RaidBoard3D.CellName(B?.Room?.Index ?? 0, x, y);
+        // Ek 5 (Ek5-A7a): saldırı odasında kare öneksiz (FacilityRaidText.Cell)
+        static string Cell(Baskin.BState B, int x, int y) => FacilityRaidText.Cell(B?.Room?.Index ?? 0, x, y);
         static Baskin.Pt P(int x, int y) => new Baskin.Pt(x, y);
         static RaidCardRow Row(string icon, string text, bool good = false) => new RaidCardRow { Icon = icon, Text = text, Good = good };
 
         /// <summary>
         /// <paramref name="B"/>: hamleden önceki durum; <paramref name="u"/>: hamleyi veren; (x, y) hedef kare;
         /// <paramref name="preview"/>: aynı hamlenin Core önizlemesi (null ise boş önizleme). <paramref name="rules"/>: sandık ödülünün
-        /// değerleri (null: varsayılan denge). Aşama 9: ekipman ve birim eylemleri <see cref="FacilityGearView.Preview"/>'dan
-        /// (<paramref name="nextKnown"/>: koklanacak odanın planı biliniyor).
+        /// değerleri (null: varsayılan denge). Aşama 9: ekipman ve birim eylemleri <see cref="FacilityGearView.Preview"/>'dan.
         /// </summary>
-        public static MovePreview Preview(Baskin.BState B, Baskin.Unit u, string kind, int other, int x, int y, Baskin.PreviewResult preview, Balance rules = null, bool nextKnown = false)
+        public static MovePreview Preview(Baskin.BState B, Baskin.Unit u, string kind, int other, int x, int y, Baskin.PreviewResult preview, Balance rules = null)
         {
-            if (FacilityGearText.Handles(kind)) return FacilityGearView.Preview(B, u, kind, x, y, preview, nextKnown);
+            if (FacilityGearText.Handles(kind)) return FacilityGearView.Preview(B, u, kind, x, y, preview);
             var o = new MovePreview();
             if (B?.Room == null || B.Moves == null || u == null || preview == null) return o;
             var fx = preview.Fx ?? new List<Baskin.Fx>();
@@ -84,7 +84,7 @@ namespace Corrigible.Desk.Bridge
                     bool gate = Baskin.IsGateTile(B, x, y);
                     var drop = preview.Moves.Where(m => m.Unit == other).Select(m => (Baskin.Pt?)m.To).FirstOrDefault() ?? P(x, y);
                     o.Labels.Add(new MoveLabel { X = drop.X, Y = drop.Y, Text = gate ? Loc.T("KAPIYA") : Loc.T("BIRAKIR"), Color = "ink.green" });
-                    o.Rows.Add(gate ? Row("ic_boots_s", Loc.T("Kapıya girer; gövde ekiple geçer"), true) : Row("ic_boots_s", Loc.F("Bırakılır: {0}", Cell(B, drop.X, drop.Y))));
+                    o.Rows.Add(gate ? Row("ic_boots_s", Loc.T("Kapıdan çıkar; gövde de çıkarılır"), true) : Row("ic_boots_s", Loc.F("Bırakılır: {0}", Cell(B, drop.X, drop.Y))));
                     o.Rows.Add(Row("ic_x_s", Loc.T("Bu tur yetenek kullanılamaz")));
                     break;
                 }

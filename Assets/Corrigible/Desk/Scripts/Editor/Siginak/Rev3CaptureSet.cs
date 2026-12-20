@@ -75,7 +75,12 @@ namespace Corrigible.Desk.EditorTools
                 "K3t", "K4t", "S6t", "S6r", "ER2", "ER1k", "FR3", "K1i", "A1t", "O1t",
                 // Ek 4 · E4 adım 0b: K9 ve KLS kartlarının adımları, son şalterin bilgi kareleri
                 "K9t", "KLSt", "KLSa", "KLSp",
+                // Ek 4 · E5 adım B1: baskın kartlarının senaryo adımları (rehberli S01 ve S06 TutorialSteps'te; Ek5-A8b: rehber notu R07'den R06'ya)
+                "S02", "S03", "S04", "S05", "S07", "S08", "S09", "S10",
             };
+            /// <summary>Taze kartlı rehberle koşan adımlar (<c>Fresh</c>): K1r, Z1r (E2 6c) ve rehber notlu baskın kartları S01 (R01) ve S06 (R06;
+            /// Ek5-A8b: Ek 5'te YÜK ilk kez notu R06'da, R07'de rehber yok; Ek 4 · E5 B1'de S07 idi).</summary>
+            public static readonly HashSet<string> TutorialSteps = new HashSet<string> { "K1r", "Z1r", "S01", "S06" };
             /// <summary>Ek 4 · E4 adım 0b (plan §0.1): ses ve dil tercihleri adım süresince E1 değerlerine sabitlenen adımlar (<see cref="AudioPrefsScope"/>).</summary>
             public static readonly HashSet<string> AudioPinned = new HashSet<string> { "K9t" };
             public readonly string Session, Id;
@@ -90,7 +95,7 @@ namespace Corrigible.Desk.EditorTools
             {
                 Session = session; Id = id; Body = body; OnlyLang = onlyLang; Timeout = timeout;
                 // Ek 4 · E2 adım 0b (K52): k1 karesi oyuncunun PlayerPrefs'ine bağlı kalmasın; rehber yalnız K1r'de (ve 6c'nin Z1r'sinde) açılır
-                Prefs = id == "K1r" || id == "Z1r" ? TutorialPrefsScope.Mode.Fresh
+                Prefs = TutorialSteps.Contains(id) ? TutorialPrefsScope.Mode.Fresh
                     : session == "k1" || Ek4Steps.Contains(id) ? TutorialPrefsScope.Mode.Done : TutorialPrefsScope.Mode.Keep;
             }
         }
@@ -300,7 +305,6 @@ namespace Corrigible.Desk.EditorTools
             new Step("k4", "K4b", K4b),
             new Step("k4", "K4c", K4c),
             new Step("k4", "K4d", K4d),
-            new Step("k4", "K4e", K4e),
             new Step("k4", "K4f", () => Order("K4f", "durdu_aclik")),
             new Step("k4", "K4g", () => Order("K4g", "durdu_depo")),
             new Step("k4", "K4h", () => Order("K4h", "eksik")),
@@ -377,6 +381,18 @@ namespace Corrigible.Desk.EditorTools
             new Step("raid", "O2", O2),
             // Ek 4 · E3 adım 0b: OP'nin verisi (iki baskın arası kapanış, ikincide yaralı)
             new Step("raid", "O1t", O1t),
+            // Ek 4 · E5 adım B1: baskın kartları R01–R10 (sstates.js) senaryo yükleyicisiyle (Rev6Ek4RaidScenes); her adım kendi
+            // harekâtını kurar ve sahneyi yeniden yükletir. S01 ve S06 taze rehberle (Ek5-A8b: tek oda, Ek 5 states7.js; kimlikler aynı)
+            new Step("raid", "S01", () => Scenario("S01", "R01"), timeout: 120f),
+            new Step("raid", "S02", () => Scenario("S02", "R02"), timeout: 120f),
+            new Step("raid", "S03", () => Scenario("S03", "R03"), timeout: 120f),
+            new Step("raid", "S04", () => Scenario("S04", "R04"), timeout: 120f),
+            new Step("raid", "S05", () => Scenario("S05", "R05"), timeout: 120f),
+            new Step("raid", "S06", () => Scenario("S06", "R06"), timeout: 120f),
+            new Step("raid", "S07", () => Scenario("S07", "R07"), timeout: 120f),
+            new Step("raid", "S08", () => Scenario("S08", "R08"), timeout: 120f),
+            new Step("raid", "S09", () => Scenario("S09", "R09"), timeout: 120f),
+            new Step("raid", "S10", () => Scenario("S10", "R10"), timeout: 120f),
             // Ek 4 · E2 adım 6c: rehber açıkken ilk baskın odası (baskın kipindeki not ve işaretçi; yalnız yan etki denetimi, kartı yok).
             // Rehber açık kalır (kare sonrası durdurulur): raid oturumunun en sonunda
             new Step("raid", "Z1r", Z1r),
@@ -408,8 +424,10 @@ namespace Corrigible.Desk.EditorTools
         /// <paramref name="allowEvidence"/> açıkça verilmeden başlamaz. Yalıtımsız çağrının çıktısı Rev3 kanıtıdır; denetim Play
         /// denetiminden önce koşar. Aynı denetim yazma anında da yapılır (<see cref="Capture"/>, gri kareler, dil ölçümleri, kâğıt dikdörtgenleri).
         /// </para>
+        /// <para>Ek5-A8b: <paramref name="hud"/> false ise koşunun kareleri HUD kapalı çekilir ("hud: off"; ekran üstü tuvaller yalnız çekim
+        /// anında kapalı, sonra ve hata olsa da geri açılır: <see cref="Rev6Ek4Capture.WithHud{T}"/>). Tarama ve kare adı değişmez.</para>
         /// </summary>
-        public static string Start(string session, string lang, string only = null, bool allowEvidence = false)
+        public static string Start(string session, string lang, string only = null, bool allowEvidence = false, bool hud = true)
         {
             if (Rev6Paths.IsEvidence(OutDir) && !allowEvidence)
                 return "reddedildi: çıktı kanıt kökünde (" + OutDir + "); yalıtım (Isolate) ya da açık allowEvidence gerekir";
@@ -427,7 +445,7 @@ namespace Corrigible.Desk.EditorTools
             Directory.CreateDirectory(OutDir);
             Directory.CreateDirectory(Path.GetDirectoryName(StatusPath));
             allowEvidenceRun = allowEvidence;
-            current = new Runner(session, english, steps);
+            current = new Runner(session, english, steps, hud);
             EditorApplication.update += Tick;
             return "başladı · " + current.Label + " · " + steps.Count + " adım · " + StatusPath;
         }
@@ -498,13 +516,15 @@ namespace Corrigible.Desk.EditorTools
 
             public string Suffix => english ? "EN" : "TR";
             public bool English => english;
+            /// <summary>Ek5-A8b: false ise kareler HUD kapalı ("hud: off", <see cref="Rev6Ek4Capture.WithHud{T}"/>).</summary>
+            public readonly bool Hud;
             public DeskLang BootLang => bootLang;
             public string Session => session;
 
-            public Runner(string session, bool english, List<Step> steps)
+            public Runner(string session, bool english, List<Step> steps, bool hud = true)
             {
-                this.session = session; this.english = english; this.steps = steps;
-                Label = session + " " + Suffix;
+                this.session = session; this.english = english; this.steps = steps; Hud = hud;
+                Label = session + " " + Suffix + (hud ? "" : " · HUD kapalı");
                 bootLang = DeskLoc.Instance.Lang;
                 startLang = bootLang;
                 DeskLoc.Instance.SetLanguage(english ? DeskLang.En : DeskLang.Tr);
@@ -841,7 +861,8 @@ namespace Corrigible.Desk.EditorTools
                 {
                     string path = Path.Combine(OutDir, ShotName(id));
                     if (EvidenceBlocked(path)) throw new InvalidOperationException("kanıt koruması: " + path + " yazılmadı");
-                    file = CorrigibleDebug.Capture(path);
+                    // Ek5-A8b: "hud: off" koşusunda ekran üstü tuvaller yalnız çekim boyunca kapalı (hata olsa da geri açılır)
+                    file = Rev6Ek4Capture.WithHud(Cur == null || Cur.Hud, () => CorrigibleDebug.Capture(path));
                     Cur.Shot(path);
                 }
                 catch (Exception e) { first = first ?? e; file = "görüntü hatası: " + e.Message; }
@@ -916,6 +937,21 @@ namespace Corrigible.Desk.EditorTools
             if (rows.Count == 0) throw new InvalidOperationException(id + ": kâğıt dikdörtgeni yok");
             File.WriteAllText(path, "[" + string.Join(",\n ", rows) + "]\n");
             Cur.Note(id + " kâğıtlar: " + string.Join(" ; ", rows));
+        }
+
+        /// <summary>HUD yazı dökümünün adı (karenin yanında): <c>A10_&lt;adım&gt;_&lt;TR|EN&gt;_yazi.json</c> (Ek5-E13a).</summary>
+        public static string TextsName(string id, string suffix) => "A10_" + id + "_" + suffix + "_yazi.json";
+
+        /// <summary>Kare anındaki ekran üstü yazıları karenin yanına yazar (<see cref="Rev6HudTextDump"/>; zincir <c>&lt;kart&gt;_yazi.json</c>
+        /// olarak kopyalar). HUD kapalı koşuda (<c>hud: off</c>) yazılmaz.</summary>
+        static void WriteTexts(string id)
+        {
+            if (Cur != null && !Cur.Hud) return;
+            string path = Path.Combine(OutDir, TextsName(id, Cur.Suffix));
+            if (EvidenceBlocked(path)) throw new InvalidOperationException("kanıt koruması: " + path + " yazılmadı");
+            var runs = Rev6HudTextDump.Scan();
+            File.WriteAllText(path, Rev6HudTextDump.Json(ShotName(id), runs));
+            Cur.Note(id + " yazı dökümü: " + runs.Count + " parça");
         }
 
         static string WriteGray(List<string> shots)
@@ -1653,7 +1689,7 @@ namespace Corrigible.Desk.EditorTools
             var plan = FacilityPlanBuilder.Build(Sim, region);
             int known = plan?.Sheets.Count(s => s.Known) ?? 0;
             if (known == 0) throw new InvalidOperationException("K3t: çizili pafta yok");
-            Cur.Note($"K3t: cephe {region} · {plan.SectorId} · bilinen pafta {known}/3 · fiş solda");
+            Cur.Note($"K3t: cephe {region} · {plan.SectorId} · bilinen pafta {known}/{plan.Sheets.Count} · fiş solda");
             yield return RoomSteady("K3t");
             Capture("K3t");
             WritePapers("K3t", MapPapers());
@@ -1996,25 +2032,6 @@ namespace Corrigible.Desk.EditorTools
             Board.Deck.Close(false);
         }
 
-        static IEnumerator K4e()
-        {
-            yield return AtBoard();
-            var list = new List<LostEntry>();
-            for (int i = 0; i < 6; i++)
-            {
-                var p = Sim.Board.People[i % Sim.Board.People.Count];
-                list.Add(new LostEntry { Id = p.Id, Name = p.Name, Line = Loc.F("Kayıp · V.{0:000}", 6 + i * 4) });
-            }
-            var env = Board.LostEnvelope;
-            if (env == null) throw new InvalidOperationException("KAYIPLAR zarfı yok");
-            env.SetCover(Loc.F("KAYIPLAR · {0}", list.Count));
-            env.Open(list);
-            yield return Wait(0.9f);
-            Capture("K4e");
-            env.Close();
-            yield return Wait(0.4f);
-        }
-
         static IEnumerator Order(string id, string name)
         {
             yield return AtBoard();
@@ -2164,10 +2181,10 @@ namespace Corrigible.Desk.EditorTools
         }
 
         /// <summary>
-        /// K4t (Ek 4 · E3 adım 0b, K5; K4 kartı): tasarımın 13. günü gerçek komutlarla (<see cref="Ek4Fixtures.K4t"/>: K3t'nin günleri,
-        /// tasarımın cepleri, iki kayıp gerçek baskında, gelişimde bir kişi, bir kişi boşta), KAYITTAN DEVAM, K4. Sunum kopyası yalnız
-        /// iş emri, seçili kişi ve kit yığınları için (<see cref="ProductionFixtures"/> "tasarim"). Denetim: anlık görüntüde
-        /// <c>Lost.Count ≥ 2</c> ve <c>Development[0]</c> dolu (düzenlemesiz).
+        /// K4t (K4 kartı; Ek 4 · E3 adım 0b, Ek 5 · F0): tasarımın 13. günü gerçek komutlarla (<see cref="Ek4Fixtures.K4t"/>: tasarımın
+        /// cepleri, yaralı Analist, gelişimde bir kişi, destede bir kişi, girdisi eksik zırh emri, depoda bir kit ve bir zırh), KAYITTAN
+        /// DEVAM, K4. Sunum kopyası yalnız seçili kişi, onun kefilli dosya satırları, YENİ etiketi ve dokunulmuş yeni ürün için
+        /// (<see cref="ProductionFixtures"/> "tasarim"). Denetim: kayıp yok, <c>Development[0]</c> dolu, seçili kişi GÖZETİM'de.
         /// </summary>
         static IEnumerator K4t()
         {
@@ -2177,17 +2194,19 @@ namespace Corrigible.Desk.EditorTools
             yield return ContinueFrom(fx.Sim);
             if (Sim.S.Day != Ek4Fixtures.DesignDay) throw new InvalidOperationException("K4t: gün " + Sim.S.Day);
             yield return AtBoard();
-            var live = Board.Last;
-            if (live == null) throw new InvalidOperationException("K4t: pano anlık görüntüsü yok");
-            int lost = live.Lost?.Count ?? 0;
-            bool develop = live.Development.Length > 0 && live.Development[0] != null && !string.IsNullOrEmpty(live.Development[0].PersonId);
-            if (lost < 2 || !develop) throw new InvalidOperationException($"K4t: kayıp {lost}, gelişim {(develop ? "dolu" : "boş")} (tasarımda 2 ve dolu)");
-            Cur.Note(ProductionFixtures.Present("tasarim"));
-            // YENİ zırh plakası K4'te kayışla yığına kayar (sunum; BoardView3D): kayış bitmeden kare çekilmez (iki zincirde aynı kare, 0d.3)
+            // Son kapanışın zırh plakası K4'e varınca kayışla yığına kayar (BoardView3D): önce kayış biter, sonra sunum kopyası çizilir
             float from = Time.realtimeSinceStartup;
             yield return Frames(2);
             yield return WaitOrNote(() => !Board.NewItemWaiting && !Board.NewItemSliding, 6, "K4t: yeni ürünün kayışı bitmedi");
             Cur.Note($"K4t: kayış {Time.realtimeSinceStartup - from:0.00} s");
+            Cur.Note(ProductionFixtures.Present("tasarim"));
+            var shown = Board.Last;
+            if (shown == null) throw new InvalidOperationException("K4t: pano anlık görüntüsü yok");
+            int lost = shown.Lost?.Count ?? 0;
+            bool develop = shown.Development.Length > 0 && shown.Development[0] != null && !string.IsNullOrEmpty(shown.Development[0].PersonId);
+            string place = shown.Person(shown.SelectedId)?.JobId;
+            if (lost != 0 || !develop || place != BoardLayout.WatchJob)
+                throw new InvalidOperationException($"K4t: kayıp {lost}, gelişim {(develop ? "dolu" : "boş")}, seçili {place ?? "yok"} (tasarımda 0, dolu ve {BoardLayout.WatchJob})");
             yield return Wait(1.5f);   // kayıştan sonra kart yerine oturur (0,6 s ile iki koşuda kart bölgesinde ≤ 13 düzey fark)
             yield return RoomSteady("K4t");
             Capture("K4t");
@@ -2696,7 +2715,7 @@ namespace Corrigible.Desk.EditorTools
         }
 
         /// <summary>K8-yeşil (Rev6 3.15): çekmece açılır, tutanak alınır (K8D), "reddet" seçilip karar verilir (komut); kâğıt tablaya iner,
-        /// kamera K8'e döner, lamba yeşil yanıp söner.</summary>
+        /// kamera K8'e döner, lamba yeşil yanıp söner. Ek 4 · E4 7b: kare, kâğıdın tabladaki çapraz geçişi bittikten sonra (ışıklı Quad).</summary>
         static IEnumerator D4()
         {
             yield return ConvoyAtDoor();
@@ -2719,8 +2738,9 @@ namespace Corrigible.Desk.EditorTools
             if (Rig.Current != SiginakPose.Door) yield return ToPose(SiginakPose.Door);
             // Ek 4 · E4 adım 0 düzeltmesi (denetimin 2. bulgusu): D3 gibi lambanın açık evresi ve oturmuş oda ışığı aynı karede
             yield return RoomSteady("D4");
-            yield return WaitFor(() => drawer.State == DocDrawerState.DecisionReady && drawer.LampPart.SwapState == 2 && RoomSteadyNow(), 3,
-                "lamba yeşil yanmadı ya da oda ışığı oturmadı");
+            // Ek 4 · E4 7b: tablaya oturan kâğıdın PostWorld → ışıklı Quad geçişi (shelterEvent.motion.crossfadeS) bitmiş olmalı
+            yield return WaitFor(() => drawer.State == DocDrawerState.DecisionReady && drawer.LampPart.SwapState == 2 && RoomSteadyNow() && !flow.View.Settling, 3,
+                "lamba yeşil yanmadı, oda ışığı oturmadı ya da kâğıdın geçişi sürüyor");
             Cur.Note("D4: karar hazır (yeşil yanıp söner), kâğıt tablada");
             Capture("D4");
         }
@@ -3054,16 +3074,15 @@ namespace Corrigible.Desk.EditorTools
 
         /// <summary>
         /// Z1r (Ek 4 · E2 adım 6c): rehber açıkken ilk baskın odası. Taze kartlı rehberle yeni harekât (tercihler adım süresince
-        /// <see cref="TutorialPrefsScope"/> ile, sonra geri), ilk baskın emri; rehber "raidBoard" adımına geçer, not baskın yerleşiminde
-        /// (<c>TutorialNoteView.SetRaid(true)</c>) ve işaretçi baskın tahtasının hedefinde. Notun kayması ve işaretçinin girişi bitince, nabız
-        /// tepedeyken çekilir. Masa kipindeki not değişikliklerinin (6c, K42) baskın kipine sızmadığını göstermek içindir (önce ↔ sonra);
-        /// kartı yoktur. Kareden sonra rehber durdurulur (tercih yazmaz) ve sahne yeniden yüklenir.
+        /// <see cref="TutorialPrefsScope"/> ile, sonra geri), ilk baskın emri; rehber "raidBoard" adımına geçer; baskının kendi notu
+        /// (<see cref="RaidGuideNoteView"/>, Ek5-E8b) ve TUR panelini gösteren işaretçi açıkken çekilir. Kartı yoktur. Kareden sonra rehber durdurulur (tercih yazmaz) ve sahne yeniden yüklenir.
         /// <para>
         /// Karşılaştırma yalnız arayüz kırpımlarıyla yapılır (not kâğıdının içi, sekme, çerçeve ve kollar): bütün kare koşudan koşuya
         /// deterministik DEĞİLDİR. Baskın kamerası TAA'lıdır (<c>Baskin.unity</c>, <c>m_Antialiasing</c> 3); jitter ve geçmiş her koşuda
         /// ayrı birikir, tahtanın bütün kenarları (ızgara, duvarlar, kayıt makarası) birkaç düzey oynar (E2 adım 6: aynı kodla üç koşuda
         /// tahta 228 601–414 183 piksel farklı, not içi, sekme ve çerçeve 0 piksel; DeskGame'in K1 kameradaki aynı olgu: adım 0d).
-        /// Baskin sahnesi E2'de değişmez, kamera ayarına dokunulmaz.
+        /// Baskin sahnesi E2'de değişmez, kamera ayarına dokunulmaz. (Ek 4 · E5 adım B2'den beri baskın kamerası TAA'sız: allowMSAA açık,
+        /// AA yok; tahtanın durağan kısmı iki koşuda 0 piksel farklı, yalnız canlandırmalı öğeler — makaralar, süzülen dronlar — oynar.)
         /// </para>
         /// </summary>
         static IEnumerator Z1r()
@@ -3071,9 +3090,8 @@ namespace Corrigible.Desk.EditorTools
             yield return Fresh();
             var tutor = Any<SiginakTutorial>();
             if (tutor == null) throw new InvalidOperationException("SiginakTutorial yok");
-            var note = Get<TutorialNoteView>(tutor, "note");
             var pointer = tutor.Pointer;
-            if (note == null || pointer == null) throw new InvalidOperationException("rehber notu ya da işaretçi bağlı değil");
+            if (pointer == null) throw new InvalidOperationException("rehberin işaretçisi bağlı değil");
             try
             {
                 yield return WaitFor(() => tutor.CurrentStepId == "intro", 5, "rehber açılmadı (adım " + tutor.CurrentStepId + ")");
@@ -3082,10 +3100,9 @@ namespace Corrigible.Desk.EditorTools
                 if (!r.Ok) throw new InvalidOperationException("baskın emri: " + r.Msg);
                 yield return WaitFor(() => Src != null && Src.State != null, 12, "baskın sahnesi yüklenmedi");
                 yield return WaitFor(() => tutor.CurrentStepId == "raidBoard", 5, "rehber raidBoard adımına geçmedi (" + tutor.CurrentStepId + ")");
-                var noteGroup = Get<CanvasGroup>(note, "group");
                 var pointerGroup = Get<CanvasGroup>(pointer, "group");
                 yield return Wait(1.2f);
-                yield return WaitFor(() => noteGroup.alpha >= 1f && Time.unscaledTime - Get<float>(note, "shownAt") >= 0.25f && pointer.Visible, 4,
+                yield return WaitFor(() => tutor.RaidNote != null && tutor.RaidNote.gameObject.activeInHierarchy && pointer.Visible, 4,
                     "not ya da işaretçi gelmedi");
                 yield return WaitFor(() => pointerGroup.alpha >= 0.995f, 6, "işaretçinin nabzı tepeye varmadı");
                 Cur.Note($"Z1r: adım {tutor.CurrentStepId} ({PlanningTutorialFlow.IndexOf(tutor.CurrentStepId) + 1}/{PlanningTutorialFlow.Steps.Length}), işaretçi α {pointerGroup.alpha:0.000}, etiket {pointer.Label}, hedef {pointer.Target}");
@@ -3095,6 +3112,183 @@ namespace Corrigible.Desk.EditorTools
             {
                 // Rehber durur (Stop tercih yazmaz); bir sonraki adım taze sahne yükler
                 try { Call(tutor, "Stop"); } catch (Exception) { }
+                needReload = true;
+            }
+        }
+
+        /// <summary>
+        /// Rehberi oyuncunun yolundan ilerletir: baskın notunun düğmesine basar (adımda SONRAKİ, ilk kez notunda ANLADIM), istenen not açılana dek.
+        /// </summary>
+        /// <param name="step">İstenen adım; null: hangi adımda olduğu önemsiz.</param>
+        /// <param name="first">İstenen "ilk kez" notu; null: adımın kendi notu açık olmalı.</param>
+        static IEnumerator AckRaidNotes(SiginakTutorial tutor, string step, string first)
+        {
+            var closed = new List<string>();
+            bool There() => (step == null || tutor.CurrentStepId == step) && tutor.FirstNoteId == first && tutor.RaidNote != null && tutor.RaidNote.gameObject.activeInHierarchy;
+            for (int i = 0; i < 12; i++)
+            {
+                yield return Frames(3);
+                if (There()) break;
+                closed.Add(tutor.FirstNoteId ?? tutor.CurrentStepId);
+                Get<UnityEngine.UI.Button>(tutor.RaidNote, "ok").onClick.Invoke();
+            }
+            if (!There()) throw new InvalidOperationException($"rehber istenen nota gelmedi (adım {tutor.CurrentStepId}, ilk kez {tutor.FirstNoteId ?? "yok"}; kapatılanlar {string.Join(", ", closed)})");
+            Cur.Note("rehber notu " + (first ?? step) + "; önce kapatılanlar: " + (closed.Count == 0 ? "yok" : string.Join(", ", closed)));
+        }
+
+        /// <summary>
+        /// Ek 4 · E5 adım B1 (raporlar/E5/plan/senaryo.md): baskın kartının (R01–R10) durumu, <see cref="Rev6Ek4RaidScenes"/> ile. Yeni harekât
+        /// ve gerçek baskın emri (Baskin sahnesi Z1'in yolundan açılır); sonra oturum kartın fikstürüyle değişir
+        /// (<c>OpenFacilityForValidation</c>) ve tahta tasarımın yerleşimine yazılır, tahta oturunca kartın sunumu (açık kasa, UYANDI / GELDİ).
+        /// <para>Ek5-A8b: tek oda (Ek 5 states7.js :63–118, PROMPT_rev6_ek5 §3.9); oda geçişi ve R05 kayması yok. Kartın etkileşimi köprünün
+        /// public yöntemleriyle: R01 robotun (F4) üstünde, R02 Agnes seçili ve F5 üzerinde, R03 Walter'ın EMP'si kurulu ve robotun (F4) üstünde,
+        /// robotun niyeti iptal, R04 günlük açık ve makine evresi (EMRİ İLET; kare dron #2'nin Walter'ı vurduğu an, hasar −1; ikisinin anını
+        /// <see cref="Rev6Ek4RaidScenes.Moment"/> kurar, Ek5-D7a), R05 sivil sunucu G7'nin üstünde
+        /// ve Alt basılı (bütün sıra kutuları; Ek5-D1a, <c>RaidHudView.HoldOrders</c>), R06 Walter seçili (yüklü) ve olay şeridi, R07 Walter seçili ve E6 üzerinde, R08 Quinn
+        /// seçili ve son turun onayı, R09 kapıdaki ekip çıkar ve sonuç kartı gelir (RAPORA GEÇ tıklanmaz), R10 gelen robotun (H4) üstünde.
+        /// R01 ve R06 taze rehberle (<c>Fresh</c>, tercihler adım sonunda geri döner): R01 "raidIntent" (MAKİNELERİN NİYETİ), R06 "firstCarrier"
+        /// ilk kez notu (YÜK). İkisine de oyuncunun yolundan gelinir (Ek5-E8b, <see cref="AckRaidNotes"/>): notlar kendi düğmeleriyle kapatılır. Adım sonunda rehber durur, sahne yeniden yüklenir. Yükleyicinin denetimi nota.</para>
+        /// </summary>
+        static IEnumerator Scenario(string id, string card)
+        {
+            bool guided = card == "R01" || card == "R06";
+            SiginakTutorial tutor = null;
+            // R04: zamanın karedeki durması (kareden sonra ve finally'de geri döner)
+            float scale0 = -1f;
+            // R05: bütün sıra kutularını basılı tutan HUD (kareden sonra ve finally'de bırakılır)
+            RaidHudView orders = null;
+            try
+            {
+                yield return Fresh();
+                if (guided)
+                {
+                    tutor = Any<SiginakTutorial>();
+                    if (tutor == null) throw new InvalidOperationException("SiginakTutorial yok");
+                    yield return WaitFor(() => tutor.CurrentStepId == "intro", 5, "rehber açılmadı (adım " + tutor.CurrentStepId + ")");
+                }
+                var next = Sim.NextLiberationSector(Sim.S.Liberation.CurrentRegion);
+                var order = Game.StartLiberationRaid(next.Id);
+                if (!order.Ok) throw new InvalidOperationException("baskın emri: " + order.Msg);
+                yield return WaitFor(() => Src != null && Src.State != null, 12, "baskın sahnesi yüklenmedi");
+                if (guided) yield return WaitFor(() => tutor.CurrentStepId == "raidBoard", 5, "rehber raidBoard adımına geçmedi (" + tutor.CurrentStepId + ")");
+                yield return Wait(1.2f);
+                var src = Src;
+                yield return WaitFor(() => !src.Busy, 10, "ilk oda oturmadı");
+                // Ek5-A8a/A8b: tek oda; her kart kendi tahtasıyla açılır (oda geçişi ve R05 kayması yok)
+                var report = Rev6Ek4RaidScenes.Apply(src, card, present: false);
+                Cur.Note(id + " " + report.Summary + (report.Hard.Count > 0 ? " · " + string.Join(" ; ", report.Hard) : ""));
+                Debug.Log("[Ek4 E5 B1] " + id + " " + report.Summary + "\n" + report.Text);
+                yield return WaitFor(() => !src.Busy, 10, "tahta oturmadı");
+                Rev6Ek4RaidScenes.Present(src, card);
+                yield return Frames(3);
+                bool hover = false;
+                switch (card)
+                {
+                    case "R01":
+                    {
+                        // Tahta notu SONRAKİ ile, ardından açılan ilk kez notları (BÖLGE OLAYI, MAKİNE UYANIYOR) ANLADIM ile kapanır
+                        yield return AckRaidNotes(tutor, "raidIntent", null);
+                        // Ek5-D6: niyet adımının karesini ve ÜSTÜNE GEL sekmesini tahta çizer; masanın işaretçisi gizli
+                        yield return WaitOrNote(() => src.Board.GuideTabBounds != null && !tutor.Pointer.Visible, 4, "tahtanın rehber sekmesi gelmedi ya da masanın işaretçisi açık kaldı");
+                        // Ek5-A8b (§3.9): robotun üstüne gelinmiş (sağ altta robot incelemesi); rehber karesi F4 aynı kare
+                        src.Hover(new Vector2Int(5, 4));
+                        hover = true;
+                        yield return Wait(0.6f);
+                        Cur.Note($"{id}: adım {tutor.CurrentStepId} ({PlanningTutorialFlow.IndexOf(tutor.CurrentStepId) + 1}/{PlanningTutorialFlow.Steps.Length}), rehber sekmesi {src.Board.GuideTabBounds?.ToString() ?? "yok"}, işaretçi {(tutor.Pointer.Visible ? "açık" : "gizli")}, üstüne gelme F4");
+                        break;
+                    }
+                    case "R02":
+                        // Ek5-A8b (§3.9): Agnes E7 seçili, F5'in üstünde (yol E7 → E6 → E5 → F5)
+                        src.Select('T');
+                        src.Hover(new Vector2Int(5, 3));
+                        hover = true;
+                        yield return Wait(0.6f);
+                        break;
+                    case "R03":
+                        // Ek5-A8b (§3.9): Walter E5 seçili, EMP kurulu, robotun (F4) üstünde
+                        src.Select('E');
+                        src.Arm();
+                        src.Hover(new Vector2Int(5, 4));
+                        hover = true;
+                        yield return Wait(0.6f);
+                        // Ek5-D7a, D7b: fikstürün verisinden sıcak parantez F4, köşe parantezi G6 (oyunun EMP'si düz hatta atar, ikisi de hedefi
+                        // değil) ve robotun iptal görünen niyeti (okunda çarpı, E4'te targetX)
+                        yield return Rev6Ek4RaidScenes.Moment(src, card);
+                        yield return Frames(2);
+                        break;
+                    case "R04":
+                        // Ek5-D7a: kare dron #2'nin Walter'ı vurduğu an; yükleyici evreyi oynatır ve o anda zamanı durdurur (kareden sonra ve
+                        // finally'de geri döner). Saha günlüğü evrede kendiliğinden açıktır (Ek5-E9)
+                        scale0 = Time.timeScale;
+                        yield return Rev6Ek4RaidScenes.Moment(src, card);
+                        yield return Wait(0.9f);
+                        Cur.Note(id + ": kare dron #2'nin darbesinde, günlük " + (src.Current?.FieldLog is RaidFieldLogModel log ? string.Join(" / ", log.Lines.Select(l => l.Text)) : "kapalı") + ", etiketler " + string.Join(" ", src.Board.VisibleLabels.Select(l => l.name + "#" + l.unit)));
+                        break;
+                    case "R05":
+                        // Ek5-A8b (§3.9): tur 3/8, sivil sunucu G7'nin üstünde (hoverObj). Ek5-D1a: Alt basılı, bütün sıra kutuları (states7.js
+                        // orderBtn 'held'). Tuş yerine SIRA'nın basılı tutuşu (aynı kural, aynı yol); kare çekilene dek sürer
+                        src.Hover(new Vector2Int(6, 1));
+                        hover = true;
+                        orders = Any<RaidHudView>() ?? throw new InvalidOperationException("baskın HUD'u yok");
+                        orders.HoldOrders(true);
+                        yield return WaitFor(() => src.LabelFocus.ShowAllOrders && src.Board != null && src.Board.LabelFocus.ShowAllOrders, 2,
+                            "Alt (bütün sıra kutuları) tahtaya ulaşmadı");
+                        yield return Wait(0.6f);
+                        Cur.Note(id + ": G7 üstünde, Alt basılı (bütün sıra kutuları)");
+                        break;
+                    case "R06":
+                    {
+                        // Ek5-A8b (§3.9): Walter D3 seçili ve yüklü; sağ altta rehberin YÜK ilk kez notu (firstCarrier); ondan öncelikli
+                        // notlar ANLADIM ile kapanır
+                        src.Select('E');
+                        yield return AckRaidNotes(tutor, null, "firstCarrier");
+                        // Ek5-E11: olay şeridi ("4 MAKİNE UYANDI")
+                        yield return Rev6Ek4RaidScenes.Moment(src, card);
+                        yield return Wait(0.4f);
+                        break;
+                    }
+                    case "R07":
+                        // Ek5-A8b (§3.9): Walter E5 seçili ve yüklü, E6'nın üstünde (yol E5 → E6); rehber notu yok (Ek 4'ün R07 notu R06'ya geçti)
+                        src.Select('E');
+                        src.Hover(new Vector2Int(4, 2));
+                        hover = true;
+                        yield return Wait(0.6f);
+                        break;
+                    case "R08":
+                        // Ek5-A8b (§3.9): Quinn B5 seçili (YETİŞEMEZ), son turun onayı açık (EMRİ İLET onayın içinde)
+                        src.Select('A');
+                        src.EndTurn();
+                        yield return Rev6Ek4RaidScenes.Moment(src, card);
+                        yield return Wait(0.5f);
+                        break;
+                    case "R09":
+                        yield return Rev6Ek4RaidScenes.ExitAtTheDoor(src);
+                        yield return Wait(1.3f);
+                        break;
+                    case "R10":
+                        // Ek5-A8b (§3.9): yeni gelen robotun (H4) üstünde: "yeni geldi · G4'e vurur"
+                        src.Hover(new Vector2Int(7, 4));
+                        hover = true;
+                        yield return Wait(0.6f);
+                        break;
+                    default:
+                        yield return Wait(0.8f);
+                        break;
+                }
+                WriteTexts(id);
+                if (hover) Capture(id, keepHover: true);
+                else Capture(id);
+                if (scale0 >= 0f) { Time.timeScale = scale0; scale0 = -1f; }
+                if (orders != null) { orders.HoldOrders(false); orders = null; }
+                if (card == "R04") yield return WaitOrNote(() => !src.Busy && !src.Executing, 25, "makine evresi bitmedi");
+                if (card == "R08") src.Cancel();
+            }
+            finally
+            {
+                // Rehber durur (Stop tercih yazmaz); sıradaki adım taze sahne yükler
+                if (tutor != null) try { Call(tutor, "Stop"); } catch (Exception) { }
+                if (scale0 >= 0f) Time.timeScale = scale0;
+                if (orders != null) orders.HoldOrders(false);
                 needReload = true;
             }
         }
@@ -3219,14 +3413,14 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>
         /// Tesis baskınını sahnede kazanır (tek kip: sonuç kartı ancak son oda köprünün kendi oturumunda dosyalanınca gelir; evreyi "won"
         /// yazmak yetmez). Her odada makineler ve kopya dolapları kalkar; hedef odasında hedef kaldırılır, kaçış başlar (ikmalde yükü
-        /// Teknisyen taşır); ayaktaki uzmanlar sırayla kapıya girer (köprünün EnterGate'i), GEÇ verilir; tesisin girişinde son çıkan
+        /// Teknisyen taşır); ayaktaki uzmanlar sırayla kapıya girer (köprünün EnterGate'i); tesisin girişinde son çıkan
         /// zinciri kapatır. Tahta yerel kopyadır; simülasyona yalnız oturumun raid_room'u yazar.
         /// </summary>
         static IEnumerator WinChain(LiveRaidDataSource src)
         {
             for (int guard = 0; guard < 8 && !(src.Current?.Finished ?? false); guard++)
             {
-                yield return WaitFor(() => !src.Busy && !src.Executing && !src.Passing, 10, "baskın boşalmadı");
+                yield return WaitFor(() => !src.Busy && !src.Executing, 10, "baskın boşalmadı");
                 var B = src.State;
                 if (B?.Room == null) throw new InvalidOperationException("tesis odası yok");
                 foreach (var e in B.Units.Where(u => u.Side == 'e' && !u.Dead)) { e.Dead = true; e.Intent = null; }
@@ -3237,13 +3431,12 @@ namespace Corrigible.Desk.EditorTools
                         if (Baskin.CellAt(B, x, y).O?.K == "spawner") Baskin.CellAt(B, x, y).O = null;
                 var standing = B.Units.Where(u => Baskin.IsSpecialist(u) && Baskin.OnBoard(u)).OrderBy(u => u.Slot).ToList();
                 if (standing.Count == 0) throw new InvalidOperationException("tahtada ayakta uzman yok: " + B.Room.Id);
-                if (B.Room.Type == RoomType.Target && !B.Escape)
+                if (!B.Escape)
                 {
                     foreach (var t in Baskin.TargetsLeft(B)) Baskin.CellAt(B, t.X, t.Y).O = null;
                     if (Baskin.IsLoot(B)) B.Carrier = (standing.FirstOrDefault(u => u.Type == "tek") ?? standing[0]).Id;
                     B.Escape = true;
                 }
-                bool final = Baskin.IsFinalExit(B);
                 foreach (var u in standing)
                 {
                     var gate = Baskin.GateTiles(B).Where(g => { var o = Baskin.UnitAt(B, g.X, g.Y); return o == null || o == u; }).ToList();
@@ -3253,12 +3446,9 @@ namespace Corrigible.Desk.EditorTools
                     src.ClearHover();
                     src.Select(Baskin.UnitTypes[u.Type].Short[0]);
                     src.EnterGate();
-                    if (!u.AtGate && !u.Out) throw new InvalidOperationException("kapıya girilemedi: " + u.Type + " · " + B.Room.Id);
-                    yield return WaitFor(() => !src.Busy && !src.Executing && !src.Passing, 10, "kapıya giriş bitmedi");
+                    if (!u.Out) throw new InvalidOperationException("kapıya girilemedi: " + u.Type + " · " + B.Room.Id);
+                    yield return WaitFor(() => !src.Busy && !src.Executing, 10, "kapıya giriş bitmedi");
                 }
-                if (final) continue;
-                src.Pass();
-                yield return WaitFor(() => !src.Busy && !src.Executing && !src.Passing, 12, "pafta çevrilmedi");
             }
             if (!(src.Current?.Finished ?? false)) throw new InvalidOperationException("sonuç kartı gelmedi");
         }
@@ -3420,14 +3610,13 @@ namespace Corrigible.Desk.EditorTools
             var s = new BoardSnapshot
             {
                 English = src.English, Header = src.Header, Locked = false, LockReason = "", Editable = true, EntryLine = src.EntryLine, HurdaLine = src.HurdaLine,
-                HurdaPlateLine = src.HurdaPlateLine, Folder = src.Folder, FolderCoverLine = src.FolderCoverLine, LostCover = src.LostCover,
+                HurdaPlateLine = src.HurdaPlateLine, Folder = src.Folder, FolderCoverLine = src.FolderCoverLine,
                 SelectedId = src.SelectedId, Words = src.Words,
             };
             foreach (var p in src.People) s.People.Add(p);
             foreach (var kv in src.PocketOccupant) s.PocketOccupant[kv.Key] = kv.Value;
-            // Rev6 A3 · K4: KARAKTER GELİŞTİRME panelleri kaynağın verisiyle
+            // KARAKTER GELİŞTİRME kâğıtları kaynağın verisiyle
             for (int i = 0; i < s.Development.Length && i < src.Development.Length; i++) s.Development[i] = src.Development[i];
-            s.DevelopHint = src.DevelopHint;
             foreach (var id in src.DeckOrder) s.DeckOrder.Add(id);
             var template = src.People.First();
             string[] names = { "Rauf", "Melek", "Tarık", "Ebru" };
@@ -3467,7 +3656,7 @@ namespace Corrigible.Desk.EditorTools
                     s.Items.Add(new ItemCardData
                     {
                         Id = "fxi" + n, Kind = kind, Name = PlanningBoardData.EquipmentName(kind),
-                        SlotLabel = Loc.T(slots[k] == ItemSlotKind.Kit ? "KİT" : slots[k] == ItemSlotKind.Armor ? "ZIRH" : "YARDIMCI"), Slot = slots[k], OwnerId = p.Id,
+                        Slot = slots[k], OwnerId = p.Id,
                         UseLine = proto.TryGetValue(kind, out var pr) ? pr.UseLine : "", HoverTitle = PlanningBoardData.EquipmentName(kind), HoverLine = "",
                     });
                 }
@@ -3477,7 +3666,7 @@ namespace Corrigible.Desk.EditorTools
                 if (k < 2)
                 {
                     string id = "fxs" + k, kind = BoardLayout.KitKinds[k];
-                    s.Items.Add(new ItemCardData { Id = id, Kind = kind, Name = PlanningBoardData.EquipmentName(kind), SlotLabel = Loc.T("KİT"), Slot = ItemSlotKind.Kit, UseLine = "", HoverTitle = PlanningBoardData.EquipmentName(kind), HoverLine = "" });
+                    s.Items.Add(new ItemCardData { Id = id, Kind = kind, Name = PlanningBoardData.EquipmentName(kind), Slot = ItemSlotKind.Kit, UseLine = "", HoverTitle = PlanningBoardData.EquipmentName(kind), HoverLine = "" });
                     kit.Count = 1; kit.TopIds.Add(id); kit.CountText = "×1";
                 }
                 else { kit.Count = 0; kit.CountText = "×0"; }

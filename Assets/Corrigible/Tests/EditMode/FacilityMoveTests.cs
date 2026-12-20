@@ -27,12 +27,12 @@ namespace Corrigible.Tests
             return B;
         }
 
-        /// <summary>İkmal kanadının H'si (elle G ve A raporu), kaçış başladı (taşıyıcı Teknisyen), makinesiz.</summary>
+        /// <summary>İkmal kanadının saldırı odası (Ek5-A2: kanadın tek odası, raporsuz ilk ziyaret), kaçış başladı (taşıyıcı Teknisyen), makinesiz.</summary>
         static Baskin.BState LootTarget(int seed = 43)
         {
             var wing = Wings.First(w => w[0].Mission == "loot");
             var p = Params(wing, seed, 1, false);
-            var H = Open(p, new List<RoomReport> { Rep(1), Rep(2) }, B0);
+            var H = Open(p, new List<RoomReport>(), B0);
             Calm(H);
             StartEscape(H);
             return H;
@@ -86,11 +86,11 @@ namespace Corrigible.Tests
             var H = LootTarget();
             var c = H.Units.First(u => u.Id == H.Carrier);
             Assert.IsTrue(Baskin.CanAction(H, c, Baskin.ActThrow));
-            foreach (var flag in new[] { "gate", "cab", "dead" })
+            foreach (var flag in new[] { "out", "cab", "dead" })
             {
                 var C = H.Clone();
                 var u = C.Units.First(v => v.Id == c.Id);
-                if (flag == "gate") u.AtGate = true; else if (flag == "cab") u.Cab = true; else u.Dead = true;
+                if (flag == "out") u.Out = true; else if (flag == "cab") u.Cab = true; else u.Dead = true;
                 foreach (var kind in Baskin.ActionKinds) Assert.IsFalse(Baskin.CanAction(C, u, kind), flag + " " + kind);
             }
             var machineTurn = H.Clone();
@@ -181,13 +181,14 @@ namespace Corrigible.Tests
             Assert.IsTrue(Baskin.ActionTargets(H, c, Baskin.ActThrow).Any(t => t.X == to.X && t.Y == to.Y), "menzil dengeden");
         }
 
+        /// <summary>Çıkan (tahliye edilen) uzmana fırlatılmaz. Eski adı <c>Throw_NotToGate</c> (kapıda bekleyen uzman kalktı).</summary>
         [Test]
-        public void Throw_NotToGate()
+        public void Throw_NotToExited()
         {
             var H = LootTarget();
             var (c, to, _, _) = ThrowLine(H, 2);
-            to.AtGate = true;
-            Assert.IsFalse(Baskin.ActionTargets(H, c, Baskin.ActThrow).Any(t => t.X == to.X && t.Y == to.Y), "kapıdaki tahtada değil");
+            to.Out = true;
+            Assert.IsFalse(Baskin.ActionTargets(H, c, Baskin.ActThrow).Any(t => t.X == to.X && t.Y == to.Y), "çıkan tahtada değil");
         }
 
         [Test]
@@ -267,8 +268,10 @@ namespace Corrigible.Tests
             Assert.IsTrue(s2.EndsWith("|R" + B.Room.Id), "oda eki sonda");
         }
 
+        /// <summary>Tutuş tur sonunda boşa gider, kaçıştan önce de kaçışta da (eski adları <c>Hold_ClearedAtTurnEndAndPass</c>,
+        /// <c>Hold_ClearedAtTurnEnd_NoPassInSingleRoom</c>; GEÇ Ek5-Y5a'da silindi).</summary>
         [Test]
-        public void Hold_ClearedAtTurnEndAndPass()
+        public void Hold_ClearedAtTurnEnd()
         {
             var B = Entry();
             B.HoldId = BySlot(B, 0).Id; B.HoldX = 1; B.HoldY = 1;
@@ -276,9 +279,12 @@ namespace Corrigible.Tests
             Assert.AreEqual((0, -1, -1), (B.HoldId, B.HoldX, B.HoldY));
             Assert.IsTrue(B.Log.Any(l => l.Text == Loc.T("Tutuş boşa gitti.")));
             B.HoldId = BySlot(B, 0).Id; B.HoldX = 1; B.HoldY = 1;
-            ToGate(B);
-            Assert.IsTrue(Baskin.Pass(B));
-            Assert.AreEqual(0, B.HoldId, "GEÇ tutuşu bırakır");
+            Assert.IsEmpty(Baskin.GateTiles(B), "kaçıştan önce kapı karesi yok");
+            StartEscape(B);
+            Assert.IsTrue(Baskin.IsFinalExit(B));
+            Assert.AreEqual((BySlot(B, 0).Id, 1, 1), (B.HoldId, B.HoldX, B.HoldY), "kaçışın başlaması tutuşa dokunmaz");
+            Assert.IsTrue(Baskin.EndTurn(B));
+            Assert.AreEqual((0, -1, -1), (B.HoldId, B.HoldX, B.HoldY), "tur sonu tutuşu bırakır");
         }
 
         // ---------- Parça B: yardımcılar ----------
@@ -304,22 +310,24 @@ namespace Corrigible.Tests
             return e;
         }
 
-        /// <summary>A'nın tahtası (olaysız, makinesiz; elle G raporu).</summary>
-        static Baskin.BState Middle(int wing = 0, int seed = 41)
+        /// <summary>Kepenkli ve menfezli saldırı odasının tahtası (olaysız, makinesiz; raporsuz ilk ziyaret). Sürüm 15'te A odasıydı
+        /// (elle G raporuyla); Ek5-S71 (b) ile ağır kepenk ve menfez çifti kanadın tek odasında (Ek5-A1c).</summary>
+        static Baskin.BState VentRoom(int wing = 0, int seed = 41)
         {
             var p = Params(Wings[wing], seed, 1, false);
-            var B = Open(p, new List<RoomReport> { Rep(1) }, B0);
+            var B = Open(p, new List<RoomReport>(), B0);
             Calm(B);
-            Assert.AreEqual(RoomType.Middle, B.Room.Type);
+            Assert.IsTrue(IsAttackRoom(B), B.Room.Id);
+            Assert.IsTrue(B.Room.Shutter != null && B.Room.Vents.Count == 2 && B.Room.ShutterDoors.Count == 2, B.Room.Id + ": kepenk ve menfez");
             return B;
         }
 
-        /// <summary>Büyük sandıklı ilk ikmal kanadının H'si (elle G ve A raporu; kaçış başlamadı), makinesiz.</summary>
+        /// <summary>Büyük sandıklı ilk ikmal kanadının saldırı odası (Ek5-A2: kanadın tek odası, raporsuz; kaçış başlamadı), makinesiz.</summary>
         static (RaidParams P, List<RoomReport> Reps, Baskin.BState B) CrateTarget(int seed = 43)
         {
-            var wing = Wings.First(w => w[0].Mission == "loot" && w[2].BigCrate != null);
+            var wing = Wings.First(w => w[0].Mission == "loot" && w[0].BigCrate != null);
             var p = Params(wing, seed, 1, false);
-            var reps = new List<RoomReport> { Rep(1), Rep(2) };
+            var reps = new List<RoomReport>();
             var H = Open(p, reps, B0);
             Calm(H);
             return (p, reps, H);
@@ -602,12 +610,17 @@ namespace Corrigible.Tests
             }
         }
 
+        /// <summary>Koşu darbesi kapı karesinde biter: uzman kapıdan çıkmaz, tahtada kalır, aynı tur EnterGate ile çıkabilir. Ek5-A3a: tek
+        /// odada kapı saldırı odasının kaçışındaki batı girişidir (D8/E8, sunucu kanadı; sürüm 15'te G'nin ileri geçidi) ve tesisin
+        /// girişidir: EnterGate çıkarır (Out).</summary>
         [Test]
         public void Rush_EndsOnGate_StaysOnBoard()
         {
-            var B = Entry();
-            var g = B.Room.Forward[0];
-            var g2 = B.Room.Forward[1];
+            var B = Entry(Wings.FindIndex(w => w[0].Mission == "server"));
+            StartEscape(B);
+            Assert.IsTrue(Baskin.IsFinalExit(B));
+            var g = B.Room.West[0];
+            var g2 = B.Room.West[1];
             int dy = g2.Y - g.Y, dx = g2.X - g.X; // iki geçit karesi bitişik: koşu geçit boyunca, makine öbür geçitte
             var start = new Baskin.Pt(g.X - 3 * dx, g.Y - 3 * dy);
             if (start.X < 0 || start.Y < 0 || start.X >= Baskin.N || start.Y >= Baskin.N) { (g, g2) = (g2, g); dx = -dx; dy = -dy; start = new Baskin.Pt(g.X - 3 * dx, g.Y - 3 * dy); }
@@ -622,9 +635,11 @@ namespace Corrigible.Tests
             var e = Foe(B, g2);
             Assert.IsTrue(Baskin.DoAction(B, u.Id, Baskin.ActRush, g2.X, g2.Y));
             Assert.AreEqual((g.X, g.Y), (u.X, u.Y));
-            Assert.IsFalse(u.AtGate, "koşu kapıya sokmaz");
+            Assert.IsFalse(u.Out, "koşu kapıdan çıkarmaz");
             Assert.IsTrue(Baskin.OnBoard(u));
+            Assert.AreEqual("player", B.Phase);
             Assert.IsTrue(Baskin.EnterGate(B, u.Id), "aynı tur kapıya girebilir");
+            Assert.IsTrue(u.Out, "tesisin girişinde EnterGate çıkarır");
         }
 
         [Test]
@@ -693,7 +708,7 @@ namespace Corrigible.Tests
         [Test]
         public void Joint_TwoSameTurn_OpensShutter()
         {
-            var B = Middle();
+            var B = VentRoom();
             var sh = B.Room.Shutter.Value;
             var doors = B.Room.ShutterDoors;
             var a = BySlot(B, 0); var b = BySlot(B, 1);
@@ -727,7 +742,7 @@ namespace Corrigible.Tests
         [Test]
         public void Joint_SecondNextTurn_Wasted()
         {
-            var B = Middle();
+            var B = VentRoom();
             var sh = B.Room.Shutter.Value;
             var a = BySlot(B, 0); var b = BySlot(B, 1);
             Place(a, B.Room.ShutterDoors[0]); Place(b, B.Room.ShutterDoors[1]);
@@ -743,7 +758,7 @@ namespace Corrigible.Tests
         [Test]
         public void Joint_HolderPulledAwayOrDown_Rehold([Values(false, true)] bool down)
         {
-            var B = Middle();
+            var B = VentRoom();
             var sh = B.Room.Shutter.Value;
             var a = BySlot(B, 0); var b = BySlot(B, 1);
             Place(a, B.Room.ShutterDoors[0]); Place(b, B.Room.ShutterDoors[1]);
@@ -758,7 +773,7 @@ namespace Corrigible.Tests
         [Test]
         public void Joint_EightNeighbours()
         {
-            var B = Middle();
+            var B = VentRoom();
             var sh = B.Room.Shutter.Value;
             var u = BySlot(B, 0);
             for (int y = sh.Y - 2; y <= sh.Y + 2; y++)
@@ -783,7 +798,7 @@ namespace Corrigible.Tests
         [Test]
         public void Joint_Undo_HoldAndOpen()
         {
-            var B = Middle();
+            var B = VentRoom();
             var sh = B.Room.Shutter.Value;
             var a = BySlot(B, 0); var b = BySlot(B, 1);
             Place(a, B.Room.ShutterDoors[0]); Place(b, B.Room.ShutterDoors[1]);
@@ -797,7 +812,7 @@ namespace Corrigible.Tests
         [Test]
         public void Shutter_And_Crate_NotDynamiteTarget()
         {
-            var B = Middle();
+            var B = VentRoom();
             var sh = B.Room.Shutter.Value;
             var m = BySlot(B, 0);
             m.Type = "maden"; m.Charges = 2;
@@ -829,7 +844,10 @@ namespace Corrigible.Tests
             StringAssert.Contains("|B", Baskin.Signature(H));
             Assert.IsEmpty(Baskin.ActionTargets(H, BySlot(H, 2), Baskin.ActJoint).Where(t => t.X == cr.X && t.Y == cr.Y));
             StartEscape(H);
-            var r = PassRoom(p, reps, H);
+            // Ek5-A3a (Ek5-S7 (c)): saldırı odasının kaçışında kapı tesisin girişidir; ekip kapıdan çıkar, oda "won" biter (GEÇ yok)
+            ToGate(H);
+            Assert.AreEqual("won", H.Phase);
+            var r = File(p, reps, H);
             Assert.IsTrue(r.Crate, "rapor");
             Assert.IsTrue(RoomReport.Decode(r.Encode()).Crate, "rapor dizgisi");
         }
@@ -840,7 +858,7 @@ namespace Corrigible.Tests
         [Test]
         public void Vent_Teleports_KeepsAbility()
         {
-            var B = Middle();
+            var B = VentRoom();
             var v = B.Room.Vents;
             var ana = Analyst(B);
             Place(ana, v[0]);
@@ -859,7 +877,7 @@ namespace Corrigible.Tests
         [Test]
         public void Vent_AnalystOnly()
         {
-            var B = Middle();
+            var B = VentRoom();
             var v = B.Room.Vents;
             var tek = BySlot(B, 0);
             Assert.AreNotEqual("ana", tek.Type);
@@ -870,7 +888,7 @@ namespace Corrigible.Tests
         [Test]
         public void Vent_NeedsMoveLeft()
         {
-            var B = Middle();
+            var B = VentRoom();
             var v = B.Room.Vents;
             var ana = Analyst(B);
             var n = Baskin.Dirs.Select(d => new Baskin.Pt(v[0].X + d[0], v[0].Y + d[1]))
@@ -887,7 +905,7 @@ namespace Corrigible.Tests
         [Test]
         public void Vent_FarEndOccupied_BodyDoesNot()
         {
-            var B = Middle();
+            var B = VentRoom();
             var v = B.Room.Vents;
             var ana = Analyst(B);
             Place(ana, v[0]);
@@ -901,7 +919,7 @@ namespace Corrigible.Tests
         [Test]
         public void Vent_DoMoveDoesNotTeleport_PicksCargo()
         {
-            var B = Middle();
+            var B = VentRoom();
             var v = B.Room.Vents;
             var ana = Analyst(B);
             var n = Baskin.Dirs.Select(d => new Baskin.Pt(v[0].X + d[0], v[0].Y + d[1])).First(t => FreeAt(B, t.X, t.Y) && Baskin.CellAt(B, t.X, t.Y).Vent == 0);
@@ -920,11 +938,88 @@ namespace Corrigible.Tests
         [Test]
         public void Vent_Undo()
         {
-            var B = Middle();
+            var B = VentRoom();
             var v = B.Room.Vents;
             var ana = Analyst(B);
             Place(ana, v[0]);
             AssertUndoRestores(B, b => Baskin.DoAction(b, ana.Id, Baskin.ActVent, v[1].X, v[1].Y), "menfez");
+        }
+
+        /// <summary>Tohum 79'un 36 saldırı odası ve Mars'ın 3 odası (olaysız, makinesiz, raporsuz ilk ziyaret).</summary>
+        static IEnumerable<Baskin.BState> AttackRooms()
+        {
+            var wings = Wings.Concat(Plan79.Region(GameData.MarsId).Select(r => (IReadOnlyList<FacilityRoom>)new List<FacilityRoom> { r }));
+            foreach (var wing in wings)
+            {
+                var B = Open(Params(wing, 41, 1, false), new List<RoomReport>(), B0);
+                Calm(B);
+                yield return B;
+            }
+        }
+
+        /// <summary>Kareleri boşaltır: üstlerinde duran öbür birimler tahta dışına alınır (test kurulumu).</summary>
+        static void ClearTiles(Baskin.BState B, IEnumerable<Baskin.Pt> tiles, params Baskin.Unit[] keep)
+        {
+            foreach (var t in tiles)
+            {
+                var o = Baskin.UnitAt(B, t.X, t.Y);
+                if (o != null && !keep.Contains(o)) Place(o, new Baskin.Pt(-5, -5));
+            }
+        }
+
+        /// <summary>
+        /// Ek5-S71 (b), Ek5-A1c: üretilen her saldırı odasında (Mars dahil) Analist'in MENFEZ'i (<see cref="Baskin.ActVent"/>) bir uçta
+        /// dururken öbür ucu hedef bulur ve oraya geçer (sürüm 16'nın ilk hâlinde planda menfez yoktu, MENFEZ hiç hedef bulmuyordu).
+        /// </summary>
+        [Test]
+        public void Vent_FindsItsTarget_InEveryGeneratedAttackRoom()
+        {
+            int rooms = 0;
+            foreach (var B in AttackRooms())
+            {
+                var v = B.Room.Vents;
+                Assert.AreEqual(2, v.Count, B.Room.Id);
+                var ana = Analyst(B);
+                ClearTiles(B, v, ana);
+                for (int i = 0; i < 2; i++)
+                {
+                    var C = B.Clone();
+                    var a = C.Units.First(u => u.Id == ana.Id);
+                    Place(a, v[i]);
+                    CollectionAssert.AreEqual(new[] { (v[1 - i].X, v[1 - i].Y) }, Baskin.ActionTargets(C, a, Baskin.ActVent).Select(t => (t.X, t.Y)), $"{B.Room.Id} uç {i}");
+                    Assert.IsTrue(Baskin.DoAction(C, a.Id, Baskin.ActVent, v[1 - i].X, v[1 - i].Y), $"{B.Room.Id} uç {i}");
+                    Assert.AreEqual((v[1 - i].X, v[1 - i].Y), (a.X, a.Y), B.Room.Id);
+                }
+                rooms++;
+            }
+            Assert.AreEqual(39, rooms);
+        }
+
+        /// <summary>
+        /// Ek5-S71 (b), Ek5-A1c: üretilen her saldırı odasında (Mars dahil) ORTAK'ın kepenk yarısı (<see cref="Baskin.ActJoint"/>) kepengin
+        /// iki yanında duran iki uzman için kepengi hedef bulur ve aynı turda kaldırır (sürüm 16'nın ilk hâlinde planda kepenk yoktu,
+        /// ORTAK yalnız büyük sandığı açıyordu).
+        /// </summary>
+        [Test]
+        public void Joint_FindsTheShutter_InEveryGeneratedAttackRoom()
+        {
+            int rooms = 0;
+            foreach (var B in AttackRooms())
+            {
+                var sh = B.Room.Shutter.Value;
+                var doors = B.Room.ShutterDoors;
+                var a = BySlot(B, 0); var b = BySlot(B, 1);
+                ClearTiles(B, doors, a, b);
+                Place(a, doors[0]); Place(b, doors[1]);
+                Assert.AreEqual("wall", Baskin.CellAt(B, sh.X, sh.Y).T, B.Room.Id);
+                Assert.IsTrue(Baskin.ActionTargets(B, a, Baskin.ActJoint).Any(t => t.X == sh.X && t.Y == sh.Y), B.Room.Id + ": ilk uzman");
+                Assert.IsTrue(Baskin.ActionTargets(B, b, Baskin.ActJoint).Any(t => t.X == sh.X && t.Y == sh.Y), B.Room.Id + ": ikinci uzman");
+                Assert.IsTrue(Baskin.DoAction(B, a.Id, Baskin.ActJoint, sh.X, sh.Y), B.Room.Id);
+                Assert.IsTrue(Baskin.DoAction(B, b.Id, Baskin.ActJoint, sh.X, sh.Y), B.Room.Id);
+                Assert.AreEqual("floor", Baskin.CellAt(B, sh.X, sh.Y).T, B.Room.Id + ": kepenk kalktı");
+                rooms++;
+            }
+            Assert.AreEqual(39, rooms);
         }
 
         // ---------- Büyük sandık: plan ----------
@@ -984,7 +1079,7 @@ namespace Corrigible.Tests
                 var probe = Sim(seed);
                 if (probe.S.Raid.Params.MissionKind != "loot") continue;
                 var plan = FacilityMaps.For(seed);
-                var h = plan.Room(probe.S.Raid.Params.Rooms[2]);
+                var h = plan.Room(probe.S.Raid.Params.Rooms[0]);
                 if (h?.BigCrate == null) continue;
                 var results = new List<(bool Big, int Metal, int Circuits, bool Ok)>();
                 foreach (bool open in new[] { false, true })
@@ -994,7 +1089,7 @@ namespace Corrigible.Tests
                     for (int guard = 0; guard < 6 && !sim.RaidRoomsClosed; guard++)
                     {
                         var B = sim.OpenRaidRoom();
-                        if (open && B.Room.Type == RoomType.Target && !B.Escape)
+                        if (open && !B.Escape)
                         {
                             Calm(B);
                             var cr = B.Room.BigCrate.Value;
@@ -1040,8 +1135,6 @@ namespace Corrigible.Tests
                     var sim = Sim(seed);
                     int n = sim.S.Raid.Params.Squad.Count;
                     int metal0 = sim.Board.Material("metal")?.Quantity ?? 0, dev0 = sim.Board.Material("devre")?.Quantity ?? 0;
-                    Assert.IsTrue(sim.AdvanceRaidRoom(Rep(1, squad: n)).Ok);
-                    Assert.IsTrue(sim.AdvanceRaidRoom(Rep(2, squad: n)).Ok);
                     var last = Rep(3, squad: n, end: won ? "won" : "lost");
                     last.Last = true; last.Success = won; last.Cargo = won ? 0 : -2; last.Crate = true;
                     Assert.IsTrue(sim.AdvanceRaidRoom(last).Ok);
@@ -1086,14 +1179,13 @@ namespace Corrigible.Tests
         [Test]
         public void Preview_Unchanged()
         {
-            // Tek kip: yalnız tesis odaları. Her bölgeden bir kanadın giriş odası (şartsız) ve ara odası (bölgenin şartıyla; elle giriş
-            // raporu); ikmal ve sunucu karışık
+            // Tek kip: yalnız tesis odaları. Ek5-A2: her bölgeden bir kanadın tek odası (saldırı odası), şartsız ve bölgenin şartıyla
+            // (sürüm 15'te giriş odası şartsız, ara oda şartlıydı); ikmal ve sunucu karışık
             var boards = new List<Baskin.BState>();
             for (int w = 0; w < Wings.Count; w += 3)
             {
-                var p = Params(Wings[w], 41 + w, 1, true);
-                boards.Add(Open(p, new List<RoomReport>(), Bal()));
-                boards.Add(Open(p, new List<RoomReport> { Rep(1) }, Bal()));
+                boards.Add(Open(Params(Wings[w], 41 + w, 1, false), new List<RoomReport>(), Bal(false)));
+                boards.Add(Open(Params(Wings[w], 41 + w, 1, true), new List<RoomReport>(), Bal()));
             }
             boards.Add(LootTarget());
             int tested = 0;

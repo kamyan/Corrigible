@@ -136,7 +136,7 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Load_RejectsVersion20()
         {
-            Assert.AreEqual(24, GameRecord.CurrentVersion);
+            Assert.AreEqual(26, GameRecord.CurrentVersion);
             var sim = NewGame();
             Close(sim);
             sim.Record.day = sim.S.Day;
@@ -158,6 +158,80 @@ namespace Corrigible.Desk.Tests
             SaveStore.Write(fresh.Record);
             Assert.AreEqual(old, File.ReadAllText(SaveStore.SavePath + ".v20.backup"), "eski kayıt aynen arşivlenir");
             Assert.AreEqual(27u, SaveStore.Load().seed);
+        }
+
+        /// <summary>
+        /// Kayıt 25 (Ek5-A4: tesis baskını tek oda, tesis izi f16): Ek 4'ün sürüm 24 kaydı iki yoldan da yüklenmez: sürümden (24) ve tesis
+        /// izinden (f15; üç odalı kanadın üreticisi). Sürüm 24'ü taşıyan kayıt yeni oyun yazılırken <c>.v24.backup</c> olarak aynen arşivlenir;
+        /// sürümü güncel ama izi f15 olan kayıt <c>.map.backup</c>'a. Aynı kayıt güncel sürüm ve izle yüklenir (red yalnız bu iki alandan).
+        /// </summary>
+        [Test]
+        public void Load_RejectsVersion24_ByVersionAndFacilityPrint_ArchivesV24Backup()
+        {
+            Assert.AreEqual(26, GameRecord.CurrentVersion);
+            var sim = NewGame();
+            Close(sim);
+            sim.Record.day = sim.S.Day;
+            var current = JsonUtility.FromJson<GameRecord>(JsonUtility.ToJson(sim.Record));
+            Assert.AreEqual("f16", current.facility);
+            File.WriteAllText(SaveStore.SavePath, JsonUtility.ToJson(current));
+            Assert.IsNotNull(SaveStore.Load(), "güncel sürüm ve iz yüklenir");
+
+            current.facility = "f15";
+            File.WriteAllText(SaveStore.SavePath, JsonUtility.ToJson(current));
+            Assert.IsNull(SaveStore.Load(), "güncel sürüm ama tesis izi f15: yüklenmez (MapMatches)");
+            current.facility = "f16";
+            current.version = 24;
+            File.WriteAllText(SaveStore.SavePath, JsonUtility.ToJson(current));
+            Assert.IsNull(SaveStore.Load(), "sürüm 24 (izi güncel olsa da) yüklenmez");
+            current.facility = "f15";
+            string old = JsonUtility.ToJson(current);
+            File.WriteAllText(SaveStore.SavePath, old);
+            Assert.IsNull(SaveStore.Load(), "Ek 4'ün kaydı (sürüm 24, iz f15) yüklenmez");
+
+            var fresh = NewGame(27);
+            Assert.IsTrue(fresh.PrintShift().Ok);
+            SaveStore.Write(fresh.Record);
+            Assert.AreEqual(old, File.ReadAllText(SaveStore.SavePath + ".v24.backup"), "sürüm 24 kaydı aynen arşivlenir");
+            Assert.AreEqual(27u, SaveStore.Load().seed);
+            Assert.AreEqual(26, SaveStore.Load().version);
+
+            current.version = GameRecord.CurrentVersion;
+            string wrongPrint = JsonUtility.ToJson(current);
+            File.WriteAllText(SaveStore.SavePath, wrongPrint);
+            SaveStore.Write(fresh.Record);
+            Assert.AreEqual(wrongPrint, File.ReadAllText(SaveStore.SavePath + ".map.backup"), "izi tutmayan güncel sürüm kaydı da aynen saklanır");
+            Assert.AreEqual(old, File.ReadAllText(SaveStore.SavePath + ".v24.backup"), "önceki arşiv değişmez");
+        }
+
+        /// <summary>
+        /// Kayıt 26 (Ek5-Y2: Sedye ve yıkım önleminin 2. kademesi): sürüm 25 kaydı tesis izi güncel (f16; üretici değişmedi) olsa da yüklenmez
+        /// (red yalnız sürümden) ve yeni oyun yazılırken <c>.v25.backup</c> olarak aynen arşivlenir.
+        /// </summary>
+        [Test]
+        public void Load_RejectsVersion25_SamePrint_ArchivesV25Backup()
+        {
+            Assert.AreEqual(26, GameRecord.CurrentVersion);
+            var sim = NewGame();
+            Close(sim);
+            sim.Record.day = sim.S.Day;
+            var current = JsonUtility.FromJson<GameRecord>(JsonUtility.ToJson(sim.Record));
+            Assert.AreEqual("f16", current.facility, "tesis izi değişmedi");
+            File.WriteAllText(SaveStore.SavePath, JsonUtility.ToJson(current));
+            Assert.IsNotNull(SaveStore.Load(), "güncel sürüm yüklenir");
+
+            current.version = 25;
+            string old = JsonUtility.ToJson(current);
+            File.WriteAllText(SaveStore.SavePath, old);
+            Assert.IsNull(SaveStore.Load(), "sürüm 25 yüklenmez");
+            string archive = SaveStore.SavePath + ".v25.backup";
+            Assert.IsFalse(File.Exists(archive), "okumak arşivlemez");
+
+            var fresh = NewGame(27);
+            Assert.IsTrue(fresh.PrintShift().Ok);
+            SaveStore.Write(fresh.Record);
+            Assert.AreEqual(old, File.ReadAllText(archive), "sürüm 25 kaydı aynen arşivlenir");
+            Assert.AreEqual((27u, 26), (SaveStore.Load().seed, SaveStore.Load().version));
         }
 
         [Test]

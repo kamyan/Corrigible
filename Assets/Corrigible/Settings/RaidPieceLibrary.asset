@@ -29,13 +29,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e328cd5f972f741d4bc2564968ad6c51, type: 2}
   - {fileID: 11400000, guid: f63f04024137a473dbce3a425e48f020, type: 2}
   - {fileID: 11400000, guid: 5fa56f97d7c6f4055a1343e84d167bdf, type: 2}
-  core: {fileID: 9063808536937292741, guid: e641c1cc06d2f4143a895daf4af6cd1e, type: 3}
+  core: {fileID: 7733683887439239299, guid: 6b0b20668bd9c4a21a4ab551c1f332e6, type: 3}
   node: {fileID: 3627286028650111094, guid: 40f0a4d112fef486397984cdc3a63570, type: 3}
   civilian: {fileID: 6821395428204309933, guid: 92f15894b29c741a193d11fe24a646db, type: 3}
   cooling: {fileID: 5135400993243193018, guid: f918a694af98c42e88eaa7fd83f08208, type: 3}
   spawner: {fileID: 6982802039055343900, guid: faa33837cdbda489f959484decfe4c0f, type: 3}
   lootCrate: {fileID: 2939736771233385535, guid: 6ed1c77c1a138400fa93c584da5af42a, type: 3}
-  lootCrateOpen: {fileID: 7495080222818968318, guid: 255b81bbf782945a9ae7e19bae58f9ba, type: 3}
+  lootCrateOpen: {fileID: 9150307381273185927, guid: c6fcc6ba3960f4d50bd24e5153852655, type: 3}
+  carriedLoad: {fileID: 8291083570754378998, guid: bebd894b455184e96bde7d4479180cd5, type: 3}
   rubble: {fileID: 2884673381055367629, guid: 927aa90a23279484bb5fd433a566ce26, type: 3}
   technician: {fileID: 5919176260454154254, guid: a7f958862ec0a4d8aac1cdd548da4c9f, type: 3}
   emp: {fileID: 1198252631382383207, guid: 4c0c9258c0a0d4ded90e87f5fbd6ad9c, type: 3}
@@ -44,6 +45,7 @@ MonoBehaviour:
   smokeSpecialist: {fileID: 4603348003139424556, guid: de486c22f81924a989fc67c3242749df, type: 3}
   drone: {fileID: 8822116030777509838, guid: 90faf714cad5a4c2ab4fabc69491d53d, type: 3}
   maintenance: {fileID: 1406441315911667048, guid: bb9ca9e9e456f4fdf8e79713ccdc4440, type: 3}
+  maintenanceHot: {fileID: 2729529731424203863, guid: 8a57e293a23b84b3c96417ec9279156e, type: 3}
   armoredDrone: {fileID: 4276010070700244747, guid: ed886b0d91353441e837b51dafb862e3, type: 3}
   mortar: {fileID: 2522110795450942078, guid: cfa04654da9f847af8266cf58f961b19, type: 3}
   bomber: {fileID: 575131071014232341, guid: 13ffb684565cc42c08916fc2d92e145f, type: 3}
@@ -56,14 +58,20 @@ MonoBehaviour:
   assembler: {fileID: 8126634954142840525, guid: 3b30838fbe01143db9686141b4f43ab9, type: 3}
   frostDrone: {fileID: 8673447946072513420, guid: 5390a73c9a2f7446c8613fa5d4137fdb, type: 3}
   anchorRobot: {fileID: 7780400856901373508, guid: b5292a8e91887419e85cde8aa0f47a54, type: 3}
-  glyphDrone: {fileID: 21300000, guid: 8ba3a5dcded1e4c7bbdf94249340f67f, type: 3}
-  glyphArmoredDrone: {fileID: 21300000, guid: 07c41679aec164ea2863eca61608dd3b, type: 3}
-  glyphShieldDrone: {fileID: 21300000, guid: 4ab52c267e042421c8826564579c3cdb, type: 3}
-  glyphMaintenance: {fileID: 21300000, guid: b55be7a2510fd478b908c06071a82430, type: 3}
-  glyphLocker: {fileID: 21300000, guid: b1659bb63d0aa49fdb7344e189ce16d6, type: 3}
-  glyphMortar: {fileID: 21300000, guid: 8625303e882734d7388b987703ade3b4, type: 3}
-  glyphReplicator: {fileID: 21300000, guid: a15a94daee3c94f12aa17d6a628ad76d, type: 3}
-  glyphBomber: {fileID: 21300000, guid: ceeb316f31dca456cbe2674ba2625777, type: 3}
+  glyphDrone: {fileID: 21300000, guid: 98ea44d469bd549acb0cb71ee7caf526, type: 3}
+  glyphArmoredDrone: {fileID: 21300000, guid: 476704b1935f64cd6adb09cc886b1b42, type: 3}
+  glyphShieldDrone: {fileID: 21300000, guid: 2455917ed755743bebe66abea4b3a809, type: 3}
+  glyphMaintenance: {fileID: 21300000, guid: ea0737979075441cdb0a33ea07051015, type: 3}
+  glyphLocker: {fileID: 21300000, guid: 99bb9ed7e8b364eb9aa095e861bc8da7, type: 3}
+  glyphMortar: {fileID: 21300000, guid: b4bdf1143829443efbd08a6038795fc2, type: 3}
+  glyphReplicator: {fileID: 21300000, guid: 8f8cb42f6e84a49e2ae7d47c43faa1e2, type: 3}
+  glyphBomber: {fileID: 21300000, guid: e65569571395b4c02b4b0891661179ee, type: 3}
+  glyphFlame: {fileID: 21300000, guid: b2e2aa9af1e7848709585a88c690ee40, type: 3}
+  glyphSealer: {fileID: 21300000, guid: 3a8312744e18d4c97a3468b83253d1e5, type: 3}
+  glyphBuffer: {fileID: 21300000, guid: 0980b5e825d1b4b4cb8dd6cfd8108257, type: 3}
+  glyphAssembler: {fileID: 21300000, guid: 55de86a341adb4c9f864ea94d96fc0be, type: 3}
+  glyphFrost: {fileID: 21300000, guid: 87f4112ff4f1f41209b460f5ca600095, type: 3}
+  glyphAnchor: {fileID: 21300000, guid: dac4b50e9202943d192dc786e5ed5a09, type: 3}
   armorIcon: {fileID: 21300000, guid: bb60ba060e7dc4abca85e4a150df3bbf, type: 3}
   badgeClamp: {fileID: 21300000, guid: 3619aefd369b34b3299a49b536df03cc, type: 3}
   badgeWrench: {fileID: 21300000, guid: e5fb75f90dd7543b0a28aab9c409c032, type: 3}
@@ -89,15 +97,28 @@ MonoBehaviour:
   good: {r: 0.14117648, g: 0.34901962, b: 0.18039216, a: 1}
   ink: {r: 0.11764706, g: 0.105882354, b: 0.08627451, a: 1}
   smoke: {r: 0.56, g: 0.55, b: 0.52, a: 0.55}
+  pieceState:
+    machineRing: {r: 0.41568628, g: 0.07058824, b: 0.047058824, a: 1}
+    machineGlow: {r: 1, g: 0.16470589, b: 0.09411765, a: 1}
+    machineNormal: 1.4
+    machineActive: 2.6
+    machineDone: {r: 0.24313726, g: 0.07450981, b: 0.0627451, a: 1}
+    machineDoneSmoothness: 0.4
+    pawnDoneFront: {r: 0.37254903, g: 0.49803922, b: 0.44705883, a: 1}
+    pawnDoneBand: {r: 0.3019608, g: 0.33333334, b: 0.34509805, a: 1}
+    pawnDoneBandMetallic: 0.4
+    pawnDoneBandSmoothness: 0.5
+    doorExitLamp: {r: 0.27450982, g: 1, b: 0.54901963, a: 1}
+    doorLampGlow: 2.6
   tube: {fileID: 4176924133326858797, guid: c1ef360ee91364910977762bb35035ef, type: 3}
   debris: {fileID: 4926731154066580209, guid: 5f98aeb637f6b441d8ad968136866a51, type: 3}
-  weldArm: {fileID: 8917868413419382389, guid: 04159b7b5d9b5490fa5cd4ce20238104, type: 3}
+  weldArm: {fileID: 9208572150955485477, guid: 9e729ad76f6904185bf5821e9b8644da, type: 3}
   tubeFallbackScale: {x: 0.5, y: 1.45, z: 0.5}
   debrisFallbackScale: {x: 1.15, y: 1.7, z: 1.15}
   weldArmFallbackScale: {x: 1.2, y: 0.35, z: 1.2}
-  fusePanel: {fileID: 0}
-  antenna: {fileID: 0}
-  valve: {fileID: 0}
+  fusePanel: {fileID: 5135400993243193018, guid: 118d9a5ca5cf1428abb51f74c485e645, type: 3}
+  antenna: {fileID: 5135400993243193018, guid: ad30b37b5ccfa42c998c85201ce43cf2, type: 3}
+  valve: {fileID: 5135400993243193018, guid: 5361cec9c262d400e93618225e9b153c, type: 3}
   fusePanelFallbackScale: {x: 0.8, y: 0.7, z: 0.45}
   antennaFallbackScale: {x: 0.4, y: 1.4, z: 0.4}
   valveFallbackScale: {x: 0.9, y: 0.5, z: 0.9}
@@ -106,8 +127,61 @@ MonoBehaviour:
   winch: {fileID: 3690654282582036917, guid: 58215e1bfb62442629547f50b2ea40fa, type: 3}
   dog: {fileID: 8021751476635748820, guid: 40e0d56f30a7c45b2a4dcab828cb8adf, type: 3}
   wire: {fileID: 9177765646302221590, guid: ee8ac3ebdef7b411eacdc69da97b9047, type: 3}
-  plank: {fileID: 840554127132451904, guid: 0c4038d8a55024cc7974980649359bb7, type: 3}
-  scrap: {fileID: 2486454467430846866, guid: 97d147ba410f24c4fb7c10350362eda9, type: 3}
+  plank: {fileID: 5942532231146159058, guid: 41d425147ecfb4bf48413917597f6125, type: 3}
+  logs: {fileID: 5135400993243193018, guid: 1d24cbd12561e417da54a40968eda00b, type: 3}
+  scrap: {fileID: 7476468540275945800, guid: 74adf1f8603ac42e19a63e353a7eaca0, type: 3}
+  barrel: {fileID: 1382950605108799505, guid: ae07bc4c0498b42beaaa71336e4231f0, type: 3}
+  barrelLit: {fileID: 4058218877516601227, guid: e7abc6e9b32494bcaae0556819ee4ac4, type: 3}
+  logsBurning: {fileID: 7430588793458158739, guid: a748a1af912914a72929838ba8b12950, type: 3}
+  coreDamaged: {fileID: 8196716919218955209, guid: aaca06c103187434b9b172ee972f22f0, type: 3}
+  rules:
+    trough:
+    - {fileID: 2100000, guid: f0a770130a6bc4fe9924405aab7e7f18, type: 2}
+    - {fileID: 2100000, guid: c27427fbecc0f49f38a2f33a94e7604a, type: 2}
+    - {fileID: 2100000, guid: 691c695576f6547f8969dfd2636d0207, type: 2}
+    - {fileID: 2100000, guid: aa82ae06eb753462ea54e2aca0c46354, type: 2}
+    belt:
+    - {fileID: 2100000, guid: 3834b438b7bab4774954a2a18ae148b3, type: 2}
+    - {fileID: 2100000, guid: 63d01e9a301fc4c188136da82924baa5, type: 2}
+    - {fileID: 2100000, guid: 185200d2f14454019bcdec033cba21c1, type: 2}
+    - {fileID: 2100000, guid: b31836f2da74a44e18e8306c0b1cc8e5, type: 2}
+    - {fileID: 2100000, guid: 660ea66df8e0e41a2b2463abbaec2517, type: 2}
+    pool:
+    - {fileID: 2100000, guid: 34d5924e087cc418e90888cee853bc32, type: 2}
+    - {fileID: 2100000, guid: b9651eb48fbc8424a90e550583f77bab, type: 2}
+    - {fileID: 2100000, guid: 96405c1c22b83422b928850491a22b25, type: 2}
+    - {fileID: 2100000, guid: 3997687baff7145cbaa7b04b684de387, type: 2}
+    cloud: {fileID: 2100000, guid: 5bbfbc8cd00204551b5dcddf5ef4fee2, type: 2}
+    cloudThin: {fileID: 2100000, guid: 9bddd7a21cb17461a8642a2924c8f4d0, type: 2}
+    cloudSeed: 5
+    troughSink: 0.1
+    nozzle: {fileID: 6298746228333803399, guid: 3968aea716f694af79b1afcac888ebc7, type: 3}
+    lift: {fileID: 9017379421638197609, guid: 1dc7e62b2df1a4cf395ce70122d6e07b, type: 3}
+    container: {fileID: 3481859360508490323, guid: 9222a4416c6964444b5859506561c4a0, type: 3}
+    containerHanging: {fileID: 7513074445254651240, guid: f0734b6342b2e4a33b466864702df411, type: 3}
+    containerHang: 1
+    ash: {fileID: 6251257269252188090, guid: 45db56ea8f7874cc1812f47f3cb03434, type: 3}
+    coreFallen: {fileID: 3763557471249260241, guid: 67975f89e20d74149b75ee98ea32afb3, type: 3}
+  floorOverlays:
+    floor: {fileID: 2100000, guid: d47167a3ddedd4df5b507256013c762e, type: 2}
+    ice: {fileID: 2100000, guid: 8ac95837347844f75bf0ad14823bb00b, type: 2}
+    rail: {fileID: 2100000, guid: 8ac95837347844f75bf0ad14823bb00b, type: 2}
+    edge: {fileID: 2100000, guid: 9abf2416253dc4c6b9fe139be73b9381, type: 2}
+    craneShadow: {fileID: 2800000, guid: c114b2ea459304d5598f321c34e1077a, type: 3}
+    railNorth: {fileID: 2800000, guid: 17b110110f7254b9bbe0c7d4d080d72d, type: 3}
+    railSouth: {fileID: 2800000, guid: 0445e826ebc194350825b1423cd78cf8, type: 3}
+    iceTile: {fileID: 2800000, guid: 16fdafeb3a08743649d2d3222158bec6, type: 3}
+    edgeNorth: {fileID: 2800000, guid: 630439cf3bd9443c8b2e5247ecaefb3a, type: 3}
+    edgeSouth: {fileID: 2800000, guid: 04c0d5d65570d48058d51d50ea0897f1, type: 3}
+    yFloor: 0.004
+    yIce: 0.004
+    yRail: 0.05
+    yEdge: 0.05
+    railDepth: 0.42
+    shadowWidth: 0.6
+    edgeDepth: 0.44
+    edgeLine: 0.32
+    edgeCap: 0.12
   shutter: {fileID: 2774769403681887417, guid: c5c7b9756cc324533a54eac423082b43, type: 3}
   shutterOpen: {fileID: 4481929986122089842, guid: 32132965e30454bb1a8a8ec72a12d57a, type: 3}
   crateNiche: {fileID: 7413730988079734171, guid: edbaf05f53be341ebaaf1b1febc57c3e, type: 3}
@@ -140,3 +214,8 @@ MonoBehaviour:
   hazardTube: {r: 0.93, g: 0.5, b: 0.15, a: 1}
   hazardBrink: {r: 0.6627, g: 0.3216, b: 0.0392, a: 1}
   hazardTilt: {r: 0.1725, g: 0.4314, b: 0.451, a: 1}
+  hazardMelt: {r: 0.86, g: 0.36, b: 0.12, a: 1}
+  hazardFlood: {r: 0.16, g: 0.36, b: 0.55, a: 1}
+  hazardCold: {r: 0.58, g: 0.64, b: 0.86, a: 1}
+  hazardCrane: {r: 0.5, g: 0.3, b: 0.62, a: 1}
+  hazardStorm: {r: 0.93, g: 0.48, b: 0.16, a: 1}

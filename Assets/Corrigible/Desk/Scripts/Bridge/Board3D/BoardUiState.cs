@@ -6,7 +6,7 @@ namespace Corrigible.Desk.Bridge
 {
     /// <summary>
     /// Kartlı panonun sunuma ait durumu (Revizyon 3 · R15): seçili kart, kimse eğitimde değilken kalemle seçilen konu, iş emri
-    /// fişlerinin serbest yerleri ve (Aşama 5) defterin açılımı, formdaki tarif kartlarının yerleri ve yeni ürünün durumu. Kayda (<c>GameRecord</c>) hiç girmez; sunucu <c>planning_board_layout.json</c>'a yazar. Simülasyonu
+    /// fişlerinin serbest yerleri ve (Aşama 5) defterin açılımı ve yeni ürünün durumu. Kayda (<c>GameRecord</c>) hiç girmez; sunucu <c>planning_board_layout.json</c>'a yazar. Simülasyonu
     /// değiştirmez, RNG çekmez.
     /// </summary>
     public sealed class BoardUiState
@@ -27,9 +27,6 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>Defterin son açılımı (0–2); defter açılınca buradan başlar.</summary>
         public int BookSpread;
-
-        /// <summary>[B] Formdaki tarif kartlarının serbest yerleri: iş emri kimliği (is-N) → (pano mm x, pano mm y, açı derece).</summary>
-        public readonly Dictionary<string, Vector3> RecipePoses = new Dictionary<string, Vector3>();
 
         /// <summary>Yeni ürünün sunum durumu (kayış oynadı mı, karta dokunuldu mu); yoksa null.</summary>
         public NewItemState NewItem;
@@ -86,20 +83,7 @@ namespace Corrigible.Desk.Bridge
             }
         }
 
-        /// <summary>[B] Formdaki tarif kartının kayıtlı yeri (pano mm x, y, açı); yoksa null (kart TARİF kutusunun çapasına oturur).</summary>
-        public Vector3? RecipePose(string orderId) =>
-            !string.IsNullOrEmpty(orderId) && RecipePoses.TryGetValue(orderId, out var pose) ? pose : (Vector3?)null;
-
-        /// <summary>[B] Tarif kartının bırakıldığı yeri saklar (iş emri kimliği → pano mm ve açı).</summary>
-        public void SetRecipePose(string orderId, Vector3 pose)
-        {
-            if (!string.IsNullOrEmpty(orderId)) RecipePoses[orderId] = pose;
-        }
-
-        /// <summary>[B] Emir iptal edildi ya da tamamlandı: kartın yeri silinir. Silindiyse true.</summary>
-        public bool RemoveRecipePose(string orderId) => !string.IsNullOrEmpty(orderId) && RecipePoses.Remove(orderId);
-
-        /// <summary>Yeni oyun ya da başka kayıt: seçim, konu, fiş yerleri ve Aşama 5 alanları (açılım, tarif yerleri, yeni ürün) sıfırlanır.</summary>
+        /// <summary>Yeni oyun ya da başka kayıt: seçim, konu, fiş yerleri ve Aşama 5 alanları (açılım, yeni ürün) sıfırlanır.</summary>
         public void Reset()
         {
             SelectedId = null;
@@ -107,14 +91,13 @@ namespace Corrigible.Desk.Bridge
             if (ChipPoses == null) ChipPoses = new Dictionary<string, Vector3>();
             else ChipPoses.Clear();
             BookSpread = 0;
-            RecipePoses.Clear();
             NewItem = null;
         }
     }
 
     /// <summary>
     /// Yeni ürünün sunum durumu (Aşama 5 · R18d; PLAN §1.11, §1.15): hangi gün, hangi eşya (esya-N; gün başına bir kez sabitlenir),
-    /// kayış oynadı mı, karta dokunuldu mu (YENİ etiketi düştü). Yerleşim dosyasında (v3 <c>newItem</c>) saklanır; kayda girmez.
+    /// kayış oynadı mı, karta dokunuldu mu (artık yeni değil). Yerleşim dosyasında (v3 <c>newItem</c>) saklanır; kayda girmez.
     /// </summary>
     [System.Serializable]
     public sealed class NewItemState

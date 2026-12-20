@@ -144,7 +144,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.T("KAYBEDİLDİ"), final.Stamp);
             Assert.AreEqual(DeskText.Upper(Loc.T(GameData.Ending("vuruldu").Title)), final.Reason);
             Assert.AreEqual(Loc.F("Kapı açıldı · {0}", Loc.T(DoorCards.Get("silahli").Who)), final.Moments.Last().Text);
-            Assert.AreEqual(Loc.F("V.{0:000}", sim.S.Day + 1), final.Moments.Last().Code);
+            Assert.AreEqual(sim.S.Day + 1, final.Moments.Last().Shift);
         }
 
         [Test]

@@ -71,7 +71,7 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Elektrikli kanalın kartı (BASKIN-MEKANLARI Katman 6): başlık “Elektrikli kanal”, kural satırı (üstünden yürünür, itilen ya da
-        /// çekilen 1 hasar alır). Üstünde birim duran kanal birimin kartını gösterir. Bölgesiz baskında alt satır yok.
+        /// çekilen 1 hasar alır). Üstünde birim duran kanal birimin kartını gösterir.
         /// </summary>
         [Test]
         public void HoverCard_CableTileShowsTitleAndRule()
@@ -80,7 +80,6 @@ namespace Corrigible.Desk.Tests
             source.State.Cells[tile.y, tile.x].T = "cable";
             var card = Card(tile);
             Assert.AreEqual(Loc.T("Elektrikli kanal"), card.Title);
-            Assert.IsTrue(string.IsNullOrEmpty(card.Subtitle), "varsayılan görünüşte alt satır yok");
             CollectionAssert.AreEqual(new[] { Loc.T("Üstünden yürünür; üstüne itilen ya da çekilen birim 1 hasar alır.") }, card.Rows.Select(r => r.Text).ToArray());
             Assert.IsFalse(card.Rows[0].Good, "hasar satırı kırmızı");
 
@@ -91,7 +90,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(onIt.Rows.Any(r => r.Text == Loc.T("Üstünden yürünür; üstüne itilen ya da çekilen birim 1 hasar alır.")), "kanal kuralı robotun kartında yok");
 
             var floor = EmptyFloor(source.State)[0];
-            Assert.AreEqual(Loc.T("Boş kare"), Card(floor).Title, "zemin karesi değişmedi");
+            Assert.AreEqual(FacilityRaidText.Cell(0, floor.x, floor.y), Card(floor).Title, "zemin karesinin başlığı karenin adı (Ek5-E6b)");
         }
 
         /// <summary>
@@ -141,46 +140,38 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Bina kitinin adı (BASKIN-MEKANLARI Katman 6) kartta kural adının altında, gri ikinci satırda: duvar (kayar raf duvarı olayın
-        /// adını korur: "Kayar arşiv rafı"), kanal, gedik (başlık "Boş kare" kalır). Varsayılan kitte (MapSeed 0: örnek baskın)
-        /// hiçbir karede alt satır yok. Üstünde birim duran karede mekân adı yok. Kurallar kartının lejantı kanalın adını alır.
+        /// Bina kitinin adları veride (BASKIN-MEKANLARI Katman 6): duvar (kayar raf duvarı olayın adını korur: "Kayar arşiv rafı"), kanal, gedik.
+        /// Üstüne gelme kartında yalnız kuralın adı (Ek 5, Ek5-E6a: gri alt satır kalktı); kurallar kartının lejantı kanalın adını alır.
         /// </summary>
         [Test]
-        public void HoverCard_KitNameIsTheGreySubtitle_DefaultKitShowsNone()
+        public void KitName_StaysInData_HoverCardNamesOnlyTheRule()
         {
+            string Name(Vector2Int tile) => RaidKitText.Subtitle(source.State, tile.x, tile.y, source.KitId);
             // Varsayılan kit: bölge Batı Avrupa ama MapSeed 0 (örnek baskın gibi)
             source.OpenForValidation(KitBoard("weu", 0, out var t));
             Assert.AreEqual(RaidKitText.Default, source.KitId);
             Assert.IsNull(source.Current.CableName, "lejant bugünkü gibi");
-            foreach (var tile in t) Assert.IsTrue(string.IsNullOrEmpty(Card(tile).Subtitle), "varsayılan kitte alt satır yok: " + tile);
+            foreach (var tile in t) Assert.IsNull(Name(tile), "varsayılan kitte ad yok: " + tile);
             Assert.AreEqual(Loc.T("Duvar"), Card(t[0]).Title);
 
             // Doğu Avrupa harekât baskını: arşiv kiti
             source.OpenForValidation(KitBoard("eeu", 4242, out t));
             Assert.AreEqual("eeu", source.KitId);
-            var card = Card(t[0]);
-            Assert.AreEqual(Loc.T("Duvar"), card.Title, "kural adı başlıkta kalır");
-            Assert.AreEqual(Loc.T("Arşiv rafı"), card.Subtitle);
-            card = Card(t[1]);
-            Assert.AreEqual(Loc.T("Duvar"), card.Title);
-            Assert.AreEqual(Loc.T("Kayar arşiv rafı"), card.Subtitle, "kayar raf duvarı olayın adını korur");
-            card = Card(t[2]);
-            Assert.AreEqual(Loc.T("Elektrikli kanal"), card.Title);
-            Assert.AreEqual(Loc.T("Döküm ızgaralı kanal"), card.Subtitle);
-            card = Card(t[3]);
-            Assert.AreEqual(Loc.T("Boş kare"), card.Title, "gedik boş karedir");
-            Assert.AreEqual(Loc.T("Dağılmış dosyalar"), card.Subtitle);
-            Assert.IsTrue(string.IsNullOrEmpty(Card(t[4]).Subtitle), "sade zeminde alt satır yok");
+            var names = new[] { (Loc.T("Duvar"), Loc.T("Arşiv rafı")), (Loc.T("Duvar"), Loc.T("Kayar arşiv rafı")), (Loc.T("Elektrikli kanal"), Loc.T("Döküm ızgaralı kanal")), (FacilityRaidText.Cell(0, t[3].x, t[3].y), Loc.T("Dağılmış dosyalar")), (FacilityRaidText.Cell(0, t[4].x, t[4].y), null) };
+            for (int i = 0; i < t.Length; i++)
+            {
+                var card = Card(t[i]);
+                Assert.AreEqual(names[i], (card.Title, Name(t[i])), "kural adı başlıkta, binadaki adı veride");
+                Assert.IsFalse(names[i].Item2 != null && card.Rows.Any(r => r.Text.Contains(names[i].Item2)), "kartta bina adı yok: " + names[i].Item2);
+            }
             Assert.AreEqual(Loc.T("Döküm ızgaralı kanal"), source.Current.CableName);
             var robot = source.State.Units.First(u => u.Side == 'e' && Baskin.OnBoard(u));
             source.State.Cells[robot.Y, robot.X].T = "cable";
-            Assert.IsTrue(string.IsNullOrEmpty(Card(new Vector2Int(robot.X, robot.Y)).Subtitle), "kanaldaki robotun kartında mekân adı yok");
+            Assert.IsNull(Name(new Vector2Int(robot.X, robot.Y)), "kanaldaki robotun karesinde mekân adı yok");
 
             // Japonya-Kore: kanal "Bara kanalı"
             source.OpenForValidation(KitBoard("jk", 4242, out t));
-            card = Card(t[2]);
-            Assert.AreEqual(Loc.T("Elektrikli kanal"), card.Title);
-            Assert.AreEqual(Loc.T("Bara kanalı"), card.Subtitle);
+            Assert.AreEqual(Loc.T("Bara kanalı"), Name(t[2]));
             Assert.AreEqual(Loc.T("Bara kanalı"), source.Current.CableName);
 
             // Editörün kitOverride'ı MapSeed 0'da da kiti zorlar (yalnız editörde)
@@ -189,89 +180,41 @@ namespace Corrigible.Desk.Tests
             so.ApplyModifiedPropertiesWithoutUndo();
             source.OpenForValidation(KitBoard("weu", 0, out t));
             Assert.AreEqual("sea", source.KitId);
-            Assert.AreEqual(Loc.T("Kum torbası barikatı"), Card(t[0]).Subtitle);
+            Assert.AreEqual(Loc.T("Kum torbası barikatı"), Name(t[0]));
         }
 
         /// <summary>
-        /// Kurallar kartının lejantı (KURALLAR, legend.channel): bina kitinde “Elektrikli kanal · bara kanalı” (ad küçük harfle, bölünmez).
-        /// On iki kitin hepsi TR ve EN'de 1080p'de kesilmeden sığar: satır en çok iki satıra iner (ikinci satır adın tamamı), alttaki
-        /// satırlar işaretleriyle aynı miktar kayar ve lejant uzar; varsayılan kitte lejant prefab'daki gibi.
+        /// Kurallar kartının lejantı, canlı veriyle: bina kitinde "Elektrikli kanal · bara kanalı". On iki kitin hepsi TR ve EN'de tek satırda, kesilmeden
+        /// sığar (Ek5-E12c: satır bütün eni kaplar, sarmaz); kit adlarının İngilizcesinde Türkçe harf yok.
         /// </summary>
         [Test]
         public void RulesLegend_ChannelRowNamesTheKitsChannelAndFits()
         {
-            var root = PrefabUtility.LoadPrefabContents("Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidPanels.prefab");
-            try
+            RaidPanelsRig.With(r =>
             {
-                // TMP (UGUI) metni yalnız bir Canvas altında kurar; prefab içeriğinin kökü sahnede bir Canvas'ın çocuğu
-                if (root.GetComponentInParent<Canvas>() == null) root.AddComponent<Canvas>();
-                var view = root.GetComponentInChildren<RaidPanelsView>(true);
-                var so = new SerializedObject(view);
-                var rowsProp = so.FindProperty("legendRows"); var marksProp = so.FindProperty("legendMarks");
-                var rows = Enumerable.Range(0, rowsProp.arraySize).Select(i => (TMPro.TMP_Text)rowsProp.GetArrayElementAtIndex(i).objectReferenceValue).ToArray();
-                var marks = Enumerable.Range(0, marksProp.arraySize).Select(i => (RectTransform)marksProp.GetArrayElementAtIndex(i).objectReferenceValue).ToArray();
-                var legend = (RectTransform)so.FindProperty("legendRoot").objectReferenceValue;
-                Assert.AreEqual(8, rows.Length);
-                Assert.AreEqual(8, marks.Length, "her satırın işareti bağlı");
-                CollectionAssert.AllItemsAreNotNull(marks);
-                var vm = source.Current;
-                vm.OpenPanel = "rules";
-                vm.CableName = null;
-                view.Render(vm);
-                Assert.AreEqual(Loc.T("Elektrikli kanal"), rows[3].text, "varsayılan kitte lejant bugünkü gibi");
-                var rowRest = rows.Select(r => r.rectTransform.anchoredPosition).ToArray();
-                var markRest = marks.Select(m => m.anchoredPosition).ToArray();
-                float restHeight = legend.sizeDelta.y;
-                var english = Loc.ParseTable(System.IO.File.ReadAllText("Assets/Corrigible/Resources/Localization/strings.txt"))[Loc.English];
-                var turkishLetters = new System.Text.RegularExpressions.Regex("[ğüşıöçĞÜŞİÖÇ]");
-                int twoLines = 0;
-                try
+                var names = new SerializedObject(r.Panels.Rules).FindProperty("names"); Assert.AreEqual(11, names.arraySize);
+                var ch = (TMPro.TMP_Text)names.GetArrayElementAtIndex(6).objectReferenceValue;
+                source.Panel("rules"); var vm = source.Current;
+                vm.CableName = null; r.Panels.Render(vm); Assert.AreEqual(Loc.T("Elektrikli kanal"), ch.text, "varsayılan kitte yalnız kanal");
+                float height = ((RectTransform)r.Panels.Rules.transform).sizeDelta.y;
+                foreach (var lang in new[] { DeskLang.Tr, DeskLang.En })
                 {
-                    foreach (var lang in new[] { Loc.Turkish, Loc.English })
+                    DeskLoc.Instance.SetLanguage(lang); r.Panels.Render(vm); if (lang == DeskLang.En) height = ((RectTransform)r.Panels.Rules.transform).sizeDelta.y;
+                    foreach (var kit in RaidKitText.KitIds)
                     {
-                        Loc.SetLanguage(lang, lang == Loc.English ? english : null);
-                        foreach (var kit in RaidKitText.KitIds)
-                        {
-                            vm.CableName = RaidKitText.Cable(kit);
-                            view.Render(vm);
-                            var ch = rows[3];
-                            ch.ForceMeshUpdate(true, true);
-                            string name = DeskText.Lower(vm.CableName, DeskFormat.Lang), at = lang + " " + kit + ": " + ch.GetParsedText();
-                            Assert.AreEqual(RaidText.Get("legend.channel") + " · " + name, ch.GetParsedText(), at);
-                            if (lang == Loc.English)
-                                foreach (var n in new[] { RaidKitText.Wall(kit), RaidKitText.Cable(kit), RaidKitText.Rubble(kit) })
-                                    Assert.IsFalse(turkishLetters.IsMatch(n), "İngilizcede Türkçe harf: " + n);
-                            Assert.IsFalse(ch.isTextOverflowing, at + ": kesilmeden sığar");
-                            Assert.LessOrEqual(ch.textInfo.lineCount, 2, at);
-                            Assert.LessOrEqual(ch.GetPreferredValues(ch.text, ch.rectTransform.rect.width, float.PositiveInfinity).y, ch.rectTransform.rect.height + 0.5f, at);
-                            float extra = legend.sizeDelta.y - restHeight;
-                            if (ch.textInfo.lineCount == 2)
-                            {
-                                twoLines++;
-                                var line = ch.textInfo.lineInfo[1];
-                                string second = new string(Enumerable.Range(line.firstCharacterIndex, line.lastCharacterIndex - line.firstCharacterIndex + 1)
-                                    .Select(i => ch.textInfo.characterInfo[i].character).ToArray()).Trim();
-                                Assert.AreEqual(name, second, at + ": ad bölünmez, ikinci satırda bütün");
-                                Assert.Greater(extra, 10, at + ": lejant bir satır uzar");
-                            }
-                            else Assert.AreEqual(0, extra, 0.01f, at + ": tek satırda lejant aynı");
-                            for (int i = 0; i < rows.Length; i++)
-                            {
-                                var shift = new Vector2(0, i / 2 > 1 ? extra : 0);
-                                Assert.AreEqual(rowRest[i] - shift, rows[i].rectTransform.anchoredPosition, at + " satır " + i);
-                                Assert.AreEqual(markRest[i] - shift, marks[i].anchoredPosition, at + " işaret " + i);
-                            }
-                        }
+                        vm.CableName = RaidKitText.Cable(kit); r.Panels.Render(vm); ch.ForceMeshUpdate(true, true);
+                        string at = lang + " " + kit + ": " + ch.GetParsedText();
+                        Assert.AreEqual(RaidText.Get("legend.channel") + " · " + DeskText.Lower(vm.CableName, DeskFormat.Lang), ch.GetParsedText(), at);
+                        if (lang == DeskLang.En)
+                            foreach (var n in new[] { RaidKitText.Wall(kit), RaidKitText.Cable(kit), RaidKitText.Rubble(kit) })
+                                Assert.IsFalse(n.Any("ğüşıöçĞÜŞİÖÇ".Contains), "İngilizcede Türkçe harf: " + n);
+                        Assert.AreEqual(1, ch.textInfo.lineCount, at); Assert.IsFalse(ch.isTextTruncated, at);
+                        Assert.Less(r.Point(ch.transform.position).x + ch.preferredWidth, 1904 - 18, at + ": kartın içinde");
+                        Assert.AreEqual(height, ((RectTransform)r.Panels.Rules.transform).sizeDelta.y, .01f, at + ": kanalın adı kartı uzatmaz");
                     }
+                    vm.CableName = null;
                 }
-                finally { Loc.SetLanguage(Loc.Turkish); }
-                Assert.Greater(twoLines, 0, "uzun adlar iki satıra iner");
-                vm.CableName = null;
-                view.Render(vm);
-                CollectionAssert.AreEqual(rowRest, rows.Select(r => r.rectTransform.anchoredPosition).ToArray(), "varsayılana dönünce yerler geri gelir");
-                Assert.AreEqual(restHeight, legend.sizeDelta.y, 0.01f);
-            }
-            finally { PrefabUtility.UnloadPrefabContents(root); }
+            });
         }
 
         [Test]
@@ -348,14 +291,24 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(source.Current.FastMachines);
         }
 
-        [TestCase('T', 2)]
-        [TestCase('E', 2)]
-        [TestCase('A', 2)]
-        public void Selection_UsesUnitSpecificRows(char unit, int count)
+        [TestCase('T', 2, "bitişik kare")]
+        [TestCase('E', 2, "menzil 2–5")]
+        [TestCase('A', 2, "menzil 5")]
+        public void Selection_UsesUnitSpecificRows(char unit, int count, string value)
         {
             source.Select(unit);
-            Assert.AreEqual(count, source.Current.UnitRows.Length);
-            Assert.AreEqual(unit, source.Current.UnitCard.Letter);
+            var vm = source.Current;
+            Assert.AreEqual(count, vm.UnitRows.Length);
+            Assert.AreEqual(unit, vm.UnitCard.Letter);
+            // Ek5-E5a: satırların kısa değeri ve hâli. Yürüyüş açık kip; yetenek kurulunca açık olan odur; kullanılan hak üstü çizili
+            Assert.AreEqual(RaidCellText.Tiles(vm.UnitCard.MoveRange), vm.UnitRows[0].Value);
+            Assert.AreEqual(value, vm.UnitRows[1].Value);
+            Assert.AreEqual((true, false, false, false), (vm.UnitRows[0].Armed, vm.UnitRows[0].Used, vm.UnitRows[1].Armed, vm.UnitRows[1].Used));
+            source.Arm(); vm = source.Current;
+            Assert.AreEqual((false, false, true), (vm.UnitRows[0].Armed, vm.UnitRows[0].Used, vm.UnitRows[1].Armed));
+            source.Cancel(); source.State.Units.First(u => Baskin.UnitTypes[u.Type].Short == unit.ToString()).Moved = true; source.Select(unit); vm = source.Current;
+            Assert.AreEqual((false, true, true), (vm.UnitRows[0].Armed, vm.UnitRows[0].Used, vm.UnitRows[0].Spent), "yürüdü");
+            Assert.AreEqual((false, false), (vm.UnitRows[1].Used, vm.UnitRows[1].Spent), "yetenek hakkı duruyor");
         }
 
         [Test]

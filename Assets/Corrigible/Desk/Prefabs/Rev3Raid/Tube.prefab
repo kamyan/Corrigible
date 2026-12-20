@@ -66,6 +66,7 @@ MonoBehaviour:
   letterPivot: {fileID: 0}
   fallPivot: {fileID: 0}
   aimingArm: {fileID: 0}
+  aimingBase: {fileID: 0}
   turnSeconds: 0.2
   preserveEmission: 1
   X: 0
@@ -176,6 +177,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Tube
       objectReference: {fileID: 0}
+    - target: {fileID: 5345828240931608513, guid: 50f13d96361fa4421a4161431358b713, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 42ac299a8560f4d73a5132c54f75a15c, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

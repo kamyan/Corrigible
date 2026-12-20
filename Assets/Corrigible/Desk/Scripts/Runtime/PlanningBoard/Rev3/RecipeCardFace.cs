@@ -26,7 +26,7 @@ namespace Corrigible.Desk
     /// <para>
     /// Tesis aşama 9 (K21): üç girdi sütunu ve üç ilerleme kutusu. İki girdide bugünkü düzen (adım 50 mm, adlı); üç girdide adım
     /// <see cref="narrowStepMm"/> (34 mm) ve ad yok (simge + "×n"). Erzak bedeli (köpek) bir sütun gibi çizilir, simgesi adla
-    /// <c>icon_erzak</c>. Kit dizisi dışındaki çıktının simgesi <see cref="ItemCardFace.GearPictogram"/>.
+    /// <c>icon_erzak</c>. Kit dizisi dışındaki çıktının simgesi <see cref="GearPictogram"/>.
     /// </para>
     /// <para>Tek kip (kayıt 21): tam adı ad alanına sığmayan tarifte kısa kart adı (<see cref="RecipeCardData.ShortName"/>).</para>
     /// </summary>
@@ -133,6 +133,17 @@ namespace Corrigible.Desk
 
         public override void Invalidate() => bound = false;
 
+        /// <summary>
+        /// Tesis aşama 9 (K20): kit dizisi dışındaki türün piktogramı adla <see cref="DeskSprites"/>'tan (<c>picto_&lt;tür&gt;</c>). Kayıtta yoksa
+        /// null (kart piktogramsız çizilir).
+        /// </summary>
+        public static Sprite GearPictogram(string kind)
+        {
+            if (string.IsNullOrEmpty(kind)) return null;
+            var reg = DeskSprites.Instance;
+            return reg != null && reg.TryGet("picto_" + kind, out var e) ? e.sprite : null;
+        }
+
         /// <summary>Kartı bağlar; aynıysa hiçbir şey yazmaz (<see cref="CardFace.ChangedBinds"/> kalıbı). Değiştiyse true.</summary>
         public bool Bind(RecipeCardData d)
         {
@@ -150,7 +161,7 @@ namespace Corrigible.Desk
             SetText(turnsText, d.TurnsLine);
             SetText(outText, d.OutLine);
             int kit = System.Array.IndexOf(BoardLayout.KitKinds, iconKey);
-            SetSprite(icon, kit >= 0 ? Pick(icons, kit) : ItemCardFace.GearPictogram(iconKey), iconTint);
+            SetSprite(icon, kit >= 0 ? Pick(icons, kit) : GearPictogram(iconKey), iconTint);
 
             // Üç girdide sütunlar daralır ve adlar gizlenir (sütunlar 0. sütunun prefab yerinden adımla dizilir)
             bool narrow = inputs > 2;

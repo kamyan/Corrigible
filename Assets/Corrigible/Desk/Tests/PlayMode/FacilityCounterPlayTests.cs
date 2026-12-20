@@ -211,11 +211,13 @@ namespace Corrigible.Desk.Tests
                 Assert.That(action.yMin, Is.GreaterThanOrEqualTo(Screen.height * 74f / 1080f - 1), lang + ": BASKIN EMRİ VER kadrajda (beş satırlı fiş, teleks şeridinin üstünde)");
                 Assert.IsTrue(map.PlansOpen, "paftalar açık");
                 Assert.IsFalse(ScreenRect(plans.Band).Overlaps(paper), lang + ": paftalar fişi örtmez");
-                for (int i = 0; i < 2; i++)
+                // Ek 5 (Ek5-A7b, Ek5-S54, Ek5-S56): kanat başına tek pafta (saldırı odası); çift cidar kademe 1'den orada da
+                Assert.AreEqual(1, plans.Data.Sheets.Count, "tek pafta");
+                for (int i = 0; i < plans.Data.Sheets.Count; i++)
                 {
                     var sheet = plans.Sheet(i);
                     Assert.IsTrue(sheet.Data.Known);
-                    Assert.Greater(sheet.Data.Counters.Count, 0, "giriş ve ara odada kırmızı kalem");
+                    Assert.Greater(sheet.Data.Counters.Count, 0, "saldırı odasında kırmızı kalem");
                     Assert.Greater(sheet.Sketch.Counter.Count, 0);
                     var pen = Field<UILineGraphic>(sheet, "counter");
                     Assert.IsTrue(pen.gameObject.activeInHierarchy, "kalem katmanı çizili");
@@ -245,8 +247,11 @@ namespace Corrigible.Desk.Tests
             FacilityMovesTestKitPlay.Republish(src);
             yield return BoardPlayKit.Frames(3);
             Assert.AreEqual(("CIVATALI", true), src.MarksFor(src.Current).Tags[sig.Id], "imza makinesi cıvatalı");
-            Assert.IsTrue(Object.FindObjectsByType<TMP_Text>(FindObjectsSortMode.None).Any(t => t.isActiveAndEnabled && t.text.Contains("CIVATALI")),
-                "tahtada CIVATALI etiketi çizili");
+            // Ek5-D1b: makinenin etiketi (CIVATALI da onun yazısı) yalnız üstüne gelince
+            bool Bolted() => Object.FindObjectsByType<TMP_Text>(FindObjectsSortMode.None).Any(t => t.isActiveAndEnabled && t.text.Contains("CIVATALI"));
+            Assert.IsFalse(Bolted(), "üstüne gelinmeden etiket yok");
+            src.Hover(new Vector2Int(sig.X, sig.Y));
+            Assert.IsTrue(Bolted(), "üstüne gelinince tahtada CIVATALI etiketi çizili");
             Assert.IsTrue(FacilityRaidText.Spotter(src.State).Any(l => l.Text.StartsWith("Gözcü · cıvatalı")), "gözcü satırı");
         }
     }

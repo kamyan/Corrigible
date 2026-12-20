@@ -12,7 +12,7 @@ namespace Corrigible.Desk
     /// <item>K9 hacminin ağırlığı 0 → 1 (ACES, Post Exposure, Bloom; <c>Settings/RoomK9VolumeProfile.asset</c>), öbür pozlarda 1 → 0;</item>
     /// <item>ortam: girişte <c>RenderSettings</c>'in Trilight anlık görüntüsü alınır; ortam kipi Custom olur ve sonda Trilight'ın o anki SH'ı
     /// ile roomenv SH'ı (<see cref="Rev6AmbientSh"/>, editörde önceden hesaplanmış) doğrusal karışır; yansıma Custom roomenv küpüne geçer, şiddeti
-    /// 0 → 1; dolabı saran yerel yansıma sondası yalnız bu sürede açık. Çıkışta karışım geri döner, son karede anlık görüntü aynen geri yazılır
+    /// 0 → 1; dolabın gövdesini saran yerel yansıma sondası yalnız bu sürede açık, şiddeti 0 → <c>reflectionIntensity</c> × <c>probeIntensity</c> (Ek 4 · E4C C4 K9b). Çıkışta karışım geri döner, son karede anlık görüntü aynen geri yazılır
     /// (K1 aynı kalır);</item>
     /// <item>kabuğun beton duvarları (<c>walls</c>, M_Wall) roomenv SH'ını tasarımın envK'sıyla (<c>wallEnvK</c>, rk9.js:155 0,12; PROMPT §2.5)
     /// alır: SH'ları Trilight × (1 − w) + roomenv × w × envK, renderer başına ışık sondası (<see cref="LightProbeUsage.CustomProvided"/>) ile.
@@ -42,8 +42,11 @@ namespace Corrigible.Desk
         [Tooltip("Custom yansıma küpü (Art/Rev6/Ek4/Env/e4_roomenv_kup.hdr, Cube).")]
         [SerializeField] Texture reflection;
         [SerializeField] float reflectionIntensity = 1;
-        [Tooltip("Dolabı ve açık kapağı saran yerel yansıma sondası (kayıtlı hâli kapalı; yalnız K9 karışımında açık).")]
+        [Tooltip("Dolabın gövdesini saran yerel yansıma sondası (k9.env.probe; kayıtlı hâli kapalı; yalnız K9 karışımında açık).")]
         [SerializeField] ReflectionProbe probe;
+        [Tooltip("Yerel sondanın şiddet çarpanı (k9.env.probe.intensity; Ek 4 · E4C C4 K9b): sonda reflectionIntensity × bu × ağırlık alır, " +
+                 "genel yansıma (RenderSettings) değişmez. Varsayılan 1 eski davranış.")]
+        [SerializeField] float probeIntensity = 1;
         [Tooltip("Kabuğun beton duvar renderer'ları (M_Wall; k9.env.wallMaterial). K9 karışımında roomenv SH'ını wallEnvK ile alırlar.")]
         [SerializeField] Renderer[] walls = System.Array.Empty<Renderer>();
         [Tooltip("Duvarın envK'sı (k9.env.wallEnvK; tasarımda 0,12, rk9.js:155): roomenv SH'ının duvara düşen payı.")]
@@ -80,6 +83,7 @@ namespace Corrigible.Desk
         void OnDisable()
         {
             if (rig != null) rig.PoseChanged -= OnPose;
+            if (probe != null) probe.enabled = false; // yansımadan önce (bkz. Write)
             // Sahne kapanırken etkin sahne başkası olabilir: ortam yalnız bu sahnenin ayarıysa geri yazılır
             if (hasSnapshot && OwnsRenderSettings) snapshot.Restore();
             hasSnapshot = false;
@@ -88,7 +92,6 @@ namespace Corrigible.Desk
             inPose = false;
             weight = 0;
             if (volume != null) volume.weight = 0;
-            if (probe != null) probe.enabled = false;
             if (telex != null) telex.SetBold(false);
             SetRenderer(false);
         }
@@ -140,11 +143,12 @@ namespace Corrigible.Desk
             if (!hasSnapshot || !OwnsRenderSettings) return;
             if (weight <= 0 && !inPose)
             {
-                // Çıkışın son karesi: girişteki anlık görüntü aynen
+                // Çıkışın son karesi: girişteki anlık görüntü aynen. Sonda yansımadan ÖNCE kapanır: açıkken yansıma değişirse Unity'nin
+                // listesinde kalır, yok edilince URP her çizimde hata verir ve kare boş çıkar (Ek5-E13b)
+                if (probe != null) probe.enabled = false;
                 snapshot.Restore();
                 hasSnapshot = false;
                 RestoreWalls();
-                if (probe != null) probe.enabled = false;
                 return;
             }
             var room = ambient != null ? ambient.Probe : trilight;
@@ -159,7 +163,7 @@ namespace Corrigible.Desk
             }
             if (probe != null)
             {
-                probe.intensity = reflectionIntensity * weight;
+                probe.intensity = reflectionIntensity * probeIntensity * weight;
                 probe.enabled = weight > 0;
             }
         }

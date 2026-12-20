@@ -4,14 +4,13 @@ using NUnit.Framework;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// Revizyon 3 · Aşama 5 · W2 (PLAN §1.7, §1.11, §1.12): iş emri formunun çizimi (durum satırı, DURDU damgası, TARİF kutusundaki
-    /// tarif kartı ve serbest pozu), [B] defterden alınan kopyanın form kartı olması, ürünün depoya kayması (ilk K4 varışında bir
+    /// Revizyon 3 · Aşama 5 · W2 (PLAN §1.7, §1.11, §1.12): iş emri formunun çizimi (yuvalar, damga, üstüne gelme, tarif kartının tek yeri;
+    /// Ek5-F6), [B] defterden alınan kopyanın form kartı olması, ürünün depoya kayması (ilk K4 varışında bir
     /// kez, <c>motion.board.productToStoreS</c>, ease-out), YENİ levhası (yalnız yeni üründe, ilk dokunuşta söner, boyut TR/EN) ve
     /// defter kipinin çarpıştırıcıları. Sahne gerekmez: pano görünümü bellekte kurulur, kartlar bellekteki şablonlardan çoğalır.
     /// Görünüm komut yazmaz; burada simülasyon yoktur.
@@ -31,102 +30,97 @@ namespace Corrigible.Desk.Tests
             Loc.SetLanguage(Loc.Turkish);
         }
 
-        // ================================================================== form: durum satırı ve damga
+        // ================================================================== form: yuvalar, damga, üstüne gelme
 
+        /// <summary>Her durumda yuvaların görünüşü, ok, boş tarif yeri ve damga: EKSİK ile DURDU turuncu, HAZIR ile ilerleme yeşil.</summary>
         [Test]
-        public void WorkOrder_States_DrawWordAndStamp()
+        public void WorkOrder_States_DrawSlotsAndStamp()
         {
             var rig = Build();
-            var stopColour = ThemeColour("stamp.stopped", new Color32(0x8A, 0x4A, 0x12, 0xFF));   // S22: amber
-            var blue = new Color32(0x1A, 0x2F, 0x5A, 0xFF);
-            rig.Status.color = blue;   // sahnedeki mavi kalem; görünüm değiştirmez
-
-            foreach (bool english in new[] { false, true })
+            Color orange = ThemeColour("board.k4v8.colors.missing", Color.magenta), green = ThemeColour("board.k4v8.colors.ok", Color.magenta);
+            Assert.AreNotEqual(orange, green);
+            foreach (OrderState state in System.Enum.GetValues(typeof(OrderState)))
             {
-                if (english) Loc.SetLanguage(Loc.English, new Dictionary<string, string> { { "DURDU", "STOPPED" } });
-                else Loc.SetLanguage(Loc.Turkish);
-                string word = Loc.T("DURDU");
-                Assert.AreEqual(english ? "STOPPED" : "DURDU", word, "damga sözcüğü");
-                string lang = english ? "EN " : "TR ";
-
-                foreach (OrderState state in System.Enum.GetValues(typeof(OrderState)))
+                var d = Sheet(state, false);
+                rig.Order.SetSheet(d);
+                string n = state + ": ";
+                bool empty = state == OrderState.Empty, stamped = !string.IsNullOrEmpty(d.Stamp);
+                Assert.AreEqual(!empty, rig.Order.Arrow.activeSelf, n + "ok yalnız emirle");
+                Assert.AreEqual(empty, rig.Order.RecipePlace.activeSelf, n + "boş tarif yeri yalnız boş formda");
+                Assert.AreEqual(stamped, rig.Order.Stamped, n + "damga");
+                Assert.AreEqual(d.Stamp ?? "", rig.Order.StampText.text, n + "damganın sözcüğü");
+                if (stamped)
                 {
-                    var d = Sheet(state, word, english);
-                    rig.Order.SetSheet(d);
-                    string n = lang + state + ": ";
-                    Assert.AreEqual(d.Number, rig.Number.text, n + "numara");
-                    Assert.AreEqual(d.Status ?? "", rig.Status.text, n + "durum satırı");
-                    Assert.AreEqual((Color)blue, rig.Status.color, n + "durum satırı mavi kalem kalır");
-                    bool stopped = state == OrderState.Stopped;
-                    Assert.AreEqual(stopped ? word : "", rig.Stamp.text, n + "damga sözcüğü (yalnız DURDU'da)");
-                    Assert.AreEqual(stopped, rig.Order.Stamped, n + "Stamped");
-                    Assert.AreEqual(stopped, rig.StampFrame.activeSelf, n + "damga çerçevesi damgayla birlikte");
-                    if (stopped)
-                    {
-                        Assert.AreEqual(stopColour, rig.Stamp.color, n + "damga rengi stamp.stopped");
-                        // durum yalnız renkle verilmez: sözcük + damga + neden satırı
-                        StringAssert.Contains(d.StopReason, rig.Status.text, n + "durma nedeni durum satırında");
-                    }
+                    bool done = state == OrderState.Full || state == OrderState.Started;
+                    Assert.AreEqual(done ? green : orange, rig.Order.StampText.color, n + "damganın rengi");
+                    Assert.AreSame(done ? rig.Done : rig.Short, rig.Order.StampFrame.sharedMesh, n + "damganın çerçevesi");
+                }
+                for (int i = 0; i < 4; i++)
+                {
+                    var slot = rig.Order.Slots[i];
+                    var want = i == 3 ? OrderSlotView.Look.Hidden
+                        : state == OrderState.Started ? OrderSlotView.Look.Paid
+                        : state == OrderState.Full || state == OrderState.Stopped ? OrderSlotView.Look.Seated
+                        : state == OrderState.Missing && i == 0 ? OrderSlotView.Look.Seated
+                        : state == OrderState.Missing && i == 2 ? OrderSlotView.Look.Missing : OrderSlotView.Look.Empty;
+                    Assert.AreEqual(want, slot.Shown, n + "yuva " + i);
+                    Assert.AreEqual(want != OrderSlotView.Look.Hidden, slot.gameObject.activeSelf, n + "yuva " + i + " açık mı");
+                    if (want == OrderSlotView.Look.Hidden) continue;
+                    Near(BoardLayout.MmToLocal(BoardLayout.OrderSlot(i, 3).center, 0), slot.transform.localPosition, 1e-6f, n + "yuva " + i + " yeri");
+                    Assert.AreEqual(empty || want == OrderSlotView.Look.Seated || want == OrderSlotView.Look.Paid ? "" : d.Slots[i].KindLabel, slot.NameText.text,
+                        n + "yuva " + i + " adı (boş form yazısız; dolu yuvada ad kâğıtta)");
+                    if (want == OrderSlotView.Look.Missing) Assert.AreEqual(orange, slot.NameText.color, n + "eksik ad turuncu");
+                    if (want == OrderSlotView.Look.Paid) Assert.AreEqual(d.Slots[i].KindLabel, slot.Paper.NameText.text, n + "ödenen yuvanın kâğıdı");
                 }
             }
-
-            // eski imza (Aşama 3/4) aynen çalışır ve damgaya dokunmaz
-            rig.Order.SetSheet(Sheet(OrderState.Stopped, "DURDU", false));
-            rig.Order.SetSheet("No 009", "zırh plakası");
-            Assert.AreEqual("No 009", rig.Number.text);
-            Assert.AreEqual("zırh plakası", rig.Status.text);
-            rig.Order.SetSheet(Sheet(OrderState.Empty, "DURDU", false));
-            Assert.IsFalse(rig.Order.Stamped, "boş form damgasız");
-            Assert.IsFalse(rig.StampFrame.activeSelf);
         }
 
-        // ================================================================== girdi alanı ipucu (Aşama 10, D-F)
-
+        /// <summary>Formdan kalkan durum satırı ve sürükleme ipucu üstüne gelince okunur (Ek5-S2); kart eldeyken ve çarpıştırıcı kapalıyken etiket yok.</summary>
         [Test]
-        public void WorkOrder_DropHint_FollowsTheSnapshot()
+        public void WorkOrder_Hover_StatusThenDropHint()
         {
             var rig = Build();
-            Assert.AreSame(rig.DropHint, rig.Order.DropHintText);
-            const string hint = "tarifi defterden, hammaddeyi depodan sürükle";   // Rev6 A3 · K4
-
-            var draft = Sheet(OrderState.Missing, "DURDU", false);
-            draft.DropHint = hint;
-            rig.Order.SetSheet(draft);
-            Assert.AreEqual(hint, rig.DropHint.text, "taslak hammadde bekliyor: ipucu yazılı");
-
-            rig.Order.SetSheet("No 009", "zırh plakası");
-            Assert.AreEqual(hint, rig.DropHint.text, "eski imza ipucuna dokunmaz");
-
-            foreach (var state in new[] { OrderState.Empty, OrderState.Full, OrderState.Started, OrderState.Stopped })
-            {
-                rig.Order.SetSheet(draft);
-                rig.Order.SetSheet(Sheet(state, "DURDU", false));
-                Assert.AreEqual("", rig.DropHint.text, state + ": ipucu silinir");
-            }
+            var go = Track(new GameObject("Etiket"));
+            var tag = go.AddComponent<HoverTag>();
+            rig.Order.Tag = tag;
+            var d = Sheet(OrderState.Missing, false);
+            d.DropHint = "tarifi defterden, hammaddeyi depodan sürükle";
+            rig.Order.SetSheet(d);
+            Assert.AreEqual("İŞ EMRİ", rig.Order.HoverTitle);
+            Assert.AreEqual("eksik: 1 kumaş\ntarifi defterden, hammaddeyi depodan sürükle", rig.Order.Line);
+            rig.Order.OnPointerEnter(null);
+            Assert.AreSame(rig.Order, tag.Owner, "etiketi form ister");
+            rig.Order.OnPointerExit(null);
+            Assert.IsNull(tag.Owner, "çıkınca kapanır");
+            rig.Order.SetSheet(Sheet(OrderState.Full, false));
+            Assert.AreEqual("zırh plakası · girdiler ayrıldı · üretici: Suna", rig.Order.Line);
+            rig.Order.Hit.enabled = false;
+            rig.Order.OnPointerEnter(null);
+            Assert.IsNull(tag.Owner, "girdi kapalıyken etiket yok");
         }
 
-        // ================================================================== TARİF kutusundaki kart
+        // ================================================================== formdaki tarif kartı
 
         [Test]
         public void WorkOrder_RecipeCard_AtOrderRecipe_1mm()
         {
             var rig = Build();
             var s = Snapshot();
-            s.Order = Sheet(OrderState.Recipe, "DURDU", false);
+            s.Order = Sheet(OrderState.Recipe, false);
+            s.Order.OutputLine = "0/3 hazır · METAL + KUMAŞ bekliyor";
             rig.View.Render(s, false);
             var card = rig.View.OrderRecipeCard;
-            Assert.IsNotNull(card, "TARİF kutusunda kart");
+            Assert.IsNotNull(card, "formda kart");
             Assert.AreEqual(BoardCardKind.Recipe, card.Kind);
             Assert.AreEqual("is-1", card.Id, "form kartının kimliği iş emri");
             Assert.IsTrue(card.gameObject.activeSelf, "kart görünür");
-            NearMm(BoardLayout.Recipe, card, "TARİF kutusu çapası (322, 340)");
+            NearMm(BoardLayout.Recipe, card, "çıktının yeri");
             Assert.AreEqual(BoardLayout.CardZ(BoardLayout.RecipeLevel), card.transform.localPosition.z, 1e-5f, "kart seviyesi");
-            // Ek 4 · E3 11.8 (k4b): formdaki kart tasarımın açısıyla (−0,8°) durur (şerit yüzü prefab'da; düzenek şablonunda yok)
-            Assert.AreEqual(Theme("board.k4.order.strip.angleDeg", -0.8f), Mathf.DeltaAngle(0, card.transform.localEulerAngles.z), 0.05f, "çapada şeridin açısı");
+            Assert.AreEqual(0f, Mathf.DeltaAngle(0, card.transform.localEulerAngles.z), 0.05f, "eğimsiz");
+            StringAssert.EndsWith(s.Order.OutputLine, card.Line, "emrin ilerlemesi kartın üstüne gelince");
 
             // çapa sahnede nereye konduysa kart oraya oturur (token değil)
-            var anchorMm = new Vector2(660, 362);   // Ek 4 · E3 11b: şeridin serbest alanı formun TARİF satırı (BoardLayout.RecipeOnOrder) içinde
-            Assert.IsTrue(BoardLayout.RecipeOnOrder.Contains(anchorMm));
+            var anchorMm = new Vector2(660, 362);
             rig.RecipeHome.localPosition = BoardLayout.MmToLocal(anchorMm, 0);
             s.Order.OrderId = "is-2"; s.Order.Card.Id = "is-2";
             rig.View.Render(s, false);
@@ -134,33 +128,15 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("is-2", card.Id);
             NearMm(anchorMm, card, "taşınan çapa");
 
-            // [B] serbest poz (recipePoses) ve iş emri alanına kırpma
-            rig.View.RecipePose = id => id == "is-2" ? new Vector3(700, 365, 5) : (Vector3?)null;   // E3 11b: TARİF satırının serbest alanında
-            rig.View.Render(s, false);
-            NearMm(new Vector2(700, 365), card, "kayıtlı serbest poz");
-            Assert.AreEqual(5f, Mathf.DeltaAngle(0, card.transform.localEulerAngles.z), 0.05f, "kayıtlı açı");
-            rig.View.RecipePose = id => new Vector3(900, 500, 0);
-            rig.View.Render(s, false);
-            NearMm(BoardLayout.ClampRecipe(new Vector2(900, 500)), card, "iş emri alanına kırpılır");
-            var r = BoardLayout.RecipeOnOrder;
-            var mm = BoardLayout.LocalToMm(card.transform.localPosition);
-            Assert.IsTrue(mm.x <= r.xMax + 0.01f && mm.y <= r.yMax + 0.01f, "kart İŞ EMRİ alanından taşmaz: " + mm);
-            // 11b düzeltmesi: yuvaların üstündeki eski serbest poz (v5 dosyası) TARİF satırına kırpılır, yuvaları örtmez
-            rig.View.RecipePose = id => new Vector3(700, 427, 0);
-            rig.View.Render(s, false);
-            mm = BoardLayout.LocalToMm(card.transform.localPosition);
-            Assert.AreEqual(r.yMax, mm.y, 0.01f, "yuvaların üstündeki poz TARİF satırına çıkar");
-            Assert.AreEqual(700f, mm.x, 0.01f, "x korunur");
-
-            // emir kalkınca kutu boşalır, kart havuza döner
-            s.Order = Sheet(OrderState.Empty, "DURDU", false);
+            // emir kalkınca yer boşalır, kart havuza döner
+            s.Order = Sheet(OrderState.Empty, false);
             rig.View.Render(s, false);
             Assert.IsNull(rig.View.OrderRecipeCard, "boş formda kart yok");
             Assert.IsFalse(card.gameObject.activeSelf, "kart gizlendi");
         }
 
         [Test]
-        public void RecipeCopy_BecomesFormCard_NoJump()
+        public void RecipeCopy_BecomesFormCard_GlidesHome()
         {
             var rig = Build();
             var s = Snapshot();
@@ -177,18 +153,18 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(copy.Collider.enabled, "kopyanın çarpıştırıcısı kapalı");
             Assert.AreSame(copy, rig.View.CardFor("armor"), "CardFor kopyayı bulur");
 
-            // bırakma kabul edildi: sunucu pozu önceden yazdı, kopya bırakıldığı yerde (sürükleme denetleyicisi koydu)
-            var dropMm = new Vector2(660, 358);   // Ek 4 · E3 11b: TARİF satırının serbest alanında (BoardLayout.RecipeOnOrder)
-            Assert.IsTrue(BoardLayout.RecipeOnOrder.Contains(dropMm));
+            // bırakma kabul edildi: kopya bırakıldığı yerden formdaki tek yerine süzülür
+            var dropMm = new Vector2(660, 362);
             copy.Place(BoardLayout.MmToLocal(dropMm, BoardLayout.CardZ(BoardLayout.RecipeLevel)), -4f);
             copy.SetVisible(true);
-            rig.View.RecipePose = id => id == "is-1" ? new Vector3(dropMm.x, dropMm.y, -4f) : (Vector3?)null;
-            s.Order = Sheet(OrderState.Recipe, "DURDU", false);
+            s.Order = Sheet(OrderState.Recipe, false);
             rig.View.Render(s, true);
             Assert.AreSame(copy, rig.View.OrderRecipeCard, "kopya form kartı olur (ikinci kart açılmaz)");
             Assert.AreEqual("is-1", copy.Id);
-            Assert.IsFalse(copy.Moving, "bırakıldığı yerde kalır, sıçramaz");
-            NearMm(dropMm, copy, "bırakma pozu");
+            Assert.IsTrue(copy.Moving, "süzülür, sıçramaz");
+            NearMm(dropMm, copy, "bırakıldığı yerden başlar");
+            Near(BoardLayout.MmToLocal(BoardLayout.Recipe, BoardLayout.CardZ(BoardLayout.RecipeLevel)), copy.Target, 1e-5f, "hedef çıktının yeri");
+            Assert.AreEqual(0f, copy.TargetAngle, 1e-4f, "eğimsiz oturur");
 
             // reddedilen bırakma: kopya havuza döner (form kartı olan kopyada etkisiz)
             rig.View.ReleaseRecipeCopy(copy);
@@ -200,29 +176,6 @@ namespace Corrigible.Desk.Tests
             rig.View.ReleaseRecipeCopy(other);
             Assert.IsFalse(other.gameObject.activeSelf, "dönen kopya gizlenir");
             Assert.IsNull(rig.View.CardFor("armor"), "dönen kopya artık bulunmaz");
-        }
-
-        [Test]
-        public void RecipeCopy_NoSavedPose_StaysWhereDropped()
-        {
-            // Emrin kimliği komuttan sonra belli olur: sunucu pozu yazmadan çizim gelirse kart yine bırakıldığı yerde kalır.
-            var rig = Build();
-            var s = Snapshot();
-            rig.View.Render(s, false);
-            var copy = rig.View.AcquireRecipeCopy(new RecipeData { Id = "armor", Name = "Zırh plakası", Turns = 1 });
-            var dropMm = new Vector2(690, 366);   // Ek 4 · E3 11b: TARİF satırının serbest alanında
-            Assert.IsTrue(BoardLayout.RecipeOnOrder.Contains(dropMm));
-            copy.Place(BoardLayout.MmToLocal(dropMm, BoardLayout.CardZ(BoardLayout.RecipeLevel)), 3f);
-            copy.SetVisible(true);
-            s.Order = Sheet(OrderState.Recipe, "DURDU", false);
-            rig.View.Render(s, true);
-            Assert.AreSame(copy, rig.View.OrderRecipeCard);
-            NearMm(dropMm, copy, "kayıtsız kabul: bırakıldığı yer");
-            Assert.AreEqual(3f, Mathf.DeltaAngle(0, copy.transform.localEulerAngles.z), 0.05f, "bırakıldığı açı");
-
-            // bir sonraki çizimde (poz hâlâ kayıtsız) TARİF kutusunun çapasına döner: kopya bayrağı bir kezlik
-            rig.View.Render(s, false);
-            NearMm(BoardLayout.Recipe, copy, "kayıtsız form kartı çapada");
         }
 
         // ================================================================== ürünün depoya kayması
@@ -241,13 +194,13 @@ namespace Corrigible.Desk.Tests
             rig.Store.Sound += sounds.Add;
             rig.Store.SlideFinished += finished.Add;
             var from = BoardLayout.MmToLocal(BoardLayout.Recipe, BoardLayout.CardZ(2));
-            var to = BoardLayout.MmToLocal(BoardLayout.KitCard(3, 0), BoardLayout.CardZ(BoardLayout.KitLevel(0)));
+            var to = BoardLayout.MmToLocal(BoardLayout.Kit(3), BoardLayout.CardZ(BoardLayout.KitLevel(0)));
 
             rig.Store.SlideIn(card, from, to, seconds);
             CollectionAssert.AreEqual(new[] { BoardSound.ProductSlide }, sounds, "başta bir kez \"şık\"");
             Assert.AreSame(card, rig.Store.Sliding);
             Assert.IsTrue(card.gameObject.activeSelf);
-            Near(from, card.transform.localPosition, 1e-5f, "TARİF kutusundan başlar");
+            Near(from, card.transform.localPosition, 1e-5f, "tarif kartının yerinden başlar");
 
             rig.Store.Advance(seconds / 2f);
             float k = Vector3.Distance(from, card.transform.localPosition) / Vector3.Distance(from, to);
@@ -278,8 +231,8 @@ namespace Corrigible.Desk.Tests
             var card = rig.View.NewItemCard;
             Assert.IsNotNull(card, "yeni ürün kartı");
             Assert.AreEqual("esya-12", card.Id);
-            Assert.IsTrue(rig.View.NewItemWaiting, "K4'e gelmeden TARİF kutusunda bekler");
-            NearMm(BoardLayout.Recipe, card, "TARİF kutusunda");
+            Assert.IsTrue(rig.View.NewItemWaiting, "K4'e gelmeden tarif kartının yerinde bekler");
+            NearMm(BoardLayout.Recipe, card, "tarif kartının yerinde");
             Assert.IsNull(rig.Store.Sliding, "K4 dışında kayış yok");
 
             rig.View.Render(s, true);    // başka bir değişim: hâlâ bekler
@@ -294,7 +247,6 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(rig.View.NewItemSliding);
             Assert.AreEqual(1, slidEvents.Count, "NewItemSlid bir kez");
             Assert.AreEqual("esya-12", slidEvents[0].ItemId);
-            // Ek 4 · E3 11.9 (K4-S6): dolu yığınlar soldan sıkışık (StoreView.StackCard)
             NearMm(StoreView.StackCard(s, 0, 3, 0), card, "zırh yığınının üst kart yeri");
 
             // sonraki çizimler ve ikinci varış kayışı yeniden oynatmaz
@@ -315,8 +267,10 @@ namespace Corrigible.Desk.Tests
             NearMm(StoreView.StackCard(s2, 0, 3, 0), rig2.View.NewItemCard, "doğrudan yığında");
         }
 
-        // ================================================================== YENİ levhası
+        // ================================================================== YENİ: üzerine gelme satırı
 
+        /// <summary>Ek5-F8: depoda YENİ levhası yok; dokunulmamış yeni ürünün üzerine gelme etiketinde YENİ satırı var. İlk dokunuşta satır
+        /// okunur, işaretçi çıkınca kalkar ve dönmez (D9-A).</summary>
         [Test]
         public void NewTag_OnlyOnNewItem_FallsOnTouch()
         {
@@ -333,73 +287,38 @@ namespace Corrigible.Desk.Tests
             var old = rig.View.CardFor("esya-3");
             Assert.IsNotNull(card);
             Assert.IsNotNull(old, "aynı yığında eski kart");
-            Assert.IsTrue(rig.Tag.Shown, "yeni üründe YENİ");
-            Assert.AreSame(card.transform, rig.Tag.Target, "levha yalnız yeni kartta");
-            Assert.AreEqual("YENİ", rig.Tag.Word.text, "sözcük Loc.T(\"YENİ\")");
+            Assert.AreSame(card, rig.View.NewItemMark, "YENİ yalnız yeni kartta");
+            Assert.AreEqual("YENİ", card.Line, "yeni ürünün satırı");
+            Assert.That(old.Line, Is.Null.Or.Empty, "eski kartta YENİ yok");
+            Loc.SetLanguage(Loc.English, new Dictionary<string, string> { ["YENİ"] = "NEW" });
+            rig.View.Render(s, false);
+            Assert.AreEqual("NEW", card.Line, "dil değişince satır da değişir");
+            Loc.SetLanguage(Loc.Turkish);
+            rig.View.Render(s, false);
 
             rig.View.SetInteractive(true);
             old.OnPointerEnter(null);
-            Assert.IsTrue(rig.Tag.Shown, "başka karta dokunmak etiketi düşürmez");
+            old.OnPointerExit(null);
+            Assert.AreEqual("YENİ", card.Line, "başka karta dokunmak YENİ'yi düşürmez");
             Assert.IsEmpty(touchEvents);
 
             card.OnPointerEnter(null);   // ilk dokunuş: işaretçi girişi (D9-A)
             Assert.AreEqual(1, touchEvents.Count, "NewItemTouched bir kez");
-            Assert.IsFalse(rig.Tag.Shown);
-            Assert.IsTrue(rig.Tag.Fading, "0,15 s'de söner");
-            rig.Tag.Advance(Theme("motion.board.itemTuckS", 0.15f) + 0.01f);
-            Assert.IsFalse(rig.Tag.gameObject.activeSelf, "söndükten sonra gizli");
+            rig.View.Render(s, true);
+            Assert.AreEqual("YENİ", card.Line, "işaretçi karttayken satır okunur");
+            card.OnPointerExit(null);
+            Assert.IsNull(rig.View.NewItemMark, "işaretçi çıkınca kalkar");
+            Assert.That(card.Line, Is.Null.Or.Empty);
             card.OnPointerClick(null);
             Assert.AreEqual(1, touchEvents.Count, "ikinci dokunuş olay yaymaz");
-
             rig.View.Render(s, true);
-            Assert.IsFalse(rig.Tag.gameObject.activeSelf, "dokunulmuş ürüne levha dönmez");
+            Assert.IsNull(rig.View.NewItemMark, "dokunulmuş ürüne YENİ dönmez");
 
-            // yeni ürün yoksa levha yok
+            // yeni ürün yoksa YENİ yok
             var rig2 = Build();
             rig2.View.Render(Snapshot(), false);
-            Assert.IsFalse(rig2.Tag.gameObject.activeSelf, "yeni ürün yokken levha yok");
+            Assert.IsNull(rig2.View.NewItemMark);
             Assert.IsNull(rig2.View.NewItemCard);
-        }
-
-        [Test]
-        public void NewTag_Size_TrEn_Fits()
-        {
-            var rig = Build();
-            var size = new Vector2(Theme("board.newTag.sizeMm[0]", 32f), Theme("board.newTag.sizeMm[1]", 13f));
-            // Ek 4 · E3 11.9 (K4-S12): kit kartının sağ altında mavi levha (tasarım 1165–1218 × 693–708 px)
-            Assert.AreEqual(new Vector2(47f, 13f), size, "board.newTag.sizeMm (E3 11.9: 47 × 13)");
-            Assert.AreEqual(9.4f, Theme("board.newTag.capMm", -1f), 1e-4f, "board.newTag.capMm");
-            var tagColour = ThemeColour("board.newTag.color", Color.magenta);
-            Assert.Less(Mathf.Abs(tagColour.r - 0x1A / 255f) + Mathf.Abs(tagColour.g - 0x47 / 255f) + Mathf.Abs(tagColour.b - 0x89 / 255f), 0.01f,
-                "levha rengi #1A4789 (mavi; kırmızı yalnız YZ, S22): " + tagColour);
-
-            rig.Tag.ApplyTheme();
-            var rt = (RectTransform)rig.Tag.transform;
-            Assert.AreEqual(size, rt.sizeDelta, "levha boyutu temadan");
-            Assert.AreEqual(9.4f, rig.Tag.Word.fontSize, 1e-4f, "em 9,4 mm (≥ 14 px K4'te)");
-            Assert.IsFalse(rig.Tag.Word.enableAutoSizing, "otomatik punto yok");
-            Assert.AreEqual(ThemeColour("board.newTag.color", Color.magenta), rig.Tag.Background.color, "zemin rengi");
-            Assert.AreEqual(ThemeColour("board.newTag.ink", Color.magenta), rig.Tag.Word.color, "yazı rengi");
-
-            // yer: Ek 4 · E3 11.9: levhanın merkezi kit kartının merkezinden (31,4 sağa; 21,2 aşağı) mm, yüz tuvalinin önünde
-            var off = rig.Tag.OffsetLocal * 1000f;
-            Assert.AreEqual(Theme("board.newTag.cardOffsetMm[0]", -1f), off.x, 0.01f, "levha merkezi x");
-            Assert.AreEqual(-Theme("board.newTag.cardOffsetMm[1]", -1f), off.y, 0.01f, "levha merkezi y (aşağı)");
-            var depot = Theme("cards.sizesMm.itemDepot[0]", 122f);
-            Assert.LessOrEqual(off.x + size.x / 2f, depot / 2f, "levha kit kartının içinde (sağ kenar)");
-            Assert.Less(off.z, -1f, "kartın yüz tuvalinin (z −1 mm) önünde");
-
-            var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontDir + "CP-Bold SDF.asset");
-            if (font == null) Assert.Ignore("CP-Bold SDF yok");
-            rig.Tag.Word.font = font;
-            rig.Tag.Word.fontSharedMaterial = font.material;
-            foreach (var word in new[] { "YENİ", "NEW" })
-            {
-                rig.Tag.SetText(word);
-                // Test düzeneğinde sözcüğün tuvali yok, örgü kurulmaz (lineCount 0): tek satır = levhaya sığan genişlik (aşağıda)
-                Assert.LessOrEqual(rig.Tag.Word.preferredWidth, size.x - 2f + 0.01f, word + ": levhaya 1 mm payla sığar");
-                Assert.LessOrEqual(rig.Tag.Word.preferredHeight, size.y + 0.01f, word + ": yükseklik");
-            }
         }
 
         // ================================================================== defter kipi (§1.12)
@@ -409,7 +328,7 @@ namespace Corrigible.Desk.Tests
         {
             var rig = Build();
             var s = Snapshot();
-            s.Order = Sheet(OrderState.Recipe, "DURDU", false);
+            s.Order = Sheet(OrderState.Recipe, false);
             rig.View.Render(s, false);
             rig.View.SetInteractive(true);
 
@@ -452,9 +371,7 @@ namespace Corrigible.Desk.Tests
             public Transform Cards, RecipeHome;
             public WorkOrderView Order;
             public StoreView Store;
-            public NewItemTag Tag;
-            public TMP_Text Number, Status, Stamp, DropHint;
-            public GameObject StampFrame;
+            public Mesh Short, Done;
             public BoardCardView ItemTemplate;
             public BoxCollider Entry, Face, Back, Tray, PageLeft, PageRight;
         }
@@ -469,22 +386,31 @@ namespace Corrigible.Desk.Tests
             // iş emri formu
             var order = Child(root.transform, "İş emri");
             rig.Order = order.gameObject.AddComponent<WorkOrderView>();
-            rig.Number = Text3D(order, "Numara");
-            rig.Status = Text3D(order, "Durum");
-            rig.Stamp = Text3D(order, "Damga");
-            rig.DropHint = Text3D(order, "Girdi ipucu");
-            rig.StampFrame = Child(order, "Damga çerçevesi").gameObject;
-            rig.StampFrame.SetActive(false);
             rig.RecipeHome = Child(rig.Cards, "Order_Recipe");
             rig.RecipeHome.localPosition = BoardLayout.MmToLocal(BoardLayout.Recipe, 0);
-            Set(rig.Order, ("numberText", rig.Number), ("recipeText", rig.Status), ("stampText", rig.Stamp),
-                ("stampFrame", rig.StampFrame), ("recipeHome", rig.RecipeHome), ("dropHintText", rig.DropHint));
+            rig.Short = new Mesh { name = "kısa" };
+            rig.Done = new Mesh { name = "tamam" };
+            spawned.Add(rig.Short);
+            spawned.Add(rig.Done);
+            var stamp = Child(order, "Damga");
+            Set(rig.Order, ("recipeHome", rig.RecipeHome), ("recipePlace", Child(order, "Tarif yeri").gameObject), ("arrow", Child(order, "Ok").gameObject),
+                ("stamp", stamp.gameObject), ("stampFrame", Child(stamp, "Çerçeve").gameObject.AddComponent<MeshFilter>()), ("stampShort", rig.Short),
+                ("stampDone", rig.Done), ("stampText", Text3D(stamp, "Yazı")), ("hit", Box(order, "Çarpıştırıcı")));
+            var slots = new SerializedObject(rig.Order);
+            var array = slots.FindProperty("slots");
+            array.arraySize = BoardLayout.OrderSlotCount;
+            for (int i = 0; i < array.arraySize; i++)
+            {
+                var at = Child(order, "Yuva " + i);
+                var slot = at.gameObject.AddComponent<OrderSlotView>();
+                var paper = Child(at, "Kâğıt").gameObject.AddComponent<OrderSlotPaper>();
+                Set(paper, ("nameText", Text3D(paper.transform, "Ad")));
+                Set(slot, ("nameText", Text3D(at, "Ad")), ("paper", paper), ("frame", Child(at, "Çerçeve").gameObject.AddComponent<MeshFilter>()));
+                array.GetArrayElementAtIndex(i).objectReferenceValue = slot;
+            }
+            slots.ApplyModifiedPropertiesWithoutUndo();
 
-            // depo ve YENİ levhası (sahnedeki gibi başta pasif)
-            var store = Child(root.transform, "Depo");
-            rig.Store = store.gameObject.AddComponent<StoreView>();
-            rig.Tag = BuildTag(root.transform);
-            Set(rig.Store, ("newTag", rig.Tag));
+            rig.Store = Child(root.transform, "Depo").gameObject.AddComponent<StoreView>();
 
             // sabit hedefler
             rig.Entry = Box(root.transform, "Pano erişimi");
@@ -518,39 +444,6 @@ namespace Corrigible.Desk.Tests
             return rig;
         }
 
-        NewItemTag BuildTag(Transform parent)
-        {
-            var go = new GameObject("YENİ etiketi", typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            var rt = (RectTransform)go.transform;
-            rt.localScale = Vector3.one * 0.001f;
-            var canvas = go.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            var group = go.AddComponent<CanvasGroup>();
-            var back = Stretch(rt, "Zemin").gameObject.AddComponent<Image>();
-            back.raycastTarget = false;
-            var word = Stretch(rt, "Sözcük").gameObject.AddComponent<TextMeshProUGUI>();
-            word.raycastTarget = false;
-            word.horizontalAlignment = HorizontalAlignmentOptions.Center;
-            word.verticalAlignment = VerticalAlignmentOptions.Middle;
-            word.textWrappingMode = TextWrappingModes.NoWrap;
-            var tag = go.AddComponent<NewItemTag>();
-            Set(tag, ("background", back), ("word", word), ("group", group));
-            go.SetActive(false);
-            return tag;
-        }
-
-        static RectTransform Stretch(RectTransform parent, string name)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            var rt = (RectTransform)go.transform;
-            rt.SetParent(parent, false);
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = rt.offsetMax = Vector2.zero;
-            return rt;
-        }
-
         BoardCardView Template(BoardCardKind kind, Vector2 mm)
         {
             var go = Track(new GameObject(kind + "Card"));
@@ -574,7 +467,7 @@ namespace Corrigible.Desk.Tests
                 s.Materials[i] = new MaterialCardData { Kind = BoardLayout.MaterialKinds[i], Name = BoardLayout.MaterialKinds[i], Stock = 3, Free = 3 };
             // Kayıt 24: beş yığın türü (bakım kiti yok); dizinin altıncı yuvası kurucudaki gibi boş kalır
             for (int k = 0; k < BoardLayout.KitKinds.Length; k++) s.Kits[k] = new KitStackData { Kind = BoardLayout.KitKinds[k], CountText = "×0" };
-            s.Order = Sheet(OrderState.Empty, "DURDU", false);
+            s.Order = Sheet(OrderState.Empty, false);
             return s;
         }
 
@@ -593,10 +486,21 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>Kurucunun (W4) her durum için verdiği form verisinin biçimi.</summary>
-        static OrderData Sheet(OrderState state, string stampWord, bool english)
+        static OrderData Sheet(OrderState state, bool english)
         {
-            var d = new OrderData { State = state, Number = "No 031" };
+            var d = new OrderData { State = state };
             if (state == OrderState.Empty) return d;
+            foreach (var (kind, name) in new[] { ("metal", "METAL"), ("metal", "METAL"), ("kumas", "KUMAŞ") })
+            {
+                int i = d.Slots.Count;
+                bool paid = state == OrderState.Started, seated = state == OrderState.Full || state == OrderState.Stopped || state == OrderState.Missing && i == 0;
+                d.Slots.Add(new OrderSlotData
+                {
+                    Kind = kind, KindLabel = name, Paid = paid, ChipId = seated ? "chip:" + kind + ":" + (kind == "metal" ? i : 0) : null,
+                    State = paid || seated ? OrderSlotState.Filled : state == OrderState.Missing && i == 2 ? OrderSlotState.Missing : OrderSlotState.Empty,
+                });
+            }
+            d.Stamp = state == OrderState.Missing ? "EKSİK" : state == OrderState.Full ? "HAZIR" : state == OrderState.Started ? "1/2" : state == OrderState.Stopped ? "DURDU" : "";
             d.OrderId = "is-1";
             d.RecipeId = "armor";
             d.Turns = 1;
@@ -612,7 +516,6 @@ namespace Corrigible.Desk.Tests
                     d.Status = english ? "EMP cell · inputs paid · 1/2 · maker: Suna" : "emp hücresi · girdiler ödendi · 1/2 · üretici: Suna";
                     break;
                 case OrderState.Stopped:
-                    d.Stamp = stampWord;
                     d.StopReason = english ? "starvation" : "açlık";
                     d.Status = (english ? "armour plate · " : "zırh plakası · ") + d.StopReason;
                     break;

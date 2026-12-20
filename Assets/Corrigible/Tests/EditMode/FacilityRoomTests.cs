@@ -86,7 +86,7 @@ namespace Corrigible.Tests
                     var team = Squad(B);
                     int size = squad?.Count ?? 3;
                     Assert.AreEqual(size, team.Count, room.Id);
-                    int west = room.Type == RoomType.Entry ? 3 : 2;
+                    int west = 2;
                     Assert.AreEqual(west, room.West.Count, room.Id);
                     for (int i = 0; i < west; i++) Assert.IsTrue(team[i].X == room.West[i].X && team[i].Y == room.West[i].Y, $"{room.Id}: {i}. üye girişte değil");
                     // Taşanlar: girişe yürüme uzaklığı en küçük boş zemin (geçit, menfez ve parça karesi değil); eşitlikte y, sonra x
@@ -107,7 +107,7 @@ namespace Corrigible.Tests
                         Assert.AreEqual(best.Value, (team[i].X, team[i].Y), $"{room.Id}: {i}. üye");
                         taken.Add(Key(best.Value.x, best.Value.y));
                     }
-                    if (squad != null) Assert.AreEqual(room.Type == RoomType.Entry ? 1 : 2, size - west, room.Id + ": taşan üye sayısı");
+                    if (squad != null) Assert.AreEqual(2, size - west, room.Id + ": taşan üye sayısı");
                 }
         }
 
@@ -122,14 +122,14 @@ namespace Corrigible.Tests
                     var setup = Setup(room, seed);
                     var B = Baskin.RoomBoard(p, room, setup);
                     var (start, extra) = Machines(B);
-                    // Aşama 4 kararı: giriş ve ara oda yalnız bakım robotuyla başlar, hedef odası 3 makineyle
-                    Assert.AreEqual(room.Type == RoomType.Target ? 3 : 1, setup.Machines, room.Id);
+                    // Saldırı odası 3 makineyle başlar
+                    Assert.AreEqual(3, setup.Machines, room.Id);
                     Assert.AreEqual(setup.Machines, start.Count, $"{room.Id} T{tier}: başlangıç makinesi");
                     int tierExtra = Math.Max(0, tier - 1) + (p.Traits.Contains("takviye") ? 1 : 0);
-                    Assert.AreEqual(room.Type == RoomType.Target ? Math.Min(7, 3 + tierExtra) - 3 : 0, extra.Count, $"{room.Id} T{tier}: kademe eki");
+                    Assert.AreEqual(Math.Min(7, 3 + tierExtra) - 3, extra.Count, $"{room.Id} T{tier}: kademe eki");
                     Assert.AreEqual("bakim", start[0].Type, room.Id);
                     foreach (var u in start.Skip(1))
-                        Assert.IsTrue(u.Type == "dron" || room.Type == RoomType.Target && u.Type == p.Signature, $"{room.Id}: {u.Type}");
+                        Assert.IsTrue(u.Type == "dron" || u.Type == p.Signature, $"{room.Id}: {u.Type}");
                     var s = Steps(B, room.West);
                     foreach (var u in start)
                     {
@@ -249,7 +249,8 @@ namespace Corrigible.Tests
         [Test]
         public void Undo_KeepsTheRoom()
         {
-            var room = Rooms.First(r => r.Type == RoomType.Entry);
+            // Ek 5 (sürüm 16): planda giriş odası yok; kanadın ilk odası saldırı odası
+            var room = Rooms.First();
             var B = Baskin.CreateRoom(Params(room, 1), room, Setup(room, 1));
             string before = Baskin.Signature(B);
             var tek = B.Units.First(u => u.Side == 'p');
@@ -282,10 +283,9 @@ namespace Corrigible.Tests
                 while (B.Phase == "player" && turns < B.MaxTurns) { Baskin.EndTurn(B); turns++; }
                 Assert.AreNotEqual("player", B.Phase, $"{room.Id}: {turns} turda bitmedi");
 
-                if (room.Type == RoomType.Target) continue;
                 Device(room, p, seed);
                 Walkable(room, p, seed);
-                if (room.Type == RoomType.Middle) Shutter(room, p, seed);
+                Shutter(room, p, seed);
             }
         }
 
@@ -331,11 +331,6 @@ namespace Corrigible.Tests
         {
             var B = Quiet(room, p, seed);
             var tek = Tek(B);
-            // İleri geçidin iki karesi bitişik: birinden öbürüne yürünür
-            var f0 = room.Forward[0];
-            var f1 = room.Forward[1];
-            tek.X = f0.X; tek.Y = f0.Y;
-            Assert.IsTrue(Baskin.Reachable(B, tek).Any(t => t.X == f1.X && t.Y == f1.Y), room.Id + ": geçit yürünmez");
             foreach (var v in room.Vents)
             {
                 var from = Baskin.Dirs.Select(d => new Baskin.Pt(v.X + d[0], v.Y + d[1])).First(t => Open(B, t.X, t.Y) && (Baskin.UnitAt(B, t.X, t.Y) == null || Baskin.UnitAt(B, t.X, t.Y) == tek));
@@ -427,16 +422,24 @@ namespace Corrigible.Tests
         [Test]
         public void WrongEvent_Throws()
         {
-            var middle = Rooms.First(r => r.Type == RoomType.Middle && r.Event != null && r.Event != "gaz");
-            var p = Params(middle, 1);
+            var room = Rooms.First(r => r.Event != null && r.Event != "gaz");
+            var p = Params(room, 1);
             p.Event = "gaz";
-            Assert.Throws<ArgumentException>(() => Baskin.CreateRoom(p, middle, Setup(middle, 1)));
-            var entry = Rooms.First(r => r.Type == RoomType.Entry);
-            var q = Params(entry, 1);
-            q.Event = "gaz";
-            Baskin.BState B = null;
-            Assert.DoesNotThrow(() => B = Baskin.CreateRoom(q, entry, Setup(entry, 1)));
-            Assert.IsNull(B.Ev);
+            Assert.Throws<ArgumentException>(() => Baskin.CreateRoom(p, room, Setup(room, 1)));
+            // Şartsız oda (üretici koymaz: her bölgenin şartı var; odanın şartı burada silinir, plan önbellekten atılır): emrin olayı
+            // yok sayılır
+            FacilityMaps.ClearCache();
+            try
+            {
+                var bare = FacilityMaps.For(4242).Room("weu_1.3");
+                bare.Event = null;
+                var q = Params(bare, 1);
+                q.Event = "gaz";
+                Baskin.BState B = null;
+                Assert.DoesNotThrow(() => B = Baskin.CreateRoom(q, bare, Setup(bare, 1)));
+                Assert.IsNull(B.Ev);
+            }
+            finally { FacilityMaps.ClearCache(); }
         }
 
         [Test]
@@ -453,12 +456,6 @@ namespace Corrigible.Tests
                             var B = Baskin.RoomBoard(p, room, Setup(room, 2));
                             var foes = B.Units.Where(u => u.Side == 'e').ToList();
                             string at = $"{room.Id} T{tier} takviye={reinforced} ek={extraMachines}";
-                            if (room.Type != RoomType.Target)
-                            {
-                                Assert.AreEqual(1, foes.Count, at);   // aşama 4 kararı: giriş ve ara oda yalnız bakım robotu
-                                Assert.IsFalse(foes.Any(u => u.Type == p.Signature), at + ": G/A'da imza makinesi");
-                                continue;
-                            }
                             Assert.AreEqual(Math.Min(7, 3 + Math.Max(0, tier - 1) + (reinforced ? 1 : 0) + extraMachines), foes.Count, at);
                             Assert.GreaterOrEqual(foes.Count(u => u.Type == p.Signature), Math.Min(tier >= 3 ? 2 : 1, foes.Count), at + ": imza");
                         }

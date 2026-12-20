@@ -15,12 +15,14 @@ using UnityEngine;
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// Tesis aşama 5 (Docs/TESIS-BASKINLARI-TASARIMI.md §7.1): görev fişinin yanındaki bina planının üç paftası. Kurucu yalnız tesis
+    /// Tesis aşama 5 (Docs/TESIS-BASKINLARI-TASARIMI.md §7.1): görev fişinin yanındaki bina planının paftaları. Kurucu yalnız tesis
     /// odasının planını okur (robot, niyet, uyanma yok; baskın tohumundan bağımsız; RNG çekmez), bilinen oda çizilir, bilinmeyende
     /// PLAN YOK; simülasyon ya da bölge yokken veri yok. Sahne: SiginakHud'da kadro raporunun altında, fişe bağlı.
     /// Rev6 3.11 (K23, S31): pafta 380 × 340 (215 px çizim), bilinen paftada A–H / 1–8 kenar adları (baskın tahtasıyla aynı), lejant
     /// (planın karelerinden, öncelik sırasıyla, en çok <see cref="FacilityPlanBuilder.LegendMax"/>) ve kutulu durum satırı; bilinmeyende
     /// dönük PLAN YOK damgası ve "dinleme bekleniyor". Bütün pafta yazıları ≥ 14 px ve antet sütununa en çok iki satırla sığar.
+    /// Ek 5 (Ek5-A7b, Ek5-S54): kanadın tek odası saldırı odasıdır; kanat başına tek pafta (numara 1, başlık "PAFTA · HEDEF"),
+    /// sahnenin üç yaprağından ilki dolar. Savunma tek oda (Ek5-S8 a): terk notu yok.
     /// </summary>
     public class FacilityPlanSheetTests
     {
@@ -39,7 +41,7 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void NothingKnown_ThreeSheetsWithPlanYok()
+        public void NothingKnown_OneSheetWithPlanYok()
         {
             var sim = FacilityDeskKit.New();
             Assert.AreEqual(0, sim.Facility.Known.Count, "harekât başında bilinen oda yok");
@@ -49,63 +51,69 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(next.Id, d.SectorId);
             Assert.AreEqual(next.Index + 1, d.Wing);
             Assert.IsTrue(d.Front);
-            Assert.AreEqual(3, d.Sheets.Count);
-            var wing = sim.FacilityPlan.Wing(next.Id);
-            for (int i = 0; i < 3; i++)
-            {
-                var s = d.Sheets[i];
-                Assert.AreEqual(wing[i].Id, s.RoomId);
-                Assert.AreEqual(i + 1, s.Index);
-                Assert.IsFalse(s.Known);
-                Assert.AreEqual("PLAN YOK", s.Stamp);
-                Assert.AreEqual(Loc.F("PAFTA {0}/3 · {1}", i + 1, FacilityPlanBuilder.TypeWord(wing[i].Type)), s.Title);
-                Assert.IsEmpty(s.Tiles, "bilinmeyen odada çizim yok");
-                Assert.IsEmpty(s.Marks);
-                Assert.IsNull(s.Caption, "oda adı bilinmez (türünü ele verir)");
-                Assert.IsNull(s.Note);
-                // Rev6 3.11 (S31): bilinmeyen paftada lejant yok, durum "dinleme bekleniyor"
-                Assert.IsEmpty(s.Legend, "bilinmeyen paftada lejant yok");
-                Assert.AreEqual(Loc.T("dinleme bekleniyor"), s.Status);
-                StringAssert.DoesNotContain(wing[i].Name, s.HoverTitle + s.HoverLine);
-            }
-            CollectionAssert.AreEqual(new[] { "PAFTA 1/3 · GİRİŞ", "PAFTA 2/3 · ARA ODA", "PAFTA 3/3 · HEDEF" }, d.Sheets.Select(s => s.Title));
+            // Ek 5 (Ek5-S54): kanadın tek odası saldırı odası; tek pafta
+            var room = sim.FacilityPlan.Room(next.Id, FacilityMaps.AttackIndex);
+            Assert.IsNotNull(room, "saldırı odası");
+            Assert.AreEqual(1, d.Sheets.Count, "kanat başına tek pafta");
+            var s = d.Sheets[0];
+            Assert.AreEqual(room.Id, s.RoomId);
+            Assert.AreEqual(1, s.Index, "tek paftanın numarası 1");
+            Assert.IsFalse(s.Known);
+            Assert.AreEqual("PLAN YOK", s.Stamp);
+            Assert.AreEqual(Loc.F("PAFTA · {0}", FacilityPlanBuilder.TypeWord), s.Title);
+            Assert.AreEqual("PAFTA · HEDEF", s.Title, "başlıkta pafta sayısı yok (\"PAFTA 1/1\" değil)");
+            Assert.AreEqual("PAFTA · PLAN YOK", s.HoverTitle);
+            Assert.IsEmpty(s.Tiles, "bilinmeyen odada çizim yok");
+            Assert.IsEmpty(s.Marks);
+            Assert.IsNull(s.Caption, "oda adı bilinmez (türünü ele verir)");
+            Assert.IsNull(s.Note);
+            // Rev6 3.11 (S31): bilinmeyen paftada lejant yok, durum "dinleme bekleniyor"
+            Assert.IsEmpty(s.Legend, "bilinmeyen paftada lejant yok");
+            Assert.AreEqual(Loc.T("dinleme bekleniyor"), s.Status);
+            StringAssert.DoesNotContain(room.Name, s.HoverTitle + s.HoverLine);
+            // Ek 5 (Ek5-A7b düzeltme): evrak sıradaki kanadın tek odasını açar (Core LearnFacilityPapers); satırda "giriş planı" yok
+            StringAssert.Contains("sıradaki kanadın planı evraktan çıkar", s.HoverLine);
+            StringAssert.DoesNotContain("giriş planı", s.HoverLine);
         }
 
         [Test]
-        public void TapeKnowsTheEntry_OnlyTheFirstSheetIsDrawn()
+        public void TapeKnowsTheAttackRoom_TheSheetIsDrawn()
         {
-            var sim = FacilityDeskKit.New();
+            // Bölge olayları kapalı: pafta odanın satır dökümüyle bire bir karşılaştırılır (sürüm 15'te şartsız giriş odasıyla yapılırdı)
+            var bal = FacilityDeskKit.Bal();
+            bal.liberationRegionEvents = false;
+            var sim = Simulation.NewGame(79, bal);
             string sector = FacilityDeskKit.StartFirst(sim);
             var B = sim.OpenRaidRoom();
             FacilityDeskKit.PlayRoom(B);
             Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(B)).Ok);
-            var room = sim.FacilityPlan.Room(sector, 1);
+            var room = sim.FacilityPlan.Room(sector, FacilityMaps.AttackIndex);
             Assert.IsTrue(sim.FacilityKnown(room.Id), "teyp: girilen oda bilinir");
 
             var d = FacilityPlanBuilder.Build(sim, Region(sim));
             Assert.AreEqual(sector, d.SectorId, "baskın sürerken de aynı kanat");
-            CollectionAssert.AreEqual(new[] { true, false, false }, d.Sheets.Select(s => s.Known));
+            CollectionAssert.AreEqual(new[] { true }, d.Sheets.Select(s => s.Known), "tek pafta, çizili");
             var first = d.Sheets[0];
             Assert.IsNull(first.Stamp);
             Assert.AreEqual(64, first.Tiles.Count);
             Assert.AreEqual(room.Name, first.Caption);
-            Assert.IsFalse(first.NoteIsEvent, "giriş odasında şart yok");
-            Assert.AreEqual(Loc.T(Baskin.ObjNames[room.Device]), first.Note, "antette donanım");
+            Assert.IsFalse(first.NoteIsEvent, "bölge olayları kapalı: şart yok");
+            Assert.AreEqual(Loc.T(Baskin.ObjNames[room.Device]), first.Note, "antette donanım (Ek5-S9 a: saldırı odasında)");
+            Assert.AreEqual("PAFTA · " + DeskText.Upper(room.Name), first.HoverTitle);
             // Rev6 3.11 (S31): bilinen paftada durum "plan biliniyor"; lejant en çok LegendMax satır, şartsız odada donanım lejantta yok
             Assert.AreEqual(Loc.T("plan biliniyor"), first.Status);
-            Assert.AreEqual(Loc.T("dinleme bekleniyor"), d.Sheets[1].Status);
             Assert.LessOrEqual(first.Legend.Count, FacilityPlanBuilder.LegendMax);
             Assert.IsFalse(first.Legend.Any(e => e.Word == first.Note), "antetteki donanım lejantta tekrarlanmaz");
             bool anyMark = first.Tiles.Any(t => t.Item == PlanItem.Target || t.Item == PlanItem.Copy || t.Item == PlanItem.Cooler || t.Item == PlanItem.Civilian
                 || t.Ground == PlanGround.Cable || t.Ground == PlanGround.Shutter || t.Vent != 0);
             Assert.AreEqual(anyMark, first.Legend.Count > 0, "lejant planda işaret varsa dolu");
 
-            // Planın kendisi: giriş odası şartsız, kareler satır dökümüyle bire bir (tahtayla aynı yön: y = 0 kuzey)
+            // Planın kendisi: kareler satır dökümüyle bire bir (tahtayla aynı yön: y = 0 kuzey)
             foreach (var t in first.Tiles)
             {
                 char ch = room.Rows[t.Y][t.X];
                 Assert.AreEqual(ch == '#' ? PlanGround.Wall : ch == '~' ? PlanGround.Cable : ch == '=' ? PlanGround.Shutter : PlanGround.Floor, t.Ground, $"{ch} @ {t.X},{t.Y}");
-                Assert.AreEqual(ch == 'E' ? 1 : ch == 'F' ? 2 : 0, t.Door, $"{ch} @ {t.X},{t.Y}");
+                Assert.AreEqual(ch == 'E' ? 1 : 0, t.Door, $"{ch} @ {t.X},{t.Y}");
                 Assert.AreEqual(ch == 'o', t.Vent != 0, $"{ch} @ {t.X},{t.Y}");
                 var expected = ch switch
                 {
@@ -114,9 +122,11 @@ namespace Corrigible.Desk.Tests
                 };
                 Assert.AreEqual(expected, t.Item, $"{ch} @ {t.X},{t.Y}");
             }
-            Assert.IsTrue(first.Tiles.Any(t => t.Door == 1), "batı girişi");
-            Assert.IsTrue(first.Tiles.Any(t => t.Door == 2), "ileri geçit");
+            Assert.IsTrue(first.Tiles.Any(t => t.Door == 1), "giriş kapısı");
+            Assert.IsFalse(first.Tiles.Any(t => t.Door > 1), "odanın tek kapısı var");
+            Assert.IsTrue(first.Tiles.Any(t => t.Item == PlanItem.Target), "saldırı odasında hedef");
             StringAssert.Contains(Loc.F("Donanım: {0}", Loc.T(Baskin.ObjNames[room.Device])), first.HoverLine);
+            StringAssert.DoesNotContain(Loc.T("İleri geçit"), first.HoverLine);
         }
 
         [Test]
@@ -151,8 +161,9 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Tesis aşama 10 (K41): yapısal önlemler kırmızı kalemle. Çift cidar ve koku yayıcı işaretleri planın kaplamasıyla birebir
-        /// (<c>Simulation.FacilityPlanCells</c> = emirdeki tahta); kademe 0'da hiçbiri, 1'de hedef odada çift cidar yok, 2'de var; yayıcı her
-        /// odada kademe kadar. Çizimin Counter katmanı yalnız işaret varken dolu; hover kırmızı kalemi söyler; bilinmeyen paftada yok.
+        /// (<c>Simulation.FacilityPlanCells</c> = emirdeki tahta); kademe 0'da hiçbiri; Ek 5 (Ek5-S56): tek oda (saldırı odası) kademe 1'den
+        /// çift cidar alır (sürüm 15'te hedef odası yalnız 2. kademede); yayıcı kademe kadar. Çizimin Counter katmanı yalnız işaret varken
+        /// dolu; hover kırmızı kalemi söyler; bilinmeyen paftada yok.
         /// </summary>
         [Test]
         public void Counters_RedPen_FollowTheLevel_MatchThePlanCells()
@@ -163,40 +174,31 @@ namespace Corrigible.Desk.Tests
                 sim.Facility.Counter.Clear();
                 sim.Facility.Counter.AddRange(new[] { 0, level, 0, 0, level, 0 });
                 var next = sim.NextLiberationSector(Region(sim));
-                var wing = sim.FacilityPlan.Wing(next.Id);
-                foreach (var room in wing.Take(2)) sim.Facility.Known.Add(room.Id);
+                var room = sim.FacilityPlan.Room(next.Id, FacilityMaps.AttackIndex);
                 var d = FacilityPlanBuilder.Build(sim, Region(sim));
-                int targetWalls = -1;
-                for (int i = 0; i < 3; i++)
-                {
-                    var s = d.Sheets[i];
-                    if (!s.Known)
+                Assert.AreEqual(1, d.Sheets.Count);
+                Assert.IsFalse(d.Sheets[0].Known);
+                Assert.IsEmpty(d.Sheets[0].Counters, "bilinmeyen paftada kalem yok");
+                sim.Facility.Known.Add(room.Id);
+                var s = FacilityPlanBuilder.Build(sim, Region(sim)).Sheets[0];
+                var cells = sim.FacilityPlanCells(room);
+                var walls = new List<(int, int)>();
+                var emitters = new List<(int, int)>();
+                for (int y = 0; y < Baskin.N; y++)
+                    for (int x = 0; x < Baskin.N; x++)
                     {
-                        Assert.IsEmpty(s.Counters, "bilinmeyen paftada kalem yok");
-                        sim.Facility.Known.Add(wing[i].Id);
-                        s = FacilityPlanBuilder.Build(sim, Region(sim)).Sheets[i];
+                        if (cells[y, x].T == "wall" && cells[y, x].Double) walls.Add((x, y));
+                        if (cells[y, x].O?.K == "yayici") emitters.Add((x, y));
                     }
-                    var cells = sim.FacilityPlanCells(wing[i]);
-                    var walls = new List<(int, int)>();
-                    var emitters = new List<(int, int)>();
-                    for (int y = 0; y < Baskin.N; y++)
-                        for (int x = 0; x < Baskin.N; x++)
-                        {
-                            if (cells[y, x].T == "wall" && cells[y, x].Double) walls.Add((x, y));
-                            if (cells[y, x].O?.K == "yayici") emitters.Add((x, y));
-                        }
-                    CollectionAssert.AreEquivalent(walls, s.Counters.Where(m => m.Kind == "cidar").Select(m => (m.X, m.Y)), wing[i].Id + " çift cidar");
-                    CollectionAssert.AreEquivalent(emitters, s.Counters.Where(m => m.Kind == "yayici").Select(m => (m.X, m.Y)), wing[i].Id + " yayıcı");
-                    Assert.AreEqual(level, emitters.Count, wing[i].Id + ": yayıcı her odada kademe kadar");
-                    if (i == 2) targetWalls = walls.Count;
-                    else if (level >= 1) Assert.Greater(walls.Count, 0, wing[i].Id + ": giriş ve ara odada çift cidar");
-                    Assert.IsFalse(s.Tiles.Any(t => t.Item != PlanItem.None && emitters.Contains((t.X, t.Y))), "yayıcı nesne katmanında değil");
-                    var sketch = FacilityPlanSketch.Draw(s, 22);
-                    Assert.AreEqual(s.Counters.Count > 0, sketch.Counter.Count > 0, "Counter katmanı yalnız kalem varken");
-                    Assert.AreEqual(walls.Count > 0, s.HoverLine.Contains("Önlem (kırmızı kalem): Çift cidar"), s.HoverLine);
-                    Assert.AreEqual(emitters.Count > 0, s.HoverLine.Contains("Önlem (kırmızı kalem): Koku yayıcı"), s.HoverLine);
-                }
-                Assert.AreEqual(level >= 2, targetWalls > 0, "hedef odada çift cidar yalnız 2. kademede");
+                CollectionAssert.AreEquivalent(walls, s.Counters.Where(m => m.Kind == "cidar").Select(m => (m.X, m.Y)), room.Id + " çift cidar");
+                CollectionAssert.AreEquivalent(emitters, s.Counters.Where(m => m.Kind == "yayici").Select(m => (m.X, m.Y)), room.Id + " yayıcı");
+                Assert.AreEqual(level, emitters.Count, room.Id + ": yayıcı kademe kadar");
+                Assert.AreEqual(level >= 1, walls.Count > 0, room.Id + ": saldırı odasında çift cidar kademe 1'den (Ek5-S56)");
+                Assert.IsFalse(s.Tiles.Any(t => t.Item != PlanItem.None && emitters.Contains((t.X, t.Y))), "yayıcı nesne katmanında değil");
+                var sketch = FacilityPlanSketch.Draw(s, 22);
+                Assert.AreEqual(s.Counters.Count > 0, sketch.Counter.Count > 0, "Counter katmanı yalnız kalem varken");
+                Assert.AreEqual(walls.Count > 0, s.HoverLine.Contains("Önlem (kırmızı kalem): Çift cidar"), s.HoverLine);
+                Assert.AreEqual(emitters.Count > 0, s.HoverLine.Contains("Önlem (kırmızı kalem): Koku yayıcı"), s.HoverLine);
             }
             // Bilinmeyen pafta: çerçeve, kalem yok
             var unknown = FacilityPlanSketch.Draw(new FacilityPlanSheetData { Index = 1, Known = false, Stamp = "PLAN YOK" }, 22);
@@ -207,83 +209,90 @@ namespace Corrigible.Desk.Tests
             var off = Simulation.NewGame(79, bal);
             off.Facility.Counter.AddRange(new[] { 0, 2, 0, 0, 2, 0 });
             var w = off.FacilityPlan.Wing(off.NextLiberationSector(Region(off)).Id);
-            foreach (var room in w) off.Facility.Known.Add(room.Id);
+            foreach (var r in w) off.Facility.Known.Add(r.Id);
             Assert.IsTrue(FacilityPlanBuilder.Build(off, Region(off)).Sheets.All(x => x.Counters.Count == 0), "alt bayrak kapalı");
         }
 
         /// <summary>
-        /// Tesis aşama 11 (§8.4, K39-6): kuşatma kipinde paftalar savunulan (alınmış) kanadındır; izler planın kareleriyle birebir
+        /// Tesis aşama 11 (§8.4, K39-6): kuşatma kipinde pafta savunulan (alınmış) kanadındır; izler planın kareleriyle birebir
         /// (<c>Simulation.FacilityPlanCells</c> izleri uygular): yıkık duvar karesi zemin ve mürekkep katmanında moloz taraması, tel plan
-        /// nesnesi (Barrier); hover "İz: …", YZ onarımı ve giriş/ara odada "Terk edilirse izler silinir." Savunmada terk edilen odanın izi
-        /// silinir (pafta izsiz). İz alt bayrağı kapalıyken iz yok.
+        /// nesnesi (Barrier); hover "İz: …" ve YZ onarımı. Ek 5 (Ek5-S8 a): savunma tek oda, oda terk edilmez: terk notu yazılmaz, savunmadan
+        /// sonra pafta yine planın kareleriyle (raporla güncellenen izlerle) birebir. İz alt bayrağı kapalıyken iz yok.
         /// </summary>
         [Test]
-        public void Traces_MatchThePlanCells_DefendedWing_AbandonedRoomWiped()
+        public void Traces_MatchThePlanCells_DefendedWing_NoAbandonNote()
         {
             var (sim, sector) = FacilitySiegeDeskKit.NewSieged();
-            var wing = sim.FacilityPlan.Wing(sector.Id);
-            // Kurulum (kayda girmez): giriş odasına bir yıkık duvar ve bir tel izi
-            var entry = wing[0];
-            var cells = sim.FacilityPlanCells(entry);
+            var room = sim.FacilityPlan.Room(sector.Id, FacilityMaps.AttackIndex);
+            Assert.IsNotNull(room, "saldırı odası");
+            // Kurulum (kayda girmez): saldırı odasına bir yıkık duvar ve bir tel izi
+            var cells = sim.FacilityPlanCells(room);
             (int x, int y) wall = (-1, -1);
             for (int y = 0; y < Baskin.N && wall.x < 0; y++)
                 for (int x = 1; x < Baskin.N - 1 && wall.x < 0; x++)
                     if (cells[y, x].T == "wall" && !cells[y, x].Shutter && !cells[y, x].Crate) wall = (x, y);
             Assert.GreaterOrEqual(wall.x, 0, "duvar karesi");
-            sim.Facility.Marks.Add(new FacilityMark { Room = entry.Id, Kind = FacilityMarks.Wall, X = wall.x, Y = wall.y, Day = sim.S.Day });
+            sim.Facility.Marks.Add(new FacilityMark { Room = room.Id, Kind = FacilityMarks.Wall, X = wall.x, Y = wall.y, Day = sim.S.Day });
             FacilityMark wire = null;
             for (int y = 0; y < Baskin.N && wire == null; y++)
                 for (int x = 0; x < Baskin.N && wire == null; x++)
                 {
                     if (cells[y, x].T != "floor" || cells[y, x].O != null || cells[y, x].Door != 0 || cells[y, x].Vent != 0) continue;
-                    var m = new FacilityMark { Room = entry.Id, Kind = FacilityMarks.Wire, X = x, Y = y, Hp = 2, Max = 3, Day = sim.S.Day };
+                    var m = new FacilityMark { Room = room.Id, Kind = FacilityMarks.Wire, X = x, Y = y, Hp = 2, Max = 3, Day = sim.S.Day };
                     sim.Facility.Marks.Add(m);
-                    if (sim.FacilityPlanCells(entry)[y, x].O?.K == FacilityMarks.Wire) wire = m;
+                    if (sim.FacilityPlanCells(room)[y, x].O?.K == FacilityMarks.Wire) wire = m;
                     else sim.Facility.Marks.Remove(m);
                 }
             Assert.IsNotNull(wire, "tel izi uygulanabilir bir kare");
-            sim.Facility.Repairs.Add(new FacilityMark { Room = entry.Id, Kind = FacilityMarks.Wall, X = 0, Y = 0, Day = sim.S.Day - 1 });
+            sim.Facility.Repairs.Add(new FacilityMark { Room = room.Id, Kind = FacilityMarks.Wall, X = 0, Y = 0, Day = sim.S.Day - 1 });
 
             var d = FacilityPlanBuilder.Build(sim, sector.Region);
-            Assert.AreEqual(sector.Id, d.SectorId, "kuşatma kipinde savunulan kanadın paftaları");
+            Assert.AreEqual(sector.Id, d.SectorId, "kuşatma kipinde savunulan kanadın paftası");
             Assert.IsTrue(d.Front);
-            for (int i = 0; i < 3; i++)
-            {
-                var s = d.Sheets[i];
-                Assert.IsTrue(s.Known, wing[i].Id + ": oynanan oda bilinir");
-                var plan = sim.FacilityPlanCells(wing[i]);
-                foreach (var m in sim.FacilityMarksOf(wing[i].Id))
-                {
-                    var t = s.Traces.SingleOrDefault(x => x.Kind == m.Kind && x.X == m.X && x.Y == m.Y);
-                    Assert.IsNotNull(t, wing[i].Id + " " + m.Kind);
-                    var tile = s.Tiles.Single(x => x.X == m.X && x.Y == m.Y);
-                    if (m.Kind == FacilityMarks.Wall) Assert.AreEqual(PlanGround.Floor, tile.Ground, "yıkık duvar planda zemin");
-                    if (m.Kind == FacilityMarks.Wire) { Assert.AreEqual(PlanItem.Barrier, tile.Item); Assert.AreEqual(2, t.Hp); }
-                    Assert.AreEqual(plan[m.Y, m.X].T, tile.Ground == PlanGround.Floor ? "floor" : plan[m.Y, m.X].T);
-                }
-                Assert.AreEqual(sim.FacilityMarksOf(wing[i].Id).Count, s.Traces.Count, wing[i].Id + ": izler = uygulanan izler");
-                var sketch = FacilityPlanSketch.Draw(s, 22);
-                Assert.AreEqual(s.Traces.Any(m => !FacilityMarks.IsObjectKind(m.Kind)), sketch.Traces.Count > 0, wing[i].Id + ": mürekkep izi");
-                Assert.AreEqual(i < 2, s.HoverLine.Contains(FacilityDefenseText.PlanAbandonNote), wing[i].Id + ": terk notu (hedef odada yok)");
-            }
-            StringAssert.Contains(Loc.F("İz: {0}", Loc.F("{0} {1}", 1, Loc.T("yıkık duvar"))), d.Sheets[0].HoverLine);
-            StringAssert.Contains(Loc.F("{0} {1} ({2} can)", 1, Loc.T("tel"), 2), d.Sheets[0].HoverLine);
-            StringAssert.Contains(Loc.F("YZ onardı · V.{0:000}", sim.S.Day), d.Sheets[0].HoverLine);
+            Assert.AreEqual(1, d.Sheets.Count, "tek pafta");
+            var s = d.Sheets[0];
+            Assert.IsTrue(s.Known, room.Id + ": oynanan oda bilinir");
+            TracesMatch(sim, room, s);
+            Assert.IsFalse(s.HoverLine.Contains(FacilityDefenseText.PlanAbandonNote), room.Id + ": terk notu yok (Ek5-S8 a)");
+            StringAssert.Contains(Loc.F("İz: {0}", Loc.F("{0} {1}", 1, Loc.T("yıkık duvar"))), s.HoverLine);
+            StringAssert.Contains(Loc.F("{0} {1} ({2} can)", 1, Loc.T("tel"), 2), s.HoverLine);
+            StringAssert.Contains(Loc.F("YZ onardı · V.{0:000}", sim.S.Day), s.HoverLine);
 
-            // Savunma: giriş odası terk edilir → izleri silinir; savunulan kanadın paftası (sektör yüklemesi) izsiz
+            // Savunma tutulur (tek oda, terk yok); savunulan kanadın paftası (sektör yüklemesi) yine planın kareleriyle birebir
             FacilitySiegeDeskKit.Defend(sim);
-            FacilitySiegeDeskKit.PlayDefense(sim, 1, true);
-            Assert.IsEmpty(sim.FacilityMarksOf(entry.Id), "terk edilen odanın izi silindi");
+            FacilitySiegeDeskKit.PlayDefense(sim);
+            Assert.IsTrue(sim.S.RaidLog.Last().Success, "savunma tutuldu");
+            Assert.IsTrue(sim.FacilityMarksOf(room.Id).Any(m => m.Kind == FacilityMarks.Wall && m.X == wall.x && m.Y == wall.y),
+                "oda terk edilmez: yıkık duvar izi kalır");
             var after = FacilityPlanBuilder.Build(sim, sector.Region, sector.Id);
             Assert.AreEqual(sector.Id, after.SectorId);
-            Assert.IsEmpty(after.Sheets[0].Traces, "pafta 1 izsiz");
-            Assert.IsFalse(after.Sheets[0].HoverLine.Contains(Loc.F("İz: {0}", "")), after.Sheets[0].HoverLine);
+            Assert.AreEqual(1, after.Sheets.Count);
+            TracesMatch(sim, room, after.Sheets[0]);
+            Assert.IsFalse(after.Sheets[0].HoverLine.Contains(FacilityDefenseText.PlanAbandonNote), after.Sheets[0].HoverLine);
 
             // Alt bayrak kapalı: aynı iz kurulumu planda görünmez
             var (off, offSector) = FacilitySiegeDeskKit.NewSieged(tune: b => b.facilityMarks = false);
-            var offEntry = off.FacilityPlan.Wing(offSector.Id)[0];
-            off.Facility.Marks.Add(new FacilityMark { Room = offEntry.Id, Kind = FacilityMarks.Wall, X = wall.x, Y = wall.y });
+            var offRoom = off.FacilityPlan.Room(offSector.Id, FacilityMaps.AttackIndex);
+            off.Facility.Marks.Add(new FacilityMark { Room = offRoom.Id, Kind = FacilityMarks.Wall, X = wall.x, Y = wall.y });
             Assert.IsTrue(FacilityPlanBuilder.Build(off, offSector.Region).Sheets.All(x => x.Traces.Count == 0), "iz alt bayrağı kapalı");
+        }
+
+        /// <summary>Paftanın izleri odanın planına uygulanmış izlerle birebir (tür, kare, can; yıkık duvar zemin, tel engel); mürekkep izi.</summary>
+        static void TracesMatch(Simulation sim, FacilityRoom room, FacilityPlanSheetData s)
+        {
+            var plan = sim.FacilityPlanCells(room);
+            foreach (var m in sim.FacilityMarksOf(room.Id))
+            {
+                var t = s.Traces.SingleOrDefault(x => x.Kind == m.Kind && x.X == m.X && x.Y == m.Y);
+                Assert.IsNotNull(t, room.Id + " " + m.Kind);
+                var tile = s.Tiles.Single(x => x.X == m.X && x.Y == m.Y);
+                if (m.Kind == FacilityMarks.Wall) Assert.AreEqual(PlanGround.Floor, tile.Ground, "yıkık duvar planda zemin");
+                if (m.Kind == FacilityMarks.Wire) { Assert.AreEqual(PlanItem.Barrier, tile.Item); Assert.AreEqual(m.Hp, t.Hp); }
+                Assert.AreEqual(plan[m.Y, m.X].T, tile.Ground == PlanGround.Floor ? "floor" : plan[m.Y, m.X].T);
+            }
+            Assert.AreEqual(sim.FacilityMarksOf(room.Id).Count, s.Traces.Count, room.Id + ": izler = uygulanan izler");
+            var sketch = FacilityPlanSketch.Draw(s, 22);
+            Assert.AreEqual(s.Traces.Any(m => !FacilityMarks.IsObjectKind(m.Kind)), sketch.Traces.Count > 0, room.Id + ": mürekkep izi");
         }
 
         [Test]
@@ -291,7 +300,7 @@ namespace Corrigible.Desk.Tests
         {
             var sim = FacilityDeskKit.New();
             var next = sim.NextLiberationSector(Region(sim));
-            sim.Facility.Known.Add(sim.FacilityPlan.Wing(next.Id)[1].Id);
+            sim.Facility.Known.Add(sim.FacilityPlan.Room(next.Id, FacilityMaps.AttackIndex).Id);
             uint rng = sim.S.Rng.State;
             int commands = sim.Record.commands.Count;
             string lib = JsonUtility.ToJson(sim.S.Liberation);
@@ -313,9 +322,10 @@ namespace Corrigible.Desk.Tests
                 var wing = sim.FacilityPlan.Wing(next.Id);
                 foreach (var room in wing) sim.Facility.Known.Add(room.Id);
                 var d = FacilityPlanBuilder.Build(sim, Region(sim));
-                for (int i = 0; i < 3; i++)
+                Assert.AreEqual(1, d.Sheets.Count, "tek pafta (Ek5-S54)");
+                for (int i = 0; i < d.Sheets.Count; i++)
                 {
-                    var room = wing[i];
+                    var room = sim.FacilityPlan.Room(d.Sheets[i].RoomId);
                     var s = d.Sheets[i];
                     bool on = events && room.Event != null;
                     Assert.AreEqual(on ? room.PartsAt(sim.Tier).Count() : 0, s.Marks.Count, room.Id);
@@ -325,7 +335,7 @@ namespace Corrigible.Desk.Tests
                     foreach (var t in s.Tiles)
                         Assert.AreEqual(cells[t.Y, t.X].T == "wall", t.Ground == PlanGround.Wall || t.Ground == PlanGround.Shutter, room.Id + " duvar " + t.X + "," + t.Y);
                 }
-                Assert.IsTrue(wing.Any(r => r.Event != null), "karargâhın kanadında şartlı oda var (A ve H)");
+                Assert.IsTrue(wing.Any(r => r.Event != null), "karargâhın kanadında şartlı oda var (Ek 5: saldırı odası)");
             }
         }
 
@@ -334,14 +344,13 @@ namespace Corrigible.Desk.Tests
         {
             var sim = FacilityDeskKit.New();
             string other = sim.S.Liberation.Regions.Select(r => r.Id).First(id => id != Region(sim));
-            Assert.IsNull(FacilityPlanBuilder.Build(sim, other), "cephe dışında hiçbir odası bilinmeyen kanat: üç boş pafta haritayı örtmez");
-            var wing = sim.FacilityPlan.Wing(sim.NextLiberationSector(other).Id);
-            sim.Facility.Known.Add(wing[2].Id);
+            Assert.IsNull(FacilityPlanBuilder.Build(sim, other), "cephe dışında hiçbir odası bilinmeyen kanat: boş pafta haritayı örtmez");
+            sim.Facility.Known.Add(sim.FacilityPlan.Room(sim.NextLiberationSector(other).Id, FacilityMaps.AttackIndex).Id);
             var d = FacilityPlanBuilder.Build(sim, other);
             Assert.IsNotNull(d);
             Assert.IsFalse(d.Front, "cephe dışı: bilgi fişi");
             Assert.AreEqual(sim.NextLiberationSector(other).Id, d.SectorId);
-            CollectionAssert.AreEqual(new[] { false, false, true }, d.Sheets.Select(s => s.Known));
+            CollectionAssert.AreEqual(new[] { true }, d.Sheets.Select(s => s.Known), "tek pafta (saldırı odası) bilinir");
         }
 
         [Test]
@@ -362,7 +371,7 @@ namespace Corrigible.Desk.Tests
                     foreach (var room in wing) if (!sim.Facility.Known.Contains(room.Id)) sim.Facility.Known.Add(room.Id);
                 }
             foreach (var r in sim.S.Liberation.Regions) sheets.AddRange(FacilityPlanBuilder.Build(sim, r.Id).Sheets);
-            Assert.AreEqual(sim.S.Liberation.Regions.Count * 3, sheets.Count, "her bölgenin sıradaki kanadı");
+            Assert.AreEqual(sim.S.Liberation.Regions.Count, sheets.Count, "her bölgenin sıradaki kanadı, tek pafta (Ek5-S54)");
             foreach (var s in sheets)
             {
                 var k = FacilityPlanSketch.Draw(s, 22);
@@ -378,18 +387,11 @@ namespace Corrigible.Desk.Tests
                     Assert.GreaterOrEqual(path.y, -0.01f); Assert.LessOrEqual(path.y, 176.01f);
                 }
                 if (s.Marks.Count > 0) Assert.IsTrue(k.Parts.Count + k.Areas.Count > 0, s.RoomId + ": şart çizildi");
-                // Geçit kenarı: giriş bir kenarda (sürüm 10: oda döndürülebilir, giriş önceki odanın ileri geçidine simetrik); ileri
-                // geçidin iki karesi aynı kenarda açılır (köşedeki kare de)
+                // Kapının kenarı: giriş bir kenarda (sürüm 10: oda döndürülebilir); odanın tek kapısı var
                 var entry = s.Tiles.Where(t => t.Door == 1).ToList();
                 int ee = k.EdgeOf(1);
                 Assert.IsTrue(ee >= 0 && entry.All(t => ee == 0 ? t.Y == 0 : ee == 1 ? t.X == 7 : ee == 2 ? t.Y == 7 : t.X == 0), s.RoomId + ": giriş kenarı " + ee);
-                var forward = s.Tiles.Where(t => t.Door == 2).ToList();
-                if (forward.Count == 0) Assert.AreEqual(-1, k.EdgeOf(2), s.RoomId);
-                else
-                {
-                    int e = k.EdgeOf(2);
-                    Assert.IsTrue(forward.All(t => e == 0 ? t.Y == 0 : e == 1 ? t.X == 7 : e == 2 ? t.Y == 7 : t.X == 0), s.RoomId + ": ileri geçit kenarı " + e);
-                }
+                Assert.IsFalse(s.Tiles.Any(t => t.Door > 1), s.RoomId + ": odanın tek kapısı var");
             }
         }
 
@@ -443,8 +445,8 @@ namespace Corrigible.Desk.Tests
                             }
                             Assert.AreEqual(Loc.T("plan biliniyor"), s.Status, s.RoomId);
                         }
-                    Assert.AreEqual(sim.S.Liberation.Regions.Count * 3, sheets);
-                    Assert.Greater(withDevice, 0, "şartlı ara odada donanım lejantta (antette şartın adı var)");
+                    Assert.AreEqual(sim.S.Liberation.Regions.Count, sheets, "bölge başına tek pafta (Ek5-S54)");
+                    Assert.Greater(withDevice, 0, "şartlı saldırı odasında donanım lejantta (antette şartın adı var; Ek5-S9 a)");
                 }
             }
             finally { Loc.SetLanguage(Loc.Turkish); }
@@ -500,13 +502,13 @@ namespace Corrigible.Desk.Tests
             s.Tiles.Count(t => t.Y == row && t.Door != 0 && k.EdgeOf(t.Door) == edge);
 
         /// <summary>
-        /// Tesis aşama 12 (§11.1, §11.6): Katar'ın ara ve hedef paftasında kuzey ve güney dış çerçevesi yok (Core Baskin.OpenEdgeRows); yerine
-        /// şart mürekkebiyle (Parts) her duvarsız kenar karesinde iki kesik parça ve bir tırnak. Giriş paftası tam çerçeveli. Not "Katar",
-        /// hover açık kenar satırı; Yalpa paftasında hover yatış takvimi (ara oda 6 tur: 6. tur son tur, yatış yok; hedef 10 tur). Alt bayrak kapalıyken
-        /// açık kenar yok.
+        /// Tesis aşama 12 (§11.1, §11.6): Katar'ın paftasında kuzey ve güney dış çerçevesi yok (Core Baskin.OpenEdgeRows); yerine şart
+        /// mürekkebiyle (Parts) her duvarsız kenar karesinde iki kesik parça ve bir tırnak. Ek 5 (Ek5-A7b): tek pafta saldırı vagonudur;
+        /// kapısı doğu kenarında (H5/H4), çerçeveli kenarda; giriş vagonu yok. Not "Katar", hover açık kenar satırı; Yalpa paftasında hover
+        /// yatış takvimi (saldırı odasının tur bütçesiyle). Alt bayrak kapalıyken açık kenar yok.
         /// </summary>
         [Test]
-        public void Katar_OpenEdgesDrawnDashed_EntryFramed_YalpaHoverHasTheCalendar()
+        public void Katar_OpenEdgesDrawnDashed_DoorOnTheEast_YalpaHoverHasTheCalendar()
         {
             const float cell = 22f, w = cell * 8;
             var sim = FacilityDeskKit.New();
@@ -515,21 +517,12 @@ namespace Corrigible.Desk.Tests
 
             var na = FacilityPlanBuilder.Build(sim, "na");
             Assert.IsNotNull(na);
-            for (int i = 0; i < 3; i++)
+            Assert.AreEqual(1, na.Sheets.Count, "tek pafta");
+            foreach (var s in na.Sheets)
             {
-                var s = na.Sheets[i];
                 var k = FacilityPlanSketch.Draw(s, cell);
                 var room = sim.FacilityPlan.Room(s.RoomId);
-                if (i == 0)
-                {
-                    Assert.IsEmpty(s.OpenEdges, "giriş vagonu şartsız");
-                    Assert.IsFalse(k.IsOpenEdge(0) || k.IsOpenEdge(2));
-                    Assert.AreEqual((8 - DoorGaps(s, k, 0, 0)) * cell, EdgeLength(k.Lines, 0), 0.01f, "giriş: kuzey çerçevesi tam");
-                    Assert.AreEqual((8 - DoorGaps(s, k, 2, 7)) * cell, EdgeLength(k.Lines, w), 0.01f, "giriş: güney çerçevesi tam");
-                    Assert.AreEqual(0f, EdgeLength(k.Parts, 0) + EdgeLength(k.Parts, w), 0.01f, "giriş: kesik yok");
-                    StringAssert.DoesNotContain(FacilityConditionText.PlanOpenEdge(sim.B), s.HoverLine);
-                    continue;
-                }
+                Assert.AreEqual(FacilityMaps.AttackIndex, room.Index, s.RoomId);
                 Assert.AreEqual("katar", room.Event, s.RoomId);
                 CollectionAssert.AreEqual(new[] { 0, 7 }, s.OpenEdges, s.RoomId);
                 CollectionAssert.AreEqual(Baskin.OpenEdgeRows(room), s.OpenEdges, s.RoomId);
@@ -545,8 +538,10 @@ namespace Corrigible.Desk.Tests
                     int ticks = k.Parts.Count(p => p.Count == 3 && Mathf.Abs(p[1].y - (row == 0 ? cell * 0.07f : w - cell * 0.07f)) < 0.01f);
                     Assert.AreEqual(open, ticks, s.RoomId + ": tırnaklar");
                 }
-                Assert.AreEqual(3, k.EdgeOf(1), s.RoomId + ": batı girişi");
-                if (s.Tiles.Any(t => t.Door == 2)) Assert.AreEqual(1, k.EdgeOf(2), s.RoomId + ": Katar'da ileri geçit doğuda");
+                // Ek 5: Katar'ın saldırı vagonunda kapı doğu kenarında (H5/H4), açık kenarda değil; başka kapı yok
+                Assert.AreEqual(1, k.EdgeOf(1), s.RoomId + ": kapı doğuda");
+                Assert.IsTrue(s.Tiles.Where(t => t.Door == 1).All(t => t.X == 7 && (t.Y == 3 || t.Y == 4)), s.RoomId + ": kapı H5/H4");
+                Assert.IsFalse(s.Tiles.Any(t => t.Door > 1), s.RoomId + ": başka kapı yok");
                 Assert.AreEqual(Loc.T(Baskin.RegionEvents["katar"].Name), s.Note);
                 Assert.IsTrue(s.NoteIsEvent);
                 StringAssert.Contains(FacilityConditionText.PlanOpenEdge(sim.B), s.HoverLine, s.RoomId);
@@ -559,19 +554,18 @@ namespace Corrigible.Desk.Tests
 
             var oc = FacilityPlanBuilder.Build(sim, "oc");
             Assert.IsNotNull(oc);
+            Assert.AreEqual(1, oc.Sheets.Count, "tek pafta");
             Assert.IsEmpty(oc.Sheets.SelectMany(s => s.OpenEdges), "Yalpa'da açık kenar yok");
-            StringAssert.DoesNotContain(Loc.T("Yalpa"), oc.Sheets[0].HoverLine ?? "", "giriş odası şartsız");
-            Assert.AreEqual("Yalpa", oc.Sheets[1].Note);
-            StringAssert.Contains("Yalpa: 2. tur batı, 4. tur doğu · sabitlenmemiş her şey 1 kare kayar", oc.Sheets[1].HoverLine);
-            StringAssert.DoesNotContain("6. tur", oc.Sheets[1].HoverLine, "6 turluk ara odada 6. tur son tur: yazılmaz");
-            StringAssert.Contains("Yalpa: 2. tur batı, 4. tur doğu, 6. tur batı · sabitlenmemiş her şey 1 kare kayar", oc.Sheets[2].HoverLine);
+            Assert.AreEqual("Yalpa", oc.Sheets[0].Note);
+            // Saldırı odasının tur bütçesinde son tur yatış yazmaz; 6. tur son tur değil (Ek 5)
+            StringAssert.Contains("Yalpa: 2. tur batı, 4. tur doğu, 6. tur batı · sabitlenmemiş her şey 1 kare kayar", oc.Sheets[0].HoverLine);
             foreach (var s in oc.Sheets)
             {
                 var k = FacilityPlanSketch.Draw(s, cell);
                 Assert.AreEqual((8 - DoorGaps(s, k, 0, 0)) * cell, EdgeLength(k.Lines, 0), 0.01f, s.RoomId + ": kuzey çerçevesi tam");
             }
 
-            // Alt bayrak kapalı: na'nın odaları bugünkü olayla, çerçeve tam
+            // Alt bayrak kapalı: na'nın odası bugünkü olayla, çerçeve tam
             var bal = FacilityDeskKit.Bal();
             bal.facilityKatar = false;
             var sub = Simulation.NewGame(79, bal);
@@ -643,12 +637,10 @@ namespace Corrigible.Desk.Tests
                 foreach (var lang in Loc.Languages)
                 {
                     Loc.SetLanguage(lang, lang == Loc.Turkish ? null : table[lang]);
-                    foreach (RoomType type in System.Enum.GetValues(typeof(RoomType)))
-                    {
-                        string s = Loc.F("PAFTA {0}/3 · {1}", 3, FacilityPlanBuilder.TypeWord(type));
-                        float w = Width(title, null, s);
-                        if (w > title.rectTransform.rect.width + 0.5f || w > titleRoom + 0.5f) bad.Add(lang + " başlık: " + s + " (" + w + ")");
-                    }
+                    // Ek 5 (Ek5-S54): başlık "PAFTA · {tür}" (yeni anahtar)
+                    string head = Loc.F("PAFTA · {0}", FacilityPlanBuilder.TypeWord);
+                    float headW = Width(title, null, head);
+                    if (headW > title.rectTransform.rect.width + 0.5f || headW > titleRoom + 0.5f) bad.Add(lang + " başlık: " + head + " (" + headW + ")");
                     if (Width(scale, "planScale", Loc.T("1:50")) > scale.rectTransform.rect.width + 0.5f) bad.Add(lang + " ölçek");
 
                     float capMax = 0, noteMax = 0, wordMax = 0;
@@ -844,7 +836,7 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(Loc.T("1:50"), scale.text);
                 Assert.GreaterOrEqual(status.fontSize, 14f);
 
-                var unknown = FacilityPlanBuilder.Build(FacilityDeskKit.New(), Region(sim)).Sheets[1];
+                var unknown = FacilityPlanBuilder.Build(FacilityDeskKit.New(), Region(sim)).Sheets[0];
                 Assert.IsFalse(unknown.Known);
                 sheet.Render(unknown);
                 Assert.IsTrue(cols.Concat(rows).All(l => !l.gameObject.activeSelf), "bilinmeyen paftada kenar adı yok");

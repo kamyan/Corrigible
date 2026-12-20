@@ -35,12 +35,10 @@ namespace Corrigible.Core
         {
             var p = b.Params;
             if (p == null || p.FieldTurn <= 0 || b.Room == null) return;
-            bool turn = !b.Defense && !RaidChain.IsDefense(p) && p.MissionKind == "server"
-                && b.Room.Type == RoomType.Target && b.Turn == p.FieldTurn;
+            bool turn = !b.Defense && !RaidChain.IsDefense(p) && p.MissionKind == "server" && b.Turn == p.FieldTurn;
             foreach (var u in b.Units)
             {
                 if (!turn || !IsSpecialist(u) || u.Dead || u.Out || !InFieldMask(p.Turncoats, u)) continue;
-                if (u.AtGate) ReturnFromGate(b, u);
                 u.Side = 'e';
                 u.Intent = null;
                 u.AmbushDir = -1;

@@ -56,16 +56,33 @@ namespace Corrigible.Tests
             Assert.AreEqual(-1, GameData.SectorIndex("weu"));
         }
 
+        /// <summary>
+        /// Ek5-S79: kırılan sunucu alarmı düşürmediğinden uzun harekâtta eşik dolar ve YZ son alınan kanadı kuşatır; karar vardiyasında
+        /// baskın emri kilitlidir. Kanat komutlarla savunulur ve tutulur, ekip dinlenir. Kuşatma yoksa hiçbir şey yapmaz.
+        /// </summary>
+        static void HoldSiege(Simulation sim)
+        {
+            if (!sim.SiegeDecisionDue) return;
+            string wing = sim.PendingSiege.Sector;
+            var r = sim.DefendSector();
+            Assert.IsTrue(r.Ok, r.Msg);
+            FacilityKit.PlayDefense(sim);
+            Assert.IsTrue(sim.LiberationSector(wing).Captured, wing + ": savunulan kanat tutuldu");
+            Ready(sim);
+        }
+
         static void CaptureNext(Simulation sim)
         {
-            string id = sim.NextLiberationSector(sim.S.Liberation.CurrentRegion).Id;
             Ready(sim);
+            HoldSiege(sim);
+            string id = sim.NextLiberationSector(sim.S.Liberation.CurrentRegion).Id;
             Assert.IsTrue(sim.StartLiberationRaid(id).Ok, id);
             // Ayakta sivil bırakmaz: güven yalnız bölge ve kırılan sivillerle değişir (eski sonucun CiviliansLeft = 0'ı)
             FacilityKit.ResolveRaid(sim, true, null, null, Civilians(0));
         }
 
-        /// <summary>Kırılan sivil sayısı: giriş odasının ilk ziyaretinde odanın sayacına yazılır; ayakta sivil kalmaz (test düzeni).</summary>
+        /// <summary>Kırılan sivil sayısı: emrin ilk odasının (Ek5-A2: kanadın tek odası, saldırı odası) ilk ziyaretinde odanın sayacına
+        /// yazılır; ayakta sivil kalmaz (test düzeni).</summary>
         static System.Action<Baskin.BState> Break(int collateral) => Civilians(0, collateral);
 
         /// <summary>Ayaktaki sivil sayısı: ilk ziyaretlerde tahtadaki sivillerden ilk <paramref name="keep"/> tanesi kalır, öbürleri
@@ -76,7 +93,7 @@ namespace Corrigible.Tests
             return B =>
             {
                 if (B.Escape) return;
-                if (B.Room.Type == RoomType.Entry) B.Collateral = collateral;
+                if (FacilityKit.IsFirstRoom(B)) B.Collateral = collateral;
                 for (int y = 0; y < Baskin.N; y++)
                     for (int x = 0; x < Baskin.N; x++)
                     {
@@ -110,7 +127,8 @@ namespace Corrigible.Tests
             Assert.AreEqual(1, sim.S.Raid.Params.ExtraMachines);
         }
 
-        /// <summary>Tek kip: kartlı ve kartsız oyunda her baskın emri kanadın üç odasını taşır (tesis baskını); savunma emri de.</summary>
+        /// <summary>Tek kip: kartlı ve kartsız oyunda her baskın emri kanadın odasını taşır (tesis baskını; Ek5-A2: kanadın tek odası,
+        /// saldırı odası); savunma emri de (Ek5-S8 (a)). Adındaki "üç oda" sürüm 15'ten kaldı.</summary>
         [Test]
         public void Order_AlwaysHasThreeRooms([Values(false, true)] bool board)
         {
@@ -122,15 +140,17 @@ namespace Corrigible.Tests
             Assert.IsTrue(started.Ok, started.Msg);
             Assert.IsTrue(RaidChain.IsFacility(sim.S.Raid.Params));
             CollectionAssert.AreEqual(sim.FacilityPlan.Wing("weu_1").Select(r => r.Id).ToList(), sim.S.Raid.Params.Rooms);
+            CollectionAssert.AreEqual(new[] { FacilityMaps.RoomId("weu_1", FacilityMaps.AttackIndex) }, sim.S.Raid.Params.Rooms);
             Assert.AreEqual(sim.S.Seed, sim.S.Raid.Params.MapSeed, "kit işareti");
-            Assert.AreEqual(1, sim.OpenRaidRoom().Room.Index);
+            Assert.AreEqual(FacilityMaps.AttackIndex, sim.OpenRaidRoom().Room.Index);
             if (!board) return;
             FacilityKit.ResolveRaid(sim, true);
             FacilityKit.ChooseReward(sim);
             ShelterEventKit.Close(sim);
             FacilityKit.ForceSiege(sim);
             FacilityKit.Defend(sim);
-            Assert.IsTrue(RaidChain.IsFacility(sim.S.Raid.Params), "savunma emri de üç odalı");
+            Assert.IsTrue(RaidChain.IsFacility(sim.S.Raid.Params), "savunma emri de tesis emri");
+            CollectionAssert.AreEqual(new[] { FacilityMaps.RoomId("weu_1", FacilityMaps.AttackIndex) }, sim.S.Raid.Params.Rooms, "savunma da tek oda");
         }
 
         [Test]
@@ -322,7 +342,8 @@ namespace Corrigible.Tests
             var restored = Replay.Restore(UnityEngine.JsonUtility.FromJson<GameRecord>(UnityEngine.JsonUtility.ToJson(sim.Record)));
             CollectionAssert.AreEqual(new[] { "tek", "ana", "duman" }, restored.S.Raid.Params.Squad.Select(x => x.Type).ToArray());
             Assert.AreEqual(UnityEngine.JsonUtility.ToJson(sim.S.Raid), UnityEngine.JsonUtility.ToJson(restored.S.Raid));
-            Assert.AreEqual(24, GameRecord.CurrentVersion, "24: bakım/ikmal ve eğitim kalktı, karakter geliştirme (board_develop); 23: Mars finali; 22: görevdeki yatmayan da iyileşir; 21: tek tahta kaldırıldı, tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18: üretilmiş harita ve parmak izi (17: sonlar: ifşa eşiği ve ara bedel, dusus, terk, son şalter; 16: aday grubu, kişiye bağlı teçhizat, acil grup, kit kilidi)");
+            Assert.AreEqual(26, restored.Record.version, "JSON'dan dönen kayıt güncel biçimde");
+            Assert.AreEqual(26, GameRecord.CurrentVersion, "26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), raid_room saldırıda baskın başına bir kez, savunma tek oda (Ek5-S8 a), tesis izi f16; 24: bakım/ikmal ve eğitim kalktı, karakter geliştirme (board_develop); 23: Mars finali; 22: görevdeki yatmayan da iyileşir; 21: tek tahta kaldırıldı, tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18: üretilmiş harita ve parmak izi (17: sonlar: ifşa eşiği ve ara bedel, dusus, terk, son şalter; 16: aday grubu, kişiye bağlı teçhizat, acil grup, kit kilidi)");
         }
 
         [Test]
@@ -400,7 +421,7 @@ namespace Corrigible.Tests
         }
 
         [Test]
-        public void Alarm_RisesWithShiftsAndFailures_FallsWithServers()
+        public void Alarm_RisesWithShiftsAndFailures_UnchangedByServers()
         {
             var sim = New();
             var b = sim.B;
@@ -415,7 +436,53 @@ namespace Corrigible.Tests
             double before = sim.S.Alarm;
             CaptureNext(sim);
             Assert.AreEqual("server", sim.S.RaidLog.Last().MissionKind);
-            Assert.AreEqual(System.Math.Max(0, before - b.liberationAlarmPerServer), sim.S.Alarm, "kırılan YZ sunucusu alarmı düşürür");
+            // Ek5-S79 (2026-12-19): kırılan YZ sunucusu alarmı düşürmez (4 → 0); alarmı yalnız eşik sıfırlar
+            Assert.AreEqual(0, b.liberationAlarmPerServer);
+            Assert.Greater(before, 0, "kurulum: alarm sıfırın üstünde");
+            Assert.AreEqual(before, sim.S.Alarm, "kırılan YZ sunucusu alarmı düşürmez");
+            Assert.AreEqual(0, sim.S.RaidLog.Last().LiberationReward.Alarm, "raporun alarm farkı yok");
+        }
+
+        /// <summary>
+        /// Ek5-S78, Ek5-S79: denge kaydın içindedir. Eski değerlerle (sunucu alarmı 4, saldırı odası 10 tur) oynanmış kayıt, bugünkü
+        /// varsayılanlar 0 ve 8 iken diske yazılıp okunduktan sonra aynı oyunu verir: odalar 10 turla açılır, kırılan sunucu alarmı
+        /// düşürür, durum ve komutlar aynı kalır (<see cref="GameRecord.CurrentVersion"/> artmaz). Aynı komutlar bugünkü dengeyle
+        /// başka oyundur (sınamanın kör olmadığının kanıtı).
+        /// </summary>
+        [Test]
+        public void OldBalanceRecord_ReplaysWithItsOwnTurnsAndServerAlarm()
+        {
+            var now = new Balance();
+            Assert.AreEqual((0.0, 8), (now.liberationAlarmPerServer, now.facilityTargetTurns));
+            var sim = New(tune: b => { b.liberationAlarmPerServer = 4; b.facilityTargetTurns = 10; });
+            CaptureNext(sim); CaptureNext(sim);
+            Ready(sim);
+            sim.Step(); sim.Step(); sim.Step();
+            double before = sim.S.Alarm;
+            string server = sim.NextLiberationSector("weu").Id;
+            Assert.IsTrue(sim.StartLiberationRaid(server).Ok);
+            Assert.AreEqual(10, sim.OpenRaidRoom().MaxTurns, "eski kaydın odası 10 tur");
+            FacilityKit.ResolveRaid(sim, true, null, null, Civilians(0));
+            Assert.AreEqual("server", sim.S.RaidLog.Last().MissionKind);
+            Assert.Less(sim.S.Alarm, before, "eski değerde kırılan sunucu alarmı düşürür");
+            Assert.AreEqual(System.Math.Max(0, before - 4), sim.S.Alarm);
+            sim.Step();
+            sim.Record.day = sim.S.Day;
+
+            var record = UnityEngine.JsonUtility.FromJson<GameRecord>(UnityEngine.JsonUtility.ToJson(sim.Record));
+            Assert.AreEqual(26, record.version);
+            Assert.AreEqual((4.0, 10), (record.balance.liberationAlarmPerServer, record.balance.facilityTargetTurns), "denge kaydın içinde");
+            var restored = Replay.Restore(record);
+            Assert.AreEqual(0, restored.ReplayFailures);
+            Assert.AreEqual((4.0, 10), (restored.B.liberationAlarmPerServer, restored.B.facilityTargetTurns));
+            Assert.AreEqual(UnityEngine.JsonUtility.ToJson(sim.S), UnityEngine.JsonUtility.ToJson(restored.S), "durum aynı");
+            Assert.AreEqual(sim.S.Alarm, restored.S.Alarm);
+            CollectionAssert.AreEqual(sim.S.RaidLog.Select(l => l.LiberationReward.Alarm), restored.S.RaidLog.Select(l => l.LiberationReward.Alarm));
+
+            var other = UnityEngine.JsonUtility.FromJson<GameRecord>(UnityEngine.JsonUtility.ToJson(sim.Record));
+            other.balance.liberationAlarmPerServer = now.liberationAlarmPerServer;
+            other.balance.facilityTargetTurns = now.facilityTargetTurns;
+            Assert.AreNotEqual(sim.S.Alarm, Replay.Restore(other).S.Alarm, "bugünkü dengeyle başka oyun");
         }
 
         [Test]
@@ -512,6 +579,7 @@ namespace Corrigible.Tests
             Assert.AreEqual("silme", sim.S.Ending);
             Assert.IsTrue(sim.S.Liberation.Regions.All(r => r.Completed));
             Assert.AreEqual(0, sim.Occupation);
+            Assert.IsNotEmpty(sim.Facility.Sieges, "uzun harekâtta kuşatma gelir (Ek5-S79) ve savunulur");
         }
 
         [Test]
@@ -566,20 +634,21 @@ namespace Corrigible.Tests
             int start = sim.B.liberationTrustStart, per = sim.B.liberationCiviliansPerTrust;
             Assert.Greater(per, 0);
             Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);
-            FacilityKit.ResolveRaid(sim, true, null, null, Civilians(2 * per + 1, 1));
+            // Ek5-A2: baskın kanadın tek odası; weu_1'in saldırı odasında üç sivil var (sürüm 15'te üç odada beş): per + 1 tanesi kalır
+            FacilityKit.ResolveRaid(sim, true, null, null, Civilians(per + 1, 1));
             var reward = sim.S.RaidLog.Last().LiberationReward;
-            Assert.AreEqual(2 * per + 1, reward.CiviliansLeft);
-            Assert.AreEqual(2, reward.TrustFromCivilians, "Her liberationCiviliansPerTrust sunucu +1; artan sayılmaz.");
-            Assert.AreEqual(1, reward.Trust);
-            Assert.AreEqual(start + 1, sim.S.Trust);
+            Assert.AreEqual(per + 1, reward.CiviliansLeft);
+            Assert.AreEqual(1, reward.TrustFromCivilians, "Her liberationCiviliansPerTrust sunucu +1; artan sayılmaz.");
+            Assert.AreEqual(0, reward.Trust, "+1 sivil, −1 kırılan");
+            Assert.AreEqual(start, sim.S.Trust);
             Ready(sim);
             Assert.IsTrue(sim.StartLiberationRaid("weu_2").Ok);
             FacilityKit.ResolveRaid(sim, false);
             reward = sim.S.RaidLog.Last().LiberationReward;
             Assert.AreEqual(0, reward.TrustFromCivilians, "Kaybedilen baskının sivilleri işgal altında kalır.");
-            Assert.AreEqual(start + 1, sim.S.Trust);
+            Assert.AreEqual(start, sim.S.Trust);
             var restored = Replay.Restore(UnityEngine.JsonUtility.FromJson<GameRecord>(UnityEngine.JsonUtility.ToJson(sim.Record)));
-            Assert.AreEqual(start + 1, restored.S.Trust, "Ayakta kalan sivil sayısı kayda yazılır.");
+            Assert.AreEqual(start, restored.S.Trust, "Ayakta kalan sivil sayısı kayda yazılır.");
         }
 
         [Test]
@@ -650,20 +719,26 @@ namespace Corrigible.Tests
             FacilityKit.ResolveRaid(restored, true);
             Assert.IsTrue(restored.LiberationSector("eeu_1").Captured);
 
-            // Oda zinciri ortasında kayıt (tek kip): giriş odası raporlandıktan sonra raid_room yeniden oynanır, devam aynı oyundur
+            // Oda zinciri ortasında kayıt (tek kip; Ek5-A2: tek oda): oda açıkken kaydedilen oyun aynı tahtayı açar; tek rapor dosyalanıp
+            // sonuç yazılmadan raid_room yeniden oynanır, devam aynı oyundur
             var G = sim.OpenRaidRoom();
             FacilityKit.Calm(G);
-            FacilityKit.ToGate(G);
-            if (G.Phase == "player") Assert.IsTrue(Baskin.Pass(G));
+            sim.Record.day = sim.S.Day;
+            var open = Replay.Restore(UnityEngine.JsonUtility.FromJson<GameRecord>(UnityEngine.JsonUtility.ToJson(sim.Record)));
+            Assert.AreEqual(0, open.ReplayFailures);
+            Assert.AreEqual(Baskin.Signature(sim.OpenRaidRoom()), Baskin.Signature(open.OpenRaidRoom()));
+            FacilityKit.PlayRoom(G, 0);
             Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(G)).Ok);
             Assert.AreEqual("raid_room", sim.Record.commands.Last().kind);
+            Assert.IsTrue(sim.RaidRoomsClosed);
             sim.Record.day = sim.S.Day;
             var mid = Replay.Restore(UnityEngine.JsonUtility.FromJson<GameRecord>(UnityEngine.JsonUtility.ToJson(sim.Record)));
             Assert.AreEqual(0, mid.ReplayFailures);
             Assert.AreEqual(UnityEngine.JsonUtility.ToJson(sim.S.Raid), UnityEngine.JsonUtility.ToJson(mid.S.Raid));
-            Assert.AreEqual(Baskin.Signature(sim.OpenRaidRoom()), Baskin.Signature(mid.OpenRaidRoom()));
-            FacilityKit.ResolveRaid(sim, true);
-            FacilityKit.ResolveRaid(mid, true);
+            Assert.IsTrue(mid.RaidRoomsClosed);
+            Assert.AreEqual(sim.FacilityRaidResult().Encode(), mid.FacilityRaidResult().Encode());
+            Assert.IsTrue(sim.ResolveRaid(sim.FacilityRaidResult()).Ok);
+            Assert.IsTrue(mid.ResolveRaid(mid.FacilityRaidResult()).Ok);
             Assert.AreEqual(UnityEngine.JsonUtility.ToJson(sim.S.RaidLog.Last()), UnityEngine.JsonUtility.ToJson(mid.S.RaidLog.Last()));
             Assert.AreEqual(sim.S.Rng.State, mid.S.Rng.State);
         }

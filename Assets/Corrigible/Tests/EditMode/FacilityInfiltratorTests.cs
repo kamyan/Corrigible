@@ -11,13 +11,15 @@ namespace Corrigible.Tests
     {
         static Baskin.Pt P(int x, int y) => new Baskin.Pt(x, y);
 
-        static Baskin.BState Board(int robots, int tells = 0, int room = 3)
+        /// <summary>weu_1'in saldırı odası (Ek5-A2: kanadın tek odası, dizin 3), sunucu görevi, saha turu 2; düz zemin.</summary>
+        static Baskin.BState Board(int robots, int tells = 0)
         {
             var wing = Wing("weu_1");
             var p = Params(wing, 13, events: false);
             p.MissionKind = "server";
             p.FieldTurn = 2; p.Turncoats = robots; p.Tells = tells;
-            var b = Baskin.CreateRoom(p, wing[room - 1], FacilityMaps.Setup(Bal(false), wing[room - 1], 13));
+            var room = wing.Single(r => r.Index == FacilityMaps.AttackIndex);
+            var b = Baskin.CreateRoom(p, room, FacilityMaps.Setup(Bal(false), room, 13));
             Flat(b, P(2, 3), P(0, 3), P(1, 5));
             // Gerçek hedef hâlâ duruyor; düz zemin kurulumunda silinen dolabın yerini tutar.
             b.Cells[7, 7].O = new Baskin.Obj { K = "node", Hp = 4, Max = 4 };
@@ -132,11 +134,11 @@ namespace Corrigible.Tests
             Assert.AreEqual(1, boards[1].Spawns.Count);
         }
 
-        [TestCase("loot", false, 3)] [TestCase("server", true, 3)]
-        [TestCase("server", false, 1)] [TestCase("server", false, 2)]
-        public void OutsideAttackingServerTarget_NoDefection(string mission, bool defense, int room)
+        // Ek5-A2: sürüm 15'in giriş ve ara oda durumları (oda 1, 2) kalktı; emirde yalnız saldırı odası var
+        [TestCase("loot", false)] [TestCase("server", true)]
+        public void OutsideAttackingServerTarget_NoDefection(string mission, bool defense)
         {
-            var b = Board(1, room: room);
+            var b = Board(1);
             b.Params.MissionKind = mission;
             if (defense) b.Params.Mode = "defense";
             b.Turn = 2;
@@ -144,16 +146,16 @@ namespace Corrigible.Tests
             Assert.IsTrue(Baskin.IsSpecialist(BySlot(b, 0)));
         }
 
-        [TestCase(false)] [TestCase(true)]
-        public void GateAndCab_StillRevealLivingAgent(bool cab)
+        /// <summary>Kabindeki ajan da açığa çıkar. Eski adı <c>GateAndCab_StillRevealLivingAgent</c> (kapıda bekleyen ajan kalktı).</summary>
+        [Test]
+        public void Cab_StillRevealsLivingAgent()
         {
             var b = Board(1);
-            var u = BySlot(b, 0); u.Cab = cab; u.AtGate = !cab;
+            var u = BySlot(b, 0); u.Cab = true;
             b.Turn = 2;
             Assert.IsTrue(Baskin.EndTurn(b));
             Assert.IsTrue(Baskin.IsTurncoat(u));
-            Assert.AreEqual(cab, u.Cab);
-            Assert.IsFalse(u.AtGate);
+            Assert.IsTrue(u.Cab);
         }
 
         [TestCase(false)] [TestCase(true)]
@@ -176,11 +178,6 @@ namespace Corrigible.Tests
             if (kit == null) Assert.IsTrue(s.EquipResident(s.Board.Equipment.First(e => e.Kind == "kit_" + role && !e.Bound).Id, id).Ok);
             Assert.IsTrue(s.AssignResident(id, role).Ok);
             ShelterEventKit.StartRaid(s);
-            while (s.RaidRoom.Value.Room < 3)
-            {
-                var entry = s.OpenRaidRoom(); Calm(entry); ToGate(entry);
-                Assert.IsTrue(Baskin.Pass(entry)); Assert.IsTrue(s.AdvanceRaidRoom(s.RaidRoomReport(entry)).Ok);
-            }
             var restored = Replay.Restore(s.Record);
             Assert.AreEqual(0, restored.ReplayFailures);
             var b = restored.OpenRaidRoom();
@@ -214,12 +211,12 @@ namespace Corrigible.Tests
         public void FieldFingerprint_IsConditional()
         {
             var b = Bal();
-            Assert.AreEqual("f15", FacilityMaps.FingerprintFor(b), "saha C# varsayılanıyla açık");
+            Assert.AreEqual("f16", FacilityMaps.FingerprintFor(b), "saha C# varsayılanıyla açık (sürüm 16, Ek 5)");
             b.infiltratorFieldEnabled = false;
-            Assert.AreEqual("f8s15", FacilityMaps.FingerprintFor(b));
+            Assert.AreEqual("f8s16", FacilityMaps.FingerprintFor(b));
             b.infiltratorFieldEnabled = true;
             var sim = Simulation.NewGame(79, b);
-            Assert.AreEqual("f15", sim.Record.facility);
+            Assert.AreEqual("f16", sim.Record.facility);
             sim.Record.facility = "f8";
             Assert.IsFalse(Replay.MapMatches(sim.Record));
         }

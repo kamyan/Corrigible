@@ -17,9 +17,12 @@ namespace Corrigible.Desk.EditorTools
     /// Karolar gerçek prefab'larla kurulur ve tahtanın kullandığı <see cref="RaidTileMask"/> + <see cref="RaidTileSkin"/> ile
     /// giydirilir (tahta ile önizleme ayrışmaz); nesneler <see cref="RaidPieceLibrary"/>'den (yağma hedefi ikmal sandığı), Madenci'nin
     /// açtığı gediklerde kitin molozu (<see cref="RaidPieceLibrary.BreachRubble"/>), birimler
-    /// kendi parçalarıyla. Ozalit kâğıt ve kontrplak taban sahnenin malzemeleriyle; kamera kilitli 35°/45° ortografik, ışık Baskin
-    /// sahnesinin masa lambası (yumuşak gölge) ve soğuk dolgusu, üç renkli ortam. Her şey HideAndDontSave, 31. katmanda kurulur;
-    /// sahnedeki ışıklar çizim boyunca kapanır, ışık ve ortam ayarları finally'de geri yüklenir. Açık sahne kirlenmez.
+    /// kendi parçalarıyla. Ozalit kâğıt ve kontrplak taban sahnenin malzemeleriyle; kamera kilitli ortografik, açısı oyunun kamerasıyla aynı
+    /// token (<c>camera.eulerDeg</c>, 45°/45°; Ek5-B1), ışık Baskin sahnesinin masa lambası (yumuşak gölge) ve soğuk dolgusu, üç
+    /// renkli ortam. Ek 4 · E5 B4k (DURUM'un PageKits 8 bit devri): HDR hedef, son işlem açık, baskın renderer'ı (<c>post.rendererIndex</c>,
+    /// PC_Renderer_Baskin) ve baskının Volume profili (<c>post.profile</c>), Rev6Son "raidKit" pozu (<see cref="KitPose"/>; vinyet 0,25, gren
+    /// 0,02). Her şey HideAndDontSave, 31. katmanda kurulur; sahnedeki ışıklar çizim boyunca kapanır, ışık ve ortam ayarları finally'de geri
+    /// yüklenir. Açık sahne kirlenmez.
     /// Olay katmanı, işaretler ve etiketler çizilmez (tahtanın kendisi değil, maketi).
     /// Menü: Corrigible › Baskın › Kit önizleme sayfası. Kodla: <see cref="Render"/>, <see cref="RenderState"/>, <see cref="Page"/>; oyundaki gibi tesis odası <see cref="RoomSample"/>.
     /// </summary>
@@ -28,15 +31,20 @@ namespace Corrigible.Desk.EditorTools
         public const string LibraryPath = "Assets/Corrigible/Settings/RaidPieceLibrary.asset";
         const string Mats = "Assets/Corrigible/Art/Raid/Analyst/Materials/";
         const string Meshes = "Assets/Corrigible/Art/Raid/Analyst/Meshes/";
-        /// <summary>Baskın kamerasının 1080p ölçeği (tokens_sade.json › raid.camera.pixelsPerUnitAt1080; raid_tokens.json › camera'daki 88,388 oyunda okunmaz, Soru 7).</summary>
-        public const float GamePixelsPerUnit = 132.58f;
+        /// <summary>
+        /// Baskın kamerasının 1080p ölçeği: oyunun kamerasıyla aynı token (raid_tokens.json › camera.pixelsPerUnitAt1080, 114,905; Ek5-B1,
+        /// <see cref="SadeRaidCameraFraming.PixelsPerUnitOf"/>). Eskiden tokens_sade.json › raid.camera'nın 132,58'i (Soru 7).
+        /// </summary>
+        public static float GamePixelsPerUnit => SadeRaidCameraFraming.PixelsPerUnitOf(RaidTheme.Active);
         const int Layer = 31;
+        /// <summary>Kit önizlemesinin Rev6Son pozu (tokens_siginak.json › post.rev6Son.poses.raidKit: vinyet 0,25, gren 0,02).</summary>
+        public const string KitPose = "raidKit";
 
         /// <summary>Çizim ayarları. Varsayılan: bütün tahta, oyunun 1080p ölçeğinde (1600 × 1000).</summary>
         public sealed class Options
         {
             public int Width = 1600, Height = 1000;
-            /// <summary>Ekran pikseli / dünya birimi (oyunda 132,58; yakın çekim için büyüt).</summary>
+            /// <summary>Ekran pikseli / dünya birimi (oyunda 114,905, <see cref="GamePixelsPerUnit"/>; yakın çekim için büyüt).</summary>
             public float PixelsPerUnit = GamePixelsPerUnit;
             /// <summary>Kadrajın ortası, kare koordinatında (x, y; ör. (3.5, 3.5) tahtanın ortası). Null: tahtanın ortası.</summary>
             public Vector2? Focus;
@@ -51,16 +59,17 @@ namespace Corrigible.Desk.EditorTools
 
         /// <summary>
         /// Oyundaki gibi bir tesis odası (kit ve tür önizlemesi): <paramref name="planSeed"/> harekât tohumuyla kurulan tesis planında
-        /// (<see cref="FacilityMaps.For"/>) giriş odası <paramref name="kind"/> türünde (<see cref="RaidMaps.Kinds"/>; null ya da planda
-        /// yoksa herhangi bir tür) olan ilk kanadın emri; tahtası raporsuz ilk oda (<see cref="RaidChain.Open"/>). MapSeed = harekât
-        /// tohumu: kit oyundaki gibi bölgeden seçilir (<see cref="RaidPieceLibrary.KitFor"/>). Aynı tohum ve tür hep aynı odayı verir.
+        /// (<see cref="FacilityMaps.For"/>) saldırı odası (<see cref="FacilityMaps.AttackIndex"/>; Ek 5, Ek5-A7b: kanadın tek odası)
+        /// <paramref name="kind"/> türünde (<see cref="RaidMaps.Kinds"/>; null ya da planda yoksa herhangi bir tür) olan ilk kanadın emri;
+        /// tahtası raporsuz ilk oda (<see cref="RaidChain.Open"/>). MapSeed = harekât tohumu: kit oyundaki gibi bölgeden seçilir
+        /// (<see cref="RaidPieceLibrary.KitFor"/>). Aynı tohum ve tür hep aynı odayı verir. Sürüm 15'te giriş odasını gösterirdi.
         /// </summary>
         public static Baskin.BState RoomSample(uint planSeed, string kind = null, Balance balance = null)
         {
             var plan = FacilityMaps.For(planSeed);
-            var entries = plan.Rooms.Where(r => r.Type == RoomType.Entry).ToList();
-            var room = entries.FirstOrDefault(r => kind == null || r.MapKind == kind) ?? entries.FirstOrDefault()
-                ?? throw new InvalidOperationException("tesis planında giriş odası yok");
+            var attacks = plan.Rooms.Where(r => r.Index == FacilityMaps.AttackIndex).ToList();
+            var room = attacks.FirstOrDefault(r => kind == null || r.MapKind == kind) ?? attacks.FirstOrDefault()
+                ?? throw new InvalidOperationException("tesis planında saldırı odası yok");
             var def = GameData.Region(room.Region);
             var p = new RaidParams
             {
@@ -160,8 +169,10 @@ namespace Corrigible.Desk.EditorTools
             var lights = new List<Light>();
             var saved = (RenderSettings.ambientMode, RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor,
                 RenderSettings.ambientIntensity, RenderSettings.sun, RenderSettings.fog);
-            RenderTexture rt = null;
+            RenderTexture rt = null, ldr = null;
             Texture2D read = null;
+            Rev6SonDriver driver = null;
+            var son = Rev6Son.Current;
             try
             {
                 Board(root.transform, lib);
@@ -171,22 +182,34 @@ namespace Corrigible.Desk.EditorTools
                     {
                         string t = Baskin.CellAt(B, x, y).T;
                         var prefab = t == "wall" ? lib.wall : t == "cable" ? lib.cable : null;
-                        if (prefab == null) continue;
+                        // Konteyner karo değil, kural nesnesi (aşağıda)
+                        if (prefab == null || Baskin.IsContainer(B, x, y)) continue;
                         var tile = UnityEngine.Object.Instantiate(prefab, origin + RaidBoard3D.W(x, y), Quaternion.identity, root.transform);
                         tile.name = $"Tile {x},{y}";
                         var skin = tile.GetComponent<RaidTileSkin>();
-                        if (skin != null) skin.Apply(RaidTileMask.For(B, x, y), kit);
+                        if (skin != null) skin.Apply(RaidTileMask.For(B, x, y), kit, (x, y));
                     }
-                if (o.Objects) { Objects(B, lib, kit, root.transform, origin); Breaches(B, lib, kit, root.transform, origin); }
+                if (o.Objects)
+                {
+                    // Oluk, havuz, bant, bulut, meme, asansör, konteyner (Ek5-G2a); kamera aşağıdaki açıyla bakar
+                    var t = RaidTheme.Active;
+                    var toCamera = Quaternion.Euler(t != null ? t.Number("camera.eulerDeg[0]", 45) : 45, t != null ? t.Number("camera.eulerDeg[1]", 45) : 45, 0) * Vector3.back;
+                    new RaidRuleModels(lib.rules, root.transform, (x, y) => origin + RaidBoard3D.W(x, y), toCamera).Sync(B, null);
+                    Objects(B, lib, kit, root.transform, origin);
+                    Breaches(B, lib, kit, root.transform, origin);
+                }
                 if (o.Units) Units(B, lib, root.transform, origin);
 
                 var cam = new GameObject("Camera").AddComponent<Camera>();
                 cam.transform.SetParent(root.transform, false);
                 cam.orthographic = true;
-                cam.transform.rotation = Quaternion.Euler(35, 45, 0);
+                // Oyunun baskın kamerasıyla aynı açı ve uzaklık (raid_tokens.json › camera; Ek 4 · E5 B2'nin devri, B4k)
+                var theme = RaidTheme.Active;
+                float T(string key, float fallback) => theme != null ? theme.Number(key, fallback) : fallback;
+                cam.transform.rotation = Quaternion.Euler(T("camera.eulerDeg[0]", 45), T("camera.eulerDeg[1]", 45), T("camera.eulerDeg[2]", 0));
                 var focus = o.Focus ?? new Vector2(3.5f, 3.5f);
                 var look = origin + RaidBoard3D.W(focus.x, focus.y) + Vector3.up * o.FocusHeight;
-                cam.transform.position = look - cam.transform.forward * 20;
+                cam.transform.position = look - cam.transform.forward * T("camera.distance", 20);
                 cam.orthographicSize = o.Height / 2f / o.PixelsPerUnit;
                 cam.nearClipPlane = 0.1f; cam.farClipPlane = 60;
                 cam.cullingMask = 1 << Layer;
@@ -194,8 +217,23 @@ namespace Corrigible.Desk.EditorTools
                 cam.backgroundColor = o.Background;
                 var data = cam.GetUniversalAdditionalCameraData();
                 data.renderShadows = o.Shadows;
-                data.renderPostProcessing = false;
+                // Ek 4 · E5 B4k: baskının son işlemi (ACES, pozlama, bloom, SSAO) ve Rev6Son; Volume yalnız maketin katmanında
+                data.renderPostProcessing = true;
                 data.antialiasing = AntialiasingMode.None;
+                data.SetRenderer(Mathf.RoundToInt(T("post.rendererIndex", 4)));
+                data.volumeLayerMask = 1 << Layer;
+                data.volumeTrigger = cam.transform;
+                var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(theme != null ? theme.Text("post.profile") ?? "" : "");
+                if (profile != null)
+                {
+                    var volumeObject = new GameObject("Raid volume") { layer = Layer, hideFlags = HideFlags.HideAndDontSave };
+                    volumeObject.transform.SetParent(root.transform, false);
+                    var volume = volumeObject.AddComponent<Volume>();
+                    volume.isGlobal = true;
+                    volume.priority = 1000;
+                    volume.sharedProfile = profile;
+                }
+                driver = Rev6Ek4PreviewPost.Drive(cam, KitPose);
 
                 // Baskin sahnesinin ışığı (Desk Lamp, Cool Fill: sahnedeki dönüşler), lambada yumuşak gölge
                 Light Lamp(string name, Color c, float intensity, Quaternion rotation, bool shadows)
@@ -223,17 +261,20 @@ namespace Corrigible.Desk.EditorTools
                 // Maketin bütün parçaları yalıtılmış katmanda ve sahneye kaydedilmez
                 foreach (var t in root.GetComponentsInChildren<Transform>(true)) { t.gameObject.layer = Layer; t.gameObject.hideFlags = HideFlags.HideAndDontSave; }
 
+                // Ek 4 · E5 B4k: HDR hedef (ekranın biçimi; bloom eşiği 1,0 ve ACES HDR değer ister), sonra 8 bit sRGB'ye
                 int ss = Mathf.Max(1, o.Supersample), w = o.Width * ss, h = o.Height * ss;
-                rt = RenderTexture.GetTemporary(new RenderTextureDescriptor(w, h, RenderTextureFormat.ARGB32, 24) { msaaSamples = 4, sRGB = true });
+                rt = new RenderTexture(w, h, 24, Corrigible.EditorTools.CorrigibleDebug.ScreenColorFormat(cam)) { antiAliasing = 4 };
+                ldr = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
                 cam.targetTexture = rt;
                 cam.Render();
+                cam.targetTexture = null;
+                Graphics.Blit(rt, ldr);
                 read = new Texture2D(w, h, TextureFormat.RGBA32, false);
                 var prev = RenderTexture.active;
-                RenderTexture.active = rt;
+                RenderTexture.active = ldr;
                 read.ReadPixels(new Rect(0, 0, w, h), 0, 0);
                 read.Apply();
                 RenderTexture.active = prev;
-                cam.targetTexture = null;
                 var src = read.GetPixels();
                 var px = new Color[o.Width * o.Height];
                 for (int y = 0; y < o.Height; y++)
@@ -250,7 +291,9 @@ namespace Corrigible.Desk.EditorTools
             }
             finally
             {
-                if (rt != null) RenderTexture.ReleaseTemporary(rt);
+                Rev6Ek4PreviewPost.Release(driver, son);
+                if (rt != null) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); }
+                if (ldr != null) RenderTexture.ReleaseTemporary(ldr);
                 if (read != null) UnityEngine.Object.DestroyImmediate(read);
                 UnityEngine.Object.DestroyImmediate(root);
                 foreach (var l in lights) if (l != null) l.enabled = true;
@@ -298,9 +341,10 @@ namespace Corrigible.Desk.EditorTools
                     }
                     else
                     {
-                        var piece = o.K=="civ"&&kit?.civilianModel!=null?kit.civilianModel:lib.Object(o.K);
+                        // Kitin sivil sunucusu ve kopya dolabı (Ek5-S162 a) tahtanın kuralıyla
+                        var piece = RaidBoard3D.ObjectPrefab(lib, kit, o.K, RaidBoard3D.LookOf(B, o, x, y));
                         if (piece == null) continue;
-                        go = UnityEngine.Object.Instantiate(piece.gameObject, origin + RaidBoard3D.W(x, y), Quaternion.identity, root);
+                        go = UnityEngine.Object.Instantiate(piece.gameObject, origin + RaidBoard3D.W(x, y), Quaternion.Euler(0, RaidBoard3D.ObjectYaw(o.K, x), 0), root);
                         if (!lib.HasOwnPiece(o.K)) go.transform.localScale = lib.FallbackScale(o.K);
                     }
                     go.name = $"{o.K} {x},{y}";
@@ -325,15 +369,17 @@ namespace Corrigible.Desk.EditorTools
             }
         }
 
-        /// <summary>Birimler tahtanın Sync'i gibi: ekip 45°, makineler −135°; kabindeki ve tahtadan çıkan çizilmez.</summary>
+        /// <summary>Birimler tahtanın Sync'i gibi: yön <see cref="RaidBoard3D.UnitYaw"/> (makine niyetine); kabindeki ve tahtadan çıkan
+        /// çizilmez.</summary>
         static void Units(Baskin.BState B, RaidPieceLibrary lib, Transform root, Vector3 origin)
         {
+            var intents = Baskin.Intents(B).ToDictionary(i => i.Unit);
             foreach (var u in B.Units)
             {
                 if (u.Out || u.Cab || (u.Dead && u.Side != 'p')) continue;
                 var piece = lib.Unit(u.Type);
                 if (piece == null) continue;
-                var go = UnityEngine.Object.Instantiate(piece.gameObject, origin + RaidBoard3D.W(u.X, u.Y), Quaternion.Euler(0, u.Side == 'p' ? 45 : -135, 0), root);
+                var go = UnityEngine.Object.Instantiate(piece.gameObject, origin + RaidBoard3D.W(u.X, u.Y), Quaternion.Euler(0, RaidBoard3D.UnitYaw(u, intents.TryGetValue(u.Id, out var intent) ? intent : null), 0), root);
                 go.name = $"{u.Type} #{u.Id}";
                 HideLabels(go);
             }

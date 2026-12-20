@@ -8,9 +8,11 @@ namespace Corrigible.Tests
 {
     /// <summary>
     /// Tesis aşama 8, parça C (Docs/TESIS-BASKINLARI-TASARIMI.md §5.5; uygulama tasarımı §5.8–5.9, K14–K16, K30, K33): köpek. Odaya
-    /// sahibiyle girer (kadro dizinleri kaymaz), yürür ve bir komut verir (havla, getir, kokla), uzmanın hamlelerini veremez, kapıya
+    /// sahibiyle girer (kadro dizinleri kaymaz), yürür ve bir komut verir (havla, getir), uzmanın hamlelerini veremez, kapıya
     /// girmez ama ekiple geçer, tesisin girişinde tahliye olur, yükü taşır, düşerse tahtadan çekilir (gövde değildir) ve baskından sonra
-    /// dinlenir. Her komutun önizlemesi uygulamayla aynı, geri alma tam durumu getirir.
+    /// dinlenir. Her komutun önizlemesi uygulamayla aynı, geri alma tam durumu getirir. Ek 5 (Ek5-A3b): emrin tek odası saldırı odasıdır;
+    /// odalar arası taşıma ve GEÇ yok: köpek kapıya girmez, kaçışta kapıya basınca tahliye olur, son
+    /// uzman çıkınca baskın biter.
     /// </summary>
     public class FacilityDogTests
     {
@@ -30,6 +32,13 @@ namespace Corrigible.Tests
         static Baskin.Unit DogOf(Baskin.BState B) => B.Units.FirstOrDefault(Baskin.IsDog);
 
         static Baskin.Pt Pt(int x, int y) => new Baskin.Pt(x, y);
+
+        /// <summary>Ek5-A3b: odayı geri çekilerek bitirir ve raporunu dosyalar (tek odada GEÇ yok).</summary>
+        static RoomReport EndRoom(RaidParams p, List<RoomReport> reps, Baskin.BState B)
+        {
+            Assert.IsTrue(Baskin.Retreat(B), "geri çekilme: " + B.Room?.Id);
+            return File(p, reps, B);
+        }
 
         /// <summary>Köpekli G (düz zemin): uzmanlar alt sırada, köpek (3, 3).</summary>
         static (Baskin.BState B, Baskin.Unit Dog) FlatDog(int wing = 0)
@@ -88,7 +97,7 @@ namespace Corrigible.Tests
             var tek = BySlot(B, 0);
             foreach (var k in Baskin.ActionKinds.Concat(Baskin.GearActionKinds).Append(Baskin.ActCommand))
                 Assert.IsFalse(Baskin.CanAction(B, d, k), "köpek veremez: " + k);
-            foreach (var k in new[] { Baskin.ActBark, Baskin.ActFetch, Baskin.ActSniff, Baskin.ActCommand })
+            foreach (var k in new[] { Baskin.ActBark, Baskin.ActFetch, Baskin.ActCommand })
                 Assert.IsFalse(Baskin.CanAction(B, tek, k), "uzman veremez: " + k);
             Assert.IsEmpty(Baskin.Targets(B, d), "köpeğin yeteneği yok (DoAct)");
             Assert.IsTrue(Baskin.DoMove(B, d.Id, 5, 4));
@@ -160,40 +169,36 @@ namespace Corrigible.Tests
             Assert.AreEqual((3, 3), (B.CargoX, B.CargoY));
         }
 
-        /// <summary>Yükü taşıyan köpek odalar arasında taşır (rapor Cargo = sahibin sırası, CargoDog); tesisin girişinde tahliye olursa yük
-        /// çıkar, tahtada kalırsa yük kaybedilir ama köpek yaşar.</summary>
+        /// <summary>Kapı karelerindeki ayaktaki uzmanları kapıdan uzak (Manhattan ≥ 3) boş karelere alır (Ek5-A3b: kadronun ilk ikisi kapıda
+        /// başlar; köpeğin kapıya basabilmesi için).</summary>
+        static void OffDoor(Baskin.BState B)
+        {
+            var spots = Enumerable.Range(0, Baskin.N * Baskin.N).Select(i => new Baskin.Pt(i % Baskin.N, i / Baskin.N))
+                .Where(t => FreeAt(B, t.X, t.Y) && Baskin.CellAt(B, t.X, t.Y).Door == 0 && Baskin.CellAt(B, t.X, t.Y).Vent == 0
+                    && B.Room.West.All(w => System.Math.Abs(w.X - t.X) + System.Math.Abs(w.Y - t.Y) >= 3))
+                .ToList();
+            int k = 0;
+            foreach (var u in Standing(B).Where(u => B.Room.West.Any(w => w.X == u.X && w.Y == u.Y)))
+                Place(u, spots[k++]);
+        }
+
+        /// <summary>Yükü taşıyan köpek (rapor Cargo = sahibin sırası, CargoDog; K33): tesisin girişinde (kaçışta kapıya basınca) tahliye
+        /// olursa yük çıkar, tahtada kalırsa yük kaybedilir ama köpek yaşar. Ek5-A3b: tek oda (sürüm 15'te köpek yükü odalar arasında
+        /// taşırdı; dönüş yok).</summary>
         [Test]
-        public void Dog_CarriesCargoAcrossRooms_ExitWins_LeftLoses()
+        public void Dog_CarriesCargo_ExitWins_LeftLoses()
         {
             foreach (bool exit in new[] { true, false })
             {
                 var p = P(LootWing);
                 var reps = new List<RoomReport>();
-                for (int room = 1; room <= 2; room++)
-                {
-                    var g = Open(p, reps, B0);
-                    ClearGate(g);
-                    PassRoom(p, reps, g);
-                }
-                var H = Open(p, reps, B0);
-                Calm(H);
-                StartEscape(H);
-                H.Carrier = DogOf(H).Id;
-                var rh = PassRoom(p, reps, H);
-                Assert.AreEqual(0, rh.Cargo, "Cargo sahibin kadro sırası (K33)");
-                Assert.IsTrue(rh.CargoDog);
-                Assert.IsFalse(rh.Last, "dönüş odası kalmalı");
-                var A = Open(p, reps, B0);
-                Assert.IsTrue(A.Room.Index == 2 && A.Escape);
-                Assert.AreEqual(DogOf(A).Id, A.Carrier, "dönüşte taşıyıcı köpek");
-                Calm(A);
-                var ra = PassRoom(p, reps, A);
-                Assert.IsTrue(ra.CargoDog);
                 var G = Open(p, reps, B0);
-                Assert.IsTrue(Baskin.IsFinalExit(G));
                 Calm(G);
+                OffDoor(G);
+                StartEscape(G);
                 var dog = DogOf(G);
-                Assert.AreEqual(dog.Id, G.Carrier);
+                G.Carrier = dog.Id;
+                Assert.IsTrue(Baskin.IsFinalExit(G));
                 if (exit)
                 {
                     var w = G.Room.West.First(t => Baskin.UnitAt(G, t.X, t.Y) == null && FreeNeighbor(G, t) != null);
@@ -208,90 +213,81 @@ namespace Corrigible.Tests
                 var rg = File(p, reps, G);
                 Assert.IsTrue(rg.Last);
                 Assert.AreEqual(exit, rg.Success);
-                Assert.AreEqual(exit ? 0 : -2, rg.Cargo);
+                Assert.AreEqual(exit ? 0 : -2, rg.Cargo, "Cargo sahibin kadro sırası (K33)");
                 Assert.AreEqual(exit, rg.CargoDog);
                 var u = rg.Units.Single(x => x.Class == Baskin.ClassDog);
                 Assert.AreEqual("a", u.State, "köpek yaşar");
             }
         }
 
-        // ---------- Kokla ----------
+        // ---------- Eski kayıt alanı (Sniff) ----------
+        /// <summary>Ek5-Y7b (Ek5-S196 a): köpeğin üçüncü hamlesi (sıradaki odanın planı) kalktı; oda raporunun Sniff alanı kayıt biçimi için durur.
+        /// Sunucu ve ikmal kanadında köpekle oynanan odanın raporu 0 yazar ve alan dizgiden okunur.</summary>
         [Test]
-        public void Dog_Sniff_ForwardGate_OncePerRoom_ReportSniff_Undo()
+        public void Dog_TwoCommands_ReportSniffFieldStaysZero()
         {
-            var p = P(ServerWing);
-            var reps = new List<RoomReport>();
-            var B = Open(p, reps, B0);
-            ClearGate(B);
-            var d = DogOf(B);
-            var gate = B.Room.Forward[0];
-            Place(d, FreeNeighbor(B, gate).Value);
-            Assert.IsTrue(Has(Baskin.ActionTargets(B, d, Baskin.ActSniff), gate));
-            AssertUndoRestores(B, s => Baskin.DoAction(s, d.Id, Baskin.ActSniff, gate.X, gate.Y), "kokla");
-            Assert.AreEqual(0, B.Sniffed, "geri alma koklamayı siler");
-            ActPreviewed(B, d, Baskin.ActSniff, gate);
-            d = Fresh(B, d);
-            Assert.AreEqual(2, B.Sniffed, "G'de koklanan A");
-            Calm(B);
-            Assert.IsTrue(Baskin.EndTurn(B));
-            Assert.IsEmpty(Baskin.ActionTargets(B, d, Baskin.ActSniff), "oda başına bir");
-            var r = PassRoom(p, reps, B);
-            Assert.AreEqual(2, r.Sniff);
-            Assert.AreEqual(2, RoomReport.Decode(r.Encode()).Sniff);
-
-            var A = Open(p, reps, B0);
-            var da = DogOf(A);
-            Assert.IsNotNull(da, "köpek ekiple geçer");
-            Place(da, FreeNeighbor(A, A.Room.Forward[0]).Value);
-            Assert.IsTrue(Baskin.DoAction(A, da.Id, Baskin.ActSniff, A.Room.Forward[0].X, A.Room.Forward[0].Y));
-            Assert.AreEqual(3, A.Sniffed, "A'da koklanan H");
-            ClearGate(A);
-            PassRoom(p, reps, A);
-
-            var H = Open(p, reps, B0);
-            Calm(H);
-            Assert.AreEqual(0, H.Room.Forward.Count);
-            Assert.IsEmpty(Baskin.ActionTargets(H, DogOf(H), Baskin.ActSniff), "hedef odada verilmez");
-
-            var E = Open(p, new List<RoomReport>(), B0);
-            Calm(E);
-            var de = DogOf(E);
-            Place(de, FreeNeighbor(E, E.Room.Forward[0]).Value);
-            E.Escape = true;
-            Assert.IsEmpty(Baskin.ActionTargets(E, de, Baskin.ActSniff), "kaçışta verilmez");
-        }
-
-        /// <summary>Rapordaki Sniff, AdvanceRaidRoom'da sıradaki odanın planını açar (teyp kalıbı); kayıttan devamda aynı Known.</summary>
-        [Test]
-        public void Dog_Sniff_LearnsNextRoom_OnAdvance_SameAfterReplay()
-        {
-            foreach (bool sniff in new[] { false, true })
+            CollectionAssert.AreEqual(new[] { Baskin.ActBark, Baskin.ActFetch, Baskin.ActCommand }, Baskin.UnitActionKinds, "köpeğin iki komutu, tutsağın bir");
+            foreach (int wing in new[] { ServerWing, LootWing })
             {
-                var sim = Sim();
-                var rooms = sim.S.Raid.Params.Rooms;
-                int n = RaidChain.SquadCount(sim.S.Raid.Params);
-                Assert.IsFalse(sim.FacilityKnown(rooms[1]), "A bilinmiyor");
-                var r1 = Rep(1, squad: n);
-                if (sniff) r1.Sniff = 2;
-                Assert.IsTrue(sim.AdvanceRaidRoom(r1).Ok);
-                Assert.IsTrue(sim.FacilityKnown(rooms[0]), "teyp");
-                Assert.AreEqual(sniff, sim.FacilityKnown(rooms[1]), "kokla: sıradaki oda");
-                Assert.IsFalse(sim.FacilityKnown(rooms[2]));
-                sim.Record.day = sim.S.Day;
-                var back = Replay.Restore(sim.Record);
-                Assert.AreEqual(0, back.ReplayFailures);
-                CollectionAssert.AreEqual(sim.Facility.Known, back.Facility.Known, "kayıttan devamda aynı Known");
+                var p = P(wing);
+                var reps = new List<RoomReport>();
+                var B = Open(p, reps, B0);
+                Flat(B, Pt(0, 7), Pt(1, 7), Pt(2, 7));
+                var d = DogOf(B);
+                Place(d, Pt(3, 3));
+                ActPreviewed(B, d, Baskin.ActBark, Pt(3, 3));
+                var r = EndRoom(p, reps, B);
+                Assert.AreEqual(0, r.Sniff, B.Room.Id);
+                Assert.AreEqual(0, RoomReport.Decode(r.Encode()).Sniff, B.Room.Id);
             }
         }
 
-        // ---------- Düşme, sahip, geçiş ----------
+        /// <summary>Ek5-Y7b: KOKLA'lı eski kayıt yüklenir. raid_room komutunun dizgisi elle eski biçime çevrilir (20. alan Sniff 4, köpek satırı
+        /// dolu) ve oyun kayıttan yeniden oynatılır: komut reddedilmez, rapor dizgisi aynen geri yazılır, sayı başka oda öğretmez ve oyunun
+        /// kalanı Sniff'siz kayıtla aynıdır. Eski adı <c>Dog_Sniff_OnAdvance_TapeOnly_SameAfterReplay</c>.</summary>
         [Test]
-        public void Dog_Down_RemovedNotBody_CarriedAsDownToRaidEnd()
+        public void OldRecord_SniffField_Loads_TeachesNothing()
+        {
+            var sim = Sim();
+            var room = sim.S.Raid.Params.Rooms.Single();
+            Assert.IsFalse(sim.FacilityKnown(room), "saldırı odası bilinmiyor");
+            int before = sim.Facility.Known.Count;
+            var report = Rep(FacilityMaps.AttackIndex, squad: RaidChain.SquadCount(sim.S.Raid.Params));
+            report.Last = true;
+            Assert.IsTrue(sim.AdvanceRaidRoom(report).Ok);
+            sim.Record.day = sim.S.Day;
+            var command = sim.Record.commands.Last();
+            Assert.AreEqual("raid_room", command.kind);
+            string plain = command.a;
+            Assert.AreEqual(15, plain.Split('|').Length, "kuyruksuz dizgi");
+            string old = plain + "|-1||0|kopek:kopek:0:a:2:0:3:3:-1:0|4";
+            var known = new List<string>();
+            foreach (var a in new[] { plain, old })
+            {
+                command.a = a;
+                var back = Replay.Restore(sim.Record);
+                Assert.AreEqual(0, back.ReplayFailures, a);
+                Assert.AreEqual(a == old ? 4 : 0, back.S.Raid.Reports.Single().Sniff, a);
+                Assert.AreEqual(a, back.S.Raid.Reports.Single().Encode(), "rapor aynen geri yazılır");
+                Assert.AreEqual(a, back.Record.commands.Last().a, "kayıt aynen geri yazılır");
+                Assert.IsTrue(back.FacilityKnown(room), "teyp");
+                Assert.AreEqual(before + 1, back.Facility.Known.Count, "başka oda öğrenilmez");
+                known.Add(string.Join(",", back.Facility.Known) + "#" + back.S.Rng.State);
+            }
+            command.a = plain;
+            Assert.AreEqual(known[0], known[1], "Sniff'li ve Sniff'siz kayıt aynı oyun");
+        }
+
+        // ---------- Düşme, sahip, geçiş ----------
+        /// <summary>Düşen köpek tahtadan çekilir (gövde değildir), raporda "d" (baskının sonu; Ek5-A3b: tek oda, sonraki odaya taşıma yok);
+        /// kadro etkilenmez.</summary>
+        [Test]
+        public void Dog_Down_RemovedNotBody_InReportAsDown()
         {
             var p = P(ServerWing);
             var reps = new List<RoomReport>();
             var B = Open(p, reps, B0);
-            ClearGate(B);
+            Calm(B);
             var d = DogOf(B);
             Baskin.TestHurt(B, d, 99);
             Assert.IsTrue(d.Dead);
@@ -300,47 +296,46 @@ namespace Corrigible.Tests
             Assert.IsNull(Baskin.UnitAt(B, d.X, d.Y), "tahtadan çekilir");
             Assert.IsTrue(B.FxList.Any(f => f.K == "dog-down" && f.Unit == d.Id));
             Assert.AreEqual("player", B.Phase);
-            var r = PassRoom(p, reps, B);
+            StartEscape(B);
+            ToGate(B);
+            Assert.AreEqual("won", B.Phase);
+            var r = File(p, reps, B);
+            Assert.IsTrue(r.Last);
             var u = r.Units.Single();
             Assert.AreEqual((Baskin.ClassDog, "d", 0), (u.Class, u.State, u.Owner));
-            var A = Open(p, reps, B0);
-            Assert.IsFalse(A.Units.Any(Baskin.IsDog), "düşen köpek sonraki odaya konmaz");
-            ClearGate(A);
-            var ra = PassRoom(p, reps, A);
-            Assert.AreEqual("d", ra.Units.Single().State, "baskın sonuna kadar taşınır");
-            Assert.IsTrue(ra.Team.All(m => m.State == "a"), "kadro etkilenmez");
+            Assert.IsTrue(r.Team.All(m => m.State == "a"), "kadro etkilenmez");
         }
 
+        /// <summary>Sahibi düşen köpek oynar; kapıya girmez (kaçıştan önce kapı düz zemin, EnterGate yok); köpek nerede olursa olsun son
+        /// uzman çıkınca baskın biter, köpek canıyla raporda. Ek5-A3b: tek oda (sürüm 15'te GEÇ köpekten bağımsız verilir, köpek ekiple
+        /// sonraki odaya geçerdi).</summary>
         [Test]
-        public void Dog_OwnerDown_DogPlays_PassesWithTeam_NotAtGate()
+        public void Dog_OwnerDown_DogPlays_NotAtGate_EndsWithLastSpecialist()
         {
             var p = P(ServerWing);
             var reps = new List<RoomReport>();
             var B = Open(p, reps, B0);
-            ClearGate(B);
+            Flat(B, Pt(0, 7), Pt(1, 7), Pt(2, 7));
             var d = DogOf(B);
             Down(B, BySlot(B, 0));
             Assert.IsTrue(Baskin.CanMove(B, d), "sahibi düşen köpek oynar");
-            ToGate(B);
-            Assert.IsTrue(Baskin.CanPass(B), "köpek nerede olursa olsun GEÇ verilir");
-            var gate = B.Room.Forward[0];
-            Place(d, FreeNeighbor(B, gate).Value);
-            Assert.IsTrue(Baskin.DoMove(B, d.Id, gate.X, gate.Y));
-            Assert.IsFalse(d.AtGate, "köpek kapıya girmez");
+            var door = B.Room.West[0];
+            Place(d, FreeNeighbor(B, door).Value);
+            Assert.IsTrue(Baskin.DoMove(B, d.Id, door.X, door.Y));
+            Assert.IsFalse(d.Out, "köpek kapıya girmez");
+            Assert.IsFalse(d.Out, "kaçıştan önce kapı çıkış değil");
             Assert.IsTrue(Baskin.OnBoard(d));
             Assert.IsFalse(Baskin.EnterGate(B, d.Id));
             Baskin.TestHurt(B, d, 1);
             int hp = d.Hp;
-            Assert.IsTrue(Baskin.Pass(B));
+            Place(d, FreeNeighbor(B, door).Value);
+            StartEscape(B);
+            ToGate(B);
+            Assert.AreEqual("won", B.Phase, "köpek uzman değil: son uzman çıkınca biter");
+            Assert.IsTrue(Baskin.OnBoard(d), "köpek tahtada kaldı");
             var r = File(p, reps, B);
-            Assert.AreEqual("a", r.Units.Single().State);
-            var A = Open(p, reps, B0);
-            var da = DogOf(A);
-            Assert.IsNotNull(da, "ekiple geçti");
-            Assert.AreEqual(hp, da.Hp, "can taşınır");
-            Assert.AreEqual(0, da.Owner);
-            Assert.Greater(A.Units.IndexOf(da), A.Units.FindLastIndex(u => Baskin.IsSpecialist(u) && !u.Dead), "ayaktakilerden sonra");
-            Assert.AreSame(da, Baskin.UnitAt(A, da.X, da.Y));
+            var ru = r.Units.Single();
+            Assert.AreEqual(("a", hp, 0), (ru.State, ru.Hp, ru.Owner), "köpek yaşar, canı raporda");
         }
 
         // ---------- Dönüş: dinlenme ----------
@@ -357,8 +352,6 @@ namespace Corrigible.Tests
                 });
                 Assert.AreEqual(FacilityGear.Dog, sim.S.Raid.Params.Squad[0].Gear);
                 int n = RaidChain.SquadCount(sim.S.Raid.Params);
-                Assert.IsTrue(sim.AdvanceRaidRoom(Rep(1, squad: n)).Ok);
-                Assert.IsTrue(sim.AdvanceRaidRoom(Rep(2, squad: n)).Ok);
                 var last = Rep(3, squad: n);
                 last.Last = true;
                 last.Success = true;

@@ -47,7 +47,8 @@ namespace Corrigible.Tests
                 var wing = Wing("weu_1");
                 var p = Params(wing, 31, 2, events: false);
                 p.Signature = type;
-                var board = Baskin.CreateRoom(p, wing[2], FacilityMaps.Setup(Bal(false), wing[2], p.Seed));
+                // Ek 5 (sürüm 16): kanadın tek odası saldırı odası (hedef odası)
+                var board = Baskin.CreateRoom(p, wing[0], FacilityMaps.Setup(Bal(false), wing[0], p.Seed));
                 var signature = board.Units.FirstOrDefault(u => u.Type == type);
                 Assert.IsNotNull(signature, type);
                 Assert.IsTrue(Baskin.UnitTypes[type].Kinds.Contains(signature.Intent.Kind), type);
@@ -117,13 +118,16 @@ namespace Corrigible.Tests
             ResolveOnly(gate);
             Assert.IsNull(gate.Cells[3, 2].O);
 
+            // Tek geçit: 3. satır, sütun 0 ve kapının satırı (Ek5-A3a: kapı kuzeyde D8/E8; sürüm 15'te batı kenarındaydı, sütun 0 yeterdi).
+            // Ekibin (3,3) kapıya tek yolu (2,3)'ten geçer: mühür oraya kurulamaz
             var corridor = Board("muhur", "seal");
             for (int y = 0; y < Baskin.N; y++)
                 for (int x = 0; x < Baskin.N; x++)
-                    if (y != 3 && !corridor.Room.West.Any(p => p.X == x && p.Y == y) &&
-                        !corridor.Room.Forward.Any(p => p.X == x && p.Y == y)) corridor.Cells[y, x].T = "wall";
-            int row = corridor.Room.West[0].Y;
+                    if (y != 3 && !corridor.Room.West.Any(p => p.X == x && p.Y == y)) corridor.Cells[y, x].T = "wall";
+            var door = corridor.Room.West[0];
+            int row = door.Y;
             for (int y = System.Math.Min(3, row); y <= System.Math.Max(3, row); y++) corridor.Cells[y, 0].T = "floor";
+            for (int x = 0; x <= door.X; x++) corridor.Cells[row, x].T = "floor";
             ResolveOnly(corridor);
             Assert.IsNull(corridor.Cells[3, 2].O);
         }
@@ -195,8 +199,12 @@ namespace Corrigible.Tests
             }
         }
 
+        /// <summary>Kelepçelenen montaj dronu tutsakken de montajlıdır: düşünce hurda bırakmaz; oda raporu montaj bitini taşır (kodlanıp
+        /// çözülünce aynı). Ek5-A3a (Ek5-S7 (c); eski adı <c>AssembledCaptive_KeepsItsScrapExceptionAcrossTheGate</c>): tek odada GEÇ ve
+        /// sonraki oda yok; sürüm 15'te tutsak kapıdan sonraki odaya geçer, orada düşerdi. Raporun birim kaydı (tutsağın taşınacağı biçim)
+        /// ve aynı odadaki düşüş sınanır.</summary>
         [Test]
-        public void AssembledCaptive_KeepsItsScrapExceptionAcrossTheGate()
+        public void AssembledCaptive_KeepsItsScrapException_AndReportBit()
         {
             var p = WithGear(Params(Wing("cn_1"), 13, events: false), 0, FacilityGear.Clamp);
             p.Signature = "montaj";
@@ -206,14 +214,24 @@ namespace Corrigible.Tests
             var drone = AddMachine(board, "dron", new Baskin.Pt(4, 3), 1);
             drone.Assembled = true;
             Assert.IsTrue(Baskin.DoAction(board, BySlot(board, 0).Id, Baskin.ActClamp, drone.X, drone.Y));
-            var report = PassRoom(p, reports, board);
-            reports[0] = RoomReport.Decode(report.Encode());
+            var captive = board.Units.Single(Baskin.IsCaptive);
+            Assert.IsTrue(captive.Assembled, "tutsak montajlı kalır");
 
-            var next = Open(p, reports);
-            var captive = next.Units.Single(Baskin.IsCaptive);
-            Assert.IsTrue(captive.Assembled);
-            Baskin.TestHurt(next, captive, captive.Hp + captive.Armor);
-            Assert.IsNull(Baskin.CellAt(next, captive.X, captive.Y).O);
+            // Aynı odada düşen montajlı tutsak hurda bırakmaz (kopyada; asıl tahta kapıdan çıkışla biter)
+            var fall = board.Clone();
+            var fallen = fall.Units.Single(Baskin.IsCaptive);
+            Baskin.TestHurt(fall, fallen, fallen.Hp + fallen.Armor);
+            Assert.IsTrue(fallen.Dead);
+            Assert.IsNull(Baskin.CellAt(fall, fallen.X, fallen.Y).O, "montajlı tutsak hurda bırakmaz");
+
+            // Kaçış, ekip kapıdan çıkar; tutsak tahtada kalır ve raporun birim kaydı montaj bitini taşır
+            StartEscape(board);
+            ToGate(board);
+            Assert.AreEqual("won", board.Phase);
+            var report = File(p, reports, board);
+            var unit = RoomReport.Decode(report.Encode()).Units.Single(u => u.Class == Baskin.ClassCaptive);
+            Assert.IsTrue(unit.Assembled, "rapor montaj bitini taşır");
+            Assert.AreEqual(captive.Type, unit.Type);
         }
     }
 }

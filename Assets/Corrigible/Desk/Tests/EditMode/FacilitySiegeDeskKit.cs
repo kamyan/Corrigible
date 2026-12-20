@@ -79,22 +79,17 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Süren savunmayı komut ve tahtayla oynar: ilk <paramref name="abandon"/> oda içeri çekilerek terk edilir (kapı + GEÇ); sonraki odada
-        /// <paramref name="hold"/> ise süre dolana kadar tutulur (her tur sonu makineler kalkar), değilse geri çekilinir (kayıp). Sonucu yazar.
+        /// Süren savunmayı komut ve tahtayla oynar: oda <paramref name="hold"/> ise süre dolana kadar tutulur (her tur sonu makineler kalkar),
+        /// değilse geri çekilinir (kayıp). Sonucu yazar. Ek 5 (Ek5-A7a, Ek5-S8 a): savunma tek oda, içeri çekilme (oda terki) yok.
         /// </summary>
-        public static void PlayDefense(Simulation sim, int abandon = 0, bool hold = true)
+        public static void PlayDefense(Simulation sim, bool hold = true)
         {
             for (int guard = 0; guard < 4 && !sim.RaidRoomsClosed; guard++)
             {
                 var B = sim.OpenRaidRoom();
                 Assert.IsTrue(Baskin.IsDefense(B), "savunma tahtası");
                 FacilityDeskKit.Calm(B);
-                if (B.Room.Index <= abandon)
-                {
-                    FacilityDeskKit.ToGateCore(B);
-                    Assert.IsTrue(Baskin.Pass(B), "GEÇ: " + B.Room.Id);
-                }
-                else if (!hold) Assert.IsTrue(Baskin.Retreat(B), "geri çekilme: " + B.Room.Id);
+                if (!hold) Assert.IsTrue(Baskin.Retreat(B), "geri çekilme: " + B.Room.Id);
                 else
                     for (int t = 0; t < 40 && B.Phase == "player"; t++)
                     {

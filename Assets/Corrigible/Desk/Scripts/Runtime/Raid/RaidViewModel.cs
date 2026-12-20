@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Corrigible.Desk
@@ -18,14 +19,26 @@ namespace Corrigible.Desk
         /// köpek seçiliyken çağrılırsa tahtadaki sıradaki köpeğe geçer. Örnek tahtada etkisiz. Varsayılan gövde: eski uygulayıcılar
         /// (test sahteleri) değişmeden derlenir.</summary>
         void SelectUnitId(int id) { }
+        /// <summary>Tab (Ek5-E5b): kadroda sıradaki kişiyi seçer, köpekten sonra başa döner; kimse seçili değilken ilkini. Varsayılan gövde
+        /// yukarıdaki gibi.</summary>
+        void SelectNextUnit() { }
         /// <summary>Tesis aşama 9: R seçili uzmanın ekipman eylemini kurar, kullanılabilir eylemler arasında döner (örme seti: tel →
         /// kalas → kapalı); kart satırına tık aynısını yapar. E ve altı hamle değişmez. Örnek tahtada etkisiz.</summary>
         void ArmGear() { }
         void ChooseGear(int index) { }
+        /// <summary>Ek5-I6a: KURALLAR kartının sayfası; room ikincisi (BU ODADA). Kart kapalıyken etkisiz.</summary>
+        void TurnRules(bool room) { }
     }
     [Serializable] public sealed class RaidTeamModel
     {
-        public char Letter; public string Name, Thumb; public int Hp, Max, MoveRange, Power; public string Equipment;
+        public char Letter; public string Name; public int Hp, Max, MoveRange, Power; public string Equipment;
+        /// <summary>Seçili kişi kartının iki satırı (Ek5-E5a): ad tek başına (kişisizde rol, köpekte “Köpek”, tutsakta makinenin adı) ve altındaki
+        /// rol (yedekte “· YEDEK”, köpekte sahibi, tutsakta kalan turu; yoksa boş).</summary>
+        public string Person, Role;
+        /// <summary>İkmal yükünü taşıyor (kartta sandık ve YÜK).</summary>
+        public bool Carrying;
+        /// <summary>Seçili kişi kartının tek damgası (Ek5-E5b; gösterilen dilde): YETİŞEMEZ ya da KİLİTLİ; yoksa null.</summary>
+        public string Stamp;
         /// <summary>Tesis aşama 9: uzman olmayan birimin kimliği (dördüncü kart: köpek; 0 ise harfle seçilen uzman) ve köpek kartı mı
         /// (istatistik satırında GÜÇ yok, hak satırı HAREKET + KOMUT). Örnek tahtada 0 / false.</summary>
         public int UnitId; public bool Dog;
@@ -35,10 +48,6 @@ namespace Corrigible.Desk
         public int Armor; public bool Rookie, Absent;
         /// <summary>Kilit niyetinin hedefindeyse “KİLİT TEHDİDİ · #n”; kartın hak satırı yerine kırmızı (Revizyon 2 · S6c).</summary>
         public string Threat;
-        /// <summary>Tesis odasında kapıda bekliyor (tahtadan kalktı; kart “✓ KAPIDA”, tıklanmaz). Örnek tahtada hep false.</summary>
-        public bool AtGate;
-        /// <summary>Tesis aşama 12 (Katar): kapıdaki Teknisyen AYIR verebilir (kart tıklanır, hak satırı “AYIR · Q”). Öbür durumlarda false.</summary>
-        public bool Detach;
         /// <summary>Önceki bir tesis odasında düştüyse “DÜŞTÜ · PAFTA n” (Down ile); null ise kart bugünkü “DÜŞTÜ”yü yazar. Örnek
         /// tahtada hep null.</summary>
         public string DownText;
@@ -46,87 +55,145 @@ namespace Corrigible.Desk
     [Serializable] public sealed class RaidTargetModel
     {
         public string Name, Thumb; public int Hp, Max; public bool Armor, Broken;
-        /// <summary>Paftadaki kare adı (“F4”); görev çipinde adın yanında (Revizyon 2 · S6).</summary>
+        /// <summary>Paftadaki kare adı (“F4”).</summary>
         public string Cell;
-        /// <summary>Kırık satırın damgası (tesis donanımı: KIRILDI, vana KAPANDI); null ise HUD bugünkü damgayı seçer. Max 0 olan satır
+        /// <summary>Kırık satırın damgası (tesis donanımı: KIRILDI, vana KAPANDI); null ise damga Broken'dan okunur. Max 0 olan satır
         /// (tesis odasının geçidi) can taşımaz. Örnek tahtada Stamp hep null, Max hep &gt; 0.</summary>
         public string Stamp;
     }
     [Serializable] public sealed class RaidCardRow
-    { public string Icon, Text, Detail; public bool Good, Used, Armed; }
+    {
+        public string Icon, Text, Detail; public bool Good, Used, Armed;
+        /// <summary>Seçili kişi kartının sağındaki kısa değer (Ek5-E5a; “4 kare”, “menzil 2–5”); boşsa yok. Uzun açıklama
+        /// <see cref="Detail"/>'de kalır, kart onu yazmaz.</summary>
+        public string Value;
+        /// <summary>Kartta <see cref="Text"/>'in yerine yazılan ad: ekipman kuruluyken eylemi (“Kalas kur”); boşsa Text.</summary>
+        public string Label;
+        /// <summary>Used satırının hakkı bu tur kullanıldı (kartta üstü çizili); değilse satır şimdi kullanılamıyor (kartta kesik çerçeve).</summary>
+        public bool Spent;
+    }
+    /// <summary>BU ODADA satırının simgesi: bölgenin özelliği, tehdidi, makine, akılda tutulacak.</summary>
+    public enum RaidRoomRuleIcon { Region, Threat, Machine, Lesson }
+    [Serializable] public sealed class RaidRoomRule { public RaidRoomRuleIcon Icon; public string Text; }
+    /// <summary>BU ODADA'nın bir bölümü (<see cref="RaidRoomRulesView"/>; Ek5-I6a): başlığı ve satırları.</summary>
+    [Serializable] public sealed class RaidRoomRuleGroup { public string Head; public RaidRoomRule[] Rows = Array.Empty<RaidRoomRule>(); }
+    /// <summary>İnceleme kartındaki şeyin türü: başlığın ve can karelerinin rengi. Plain nötr (kare, engel, donanım, kasa), Ai makine ve YZ dolabı,
+    /// Own ekip ve röle, Civil sivil sunucu (simgesiyle).</summary>
+    public enum RaidInspectTone { Plain, Ai, Own, Civil }
+    /// <summary>Üstüne gelinen karenin kartı (<see cref="RaidInspectCardView"/>).</summary>
     [Serializable] public sealed class RaidInspectorModel
     {
-        public string Thumb, Title; public int Hp, Max;
-        /// <summary>Başlığın altındaki gri ikinci satır (mekânın adı: duvarın, kanalın, molozun bu binadaki hâli); boşsa yok ve
-        /// başlık yerinde kalır.</summary>
-        public string Subtitle;
-        /// <summary>Win: hamle baskını kazandırır (son uzman çıkar); Escape: hamle kaçışı başlatır (kasa açılır, son hedef kırılır).</summary>
-        public bool Win, Escape, IsLootMission; public RaidCardRow[] Rows = Array.Empty<RaidCardRow>();
+        public string Title; public int Hp, Max;
+        /// <summary>Vuruş önizlemesinde can karelerinin okla yazılan yeni sayısı (“CAN 2 → 1”); -1: önizleme yok.</summary>
+        public int HpAfter = -1;
+        public RaidInspectTone Tone;
+        /// <summary>Kuralın karesi: kartın sol şeridinin rengi (tasarımın A kareleri; kuralın <c>mark</c>'ı); null: şerit yok. Rengi kural verir (Ek5-G7).</summary>
+        public Color? Rule;
+        /// <summary>Ek5-G7: kuralın kartında başlığın rengi (kuralın <c>uiText</c>'i, sa8.js:85 <c>titleC</c>); null: başlık tonundan (<see cref="Tone"/>).</summary>
+        public Color? RuleTitle;
+        /// <summary>Wrench: bakım robotu (başlıkta anahtar). Armored: darbe ona işlemez ya da ilkini zırhı karşılar (can karelerinin yanında kalkan).</summary>
+        public bool Wrench, Armored;
+        /// <summary>Küçük resmin adı. Ek 5 (Ek5-E6a): kartta çizilmez, veri durur.</summary>
+        public string Thumb;
+        /// <summary>Win: hamle baskını kazandırır (son uzman çıkar). Ek 5 (Ek5-E6a): damgası kalktı, veri durur.</summary>
+        public bool Win, IsLootMission; public RaidCardRow[] Rows = Array.Empty<RaidCardRow>();
     }
-    [Serializable] public sealed class RaidQueueItem { public int Order; public string State; }
-    [Serializable] public sealed class RaidLogModel { public string Text,Kind; }
-    /// <summary>Sonuç kartının satırı (Revizyon 2 · S7): ad solda, değer sağda; iyi sonuç yeşil.</summary>
-    [Serializable] public sealed class RaidResultRow { public string Label,Value; public bool Good; }
+    /// <summary>Telsiz kaydının satırı. Turn: yazıldığı tur (0: açılıştan önce, ilk tur sayılır).</summary>
+    [Serializable] public sealed class RaidLogModel { public string Text,Kind; public int Turn; }
+    /// <summary>Saha günlüğündeki satırın hâli: makine evresinde şimdi oynayan, biten (üstü çizili), sıradaki; bütün kayıtta bu turun satırı, önceki
+    /// turların satırı, YZ'nin ele geçirdiği satır.</summary>
+    public enum RaidFieldLogTone { Now, Done, Next, Turn, Old, Ai }
+    [Serializable] public sealed class RaidFieldLogLine { public string Text; public RaidFieldLogTone Tone; }
+    /// <summary>Saha günlüğünün içeriği (<see cref="RaidFieldLogView"/>; Ek5-E9). Record: oyuncunun açtığı bütün kayıt (sarar, kayar); değilse makine
+    /// evresinin en çok üç kısa satırı.</summary>
+    [Serializable] public sealed class RaidFieldLogModel { public bool Record; public RaidFieldLogLine[] Lines=Array.Empty<RaidFieldLogLine>(); }
+    /// <summary>Sonuç kartının satırı (<see cref="RaidResultCardView"/>): ad solda, değer sağında.</summary>
+    [Serializable] public sealed class RaidResultRow { public string Label,Value; }
+    /// <summary>Onay panelinin satırı (Ek5-E10): Text, ardından Strong kalın; biri boş olabilir.</summary>
+    [Serializable] public sealed class RaidConfirmLine { public string Text,Strong; }
+    /// <summary>Olay şeridinin haberleri (Ek5-V227): uyanan ya da kurulan makineler, savunmada dalga ve barikat turu, son tur, reddedilen oda raporu.</summary>
+    public enum RaidEventKind { Wake, Wave, Barricade, LastTurn, Rejected }
+    /// <summary>Olay şeridinin haberi (<see cref="RaidEventStripView"/>; Ek5-E11). Count makine sayısı, Wave dalganın numarası, Reason raporun ret nedeni; Text her
+    /// yayımda gösterilen dilde yazılır.</summary>
+    [Serializable] public sealed class RaidEventModel { public RaidEventKind Kind; public int Count,Wave; public string Reason,Text;
+        /// <summary>Tehdit değil: kırmızı yazılmaz.</summary>
+        public bool Calm=>Kind==RaidEventKind.Barricade; }
     [Serializable] public sealed class RaidUnusedModel { public char Letter; public string Name; public bool Move,Ability; public int ThreatOrder; }
     [Serializable] public sealed class RaidViewModel
     {
-        public bool LastTurn,Finished,Success,EventVisible,IsLootMission;
-        /// <summary>Baskının odası, büyük harfle (görev çipinin başında: “UPS ODASI · İKMAL”); harekât dışında boş.</summary>
+        public bool LastTurn,Finished,Success,IsLootMission;
+        /// <summary>Baskının odası, büyük harfle (“UPS ODASI”); harekât dışında boş. Ek 5 (Ek5-B6b): görev formu kalktı, veri durur.</summary>
         public string Place;
-        /// <summary>R11 anteti: sunum kimliği, gerçek bina/oda/bölge ve kampanyanın sektör/vardiya numarası.</summary>
-        public int BlueprintSeed, BlueprintSheet, BlueprintShift;
-        /// <summary>Tesis baskınında kanadın numarası (antet “KANAT 01 · PAFTA 2/3”) ve dönüş odası mı (“· DÖNÜŞ”). Örnek tahtada
-        /// 0 / false: antet bugünkü “OZALİT KOPYA · PAFTA n/3”.</summary>
-        public int BlueprintWing; public bool BlueprintReturn;
-        /// <summary>Tesis aşama 11: üç odalı savunma (antet “KANAT 01 · PAFTA 1/3 · SAVUNMA”, görev çipi “· SAVUNMA”). Saldırıda ve örnek
-        /// tahtada false: bugünkü görünüm.</summary>
+        /// <summary>Konum verisi (Ek 5, Ek5-B6b: konum kartı kalktı, veri durur): gerçek bina ve kampanyanın sektör/vardiya numarası.</summary>
+        public int BlueprintSheet, BlueprintShift;
+        /// <summary>Tesis baskınında kanadın numarası. Örnek tahtada 0.</summary>
+        public int BlueprintWing;
+        /// <summary>Ekipte Sedye var (saldırıda; Ek5-S76 a): kurallar kartının düşen satırı onu anlatır. Savunmada ve örnek tahtada false.</summary>
+        public bool Stretcher;
+        /// <summary>Tesis aşama 11: savunma baskını (konum verisinde ve oyun kipinde). Saldırıda ve örnek tahtada false.</summary>
         public bool BlueprintDefense, Defense;
-        /// <summary>Tesis aşama 11 (savunma): herkes kapıdayken EMRİ İLET'in yazısı ve alt satırı (“İÇERİ ÇEKİL” · “güven −1”; ilk basış onay
-        /// sorar). Null ise bugünkü GEÇ · GERİ ALINMAZ (onaysız).</summary>
-        public string PassLabel, PassNote;
         /// <summary>Tesis aşama 11 (savunma): geri çekilme onayının metni ve kurallar kartının kazanma satırının yerine savunma bölümü. Boşsa
         /// bugünkü metinler.</summary>
         public string RetreatBody, RulesDefense;
-        public string BlueprintBuilding, BlueprintRoom, BlueprintRegion, BlueprintNote, CrateContents, FatalWarning;
+        public string BlueprintBuilding, CrateContents;
         /// <summary>Kaçış sürüyor (kasa alındı ya da hedef kırıldı): bütün ekip girişten çıkmalı, geri çekilme yok. CargoLost:
         /// malzemeyi taşıyan Teknisyen düştü.</summary>
         public bool Escaping, CargoLost, CanRetreat;
-        /// <summary>Sonuç kartı (S7): başlık yerindeki tek damga, “TUR 6/8”, yer satırı (“Doğu Avrupa · 02 Dosya katı”), üç satır.</summary>
-        public string EventLine,ResultTitle,ResultTurn,ResultPlace;
+        /// <summary>Sonuç kartı (Ek5-E12b): üst yazı (“BASKIN · V.014”), damga (“SEKTÖR GERİ ALINDI”), üç satır.</summary>
+        public string ResultHead,ResultTitle;
         public RaidResultRow[] ResultRows=Array.Empty<RaidResultRow>();
-        public Vector3 Spot;
-        public RaidQueueItem[] Queue=Array.Empty<RaidQueueItem>();
         public RaidLogModel[] Log=Array.Empty<RaidLogModel>();
+        /// <summary>Sol alttaki saha günlüğü; kapalıyken null. Açıkken seçili kişinin kartı gizlidir (Ek5-V215: sol altta tek panel).</summary>
+        public RaidFieldLogModel FieldLog;
+        /// <summary>Bu tahtanın olay şeridi haberleri, oluş sırasıyla; yalnız sona eklenir, yeni tahtada yeni listedir (şerit nerede kaldığını buradan bilir).</summary>
+        public List<RaidEventModel> Events;
+        /// <summary>Kalkana dek duran haber (reddedilen oda raporu); yoksa null.</summary>
+        public RaidEventModel EventHeld;
+        /// <summary>Emrin onayında, hakkı duran uzmanlar.</summary>
         public RaidUnusedModel[] Unused=Array.Empty<RaidUnusedModel>();
+        /// <summary>Son turun onayının satırları (kaçış, saldırıda kaçıştan önce, savunma; Ek5-E10); turun onayı son turunki değilse boş.</summary>
+        public RaidConfirmLine[] LastTurnLines=Array.Empty<RaidConfirmLine>();
         public int Turn, Turns, Civilians, CivilianBroken;
-        /// <summary>Bölge olayının tur şeridi: [tur] o turun sonunda işleyen olay (yoksa null; olaysız baskında null dizi).</summary>
+        /// <summary>Bölge olayının tur şeridi: [tur] o turun sonunda işleyen olay (yoksa null; olaysız baskında null dizi). Ek5-G7: geçmiş turlar da
+        /// (o turda şeridin gösterdiği; tasarımda soluk çubuk); savunmada dalganın geliş turları.</summary>
         public string[] TurnEvents;
+        /// <summary>Ek5-G7 (ui7.js:33 <c>m.evC</c>): şeridin çubuğunun rengi, kuralın <c>uiMark</c>'ı; kural stili yoksa (savunma, eski olay)
+        /// tasarımın varsayılanı (<c>rules.family.move.uiMark</c>, #9B6BE6). Olay yoksa null.</summary>
+        public Color? TurnEventColor;
+        /// <summary>Ek5-G7: kural her turun sonunda işler (Robot kol; <c>rules.kaynak.everyTurn</c>): şeridin her turunda çubuk (tasarımın A12'si,
+        /// "her tur çentikli"). Hep açık alan kuralları (oluk, su, soğuk, bant) değil: onlarda çubuk yok.</summary>
+        public bool RuleAlwaysOn;
         /// <summary>Sivil güven: bu baskında kırılanlar düşülmüş hâli ve tavanı (tavan 0: harekâtsız önizleme, etiket SİVİL kalır).</summary>
         public int Trust, TrustMax;
         public bool Locked, AbilityArmed, CanUndo, EndConfirm, RetreatArmed, FastMachines, Paused, LogUnread;
-        /// <summary>Tesis odasında ayaktaki herkes kapıda: EMRİ İLET “GEÇ” olur (altında “GERİ ALINMAZ”). Örnek tahtada hep false.</summary>
-        public bool CanPass;
-        /// <summary>“YAYINDA” lambası (tesis aşama 5, belge §7.3): emir telsizle gitti (EMRİ İLET ya da GEÇ), gözcünün ilk rapor satırı
-        /// henüz gelmedi. Görünüm lambayı en az <c>radioDesk.lamp.holdS</c> yanık tutar; kaynak bekletmez.</summary>
+        /// <summary>Yayında (tesis aşama 5, belge §7.3): emir telsizle gitti (EMRİ İLET), gözcünün ilk rapor satırı henüz gelmedi. Ek 5
+        /// (Ek5-B6b): telsiz masasının lambası kalktı, veri durur; kaynak bekletmez.</summary>
         public bool OnAir;
-        /// <summary>Makaralı teyp: bu baskında girilip raporu dosyalanan ve planı bilinen (Core <c>FacilityKnown</c>) paftalar, kayda
-        /// geçiş sırasıyla (“KAYIT · PAFTA n” etiketi sonuncuyu yazar). Örnek tahtada boş.</summary>
+        /// <summary>Kayda geçen paftalar: bu baskında girilip raporu dosyalanan ve planı bilinen (Core <c>FacilityKnown</c>) odalar, kayda
+        /// geçiş sırasıyla. Ek 5 (Ek5-B6b): makaralı teyp kalktı, veri durur. Örnek tahtada boş.</summary>
         public int[] TapeSheets = Array.Empty<int>();
-        /// <summary>Onay notunun başlığı (tesis odasında son tur: “SON TUR · GERİ ÇEKİLME”); boşsa not bugünkü başlığı seçer.</summary>
-        public string ConfirmTitle;
-        public string Phase, OpenPanel, AbilityTip, AbilityLabel, Status;
-        /// <summary>Görev çipi (Revizyon 2 · S6): bölge özelliğinin işareti (sprite adı; yoksa null) ve amaç satırı.</summary>
+        public string Phase, OpenPanel, AbilityTip, Status;
+        /// <summary>KURALLAR kartı ekranda. Sağ alta dek uzar: inceleme kartı ve oradaki rehber notu o sırada gizlidir (Ek5-V233).</summary>
+        public bool RulesOpen => OpenPanel == "rules" && !Finished;
+        /// <summary>Kartın açık sayfası BU ODADA mı (Ek5-I6a); bölümleri <see cref="RoomRules"/>'ta, yalnız kart açıkken dolu.</summary>
+        public bool RulesRoom;
+        public RaidRoomRuleGroup[] RoomRules = Array.Empty<RaidRoomRuleGroup>();
+        /// <summary>Bölge özelliğinin işareti (sprite adı; yoksa null) ve amaç satırı. Ek 5 (Ek5-B6b): görev formu kalktı, veri durur.</summary>
         public string TraitGlyph, Goal;
         /// <summary>Kablo kanalının bu binadaki adı (bina kiti, BASKIN-MEKANLARI Katman 6; çevrilmiş): kurallar kartının lejantında
-        /// "Elektrikli kanal · bara kanalı". Varsayılan kitte (eğitim, örnek baskın) null, lejant bugünkü gibi.</summary>
+        /// "Elektrikli kanal · bara kanalı". Varsayılan kitte (eğitim, örnek baskın) null: yalnız "Elektrikli kanal".</summary>
         public string CableName;
         /// <summary>Okunmamış telsiz satırı sayısı (TELSİZ düğmesindeki kırmızı yuvarlak).</summary>
         public int LogUnreadCount;
-        /// <summary>Makine evresi: oynanan hamle ve toplam (kilitli kâğıtta “2/3 hamle”).</summary>
+        /// <summary>Makine evresi: oynanan hamle ve toplam (Ek 5, Ek5-B6b: kilitli kâğıt kalktı, veri durur).</summary>
         public int MachineMove, MachineMoves;
         public RaidTeamModel[] Team = Array.Empty<RaidTeamModel>();
         public RaidTargetModel[] Targets = Array.Empty<RaidTargetModel>();
         public RaidTeamModel UnitCard; public RaidInspectorModel HoverCard;
+        /// <summary>Ek5-G7: inceleme kartının şeridi (kuralın karesindeyse kuralın <c>mark</c>'ı) ve başlığının rengi (<c>uiText</c>); kart
+        /// <see cref="RaidInspectorModel.Rule"/> ve <see cref="RaidInspectorModel.RuleTitle"/>'dan çizer (E6'nın kancası), bunlar onları okur.</summary>
+        public Color? InspectStrip => HoverCard?.Rule;
+        public Color? InspectTitleColor => HoverCard?.RuleTitle;
         public RaidCardRow[] UnitRows = Array.Empty<RaidCardRow>();
         /// <summary>Tesis odası (aşama 7): seçili uzmanın bu odada anlamlı hamleleri (kartta Hareket / yetenek / plaka satırlarının
         /// altında; kullanılamayan soluk, ayrıntısı nedeni), E fişinin satırı (kip kapalıyken E'nin kuracağı, açıkken kurulu satır; −1
@@ -139,11 +206,9 @@ namespace Corrigible.Desk
         public RaidCardRow[] GearRows = Array.Empty<RaidCardRow>();
         public int GearKey = -1;
         public bool GearArmed;
-        /// <summary>Tesis odası: yük yerde (taşıyıcı düştü; kareye giren ilk ekip üyesi alır). Görev çipi damgası YERDE. Örnek tahtada false.</summary>
+        /// <summary>Tesis odası: yük yerde (taşıyıcı düştü; kareye giren ilk ekip üyesi alır). Örnek tahtada false.</summary>
         public bool CargoOnFloor;
         public string[] Effects = Array.Empty<string>();
-        /// <summary>Yetenek alt düğmelerinin anlamı (Effects ile aynı sıra): “good” görev (yeşil), “bad” robota vurur (kırmızı), “plain”.</summary>
-        public string[] EffectTones = Array.Empty<string>();
         public Vector2Int[] CollisionTiles = Array.Empty<Vector2Int>();
         public Vector2Int[] Moves = Array.Empty<Vector2Int>(), AbilityTargets = Array.Empty<Vector2Int>();
         /// <summary>Fare yürüyüş karesindeyken seçili birimin oraya yolu (başlangıç ve varış dahil; Core'un <c>Baskin.MovePath</c>'i);

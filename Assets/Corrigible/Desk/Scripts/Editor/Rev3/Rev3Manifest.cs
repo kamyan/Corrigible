@@ -72,5 +72,22 @@ namespace Corrigible.Desk.EditorTools
             Directory.GetFiles(Dir + "/manifest", "*.json").Select(Path.GetFileNameWithoutExtension).OrderBy(n => n, StringComparer.Ordinal);
 
         public static List<Rev3Manifest> LoadAll() => AllNames().Select(Load).ToList();
+
+        /// <summary>Baskının eski üç ailesi (Ek 4 · E6): Ek 4 ve Ek 5'in modelleri yerlerini aldı.</summary>
+        static readonly HashSet<string> RetiredFamilies = new HashSet<string> { "raidkit", "raidpieces", "raidcivil" };
+
+        /// <summary>O ailelerden prefab'ı ya da OBJ'si bugünkü baskında kullanılanlar.</summary>
+        static readonly HashSet<string> KeptRaidModels = new HashSet<string>
+        {
+            "BoardBase", "SlidingShelf", "Tile", "WallBlock",
+            "CeilingDebris", "GhostRing", "HitQuad", "MoveQuad", "NodeCabinet", "Tube", "WakePin",
+            "EntryDoor_default",
+        };
+
+        /// <summary>Ek 4 · E6: projeden silinen model. Kaynağı pakette durur; içe aktarıcı bir daha kurmaz (malzeme kitaplığı etkilenmez).</summary>
+        public bool Retired => RetiredFamilies.Contains(family) && !KeptRaidModels.Contains(name);
+
+        /// <summary>Projede prefab'ı olan modeller (<see cref="Retired"/> olmayanlar).</summary>
+        public static List<Rev3Manifest> LoadActive() => LoadAll().Where(m => !m.Retired).ToList();
     }
 }

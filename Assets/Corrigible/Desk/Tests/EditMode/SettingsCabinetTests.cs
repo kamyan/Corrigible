@@ -25,8 +25,9 @@ namespace Corrigible.Desk.Tests
         static Object Ref(Object owner, string field) => P(owner, field).objectReferenceValue;
 
         /// <summary>
-        /// Ek 4 · E4 2b: K9 dolabında eski düzen (Body, Rev3 modeli, Cab* örnekleri, eski iç parçalar) GameObject düzeyinde kapalıdır;
-        /// Interior ise kapalı dolapta kapalıdır (açılınca SetActive). Nesne, Interior'a ya da köke dek atalarının hepsi açıksa sayılır.
+        /// Ek 4 · E4 2b: K9 dolabında eski düzen (Rev3 modeli, eski iç parçalar) GameObject düzeyinde kapalıdır (eski Body ve Rev3 Cab*
+        /// örnekleri adım 11'de silindi); Interior ise kapalı dolapta kapalıdır (açılınca SetActive). Nesne, Interior'a ya da köke dek atalarının
+        /// hepsi açıksa sayılır.
         /// </summary>
         static bool Live(Transform t, GameObject interior)
         {
@@ -93,7 +94,7 @@ namespace Corrigible.Desk.Tests
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
             Assert.IsNotNull(prefab, PrefabPath);
             var cabinet = prefab.GetComponent<SettingsCabinet>();
-            foreach (var f in new[] { "closedTarget", "leafTarget", "leafHinge", "latch", "interior", "bulb", "bulbGlass", "bulbOn", "bulbOff", "cameraAnchor", "sound", "language", "exit" })
+            foreach (var f in new[] { "closedTarget", "leafTarget", "leafHinge", "latch", "interior", "bulb", "bulbGlass", "bulbOn", "bulbOff", "cameraAnchor", "sound", "language", "resolution", "exit" })
                 Assert.IsNotNull(Ref(cabinet, f), f);
             var channels = P(cabinet, "channels");
             Assert.AreEqual(4, channels.arraySize, "genel, müzik, ortam, efekt");
@@ -126,6 +127,10 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(PartAxis.Z, ((PartDriver)Ref(sound, "handlePart")).Axis, "döner düğme");
             Assert.IsNotNull(Ref(sound, "lampPart"));
             Assert.IsFalse(prefab.GetComponentsInChildren<Rev3Model>(true).Any(m => m.ModelName == "CabCounter"), "kanal sayaçları kalktı");
+            // Ek 4 · E4 adım 11 (temizlik): kapalı ve bağsız eski Body ile Rev3 Cab* örnekleri oda prefab'ından silindi (Cab*.prefab dosyaları kalır)
+            Assert.IsNull(prefab.transform.Find("Body"), "eski Body silindi");
+            var cab = prefab.GetComponentsInChildren<Rev3Model>(true).Where(m => (m.ModelName ?? "").StartsWith("Cab")).Select(m => m.ModelName).ToList();
+            Assert.IsEmpty(cab, "Rev3 Cab* örnekleri silindi: " + string.Join(", ", cab));
             Assert.AreEqual(-118, P(cabinet, "leafOpenDeg").floatValue, "S3: kapak 118°");
         }
 

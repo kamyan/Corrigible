@@ -4,10 +4,50 @@ KOS aşama 8'in denge ölçümünü yeniden üretmek için konsol programı. Ger
 `Assets/Corrigible/Tests/EditMode/RaidBot.cs` ile, Unity olmadan Mono'da koşar. Oyun koduna girmez (Assets dışında; Unity
 derlemez). Sonuçlar `Docs/KABUL-OLAYLAR-VE-SONLAR-TASARIMI.md` §8 "Ölçüm sonuçları" ve `Docs/DURUM.md` › KOS aşama 8'de.
 
+## Ek 5 tek oda (kayıt 25 ve 26, Aralık 2026)
+
+Camp8 bugün oyunun kendisini oynar: kanat başına tek oda, saldırı 8 tur, savunma 10 tur, kırılan sunucu alarmı düşürmez. Aşağıdaki
+bölümlerde "giriş odası", "ara oda", "dönüş" ve 6 / 6 / 10 tur geçen yerler üç odalı baskının (kayıt 19–24) kaydıdır.
+
+**Yeniden ölçmek.** Depodaki kaynaktan ayrı bir klasöre derle; regresyon tabanı `ek5_Y6`dır. `iyi3.txt`, tohum 1–80:
+
+```bash
+export OUT=Library/DengeBotu/<klasör>
+Tools/DengeBotu/derle.sh
+export PICK=rastgele RETIRE=1 REPLAY=1 DEV=kir DUSEN=hep ODUL=tarif ARAC=donus SAVUN=hep KENAR=hic
+PAR=8 Tools/DengeBotu/kos.sh <liste>      # satır: <etiket>|liberationMapGen=1|8|iyi3.txt|1-10 11-20 … 71-80
+```
+
+- **Bugünkü denge** C# varsayılanıdır, `BAL`'de yazılmaz. Eski ayar: `BAL`'e `;facilityTargetTurns=10;liberationAlarmPerServer=4`.
+- **Koşu klasörleri** (git'e girmez):
+
+| Etiket | Ne | Yer |
+|---|---|---|
+| `ek5_taban` | Üç odalı son oyun (kayıt 24) | `Library/DengeBotu/out/` |
+| `ek5_A6`, `ek5_A6_h9`, `ek5_A6_h8`, `ek5_A6_h10`, `ek5_A6_alarm`, `ek5_A6_mars` | Tek oda, eski bot (Ek5-S81 düzeltmesinden önce) | `Library/DengeBotu/out/` |
+| `ek5_Y1` | Tek oda, 10 tur, düzelmiş bot | `Library/DengeBotu/out/` |
+| `ek5_Y4…` | Süre, alarm, savunma ve sivil seçenekleri | `Library/DengeBotu/ek5_Y4/out/` |
+| `ek5_Y6…` | Bugünkü denge (240 harekât); **yeni regresyon tabanı** | `Library/DengeBotu/ek5_Y6/out/` |
+| `ek5_Y6_depo`, `ek5_Y7b` | Depodan derlenen botun eşlik denetimi (aynı sonuç) | aynı adlı klasörler |
+
+- **Emekli alanlar** (`SingleRoomRetired`): `facilityEntryTurns`, `facilityMiddleTurns`, `facilityEntryMachines`,
+  `facilityMiddleMachines`, `facilityReturnTurns`, `facilityDefenseRoomTrust`, `facilityFollowRange`. Alanlar `Balance`'ta durur ama oyun
+  okumaz (Ek5-S12); `BAL`'de verilirse koşu "emekli alan" hatasıyla durur. Bu alanları yazan eski liste satırları (`tesis4.txt` ve
+  `denge22.txt`'te) tarihseldir.
+- **Emekli politikalar:** `CEKIL` ve `AYIR`. Herhangi bir değerle verilirse koşu "emekli politika" hatasıyla durur.
+- **`KALAN=1`:** kaçışta süre dolunca tahtada kalan her uzman için ayrı bir `K\t` satırı yazar (kapıya yol, kilit, plan). Yalnız sayaçtır;
+  verilmezse çıktı bayt aynıdır, `ozet.py` okumaz.
+- **Yeni ağırlıklar:** `Secured` (500; görev kesinleşti) ve `Left` (150; süresine yetişemeyen uzman). `BOTW` ile taranır.
+- **Sedye'yi ölçmek:** `ODUL=tarif` ile Sedye hiç gelmez. Sedye `ODUL=kazanim` koşusunda ölçülür.
+- **Savunmayı ölçmek:** bugünkü alarmla kuşatma kendiliğinden gelir (harekât başına 2,60). Eski alarmla harekâtların yalnız %3,3'ünde
+  görülür.
+- Sonuçlar `Docs/TESIS-BASKINLARI-TASARIMI.md` §11.6 "Ek 5 tek oda ölçümü"nde; ayrıntı
+  `Docs/UI_Rev6/uygulama_ek5/raporlar/Y/Ek5-Y4_olcum.md` ve `Ek5-Y6_olcum.md`.
+
 ## Tek kip (kayıt 21)
 
 Tesis baskını oyunun tek baskın kipidir (`Docs/TESIS-BASKINLARI-TASARIMI.md` §12 aşama 18, §14 yirmi birinci tur). Camp8 her
-baskını üç odalı tesis zinciriyle oynar; `BAL` vermeyen koşu da tesistir ve sahadaki sızmacı açıktır (`infiltratorFieldEnabled`
+baskını tesis kipinde oynar (Ek 5'ten beri tek oda); `BAL` vermeyen koşu da tesistir ve sahadaki sızmacı açıktır (`infiltratorFieldEnabled`
 C# varsayılanı `true`). Eski tek tahta dalı ve `RaidBotMeasurement*` silindi.
 
 - **`ApplyBal` emekli alanları:** `raidFacilityEnabled=true` sessizce yok sayılır, bu yüzden aşağıdaki eski `tesisN.txt` satırları
@@ -36,7 +76,8 @@ C# varsayılanı `true`). Eski tek tahta dalı ve `RaidBotMeasurement*` silindi.
 > **Bina şartları ilk aşama (27 Kasım 2026, tesis izi f11):** cn robot kol, sea yürüyen yol (`facilityRobotArm`, `facilityWalkway`); ikinci aşamada (iz f12) in kabin, me varil (`facilityCabin`, `facilityBarrel`); üçüncü aşamada (iz f13) af döküm oluğu, eeu su basmış bölme (`facilityTrough`, `facilityFlood`); dördüncü aşamada (iz f14) sa kereste, ru soğuk koridor (`facilityLumber`, `facilityColdAisle`); beşinci aşamada (iz f15) jk istif (`facilityStack`; hepsi varsayılan
 > açık). Önceki satırları yeni exe ile yeniden üretmek için BAL'e `;facilityRobotArm=false;facilityWalkway=false;facilityCabin=false;facilityBarrel=false;facilityTrough=false;facilityFlood=false;facilityLumber=false;facilityColdAisle=false;facilityStack=false` de ekle (R satırında
 > `event=` değerleri eski kalır: cn kaynak, sea suzgec, in asansor, me gaz, af tavan, eeu raf, sa tup, ru kriyo, jk faz; şartlar açıkken robotkol, yuruyenyol, kabin, varil, oluk, bolme, kereste, koridor, istif). Aynı gün tesis tur sayıları 6/6/10 (dönüş 6) ve istihbarat
-> bedeli 1 oldu; eski satırlar bunları da BAL ile eski değerlerine çekmeli.
+> bedeli 1 oldu; eski satırlar bunları da BAL ile eski değerlerine çekmeliydi. Ek 5'ten beri giriş, ara ve dönüş turları emekli alandır: bu
+> satırlar yeni exe ile yeniden üretilemez, o günün arşiv exe'si gerekir.
 
 22 Kasım 2026'da beş `Balance` varsayılanı değişti (`liberationCivilianHp` 3, `facilityTargetTurns` 9, `candidateEmergencyBelow` 4,
 `liberationTier3At` 9, `liberationAlarmPerShift` 0,5; sonuç `Docs/TESIS-BASKINLARI-TASARIMI.md` §11.6 "Tek kip denge ölçümü").
@@ -46,7 +87,7 @@ satırları BAL'de bu beş alanı yazmaz: yeni exe ile o günün sayısını ver
 
 ```bash
 Tools/DengeBotu/derle.sh
-export PICK=rastgele RETIRE=1 DEV=kir DUSEN=hep ODUL=tarif ARAC=donus SAVUN=hep CEKIL=hic AYIR=hep KENAR=hic
+export PICK=rastgele RETIRE=1 DEV=kir DUSEN=hep ODUL=tarif ARAC=donus SAVUN=hep KENAR=hic
 REPLAY=1 Tools/DengeBotu/kos.sh <(grep -E '^t22(taban)?\|' Tools/DengeBotu/denge22.txt)
 ```
 
@@ -69,7 +110,8 @@ Satır başına bir harekât yazar (`C\t` + `anahtar=değer`, sekmeyle).
   düşük kademe, değilse kefilli), `alyolla` (cömert al, dolu sığınakta bu politikayla alınmış en eskiyi yolla).
 - **Olay:** `yoksay` (güvenli satır), `tecrit` (tecrit/sorgu), `yolla` (yolla/sök), `ucuz` (en ucuz: eşiğe vardırmıyorsa izi
   görmezden gel, sabotajda sök, konum çözülmüşse sorgu).
-- **Şalter:** `hic`, `salter` (konum ya da kadro nedeninde çek), `durgun` (ayrıca 30. vardiyadan sonra 12 vardiya ilerleme yoksa).
+- **Şalter:** `hic` hiç çekmez. `salter` ve `durgun` şalter 12/12'de açılınca çeker ve Mars finalini açar (kayıt 23'ten beri; konum, kadro
+  ve durgunluk nedenleri kalktı). C satırında `swkind`, şalter çekildiyse `mars`, değilse `-`.
 - **"İyi" küme:** karışık+tecrit, karışık+ucuz, kefilli+ucuz (şalter çekilmez).
 - **Ortam:** `RETIRE=1` (varsayılan `kos.sh`'ta 1) sunumun kuralı: yayındaki panoda yuvası olmayan görevler (`care`, `gather`,
   `watch`, `contact`) Boşta'ya iner, bot onlara kimseyi atamaz (`PlanningBoardPresenter.RetireJobs`). **Ölçümler bununla
@@ -102,13 +144,13 @@ Sonuçlar `Docs/TESIS-BASKINLARI-TASARIMI.md` §11.6 "Bot ölçümü" tablosunun
 
 ## Tesis baskınları (aşama 2)
 
-Baskınlar üç odalı tesis zinciriyle oynanır (aşama 2–17'de `BAL="raidFacilityEnabled=true"` ile açılırdı; kayıt 21'den beri
+Baskınlar tesis kipinde oynanır; Ek 5'ten beri tek oda, önce üç odalı zincir (aşama 2–17'de `BAL="raidFacilityEnabled=true"` ile açılırdı; kayıt 21'den beri
 tek kip): bot (`RaidBot.PlayFacility`) odayı açar (`Simulation.OpenRaidRoom`), oynar, raporu dosyalar (`AdvanceRaidRoom`); sonuç oda
 raporlarından toplanır (`ResolveRaid`).
 
-- **`DEV=kir|hic|hep`**: botun donanım politikası (`RaidBot.Devices`, varsayılan `kir`). `kir` giriş ve ara odada donanımı
-  kırıp ileri geçide varmak süreye bir tur payla sığıyorsa Teknisyen'e kırma hedefi verir, `hep` donanım sağlamsa her zaman,
-  `hic` donanıma hiç dokunmaz (sabotaj, EMP, dinamit hedefi olmaz). Hedef odaya girişte bir kez seçilir; `kir` süreye sığmaz olunca turun başında bırakır (R satırındaki `goals` ilk seçimi sayar). Eski tahtada etkisiz.
+- **`DEV=kir|hic|hep`**: botun donanım politikası (`RaidBot.Devices`, varsayılan `kir`). `kir`, donanımı
+  kırıp hedefe ve kapıya varmak süreye bir tur payla sığıyorsa Teknisyen'e kırma hedefi verir, `hep` donanım sağlamsa her zaman,
+  `hic` donanıma hiç dokunmaz (sabotaj, EMP, dinamit hedefi olmaz). Hedef, odaya girişte bir kez seçilir; `kir` süreye sığmaz olunca turun başında bırakır (R satırındaki `goals` ilk seçimi sayar). Eski tahtada etkisiz.
 - **`REPLAY=1`**: her harekâtın sonunda kayıt baştan yeniden oynatılır (`Replay.Restore`, kayıt nesnesiyle; Mono'da
   JsonUtility yok). Başarısız komut olmamalı ve gün, fon, güven, alarm, RNG, baskın günlüğü (başarı, oda raporları) ve kişilerin
   canı/durumu eşit olmalı; değilse istisna. `C` satırına `replay=ok` eklenir.
@@ -116,14 +158,14 @@ raporlarından toplanır (`ResolveRaid`).
 
 | Anahtar | Anlam |
 |---|---|
-| `rooms` | Oynanan oda sayısı (dönüş dahil; yürünerek geçilen temiz oda sayılmaz) |
-| `rt`, `rmv`, `rac` | Oda başına tur, yürüyüş, yetenek: `G5/A4/H7/a3` (büyük harf gidiş, küçük dönüş) |
-| `walked` | Yürünerek geçilen temiz oda |
-| `devG`, `devA`, `devK` | Giriş ve ara odanın donanımı kırıldı mı (0/1); kırılan türler (`pano+anten`, yoksa `-`) |
+| `rooms` | Oynanan oda sayısı (Ek 5'ten beri hep 1; önce dönüş dahildi, yürünerek geçilen temiz oda sayılmazdı) |
+| `rt`, `rmv`, `rac` | Oda başına tur, yürüyüş, yetenek: eskiden `G5/A4/H7/a3` (büyük harf gidiş, küçük dönüş); tek odada yalnız `H7` |
+| `walked` | Yürünerek geçilen temiz oda (tek odada hep 0) |
+| `devK` | Kırılan donanımın türü (`pano`, `anten` ya da `vana`, yoksa `-`). `devG` ve `devA` (giriş ve ara oda) Ek5-Y5b'de kalktı |
 | `devHits`, `goals` | Botun donanım karesine eylemi; donanım hedefi seçilen oda sayısı |
-| `stuck` | Son raporda geride kalan kişi (`l`; dönüşte süre doldu) |
-| `part` | Ara odanın kepengi bölme kepengi mi (0/1; aşama 2'de kepenk hep kapalı) |
-| `endRoom` | Baskının bittiği oda: `G`, `A`, `H`, `a`, `g`; yürüyerek çıkışta `x` |
+| `stuck` | Son raporda geride kalan kişi (`l`; süre doldu) |
+| `part` | Ara odanın kepengi bölme kepengi mi (0/1; aşama 2'de kepenk hep kapalı). Tek odada ara oda yok: hep 0 |
+| `endRoom` | Baskının bittiği oda: tek odada hep `H`; eski çıktılarda `G`, `A`, `H`, `a`, `g`, yürüyerek çıkışta `x` |
 | `dev` | Politika |
 
 - **`end`** sırası: `zafer`, `sure`, `cekilme`, `tasiyici`, `diger`, `ekip`. Tesisin giriş ve ara odasında süre dolunca ekip
@@ -143,7 +185,7 @@ DEV=hic RETIRE=1 BAL="raidFacilityEnabled=true" mono Library/DengeBotu/camp8.exe
 İlk doğrulama koşusunda (aşama 2, `ALT=8`) baskın başına süre eski tahtayla yakındı (~0,4 s; baskınların üçte biri ara odada
 bitti); bütün odalar oynandıkça artar, kısa koşularda `ALT` küçültülür. Aşama 4'te tesis puanı düzeltildi: kişinin kartındaki yürüyüş (`Mv`; eski puan Teknisyen'i 3
 sayıyordu), bu tur yürümemiş uzmana bir tur fazla (`TurnsFor`), giriş ve ara odada geç kalan her uzman bedelli
-(`W.GateLate`, `W.GateMiss`; ölçümde etkisi küçük), son turda geçide uzaklık puana girer, `kir` süreye sığmaz olan donanım
+(`W.GateLate`, `W.GateMiss`; ölçümde etkisi küçük; Ek 5'te kalktı), son turda geçide uzaklık puana girer, `kir` süreye sığmaz olan donanım
 hedefini turun başında bırakır (`ReviewDeviceGoal`). Bayrak kapalıyken çıktı bayt bayt aynı. Bilinen sınır: planı seçerken
 kopyada oynatılan makine evresi RNG tüketir; bot yeni uyanan makineyi önceden görür (iki tahtada da).
 
@@ -160,14 +202,15 @@ Her etiket bir sütundur ("iyi" küme; kümenin dışındaki satırlar atlanır 
 (klasör varsa); taban sütunu ve köşeli parantezde tabanla fark (`p`: yüzde puanı) yalnız ortak ölçülerde basılır. İlk bölüm
 `Docs/TESIS-BASKINLARI-TASARIMI.md` §11.6 "Bot ölçümü" tablosunun ölçülebilen satırlarıdır (hedef sütunuyla): baskın başına
 toplam tur (medyan, ort, p90, bütçe), uzman hamlesi (yürüyüş, yetenek, toplam; tabana oranı ≤ 2,2), görev ve kademeye göre
-başarı, hazırlıksız (`devG=0`, `devA=0`) ve iki donanımı kırık baskının başarısı ve farkı, harekât başına ölü, kendiliğinden
+başarı, harekât başına ölü, kendiliğinden
 kurtarılan düşen, baskın başına kırılan sivil, zafer oranı (binom ve tohum kümeli standart hata, tabanla aynı tohumlarda eşli
 fark), zafer uzunluğu, dağılma oranı ve günü. İkinci bölüm tesise özgüdür (tesis anahtarı olmayan tabanda `-`): DEV
 politikası, bitiş nedeni ve odası, oda başına tur/yürüyüş/yetenek (`rt`/`rmv`/`rac`), süre dolan baskının odası ve kepenk
-(`part`) payı, geride kalan (`stuck`), yürünen temiz oda (`walked`), donanım kırılma oranları (`devG`, `devA`, `devK`,
+(`part`) payı, geride kalan (`stuck`), yürünen temiz oda (`walked`), donanım kırılması (`devK`,
 `devHits`, `goals`). Eski seçeneklerin (`--baskin`, `--pkg`, düz) çıktısı değişmedi.
 
-Okurken: bot donanımı kendi kararıyla kırar; "iki kırık" ile "hazırlıksız" baskınlar aynı koşulda değildir (seçim etkisi).
+Okurken: bot donanımı kendi kararıyla kırar; donanımı kırılan ile kırılmayan baskınlar aynı koşulda değildir (seçim etkisi).
+Eski çıktılardaki `devG` ve `devA` Ek5-Y5b'den beri okunmaz (giriş ve ara oda yok).
 Tohum kümeli hata yapılandırmaların aynı tohumda benzer yol izlemesini hesaba katar; karar için 80 tohum kullanılır.
 
 Aşama 4 ölçümü `tesis4.txt` listesidir (komutlar dosyanın başında; DEV her politika için ayrı koşulur, `grep '^t4kir'`
@@ -252,15 +295,15 @@ dönemi; kayıt 21'de koşular kalktı, tabanlar emekli).
 - **Bot (`RaidBot`):** köpek, aygıt ve tutsak uzman değildir (`Baskin.IsSpecialist`: kapı, can, yol, kilit, sürükleme, "ekip
   ayakta" sayımı). Adaylar `Baskin.AllActionKinds` (eşitlikte aşama 6'nın altısı önde) ve süzgeçler: tel/kalas makinenin bu tur
   varabileceği kareye ya da (kalas) niyet hattına; taret hattı makine erişiminden geçen yöne; vinç hattının ilk dolu karesi gövde,
-  yük ya da birimse; yem tahtada makine varken; havla erimde makine varken; lokum, kelepçe, getir, kokla ve komutanın bütün
+  yük ya da birimse; yem tahtada makine varken; havla erimde makine varken; lokum, kelepçe, getir ve komutanın bütün
   hedefleri. Aygıtlar makine planından önce çalıştığı için (K3) doğrulama kopyasında açık kalır. Puan terimleri (`Weights`):
   aygıtın sonraki turları (`Turret` 4, `Decoy` 2, `Winch` 6 × kalan tur), engelin uzattığı makine yolu (`Barrier` 3 / adım, makine
   başına en çok 3), tutsak makine bedelinin payı (`CaptiveShare` 0,3; süresi ≤ 1 iken tam), köpek (`DogHp` 2, `DogDown` 30, `Bark`
-  4 × erimdeki en çok iki makine, kaba; `Sniff` 8, koklamadan önce ileri geçide `SniffWalk` 2 / tur); yükü köpek taşıyorsa
+  4 × erimdeki en çok iki makine, kaba); yükü köpek taşıyorsa
   tesisin girişinde köpeğin, ara odada en geç kalan uzmanın yolu.
 - **`R` satırı** (yalnız tesis, `fate`'ten sonra): `odul`, `arac`, `gear`; `rec` (emirde açık ekipman tarifleri, `+`; yoksa `-`),
   `carry` (kadro sırasıyla yardımcı eşya, `/`); `gx` (eylem kullanımı: `wire`, `plank`, `charge`, `turret`, `decoy`, `winch`,
-  `clamp`, `bark`, `fetch`, `sniff`, `command`), `gfx` (efektlerden: `thit` taret isabeti, `wpull` vinç çekişi, `dstep` yem adımı,
+  `clamp`, `bark`, `fetch`, `command`), `gfx` (efektlerden: `thit` taret isabeti, `wpull` vinç çekişi, `dstep` yem adımı,
   `cap` ele geçirme, `rel` bırakılan tutsak, `dogdown`, `scrap` süresi biten aygıt, `brk` kırılan aygıt, `plate` tutsağın verdiği
   plaka); `dogSteps`, `capSteps` (köpek ve tutsak adımı; uzman `moves`/`acts`'ten ayrı).
 - **`C` satırı** (yalnız tesis): `rwTarif`, `rwKazanim`, `orders`, `ordersDraftLeft` (iptal edilen + sonda açık taslak),
@@ -326,10 +369,10 @@ for f in out/t10yokK0/*-*.txt; do cmp <(perl -pe "s/\t($K10)=[^\t\n]*//g; s/tag=
 - Ölçüm `tesis10.txt` (komutlar dosyanın başında; on etiket, `t10taban` aşama 8'in `t8yok`'una bağlantı). Sonuçları
   `Docs/TESIS-BASKINLARI-TASARIMI.md` §11.6 "Aşama 10 ölçümü".
 
-## Kuşatma ve savunma, kalıcı tahta (aşama 11): `SAVUN`, `CEKIL`, `tesis11.txt`
+## Kuşatma ve savunma, kalıcı tahta (aşama 11): `SAVUN`, `tesis11.txt`
 
 Aşama 11'in iki alt bayrağı (C# varsayılanı `true`; aşama 18'e dek yalnız `raidFacilityEnabled` iken okunurdu; `BAL` ile verilir ve `BAL.txt`'e
-yazılır): `facilityDefenseEnabled` (bekleyen karşı saldırı = kuşatma, `siege_defend`/`siege_yield`, üç odalı savunma, yeniden alınan
+yazılır): `facilityDefenseEnabled` (bekleyen karşı saldırı = kuşatma, `siege_defend`/`siege_yield`, savunma (Ek 5'ten beri tek oda), yeniden alınan
 bölgenin fonu ve güveni bir kez) ve `facilityMarks` (izler, YZ onarımı, planda ve emirde iz). İkisi kapalı koşu (`t11K0`) aşama 10 ile
 bayt aynıdır.
 
@@ -337,31 +380,30 @@ bayt aynıdır.
   `hep` savunur (savunma reddedilirse, ör. kit ya da kadro eksik, bırakır ve `defNoSquad` sayılır), `hic` açıkça bırakır, `yok` komut
   vermez (kapanışta kendiliğinden bırakma; REPLAY ve test). Sıra: `ChooseReward, Door, Decide, Switch, Plan` → **`Siege`** → `Raid`;
   savunma oynandıysa o vardiya baskın yok.
-- **`CEKIL=hic|hep|baski`** (varsayılan `hic`; `RaidBot.Retreat`): `hic` giriş odasını tutar (kapı karesine girmez, GEÇ vermez), `hep`
-  giriş ve ara odada ilk fırsatta ileri geçide yürür ve GEÇ verir (hedef odasında geçit yok: röleyle tutar), `baski` turun başında
-  tehlikede (ayaktaki uzman ≤ 1 ya da makine ≥ ayaktaki + 2) ve ayaktaki herkes bu tur geçide varabiliyorsa o odadan çekilir.
+- **`CEKIL`** emekli (Ek5-S8 a, Ek5-A6): savunma tek odadır, içeri çekilme yoktur. Herhangi bir değerle verilirse koşu "emekli
+  politika" hatasıyla durur; `cekil` anahtarı Ek5-Y5b'den beri yazılmaz.
 - **Bot (`RaidBot`):** savunma aynı zincir sürücüsüyle oynanır (`PlayFacility`). `Score` savunmada `DefenseScore`'a dallanır: bugünkü
   can, zırh, makine ve tesis terimleri + `Weights.Relay` (10) × saha rölesinin canı (kırık röle kayıp), süre sonu (`won`) kazanç; görev
-  yolu, ilerleme, `holdWin` ve `BodyCost` yok; çekilirken ileri geçide yol `GateScore`'un kuralıyla. `Weights.WaveGhost` (1): sonraki tur
+  yolu, ilerleme, `holdWin` ve `BodyCost` yok. `Weights.WaveGhost` (1): sonraki tur
   gelecek makineler (`Baskin.DefenseIncoming`) giriş karesinde hayalet makine sayılır (engel, taret ve pusu adayları ve değerleri; barikat
-  turu). Tutarken kapı karesi aday değildir; `EndTurn` savunmada `false` dönerse (bütün ekip kapıda) GEÇ verilir. Savunmada donanım
+  turu). Tutarken kapı karesi aday değildir. Savunmada donanım
   hedefi yok. Saldırı tahtasında bu dalların hiçbiri çalışmaz (puan birebir aynı; `t11K0` kilidi).
 - **`S` satırı** (savunma başına; yalnız tesiste ve savunma açıkken; `R\t` süzgecine girmez): `day tier region wing` (gün, kademe,
   kanadın bölgesi ve sırası), `setup src` (kuşatmanın kurulduğu gün; kaynak `vardiya`, `baskin`, `olay`, `kapi`), `same` (kanat mevcut
-  bölgede), `ok`, `left` (terk edilen oda), `endRoom`, `turns` (son tur), `plTurns moves acts`, `rt` (oda başına tur), `waves wm kills`
+  bölgede), `ok`, `left` (terk edilen oda; tek odada hep 0), `endRoom`, `turns` (son tur), `plTurns moves acts`, `rt` (oda başına tur), `waves wm kills`
   (gelen dalga, gelen makine, düşürülen makine), `relay relayHit` (rölenin son canı ve aldığı hasar; hedef odasına girilmediyse `-`),
-  `down died extracted trust collat`, `mk` (emirdeki izler oda başına), `wiped` (terkle silinen iz), `ax amb`, aşama 8'in `odul arac gear
-  rec carry gx gfx dogSteps capSteps`'i, `tl tlb cm`, `savun cekil dusen dev`, `again` (kanat daha önce yeniden alınmıştı), `perkSiper`.
+  `down died extracted trust collat`, `mk` (emirdeki izler oda başına), `ax amb`, aşama 8'in `odul arac gear
+  rec carry gx gfx dogSteps capSteps`'i, `tl tlb cm`, `savun dusen dev`, `again` (kanat daha önce yeniden alınmıştı), `perkSiper`.
 - **`R` satırı** (yalnız tesis, sona): `retry` (kanadın önceki saldırı baskını başarısızdı), `mk` (emirdeki izler oda başına `G1/A0/H2`),
   `mkNew` (bu baskının bıraktığı yeni iz), `mkKind` (emirdeki iz türleri `duvar/kepenk/donanim/nesne/engel/hurda`; nesne soğutma + kopya
   dolabı, engel tel + kalas).
 - **`C` satırı** (yalnız tesis): `siege` (kurulan kuşatma), `siegeNone` (kanatsız anlık karşı saldırı: kuşatma düşüşüyle açıklanmayan
   sayaç), `defend yield autoYield`, `defNoSquad`, `nrSiege` (karar vardiyasında baskın reddi), `nrYield` (bırakılan kanada baskın reddi),
-  `defWin defLoss defLeft0/1/2 defLoss2` (iki oda terk + kayıp), `defTrust defDeaths defExtracted defTurns`, `defLossDag5` (−3'lük
-  kayıptan sonraki 5 vardiyada dağılma), `marksMade marksGone marksWiped marksRepaired marksEnd` (I3 defteri: `marksMade − marksGone −
-  marksRepaired − marksWiped = marksEnd`), `marksSeen` (emirlerde görülen iz), `retryRaids retryWins`, `recapDenied` (savunma açıkken
+  `defWin defLoss defLeft0` (= savunma sayısı; terk yok), `defTrust defDeaths defExtracted defTurns`, `defLossDag5` (−3'lük
+  kayıptan sonraki 5 vardiyada dağılma; tek odada hep 0), `marksMade marksGone marksRepaired marksEnd` (I3 defteri: `marksMade − marksGone −
+  marksRepaired = marksEnd`), `marksSeen` (emirlerde görülen iz), `retryRaids retryWins`, `recapDenied` (savunma açıkken
   yeniden tamamlanan bölgede verilmeyen fon ve güven; `recapFunds` artık gerçek verilen değer, `regionGain` yalnız verilen), `counterDoor`
-  (kapı kartının karşı saldırısı), `savun cekil`; `lastHit` yeni değerleri `savunma` (kaybedilen savunma), `birak` (komutla bırakma).
+  (kapı kartının karşı saldırısı), `savun`; `lastHit` yeni değerleri `savunma` (kaybedilen savunma), `birak` (komutla bırakma).
 - **REPLAY:** `State()`'e `iz` (izler ve onarım günlüğü) ve `kusatma` (kuşatma günlüğü, karşı saldırı sayacı, alınmış sektörler, günlüğün
   kipi) satırları (`FacilityKit.MarkLine`/`SiegeLine` biçimi).
 - **`ozet.py --tesis`**: "aşama 11" bölümü (kuşatma / harekât ve dağılımı, baskın reddi, savunma başarısı tümü + kademe + terk, **hedef
@@ -377,15 +419,17 @@ for f in out/t11K0/*-*.txt; do cmp <(grep -v '^S' $f | perl -pe "s/\t($K11)=[^\t
 
 - Ölçüm `tesis11.txt` (komutlar dosyanın başında; yedi etiket). Sonuçları `Docs/TESIS-BASKINLARI-TASARIMI.md` §11.6 "Aşama 11 ölçümü".
 
-## Katar ve Yalpa (aşama 12): `AYIR`, `KENAR`, `tesis12.txt`
+## Katar ve Yalpa (aşama 12): `KENAR`, `tesis12.txt`
 
 Aşama 12'nin iki alt bayrağı (C# varsayılanı `true`; aşama 18'e dek yalnız `raidFacilityEnabled` iken okunurdu; `BAL` ile verilir ve `BAL.txt`'e
-yazılır): `facilityKatar` (na tesisi Katar: kuzey ve güney kenarı açık vagonlar, takip, AYIR) ve `facilityYalpa` (oc tesisi Yalpa: 2/4/6.
+yazılır): `facilityKatar` (na tesisi Katar: kuzey ve güney kenarı açık vagonlar) ve `facilityYalpa` (oc tesisi Yalpa: 2/4/6.
 tur sonunda batı/doğu/batı yatış). İkisi kapalı koşu (`t12K0`) aşama 11'in `t11savun`'u ile bayt aynıdır (aşama 12 anahtarları atılınca).
 
-- **`AYIR=hep|hic|takip`** (varsayılan `hep`; `RaidBot.Detach`): Katar'ın dönüş geçidinde (herkes kapıda, GEÇ verilebilir) `hep`
-  verilebildiğinde AYIR (`Baskin.CanDecouple`), `hic` hep GEÇ (takip işler), `takip` yalnız takip edecek makine varken
-  (`Baskin.FollowerIds`). Başka her yerde `Baskin.DecoupleBlock` `rule` döner, oyun aynı.
+- **`AYIR`** emekli (Ek5-S5, Ek5-A6): tek odada dönüş geçidi yoktur. `AYIR` ya da `CEKIL` herhangi bir değerle verilirse (`hep` ve `hic`
+  dahil) koşu "emekli politika" hatasıyla durur; `kos.sh` ile bu hata yalnız `.err` dosyasında görünür. `tesisN.txt` /
+  `denge22.txt` başlarındaki komutlar eski ölçümlerin ortamını taşır: yeniden koşarken `AYIR` ve `CEKIL` çıkarılır.
+  Sayaçları ve anahtarları (`ayir det detNo fol folRooms`) Ek5-Y5a'da kalktı: yeni çıktıda yoktur, eski çıktılar `ozet.py` ile okunur
+  (anahtarlar yalnız atma listesinde, `K12`).
 - **`KENAR=hic|kacis`** (varsayılan `hic`; `RaidBot.Edge`, `Weights.EdgeFall`/`TekEdgeFall`): `Score`'da açık kenardan düşen uzman
   (`Unit.Overboard`) gövde değildir, ayrı bedel alır. `hic`: düşmek + bırakmak (`Down + Abandon` 345, Teknisyen `TekDown + Abandon` 600);
   bot kendi üyesini kasıtlı düşürmez, EMP'nin yan itmesinden kaçınır. `kacis`: 0,3 × düşmek (13,5 ve 90): bot yetişemeyecek üyeyi EMP ile
@@ -393,30 +437,26 @@ tur sonunda batı/doğu/batı yatış). İkisi kapalı koşu (`t12K0`) aşama 11
   kalkar; `kacis` sağlam ama uzaktaki üyeyi de atabilir (puanın yan etkisi; üst sınırın bir parçası). `BOTW="EdgeFall=…;TekEdgeFall=…"`
   sayı verirse politika ezilir (ağırlık taraması). Kenardan düşen makine bugünkü düşürülmüş makine terimini alır; Yalpa için politika yok
   (kopyadaki gerçek evre kaymayı görür).
-- **`RaidBot.Tally`**: `Detaches` ("decouple" efekti), `DetachMiss[neden]` (Katar'ın dönüş geçişinde verilmeyen AYIR: `tek` ayakta
-  Teknisyen yok, `gate` Teknisyen kapıda değil, `acted` yeteneği harcandı, `pol` politika istemedi, `auto` kendiliğinden geçiş),
-  `Followers` (geçişte takip eden makine), `EdgeMachines`, `EdgeTeam`, `EdgeOther` ("fall" efekti: makine, uzman, köpek/tutsak/aygıt),
+- **`RaidBot.Tally`**: `EdgeMachines`, `EdgeTeam`, `EdgeOther` ("fall" efekti: makine, uzman, köpek/tutsak/aygıt),
   `EdgeBy[kaynak]` (kenardan düşen makinenin kaynağı: `emp`, `sab`, `kosu`, `evre` makine evresi ve olay adımı, `diger`), `Tilts` ("ev"
   efekti, Obj `yalpa`), `Slides[tür]` ("slide": `p` uzman, `e` makine, `govde`, `yuk`, `hurda`, `diger`), `TiltHurtP/E` (yatışta çarpan
   birim, slide N 0). `CountFx` efekti nesne kimliğiyle bir kez sayar.
-- **`R` satırı** (yalnız tesis, en sona; alt bayraklar kapalıyken de yazılır, sabit değerle): `ayir kenar`, `det`, `detNo`
-  (`tek:n/acted:n/gate:n/pol:n/auto:n`), `fol` (raporlara yazılan takipçi), `folRooms` (takipçiyle oynanan, takipsiz temiz sayılacak dönüş
-  odası), `edgeM edgeP` (kenardan düşen makine / uzman oda başına `G0/A1/H2/a0/g0`), `edgeX` (köpek, tutsak, aygıt), `edgeSrc`
+- **`R` satırı** (yalnız tesis, en sona; alt bayraklar kapalıyken de yazılır, sabit değerle): `kenar`,
+  `edgeM edgeP` (kenardan düşen makine / uzman oda başına `G0/A1/H2/a0/g0`), `edgeX` (köpek, tutsak, aygıt), `edgeSrc`
   (`emp:n/sab:n/kosu:n/evre:n/diger:n`, makine), `eDied` (kenardan düşüp ölen; 0 olmalı), `eInj` (kenardan düşenlerin yatışı, vardiya
   toplamı), `tilt` (oda başına yatış), `slide` (`p/e/govde/yuk/hurda/diger`), `tiltHit` (`p:n/e:n`), `evP evE` (olay hasarı ekip /
   makine, odaların `EvDamageTeam/Machines` toplamı; her olayda, asansör ve yağda da). `fate`'e yeni kategori **`e`** (Katar'ın kenarından
   düştü, durum `"k"`; yaşar, yatar). Kenardan düşen `died`'a girmez, `rescued`'a girer.
-- **`S` satırı** (sona): `edgeM edgeP fol tilt` (savunmada Katar ve Yalpa kapalı: 0 olmalı).
-- **`C` satırı** (yalnız tesis, en sona; M'nin sıralı anahtarlarına girmez): `katarRaids yalpaRaids det detNo fol folRooms edgeM edgeP
-  fellInj eDied slides tiltHitP ayir kenar`.
-- **`ozet.py --tesis`**: "aşama 12" bölümü (Katar: başarı tohum kümeli SE, ölü, dönüş odası, AYIR fırsatı ve nedenleri (**`acted` ≤
-  %20** bot ölçütü), takip, kenardan düşen makine (kaynak, oda) ve uzman, kişi sonu, yatış, itme önlemi; Yalpa: yatış, kayma, çarpma,
+- **`S` satırı** (sona): `edgeM edgeP tilt` (savunmada Katar ve Yalpa kapalı: 0 olmalı).
+- **`C` satırı** (yalnız tesis, en sona; M'nin sıralı anahtarlarına girmez): `katarRaids yalpaRaids edgeM edgeP
+  fellInj eDied slides tiltHitP kenar`.
+- **`ozet.py --tesis`**: "aşama 12" bölümü (Katar: başarı tohum kümeli SE, ölü, dönüş odası, kenardan düşen makine (kaynak, oda) ve uzman, kişi sonu, yatış, itme önlemi; Yalpa: yatış, kayma, çarpma,
   olay hasarı; savunmada şart olayı) ve yapı denetimleri (G/g'de kenar olayı, savunmada şart, takvim dışı yatış, oc'de `tl ≠ tlb`,
   kenardan düşüp ölen, `fate e ≠ edgeP`, yatış ≠ 5 × düşen, şartın bölgesi dışında olay; hepsi 0). Tabanda aynı bölgelerin asansör ve
   yağ satırları basılır.
 - **`ozet.py --ilk BÖLGE A B [A B …]`**: bölgenin ilk baskını eşli: aynı harekâtın öneki (bölgenin ilk baskınından önceki R/S satırları,
-  aşama 12 anahtarları atılarak) aynıysa ilk baskının ölçüleri (başarı, ölü, düşen, kurtarılan, tur, oda, stuck, sivil, edgeP, edgeM, fol,
-  det, tilt, evP, fate l) A − B, tohum kümeli SE; geçerli çift sayısı yazılır.
+  aşama 12 anahtarları atılarak) aynıysa ilk baskının ölçüleri (başarı, ölü, düşen, kurtarılan, tur, oda, stuck, sivil, edgeP, edgeM,
+  tilt, evP, fate l) A − B, tohum kümeli SE; geçerli çift sayısı yazılır.
 - **Regresyon kilidi:** `t12K0` aşama 12 anahtarları atılınca `t11savun` ile tam dosya aynıdır; önek kilidi: `t12 ~ t12yalpa` ilk na
   baskınına, `t12yalpa ~ t12K0` ilk oc baskınına, `t12ayir0`/`t12kenar ~ t12` ilk na baskınına kadar bayt aynı:
 
@@ -434,7 +474,7 @@ for f in out/t12K0/*-*.txt; do cmp <(perl -pe "s/\t($K12)=[^\t\n]*//g; s/tag=t12
 `t13K` etiketi önceki altı ortak imzayı, `t13` etiketi on iki ayrı imzayı kullanır. Koşuyu proje kökünden başlat.
 
 ```bash
-RETIRE=1 PICK=rastgele DEV=kir DUSEN=hep ODUL=tarif ARAC=donus SAVUN=hep CEKIL=hic AYIR=hep KENAR=hic \
+RETIRE=1 PICK=rastgele DEV=kir DUSEN=hep ODUL=tarif ARAC=donus SAVUN=hep KENAR=hic \
   Tools/DengeBotu/kos.sh Tools/DengeBotu/tesis13.txt
 python3 -I Tools/DengeBotu/ozet.py --tesis t13 t13K
 python3 -I Tools/DengeBotu/ozet.py --esli t13 t13K
@@ -449,7 +489,7 @@ regresyonu sabit dünya, tesis ana bayrağı açık, `facilitySignatureMachines=
 `t14` ikisini de açar. Etiket tablosunun başındaki ortam değişkenleri önceki tesis ölçümüyle aynı politikayı seçer.
 
 ```bash
-RETIRE=1 PICK=rastgele DEV=kir DUSEN=hep ODUL=tarif ARAC=donus SAVUN=hep CEKIL=hic AYIR=hep KENAR=hic \
+RETIRE=1 PICK=rastgele DEV=kir DUSEN=hep ODUL=tarif ARAC=donus SAVUN=hep KENAR=hic \
   Tools/DengeBotu/kos.sh Tools/DengeBotu/tesis14.txt
 python3 -I Tools/DengeBotu/ozet.py --tesis t14 t14K
 python3 -I Tools/DengeBotu/ozet.py --esli t14 t14K
@@ -467,7 +507,7 @@ python3 -I Tools/DengeBotu/ozet.py --esli t14 t14K
 `tesis16.txt` köpek üretilen 5 ve 9 numaralı g5 tohumlarını çalıştırır. Botu derledikten sonra ölçümü şu komutla çalıştır.
 
 ```bash
-HURDA_DENE=1 REPLAY=1 SAVUN=hep CEKIL=hic ODUL=tarif ARAC=donus RETIRE=1 PICK=rastgele DEV=kir DUSEN=hep AYIR=hep KENAR=hic \
+HURDA_DENE=1 REPLAY=1 SAVUN=hep ODUL=tarif ARAC=donus RETIRE=1 PICK=rastgele DEV=kir DUSEN=hep KENAR=hic \
   Tools/DengeBotu/kos.sh Tools/DengeBotu/tesis16.txt
 ```
 
@@ -489,7 +529,7 @@ temiz ton insan oyuncuda yüksek çıkar. 40 tohumda politika satırında ±7–
 
 ```bash
 Tools/DengeBotu/derle.sh
-export PICK=rastgele RETIRE=1 REPLAY=1 DEV=kir DUSEN=hep ODUL=tarif ARAC=donus SAVUN=hep CEKIL=hic AYIR=hep KENAR=hic
+export PICK=rastgele RETIRE=1 REPLAY=1 DEV=kir DUSEN=hep ODUL=tarif ARAC=donus SAVUN=hep KENAR=hic
 Tools/DengeBotu/kos.sh <(grep '^t17|' Tools/DengeBotu/tesis17.txt)
 ARAC=tek Tools/DengeBotu/kos.sh <(grep '^t17tek|' Tools/DengeBotu/tesis17.txt)
 python3 -I Tools/DengeBotu/ozet.py --tesis t17 --taban t0gen

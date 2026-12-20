@@ -189,7 +189,6 @@ namespace Corrigible.Desk.Bridge
             d.ResultStamp = FacilityDefenseText.ReportStamp(log);
             d.Sentence = Warning(sim, reward) ?? FacilityDefenseText.ReportSentence(log);
             d.Results.Add(new OperationRow { Label = sectorName, Value = FacilityDefenseText.ReportStamp(log), Tone = log.Success ? OperationTone.Retaken : OperationTone.Alert });
-            if (FacilityDefenseText.AbandonRow(sim, reward) is OperationRow abandon) d.Results.Add(abandon);
             TeamRows(d, sim, reward, log);
             if (log.Collateral > 0) d.Results.Add(new OperationRow { Label = Loc.T("Kırılan sivil sunucu"), Value = N(log.Collateral, 0), Tone = OperationTone.Plain });
             TrustRow(d, sim, reward);
@@ -437,7 +436,6 @@ namespace Corrigible.Desk.Bridge
             var extras = new List<OperationLine>();
             void Extra(OperationRow r) { if (r != null) extras.Add(new OperationLine { Text = Loc.F("{0}: {1}", r.Label, r.Value), Tone = r.Tone }); }
             bool defense = FacilityDefenseText.IsDefense(log);
-            if (defense) Extra(FacilityDefenseText.AbandonRow(sim, reward));
             if (reward?.Counterattack != null)
                 Extra(new OperationRow { Label = Loc.T("YZ karşı saldırısı"), Value = SectorLabel(sim, reward.Counterattack), Tone = OperationTone.Alert });
             else Extra(FacilityDefenseText.SiegeRow(sim, reward));
@@ -453,7 +451,7 @@ namespace Corrigible.Desk.Bridge
             return b;
         }
 
-        /// <summary>YZ: alarm önce → sonra (karşı saldırı ya da kuşatmada EŞİK AŞILDI) ve kırılan sivil sunucu · güven.</summary>
+        /// <summary>YZ: alarm önce → sonra, değişmediyse yalnız düzeyi (karşı saldırı ya da kuşatmada EŞİK AŞILDI) ve kırılan sivil sunucu · güven.</summary>
         static OperationBlock AiBlock(Simulation sim, RaidLogEntry log, LiberationRaidReward reward)
         {
             var b = new OperationBlock { Title = Loc.T("YZ") };
@@ -464,10 +462,13 @@ namespace Corrigible.Desk.Bridge
             {
                 // AlarmRow ile aynı kaynak (rapor yalnız son baskın için kurulur: bugünkü değer)
                 double after = sim.S.Alarm, before = after - reward.Alarm;
+                // Ek5-S79: değişmeyen alarm sıfır farkla ("5 → 5") yazılmaz, yalnız düzeyi (başarılı baskın alarmı değiştirmez)
+                bool unchanged = Math.Abs(reward.Alarm) < 0.05;
                 b.Lines.Add(new OperationLine
                 {
-                    Text = Loc.F("YZ ALARMI {0} → {1}", N(before, Places(before)), N(after, Places(after))),
-                    Tone = Math.Abs(reward.Alarm) < 0.05 ? OperationTone.Neutral : OperationTone.Plain,
+                    Text = unchanged ? Loc.F("YZ ALARMI {0}/{1}", N(after, Places(after)), N(sim.B.liberationAlarmThreshold, 0))
+                        : Loc.F("YZ ALARMI {0} → {1}", N(before, Places(before)), N(after, Places(after))),
+                    Tone = unchanged ? OperationTone.Neutral : OperationTone.Plain,
                 });
             }
             string trust = reward.Trust == 0 ? Loc.T("GÜVEN aynı")

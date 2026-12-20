@@ -143,8 +143,8 @@ namespace Corrigible.Desk.Bridge
         {
             f.watchOpen = BoardDropRules.WatchOpen(sim);
             if (!f.watchOpen || BoardDropRules.Occupant(board, BoardLayout.WatchJob, true) == null) return;
-            var room = FacilityWatchText.Target(sim);
-            f.watchSheet = room?.Index ?? 0;
+            // Ek 5 (Ek5-A7a, Ek5-S55 varsayılanı): kanadın tek paftası, numara 1 (açılacak plan yoksa 0); kart şeridi ve bırakma önizlemesiyle aynı
+            f.watchSheet = FacilityWatchText.Sheet(sim);
             f.watchSheets = FacilityWatchText.SheetsPerClose(sim);
             f.watchIntel = FacilityWatchText.Intel(sim);
             f.watchCost = FacilityWatchText.Cost(sim);

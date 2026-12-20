@@ -19,6 +19,18 @@ namespace Corrigible.Tests
             Assert.IsTrue(sim.FileShift(receipt).Ok);
         }
 
+        /// <summary>Ek5-S79: alarm yalnız eşikte sıfırlandığından uzun harekâtta kuşatma gelir; karar vardiyasında kanat savunulur,
+        /// tutulur ve vardiya kapanır. Kuşatma yoksa hiçbir şey yapmaz.</summary>
+        static void HoldSiege(Simulation sim)
+        {
+            if (!sim.SiegeDecisionDue) return;
+            string wing = sim.PendingSiege.Sector;
+            FacilityKit.Defend(sim);
+            FacilityKit.PlayDefense(sim);
+            Assert.IsTrue(sim.LiberationSector(wing).Captured, wing + ": savunulan kanat tutuldu");
+            Close(sim);
+        }
+
         static void ReserveRecipe(Simulation sim, string recipeId)
         {
             Assert.IsTrue(sim.QueueProduction(recipeId).Ok);
@@ -82,8 +94,9 @@ namespace Corrigible.Tests
                 string current = sim.S.Liberation.CurrentRegion;
                 while (!sim.LiberationRegion(current).Completed)
                 {
-                    var sector = sim.NextLiberationSector(current);
                     FacilityKit.ChooseReward(sim);
+                    HoldSiege(sim);
+                    var sector = sim.NextLiberationSector(current);
                     var launched = sim.StartLiberationRaid(sector.Id);
                     Assert.IsTrue(launched.Ok, launched.Msg);
                     FacilityKit.ResolveRaid(sim, true);
@@ -98,7 +111,9 @@ namespace Corrigible.Tests
             // Mars finali: 12/12 oyunu bitirmez; son şalter finali açar, çekirdek Mars'ın üçüncü kanadında düşer
             Assert.IsNull(sim.S.Ending);
             Assert.IsTrue(sim.AllRegionsFree);
+            Assert.IsNotEmpty(sim.Facility.Sieges, "uzun harekâtta kuşatma gelir (Ek5-S79) ve savunulur");
             FacilityKit.ChooseReward(sim);
+            HoldSiege(sim);
             var pulled = sim.PullLastSwitch();
             Assert.IsTrue(pulled.Ok, pulled.Msg);
             while (sim.S.Ending == null)

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Corrigible.Desk
@@ -13,12 +14,13 @@ namespace Corrigible.Desk
     /// <para>Ek 4 · E3 11.1 (cevap Q1: C): pano × 0,918 (dış çerçeve 1388 × 924 mm), K4 kamerası 1,132 px/mm. İç alanın kökeni
     /// (−0,545; 1,609), iç alan 1360 × 870 mm: tasarımın mantar alanı (hedef karede 190–1730 × 31–1015 px). Bu dört sayı <c>const</c>
     /// (<c>Rev3BoardTextureBaker</c> bir <c>const</c> bildiriminde kullanıyor); <c>board.innerMm</c> belge kaydıdır ("her ölçü tokendadır"
-    /// kuralının istisnası, adim_11a.md). Eşyalar kişi kartının sağında çip sütunu (<see cref="ItemOffsetMm"/>, token
-    /// <c>board.layoutMm.itemColumn</c>).</para>
-    /// <para>Ek 4 · E3 11b (k4.md §4.6–§4.9, k4b.js): KİŞİ DOSYASI panoda açık kâğıt (<see cref="Folder"/>), İŞ EMRİ tasarımın formu: üç girdiye
-    /// kadar 102 × 62 mm yuvalar, dört girdide adım 92 mm (<see cref="OrderSlot(int, int)"/>), tarif kartı formda şerit (<see cref="RecipeStripSizeMm"/>);
-    /// DEPO 504–605 mm, hammadde kartı 97 × 70, kit ve ekipman yığınları aynı bantta soldan sıkışık (<see cref="DepotStackCentre"/>); KARAKTER
-    /// GELİŞTİRME bandı ve iki paneli tasarımın yerinde (kart −1,43°, <see cref="DevelopCardAngle"/>).</para>
+    /// kuralının istisnası, adim_11a.md). Eşyalar kişi fişinin altında kit kâğıtları (<see cref="ItemOffsetMm"/>,
+    /// <see cref="KitPaperLayout"/>; Ek5-F4).</para>
+    /// <para>Ek 4 · E3 11b (k4.md §4.6–§4.9, k4b.js): KİŞİ DOSYASI panoda açık kâğıt (<see cref="Folder"/>); KARAKTER GELİŞTİRME bandı ve iki paneli tasarımın yerinde.</para>
+    /// <para>Ek 5 · Ek5-F3: kişi kartı yatay fiş (200 × 116 px), cebinin eğimiyle (<see cref="CardAngle"/>) ve kâğıt derinliğinde
+    /// (<see cref="PersonLevel"/>) durur. Ek5-F6: İŞ EMRİ tek kâğıt (668 × 154 px); üç girdiye kadar 104 × 70 px yuva, dört girdide 78 px
+    /// (<see cref="OrderSlot(int, int)"/>), çıktı tarif kartının kendisi (<see cref="Recipe"/>, 220 × 70 px). Ek5-F8: DEPO'nun hammadde kartı 112 × 76 px, kit kartı 140 × 76 px; kit ve ekipman
+    /// yığınları aynı alanda (<see cref="DepotStack"/>).</para>
     /// </summary>
     public static class BoardLayout
     {
@@ -26,14 +28,11 @@ namespace Corrigible.Desk
         public const float FaceZ = -0.014f;
         public const float InnerLeft = -0.545f, InnerTop = 1.609f;
         public const float InnerWidthMm = 1360, InnerHeightMm = 870;
-        /// <summary>Cepteki kişi kartının seviyesi (z = FaceZ − 0,0003 − 0,0007 · seviye).</summary>
-        public const float PocketLevel = 3;
-
         /// <summary>
         /// Model çapalarının cep adları ve karşılık gelen Core görevleri (aynı sırayla). GÖZETİM (tesis aşama 5, dinleme nöbeti) yalnız
         /// cebi açıkken (<c>BoardDropRules.WatchOpen</c>; oyunda hep) görünür ve hedeftir (<see cref="WatchJob"/>, <see cref="PocketOpen"/>).
-        /// Son ikisi KARAKTER GELİŞTİRME yuvaları (kayıt 24, Rev6 S25; <see cref="IsDevelopJob"/>): cep, kâğıt panelin tamamıdır, kişi
-        /// kartı panelin sol yarısına oturur.
+        /// Son ikisi KARAKTER GELİŞTİRME yuvaları (kayıt 24, Rev6 S25; <see cref="IsDevelopJob"/>): cep, kâğıdın tamamıdır, kişi
+        /// fişi kâğıdın solundaki yuvaya oturur.
         /// </summary>
         public static readonly string[] Slots = { "tek", "emp", "ana", "uret", "mutf", "gozet", "gelis_har", "gelis_can" };
         public static readonly string[] Jobs = { "tek", "emp", "ana", "craft", "cook", "watch",
@@ -44,8 +43,8 @@ namespace Corrigible.Desk
         public static readonly string[] MaterialKinds = { "metal", "devre", "kumas", "kimyasal" };
         public static readonly string[] KitKinds = { "kit_tek", "kit_emp", "kit_ana", "armor", "emp_cell" };
         /// <summary>
-        /// Tesis aşama 9: depodaki ikinci sıranın türleri (yedi ekipman, Core sırası <c>FacilityGear.Kinds</c>); yalnız
-        /// Türün depoda kartı varken çizilir (<see cref="BoardSnapshot.Gear"/>).
+        /// Tesis aşama 9: ekipman türleri (yedi, Core sırası <c>FacilityGear.Kinds</c>); depoda kit yığınlarının ardından aynı ızgarada, yalnız
+        /// türün depoda kartı varken (<see cref="BoardSnapshot.Gear"/>; Ek5-F8).
         /// </summary>
         public static readonly string[] GearKinds = Corrigible.Core.FacilityGear.Kinds;
 
@@ -55,10 +54,33 @@ namespace Corrigible.Desk
             return t != null ? t.NumberOf(key, fallback) : fallback;
         }
 
-        static Rect R(string key, float x, float y, float w, float h) =>
-            new Rect(N(key + "[0]", x), N(key + "[1]", y), N(key + "[2]", w), N(key + "[3]", h));
+        // Yerler kart sürüklenirken her karede okunur: birleştirilen anahtarlar bir kez kurulur (Ek5-F3; bellek ayrılmasın)
+        static readonly Dictionary<string, string[]> Elements = new Dictionary<string, string[]>();
+        static readonly Dictionary<(string, string), string> Joined = new Dictionary<(string, string), string>();
 
-        static Vector2 P(string key, float x, float y) => new Vector2(N(key + "[0]", x), N(key + "[1]", y));
+        static string[] Of(string key)
+        {
+            if (!Elements.TryGetValue(key, out var k)) Elements[key] = k = new[] { key + "[0]", key + "[1]", key + "[2]", key + "[3]" };
+            return k;
+        }
+
+        static string Key(string path, string name)
+        {
+            if (!Joined.TryGetValue((path, name), out var k)) Joined[(path, name)] = k = path + name;
+            return k;
+        }
+
+        static Rect R(string key, float x, float y, float w, float h)
+        {
+            var k = Of(key);
+            return new Rect(N(k[0], x), N(k[1], y), N(k[2], w), N(k[3], h));
+        }
+
+        static Vector2 P(string key, float x, float y)
+        {
+            var k = Of(key);
+            return new Vector2(N(k[0], x), N(k[1], y));
+        }
 
         // ---------------------------------------------------------------- dönüşüm
 
@@ -66,8 +88,40 @@ namespace Corrigible.Desk
 
         public static Vector2 LocalToMm(Vector3 local) => new Vector2((local.x - InnerLeft) * 1000f, (InnerTop - local.y) * 1000f);
 
-        /// <summary>Seviyedeki kartın z'si (seviye büyüdükçe öne).</summary>
+        /// <summary>
+        /// Ek 5 · K4 (Ek5-F1): kâğıdın pano yüzünden uzaklığı (token <c>board.layoutMm.paperLiftMm</c>, 0,5 mm) ve model yerelindeki z'si. Yeni kâğıtlar
+        /// (F2–F9) ve Ek 4'ün kâğıt mesh'leri (<c>board.k4.z.paper</c>, Ek5-F2'den beri −0,0145) buna oturur.
+        /// </summary>
+        public static float PaperLiftMm => N("board.layoutMm.paperLiftMm", 0.5f);
+        public static float PaperZ => FaceZ - PaperLiftMm / 1000f;
+
+        /// <summary>
+        /// Ek 5 · K4: tasarımın karesinde (1920 × 1080) 1 mm'nin pikseli ve iç alanın sol üst köşesi, kâğıt düzleminde (<see cref="PaperZ"/>)
+        /// <c>Cam_K4</c>'ten ölçüldü (token <c>board.k4v8.pxPerMm</c>, <c>originPx</c>). <c>board.k4v8.px</c>'in ölçüleri bunlarla mm olur.
+        /// </summary>
+        public static float PxPerMm => N("board.k4v8.pxPerMm", 1.13234f);
+        public static Vector2 OriginPx => P("board.k4v8.originPx", 190.014f, 30.449f);
+        public static Vector2 PxToMm(Vector2 px) => (px - OriginPx) / PxPerMm;
+        public static Rect PxToMm(Rect px) => new Rect(PxToMm(px.position), px.size / PxPerMm);
+        public static Vector2 MmToPx(Vector2 mm) => OriginPx + mm * PxPerMm;
+
+        /// <summary>
+        /// Seviyedeki kartın kökünün z'si (seviye büyüdükçe öne). Ek 5 · Ek5-V248: dinlenen kâğıdın ön yüzü pano yüzünden <see cref="PaperLiftMm"/>
+        /// önde durur, kâğıt üstündeki <c>board.k4v8.liftMm.onPaper</c>'da; kart seviyeleri (bugün 0,3–2,4 mm) parçayı yapan adımda (F3–F9) oraya iner.
+        /// </summary>
         public static float CardZ(float level) => FaceZ - 0.0003f - 0.0007f * level;
+
+        /// <summary>Ön yüzü panonun <paramref name="mm"/> önünde duran kartın seviyesi (<see cref="CardZ"/>'nin tersi).</summary>
+        public static float LevelAt(float mm) => (mm - 0.3f) / 0.7f;
+
+        /// <summary>Cepteki kişi fişinin seviyesi: bütün kâğıtlar gibi <see cref="PaperLiftMm"/> önde (Ek5-V248).</summary>
+        public static float PocketLevel => LevelAt(PaperLiftMm);
+
+        /// <summary>Gelişim yuvasındaki fişin seviyesi: panelin kâğıdının üstünde (<c>board.k4v8.liftMm.onPaper</c>, 1,0 mm; Ek5-V248).</summary>
+        public static float DevelopLevel => LevelAt(N("board.k4v8.liftMm.onPaper", 1f));
+
+        /// <summary>Görevin cebindeki kişi fişinin seviyesi.</summary>
+        public static float PersonLevel(string job) => IsDevelopJob(job) ? DevelopLevel : PocketLevel;
 
         // ---------------------------------------------------------------- cepler
 
@@ -87,14 +141,14 @@ namespace Corrigible.Desk
 
         static readonly float[,] PocketFallback =
         {
-            { 27, 97, 171, 166 }, { 212, 97, 171, 166 }, { 398, 97, 171, 166 },
-            { 28, 293, 170, 166 }, { 214, 293, 170, 166 }, { 844, 98, 170, 167 },
-            { 214, 671, 300, 175 }, { 539, 671, 300, 175 },
+            { 26.5f, 114.4f, 189, 171.3f }, { 224.3f, 114.4f, 189, 171.3f }, { 422.1f, 114.4f, 189, 171.3f },
+            { 26.5f, 342.3f, 189, 113 }, { 224.3f, 342.3f, 189, 113 }, { 823.1f, 114.4f, 189, 171.3f },
+            { 211.9f, 672.5f, 419.5f, 173.1f }, { 645.6f, 672.5f, 419.5f, 173.1f },
         };
 
-        static readonly float[,] CentreFallback = { { 74, 198 }, { 259, 198 }, { 446, 198 }, { 74, 393 }, { 259, 393 }, { 892, 196 }, { 273.6f, 778.6f }, { 598.6f, 778.6f } };
+        static readonly float[,] CentreFallback = { { 121, 174.5f }, { 318.8f, 174.5f }, { 516.6f, 174.5f }, { 121, 398.8f }, { 318.8f, 398.8f }, { 917.6f, 174.5f }, { 316.1f, 778.5f }, { 749.8f, 778.5f } };
 
-        /// <summary>Uzman (saha) cebi mi: tek, emp, ana. Bu ceplerde eşya çipleri yuvalarına göre sabit satırlardadır (<see cref="ItemRow"/>).</summary>
+        /// <summary>Uzman (saha) cebi mi: tek, emp, ana. Bu ceplerde kit kâğıtları yuvalarına göre sabit satırlardadır (<see cref="ItemRow"/>).</summary>
         public static bool IsFieldJob(string job) => job == "tek" || job == "emp" || job == "ana";
 
         /// <summary>Cep bu panoda açık mı: GÖZETİM yalnız <paramref name="watchOpen"/> iken (BoardDropRules.WatchOpen; oyunda hep), ötekiler
@@ -104,29 +158,53 @@ namespace Corrigible.Desk
         /// <summary>KARAKTER GELİŞTİRME yuvasının görevi mi (gelisim_har, gelisim_can).</summary>
         public static bool IsDevelopJob(string job) => Corrigible.Core.PlanningBoardData.IsDevelop(job);
 
-        /// <summary>Cep dikdörtgeni (Core görevine göre). Gelişim yuvasında kâğıt panelin tamamı (360 × 186).</summary>
+        /// <summary>Cep dikdörtgeni (Core görevine göre). Gelişim yuvasında kâğıdın tamamı (475 × 196 px; Ek5-F9).</summary>
         public static Rect Pocket(string job)
         {
             int i = SlotIndexOfJob(job);
             if (i < 0) return default;
-            return R("board.layoutMm.pockets." + Slots[i], PocketFallback[i, 0], PocketFallback[i, 1], PocketFallback[i, 2], PocketFallback[i, 3]);
+            return R(Key("board.layoutMm.pockets.", Slots[i]), PocketFallback[i, 0], PocketFallback[i, 1], PocketFallback[i, 2], PocketFallback[i, 3]);
         }
 
-        /// <summary>Gelişim yuvasındaki kişi kartının açısı (derece; Ek 4 · E3 11.10, k4b: −1,43°; token <c>board.k4.develop.cardAngleDeg</c>).</summary>
-        public static float DevelopCardAngle => N("board.k4.develop.cardAngleDeg", -1.43f);
+        /// <summary>
+        /// Cebin ya da BOŞTA'nın bandı (token <c>board.k4v8.px.band.*</c>). Ek5-F2'den beri bant cebin dışında, üstündedir; gelişim yuvasının bandı yok
+        /// (başlığı <see cref="DevelopBand"/>, hedef değil).
+        /// </summary>
+        static Rect Band(string slot) => PxToMm(R(Key("board.k4v8.px.band.", slot), 0, 0, 0, 0));
 
-        /// <summary>Cepteki kişi kartının açısı: gelişim yuvasında <see cref="DevelopCardAngle"/>, öbür ceplerde 0.</summary>
-        public static float CardAngle(string job) => IsDevelopJob(job) ? DevelopCardAngle : 0f;
+        /// <summary>
+        /// Nokta cebin bırakma yerinde mi: cep ya da adının yazdığı bant (eski cep bandı kapsıyordu; kart bandın üstüne bırakılınca da oturur).
+        /// Görünen hedef çerçevesi yalnız ceptir (<see cref="Pocket"/>).
+        /// </summary>
+        public static bool OverPocket(string job, Vector2 mm) =>
+            SlotIndexOfJob(job) >= 0 && (Pocket(job).Contains(mm) || Band(SlotOfJob(job)).Contains(mm));
+
+        /// <summary>Nokta BOŞTA'nın bırakma yerinde mi: <see cref="BostaZone"/> ya da bandı (GÖZETİM kapalıyken onun bandı da).</summary>
+        public static bool OverBosta(Vector2 mm, bool watchOpen) =>
+            BostaZone(watchOpen).Contains(mm) || Band("bosta").Contains(mm) || (!watchOpen && Band(SlotOfJob(WatchJob)).Contains(mm));
+
+        static readonly float[] TiltFallback = { -0.46f, 0.34f, -0.23f, 0.29f, -0.34f, 0.23f };
+
+        /// <summary>
+        /// Cepteki fişin açısı (Unity derecesi). Eğim cebe bağlıdır, kişiye değil (Ek5-F3; token <c>board.k4v8.tiltDeg.*</c>, gelişim yuvasında
+        /// <c>develop</c>); tasarımda saat yönü artıdır, kamera −z'den baktığı için Unity'de işaret tersine döner.
+        /// </summary>
+        public static float CardAngle(string job)
+        {
+            int i = SlotIndexOfJob(job);
+            if (i < 0) return 0f;
+            return -(IsDevelopJob(job) ? N("board.k4v8.tiltDeg.develop", -0.57f) : N(Key("board.k4v8.tiltDeg.", Slots[i]), TiltFallback[i]));
+        }
 
         /// <summary>Cepteki kişi kartının merkezi.</summary>
         public static Vector2 CardCentre(string job)
         {
             int i = SlotIndexOfJob(job);
             if (i < 0) return default;
-            return P("board.layoutMm.cardCentres." + Slots[i], CentreFallback[i, 0], CentreFallback[i, 1]);
+            return P(Key("board.layoutMm.cardCentres.", Slots[i]), CentreFallback[i, 0], CentreFallback[i, 1]);
         }
 
-        public static Rect Bosta => R("board.layoutMm.bosta", 586, 98, 240, 167);
+        public static Rect Bosta => R("board.layoutMm.bosta", 625.2f, 114.4f, 189, 171.3f);
 
         /// <summary>
         /// BOŞTA'nın bırakma alanı: GÖZETİM açıkken <see cref="Bosta"/>; kapalıyken bandın sağındaki boş köşe de (GÖZETİM'in sağ
@@ -138,31 +216,30 @@ namespace Corrigible.Desk
             if (watchOpen) return b;
             return Rect.MinMaxRect(b.xMin, b.yMin, Mathf.Max(b.xMax, Pocket(WatchJob).xMax), b.yMax);
         }
-        /// <summary>İŞ EMRİ alanı (Ek 4 · E3 11.8: k4b'nin formu [398, 292, 621, 205]; tarif ve hammadde bu alana bırakılır).</summary>
-        public static Rect Order => R("board.layoutMm.order", 398, 292, 621, 205);
-        /// <summary>Form kâğıdı (<c>e3_k4_is_emri</c>; İŞ EMRİ alanıyla aynı).</summary>
-        public static Rect Sheet => R("board.layoutMm.sheet", 398, 292, 621, 205);
-        /// <summary>Üç girdiye kadar yuvaların kapsadığı alan; yuvasız eski fişler buraya kırpılır.</summary>
-        public static Rect Inputs => R("board.layoutMm.inputs", 414, 396, 332, 62);
-        /// <summary>Girdi alanı <paramref name="used"/> yuvalı düzende (dört girdide <c>inputs4</c>).</summary>
-        public static Rect InputsFor(int used) => used >= OrderSlotCount ? R("board.layoutMm.inputs4", 414, 396, 361, 62) : Inputs;
-        /// <summary>Formdaki tarif şeridinin merkezi (Order_Recipe çapası; k4b [483, 336, 284, 49]).</summary>
-        public static Vector2 Recipe => P("board.layoutMm.recipe", 625, 360.5f);
-        /// <summary>KİŞİ DOSYASI: panoda açık kâğıt (Ek 4 · E3 11.7, K4-S2); tıklanınca dosya okuma pozunda açılır.</summary>
-        public static Rect Folder => R("board.layoutMm.folder", 1032, 119, 302, 375);
-        /// <summary>Kapalı dosya modelinin yüzü (Folder çapası): Ek 4 · E3 11.7'den beri kâğıdın ortasında, yerindeyken gizli (okuma pozuna buradan çıkar).</summary>
-        public static Rect FolderFace => R("board.layoutMm.folderFace", 1118, 216.5f, 130, 180);
+        /// <summary>İŞ EMRİ alanı (tarif ve hammadde bu alana bırakılır) ve form kâğıdı.</summary>
+        public static Rect Order => R("board.layoutMm.order", 425.7f, 319.3f, 589.9f, 136);
+        public static Rect Sheet => R("board.layoutMm.sheet", 425.7f, 319.3f, 589.9f, 136);
+        /// <summary>Yuvaların kapsadığı alan (üç ve dört girdide aynı); yuvasız eski fişler buraya kırpılır.</summary>
+        public static Rect Inputs => R("board.layoutMm.inputs", 446.8f, 377.6f, 293.2f, 61.8f);
+        /// <summary>Formdaki tarif kartının merkezi (Order_Recipe çapası): kart hep burada durur.</summary>
+        public static Vector2 Recipe => P("board.layoutMm.recipe", 897.2f, 408.5f);
+        /// <summary>KİŞİ DOSYASI'nın panodaki kâğıdı (Ek5-F7: <c>board.k4v8.px.folder.paper</c>); tıklanınca dosya okuma pozunda açılır.</summary>
+        public static Rect Folder => R("board.layoutMm.folder", 1029.7f, 96.7f, 309.1f, 358.5f);
+        /// <summary>Kapalı dosya modelinin yüzü (Folder çapası): kâğıdın ortasında, yerindeyken gizli (okuma pozuna buradan çıkar).</summary>
+        public static Rect FolderFace => R("board.layoutMm.folderFace", 1119.25f, 185.95f, 130, 180);
         /// <summary>HURDA kutusunun K4'teki izdüşümünün pano mm'si (sağ alt köşe, dirsek dahil; Ek 4 · E3 11.11'den beri pano düzleminin önünde
         /// zeytin cephane kutusu, çerçeveden taşar; kutunun 3B ölçüleri <c>board.k4.hurda</c>, bırakma hedefi ön yüz çarpıştırıcısı).</summary>
         public static Rect Hurda => R("board.layoutMm.hurda", 1122, 631, 276, 259);
-        /// <summary>DEPO bandı (hammadde ve kitler; eşya buraya bırakılınca sahipsiz olur). Rev6 A3 · K4: pano 820'ye uzadığı için
-        /// yüksekliği token (<c>depotH</c>, 446–600); altındaki KARAKTER GELİŞTİRME bandı DEPO sayılmaz.</summary>
-        public static Rect Depot => new Rect(0, N("board.layoutMm.depotY", 504), InnerWidthMm, N("board.layoutMm.depotH", 101));
-        /// <summary>DEPO · HAMMADDE ve DEPO · KULLANILABİLİR KİTLER bantları (Ek 4 · E3 11.9; krem kâğıt).</summary>
-        public static Rect MaterialBand => R("board.layoutMm.materialBand", 212, 504, 423, 22);
-        public static Rect KitBand => R("board.layoutMm.kitBand", 656, 504, 423, 22);
+        /// <summary>DEPO'nun bırakma alanı: bantların üstünden rafın dirseklerine (px y 600–740), panonun eninde; eşya buraya bırakılınca sahipsiz olur.
+        /// Altındaki KARAKTER GELİŞTİRME bandı ve HURDA'nın kapağı DEPO sayılmaz.</summary>
+        public static Rect Depot => new Rect(0, N("board.layoutMm.depotY", 503), InnerWidthMm, N("board.layoutMm.depotH", 124));
+        /// <summary>DEPO'nun görünen yeri (iki bant, kartlar, raf): bırakma çerçevesi ve rehberin işareti; bırakma alanı daha geniş (<see cref="Depot"/>).</summary>
+        public static Rect DepotFrame => Rect.MinMaxRect(MaterialBand.xMin, Depot.yMin, KitBand.xMax, Depot.yMax);
+        /// <summary>HAMMADDE ve KİTLER bantları (Ek5-F8; <c>board.k4v8.px.band</c>).</summary>
+        public static Rect MaterialBand => R("board.layoutMm.materialBand", 211.9f, 503, 422.1f, 26.5f);
+        public static Rect KitBand => R("board.layoutMm.kitBand", 656.2f, 503, 422.1f, 26.5f);
         public static Rect Back => R("board.layoutMm.header.back", 26, 25, 178, 50);
-        public static Rect Title => R("board.layoutMm.header.title", 214, 27, 422, 53);
+        public static Rect Title => R("board.layoutMm.header.title", 214.6f, 26.1f, 421.4f, 55.5f);
         public static Rect Slate => R("board.layoutMm.header.slate", 639, 22, 457, 57);
         public static Rect Flap => R("board.layoutMm.header.flap", 1107, 28, 223, 45);
 
@@ -172,43 +249,29 @@ namespace Corrigible.Desk
         public const int OrderSlotCount = 4;
 
         /// <summary>
-        /// <paramref name="used"/> girdili formun i. yuvası (Ek 4 · E3 11.8, k4b): üç girdiye kadar sol kenar <c>orderSlotsX[i]</c>, boy
-        /// <c>orderSlotSize</c> (102 × 62, adım 115 mm); dört girdide <c>orderSlotsX4[i]</c> × <c>orderSlotSize4</c> (85 × 62, adım 92 mm). Üst <c>orderSlotY</c>.
+        /// <paramref name="used"/> girdili formun i. yuvası: üç girdiye kadar sol kenar <c>orderSlotsX[i]</c>, boy <c>orderSlotSize</c> (104 × 70 px, adım
+        /// 114); dört girdide <c>orderSlotsX4[i]</c> × <c>orderSlotSize4</c> (78 × 70 px, aynı alanda; Ek5-V33). Üst <c>orderSlotY</c>.
         /// </summary>
         public static Rect OrderSlot(int i, int used)
         {
-            float y = N("board.layoutMm.orderSlotY", 396);
+            float y = N("board.layoutMm.orderSlotY", 377.6f);
             if (used >= OrderSlotCount)
-                return new Rect(N($"board.layoutMm.orderSlotsX4[{i}]", 414 + 92 * i), y, N("board.layoutMm.orderSlotSize4[0]", 85), N("board.layoutMm.orderSlotSize4[1]", 62));
-            return new Rect(N($"board.layoutMm.orderSlotsX[{i}]", 414 + 115 * i), y, N("board.layoutMm.orderSlotSize[0]", 102), N("board.layoutMm.orderSlotSize[1]", 62));
+                return new Rect(N($"board.layoutMm.orderSlotsX4[{i}]", 446.8f + 74.77f * i), y, N("board.layoutMm.orderSlotSize4[0]", 68.9f), N("board.layoutMm.orderSlotSize4[1]", 61.8f));
+            return new Rect(N($"board.layoutMm.orderSlotsX[{i}]", 446.8f + 100.7f * i), y, N("board.layoutMm.orderSlotSize[0]", 91.8f), N("board.layoutMm.orderSlotSize[1]", 61.8f));
         }
 
-        /// <summary>Tek dizinli yer (kayıtlı sahnenin çerçeveleri): 0–2 üç girdili düzende, 3 dört girdili düzende.</summary>
-        public static Rect OrderSlot(int i) => OrderSlot(i, Mathf.Max(3, i + 1));
+        /// <summary>Damganın kutusu (EKSİK, DURDU, HAZIR, ilerleme; merkez (1244, 421) px, eğimi token <c>board.k4v8.px.order.missing.deg</c>).</summary>
+        public static Rect OrderMissing => R("board.layoutMm.orderMissing", 876, 329.9f, 109.5f, 30);
+        /// <summary>KARAKTER GELİŞTİRME bandı (TXT_P_gelis), iki kâğıdın üstünde boydan boya.</summary>
+        public static Rect DevelopBand => R("board.layoutMm.develop.band", 211.9f, 637.2f, 853.1f, 26.5f);
 
-        /// <summary>Çıktı kutusu (ad ve "n/m hazır · TÜR bekliyor"); dört girdide sağa kayar (<c>orderOutput4</c>).</summary>
-        public static Rect OrderOutput => R("board.layoutMm.orderOutput", 813, 396, 190, 62);
-        public static Rect OrderOutputFor(int used) => used >= OrderSlotCount ? R("board.layoutMm.orderOutput4", 830, 396, 173, 62) : OrderOutput;
-        /// <summary>EKSİK damgasının (ve aynı yerde DURDU damgasının) kutusu (merkez 948,6; 360,8; −2,86°).</summary>
-        public static Rect OrderMissing => R("board.layoutMm.orderMissing", 897.35f, 344.9f, 102.5f, 31.8f);
-        /// <summary>KARAKTER GELİŞTİRME bandı (TXT_P_gelis) ve sağındaki dinamik ipucu satırı (sağa yaslı).</summary>
-        public static Rect DevelopBand => R("board.layoutMm.develop.band", 214, 636, 625, 24);
-        public static Rect DevelopHint => R("board.layoutMm.develop.hint", 520, 636, 294.3f, 24);
-        /// <summary>KAYIPLAR klasörünün merkezi (gelişim bandının sağı; Ek 4 · E3 11.11: manila klasör [858, 627, 189, 225]).</summary>
-        public static Vector2 LostCentre => P("board.layoutMm.lostCentre", 952, 740);
-
-        static readonly float[] SeatAngles = { -1.2f, 0.8f, -0.6f, 1.4f };
-
-        /// <summary><paramref name="used"/> girdili formda i. yuvaya oturan fişin merkezi ve açısı (sabit, okunur; serbest poz yok).</summary>
-        public static Vector2 ChipSeat(int slot, int used, out float angleDeg)
+        /// <summary><paramref name="used"/> girdili formda i. yuvaya oturan fişin merkezi; fiş yuvanın kâğıdıdır, eğimsiz oturur.</summary>
+        public static Vector2 ChipSeat(int slot, int used)
         {
             int i = Mathf.Clamp(slot, 0, OrderSlotCount - 1);
-            angleDeg = SeatAngles[i];
             return OrderSlot(i, Mathf.Max(used, i + 1)).center;
         }
 
-        /// <summary>Tek dizinli yer (<see cref="OrderSlot(int)"/> gibi): 0–2 üç girdili, 3 dört girdili düzende.</summary>
-        public static Vector2 ChipSeat(int slot, out float angleDeg) => ChipSeat(slot, Mathf.Max(3, slot + 1), out angleDeg);
         /// <summary>Kapalı defterin kapak merkezinin K4 izdüşümü (pano mm; Ek 4 · E3 11.11). Yalnız belge ve testlerin pano noktası; defter 3B.</summary>
         public static Vector2 Book => P("board.layoutMm.book", 88, 641);
 
@@ -216,75 +279,54 @@ namespace Corrigible.Desk
 
         /// <summary>Tarif kartının boyu (token <c>cards.sizesMm.recipe</c>, 112 × 80 mm): defterden alınan kopya.</summary>
         public static Vector2 RecipeSizeMm => P("cards.sizesMm.recipe", 112, 80);
-        /// <summary>Formdaki tarif şeridi (Ek 4 · E3 11.8, K4-S7; token <c>cards.sizesMm.recipeStrip</c>, 284 × 49 mm).</summary>
-        public static Vector2 RecipeStripSizeMm => P("cards.sizesMm.recipeStrip", 284, 49);
+        /// <summary>Formdaki tarif kartı, emrin çıktısı (token <c>cards.sizesMm.recipeStrip</c>, 220 × 70 px; Ek5-F6).</summary>
+        public static Vector2 RecipeStripSizeMm => P("cards.sizesMm.recipeStrip", 194.3f, 61.8f);
 
-        /// <summary>İş emrindeki tarif kartının seviyesi (fişlerin 0–1 seviyesiyle aynı düzlem; kart girdi alanıyla çakışmaz).</summary>
-        public const float RecipeLevel = 1;
-
-        /// <summary>
-        /// İş emri üstünde tarif şeridi merkezinin serbest olabileceği dikdörtgen: formun TARİF satırı (Ek 4 · E3 11b düzeltmesi; k4b'de şerit
-        /// TARİF satırında durur, form alanının ortasına bırakılan şerit girdi yuvalarını ve çıktıyı örtüyordu). Yatayda merkez tasarımın yerinden
-        /// (<see cref="Recipe"/>: şeridin sol kenarı TARİF yazısının sağında) şeridin sağ kenarı EKSİK damgasına (<see cref="OrderMissing"/>, kendi
-        /// açısıyla) değene dek; dikeyde formun kalın çizgisinin (<c>board.k4.order.ruleThick</c>) altıyla girdi yuvalarının üst kenarı
-        /// (<c>orderSlotY</c>) arasında. Şeridin eğikliği (<c>board.k4.order.strip.angleDeg</c>) payı köşeleri de satırda tutar. Ölçüler var olan
-        /// tokenlardan; satır şeritten darsa merkez tasarımın yerine iner. Yerleşim dosyasındaki eski serbest pozlar gösterilirken buraya kırpılır.
-        /// </summary>
-        public static Rect RecipeOnOrder
-        {
-            get
-            {
-                var home = Recipe;
-                var half = RecipeStripSizeMm * 0.5f;
-                float a = Mathf.Abs(N("board.k4.order.strip.angleDeg", -0.8f)) * Mathf.Deg2Rad;
-                float hx = half.x * Mathf.Cos(a) + half.y * Mathf.Sin(a), hy = half.x * Mathf.Sin(a) + half.y * Mathf.Cos(a);
-                var missing = OrderMissing;
-                float ma = Mathf.Abs(N("board.k4.order.missing.angleDeg", -2.86f)) * Mathf.Deg2Rad;
-                float missingLeft = missing.center.x - (missing.width * 0.5f * Mathf.Cos(ma) + missing.height * 0.5f * Mathf.Sin(ma));
-                float rule = N("board.k4.order.ruleThick[1]", 327.1f) + N("board.k4.order.ruleThick[3]", 1.9f);
-                float x0 = home.x, x1 = missingLeft - hx, y0 = rule + hy, y1 = N("board.layoutMm.orderSlotY", 396) - hy;
-                if (x1 < x0) x1 = x0;
-                if (y1 < y0) y0 = y1 = home.y;
-                return Rect.MinMaxRect(x0, y0, x1, y1);
-            }
-        }
-
-        /// <summary>Tarif kartı merkezini <see cref="RecipeOnOrder"/> içine kırpar (içtekine dokunulmaz).</summary>
-        public static Vector2 ClampRecipe(Vector2 mm)
-        {
-            var r = RecipeOnOrder;
-            return new Vector2(Mathf.Clamp(mm.x, r.xMin, r.xMax), Mathf.Clamp(mm.y, r.yMin, r.yMax));
-        }
-        public static float LockY => N("board.layoutMm.lockY", 286);
+        /// <summary>İş emrindeki tarif kartının ve yuvalardaki fişlerin seviyesi: kâğıt üstünde duran kâğıt (<c>board.k4v8.liftMm.onPaper</c>, 1 mm).</summary>
+        public static float RecipeLevel => ChipLevel;
+        public static float ChipLevel => LevelAt(N("board.k4v8.liftMm.onPaper", 1f));
 
         // ---------------------------------------------------------------- deste
 
         /// <summary>
-        /// Destenin yeri. GÖZETİM cebi açıkken (oyunda hep, <see cref="BoardSnapshot.WatchOpen"/>) <c>board.layoutMm.deck</c>, kapalıyken
-        /// <c>board.layoutMm.deckNoWatch</c>. Ek 4 · E3 11.6 (cevap Q11): ikisi de BOŞTA panelinin içinde (731; 197); deste yüzü açık kalır.
+        /// Destenin yeri: üst kâğıdın ortası. GÖZETİM cebi açıkken (oyunda hep, <see cref="BoardSnapshot.WatchOpen"/>) <c>board.layoutMm.deck</c>,
+        /// kapalıyken <c>board.layoutMm.deckNoWatch</c>; ikisi aynı yer.
         /// </summary>
         public static Vector2 Deck(bool watchOpen) =>
-            watchOpen ? P("board.layoutMm.deck", 731, 197) : P("board.layoutMm.deckNoWatch", 731, 197);
-        public static float HandLeftX => N("board.layoutMm.handLeft", 214);
+            watchOpen ? P("board.layoutMm.deck", 718, 172.7f) : P("board.layoutMm.deckNoWatch", 718, 172.7f);
 
-        /// <summary>Açık eldeki kart aralığı: min(82, (deste x − elin sol ucu) / (n − 1)) mm (E3 11.6: 731 − 214 = 517 mm).</summary>
-        public static float HandStep(int n, bool watchOpen)
-        {
-            float max = N("board.deck.maxStepMm", 82);
-            return n <= 1 ? max : Mathf.Min(max, (Deck(watchOpen).x - HandLeftX) / (n - 1));
-        }
+        /// <summary>Kapalı destede görünen arka yüz sayısı (Ek5-V32: n ≥ 1'de hep üç) ve kâğıtların kayması (px, sağ-aşağı).</summary>
+        public static int DeckSheets => Mathf.Max(1, Mathf.RoundToInt(N("board.k4v8.px.deck.count", 3)));
+        static Vector2 DeckStepMm => P("board.k4v8.px.deck.step", 3, 3) / PxPerMm;
 
-        /// <summary>Kapalı destede j. kart (0 = üst): her alttaki 1 mm sağ-aşağı.</summary>
-        public static Vector2 DeckClosed(int j, bool watchOpen) => Deck(watchOpen) + new Vector2(j, j);
-        public static float DeckClosedLevel(int j, int n) => PocketLevel + (n - 1 - j) * 1.6f;
+        /// <summary>Kapalı destede j. kâğıdın (0 = üst) yeri ve seviyesi: üstteki <see cref="PaperLiftMm"/>'de, alttakiler yığın adımıyla arkada
+        /// (Ek5-V248). Sonraki kişiler en alttaki kâğıdın yerinde bekler (yüzleri gizli, <see cref="BostaDeckView"/>).</summary>
+        public static Vector2 DeckClosed(int j, bool watchOpen) => Deck(watchOpen) + DeckStepMm * Mathf.Clamp(j, 0, DeckSheets - 1);
+        public static float DeckClosedLevel(int j) => LevelAt(PaperLiftMm - N("board.k4v8.liftMm.stackStep", 0.15f) * Mathf.Clamp(j, 0, DeckSheets - 1));
 
-        /// <summary>Açık elde j. kart: üst kart destede kalır, diğerleri sola.</summary>
-        public static Vector2 HandOpen(int j, int n, bool watchOpen)
+        // ---------------------------------------------------------------- açık el (Ek5-F5; token board.k4v8.hand)
+
+        /// <summary>Açık elin sol sütununun merkezi.</summary>
+        public static float HandLeftX => N("board.layoutMm.handLeft", 121);
+        static int HandColumns => Mathf.Max(2, Mathf.RoundToInt(N("board.k4v8.hand.columns", 4)));
+        static int HandRows => Mathf.Max(1, Mathf.RoundToInt(N("board.k4v8.hand.rows", 2)));
+
+        /// <summary>
+        /// Açık elde j. kartın yeri; fişler ve kit kâğıtları örtüşmez. Üst kart destenin yerinde kalır, sıra sola gider (sütunlar destenin sütunundan
+        /// <see cref="HandLeftX"/>'e eşit aralıklı), sonra alt sıra; ızgaradan artanlar destenin sağında, GÖZETİM sütununda (dokuzuncu ve onuncu kişi).
+        /// </summary>
+        public static Vector2 HandOpen(int j, bool watchOpen)
         {
             var d = Deck(watchOpen);
-            return new Vector2(d.x - j * HandStep(n, watchOpen), d.y);
+            int columns = HandColumns, rows = HandRows, grid = columns * rows;
+            float rowMm = N("board.k4v8.hand.rowPx", 190) / PxPerMm;
+            if (j >= grid) return d + new Vector2(N("board.k4v8.hand.sideMm", 199.6f) * (1 + (j - grid) / rows), rowMm * ((j - grid) % rows));
+            return new Vector2(d.x - j % columns * (d.x - HandLeftX) / (columns - 1), d.y + rowMm * (j / columns));
         }
-        public static float HandLevel(int j, int n) => PocketLevel + (n - 1 - j) * 2f;
+
+        /// <summary>Açık elde j. kartın seviyesi: panodaki her eşyanın önünde, üst kart en önde (yolda kartlar birbirinin içinden geçmez).</summary>
+        public static float HandLevel(int j, int n) =>
+            LevelAt(N("board.k4v8.hand.baseMm", 3) + N("board.k4v8.hand.stepMm", 1.4f) * Mathf.Max(0, n - 1 - j));
 
         public static float DeckPerCardS => N("motion.board.deckPerCardS", 0.32f);
         public static float DeckGapS => N("motion.board.deckGapS", 0.07f);
@@ -295,98 +337,85 @@ namespace Corrigible.Desk
 
         // ---------------------------------------------------------------- kart ölçüleri ve eşya yığını
 
-        /// <summary>Kişi kartının boyu (token <c>cards.sizesMm.person</c>, Rev6 3.23: 84 × 128 mm).</summary>
-        public static Vector2 PersonSizeMm => P("cards.sizesMm.person", 84, 128);
-        /// <summary>Eşya kartının boyu (token <c>cards.sizesMm.item</c>, 80 × 50 mm).</summary>
-        public static Vector2 ItemSizeMm => P("cards.sizesMm.item", 80, 50);
-        /// <summary>Depodaki eşyanın kit kartı yüzü (Ek 4 · E3 11.9; token <c>cards.sizesMm.itemDepot</c>, 122 × 70 mm).</summary>
-        public static Vector2 ItemDepotSizeMm => P("cards.sizesMm.itemDepot", 122, 70);
-        /// <summary>Hammadde stok kartı (Ek 4 · E3 11.9; token <c>cards.sizesMm.material</c>, 97 × 70 mm).</summary>
-        public static Vector2 MaterialSizeMm => P("cards.sizesMm.material", 97, 70);
-        /// <summary>Hammadde fişi (Ek 4 · E3 11.8; token <c>cards.sizesMm.chip</c>, 95 × 55 mm).</summary>
-        public static Vector2 ChipSizeMm => P("cards.sizesMm.chip", 95, 55);
+        /// <summary>Kişi fişinin boyu (token <c>cards.sizesMm.person</c>, Ek5-F3: 176,6 × 102,4 mm = 200 × 116 px).</summary>
+        public static Vector2 PersonSizeMm => P("cards.sizesMm.person", 176.6f, 102.4f);
+        /// <summary>Depodaki kit kartı (token <c>cards.sizesMm.itemDepot</c>, 140 × 76 px; Ek5-F8); çok türde küçülür (<see cref="DepotStack"/>).</summary>
+        public static Vector2 ItemDepotSizeMm => P("cards.sizesMm.itemDepot", 123.6f, 67.1f);
+        /// <summary>Hammadde kartı (token <c>cards.sizesMm.material</c>, 112 × 76 px; Ek5-F8) ve seviyesi (Ek5-V248).</summary>
+        public static Vector2 MaterialSizeMm => P("cards.sizesMm.material", 98.9f, 67.1f);
+        public static float MaterialLevel => PocketLevel;
+        /// <summary>Hammadde fişi, yuvanın dolu kâğıdı (token <c>cards.sizesMm.chip</c>, 104 × 70 px); dört girdide yuvayla daralır.</summary>
+        public static Vector2 ChipSizeMm => P("cards.sizesMm.chip", 91.8f, 61.8f);
         /// <summary>Eski eşya şeridi (token <c>board.layoutMm.itemStripMm</c>, 14 mm). E3 11.5'ten beri yerleşimde kullanılmaz (belge kaydı).</summary>
         public static float ItemStripMm => N("board.layoutMm.itemStripMm", 14);
-        /// <summary>Eşyanın cepteki yüzü: çip (token <c>cards.sizesMm.itemChip</c>, 72 × 26,5 mm; Ek 4 · E3 11.5, K4-S3).</summary>
-        public static Vector2 ItemChipSizeMm => P("cards.sizesMm.itemChip", 72, 26.5f);
-
-        static readonly float[] ItemLevels = { 2f, 1.1f, 0.2f };
+        /// <summary>Eşyanın sahibindeki yüzü: kit kâğıdı (token <c>cards.sizesMm.itemChip</c>, 176,6 × 23 mm = 200 × 26 px; Ek5-F4).</summary>
+        public static Vector2 ItemChipSizeMm => P("cards.sizesMm.itemChip", 176.6f, 23);
 
         /// <summary>
-        /// Ek 4 · E3 11.5 (K4-S3): kişinin eşyası kartın sağında çip sütunudur. <paramref name="row"/>. satırdaki çipin merkezi kişi
-        /// merkezine göre mm (y aşağı): (itemColumn[0]; itemColumn[1] + itemColumn[2] · satır), token <c>board.layoutMm.itemColumn</c>
-        /// [86, −49, 32,5]. Satır <see cref="ItemRow"/>'dan.
+        /// Kişinin eşyası fişin altında durur: <paramref name="row"/>. kit kâğıdının merkezi, fişin merkezine göre mm (y aşağı), token
+        /// <c>board.layoutMm.itemColumn</c> [x, y, satır adımı]. Tasarımın iki satırı budur; üç kâğıt, sarmış ad ve dar yer için
+        /// <see cref="KitPaperLayout.Stack"/>. Satır <see cref="ItemRow"/>'dan.
         /// </summary>
         public static Vector2 ItemOffsetMm(int row) =>
-            new Vector2(N("board.layoutMm.itemColumn[0]", 86), N("board.layoutMm.itemColumn[1]", -49) + N("board.layoutMm.itemColumn[2]", 32.5f) * row);
+            new Vector2(N("board.layoutMm.itemColumn[0]", 0), N("board.layoutMm.itemColumn[1]", 68) + N("board.layoutMm.itemColumn[2]", 25.6f) * row);
 
         /// <summary>
-        /// Eşyanın çip satırı: uzman ceplerinde (<see cref="IsFieldJob"/>) yuvasına göre sabit (kit 0, zırh 1, yardımcı 2; boş yuvanın
+        /// Eşyanın satırı: uzman ceplerinde (<see cref="IsFieldJob"/>) yuvasına göre sabit (kit 0, zırh 1, yardımcı 2; boş yuvanın
         /// kesik çerçevesi o satırda kalır), başka yerde (üretim, mutfak, deste, GÖZETİM, gelişim) sahibin eşyaları arasındaki sıkıştırılmış sıra.
         /// </summary>
         public static int ItemRow(string ownerJob, ItemSlotKind slot, int compressedIndex) =>
             IsFieldJob(ownerJob) ? Mathf.Clamp((int)slot, 0, 2) : Mathf.Clamp(compressedIndex, 0, 2);
-        public static float ItemLevel(int n) => ItemLevels[Mathf.Clamp(n, 0, 2)];
+        /// <summary>Kit kâğıdının seviyesi: fiş gibi <see cref="PaperLiftMm"/> önde (Ek5-V248); sıkışık dizide alttakiler arkada (<see cref="KitRow.FrontMm"/>).</summary>
+        public static float ItemLevel(int n) => PocketLevel;
 
         // ---------------------------------------------------------------- depo ve fişler
 
-        public static Vector2 Material(int i) => new Vector2(N($"board.layoutMm.materialsX[{i}]", 263 + 105 * i), N("board.layoutMm.materialsY", 571));
-        /// <summary>i. kit türünün yeri beş kit yığını da doluyken (ekipman yokken; kitsX, Kit_0..4 çapaları); depo yığınları her çizimde
-        /// <see cref="DepotStackCentre"/> ile sıkıştırılır.</summary>
-        public static Vector2 Kit(int i) => new Vector2(N($"board.layoutMm.kitsX[{i}]", 721 + 74.25f * i), N("board.layoutMm.kitsY", 571));
+        public static Vector2 Material(int i) => new Vector2(N($"board.layoutMm.materialsX[{i}]", 264.9f + 106 * i), N("board.layoutMm.materialsY", 570.1f));
 
         /// <summary>
-        /// Ek 4 · E3 11.9 (K4-S6): depodaki dolu yığınların c. sırasının (0 = en sol; önce kitler <see cref="KitKinds"/> sırasıyla, sonra ekipman)
-        /// merkezi, <paramref name="n"/> dolu yığın varken: x = kitsX[0] + c · adım, adım = min(kitStepMax, (kitBand sağ kenarı − kit kartı/2 −
-        /// kitsX[0]) / (n − 1)); y = kitsY. Boş yığın çizilmez.
+        /// Depoda <paramref name="n"/> dolu yığın varken c. kit kartının yeri (0 = ilk; önce kitler <see cref="KitKinds"/> sırasıyla, sonra ekipman).
+        /// Üç türe kadar tasarımın sırası: ilki <c>kitsX[0]</c>, adım <c>kitStepMax</c> (150 px), boy <see cref="ItemDepotSizeMm"/>. Daha çok türde kartlar
+        /// aynı alanda üç sütunlu ızgaraya dizilir: örtüşmezler, rafı ve KİTLER bandının enini aşmazlar (token <c>board.k4v8.depot</c>; Ek5-S132).
         /// </summary>
-        public static Vector2 DepotStackCentre(int c, int n)
+        public static Rect DepotStack(int c, int n)
         {
-            float x0 = N("board.layoutMm.kitsX[0]", 721);
-            float step = N("board.layoutMm.kitStepMax", 132);
-            if (n > 1) step = Mathf.Min(step, (KitBand.xMax - ItemDepotSizeMm.x / 2f - x0) / (n - 1));
-            return new Vector2(x0 + step * c, N("board.layoutMm.kitsY", 571));
+            var size = ItemDepotSizeMm;
+            var first = new Vector2(N("board.layoutMm.kitsX[0]", 722.4f), N("board.layoutMm.kitsY", 570.1f)) - size / 2;
+            int rows = DepotRows(n);
+            if (rows == 1) return new Rect(first + new Vector2(N("board.layoutMm.kitStepMax", 132.5f) * c, 0), size);
+            int columns = DepotColumns;
+            var gap = P("board.k4v8.depot.gap", 5, 2) / PxPerMm;
+            float right = KitBand.xMax - N("board.k4v8.depot.right", 5) / PxPerMm;
+            var cell = new Vector2((right - first.x - gap.x * (columns - 1)) / columns, (size.y - gap.y * (rows - 1)) / rows);
+            return new Rect(first + Vector2.Scale(cell + gap, new Vector2(c % columns, c / columns)), cell);
         }
 
-        /// <summary>Sıkıştırılmış yığında j. kart (0 = üst), 0,9 mm sağ-aşağı basamak.</summary>
-        public static Vector2 DepotStackCard(int c, int n, int j) => DepotStackCentre(c, n) + new Vector2(0.9f * j, 0.9f * j);
-        /// <summary>Kit yığınında j. kart (0 = en alttaki çizilen), seviye 2 − j.</summary>
-        public static Vector2 KitCard(int kit, int j) => Kit(kit) + new Vector2(0.9f * j, 0.9f * j);
-        public static float KitLevel(int j) => 2 - j;
-        /// <summary>×n etiketinin yeri (kit merkezinin sağ altı).</summary>
-        public static Vector2 KitCount(int kit) => Kit(kit) + new Vector2(26, 34);
+        static int DepotColumns => Mathf.Max(1, Mathf.RoundToInt(N("board.k4v8.depot.columns", 3)));
+        /// <summary>Depodaki kit kartlarının satır sayısı: tasarımın sırası 1, ızgarada 2–4 (en çok on iki tür).</summary>
+        public static int DepotRows(int n) => n <= N("board.k4v8.depot.rowMax", 3) ? 1 : (n + DepotColumns - 1) / DepotColumns;
 
-        static readonly float[] GearXFallback = { 424, 506, 588, 670, 752, 834, 916 };
+        /// <summary>i. kit türünün yeri beş kit yığını da doluyken (ekipman yokken; Kit_0..4 çapaları).</summary>
+        public static Vector2 Kit(int i) => DepotStack(i, KitKinds.Length).center;
 
-        /// <summary>
-        /// Tesis aşama 9 (K18): ekipman yığınının çapası, kit sırasının altında ikinci sıra (token <c>board.layoutMm.gearX/gearY</c>; kart
-        /// 80 × 50 mm, y 546–596, x 419–991: hammadde kartlarının, kit sayaçlarının (y ≈ 536) ve hurda kutusunun dışında).
-        /// </summary>
-        public static Vector2 Gear(int i) =>
-            new Vector2(N($"board.layoutMm.gearX[{i}]", GearXFallback[Mathf.Clamp(i, 0, GearXFallback.Length - 1)]), N("board.layoutMm.gearY", 587));
-        /// <summary>Ekipman yığınında j. kart (0 = üst), kit yığınıyla aynı kayma.</summary>
-        public static Vector2 GearCard(int gear, int j) => Gear(gear) + new Vector2(0.9f * j, 0.9f * j);
-
-        // Ek 4 · E3 11.8: yuvasız (eski) fişin yerleri yeni girdi alanında (414–746 × 396–458)
-        static readonly Vector3[] ChipSpots = { new Vector3(465, 425, -4), new Vector3(580, 432, 3), new Vector3(695, 425, -2), new Vector3(522, 440, 5) };
+        /// <summary>Yığında j. kart (0 = üst): alttakiler <c>stackMm</c> sağ-aşağı basamakta ve yığın adımıyla arkada (Ek5-V248: 0,5 / 0,35 / 0,20 mm).</summary>
+        public static Vector2 DepotStackCard(int c, int n, int j) => DepotStack(c, n).center + N("board.k4v8.depot.stackMm", 0.9f) * j * Vector2.one;
+        public static float KitLevel(int j) => LevelAt(PaperLiftMm - N("board.k4v8.liftMm.stackStep", 0.15f) * j);
 
         /// <summary>
-        /// Yuvasız (eski) fişin kendiliğinden yeri (mm) ve açısı (derece); dört yer döner, seviye i % 2. Rev6 A3 · K4'ten beri fiş
-        /// yuvasına oturur (<see cref="ChipSeat"/>); bu yer yalnız yuvası olmayan fiş için (girdi alanına kırpılır).
+        /// Yuvasız (eski) fişin kendiliğinden yeri (mm): yuvaların yerleri sırayla, dolunca 3 mm kayık üst üste. Fiş yuvasına oturur
+        /// (<see cref="ChipSeat"/>); bu yer yalnız yuvası olmayan fiş için (girdi alanına kırpılır).
         /// </summary>
-        public static Vector2 ChipSpot(int i, out float angleDeg, out float level)
+        public static Vector2 ChipSpot(int i, out float level)
         {
-            var s = ChipSpots[i % ChipSpots.Length];
-            int lap = i / ChipSpots.Length;
-            angleDeg = s.z;
-            level = (i % 2) + lap * 0.7f;
-            return new Vector2(s.x + lap * 3, s.y + lap * 3);
+            int n = OrderSlotCount - 1, lap = i / n;
+            level = ChipLevel + lap;
+            return OrderSlot(i % n, n).center + new Vector2(3, 3) * lap;
         }
 
         // ---------------------------------------------------------------- isabet
 
         /// <summary>
-        /// Pano yüzündeki noktanın bölgesi (sürüklenen kartın türüne göre geçerli olanlar): kişi için cepler ve BOŞTA, eşya ve fiş
+        /// Pano yüzündeki noktanın bölgesi (sürüklenen kartın türüne göre geçerli olanlar): kişi için cepler ve BOŞTA (bantlarıyla), eşya ve fiş
         /// için DEPO bandı, stok kartı için İŞ EMRİ. Hurda ve kişi kartı hedefleri çarpıştırıcıyla çözülür (çıkıntılı), burada yok.
         /// Tarif kartı (Aşama 5 · [B]): İŞ EMRİ içi <see cref="BoardTargetKind.Order"/>, dışı her yer <see cref="BoardTargetKind.Book"/>
         /// (deftere dön: kopya için komutsuz dönüş, formdaki kart için iptal).
@@ -397,8 +426,8 @@ namespace Corrigible.Desk
             switch (dragged)
             {
                 case BoardCardKind.Person:
-                    foreach (var job in Jobs) if (PocketOpen(job, watchOpen) && Pocket(job).Contains(mm)) return BoardTarget.Pocket(job);
-                    if (BostaZone(watchOpen).Contains(mm)) return BoardTarget.Bosta();
+                    foreach (var job in Jobs) if (PocketOpen(job, watchOpen) && OverPocket(job, mm)) return BoardTarget.Pocket(job);
+                    if (OverBosta(mm, watchOpen)) return BoardTarget.Bosta();
                     return BoardTarget.None;
                 case BoardCardKind.Item:
                 case BoardCardKind.Chip:

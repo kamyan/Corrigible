@@ -74,11 +74,10 @@ namespace Corrigible.Tests
                 var plan = FacilityMaps.For(seed);
                 foreach (var r in plan.Region("sa"))
                 {
-                    if (r.Type == RoomType.Entry) { Assert.IsNull(r.Event, r.Id); continue; }
                     Assert.AreEqual("kereste", r.Event, r.Id);
                     var piles = r.Parts.Where(p => p.Kind == "kereste").ToList();
                     Assert.GreaterOrEqual(piles.Count, 1, r.Id);
-                    Assert.LessOrEqual(piles.Count, r.Type == RoomType.Target ? 4 : 3, r.Id);
+                    Assert.LessOrEqual(piles.Count, 4, r.Id);
                     Assert.AreEqual(r.Ev3.Fuses.Count, piles.Count, r.Id + ": her yığının fitili");
                     Assert.IsTrue(r.Ev3.Fuses.All(f => f.Due == 0), r.Id + ": tutuşmamış başlar");
                     foreach (var p in piles)
@@ -89,7 +88,6 @@ namespace Corrigible.Tests
                 }
                 foreach (var r in plan.Region("ru"))
                 {
-                    if (r.Type == RoomType.Entry) { Assert.IsNull(r.Event, r.Id); continue; }
                     Assert.AreEqual("koridor", r.Event, r.Id);
                     var cold = r.Parts.Where(p => p.Kind == "koridor").ToList();
                     Assert.GreaterOrEqual(cold.Count, 3, r.Id);
@@ -98,9 +96,9 @@ namespace Corrigible.Tests
                         var c = r.Cells3[p.At.Y, p.At.X];
                         Assert.IsTrue(c.Cold && c.T == "floor" && c.O == null && c.Door == 0 && c.Vent == 0, r.Id + ": koridor zeminde");
                     }
-                    // Şeritler düz, 1 kare geniş, birbirine değmez: her bileşen tek satır ya da tek sütun, 3–6 kare; ara odada 1, hedefte en çok 2
+                    // Şeritler düz, 1 kare geniş, birbirine değmez: her bileşen tek satır ya da tek sütun, 3–6 kare; en çok 2
                     var parts = Components(cold.Select(q => q.At));
-                    Assert.LessOrEqual(parts.Count, r.Type == RoomType.Target ? 2 : 1, r.Id + ": şerit sayısı");
+                    Assert.LessOrEqual(parts.Count, 2, r.Id + ": şerit sayısı");
                     foreach (var comp in parts)
                     {
                         Assert.IsTrue(comp.Select(q => q.X).Distinct().Count() == 1 || comp.Select(q => q.Y).Distinct().Count() == 1, r.Id + ": düz şerit");
@@ -159,7 +157,6 @@ namespace Corrigible.Tests
             }
             var open = Reach(new HashSet<(int, int)>());
             var dry = Reach(avoid);
-            foreach (var g in r.Forward) if (open.Contains((g.X, g.Y))) Assert.IsTrue(dry.Contains((g.X, g.Y)), $"{r.Id}: ileri geçide {what} dışından yol");
             if (r.TargetAt is Baskin.Pt t)
             {
                 bool Near(HashSet<(int, int)> set) => Baskin.Dirs.Any(d => set.Contains((t.X + d[0], t.Y + d[1])));

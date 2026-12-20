@@ -8,9 +8,8 @@ namespace Corrigible.Desk.Bridge
 {
     /// <summary>
     /// Harekât sonu raporunun içeriği (Revizyon 2 · S8; görünüm <see cref="FinalReportView"/>). Simülasyonu yalnız okur.
-    /// İşgal şeridi <c>S.Hist</c>'ten (x = vardiya 1…N; harekât tam işgalle başlar, bugünkü oranla biter). Kırılma anları
-    /// sunumda türetilir (en çok altı): ilk özgür bölge, karşı saldırılar (<c>S.Moments</c>), öteki özgür bölgeler (baskın
-    /// kaydı), kaybın nedeni (Dağılma'da son güven düşüşü: kapı ya da baskın) ve son olay (son sunucu, güvenin sıfırlanması ya
+    /// İşgal ızgarası <see cref="OccupationGridBuilder"/>'dan. Kırılma anları sunumda türetilir (en çok altı): ilk özgür bölge, karşı
+    /// saldırılar (<c>S.Moments</c>), öteki özgür bölgeler (baskın kaydı), kaybın nedeni (Dağılma'da son güven düşüşü: kapı ya da baskın) ve son olay (son sunucu, güvenin sıfırlanması ya
     /// da ölümcül kapı). Vardiya = gün + 1 (VARDİYA sayacı).
     /// </summary>
     public static class FinalReportBuilder
@@ -42,7 +41,7 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Raporun verisi; son yokken null. KOS aşama 6: sonuç (<see cref="FinalOutcome"/>), damga, ton satırı (Mars finali: zaferin başlığı Mars'a göre),
-        /// ölçüt kutusu ve SİCİL sekmesi. Gizli bilgi (<c>EndReport</c>, <c>VictoryTone</c>) yalnız burada ve yalnız son varken okunur.
+        /// ana sayfanın sütunları ve SİCİL sekmesi. Gizli bilgi (<c>EndReport</c>, <c>VictoryTone</c>) yalnız burada ve yalnız son varken okunur.
         /// </summary>
         public static FinalReportData Build(Simulation sim)
         {
@@ -56,10 +55,9 @@ namespace Corrigible.Desk.Bridge
             var outcome = won ? FinalOutcome.Won : FinalOutcome.Lost;
             int shifts = S.Day + 1;
             var regions = S.Liberation.Regions;
-            int free = regions.Count(x => x.Completed), sectors = regions.Sum(x => x.Sectors.Count), captured = regions.Sum(x => x.CapturedCount);
+            int sectors = regions.Sum(x => x.Sectors.Count), captured = regions.Sum(x => x.CapturedCount);
             // Tesis aşama 11 (K39-11): savunma "baskın" sayısına ve başarıya girmez
             int raids = S.RaidLog.Count(l => !FacilityDefenseText.IsDefense(l)), wins = S.RaidLog.Count(l => l.Success && !FacilityDefenseText.IsDefense(l));
-            double now = Js.Round(sim.Occupation * 10) / 10;
 
             var d = new FinalReportData
             {
@@ -70,10 +68,6 @@ namespace Corrigible.Desk.Bridge
                 Stamp = outcome == FinalOutcome.Won ? Loc.T("KAZANILDI") : Loc.T("KAYBEDİLDİ"),
                 Reason = ReasonStamp(S.Ending, r, end),
                 Shifts = shifts,
-                ChartTitle = Loc.T("İŞGAL ORANI"),
-                ChartRange = Loc.F("VARDİYA 1–{0}", shifts),
-                OccupiedLabel = now > 0.05 ? Loc.F("İŞGAL · {0}", DeskFormat.Percent(now)) : Loc.T("İŞGAL"),
-                RetakenLabel = Loc.T("GERİ ALINAN"),
                 MomentsTitle = Loc.T("KIRILMA ANLARI"),
                 Action = Loc.T("YENİDEN BAŞLA"),
                 MenuAction = Loc.T("MENÜYE DÖN"),
@@ -111,34 +105,13 @@ namespace Corrigible.Desk.Bridge
                     break;
             }
 
-            d.Indicators.Add(new FinalIndicator { Label = Loc.T("SÜRE"), Value = shifts.ToString(), Sub = Loc.T("vardiya") });
-            d.Indicators.Add(new FinalIndicator { Label = Loc.T("BASKIN"), Value = raids.ToString(), Sub = Loc.F("{0} başarılı · {1} başarısız", wins, raids - wins) });
-            d.Indicators.Add(new FinalIndicator
-            {
-                Label = Loc.T("ÖZGÜR BÖLGE"), Value = Loc.F("{0}/{1}", free, regions.Count), Sub = Loc.F("{0}/{1} sektör geri alındı", captured, sectors),
-                Tone = free == regions.Count ? OperationTone.Retaken : OperationTone.Plain,
-            });
-            int population = sim.Board != null ? sim.Board.People.Count(p => p.Alive) : S.Liberation.Shelter.Population;
-            d.Indicators.Add(new FinalIndicator
-            {
-                Label = Loc.T("SIĞINAK NÜFUSU"), Value = population.ToString(),
-                Sub = won ? Loc.T("kişi") : Loc.T("kişi kaldı"),
-                Tone = outcome == FinalOutcome.Lost ? OperationTone.Alert : OperationTone.Plain,
-            });
-
-            // Şerit: harekât tam işgalle başlar; kayıt vardiya sonunda (gün = biten vardiya), bugünkü oranla biter
-            d.Points.Add(new Vector2(1, 100));
-            foreach (var h in S.Hist)
-                if (h.Day >= 1 && h.Day < shifts && h.Day > d.Points[d.Points.Count - 1].x) d.Points.Add(new Vector2(h.Day, (float)h.Real));
-            d.Points.Add(new Vector2(shifts, (float)now));
-
             var moments = Moments(sim, won);
             for (int i = 0; i < moments.Count; i++)
             {
                 var m = moments[i];
                 d.Moments.Add(new FinalMoment
                 {
-                    Number = i + 1, Shift = Mathf.Clamp(m.Day + 1, 1, shifts), Code = Code(m.Day), Text = m.Text,
+                    Shift = Mathf.Clamp(m.Day + 1, 1, shifts), Text = m.Text,
                     Alert = m.Final && outcome == FinalOutcome.Lost,
                 });
             }
@@ -147,7 +120,6 @@ namespace Corrigible.Desk.Bridge
             {
                 d.ToneLine = ToneLine(sim, r);
                 d.ToneKey = r.Ending == "silme" ? r.Tone : null;
-                Criteria(sim, r, d);
                 d.Record = Record(sim, r);
                 d.MainTab = Loc.T("HAREKÂT");
                 d.RecordTab = Loc.T("SİCİL");
@@ -275,49 +247,6 @@ namespace Corrigible.Desk.Bridge
                         sim.Shelter.UnderstaffedStreak, sim.B.abandonUnderstaffedShifts);
                 default:
                     return null;
-            }
-        }
-
-        /// <summary>Ölçüt kutusu: zaferde ton ölçütleri (Mars finalinde İFŞA şalterin çekildiği andaki), düşüş ve terkte neden (değer, sınır, hüküm).</summary>
-        static void Criteria(Simulation sim, EndReport r, FinalReportData d)
-        {
-            FinalCriterionRow Row(string label, string value, string limit, bool? met)
-                => new FinalCriterionRow { Label = label, Value = value, Limit = limit, Met = met, Verdict = met == null ? null : met.Value ? Loc.T("TUTTU") : Loc.T("TUTMADI") };
-
-            switch (r.Ending)
-            {
-                case "silme":
-                    d.CriteriaTitle = Loc.T("TON ÖLÇÜTLERİ");
-                    foreach (var c in r.Criteria)
-                    {
-                        string v = DeskFormat.Int((int)c.Value), l = DeskFormat.Int((int)c.Limit);
-                        switch (c.Id)
-                        {
-                            case "golge": d.Criteria.Add(Row(Loc.T("Gölge: izi görmezden gelinen sızmacı içeride"), v, Loc.F("en çok {0}", l), c.Met)); break;
-                            case "olum": d.Criteria.Add(Row(Loc.T("Ölüm"), v, Loc.F("en çok {0}", l), c.Met)); break;
-                            case "aclik": d.Criteria.Add(Row(Loc.T("Açlıktan ayrılan"), v, Loc.F("en çok {0}", l), c.Met)); break;
-                            case "ifsa": d.Criteria.Add(Row(r.SwitchShift >= 0 ? Loc.T("İfşa (şalter çekilirken)") : Loc.T("İfşa"), v, Loc.F("en çok {0}", l), c.Met)); break;
-                            case "guven": d.Criteria.Add(Row(Loc.T("En düşük güven"), v, Loc.F("en az {0}", l), c.Met)); break;
-                        }
-                    }
-                    d.CriteriaRule = Loc.T("İlki tutmazsa gölgeli; hepsi tutarsa temiz; değilse bedelli.");
-                    break;
-                case "dusus":
-                {
-                    d.CriteriaTitle = Loc.T("NEDEN");
-                    var warn = sim.ShelterEvents?.Log.LastOrDefault(x => x.Kind == "konum");
-                    int asked = warn == null ? 0 : r.ExposureSteps.Count(x => x.Cause == "sorgula" && x.Shift >= warn.Shift);
-                    d.Criteria.Add(Row(Loc.T("İfşa"), Loc.F("{0}/{1}", r.Exposure, sim.B.exposureThreshold), null, null));
-                    d.Criteria.Add(Row(Loc.T("Konum çözüldü"), warn != null ? Code(warn.Shift) : "—", null, null));
-                    d.Criteria.Add(Row(Loc.T("Uyarı süresinde sorgu"), asked == 0 ? Loc.T("yok") : DeskFormat.Int(asked), null, null));
-                    break;
-                }
-                case "terk":
-                    d.CriteriaTitle = Loc.T("NEDEN");
-                    d.Criteria.Add(Row(Loc.T("Açlıktan ayrılan"), DeskFormat.Int(r.Deserted), null, null));
-                    d.Criteria.Add(Row(Loc.T("Kalan"), DeskFormat.Int(r.Survivors.Count), Loc.F("acil eşik < {0}", sim.B.candidateEmergencyBelow), null));
-                    d.Criteria.Add(Row(Loc.T("Sığınak eksik"), Loc.F("{0}/{1}", sim.Shelter.UnderstaffedStreak, sim.B.abandonUnderstaffedShifts), null, null));
-                    break;
             }
         }
 

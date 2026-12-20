@@ -111,6 +111,9 @@ namespace Corrigible.Tests
             Assert.IsNotNull(e.Intent, "sonraki planda yine niyetli");
         }
 
+        /// <summary>Tutsak türünün yürüyüşüyle yürür, kapıya girmez ve tesisten çıkarılamaz. Ek5-A3c (tek oda, Ek5-S7 c): saldırı odasında kapı
+        /// yalnız kaçışta (batı girişi); ayaktakiler çıkınca baskın biter, tutsak tahtada kalır (sürüm 15'te G'nin ileri geçidi; tutsak nerede
+        /// olursa olsun ekiple geçerdi).</summary>
         [Test]
         public void Captive_Moves_TypeMove_NeverEntersGate()
         {
@@ -118,16 +121,24 @@ namespace Corrigible.Tests
             var reps = new List<RoomReport>();
             var B = Open(p, reps, B0);
             Calm(B);
-            var gate = B.Room.Forward[0];
+            StartEscape(B);
+            var gate = B.Room.West[0];
+            // Kadronun ilk ikisi kapı karelerinde başlar: ikisi de kapıdan çekilir (biri tutsağın, öbürü çıkacak uzmanların yeri)
+            foreach (var w0 in B.Room.West)
+            {
+                var occ = Baskin.UnitAt(B, w0.X, w0.Y);
+                if (occ != null) Place(occ, FindLine(B, 0, t => !B.Room.West.Any(w => w.X == t.X && w.Y == t.Y)).Value.At);
+            }
             var at = FreeNeighbor(B, gate).Value;
             var c = Captive(AddMachine(B, "dron", at));
             Assert.IsTrue(Baskin.Reachable(B, c).All(t => System.Math.Abs(t.X - at.X) + System.Math.Abs(t.Y - at.Y) <= Baskin.UnitTypes["dron"].Move));
             Assert.IsTrue(Baskin.DoMove(B, c.Id, gate.X, gate.Y));
-            Assert.IsFalse(c.AtGate, "tutsak kapıya girmez");
+            Assert.IsFalse(c.Out, "tutsak çıkmaz");
             Assert.IsTrue(Baskin.OnBoard(c));
             Assert.IsFalse(Baskin.EnterGate(B, c.Id));
             ToGate(B);
-            Assert.IsTrue(Baskin.CanPass(B), "tutsak nerede olursa olsun ekiple geçer");
+            Assert.AreEqual("won", B.Phase, "tutsak uzman değil: ayaktakiler çıkınca baskın biter");
+            Assert.IsFalse(c.Out, "tutsak tahtada kalır");
         }
 
         // ---------- Komuta (K13) ----------
@@ -280,82 +291,80 @@ namespace Corrigible.Tests
             Assert.AreEqual(dead, Rs(3), "niyetsiz makine planlanmaz");
         }
 
-        // ---------- Geçiş ----------
+        // ---------- Rapor ----------
+        /// <summary>Ek5-A3c (tek oda, Ek5-S5): tutsak sonraki odaya taşınmaz (GEÇ yok). Baskın biterken tutsak oda raporunun birimlerindedir
+        /// (tür, sahip, kalan tur), makine listesinde değil; aynı odada süresi dolup bırakılan tutsak raporda makinedir. Eski adı
+        /// <c>Captive_PassesWithTeam_TurnsCarry_ReleasedLaterIsEnemy</c> (sürüm 15: tutsak ekiple A'ya geçer, kalan turu ve canı taşınır, orada
+        /// bırakılınca düşman olurdu).</summary>
         [Test]
-        public void Captive_PassesWithTeam_TurnsCarry_ReleasedLaterIsEnemy()
+        public void Captive_InReport_NotMachine_ReleasedIsMachine()
         {
-            var p = Params(Wings.First(w => w[0].Mission != "loot"), 41, 1, false);
-            var reps = new List<RoomReport>();
-            var B = Open(p, reps, B0);
-            ClearGate(B);
-            var at = FreeNeighbor(B, B.Room.Forward[0]).Value;
-            var c = Captive(AddMachine(B, "bakim", at, 2), owner: 1, turns: 1);
-            var r = PassRoom(p, reps, B);
-            var ru = r.Units.Single(u => u.Class == Baskin.ClassCaptive);
-            Assert.AreEqual(("bakim", 1, 1, "a"), (ru.Type, ru.Owner, ru.Turns, ru.State));
-            Assert.AreEqual(B.Units.Count(u => u.Side == 'e' && !u.Dead && !u.Out), r.Machines.Count, "tutsak makine listesinde yok");
-
-            var A = Open(p, reps, B0);
-            var ca = A.Units.Single(Baskin.IsCaptive);
-            Assert.AreEqual(("bakim", 1, 1, 2), (ca.Type, ca.Owner, ca.Turns, ca.Hp), "kalan tur ve can taşınır");
-            Assert.AreEqual('p', ca.Side);
-            Assert.IsTrue(Baskin.CanMove(A, ca), "yeni odada oynar");
-            Assert.Greater(A.Units.IndexOf(ca), A.Units.FindLastIndex(Baskin.IsSpecialist), "kadrodan sonra");
-            Calm(A);
-            Assert.IsTrue(Baskin.EndTurn(A));
-            Assert.IsTrue(Baskin.IsCaptive(ca), "bir tur daha");
-            Assert.IsTrue(Baskin.EndTurn(A));
-            Assert.AreEqual('e', ca.Side, "bu odada bırakılan tutsak düşman");
-            ToGate(A);
-            Assert.IsTrue(Baskin.Pass(A));
-            var ra = File(p, reps, A);
-            Assert.IsTrue(ra.Machines.Any(m => m.Type == "bakim"), "bırakılan makine raporda makine");
-            Assert.IsFalse(ra.Units.Any(u => u.Class == Baskin.ClassCaptive));
+            foreach (bool release in new[] { false, true })
+            {
+                var p = Params(Wings.First(w => w[0].Mission != "loot"), 41, 1, false);
+                var reps = new List<RoomReport>();
+                var B = Open(p, reps, B0);
+                Calm(B);
+                var c = Captive(AddMachine(B, "bakim", FindLine(B, 0).Value.At, 2), owner: 1, turns: 1);
+                for (int t = 0; release && t < 4 && c.Side != 'e'; t++) Assert.IsTrue(Baskin.EndTurn(B));
+                Assert.AreEqual(release ? 'e' : 'p', c.Side, release ? "süresi doldu: makine" : "tutsak");
+                StartEscape(B);
+                ToGate(B);
+                Assert.AreEqual("won", B.Phase);
+                var r = File(p, reps, B);
+                Assert.IsTrue(r.Last);
+                if (!release)
+                {
+                    var ru = r.Units.Single(u => u.Class == Baskin.ClassCaptive);
+                    Assert.AreEqual(("bakim", 1, 1, "a"), (ru.Type, ru.Owner, ru.Turns, ru.State));
+                    Assert.AreEqual(B.Units.Count(u => u.Side == 'e' && !u.Dead && !u.Out), r.Machines.Count, "tutsak makine listesinde yok");
+                    Assert.IsFalse(r.Machines.Any(m => m.Type == "bakim"));
+                }
+                else
+                {
+                    Assert.IsTrue(r.Machines.Any(m => m.Type == "bakim"), "bırakılan makine raporda makine");
+                    Assert.IsFalse(r.Units.Any(u => u.Class == Baskin.ClassCaptive));
+                }
+                Assert.IsNull(RaidChain.Next(p, reps), "sonraki oda yok");
+            }
         }
 
+        /// <summary>Tutsak makine gibi düşer (rapora girmez). Ek5-A3c (tek oda): ayaktakiler kaçışta kapıdan çıkar (sürüm 15'te G geçilirdi).</summary>
         [Test]
         public void Captive_Dies_LikeMachine_NotCarried()
         {
             var p = Params(Wings[0], 41, 1, false);
             var reps = new List<RoomReport>();
             var B = Open(p, reps, B0);
-            ClearGate(B);
-            var c = Captive(AddMachine(B, "dron", FreeNeighbor(B, B.Room.Forward[0]).Value, 1));
+            Calm(B);
+            var c = Captive(AddMachine(B, "dron", FindLine(B, 0).Value.At, 1));
             Baskin.TestHurt(B, c, 1);
             Assert.IsTrue(c.Dead);
             Assert.IsTrue(B.FxList.Any(f => f.K == "die" && f.Unit == c.Id));
-            var r = PassRoom(p, reps, B);
+            StartEscape(B);
+            ToGate(B);
+            var r = File(p, reps, B);
             Assert.IsEmpty(r.Units, "düşen tutsak rapora girmez");
         }
 
-        /// <summary>Tesisin girişinde (son çıkış) tutsak tahtada kalır; son uzman çıkınca baskın biter.</summary>
+        /// <summary>Tesisin girişinde (son çıkış) tutsak tahtada kalır; son uzman çıkınca baskın biter. Ek5-A3a (sürüm 16, Ek5-S7 (c)):
+        /// tesisin girişi saldırı odasının kaçışıdır; tutsak o odada yakalanır (sürüm 15'te H'den A ve G'ye ekiple taşınırdı).</summary>
         [Test]
         public void Captive_StaysAtFinalExit_LastSpecialistEnds()
         {
             var p = Params(Wings.First(w => w[0].Mission != "loot"), 41, 1, false);
             var reps = new List<RoomReport>();
-            for (int room = 1; room <= 2; room++)
-            {
-                var g = Open(p, reps, B0);
-                ClearGate(g);
-                PassRoom(p, reps, g);
-            }
             var H = Open(p, reps, B0);
             Calm(H);
+            Assert.IsFalse(Baskin.IsFinalExit(H), "kaçıştan önce tesisin girişi değil");
             StartEscape(H);
-            Captive(AddMachine(H, "dron", FreeNeighbor(H, H.Room.West[0]).Value), turns: 3);
-            PassRoom(p, reps, H);
-            var A = Open(p, reps, B0);
-            Calm(A);
-            Assert.IsTrue(A.Units.Any(Baskin.IsCaptive));
-            PassRoom(p, reps, A);
-            var G = Open(p, reps, B0);
-            Assert.IsTrue(Baskin.IsFinalExit(G));
-            Calm(G);
-            var c = G.Units.Single(Baskin.IsCaptive);
-            ToGate(G);
-            Assert.AreEqual("won", G.Phase, "tutsak uzman değil");
+            Assert.IsTrue(Baskin.IsFinalExit(H));
+            var c = Captive(AddMachine(H, "dron", FreeNeighbor(H, H.Room.West[0]).Value), turns: 3);
+            ToGate(H);
+            Assert.AreEqual("won", H.Phase, "tutsak uzman değil");
             Assert.IsFalse(c.Out, "tutsak tesisten çıkarılamaz");
+            var r = File(p, reps, H);
+            Assert.IsTrue(r.Last && r.Success);
         }
 
         // ---------- Dönüş: kelepçenin tükenmesi ----------
@@ -373,9 +382,7 @@ namespace Corrigible.Tests
                 Assert.AreEqual(FacilityGear.Clamp, sim.S.Raid.Params.Squad[0].Gear);
                 Assert.AreEqual(1, sim.S.Raid.Params.Squad[0].GearCharges);
                 int n = RaidChain.SquadCount(sim.S.Raid.Params);
-                Assert.IsTrue(sim.AdvanceRaidRoom(Rep(1, squad: n)).Ok);
-                Assert.IsTrue(sim.AdvanceRaidRoom(Rep(2, squad: n)).Ok);
-                var last = Rep(3, squad: n, end: win ? "pass" : "lost");
+                var last = Rep(3, squad: n, end: win ? "won" : "lost");
                 last.Last = true;
                 last.Success = win;
                 if (win && sim.S.Raid.Params.MissionKind == "loot") last.Cargo = 1;

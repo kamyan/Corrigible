@@ -62,7 +62,8 @@ namespace Corrigible.Desk.Tests
                 Assert.IsTrue(source.Current.Success);
                 Assert.AreEqual(Loc.T("SEKTÖR GERİ ALINDI"), source.Current.ResultTitle);
                 Assert.IsTrue(source.Current.Targets.Single().Broken);
-                Assert.IsTrue(source.Current.ResultRows.Any(r => r.Label == Loc.T("Tahliye edilen") && r.Value == "3/3" && r.Good));
+                CollectionAssert.AreEqual(new[] { (Loc.T("HEDEF"), "İkmal kasası alındı"), (Loc.T("SİVİL"), "0 kırıldı"), (Loc.T("TAHLİYE"), "3/3") }, source.Current.ResultRows.Select(r => (r.Label, r.Value)));
+                Assert.AreEqual("BASKIN", source.Current.ResultHead, "örnek tahtanın vardiyası yok (Ek5-V232)");
             }
             finally { Object.DestroyImmediate(root); }
         }
@@ -92,17 +93,29 @@ namespace Corrigible.Desk.Tests
             try
             {
                 Assert.Less(crate.VisualHeight, node.VisualHeight - 0.15f, "sandık dolaptan alçak");
-                var b = open.GetComponentsInChildren<Renderer>().Select(r => r.bounds).Aggregate((x, y) => { x.Encapsulate(y); return x; });
-                Assert.LessOrEqual(b.max.y, 0.3f, "boşalan sandık alçak (kare yürünür)");
-                Assert.LessOrEqual(Mathf.Max(b.max.x, -b.min.x, b.max.z, -b.min.z), 0.45f, "boşalan sandık karenin içinde");
+                // Ek5-C2 (Ek5-V17): boşalan kasa tasarımın ikmal_kasasi_bos GLB'si (içi boş, kapağı dik; sstates.js:17 r π/2). Gövdesi kapalı kasadan
+                // ve dolaptan alçak, karede; kapağın boyu tasarımın (modeller.json: 1,112; Ek 4'ün kapağı 0,753'tü), batıya en çok 0,7 uzanır
+                var model = open.transform.Find("Visual/GLB_kok/ikmal_kasasi_bos");
+                Assert.IsNotNull(model, "boş kasanın modeli");
+                var lid = model.Find("Node-21");
+                Assert.IsNotNull(lid, "kapağın düğümü");
+                Bounds Box(System.Func<Renderer, bool> pick) => open.GetComponentsInChildren<Renderer>().Where(pick).Select(r => r.bounds).Aggregate((x, y) => { x.Encapsulate(y); return x; });
+                var b = Box(_ => true);
+                float body = Box(r => !r.transform.IsChildOf(lid)).max.y;
+                Assert.Less(body, node.VisualHeight, "boşalan sandığın gövdesi dolaptan alçak");
+                Assert.Less(body, crate.VisualHeight, "boşalan sandığın gövdesi kapalı sandıktan alçak");
+                Assert.AreEqual(1.112f, b.max.y, 0.005f, "dik kapağın boyu tasarımın");
+                Assert.LessOrEqual(Mathf.Max(b.max.x, b.max.z, -b.min.z), 0.4501f, "boşalan sandığın gövdesi karenin içinde");
+                Assert.LessOrEqual(-b.min.x, 0.7f, "açık kapak");
             }
             finally { Object.DestroyImmediate(crate.gameObject); Object.DestroyImmediate(node.gameObject); Object.DestroyImmediate(open); }
             Assert.IsTrue(DeskSprites.Instance.TryGet("thumb_crate", out var e) && e.sprite != null, "küçük resim kayıtta");
         }
 
-        /// <summary>Kartlar ve 1–3 sırası gerçek kadrodan; Madenci'nin ve Sis uzmanının yetenek satırı kalan hakla.</summary>
+        /// <summary>Kadro, 1–3 sırası ve kişi kartının adı gerçek kadrodan (kişisiz uzmanda ad rol, rol satırı boş); Madenci'nin ve Sis uzmanının yetenek
+        /// satırı kalan hakla.</summary>
         [Test]
-        public void PickedSquad_DrivesTeamCardsAndAbilityRows()
+        public void PickedSquad_DrivesPersonCardAndAbilityRows()
         {
             var root = new GameObject("Seçilen kadro sunumu");
             root.SetActive(false);
@@ -120,8 +133,11 @@ namespace Corrigible.Desk.Tests
                 source.Select('M');
                 Assert.AreEqual(Loc.T("Dinamit"), source.Current.UnitRows[1].Text);
                 Assert.AreEqual(Loc.F("bitişik · {0} dinamit", 2), source.Current.UnitRows[1].Detail);
+                Assert.AreEqual(Loc.F("{0} · {1} hak", Loc.T("1 kare"), 2), source.Current.UnitRows[1].Value);
+                Assert.AreEqual(Loc.T("Madenci"), source.Current.UnitCard.Person); Assert.IsNull(source.Current.UnitCard.Role);
                 source.Select('S');
                 Assert.AreEqual(Loc.F("düz hat, 1–4 · {0} bomba", 3), source.Current.UnitRows[1].Detail);
+                Assert.AreEqual(Loc.F("{0} · {1} hak", "1–4", 3), source.Current.UnitRows[1].Value);
             }
             finally { Object.DestroyImmediate(root); }
         }

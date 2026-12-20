@@ -29,10 +29,12 @@ namespace Corrigible.Desk
         /// </summary>
         public bool WatchOpen;
         /// <summary>
-        /// Ek 4 · E3 11.6: GÖZETİM nöbetinin açacağı pafta (kanattaki sırası, 1–3) ve kanadın pafta sayısı; açılacak plan yoksa 0 (PAFTA çipinin
-        /// yazısı gizli). Köprü kart şeridiyle aynı kaynaktan (<c>FacilityWatchText.Target</c>) yazar.
+        /// GÖZETİM'in kutuları (Ek5-F5, Ek5-V261): bulunulan bölgenin kanatları, soldan sağa (bölgenin sektör sırası); true = kanadın planı biliniyor
+        /// ya da kanat alınmış. Dosyanın damgası "GÖZETİM n/m" aynı sayıyı yazar (<see cref="WatchKnown"/> / <see cref="WatchTotal"/>).
         /// </summary>
-        public int WatchSheet, WatchSheetCount;
+        public readonly List<bool> WatchWings = new List<bool>();
+        public int WatchKnown { get { int n = 0; foreach (bool known in WatchWings) if (known) n++; return n; } }
+        public int WatchTotal => WatchWings.Count;
 
         public readonly List<PersonCardData> People = new List<PersonCardData>();
         /// <summary>Cepteki kişi: görev (tek, emp, ana, craft, cook, gelisim_har, gelisim_can; GÖZETİM açıkken watch) → kişi kimliği.</summary>
@@ -54,9 +56,8 @@ namespace Corrigible.Desk
         public FolderData Folder;
         /// <summary>Dosya kapağının 2. satırı (seçili kişinin adı büyük harfle ya da "— kart seç —").</summary>
         public string FolderCoverLine;
+        /// <summary>Ölenler ("Kayıp · V.nnn"). Ek5-S1: panoda KAYIPLAR nesnesi yok; kayıp yalnız operasyon raporunda (OP) görünür.</summary>
         public readonly List<LostEntry> Lost = new List<LostEntry>();
-        /// <summary>KAYIPLAR zarfının yazısı ("KAYIPLAR · 2"); kayıp yoksa boş.</summary>
-        public string LostCover;
         public string SelectedId;
         /// <summary>Kartların sabit sözcükleri (bu dilde).</summary>
         public BoardWords Words = new BoardWords();
@@ -68,7 +69,7 @@ namespace Corrigible.Desk
         public readonly List<RecipeData> Recipes = new List<RecipeData>();
         /// <summary>ÜRETİM · İŞ EMRİ formunun durumu ve TARİF kutusundaki kart.</summary>
         public OrderData Order = new OrderData();
-        /// <summary>Son kapanışta depoya gelen yeni ürün (kayış ve YENİ etiketi); yoksa null.</summary>
+        /// <summary>Son kapanışta depoya gelen yeni ürün (kayış ve üzerine gelme etiketinde YENİ); yoksa null.</summary>
         public NewItemData NewItem;
         /// <summary>Defter sayfalarının sabit sözcükleri (bu dilde).</summary>
         public BookWords Book = new BookWords();
@@ -81,8 +82,6 @@ namespace Corrigible.Desk
 
         /// <summary>KARAKTER GELİŞTİRME yuvaları: [0] HAREKET (gelisim_har), [1] CAN (gelisim_can). Kurucu doldurur; yoksa null.</summary>
         public readonly DevelopmentData[] Development = new DevelopmentData[2];
-        /// <summary>Gelişim bandının sağındaki ipucu ("kişiyi sürükle · 3 kapanış sonra kalıcı +1"); çevrilmiş gelir.</summary>
-        public string DevelopHint;
 
         public PersonCardData Person(string id)
         {
@@ -103,9 +102,8 @@ namespace Corrigible.Desk
         public string Injured = "YARALI", Bedridden = "YATIYOR", Restricted = "KISITLI", Lost = "KAYIP";
         /// <summary>Tecrit köşesinin sözcüğü (KOS aşama 4; kısıt köşesini kullanır).</summary>
         public string Isolated = "TECRİT";
-        public string Free = "serbest";
         public string Kit = "KİT", Armor = "ZIRH", Aid = "YARDIMCI";
-        /// <summary>YENİ etiketi (Rev6 3.23).</summary>
+        /// <summary>Kişi fişinin YENİ etiketi (Rev6 3.23).</summary>
         public string New = "YENİ";
     }
 
@@ -131,16 +129,14 @@ namespace Corrigible.Desk
         public bool IsNew;
         public bool Selected;
         public string HoverTitle, HoverLine;
+        /// <summary>Meslek ve kademesi olan ustalıklar ("Elektrikçi · EMP 2"): üstüne gelme etiketinin ikinci satırı (Ek5-S2, S52: fişte yazmaz).</summary>
+        public string HoverSkills;
     }
 
     public sealed class ItemCardData
     {
-        public string Id, Kind, Name, SlotLabel, UseLine;
+        public string Id, Kind, Name, UseLine;
         public ItemSlotKind Slot;
-        /// <summary>Tesis aşama 9: dinlenen köpeğin kalan vardiyası (<c>BoardEquipment.Rest</c>); 0 = dinlenmiyor.</summary>
-        public int Rest;
-        /// <summary>Tesis aşama 9 (K19): depodaki ekipman yığınının üst kartında yığının kart sayısı (yüzde "×n", yalnız n &gt; 1); öbürlerinde 0.</summary>
-        public int Count;
         /// <summary>Sahibi (kişi kimliği); depodaysa null.</summary>
         public string OwnerId;
         public string HoverTitle, HoverLine;
@@ -150,8 +146,6 @@ namespace Corrigible.Desk
     {
         public string Kind, Name;
         public int Stock, Free, Held;
-        /// <summary>"stok n" ve "ayrı n" (ayrılan yoksa ikincisi soluk).</summary>
-        public string StockLine, HeldLine;
         public string HoverTitle, HoverLine;
     }
 
@@ -189,6 +183,24 @@ namespace Corrigible.Desk
         /// Çevrilmiş gelir.
         /// </summary>
         public string TagText;
+        /// <summary>
+        /// Panodaki kâğıdın satırları (Ek5-F7; <see cref="PersonFilePaperView"/>): etiket ve tek satırlık değer. Değeri null olan satır ustalıktır
+        /// (<see cref="Skills"/>). Okuma pozunun tam dosyası <see cref="DossierRight"/>'ta.
+        /// </summary>
+        public readonly List<FolderLine> PaperRows = new List<FolderLine>();
+        /// <summary>Kişinin sıfırdan büyük ustalıkları, yükseği önce.</summary>
+        public readonly List<FolderSkill> Skills = new List<FolderSkill>();
+        /// <summary>Panodaki kâğıdın damgası: <see cref="TagText"/>, yoksa gözetimdeki kişide "GÖZETİM n/m"; ikisi de yoksa null.</summary>
+        public string Stamp;
+    }
+
+    public readonly struct FolderSkill
+    {
+        public readonly string Name;
+        /// <summary>1–3 (eğitimli, deneyimli, usta).</summary>
+        public readonly int Tier;
+
+        public FolderSkill(string name, int tier) { Name = name; Tier = tier; }
     }
 
     public readonly struct FolderLine
@@ -290,17 +302,16 @@ namespace Corrigible.Desk
     public sealed class OrderData
     {
         public OrderState State;
-        /// <summary>"No 031" (vardiya numarası).</summary>
-        public string Number;
         /// <summary>[B] Core iş emri kimliği (is-N); emir yoksa null.</summary>
         public string OrderId;
         public string RecipeId;
-        /// <summary>Durum satırı (mavi kalem): "eksik: 1 kumaş", "zırh plakası · girdiler ayrıldı · üretici: Suna" …</summary>
+        /// <summary>Durum satırı (formun üstüne gelince; Ek5-F6): "eksik: 1 kumaş", "zırh plakası · girdiler ayrıldı · üretici: Suna" …</summary>
         public string Status;
-        /// <summary>Damga sözcüğü ("DURDU"); damga yoksa boş.</summary>
+        /// <summary>Damganın sözcüğü (Ek5-F6): EKSİK (depoda serbesti olmayan girdi), HAZIR (girdiler ayrıldı), "n/m" (üretimde, biten / toplam vardiya),
+        /// DURDU; damga yoksa boş.</summary>
         public string Stamp;
         /// <summary>
-        /// Formun el yazısı ipucu (Rev6 A3 · K4: "tarifi defterden, hammaddeyi depodan sürükle"); yalnız düzenlenebilir boş form ve
+        /// Formun ipucu, üstüne gelince durumun altında (Rev6 A3 · K4: "tarifi defterden, hammaddeyi depodan sürükle"); yalnız düzenlenebilir boş form ve
         /// girdisi eksik taslakta dolu (<see cref="OrderState.Empty"/>, <see cref="OrderState.Recipe"/>, <see cref="OrderState.Missing"/>),
         /// öteki durumlarda boş. Çevrilmiş gelir.
         /// </summary>
@@ -309,22 +320,18 @@ namespace Corrigible.Desk
         public string StopReason;
         public bool Started;
         public int Turns, Done;
-        /// <summary>TARİF kutusundaki kart; null = kutu boş.</summary>
+        /// <summary>Formdaki tarif kartı; null = tarif yok.</summary>
         public RecipeCardData Card;
         /// <summary>[B] Formdaki kart tutulabilir mi (<see cref="BoardSnapshot.Editable"/> ve kart var).</summary>
         public bool CardDraggable;
 
-        // ------------------------------------------------------------------ Rev6 A3 · K4: girdi yuvaları ve çıktı kutusu
+        // ------------------------------------------------------------------ Rev6 A3 · K4: girdi yuvaları
 
         /// <summary>Girdi yuvaları (en çok <see cref="BoardLayout.OrderSlotCount"/>), tarifin girdileri sırasıyla her birimi bir yuva.
         /// Emir yoksa boş.</summary>
         public readonly List<OrderSlotData> Slots = new List<OrderSlotData>();
-        /// <summary>Çıktı kutusunun adı ve satırı ("1/3 hazır · DEVRE bekliyor"); emir yoksa boş.</summary>
-        public string OutputName, OutputLine;
-        /// <summary>EKSİK damgası (serbesti 0 olan girdi varken); yoksa boş.</summary>
-        public string MissingStamp;
-        /// <summary>TARİF kutusunun yanındaki el notu ("← defterden"); düzenlenebilir ve tarif kartı beklenen formda dolu.</summary>
-        public string BookNote;
+        /// <summary>Emrin ilerlemesi ("1/3 hazır · DEVRE bekliyor", "üretimde · 1/2", durma nedeni): tarif kartının üstüne gelince; emir yoksa boş.</summary>
+        public string OutputLine;
     }
 
     /// <summary>

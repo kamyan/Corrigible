@@ -6,14 +6,14 @@ namespace Corrigible.Core
     /// <summary>
     /// Mars finali (Docs/MARS-FINALI-TASARIMI.md §4): yörünge istasyonunun şartı <b>Ağırlıksızlık ve fırtına</b> ("yorunge"). Tek olay
     /// kimliği iki kuralı birlikte taşır. <b>Ağırlıksızlık:</b> itilen birim çarpana dek süzülür (kural yeri <see cref="Push"/>; çekmeler
-    /// süzülmez; itme döngüleri ilk itmede durur). <b>Güneş fırtınası:</b> 3., 6. ve 9. turun sonunda (son tur hariç) siperde
-    /// (<see cref="Cell.Shelter"/>) durmayan her birim 1 olay hasarı alır (<see cref="EndStorm"/>). Kurulum ara ve hedef odaya iki siper
+    /// süzülmez; itme döngüleri ilk itmede durur). <b>Güneş fırtınası:</b> her üçüncü turun sonunda (son tur hariç) siperde
+    /// (<see cref="Cell.Shelter"/>) durmayan her birim 1 olay hasarı alır (<see cref="EndStorm"/>). Kurulum saldırı odasına iki siper
     /// çifti koyar (<see cref="SetupShelters"/>); RNG çekmez, duvar değiştirmez, kademeden bağımsızdır. Kimlik yalnız Mars'ın planından ve
-    /// emrinden gelir; giriş odasında, örnek tahtada ve savunmada (olay durumu yok) etkisizdir.
+    /// emrinden gelir; örnek tahtada ve savunmada (olay durumu yok) etkisizdir.
     /// </summary>
     public static partial class Baskin
     {
-        /// <summary>Ağırlıksızlık açık mı (Mars'ın ara ve hedef odası).</summary>
+        /// <summary>Ağırlıksızlık açık mı (Mars'ın saldırı odası).</summary>
         public static bool Weightless(BState B) => B != null && B.Ev != null && B.Ev.Id == "yorunge";
 
         /// <summary>Güneş fırtınası bu turun sonunda vurur mu: üçün katı turlar, son tur hariç.</summary>

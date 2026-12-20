@@ -55,7 +55,8 @@ namespace Corrigible.Tests
 
         /// <summary>
         /// Süren tesis baskınını kesin kazanır (<see cref="FacilityKit.WinRaid"/> kalıbı) ve sonucun mesajını döndürür.
-        /// <paramref name="act"/> her odanın açılışında, makineler kalkmadan önce çağrılır (ölçüm).
+        /// <paramref name="act"/> her odanın açılışında, makineler kalkmadan önce çağrılır (ölçüm). Ek5-A2: emrin tek odası; oda betikli
+        /// oynanır (<see cref="FacilityKit.PlayRoom"/>).
         /// </summary>
         static ActResult Win(Simulation sim, Action<Baskin.BState> act = null)
         {
@@ -64,9 +65,7 @@ namespace Corrigible.Tests
                 var B = sim.OpenRaidRoom();
                 act?.Invoke(B);
                 FacilityKit.Calm(B);
-                if (B.Room.Type == RoomType.Target && !B.Escape) FacilityKit.StartEscape(B);
-                FacilityKit.ToGate(B);
-                if (B.Phase == "player") Assert.IsTrue(Baskin.Pass(B), "GEÇ: " + B.Room.Id);
+                FacilityKit.PlayRoom(B, 0);
                 var ok = sim.AdvanceRaidRoom(sim.RaidRoomReport(B));
                 Assert.IsTrue(ok.Ok, ok.Msg);
             }
@@ -258,7 +257,7 @@ namespace Corrigible.Tests
         /// <summary>
         /// Çekim finali açar ve oyunu bitirmez: çekildiği gün ve İFŞA yazılır, Mars'ın üç kanadı (yağma, yağma, sunucu), harekât bölgesi
         /// Mars, hazır ekipler Mars'ta; RNG çekilmez, "last_switch" kaydı. İkinci çekim reddedilir. İlk kanat sırayla verilir: kademe en
-        /// yüksek, imza İtki dronu, şart yörünge (bölge şartları açıksa), odalar mars_1.1–3, çekirdek değil.
+        /// yüksek, imza İtki dronu, şart yörünge (bölge şartları açıksa), oda mars_1.3 (Ek5-A2: kanadın tek odası), çekirdek değil.
         /// </summary>
         [Test]
         public void PullLastSwitch_OpensMars_FirstWingOrdered([Values(true, false)] bool regionEvents)
@@ -323,14 +322,14 @@ namespace Corrigible.Tests
             Assert.AreEqual("itki", p.Signature);
             Assert.AreEqual(regionEvents ? "yorunge" : null, p.Event);
             CollectionAssert.Contains(p.Traits, GameData.Mars.Trait);
-            CollectionAssert.AreEqual(new[] { "mars_1.1", "mars_1.2", "mars_1.3" }, p.Rooms);
+            CollectionAssert.AreEqual(new[] { "mars_1.3" }, p.Rooms);
             Assert.IsFalse(p.IsCore);
             Assert.AreEqual(1, sim.LiberationSector("mars_1").Attempts);
 
-            // Giriş odasında şart yok (ağırlık var)
+            // Ek5-A2: giriş odası yok; kanadın tek odasında şart (ağırlıksızlık) bölge şartları açıksa
             var G = sim.OpenRaidRoom();
-            Assert.AreEqual("mars_1.1", G.Room.Id);
-            Assert.IsFalse(Baskin.Weightless(G));
+            Assert.AreEqual("mars_1.3", G.Room.Id);
+            Assert.AreEqual(regionEvents, Baskin.Weightless(G));
         }
 
         // ---------------------------------------------------------------- kanatlar
@@ -408,7 +407,7 @@ namespace Corrigible.Tests
                     sim.Facility.Tally[0] = sim.B.facilityCounterThreshold;
                 }
                 var res = Win(sim, B => { if (!B.Escape) weightless.Add(Baskin.Weightless(B)); });
-                CollectionAssert.AreEqual(new[] { false, true, true }, weightless, id + ": girişte ağırlık var, ara ve hedefte yok");
+                CollectionAssert.AreEqual(new[] { true }, weightless, id + ": Ek5-A2: kanadın tek odasında ağırlık yok");
                 Assert.IsTrue(sim.LiberationSector(id).Captured);
                 Assert.AreEqual(w, sim.MarsWingsTaken);
                 var reward = sim.S.RaidLog.Last().LiberationReward;
@@ -497,8 +496,9 @@ namespace Corrigible.Tests
         // ---------------------------------------------------------------- plan
 
         /// <summary>
-        /// Mars'ın planı: üç kanat, yörünge odalarının adları, giriş odasında şart yok, ara ve hedef odada "yorunge" ve iki ya da dört siper
-        /// karesi (bir ya da iki çift). Plan on iki bölgeyle kalır: 108 oda, Mars'ın odaları girmez, özet Mars'a bakılınca değişmez.
+        /// Mars'ın planı: üç kanat, kanat başına tek oda (Ek 5, sürüm 16: saldırı odası, dizin 3, hedef tipi), yörünge odalarının adları
+        /// (bugünkü hedef odalarınınki), "yorunge" ve iki ya da dört siper karesi (bir ya da iki çift). Plan on iki bölgeyle kalır: 36 oda,
+        /// Mars'ın odaları girmez, özet Mars'a bakılınca değişmez.
         /// </summary>
         [Test]
         public void MarsPlan_OrbitWings_WithShelters_OutsideTheDigest()
@@ -506,57 +506,42 @@ namespace Corrigible.Tests
             FacilityMaps.ClearCache();
             var plan = FacilityMaps.For(79);
             uint digest = FacilityMaps.Digest(plan);
-            Assert.AreEqual(108, plan.Rooms.Count);
+            Assert.AreEqual(36, plan.Rooms.Count);
 
-            string[][] names =
-            {
-                new[] { Loc.T("Kenetlenme kilidi"), Loc.T("Halka koridoru"), Loc.T("Kumanya bölmesi") },
-                new[] { Loc.T("Bağlantı tüneli"), Loc.T("Soğutucu galerisi"), Loc.T("Reaktör denetimi") },
-                new[] { Loc.T("Hava kilidi"), Loc.T("Kablo tüneli"), Loc.T("Çekirdek odası") },
-            };
-            Assert.AreEqual(9, plan.Region(GameData.MarsId).Count);
+            string[] names = { Loc.T("Kumanya bölmesi"), Loc.T("Reaktör denetimi"), Loc.T("Çekirdek odası") };
+            Assert.AreEqual(3, plan.Region(GameData.MarsId).Count);
             for (int w = 1; w <= 3; w++)
             {
                 string id = "mars_" + w;
                 var wing = plan.Wing(id);
                 Assert.IsNotNull(wing, id);
-                Assert.AreEqual(3, wing.Count);
-                for (int i = 0; i < 3; i++)
-                {
-                    var room = wing[i];
-                    string at = room.Id;
-                    Assert.AreEqual(FacilityMaps.RoomId(id, i + 1), room.Id);
-                    Assert.AreEqual(GameData.MarsId, room.Region, at);
-                    Assert.AreEqual(id, room.SectorId, at);
-                    Assert.AreEqual((RoomType)(i + 1), room.Type, at);
-                    Assert.AreEqual(w <= 2 ? "loot" : "server", room.Mission, at);
-                    Assert.AreEqual(names[w - 1][i], room.Name, at);
-                    Assert.AreSame(room, plan.Room(room.Id), at);
-                    int shelters = room.Parts.Count(p => p.Kind == "siper");
-                    if (i == 0)
-                    {
-                        Assert.IsNull(room.Event, at + ": girişte şart yok");
-                        Assert.AreEqual(0, shelters, at);
-                    }
-                    else
-                    {
-                        Assert.AreEqual("yorunge", room.Event, at);
-                        Assert.IsTrue(shelters == 2 || shelters == 4, at + ": siper " + shelters);
-                        Assert.IsTrue(room.Parts.Where(p => p.Kind == "siper").All(p => p.MinTier <= 1), at + ": siper kademeden bağımsız");
-                        Assert.AreEqual(shelters, room.PartsAt(1).Count(p => p.Kind == "siper"), at);
-                    }
-                }
+                Assert.AreEqual(1, wing.Count);
+                var room = wing[0];
+                string at = room.Id;
+                Assert.AreEqual(FacilityMaps.RoomId(id, FacilityMaps.AttackIndex), room.Id);
+                Assert.AreEqual(GameData.MarsId, room.Region, at);
+                Assert.AreEqual(id, room.SectorId, at);
+                Assert.AreEqual(RoomType.Target, room.Type, at);
+                Assert.AreEqual(w <= 2 ? "loot" : "server", room.Mission, at);
+                Assert.AreEqual(names[w - 1], room.Name, at);
+                Assert.AreSame(room, plan.Room(room.Id), at);
+                int shelters = room.Parts.Count(p => p.Kind == "siper");
+                Assert.AreEqual("yorunge", room.Event, at);
+                Assert.IsTrue(shelters == 2 || shelters == 4, at + ": siper " + shelters);
+                Assert.IsTrue(room.Parts.Where(p => p.Kind == "siper").All(p => p.MinTier <= 1), at + ": siper kademeden bağımsız");
+                Assert.AreEqual(shelters, room.PartsAt(1).Count(p => p.Kind == "siper"), at);
             }
 
             Assert.IsFalse(plan.Rooms.Any(r => r.Region == GameData.MarsId), "Mars'ın odaları Rooms'a girmez");
-            Assert.AreEqual(108, plan.Rooms.Count);
+            Assert.AreEqual(36, plan.Rooms.Count);
             Assert.AreEqual(digest, FacilityMaps.Digest(plan), "Mars'a bakmak özeti değiştirmez");
             FacilityMaps.ClearCache();
             Assert.AreEqual(digest, FacilityMaps.Digest(FacilityMaps.For(79)), "taze plan aynı özet");
             // Mars'ın üretimi deterministik: taze planda aynı adlar ve siperler
             var fresh = FacilityMaps.For(79).Wing("mars_2");
             var old = plan.Wing("mars_2");
-            for (int i = 0; i < 3; i++)
+            Assert.AreEqual(old.Count, fresh.Count);
+            for (int i = 0; i < old.Count; i++)
                 CollectionAssert.AreEqual(old[i].Parts.Where(p => p.Kind == "siper").Select(p => p.At.X * 10 + p.At.Y).ToArray(),
                     fresh[i].Parts.Where(p => p.Kind == "siper").Select(p => p.At.X * 10 + p.At.Y).ToArray(), old[i].Id);
         }
@@ -565,12 +550,12 @@ namespace Corrigible.Tests
 
         /// <summary>
         /// Yalnız komutla on iki bölge, son şalter, kazanılan ve kaybedilen Mars baskını ve süren bir Mars baskını: kayıt (JSON gidiş-dönüş)
-        /// aynı oyuna döner, final ve süren baskın aynıdır; iki taraf aynı biçimde sürdürülünce aynı kalır. Sürüm 24.
+        /// aynı oyuna döner, final ve süren baskın aynıdır; iki taraf aynı biçimde sürdürülünce aynı kalır. Sürüm 26 (Ek5-Y2; önce 25).
         /// </summary>
         [Test]
         public void Replay_ThroughSwitchAndMarsRaids_RestoresTheSameFinal()
         {
-            Assert.AreEqual(24, GameRecord.CurrentVersion, "24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali (last_switch finali açar, 12/12 bitirmez, vardiyalık İFŞA)");
+            Assert.AreEqual(26, GameRecord.CurrentVersion, "26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5; Mars kanadı da tek oda), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali (last_switch finali açar, 12/12 bitirmez, vardiyalık İFŞA)");
             var b = FacilityKit.Bal();
             b.liberationAlarmPerShift = 0;
             b.liberationAlarmPerFailure = 0;
@@ -596,7 +581,7 @@ namespace Corrigible.Tests
 
             sim.Record.day = sim.S.Day;
             var rec = RoundTrip(sim.Record);
-            Assert.AreEqual(24, rec.version);
+            Assert.AreEqual(26, rec.version);
             var restored = Replay.Restore(rec);
             Assert.AreEqual(0, restored.ReplayFailures);
             Assert.IsTrue(restored.MarsOpen);

@@ -9,25 +9,21 @@ namespace Corrigible.Desk.Bridge
     /// <summary>
     /// Tesis baskınının ekipmanı ve uzman olmayan ekip birimlerinin oyuncu metinleri (aşama 9; Docs/TESIS-BASKINLARI-TASARIMI.md §5,
     /// §11.5): uzmanın ekipman satırı ve R döngüsünün seçenekleri, köpeğin ve tutsağın komutları (E satırları), eylemlerin adı, ayrıntısı,
-    /// kullanılamama nedeni, kurulu eylemin iki etkisi, telsiz fişleri; tutsağın kalan turu, aygıtın kalan çalışması; hover kartının
+    /// kullanılamama nedeni, kurulu eylemin iki etkisi; tutsağın kalan turu, aygıtın kalan çalışması; hover kartının
     /// aygıt, köpek, tutsak, niyetsiz makine ve engel satırları. Saf ve durumsuz: tahtayı okur, değiştirmez; kararı Core verir
     /// (<see cref="Baskin.CanAction"/>, <see cref="Baskin.ActionTargets"/>), metin yalnız açıklar. Değerler
     /// <see cref="Baskin.BState.Moves"/>'tan (kural 7). Örnek tahtada (Room ya da Moves null) seçenek ve satır üretmez.
     /// </summary>
     public static class FacilityGearText
     {
-        static string Cell(Baskin.BState B, int x, int y) => RaidBoard3D.CellName(B?.Room?.Index ?? 0, x, y);
-        static Baskin.Unit ById(Baskin.BState B, int id) => B?.Units.FirstOrDefault(v => v.Id == id);
-        static DeskLang Lang => Loc.Lang == Loc.English ? DeskLang.En : DeskLang.Tr;
-        static string Lower(string s) => DeskText.Lower(s, Lang);
         static RaidCardRow Row(string icon, string text, bool good = false) => new RaidCardRow { Icon = icon, Text = text, Good = good };
 
         /// <summary>Aşama 8'in ekipman ya da birim eylemi mi (<see cref="Baskin.GearActionKinds"/>, <see cref="Baskin.UnitActionKinds"/>):
         /// <see cref="FacilityMoveText"/> bu türlerin metnini buraya devreder.</summary>
         public static bool Handles(string kind) => kind != null && (Array.IndexOf(Baskin.GearActionKinds, kind) >= 0 || Array.IndexOf(Baskin.UnitActionKinds, kind) >= 0);
 
-        /// <summary>Satır simgesi (var olan sprite'lar): ekipman ve komuta yıldırım, getir bot, havla ve kokla göz.</summary>
-        public static string Icon(string kind) => kind == Baskin.ActFetch ? "ic_boots_s" : kind == Baskin.ActBark || kind == Baskin.ActSniff ? "ic_eye_s" : "ic_bolt_s";
+        /// <summary>Satır simgesi (var olan sprite'lar): ekipman ve komuta yıldırım, getir bot, havla göz.</summary>
+        public static string Icon(string kind) => kind == Baskin.ActFetch ? "ic_boots_s" : kind == Baskin.ActBark ? "ic_eye_s" : "ic_bolt_s";
 
         // ---------- Birimler ----------
         /// <summary>Kadro sırası <paramref name="slot"/> olan uzman (köpeğin sahibi, aygıtı kuran, kelepçeleyen); yoksa null.</summary>
@@ -70,9 +66,8 @@ namespace Corrigible.Desk.Bridge
 
         // ---------- Seçenekler ----------
         /// <summary>
-        /// Uzman olmayan birimin bu odada anlamlı komutları (<see cref="Baskin.UnitActionKinds"/> sırası): köpekte havla (her zaman),
-        /// getir (yük yerdeyken), kokla (ileri geçitli odada kaçıştan önce; koklandıysa kullanılamaz satır kalır); tutsakta komuta;
-        /// aygıtta ve uzmanda boş.
+        /// Uzman olmayan birimin bu odada anlamlı komutları (<see cref="Baskin.UnitActionKinds"/> sırası): köpekte havla (her zaman) ve
+        /// getir (yük yerdeyken); tutsakta komuta; aygıtta ve uzmanda boş.
         /// </summary>
         public static List<string> UnitKinds(Baskin.BState B, Baskin.Unit u)
         {
@@ -82,7 +77,6 @@ namespace Corrigible.Desk.Bridge
             {
                 o.Add(Baskin.ActBark);
                 if (B.CargoX >= 0) o.Add(Baskin.ActFetch);
-                if (!B.Escape && B.Room.Forward.Count > 0) o.Add(Baskin.ActSniff);
             }
             else if (Baskin.IsCaptive(u)) o.Add(Baskin.ActCommand);
             return o;
@@ -113,7 +107,6 @@ namespace Corrigible.Desk.Bridge
             Baskin.ActClamp => Loc.T("Kelepçele"),
             Baskin.ActBark => Loc.T("Havla"),
             Baskin.ActFetch => Loc.T("Getir"),
-            Baskin.ActSniff => Loc.T("Kokla"),
             Baskin.ActCommand => Loc.T("Komut ver"),
             _ => kind,
         };
@@ -145,7 +138,6 @@ namespace Corrigible.Desk.Bridge
                 case Baskin.ActClamp: return Loc.F("yetenek yerine · {0} tur ele geçirir", Baskin.ClampTurnsFor(B, u));
                 case Baskin.ActBark: return Loc.F("erim {0} kare", m.BarkRange);
                 case Baskin.ActFetch: return Loc.T("bitişikteki yükü kapar");
-                case Baskin.ActSniff: return Loc.T("ileri geçitte · sıradaki pafta");
                 case Baskin.ActCommand: return CommandDetail(u?.Type);
                 default: return string.Empty;
             }
@@ -178,8 +170,6 @@ namespace Corrigible.Desk.Bridge
                 case Baskin.ActCharge: return Loc.T("bitişikte yıkılacak duvar yok");
                 case Baskin.ActClamp: return Loc.T("bitişikte makine yok");
                 case Baskin.ActFetch: return Loc.T("yük yanında değil");
-                case Baskin.ActSniff:
-                    return B.Sniffed != 0 ? Loc.T("bu oda koklandı") : B.Escape ? Loc.T("kaçışta koklanmaz") : Loc.T("ileri geçidin yanında değil");
                 case Baskin.ActCommand: return u.Type == "cogalt" ? Loc.T("bu makinenin komutu yok") : Loc.T("vuracak hedef yok");
                 default: return Loc.T("yetenek kullanıldı");
             }
@@ -188,7 +178,7 @@ namespace Corrigible.Desk.Bridge
         /// <summary>
         /// Ekipman satırı (uzman, <see cref="Baskin.Unit.Gear"/> dolu; örnek tahtada ve ekipmansızda null): ad ekipmanın adı; ayrıntı kip
         /// kapalıyken kullanılabilir eylemlerin özeti ve kalan hak (örme setinde "tel 1 · kalas 2 · {n} hak"), kip açıkken kurulu eylem ve
-        /// kalan hak, hiçbir eylem kullanılamıyorsa ilk eylemin nedeni. <paramref name="armedKind"/>: kurulu eylem (kip kapalıyken null).
+        /// kalan hak, hiçbir eylem kullanılamıyorsa ilk eylemin nedeni. Kartta (Ek5-E5a) kurulu eylemin adı ve "×{n}". <paramref name="armedKind"/>: kurulu eylem (kip kapalıyken null).
         /// </summary>
         public static RaidCardRow GearRow(Baskin.BState B, Baskin.Unit u, string armedKind)
         {
@@ -198,7 +188,8 @@ namespace Corrigible.Desk.Bridge
             string detail = armedKind != null ? Loc.F("{0} · {1} hak", Name(armedKind), Math.Max(0, u.GearLeft))
                 : usable.Count == 0 ? options[0].Reason
                 : GearLine(B, u, usable);
-            return new RaidCardRow { Icon = "ic_bolt_s", Text = PlanningBoardData.EquipmentName(u.Gear), Detail = detail, Armed = armedKind != null, Used = usable.Count == 0 && armedKind == null };
+            return new RaidCardRow { Icon = "ic_bolt_s", Text = PlanningBoardData.EquipmentName(u.Gear), Detail = detail, Armed = armedKind != null, Used = usable.Count == 0 && armedKind == null,
+                Label = armedKind != null ? Name(armedKind) : null, Value = Loc.F("×{0}", Math.Max(0, u.GearLeft)), Spent = u.Acted || u.GearLeft <= 0 };
         }
 
         /// <summary>Kip kapalıyken ekipman satırının ayrıntısı (kart satırı iki satıra sığsın diye "yetenek yerine" yazılmaz; ekipman
@@ -236,7 +227,6 @@ namespace Corrigible.Desk.Bridge
                 case Baskin.ActClamp: return (new[] { Loc.F("Makine {0} tur senin", Baskin.ClampTurnsFor(B, u)), Loc.T("kelepçe tükenir") }, new[] { "good", "plain" });
                 case Baskin.ActBark: return (new[] { Loc.T("Makineler köpeğe yönelir"), Loc.T("sonraki planda") }, new[] { "good", "plain" });
                 case Baskin.ActFetch: return (new[] { Loc.T("Köpek yükü taşır"), Loc.T("çıkışta yük çıkar") }, new[] { "good", "plain" });
-                case Baskin.ActSniff: return (new[] { Loc.T("Sıradaki odanın planı çıkar"), Loc.T("robot göstermez") }, new[] { "good", "plain" });
                 case Baskin.ActCommand: return (new[] { CommandDetail(u?.Type), Loc.T("bu tur") }, new[] { "bad", "plain" });
                 default: return (Array.Empty<string>(), Array.Empty<string>());
             }
@@ -266,35 +256,6 @@ namespace Corrigible.Desk.Bridge
             return o;
         }
 
-        // ---------- Telsiz fişleri (sunum; kayda girmez) ----------
-        /// <summary>
-        /// Ekipman ya da birim eyleminin telsiz fişi (eylemden sonraki durumdan): <paramref name="actor"/> eylemi veren, (x, y) tıklanan
-        /// hedef kare; <paramref name="nameOf"/> birim kimliğinden adı verir. Tanınmayan türde null.
-        /// </summary>
-        public static string Slip(Baskin.BState after, string kind, int actor, int x, int y, Func<int, string> nameOf = null)
-        {
-            if (after == null) return null;
-            var a = ById(after, actor);
-            string who = nameOf != null ? nameOf(actor) : FacilityMoveText.Who(a);
-            string cell = Cell(after, x, y);
-            switch (kind)
-            {
-                case Baskin.ActWire: return Loc.F("{0} · tel · {1}", who, cell);
-                case Baskin.ActPlank: return Loc.F("{0} · kalas · {1}", who, cell);
-                case Baskin.ActCharge: return Loc.F("{0} · lokum · {1}", who, cell);
-                case Baskin.ActTurret: case Baskin.ActDecoy: case Baskin.ActWinch:
-                    return Loc.F("{0} · {1} kuruldu · {2}", who, Lower(Baskin.UnitTypes[kind].Name), cell);
-                case Baskin.ActClamp:
-                    var e = Baskin.UnitAt(after, x, y);
-                    return Loc.F("{0} · {1} ele geçirildi · {2}", who, e != null ? Lower(Baskin.UnitTypes[e.Type].Name) : string.Empty, cell);
-                case Baskin.ActBark: return Loc.T("Köpek · havladı");
-                case Baskin.ActFetch: return Loc.F("Köpek · yük alındı · {0}", cell);
-                case Baskin.ActSniff: return Loc.F("Köpek · koklandı · PAFTA {0}", after.Sniffed);
-                case Baskin.ActCommand: return Loc.F("Tutsak {0} · {1}", a != null ? Lower(Baskin.UnitTypes[a.Type].Name) : string.Empty, cell);
-                default: return null;
-            }
-        }
-
         // ---------- Hover kartı ----------
         /// <summary>Uzman olmayan ekip biriminin hover başlığı: aygıtın adı, "Köpek", "Tutsak · {makine}"; öbürlerinde null.</summary>
         public static string UnitTitle(Baskin.Unit u)
@@ -318,8 +279,8 @@ namespace Corrigible.Desk.Bridge
             : k == "yayici" ? "thumb_emitter" : null;
 
         /// <summary>
-        /// Birimin tesis hover satırları (aşama 9, §5.3): aygıtta kuran, yön, kalan çalışma, türün kuralı ve bağışıklık; köpekte sahibi,
-        /// yürüyüş ve can, havlama, yük; tutsakta kelepçeleyen, kalan tur ve komut; kilitli makinede (Idle) "Sonraki planında niyetsiz", niyetsiz geçen makinede (Intent yok) "Bu planı niyetsiz geçiriyor".
+        /// Birimin tesis hover satırları (aşama 9, §5.3), önemlisi önce: kart sınırında sondakiler düşer (Ek5-E6b, <see cref="RaidInspectText.Fit"/>).
+        /// Aygıtta yön, kalan çalışma, türün kuralı, kuran ve bağışıklık; köpekte sahibi, havlama, yük, yürüyüş ve can; tutsakta kelepçeleyen, kalan tur ve komut; kilitli makinede (Idle) "Sonraki planında niyetsiz", niyetsiz geçen makinede (Intent yok) "Bu planı niyetsiz geçiriyor".
         /// Uzmanda ve örnek tahtada boş.
         /// </summary>
         public static List<RaidCardRow> UnitRows(Baskin.BState B, Baskin.Unit u)
@@ -329,8 +290,6 @@ namespace Corrigible.Desk.Bridge
             var m = B.Moves;
             if (Baskin.IsGadget(u))
             {
-                string owner = OwnerName(B, u);
-                if (!string.IsNullOrEmpty(owner)) o.Add(Row("ic_eye_s", Loc.F("Kuran: {0}", owner)));
                 if (u.Dir >= 0) o.Add(Row("ic_eye_s", Loc.F("Yön: {0}", DirName(u.Dir))));
                 o.Add(Row("ic_eye_s", Loc.F("Çalışır: {0} evre daha", Math.Max(0, u.Turns))));
                 if (m != null)
@@ -339,15 +298,17 @@ namespace Corrigible.Desk.Bridge
                     else if (u.Type == "yem") o.Add(Row("ic_eye_s", Loc.T("Makineler onu ekip gibi hedef alır"), true));
                     else if (u.Type == "vinc") o.Add(Row("ic_eye_s", Loc.F("Hattaki ilk birimi {0} kare çeker", m.WinchPull), true));
                 }
+                string owner = OwnerName(B, u);
+                if (!string.IsNullOrEmpty(owner)) o.Add(Row("ic_eye_s", Loc.F("Kuran: {0}", owner)));
                 o.Add(Row("ic_eye_s", Loc.T("EMP, kilit ve donma işlemez")));
             }
             else if (Baskin.IsDog(u))
             {
                 string owner = OwnerName(B, u);
                 if (!string.IsNullOrEmpty(owner)) o.Add(Row("ic_eye_s", Loc.F("Sahibi: {0}", owner)));
-                o.Add(Row("ic_boots_s", Loc.F("Yürüyüş {0} · can {1}/{2}", FacilityMoveText.Range(u), u.Hp, u.Max)));
                 if (u.Bark && m != null) o.Add(Row("ic_eye_s", Loc.F("Havlıyor: {0} kare içindeki makineler köpeğe yönelir", m.BarkRange), true));
                 if (B.Carrier != 0 && B.Carrier == u.Id) o.Add(Row("ic_eye_s", Loc.T("Yükü taşıyor"), true));
+                o.Add(Row("ic_boots_s", Loc.F("Yürüyüş {0} · can {1}/{2}", FacilityMoveText.Range(u), u.Hp, u.Max)));
             }
             else if (Baskin.IsCaptive(u))
             {

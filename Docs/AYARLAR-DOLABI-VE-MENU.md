@@ -250,6 +250,8 @@ titriyordu"). PC oyuncusu en azından tam ekran/pencere, dikey eşitleme ve kena
   (`antialiasing`, `renderPostProcessing`), `Screen.fullScreenMode` ve `QualitySettings.vSyncCount`. Odanın da baskının da
   kamerası bu ayarları uygular.
 - Risk: TAA açılınca titreme ölçümü değişir (sahnede bugün kapalı). Çözünürlük listesi uzunsa kademe anahtarı kalabalıklaşır.
+- (Bu sıra yapılmadı. Ek 5'te tek bir görüntü seçeneği geldi: baskın tahtasının iki kat çözünürlüğü, bkz. "Ek 5 · Çözünürlük
+  anahtarı". `VideoPrefs` ve `corrigible.video.*` adı oradan.)
 
 ### 6. Menü sahnesi: kapının dışı · [akış + sunum] · L
 
@@ -407,6 +409,9 @@ Bugün baskında ayarlara ulaşılamıyor. Oda baskında gizlendiği için dolap
 - (b) Eski ayarlar kartı yalnız baskın için kalsın. İki ayrı arayüzün bakımı gerekir.
 - (c) Baskın HUD'una sesi kısan küçük bir telsiz düğmesi eklensin. Yalnız sesi kapsar; ayrı bir iş.
 
+Bugünkü hâl (Ek 5): (a) geçerli. Baskında Esc duraklatma panelini açar; panelde yalnız "Devam et" vardır, ayar yoktur. Baskını
+etkileyen tek ayar olan tahta çözünürlüğü baskından önce dolapta seçilir.
+
 ## Sıra
 
 1. **Dolap DeskGame'de** (Katman 1–4). Eski kart, dolap aynı işi görene kadar durur; sonra kaldırılır.
@@ -546,3 +551,32 @@ Komuta odasının Rev6 turu dolabın iki yerine dokundu (`Docs/UI_Rev6/rapor/asa
 - **Kullanılmayanlar:** `CabMenuLever.prefab` ve token `cabinet.controls.menuLever` duruyor; silinmeleri ACIK_SORULAR S86'da.
 - **Testler:** `Rev6K9KlsFinTests` (`CabinetPrefab_ExitIsCoveredMushroomButton`, `DeskScene_K9Framing_Fov24`, iki düğmeli son rapor),
   `CabinetRoomPlayTests.IdleDesk_AllowsTheExitCover_WhenCabinetIsOpen` (kapak 55–61°), `FinalReportMenuPlayTests.MenuButton_ReturnsToEntrance`.
+
+
+## Ek 5 · Çözünürlük anahtarı (19 Aralık 2026)
+
+Baskın tahtasını iki kat çözünürlükte çizen seçenek önce duraklatma panelindeydi (Ek5-I7b); geliştiricinin cevabıyla (Ek5-S179 (b))
+ayarlar dolabına taşındı (Ek5-Y8). Günlük: `Docs/UI_Rev6/uygulama_ek5/raporlar/Y/adim_Ek5-Y8.md`.
+
+- **Yeri.** Kapağın iç yüzündeki siyah kutu, iki dolapta da (`SettingsCabinet` ve `SettingsCabinetMenu`). Kutuda küçük bir döner
+  anahtar var: solu **1×**, sağı **2×**. Kutunun üstünde ÇÖZÜNÜRLÜK (RESOLUTION) levhası. Üzerine gelince "Tahta daha net; ekran
+  kartını daha çok yorar." yazar. Parçalar dolabın kendi parçalarının kopyasıdır; yeni model ya da malzeme yok.
+- **AYAR KARTI** yeni bir satır aldı: "ÇÖZÜNÜRLÜK: baskın tahtası 1× / 2×". Satırın puntosu 0,155, öbür satırlarınki 0,1744 (aynı
+  puntoda karttan taşıyordu); "Dönmek için kapağı kapat." satırı bu yüzden 26,7 mm aşağı indi (Ek5-V476).
+- **Değer.** Varsayılan kapalı (1×). `VideoPrefs.RaidDoubleScale`, PlayerPrefs `corrigible.video.raidDoubleScale`; iki dolap aynı tercihi
+  gösterir, kayıt dosyasına girmez. Dolap değeri `IDeskSettings.RaidDoubleScale` → `BridgeSettings` üzerinden okur ve yazar. Çizim tarafı
+  `Docs/MIMARI.md` › Baskın'da.
+- **Baskın sürerken değişmez:** dolap baskında açılamaz. Duraklatma panelinde (Esc) yalnız "Devam et" kaldı, panel 190 pikselden 110'a
+  indi. Aynı baskını iki ayarla görmek için baskından çıkılır, menüde anahtar çevrilir, DEVAM'a basılır: baskın aynı tahtayla baştan
+  kurulur, yapılan hamleler kaydedilmez.
+- **Klavye.** Sıra kanallar, SES, DİL, ÇÖZÜNÜRLÜK.
+- **Sürükleme kuralı (`CabinetToggle`, Ek5-V477).** Sürükleme düğmenin durduğu yandan başlayabilir; işaretçi öbür yana geçince düğme
+  döner, bir sürükleme en çok bir kez çevirir. Eskiden karar sürüklemenin ilk anında kilitleniyor, 2× yazısından 1×'e sürüklemek hiçbir
+  şey yapmıyordu. SES anahtarı aynı bileşeni kullandığı için onun sürüklemesi de böyle oldu.
+- **Üzerine gelince kalkmaz.** Dolabın öbür düğmeleri üzerine gelince 4 mm öne çıkar; kamera kutuya eğik baktığı için burada kalkan kol
+  2× yazısını örtüyordu. Bu anahtarda `hoverLifts` kapalı, geri bildirim yalnız etikettir.
+- **Tasarımdan ayrılır.** M1 ve K9 kareleri bu kutu, levha ve kartın son iki satırında Ek 4 tasarımından bilerek farklıdır (S179 (b)).
+- **Açık:** varsayılanın açık mı kapalı mı olacağına geliştiricinin PC ölçümü karar verecek; tarif
+  `Docs/UI_Rev6/uygulama_ek5/raporlar/Y/pc_olcumu.md`.
+- **Testler:** `CabinetResolutionTests`, `SettingsCabinetTests`, `VideoPrefsTests`, `RaidPauseTests`; PlayMode `CabinetRoomPlayTests`,
+  `EntrancePlayTests`, `RaidDoubleScalePlayTests`.

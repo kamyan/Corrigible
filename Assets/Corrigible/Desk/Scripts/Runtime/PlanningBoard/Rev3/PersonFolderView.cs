@@ -70,7 +70,8 @@ namespace Corrigible.Desk
         public HoverTag Tag { get => hoverTag; set => hoverTag = value; }
         /// <summary>Kıskaçlı dosya etiketi (sahnede bağlanmamışsa null; <see cref="Open"/> verinin <c>TagText</c>'ini yazar).</summary>
         public FileTagView FileTag => fileTag;
-        public string HoverTitle => coverTitle != null ? coverTitle.text : null;
+        /// <summary>Kapağın sabit başlığı, oyunun dilinde. Kaynağından okunur: kapalı dosyanın modeli gizliyken <see cref="DeskLocText"/> dil değişimini duymaz.</summary>
+        public string HoverTitle => coverTitle == null ? null : coverTitle.TryGetComponent(out DeskLocText loc) && !string.IsNullOrEmpty(loc.Source) ? loc.Translated : coverTitle.text;
         public string Line => coverLine != null && !string.IsNullOrEmpty(coverLine.text) ? coverLine.text : null;
 
         static Color Ink => BoardViewUtil.Col("ink", new Color32(0x1E, 0x1B, 0x16, 0xFF));

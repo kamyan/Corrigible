@@ -23,7 +23,7 @@ namespace Corrigible.Tests
             var rooms = new List<(RoomReport, RaidBot.Tally)>();
             bot.OnRoom = (B, rep, t) =>
             {
-                Assert.IsTrue(B.Phase == "pass" || B.Phase == "won" || B.Phase == "lost", "oda bitmedi: " + B.Phase);
+                Assert.IsTrue(B.Phase == "won" || B.Phase == "lost", "oda bitmedi: " + B.Phase);
                 rooms.Add((rep, t));
             };
             result = bot.PlayFacility(sim);
@@ -51,8 +51,9 @@ namespace Corrigible.Tests
                 Assert.AreEqual(0, rooms.Sum(r => r.tally.DeviceHits), "hic: donanıma eylem yok");
                 Assert.IsTrue(rooms.All(r => !r.tally.DeviceGoal));
             }
-            // Dönüş odalarında ve hedef odasında donanım hedefi seçilmez
-            Assert.IsTrue(rooms.All(r => !r.tally.DeviceGoal || !r.rep.Return && r.rep.Room < 3));
+            // Ek5-A6 (Ek5-S9 a): donanım saldırı odasındadır (dizin 3): donanım hedefi yalnız orada ve gidişte (kaçışta ve dönüşte değil;
+            // sürüm 15'te yalnız giriş ve ara odada, Room < 3)
+            Assert.IsTrue(rooms.All(r => !r.tally.DeviceGoal || !r.rep.Return && r.rep.Room == 3));
         }
 
         [Test]
@@ -153,6 +154,84 @@ namespace Corrigible.Tests
             Assert.AreEqual(4, tested);
         }
 
+        // ---------- Ek5-Y1 (Ek5-S81 b): süre dolunca tahtada uzman kalmasın ----------
+        /// <summary>Makinesiz saldırı odası: kadronun 0. üyesi <paramref name="at"/>'ın yanında, öbürleri onun çevresinde (kapıdan uzak).</summary>
+        static bool GroupAt(Baskin.BState B, Baskin.Unit first, Baskin.Pt at)
+        {
+            var spot = FreeNeighbor(B, at);
+            if (spot == null) return false;
+            Place(first, spot.Value);
+            foreach (var u in B.Units.Where(v => Baskin.IsSpecialist(v) && v != first))
+            {
+                var near = FreeNeighbor(B, spot.Value);
+                if (near == null) return false;
+                Place(u, near.Value);
+            }
+            return true;
+        }
+
+        /// <summary>Teknisyen son hedefin yanında ve hedef tek vuruşluk: bot vurmayı bekletmez (hedef kırılınca herkesin kapı yolu tam
+        /// ağırlığa geçer; kesinleşen görevin puanı bu düşüşü karşılar), kaçış ilk turda başlar ve kimse tahtada kalmaz. Ek5-A6'nın botu
+        /// burada vuruşu erteliyordu (ek5_A6'da süre dolunca kalan 801 uzmanın 303'ü).</summary>
+        [Test]
+        public void Bot_Server_BreaksTargetAtOnce_AllLeave()
+        {
+            int tested = 0;
+            foreach (var wing in Wings.Where(w => w[0].Mission == "server").Take(8))
+            {
+                var B = Open(Params(wing, 13, 1, false), new List<RoomReport>(), Bal(events: false));
+                Calm(B);
+                var left = Baskin.TargetsLeft(B).ToList();
+                var tek = B.Units.First(u => Baskin.IsSpecialist(u) && u.Type == "tek");
+                foreach (var t in left.Skip(1)) Baskin.CellAt(B, t.X, t.Y).O = null;
+                Baskin.CellAt(B, left[0].X, left[0].Y).O.Hp = 2;
+                if (!GroupAt(B, tek, new Baskin.Pt(left[0].X, left[0].Y))) continue;
+                int escapeAt = -1;
+                var bot = new RaidBot { Alternatives = 3 };
+                bot.OnTurn = (st, plan) => { if (escapeAt < 0 && st.Escape) escapeAt = st.Turn; };
+                int t0 = B.Turn;
+                bot.Play(B);
+                Assert.AreEqual(t0 + 1, escapeAt, wing[0].Id + ": hedef ilk turda kırılır, ikinci tur kaçışla başlar");
+                Assert.AreEqual("won", B.Phase, wing[0].Id);
+                Assert.IsTrue(B.Units.Where(Baskin.IsSpecialist).All(u => u.Out && !u.Left), wing[0].Id + ": herkes çıktı");
+                tested++;
+            }
+            Assert.Greater(tested, 3);
+        }
+
+        /// <summary>İkmal kaçışı: taşıyıcı kapının dibinde, öbürleri kasanın yanında; süre en uzaktakinin yoluna yetecek kadar. Taşıyıcı çıkınca
+        /// baskın sürer (Ek5-S7 (c)); kalanların yolu sunucu kaçışındaki gibi tam ağırlıkla sayılır ve herkes süresinde çıkar.</summary>
+        [Test]
+        public void Bot_Loot_RestLeavesAfterCarrier()
+        {
+            int tested = 0;
+            foreach (var wing in Wings.Where(w => w[0].Mission == "loot").Take(8))
+            {
+                var B = Open(Params(wing, 13, 1, false), new List<RoomReport>(), Bal(events: false));
+                Calm(B);
+                var carrier = BySlot(B, 0);
+                var crate = Baskin.TargetsLeft(B).Select(t => new Baskin.Pt(t.X, t.Y)).First();
+                if (!GroupAt(B, carrier, crate)) continue;
+                var door = B.Room.West.Select(w => FreeNeighbor(B, w)).FirstOrDefault(x => x != null);
+                if (door == null) continue;
+                Place(carrier, door.Value);
+                Baskin.CellAt(B, crate.X, crate.Y).O = null;
+                B.Escape = true;
+                B.Carrier = carrier.Id;
+                int carrierOut = -1;
+                var bot = new RaidBot { Alternatives = 3 };
+                bot.OnTurn = (st, plan) => { if (carrierOut < 0 && st.Units.First(u => u.Id == carrier.Id).Out) carrierOut = st.Turn; };
+                int t0 = B.Turn;
+                B.MaxTurns = t0 + 6;
+                bot.Play(B);
+                Assert.AreEqual(t0 + 1, carrierOut, wing[0].Id + ": taşıyıcı ilk turda çıktı, baskın sürdü");
+                Assert.AreEqual("won", B.Phase, wing[0].Id);
+                Assert.IsTrue(B.Units.Where(Baskin.IsSpecialist).All(u => u.Out && !u.Left), wing[0].Id + ": kalanlar da çıktı");
+                tested++;
+            }
+            Assert.Greater(tested, 3);
+        }
+
         // ---------- Aşama 6 kapanışı: sayaç ve pusu hattı ----------
         /// <summary>G tahtası (olaysız, makinesiz), uzman 4 karelik düz boş hattın başında, hattın 2. karesinde 5 canlı bir dron; makineler
         /// yürümez.</summary>
@@ -240,7 +319,7 @@ namespace Corrigible.Tests
         });
 
         static int GearUses(IEnumerable<RaidBot.Tally> ts) =>
-            ts.Sum(t => t.Wire + t.Plank + t.Charge + t.Turret + t.Decoy + t.Winch + t.Clamp + t.Bark + t.Fetch + t.Sniff + t.Command);
+            ts.Sum(t => t.Wire + t.Plank + t.Charge + t.Turret + t.Decoy + t.Winch + t.Clamp + t.Bark + t.Fetch + t.Command);
 
         [Test]
         public void Bot_GearPolicy_PlaysTheChain([Values("kullan", "hic")] string gear, [Range(1, 3)] int seed)
@@ -336,8 +415,10 @@ namespace Corrigible.Tests
                 var dog = AddDog(B, 0, free[0]);
                 var g = AddGadget(B, "taret", free[free.Count - 1], Baskin.Dirs[0], 3);
                 var tally = new RaidBot { Alternatives = 3 }.Play(B);
-                Assert.AreEqual("pass", B.Phase, wing[0].Id + ": GEÇ");
-                Assert.IsFalse(dog.AtGate || g.AtGate, "köpek ve aygıt kapıya girmez");
+                // Ek5-A3a (Ek5-S7 (c)): saldırı odasının kaçışında kapı tesisin girişidir; uzmanlar kapıdan çıkar, oda "won" biter (sürüm
+                // 15'in ara yolunda kapıda bekleyip GEÇ verirlerdi)
+                Assert.AreEqual("won", B.Phase, wing[0].Id + ": kapıdan çıkış");
+                Assert.IsFalse(g.Out, "aygıt odada kalır");
                 tested++;
             }
             Assert.Greater(tested, 0);
@@ -350,6 +431,9 @@ namespace Corrigible.Tests
             var (B, u, at, d, e) = AmbushSetup();
             Gear(u, FacilityGear.Turret, 1);
             var to = Step(at, d, 1);
+            // Ek5-A6 (kurulum): Ek5-A2'den beri hat saldırı odasında bulunur ve kablo karesinden geçebilir (plan 79, na_1.3: (4,0)); aygıt
+            // yalnız boş zemine kurulur (Baskin.FreeFloor). Taretin karesi düz zemin yapılır; sayımın kuralı ve sınamanın koşulları aynı
+            Baskin.CellAt(B, to.X, to.Y).T = "floor";
             var tally = new RaidBot.Tally();
             Assert.IsTrue(Baskin.DoAction(B, u.Id, Baskin.ActTurret, to.X, to.Y));
             RaidBot.CountFx(B, tally);
@@ -606,7 +690,8 @@ namespace Corrigible.Tests
             return sim;
         }
 
-        static RaidBot DefenseBot(string cekil) => new RaidBot { Alternatives = 3, Retreat = cekil };
+        /// <summary>Ek5-A6 (Ek5-S8 a): savunma botu; içeri çekilme politikası (Retreat, Camp8 CEKIL) emekli.</summary>
+        static RaidBot DefenseBot() => new RaidBot { Alternatives = 3 };
 
         /// <summary>Süren tesis baskınını giriş odasında geri çekilerek kaybeder (komutlarla; FacilitySiegeTests kalıbı).</summary>
         static void LoseRaid(Simulation sim)
@@ -619,57 +704,48 @@ namespace Corrigible.Tests
             Assert.IsTrue(r.Ok, r.Msg);
         }
 
-        /// <summary>Savunmayı bot oynar (aynı zincir sürücüsü): "hic" giriş odasını tutar (terk 0, kapıya girmez), "hep" giriş ve ara
-        /// odadan içeri çekilir (terk 2; ekip daha önce düştüyse daha az ve kayıp). Sonuç yazılır, günlük girdisi savunmadır.</summary>
+        /// <summary>Savunmayı bot oynar (aynı zincir sürücüsü). Ek5-A3b (Ek5-S8 a): savunma tek odadır (kanadın saldırı odası), içeri
+        /// çekilecek oda yoktur: bot odayı tutar (tek oda raporu, terk 0, kapıya girilmez). Sonuç yazılır, günlük girdisi savunmadır.
+        /// Sürüm 15'te "hep" giriş ve ara odadan içeri çekilirdi (terk 2). Ek5-A6: çekilme politikası emekli (Ek5-A3b'nin "hep = hic"
+        /// ikizi düştü: politika yok).</summary>
         [Test]
-        public void Bot_Defense_PlaysTheChain([Values("hic", "hep")] string cekil, [Range(1, 3)] int seed)
+        public void Bot_Defense_PlaysTheChain([Range(1, 3)] int seed)
         {
             var sim = SiegeSim((uint)seed);
             Defend(sim);
             int start = sim.Record.commands.Count;
-            var rooms = Play(sim, DefenseBot(cekil), out var result);
+            var rooms = Play(sim, DefenseBot(), out var result);
             Assert.IsTrue(sim.RaidRoomsClosed, "oda zinciri bitmedi");
-            var p = sim.S.Raid.Params;
             var reps = sim.S.Raid.Reports.ToList();
             CollectionAssert.AreEqual(rooms.Select(r => r.rep.Encode()).ToList(), reps.Select(r => r.Encode()).ToList());
             Assert.AreEqual(sim.FacilityRaidResult().Encode(), result.Encode());
-            int left = RaidChain.Abandoned(p, reps);
             var res = sim.ResolveRaid(result);
             Assert.IsTrue(res.Ok, res.Msg);
             var log = sim.S.RaidLog.Last();
             Assert.AreEqual(Simulation.DefenseMode, log.Mode);
             Assert.AreEqual(rooms.Count, sim.Record.commands.Skip(start).Count(c => c.kind == "raid_room"));
             Assert.AreEqual(log.Success ? Simulation.SiegeHeld : Simulation.SiegeLost, sim.Facility.Sieges.Last().Outcome);
-            if (cekil == "hic")
-            {
-                Assert.AreEqual(0, left, "hic: terk yok");
-                Assert.AreEqual(1, rooms.Count);
-                Assert.AreEqual(0, rooms.Sum(r => r.tally.Gates), "hic: kapıya girilmez");
-            }
-            else
-            {
-                Assert.IsTrue(left == 2 || !log.Success && left < 2, "hep: terk " + left + ", tutuldu " + log.Success);
-                Assert.IsTrue(rooms.Take(left).All(r => r.rep.End == "pass"), "terk edilen oda GEÇ ile biter");
-            }
-            TestContext.WriteLine($"tohum {seed} {cekil}: terk {left}, tutuldu {log.Success}, tur {result.Turns}");
+            Assert.AreEqual(1, rooms.Count, "tek oda");
+            Assert.AreEqual(0, rooms.Sum(r => r.tally.Gates), "kapıya girilmez");
+            TestContext.WriteLine($"tohum {seed}: tutuldu {log.Success}, tur {result.Turns}");
         }
 
         [Test]
-        public void Bot_Defense_Deterministic([Values("hic", "hep")] string cekil)
+        public void Bot_Defense_Deterministic()
         {
             var a = SiegeSim(2);
             var b = SiegeSim(2);
             Defend(a);
             Defend(b);
-            var ra = Play(a, DefenseBot(cekil), out var resA);
-            var rb = Play(b, DefenseBot(cekil), out var resB);
+            var ra = Play(a, DefenseBot(), out var resA);
+            var rb = Play(b, DefenseBot(), out var resB);
             CollectionAssert.AreEqual(ra.Select(r => r.rep.Encode()).ToList(), rb.Select(r => r.rep.Encode()).ToList());
             Assert.AreEqual(resA.Encode(), resB.Encode());
             Assert.AreEqual(a.S.Rng.State, b.S.Rng.State);
         }
 
-        /// <summary>Tutma ("hic"): hiçbir turun başında ya da planından sonra uzman kapıda değildir (kapı sığınak değildir; bütün ekip kapıda
-        /// olsa tur yalnız GEÇ ile biterdi).</summary>
+        /// <summary>Tutma: plan kapı karesine yürütmez, GEÇ verilmez (kapı sığınak değildir). Ek5-A6 (Ek5-S8 a):
+        /// tek odalı savunmada kapı karesi ve GEÇ yok, çekilme politikası emekli.</summary>
         [Test]
         public void Bot_Defense_Hold_NeverAllAtGate()
         {
@@ -677,13 +753,12 @@ namespace Corrigible.Tests
             {
                 var sim = SiegeSim(seed);
                 Defend(sim);
-                var bot = DefenseBot("hic");
+                var bot = DefenseBot();
                 int turns = 0;
                 bot.OnTurn = (st, plan) =>
                 {
                     turns++;
                     Assert.IsTrue(Baskin.IsDefense(st));
-                    Assert.IsFalse(st.Units.Any(u => Baskin.IsSpecialist(u) && u.AtGate), "turun başında kapıda uzman");
                     var c = st.Clone();
                     foreach (var step in plan)
                     {
@@ -764,7 +839,7 @@ namespace Corrigible.Tests
             {
                 Assert.AreEqual(1, bot.Defended);
                 Assert.IsTrue(RaidChain.IsDefense(sim.S.Raid.Params));
-                Assert.IsTrue(sim.ResolveRaid(DefenseBot("hic").PlayFacility(sim)).Ok);
+                Assert.IsTrue(sim.ResolveRaid(DefenseBot().PlayFacility(sim)).Ok);
             }
             else
             {

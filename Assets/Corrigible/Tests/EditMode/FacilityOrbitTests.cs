@@ -9,7 +9,7 @@ namespace Corrigible.Tests
     /// <summary>
     /// Mars finali (Docs/MARS-FINALI-TASARIMI.md §4–5): yörünge istasyonunun şartı <b>Ağırlıksızlık ve fırtına</b> ("yorunge") ve imza
     /// makinesi <b>İtki dronu</b> ("itki"). Ağırlıksızlıkta itilen birim çarpana dek süzülür (bir itmede en çok 1 hasar; cıvata tutar;
-    /// çekme süzülmez; itme döngüleri ilk itmede durur). Güneş fırtınası 3., 6., 9. turun sonunda (son tur hariç) siperde durmayan her
+    /// çekme süzülmez; itme döngüleri ilk itmede durur). Güneş fırtınası her üçüncü turun sonunda (son tur hariç) siperde durmayan her
     /// birime 1 olay hasarı verir. İtki hattındaki ilk birimi bir kare iter; ağırlıksızlıkta itilen süzülür, dron geri teper.
     /// </summary>
     public class FacilityOrbitTests
@@ -25,7 +25,8 @@ namespace Corrigible.Tests
             var B = Open(p, new List<RoomReport>(), Bal(false));
             Flat(B, Pt(0, 7), Pt(1, 7), Pt(2, 7));
             foreach (var c in B.Cells) c.Door = 0;
-            Assert.GreaterOrEqual(B.MaxTurns, 10);
+            // Fırtınanın iki turu (3 ve 6) son tur olmasın (Ek5-S78: saldırı odası 10 → 8 tur)
+            Assert.Greater(B.MaxTurns, 6);
             if (weightless) B.Ev = new Baskin.EvState { Id = "yorunge" };
             B.Cells[5, 3].Shelter = true;
             B.Cells[5, 4].Shelter = true;
@@ -136,25 +137,21 @@ namespace Corrigible.Tests
 
         // ---------- Plan ----------
         [Test]
-        public void Plan_Mars_SheltersInMiddleAndTarget_20Seeds()
+        public void Plan_Mars_SheltersInTheAttackRoom_20Seeds()
         {
-            Assert.IsFalse(Plan79.Rooms.Any(r => r.Region == GameData.MarsId), "Mars'ın odaları planın 108 odasına girmez");
+            Assert.IsFalse(Plan79.Rooms.Any(r => r.Region == GameData.MarsId), "Mars'ın odaları planın 36 odasına girmez");
             for (uint seed = 1; seed <= 20; seed++)
             {
                 var plan = FacilityMaps.For(seed);
                 var wing = plan.Wing("mars_2");
                 Assert.IsNotNull(wing, "mars_2 kanadı: tohum " + seed);
-                Assert.AreEqual(3, wing.Count);
+                // Ek 5 (sürüm 16): kanat tek oda, saldırı odası (hedef odası)
+                Assert.AreEqual(1, wing.Count);
+                Assert.AreEqual(RoomType.Target, wing[0].Type);
                 foreach (var r in wing)
                 {
                     Assert.AreEqual(GameData.MarsId, r.Region, r.Id);
                     Assert.AreEqual("mars_2", r.SectorId, r.Id);
-                    if (r.Type == RoomType.Entry)
-                    {
-                        Assert.IsNull(r.Event, r.Id + ": giriş odasında şart yok");
-                        Assert.IsFalse(r.Parts.Any(p => p.Kind == "siper"), r.Id);
-                        continue;
-                    }
                     Assert.AreEqual("yorunge", r.Event, r.Id);
                     var siper = r.Parts.Where(p => p.Kind == "siper").ToList();
                     Assert.That(siper.Count, Is.InRange(2, 4), r.Id + ": bir ya da iki siper çifti");
@@ -458,7 +455,8 @@ namespace Corrigible.Tests
         public void Storm_Schedule_EveryThirdTurn_NotLast()
         {
             CollectionAssert.AreEqual(new[] { 3 }, Baskin.EventStepTurns("yorunge", 5));
-            CollectionAssert.AreEqual(new[] { 3, 6 }, Baskin.EventStepTurns("yorunge", 8));
+            CollectionAssert.AreEqual(new[] { 3, 6 }, Baskin.EventStepTurns("yorunge", 7), "kısa nöbet");
+            CollectionAssert.AreEqual(new[] { 3, 6 }, Baskin.EventStepTurns("yorunge", 8), "saldırı odası (Ek5-S78)");
             CollectionAssert.AreEqual(new[] { 3, 6 }, Baskin.EventStepTurns("yorunge", 9), "son turda fırtına yok");
             CollectionAssert.AreEqual(new[] { 3, 6, 9 }, Baskin.EventStepTurns("yorunge", 10));
 

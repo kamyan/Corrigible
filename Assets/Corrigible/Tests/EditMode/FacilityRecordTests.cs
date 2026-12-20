@@ -39,7 +39,7 @@ namespace Corrigible.Tests
         [Test]
         public void Report_EncodeDecode_RoundTrip()
         {
-            foreach (var r in new[] { Full(), new RoomReport(), new RoomReport { Room = 2, Return = true, End = "pass", Cargo = 0, Device = "anten" } })
+            foreach (var r in new[] { Full(), new RoomReport(), new RoomReport { Room = 2, Return = true, End = "won", Cargo = 0, Device = "anten" } })
             {
                 string s = r.Encode();
                 var d = RoomReport.Decode(s);
@@ -53,13 +53,13 @@ namespace Corrigible.Tests
         [Test]
         public void Report_Decode_ShortTail_Defaults()
         {
-            var r = RoomReport.Decode("2|1|4|pass|0|0|0|1|3|2|vana");
-            Assert.AreEqual(2, r.Room); Assert.IsTrue(r.Return); Assert.AreEqual(4, r.Turns); Assert.AreEqual("pass", r.End);
+            var r = RoomReport.Decode("2|1|4|won|0|0|0|1|3|2|vana");
+            Assert.AreEqual(2, r.Room); Assert.IsTrue(r.Return); Assert.AreEqual(4, r.Turns); Assert.AreEqual("won", r.End);
             Assert.AreEqual(1, r.Cargo); Assert.AreEqual(3, r.Collateral); Assert.AreEqual(2, r.Civilians); Assert.AreEqual("vana", r.Device);
             Assert.AreEqual(0, r.Team.Count); Assert.AreEqual(0, r.Machines.Count); Assert.AreEqual(0, r.Objects.Count); Assert.AreEqual(0, r.Rubble.Count);
             var t = RoomReport.Decode("1|0|5");
             Assert.AreEqual("lost", t.End); Assert.AreEqual(-1, t.Cargo); Assert.AreEqual("", t.Device); Assert.IsFalse(t.Last);
-            var m = RoomReport.Decode("1|0|5|pass|0|0|0|-1|0|0||a:3:1:0:2:0").Team.Single();
+            var m = RoomReport.Decode("1|0|5|won|0|0|0|-1|0|0||a:3:1:0:2:0").Team.Single();
             Assert.AreEqual("a", m.State); Assert.AreEqual(3, m.Hp); Assert.AreEqual(1, m.Armor); Assert.AreEqual(2, m.Charges);
             Assert.AreEqual(0, m.Fell); Assert.AreEqual(-1, m.X); Assert.AreEqual(-1, m.Y);
             Assert.IsNull(RoomReport.Decode(null));
@@ -78,13 +78,14 @@ namespace Corrigible.Tests
             Assert.AreEqual(Loc.T("Süren baskın yok."), none.Msg);
             Assert.IsFalse(idle.Record.commands.Any(c => c.kind == "raid_room"));
 
+            // Ek5-A2: emrin tek odası (saldırı odası); rapor kapı kuralından bağımsız, geri çekilmeyle biter ve son rapordur
             var sim = Sim();
             int n = sim.Record.commands.Count;
             var G = sim.OpenRaidRoom();
             Calm(G);
-            ToGate(G);
-            Assert.IsTrue(Baskin.Pass(G));
+            Assert.IsTrue(Baskin.Retreat(G));
             var good = sim.RaidRoomReport(G);
+            Assert.IsTrue(good.Last);
             void Refused(RoomReport r, string why)
             {
                 var res = sim.AdvanceRaidRoom(r);
@@ -98,8 +99,9 @@ namespace Corrigible.Tests
             var wrongWay = Copy(good); wrongWay.Return = true; Refused(wrongWay, "Rapor bu odanın değil.");
             var small = Copy(good); small.Team.RemoveAt(2); Refused(small, "Rapor kadroyla uyuşmuyor.");
             var odd = Copy(good); odd.End = "draw"; Refused(odd, "Raporun bitişi tanınmıyor.");
-            var last = Copy(good); last.Last = true; Refused(last, "Raporun son oda bilgisi tutarsız.");
-            var lostNotLast = Copy(good); lostNotLast.End = "lost"; Refused(lostNotLast, "Raporun son oda bilgisi tutarsız.");
+            var notLast = Copy(good); notLast.Last = false; Refused(notLast, "Raporun son oda bilgisi tutarsız.");
+            // Ek5-Y5b: "pass" (odadan geçiş) artık bir bitiş değil
+            var pass = Copy(good); pass.End = "pass"; Refused(pass, "Raporun bitişi tanınmıyor.");
 
             Assert.IsTrue(sim.AdvanceRaidRoom(good).Ok);
             Assert.AreEqual(n + 1, sim.Record.commands.Count);
@@ -110,12 +112,8 @@ namespace Corrigible.Tests
             good.Turns = 99;
             Assert.AreNotEqual(99, sim.S.Raid.Reports[0].Turns);
 
-            // Baskın biter (A'dan geri çekilme); sonra rapor reddedilir
-            var A = sim.OpenRaidRoom();
-            Assert.IsTrue(Baskin.Retreat(A));
-            var end = sim.RaidRoomReport(A);
-            Assert.IsTrue(end.Last);
-            Assert.IsTrue(sim.AdvanceRaidRoom(end).Ok);
+            // Baskın tek raporla biter; sonra rapor reddedilir
+            var end = Copy(sim.S.Raid.Reports[0]);
             Assert.IsTrue(sim.RaidRoomsClosed);
             Assert.IsNull(sim.RaidRoom);
             n = sim.Record.commands.Count;
@@ -197,37 +195,17 @@ namespace Corrigible.Tests
         [Test]
         public void MidRaid_Resume_SameBoard()
         {
+            // Ek5-A2: emrin tek odası (saldırı odası). Odanın ortasında kaydet ve devam: tahta kayda girmez, aynı tahta açılır
             var sim = Sim();
-            SameRaid(sim, Restore(sim), "G");
-            var G = sim.OpenRaidRoom();
-            Assert.IsTrue(Baskin.EndTurn(G));
-            ClearGate(G); ToGate(G); Assert.IsTrue(Baskin.Pass(G));
-            Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(G)).Ok);
-            Assert.AreEqual(new RoomStep(2, false), sim.RaidRoom.Value);
-            SameRaid(sim, Restore(sim), "A gidiş");
-            var A = sim.OpenRaidRoom();
-            ClearGate(A); ToGate(A); Assert.IsTrue(Baskin.Pass(A));
-            Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(A)).Ok);
-            Assert.AreEqual(new RoomStep(3, false), sim.RaidRoom.Value);
-            SameRaid(sim, Restore(sim), "H");
+            Assert.AreEqual(new RoomStep(FacilityMaps.AttackIndex), sim.RaidRoom.Value);
+            SameRaid(sim, Restore(sim), "saldırı odası");
             var H = sim.OpenRaidRoom();
-            StartEscape(H); Calm(H); ToGate(H); Assert.IsTrue(Baskin.Pass(H));
-            Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(H)).Ok);
-            Assert.AreEqual(new RoomStep(2, true), sim.RaidRoom.Value);
-            SameRaid(sim, Restore(sim), "A dönüş");
+            Assert.IsTrue(Baskin.EndTurn(H));
+            SameRaid(sim, Restore(sim), "saldırı odasının ortası");
             // Son oda raporlanıp sonuç yazılmadan çıkıldı: devamda tahta açılmaz, sonuç raporlardan
-            var R = sim.OpenRaidRoom();
-            Assert.IsTrue(Baskin.Retreat(R) == false);
-            Calm(R);
-            ToGate(R);
-            Assert.IsTrue(Baskin.Pass(R));
-            Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(R)).Ok);
-            while (!sim.RaidRoomsClosed)
-            {
-                var B = sim.OpenRaidRoom();
-                PlayRoom(B);
-                Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(B)).Ok);
-            }
+            PlayRoom(H, 0);
+            Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(H)).Ok);
+            Assert.IsTrue(sim.RaidRoomsClosed);
             var r = Restore(sim);
             Assert.IsTrue(r.RaidRoomsClosed);
             Assert.AreEqual(sim.FacilityRaidResult().Encode(), r.FacilityRaidResult().Encode());
@@ -268,7 +246,7 @@ namespace Corrigible.Tests
         }
 
         // ---------- Aşama 12: Katar ----------
-        /// <summary>Komutlarla na'ya varılan harekâtta Katar baskını (kenardan düşen, takip, AYIR) ve sonraki vardiyalar; kayıttan yeniden
+        /// <summary>Komutlarla na'ya varılan harekâtta Katar baskını (kenardan düşen; Ek5-A2: tek oda, takip ve AYIR yok) ve sonraki vardiyalar; kayıttan yeniden
         /// oynatılan oyun aynı (raporlar, sonuç dizgisi, kişilerin yatışı).</summary>
         [Test]
         public void KatarCampaign_Replay_SameState()
@@ -278,7 +256,7 @@ namespace Corrigible.Tests
             FacilityConditionCampaignTests.KatarRaid(sim);
             var res = sim.Record.commands.Last(c => c.kind == "raidres").a;
             Assert.AreEqual(1, RaidResult.Decode(res).Overboard.Count, "raidres kenardan düşeni taşır");
-            Assert.IsTrue(sim.Record.commands.Where(c => c.kind == "raid_room").Select(c => RoomReport.Decode(c.a)).Any(r => r.Decouple));
+            Assert.IsTrue(sim.Record.commands.Where(c => c.kind == "raid_room").Select(c => RoomReport.Decode(c.a)).Any(r => r.Team.Any(m => m.State == "k")));
             ShelterEventKit.Close(sim);
             for (int shift = 0; shift < 4 && sim.S.Ending == null; shift++)
             {
@@ -293,26 +271,26 @@ namespace Corrigible.Tests
             CollectionAssert.AreEqual(sim.Record.commands.Select(c => c.kind + c.a + c.b).ToList(), r.Record.commands.Select(c => c.kind + c.a + c.b).ToList());
         }
 
-        /// <summary>Takipli dönüş odasının (A'nın dönüşü) ortasında kaydet ve devam: aynı tahta, takipçi raporlardan kurulur; devam eden
-        /// oyunda da baskın aynı biter.</summary>
+        /// <summary>Katar vagonunun (Ek5-A2: saldırı odası; sürüm 15'te takipli dönüş odası) ortasında kaydet ve devam: aynı tahta ve aynı
+        /// makineler; devam eden oyunda da baskın aynı biter.</summary>
         [Test]
-        public void KatarFollowRoom_Resume_SameBoard()
+        public void KatarRoom_Resume_SameBoard()
         {
             var sim = SimAt(79, "na");
             FacilityConditionCampaignTests.Order(sim);
             Simulation resumed = null;
-            FacilityConditionCampaignTests.KatarRaid(sim, onFollowRoom: s =>
+            FacilityConditionCampaignTests.KatarRaid(sim, beforeRoom: s =>
             {
-                Assert.AreEqual(new RoomStep(2, true), s.RaidRoom.Value);
+                Assert.AreEqual(new RoomStep(FacilityMaps.AttackIndex), s.RaidRoom.Value);
                 // Odanın ortası: tahta açılıp hamle yapılır, sonra kaydedilir (tahta kayda girmez)
                 var mid = s.OpenRaidRoom();
                 Assert.IsTrue(Baskin.EndTurn(mid));
                 resumed = Restore(s);
-                SameRaid(s, resumed, "takipli A dönüşü");
+                SameRaid(s, resumed, "Katar vagonu");
                 var a = s.OpenRaidRoom();
                 var b = resumed.OpenRaidRoom();
+                Assert.AreEqual("katar", a.Ev?.Id);
                 var fa = a.Units.Where(u => u.Side == 'e' && !u.Dead).Select(u => $"{u.Type}:{u.X}:{u.Y}:{u.Hp}").ToList();
-                Assert.AreEqual(1, fa.Count(x => x.StartsWith("dron:")), "takipçi");
                 CollectionAssert.AreEqual(fa, b.Units.Where(u => u.Side == 'e' && !u.Dead).Select(u => $"{u.Type}:{u.X}:{u.Y}:{u.Hp}").ToList());
             });
             Assert.IsNotNull(resumed);
@@ -320,24 +298,83 @@ namespace Corrigible.Tests
             Assert.AreEqual(State(sim), State(again));
         }
 
-        // ---------- Sürüm ve parmak izi ----------
+        /// <summary>
+        /// Ek5-A4 (kayıt 25): tesis baskınının kaydından devam. Tahta kayda girmez (baskın emri liberation_raid, oda bitince tek raid_room):
+        /// saldırı odasının ortasında kaydedilen kayıt yeniden oynanınca oda baştan açılır ve tahta baskının ilk açılışındaki tahtayla
+        /// aynıdır (imza eşit). Devam eden iki oyun aynı hamlelerle aynı biter; raid_room baskın başına bir kez. Kayıt kopyası elle
+        /// kurulur (JsonUtility'siz; JSON yolu <see cref="FacilityJsonTests"/>'te).
+        /// </summary>
         [Test]
-        public void Version_Is24()
+        public void Record25_Resume_RoomOpensFromStart_SameBoard()
         {
-            Assert.AreEqual(24, GameRecord.CurrentVersion, "24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek tahta kaldırıldı, tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
-            Assert.AreEqual(24, new GameRecord().version);
-            Assert.AreEqual(24, Simulation.NewGame(79, new Balance()).Record.version);
+            var sim = Sim();
+            Assert.AreEqual(26, sim.Record.version);
+            Assert.AreEqual(FacilityMaps.FingerprintFor(sim.B), sim.Record.facility);
+            Assert.AreEqual("f16", sim.Record.facility);
+            Assert.AreEqual("liberation_raid", sim.Record.commands.Last().kind);
+            string fresh = Baskin.Signature(sim.OpenRaidRoom());
+            // Odanın ortası: iki tur geçer, tahta ilerler ama kayda bir şey yazılmaz
+            var H = sim.OpenRaidRoom();
+            for (int i = 0; i < 2 && H.Phase == "player"; i++) Assert.IsTrue(Baskin.EndTurn(H));
+            Assert.AreNotEqual(fresh, Baskin.Signature(H), "tahta ilerledi");
+            Assert.AreEqual("liberation_raid", sim.Record.commands.Last().kind, "tahta hamleleri kayda yazılmaz");
+
+            sim.Record.day = sim.S.Day;
+            var rec = new GameRecord
+            {
+                version = sim.Record.version, seed = sim.Record.seed, balance = sim.Record.balance.Clone(), day = sim.Record.day,
+                map = sim.Record.map, facility = sim.Record.facility,
+                commands = sim.Record.commands.Select(c => new SavedCommand { day = c.day, kind = c.kind, a = c.a, b = c.b }).ToList(),
+            };
+            Assert.IsTrue(Replay.MapMatches(rec));
+            var r = Replay.Restore(rec);
+            Assert.AreEqual(0, r.ReplayFailures);
+            Assert.AreEqual(26, r.Record.version);
+            Assert.AreEqual(sim.S.Rng.State, r.S.Rng.State);
+            Assert.AreEqual(0, r.S.Raid.Reports.Count);
+            Assert.AreEqual(new RoomStep(FacilityMaps.AttackIndex), r.RaidRoom.Value, "devam saldırı odasından");
+            var R = r.OpenRaidRoom();
+            Assert.AreEqual(fresh, Baskin.Signature(R), "oda baştan açılır, tahta aynı");
+
+            // Devam: iki oyunda baştan açılan tahta aynı hamlelerle oynanır
+            var A = sim.OpenRaidRoom();
+            Assert.AreEqual(fresh, Baskin.Signature(A));
+            PlayRoom(A, 0);
+            PlayRoom(R, 0);
+            Assert.AreEqual(Baskin.Signature(A), Baskin.Signature(R));
+            Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(A)).Ok);
+            Assert.IsTrue(r.AdvanceRaidRoom(r.RaidRoomReport(R)).Ok);
+            Assert.IsTrue(sim.RaidRoomsClosed, "tek oda: ilk raid_room son oda");
+            Assert.IsTrue(r.RaidRoomsClosed);
+            Assert.IsTrue(sim.ResolveRaid(sim.FacilityRaidResult()).Ok);
+            Assert.IsTrue(r.ResolveRaid(r.FacilityRaidResult()).Ok);
+            int start = sim.Record.commands.FindLastIndex(c => c.kind == "liberation_raid");
+            CollectionAssert.AreEqual(new[] { "liberation_raid", "raid_room", "raidres" }, sim.Record.commands.Skip(start).Select(c => c.kind).ToArray());
+            CollectionAssert.AreEqual(sim.Record.commands.Select(c => c.day + c.kind + c.a + c.b).ToList(), r.Record.commands.Select(c => c.day + c.kind + c.a + c.b).ToList());
+            Assert.AreEqual(State(sim), State(r));
+            Assert.AreEqual(State(sim), State(Restore(sim)));
         }
 
-        /// <summary>Tek kip (kayıt 21): tesis izi hiç boş değil. Varsayılan denge (saha açık) f10, saha kapalıyken f8s10 (sürüm 10); boş izli kayıt (eski
-        /// tek tahta kaydı) geçerli harita iziyle de yükleme süzgecinden geçmez.</summary>
+        // ---------- Sürüm ve parmak izi ----------
+        /// <summary>Kayıt 26 (Ek5-Y2): Sedye çıkışta yatanları da çıkarır, yıkım önleminin 2. kademesi dört çift duvar; tesis izi f16 kalır (üretici
+        /// değişmedi). Kayıt 25 (Ek5-A4; eski adları <c>Version_Is24</c>, <c>Version_Is25</c>): tesis baskını tek oda, savunma tek oda, f16. Kayıt 25 ve öncesi yüklenmez.</summary>
+        [Test]
+        public void Version_Is26()
+        {
+            Assert.AreEqual(26, GameRecord.CurrentVersion, "26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), raid_room saldırıda baskın başına bir kez, savunma tek oda (Ek5-S8 a), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek tahta kaldırıldı, tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
+            Assert.AreEqual(26, new GameRecord().version);
+            Assert.AreEqual(26, Simulation.NewGame(79, new Balance()).Record.version);
+        }
+
+        /// <summary>Tek kip (kayıt 21): tesis izi hiç boş değil. Varsayılan denge (saha açık) f16, saha kapalıyken f8s16 (sürüm 16, Ek 5; önce
+        /// f15 / f8s15 …); boş izli kayıt (eski tek tahta kaydı) geçerli harita iziyle de yükleme süzgecinden geçmez.</summary>
         [Test]
         public void Fingerprint_NeverEmpty()
         {
-            Assert.AreEqual("f15", FacilityMaps.FingerprintFor(new Balance()));
-            Assert.AreEqual("f8s15", FacilityMaps.FingerprintFor(new Balance { infiltratorFieldEnabled = false }));
+            Assert.AreEqual("f16", FacilityMaps.FingerprintFor(new Balance()));
+            Assert.AreEqual("f8s16", FacilityMaps.FingerprintFor(new Balance { infiltratorFieldEnabled = false }));
             var sim = Simulation.NewGame(79, new Balance());
-            Assert.AreEqual("f15", sim.Record.facility);
+            Assert.AreEqual("f16", sim.Record.facility);
             Assert.IsTrue(Replay.MapMatches(sim.Record));
             Assert.IsNotEmpty(sim.Record.map);
             sim.Record.facility = "";
@@ -350,8 +387,8 @@ namespace Corrigible.Tests
         public void Facility_Fingerprint()
         {
             var on = Simulation.NewGame(79, Bal());
-            Assert.AreEqual("f15", on.Record.facility);
-            Assert.AreEqual("f15", on.Record.facility, "15: istif; 14: kereste ve soğuk koridor; 13: döküm oluğu ve su basmış bölme; 12: kabin ve varil; 11: robot kol ve yürüyen yol (saha kapalıyken f8s11); 10: simetrik geçit, geçenlerle devam, kasayı her uzman açar (saha kapalıyken f8s10); 9: sahadaki sızmacı (saha kapalıyken f8); 6: aşama 12 (Katar ve Yalpa); 5: aşama 11 (kalıcı tahta, kuşatma ve savunma); 4: aşama 10 (önlem defteri); 3: aşama 8 (ekipman, sunucu ödülü, tesis kipinde üretim); 2: aşama 6 (büyük sandık nişi, düşen kişi ve ölüm kuralı)");
+            Assert.AreEqual("f16", on.Record.facility);
+            Assert.AreEqual("f16", on.Record.facility, "16: kanat başına tek oda (Ek 5, kayıt 25); 15: istif; 14: kereste ve soğuk koridor; 13: döküm oluğu ve su basmış bölme; 12: kabin ve varil; 11: robot kol ve yürüyen yol (saha kapalıyken f8s11); 10: simetrik geçit, geçenlerle devam, kasayı her uzman açar (saha kapalıyken f8s10); 9: sahadaki sızmacı (saha kapalıyken f8); 6: aşama 12 (Katar ve Yalpa); 5: aşama 11 (kalıcı tahta, kuşatma ve savunma); 4: aşama 10 (önlem defteri); 3: aşama 8 (ekipman, sunucu ödülü, tesis kipinde üretim); 2: aşama 6 (büyük sandık nişi, düşen kişi ve ölüm kuralı)");
             Assert.AreEqual(on.Record.facility, on.FacilityFingerprint);
             Assert.IsTrue(Replay.MapMatches(on.Record));
             on.Record.facility = "f8";
@@ -360,11 +397,14 @@ namespace Corrigible.Tests
             on.Record.facility = "";
             Assert.IsFalse(Replay.MapMatches(on.Record), "izsiz tesis kaydı süzgeçten geçmez");
             var r = Replay.Restore(on.Record);
-            Assert.AreEqual("f15", on.Record.facility, "Restore boşu doldurur (koddan kurulan geçici kayıt)");
+            Assert.AreEqual("f16", on.Record.facility, "Restore boşu doldurur (koddan kurulan geçici kayıt)");
             Assert.AreEqual(0, r.ReplayFailures);
             on.Record.facility = null;
             Replay.Restore(on.Record);
-            Assert.AreEqual("f15", on.Record.facility);
+            Assert.AreEqual("f16", on.Record.facility);
+            on.Record.facility = "f15";
+            Assert.IsFalse(Replay.MapMatches(on.Record), "kayıt 24'ün tesis kaydı (f15; üç odalı kanat) yüklenmez");
+            Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
             on.Record.facility = "f1";
             Assert.IsFalse(Replay.MapMatches(on.Record), "aşama 2–5'in tesis kaydı (f1) yüklenmez");
             Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));

@@ -1680,10 +1680,10 @@ namespace Corrigible.Tests
             Assert.AreEqual(4, b.candidateEmergencyBelow, "tek kip denge turu (2026-11-22): 3 → 4");
             Assert.AreEqual(0, b.boardMissingKitCircuits);
             Assert.IsTrue(b.boardStarvingKitProduction);
-            Assert.AreEqual(24, GameRecord.CurrentVersion, "24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; üretilmiş harita (biçim 18); sonlar (biçim 17); aday grubu, kişiye bağlı teçhizat, acil grup ve kit kilidi biçim 16'da girdi; eski biçim yüklenmez");
-            Assert.AreEqual(24, new GameRecord().version);
+            Assert.AreEqual(26, GameRecord.CurrentVersion, "26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; üretilmiş harita (biçim 18); sonlar (biçim 17); aday grubu, kişiye bağlı teçhizat, acil grup ve kit kilidi biçim 16'da girdi; eski biçim yüklenmez");
+            Assert.AreEqual(26, new GameRecord().version);
             var sim = New();
-            Assert.AreEqual(24, sim.Record.version);
+            Assert.AreEqual(26, sim.Record.version);
             Assert.AreEqual(0, sim.Admission.Group.Count);
             Assert.AreEqual(-1, sim.Admission.GroupArrivalShift);
             Assert.AreEqual(0, sim.Admission.Passed.Count);

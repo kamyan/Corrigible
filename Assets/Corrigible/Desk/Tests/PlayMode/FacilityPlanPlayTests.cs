@@ -113,7 +113,11 @@ namespace Corrigible.Desk.Tests
                 yield return BoardPlayKit.WaitSeconds(.7f);
                 Assert.IsTrue(map.PlansOpen, lang + ": paftalar açık");
                 Assert.AreEqual(slip.RegionId, plans.RegionId);
-                Assert.AreEqual(3, plans.Data.Sheets.Count);
+                // Ek 5 (Ek5-A7b, Ek5-S54): kanat başına tek pafta; sahnenin ilk yaprağı dolar, öbür ikisi kapalı (sahne baytı değişmez)
+                Assert.AreEqual(1, plans.Data.Sheets.Count, "tek pafta");
+                Assert.IsTrue(plans.Sheet(0).gameObject.activeSelf, "pafta1 yaprağı açık");
+                Assert.IsFalse(plans.Sheet(1).gameObject.activeSelf || plans.Sheet(2).gameObject.activeSelf, "öbür iki yaprak kapalı");
+                Assert.AreEqual(Corrigible.Core.Loc.F("PAFTA · {0}", FacilityPlanBuilder.TypeWord), plans.Data.Sheets[0].Title);
                 Assert.IsTrue(plans.Data.Sheets.All(s => !s.Known), "yeni harekâtta bilinen oda yok");
                 Assert.AreEqual(Corrigible.Core.Loc.T("PLAN YOK"), Field<TMPro.TMP_Text>(plans.Sheet(0), "stampWord").text);
                 var band = ScreenRect(plans.Band);

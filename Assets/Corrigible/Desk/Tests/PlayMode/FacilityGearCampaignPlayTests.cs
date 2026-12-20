@@ -25,7 +25,7 @@ namespace Corrigible.Desk.Tests
     /// <item><b>Üretim (7):</b> her ekipmanın iş emri defterden: ilki gerçek fareyle tarif sayfasından iş emrine sürüklenir, öbürleri
     /// sunucunun bırakma yolundan (<see cref="PlanningBoardPresenter.ApplyDrop"/>: tarif → iş emri, stok → iş emri fişleri). Hammadde ve
     /// erzak yetmezse kurulum stoğu doldurur (kayda girmez; bu test kayıttan devamı sınamaz). İlk kapanış şalter ve devir fişiyle, öbürleri
-    /// <c>PrintBoardShift</c> + <c>FileBoardShift</c> ile. Ürün depodaki ikinci sırada kart olarak durur (anlık görüntü + kart nesnesi).</item>
+    /// <c>PrintBoardShift</c> + <c>FileBoardShift</c> ile. Ürün depoda kart olarak durur (anlık görüntü + kart nesnesi).</item>
     /// <item><b>Takma ve emir (3 baskın):</b> ekipman kişiye panodan takılır (ilki gerçek sürükleme, öbürleri bırakma yolu; <c>board_equip</c>),
     /// baskın emri görev fişinin yolundan (<see cref="LiberationDeskView.LaunchSector"/>). Baskın 1: örme seti, lokum, taret; baskın 2:
     /// kelepçe, vinç, yem; baskın 3: köpek. Baskın tahtasındaki her uzmanın ekipmanı ve hakkı panodan gelir (<c>GearUp</c> kullanılmaz).</item>
@@ -234,12 +234,12 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(item.OwnerId, gear + ": depoda");
             produced.Add(gear);
 
-            // Depo ikinci sırası: anlık görüntü ve kart nesnesi
+            // Depo: anlık görüntü ve kart nesnesi
             yield return BoardPlayKit.EnterBoard();
             yield return BoardPlayKit.WaitFor(() => !Board.NewItemSliding && !Board.NewItemWaiting, 4, gear + ": ürün kayışı bitmedi");
             yield return BoardPlayKit.Frames(2);
             var stack = Board.Last.Gear[Array.IndexOf(BoardLayout.GearKinds, gear)];
-            Assert.IsNotNull(stack, gear + ": ikinci sırada yığın");
+            Assert.IsNotNull(stack, gear + ": depoda yığın");
             CollectionAssert.Contains(stack.TopIds, item.Id, gear + ": yığının kartı");
             var card = Board.CardFor(item.Id);
             Assert.IsTrue(card != null && card.gameObject.activeInHierarchy, gear + ": depoda kart görünür");

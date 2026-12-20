@@ -7,8 +7,8 @@ namespace Corrigible.Desk.EditorTools
 {
     /// <summary>
     /// Revizyon 3 · Aşama 3 kartlı panonun yazısız baskıları (PLAN §3.2–3.5, eleştiri #2 ve #21): pano yüzü
-    /// (<c>tx_board_face</c>), iş emri formu (<c>tx_order_sheet</c>), kart tabanları (kişi, üç eşya yuvası, hammadde, fiş, tarif),
-    /// kart yüzü malzemeleri (URP Lit) ve kart tuvallerinin sprite'ları (pip, çerçeve, köşe, bant, simge, piktogram).
+    /// (<c>tx_board_face</c>), iş emri formu (<c>tx_order_sheet</c>), tarif kartının tabanı ve malzemesi (URP Lit; öbür kartların
+    /// kâğıdı Ek 5'in <c>e5_k4_*</c> malzemeleri) ve tuvallerin sprite'ları (çerçeve, simge, piktogram).
     /// <list type="bullet">
     /// <item>Tarif paketin <c>threejs/r3/boardtex.js</c> ve <c>dress_room_board.js</c> çizimleridir; ölçüler mm, düzen
     /// <see cref="BoardLayout"/>'tan. Kelime yoktur: yazılar kartın dünya tuvalinde ya da panonun TMP yuvalarındadır.</item>
@@ -20,7 +20,7 @@ namespace Corrigible.Desk.EditorTools
     /// <c>pixelsPerUnit = 100 × piksel/mm</c>, böylece tuvalin varsayılan <c>referencePixelsPerUnit</c> (100) ile 1 birim = 1 mm
     /// tuvalde doğal boy ve 9 dilim payı mm çıkar.</item>
     /// <item>Renk: sprite'lar beyaz şekildir, rengi <c>Image.color</c> verir (aynı piktogram kartta mürekkep, bantta açık krem
-    /// boyanır). Tek istisna <c>tape</c>: iki renkli olduğundan renkli çizilir (boya beyaz).</item>
+    /// boyanır).</item>
     /// <item>Aşama 5 (R18a, PLAN §2.1): tarif sayfasının sözcüksüz tabanı (<c>tx_recipe_page</c>, <see cref="BakeRecipePage"/>), defter
     /// kapağının ön dörtgeni (<c>tx_book_cover</c>, <see cref="BakeBookCover"/>), defter malzemeleri (<see cref="BookMaterials"/>) ve
     /// SÜRE satırının saati (<c>icon_clock</c>).</item>
@@ -37,17 +37,15 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>Panonun model malzemesi (Rev3MaterialSetup aynı dokuyu doku notundan da bağlar).</summary>
         public const string BoardFaceMaterialPath = Rev3MaterialSetup.MaterialsDir + "/boardFace.mat";
         public const string PortraitTemplatePath = MaterialDir + "/Portrait Template.mat";
-        public const string OrderSheetMaterialPath = MaterialDir + "/Order Sheet.mat";
         /// <summary>Aşama 5 (R18a, PLAN §2.1): tarif sayfasının sözcüksüz tabanı ve defter kapağının ön dörtgeni.</summary>
         public const string RecipePagePath = BoardTextureDir + "/tx_recipe_page.png";
         public const string BookCoverPath = BoardTextureDir + "/tx_book_cover.png";
         public const string RecipePageLeftMaterialPath = MaterialDir + "/Recipe page L.mat";
         public const string RecipePageRightMaterialPath = MaterialDir + "/Recipe page R.mat";
-        public const string BookCoverMaterialPath = MaterialDir + "/Book cover.mat";
         /// <summary>Defter modeli (kapağın UV yönü buradan okunur).</summary>
         public static string RecipeBookPrefabPath => Rev3ModelImporter.PrefabPath("board", "RecipeBook");
-        /// <summary>Sayfa (pageFace 0,9 pürüz) ve kapak bezi (bookCloth 0,82 pürüz) pürüzsüzlüğü.</summary>
-        public const float PageSmoothness = 0.10f, CoverSmoothness = 0.18f;
+        /// <summary>Sayfanın pürüzsüzlüğü (pageFace 0,9 pürüz).</summary>
+        public const float PageSmoothness = 0.10f;
         /// <summary>Tarif sayfası 99 × 140 mm, kapağın ön dörtgeni (UV 0–1) 93 × 128 mm; ikisi de 8 piksel/mm.</summary>
         public const float BookPxPerMm = 8;
         public static readonly Vector2 RecipePageMm = new Vector2(99, 140);
@@ -66,24 +64,14 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>Kart tabanı dokuları: dosya adı → (kart mm, malzeme adı).</summary>
         public static readonly (string texture, Vector2 mm, string material)[] CardBases =
         {
-            ("tx_card_person", new Vector2(84, 128), "CardFace Person"),
-            ("tx_card_item_kit", new Vector2(80, 50), "CardFace Item Kit"),
-            ("tx_card_item_armor", new Vector2(80, 50), "CardFace Item Armor"),
-            ("tx_card_item_aid", new Vector2(80, 50), "CardFace Item Aid"),
-            ("tx_card_material", new Vector2(80, 56), "CardFace Material"),
-            ("tx_card_chip", new Vector2(56, 40), "CardFace Chip"),
             ("tx_card_recipe", new Vector2(112, 80), "CardFace Recipe"),
         };
 
         /// <summary>Sprite adları (CONTRACTS › Shared assets); hepsi <see cref="SpriteDir"/>'da.</summary>
         public static readonly string[] SpriteNames =
         {
-            "pip_fill", "pip_ring", "pip_reserved", "frame_selected", "frame_target", "dim", "ring_pencil", "smudge", "tape",
-            "stamp_frame", "corner_restricted", "corner_lost", "rule", "icon_metal", "icon_devre", "icon_kumas", "icon_kimyasal",
-            "picto_kit_tek", "picto_kit_emp", "picto_kit_ana", "picto_armor", "picto_medkit", "picto_emp_cell", "icon_light",
-            "icon_clock",
-            // Rev6 3.23: kişi kartının kare pipleri ve KISITLI damgasının kesik çerçevesi
-            "pip_sq_fill", "pip_sq_ring", "stamp_frame_dashed",
+            "frame_target", "dim", "smudge", "icon_metal", "icon_devre", "icon_kumas", "icon_kimyasal",
+            "picto_kit_tek", "picto_kit_emp", "picto_kit_ana", "picto_armor", "picto_emp_cell", "icon_clock",
         };
 
         /// <summary>
@@ -119,25 +107,18 @@ namespace Corrigible.Desk.EditorTools
         };
 
         /// <summary>Kit yığını türü → piktogram sprite'ı (BoardLayout.KitKinds sırası).</summary>
-        public static readonly string[] PictogramSprites = { "picto_kit_tek", "picto_kit_emp", "picto_kit_ana", "picto_armor", "picto_medkit", "picto_emp_cell" };
+        public static readonly string[] PictogramSprites = { "picto_kit_tek", "picto_kit_emp", "picto_kit_ana", "picto_armor", "picto_emp_cell" };
         /// <summary>Hammadde türü → simge sprite'ı (BoardLayout.MaterialKinds sırası).</summary>
         public static readonly string[] MaterialIconSprites = { "icon_metal", "icon_devre", "icon_kumas", "icon_kimyasal" };
 
         [MenuItem("Corrigible/Revizyon 3/Pano dokularını üret")]
         static void BakeMenu() => Debug.Log("[Rev3] " + BakeAll());
 
-        /// <summary>Bütün pano ve kart dokularını, sprite'ları ve malzemeleri üretir (var olanları yerinde günceller).</summary>
         /// <summary>Doku listesi (yol, çizici); adım adım üretmek için (bir eval'in süre sınırı).</summary>
         static List<(string path, System.Func<Paint> paint)> TextureJobs() => new List<(string, System.Func<Paint>)>
         {
             (BoardFacePath, BoardFace),
             (OrderSheetPath, OrderSheet),
-            (BoardTextureDir + "/tx_card_person.png", PersonBase),
-            (BoardTextureDir + "/tx_card_item_kit.png", () => ItemBase(ItemSlotKind.Kit)),
-            (BoardTextureDir + "/tx_card_item_armor.png", () => ItemBase(ItemSlotKind.Armor)),
-            (BoardTextureDir + "/tx_card_item_aid.png", () => ItemBase(ItemSlotKind.Aid)),
-            (BoardTextureDir + "/tx_card_material.png", MaterialBase),
-            (BoardTextureDir + "/tx_card_chip.png", ChipBase),
             (BoardTextureDir + "/tx_card_recipe.png", RecipeBase),
             (RecipePagePath, RecipePage),
             (BookCoverPath, BookCoverFromModel),
@@ -176,6 +157,7 @@ namespace Corrigible.Desk.EditorTools
             return $"{n} sprite, {sw.ElapsedMilliseconds} ms";
         }
 
+        /// <summary>Bütün pano ve kart dokularını, sprite'ları ve malzemeleri üretir (var olanları yerinde günceller).</summary>
         public static string BakeAll()
         {
             Directory.CreateDirectory(TextureDir);
@@ -189,12 +171,6 @@ namespace Corrigible.Desk.EditorTools
             {
                 (BoardFacePath, BoardFace()),
                 (OrderSheetPath, OrderSheet()),
-                (BoardTextureDir + "/tx_card_person.png", PersonBase()),
-                (BoardTextureDir + "/tx_card_item_kit.png", ItemBase(ItemSlotKind.Kit)),
-                (BoardTextureDir + "/tx_card_item_armor.png", ItemBase(ItemSlotKind.Armor)),
-                (BoardTextureDir + "/tx_card_item_aid.png", ItemBase(ItemSlotKind.Aid)),
-                (BoardTextureDir + "/tx_card_material.png", MaterialBase()),
-                (BoardTextureDir + "/tx_card_chip.png", ChipBase()),
                 (BoardTextureDir + "/tx_card_recipe.png", RecipeBase()),
                 (RecipePagePath, RecipePage()),
                 (BookCoverPath, BookCoverFromModel()),
@@ -221,7 +197,6 @@ namespace Corrigible.Desk.EditorTools
             foreach (var (texture, _, material) in CardBases)
                 LitMaterial(lit, MaterialDir + "/" + material + ".mat", AssetDatabase.LoadAssetAtPath<Texture2D>(BoardTextureDir + "/" + texture + ".png"), CardSmoothness);
             LitMaterial(lit, PortraitTemplatePath, null, CardSmoothness);
-            LitMaterial(lit, OrderSheetMaterialPath, AssetDatabase.LoadAssetAtPath<Texture2D>(OrderSheetPath), 0.08f);
             BookMaterials();
             var boardFace = AssetDatabase.LoadAssetAtPath<Material>(BoardFaceMaterialPath);
             if (boardFace != null)
@@ -237,7 +212,7 @@ namespace Corrigible.Desk.EditorTools
             else report.Add("boardFace.mat yok (Rev3 malzeme kurulumunu çalıştır)");
             AssetDatabase.SaveAssets();
 
-            return $"Revizyon 3 pano dokuları: {textures.Count} doku, {SpriteNames.Length} sprite, {CardBases.Length + 5} malzeme; " +
+            return $"Revizyon 3 pano dokuları: {textures.Count} doku, {SpriteNames.Length} sprite, {CardBases.Length + 3} malzeme; " +
                    $"{written} dosya değişti → {TextureDir}, {SpriteDir}, {MaterialDir}" + (report.Count > 0 ? " · " + string.Join(" · ", report) : "");
         }
 
@@ -279,8 +254,7 @@ namespace Corrigible.Desk.EditorTools
 
         /// <summary>
         /// Defter malzemeleri (URP Lit, beyaz boya, opak): <c>Recipe page L.mat</c> (U aynalı, <c>_BaseMap_ST</c> (−1, 1, 1, 0)),
-        /// <c>Recipe page R.mat</c> (pürüzsüzlük 0,10) ve <c>Book cover.mat</c> (0,18 = bookCloth). Paylaşılan <c>pageFace.mat</c> /
-        /// <c>bookCloth.mat</c> değişmez. Var olan malzeme yerinde güncellenir (GUID korunur).
+        /// <c>Recipe page R.mat</c> (pürüzsüzlük 0,10). Paylaşılan <c>pageFace.mat</c> / <c>bookCloth.mat</c> değişmez. Var olan malzeme yerinde güncellenir (GUID korunur).
         /// </summary>
         public static string BookMaterials()
         {
@@ -288,7 +262,6 @@ namespace Corrigible.Desk.EditorTools
             var lit = Shader.Find("Universal Render Pipeline/Lit");
             if (lit == null) return "URP Lit gölgelendiricisi bulunamadı; defter malzemeleri kurulmadı.";
             var page = AssetDatabase.LoadAssetAtPath<Texture2D>(RecipePagePath);
-            var coverTex = AssetDatabase.LoadAssetAtPath<Texture2D>(BookCoverPath);
             var left = LitMaterial(lit, RecipePageLeftMaterialPath, page, PageSmoothness);
             left.SetTextureScale("_BaseMap", new Vector2(-1, 1));
             left.SetTextureOffset("_BaseMap", new Vector2(1, 0));
@@ -299,10 +272,9 @@ namespace Corrigible.Desk.EditorTools
             right.SetTextureScale("_BaseMap", Vector2.one);
             right.SetTextureOffset("_BaseMap", Vector2.zero);
             EditorUtility.SetDirty(right);
-            LitMaterial(lit, BookCoverMaterialPath, coverTex, CoverSmoothness);
             AssetDatabase.SaveAssets();
-            return "defter malzemeleri: " + Path.GetFileName(RecipePageLeftMaterialPath) + ", " + Path.GetFileName(RecipePageRightMaterialPath) + ", " +
-                   Path.GetFileName(BookCoverMaterialPath) + (page == null ? " (sayfa dokusu yok)" : "") + (coverTex == null ? " (kapak dokusu yok)" : "");
+            return "defter malzemeleri: " + Path.GetFileName(RecipePageLeftMaterialPath) + ", " + Path.GetFileName(RecipePageRightMaterialPath) +
+                   (page == null ? " (sayfa dokusu yok)" : "");
         }
 
         /// <summary>Adıyla tek sprite üretir ve içe aktarır (ör. <c>icon_clock</c>); yoksa null.</summary>
@@ -831,20 +803,6 @@ namespace Corrigible.Desk.EditorTools
                 }
                 return inside;
             }
-
-            /// <summary>Maskeyi dikdörtgenle (piksel) kırpar: dışı silinir, kenar pikselleri alan örtüsüyle.</summary>
-            public void ClipRect(float rx0, float ry0, float rx1, float ry1)
-            {
-                for (int y = 0; y < H; y++)
-                {
-                    float py = Y0 + y, cy = Mathf.Clamp01(Mathf.Min(py + 1, ry1) - Mathf.Max(py, ry0));
-                    for (int x = 0; x < W; x++)
-                    {
-                        float px = X0 + x, cx = Mathf.Clamp01(Mathf.Min(px + 1, rx1) - Mathf.Max(px, rx0));
-                        A[y * W + x] *= cx * cy;
-                    }
-                }
-            }
         }
 
         /// <summary>Elips noktaları (piksel): merkez ve yarıçaplar mm, açı kanvas yönünde (y aşağı, artan açı saat yönü).</summary>
@@ -951,12 +909,6 @@ namespace Corrigible.Desk.EditorTools
                     StrokeP(false, 5, 2.6f, 5, 7.6f);
                     StrokeP(false, 2.8f, 4.4f, 7.2f, 4.4f);
                     break;
-                case "bakim":
-                    StrokeR(1.2f, 2.6f, 7.6f, 6);
-                    StrokeP(false, 3.6f, 2.6f, 3.6f, 1.4f, 6.4f, 1.4f, 6.4f, 2.6f);
-                    FillR(4.4f, 3.8f, 1.2f, 3.6f);
-                    FillR(3.2f, 5, 3.6f, 1.2f);
-                    break;
                 case "emp_hucre":
                     StrokeR(2.4f, 2, 5.2f, 7.4f);
                     FillR(4, 0.9f, 2, 1.1f);
@@ -1038,15 +990,6 @@ namespace Corrigible.Desk.EditorTools
                     Arc(5, 5, 3.85f, 0, Mathf.PI * 2);
                     StrokeP(false, 5, 2.7f, 5, 5, 6.73f, 5.96f);
                     break;
-                case "light":
-                    // Ampul (panonun lamba durumu için yazısız simge): altı açık cam, iki boyun çizgisi, iki duy halkası, flaman
-                    Arc(5, 4.2f, 3.2f, Mathf.PI * 0.75f, Mathf.PI * 2.25f);
-                    StrokeP(false, 2.74f, 6.46f, 3.6f, 7.6f);
-                    StrokeP(false, 7.26f, 6.46f, 6.4f, 7.6f);
-                    StrokeP(false, 3.4f, 7.9f, 6.6f, 7.9f);
-                    StrokeP(false, 3.9f, 9.1f, 6.1f, 9.1f);
-                    StrokeP(false, 4.1f, 5.6f, 5, 4.4f, 5.9f, 5.6f);
-                    break;
             }
         }
 
@@ -1055,7 +998,7 @@ namespace Corrigible.Desk.EditorTools
         {
             { "icon_metal", "metal" }, { "icon_devre", "devre" }, { "icon_kumas", "kumas" }, { "icon_kimyasal", "kimyasal" },
             { "picto_kit_tek", "kit_tek" }, { "picto_kit_emp", "kit_emp" }, { "picto_kit_ana", "kit_ana" }, { "picto_armor", "zirh" },
-            { "picto_medkit", "bakim" }, { "picto_emp_cell", "emp_hucre" }, { "icon_light", "light" }, { "icon_clock", "clock" },
+            { "picto_emp_cell", "emp_hucre" }, { "icon_clock", "clock" },
         };
 
         // ================================================================ pano yüzü (dress_room_board.js › boardFace)
@@ -1170,105 +1113,6 @@ namespace Corrigible.Desk.EditorTools
             return p;
         }
 
-        /// <summary>
-        /// Kişi kartı 84 × 128 (Rev6 3.23, <c>kareler/bilesen/C-kisi.png</c>; ölçüler <see cref="PersonCardLayout"/>'tan): kâğıt ve doku,
-        /// dış/iç çerçeve (0,45 / 0,18); ad altındaki kırmızı çizgi kalktı (S22). Portrenin fotoğraf kâğıdı (<see cref="PersonCardLayout.PhotoMm"/>)
-        /// açık kâğıt + 0,25 mm kenar, sol üst ve sağ altta 4,5 mm mürekkep köşe üçgeni; ustalık satırlarının arasında noktalı çizgi.
-        /// Şerit bandı, hücre ayraçları, pipler, portre ve yazılar tuvalde.
-        /// </summary>
-        static Paint PersonBase()
-        {
-            var size = PersonCardLayout.SizeMm;
-            float W = size.x, H = size.y;
-            var p = Card(size, "#EFE6D0", 7);
-            p.StrokeRect(1.6f, 1.6f, W - 3.2f, H - 3.2f, 0.45f, Ink);
-            p.StrokeRect(2.5f, 2.5f, W - 5, H - 5, 0.18f, Ink);
-            var ph = PersonCardLayout.PhotoMm;
-            p.Fill(ph.x, ph.y, ph.width, ph.height, Hex("#F4EEDF"));
-            p.StrokeRect(ph.x, ph.y, ph.width, ph.height, 0.25f, RuleColor);
-            const float corner = 4.5f;
-            var m = p.Whole();
-            m.Polygon(new[] { p.P(ph.x, ph.y), p.P(ph.x + corner, ph.y), p.P(ph.x, ph.y + corner) });
-            m.Polygon(new[] { p.P(ph.xMax, ph.yMax), p.P(ph.xMax - corner, ph.yMax), p.P(ph.xMax, ph.yMax - corner) });
-            p.Composite(m, Ink);
-            for (int i = 1; i < PersonCardLayout.Rows; i++)
-            {
-                float y = PersonCardLayout.MasteryTopMm + PersonCardLayout.RowMm * i;
-                for (float x = PersonCardLayout.LetterXmm - 1; x < W - 4; x += 1.4f) p.HLine(x, y, x + 0.6f, RuleColor, 0.2f);
-            }
-            return p;
-        }
-
-        /// <summary>
-        /// Eşya kartı 80 × 50 (PLAN §3.3), yuvaya göre üç doku: kâğıt #ECE2C6, çerçeve (1,4; 1,4) 77,2 × 47,2, bant çizgisi y 34,6 ve
-        /// yuva bloğu (1,4; 34,6) 11,8 × 14 — kit düz #4A5140, zırh #7D8079 üstüne çapraz tarama #3E413C (0,35 mm, 1,6 mm aralık),
-        /// yardımcı #B08F4E üstüne noktalar #5E4826 (r 0,32, 1,6 mm ızgara, sıra kaydırmalı). Desen gri tonda da ayrılır.
-        /// </summary>
-        static Paint ItemBase(ItemSlotKind slot)
-        {
-            const float W = 80, H = 50;
-            var p = Card(new Vector2(W, H), "#ECE2C6", 7 * 37);
-            p.StrokeRect(1.4f, 1.4f, W - 2.8f, H - 2.8f, 0.4f, Ink);
-            float by = H - 15.4f;
-            p.HLine(1.4f, by, W - 1.4f, Ink, 0.4f);
-            SlotBand(p, slot, 1.4f, by, 11.8f, 14);
-            return p;
-        }
-
-        static void SlotBand(Paint p, ItemSlotKind slot, float x, float y, float w, float h)
-        {
-            switch (slot)
-            {
-                case ItemSlotKind.Kit:
-                    p.Fill(x, y, w, h, Hex("#4A5140"));
-                    break;
-                case ItemSlotKind.Armor:
-                {
-                    p.Fill(x, y, w, h, Hex("#7D8079"));
-                    var m = p.MaskMm(x, y, x + w, y + h, 2);
-                    for (float i = -h; i < w; i += 1.6f)
-                    {
-                        m.Segment(p.P(x + i, y + h), p.P(x + i + h, y), 0.35f * p.S, false);
-                        m.Segment(p.P(x + i, y), p.P(x + i + h, y + h), 0.35f * p.S, false);
-                    }
-                    m.ClipRect(x * p.Sx, y * p.Sy, (x + w) * p.Sx, (y + h) * p.Sy);
-                    p.Composite(m, Hex("#3E413C"));
-                    break;
-                }
-                default:
-                {
-                    p.Fill(x, y, w, h, Hex("#B08F4E"));
-                    var m = p.MaskMm(x, y, x + w, y + h, 2);
-                    for (float yy = y + 0.9f; yy < y + h; yy += 1.6f)
-                        for (float xx = x + 0.9f + ((yy - y) % 3.2f > 1.5f ? 0.8f : 0); xx < x + w; xx += 1.6f)
-                            m.Polygon(ArcPts(p, xx, yy, 0.32f, 0.32f, 0, Mathf.PI * 2, 24));
-                    m.ClipRect(x * p.Sx, y * p.Sy, (x + w) * p.Sx, (y + h) * p.Sy);
-                    p.Composite(m, Hex("#5E4826"));
-                    break;
-                }
-            }
-        }
-
-        /// <summary>Hammadde stok kartı 80 × 56 (PLAN §3.4): kâğıt #E9E0C4, çerçeve 77,2 × 53,2, y 38 çizgisi (RULE 0,3).</summary>
-        static Paint MaterialBase()
-        {
-            const float W = 80, H = 56;
-            var p = Card(new Vector2(W, H), "#E9E0C4", 5 * 53);
-            p.StrokeRect(1.4f, 1.4f, W - 2.8f, H - 2.8f, 0.4f, Ink);
-            p.HLine(1.4f, 38, W - 1.4f, RuleColor, 0.3f);
-            return p;
-        }
-
-        /// <summary>Fiş 56 × 40 (PLAN §3.4): kâğıt #E9E0C4, çerçeve (1,2; 1,2) 53,6 × 37,6, üstte 3 mm ayrılmış bandı (%85 kırmızı).</summary>
-        static Paint ChipBase()
-        {
-            const float W = 56, H = 40;
-            var p = Card(new Vector2(W, H), "#E9E0C4", 5 * 11);
-            p.StrokeRect(1.2f, 1.2f, W - 2.4f, H - 2.4f, 0.4f, Ink);
-            p.Fill(1.2f, 1.2f, W - 2.4f, 3, Rgb(154, 30, 20), 0.85f);
-            return p;
-        }
-
         /// <summary>Tarif kartı 112 × 80 (boardtex.js › recipeCard; eleştiri #1): kâğıt #F0E8D2, iki çerçeve, kırmızı çizgi y 18,6, y 58 çizgisi.</summary>
         static Paint RecipeBase()
         {
@@ -1297,79 +1141,15 @@ namespace Corrigible.Desk.EditorTools
 
         static IEnumerable<SpriteBake> Sprites()
         {
-            yield return Bake("pip_fill", PipFill(), PipPx);
-            yield return Bake("pip_ring", PipRing(), PipPx);
-            yield return Bake("pip_reserved", PipReserved(), PipPx);
-            yield return Bake("pip_sq_fill", PipSquare(true), PipPx);
-            yield return Bake("pip_sq_ring", PipSquare(false), PipPx);
-            yield return Bake("frame_selected", FrameSelected(), 8, 2);
             yield return Bake("frame_target", FrameTarget(), 8, 5);
             yield return Bake("dim", Solid(4, 4, 8), 8);
-            yield return Bake("ring_pencil", RingPencil(), 8);
             yield return Bake("smudge", Smudge(), 8);
-            yield return Bake("tape", Tape(), 10);
-            yield return Bake("stamp_frame", StampFrame(), 10, 2);
-            yield return Bake("stamp_frame_dashed", StampFrameDashed(), 10, 2);
-            yield return Bake("corner_restricted", Corner(24.4f), 10);
-            yield return Bake("corner_lost", Corner(28.4f), 10);
-            yield return Bake("rule", Solid(2, 2, 8), 8, 0.5f);
             foreach (var name in SpriteNames)
                 if (IconOfSprite.TryGetValue(name, out var kind)) yield return Bake(name, IconSprite(kind), IconPx / 10f);
         }
 
-        /// <summary>Piplerin çözünürlüğü (piksel/mm): 3,8 mm → 76 piksel.</summary>
-        const float PipPx = 20;
         /// <summary>Simge hücresi 10 mm, 256 piksel (kartta 23 mm'ye kadar 8 piksel/mm'den keskin).</summary>
         const float IconPx = 256;
-        const float PipMm = 3.8f;
-
-        /// <summary>Dolu pip Ø 3,8 mm (kişi ustalığı r 1,9; hammaddede 3,4 mm'ye küçültülür). Beyaz; boya INK.</summary>
-        static Paint PipFill()
-        {
-            int n = Mathf.RoundToInt(PipMm * PipPx);
-            var p = Paint.Clear(n, n, PipPx, White);
-            var m = p.Whole();
-            m.Polygon(ArcPts(p, PipMm / 2, PipMm / 2, PipMm / 2, PipMm / 2, 0, Mathf.PI * 2, 96));
-            p.Composite(m, White);
-            return p;
-        }
-
-        /// <summary>Boş pip halkası Ø 3,8 mm, çizgi 0,35 (dış kenar r 1,9). Beyaz; boya #8C826E.</summary>
-        static Paint PipRing()
-        {
-            int n = Mathf.RoundToInt(PipMm * PipPx);
-            var p = Paint.Clear(n, n, PipPx, White);
-            var m = p.Whole();
-            float r = PipMm / 2 - 0.175f;
-            m.Stroke(ArcPts(p, PipMm / 2, PipMm / 2, r, r, 0, Mathf.PI * 2, 96), true, 0.35f * PipPx, true);
-            p.Composite(m, White);
-            return p;
-        }
-
-        /// <summary>Ayrılmış pip Ø 3,8 mm: halka 0,45 ve sol alttan sağ üste çizgi (±1,2 mm). Beyaz; boya RED.</summary>
-        static Paint PipReserved()
-        {
-            int n = Mathf.RoundToInt(PipMm * PipPx);
-            var p = Paint.Clear(n, n, PipPx, White);
-            var m = p.Whole();
-            float c = PipMm / 2, r = c - 0.225f;
-            m.Stroke(ArcPts(p, c, c, r, r, 0, Mathf.PI * 2, 96), true, 0.45f * PipPx, true);
-            m.Segment(p.P(c - 1.2f, c + 1.2f), p.P(c + 1.2f, c - 1.2f), 0.45f * PipPx, false);
-            p.Composite(m, White);
-            return p;
-        }
-
-        /// <summary>Seçim çerçevesi (9 dilim, 8 mm, pay 2 mm): 1,2 mm çizgi, kenardan 0,6 mm içeride. Beyaz; boya #E3B23C.</summary>
-        static Paint FrameSelected()
-        {
-            const float S = 8, Ppm = 8;
-            var p = Paint.Clear((int)(S * Ppm), (int)(S * Ppm), Ppm, White);
-            var m = p.Whole();
-            const float c = 0.6f + 0.6f;
-            m.Stroke(new[] { p.P(c, c), p.P(S - c, c), p.P(S - c, S - c), p.P(c, S - c) }, true, 1.2f * Ppm, false);
-            p.Composite(m, White);
-            return p;
-        }
 
         /// <summary>
         /// Hedef çerçevesi (9 dilim, 12 mm, pay 5 mm; dress_room_board.js › glowFrame): hedef kenarı resmin kenarından 4 mm içeride
@@ -1403,33 +1183,11 @@ namespace Corrigible.Desk.EditorTools
             return p;
         }
 
-        /// <summary>Düz beyaz karo (sönük örtü, ince çizgi).</summary>
+        /// <summary>Düz beyaz karo (sönük örtü).</summary>
         static Paint Solid(float wMm, float hMm, float ppm)
         {
             var p = Paint.Clear(Mathf.RoundToInt(wMm * ppm), Mathf.RoundToInt(hMm * ppm), ppm, White);
             p.Fill(0, 0, wMm, hMm, White);
-            return p;
-        }
-
-        /// <summary>
-        /// Gres kalemi halkası 74 × 15 mm (dress_room_board.js › pencilRing; 16 mm satır aralığı): açık elips, yarıçap 35 × 5,3 mm,
-        /// ±%4 dalga, 0,15 → 2π + 0,55 rad, taşan uç 2,2 mm/rad yukarı kayar; 1,1 mm yuvarlak uçlu. Beyaz; boya rgba(176,36,24,0,92).
-        /// </summary>
-        static Paint RingPencil()
-        {
-            const float W = 74, H = 15, Ppm = 8;
-            var p = Paint.Clear((int)(W * Ppm), (int)(H * Ppm), Ppm, White);
-            var pts = new List<Vector2>();
-            for (float a = 0.15f; a <= Mathf.PI * 2 + 0.55f; a += 0.05f)
-            {
-                float rr = 1 + 0.04f * Mathf.Sin(a * 3);
-                float x = W / 2 + Mathf.Cos(a) * (W / 2 - 2) * rr;
-                float y = H / 2 + Mathf.Sin(a) * (H / 2 - 2.2f) * rr - (a > Mathf.PI * 2 ? (a - Mathf.PI * 2) * 2.2f : 0);
-                pts.Add(p.P(x, y));
-            }
-            var m = p.Whole();
-            m.Stroke(pts, false, 1.1f * Ppm, true);
-            p.Composite(m, White);
             return p;
         }
 
@@ -1459,96 +1217,6 @@ namespace Corrigible.Desk.EditorTools
                     float k = Mathf.SmoothStep(0, 1, Mathf.Clamp01(ex / 8f)) * Mathf.SmoothStep(0, 1, Mathf.Clamp01(ey / 4f));
                     p.Px[y * p.W + x] = new Color(1, 1, 1, a[y * p.W + x] * k);
                 }
-            return p;
-        }
-
-        /// <summary>
-        /// YARALI bandı 30 × 8,4 mm (PLAN §3.2): #D6C9A0 %72, içe çizilmiş kesikli kenar rgba(120,104,70,0,6) 0,25 mm (0,9 / 0,6).
-        /// Renkli (boya beyaz); −35,5° dönüşü RectTransform'da.
-        /// </summary>
-        static Paint Tape()
-        {
-            const float W = 30, H = 8.4f, Ppm = 10;
-            var fill = Hex("#D6C9A0");
-            var p = Paint.Clear((int)(W * Ppm), Mathf.RoundToInt(H * Ppm), Ppm, fill);
-            p.Fill(0, 0, W, H, fill, 0.72f);
-            const float c = 0.125f;
-            var m = p.Whole();
-            m.Dashed(new[] { p.P(c, c), p.P(W - c, c), p.P(W - c, H - c), p.P(c, H - c) }, true, 0.25f * Ppm, 0.9f * Ppm, 0.6f * Ppm, false);
-            p.Composite(m, Rgb(120, 104, 70), 0.6f);
-            return p;
-        }
-
-        /// <summary>
-        /// YATIYOR damgasının çift çerçevesi (9 dilim, 8 mm, pay 2 mm): dış çizgi 0,9 mm resmin kenarından içe (çerçeve boyu =
-        /// sözcük + pay + çizgi), iç çizgi 0,35 mm 1 mm içeride. Beyaz; boya BLUE #1A2F5A, saydamlık 0,86.
-        /// </summary>
-        static Paint StampFrame()
-        {
-            const float S = 8, Ppm = 10;
-            var p = Paint.Clear((int)(S * Ppm), (int)(S * Ppm), Ppm, White);
-            var m = p.Whole();
-            float o = 0.45f, i = 0.45f + 1f;
-            m.Stroke(new[] { p.P(o, o), p.P(S - o, o), p.P(S - o, S - o), p.P(o, S - o) }, true, 0.9f * Ppm, false);
-            m.Stroke(new[] { p.P(i, i), p.P(S - i, i), p.P(S - i, S - i), p.P(i, S - i) }, true, 0.35f * Ppm, false);
-            p.Composite(m, White);
-            return p;
-        }
-
-        /// <summary>
-        /// Kişi kartının kare pipi (Rev6 3.23): kenar <see cref="PersonCardLayout.PipMm"/> (6,2 mm → 124 piksel). Doluysa tam kare; boşsa
-        /// 0,45 mm çizgi, kenardan 0,225 mm içeride. Beyaz; boyayı yüzün tint'i verir.
-        /// </summary>
-        static Paint PipSquare(bool fill)
-        {
-            float side = PersonCardLayout.PipMm;
-            int n = Mathf.RoundToInt(side * PipPx);
-            var p = Paint.Clear(n, n, PipPx, White);
-            if (fill)
-            {
-                p.Fill(0, 0, side, side, White);
-                return p;
-            }
-            var m = p.Whole();
-            const float line = 0.45f, c = line / 2;
-            m.Stroke(new[] { p.P(c, c), p.P(side - c, c), p.P(side - c, side - c), p.P(c, side - c) }, true, line * PipPx, false);
-            p.Composite(m, White);
-            return p;
-        }
-
-        /// <summary>
-        /// KISITLI damgasının gri kesik çerçevesi (Rev6 3.23; 8 mm, 10 piksel/mm, pay 2 mm, <c>Image.Type.Tiled</c>): köşelerde 2 mm kollu L,
-        /// çizgi 0,7 mm kenardan 0,35 mm içeride; orta parçada (2 → 6 mm) tek kesik 2,4 mm ortalı (2,8 → 5,2), döşenince 2,4 + 1,6 mm
-        /// desen. Beyaz; boyayı <c>Image</c> verir.
-        /// </summary>
-        static Paint StampFrameDashed()
-        {
-            const float S = 8, Ppm = 10, line = 0.7f, o = line / 2, arm = 2f, d0 = 2.8f, d1 = 5.2f;
-            var p = Paint.Clear((int)(S * Ppm), (int)(S * Ppm), Ppm, White);
-            var m = p.Whole();
-            // dört köşenin L'leri (düz uçlu; köşe kare dolar)
-            m.Stroke(new[] { p.P(o, arm), p.P(o, o), p.P(arm, o) }, false, line * Ppm, false);
-            m.Stroke(new[] { p.P(S - arm, o), p.P(S - o, o), p.P(S - o, arm) }, false, line * Ppm, false);
-            m.Stroke(new[] { p.P(S - o, S - arm), p.P(S - o, S - o), p.P(S - arm, S - o) }, false, line * Ppm, false);
-            m.Stroke(new[] { p.P(arm, S - o), p.P(o, S - o), p.P(o, S - arm) }, false, line * Ppm, false);
-            // dört kenarın orta kesiği
-            m.Segment(p.P(d0, o), p.P(d1, o), line * Ppm, false);
-            m.Segment(p.P(d0, S - o), p.P(d1, S - o), line * Ppm, false);
-            m.Segment(p.P(o, d0), p.P(o, d1), line * Ppm, false);
-            m.Segment(p.P(S - o, d0), p.P(S - o, d1), line * Ppm, false);
-            p.Composite(m, White);
-            return p;
-        }
-
-        /// <summary>Köşe üçgeni (dik açı sağ üstte): KISITLI 24,4 mm (Rev6 3.23'te kartta kullanılmaz), KAYIP 28,4 mm. Beyaz; boya RED / #121110.</summary>
-        static Paint Corner(float sizeMm)
-        {
-            const float Ppm = 10;
-            int n = Mathf.RoundToInt(sizeMm * Ppm);
-            var p = Paint.Clear(n, n, Ppm, White);
-            var m = p.Whole();
-            m.Polygon(new[] { p.P(0, 0), p.P(sizeMm, 0), p.P(sizeMm, sizeMm) });
-            p.Composite(m, White);
             return p;
         }
 

@@ -111,6 +111,59 @@ namespace Corrigible.Desk.Tests
             finally { Object.DestroyImmediate(go); }
         }
 
+        /// <summary>Ek5-E13a: VERITY köprüsünün kapağı blok kapağıyla aynı boyda; ekran kartı seçmesin diye köprü 1 mm yukarıda (tasarımda üstte).</summary>
+        [Test]
+        public void ModelWall_VerityBridgeLidLiesJustOverTheBlockLid()
+        {
+            var go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Corrigible/Desk/Prefabs/Rev3Raid/Wall.prefab"));
+            try
+            {
+                var skin = go.GetComponent<RaidTileSkin>();
+                skin.Apply(RaidTileMask.E | RaidTileMask.N, false, RaidTileMask.AxisNone, Lib.kits.Single(k => k.id == "weu"));
+                foreach (var bit in new[] { RaidTileMask.E, RaidTileMask.N })
+                {
+                    float over = skin.Bridge(bit).bounds.max.y - skin.Body.bounds.max.y;
+                    Assert.Greater(over, 0.0005f, "köprü " + bit);
+                    Assert.Less(over, 0.003f, "köprü " + bit + ": basamak görünmez");
+                }
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        /// <summary>Ek5-I5a (Ek5-S182): EDDY'nin film köprüsü üst üste iki karede dönmez (sk.js:440, aBridge yönü okumaz), iki karenin sınırının ortasında
+        /// durur; öteki köprülü kitler döner. Aynı karo başka kiti giyince prefabın pozu geri gelir.</summary>
+        [Test]
+        public void ModelWall_EddyNorthBridgeKeepsItsYaw_OthersTurn_AndThePoseComesBack()
+        {
+            var go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Corrigible/Desk/Prefabs/Rev3Raid/Wall.prefab"));
+            try
+            {
+                var skin = go.GetComponent<RaidTileSkin>();
+                MeshRenderer north = skin.Bridge(RaidTileMask.N), east = skin.Bridge(RaidTileMask.E);
+                var rest = (north.transform.localPosition, north.transform.localRotation);
+                Assert.AreEqual(90f, Quaternion.Angle(east.transform.localRotation, rest.localRotation), 0.01f, "prefab kuzey köprüsünü çeyrek döndürür");
+                foreach (var id in new[] { "jk", "sea", "na", "sea", "weu", "sea", "af", "jk" })
+                {
+                    var kit = Lib.kits.Single(k => k.id == id);
+                    skin.Apply(RaidTileMask.E | RaidTileMask.N, false, RaidTileMask.AxisNone, kit);
+                    if (id != "sea")
+                    {
+                        Assert.AreEqual(rest, (north.transform.localPosition, north.transform.localRotation), id + ": prefabın pozu");
+                        continue;
+                    }
+                    Bounds n = north.bounds, e = east.bounds;
+                    Assert.AreEqual(0f, Quaternion.Angle(east.transform.localRotation, north.transform.localRotation), 0.01f, "EDDY: dönmez");
+                    Assert.Less(Vector3.Distance(e.size, n.size), 1e-4f, "EDDY: doğu köprüsünün boyu");
+                    Assert.Less(Vector3.Distance(e.center - new Vector3(0.5f, 0, 0), n.center - new Vector3(0, 0, 0.5f)), 1e-4f, "EDDY: kendi sınırının ortasında");
+                    Assert.AreEqual(0f, n.center.x, 1e-3f, "EDDY: karenin ortasında");
+                    // Şeridin tokası güneyde 0,0075 taşar (sk.js:440, z + 0,475)
+                    Assert.AreEqual(0.5f, n.center.z, 0.01f, "EDDY: iki karenin sınırında");
+                    Assert.Less(n.size.x, n.size.z, "EDDY: film dar kenarıyla doğu–batı");
+                }
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
         [Test]
         public void Wall_IsolatedBlockTakesTheKitColumnAndBridgesTheWallFaces()
         {

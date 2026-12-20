@@ -1,5 +1,7 @@
 using System.Linq;
+using Corrigible.Core;
 using Corrigible.Desk.Bridge;
+using Corrigible.Game;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -7,7 +9,7 @@ using UnityEngine;
 
 namespace Corrigible.Desk.Tests
 {
-    /// <summary>Baskin sahnesinin bağlantıları ve kural/lejant metinlerinin çevrilmesi.</summary>
+    /// <summary>Baskin sahnesinin bağlantıları, kural/lejant metinlerinin çevrilmesi ve güven ile sivil sunucu verisi.</summary>
     public class SadeRaidStateTests
     {
         [Test]
@@ -36,31 +38,38 @@ namespace Corrigible.Desk.Tests
             finally { EditorSceneManager.CloseScene(scene, true); }
         }
 
+        /// <summary>Güven ve sivil sunucu verisi (Ek 5, Ek5-B6b: görev formu HUD'dan kalktı, veri durur): canlı kaynak güveni ve tavanını
+        /// simülasyondan, sivil sunucuları tahtadan okur; kırılan sunucu sayılır ve güveni dengedeki kadar düşürür. Görünüşü Ek5-E6 (inceleme
+        /// kartı) ve Ek5-E12'nin (sonuç satırı).</summary>
         [Test]
-        public void Hud_ShowsTrustAndFirstBrokenCivilian()
+        public void Data_CarriesTrustAndBrokenCivilians()
         {
-            var scene = EditorSceneManager.OpenScene("Assets/Corrigible/Scenes/Baskin.unity", OpenSceneMode.Additive);
+            var root = new GameObject("Güven verisi");
+            root.SetActive(false);
             try
             {
-                var hud = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<RaidHudView>(true)).Single();
-                // Tahtada beş sivil sunucu, HUD'da üç yuva: ilk kırılan da işaretlenir
-                var vm = new RaidViewModel
-                {
-                    Turn = 1, Turns = 6, Phase = "player", Civilians = 5, CivilianBroken = 1, Trust = 9, TrustMax = 10,
-                    Team = new[] { 'T', 'E', 'A' }.Select(l => new RaidTeamModel { Letter = l, Name = l.ToString(), Thumb = "thumb_standee_" + l, Hp = 3, Max = 3 }).ToArray(),
-                };
-                hud.Render(vm);
-                var so = new SerializedObject(hud);
-                // Revizyon 2 · S6: GÜVEN etiketi ve değeri ayrı (CP 700 20)
-                Assert.AreEqual("GÜVEN", ((TMPro.TMP_Text)so.FindProperty("civilianLabel").objectReferenceValue).text);
-                Assert.AreEqual("9", ((TMPro.TMP_Text)so.FindProperty("trustValue").objectReferenceValue).text);
-                var icons = so.FindProperty("civilians");
-                var shown = Enumerable.Range(0, icons.arraySize).Select(i => (UnityEngine.UI.Image)icons.GetArrayElementAtIndex(i).objectReferenceValue)
-                    .Where(image => image.gameObject.activeSelf).Select(image => image.sprite.name).ToArray();
-                Assert.AreEqual(1, shown.Count(n => n == "civ_broken_20"), string.Join(",", shown));
-                Assert.AreEqual("civ_broken_20", shown.Last());
+                var source = root.AddComponent<LiveRaidDataSource>();
+                var sim = FacilityDeskKit.New();
+                FacilityDeskKit.StartFirst(sim);
+                // Güven simülasyondan GameController üzerinden okunur: kurulumda nesneye simülasyon verilir (Play'deki bağ)
+                var game = root.AddComponent<GameController>();
+                typeof(GameController).GetProperty(nameof(GameController.Sim)).SetValue(game, sim);
+                var so = new SerializedObject(source);
+                so.FindProperty("game").objectReferenceValue = game;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                source.OpenFacilityForValidation(sim);
+                var B = source.State;
+                int onBoard = Enumerable.Range(0, 64).Count(k => B.Cells[k / 8, k % 8].O?.K == "civ");
+                Assert.AreEqual(onBoard, source.Current.Civilians, "tahtadaki sivil sunucular");
+                Assert.AreEqual(0, source.Current.CivilianBroken);
+                Assert.AreEqual(sim.S.Trust, source.Current.Trust, "güven simülasyondan");
+                Assert.AreEqual(sim.TrustMax, source.Current.TrustMax, "güvenin tavanı");
+                B.Collateral = 1;   // kurulum: bir sivil sunucu kırıldı
+                FacilityMovesTestKit.Republish(source);
+                Assert.AreEqual(1, source.Current.CivilianBroken, "kırılan sayılır");
+                Assert.AreEqual(sim.S.Trust - sim.B.liberationTrustPerCivilian, source.Current.Trust, "kırılan sunucunun güven bedeli");
             }
-            finally { EditorSceneManager.CloseScene(scene, true); }
+            finally { Object.DestroyImmediate(root); }
         }
     }
 }

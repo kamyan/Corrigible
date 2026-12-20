@@ -23,11 +23,12 @@ namespace Corrigible.Desk.Tests
         [SetUp] public void Remember() => lang = DeskLoc.Instance.Lang;
         [TearDown] public void Restore() => DeskLoc.Instance.SetLanguage(lang);
 
-        /// <summary>Pafta 1, düz zemin, ekip köşede, makineler kalkmış; Teknisyen dört yanı boş karede.</summary>
+        /// <summary>Saldırı odası (Ek 5: kanadın tek odası), düz ve sade zemin (Ek 4'ün giriş odası gibi menfezsiz, kepenksiz), ekip
+        /// köşede, makineler kalkmış; Teknisyen dört yanı boş karede.</summary>
         static Baskin.BState Board(out Baskin.Unit tech)
         {
-            var (_, _, B) = Room(1);
-            Floor(B); Park(B);
+            var (_, _, B) = AttackRoom();
+            Floor(B); Plain(B); Park(B);
             tech = Team(B, "tek");
             Clear(B, tech);
             return B;
@@ -125,32 +126,20 @@ namespace Corrigible.Desk.Tests
         {
             var B = Board(out var t);
             var dog = AddDog(B, t.Slot, t.X + 1, t.Y);
-            // Odanın ileri geçidi var, kaçış yok: havla ve kokla; kokla geçidin yanında değilken kullanılamaz
-            Assert.Greater(B.Room.Forward.Count, 0, "pafta 1'in ileri geçidi");
+            // Köpeğin iki komutu (Ek5-Y7b, Ek5-S196 a: üçüncüsü kalktı): yük yerde değilken yalnız havla; boş satır yok
             var o = FacilityMoveText.Options(B, dog);
-            CollectionAssert.AreEqual(new[] { Baskin.ActBark, Baskin.ActSniff }, o.Select(x => x.Kind).ToArray());
+            CollectionAssert.AreEqual(new[] { Baskin.ActBark }, o.Select(x => x.Kind).ToArray());
             Assert.IsTrue(o[0].Usable);
-            Assert.IsFalse(o[1].Usable);
-            Assert.AreEqual(Loc.T("ileri geçidin yanında değil"), o[1].Reason);
             // Yük yerde: getir (yanında değilken kullanılamaz)
             B.CargoX = 0; B.CargoY = 0;
             o = FacilityMoveText.Options(B, dog);
-            CollectionAssert.AreEqual(new[] { Baskin.ActBark, Baskin.ActFetch, Baskin.ActSniff }, o.Select(x => x.Kind).ToArray());
+            CollectionAssert.AreEqual(new[] { Baskin.ActBark, Baskin.ActFetch }, o.Select(x => x.Kind).ToArray());
             Assert.AreEqual(Loc.T("yük yanında değil"), o[1].Reason);
-            B.CargoX = B.CargoY = -1;
-            // Geçidin yanında kokla kullanılabilir; koklandıysa neden
-            var gate = B.Room.Forward[0];
-            var near = FreeNeighbor(B, gate, true);
-            Put(dog, near.X, near.Y);
-            Assert.IsTrue(FacilityMoveText.Options(B, dog).Single(x => x.Kind == Baskin.ActSniff).Usable);
-            B.Sniffed = B.Room.Index + 1;
-            Assert.AreEqual(Loc.T("bu oda koklandı"), FacilityMoveText.Options(B, dog).Single(x => x.Kind == Baskin.ActSniff).Reason);
-            B.Sniffed = 0;
-            // Kaçışta kokla satırı yok
+            // Kaçışta da aynı iki satır
             B.Escape = true;
-            Assert.IsFalse(FacilityMoveText.Options(B, dog).Any(x => x.Kind == Baskin.ActSniff));
-            Assert.AreEqual(Loc.T("kaçışta koklanmaz"), FacilityGearText.Reason(B, dog, Baskin.ActSniff));
+            CollectionAssert.AreEqual(new[] { Baskin.ActBark, Baskin.ActFetch }, FacilityMoveText.Options(B, dog).Select(x => x.Kind).ToArray());
             B.Escape = false;
+            B.CargoX = B.CargoY = -1;
             // Tutsak: komuta; çoğaltıcıda neden
             var m = Machine(B, 1, 1);
             Captive(B, m, t.Slot, 2);
@@ -221,18 +210,19 @@ namespace Corrigible.Desk.Tests
         {
             var rng = new System.Random(9);
             int checkedBoards = 0, safety = 0;
-            var rooms = new[] { Room(1).B, Room(2).B, Room(3).B };
+            // Ek 5: kanadın tek odası (saldırı odası; menfez, kepenk ve sandık nişi kalır)
+            var rooms = new[] { AttackRoom().B };
             foreach (var r in rooms) { Floor(r); Park(r); }
             for (int n = 0; n < 200; n++)
             {
-                var B = rooms[n % 3].Clone();
+                var B = rooms[n % rooms.Length].Clone();
                 var t = Team(B, "tek");
                 // Rastgele duvar, kalas ve tek gövde; uzman rastgele zemin karesinde
                 for (int k = 0; k < 14; k++)
                 {
                     int x = rng.Next(Baskin.N), y = rng.Next(Baskin.N);
                     var c = Baskin.CellAt(B, x, y);
-                    if (c.Door != 0 || c.Vent != 0 || c.Crate || c.Shutter || Baskin.UnitAt(B, x, y) != null || B.Room.West.Concat(B.Room.Forward).Any(p => p.X == x && p.Y == y)) continue;
+                    if (c.Door != 0 || c.Vent != 0 || c.Crate || c.Shutter || Baskin.UnitAt(B, x, y) != null || B.Room.West.Any(p => p.X == x && p.Y == y)) continue;
                     if (rng.Next(2) == 0) c.T = "wall"; else c.O = new Baskin.Obj { K = "kalas", Hp = 3, Max = 3 };
                 }
                 var spots = Enumerable.Range(0, 64).Select(i => new Baskin.Pt(i % 8, i / 8)).Where(p => Open(B, p.X, p.Y)).ToList();
@@ -307,25 +297,68 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.IsEmpty(missing, "çevirisi olmayan: " + string.Join(" | ", missing));
         }
 
+        /// <summary>Eylemler telsiz kaydında Core'un satırıyla durur (Ek5-E11: telsiz fişi kalktı).</summary>
         [Test]
-        public void Slips_EachKind()
+        public void Records_EachKind()
         {
             var B = Board(out var t);
             DeskLoc.Instance.SetLanguage(DeskLang.Tr);
-            string Cell(int x, int y) => FacilityRaidText.Cell(B.Room.Index, x, y);
+            string Last() => B.Log.Last().Text;
             Gear(t, FacilityGear.Wire, 2);
             var at = new Baskin.Pt(t.X + 1, t.Y);
             Assert.IsTrue(Baskin.DoAction(B, t.Id, Baskin.ActWire, at.X, at.Y));
-            Assert.AreEqual(Loc.F("{0} · tel · {1}", "T", Cell(at.X, at.Y)), FacilityMoveText.Slip(B, Baskin.ActWire, t.Id, at.X, at.Y, 0, id => "T"));
+            Assert.AreEqual(Loc.F("{0} tel ördü.", Baskin.UnitTypes["tek"].Name), Last());
             Baskin.Undo(B);
             t = Team(B, "tek");
             Gear(t, FacilityGear.Decoy, 1);
             Assert.IsTrue(Baskin.DoAction(B, t.Id, Baskin.ActDecoy, at.X, at.Y));
-            Assert.AreEqual(Loc.F("{0} · {1} kuruldu · {2}", "T", DeskText.Lower(Loc.T("Yürüyen yem"), DeskLang.Tr), Cell(at.X, at.Y)), FacilityGearText.Slip(B, Baskin.ActDecoy, t.Id, at.X, at.Y, id => "T"));
-            B.Sniffed = 2;
-            Assert.AreEqual(Loc.F("Köpek · koklandı · PAFTA {0}", 2), FacilityGearText.Slip(B, Baskin.ActSniff, t.Id, 0, 0));
-            Assert.AreEqual(Loc.T("Köpek · havladı"), FacilityGearText.Slip(B, Baskin.ActBark, t.Id, 0, 0));
-            Assert.IsNull(FacilityGearText.Slip(B, "bilinmeyen", t.Id, 0, 0));
+            Assert.AreEqual(Loc.F("{0} {1} kurdu.", Baskin.UnitTypes["tek"].Name, DeskText.Lower(Loc.T("Yürüyen yem"), DeskLang.Tr)), Last());
+        }
+
+        /// <summary>
+        /// Ek5-A5: tek odalı baskının kazanım ve yıkım satırları (Core'un <see cref="FacilityGear.PerkDesc"/> ve
+        /// <see cref="FacilityCounters.Desc"/>; ödül kâğıdı, fiş ve ÖNLEM teleksi bunları okur) yeni anahtarlarla, TR ve EN: Eşik odaya +tur
+        /// (Ek5-S57), Açık hat kasa açılınca +tur (Ek5-S58 a), Sedye çıkışta yatanları da çıkarır (Ek5-S76 a, kayıt 26), Plan defteri ilk
+        /// kanadın odası, yıkım kademe 1'de iki, kademe 2'de dört duvar aynı cümleyle (Ek5-S75 b, kayıt 26). Sürüm 15'in oda sözleri (giriş,
+        /// ara, dönüş odası, odalar arası) ve kayıt 25'in "etkisi yok" sözü geçmez. Tahtasız, sahnesiz.
+        /// </summary>
+        [Test]
+        public void PerkAndBreachLines_SingleRoom_TrAndEn()
+        {
+            var b = new Balance();
+            int th = b.facilityThresholdTurns, ol = b.facilityOpenLineTurns, walls = b.facilityDoubleWalls, cost = b.facilityDoubleWallCharges;
+            string[] Lines() => new[]
+            {
+                FacilityGear.PerkDesc(b, FacilityGear.Threshold), FacilityGear.PerkDesc(b, FacilityGear.OpenLine),
+                FacilityGear.PerkDesc(b, FacilityGear.Stretcher), FacilityGear.PerkDesc(b, FacilityGear.PlanBook),
+                FacilityCounters.Desc(b, FacilityCounters.Breach, 1), FacilityCounters.Desc(b, FacilityCounters.Breach, 2),
+            };
+            var missing = new HashSet<string>();
+            void OnMissing(string s) => missing.Add(s);
+            Loc.Missing += OnMissing;
+            try
+            {
+                DeskLoc.Instance.SetLanguage(DeskLang.Tr);
+                CollectionAssert.AreEqual(new[]
+                {
+                    string.Format("Odada +{0} tur.", th), string.Format("Kasa açılınca +{0} tur.", ol), "Ekipten biri ayakta çıkarsa yerde yatanlar da çıkarılır.",
+                    "Yeni cephe seçilince ilk kanadın odasının planı bilinir.", string.Format("Odada {0} duvar {1} hak ister.", walls, cost),
+                    string.Format("Odada {0} duvar {1} hak ister.", 2 * walls, cost),
+                }, Lines());
+                foreach (var line in Lines())
+                    foreach (var old in new[] { "giriş od", "ara od", "Dönüş od", "dönüş od", "odalar arası", "Hedef odada da", "etkisi yok" })
+                        StringAssert.DoesNotContain(old, line, "sürüm 15'in sözü");
+                DeskLoc.Instance.SetLanguage(DeskLang.En);
+                CollectionAssert.AreEqual(new[]
+                {
+                    string.Format("+{0} turn in the room.", th), string.Format("+{0} turn once the crate opens.", ol), "If anyone on the team gets out standing, those lying on the floor get out too.",
+                    "When a new front is chosen, the plan of its first wing's room is known.", string.Format("In the room, {0} walls take {1} charges.", walls, cost),
+                    string.Format("In the room, {0} walls take {1} charges.", 2 * walls, cost),
+                }, Lines());
+                foreach (var line in Lines()) Assert.IsFalse(TurkishLetters.IsMatch(line), line);
+            }
+            finally { Loc.Missing -= OnMissing; }
+            CollectionAssert.IsEmpty(missing, "çevirisi olmayan: " + string.Join(" | ", missing));
         }
     }
 }

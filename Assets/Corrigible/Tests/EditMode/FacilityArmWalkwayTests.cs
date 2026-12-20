@@ -76,7 +76,6 @@ namespace Corrigible.Tests
             var on = FacilityMaps.For(79);
             foreach (var r in on.Region("cn"))
             {
-                if (r.Type == RoomType.Entry) { Assert.IsNull(r.Event, r.Id + " giriş şartsız"); continue; }
                 Assert.AreEqual("robotkol", r.Event, r.Id);
                 Assert.IsTrue(r.Parts.Any(p => p.Kind == "kol"), r.Id + " kaide parçası");
             }
@@ -86,26 +85,22 @@ namespace Corrigible.Tests
                 "cn: geometri ve parçalar aynı, yalnız olay kimliği farklı");
         }
 
-        /// <summary>Bantlar: ara odada bir, hedefte iki zıt yönlü düz dizi (2–5 kare); geçit, menfez, kablo ve çıkışa bitişik değil. 40 tohum.</summary>
+        /// <summary>Bantlar: en çok iki zıt yönlü düz dizi (2–5 kare); kapı, menfez, kablo ve çıkışa bitişik değil. 40 tohum. Eski adı
+        /// <c>Plan_Belts_OneInMiddle_TwoOppositeInTarget_40Seeds</c> (ara oda yok).</summary>
         [Test]
-        public void Plan_Belts_OneInMiddle_TwoOppositeInTarget_40Seeds()
+        public void Plan_Belts_AtMostTwoOpposite_40Seeds()
         {
             int targets = 0, twoBelts = 0;
             for (uint seed = 1; seed <= 40; seed++)
                 foreach (var r in FacilityMaps.For(seed).Region("sea"))
                 {
-                    if (r.Type == RoomType.Entry) { Assert.IsFalse(r.Parts.Any(p => p.Kind == "bant"), r.Id); continue; }
                     Assert.AreEqual("yuruyenyol", r.Event, r.Id);
                     var belts = r.Parts.Where(p => p.Kind == "bant").ToList();
                     var runs = belts.GroupBy(p => p.Dir).ToList();
                     Assert.GreaterOrEqual(belts.Count, 2, r.Id);
-                    if (r.Type == RoomType.Middle) Assert.AreEqual(1, runs.Count, r.Id + ": ara odada tek bant");
-                    else
-                    {
-                        targets++;
-                        Assert.LessOrEqual(runs.Count, 2, r.Id);
-                        if (runs.Count == 2) { twoBelts++; Assert.AreEqual(2, System.Math.Abs(runs[0].Key - runs[1].Key), r.Id + ": iki bant zıt yönlü"); }
-                    }
+                    targets++;
+                    Assert.LessOrEqual(runs.Count, 2, r.Id);
+                    if (runs.Count == 2) { twoBelts++; Assert.AreEqual(2, System.Math.Abs(runs[0].Key - runs[1].Key), r.Id + ": iki bant zıt yönlü"); }
                     foreach (var run in runs)
                     {
                         Assert.LessOrEqual(run.Count(), 5, r.Id);

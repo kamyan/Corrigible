@@ -81,14 +81,12 @@ namespace Corrigible.Tests
                 var plan = FacilityMaps.For(seed);
                 foreach (var r in plan.Region("in"))
                 {
-                    if (r.Type == RoomType.Entry) { Assert.IsNull(r.Event, r.Id); continue; }
                     Assert.AreEqual("kabin", r.Event, r.Id);
                     Assert.AreEqual(2, r.Parts.Count(p => p.Kind == "durak"), r.Id + ": iki durak");
                     Assert.AreEqual(0, r.Ev3.Mode, r.Id + ": kabin uzak durakta başlar");
                 }
                 foreach (var r in plan.Region("me"))
                 {
-                    if (r.Type == RoomType.Entry) { Assert.IsNull(r.Event, r.Id); continue; }
                     Assert.AreEqual("varil", r.Event, r.Id);
                     var barrels = r.Parts.Where(p => p.Kind == "varil").ToList();
                     Assert.AreEqual(3, barrels.Count, r.Id + ": üç varil");

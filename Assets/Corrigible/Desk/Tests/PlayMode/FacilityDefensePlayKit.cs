@@ -12,10 +12,10 @@ namespace Corrigible.Desk.Tests
     /// <summary>
     /// Tesis aşama 11, parça P4b: savunmanın PlayMode sürücüsü (aşama 11 tasarımı §8.10). <see cref="Tune"/> =
     /// <see cref="FacilityRewardPlayKit.Tune"/> + alarm her vardiya eşik kadar (ilk kapanış kuşatma kurar; bellek dengesi, asset değişmez).
-    /// <see cref="Breach"/> ilk kanadın giriş odasında gerçek bir duvar yıkımı yapar (lokum: Core <c>DoAction</c>; iz raporla
-    /// <c>Facility.Marks</c>'a girer). <see cref="FallBack"/> gerçek EMRİ İLET (Enter) ile içeri çekilir: ilk basış onay, ikinci basış
-    /// GEÇ. <see cref="HoldToEnd"/> süre dolana kadar tutar, <see cref="BreakRelay"/> hedef odasında saha rölesini Teknisyen'in sabotajıyla
-    /// kırar ("her kaynak kırar"). Işınlama ve makinelerin kaldırılması test kurulumudur; komutlar ve raporlar gerçek yoldan gider.
+    /// <see cref="Breach"/> ilk kanadın saldırı odasında (Ek 5: kanadın tek odası) gerçek bir duvar yıkımı yapar (lokum: Core
+    /// <c>DoAction</c>; iz raporla <c>Facility.Marks</c>'a girer). <see cref="HoldToEnd"/> süre dolana kadar tutar, <see cref="BreakRelay"/>
+    /// savunulan odada saha rölesini Teknisyen'in sabotajıyla kırar ("her kaynak kırar"). Ek 5 (Ek5-A7b, Ek5-S8 a): savunma tek oda;
+    /// içeri çekilme (FallBack, İÇERİ ÇEKİL) kalktı. Işınlama ve makinelerin kaldırılması test kurulumudur; komutlar ve raporlar gerçek yoldan gider.
     /// </summary>
     public static class FacilityDefensePlayKit
     {
@@ -31,12 +31,12 @@ namespace Corrigible.Desk.Tests
         public static Baskin.Pt? BreachAt { get; private set; }
 
         /// <summary>
-        /// <see cref="FacilityRewardPlayKit.WinRaid"/>'in oda kancası: kanadın giriş odasına gidişte, makineler kalkmadan önce, ayaktaki ilk
+        /// <see cref="FacilityRewardPlayKit.WinRaid"/>'in oda kancası: kanadın saldırı odasında kaçıştan önce, makineler kalkmadan önce, ayaktaki ilk
         /// uzmana bir hak lokum verilir (test kurulumu), bitişiğinde duvar olan boş zemine konur ve duvar Core'un hamlesiyle yıkılır.
         /// </summary>
         public static void Breach(Baskin.BState B)
         {
-            if (B.Room == null || B.Room.Index != 1 || B.Escape || BreachAt != null && BreachRoom == B.Room.Id) return;
+            if (B.Room == null || !Baskin.IsAttackRoom(B) || B.Escape || BreachAt != null && BreachRoom == B.Room.Id) return;
             foreach (var e in B.Units.Where(u => u.Side == 'e' && !u.Dead)) { e.Dead = true; e.Intent = null; }
             var u = B.Units.Where(v => Baskin.IsSpecialist(v) && Baskin.OnBoard(v)).OrderBy(v => v.Slot).First();
             u.Gear = FacilityGear.Charge; u.GearLeft = 1;
@@ -61,7 +61,7 @@ namespace Corrigible.Desk.Tests
                     BreachAt = at;
                     return;
                 }
-            Assert.Fail("giriş odasında lokumla yıkılacak duvar yok: " + B.Room.Id);
+            Assert.Fail("saldırı odasında lokumla yıkılacak duvar yok: " + B.Room.Id);
         }
 
         public static void ResetBreach() { BreachRoom = null; BreachAt = null; }
@@ -69,38 +69,11 @@ namespace Corrigible.Desk.Tests
         static T Get<T>(object owner, string name) =>
             (T)owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner);
 
-        /// <summary>Baskın HUD'unun EMRİ İLET yazısı (İÇERİ ÇEKİL / EMİN MİSİN?).</summary>
-        public static string EndLabel => Get<TMPro.TMP_Text>(Object.FindFirstObjectByType<RaidHudView>(), "endLabel").text;
+        /// <summary>Baskın HUD'unun EMRİ İLET yazısı.</summary>
+        public static string EndLabel => Get<TMPro.TMP_Text>(Object.FindFirstObjectByType<RaidCommandView>(), "endLabel").text;
 
-        /// <summary>Baskın anteti (KANAT nn · PAFTA n/3 · SAVUNMA).</summary>
-        public static string Heading => Get<TMPro.TMP_Text>(Object.FindFirstObjectByType<RaidBlueprintView>(), "heading").text;
-
-        /// <summary>Tur şeridinde açık hücre sayısı.</summary>
-        public static int StripCells => Get<UnityEngine.UI.Image[]>(Object.FindFirstObjectByType<RaidHudView>(), "turnFills").Count(f => f.transform.parent.gameObject.activeSelf);
-
-        /// <summary>
-        /// İçeri çekilme: makineler kalkar, ayaktakiler sırayla kapıya girer (gerçek EnterGate), EMRİ İLET (Enter) "İÇERİ ÇEKİL": ilk basış
-        /// onayı açar (rapor yok), ikinci basış odayı terk eder (raid_room) ve sıradaki pafta çevrilir.
-        /// </summary>
-        public static IEnumerator FallBack(LiveRaidDataSource src, int roomTrust)
-        {
-            FacilityPlayKit.Calm(src);
-            foreach (var u in FacilityPlayKit.Standing(src.State)) yield return FacilityPlayKit.ToGate(src, u);
-            Assert.IsTrue(src.Current.CanPass, "herkes kapıda: İÇERİ ÇEKİL");
-            Assert.AreEqual(FacilityDefenseRaidText.PassLabel, EndLabel, "EMRİ İLET İÇERİ ÇEKİL olur");
-            int filed = BoardPlayKit.Sim.S.Raid.Reports.Count, room = src.State.Room.Index;
-            yield return BoardPlayKit.PressKey(Key.Enter);
-            yield return BoardPlayKit.Frames(2);
-            Assert.IsTrue(src.Current.EndConfirm, "ilk basış onay sorar");
-            Assert.AreEqual(FacilityDefenseRaidText.PassTitle, src.Current.ConfirmTitle);
-            StringAssert.StartsWith(Loc.F("Bu oda terk edilir: güven −{0}, izler silinir.", roomTrust), src.Current.FatalWarning);
-            Assert.AreEqual(Loc.T("EMİN MİSİN?"), EndLabel);
-            Assert.AreEqual(filed, BoardPlayKit.Sim.S.Raid.Reports.Count, "ilk basış odayı terk etmez");
-            yield return BoardPlayKit.PressKey(Key.Enter);
-            yield return BoardPlayKit.WaitFor(() => BoardPlayKit.Sim.S.Raid.Reports.Count == filed + 1, 4, "ikinci basış odayı terk etmedi");
-            yield return FacilityPlayKit.Settle(src, "pafta çevirme");
-            Assert.AreEqual(room + 1, src.State.Room.Index, "sıradaki pafta");
-        }
+        /// <summary>TUR panelinde açık hücre sayısı.</summary>
+        public static int StripCells => Get<SteelPartGraphic[]>(Object.FindFirstObjectByType<RaidTurnPanelView>(), "cells").Count(c => c.gameObject.activeSelf);
 
         /// <summary>Süre dolana kadar: her turda makineler kalkar ve EMRİ İLET (son turda onaylı). Sonuç kartı gelir.</summary>
         public static IEnumerator HoldToEnd(LiveRaidDataSource src)

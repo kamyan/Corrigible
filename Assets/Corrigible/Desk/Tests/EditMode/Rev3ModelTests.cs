@@ -17,7 +17,7 @@ namespace Corrigible.Desk.Tests
     public class Rev3ModelTests
     {
         static List<Rev3Manifest> manifests;
-        static List<Rev3Manifest> Manifests => manifests ??= Rev3Manifest.LoadAll();
+        static List<Rev3Manifest> Manifests => manifests ??= Rev3Manifest.LoadActive();
 
         static GameObject PrefabOf(Rev3Manifest m) => AssetDatabase.LoadAssetAtPath<GameObject>(Rev3ModelImporter.PrefabPath(m.family, m.name));
 
@@ -38,7 +38,10 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void EveryManifestHasAPrefab()
         {
-            Assert.AreEqual(198, Manifests.Count, "paket 198 model");
+            Assert.AreEqual(198, Rev3Manifest.AllNames().Count(), "paket 198 model");
+            Assert.AreEqual(102, Manifests.Count, "Ek 4 · E6: 96 eski baskın modeli projeden silindi");
+            foreach (var m in Rev3Manifest.LoadAll().Where(m => m.Retired))
+                Assert.IsTrue(PrefabOf(m) == null && AssetDatabase.LoadMainAssetAtPath(Rev3ModelImporter.ObjPath(m.family, m.name)) == null, m.name + " projede yok");
             var missing = Manifests.Where(m => PrefabOf(m) == null || PrefabOf(m).GetComponent<Rev3Model>() == null).Select(m => m.name).ToList();
             Assert.IsEmpty(missing, "prefab'ı olmayan modeller");
             foreach (var m in Manifests)
@@ -202,7 +205,7 @@ namespace Corrigible.Desk.Tests
                 finally { Object.DestroyImmediate(go); }
             }
             Assert.IsEmpty(bad, string.Join("\n", bad));
-            Assert.AreEqual(76, rotate, "dönen parça"); Assert.AreEqual(13, slide, "kayan parça");
+            Assert.AreEqual(62, rotate, "dönen parça (paketin 76'sından 14'ü E6'da silinen modellerde)"); Assert.AreEqual(12, slide, "kayan parça (13'ünden 1'i silinenlerde)");
             Assert.Greater(swap, 20, "malzeme değiştiren swap parçası");
         }
 
@@ -257,7 +260,7 @@ namespace Corrigible.Desk.Tests
             var lib = AssetDatabase.LoadAssetAtPath<Rev3MaterialLibrary>(Rev3MaterialSetup.LibraryPath);
             Assert.IsNotNull(lib);
             var bad = new List<string>();
-            foreach (var mat in Manifests.SelectMany(m => m.materials).GroupBy(x => x.key).Select(g => g.First()))
+            foreach (var mat in Rev3Manifest.LoadAll().SelectMany(m => m.materials).GroupBy(x => x.key).Select(g => g.First()))
             {
                 var material = lib.Get(mat.key);
                 if (material == null) { bad.Add(mat.key + ": yok"); continue; }

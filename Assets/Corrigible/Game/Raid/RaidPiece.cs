@@ -20,11 +20,8 @@ namespace Corrigible.Game.Raid
         [Tooltip("Uzman piyonu: tur sonunda harf Y'de 180° arkasını döner.")]
         [SerializeField] bool standee;
         [SerializeField] TMP_Text stateLabel;
-        [SerializeField] GameObject damageMark;
         [Tooltip("Tur bitince açılan işaret (piyonun altlığındaki ✓ etiketi); düşünce kapanır.")]
         [SerializeField] GameObject spentMark;
-        [Tooltip("Zırh plakası (piyonun altlığında); RaidBoard3D birimin zırhına göre açar.")]
-        [SerializeField] GameObject plateMark;
         [SerializeField] Color spentTint = new Color(0.46f, 0.42f, 0.35f);
         [Tooltip("Tur bitince boyanan renderer'ların spentTint'e karışma oranı (1 = tam renk).")]
         [Range(0, 1)] [SerializeField] float spentBlend = 0.35f;
@@ -35,14 +32,26 @@ namespace Corrigible.Game.Raid
         [Tooltip("Havada süzülme genliği (dron).")]
         [SerializeField] float hover;
         [Header("Revizyon 3: harf ve düşme ayrı menteşelerde")]
-        [SerializeField] Transform letterPivot, fallPivot, aimingArm, aimingBase;
+        [SerializeField] Transform letterPivot, fallPivot, aimingArm;
         [SerializeField] float turnSeconds = .2f;
         [SerializeField] bool preserveEmission;
+        [Tooltip("Ek 5: halkanın, ön yüzün ve bandın durum rengi (oynadı, sırası geldi). Boşsa parça durum boyası almaz.")]
+        [SerializeField] RaidPieceState state;
+        [Tooltip("Kural etiketinin bağlandığı yükseklik (raid_tokens ruleObjects.labelTopU; tasarımın kartları). 0: tahtanın ortak yüksekliği.")]
+        [SerializeField] float ruleLabelTop;
+        [Tooltip("Döküm oluğunda inen gövde (kızgın bakım robotu): taban ve halka bunun dışında kalır. Boşsa parça inmez.")]
+        [SerializeField] Transform sinking;
 
         public int X, Y;
         public string Kind;
+        /// <summary>Nesnenin kurulduğu görünüş (<see cref="RaidPieceLibrary.Object(string, RaidPieceLibrary.Look)"/>); değişince tahta parçayı yeniden kurar.</summary>
+        [System.NonSerialized] public RaidPieceLibrary.Look Look;
         public Transform Body => body != null ? body : transform;
+        public Transform Sinking => sinking;
         public Transform FallBody => fallPivot != null ? fallPivot : Body;
+        public RaidPieceState State => state;
+        public RaidPieceState.Turn MachineTurn => turn;
+        public float RuleLabelTop => ruleLabelTop;
         public Quaternion DownRotation => (fallPivot != null ? fallRotation : bodyRotation) * Quaternion.Euler(downEuler);
 
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -50,6 +59,9 @@ namespace Corrigible.Game.Raid
         MaterialPropertyBlock mpb;
         Color[][] baseColors;
         Color[][] baseEmission;
+        Material[][] baseMaterials;
+        RaidPieceState.Style stateStyle;
+        RaidPieceState.Turn turn;
         float flashUntil, flashLength = 1;
         Color flashColor;
         bool spent, down;
@@ -73,10 +85,11 @@ namespace Corrigible.Game.Raid
             mpb = new MaterialPropertyBlock();
             baseColors = new Color[tinted.Length][];
             baseEmission = new Color[tinted.Length][];
+            baseMaterials = new Material[tinted.Length][];
             for (int i = 0; i < tinted.Length; i++)
             {
                 if (tinted[i] == null || tinted[i].sharedMaterial == null) continue;
-                var materials = tinted[i].sharedMaterials;
+                var materials = baseMaterials[i] = tinted[i].sharedMaterials;
                 baseColors[i] = new Color[materials.Length];
                 baseEmission[i] = new Color[materials.Length];
                 for (int j = 0; j < materials.Length; j++)
@@ -96,7 +109,6 @@ namespace Corrigible.Game.Raid
         public void SetHp(int value, int max)
         {
             if (hp != null) hp.text = Corrigible.Core.Loc.F("{0}/{1}", Mathf.Max(0, value), max);
-            if (damageMark != null) damageMark.SetActive(value > 0 && value < max);
         }
 
         public void SetBadges(string orderText, string flagText, Color flagColor)
@@ -105,9 +117,10 @@ namespace Corrigible.Game.Raid
             if (flag != null) { flag.gameObject.SetActive(flagText != null); if (flagText != null) { flag.text = flagText; flag.color = flagColor; } }
         }
 
-        public void SetSelected(bool on) { if (selectRing != null && selectRing.activeSelf != on) selectRing.SetActive(on); }
+        /// <summary>Gövdeyi tabanın içine indirir (raid_tokens ruleObjects.troughSinkU); tahta parçayı kurarken bir kez çağırır.</summary>
+        public void Sink(float depth) { if (sinking != null) sinking.localPosition += Vector3.down * depth; }
 
-        public void SetPlate(bool on) { if (plateMark != null && plateMark.activeSelf != on) plateMark.SetActive(on); }
+        public void SetSelected(bool on) { if (selectRing != null && selectRing.activeSelf != on) selectRing.SetActive(on); }
 
         /// <summary>Kaynak kolunun modeldeki −Z burnunu hedefe yöneltir; yalnız görünümü değiştirir.</summary>
         public bool AimAt(Vector3 target)
@@ -115,10 +128,7 @@ namespace Corrigible.Game.Raid
             if (aimingArm == null) return false;
             var direction = target - aimingArm.position; direction.y=0;
             if (direction.sqrMagnitude > .0001f)
-            {
                 aimingArm.rotation = Quaternion.LookRotation(-direction,Vector3.up);
-                if(aimingBase)aimingBase.rotation=aimingArm.rotation;
-            }
             return true;
         }
 
@@ -127,6 +137,17 @@ namespace Corrigible.Game.Raid
             if (spent == on) return;
             Init();
             spent = on; ApplyPose(standee && !down && Application.isPlaying); Apply();
+        }
+
+        /// <summary>Durum renkleri (<see cref="RaidPieceLibrary.pieceState"/>); tahta parçayı kurarken verir.</summary>
+        public void SetStateStyle(RaidPieceState.Style style) { Init(); stateStyle = style; PaintState(); }
+
+        /// <summary>Makinenin makine evresindeki hâli: taban halkasının ışıması (Ek5-V16). Ekip parçasında görünüşü değiştirmez.</summary>
+        public void SetMachineTurn(RaidPieceState.Turn value)
+        {
+            if (turn == value) return;
+            Init();
+            turn = value; PaintState();
         }
 
         public void SetDown(bool on) { if (down == on) return; Init(); down = on; ApplyPose(); Apply(); }
@@ -188,20 +209,41 @@ namespace Corrigible.Game.Raid
 
         void Apply()
         {
-            float f = flashUntil > 0 ? Mathf.Clamp01((flashUntil - Time.time) / flashLength) : 0;
+            float f = FlashAmount;
             for (int i = 0; i < tinted.Length; i++)
             {
                 if (tinted[i] == null || baseColors[i] == null) continue;
                 // Çok malzemeli parçalarda (dolabın üç yüzü) her malzemenin boyası ayrı kalır.
-                for (int j = 0; j < baseColors[i].Length; j++)
-                {
-                    tinted[i].GetPropertyBlock(mpb, j);
-                    var rest = spent && !down ? Color.Lerp(baseColors[i][j], spentTint, spentBlend) : baseColors[i][j];
-                    mpb.SetColor(BaseColor, Color.Lerp(rest, flashColor, f * 0.65f));
-                    mpb.SetColor(EmissionColor, preserveEmission ? baseEmission[i][j] : Color.black);
-                    tinted[i].SetPropertyBlock(mpb, j);
-                }
+                for (int j = 0; j < baseColors[i].Length; j++) Paint(i, j, f);
             }
+        }
+
+        /// <summary>Yalnız durum alt ağlarını (halka, ön yüz, bant) yazar; parçanın öteki renderer'ları bloksuz kalır.</summary>
+        void PaintState()
+        {
+            if (state == null) return;
+            float f = FlashAmount;
+            for (int i = 0; i < tinted.Length; i++)
+            {
+                if (tinted[i] == null || baseColors[i] == null) continue;
+                for (int j = 0; j < baseColors[i].Length; j++) if (state.Owns(tinted[i], j)) Paint(i, j, f);
+            }
+        }
+
+        float FlashAmount => flashUntil > 0 ? Mathf.Clamp01((flashUntil - Time.time) / flashLength) : 0;
+
+        void Paint(int i, int j, float flash)
+        {
+            bool played = spent && !down;
+            tinted[i].GetPropertyBlock(mpb, j);
+            var rest = played ? Color.Lerp(baseColors[i][j], spentTint, spentBlend) : baseColors[i][j];
+            // Işıma doğrusal yazılır (SetVector): malzemenin [HDR] ışıması gölgelendiriciye dönüştürülmeden gider, SetColor ise bloktaki
+            // rengi bir kez daha doğrusala çevirirdi (halka 1,4 → 2,1 olur, yeşili ve mavisi kaybolurdu)
+            var emission = preserveEmission ? (Vector4)baseEmission[i][j] : new Vector4(0, 0, 0, 1);
+            if (state != null) state.Paint(stateStyle, tinted[i], j, baseMaterials[i][j], turn, played, ref rest, ref emission, mpb);
+            mpb.SetColor(BaseColor, Color.Lerp(rest, flashColor, flash * 0.65f));
+            mpb.SetVector(EmissionColor, emission);
+            tinted[i].SetPropertyBlock(mpb, j);
         }
     }
 }

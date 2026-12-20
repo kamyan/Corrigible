@@ -17,7 +17,7 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Ekipman kartının kullanım satırı: "baskında {0} hak · {etki}" (hak <c>FacilityGear.RaidCharges</c>, Yedek çanta dahil); köpek
-        /// "dördüncü birim · havla, getir, kokla", kelepçe "1 hak · kullanılınca tükenir". Ekipman değilse null.
+        /// "dördüncü birim · havla, getir", kelepçe "1 hak · kullanılınca tükenir". Ekipman değilse null.
         /// </summary>
         public static string UseLine(Simulation sim, string kind)
         {
@@ -26,7 +26,7 @@ namespace Corrigible.Desk.Bridge
             string line;
             switch (kind)
             {
-                case FacilityGear.Dog: return Loc.T("dördüncü birim · havla, getir, kokla");
+                case FacilityGear.Dog: return Loc.T("dördüncü birim · havla, getir");
                 case FacilityGear.Clamp: line = Loc.T("1 hak · kullanılınca tükenir"); break;
                 default: line = Loc.F("baskında {0} hak · {1}", FacilityGear.RaidCharges(b, kind, sim?.Facility?.Perks), Effect(b, kind)); break;
             }

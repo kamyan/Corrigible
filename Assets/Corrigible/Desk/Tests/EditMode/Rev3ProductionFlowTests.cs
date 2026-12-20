@@ -342,13 +342,12 @@ namespace Corrigible.Desk.Tests
             int metalNeed = armor.Inputs.Where(i => i.Kind == "metal").Sum(i => i.Quantity);
             Assume.That(metalNeed >= 2, "V.001 zırh plakası 2 metal ister");
 
-            // Tarif iş emrine: tek board_queue; kartın yeri yeni emrin kimliğinde
-            string orderId = PlanningBoardPresenter.NextOrderId(sim.Board);
+            // Tarif iş emrine: tek board_queue; kart formdaki tek yerine oturur, bırakıldığı yer saklanmaz (Ek5-F12a)
+            string orderId = NextOrderId(sim);
             var queued = p.ApplyDrop(BoardCardKind.Recipe, "armor", BoardTarget.Order(), P(520, 330, -2));
             Assert.IsTrue(queued.Accepted, queued.Reason);
             AssertCommand(Last(sim), "board_queue", "armor", null, day);
             Assert.AreEqual(orderId, sim.Board.Orders.Single().Id);
-            Assert.AreEqual(P(520, 330, -2), p.Ui.RecipePose(orderId), "kart bırakıldığı yerde (R18b)");
 
             // Hammadde iş emrine: mutlak board_reserve +1; fiş bırakıldığı yerde
             int commands = sim.Record.commands.Count;
@@ -397,11 +396,13 @@ namespace Corrigible.Desk.Tests
             var ui = new BoardUiState();
             PlanningBoardLayoutStore.Apply(layout, ui);
             Assert.AreEqual(P(700, 310, 9), ui.ChipPoses[BoardUiState.ChipPoseKey("metal", 0)]);
-            Assert.AreEqual(P(520, 330, -2), ui.RecipePose(orderId));
+            CollectionAssert.AreEqual(new[] { "production:metal:0" }, layout.Entries.ConvertAll(e => e.Key), "tarif kartının yeri dosyada yok");
         }
 
+        static string NextOrderId(Simulation sim) => "is-" + sim.Board.NextOrderId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
         [Test]
-        public void Drop_Replace_MovesRecipePose()
+        public void Drop_Replace_CancelsAndQueues()
         {
             var (game, surface) = Game();
             var sim = game.Sim;
@@ -415,15 +416,13 @@ namespace Corrigible.Desk.Tests
 
             // Dolu emre başka tarif: board_cancel + board_queue, aynı gün, tek bırakma
             int commands = sim.Record.commands.Count;
-            string newOrder = PlanningBoardPresenter.NextOrderId(sim.Board);
+            string newOrder = NextOrderId(sim);
             var replaced = p.ApplyDrop(BoardCardKind.Recipe, "emp_cell", BoardTarget.Order(), P(530, 334, -3));
             Assert.IsTrue(replaced.Accepted, replaced.Reason);
             Assert.AreEqual(commands + 2, sim.Record.commands.Count, "değiştirme iki kayıt (D3)");
             AssertCommand(Last(sim, 1), "board_cancel", oldOrder, null, day);
             AssertCommand(Last(sim), "board_queue", "emp_cell", null, day);
             Assert.AreEqual(newOrder, sim.Board.Orders.Single().Id);
-            Assert.IsNull(p.Ui.RecipePose(oldOrder), "eski emrin kart yeri düşer");
-            Assert.AreEqual(P(530, 334, -3), p.Ui.RecipePose(newOrder), "yeni kart bırakıldığı yerde");
             Assert.IsFalse(p.Ui.ChipPoses.ContainsKey(BoardUiState.ChipPoseKey("metal", 0)), "iptalde serbest kalan fişin yeri düşer");
 
             // Aynı tarifi yeniden bırakmak komutsuz (başlamış işin girdisi boşa gitmesin)
@@ -431,29 +430,25 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(p.ApplyDrop(BoardCardKind.Recipe, "emp_cell", BoardTarget.Order(), P(530, 334, 0)).Accepted);
             Assert.AreEqual(commands, sim.Record.commands.Count);
 
-            // Formdaki kart (kimlik = iş emri) form içinde: yalnız yerleşim
+            // Formdaki kart (kimlik = iş emri) form içinde: kabul, komut yok, kart yerine döner
             var moved = p.ApplyDrop(BoardCardKind.Recipe, newOrder, BoardTarget.Order(), P(540, 340, 5));
             Assert.IsTrue(moved.Accepted);
             Assert.AreEqual(commands, sim.Record.commands.Count, "yerleşim komut yazmaz");
-            Assert.AreEqual(P(540, 340, 5), p.Ui.RecipePose(newOrder));
 
-            // Form dışına (deftere): board_cancel; kartın yeri düşer
+            // Form dışına (deftere): board_cancel
             var cancelled = p.ApplyDrop(BoardCardKind.Recipe, newOrder, BoardTarget.Book(), P(70, 452, 0));
             Assert.IsTrue(cancelled.Accepted, cancelled.Reason);
             Assert.AreEqual(commands + 1, sim.Record.commands.Count);
             AssertCommand(Last(sim), "board_cancel", newOrder, null, day);
             Assert.AreEqual(0, sim.Board.Orders.Count);
-            Assert.AreEqual(0, p.Ui.RecipePoses.Count);
 
-            // Ret: kuyruk reddedilirse ön yazılan kart yeri geri alınır
+            // Ret: kuyruk reddedilirse komut yazılmaz, ileti Core'un
             Assert.IsTrue(game.ExecuteBoardCommand(s => s.QueueProduction("armor")).Ok);
-            string blocked = PlanningBoardPresenter.NextOrderId(sim.Board);
             commands = sim.Record.commands.Count;
             var refused = p.ApplyPlan(new BoardDropPlan(BoardDropAction.Queue, "emp_cell"), BoardCardKind.Recipe, "emp_cell", P(500, 320, 0));
             Assert.IsFalse(refused.Accepted);
             Assert.AreEqual(Loc.T("Önce mevcut üretim emrini tamamla veya iptal et."), refused.Reason);
             Assert.AreEqual(commands, sim.Record.commands.Count);
-            Assert.IsNull(p.Ui.RecipePose(blocked), "ön yazım geri alındı");
         }
 
         // ---------------------------------------------------------------- tık yolunun reddi (§1.9)

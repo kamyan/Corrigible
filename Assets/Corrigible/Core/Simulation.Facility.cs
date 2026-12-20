@@ -8,7 +8,7 @@ namespace Corrigible.Core
     {
         /// <summary>Kişisel unvanlar işler: alt bayrak (<see cref="Balance.facilityTitlesEnabled"/>).</summary>
         public bool FacilityTitlesOn => B.facilityTitlesEnabled;
-        /// <summary>Harekâtın 108 tesis odası: harekât tohumundan ayrı akışla, önbellekten, bölge bölge tembel. S.Rng'ye dokunmaz, kayda yazılmaz (kayıtta yalnız üretici sürümü, <see cref="FacilityFingerprint"/>).</summary>
+        /// <summary>Harekâtın 36 tesis odası (sürüm 16, kanat başına tek oda): harekât tohumundan ayrı akışla, önbellekten, bölge bölge tembel. S.Rng'ye dokunmaz, kayda yazılmaz (kayıtta yalnız üretici sürümü, <see cref="FacilityFingerprint"/>).</summary>
         public FacilityPlan FacilityPlan => FacilityMaps.For(S.Seed, FacilityRules.Of(B));
 
         /// <summary>Odanın baskın değerleri (dengeden) ve oda tohumu.</summary>
@@ -25,10 +25,10 @@ namespace Corrigible.Core
             if (room == null) return 0;
             var def = GameData.Find(room.Region);
             var p = new RaidParams { Traits = def == null ? new List<string>() : new List<string> { def.Trait }, Perks = RaidPerks() };
-            return Baskin.FirstVisitTurns(RaidChain.Setup(B, room, p, Array.Empty<RoomReport>(), false).Turns, room, p.Traits);
+            return Baskin.FirstVisitTurns(RaidChain.Setup(B, room, p).Turns, room, p.Traits);
         }
 
-        /// <summary>Tesis odalarının üretici izi (<see cref="FacilityMaps.FingerprintFor"/>): saha kuralına göre f8s15 veya f15.</summary>
+        /// <summary>Tesis odalarının üretici izi (<see cref="FacilityMaps.FingerprintFor"/>): saha kuralına göre f8s16 veya f16 (sürüm 16, Ek 5).</summary>
         public string FacilityFingerprint => FacilityMaps.FingerprintFor(B);
 
         // ---------- Bölgenin tesis şartı ve notu (aşama 12; okuyucular: durum yazmaz, RNG çekmez) ----------
@@ -83,21 +83,20 @@ namespace Corrigible.Core
             var next = RaidChain.Next(raid.Params, raid.Reports);
             if (next == null) return Loc.T("Baskının son odası raporlandı.");
             if (r == null) return Loc.T("Oda raporu eksik.");
-            if (r.Room != next.Value.Room || r.Return != next.Value.Return) return Loc.T("Rapor bu odanın değil.");
+            if (r.Room != next.Value.Room || r.Return) return Loc.T("Rapor bu odanın değil.");
             if (r.Team == null || r.Team.Count != RaidChain.SquadCount(raid.Params)) return Loc.T("Rapor kadroyla uyuşmuyor.");
-            if (r.End != "pass" && r.End != "won" && r.End != "lost") return Loc.T("Raporun bitişi tanınmıyor.");
+            if (r.End != "won" && r.End != "lost") return Loc.T("Raporun bitişi tanınmıyor.");
             if (r.Last != RaidChain.EndsHere(raid.Params, raid.Reports, r)) return Loc.T("Raporun son oda bilgisi tutarsız.");
             for (int i = 0; i < r.Team.Count; i++)
             {
                 var member = r.Team[i];
-                var previous = raid.Reports.LastOrDefault()?.Team[i];
-                if (member.FieldTurned || previous?.FieldTurned == true)
+                if (member.FieldTurned)
                 {
-                    // Yalnız gözlenebilir zaman ve biçim doğrulanır. Komut önkontrolü kimliği ele veremez.
+                    // Yalnız gözlenebilir zaman ve biçim doğrulanır. Komut önkontrolü kimliği ele veremez. Saldırı odası ilk ve tek odadır:
+                    // önceki rapor yoktur, kadro odaya ayakta girmiştir
                     bool plausible = raid.Params.FieldTurn > 0 && !RaidChain.IsDefense(raid.Params) && raid.Params.MissionKind == "server"
                         && member.Hp == 0 && member.Body == 0 && member.Fell == 3
-                        && (previous?.FieldTurned == true ? previous.State == member.State :
-                            r.Room == 3 && !r.Return && r.Turns >= raid.Params.FieldTurn && previous?.State == "a");
+                        && r.Room == 3 && !r.Return && r.Turns >= raid.Params.FieldTurn;
                     if (!plausible) return Loc.T("Saha raporunda taraf değişimi bu evreyle uyuşmuyor.");
                 }
                 if (member.Work == FacilityTitle.None && member.Dragged == 0) continue;
@@ -105,27 +104,17 @@ namespace Corrigible.Core
                 if (!FacilityTitlesOn || (member.Work & ~FacilityTitles.RoomWorks) != 0 || (member.Dragged & ~otherMembers) != 0)
                     return Loc.T("Oda raporunun unvan işleri geçersiz.");
             }
-            return KatarReportCheck(raid.Params, r);
+            return OverboardCheck(raid.Params, r);
         }
 
         /// <summary>
-        /// Aşama 12 (Katar, K32): raporun Katar alanlarının yapısal denetimi; geçerse null. Takip dizinleri <see cref="RoomReport.Machines"/>
-        /// içinde; takip ya da AYIR yalnız geçişle biten, kaçış ya da dönüş yönündeki (hedef odası ya da dönüş ziyareti) Katar odasında ve
-        /// ikisi birden değil; kenardan düşen ("k") yalnız düştüğü oda Katar'sa. Savunmada hiçbiri olmaz (şartlar kapalı, K21).
+        /// Aşama 12 (Katar, K32): kenardan düşen ("k") yalnız düştüğü oda Katar'sa; savunmada hiç olmaz (şartlar kapalı, K21). Geçerse null.
         /// </summary>
-        string KatarReportCheck(RaidParams p, RoomReport r)
+        string OverboardCheck(RaidParams p, RoomReport r)
         {
-            var follow = r.Follow ?? new List<int>();
             bool defense = RaidChain.IsDefense(p);
-            string EventOf(int room) => room >= 1 && room <= p.Rooms.Count ? FacilityPlan?.Room(p.Rooms[room - 1])?.Event : null;
-            if (follow.Any(i => i < 0 || i >= (r.Machines?.Count ?? 0)) || follow.Distinct().Count() != follow.Count)
-                return Loc.T("Raporun takip listesi geçersiz.");
-            if (follow.Count > 0 || r.Decouple)
-            {
-                if (follow.Count > 0 && r.Decouple) return Loc.T("Rapor hem takip hem AYIR taşıyor.");
-                if (defense || r.End != "pass" || !(r.Return || r.Room == 3) || EventOf(r.Room) != "katar")
-                    return Loc.T("Takip ve AYIR yalnız Katar vagonunun dönüş geçişinde olur.");
-            }
+            // Raporun oda numarası oda dizinidir (Ek 5'in tek odalı emrinde 3): emirdeki kimlik dizinle bulunur
+            string EventOf(int room) => RaidChain.RoomIdAt(p, room) is string id ? FacilityPlan?.Room(id)?.Event : null;
             if (r.Team.Any(m => m.State == "k" && (defense || EventOf(m.Fell) != "katar")))
                 return Loc.T("Kenardan düşme yalnız Katar vagonunda olur.");
             return null;
@@ -133,18 +122,16 @@ namespace Corrigible.Core
 
         /// <summary>
         /// Tesis odası bitti: raporu baskına eklenir (raid_room; a = <see cref="RoomReport.Encode"/>). Simülasyon raporun
-        /// Decode(Encode) kopyasını saklar: çağıranın nesnesi saklanmaz, yeniden oynatmayla aynı nesne. Ekibin girdiği oda (teyp) ve
-        /// köpeğin kokladığı oda (aşama 8, <see cref="RoomReport.Sniff"/>) bilinir. Fon, RNG ve olay değişmez.
+        /// Decode(Encode) kopyasını saklar: çağıranın nesnesi saklanmaz, yeniden oynatmayla aynı nesne. Ekibin girdiği oda (teyp)
+        /// bilinir. Fon, RNG ve olay değişmez.
         /// </summary>
         public ActResult AdvanceRaidRoom(RoomReport r) => RunCommand(() =>
         {
             var why = AdvanceRaidRoomCheck(r);
             if (why != null) return ActResult.Fail(why);
             S.Raid.Reports.Add(RoomReport.Decode(r.Encode()));
-            // Teyp: ekibin girdiği oda kayda geçer, planı harekât boyunca bilinir (dönüş ziyaretinde zaten bilinir)
-            LearnFacilityRoom(S.Raid.Params.Rooms[r.Room - 1]);
-            // Kokla (aşama 8, K30): köpeğin kokladığı sıradaki odanın planı da bilinir (kayıttan devamda aynı)
-            if (r.Sniff >= 1 && r.Sniff <= S.Raid.Params.Rooms.Count) LearnFacilityRoom(S.Raid.Params.Rooms[r.Sniff - 1]);
+            // Teyp: ekibin girdiği oda kayda geçer, planı harekât boyunca bilinir (oda emirden dizinle; Ek 5'te saldırı odası)
+            LearnFacilityRoom(RaidChain.RoomIdAt(S.Raid.Params, r.Room));
             return ActResult.Success();
         }, "raid_room", r?.Encode());
 
@@ -311,15 +298,16 @@ namespace Corrigible.Core
             return cells;
         }
 
-        /// <summary>Dinleme nöbetinin açacağı oda: bulunulan bölgede sıradaki kanadın planı bilinmeyen ilk odası (G, A, H sırası).
-        /// Bölge bittiyse ya da kanadın üç odası da biliniyorsa null.</summary>
+        /// <summary>Dinleme nöbetinin açacağı oda: bulunulan bölgede sıradaki kanadın saldırı odası (Ek 5: kanadın tek odası,
+        /// <see cref="FacilityMaps.AttackIndex"/>), planı bilinmiyorsa. Bölge bittiyse ya da oda biliniyorsa null.</summary>
         public FacilityRoom FacilityIntelTarget
         {
             get
             {
                 var plan = FacilityPlan;
                 var next = plan == null ? null : NextLiberationSector(S.Liberation?.CurrentRegion);
-                return next == null ? null : plan.Wing(next.Id).FirstOrDefault(r => !FacilityKnown(r.Id));
+                var room = next == null ? null : plan.Room(next.Id, FacilityMaps.AttackIndex);
+                return room == null || FacilityKnown(room.Id) ? null : room;
             }
         }
 
@@ -329,11 +317,12 @@ namespace Corrigible.Core
             Facility.Known.Add(roomId);
         }
 
-        /// <summary>Evrak: kanat alınınca aynı tesisin sıradaki kanadının giriş odası bilinir (üçüncü kanatta yok).</summary>
+        /// <summary>Evrak: kanat alınınca aynı tesisin sıradaki kanadının saldırı odası bilinir (Ek 5: kanadın tek odası; sürüm 15'te
+        /// giriş odası; üçüncü kanatta yok).</summary>
         void LearnFacilityPapers(string regionId)
         {
             var next = NextLiberationSector(regionId);
-            if (next != null) LearnFacilityRoom(FacilityMaps.RoomId(next.Id, 1));
+            if (next != null) LearnFacilityRoom(FacilityMaps.RoomId(next.Id, FacilityMaps.AttackIndex));
             SpendFacilityIntel();
         }
 

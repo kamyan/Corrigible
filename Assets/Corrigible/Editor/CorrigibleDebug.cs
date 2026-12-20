@@ -174,7 +174,7 @@ namespace Corrigible.EditorTools
         /// <summary>
         /// Kameranın ekrana çizerken kullandığı MSAA örnek sayısı: URP 17.3 (UniversalRenderPipeline.cs:1407–1409) hedef dokusuz
         /// kamerada <c>allowMSAA</c> açıksa varlığın <c>msaaSampleCount</c>'unu alır, değilse 1. Menü ve oda 4× (oda Ek 4 · E2 adım 0d'den
-        /// beri: allowMSAA açık, AA yok); TAA'lı baskın kamerası <c>allowMSAA</c> kapalı olduğu için 1 kalır.
+        /// beri: allowMSAA açık, AA yok); baskın kamerası da Ek 4 · E5 adım B2'den beri aynı (allowMSAA açık, AA yok; önceden TAA'lı ve 1'di).
         /// </summary>
         public static int ScreenMsaa(Camera cam)
         {

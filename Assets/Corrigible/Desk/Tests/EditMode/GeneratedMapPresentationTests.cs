@@ -22,10 +22,19 @@ namespace Corrigible.Desk.Tests
 
         static void CaptureNext(Simulation sim)
         {
-            string id = sim.NextLiberationSector(sim.S.Liberation.CurrentRegion).Id;
-            while (!sim.S.Teams.Any(Simulation.TeamReady)) sim.Step();
-            FacilityDeskKit.Raid(sim, id, true);
+            Ready(sim);
+            // Ek5-S79: kırılan sunucu alarmı düşürmez; uzun harekâtta kuşatma gelir, karar vardiyasında kanat savunulur ve tutulur
+            if (sim.SiegeDecisionDue)
+            {
+                var defended = sim.DefendSector();
+                Assert.IsTrue(defended.Ok, defended.Msg);
+                FacilitySiegeDeskKit.PlayDefense(sim);
+                Ready(sim);
+            }
+            FacilityDeskKit.Raid(sim, sim.NextLiberationSector(sim.S.Liberation.CurrentRegion).Id, true);
         }
+
+        static void Ready(Simulation sim) { while (!sim.S.Teams.Any(Simulation.TeamReady)) sim.Step(); }
 
         /// <summary>Karargâhın üç sektörü alınır, yeni cephe seçilmez.</summary>
         static Simulation HqFreed()

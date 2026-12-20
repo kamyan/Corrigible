@@ -105,6 +105,9 @@ namespace Corrigible.Desk.EditorTools
             // içi saydam; dilim kenarı 1). Paketin kitinde yok: bir kez çizildi (Art/Siginak/Sprites/ui_frame_1px_r0.png), CopyFromPackage
             // onu kopyalamaz (Docs/UI_Siginak korunan kanıt kökü)
             new Entry("ui_frame_1px_r0", Kind.Sliced, 1, generated: true),
+            // Ek 5 · Ek5-F12a (Ek5-S136 (a)): alt teleks şeridinin uç deliği (SiginakTextureBaker.TelexHole), 5,6 px çizilir: kenar yumuşaklığı
+            // dokunun içinde (ortak sh_circle_32 bu boyda baklavaya dönüyordu)
+            new Entry("ui_telex_hole", Kind.Simple, generated: true),
             // Görev fişinin ekip diski (Revizyon 2 · S2): dolgu ve kenar renkli, 44 px çizilip 22 px gösterilir
             new Entry("ui_team_disc", Kind.Simple, generated: true),
             // Baskın parçalarının küçük resimleri (SiginakTextureBaker.PieceThumbs): 3D prefab'lardan çizilir, kayıtta adla aranır.
@@ -123,6 +126,8 @@ namespace Corrigible.Desk.EditorTools
             new Entry("thumb_emitter", Kind.Simple, generated: true),
             // Tesis aşama 11: savunmanın saha rölesinin küçük resmi
             new Entry("thumb_relay", Kind.Simple, generated: true),
+            // Ek5-G7: varilin ve kereste yığınının küçük resimleri (G2a'nın modelleri)
+            new Entry("thumb_barrel", Kind.Simple, generated: true), new Entry("thumb_logs", Kind.Simple, generated: true),
             // İstasyon simgeleri (SiginakTextureBaker.KeyIcons): masadaki tuş başlıkları ve üst şeridin tuş kutuları; beyaz, boyanır.
             // tx_key_desk Ek 4 · E2 3b'den beri elle çizilir (Tools/ek4/tus_simge.py; SiginakTextureBaker.HandDrawnKeyIcons), raw'dan kopyalanmaz
             new Entry("tx_key_shelter", Kind.Texture, generated: true), new Entry("tx_key_missions", Kind.Texture, generated: true),
@@ -153,8 +158,8 @@ namespace Corrigible.Desk.EditorTools
             // Revizyon 2 · can pipleri, alarm ölçeğinin kesik hücresi, ikonlar, rozetler, görev fişinin ok ucu
             R2("pip_fill", Kind.Simple), R2("pip_empty", Kind.Simple), R2("cell_dashed", Kind.Simple),
             R2("icon_eye", Kind.Simple), R2("icon_person", Kind.Simple), R2("icon_antenna", Kind.Simple), R2("icon_move", Kind.Simple),
-            R2("icon_bolt", Kind.Simple), R2("icon_rules", Kind.Simple), R2("icon_retreat", Kind.Simple), R2("icon_radio", Kind.Simple),
-            R2("icon_undo", Kind.Simple), R2("icon_target", Kind.Simple), R2("icon_armor", Kind.Simple), R2("icon_close", Kind.Simple),
+            R2("icon_bolt", Kind.Simple), R2("icon_radio", Kind.Simple),
+            R2("icon_target", Kind.Simple), R2("icon_armor", Kind.Simple), R2("icon_close", Kind.Simple),
             R2("icon_plate", Kind.Simple), R2("icon_civilian", Kind.Simple),
             R2("badge_clamp", Kind.Simple), R2("badge_wrench", Kind.Simple), R2("ui_pointer", Kind.Simple),
             // 1.2 eki: zarar vermeyen niyetlerin rozetleri (kalkan, kopyalama)
@@ -163,6 +168,10 @@ namespace Corrigible.Desk.EditorTools
             R2("ui_counter_comma", Kind.Texture), R2("tx_counter_digits_tenths", Kind.Texture, repeat: true),
             R2("decal_tally5", Kind.Texture),
         };
+
+        /// <summary>Paketin PNG'si duran, projede kullananı kalmadığı için tablodan ve projeden çıkan sprite'lar (Ek5-Za; baskın HUD'unun Ek 5 öncesi
+        /// düğme simgeleri). Paketten kopyalanmaz.</summary>
+        public static readonly string[] Retired = { "icon_retreat", "icon_rules", "icon_undo" };
 
         static readonly Dictionary<string, Entry> ByName = Entries.ToDictionary(e => e.Name);
 

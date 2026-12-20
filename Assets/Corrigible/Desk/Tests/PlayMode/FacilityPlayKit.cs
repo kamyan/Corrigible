@@ -15,8 +15,8 @@ namespace Corrigible.Desk.Tests
     /// Tesis baskınının PlayMode sürücüsü (aşama 3; Docs/TESIS-BASKINLARI-TASARIMI.md §3.3–3.6, §11.5). <see cref="BoardPlayKit"/>
     /// masayı asset dengesiyle kurar (tesis tek baskın kipi; asset değişmez);
     /// bu kit eklemeli yüklenen Baskin sahnesindeki <see cref="LiveRaidDataSource"/>'u bulur ve odaları oyuncunun yolundan sürer:
-    /// seçim, kapıya giriş (<c>EnterGate</c>), GEÇ (<c>EndTurn</c>), Teknisyen'in yeteneği (<c>Arm</c>/<c>Use</c>), tesisin
-    /// girişinden tahliye. Işınlama (birimi kapı karesine ya da hedefin yanına koymak) ve makinelerin kaldırılması test kurulumudur;
+    /// seçim, kapıya giriş (<c>EnterGate</c>), Teknisyen'in yeteneği (<c>Arm</c>/<c>Use</c>), kaçışta kapıdan tahliye. Ek 5 (Ek5-A7b):
+    /// kanadın tek odası saldırı odasıdır; kaçıştan önce kapı karesi yok, kaçışta kapıya basan çıkar (Ek5-S7 c), GEÇ yok. Işınlama (birimi kapı karesine ya da hedefin yanına koymak) ve makinelerin kaldırılması test kurulumudur;
     /// komutlar ve raporlar gerçek yoldan gider (<c>raid_room</c>, <c>raidres</c>). Tohum sabit (79); boş kare bulunamazsa ileti
     /// odayı yazar. EditMode'daki <c>FacilityDeskKit</c>'in PlayMode karşılığı (test derlemeleri birbirini görmez).
     /// </summary>
@@ -72,10 +72,10 @@ namespace Corrigible.Desk.Tests
             "tohum " + BoardPlayKit.Sim?.S.Seed + " · oda " + src.State?.Room?.Id + " · pafta " + src.State?.Room?.Index +
             (src.State?.Escape == true ? " · kaçış" : "") + " · tur " + src.State?.Turn + " · evre " + src.State?.Phase;
 
-        /// <summary>Kaynak boşalana kadar bekler: canlandırma, makine evresi ve pafta çevirme bitti.</summary>
+        /// <summary>Kaynak boşalana kadar bekler: canlandırma ve makine evresi bitti.</summary>
         public static IEnumerator Settle(LiveRaidDataSource src, string what, float timeout = 8f)
         {
-            yield return BoardPlayKit.WaitFor(() => src != null && !src.Busy && !src.Executing && !src.Passing, timeout, what + ": baskın boşalmadı (" + Where(src) + ")");
+            yield return BoardPlayKit.WaitFor(() => src != null && !src.Busy && !src.Executing, timeout, what + ": baskın boşalmadı (" + Where(src) + ")");
             yield return BoardPlayKit.Frames(2);
         }
 
@@ -100,28 +100,14 @@ namespace Corrigible.Desk.Tests
             src.Select(Letter(u));
             Assert.AreEqual(Letter(u), src.Selected, "seçilemedi: " + u.Type + " · " + Where(src));
             src.EnterGate();
-            Assert.IsTrue(u.AtGate || u.Out, "kapıya girmedi: " + u.Type + " · " + Where(src));
+            Assert.IsTrue(u.Out, "kapıya girmedi: " + u.Type + " · " + Where(src));
             yield return Settle(src, "kapıya giriş");
         }
 
-        /// <summary>
-        /// Odanın geçidinden geçiş: makineler kalkar, ayaktakiler sırayla kapıya girer, herkes kapıdayken EMRİ İLET (= GEÇ) verilir;
-        /// rapor dosyalanır ve sıradaki pafta çevrilir (ya da zincir kapanır, sonuç kartı). Tesisin girişinde kullanılmaz (<see cref="WalkOut"/>).
-        /// </summary>
-        public static IEnumerator ThroughGate(LiveRaidDataSource src)
-        {
-            Assert.IsFalse(Baskin.IsFinalExit(src.State), "tesisin girişinde GEÇ yok: " + Where(src));
-            Calm(src);
-            foreach (var u in Standing(src.State)) yield return ToGate(src, u);
-            Assert.IsTrue(src.Current.Team.Where(t => !t.Down && !t.Dog).All(t => t.AtGate), "herkes kapıda (köpek ekiple geçer): " + Where(src));
-            Assert.IsTrue(src.Current.CanPass, "GEÇ açık olmalı: " + Where(src));
-            int filed = BoardPlayKit.Sim.S.Raid.Reports.Count;
-            src.EndTurn();
-            Assert.AreEqual(filed + 1, BoardPlayKit.Sim.S.Raid.Reports.Count, "GEÇ odanın raporunu dosyalar (raid_room): " + Where(src));
-            yield return Settle(src, "pafta çevirme");
-        }
+        // Ek 5 (Ek5-A7b): ThroughGate (herkes kapıda GEÇ, sıradaki pafta) kalktı; tek odada ileri geçit ve GEÇ yok (Ek5-S7 c, Ek5-S8 a).
 
-        /// <summary>Tesisin girişi (G dönüşü): ayaktakiler batı karelerinden tahliye edilir; son çıkan zinciri kapatır.</summary>
+        /// <summary>Saldırı odasının kaçışı: ayaktakiler kapı karelerinden (<c>Room.West</c>) tahliye edilir; son çıkan zinciri kapatır
+        /// (Ek5-S7 c: kapıya basan çıkar).</summary>
         public static IEnumerator WalkOut(LiveRaidDataSource src)
         {
             Assert.IsTrue(Baskin.IsFinalExit(src.State), "tesisin girişi değil: " + Where(src));
@@ -172,6 +158,21 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(src.State.Escape, "kaçış başlamadı: " + Where(src));
         }
 
+        /// <summary>
+        /// Ek 5 (Ek5-A7b): saldırı odasında kaçış gerçek yoldan başlar (<see cref="TakeTarget"/>: hedef kırılır ya da kasa açılır), sonra
+        /// makineler kalkar ve uzmanların bu tur hakları yeniden açılır (kurulum). Kaçışta kapı kareleri <c>Room.West</c>; kapıya basan çıkar
+        /// (Ek5-S7 c). Sürüm 15'te bu kurulumlar giriş odasının ileri geçidinde yapılırdı.
+        /// </summary>
+        public static IEnumerator Escape(LiveRaidDataSource src)
+        {
+            yield return TakeTarget(src);
+            Calm(src);
+            foreach (var u in src.State.Units.Where(u => u.Side == 'p')) { u.Moved = false; u.Acted = false; }
+            src.ClearHover();
+            yield return Settle(src, "kaçış kurulumu");
+            Assert.IsTrue(Baskin.IsFinalExit(src.State), "kaçış: tesisin girişi " + Where(src));
+        }
+
         /// <summary>EMRİ İLET; onay sorulursa (boşta kalan hamle) bir kez daha. Makine evresi bitene kadar bekler.</summary>
         public static IEnumerator EndTurnConfirmed(LiveRaidDataSource src)
         {
@@ -186,14 +187,16 @@ namespace Corrigible.Desk.Tests
         // ---------- Tesis hamleleri (aşama 7): gerçek giriş yolu (E tuşu, tahtaya tık) ve kurulum yardımcıları ----------
         /// <summary>
         /// Masayı kurar (asset dengesi), harekâtın ilk sektörüne baskın emri verir, tahtayı bekler (<see cref="Live"/>). Dil Türkçe.
+        /// <paramref name="perks"/>: emirden önce açılan kazanımlar (test kurulumu, kayda girmez; Ek5-Y7a).
         /// </summary>
-        public static IEnumerator OpenRaid()
+        public static IEnumerator OpenRaid(params string[] perks)
         {
             yield return BoardPlayKit.LoadDesk();
             DeskLoc.Instance.SetLanguage(DeskLang.Tr);
             var sim = BoardPlayKit.Sim;
             var next = sim.NextLiberationSector(sim.S.Liberation.CurrentRegion);
             Assert.IsNotNull(next, "alınacak sektör yok");
+            sim.Facility.Perks.AddRange(perks);
             var started = BoardPlayKit.Game.StartLiberationRaid(next.Id);
             Assert.IsTrue(started.Ok, started.Msg);
             yield return Source();
@@ -296,11 +299,11 @@ namespace Corrigible.Desk.Tests
             src.ClearHover();
         }
 
-        /// <summary>Ekibi sol alt köşeye toplar (EditMode kitinin aynısı): menfez, kapı ve dolu kareler atlanır.</summary>
+        /// <summary>Ekibi sol alt köşeye toplar (EditMode kitinin aynısı): menfez, kapı (<c>West</c>) ve dolu kareler atlanır.</summary>
         public static void Park(LiveRaidDataSource src)
         {
             var B = src.State;
-            var gates = B.Room.Forward.Concat(B.Room.West).ToList();
+            var gates = B.Room.West.ToList();
             var spots = new System.Collections.Generic.List<Baskin.Pt>();
             for (int y = Baskin.N - 1; y >= 0 && spots.Count < 3; y--)
                 for (int x = 0; x < Baskin.N && spots.Count < 3; x++)
@@ -310,7 +313,7 @@ namespace Corrigible.Desk.Tests
                     spots.Add(new Baskin.Pt(x, y));
                 }
             int i = 0;
-            foreach (var u in B.Units.Where(u => u.Side == 'p' && !u.AtGate && !u.Out)) { u.X = spots[i].X; u.Y = spots[i].Y; i++; }
+            foreach (var u in B.Units.Where(u => u.Side == 'p' && !u.Out)) { u.X = spots[i].X; u.Y = spots[i].Y; i++; }
             src.ClearHover();
         }
 
@@ -340,19 +343,19 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Kanadı baştan sona oynar: ileri geçitler, hedef, dönüş odaları ve tesisin girişi; sonuç kartında durur. Gezilen paftaları
-        /// ("1", "2", "3", "2d"…) döndürür. <paramref name="onRoom"/> her pafta açıldığında çağrılır (iddialar için).
+        /// Kanadı baştan sona oynar: hedef ve kaçışta kapıdan tahliye; sonuç kartında durur. Gezilen paftaları döndürür (Ek 5, Ek5-A7b:
+        /// tek oda, "3"; sürüm 15'te "1", "2", "3", "2d"…). <paramref name="onRoom"/> pafta açıldığında çağrılır (iddialar için).
         /// </summary>
         public static IEnumerator PlayWing(LiveRaidDataSource src, System.Collections.Generic.List<string> visits, System.Action<LiveRaidDataSource> onRoom = null)
         {
-            for (int guard = 0; guard < 8 && !src.Current.Finished; guard++)
+            for (int guard = 0; guard < 2 && !src.Current.Finished; guard++)
             {
                 var B = src.State;
-                visits.Add(B.Room.Index + (FacilityRaidText.IsReturnBoard(B) ? "d" : ""));
+                visits.Add(B.Room.Index.ToString());
                 onRoom?.Invoke(src);
-                if (B.Room.Type == RoomType.Target && !B.Escape) yield return TakeTarget(src);
-                if (Baskin.IsFinalExit(src.State)) yield return WalkOut(src);
-                else yield return ThroughGate(src);
+                Assert.IsTrue(Baskin.IsAttackRoom(B), "tek oda saldırı odası: " + Where(src));
+                if (!B.Escape) yield return TakeTarget(src);
+                yield return WalkOut(src);
             }
             Assert.IsTrue(src.Current.Finished, "sonuç kartı gelmedi: " + string.Join(" ", visits) + " · " + Where(src));
         }

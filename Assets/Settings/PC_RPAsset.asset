@@ -21,6 +21,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5635baa7e1596462bb9b34cd5378b1ee, type: 2}
   - {fileID: 11400000, guid: ce9d45eedb42f47b8ab547e98d79cc28, type: 2}
   - {fileID: 11400000, guid: e9c3c8380c0924b118feaf0fac402ac2, type: 2}
+  - {fileID: 11400000, guid: 04afc23ab54a94d29bd1a8b0c86e0a0e, type: 2}
   m_DefaultRendererIndex: 0
   m_RequireDepthTexture: 1
   m_RequireOpaqueTexture: 1

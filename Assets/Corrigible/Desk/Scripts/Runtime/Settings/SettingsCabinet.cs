@@ -11,7 +11,8 @@ namespace Corrigible.Desk
     /// açılmayı ister (<see cref="OpenRequested"/>; sahnenin bağlayıcısı kamerayı dolabın pozuna götürür ve
     /// <see cref="Open"/> der). Açılırken mandal döner (0,15 s), kanat açılır (0,45 s), iç ampul kırpışarak yanar. İçeride dört
     /// kollu sürgü (genel, müzik, ortam, efekt), sessiz mod anahtarı, dil kademe anahtarı ve isteğe bağlı kapaklı bir kol
-    /// (<see cref="Exit"/>: odada menüye dönüş) vardır. Değerler <see cref="IDeskSettings"/>'ten okunur ve ona yazılır.
+    /// (<see cref="Exit"/>: odada menüye dönüş), kapağın iç yüzündeki siyah kutuda baskın tahtasının çözünürlük anahtarı
+    /// (1× / 2×; Ek5-Y8) vardır. Değerler <see cref="IDeskSettings"/>'ten okunur ve ona yazılır.
     /// Kapanır: Esc (bağlayıcı), açık kanada ya da panelin dışına tıklama. Kontroller yalnız dolap açıkken çalışır
     /// (kendi kilitleri, odanınkinden bağımsız). Dolap açıkken Tab kontroller arasında gezer, oklar odaktakini çevirir
     /// (ekranda ipucu yazmaz). Sesleri bağlayıcı çalar (<see cref="Sound"/>). Çalışırken hiyerarşi yaratmaz.
@@ -38,7 +39,6 @@ namespace Corrigible.Desk
         [Tooltip("Ampul şiddetinin token anahtarı (× kırpışma seviyesi). Oda dolabı ortak cabinet.bulbIntensity'yi okur; menünün dolabı " +
                  "kendi anahtarını (Ek 4 · K24: menu.rev6.lights.cabinetLamp).")]
         [SerializeField] string bulbIntensityKey = "cabinet.bulbIntensity";
-        [SerializeField] Light panelFill;
         [SerializeField] Renderer bulbGlass;
         [SerializeField] PartDriver bulbPart;
         [SerializeField] Material bulbOn, bulbOff;
@@ -53,6 +53,8 @@ namespace Corrigible.Desk
         [SerializeField] CabinetFader[] channels = Array.Empty<CabinetFader>();
         [SerializeField] CabinetToggle sound;
         [SerializeField] CabinetSelector language;
+        [Tooltip("Kapağın iç yüzündeki ÇÖZÜNÜRLÜK anahtarı: baskın tahtası 1× (sol) / 2× (sağ).")]
+        [SerializeField] CabinetToggle resolution;
         [Tooltip("Kapaklı kol (odada MENÜYE DÖN); yoksa boş.")]
         [SerializeField] ShiftSwitch exit;
 
@@ -61,6 +63,8 @@ namespace Corrigible.Desk
             LanguageLine = Loc.N("Türkçe · English");
         static readonly DeskLang[] Languages = { DeskLang.Tr, DeskLang.En };
 
+        // Klavyenin gezdiği kontroller: kanallar, SES, DİL, ÇÖZÜNÜRLÜK
+        DeskTarget[] controls = Array.Empty<DeskTarget>();
         IDeskSettings settings;
         State state = State.Closed;
         float since, leaf, latchTurn, glow;
@@ -99,6 +103,7 @@ namespace Corrigible.Desk
 
         void Awake()
         {
+            controls = Controls();
             Func<bool> locked = () => state != State.Open;
             foreach (var t in Targets())
             {
@@ -132,6 +137,12 @@ namespace Corrigible.Desk
                 LanguageChanged?.Invoke(lang);
                 Refresh();
             };
+            if (resolution != null) resolution.Changed += on =>
+            {
+                if (settings != null) settings.RaidDoubleScale = on;
+                Sound?.Invoke(Noise.Switch);
+                settings?.Save();
+            };
             DeskLoc.Instance.Changed += Relabel;
             Pose(0, 0, 0);
             Show(false);
@@ -142,10 +153,18 @@ namespace Corrigible.Desk
         DeskTarget[] Targets()
         {
             var list = new System.Collections.Generic.List<DeskTarget> { closedTarget, leafTarget };
-            foreach (var c in channels) if (c != null) list.Add(c.Target);
+            list.AddRange(controls);
+            if (exit != null) list.Add(exit.Target);
+            return list.ToArray();
+        }
+
+        DeskTarget[] Controls()
+        {
+            var list = new System.Collections.Generic.List<DeskTarget>();
+            foreach (var c in channels) list.Add(c.Target);
             if (sound != null) list.Add(sound.Target);
             if (language != null) list.Add(language.Target);
-            if (exit != null) list.Add(exit.Target);
+            if (resolution != null) list.Add(resolution.Target);
             return list.ToArray();
         }
 
@@ -246,7 +265,6 @@ namespace Corrigible.Desk
                 if (bulb.enabled != lit) bulb.enabled = lit;
                 bulb.intensity = BulbIntensity * level;
             }
-            if(panelFill){panelFill.enabled=level>.001f;panelFill.intensity=T.NumberOf("cabinet.panelFillIntensity",.35f)*level;}
             if(bulbPart!=null)bulbPart.SetSwap(level>0.5f?1:0);
             else if (bulbGlass != null && bulbOn != null && bulbOff != null)
             {
@@ -297,13 +315,13 @@ namespace Corrigible.Desk
         {
             var kb = Keyboard.current;
             if (kb == null) return;
-            int count = ControlCount;
+            int count = controls.Length;
             if (count == 0) return;
             if (kb.tabKey.wasPressedThisFrame)
             {
                 bool back = kb.shiftKey.isPressed;
                 focus = focus < 0 ? (back ? count - 1 : 0) : (focus + (back ? count - 1 : 1)) % count;
-                if (hoverTag != null) hoverTag.Show(ControlTarget(focus));
+                if (hoverTag != null) hoverTag.Show(controls[focus]);
             }
             int hovered = HoveredControl();
             if (hovered >= 0) focus = hovered;
@@ -311,29 +329,14 @@ namespace Corrigible.Desk
             int v = kb.upArrowKey.wasPressedThisFrame ? 1 : kb.downArrowKey.wasPressedThisFrame ? -1 : 0;
             int h = kb.rightArrowKey.wasPressedThisFrame ? 1 : kb.leftArrowKey.wasPressedThisFrame ? -1 : 0;
             if (v == 0 && h == 0) return;
+            var at = controls[focus];
             if (focus < channels.Length) channels[focus].Nudge(v != 0 ? v : h);
-            else if (focus == channels.Length && sound != null) sound.Nudge(v != 0 ? v : h);
+            else if (sound != null && at == sound.Target) sound.Nudge(v != 0 ? v : h);
+            else if (resolution != null && at == resolution.Target) resolution.Nudge(v != 0 ? v : h);
             else if (language != null) language.Nudge(h != 0 ? h : -v);
         }
 
-        int ControlCount => channels.Length + (sound != null ? 1 : 0) + (language != null ? 1 : 0);
-
-        DeskTarget ControlTarget(int i)
-        {
-            if (i < channels.Length) return channels[i].Target;
-            if (i == channels.Length && sound != null) return sound.Target;
-            return language != null ? language.Target : null;
-        }
-
-        int HoveredControl()
-        {
-            for (int i = 0; i < ControlCount; i++)
-            {
-                var t = ControlTarget(i);
-                if (t != null && t.IsHovered) return i;
-            }
-            return -1;
-        }
+        int HoveredControl() => Array.FindIndex(controls, t => t != null && t.IsHovered);
 
         // ---------- Değerler ----------
 
@@ -347,6 +350,7 @@ namespace Corrigible.Desk
             }
             if (sound != null) sound.Set(!settings.Muted, state == State.Closed);
             if (language != null) language.Set(Array.IndexOf(Languages, settings.Language), state == State.Closed);
+            if (resolution != null) resolution.Set(settings.RaidDoubleScale, state == State.Closed);
             Relabel();
         }
 

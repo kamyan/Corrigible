@@ -8,9 +8,9 @@ namespace Corrigible.Desk.Bridge
     /// <summary>
     /// Tesis aşama 12 (Docs/TESIS-BASKINLARI-TASARIMI.md §10; aşama 12 tasarımı §11): iki tesis şartının (Katar, Yalpa) masa ve baskın
     /// metinleri. Aşama 12 P4a: bina planı paftasının satırları (açık kenar, yatış takvimi), takvim metni, operasyon raporunun kenar satırı
-    /// ve fişin olayı. Aşama 12 P4b: baskın sahnesinin metinleri (açık kenar ve düşme önizlemesi, ekip kartı, telsiz fişi ve kapanış
-    /// satırları, sonuç kartı eki, AYIR: EMRİ İLET, durum satırı, Teknisyen'in kartı, takipçi etiketi ve hover'ı, kapı ve geçiş fişleri,
-    /// gözcü; Yalpa: gözcü takvimi, karesiz fiş, kayma hover'ı).
+    /// ve fişin olayı. Aşama 12 P4b: baskın sahnesinin metinleri (açık kenar ve düşme önizlemesi, ekip kartı ve kapanış
+    /// satırları, sonuç kartı eki; Yalpa: gözcü takvimi, kayma hover'ı). Ek 5 (Ek5-A7a, Ek5-Y5a): baskın tek odadır; AYIR yalnız
+    /// Teknisyen'in kartında kapalı satırdır (<see cref="DetachLabel"/>), tahtada hedefsizdir; Katar'ın takibi yok (Ek5-S5), kartın pafta eki yok.
     /// Kaynak yalnız Core'un public okumalarıdır (<see cref="Simulation.RegionEvent"/>, <see cref="Baskin.OpenEdgeRows"/>,
     /// <see cref="Baskin.TiltSchedule"/>, <see cref="SquadOutcome.Overboard"/>): takvim ve kural kopyalanmaz. Saf: durumu okur,
     /// değiştirmez; UnityEngine kullanmaz. Şart yoksa (bölge olayları kapalı, alt bayrak kapalı, şartsız oda ya da örnek tahta) metin
@@ -122,7 +122,7 @@ namespace Corrigible.Desk.Bridge
         public static string PlanStack => Loc.T("İstif: vinç çift turların sonunda konteyneri öbür işaretli yere taşır; iniş yerindeki 1 hasar alır ve itilir");
 
         /// <summary>Mars finalinin bina planı satırı (iki kural).</summary>
-        public static string PlanOrbit => Loc.T("Ağırlıksızlık ve fırtına: itilen çarpana dek süzülür; 3., 6. ve 9. tur sonunda siper dışındaki herkes 1 hasar alır");
+        public static string PlanOrbit => Loc.T("Ağırlıksızlık ve fırtına: itilen çarpana dek süzülür; son tur dışında her üçüncü turun sonunda siper dışındaki herkes 1 hasar alır");
 
         /// <summary>Konteynerin kart başlığı (kit alt satırı boş kalır).</summary>
         public static string ContainerTitle => Loc.T("Konteyner");
@@ -168,10 +168,6 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Tahta Yalpa odası mı (tesis odası, olay "yalpa").</summary>
         public static bool IsYalpa(Baskin.BState B) => B?.Room != null && B.Ev?.Id == Yalpa;
 
-        /// <summary>Katar'ın dönüş geçidi: kaçışta Katar vagonunda (AYIR ve takip yalnız burada; Core <see cref="Baskin.DecoupleBlock"/>
-        /// "rule" değil).</summary>
-        public static bool IsKatarReturn(Baskin.BState B) => IsKatar(B) && B.Escape && Baskin.DecoupleBlock(B) != "rule";
-
         /// <summary>Yatışın yön sözcüğü: −1 "batı", +1 "doğu".</summary>
         public static string DirWord(int dir) => dir < 0 ? Loc.T("batı") : Loc.T("doğu");
 
@@ -212,12 +208,8 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Önizleme hayaletinin kâğıdı (kenarın dışında): "DÜŞER".</summary>
         public static string FallsTag => Loc.T("DÜŞER");
 
-        /// <summary>Ekip kartının durumu: kenardan düşen (bu odada) "VAGONDAN DÜŞTÜ"; önceki odada düşen "VAGONDAN DÜŞTÜ · PAFTA 2".</summary>
-        public static string CardOverboard(int sheet = 0) => sheet > 0 ? Loc.F("VAGONDAN DÜŞTÜ · PAFTA {0}", sheet) : Loc.T("VAGONDAN DÜŞTÜ");
-
-        /// <summary>Düşmenin telsiz fişi (ad ve önekli kare): ekip üyesi "… vagondan düştü · 2-C8", öbürleri "… kenardan düştü · 2-C8".</summary>
-        public static string FallSlip(bool member, string name, string cell) =>
-            member ? Loc.F("{0} vagondan düştü · {1}", name, cell) : Loc.F("{0} kenardan düştü · {1}", name, cell);
+        /// <summary>Ekip kartının durumu: kenardan düşen "VAGONDAN DÜŞTÜ". Ek 5 (Ek5-A7a): tek oda, önceki odanın pafta eki yok.</summary>
+        public static string CardOverboard() => Loc.T("VAGONDAN DÜŞTÜ");
 
         /// <summary>Oda kapanınca telsiz satırı: "Vagondan düştü: Quinn · 2-C8 · 5 vardiya".</summary>
         public static string ClosedOverboard(string name, string cell, Balance rules) =>
@@ -229,79 +221,10 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Koşu darbesinin Katar odasındaki ikinci etkisi (kart düğmesi): "kenardan düşerse yok olur".</summary>
         public static string RushEdgeEffect => Loc.T("kenardan düşerse yok olur");
 
-        // ---------- Katar: AYIR ve takip ----------
+        // ---------- Katar: AYIR ----------
 
-        /// <summary>EMRİ İLET'in yazısı AYIR açıkken.</summary>
+        /// <summary>Kişi kartının kapalı AYIR satırının adı.</summary>
         public static string DetachLabel => Loc.T("AYIR");
-
-        /// <summary>EMRİ İLET'in notu AYIR açıkken: "takip yok" (düğmenin not yuvası kısa: "GERİ ALINMAZ" boyu; Teknisyen'in yeteneği durum
-        /// satırında ve kartta yazar).</summary>
-        public static string DetachNote => Loc.T("takip yok");
-
-        /// <summary>EMRİ İLET'in notu GEÇ'te takipçi varken: "1 makine takip eder"; takipçi yoksa null (bugünkü GERİ ALINMAZ).</summary>
-        public static string FollowNote(int followers) => followers > 0 ? Loc.F("{0} makine takip eder", followers) : null;
-
-        /// <summary>Durum satırı (Katar'ın dönüş geçidinde, herkes kapıdayken): AYIR verilebiliyorsa "Enter: GEÇ · Q: AYIR (Teknisyen)",
-        /// Teknisyen yeteneğini kullandıysa "AYIR yok: …"; öbür durumlarda null.</summary>
-        public static string DetachStatus(Baskin.BState B)
-        {
-            if (!IsKatarReturn(B) || !Baskin.CanPass(B)) return null;
-            if (Baskin.CanDecouple(B)) return Loc.T("Enter: GEÇ · Q: AYIR (Teknisyen)");
-            return Baskin.DecoupleBlock(B) == "acted" ? Loc.T("AYIR yok: Teknisyen bu tur yeteneğini kullandı") : null;
-        }
-
-        /// <summary>Teknisyen'in ekip kartının hak satırı AYIR verilebilirken: "AYIR · Q".</summary>
-        public static string DetachCard => Loc.T("AYIR · Q");
-
-        /// <summary>Takipçi makinenin tahta etiketi (GEÇ verilebilirken, AYIR kapalıyken).</summary>
-        public static string FollowTag => Loc.T("TAKİP EDER");
-
-        /// <summary>Takipçi makinenin hover satırı (dönüşte, Katar'da, bağlantıya menzil içinde; her zaman).</summary>
-        public static RaidCardRow FollowRow(Baskin.BState B, Baskin.Unit u)
-        {
-            if (u == null || u.Side != 'e' || !Baskin.FollowerIds(B).Contains(u.Id)) return null;
-            return new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.F("Bağlantıya {0} kare içinde: GEÇ'te sonraki vagona gelir, AYIR'da kalır", B.Moves?.FollowRange ?? 2) };
-        }
-
-        /// <summary>Kapı fişi (herkes kapıda) Katar'ın dönüş geçidinde AYIR verilebilirken: "ekip kapıda · GEÇ ya da AYIR (Q)"; değilse null.</summary>
-        public static string PassSlip(Baskin.BState B) => IsKatarReturn(B) && Baskin.CanDecouple(B) ? Loc.T("ekip kapıda · GEÇ ya da AYIR (Q)") : null;
-
-        /// <summary>Geçiş fişi (pafta çevrilirken): AYIR'da "vagon ayrıldı · takip yok", takipte "1 makine takip ediyor"; ikisi de yoksa null.</summary>
-        public static string PassedSlip(RoomReport r)
-        {
-            if (r == null) return null;
-            if (r.Decouple) return Loc.T("vagon ayrıldı · takip yok");
-            int n = r.Follow?.Count ?? 0;
-            return n > 0 ? Loc.F("{0} makine takip ediyor", n) : null;
-        }
-
-        /// <summary>
-        /// Yeni vagonun gözcü satırı (takipli geçişten sonra): "Gözcü · takip: 1 makine doğu geçidinde: 1-H4". Takipçiler Core'dan
-        /// (<see cref="Baskin.FollowedInIds"/>: tahtaya gerçekten gelenler; makine sınırının kestiği takipçi ve donmuş odanın makineleri
-        /// sayılmaz; aşama 12 kapanışı). Takip yoksa boş.
-        /// </summary>
-        public static List<RaidLogModel> SpotterFollow(Baskin.BState B)
-        {
-            var o = new List<RaidLogModel>();
-            if (B?.Room == null || !B.Escape) return o;
-            var ids = Baskin.FollowedInIds(B);
-            var tail = B.Units.Where(u => ids.Contains(u.Id)).ToList();
-            if (tail.Count == 0) return o;
-            int room = B.Room.Index;
-            string cells = string.Join(Loc.T(" · "), tail.Select(u => FacilityRaidText.Cell(room, u.X, u.Y)));
-            o.Add(new RaidLogModel { Text = Loc.F("Gözcü · takip: {0} makine doğu geçidinde: {1}", tail.Count, cells), Kind = "bad" });
-            return o;
-        }
-
-        /// <summary>Oda kapanınca telsiz satırları: AYIR'da "Vagon ayrıldı: PAFTA 2", takipte "Takip: 1 makine · PAFTA 1" (gidilen pafta).</summary>
-        public static List<RaidLogModel> ClosedChain(RoomReport r)
-        {
-            var o = new List<RaidLogModel>();
-            if (r == null) return o;
-            if (r.Decouple) o.Add(new RaidLogModel { Text = Loc.F("Vagon ayrıldı: PAFTA {0}", r.Room), Kind = "good" });
-            else if (r.Follow != null && r.Follow.Count > 0) o.Add(new RaidLogModel { Text = Loc.F("Takip: {0} makine · PAFTA {1}", r.Follow.Count, Math.Max(1, r.Room - 1)), Kind = "bad" });
-            return o;
-        }
 
         // ---------- Yalpa ----------
 
@@ -315,21 +238,23 @@ namespace Corrigible.Desk.Bridge
             return o;
         }
 
-        /// <summary>Yatışın telsiz fişi (karesiz): "Yalpa · batıya" / "Yalpa · doğuya".</summary>
-        public static string TiltSlip(int dir) => dir < 0 ? Loc.T("Yalpa · batıya") : Loc.T("Yalpa · doğuya");
-
         /// <summary>
         /// Yalpa odasında karenin hover satırları: yatış turunda kayacak birim ya da nesne "Yatışta 1 kare kayar" (ayrıntı yön), çarpacak birim
         /// "Yatışta çarpar" (−1) (Core <see cref="Baskin.Slides"/>); her turda cıvatalı makine "Cıvatalı: yatışta kaymaz", sabit nesne
-        /// (hurda dışında) "Sabit: kaymaz". Öbür odalarda boş.
+        /// (hurda dışında) "Sabit: kaymaz". Öbür odalarda boş. Ek5-Y3: hat öngörüden; birimin ve yatan gövdenin satırı kendi hattından
+        /// (<see cref="Baskin.HazardLine.Unit"/>: makine onu önce çekecekse hat başka kareden çıkar), hurdanın ve yükün satırı kareden.
+        /// <paramref name="lines"/>: durumun elde olan hatları (<see cref="Baskin.Hazards"/>); null ise öngörü burada oynar.
         /// </summary>
-        public static List<RaidCardRow> TiltRows(Baskin.BState B, int x, int y)
+        public static List<RaidCardRow> TiltRows(Baskin.BState B, int x, int y, IReadOnlyList<Baskin.HazardLine> lines = null)
         {
             var o = new List<RaidCardRow>();
             if (!IsYalpa(B)) return o;
             var u = Baskin.UnitAt(B, x, y);
             var obj = Baskin.CellAt(B, x, y).O;
-            var line = Baskin.Slides(B).FirstOrDefault(l => l.X == x && l.Y == y);
+            var slides = (lines ?? Baskin.Slides(B)).Where(l => l.Kind == "slide").ToList();
+            int id = u?.Id ?? FacilityMoveText.BodyAt(B, x, y)?.Id ?? 0;
+            var line = id != 0 ? slides.FirstOrDefault(l => l.Unit == id) : null;
+            if (line == null && u == null) line = slides.FirstOrDefault(l => l.Unit == 0 && l.X == x && l.Y == y);
             if (line != null)
             {
                 string dir = DirWord(line.X2 - line.X);

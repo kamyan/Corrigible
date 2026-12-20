@@ -102,7 +102,7 @@ namespace Corrigible.Tests
 
         /// <summary>
         /// Oda başına takvim (Docs/TESIS-BASKINLARI-TASARIMI.md §2.4): olay adımı yalnız son turdan önce işler, bu yüzden 5 turluk
-        /// tesis odasında (ara oda) adımlar 8 turluk baskının önekidir; 9 turluk hedef odanın (tek kip denge turundan beri) adımları da bu tablonun devamıdır, ayrıca kilitli değil. Kaynak, tavan ve tüp darbe ve
+        /// odada adımlar 8 turluk baskının önekidir; saldırı odasının süresi 8 (Ek5-S78), kazanımlarla 9 ve 10 turun adımları bu tablonun devamıdır, ayrıca kilitli değil. Kaynak, tavan ve tüp darbe ve
         /// evre güdümlüdür: takvimleri boş. Kural değişirse bu tablo bilinçli güncellenir.
         /// </summary>
         [Test]

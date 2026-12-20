@@ -4,7 +4,7 @@ namespace Corrigible.Game.Raid
 {
     /// <summary>
     /// Duvar ve kablo kanalı karosunun giydirmesi (BASKIN-MEKANLARI Katman 3–4): komşu maskesine (<see cref="RaidTileMask"/>) göre
-    /// çocukları açar, kapatır ve kitin malzemelerini atar. Yalnız SetActive, sharedMaterials ve çocuk dönüşü değiştirir; nesne
+    /// çocukları açar, kapatır ve kitin malzemelerini atar. Yalnız SetActive, sharedMaterials ve çocuğun dönüşü ile yeri değişir; nesne
     /// üretmez, silmez (Edit modunda da güvenli: kit önizlemesi ve testler aynı yolu kullanır). Çocuklarda çarpıştırıcı yoktur:
     /// tıklama karonun kök çarpıştırıcısına düşer.
     /// <list type="bullet">
@@ -74,19 +74,32 @@ namespace Corrigible.Game.Raid
         public bool AppliedIsolated { get; private set; }
         public int AppliedShelfAxis { get; private set; }
         public RaidRoomKit AppliedKit { get; private set; }
+        /// <summary>Son giydirmenin çifti (<see cref="RaidTileMask.PairNone"/> …; Ek 4 · E5 B4).</summary>
+        public int AppliedPair { get; private set; }
+        /// <summary>Son giydirmede verilen kare (Core'un x, y'si); verilmediyse null (kitin tek rengi; Ek5-I3).</summary>
+        public (int x, int y)? AppliedTile { get; private set; }
 
-        public void Apply(RaidTileMask.Dress dress, RaidRoomKit kit) => Apply(dress.Mask, dress.Isolated, dress.ShelfAxis, kit);
+        public void Apply(RaidTileMask.Dress dress, RaidRoomKit kit, (int x, int y)? tile = null) =>
+            Apply(dress.Mask, dress.Isolated, dress.ShelfAxis, kit, dress.Pair, tile);
 
         /// <param name="mask">Aynı türden komşular (N 1, E 2, S 4, W 8); duvarda yalnız sabit duvar komşuları.</param>
         /// <param name="isolated">Duvar: 8 komşusunda duvar yok (kitin dik istifi).</param>
         /// <param name="shelfAxis">Duvar: kayar rafın ray yönü (<see cref="RaidTileMask.AxisNS"/> / <see cref="RaidTileMask.AxisEW"/>); 0 raf değil.</param>
         /// <param name="kit">Bina kiti; null ise <see cref="FallbackKit"/>.</param>
-        public void Apply(int mask, bool isolated, int shelfAxis, RaidRoomKit kit)
+        /// <param name="pair">Duvar: x yönündeki çift (<see cref="RaidTileMask.Pair"/>); kitin <see cref="RaidRoomKit.pairModel"/>'i yoksa yok sayılır.</param>
+        /// <param name="tile">Duvar: karenin Core'daki (x, y)'si; kitin <see cref="RaidRoomKit.tilePalette"/>'i varsa düz duvarın renkleri bundan
+        /// (<see cref="RaidTileColours"/>). Verilmezse modelin kendi renkleri.</param>
+        public void Apply(int mask, bool isolated, int shelfAxis, RaidRoomKit kit, int pair = RaidTileMask.PairNone, (int x, int y)? tile = null)
         {
-            AppliedMask = mask; AppliedIsolated = isolated; AppliedShelfAxis = shelfAxis; AppliedKit = kit;
-            if (shape == TileShape.Wall) ApplyWall(mask, isolated, shelfAxis, kit);
+            AppliedMask = mask; AppliedIsolated = isolated; AppliedShelfAxis = shelfAxis; AppliedKit = kit; AppliedPair = pair; AppliedTile = tile;
+            if (shape == TileShape.Wall) ApplyWall(mask, isolated, shelfAxis, kit, pair, tile);
             else ApplyCable(mask, kit);
         }
+
+        // Kuzey köprüsünün prefabdaki pozu: dönmeyen kitten (RaidRoomKit.bridgeKeepsYaw) sonra geri yazılır
+        bool northPosed;
+        Vector3 northPosition;
+        Quaternion northRotation;
 
         /// <summary>Canlandırma sırasında (blok çöker ya da yükselir) köprüleri gizler; sonraki <see cref="Apply"/> yeniden açar.</summary>
         public void HideBridges()
@@ -95,17 +108,25 @@ namespace Corrigible.Game.Raid
             if (bridgeN != null) bridgeN.gameObject.SetActive(false);
         }
 
-        void ApplyWall(int mask, bool isolated, int shelfAxis, RaidRoomKit kit)
+        void ApplyWall(int mask, bool isolated, int shelfAxis, RaidRoomKit kit, int pair, (int x, int y)? tile)
         {
             bool shelf = shelfAxis != RaidTileMask.AxisNone;
             var artKit = kit != null ? kit : fallbackKit;
             if (modelBody != null && artKit != null && artKit.wallModel?.mesh != null)
             {
-                var art = shelf && shelfModel?.mesh != null ? shelfModel : isolated && artKit.isolatedModel?.mesh != null ? artKit.isolatedModel : artKit.wallModel;
+                // Ek 4 · E5 B4 (S45): kitin iki karelik istifi çiftin batı karesinde çizilir, doğu karenin gövdesi gizlenir
+                bool paired = !shelf && pair != RaidTileMask.PairNone && artKit.pairModel?.mesh != null;
+                if (body != null) body.gameObject.SetActive(!(paired && pair == RaidTileMask.PairEast));
+                var art = shelf && shelfModel?.mesh != null ? shelfModel : paired ? artKit.pairModel
+                    : isolated && artKit.isolatedModel?.mesh != null ? artKit.isolatedModel : artKit.wallModel;
                 art.Apply(modelBody, body);
-                bool joins = artKit.bridges && artKit.bridgeModel?.mesh != null && !shelf;
+                // Ek5-I3 (S175 b): düz duvarın parçaları rengini kareden alır; ayrık blok, çift ve raf kitin tek renginde
+                if (tile is (int x, int y) && body != null && ReferenceEquals(art, artKit.wallModel) && artKit.tilePalette != null && !artKit.tilePalette.Empty)
+                    body.sharedMaterials = artKit.tilePalette.Dress(art.materials, x, y);
+                bool joins = artKit.bridges && artKit.bridgeModel?.mesh != null && !shelf && !paired;
                 ModelBridge(modelBridgeE, bridgeE, joins && (mask & RaidTileMask.E) != 0, artKit.bridgeModel);
                 ModelBridge(modelBridgeN, bridgeN, joins && (mask & RaidTileMask.N) != 0, artKit.bridgeModel);
+                PoseNorthBridge(artKit);
                 if (shelfGear != null)
                 {
                     shelfGear.gameObject.SetActive(shelf);
@@ -116,6 +137,7 @@ namespace Corrigible.Game.Raid
                 if (modelShelfWheel != null) modelShelfWheel.transform.parent.localRotation = modelBody.transform.localRotation;
                 return;
             }
+            if (body != null && !body.gameObject.activeSelf) body.gameObject.SetActive(true);
             // Unity nesnesinde ?. sahte null'u görmez: açık denetim
             RaidRoomKit k = kit != null ? kit : null, f = fallbackKit != null ? fallbackKit : null;
             var top = Pick(k != null ? k.wallTop : null, f != null ? f.wallTop : null);
@@ -141,6 +163,19 @@ namespace Corrigible.Game.Raid
             if (renderer == null) return;
             renderer.gameObject.SetActive(on);
             if (on) model?.Apply(filter, renderer);
+        }
+
+        /// <summary>Kuzey köprüsünün yönü (Ek5-S182). Prefab onu çeyrek döndürür; <see cref="RaidRoomKit.bridgeKeepsYaw"/> olan kitte dönmez.</summary>
+        void PoseNorthBridge(RaidRoomKit kit)
+        {
+            if (modelBridgeN == null) return;
+            var t = modelBridgeN.transform;
+            if (!northPosed) { northPosition = t.localPosition; northRotation = t.localRotation; northPosed = true; }
+            bool keeps = kit.bridgeKeepsYaw && kit.bridgeModel?.mesh != null;
+            t.localRotation = keeps ? Quaternion.identity : northRotation;
+            // Köprünün ağı doğu kenarına göre yazılıdır (merkezinin x'i sınırda): dönmeyince kuzey kenarına konumla taşınır
+            var edge = keeps ? Vector3.right * kit.bridgeModel.mesh.bounds.center.x : Vector3.zero;
+            t.localPosition = northPosition + northRotation * edge - edge;
         }
 
         static void SetBridge(MeshRenderer bridge, bool on, Material west, Material south, Material top)

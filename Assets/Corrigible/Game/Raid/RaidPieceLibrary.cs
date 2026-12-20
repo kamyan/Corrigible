@@ -28,6 +28,8 @@ namespace Corrigible.Game.Raid
         public RaidPiece lootCrate;
         [Tooltip("Boşaltılmış ikmal sandığı: alçak boş tepsi (≤ 0,25, karenin içinde; kare artık yürünür); Teknisyen malzemeleri alınca yerinde kalır (kırık dolap enkazı değil).")]
         public GameObject lootCrateOpen;
+        [Tooltip("Taşınan yük (Ek 5 · ortak/yuk: kasanın küçüğü, amber lambalı): taşıyan piyonun sağ önünde durur, onunla yürür. Boşsa çizilmez.")]
+        public GameObject carriedLoad;
         [Tooltip("Kırılan dolabın enkazı.")]
         public GameObject rubble;
 
@@ -39,6 +41,8 @@ namespace Corrigible.Game.Raid
         public RaidPiece smokeSpecialist;
         public RaidPiece drone;
         public RaidPiece maintenance;
+        [Tooltip("Döküm oluğuna düşen bakım robotu: alt yarısı kızgın, gövdesi içine iner (tasarımın hotRobot'u; kizgin_robot.glb).")]
+        public RaidPiece maintenanceHot;
         [Header("Bölge imza düşmanları")]
         public RaidPiece armoredDrone;
         public RaidPiece mortar;
@@ -49,9 +53,10 @@ namespace Corrigible.Game.Raid
         public RaidPiece flameRobot, sealer, ramRobot, assembler, frostDrone, anchorRobot;
 
         [Header("Etiket işaretleri (Revizyon 2 · S6/S9)")]
-        [Tooltip("Makine türünün işareti: can etiketinde 18 px, haritadaki imza işaretiyle aynı çizim.")]
+        [Tooltip("Makine türünün etiketteki simgesi (Ek 5 · Ek5-D2b; tasarımın sa8.js'i; raid_tokens labels.ek5.unity.glyphs; beyaz, rengi etiket verir).")]
         public Sprite glyphDrone;
         public Sprite glyphArmoredDrone, glyphShieldDrone, glyphMaintenance, glyphLocker, glyphMortar, glyphReplicator, glyphBomber;
+        public Sprite glyphFlame, glyphSealer, glyphBuffer, glyphAssembler, glyphFrost, glyphAnchor;
         [Tooltip("Etiketteki zırh / plaka kalkanı.")]
         public Sprite armorIcon;
         [Tooltip("Niyet rozetleri (S9-C/C2): kilit kıskacı Ø26, onarım anahtarı, kalkan Ø28, kopyalama (dron) Ø24.")]
@@ -86,6 +91,10 @@ namespace Corrigible.Game.Raid
         public Color ink = new Color(0.9f, 0.95f, 0.96f, 1f);
         [Tooltip("Sis bulutu ve sise kesilen niyetin oku.")]
         public Color smoke = new Color(0.56f, 0.55f, 0.52f, 0.55f);
+
+        [Header("Durum malzemeleri (Ek 5; raid_tokens › pieceState)")]
+        [Tooltip("Makine halkasının normal, sırası gelmiş ve oynamış hâli; oynamış piyonun ön yüzü, bandı ve halkası. Değerler temadakiyle aynı (RaidPieceStateTests).")]
+        public RaidPieceState.Style pieceState;
 
         [Header("Bölge olaylarının nesneleri (Docs/BOLGE-OLAYLARI.md)")]
         [Tooltip("Basınçlı tüp (tup). Boşsa soğutma ünitesi tubeFallbackScale ölçeğiyle (ince uzun silindir).")]
@@ -128,8 +137,22 @@ namespace Corrigible.Game.Raid
         public RaidPiece wire;
         [Tooltip("Kalas duvar (kalas): yüksek tahta perde (atışı keser). Boşsa kırık dolap enkazı ölçekli.")]
         public RaidPiece plank;
+        [Tooltip("Kereste yığını (kereste; HEADWATER'ın olay nesnesi): Ek 4 · E5 B4'te kural/kereste_yigini.glb (Ek4-V161). Boşsa kalasın parçası.")]
+        public RaidPiece logs;
         [Tooltip("Aygıt hurdası (hurda): alçak metal yığın (moloz değil). Boşsa kırık dolap enkazı ölçekli.")]
         public RaidPiece scrap;
+        [Header("Tesis kurallarının nesneleri (Ek 5 · Ek5-G2a; Rev6 modeller/kural)")]
+        [Tooltip("Patlayan varil (varil; EMBER) ve darbe almış, fitili yanan hâli. Boşsa basınçlı tüp.")]
+        public RaidPiece barrel, barrelLit;
+        [Tooltip("Yanan kereste yığını (kereste; HEADWATER). Boşsa yanmayan yığın.")]
+        public RaidPiece logsBurning;
+        [Tooltip("Son çekirdeğin hasarlı hâli (core; Mars): canı yarıya inince. Boşsa sağlam çekirdek.")]
+        public RaidPiece coreDamaged;
+        [Tooltip("Karesi boş kalan ve boyu değişen kural nesneleri: oluk, havuz, bant, bulut, meme, asansör, konteyner, izler.")]
+        public RaidRuleParts rules = new RaidRuleParts();
+        [Tooltip("Ek5-G5 · zemin örtüleri: vincin gölgesi ve rayları, açık kenarın şeridi, buz (rules.marks.{floor, ice, rail, edge}; paketin " +
+                 "dokular/yerler'i). Malzeme ya da doku eksikse buz ve kenar bugünkü vektör çizimle, vinç örtüsüz.")]
+        public RaidFloorOverlays floorOverlays = new RaidFloorOverlays();
         [Tooltip("Kapalı ağır kepenk: duvar bloğunu saran oluklu sac kılıf (karo süsü, çarpıştırıcısız). Boşsa süs kurulmaz.")]
         public GameObject shutter;
         [Tooltip("Kalkık kepenk: zemin karesinde duvar tepesinde sarılı rulo ve iki ray (süs; birimi örtmez). Boşsa süs kurulmaz.")]
@@ -219,10 +242,10 @@ namespace Corrigible.Game.Raid
             "core" => core, "node" => node, "civ" => civilian, "cool" => cooling, "spawner" => spawner,
             // Bölge olaylarının nesneleri: atanmamışsa yedek parça (tahta ölçekler; enkazı kırık dolap enkazından kurar)
             "tup" => Or(tube, cooling), "kol" => Or(weldArm, cooling), "enkaz" => Or(debris, civilian),
-            // §B.9 varil: kendi modeli gelene kadar tüpün parçası (Claude Design ek brifi)
-            "varil" => Or(tube, cooling),
-            // §B.9 kereste: kendi modeli gelene kadar kalasın parçası
-            "kereste" => Or(plank, Or(debris, civilian)),
+            // §B.9 varil: kendi modeli (Ek5-G2a, kural/varil.glb); yoksa tüpün parçası
+            "varil" => Or(barrel, Or(tube, cooling)),
+            // §B.9 kereste: kendi modeli (Ek 4 · E5 B4, kural/kereste_yigini.glb); yoksa kalasın parçası
+            "kereste" => Or(logs, Or(plank, Or(debris, civilian))),
             // Tesis donanımları (yalnız tesis odalarında; örnek tahtada bu türler hiç kurulmaz): eskiden sivil sunucuya düşüyordu
             "pano" => Or(fusePanel, cooling), "anten" => Or(antenna, cooling), "vana" => Or(valve, cooling),
             // Tesis aşama 9: engeller (atanmamışsa tahta kırık dolap enkazından kurar: NewObjectPiece; sivil sunucu okunuşu yanlış)
@@ -234,10 +257,23 @@ namespace Corrigible.Game.Raid
             _ => civilian,
         };
 
+        /// <summary>Parçanın görünüşü: olağan; tutuşmuş (varilin fitili, yanan yığın, döküm oluğundaki bakım robotu); hasarlı (canı yarıya
+        /// inmiş çekirdek).</summary>
+        public enum Look { Normal, Burning, Damaged }
+
+        /// <summary>Nesnenin o görünüşteki parçası; görünüşün kendi modeli yoksa olağanı.</summary>
+        public RaidPiece Object(string kind, Look look) => (kind, look) switch
+        {
+            ("varil", Look.Burning) => Or(barrelLit, Object(kind)),
+            ("kereste", Look.Burning) => Or(logsBurning, Object(kind)),
+            ("core", Look.Damaged) => Or(coreDamaged, core),
+            _ => Object(kind),
+        };
+
         /// <summary>Nesnenin kendi parçası atanmış mı (olay nesnelerinde ve tesis donanımlarında yedek parça kullanılırken false).</summary>
         public bool HasOwnPiece(string kind) => kind switch
         {
-            "tup" => tube != null, "kol" => weldArm != null, "enkaz" => debris != null, "varil" => tube != null, "kereste" => plank != null,
+            "tup" => tube != null, "kol" => weldArm != null, "enkaz" => debris != null, "varil" => barrel != null || tube != null, "kereste" => logs != null || plank != null,
             "pano" => fusePanel != null, "anten" => antenna != null, "vana" => valve != null,
             "tel" => wire != null, "kalas" => plank != null, "hurda" => scrap != null, "yayici" => scentEmitter != null,
             "role" => relay != null,
@@ -311,12 +347,15 @@ namespace Corrigible.Game.Raid
         {
             "dron" => glyphDrone, "zdron" => glyphArmoredDrone, "kalkan" => glyphShieldDrone, "bakim" => glyphMaintenance,
             "kilit" => glyphLocker, "havan" => glyphMortar, "cogalt" => glyphReplicator, "bomba" => glyphBomber,
-            "alev" => glyphMortar, "muhur" or "capa" => glyphLocker, "tampon" => glyphMaintenance,
-            "montaj" => glyphReplicator, "kirag" => glyphShieldDrone,
+            "alev" => glyphFlame, "muhur" => glyphSealer, "tampon" => glyphBuffer,
+            "montaj" => glyphAssembler, "kirag" => glyphFrost, "capa" => glyphAnchor,
             // Mars finali: İtki dronu (kendi parçası yok; dron ailesi)
             "itki" => glyphDrone,
             _ => null,
         };
+
+        /// <summary>Birimin o görünüşteki parçası; görünüşün kendi modeli yoksa olağanı.</summary>
+        public RaidPiece Unit(string type, Look look) => type == "bakim" && look == Look.Burning ? Or(maintenanceHot, maintenance) : Unit(type);
 
         public RaidPiece Unit(string type) => type switch
         {

@@ -33,10 +33,10 @@ eski kural yoludur; bu belgedeki eski ölçümler yeni panonun denge ölçümü 
 - **Sektörler:** Her bölge bir **bina**dır (`RegionDef.Building`), üç sektörü binanın içine doğru üç **oda**
   (`RegionDef.Sector`; örneğin Batı Avrupa · Banka veri merkezi: Teknik depo → UPS odası → Sunucu salonu). İlk ikisi
   ikmal (`MissionKind = "loot"`), sonuncusu sunucu imhası (`"server"`). Yer fişte (bölge adının altında bina), telekste,
-  CRT'de, baskının görev çipinde ("UPS ODASI · İKMAL") ve raporlarda görünür; harita türü ve adı gösterilmez
+  CRT'de ve raporlarda görünür; harita türü ve adı gösterilmez
   (Docs/BASKIN-MEKANLARI.md). İkmal baskınının hedefi zeytin yeşili KYGA ikmal sandığıdır (sunucu dolabı değil; alınınca
   boşalmış alçak sandık kalır). Baskın tahtası binayı gösterir (yalnız sunum, kural değişmez): bölgenin bina kiti (duvar,
-  kanal, gedik molozu; ör. Doğu Avrupa arşiv rafları, Güneydoğu Asya kum torbaları), olay nesnelerinin modelleri ve telsizden
+  kanal, gedik molozu), olay nesnelerinin modelleri ve telsizden
   duyulan bina sesi; eğitim ve MapSeed 0 baskınları varsayılan görünümle. Başarı sektörü kalıcı geri alır ve sıradakini
   açar; geri alınmış sektöre yeniden baskın yapılmaz, sıradaki sektör atlanamaz.
 - **İşgal oranı** (`Simulation.Occupation`): geri alınmamış sektörlerin payı. Bölge başına %100 → %66,7 → %33,3 → %0.
@@ -116,14 +116,14 @@ Göstergeler (haritanın işaretler kutusu, görev fişinin TEHDİT satırı, ce
 kademe cümlesi paydasız ("Tehdit 2: …").
 
 Ek makineler tahtanın uzak yarısına konur; dron, bakım robotu ya da (üçte bir) bölgenin imza makinesi olur. Uyanan
-makineler de aynı dağılımla seçilir (`Baskin.WakeType`). Görev çipi ve görev fişi kademeyi yazar ("Tehdit 2/4").
+makineler de aynı dağılımla seçilir (`Baskin.WakeType`). Görev fişi kademeyi yazar ("TEHDİT n/3").
 
 ## Bölge kimliği (`RegionDef.Trait`, `RegionDef.Enemy`, `RegionDef.Event`)
 
 Her bölgenin kendine özgü bir tahta özelliği (`Baskin.RegionTraits`), bir **imza makinesi** ve bir **bölge olayı**
 vardır; altı yeni makinenin her biri iki bölgede. Özellik bölgenin her baskınında `RaidParams.Traits`'e girer; imza makinesi tahtadaki makinelerden
 birinin (3. kademeden ikisinin) yerini alır. Görev fişi ve bölge bilgi fişi üçünü de yazar (BÖLGE, OLAY, İMZA); baskında
-görev çipinde özellik, üstüne gelince açıklaması, olay, imza makinesi ve kademe görünür.
+binanın kuralı KURALLAR kartının BU ODADA sayfasındadır (Ek 5'ten beri görev çipi yok).
 
 | Bölge | Özellik | Etkisi | İmza makinesi | Olay |
 |---|---|---|---|---|
@@ -149,17 +149,20 @@ nesnelere hasar vermez, hiçbir olay kaçış yolunu kesmez. Olay bir tur önce 
 
 **Tesis şartları (aşama 12; alt bayraklar `facilityKatar`, `facilityYalpa`, ikisi de varsayılan açık):** tesis kipinde
 Kuzey Amerika'nın (WAYPOINT) olayı **Katar**, Okyanusya'nın (HALCYON) olayı **Yalpa** olur. Katar: vagonların kuzey ve güney kenarı
-açıktır, dışarı itilen makine yok olur, ekip üyesi ölmez ama 5 vardiya yatar; dönüşte bağlantıya yakın makineler sonraki vagona takip
-eder, Teknisyen kapıdayken vagonu ayırabilir (AYIR). Yalpa: 2., 4. ve 6. tur sonunda zemin batıya, doğuya, batıya yatar; sabitlenmemiş her
-şey bir kare kayar. İki binanın adı bayraktan bağımsız değişti: "Sevkiyat katarı" ve "Yüzer maden platformu" (alt bayraklar kapalıyken olaylar
+açıktır, dışarı itilen makine yok olur, ekip üyesi ölmez ama 5 vardiya yatar. (Ek 5'ten beri tek vagon oynanır; takip ve AYIR kalktı.) Yalpa: 2., 4. ve 6. tur
+sonunda zemin batıya, doğuya, batıya yatar; sabitlenmemiş her şey bir kare kayar. İki binanın adı bayraktan bağımsız değişti: "Sevkiyat katarı" ve "Yüzer maden platformu" (alt bayraklar kapalıyken olaylar
 yük asansörü ve yağ sızıntısıdır). Kurallar `Docs/TESIS-BASKINLARI-TASARIMI.md` §10 ve "Uygulanan hâl (aşama 12)".
+
+**Bina şartlarının bugünkü ölçüsü (Ek 5, Aralık 2026).** Aşağıdaki beş madde yazıldığında baskın üç odalıydı. Bugün kanadın tek odası
+vardır ve hepsi onun ölçüsüyle kurulur: iki zıt yürüyen yol bandı, bir ya da iki oluk (3–6 kare), bir ya da iki havuz (4–8 kare), dört
+kereste yığını, en çok iki soğuk koridor şeridi. Sekiz turluk odada kabin, vinç ve Yalpa 2., 4. ve 6. turda işler. Tesis izi bugün `f16`.
 
 **Bina şartları, ilk aşama (27 Kasım 2026; alt bayraklar `facilityRobotArm`, `facilityWalkway`, varsayılan açık; `FacilityRules`):**
 `Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` §B.9'un ilk iki yeri uygulandı. Çin'in (PARAGON) olayı **Robot kol** olur: kol her tur
 sonunda önündeki kareye vurur ve saat yönünde çeyrek döner; kaide hasar almaz ve kaynak kolundan farklı olarak darbe dönüşü değiştirmez.
 Güneydoğu Asya'nın (EDDY) binası **Havalimanı terminali**, olayı **Yürüyen yol** olur: yürüyen yolda okun yönüne atılan adım sayılmaz
 (banda binmek 1 adım, ters yön normal bedel; son adımla binen bandın kalanını bedava geçer); kimse kaymaz, takvim ve hasar yok, makineler
-de bandı kullanır. Ara odada bir, hedef odada iki zıt bant (düz, 2–5 kare; `Baskin.SetupBelts`), kural `Baskin.BeltWalk` (0-1 BFS,
+de bandı kullanır. Odada iki zıt bant (düz, 2–5 kare; `Baskin.SetupBelts`), kural `Baskin.BeltWalk` (0-1 BFS,
 yalnız bu kimlikte). EDDY'nin adları bayraktan bağımsız: Gidiş holü · Kapı iskelesi · Bagaj holü; PARAGON'un adları
 kaldı. Eski kimlikler (`kaynak`, `suzgec`) örnek tahtada aynen işler. Tesis izi f11 (saha kapalıyken f8s11), ikinci aşamayla f12; kayıt sürümü 22 kaldı.
 
@@ -173,24 +176,24 @@ Eski olaylar (`turnike`, `gaz`, `asansor`, `tup`) aynen. Tesis izi f12.
 
 **Bina şartları, üçüncü aşama (27 Kasım 2026; alt bayraklar `facilityTrough`, `facilityFlood`):** Afrika'nın (CAIRN) binası **Bakır izabe
 tesisi** (Cevher hangarı · Döküm holü · Kumanda kabini), olayı **Döküm oluğu** olur: her olay adımında erimiş metal oluğunda duran birim
-1 hasar alır (tavanlı, tarafa bakmaz); oluk geçilir, durulmaz; 1 kare geniş, 3–6 kare, hedef yolunu dik keser; ara odada bir, hedefte
+1 hasar alır (tavanlı, tarafa bakmaz); oluk geçilir, durulmaz; 1 kare geniş, 3–6 kare, hedef yolunu dik keser; odada bir ya da
 iki oluk. Doğu Avrupa'nın (QUORUM) binası **Denizaltı** (Torpido dairesi · Akü dairesi · Kumanda merkezi), olayı **Su basmış bölme** olur:
 suda duran birim eylem yapamaz, yalnız yürür (ekip yeteneği ve hamleleri, makine niyeti, aygıtlar; kilitlenen uzman suda o tur hiçbir şey
-yapamaz); 4–8 karelik havuzlar (ara odada bir, hedefte iki), hedeflere ve ileri geçide kuru yol kalır. Eski olaylar (`tavan`, `raf`)
+yapamaz); 4–8 karelik bir ya da iki havuz, hedeflere kuru yol kalır. Eski olaylar (`tavan`, `raf`)
 aynen. Tesis izi f13.
 
 **Bina şartları, dördüncü aşama (28 Kasım 2026; alt bayraklar `facilityLumber`, `facilityColdAisle`):** Güney Amerika'nın (HEADWATER)
-binası **Kereste fabrikası** (Tomruk sahası · Hızar holü · Kumanda odası), olayı **Yangın** olur: kereste yığınları (ara odada 3, hedefte
-4) siperdir; atış, alev ya da patlama değen yığın tutuşur ve bir tur sonra yanıp yok olur (yol açılır). EMP, sabotaj, koşu darbesi, çarpma
+binası **Kereste fabrikası** (Tomruk sahası · Hızar holü · Kumanda odası), olayı **Yangın** olur: dört kereste yığını
+siperdir; atış, alev ya da patlama değen yığın tutuşur ve bir tur sonra yanıp yok olur (yol açılır). EMP, sabotaj, koşu darbesi, çarpma
 ve dinamit ateş değildir; yığın darbe almaz; zincir ve hasar yok; ekip yığını ancak tutsak dronla, patlamayla ya da makineleri yemleyerek
 yakar. Rusya'nın (BOREALIS) binası adını korur (Kutup veri merkezi; Dış hava panjuru · Soğuk koridor · Sunucu bunkeri), olayı **Soğuk
 koridor** olur: koridorda duran birim aldığı darbeden 1 fazla hasar alır (tarafa bakmaz; oyuncu turu ve makine evresinde birim başına bir
-kez; buz kabuğu ve zırh plakası fazlayı da emer); 1 kare geniş, 4–6 karelik şeritler (ara odada bir, hedefte iki), hedeflere ve ileri
-geçide koridora girmeyen yol kalır. Eski olaylar (`tup`, `kriyo`) aynen. Tesis izi f14.
+kez; buz kabuğu ve zırh plakası fazlayı da emer); 1 kare geniş, 4–6 karelik şeritler (en çok iki), hedeflere
+koridora girmeyen yol kalır. Eski olaylar (`tup`, `kriyo`) aynen. Tesis izi f14.
 
 **Bina şartları, beşinci aşama (28 Kasım 2026; alt bayrak `facilityStack`):** Japonya-Kore'nin (TESSEL) binası **Konteyner limanı**
-(İstif sahası · Vinç altı · Liman kontrol kulesi), olayı **İstif** olur: ara ve hedef odada iki işaretli iniş yeri ve bir konteyner
-(geçilmez, atışı keser, dinamit ve lokum işlemez). Vinç çift turların sonunda (6 turluk odada 2 ve 4, hedefte 2–8) konteyneri öbür yere
+(İstif sahası · Vinç altı · Liman kontrol kulesi), olayı **İstif** olur: odada iki işaretli iniş yeri ve bir konteyner
+(geçilmez, atışı keser, dinamit ve lokum işlemez). Vinç çift turların sonunda (son iki tur hariç: sekiz turda 2, 4 ve 6) konteyneri öbür yere
 taşır; iniş yerinde duran birim 1 hasar alır ve konteynerin gidiş yönünde bir kare itilir (çarpma yok), yatan gövde ve yük hasarsız kayar.
 İtilemezse (duvar, nesne, birim, kapı, kenar ya da cıvata) hasar yine işler ama vinç o sefer bekler; iniş yerinde nesne (tel, kalas, hurda)
 varsa kimse hasar almaz, vinç bekler; taşıma kaçış yolunu koparacaksa vinç sıkışır. İniş yeri ve itme oku bir tur önceden çizilir. Eski olay
@@ -201,7 +204,7 @@ HEADWATER alev hattı açar, TESSEL kalas örer, WAYPOINT koşup iter, PARAGON h
 BOREALIS yürüyüşü durduran kırağı atar, HALCYON düz hat üzerinde çeker. Makine kartı etkisini, tahta niyetini gösterir.
 Üretilmiş g5 haritasında paketler YZ adını taşır ve önceki imza komşuluğu sınırlaması kalkar. Kurallar tasarım §6.5'tedir.
 
-**Sahadaki sızmacı (aşama 15; alt bayrak `infiltratorFieldEnabled`, kayıt 21'den beri varsayılan açık).** Saha alt bayrağı açıkken EMP sonrası kilitlenme ve köpeğin hırlaması şüphe uyandırır. İnsanlar da bu belirtileri verebilir. Sessiz bir sızmacı, sunucu baskınının hedef odasında ikinci turda taraf değiştirip kendi uzmanlığıyla ekibe saldırabilir. Oyuncu ilk saldırıdan önce niyeti görür. Yakalanan kişi sığınağa tecritte döner. Oyuncu olay tutanağında sorgu veya sökümü seçer. Tesiste kalan kişi kadrodan kalıcı olarak çıkar.
+**Sahadaki sızmacı (aşama 15; alt bayrak `infiltratorFieldEnabled`, kayıt 21'den beri varsayılan açık).** Saha alt bayrağı açıkken EMP sonrası kilitlenme ve köpeğin hırlaması şüphe uyandırır. İnsanlar da bu belirtileri verebilir. Sessiz bir sızmacı, sunucu baskınında ikinci turda taraf değiştirip kendi uzmanlığıyla ekibe saldırabilir. Oyuncu ilk saldırıdan önce niyeti görür. Yakalanan kişi sığınağa tecritte döner. Oyuncu olay tutanağında sorgu veya sökümü seçer. Tesiste kalan kişi kadrodan kalıcı olarak çıkar.
 
 **Kişisel unvanlar (aşama 14).** Tesis kipinde bir kişi yaptığı işlerle Nişancı, Sırtlayan, Koçbaşı, Köpekçi, Kurucu veya
 Atıcı unvanını alabilir. Başarılı bir baskın, yapılan her işe bir ilerleme verir. Kanadın kayıptan sonra yeniden kazanımı
@@ -237,7 +240,8 @@ parça eklenmez.
 - **Bir baskın, bir vardiya:** baskından dönen ekip (yaralı olmasa da) o vardiya yeniden çıkamaz; `Busy` adımda düşer.
   Eskiden ekip dönüşte hazırdı; bütün harekât 1–3 vardiyada bitebiliyordu, vardiya şalterinin anlamı yoktu.
 - **Alarm** her vardiya `liberationAlarmPerShift` (+0,5; tek kip denge turu 2026-11-22, önce +1), her başarısız baskın `liberationAlarmPerFailure` (+1) yükselir;
-  kırılan her YZ sunucusu (sunucu merkezi sektörü) `liberationAlarmPerServer` (−4) düşürür.
+  kırılan YZ sunucusu alarmı düşürmez (`liberationAlarmPerServer` 0; 19 Aralık 2026'ya dek −4, Ek5-S79). Alarmı yalnız olay seçimleri
+  (ör. karartma −2) ve eşiğe varan kuşatma indirir.
 - **Eski modelde telsiz odası** vardiya alarmını yavaşlatır: görevli başına `shelterRadioAlarmPerWorker` (−0,05; eksiye inmez,
   `Simulation.AlarmPerShift`). Yeni panoda anonim oda işçileri sıfırlandığı için bu indirim yoktur.
 - **Eşik** `liberationAlarmThreshold` (10): alarm sıfırlanır. Savunma alt bayrağı (`facilityDefenseEnabled`) kapalıyken YZ hemen **karşı saldırır**: en son geri alınan sektör yeniden
@@ -245,10 +249,11 @@ parça eklenmez.
   `liberationCounterattackTrust` (1) düşer. Geri alınacak sektör yoksa yalnız güven düşer; boşta beklemek de sonunda
   Dağılma'ya varır. Yeniden özgürleşen bölge güveni ve bölge fonunu yeniden verir (ölçümde de böyleydi).
 - **Varsayılan: kuşatma (aşama 11; alt bayrak `facilityDefenseEnabled` açık):** eşik kanadı hemen düşürmez,
-  **kuşatma** kurar (`Core/Simulation.Siege.cs`): sonraki vardiya (karar vardiyası) oyuncu ya kanadı üç odada savunur (`siege_defend`; fon
+  **kuşatma** kurar (`Core/Simulation.Siege.cs`): sonraki vardiya (karar vardiyası) oyuncu ya kanadı tek odasında savunur (`siege_defend`; fon
   yok, vardiyanın baskın hakkı; 10 tur, üç dalga, saha rölesi) ya da bırakır (`siege_yield`; bugünkü sonuç). Karar verilmezse vardiya
-  kapanışında bırakılır. Kazanılan savunmada kanat KYGA'da kalır (terk edilen oda başına güven −1), kaybedilende düşer. Yeniden
-  özgürleşen bölge fon ve bölge güvenini ikinci kez vermez. Kurallar `Docs/TESIS-BASKINLARI-TASARIMI.md` §9.2–9.3 ve "Uygulanan hâl
+  kapanışında bırakılır. Kazanılan savunmada kanat KYGA'da kalır, kaybedilende düşer (güven −1). Yeniden
+  özgürleşen bölge fon ve bölge güvenini ikinci kez vermez. Bot ölçümünde (19 Aralık 2026) her harekât en az bir kuşatma görüyor, ilki
+  medyan 18. günde. Kurallar `Docs/TESIS-BASKINLARI-TASARIMI.md` §9.2–9.3 ve "Uygulanan hâl
   (aşama 11)".
 - **Gösterim:** arka duvarda **YZ ALARMI panosu** (`AlarmPanel`: mekanik sayaç n/10 ve kırmızı ışık; eşiğe 3 basamak
   kala yanar, son basamakta yanıp söner; üzerine gelince eşik ve bu vardiyanın artışı), CRT'de "YZ ALARMI n/10" (bekleme
@@ -274,7 +279,7 @@ bir sonraki kapanışta tamamlanır; aşağıdaki eski çok vardiyalı emir kura
 Üretim kartları alana bırakılan serbest konumda kalır; sabit konuma yapışmaz ve yerleri kayıtla korunur. (Ek 4 · E3 11b'den beri:
 hammadde fişleri İŞ EMRİ'nin yuvalarına oturur (Rev6 A3'ten beri), tarif şeridi formun TARİF satırında serbest kalır; yerleşim dosyası
 sürüm 5, eski dosyanın fiş ve tarif yerleri bir kez atılır. HURDA cephane kutusunun kapak yarığına bırakılan eşya 1 metal verir;
-KAYIPLAR klasörü yalnız kayıp varken görünür.)
+KAYIPLAR klasörü Ek 5'te kalktı: ölenler yalnız operasyon raporunda yazar, Ek5-S1. Yerleşim dosyası bugün sürüm 6.)
 Depo altta iki yüzeydir: Hammadde ve Kullanılabilir Kitler. Panodaki EĞİTİM alanı 2026-11-24'te kaldırıldı (yeri boş, tasarıma açık). Boşta destesinin görünen üst kartı doğrudan sürüklenir; alttaki kişi destede kalır.
 Yalnız tıklama kartları görünen üst karttan başlayarak sola tek tek açar. Açılan kartların arkasında ek panel, başlık
 veya Topla düğmesi yoktur. Açık elden kişi alınırken diğerleri desteye döner. Açık kartlara veya boş pano/görev
@@ -310,8 +315,8 @@ Baskın sürerken, harekât bitmişken ya da açılış/emir belgesi açıkken k
 
 ### Baskın emri ve ortak tahta kuralları
 
-Kayıt 21'den beri baskın her kanatta üç odalı tesis olarak oynanır (aşağıda "Tesis kanadında bir vardiya"); her baskının
-tek 8×8 tahtada geçtiği eski yol kaldırıldı. Bu bölüm emri, kadroyu, her odada geçerli tahta kurallarını ve sonucu anlatır.
+Baskın kanadın tek odasında, 8×8 tahtada oynanır (aşağıda "Tesis kanadında bir vardiya"). Kayıt 21 ile 24 arasında kanat üç odalıydı;
+Ek 5 (Aralık 2026, kayıt 25 ve 26) onu tek saldırı odasına indirdi. Bu bölüm emri, kadroyu, tahta kurallarını ve sonucu anlatır.
 
 - **Emir** (`StartLiberationRaid`): vardiyada bir kez, yalnız mevcut bölgenin sıradaki sektörüne, hazır bir ekip ve `liberationRaidCost`
   (12) fonla; yeni panoda üç saha görevi ve uygun kitleri tamamlanmış olmalı. Baskın bölgenin özelliğini, imza makinesini ve zorluk
@@ -358,7 +363,7 @@ tek 8×8 tahtada geçtiği eski yol kaldırıldı. Bu bölüm emri, kadroyu, her
   (ilk denemede tek kapı ve 8–11 adımla %55), iki hat %74, açık salon %69 (ilk denemede %83), şebeke %75, rehine %72.
   4. kademede koridor en zor tür (%38; ötekiler %47–61). Harekât ölçümünde (30 harekât) yalnız koridorlu havuz 19/30,
   türlü havuz 24/30 kazandı; baskın başarısı %66 → %68 (fark gürültü sınırında, ama 4. kademedeki farkla uyumlu).
-- **Taktik tahta** (`Core/Baskin.cs`, her oda 8×8; tesiste oda süreleri aşağıdaki `facility*Turns` alanlarından gelir ve Kısa nöbet hedef odasının ilk ziyaretini bir tur kısaltır; örnek tahta 6 tur, Kısa nöbette 5): oyuncu birimleri
+- **Taktik tahta** (`Core/Baskin.cs`, 8×8; saldırı 8 tur (`facilityTargetTurns`), Kısa nöbet bölgesinde 7, savunma 10; örnek tahta 6 tur, Kısa nöbette 5): oyuncu birimleri
 
   | Uzman | Can · yürüyüş | Yetenek |
   |---|---|---|
@@ -388,10 +393,11 @@ tek 8×8 tahtada geçtiği eski yol kaldırıldı. Bu bölüm emri, kadroyu, her
   | Kilitleyici | 2 · 2 | Kilit: düz hatta 4 kareye kadar; vurulan uzman gelecek tur yürüyemez (yeteneği serbest) |
   | Kalkan dronu | 2 · 3 | Kalkan: yanındaki makineye zırh 1; verecek yoksa ateş |
   | Çoğaltıcı | 2 · 2 | Çoğaltma: yanındaki boş kareye bir dron uyandırır (karede biri varsa o 1 hasar alır) |
- Makinelerin bu turdaki hamlesi okla, sırası bayrakla görünür: zarar verenler kırmızı (havan yüksek yay, kilitte kıskaç,
-  onarımda anahtar rozeti), kalkan ve kopyalama kahverengi. Kilit niyetinin hedefindeki uzmanın kartında KİLİT TEHDİDİ ·
-  #n; yeni uyanan robotun üstünde bir tur UYANDI. Son iki tur tur şeridinde işaretli, son turda SON TUR. Hamleler geri
-  alınabilir (`Undo`), önizleme durumu değiştirmez. Kırılan sivil sunucular sivil güveni düşürür (aşağıda).
+  Makinelerin bu turdaki hamlesi okla, sırası numaralı kutuyla görünür; zarar verenler kırmızıdır. Makinenin ya da nesnenin yazısı
+  yalnız üstüne gelince veya seçince açılır; Alt ya da SIRA basılı tutulunca bütün sıra görünür. Son turda kapıya yetişemeyen kişinin
+  kartında YETİŞEMEZ, kilitlenende KİLİTLİ damgası vardır. Süre tur şeridinden okunur; kuralın işleyeceği turlar çubukla işaretlidir.
+  Son turda EMRİ İLET onay ister, kaçıştan önce de (Ek5-S83). Hamleler geri alınabilir (`Undo`), önizleme durumu değiştirmez.
+  Kırılan sivil sunucular sivil güveni düşürür (aşağıda).
   - **İkmal:** ikmal kasasına bitişik kareden **her uzman** yeteneğiyle malzemeyi alır ve **taşır** (`BState.Carrier`; tesis sürüm 10,
     önce yalnız Teknisyen). Açmak yetenek hakkını harcar, şarj harcamaz; köpek, tutsak ve aygıt açamaz. Kasayı kırmak görevi kaybettirir.
   - **Kaçış** (`BState.Escape`): görevin hedefi tamamlanınca (kasa açıldı ya da son hedef dolap kırıldı) bütün ekip giriş
@@ -400,10 +406,7 @@ tek 8×8 tahtada geçtiği eski yol kaldırıldı. Bu bölüm emri, kadroyu, her
     dolarken tahtada kalan uzman **baskında düşmüş sayılır** (rapor "Çıkamadı"; `RaidResult.Left`, kampanyada ölür). Sunucu görevi hedef
     kırıldığı için kazanılır; ikmal görevi malzemeyi taşıyan uzman çıktıysa (kaçışta düşerse malzeme gider, kalanlar yine
     çıkmalı). Kaçışta geri çekilme yok; kaçıştan önce geri çekilinirse ya da süre dolarsa baskın kaybedilir: ayaktakiler döner, yerde
-    yatanlar ölür (tesisin giriş ve ara odasında süre dolması geri çekilme sayılır; aşağıda "Kişi döner"). Sürüm 10: giriş ya da ara
-    odada süre dolarken kapıda bekleyen varsa baskın bitmez, oda kapıdakilerle geçilir; kapıya varamayan uzman sağ geri çekilir
-    (`Unit.Withdrew`, raporda "w"), sonraki odalara girmez ve sığınağa canıyla döner. Tesiste kaçış
-    hedef odasından girişe dönüş yoludur; temiz oda yürünerek geçilir, makine kalan oda dönüş tahtasında yeniden oynanır.
+    yatanlar ölür. Ekip odanın tek kapısından girer ve aynı kapıdan çıkar; bekleme, GEÇ ve dönüş odası yoktur.
   - **Makine aklı** (`RaidParams.Tactics`; kampanyada 1, örnek tahtada ve kilitli motor testlerinde 0): gelişmiş akıl
     kilit kareleri tutar: kasa alınmadan hedef dolapların yanındaki boş kareler (sunucu görevinde daha ağır), kasa
     alındıysa taşıyıcının çıkışa en kısa yolu ve çıkışlar (taşıyıcı çıktıktan ya da sunucu kaçışında tahtadakileri kovalar).
@@ -429,7 +432,7 @@ tek 8×8 tahtada geçtiği eski yol kaldırıldı. Bu bölüm emri, kadroyu, her
   - Bölge tamamlanınca ayrıca +15 fon. Başarısızlık ya da geri çekilme sektörü değiştirmez.
   - **Kişi döner** (`ReturnPlanningSquad`): can ve kırılan plaka kalıcı duruma yazılır. Çıkamayan (`RaidResult.Left`)
     kişi ölür. Düşen (sıfır canlı) kişi tahtada kalır ve yalnız tesisten çıkarılırsa yaşar (`RaidResult.Extracted`):
-    sürüklenerek, dönüşte temiz odadan toplanarak ya da "son nefes"le (`Docs/TESIS-BASKINLARI-TASARIMI.md` §4.3, aşama 6).
+    kapıdan sürüklenerek, "son nefes"le ya da Sedye kazanımıyla (`Docs/TESIS-BASKINLARI-TASARIMI.md` §4.3).
     Çıkarılan yaralı `boardInjuryTurns` (3, rol ustalığıyla 2 olabilir) vardiya yatışa ve dinlenmeye geçer. Katar'da açık
     kenardan düşen ölmez, yatar (`RaidResult.Overboard`). Ölenin kişisel ustalığı ve üzerindeki eşya kaybolur. Eski tek
     tahtanın "ekipte sağ kalan varsa düşen otomatik kurtarılır" kuralı kayıt 21'de kalktı.
@@ -437,10 +440,9 @@ tek 8×8 tahtada geçtiği eski yol kaldırıldı. Bu bölüm emri, kadroyu, her
   - Eski modelde ikmal +7, sunucu +5 genel malzeme verir ve yer varsa anonim kurtulan ekler; düşen uzman/yedek
     iyileşmek üzere yatar, kalıcı kişi kaybı yoktur. Bu kurallar yeni kadroya ek katkı sağlamaz.
   - Depo sınırına takılan ödül yalnız gerçekten alınan miktarla raporlanır (`LiberationRaidReward`).
-- **Sonuç kartı** (baskın tahtasında, Revizyon 2 · S7a/b): tahta kararır, spot nedenin üstünde açılır, sağdan kart kayar:
-  başlık yerinde tek damga (SEKTÖR GERİ ALINDI mavi; GERİ ÇEKİLDİ, EKİP DÜŞTÜ, İKMAL KAYBEDİLDİ, SÜRE DOLDU kırmızı), yer
-  satırı (“Doğu Avrupa · 02 Dosya katı”), hedef / kırılan sivil sunucu / ekip (kaçış olduysa "Tahliye edilen n/3"), tek
-  düğme (0,6 s girdi kilitli).
+- **Sonuç kartı** (baskın tahtasında; Ek 5'in düzeni): üst yazı "BASKIN · V.014", tek damga (SEKTÖR GERİ ALINDI; GERİ ÇEKİLDİ, EKİP
+  DÜŞTÜ, İKMAL KAYBEDİLDİ, SÜRE DOLDU; savunmada KANAT TUTULDU, KANAT DÜŞTÜ, RÖLE KIRILDI), HEDEF / SİVİL / TAHLİYE satırları (kaçış
+  başlamadıysa ve savunmada EKİP), yaralıların adları ve RAPORA GEÇ (Enter). Üstteki düğmeler görünür ama yalnız bu düğme çalışır.
 - **Operasyon raporu** (S7c/d; Rev6 Aşama 3'te yeniden yerleşti): baskından dönünce kamera harita pozuna geçer, harita %55 kararır ve
   1060 × 600 yatay kâğıt iner (iplik ve halka kalktı). Tek damga sonucu söyler (SEKTÖR GERİ ALINDI mavi çift; İŞGAL ALTINDA / KANAT
   DÜŞTÜ kırmızı çift); bloklar KAZANÇ, BÖLGE, YZ; KİŞİLER (sonuç, amber yara satırı "kapanışta +n can", deneyim, yeni unvan,
@@ -451,31 +453,43 @@ tek 8×8 tahtada geçtiği eski yol kaldırıldı. Bu bölüm emri, kadroyu, her
 
 ### Tesis kanadında bir vardiya
 
-Her baskında haritada bir kanat seçersin (kayıt 21'den beri tek baskın kipi). Emirden önce bina planının üç paftasını incele. Giriş, ara oda ve hedef için varsayılan süreler **6 / 6 / 10 tur**. Hazırlık için ilk iki odadaki donanıma zaman ayırabilirsin. Örneğin anteni kırmak hedefteki makine sayısını azaltır. Hazırlık da geçide yürüyeceğin süreden yer. Herkes geçitteyken GEÇ emriyle ilerle; süre dolarken geçide varamayan geri çekilir, varanlar devam eder. Sonraki odanın girişi ileri geçide simetriktir: geçit kuzeydeyse yeni odanın girişi güneyde, aynı sütunlardadır (oda gerektiğinde döndürülür). Pafta geçidin tersine kayıp gider, yeni oda geçidin yönünden gelir. Hedefte ikmal kasasını herhangi bir uzmanla al veya sunucu görevini bitir. Geldiğin yoldan dön. Temiz odayı yürüyerek geçersin, makine kalmışsa odayı tekrar oynarsın.
+Her baskında haritada bir kanat seçersin (kayıt 21'den beri tek baskın kipi). Kanadın **tek odası** vardır: saldırı odası. Emirden önce
+paftasını incele; bilmiyorsan PLAN YOK yazar ve Gözetim'deki kişi vardiya başına bir pafta çıkarır. Ekip kapıdan girer ve **8 turu** vardır.
+İkmal kasasını herhangi bir uzmanla aç ya da sunucu görevini bitir; o an kaçış başlar. Kapıya basan uzman hemen çıkar. Süre dolunca
+tahtada ayakta kalan kaybedilir.
 
-- **Hamle ve tahliye.** Q temel yeteneği, E duruma uygun hamleleri açar. Bir hatta pusu kurabilir, yükü başka birine fırlatabilir veya yerdeki uzmanı geçide sürükleyebilirsin. Geri dönüşte temiz odadan alınan yaralı bir sonraki tehlikeli odada hâlâ taşınmalıdır. Tesisten çıkarılan yaşar.
+Yolda üç seçim vardır. Odanın **donanımını** (sigorta panosu, çağrı anteni ya da soğutma vanası) kırarsan etkisi sonraki turdan başlar.
+**Ağır kepenk** iki uzmanla açılır ve hedefe yolu kısaltır. **Menfez** çifti Analist'i hedefe yakın bir kareye çıkarır. Üçü de süreden yer.
+
+
+- **Hamle ve tahliye.** Q temel yeteneği, E duruma uygun hamleleri açar. Bir hatta pusu kurabilir, yükü başka birine fırlatabilir veya yerdeki uzmanı kapıya sürükleyebilirsin. Kapıdan çıkarılan yaşar. Sedye kazanımı açıksa, ekipten biri ayakta çıktığında yerde yatanlar da çıkarılır.
 - **Ödül ve donatım.** Sunucu ödül kâğıdında tarif veya takım kazanımı seç. Açtığın tarifi pano defterinden iş emrine sürükle, üretilen ekipmanı kişi kartına ver. Sahada R ile ekipmanı kullan. Vinç düz hat üzerinde çeker, kelepçe makineyi geçici olarak ekibe alır. Tarifin açık olması, ekipmanın bir uzmana takılmış olması ve kullanılması ayrı aşamalardır.
 - **YZ’nin önlemleri.** Tekrarlanan taktikler ilgili sınıfta öğrenmeye yol açar. Planın kırmızı kalemi hazırlanan önlemi gösterir. Cevap tarifi açıldığında bunu defterden üretim emrine alabilirsin.
-- **Kuşatma.** Teleks ve harita karar zamanını gösterir. Kanadı bırakabilir veya savunabilirsin. Savunmada varsayılan **10 tur** boyunca röleyi koru. İç odaya çekilmek alan ve güven kaybettirir. Sonradan geri alınan bölge için bölge fonu ve güveni ikinci kez verilmez.
-- **Kanada ve kişiye özgü kurallar.** Katar’da açık kenarı ve AYIR’ı, Yalpa’da sonraki yatış yönünü paftadan oku. İmza makinesinin kartı niyetini gösterir. Sağ dönen kişi işine göre en çok **iki unvan** kazanabilir. Saha sızmacısı açıkken (varsayılan) hırlama veya EMP sonrası kilitlenme bir ipucudur; kesin kimlik bilgisi vermez. Bir sızmacı sunucu kanadında hedef odaya kadar sessiz kalabilir.
+- **Kuşatma.** Teleks ve harita karar zamanını gösterir. Kanadı bırakabilir veya savunabilirsin. Savunma da kanadın tek odasında oynanır: röle hedefin yerindedir, ekip rölenin yanında başlar, dalgalar kapıdan gelir. Varsayılan **10 tur** boyunca röleyi koru. Sonradan geri alınan bölge için bölge fonu ve güveni ikinci kez verilmez.
+- **Kanada ve kişiye özgü kurallar.** Odanın kuralını KURALLAR kartının BU ODADA sayfası anlatır: Katar’da açık kenar, Yalpa’da sonraki yatış yönü. İmza makinesinin kartı niyetini gösterir. Sağ dönen kişi işine göre en çok **iki unvan** kazanabilir. Saha sızmacısı açıkken (varsayılan) hırlama veya EMP sonrası kilitlenme bir ipucudur; kesin kimlik bilgisi vermez. Sessiz bir sızmacı sunucu baskınında ikinci turda taraf değiştirebilir.
 
 **Sayılar** (`Core/Balance.cs` C# varsayılanları; kayıt 21'den beri `Settings/BalanceConfig.asset`'te aynı değerlerle yazılı):
 
 | Konu | Varsayılan | `Balance` alanı |
 |---|---|---|
-| Oda turları | giriş 6, ara 6, hedef 10 (sürüm 10 telafisi 2026-11-24; önce 5, 5, 9; ondan önce hedef 8); dönüş odası 6 (önce 5) | `facilityEntryTurns`, `facilityMiddleTurns`, `facilityTargetTurns`, `facilityReturnTurns` |
-| Başlangıç makineleri | giriş 1, ara 1 (bakım robotu); hedef 3 (bir bakım robotu, kalanı dron; kademe ekleri ve imza dönüşümü bunlara eklenir) | `facilityEntryMachines`, `facilityMiddleMachines`, `facilityTargetMachines` |
-| Hazırlık donanımının canı | sigorta panosu 2 (giriş), çağrı anteni 2 (giriş ya da ara), soğutma vanası 1 (ara) | `facilityPanelHp`, `facilityAntennaHp`, `facilityValveHp` |
-| Kırık pano | hedefte kopya dolapları ilk 2 tur makine uyandırmaz | `facilityPanelQuietTurns` |
-| Kırık anten | hedefe 1 makine eksik gelir (önce kademe ekinden, yetmezse başlangıç dronundan) | `facilityAntennaMachines` |
-| Kapalı vana | sunucu görevinde hedef dolap 2 can eksik (en az 1 kalır); ikmal görevinde hedefin makineleri ilk 1 tur yürümez | `facilityValveTargetHp`, `facilityValveStillTurns` |
+| Baskın süresi | 8 tur; Kısa nöbet bölgesinde 7 (19 Aralık 2026, Ek5-S78; önce 10) | `facilityTargetTurns` |
+| Başlangıç makineleri | 3 (bir bakım robotu, kalanı dron; kademe ekleri ve imza dönüşümü bunlara eklenir) | `facilityTargetMachines` |
+| Donanımın canı | odada üçünden biri: sigorta panosu 2, çağrı anteni 2, soğutma vanası 1 (yalnız Teknisyen kapatır) | `facilityPanelHp`, `facilityAntennaHp`, `facilityValveHp` |
+| Kırılan pano | kopya dolapları sonraki 2 tur makine uyandırmaz | `facilityPanelQuietTurns` |
+| Kırılan anten | sonraki uyanmada 1 makine eksik gelir | `facilityAntennaMachines` |
+| Kapatılan vana | makineler sonraki 1 tur yürüyemez | `facilityValveStillTurns` |
+| Donanımın izi dururken sonraki baskın | pano: ilk 2 tur uyanma yok; anten: 1 makine eksik; vana: ikmalde ilk tur yürüyüş yok, sunucuda hedef dolap 2 can eksik (en az 1 kalır) | aynı alanlar, `facilityValveTargetHp` |
 | Hamleler | pusu hattı 4 kare; koşu darbesi en az 3 kare koşar, makineyi 2 kare iter; yük en çok 3 kare fırlatılır; sürükleyenin yürüyüşü 1 eksik | `facilityAmbushRange`, `facilityRushRun`, `facilityRushPush`, `facilityThrowRange`, `facilityDragMoveCost` |
-| Dinleme nöbeti | bir odanın planı 1 puan (2026-11-24; önce 3): Gözetim görevlisi her vardiya bir odanın paftasını açar | `facilityIntelCost`, `facilityWatchIntel` |
+| Dinleme nöbeti | bir kanadın planı 1 puan (2026-11-24; önce 3): Gözetim görevlisi her vardiya bir kanadın paftasını açar | `facilityIntelCost`, `facilityWatchIntel` |
 | Önlem defteri | bir baskın bir sınıfa en çok 3 sayaç ekler; önlem 6 sayaçta öğrenilir | `facilityTallyCap`, `facilityCounterThreshold` |
 | Kalıcı izler | işgaldeki her kanatta vardiya başına en eski 1 iz onarılır | `facilityRepairPerShift` |
-| Savunma | 10 tur; dalgalar 2., 5. ve 8. turda çıkar (iç odaya gelişi terk edilen oda başına bir tur gecikir); dalga 1 + kademe (en çok 3) makine, kademe 1/2/3/4 → 2/3/4/4; saha rölesi 4 can (Siper +1); terk edilen oda başına güven −1 | `facilityDefenseTurns`, `facilityDefenseFirstWave`, `facilityDefenseWaveTurns`, `facilityDefenseWaves`, `facilityDefenseWaveBase`, `facilityDefenseRelayHp`, `facilityCoverRelayHp`, `facilityDefenseRoomTrust` |
-| Katar | açık kenardan düşen 5 vardiya yatar; dönüşte bağlantıya en çok 2 kare yürüme uzaklığındaki makine sonraki vagona geçer | `facilityFallInjuryTurns`, `facilityFollowRange` |
+| Savunma | 10 tur; dalgalar 2., 5. ve 8. turda çıkar; dalga 1 + kademe (en çok 3) makine, kademe 1/2/3/4 → 2/3/4/4; saha rölesi 4 can (Siper +1) | `facilityDefenseTurns`, `facilityDefenseFirstWave`, `facilityDefenseWaveTurns`, `facilityDefenseWaves`, `facilityDefenseWaveBase`, `facilityDefenseRelayHp`, `facilityCoverRelayHp` |
+| Katar | açık kenardan düşen 5 vardiya yatar | `facilityFallInjuryTurns` |
+| Çift cidar | yıkım önlemi 1. kademede 2, 2. kademede 4 çift duvar koyar; dinamit 2 hak ister | `facilityDoubleWalls`, `facilityDoubleWallCharges` |
 | Unvanlar | kişi başına en çok 2; eşik, o işin yapıldığı başarılı baskın sayısı: Nişancı 3, Sırtlayan 2, Koçbaşı 3, Köpekçi 3, Kurucu 3, Atıcı 2 | `facilityMaxTitles`, `facilityMarksmanAt`, `facilityCarrierAt`, `facilityRamTitleAt`, `facilityHandlerAt`, `facilityBuilderAt`, `facilityThrowerAt` |
+
+`Balance`'ta yedi alan yalnız eski kayıtlar için durur, kural onları okumaz (Ek5-S12): `facilityEntryTurns`, `facilityMiddleTurns`,
+`facilityEntryMachines`, `facilityMiddleMachines`, `facilityReturnTurns`, `facilityDefenseRoomTrust`, `facilityFollowRange`.
 
 **Yedi ekipman** (`FacilityGear.Kinds`, adlar `PlanningBoardData.EquipmentName`; hak `FacilityGear.RaidCharges`, tahta kuralı
 `Baskin.Gear.cs`). Aygıtlar (taret, yem, vinç) uzmanın dik komşusundaki boş zemine kurulur, 3 makine evresi çalışır, 2 canlıdır
@@ -489,11 +503,11 @@ Her baskında haritada bir kanat seçersin (kayıt 21'den beri tek baskın kipi)
 | Yürüyen yem | 1 | her evrede yönünde 2 kare yürür; makineler onu ekip üyesi sayar |
 | Makaralı vinç | 1 | 4 karelik hattındaki ilk birimi (yoksa gövde ya da yükü) evrede 1 kare çeker (Makara ile 2) |
 | Kumanda kelepçesi | 1 | dik komşu makineyi 3 tur ekip için oynatır |
-| Köpek | sürekli (hak düşmez) | 2 can (Kürk +1), 5 kare yürüyüş; havla (3 kare erim), getir, kokla; düşerse 3 vardiya panoda kullanılamaz |
+| Köpek | sürekli (hak düşmez) | 2 can (Kürk +1), 5 kare yürüyüş; havla (3 kare erim), getir; düşerse 3 vardiya panoda kullanılamaz |
 
-Kurallar `Core/` altında: `Simulation.Facility.cs` (tesis planı, oda komutu, sunucu ödülü), `RaidChain.cs` (oda zinciri,
-hazırlığın etkisi, oda raporu ve baskın sonucu), `Baskin.Chain.cs` (kapı, GEÇ ve dönüş odasının tahtası), `FacilityMaps.cs`,
-`FacilityRoom.cs` ve `Baskin.Rooms.cs` (108 odanın üretimi, oda planı ve oda tahtası), `Baskin.Actions.cs` (hamleler),
+Kurallar `Core/` altında: `Simulation.Facility.cs` (tesis planı, oda komutu, sunucu ödülü), `RaidChain.cs` (emrin odası,
+donanım izinin etkisi, oda raporu ve baskın sonucu), `Baskin.Chain.cs` (kapı ve kaçış), `FacilityMaps.cs`,
+`FacilityRoom.cs` ve `Baskin.Rooms.cs` (36 saldırı odasının ve Mars'ın üç odasının üretimi, oda planı ve oda tahtası), `Baskin.Actions.cs` (hamleler),
 `FacilityGear.cs` (ekipman, tarif ve kazanım tabloları) ve `Baskin.Gear.cs` (ekipmanın, köpeğin ve tutsağın tahtadaki kuralı),
 `FacilityCounters.cs` ve `Baskin.Counters.cs` (önlem defteri ve tahtadaki önlemler), `FacilityMarks.cs` (kalıcı izler),
 `Simulation.Siege.cs` ve `Baskin.Defense.cs` (kuşatma; savunma tahtası, saha rölesi ve dalgalar), `Baskin.Conditions.cs`
@@ -898,8 +912,8 @@ kaçmış bir teknisyen… Kapı erzağa, güvene ve alarma bir yüz verir; bask
   eski modelde teknisyen ve yedek kontrolü korunur.
 - **Görev fişi** yeni panoda üç saha kişisini adları, gerçek can/hareket/güç değerleri ve teçhizatıyla gösterir. Rev6 Aşama 3'ten
   beri 600 × 944 sabit kâğıt; sektörler başlıktaki 01/02/03 kutularında (alındı ✓, sıradaki sarı zeminli, kuşatılan kendi renginde
-  çerçeveli; adı ve türü üzerine gelmede). Üç pafta fişin karşı tarafında alt köşede durur (bilinen paftada lejant ve "plan biliniyor",
-  bilinmeyende "dinleme bekleniyor" ve PLAN YOK; S31), dar ekranda yelpaze gibi biner; kadro raporu fişin üst iç köşesinde açılır.
+  çerçeveli; adı ve türü üzerine gelmede). Kanadın tek paftası (PAFTA · HEDEF) fişin karşı tarafında alt köşede durur (bilinen paftada lejant ve "plan biliniyor",
+  bilinmeyende "dinleme bekleniyor" ve PLAN YOK; S31); kadro raporu fişin üst iç köşesinde açılır.
   Kadro panoda belirlenir; eski beş uzman seçimi oda geliştirmeli yola aittir. BASKIN EMRİ VER önce kadro raporunu açar;
   emir rapordaki BASKINA ÇIK ile verilir. Eksik kit, yaralı kişi ve yetersiz fon gerekçeleri komuttan okunur.
 - **Vardiya geçişi (K6 → K1):** masadaki kapaklı vardiya şalteri: kapak → kol (basma komutu) → teleks daktilosundan
@@ -928,21 +942,20 @@ kaçmış bir teknisyen… Kapı erzağa, güvene ve alarma bir yüz verir; bask
   (güvenli satır, fiş kilidi "olay bekliyor"), kapıya ilk grup gelince "KAPI → tezgâh" ve "kartı oku, damgala" (şüphe satırı,
   getirdiği, KABUL/GERİ ÇEVİR, dolu sığınakta yollama ve yolluk). Hangisi önce gelirse o anlatılır; ikisi yokken "vardiyayı
   sürdür" adımı hedef satırıyla bekler. İkisi de bir kez karara bağlanınca (ya da V.011'e konusuz girilirse) İFŞA ve izler
-  (bir iz şüphe, iki iz güçlü kanıt; KONUM ÇÖZÜLDÜ: sorgu ya da son baskın yetişmezse sığınak düşer), son şalter (mühürlü; ÇEKİLME / TAHLİYE) ve kapanış bilgisi gelir. Rehber
+  (bir iz şüphe, iki iz güçlü kanıt; KONUM ÇÖZÜLDÜ: sorgu ya da son baskın yetişmezse sığınak düşer), son şalter (mühürlü; çekilince Mars finali başlar) ve kapanış bilgisi gelir. Rehber
   sürerken son şalter "mühürlü · rehber"dir; İFŞA ve teleks metinleri de onu önermez. Konu bölümünde not sayacı "REHBER · KONU"
   yazar. Yeni ekran balonu yoktur; not adımı oyunun yüzeylerine (teleks, EVRAK, plaka,
   fiş, tezgâh) yönlendirir.
 - **Adım adım rehber ve işaretçi (2026-11-24; geliştirici: "ilk baskın bitene kadar adım adım, şuraya bas şuraya bas, ilk defa olan
   her şeyi tanıtsın"):**
-  - Her adımda sarı bir çerçeve hedefi gösterir, üstünde kısa etiket ("BURAYA BAS", "SÜRÜKLE: MUTFAK", "YÜRÜ", "KAPI", "KASA",
-    "GEÇ"…). Çerçeve tıklamayı yutmaz; rehber notu hedefin üstüne düşerse not karşı köşeye kaçar.
-  - Masa: sayaçlar, SIĞINAK tuşu, BOŞTA destesi, MUTFAK cebi, depo, GÖZETİM cebi ve paftalar, MASAYA DÖN, harita, BASKIN EMRİ VER ve
+  - Her adımda sarı bir çerçeve hedefi gösterir, üstünde kısa etiket ("BURAYA BAS", "SÜRÜKLE: MUTFAK", "YÜRÜ", "KASA"). Çerçeve tıklamayı yutmaz; rehber notu hedefin üstüne düşerse not karşı köşeye kaçar.
+  - Masa: sayaçlar, SIĞINAK tuşu, BOŞTA destesi, MUTFAK cebi, depo, GÖZETİM cebi ve pafta, MASAYA DÖN, harita, BASKIN EMRİ VER ve
     BASKINA ÇIK.
-  - İlk baskın tek adım değil, on bir adımdır: tahta (tur şeridi), makine niyeti, uzman seç, ilk hamle (fareyle gezilince yürüyüş
-    yolu çizilir; önerilen kare işaretli), yetenek (isteğe bağlı), EMRİ İLET, yeşil geçit, herkes kapıda GEÇ, ikinci pafta, kasayı
-    aç, dönüş. Baskın ilerledikçe geride kalan adımlar (bilgi adımları dahil) kendiliğinden geçer.
+  - İlk baskın tek adım değil, sekiz adımdır (Ek 5; üç odalı baskında on birdi): tahta (tur şeridi), makine niyeti, kişi seç, ilk hamle
+    (fareyle gezilince yürüyüş yolu çizilir; önerilen kare işaretli), yetenek (isteğe bağlı), EMRİ İLET, kasayı aç, kapıdan çık. Sayaç
+    bütün rehberi sayar ("2/32"). Baskın ilerledikçe geride kalan adımlar (bilgi adımları dahil) kendiliğinden geçer.
   - "İlk kez" notları: rehber sürerken baskında ilk kez görülen durumlar bir kez anlatılır (uzman düştü, son tur, makine uyanıyor,
-    bölge olayı, yükü taşıyan). Görülenler PlayerPrefs'te tutulur.
+    bölge olayı, yükü taşıyan). Önce tahta notu, sonra bunlar gelir; makineler oynarken rehber bekler. Görülenler PlayerPrefs'te tutulur.
   - İlk baskın bitene dek vardiya şalteri rehberle mühürlüdür ("rehber · önce baskın"); EĞİTİMİ BİTİR mührü kaldırır. Rehber yine
     komut yazmaz, kayda ve RNG'ye girmez. Adım artık kimlikle saklanır (adım eklenince dizin kaymaz).
 - **Eski rehberli eğitim (kartlı oyunda kapalı):** oda geliştirmeli yeni harekâtta, eğitim daha önce bitirilmediyse ya da atlanmadıysa sağ altta
@@ -1006,9 +1019,22 @@ kaçmış bir teknisyen… Kapı erzağa, güvene ve alarma bir yüz verir; bask
     tezgâhın sırtındaki pirinç ağza kayıp girer (EVRAK çekmecesi görünmez); damga rafında tek "KABUL" plakası; tezgâhta kalem; okuma
     kartında kademe adları "Kefilli / Kayıtsız / Şüpheli"; üç adaylı grupta fiş kartların önünde; kullanılan damga basıştan sonra
     kâğıtların üstünden kavisle geçip rafın arkasında keçeye oturur, tezgâh katlanırken rafıyla birlikte kaybolur.
-  - **K4 panosu:** BOŞTA destesi yüzü açık, "BOŞTA — n kişi" bandı; GÖZETİM'de PAFTA çipi ("PAFTA n/3 · kapanışta"); seçili kişinin
-    dosyası panoda açık kâğıt; HURDA zeytin cephane kutusu (kapak yarığına bırak); KAYIPLAR manila klasörü; tarif defteri yeşil bez, açılım
+  - **K4 panosu:** BOŞTA destesi yüzü açık, "BOŞTA — n kişi" bandı; seçili kişinin
+    dosyası panoda açık kâğıt; HURDA zeytin cephane kutusu (kapak yarığına bırak); tarif defteri yeşil bez, açılım
     sekmeleri 1/2/3.
+- **Ek 5 (11–19 Aralık 2026; oyuncunun gördüğü değişiklikler):** yukarıdaki maddelerle çelişirse bu madde geçerli.
+  - **Baskın ekranı:** tek oda, tek tahta, eğik sabit kamera. Solda kişi kartı (yalnız seçili kişi), üstte tur şeridi, sağ altta EMRİ İLET.
+    Tab sıradaki kişiyi seçer; 1–3 (köpek 4) ve tahtadaki taşa tıklamak da kişi seçer.
+    Pafta kayması, telsiz masası ve görev çipi kalktı. Üstüne gelme kartı en çok dört kısa satırdır ve başlığının rengi türü söyler. Boş
+    karenin kartı adım sayısını ve orada beklemenin sonucunu yazar; kapının kartı kaçışta kimin yerde kalacağını söyler.
+  - **Kurallar ve günlük:** KURALLAR kartının ikinci sayfası BU ODADA, binanın kuralını anlatır. Günlük makine evresinde kendiliğinden
+    açılır; L ya da TELSİZ oyuncunun sırasında bütün kaydı açar.
+  - **Emir:** EMRİ İLET yalnız hâlâ kullanılabilecek hareket ya da yeteneği sorar. Alt + Enter emir iletmez (Windows'ta tam ekran
+    tuşudur). Duraklatmada yalnız "Devam et" çalışır.
+  - **K4 panosu:** Gözetim'de bulunulan bölgenin üç kanadı için üç kutu; BOŞTA kapalı destedir, tıklanınca 4 × 2 açık ele döner; kişinin
+    dosya kâğıdı dört satırdır, ayrıntısı okuma pozundadır; kefille gelen kişinin dosyasında kefilin adı kademenin altında yazar.
+  - **Ayarlar dolabı:** kapağın iç yüzünde ÇÖZÜNÜRLÜK anahtarı (1× / 2×). 2× baskın tahtasını iki kat çözünürlükte çizer. Varsayılan
+    1×'tir; seçim baskına girerken uygulanır.
 
 ## Son rapor
 
@@ -1034,7 +1060,9 @@ bedeller · Silme". MENÜYE DÖN ve YENİDEN BAŞLA aynı.
 
 ## Kayıt ve kalıcılık
 
-- Kayıt = tohum + denge değerleri + **komut geçmişi** (`GameRecord`, **biçim 24**, `GameRecord.CurrentVersion`; 24 = bakım ve ikmal
+- Kayıt = tohum + denge değerleri + **komut geçmişi** (`GameRecord`, **biçim 26**, `GameRecord.CurrentVersion`; 26 = Sedye'nin
+  yeni tanımı ve yıkım önleminin 2. kademesinde dört çift duvar; 25 = baskın tek odaya indi (saldırıda `raid_room` bir kez yazılır, tesis
+  izi `f16`); 24 = bakım ve ikmal
   konuları, görevleri ve bakım kiti kalktı, ölü eğitim yolu (`board_train`) silindi, karakter geliştirme (`board_develop`) geldi;
   23 = Mars finali (`last_switch` LODESTAR'ın üç kanadını açar); 22 = görevdeki yatmayan da
   vardiya kapanışında iyileşir (`boardDutyHeal`); 16 = aday grubu
@@ -1044,7 +1072,7 @@ bedeller · Silme". MENÜYE DÖN ve YENİDEN BAŞLA aynı.
   `RaidParams.MapSlot`/`ExtraTurns` ve görev ek turları yok, saha sızmacısı varsayılan açık; harita kayda yazılmaz, parmak izi tutmayan kayıt yüklenmez, yeniden oynatmada başarısız komutlar
   `Simulation.ReplayFailures`'ta sayılır). İsimli kişiler, sabit gizli kimlik, görev/eşya, ayrılmış üretim girdisi, gelişim sayacı, basılı devir fişi, aday
   seçimleri ve olay kararları `Replay.Restore` ile yeniden kurulur. `board_*` komutları (eşya hurdalama `board_scrap` dahil) ve
-  `candidate_choose`, `candidate_pass`, `event_decide`, `last_switch` kayda girer. Tesis komutları: `raid_room` (biten oda,
+  `candidate_choose`, `candidate_pass`, `event_decide`, `last_switch` kayda girer. Tesis komutları: `raid_room` (biten baskın odası,
   a = `RoomReport.Encode()`), `server_reward` (a ödülü bekleyen bölge, b `tarif` ya da `kazanim`), `siege_defend` ve
   `siege_yield` (kuşatmanın karar vardiyasında savun ya da bırak; argümansız). Eski kabulün beş komut türü
   (`inspectApplicant`, `decideApplicant`, `reviewResident`, `restrictResident`, `dismissResident`) aşama 7'de silindi:
@@ -1055,12 +1083,12 @@ bedeller · Silme". MENÜYE DÖN ve YENİDEN BAŞLA aynı.
   kayıttan devam kaydın kendi dengesiyle. Bu yüzden yalnız varsayılan sayıları değiştirmek (KOS aşama 8 dengesi) sürüm
   istemez: eski kayıt eski sayılarla aynı oyuna döner (eski dengeli kayıt yeni kodla birebir yeniden kuruldu, `DURUM.md`).
 - Tesis odaları kayda yazılmaz, tohum ve dengeden yeniden üretilir; `GameRecord.facility` üreticinin izidir: saha sızmacısı
-  kapalıysa `f8`, açıksa `f9` (`FacilityMaps.FingerprintFor`); kayıt 21'den beri hiç boş değildir, boş izli kayıt yüklenmez. `Replay.MapMatches` harita ve tesis
+  kapalıysa `f8s16`, açıksa `f16` (`FacilityMaps.FingerprintFor`; sayı üretici sürümüdür); kayıt 21'den beri hiç boş değildir, boş izli kayıt yüklenmez. `Replay.MapMatches` harita ve tesis
   izini birlikte sınar; tutmayan kayıt yüklenmez ve yeni oyun yazılırken `.map.backup` olarak arşivlenir, `Replay.Restore`
   izli kayıtta uyuşmazlıkta hata verir.
 - Baskın sonucu kişilerin kalan canını, plakasını, geride kalanları ve ayakta kalan sivilleri taşır (`RaidResult.Encode`).
   Her başarılı komutta ve uygulama kapanırken kaydedilir; harekât bitince etkin kayıt silinir.
-- Sürümü 24 olmayan kayıt yüklenmez (`SaveStore.Load`: `rec.version != GameRecord.CurrentVersion`); 23 ve öncesi bu
+- Sürümü 26 olmayan kayıt yüklenmez (`SaveStore.Load`: `rec.version != GameRecord.CurrentVersion`); 25 ve öncesi bu
   kurallarla yeniden oynatılmaz. Yeni oyun eski sürüm dosyasının üzerine ilk kez kaydedilirken `SaveStore` sürüm numaralı
   `.v<sürüm>.backup` kopyasını korur; bu bir kayıt göçü değildir, eski harekât yeni sürümde devam etmez.
 - Dosyalar `Application.persistentDataPath` altında: `liberation_savegame.json` (oyun) ve kayda girmeyen sunum durumu
@@ -1079,6 +1107,6 @@ bedeller · Silme". MENÜYE DÖN ve YENİDEN BAŞLA aynı.
 | `terk` | `ACH_SHELTER_ABANDONED` |
 | `topluluk`, `dagilma`, `vuruldu`, `sizma` | yok |
 
-Yalnız `ACH_ERADICATION` Steamworks'te tanımlı; yeni beş kimlik **yalnız kod eşlemesidir** ve yayından önce Steamworks'te
+Yalnız `ACH_ERADICATION` Steamworks'te tanımlı; öbür üç kimlik **yalnız kod eşlemesidir** ve yayından önce Steamworks'te
 tanımlanmalıdır (tanımlanmazsa `SetAchievement` false döner, sessizce düşer). KOS aşama 8'de tablo gözden geçirildi ve
 değişmedi; Steamworks'te tanımlamak geliştiricinin işi (`DURUM.md` › Açık işler).

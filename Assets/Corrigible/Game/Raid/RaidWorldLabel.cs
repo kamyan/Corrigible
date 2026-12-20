@@ -45,7 +45,19 @@ namespace Corrigible.Game.Raid
         }
 
         public void SetAnchor(Vector3 value) { anchor = value; transform.position = value; }
+        /// <summary>Etiketin bağlı olduğu dünya noktası (kenara kıstırma kaydırsa da değişmez).</summary>
+        public Vector3 Anchor => anchor;
         public void ResetAnchor() { transform.position = anchor; }
+
+        /// <summary>Yazısına dokunmadan gösterir ya da gizler (Ek 5 · Ek5-D1b: görünürlüğü odak bilir); ekran etiketi de birlikte
+        /// (<see cref="OnDisable"/> yalnız Play'de gizler, geri açmaz). <c>Show…</c> çağrısı etiketi yine görünür yapar.</summary>
+        public void SetVisible(bool value)
+        {
+            if (gameObject.activeSelf != value) gameObject.SetActive(value);
+            if (screenLabel == null || screenLabel.gameObject.activeSelf == value) return;
+            screenLabel.gameObject.SetActive(value);
+            if (value) screenLabel.Refresh(transform.position);
+        }
 
         public Rect ScreenBounds
         {
@@ -66,11 +78,78 @@ namespace Corrigible.Game.Raid
             screenLabel.Configure(camera, layer, font, minimumFontPixels); screenLabel.SetPaperColor(paperInk);
         }
 
-        public void ShowHealth(int hp, int max, Color ink, bool target = false, bool armor = false, Sprite glyph = null, Color? loss = null, string personName = null)
+        public void ShowHealth(int hp, int max, Color ink, bool target = false, bool armor = false, Sprite glyph = null, Color? loss = null, string personName = null,
+            bool machine = false, bool load = false)
         {
             if (screenLabel == null) { Show(Corrigible.Core.Loc.F("{0}/{1}", hp, max), ink, ink); return; }
             gameObject.SetActive(true); screenLabel.SetPaperColor(paperColor);
-            screenLabel.ShowHealth(hp, max, ink, target, armor, glyph, loss, personName); screenLabel.Refresh(transform.position);
+            screenLabel.ShowHealth(hp, max, ink, target, armor, glyph, loss, personName, machine, load); screenLabel.Refresh(transform.position);
+        }
+        /// <summary>Ek 4 · E5 B5: ekran etiketi çelik görünüşte mi (yoksa kâğıt ya da dünya yazısı).</summary>
+        public bool Steel => screenLabel != null && screenLabel.Steel;
+        /// <summary>Çelik görünüşün değerleri (ekran etiketi yoksa null).</summary>
+        public RaidLabelStyle Style => screenLabel != null ? screenLabel.Style : null;
+        /// <summary>Kutunun çapadan kayması (1080p px, y yukarı) ve dayanağı (yalnız ekran etiketinde).</summary>
+        public void SetScreenOffset(Vector2 offset, Vector2? pivot = null) { if (screenLabel != null) screenLabel.SetScreenOffset(offset, pivot); }
+        /// <summary>Seçili uzmanın etiketi (çelikte sarı kenar).</summary>
+        public void SetSelected(bool value) { if (screenLabel != null) screenLabel.SetSelected(value); }
+        /// <summary>Sırası gelen makinenin etiketi (çelikte kırmızı kenar).</summary>
+        public void SetActiveTurn(bool value) { if (screenLabel != null) screenLabel.SetActiveTurn(value); }
+        /// <summary>Ekrandaki kutu (yoksa null).</summary>
+        public RaidScreenLabel Box => screenLabel;
+        /// <summary>Etikette yazılı can ve plaka (ekran etiketi yoksa 0 ve yok).</summary>
+        public int Health => screenLabel != null ? screenLabel.ShownHealth : 0;
+        public bool Plated => screenLabel != null && screenLabel.HasArmor;
+        /// <summary>Yazılı canı ve plakayı yerinde değiştirir (<see cref="RaidScreenLabel.SetHealth"/>); görünürlüğe dokunmaz.</summary>
+        public void SetHealth(int hp, bool armored) { if (screenLabel != null) screenLabel.SetHealth(hp, armored); }
+        /// <summary>Uzmanın, köpeğin ve aygıtın çelik etiketi; görünüş çelik değilken <see cref="ShowHealth"/> kullanılır.</summary>
+        public void ShowPawn(string letter, int hp, int max, bool armor = false, bool load = false, string note = null)
+        {
+            if (screenLabel == null) return;
+            gameObject.SetActive(true); screenLabel.ShowPawn(letter, hp, max, armor, load, note); screenLabel.Refresh(transform.position);
+        }
+        /// <summary>Makinenin ve tutsağın çelik etiketi.</summary>
+        public void ShowMachine(Sprite icon, int hp, int max, bool armor = false, string note = null)
+        {
+            if (screenLabel == null) return;
+            gameObject.SetActive(true); screenLabel.ShowMachine(icon, hp, max, armor, note); screenLabel.Refresh(transform.position);
+        }
+        /// <summary>Bina ve yer etiketi (tasarımın label'ı; tür, simge, pipler). Ekran etiketi yoksa düz yazı.</summary>
+        public void ShowBuilding(string value, RaidScreenLabel.Kind kind, Color fallbackInk, int hp = 0, int max = 0)
+        {
+            if (screenLabel == null) { Show(max > 0 ? Corrigible.Core.Loc.F("{0} {1}/{2}", value, hp, max) : value, fallbackInk, fallbackInk); return; }
+            gameObject.SetActive(true); screenLabel.ShowBuilding(value, kind, hp, max); screenLabel.Refresh(transform.position);
+        }
+        /// <summary>Rehber sekmesi (tasarımın tab'ı). Ekran etiketi yoksa düz yazı.</summary>
+        public void ShowGuideTab(string value, Color fallbackInk)
+        {
+            if (screenLabel == null) { Show(value, fallbackInk, fallbackInk); return; }
+            gameObject.SetActive(true); screenLabel.ShowGuideTab(value); screenLabel.Refresh(transform.position);
+        }
+        /// <summary>Çelik sıra kutusu (bekliyor, sırası, oynadı); <paramref name="attached"/>: makinenin görünen etiketi, yoksa null.</summary>
+        public void ShowOrder(string number, RaidScreenLabel.Order state, RaidWorldLabel attached = null)
+        {
+            if (screenLabel == null) { Show(number, Color.black, Color.black); return; }
+            gameObject.SetActive(true); screenLabel.ShowOrder(number, state, attached != null ? attached.screenLabel : null); screenLabel.Refresh(transform.position);
+        }
+        /// <summary>Hasar kutusu (tasarımın dmg'si).</summary>
+        public void ShowDamage(string value, Color fallbackInk)
+        {
+            if (screenLabel == null) { Show(value, fallbackInk, fallbackInk); return; }
+            gameObject.SetActive(true); screenLabel.ShowDamage(value); screenLabel.Refresh(transform.position);
+        }
+
+        /// <summary>Ek5-G6 · kural etiketi (<see cref="RaidScreenLabel.ShowRule"/>). Ekran etiketi yoksa düz yazı (stilin çip renkleriyle).</summary>
+        public void ShowRule(string value, RaidRuleStyle style, Color fallbackInk, Color fallbackEdge, bool dashedEdge = false)
+        {
+            if (screenLabel == null) { Show(value, fallbackInk, fallbackEdge, dashedEdge); return; }
+            gameObject.SetActive(true); screenLabel.ShowRule(value, style); screenLabel.Refresh(transform.position);
+        }
+        /// <summary>Ek5-G6 · kural hasarı (<see cref="RaidScreenLabel.ShowRuleDamage"/>; şeridin renginde). Ekran etiketi yoksa düz yazı.</summary>
+        public void ShowRuleDamage(string value, RaidRuleStyle style, RaidRuleStyle.DamageGround ground, Vector2 offset, Color fallbackInk)
+        {
+            if (screenLabel == null) { Show(value, fallbackInk, fallbackInk); return; }
+            gameObject.SetActive(true); screenLabel.ShowRuleDamage(value, style, ground, offset); screenLabel.Refresh(transform.position);
         }
 
         /// <summary>Niyet rozeti (yalnız simge, kâğıtsız); ekran etiketi yoksa gizli.</summary>
@@ -80,7 +159,7 @@ namespace Corrigible.Game.Raid
             gameObject.SetActive(true); screenLabel.ShowIcon(icon, size, tint); screenLabel.Refresh(transform.position);
         }
 
-        /// <summary>Sıra bayrağı (30 × 28, rakam 20 px); ekran etiketi yoksa düz yazı.</summary>
+        /// <summary>Kâğıt görünüşte sıra sayısı (rakam 20 px); ekran etiketi yoksa düz yazı.</summary>
         public void ShowFlag(string value, Color ink, Color edge)
         {
             if (screenLabel == null) { Show(value, ink, edge); return; }
@@ -160,8 +239,6 @@ namespace Corrigible.Game.Raid
             Refresh();
         }
 
-        /// <summary>Ekran etiketini damga gibi indirir (yalnız ekran etiketinde).</summary>
-        public void Stamp(float seconds) { if (screenLabel != null) screenLabel.Stamp(seconds); }
         public void SetOpacity(float value) { if (Mathf.Approximately(opacity, value)) return; opacity = value; screenLabel?.SetOpacity(value); dirty = true; Refresh(); }
         public void SetPaperColor(Color value) { if (paperColor == value) return; paperColor = value; screenLabel?.SetPaperColor(value); dirty = true; Refresh(); }
 

@@ -347,7 +347,7 @@ namespace Corrigible.Desk
             Box(iconEdge, g.IconBox, p.secondary);
             Box(iconFill, Inset(g.IconBox, g.X(m.iconBorderPx), g.Y(m.iconBorderPx), g.X(m.iconBorderPx), g.Y(m.iconBorderPx)), p.page);
             int kit = Array.IndexOf(BoardLayout.KitKinds, r.Id);
-            Picture(outputIcon, kit >= 0 ? Pick(icons, kit) : ItemCardFace.GearPictogram(r.Id), g.Icon, p.secondary);
+            Picture(outputIcon, kit >= 0 ? Pick(icons, kit) : RecipeCardFace.GearPictogram(r.Id), g.Icon, p.secondary);
 
             float cEm = em(m.countEmPx);
             Style(outCount, cEm, 0, p.ink, false);
@@ -355,7 +355,7 @@ namespace Corrigible.Desk
             float cw = Width(outCount, r.OutLine);
             float countLine = g.Y(m.countLinePx);
             float baseline = g.CountTop + (outCount != null ? HandoverSlipText.Baseline(outCount, cEm, countLine) : cEm * 0.78f);
-            if (outCount != null) HandoverSlipText.PlaceLine(outCount, g.TextX, baseline, Mathf.Max(cw, Eps), countLine, TextAlignmentOptions.BaselineLeft);
+            if (outCount != null) HandoverSlipText.PlaceLine(outCount, g.TextX, baseline, Mathf.Max(cw, Eps), BoxLine(outCount, r.OutLine, countLine), TextAlignmentOptions.BaselineLeft);
             float nameX = g.TextX + cw + (string.IsNullOrEmpty(r.OutLine) ? 0 : g.X(m.countGapPx));
             float nEm = em(m.outNameEmPx);
             Style(outName, nEm, 0, p.ink, false);
@@ -367,7 +367,7 @@ namespace Corrigible.Desk
                 // Tesis aşama 9: uzun ekipman adı ("Kumanda kelepçesi") punto küçülmeden iki satıra sarar; ilk satır bir satır yukarıda
                 HandoverSlipText.Style(outName, nEm, 0, p.ink, true, nLine);
                 Set(outName, r.Name);
-                HandoverSlipText.PlaceLine(outName, nameX, baseline - nLine, g.InnerRight - nameX, nLine, TextAlignmentOptions.BaselineLeft);
+                HandoverSlipText.PlaceLine(outName, nameX, baseline - nLine, g.InnerRight - nameX, BoxLine(outName, r.Name, nLine, g.InnerRight - nameX), TextAlignmentOptions.BaselineLeft);
                 if (HandoverSlipText.Lines(outName) > 2) overflow.Add("çıktı adı");
             }
             else if (outName != null)
@@ -421,8 +421,8 @@ namespace Corrigible.Desk
                 float noteEm = em(m.noteEmPx), noteLine = g.Y(m.noteLinePx);
                 HandoverSlipText.Style(note, noteEm, 0, locked ? p.red : p.pencil, true, noteLine);
                 Set(note, noteText);
-                HandoverSlipText.PlaceLine(note, g.NoteLeft, g.NoteTop + HandoverSlipText.Baseline(note, noteEm, noteLine), g.NoteWidth, noteLine,
-                    TextAlignmentOptions.BaselineLeft);
+                HandoverSlipText.PlaceLine(note, g.NoteLeft, g.NoteTop + HandoverSlipText.Baseline(note, noteEm, noteLine), g.NoteWidth,
+                    BoxLine(note, noteText, noteLine, g.NoteWidth), TextAlignmentOptions.BaselineLeft);
                 int lines = HandoverSlipText.Lines(note);
                 if (lines > m.noteMaxLines) overflow.Add("not " + lines + " satır");
                 if (g.NoteTop + lines * noteLine > g.FooterRule.y - Eps) overflow.Add("not alt çizgiye taşıyor");
@@ -508,9 +508,16 @@ namespace Corrigible.Desk
             float width = Width(t, text);
             float line = HandoverSlipText.NormalLine(t, em);
             float top = centerY - line / 2;
-            HandoverSlipText.PlaceLine(t, x, top + HandoverSlipText.Baseline(t, em, line), Mathf.Max(width, Eps), line, align);
+            HandoverSlipText.PlaceLine(t, x, top + HandoverSlipText.Baseline(t, em, line), Mathf.Max(width, Eps), BoxLine(t, text, line), align);
             return width;
         }
+
+        /// <summary>
+        /// Yazı kutusunun yüksekliği: satır ya da yazının kendi boyu (yedek fontun oku, Kalam'ın satırı, ikinci satır) daha uzunsa o. Taban
+        /// çizgisi kutunun ortasında durduğundan yazının yeri değişmez; yalnız TMP'nin taşma bayrağı kalkmaz (Ek5-F11).
+        /// </summary>
+        static float BoxLine(TMP_Text t, string text, float line, float width = float.PositiveInfinity) =>
+            t == null || string.IsNullOrEmpty(text) ? line : Mathf.Max(line, t.GetPreferredValues(text, width, float.PositiveInfinity).y);
 
         static void Style(TMP_Text t, float em, float spacingEm, Color colour, bool wrap) => HandoverSlipText.Style(t, em, spacingEm * 100f, colour, wrap);
         static void Set(TMP_Text t, string v) => HandoverSlipText.Set(t, v);

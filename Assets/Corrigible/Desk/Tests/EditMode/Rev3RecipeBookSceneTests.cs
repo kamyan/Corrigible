@@ -67,7 +67,7 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// E26: K4 kamerasından (Cam_K4) kapalı defterin merkezine atılan ışının ilk çarpıştırıcısı defterin gövdesi (K4 etkileşimi
-        /// taklit edilir: Pano erişimi kapalı, defter gövdesi açık; sabit hedefler, KAYIPLAR, dosya önüne geçmez). K1'de (kaydedilmiş
+        /// taklit edilir: Pano erişimi kapalı, defter gövdesi açık; sabit hedefler, dosya önüne geçmez). K1'de (kaydedilmiş
         /// hâl: defter etkileşimsiz, çarpıştırıcıları kapalı) defter ışında yok; Ek 4 · E2 1a'dan beri pano ve defter K1 kadrajının dışında
         /// (sol duvar; K1'den panoya tık yok, SIĞINAK tuşu K4'e götürür), eski "K1'de ilk çarpışma Pano erişimi" savı kalktı.
         /// Okuma pozunda (kök <see cref="RecipeBookView.ReadPoseLocal"/>, kapak −178°, yaprak gizli) iki köşe sekmesinin merkezine atılan
@@ -321,7 +321,7 @@ namespace Corrigible.Desk.Tests
             var files = new[]
             {
                 rt + "RecipeBookView.cs", rt + "RecipeBookPage.cs", rt + "BookPageShape.cs", rt + "BookTypes.cs", rt + "RecipeCardFace.cs",
-                rt + "NewItemTag.cs", rt + "WorkOrderView.cs", rt + "StoreView.cs", rt + "BoardView3D.cs", rt + "BoardDragController.cs",
+                rt + "WorkOrderView.cs", rt + "StoreView.cs", rt + "BoardView3D.cs", rt + "BoardDragController.cs",
                 rt + "BoardCardView.cs", br + "Board3D/ProductionForecast.cs", br + "Board3D/PlanningBoardSnapshotBuilder.cs",
                 br + "Board3D/BoardDropRules.cs", br + "PlanningBoardPresenter.cs",
             };
@@ -373,9 +373,8 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Sahnedeki Aşama 5 yazıları: kapağın "TARİF DEFTERİ" ve "KYGA · 07" kaynaklarının İngilizcesi tabloda (RECIPE BOOK, KYGA · 07);
-        /// kapak alt yazısı CP 700 em 6,2 mm rgba(233,223,194,0,65); YENİ levhası token <c>board.newTag.*</c> (32 × 13 mm, #B4291C,
-        /// #F7EFD8, em 9,4 mm, ışıksız CP-Bold); DURDU damgası CP 700 em 9,4 mm, <c>stamp.stopped</c>, tasarım −3° (Unity z +3°; Rev6 A3 · K4:
-        /// EKSİK damgasıyla aynı yerde, <c>board.layoutMm.orderMissing</c>), boş, formun içinde ve fiş yerleriyle çakışmaz.
+        /// kapak alt yazısı CP 700 em 6,2 mm rgba(233,223,194,0,65); İŞ EMRİ'nin damgası (Ek5-F6) CP 700 21 px, tasarım −2,9° (Unity z +2,9°), yeri
+        /// <c>board.layoutMm.orderMissing</c>, boş kaydedilir, formun içinde ve yuvalarla, tarif kartıyla çakışmaz.
         /// </summary>
         [Test]
         public void Texts_TokensAndTableAgree()
@@ -415,56 +414,31 @@ namespace Corrigible.Desk.Tests
                 if (Mathf.Abs(mm.x - 55f) > 0.5f || mm.y < 14f || mm.y > 20f) problems.Add("KYGA · 07: Cover yereli " + mm + " (x 55, alttan ≈ 14 mm)");
             }
 
-            // YENİ levhası
-            var tag = Reference<NewItemTag>(Reference<StoreView>(View3D, "store"), "newTag");
-            var tagRt = (RectTransform)tag.transform;
-            var size = new Vector2(theme.NumberOf("board.newTag.sizeMm[0]", 32f), theme.NumberOf("board.newTag.sizeMm[1]", 13f));
-            if (Vector2.Distance(size, tagRt.sizeDelta) > 0.01f) problems.Add("YENİ: boyut " + tagRt.sizeDelta + " ≠ token " + size);
-            if (Mathf.Abs(tagRt.localScale.x - 0.001f) > 1e-7f) problems.Add("YENİ: ölçek " + tagRt.localScale.x + " (1 birim = 1 mm)");
-            if (tag.gameObject.activeSelf) problems.Add("YENİ: etkin kaydedilmiş (pasif olmalı)");
-            var back = Reference<Image>(tag, "background");
-            var word = Reference<TMP_Text>(tag, "word");
-            Near(theme.Get("board.newTag.color"), back.color, "YENİ zemin");
-            Near(theme.Get("board.newTag.ink"), word.color, "YENİ sözcük");
-            if (Mathf.Abs(word.fontSize - theme.NumberOf("board.newTag.capMm", 9.4f)) > 0.01f) problems.Add("YENİ: punto " + word.fontSize);
-            if (word.font != desk.Font(DeskFont.CpBold)) problems.Add("YENİ: font CP-Bold değil");
-            if (word.font != null && word.fontSharedMaterial != word.font.material) problems.Add("YENİ: fontun ışıksız malzemesi değil (" + word.fontSharedMaterial?.name + ")");
-            if (word.raycastTarget || back.raycastTarget) problems.Add("YENİ: ışın hedefi");
-            if (word.enableAutoSizing) problems.Add("YENİ: otomatik punto");
-            if (tag.GetComponentsInChildren<DeskLocText>(true).Length > 0) problems.Add("YENİ: DeskLocText (sözcük koddan)");
-            if (tag.GetComponentsInChildren<GraphicRaycaster>(true).Length > 0) problems.Add("YENİ: GraphicRaycaster");
-
-            // DURDU damgası
+            // İŞ EMRİ'nin damgası (EKSİK, HAZIR, n/m, DURDU)
             var order = Reference<WorkOrderView>(View3D, "order");
             var stamp = Reference<TMP_Text>(order, "stampText");
             if (!(stamp is TextMeshPro)) problems.Add("damga 3B TMP değil");
             if (stamp.font != desk.Font(DeskFont.CpBold)) problems.Add("damga: font CP-Bold değil");
-            if (Mathf.Abs(stamp.fontSize - 0.094f) > 1e-4f) problems.Add("damga: punto " + stamp.fontSize + " ≠ 0,094 (em 9,4 mm)");
-            Near(theme.Get("stamp.stopped"), stamp.color, "damga");
+            if (Mathf.Abs(stamp.fontSize - PersonCardLayout.FontSize(21)) > 1e-4f) problems.Add("damga: punto " + stamp.fontSize + " ≠ 21 px");
             if (!string.IsNullOrEmpty(stamp.text)) problems.Add("damga boş kaydedilmeli: '" + stamp.text + "'");
             if (stamp.GetComponent<DeskLocText>() != null) problems.Add("damga: DeskLocText");
             if (stamp.enableAutoSizing || stamp.textWrappingMode != TextWrappingModes.NoWrap) problems.Add("damga: otomatik punto ya da sarma");
-            var rel = Quaternion.Inverse(model.transform.rotation) * stamp.transform.rotation;
-            if (Quaternion.Angle(Quaternion.Euler(0f, 0f, 3f), rel) > 0.05f) problems.Add("damga: dönüş " + rel.eulerAngles + " (tasarım −3° = Unity z +3°)");
-            if (Vector2.Distance(BoardLayout.LocalToMm(model.transform.InverseTransformPoint(stamp.transform.position)), BoardLayout.OrderMissing.center) > 0.5f)
-                problems.Add("damga EKSİK damgasının kutusunda değil (board.layoutMm.orderMissing)");
-            var mmStamp = BoardLayout.LocalToMm(model.transform.InverseTransformPoint(stamp.transform.position));
-            if (!BoardLayout.Sheet.Contains(mmStamp)) problems.Add("damga formun dışında: " + mmStamp);
-            var box = ((RectTransform)stamp.transform).sizeDelta * 1000f;
-            var stampHalf = Extent(box * 0.5f, 6f);
-            for (int i = 0; i < 4; i++)
-            {
-                var spot = BoardLayout.ChipSpot(i, out float angle, out _);
-                var chipHalf = Extent(new Vector2(28f, 20f), angle);
-                if (Mathf.Abs(spot.x - mmStamp.x) < chipHalf.x + stampHalf.x && Mathf.Abs(spot.y - mmStamp.y) < chipHalf.y + stampHalf.y)
-                    problems.Add("damga fiş yeri " + i + " " + spot + " ile çakışıyor (damga " + mmStamp + ")");
-            }
-            var frame = Reference<GameObject>(order, "stampFrame");
-            if (frame.activeSelf) problems.Add("damga çerçevesi etkin kaydedilmiş");
-            if (frame.TryGetComponent<Graphic>(out var g)) Near(theme.Get("stamp.stopped"), g.color, "damga çerçevesi");
-            else problems.Add("damga çerçevesinde Graphic yok");
+            var root = order.Stamp.transform;
+            if (root.gameObject.activeSelf) problems.Add("damga etkin kaydedilmiş");
+            var rel = Quaternion.Inverse(model.transform.rotation) * root.rotation;
+            if (Quaternion.Angle(Quaternion.Euler(0f, 0f, 2.9f), rel) > 0.05f) problems.Add("damga: dönüş " + rel.eulerAngles + " (tasarım −2,9° = Unity z +2,9°)");
+            var mmStamp = BoardLayout.LocalToMm(model.transform.InverseTransformPoint(root.position));
+            if (Vector2.Distance(mmStamp, BoardLayout.OrderMissing.center) > 0.5f) problems.Add("damga yerinde değil (board.layoutMm.orderMissing): " + mmStamp);
+            var stampHalf = Extent(BoardLayout.OrderMissing.size / 2f, 2.9f);
+            var around = new Rect(mmStamp - stampHalf, stampHalf * 2f);
+            if (!Inside(BoardLayout.Sheet, around)) problems.Add("damga formdan taşıyor: " + around);
+            if (around.Overlaps(new Rect(BoardLayout.Recipe - BoardLayout.RecipeStripSizeMm / 2f, BoardLayout.RecipeStripSizeMm))) problems.Add("damga tarif kartıyla çakışıyor");
+            for (int i = 0; i < BoardLayout.OrderSlotCount; i++)
+                if (around.Overlaps(BoardLayout.OrderSlot(i, BoardLayout.OrderSlotCount))) problems.Add("damga yuva " + i + " ile çakışıyor");
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
+
+        static bool Inside(Rect outer, Rect inner) => outer.Contains(inner.min) && outer.Contains(inner.max);
 
         /// <summary>Dönük dikdörtgenin eksen hizalı yarı boyutu (mm, derece).</summary>
         static Vector2 Extent(Vector2 half, float degrees)

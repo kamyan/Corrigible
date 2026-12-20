@@ -9,7 +9,7 @@ namespace Corrigible.Tests
 {
     /// <summary>
     /// Tesis aşama 11, kalıcı tahta (Docs/TESIS-BASKINLARI-TASARIMI.md §9.1; uygulama tasarımı §2.1–2.2, §5.1). Parça P1: izlerin
-    /// uygulanması (<see cref="FacilityMarks.Apply"/>: her tür, uygulanamayan izler, 108 odalık bağ testi), türetilmesi
+    /// uygulanması (<see cref="FacilityMarks.Apply"/>: her tür, uygulanamayan izler, planın bütün odalarında bağ testi), türetilmesi
     /// (<see cref="FacilityMarks.Derive"/>) ve birleştirilmesi (<see cref="FacilityMarks.Merge"/>), oda zincirinin emirdeki izleri ilk
     /// ziyaret ve savunma tahtasına indirmesi, kırık donanım izinin hedef odası hazırlığı ve izsiz emrin tahtası. Parça P2 (simülasyon,
     /// uygulama tasarımı §3.6–3.7): <c>raidres</c>'te iz toplama (başarısız baskının tekrarında ilk ziyaret tahtası ve bina planı izleri
@@ -47,11 +47,22 @@ namespace Corrigible.Tests
 
         static string Key(IEnumerable<FacilityMark> marks) => string.Join(" ", marks.Select(m => $"{m.Kind}:{m.X}{m.Y}:{m.Hp}/{m.Max}"));
 
+        /// <summary>
+        /// Planın kepenkli, donanımlı ve menfezli bir saldırı odası (tohum 79, weu kanat 1; kepengi bölme, donanımı anten). Ek5-Y5b: eskiden
+        /// üreticinin test kancasından gelen ara odaydı (kanca, ara oda ve ileri geçit kalktı).
+        /// </summary>
+        static FacilityRoom ShutterRoom()
+        {
+            var r = Rooms.Single(x => x.Id == "weu_1.3");
+            Assert.IsTrue(r.Shutter != null && r.DeviceAt != null && r.Vents.Count > 0, r.Id);
+            return r;
+        }
+
         // ---------- Uygulama ----------
         [Test]
         public void Apply_EachKind()
         {
-            var rA = Rooms.First(r => r.Type == RoomType.Middle && r.Shutter != null && r.DeviceAt != null);
+            var rA = ShutterRoom();
             var cells = rA.PlanCells(1, false);
             var wall = Find(cells, c => c.T == "wall" && !c.Shutter && !c.Crate).Value;
             cells[wall.Y, wall.X].Double = true;
@@ -101,7 +112,7 @@ namespace Corrigible.Tests
         [Test]
         public void Apply_SkipsWhatNoLongerFits_InListOrder()
         {
-            var rA = Rooms.First(r => r.Type == RoomType.Middle && r.Shutter != null && r.DeviceAt != null && r.Vents.Count > 0);
+            var rA = ShutterRoom();
             var cells = rA.PlanCells(1, false);
             var floor = Find(cells, c => c.T == "floor" && c.O == null && c.Door == 0 && c.Vent == 0).Value;
             var wallNotShutter = Find(cells, c => c.T == "wall" && !c.Shutter).Value;
@@ -113,7 +124,6 @@ namespace Corrigible.Tests
                 M(rA, FacilityMarks.Device, floor),               // donanım yok
                 M(rA, FacilityMarks.Cool, floor),                 // soğutma ünitesi yok
                 M(rA, FacilityMarks.Wire, rA.West[0], 3, 3),      // batı girişi
-                M(rA, FacilityMarks.Wire, rA.Forward[0], 3, 3),   // ileri geçit
                 M(rA, FacilityMarks.Plank, rA.Vents[0], 3, 3),    // menfez
                 M(rA, FacilityMarks.Scrap, wall, 1, 1),           // zemin değil
                 M(rA, FacilityMarks.Scrap, rA.DeviceAt.Value, 1, 1), // dolu (donanım)
@@ -166,7 +176,7 @@ namespace Corrigible.Tests
         }
 
         [Test]
-        public void Links_Kept_108Rooms_RandomMarks()
+        public void Links_Kept_36Rooms_RandomMarks()
         {
             int idx = 0, applied = 0, skipped = 0;
             foreach (var r in Rooms)
@@ -199,7 +209,7 @@ namespace Corrigible.Tests
                     skipped += sk.Count;
                 }
             }
-            Assert.AreEqual(108, idx);
+            Assert.AreEqual(36, idx, "sürüm 16: planın 36 odası (Ek 5)");
             Assert.Greater(applied, 0);
             Assert.Greater(skipped, 0);
         }
@@ -208,8 +218,8 @@ namespace Corrigible.Tests
         [Test]
         public void Derive_FromVisits_PermanentUnion_ObjectsFromLastVisit()
         {
-            var rA = Rooms.First(r => r.Type == RoomType.Middle && r.Shutter != null && r.DeviceAt != null
-                && Tiles().Any(t => r.PlanCells(1, false)[t.Y, t.X].O?.K == "cool" || r.PlanCells(1, false)[t.Y, t.X].O?.K == "spawner"));
+            var rA = ShutterRoom();
+            Assert.IsTrue(Tiles().Any(t => rA.PlanCells(1, false)[t.Y, t.X].O?.K == "cool" || rA.PlanCells(1, false)[t.Y, t.X].O?.K == "spawner"), rA.Id);
             var plan = rA.PlanCells(1, false);
             var walls = Tiles().Where(t => plan[t.Y, t.X].T == "wall" && !plan[t.Y, t.X].Shutter).ToList();
             var floor = Tiles().First(t => Floor(plan, t));
@@ -218,12 +228,12 @@ namespace Corrigible.Tests
             RoomObject O(string k, Baskin.Pt t, int hp, int max) => new RoomObject { K = k, X = t.X, Y = t.Y, Hp = hp, Max = max };
             var planObjs = Tiles().Where(t => plan[t.Y, t.X].O != null).Select(t => O(plan[t.Y, t.X].O.K, t, plan[t.Y, t.X].O.Hp, plan[t.Y, t.X].O.Max)).ToList();
             var broken = planObjs.First(o => o.K == "cool" || o.K == "spawner");
-            var v1 = new RoomReport { Room = 2, End = "pass", Device = rA.Device };
+            var v1 = new RoomReport { Room = FacilityMaps.AttackIndex, End = "won", Device = rA.Device };
             v1.Rubble.AddRange(new[] { K(walls[0]), K(floor) });
             v1.Opened.Add(K(rA.Shutter.Value));
             v1.Objects.AddRange(planObjs);
             v1.Objects.Add(O("tel", safe[0], 1, 3));
-            var v2 = new RoomReport { Room = 2, Return = true, End = "pass", Device = "" };
+            var v2 = new RoomReport { Room = FacilityMaps.AttackIndex, End = "won", Device = "" };
             v2.Rubble.AddRange(new[] { K(walls[0]), K(walls[1]) });
             v2.Objects.AddRange(planObjs.Where(o => o != broken && !Baskin.IsDevice(o.K)));
             v2.Objects.Add(O("kalas", safe[1], 2, 3));
@@ -238,7 +248,7 @@ namespace Corrigible.Tests
                 M(rA, broken.K, new Baskin.Pt(broken.X, broken.Y)),
             };
             expect.AddRange(new[] { M(rA, "kalas", safe[1], 2, 3), M(rA, "hurda", safe[2], 1, 1) }.OrderBy(m => m.Y).ThenBy(m => m.X));
-            Assert.AreEqual(Key(expect), Key(d), "dönüş ziyaretinde çift sayım yok; tel son ziyarette yok; yayıcı, hedef ve sivil iz değil");
+            Assert.AreEqual(Key(expect), Key(d), "iki raporda çift sayım yok; tel son raporda yok; yayıcı, hedef ve sivil iz değil");
             // Ziyaret yoksa boş
             Assert.IsEmpty(FacilityMarks.Derive(rA, new List<RoomReport>(), 7));
         }
@@ -266,28 +276,28 @@ namespace Corrigible.Tests
             (added, gone) = FacilityMarks.Merge(marks, r.Id, new[] { M(r, "duvar", new Baskin.Pt(2, 2)) });
             Assert.AreEqual((0, 2), (added, gone), "kırılan tel ve kalas düşer");
             Assert.AreEqual("tel:11 duvar:22 cool:44 duvar:66", string.Join(" ", marks.Select(m => $"{m.Kind}:{m.X}{m.Y}")));
-            Assert.AreEqual(3, FacilityMarks.Wipe(marks, r.Id));
-            Assert.AreEqual(1, marks.Count);
             Assert.IsTrue(FacilityMarks.InWing(r.Id, r.SectorId));
             Assert.IsFalse(FacilityMarks.InWing(r.Id, r.SectorId + "x"));
             Assert.IsFalse(FacilityMarks.InWing("bozuk", r.SectorId));
         }
 
         // ---------- Oda zinciri ----------
+        /// <summary>Ek5-A2: kanadın tek odası (saldırı odası). Emrin izleri ilk ziyaret tahtasına uygulanır (duvar → moloz, kırık donanım, tel);
+        /// oda biter, rapor kırık donanımı yazar ve izler tahtadan geri türetilir; savunma tahtası da (tek oda) izleri uygular.</summary>
         [Test]
         public void Board_AppliesOrderMarks_ReportDerivesThemBack()
         {
             var wing = Wings[2];
+            Assert.AreEqual(1, wing.Count);
             var g = wing[0];
-            var a = wing[1];
+            Assert.AreEqual(FacilityMaps.AttackIndex, g.Index);
+            Assert.IsNotNull(g.DeviceAt, g.Id + ": saldırı odasında donanım");
             var plan = g.PlanCells(1, false);
             var wall = Tiles().First(t => plan[t.Y, t.X].T == "wall" && !plan[t.Y, t.X].Shutter && t.X > 0 && t.Y > 0 && t.X < 7 && t.Y < 7
                 && Baskin.Dirs.Any(d => plan[t.Y + d[1], t.X + d[0]].T == "floor"));
             var tel = SafeFloors(plan, g).Last();
-            var aPlan = a.PlanCells(1, false);
-            var aWall = Tiles().First(t => aPlan[t.Y, t.X].T == "wall" && !aPlan[t.Y, t.X].Shutter && !aPlan[t.Y, t.X].Crate);
             var p = Params(wing, 41, 1, false);
-            p.Marks = new List<FacilityMark> { M(g, "duvar", wall), M(g, "donanim", g.DeviceAt.Value), M(g, "tel", tel, 2, 3), M(a, "duvar", aWall) };
+            p.Marks = new List<FacilityMark> { M(g, "duvar", wall), M(g, "donanim", g.DeviceAt.Value), M(g, "tel", tel, 2, 3) };
             var reps = new List<RoomReport>();
             var B = Open(p, reps);
             Assert.AreEqual("floor", Baskin.CellAt(B, wall.X, wall.Y).T);
@@ -297,17 +307,19 @@ namespace Corrigible.Tests
             Assert.AreEqual(2, Baskin.CellAt(B, tel.X, tel.Y).O.Hp);
             StringAssert.Contains("|r", Baskin.Signature(B));
             Calm(B);
-            var r = PassRoom(p, reps, B);
+            PlayRoom(B, 0);
+            var r = File(p, reps, B);
+            Assert.IsTrue(r.Last, "tek oda raporu son rapordur");
             Assert.AreEqual(g.Device, r.Device, "kırık donanım raporda kırık");
             var d = FacilityMarks.Derive(g, new[] { r }, 2);
             Assert.AreEqual(Key(new[] { M(g, "duvar", wall), M(g, "donanim", g.DeviceAt.Value), M(g, "tel", tel, 2, 3) }), Key(d), "tahtadan geri türetilir");
-            var A = Open(p, reps);
-            Assert.AreEqual("floor", Baskin.CellAt(A, aWall.X, aWall.Y).T, "A'nın izi A'da");
+            Assert.IsNull(RaidChain.Next(p, reps));
             // Savunma tahtası da uygular
             var dp = Params(wing, 41, 1, false);
             dp.Mode = "defense";
             dp.Marks = p.Marks;
             var D = Open(dp, new List<RoomReport>());
+            Assert.AreSame(g, D.Room);
             Assert.AreEqual("tel", Baskin.CellAt(D, tel.X, tel.Y).O?.K);
             Assert.AreEqual("floor", Baskin.CellAt(D, wall.X, wall.Y).T);
         }
@@ -319,13 +331,15 @@ namespace Corrigible.Tests
             int checkedKinds = 0;
             foreach (var kind in new[] { "pano", "anten", "vana" })
             {
-                var wing = Wings.FirstOrDefault(w => w[0].Device == kind || w[1].Device == kind);
+                // Ek5-A3c (tek oda, Ek5-S9 a): donanım saldırı odasındadır; iz o odanın kendi hazırlığına girer (sürüm 15'te G ya da A'nın
+                // donanım izi H'nin hazırlığına)
+                var wing = Wings.FirstOrDefault(w => w[0].Device == kind);
                 if (wing == null) continue;
-                var room = wing[0].Device == kind ? wing[0] : wing[1];
+                var room = wing[0];
                 var p = Params(wing, 41, 1, false);
                 p.Marks = new List<FacilityMark> { M(room, "donanim", room.DeviceAt.Value) };
-                var s0 = RaidChain.Setup(b, wing[2], p, new List<RoomReport>(), false);
-                var s = RaidChain.Setup(b, wing[2], p, new List<RoomReport>(), false, Plan79);
+                var s0 = RaidChain.Setup(b, room, p);
+                var s = RaidChain.Setup(b, room, p, Plan79);
                 CollectionAssert.AreEqual(new[] { kind }, RaidChain.MarkedDevices(p, Plan79));
                 Assert.AreEqual((0, 0, 0, 0), (s0.QuietTurns, s0.MachinesLess, s0.StillTurns, s0.TargetHpLess), "plansız: iz hazırlığa girmez");
                 if (kind == "pano") Assert.AreEqual(b.facilityPanelQuietTurns, s.QuietTurns);
@@ -345,7 +359,7 @@ namespace Corrigible.Tests
             var floor = Tiles().First(t => Floor(wing[0].PlanCells(1, false), t));
             // Başka kanadın izi ve uygulanamayan iz (zeminde duvar izi): tahta izsiz emrinkiyle aynı
             p1.Marks = new List<FacilityMark> { M(Wings[1][0], "duvar", new Baskin.Pt(0, 0)), M(wing[0], "duvar", floor) };
-            var s0 = RaidChain.Setup(B0, wing[0], p0, new List<RoomReport>(), false, Plan79);
+            var s0 = RaidChain.Setup(B0, wing[0], p0, Plan79);
             Assert.IsNull(s0.Marks);
             Assert.AreEqual(Baskin.Signature(Open(p0, new List<RoomReport>())), Baskin.Signature(Open(p1, new List<RoomReport>())));
             Assert.AreEqual("", p0.Mode);
@@ -413,7 +427,7 @@ namespace Corrigible.Tests
             Assert.IsFalse(sim.S.RaidLog.Last().Success);
             Assert.AreEqual(2, reward.MarksNew);
             Assert.AreEqual(0, reward.MarksGone);
-            var g = sim.FacilityPlan.Room(FacilityMaps.RoomId(sector, 1));
+            var g = sim.FacilityPlan.Room(FacilityMaps.RoomId(sector, FacilityMaps.AttackIndex));   // Ek5-A2: kanadın tek odası
             Assert.AreEqual(Key(new[] { M(g, "duvar", wall), M(g, "tel", tel, 2, 3) }), Key(sim.FacilityMarksOf(g.Id)));
             Assert.IsTrue(sim.Facility.Marks.All(m => m.Day == sim.S.Day));
             ShelterEventKit.Close(sim);
@@ -471,7 +485,8 @@ namespace Corrigible.Tests
         public void Sim_RepairedDevice_ComesBack_PreparationMelts()
         {
             var sim = Sim();
-            var g = sim.FacilityPlan.Room("weu_1.1");
+            // Ek 5 (sürüm 16): kanadın tek odası saldırı odası; donanımı bu odada (Ek5-S9 (a))
+            var g = sim.FacilityPlan.Room("weu_1", FacilityMaps.AttackIndex);
             Assert.IsNotNull(g.Device);
             var at = g.DeviceAt.Value;
             sim.Facility.Marks.Add(M(g, "donanim", at));
@@ -485,36 +500,37 @@ namespace Corrigible.Tests
             CollectionAssert.IsEmpty(RaidChain.MarkedDevices(new RaidParams { Marks = sim.WingMarks("weu_1") }, sim.FacilityPlan), "hazırlık erir");
         }
 
-        /// <summary>Savunmada terk edilen odanın izleri silinir (sonuçtan bağımsız); savunma tahtası izleri uygular, oynanan son odanın izleri
-        /// raporundan güncellenir.</summary>
+        /// <summary>Ek5-A3b (Ek5-S8 a): savunma tek odadır (kanadın saldırı odası). Savunma tahtası odanın izlerini uygular; terk edilen oda
+        /// olmadığı için iz toptan silinmez; odanın izleri raporundan güncellenir (sonuçtan bağımsız). Sürüm 15'te içeri
+        /// çekilinen odanın izleri silinir, oynanan son odanınki raporundan güncellenirdi.</summary>
         [Test]
-        public void Sim_Defense_WipesAbandonedRoom_KeepsLastRoom()
+        public void Sim_Defense_SingleRoom_AppliesMarks_NoWipe_FromReport()
         {
             foreach (bool hold in new[] { true, false })
             {
                 var sim = Sim();
                 var w = CaptureNext(sim);
-                var g = sim.FacilityPlan.Room(FacilityMaps.RoomId(w.Id, 1));
-                var a = sim.FacilityPlan.Room(FacilityMaps.RoomId(w.Id, 2));
+                var g = sim.FacilityPlan.Room(FacilityMaps.RoomId(w.Id, FacilityMaps.AttackIndex));
+                Assert.IsNotNull(g);
                 var gTel = SafeFloors(g.PlanCells(1, false), g).Last();
-                var aTel = SafeFloors(a.PlanCells(1, false), a).Last();
                 sim.Facility.Marks.Add(M(g, "tel", gTel, 2, 3));
-                sim.Facility.Marks.Add(M(a, "tel", aTel, 2, 3));
                 ForceSiege(sim);
                 Defend(sim);
-                Assert.AreEqual(2, sim.S.Raid.Params.Marks.Count);
-                bool sawG = false, sawA = false;
-                PlayDefense(sim, 1, hold, B =>
+                Assert.AreEqual(1, sim.S.Raid.Params.Marks.Count);
+                bool saw = false;
+                int boards = 0;
+                PlayDefense(sim, hold, B =>
                 {
-                    if (B.Room.Index == 1) sawG = Baskin.CellAt(B, gTel.X, gTel.Y).O?.K == "tel";
-                    if (B.Room.Index == 2) sawA = Baskin.CellAt(B, aTel.X, aTel.Y).O?.K == "tel";
+                    boards++;
+                    Assert.AreEqual(g.Id, B.Room.Id, "savunmanın tahtası kanadın saldırı odası");
+                    saw = Baskin.CellAt(B, gTel.X, gTel.Y).O?.K == "tel";
                 });
                 string at = hold ? "tutuldu" : "düştü";
-                Assert.IsTrue(sawG && sawA, at + ": savunma tahtası izleri uygular");
+                Assert.AreEqual(1, boards, at + ": tek tahta");
+                Assert.IsTrue(saw, at + ": savunma tahtası izleri uygular");
                 var reward = sim.S.RaidLog.Last().LiberationReward;
-                Assert.AreEqual(1, reward.MarksWiped, at);
-                CollectionAssert.IsEmpty(sim.FacilityMarksOf(g.Id), at + ": terk edilen odanın izi silinir");
-                Assert.AreEqual(Key(new[] { M(a, "tel", aTel, 2, 3) }), Key(sim.FacilityMarksOf(a.Id)), at + ": son odanın izi raporundan");
+                Assert.AreEqual((0, 0), (reward.MarksNew, reward.MarksGone), at + ": terk edilen oda yok, iz silinmez");
+                Assert.AreEqual(Key(new[] { M(g, "tel", gTel, 2, 3) }), Key(sim.FacilityMarksOf(g.Id)), at + ": odanın izi raporundan");
             }
         }
 
@@ -524,7 +540,7 @@ namespace Corrigible.Tests
         {
             var sim = Sim();
             var w = CaptureNext(sim);
-            var g = sim.FacilityPlan.Room(FacilityMaps.RoomId(w.Id, 1));
+            var g = sim.FacilityPlan.Room(FacilityMaps.RoomId(w.Id, FacilityMaps.AttackIndex));   // Ek5-A2: kanadın tek odası
             sim.Facility.Marks.Add(M(g, "duvar", new Baskin.Pt(0, 0)));
             ForceSiege(sim);
             CollectionAssert.IsEmpty(sim.Facility.Repairs, "alınmış kanat onarılmaz");

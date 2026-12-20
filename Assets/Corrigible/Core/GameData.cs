@@ -77,10 +77,10 @@ namespace Corrigible.Core
             // Beşinci aşama: jk (Konteyner limanı) adları değişti. Mars finali turu: me (Akaryakıt deposu, kanatlar da) ve cn (Otomobil fabrikası;
             // kanatlar kaldı) adları değişti
             // Rev6 (S55): binanın notu şimdiki şartı anlatır (yer cümlesi + kural cümlesi, brif Ek 3 §3 ile uyumlu); tesis şartlı bölgede tesis
-            // notu aynı metindir (R). WAYPOINT'te makineler sonraki vagona "geçer" (ATLAR çipi kalktı)
+            // notu aynı metindir (R). Ek5-Y7a: WAYPOINT'te baskın tek vagonda geçer, sonraki vagonun sözü kalktı
             R("na", Loc.N("WAYPOINT"), Loc.N("Kuzey Amerika"), -100, 40, 5, "kisa", "havan", "asansor",
                 Loc.N("Sevkiyat katarı"), Loc.N("Yük vagonları"), Loc.N("Ayıklama vagonu"), Loc.N("Sunucu vagonu"),
-                Loc.N("Kıtayı boydan boya geçen bir sevkiyat katarı; şimdi bir istasyona yanaşık duruyor. Vagonların kuzey ve güney kenarı açık: dışarı itilen düşer; dönüşte bağlantıya yakın makineler sonraki vagona geçer."),
+                Loc.N("Kıtayı boydan boya geçen bir sevkiyat katarı; şimdi bir istasyona yanaşık duruyor. Vagonların kuzey ve güney kenarı açık: dışarı itilen düşer."),
                 facilityEvent: "katar"),
             R("sa", Loc.N("HEADWATER"), Loc.N("Güney Amerika"), -60, -15, 2, "takviye", "bomba", "tup",
                 Loc.N("Kereste fabrikası"), Loc.N("Tomruk sahası"), Loc.N("Hızar holü"), Loc.N("Kumanda odası"),

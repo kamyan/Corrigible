@@ -80,6 +80,9 @@ namespace Corrigible.Desk.EditorTools
             // Rev6 S10: IBM Plex Mono (baskın etiketleri ve şart çipleri; varlık yoksa Courier Prime'a düşer)
             theme.plexMonoRegular = F(DeskFontSetup.PlexMonoRegular);
             theme.plexMonoBold = F(DeskFontSetup.PlexMonoBold);
+            // Ek5-E1a: 600 ve 500 (varlık yoksa alan boş kalır, DeskTheme.Font 700'e ve 400'e düşer)
+            theme.plexMonoSemiBold = F(DeskFontSetup.PlexMonoSemiBold);
+            theme.plexMonoMedium = F(DeskFontSetup.PlexMonoMedium);
             theme.styleSheet = AssetDatabase.LoadAssetAtPath<TMP_StyleSheet>(DeskFontSetup.StyleSheetPath);
 
             EditorUtility.SetDirty(theme);

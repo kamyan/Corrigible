@@ -4,12 +4,15 @@ Tarih: 28 Kasım 2026. Kaynaklar: `Docs/UI_Rev6/BRIEF_rev6_ek1_baskin_yerleri.md
 `Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` §B.9 (Mars alt bölümü). Bu belge oradaki ÖNERİ'lerin hangisinin
 seçildiğini ve kodda nasıl kurulduğunu yazar; çelişki varsa bu belge ve kod geçerlidir.
 
+> **Ek 5 (Aralık 2026, kayıt 25 ve 26):** baskın kanat başına tek odaya indi; Mars'ın üç kanadı da birer odadır ve 8 turdur. Aşağıdaki
+> kurallar buna göre düzeltildi. §7'nin test sayıları 28 Kasım 2026'nındır.
+
 ## 1. Geliştirici kararları (28 Kasım 2026)
 
 | Soru | Karar |
 |---|---|
 | Kurgu | **Yörünge istasyonu.** Mars yörüngesinde, Phobos'a kenetli eski bir araştırma istasyonu. Yüzey üssü (düşük yerçekimi) ve anten seçenekleri düşer. |
-| Kural | **İkisi birlikte:** Ağırlıksızlık (öneri) ve Güneş fırtınası (yedek) aynı odada işler. Giriş odasında ikisi de yoktur (bütün tesis şartları gibi). |
+| Kural | **İkisi birlikte:** Ağırlıksızlık (öneri) ve Güneş fırtınası (yedek) aynı odada işler. |
 | İmza makinesi | **İter** (geliştirici). Seçim bizim: **İtki dronu** (`itki`, tür `thrust`). Tampon'dan ayrıdır: koşmaz, uzaktan iter. |
 | Son YZ'nin adı | Bizim seçimimiz: **LODESTAR** (yol gösteren yıldız; Dünya'dan bakınca kırmızı bir yıldız gibi duran, öbür on iki YZ'nin yön aldığı kök). Desen öbürleriyle aynı: duygu taşıyan tek İngilizce sözcük, çevrilmez. |
 | ÇEKİLME ve TAHLİYE | **Kalkar.** Şalter harekât boyunca mühürlüdür, 12/12'de açılır ve yalnız finali başlatır. `salter` sonu, iki başarım ve iki emir kâğıdı kalkar. |
@@ -25,7 +28,7 @@ seçildiğini ve kodda nasıl kurulduğunu yazar; çelişki varsa bu belge ve ko
 3. **Şalter.** Bugünkü iki adım (kapak/kol, emir kâğıdı, DAMGALA). Kâğıdın adı **BAĞLANTI EMRİ**. Damgada final açılır
    (`last_switch` kaydı; RNG çekmez). Teleks LODESTAR'dan bir satır basar.
 4. **Final.** Hedef Mars'ın üç kanadıdır, sırayla: `mars_1` Yaşam halkası, `mars_2` Reaktör modülü, `mars_3` Çekirdek
-   modülü. Her kanat bugünkü gibi üç odalı tesis baskınıdır (giriş, ara, hedef), bugünkü görev fişi ve baskın emriyle
+   modülü. Her kanat öbür bölgelerdeki gibi tek odalı tesis baskınıdır; aynı görev fişi ve baskın emriyle
    verilir (`liberation_raid`, sektör `mars_n`). Kademe en yüksektir. 1. ve 2. kanadın hedefi ikmal sandığıdır (yağma),
    3. kanadınki çekirdektir (`IsCore`; sunucu ödülü yok).
 5. **Her vardiya kapanışı** İFŞA'yı 1 artırır (neden `mars`). Eşik, uyarı ve düşüş bugünkü kurallarla işler.
@@ -44,7 +47,7 @@ Eski oda yolu (kartlı pano yok, `Board == null`) son şaltere sahip değildir; 
 | Bina | Yörünge istasyonu (Orbital station) |
 | Kanatlar | Yaşam halkası · Reaktör modülü · Çekirdek modülü (Habitat ring · Reactor module · Core module) |
 | İmza | İtki dronu (`itki`) |
-| Şart | `yorunge` ("Ağırlıksızlık ve fırtına"), ara ve hedef odada |
+| Şart | `yorunge` ("Ağırlıksızlık ve fırtına"), üç kanadın odasında |
 | Bina notu | "Mars yörüngesinde, Phobos'a kenetli eski bir araştırma istasyonu. Son YZ yaşam halkasının dönüşünü durdurdu: içeride ağırlık yok, güneş fırtınası gövdeyi döver." |
 
 Mars'ın planı `FacilityMaps.For` içinde öbür bölgelerden ayrı üretilir (kendi tohumu `Fnv1a32("mars")`);
@@ -52,8 +55,8 @@ Mars'ın planı `FacilityMaps.For` içinde öbür bölgelerden ayrı üretilir (
 
 ## 4. Şart: Ağırlıksızlık ve güneş fırtınası (`yorunge`)
 
-Tek olay kimliği iki kuralı birlikte taşır (Katar'ın üç kuralı bir kimlikte taşıması gibi). Böylece giriş odası,
-plan parçaları, oda dönüşü ve sunum bugünkü tek olay yolundan geçer.
+Tek olay kimliği iki kuralı birlikte taşır (Katar'ın kurallarını bir kimlikte taşıması gibi). Böylece
+plan parçaları ve sunum bugünkü tek olay yolundan geçer.
 
 **Ağırlıksızlık.** İtilen birim bir kare ilerledikten sonra durmaz: sonraki kare tahta içi, zemin, nesnesiz ve
 birimsizse süzülmeye devam eder. Çarpma itmenin bugünkü kuralıyla işler (duvar ya da kenar 1; nesne 1 ve nesneye 1;
@@ -63,10 +66,10 @@ vurmaz, kablo da yalnız bir kez vurur. Cıvatalı makine bugünkü gibi tutar; 
 - Çapa'nın çekmesi ve Analist'in kancası süzülmez (kural yalnız itilene işler).
 - Sabotaj, EMP, havan, patlama ve çarpışma bugünkü Push'tan geçtiği için kendiliğinden süzülür.
 
-**Güneş fırtınası.** 3., 6. ve 9. turun sonunda (son tur hariç; `t % 3 == 0 && t < MaxTurns`) siper karesinde durmayan
+**Güneş fırtınası.** Her üçüncü turun sonunda, son tur hariç (`t % 3 == 0 && t < MaxTurns`; 8 turda 3. ve 6. tur) siper karesinde durmayan
 her birim 1 olay hasarı alır (ekip, makine, aygıt). Plaka ve buz kabuğu karşılar; olay tavanı geçerlidir. Siper yeni
-bir kare bayrağıdır (`Cell.Shelter`, plan parçası `siper`): ara ve hedef odada girişin ve hedefin üç yürüyüş yakınına
-ikişer kare. Geçit, menfez, çıkış ve uyanma yeri siper olmaz. Makine aklı fırtına turunda siper dışını −1,5 puanlar.
+bir kare bayrağıdır (`Cell.Shelter`, plan parçası `siper`): odada girişin ve hedefin üç adım yakınına
+birer çift, yan yana iki kare. Kapı, menfez, çıkış ve uyanma yeri siper olmaz. Makine aklı fırtına turunda siper dışını −1,5 puanlar.
 
 **Önizleme.** Fırtına turu şeritte "FIRTINA" çipi, tahtada siper işareti ve "FIRTINA n" etiketi; birim uyarıları
 Forecast'tan kendiliğinden gelir. Süzülme yetenek önizlemesinde ve makine niyetlerinde kopyada çalıştığı için ayrıca
@@ -83,12 +86,13 @@ kod istemez.
 | Önlem | Cıvatalı ayak bütün imza makineleri gibi işler: cıvatalı itki geri tepmez |
 
 Neden itki: Tampon yakına koşup iter, Çapa uzaktan çeker; İtki uzaktan iter. Ağırlıksızlıkta tek itme odanın bir
-ucundan öbürüne savurur; cıvata ve siper birlikte değer kazanır. Bot ölçümü yapılmadı (açık iş).
+ucundan öbürüne savurur; cıvata ve siper birlikte değer kazanır. Makinenin kendi dengesi botla ölçülmedi (açık iş).
 
 ## 6. Kayıt
 
 `GameRecord.CurrentVersion` 22 → 23: `last_switch`'in sonucu, 12/12'nin bitirmemesi ve vardiyalık İFŞA eski kayıtları
 başka oyuna döndürür. Yeni komut yok: final kanatları `liberation_raid` (a = `mars_n`) ile verilir.
+Sonraki sürümler finalin kurallarını değiştirmedi: 24 karakter geliştirme, 25 tek odalı baskın, 26 Sedye ve yıkım önlemi.
 
 ## 7. Uygulama ve açık işler
 
@@ -125,5 +129,8 @@ başka oyuna döndürür. Yeni komut yok: final kanatları `liberation_raid` (a 
 - Haritada Mars paftası yok: görev fişi Mars'ı haritada çizilmeyen ön cephe olarak açıyor.
 - Final sürerken şalterin kolu inik kalmıyor; plaka finalin durumunu yazıyor.
 - Mars'ın oda sesi (SoundBank sitesi) ve kendi kiti yok; varsayılan kit kullanılıyor.
-- İtki dronunun modeli yok: dron parçası ve glifi kullanılıyor.
-- Bot ölçümü yapılmadı: ağırlıksızlıkta EMP, sabotaj ve İtki'nin dengesi, siperin yeterliliği ve finalin İFŞA saati ölçülmeli.
+- Denge ölçümü yapılmadı: ağırlıksızlıkta EMP, sabotaj ve İtki'nin dengesi, siperin yeterliliği ve finalin İFŞA saati ölçülmeli. Elde
+  yalnız küçük bir duman koşusu var (19 Aralık 2026, 8 tur ve alarm 0): altı harekâtın altısı Mars'a çıktı, beşi kazandı
+  ([Ek5-Y6 ölçümü](UI_Rev6/uygulama_ek5/raporlar/Y/Ek5-Y6_olcum.md)).
+
+**Kapananlar:** İtki dronunun modeli geldi (`Desk/Prefabs/Rev6Ek4/Baskin/makine/itki_dronu.prefab`).

@@ -10,7 +10,7 @@ Belgenin iki bölümü var:
   çeker. Sunum işidir; Core, kayıt ve RNG değişmez.
 - **B. YZ mekânları.** VERITY'nin banka veri merkezi (karargâh, oyunun ilk YZ'si) olduğu gibi kalır. Katar (WAYPOINT,
   tren) ve Yalpa (HALCYON, platform) zaten var. Kalan dokuz YZ'nin her biri kendine özgü bir yere ve o yerin kuralına
-  taşınır. Bu bölüm bir öneri listesidir; onay bekler.
+  taşınır. Önceki listeler öneriydi; son liste (B.9) ve Mars finali uygulandı.
 
 ---
 
@@ -208,7 +208,7 @@ limanındaki olay iyi gibi, karmaşık olaylar olmasın, uçağın olayı karma�
 - `BOLGE-OLAYLARI.md`'nin ortak kuralları geçerlidir: RNG yok, kural tarafa bakmaz, bir tur önceden görünür, evrede en
   çok 1 olay hasarı, hiçbir kare çıkıştan kopmaz. Bir darbeyle tetiklenen kural (yangın, varil, vagonet) fitil kuralı
   gereği bir tur sonra işler; bugünkü tüp de böyledir.
-- VERITY sabit kalır. Şart giriş odasında yoktur; savunma baskınında kapalıdır (aşama 12 S2).
+- VERITY sabit kalır. Şart savunma baskınında kapalıdır (aşama 12 S2); üç odalı baskında giriş odasında da yoktu.
 
 ### B.2 Birinci liste (üçüncü tur)
 
@@ -412,6 +412,20 @@ Her aşama Katar ve Yalpa'nın kalıbını izler: alt bayrak, kural testi, tesis
 
 ### B.9 Dördüncü liste (altıncı tur): bina şartları ve Mars
 
+> **Ek 5 notu (Aralık 2026).** Bu liste yazılırken baskın üç odalıydı (giriş, ara, hedef). Bugün kanadın tek odası var ve baskın 8 tur;
+> kurallar aynı, ölçüler o odanındır:
+>
+> - Son turda olay adımı yoktur. Her tur işleyen robot kol ve döküm oluğu 7 kez, çift turların olayları (asansör, istif) 2., 4. ve
+>   6. turda, güneş fırtınası 3. ve 6. turda işler.
+> - Yürüyen yol iki zıt bant, kereste dört yığın, varil üç tane, soğuk koridor en çok iki şerittir. Oluk bir ya da iki tanedir (3–6
+>   kare), su havuzu da (4–8 kare).
+> - Mars'ın şartı üç kanadın odasında da vardır. Katar'da sonraki vagon, takip ve AYIR yoktur.
+> - Savunma da tek odada oynanır; şartın parçaları (oluk, su, kereste gibi) orada durur ama kuralı işlemez.
+> - Tesis izi bugün `f16`, kayıt sürümü 26.
+>
+> Aşağıda "giriş", "ara", "hedef oda", "6 turluk oda" ve "dönüş" geçen cümleler o günün kaydıdır. Ayrıntı:
+> [TESIS-BASKINLARI-TASARIMI.md](TESIS-BASKINLARI-TASARIMI.md) §3 ve §6.1.
+
 > **Uygulama (27 Kasım 2026):** ilk aşama yapıldı: PARAGON robot kol (`robotkol`) ve EDDY yürüyen yol (`yuruyenyol`, bina
 > "Havalimanı terminali"; önce aynı gün girdap ve "Sel basmış çarşı" uygulanıp geri alındı). Alt bayraklar `facilityRobotArm`,
 > `facilityWalkway` (`FacilityRules`); tesis izi f11. İkinci aşama da yapıldı (aynı gün): SOLACE asansör (`kabin`, bina "Gökdelen") ve
@@ -448,7 +462,8 @@ _Geliştirici (2026-11-27, ilk istek): "12 yapay zeka ve Mars için binaya özel
 
 Bu tur, B.2, B.4, B.5 ve B.6'nın adayları ile yeni adaylar birlikte tartıldı. Dokuz YZ ve Mars için 77 aday vardı. Her aday iki sınavdan geçti. Birinci sınav, kuralın `Core`'da gerçekten kurulup kurulamayacağıydı. İkincisi, B.1'e uyup uymadığıydı: tanınır yer, beklenen ilk şey, tek cümle. Her yer için bir öneri ve bir yedek seçildi. "Koşullu" yazan aday iki sınavın yalnız birini geçti; neden geçemediği satırında yazar. İkinci geri bildirimde TESSEL, CAIRN, EDDY, QUORUM ve BOREALIS için 18 aday aynı iki sınavdan yeniden geçti. BOREALIS için 23 aday daha tartıldı. VERITY, WAYPOINT ve HALCYON değişmez. **Hiçbiri uygulanmadı ve ölçülmedi.**
 
-**Güncellenen motor gerçekleri** (B.5'in 1. maddesinin yerine geçer; öbür maddeler geçerli)
+**Güncellenen motor gerçekleri** (B.5'in 1. maddesinin yerine geçer; öbür maddeler geçerli; 1. ve 2. maddedeki oda süreleri üç odalı
+baskınındır, bugünküler yukarıdaki Ek 5 notunda)
 
 1. Oda süreleri şöyle: giriş 6, ara 6, hedef 10, dönüş 6 tur (`Balance.facility*Turns`). Son turda olay adımı yoktur (`t < MaxTurns`). "Çift turlar" 6 turluk odada 2 ve 4, hedefte 2, 4, 6 ve 8 demektir. "3., 6. ve 9. tur" 6 turluk odada yalnız 3, hedefte 3, 6 ve 9 demektir.
 2. Yol değiştiren olay son turdan önceki evrede yapılamaz (`t < MaxTurns - 1`). Bu yüzden 6 turluk odada en geç 4., hedefte en geç 8. turda yapılır.

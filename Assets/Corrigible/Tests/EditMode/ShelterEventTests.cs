@@ -1630,7 +1630,11 @@ namespace Corrigible.Tests
                         hurt[i] = roll == 1 && !success ? squad[i].Hp - 1 : squad[i].Hp > 1 ? lost : 0;
                     }
                     if (success && !fates.Contains(0)) fates[0] = 0;
-                    FacilityKit.ResolveRaid(sim, success, fates, hurt, B => { if (B.Room.Type == RoomType.Entry && !B.Escape) B.Collateral = broken; });
+                    // Ek5-A3c (tek oda, Ek5-S7 c): kurtarılan (3) kapıdan sürüklenerek çıkar, sürükleyen onunla çıkar; her kurtarılan için
+                    // bir 0 kaderli uzman gerekir, fazlası (sondan) ayakta döner. Zar sırası aynı
+                    for (int i = squad.Count - 1; success && i >= 0 && fates.Count(f => f == 3) > fates.Count(f => f == 0); i--)
+                        if (fates[i] == 3) fates[i] = 0;
+                    FacilityKit.ResolveRaid(sim, success, fates, hurt, B => { if (FacilityKit.IsFirstRoom(B) && !B.Escape) B.Collateral = broken; });
                     if (sim.S.Ending != null) return;
                 }
                 DecideRandomly(sim, rng);
@@ -1696,7 +1700,7 @@ namespace Corrigible.Tests
 
                 var record = RoundTrip(sim);
                 Assert.AreEqual(GameRecord.CurrentVersion, record.version);
-                Assert.AreEqual(24, record.version, "24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
+                Assert.AreEqual(26, record.version, "26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
                 Assert.AreEqual(sim.Record.commands.Count, record.commands.Count);
                 Assert.IsTrue(record.balance.shelterEventsEnabled);
                 Assert.AreEqual(sim.B.isolationFindChance, record.balance.isolationFindChance, "yeni denge alanları kayıtla taşınır");
@@ -1836,7 +1840,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(3, d.desertStreak);
             Assert.AreEqual(4, d.halfRationShifts);
             Assert.AreEqual(0.5, d.halfRationFactor);
-            Assert.AreEqual(24, GameRecord.CurrentVersion, "24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
+            Assert.AreEqual(26, GameRecord.CurrentVersion, "26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
         }
     }
 }

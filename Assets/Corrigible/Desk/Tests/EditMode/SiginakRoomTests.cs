@@ -82,7 +82,7 @@ namespace Corrigible.Desk.Tests
                     // Ek 4 · E3 1a (Ek4-S33/S40): kullanıcının CRT'ye park ettiği üçüncü taraf monitör (Pekdata CRTMonitor; cam kırıklarının
                     // Rigidbody + MeshCollider'ı) sahneden silindi. Paket 0387ee79'da silinince mesh'leri kopmuştu ve buradaki istisna
                     // (IsParkedThirdPartyCollider: kapalı, mesh'i Assets/Corrigible dışından) onları tanımıyordu; başka park edilmiş model yok.
-                    // Revizyon 3 kartlı pano: konu satırları, deste tepsisi, pano yüzü, dosya ve KAYIPLAR sayfaları panonun girdi
+                    // Revizyon 3 kartlı pano: konu satırları, deste tepsisi, pano yüzü ve dosya sayfaları panonun girdi
                     // alanlarıdır. Ya bir pano bileşeni çarpıştırıcıyı serileştirilmiş alanında tutar ya da tık hiyerarşi boyunca
                     // bir atadaki pano işleyicisine çıkar (işleyicisiz sayfa yüzeyi → PersonFolderView, pano yüzü → BoardDragController).
                     // Aşama 5: tarif defterinin kapalı gövdesi (RecipeBookView.closedHit) ve sayfa çarpıştırıcıları (RecipeBookPage.hit,
@@ -145,7 +145,7 @@ namespace Corrigible.Desk.Tests
 
         static readonly System.Type[] BoardInputTypes =
         {
-            typeof(BoardDragController), typeof(BoardView3D), typeof(PersonFolderView), typeof(LostEnvelopeView),
+            typeof(BoardDragController), typeof(BoardView3D), typeof(PersonFolderView),
             typeof(BoardCardView), typeof(HurdaBin), typeof(BostaDeckView),
             // Aşama 5 (E27): kapalı defterin gövdesi ve sayfa çarpıştırıcıları (RecipeBookView ve RecipeBookPage alanlarında tutulur)
             typeof(RecipeBookView), typeof(RecipeBookPage),
@@ -202,8 +202,10 @@ namespace Corrigible.Desk.Tests
                     var all = target.GetComponentsInChildren<MeshFilter>(true).Where(f => f.sharedMesh != null && f.GetComponent<TMP_Text>() == null).ToList();
                     var meshes = cabinet == null ? all : all.Where(f => LiveUnder(f.transform, target.transform)).ToList();
                     // Süzgeç bir dolap hedefinin bütün modelini düşürdüyse (görünen parçaları hedefin altında değil) hedef sessizce atlanmaz:
-                    // adlı listedeki görünen modeliyle (düğme kopyası + GLB levhası) ölçülür; listede yoksa test kırılır
-                    if (cabinet != null && all.Count > 0 && meshes.Count == 0)
+                    // adlı listedeki görünen modeliyle (düğme kopyası + GLB levhası) ölçülür; listede yoksa test kırılır.
+                    // Ek 4 · E4 adım 11: kapalı Cab* örnekleri silindi, SES ve DİL'in altında mesh kalmadı; adlı listedekiler her durumda
+                    // görünen modelle ölçülür
+                    if (cabinet != null && meshes.Count == 0 && (all.Count > 0 || CabinetVisibleModels.ContainsKey(target.name)))
                     {
                         Assert.IsTrue(CabinetVisibleModels.TryGetValue(target.name, out var paths),
                             target.name + ": kapalı eski düzen bütün modelini düşürdü; görünen modeli CabinetVisibleModels'ta yok");

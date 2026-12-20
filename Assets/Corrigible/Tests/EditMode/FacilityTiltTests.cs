@@ -10,7 +10,8 @@ namespace Corrigible.Tests
     /// <summary>
     /// Tesis aşama 12, Yalpa (oc, "yalpa"; Docs/TESIS-BASKINLARI-TASARIMI.md §10.2): kimlik, takvim (2., 4., 6. tur sonu; batı, doğu,
     /// batı; bütçe içinde), kayanlar ve sabitler, çarpma hasarı ve tavanı, cıvata, kapı ve menfez, pusu ve tutuş, RNG, işaretler,
-    /// efektler ve makine aklı. Tahta düzeyi (plan 79, oc_1 kanadı); düz zemin, makinesiz kurulum.
+    /// efektler ve makine aklı. Tahta düzeyi (plan 79, oc_1 kanadı); düz zemin, makinesiz kurulum. Ek 5 (sürüm 16): kanadın tek odası
+    /// saldırı odasıdır (Yalpa'lı hedef odası, kuzeye dönük: Turn 3, kapı (3,0)(4,0) = D8/E8; yatış yine batı ve doğuya).
     /// </summary>
     public class FacilityTiltTests
     {
@@ -19,12 +20,14 @@ namespace Corrigible.Tests
         static RaidParams P(int seed = 13) => Params(OcWing, seed);
         static Baskin.Pt Pt(int x, int y) => new Baskin.Pt(x, y);
 
-        /// <summary>Ara oda (A, Yalpa) gidiş tahtası: düz zemin, makinesiz, 5 turluk bütçe, makineler yürümez, verilen tur.</summary>
+        /// <summary>Saldırı odası (Yalpa, Turn 3) ilk ziyaret tahtası: düz zemin, makinesiz, 5 turluk bütçe, makineler yürümez, verilen tur.
+        /// Ek 5: önceki sürümde ara oda (A) tahtasıydı; tahta kuralları oda tipine bağlı değil.</summary>
         static Baskin.BState Mid(RaidParams p, int turn, params Baskin.Pt[] spots)
         {
-            var B = Open(p, new List<RoomReport> { Rep(1) });
-            Assert.AreEqual(2, B.Room.Index);
-            Assert.AreEqual("yalpa", B.Ev?.Id, "A Yalpa odası");
+            var B = Open(p, new List<RoomReport>());
+            Assert.AreEqual(FacilityMaps.AttackIndex, B.Room.Index);
+            Assert.AreEqual(3, B.Room.Turn, "saldırı odası kuzeye dönük");
+            Assert.AreEqual("yalpa", B.Ev?.Id, "saldırı odası Yalpa'lı");
             Flat(B, spots);
             B.MaxTurns = 5;
             B.StillTurns = 99;
@@ -49,15 +52,20 @@ namespace Corrigible.Tests
         [Test]
         public void Yalpa_Identity()
         {
+            // Ek 5 (sürüm 16): bölgenin üç odası kanat başına saldırı odası; Yalpa dahil kapı kuzeyde (Turn 3, D8/E8)
+            Assert.AreEqual(3, Plan79.Region("oc").Count);
             foreach (var r in Plan79.Region("oc"))
-                Assert.AreEqual(r.Type == RoomType.Entry ? null : "yalpa", r.Event, r.Id);
+            {
+                Assert.AreEqual((RoomType.Target, "yalpa", 3), (r.Type, r.Event, r.Turn), r.Id);
+                CollectionAssert.AreEqual(new[] { (3, 0), (4, 0) }, r.West.Select(w => (w.X, w.Y)).ToArray(), r.Id + ": kapı D8/E8");
+            }
             FacilityMaps.ClearCache();
             foreach (var r in FacilityMaps.For(79, new FacilityRules(true, false, true, true)).Region("oc"))
-                Assert.AreEqual(r.Type == RoomType.Entry ? null : "yag", r.Event, "alt bayrak kapalı " + r.Id);
+                Assert.AreEqual("yag", r.Event, "alt bayrak kapalı " + r.Id);
             FacilityMaps.ClearCache();
             Assert.AreEqual("yalpa", FacilityMaps.EventFor(GameData.Region("oc"), new FacilityRules(false, true, true, true)));
             Assert.AreEqual("yag", FacilityMaps.EventFor(GameData.Region("oc"), new FacilityRules(true, false, true, true)));
-            Assert.IsEmpty(Baskin.OpenEdgeRows(Plan79.Room("oc_1.2")), "Yalpa'da açık kenar yok");
+            Assert.IsEmpty(Baskin.OpenEdgeRows(Plan79.Room("oc_1.3")), "Yalpa'da açık kenar yok");
         }
 
         // ---------- 2. Takvim ----------
@@ -84,20 +92,15 @@ namespace Corrigible.Tests
             CollectionAssert.AreEqual(new[] { (2, -1), (4, 1) }, tilts);
             Assert.IsTrue(B.Log.Any(l => l.Text == Loc.T("Platform batıya yattı.")));
             Assert.IsTrue(B.Log.Any(l => l.Text == Loc.T("Platform doğuya yattı.")));
-            // Dönüş odasının sayacı 1'den: 6 turda 2 ve 4 (6. tur son tur, yatış yok)
-            var room = OcWing[1];
+            // Ek 5: dönüş odası yok (kanadın tek odası); önceki sürümün 6 turluk dönüş tahtası sınaması kalktı
+            // Saldırı odası (8 tur; Ek5-S78'den önce 10, sürüm 10 telafisinden önce 9): 2, 4 ve 6. tur
             var p = P();
-            var reps = new List<RoomReport> { Rep(1), Rep(2), Rep(3) };
-            var R = Baskin.CreateRoom(p, room, RaidChain.Setup(B0, room, p, reps, true));
-            Assert.AreEqual((1, B0.facilityReturnTurns), (R.Turn, R.MaxTurns));
-            var hv = Baskin.Hazards(R);
-            Assert.AreEqual(("←", "→"), (hv.Turns[2], hv.Turns[4]));
-            Assert.IsNull(hv.Turns[3]);
-            // Hedef odası (10 tur; sürüm 10 telafisinden önce 9, tek kip denge turundan önce 8): 6. tur da
-            var H = Open(p, new List<RoomReport> { Rep(1), Rep(2) });
+            var H = Open(p, new List<RoomReport>());
             Assert.AreEqual(B0.facilityTargetTurns, H.MaxTurns);
-            Assert.AreEqual(10, H.MaxTurns);
-            Assert.AreEqual("←", Baskin.Hazards(H).Turns[6]);
+            Assert.AreEqual(8, H.MaxTurns);
+            var hv = Baskin.Hazards(H);
+            Assert.AreEqual(("←", "→", "←"), (hv.Turns[2], hv.Turns[4], hv.Turns[6]));
+            Assert.IsNull(hv.Turns[3]);
         }
 
         // ---------- 3. Kayanlar ve sabitler ----------
@@ -137,17 +140,18 @@ namespace Corrigible.Tests
         [Test]
         public void Yalpa_Scrap_StaysIfItWouldCutTheTeamOff()
         {
-            // Doğu yarı batı geçidine yalnız x = 2 koridorundan bağlı (kuzeyde (3,0), güneyde (1,6) ağzı); hurda koridorun yanındaki cepte
+            // Ek 5: kapı kuzeyde (3,0)(4,0). Doğu kenarındaki ekip kapıya yalnız x = 4 koridorundan bağlı (doğuda (5,6) ağzı; x = 3 duvarı
+            // kapı satırının altında); hurda koridorun doğusundaki cepte (5,3): batı yatışında koridora kayarsa ekibi kapıdan koparır
             var B = Mid(2, Pt(6, 5), Pt(6, 6), Pt(6, 7));
             for (int y = 0; y < Baskin.N; y++)
             {
-                if (y != 6) Baskin.CellAt(B, 1, y).T = "wall";
-                if (y != 0 && y != 3) Baskin.CellAt(B, 3, y).T = "wall";
+                if (y != 0) Baskin.CellAt(B, 3, y).T = "wall";
+                if (y != 3 && y != 6) Baskin.CellAt(B, 5, y).T = "wall";
             }
-            Obj(B, Pt(3, 3), "hurda");
+            Obj(B, Pt(5, 3), "hurda");
             Step(B);
-            Assert.AreEqual("hurda", Baskin.CellAt(B, 3, 3).O?.K, "koridoru kesecek hurda yerinde kalır");
-            Assert.IsNull(Baskin.CellAt(B, 2, 3).O);
+            Assert.AreEqual("hurda", Baskin.CellAt(B, 5, 3).O?.K, "koridoru kesecek hurda yerinde kalır");
+            Assert.IsNull(Baskin.CellAt(B, 4, 3).O);
             Assert.IsFalse(Slides(B).Any(f => f.Obj == "hurda"));
         }
 
@@ -212,30 +216,38 @@ namespace Corrigible.Tests
         [Test]
         public void Yalpa_BodiesAndCargo_NotOntoGateOrVent_GateUnitsStay()
         {
+            // Ek 5: kapı kuzey kenarında (3,0)(4,0), iki karesi yatış yönünde yan yana. Batı yatışı (2. tur): kapıdan çıkan uzman, menfezin
+            // yanındaki yük, öbür kapı karesine kayan uzman. Ek5-A3a (Ek5-S7 (c)): kaçışta kapı tesisin girişidir; kapıya giren hemen çıkar
+            // (sürüm 15'te kapıda beklerdi), kayan uzman kapı karesinde tahtada kalır
             var B = Mid(2, Pt(5, 5), Pt(5, 6), Pt(6, 6));
             StartEscape(B);
-            var w = B.Room.West.OrderBy(t => t.Y).ToList();
+            var w = B.Room.West.OrderBy(t => t.X).ToList();
+            CollectionAssert.AreEqual(new[] { (3, 0), (4, 0) }, w.Select(t => (t.X, t.Y)).ToArray());
             var tek = BySlot(B, 0);
             var emp = BySlot(B, 1);
-            var ana = BySlot(B, 2);
             ToGate(B, tek);
             var gate = (tek.X, tek.Y);
             Assert.AreEqual((w[0].X, w[0].Y), gate);
-            // Kapı karesinin yanında yatan gövde ve menfezin yanında yerdeki yük
-            Place(ana, Pt(1, w[0].Y));
-            Down(B, ana);
             Baskin.CellAt(B, 2, 1).Vent = 1;
             B.Carrier = 0;
             B.CargoX = 3; B.CargoY = 1;
-            Place(emp, Pt(1, w[1].Y));
+            Place(emp, Pt(w[1].X + 1, 0));
             Step(B);
-            Assert.AreEqual((1, w[0].Y), (ana.X, ana.Y), "gövde kapı karesine kaymaz");
             Assert.AreEqual((3, 1), (B.CargoX, B.CargoY), "yük menfeze kaymaz");
-            Assert.AreEqual(gate, (tek.X, tek.Y), "kapıdaki uzman kaymaz");
-            Assert.IsTrue(tek.AtGate);
-            Assert.AreEqual((0, w[1].Y), (emp.X, emp.Y), "geçit karesine kayar");
-            Assert.IsFalse(emp.AtGate, "kayan uzman kapıda sayılmaz");
+            Assert.AreEqual(gate, (tek.X, tek.Y), "çıkan uzman kaymaz");
+            Assert.IsTrue(tek.Out, "kapıya giren çıktı");
+            Assert.AreEqual((w[1].X, w[1].Y), (emp.X, emp.Y), "geçit karesine kayar");
+            Assert.IsFalse(emp.Out, "kayan uzman çıkmaz");
             Assert.IsTrue(Baskin.OnBoard(emp));
+            // Doğu yatışı (4. tur): kapı karesinin batısında yatan gövde kapı karesine kaymaz
+            var C = Mid(4, Pt(5, 5), Pt(5, 6), Pt(6, 6));
+            StartEscape(C);
+            var ana = BySlot(C, 2);
+            Place(ana, Pt(w[0].X - 1, 0));
+            Down(C, ana);
+            Step(C);
+            Assert.AreEqual((w[0].X - 1, 0), (ana.X, ana.Y), "gövde kapı karesine kaymaz");
+            Assert.IsTrue(C.FxList.Any(f => f.K == "ev" && f.Obj == "yalpa" && f.Dx == 1), "doğu yatışı");
         }
 
         // ---------- 7. Pusu ve tutuş ----------
@@ -320,6 +332,116 @@ namespace Corrigible.Tests
             hv = Baskin.Hazards(B);
             Assert.AreEqual(3, B.Turn);
             Assert.AreEqual(8, hv.Edges.Count(e => e.Kind == "tilt_next" && e.X == Baskin.N - 1 && e.X2 == Baskin.N));
+        }
+
+        // ---------- 9b. Hatlar öngörüden (Ek5-Y3, Ek5-S177 b) ----------
+        static string Slide(Baskin.HazardLine l) => $"#{l.Unit} {l.X}{l.Y}>{l.X2}{l.Y2}:{l.Hit}";
+        static string Slide(Baskin.Fx f) => $"#{f.Unit} {f.X}{f.Y}>{f.X + f.Dx}{f.Y + f.Dy}:{f.N == 0}";
+
+        static Baskin.Unit Foe(Baskin.BState B, string type, Baskin.Pt at, string kind, int dir, int order)
+        {
+            var e = AddMachine(B, type, at);
+            e.Order = order;
+            e.Intent = new Baskin.Intent { Kind = kind, Dir = dir };
+            return e;
+        }
+
+        /// <summary>A11'in durumu: çapa robotu (5,2) hattındaki uzmanı (2,2) önce (4,2)'ye çeker, doğu yatışında uzman ona çarpar. Hat
+        /// çekildiği kareden, birimin kimliğiyle; eski kareden hat yok; uyarı çarpanda ve çapada; gerçek tur aynısını yapar.</summary>
+        [Test]
+        public void Yalpa_Slides_PulledUnit_FromItsNewSquare()
+        {
+            var B = Mid(4, Pt(2, 2), Pt(0, 6), Pt(0, 7));
+            var tek = BySlot(B, 0);
+            var anchor = Foe(B, "capa", Pt(5, 2), "pull", 3, 1);
+            var hv = Baskin.Hazards(B);
+            var l = hv.Lines.Single(x => x.Unit == tek.Id);
+            Assert.AreEqual(("slide", 4, 2, 5, 2, true), (l.Kind, l.X, l.Y, l.X2, l.Y2, l.Hit), "çekildiği kareden çapaya");
+            Assert.IsFalse(hv.Lines.Any(x => x.X == 2 && x.Y == 2), "şimdiki kareden hat yok");
+            Assert.IsFalse(hv.Lines.Any(x => x.Unit == anchor.Id), "çapa kaymaz");
+            CollectionAssert.AreEquivalent(new[] { tek.Id, anchor.Id }, hv.Warnings.Where(w => w.Damage == 1).Select(w => w.Unit), "−1 çarpanda ve çapada");
+            Assert.AreEqual((2, 2), (tek.X, tek.Y), "durum değişmedi");
+            var predicted = hv.Lines.Select(Slide).ToList();
+            CollectionAssert.AreEqual(predicted, Baskin.Slides(B).Select(Slide), "Hazards = Slides");
+            Assert.IsTrue(Baskin.EndTurn(B));
+            CollectionAssert.AreEqual(predicted, Slides(B).Select(Slide), "önizleme = uygulama");
+            Assert.AreEqual((4, 2), (tek.X, tek.Y));
+        }
+
+        /// <summary>Çekiş ve itiş niyeti olan tahtalar (çapa, tampon, bakım robotu, dron; rastgele duvar, kablo, hurda, yük ve gövde; batı ve
+        /// doğu yatışı): hatlar gerçek turun kaymalarıyla aynı, sırası ve kimlikleriyle; hesap RNG çekmez ve durumu değiştirmez.</summary>
+        [Test]
+        public void Yalpa_Slides_EqualEndTurn_WithPullAndPushIntents()
+        {
+            int displaced = 0, crashed = 0, lines = 0, scraps = 0, loads = 0, bodies = 0;
+            for (int seed = 1; seed <= 24; seed++)
+            {
+                int k = 0;
+                int Next(int n) => (int)(Rng.Mix((uint)seed, (uint)(++k)) % (uint)n);
+                var taken = new HashSet<(int, int)>();
+                Baskin.Pt Free(Func<int, int, bool> ok = null)
+                {
+                    for (int guard = 0; guard < 500; guard++)
+                    {
+                        int x = Next(Baskin.N), y = 1 + Next(Baskin.N - 1);
+                        if (!taken.Contains((x, y)) && (ok == null || ok(x, y))) { taken.Add((x, y)); return Pt(x, y); }
+                    }
+                    throw new InvalidOperationException("boş kare yok " + seed);
+                }
+                // Uzmanlar; çapa birincinin, tampon ikincinin hattında (yatay: ikisi de yatışın ekseninde oynatır)
+                var a = Free((x, y) => x >= 1 && x <= 6); var b = Free((x, y) => y != a.Y); var c = Free((x, y) => y != a.Y && y != b.Y);
+                var B = Mid(P(seed), seed % 2 == 0 ? 2 : 4, a, b, c);
+                int pull = a.X >= 4 ? -1 : 1, ram = b.X >= 4 ? -1 : 1;
+                taken.Add((a.X + 3 * pull, a.Y)); taken.Add((b.X + 2 * ram, b.Y));
+                Foe(B, "capa", Pt(a.X + 3 * pull, a.Y), "pull", pull < 0 ? 1 : 3, 1);
+                Foe(B, "tampon", Pt(b.X + 2 * ram, b.Y), "ram", ram < 0 ? 1 : 3, 2);
+                Foe(B, "bakim", Free(), "melee", Next(4), 3);
+                Foe(B, "dron", Free(), "shoot", Next(4), 4);
+                for (int i = 0; i < 5; i++) { var w = Free((x, y) => y != a.Y); Baskin.CellAt(B, w.X, w.Y).T = i < 4 ? "wall" : "cable"; }
+                Obj(B, Free((x, y) => y != a.Y), "hurda");
+                var load = Free((x, y) => y != a.Y); B.Carrier = 0; B.CargoX = load.X; B.CargoY = load.Y;
+                if (seed % 3 == 0) Down(B, BySlot(B, 2));
+                int rs = B.Rs;
+                string before = string.Join(" ", B.Units.Select(u => u.Id + ":" + u.X + u.Y + ":" + u.Hp));
+                var predicted = Baskin.Slides(B);
+                CollectionAssert.AreEqual(predicted.Select(Slide), Baskin.Hazards(B).Lines.Select(Slide), "Hazards = Slides, tohum " + seed);
+                Assert.AreEqual(rs, B.Rs, "RNG çekilmez");
+                Assert.AreEqual(before, string.Join(" ", B.Units.Select(u => u.Id + ":" + u.X + u.Y + ":" + u.Hp)), "durum değişmez");
+                displaced += predicted.Count(l => l.Unit != 0 && B.Units.First(u => u.Id == l.Unit) is var u && (u.X != l.X || u.Y != l.Y));
+                crashed += predicted.Count(l => l.Hit);
+                lines += predicted.Count;
+                scraps += predicted.Count(l => l.Unit == 0 && Baskin.CellAt(B, l.X, l.Y).O?.K == "hurda");
+                loads += predicted.Count(l => l.Unit == 0 && l.X == B.CargoX && l.Y == B.CargoY);
+                bodies += predicted.Count(l => l.Unit != 0 && B.Units.First(u => u.Id == l.Unit).Dead);
+                Assert.IsTrue(Baskin.EndTurn(B), "tohum " + seed);
+                CollectionAssert.AreEqual(Slides(B).Select(Slide), predicted.Select(Slide), "gerçek turun kaymaları, tohum " + seed);
+            }
+            TestContext.WriteLine($"hat {lines}: yer değiştiren birimin {displaced}, çarpan {crashed}, hurda {scraps}, yük {loads}, gövde {bodies}");
+            Assert.GreaterOrEqual(displaced, 20, "çekilen ve itilen birimler gerçekten sınandı");
+            Assert.GreaterOrEqual(crashed, 10);
+            Assert.Greater(scraps, 0); Assert.Greater(loads, 0); Assert.Greater(bodies, 0);
+        }
+
+        /// <summary>Ek5-V428: öngörüde uyanan, tahtada henüz olmayan makine kayar ve çarpar (uyarı onu sayar) ama hattı verilmez; tahtadakilerin
+        /// hatları gerçek turla aynı.</summary>
+        [Test]
+        public void Yalpa_Slides_MachineWakingInTheForecast_HasNoLine()
+        {
+            var B = Mid(2, Pt(3, 6), Pt(6, 6), Pt(0, 7));
+            var anchor = AddMachine(B, "capa", Pt(4, 3));
+            var dron = AddMachine(B, "dron", Pt(6, 1));
+            B.Spawns.Add(Pt(5, 3));
+            var here = new HashSet<int>(B.Units.Select(u => u.Id));
+            var hv = Baskin.Hazards(B);
+            Assert.AreEqual(1, hv.Warnings.Single(w => w.Unit == anchor.Id).Damage, "öngörü: uyanan makine kayıp çapaya çarpar");
+            Assert.IsFalse(hv.Lines.Any(l => l.X == 5 && l.Y == 3), "uyanacak makinenin hattı yok");
+            Assert.IsTrue(hv.Lines.All(l => l.Unit == 0 || here.Contains(l.Unit)));
+            Assert.IsTrue(hv.Lines.Any(l => l.Unit == dron.Id), "tahtadaki makinenin hattı var");
+            var predicted = hv.Lines.Select(Slide).ToList();
+            CollectionAssert.AreEqual(predicted, Baskin.Slides(B).Select(Slide));
+            Assert.IsTrue(Baskin.EndTurn(B));
+            Assert.IsTrue(B.Units.Any(u => !here.Contains(u.Id)), "makine uyandı");
+            CollectionAssert.AreEqual(predicted, Slides(B).Where(f => f.Unit == 0 || here.Contains(f.Unit)).Select(Slide), "tahtadakiler aynı");
         }
 
         // ---------- 10. Efektler ----------

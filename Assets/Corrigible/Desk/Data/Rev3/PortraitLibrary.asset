@@ -79,3 +79,69 @@ MonoBehaviour:
     tex: {fileID: 2800000, guid: 14400e9339f164acabe2617a86bf37a6, type: 3}
   template: {fileID: 2100000, guid: 135f93aafc90247be8dcd0b390a80aa9, type: 2}
   placeholder: {fileID: 0}
+  prints:
+  - key: leo
+    tex: {fileID: 2800000, guid: 22f726b87c0cb4165bb5e4822d031808, type: 3}
+  - key: ivy
+    tex: {fileID: 2800000, guid: fef21578ac89242dc9f30292c3bbac8f, type: 3}
+  - key: lena
+    tex: {fileID: 2800000, guid: 821cf427eeed645548666d6e90e7a001, type: 3}
+  - key: clara
+    tex: {fileID: 2800000, guid: fe40e7ecf6c20403ca70c3d3c45437d3, type: 3}
+  - key: nora
+    tex: {fileID: 2800000, guid: 0fef7bbe3ecf9474ab4ec10e6ec853b6, type: 3}
+  - key: hugo
+    tex: {fileID: 2800000, guid: f9232d48b347848beaf83b9240eb9bb4, type: 3}
+  - key: victor
+    tex: {fileID: 2800000, guid: c88de45dc57384f9e8a1c778d842cd5e, type: 3}
+  - key: quinn
+    tex: {fileID: 2800000, guid: 3a9d767daefbe47959981c29811983b8, type: 3}
+  - key: hazel
+    tex: {fileID: 2800000, guid: 2bdf18a759bf647568769c9945e08619, type: 3}
+  - key: june
+    tex: {fileID: 2800000, guid: c07fcb94904474ba7931bb2b65daaff3, type: 3}
+  - key: maya
+    tex: {fileID: 2800000, guid: 87880921012c54b819ec4f6950889f02, type: 3}
+  - key: harold
+    tex: {fileID: 2800000, guid: 04b2148a5683b4a43b68e9dde458f7d8, type: 3}
+  - key: doris
+    tex: {fileID: 2800000, guid: 48c96e5e761144f08a8e7c8b1d26eb43, type: 3}
+  - key: margot
+    tex: {fileID: 2800000, guid: 45b5f4c27834a4e558d0cf668483552c, type: 3}
+  - key: theo
+    tex: {fileID: 2800000, guid: 181bdb413f9834593b3210886492452d, type: 3}
+  - key: mabel
+    tex: {fileID: 2800000, guid: d15d96535cafd4935b3f24333a5c1f92, type: 3}
+  - key: ray
+    tex: {fileID: 2800000, guid: ff17082ddd3404179870031ed7bb6007, type: 3}
+  - key: edith
+    tex: {fileID: 2800000, guid: d8037e76045f149189ad6d1b4f9e3d25, type: 3}
+  - key: owen
+    tex: {fileID: 2800000, guid: 3552dc747c74d4161911b4e78c0a5beb, type: 3}
+  - key: daisy
+    tex: {fileID: 2800000, guid: e083ffc2d38724f7e9c9a442af5f5ce1, type: 3}
+  - key: agnes
+    tex: {fileID: 2800000, guid: 92b7811e5296e4f719cbc853b2ccaaee, type: 3}
+  - key: walter
+    tex: {fileID: 2800000, guid: 769ed581475024d2484b3a1c5a68a005, type: 3}
+  - key: felix
+    tex: {fileID: 2800000, guid: 2a2644abd2adb4aa0989a380ab222e87, type: 3}
+  - key: frank
+    tex: {fileID: 2800000, guid: 6fc316a64943f413eb32fafb10ec0abe, type: 3}
+  - key: robin
+    tex: {fileID: 2800000, guid: a2357b628243043789847cb203302ce0, type: 3}
+  - key: ruth
+    tex: {fileID: 2800000, guid: c7247d8be27c948d681fbbaf8d2748b8, type: 3}
+  - key: grant
+    tex: {fileID: 2800000, guid: 5255e6e90623247bb9a09b7c8b0659dd, type: 3}
+  - key: nell
+    tex: {fileID: 2800000, guid: c4c19765617b44dd29e4ddc69da68944, type: 3}
+  - key: albert
+    tex: {fileID: 2800000, guid: 599ce9f8cdd284a9189b10ff50869cc7, type: 3}
+  - key: milo
+    tex: {fileID: 2800000, guid: cf1ab2569266640b8a5878152c608595, type: 3}
+  - key: bernard
+    tex: {fileID: 2800000, guid: e49bbf823a18747e19bd453b2205f969, type: 3}
+  - key: iris
+    tex: {fileID: 2800000, guid: 0e3ea746ec9b44b41b3313aaa27b9613, type: 3}
+  printPlaceholder: {fileID: 2800000, guid: 9899fe0f82db04803b96f08bed95032b, type: 3}

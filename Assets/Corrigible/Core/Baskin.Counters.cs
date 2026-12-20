@@ -134,7 +134,7 @@ namespace Corrigible.Core
         }
 
         // ---------- kopek · Koku yayıcı ----------
-        /// <summary>Köpeğin erimde (Manhattan ≤ <see cref="MoveRules.EmitterRange"/>) ayakta koku yayıcısı var mı: havla, getir ve kokla
+        /// <summary>Köpeğin erimde (Manhattan ≤ <see cref="MoveRules.EmitterRange"/>) ayakta koku yayıcısı var mı: havla ve getir
         /// verilmez (yürüyüş serbest). Köpek değilse ya da örnek tahtada false.</summary>
         public static bool EmitterBlocks(BState B, Unit u)
         {
@@ -148,8 +148,8 @@ namespace Corrigible.Core
 
         // ---------- Kaplama: çift cidar ve koku yayıcı ----------
         /// <summary>
-        /// Önlemlerin yapısal kaplaması (oda üretimine girmez, RNG'siz; Digest değişmez): çift cidar (kademe 1'de giriş ve ara oda, 2'de
-        /// hedef oda da; <see cref="Balance.facilityDoubleWalls"/> duvar) ve koku yayıcı (her odada kademe kadar). Bina planı kopyası
+        /// Önlemlerin yapısal kaplaması (oda üretimine girmez, RNG'siz; Digest değişmez): çift cidar (kademe 1'den her odada, Ek5-S56;
+        /// kademe × <see cref="Balance.facilityDoubleWalls"/> duvar, Ek5-S75 b, Ek5-V427) ve koku yayıcı (her odada kademe kadar). Bina planı kopyası
         /// (<c>Simulation.FacilityPlanCells</c>) bunu çağırır: plan = emirdeki tahta. <paramref name="events"/>: odada şart kurulu (parça
         /// kareleri dışlanır). <paramref name="counters"/>: kademeler (<see cref="FacilityCounters.Classes"/> sırası; eksikse önlem yok).
         /// </summary>
@@ -161,11 +161,12 @@ namespace Corrigible.Core
                 Math.Max(0, b.facilityDoubleWalls), Math.Max(1, b.facilityEmitterHp));
         }
 
-        /// <summary>Kaplamanın gövdesi (oda tahtası <see cref="RoomBoard"/> emirdeki <see cref="MoveRules"/> değerleriyle çağırır).</summary>
+        /// <summary>Kaplamanın gövdesi (oda tahtası <see cref="RoomBoard"/> emirdeki <see cref="MoveRules"/> değerleriyle çağırır). Çift cidar
+        /// kademe × <paramref name="walls"/> duvardır (kayıt 26; Ek5-S75 b): seçim puan sırasıyla olduğu için 2. kademe 1.'nin duvarlarını içerir.</summary>
         static void ApplyCounterCells(Cell[,] cells, FacilityRoom room, bool events, int wallLevel, int emitterLevel, int walls, int emitterHp)
         {
             if (cells == null || room == null) return;
-            foreach (var t in DoubleWallTiles(cells, room, events, wallLevel, walls)) cells[t.Y, t.X].Double = true;
+            foreach (var t in DoubleWallTiles(cells, room, events, wallLevel, walls * wallLevel)) cells[t.Y, t.X].Double = true;
             foreach (var t in EmitterTiles(cells, room, events, emitterLevel)) cells[t.Y, t.X].O = NewObj("yayici", emitterHp);
         }
 
@@ -174,15 +175,17 @@ namespace Corrigible.Core
             events && room.Event != null ? new HashSet<int>(room.PartTiles(3)) : new HashSet<int>();
 
         /// <summary>
-        /// Çift cidarın seçilen duvarları (y, x değil, puan sırasıyla): kademe 1'de giriş ve ara oda, 2'de hedef oda da. Aday: lokumun
+        /// Çift cidarın seçilen duvarları (y, x değil, puan sırasıyla): kademe 1'den her odada (Ek 5, Ek5-A3b, Ek5-S56: kanadın tek
+        /// odası saldırı odasıdır, kademe 1'de de çift cidar alır; sayı <paramref name="count"/>, kademeyle çarpımı çağırandan; sürüm 15'te kademe 1 yalnız giriş ve ara odada, 2 hedef
+        /// odasında da çalışırdı, tek odalı baskında kademe 1 hiç işlemezdi). Aday: lokumun
         /// hedefi olabilecek duvar (kepenk, sandık nişi, raf ve şart parçası değil), en az iki zemin komşusu. Puan: duvar zemin olsaydı
-        /// batı karelerinden ileri geçide (hedef odada hedeflerin bir dik komşusuna) en kısa yürüyüşün kısalması; büyükten küçüğe,
+        /// batı karelerinden hedeflerin bir dik komşusuna en kısa yürüyüşün kısalması; büyükten küçüğe,
         /// eşitlikte odağa yakın, sonra y, x. İlk <paramref name="count"/> seçilir. Hücreleri değiştirmez.
         /// </summary>
         internal static List<Pt> DoubleWallTiles(Cell[,] cells, FacilityRoom room, bool events, int level, int count)
         {
             var o = new List<Pt>();
-            if (level <= 0 || count <= 0 || room.Type == RoomType.Target && level < 2) return o;
+            if (level <= 0 || count <= 0) return o;
             var excluded = CounterExcluded(room, events);
             const int Far = 4 * N * N;
             int Route(int wx, int wy)
@@ -190,9 +193,7 @@ namespace Corrigible.Core
                 var dist = new int[N, N];
                 for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) dist[y, x] = -1;
                 bool Open(int x, int y) => Inb(x, y) && (x == wx && y == wy || cells[y, x].T != "wall" && cells[y, x].O == null);
-                bool Goal(int x, int y) => room.Type == RoomType.Target
-                    ? Dirs.Any(d => Inb(x + d[0], y + d[1]) && cells[y + d[1], x + d[0]].O is Obj g && IsTarget(g.K))
-                    : room.Forward.Any(f => f.X == x && f.Y == y);
+                bool Goal(int x, int y) => Dirs.Any(d => Inb(x + d[0], y + d[1]) && cells[y + d[1], x + d[0]].O is Obj g && IsTarget(g.K));
                 var q = new Queue<Pt>();
                 foreach (var w in room.West) if (Open(w.X, w.Y) && dist[w.Y, w.X] < 0) { dist[w.Y, w.X] = 0; q.Enqueue(w); }
                 while (q.Count > 0)
@@ -226,8 +227,8 @@ namespace Corrigible.Core
         /// <summary>
         /// Koku yayıcıların kareleri (her odada <paramref name="level"/> kadar, en çok 2), konuş sırasıyla. Aday: boş zemin (kablo değil),
         /// kapı, menfez, ayrılmış kare, şart parçası, olay bayraklı kare ve kopya dolabının dik komşusu (sürüm 10) değil; batı karelerine Manhattan ≥ 3; konunca batıdan ulaşılan
-        /// hiçbir kare kopmaz ve ulaşılabilen hedef ulaşılabilir kalır. Birinci odağa en yakın; ikinci ileri geçide en yakın (hedef odada
-        /// birinciden en uzak); eşitlikte y, x. Hücreleri değiştirmez (kopya üzerinde sınar).
+        /// hiçbir kare kopmaz ve ulaşılabilen hedef ulaşılabilir kalır. Birinci odağa en yakın; ikinci birinciden en uzak; eşitlikte
+        /// y, x. Hücreleri değiştirmez (kopya üzerinde sınar).
         /// </summary>
         internal static List<Pt> EmitterTiles(Cell[,] cells, FacilityRoom room, bool events, int level)
         {
@@ -251,9 +252,7 @@ namespace Corrigible.Core
                     if (room.West.Any(w => Dist(w, t) < 3)) continue;
                     // Sürüm 10: kopya dolabının dibine konmaz (dar odada dolabın tek uyanma karesini kapatıyordu; çekim sayısı değişirdi)
                     if (Dirs.Any(d => Inb(t.X + d[0], t.Y + d[1]) && work[t.Y + d[1], t.X + d[0]].O?.K == "spawner")) continue;
-                    int score = k == 0 ? Dist(t, room.Focus)
-                        : room.Type == RoomType.Target ? -Dist(t, o[0])
-                        : room.Forward.Count > 0 ? room.Forward.Min(f => Dist(f, t)) : Dist(t, room.Focus);
+                    int score = k == 0 ? Dist(t, room.Focus) : -Dist(t, o[0]);
                     if (best != null && score >= bestScore) continue;
                     c.O = NewObj("yayici", 1);
                     bool ok = ReachKept(work, room, before);

@@ -6,10 +6,9 @@ namespace Corrigible.Core
 {
     /// <summary>
     /// Tesis odaları (Docs/TESIS-BASKINLARI-TASARIMI.md): giydirilmiş taslaktan odanın planı (<see cref="BuildRoom"/>: plan tahtası,
-    /// bölge özelliği, A odasında kepenk ve menfez, şart, son denetim) ve planın taktik tahtası (<see cref="CreateRoom"/>). Plan
+    /// bölge özelliği, kepenk ve menfez, şart, son denetim) ve planın taktik tahtası (<see cref="CreateRoom"/>). Plan
     /// kendi akışlarından üretilir (<see cref="FacilityMaps"/>); oda kurulumu yalnız oda tohumundan çeker. Şart kurulumu
-    /// <see cref="EventSetup"/>'ı değiştirmeden kullanır: ayrılmış karelere geçici bir maske konur, A odasında donanım kurulum
-    /// süresince hedef dolap sayılır.
+    /// <see cref="EventSetup"/>'ı değiştirmeden kullanır: ayrılmış karelere geçici bir maske konur.
     /// </summary>
     public static partial class Baskin
     {
@@ -18,7 +17,6 @@ namespace Corrigible.Core
         {
             public string Id, Region, SectorId, MapKind, Device, Event, Mission;
             public int Wing, Index;
-            public RoomType Type;
             public List<string> Traits = new List<string>();
             public string[] Rows;
             public HashSet<int> Inner = new HashSet<int>();
@@ -33,7 +31,7 @@ namespace Corrigible.Core
         /// <summary>Şart kurulumunda ayrılmış karelere konan geçici nesne (kurulumdan sonra kalkar).</summary>
         const string MaskKind = "_mask";
 
-        /// <summary>Tesis odasının donanımı (giriş ve ara oda): sigorta panosu, çağrı anteni, soğutma vanası.</summary>
+        /// <summary>Tesis odasının donanımı: sigorta panosu, çağrı anteni, soğutma vanası.</summary>
         public static bool IsDevice(string k) => k == "pano" || k == "anten" || k == "vana";
 
         /// <summary>Taslak harfinin nesnesi (yer tutucu canlarla; oda kurulurken canlar dengeden yeniden yazılır).</summary>
@@ -52,14 +50,13 @@ namespace Corrigible.Core
             }
         }
 
-        /// <summary>Hücrenin döküm harfi (<see cref="FacilityRoom.Rows"/>): kepenk, duvar, kablo, geçit, menfez, nesne, zemin sırasıyla.</summary>
+        /// <summary>Hücrenin döküm harfi (<see cref="FacilityRoom.Rows"/>): kepenk, duvar, kablo, kapı, menfez, nesne, zemin sırasıyla.</summary>
         static char RowChar(Cell c)
         {
             if (c.Shutter) return '=';
             if (c.T == "wall") return '#';
             if (c.T == "cable") return '~';
             if (c.Door == 1) return 'E';
-            if (c.Door == 2) return 'F';
             if (c.Vent != 0) return 'o';
             if (c.O == null) return '.';
             switch (c.O.K)
@@ -87,32 +84,35 @@ namespace Corrigible.Core
 
         // ---------- Plan ----------
         /// <summary>
-        /// Odanın planı: taslaktan hücreler, bölge özelliği (serpiştirme, yapı kurallarını bozmadan), A odasında donanım erişimi,
+        /// Odanın planı: taslaktan hücreler, bölge özelliği (serpiştirme, yapı kurallarını bozmadan), donanım erişimi,
         /// kepenk ve menfez, yapı denetimi, şart (iki kademe) ve son denetim. Olmazsa null ve <paramref name="why"/> kısa ret kodu.
+        /// Sürüm 16 (Ek5-S9 (a)): odak hedef dolaptır; donanım ayrı karededir (<see cref="FacilityRoom.DeviceAt"/>), tek
+        /// geçilebilir komşusu ayrılır. Ek5-S71 (b): donanım erişiminden sonra yapı akışından ağır kepenk ve menfez çifti konur
+        /// (<see cref="ShutterGoals"/>); kepenkten sonra donanımın erişimi yeniden kurulur.
         /// </summary>
         internal static FacilityRoom BuildRoom(RoomDraft d, int traitSeed, Rng structure, out string why)
         {
             why = null;
             var cells = new Cell[N, N];
             var west = new List<Pt>();
-            var forward = new List<Pt>();
-            Pt? focus = null;
+            Pt? target = null, device = null;
             for (int y = 0; y < N; y++)
                 for (int x = 0; x < N; x++)
                 {
                     char ch = d.Rows[y][x];
                     var c = new Cell { T = ch == '#' ? "wall" : ch == '~' ? "cable" : "floor", O = DraftObj(ch) };
                     if (ch == 'E') { c.Door = 1; west.Add(new Pt(x, y)); }
-                    else if (ch == 'F') { c.Door = 2; forward.Add(new Pt(x, y)); }
-                    if (c.O != null && (IsTarget(c.O.K) || IsDevice(c.O.K))) focus = new Pt(x, y);
+                    if (c.O != null && IsTarget(c.O.K)) target = new Pt(x, y);
+                    if (c.O != null && IsDevice(c.O.K)) device = new Pt(x, y);
                     cells[y, x] = c;
                 }
-            if (focus == null) { why = "odak"; return null; }
+            // Odak: hedef dolap
+            if (target == null) { why = "odak"; return null; }
             var room = new FacilityRoom
             {
-                Id = d.Id, Region = d.Region, SectorId = d.SectorId, Wing = d.Wing, Index = d.Index, Type = d.Type, Mission = d.Mission,
-                MapKind = d.MapKind, Device = d.Device, Event = d.Event, West = west, Forward = forward, Focus = focus.Value,
-                DeviceAt = d.Type != RoomType.Target ? focus : null, TargetAt = d.Type == RoomType.Target ? focus : null,
+                Id = d.Id, Region = d.Region, SectorId = d.SectorId, Wing = d.Wing, Index = d.Index, Type = RoomType.Target, Mission = d.Mission,
+                MapKind = d.MapKind, Device = d.Device, Event = d.Event, West = west, Focus = target.Value,
+                DeviceAt = device, TargetAt = target,
                 DraftRows = d.Rows, Inner = d.Inner ?? new HashSet<int>(), Turn = d.Turn,
             };
             var P = new BState
@@ -120,22 +120,19 @@ namespace Corrigible.Core
                 Params = new RaidParams { Tier = 3, Event = d.Event, Traits = d.Traits, CivilianHp = 1, MissionKind = d.Mission, Region = d.Region, SectorId = d.SectorId },
                 Rs = traitSeed, Cells = cells, Exits = new List<Pt>(west), PlanRoom = room,
             };
-            // Serpiştirme: geçit karelerine ve ileri geçidin yanına parça düşmez; her parça yapı kurallarını korur (kepenk ve menfez
+            // Serpiştirme: kapı karelerine parça düşmez; her parça yapı kurallarını korur (kepenk ve menfez
             // henüz yok). "acik" dalı duvar yıkar, yolu yalnız açar.
             ApplyRegionTraits(P, P.Params, west,
-                allow: pt => CellAt(P, pt.X, pt.Y).Door == 0 && forward.All(f => Man(f.X, f.Y, pt.X, pt.Y) >= 2),
+                allow: pt => CellAt(P, pt.X, pt.Y).Door == 0,
                 ok: b => StructureWhy(b, room) == null);
-            if (d.Type == RoomType.Middle)
-            {
-                if (!PlaceShutter(P, room, structure)) { why = "kepenk"; return null; }
-                // Donanım erişimi kepenkten sonra: bölme kepenginin duvarı donanımın bir komşusunu kapatmış olabilir
-                var access = Dirs.Select(dd => new Pt(room.Focus.X + dd[0], room.Focus.Y + dd[1])).Where(t => Passable(P, t.X, t.Y)).ToList();
-                if (access.Count == 0) { why = "odak"; return null; }
-                if (access.Count == 1) room.DeviceAccess = access[0];
-                if (!PlaceVents(P, room, structure)) { why = "menfez"; return null; }
-            }
-            var reserved = new List<Pt>(room.Forward);
-            reserved.AddRange(room.Vents);
+            // Sürüm 16 (Ek5-S9 (a)): odanın donanımı; erişim serpiştirmeden sonra, tek geçilebilir komşu ayrılır
+            if (room.DeviceAt != null && !DeviceReach(P, room)) { why = "donanim"; return null; }
+            // Ek5-S71 (b): ağır kepenk ve menfez çifti (yapı akışından, donanım erişiminden sonra; yer yoksa ret ve yeniden deneme).
+            // Kepenkten sonra donanımın erişimi yeniden kurulur: bölme kepenginin duvarı bir komşusunu kapatmış olabilir
+            if (!PlaceShutter(P, room, structure)) { why = "kepenk"; return null; }
+            if (room.DeviceAt != null && !DeviceReach(P, room)) { why = "donanim"; return null; }
+            if (!PlaceVents(P, room, structure)) { why = "menfez"; return null; }
+            var reserved = new List<Pt>(room.Vents);
             if (room.DeviceAccess is Pt da) reserved.Add(da);
             reserved.AddRange(room.ShutterDoors);
             room.Reserved = reserved.GroupBy(Key).Select(g => g.First()).OrderBy(t => t.Y).ThenBy(t => t.X).ToList();
@@ -170,7 +167,7 @@ namespace Corrigible.Core
         /// </summary>
         static void PlaceBigCrate(FacilityRoom room)
         {
-            if (room.Type != RoomType.Target || room.Mission != "loot" || room.TargetAt == null || room.BaseCells == null) return;
+            if (room.Mission != "loot" || room.TargetAt == null || room.BaseCells == null) return;
             var states = new List<Cell[,]> { room.BaseCells };
             if (room.Cells1 != null) states.Add(room.Cells1);
             if (room.Cells3 != null && room.Cells3 != room.Cells1) states.Add(room.Cells3);
@@ -208,14 +205,36 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Ağır kepenk (A odası, yapı akışından 1 çekim): x 1–6'da var olan bir duvar; odağa ve geçit karelerine bitişik değil,
-        /// karşılıklı iki yanı geçilebilir ve girişe bağlı, açılınca ileri geçide yolu en az <see cref="FacilityMaps.ShutterSaving"/>
-        /// adım kısaltır.
+        /// Hedef odasında donanımın erişimi (sürüm 16, Ek5-S9 (a)): geçilebilir komşusu yoksa false; tek komşu
+        /// <see cref="FacilityRoom.DeviceAccess"/> olur (ayrılmış kare), birden çoksa erişim karesi yoktur. Kepenkten önce ve sonra çağrılır
+        /// (Ek5-S71 (b)); kepenk yalnız duvar ekler, ikinci çağrının komşuları birincininkinin alt kümesidir.
+        /// </summary>
+        static bool DeviceReach(BState P, FacilityRoom room)
+        {
+            var dv = room.DeviceAt.Value;
+            var access = Dirs.Select(dd => new Pt(dv.X + dd[0], dv.Y + dd[1])).Where(t => Passable(P, t.X, t.Y)).ToList();
+            room.DeviceAccess = access.Count == 1 ? access[0] : (Pt?)null;
+            return access.Count > 0;
+        }
+
+        /// <summary>
+        /// Kepengin kısalttığı yolun amacı (Ek5-S71 (b)): hedef
+        /// dolabın tahtadaki dört komşusu (ikmal kasası, sunucu dolabı ya da Mars çekirdeği; hedefin kendisi geçilmez, geçilemeyen komşu
+        /// uzaklıkta −1 olur ve sayılmaz). Büyük sandık kepenkten sonra, hedefe en yakın duvar nişine yerleşir (<see cref="PlaceBigCrate"/>).
+        /// </summary>
+        static List<Pt> ShutterGoals(FacilityRoom room) =>
+            Dirs.Select(d => new Pt(room.Focus.X + d[0], room.Focus.Y + d[1])).Where(t => Inb(t.X, t.Y)).ToList();
+
+        /// <summary>
+        /// Ağır kepenk (yapı akışından 1 çekim): x 1–6'da var olan bir duvar; odağa ve kapı
+        /// karelerine bitişik değil, karşılıklı iki yanı geçilebilir ve girişe bağlı, açılınca hedefin erişimine (<see cref="ShutterGoals"/>)
+        /// yolu en az <see cref="FacilityMaps.ShutterSaving"/> adım kısaltır.
         /// </summary>
         static bool PlaceShutter(BState P, FacilityRoom room, Rng structure)
         {
+            var goals = ShutterGoals(room);
             var s0 = ExitSteps(P);
-            int Near(int[,] s) => room.Forward.Select(f => s[f.Y, f.X]).Where(v => v >= 0).DefaultIfEmpty(-1).Min();
+            int Near(int[,] s) => goals.Select(f => s[f.Y, f.X]).Where(v => v >= 0).DefaultIfEmpty(-1).Min();
             int d0 = Near(s0);
             if (d0 < 0) return false;
             var doors = AllTiles().Where(t => CellAt(P, t.X, t.Y).Door != 0).ToList();
@@ -237,9 +256,10 @@ namespace Corrigible.Core
                 if (Dirs.Count(dd => Open(t.X + dd[0], t.Y + dd[1])) < 2) continue;
                 cands.Add((t, pair.Value.A, pair.Value.B));
             }
-            // Gevşetme (§9.2/1, ilk sıra): mevcut duvarda aday yoksa geçide giden en kısa yolun üstüne duvar–kepenk–duvar bölmesi
+            // Gevşetme (§9.2/1, ilk sıra): mevcut duvarda aday yoksa hedefe giden en kısa yolun üstüne
+            // duvar–kepenk–duvar bölmesi
             bool partition = cands.Count == 0;
-            if (partition) cands = PartitionShutters(P, room, s0, doors);
+            if (partition) cands = PartitionShutters(P, room, s0, doors, goals);
             if (cands.Count == 0) return false;
             var pick = cands[(int)Math.Floor(structure.Next() * cands.Count)];
             if (partition) foreach (var w in PartitionSides(P, pick.At, pick.A)) CellAt(P, w.X, w.Y).T = "wall";
@@ -253,19 +273,19 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Bölme kepengi adayları (yol sırasıyla): girişten en yakın ileri geçit karesine giden en kısa yolun x 2–6'daki boş zemin
-        /// karesi; odağa ve geçit karelerine bitişik değil. Kare kepenk, yola dik iki boş zemin komşusu duvar olunca geçide yol
-        /// açıkken en çok <see cref="FacilityMaps.GateMaxSteps"/>, kapalıyken en çok <see cref="FacilityMaps.GateClosedMaxSteps"/> adım
-        /// kalmalı ve kepenk açılınca en az <see cref="FacilityMaps.ShutterSaving"/> kısalmalı. Kapı komşuları yolun önceki ve sonraki
-        /// karesi.
+        /// Bölme kepengi adayları (yol sırasıyla): girişten hedefin en yakın erişimine (<paramref name="goals"/>) giden en kısa yolun
+        /// x 2–6'daki boş zemin karesi; odağa ve kapı karelerine bitişik değil. Kare kepenk, yola dik iki boş zemin komşusu duvar olunca
+        /// hedefe yol açıkken en çok türün yol sınırı (<see cref="RaidMaps.PathRange"/>'in üst ucu), kapalıyken en çok
+        /// <see cref="FacilityMaps.GateClosedMaxSteps"/> − <see cref="FacilityMaps.GateMaxSteps"/> fazlası kalmalı ve kepenk açılınca en az
+        /// <see cref="FacilityMaps.ShutterSaving"/> kısalmalı (Ek5-S71 (b), Ek5-V63). Kapı komşuları yolun önceki ve sonraki karesi.
         /// </summary>
-        static List<(Pt At, Pt A, Pt B)> PartitionShutters(BState P, FacilityRoom room, int[,] s0, List<Pt> doors)
+        static List<(Pt At, Pt A, Pt B)> PartitionShutters(BState P, FacilityRoom room, int[,] s0, List<Pt> doors, List<Pt> goals)
         {
             var o = new List<(Pt At, Pt A, Pt B)>();
             Pt? end = null;
-            foreach (var f in room.Forward) if (s0[f.Y, f.X] >= 0 && (end == null || s0[f.Y, f.X] < s0[end.Value.Y, end.Value.X])) end = f;
+            foreach (var f in goals) if (s0[f.Y, f.X] >= 0 && (end == null || s0[f.Y, f.X] < s0[end.Value.Y, end.Value.X])) end = f;
             if (end == null) return o;
-            // Geçitten girişe doğru geri yürüyüş (eşitlikte Dirs sırası), sonra girişten geçide sıralanır
+            // Hedeften girişe doğru geri yürüyüş (eşitlikte Dirs sırası), sonra girişten hedefe sıralanır
             var path = new List<Pt> { end.Value };
             var p = end.Value;
             while (s0[p.Y, p.X] > 0)
@@ -278,8 +298,10 @@ namespace Corrigible.Core
                 path.Add(p);
             }
             path.Reverse();
-            int Max(int[,] s) { int m = -1; foreach (var f in room.Forward) { if (s[f.Y, f.X] < 0) return -1; m = Math.Max(m, s[f.Y, f.X]); } return m; }
-            int Min(int[,] s) => room.Forward.Select(f => s[f.Y, f.X]).Where(v => v >= 0).DefaultIfEmpty(-1).Min();
+            // Ek5-V63: hedefin en yakın erişimi açıkken en çok türün yol sınırı, kapalıyken bölmenin payı kadar fazlası
+            int openMax = RaidMaps.PathRange(room.MapKind).Max;
+            int closedMax = openMax + FacilityMaps.GateClosedMaxSteps - FacilityMaps.GateMaxSteps;
+            int Min(int[,] s) => goals.Select(f => s[f.Y, f.X]).Where(v => v >= 0).DefaultIfEmpty(-1).Min();
             for (int i = 1; i < path.Count - 1; i++)
             {
                 var t = path[i];
@@ -294,10 +316,10 @@ namespace Corrigible.Core
                 c.T = "floor";
                 var open = ExitSteps(P);
                 foreach (var w in sides) CellAt(P, w.X, w.Y).T = "floor";
-                int dc = Max(closed), dcMin = Min(closed), dOpen = Max(open), doMin = Min(open);
+                int dc = Min(closed), dOpen = Min(open);
                 var next = new Pt(2 * t.X - prev.X, 2 * t.Y - prev.Y);
-                if (dc < 0 || dc > FacilityMaps.GateClosedMaxSteps || dOpen < 0 || dOpen > FacilityMaps.GateMaxSteps) continue;
-                if (doMin < 0 || dcMin - doMin < FacilityMaps.ShutterSaving) continue;
+                if (dc < 0 || dc > closedMax || dOpen < 0 || dOpen > openMax) continue;
+                if (dc - dOpen < FacilityMaps.ShutterSaving) continue;
                 if (!Inb(next.X, next.Y) || !Passable(P, next.X, next.Y) || closed[next.Y, next.X] < 0 || closed[prev.Y, prev.X] < 0) continue;
                 o.Add((t, prev, next));
             }
@@ -320,9 +342,9 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Menfez çifti (A odası, yapı akışından 1 çekim): batı ucu x ≤ 3 ve girişten en az 2 kare, ileri uç x ≥ 4 ve ileri geçide ya
-        /// da donanıma en çok 2 kare; uçlar arası yürüyüş en az <see cref="FacilityMaps.VentMinWalk"/>. Uçlar boş zemin, girişe bağlı,
-        /// kepenge ve kopya dolabına bitişik değil, donanımın erişim karesi değil.
+        /// Menfez çifti (yapı akışından 1 çekim; Ek5-S71 (b)): batı ucu kanonik x ≤ 3 ve girişten en az 2 kare,
+        /// ileri uç kanonik x ≥ 4 ve hedef dolaba ya da donanıma en çok 2 kare; uçlar arası yürüyüş en az <see cref="FacilityMaps.VentMinWalk"/>. Uçlar boş zemin, girişe bağlı, kepenge ve
+        /// kopya dolabına bitişik değil, donanımın erişim karesi değil.
         /// </summary>
         static bool PlaceVents(BState P, FacilityRoom room, Rng structure)
         {
@@ -336,7 +358,8 @@ namespace Corrigible.Core
                     && !(room.DeviceAccess is Pt da && Same(da, t));
             }
             var westEnds = AllTiles().Where(t => Ok(t) && CanonX(room, t) <= 3 && room.West.Min(w => Dist(w, t)) >= 2).ToList();
-            var fwdEnds = AllTiles().Where(t => Ok(t) && CanonX(room, t) >= 4 && (room.Forward.Min(f => Dist(f, t)) <= 2 || Dist(t, room.Focus) <= 2)).ToList();
+            bool Far(Pt t) => Dist(t, room.Focus) <= 2 || room.DeviceAt is Pt dv && Dist(t, dv) <= 2;
+            var fwdEnds = AllTiles().Where(t => Ok(t) && CanonX(room, t) >= 4 && Far(t)).ToList();
             var pairs = new List<(Pt W, Pt F)>();
             foreach (var w in westEnds)
             {
@@ -375,27 +398,15 @@ namespace Corrigible.Core
 
         // ---------- Denetim ----------
         /// <summary>
-        /// Yapı kuralları (birimler ve turnike yönü yok sayılır; kepenk kapalı): ileri geçit girişe bağlı ve en çok
-        /// <see cref="FacilityMaps.GateMaxSteps"/> adım (bölme kepenginde <see cref="FacilityMaps.GateClosedMaxSteps"/>; kepenk açıkken
-        /// yine en çok <see cref="FacilityMaps.GateMaxSteps"/>) ("ileri-yol"), odağın girişe bağlı bir komşusu ("odak"), en çok iki kapalı
-        /// cep ("cep"), kopya dolapları girişe bağlı ve ileri geçitten uzak ("dolap"); kepenk ve menfez konduysa onların yanları
-        /// ("kepenk", "menfez"). Geçerse null.
+        /// Yapı kuralları (birimler ve turnike yönü yok sayılır; kepenk kapalı): odağın girişe bağlı bir komşusu ("odak"), donanımın
+        /// girişe bağlı bir komşusu ("donanim"), en çok iki kapalı cep ("cep"), kopya dolapları girişe bağlı ("dolap"); kepenk ve menfez
+        /// konduysa onların yanları ("kepenk", "menfez"). Geçerse null.
         /// </summary>
         internal static string StructureWhy(BState B, FacilityRoom c)
         {
             var s = ExitSteps(B);
-            if (c.Type != RoomType.Target)
-            {
-                // Kapalıyken en çok GateMaxSteps; yalnız bölme kepenginde (A) en çok GateClosedMaxSteps. Açık kepenkle en çok GateMaxSteps
-                int closedMax = c.Shutter != null && c.ShutterPartition ? FacilityMaps.GateClosedMaxSteps : FacilityMaps.GateMaxSteps;
-                foreach (var f in c.Forward) if (s[f.Y, f.X] < 0 || s[f.Y, f.X] > closedMax) return "ileri-yol";
-                if (c.Shutter is Pt sh)
-                {
-                    var open = Steps(B, c.West, sh);
-                    foreach (var f in c.Forward) if (open[f.Y, f.X] < 0 || open[f.Y, f.X] > FacilityMaps.GateMaxSteps) return "ileri-yol";
-                }
-            }
             if (!Dirs.Any(d => Inb(c.Focus.X + d[0], c.Focus.Y + d[1]) && s[c.Focus.Y + d[1], c.Focus.X + d[0]] >= 0)) return "odak";
+            if (c.DeviceAt is Pt dv && !Dirs.Any(d => Inb(dv.X + d[0], dv.Y + d[1]) && s[dv.Y + d[1], dv.X + d[0]] >= 0)) return "donanim";
             int pockets = 0;
             foreach (var t in AllTiles()) if (Passable(B, t.X, t.Y) && s[t.Y, t.X] < 0) pockets++;
             if (pockets > 2) return "cep";
@@ -403,7 +414,6 @@ namespace Corrigible.Core
             {
                 if (CellAt(B, t.X, t.Y).O?.K != "spawner") continue;
                 if (!Dirs.Any(d => Inb(t.X + d[0], t.Y + d[1]) && s[t.Y + d[1], t.X + d[0]] >= 0)) return "dolap";
-                if (c.Forward.Any(f => Dist(f, t) <= 2)) return "dolap";
             }
             if (c.Shutter != null && c.ShutterDoors.Any(t => !Passable(B, t.X, t.Y) || s[t.Y, t.X] < 0)) return "kepenk";
             foreach (var v in c.Vents)
@@ -489,8 +499,7 @@ namespace Corrigible.Core
         // ---------- Şart ----------
         /// <summary>
         /// Şartı plan tahtasının kopyasına <paramref name="tier"/> kademesiyle kurar (<see cref="EventSetup"/> değişmeden): ayrılmış
-        /// kareler kurulum boyunca maskelenir (turnike hariç: hol kenarı geçide değebilir, maske hole serbest giriş açardı); A odasında
-        /// donanım kurulum boyunca hedef dolap sayılır (şartın odağı, kaçış güvencesinin koruduğu nesne). Olmazsa Ev null.
+        /// kareler kurulum boyunca maskelenir (turnike hariç: hol kenarı kapıya değebilir, maske hole serbest giriş açardı). Olmazsa Ev null.
         /// </summary>
         static (Cell[,] Cells, EvState Ev) SetupVariant(BState P, FacilityRoom c, int tier)
         {
@@ -508,10 +517,7 @@ namespace Corrigible.Core
                     var cell = E.Cells[t.Y, t.X];
                     if (cell.T != "wall" && cell.O == null) cell.O = NewObj(MaskKind, 1);
                 }
-            var dev = c.Type == RoomType.Middle ? E.Cells[c.Focus.Y, c.Focus.X].O : null;
-            if (dev != null) dev.K = "node";
             EventSetup(E, E.Params, c.DraftRows);
-            if (dev != null) dev.K = c.Device;
             if (mask)
                 foreach (var t in c.Reserved)
                     if (E.Cells[t.Y, t.X].O?.K == MaskKind) E.Cells[t.Y, t.X].O = null;
@@ -624,7 +630,7 @@ namespace Corrigible.Core
                     foreach (var f in e.Fuses) Add("varil", new Pt(f.X, f.Y), min: 1);
                     break;
                 case "kereste":
-                    // §B.9: ara odada 3, hedefte 4 yığın, kademeden bağımsız
+                    // §B.9: en çok 4 yığın, kademeden bağımsız
                     foreach (var f in e.Fuses) Add("kereste", new Pt(f.X, f.Y), min: 1);
                     break;
                 case "koridor":
@@ -685,8 +691,8 @@ namespace Corrigible.Core
         // ---------- Oda kurulumu ----------
         /// <summary>
         /// Tesis odasının taktik tahtası: yapı, sabit nesneler ve şart parçaları plandan kopyalanır; makineler oda tohumuyla
-        /// (setup.Seed) yerleşir. Serpiştirme yoktur. S.Rng'ye dokunmaz. Dönüş ziyaretinde (setup.Return) tahta odanın son raporundan
-        /// kurulur (<see cref="ReturnBoard"/>). Sıradaki oda, taşınanlar ve hazırlık oda zincirinin işidir (RaidChain.Setup).
+        /// (setup.Seed) yerleşir. Serpiştirme yoktur. S.Rng'ye dokunmaz. Hazırlık ve izler oda zincirinin işidir
+        /// (RaidChain.Setup).
         /// </summary>
         public static BState CreateRoom(RaidParams p, FacilityRoom room, RoomSetup setup)
         {
@@ -694,7 +700,7 @@ namespace Corrigible.Core
             if (room == null) throw new ArgumentNullException(nameof(room));
             if (setup == null) throw new ArgumentNullException(nameof(setup));
             // Aşama 11: savunma odası kendi tahtasını kurar (Baskin.Defense.cs)
-            var B = setup.Return ? ReturnBoard(p, room, setup) : setup.Defense ? DefenseBoard(p, room, setup) : RoomBoard(p, room, setup);
+            var B = setup.Defense ? DefenseBoard(p, room, setup) : RoomBoard(p, room, setup);
             PlanEnemies(B);
             FieldDogReport(B);
             if (!p.Traits.Contains("guvenli")) PlaceSpawns(B);
@@ -704,15 +710,14 @@ namespace Corrigible.Core
 
         /// <summary>
         /// İlk ziyaret tahtasının tur bütçesi (<see cref="BState.MaxTurns"/>): kurulumun süresi (<see cref="RoomSetup.Turns"/>; Eşik dahil),
-        /// hedef odasında "kisa" özelliği bir tur kısaltır. <see cref="RoomBoard"/> ve plan okuyucusu (<see cref="Simulation.FacilityRoomTurns"/>)
-        /// bu tek kuralı okur (aşama 12 kapanışı). Dönüş ve savunma tahtası kendi süresini kurar. Saf.
+        /// "kisa" özelliği bir tur kısaltır. <see cref="RoomBoard"/> ve plan okuyucusu (<see cref="Simulation.FacilityRoomTurns"/>)
+        /// bu tek kuralı okur (aşama 12 kapanışı). Savunma tahtası kendi süresini kurar. Saf.
         /// </summary>
         public static int FirstVisitTurns(int setupTurns, FacilityRoom room, ICollection<string> traits) =>
-            setupTurns - (room != null && room.Type == RoomType.Target && traits != null && traits.Contains("kisa") ? 1 : 0);
+            setupTurns - (room != null && traits != null && traits.Contains("kisa") ? 1 : 0);
 
         /// <summary>
-        /// <see cref="CreateRoom"/>'un ilk bölümü (gidiş): tahta, başlangıç makineleri (planlanmadan önceki yerlerinde), kadro (ayaktaki
-        /// taşınanlarla; düşen kişi konmaz), hedef odada kademe ekleri ve imza, olay, açılış ve hazırlık satırları. Testler makinelerin
+        /// <see cref="CreateRoom"/>'un ilk bölümü: tahta, başlangıç makineleri (planlanmadan önceki yerlerinde), kadro, kademe ekleri ve imza, olay, açılış ve hazırlık satırları. Testler makinelerin
         /// başlangıç yerini buradan okur (plan onları yürütür). setup ekleri varsayılanındayken çıktı ve çekim sırası aşama 1'in aynısı.
         /// </summary>
         internal static BState RoomBoard(RaidParams p, FacilityRoom room, RoomSetup setup)
@@ -722,13 +727,12 @@ namespace Corrigible.Core
             if (setup == null) throw new ArgumentNullException(nameof(setup));
             if (room.Event != null && !string.IsNullOrEmpty(p.Event) && p.Event != room.Event)
                 throw new ArgumentException("Baskının olayı odanın olayı değil: " + p.Event + " / " + room.Event + " (" + room.Id + ")", nameof(p));
-            bool target = room.Type == RoomType.Target;
             var B = new BState
             {
                 Params = p, Rs = setup.Seed, Room = room, Layout = room.NameKey,
                 MaxTurns = FirstVisitTurns(setup.Turns, room, p.Traits),
                 SpawnPerTurn = p.Traits.Contains("kopya") ? 2 : 1,
-                IsCore = target && p.IsCore && p.MissionKind != "loot",
+                IsCore = p.IsCore && p.MissionKind != "loot",
                 Signature = string.IsNullOrEmpty(p.Signature) ? null : p.Signature,
                 EnemyHp = p.Traits.Contains("guclu") ? 1 : 0,
                 EnemyMove = p.Traits.Contains("devriye") ? 1 : 0,
@@ -770,26 +774,17 @@ namespace Corrigible.Core
             if (setup.Marks != null && setup.Marks.Count > 0) FacilityMarks.Apply(B.Cells, room, setup.Marks, B.Rubble, eventOn);
             B.Exits = new List<Pt>(room.West);
             var excluded = eventOn ? new HashSet<int>(room.PartTiles(3)) : new HashSet<int>();
-            // Kadronun kareleri önce ayrılır; makineler (kadrodan önce eklenir: kimlik sırası Create ile eş) onlara konmaz. Taşınan
-            // kadroda yalnız ayaktakiler girer (önceki odada düşen konmaz)
+            // Kadronun kareleri önce ayrılır; makineler (kadrodan önce eklenir: kimlik sırası Create ile eş) onlara konmaz
             var squad = SquadOf(p);
-            var carry = setup.Carry;
-            if (carry != null && carry.Count != squad.Count)
-                throw new ArgumentException("Odaya giren kadro emirdeki kadroyla uyuşmuyor: " + room.Id, nameof(setup));
-            var standing = Enumerable.Range(0, squad.Count).Where(i => carry == null || carry[i].State == "a").ToList();
-            // Ekiple gelen düşenler (geçitten sürüklendi) ayaktakilerden sonra yer alır; kareleri makineye kapalıdır. Sedye (aşama 8,
-            // K24): ekiple gelen gövde tahtaya konmaz, rapor onu önceki rapordan taşır
-            var carried = carry == null || B.Moves.Stretcher ? new List<int>()
-                : Enumerable.Range(0, squad.Count).Where(i => carry[i].State == "d" && carry[i].Body == 1).ToList();
-            // Aşama 8: ekiple giren köpekler ve tutsaklar ayaktakilerden sonra, gövdelerden önce yer alır; kareleri makineye kapalıdır
-            var extra = EnteringUnits(B, squad, setup);
-            var spots = SquadTiles(B, room, excluded, standing.Count + extra.Count + carried.Count);
+            // Aşama 8: ekiple giren köpekler kadrodan sonra yer alır; kareleri makineye kapalıdır
+            var extra = EnteringUnits(B, squad);
+            var spots = SquadTiles(B, room, excluded, squad.Count + extra.Count);
             var taken = new HashSet<int>(spots.Where(t => t != null).Select(t => Key(t.Value)));
-            var bodyTiles = new HashSet<int>(spots.Skip(standing.Count).Where(t => t != null).Select(t => Key(t.Value)));
+            var bodyTiles = new HashSet<int>(spots.Skip(squad.Count).Where(t => t != null).Select(t => Key(t.Value)));
             var s0 = ExitSteps(B);
             // Tesis hazırlığı (çağrı anteni kırık, hedef odası): önce kademe ekinden, yetmezse başlangıç dronundan; bakım robotu kalır
-            int tierCut = target ? Math.Min(Math.Max(0, setup.MachinesLess), TierExtra(p)) : 0;
-            int startCut = target ? Math.Max(0, setup.MachinesLess) - tierCut : 0;
+            int tierCut = Math.Min(Math.Max(0, setup.MachinesLess), TierExtra(p));
+            int startCut = Math.Max(0, setup.MachinesLess) - tierCut;
             int start = setup.Machines - Math.Min(startCut, Math.Max(0, setup.Machines - 1));
             for (int m = 0; m < start; m++)
             {
@@ -802,46 +797,40 @@ namespace Corrigible.Core
                 var t = cand[(int)Math.Floor(Rnd(B) * cand.Count)];
                 B.Units.Add(NewUnit(B, maint ? "bakim" : "dron", t.X, t.Y));
             }
-            AddSquad(B, p, squad, standing, spots, carry);
-            if (target)
-            {
-                AddTierMachines(B, p, pt => CellAt(B, pt.X, pt.Y).Door == 0 && CellAt(B, pt.X, pt.Y).Vent == 0 && !CellAt(B, pt.X, pt.Y).Melt && !excluded.Contains(Key(pt)) && !bodyTiles.Contains(Key(pt)), tierCut);
-                if (B.Signature != null) ApplySignature(B, p, p.Tier >= 3 ? 2 : 1);
-            }
+            AddSquad(B, p, squad, spots);
+            AddTierMachines(B, p, pt => CellAt(B, pt.X, pt.Y).Door == 0 && CellAt(B, pt.X, pt.Y).Vent == 0 && !CellAt(B, pt.X, pt.Y).Melt && !excluded.Contains(Key(pt)) && !bodyTiles.Contains(Key(pt)), tierCut);
+            if (B.Signature != null) ApplySignature(B, p, p.Tier >= 3 ? 2 : 1);
             B.Ev = ev?.Clone();
-            // Aşama 11: izden gelen moloz raf rayındaysa raf durur (dönüş tahtasının kuralı; izsiz emirde Rubble boş)
+            // Aşama 11: izden gelen moloz raf rayındaysa raf durur (izsiz emirde Rubble boş)
             if (B.Ev != null && B.Rubble.Count > 0 && B.Rubble.Any(t => src[t.Y, t.X].Shelf)) B.Ev.Stop = true;
             if (B.Ev != null) SayEvent(B, B.Ev.Id);
-            if (target) SayOpening(B, p);
+            SayOpening(B, p);
             B.QuietTurns = Math.Max(0, setup.QuietTurns);
             B.StillTurns = Math.Max(0, setup.StillTurns);
             int less = tierCut + (setup.Machines - start);
             if (B.QuietTurns > 0) Say(B, Loc.F("Sigorta panosu kırık: kopya dolapları ilk {0} tur makine uyandırmaz.", B.QuietTurns), "good");
             if (less > 0) Say(B, Loc.F("Çağrı anteni kırık: {0} makine eksik geldi.", less), "good");
-            if (setup.TargetHpLess > 0 && target && !IsLoot(B)) Say(B, Loc.F("Soğutma vanası kapalı: hedef dolap {0} can eksik.", setup.TargetHpLess), "good");
+            if (setup.TargetHpLess > 0 && !IsLoot(B)) Say(B, Loc.F("Soğutma vanası kapalı: hedef dolap {0} can eksik.", setup.TargetHpLess), "good");
             if (B.StillTurns > 0) Say(B, Loc.F("Soğutma vanası kapalı: makineler ilk {0} tur yürüyemez.", B.StillTurns), "good");
-            // Köpekler ve tutsaklar (aşama 8), sonra gövdeler en sonda (kademe ekleri ve imzadan sonra): öbür birimlerin kimlik sırası
-            // değişmez
-            AddUnits(B, extra, spots.Skip(standing.Count).ToList());
-            AddBodies(B, p, squad, carried, spots.Skip(standing.Count + extra.Count).ToList(), carry, room.West[0]);
+            // Köpekler (aşama 8) en sonda (kademe ekleri ve imzadan sonra): öbür birimlerin kimlik sırası değişmez
+            AddUnits(B, extra, spots.Skip(squad.Count).ToList());
             return B;
         }
 
         /// <summary>
-        /// Kadronun kareleri, kadro sırasıyla: önce giriş kareleri (<paramref name="gate"/>; verilmezse batı girişi, y artan), taşanlar
-        /// girişe yürüme uzaklığı en küçük boş zemine (geçit, menfez ve parça karesi değil; eşitlikte küçük y, sonra küçük x). Yer
-        /// yoksa null. Dönüş odasında giriş ileri geçittir (ekip doğudan girer).
+        /// Kadronun kareleri, kadro sırasıyla: önce giriş kareleri (batı girişi, y artan), taşanlar girişe yürüme uzaklığı en küçük boş
+        /// zemine (kapı, menfez ve parça karesi değil; eşitlikte küçük y, sonra küçük x). Yer yoksa null.
         /// </summary>
-        static List<Pt?> SquadTiles(BState B, FacilityRoom room, HashSet<int> excluded, int count, IReadOnlyList<Pt> gate = null)
+        static List<Pt?> SquadTiles(BState B, FacilityRoom room, HashSet<int> excluded, int count)
         {
-            var g = gate ?? room.West;
+            var g = room.West;
             var o = new List<Pt?>();
             var taken = new HashSet<int>();
             int[,] s = null;
             for (int i = 0; i < count; i++)
             {
                 if (i < g.Count) { o.Add(g[i]); taken.Add(Key(g[i])); continue; }
-                s = s ?? (gate == null ? ExitSteps(B) : Steps(B, g));
+                s = s ?? ExitSteps(B);
                 Pt? best = null;
                 foreach (var t in AllTiles())
                 {
@@ -857,7 +846,7 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Başlangıç makinesinin aday kareleri (y, x sırası): boş zemin, uzak yarı (x ≥ 4), girişe bağlı; geçit, menfez, parça ve
+        /// Başlangıç makinesinin aday kareleri (y, x sırası): boş zemin, uzak yarı (x ≥ 4), girişe bağlı; kapı, menfez, parça ve
         /// kadro karesi değil. Bakım robotu odağa en çok 2 kare (odak kasa odasındaysa içeride); dron kasa odasının dışında ve girişe
         /// açık atış hattı yok.
         /// </summary>

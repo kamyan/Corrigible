@@ -40,6 +40,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1424289935401361276}
     m_Modifications:
+    - target: {fileID: 2263158371852553649, guid: 154a0ba011928432c9471444a39dc8e3, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: df4f223c20523426ebdc87460812cffd, type: 2}
     - target: {fileID: 7031978669351025183, guid: 154a0ba011928432c9471444a39dc8e3, type: 3}
       propertyPath: m_Name
       value: EntryDoor_default

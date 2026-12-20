@@ -175,9 +175,9 @@ namespace Corrigible.Tests
                     texts.AddRange(hz.Marks.Select(m => m.Label));
                     texts.AddRange(hz.Warnings.Select(w => w.Text));
                     texts.AddRange(hz.Turns);
-                    if (!Baskin.EndTurn(B) && B.Phase == "player") Baskin.Pass(B);
+                    Baskin.EndTurn(B);
                 }
-                if (B.Phase == "player" && !Baskin.Pass(B)) Baskin.Retreat(B);
+                if (B.Phase == "player") Baskin.Retreat(B);
                 for (int guard = 0; guard < 40 && B.Phase == "player"; guard++) Baskin.EndTurn(B);
                 texts.AddRange(B.Log.Select(l => l.Text));
                 texts.Add(B.Layout == null ? null : Loc.T(B.Layout));

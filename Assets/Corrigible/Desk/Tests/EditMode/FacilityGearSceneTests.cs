@@ -9,15 +9,14 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// Ekipman ve dördüncü birimin HUD'u RaidHud.prefab içeriğinde (aşama 9; tasarım §2.1, §3.1, §3.4, §11.4): yetenek kartının ekipman
-    /// satırı kopya havuzunun başında (R fişi, tık ChooseGear; hamle satırları ve E fişi kayar), en kötü durumda (3 + 1 + 6 satır) iki dilde
-    /// durum panelinin altına değmez; dört ekip kartı 1920×1080'de Command paneline değmez, dördüncü kartın yazıları taşmaz; üç kartın
-    /// yeri değişmez; R ve 4 tuşları tekil. Prefab içeriğinde ölçülür (sahne kökü düzenleme kipinde yerleşim kurmayabilir).
+    /// Ekipman ve dördüncü birimin HUD'u RaidHud.prefab içeriğinde (aşama 9; tasarım §2.1, §3.1, §3.4, §11.4; Ek5-E5a): seçili kişi kartında
+    /// ekipman satırı uzmanın satırlarından sonra, hamlelerden önce (R başlığı, tık ChooseGear; hamlelerin eşlemesi kayar), en kötü durumda
+    /// (3 + 1 + 6 satır) iki dilde taşmaz ve TUR panelinin altına değmez; köpek ve tutsak aynı kartı alır, yazıları sığar; kart komut
+    /// panelinin solunda kalır; R ve 4 tuşları tekil.
     /// </summary>
     public class FacilityGearSceneTests
     {
@@ -52,11 +51,11 @@ namespace Corrigible.Desk.Tests
 
         static RaidTeamModel[] Team(bool dog)
         {
-            var team = new[] { 'T', 'E', 'A' }.Select(l => new RaidTeamModel { Letter = l, Name = Loc.F("{0} · {1}", Longest, Loc.T("EMP UZMANI")), Hp = 3, Max = 3, Move = true, Ability = true, MoveRange = 3, Power = 1,
+            var team = new[] { 'T', 'E', 'A' }.Select(l => new RaidTeamModel { Letter = l, Name = Loc.F("{0} · {1}", Longest, Loc.T("EMP UZMANI")), Person = Longest, Role = Loc.F("{0} · YEDEK", Loc.T("EMP UZMANI")), Hp = 3, Max = 3, Move = true, Ability = true, MoveRange = 3, Power = 1,
                 Equipment = Loc.F("{0} · {1}", PlanningBoardData.EquipmentName("kit_emp"), Loc.F("{0} · {1} hak", PlanningBoardData.EquipmentName(FacilityGear.Wire), 2)) }).ToList();
             team[0].Selected = true;
             if (dog) team.Add(new RaidTeamModel { Letter = Loc.T("Ö")[0], UnitId = 99, Dog = true, Name = Loc.T("KÖPEK"), Hp = 3, Max = 3, MoveRange = 5,
-                Equipment = Loc.F("Sahibi: {0} · +{1} köpek", Longest, 1), Move = true, Ability = true });
+                Equipment = Loc.F("Sahibi: {0} · +{1} köpek", Longest, 1), Person = Loc.T("Köpek"), Role = Loc.F("Sahibi: {0} · +{1} köpek", Longest, 1), Move = true, Ability = true });
             return team.ToArray();
         }
 
@@ -64,37 +63,35 @@ namespace Corrigible.Desk.Tests
         {
             return new RaidViewModel
             {
-                Turn = 2, Turns = 6, Phase = "player", Civilians = 2, Trust = 11, TrustMax = 20, AbilityLabel = "DAR KORİDOR", BlueprintWing = 1, BlueprintSheet = 2,
-                Goal = Loc.T("Amaç: ekibi geçide götür, sonra GEÇ"), BlueprintRoom = "Kuzey kanadı",
+                Turn = 2, Turns = 6, Phase = "player", Civilians = 2, Trust = 11, TrustMax = 20, BlueprintWing = 1, BlueprintSheet = 2,
+                Goal = Loc.T("Amaç: ekibi geçide götür, sonra GEÇ"),
                 Targets = new[] { new RaidTargetModel { Name = "Çekirdek", Cell = "F4", Thumb = "thumb_cabinet_core", Hp = 4, Max = 4, Armor = true } },
                 Team = team, UnitCard = team[0],
                 UnitRows = new[]
                 {
-                    new RaidCardRow { Icon = "ic_boots_s", Text = Loc.T("Hareket"), Detail = Loc.F("{0} kare", 3) },
-                    new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Sis bombası"), Detail = Loc.F("düz hat, 1–4 · {0} bomba", 2) },
+                    new RaidCardRow { Icon = "ic_boots_s", Text = Loc.T("Hareket"), Detail = Loc.F("{0} kare", 3), Value = Loc.F("{0} kare", 3) },
+                    new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Sis bombası"), Detail = Loc.F("düz hat, 1–4 · {0} bomba", 2), Value = Loc.F("{0} · {1} hak", "1–4", 2) },
                     new RaidCardRow { Icon = "mk_armor_13", Text = Loc.T("Zırh plakası"), Detail = Loc.T("ilk hasarı karşılar"), Good = true },
                 },
-                Effects = new[] { Loc.T("Nişanlı ateşi keser"), Loc.T("bu tur") }, EffectTones = new[] { "good", "plain" },
+                Effects = new[] { Loc.T("Nişanlı ateşi keser"), Loc.T("bu tur") },
                 GearRows = gears, GearKey = gearKey, ActionRows = actions, ActionKey = actionKey,
             };
         }
 
-        /// <summary>En uzun ekipman satırı (iki dilde): yem (evre başına adım ve tur) ve kalan hak.</summary>
+        /// <summary>Ekipman satırı: yem ve kalan hak.</summary>
         static RaidCardRow GearRow() => new RaidCardRow { Icon = "ic_bolt_s", Text = PlanningBoardData.EquipmentName(FacilityGear.Decoy),
-            Detail = Loc.F("{0} · {1} hak", Loc.F("evre başına {0} kare · {1} tur", 2, 3), 1) };
+            Detail = Loc.F("{0} · {1} hak", Loc.F("evre başına {0} kare · {1} tur", 2, 3), 1), Value = Loc.F("×{0}", 1) };
 
         static RaidCardRow[] Six(string drag) => new[]
         {
             new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Pusu"), Detail = Loc.F("yetenek yerine · hat {0} kare", 4) },
             new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Koşu darbesi"), Detail = Loc.F("yürüyüş + yetenek · {0}+ kare koş · {1} iter", 3, 2) },
             new RaidCardRow { Icon = "ic_boots_s", Text = Loc.F("Sürükle: {0}", drag), Detail = Loc.F("yürüyüş + yetenek · menzil {0}", 2) },
-            new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Fırlat"), Detail = Loc.F("{0} kare içinde alıcı yok", 3), Used = true },
+            new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Fırlat"), Detail = Loc.F("{0} kare içinde alıcı yok", 3), Value = Loc.F("{0} kare", 3), Used = true },
             new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Büyük sandığı aç"), Detail = Loc.F("yetenek yerine · {0} tutuyor", drag) },
-            new RaidCardRow { Icon = "ic_boots_s", Text = Loc.T("Menfez"), Detail = Loc.T("yürüdü · yürüyüş ister"), Used = true },
+            new RaidCardRow { Icon = "ic_boots_s", Text = Loc.T("Menfez"), Detail = Loc.T("yürüdü · yürüyüş ister"), Used = true, Spent = true },
         };
 
-        static T Field<T>(SerializedObject so, string name) where T : Object => (T)so.FindProperty(name).objectReferenceValue;
-        static T Element<T>(SerializedObject so, string name, int i) where T : Object => (T)so.FindProperty(name).GetArrayElementAtIndex(i).objectReferenceValue;
 
         static void WithHud(System.Action<GameObject, RaidHudView> body)
         {
@@ -108,204 +105,103 @@ namespace Corrigible.Desk.Tests
             finally { DeskLoc.Instance.SetLanguage(lang); PrefabUtility.UnloadPrefabContents(root); }
         }
 
-        static Transform Mirror(Transform templ, Transform templRoot, Transform copyRoot)
-        {
-            var path = new List<int>();
-            for (var t = templ; t != templRoot; t = t.parent) path.Add(t.GetSiblingIndex());
-            var c = copyRoot;
-            for (int i = path.Count - 1; i >= 0; i--) c = c.GetChild(path[i]);
-            return c;
-        }
-
-        static List<Transform> Copies(SerializedObject so)
-        {
-            var row2 = Element<RectTransform>(so, "rows", 2);
-            var effects = Field<GameObject>(so, "effectRow").transform;
-            var parent = row2.parent;
-            return Enumerable.Range(row2.GetSiblingIndex() + 1, effects.GetSiblingIndex() - row2.GetSiblingIndex() - 1).Select(parent.GetChild).ToList();
-        }
-
         [Test]
-        public void Card_GearRow_FirstCopy_RKey_ClickChoosesGear()
+        public void Card_GearRow_AfterTheUnitRows_RKey_ClickChoosesGear()
         {
             WithHud((root, hud) =>
             {
-                var card = Field<UnitCardView>(new SerializedObject(hud), "unitCard");
-                var so = new SerializedObject(card);
+                var card = PersonCardProbe.Card(hud);
                 var commands = new Commands();
                 card.Bind(commands);
                 var actions = Six("Bernard").Take(2).ToArray();
                 hud.Render(Vm(Team(false), new[] { GearRow() }, 0, actions, 1));
-                var copies = Copies(so).Where(c => c.gameObject.activeSelf).ToList();
-                Assert.AreEqual(3, copies.Count, "ekipman + iki hamle");
-                var row1 = Element<RectTransform>(so, "rows", 1);
-                var key = Field<GameObject>(so, "abilityKey").transform;
-                var keyText = Field<TMP_Text>(so, "abilityKeyText").transform;
-                var name = Element<TMP_Text>(so, "rowName", 1).transform;
-                Assert.AreEqual(GearRow().Text, Mirror(name, row1, copies[0]).GetComponent<TMP_Text>().text, "ekipman satırı plakadan sonra ilk");
-                Assert.AreEqual(actions[0].Text, Mirror(name, row1, copies[1]).GetComponent<TMP_Text>().text);
-                Assert.IsTrue(Mirror(key, row1, copies[0]).gameObject.activeSelf);
-                Assert.AreEqual("R", Mirror(keyText, row1, copies[0]).GetComponent<TMP_Text>().text);
-                Assert.IsFalse(Mirror(key, row1, copies[1]).gameObject.activeSelf, "ActionKey 1: ilk hamlede E yok");
-                Assert.IsTrue(Mirror(key, row1, copies[2]).gameObject.activeSelf);
-                Assert.AreEqual("E", Mirror(keyText, row1, copies[2]).GetComponent<TMP_Text>().text);
-                Assert.AreEqual("Q", keyText.GetComponent<TMP_Text>().text, "yetenek satırının Q fişi değişmez");
-                foreach (var c in copies) c.GetComponent<Button>().onClick.Invoke();
+                var rows = PersonCardProbe.Rows(card);
+                Assert.AreEqual(6, rows.Count, "üç uzman satırı, ekipman, iki hamle");
+                CollectionAssert.AreEqual(new[] { GearRow().Text, actions[0].Text, actions[1].Text }, rows.Skip(3).Select(r => r.Name), "ekipman satırı plakadan sonra ilk");
+                CollectionAssert.AreEqual(new[] { null, "Q", null, "R", null, "E" }, rows.Select(r => r.Key), "ActionKey 1: ilk hamlede E yok; yetenek satırının Q başlığı değişmez");
+                Assert.AreEqual(Loc.F("×{0}", 1), rows[3].Value, "kalan hak");
+                foreach (var r in rows.Skip(3)) r.Click();
                 CollectionAssert.AreEqual(new[] { "gear 0", "action 0", "action 1" }, commands.Calls);
-                // Ekipmansız: havuz hamlelerle başlar (eski eşleme)
+                // Ekipmansız: hamleler uzmanın satırlarından hemen sonra
                 commands.Calls.Clear();
                 hud.Render(Vm(Team(false), System.Array.Empty<RaidCardRow>(), -1, actions, 0));
-                copies = Copies(so).Where(c => c.gameObject.activeSelf).ToList();
-                Assert.AreEqual(2, copies.Count);
-                Assert.AreEqual("E", Mirror(keyText, row1, copies[0]).GetComponent<TMP_Text>().text);
-                foreach (var c in copies) c.GetComponent<Button>().onClick.Invoke();
+                rows = PersonCardProbe.Rows(card);
+                Assert.AreEqual(5, rows.Count);
+                Assert.AreEqual("E", rows[3].Key);
+                foreach (var r in rows.Skip(3)) r.Click();
                 CollectionAssert.AreEqual(new[] { "action 0", "action 1" }, commands.Calls);
-                // Kullanılamaz ekipman satırı tıklanmaz, R fişi yok
+                // Kullanılamaz ekipman satırı tıklanmaz, R başlığı yok
                 var used = GearRow(); used.Used = true;
                 hud.Render(Vm(Team(false), new[] { used }, -1, actions, 0));
-                copies = Copies(so).Where(c => c.gameObject.activeSelf).ToList();
-                Assert.IsFalse(copies[0].GetComponent<Button>().interactable);
-                Assert.IsFalse(Mirror(key, row1, copies[0]).gameObject.activeSelf);
+                rows = PersonCardProbe.Rows(card);
+                Assert.IsFalse(rows[3].Clickable);
+                Assert.IsNull(rows[3].Key);
             });
         }
 
         /// <summary>
-        /// En kötü kart (3 satır + ekipman + 6 hamle = <see cref="Bridge.RaidDataSource.MaxCardRows"/>; en uzun kişi adı) iki dilde: ad tek
-        /// satır, ayrıntı en çok iki satır ve satırın içinde; 1080 başvuru yüksekliğinde kartın tepesi durum panelinin altından aşağıda.
+        /// En kötü kart (3 satır + ekipman + 6 hamle = <see cref="Bridge.RaidDataSource.MaxCardRows"/>; en uzun kişi adı) iki dilde 380 px'e sığar;
+        /// 1080 başvuru yüksekliğinde kartın tepesi TUR panelinin altından aşağıda.
         /// </summary>
         [Test]
         public void Card_GearRow_WorstCase_FitsBothLanguages()
         {
             WithHud((root, hud) =>
             {
-                var card = Field<UnitCardView>(new SerializedObject(hud), "unitCard");
-                var so = new SerializedObject(card);
-                // Aşama 7'nin ölçüm yolu (FacilityMovesSceneTests): durum paneli köşe kabının yolundan
-                var status = (RectTransform)root.transform.Find("Corners/Status");
-                Assert.IsNotNull(status, "durum paneli");
-                var cardRect = (RectTransform)card.transform;
+                var card = PersonCardProbe.Card(hud); var rect = (RectTransform)card.transform;
+                var status = (RectTransform)root.transform.Find("Turn panel");
+                Assert.IsNotNull(status, "TUR paneli");
                 var report = new List<string>();
                 foreach (var l in new[] { DeskLang.Tr, DeskLang.En })
                 {
                     DeskLoc.Instance.SetLanguage(l);
                     hud.Render(Vm(Team(false), new[] { GearRow() }, 0, Six(Longest), 0));
-                    LayoutRebuilder.ForceRebuildLayoutImmediate(status);
-                    LayoutRebuilder.ForceRebuildLayoutImmediate(cardRect);
-                    var rows = new List<Transform> { Element<RectTransform>(so, "rows", 0), Element<RectTransform>(so, "rows", 1), Element<RectTransform>(so, "rows", 2) };
-                    rows.AddRange(Copies(so).Where(c => c.gameObject.activeSelf));
-                    Assert.AreEqual(Bridge.RaidDataSource.MaxCardRows, rows.Count);
-                    var row1 = Element<RectTransform>(so, "rows", 1);
-                    var name = Element<TMP_Text>(so, "rowName", 1).transform;
-                    var detail = Element<TMP_Text>(so, "rowDetail", 1).transform;
-                    for (int i = 0; i < rows.Count; i++)
+                    Assert.AreEqual(Bridge.RaidDataSource.MaxCardRows, PersonCardProbe.Rows(card).Count);
+                    report.AddRange(PersonCardProbe.AssertFits(card, l.ToString()));
+                    float top = rect.anchoredPosition.y + rect.rect.height, below = 1080 + status.anchoredPosition.y - status.pivot.y * status.rect.height;
+                    report.Add(l + ": kartın tepesi " + top.ToString("0") + ", TUR panelinin altı " + below.ToString("0"));
+                    Assert.Less(top, below, string.Join("\n", report));
+                    // Ekipmanın iki eylemi varken satır kurulu eylemin adını yazar: en uzunları da sığar
+                    foreach (var kind in Baskin.GearActionKinds)
                     {
-                        var r = rows[i];
-                        var n = i < 3 ? Element<TMP_Text>(so, "rowName", i) : Mirror(name, row1, r).GetComponent<TMP_Text>();
-                        var d = i < 3 ? Element<TMP_Text>(so, "rowDetail", i) : Mirror(detail, row1, r).GetComponent<TMP_Text>();
-                        foreach (var t in new[] { n, d }) t.ForceMeshUpdate(true, true);
-                        string at = l + " " + n.text + " | " + d.text + " (ad " + n.preferredWidth.ToString("0") + "/" + n.rectTransform.rect.width.ToString("0") + ", " + d.textInfo.lineCount + " satır)";
-                        report.Add(at);
-                        Assert.Greater(n.rectTransform.rect.width, 0, "yerleşim kurulmadı: " + at);
-                        Assert.LessOrEqual(n.preferredWidth, n.rectTransform.rect.width + 1f, "ad sığmıyor: " + at);
-                        Assert.IsFalse(d.isTextOverflowing, "ayrıntı kesiliyor: " + at);
-                        Assert.LessOrEqual(d.textInfo.lineCount, 2, "ayrıntı ikiden çok satır: " + at);
-                        Assert.LessOrEqual(d.GetPreferredValues(d.text, d.rectTransform.rect.width, float.PositiveInfinity).y, ((RectTransform)r).rect.height + 0.5f, "ayrıntı satırdan taşıyor: " + at);
+                        var armed = GearRow(); armed.Armed = true; armed.Label = FacilityGearText.Name(kind);
+                        hud.Render(Vm(Team(false), new[] { armed }, 0, Six(Longest), 0));
+                        Assert.AreEqual(armed.Label, PersonCardProbe.Rows(card)[3].Name);
+                        PersonCardProbe.AssertFits(card, l + " " + kind);
                     }
-                    float cardTop = cardRect.anchoredPosition.y + (1 - cardRect.pivot.y) * cardRect.rect.height;
-                    float statusBottom = 1080 + status.anchoredPosition.y - status.pivot.y * status.rect.height;
-                    report.Add(l + ": kartın tepesi " + cardTop.ToString("0") + ", durum panelinin altı " + statusBottom.ToString("0"));
-                    Assert.Less(cardTop, statusBottom, string.Join("\n", report));
                 }
                 TestContext.WriteLine(string.Join("\n", report));
             });
         }
 
-        static (RectTransform team, RectTransform command, RaidTeamCardView[] cards) TeamParts(GameObject root, RaidHudView hud)
-        {
-            var so = new SerializedObject(hud);
-            var cards = Enumerable.Range(0, so.FindProperty("team").arraySize).Select(i => Element<RaidTeamCardView>(so, "team", i)).ToArray();
-            var command = (RectTransform)root.transform.Find("Corners/Command");
-            Assert.IsNotNull(command, "Command paneli");
-            return ((RectTransform)cards[0].transform.parent, command, cards);
-        }
-
-        static void Rebuild(RectTransform team, IEnumerable<RaidTeamCardView> cards)
-        {
-            LayoutRebuilder.ForceRebuildLayoutImmediate(team);
-            foreach (var c in cards.Where(c => c.gameObject.activeSelf))
-                foreach (var g in c.GetComponentsInChildren<HorizontalOrVerticalLayoutGroup>(true).Reverse()) LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)g.transform);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(team);
-        }
-
-        /// <summary>Köpeksiz kadro: kap eski yerinde ve 1060 genişliğinde; üç kart 345 px'e sabitlendi (eski 345,33;
-        /// force-expand kabı yayıyordu), sol kenarlar 6 / 357 / 708 (eski 357,33 / 708,67): en çok 0,67 px kayma, aşama 9 sapması
-        /// (TESIS §14 on ikinci tur).</summary>
+        /// <summary>Köpeğin ve tutsağın kartı: yazılar iki dilde sığar; sıra tuşu yok (köpeği 4 tuşu seçer); köpekte HAR ve GÜÇ, tutsakta GÜÇ yok.
+        /// Uzman, köpekli kadroda da kendi kartını ve 1–3'ünü alır. Kart komut panelinin solunda kalır.</summary>
         [Test]
-        public void TeamCards_Three_Fixed345_ContainerUnchanged()
+        public void Card_DogAndCaptive_FitBothLanguages()
         {
             WithHud((root, hud) =>
             {
-                var (team, _, cards) = TeamParts(root, hud);
-                Assert.AreEqual(4, cards.Length, "HUD'un dört kart yuvası");
-                Assert.AreEqual("Card 4", cards[3].name);
-                Assert.IsFalse(cards[3].gameObject.activeSelf, "dördüncü kart prefab'da kapalı");
-                hud.Render(Vm(Team(false), System.Array.Empty<RaidCardRow>(), -1, System.Array.Empty<RaidCardRow>(), -1));
-                Rebuild(team, cards);
-                Assert.IsFalse(cards[3].gameObject.activeSelf, "köpeksiz kadroda dördüncü kart kapalı");
-                // Kap ve kartlar: 20, 12; kap 1060 (eski genişlik), kartlar 345 aralık 6 (eski 345,33: kap yayıyordu)
-                Assert.AreEqual(new Vector2(20, 12), team.anchoredPosition);
-                Assert.AreEqual(1060, team.rect.width, .5f);
-                for (int i = 0; i < 3; i++)
-                {
-                    var r = (RectTransform)cards[i].transform;
-                    Assert.AreEqual(345, r.rect.width, .5f, "kart " + i);
-                    Assert.AreEqual(142, r.rect.height, .5f);
-                    float left = r.anchoredPosition.x - r.pivot.x * r.rect.width;
-                    Assert.AreEqual(6 + i * 351, left, .5f, "kart " + i + " sol kenarı");
-                }
-            });
-        }
-
-        [Test]
-        public void TeamCards_Four_Fit1080_BothLanguages()
-        {
-            WithHud((root, hud) =>
-            {
-                var (team, command, cards) = TeamParts(root, hud);
+                var card = PersonCardProbe.Card(hud); var rect = (RectTransform)card.transform; var command = (RectTransform)root.transform.Find("Corners/Command");
+                var order = PersonCardProbe.Get<SteelPartGraphic>(card, "orderKey").gameObject; var move = PersonCardProbe.Get<TMP_Text>(card, "move"); var power = PersonCardProbe.Get<TMP_Text>(card, "power");
                 var report = new List<string>();
                 foreach (var l in new[] { DeskLang.Tr, DeskLang.En })
                 {
                     DeskLoc.Instance.SetLanguage(l);
-                    var models = Team(true);
-                    foreach (var down in new[] { false, true })
+                    var team = Team(true); var vm = Vm(team, System.Array.Empty<RaidCardRow>(), -1, Six(Longest).Take(2).ToArray(), 0);
+                    foreach (var person in team)
                     {
-                        models[3].Down = down; models[3].DownText = down ? Loc.T("TAHTADAN ÇEKİLDİ") : null;
-                        hud.Render(Vm(models, System.Array.Empty<RaidCardRow>(), -1, System.Array.Empty<RaidCardRow>(), -1));
-                        Rebuild(team, cards);
-                        Assert.IsTrue(cards[3].gameObject.activeSelf, "köpekli kadroda dördüncü kart açık");
-                        var c4 = (RectTransform)cards[3].transform;
-                        Assert.AreEqual(280, c4.rect.width, .5f, "dördüncü kart dar");
-                        float right = team.anchoredPosition.x + team.rect.width;
-                        Assert.AreEqual(1, command.anchorMin.x, 1e-4, "Command sağdan bağlı");
-                        float commandLeft = 1920 + command.anchoredPosition.x - command.pivot.x * command.rect.width;
-                        report.Add(l + (down ? " düşmüş" : "") + ": kadronun sağı " + right.ToString("0") + ", Command'ın solu " + commandLeft.ToString("0"));
-                        Assert.LessOrEqual(right + 6, commandLeft, string.Join("\n", report));
-                        // Dördüncü kartın yazıları taşmaz
-                        var view = new SerializedObject(cards[3]);
-                        var column = Field<TMP_Text>(view, "nameLabel").transform.parent as RectTransform;
-                        foreach (var field in new[] { "nameLabel", "stats", "status" })
-                        {
-                            var t = Field<TMP_Text>(view, field);
-                            t.ForceMeshUpdate(true, true);
-                            report.Add("  " + field + " '" + t.text + "' " + t.preferredWidth.ToString("0") + "/" + column.rect.width.ToString("0"));
-                            Assert.LessOrEqual(t.preferredWidth, column.rect.width + 1f, field + " taşıyor: " + t.text + "\n" + string.Join("\n", report));
-                        }
-                        var eq = Field<TMP_Text>(view, "equipment");
-                        eq.ForceMeshUpdate(true, true);
-                        report.Add("  equipment '" + eq.text + "' " + eq.textInfo.lineCount + " satır, " + eq.GetPreferredValues(eq.text, eq.rectTransform.rect.width, float.PositiveInfinity).y.ToString("0") + "/" + eq.rectTransform.rect.height.ToString("0"));
-                        Assert.Greater(eq.rectTransform.rect.width, 0);
-                        Assert.LessOrEqual(eq.GetPreferredValues(eq.text, eq.rectTransform.rect.width, float.PositiveInfinity).y, eq.rectTransform.rect.height + .5f, "eşya satırı taşıyor\n" + string.Join("\n", report));
+                        vm.UnitCard = person; hud.Render(vm);
+                        report.AddRange(PersonCardProbe.AssertFits(card, l + " " + person.Letter));
+                        Assert.AreEqual(!person.Dog, order.activeSelf, "sıra tuşu " + person.Letter); Assert.AreEqual(!person.Dog, move.gameObject.activeSelf); Assert.AreEqual(!person.Dog, power.gameObject.activeSelf);
+                        if (!person.Dog) Assert.AreEqual((System.Array.IndexOf(team, person) + 1).ToString(), PersonCardProbe.Get<TMP_Text>(card, "orderText").text);
                     }
+                    foreach (var type in Baskin.UnitTypes.Where(u => u.Value.Side == 'e' && u.Value.Short != null))
+                    {
+                        vm.UnitCard = new RaidTeamModel { Letter = 'M', UnitId = 7, Person = type.Value.Name, Role = Loc.F("TUTSAK · {0} TUR", 2), Hp = 1, Max = 2, MoveRange = 3 }; hud.Render(vm);
+                        report.AddRange(PersonCardProbe.AssertFits(card, l + " tutsak"));
+                        Assert.IsFalse(order.activeSelf || power.gameObject.activeSelf); Assert.IsTrue(move.gameObject.activeSelf);
+                    }
+                    Assert.Less(rect.anchoredPosition.x + rect.rect.width, 1920 + command.anchoredPosition.x - command.pivot.x * command.rect.width, "komut paneli");
                 }
                 TestContext.WriteLine(string.Join("\n", report));
             });
@@ -320,13 +216,20 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("gear", keys.Single(k => k.key == Key.R).id);
             Assert.AreEqual("action", keys.Single(k => k.key == Key.E).id);
             CollectionAssert.AreEqual(new[] { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4 }, RaidHudView.DigitKeys);
+            // SIRA'nın tuşu Alt (Ek5-E4): iki yandaki de, öbür tuşların hiçbiri değil
+            CollectionAssert.AreEqual(new[] { Key.LeftAlt, Key.RightAlt }, RaidHudView.OrderKeys);
             var taken = RaidHudView.DigitKeys.Concat(new[] { Key.Enter, Key.Escape, Key.F1, Key.Space, Key.Slash }).ToArray();
+            CollectionAssert.IsEmpty(RaidHudView.OrderKeys.Intersect(taken).ToArray());
+            // Tab sıradaki kişi (Ek5-E5b), yalnız tek başına: Alt/Cmd + Tab pencere, Shift + Tab Steam katmanı, metin alanında alan değiştirir
+            Assert.AreEqual(Key.Tab, RaidHudView.NextPersonKey); CollectionAssert.DoesNotContain(taken.Concat(RaidHudView.OrderKeys).ToArray(), RaidHudView.NextPersonKey); taken = taken.Append(RaidHudView.NextPersonKey).ToArray();
+            Assert.IsTrue(RaidHudView.SwitchesPerson(true, false, false)); Assert.IsFalse(RaidHudView.SwitchesPerson(false, false, false)); Assert.IsFalse(RaidHudView.SwitchesPerson(true, true, false), "Alt + Tab"); Assert.IsFalse(RaidHudView.SwitchesPerson(true, false, true), "metin alanı");
+            taken = taken.Concat(RaidHudView.OrderKeys).ToArray();
             CollectionAssert.IsEmpty(keys.Select(k => k.key).Intersect(taken).ToArray());
         }
             /// <summary>
         /// Tahtanın ekipman çizimi (aşama 9; tasarım §5.1–5.2, §11.4): aygıt ve köpek kendi parçasıyla (dron değil), aygıt Dir'e bakar
         /// ve yön her eşitlemede yazılır; tutsak ekip yönüne döner, etiketi son turda kırmızı; taret ve vinç hattı, yem yolu, havlama
-        /// erimi, NİYETSİZ notu; engel kendi parçası, kırılınca yerine enkaz konmaz; kepenk, kalkık kepenk, sandık nişi (kapalı/açık)
+        /// erimi; niyetsiz makinenin notu yok (Ek5-D4); engel kendi parçası, kırılınca yerine enkaz konmaz; kepenk, kalkık kepenk, sandık nişi (kapalı/açık)
         /// ve tutuş krikosu süsleri yalnız tesis odasında; düşen köpek ve kırık aygıt çizilmez; havlama önizlemesi erimi boyar. Eski tek
         /// tahtada hiçbiri.
         /// </summary>
@@ -354,7 +257,7 @@ namespace Corrigible.Desk.Tests
                 var dog = FacilityGearTestKit.AddDog(B, T.Slot, 5, 2);
                 dog.Bark = true;
                 var cap = FacilityGearTestKit.Captive(B, FacilityGearTestKit.AddMachine(B, "bakim", 6, 1), T.Slot, 0);
-                // Planı atlanan makine (Core: bırakılan tutsak ve kilitli makine planda Intent'siz kalır, Idle silinir): NİYETSİZ
+                // Planı atlanan makine (Core: bırakılan tutsak ve kilitli makine planda Intent'siz kalır, Idle silinir)
                 var idle = FacilityGearTestKit.AddMachine(B, "dron", 6, 5);
                 Baskin.CellAt(B, 4, 6).O = new Baskin.Obj { K = "kalas", Hp = 3, Max = 3 };
                 Baskin.CellAt(B, 5, 6).O = new Baskin.Obj { K = "tel", Hp = 1, Max = 1 };
@@ -367,7 +270,7 @@ namespace Corrigible.Desk.Tests
 
                 // Parçalar: kendi modelleri, aygıtın yönü
                 Assert.IsNotNull(board.UnitPiece(tur.Id).transform.Find("Visual/Barrel"), "taret kendi parçası (dron değil)");
-                Assert.IsNotNull(board.UnitPiece(dog.Id).transform.Find("Visual/Snout"), "köpek kendi parçası");
+                Assert.IsNotNull(board.UnitPiece(dog.Id).transform.Find("Visual/GLB_kok/kopek"), "köpek kendi parçası (Ek 4 · E5 B4: ortak/kopek)");
                 Assert.IsNotNull(board.UnitPiece(win.Id).transform.Find("Visual/Drum"), "vinç kendi parçası");
                 Assert.IsNotNull(board.UnitPiece(dec.Id).transform.Find("Visual/KeyWing"), "yem kendi parçası");
                 Assert.AreEqual(0, Mathf.DeltaAngle(board.UnitPiece(tur.Id).transform.eulerAngles.y, RaidBoard3D.GadgetYaw(1)), 0.5f, "taret doğuya");
@@ -375,8 +278,10 @@ namespace Corrigible.Desk.Tests
                 FacilityMovesTestKit.Republish(live);
                 Assert.AreEqual(0, Mathf.DeltaAngle(board.UnitPiece(tur.Id).transform.eulerAngles.y, RaidBoard3D.GadgetYaw(2)), 0.5f, "yön her eşitlemede");
                 tur.Dir = 1;
-                Assert.AreEqual(0, Mathf.DeltaAngle(board.UnitPiece(cap.Id).transform.eulerAngles.y, 45), 0.5f, "tutsak ekip yönünde");
-                Assert.IsNotNull(board.ObjectPiece(4, 6).transform.Find("Visual/Board"), "kalas kendi parçası");
+                // Ek5-C4: makineler niyete döner, dinlenme yönü 135; tutsağın ekip yönü onun tersi (eskiden 45, makinelerin −135'inin tersi)
+                Assert.AreEqual(0, Mathf.DeltaAngle(board.UnitPiece(cap.Id).transform.eulerAngles.y, RaidBoard3D.CaptiveYaw), 0.5f, "tutsak ekip yönünde");
+                Assert.AreEqual(0, Mathf.DeltaAngle(board.UnitPiece(idle.Id).transform.eulerAngles.y, RaidBoard3D.DefaultMachineYaw), 0.5f, "niyetsiz makine dinlenme yönünde");
+                Assert.IsNotNull(board.ObjectPiece(4, 6).transform.Find("Visual/GLB_kok/kalas"), "kalas kendi parçası (Ek5-G2a: kural/kalas)");
                 Assert.IsNotNull(board.ObjectPiece(5, 6).transform.Find("Visual/Strand"), "tel kendi parçası");
 
                 // İşaretler ve etiketler
@@ -398,7 +303,7 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(Loc.T("KÖPEK"), marks.Tags[dog.Id].text);
                 Assert.AreEqual(Loc.F("{0} TUR", 3), marks.Tags[tur.Id].text);
                 Assert.IsFalse(marks.Tags.ContainsKey(T.Id), "uzmanın etiketinde kişinin adı");
-                Assert.IsTrue(marks.Notes.Contains((5 * 8 + 6, Loc.T("NİYETSİZ"))), "niyetsiz makinenin notu");
+                Assert.IsFalse(marks.Notes.Any(n => n.key == 5 * 8 + 6), "niyetsiz makinenin notu yok (inceleme kartında)");
                 Assert.IsFalse(marks.Spent.Contains(tur.Id), "aygıt harcanmış boyanmaz");
 
                 // Süsler

@@ -10,8 +10,11 @@ namespace Corrigible.Desk.Tests
 {
     /// <summary>
     /// Tesis hamlelerinin saf metinleri ve seçenekleri (aşama 7; Docs/TESIS-BASKINLARI-TASARIMI.md §4, §11.5): kartın hamle satırları
-    /// (anlamlılık, sıra, kullanılabilirlik Core'un kararı, nedenler), etkiler, önizleme verisi, telsiz fişleri, tahtanın kâğıt
+    /// (anlamlılık, sıra, kullanılabilirlik Core'un kararı, nedenler), etkiler, önizleme verisi, telsiz kaydının satırları, tahtanın kâğıt
     /// notları, gözcü ve kapanış satırları, amaç. TR ve EN. Sahnesiz.
+    /// <para>Ek 5 (Ek5-A7a): kanadın tek odası saldırı odasıdır (<see cref="FacilityMovesTestKit.AttackRoom"/>); Ek 4'ün giriş odası
+    /// (menfezsiz, kepenksiz) yerine sade oda kurulur (<see cref="FacilityMovesTestKit.Plain"/>), ara odanın kepenk ve menfezi saldırı
+    /// odasındadır. Kare adları öneksiz.</para>
     /// </summary>
     public class FacilityMoveTextTests
     {
@@ -23,10 +26,10 @@ namespace Corrigible.Desk.Tests
 
         static string Cell(Baskin.BState B, int x, int y) => FacilityRaidText.Cell(B.Room.Index, x, y);
 
-        /// <summary>Altı hamlenin hepsinin anlamlı olduğu kurulum (pafta 2): Analist taşıyıcı, yanında yatan EMP uzmanı, kepenk ve menfez.</summary>
+        /// <summary>Altı hamlenin hepsinin anlamlı olduğu kurulum (saldırı odası): Analist taşıyıcı, yanında yatan EMP uzmanı, kepenk ve menfez.</summary>
         static Baskin.BState AllSix(out Baskin.Unit analyst)
         {
-            var (_, _, B) = Room(2);
+            var (_, _, B) = AttackRoom();
             Floor(B); Park(B);
             analyst = Team(B, "ana");
             var emp = Team(B, "emp");
@@ -44,7 +47,7 @@ namespace Corrigible.Desk.Tests
         public void Names_AllKinds_TrAndEn()
         {
             var B = AllSix(out var a);
-            Assert.IsTrue(B.Room.Shutter.HasValue, "pafta 2'de kepenk yok");
+            Assert.IsTrue(B.Room.Shutter.HasValue, "saldırı odasında kepenk yok");
             CollectionAssert.AreEqual(Baskin.ActionKinds, FacilityMoveText.Options(B, a).Select(o => o.Kind).Distinct().ToArray(), "altı hamle anlamlı");
             var missing = new HashSet<string>();
             void OnMissing(string s) => missing.Add(s);
@@ -79,11 +82,11 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Options_OrderRelevanceAndUsable()
         {
-            var (_, _, B) = Room(1);
-            Floor(B); Park(B);
+            var (_, _, B) = AttackRoom();
+            Floor(B); Plain(B); Park(B);
             var t = Team(B, "tek"); var e = Team(B, "emp"); var a = Team(B, "ana");
             Put(t, 3, 3);
-            // Pafta 1: menfez ve kepenk yok; yük kimsede değil, yatan yok: yalnız pusu ve koşu
+            // Sade oda: menfez ve kepenk yok; yük kimsede değil, yatan yok: yalnız pusu ve koşu
             CollectionAssert.AreEqual(new[] { Baskin.ActAmbush, Baskin.ActRush }, FacilityMoveText.Options(B, t).Select(o => o.Kind).ToArray());
             CollectionAssert.AreEqual(new[] { Baskin.ActAmbush, Baskin.ActRush }, FacilityMoveText.Options(B, a).Select(o => o.Kind).ToArray(), "menfezsiz odada menfez yok");
             // Taşıyıcıda fırlatma; yatan varken sürükleme (sıra ActionKinds)
@@ -92,14 +95,14 @@ namespace Corrigible.Desk.Tests
             var kinds = FacilityMoveText.Options(B, t).Select(o => o.Kind).ToArray();
             CollectionAssert.AreEqual(new[] { Baskin.ActAmbush, Baskin.ActRush, Baskin.ActDrag, Baskin.ActThrow }, kinds);
             Assert.IsFalse(FacilityMoveText.Options(B, a).Any(o => o.Kind == Baskin.ActThrow), "fırlatma yalnız taşıyıcıda");
-            // Pafta 2: kepenk (iki kişilik iş) ve Analist'te menfez
-            var (_, _, B2) = Room(2);
+            // Saldırı odası (sade değil): kepenk (iki kişilik iş) ve Analist'te menfez
+            var (_, _, B2) = AttackRoom();
             Floor(B2);
             var a2 = Team(B2, "ana"); var t2 = Team(B2, "tek");
             CollectionAssert.Contains(FacilityMoveText.Options(B2, a2).Select(o => o.Kind).ToArray(), Baskin.ActVent);
             CollectionAssert.DoesNotContain(FacilityMoveText.Options(B2, t2).Select(o => o.Kind).ToArray(), Baskin.ActVent);
             CollectionAssert.Contains(FacilityMoveText.Options(B2, t2).Select(o => o.Kind).ToArray(), Baskin.ActJoint);
-            // Kullanılabilirlik (kararı Core verir): beklenenler kurulumdan elle. Pafta 1, makine yok: pusu açık, koşu hedefsiz; yanında
+            // Kullanılabilirlik (kararı Core verir): beklenenler kurulumdan elle. Sade oda, makine yok: pusu açık, koşu hedefsiz; yanında
             // yatan gövde sürüklenir; Analist düz hatta 2 kare ötede: fırlatma açık. Analist'in yanında gövde yok: tek, kullanılamaz satır
             Put(a, 3, 5); Put(e, 4, 3);
             string Row(MoveOption o) => o.Kind + ":" + o.Other + ":" + o.Usable;
@@ -119,8 +122,8 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Options_DragPerBody()
         {
-            var (_, _, B) = Room(1);
-            Floor(B); Park(B);
+            var (_, _, B) = AttackRoom();
+            Floor(B); Plain(B); Park(B);
             var t = Team(B, "tek"); var e = Team(B, "emp"); var a = Team(B, "ana");
             Put(t, 3, 3); Put(e, 2, 3); Put(a, 4, 3);
             MakeBody(e); MakeBody(a);
@@ -135,8 +138,8 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Reasons_FollowCoreState()
         {
-            var (_, _, B) = Room(1);
-            Floor(B); Park(B);
+            var (_, _, B) = AttackRoom();
+            Floor(B); Plain(B); Park(B);
             var t = Team(B, "tek"); var e = Team(B, "emp"); var a = Team(B, "ana");
             Put(t, 3, 3);
             MoveOption Opt(Baskin.Unit u, string kind) => FacilityMoveText.Options(B, u).First(o => o.Kind == kind);
@@ -172,8 +175,8 @@ namespace Corrigible.Desk.Tests
             // Alıcı yok
             B.Carrier = t.Id;
             Assert.AreEqual(Loc.F("{0} kare içinde alıcı yok", B.Moves.ThrowRange), Opt(t, Baskin.ActThrow).Shown);
-            // Menfez uzak (pafta 2; yürüyüşü 1: yalnız menfezin üstünde durulursa)
-            var (_, _, B2) = Room(2);
+            // Menfez uzak (saldırı odası; yürüyüşü 1: yalnız menfezin üstünde durulursa)
+            var (_, _, B2) = AttackRoom();
             Floor(B2); Park(B2);
             var a2 = Team(B2, "ana");
             a2.MoveRange = 1;
@@ -211,8 +214,8 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void PreviewRows_EachKind()
         {
-            var (sim, _, B) = Room(1);
-            Floor(B); Park(B);
+            var (sim, _, B) = AttackRoom();
+            Floor(B); Plain(B); Park(B);
             var t = Team(B, "tek"); var e = Team(B, "emp"); var a = Team(B, "ana");
             MovePreview Prev(Baskin.BState st, Baskin.Unit u, string kind, int x, int y, int other = 0)
             {
@@ -256,8 +259,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.F("Yükü {0} taşır", FacilityMoveText.Who(a)), thr.Rows[0].Text);
             Assert.AreEqual(Loc.T("ALICI"), thr.Labels.Single().Text);
 
-            // Pafta 2: kepenk (tutar, sonra açılır) ve menfez (yürüyüş + kesik kavis)
-            var (sim2, _, B2) = Room(2);
+            // Saldırı odası (sade değil): kepenk (tutar, sonra açılır) ve menfez (yürüyüş + kesik kavis)
+            var (sim2, _, B2) = AttackRoom();
             Floor(B2); Park(B2);
             var t2 = Team(B2, "tek"); var e2 = Team(B2, "emp"); var a2 = Team(B2, "ana");
             var s = B2.Room.Shutter.Value;
@@ -286,40 +289,34 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.T("Yetenek kullanılabilir kalır"), vent.Rows[1].Text);
         }
 
+        /// <summary>Hamleler telsiz kaydında Core'un satırıyla durur (Ek5-E11: telsiz fişi kalktı).</summary>
         [Test]
-        public void Slips_PlayerAndMachine()
+        public void Records_PlayerMoves()
         {
-            var (_, _, B) = Room(1);
-            Floor(B); Park(B);
-            var t = Team(B, "tek"); var e = Team(B, "emp"); var a = Team(B, "ana");
+            var (_, _, B) = AttackRoom();
+            Floor(B); Plain(B); Park(B);
+            string Name(string type) => Baskin.UnitTypes[type].Name; string Last() => B.Log.Last().Text;
+            var t = Team(B, "tek"); var a = Team(B, "ana");
             Put(t, 3, 4);
             Assert.IsTrue(Baskin.DoAction(B, t.Id, Baskin.ActAmbush, 3, 3));
-            var line = Baskin.AmbushLine(B, t);
-            Assert.AreEqual(Loc.F("{0} · pusu · {1}–{2}", FacilityMoveText.Who(t), Cell(B, 3, 3), Cell(B, line.Last().X, line.Last().Y)),
-                FacilityMoveText.Slip(B, Baskin.ActAmbush, t.Id, 3, 3));
+            Assert.AreEqual(Loc.F("{0} pusu kurdu.", Name("tek")), Last());
             Baskin.Undo(B);
-            t = Team(B, "tek"); e = Team(B, "emp"); a = Team(B, "ana");   // geri alma birim listesini yeniler
-            // Fırlatma: alıcının adı (adlandırıcı verilirse onunla)
+            t = Team(B, "tek"); a = Team(B, "ana");   // geri alma birim listesini yeniler
             Put(a, 3, 6); B.Carrier = t.Id;
             Assert.IsTrue(Baskin.DoAction(B, t.Id, Baskin.ActThrow, 3, 6));
-            Assert.AreEqual(Loc.F("{0} · yük → {1}", "T", "A"), FacilityMoveText.Slip(B, Baskin.ActThrow, t.Id, 3, 6, 0, id => id == t.Id ? "T" : id == a.Id ? "A" : "?"));
-            // Yük alımı ve GEÇ notu (yerde gövde varsa sayısıyla)
-            Assert.AreEqual(Loc.F("{0} · yük alındı · {1}", "T", Cell(B, 2, 2)), FacilityMoveText.PickupSlip(B, "T", 2, 2));
-            Assert.AreEqual(Loc.T("ekip kapıda · GEÇ'e bas"), FacilityMoveText.PassSlip(B));
-            MakeBody(e);
-            Assert.AreEqual(Loc.F("ekip kapıda · yerde {0} gövde · GEÇ'e bas", 1), FacilityMoveText.PassSlip(B));
-            // Makine evresi: pusu vuruşu ve yükün düşmesi; öbür efektler fişsiz
-            var m = Machine(B, 5, 5);
-            Assert.AreEqual(Loc.F("pusu · {0} · {1}", DeskText.Lower(Baskin.UnitTypes[m.Type].Name, DeskLang.Tr), Cell(B, 5, 5)),
-                FacilityMoveText.EffectSlip(new Baskin.Fx { K = "ambush-hit", X = 5, Y = 5, Unit = m.Id, N = t.Id }, B));
-            Assert.AreEqual(Loc.F("yük yere düştü · {0}", Cell(B, 1, 2)), FacilityMoveText.EffectSlip(new Baskin.Fx { K = "cargo-drop", X = 1, Y = 2, Unit = t.Id }, B));
-            Assert.IsNull(FacilityMoveText.EffectSlip(new Baskin.Fx { K = "dmg", X = 1, Y = 2 }, B));
+            Assert.AreEqual(Loc.F("{0} yükü fırlattı; yükü artık {1} taşıyor.", Name("tek"), Name("ana")), Last());
+            // Yürürken yerdeki yükün alımı
+            Baskin.Undo(B);
+            t = Team(B, "tek"); B.Carrier = 0; B.CargoX = 3; B.CargoY = 3;
+            Assert.IsTrue(Baskin.DoMove(B, t.Id, 3, 3));
+            Assert.AreEqual(t.Id, B.Carrier);
+            Assert.AreEqual(Loc.F("{0} yükü yerden aldı.", Name("tek")), Last());
         }
 
         [Test]
         public void BoardNotes_HoldCrateCargo()
         {
-            var (_, _, B2) = Room(2);
+            var (_, _, B2) = AttackRoom();
             var s = B2.Room.Shutter.Value;
             int sk = s.Y * 8 + s.X;
             Assert.IsTrue(FacilityRaidText.BoardNotes(B2).Contains((sk, Loc.T("KEPENK"))));
@@ -330,8 +327,8 @@ namespace Corrigible.Desk.Tests
             B2.CargoX = 1; B2.CargoY = 2;
             Assert.IsTrue(FacilityRaidText.BoardNotes(B2).Contains((2 * 8 + 1, Loc.T("YÜK"))));
 
-            var (_, _, B3) = Room(3);
-            Assert.IsTrue(B3.Room.BigCrate.HasValue, "pafta 3'te büyük sandık yok");
+            var (_, _, B3) = AttackRoom();
+            Assert.IsTrue(B3.Room.BigCrate.HasValue, "saldırı odasında büyük sandık yok");
             var c = B3.Room.BigCrate.Value;
             Assert.IsTrue(FacilityRaidText.BoardNotes(B3).Contains((c.Y * 8 + c.X, Loc.T("SANDIK"))));
             B3.CrateOpen = true;
@@ -341,7 +338,7 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Spotter_Closed_NewLines_OldLinesUnchanged()
         {
-            var (_, _, B3) = Room(3);
+            var (_, _, B3) = AttackRoom();
             var c = B3.Room.BigCrate.Value;
             var spot = FacilityRaidText.Spotter(B3).Select(l => l.Text).ToList();
             CollectionAssert.Contains(spot, Loc.F("Gözcü · büyük sandık: {0} · iki uzman", Cell(B3, c.X, c.Y)));
@@ -351,40 +348,42 @@ namespace Corrigible.Desk.Tests
             B3.CrateOpen = true;
             Assert.IsFalse(FacilityRaidText.Spotter(B3).Any(l => l.Text.StartsWith("Gözcü · büyük sandık")));
 
-            // Kapanış: bugünkü satırlar ve sırası aynı; yeniler sonra
+            // Kapanış: bugünkü satırlar ve sırası aynı; yeniler sonra. Ek 5 (Ek5-A7a): tek oda (saldırı odası, dizin 3): ayraçta pafta
+            // yok, kare adı öneksiz; iki kişi de bu odada düştü (Ek 4'te Analist önceki odada düşmüştü)
             var p = new RaidParams();
-            var r = FacilityDeskKit.Rep(2);
+            var r = FacilityDeskKit.Rep(FacilityMaps.AttackIndex);
             r.Turns = 4;
-            r.Team[1].State = "d"; r.Team[1].Fell = 2; r.Team[1].X = 2; r.Team[1].Y = 5; r.Team[1].Body = 1;
-            r.Team[2].State = "d"; r.Team[2].Fell = 1; r.Team[2].Body = 2;
+            r.Team[1].State = "d"; r.Team[1].Fell = FacilityMaps.AttackIndex; r.Team[1].X = 2; r.Team[1].Y = 5;
+            r.Team[2].State = "d"; r.Team[2].Fell = FacilityMaps.AttackIndex; r.Team[2].X = 0; r.Team[2].Y = 7; r.Team[2].Body = 2;
             r.Opened.Add(3 * 8 + 4);
             r.Crate = true;
-            var lines = FacilityRaidText.Closed(p, r, new int[0], null, new Baskin.Pt(6, 0)).Select(l => l.Text).ToList();
-            Assert.AreEqual("— PAFTA 2/3 kapandı · 4 tur —", lines[0]);
-            Assert.AreEqual(Baskin.UnitTypes["emp"].Name + " düştü · 2-C3", lines[1]);
-            Assert.AreEqual(Loc.F("{0} ekiple taşınıyor", Baskin.UnitTypes["emp"].Name), lines[2]);
+            var lines = FacilityRaidText.Closed(p, r, null, new Baskin.Pt(6, 0)).Select(l => l.Text).ToList();
+            Assert.AreEqual("— Oda kapandı · 4 tur —", lines[0]);
+            Assert.AreEqual(Baskin.UnitTypes["emp"].Name + " düştü · C3", lines[1]);
+            Assert.AreEqual(Baskin.UnitTypes["ana"].Name + " düştü · A1", lines[2]);
             Assert.AreEqual(Loc.F("{0} tesisten çıkarıldı", Baskin.UnitTypes["ana"].Name), lines[3]);
-            Assert.AreEqual(Loc.F("Kepenk kalktı · {0}", FacilityRaidText.Cell(2, 4, 3)), lines[4]);
-            Assert.AreEqual(Loc.F("Büyük sandık açıldı · {0}", FacilityRaidText.Cell(2, 6, 0)), lines[5]);
+            Assert.AreEqual(Loc.F("Kepenk kalktı · {0}", FacilityRaidText.Cell(FacilityMaps.AttackIndex, 4, 3)), lines[4]);
+            Assert.AreEqual(Loc.F("Büyük sandık açıldı · {0}", FacilityRaidText.Cell(FacilityMaps.AttackIndex, 6, 0)), lines[5]);
             Assert.AreEqual(6, lines.Count);
-            CollectionAssert.Contains(FacilityRaidText.Closed(p, r, null).Select(l => l.Text).ToList(), Loc.T("Büyük sandık açıldı."));
-            // Önceki raporda zaten taşınan/çıkarılan yeniden yazılmaz
-            Assert.AreEqual(3, FacilityRaidText.Closed(p, r, new int[0], r).Count);
+            CollectionAssert.Contains(FacilityRaidText.Closed(p, r).Select(l => l.Text).ToList(), Loc.T("Büyük sandık açıldı."));
+            // Önceki raporda zaten düşen/çıkarılan yeniden yazılmaz
+            Assert.AreEqual(3, FacilityRaidText.Closed(p, r, r).Count);
         }
 
         [Test]
         public void Goal_CargoOnFloor()
         {
-            var (_, _, B) = Room(1);
-            Assert.AreEqual(Loc.T("Amaç: ekibi geçide götür, sonra GEÇ"), FacilityRaidText.Goal(B, false));
+            // Ek 5 (Ek5-A7a): saldırı odasında kaçıştan önce amaç satırı yok (geçit yok; hedef çipi söyler)
+            var (_, _, B) = AttackRoom();
+            Assert.IsNull(FacilityRaidText.Goal(B));
             B.CargoX = 2; B.CargoY = 3;
-            Assert.AreEqual(Loc.F("Amaç: yükü yerden al ({0})", Cell(B, 2, 3)), FacilityRaidText.Goal(B, false));
+            Assert.AreEqual(Loc.F("Amaç: yükü yerden al ({0})", Cell(B, 2, 3)), FacilityRaidText.Goal(B));
             // Tesisin girişinde de (bugün orada amaç satırı yok)
             B.Escape = true;
             Assert.IsTrue(Baskin.IsFinalExit(B));
-            Assert.AreEqual(Loc.F("Amaç: yükü yerden al ({0})", Cell(B, 2, 3)), FacilityRaidText.Goal(B, true));
+            Assert.AreEqual(Loc.F("Amaç: yükü yerden al ({0})", Cell(B, 2, 3)), FacilityRaidText.Goal(B));
             B.CargoX = B.CargoY = -1;
-            Assert.IsNull(FacilityRaidText.Goal(B, true));
+            Assert.IsNull(FacilityRaidText.Goal(B));
         }
     }
 }

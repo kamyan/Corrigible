@@ -12,8 +12,9 @@ namespace Corrigible.Desk.EditorTools
     /// <summary>
     /// Ek 4 · E2 odanın kendi mesh'leri ve çerezleri (tokenlardan; sahne kurmaz):
     /// <list type="bullet">
-    /// <item><c>e2_kurtarilan_pano</c> (2c, K25): KURTARILAN BÖLGELER panosunun gövdesi. İki alt mesh: 0 çerçeve (ön yüz, iç pah, dış yanlar;
-    /// <c>materials.room.e2.ceviz</c>), 1 zemin (geri çekilmiş mantar; <c>mantarKoyu</c>). Ölçüler <c>layout3d.freedBoard.frame</c>: dış kutu
+    /// <item><c>e2_kurtarilan_pano</c> (2c, K25): KURTARILAN BÖLGELER panosunun gövdesi. Üç alt mesh: 0 çerçeve (ön yüz, alt iç pah, dış yanlar;
+    /// <c>materials.room.e2.ceviz</c>), 1 zemin (geri çekilmiş mantar; <c>mantarKoyu</c>), 2 sol/sağ/üst iç pah (koyu iç ceviz;
+    /// <c>materials.room.e4.cevizIc</c>, Ek 4 · E4 adım 10). Ölçüler <c>layout3d.freedBoard.frame</c>: dış kutu
     /// dünyada, bantlar sol/sağ/üst/alt ayrı (sol bant sol duvar yüzünden dolayı dar). Köken dış kutunun ortası, duvar düzleminde (z 0);
     /// ön −z. Eski SM_Board tek atlas malzemesi taşıdığı için çerçeve ile zemin ayrı boyanamıyordu.</item>
     /// <item><c>e2_kurtarilan_pano_cerezi.png</c> (2c, K26): pano lambasının çerezi, panonun ışıktan görünen dörtgeni (<c>marginM</c> payı,
@@ -32,7 +33,9 @@ namespace Corrigible.Desk.EditorTools
     /// <item><c>e3_ifsa_kesik_kenar</c> (Ek 4 · E3 3b, Q14): İFŞA hücresinin kapağını çevreleyen kesik kırmızı kenar
     /// (<see cref="ExposureRimKit"/>; ölçüler <c>exposure.cellCap.size</c> ve <c>exposure.cellLens.alarmRims</c>).</item>
     /// <item><c>e3_sayac_rafi_govde</c> (Ek 4 · E3 plaka; geliştiricinin 3 Aralık 13:56 talimatı "sarı eski isim etiketlerini sil"): sayaç rafı
-    /// gövdesinin (<c>CounterRack.prefab</c> Body) eski pirinç ad şeritleri ve vidaları olmadan kopyası (<see cref="SaveCounterRackBody"/>).</item>
+    /// gövdesinin (<c>CounterRack.prefab</c> Body) eski pirinç ad şeritleri ve vidaları olmadan kopyası (<see cref="SaveCounterRackBody"/>).
+    /// Ek 4 · E4 adım 10 düzeltmesinden beri kesir karoları (counterFraction yuvası) da gövdede boş; onlar <c>e4_sayac_rafi_kesir</c>'de
+    /// (<see cref="SaveCounterRackSplit"/>), Body'nin yalnız Default katmanındaki çocuğunda.</item>
     /// <item><c>e3_crt_masasi_govde</c> (Ek 4 · E3 crtmesh; düzen adımının "masanın yükseltisini sil"i): CRT masası gövdesinin
     /// (<c>CrtTable.prefab</c> Body) sağ arkadaki telsiz yükseltisi olmadan kopyası (<see cref="SaveCrtTableBody"/>); Rev3 OBJ'si manifestteki
     /// hâlinde kalır.</item>
@@ -41,10 +44,13 @@ namespace Corrigible.Desk.EditorTools
     /// Body MeshFilter'ı bu mesh'i gösterir.</item>
     /// <item><c>e4_kose_borusu</c> (Ek 4 · E4 3f; §15 cevap 10, K9-S6): sağ duvar ↔ arka duvar köşesindeki boydan boya boru, zemin flanşı,
     /// mil ve kırmızı el çarkı (<see cref="CornerPipeKit"/>; ölçüler <c>layout3d.cornerPipe</c>; varlıklar <c>Oda/K8/</c>).</item>
-    /// <item><c>e3_k4_*</c> ve <c>e3_pano_ekleri_11a</c> (Ek 4 · E3 11a; k4.md §4.1–§4.5): K4 panosunun üst sırası (<see cref="SaveBoardK4"/>):
-    /// MASAYA DÖN levhası, PLAN kapağı, başlık kâğıdı, bakalit sürüm şeridi (degrade dokusu <c>e3_k4_bakalit_degrade.png</c>), uzman ve üretim
-    /// ceplerinin bant ve panelleri, SAHA bandı, BOŞTA, boş yuvalar, GÖZETİM ve PAFTA çipi, gelişim hayaleti, eşya çipi ve kişi kartının
-    /// raptiyesi; eski "Pano ekleri"nin bu bölümlere ait parçaları çıkarılmış kopyası.</item>
+    /// <item><c>e4_belge_levha_cerezi.png</c> (Ek 4 · E4 6g düzeltmesi): BELGE levhası dolgusunun (<c>lights.belgeFill</c>) çerezi, levha yüzünün
+    /// ışıktan görünen dörtgeni (<see cref="BuildBelgeCookie"/>; koni <see cref="BelgeFillSpotAngle"/>).</item>
+    /// <item><c>e4_k4_pano_govde</c> (Ek 4 · E4 8e; §15 cevap 8): K4 panosunun ince profilli gövdesi (<see cref="SaveBoardK4Frame"/>): alt mesh 0
+    /// çerçeve (ön yüz, iç ve dış pah, dış yanlar), 1 mantar; <c>SM_Board (1)</c> örneğinin LOD0–4 MeshFilter'ı bu mesh'i gösterir.</item>
+    /// <item><c>e3_pano_ekleri_11a</c> ve <c>e3_k4_defter_govde</c> (<see cref="SaveBoardK4"/>): K4 panosunun boşaltılmış eski ekleri ve tarif
+    /// defterinin ipsiz gövdesi. Ek 4'ün öbür pano mesh'leri (levha, kapak, sürüm şeridi, raptiye, KAYIPLAR, HURDA, defter giysisi) ve malzemeleri
+    /// Ek5-F2–F9b'de yerini <see cref="Rev6Ek5BoardParts"/> ve <see cref="Rev6Ek5BoardProps"/>'a bıraktı, Ek5-F10'da silindi.</item>
     /// </list>
     /// İdempotent: var olan mesh'in üzerine yazar (GUID korunur), çerez değişmediyse dosyaya dokunmaz.
     /// </summary>
@@ -84,16 +90,19 @@ namespace Corrigible.Desk.EditorTools
             var log = new List<string> { SaveMesh(BoardKit(t), BoardMesh) };
             log.Add(SaveFreeCard());
             log.Add(BuildCookie(t));
+            log.Add(BuildBelgeCookie(t));
             log.Add(BuildRing(t));
             log.Add(BuildBeacon(t));
             log.Add(BuildLampSocketAndCable(t));
             log.Add(BuildExposureRim(t));
             log.Add(SaveCounterRackBody(t));
+            log.Add(SaveCounterRackSplit(t));
             log.Add(SaveCrtTableBody(t));
             log.Add(SaveEvrakTray(t));
             log.Add(SaveDocDrawerParts(t));
             log.Add(SaveAdmissionSign(t));
-            log.Add(SaveBoardK4(t));
+            log.Add(SaveBoardK4());
+            log.Add(SaveBoardK4Frame(t));
             log.Add(BuildCornerPipe(t));
             return string.Join("\n", log);
         }
@@ -121,24 +130,29 @@ namespace Corrigible.Desk.EditorTools
             var c = Shrink(o, F(band, 0), F(band, 1), F(band, 2), F(band, 3));
             float zf = -d, zc = -d + recess;
             var kit = new Rev6MeshKit();
-            const string frame = "ceviz", field = "mantarKoyu";
+            // Ek 4 · E4 adım 10 R5 (oda_k1 §2.1 P1): sol, sağ ve üst iç pah koyu iç ceviz (cevizIc, materials.room.e4), alt pah cevizde. Alt mesh
+            // sırası [ceviz, mantarKoyu, cevizIc] (eski iki yuva yerinde kalır, koyu pah üçüncü yuva): koyu pahlar zeminden sonra eklenir.
+            const string frame = "ceviz", field = "mantarKoyu", inner = "cevizIc";
             // Köşeler: dış (o), ön yüz iç (f), zemin (c); BL, BR, TR, TL
             Vector3 P(Rect r, int i, float z) => new Vector3(i == 0 || i == 3 ? r.xMin : r.xMax, i < 2 ? r.yMin : r.yMax, z);
+            var darkBevels = new List<(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n)>();
             for (int i = 0; i < 4; i++)
             {
                 int j = (i + 1) % 4;
-                // ön yüz (yamuk), iç pah, dış yan
+                // ön yüz (yamuk), iç pah, dış yan; i: 0 alt, 1 sağ, 2 üst, 3 sol
                 Quad(kit, frame, P(o, i, zf), P(o, j, zf), P(f, j, zf), P(f, i, zf), Vector3.back);
                 var mid = (P(f, i, zf) + P(f, j, zf) + P(c, i, zc) + P(c, j, zc)) / 4;
                 var inward = new Vector3(-mid.x, -mid.y, 0).normalized;
                 var bevelNormal = Vector3.Cross(P(f, j, zf) - P(f, i, zf), P(c, i, zc) - P(f, i, zf)).normalized;
                 if (Vector3.Dot(bevelNormal, Vector3.back + inward) < 0) bevelNormal = -bevelNormal;
-                Quad(kit, frame, P(f, i, zf), P(f, j, zf), P(c, j, zc), P(c, i, zc), bevelNormal);
+                if (i == 0) Quad(kit, frame, P(f, i, zf), P(f, j, zf), P(c, j, zc), P(c, i, zc), bevelNormal);
+                else darkBevels.Add((P(f, i, zf), P(f, j, zf), P(c, j, zc), P(c, i, zc), bevelNormal));
                 var outward = Vector3.Cross(P(o, j, zf) - P(o, i, zf), Vector3.forward).normalized;
                 if (Vector3.Dot(outward, (P(o, i, zf) + P(o, j, zf)) / 2) < 0) outward = -outward;
                 Quad(kit, frame, P(o, i, zf), P(o, j, zf), P(o, j, 0), P(o, i, 0), outward);
             }
             Quad(kit, field, P(c, 0, zc), P(c, 1, zc), P(c, 2, zc), P(c, 3, zc), Vector3.back);
+            foreach (var q in darkBevels) Quad(kit, inner, q.a, q.b, q.c, q.d, q.n);
             return kit;
         }
 
@@ -153,8 +167,11 @@ namespace Corrigible.Desk.EditorTools
             kit.Quad(mat, Matrix4x4.identity, a, b, c, d, normal.normalized, U(a), U(b), U(c), U(d));
         }
 
-        /// <summary>Mesh'in alt mesh sırasıyla malzeme anahtarları (<c>materials.room.e2.*</c>).</summary>
+        /// <summary>Mesh'in alt mesh sırasıyla malzeme anahtarları (<c>materials.room.e2.*</c>; Ek 4 · E4 adım 10'dan üçüncüsü <c>materials.room.e4.cevizIc</c>).</summary>
         public static string[] BoardSlotKeys() => BoardKit(Tokens()).Materials.ToArray();
+
+        /// <summary>Yalnız pano gövdesinin mesh'ini tokendan yeniden kaydeder (<see cref="Build"/> bütün kökü yeniden yazar).</summary>
+        public static string SaveBoardMesh() => SaveMesh(BoardKit(Tokens()), BoardMesh);
 
         public static Mesh LoadBoardMesh() => AssetDatabase.LoadAssetAtPath<Mesh>(BoardMeshPath);
 
@@ -167,6 +184,8 @@ namespace Corrigible.Desk.EditorTools
             {
                 EditorUtility.CopySerialized(mesh, old);
                 old.name = name;
+                // SaveMeshAsset'in notu (E3 11c): CopySerialized yüklü mesh'in çizim tamponlarını yenilemez; köşeleri yeniden atamak yükler
+                if (old.isReadable) old.vertices = old.vertices;
                 EditorUtility.SetDirty(old);
                 AssetDatabase.SaveAssetIfDirty(old);
                 UnityEngine.Object.DestroyImmediate(mesh);
@@ -311,8 +330,12 @@ namespace Corrigible.Desk.EditorTools
         public const string CornerPipeDir = Rev6Paths.Ek4AssetsDir + "/Oda/K8";
         public const string CornerPipeMesh = "e4_kose_borusu";
         public const string CornerPipeRedMaterialPath = CornerPipeDir + "/e4k8_cark_kirmizi.mat";
-        /// <summary>Borunun, flanşın ve milin malzemesi: K9 duvar borusunun oda kopyası (salt okunur).</summary>
-        public const string CornerPipeMaterialPath = Rev6Paths.Ek4AssetsDir + "/Oda/K9/Materials/e4k9_MAT29_boru.mat";
+        /// <summary>Borunun, flanşın ve milin malzemesinin kaynağı: K9 duvar borusunun malzemesi (salt okunur; K9 GLB setinin).</summary>
+        public const string CornerPipeSourceMaterialPath = Rev6Paths.Ek4AssetsDir + "/Oda/K9/Materials/e4k9_MAT29_boru.mat";
+        /// <summary>Ek 4 · E4 adım 12ab (SORU-3-B kalanı, seçenek (ii)): borunun, flanşın ve milin malzemesi; kaynağın
+        /// (<see cref="CornerPipeSourceMaterialPath"/>) oda kopyası, yalnız taban rengi <c>layout3d.cornerPipe.pipeMaterial.color</c>
+        /// (<see cref="BuildCornerPipeMaterial"/>).</summary>
+        public const string CornerPipeMaterialPath = CornerPipeDir + "/e4k8_kose_boru.mat";
 
         /// <summary>
         /// Köşe borusu (<c>layout3d.cornerPipe</c>; §15 cevap 10, K9-S6): köken borunun ekseninde, zeminde (nesnesi Shell'in altında
@@ -398,7 +421,28 @@ namespace Corrigible.Desk.EditorTools
             if (made) AssetDatabase.CreateAsset(mat, CornerPipeRedMaterialPath);
             else { EditorUtility.SetDirty(mat); AssetDatabase.SaveAssetIfDirty(mat); }
             return CornerPipeMesh + ": " + kit.TriangleCount + "△ · alt mesh " + string.Join(", ", kit.Materials) + " · sınır " + mesh.bounds.min.ToString("F4") + "…" +
-                   mesh.bounds.max.ToString("F4") + " · " + Path.GetFileName(CornerPipeRedMaterialPath) + (made ? " (kuruldu)" : " (güncellendi)");
+                   mesh.bounds.max.ToString("F4") + " · " + Path.GetFileName(CornerPipeRedMaterialPath) + (made ? " (kuruldu)" : " (güncellendi)") +
+                   " · " + BuildCornerPipeMaterial(t);
+        }
+
+        /// <summary>Ek 4 · E4 adım 12ab: borunun malzemesi (<see cref="CornerPipeMaterialPath"/>). Kaynağın
+        /// (<see cref="CornerPipeSourceMaterialPath"/>) bütün özellikleri kopyalanır (shader, metal, pürüzsüzlük, örtme haritası ve gücü),
+        /// üstüne yalnız taban rengi <c>layout3d.cornerPipe.pipeMaterial.color</c> yazılır; varsa üstüne yazılır, GUID korunur.</summary>
+        public static string BuildCornerPipeMaterial(JObject t = null)
+        {
+            t ??= Tokens();
+            var src = AssetDatabase.LoadAssetAtPath<Material>(CornerPipeSourceMaterialPath);
+            if (src == null) throw new InvalidOperationException("Köşe borusunun kaynak malzemesi yok: " + CornerPipeSourceMaterialPath);
+            ColorUtility.TryParseHtmlString((string)At(t, "layout3d.cornerPipe.pipeMaterial.color"), out var tint);
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(CornerPipeMaterialPath);
+            bool made = mat == null;
+            if (made) mat = new Material(src) { name = Path.GetFileNameWithoutExtension(CornerPipeMaterialPath) };
+            else { mat.shader = src.shader; mat.CopyPropertiesFromMaterial(src); }
+            mat.SetColor("_BaseColor", tint);
+            mat.SetColor("_Color", tint);
+            if (made) AssetDatabase.CreateAsset(mat, CornerPipeMaterialPath);
+            else { EditorUtility.SetDirty(mat); AssetDatabase.SaveAssetIfDirty(mat); }
+            return Path.GetFileName(CornerPipeMaterialPath) + (made ? " (kuruldu)" : " (güncellendi)");
         }
 
         public static Mesh LoadCornerPipe() => AssetDatabase.LoadAssetAtPath<Mesh>(CornerPipeDir + "/" + CornerPipeMesh + ".asset");
@@ -455,15 +499,14 @@ namespace Corrigible.Desk.EditorTools
             return log + " · sınır " + mesh.bounds.size.ToString("F4");
         }
 
-        /// <summary><see cref="SaveCounterRackBody"/>'nin mesh'i, kaydedilmeden (karşılaştırma için; çağıran yok eder).</summary>
+        /// <summary><see cref="SaveCounterRackBody"/>'nin mesh'i, kaydedilmeden (karşılaştırma için; çağıran yok eder). Boş yuvalar
+        /// <c>emptySlots</c> (silinen parçalar) ve <c>splitSlots</c> (<see cref="SaveCounterRackSplit"/>'in ayrı mesh'ine taşınan parçalar).</summary>
         public static Mesh BuildCounterRackBody(JObject t, out string log)
         {
             t ??= Tokens();
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CounterRackPrefab) ?? throw new InvalidOperationException("prefab yok: " + CounterRackPrefab);
-            var body = prefab.transform.Find("Body");
-            var src = body.GetComponent<MeshFilter>().sharedMesh;
-            var mats = body.GetComponent<MeshRenderer>().sharedMaterials;
-            var emptyNames = At(t, "layout3d.counterBank.bodyMesh.emptySlots").Select(x => (string)x).ToArray();
+            var (src, mats) = CounterRackSource();
+            var emptyNames = At(t, "layout3d.counterBank.bodyMesh.emptySlots").Select(x => (string)x)
+                .Concat(At(t, "layout3d.counterBank.bodyMesh.splitSlots").Select(x => (string)x)).ToArray();
             var drop = new HashSet<int>();
             for (int s = 0; s < mats.Length && s < src.subMeshCount; s++)
                 if (mats[s] != null && emptyNames.Contains(mats[s].name)) drop.Add(s);
@@ -478,15 +521,59 @@ namespace Corrigible.Desk.EditorTools
                 if (drop.Contains(s)) { removed += tri.Length / 3; tris.Add(new int[0]); continue; }
                 tris.Add(tri);
             }
-            // E3 plaka'nın varlığı uv0 × 4 ile kaydedildi (Rev3 gövdesi × 2) ve K1 kareleri o düzenle; yeniden üretim aynı düzeni verir.
-            // × 2'ye dönmek K1'i birkaç pikselde değiştirebilir (SubsetMesh'in notu): ancak K1 yeniden ölçülerek (açık iş, E3 crtmesh günlüğü).
-            var mesh = SubsetMesh(src, tris, CounterRackBodyMesh, uvDimension: 4);
+            // uv kanalları kaynağın boyutunda (Rev3 gövdesi uv0 × 2). E3 plaka'nın varlığı uv0 × 4 ile kaydedilmişti; Ek 4 · E4 adım 10 R0'da
+            // × 2'ye döndü ve K1/K23 yeniden ölçüldü (adim_10.md; E3 crtmesh günlüğünün açık işi).
+            var mesh = SubsetMesh(src, tris, CounterRackBodyMesh);
             log = CounterRackBodyMesh + ": " + (src.triangles.Length / 3 - removed) + "△ (" + string.Join(", ", drop.OrderBy(s => s).Select(s => mats[s].name + " " + src.GetTriangles(s).Length / 3 + "△")) +
                   " çıkarıldı) · köşe " + src.vertexCount + " → " + mesh.vertexCount + " · alt mesh " + mesh.subMeshCount;
             return mesh;
         }
 
         public static Mesh LoadCounterRackBody() => AssetDatabase.LoadAssetAtPath<Mesh>(MeshDir + "/" + CounterRackBodyMesh + ".asset");
+
+        /// <summary>CounterRack.prefab Body'sinin Rev3 mesh'i ve malzeme yuvaları (prefab değişmez).</summary>
+        static (Mesh src, Material[] mats) CounterRackSource()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CounterRackPrefab) ?? throw new InvalidOperationException("prefab yok: " + CounterRackPrefab);
+            var body = prefab.transform.Find("Body");
+            return (body.GetComponent<MeshFilter>().sharedMesh, body.GetComponent<MeshRenderer>().sharedMaterials);
+        }
+
+        public const string CounterRackSplitMesh = "e4_sayac_rafi_kesir";
+
+        /// <summary>
+        /// Ek 4 · E4 adım 10 düzeltmesi (doğrulayıcının bulgusu: R8'in kapsamlı dolgusu <c>lights.rackFill</c> Light Layer 1'i taşıyan Body'nin
+        /// her alt mesh'ini aydınlatıyordu; ERZAK'ın "/60" karosunun zemini L* 40,5 → 56,7, yazıyla karşıtlığı 25,8 → 10,3): Body'nin
+        /// <c>layout3d.counterBank.bodyMesh.splitSlots</c>'taki alt mesh'leri (bugün counterFraction: üç sayacın kesir karosu) ayrı mesh
+        /// <c>e4_sayac_rafi_kesir</c>'e alınır. Alt mesh sırası splitSlots'unki; köşeler kaynağın konumu, normali ve uv'si (uv0 × 2), yerel
+        /// uzay Body'ninki. DeskGame'de Body'nin birim dönüşümlü çocuğu <c>splitObject</c> bu mesh'i aynı malzemeyle, yalnız Default katmanında
+        /// çizer (gövdede o yuvalar <see cref="BuildCounterRackBody"/> ile boş); öbür pozlarda görünüş aynı.
+        /// </summary>
+        public static string SaveCounterRackSplit(JObject t = null)
+        {
+            var mesh = SaveMeshAsset(BuildCounterRackSplit(t, out string log), CounterRackSplitMesh);
+            return log + " · sınır " + mesh.bounds.center.ToString("F4") + " ± " + mesh.bounds.extents.ToString("F4");
+        }
+
+        /// <summary><see cref="SaveCounterRackSplit"/>'in mesh'i, kaydedilmeden (çağıran yok eder).</summary>
+        public static Mesh BuildCounterRackSplit(JObject t, out string log)
+        {
+            t ??= Tokens();
+            var (src, mats) = CounterRackSource();
+            var names = At(t, "layout3d.counterBank.bodyMesh.splitSlots").Select(x => (string)x).ToArray();
+            var tris = new List<int[]>();
+            foreach (var n in names)
+            {
+                int s = Array.FindIndex(mats, m => m != null && m.name == n);
+                if (s < 0 || s >= src.subMeshCount) throw new InvalidOperationException("CounterRack Body yuvası bulunamadı: " + n);
+                tris.Add(src.GetTriangles(s));
+            }
+            var mesh = SubsetMesh(src, tris, CounterRackSplitMesh);
+            log = CounterRackSplitMesh + ": " + string.Join(", ", names.Select((n, i) => n + " " + tris[i].Length / 3 + "△")) + " · köşe " + mesh.vertexCount + " · alt mesh " + mesh.subMeshCount;
+            return mesh;
+        }
+
+        public static Mesh LoadCounterRackSplit() => AssetDatabase.LoadAssetAtPath<Mesh>(MeshDir + "/" + CounterRackSplitMesh + ".asset");
 
         // ------------------------------------------------------------------ CRT masasının gövdesi (E3 crtmesh)
 
@@ -947,420 +1034,207 @@ namespace Corrigible.Desk.EditorTools
             ConfigureCookie(K4CookiePath);
             return AssetDatabase.LoadAssetAtPath<Texture2D>(K4CookiePath);
         }
-            // ------------------------------------------------------------------ K4 panosunun üst sırası (Ek 4 · E3 11a)
 
-        public const string K4BackMesh = "e3_k4_masaya_don", K4FlapMesh = "e3_k4_kapak", K4TopMesh = "e3_k4_pano_ust", K4WatchMesh = "e3_k4_gozetim",
-            K4GhostMesh = "e3_k4_hayalet", K4ChipMesh = "e3_k4_cip", K4PinMesh = "e3_k4_raptiye", K4InsertsMesh = "e3_pano_ekleri_11a";
-        /// <summary>Ek 4 · E3 11b'nin mesh'leri (k4.md §4.6–§4.9): dosya kâğıdı ve bölüm çizgisi, iş emri formu, depo bantları ve pervaz, gelişim
-        /// bandı ve panelleri; kart yüzleri (formdaki tarif şeridi, fiş, hammadde ve kit kartı).</summary>
-        public const string K4FolderMesh = "e3_k4_dosya", K4FolderClipMesh = "e3_k4_dosya_atas", K4FolderRuleMesh = "e3_k4_dosya_cizgi", K4OrderMesh = "e3_k4_is_emri", K4DepotMesh = "e3_k4_depo",
-            K4DevelopBandMesh = "e3_k4_gelisim_bant", K4DevelopPanelMesh = "e3_k4_gelisim_panel", K4StripMesh = "e3_k4_tarif_serit",
-            K4ChipCardMesh = "e3_k4_fis_kart", K4MaterialCardMesh = "e3_k4_hammadde_kart", K4KitCardMesh = "e3_k4_kit_kart";
-        /// <summary>Ek 4 · E3 11c'nin mesh'leri (k4.md §4.10–§4.12): KAYIPLAR klasörü ve sekmesi, HURDA cephane kutusu ve kapağı, tarif defterinin
-        /// kapak giysisi, sekmesi, çivisi ve ipi, ipsiz defter gövdesi.</summary>
-        public const string K4LostMesh = "e3_k4_kayip", K4LostTabMesh = "e3_k4_kayip_sekme", K4HurdaMesh = "e3_k4_hurda", K4HurdaLidMesh = "e3_k4_hurda_kapak",
-            K4BookTrimMesh = "e3_k4_defter_kapak", K4BookTabMesh = "e3_k4_defter_sekme", K4BookHookMesh = "e3_k4_defter_ip", K4BookBodyMesh = "e3_k4_defter_govde";
+        // ------------------------------------------------------------------ BELGE levhasının dolgu çerezi (Ek 4 · E4 6g düzeltmesi)
+
+        /// <summary>BELGE levhası dolgusunun çerezi (<c>lights.belgeFill.cookie</c>).</summary>
+        public static string BelgeCookiePath(JObject t = null) => CookieDir + "/" + (string)At(t ?? Tokens(), "lights.belgeFill.cookie") + ".png";
+
+        /// <summary>BELGE levhası dolgusunun çekmece yerelindeki dönüşü: <c>drawerLocalPos</c>'tan <c>drawerLocalTarget</c>'a bakar, yukarı +y
+        /// (kök yalnız yaw'lı ve düzgün ölçekli: yerel dönüş yeter).</summary>
+        public static Quaternion BelgeFillLocalRotation(JObject t = null)
+        {
+            t ??= Tokens();
+            return Quaternion.LookRotation(V3(t, "lights.belgeFill.drawerLocalTarget") - V3(t, "lights.belgeFill.drawerLocalPos"), Vector3.up);
+        }
+
+        /// <summary>Levha yüzünün (paylı) dört köşesi ışık uzayında tanjant olarak: (x/z, y/z); saat yönünün tersine (u sağ, v yukarı).
+        /// Hepsi çekmece yerelinde: düzgün ölçek tanjantları değiştirmez.</summary>
+        static Vector2[] BelgeCornerTangents(JObject t)
+        {
+            var c = V3(t, "lights.belgeFill.plateLocalCenter");
+            var size = At(t, "lights.belgeFill.plateSizeM");
+            float m = (float)At(t, "lights.belgeFill.marginM");
+            float hw = F(size, 0) / 2f + m, hh = F(size, 1) / 2f + m;
+            var pos = V3(t, "lights.belgeFill.drawerLocalPos");
+            var inv = Quaternion.Inverse(BelgeFillLocalRotation(t));
+            var local = new[] { c + new Vector3(-hw, -hh, 0), c + new Vector3(hw, -hh, 0), c + new Vector3(hw, hh, 0), c + new Vector3(-hw, hh, 0) };
+            var q = local.Select(w => { var l = inv * (w - pos); return new Vector2(l.x / l.z, l.y / l.z); }).ToArray();
+            float area = 0;
+            for (int k = 0; k < 4; k++) area += q[k].x * q[(k + 1) % 4].y - q[(k + 1) % 4].x * q[k].y;
+            if (area < 0) Array.Reverse(q);
+            return q;
+        }
+
+        static float BelgeHalfTan(JObject t) => BelgeCornerTangents(t).Max(p => Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y))) * (float)At(t, "lights.belgeFill.spotScale");
+
+        /// <summary>Unity spot açısı (tam koni, derece): çerezin kare dokusu bu koniyi kaplar.</summary>
+        public static float BelgeFillSpotAngle(JObject t = null) => 2f * Mathf.Atan(BelgeHalfTan(t ?? Tokens())) * Mathf.Rad2Deg;
+
+        /// <summary>İç koni (derece): dörtgenin en uzak köşesi + %2 (çerez kenarı koninin yumuşak düşüşüne girmesin).</summary>
+        public static float BelgeFillInnerSpotAngle(JObject t = null)
+        {
+            t ??= Tokens();
+            float r = BelgeCornerTangents(t).Max(p => p.magnitude) * 1.02f;
+            return Mathf.Min(2f * Mathf.Atan(r) * Mathf.Rad2Deg, BelgeFillSpotAngle(t) - 0.5f);
+        }
+
+        /// <summary>
+        /// Ek 4 · E4 6g düzeltmesi (adım 6 denetiminin 1. bulgusu): BELGE levhası dolgusunun çerezi (<see cref="BuildCookie"/>'nin aynısı): levha
+        /// yüzünün ışıktan görünen dörtgeni, <c>marginM</c> payı ve <c>softM</c> yumuşak kenarla; 512², gri RGB, doğrusal, Clamp. İdempotent.
+        /// </summary>
+        public static string BuildBelgeCookie(JObject t = null)
+        {
+            t ??= Tokens();
+            Directory.CreateDirectory(CookieDir);
+            var quad = BelgeCornerTangents(t);
+            float half = BelgeHalfTan(t);
+            var pos = V3(t, "lights.belgeFill.drawerLocalPos");
+            float dist = Vector3.Distance(pos, V3(t, "lights.belgeFill.plateLocalCenter"));
+            float soft = Mathf.Max(1e-4f, (float)At(t, "lights.belgeFill.softM") / dist);
+            int n = CookieSize;
+            var px = new Color32[n * n];
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    var p = new Vector2(((i + 0.5f) / n * 2 - 1) * half, ((j + 0.5f) / n * 2 - 1) * half);
+                    float inside = float.MaxValue;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        var a = quad[k]; var b = quad[(k + 1) % 4];
+                        var e = (b - a).normalized;
+                        inside = Mathf.Min(inside, Vector2.Dot(p - a, new Vector2(-e.y, e.x)));
+                    }
+                    float v = Mathf.Clamp01((inside + soft / 2) / soft);
+                    v = v * v * (3 - 2 * v);
+                    byte g = (byte)Mathf.RoundToInt(v * 255);
+                    px[j * n + i] = new Color32(g, g, g, 255);
+                }
+            var tex = new Texture2D(n, n, TextureFormat.RGB24, false, true);
+            tex.SetPixels32(px);
+            tex.Apply();
+            var png = tex.EncodeToPNG();
+            UnityEngine.Object.DestroyImmediate(tex);
+            string path = BelgeCookiePath(t);
+            bool same = File.Exists(path) && File.ReadAllBytes(path).SequenceEqual(png);
+            if (!same) { File.WriteAllBytes(path, png); AssetDatabase.ImportAsset(path); }
+            ConfigureCookie(path);
+            return Path.GetFileName(path) + (same ? " (değişmedi)" : " (yazıldı)") + " · koni " + BelgeFillSpotAngle(t).ToString("0.00") + "° / iç " +
+                   BelgeFillInnerSpotAngle(t).ToString("0.00") + "° · köşeler (tan) " + string.Join(" ", quad.Select(q => "(" + q.x.ToString("0.000") + "; " + q.y.ToString("0.000") + ")")) +
+                   " · yumuşak " + soft.ToString("0.0000");
+        }
+
+        public static Texture2D LoadBelgeCookie() => AssetDatabase.LoadAssetAtPath<Texture2D>(BelgeCookiePath());
+        // ------------------------------------------------------------------ K4 panosunun gövdesi ve kopyaları (Ek 4 · E3 11a, E4 8e)
+
+        public const string K4InsertsMesh = "e3_pano_ekleri_11a", K4BookBodyMesh = "e3_k4_defter_govde";
         const string RecipeBookPrefab = "Assets/Corrigible/Desk/Prefabs/Rev3/board/RecipeBook.prefab";
-        public const string K4SlateTexture = TextureDir + "/e3_k4_bakalit_degrade.png";
         const string InsertsSource = "Assets/Corrigible/Desk/Art/Rev6/SceneMeshes/Board/PlanningBoardInserts6_SM.asset";
         const string K4 = "board.k4.";
 
-        public static Mesh LoadK4(string name) => AssetDatabase.LoadAssetAtPath<Mesh>(MeshDir + "/" + name + ".asset");
+        /// <summary>Ek 4 · E4 8e: K4 panosunun ince profilli gövdesi (token <c>board.k4.frame.mesh</c>).</summary>
+        public const string K4BoardMesh = "e4_k4_pano_govde";
 
         /// <summary>
-        /// Ek 4 · E3 11a (k4.md §4.1–§4.5, token <c>board.k4</c> ve <c>board.layoutMm</c>): K4 panosunun üst sırasının mesh'leri ve dokusu. Alt mesh
-        /// adları <c>materials.room.e3</c> anahtarlarıdır (sahne betiği malzemeyi anahtarla bağlar). Model yerelindeki (Body, birim dönüşüm)
-        /// mesh'ler pano mm'sinden <see cref="BoardLayout.MmToLocal"/> ile kurulur; hareketli parçalar (levha, kapak), hayalet, çip ve raptiye
-        /// kendi yerellerinde. İdempotent (var olan varlığın üstüne yazar, GUID korunur).
+        /// Ek 4 · E4 8e (§15 cevap 8, Ek4-S83; k4.md §3): <see cref="K4BoardMesh"/>'i kurar ve kaydeder. Alt mesh sırası
+        /// <see cref="K4BoardSlotKeys"/> (<c>materials.room.e4</c> anahtarları: 0 çerçeve, 1 mantar).
         /// </summary>
-        public static string SaveBoardK4(JObject t = null)
+        public static string SaveBoardK4Frame(JObject t = null)
         {
             t ??= Tokens();
-            var log = new List<string> { BuildSlateTexture(t) };
-            foreach (var (kit, name) in new[] { (K4BackKit(t), K4BackMesh), (K4FlapKit(t), K4FlapMesh), (K4TopKit(t), K4TopMesh), (K4WatchKit(t), K4WatchMesh),
-                         (K4GhostKit(t), K4GhostMesh), (K4ChipKit(t), K4ChipMesh), (K4PinKit(t), K4PinMesh),
-                         (K4FolderKit(t), K4FolderMesh), (K4FolderClipKit(t), K4FolderClipMesh), (K4FolderRuleKit(t), K4FolderRuleMesh), (K4OrderKit(t), K4OrderMesh), (K4DepotKit(t), K4DepotMesh),
-                         (K4DevelopBandKit(t), K4DevelopBandMesh), (K4DevelopPanelKit(t), K4DevelopPanelMesh), (K4StripKit(t), K4StripMesh),
-                         (CardPaperKit(t, "cards.sizesMm.chip", "k4Fis", true), K4ChipCardMesh), (CardPaperKit(t, "cards.sizesMm.material", "k4Hammadde"), K4MaterialCardMesh),
-                         (CardPaperKit(t, "cards.sizesMm.itemDepot", "k4KitKart"), K4KitCardMesh),
-                         (K4LostKit(t), K4LostMesh), (K4LostTabKit(t), K4LostTabMesh), (K4HurdaKit(t), K4HurdaMesh), (K4HurdaLidKit(t), K4HurdaLidMesh),
-                         (K4BookTrimKit(t), K4BookTrimMesh), (K4BookTabKit(t), K4BookTabMesh), (K4BookHookKit(t), K4BookHookMesh) })
+            var kit = K4BoardFrameKit(t);
+            var mesh = SaveMeshAsset(kit.Build(K4BoardMesh), K4BoardMesh);
+            return K4BoardMesh + ": " + kit.TriangleCount + "△ · alt mesh " + string.Join(", ", kit.Materials) + " · sınır " + mesh.bounds.size.ToString("F4");
+        }
+
+        /// <summary>Gövdenin alt mesh sırasıyla malzeme anahtarları (<c>materials.room.e4.*</c>).</summary>
+        public static string[] K4BoardSlotKeys() => K4BoardFrameKit(Tokens()).Materials.ToArray();
+
+        /// <summary>
+        /// Model yerelinden (PlanningBoard kökü; ön −z) <c>SM_Board (1)</c>'in mesh uzayına: <c>board.k4.frame</c>'in smBoardLocalPos,
+        /// smBoardEulerY ve smBoardScale'iyle kurulan dönüşümün tersi.
+        /// </summary>
+        public static Matrix4x4 K4BoardModelToMesh(JObject t = null)
+        {
+            t ??= Tokens();
+            return Matrix4x4.TRS(V3(t, K4 + "frame.smBoardLocalPos"), Quaternion.Euler(0, N(t, K4 + "frame.smBoardEulerY"), 0), V3(t, K4 + "frame.smBoardScale")).inverse;
+        }
+
+        /// <summary>Çerçevenin dört bandı bir haritada alt alta: 0 alt, 1 sağ, 2 üst, 3 sol. Bandın boyunca u (soldan sağa, alttan üste), kesitinde v
+        /// (0 dış kenar, 1 mantarın kenarı); satırın altında ve üstünde <see cref="K4FrameStripPad"/> boşluk.</summary>
+        public const float K4FrameStripPad = 0.125f;
+        public static Vector2 K4FrameStripUv(int band, float along, float across) =>
+            new Vector2(along, (band + K4FrameStripPad + across * (1 - 2 * K4FrameStripPad)) / 4f);
+
+        /// <summary>Çerçevenin dış kutusu ve mantarın dikdörtgeni (model yereli, metre).</summary>
+        public static (Rect outer, Rect cork) K4FrameRects(JObject t = null)
+        {
+            t ??= Tokens();
+            var c = At(t, K4 + "frame.accessCenter"); var s = At(t, K4 + "frame.accessSizeM"); var band = At(t, K4 + "frame.bandMm");
+            var o = Rect.MinMaxRect(F(c, 0) - F(s, 0) / 2, F(c, 1) - F(s, 1) / 2, F(c, 0) + F(s, 0) / 2, F(c, 1) + F(s, 1) / 2);
+            return (o, Shrink(o, F(band, 0) / 1000f, F(band, 1) / 1000f, F(band, 2) / 1000f, F(band, 3) / 1000f));
+        }
+
+        /// <summary>
+        /// İnce profil (model yerelinde kurulur, mesh uzayına taşınır): dış kutu <c>accessCenter</c> ± <c>accessSizeM</c>/2; bantlar
+        /// <c>bandMm</c> (sol, sağ, üst, alt). Çerçevenin ön yüzü FaceZ − <c>raiseMm</c>; iç pah (<c>bevelMm</c>) ön yüzün iç kenarından mantarın
+        /// kenarına (FaceZ) iner, dış pah (<c>outerBevelMm</c>, 45°) dış kutuya, dış yanlar <c>backZ</c>'ye. Mantar FaceZ'de tek dörtgen; UV eski
+        /// SM_Board LOD0'ın mantar dikdörtgeni (<c>corkUv</c>) iç kenara gerilir. Normaller mesh uzayına ters-devrikle (ölçek eş değil).
+        /// Ek 5 · Ek5-F9c: çerçevenin UV0'ı bant şeridi (<see cref="K4FrameStripUv"/>; kesiti taşıyan pay haritası panonun boş ortasını taşımaz), pahların
+        /// normali ön yüzünki (kesitin ışığı haritada; gerçek pah K4'te bir piksellik koyu ve parlak çizgi bırakıyordu, tasarımda yok).
+        /// </summary>
+        static Rev6MeshKit K4BoardFrameKit(JObject t)
+        {
+            string fr = K4 + "frame.";
+            var c = At(t, fr + "accessCenter"); var s = At(t, fr + "accessSizeM"); var band = At(t, fr + "bandMm"); var uv = At(t, fr + "corkUv");
+            float bevel = N(t, fr + "bevelMm") / 1000f, ob = N(t, fr + "outerBevelMm") / 1000f, raise = N(t, fr + "raiseMm") / 1000f, back = N(t, fr + "backZ");
+            var m = K4BoardModelToMesh(t);
+            var nm = m.inverse.transpose;
+            var o = Rect.MinMaxRect(F(c, 0) - F(s, 0) / 2, F(c, 1) - F(s, 1) / 2, F(c, 0) + F(s, 0) / 2, F(c, 1) + F(s, 1) / 2);
+            float bl = F(band, 0) / 1000f, br = F(band, 1) / 1000f, bt = F(band, 2) / 1000f, bb = F(band, 3) / 1000f;
+            var fo = Shrink(o, ob, ob, ob, ob);                                   // ön yüzün dış kenarı
+            var fi = Shrink(o, bl - bevel, br - bevel, bt - bevel, bb - bevel);   // ön yüzün iç kenarı
+            var ci = Shrink(o, bl, br, bt, bb);                                   // mantarın kenarı
+            float zc = BoardLayout.FaceZ, zf = zc - raise, zo = zf + ob;
+            var kit = new Rev6MeshKit();
+            const string frame = "k4Cerceve", cork = "k4Pano";
+            Vector3 P(Rect r, int i, float z) => new Vector3(i == 0 || i == 3 ? r.xMin : r.xMax, i < 2 ? r.yMin : r.yMax, z);
+            Vector2 Cuv(Vector3 p) => new Vector2(Mathf.LerpUnclamped(F(uv, 0), F(uv, 2), (p.x - ci.xMin) / ci.width), Mathf.LerpUnclamped(F(uv, 1), F(uv, 3), (p.y - ci.yMin) / ci.height));
+            void Q(string mat, Vector3 a, Vector3 b, Vector3 cc, Vector3 d, Vector3 normal, int strip = -1)
             {
-                var mesh = SaveMeshAsset(kit.Build(name), name);
-                log.Add(name + ": " + kit.TriangleCount + "△ · alt mesh " + string.Join(", ", kit.Materials) + " · sınır " + mesh.bounds.size.ToString("F4"));
+                if (Vector3.Dot(Vector3.Cross(b - a, cc - a), normal) < 0) (b, d) = (d, b);
+                Vector2 U(Vector3 p) => strip < 0 ? Cuv(p) : K4FrameStripUv(strip, strip % 2 == 0 ? Mathf.InverseLerp(o.xMin, o.xMax, p.x) : Mathf.InverseLerp(o.yMin, o.yMax, p.y),
+                    strip == 0 ? Mathf.InverseLerp(o.yMin, ci.yMin, p.y) : strip == 1 ? Mathf.InverseLerp(o.xMax, ci.xMax, p.x) : strip == 2 ? Mathf.InverseLerp(o.yMax, ci.yMax, p.y) : Mathf.InverseLerp(o.xMin, ci.xMin, p.x));
+                kit.Quad(mat, Matrix4x4.identity, m.MultiplyPoint3x4(a), m.MultiplyPoint3x4(b), m.MultiplyPoint3x4(cc), m.MultiplyPoint3x4(d),
+                    nm.MultiplyVector(Mathf.Abs(normal.z) > 0.1f ? Vector3.back : normal).normalized, U(a), U(b), U(cc), U(d));
             }
+            for (int i = 0; i < 4; i++)
+            {
+                int j = (i + 1) % 4;
+                var mid = (P(o, i, 0) + P(o, j, 0)) / 2 - new Vector3(o.center.x, o.center.y, 0);
+                var outward = Mathf.Abs(mid.x) > Mathf.Abs(mid.y) ? new Vector3(Mathf.Sign(mid.x), 0, 0) : new Vector3(0, Mathf.Sign(mid.y), 0);
+                // ön yüz (yamuk), iç pah (mantara iner), dış pah (45°), dış yan
+                Q(frame, P(fo, i, zf), P(fo, j, zf), P(fi, j, zf), P(fi, i, zf), Vector3.back, i);
+                Q(frame, P(fi, i, zf), P(fi, j, zf), P(ci, j, zc), P(ci, i, zc), (Vector3.back * bevel - outward * raise).normalized, i);
+                Q(frame, P(fo, i, zf), P(fo, j, zf), P(o, j, zo), P(o, i, zo), (Vector3.back + outward).normalized, i);
+                Q(frame, P(o, i, zo), P(o, j, zo), P(o, j, back), P(o, i, back), outward, i);
+            }
+            Q(cork, P(ci, 0, zc), P(ci, 1, zc), P(ci, 2, zc), P(ci, 3, zc), Vector3.back);
+            return kit;
+        }
+
+        /// <summary>K4 panosunun Rev3 / Rev6 mesh'lerinden türeyen iki kopyası: <see cref="K4InsertsMesh"/> ve <see cref="K4BookBodyMesh"/>. İdempotent
+        /// (var olan varlığın üstüne yazar, GUID korunur).</summary>
+        public static string SaveBoardK4()
+        {
             var inserts = SaveMeshAsset(BuildK4Inserts(out string il), K4InsertsMesh);
-            log.Add(il + " · sınır " + inserts.bounds.size.ToString("F4"));
             var book = SaveMeshAsset(BuildBookBody(out string bl), K4BookBodyMesh);
-            log.Add(bl + " · sınır " + book.bounds.size.ToString("F4"));
-            return string.Join("\n", log);
+            return il + " · sınır " + inserts.bounds.size.ToString("F4") + "\n" + bl + " · sınır " + book.bounds.size.ToString("F4");
         }
 
         static float N(JObject t, string path) => (float)At(t, path);
-        static Rect RectMm(JObject t, string path) { var a = At(t, path); return new Rect(F(a, 0), F(a, 1), F(a, 2), F(a, 3)); }
-        static Vector3 L(float x, float y, float z) => BoardLayout.MmToLocal(new Vector2(x, y), z);
-        static readonly Quaternion Outward = Quaternion.FromToRotation(Vector3.up, Vector3.back);
 
-        /// <summary>Pano yüzüne paralel kâğıt (mm dikdörtgeni, model yereli z).</summary>
-        static void PaperMm(Rev6MeshKit kit, string mat, Rect r, float z) =>
-            kit.Panel(mat, L(r.center.x, r.center.y, z), new Vector2(r.width / 1000f, r.height / 1000f), Vector3.back, Vector3.right);
-
-        /// <summary>İnce bant (kutu, arka yüzü pano yüzünde).</summary>
-        static void BandMm(Rev6MeshKit kit, string mat, Rect r, float depthM) =>
-            kit.Box(mat, L(r.center.x, r.center.y, BoardLayout.FaceZ - depthM / 2f), new Vector3(r.width / 1000f, r.height / 1000f, depthM));
-
-        static void PinMm(Rev6MeshKit kit, string mat, float x, float y, float z, float diaMm, float squash) =>
-            kit.Dome(mat, L(x, y, z), diaMm / 2000f, Outward, 14, 4, squash);
-
-        /// <summary>Kesik dikdörtgen (yerel; merkez, ölçü m, çizgi kalınlığı ve çizgi/boşluk m): kenarlar köşeden köşeye eşit dağıtılır.</summary>
-        static void DashedRect(Rev6MeshKit kit, string mat, Vector3 c, Vector2 size, float line, float dash, float gap)
-        {
-            float hw = size.x / 2f, hh = size.y / 2f;
-            void Edge(Vector3 a, Vector3 b)
-            {
-                float len = Vector3.Distance(a, b);
-                int count = Mathf.Max(1, Mathf.RoundToInt((len + gap) / (dash + gap)));
-                float d = (len - gap * (count - 1)) / count;
-                var dir = (b - a).normalized;
-                bool horizontal = Mathf.Abs(dir.x) > 0.5f;
-                for (int i = 0; i < count; i++)
-                {
-                    var mid = a + dir * (i * (d + gap) + d / 2f);
-                    kit.Panel(mat, mid, horizontal ? new Vector2(d, line) : new Vector2(line, d), Vector3.back, Vector3.right);
-                }
-            }
-            Edge(c + new Vector3(-hw, hh - line / 2f, 0), c + new Vector3(hw, hh - line / 2f, 0));
-            Edge(c + new Vector3(-hw, -hh + line / 2f, 0), c + new Vector3(hw, -hh + line / 2f, 0));
-            Edge(c + new Vector3(-hw + line / 2f, hh - line, 0), c + new Vector3(-hw + line / 2f, -hh + line, 0));
-            Edge(c + new Vector3(hw - line / 2f, hh - line, 0), c + new Vector3(hw - line / 2f, -hh + line, 0));
-        }
-
-        /// <summary>MASAYA DÖN: siyah emaye levha (BackSign yerelinde, merkezde; arka yüzü yerel z +derinlik/2).</summary>
-        public static Rev6MeshKit K4BackKit(JObject t)
-        {
-            var r = RectMm(t, "board.layoutMm.header.back");
-            var kit = new Rev6MeshKit();
-            kit.BevelBox("k4SiyahEmaye", Vector3.zero, new Vector3(r.width / 1000f, r.height / 1000f, N(t, K4 + "back.depthMm") / 1000f), N(t, K4 + "back.bevelMm") / 1000f);
-            return kit;
-        }
-
-        /// <summary>PLAN kapağı: menteşesi üst kenarda (köken üst kenarın ortası), ön yüz metal (PLAN AÇIK), arka yüz koyu (PLAN KİLİTLİ), iki vida.</summary>
-        public static Rev6MeshKit K4FlapKit(JObject t)
-        {
-            var r = RectMm(t, "board.layoutMm.header.flap");
-            float w = r.width / 1000f, h = r.height / 1000f, d = N(t, K4 + "flap.depthMm") / 1000f;
-            var kit = new Rev6MeshKit();
-            kit.BevelBox("k4KapakMetal", new Vector3(0, -h / 2f, 0), new Vector3(w, h, d), 0.0006f);
-            kit.Panel("k4KapakKilitli", new Vector3(0, -h / 2f, d / 2f + 0.00005f), new Vector2(w - 0.002f, h - 0.002f), Vector3.forward, Vector3.left);
-            float sd = N(t, K4 + "flap.screwDiaMm") / 1000f;
-            foreach (var sc in At(t, K4 + "flap.screws"))
-                kit.Dome("k4Vida", new Vector3(-w / 2f + F(sc, 0) / 1000f, -F(sc, 1) / 1000f, -d / 2f), sd / 2f, Outward, 12, 3, 0.45f);
-            return kit;
-        }
-
-        /// <summary>Üst sıranın durağan giysisi (Body yereli = model yereli).</summary>
-        public static Rev6MeshKit K4TopKit(JObject t)
-        {
-            var kit = new Rev6MeshKit();
-            float zPaper = N(t, K4 + "z.paper"), zPanel = N(t, K4 + "z.panel"), bandD = N(t, K4 + "z.bandDepthMm") / 1000f;
-            float pinD = N(t, K4 + "z.pinDiaMm"), pinSq = N(t, K4 + "z.pinSquash");
-            float zBand = BoardLayout.FaceZ - bandD;
-            // Paneller önce (alt mesh sırası: kraft ilk)
-            foreach (var job in new[] { "tek", "emp", "ana" })
-            {
-                var p = RectMm(t, "board.layoutMm.pockets." + job);
-                PaperMm(kit, "k4Kraft", new Rect(p.x, N(t, K4 + "fieldPanel.yMm"), p.width, N(t, K4 + "fieldPanel.heightMm")), zPanel);
-            }
-            foreach (var job in new[] { "uret", "mutf" })
-            {
-                var p = RectMm(t, "board.layoutMm.pockets." + job);
-                PaperMm(kit, "k4Kraft", new Rect(p.x, N(t, K4 + "prodPanel.yMm"), p.width, N(t, K4 + "prodPanel.heightMm")), zPanel);
-            }
-            PaperMm(kit, "k4KraftAcik", RectMm(t, K4 + "bosta.panelMm"), zPanel);
-            // Başlık kâğıdı (iki ton) ve raptiyeleri
-            var title = RectMm(t, "board.layoutMm.header.title");
-            float split = N(t, K4 + "title.splitMm");
-            PaperMm(kit, "k4BaslikKagit", new Rect(title.x, title.y, title.width, split), zPaper);
-            PaperMm(kit, "k4BaslikKagitAlt", new Rect(title.x, title.y + split, title.width, title.height - split), zPaper);
-            var pins = At(t, K4 + "title.pins");
-            PinMm(kit, "k4Vida", title.x + F(pins[0], 0), title.y + F(pins[0], 1), zPaper, pinD, pinSq);
-            PinMm(kit, "k4Pirinc", title.x + F(pins[1], 0), title.y + F(pins[1], 1), zPaper, pinD, pinSq);
-            // Bakalit sürüm şeridi: gövde + degrade yüz + iki vida
-            var slate = RectMm(t, "board.layoutMm.header.slate");
-            float sd = N(t, K4 + "slate.depthMm") / 1000f;
-            kit.BevelBox("k4BakalitKenar", L(slate.center.x, slate.center.y, BoardLayout.FaceZ - sd / 2f), new Vector3(slate.width / 1000f, slate.height / 1000f, sd),
-                N(t, K4 + "slate.bevelMm") / 1000f);
-            float slateFront = BoardLayout.FaceZ - sd - 0.0001f;
-            float inset = N(t, K4 + "slate.bevelMm") * 2f;
-            kit.Panel("k4Bakalit", L(slate.center.x, slate.center.y, slateFront), new Vector2((slate.width - inset) / 1000f, (slate.height - inset) / 1000f), Vector3.back, Vector3.right);
-            foreach (var sc in At(t, K4 + "slate.screws"))
-                PinMm(kit, "k4Vida", slate.x + F(sc, 0), slate.y + F(sc, 1), slateFront, N(t, K4 + "slate.screwDiaMm"), 0.45f);
-            // Uzman cepleri: zeytin bant + raptiye
-            float fbH = N(t, K4 + "fieldBand.heightMm"), pinR = N(t, K4 + "fieldBand.pinFromRightMm");
-            foreach (var job in new[] { "tek", "emp", "ana" })
-            {
-                var p = RectMm(t, "board.layoutMm.pockets." + job);
-                var band = new Rect(p.x, p.y, p.width, fbH);
-                BandMm(kit, "k4ZeytinBant", band, bandD);
-                PinMm(kit, job == "tek" ? "k4Vida" : "k4Pirinc", band.xMax - pinR, band.center.y, zBand, pinD, pinSq);
-            }
-            // ÜRETİM / MUTFAK: krem bant + raptiye
-            float pbY = N(t, K4 + "prodBand.yMm"), pbH = N(t, K4 + "prodBand.heightMm");
-            foreach (var job in new[] { "uret", "mutf" })
-            {
-                var p = RectMm(t, "board.layoutMm.pockets." + job);
-                var band = new Rect(p.x, pbY, p.width, pbH);
-                BandMm(kit, "k4KremBant", band, bandD);
-                PinMm(kit, job == "uret" ? "k4Vida" : "k4Pirinc", band.xMax - N(t, K4 + "prodBand.pinFromRightMm"), band.center.y, zBand, pinD, pinSq);
-            }
-            // SAHA bandı
-            BandMm(kit, "k4Saha", RectMm(t, K4 + "saha.rectMm"), bandD * 0.6f);
-            // BOŞTA bandı (beyaz kâğıt) + raptiye
-            var bb = RectMm(t, K4 + "bosta.bandMm");
-            BandMm(kit, "k4BeyazKagit", bb, bandD * 0.5f);
-            PinMm(kit, "k4Pirinc", bb.xMax - N(t, K4 + "bosta.pinFromRightMm"), bb.center.y, BoardLayout.FaceZ - bandD * 0.5f, pinD, pinSq);
-            // Boş yuvalar: uzman ceplerinde üç (kit, zırh, yardımcı), üretimde bir (yardımcı); zemin, sekme, kesik çerçeve
-            var chip = AtV2(t, "cards.sizesMm.itemChip");
-            float tab = N(t, K4 + "chip.tabMm");
-            float zSlot = zPanel - 0.00015f;
-            var dash = At(t, K4 + "placeholder.dashMm");
-            float lineM = N(t, K4 + "placeholder.lineMm") / 1000f;
-            foreach (var job in new[] { "tek", "emp", "ana", "uret", "mutf" })
-            {
-                bool field = job == "tek" || job == "emp" || job == "ana";
-                var centre = AtV2(t, "board.layoutMm.cardCentres." + job);
-                for (int row = 0; row < (field ? 3 : 1); row++)
-                {
-                    int slot = field ? row : 2;
-                    var at = centre + ItemOffset(t, row);
-                    var groundC = L(at.x + tab / 2f, at.y, zSlot);
-                    kit.Panel("k4CipZemin", groundC, new Vector2((chip.x - tab) / 1000f, chip.y / 1000f), Vector3.back, Vector3.right);
-                    kit.Panel(slot == 0 ? "k4SekmeK" : slot == 1 ? "k4SekmeZ" : "k4SekmeY", L(at.x - chip.x / 2f + tab / 2f, at.y, zSlot - 0.00002f),
-                        new Vector2(tab / 1000f, chip.y / 1000f), Vector3.back, Vector3.right);
-                    DashedRect(kit, "k4Kesik", groundC + new Vector3(0, 0, -0.00002f), new Vector2((chip.x - tab - 3f) / 1000f, (chip.y - 3f) / 1000f), lineM,
-                        F(dash, 0) / 1000f, F(dash, 1) / 1000f);
-                }
-            }
-            return kit;
-        }
-
-        static Vector2 AtV2(JObject t, string path) { var a = At(t, path); return new Vector2(F(a, 0), F(a, 1)); }
-
-        /// <summary><see cref="BoardLayout.ItemOffsetMm"/>'in tokendan hesabı (y aşağı).</summary>
-        static Vector2 ItemOffset(JObject t, int row)
-        {
-            var c = At(t, "board.layoutMm.itemColumn");
-            return new Vector2(F(c, 0), F(c, 1) + F(c, 2) * row);
-        }
-
-        /// <summary>GÖZETİM: mavi kenarlı beyaz bant, kraft panel, PAFTA çipi (beyaz kâğıt, mavi plan çizimi) ve raptiyeler (Body yereli).</summary>
-        public static Rev6MeshKit K4WatchKit(JObject t)
-        {
-            var kit = new Rev6MeshKit();
-            float zPanel = N(t, K4 + "z.panel"), bandD = N(t, K4 + "z.bandDepthMm") / 1000f, pinD = N(t, K4 + "z.pinDiaMm"), pinSq = N(t, K4 + "z.pinSquash");
-            PaperMm(kit, "k4KraftAcik", RectMm(t, K4 + "gozet.panelMm"), zPanel);
-            var band = RectMm(t, K4 + "gozet.bandMm");
-            BandMm(kit, "k4BeyazKagit", band, bandD * 0.5f);
-            float e = N(t, K4 + "gozet.edgeMm"), zb = BoardLayout.FaceZ - bandD * 0.5f - 0.00005f;
-            foreach (var r in new[] { new Rect(band.x, band.y, band.width, e), new Rect(band.x, band.yMax - e, band.width, e),
-                         new Rect(band.x, band.y, e, band.height), new Rect(band.xMax - e, band.y, e, band.height) })
-                PaperMm(kit, "k4Mavi", r, zb);
-            PinMm(kit, "k4Vida", band.xMax - N(t, K4 + "gozet.pinFromRightMm"), band.center.y, zb, pinD, pinSq);
-            // PAFTA çipi
-            var chip = RectMm(t, K4 + "pafta.rectMm");
-            float zc = zPanel - 0.0002f;
-            PaperMm(kit, "k4BeyazKagit", chip, zc);
-            var sk = RectMm(t, K4 + "pafta.sketchMm");
-            float lw = N(t, K4 + "pafta.lineMm"), zs = zc - 0.00003f;
-            foreach (var r in new[] { new Rect(sk.x, sk.y, sk.width, lw), new Rect(sk.x, sk.yMax - lw, sk.width, lw), new Rect(sk.x, sk.y, lw, sk.height),
-                         new Rect(sk.xMax - lw, sk.y, lw, sk.height), new Rect(sk.x + sk.width / 3f, sk.y, lw, sk.height), new Rect(sk.x + 2f * sk.width / 3f, sk.y, lw, sk.height / 2f),
-                         new Rect(sk.x + sk.width / 3f, sk.y + sk.height / 2f, sk.width * 2f / 3f, lw) })
-                PaperMm(kit, "k4Mavi", r, zs);
-            // Planın bilinen odası (dolu blok): orta sütunun üst yarısı ve altına inen kol
-            PaperMm(kit, "k4Mavi", new Rect(sk.x + sk.width / 3f + 3f, sk.y + 6f, sk.width / 3f - 4f, sk.height / 2f - 9f), zs);
-            PaperMm(kit, "k4Mavi", new Rect(sk.x + sk.width / 3f + 3f, sk.y + sk.height / 2f - 4f, sk.width / 6f, sk.height / 4f), zs);
-            PinMm(kit, "k4Vida", chip.xMax - 6f, chip.y + 6f, zc, pinD * 0.8f, pinSq);
-            return kit;
-        }
-
-        /// <summary>Gelişim hayaleti (yerel; köken kâğıdın ortası): kâğıt ve kesik çerçeve.</summary>
-        public static Rev6MeshKit K4GhostKit(JObject t)
-        {
-            var r = RectMm(t, K4 + "ghost.rectMm");
-            var inset = At(t, K4 + "ghost.frameInsetMm");
-            var dash = At(t, K4 + "ghost.dashMm");
-            var kit = new Rev6MeshKit();
-            kit.Panel("k4Hayalet", Vector3.zero, new Vector2(r.width / 1000f, r.height / 1000f), Vector3.back, Vector3.right);
-            DashedRect(kit, "k4Kesik", new Vector3(0, 0, -0.00003f), new Vector2((r.width - 2 * F(inset, 0)) / 1000f, (r.height - 2 * F(inset, 1)) / 1000f),
-                N(t, K4 + "ghost.lineMm") / 1000f, F(dash, 0) / 1000f, F(dash, 1) / 1000f);
-            return kit;
-        }
-
-        /// <summary>Eşya çipi (yerel; köken çipin ortası, ön yüz −z): 0 zemin, 1 sekme (yuvanın malzemesi çalışma anında), 2 pirinç raptiye.</summary>
-        public static Rev6MeshKit K4ChipKit(JObject t)
-        {
-            var size = AtV2(t, "cards.sizesMm.itemChip") / 1000f;
-            float tab = N(t, K4 + "chip.tabMm") / 1000f;
-            var pin = At(t, K4 + "chip.pinAtMm");
-            var kit = new Rev6MeshKit();
-            kit.Panel("k4CipZemin", new Vector3(tab / 2f, 0, 0), new Vector2(size.x - tab, size.y), Vector3.back, Vector3.right);
-            kit.Panel("k4SekmeK", new Vector3(-size.x / 2f + tab / 2f, 0, -0.00002f), new Vector2(tab, size.y), Vector3.back, Vector3.right);
-            kit.Dome("k4Pirinc", new Vector3(F(pin, 0) / 1000f, F(pin, 1) / 1000f, -0.00002f), N(t, K4 + "chip.pinDiaMm") / 2000f, Outward, 12, 3, 0.5f);
-            return kit;
-        }
-
-        /// <summary>Kişi kartının pirinç raptiyesi (yerel; köken tabanın ortası, kubbe −z).</summary>
-        public static Rev6MeshKit K4PinKit(JObject t)
-        {
-            var kit = new Rev6MeshKit();
-            kit.Dome("k4Pirinc", Vector3.zero, N(t, "cards.person.pinMm") / 2000f, Outward, 16, 4, 0.5f);
-            return kit;
-        }
-
-        // ------------------------------------------------------------------ Ek 4 · E3 11b: K4 panosunun ikinci bölümü
-
-        /// <summary>11.7: KİŞİ DOSYASI kâğıdı (model yereli): kâğıt, DOSYA sekmesi, iki raptiye (alt mesh: k4Dosya, k4DosyaSekme, k4Vida). Portrenin
-        /// ataşı ayrı mesh'tir (<see cref="K4FolderClipKit"/>): portreyle birlikte açılıp kapanır (seçim yokken kâğıtta yalnız ataş kalmasın).</summary>
-        public static Rev6MeshKit K4FolderKit(JObject t)
-        {
-            var kit = new Rev6MeshKit();
-            float zPaper = N(t, K4 + "z.paper"), pinD = N(t, K4 + "z.pinDiaMm"), pinSq = N(t, K4 + "z.pinSquash");
-            PaperMm(kit, "k4Dosya", RectMm(t, "board.layoutMm.folder"), zPaper);
-            PaperMm(kit, "k4DosyaSekme", RectMm(t, K4 + "folder.tabMm"), zPaper);
-            foreach (var pin in At(t, K4 + "folder.pins")) PinMm(kit, "k4Vida", F(pin, 0), F(pin, 1), zPaper, pinD, pinSq);
-            return kit;
-        }
-
-        /// <summary>11.7 (11b düzeltmesi): portrenin ataşı (model yereli; alt mesh k4Vida): portrenin üst kenarına takılı ince tel (dikdörtgen halka),
-        /// portrenin önünde. <c>Kişi dosyası kâğıdı/Ataş</c>'ta durur; <c>PersonFilePaperView</c> portreyle birlikte gösterir.</summary>
-        public static Rev6MeshKit K4FolderClipKit(JObject t)
-        {
-            var kit = new Rev6MeshKit();
-            var clip = RectMm(t, K4 + "folder.clipMm");
-            float w = 1.1f, z = N(t, K4 + "z.paper") - 0.0005f;
-            foreach (var r in new[] { new Rect(clip.x, clip.y, clip.width, w), new Rect(clip.x, clip.yMax - w, clip.width, w),
-                         new Rect(clip.x, clip.y, w, clip.height), new Rect(clip.xMax - w, clip.y, w, clip.height) })
-                PaperMm(kit, "k4Vida", r, z);
-            return kit;
-        }
-
-        /// <summary>11.7: bölüm başlığının altındaki çizgi (yerel; köken çizginin ortası): <c>board.k4.folder.section.ruleWidthMm</c> × <c>ruleMm</c>.</summary>
-        public static Rev6MeshKit K4FolderRuleKit(JObject t)
-        {
-            var kit = new Rev6MeshKit();
-            kit.Panel("k4Cizgi", Vector3.zero, new Vector2(N(t, K4 + "folder.section.ruleWidthMm") / 1000f, N(t, K4 + "folder.section.ruleMm") / 1000f), Vector3.back, Vector3.right);
-            return kit;
-        }
-
-        /// <summary>11.8: İŞ EMRİ formu (model yereli; k4b): kâğıt, iki raptiye, kalın ve ince çizgi (alt mesh: k4IsEmri, k4Vida, k4Cizgi, k4CizgiInce).</summary>
-        public static Rev6MeshKit K4OrderKit(JObject t)
-        {
-            var kit = new Rev6MeshKit();
-            float zPaper = N(t, K4 + "z.paper"), pinSq = N(t, K4 + "z.pinSquash");
-            PaperMm(kit, "k4IsEmri", RectMm(t, "board.layoutMm.sheet"), zPaper);
-            foreach (var pin in At(t, K4 + "order.pins")) PinMm(kit, "k4Vida", F(pin, 0), F(pin, 1), zPaper, N(t, K4 + "order.pinDiaMm"), pinSq);
-            PaperMm(kit, "k4Cizgi", RectMm(t, K4 + "order.ruleThick"), zPaper - 0.00003f);
-            PaperMm(kit, "k4CizgiInce", RectMm(t, K4 + "order.ruleThin"), zPaper - 0.00003f);
-            return kit;
-        }
-
-        /// <summary>11.9: DEPO'nun iki krem bandı (raptiye sağda), ahşap pervaz ve iki dirsek (model yereli; alt mesh: k4DepoBant, k4Vida, k4Pervaz, k4Dirsek).</summary>
-        public static Rev6MeshKit K4DepotKit(JObject t)
-        {
-            var kit = new Rev6MeshKit();
-            float bandD = N(t, K4 + "z.bandDepthMm") / 1000f, pinD = N(t, K4 + "z.pinDiaMm"), pinSq = N(t, K4 + "z.pinSquash");
-            foreach (var key in new[] { "board.layoutMm.materialBand", "board.layoutMm.kitBand" })
-            {
-                var band = RectMm(t, key);
-                BandMm(kit, "k4DepoBant", band, bandD);
-                PinMm(kit, "k4Vida", band.xMax - N(t, K4 + "depot.pinFromRightMm"), band.center.y, BoardLayout.FaceZ - bandD, pinD, pinSq);
-            }
-            BandMm(kit, "k4Pervaz", RectMm(t, K4 + "depot.rail.rectMm"), N(t, K4 + "depot.rail.depthMm") / 1000f);
-            var ys = At(t, K4 + "depot.brackets.yMm");
-            float bw = N(t, K4 + "depot.brackets.widthMm");
-            foreach (var x in At(t, K4 + "depot.brackets.xMm"))
-                BandMm(kit, "k4Dirsek", new Rect((float)x - bw / 2f, F(ys, 0), bw, F(ys, 1) - F(ys, 0)), N(t, K4 + "depot.brackets.depthMm") / 1000f);
-            return kit;
-        }
-
-        /// <summary>11.10: KARAKTER GELİŞTİRME bandı (kâğıt, develop.band) ve raptiyesi (model yereli; alt mesh: k4GelisBant, k4Vida).</summary>
-        public static Rev6MeshKit K4DevelopBandKit(JObject t)
-        {
-            var kit = new Rev6MeshKit();
-            float zPaper = N(t, K4 + "z.paper");
-            PaperMm(kit, "k4GelisBant", RectMm(t, "board.layoutMm.develop.band"), zPaper);
-            var pin = At(t, K4 + "develop.bandPinMm");
-            PinMm(kit, "k4Vida", F(pin, 0), F(pin, 1), zPaper, N(t, K4 + "z.pinDiaMm"), N(t, K4 + "z.pinSquash"));
-            return kit;
-        }
-
-        /// <summary>11.10: HAREKET +1 / CAN +1 panelleri (pockets.gelis_*) ve raptiyeleri (model yereli; alt mesh: k4GelisPanel, k4Vida).</summary>
-        public static Rev6MeshKit K4DevelopPanelKit(JObject t)
-        {
-            var kit = new Rev6MeshKit();
-            float zPanel = N(t, K4 + "z.panel");
-            foreach (var job in new[] { "gelis_har", "gelis_can" })
-            {
-                var p = RectMm(t, "board.layoutMm.pockets." + job);
-                PaperMm(kit, "k4GelisPanel", p, zPanel);
-                PinMm(kit, "k4Vida", p.x + N(t, K4 + "develop.panel.pinDxMm"), N(t, K4 + "develop.panel.pinYMm"), zPanel, N(t, K4 + "z.pinDiaMm"), N(t, K4 + "z.pinSquash"));
-            }
-            return kit;
-        }
-
-        /// <summary>11.8: formdaki tarif şeridi (kart yereli; köken şeridin ortası, ön yüz −z): krem kâğıt, solda yeşil bant, raptiye.</summary>
-        public static Rev6MeshKit K4StripKit(JObject t)
-        {
-            var size = AtV2(t, "cards.sizesMm.recipeStrip") / 1000f;
-            float band = N(t, K4 + "order.strip.bandMm") / 1000f;
-            var pin = At(t, K4 + "order.strip.pinAtMm");
-            var kit = new Rev6MeshKit();
-            kit.Panel("k4TarifSerit", new Vector3(0, 0, -0.0008f), size, Vector3.back, Vector3.right);
-            kit.Panel("k4TarifYesil", new Vector3(-size.x / 2f + band / 2f, 0, -0.00083f), new Vector2(band, size.y), Vector3.back, Vector3.right);
-            kit.Dome("k4Vida", new Vector3(-size.x / 2f + F(pin, 0) / 1000f, size.y / 2f - F(pin, 1) / 1000f, -0.00085f), N(t, K4 + "order.strip.pinDiaMm") / 2000f,
-                Outward, 12, 3, 0.5f);
-            DropShadow(kit, t, size);   // alt mesh sırası: kâğıt, yeşil bant, raptiye, gölge
-            return kit;
-        }
-
-        // ------------------------------------------------------------------ Ek 4 · E3 11c: KAYIPLAR, HURDA, TARİF DEFTERİ (k4.md §4.10–§4.12)
-
-        const string LostK = K4 + "lost.", HurdaK = K4 + "hurda.", BookK = K4 + "book.";
-
-        /// <summary>Kapalı defterin (ölçeksiz A6) eni ve boyu (Rev3 RecipeBook modeli; kök sol alt köşede, kapak ön yüzü Cover yerelinde z 0).</summary>
-        const float BookW = 0.105f, BookH = 0.148f;
-
-        /// <summary>Önden (−z) bakınca saat yönünde üçgen (a → b → c).</summary>
-        static void Tri(Rev6MeshKit kit, string mat, Vector3 a, Vector3 b, Vector3 c) =>
-            kit.Quad(mat, Matrix4x4.identity, a, b, c, c, Vector3.back, Vector2.zero, Vector2.right, Vector2.one, Vector2.one);
-
-        /// <summary>11.11: KAYIPLAR klasörü (model yereli): arka kapak, ön cep, etiket kâğıdı ve çapraz yas bandı (alt mesh: k4KayipArka, k4KayipCep,
-        /// k4KayipEtiket, k4KayipBant). Sekmeler ayrı mesh'tir (<see cref="K4LostTabKit"/>; kayıp başına bir nesne, yerini görünüm kurar).</summary>
-        public static Rev6MeshKit K4LostKit(JObject t)
-        {
-            var kit = new Rev6MeshKit();
-            PaperMm(kit, "k4KayipArka", RectMm(t, LostK + "backMm"), N(t, LostK + "z.back"));
-            PaperMm(kit, "k4KayipCep", RectMm(t, LostK + "pocketMm"), N(t, LostK + "z.pocket"));
-            PaperMm(kit, "k4KayipEtiket", RectMm(t, LostK + "labelMm"), N(t, LostK + "z.label"));
-            var a = AtV2(t, LostK + "band.fromMm");
-            var b = AtV2(t, LostK + "band.toMm");
-            float z = N(t, LostK + "z.band");
-            Vector3 pa = L(a.x, a.y, z), pb = L(b.x, b.y, z);
-            kit.Panel("k4KayipBant", (pa + pb) / 2f, new Vector2(Vector3.Distance(pa, pb), N(t, LostK + "band.widthMm") / 1000f), Vector3.back, (pb - pa).normalized);
-            return kit;
-        }
-
-        /// <summary>11.11: KAYIPLAR sekmesi (yerel; köken kartın sol üst köşesi, x sağa, y yukarı, kart y 0…−boy, ön yüz −z): krem kart ve sağ üstte
-        /// siyah yas köşesi (alt mesh: k4KayipSekme, k4KayipBant).</summary>
-        public static Rev6MeshKit K4LostTabKit(JObject t)
-        {
-            var size = AtV2(t, LostK + "tab.sizeMm") / 1000f;
-            float c = N(t, LostK + "tab.cornerMm") / 1000f, z = -0.00015f;
-            var kit = new Rev6MeshKit();
-            kit.Panel("k4KayipSekme", new Vector3(size.x / 2f, -size.y / 2f, 0f), size, Vector3.back, Vector3.right);
-            Tri(kit, "k4KayipBant", new Vector3(size.x - c, 0f, z), new Vector3(size.x, 0f, z), new Vector3(size.x, -c, z));
-            return kit;
-        }
+        const string HurdaK = K4 + "hurda.";
 
         /// <summary>HURDA gövdesinin kutusu (model yereli): x0, x1, y0, y1, ön yüz z'si (küçük), arka yüz z'si.</summary>
         public static (float x0, float x1, float y0, float y1, float zf, float zb) HurdaBody(JObject t = null)
@@ -1372,64 +1246,6 @@ namespace Corrigible.Desk.EditorTools
             return (F(x, 0), F(x, 1), F(y, 0), F(y, 1), F(z, 0), F(z, 1));
         }
 
-        /// <summary>
-        /// 11.11: HURDA cephane kutusunun durağan parçaları (model yereli; alt mesh: k4HurdaGovde, k4Vida, k4HurdaPlaka, k4HurdaKalemlik,
-        /// k4HurdaYarik, k4HurdaCelik): pahlı gövde, pano yüzündeki vidalı duvar dirseği, ön yüzde pirinç plaka, solunda kelepçeli kalemlik ve üç
-        /// tornavida. Kapak ayrı mesh'tir (<see cref="K4HurdaLidKit"/>; HurdaLid parçası döndürür).
-        /// </summary>
-        public static Rev6MeshKit K4HurdaKit(JObject t)
-        {
-            var kit = new Rev6MeshKit();
-            var (x0, x1, y0, y1, zf, zb) = HurdaBody(t);
-            kit.BevelBox("k4HurdaGovde", new Vector3((x0 + x1) / 2f, (y0 + y1) / 2f, (zf + zb) / 2f), new Vector3(x1 - x0, y1 - y0, zb - zf), N(t, HurdaK + "body.bevelMm") / 1000f);
-            float bd = N(t, HurdaK + "bracket.depthMm") / 1000f;
-            BandMm(kit, "k4HurdaGovde", RectMm(t, HurdaK + "bracket.rectMm"), bd);
-            foreach (var s in At(t, HurdaK + "bracket.screwsMm")) PinMm(kit, "k4Vida", F(s, 0), F(s, 1), BoardLayout.FaceZ - bd, N(t, HurdaK + "bracket.screwDiaMm"), 0.45f);
-            var px = At(t, HurdaK + "plate.x");
-            var py = At(t, HurdaK + "plate.y");
-            float pd = N(t, HurdaK + "plate.depthMm") / 1000f;
-            kit.Box("k4HurdaPlaka", new Vector3((F(px, 0) + F(px, 1)) / 2f, (F(py, 0) + F(py, 1)) / 2f, zf - pd / 2f), new Vector3(F(px, 1) - F(px, 0), F(py, 1) - F(py, 0), pd));
-            foreach (float sx in new[] { F(px, 0) + 0.005f, F(px, 1) - 0.005f })
-                kit.Dome("k4Vida", new Vector3(sx, (F(py, 0) + F(py, 1)) / 2f, zf - pd), 0.0018f, Outward, 10, 3, 0.45f);
-            // Kalemlik: üstü koyu kapaklı (içi) silindir, gövdenin sol yanına kelepçeyle bağlı; tornavidalar kapağın içinden çıkar
-            var cc = V3(t, HurdaK + "cup.centre");
-            float r = N(t, HurdaK + "cup.diaMm") / 2000f, ch = N(t, HurdaK + "cup.heightMm") / 1000f;
-            kit.Cylinder("k4HurdaKalemlik", cc, r, ch, 22, default, true, -1, "k4HurdaKalemlikIc");
-            var clip = AtV2(t, HurdaK + "cup.clipMm") / 1000f;
-            float cx0 = cc.x + r * 0.7f;
-            if (x0 > cx0) kit.Box("k4HurdaKalemlik", new Vector3((cx0 + x0) / 2f, cc.y, cc.z), new Vector3(x0 - cx0, clip.y, clip.x));
-            float top = cc.y + ch / 2f;
-            foreach (var dv in At(t, HurdaK + "cup.drivers"))
-            {
-                float len = F(dv, 2) / 1000f;
-                var rot = Quaternion.Euler(0f, 0f, F(dv, 4));
-                var up = rot * Vector3.up;
-                var basePt = new Vector3(cc.x + F(dv, 0) / 1000f, top - 0.015f, cc.z + F(dv, 1) / 1000f);
-                kit.Cylinder("k4HurdaCelik", basePt + up * (len * 0.25f), 0.0022f, len * 0.5f, 8, rot);
-                kit.Cylinder("k4HurdaCelik", basePt + up * (len * 0.73f), F(dv, 3) / 2000f, len * 0.46f, 10, rot);
-            }
-            return kit;
-        }
-
-        /// <summary>
-        /// 11.11: HURDA kapağı (yerel; köken menteşe = gövdenin arka üst kenarının ortası; kapak −z'ye uzanır, +x dönüşü ön kenarı kaldırır):
-        /// pahlı levha (her yanda <c>lid.overhangMm</c> taşar), üstte yarık ve sap (alt mesh: k4HurdaKapak, k4HurdaYarik).
-        /// </summary>
-        public static Rev6MeshKit K4HurdaLidKit(JObject t)
-        {
-            var (x0, x1, _, _, zf, zb) = HurdaBody(t);
-            float thick = N(t, HurdaK + "lid.thickMm") / 1000f, over = N(t, HurdaK + "lid.overhangMm") / 1000f;
-            float w = x1 - x0 + 2f * over, depth = zb - zf + over;
-            var kit = new Rev6MeshKit();
-            kit.BevelBox("k4HurdaKapak", new Vector3(0f, thick / 2f, -depth / 2f), new Vector3(w, thick, depth), 0.0015f);
-            var slot = AtV2(t, HurdaK + "lid.slotMm") / 1000f;
-            kit.Panel("k4HurdaYarik", new Vector3(0f, thick + 0.0002f, -(zb - zf) / 2f), slot, Vector3.up, Vector3.right);
-            var hd = At(t, HurdaK + "lid.handleMm");
-            kit.Box("k4HurdaKapak", new Vector3(0f, thick + F(hd, 2) / 2000f, -depth + N(t, HurdaK + "lid.handleFromFrontMm") / 1000f),
-                new Vector3(F(hd, 0) / 1000f, F(hd, 2) / 1000f, F(hd, 1) / 1000f));
-            return kit;
-        }
-
         /// <summary>HURDA kapağının menteşesi (model yereli): gövdenin arka üst kenarının ortası (HurdaLid'in yeri ve PartDriver.pivotLocal'ı).</summary>
         public static Vector3 HurdaLidPivot(JObject t = null)
         {
@@ -1437,70 +1253,8 @@ namespace Corrigible.Desk.EditorTools
             return new Vector3((x0 + x1) / 2f, y1, zb);
         }
 
-        /// <summary>
-        /// 11.11: tarif defterinin kapak giysisi (Cover yereli = ölçeksiz defter yereli; kapak ön yüzü z 0, −z'ye bakar): sol kenarda deri sırt,
-        /// sağ üst ve sağ altta kahve köşelik, krem etiket, üstte kuşgözü ve altta kurdele (alt mesh: k4DefterSirt, k4DefterKose, k4DefterEtiket,
-        /// k4Vida, k4DefterIp). Kurdele <c>board.k4.book.ribbons</c>: 11c düzeltmesinden beri tasarımın tek, uzun, koyu kurdelesi, malzemesi
-        /// <c>ribbons.material</c> (k4DefterKose); k4DefterIp yuvası boş kalsa da ayrılır (sahnedeki beş malzemeyle eşleşir).
-        /// </summary>
-        public static Rev6MeshKit K4BookTrimKit(JObject t)
-        {
-            var kit = new Rev6MeshKit();
-            float spine = N(t, BookK + "spineMm") / 1000f, corner = N(t, BookK + "cornerMm") / 1000f, z = -0.0002f;
-            kit.Panel("k4DefterSirt", new Vector3(spine / 2f, BookH / 2f, z), new Vector2(spine, BookH), Vector3.back, Vector3.right);
-            Tri(kit, "k4DefterKose", new Vector3(BookW - corner, BookH, z), new Vector3(BookW, BookH, z), new Vector3(BookW, BookH - corner, z));
-            Tri(kit, "k4DefterKose", new Vector3(BookW, corner, z), new Vector3(BookW, 0f, z), new Vector3(BookW - corner, 0f, z));
-            var lab = At(t, BookK + "labelMm");
-            float lx = F(lab, 0) / 1000f, ly = F(lab, 1) / 1000f, lw = F(lab, 2) / 1000f, lh = F(lab, 3) / 1000f;
-            kit.Panel("k4DefterEtiket", new Vector3(lx + lw / 2f, BookH - ly - lh / 2f, -0.0003f), new Vector2(lw, lh), Vector3.back, Vector3.right);
-            var eye = AtV2(t, BookK + "eyelet.atMm") / 1000f;
-            kit.Dome("k4Vida", new Vector3(eye.x, BookH - eye.y, z), N(t, BookK + "eyelet.diaMm") / 2000f, Outward, 12, 3, 0.4f);
-            float rw = N(t, BookK + "ribbons.widthMm") / 1000f, rl = N(t, BookK + "ribbons.lenMm") / 1000f;
-            string rm = (string)t.SelectToken(BookK + "ribbons.material") ?? "k4DefterIp";
-            foreach (var x in At(t, BookK + "ribbons.xMm"))
-                kit.Panel(rm, new Vector3((float)x / 1000f, -rl / 2f + 0.002f, 0.004f), new Vector2(rw, rl), Vector3.back, Vector3.right);
-            kit.Reserve("k4DefterIp");
-            return kit;
-        }
-
-        /// <summary>11.11: defter sekmesi (yerel; köken sekmenin ortası): ince levha, tek alt mesh (malzemesini görünüm açılıma göre değiştirir).</summary>
-        public static Rev6MeshKit K4BookTabKit(JObject t)
-        {
-            var size = AtV2(t, BookK + "tabs.sizeMm") / 1000f;
-            var kit = new Rev6MeshKit();
-            kit.Box("k4DefterSekme3", Vector3.zero, new Vector3(size.x, size.y, 0.0006f));
-            return kit;
-        }
-
-        /// <summary>
-        /// 11.11: defterin çivisi ve ipi (model yereli; pano Body'sinde durağan): çivi <c>nailLocal</c>'da, iki ip kolu çividen kancadaki defterin üst
-        /// kenarına (kanca pozu <c>board.k4.book.hook</c> ve <c>recipeBook.hookScale</c>'den). İp yalnız defter kapalı ve yerindeyken görünür
-        /// (RecipeBookView). Alt mesh: k4Vida, k4DefterIp.
-        /// </summary>
-        public static Rev6MeshKit K4BookHookKit(JObject t)
-        {
-            var kit = new Rev6MeshKit();
-            var nail = AtV2(t, BookK + "nailLocal");
-            float nd = N(t, BookK + "nailDiaMm") / 1000f;
-            var along = Quaternion.Euler(90f, 0f, 0f);
-            kit.Cylinder("k4Vida", new Vector3(nail.x, nail.y, BoardLayout.FaceZ - 0.003f), 0.0012f, 0.006f, 8, along);
-            var head = new Vector3(nail.x, nail.y, BoardLayout.FaceZ - 0.006f);
-            kit.Cylinder("k4Vida", head, nd / 2f, 0.0015f, 14, along);
-            var hook = V3(t, BookK + "hook.pos");
-            var rot = Quaternion.Euler(N(t, BookK + "hook.tiltX"), 0f, 0f);
-            float s = N(t, "recipeBook.hookScale"), r = N(t, BookK + "string.widthMm") / 2000f;
-            foreach (var f in At(t, BookK + "string.fromMm"))
-            {
-                var end = hook + rot * (s * new Vector3(F(f, 0) / 1000f, BookH - F(f, 1) / 1000f, 0f));
-                var start = new Vector3(nail.x, nail.y + nd * 0.15f, head.z + 0.0012f);
-                var mid = Vector3.Lerp(start, end, 0.5f) + new Vector3(0f, 0f, -0.002f);
-                kit.Cable("k4DefterIp", new[] { start, mid, end }, r, 8, 6);
-            }
-            return kit;
-        }
-
-        /// <summary>11.11: Rev3 defter gövdesinin (<c>RecipeBook.prefab</c> Body) ipsiz kopyası: <c>rp_rope</c> yuvası boş (ip artık panodaki
-        /// <see cref="K4BookHookKit"/>'te); alt mesh sayısı ve sırası aynı. Rev3 OBJ'si ve prefab değişmez; DeskGame'deki örneğin MeshFilter'ı bunu gösterir.</summary>
+        /// <summary>11.11: Rev3 defter gövdesinin (<c>RecipeBook.prefab</c> Body) ipsiz kopyası: <c>rp_rope</c> yuvası boş (Ek5-F9b'den beri
+        /// defterin ipi yok); alt mesh sayısı ve sırası aynı. Rev3 OBJ'si ve prefab değişmez; DeskGame'deki örneğin MeshFilter'ı bunu gösterir.</summary>
         public static Mesh BuildBookBody(out string log)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(RecipeBookPrefab) ?? throw new InvalidOperationException("prefab yok: " + RecipeBookPrefab);
@@ -1518,62 +1272,11 @@ namespace Corrigible.Desk.EditorTools
         }
 
         /// <summary>
-        /// 11.8–11.9: kart kâğıdı (kart yereli; köken kartın ortası, ön yüz −z): fiş, hammadde ve kit kartının düz yüzü. <paramref name="shadow"/>:
-        /// kâğıdın arkasında sağ-aşağı kaymış sert gölge şeridi (k4b'nin kâğıt gölgesi; kâğıt formla aynı renkte olduğundan kenarı okutur).
-        /// </summary>
-        public static Rev6MeshKit CardPaperKit(JObject t, string sizeKey, string mat, bool shadow = false)
-        {
-            var kit = new Rev6MeshKit();
-            var size = AtV2(t, sizeKey) / 1000f;
-            kit.Panel(mat, new Vector3(0, 0, -0.0008f), size, Vector3.back, Vector3.right);
-            if (shadow) DropShadow(kit, t, size);
-            return kit;
-        }
-
-        /// <summary>Kâğıdın sert gölgesi (alt mesh k4CizgiInce): <c>board.k4.order.paperShadowMm</c> [sağa, aşağı] kadar kaymış, kâğıdın arkasında.</summary>
-        static void DropShadow(Rev6MeshKit kit, JObject t, Vector2 size)
-        {
-            var off = At(t, K4 + "order.paperShadowMm");
-            kit.Panel("k4CizgiInce", new Vector3(F(off, 0) / 1000f, -F(off, 1) / 1000f, -0.0006f), size, Vector3.back, Vector3.right);
-        }
-
-        /// <summary>Sürüm şeridinin degrade dokusu (soldan sağa slate.from → slate.to; 256 × 4, sRGB, Clamp).</summary>
-        static string BuildSlateTexture(JObject t)
-        {
-            ColorUtility.TryParseHtmlString((string)At(t, K4 + "slate.from"), out var a);
-            ColorUtility.TryParseHtmlString((string)At(t, K4 + "slate.to"), out var b);
-            const int w = 256, h = 4;
-            var px = new Color32[w * h];
-            for (int x = 0; x < w; x++)
-            {
-                // Doğrusal uzayda ara değer (algıda düzgün geçiş; tasarımın CSS degradesi gama uzayında, fark küçük)
-                var c = Color.Lerp(a.linear, b.linear, x / (float)(w - 1)).gamma;
-                for (int y = 0; y < h; y++) px[y * w + x] = c;
-            }
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
-            tex.SetPixels32(px);
-            tex.Apply();
-            var png = tex.EncodeToPNG();
-            UnityEngine.Object.DestroyImmediate(tex);
-            Directory.CreateDirectory(TextureDir);
-            bool same = File.Exists(K4SlateTexture) && File.ReadAllBytes(K4SlateTexture).SequenceEqual(png);
-            if (!same) { File.WriteAllBytes(K4SlateTexture, png); AssetDatabase.ImportAsset(K4SlateTexture); }
-            if (AssetImporter.GetAtPath(K4SlateTexture) is TextureImporter ti && (ti.wrapMode != TextureWrapMode.Clamp || ti.mipmapEnabled || !ti.sRGBTexture))
-            {
-                ti.wrapMode = TextureWrapMode.Clamp;
-                ti.mipmapEnabled = false;
-                ti.sRGBTexture = true;
-                ti.SaveAndReimport();
-            }
-            return Path.GetFileName(K4SlateTexture) + (same ? " (değişmedi)" : " (yazıldı)") + " · " + w + " × " + h;
-        }
-
-        /// <summary>
         /// Eski "Pano ekleri"nin (PlanningBoardInserts6_SM; Rev6 A3) 11a'da yerini yeni giysiye bırakan parçaları çıkarılmış kopyası: alt mesh 0
         /// (slate, kara tahta) ve 1 (woodRaw, tahta pervazı) boş; brass ve steelBare'de beş uzman/üretim cebinin ve BOŞTA'nın pirinç bantları ve
         /// perçinleri çıkar. Ek 4 · E3 11b: form kâğıdı (alt mesh 2), iş emri ve dosya bantları, depo bantları ve kit sayaç plakaları da çıkar (alt
-        /// mesh 2, 4 ve 5 boş; yerlerinde e3_k4_is_emri, e3_k4_dosya, e3_k4_depo). Ek 4 · E3 11c: hurda gövdesi (galv, alt mesh 3) de çıkar; bütün alt
-        /// mesh'ler boş (nesne ve malzeme dizisi yerinde kalır; HURDA e3_k4_hurda'da). Kaynak varlık değişmez.
+        /// mesh 2, 4 ve 5 boş). Ek 4 · E3 11c: hurda gövdesi (galv, alt mesh 3) de çıkar; bütün alt
+        /// mesh'ler boş (nesne ve malzeme dizisi yerinde kalır; HURDA e5_k4_hurda'da). Kaynak varlık değişmez.
         /// Bölge eski mm'de (Rev6 A3 kökeni: x = (yerel x + 0,580) · 1000, y = (1,593 − yerel y) · 1000). Varlığın adı (GUID) 11a'daki gibi.
         /// </summary>
         public static Mesh BuildK4Inserts(out string log)
@@ -1582,7 +1285,7 @@ namespace Corrigible.Desk.EditorTools
             var tris = new List<int[]>();
             int removed = 0;
             // Ek 4 · E3 11b: 0–2 (kara tahta, pervaz, form kâğıdı) ve 4–5 (pirinç bantlar, plakalar, perçinler) boş; 11c: 3 (galv, eski hurda gövdesi)
-            // de boş: HURDA cephane kutusu kendi mesh'inde (e3_k4_hurda). Alt mesh sayısı aynı (örneğin malzeme dizisi geçerli kalır).
+            // de boş: HURDA cephane kutusu kendi mesh'inde (e5_k4_hurda). Alt mesh sayısı aynı (örneğin malzeme dizisi geçerli kalır).
             for (int s = 0; s < src.subMeshCount; s++) { removed += src.GetTriangles(s).Length / 3; tris.Add(new int[0]); }
             var mesh = SubsetMesh(src, tris, K4InsertsMesh);
             log = K4InsertsMesh + ": " + (src.triangles.Length / 3 - removed) + "△ (" + removed + " çıkarıldı) · köşe " + src.vertexCount + " → " + mesh.vertexCount +

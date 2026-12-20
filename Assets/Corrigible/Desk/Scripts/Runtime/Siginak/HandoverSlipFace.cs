@@ -304,8 +304,8 @@ namespace Corrigible.Desk
             SingleAt(headerRight, l.HeaderRight, m.headerEmMm, m.headerRightSpacingEm, p.label, x0 + w, m.headerBaselineMm, TextAlignmentOptions.BaselineRight);
 
             // ---- künyenin altında çift çizgi (report.head.rule: kalın, boşluk, ince; mürekkep)
-            InkLine(redRule, x0, m.ruleTopMm, w, m.ruleThickMm, p.red);
-            InkLine(headRuleThin, x0, m.ruleTopMm + m.ruleThickMm + m.ruleGapMm, w, m.ruleThinMm, p.red);
+            InkLine(redRule, x0, m.ruleTopMm, w, m.ruleThickMm, p.red, RuleBoxPerInk);
+            InkLine(headRuleThin, x0, m.ruleTopMm + m.ruleThickMm + m.ruleGapMm, w, m.ruleThinMm, p.red, RuleThinBoxPerInk);
 
             // ---- başlık: büyük alan ("V.014") ve yanında küçük alan (" → V.015"; büyük alanın ölçülen genişliğinden sonra başlar)
             float titleWidth = SingleAt(title, l.Title, m.titleEmMm, m.titleSpacingEm, p.ink, x0, m.titleBaselineMm, TextAlignmentOptions.BaselineLeft);
@@ -334,7 +334,7 @@ namespace Corrigible.Desk
 
             // ---- ERZAK | İYİLEŞME (üstünde 2 px koyu çizgi)
             float columnsRuleTop = lastBaseline + m.columnsRuleGapMm;
-            InkLine(columnsRule, x0, columnsRuleTop, w, m.columnsRuleMm, Fade(p.ink, p.columnsRuleAlpha));
+            InkLine(columnsRule, x0, columnsRuleTop, w, m.columnsRuleMm, Fade(p.ink, p.columnsRuleAlpha), RuleBoxPerInk);
             float colW = Mathf.Max(1f, (w - m.columnsGutterMm) / 2), xR = x0 + colW + m.columnsGutterMm;
             float labelBaseline = columnsRuleTop + m.columnsLabelGapMm;
             ColumnLabelAt(rationsLabel, l.RationsLabel, x0, labelBaseline, colW, m, p);
@@ -552,15 +552,24 @@ namespace Corrigible.Desk
         }
 
         /// <summary>
-        /// Düz mürekkep çizgisi: mürekkebin üstü <paramref name="inkTop"/>, kalınlığı <paramref name="ink"/> (mm). Yumuşak kenarlı sprite'ta
-        /// (<c>ui_fill_r0_aa</c>, 1 texel saydam halka) kutu mürekkep × 4/3 ve ortası mürekkebinkiyle aynı (OP/FIN yöntemi; dönük kâğıtta
-        /// basamak yok); sprite'sız görselde kutu = mürekkep.
+        /// Ek 4 · E4 7a (S65): yumuşak kenarlı sprite'ta çizgi kutusunun mürekkebe oranı (<c>papers.op.rule.boxPerInk</c>, 4/3). Ölçüler
+        /// prefab'da serileşik olduğundan çarpan yerleşimde temadan okunur (prefab'lar değişmez).
         /// </summary>
-        void InkLine(Image g, float x, float inkTop, float width, float ink, Color colour)
+        static float RuleBoxPerInk => BoardViewUtil.Num("papers.op.rule.boxPerInk", 4f / 3f);
+        /// <summary>Ek 4 · E4 7a (S65): çift çizginin incesinde aynı oran (<c>report.head.rule.boxPerInkThin</c>).</summary>
+        static float RuleThinBoxPerInk => BoardViewUtil.Num("report.head.rule.boxPerInkThin", 1.8f);
+
+        /// <summary>
+        /// Düz mürekkep çizgisi: mürekkebin üstü <paramref name="inkTop"/>, kalınlığı <paramref name="ink"/> (mm). Yumuşak kenarlı sprite'ta
+        /// (<c>ui_fill_r0_aa</c>, 1 texel saydam halka) kutu mürekkep × <paramref name="boxPerInk"/> ve ortası mürekkebinkiyle aynı (OP/FIN
+        /// yöntemi; dönük kâğıtta basamak yok); sprite'sız görselde kutu = mürekkep. Ek 4 · E4 7a: çarpan çağırandan (kalın ve düz çizgiler
+        /// <see cref="RuleBoxPerInk"/> 4/3, çift çizginin incesi <see cref="RuleThinBoxPerInk"/>).
+        /// </summary>
+        void InkLine(Image g, float x, float inkTop, float width, float ink, Color colour, float boxPerInk)
         {
             if (g == null) return;
             bool soft = g.sprite != null && g.sprite.name.EndsWith("_aa", StringComparison.Ordinal);
-            float box = soft ? ink * 4f / 3f : ink;
+            float box = soft ? ink * boxPerInk : ink;
             Box(g, x, inkTop + ink / 2 - box / 2, width, box, colour);
         }
 

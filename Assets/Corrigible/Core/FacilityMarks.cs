@@ -43,8 +43,8 @@ namespace Corrigible.Core
         /// her biri liste sırasıyla. Yıkılan duvar zemin olur (çift cidar ve raf bayrağı silinir, kare <paramref name="rubble"/>'a eklenir);
         /// kepenk açık kalır (bayrak kalır); karedeki donanım, soğutma ünitesi ve kopya dolabı kalkar; tel, kalas ve hurda kalan canıyla
         /// konur. Uygulanamayan iz atlanır ve döner (liste sırasıyla): kalıcı türde kare artık o şey değil; engelde kare zemin değil, dolu
-        /// (şart parçası, yayıcı, hedef, sivil, nesne), kapı, geçit ya da menfez karesi, ya da konunca batı girişinden ileri geçidin bir
-        /// karesine ya da odağın (hedef, donanım) bir komşusuna önceden tutan yürüme bağı kopuyor (duvar ve nesne geçilmez, birimler
+        /// (şart parçası, yayıcı, hedef, sivil, nesne), kapı, geçit ya da menfez karesi, ya da konunca batı girişinden
+        /// odağın (hedef dolap) bir komşusuna önceden tutan yürüme bağı kopuyor (duvar ve nesne geçilmez, birimler
         /// sayılmaz; K11). <paramref name="events"/>: odada şart kurulu (parça kareleri dışlanır; oda tahtasının dışlamasıyla aynı).
         /// </summary>
         public static List<FacilityMark> Apply(Baskin.Cell[,] cells, FacilityRoom room, IEnumerable<FacilityMark> marks, List<Baskin.Pt> rubble, bool events)
@@ -107,8 +107,8 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Odanın yürüme bağları (birimler sayılmaz; duvar ve nesne geçilmez): batı girişinden ileri geçidin her karesine, ve odağa (hedef
-        /// odasında hedef, öbür odalarda donanım): odak karesi geçilebilirse kendisine, değilse bir dik komşusuna ulaşılıyor mu.
+        /// Odanın yürüme bağları (birimler sayılmaz; duvar ve nesne geçilmez): batı girişinden odağa (hedef dolap): odak karesi
+        /// geçilebilirse kendisine, değilse bir dik komşusuna ulaşılıyor mu. Tek öğeli liste.
         /// </summary>
         public static List<bool> Links(Baskin.Cell[,] cells, FacilityRoom room)
         {
@@ -128,7 +128,6 @@ namespace Corrigible.Core
                 }
             }
             var links = new List<bool>();
-            foreach (var f in room.Forward) links.Add(In(f.X, f.Y) && seen[f.Y, f.X]);
             var t = room.Focus;
             links.Add(Open(t.X, t.Y) ? seen[t.Y, t.X] : Baskin.Dirs.Any(d => In(t.X + d[0], t.Y + d[1]) && seen[t.Y + d[1], t.X + d[0]]));
             return links;
@@ -213,8 +212,5 @@ namespace Corrigible.Core
             }
             return (added, gone);
         }
-
-        /// <summary>Odanın bütün izlerini siler (savunmada terk edilen oda, K32). Silinen iz sayısı.</summary>
-        public static int Wipe(List<FacilityMark> marks, string roomId) => marks?.RemoveAll(m => m != null && m.Room == roomId) ?? 0;
     }
 }

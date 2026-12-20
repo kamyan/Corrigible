@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Corrigible.Core;
+using Corrigible.Game;
 using Corrigible.Game.Audio;
 using Corrigible.Game.Raid;
 using UnityEngine;
@@ -16,6 +17,8 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Tahta (rehberin işaretçisi kareleri buradan ekrana izdüşürür; yalnız okur).</summary>
         public RaidBoard3D Board => board;
         [SerializeField] protected RaidHudView hud;
+        /// <summary>Baskının HUD'u (rehber notunu oraya yazar).</summary>
+        public RaidHudView Hud => hud;
         [SerializeField] protected SadeTheme theme;
         [SerializeField] protected RaidPreviewOverlay previewOverlay;
         [SerializeField] protected bool animateActions = true;
@@ -23,6 +26,10 @@ namespace Corrigible.Desk.Bridge
         [Tooltip("Yalnız editörde: baskını bu bina kitiyle çiz (weu, eeu… ya da default); MapSeed 0'da da geçerli. Boşsa kit baskının " +
                  "bölgesinden (harekât baskını) ya da varsayılan (MapSeed 0).")]
         [SerializeField] protected string kitOverride;
+        [Tooltip("Ek5-H2 (Ek5-S40 a): baskın kamerasının kadrajı; Yalpa'nın yatış turunda yuvarlanır (rules.yalpa.rollDeg). Boşsa kamera hep düz.")]
+        [SerializeField] protected SadeRaidCameraFraming cameraFraming;
+        [Tooltip("Ek5-I7b (Ek5-S106 b): iki kat çözünürlük seçeneğini bu kameraya uygular (VideoPrefs.RaidDoubleScale). Boşsa seçenek etkisiz.")]
+        [SerializeField] protected RaidShadowQuality renderQuality;
         public RaidViewModel Current { get; private set; }
         /// <summary>Baskının bina kiti (kit adları için, <see cref="RaidKitText"/>): tahta varsa tahtanın kiti, yoksa aynı kuralla
         /// (<see cref="RaidKitText.KitFor"/>); varsayılan kitte "default".</summary>
@@ -66,6 +73,10 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Seçimi kaldırır (uzman ve uzman olmayan birim).</summary>
         void Deselect(){Selected='\0';SelectedOther=0;}
         protected bool confirm,retreat,fast,paused,unread=true;protected string panel;
+        /// <summary>KURALLAR kartının sayfası (Ek5-I6a): BU ODADA mı. Tahta boyunca hatırlanır, yeni tahtada ilk sayfa (Ek5-V417); kayda yazılmaz.</summary>
+        bool rulesRoom;
+        /// <summary>Baskında rehber sürüyor (<see cref="SetGuide"/>); BU ODADA'nın rehber satırı için.</summary>
+        bool guide;
         /// <summary>Telsiz kaydı en son açıldığında kayıtta kaç satır vardı (okunmamış sayısı).</summary>
         int seenLogs;
         protected bool resolving,executing;
@@ -74,12 +85,19 @@ namespace Corrigible.Desk.Bridge
         Baskin.BState machineBefore;
         List<Baskin.IntentView> roster=new List<Baskin.IntentView>();
         readonly Dictionary<int,string> queue=new Dictionary<int,string>();
-        int currentOrder,visibleLogs=int.MaxValue;string eventLine;float eventUntil;
-        /// <summary>“YAYINDA” lambası (§7.3): emir telsizle gitti (Machines ya da Pass), gözcünün ilk rapor satırı gelmedi. Yalnız sunum;
-        /// süre tutmaz (en az yanık kalma görünümde).</summary>
+        /// <summary>Makine evresinde saha günlüğünün makineleri (Ek5-E9); evre dışında boş. phaseLogHidden: oyuncu çekmeceyi bu evre için kapattı.</summary>
+        List<RaidFieldLogText.Machine> fieldLog=new List<RaidFieldLogText.Machine>();bool phaseLogHidden;
+        int visibleLogs=int.MaxValue;
+        /// <summary>Olay şeridinin haberleri (Ek5-E11, Ek5-V227), bu tahtanın; rejected: reddedilen oda raporu, yeniden denenene dek durur. Yalnız sunum.</summary>
+        List<RaidEventModel> events=new List<RaidEventModel>();RaidEventModel rejected;
+        /// <summary>“YAYINDA” (§7.3): emir telsizle gitti, gözcünün ilk raporu (<see cref="Reports"/> ya da makinelerin yer değiştirmesi) gelmedi. Yalnız sunum.</summary>
         bool onAir;
+        /// <summary>Gözcünün telsizle bildirdiği efektler.</summary>
+        static readonly HashSet<string> Reports=new HashSet<string>{"attack","flooded","dmg","spawn","wave","ev","ambush-hit","cargo-drop","evac","fall"};
         protected Vector2Int? hover;protected float hoverAt;protected bool hoverVisible;
         protected Baskin.PreviewResult preview;
+        /// <summary>Ek5-G8b: üstüne gelinen kare seçili kişinin yürüme önizlemesi (yayında hesaplanır; <see cref="Inspector"/> okur).</summary>
+        bool walking;
         /// <summary>Bölge olayının katmanı ve birim uyarıları (yetenek önizlemesinde hamleden sonrası, yürüyüş karesinin üstündeyken
         /// birim oraya yürürse olacak); olay yoksa null.</summary>
         protected Baskin.HazardView hazards;
@@ -90,44 +108,24 @@ namespace Corrigible.Desk.Bridge
         readonly List<RaidLogModel> chainLog=new List<RaidLogModel>();
         /// <summary>Son odanın kapanış satırları (bu odanın Core satırlarından sonra; sonuç kartında).</summary>
         readonly List<RaidLogModel> endLog=new List<RaidLogModel>();
-        bool chainClosed,passing,reportFiled,passOrdered;string chainError;
-        /// <summary>
-        /// Tesis aşama 12 (Katar; tasarım K37–K39): AYIR görünüm bayrağı. Katar'ın dönüş geçidinde herkes kapıdayken Q ya da Teknisyen'in kartı
-        /// (harf, rakam ya da tık) çevirir; EMRİ İLET (Enter) açıkken <see cref="Baskin.Decouple"/>, kapalıyken GEÇ verir. Onay yok. Yalnız
-        /// sunum: Core'a yalnız komutla gider; verilemez olunca kendiliğinden kapanır.
-        /// </summary>
-        bool detach;
-        /// <summary>AYIR açık mı (EMRİ İLET AYIR verir); testler okur.</summary>
-        public bool Detach=>detach;
-        /// <summary>AYIR şimdi verilebilir mi (tesis odası, GEÇ ve Core <see cref="Baskin.CanDecouple"/>).</summary>
-        bool CanDetach=>Session!=null&&State!=null&&Baskin.CanPass(State)&&Baskin.CanDecouple(State);
-        /// <summary>AYIR bayrağını çevirir (verilemiyorsa false, bayrak değişmez).</summary>
-        bool ToggleDetach(){if(!CanDetach)return false;detach=!detach;confirm=false;ClearHover(false);Publish();return true;}
+        bool chainClosed;string chainError;
         /// <summary>Açık odadan önce dosyalanmış raporların kırdığı sivil (güven: açık odanınki tahtadan eklenir).</summary>
         int collateralBefore;
-        /// <summary>Hedef odasının görev satırları (oda kapanırken; sonuç kartı onları yazar).</summary>
-        RaidTargetModel[] targetCache;
-        // Önbellekteki hedef satırlarının kaynak (Türkçe) adları: sonuç kartı dil değişince yeniden çevirir (targetCache'in adları açılıştaki dilde donar)
-        string[] targetCacheKeys;
-        RoomReport lastReport;IReadOnlyList<int> lastSkipped=Array.Empty<int>();
-        /// <summary>Oda geçişi sürüyor (rapor dosyalandı, pafta çevriliyor); testler bekler.</summary>
-        public bool Passing=>passing;
-        /// <summary>Baskın bitti (sonuç kartı): tesiste son oda dosyalandı, örnek tahtada evre won/lost.</summary>
+        /// <summary>Baskın bitti (sonuç kartı): tesiste odanın raporu dosyalandı, örnek tahtada evre won/lost.</summary>
         protected bool Over=>Session!=null?chainClosed:State!=null&&(State.Phase=="won"||State.Phase=="lost");
-        /// <summary>Tesisin giriş ya da ara odasında, kaçıştan önce son tur: süre dolunca ekip geri çekilir.</summary>
-        /// <para>Tesis aşama 11: savunmada süre dolunca geri çekilme yoktur (kanat tutulur); son turun onayı <see cref="DefenseLastTurn"/>.</para>
-        bool TimeoutEnd=>State!=null&&State.Phase=="player"&&State.Room!=null&&!State.Escape&&!Baskin.IsDefense(State)&&State.Room.Type!=RoomType.Target&&State.Turn>=State.MaxTurns;
-        /// <summary>Tesis aşama 11: savunmanın son turu (EMRİ İLET onay sorar: “SON TUR · SAVUNMA BİTER”). Saldırıda ve örnek tahtada false.</summary>
+        /// <summary>Saldırıda kaçıştan önceki son tur: süre dolar, baskın kaybedilir; EMRİ İLET onay sorar (Ek5-E10, Ek5-S83 b). Savunmanınki
+        /// <see cref="DefenseLastTurn"/> (kanat tutulur); örnek tahtada sorulmaz.</summary>
+        bool TimeoutEnd=>State!=null&&State.Phase=="player"&&State.Room!=null&&!State.Escape&&!Baskin.IsDefense(State)&&State.Turn>=State.MaxTurns;
+        /// <summary>Tesis aşama 11: savunmanın son turu (EMRİ İLET onay sorar). Saldırıda ve örnek tahtada false.</summary>
         bool DefenseLastTurn=>Session!=null&&FacilityDefenseRaidText.On(State)&&State.Phase=="player"&&State.Turn>=State.MaxTurns;
-        /// <summary>Tesis aşama 11: savunmada oda başına güven bedeli ve kanadın düşüşünün bedeli (Core okuyucuları); saldırıda 0.</summary>
-        int RoomTrust=>Session?.Sim!=null?Session.Sim.DefenseRoomTrust:0;
+        /// <summary>Tesis aşama 11: kanadın düşüşünün bedeli (Core okuyucusu). Ek 5 (Ek5-A7a, Ek5-S8 a): savunma tek oda, oda terk bedeli yok.</summary>
         int FallTrust=>Session?.Sim?.B!=null?System.Math.Max(0,Session.Sim.B.liberationCounterattackTrust):0;
-        /// <summary>Paftadaki kare adı; tesis odasında pafta önekiyle ("2-C3").</summary>
-        string Cell(int x,int y)=>RaidBoard3D.CellName(State?.Room?.Index??0,x,y);
+        /// <summary>Paftadaki kare adı (Ek 5, Ek5-A7a: saldırı odasında ve savunmada öneksiz, <see cref="FacilityRaidText.Cell"/>).</summary>
+        string Cell(int x,int y)=>FacilityRaidText.Cell(State?.Room?.Index??0,x,y);
         /// <summary>Tesis baskınında dengenin değerleri (donanımın etkisi); örnek tahtada null.</summary>
         protected Balance Rules=>Session?.Sim?.B;
-        protected virtual void OnEnable(){DeskLoc.Instance.Changed+=Publish;if(board!=null){board.TileClicked+=Click;board.HoverChanged+=BoardHover;}if(hud!=null)hud.TeamHovered+=TeamHover;if(board!=null)board.EffectPlaying+=OnEffect;if(hud!=null&&hud.Panels!=null)hud.Panels.ResultStamped+=ResultStamped;if(board!=null&&hud!=null)board.LabelKeepOuts=hud.CollectLabelKeepOuts;}
-        protected virtual void OnDisable(){DeskLoc.Instance.Changed-=Publish;if(board!=null){board.TileClicked-=Click;board.HoverChanged-=BoardHover;}if(hud!=null)hud.TeamHovered-=TeamHover;if(board!=null)board.EffectPlaying-=OnEffect;if(hud!=null&&hud.Panels!=null)hud.Panels.ResultStamped-=ResultStamped;if(board!=null)board.LabelKeepOuts=null;}
+        protected virtual void OnEnable(){DeskLoc.Instance.Changed+=Publish;VideoPrefs.Changed+=ApplyVideo;ApplyVideo();if(board!=null){board.TileClicked+=Click;board.HoverChanged+=BoardHover;}if(hud!=null){hud.OrdersHeldChanged+=ShowOrders;ShowOrders(hud.OrdersHeld);}if(board!=null)board.EffectPlaying+=OnEffect;if(hud!=null&&hud.ResultCard!=null)hud.ResultCard.Stamped+=ResultStamped;}
+        protected virtual void OnDisable(){DeskLoc.Instance.Changed-=Publish;VideoPrefs.Changed-=ApplyVideo;if(board!=null){board.TileClicked-=Click;board.HoverChanged-=BoardHover;}if(hud!=null){hud.OrdersHeldChanged-=ShowOrders;ShowOrders(false);}if(board!=null)board.EffectPlaying-=OnEffect;if(hud!=null&&hud.ResultCard!=null)hud.ResultCard.Stamped-=ResultStamped;}
         // Sonuç damgası (S7): başarıda kısa zil, değilse boğuk “tak”
         static void ResultStamped(bool success)=>Sfx.Play(success?Cue.ResultBell:Cue.StampHeavy,.9f);
         protected abstract void Start();
@@ -135,15 +133,12 @@ namespace Corrigible.Desk.Bridge
         {
             if(hover.HasValue&&!hoverVisible&&Time.unscaledTime-hoverAt>=theme.Number("raid.hoverCard.delayMs",150)/1000f){hoverVisible=true;Publish(false);}
         }
-        protected void OpenState(Baskin.BState value){StopAllCoroutines();ResetBoard(value,true);}
-        /// <summary>
-        /// Tahtayı açar. first: baskının ilk tahtası (OpenState); false: tesis baskınında sıradaki oda (eşyordamlar durmaz, okunmamış
-        /// telsiz sayacı sürer, bölgenin sesi yeniden kurulmaz).
-        /// </summary>
-        void ResetBoard(Baskin.BState value,bool first)
+        protected void OpenState(Baskin.BState value){StopAllCoroutines();ResetBoard(value);}
+        /// <summary>Tahtayı açar (baskının tek tahtası; Ek 5: oda geçişi yok).</summary>
+        void ResetBoard(Baskin.BState value)
         {
-            State=value;finishedAt=-1;Deselect();ActionArmed=GearArmed=false;Armed=confirm=retreat=fast=paused=resolving=executing=onAir=false;panel=null;hover=null;hoverVisible=false;preview=null;unread=true;if(first)seenLogs=0;visibleLogs=int.MaxValue;eventLine=null;
-            reportFiled=passOrdered=detach=false;chainError=null;collateralBefore=Session!=null?Session.CollateralBefore:0;
+            State=value;turnsSeen=null;finishedAt=-1;Deselect();ActionArmed=GearArmed=false;Armed=confirm=retreat=fast=paused=resolving=executing=onAir=false;panel=null;rulesRoom=false;hover=null;hoverVisible=false;preview=null;unread=true;seenLogs=0;visibleLogs=int.MaxValue;events=new List<RaidEventModel>();rejected=null;
+            fieldLog.Clear();phaseLogHidden=false;chainError=null;collateralBefore=Session!=null?Session.CollateralBefore:0;
             targetForms.Clear();civilianCount=0;
             foreach(var t in Baskin.TargetsLeft(State))targetForms.Add((t.X,t.Y,t.O.K,t.O.Max));
             // Tesis odasının donanımı görev satırında (gidişte, sağlamken); örnek tahtada Room null
@@ -168,27 +163,21 @@ namespace Corrigible.Desk.Bridge
                 board.FastMachines=false;board.MachineDelay=.25f;board.Build(State);
             }
             // Binanın sesi bölgeden (kitten değil): bölgenin ortam yatağı
-            if(first)Sfx.RaidSite(State.Params?.Region,true);
-            // Tesis odası açılınca gözcü raporu: telsiz kaydında satırlar, fişte özet (figürleri ve girdiyi geciktirmez)
-            // Tesis aşama 11: savunmanın ve izlerin gözcü satırları (barikat turu ve ilk dalga, takipçiler, saha rölesi, önceki baskının izleri);
-            // savunmanın barikat turunda fişte gözcü özeti yerine barikat satırı (Enrich her yayında gösterilen dilde yazar)
-            // Tesis aşama 12: takipli geçişten sonra yeni vagonun gözcü satırı (önceki raporun takipçileri: tahtaya en son konan makineler)
-            if(Session!=null){chainLog.AddRange(FacilityRaidText.Spotter(State));chainLog.AddRange(FacilityConditionText.SpotterFollow(State));chainLog.AddRange(FacilityDefenseRaidText.Spotter(State));eventLine=defense&&Baskin.BarricadeTurn(State)?null:FacilityRaidText.SpotterSlip(State);eventUntil=Time.unscaledTime+2f;Sfx.Play(Cue.RadioTune,.6f);}
+            Sfx.RaidSite(State.Params?.Region,true);
+            // Tesis odası açılınca gözcünün raporu telsiz kaydında (figürleri ve girdiyi geciktirmez); tesis aşama 11: savunmanın ve izlerin
+            // satırları da (barikat turu ve ilk dalga, saha rölesi, önceki baskının izleri). Barikat turunu olay şeridi de yazar
+            if(Session!=null){chainLog.AddRange(FacilityRaidText.Spotter(State));chainLog.AddRange(FacilityDefenseRaidText.Spotter(State));Sfx.Play(Cue.RadioTune,.6f);if(defense&&Baskin.BarricadeTurn(State))Announce(RaidEventKind.Barricade);}
             Publish();
         }
-        /// <summary>Tesis baskınını açar: kayıttan devamda önceki odaların telsiz satırları, sonra sıradaki oda (devamda baştan).</summary>
+        /// <summary>Tesis baskınını açar: baskının odası (kayıttan devamda baştan). Ek 5 (Ek5-A7a, Ek5-S84 a): tek oda; raporlu baskın
+        /// kapanmıştır (LiveRaidDataSource sonucu yazar), önceki odaların telsiz satırları ve "Kayıttan devam" satırı yok.</summary>
         protected void OpenFacility(FacilityRaidSession session)
         {
-            Session=session;chainLog.Clear();endLog.Clear();chainClosed=passing=false;targetCache=null;targetCacheKeys=null;lastReport=null;lastSkipped=Array.Empty<int>();
-            if(session.Resumed)
-            {
-                chainLog.AddRange(FacilityRaidText.History(session.Params,session.Filed,session.Sim?.B));
-                chainLog.Add(new RaidLogModel{Text=Loc.F("Kayıttan devam: PAFTA {0}/3 baştan açıldı.",session.NextStep.Value.Room),Kind="sys"});
-            }
+            Session=session;chainLog.Clear();endLog.Clear();chainClosed=false;
             OpenState(session.Open());
         }
         /// <summary>Oturumu kapatır (örnek tahta açılmadan önce: tesis kalıntısı görünmesin).</summary>
-        protected void CloseFacility(){Session=null;chainLog.Clear();endLog.Clear();chainClosed=passing=false;targetCache=null;targetCacheKeys=null;lastReport=null;lastSkipped=Array.Empty<int>();}
+        protected void CloseFacility(){Session=null;chainLog.Clear();endLog.Clear();chainClosed=false;}
         void CaptureRoster(){roster=Baskin.Intents(State);queue.Clear();foreach(var i in roster)queue[i.Unit]="pending";}
         public bool Busy=>resolving||(board!=null&&board.Busy);
         /// <summary>Makineler oynuyor (tur bitirildi, düşman hamleleri canlandırılıyor).</summary>
@@ -196,10 +185,8 @@ namespace Corrigible.Desk.Bridge
         public void Select(char letter)
         {
             if(!CanInput)return;var u=Unit(letter);
-            // Tesis aşama 12 (Katar): kapıdaki Teknisyen'in kartı (harf, rakam ya da tık) AYIR'ı çevirir (Q'nun eşi)
-            if(u!=null&&u.Type=="tek"&&u.AtGate&&ToggleDetach())return;
             if(u==null||!Baskin.OnBoard(u))return;
-            Selected=letter;SelectedOther=0;Armed=ActionArmed=GearArmed=false;confirm=retreat=false;ClearHover(false);
+            Selected=letter;SelectedOther=0;Armed=ActionArmed=GearArmed=false;confirm=retreat=false;CloseLog();RestHover();
             Publish();
         }
         bool CanInput=>State!=null&&State.Phase=="player"&&!paused&&!Busy;
@@ -208,7 +195,7 @@ namespace Corrigible.Desk.Bridge
         Baskin.Unit Unit()=>SelectedOther>0?State?.Units.FirstOrDefault(u=>u.Id==SelectedOther&&u.Side=='p'):Unit(Selected);
         /// <summary>Seçili birim (uzman, köpek ya da tutsak; yoksa null). Rehberin işaretçisi okur.</summary>
         public Baskin.Unit SelectedUnit=>Unit();
-        public void ClearSelection(){if(Busy)return;Deselect();Armed=ActionArmed=GearArmed=false;confirm=false;ClearHover(false);Publish();}
+        public void ClearSelection(){if(Busy)return;Deselect();Armed=ActionArmed=GearArmed=false;confirm=retreat=false;RestHover();Publish();}
         /// <summary>Tahtada seçilebilen uzman olmayan birim (aşama 9): ayaktaki köpek ve tutsak (yürür, komut verir). Aygıt seçilmez.</summary>
         static bool Selectable(Baskin.Unit u)=>u!=null&&u.Side=='p'&&(Baskin.IsDog(u)||Baskin.IsCaptive(u))&&Baskin.OnBoard(u);
         /// <summary>
@@ -224,10 +211,32 @@ namespace Corrigible.Desk.Bridge
                 var dogs=State.Units.Where(v=>Baskin.IsDog(v)&&Baskin.OnBoard(v)).OrderBy(v=>v.Owner).ThenBy(v=>v.Id).ToList();
                 u=dogs[(dogs.FindIndex(v=>v.Id==id)+1)%dogs.Count];
             }
-            Selected='\0';SelectedOther=u.Id;Armed=ActionArmed=GearArmed=false;confirm=retreat=false;ClearHover(false);Publish();
+            Selected='\0';SelectedOther=u.Id;Armed=ActionArmed=GearArmed=false;confirm=retreat=false;CloseLog();RestHover();Publish();
+        }
+        /// <summary>
+        /// Tab (Ek5-E5b): tahtadaki kişilerde kadro sırasıyla sonrakini, sonra köpeği seçer, sonra başa döner; kimse (ya da tutsak) seçiliyken
+        /// ilk kişiden başlar. Tahtada olmayan (düşen, çıkan, kabindeki) atlanır; seçilecek başka kişi yoksa seçim değişmez. Sonuç 1–4 tuşlarının
+        /// seçimiyle aynıdır: kipler kapanır, kayda komut yazılmaz.
+        /// </summary>
+        public void SelectNext()
+        {
+            if(!CanInput)return;
+            var order=Roster().Select(letter=>Unit(letter)).Where(u=>u!=null&&Baskin.OnBoard(u)).ToList();
+            if(State.Room!=null)
+            {
+                var dogs=State.Units.Where(u=>Baskin.IsDog(u)&&Selectable(u)).OrderBy(u=>u.Owner).ThenBy(u=>u.Id).ToList();
+                if((dogs.FirstOrDefault(u=>u.Id==SelectedOther)??dogs.FirstOrDefault()) is Baskin.Unit dog)order.Add(dog);
+            }
+            if(order.Count==0)return;
+            var current=Unit();var next=order[(order.IndexOf(current)+1)%order.Count];
+            if(next!=current)SelectMate(next);
+            // Tek kişi kaldıysa seçim değişmez ama kartı gelir (Ek5-V215)
+            else if(CloseLog())Publish(false);
         }
         /// <summary>Kipte ya da seçimde tıklanan ekip birimini seçer: uzman harfle, köpek ve tutsak kimlikle; aygıt seçilmez.</summary>
         void SelectMate(Baskin.Unit mate){if(Baskin.IsSpecialist(mate))Select(Baskin.UnitTypes[mate.Type].Short[0]);else if(Selectable(mate))SelectId(mate.Id);}
+        /// <summary>Tahtada üstüne gelinen kare. Duraklatmada ve geri çekilme onayında yazılmaz; pencere açılırken de boşalır (<see cref="Cancel"/>,
+        /// <see cref="Retreat"/>): etiketlerin odağında (<see cref="LabelFocus"/>) eski kare kalmaz.</summary>
         public void Hover(Vector2Int tile)
         {
             if(Busy||retreat||paused)return;
@@ -236,8 +245,31 @@ namespace Corrigible.Desk.Bridge
         }
         public void ClearHover()=>ClearHover(true);
         void ClearHover(bool publish){if(board!=null)board.SetExternalHover(null);hover=null;hoverVisible=false;preview=null;if(publish)Publish();}
+        /// <summary>Seçim ya da kip değişti, imleç yerinde (Ek5-D1b): tahta aynı kareyi yeniden bildirmez, bu yüzden imlecin altındaki kare
+        /// burada korunur; üstüne gelinen makinenin etiketi ve inceleme kartı açık kalır, önizleme yeni seçime göre yeniden hesaplanır. İmleç
+        /// tahtada değilse (kişi kartı, panel, kilit) kare boşalır.</summary>
+        void RestHover()
+        {
+            if(board==null||!(board.PointerTile is (int x,int y))){ClearHover(false);return;}
+            board.SetExternalHover(null);preview=null;var tile=new Vector2Int(x,y);
+            if(hover!=tile){hover=tile;hoverAt=Time.unscaledTime;hoverVisible=false;}
+        }
         void BoardHover((int x,int y)? tile){if(tile.HasValue)Hover(new Vector2Int(tile.Value.x,tile.Value.y));else ClearHover();}
-        void TeamHover(RaidTeamModel card){if(card==null)return;var u=card.UnitId>0?State?.Units.FirstOrDefault(v=>v.Id==card.UnitId):Unit(card.Letter);if(u!=null&&Baskin.OnBoard(u)&&board!=null)board.SetExternalHover((u.X,u.Y));}
+        // ---------- Ek 5 (Ek5-D1a): tahta etiketlerinin odağı ----------
+        /// <summary>Etiketlerin odağı (<see cref="RaidLabelFocus"/>; PROMPT_rev6_ek5.md §3.6): seçili birim, üstüne gelinen kare, Alt / SIRA
+        /// (<see cref="RaidHudView.OrdersHeld"/>), makine evresinde sırası gelen makine, bu hamlede vurulanlar ve evre. Yalnız sunum; değişince
+        /// tahtaya verilir; etiketleri tahta bu kuralla açar.</summary>
+        public RaidLabelFocus LabelFocus { get; private set; }
+        void Focus(RaidLabelFocus next){if(next.Equals(LabelFocus))return;LabelFocus=next;if(board!=null)board.SetLabelFocus(next);}
+        void ShowOrders(bool held){var f=LabelFocus;f.ShowAllOrders=held;Focus(f);}
+        /// <summary>Yayımlanan görünümün odağı. Canlandırma sürmüyorsa hamle bitmiştir (etkin makine ve vurulanlar kalmaz).</summary>
+        void FocusOn(RaidViewModel vm)
+        {
+            var f=Busy||executing?LabelFocus:LabelFocus.MoveOver();
+            f.SelectedUnit=Unit()?.Id??0;f.HoverTile=hover.HasValue?(hover.Value.x,hover.Value.y):((int,int)?)null;
+            f.Phase=vm.Finished?RaidLabelFocus.Stage.Over:vm.Phase=="enemy"?RaidLabelFocus.Stage.Machines:RaidLabelFocus.Stage.Player;
+            Focus(f);
+        }
         void Click(int x,int y)
         {
             if(!CanInput)return;var tile=new Vector2Int(x,y);
@@ -249,7 +281,7 @@ namespace Corrigible.Desk.Bridge
                 var a=Unit();if(a==null){ActionArmed=GearArmed=false;Publish();return;}
                 if(Baskin.ActionTargets(State,a,KipKind,KipOther).Any(p=>p.X==x&&p.Y==y)){UseAction(tile);return;}
                 var body=ActionArmed&&actionKind==Baskin.ActDrag?FacilityMoveText.BodyAt(State,x,y):null;
-                if(body!=null&&body.Id!=actionOther&&Baskin.DragBodies(State,a).Contains(body.Id)&&Baskin.ActionTargets(State,a,actionKind,body.Id).Count>0){actionOther=body.Id;ClearHover(false);Publish();return;}
+                if(body!=null&&body.Id!=actionOther&&Baskin.DragBodies(State,a).Contains(body.Id)&&Baskin.ActionTargets(State,a,actionKind,body.Id).Count>0){actionOther=body.Id;RestHover();Publish();return;}
                 var mate=Baskin.UnitAt(State,x,y);
                 if(mate!=null&&mate.Side=='p')SelectMate(mate);
                 return;
@@ -276,9 +308,8 @@ namespace Corrigible.Desk.Bridge
             if(!Baskin.DoMove(State,u.Id,tile.x,tile.y))return;
             confirm=retreat=ActionArmed=GearArmed=false;ClearHover(false);
             bool picked=State.Room!=null&&State.Carrier==u.Id&&carrierBefore!=u.Id;
-            if(picked){eventLine=FacilityMoveText.PickupSlip(State,NameOf(u.Id),tile.x,tile.y);eventUntil=Time.unscaledTime+1.2f;}
-            // Çıkışa varan (ya da tesis odasında kapıya giren) uzman tahtadan kalkar: seçim de kalkar
-            if(u.Out||u.AtGate){Deselect();Armed=false;}
+            // Çıkışa varan uzman tahtadan kalkar: seçim de kalkar
+            if(u.Out){Deselect();Armed=false;}
             if(animateActions&&Application.isPlaying&&board!=null)StartCoroutine(MoveRoutine(u.Id,tile,picked,path));else{Publish();CheckRoomEnd();}
         }
         IEnumerator MoveRoutine(int id,Vector2Int tile,bool picked=false,List<Baskin.Pt> path=null)
@@ -287,23 +318,14 @@ namespace Corrigible.Desk.Bridge
             if(path!=null&&path.Count>1)yield return board.AnimateWalk(id,path.Skip(1).Select(p=>(p.X,p.Y)).ToList());else yield return board.AnimateMove(id,tile.x,tile.y);
             // Tesis odası (aşama 7): yürüyüşle yerdeki yük alındıysa parça kalkar (Carrier farkından; DoMove FxList'i temizlemez)
             if(picked)yield return board.PickCargo(tile.x,tile.y);
-            // Kaçışta çıkışa varan uzman tahtadan ayrılır; telsiz notu ayrılırken görünür, süresi dolunca kalkar
+            // Kaçışta çıkışa varan uzman tahtadan ayrılır
             var mover=State.Units.FirstOrDefault(u=>u.Id==id);
-            if(mover?.Out==true){eventLine=Loc.F("{0} tahliye edildi",NameOf(mover.Id));eventUntil=Time.unscaledTime+1.2f;Publish(false);yield return board.AnimateLeave(id);}
-            // Tesis odası: kapıya giren uzman tahtadan kalkar (örnek tahtada AtGate hep false)
-            else if(mover?.AtGate==true)yield return GateLeave(mover);
+            if(mover?.Out==true)yield return board.AnimateLeave(id);
+            yield return BodiesLeave();
             resolving=false;Publish();CheckRoomEnd();
-            if(eventLine!=null&&!executing){yield return new WaitForSecondsRealtime(Mathf.Max(0,eventUntil-Time.unscaledTime));if(!executing)Publish(false);}
         }
-        /// <summary>Kapıya giren uzmanın telsiz notu ve tahtadan kalkışı; herkes kapıdaysa GEÇ'in notu.</summary>
-        IEnumerator GateLeave(Baskin.Unit u)
-        {
-            eventLine=Loc.F("{0} kapıda",NameOf(u.Id));eventUntil=Time.unscaledTime+1.2f;Publish(false);
-            yield return board.AnimateLeave(u.Id,true);
-            if(Baskin.CanPass(State)){eventLine=FacilityMoveText.PassSlip(State);eventUntil=Time.unscaledTime+2f;}
-        }
-        /// <summary>Seçili uzman kapı karesinde duruyorsa (itilen, çekilen ya da kayan) adım harcamadan kapıya girer (tesis odası;
-        /// belge §3.3); tesisin girişinde tahliye olur. Örnek tahtada kapı karesi yok.</summary>
+        /// <summary>Seçili uzman kapı karesinde duruyorsa (itilen, çekilen ya da kayan) adım harcamadan çıkar (tesis odası, kaçışta;
+        /// belge §3.3). Örnek tahtada kapı karesi yok.</summary>
         public void EnterGate()
         {
             var u=Unit();if(!CanInput||u==null||State.Room==null)return;
@@ -315,39 +337,26 @@ namespace Corrigible.Desk.Bridge
         {
             resolving=true;board.InputEnabled=false;board.ClearPreview();Publish(false);
             var u=State.Units.FirstOrDefault(x=>x.Id==id);
-            if(u?.AtGate==true)yield return GateLeave(u);
-            else if(u?.Out==true){eventLine=Loc.F("{0} tahliye edildi",NameOf(u.Id));eventUntil=Time.unscaledTime+1.2f;Publish(false);yield return board.AnimateLeave(id);}
+            if(u?.Out==true)yield return board.AnimateLeave(id);
+            yield return BodiesLeave();
             resolving=false;Publish();CheckRoomEnd();
         }
-        /// <summary>GEÇ: ayaktaki herkes kapıdayken oda biter (geri alınmaz), rapor dosyalanır ve sıradaki pafta açılır. Yalnız tesis odası.</summary>
-        public void Pass()
-        {
-            if(!CanInput||Session==null||!Baskin.CanPass(State))return;
-            if(!Baskin.Pass(State))return;
-            passOrdered=true;detach=false;Deselect();Armed=ActionArmed=GearArmed=confirm=retreat=false;ClearHover(false);
-            // GEÇ de emirdir: lamba yanar, gözcünün geçiş satırıyla (oda dosyalanınca) söner
-            onAir=true;Sfx.Play(Cue.RadioSend);Publish();CheckRoomEnd();
-        }
-        /// <summary>Tesis aşama 12 · AYIR (Katar'ın dönüş geçidi, GEÇ'in seçeneği): vagon ayrılır, takip olmaz, Teknisyen'in yeteneği harcanır
-        /// (<see cref="Baskin.Decouple"/>); GEÇ gibi geri alınmaz, rapor dosyalanır ve sıradaki pafta açılır.</summary>
-        public void Decouple()
-        {
-            if(!CanInput||Session==null||!Baskin.CanDecouple(State))return;
-            if(!Baskin.Decouple(State))return;
-            passOrdered=true;detach=false;Deselect();Armed=ActionArmed=GearArmed=confirm=retreat=false;ClearHover(false);
-            onAir=true;Sfx.Play(Cue.RadioSend);Publish();CheckRoomEnd();
-        }
+        /// <summary>
+        /// Baskın bittiyse ekiple giden gövdeler tahtadan kalkar; sırası ayakta çıkanlardan sonra, sonuç kartından önce. Son nefes
+        /// (<see cref="FacilityMoveText.GoesWithTeam"/>) ve sedyenin çıkardığı (<see cref="FacilityMoveText.OnStretcher"/>; Ek5-Y7a, Ek5-S183 b)
+        /// aynı canlandırmayı kullanır; eşitleme ikisini de bir daha çizmez. Baskın sürerken, geri çekilmede ve kimse çıkmadığında kimse kalkmaz.
+        /// </summary>
+        IEnumerator BodiesLeave(){foreach(var gone in State.Units.Where(u=>FacilityMoveText.GoesWithTeam(u)||FacilityMoveText.OnStretcher(State,u)).ToList())yield return board.AnimateLeave(gone.Id);}
         public void Arm()
         {
             var u=Unit();if(!CanInput)return;
-            // Tesis aşama 12 (Katar): seçili birim yokken (herkes kapıda) Q AYIR'ı çevirir
-            if(u==null){ToggleDetach();return;}
+            if(u==null)return;
             // Q hamle ve ekipman kipini kapatır, sonra yeteneği bugünkü gibi çevirir (yetenek kullanılamıyorsa yalnız kapatır). Aşama 9:
             // köpek ve tutsakta yetenek yok (Q yalnız kipi kapatır)
             if(Kip){ActionArmed=GearArmed=false;if(!Baskin.CanAct(State,u)||!Baskin.IsSpecialist(u)){Publish();return;}}
             if(!Baskin.IsSpecialist(u))return;
             if(!Baskin.CanAct(State,u))return;
-            Armed=!Armed;confirm=false;Publish();
+            Armed=!Armed;confirm=retreat=false;if(Armed)CloseLog();Publish();
         }
         public void Use(Vector2Int tile)
         {
@@ -356,8 +365,7 @@ namespace Corrigible.Desk.Bridge
             Armed=false;confirm=retreat=false;ClearHover(false);
             if(!Baskin.OnBoard(u))Deselect();
             foreach(var fx in State.FxList.Where(f=>f.K=="die"||f.K=="fall"))if(queue.ContainsKey(fx.Unit))queue[fx.Unit]="cancel";
-            // Tesis aşama 12 (Katar): kenardan düşen birimin telsiz fişi
-            if(FallSlip(State.FxList) is string fall){eventLine=fall;eventUntil=Time.unscaledTime+1.6f;Sfx.Play(Cue.RadioReport,.6f);}
+            ReportFall();
             if(animateActions&&Application.isPlaying&&board!=null)StartCoroutine(ActRoutine());else{Publish();CheckRoomEnd();}
         }
         // ---------- Tesis hamleleri (aşama 7): kip, kart satırı, tahtaya tık. Örnek tahtada (Room null) hiçbiri açılmaz. ----------
@@ -370,8 +378,8 @@ namespace Corrigible.Desk.Bridge
             int i=ActionArmed?usable.FindIndex(o=>o.Kind==actionKind&&o.Other==actionOther):-1;
             // Tek kip açık (aşama 9 §2.3): döngü kapanırken ekipman kipi de kapanır (kullanılabilir hamle yokken E onu da kapatır)
             if(usable.Count==0||i+1>=usable.Count)ActionArmed=GearArmed=false;
-            else{ActionArmed=true;Armed=GearArmed=false;actionKind=usable[i+1].Kind;actionOther=usable[i+1].Other;}
-            confirm=false;ClearHover(false);Publish();
+            else{ActionArmed=true;Armed=GearArmed=false;actionKind=usable[i+1].Kind;actionOther=usable[i+1].Other;CloseLog();}
+            confirm=retreat=false;RestHover();Publish();
         }
         /// <summary>Kart satırına tık (<see cref="RaidViewModel.ActionRows"/> sırası): o hamleyi kurar; kurulu satıra yeniden tık kipi
         /// kapatır. Kullanılamayan satır bir şey yapmaz.</summary>
@@ -383,8 +391,8 @@ namespace Corrigible.Desk.Bridge
             var options=FacilityMoveText.Options(State,u);if(index<0||index>=options.Count||!options[index].Usable)return;
             var o=options[index];
             if(ActionArmed&&actionKind==o.Kind&&actionOther==o.Other)ActionArmed=false;
-            else{ActionArmed=true;Armed=GearArmed=false;actionKind=o.Kind;actionOther=o.Other;}
-            confirm=false;ClearHover(false);Publish();
+            else{ActionArmed=true;Armed=GearArmed=false;actionKind=o.Kind;actionOther=o.Other;CloseLog();}
+            confirm=retreat=false;RestHover();Publish();
         }
         /// <summary>
         /// R (aşama 9): seçili uzmanın kullanılabilir ekipman eylemlerinde sıradakini kurar (<see cref="FacilityGearText.GearOptions"/>:
@@ -399,14 +407,14 @@ namespace Corrigible.Desk.Bridge
             int i=GearArmed?usable.FindIndex(o=>o.Kind==gearKind):-1;
             // Tek kip açık: ekipmanlı uzmanda döngü kapanırken hamle kipi de kapanır (kullanılabilir eylem yokken R onu da kapatır)
             if(usable.Count==0||i+1>=usable.Count)GearArmed=ActionArmed=false;
-            else{GearArmed=true;Armed=ActionArmed=false;gearKind=usable[i+1].Kind;}
-            confirm=false;ClearHover(false);Publish();
+            else{GearArmed=true;Armed=ActionArmed=false;gearKind=usable[i+1].Kind;CloseLog();}
+            confirm=retreat=false;RestHover();Publish();
         }
         /// <summary>Kartın ekipman satırına tık (tek satır): R ile aynı döngü. Kullanılamaz satır bir şey yapmaz.</summary>
         public void ChooseGear(int index){if(index!=0)return;ArmGear();}
         /// <summary>
         /// Kurulu hamleyi hedef karede verir (<see cref="Baskin.DoAction"/>; geri alma görüntüsü Core'da). Yürüyüş yolu hamleden önce
-        /// alınır (sürükleme, menfezin yakın ucu). Başarıda kip kapanır, telsiz fişi yazılır; tahtadan kalkan (kapı, çıkış) uzmanın
+        /// alınır (sürükleme, menfezin yakın ucu). Başarıda kip kapanır; tahtadan kalkan (kapı, çıkış) uzmanın
         /// seçimi kalkar; düşen makinenin niyeti iptal olur.
         /// </summary>
         public void UseAction(Vector2Int tile)
@@ -424,28 +432,11 @@ namespace Corrigible.Desk.Bridge
             ActionArmed=GearArmed=false;confirm=retreat=false;ClearHover(false);
             if(!Baskin.OnBoard(u))Deselect();
             foreach(var fx in State.FxList.Where(f=>f.K=="die"||f.K=="fall"))if(queue.ContainsKey(fx.Unit))queue[fx.Unit]="cancel";
-            eventLine=FacilityMoveText.Slip(State,kind,u.Id,tile.x,tile.y,other,NameOf);eventUntil=Time.unscaledTime+1.2f;
-            // Tesis aşama 12 (Katar): hamle birimi kenardan düşürdüyse fiş düşmeyi yazar
-            if(FallSlip(State.FxList) is string fall){eventLine=fall;eventUntil=Time.unscaledTime+1.6f;Sfx.Play(Cue.RadioReport,.6f);}
+            ReportFall();
             if(animateActions&&Application.isPlaying&&board!=null)StartCoroutine(ActionRoutine(u.Id,kind,path,other));else{Publish();CheckRoomEnd();}
         }
-        /// <summary>Tesis aşama 12: efektlerdeki son kenardan düşmenin telsiz fişi (ekip üyesi "vagondan", öbürleri "kenardan"); düşme yoksa null.</summary>
-        string FallSlip(IEnumerable<Baskin.Fx> fx)
-        {
-            var f=fx?.LastOrDefault(x=>x.K=="fall");if(f==null)return null;
-            var u=State.Units.FirstOrDefault(v=>v.Id==f.Unit);
-            return FacilityConditionText.FallSlip(u!=null&&Baskin.IsSpecialist(u),NameOf(f.Unit),Cell(f.X,f.Y));
-        }
-        /// <summary>Birim kimliğinden telsiz adı (ekipte kişinin adı ve rolü).</summary>
-        /// Aşama 9: köpek "KÖPEK · sahibi", tutsak "TUTSAK · makine", aygıt ve makine türün adı.
-        string NameOf(int id)
-        {
-            var v=State?.Units.FirstOrDefault(x=>x.Id==id);if(v==null)return string.Empty;
-            if(Baskin.IsSpecialist(v))return PersonalName(Baskin.UnitTypes[v.Type].Short[0]);
-            if(Baskin.IsDog(v))return FacilityGearText.DogName(State,v);
-            if(Baskin.IsCaptive(v))return Loc.F("TUTSAK · {0}",DeskText.Upper(Baskin.UnitTypes[v.Type].Name));
-            return DeskText.Upper(Baskin.UnitTypes[v.Type].Name);
-        }
+        /// <summary>Tesis aşama 12 (Katar): oyuncunun hamlesi birini kenardan düşürdüyse telsizin sesi (satırını Core yazar).</summary>
+        void ReportFall(){if(State.FxList.Any(f=>f.K=="fall"))Sfx.Play(Cue.RadioReport,.6f);}
         /// <summary>
         /// Hamlenin canlandırması (aşama 7; belge §6.2). Sürüklemede sürükleyen yolu kare kare yürür, gövde bir adım arkasından gelir;
         /// menfezde Analist önce yakın uca yürür (yol hamleden önce alındı). Ardından Core'un efektleri (koşu, itme, fırlatma, tutuş,
@@ -467,41 +458,38 @@ namespace Corrigible.Desk.Bridge
             var actor=State.Units.FirstOrDefault(v=>v.Id==id);
             // Tesisin girişinde Core çıkışı "evac" efektiyle bildirir (Animate tahtadan kaldırdı): ikinci kez kaldırılmaz
             bool evacuated=fx.Any(f=>f.K=="evac"&&f.Unit==id);
-            if(actor?.Out==true){eventLine=Loc.F("{0} tahliye edildi",NameOf(actor.Id));eventUntil=Time.unscaledTime+1.2f;Publish(false);if(!evacuated)yield return board.AnimateLeave(id);}
-            else if(actor?.AtGate==true)yield return GateLeave(actor);
-            // Sürüklenen gövde de kapıda (ekiple geçer) ya da tesisten çıkarıldı
+            if(actor?.Out==true&&!evacuated)yield return board.AnimateLeave(id);
+            // Sürüklenen gövde de tesisten çıkarıldı
             var body=kind==Baskin.ActDrag?State.Units.FirstOrDefault(v=>v.Id==other):null;
-            if(body!=null&&(body.AtGate||body.Out))yield return board.AnimateLeave(other,body.AtGate);
+            if(body?.Out==true)yield return board.AnimateLeave(other);
+            yield return BodiesLeave();
             resolving=false;Publish();CheckRoomEnd();
-            if(eventLine!=null&&!executing){yield return new WaitForSecondsRealtime(Mathf.Max(0,eventUntil-Time.unscaledTime));if(!executing)Publish(false);}
         }
-        IEnumerator ActRoutine(){resolving=true;board.InputEnabled=false;board.ClearPreview();Publish(false);yield return board.Animate(State,new List<Baskin.Fx>(State.FxList),false);resolving=false;Publish();CheckRoomEnd();}
+        IEnumerator ActRoutine(){resolving=true;board.InputEnabled=false;board.ClearPreview();Publish(false);yield return board.Animate(State,new List<Baskin.Fx>(State.FxList),false);yield return BodiesLeave();resolving=false;Publish();CheckRoomEnd();}
         public void Undo(){if(!CanInput)return;if(Baskin.Undo(State)){Armed=ActionArmed=GearArmed=false;
                 // Geri alma birim listesini yeniler: seçili uzman olmayan birim (yeni kurulan tutsak) artık yoksa seçim kalkar
-                if(SelectedOther>0&&!Selectable(State.Units.FirstOrDefault(v=>v.Id==SelectedOther)))SelectedOther=0;confirm=false;CaptureRoster();ClearHover(false);Publish();}}
+                if(SelectedOther>0&&!Selectable(State.Units.FirstOrDefault(v=>v.Id==SelectedOther)))SelectedOther=0;confirm=retreat=false;CaptureRoster();RestHover();Publish();}}
+        /// <summary>Hakkı duran uzmanlar (Ek5-S121): Core'un hâlâ yürütebileceği ya da yeteneğini kullandırabileceği.</summary>
+        IEnumerable<Baskin.Unit> Idle=>State.Units.Where(u=>Baskin.IsSpecialist(u)&&(Baskin.CanMove(State,u)||Baskin.CanAct(State,u)));
         public void EndTurn()
         {
             if(State!=null&&Over){Continue();return;}
             // Tesis odası: reddedilen oda raporu (olmamalı) Enter ile yeniden denenir
             if(Session!=null&&chainError!=null&&!Busy){RetryRoom();return;}
             if(!CanInput)return;
-            // Tesis odasında herkes kapıdayken EMRİ İLET GEÇ olur (onay sorulmaz; EditMode'un makinesiz dalından önce)
-            // Tesis aşama 11: savunmada GEÇ “İÇERİ ÇEKİL”dir ve ilk basış onay sorar (oda terk edilir: güven, izler, yerde yatanlar)
-            // Tesis aşama 12 (Katar): AYIR açıksa EMRİ İLET vagonu ayırır (onaysız, K38)
-            if(Session!=null&&Baskin.CanPass(State)){if(FacilityDefenseRaidText.On(State)&&!confirm){confirm=true;Publish(false);return;}if(detach&&Baskin.CanDecouple(State)){Decouple();return;}Pass();return;}
-            // Tesisin giriş ve ara odasında son tur da onaylanır (süre dolunca ekip geri çekilir; örnek tahtada TimeoutEnd hep false)
-            if(!confirm&&(FatalEnd||TimeoutEnd||DefenseLastTurn||confirmUnusedActions&&State.Units.Any(u=>Baskin.IsSpecialist(u)&&Baskin.OnBoard(u)&&(!u.Moved||!u.Acted&&!FacilityConditionText.InFlood(State,u))))){confirm=true;Publish(false);return;}
-            if(!Application.isPlaying||board==null){confirm=false;Deselect();Armed=ActionArmed=GearArmed=false;State.Phase="enemy";ClearHover(false);Publish();return;}
+            // Son tur her zaman onaylanır (kaçışta, saldırıda kaçıştan önce, savunmada), öbür turlarda hakkı duran uzman varsa (Idle)
+            if(!confirm&&(FatalEnd||TimeoutEnd||DefenseLastTurn||confirmUnusedActions&&Idle.Any())){Ask(ref confirm);Publish(false);return;}
+            if(!Application.isPlaying||board==null){confirm=false;Deselect();Armed=ActionArmed=GearArmed=false;State.Phase="enemy";OpenPhaseLog();ClearHover(false);Publish();return;}
             StartCoroutine(Machines());
         }
         IEnumerator Machines()
         {
-            confirm=retreat=false;Deselect();Armed=ActionArmed=GearArmed=false;ClearHover(false);Publish();
+            confirm=retreat=false;Deselect();Armed=ActionArmed=GearArmed=false;CloseLog();ClearHover(false);Publish();
             // Görünür telsiz satırları: evrenin tur başlığı (+1); tesiste bu tur ikinci uzmanı gelmeyen tutuş başlıktan önce "boşa gitti"
             // yazar (+1; örnek tahtada HoldId hep 0)
-            machineBefore=State.Clone();executing=resolving=true;currentOrder=0;visibleLogs=State.Log.Count+1+(machineBefore.HoldId!=0?1:0);
+            machineBefore=State.Clone();executing=resolving=true;OpenPhaseLog();visibleLogs=State.Log.Count+1+(machineBefore.HoldId!=0?1:0);
             // Emir telsizle sahaya gider; makinelerin hamlesini gözcü tek tek bildirir (OnEffect)
-            eventLine=Loc.T("emir iletildi · gözcü bildiriyor");board.InputEnabled=false;unread=true;onAir=true;Sfx.Play(Cue.RadioSend);
+            board.InputEnabled=false;unread=true;onAir=true;Sfx.Play(Cue.RadioSend);
             if(!Baskin.EndTurn(State)){executing=resolving=onAir=false;yield break;}Publish(false);
             var fx=new List<Baskin.Fx>(State.FxList);
             // Tesis odası (aşama 7): pusu makineler yeni yerlerine geçtikten sonra ateşlenir (Core sırası). Evre ilk pusu vuruşunda bölünür:
@@ -510,18 +498,22 @@ namespace Corrigible.Desk.Bridge
             int cut=fx.FindIndex(f=>f.K=="ambush-hit");
             yield return board.Animate(State,cut<0?fx:fx.GetRange(0,cut),true,0,fx.Count);
             foreach(var key in queue.Keys.ToArray())if(queue[key]!="cancel")queue[key]="done";
+            RaidFieldLogText.Close(fieldLog);
+            // Ek5-D1a: son hamle de bitti; yer değiştirme ve pusu kimsenin sırası değil
+            Focus(LabelFocus.MoveOver());
             var ambushed=cut<0?null:new HashSet<int>(fx.Skip(cut).Where(f=>f.K=="ambush-hit").Select(f=>f.Unit));
             // Core robotları yeni plana doğrudan taşır; tahtada yeni yerlerine kare kare, tek tek yürürler
-            if(board.MachinesWillMove(State,ambushed)){eventLine=Loc.T("gözcü · makineler yer değiştiriyor");onAir=false;Publish(false);yield return board.AnimateMachineMoves(State,ambushed);}
+            if(board.MachinesWillMove(State,ambushed)){onAir=false;Publish(false);yield return board.AnimateMachineMoves(State,ambushed);}
             if(cut>=0)yield return board.Animate(State,fx.GetRange(cut,fx.Count-cut),true,cut,fx.Count);
             // Son nefes (Core: Unit.Breath; oda bu evrede bitti, bu evrede düşen gövde ekiple gider): parça ekiple tahtadan kalkar
-            // (geçişte kapıya, tesisin girişinde tahliye; Sync onu artık çizmez). Core'un telsiz satırı kayıtta. Örnek tahtada Breath hep false
-            foreach(var gone in State.Units.Where(FacilityMoveText.GoesWithTeam).ToList())yield return board.AnimateLeave(gone.Id,State.Phase=="pass");
+            // (tesisin girişinde tahliye; Sync onu artık çizmez). Core'un telsiz satırı kayıtta. Örnek tahtada Breath hep false. Ek5-Y7a: sedyenin
+            // çıkardığı gövde de aynı yoldan
+            yield return BodiesLeave();
             // Rapor satırı gelmeden biten evre (efektsiz tur): lamba evre sonunda söner
-            executing=resolving=onAir=false;machineBefore=null;visibleLogs=int.MaxValue;eventUntil=Time.unscaledTime+.3f;
+            executing=resolving=onAir=false;machineBefore=null;fieldLog.Clear();visibleLogs=int.MaxValue;
+            if(State.Phase=="player"){CaptureRoster();if(State.Turn>=State.MaxTurns)Announce(RaidEventKind.LastTurn);}
             Publish();
-            yield return new WaitForSecondsRealtime(.3f);eventLine=null;if(State.Phase=="player")CaptureRoster();Publish(false);
-            // Tesis odası: makine evresi odayı bitirdiyse (kendiliğinden geçiş, süre sonu, ekip düştü) rapor dosyalanır
+            // Tesis odası: makine evresi odayı bitirdiyse (süre sonu, ekip düştü) rapor dosyalanır
             CheckRoomEnd();
         }
         /// <summary>§B.9: hamleden sonra suda kalıp niyeti sönecek makineler (önceden sönmemiş olanlar).</summary>
@@ -530,48 +522,36 @@ namespace Corrigible.Desk.Bridge
 
         void OnEffect(Baskin.Fx fx,int index,int count)
         {
+            // Ek5-D1a: vurulan ve sırası gelen (iki evrede de; oyuncunun hamlesinde yalnız vurulan)
+            Focus(LabelFocus.After(fx));
             if(!executing)return;
-            // Gözcünün ilk rapor satırı (fişteki satırı değiştiren ilk efekt) “YAYINDA” lambasını söndürür
-            var lineBefore=eventLine;
+            if(Reports.Contains(fx.K))onAir=false;
             if(fx.K=="attack"||fx.K=="spawn"||fx.K=="flooded")Sfx.Play(Cue.RadioReport,.7f);
-            // §B.9 su basmış bölme: sudaki makinenin sırası geçer, niyeti söner
-            if(fx.K=="flooded")
+            // Makinenin sırası (sudakinin niyeti söner, sırası yine geçer). Ne yaptığını saha günlüğü yazar (Ek5-E9)
+            if(fx.K=="attack"||fx.K=="flooded")
             {
                 foreach(var id in queue.Keys.ToArray())if(queue[id]=="now")queue[id]="done";
-                var fi=roster.FirstOrDefault(x=>x.Unit==fx.Unit);if(fi!=null){currentOrder=fi.Order;queue[fi.Unit]="now";}
-                eventLine=Loc.F("№{0} · suda söndü",currentOrder);
+                if(queue.ContainsKey(fx.Unit))queue[fx.Unit]="now";
             }
-            if(fx.K=="attack")
-            {
-                foreach(var id in queue.Keys.ToArray())if(queue[id]=="now")queue[id]="done";
-                var i=roster.FirstOrDefault(x=>x.Unit==fx.Unit);if(i!=null){currentOrder=i.Order;queue[i.Unit]="now";}
-                // Gerçek hedef yalnız yürütülen efekt başladıktan sonra açıklanır; sise ya da buluta kesilen saldırı kimseyi adlandırmaz
-                var next=index+1<State.FxList.Count?State.FxList[index+1]:null;
-                bool cut=next!=null&&next.Unit==fx.Unit&&(next.K=="smoked"||next.K=="clouded");
-                var victim=cut||machineBefore.Cells[fx.Y,fx.X].Smoke?null:Baskin.UnitAt(machineBefore,fx.X,fx.Y);
-                // Gözcü kareyi paftadaki adıyla bildirir ("C3")
-                string cell=Cell(fx.X,fx.Y);
-                string to=victim?.Side=='p'?Loc.F("{0} · {1}",NameOf(victim.Id),cell):cell;
-                eventLine=i?.Kind switch{"repair"=>Loc.F("№{0} · hedef dolabı onarılıyor",currentOrder),"shield"=>Loc.F("№{0} · makine zırhlanıyor",currentOrder),
-                    "clone"=>Loc.F("№{0} · yeni dron uyanıyor",currentOrder),"blast"=>Loc.F("№{0} · patlama",currentOrder),"lock"=>Loc.F("№{0} · kilit → {1}",currentOrder,to),
-                    _=>Loc.F("№{0} · saldırı → {1}",currentOrder,to)};
-            }
+            RaidFieldLogText.Play(fieldLog,State.FxList,index,machineBefore,Cell);
             // Canlandırılan anın sunum kopyası ilerler; strateji ve taktik sonuç durumu değiştirilmez.
             if(fx.K=="dmg")
             {
                 var u=machineBefore.Units.FirstOrDefault(x=>x.Id==fx.Unit);
                 if(u!=null)u.Hp=Math.Max(0,u.Hp-fx.N);else if(machineBefore.Cells[fx.Y,fx.X].O is Baskin.Obj o)o.Hp=Math.Max(0,o.Hp-fx.N);
             }
+            // Ek5-E5a: kırılan plaka, kalkanın zırhı ve verilen plaka da (kart ve tahtadaki etiket aynı karede aynı zırhı gösterir)
+            if(fx.K=="plate"||fx.K=="shield"||fx.K=="plate-give"){var u=machineBefore.Units.FirstOrDefault(x=>x.Id==fx.Unit);if(u!=null)u.Armor=fx.K!="plate"||RaidBoard3D.PlateLeft(State,State.FxList,fx)?1:0;}
             if(fx.K=="die"){var u=machineBefore.Units.FirstOrDefault(x=>x.Id==fx.Unit);if(u!=null){u.Dead=true;u.Left=State.Units.FirstOrDefault(x=>x.Id==fx.Unit)?.Left==true;}if(queue.ContainsKey(fx.Unit))queue[fx.Unit]="cancel";}
             // Aşama 9: düşen köpek ve çöken aygıt sunum kopyasında da düşer (köpeğin kartı TAHTADAN ÇEKİLDİ olur)
             if(fx.K=="dog-down"||fx.K=="scrap"||fx.K=="device-break"){var u=machineBefore.Units.FirstOrDefault(x=>x.Id==fx.Unit);if(u!=null){u.Dead=true;u.Hp=0;}}
-            if(fx.K=="evac"){var u=machineBefore.Units.FirstOrDefault(x=>x.Id==fx.Unit);if(u!=null){u.Out=true;eventLine=Loc.F("{0} tahliye edildi",NameOf(u.Id));}}
+            if(fx.K=="evac"){var u=machineBefore.Units.FirstOrDefault(x=>x.Id==fx.Unit);if(u!=null)u.Out=true;}
             // Tesis aşama 12 (Katar): kenardan düşen sunum kopyasında da düşer (makine yok olur, ekip üyesi kenardan düşmüş: kart VAGONDAN DÜŞTÜ)
             if(fx.K=="fall")
             {
                 var u=machineBefore.Units.FirstOrDefault(x=>x.Id==fx.Unit);if(u!=null){u.Dead=true;u.Hp=0;if(Baskin.IsSpecialist(u))u.Overboard=true;}
                 if(queue.ContainsKey(fx.Unit))queue[fx.Unit]="cancel";
-                eventLine=FallSlip(new[]{fx});Sfx.Play(Cue.RadioReport,.6f);
+                Sfx.Play(Cue.RadioReport,.6f);
             }
             // Yalpa'nın kayması: sunum kopyası Fx'in varış karesine geçer (birim ve gövde, yerdeki yük, hurda); çarpan yerinde kalır
             if(fx.K=="slide"&&fx.N==1)
@@ -583,22 +563,13 @@ namespace Corrigible.Desk.Bridge
             }
             if(fx.K=="break"){if(machineBefore.Cells[fx.Y,fx.X].O?.K=="civ")machineBefore.Collateral++;machineBefore.Cells[fx.Y,fx.X].O=null;}
             if(fx.K=="heal"&&machineBefore.Cells[fx.Y,fx.X].O is Baskin.Obj healed)healed.Hp=Math.Min(healed.Max,healed.Hp+1);
-            if(fx.K=="dmg")eventLine=Loc.F("{0} · −{1}",eventLine,fx.N);
-            if(fx.K=="smoked")eventLine=Loc.F("№{0} · sise kesildi",currentOrder);
-            if(fx.K=="heal")eventLine=Loc.F("№{0} · onarım +1",currentOrder);
-            // Tesis aşama 11: savunmada makine uyanmaz, gelir (dalga ya da terk edilen odadan); dalganın kendi satırı "wave"te
+            // Olay şeridi: evrede uyanan ve kurulan makineler sonuncusu belirirken, tek haberde. Savunmada makine uyanmaz, dalgayla gelir ("wave")
             bool defenseFx=FacilityDefenseRaidText.On(State);
-            if(fx.K=="spawn")eventLine=defenseFx?FacilityDefenseRaidText.ArrivalSlip(Cell(fx.X,fx.Y)):Loc.F("Yeni bir robot uyandı: {0}.",Cell(fx.X,fx.Y));
-            if(fx.K=="wave"){eventLine=FacilityDefenseRaidText.WaveSlip(fx.N,fx.Unit);Sfx.Play(Cue.RadioReport,.7f);}
-            if(fx.K=="clouded")eventLine=Loc.F("№{0} · buluta kesildi",currentOrder);
-            // Bölge olayının adımı: telsiz olayın adını ve karesini bildirir; kabin yolcusu sunum kopyasında da tahtadan iner, çıkar
+            if(fx.K=="spawn"&&!defenseFx&&index==State.FxList.FindLastIndex(f=>f.K=="spawn"))Announce(RaidEventKind.Wake,State.FxList.Count(f=>f.K=="spawn"));
+            if(fx.K=="wave"){Announce(RaidEventKind.Wave,fx.Unit,fx.N);Sfx.Play(Cue.RadioReport,.7f);}
+            // Bölge olayının adımı (adını tahta yazar, kaydı Core): kabin yolcusu sunum kopyasında da tahtadan iner, çıkar
             if(fx.K=="ev")
             {
-                // Bütün tahtaya işleyen adımın (bulutun dağılması, faz değişimi) karesi yok
-                string evName=State.Ev!=null?Loc.T(Baskin.RegionEvents[State.Ev.Id].Name):null;
-                // Aşama 12: Yalpa'nın yatışı karesiz ("Yalpa · batıya")
-                if(fx.Obj=="yalpa")eventLine=FacilityConditionText.TiltSlip(fx.Dx);
-                else if(evName!=null)eventLine=fx.Obj=="bulut_dagil"||fx.Obj=="faz"?evName:Loc.F("{0} · {1}",evName,Cell(fx.X,fx.Y));
                 var rider=fx.Unit!=0?machineBefore.Units.FirstOrDefault(x=>x.Id==fx.Unit):null;
                 if(rider!=null&&fx.Obj=="kabin_kalk")rider.Cab=true;
                 if(rider!=null&&fx.Obj=="kabin_in"){rider.Cab=false;rider.X=fx.X;rider.Y=fx.Y;}
@@ -609,132 +580,113 @@ namespace Corrigible.Desk.Bridge
             if(fx.K=="ambush-hit")
             {
                 var m=machineBefore.Units.FirstOrDefault(x=>x.Id==fx.Unit);if(m!=null){m.X=fx.X;m.Y=fx.Y;}
-                eventLine=FacilityMoveText.EffectSlip(fx,machineBefore);Sfx.Play(Cue.RadioReport,.6f);
+                Sfx.Play(Cue.RadioReport,.6f);
             }
-            if(fx.K=="cargo-drop"){machineBefore.Carrier=0;machineBefore.CargoX=fx.X;machineBefore.CargoY=fx.Y;eventLine=FacilityMoveText.EffectSlip(fx,machineBefore);}
+            if(fx.K=="cargo-drop"){machineBefore.Carrier=0;machineBefore.CargoX=fx.X;machineBefore.CargoY=fx.Y;}
             if(fx.K=="die"||fx.K=="break"||fx.K=="heal"||fx.K=="spawn"&&!defenseFx||fx.K=="wave"||fx.K=="evac"||fx.K=="ev"||fx.K=="ambush-hit"||fx.K=="cargo-drop"||fx.K=="fall")visibleLogs=Math.Min(State.Log.Count,visibleLogs+1);
-            if(eventLine!=lineBefore)onAir=false;
             Publish(false);
         }
         public void Cancel()
         {
-            if(Busy){if(panel!=null){panel=null;Publish(false);}return;}
+            if(Busy){if(panel!=null){panel=null;Publish(false);}else if(Current?.FieldLog!=null){phaseLogHidden=true;Publish(false);}return;}
+            // Baskın bitti: sonuç ekranında Esc ve sağ tık bir şey değiştirmez (duraklatmaz)
+            if(Over)return;
             if(confirm||retreat){confirm=retreat=false;Publish(false);return;}
             // Tesis hamlesi kipi önce kapanır (aşama 7; örnek tahtada hiç açılmaz)
             if(Kip){ActionArmed=GearArmed=false;Publish();return;}
             if(Armed){Armed=false;Publish();return;}
             if((Selected!='\0'||SelectedOther>0)){ClearSelection();return;}
             if(panel!=null){panel=null;Publish(false);return;}
-            paused=!paused;Publish(false);
+            paused=!paused;ClearHover(false);Publish(false);
         }
+        /// <summary>Ek5-I7b: iki kat çözünürlük tercihini tahtanın kamerasına uygular. Anahtarı ayarlar dolabında (Ek5-Y8).</summary>
+        void ApplyVideo(){if(renderQuality!=null&&cameraFraming!=null)renderQuality.SetDoubleScale(cameraFraming.Camera,VideoPrefs.RaidDoubleScale);}
         public void Speed(bool on){if(!executing&&State?.Phase!="enemy")return;fast=on;if(board!=null){board.FastMachines=on;board.MachineDelay=on ? .08f : .25f;}Publish(false);}
         public void Retreat()
-        {if(!CanInput||State.Escape)return;panel=null;if(!retreat){retreat=true;if(Kip){ActionArmed=GearArmed=false;Publish();return;}Publish(false);return;}Baskin.Retreat(State);retreat=false;Publish();CheckRoomEnd();}
-        public void Panel(string id){if(retreat||State==null||Over)return;panel=panel==id?null:id;if(id=="log"){unread=false;seenLogs=LogCount;}Publish(false);}
+        {if(!CanInput||State.Escape)return;panel=null;if(!retreat){Ask(ref retreat);ClearHover(false);if(Kip){ActionArmed=GearArmed=false;Publish();return;}Publish(false);return;}Baskin.Retreat(State);retreat=false;Publish();CheckRoomEnd();}
+        /// <summary>Onayı açar. Aynı anda tek onay açıktır; KURALLAR kartı ikisinin de yerine bindiğinden kapanır (Ek5-E10).</summary>
+        void Ask(ref bool which){confirm=retreat=false;if(panel=="rules")panel=null;which=true;}
+        /// <summary>Panelleri açar ve kapatır. "log" oyuncunun sırasında bütün kaydı açar ve okundu sayar; makine evresinde günlüğün satırlarını yalnız o evre
+        /// için gizler ya da geri getirir, okundu saymaz (Ek5-V215).</summary>
+        public void Panel(string id)
+        {
+            // Duraklatmada düğmeler perdenin altındadır; ? ve L de onlar gibi işlemez
+            if(State==null||Over||paused)return;
+            // Düğmeler geri çekilmenin onayı açıkken de görünür ve basılır: başka bir iş istemek o onayı kapatır (kişi seçmek gibi)
+            retreat=false;if(id=="rules")confirm=false;
+            if(id=="log"&&MachinePhase)phaseLogHidden=!phaseLogHidden;
+            else{panel=panel==id?null:id;if(id=="log"){unread=false;seenLogs=LogCount;}}
+            Publish(false);
+        }
+        /// <summary>KURALLAR kartının sayfasını çevirir (room: BU ODADA); kart kapalıyken ve duraklatmada etkisiz.</summary>
+        public void TurnRules(bool room)
+        {
+            if(State==null||Over||paused||panel!="rules"||rulesRoom==room)return;
+            rulesRoom=room;Publish(false);
+        }
+        /// <summary>Rehber baskında not gösteriyor mu (<see cref="SiginakTutorial"/> yazar).</summary>
+        public void SetGuide(bool on){if(guide==on)return;guide=on;if(panel=="rules")Publish(false);}
+        bool MachinePhase=>executing||State.Phase=="enemy";
+        /// <summary>Oyuncunun açtığı kaydı kapatır (sol altta tek panel, son istenen görünür; Ek5-V215): kişi seçilince, hamlesi kurulunca, emir iletilince.</summary>
+        bool CloseLog(){if(panel!="log")return false;panel=null;return true;}
+        void OpenPhaseLog(){CloseLog();phaseLogHidden=false;fieldLog=RaidFieldLogText.Open(State,roster);}
+        /// <summary>Saha günlüğü: makine evresinde kendiliğinden, oyuncunun sırasında kayıt açıkken; yoksa null (Ek5-E9).</summary>
+        RaidFieldLogModel FieldLog(RaidViewModel vm)
+        {
+            if(vm.Finished)return null;
+            if(!MachinePhase)return panel=="log"?RaidFieldLogText.Record(vm.Log,vm.Turn):null;
+            var phase=phaseLogHidden?null:RaidFieldLogText.Phase(fieldLog);return phase?.Lines.Length>0?phase:null;
+        }
         /// <summary>Telsiz kaydının satır sayısı (tesiste önceki odaların ve kapanışın satırları dahil).</summary>
         int LogCount=>chainLog.Count+State.Log.Count+endLog.Count;
         // Sonuç kartı gelene kadar (S7: kararma 0,4 s + kayma 0,25 s) girdi kilitli
         public void Continue(){if(Busy||State==null||!Over||finishedAt<0||Time.unscaledTime-finishedAt<ResultLockSeconds)return;Finish();}
-        // ---------- Tesis odasının sonu: rapor, geçiş, sonuç (Session null iken hiçbiri çalışmaz) ----------
+        // ---------- Tesis odasının sonu: rapor, sonuç (Session null iken hiçbiri çalışmaz) ----------
         /// <summary>
-        /// Oda bittiyse (evre pass, won ya da lost) raporu dosyalar (raid_room); zincir sürüyorsa sıradaki paftayı açar (oyunda çevirerek,
-        /// EditMode'da eşzamanlı), son odaysa sonuç kartı. Odanın bittiği her yerden açıkça çağrılır; birden çok çağrı zararsız.
+        /// Oda bittiyse (evre pass, won ya da lost) raporu dosyalar (raid_room); tek odanın raporu baskını kapatır (Ek 5), sonuç kartı gelir.
+        /// Odanın bittiği her yerden açıkça çağrılır; birden çok çağrı zararsız.
         /// </summary>
         void CheckRoomEnd()
         {
-            if(Session==null||State?.Room==null||chainClosed||passing||reportFiled)return;
-            if(State.Phase!="pass"&&State.Phase!="won"&&State.Phase!="lost")return;
+            if(Session==null||State?.Room==null||chainClosed)return;
+            if(State.Phase!="won"&&State.Phase!="lost")return;
             if(executing||resolving||(board!=null&&board.Busy))return;
-            // Hedef odasının görev satırları sonuç kartı için (H'den ayrılınca tahtada yoklar)
-            if(State.Room.Type==RoomType.Target){targetCache=Current?.Targets?.Where(t=>t.Max>0).ToArray();bool l=Baskin.IsLoot(State);targetCacheKeys=targetForms.Where(t=>t.max>0).Select(t=>Baskin.IsDevice(t.kind)||t.kind==Baskin.RelayKind?Baskin.ObjNames[t.kind]:l?"İkmal kasası":t.kind=="node"?"Düğüm":"Çekirdek").ToArray();}
             RoomReport report;
             try{report=Session.Preview(State);}catch(InvalidOperationException e){FailRoom(e.Message);return;}
             var before=Session.Filed.Count>0?Session.Filed[Session.Filed.Count-1]:null;
-            int taped=TapeSheets().Length;
             var filed=Session.File(report);
             if(!filed.Ok){FailRoom(filed.Msg);return;}
-            // Gözcünün geçiş ya da kapanış satırı aşağıda yazılır: GEÇ'in yaktığı lamba söner
-            reportFiled=true;chainError=null;lastReport=report;onAir=false;
-            // Teyp: oda kayda geçti (Core odayı bilinenlere ekledi), etiket yazılırken kalem sesi
-            if(TapeSheets().Length>taped)Sfx.Play(Cue.Pencil,.6f);
-            lastSkipped=FacilityRaidSession.Skipped(report,Session.NextStep);
-            if(Session.Closed)
-            {
-                chainClosed=true;
-                endLog.AddRange(FacilityRaidText.Closed(State.Params,report,lastSkipped,before,State.Room.BigCrate,Rules));
-                endLog.AddRange(FacilityDefenseRaidText.Closed(State.Params,report,RoomTrust));
-                if(report.End=="pass"){eventLine=FacilityRaidText.WalkedSlip(lastSkipped,true);eventUntil=Time.unscaledTime+1.6f;}
-                Publish();return;
-            }
-            lastBefore=before;
-            if(animateActions&&Application.isPlaying&&board!=null)StartCoroutine(PassRoutine(!passOrdered));
-            else OpenNextRoom();
+            // Gözcünün kapanış satırı aşağıda yazılır: emrin yayını biter
+            chainClosed=true;chainError=null;onAir=false;
+            endLog.AddRange(FacilityRaidText.Closed(State.Params,report,before,State.Room.BigCrate,Rules));
+            endLog.AddRange(FacilityDefenseRaidText.Closed(State.Params,report));
+            Publish();
         }
-        RoomReport lastBefore;
         /// <summary>
-        /// Makaralı teybin kaydı (§7.2–7.3): bu baskında raporu dosyalanan odalardan planı Core'da bilinenler (<see cref="Simulation.FacilityKnown"/>;
+        /// Kayda geçen paftalar (§7.2–7.3; <see cref="RaidViewModel.TapeSheets"/>): bu baskında raporu dosyalanan odalardan planı Core'da bilinenler (<see cref="Simulation.FacilityKnown"/>;
         /// oda dosyalanınca <c>AdvanceRaidRoom</c> öğrenir), ilk dosyalanış sırasıyla, pafta numarası. Raporlar simülasyondan okunduğu için
-        /// kayıttan devamda da aynı; evrakla ya da dinlemeyle önceden bilinen ama girilmemiş oda teypte yoktur. Örnek tahtada boş.
+        /// kayıttan devamda da aynı; evrakla ya da dinlemeyle önceden bilinen ama girilmemiş oda burada yoktur. Örnek tahtada boş.
         /// </summary>
         int[] TapeSheets()
         {
-            var rooms=Session?.Params?.Rooms;if(rooms==null)return Array.Empty<int>();
-            var o=new List<int>();
-            foreach(var r in Session.Filed)if(r!=null&&r.Room>=1&&r.Room<=rooms.Count&&!o.Contains(r.Room)&&Session.Sim.FacilityKnown(rooms[r.Room-1]))o.Add(r.Room);
-            return o.ToArray();
+            // Ek 5 (Ek5-A7a, Ek5-S54): emrin tek odası tek paftadır (PAFTA 1); raporun odası kimliğe RaidChain.RoomIdAt ile çevrilir (dizin 3)
+            var p=Session?.Params;if(p?.Rooms==null)return Array.Empty<int>();
+            return Session.Filed.Any(r=>r!=null&&RaidChain.RoomIdAt(p,r.Room) is string id&&Session.Sim.FacilityKnown(id))?new[]{1}:Array.Empty<int>();
         }
-        /// <summary>Pafta kayar: biten oda geçidin tersine çıkar, sıradaki oda (raporlardan) kurulur ve geçidin yönünden gelir. Girdi boyunca kilitli.</summary>
-        IEnumerator PassRoutine(bool auto)
-        {
-            passing=true;resolving=true;board.InputEnabled=false;
-            eventLine=lastSkipped.Count>0?FacilityRaidText.WalkedSlip(lastSkipped,false):auto?Loc.T("gözcü · kapıdakiler geçti"):Loc.T("ekip geçitten geçti");
-            // Tesis aşama 12 (Katar): AYIR'da "vagon ayrıldı · takip yok" (kol sesi, pafta çevrilmeden önce), takipte "1 makine takip ediyor"
-            if(FacilityConditionText.PassedSlip(lastReport) is string chained){eventLine=chained;if(lastReport.Decouple)Sfx.Play(Cue.EvArmClank,.9f);}
-            eventUntil=Time.unscaledTime+1.2f;Publish(false);
-            Sfx.Play(Cue.PaperSlide,.8f);
-            // Biten pafta kullanılan geçidin tersine kayıp çıkar, yeni pafta geçidin yönünden gelir (gidişte ileri geçit doğuda,
-            // kaçışta ve dönüşte batı girişi; sürüm 10'da yeni odanın girişi geçide simetrik)
-            var dir=RaidBoard3D.GateDirection(Baskin.GateTiles(State));
-            yield return board.PageOut(dir);
-            bool opened=OpenNextRoom();
-            if(opened)yield return board.PageIn(dir);
-            passing=false;Publish();
-        }
-        /// <summary>Sıradaki oda: biten odanın satırları telsiz kaydına geçer, yeni tahta kurulur (ResetBoard).</summary>
-        bool OpenNextRoom()
-        {
-            Baskin.BState next;
-            try{next=Session.Open();}
-            // Açılamadı (olmamalı): biten oda yeniden çizilir (Build pafta pozunu ve tahtanın kilidini sıfırlar), Enter yeniden dener
-            catch(InvalidOperationException e){passing=resolving=false;if(board!=null)board.Build(State);FailRoom(e.Message);return false;}
-            chainLog.AddRange(FacilityRaidText.Log(State.Log));
-            chainLog.AddRange(FacilityRaidText.Closed(State.Params,lastReport,lastSkipped,lastBefore,State.Room?.BigCrate,Rules));
-            chainLog.AddRange(FacilityDefenseRaidText.Closed(State.Params,lastReport,RoomTrust));
-            // Geçişte eşyordam sürer: Machines'in kuyruğu ya da yürüyüşün notu yeni odayı bozmasın diye ResetBoard eşyordam durdurmaz
-            ResetBoard(next,false);
-            return true;
-        }
-        /// <summary>Oda raporu reddedildi ya da oda açılamadı (olmamalı): baskın durur, Enter yeniden dener.</summary>
+        /// <summary>Oda raporu reddedildi (olmamalı): baskın durur, Enter yeniden dener.</summary>
         void FailRoom(string why)
         {
             chainError=why;onAir=false;Debug.LogError("Tesis baskını: "+why);
-            eventLine=Loc.F("Oda raporu reddedildi: {0} · Enter ile yeniden dene",why);eventUntil=float.MaxValue;Publish(false);
+            rejected=new RaidEventModel{Kind=RaidEventKind.Rejected,Reason=why};Publish(false);
         }
-        void RetryRoom(){chainError=null;eventLine=null;if(reportFiled)OpenNextRoom();else CheckRoomEnd();}
+        void RetryRoom(){chainError=null;rejected=null;CheckRoomEnd();}
+        /// <summary>Olay şeridine haber ekler (Ek5-V227); şerit sırayla gösterir. <paramref name="count"/>: makine, <paramref name="wave"/>: dalganın numarası.</summary>
+        void Announce(RaidEventKind kind,int count=0,int wave=0)=>events.Add(new RaidEventModel{Kind=kind,Count=count,Wave=wave});
         const float ResultLockSeconds=.6f;
         float finishedAt=-1;
-        /// <summary>Sonuç kartının yer satırı; harekâtta bölge ve sektör (“Doğu Avrupa · 02 Dosya katı”).</summary>
-        protected virtual string ResultPlace=>Loc.F("{0} · {1}",RegionTitle??Loc.T("Saha"),Baskin.RoomName(State));
-        /// <summary>
-        /// Bölgenin adı (YZ adı, çevrilmez): baskının parametresinden; yoksa paketin YZ adı.
-        /// Canlı baskın harekâtın haritasından okur (gösterilen dilde). Bölgesiz baskında null.
-        /// </summary>
-        protected virtual string RegionTitle=>!string.IsNullOrEmpty(State.Params.RegionName)?State.Params.RegionName:GameData.Find(State.Params.Region)?.Ai;
         protected virtual int BlueprintSheet=>Math.Max(1,Math.Min(3,State.Params.RaidNumber));
         protected virtual int BlueprintShift=>0;
         protected virtual string CrateContents=>string.Empty;
-        /// <summary>Tesis odasında tahtada yatan gövdeler (aşama 7; ekiple giden son nefes değil); örnek tahtada boş.</summary>
-        IEnumerable<Baskin.Unit> LyingBodies()=>State?.Room==null?Enumerable.Empty<Baskin.Unit>():State.Units.Where(FacilityMoveText.Lying);
         bool FatalEnd=>State!=null&&State.Escape&&State.Turn>=State.MaxTurns&&State.Units.Any(u=>Baskin.IsSpecialist(u)&&Baskin.OnBoard(u));
         protected abstract void Finish();
         /// <summary>Harekâtın sivil güveni (baskından önceki değer, tavan, sunucu başına bedel); harekât yoksa tavan 0.</summary>
@@ -743,8 +695,6 @@ namespace Corrigible.Desk.Bridge
         protected void Publish(bool redraw)
         {
             if(State==null)return;
-            // Tesis aşama 12: AYIR verilemez olduysa (tur, geçiş, geri alma) bayrak kapanır
-            if(detach&&!CanDetach)detach=false;
             var display=executing?machineBefore:State;
             var unit=Unit();var moves=unit!=null&&!Armed&&!Kip&&Baskin.CanMove(State,unit)?Baskin.Reachable(State,unit):new List<Baskin.Pt>();
             // Tesis hamlesi ya da ekipman eylemi kuruluyken (aşama 7, 9) hedefler ve önizleme eylemin; yürüyüş boyası kapalı
@@ -752,33 +702,28 @@ namespace Corrigible.Desk.Bridge
             bool onTarget=hover.HasValue&&targets.Any(p=>p.X==hover.Value.x&&p.Y==hover.Value.y);
             preview=!onTarget?null:Kip?Baskin.PreviewAction(State,unit.Id,KipKind,hover.Value.x,hover.Value.y,KipOther):Baskin.Preview(State,unit.Id,hover.Value.x,hover.Value.y);
             var walk=preview==null&&hover.HasValue&&moves.Any(p=>p.X==hover.Value.x&&p.Y==hover.Value.y)?hover:null;
+            walking=walk.HasValue;
             hazards=State.Ev==null?null:preview!=null?preview.Hazards:walk.HasValue?Baskin.PreviewMove(State,unit.Id,walk.Value.x,walk.Value.y):Baskin.Hazards(State);
             bool loot=Baskin.IsLoot(State);
             // Taşıyıcı ve kaçış sunum kopyasından: makine evresinde düşüş ya da tahliye efekti oynayınca görünür
             var carrier=display.Carrier!=0?display.Units.FirstOrDefault(u=>u.Id==display.Carrier):null;
             var vm=new RaidViewModel{IsLootMission=loot,Escaping=display.Escape&&State.Phase!="won"&&State.Phase!="lost",CargoLost=carrier!=null&&carrier.Dead,CanRetreat=!State.Escape,Turn=display.Turn,Turns=display.MaxTurns,Phase=executing?"enemy":State.Phase,Locked=State.Phase!="player"||Busy,AbilityArmed=Armed,CanUndo=State.Hist.Count>0,
                 EndConfirm=confirm,RetreatArmed=retreat,FastMachines=fast,Paused=paused,OpenPanel=panel,LogUnread=unread,ActionArmed=ActionArmed,GearArmed=GearArmed,CargoOnFloor=Session!=null&&display.CargoX>=0,
-                Civilians=civilianCount,CivilianBroken=display.Collateral,AbilityLabel=RegionLabel(loot),AbilityTip=RegionTip(loot),
+                Civilians=civilianCount,CivilianBroken=display.Collateral,AbilityTip=RegionTip(loot),
                 Moves=moves.Select(p=>new Vector2Int(p.X,p.Y)).ToArray(),AbilityTargets=targets.Select(p=>new Vector2Int(p.X,p.Y)).ToArray()};
             // Fare yürüyüş karesinde: seçili birimin oraya yolu (Core'un yürüyüş kuralı; 2026-11-24, tahta çizer, parça bu yoldan yürür)
             if(walk.HasValue&&Baskin.MovePath(State,unit,walk.Value.x,walk.Value.y) is List<Baskin.Pt> walkPath)vm.MovePath=walkPath.Select(p=>new Vector2Int(p.X,p.Y)).ToArray();
             // Tesiste önceki odaların kırdıkları açılışta donar (collateralBefore; örnek tahtada 0): son oda dosyalanınca çift sayılmaz
             var stake=TrustStake;vm.TrustMax=stake.Max;vm.Trust=Math.Max(0,stake.Trust-(collateralBefore+display.Collateral)*stake.PerCivilian);
             var region=GameData.Find(State.Params.Region);
-            vm.CrateContents=loot?CrateContents:string.Empty;vm.BlueprintSeed=State.Params.Seed;vm.BlueprintSheet=State.Room!=null?State.Room.Index:BlueprintSheet;vm.BlueprintShift=BlueprintShift;
-            // Tesis odası: kanadın numarası ve dönüş (antet “KANAT 01 · PAFTA 2/3 · DÖNÜŞ”); örnek tahtada 0 / false
-            vm.BlueprintWing=State.Room?.Wing??0;vm.BlueprintReturn=FacilityRaidText.IsReturnBoard(State);
-            // Tesis aşama 11: üç odalı savunma (antet, görev çipi, GEÇ'in yazısı ve onayı, geri çekilme metni, kurallar kartı); saldırıda false
+            vm.CrateContents=loot?CrateContents:string.Empty;vm.BlueprintSheet=State.Room!=null?1:BlueprintSheet;/* Ek 5 (Ek5-A7a, Ek5-S54): emrin tek odası tek pafta, pafta 1'in yerinde */vm.BlueprintShift=BlueprintShift;
+            // Tesis odası: kanadın numarası ve dönüş (konum verisi); örnek tahtada 0 / false
+            vm.BlueprintWing=State.Room?.Wing??0;vm.Stretcher=FacilityMoveText.Stretcher(State);
+            // Tesis aşama 11: savunma (konum verisi, geri çekilme metni, kurallar kartı); saldırıda false. Ek 5 (Ek5-A7a, Ek5-S8 a):
+            // savunma tek oda, İÇERİ ÇEKİL ve oda terk bedeli yok. Katar'ın takibi kalktı (Ek5-S5): AYIR ve takip notu yazılmaz
             bool defense=FacilityDefenseRaidText.On(State);vm.BlueprintDefense=vm.Defense=defense;
-            if(defense){vm.PassLabel=FacilityDefenseRaidText.PassLabel;vm.PassNote=FacilityDefenseRaidText.PassNote(RoomTrust);
-                vm.RetreatBody=FacilityDefenseRaidText.RetreatBody(FallTrust+RoomTrust*Baskin.Abandoned(State));vm.RulesDefense=FacilityDefenseRaidText.Rules(State.MaxTurns,RoomTrust);}
-            // Tesis aşama 12 (Katar'ın dönüş geçidi, herkes kapıda): AYIR açık "AYIR · takip yok · Teknisyen'in yeteneği"; kapalı GEÇ ve takipçi sayısı
-            else if(Session!=null&&FacilityConditionText.IsKatarReturn(State)&&Baskin.CanPass(State))
-            {if(detach){vm.PassLabel=FacilityConditionText.DetachLabel;vm.PassNote=FacilityConditionText.DetachNote;}else vm.PassNote=FacilityConditionText.FollowNote(Baskin.FollowerIds(State).Count);}
-            vm.BlueprintBuilding=region==null?Loc.T("Saha"):region.Building;var sectorIndex=GameData.SectorIndex(State.Params.SectorId);vm.BlueprintRoom=region!=null&&sectorIndex>=0?region.Sector(sectorIndex):Loc.T("Saha");
-            // Tesis aşama 12: antetin notu şarta bağlı (Simulation.RegionNote: na/oc'de Katar ve Yalpa'nın tesis notu); savunmada binanın statik
-            // notu (savunma şart kurmaz; masadaki kuşatma fişi gibi)
-            vm.BlueprintRegion=RegionTitle;vm.BlueprintNote=region==null?string.Empty:Session?.Sim!=null&&!defense?Session.Sim.RegionNote(region.Id)??region.BuildingNote:region.BuildingNote;
+            if(defense){vm.RetreatBody=FacilityDefenseRaidText.RetreatBody(FallTrust);vm.RulesDefense=FacilityDefenseRaidText.Rules(State.MaxTurns);}
+            vm.BlueprintBuilding=region==null?Loc.T("Saha"):region.Building;
             // Kilit niyetinin hedef karesindeki uzman: kartında “KİLİT TEHDİDİ · #n” (S6c)
             var locks=State.Phase=="player"?Baskin.Intents(State).Where(i=>i.Kind=="lock"&&i.HasTarget&&!i.TargetNone).ToList():new List<Baskin.IntentView>();
             // Bölge olayının uyarısı (“KAYNAK: 1 hasar”): kilit tehdidinden sonra; asansör kabinindeki ve donmuş uzman da kartında
@@ -786,11 +731,8 @@ namespace Corrigible.Desk.Bridge
                 if(i!=null)return Loc.F("KİLİT TEHDİDİ · #{0}",i.Order);var w=Baskin.OnBoard(u)?hazards?.Warnings.FirstOrDefault(x=>x.Unit==u.Id):null;return w!=null?w.Text:u.Frozen&&Baskin.OnBoard(u)?Loc.T("DONMUŞ · bu tur yürüyemez"):null;}
             vm.Team=Roster().Select(letter=>
             // Kadroda olmayan uzman sığınakta yaralı (yedek de yok): kart kapalı, YARALI damgalı
-            {var u=display.Units.FirstOrDefault(x=>Baskin.IsSpecialist(x)&&Baskin.UnitTypes[x.Type].Short==letter.ToString());if(u==null)return FallenCard(letter)??new RaidTeamModel{Letter=letter,Name=PersonalName(letter),Thumb="thumb_standee_"+letter+"_done",Down=true,Absent=true};
-            // Süre dolarken kapıya yetişemeyen uzman (Withdrew): geçiş kayarken de kartı kapalı, sonraki odadaki FallenCard ile aynı
-            if(u.Withdrew)return new RaidTeamModel{Letter=letter,Name=PersonalName(letter),Thumb="thumb_standee_"+letter+"_done",Down=true,DownText=Loc.T("GERİ ÇEKİLDİ")};return new RaidTeamModel{Letter=letter,Name=PersonalName(letter),Thumb="thumb_standee_"+letter+(u.Dead||u.Out||u.Acted||u.AtGate?"_done":letter=='E'&&u.Hp<u.Max?"_damaged":""),Hp=u.Hp,Max=u.Max,MoveRange=u.MoveRange>0?u.MoveRange:Baskin.UnitTypes[u.Type].Move,Power=Math.Max(1,u.Power),Equipment=EquipmentLabels(u),Selected=Selected==letter,Move=!Busy&&Baskin.CanMove(State,u),Ability=!Busy&&Baskin.CanAct(State,u),Armed=Selected==letter&&(Armed||Kip),Down=u.Dead,DownText=BodyText(u),Out=u.Out,Left=u.Left,Armor=u.Armor,Rookie=Rookie(u),Threat=Threat(u),AtGate=u.AtGate};}).ToArray();
-            // Tesis aşama 12 (Katar): AYIR verilebilirken kapıdaki Teknisyen'in kartı tıklanır, hak satırı "AYIR · Q"
-            if(CanDetach)foreach(var t in vm.Team)if(t.AtGate&&!t.Down&&Unit(t.Letter)?.Type=="tek")t.Detach=true;
+            {var u=display.Units.FirstOrDefault(x=>Baskin.IsSpecialist(x)&&Baskin.UnitTypes[x.Type].Short==letter.ToString());if(u==null)return FallenCard(letter)??new RaidTeamModel{Letter=letter,Name=PersonalName(letter),Down=true,Absent=true};
+            return new RaidTeamModel{Letter=letter,Name=PersonalName(letter),Hp=u.Hp,Max=u.Max,MoveRange=u.MoveRange>0?u.MoveRange:Baskin.UnitTypes[u.Type].Move,Power=Math.Max(1,u.Power),Equipment=EquipmentLabels(u),Selected=Selected==letter,Move=!Busy&&Baskin.CanMove(State,u),Ability=!Busy&&Baskin.CanAct(State,u),Armed=Selected==letter&&(Armed||Kip),Down=u.Dead,DownText=BodyText(display,u),Out=u.Out,Left=u.Left,Armor=u.Armor,Rookie=Rookie(u),Threat=Threat(u),Person=FacilityMoveText.Who(u),Role=RoleLine(u),Carrying=display.Carrier==u.Id};}).ToArray();
             // Tesis aşama 9: köpeğin dördüncü kartı (örnek tahtada ve köpeksiz kadroda yok)
             if(DogCard(display,Threat) is RaidTeamModel dogCard)vm.Team=vm.Team.Append(dogCard).ToArray();
             // Tesis odasının donanımı önce sınanır (giriş odası ikmal görevindedir); kırık donanımın damgası (vana KAPANDI). Örnek tahtada
@@ -801,25 +743,32 @@ namespace Corrigible.Desk.Bridge
                 return new RaidTargetModel{Name=device?Loc.T(Baskin.ObjNames[t.kind]):loot?Loc.T("İkmal kasası"):t.kind=="node"?Loc.T("Düğüm"):Loc.T("Çekirdek"),
                 Thumb=device?"thumb_cooling":loot?"thumb_crate":"thumb_cabinet_"+t.kind,Hp=o?.Hp??0,Max=t.max,Armor=!device,Broken=device?o?.K!=t.kind:o==null,Cell=Cell(t.x,t.y),
                 Stamp=device&&o?.K!=t.kind?(t.kind=="vana"?Loc.T("KAPANDI"):Loc.T("KIRILDI")):null};}).ToArray();
-            // Geçit satırı (can taşımaz) görev çipinin başında: amaç satırı onun altında (hedefsiz dönüş odasında da görünür)
+            // Kapı satırı (can taşımaz) hedeflerin başında: kaçışta "Tesisin girişi"
             var gate=FacilityRaidText.GateRow(State);if(gate!=null)vm.Targets=new[]{gate}.Concat(vm.Targets).ToArray();
             // Tesis aşama 11: savunmada bu odaya gelecek ilk dalga (“DALGA 2/3 · 3 makine · 5. tur”; can taşımaz)
             if(defense&&FacilityDefenseRaidText.WaveRow(State,Rules) is RaidTargetModel wave)vm.Targets=vm.Targets.Append(wave).ToArray();
-            // Görev çipi (Revizyon 2 · S6): bölge özelliğinin işareti, amaç satırı; telsizin okunmamış satırları; makine hamlesi
+            // Bölge özelliğinin işareti, amaç satırı; telsizin okunmamış satırları; makine hamlesi
             var trait=State.Params?.Traits?.FirstOrDefault(t=>Baskin.RegionTraits.ContainsKey(t));
             vm.TraitGlyph=trait!=null?SiginakGlyphs.Trait(trait,true):null;
             vm.Place=State.Room!=null?DeskText.Upper(State.Room.Name):Room!=null?DeskText.Upper(Room):null;
             // Tesis aşama 11: savunmada şerit dalga turlarını taşır (Core DefenseWaves, terk gecikmesi dahil; bölge olayı yok)
-            vm.TurnEvents=defense?FacilityDefenseRaidText.TurnEvents(State):hazards?.Turns;
+            // Ek5-G7: geçmiş turlar şeridin o turda gösterdiğinden (tasarımda soluk çubuk); çubuğun rengi ve "her tur" kuralın stilinden
+            vm.TurnEvents=defense?FacilityDefenseRaidText.TurnEvents(State):TurnStrip(hazards?.Turns,preview==null&&!walk.HasValue);
+            var turnRule=defense?null:EventRuleStyle();
+            vm.RuleAlwaysOn=turnRule!=null&&turnRule.EveryTurn;
+            vm.TurnEventColor=vm.TurnEvents==null&&!vm.RuleAlwaysOn?null:turnRule!=null?turnRule.UiMark:DefaultTurnMark();
             // Kurallar kartının lejantında kanalın binadaki adı (varsayılan kitte yok)
             vm.CableName=RaidKitText.Cable(KitId);
+            // Ek5-I6a: kartın BU ODADA sayfası (makineler ekrandaki tahtadan)
+            if(panel=="rules"){vm.RulesRoom=rulesRoom;vm.RoomRules=RaidRoomRulesText.Groups(State,display,guide);}
             // Kaçışta amaç ekibi girişten çıkarmak (taşıyıcı tahtadaysa malzemeyle). Sunum kopyasından: makine evresinde yükün düşüşü
-            // cargo-drop oynayınca görünür (görev çipi damgası ve taşıyıcı gibi)
-            vm.Goal=defense?FacilityDefenseRaidText.Goal(State):FacilityRaidText.Goal(display,carrier!=null&&Baskin.OnBoard(carrier))??(vm.Escaping?(carrier!=null&&Baskin.OnBoard(carrier)?Loc.T("Amaç: malzemeyle girişten çık"):Loc.T("Amaç: ekibi girişten çıkar")):loot?Loc.T("Amaç: kasadan ikmal al"):vm.Targets.Length>1?Loc.T("Amaç: ikisini de kır"):Loc.T("Amaç: kır"));
+            // cargo-drop oynayınca görünür (taşıyıcı gibi). Ek 5 (Ek5-A7b düzeltme): tesiste taşıyıcının düşüşünü hep
+            // cargo-drop izler (Core DropCargo); evrede "die" ile cargo-drop arasında yük sunum kopyasında hâlâ taşıyıcıda sayılır, amaç satırı
+            // evreden önceki gibi kalır (tek odada taşıyıcı yalnız son çıkışta düşer; örnek tahtada yük düşmez, kaybolur)
+            bool carrying=carrier!=null&&(Baskin.OnBoard(carrier)||executing&&carrier.Dead&&display.Room!=null);
+            vm.Goal=defense?FacilityDefenseRaidText.Goal(State):FacilityRaidText.Goal(display)??(vm.Escaping?(carrying?Loc.T("Amaç: malzemeyle girişten çık"):Loc.T("Amaç: ekibi girişten çıkar")):loot?Loc.T("Amaç: kasadan ikmal al"):targetForms.Count(t=>!Baskin.IsDevice(t.kind)&&t.kind!=Baskin.RelayKind)>1?Loc.T("Amaç: ikisini de kır"):Loc.T("Amaç: kır"));
             vm.LogUnreadCount=unread?Math.Max(1,LogCount-seenLogs):0;
-            // Tesis odasında herkes kapıda: EMRİ İLET GEÇ olur (örnek tahtada hep false)
-            vm.CanPass=Session!=null&&Baskin.CanPass(State)&&!Busy;
-            // Telsiz masası (§7.3): yayın lambası ve teybin kayıtlı paftaları (örnek tahtada teyp boş)
+            // Yayın bilgisi ve kayda geçen paftalar (§7.3; örnek tahtada boş)
             vm.OnAir=onAir;vm.TapeSheets=TapeSheets();
             vm.MachineMoves=roster.Count;vm.MachineMove=Math.Min(roster.Count,queue.Values.Count(q=>q=="done"||q=="cancel")+(queue.Values.Any(q=>q=="now")?1:0));
             if(unit!=null)
@@ -827,30 +776,37 @@ namespace Corrigible.Desk.Bridge
                 // Aşama 9: köpek ve tutsak kendi kartıyla (başlık, disk harfi; yalnız Hareket satırı, Q ve yetenek yok)
                 bool specialist=Baskin.IsSpecialist(unit);
                 vm.UnitCard=specialist?vm.Team.First(u=>u.Selected&&u.UnitId==0):OtherCard(unit,vm.Team);var ability=Baskin.UnitTypes[unit.Type].Ability;
-                var rows=new List<RaidCardRow>{new RaidCardRow{Icon="ic_boots_s",Text=Loc.T("Hareket"),Detail=Loc.F("{0} kare",vm.UnitCard.MoveRange),Used=!vm.UnitCard.Move}};
-                if(specialist)rows.Add(new RaidCardRow{Icon="ic_bolt_s",Text=AbilityName(ability,loot),Detail=FacilityConditionText.InFlood(State,unit)?FacilityConditionText.FloodReason:AbilityRange(ability,unit.Charges),Armed=Armed,Used=!vm.UnitCard.Ability});
+                // Ek5-E5a: yetenek ya da hamle kurulu değilken açık kip yürüyüştür (kartta yeşil satır). Haklar canlandırma sürerken de okunur:
+                // satırlar yürüyüş boyunca sönüp yanmaz (tıklamayı kart ve komutlar keser)
+                bool canMove=Baskin.CanMove(State,unit),canAct=Baskin.CanAct(State,unit);
+                var rows=new List<RaidCardRow>{new RaidCardRow{Icon="ic_boots_s",Text=Loc.T("Hareket"),Detail=Loc.F("{0} kare",vm.UnitCard.MoveRange),Value=RaidCellText.Tiles(vm.UnitCard.MoveRange),Armed=canMove&&!Armed&&!Kip,Used=!canMove,Spent=unit.Acted||unit.Moved&&!unit.Locked&&!unit.Frozen}};
+                if(specialist)rows.Add(new RaidCardRow{Icon="ic_bolt_s",Text=AbilityName(ability,loot),Detail=FacilityConditionText.InFlood(State,unit)?FacilityConditionText.FloodReason:AbilityRange(ability,unit.Charges),Value=AbilityValue(ability,unit.Charges),Armed=Armed,Used=!canAct,Spent=unit.Acted});
                 // Kartta üç satır yeri var: yedek olduğu başlıkta (“· YEDEK”), plaka üçüncü satırda
-                if(specialist)rows.AddRange(KitRows(unit,false));
+                // Ek5-E5b: damga; kilitli kişinin kullanabileceği bir hakkı kalmadıysa (suda) plakası da kapalı (tasarımın A7'si: dört satır da off)
+                vm.UnitCard.Stamp=PersonStamp(State,unit);bool stuck=unit.Locked&&!canMove&&!canAct&&!unit.Acted;
+                if(specialist)rows.AddRange(KitRows(unit,false).Select(r=>{r.Used=stuck;return r;}));
                 vm.UnitRows=rows.ToArray();
-                // Revizyon 2 · S6 (Soru 7'nin ara cevabı): yalnız adlar; görev eylemi yeşil, robota vuran kırmızı
+                // Revizyon 2 · S6 (Soru 7'nin ara cevabı): yalnız adlar
                 vm.Effects=ability switch{"sabotaj"=>new[]{loot?Loc.T("Kasadan ikmal al"):Loc.T("Dolaba vur · −2 can"),Math.Max(1,unit.Power)==1?Loc.T("Robota vur · −1 can"):Loc.F("Robota vur · −{0} can",Math.Max(1,unit.Power))},"emp"=>new[]{unit.EmpBoosts>0?Loc.F("−{0} hedef",1+Math.Max(0,unit.EmpBoostDamage)):Loc.T("−1 hedef"),Loc.T("itme")},
                     "dinamit"=>new[]{Loc.T("Duvarı yık"),Loc.T("Robota vur · −1 can")},"duman"=>new[]{Loc.T("Nişanlı ateşi keser"),Loc.T("bu tur")},_=>new[]{Loc.T("Robota vur · −1 can"),Loc.T("çeker")}};
-                vm.EffectTones=ability=="sabotaj"||ability=="dinamit"?new[]{"good","bad"}:ability=="duman"?new[]{"good","plain"}:new[]{"bad","plain"};
-                if(!specialist){vm.Effects=Array.Empty<string>();vm.EffectTones=Array.Empty<string>();}
+                if(!specialist)vm.Effects=Array.Empty<string>();
                 // §B.9 su basmış bölme: suda yalnız yürür
-                if(specialist&&!Kip&&FacilityConditionText.InFlood(State,unit)){vm.Effects=new[]{Loc.T("Suda eylem yok"),Loc.T("yalnız yürür")};vm.EffectTones=new[]{"bad","plain"};}
+                if(specialist&&!Kip&&FacilityConditionText.InFlood(State,unit))vm.Effects=new[]{Loc.T("Suda eylem yok"),Loc.T("yalnız yürür")};
                 // Tesis aşama 9: uzmanın ekipman satırı (tek satır; R fişi kullanılabilirken ya da kip açıkken). Örnek tahtada ve ekipmansızda yok
                 if(FacilityGearText.GearRow(State,unit,GearArmed?gearKind:null) is RaidCardRow gearRow){vm.GearRows=new[]{gearRow};vm.GearKey=GearArmed||!gearRow.Used?0:-1;}
                 // Tesis odası (aşama 7): bu odada anlamlı hamleler; kullanılamayan soluk ve nedeniyle. E fişi kip kapalıyken E'nin kuracağı
                 // satırda, açıkken kurulu satırda. Kurulu hamlenin iki etkisi alt düğmelerde (örnek tahtada seçenek yok: hepsi bugünkü)
                 var options=FacilityMoveText.Options(State,unit);
                 actionRowMap=null;
+                // Ek5-E5b (Ek5-S5): Katar'da Teknisyen'in AYIR satırı, hamlelerin altında. Hedefi olmadığından kullanılamaz: tuşu yok, tık ve Q açmaz
+                // (dizini seçeneklerin dışında, ChooseAction bir şey yapmaz)
+                bool detachRow=specialist&&unit.Type=="tek"&&FacilityConditionText.IsKatar(State);
                 if(options.Count>0)
                 {
                     // Aşama 9 (§3.1 yedeği): kartta en çok MaxCardRows satır; aşınca kullanılamayan hamleler tek "Diğer" satırına iner,
                     // yine aşarsa sürüklemenin sonraki gövde satırları gizlenir (E döngüsünde ve tahta tıkıyla yine seçilir)
                     var shown=Enumerable.Range(0,options.Count).ToList();int folded=0;
-                    int room=MaxCardRows-vm.UnitRows.Length-vm.GearRows.Length;
+                    int room=MaxCardRows-vm.UnitRows.Length-vm.GearRows.Length-(detachRow?1:0);
                     if(shown.Count>room)
                     {
                         var unusable=shown.Where(i=>!options[i].Usable).ToList();
@@ -858,21 +814,24 @@ namespace Corrigible.Desk.Bridge
                         var drags=shown.Where(i=>options[i].Kind==Baskin.ActDrag).Skip(1).ToList();
                         for(int k=drags.Count-1;k>=0&&shown.Count+(folded>0?1:0)>room;k--)shown.Remove(drags[k]);
                     }
-                    var rowsOut=shown.Select(i=>options[i]).Select(o=>new RaidCardRow{Icon=FacilityMoveText.Icon(o.Kind),Text=o.Name,Detail=o.Shown,Armed=ActionArmed&&o.Kind==actionKind&&o.Other==actionOther,Used=!o.Usable}).ToList();
+                    var rowsOut=shown.Select(i=>options[i]).Select(o=>new RaidCardRow{Icon=FacilityMoveText.Icon(o.Kind),Text=o.Name,Detail=o.Shown,Value=o.Value,Armed=ActionArmed&&o.Kind==actionKind&&o.Other==actionOther,Used=!o.Usable,Spent=o.Spent}).ToList();
                     if(folded>0)rowsOut.Add(new RaidCardRow{Icon="ic_eye_s",Text=Loc.F("Diğer · {0} hamle kullanılamaz",folded),Detail=string.Empty,Used=true});
                     vm.ActionRows=rowsOut.ToArray();
                     int key=ActionArmed?options.FindIndex(o=>o.Kind==actionKind&&o.Other==actionOther):options.FindIndex(o=>o.Usable);
                     vm.ActionKey=shown.IndexOf(key);
                     if(folded>0||shown.Count<options.Count)actionRowMap=shown.Concat(folded>0?new[]{-1}:Array.Empty<int>()).ToArray();
                 }
-                if(Kip){var fx=FacilityMoveText.Effects(State,unit,KipKind);vm.Effects=fx.Texts;vm.EffectTones=fx.Tones;}
+                if(detachRow)vm.ActionRows=vm.ActionRows.Append(new RaidCardRow{Icon="ic_bolt_s",Text=FacilityConditionText.DetachLabel,Detail=string.Empty,Used=true}).ToArray();
+                if(Kip)vm.Effects=FacilityMoveText.Effects(State,unit,KipKind).Texts;
             }
             if(preview!=null)vm.CollisionTiles=preview.Fx.Where(f=>f.K=="push"&&!preview.Moves.Any(m=>m.Unit==f.Unit)).Select(f=>new Vector2Int(f.X+f.Dx,f.Y+f.Dy)).ToArray();
             if(hoverVisible&&hover.HasValue)vm.HoverCard=Inspector(hover.Value);
             vm.Status=confirm?Loc.T("Kullanılmamış haklar var. Enter ile emri ilet; Esc ile vazgeç."):retreat?Loc.T("Geri çekilmek için tekrar bas. Esc ile vazgeç."):paused?Loc.T("DURAKLATILDI · Esc ile devam"):panel=="log"?(Room!=null?Loc.F("TELSİZ KAYDI · Ekip {0} girişinde.",Room):Loc.T("TELSİZ KAYDI · Ekip harekete hazır.")):panel=="rules"?RulesLine(vm):null;
-            // Tesis aşama 12 (Katar'ın dönüş geçidi): "Enter: GEÇ · Q: AYIR (Teknisyen)" ya da AYIR'ın neden verilemediği
-            if(vm.Status==null&&Session!=null&&!Busy)vm.Status=FacilityConditionText.DetachStatus(State);
-            Enrich(vm,display);ApplyFixture(vm);Current=vm;if(board!=null)board.LabelsHidden=vm.Finished||board.Turning||passing;if(redraw&&board!=null&&!Busy)Draw(vm);Changed?.Invoke(vm);
+            Enrich(vm,display);ApplyFixture(vm);Current=vm;if(board!=null)board.LabelsHidden=vm.Finished;FocusOn(vm);
+            // Ek5-D1a: girdinin kilidi her yayımda yazılır (yalnız yeniden çizimde değil): duraklatma ve geri çekilme onayı Publish(false) ile
+            // açılıp kapanır; kapanınca tahta imlecin altındaki kareyi yeniden bildirir ve tık alır
+            if(board!=null&&!Busy){if(redraw)Draw(vm);board.InputEnabled=State.Phase=="player"&&!paused&&!Busy&&!retreat;}
+            Changed?.Invoke(vm);
         }
         protected virtual void ApplyFixture(RaidViewModel vm){}
         /// <summary>Kurallar panelinin durum satırı: örnek tahtada bugünkü; tesis odasında E; aşama 9: ekipmanlı kadroda R, köpekte 1–4.</summary>
@@ -898,8 +857,8 @@ namespace Corrigible.Desk.Bridge
             int commands=Baskin.DogCommandsFor(State,u);
             if(commands>1) equipment=Loc.F("{0} · {1}/{2} komut",equipment,commands-u.DogCommands,commands);
             bool selected=SelectedOther==u.Id;
-            return new RaidTeamModel{Letter=Loc.T("Ö")[0],UnitId=u.Id,Dog=true,Name=Loc.T("KÖPEK"),Thumb=u.Dead||u.Out||u.Acted?"thumb_dog_done":"thumb_dog",Hp=u.Hp,Max=u.Max,MoveRange=FacilityMoveText.Range(u),
-                Equipment=equipment,Selected=selected,Move=!Busy&&Baskin.CanMove(State,live),Ability=!Busy&&Baskin.CanAct(State,live),Armed=selected&&Kip,Down=u.Dead,DownText=u.Dead?Loc.T("TAHTADAN ÇEKİLDİ"):null,Out=u.Out,Threat=u.Dead?null:threat(u)};
+            return new RaidTeamModel{Letter=Loc.T("Ö")[0],UnitId=u.Id,Dog=true,Name=Loc.T("KÖPEK"),Hp=u.Hp,Max=u.Max,MoveRange=FacilityMoveText.Range(u),
+                Equipment=equipment,Person=Loc.T("Köpek"),Role=equipment,Carrying=display.Carrier==u.Id,Selected=selected,Move=!Busy&&Baskin.CanMove(State,live),Ability=!Busy&&Baskin.CanAct(State,live),Armed=selected&&Kip,Down=u.Dead,DownText=u.Dead?Loc.T("TAHTADAN ÇEKİLDİ"):null,Out=u.Out,Threat=u.Dead?null:threat(u)};
         }
         /// <summary>Seçili uzman olmayan birimin yetenek kartı başlığı (aşama 9): köpekte "KÖPEK · sahibi" (dördüncü kartın modeli),
         /// tutsakta "MAKİNE · TUTSAK · {k} TUR" / "… · SON TUR" ve makinenin kısa harfi.</summary>
@@ -908,6 +867,7 @@ namespace Corrigible.Desk.Bridge
             var card=team.FirstOrDefault(t=>t.UnitId==u.Id);
             string name=Baskin.IsDog(u)?FacilityGearText.DogName(State,u):Loc.F("{0} · {1}",DeskText.Upper(Baskin.UnitTypes[u.Type].Name),FacilityGearText.CaptiveText(State,u));
             return new RaidTeamModel{Letter=card?.Letter??Baskin.UnitTypes[u.Type].Short[0],UnitId=u.Id,Dog=Baskin.IsDog(u),Name=name,Hp=u.Hp,Max=u.Max,MoveRange=FacilityMoveText.Range(u),Selected=true,
+                Person=card?.Person??Baskin.UnitTypes[u.Type].Name,Role=card!=null?card.Role:FacilityGearText.CaptiveText(State,u),Carrying=State.Carrier==u.Id,
                 Move=!Busy&&Baskin.CanMove(State,u),Ability=!Busy&&Baskin.CanAct(State,u),Armed=Kip,Armor=u.Armor,Down=u.Dead};
         }
         /// <summary>Kadro sığınaktan gelir: yedek uzman (acemi) ve takılı zırh plakası.</summary>
@@ -929,35 +889,198 @@ namespace Corrigible.Desk.Bridge
             if(u.Gear!=kind||kind==FacilityGear.Dog||u.GearLeft<0)return name;
             return u.GearLeft<=0?Loc.F("<s>{0}</s>",Loc.F("{0} · {1} hak",name,0)):Loc.F("{0} · {1} hak",name,u.GearLeft);
         }
-        /// <summary>Tesis odasında düşenin ekip kartı durumu (aşama 7): tesisten çıkarıldı, gövde kapıda ya da yerde (karesiyle). Son nefes
-        /// (Core: <see cref="Baskin.Unit.Breath"/>, oda biterken bu evrede düşüp ekiple giden) yerde değil: Core'un oda raporundaki gibi
-        /// tesisin girişinde çıkarıldı (Body 2), geçişte ekiple taşınıyor (Body 1). Örnek tahtada ve ayaktakinde null (kart bugünkü DÜŞTÜ'yü
-        /// yazar).</summary>
+        /// <summary>Tesis odasında düşenin ekip kartı durumu (aşama 7): tesisten çıkarıldı ya da yerde (karesiyle). Son nefes (Core:
+        /// <see cref="Baskin.Unit.Breath"/>, baskın biterken bu evrede düşüp ekiple giden) yerde değil: Core'un oda raporundaki gibi çıkarıldı
+        /// (Body 2; Ek 5: tek odada geçiş yok, gövde kapıda beklemez). Örnek tahtada ve ayaktakinde null (kart bugünkü DÜŞTÜ'yü yazar).
+        /// Baskın bitince sedyeyle çıkarılan da (<see cref="FacilityMoveText.OnStretcher"/>; Ek5-S76 a).</summary>
         /// <para>Tesis aşama 12 (Katar): kenardan düşen (<see cref="Baskin.Unit.Overboard"/>) "VAGONDAN DÜŞTÜ" (gövde değil).</para>
-        string BodyText(Baskin.Unit u)=>State?.Room==null?null:u.Overboard?FacilityConditionText.CardOverboard():!Baskin.IsBody(u)?null:u.Out||u.Breath&&Baskin.IsFinalExit(State)?Loc.T("ÇIKARILDI"):u.AtGate?Loc.T("GÖVDE KAPIDA"):u.Breath?Loc.T("EKİPLE TAŞINIYOR"):Loc.F("YERDE · {0}",Cell(u.X,u.Y));
+        string BodyText(Baskin.BState shown,Baskin.Unit u)=>State?.Room==null?null:u.Overboard?FacilityConditionText.CardOverboard():!Baskin.IsBody(u)?null:u.Out||u.Breath||FacilityMoveText.OnStretcher(shown,u)?Loc.T("ÇIKARILDI"):Loc.F("YERDE · {0}",Cell(u.X,u.Y));
         bool Rookie(Baskin.Unit u)=>State?.Params?.Squad?.FirstOrDefault(s=>s.Type==u.Type)?.Rookie==true;
+        /// <summary>Kişi kartının adın altındaki satırı (Ek5-E5a): rolü, yedekte "rol · YEDEK". Kişisiz kadroda ad zaten roldür: boş ya da "YEDEK".</summary>
+        string RoleLine(Baskin.Unit u)
+        {
+            string role=string.IsNullOrEmpty(u.PersonName)?null:Baskin.UnitTypes[u.Type].Name;
+            return !Rookie(u)?role:role==null?Loc.T("YEDEK"):Loc.F("{0} · YEDEK",role);
+        }
+        /// <summary>
+        /// Seçili kişinin tek damgası (Ek5-E5b): YETİŞEMEZ, sonra KİLİTLİ. YETİŞEMEZ yalnız son turda (bu tur çıkmayan geride kalır; tasarımın
+        /// R08'i son turda damgalı, R07'de tur 7'de kapıya yetişmeyen Walter damgasız), <see cref="Baskin.DoorReach"/>'in Cannot'u: yalnız kaçışta
+        /// ve uzmanda. KİLİTLİ: makinenin kilidi (<c>Unit.Locked</c>; bu tur yürüyemez, kuru karede yeteneği serbest). Donmuş kişi damga almaz.
+        /// </summary>
+        static string PersonStamp(Baskin.BState B,Baskin.Unit u)
+        {
+            if(B.Phase!="player")return null;
+            if(B.Turn>=B.MaxTurns&&Baskin.DoorReach(B).Any(r=>r.Unit==u.Id&&r.State==Baskin.DoorReachState.Cannot))return Loc.T("YETİŞEMEZ");
+            return u.Locked?Loc.T("KİLİTLİ"):null;
+        }
         IEnumerable<RaidCardRow> KitRows(Baskin.Unit u,bool rookie)
         {
             if(u.Armor>0)yield return new RaidCardRow{Icon="mk_armor_13",Text=Loc.T("Zırh plakası"),Detail=Loc.T("ilk hasarı karşılar"),Good=true};
             if(rookie&&Rookie(u))yield return new RaidCardRow{Icon="ic_bolt_s",Text=Loc.T("Yedek uzman"),Detail=Loc.T("bir eksik canla")};
         }
+        /// <summary>İnceleme kartında türün rengi (PROMPT_rev6_ek5.md §3.7): makine, hedef ve kopya dolabı YZ'nin, röle ekibin; ikmal kasası, donanım,
+        /// engel ve yatan gövde nötr.</summary>
+        static RaidInspectTone InspectTone(Baskin.Unit u,Baskin.Obj o,bool loot)
+            =>u!=null?(u.Side=='e'?RaidInspectTone.Ai:RaidInspectTone.Own):o==null?RaidInspectTone.Plain:o.K=="civ"?RaidInspectTone.Civil:o.K==Baskin.RelayKind?RaidInspectTone.Own:
+                o.K=="spawner"||Baskin.IsTarget(o.K)&&!loot?RaidInspectTone.Ai:RaidInspectTone.Plain;
+        /// <summary>Bu tur uyanan ya da dalgayla gelen makine (tahtanın UYANDI / GELDİ etiketiyle aynı veri); tahta yoksa false.</summary>
+        bool Arrived(Baskin.Unit u)=>board!=null&&board.JustWoke(u.Id);
+        /// <summary>Üstüne gelinen karenin kartı; satırları kartın sınırında kesilir (<see cref="RaidInspectText.Fit"/>).</summary>
         RaidInspectorModel Inspector(Vector2Int tile)
+        {
+            var rule=RuleTileStyle(tile);
+            // Ek5-S154 (d), Ek5-S155 (a): kuralın karesinde kuralın kartı: "<KURAL> · <kare>", CAN yok, iki kısa satır (RaidRuleCardText). Karede
+            // birim ya da makine duruyorsa kart yalnız kural bu tur o karede işliyorsa kuralındır (RaidRuleCardText.Acts: kalıp var; tasarımın A1,
+            // A3, A7, A8, A10'u); işlemiyorsa birimin ya da makinenin kartı (tasarımın E2'si: bant karesinde ÇOĞALTICI; makine kartı Ek5-S117).
+            // Boş kural karesi kuralın kartı. Karar anının önizlemesi (yetenek ya da hamle hedefi, yürüyüş) kartı bugünkü gibi taşır; yalnız Açık
+            // kenar'ın düşme önizlemesi kuralın kalıbıdır (tasarımın A10'u). Ek5-V386 (Ek5-V374'ün yerine)
+            bool occupied=rule!=null&&Baskin.UnitAt(State,tile.x,tile.y)!=null;
+            // Ek5-S156 (a): yürüme önizlemesinin yolu bandı geçiyorsa varış karesinin kartı bandın şeridi ve başlık rengiyle (tasarımın E1, E3'ü)
+            if(walking&&preview==null&&BeltWalkCard(tile) is RaidInspectorModel beltCard)return beltCard;
+            if(rule!=null&&(preview!=null?RaidRuleCardText.Falls(preview,tile.x,tile.y)
+                   :!walking&&(!occupied||RaidRuleCardText.Acts(State,hazards,preview,rule.Key,tile.x,tile.y,Cell,Rules))))
+            {
+                var ruleCard=RaidRuleCardText.Card(State,hazards,preview,rule.Key,tile.x,tile.y,Cell,Rules,RuleNowRow(rule.Key,tile));
+                ruleCard.IsLootMission=Baskin.IsLoot(State);ruleCard.Rule=rule.Mark;ruleCard.RuleTitle=rule.Ui;
+                return ruleCard;
+            }
+            var (card,now,facts)=InspectRows(tile);card.Rows=RaidInspectText.Fit(now,facts,card.Max>0);
+            // Ek5-G7 (sa8.js:85; tasarımın {rule: true} kartları): önizlemeli kuralın karesinde (birimsiz) sol şerit kuralın mark'ı, başlık uiText'i.
+            // Birimin ya da makinenin kartında şerit yok (Ek5-S154 d; tasarımın E2'si)
+            if(rule!=null&&!occupied){card.Rule=rule.Mark;card.RuleTitle=rule.Ui;}
+            return card;
+        }
+        /// <summary>
+        /// Ek5-S156 (a): seçili kişinin yürüme önizlemesinin yolu bantta bedava adım atıyorsa (<see cref="RaidInspectText.FreeSteps"/>) varış
+        /// karesinin kartı: başlık kare (tesisin girişinde "&lt;kare&gt; · ÇIKIŞ"), CAN yok, satırlar <see cref="RaidInspectText.BeltWalkRows"/>
+        /// (çıkışta ikinci satır <see cref="RaidInspectText.ExitRow"/>, Ek5-S168 VARSAYIMI), sol şerit kuralın mark'ı, başlık uiText'i (sa8.js:85).
+        /// Savunmada ve bandı geçmeyen yolda null (bugünkü yürüyüş kartı). Çıkışın Win bayrağı bugünkü çıkış kartının kuralıyla (veri).
+        /// </summary>
+        RaidInspectorModel BeltWalkCard(Vector2Int tile)
+        {
+            var style=EventRuleStyle();var u=Unit();
+            if(style==null||u==null||FacilityDefenseRaidText.On(State))return null;
+            bool exit=(State.Room==null||Baskin.IsFinalExit(State))&&State.Escape&&State.Exits.Any(p=>p.X==tile.x&&p.Y==tile.y);
+            var second=exit?RaidInspectText.ExitRow(State,u):null;
+            var rows=RaidInspectText.BeltWalkRows(State,u,tile.x,tile.y,second).ToList();
+            if(rows.Count==0)return null;
+            // Ek5-H1b düzeltmesi: çıkışta bugünkü çıkış kartının uyarıları da (yerde kalanlar, Ek5-S82 b; köpek yükle kalırsa yük kaybı)
+            if(exit)rows.AddRange(RaidInspectText.ExitWarnings(State,u));
+            bool loot=Baskin.IsLoot(State);
+            var card=new RaidInspectorModel{IsLootMission=loot,Title=exit?Loc.F("{0} · {1}",Cell(tile.x,tile.y),Loc.T("ÇIKIŞ")):Cell(tile.x,tile.y),Tone=RaidInspectTone.Plain,
+                Rule=style.Mark,RuleTitle=style.Ui,Rows=rows.Take(RaidInspectText.MaxLines).ToArray()};
+            if(exit)
+            {
+                var carrier=State.Carrier!=0?State.Units.FirstOrDefault(v=>v.Id==State.Carrier):null;
+                bool last=!State.Units.Any(v=>v!=u&&Baskin.IsSpecialist(v)&&!v.Dead&&(Baskin.OnBoard(v)||v.Cab));
+                card.Win=last&&(!loot||carrier!=null&&(carrier.Out||carrier==u));
+            }
+            return card;
+        }
+        /// <summary>Durumun kendi kayma hatları (Ek5-Y3): yayımın hesapladığı <see cref="hazards"/> bugünkü durumunsa onun hatları (ikinci öngörü
+        /// oynamaz); yetenek ya da yürüyüş önizlemesindeyse null (kart satırı durumdan hesaplar).</summary>
+        List<Baskin.HazardLine> StateLines=>preview==null&&!walking?hazards?.Lines:null;
+        /// <summary>
+        /// Ek5-S155 (a): kural kartının birinci satırı, kural bu tur işlemiyorken: Core'un bugünkü metni. Yalpa'da karedekinin kayma satırı,
+        /// Katar'da açık kenarın satırı, vinçte konteynerin kendi satırı; öbürlerinde karedeki kural işaretinin satırı (Core'un etiketiyle),
+        /// yoksa kuralın nesnesinin satırı. Yoksa null (kartta lejant kalır).
+        /// </summary>
+        RaidCardRow RuleNowRow(string key,Vector2Int tile)
+        {
+            int x=tile.x,y=tile.y;var o=State.Cells[y,x].O;
+            if(key=="yalpa"&&FacilityConditionText.TiltRows(State,x,y,StateLines).FirstOrDefault() is RaidCardRow tilt)return tilt;
+            if(key=="katar"&&FacilityConditionText.OpenEdgeRow(State,x,y,Rules) is RaidCardRow edge)return edge;
+            if(key=="vinc"&&o==null&&Baskin.IsContainer(State,x,y))return ContainerRow;
+            if(hazards!=null)foreach(var hm in hazards.Marks.Where(m=>m.X==x&&m.Y==y&&m.Kind!="ghost"&&RaidRuleStyle.RuleKeyForKind(m.Kind)==key))
+                if(MarkRow(hm) is RaidCardRow row)return row;
+            return o!=null&&RuleObjectKey(o.K)==key?ObjectRuleRow(o.K):null;
+        }
+        /// <summary>Bölge olayının karedeki işaretinin satırı (Core'un etiketi ayrıntıda); satırı olmayan işarette null.</summary>
+        RaidCardRow MarkRow(Baskin.HazardMark hm)
+        {
+            var row=FacilityConditionText.IsCabin(State)&&hm.Kind=="stop"?(Text:Loc.T("İniş durağı: burada biri durursa kabin kalkmaz, bekler"),Bad:false):FacilityConditionText.IsCabin(State)&&hm.Kind=="stop_cab"?(Text:Loc.T("Kabin bu durakta: kalkınca üstündekini öbür durağa taşır"),Bad:false):HazardRow(hm.Kind);
+            return row.Text==null?null:new RaidCardRow{Icon=row.Bad?"ic_bolt_s":"ic_eye_s",Text=row.Text,Detail=hm.Label};
+        }
+        /// <summary>Kuralın nesnesinin satırı (robot kolun kaidesi, varil, kereste); öbür nesnelerde null.</summary>
+        RaidCardRow ObjectRuleRow(string kind)=>kind switch
+        {
+            // §B.9: robot kolda darbe dönüşü değiştirmez (kaynak kolunda bir adım fazla döndürür)
+            "kol"=>new RaidCardRow{Icon="ic_eye_s",Text=FacilityConditionText.IsRobotArm(State)?Loc.T("Kaide hasar almaz; darbe kolu döndürmez"):Loc.T("Kaide hasar almaz; her darbe kolu bir adım fazla döndürür")},
+            // §B.9 varil
+            "varil" when FacilityConditionText.IsBarrel(State)=>new RaidCardRow{Icon="ic_bolt_s",Text=Loc.T("Vurulursa bir tur sonra patlar: dört yanına 1 hasar")},
+            // §B.9 kereste
+            "kereste" when FacilityConditionText.IsLumber(State)=>new RaidCardRow{Icon="ic_bolt_s",Text=Loc.T("Atış, alev ya da patlama değerse bir tur sonra yanar; başka darbe işlemez")},
+            _=>null,
+        };
+        /// <summary>§B.9 istif: konteynerin satırı (geçilmez ve dinamitle yıkılmaz; Core: IsContainer).</summary>
+        static RaidCardRow ContainerRow=>new RaidCardRow{Icon="ic_eye_s",Text=Loc.T("Geçilmez; atışı durdurur; dinamit işlemez")};
+        /// <summary>Odanın kuralının stili (bölge olayı yoksa, örnek tahtanın eski olayında ya da stil yokken null).</summary>
+        RaidRuleStyle EventRuleStyle()=>State?.Ev!=null&&RaidRuleStyle.RuleKeyForEvent(State.Ev.Id) is string key?RaidRuleStyles.Live.For(key):null;
+        /// <summary>Tasarımın varsayılan çubuk rengi (ui7.js:33 <c>m.evC || '#9B6BE6'</c> = rules.family.move.uiMark): kural stili olmayan olayda
+        /// ve savunmanın dalga turlarında (Ek5-G7; VARSAYIM).</summary>
+        static Color? DefaultTurnMark()=>RaidTheme.Active!=null&&RaidTheme.Active.TryGet("rules.family.move.uiMark",out var c)?c:(Color?)null;
+        /// <summary>Şeridin o tur için gösterdiği (Core'un uyarısı yalnız bu ve sonraki turları verir): oyuncunun evresinde önizlemesiz yayımda
+        /// yazılır, oda açılınca silinir. Kayıttan devamda açılıştan önceki turlar boş kalır.</summary>
+        string[] turnsSeen;
+        /// <summary>Ek5-G7: tur şeridi; Core'un bu ve sonraki turları, geçmiş turlarda o turda gösterilen (tasarımın soluk çubuğu).</summary>
+        string[] TurnStrip(string[] turns,bool plain)
+        {
+            if(turns==null)return null;
+            int t=State.Turn;
+            if(turnsSeen==null||turnsSeen.Length!=turns.Length)turnsSeen=new string[turns.Length];
+            if(plain&&State.Phase=="player"&&!executing&&t>=0&&t<turns.Length)turnsSeen[t]=turns[t];
+            var strip=(string[])turns.Clone();
+            for(int i=1;i<Math.Min(t,strip.Length);i++)if(strip[i]==null)strip[i]=turnsSeen[i];
+            return strip;
+        }
+        /// <summary>
+        /// Ek5-G7: üstüne gelinen kare kuralın mı (tasarımın {rule: true} inceleme kartları: VİNÇ · F3, KERESTE · E5, DÖKÜM OLUĞU · D5, VARİL · G4,
+        /// SU · D5, SOĞUK KORİDOR · D4, AÇIK KENAR · F1, ROBOT KOL · D5, bant kareleri): nesne kuralın nesnesiyse (kereste, varil, robot kolun
+        /// kaidesi), nesne yoksa vinçteki konteyner ya da Core'un uyarısında kuralın türünde bir işaret / kenar; karede birim ya da makine dursa da.
+        /// Kartın kimin olduğunu <see cref="Inspector"/> seçer (Ek5-S154 d: birimli karede kural bu tur işliyorsa kuralın). Savunmada yok.
+        /// </summary>
+        RaidRuleStyle RuleTileStyle(Vector2Int tile)
+        {
+            var rule=EventRuleStyle();
+            if(rule==null||FacilityDefenseRaidText.On(State))return null;
+            var o=State.Cells[tile.y,tile.x].O;
+            string key=rule.Key;
+            bool mine=o!=null?RuleObjectKey(o.K)==key
+                :key=="vinc"&&Baskin.IsContainer(State,tile.x,tile.y)
+                 ||hazards!=null&&(hazards.Marks.Any(m=>m.X==tile.x&&m.Y==tile.y&&RaidRuleStyle.RuleKeyForKind(m.Kind)==key)
+                                   ||hazards.Edges.Any(e=>e.X==tile.x&&e.Y==tile.y&&RaidRuleStyle.RuleKeyForKind(e.Kind)==key));
+            return mine?rule:null;
+        }
+        /// <summary>Kuralın kendi nesnesi: kereste yığını (yangın), varil, robot kolun kaidesi (kaynak).</summary>
+        static string RuleObjectKey(string kind)=>kind switch{"kereste"=>"yangin","varil"=>"varil","kol"=>"kaynak",_=>null};
+        /// <summary>Kartın başlığı, canı ve bütün satırları. now: karar anının satırları (önizleme, niyet, yürüyüş, çıkış, bölge olayının karesi); facts: kuralın
+        /// ve nesnenin açıklamaları (yer kalırsa, sırayla).</summary>
+        (RaidInspectorModel Card,List<RaidCardRow> Now,List<RaidCardRow> Facts) InspectRows(Vector2Int tile)
         {
             var u=Baskin.UnitAt(State,tile.x,tile.y);var o=State.Cells[tile.y,tile.x].O;
             bool loot=Baskin.IsLoot(State);
             // Tesis odası (aşama 7): ayakta birimin olmadığı karede yatan gövde kişinin kartıyla (örnek tahtada null)
             var body=u==null&&o==null?FacilityMoveText.BodyAt(State,tile.x,tile.y):null;
             // Aşama 9: aygıt, köpek ve tutsak kendi başlığı ve küçük resmiyle (uzman harfle, makine türüyle)
-            var card=new RaidInspectorModel{IsLootMission=loot,Title=u!=null?(Baskin.IsTurncoat(u)?Loc.F("Sızmacı · {0}",u.PersonName):Baskin.IsSpecialist(u)?PersonalName(Baskin.UnitTypes[u.Type].Short[0]):FacilityGearText.UnitTitle(u)??DeskText.Upper(Baskin.UnitTypes[u.Type].Name)):o!=null?(loot&&Baskin.IsTarget(o.K)?Loc.T("İkmal kasası"):Loc.T(Baskin.ObjNames[o.K])):body!=null?PersonalName(Baskin.UnitTypes[body.Type].Short[0]):Loc.T("Boş kare"),
-                Thumb=u!=null?(Baskin.IsSpecialist(u)||Baskin.IsTurncoat(u)?"thumb_standee_"+Baskin.UnitTypes[u.Type].Short:FacilityGearText.UnitThumb(u)??EnemyThumb(u.Type)):o!=null?(loot&&Baskin.IsTarget(o.K)?"thumb_crate":ObjectThumb(o.K)):body!=null?"thumb_standee_"+Baskin.UnitTypes[body.Type].Short+"_done":null,Hp=u?.Hp??o?.Hp??0,Max=u?.Max??o?.Max??body?.Max??0};
+            var card=new RaidInspectorModel{IsLootMission=loot,Title=u!=null?(Baskin.IsTurncoat(u)?Loc.F("Sızmacı · {0}",u.PersonName):Baskin.IsSpecialist(u)?PersonalName(Baskin.UnitTypes[u.Type].Short[0]):FacilityGearText.UnitTitle(u)??DeskText.Upper(Baskin.UnitTypes[u.Type].Name)):o!=null?(loot&&Baskin.IsTarget(o.K)?Loc.T("İkmal kasası"):Loc.T(Baskin.ObjNames[o.K])):body!=null?PersonalName(Baskin.UnitTypes[body.Type].Short[0]):Cell(tile.x,tile.y),
+                Thumb=u!=null?(Baskin.IsSpecialist(u)||Baskin.IsTurncoat(u)?"thumb_standee_"+Baskin.UnitTypes[u.Type].Short:FacilityGearText.UnitThumb(u)??EnemyThumb(u.Type)):o!=null?(loot&&Baskin.IsTarget(o.K)?"thumb_crate":ObjectThumb(o.K)):body!=null?"thumb_standee_"+Baskin.UnitTypes[body.Type].Short+"_done":null,Hp=u?.Hp??o?.Hp??0,Max=u?.Max??o?.Max??body?.Max??0,
+                Tone=InspectTone(u,o,loot),Wrench=u?.Type=="bakim",Armored=u!=null?u.Armor>0:o!=null&&Baskin.IsTarget(o.K)};
             // §B.9: robot kol odasında kaidenin adı kuralın adıyla (ortak nesne "kol" = Kaynak kolu)
             if(u==null&&o!=null&&o.K=="kol"&&FacilityConditionText.IsRobotArm(State))card.Title=Loc.T("Robot kol");
-            var rows=new List<RaidCardRow>();
-            // Tesis hamlesinin önizleme satırları önce (karar anında en önemlisi; 5 satır sınırı)
+            // Vuruş önizlemesi: karedekinin yeni canı (Ek5-E6b). Sağlam sivil sunucuda CAN yazılmaz (tasarımın R05'i); hasarlıysa ya da önizleme ona vuruyorsa yazılır
+            card.HpAfter=RaidInspectText.HpAfter(preview,u,o,tile.x,tile.y);
+            if(u==null&&o?.K=="civ"&&o.Hp>=o.Max&&card.HpAfter<0)card.Hp=card.Max=0;
+            // now: karar anının satırları (hamle, niyet, yürüyüş, çıkış), ardından place: karenin bu turki hâli (sis, bölge olayı, niyetsiz makine); rows:
+            // açıklamalar. Kartta CAN ile en çok RaidInspectText.MaxLines satır
+            List<RaidCardRow> now=new List<RaidCardRow>(),place=new List<RaidCardRow>(),rows=new List<RaidCardRow>();
+            // Tesis hamlesinin önizleme satırları önce (karar anında en önemlisi)
             var actor=Unit();
-            if(preview!=null&&Kip&&actor!=null)rows.AddRange(FacilityMoveView.Preview(State,actor,KipKind,KipOther,tile.x,tile.y,preview,Rules,NextKnown()).Rows);
-            int lead=rows.Count;
+            if(preview!=null&&Kip&&actor!=null)now.AddRange(FacilityMoveView.Preview(State,actor,KipKind,KipOther,tile.x,tile.y,preview,Rules).Rows);
+            int lead=now.Count;
             var cell=State.Cells[tile.y,tile.x];
+            // Seçili kişinin yürüyebildiği kare: adım ve orada beklerse ne olacağı (karede biri, gövde ya da nesne yokken; yetenek ve hamle kurulu değilken)
+            if(u==null&&o==null&&body==null&&preview==null&&!Armed&&!Kip)now.AddRange(RaidInspectText.WalkRows(State,actor,tile.x,tile.y,hazards));
+            if(u==null&&o?.K=="civ")rows.Add(RaidInspectText.CivilianRow(Rules));
             if(u==null&&o==null&&cell.T=="wall")card.Title=Loc.T("Duvar");
             // Aşama 10: çift cidarlı duvar (başlık ve lokum bedeli)
             if(u==null&&o==null&&FacilityCounterText.WallTitle(State,tile.x,tile.y) is string wallTitle){card.Title=wallTitle;rows.AddRange(FacilityCounterText.WallRows(State,tile.x,tile.y));}
@@ -973,81 +1096,74 @@ namespace Corrigible.Desk.Bridge
             }
             // Tesis odası (aşama 7): sandık nişi ve kalkık kepenk başlığı; gövde, yük, iş, tutuş ve pusu hattı satırları (örnek tahtada yok)
             if(u==null&&o==null&&body==null&&FacilityMoveText.TileTitle(State,tile.x,tile.y) is string workTitle)card.Title=workTitle;
-            rows.AddRange(FacilityMoveText.TileRows(State,tile.x,tile.y,Rules));
-            // Tesis aşama 11: önceki baskının izi (yıkık duvar, açık kepenk, engel…), saha rölesi, savunmada batı girişi (dalganın geliş turu)
-            rows.AddRange(FacilityDefenseRaidText.TraceRows(State,tile.x,tile.y));
+            rows.AddRange(FacilityMoveText.TileRows(State,tile.x,tile.y,Rules,StateLines));
+            // Tesis aşama 11: saha rölesi, savunmada batı girişi (dalganın geliş turu); önceki baskının izi en sonda
             if(o!=null)rows.AddRange(FacilityDefenseRaidText.RelayRows(o));
             if(u==null&&o==null&&FacilityDefenseRaidText.WestEntry(State,tile.x,tile.y) is var west&&west.HasValue){card.Title=west.Value.Title;rows.Add(west.Value.Row);}
             // Aşama 9: aygıt, köpek, tutsak, niyetsiz makine ve engel satırları (örnek tahtada boş)
-            if(u!=null)rows.AddRange(FacilityGearText.UnitRows(State,u));
+            if(u!=null)(u.Side=='e'?place:rows).AddRange(FacilityGearText.UnitRows(State,u));
             if(o!=null)rows.AddRange(FacilityGearText.ObjectRows(State,o));
             // Aşama 10: makinenin önlemi (cıvatalı ya da sökük) ve nesnenin önlemi (kesici kol, koku yayıcı)
             if(u!=null)rows.AddRange(FacilityCounterText.UnitRows(State,u));
-            // Tesis aşama 12 (Katar): dönüşte bağlantıya menzil içindeki makine (GEÇ'te takip eder)
-            if(FacilityConditionText.FollowRow(State,u) is RaidCardRow follow)rows.Add(follow);
+            // Ek 5 (Ek5-A7a, Ek5-S5): Katar'ın takibi kalktı; takipçi satırı yok
             if(o!=null)rows.AddRange(FacilityCounterText.ObjectRows(State,o));
             if(Baskin.IsSpecialist(u))rows.AddRange(KitRows(u,true));
             // Sis bu turun makine evresinde nişanlı ateşi keser
-            if(cell.Smoke)rows.Add(new RaidCardRow{Icon="ic_eye_s",Text=Loc.T("Sisli kare: nişanlı ateş kesilir"),Detail=Loc.T("bu tur"),Good=true});
+            if(cell.Smoke)place.Add(new RaidCardRow{Icon="ic_eye_s",Text=Loc.T("Sisli kare: nişanlı ateş kesilir"),Detail=Loc.T("bu tur"),Good=true});
             // Bölge olayının karesi (bulut, kaynak, çatlak…): ne olduğu ve bu tur sonu ne olacağı
             if(hazards!=null)foreach(var hm in hazards.Marks.Where(m=>m.X==tile.x&&m.Y==tile.y&&m.Kind!="ghost").Take(2))
-            {var row=FacilityConditionText.IsCabin(State)&&hm.Kind=="stop"?(Text:Loc.T("İniş durağı: burada biri durursa kabin kalkmaz, bekler"),Bad:false):FacilityConditionText.IsCabin(State)&&hm.Kind=="stop_cab"?(Text:Loc.T("Kabin bu durakta: kalkınca üstündekini öbür durağa taşır"),Bad:false):HazardRow(hm.Kind);if(row.Text!=null)rows.Add(new RaidCardRow{Icon=row.Bad?"ic_bolt_s":"ic_eye_s",Text=row.Text,Detail=hm.Label});}
-            // §B.9: robot kolda darbe dönüşü değiştirmez (kaynak kolunda bir adım fazla döndürür)
-            if(o!=null&&o.K=="kol")rows.Add(new RaidCardRow{Icon="ic_eye_s",Text=FacilityConditionText.IsRobotArm(State)?Loc.T("Kaide hasar almaz; darbe kolu döndürmez"):Loc.T("Kaide hasar almaz; her darbe kolu bir adım fazla döndürür")});
+            {if(MarkRow(hm) is RaidCardRow row)place.Add(row);}
+            // §B.9: robot kolun kaidesi; tüp
+            if(o!=null&&o.K=="kol")rows.Add(ObjectRuleRow("kol"));
             if(o!=null&&o.K=="tup")rows.Add(new RaidCardRow{Icon="ic_bolt_s",Text=Loc.T("Vurulursa bir tur sonra çizili hattında uçar")});
-            // §B.9 varil
-            if(o!=null&&o.K=="varil"&&FacilityConditionText.IsBarrel(State))rows.Add(new RaidCardRow{Icon="ic_bolt_s",Text=Loc.T("Vurulursa bir tur sonra patlar: dört yanına 1 hasar")});
-            // §B.9 kereste
-            if(o!=null&&o.K=="kereste"&&FacilityConditionText.IsLumber(State))rows.Add(new RaidCardRow{Icon="ic_bolt_s",Text=Loc.T("Atış, alev ya da patlama değerse bir tur sonra yanar; başka darbe işlemez")});
-            // Tesis donanımı (giriş ve ara oda): kırılınca (vana: kapatılınca) hedef odasında ne olur; makineler ona nişan almaz
+            // §B.9 varil ve kereste
+            if(o!=null&&(o.K=="varil"||o.K=="kereste")&&ObjectRuleRow(o.K) is RaidCardRow ruleRow)rows.Add(ruleRow);
+            // Tesis donanımı (Ek 5, Ek5-S9 a: saldırı odasında): kırılınca (vana: kapatılınca) sonraki turdan ne olur; makineler ona nişan almaz
             if(o!=null&&Baskin.IsDevice(o.K))
             {
-                var fx=FacilityDefenseRaidText.On(State)?null:FacilityRaidText.DeviceEffect(o.K,Rules,loot);if(fx!=null)rows.Add(new RaidCardRow{Icon="ic_bolt_s",Text=fx,Good=true});
+                var fx=FacilityDefenseRaidText.On(State)?null:FacilityRaidText.DeviceEffect(o.K,Rules);if(fx!=null)rows.Add(new RaidCardRow{Icon="ic_bolt_s",Text=fx,Good=true});
                 rows.Add(new RaidCardRow{Icon="ic_eye_s",Text=Loc.T("Makineler buna nişan almaz.")});
             }
             if(preview!=null)
             {
                 // Tesis aşama 12 (Katar): kenardan düşme önizlemesi (Core'un fall efektleri) karar anında üstte
-                rows.InsertRange(Math.Min(lead,rows.Count),FacilityConditionText.FallRows(State,preview.Fx,Rules));
-                if(preview.Fx.Any(f=>f.K=="armor"))rows.Add(new RaidCardRow{Icon="mk_armor_13",Text=Loc.T("Zırh: hasar işlemez")});
+                now.InsertRange(lead,FacilityConditionText.FallRows(State,preview.Fx,Rules));
+                if(preview.Fx.Any(f=>f.K=="armor"))now.Add(new RaidCardRow{Icon="mk_armor_13",Text=Loc.T("Zırh: hasar işlemez")});
                 var push=preview.Fx.FirstOrDefault(f=>f.K=="push");
-                if(push!=null)rows.Add(new RaidCardRow{Icon="ic_push_s",Text=preview.Moves.Any(m=>m.Unit==push.Unit)?Loc.T("itme"):Loc.T("İtilir, üniteye çarpar"),Detail=Loc.T("−1")});
-                if(preview.Fx.Any(f=>f.K=="break"&&f.Obj=="cool"))rows.Add(new RaidCardRow{Icon="ic_bolt_s",Text=Loc.T("Ünite patlar"),Detail=Loc.T("−1")});
+                if(push!=null)now.Add(preview.Moves.Any(m=>m.Unit==push.Unit)?new RaidCardRow{Icon="ic_push_s",Text=Loc.T("itme")}:new RaidCardRow{Icon="ic_push_s",Text=Loc.T("İtilir, üniteye çarpar"),Detail=Loc.T("−1")});
+                if(preview.Fx.Any(f=>f.K=="break"&&f.Obj=="cool"))now.Add(new RaidCardRow{Icon="ic_bolt_s",Text=Loc.T("Ünite patlar"),Detail=Loc.T("−1")});
                 // Lokum (aşama 8 ekipmanı) kalan hakkı yazar; çift cidarda bedel Core'dan (aşama 10: Baskin.DoubleWallCost)
                 bool charge=Kip&&KipKind==Baskin.ActCharge;int cost=charge&&Baskin.IsDoubleWall(State,tile.x,tile.y)?Baskin.DoubleWallCost(State):1;
-                if(preview.Fx.Any(f=>f.K=="breach"))rows.Add(new RaidCardRow{Icon="ic_x_s",Text=Loc.T("Duvar yıkılır"),Detail=Loc.F("kalan {0}",Math.Max(0,(charge?Unit()?.GearLeft??cost:Unit()?.Charges??1)-cost)),Good=true});
-                foreach(var fx in preview.Fx.Where(f=>f.K=="debris"))if(preview.Fx.Any(f=>f.K=="dmg"&&f.X==fx.X&&f.Y==fx.Y))rows.Add(new RaidCardRow{Icon="ic_bolt_s",Text=Loc.T("Moloz"),Detail=Loc.T("−1")});
+                if(preview.Fx.Any(f=>f.K=="breach"))now.Add(new RaidCardRow{Icon="ic_x_s",Text=Loc.T("Duvar yıkılır"),Detail=Loc.F("kalan {0}",Math.Max(0,(charge?Unit()?.GearLeft??cost:Unit()?.Charges??1)-cost)),Good=true});
+                foreach(var fx in preview.Fx.Where(f=>f.K=="debris"))if(preview.Fx.Any(f=>f.K=="dmg"&&f.X==fx.X&&f.Y==fx.Y))now.Add(new RaidCardRow{Icon="ic_bolt_s",Text=Loc.T("Moloz"),Detail=Loc.T("−1")});
                 // Sise kesilecek saldırılar: hamleden önce kesik olmayan niyetler
                 if(preview.Intents!=null)foreach(var cut in preview.Intents.Where(i=>i.Smoked&&!Baskin.Intents(State).Any(j=>j.Unit==i.Unit&&(j.Smoked||j.Cloud))).Take(2))
-                    rows.Add(new RaidCardRow{Icon="ic_x_s",Text=Loc.T("Sise kesilir"),Detail=Loc.F("<s>{0}</s>",cut.Order),Good=true});
+                    now.Add(new RaidCardRow{Icon="ic_x_s",Text=Loc.T("Sise kesilir"),Detail=Loc.F("<s>{0}</s>",cut.Order),Good=true});
                 // §B.9 su basmış bölme: suya itilen makinenin niyeti söner
                 if(preview.Intents!=null)foreach(var cut in DrownedIntents(preview).Take(2))
-                    rows.Add(new RaidCardRow{Icon="ic_x_s",Text=Loc.T("Suya itilir: niyet söner"),Detail=Loc.F("<s>{0}</s>",cut.Order),Good=true});
+                    now.Add(new RaidCardRow{Icon="ic_x_s",Text=Loc.T("Suya itilir: niyet söner"),Detail=Loc.F("<s>{0}</s>",cut.Order),Good=true});
                 foreach(var dead in preview.Fx.Where(f=>f.K=="die"||f.K=="fall"&&State.Units.Any(v=>v.Id==f.Unit&&v.Side=='e')).Take(1))
                 {
                     var intent=Baskin.Intents(State).FirstOrDefault(i=>i.Unit==dead.Unit);
-                    rows.Add(new RaidCardRow{Icon="ic_x_s",Text=Loc.T("Ateşi iptal"),Detail=intent!=null?Loc.F("<s>{0}</s>",intent.Order):null,Good=true});
+                    now.Add(new RaidCardRow{Icon="ic_x_s",Text=Loc.T("Ateşi iptal"),Detail=intent!=null?Loc.F("<s>{0}</s>",intent.Order):null,Good=true});
                 }
-                if(rows.Count==lead)foreach(var fx in preview.Fx.Where(f=>f.K=="dmg").Take(2))rows.Add(new RaidCardRow{Icon="ic_bolt_s",Text=Loc.T("Öngörülen hasar"),Detail=Loc.F("−{0}",fx.N)});
-                if(preview.Won)card.Win=true;else if(preview.Escape)card.Escape=true;
-                if(preview.Fx.Any(f=>f.K=="loot"))rows.Add(new RaidCardRow{Icon="ic_eye_s",Text=Loc.T("Malzemeler alınır"),Good=true});
-                if(preview.Escape)rows.Add(new RaidCardRow{Icon="ic_eye_s",Text=Loc.T("Kaçış başlar: bütün ekip girişten çıkmalı"),Good=true});
-                if(loot&&preview.Fx.Any(f=>f.K=="break"&&Baskin.IsTarget(f.Obj)))rows.Add(new RaidCardRow{Icon="ic_x_s",Text=Loc.T("Kasa imha olur; görev kaybedilir")});
+                // Karedekinin hasarını CAN satırı söyler; hasar başka yerdeyse satırı
+                if(now.Count==lead&&card.HpAfter<0)foreach(var fx in preview.Fx.Where(f=>f.K=="dmg").Take(2))now.Add(new RaidCardRow{Icon="ic_bolt_s",Text=Loc.T("Öngörülen hasar"),Detail=Loc.F("−{0}",fx.N)});
+                if(preview.Won)card.Win=true;
+                if(preview.Fx.Any(f=>f.K=="loot"))now.Add(new RaidCardRow{Icon="ic_eye_s",Text=Loc.T("Malzemeler alınır"),Good=true});
+                if(preview.Escape)now.Add(new RaidCardRow{Icon="ic_eye_s",Text=Loc.T("Kaçış başlar: bütün ekip girişten çıkmalı"),Good=true});
+                if(loot&&preview.Fx.Any(f=>f.K=="break"&&Baskin.IsTarget(f.Obj)))now.Add(new RaidCardRow{Icon="ic_x_s",Text=Loc.T("Kasa imha olur; görev kaybedilir")});
             }
             else if(u!=null&&u.Side=='e')
             {
                 var intent=Baskin.Intents(State).FirstOrDefault(i=>i.Unit==u.Id);
-                if(intent!=null)rows.Add(intent.Smoked?new RaidCardRow{Icon="ic_x_s",Text=Loc.F("Niyet {0} sise kesildi",intent.Order),Good=true}
-                    :intent.Cloud?new RaidCardRow{Icon="ic_x_s",Text=Loc.F("Niyet {0} buluta kesildi",intent.Order),Good=true}
-                    :intent.Flood?new RaidCardRow{Icon="ic_x_s",Text=Loc.F("Niyet {0} suda söndü",intent.Order),Good=true}
-                    :new RaidCardRow{Icon="ic_bolt_s",Text=Loc.F("Niyet · sıra {0}",intent.Order),Detail=IntentName(intent.Kind)});
-                if(u.Armor>0)rows.Add(new RaidCardRow{Icon="mk_armor_13",Text=Loc.T("Zırh"),Detail=Loc.T("ilk hasarı karşılar")});
-                if(u.Type==State.Signature)rows.Add(new RaidCardRow{Icon="ic_eye_s",Text=Loc.T("Bölgenin imza makinesi")});
-                rows.Add(new RaidCardRow{Icon="ic_eye_s",Text=Baskin.IsTurncoat(u)?AbilityName(Baskin.UnitTypes[u.Type].Ability,false):Baskin.UnitTypes[u.Type].Desc});
+                // Ek5-E6b: niyet ilk satır. Zırhı kalkan simgesi söyler; makinenin kuralı (Desc) yalnız niyeti yokken yazılır (Ek5-S117 a)
+                if(RaidInspectText.IntentRow(State,intent,Arrived(u)) is RaidCardRow aim)now.Add(aim);
+                if(intent==null)rows.Add(new RaidCardRow{Icon="ic_eye_s",Text=Baskin.IsTurncoat(u)?AbilityName(Baskin.UnitTypes[u.Type].Ability,false):Baskin.UnitTypes[u.Type].Desc});
             }
             else if(o!=null&&Baskin.IsTarget(o.K))rows.Add(new RaidCardRow{Icon="mk_armor_13",Text=loot?Loc.T("Herhangi bir uzmanla bitişik kareden aç; sonra bütün ekip girişten çıkar"):Loc.T("Hedef dolabı: kırılınca bütün ekip girişten çıkar")});
             // §B.9 istif: konteyner geçilmez ve dinamitle yıkılmaz (Core: IsContainer)
-            else if(u==null&&o==null&&Baskin.IsContainer(State,tile.x,tile.y))rows.Add(new RaidCardRow{Icon="ic_eye_s",Text=Loc.T("Geçilmez; atışı durdurur; dinamit işlemez")});
+            else if(u==null&&o==null&&Baskin.IsContainer(State,tile.x,tile.y))rows.Add(ContainerRow);
             // Dinamit kepengi ve sandık nişini hedef almaz (Core): onların satırları TileRows'ta
             else if(u==null&&o==null&&cell.T=="wall"&&!cell.Shutter&&!cell.Crate)rows.Add(new RaidCardRow{Icon="ic_eye_s",Text=State.Units.Any(v=>v.Side=='p'&&Baskin.OnBoard(v)&&v.Type=="maden")?Loc.T("Madenci dinamitle yıkabilir"):Loc.T("Geçilmez; atışı durdurur")});
             // Kanalın kuralı (Baskin.CableHurt): üstüne yürümek güvenli, itilen ya da çekilen 1 hasar alır; şebeke olayında yalnız canlı
@@ -1055,18 +1171,16 @@ namespace Corrigible.Desk.Bridge
             else if(u==null&&o==null&&cell.T=="cable")rows.Add(new RaidCardRow{Icon="ic_bolt_s",Text=State.Ev?.Id=="faz"?Loc.T("Yalnız canlı fazda üstüne itilen ya da çekilen birim 1 hasar alır."):Loc.T("Üstünden yürünür; üstüne itilen ya da çekilen birim 1 hasar alır.")});
             // Kaçış: çıkış karesi; seçili uzman oraya yürürse tahtadan çıkar. Son uzmanın çıkışı baskını bitirir (ikmalde malzeme
             // dışarıdaysa kazanır)
-            // Mekânın binadaki adı başlığın altında, gri (kural adı başlıkta kalır): duvar, kanal, gedik; varsayılan kitte yok
-            card.Subtitle=RaidKitText.Subtitle(State,tile.x,tile.y,KitId);
-            // Örnek tahtada ve tesisin girişinde (giriş odasının dönüşü) bugünkü çıkış; öbür tesis odalarında kapı kareleri
+            // Örnek tahtada ve tesisin girişinde (Ek 5: saldırı odasının kaçışı) çıkış kartı; kaçıştan önce kapı karesi yoktur
             if((State.Room==null||Baskin.IsFinalExit(State))&&State.Escape&&State.Exits.Any(p=>p.X==tile.x&&p.Y==tile.y))
             {
-                if(u==null&&o==null){card.Title=Loc.T("Çıkış");card.Subtitle=null;}
+                if(u==null&&o==null)card.Title=Loc.T("Çıkış");
                 var carrier=State.Carrier!=0?State.Units.FirstOrDefault(v=>v.Id==State.Carrier):null;
                 bool cargoInside=carrier!=null&&Baskin.OnBoard(carrier);
                 // Tesiste yük fırlatılabilir: malzemeyi taşıyanın adı (örnek tahtada Teknisyen)
-                rows.Add(new RaidCardRow{Icon="ic_eye_s",Text=!cargoInside?Loc.T("Buradan çıkan uzman tahliye edilir"):State.Room!=null?Loc.F("Buradan çıkan uzman tahliye edilir; malzeme {0} ile çıkar",FacilityMoveText.Who(carrier)):Loc.T("Buradan çıkan uzman tahliye edilir; malzeme Teknisyen'le çıkar"),Good=true});
-                // Tesis odası: yük yerdeyken (taşıyıcı düştü) çıkan ekip onu bırakır (örnek tahtada CargoX hep −1)
-                if(FacilityRaidText.CargoLeftRow(State) is RaidCardRow left)rows.Add(left);
+                now.Add(new RaidCardRow{Icon="ic_eye_s",Text=!cargoInside?Loc.T("Buradan çıkan uzman tahliye edilir"):State.Room!=null?Loc.F("Buradan çıkan uzman tahliye edilir; malzeme {0} ile çıkar",FacilityMoveText.Who(carrier)):Loc.T("Buradan çıkan uzman tahliye edilir; malzeme Teknisyen'le çıkar"),Good=true});
+                // Ek 5 (Ek5-S82 b): tahtada yatan düşen ya da yere düşmüş yük varken çıkan ekip onları bırakır (örnek tahtada yok)
+                if(FacilityRaidText.LeftBehindRow(State) is RaidCardRow left)now.Add(left);
                 var sel=Unit();
                 if(sel!=null&&Baskin.CanMove(State,sel)&&Baskin.Reachable(State,sel).Any(p=>p.X==tile.x&&p.Y==tile.y))
                 {
@@ -1075,21 +1189,27 @@ namespace Corrigible.Desk.Bridge
                     bool last=alive==1;
                     if(last&&(!loot||carrier!=null&&(carrier.Out||carrier==sel)))card.Win=true;
                     // Aşama 9: yükü taşıyan köpek tahtadayken son uzman çıkarsa baskın biter, yük kaybedilir (Core FinishEscape)
-                    else if(last&&cargoInside&&Baskin.IsDog(carrier))rows.Add(new RaidCardRow{Icon="ic_x_s",Text=Loc.T("Köpek yükle kalırsa yük kaybedilir")});
-                    else if(!last)rows.Add(new RaidCardRow{Icon="ic_boots_s",Text=Loc.F("Tahtada kalan: {0}",alive-1),Detail=Loc.F("{0} tur",State.MaxTurns-State.Turn+1)});
+                    else if(last&&cargoInside&&Baskin.IsDog(carrier))now.Add(new RaidCardRow{Icon="ic_x_s",Text=Loc.T("Köpek yükle kalırsa yük kaybedilir")});
+                    else if(!last)now.Add(new RaidCardRow{Icon="ic_boots_s",Text=Loc.F("Tahtada kalan: {0}",alive-1),Detail=Loc.F("{0} tur",State.MaxTurns-State.Turn+1)});
                 }
             }
-            else if(State.Room!=null&&Baskin.IsGateTile(State,tile.x,tile.y))
-            {
-                if(u==null&&o==null){card.Title=FacilityRaidText.GateTitle(State);card.Subtitle=null;}
-                rows.AddRange(FacilityRaidText.GateRows(State,Unit(),tile.x,tile.y));
-            }
-            card.Rows=rows.Take(5).ToArray();return card;
+            rows.AddRange(FacilityDefenseRaidText.TraceRows(State,tile.x,tile.y));
+            now.AddRange(place);return (card,now,rows);
         }
         void Draw(RaidViewModel vm)
         {
+            FrameRoll();
             board.Sync(State,MarksFor(vm));
             DrawPreview(vm);
+        }
+        /// <summary>
+        /// Ek5-H2 (Ek5-S40 a): Yalpa'nın yatış turunda (Core <see cref="Baskin.TiltAt"/>, yönü <see cref="Baskin.TiltDir"/>) kamera
+        /// <c>rules.yalpa.rollDeg</c> kadar yuvarlanır (tasarımın A11'i), öbür turlarda düz. Tahtadan önce: ekran izdüşümleri yuvarlanmış kameradan.
+        /// </summary>
+        void FrameRoll()
+        {
+            if(cameraFraming==null)return;
+            cameraFraming.RollDeg=State!=null&&Baskin.TiltAt(State,State.Turn)?SadeRaidCameraFraming.TiltRoll(cameraFraming.Theme,Baskin.TiltDir(State.Turn)):0;
         }
         /// <summary>
         /// Tahtanın işaretleri (seçim, kapı, kâğıt notları, yürüyüş ve hedef boyası, harcanan, uyanma, sis, niyet okları, tehlike) görünüm
@@ -1098,12 +1218,16 @@ namespace Corrigible.Desk.Bridge
         public RaidBoard3D.Marks MarksFor(RaidViewModel vm)
         {
             var marks=new RaidBoard3D.Marks{Selected=Unit()?.Id??-1,Carrier=State.Carrier!=0?State.Carrier:-1};
+            // Ek 4 · E5 B3b: üzerine gelinen kare (tasarımın işaretlerinde yürüyüş yerine "üzerine gelinen", hedefte sıcak parantez)
+            if(hover.HasValue)marks.Hover=hover.Value.y*8+hover.Value.x;
             // Kaçışta çıkışlar (giriş kareleri) yeşil kesik çerçeveyle
-            // Tesis odasında kapı kareleri (ileri geçit; kaçışta batı geçidi): aynı çerçeve. Kâğıt etiketleri (GEÇİT, MENFEZ, KEPENK)
+            // Tesis odasında kaçışta kapı kareleri: aynı çerçeve. Kâğıt etiketleri (GİRİŞ / ÇIKIŞ, MENFEZ, KEPENK)
             if(State.Phase=="player"){var exits=State.Room!=null?Baskin.GateTiles(State):State.Escape?(IReadOnlyList<Baskin.Pt>)State.Exits:Array.Empty<Baskin.Pt>();foreach(var p in exits)marks.Exits.Add(p.Y*8+p.X);}
             if(State.Room!=null)marks.Notes.AddRange(FacilityRaidText.BoardNotes(State));
             foreach(var p in vm.Moves)marks.Moves.Add(p.y*8+p.x);foreach(var p in vm.AbilityTargets)marks.Targets.Add(p.y*8+p.x);
             foreach(var u in State.Units)if(u.Acted&&!Baskin.IsGadget(u))marks.Spent.Add(u.Id);
+            // Ek5-Y7a (Ek5-S183 b): baskın biterken sedyenin çıkardığı gövde tahtada çizilmez (sonuç kartı ÇIKARILDI der)
+            foreach(var u in State.Units)if(FacilityMoveText.OnStretcher(State,u))marks.Gone.Add(u.Id);
             // Kum fırtınası: uyanacak makinelerin yeri görünmez (çoğaltıcının niyeti yine görünür)
             if(!State.Fog)foreach(var p in State.Spawns)marks.Spawns.Add(p.Y*8+p.X);
             // Tesis aşama 11: savunmada gelecek tur gelecek makinelerin tahmini kareleri (Core DefenseIncoming) aynı işaretle
@@ -1116,13 +1240,14 @@ namespace Corrigible.Desk.Bridge
             foreach(var i in shown)if(i.HasTarget&&!i.TargetNone)
             {
                 int key=i.TargetY*8+i.TargetX;
-                if(i.Kind=="emp"||i.Kind=="blast"||i.Kind=="flame"||i.Kind=="frost"||i.Kind=="ram")
-                    foreach(var a in i.Area)marks.Danger.Add(a.Y*8+a.X);
+                marks.Danger.UnionWith(RaidBoard3D.DangerTiles(i));
                 if(i.Kind=="blast")continue;
-                if(i.Kind=="repair"||i.Kind=="shield")marks.Heal.Add(key);else if(i.Kind=="clone"||i.Kind=="build"||i.Kind=="seal")marks.Clones.Add(key);else marks.Danger.Add(key);
+                if(i.Kind=="repair"||i.Kind=="shield")marks.Heal.Add(key);else if(i.Kind=="clone"||i.Kind=="build"||i.Kind=="seal"){marks.Clones.Add(key);marks.CloneKinds[key]=i.Kind;}
                 marks.Arrows.Add((i.FromX,i.FromY,i.TargetX,i.TargetY));
             }
-            if(preview!=null)foreach(var fx in preview.Fx.Where(f=>f.K=="dmg"))marks.Danger.Add(fx.Y*8+fx.X);
+            // Önizlemenin vuracağı öteki kareler (patlama, EMP'nin çevresi). Üzerine gelinen yetenek hedefinde yalnız sıcak parantez: kırmızı
+            // hedef makinenin niyetinden gelir (Ek5-B5; PROMPT_rev6_ek5.md §3.5, R03)
+            if(preview!=null)foreach(var fx in preview.Fx.Where(f=>f.K=="dmg"))if(fx.Y*8+fx.X!=marks.Hover||!marks.Targets.Contains(marks.Hover))marks.Danger.Add(fx.Y*8+fx.X);
             marks.Hazards=hazards;
             // Tesis odası (aşama 7): kurulu pusu hatları (kurulduğu kareden hattın son karesine; hat boşsa yönündeki ilk kare), yerdeki
             // yük, hamle kipinin odağı. Örnek tahtada üçü de boş
@@ -1137,15 +1262,14 @@ namespace Corrigible.Desk.Bridge
                 if(State.CargoX>=0&&State.CargoY>=0)marks.Cargo=State.CargoY*8+State.CargoX;
                 marks.Focus=FocusKey();
                 GearMarks(marks);
-                // Tesis aşama 12 (Katar; K39): GEÇ verilebilirken takip edecek makinelerde "TAKİP EDER" (acil); AYIR açılınca kalkar
-                if(State.Phase=="player"&&Baskin.CanPass(State)&&!detach)foreach(var id in Baskin.FollowerIds(State))marks.Tags[id]=(FacilityConditionText.FollowTag,true);
+                // Ek 5 (Ek5-A7a, Ek5-S5): Katar'ın takibi kalktı; "TAKİP EDER" etiketi yazılmaz
             }
             return marks;
         }
         /// <summary>
         /// Tesis ekipmanının tahta işaretleri (aşama 9; tasarım §5.2): ayaktaki taret ve vincin hattı (FacilityGearView; Core'un kuralının
         /// kopyası), yemin bir sonraki evredeki yolu, havlayan köpeğin erimi; uzman olmayan birimlerin etiket adı (aygıtın kalan çalışması,
-        /// KÖPEK, tutsağın kalan turu; son tur kırmızı); oyuncu turunda niyetsiz makinenin ve koklanan odanın ileri geçidinin kâğıt notu.
+        /// KÖPEK, tutsağın kalan turu; son tur kırmızı); oyuncu turunda kilitlenen makinenin notu.
         /// Yalnız tesis odasında çağrılır; ekipmansız odada hepsi boş.
         /// </summary>
         void GearMarks(RaidBoard3D.Marks marks)
@@ -1174,21 +1298,13 @@ namespace Corrigible.Desk.Bridge
                 int left=FacilityGearText.CaptiveLeft(State,c);
                 marks.Tags[c.Id]=(left<=1?Loc.T("SON TUR"):Loc.F("TUTSAK · {0}",left),left<=1);
             }
-            // Niyetsiz makine (Core Intents onu listelemez): bırakılan tutsak ve kilitli makine bu planı niyetsiz geçirir (Intent yok; Core
-            // planda Idle'ı siler): NİYETSİZ. Kilitlenen makine (Idle) bu turun niyetini yine uygular, sonraki planı atlar: KİLİTLİ (niyet
-            // okuyla yan yana "niyetsiz" yazmasın). Oyuncu turunda kâğıt notu
-            if(State.Phase=="player")foreach(var e in State.Units.Where(v=>v.Side=='e'&&Baskin.OnBoard(v)&&(v.Idle||v.Intent==null)))marks.Notes.Add((e.Y*8+e.X,e.Idle?Loc.T("KİLİTLİ"):Loc.T("NİYETSİZ")));
+            // Kilitlenen makine (Idle) bu turun niyetini yine uygular, sonraki planı atlar: KİLİTLİ. Niyetsiz makinenin notu yok
+            // (Ek5-D4): oku ve sıra kutusu olmaz, inceleme kartı "Bu planı niyetsiz geçiriyor" der (FacilityGearText.UnitRows)
+            if(State.Phase=="player")foreach(var e in State.Units.Where(v=>v.Side=='e'&&Baskin.OnBoard(v)&&v.Idle))marks.Notes.Add((e.Y*8+e.X,Loc.T("KİLİTLİ")));
             // §B.9 su basmış bölme: suda duran makinenin niyeti söner
             if(State.Phase=="player")foreach(var i in Baskin.Intents(State).Where(i=>i.Flood))marks.Notes.Add((i.FromY*8+i.FromX,Loc.T("SUDA")));
-            if(State.Sniffed>0&&!State.Escape&&State.Room.Forward.Count>0)marks.Notes.Add((K(State.Room.Forward[State.Room.Forward.Count-1]),Loc.T("KOKLANDI")));
         }
         /// <summary>Hamle kipinin odak karesi: sürüklemede sürüklenecek gövde, iki kişilik işte üzerine gelinen iş karesi; yoksa −1.</summary>
-        /// <summary>Köpeğin koklayacağı sıradaki odanın planı zaten biliniyor mu (aşama 9; önizleme satırı). Örnek tahtada false.</summary>
-        bool NextKnown()
-        {
-            var rooms=Session?.Params?.Rooms;int next=State?.Room?.Index??0;
-            return rooms!=null&&next>=1&&next<rooms.Count&&Session.Sim.FacilityKnown(rooms[next]);
-        }
         int FocusKey()
         {
             if(!ActionArmed)return -1;
@@ -1197,6 +1313,10 @@ namespace Corrigible.Desk.Bridge
             return -1;
         }
         static readonly (int,int,int,int)[] NoMoves=new (int,int,int,int)[0];
+        static readonly (float,float,string,Color)[] NoTexts=new (float,float,string,Color)[0];
+        /// <summary>Açık kenardan düşeceklerin DÜŞER'i (Ek5-I4b): son kare ve itişin yönü; oyuncunun önizlemesinde ve makinenin itişinde aynı.</summary>
+        static List<(int,int,int,int,string,Color)> FallTags(IEnumerable<Baskin.Fx> falls)=>
+            falls.Select(fx=>(fx.X,fx.Y,fx.Dx,fx.Dy,FacilityConditionText.FallsTag,DeskTheme.Active.Get("sade.status.threat"))).ToList();
         void DrawPreview(RaidViewModel vm)
         {
             if(previewOverlay!=null)previewOverlay.Render(vm.CollisionTiles);
@@ -1209,16 +1329,16 @@ namespace Corrigible.Desk.Bridge
                 var blocked=new HashSet<int>(Enumerable.Range(0,pushes.Length).Where(i=>!preview.Moves.Any(m=>m.Unit==pushes[i].Unit)));
                 foreach(var fx in preview.Fx.Where(f=>f.K=="die"||f.K=="fall"))board.SetIntentPresentation(fx.Unit,"cancel");
                 foreach(var i in DrownedIntents(preview))board.SetIntentPresentation(i.Unit,"cancel");
-                // Tesis aşama 12 (Katar): kenardan düşecek birimin kâğıdı kenarın dışında yarım karede (kırmızı DÜŞER)
+                // Tesis aşama 12 (Katar): kenardan düşecek birimin hayaleti kenarın dışında. Ek5-G6 (astates8.js A10): DÜŞER kural etiketi
+                // (Katar'ın şeridi; çelik değilse kırmızı kâğıt), düşüşün kural oku tahtada. Etiketin yeri tahtanın kuralı (Ek5-I4b)
                 var falls=preview.Fx.Where(f=>f.K=="fall").ToList();
-                foreach(var fx in falls)labels.Add((fx.X+fx.Dx*.8f,fx.Y+fx.Dy*.8f,FacilityConditionText.FallsTag,DeskTheme.Active.Get("sade.status.threat")));
                 // Tesis hamlesi (aşama 7): hamleye özgü çizgiler, hayaletler ve kâğıt etiketleri (FacilityMoveView; itme okları ve hasar
                 // etiketleri bugünkü dalda)
                 var actor=Unit();
-                var move=Kip&&actor!=null&&hover.HasValue?FacilityMoveView.Preview(State,actor,KipKind,KipOther,hover.Value.x,hover.Value.y,preview,Rules,NextKnown()):null;
+                var move=Kip&&actor!=null&&hover.HasValue?FacilityMoveView.Preview(State,actor,KipKind,KipOther,hover.Value.x,hover.Value.y,preview,Rules):null;
                 if(move!=null)foreach(var l in move.Labels)labels.Add(((float)l.X,(float)l.Y,l.Text,DeskTheme.Active.Get(l.Color)));
-                board.SetPreview(labels,arrows,blocked);
-                foreach(var fx in falls)board.AddPreviewGhostAt(fx.Unit,fx.X+fx.Dx*.8f,fx.Y+fx.Dy*.8f);
+                board.SetPreview(labels,arrows,blocked,FallTags(falls));
+                foreach(var fx in falls){board.AddPreviewGhostAt(fx.Unit,fx.X+fx.Dx*RaidBoard3D.FallGhostOut,fx.Y+fx.Dy*RaidBoard3D.FallGhostOut);board.AddPreviewFall(fx.X,fx.Y,fx.Dx,fx.Dy);}
                 if(move!=null)
                 {
                     foreach(var st in move.Strokes)board.AddPreviewStroke(st.Points.Select(p=>(p.X,p.Y)).ToList(),st.Color,st.Dashed,st.Arc,st.Tip);
@@ -1227,76 +1347,56 @@ namespace Corrigible.Desk.Bridge
                     if(move.Area.Count>0)board.AddPreviewArea(move.Area);
                 }
             }
-            // Kaçışta çıkışa yürüyüşün önizlemesi: kâğıtta ÇIKAR, ok seçili uzmandan
+            // Kaçışta çıkışa yürüyüşün önizlemesi: kâğıtta ÇIKAR, ok seçili uzmandan. Ek5-H1b düzeltmesi (Ek5-V388): yol bandı geçiyorsa yazı yok
+            // (tasarımın E3'ü; çıkışı bandın kartı söyler, "D8 · ÇIKIŞ")
             else if(hover.HasValue&&(State.Room==null||Baskin.IsFinalExit(State))&&State.Escape&&vm.Moves.Contains(hover.Value)&&State.Exits.Any(p=>p.X==hover.Value.x&&p.Y==hover.Value.y)&&Unit() is Baskin.Unit mover&&(Baskin.IsSpecialist(mover)||Baskin.IsDog(mover)&&Baskin.IsFinalExit(State)))
-                board.SetPreview(new[]{((float)hover.Value.x,(float)hover.Value.y,Loc.T("ÇIKAR"),DeskTheme.Active.Get("ink.green"))},NoMoves);
-            // Tesis odası: kapıya yürüyüşün önizlemesi (kâğıtta KAPIYA)
-            else if(hover.HasValue&&State.Room!=null&&!Baskin.IsFinalExit(State)&&vm.Moves.Contains(hover.Value)&&Baskin.IsGateTile(State,hover.Value.x,hover.Value.y)&&Unit() is Baskin.Unit gateWalker&&Baskin.IsSpecialist(gateWalker))
-                board.SetPreview(new[]{((float)hover.Value.x,(float)hover.Value.y,Loc.T("KAPIYA"),DeskTheme.Active.Get("ink.green"))},NoMoves);
+            {
+                if(RaidInspectText.FreeSteps(State,vm.MovePath)?.Any(f=>f)!=true)
+                    board.SetPreview(new[]{((float)hover.Value.x,(float)hover.Value.y,Loc.T("ÇIKAR"),DeskTheme.Active.Get("ink.green"))},NoMoves);
+            }
             // Yürüyüş karesinde bölge olayının bu tur sonu ona yapacağı (kaynak, çökecek tavan, canlı kanal…)
             else if(hover.HasValue&&vm.Moves.Contains(hover.Value)&&Unit() is Baskin.Unit walker&&hazards?.Warnings.FirstOrDefault(w=>w.Unit==walker.Id) is Baskin.HazardWarn hw)
                 board.SetPreview(new[]{((float)hover.Value.x,(float)hover.Value.y,hw.Damage>0?Loc.F("−{0}",hw.Damage):Loc.T("OLAY"),DeskTheme.Active.Get(hw.Damage>0?"sade.status.threat":"ink.ink2"))},NoMoves);
+            // Ek5-H2 (Ek5-S169 a; astates8.js A10B): makinenin niyeti birimi açık kenardan düşürecekse oyuncunun önizlemesindeki DÜŞER kural etiketi,
+            // aynı yerde ve biçimde. Bilgi Core'un tur sonundan (RaidInspectText.MachineFalls; kopyada)
+            else if(!Busy&&RaidInspectText.MachineFalls(State) is var mf&&mf.Count>0)
+                board.SetPreview(NoTexts,NoMoves,null,FallTags(mf));
             // Yürüyüşün yolu (etiketli dallarda da düz ok yerine): SetPreview'den sonra, çünkü o önizlemeyi temizler
-            if(preview==null&&vm.MovePath.Length>1)board.SetMovePath(vm.MovePath.Select(p=>(p.x,p.y)).ToList());
-            board.InputEnabled=State.Phase=="player"&&!paused&&!Busy&&!retreat;
+            // Ek5-S156 (a): bantta bedava adımlar tasarımın ince açık mavi parçası (pathFree)
+            if(preview==null&&vm.MovePath.Length>1)board.SetMovePath(vm.MovePath.Select(p=>(p.x,p.y)).ToList(),RaidInspectText.FreeSteps(State,vm.MovePath));
         }
         void Enrich(RaidViewModel vm,Baskin.BState display)
         {
             vm.LastTurn=display.Turn>=display.MaxTurns;vm.Finished=!Busy&&Over;
-            vm.Queue=roster.Select(i=>new RaidQueueItem{Order=i.Order,State=queue.TryGetValue(i.Unit,out var q)?q:"pending"}).ToArray();
-            vm.EventLine=eventLine;vm.EventVisible=executing||eventLine!=null&&Time.unscaledTime<eventUntil;
+            foreach(var e in events)e.Text=RaidEventText.Of(e);if(rejected!=null)rejected.Text=RaidEventText.Of(rejected);vm.Events=events;vm.EventHeld=rejected;
             // Tesiste önceki odaların satırları önce, son odanın kapanışı sonra (örnek tahtada ikisi de boş)
-            vm.Log=chainLog.Concat(State.Log.Take(Math.Min(visibleLogs,State.Log.Count)).Select(l=>new RaidLogModel{Text=l.Text,Kind=l.Kind})).Concat(endLog).ToArray();
+            vm.Log=chainLog.Concat(State.Log.Take(Math.Min(visibleLogs,State.Log.Count)).Select(l=>new RaidLogModel{Text=l.Text,Kind=l.Kind,Turn=l.Turn})).Concat(endLog).ToArray();
+            vm.FieldLog=FieldLog(vm);
             if(FatalEnd)
             {
-                vm.FatalWarning=string.Join(Loc.T("\n"),State.Units.Where(u=>Baskin.IsSpecialist(u)&&Baskin.OnBoard(u)).Select(u=>
-                {
-                    var equipment=EquipmentLabels(u);
-                    return string.IsNullOrEmpty(equipment)?Loc.F("{0} geride kalırsa kalıcı olarak ölür.",u.PersonName??PersonalName(Baskin.UnitTypes[u.Type].Short[0])):
-                        Loc.F("{0} geride kalırsa kalıcı olarak ölür.\n{1} kaybolur.",u.PersonName??PersonalName(Baskin.UnitTypes[u.Type].Short[0]),equipment);
-                }));
-                // Tesis odasında kapıdaki uzman güvende (örnek tahtada AtGate hep false)
-                foreach(var t in vm.Team)if(!t.Down&&!t.Out&&!t.AtGate&&!t.Dog)t.Threat=Loc.T("GERİDE KALIRSA ÖLÜR");
-                // Aşama 9: yükü taşıyan köpek tahtada kalırsa yük kaybedilir (örnek tahtada köpek yok)
-                var cargoDog=State.Carrier!=0?State.Units.FirstOrDefault(v=>v.Id==State.Carrier&&Baskin.IsDog(v)&&Baskin.OnBoard(v)):null;
-                if(cargoDog!=null)vm.FatalWarning=string.Join(Loc.T("\n"),new[]{vm.FatalWarning,Loc.T("Köpek yükle kalırsa yük kaybedilir")}.Where(l=>!string.IsNullOrEmpty(l)));
-                // Tesis odası (aşama 7): yatan gövdeler de taşınmazsa ölür (örnek tahtada gövde yok)
-                var down=LyingBodies().Select(b=>Loc.F("{0} yerde: taşınmazsa ölür.",string.IsNullOrEmpty(b.PersonName)?PersonalName(Baskin.UnitTypes[b.Type].Short[0]):b.PersonName)).ToList();
-                if(down.Count>0)vm.FatalWarning=string.Join(Loc.T("\n"),new[]{vm.FatalWarning}.Concat(down).Where(l=>!string.IsNullOrEmpty(l)));
+                vm.LastTurnLines=RaidLastTurnText.Escape(State,ConfirmName);
+                foreach(var t in vm.Team)if(!t.Down&&!t.Out&&!t.Dog)t.Threat=Loc.T("GERİDE KALIRSA ÖLÜR");
             }
-            // Tesis aşama 11: savunmada içeri çekilmenin onayı (ilk basış) ve son tur (süre dolunca kanat tutulur); barikat turunun fişi
-            if(vm.Defense)
-            {
-                if(confirm&&Baskin.CanPass(State)){vm.ConfirmTitle=FacilityDefenseRaidText.PassTitle;vm.FatalWarning=FacilityDefenseRaidText.PassWarning(RoomTrust,LyingBodies().Select(b=>string.IsNullOrEmpty(b.PersonName)?PersonalName(Baskin.UnitTypes[b.Type].Short[0]):b.PersonName));}
-                else if(DefenseLastTurn){vm.ConfirmTitle=FacilityDefenseRaidText.LastTurnTitle;vm.FatalWarning=FacilityDefenseRaidText.LastTurnWarning;}
-                if(Baskin.BarricadeTurn(State)&&State.Phase=="player"&&!executing&&!passing&&!vm.EventVisible){vm.EventLine=FacilityDefenseRaidText.BarricadeSlip;vm.EventVisible=true;}
-            }
-            // Tesisin giriş ve ara odasında son tur: süre dolunca ekip geri çekilir (kartlara ölüm uyarısı yazılmaz; örnek tahtada hiç)
-            if(TimeoutEnd&&State.Units.Any(u=>Baskin.IsSpecialist(u)&&!u.Dead&&u.AtGate)){vm.ConfirmTitle=Loc.T("SON TUR · KAPIDAKİLER GEÇER");vm.FatalWarning=Loc.T("Süre dolunca kapıdakiler geçer; kapıya varamayan uzman geri çekilir ve baskına dönmez.");}
-            else if(TimeoutEnd){vm.ConfirmTitle=Loc.T("SON TUR · GERİ ÇEKİLME");vm.FatalWarning=Loc.T("Süre dolunca ekip geri çekilir ve baskın başarısız biter. Kapıdakiler de döner.");
-                if(LyingBodies().Any())vm.FatalWarning=Loc.F("{0} {1}",vm.FatalWarning,Loc.T("Yerde yatanlar ölür."));}
+            // Tesis aşama 11: savunmada son tur (süre dolunca kanat tutulur). Ek 5 (Ek5-S8 a): içeri çekilme yok
+            if(DefenseLastTurn)vm.LastTurnLines=RaidLastTurnText.Defense();
+            if(TimeoutEnd)vm.LastTurnLines=RaidLastTurnText.Timeout();
             if(confirm)
             {
-                vm.Unused=State.Units.Where(u=>Baskin.IsSpecialist(u)&&Baskin.OnBoard(u)&&(!u.Moved||!u.Acted&&!FacilityConditionText.InFlood(State,u))).Select(u=>new RaidUnusedModel{Letter=Baskin.UnitTypes[u.Type].Short[0],Name=PersonalName(Baskin.UnitTypes[u.Type].Short[0]),Move=!u.Moved,Ability=!u.Acted&&!FacilityConditionText.InFlood(State,u),
-                    ThreatOrder=Baskin.Intents(State).FirstOrDefault(i=>Threatens(i,u.X,u.Y))?.Order??0}).ToArray();
+                vm.Unused=Idle.Select(u=>new RaidUnusedModel{Letter=Baskin.UnitTypes[u.Type].Short[0],Name=ConfirmName(u),Move=Baskin.CanMove(State,u),Ability=Baskin.CanAct(State,u),
+                    ThreatOrder=Baskin.Intents(State).FirstOrDefault(i=>RaidInspectText.Threatens(i,u.X,u.Y))?.Order??0}).ToArray();
                 foreach(var t in vm.Team)t.Warn=!t.Dog&&vm.Unused.Any(u=>u.Letter==t.Letter);
             }
             if(vm.Finished)
             {
                 if(finishedAt<0)finishedAt=Time.unscaledTime;
+                vm.ResultHead=RaidResultText.Head(vm.BlueprintShift);
                 if(Session!=null){if(vm.Defense)DefenseCard(vm);else ChainCard(vm);return;}
-                // Revizyon 2 · S7: damga tek ve başlık yerinde (başarıda SEKTÖR GERİ ALINDI); altında yer satırı ve üç satır
                 var r=Baskin.Result(State);bool loot=Baskin.IsLoot(State);vm.Success=r.Success;
                 vm.ResultTitle=r.Success?Loc.T("SEKTÖR GERİ ALINDI"):r.Retreat?Loc.T("GERİ ÇEKİLDİ"):State.Units.Where(Baskin.IsSpecialist).All(u=>u.Dead)?Loc.T("EKİP DÜŞTÜ"):loot&&Baskin.TargetsLeft(State).Count==0?Loc.T("İKMAL KAYBEDİLDİ"):Loc.T("SÜRE DOLDU");
-                vm.ResultTurn=Loc.F("TUR {0}/{1}",r.Turns,State.MaxTurns);vm.ResultPlace=ResultPlace;
                 // Aşama 9: sayılar uzmanlardan (Core sonucu uzmanla sayar; örnek tahtada her Side 'p' uzman)
                 int standing=State.Units.Count(u=>Baskin.IsSpecialist(u)&&!u.Dead),gone=State.Units.Count(u=>Baskin.IsSpecialist(u)&&u.Out&&!u.Dead),team=State.Units.Count(Baskin.IsSpecialist);
-                // Kaçış olduysa ekip satırı çıkanları sayar (çıkamayan düşmüş sayılır)
-                var squad=State.Escape?new RaidResultRow{Label=Loc.T("Tahliye edilen"),Value=Loc.F("{0}/{1}",gone,team),Good=gone==team}:new RaidResultRow{Label=Loc.T("Ekip"),Value=Loc.F("{0}/{1} ayakta",standing,team)};
-                vm.ResultRows=vm.Targets.Select(t=>new RaidResultRow{Label=t.Name,Value=t.Broken?(loot&&r.Success?Loc.T("alındı"):loot&&vm.CargoLost?Loc.T("kayboldu"):Loc.T("kırıldı")):loot?Loc.T("geride kaldı"):Loc.F("{0}/{1}",t.Hp,t.Max),Good=t.Broken&&r.Success})
-                    .Append(new RaidResultRow{Label=Loc.T("Kırılan sivil sunucu"),Value=display.Collateral.ToString()}).Append(squad).ToArray();
-                // Spot sonucun nedenini açıkta bırakır: hedef (alınan ya da kırılan kasa, dolap)
-                if(targetForms.Count>0){var t=targetForms[0];vm.Spot=new Vector3(t.x,t.y,r.Success?.15f:.45f);}
+                vm.ResultRows=RaidResultText.Rows(RaidResultText.Target(ResultTargets(),loot,r.Success,vm.CargoLost),display.Collateral,
+                    RaidResultText.Team(State.Escape,State.Escape?gone:standing,team,wounded:RaidResultText.Wounded(null,State.Params,r)));
             }
         }
         /// <summary>Önceki bir tesis odasında düşen ya da çıkamayan uzmanın kartı (tahtada yok); örnek tahtada ve ayaktakinde null.</summary>
@@ -1307,13 +1407,15 @@ namespace Corrigible.Desk.Bridge
             var m=Session.Member(slot);
             var traitor=State.Units.FirstOrDefault(u=>Baskin.IsTurncoat(u)&&u.Slot==slot);
             if(traitor!=null||m?.FieldTurned==true)
-                return new RaidTeamModel{Letter=letter,Name=squad[slot].PersonName,Thumb="thumb_standee_"+letter+"_done",Down=true,
+                return new RaidTeamModel{Letter=letter,Name=squad[slot].PersonName,Down=true,
                     DownText=Loc.T("TARAF DEĞİŞTİRDİ")};
             if(m==null||m.State=="a")return null;
             string name=string.IsNullOrEmpty(squad[slot].PersonName)?Name(letter):Loc.F("{0} · {1}",squad[slot].PersonName,Baskin.UnitTypes[squad[slot].Type].Name);
-            return new RaidTeamModel{Letter=letter,Name=name,Thumb="thumb_standee_"+letter+"_done",Down=true,Left=m.State=="l",DownText=m.State=="w"?Loc.T("GERİ ÇEKİLDİ"):m.State=="k"?FacilityConditionText.CardOverboard(m.Fell):m.Body==2?Loc.T("ÇIKARILDI"):m.State=="d"?Loc.F("DÜŞTÜ · PAFTA {0}",m.Fell):null};
+            return new RaidTeamModel{Letter=letter,Name=name,Down=true,Left=m.State=="l",DownText=m.State=="k"?FacilityConditionText.CardOverboard():m.Body==2?Loc.T("ÇIKARILDI"):m.State=="d"?Loc.T("DÜŞTÜ"):null};
         }
-        /// <summary>Tesis baskınının sonuç kartı: üç odanın toplamı (raporlardan), son pafta, hedef odasının satırları.</summary>
+        /// <summary>Baskının hedefleri tahtanın son hâlinden (donanım ve röle hariç); kırılanın canı 0.</summary>
+        List<(string kind,int hp,int max)> ResultTargets()=>targetForms.Where(t=>!Baskin.IsDevice(t.kind)&&t.kind!=Baskin.RelayKind).Select(t=>(t.kind,State.Cells[t.y,t.x].O is Baskin.Obj o&&o.K==t.kind?o.Hp:0,t.max)).ToList();
+        /// <summary>Saldırının sonuç kartı: damgası ve satırları raporlardan (Ek 5: tek oda).</summary>
         void ChainCard(RaidViewModel vm)
         {
             var r=Session.Result();var reps=Session.Filed;if(r==null||reps.Count==0)return;
@@ -1321,44 +1423,28 @@ namespace Corrigible.Desk.Bridge
             vm.Success=r.Success;
             vm.ResultTitle=r.Success?Loc.T("SEKTÖR GERİ ALINDI"):r.Retreat?Loc.T("GERİ ÇEKİLDİ"):last.Team.All(m=>m.State!="a")?Loc.T("EKİP DÜŞTÜ")
                 :loot&&hRep!=null&&!hRep.Objects.Any(o=>Baskin.IsTarget(o.K))?Loc.T("İKMAL KAYBEDİLDİ"):Loc.T("SÜRE DOLDU");
-            vm.ResultTurn=Loc.F("TUR {0} · PAFTA {1}/3",r.Turns,reps.Max(x=>x.Room));vm.ResultPlace=ResultPlace;
-            IEnumerable<RaidResultRow> rows;
-            if(targetCache!=null&&targetCache.Length>0)
-                rows=targetCache.Select((t,i)=>new RaidResultRow{Label=targetCacheKeys!=null&&i<targetCacheKeys.Length?Loc.T(targetCacheKeys[i]):t.Name,Value=t.Broken?(loot&&r.Success?Loc.T("alındı"):loot&&(hRep!=null&&hRep.Cargo>=0||last.Cargo==-2)?Loc.T("kayboldu"):Loc.T("kırıldı")):loot?Loc.T("geride kaldı"):Loc.F("{0}/{1}",t.Hp,t.Max),Good=t.Broken&&r.Success});
-            else rows=new[]{new RaidResultRow{Label=loot?Loc.T("İkmal kasası"):Loc.T("Hedef dolap"),Value=hRep==null?Loc.T("ulaşılamadı"):"—"}};
-            int a=last.Team.Count(m=>m.State=="a"),n=last.Team.Count;
-            bool escaped=reps.Any(x=>x.Return)||hRep?.End=="pass"||State.Escape;
-            // Tesisten çıkarılan gövdeler ekip satırının değerinde (kartta dört satır yeri var)
-            int carried=last.Team.Count(m=>m.Body==2);
-            var squad=escaped?new RaidResultRow{Label=Loc.T("Tahliye edilen"),Value=carried>0?Loc.F("{0}/{1} · {2} çıkarıldı",a,n,carried):Loc.F("{0}/{1}",a,n),Good=a==n}:new RaidResultRow{Label=Loc.T("Ekip"),Value=Loc.F("{0}/{1} ayakta",a,n)};
-            // Tesis aşama 12 (Katar): kenardan düşenler ekip satırının ekinde ("· 1 vagondan düştü")
-            if(FacilityConditionText.ResultOverboard(last.Team.Count(m=>m.State=="k")) is string overboard)squad.Value=Loc.F("{0} {1}",squad.Value,overboard);
-            // Süre dolarken kapıya varamayan ve sağ dönenler ekip satırının ekinde
-            int withdrew=last.Team.Count(m=>m.State=="w");if(withdrew>0)squad.Value=Loc.F("{0} · {1} geri çekildi",squad.Value,withdrew);
-            vm.ResultRows=rows.Append(new RaidResultRow{Label=Loc.T("Kırılan sivil sunucu"),Value=r.Collateral.ToString()}).Append(squad).ToArray();
-            // Spot: hedef odasında hedef, öbür odalarda geçit (sonucun yeri)
-            if(State.Room.Type==RoomType.Target&&targetForms.Count>0){var t=targetForms[0];vm.Spot=new Vector3(t.x,t.y,r.Success?.15f:.45f);}
-            else{var at=Baskin.GateTiles(State).Concat(State.Room.West).FirstOrDefault();vm.Spot=new Vector3(at.X,at.Y,.45f);}
+            bool escaped=State.Escape,cargoLost=hRep!=null&&hRep.Cargo>=0||last.Cargo==-2;
+            vm.ResultRows=RaidResultText.Rows(RaidResultText.Target(ResultTargets(),loot,r.Success,cargoLost),r.Collateral,
+                RaidResultText.Team(escaped,last.Team.Count(m=>m.State=="a"),last.Team.Count,r.Extracted.Count,RaidResultText.Wounded(Session.Sim,State.Params,r),r.Overboard.Count));
         }
         /// <summary>
-        /// Tesis aşama 11: savunmanın sonuç kartı (raporlardan ve son tahtadan): KANAT TUTULDU / RÖLE KIRILDI / KANAT DÜŞTÜ, “TUR 10/10 ·
-        /// PAFTA 2/3”, satırlar saha rölesi, terk edilen oda, kırılan sivil sunucu, ekip (“3/3 ayakta · 1 çıkarıldı”). Spot röle ya da batı girişi.
+        /// Tesis aşama 11: savunmanın sonuç kartı (raporlardan ve son tahtadan): KANAT TUTULDU / RÖLE KIRILDI / KANAT DÜŞTÜ,
+        /// satırlar saha rölesi, kırılan sivil sunucu, ekip (“3/3 ayakta · 1 çıkarıldı”). Ek 5 (Ek5-S8 a): tek oda.
         /// </summary>
         void DefenseCard(RaidViewModel vm)
         {
             var r=Session.Result();var reps=Session.Filed;if(r==null||reps.Count==0)return;
             var last=reps[reps.Count-1];
             var relay=targetForms.FirstOrDefault(t=>t.kind==Baskin.RelayKind);
-            bool reached=State.Room.Type==RoomType.Target&&relay.kind!=null;
-            int hp=reached?Baskin.RelayHp(State):-1,max=reached?relay.max:Session.Sim.DefenseRelayHpFor(State.Params.Perks);
+            bool reached=relay.kind!=null;
+            int max=reached?relay.max:Session.Sim.DefenseRelayHpFor(State.Params.Perks),hp=reached?Baskin.RelayHp(State):max;
             vm.Success=r.Success;
-            vm.ResultTitle=FacilityDefenseRaidText.ResultTitle(r.Success,reached&&hp<0);
-            vm.ResultTurn=FacilityDefenseRaidText.ResultTurn(r.Turns,State.MaxTurns,reps.Max(x=>x.Room));vm.ResultPlace=ResultPlace;
-            vm.ResultRows=FacilityDefenseRaidText.ResultRows(r.Success,hp,max,reached,RaidChain.Abandoned(State.Params,reps),RoomTrust,r.Collateral,
-                last.Team.Count(m=>m.State=="a"),last.Team.Count,r.Extracted.Count);
-            if(reached)vm.Spot=new Vector3(relay.x,relay.y,r.Success?.15f:.45f);
-            else{var at=State.Room.West.FirstOrDefault();vm.Spot=new Vector3(at.X,at.Y,.45f);}
+            vm.ResultTitle=FacilityDefenseRaidText.ResultTitle(r.Success,hp<0);
+            vm.ResultRows=RaidResultText.Rows(RaidResultText.Relay(hp,max),r.Collateral,
+                RaidResultText.Team(false,last.Team.Count(m=>m.State=="a"),last.Team.Count,r.Extracted.Count,overboard:r.Overboard.Count));
         }
+        /// <summary>Onay panelinde kişinin adı (rolü yazılmaz: satır 360 px); adsız kadroda rolü.</summary>
+        string ConfirmName(Baskin.Unit u)=>string.IsNullOrEmpty(u.PersonName)?PersonalName(Baskin.UnitTypes[u.Type].Short[0]):u.PersonName;
         string PersonalName(char letter)
         {
             var person = State?.Units.FirstOrDefault(u => Baskin.IsSpecialist(u) && Baskin.UnitTypes[u.Type].Short == letter.ToString());
@@ -1388,20 +1474,18 @@ namespace Corrigible.Desk.Bridge
             }
             return roles.Where(Baskin.UnitTypes.ContainsKey).Select(r=>Baskin.UnitTypes[r].Short[0]);
         }
-        static string AbilityName(string ability,bool loot)=>ability switch{"sabotaj"=>loot?Loc.T("İkmal alma"):Loc.T("Sabotaj"),"emp"=>Loc.T("EMP atışı"),"dinamit"=>Loc.T("Dinamit"),"duman"=>Loc.T("Sis bombası"),_=>Loc.T("Kanca")};
+        internal static string AbilityName(string ability,bool loot)=>ability switch{"sabotaj"=>loot?Loc.T("İkmal alma"):Loc.T("Sabotaj"),"emp"=>Loc.T("EMP atışı"),"dinamit"=>Loc.T("Dinamit"),"duman"=>Loc.T("Sis bombası"),_=>Loc.T("Kanca")};
         /// <summary>Yetenek satırının menzili; sınırlı yetenekte kalan hak.</summary>
         static string AbilityRange(string ability,int charges)=>ability switch{"sabotaj"=>Loc.T("bitişik kare"),"emp"=>Loc.T("düz hat, 2–5 kare"),
             "dinamit"=>Loc.F("bitişik · {0} dinamit",Math.Max(0,charges)),"duman"=>Loc.F("düz hat, 1–4 · {0} bomba",Math.Max(0,charges)),_=>Loc.T("düz hat, 5 kare")};
-        /// <summary>Niyet bu kareye zarar verir mi (onarım, kalkan, çoğaltma vermez; patlama çevresine verir).</summary>
-        static bool Threatens(Baskin.IntentView i,int x,int y)=>i.HasTarget&&!i.TargetNone&&i.Kind!="repair"&&i.Kind!="shield"&&i.Kind!="clone"&&i.Kind!="build"&&i.Kind!="seal"&&
-            (i.Area.Count>0?i.Area.Any(a=>a.X==x&&a.Y==y):i.TargetX==x&&i.TargetY==y);
-        static string IntentName(string kind)=>kind switch{"emp" or "kanca" or "sabotaj"=>AbilityName(kind,false),"repair"=>Loc.T("onarım"),"melee"=>Loc.T("vuruş"),"lob"=>Loc.T("havan"),"blast"=>Loc.T("patlama"),
-            "lock"=>Loc.T("kilit"),"shield"=>Loc.T("kalkan"),"clone"=>Loc.T("çoğaltma"),"flame"=>Loc.T("alev"),"ram"=>Loc.T("koşu darbesi"),"pull"=>Loc.T("çekiş"),
-            "seal"=>Loc.T("kalas kurma"),"build"=>Loc.T("dron montajı"),"frost"=>Loc.T("kırağı"),"thrust"=>Loc.T("itki"),_=>Loc.T("ateş")};
+        /// <summary>Kişi kartının yetenek satırındaki kısa değer (Ek5-E5a; metin_karari.md §4). Sınırlı yetenekte kalan hak da: uzun biçim ("menzil 1–4 ·
+        /// 2 hak", "bitişik kare · 2 hak") satıra iki dilde birden sığmaz, yalnız erim yazılır.</summary>
+        static string AbilityValue(string ability,int charges)=>ability switch{"sabotaj"=>Loc.T("bitişik kare"),"emp"=>Loc.F("menzil {0}","2–5"),
+            "dinamit"=>Loc.F("{0} · {1} hak",RaidCellText.Tiles(1),Math.Max(0,charges)),"duman"=>Loc.F("{0} · {1} hak","1–4",Math.Max(0,charges)),_=>Loc.F("menzil {0}",5)};
         /// <summary>Havada olan makineler dron resmiyle, yerdekiler bakım robotu resmiyle.</summary>
-        /// <summary>Nesnenin küçük resmi: dolaplar, soğutma ünitesi ve olay nesneleri (tüp, kaynak kolu kaidesi, tavan enkazı) kendi
-        /// prefab'larından çizilir (SiginakTextureBaker.PieceThumbs).</summary>
-        static string ObjectThumb(string kind)=>FacilityGearText.ObjectThumb(kind)??kind switch{"cool"=>"thumb_cooling","pano" or "anten" or "vana"=>"thumb_cooling","tup" or "varil"=>"thumb_tube","kereste"=>"thumb_plank","kol"=>"thumb_weld","enkaz"=>"thumb_debris","civ"=>"thumb_civ","spawner"=>"thumb_spawner",Baskin.RelayKind=>"thumb_relay",_=>"thumb_cabinet_"+kind};
+        /// <summary>Nesnenin küçük resmi: dolaplar, soğutma ünitesi ve olay nesneleri (tüp, robot kol, tavan enkazı; Ek5-G7: varil ve kereste
+        /// yığını kendi modelinden) kendi prefab'larından çizilir (SiginakTextureBaker.PieceThumbs).</summary>
+        static string ObjectThumb(string kind)=>FacilityGearText.ObjectThumb(kind)??kind switch{"cool"=>"thumb_cooling","pano" or "anten" or "vana"=>"thumb_cooling","tup"=>"thumb_tube","varil"=>"thumb_barrel","kereste"=>"thumb_logs","kol"=>"thumb_weld","enkaz"=>"thumb_debris","civ"=>"thumb_civ","spawner"=>"thumb_spawner",Baskin.RelayKind=>"thumb_relay",_=>"thumb_cabinet_"+kind};
         static string EnemyThumb(string type)=>type switch{"bakim"=>"thumb_maint","zdron"=>"thumb_armordrone","kalkan"=>"thumb_shielddrone","havan"=>"thumb_mortar","bomba"=>"thumb_bomber","kilit"=>"thumb_locker","cogalt" or "montaj"=>"thumb_replicator","alev"=>"thumb_mortar",
             "muhur" or "capa"=>"thumb_locker","tampon"=>"thumb_maint","kirag"=>"thumb_shielddrone",_=>"thumb_drone"};
         /// <summary>Bölge olayı karesinin hover satırı (<see cref="Baskin.HazardMark.Kind"/>); Bad: üstünde durana zarar verebilir.</summary>
@@ -1436,12 +1520,6 @@ namespace Corrigible.Desk.Bridge
             "melt"=>(FacilityConditionText.PlanTrough,true),"flood"=>(FacilityConditionText.PlanFlood,true),
             _=>(null,false),
         };
-        /// <summary>Görev çipi: bölgenin özelliği (yoksa görev türü).</summary>
-        string RegionLabel(bool loot)
-        {
-            var trait=State.Params?.Traits?.FirstOrDefault(t=>Baskin.RegionTraits.ContainsKey(t));
-            return trait!=null?DeskText.Upper(Loc.T(Baskin.RegionTraits[trait].Name)):loot?Loc.T("İKMAL GÖREVİ"):Loc.T("KOPYALAMA");
-        }
         /// <summary>Çipin açıklaması (kart dört satır): bölge özelliği, imza makinesi ve kademe; bölgesiz baskında görev ipucu.</summary>
         /// <summary>Baskının odası (bölgenin binasında; harekât dışında ya da sektörsüz baskında null).</summary>
         string Room{get{var p=State?.Params;var region=GameData.Find(p?.Region);int i=GameData.SectorIndex(p?.SectorId);return region!=null&&i>=0?region.Sector(i):null;}}
@@ -1449,11 +1527,11 @@ namespace Corrigible.Desk.Bridge
         {
             var parts=new List<string>();
             var p=State.Params;
-            // Yer: bina ve oda (görev çipinin başı odayı büyük harfle yazar)
+            // Yer: bina ve oda
             var region=GameData.Find(p?.Region);int sector=GameData.SectorIndex(p?.SectorId);
             if(region!=null&&sector>=0)parts.Add(Loc.F("Yer · {0} · {1:00} {2}",region.Building,sector+1,region.Sector(sector)));
-            // Tesis odası: pafta ve odanın adı (örnek tahtada Room null)
-            if(State.Room!=null)parts.Add(Loc.F("Pafta {0}/3 · {1}",State.Room.Index,State.Room.Name));
+            // Tesis odası: odanın adı (Ek 5: tek oda, pafta numarası yok; örnek tahtada Room null)
+            if(State.Room!=null)parts.Add(Loc.F("Oda · {0}",State.Room.Name));
             var trait=p?.Traits?.FirstOrDefault(t=>Baskin.RegionTraits.ContainsKey(t));
             if(trait==null){parts.Add(loot?Loc.T("Bir uzmanla ikmal kasasına yaklaş. Q ile yeteneği seç, kasaya tıkla ve malzemeleri al. Kasayı imha etme."):Loc.T("Her tur yeni robotlar uyanabilir."));return string.Join("\n",parts);}
             parts.Add(Loc.F("{0}: {1}",Loc.T(Baskin.RegionTraits[trait].Name),Loc.T(Baskin.RegionTraits[trait].Desc)));
@@ -1464,7 +1542,7 @@ namespace Corrigible.Desk.Bridge
             if(p!=null)parts.Add(TierText(p.Tier));
             return string.Join("\n",parts);
         }
-        /// <summary>Zorluk kademesi cümlesi (görev çipi, görev fişi). Payda yazılmaz: harekâtın ulaşabildiği en yüksek kademe
+        /// <summary>Zorluk kademesi cümlesi (görev fişi). Payda yazılmaz: harekâtın ulaşabildiği en yüksek kademe
         /// dengeye bağlıdır (<c>Simulation.MaxTier</c>; haritadaki “TEHDİT n/m” onu okur).</summary>
         public static string TierText(int tier)=>tier switch
         {

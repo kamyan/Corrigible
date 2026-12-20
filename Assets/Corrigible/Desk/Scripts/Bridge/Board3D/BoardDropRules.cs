@@ -113,8 +113,8 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Komutsuz ama kabul edilen bırakma: iş emrindeki fişin ya da ([B]) formdaki tarif kartının kâğıt üstünde yer değiştirmesi
-        /// (yalnız yerleşim dosyası). Sunucu <c>Resolve(true)</c> der; fişte <see cref="BoardUiState.SetChipPose"/>, tarif kartında
-        /// <see cref="BoardUiState.RecipePoses"/> ile yeri saklar.
+        /// (yalnız sunum). Sunucu <c>Resolve(true)</c> der; fişin yerini <see cref="BoardUiState.SetChipPose"/> ile saklar, tarif kartı
+        /// formdaki tek yerine döner.
         /// </summary>
         public static bool IsLayoutOnly(BoardCardKind kind, string id, BoardTarget t, Simulation sim)
         {

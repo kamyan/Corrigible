@@ -14,14 +14,18 @@ namespace Corrigible.Desk.Bridge
     {
         public string Kind; public int Other; public bool Usable;
         public string Name, Detail, Reason;
+        /// <summary>Kartın sağındaki kısa değer (Ek5-E5a): erimi olan hamlede "3 kare", öbürlerinde boş.</summary>
+        public string Value;
+        /// <summary>Hamlenin istediği hak bu tur kullanıldı (kartta üstü çizili).</summary>
+        public bool Spent;
         /// <summary>Kartın ayrıntı sütunu: kullanılabilirken bedel ve değer, değilse nedeni.</summary>
         public string Shown => Usable ? Detail : Reason;
     }
 
     /// <summary>
     /// Tesis hamlelerinin oyuncu metinleri (aşama 7; Docs/TESIS-BASKINLARI-TASARIMI.md §4, §11.5): yetenek kartının hamle satırları
-    /// (hangi hamle bu odada anlamlı, adı, bedeli, kullanılamıyorsa neden), kurulu hamlenin iki etkisi, telsiz fişleri (oyuncu
-    /// hamlesi, yürüyüşte yük alımı, GEÇ notu, makine evresinin pusu ve yük satırı) ve karenin hover satırları (gövde, yük, sandık
+    /// (hangi hamle bu odada anlamlı, adı, bedeli, kullanılamıyorsa neden), kurulu hamlenin iki etkisi ve
+    /// karenin hover satırları (gövde, yük, sandık
     /// nişi, kepenk, tutuş, pusu hattı). Saf ve durumsuz: tahtayı okur, değiştirmez. Değerler <see cref="Baskin.BState.Moves"/>'tan
     /// ve dengeden (kural 7). Örnek tahtada (Room ya da Moves null) seçenek ve satır üretmez.
     /// </summary>
@@ -30,21 +34,28 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Ekip uzmanının yürüyüşü (Core'un WalkRange kuralı): kişinin kartındaki değer, yoksa türün.</summary>
         public static int Range(Baskin.Unit u) => u.MoveRange > 0 ? u.MoveRange : Baskin.UnitTypes[u.Type].Move;
 
-        /// <summary>Kartta ve fişte kısa ad: kişinin adı, kişisiz kadroda rolün adı.</summary>
+        /// <summary>Kartta ve kayıtta kısa ad: kişinin adı, kişisiz kadroda rolün adı.</summary>
         public static string Who(Baskin.Unit u) => u == null ? string.Empty : !string.IsNullOrEmpty(u.PersonName) ? u.PersonName : Baskin.UnitTypes[u.Type].Name;
 
         /// <summary>
         /// Son nefes (Core: <see cref="Baskin.Unit.Breath"/>; aşama 6): oda biterken bu evrede düşen ve ayakta çıkan ekiple giden gövde
-        /// (Core'un oda raporunda geçişte Body 1, tesisin girişinde 2). Yalnız oda biterken yazılır; örnek tahtada hep false.
+        /// (Core'un oda raporunda Body 2). Yalnız oda biterken yazılır; örnek tahtada hep false.
         /// </summary>
         public static bool GoesWithTeam(Baskin.Unit u) => u != null && u.Breath && Baskin.LyingBody(u);
 
-        /// <summary>Tahtada yatan ve ekiple gitmeyen gövde (<see cref="Baskin.LyingBody"/>, son nefes değil): taşınmazsa ölür.</summary>
+        /// <summary>Tahtada yatan ve ekiple gitmeyen gövde (<see cref="Baskin.LyingBody"/>, son nefes değil): taşınmazsa ölür; Sedye'de
+        /// (<see cref="Stretcher"/>) ekipten biri ayakta çıkarsa o da çıkar.</summary>
         public static bool Lying(Baskin.Unit u) => Baskin.LyingBody(u) && !u.Breath;
 
-        static string Cell(Baskin.BState B, int x, int y) => RaidBoard3D.CellName(B?.Room?.Index ?? 0, x, y);
+        /// <summary>Sedye bu tahtada işler (Core: <c>RaidChain.Report</c>; Ek5-S76 a): saldırıda, ekipten biri ayakta çıkarsa odada yatanlar da
+        /// çıkarılır. Savunmada ve örnek tahtada false.</summary>
+        public static bool Stretcher(Baskin.BState B) => B?.Room != null && B.Moves != null && B.Moves.Stretcher && !Baskin.IsDefense(B);
+
+        /// <summary>Baskın bitti ve bu gövdeyi sedye çıkardı (oda raporunun Body 2'si; Core'un kuralıyla aynı).</summary>
+        public static bool OnStretcher(Baskin.BState B, Baskin.Unit u) => Stretcher(B) && Lying(u) && (B.Phase == "won" || B.Phase == "lost")
+            && B.Units.Any(v => Baskin.IsSpecialist(v) && v.Out && !v.Dead);
+
         static Baskin.Unit ById(Baskin.BState B, int id) => B.Units.FirstOrDefault(v => v.Id == id);
-        static DeskLang Lang => Loc.Lang == Loc.English ? DeskLang.En : DeskLang.Tr;
 
         /// <summary>Hamle satırının simgesi (var olan sprite'lar): pusu ve koşu yıldırım, sürükleme ve menfez bot, fırlatma ve iş göz.</summary>
         public static string Icon(string kind) => FacilityGearText.Handles(kind) ? FacilityGearText.Icon(kind) : kind == Baskin.ActAmbush || kind == Baskin.ActRush ? "ic_bolt_s"
@@ -94,8 +105,13 @@ namespace Corrigible.Desk.Bridge
         {
             var targets = Baskin.ActionTargets(B, u, kind, other);
             bool usable = Baskin.CanAction(B, u, kind) && targets.Count > 0;
-            return new MoveOption { Kind = kind, Other = other, Usable = usable, Name = Name(B, u, kind, other), Detail = Detail(B, u, kind), Reason = usable ? null : Reason(B, u, kind, other) };
+            return new MoveOption { Kind = kind, Other = other, Usable = usable, Name = Name(B, u, kind, other), Detail = Detail(B, u, kind), Reason = usable ? null : Reason(B, u, kind, other),
+                Value = kind == Baskin.ActThrow ? RaidCellText.Tiles(Baskin.ThrowRangeFor(B, u)) : kind == Baskin.ActBark ? RaidCellText.Tiles(B.Moves.BarkRange) : null, Spent = !usable && Spent(u, kind) };
         }
+
+        /// <summary>Hamlenin istediği hak bu tur kullanıldı mı: yeteneğin yerine olanlarda yetenek, yürüyüş isteyenlerde ikisinden biri. Kilitli ve donmuş
+        /// uzman yürümemiştir.</summary>
+        static bool Spent(Baskin.Unit u, string kind) => u.Acted || Baskin.CostOf(kind) != Baskin.ActionCost.Ability && u.Moved && !u.Locked && !u.Frozen;
 
         /// <summary>İki kişilik işin kareleri: kapalı kepenk ve açılmamış büyük sandık nişi (tahta sırasıyla).</summary>
         public static List<Baskin.Pt> JointWorks(Baskin.BState B)
@@ -211,66 +227,6 @@ namespace Corrigible.Desk.Bridge
             }
         }
 
-        // ---------- Telsiz fişleri (sunum; kayda girmez) ----------
-        /// <summary>
-        /// Oyuncu hamlesinin telsiz fişi (hamleden sonraki durumdan ve efektlerinden): <paramref name="actor"/> hamleyi veren,
-        /// (x, y) tıklanan hedef kare, <paramref name="other"/> sürüklenen gövde; <paramref name="nameOf"/> birim kimliğinden adı verir
-        /// (yoksa <see cref="Who"/>). Tanınmayan türde null.
-        /// </summary>
-        public static string Slip(Baskin.BState after, string kind, int actor, int x, int y, int other = 0, Func<int, string> nameOf = null)
-        {
-            if (after == null) return null;
-            string N(int id) => nameOf != null ? nameOf(id) : Who(ById(after, id));
-            string who = N(actor);
-            switch (kind)
-            {
-                case Baskin.ActAmbush:
-                    var owner = ById(after, actor);
-                    var line = owner != null ? Baskin.AmbushLine(after, owner) : new List<Baskin.Pt>();
-                    var first = line.Count > 0 ? line[0] : new Baskin.Pt(x, y);
-                    var last = line.Count > 0 ? line[line.Count - 1] : new Baskin.Pt(x, y);
-                    return Loc.F("{0} · pusu · {1}–{2}", who, Cell(after, first.X, first.Y), Cell(after, last.X, last.Y));
-                case Baskin.ActRush: return Loc.F("{0} · koşu darbesi → {1}", who, Cell(after, x, y));
-                case Baskin.ActDrag: return Loc.F("{0} · {1} sürükleniyor → {2}", who, N(other), Cell(after, x, y));
-                case Baskin.ActThrow: return Loc.F("{0} · yük → {1}", who, N(after.Carrier));
-                case Baskin.ActJoint:
-                    bool crate = Baskin.CellAt(after, x, y).Crate;
-                    if (after.FxList.Any(f => f.K == "open")) return crate ? Loc.F("büyük sandık açıldı · {0}", Cell(after, x, y)) : Loc.F("kepenk kalktı · {0}", Cell(after, x, y));
-                    return crate ? Loc.F("{0} · büyük sandık tutuluyor", who) : Loc.F("{0} · kepenk tutuluyor", who);
-                case Baskin.ActVent: return Loc.F("{0} · menfez → {1}", who, Cell(after, x, y));
-                default: return FacilityGearText.Slip(after, kind, actor, x, y, nameOf);
-            }
-        }
-
-        /// <summary>Yürüyüşte yerdeki yükü alan uzmanın fişi (kare önekli).</summary>
-        public static string PickupSlip(Baskin.BState B, string who, int x, int y) => Loc.F("{0} · yük alındı · {1}", who, Cell(B, x, y));
-
-        /// <summary>Herkes kapıdayken GEÇ'in fişi; tahtada yatan gövde varsa sayısıyla uyarır (GEÇ onaysızdır; dönüşte toplanabilir).</summary>
-        public static string PassSlip(Baskin.BState B)
-        {
-            int down = B?.Room == null ? 0 : B.Units.Count(Lying);
-            // Aşama 11: savunmada GEÇ "İÇERİ ÇEKİL"dir (onaylı; oda terk edilir)
-            if (Baskin.IsDefense(B)) return down > 0 ? Loc.F("ekip kapıda · yerde {0} gövde · İÇERİ ÇEKİL'e bas", down) : Loc.T("ekip kapıda · İÇERİ ÇEKİL'e bas");
-            // Aşama 12: Katar'ın dönüş geçidinde Teknisyen vagonu ayırabilir (AYIR, Q)
-            if (down == 0 && FacilityConditionText.PassSlip(B) is string katar) return katar;
-            return down > 0 ? Loc.F("ekip kapıda · yerde {0} gövde · GEÇ'e bas", down) : Loc.T("ekip kapıda · GEÇ'e bas");
-        }
-
-        /// <summary>Makine evresi efektinin tesis fişi: pusu vuruşu (makinenin adı ve yeni karesi) ve yükün yere düşmesi; öbürlerinde null.
-        /// <paramref name="before"/>: evrenin sunum kopyası (makinenin türü için).</summary>
-        public static string EffectSlip(Baskin.Fx fx, Baskin.BState before)
-        {
-            if (fx == null || before == null) return null;
-            if (fx.K == "ambush-hit")
-            {
-                var m = ById(before, fx.Unit);
-                string name = m != null ? DeskText.Lower(Baskin.UnitTypes[m.Type].Name, Lang) : string.Empty;
-                return Loc.F("pusu · {0} · {1}", name, Cell(before, fx.X, fx.Y));
-            }
-            if (fx.K == "cargo-drop") return Loc.F("yük yere düştü · {0}", Cell(before, fx.X, fx.Y));
-            return null;
-        }
-
         // ---------- Hover kartı ----------
         /// <summary>Karede tahtada yatan gövde (kapıda ve çıkarılmış olan değil); yoksa null.</summary>
         public static Baskin.Unit BodyAt(Baskin.BState B, int x, int y) => B?.Room == null ? null : B.Units.FirstOrDefault(u => Baskin.LyingBody(u) && u.X == x && u.Y == y);
@@ -288,8 +244,9 @@ namespace Corrigible.Desk.Bridge
         /// <summary>
         /// Karenin tesis hover satırları (sırayla): yatan gövde (birimsiz karede iki satır, ayakta birimin altındaysa tek; ekiple giden son
         /// nefes tek satır), yerdeki yük, kapalı sandık nişi, kapalı ve kalkık kepenk, tutulan iş, pusu hattı. Örnek tahtada boş.
+        /// <paramref name="lines"/>: durumun elde olan kayma hatları (<see cref="FacilityConditionText.TiltRows"/>).
         /// </summary>
-        public static List<RaidCardRow> TileRows(Baskin.BState B, int x, int y, Balance rules)
+        public static List<RaidCardRow> TileRows(Baskin.BState B, int x, int y, Balance rules, IReadOnlyList<Baskin.HazardLine> lines = null)
         {
             var o = new List<RaidCardRow>();
             if (B?.Room == null) return o;
@@ -299,7 +256,7 @@ namespace Corrigible.Desk.Bridge
             {
                 if (Baskin.UnitAt(B, x, y) == null)
                 {
-                    o.Add(new RaidCardRow { Icon = "ic_x_s", Text = Loc.T("Yerde: taşınmazsa ölür") });
+                    o.Add(new RaidCardRow { Icon = "ic_x_s", Text = Stretcher(B) ? Loc.T("Yerde: biri ayakta çıkarsa sedyeyle çıkar") : Loc.T("Yerde: taşınmazsa ölür") });
                     o.Add(new RaidCardRow { Icon = "ic_boots_s", Text = Loc.T("Yanındaki ya da üstündeki uzman E ile sürükler") });
                 }
                 else o.Add(new RaidCardRow { Icon = "ic_x_s", Text = Loc.F("Altında: {0} (yerde)", Who(body)) });
@@ -323,7 +280,7 @@ namespace Corrigible.Desk.Bridge
                 }
             // Aşama 12: Katar'ın açık kenarı (kuzey ve güney satırı), Yalpa'nın kayma satırları (Core okuyucuları)
             if (FacilityConditionText.OpenEdgeRow(B, x, y, rules) is RaidCardRow edge) o.Add(edge);
-            o.AddRange(FacilityConditionText.TiltRows(B, x, y));
+            o.AddRange(FacilityConditionText.TiltRows(B, x, y, lines));
             return o;
         }
     }

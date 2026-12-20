@@ -254,5 +254,121 @@ namespace Corrigible.Desk.Tests
             }
             finally { EditorSceneManager.CloseScene(scene, true); }
         }
+
+        const string KremPaperPath = DeskSpriteManifest.Root + "/Art/Siginak/Map/map_base_krem@2x.png";
+        const string MapLabelMaterialPath = DeskSpriteManifest.Root + "/Resources/Fonts & Materials/Sade Map Label.mat";
+
+        /// <summary>
+        /// Ek 4 · E4 adım 9a–9b (S57, geliştiricinin 5 Aralık cevabı 3 (b); harita.md §2.3–2.5): haritanın kâğıdı tasarımın kremine.
+        /// (1) Yeni kâğıt dokusunun orta %60'ı p75 L* 92,5 ± 1, b* 8 ± 2 (karede çerçeveyle ≈ 10). (2) Karşıtlık tabanları tokenlardan
+        /// doğrusal karışımla (harita.md'nin palet_sim modeli, örtüler 9b ölçümüyle düzeltilmiş: tek yön çizgi örtüsü 0,136 / 0,65 = 0,209,
+        /// p5 pikselinde 0,571 / 0,65 = 0,878, çünkü K23'te planın α'larıyla işgal p5 L* 80,3 ölçüldü, model 84,6 diyordu; deniz = dokunun p75 rengi):
+        /// özgür ↔ işgal ≥ 3,0, özgür ↔ cephe ≥ 2,3, cephe ↔ işgal ≥ 1,0 (desen farkıyla), özgür ↔ deniz ≥ 2,0 ΔE00; tarama çizgisi
+        /// ΔL* ≥ 8 (işgal ve cephe); aday yıkaması ↔ kendi durumu ≥ 5; WCAG etiket mürekkebi ≥ 7, ÖZGÜR mavisi ≥ 4,5, ink3 / işgal ≥ 4,5.
+        /// (3) Sahnede GenPaper bu dokuyu, lejantın işgal karesi tokenın rengini × hatchGain taşır (StyleLegend iki RawImage'la) ve etiket
+        /// malzemesinin halesi colors.map.labelHalo.
+        /// </summary>
+        [Test]
+        public void MapPalette_PaperAndContrast()
+        {
+            var t = SiginakTheme.Active;
+            Assert.IsNotNull(t);
+            // (1) Doku: orta %60, 4 pikselde bir örnek
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            Color sea;
+            try
+            {
+                Assert.IsTrue(ImageConversion.LoadImage(tex, System.IO.File.ReadAllBytes(KremPaperPath)), KremPaperPath);
+                Assert.AreEqual(new Vector2Int(3840, 2160), new Vector2Int(tex.width, tex.height), "eski dokuyla aynı boy");
+                var px = tex.GetPixels32();
+                var samples = new List<(double L, double b, Color32 c)>();
+                for (int y = (int)(0.2f * tex.height); y < (int)(0.8f * tex.height); y += 4)
+                    for (int x = (int)(0.2f * tex.width); x < (int)(0.8f * tex.width); x += 4)
+                    {
+                        var c = px[y * tex.width + x];
+                        var lab = ColorDE00.FromColor(c);
+                        samples.Add((lab.L, lab.B, c));
+                    }
+                var byL = samples.OrderBy(s => s.L).ToList();
+                double P(double q) => byL[(int)(q * (byL.Count - 1))].L;
+                double p75 = P(0.75), lo = P(0.70), hi = P(0.80);
+                var band = byL.Where(s => s.L >= lo && s.L <= hi).ToList();
+                double bMed = band.Select(s => s.b).OrderBy(v => v).ElementAt(band.Count / 2);
+                Assert.AreEqual(92.5, p75, 1.0, "kâğıt dokusu p75 L*");
+                Assert.AreEqual(8.0, bMed, 2.0, "kâğıt dokusu p75 bandının b*'si");
+                byte Med(System.Func<Color32, byte> ch) => band.Select(s => ch(s.c)).OrderBy(v => v).ElementAt(band.Count / 2);
+                sea = new Color32(Med(c => c.r), Med(c => c.g), Med(c => c.b), 255);
+            }
+            finally { Object.DestroyImmediate(tex); }
+
+            // (2) Karşıtlık tabanları (doğrusal karışım; proje renk uzayı Linear). Örtüler K23 ölçümüyle (E4 9b, adim_9.md): taramanın
+            // ekrandaki gerçek örtüsü planın modelindekinin ≈ 1 / 0,65 katı; tarama α'ları da aynı oranla indi
+            const float Cov = 0.209f, CovP5 = 0.878f;
+            float gain = t.NumberOf("mapLiberation.hatchGain", 1);
+            Color Mix(Color bg, Color fg, float a)
+            {
+                a = Mathf.Clamp01(a);
+                Color r = bg;
+                for (int i = 0; i < 3; i++)
+                    r[i] = (float)ColorDE00.ToGamma(ColorDE00.ToLinear(bg[i]) * (1 - a) + ColorDE00.ToLinear(fg[i]) * a);
+                r.a = 1;
+                return r;
+            }
+            var landTok = t.ColorOf("mapLiberation.land");
+            Color h0 = t.ColorOf("mapLiberation.occupiedHatch[0]"), h1 = t.ColorOf("mapLiberation.occupiedHatch[1]");
+            Color hf = t.ColorOf("mapLiberation.frontHatch"), ghost = t.ColorOf("mapLiberation.freeGhost"), cand = t.ColorOf("mapLiberation.candidateFill");
+            var land = Mix(sea, landTok, landTok.a);
+            var occAvg = Mix(Mix(land, h0, Cov * h0.a * gain), h1, Cov * h1.a * gain);
+            var occP5 = Mix(land, h0, CovP5 * h0.a * gain);
+            var frAvg = Mix(land, hf, Cov * hf.a * gain);
+            var frP5 = Mix(land, hf, CovP5 * hf.a * gain);
+            var free = Mix(land, ghost, Cov * ghost.a * gain);
+            double L(Color c) => ColorDE00.FromColor(c).L;
+            double De(Color a, Color b) => ColorDE00.DeltaE00(a, b);
+            double Lum(Color c) => 0.2126 * ColorDE00.ToLinear(c.r) + 0.7152 * ColorDE00.ToLinear(c.g) + 0.0722 * ColorDE00.ToLinear(c.b);
+            double Wcag(Color a, Color b) { double x = Lum(a), y = Lum(b); return (System.Math.Max(x, y) + 0.05) / (System.Math.Min(x, y) + 0.05); }
+            Assert.GreaterOrEqual(De(free, occAvg), 3.0, "özgür ↔ işgal");
+            Assert.GreaterOrEqual(De(free, frAvg), 2.3, "özgür ↔ cephe %66,7");
+            Assert.GreaterOrEqual(De(frAvg, occAvg), 1.0, "cephe ↔ işgal (desen farkı ayrıca: tek yön / çapraz)");
+            Assert.GreaterOrEqual(De(free, sea), 2.0, "özgür kara ↔ deniz");
+            Assert.GreaterOrEqual(L(land) - L(occP5), 8.0, "işgal taramasının çizgisi ΔL*");
+            Assert.GreaterOrEqual(L(land) - L(frP5), 8.0, "cephe taramasının çizgisi ΔL*");
+            Assert.GreaterOrEqual(De(Mix(frAvg, cand, cand.a), frAvg), 5.0, "aday yıkaması ↔ cephe");
+            Assert.GreaterOrEqual(De(Mix(occAvg, cand, cand.a), occAvg), 5.0, "aday yıkaması ↔ işgal");
+            Assert.GreaterOrEqual(Wcag(t.ColorOf("map.labelInk"), sea), 7.0, "etiket mürekkebi / kâğıt");
+            Assert.GreaterOrEqual(Wcag(t.ColorOf("mapLiberation.freeStamp"), sea), 4.5, "ÖZGÜR mavisi / kâğıt");
+            Assert.GreaterOrEqual(Wcag(t.ColorOf("ink3"), occAvg), 4.5, "işgal yüzdesi (ink3) / işgal");
+
+            // (3) Sahne ve malzeme
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(MapLabelMaterialPath);
+            Assert.IsNotNull(mat, MapLabelMaterialPath);
+            Assert.AreEqual(0, Vector4.Distance(t.ColorOf("map.labelHalo"), mat.GetColor("_UnderlayColor")), 2e-3f, "etiket halesi = colors.map.labelHalo");
+            var krem = AssetDatabase.LoadAssetAtPath<Texture2D>(KremPaperPath);
+            Assert.IsNotNull(krem, KremPaperPath);
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                var layer = scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<LiberationMapLayer>(true)).Single();
+                var gen = (GeneratedMapRenderer)new SerializedObject(layer).FindProperty("generated").objectReferenceValue;
+                var so = new SerializedObject(gen);
+                Assert.AreSame(krem, ((RawImage)so.FindProperty("paper").objectReferenceValue).texture, "GenPaper krem kâğıtta");
+                var hatch = so.FindProperty("legendHatch");
+                Assert.AreEqual(2, hatch.arraySize, "lejantın işgal karesinin iki taraması");
+                var names = new[] { "map_hatch_45_p16", "map_hatch_m45_p16" };
+                for (int i = 0; i < 2; i++)
+                {
+                    var ri = (RawImage)hatch.GetArrayElementAtIndex(i).objectReferenceValue;
+                    Assert.IsNotNull(ri, "legendHatch[" + i + "]");
+                    Assert.AreEqual(names[i], ri.texture != null ? ri.texture.name : null, "legendHatch[" + i + "] dokusu");
+                    var want = GeneratedMapRenderer.LegendHatchColor(t, i);
+                    Assert.AreEqual(0, Vector4.Distance(want, ri.color), 2e-3f, "sahnedeki lejant karesi = token × hatchGain (" + i + ")");
+                    Assert.AreEqual(Mathf.Min(1, t.ColorOf("mapLiberation.occupiedHatch[" + i + "]").a * gain), want.a, 1e-5f);
+                }
+                // Ek 4 · E4C C2a (Ek4-S120, cevap 1 (c)): okra daha kırmızıya, #C08C43 → #C8743E (K23 işgal ↔ deniz ΔE00 1,46 → 2,06,
+                // p5 L* 83,7; adim_C2.md). Kilit yine okrayı korur: 1.4'ün kırmızı taraması #9A1E14 geri gelmesin.
+                Assert.AreEqual("C8743E", ColorUtility.ToHtmlStringRGB(GeneratedMapRenderer.LegendHatchColor(t, 0)), "okra (1.4'ün kırmızısı #9A1E14 değil)");
+            }
+            finally { EditorSceneManager.CloseScene(scene, true); }
+        }
     }
 }

@@ -28,6 +28,9 @@ namespace Corrigible.Desk
         [Tooltip("Ampul spotunun ve dolgusunun taban şiddeti bu bileşen üzerinden yazılır.")]
         [SerializeField] BulbFlicker bulb;
         [SerializeField] string bulbId = "bulbSpot", fillId = "bulbFill";
+        [Tooltip("Ampulle birlikte kırpışan öbür dolguların kimlikleri: i. kimlik BulbFlicker.fills[i + 1]'e gider (0. dolgu fillId). " +
+                 "Ek 4 · E4 adım 10: wallWash (ampulün duvardaki sekmesi; titremede duvar da söner). Boş = eski davranış.")]
+        [SerializeField] string[] bulbFillIds = Array.Empty<string>();
         [Tooltip("Kamerayı izleyen gölgesiz ortam dolgusu: three.js referansının her malzemedeki ortam haritasının (envMap 0,22) " +
                  "karşılığı; kameraya bakan yüzeyler (teleks kâğıdı, plakalar) onunla okunur. Şiddeti tarifte (envFill). Odanın içinde " +
                  "durur, oda gizlenince (baskın) söner.")]
@@ -127,11 +130,20 @@ namespace Corrigible.Desk
             WriteAmbient();
         }
 
+        /// <summary>Kimliğin BulbFlicker dolgu indeksi: fillId 0, bulbFillIds[k] k + 1; ampulün dolgusu değilse −1.</summary>
+        int FillIndex(string id)
+        {
+            if (id == fillId) return 0;
+            int k = bulbFillIds != null ? Array.IndexOf(bulbFillIds, id) : -1;
+            return k < 0 ? -1 : k + 1;
+        }
+
         float GetBase(int i)
         {
             string id = bindings[i].id;
             if (bulb != null && id == bulbId) return bulb.BaseIntensity;
-            if (bulb != null && id == fillId) return bulb.FillBase(0);
+            int f = bulb != null ? FillIndex(id) : -1;
+            if (f >= 0) return bulb.FillBase(f);
             return bindings[i].light.intensity;
         }
 
@@ -139,7 +151,8 @@ namespace Corrigible.Desk
         {
             string id = bindings[i].id;
             if (bulb != null && bulb.isActiveAndEnabled && id == bulbId) { bulb.BaseIntensity = v; return; }
-            if (bulb != null && bulb.isActiveAndEnabled && id == fillId) { bulb.SetFillBase(0, v); return; }
+            int f = bulb != null && bulb.isActiveAndEnabled ? FillIndex(id) : -1;
+            if (f >= 0) { bulb.SetFillBase(f, v); return; }
             bindings[i].light.intensity = v;
         }
 

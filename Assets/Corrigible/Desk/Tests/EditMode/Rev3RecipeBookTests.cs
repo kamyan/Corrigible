@@ -325,9 +325,9 @@ namespace Corrigible.Desk.Tests
         {
             // Kapalı (Aşama 3 sahne pozu, PBST:493–495 kilitli), okuma ve alçak (dress_room_board.js:169; yerel token)
             var closed = RecipeBookView.ClosedPoseLocal;
-            // Ek 4 · E3 11.11: kanca pozu token board.k4.book.hook (yedek aynı); Aşama 3'ün (−0,562; 0,993; −0,033)'ü defter × 1,55 olunca taşındı
-            Near(new Vector3(-0.5176f, 0.8613f, -0.033f), closed.position, 1e-5f, "kanca");
-            Assert.Less(Quaternion.Angle(Quaternion.Euler(-4, 0, 0), closed.rotation), 0.01f);
+            // Ek 4 · E3 11.11: kanca pozu token board.k4.book.hook (yedek aynı). Ek 5 · F9b: kapak karşıdan dik (eğim −4° → 0), defter × 1,493
+            Near(new Vector3(-0.5175f, 0.8621f, -0.0285f), closed.position, 1e-5f, "kanca");
+            Assert.Less(Quaternion.Angle(Quaternion.identity, closed.rotation), 0.01f, "eğimsiz");
             var read = RecipeBookView.ReadPoseLocal;
             Near(Theme.Vector("recipeBook.readPoseLocal.pos"), read.position, 1e-6f, "okuma pozu token");
             // Ek 4 · E3 11.1: K4 kamerası z −1,1835 → −1,290; okuma pozları aynı Δz −0,1065 ile (kameraya 0,315 m korunur)
@@ -850,6 +850,13 @@ namespace Corrigible.Desk.Tests
                         t.ForceMeshUpdate(true, true);
                         Assert.AreEqual(1, t.textInfo.lineCount, where + ": '" + t.text + "' tek satır");
                     }
+                    // Ek5-F11: kutular yazının boyunda; TMP'nin taşma bayrağı hiçbir yazıda kalkmaz (yedek fontun oku, Kalam'ın satırı, iki satırlık ad)
+                    foreach (var t in page.GetComponentsInChildren<TMP_Text>(false))
+                    {
+                        if (string.IsNullOrEmpty(t.text)) continue;
+                        t.ForceMeshUpdate(true, true);
+                        Assert.IsFalse(t.isTextOverflowing, where + ": '" + t.text + "' (" + t.name + ") kutusundan taşıyor");
+                    }
                     // Çıktı adı sığmazsa iki satıra kırılır (tesis aşama 9: uzun tesis tarifleri, ör. "Kumanda kelepçesi"); en çok iki satır
                     if (!string.IsNullOrEmpty(page.OutName.text))
                     {
@@ -904,26 +911,23 @@ namespace Corrigible.Desk.Tests
             var right = AssetDatabase.LoadAssetAtPath<Material>(Rev3BoardTextureBakerPaths.RightMat);
             if (right == null) Assert.Ignore("Recipe page R.mat yok (Aşama 5'in tek seferlik kurulumu): " + Rev3BoardTextureBakerPaths.RightMat);
             var left = AssetDatabase.LoadAssetAtPath<Material>(Rev3BoardTextureBakerPaths.LeftMat);
-            var cover = AssetDatabase.LoadAssetAtPath<Material>(Rev3BoardTextureBakerPaths.CoverMat);
             var page = AssetDatabase.LoadAssetAtPath<Texture2D>(Rev3BoardTextureBakerPaths.PageTex);
             var coverTex = AssetDatabase.LoadAssetAtPath<Texture2D>(Rev3BoardTextureBakerPaths.CoverTex);
-            Assert.IsNotNull(left); Assert.IsNotNull(cover); Assert.IsNotNull(page); Assert.IsNotNull(coverTex);
-            foreach (var m in new[] { left, right, cover })
+            Assert.IsNotNull(left); Assert.IsNotNull(page); Assert.IsNotNull(coverTex);
+            foreach (var m in new[] { left, right })
             {
                 Assert.AreEqual("Universal Render Pipeline/Lit", m.shader.name, m.name);
                 // Aşama 5 kabulü: kamerayı izleyen dolgu 0,3 m'deki defteri soldurur; sayfa tabanı R18a'nın bölge rengine göre ılık
-                var want = m == cover ? Color.white : new Color(0.9f, 0.74f, 0.62f, 1f);
-                Assert.Less(Mathf.Abs(want.r - m.GetColor("_BaseColor").r) + Mathf.Abs(want.g - m.GetColor("_BaseColor").g) + Mathf.Abs(want.b - m.GetColor("_BaseColor").b), 1e-3f, m.name + (m == cover ? ": beyaz boya" : ": ılık boya (0,9; 0,74; 0,62)"));
+                var want = new Color(0.9f, 0.74f, 0.62f, 1f);
+                Assert.Less(Mathf.Abs(want.r - m.GetColor("_BaseColor").r) + Mathf.Abs(want.g - m.GetColor("_BaseColor").g) + Mathf.Abs(want.b - m.GetColor("_BaseColor").b), 1e-3f, m.name + ": ılık boya (0,9; 0,74; 0,62)");
                 Assert.AreEqual(0f, m.GetFloat("_Surface"), m.name + ": opak");
             }
             Assert.AreSame(page, left.GetTexture("_BaseMap"));
             Assert.AreSame(page, right.GetTexture("_BaseMap"));
-            Assert.AreSame(coverTex, cover.GetTexture("_BaseMap"));
             Assert.AreEqual(new Vector2(-1, 1), left.GetTextureScale("_BaseMap"), "sol sayfa U aynalı (sırt U = 1)");
             Assert.AreEqual(new Vector2(1, 0), left.GetTextureOffset("_BaseMap"));
             Assert.AreEqual(Vector2.one, right.GetTextureScale("_BaseMap"));
             Assert.AreEqual(0.10f, left.GetFloat("_Smoothness"), 1e-4f, "pageFace pürüzü 0,9");
-            Assert.AreEqual(0.18f, cover.GetFloat("_Smoothness"), 1e-4f, "bookCloth pürüzü 0,82");
             Assert.AreEqual(792, page.width); Assert.AreEqual(1120, page.height);
             Assert.AreEqual(744, coverTex.width); Assert.AreEqual(1024, coverTex.height);
             foreach (var path in new[] { Rev3BoardTextureBakerPaths.PageTex, Rev3BoardTextureBakerPaths.CoverTex })
@@ -947,7 +951,6 @@ namespace Corrigible.Desk.Tests
             public const string CoverTex = "Assets/Corrigible/Desk/Art/Rev3/Textures/board/tx_book_cover.png";
             public const string LeftMat = "Assets/Corrigible/Desk/Art/Rev3/SceneMaterials/board/Recipe page L.mat";
             public const string RightMat = "Assets/Corrigible/Desk/Art/Rev3/SceneMaterials/board/Recipe page R.mat";
-            public const string CoverMat = "Assets/Corrigible/Desk/Art/Rev3/SceneMaterials/board/Book cover.mat";
         }
 
         RecipeBookPage LoadPage()

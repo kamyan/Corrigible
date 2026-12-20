@@ -49,12 +49,18 @@ namespace Corrigible.Desk.EditorTools
             // Kullanım Aşama 5'te; burada yalnız asset'ler kurulur.
             new Spec("IBMPlexMono-Regular", PlexMonoRegular, 400) { NoKern = true },
             new Spec("IBMPlexMono-Bold", PlexMonoBold, 700) { NoKern = true },
+            // Ek 5 (Ek5-E1a, E1b): tahta etiketleri ve baskın HUD'unun başlıkları (600), ikincil satırlar (500). SemiBold google/fonts'un
+            // ofl/ibmplexmono klasöründen (Ek5-S6). TTF'si olmayan font kurulumlarda atlanır (Installed), tema alanı boş kalır.
+            new Spec("IBMPlexMono-Medium", PlexMonoMedium, 500) { NoKern = true },
+            new Spec("IBMPlexMono-SemiBold", PlexMonoSemiBold, 600) { NoKern = true },
             new Spec("DejaVuSans", "DejaVuSans", 400) { Atlas = 512, Symbol = true },
             new Spec("DejaVuSans-Bold", "DejaVuSans-Bold", 700) { Atlas = 512, Symbol = true },
         };
 
         /// <summary>IBM Plex Mono asset adları (Rev6 S10): "PlexMono-Regular SDF", "PlexMono-Bold SDF" ve "… Dyn SDF".</summary>
         public const string PlexMonoRegular = "PlexMono-Regular", PlexMonoBold = "PlexMono-Bold";
+        /// <summary>Ek 5 (Ek5-E1a): "PlexMono-Medium SDF", "PlexMono-SemiBold SDF" ve "… Dyn SDF".</summary>
+        public const string PlexMonoMedium = "PlexMono-Medium", PlexMonoSemiBold = "PlexMono-SemiBold";
 
         /// <summary>Kurulan fontların özeti (testler ve araçlar için; tablo yalnız <see cref="Specs"/>'te düzenlenir).</summary>
         public static IReadOnlyList<(string Ttf, string Name, int Weight, bool Symbol, bool NoKern)> SpecTable =>
@@ -65,6 +71,9 @@ namespace Corrigible.Desk.EditorTools
 
         static bool refill;
 
+        /// <summary>TTF'si projede olan fontlar; ötekiler kurulumda atlanır (varsa SDF asset'ine dokunulmaz).</summary>
+        static Spec[] Installed() => Specs.Where(s => File.Exists(s.File)).ToArray();
+
         [MenuItem("Corrigible/Desk UI/Font asset'lerini kur")]
         public static void Build() => Build(false);
 
@@ -72,19 +81,21 @@ namespace Corrigible.Desk.EditorTools
         public static void Build(bool refillExisting)
         {
             refill = refillExisting;
+            var specs = Installed();
             var charset = File.ReadAllText(FontsDir + "/charset.txt").Replace("\n", "").Replace("\r", "");
-            var fonts = Specs.ToDictionary(s => s.Name, s => AssetDatabase.LoadAssetAtPath<Font>(s.File));
+            var fonts = specs.ToDictionary(s => s.Name, s => AssetDatabase.LoadAssetAtPath<Font>(s.File));
 
-            var has = Specs.ToDictionary(s => s.Name, s => Glyphs(fonts[s.Name], charset + FallbackGlyphs));
+            var has = specs.ToDictionary(s => s.Name, s => Glyphs(fonts[s.Name], charset + FallbackGlyphs));
 
             // Ana fontlarda bulunmayan karakterler DejaVu'ya gider
             var missingInMain = new HashSet<char>(FallbackGlyphs);
-            foreach (var s in Specs.Where(s => !s.Symbol))
+            foreach (var s in specs.Where(s => !s.Symbol))
                 foreach (var c in charset) if (!has[s.Name].Contains(c)) missingInMain.Add(c);
 
             var assets = new Dictionary<string, TMP_FontAsset>();
             var log = new StringBuilder();
-            foreach (var s in Specs)
+            foreach (var s in Specs.Except(specs)) log.AppendLine($"{s.Name}: TTF yok ({s.File}), atlandı");
+            foreach (var s in specs)
             {
                 // Boşluk (U+0020) da statik atlasta olmalı: yoksa her boşluklu metin dinamik yedekten bir alt ağ (ayrı draw call) açar
                 var source = s.Symbol ? missingInMain.ToArray() : (" " + charset).ToCharArray();
@@ -94,7 +105,7 @@ namespace Corrigible.Desk.EditorTools
             }
 
             // Yedek zinciri: kendi dinamik kopyası → DejaVu (400–500 Regular, 600+ Bold)
-            foreach (var s in Specs)
+            foreach (var s in specs)
             {
                 var dejavu = s.Weight >= 600 ? "DejaVuSans-Bold" : "DejaVuSans";
                 var main = assets[s.Name];
@@ -120,7 +131,13 @@ namespace Corrigible.Desk.EditorTools
         /// Tek bir fontun statik ve dinamik asset'ini kurar; öteki fontlara dokunmaz (tam <see cref="Build(bool)"/> kerning'i
         /// olmayan statik asset'leri, <see cref="Spec.NoKern"/> değilse, her seferinde yeniden doldurur). Ana fontta glifi olmayan karakterler DejaVu yedeğine gider.
         /// </summary>
-        public static string BuildOne(string name)
+        public static string BuildOne(string name) => BuildOne(name, true);
+
+        /// <param name="save">
+        /// true: <c>AssetDatabase.SaveAssets()</c> (projedeki bütün kirli varlıklar). false: yalnız bu fontun ana ve dinamik asset'i
+        /// yazılır; açık editörde başkasının kaydedilmemiş varlığına dokunulmaz.
+        /// </param>
+        public static string BuildOne(string name, bool save)
         {
             var s = Specs.First(x => x.Name == name);
             var font = AssetDatabase.LoadAssetAtPath<Font>(s.File);
@@ -136,7 +153,8 @@ namespace Corrigible.Desk.EditorTools
             main.fallbackFontAssetTable = new List<TMP_FontAsset> { dyn, dejavu };
             dyn.fallbackFontAssetTable = new List<TMP_FontAsset> { dejavu };
             EditorUtility.SetDirty(main); EditorUtility.SetDirty(dyn);
-            AssetDatabase.SaveAssets();
+            if (save) AssetDatabase.SaveAssets();
+            else { AssetDatabase.SaveAssetIfDirty(main); AssetDatabase.SaveAssetIfDirty(dyn); }
             var missing = new string(charset.Where(c => c > ' ' && !has.Contains(c)).Distinct().ToArray());
             return log + $"glifi olmayan ({missing.Length}, DejaVu yedeği): {missing}";
         }
@@ -144,29 +162,38 @@ namespace Corrigible.Desk.EditorTools
         [MenuItem("Corrigible/Desk UI/Şablon fontunu kur (Big Shoulders Stencil)")]
         static void BuildStencil() => Debug.Log("[Desk] " + BuildOne("BSS-ExtraBold"));
 
-        static readonly (string, int)[] PlexWeights = { (PlexMonoRegular, 4), (PlexMonoBold, 7) };
+        static readonly (string name, int index)[] PlexWeights = { (PlexMonoRegular, 4), (PlexMonoMedium, 5), (PlexMonoSemiBold, 6), (PlexMonoBold, 7) };
 
         /// <summary>
-        /// Rev6 (S10): IBM Plex Mono 400/700'ün statik ve dinamik asset'lerini kurar, ağırlık tablosunu bağlar
-        /// (<c>&lt;b&gt;</c> → Bold asset). Öbür fontlara dokunmaz; DejaVu asset'leri önceden kurulmuş olmalı.
-        /// Yeniden çalıştırmak atlası baştan çizmez (<see cref="Spec.NoKern"/>).
+        /// IBM Plex Mono'nun statik ve dinamik asset'lerini kurar (Rev6 S10: 400/700; Ek5-E1a: 500; Ek5-E1b: 600), ağırlık
+        /// tablosunu bağlar (<c>&lt;b&gt;</c> → Bold asset). Öbür fontlara dokunmaz; DejaVu asset'leri önceden kurulmuş olmalı.
+        /// Yeniden çalıştırmak atlası baştan çizmez (<see cref="Spec.NoKern"/>). Yalnız kendi asset'lerini kaydeder.
         /// </summary>
         [MenuItem("Corrigible/Rev6/Baskın etiket fontunu kur (IBM Plex Mono)")]
         public static string BuildPlexMono()
         {
             var log = new StringBuilder();
-            foreach (var name in new[] { PlexMonoRegular, PlexMonoBold }) log.AppendLine(name + ": " + BuildOne(name));
-            var assets = new Dictionary<string, TMP_FontAsset>();
-            foreach (var name in new[] { PlexMonoRegular, PlexMonoBold })
-            {
-                var fa = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(AssetPath(name));
-                if (fa == null) { log.AppendLine(name + ": asset kurulamadı, ağırlık tablosu bağlanmadı"); Debug.LogWarning("[Desk] " + log); return log.ToString(); }
-                assets[name] = fa;
-            }
-            Weights(assets, PlexWeights);
-            AssetDatabase.SaveAssets();
+            foreach (var (name, _) in PlexWeights) log.AppendLine(name + ": " + BuildOne(name, false));
+            log.AppendLine(LinkPlexWeights());
             Debug.Log("[Desk] IBM Plex Mono hazır.\n" + log);
             return log.ToString();
+        }
+
+        /// <summary>
+        /// Plex Mono ailesinin ağırlık tablolarını birbirine bağlar ve yalnız değişen asset'leri kaydeder. Asset'i olmayan üye atlanır;
+        /// tek font sonradan kurulunca (<see cref="BuildOne(string, bool)"/>) bu çağrılır.
+        /// </summary>
+        public static string LinkPlexWeights()
+        {
+            var assets = new Dictionary<string, TMP_FontAsset>();
+            foreach (var (name, _) in PlexWeights)
+            {
+                var fa = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(AssetPath(name));
+                if (fa != null) assets[name] = fa;
+            }
+            Weights(assets, PlexWeights);
+            foreach (var fa in assets.Values) AssetDatabase.SaveAssetIfDirty(fa);
+            return "ağırlık tablosu: " + string.Join(", ", PlexWeights.Select(w => w.name + (assets.ContainsKey(w.name) ? "" : " (asset yok, atlandı)")));
         }
 
         /// <summary>
@@ -204,14 +231,15 @@ namespace Corrigible.Desk.EditorTools
         public static string AddMissingCharacters()
         {
             var charset = File.ReadAllText(FontsDir + "/charset.txt").Replace("\n", "").Replace("\r", "");
-            var fonts = Specs.ToDictionary(s => s.Name, s => AssetDatabase.LoadAssetAtPath<Font>(s.File));
-            var has = Specs.ToDictionary(s => s.Name, s => Glyphs(fonts[s.Name], charset + FallbackGlyphs));
+            var specs = Installed();
+            var fonts = specs.ToDictionary(s => s.Name, s => AssetDatabase.LoadAssetAtPath<Font>(s.File));
+            var has = specs.ToDictionary(s => s.Name, s => Glyphs(fonts[s.Name], charset + FallbackGlyphs));
             var missingInMain = new HashSet<char>(FallbackGlyphs);
-            foreach (var s in Specs.Where(s => !s.Symbol))
+            foreach (var s in specs.Where(s => !s.Symbol))
                 foreach (var c in charset) if (!has[s.Name].Contains(c)) missingInMain.Add(c);
 
             var log = new StringBuilder();
-            foreach (var s in Specs)
+            foreach (var s in specs)
             {
                 var fa = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(AssetPath(s.Name));
                 if (fa == null) { log.AppendLine($"{s.Name}: asset yok, önce “Font asset'lerini kur”"); continue; }
@@ -318,14 +346,20 @@ namespace Corrigible.Desk.EditorTools
             EditorUtility.SetDirty(m);
         }
 
+        /// <summary>Ailenin ağırlık tabloları; kurulmamış üye (<paramref name="assets"/>'te yok) atlanır, yalnız değişen asset kirlenir.</summary>
         static void Weights(Dictionary<string, TMP_FontAsset> assets, (string name, int index)[] family)
         {
             foreach (var (name, _) in family)
             {
-                var fa = assets[name];
+                if (!assets.TryGetValue(name, out var fa)) continue;
                 var table = fa.fontWeightTable;   // dizinin kendisi döner; yerinde düzenlenir
-                foreach (var (other, idx) in family) table[idx].regularTypeface = assets[other];
-                EditorUtility.SetDirty(fa);
+                bool changed = false;
+                foreach (var (other, idx) in family)
+                {
+                    if (!assets.TryGetValue(other, out var face) || table[idx].regularTypeface == face) continue;
+                    table[idx].regularTypeface = face; changed = true;
+                }
+                if (changed) EditorUtility.SetDirty(fa);
             }
         }
 

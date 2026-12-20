@@ -15,7 +15,7 @@ namespace Corrigible.Desk.EditorTools
     /// ilerler: her vardiya <c>PrintShift</c> + <c>FileShift(ReceiptId)</c> (kayda <c>board_print</c> / <c>board_file</c> girer);
     /// plan geçersizse ya da fiş reddedilirse fikstür nedeniyle durur. Devir fişinin (R19c) sunum fikstürleri
     /// <see cref="HandoverSlipFixtures"/>'tedir.
-    /// V.014 — Batı Avrupa özgür, Doğu Avrupa cephe 1/3, ekip hazır; sığınak PROMPT §7'deki gibi (bellekte). V.019 — V.014'ten devam, Doğu Avrupa özgürleşir
+    /// V.014 — Batı Avrupa özgür, Doğu Avrupa cephe 1/3, ekip hazır; sığınak PROMPT §7'deki gibi, alarm 7. vardiyada sıfır (bellekte). V.019 — V.014'ten devam, Doğu Avrupa özgürleşir
     /// (K3 dizisi oynar). V.015-yaralı — V.014'ten devam, baskın başarısız, Teknisyen düştü (tesiste kaldı; yerine yedek çıkar).
     /// K6 — V.014'te baskın başarısız (fon 62 → 50, Teknisyen düştü) ve bir YAPILAMADI satırı; şalter indirilince
     /// V.014 → 015 raporu çıkar. V.031 (Revizyon 2) — beş bölge özgür (Batı Avrupa, Doğu Avrupa, Orta Doğu, Afrika, Rusya),
@@ -29,8 +29,8 @@ namespace Corrigible.Desk.EditorTools
         static GameController Game => UnityEngine.Object.FindFirstObjectByType<GameController>();
 
         /// <summary>
-        /// Baskın emri ve oda zinciriyle sonucu (<see cref="RaidChainFixture"/>; tek kip: sonuç elle verilmez). Başarısızlıkta giriş
-        /// odasında geri çekilinir. Düşenler kadronun başından (önce Teknisyen); tesiste düşüp çıkarılmayan ölür. Bekleyen sunucu ödülü
+        /// Baskın emri ve oda zinciriyle sonucu (<see cref="RaidChainFixture"/>; tek kip: sonuç elle verilmez). Başarısızlıkta saldırı
+        /// odasında (Ek 5: kanadın tek odası) geri çekilinir. Düşenler kadronun başından (önce Teknisyen); tesiste düşüp çıkarılmayan ölür. Bekleyen sunucu ödülü
         /// (bölgenin son sektörü) tarifle seçilir: kartlı oyunda sonraki emri kilitler.
         /// </summary>
         static void Raid(Simulation sim, string sector, bool success = true, int down = 0)
@@ -92,6 +92,9 @@ namespace Corrigible.Desk.EditorTools
             Raid(sim, Simulation.HQ + "_2");
             StepTo(sim, 6);
             Raid(sim, Simulation.HQ + "_3");
+            // Ek5-S79: kırılan sunucu alarmı düşürmez; fikstürün kareleri kuşatmasız kalsın diye alarm burada bellekte sıfırlanır (eskiden
+            // sunucunun −4'ü altıncı vardiyanın alarmını sıfıra indirirdi)
+            sim.S.Alarm = 0;
             string second = Next(sim, "eeu");
             var r = sim.SelectLiberationRegion(second);
             if (!r.Ok) throw new InvalidOperationException(r.Msg);

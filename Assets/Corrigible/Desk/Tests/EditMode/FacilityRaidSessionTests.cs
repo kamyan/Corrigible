@@ -9,6 +9,8 @@ namespace Corrigible.Desk.Tests
     /// Tesis baskınının sunum oturumu (aşama 3; FacilityRaidSession): yalnız tesis baskınında kurulur, ilk oda giriş odası, rapor
     /// dosyalanınca raid_room kaydedilir ve sıradaki oda açılır, kayıttan devamda içinde bulunulan oda baştan aynı tahtayla açılır,
     /// reddedilen rapor hiçbir şeyi değiştirmez, sonuç ve kırılan sivil toplamı raporlardan. Saf sınıf; sahne açmaz.
+    /// <para>Ek 5 (Ek5-A7a): baskın tek oda (saldırı odası, dizin 3; Ek5-S7 c): kaçışta ekip tesisin girişinden çıkınca oda biter, rapor
+    /// tek ve son raportur (sıradaki oda yok, GEÇ yok); kayıttan devamda oda baştan açılır.</para>
     /// </summary>
     public class FacilityRaidSessionTests
     {
@@ -30,9 +32,9 @@ namespace Corrigible.Desk.Tests
             var session = new FacilityRaidSession(sim, null);
             Assert.IsFalse(session.Resumed);
             var B = session.Open();
-            Assert.AreEqual(1, session.Step.Room);
-            Assert.IsFalse(session.Step.Return);
-            Assert.AreEqual(RoomType.Entry, B.Room.Type);
+            // Ek 5: ilk (ve tek) oda saldırı odası
+            Assert.AreEqual(FacilityMaps.AttackIndex, session.Step.Room);
+            Assert.AreEqual(RoomType.Target, B.Room.Type);
             Assert.AreEqual(0, session.CollateralBefore);
             Assert.IsFalse(session.Closed);
             Assert.IsNull(session.Result());
@@ -48,19 +50,20 @@ namespace Corrigible.Desk.Tests
             var session = new FacilityRaidSession(sim, null);
             var B = session.Open();
             FacilityDeskKit.Calm(B);
+            // Ek 5 (Ek5-S7 c): kaçışta ekip tesisin girişinden çıkar, oda (baskın) biter; GEÇ yok
+            FacilityDeskKit.StartEscape(B);
             FacilityDeskKit.ToGateCore(B);
-            Assert.IsTrue(Baskin.Pass(B));
+            Assert.AreEqual("won", B.Phase);
             var report = session.Preview(B);
-            Assert.AreEqual("pass", report.End);
-            Assert.IsFalse(report.Last);
+            Assert.AreEqual("won", report.End);
+            Assert.IsTrue(report.Last);
             Assert.IsTrue(session.File(report).Ok);
             Assert.AreEqual("raid_room", sim.Record.commands.Last().kind);
-            Assert.AreEqual(2, session.NextStep.Value.Room);
+            Assert.IsNull(session.NextStep, "sıradaki oda yok");
+            Assert.IsTrue(session.Closed);
             Assert.AreEqual(1, session.Filed.Count);
             Assert.AreEqual("a", session.Member(0).State);
-            var next = session.Open();
-            Assert.AreEqual(2, next.Room.Index);
-            Assert.AreEqual(report.Collateral, session.CollateralBefore);
+            Assert.Throws<System.InvalidOperationException>(() => session.Open());
         }
 
         [Test]
@@ -69,18 +72,24 @@ namespace Corrigible.Desk.Tests
             var sim = FacilityDeskKit.New();
             FacilityDeskKit.StartFirst(sim);
             var live = new FacilityRaidSession(sim, null);
-            var B = live.Open();
-            FacilityDeskKit.Calm(B);
-            FacilityDeskKit.ToGateCore(B);
-            Assert.IsTrue(Baskin.Pass(B));
-            Assert.IsTrue(live.File(live.Preview(B)).Ok);
             string expected = Baskin.Signature(live.Open());
-
+            // Ek 5: rapor yokken devam aynı odayı baştan aynı tahtayla açar (rapor yok: Resumed false)
             var again = Replay.Restore(sim.Record);
             var resumed = new FacilityRaidSession(again, null);
-            Assert.IsTrue(resumed.Resumed);
-            Assert.AreEqual(2, resumed.NextStep.Value.Room);
+            Assert.IsFalse(resumed.Resumed);
+            Assert.AreEqual(FacilityMaps.AttackIndex, resumed.NextStep.Value.Room);
             Assert.AreEqual(expected, Baskin.Signature(resumed.Open()));
+
+            // Rapor dosyalanınca baskının odası kapanır: devamda açılacak oda yok
+            var B = live.Open();
+            FacilityDeskKit.Calm(B);
+            FacilityDeskKit.StartEscape(B);
+            FacilityDeskKit.ToGateCore(B);
+            Assert.IsTrue(live.File(live.Preview(B)).Ok);
+            var after = new FacilityRaidSession(Replay.Restore(sim.Record), null);
+            Assert.IsTrue(after.Resumed);
+            Assert.IsTrue(after.Closed);
+            Assert.IsNull(after.NextStep);
         }
 
         [Test]
@@ -91,18 +100,18 @@ namespace Corrigible.Desk.Tests
             var session = new FacilityRaidSession(sim, null);
             var B = session.Open();
             FacilityDeskKit.Calm(B);
+            FacilityDeskKit.StartEscape(B);
             FacilityDeskKit.ToGateCore(B);
-            Assert.IsTrue(Baskin.Pass(B));
             var report = session.Preview(B);
-            report.Room = 3;
+            report.Room = 2;   // Ek 5: kanatta 2. oda yok
             int commands = sim.Record.commands.Count;
             Assert.IsFalse(session.File(report).Ok);
             Assert.AreEqual(0, session.Filed.Count);
             Assert.AreEqual(commands, sim.Record.commands.Count);
-            Assert.AreEqual(1, session.NextStep.Value.Room);
+            Assert.AreEqual(FacilityMaps.AttackIndex, session.NextStep.Value.Room);
         }
 
-        /// <summary>Kanadın tamamı (ara odada bir makine kalır: dönüşte yeniden oynanır, giriş odası yürünür); sonuç raporların toplamı.</summary>
+        /// <summary>Kanadın tamamı: Ek 5'te tek oda (saldırı odası); sonuç raporların toplamı.</summary>
         [Test]
         public void WholeWing_ResultSumsTheReports()
         {
@@ -114,13 +123,12 @@ namespace Corrigible.Desk.Tests
             {
                 var B = session.Open();
                 Assert.AreEqual(session.Filed.Sum(r => r.Collateral), session.CollateralBefore);
-                rooms.Add(B.Room.Index + (session.Step.Return ? "d" : ""));
-                FacilityDeskKit.PlayRoom(B, B.Room.Type == RoomType.Middle && !B.Escape ? 1 : 0);
+                rooms.Add(B.Room.Index.ToString());
+                FacilityDeskKit.PlayRoom(B);
                 Assert.IsTrue(session.File(session.Preview(B)).Ok);
             }
             Assert.IsTrue(session.Closed, string.Join(" ", rooms));
-            CollectionAssert.AreEqual(new[] { "1", "2", "3", "2d" }, rooms);
-            CollectionAssert.AreEqual(new[] { 1 }, FacilityRaidSession.Skipped(session.Filed.Last(), session.NextStep));
+            CollectionAssert.AreEqual(new[] { FacilityMaps.AttackIndex.ToString() }, rooms);
             var result = session.Result();
             Assert.IsTrue(result.Success);
             Assert.AreEqual(session.Filed.Sum(r => r.Turns), result.Turns);

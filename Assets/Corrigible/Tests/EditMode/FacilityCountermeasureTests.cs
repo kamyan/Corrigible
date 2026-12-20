@@ -11,8 +11,10 @@ namespace Corrigible.Tests
     /// Tesis aşama 10, parça A (Docs/TESIS-BASKINLARI-TASARIMI.md §6.3; uygulama tasarımı §1.4–1.6, §2, §6.1): önlem defterinin tahtası.
     /// Sınıf sayaçları (sayım noktaları, kademe 2 ve önlemsiz emir, geri alma, önizleme, makine evresi, pusu anahtarı, oda raporu), altı
     /// önlem (cıvatalı ayak, çift cidar, kesici kol, kısa bağ, koku yayıcı, parazit ve makine aklı) ve beş cevabın tahtadaki etkisi,
-    /// kaplamanın yeri (plan = tahta, tohumdan bağımsız) ve dönüş tahtası. Kademeler emirden
+    /// kaplamanın yeri (plan = tahta, tohumdan bağımsız) ve oda raporu. Kademeler emirden
     /// (<see cref="RaidParams.Counters"/>, <see cref="RaidParams.Answers"/>) oda zinciriyle iner. Olay nişanı (A0) RaidEventTests'te.
+    /// Ek 5 (Ek5-A3b): emrin tek odası saldırı odasıdır; çift cidar kademe 1'de de bu odada (Ek5-S56), oda
+    /// geri çekilmeyle biter (GEÇ ve dönüş tahtası yok).
     /// </summary>
     public class FacilityCountermeasureTests
     {
@@ -43,7 +45,7 @@ namespace Corrigible.Tests
 
         /// <summary>Kanadın odası (gidiş, ilk ziyaret) emirdeki değerlerle; kurulum oda zincirinin (<see cref="RaidChain.Setup"/>).</summary>
         static Baskin.BState RoomOf(RaidParams p, FacilityRoom room, Balance b = null) =>
-            Baskin.CreateRoom(p, room, RaidChain.Setup(b ?? B0, room, p, new List<RoomReport>(), false));
+            Baskin.CreateRoom(p, room, RaidChain.Setup(b ?? B0, room, p));
 
         static List<Baskin.Pt> Doubles(Baskin.Cell[,] cells)
         {
@@ -60,6 +62,13 @@ namespace Corrigible.Tests
         }
 
         static string Key(IEnumerable<Baskin.Pt> pts) => string.Join(",", pts.Select(t => t.X + "." + t.Y));
+
+        /// <summary>Ek5-A3b: odayı geri çekilerek bitirir ve raporunu dosyalar (tek odada GEÇ yok; rapor biten odanın).</summary>
+        static RoomReport EndRoom(RaidParams p, List<RoomReport> reps, Baskin.BState B)
+        {
+            Assert.IsTrue(Baskin.Retreat(B), "geri çekilme: " + B.Room?.Id);
+            return File(p, reps, B);
+        }
 
         static Baskin.Obj Obj(string k, int hp) => new Baskin.Obj { K = k, Hp = hp, Max = hp };
 
@@ -123,16 +132,12 @@ namespace Corrigible.Tests
             Gear(tek, FacilityGear.Clamp, 1);
             AddMachine(B, "dron", Pt(4, 3));
             Counts(B, tek, Baskin.ActClamp, Pt(4, 3), FacilityCounters.Capture);
-            // köpek: havla, getir, kokla
+            // köpek: havla, getir
             B = FlatB(Lv());
             var d = AddDog(B, 0, Pt(3, 3));
             Counts(B, d, Baskin.ActBark, Pt(3, 3), FacilityCounters.Dog);
             B.CargoX = 4; B.CargoY = 3;
             Counts(B, Fresh(B, d), Baskin.ActFetch, Pt(4, 3), FacilityCounters.Dog);
-            var f = B.Room.Forward[0];
-            d = Fresh(B, d);
-            Place(d, f);
-            Counts(B, d, Baskin.ActSniff, f, FacilityCounters.Dog);
             // aygıt: taret, yem, vinç
             foreach (var (gear, kind) in new[] { (FacilityGear.Turret, Baskin.ActTurret), (FacilityGear.Decoy, Baskin.ActDecoy), (FacilityGear.Winch, Baskin.ActWinch) })
             {
@@ -219,7 +224,7 @@ namespace Corrigible.Tests
         {
             var r = new RoomReport
             {
-                Room = 1, End = "pass", Tally = new List<int> { 1, 0, 2, 0, 0, 3 },
+                Room = 1, End = "won", Tally = new List<int> { 1, 0, 2, 0, 0, 3 },
                 Machines = new List<RoomMachine> { new RoomMachine { Type = "zdron", X = 5, Y = 3, Hp = 2, Unbolted = true }, new RoomMachine { Type = "dron", X = 6, Y = 1, Hp = 2 } },
             };
             string s = r.Encode();
@@ -232,7 +237,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(s, d.Encode());
             Assert.AreEqual(22, s.Split('|').Length, "kuyruk alanı 21");
             // Sayaçsız rapor: dizgi aynı kalır (eski 15 alan), çözülünce altı sıfır
-            var old = new RoomReport { Room = 2, End = "pass", CargoDog = true };
+            var old = new RoomReport { Room = 2, End = "won", CargoDog = true };
             string o = old.Encode();
             Assert.AreEqual(21, o.Split('|').Length, "sıfır sayaç kuyruğa yazılmaz");
             CollectionAssert.AreEqual(new int[6], RoomReport.Decode(o).Tally);
@@ -244,7 +249,7 @@ namespace Corrigible.Tests
             CollectionAssert.AreEqual(new int[6], FacilityCounters.RaidTally(two, -1));
         }
 
-        /// <summary>Oda zinciri tahtanın sayaçlarını rapora yazar (geçilen odanın raporu).</summary>
+        /// <summary>Oda zinciri tahtanın sayaçlarını rapora yazar (biten odanın raporu; Ek5-A3b: tek oda, geri çekilmeyle biter).</summary>
         [Test]
         public void Report_FromBoard_CarriesTally()
         {
@@ -258,7 +263,7 @@ namespace Corrigible.Tests
             Place(tek, line.Value.At);
             AddMachine(B, "dron", Step(line.Value.At, line.Value.D, 4), 9);
             Assert.IsTrue(Baskin.DoAction(B, tek.Id, Baskin.ActRush, Step(line.Value.At, line.Value.D, 4).X, Step(line.Value.At, line.Value.D, 4).Y));
-            var r = PassRoom(p, reps, B);
+            var r = EndRoom(p, reps, B);
             CollectionAssert.AreEqual(new[] { 1, 0, 0, 0, 0, 0 }, r.Tally);
             StringAssert.EndsWith("|1:0:0:0:0:0", r.Encode());
         }
@@ -420,11 +425,14 @@ namespace Corrigible.Tests
         }
 
         // ---------- yikim · Çift cidar ----------
-        /// <summary>Kademe 1'de G ve A'da iki çift duvar, H'de yok; kademe 2'de H'de de. Seçim tohumdan bağımsız, plan = tahta.</summary>
+        /// <summary>Kanadın tek odası (saldırı odası) kademe 1'de iki (<see cref="Balance.facilityDoubleWalls"/>; Ek5-S56), kademe 2'de dört çift
+        /// duvar alır (Ek5-S75 b, Ek5-V427; kayıt 26) ve 2. kademe 1.'nin duvarlarını içerir. Seçim tohumdan bağımsız, plan = tahta (iki
+        /// kademede). Kayıt 25'te kademe 2 aynı seçimdi; sürüm 15'te kademe 1 yalnız giriş ve ara odada, kademe 2 hedef odasında da
+        /// çalışırdı.</summary>
         [Test]
         public void DoubleWall_PerRoomAndLevel_SeedIndependent_PlanEqualsBoard()
         {
-            int full = 0, rooms = 0;
+            int full = 0, full2 = 0, rooms = 0;
             foreach (bool events in new[] { false, true })
                 for (int w = 0; w < Wings.Count; w++)
                     foreach (var room in Wings[w])
@@ -434,11 +442,17 @@ namespace Corrigible.Tests
                         var c2 = RoomOf(P(Lv(yikim: 2), wing: w, seed: 97, events: events), room, b);
                         var d1 = Doubles(c1.Cells);
                         var d2 = Doubles(c2.Cells);
-                        if (room.Type == RoomType.Target) Assert.IsEmpty(d1, room.Id + ": hedef odada kademe 1 yok");
-                        else Assert.AreEqual(Key(d1), Key(d2), room.Id + ": kademe 2 aynı seçim (tohumdan bağımsız)");
-                        Assert.LessOrEqual(d2.Count, b.facilityDoubleWalls);
+                        Assert.AreEqual(RoomType.Target, room.Type, room.Id);
+                        Assert.IsNotEmpty(d1, room.Id + ": saldırı odasında kademe 1 çift cidar (Ek5-S56)");
+                        CollectionAssert.IsSubsetOf(d1.Select(t => (t.X, t.Y)), d2.Select(t => (t.X, t.Y)), room.Id + ": kademe 2, 1.'nin duvarlarını içerir (tohumdan bağımsız)");
+                        // Sayı tam: kademe × 2, aday duvar yetmezse bütün adaylar
+                        bool evs = events && room.Event != null;
+                        int candidates = Baskin.DoubleWallTiles(room.PlanCells(1, evs), room, evs, 1, int.MaxValue).Count;
+                        Assert.AreEqual(Math.Min(candidates, b.facilityDoubleWalls), d1.Count, room.Id);
+                        Assert.AreEqual(Math.Min(candidates, 2 * b.facilityDoubleWalls), d2.Count, room.Id);
                         rooms++;
-                        if (d2.Count == b.facilityDoubleWalls) full++;
+                        if (d1.Count == b.facilityDoubleWalls) full++;
+                        if (d2.Count == 2 * b.facilityDoubleWalls) full2++;
                         foreach (var t in d2)
                         {
                             var c = c2.Cells[t.Y, t.X];
@@ -450,10 +464,17 @@ namespace Corrigible.Tests
                         var plan = room.PlanCells(1, ev);
                         Baskin.ApplyCounterCells(plan, room, ev, Lv(yikim: 2), b);
                         Assert.AreEqual(Key(d2), Key(Doubles(plan)), room.Id + ": plan = tahta");
+                        var plan1 = room.PlanCells(1, ev);
+                        Baskin.ApplyCounterCells(plan1, room, ev, Lv(yikim: 1), b);
+                        Assert.AreEqual(Key(d1), Key(Doubles(plan1)), room.Id + ": plan = tahta (kademe 1)");
                         // Önlemsiz tahtada çift duvar yok
                         Assert.IsEmpty(Doubles(RoomOf(P(Lv(), wing: w, events: events), room, b).Cells));
                     }
-            Assert.Greater(full, rooms * 9 / 10, "odaların çoğunda iki çift duvar");
+            Assert.AreEqual(2, new Balance().facilityDoubleWalls, "2 ve 4: alan değişmedi");
+            TestContext.WriteLine($"oda {rooms} · kademe 1 iki duvar {full} · kademe 2 dört duvar {full2}");
+            Assert.Greater(full, rooms * 9 / 10, "odaların çoğunda kademe 1'de iki çift duvar");
+            // Plan 79'da 36 odanın 32'si (Ek5-Y2 ölçümü; tohum 1–30'da 1.080'in 987'si)
+            Assert.Greater(full2, rooms * 8 / 10, "odaların çoğunda kademe 2'de dört çift duvar");
         }
 
         /// <summary>Çift duvar tek hamlede tam bedeli ister (1 hakla hedef değil, 2 hakla yıkılır); Delici şarj 1 hak; dinamit hedef almaz.</summary>
@@ -508,13 +529,13 @@ namespace Corrigible.Tests
                 }
         }
 
-        // ---------- Dönüş tahtası ----------
+        // ---------- Oda raporu ----------
         /// <summary>
-        /// Dönüşte: yıkılan çift duvar moloz, yıkılmayan yine çift; kırılan koku yayıcı yok (kaplama dönüşte yeniden kurulmaz); sökülen
-        /// cıvata sökük kalır (raporun makine parçası).
+        /// Yıkılan çift duvar moloz, yıkılmayan yine çift; kırılan koku yayıcı rapora girmez; sökülen cıvata raporda sökük (raporun makine
+        /// parçası). Ek5-A3b: tek odada dönüş tahtası yok (sürüm 15'te bu rapordan dönüş tahtası kurulurdu): iddialar canlı tahtada ve raporda, sonrası yok (<see cref="RaidChain.Next"/> null).
         /// </summary>
         [Test]
-        public void Return_BrokenDoubleIsRubble_EmitterStaysBroken_UnboltedStays()
+        public void Report_BrokenDoubleIsRubble_EmitterBroken_Unbolted()
         {
             var p = P(Lv(itme: 1, yikim: 1, kopek: 1), new[] { FacilityGear.AnsSokum });
             var reps = new List<RoomReport>();
@@ -566,27 +587,22 @@ namespace Corrigible.Tests
             var z = AddMachine(B, "zdron", zat.Value, 9);
             Assert.IsTrue(Baskin.DoAct(B, tek.Id, zat.Value.X, zat.Value.Y));
             Assert.IsTrue(z.Unbolted);
-            var r = PassRoom(p, reps, B);
+            // Canlı tahta: yıkılan moloz, yıkılmayan yine çift
+            Assert.AreEqual(("floor", false), (B.Cells[wall.Value.Y, wall.Value.X].T, B.Cells[wall.Value.Y, wall.Value.X].Double), "yıkılan moloz");
+            Assert.IsTrue(B.Rubble.Any(t => t.X == wall.Value.X && t.Y == wall.Value.Y));
+            Assert.AreEqual(("wall", true), (B.Cells[other.Y, other.X].T, B.Cells[other.Y, other.X].Double), "yıkılmayan yine çift");
+            var r = EndRoom(p, reps, B);
             Assert.IsTrue(r.Machines.Single(m => m.Type == "zdron").Unbolted, "rapor sökük yazar");
-            Assert.IsFalse(r.Objects.Any(o => o.K == "yayici"));
+            Assert.IsFalse(r.Objects.Any(o => o.K == "yayici"), "kırılan yayıcı raporda yok");
             Assert.AreEqual(1, r.Tally[FacilityCounters.Index(FacilityCounters.Breach)]);
-            reps.Add(Rep(2));
-            reps.Add(Rep(3));
-            Assert.AreEqual(new RoomStep(1, true), RaidChain.Next(p, reps).Value);
-            var R = Open(p, reps, B0);
-            Assert.AreEqual(("floor", false), (R.Cells[wall.Value.Y, wall.Value.X].T, R.Cells[wall.Value.Y, wall.Value.X].Double), "yıkılan moloz");
-            Assert.IsTrue(R.Rubble.Any(t => t.X == wall.Value.X && t.Y == wall.Value.Y));
-            Assert.AreEqual(("wall", true), (R.Cells[other.Y, other.X].T, R.Cells[other.Y, other.X].Double), "yıkılmayan yine çift");
-            Assert.IsEmpty(Emitters(R.Cells), "kırılan yayıcı dönüşte yok");
-            var rz = R.Units.Single(u => u.Type == "zdron" && !u.Dead);
-            Assert.IsTrue(rz.Unbolted);
-            Assert.IsFalse(Baskin.Bolted(R, rz));
-            CollectionAssert.AreEqual(new int[6], R.TallyArray(), "dönüş tahtası sıfırdan sayar");
+            Assert.IsTrue(r.Last, "tek oda: son rapor");
+            Assert.IsNull(RaidChain.Next(p, reps), "dönüş yok");
         }
 
-        /// <summary>Kırılmayan yayıcı dönüşte rapordan gelir (kaplama yeniden uygulanmaz).</summary>
+        /// <summary>Kırılmayan yayıcı oda raporunda yerinde (kaplama raporla taşınır). Ek5-A3b: dönüş tahtası yok (sürüm 15'te dönüşte
+        /// rapordan gelirdi).</summary>
         [Test]
-        public void Return_UnbrokenEmitterFromReport()
+        public void Report_UnbrokenEmitterInReport()
         {
             var p = P(Lv(kopek: 1));
             var reps = new List<RoomReport>();
@@ -594,13 +610,11 @@ namespace Corrigible.Tests
             Calm(B, 1);
             var em = Emitters(B.Cells);
             Assert.AreEqual(1, em.Count);
-            var r = PassRoom(p, reps, B);
-            if (RaidChain.IsClean(r)) Assert.Inconclusive("G temiz kaldı");
-            Assert.AreEqual(1, r.Objects.Count(o => o.K == "yayici"));
-            reps.Add(Rep(2));
-            reps.Add(Rep(3));
-            var R = Open(p, reps, B0);
-            Assert.AreEqual(Key(em), Key(Emitters(R.Cells)));
+            var r = EndRoom(p, reps, B);
+            var ro = r.Objects.Where(o => o.K == "yayici").ToList();
+            Assert.AreEqual(1, ro.Count);
+            Assert.AreEqual(Key(em), Key(ro.Select(o => Pt(o.X, o.Y))));
+            Assert.IsNull(RaidChain.Next(p, reps), "dönüş yok");
         }
 
         // ---------- orme · Kesici kol ----------
@@ -777,7 +791,7 @@ namespace Corrigible.Tests
             B.Cells[3, 7].O = null;
             B.Cells[3, 6].O = Obj("yayici", 1);
             Assert.IsTrue(Baskin.EmitterBlocks(B, d), "3. kare");
-            foreach (var k in new[] { Baskin.ActBark, Baskin.ActFetch, Baskin.ActSniff }) Assert.IsFalse(Baskin.CanAction(B, d, k), k);
+            foreach (var k in new[] { Baskin.ActBark, Baskin.ActFetch }) Assert.IsFalse(Baskin.CanAction(B, d, k), k);
             Assert.IsNotEmpty(Baskin.Reachable(B, d), "yürüyüş serbest");
             var tek = BySlot(B, 0);
             Assert.IsFalse(Baskin.EmitterBlocks(B, tek), "yalnız köpek");
@@ -857,8 +871,9 @@ namespace Corrigible.Tests
                 var B2 = Setup(2, rs * 7919);
                 Assert.IsTrue(Baskin.EndTurn(B1));
                 Assert.IsTrue(Baskin.EndTurn(B2));
-                var e1 = B1.Units.Single(u => u.Type == "dron");
-                var e2 = B2.Units.Single(u => u.Type == "dron");
+                // Ek5-A3b: saldırı odasının sakinleştirilen (Dead) dronu birimlerde kalır; eklenen dron ayaktaki tek dron
+                var e1 = B1.Units.Single(u => u.Type == "dron" && !u.Dead);
+                var e2 = B2.Units.Single(u => u.Type == "dron" && !u.Dead);
                 Assert.AreEqual(B1.Rs, B2.Rs, "çekim sayısı aynı");
                 Assert.IsFalse(Has(danger, Pt(e2.X, e2.Y)), $"kademe 2 hatta durmaz: {e2.X},{e2.Y}");
                 Assert.AreEqual("shoot", e2.Intent?.Kind);

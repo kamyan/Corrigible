@@ -16,7 +16,7 @@ namespace Corrigible.Desk
         void Run(string command);
     }
 
-    /// <summary>Ayarlar: ses kanalları ve dil (oyunda ses tercihleri).</summary>
+    /// <summary>Ayarlar: ses kanalları, dil ve baskın tahtasının çözünürlüğü (oyunda oyuncunun tercihleri).</summary>
     public interface IDeskSettings
     {
         /// <summary>Kanallar: 0 ana ses, 1 müzik, 2 ortam, 3 efektler.</summary>
@@ -25,6 +25,8 @@ namespace Corrigible.Desk
         bool Muted { get; set; }
         DeskLang Language { get; }
         void SetLanguage(DeskLang lang);
+        /// <summary>Baskın tahtası iki kat çözünürlükte çizilir (kapalı: bir kat).</summary>
+        bool RaidDoubleScale { get; set; }
         /// <summary>Kaydırırken sesi dinletmek için (efekt ve ortam kanalı).</summary>
         void Preview(int channel);
         void Save();

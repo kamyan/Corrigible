@@ -22,7 +22,7 @@ MonoBehaviour:
       shadows: 1
     - id: bulbFill
       on: 1
-      intensity: 1.87
+      intensity: 1.3
       shadows: 0
     - id: deskLamp
       on: 1
@@ -30,7 +30,7 @@ MonoBehaviour:
       shadows: 1
     - id: boardLamp
       on: 0
-      intensity: 0.9
+      intensity: 0.83
       shadows: 1
     - id: crtLeak
       on: 1
@@ -54,7 +54,7 @@ MonoBehaviour:
       shadows: 0
     - id: freedBoardLamp
       on: 1
-      intensity: 0.72
+      intensity: 0.576
       shadows: 0
     - id: signFill
       on: 0
@@ -83,6 +83,26 @@ MonoBehaviour:
     - id: drawerFill
       on: 0
       intensity: 0
+      shadows: 0
+    - id: belgeFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallWash
+      on: 1
+      intensity: 1.3
+      shadows: 0
+    - id: rackFill
+      on: 1
+      intensity: 1.15
+      shadows: 0
+    - id: k9InnerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallPatch
+      on: 1
+      intensity: 0.8
       shadows: 0
   - pose: 1
     ambientScale: 1
@@ -155,6 +175,26 @@ MonoBehaviour:
       on: 0
       intensity: 0
       shadows: 0
+    - id: belgeFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallWash
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: rackFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9InnerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallPatch
+      on: 0
+      intensity: 0
+      shadows: 0
   - pose: 2
     ambientScale: 0.25
     lights:
@@ -172,7 +212,7 @@ MonoBehaviour:
       shadows: 0
     - id: boardLamp
       on: 1
-      intensity: 9.575
+      intensity: 8.834
       shadows: 1
     - id: crtLeak
       on: 1
@@ -223,6 +263,26 @@ MonoBehaviour:
       intensity: 0
       shadows: 0
     - id: drawerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: belgeFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallWash
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: rackFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9InnerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallPatch
       on: 0
       intensity: 0
       shadows: 0
@@ -243,7 +303,7 @@ MonoBehaviour:
       shadows: 1
     - id: boardLamp
       on: 1
-      intensity: 0.9
+      intensity: 0.83
       shadows: 0
     - id: crtLeak
       on: 1
@@ -294,6 +354,26 @@ MonoBehaviour:
       intensity: 0
       shadows: 0
     - id: drawerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: belgeFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallWash
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: rackFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9InnerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallPatch
       on: 0
       intensity: 0
       shadows: 0
@@ -314,7 +394,7 @@ MonoBehaviour:
       shadows: 1
     - id: boardLamp
       on: 1
-      intensity: 0.9
+      intensity: 0.83
       shadows: 0
     - id: crtLeak
       on: 1
@@ -368,6 +448,26 @@ MonoBehaviour:
       on: 0
       intensity: 0
       shadows: 0
+    - id: belgeFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallWash
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: rackFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9InnerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallPatch
+      on: 0
+      intensity: 0
+      shadows: 0
   - pose: 5
     ambientScale: 0.05
     lights:
@@ -385,7 +485,7 @@ MonoBehaviour:
       shadows: 1
     - id: boardLamp
       on: 1
-      intensity: 0.9
+      intensity: 0.83
       shadows: 0
     - id: crtLeak
       on: 1
@@ -439,6 +539,26 @@ MonoBehaviour:
       on: 0
       intensity: 0
       shadows: 0
+    - id: belgeFill
+      on: 1
+      intensity: 0.26
+      shadows: 0
+    - id: wallWash
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: rackFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9InnerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallPatch
+      on: 0
+      intensity: 0
+      shadows: 0
   - pose: 6
     ambientScale: 1
     lights:
@@ -456,7 +576,7 @@ MonoBehaviour:
       shadows: 0
     - id: boardLamp
       on: 0
-      intensity: 0.9
+      intensity: 0.83
       shadows: 0
     - id: crtLeak
       on: 0
@@ -507,6 +627,26 @@ MonoBehaviour:
       intensity: 0
       shadows: 0
     - id: drawerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: belgeFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallWash
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: rackFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9InnerFill
+      on: 1
+      intensity: 0.09
+      shadows: 0
+    - id: wallPatch
       on: 0
       intensity: 0
       shadows: 0
@@ -534,8 +674,8 @@ MonoBehaviour:
       intensity: 0.3
       shadows: 0
     - id: radioDial
-      on: 1
-      intensity: 0.1
+      on: 0
+      intensity: 0
       shadows: 0
     - id: envFill
       on: 1
@@ -581,6 +721,26 @@ MonoBehaviour:
       on: 0
       intensity: 0
       shadows: 0
+    - id: belgeFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallWash
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: rackFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9InnerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallPatch
+      on: 0
+      intensity: 0
+      shadows: 0
   - pose: 8
     ambientScale: 0.12
     lights:
@@ -598,7 +758,7 @@ MonoBehaviour:
       shadows: 0
     - id: boardLamp
       on: 1
-      intensity: 0.9
+      intensity: 0.83
       shadows: 0
     - id: crtLeak
       on: 1
@@ -646,9 +806,29 @@ MonoBehaviour:
       shadows: 0
     - id: feltFill
       on: 1
-      intensity: 0.9
+      intensity: 0.75
       shadows: 0
     - id: drawerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: belgeFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallWash
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: rackFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9InnerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallPatch
       on: 0
       intensity: 0
       shadows: 0
@@ -669,7 +849,7 @@ MonoBehaviour:
       shadows: 1
     - id: boardLamp
       on: 1
-      intensity: 0.9
+      intensity: 0.83
       shadows: 0
     - id: crtLeak
       on: 1
@@ -720,6 +900,26 @@ MonoBehaviour:
       intensity: 0
       shadows: 0
     - id: drawerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: belgeFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallWash
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: rackFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9InnerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallPatch
       on: 0
       intensity: 0
       shadows: 0
@@ -740,7 +940,7 @@ MonoBehaviour:
       shadows: 1
     - id: boardLamp
       on: 1
-      intensity: 0.9
+      intensity: 0.83
       shadows: 0
     - id: crtLeak
       on: 1
@@ -794,6 +994,26 @@ MonoBehaviour:
       on: 0
       intensity: 0
       shadows: 0
+    - id: belgeFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallWash
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: rackFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9InnerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallPatch
+      on: 0
+      intensity: 0
+      shadows: 0
   - pose: 11
     ambientScale: 1
     lights:
@@ -811,7 +1031,7 @@ MonoBehaviour:
       shadows: 1
     - id: boardLamp
       on: 1
-      intensity: 0.9
+      intensity: 0.83
       shadows: 1
     - id: crtLeak
       on: 1
@@ -865,6 +1085,26 @@ MonoBehaviour:
       on: 0
       intensity: 0
       shadows: 0
+    - id: belgeFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallWash
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: rackFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9InnerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallPatch
+      on: 0
+      intensity: 0
+      shadows: 0
   - pose: 12
     ambientScale: 0.1
     lights:
@@ -882,7 +1122,7 @@ MonoBehaviour:
       shadows: 1
     - id: boardLamp
       on: 1
-      intensity: 0.9
+      intensity: 0.83
       shadows: 0
     - id: crtLeak
       on: 1
@@ -935,4 +1175,24 @@ MonoBehaviour:
     - id: drawerFill
       on: 1
       intensity: 0.14
+      shadows: 0
+    - id: belgeFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallWash
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: rackFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: k9InnerFill
+      on: 0
+      intensity: 0
+      shadows: 0
+    - id: wallPatch
+      on: 0
+      intensity: 0
       shadows: 0

@@ -58,8 +58,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Deste ve tepsisi GÖZETİM'e göre: açıkken 980 mm, kapalıyken bugünkü 1098 mm (§14 sekizinci tur); üst kart ve tepsinin
-        /// çarpıştırıcısı aynı x'te, açık elin aralığı da aynı kurala göre.
+        /// Deste ve tepsisi tasarımın yerinde (Ek 5 · F5: 718 mm, GÖZETİM açık da kapalı da): üst kart ve tepsinin çarpıştırıcısı aynı x'te.
         /// </summary>
         static void AssertDeckAt(bool watch)
         {
@@ -86,6 +85,14 @@ namespace Corrigible.Desk.Tests
             AssertDeckAt(true);
             CollectionAssert.Contains(TabAround(), BoardTarget.Pocket("watch"), "Tab GÖZETİM'e uğrar");
 
+            // Ek 5 · F5: kapalı destede arka yüzler ve sayı; GÖZETİM'in üç kutusu boş (tohum 79'un açılışında bilinen plan yok)
+            var deck = Board.Deck;
+            Assert.IsTrue(deck.Backs.activeInHierarchy, "üç arka yüz");
+            Assert.AreEqual(deck.Cards.Count.ToString(), deck.Digit.text, "sayı destedeki kişi");
+            Assert.IsTrue(deck.Cards.All(c => c.Concealed), "kapalı destede fişler arka yüzün ardında");
+            CollectionAssert.AreEqual(FacilityWatchText.Wings(Sim).ToArray(), Board.TopRow.WatchFills.Select(f => f.activeInHierarchy).ToArray(), "kutular bulunulan bölgenin kanatları");
+            int count = deck.Cards.Count;
+
             string person = Board.Last.DeckOrder[0];
             var card = Board.CardFor(person);
             Assert.AreSame(card, Board.Deck.Top);
@@ -95,6 +102,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(BoardTarget.Pocket("watch"), drops[0].target);
             Assert.IsTrue(drops[0].accepted);
             yield return BoardPlayKit.WaitFor(() => !card.Moving && !Drag.Busy, 2, "kart cebe oturmadı");
+            Assert.IsFalse(card.Concealed, "desteden çıkan fiş görünür");
+            Assert.AreEqual((count - 1).ToString(), deck.Digit.text, "sayı bir indi");
             var got = ShiftPlayKit.Since(mark.commands);
             Assert.AreEqual(1, got.Count, ShiftPlayKit.Describe(got));
             Assert.AreEqual("board_assign", got[0].kind);
@@ -108,7 +117,9 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(person, Board.Last.PocketOccupant["watch"]);
             var seat = BoardLayout.MmToLocal(BoardLayout.CardCentre("watch"), BoardLayout.CardZ(BoardLayout.PocketLevel));
             Assert.Less(Vector3.Distance(seat, card.transform.localPosition), 1e-4f, "kart GÖZETİM cebinde");
-            Assert.AreEqual(Loc.F("Dinleme · PAFTA {0}", Sim.FacilityIntelTarget.Index), Board.Last.Person(person).Strip, "her vardiya bir pafta");
+            // Ek 5 (Ek5-A7a, Ek5-S55): tek pafta, numarası 1 (FacilityWatchText.Sheet; sürüm 15'te odanın sırası)
+            Assert.AreEqual(Loc.F("Dinleme · PAFTA {0}", FacilityWatchText.Sheet(Sim)), Board.Last.Person(person).Strip, "her vardiya bir pafta");
+            Assert.AreEqual(1, FacilityWatchText.Sheet(Sim));
         }
     }
 }

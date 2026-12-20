@@ -175,14 +175,23 @@ namespace Corrigible.Desk.Tests
         {
             RequireScene();
             var view = One<FinalReportView>();
-            foreach (var f in new[] { "toneLine", "criteriaRoot", "criteriaTitle", "criteriaRule", "mainTab", "recordTab", "mainTabLabel", "recordTabLabel", "mainPage", "recordPage" })
+            foreach (var f in new[] { "toneLine", "mainTab", "recordTab", "mainTabLabel", "recordTabLabel", "mainPage", "recordPage" })
                 Assert.IsNotNull(Ref(view, f), "FinalReportView." + f);
             var so = new SerializedObject(view);
-            Assert.AreEqual(5, so.FindProperty("criteria").arraySize);
             Assert.AreEqual(3, so.FindProperty("record").arraySize);
-            // Ek 4 · E3 adım 6 (cevap Q9): ölçüt kutusu görünümden kalktı (bağı duruyor); SİCİL ikinci sayfa, sekmeler ve sayfa grupları bağlı;
-            // ana sayfanın yeni yuvaları (ızgara, bölge adları, eksen, lejant, olay notları, FİNAL · MARS, HAREKÂT / SİCİL sütunları)
-            Assert.IsFalse(((GameObject)Ref(view, "criteriaRoot")).activeSelf, "ölçüt kutusu kapalı");
+            // Ek 4 · E3 adım 6 (cevap Q9): ölçüt kutusu, göstergeler ve işgal oranı çizgisi görünümden kalktı; Ek 4 · E4 adım 11: kapalı ağaçları,
+            // alanları ve anların diski ile kodu sahneden ve görünümden, E6'da verisi FinalReportData'dan silindi
+            foreach (var f in new[] { "criteriaRoot", "criteria", "indicators", "chart", "chartTitle", "chartRange", "xLabels", "yLabels", "markers", "reasonOffset", "typeCharSeconds" })
+                Assert.IsNull(so.FindProperty(f), "FinalReportView." + f + " silindi");
+            var row = so.FindProperty("rows").GetArrayElementAtIndex(0);
+            foreach (var f in new[] { "ring", "fill", "number", "code" })
+                Assert.IsNull(row.FindPropertyRelative(f), "an satırının " + f + " yuvası silindi");
+            var left = view.GetComponentsInChildren<Transform>(true).Select(t => t.name)
+                .Where(n => n == "Criteria" || n == "Chart" || n == "Chart title" || n == "Chart range" || n == "Y0" || n == "Y1" || n == "Y2" || n == "Num" || n == "Code"
+                    || n.StartsWith("Indicator")).ToList();
+            Assert.IsEmpty(left, "kalkan öğeler sahnede yok: " + string.Join(", ", left));
+            // SİCİL ikinci sayfa, sekmeler ve sayfa grupları bağlı; ana sayfanın yeni yuvaları (ızgara, bölge adları, eksen, lejant, olay notları,
+            // FİNAL · MARS, HAREKÂT / SİCİL sütunları)
             foreach (var f in new[] { "grid", "gridTitle", "legendOccupied", "legendFree", "marsTitle" })
                 Assert.IsNotNull(Ref(view, f), "FinalReportView." + f);
             Assert.AreEqual(12, so.FindProperty("gridRowLabels").arraySize);

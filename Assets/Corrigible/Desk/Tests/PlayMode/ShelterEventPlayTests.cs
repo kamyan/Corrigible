@@ -237,7 +237,13 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>Kâğıdın mm noktasının (sol üst köken, y aşağı) dünya yeri (kökün yerel düzlemi; <c>PaperMm</c>'in tersi).</summary>
-        static Vector3 PaperWorld(Vector2 mm) => View.transform.TransformPoint(new Vector3(
+        static Vector3 PaperWorld(Vector2 mm) => PaperWorld(View, mm);
+
+        /// <summary>
+        /// Ek 4 · E4C C1 düzeltmesi: aynısı, kâğıt verilmiş (<see cref="View"/> her çağrıda sahneyi tarar,
+        /// <c>FindFirstObjectByType</c>; <see cref="PaperWatch"/> kare başına hiç taramaz).
+        /// </summary>
+        static Vector3 PaperWorld(ShelterEventPaperView v, Vector2 mm) => v.transform.TransformPoint(new Vector3(
             (mm.x - ShelterEventPaperFace.WidthMm / 2f) / 1000f, (ShelterEventPaperFace.HeightMm / 2f - mm.y) / 1000f, 0f));
 
         /// <summary>Kâğıdın mm noktasına gerçek ışınla sol tık; ilk sonuç tutanağın çarpıştırıcısı olmalı.</summary>
@@ -660,7 +666,15 @@ namespace Corrigible.Desk.Tests
         /// koyar ve kamera K8'e döner (komut yok); karar verilince kâğıt dosyalanırken kamera K8'e döner. Ek 4 · E3 9 düzeltmesi
         /// (doğrulayıcı bulgu 1): ele gelirken, dönerken ve dosyalanırken kâğıt kare kare PostWorld'de, ışıklı Quad kapalı, örtünün
         /// kazancı çekmecedeki parlaklık ile 1 arasında ve sıçramadan; kâğıdın boş noktasının ekrandaki L*'ı eldekinin %60'ından aşağı
-        /// inmez (önce ≈ 0,3 s L* ≈ 8'e kararıyordu) (<see cref="PaperWatch"/>).
+        /// inmez (önce ≈ 0,3 s L* ≈ 8'e kararıyordu) (<see cref="PaperWatch"/>). Ek 4 · E4 7b: uçlarda çapraz geçiş; ışıklı Quad yalnız
+        /// örtücülük 1'in altındayken açık; iniş ucunda (çekmeceye dönüş, tablaya iniş) ardışık karelerin ΔE00'ı ≤ 5 (lamba durumu
+        /// sabitken). Ele alış ucu ölçülmez: lamba alındığı karede söner, çift ölçütün dışında kalır (SORU-7-B). Ek 4 · E4C C1 (cevap 8 (a),
+        /// Ek4-S115): iki yoklama noktası mürekkepsiz kâğıtta, sol sayfa payında, yerleri temadan; blok el ölçeğindeyken mürekkebe değerse
+        /// test açık mesajla kırılır (mürekkep koruması; K8 çekmecesindeki uç çiftlerinde blok kenar çizgisini ve kâğıdın dışını da içerir,
+        /// orada sav yok, Ek4-S134). Ek 4 · E4C C1b (Ek4-S136'nın cevabı, 8 Aralık 2026): renk 3 × 3 bloğun ortalaması değil, noktanın
+        /// çevresindeki boş kâğıt yamasının ortancası (yalnız kâğıdın içinde kalan, mürekkep korumasının mürekkepsiz saydığı pikseller;
+        /// kenar çizgisi ve kâğıt dışı girmez); görüntü <c>AsyncGPUReadback</c> ile okunur (gözcü GPU'yu beklemez, uç çiftlerinin kare
+        /// süresini kendisi uzatmaz). Ölçüt ve eşik aynı.
         /// </summary>
         [UnityTest]
         public IEnumerator K8D_TakeFocusesDocRead_TextIs20px()
@@ -714,6 +728,12 @@ namespace Corrigible.Desk.Tests
                 // Askıyı denetleyicinin Update'i (SyncSuspend) kaldırır: Busy'nin düştüğü karenin ardından bir kare
                 yield return BoardPlayKit.Frames(1);
                 Assert.IsFalse(rig.InputSuspended, "askı kalktı");
+                // Ek 4 · E4 7b: tablaya oturduktan sonraki çapraz geçiş de kayda girer (bitene dek izlenir)
+                yield return BoardPlayKit.WaitFor(() => !View.Settling, 2, "tabladaki çapraz geçiş bitmedi");
+                Assert.IsFalse(View.PostWorld, "geçişten sonra ışıklı Quad");
+                yield return BoardPlayKit.Frames(2);
+                // Ek 4 · E4C C1b: izleme durur, bekleyen okumalar boşaltılır (gelmeyen ya da hatalı okuma AssertSmooth'ta kırar)
+                yield return watch.Drain();
             }
             finally { watch.Dispose(); }
             watch.AssertSmooth();
@@ -722,19 +742,143 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Ek 4 · E3 9 düzeltmesi (doğrulayıcı bulgu 1): tutanağın kare kare kaydı (her karenin sonunda): durumu, PostWorld'ü, ışıklı
-        /// Quad'ın açıklığı, PostWorld örtüsünün alfası, oda ışığı ve kâğıdın boş noktasının (60; 95 mm) ekrandaki L*'ı (kamera küçük bir
-        /// dokuya yeniden çizilir; PostWorld katmanı dahil; <c>ShiftClosePlayTests</c>'in yöntemi). Doku ve kayıt <see cref="Dispose"/>'da
-        /// bırakılır.
+        /// Quad'ın açıklığı, PostWorld örtüsünün alfası, oda ışığı ve kâğıdın boş noktasının (<see cref="bottomMm"/>) ekrandaki L*'ı (kamera
+        /// küçük bir dokuya yeniden çizilir; PostWorld katmanı dahil; <c>ShiftClosePlayTests</c>'in yöntemi). Doku ve kayıt
+        /// <see cref="Dispose"/>'da bırakılır. Ek 4 · E4 7b: örtücülük (<see cref="ShelterEventPaperView.Cover"/>), çekmece lambasının görünen
+        /// durumu ve kâğıdın L*a*b*'si (tablada beklerken de: uç karelerin iki yanı).
+        /// <para>Ek 4 · E4C C1 (cevap 8 (a), Ek4-S115): iki yoklama noktası mürekkepsiz kâğıtta, sol sayfa payında, yerleri temadan
+        /// (<see cref="bottomMm"/>, <see cref="topMm"/>); kayda giren her karede mürekkep koruması (<see cref="Measure"/>,
+        /// <see cref="AssertInkFree"/>). Önce sabit (60; 95) ve (140; 24) mm: alt nokta seçili satır bandının ve damganın içindeydi, blok
+        /// iniş karelerinde onlara değiyordu; sav kararsızdı (E4 12ab: tek başına altı koşuda 2 geçti).</para>
+        /// <para>Ek 4 · E4C C1b (Ek4-S136'nın cevabı: "yama + async okuma"): C1'in 3 × 3 bloğu iki kipte kırılıyordu: geçiş kipi (testin kendi
+        /// <c>ReadPixels</c>'i GPU'yu bekleyip tek bir kareyi 22–26 ms'ye uzatıyor, Outbox'un çapraz geçişi o karede 5,2–5,8) ve varış kipi
+        /// (çekmecede kâğıt ≈ 61 × 20 px; son dosyalama karesinde bloğun kâğıt kenarına göre piksel evresi tek karelik kararma, 5,8–6,1).
+        /// Şimdi: (1) görüntü <c>AsyncGPUReadback</c> ile okunur: istek kare N'de verilir, veri gelince kare N'nin kaydına yazılır (kare sırası,
+        /// kare süresi ve kâğıdın izdüşümü isteğin karesinden); gelmeyen ya da hatalı okuma test açık mesajla kırar (<see cref="Drain"/>,
+        /// <see cref="AssertSmooth"/>). (2) Renk noktanın çevresindeki boş kâğıt yamasının ortancası (<see cref="PatchOf"/>,
+        /// <see cref="Median"/>): kâğıdın içinde kalan ve mürekkep korumasının mürekkepsiz saydığı pikseller; kenar çizgisi ve kâğıt dışı
+        /// yamaya girmez; sınır her karede kâğıdın o karedeki izdüşümünden (yerel Jacobian). Yama boş kalırsa test kırılır (kare atlanmaz).</para>
         /// </summary>
         sealed class PaperWatch : IDisposable
         {
+            /// <summary>
+            /// Ek 4 · E4C C1: bir yoklama noktasının o karedeki mürekkep payı. <see cref="clear"/> ≥ 0: blok (yarı ayak izi
+            /// <see cref="foot"/>) ve <see cref="InkMarginMm"/> en yakın mürekkebe (<see cref="ink"/>, kutusuna <see cref="dist"/> mm) değmez.
+            /// <see cref="fine"/>: blok koruma kararı verecek kadar küçük (<see cref="PaperWatch.fineMm"/>). E4C C1 düzeltmesi: mürekkebin adı
+            /// yalnız yazılırken okunur (kare başına dizgi ayırması yok); <see cref="fine"/> olmayan karede pay yalnız kenar çizgisine göre
+            /// (<see cref="CollectInks"/>).
+            /// </summary>
+            struct Guard
+            {
+                public float clear, dist;
+                public UnityEngine.UI.Graphic ink;
+                public Vector2 foot;
+                public bool fine;
+
+                public string Describe() => "en yakın mürekkep " + InkName(ink) + (fine ? "" : " (iri blok: yalnız kenar çizgisi)") + " "
+                    + dist.ToString("0.00", CultureInfo.InvariantCulture) + " mm, ayak izi "
+                    + foot.x.ToString("0.00", CultureInfo.InvariantCulture) + " × " + foot.y.ToString("0.00", CultureInfo.InvariantCulture)
+                    + " mm + " + InkMarginMm.ToString("0.0", CultureInfo.InvariantCulture) + " mm, pay " + clear.ToString("0.00", CultureInfo.InvariantCulture) + " mm";
+            }
+
             struct Frame
             {
                 public int frame;
                 public ShelterEventPaperView.Where state;
                 public bool postWorld, quad;
-                public float shade, room, lstar;
+                public float shade, room, lstar, cover;
+                public int lamp;
+                /// <summary>Ek 4 · E4C C1: karenin süresi (ms; uç çiftlerinde geçişin kare başına adımı buna bağlı).</summary>
+                public float dt;
+                /// <summary>
+                /// Ek 4 · E4C C1 düzeltmesi: gözcünün o karedeki kendi işi (ms; <see cref="inkWork"/> yalnız mürekkep koruması ve yamalar)
+                /// ve karenin yönetilen bellek ayırması (bayt, bir önceki karenin sayacı; −1: sayaç yok). Kare süresinin ne kadarının testten
+                /// geldiğini gösterir (günlük). E4C C1b: GPU beklemesi yok (çizim, mürekkep koruması, yamalar ve okuma isteği).
+                /// </summary>
+                public float work, inkWork;
+                /// <summary>
+                /// Ek 4 · E4C C1 düzeltmesi: gözcünün işinin çizim (<c>cam.Render</c> + <c>Blit</c>) payı (ms). E4C C1b: <see cref="request"/>
+                /// <c>AsyncGPUReadback</c> isteğinin süresi (C1'in <c>ReadPixels</c>'i GPU'yu bekliyordu; artık okuma yok).
+                /// </summary>
+                public float render, request;
+                public long alloc;
+                /// <summary>Alt yoklama noktasının (<see cref="PaperWatch.bottomMm"/>) yamasının L*a*b*'si; <see cref="lstar"/> buradan.</summary>
+                public Vector3 lab;
+                /// <summary>Ek 4 · E4 7b: kâğıdın üst bandındaki boş nokta (<see cref="PaperWatch.topMm"/>; dinlenmede gölgede; ışıklı ↔ PostWorld tonu en uzak).</summary>
+                public Vector3 top;
+                /// <summary>Ek 4 · E4C C1: iki noktanın mürekkep payı (alt, üst).</summary>
+                public Guard gb, gt;
+                /// <summary>
+                /// Ek 4 · E4C C1b: iki yamanın piksel sayısı (alt, üst). −1: kare ölçülmedi ya da nokta görüntünün dışında (C1'deki gibi
+                /// ölçülmez); 0: noktanın çevresinde kâğıdın içinde mürekkepsiz piksel yok (kayda giren karede test kırılır).
+                /// </summary>
+                public int nb, nt;
+                /// <summary>Ek 4 · E4C C1b: okuma istendi, veri henüz gelmedi (<see cref="PaperWatch.Drain"/>'den sonra kalırsa test kırılır).</summary>
+                public bool pending;
+                /// <summary>Ek 4 · E4C C1b: okuma hatayla döndü (test kırılır).</summary>
+                public bool failed;
+                /// <summary>Ek 4 · E4C C1b: verinin geldiği kare (gecikme günlüğü).</summary>
+                public int arrived;
+                /// <summary>Ek 4 · E4C C1b: alt yamanın penceresinin yarı boyu (kâğıdın y'si, mm) ve pikselin yarı ayak izi (mm, iri eksen; günlük).</summary>
+                public float window, pixel;
             }
+
+            /// <summary>
+            /// Ek 4 · E4C C1: yoklama noktalarının dikey yeri (mm, kâğıdın üstünden). Alt nokta 95'te (kâğıdın orta-alt bandı; E3 9'dan beri
+            /// <see cref="Frame.lstar"/> burada), üst nokta 24'te (üst bant: dinlenmede çekmecenin gölgesinde). Yatay yer temadan (payın ortası).
+            /// </summary>
+            const float BottomY = 95f, TopY = 24f;
+
+            /// <summary>Ek 4 · E4C C1: koruma payı (mm): bloğun ayak izinin üstüne (SDF yazının yumuşak kenarı, kenar örneklemesi).</summary>
+            const float InkMarginMm = 0.5f;
+
+            /// <summary>Ek 4 · E4C C1: payın kayan nokta toleransı (mm; alt noktanın bloğu <see cref="fineMm"/>'de kenara ve banda tam değer).</summary>
+            const float ClearEpsMm = 1e-3f;
+
+            /// <summary>
+            /// Ek 4 · E4C C1: 3 × 3 bloğun noktadan her ekran ekseninde en çok uzandığı yer (px): blok RoundToInt − 1 … + 1 pikselden
+            /// okunuyordu, yani 1,5 px + 1 px yuvarlama. E4C C1b: blok okunmuyor; mürekkep koruması savı (<see cref="AssertInkFree"/>)
+            /// aynı çevreyle kalır: el ölçeğinde noktanın ± 2,5 px'lik çevresi (yamanın merkezi) mürekkebe değmez.
+            /// </summary>
+            const float BlockHalfPx = 2.5f;
+
+            /// <summary>
+            /// Ek 4 · E4C C1b: pikselin yarısı (px): yama penceresinin piksel ölçüsü (<see cref="PatchMinPx"/>) bundan.
+            /// </summary>
+            const float PixelHalfPx = 0.5f;
+
+            /// <summary>
+            /// Ek 4 · E4C C1b: bir yama pikselinin rengine kâğıttan giren yerin merkezden her ekran ekseninde varsayılan uzaklığı (px; sondadan
+            /// seçilmiş pay). Ölçüm çizimi MSAA'sız: <see cref="hdr"/>'nin <c>antiAliasing</c>'i 1 ve URP 17 hedef dokulu kamerada örnek sayısını
+            /// dokudan alır (<c>camera.targetTexture.antiAliasing</c>; PC_RPAsset'in 4×'ü burada geçmez); kameranın art işlem AA'sı kapalı,
+            /// PostWorld katmanı art işlemden sonra. Sert kenarlı mürekkep (Image: kenar çizgisi, bant, çizgiler) pikseli yalnız merkezini
+            /// örterse boyar; TMP yazısının SDF kenarı glifin çevresinde ≈ 1 px'lik bantta yumuşar. Mürekkep korumasında bu uzaklık kâğıda yerel
+            /// Jacobian'la çevrilir, <see cref="InkMarginMm"/> eklenir (çekmecede ≈ 0,07 px). Pikselin tamamıyla (0,5 px) K8 çekmecesinde payın
+            /// şeridinde bir piksel satırının geçerli aralığı (≈ 3,0 mm) satırdaki iki piksel merkezinin kâğıttaki aralığından (≈ 3,9 mm) dar
+            /// kalıyor, satır boş kalabiliyordu (C1b sondası: üst yama en az 2 piksel); 0,375 px'le ≈ 4,4 mm, mürekkepsiz her satırda en az bir
+            /// piksel.
+            /// </summary>
+            const float SampleHalfPx = 0.375f;
+
+            /// <summary>
+            /// Ek 4 · E4C C1b: yama penceresinin en küçük yarı boyu (piksel, pikselin iri ekseninde; pencerenin kâğıttaki y'si). Pencere sol
+            /// sayfa payının şeridi: yarı genişliği temadan (<see cref="patchHalfMm"/>), yarı boyu temadan ya da izdüşümden (en az bu kadar
+            /// piksel). El ölçeğinde kare (≈ 7,6 × 7,6 mm, ≈ 230 piksel); K8 çekmecesinde bir piksel ≈ 7–7,5 mm (y), pay bir pikselden dar: şerit
+            /// ≈ ± 15 mm boyunca 3–4 satır, satır başına 1–2 piksel. Daha uzun değil (C1b sondası, 3 ve 5 piksel): üst noktada şerit çekmecenin
+            /// gölgesinin kenarını (Outbox'ta y ≈ 33 mm) aşınca ortanca ışıklı kâğıda çıkıyor (gölge koşulu L* 75,6), alt noktada ele alışın
+            /// ilk karelerinde çekmecenin örttüğü satır (y ≈ 109,5 mm, L* 5–12) çoğunluğa yaklaşıyor (5 pikselde ortanca 6,2: yol savı kırıldı).
+            /// </summary>
+            const int PatchMinPx = 2;
+
+            /// <summary>Kâğıdın sayfa payı (yüzün <c>PadMm</c>'i: <c>shelterEvent.layout.padMm</c>, 10 mm; yüzle aynı yedek).</summary>
+            static float PadMm => SiginakTheme.Active.NumberOf("shelterEvent.layout.padMm", 7f);
+
+            /// <summary>Seçili satır bandının payın içine taşması (<c>shelterEvent.layout.row.bandOverhangMm</c>, 2,2 mm; yüzle aynı yedek).</summary>
+            static float BandOverhangMm => SiginakTheme.Active.NumberOf("shelterEvent.layout.row.bandOverhangMm", 1.5f);
+
+            /// <summary>Ek 4 · E4 7b: kâğıdın ışıklı Quad'la beklediği yerler (uç karelerin öbür yanı).</summary>
+            static readonly ShelterEventPaperView.Where[] Rest =
+                { ShelterEventPaperView.Where.Door, ShelterEventPaperView.Where.Outbox, ShelterEventPaperView.Where.Tray };
 
             static readonly ShelterEventPaperView.Where[] Transit =
                 { ShelterEventPaperView.Where.ToHand, ShelterEventPaperView.Where.ToTray, ShelterEventPaperView.Where.Filing };
@@ -746,21 +890,116 @@ namespace Corrigible.Desk.Tests
 
             readonly List<Frame> frames = new List<Frame>();
             readonly RenderTexture hdr, ldr;
-            readonly Texture2D pixel;
             readonly Renderer quad;
-            readonly Coroutine run;
+            /// <summary>
+            /// Ek 4 · E4C C1 düzeltmesi: izlenen kâğıt (kurucuda bir kez). <see cref="View"/> her çağrıda sahneyi iki kez tarar
+            /// (<c>Flow</c>: <c>FindFirstObjectByType</c>, etkin olmayanlar dahil); gözcü onu kare başına 9 kez çağırıyordu (E4'te 3; C1'in
+            /// ayak izi hesabı 6 ekledi). Gözcünün işi kareyi uzatır, kare süresi de uç çiftlerinin ΔE00'ını büyütür (Ek4-S136).
+            /// </summary>
+            readonly ShelterEventPaperView view;
+            readonly PassDrawer drawer;
+            readonly Light lampLight;
+            Coroutine run;
+            /// <summary>
+            /// Ek 4 · E4C C1: alt yoklama noktası (mm; sol üst köken, y aşağı): sol payın ortası, kenar çizgisinin içi ile seçili satır
+            /// bandının başı (pay − <see cref="BandOverhangMm"/>) arasında: x = (kenar + pay − taşma) / 2 (bugün (0,25 + 10 − 2,2) / 2 ≈ 4,0 mm).
+            /// </summary>
+            readonly Vector2 bottomMm;
+            /// <summary>
+            /// Ek 4 · E4C C1: üst yoklama noktası (üst bant, y <see cref="TopY"/>): alt noktayla aynı x'te, sol payın ortası (≈ 4,0; 24).
+            /// Dinlenmede gölgede (lamba sönükken ışıklı kâğıt Outbox'ta L* ≈ 27). Planın iki adayı tutmadı (Ek4-S135, adim_C1.md): sağ payın
+            /// ortası (≈ 236,0; 24) varış çiftinde (Filing → Outbox) ΔE00 5,9–13,7, sol payın aynı çiftte ≈ 1; ayırt eden bu ölçülen varış
+            /// farkı. Kenardan taşma ayırt etmez: K8 çekmecesinde iki payın bloğu da kâğıdın kenar çizgisini ve dışını içerir (iri karelerde
+            /// pay ≈ −11,3 / −11,7 mm). Başlık satırının mürekkepsiz aralığı (konvoyda ≈ 139,7; 24) varıştan önceki son dosyalama karesinde
+            /// tek karelik kararma (L* 90,7 → 77,5, ΔE00 8,8: kâğıt küçülüp kayarken blok başlık çizgisine ve gövdeye değiyor).
+            /// </summary>
+            readonly Vector2 topMm;
+            /// <summary>
+            /// Ek 4 · E4C C1: mürekkep korumasının karar verebildiği en büyük yarı ayak izi (mm): sayfa payının boş genişliğinin yarısı eksi
+            /// koruma payı, (pay − taşma − kenar) / 2 − <see cref="InkMarginMm"/> (bugün ≈ 3,3 mm). Bu eşikte kenar çizgisi ve bant başı
+            /// yapı gereği tam pay sınırında (ikisi de noktaya <see cref="fineMm"/> + <see cref="InkMarginMm"/> ≈ 3,8 mm): sav ancak el
+            /// ölçeğinde paya başka bir mürekkep girerse kırılır. Bloğu bundan büyük karede kâğıdın hiçbir yeri mürekkepsiz değildir: K8
+            /// çekmecesinde kâğıt 960 px'lik çizimde ≈ 61 × 20 px, blok ≈ ±15 × ±18 mm. Bütün uç çiftleri burada: iki noktanın bloğu kâğıdın
+            /// kenar çizgisini ve kâğıdın dışını da içerir (pay ≈ −11,3 / −11,7 mm), mürekkep koruması bu karelerde hiç sav yapmaz, yalnız
+            /// günlük (Ek4-S134).
+            /// </summary>
+            readonly float fineMm;
+            /// <summary>Ek 4 · E4C C1: kâğıdın kenar çizgisi (PostWorld'de kapalı; mürekkep korumasında iki durumda da sayılır).</summary>
+            readonly UnityEngine.UI.Image[] edgeBars;
+            readonly List<UnityEngine.UI.Graphic> graphics = new List<UnityEngine.UI.Graphic>();
+            readonly List<(UnityEngine.UI.Graphic ink, Rect box)> inks = new List<(UnityEngine.UI.Graphic ink, Rect box)>();
+            /// <summary>Ek 4 · E4C C1 düzeltmesi: karenin yönetilen bellek ayırması (<see cref="Frame.alloc"/>) ve izlemenin başındaki GC sayısı (günlük).</summary>
+            Unity.Profiling.ProfilerRecorder allocRec;
+            readonly int gc0;
+
+            /// <summary>
+            /// Ek 4 · E4C C1b: yama penceresinin (sol sayfa payının şeridi) temadan gelen yarı genişliği ve en küçük yarı boyu (mm): payın
+            /// boş genişliğinin yarısı, (pay − taşma − kenar) / 2 (bugün ≈ 3,8 mm; noktaya kenar çizgisi ve bant başı bu uzaklıkta).
+            /// </summary>
+            readonly float patchHalfMm;
+            /// <summary>Ek 4 · E4C C1b: <see cref="ldr"/>'nin bayt düzeninde kırmızı ve mavinin yeri (RGBA ya da BGRA; yeşil 1).</summary>
+            readonly int redAt, blueAt;
+            /// <summary>Ek 4 · E4C C1b: 8 bit sRGB → doğrusal (C1'in <c>GammaToLinearSpace</c>'iyle aynı değerler).</summary>
+            static readonly float[] Linear = Enumerable.Range(0, 256).Select(i => Mathf.GammaToLinearSpace(i / 255f)).ToArray();
+            /// <summary>Ek 4 · E4C C1b: istenen, gelen ve hatayla dönen okumalar; gecikme (kare) günlükte.</summary>
+            int requested, arrived, failed;
+            readonly List<int> buffer = new List<int>();
+            readonly List<Rect> local = new List<Rect>();
+
+            /// <summary>Ek 4 · E4C C1b: bir noktanın o karedeki yaması (piksel: <c>y &lt;&lt; 16 | x</c>, <see cref="ldr"/>'nin altından).</summary>
+            struct Patch
+            {
+                public bool onScreen;
+                public int[] px;
+                public float window, pixel;
+                public int Count => onScreen ? px.Length : -1;
+            }
+
+            /// <summary>Ek 4 · E4C C1b: bekleyen okuma: kaydın sırası, okunan kutu ve iki yamanın pikselleri.</summary>
+            sealed class Pending
+            {
+                public int index, x0, y0, w, h;
+                public int[] bottom, top;
+            }
 
             public PaperWatch()
             {
                 var cam = BoardPlayKit.View;
-                int w = 480, h = Mathf.Max(2, Mathf.RoundToInt(w / Mathf.Max(0.1f, cam.aspect)));
+                int w = 960, h = Mathf.Max(2, Mathf.RoundToInt(w / Mathf.Max(0.1f, cam.aspect)));   // Ek 4 · E4 7b: 960 (üst bandın noktası dinlenmede kısalmış kâğıtta)
                 hdr = new RenderTexture(w, h, 24, RenderTextureFormat.DefaultHDR);
                 ldr = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-                pixel = new Texture2D(3, 3, TextureFormat.RGB24, false);
-                quad = ShiftPlayKit.Get<Renderer>(View, "paper");
+                ldr.Create();
+                // Ek 4 · E4C C1b: okuma AsyncGPUReadback ile, dokunun kendi biçiminde (dönüşüm yok)
+                Assert.IsTrue(SystemInfo.supportsAsyncGPUReadback, "AsyncGPUReadback destekleniyor");
+                var format = ldr.graphicsFormat;
+                if (format == UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_SRGB) { redAt = 0; blueAt = 2; }
+                else if (format == UnityEngine.Experimental.Rendering.GraphicsFormat.B8G8R8A8_SRGB) { redAt = 2; blueAt = 0; }
+                else Assert.Fail("ölçüm dokusunun biçimi beklenmiyor: " + format);
+                view = View;
+                Assert.IsNotNull(view, "tutanağın görünümü");
+                quad = ShiftPlayKit.Get<Renderer>(view, "paper");
                 Assert.IsNotNull(quad, "tutanağın Quad'ı");
+                drawer = ShiftPlayKit.Drawer;
+                lampLight = ShiftPlayKit.Get<Light>(drawer, "lampLight");
+                var edge = ShiftPlayKit.Get<AdmissionFrame>(Face, "edge");
+                Assert.IsTrue(edge != null && edge.Wired, "tutanağın kenar çizgisi (ShelterEventPaperFace.edge)");
+                edgeBars = new[] { edge.top, edge.right, edge.bottom, edge.left };
+                // Ek 4 · E4C C1: noktalar temadan (pay, bandın taşması) ve yüzün kendi kenarından (kenar çizgisinin kalınlığı)
+                float edgeMm = Box(view, edge.left.rectTransform).xMax;
+                float x = (edgeMm + PadMm - BandOverhangMm) / 2f;
+                bottomMm = new Vector2(x, BottomY);
+                topMm = new Vector2(x, TopY);
+                fineMm = (PadMm - BandOverhangMm - edgeMm) / 2f - InkMarginMm;
+                Assert.Greater(fineMm, 0f, "sayfa payında boş yer (pay − taşma − kenar)");
+                patchHalfMm = (PadMm - BandOverhangMm - edgeMm) / 2f;
+                allocRec = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Memory, "GC Allocated In Frame");
+                gc0 = GC.CollectionCount(0);
                 run = BoardPlayKit.Rig.StartCoroutine(Loop());
             }
+
+            static string MmText(Vector2 mm) => "(" + mm.x.ToString("0.00", CultureInfo.InvariantCulture) + "; " + mm.y.ToString("0.00", CultureInfo.InvariantCulture) + ")";
+
+            static float Ms(long from, long to) => (to - from) * 1000f / System.Diagnostics.Stopwatch.Frequency;
 
             IEnumerator Loop()
             {
@@ -768,22 +1007,71 @@ namespace Corrigible.Desk.Tests
                 while (true)
                 {
                     yield return end;
-                    var v = View;
+                    var v = view;
                     if (v == null || v.Face == null) continue;
                     var shade = v.Face.PostWorldShade;
                     var f = new Frame
                     {
                         frame = Time.frameCount, state = v.State, postWorld = v.PostWorld, quad = quad.enabled,
                         shade = shade != null && shade.gameObject.activeInHierarchy ? shade.color.a : -1f, room = TelexStrip.RoomLight, lstar = -1f,
+                        cover = v.Cover, lamp = LampNow(), lab = new Vector3(-1f, 0f, 0f), top = new Vector3(-1f, 0f, 0f), dt = Time.unscaledDeltaTime * 1000f,
+                        alloc = allocRec.Valid ? allocRec.LastValue : -1, nb = -1, nt = -1, arrived = -1,
                     };
-                    if (Held.Contains(f.state)) f.lstar = Sample(BoardPlayKit.View, BoardPlayKit.View.WorldToViewportPoint(PaperWorld(new Vector2(60f, 95f))));
+                    int index = frames.Count;
                     frames.Add(f);
+                    if (!Held.Contains(f.state) && !Rest.Contains(f.state)) continue;
+                    long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                    var cam = BoardPlayKit.View;
+                    Render(cam);
+                    // Ek 4 · E4C C1: mürekkep koruması (o karenin yüzü ve izdüşümüyle). E4C C1b: yüzün bütün mürekkebi her ölçülen karede
+                    // (yamalar çekmece ölçeğinde de bütün mürekkebe göre süzülür); noktanın çevresinin savı yalnız el ölçeğinde (AssertInkFree)
+                    long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
+                    CollectInks(v);
+                    Vector2 fb = Footprint(cam, bottomMm, BlockHalfPx), ft = Footprint(cam, topMm, BlockHalfPx);
+                    var pb = PatchOf(cam, bottomMm);
+                    var pt = PatchOf(cam, topMm);
+                    if (pb.onScreen) f.gb = Measure(bottomMm, fb);
+                    if (pt.onScreen) f.gt = Measure(topMm, ft);
+                    f.nb = pb.Count;
+                    f.nt = pt.Count;
+                    f.window = pb.window;
+                    f.pixel = pb.pixel;
+                    long t2 = System.Diagnostics.Stopwatch.GetTimestamp();
+                    // Ek 4 · E4C C1b: okuma isteği bu karede, veri gelince bu karenin kaydına (sıra, kare süresi ve izdüşüm bu kareden)
+                    f.pending = f.nb > 0 || f.nt > 0;
+                    frames[index] = f;
+                    if (f.pending) Request(index, pb, pt);
+                    long t3 = System.Diagnostics.Stopwatch.GetTimestamp();
+                    // Okuma isteği veriyi beklemez; kayıt yeniden okunur (geri çağrı araya girdiyse yazdığı korunur)
+                    var g = frames[index];
+                    g.render = Ms(t0, t1);
+                    g.inkWork = Ms(t1, t2);
+                    g.request = Ms(t2, t3);
+                    g.work = Ms(t0, t3);
+                    frames[index] = g;
                 }
             }
 
-            float Sample(Camera cam, Vector3 vp)
+            /// <summary>
+            /// Ek 4 · E4C C1b: izlemeyi durdurur ve bekleyen okumaları boşaltır (<c>AsyncGPUReadback.WaitAllRequests</c>, sonra geri
+            /// çağrılar için en çok on kare). Gelmeyen ya da hatalı okuma kayıtta kalır, <see cref="AssertSmooth"/> açık mesajla kırar.
+            /// </summary>
+            public IEnumerator Drain()
             {
-                if (vp.z <= 0f || vp.x < 0.01f || vp.x > 0.99f || vp.y < 0.01f || vp.y > 0.99f) return -1f;
+                Stop();
+                UnityEngine.Rendering.AsyncGPUReadback.WaitAllRequests();
+                for (int k = 0; k < 10 && arrived + failed < requested; k++) yield return null;
+            }
+
+            void Stop()
+            {
+                if (run != null && BoardPlayKit.Rig != null) BoardPlayKit.Rig.StopCoroutine(run);
+                run = null;
+            }
+
+            /// <summary>Ek 4 · E4C C1b: kamera küçük dokuya bir kez çizilir (PostWorld katmanı dahil; HDR → sRGB). Okuma yok.</summary>
+            void Render(Camera cam)
+            {
                 var old = cam.targetTexture;
                 var previous = RenderTexture.active;
                 try
@@ -791,33 +1079,483 @@ namespace Corrigible.Desk.Tests
                     cam.targetTexture = hdr;
                     cam.Render();
                     Graphics.Blit(hdr, ldr);
-                    RenderTexture.active = ldr;
-                    int x = Mathf.Clamp(Mathf.RoundToInt(vp.x * ldr.width) - 1, 0, ldr.width - 3);
-                    int y = Mathf.Clamp(Mathf.RoundToInt(vp.y * ldr.height) - 1, 0, ldr.height - 3);
-                    pixel.ReadPixels(new Rect(x, y, 3, 3), 0, 0);
-                    pixel.Apply(false);
                 }
                 finally
                 {
                     cam.targetTexture = old;
                     RenderTexture.active = previous;
                 }
-                float lum = 0f;
-                foreach (var c in pixel.GetPixels())
-                    lum += 0.2126f * Mathf.GammaToLinearSpace(c.r) + 0.7152f * Mathf.GammaToLinearSpace(c.g) + 0.0722f * Mathf.GammaToLinearSpace(c.b);
-                lum /= 9f;
-                return lum > 0.008856f ? 116f * Mathf.Pow(lum, 1f / 3f) - 16f : 903.3f * lum;
+            }
+
+            /// <summary>
+            /// Ek 4 · E4C C1b: iki yamanın piksellerini kapsayan kutu için <c>AsyncGPUReadback</c> isteği (dokunun kendi biçiminde). Geri
+            /// çağrı kaydın <paramref name="index"/>'ine yazar.
+            /// </summary>
+            void Request(int index, Patch pb, Patch pt)
+            {
+                int x0 = int.MaxValue, y0 = int.MaxValue, x1 = int.MinValue, y1 = int.MinValue;
+                foreach (var set in new[] { pb.px, pt.px })
+                    if (set != null)
+                        foreach (int q in set)
+                        {
+                            int x = q & 0xFFFF, y = q >> 16;
+                            if (x < x0) x0 = x;
+                            if (x > x1) x1 = x;
+                            if (y < y0) y0 = y;
+                            if (y > y1) y1 = y;
+                        }
+                var p = new Pending { index = index, x0 = x0, y0 = y0, w = x1 - x0 + 1, h = y1 - y0 + 1, bottom = pb.px, top = pt.px };
+                requested++;
+                UnityEngine.Rendering.AsyncGPUReadback.Request(ldr, 0, p.x0, p.w, p.y0, p.h, 0, 1, r => OnReadback(r, p));
+            }
+
+            void OnReadback(UnityEngine.Rendering.AsyncGPUReadbackRequest r, Pending p)
+            {
+                var f = frames[p.index];
+                f.pending = false;
+                f.arrived = Time.frameCount;
+                if (r.hasError)
+                {
+                    f.failed = true;
+                    failed++;
+                    frames[p.index] = f;
+                    return;
+                }
+                var data = r.GetData<byte>();
+                f.lab = Median(data, p, p.bottom);
+                f.top = Median(data, p, p.top);
+                f.lstar = f.lab.x;
+                arrived++;
+                frames[p.index] = f;
+            }
+
+            /// <summary>
+            /// Ek 4 · E4C C1b: yamanın L*a*b* ortancası, her kanal ayrı (n çiftse üst ortanca, [n / 2]); boş yamada L* −1. Pikseller
+            /// 8 bit sRGB'den doğrusala (C1'deki gibi), sonra D65 L*a*b*.
+            /// </summary>
+            Vector3 Median(Unity.Collections.NativeArray<byte> data, Pending p, int[] px)
+            {
+                if (px == null || px.Length == 0) return new Vector3(-1f, 0f, 0f);
+                int n = px.Length;
+                var L = new float[n];
+                var A = new float[n];
+                var B = new float[n];
+                for (int k = 0; k < n; k++)
+                {
+                    int x = (px[k] & 0xFFFF) - p.x0, y = (px[k] >> 16) - p.y0;
+                    int at = (y * p.w + x) * 4;
+                    var lab = Lab(new Vector3(Linear[data[at + redAt]], Linear[data[at + 1]], Linear[data[at + blueAt]]));
+                    L[k] = lab.x;
+                    A[k] = lab.y;
+                    B[k] = lab.z;
+                }
+                Array.Sort(L);
+                Array.Sort(A);
+                Array.Sort(B);
+                return new Vector3(L[n / 2], A[n / 2], B[n / 2]);
+            }
+
+            /// <summary>
+            /// Ek 4 · E4C C1b: noktanın o karedeki yaması: penceredeki (noktanın çevresinde sol sayfa payının şeridi: yarı genişlik
+            /// <see cref="patchHalfMm"/>, yarı boy <see cref="Patch.window"/> mm) merkezi kâğıdın içinde kalan ve mürekkep korumasının
+            /// mürekkepsiz saydığı pikseller: pikselin rengine giren yerin kâğıttaki yarı ayak izi (<see cref="SampleHalfPx"/>, yerel
+            /// Jacobian) ve <see cref="InkMarginMm"/> yüzün hiçbir mürekkebine (kenar çizgisi dahil; <see cref="CollectInks"/>) değmez, piksel
+            /// bütünüyle kâğıdın içinde. Pencerenin boyu temadan (<see cref="patchHalfMm"/>) ya da izdüşümden (en az <see cref="PatchMinPx"/>
+            /// piksel, <see cref="PixelHalfPx"/>): K8 çekmecesinde de kâğıdın içinde mürekkepsiz piksel kalsın (C1b sondası: en az 3 piksel).
+            /// Nokta görüntünün dışındaysa ölçülmez (C1'deki gibi); kâğıt kenarından görünüyorsa yama boş. Yama mürekkebi bilir, kâğıdın
+            /// önündeki cismi bilmez (ele alışın ilk karelerinde çekmecenin örttüğü satır): azınlıkta kalır, ortanca onu dışarıda bırakır.
+            /// </summary>
+            Patch PatchOf(Camera cam, Vector2 p)
+            {
+                var patch = new Patch { px = Array.Empty<int>() };
+                var o3 = cam.WorldToViewportPoint(PaperWorld(view, p));
+                if (o3.z <= 0f || o3.x < 0.01f || o3.x > 0.99f || o3.y < 0.01f || o3.y > 0.99f) return patch;
+                patch.onScreen = true;
+                int width = ldr.width, height = ldr.height;
+                Vector2 P(Vector2 q)
+                {
+                    var vp = cam.WorldToViewportPoint(PaperWorld(view, q));
+                    return new Vector2(vp.x * width, vp.y * height);
+                }
+                Vector2 o = new Vector2(o3.x * width, o3.y * height), dx = P(p + new Vector2(1f, 0f)) - o, dy = P(p + new Vector2(0f, 1f)) - o;
+                float det = dx.x * dy.y - dy.x * dx.y;
+                if (Mathf.Abs(det) < 1e-6f) return patch;
+                // Pikselin kâğıttaki yarı ayak izi (Footprint gibi): pencere pikselin yarısından, mürekkep koruması SampleHalfPx'ten
+                float sx0 = (Mathf.Abs(dy.y) + Mathf.Abs(dy.x)) / Mathf.Abs(det), sy0 = (Mathf.Abs(dx.y) + Mathf.Abs(dx.x)) / Mathf.Abs(det);
+                float half = PixelHalfPx * Mathf.Max(sx0, sy0);
+                float hx = SampleHalfPx * sx0, hy = SampleHalfPx * sy0;
+                // Pencere sol sayfa payının şeridi: genişliği temadan (payın boş genişliği), boyu temadan ya da izdüşümden (en az PatchMinPx piksel)
+                float wx = patchHalfMm, wy = Mathf.Max(patchHalfMm, PatchMinPx * 2f * half);
+                patch.window = wy;
+                patch.pixel = half;
+                // Pencerenin ekrandaki kutusu (dört köşe)
+                float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
+                for (int sx = -1; sx <= 1; sx += 2)
+                    for (int sy = -1; sy <= 1; sy += 2)
+                    {
+                        var c = o + dx * (sx * wx) + dy * (sy * wy);
+                        minX = Mathf.Min(minX, c.x); maxX = Mathf.Max(maxX, c.x);
+                        minY = Mathf.Min(minY, c.y); maxY = Mathf.Max(maxY, c.y);
+                    }
+                int i0 = Mathf.Max(0, Mathf.FloorToInt(minX)), i1 = Mathf.Min(width - 1, Mathf.CeilToInt(maxX));
+                int j0 = Mathf.Max(0, Mathf.FloorToInt(minY)), j1 = Mathf.Min(height - 1, Mathf.CeilToInt(maxY));
+                // Pencereye (pikselin ayak izi ve pay kadar genişletilmiş) değen mürekkep
+                float rx = wx + hx + InkMarginMm, ry = wy + hy + InkMarginMm;
+                var reach = Rect.MinMaxRect(p.x - rx, p.y - ry, p.x + rx, p.y + ry);
+                local.Clear();
+                foreach (var (_, box) in inks)
+                    if (box.Overlaps(reach)) local.Add(box);
+                float ax = hx + InkMarginMm, ay = hy + InkMarginMm;
+                buffer.Clear();
+                for (int j = j0; j <= j1; j++)
+                    for (int i = i0; i <= i1; i++)
+                    {
+                        float ex = i + 0.5f - o.x, ey = j + 0.5f - o.y;
+                        float u = p.x + (dy.y * ex - dy.x * ey) / det, w = p.y + (dx.x * ey - dx.y * ex) / det;
+                        if (Mathf.Abs(u - p.x) > wx || Mathf.Abs(w - p.y) > wy) continue;
+                        // Piksel bütünüyle kâğıtta (kâğıt dışı ve kenar çizgisi yamaya girmez)
+                        if (u - hx < 0f || u + hx > ShelterEventPaperFace.WidthMm || w - hy < 0f || w + hy > ShelterEventPaperFace.HeightMm) continue;
+                        bool clean = true;
+                        foreach (var box in local)
+                        {
+                            float gx = Mathf.Max(0f, Mathf.Max(box.xMin - u, u - box.xMax)), gy = Mathf.Max(0f, Mathf.Max(box.yMin - w, w - box.yMax));
+                            if (Mathf.Max(gx - ax, gy - ay) < -ClearEpsMm) { clean = false; break; }
+                        }
+                        if (clean) buffer.Add(j << 16 | i);
+                    }
+                patch.px = buffer.ToArray();
+                return patch;
+            }
+
+            /// <summary>
+            /// Ek 4 · E4C C1: yüzün o karedeki mürekkebi (mm kutuları; sol üst köken, y aşağı; <see cref="ShelterEventPaperView.PaperMm"/>):
+            /// bütün etkin ve görünür Graphic'ler (TMP metinleri gliflerinin sınırıyla: yazı kutusu yerleşim kutusudur, başlık ve gövdede
+            /// kâğıt boyu; TMP'nin yedek font alt ağları üst metnin glifleriyle sayılır; damga, satır izi, işaret kutuları, çizgiler, seçili
+            /// satır bandı, kıskaç ve gölgesi, KARAR kutusu ve düğmesi) ve kenar çizgisi (<see cref="edgeBars"/>; PostWorld'de kapalı, iki
+            /// durumda da sayılır). Kâğıdın kendisi (<c>postWorldPaper</c>, <c>postWorldShade</c>) dışarıda. Dönük öğelerde (damga, satır
+            /// izi) köşelerin kutusu. E4C C1 düzeltmesinin iri karede yalnız kenar çizgisini toplayan kısa yolu E4C C1b'de kalktı: yamalar
+            /// çekmece ölçeğinde de yüzün bütün mürekkebine göre süzülür (C1'in ölçümü: tam toplama en çok 0,9 ms).
+            /// </summary>
+            void CollectInks(ShelterEventPaperView v)
+            {
+                inks.Clear();
+                var face = v.Face;
+                face.GetComponentsInChildren(true, graphics);
+                foreach (var g in graphics)
+                {
+                    if (g == null || g == face.PostWorldPaper || g == face.PostWorldShade || g is TMPro.TMP_SubMeshUI) continue;
+                    bool edge = Array.IndexOf(edgeBars, g) >= 0;
+                    if (!edge && (!g.isActiveAndEnabled || g.color.a <= 0f)) continue;
+                    Rect box;
+                    if (g is TMPro.TMP_Text t)
+                    {
+                        if (string.IsNullOrWhiteSpace(t.text)) continue;
+                        box = TextBox(v, t);
+                    }
+                    else box = Box(v, g.rectTransform);
+                    inks.Add((g, box));
+                }
+            }
+
+            /// <summary>Ek 4 · E4C C1 düzeltmesi: mürekkebin günlükteki adı (ebeveyn/ad; yalnız yazılırken okunur).</summary>
+            static string InkName(UnityEngine.UI.Graphic g)
+            {
+                if (g == null) return "-";
+                var parent = g.transform.parent;
+                return (parent != null ? parent.name + "/" : "") + g.name;
+            }
+
+            static readonly Vector3[] Corners = new Vector3[4];
+
+            /// <summary>RectTransform'un kâğıttaki kutusu (mm; dört köşenin sınırı).</summary>
+            static Rect Box(ShelterEventPaperView v, RectTransform rt)
+            {
+                rt.GetWorldCorners(Corners);
+                return Around(v, Corners);
+            }
+
+            /// <summary>TMP metninin gliflerinin kâğıttaki kutusu (mm; <c>textBounds</c>'un dört köşesi).</summary>
+            static Rect TextBox(ShelterEventPaperView v, TMPro.TMP_Text t)
+            {
+                var b = t.textBounds;
+                Corners[0] = t.transform.TransformPoint(new Vector3(b.min.x, b.min.y, 0f));
+                Corners[1] = t.transform.TransformPoint(new Vector3(b.max.x, b.min.y, 0f));
+                Corners[2] = t.transform.TransformPoint(new Vector3(b.max.x, b.max.y, 0f));
+                Corners[3] = t.transform.TransformPoint(new Vector3(b.min.x, b.max.y, 0f));
+                return Around(v, Corners);
+            }
+
+            static Rect Around(ShelterEventPaperView v, Vector3[] world)
+            {
+                Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = new Vector2(float.MinValue, float.MinValue);
+                foreach (var p in world)
+                {
+                    var mm = v.PaperMm(p);
+                    min = Vector2.Min(min, mm);
+                    max = Vector2.Max(max, mm);
+                }
+                return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            }
+
+            /// <summary>
+            /// Ek 4 · E4C C1: noktanın çevresindeki ekran karesinin kâğıttaki yarı ayak izi (mm; x, y). Kare her ekran ekseninde
+            /// <paramref name="halfPx"/> uzanır (<see cref="BlockHalfPx"/>); kâğıdın o karedeki izdüşümünün noktadaki yerel türeviyle (960 px'lik
+            /// çizimde px/mm, iki eksen; kısalmış ve dönük kâğıtta da) mm'ye çevrilir. Kâğıt kenarından görünüyorsa sonsuz.
+            /// </summary>
+            Vector2 Footprint(Camera cam, Vector2 mm, float halfPx)
+            {
+                Vector2 P(Vector2 q)
+                {
+                    var vp = cam.WorldToViewportPoint(PaperWorld(view, q));
+                    return new Vector2(vp.x * ldr.width, vp.y * ldr.height);
+                }
+                Vector2 o = P(mm), dx = P(mm + new Vector2(1f, 0f)) - o, dy = P(mm + new Vector2(0f, 1f)) - o;
+                // J = [dx dy] (px / mm); J⁻¹'in satırlarının mutlak toplamı: ekrandaki ± BlockHalfPx karesinin kâğıttaki yarı genişliği
+                float det = Mathf.Abs(dx.x * dy.y - dy.x * dx.y);
+                if (det < 1e-6f) return new Vector2(float.PositiveInfinity, float.PositiveInfinity);
+                return new Vector2(halfPx * (Mathf.Abs(dy.y) + Mathf.Abs(dy.x)) / det, halfPx * (Mathf.Abs(dx.y) + Mathf.Abs(dx.x)) / det);
+            }
+
+            /// <summary>
+            /// Ek 4 · E4C C1 (mürekkep koruması): noktanın o karedeki en küçük payı. Kutular eksene hizalı: blok (yarı ayak izi +
+            /// <see cref="InkMarginMm"/>) bir mürekkep kutusundan x'te ya da y'de ayrılıyorsa değmez; pay = iki eksenin ayrılığının büyüğü
+            /// (ayrılık − yarı genişlik). Yüzün kutuları <see cref="CollectInks"/>'ten.
+            /// </summary>
+            Guard Measure(Vector2 p, Vector2 foot)
+            {
+                var g = new Guard { foot = foot, clear = float.PositiveInfinity, ink = null, dist = float.PositiveInfinity, fine = Fine(foot) };
+                var half = g.foot + new Vector2(InkMarginMm, InkMarginMm);
+                foreach (var (ink, box) in inks)
+                {
+                    float gx = Mathf.Max(0f, Mathf.Max(box.xMin - p.x, p.x - box.xMax)), gy = Mathf.Max(0f, Mathf.Max(box.yMin - p.y, p.y - box.yMax));
+                    float c = Mathf.Max(gx - half.x, gy - half.y);
+                    if (c < g.clear) { g.clear = c; g.ink = ink; g.dist = Mathf.Sqrt(gx * gx + gy * gy); }
+                }
+                return g;
+            }
+
+            /// <summary>Ek 4 · E4C C1: blok koruma kararı verecek kadar küçük (iki eksende yarı ayak izi ≤ <see cref="fineMm"/>).</summary>
+            bool Fine(Vector2 foot) => foot.x <= fineMm && foot.y <= fineMm;
+
+            /// <summary>
+            /// Ek 4 · E4C C1: kayda giren karede iki noktanın bloğu da mürekkebe değmez (<see cref="Measure"/>); blok koruma kararı verecek
+            /// kadar küçükken (<see cref="Guard.fine"/>; daha iri karelerin sayısı ve payı günlükte, <see cref="GuardSummary"/>).
+            /// </summary>
+            static void AssertInkFree(Frame f, string at)
+            {
+                if (f.lab.x >= 0f && f.gb.fine) Assert.GreaterOrEqual(f.gb.clear, -ClearEpsMm, at + ": alt yoklama noktasının bloğu mürekkebe değiyor (" + f.gb.Describe() + ")");
+                if (f.top.x >= 0f && f.gt.fine) Assert.GreaterOrEqual(f.gt.clear, -ClearEpsMm, at + ": üst yoklama noktasının bloğu mürekkebe değiyor (" + f.gt.Describe() + ")");
+            }
+
+            /// <summary>Çekmece lambasının görünen durumu (yanıp sönmenin sönük yarısı 0; çekmecesiz −1).</summary>
+            int LampNow()
+            {
+                if (drawer == null) return -1;
+                if (lampLight != null && !lampLight.enabled) return 0;
+                return (int)drawer.LampState;
+            }
+
+            /// <summary>Doğrusal sRGB → CIE L*a*b* (D65).</summary>
+            static Vector3 Lab(Vector3 rgb)
+            {
+                float x = (0.4124f * rgb.x + 0.3576f * rgb.y + 0.1805f * rgb.z) / 0.95047f;
+                float y = 0.2126f * rgb.x + 0.7152f * rgb.y + 0.0722f * rgb.z;
+                float z = (0.0193f * rgb.x + 0.1192f * rgb.y + 0.9505f * rgb.z) / 1.08883f;
+                float F(float t) => t > 0.008856f ? Mathf.Pow(t, 1f / 3f) : 7.787f * t + 16f / 116f;
+                float fx = F(x), fy = F(y), fz = F(z);
+                return new Vector3(y > 0.008856f ? 116f * fy - 16f : 903.3f * y, 500f * (fx - fy), 200f * (fy - fz));
+            }
+
+            /// <summary>CIEDE2000 (kL = kC = kH = 1).</summary>
+            static float DE00(Vector3 p, Vector3 q)
+            {
+                double L1 = p.x, a1 = p.y, b1 = p.z, L2 = q.x, a2 = q.y, b2 = q.z;
+                double C1 = Math.Sqrt(a1 * a1 + b1 * b1), C2 = Math.Sqrt(a2 * a2 + b2 * b2), Cm = (C1 + C2) / 2;
+                double G = 0.5 * (1 - Math.Sqrt(Math.Pow(Cm, 7) / (Math.Pow(Cm, 7) + Math.Pow(25, 7))));
+                double a1p = (1 + G) * a1, a2p = (1 + G) * a2;
+                double C1p = Math.Sqrt(a1p * a1p + b1 * b1), C2p = Math.Sqrt(a2p * a2p + b2 * b2);
+                double H(double b, double a) { if (a == 0 && b == 0) return 0; double h = Math.Atan2(b, a) * 180 / Math.PI; return h < 0 ? h + 360 : h; }
+                double h1p = H(b1, a1p), h2p = H(b2, a2p);
+                double dLp = L2 - L1, dCp = C2p - C1p, dhp = 0;
+                if (C1p * C2p != 0) { dhp = h2p - h1p; if (dhp > 180) dhp -= 360; else if (dhp < -180) dhp += 360; }
+                double dHp = 2 * Math.Sqrt(C1p * C2p) * Math.Sin(dhp * Math.PI / 360);
+                double Lmp = (L1 + L2) / 2, Cmp = (C1p + C2p) / 2, hmp = h1p + h2p;
+                if (C1p * C2p != 0)
+                {
+                    if (Math.Abs(h1p - h2p) <= 180) hmp = (h1p + h2p) / 2;
+                    else hmp = h1p + h2p < 360 ? (h1p + h2p + 360) / 2 : (h1p + h2p - 360) / 2;
+                }
+                double rad = Math.PI / 180;
+                double T = 1 - 0.17 * Math.Cos((hmp - 30) * rad) + 0.24 * Math.Cos(2 * hmp * rad) + 0.32 * Math.Cos((3 * hmp + 6) * rad) - 0.20 * Math.Cos((4 * hmp - 63) * rad);
+                double dTheta = 30 * Math.Exp(-Math.Pow((hmp - 275) / 25, 2));
+                double Rc = 2 * Math.Sqrt(Math.Pow(Cmp, 7) / (Math.Pow(Cmp, 7) + Math.Pow(25, 7)));
+                double Sl = 1 + 0.015 * Math.Pow(Lmp - 50, 2) / Math.Sqrt(20 + Math.Pow(Lmp - 50, 2)), Sc = 1 + 0.045 * Cmp, Sh = 1 + 0.015 * Cmp * T;
+                double Rt = -Math.Sin(2 * dTheta * rad) * Rc;
+                return (float)Math.Sqrt(Math.Pow(dLp / Sl, 2) + Math.Pow(dCp / Sc, 2) + Math.Pow(dHp / Sh, 2) + Rt * (dCp / Sc) * (dHp / Sh));
+            }
+
+            /// <summary>
+            /// Ek 4 · E4 7b: uç çifti (ardışık iki kare: yol ile dinlenme yeri arasında ya da inişte tablaya oturduktan sonraki geçişte,
+            /// örtücülük &gt; 0); lamba durumu ve oda ışığı sabitken, alt nokta iki karede de ölçülmüşken.
+            /// </summary>
+            static bool EndPair(Frame p, Frame f) => EndPairStates(p, f) && p.lab.x >= 0f && f.lab.x >= 0f;
+
+            /// <summary>
+            /// Ek 4 · E4C C1b: uç çiftinin durum koşulları (ölçüm olmadan): <see cref="Missing"/> verisi eksik uç karesini sessizce
+            /// düşürmesin diye ayrı.
+            /// </summary>
+            static bool EndPairStates(Frame p, Frame f)
+            {
+                // Yol kareleri ve inişten sonraki geçiş (dinlenme yerinde, örtücülük > 0)
+                bool pz = Transit.Contains(p.state) || Rest.Contains(p.state) && p.cover > 0f;
+                bool fz = Transit.Contains(f.state) || Rest.Contains(f.state) && f.cover > 0f;
+                if (!pz && !fz) return false;
+                if (!(Rest.Contains(p.state) || Rest.Contains(f.state) || p.cover < 1f || f.cover < 1f)) return false;
+                return p.lamp == f.lamp && p.room >= 0.99f && f.room >= 0.99f;
+            }
+
+            /// <summary>Ek 4 · E4C C1b: uç çiftinin kipi: durum değişiyorsa varış (yol → dinlenme yeri), yoksa çapraz geçiş.</summary>
+            static string Mode(Frame p, Frame f) => p.state != f.state ? "varış" : "geçiş";
+
+            /// <summary>
+            /// Ek 4 · E4C C1b: kayda giren karede eksik veri (okuma gelmedi ya da hatalı; görüntüdeki noktanın yaması boş); yoksa null.
+            /// Nokta görüntünün dışındaysa (−1) C1'deki gibi ölçülmez.
+            /// </summary>
+            static string Missing(Frame f)
+            {
+                if (f.failed) return "okuma hatayla döndü";
+                if (f.pending) return "okuma gelmedi";
+                if (f.nb == 0) return "alt yoklama noktasının çevresinde kâğıdın içinde mürekkepsiz piksel yok";
+                if (f.nt == 0) return "üst yoklama noktasının çevresinde kâğıdın içinde mürekkepsiz piksel yok";
+                return null;
+            }
+
+            /// <summary>
+            /// Ek 4 · E4C C1b: kayda giren karelerde bir noktanın yamasının en küçük piksel sayısı (kare, durum, pencere ve pikselin ayak
+            /// izi) ve durum başına ortanca sayı (günlük).
+            /// </summary>
+            string PatchSummary(string what, Func<Frame, int> count, HashSet<int> used)
+            {
+                int min = int.MaxValue;
+                string at = "-";
+                var byState = new Dictionary<ShelterEventPaperView.Where, List<int>>();
+                foreach (int i in used.OrderBy(i => i))
+                {
+                    var f = frames[i];
+                    int n = count(f);
+                    if (n < 0) continue;
+                    if (!byState.TryGetValue(f.state, out var list)) byState[f.state] = list = new List<int>();
+                    list.Add(n);
+                    if (n < min) { min = n; at = "kare " + f.frame + " " + f.state + "; alt noktada pencere ± " + Fmt1(f.window) + " mm, piksel ± " + Fmt1(f.pixel) + " mm"; }
+                }
+                return what + " en az " + (min == int.MaxValue ? "-" : min.ToString(CultureInfo.InvariantCulture)) + " piksel (" + at + "); ortanca "
+                    + string.Join(", ", byState.Select(kv => kv.Key + " " + kv.Value.OrderBy(n => n).ElementAt(kv.Value.Count / 2)));
+            }
+
+            static string Fmt1(float v) => v.ToString("0.0", CultureInfo.InvariantCulture);
+            static string Fmt2(float v) => v.ToString("0.00", CultureInfo.InvariantCulture);
+
+            /// <summary>Ek 4 · E4C C1 düzeltmesi: bir dağılımın ortancası, 90. yüzdeliği ve en büyüğü (günlük).</summary>
+            static string Spread(IEnumerable<float> values)
+            {
+                var s = values.OrderBy(x => x).ToList();
+                if (s.Count == 0) return "-";
+                return "ortanca " + Fmt1(s[s.Count / 2]) + ", %90 " + Fmt1(s[Mathf.Min(s.Count - 1, s.Count * 9 / 10)]) + ", en çok " + Fmt1(s[s.Count - 1]);
+            }
+
+            /// <summary>
+            /// Ek 4 · E4C C1: kayda giren karelerde (elde ve yolda; uç çiftlerinin iki karesi, dinlenme yeri dahil) bir noktanın ayak izinin
+            /// aralığı; korumanın karar verdiği karelerde en küçük payı ve en yakın mürekkebi; bloğu daha iri karelerin sayısı (günlük).
+            /// </summary>
+            string GuardSummary(string what, Func<Frame, Vector3> lab, Func<Frame, Guard> guard, HashSet<int> used)
+            {
+                float worst = float.PositiveInfinity, fxMin = float.PositiveInfinity, fxMax = 0f, fyMin = float.PositiveInfinity, fyMax = 0f;
+                int fine = 0, coarse = 0;
+                string at = "-";
+                foreach (int i in used)
+                {
+                    var f = frames[i];
+                    if (lab(f).x < 0f) continue;
+                    var g = guard(f);
+                    fxMin = Mathf.Min(fxMin, g.foot.x); fxMax = Mathf.Max(fxMax, g.foot.x);
+                    fyMin = Mathf.Min(fyMin, g.foot.y); fyMax = Mathf.Max(fyMax, g.foot.y);
+                    if (!g.fine) { coarse++; continue; }
+                    fine++;
+                    if (g.clear < worst) { worst = g.clear; at = "kare " + f.frame + " " + f.state + ": " + g.Describe(); }
+                }
+                return what + " ayak izi x " + Fmt2(fxMin) + "–" + Fmt2(fxMax) + " mm, y " + Fmt2(fyMin) + "–" + Fmt2(fyMax) + " mm; korunan " + fine
+                    + " karede en küçük pay " + Fmt2(worst) + " mm (" + at + "); bloğu " + Fmt2(fineMm) + " mm'den iri " + coarse + " kare";
+            }
+
+            /// <summary>Ek 4 · E4C C1: dinlenmede (ışıklı Quad, örtücülük 0), çekmece lambası sönükken bir noktanın L*'ı (durum başına ortanca, en az–en çok).</summary>
+            string RestDark(Func<Frame, Vector3> lab)
+            {
+                var parts = new List<string>();
+                foreach (var where in Rest)
+                {
+                    var ls = frames.Where(f => f.state == where && f.quad && f.cover <= 0f && f.lamp == 0 && lab(f).x >= 0f).Select(f => lab(f).x).OrderBy(l => l).ToList();
+                    if (ls.Count > 0) parts.Add(where + " " + Fmt1(ls[ls.Count / 2]) + " (" + Fmt1(ls[0]) + "–" + Fmt1(ls[ls.Count - 1]) + ", " + ls.Count + " kare)");
+                }
+                return parts.Count > 0 ? string.Join(", ", parts) : "yok";
             }
 
             /// <summary>
             /// Elde ve yoldaki her karede PostWorld açık, Quad kapalı. Yoldaki karelerde (ele gelirken, dönerken, dosyalanırken) örtünün
             /// açıklığı (1 − alfa, oda ışığı 1 iken) <see cref="ShelterEventPaperView.DrawerGain"/> ile 1 arasında ve iki yol karesi arasında
-            /// ≤ 0,1 değişir; kâğıdın L*'ı eldeki ortancanın %60'ından aşağı inmez.
+            /// ≤ 0,1 değişir; kâğıdın L*'ı eldeki ortancanın %60'ından aşağı inmez. Ek 4 · E4C C1: kayda giren her karede (elde, yolda ve uç
+            /// çiftlerinin dinlenme yerindeki karelerinde) iki yoklama noktasının bloğu, koruma karar verecek kadar küçükken, mürekkebe
+            /// değmez (<see cref="AssertInkFree"/>); kâğıt K8 çekmecesindeyken blok kâğıdın kenar çizgisini ve dışını da içerir, o kareler
+            /// (bütün uç çiftleri) günlükte. E4C C1b: istenen her okuma geldi ve hatasız; kayda giren her karede (elde, yolda, uç
+            /// çiftlerinin iki karesi) görüntüdeki iki noktanın yaması dolu (<see cref="Missing"/>); renk yamanın ortancası.
             /// </summary>
             public void AssertSmooth()
             {
+                // Ek 4 · E4 7b: bütün kayıt önce günlüğe (sav kırılsa da kare dizisi okunur); E4C C1: iki noktanın payı (mm); E4C C1b: iki
+                // yamanın piksel sayısı (n alt/üst)
+                Note("kareler · " + string.Join(" | ", frames.Where(x => x.lab.x >= 0f).Select(x => x.frame + " " + x.state + " c" + x.cover.ToString("0.00", CultureInfo.InvariantCulture)
+                    + (x.quad ? " Q" : "") + " l" + x.lamp + " r" + x.room.ToString("0.00", CultureInfo.InvariantCulture) + " Lab " + x.lab.x.ToString("0.0", CultureInfo.InvariantCulture)
+                    + "/" + x.lab.y.ToString("0.0", CultureInfo.InvariantCulture) + "/" + x.lab.z.ToString("0.0", CultureInfo.InvariantCulture)
+                    + " üst " + x.top.x.ToString("0.0", CultureInfo.InvariantCulture) + "/" + x.top.y.ToString("0.0", CultureInfo.InvariantCulture)
+                    + "/" + x.top.z.ToString("0.0", CultureInfo.InvariantCulture) + " pay " + Fmt1(x.gb.clear) + "/" + (x.top.x >= 0f ? Fmt1(x.gt.clear) : "-")
+                    + " n" + x.nb + "/" + x.nt)));
+                // Ek 4 · E4C C1: kayda giren kareler (mürekkep koruması bunlarda). E4C C1b: uç çiftleri ölçümden bağımsız durum koşullarıyla
+                // (verisi eksik kare sessizce düşmesin)
+                var used = new HashSet<int>();
+                for (int i = 0; i < frames.Count; i++)
+                {
+                    if (Held.Contains(frames[i].state)) used.Add(i);
+                    if (i > 0 && EndPairStates(frames[i - 1], frames[i])) { used.Add(i - 1); used.Add(i); }
+                }
+                var dts = frames.Where(f => f.lab.x >= 0f).Select(f => f.dt).OrderBy(d => d).ToList();
+                // Ek 4 · E4C C1 düzeltmesi: kare süresinin dağılımı ve gözcünün kendi payı (uç çiftlerinin ΔE00'ı kare süresiyle büyür)
+                var sampled = frames.Where(f => f.lab.x >= 0f).ToList();
+                var allocs = sampled.Where(f => f.alloc >= 0).Select(f => f.alloc / 1024f).ToList();
+                var lags = sampled.Where(f => f.arrived >= 0).Select(f => (float)(f.arrived - f.frame)).ToList();
+                Note("yoklama noktaları alt " + MmText(bottomMm) + ", üst " + MmText(topMm) + " mm · " + GuardSummary("alt:", f => f.lab, f => f.gb, used)
+                    + " · " + GuardSummary("üst:", f => f.top, f => f.gt, used) + " · dinlenmede sönük lamba üst L* " + RestDark(f => f.top) + ", alt L* " + RestDark(f => f.lab)
+                    + " · kare süresi ortanca " + (dts.Count > 0 ? Fmt1(dts[dts.Count / 2]) + " ms (%90 " + Fmt1(dts[Mathf.Min(dts.Count - 1, dts.Count * 9 / 10)]) + ", en çok " + Fmt1(dts[dts.Count - 1]) + ")" : "-")
+                    + " · gözcünün kare işi (GPU beklemesiz) " + Spread(sampled.Select(f => f.work))
+                    + " ms (çizim " + Spread(sampled.Select(f => f.render)) + ", okuma isteği " + Spread(sampled.Select(f => f.request)) + "), mürekkep koruması ve yamalar "
+                    + Spread(sampled.Select(f => f.inkWork)) + " ms · kare başına GC ayırması " + (allocs.Count > 0 ? Spread(allocs) + " kB" : "sayaç yok")
+                    + " · GC (kuşak 0) izlemede " + (GC.CollectionCount(0) - gc0) + " kez");
+                // Ek 4 · E4C C1b: okumalar ve yamalar (en küçük sayı: çekmece ölçeğinde de kâğıdın içinde mürekkepsiz piksel kalmalı)
+                Note("okuma (AsyncGPUReadback, " + ldr.graphicsFormat + ") istenen " + requested + ", gelen " + arrived + ", hatalı " + failed
+                    + ", gecikme " + (lags.Count > 0 ? Spread(lags) : "-") + " kare · yama: ortanca, her kanal ayrı · "
+                    + PatchSummary("alt yama", f => f.nb, used) + " · " + PatchSummary("üst yama", f => f.nt, used)
+                    + " · ölçülen karelerde boş yama " + frames.Count(f => f.nb == 0 || f.nt == 0) + " kare");
+                Assert.AreEqual(0, failed, "AsyncGPUReadback okumalarından " + failed + " tanesi hatayla döndü");
+                Assert.AreEqual(requested, arrived, "AsyncGPUReadback okumalarından " + (requested - arrived - failed) + " tanesi gelmedi");
+                foreach (int i in used.OrderBy(i => i))
+                {
+                    string missing = Missing(frames[i]);
+                    if (missing != null) Assert.Fail("kare " + frames[i].frame + " " + frames[i].state + ": " + missing + " (pencere ± " + Fmt1(frames[i].window)
+                        + " mm, piksel ± " + Fmt1(frames[i].pixel) + " mm; kayda giren kare atlanmaz)");
+                }
                 var hand = frames.Where(f => f.state == ShelterEventPaperView.Where.Hand && f.lstar >= 0f).Select(f => f.lstar).OrderBy(l => l).ToList();
                 Assert.Greater(hand.Count, 0, "elde kâğıdın ölçümü");
+                // Ek 4 · E4C C1: kapı alt noktadan (sol payın ortası, mürekkepsiz kâğıt); formül aynı (0,6 × elde ortanca). C1 sondası: eski
+                // (60; 95) ve yeni noktanın elde ortancası ikisi de 91,9 (temiz kâğıt); yolda alt noktanın en düşüğü ≈ 87 (kapı ≈ 55). E4C C1b:
+                // yamanın ortancasıyla da elde 91,9; formül aynı
                 float handL = hand[hand.Count / 2], gate = 0.6f * handL, drawer = ShelterEventPaperView.DrawerGain;
                 int transit = 0;
                 var lines = new List<string>();
@@ -826,8 +1564,10 @@ namespace Corrigible.Desk.Tests
                     var f = frames[i];
                     string at = "kare " + f.frame + " " + f.state;
                     if (!Held.Contains(f.state)) continue;
+                    AssertInkFree(f, at);
                     Assert.IsTrue(f.postWorld, at + ": PostWorld");
-                    Assert.IsFalse(f.quad, at + ": ışıklı Quad kapalı");
+                    // Ek 4 · E4 7b: uçlarda çapraz geçiş; ışıklı Quad yalnız örtücülük 1'in altındayken açık
+                    Assert.AreEqual(f.cover < 1f, f.quad, at + ": ışıklı Quad yalnız örtücülük 1'in altındayken (" + f.cover.ToString("0.000", CultureInfo.InvariantCulture) + ")");
                     if (!Transit.Contains(f.state)) continue;
                     transit++;
                     lines.Add(f.frame + " " + f.state + " örtü " + f.shade.ToString("0.000", CultureInfo.InvariantCulture) + " L* " + f.lstar.ToString("0.0", CultureInfo.InvariantCulture));
@@ -843,16 +1583,64 @@ namespace Corrigible.Desk.Tests
                 }
                 Assert.GreaterOrEqual(transit, 6, "yol kareleri kaydedildi (ele, geri, yeniden ele, dosyalama)");
                 Note("yol kareleri " + transit + ", eldeki L* " + handL.ToString("0.0", CultureInfo.InvariantCulture) + " · " + string.Join(" | ", lines));
+
+                // Ek 4 · E4 7b (E4-K7 ölçütü): iki uçta (yol ile dinlenme yeri arasındaki kareler; inişte tablaya oturduktan sonraki geçiş) ardışık
+                // iki karenin ΔE00'ı ≤ 5; lamba durumu ve oda ışığı sabitken. İki nokta (E4C C1): sol payın ortası, (≈ 4,0; 95) ve üst bantta
+                // (≈ 4,0; 24) (dinlenmede gölgede: lamba sönükken ışıklı kâğıt L* ≈ 27 (Outbox), PostWorld ≈ 91; eski (140; 24) 22,8 idi ve
+                // doğrusal 0,15 s'lik geçiş orada 12,4 veriyordu). Bütün uç çiftleri kâğıt K8 çekmecesindeyken: orada 3 × 3 blok kâğıdın
+                // ≈ ±15 × ±18 mm'sini, kenar çizgisini ve kâğıdın dışını da ortalar (mürekkep koruması sav yapmaz; Ek4-S134). Ölçüt kare
+                // süresine bağlı: örtünün 0,3 s'lik karesel geçişinin dik yerinde (örtücülük ≈ 0,1–0,35) ΔE00 ≈ 0,22 × kare süresi (ms), yani
+                // tek bir ≳ 22 ms'lik kare 5'i aşar; varış çiftinde (son dosyalama karesi → Outbox) bloğun kâğıt kenarına göre piksel evresi
+                // tek karelik kararma verebilir (ikisi de Ek4-S136; çiftin dt'si ve gözcünün işi günlükte). Önce bütün çiftler günlüğe, sonra
+                // sav (kırılan koşuda da en kötü çift okunur). E4C C1b (S136'nın cevabı): renk bloğun değil boş kâğıt yamasının ortancası
+                // (kenar çizgisi ve kâğıt dışı yamaya girmez: varış kipinin piksel evresi), okuma GPU'yu beklemez (geçiş kipinin uzun karesini
+                // test kendisi yapmaz). Uzun kareli çiftler savda kalır, sabit zaman adımı yok; ölçüt ve eşik aynı
+                float worst = 0f, worstDt = 0f;
+                string worstMode = "-";
+                int ends = 0, guarded = 0;
+                var endLines = new List<string>();
+                var endChecks = new List<(string at, float de)>();
+                for (int i = 1; i < frames.Count; i++)
+                {
+                    var p = frames[i - 1]; var f = frames[i];
+                    if (!EndPair(p, f)) continue;
+                    string at = "kare " + f.frame + " " + p.state + " → " + f.state;
+                    // Ek 4 · E4C C1: önce mürekkep koruması (dinlenme yerindeki kare dahil; sav yalnız blok el ölçeğindeyken, K8 çekmecesinde yok)
+                    AssertInkFree(p, at + " (önceki kare " + p.frame + ")");
+                    AssertInkFree(f, at);
+                    // E4C C1 düzeltmesi: korumanın sav yaptığı uç kareleri (en az bir nokta el ölçeğinde; K8 çekmecesinde hiçbiri)
+                    if (p.gb.fine || p.gt.fine) guarded++;
+                    if (f.gb.fine || f.gt.fine) guarded++;
+                    float de = DE00(p.lab, f.lab);
+                    if (p.top.x >= 0f && f.top.x >= 0f) de = Mathf.Max(de, DE00(p.top, f.top));
+                    ends++;
+                    if (de > worst) { worst = de; worstDt = f.dt; worstMode = Mode(p, f); }
+                    // E4C C1 düzeltmesi: çiftin ikinci karesinin süresi (geçişin o karedeki adımı buna bağlı) ve içindeki gözcü işi (önceki
+                    // karenin sonunda ölçülen; ikinci karenin süresine girer). E4C C1b: gözcünün işi GPU beklemesiz (çizim, okuma isteği)
+                    // ve iki yamanın piksel sayısı (iki kare)
+                    endLines.Add(f.frame + " " + p.state + "→" + f.state + " örtücülük " + p.cover.ToString("0.00", CultureInfo.InvariantCulture) + "→"
+                        + f.cover.ToString("0.00", CultureInfo.InvariantCulture) + " ΔE00 " + de.ToString("0.0", CultureInfo.InvariantCulture) + " dt " + Fmt1(f.dt)
+                        + " (gözcü " + Fmt1(p.work) + ": çizim " + Fmt1(p.render) + ", istek " + Fmt1(p.request) + "; yama " + p.nb + "/" + p.nt + " → " + f.nb + "/" + f.nt + ")");
+                    endChecks.Add((at, de));
+                }
+                Note("uç kareleri " + ends + ", en büyük ΔE00 " + worst.ToString("0.0", CultureInfo.InvariantCulture) + " (" + worstMode + ", dt " + Fmt1(worstDt) + " ms); mürekkep korumasının sav yaptığı uç karesi "
+                    + guarded + " / " + (2 * ends) + " · " + string.Join(" | ", endLines));
+                foreach (var (at, de) in endChecks) Assert.LessOrEqual(de, 5f, at + ": uç karede ΔE00 ≤ 5");
+                // Ölçülen yalnız iniş ucu (Esc'le çekmeceye dönüş ve karardan sonra tablaya iniş: yol → dinlenme yeri ve çapraz geçiş).
+                // Ele alış ucu ölçülmez: alındığı karede çekmece lambası söner (lamba durumu değişen çift ölçüt dışı; SORU-7-B, adim_7.md).
+                Assert.GreaterOrEqual(ends, 2, "iniş ucunun kareleri ölçüldü (ele alış ucu lamba aynı karede söndüğü için ölçüt dışı)");
             }
 
             public void Dispose()
             {
-                if (run != null && BoardPlayKit.Rig != null) BoardPlayKit.Rig.StopCoroutine(run);
+                Stop();
+                // Ek 4 · E4C C1b: test bitmeden uçuştaki okuma kalmaz (kırılan koşuda da)
+                UnityEngine.Rendering.AsyncGPUReadback.WaitAllRequests();
+                allocRec.Dispose();
                 hdr.Release();
                 ldr.Release();
                 UnityEngine.Object.Destroy(hdr);
                 UnityEngine.Object.Destroy(ldr);
-                UnityEngine.Object.Destroy(pixel);
             }
         }
 
@@ -927,7 +1715,10 @@ namespace Corrigible.Desk.Tests
             Assert.IsNotNull(card, "kişinin kartı panoda");
             var face = card.Face as PersonCardFace;
             Assert.IsNotNull(face, "kişi kartı yüzü");
-            Assert.AreEqual(Loc.F("Tecritte · {0} v.", left), face.StripText.text, "kart şeridi");
+            // Ek5-F3: görev satırı fişte değil, üstüne gelme satırında; fişte TECRİT damgası
+            StringAssert.StartsWith(Loc.F("Tecritte · {0} v.", left), card.Line, "üstüne gelme satırı");
+            Assert.AreEqual(Loc.T("TECRİT"), face.Overlay.RestrictedWord.text, "fişin damgası");
+            Assert.IsTrue(face.Overlay.RestrictStamp.activeInHierarchy, "damga görünür");
             CollectionAssert.Contains(board.Last.DeckOrder.Skip(board.Last.DeckOrder.Count - 2).ToList(), id, "tecritteki kişi destenin altında");
             BoardPlayKit.Click(card.gameObject);
             yield return BoardPlayKit.Frames(1);

@@ -268,13 +268,16 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.IsSubsetOf(new[] { iso.Id, idle.Id }, s.DeckOrder.Skip(s.DeckOrder.Count - 2).ToArray(), "tecritte ve görevsiz destenin altında");
             Assert.IsTrue((CardStateOverlay.StatesOf(card) & PersonStates.Isolated) != 0);
             Assert.AreEqual(Loc.F("TECRİT · {0} V", 3), s.Folder.TagText);
-            // Eski kabul satırları (ERİŞİM · TAM ERİŞİM, İNCELEME · yok) olay modelinde yazılmaz; kısıtlı kişide ERİŞİM kalır
+            // Eski kabul satırları (ERİŞİM · TAM ERİŞİM, İNCELEME · yok) olay modelinde yazılmaz; kısıtlı kişide "Erişim: KISITLI" kalır
+            // (Ek 4 · E4 adım 8, S85: DossierRight tasarımın düzeninde etiketsiz cümle satırı)
             var labels = s.Folder.Right.Concat(s.Folder.DossierRight).Select(l => l.Label).ToList();
             CollectionAssert.DoesNotContain(labels, Loc.T("İNCELEME"), "İNCELEME satırı yok");
             CollectionAssert.DoesNotContain(labels, Loc.T("ERİŞİM"), "kısıtsız kişide ERİŞİM satırı yok");
+            Assert.IsFalse(s.Folder.DossierRight.Any(l => l.Value == Loc.T("Erişim: KISITLI")), "kısıtsız kişide erişim satırı yok");
             alive[2].Restricted = true;
             var restricted = PlanningBoardSnapshotBuilder.Build(sim, new BoardUiState { SelectedId = alive[2].Id }, false, false, false).Folder;
-            Assert.IsTrue(restricted.DossierRight.Any(l => l.Label == Loc.T("ERİŞİM") && l.Value == Loc.T("KISITLI")), "olay kısıtı dosyada okunur");
+            Assert.IsTrue(restricted.DossierRight.Any(l => l.Label == null && l.Value == Loc.T("Erişim: KISITLI") && l.Tone == StripTone.Red),
+                "olay kısıtı dosyada okunur");
             sim.B.shelterEventsEnabled = false;
             var legacy = PlanningBoardSnapshotBuilder.Build(sim, new BoardUiState { SelectedId = idle.Id }, false, false, false).Folder;
             Assert.IsFalse(legacy.Right.Any(l => l.Label == Loc.T("İNCELEME")), "eski satırlar olaylar kapalıyken de yok (aşama 7)");
@@ -690,7 +693,12 @@ namespace Corrigible.Desk.Tests
         /// Ek 4 · E3 9c (S47, cevap Q3) ve 9b: elde (Hand) yüz tuvali bütün alt ağacıyla PostWorld katmanında, Quad kapalı, yüzün ışıksız kâğıdı
         /// açık; tepsiye oturunca eski katman ve ışıklı Quad. 9 düzeltmesi (doğrulayıcı bulgu 1): ele gelirken ve dönerken de PostWorld (ışıklı
         /// Quad K8D'nin dolgusuz ışığında kararıyordu); örtünün kazancı kare kare çekmecedeki parlaklıktan (<c>shelterEvent.paper.drawerGain</c>)
-        /// eldekine ve geri kayar, sıçramaz. K8D el yerleşiminin eğimi (rollDeg) kâğıdın kamera ekseni çevresindeki dönüşü.
+        /// eldekine ve geri kayar, sıçramaz. K8D el yerleşiminin eğimi (rollDeg) kâğıdın kamera ekseni çevresindeki dönüşü. Ek 4 · E4 7b (K8R
+        /// uç karesi): inişte çapraz geçiş: örtücülük (<see cref="ShelterEventPaperView.Cover"/>) ele alışta ve yolda 1; tepsiye oturduktan
+        /// sonra (durum Tray, PostWorld sürer) <c>shelterEvent.motion.crossfadeS</c> içinde 1 → 0, (1 − t/crossfadeS)² (kare başına ≤ 2·dt /
+        /// crossfadeS), sonra eski katman ve ışıklı Quad; elde geçiş yok; geçişte yeniden alınan kâğıt da ele alış gibi anında 1; ışıklı
+        /// Quad yalnız örtücülük 1'in altındayken açık; yüzün kâğıdı ve örtü aynı örtücülükle. Çapasız dosyalama (tepsiye iner ve gizlenir)
+        /// geçişsiz.
         /// </summary>
         [Test]
         public void View_Hand_PostWorldLayer_AndRoll()
@@ -721,22 +729,43 @@ namespace Corrigible.Desk.Tests
                 float drawer = ShelterEventPaperView.DrawerGain;
                 Assert.AreEqual(SiginakTheme.Active.NumberOf("shelterEvent.paper.drawerGain", -1), drawer, 1e-5f, "çekmecedeki parlaklık tokendan");
                 Assert.That(drawer, Is.InRange(0.5f, 1f));
+                float cross = ShelterEventPaperView.CrossfadeS, step = 1f / 60f / cross + 1e-4f, settleStep = 2f * step;
+                Assert.AreEqual(SiginakTheme.Active.NumberOf("shelterEvent.motion.crossfadeS", -1), cross, 1e-5f, "çapraz geçiş tokendan");
+                Assert.That(cross, Is.InRange(0.05f, 0.4f));
+                Assert.AreEqual(0f, view.Cover, 1e-5f, "tepside örtücülük 0 (PostWorld yok)");
+                // Örtücülüğün izleri: görünümün değeri yüzün kâğıdına (alfa × örtücülük) ve örtüye (çarpan) aynen gider; Quad yalnız < 1'de
+                void Covered(string at)
+                {
+                    Assert.AreEqual(view.Cover, face.PostWorldCover, 1e-5f, at + ": yüzün örtücülüğü");
+                    Assert.AreEqual(view.Cover, shade.Opacity, 1e-5f, at + ": örtünün çarpanı");
+                    Assert.AreEqual(ShelterEventPaperFace.PostWorldPaperColour.a * view.Cover, face.PostWorldPaper.color.a, 1e-4f, at + ": kâğıdın alfası");
+                    Assert.AreEqual(view.Cover < 1f, quad.enabled, at + ": ışıklı Quad yalnız örtücülük 1'in altındayken");
+                }
                 Assert.IsTrue(view.ToHand());
                 Assert.AreEqual(ShelterEventPaperView.Where.ToHand, view.State);
                 Assert.IsTrue(view.PostWorld && face.PostWorld, "ele gelirken de PostWorld");
+                Assert.AreEqual(1f, view.Cover, 1e-5f, "ele alışta geçiş yok: ilk karede örtücülük 1");
+                Covered("ilk kare");
                 Assert.IsFalse(quad.enabled, "yolda ışıklı Quad kapalı");
                 Assert.AreEqual(1f, shade.HoldWeight, 1e-5f, "ilk karede çekmecedeki parlaklık");
                 Assert.AreEqual(drawer, shade.EffectiveGain, 1e-4f);
-                float lastGain = shade.EffectiveGain;
+                float lastGain = shade.EffectiveGain, lastCover = view.Cover, elapsed = 0f;
                 for (int i = 0; i < 40 && view.State == ShelterEventPaperView.Where.ToHand; i++)
                 {
                     view.Advance(1f / 60f);
-                    Assert.IsTrue(view.PostWorld && !quad.enabled, "ele gelirken PostWorld: kare " + i);
+                    elapsed += 1f / 60f;
+                    Assert.IsTrue(view.PostWorld, "ele gelirken PostWorld: kare " + i);
+                    Covered("ele gelirken kare " + i);
+                    Assert.AreEqual(1f, view.Cover, 1e-5f, "ele gelirken örtücülük 1: kare " + i);
                     Assert.GreaterOrEqual(shade.EffectiveGain, lastGain - 1e-5f, "parlaklık ele gelirken azalmaz: kare " + i);
                     Assert.LessOrEqual(shade.EffectiveGain - lastGain, 0.1f, "tek karede sıçramaz: kare " + i);
                     lastGain = shade.EffectiveGain;
                 }
                 Assert.IsTrue(view.PostWorld && face.PostWorld, "elde PostWorld");
+                Assert.AreEqual(1f, view.Cover, 1e-5f, "elde örtücülük 1");
+                Assert.IsFalse(view.Settling, "ele varışta geçiş yok");
+                for (int i = 0; i < 12; i++) view.Advance(1f / 60f);
+                Assert.AreEqual(1f, view.Cover, 1e-5f, "elde beklerken örtücülük 1");
                 Assert.IsFalse(quad.enabled, "elde Quad kapalı");
                 Assert.IsTrue(canvas.GetComponentsInChildren<Transform>(true).All(x => x.gameObject.layer == postWorld), "tuvalin bütün alt ağacı PostWorld");
                 Assert.IsTrue(face.PostWorldPaper.gameObject.activeInHierarchy, "ışıksız kâğıt açık");
@@ -746,23 +775,93 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(0f, shade.HoldWeight, 1e-5f, "elde pozun kazancı");
 
                 Assert.IsTrue(view.PutBack());
-                Assert.IsTrue(view.PostWorld && !quad.enabled, "dönerken de PostWorld");
+                Assert.IsTrue(view.PostWorld && !quad.enabled, "dönerken de PostWorld (örtücülük 1)");
+                Assert.AreEqual(1f, view.Cover, 1e-5f);
                 lastGain = shade.EffectiveGain;
                 for (int i = 0; i < 40 && view.Moving; i++)
                 {
                     view.Advance(1f / 60f);
                     if (!view.Moving) break;
-                    Assert.IsTrue(view.PostWorld && !quad.enabled, "dönerken PostWorld: kare " + i);
+                    Assert.IsTrue(view.PostWorld, "dönerken PostWorld: kare " + i);
+                    Covered("dönerken kare " + i);
+                    Assert.AreEqual(1f, view.Cover, 1e-5f, "yolda örtücülük 1 (geçiş inişten sonra): kare " + i);
                     Assert.LessOrEqual(shade.EffectiveGain, lastGain + 1e-5f, "dönerken çekmecedeki parlaklığa iner: kare " + i);
                     Assert.LessOrEqual(lastGain - shade.EffectiveGain, 0.1f, "tek karede sıçramaz: kare " + i);
                     lastGain = shade.EffectiveGain;
                 }
                 Assert.AreEqual(drawer, lastGain, 0.02f, "son yol karesi çekmecedeki parlaklıkta");
+                // İnişten sonra dinlenme yerinde çapraz geçiş: durum Tray, PostWorld sürer, örtücülük 1 → 0
+                Assert.AreEqual(ShelterEventPaperView.Where.Tray, view.State, "tepsiye oturdu");
+                Assert.IsTrue(view.Settling && view.PostWorld, "inişin geçişi: hâlâ PostWorld");
+                Assert.AreEqual(1f, view.Cover, 1e-5f, "inişin ilk karesinde örtücülük 1");
+                Covered("iniş");
+                lastCover = view.Cover;
+                elapsed = 0f;
+                int settle = 0;
+                for (int i = 0; i < 40 && view.Settling; i++)
+                {
+                    view.Advance(1f / 60f);
+                    elapsed += 1f / 60f;
+                    if (!view.Settling) break;
+                    settle++;
+                    Assert.AreEqual(ShelterEventPaperView.Where.Tray, view.State, "geçişte durum Tray: kare " + i);
+                    Covered("inişin geçişi kare " + i);
+                    Assert.LessOrEqual(view.Cover, lastCover + 1e-5f, "örtücülük inişte artmaz: kare " + i);
+                    Assert.LessOrEqual(lastCover - view.Cover, settleStep, "örtücülük kare başına ≤ 2·dt / crossfadeS: kare " + i);
+                    float rest = Mathf.Clamp01(1f - elapsed / cross);
+                    Assert.AreEqual(rest * rest, view.Cover, 1e-4f, "örtücülük (1 − t/crossfadeS)²: kare " + i);
+                    lastCover = view.Cover;
+                }
+                Assert.Greater(settle, 3, "inişin geçiş kareleri");
+                Assert.LessOrEqual(lastCover, step, "geçişin son karesinde örtücülük ≈ 0 (ışıklı Quad'a sıçramasız)");
+                Assert.LessOrEqual(elapsed, cross + 2f / 60f, "geçiş crossfadeS içinde biter");
+                Assert.AreEqual(0f, view.Cover, 1e-5f, "tepside örtücülük 0");
+                Assert.AreEqual(1f, shade.Opacity, 1e-5f, "PostWorld dışında örtünün çarpanı 1");
                 Assert.AreEqual(ShelterEventPaperView.Where.Tray, view.State);
                 Assert.IsFalse(view.PostWorld, "tepside ışıklı");
                 Assert.AreEqual(0f, shade.HoldWeight, 1e-5f, "PostWorld dışında ağırlık 0");
                 Assert.IsTrue(quad.enabled, "tepside Quad açık");
                 Assert.IsTrue(canvas.GetComponentsInChildren<Transform>(true).All(x => x.gameObject.layer == world), "eski katman");
+
+                // İnişin geçişinde yeniden alış: ele alış gibi anında 1 (aynı karede lamba söner; yolda karışım sıçrıyordu)
+                Assert.IsTrue(view.ToHand());
+                for (int i = 0; i < 40 && view.Moving; i++) view.Advance(1f / 60f);
+                Assert.IsTrue(view.PutBack());
+                for (int i = 0; i < 40 && view.Moving; i++) view.Advance(1f / 60f);
+                Assert.IsTrue(view.Settling, "ikinci iniş: geçiş");
+                for (int i = 0; i < 4; i++) view.Advance(1f / 60f);
+                float mid = view.Cover;
+                Assert.That(mid, Is.InRange(0.2f, 0.9f), "geçişin ortası");
+                Assert.IsTrue(view.ToHand(), "geçişte yeniden alınır");
+                Assert.IsFalse(view.Settling);
+                Assert.AreEqual(1f, view.Cover, 1e-5f, "yeniden alışın ilk karesinde örtücülük 1 (ele alış gibi)");
+                Covered("yeniden alışın ilk karesi");
+                for (int i = 0; i < 40 && view.Moving; i++)
+                {
+                    view.Advance(1f / 60f);
+                    Covered("yeniden alış kare " + i);
+                    Assert.AreEqual(1f, view.Cover, 1e-5f, "yeniden alışta örtücülük 1: kare " + i);
+                }
+
+                // Dosyalama (çapasız: tepsiye iner ve gizlenir): yolda örtücülük 1, inişte gizlenir
+                Assert.AreEqual(ShelterEventPaperView.Where.Hand, view.State);
+                Assert.AreEqual(1f, view.Cover, 1e-5f, "elde örtücülük 1 (ikinci)");
+                view.FileToDrawer();
+                Assert.AreEqual(ShelterEventPaperView.Where.Filing, view.State);
+                Assert.AreEqual(1f, view.Cover, 1e-5f, "dosyalamanın ilk karesinde örtücülük 1");
+                int filing = 0;
+                for (int i = 0; i < 40 && view.Moving; i++)
+                {
+                    view.Advance(1f / 60f);
+                    if (!view.Moving) break;
+                    filing++;
+                    Covered("dosyalanırken kare " + i);
+                    Assert.AreEqual(1f, view.Cover, 1e-5f, "yolda örtücülük 1: kare " + i);
+                }
+                Assert.Greater(filing, 3, "dosyalama yol kareleri");
+                Assert.AreEqual(ShelterEventPaperView.Where.Hidden, view.State, "çapasız dosyalama gizler (geçişsiz)");
+                Assert.IsFalse(view.Settling, "gizlenen kâğıtta geçiş yok");
+                Assert.IsFalse(quad.enabled, "gizli kâğıtta Quad kapalı");
                 view.ResetHandLayout();
                 Assert.AreEqual(-1.5f, view.HandRoll, 1e-4f, "K8D dışında el eğimi −1,5");
             }

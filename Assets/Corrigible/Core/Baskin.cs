@@ -93,7 +93,7 @@ namespace Corrigible.Core
         {
             ["guvenli"] = (Loc.N("Güvenli giriş"), Loc.N("İlk tur hiçbir robot uyanmaz.")),
             ["dar"] = (Loc.N("Dar koridor"), Loc.N("Fazladan duvarlar: atış hatları kısa, yollar uzun.")),
-            ["kisa"] = (Loc.N("Kısa nöbet"), Loc.N("Hedef odasının ilk ziyareti bir tur kısa sürer.")),
+            ["kisa"] = (Loc.N("Kısa nöbet"), Loc.N("Baskın bir tur kısa sürer.")),
             ["takviye"] = (Loc.N("Takviye"), Loc.N("Başta bir robot fazla.")),
             ["acik"] = (Loc.N("Açık arazi"), Loc.N("Duvarların bir kısmı yıkık: atış hatları uzun.")),
             ["sis"] = (Loc.N("Kum fırtınası"), Loc.N("Uyanacak robotların yeri görünmez.")),
@@ -120,7 +120,7 @@ namespace Corrigible.Core
             ["civ"] = Loc.N("Sivil sunucu"), ["cool"] = Loc.N("Soğutma ünitesi"), ["spawner"] = Loc.N("Kopya dolabı"),
             // Bölge olaylarının nesneleri (Baskin.Events.cs)
             ["enkaz"] = Loc.N("Enkaz yığını"), ["tup"] = Loc.N("Basınçlı tüp"), ["varil"] = Loc.N("Akaryakıt varili"), ["kereste"] = Loc.N("Kereste yığını"), ["kol"] = Loc.N("Kaynak kolu"),
-            // Tesis odalarının donanımları (giriş ve ara oda; Baskin.Rooms.cs)
+            // Tesis odasının donanımları (Baskin.Rooms.cs)
             ["pano"] = Loc.N("Sigorta panosu"), ["anten"] = Loc.N("Çağrı anteni"), ["vana"] = Loc.N("Soğutma vanası"),
             // Tesis aşama 8: örme setinin engelleri ve aygıt hurdası (Baskin.Gear.cs)
             ["tel"] = Loc.N("Tel örgü"), ["kalas"] = Loc.N("Kalas duvar"), ["hurda"] = Loc.N("Hurda"),
@@ -156,7 +156,7 @@ namespace Corrigible.Core
             /// siperde durana vurmaz (<see cref="EndStorm"/>). Şart kurulumunda yazılır; örnek tahtada hep false.</summary>
             public bool Melt, Flood, Cold, Shelter;
             public int FrostUntil;
-            /// <summary>Tesis odası: Door 1 batı girişi / giriş geçidi, 2 ileri geçit (ikisi de zemin); Vent menfez çiftinin numarası
+            /// <summary>Tesis odası: Door 1 batı girişi, odanın kapısı (zemin; 0 kapı değil); Vent menfez çiftinin numarası
             /// (zemin, 0 yok); Shutter ağır kepenk (T = "wall"; aşama 6'da kalkınca T = "floor", bayrak kalır). Bugünkü tahtada hep 0/false.</summary>
             public int Door, Vent;
             public bool Shutter;
@@ -187,12 +187,6 @@ namespace Corrigible.Core
             /// (hasarı plakadan önce karşılar), Cab yük asansörünün kabininde (tahtada değil, hedef alınmaz, eylem yapmaz).</summary>
             public bool Frozen, Cab;
             public int Ice;
-            /// <summary>Tesis odası: uzman kapı karesine kendi yürüyüşüyle girdi (ya da <see cref="EnterGate"/>), kapıda bekliyor: tahtada
-            /// değil, hedef alınmaz, eylem yapmaz, baskında sayılır. Örnek tahtada hep false.</summary>
-            public bool AtGate;
-            /// <summary>Tesis odası, giriş ya da ara oda: süre dolarken kapıya varamadı ve ekip kapıdakilerle geçti; sağ geri çekildi
-            /// (tahtada değil, sonraki odalara girmez, baskın sonunda canıyla döner; oda raporunda "w"). Örnek tahtada hep false.</summary>
-            public bool Withdrew;
             /// <summary>Kadro sırası (<see cref="RaidParams.Squad"/> dizini); makinede ve örnek tahtada −1. Oda raporu kişiyi bununla izler.</summary>
             public int Slot = -1;
             /// <summary>Sınırlı yeteneğin kalan hakkı (Madenci: duvar yıkan dinamit, Sis uzmanı: sis bombası); −1 sınırsız.</summary>
@@ -202,7 +196,7 @@ namespace Corrigible.Core
             public int AmbushDir = -1, AmbushX = -1, AmbushY = -1;
             /// <summary>Tesis odası, "son nefes" (<see cref="LastBreath"/>): oyuncunun hamle sırası dışında (makine evresi, tur sonu
             /// olay ya da hasar) düştü ve oda oyuncu bir daha hamle yapamadan bitti; ayakta çıkan ekip gövdeyi götürür (oda raporu:
-            /// geçişte Body 1, tesisin girişinde 2). Yalnız oda biterken yazılır. Örnek tahtada hep false.</summary>
+            /// Body 2). Yalnız oda biterken yazılır. Örnek tahtada hep false.</summary>
             public bool Breath;
             /// <summary>
             /// Tesis aşama 8 (Baskin.Gear.cs): birimin sınıfı; null uzman (örnek tahta ve kadro), <see cref="ClassDog"/>,
@@ -215,15 +209,12 @@ namespace Corrigible.Core
             public string Class, Gear;
             public int GearLeft = -1, Owner = -1, Dir = -1, Turns;
             public bool Bark, Idle;
-            /// <summary>Tesis aşama 10: Söküm anahtarlı sabotaj makinenin cıvatasını söktü (<see cref="Bolted"/> artık tutmaz; dönüşte de).
+            /// <summary>Tesis aşama 10: Söküm anahtarlı sabotaj makinenin cıvatasını söktü (<see cref="Bolted"/> artık tutmaz).
             /// Örnek tahtada hep false.</summary>
             public bool Unbolted;
             /// <summary>Tesis aşama 12 (Katar): ekip üyesi açık kenardan düştü (<see cref="FallOff"/>); her zaman Dead ile birlikte (Hp 0, Out
             /// false): tahtada değil, gövde değil, sürüklenmez, son nefes almaz; oda raporunda "k", ölmez, yatar. Örnek tahtada hep false.</summary>
             public bool Overboard;
-            /// <summary>Tesis aşama 12 kapanışı (Katar): makine bu dönüş tahtasına önceki vagondan takip ederek geldi (<see cref="ReturnBoard"/>
-            /// koyar; okuyucu <see cref="FollowedInIds"/>). Yalnız sunum okur; kural, imza ve rapor bunu kullanmaz. Örnek tahtada hep false.</summary>
-            public bool Follower;
             public bool Assembled;
             public FacilityTitle Titles, Work;
             public int Dragged, DogCommands;
@@ -278,6 +269,9 @@ namespace Corrigible.Core
             /// <summary>Tesis hazırlığı: bu tura kadar (dahil) uyanma yeri seçilmez (sigorta panosu); bu tura kadar makine planı yürüyüş
             /// içermez (soğutma vanası, ikmal). Örnek tahtada 0.</summary>
             public int QuietTurns, StillTurns;
+            /// <summary>Ek 5 (Ek5-A3c, Ek5-S9 a): saldırı odasında kırılan çağrı antenin sonraki uyanma yeri seçiminden eksilteceği makine
+            /// (<see cref="PlaceSpawns"/> tüketir). Örnek tahtada ve kırılmamışken 0.</summary>
+            public int WakeLess;
             /// <summary>Tesis odası (salt okunur plan; paylaşılır); örnek tahtada (<see cref="Create"/>) null.</summary>
             public FacilityRoom Room;
             /// <summary>Sürüm 10: plan tahtasının (oda kurulurken; <see cref="Room"/> henüz null) odası; yalnız kanonik x için okunur
@@ -291,24 +285,18 @@ namespace Corrigible.Core
             public int HoldId, HoldX = -1, HoldY = -1;
             /// <summary>Büyük sandık bu ziyarette açıldı (oda raporunun Crate'i).</summary>
             public bool CrateOpen;
-            /// <summary>Tesis aşama 8: bu ziyarette köpeğin kokladığı oda sırası (1..3; 0 yok). Oda raporunun Sniff'i.</summary>
-            public int Sniffed;
             /// <summary>Tesis aşama 10: bu ziyaretin sınıf sayaçları (<see cref="FacilityCounters.Classes"/> sırası; oda raporunun Tally'si).
             /// Yalnız <see cref="MoveRules.Tally"/> iken ve sınıfın kademesi 2'den küçükken artar (<see cref="CountTally"/>). Örnek tahtada 0.</summary>
             public int TallyPush, TallyBreach, TallyBuild, TallyCapture, TallyDog, TallyGadget;
             /// <summary>
-            /// Tesis aşama 11, üç odalı savunma (Baskin.Defense.cs): savunma tahtası mı; odanın başlangıç turu (tek tur sayacı, <see cref="Turn"/>
-            /// buradan başlar; ilk tur barikat turudur, makine yok); terk edilen oda sayısı; yerleşmeyi bekleyen makineler (takipçiler ve
-            /// dalgalar, geliş turuyla; yer ya da makine sınırı yoksa kuyrukta kalır); bu odanın dalga takvimi (salt okunur, kurulumda yazılır).
-            /// Eski ve saldırı tahtasında false/1/0/boş.
+            /// Tesis aşama 11, savunma (Baskin.Defense.cs): savunma tahtası mı (ilk tur barikat turudur,
+            /// makine yok); yerleşmeyi bekleyen makineler (dalgalar,
+            /// geliş turuyla; yer ya da makine sınırı yoksa kuyrukta kalır); dalga takvimi (salt okunur, kurulumda yazılır).
+            /// Eski ve saldırı tahtasında false/boş.
             /// </summary>
             public bool Defense;
-            public int StartTurn = 1, Abandoned;
             public List<Incoming> Incoming = new List<Incoming>();
             public List<DefenseWave> Waves = new List<DefenseWave>();
-            /// <summary>Tesis aşama 12 (Katar): bu odadan AYIR'la çıkıldı (<see cref="Decouple"/>; takip yok, oda raporunun Decouple'ı). Eski
-            /// tahtada hep false.</summary>
-            public bool Decoupled;
 
             /// <summary>Sayaçlar, sınıf sırasıyla (yeni dizi).</summary>
             public int[] TallyArray() => new[] { TallyPush, TallyBreach, TallyBuild, TallyCapture, TallyDog, TallyGadget };
@@ -352,8 +340,8 @@ namespace Corrigible.Core
         static int Man(int ax, int ay, int bx, int by) => Math.Abs(ax - bx) + Math.Abs(ay - by);
         /// <summary>Tahtadaki birimler (düşen ve tahliye edilen sayılmaz).</summary>
         public static List<Unit> Alive(BState B, char side) => B.Units.Where(u => OnBoard(u) && u.Side == side).ToList();
-        /// <summary>Tahtada: düşmedi, tahliye edilmedi, asansör kabininde ve tesis kapısında değil.</summary>
-        public static bool OnBoard(Unit u) => !u.Dead && !u.Out && !u.Cab && !u.AtGate && !u.Withdrew;
+        /// <summary>Tahtada: düşmedi, tahliye edilmedi, asansör kabininde değil.</summary>
+        public static bool OnBoard(Unit u) => !u.Dead && !u.Out && !u.Cab;
         /// <summary>Baskındaki makineler (asansör kabinindeki dahil): makine sınırı (<see cref="MaxEnemies"/>) bunu sayar. Ele geçirilen
         /// makine (tutsak, aşama 8) de sayılır.</summary>
         static int Machines(BState B) => B.Units.Count(u => (u.Side == 'e' && !IsTurncoat(u) || IsCaptive(u)) && !u.Dead && !u.Out);
@@ -671,7 +659,7 @@ namespace Corrigible.Core
 
         /// <summary>
         /// Tesis odası: taşıyıcı düşünce yük düştüğü kareye düşer; kareye kendi hareketiyle giren ilk ekip üyesi alır (aşama 6). Kare
-        /// geçilemiyorsa (raf kaymasının duvarı) yük en yakın açık kareye düşer (çekimsiz; dönüş tahtasının gövde kuralı). Aşama 12: Katar
+        /// geçilemiyorsa (raf kaymasının duvarı) yük en yakın açık kareye düşer (çekimsiz). Aşama 12: Katar
         /// kenarından düşen taşıyıcının yükü son karesinde kalır (<see cref="FallOff"/>). Taşıyıcı değilse ya da tesis ikmali değilse false.
         /// </summary>
         static bool DropCargo(BState B, Unit u)
@@ -718,10 +706,44 @@ namespace Corrigible.Core
                 if (IsLoot(B)) Lose(B, Loc.T("İkmal kasası imha edildi. Malzemeler kurtarılamadı."));
                 else { Say(B, Loc.F("{0} kırıldı.", Loc.T(ObjNames[o.K])), "good"); CheckWin(B); }
             }
-            else if (IsDevice(o.K)) Say(B, B.Defense ? Loc.F("{0} kırıldı.", Loc.T(ObjNames[o.K])) : Loc.F("{0} devre dışı: etkisi hedef odasında görülecek.", Loc.T(ObjNames[o.K])), "good");
+            else if (IsDevice(o.K))
+            {
+                // Ek5-A3c (Ek5-S9 a): saldırı odasında etkisi aynı baskında sonraki turdan; Ek5-A5: satırı bunu söyler (eski "etkisi hedef
+                // odasında görülecek" satırı yalnız tesis saldırı odası dışındaki yolda kalır)
+                bool down = B.Room != null && !B.Defense && B.Moves != null && IsAttackRoom(B);
+                Say(B, B.Defense ? Loc.F("{0} kırıldı.", Loc.T(ObjNames[o.K]))
+                    : down ? Loc.F("{0} devre dışı: etkisi sonraki turdan başlar.", Loc.T(ObjNames[o.K]))
+                    : Loc.F("{0} devre dışı: etkisi hedef odasında görülecek.", Loc.T(ObjNames[o.K])), "good");
+                if (down) DeviceDown(B, o.K);
+            }
             // Aşama 11: saha rölesi kırıldı, savunma kaybedildi (her kaynak kırar)
             else if (o.K == RelayKind) RelayBroken(B, x, y);
             else if (o.K == "yayici") Say(B, Loc.F("{0} kırıldı.", Loc.T(ObjNames[o.K])), "good");
+        }
+
+        /// <summary>
+        /// Ek 5 (Ek5-A3c, Ek5-S9 a; geliştiricinin 11 Aralık cevabı): saldırı odasında kırılan donanımın etkisi aynı baskında sonraki turdan
+        /// başlar; satırlar odanın kurulumundaki hazırlık satırlarının kırılma anındaki sözüdür ("ilk {0} tur" yerine "sonraki {0} tur";
+        /// Ek5-A5, yeni anahtarlar; <see cref="RoomBoard"/>'un hazırlık satırları aynı kalır). Sigorta panosu: sonraki
+        /// <see cref="MoveRules.PanelQuietTurns"/> turun planında uyanma yeri seçilmez (bu turun işaretli uyanmaları sürer). Soğutma vanası:
+        /// sonraki <see cref="MoveRules.ValveStillTurns"/> turun makine planı yürüyüşsüz (her görevde). Çağrı anteni: sonraki uyanma yeri
+        /// seçiminde <see cref="MoveRules.AntennaMachines"/> makine eksik (<see cref="BState.WakeLess"/>; satırı <see cref="PlaceSpawns"/> yazar).
+        /// Plan ve uyanma yeri yalnız tur başında seçildiği için kırıldığı turu etkilemez. RNG çekmez; geri alma ve önizleme durumla taşır.
+        /// </summary>
+        static void DeviceDown(BState B, string kind)
+        {
+            var m = B.Moves;
+            if (kind == "pano" && m.PanelQuietTurns > 0)
+            {
+                B.QuietTurns = Math.Max(B.QuietTurns, B.Turn + m.PanelQuietTurns);
+                Say(B, Loc.F("Sigorta panosu kırık: kopya dolapları sonraki {0} tur makine uyandırmaz.", m.PanelQuietTurns), "good");
+            }
+            else if (kind == "vana" && m.ValveStillTurns > 0)
+            {
+                B.StillTurns = Math.Max(B.StillTurns, B.Turn + m.ValveStillTurns);
+                Say(B, Loc.F("Soğutma vanası kapalı: makineler sonraki {0} tur yürüyemez.", m.ValveStillTurns), "good");
+            }
+            else if (kind == "anten") B.WakeLess += m.AntennaMachines;
         }
 
         static void DamageAt(BState B, int x, int y, int n, string why)
@@ -782,8 +804,8 @@ namespace Corrigible.Core
 
         /// <summary>
         /// Her hamleden sonra: kaçışta bir çıkışta duran uzman tahliye edilir (yürüyerek, itilerek ya da kaçış başlarken orada
-        /// durarak; tesis odasında bunun yerine kapı kuralı, <see cref="GateIn"/>). Tahtada uzman kalmadıysa (kabindeki ve kapıdaki
-        /// baskında sayılır) kaçışta baskın biter (<see cref="FinishEscape"/>), kaçıştan önce kaybedilir.
+        /// durarak; tesis odasında bunun yerine kapı kuralı, <see cref="DoMove"/> ve <see cref="EnterGate"/>). Tahtada uzman kalmadıysa
+        /// (kabindeki baskında sayılır) kaçışta baskın biter (<see cref="FinishEscape"/>), kaçıştan önce kaybedilir.
         /// </summary>
         static void CheckEscape(BState B)
         {
@@ -794,8 +816,8 @@ namespace Corrigible.Core
                     if (!B.Exits.Any(p => p.X == u.X && p.Y == u.Y)) continue;
                     Evacuate(B, u);
                 }
-            // Asansör kabinindeki ve tesis kapısında bekleyen uzman tahtada değil ama baskında. Köpek, aygıt ve tutsak sayılmaz (aşama 8)
-            if (Alive(B, 'p').Any(IsSpecialist) || B.Units.Any(u => IsSpecialist(u) && !u.Dead && (u.Cab || u.AtGate))) return;
+            // Asansör kabinindeki uzman tahtada değil ama baskında. Köpek, aygıt ve tutsak sayılmaz (aşama 8)
+            if (Alive(B, 'p').Any(IsSpecialist) || B.Units.Any(u => IsSpecialist(u) && !u.Dead && u.Cab)) return;
             if (B.Escape) FinishEscape(B);
             else Lose(B, Loc.T("Ekibin tamamı yere düştü."));
         }
@@ -806,7 +828,7 @@ namespace Corrigible.Core
             // Aşama 11: savunmada hedef ve kaçış yoktur
             if (B.Defense) return;
             if (TargetsLeft(B).Count > 0 || IsLoot(B) || B.Escape) return;
-            B.Escape = true;
+            BeginEscape(B);
             Say(B, Loc.T("Hedef kırıldı. Şimdi bütün ekip girişten çıkmalı: tahtada kalan uzman baskında düşmüş sayılır."), "good");
         }
 
@@ -936,7 +958,7 @@ namespace Corrigible.Core
             var cargo = CellAt(B, x, y).O;
             CellAt(B, x, y).O = null;
             B.Carrier = u.Id;
-            B.Escape = true;
+            BeginEscape(B);
             AddFx(B, new Fx { K = "loot", X = x, Y = y, Obj = cargo.K });
             Say(B, Loc.F("{0} malzemeleri aldı. Şimdi bütün ekip girişten çıkmalı: tahtada kalan uzman baskında düşmüş sayılır.", UnitTypes[u.Type].Name), "good");
         }
@@ -1090,13 +1112,12 @@ namespace Corrigible.Core
             if (!Reachable(B, u).Any(t => t.X == x && t.Y == y)) return false;
             Snapshot(B);
             u.X = x; u.Y = y; u.Moved = true;
-            // Tesis odası: yerdeki yükün karesine yürüyen alır (kapı karesindeyse yükle kapıya girer)
+            // Tesis odası: yerdeki yükün karesine yürüyen alır (kapı karesindeyse yükle çıkar)
             PickCargo(B, u);
-            // Tesis odası: kendi yürüyüşüyle kapı karesine giren uzman kapıya girer (tesisin girişinde tahliye olur). Köpek kapıya
-            // girmez, yalnız tesisin girişinde tahliye olur; tutsak hiç (aşama 8)
+            // Tesis odası: kendi yürüyüşüyle kapı karesine giren uzman ve köpek çıkar (tahliye); tutsak çıkmaz (aşama 8)
             if (IsGateTile(B, x, y))
             {
-                if (IsSpecialist(u)) GateIn(B, u);
+                if (IsSpecialist(u)) Evacuate(B, u);
                 else if (IsDog(u) && IsFinalExit(B)) Evacuate(B, u);
             }
             CheckEscape(B);
@@ -1139,12 +1160,12 @@ namespace Corrigible.Core
             dst.Cells = c.Cells; dst.Units = c.Units; dst.Spawns = c.Spawns; dst.Log = c.Log; dst.FxList = c.FxList;
             dst.Ev = c.Ev; dst.InEvent = c.InEvent; dst.EvDamageTeam = c.EvDamageTeam; dst.EvDamageMachines = c.EvDamageMachines;
             dst.Room = c.Room; dst.PlanRoom = c.PlanRoom; dst.QuietTurns = c.QuietTurns; dst.StillTurns = c.StillTurns;
+            dst.WakeLess = c.WakeLess;
             dst.Moves = c.Moves; dst.CargoX = c.CargoX; dst.CargoY = c.CargoY; dst.HoldId = c.HoldId; dst.HoldX = c.HoldX; dst.HoldY = c.HoldY;
-            dst.CrateOpen = c.CrateOpen; dst.Sniffed = c.Sniffed;
+            dst.CrateOpen = c.CrateOpen;
             dst.TallyPush = c.TallyPush; dst.TallyBreach = c.TallyBreach; dst.TallyBuild = c.TallyBuild; dst.TallyCapture = c.TallyCapture;
             dst.TallyDog = c.TallyDog; dst.TallyGadget = c.TallyGadget;
-            dst.Defense = c.Defense; dst.StartTurn = c.StartTurn; dst.Abandoned = c.Abandoned; dst.Incoming = c.Incoming; dst.Waves = c.Waves;
-            dst.Decoupled = c.Decoupled;
+            dst.Defense = c.Defense; dst.Incoming = c.Incoming; dst.Waves = c.Waves;
         }
 
         public sealed class PreviewResult
@@ -1550,7 +1571,19 @@ namespace Corrigible.Core
                             cand.Add(new Pt(nx, ny));
                     }
                 }
-            for (int i = 0; i < Math.Min(B.SpawnPerTurn, room) && cand.Count > 0; i++)
+            // Ek5-A3c (Ek5-S9 a): kırılan çağrı anteni sonraki uyanma yeri seçiminden makine eksiltir; seçilecek yer yoksa sonrakine kalır
+            int cut = 0;
+            if (B.Room != null && B.WakeLess > 0)
+            {
+                int want = Math.Min(Math.Min(B.SpawnPerTurn, room), cand.Count);
+                if (want > 0)
+                {
+                    cut = Math.Min(B.WakeLess, want);
+                    B.WakeLess -= cut;
+                    Say(B, Loc.F("Çağrı anteni kırık: {0} makine eksik geldi.", cut), "good");
+                }
+            }
+            for (int i = 0; i < Math.Min(B.SpawnPerTurn, room) - cut && cand.Count > 0; i++)
             {
                 int k = (int)Math.Floor(Rnd(B) * cand.Count);
                 B.Spawns.Add(cand[k]);
@@ -1694,16 +1727,15 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Son nefes (belge §4.3): bu makine evresinde düşen gövde, oda oyuncu bir daha hamle yapamadan bittiyse (kendiliğinden geçiş,
-        /// süre ya da kaçış) ve ekipten biri ayakta çıktıysa (geçişte kapıda, tesisin girişinde tahliye) ekiple gider. Geri çekilme ve
+        /// Son nefes (belge §4.3): bu makine evresinde düşen gövde, tesisin girişinde (<see cref="IsFinalExit"/>) oda oyuncu bir daha
+        /// hamle yapamadan bittiyse (süre ya da kaçış) ve ekipten biri ayakta çıktıysa (tahliye) ekiple gider. Geri çekilme ve
         /// kaçıştan önce kaybedilen oda değişmez (yerde yatan ölür). Oyuncuya bir tur kalan gövde turun başında <paramref name="down"/>
         /// içindedir: eski kural. RNG çekmez.
         /// </summary>
         static void LastBreath(BState B, HashSet<int> down)
         {
-            bool pass = B.Phase == "pass", exit = !pass && IsFinalExit(B);
-            if (!pass && !exit) return;
-            bool standing = B.Units.Any(u => IsSpecialist(u) && !u.Dead && (pass ? u.AtGate : u.Out));
+            if (!IsFinalExit(B)) return;
+            bool standing = B.Units.Any(u => IsSpecialist(u) && !u.Dead && u.Out);
             if (!standing) return;
             foreach (var u in B.Units)
             {
@@ -1716,11 +1748,7 @@ namespace Corrigible.Core
         static bool EndTurnCore(BState B, bool fieldEvents)
         {
             if (B.Phase != "player") return false;
-            // Tesis odası: ayaktaki bütün uzmanlar kapıdayken tur bitmez (yapılacak iş GEÇ, geri alma ya da geri çekilme)
-            if (CanPass(B)) return false;
             B.FxList.Clear(); B.Hist.Clear();
-            // Aşama 11: savunmada kapı sığınak değildir; kapıda bekleyen uzman ve gövde tahtaya döner (bütün ekip kapıdaysa yukarıda GEÇ)
-            if (B.Defense) ReturnFromGate(B);
             // Tesis odası: bu tur ikinci uzman gelmeyen iki kişilik iş boşa gider (örnek tahtada hiçbir şey yapmaz)
             ClearHold(B);
             // Geçen turun kilidi çözülür; bu evrede vurulan uzman gelecek tur yürüyemez
@@ -1782,8 +1810,6 @@ namespace Corrigible.Core
             if (B.Ev != null && B.Turn < B.MaxTurns) EventEnd(B);
             CheckEscape(B);
             if (B.Phase != "player") return true;
-            // Tesis odası: makine evresi tahtadaki son uzmanı düşürdü, kalanlar kapıda: oda kendiliğinden geçilir
-            if (CanPass(B)) { PassRoom(B); return true; }
             B.Turn++;
             if (B.Turn > B.MaxTurns)
             {
@@ -1791,25 +1817,6 @@ namespace Corrigible.Core
                 if (B.Defense) { DefenseTimeUp(B); return true; }
                 if (!B.Escape)
                 {
-                    // Tesisin giriş ve ara odası: süre dolarken kapıda bekleyen varsa ekip onlarla geçer, kapıya varamayan uzman sağ geri
-                    // çekilir; kapıda kimse yoksa ekip geri çekilmiş sayılır (baskın biter)
-                    if (B.Room != null && B.Room.Type != RoomType.Target && B.Units.Any(u => IsSpecialist(u) && !u.Dead && u.AtGate))
-                    {
-                        foreach (var u in B.Units.Where(v => IsSpecialist(v) && !v.Dead && !v.AtGate && !v.Out).ToList())
-                        {
-                            u.Withdrew = true; u.Cab = false;
-                            AddFx(B, new Fx { K = "withdraw", X = u.X, Y = u.Y, Unit = u.Id });
-                            Say(B, Loc.F("{0} kapıya yetişemedi ve geri çekildi; ekip onsuz devam ediyor.", UnitTypes[u.Type].Name), "bad");
-                        }
-                        PassRoom(B);
-                        return true;
-                    }
-                    if (B.Room != null && B.Room.Type != RoomType.Target)
-                    {
-                        Lose(B, Loc.T("Süre doldu: ekip geri çekildi."));
-                        B.Retreated = true;
-                        return true;
-                    }
                     Lose(B, IsLoot(B) ? Loc.T("Süre doldu: YZ ikmal deposunu kilitledi.") : B.IsCore ? Loc.T("Süre doldu: YZ çekirdeğini binadan taşıdı.") : Loc.T("Süre doldu: YZ sunucularını yedekledi ve binayı kilitledi."));
                     return true;
                 }
@@ -1820,15 +1827,13 @@ namespace Corrigible.Core
                     AddFx(B, new Fx { K = "die", X = u.X, Y = u.Y, Unit = u.Id });
                     Say(B, Loc.F("{0} çıkamadı: baskında düşmüş sayılır.", UnitTypes[u.Type].Name), "bad");
                 }
-                // Tesis odası (hedef ve ara oda kaçışta): kapıda bekleyenler geçer; tesisin girişinde ya da kapıda kimse yokken biter
-                if (CanPass(B)) { PassRoom(B); return true; }
                 FinishEscape(B);
                 return true;
             }
             // 4) Yeni plan
             // Kilitli ya da donmuş uzman bu tur yürüyemez (yeteneği serbest)
             foreach (var u in B.Units) if (u.Side == 'p') { u.Moved = u.Locked || u.Frozen; u.Acted = false; u.DogCommands = 0; }
-            // Aşama 11: savunmada gelen makineler (takipçiler, dalgalar) yerleşir; aynı tur planlanır
+            // Aşama 11: savunmada gelen makineler (dalgalar) yerleşir; aynı tur planlanır
             if (B.Defense) PlaceIncoming(B);
             // Tesis aşama 8: tutsakların süresi (planlamadan önce; bırakılan makine bu planı niyetsiz geçirir)
             AdvanceCaptives(B);
@@ -1838,9 +1843,7 @@ namespace Corrigible.Core
             if (fieldEvents) FieldDogReport(B);
             PlaceSpawns(B);
             if (B.Turn == B.MaxTurns)
-                Say(B, B.Escape ? Loc.T("Son tur: bu tur çıkamayan uzman baskında düşmüş sayılır.")
-                    : B.Room != null && B.Room.Type != RoomType.Target && !B.Defense ? Loc.T("Son tur: kapıya varan geçer, varamayan geri çekilir; kapıda kimse yoksa ekip döner.")
-                    : Loc.T("Son tur."), "turn");
+                Say(B, B.Escape ? Loc.T("Son tur: bu tur çıkamayan uzman baskında düşmüş sayılır.") : Loc.T("Son tur."), "turn");
             return true;
         }
 
@@ -1884,7 +1887,7 @@ namespace Corrigible.Core
         {
             var objs = new List<string>();
             for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { var o = CellAt(B, x, y).O; if (o != null) objs.Add($"{o.K}{x}{y}:{o.Hp}{(o.MachineBuilt ? "M" : "")}"); }
-            // Yıkılan duvar, sis, sınırlı yetenek hakkı, tahliye ("o"), geride kalma ("l") ve tesis kapısı ("g") yalnız varsa eklenir
+            // Yıkılan duvar, sis, sınırlı yetenek hakkı, tahliye ("o") ve geride kalma ("l") yalnız varsa eklenir
             // (eski imzalar değişmez)
             var smoke = new List<string>();
             for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) if (CellAt(B, x, y).Smoke) smoke.Add($"{x}{y}");
@@ -1894,7 +1897,7 @@ namespace Corrigible.Core
             for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) if (CellAt(B, x, y).Double) doubles.Add($"{x}{y}");
             return $"{B.Phase}|t{B.Turn}|c{B.Collateral}|rs{B.Rs}|" + (B.Carrier != 0 ? $"k{B.Carrier}|" : "") + (B.Escape && B.Carrier == 0 ? "e|" : "")
                 + string.Join(",", B.Units.Select(u => $"{u.Type}{u.X}{u.Y}:{u.Hp}{(u.Dead ? "x" : "")}{(u.Out ? "o" : "")}{(u.Left ? "l" : "")}{(u.Charges >= 0 ? "c" + u.Charges : "")}"
-                    + $"{(u.Cab ? "b" : "")}{(u.Frozen ? "f" : "")}{(u.Ice > 0 ? "i" : "")}{(u.AtGate ? "g" : "")}{(u.AmbushDir >= 0 ? $"a{u.AmbushDir}{u.AmbushX}{u.AmbushY}" : "")}{(u.Breath ? "n" : "")}"
+                    + $"{(u.Cab ? "b" : "")}{(u.Frozen ? "f" : "")}{(u.Ice > 0 ? "i" : "")}{(u.AmbushDir >= 0 ? $"a{u.AmbushDir}{u.AmbushX}{u.AmbushY}" : "")}{(u.Breath ? "n" : "")}"
                     // Aşama 8 birim ekleri yalnız varsa: sınıf, ekipman ve hakkı, sahip, yön, kalan tur, havlama, niyetsiz
                     + $"{(u.Class != null ? "C" + u.Class[0] : "")}{(u.Gear != null ? $"q{u.Gear}{u.GearLeft}" : "")}{(u.Owner >= 0 ? "w" + u.Owner : "")}{(u.Dir >= 0 ? "d" + u.Dir : "")}"
                     + $"{(u.Turns != 0 ? "u" + u.Turns : "")}{(u.Bark ? "v" : "")}{(u.Idle ? "z" : "")}"
@@ -1908,18 +1911,15 @@ namespace Corrigible.Core
                 // Bölge olayı yalnız varsa (eski imzalar değişmez)
                 + (B.Ev != null ? "|v" + EventSignature(B) : "")
                 // Tesis hazırlığı yalnız varsa; oda eki sonda kalır (eski ve aşama 1 imzaları değişmez)
-                + (B.QuietTurns > 0 || B.StillTurns > 0 ? "|p" + B.QuietTurns + "." + B.StillTurns : "")
+                // Ek5-A3c: antenin bekleyen eksiltmesi yalnız varsa (eski imzalar değişmez)
+                + (B.QuietTurns > 0 || B.StillTurns > 0 || B.WakeLess > 0 ? "|p" + B.QuietTurns + "." + B.StillTurns + (B.WakeLess > 0 ? "." + B.WakeLess : "") : "")
                 // Tesis hamleleri yalnız varsa: yerdeki yük, iki kişilik işin tutuşu, kalkan kepenkler, açılan büyük sandık
                 + (B.CargoX >= 0 ? $"|y{B.CargoX}{B.CargoY}" : "") + (B.HoldId != 0 ? $"|h{B.HoldId}.{B.HoldX}{B.HoldY}" : "")
                 + (opened.Count > 0 ? "|k" + string.Join(",", opened) : "") + (B.CrateOpen ? "|B" : "")
-                // Aşama 8: köpeğin kokladığı oda yalnız varsa
-                + (B.Sniffed != 0 ? "|n" + B.Sniffed : "")
                 // Aşama 10: sınıf sayaçları ve çift cidar yalnız varsa
                 + (B.TallyArray().Any(v => v != 0) ? "|T" + string.Join(".", B.TallyArray()) : "") + (doubles.Count > 0 ? "|D" + string.Join(",", doubles) : "")
-                // Aşama 11: savunma yalnız varsa (başlangıç turu, terk, bekleyen makineler; oda ekinden önce)
+                // Aşama 11: savunma yalnız varsa (bekleyen makineler; oda ekinden önce)
                 + (B.Defense ? "|V" + DefenseSignature(B) : "")
-                // Aşama 12: AYIR yalnız varsa (oda ekinden önce)
-                + (B.Decoupled ? "|A" : "")
                 + FrostSignature(B)
                 // Tesis odası yalnız varsa (eski imzalar değişmez)
                 + (B.Room != null ? "|R" + B.Room.Id : "");

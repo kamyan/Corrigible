@@ -284,8 +284,11 @@ namespace Corrigible.Tests
         public void Fingerprint_F8_RejectsEarlierFacilityGenerators()
         {
             var on = Simulation.NewGame(79, Bal());
-            Assert.AreEqual("f15", on.Record.facility, "aşama 17: sahadaki sızmacı (varsayılan açık; saha kapalıyken f8, aşama 14)");
-            Assert.AreEqual(15, FacilityMaps.GeneratorVersion);
+            Assert.AreEqual("f16", on.Record.facility, "Ek 5 (sürüm 16): kanat başına tek oda; aşama 17: sahadaki sızmacı (varsayılan açık; saha kapalıyken f8, aşama 14)");
+            Assert.AreEqual(16, FacilityMaps.GeneratorVersion);
+            on.Record.facility = "f15";
+            Assert.IsFalse(Replay.MapMatches(on.Record), "bina şartları beşinci aşamasının tesis kaydı (f15; kayıt 24, üç odalı kanat) yüklenmez");
+            Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
             on.Record.facility = "f14";
             Assert.IsFalse(Replay.MapMatches(on.Record), "bina şartları dördüncü aşamasının tesis kaydı (f14; istiften önce) yüklenmez");
             Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
@@ -313,7 +316,7 @@ namespace Corrigible.Tests
             on.Record.facility = "f5";
             Assert.IsFalse(Replay.MapMatches(on.Record), "aşama 11'in tesis kaydı (f5) yüklenmez");
             Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
-            Assert.AreEqual(24, GameRecord.CurrentVersion, "24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip; 20 (aşama 13): g5 paket yerleşimi");
+            Assert.AreEqual(26, GameRecord.CurrentVersion, "26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip; 20 (aşama 13): g5 paket yerleşimi");
             on.Record.facility = "f4";
             Assert.IsFalse(Replay.MapMatches(on.Record), "aşama 10'un tesis kaydı (f4) yüklenmez");
             Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
@@ -323,7 +326,7 @@ namespace Corrigible.Tests
             on.Record.facility = "f2";
             Assert.IsFalse(Replay.MapMatches(on.Record), "aşama 6'nın tesis kaydı (f2) yüklenmez");
             Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
-            Assert.AreEqual("f15", Simulation.NewGame(79, new Balance()).Record.facility, "varsayılan denge de tesis izi taşır (tek kip)");
+            Assert.AreEqual("f16", Simulation.NewGame(79, new Balance()).Record.facility, "varsayılan denge de tesis izi taşır (tek kip)");
         }
 
         // ---------- Kazanımlar ----------
@@ -374,20 +377,18 @@ namespace Corrigible.Tests
                 ShelterEventKit.Close(sim);
                 string next = sim.LiberationFrontier.First();
                 Assert.IsTrue(sim.SelectLiberationRegion(next).Ok);
-                return sim.FacilityKnown(FacilityMaps.RoomId(sim.NextLiberationSector(next).Id, 1));
+                return sim.FacilityKnown(FacilityMaps.RoomId(sim.NextLiberationSector(next).Id, FacilityMaps.AttackIndex));
             }
             Assert.IsFalse(Learns(false));
-            Assert.IsTrue(Learns(true), "Plan defteri: yeni cephenin ilk giriş odası");
+            Assert.IsTrue(Learns(true), "Plan defteri: yeni cephenin ilk kanadının odası (Ek5-A2: kanadın tek odası)");
         }
 
-        /// <summary>Elle oda raporlarıyla biten tesis baskını: G ve A geçilir, hedef odasında kaçışla çıkılır; kadronun ilk kişisi
+        /// <summary>Elle oda raporuyla biten tesis baskını: kanadın tek odasından (saldırı odası, Ek5-A2) kaçışla çıkılır; kadronun ilk kişisi
         /// düşmüş ve tesisten çıkarılmıştır (<paramref name="extracted"/>) ya da yerde kalmıştır.</summary>
         internal static void HandRaid(Simulation sim, bool extracted)
         {
             int squad = RaidChain.SquadCount(sim.S.Raid.Params);
-            Assert.IsTrue(sim.AdvanceRaidRoom(Rep(1, squad: squad)).Ok);
-            Assert.IsTrue(sim.AdvanceRaidRoom(Rep(2, squad: squad)).Ok);
-            var last = Rep(3, squad: squad);
+            var last = Rep(FacilityMaps.AttackIndex, squad: squad);
             last.Last = true;
             last.Success = true;
             if (sim.S.Raid.Params.MissionKind == "loot") last.Cargo = 1;
@@ -496,16 +497,9 @@ namespace Corrigible.Tests
                 Assert.AreEqual(perk, sim.S.Raid.Params.Perks.Contains(FacilityGear.Cover));
                 int want = sim.B.facilityDefenseRelayHp + (perk ? sim.B.facilityCoverRelayHp : 0);
                 Assert.AreEqual(want, sim.DefenseRelayHpFor(sim.S.Raid.Params.Perks));
-                for (int i = 0; i < 2; i++)
-                {
-                    var B = sim.OpenRaidRoom();
-                    Assert.AreEqual(-1, Baskin.RelayHp(B), "röle yalnız hedef odasında");
-                    Calm(B);
-                    ToGate(B);
-                    Assert.IsTrue(Baskin.Pass(B));
-                    Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(B)).Ok);
-                }
+                // Ek5-S8 (a): savunma tek oda (kanadın saldırı odası); röle o odada
                 var H = sim.OpenRaidRoom();
+                Assert.AreEqual(FacilityMaps.AttackIndex, H.Room.Index);
                 Assert.AreEqual(want, Baskin.RelayHp(H), perk ? "Siper" : "Sipersiz");
                 Assert.AreEqual(want, Baskin.RelayMax(H));
             }

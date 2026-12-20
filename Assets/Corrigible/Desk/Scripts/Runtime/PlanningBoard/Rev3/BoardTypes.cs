@@ -2,10 +2,10 @@ using System;
 
 namespace Corrigible.Desk
 {
-    /// <summary>Revizyon 3 kartlı panonun kart türleri (R16; Rev6 3.23: kişi 84 × 128, eşya 80 × 50, hammadde 80 × 56, fiş 56 × 40, tarif 112 × 80 mm).</summary>
+    /// <summary>Revizyon 3 kartlı panonun kart türleri (R16); mm boyları <see cref="BoardDragController.CardSizeMm"/>.</summary>
     public enum BoardCardKind { Person, Item, Material, Chip, Recipe }
 
-    /// <summary>Eşya kartının yuvası; kimlik bandının deseni (kit düz, zırh taralı, yardımcı noktalı) bundan gelir.</summary>
+    /// <summary>Eşya kartının yuvası: cepte kit, zırh, yardımcı sırası ve yuvanın sözcüğü bundan gelir.</summary>
     public enum ItemSlotKind { Kit, Armor, Aid }
 
     /// <summary>Kişi kartı şeridinin tonu → bant rengi (Rev6 3.23, token <c>cards.person.stripColors</c>; renk tek başına durum taşımaz,

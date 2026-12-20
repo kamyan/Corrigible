@@ -62,13 +62,16 @@ namespace Corrigible.Desk.EditorTools
                 (Warnings.Count > 0 ? "  !! " + string.Join("; ", Warnings) : "");
         }
 
-        /// <summary>Bütün modelleri (ya da yalnız bir aileyi) içe aktarır; malzeme kitaplığı her seferinde bütün anahtarlarla kurulur.</summary>
+        /// <summary>
+        /// Bütün modelleri (ya da yalnız bir aileyi) içe aktarır; malzeme kitaplığı her seferinde bütün anahtarlarla kurulur. Ek 4 · E6'da
+        /// silinen eski baskın modelleri (<see cref="Rev3Manifest.Retired"/>) kurulmaz.
+        /// </summary>
         public static string ImportAll(string onlyFamily = null)
         {
             var manifests = Rev3Manifest.LoadAll();
             var log = new StringBuilder();
             var lib = Rev3MaterialSetup.Build(manifests, log);
-            var list = onlyFamily == null ? manifests : manifests.Where(m => m.family == onlyFamily).ToList();
+            var list = manifests.Where(m => !m.Retired && (onlyFamily == null || m.family == onlyFamily)).ToList();
 
             int copied = 0;
             AssetDatabase.StartAssetEditing();

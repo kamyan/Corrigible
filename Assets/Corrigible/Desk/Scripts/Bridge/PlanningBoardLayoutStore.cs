@@ -10,8 +10,8 @@ namespace Corrigible.Desk.Bridge
 {
     /// <summary>
     /// Yerleşim dosyasının bir girdisi. Sürüm 2'de iş emri fişleri: <see cref="Key"/> <c>"production:&lt;tür&gt;:&lt;k&gt;"</c>,
-    /// <see cref="Position"/> pano mm (sol üstten, y aşağı), <see cref="Angle"/> derece. Sürüm 3'te (Aşama 5) ayrıca formdaki tarif
-    /// kartları: <c>"recipe:&lt;iş emri kimliği&gt;"</c>, aynı birimlerle. Sürüm 1'in <c>"production:&lt;tür&gt;"</c> girdileri tuval
+    /// <see cref="Position"/> pano mm (sol üstten, y aşağı), <see cref="Angle"/> derece. Sürüm 3–6'nın <c>recipe:</c> girdileri (formdaki tarif
+    /// kartının yeri) artık yazılmaz, okunurken atılır: kart formda tek yerde durur (Ek5-F6, Ek5-F12a). Sürüm 1'in <c>"production:&lt;tür&gt;"</c> girdileri tuval
     /// birimindeydi; okunurken atılır.
     /// </summary>
     [Serializable]
@@ -25,11 +25,12 @@ namespace Corrigible.Desk.Bridge
     /// <summary>
     /// Yalnız sunum yerleşimi (<c>planning_board_layout.json</c>); komut geçmişini, rastgeleliği ve görev kararlarını değiştirmez.
     /// Sürüm 2 (Revizyon 3 · Aşama 3): fiş yerleri pano mm ve açıyla, kimse eğitimde değilken halkalı konu
-    /// (<see cref="TrainingTopic"/>). Sürüm 3 (Aşama 5 · R18, PLAN §1.15): defterin son açılımı (<see cref="BookSpread"/>), tarif
-    /// kartlarının yerleri (<see cref="Entries"/>'te <c>recipe:</c> girdileri) ve yeni ürünün durumu (<see cref="NewItem"/>). Sürüm 4
+    /// (<see cref="TrainingTopic"/>). Sürüm 3 (Aşama 5 · R18, PLAN §1.15): defterin son açılımı (<see cref="BookSpread"/>)
+    /// ve yeni ürünün durumu (<see cref="NewItem"/>). Sürüm 4
     /// (Rev6 A3 · K4): pano büyüdü, iş emri yuvalı; eski fiş ve tarif kartı yerleri geçersiz (okunurken atılır). Sürüm 5 (Ek 4 · E3 11.8):
     /// pano × 0,918, iç alanın kökeni, iş emri formu, yuvalar, fiş boyu (95 × 55) ve formdaki tarif şeridi değişti; eski fiş ve tarif kartı yerleri
-    /// yine geçersiz (okunurken atılır). Sürüm alanı olmayan dosya sürüm 1'dir.
+    /// yine geçersiz (okunurken atılır). Sürüm 6 (Ek5-F6): form taşındı, yuvalar eğimsiz, tarif kartı formda tek yerde; eski fiş yerleri
+    /// geçersiz. Tarif kartının yeri hiçbir sürümden okunmaz. Sürüm alanı olmayan dosya sürüm 1'dir.
     /// </summary>
     [Serializable]
     public sealed class PlanningBoardLayout
@@ -47,18 +48,18 @@ namespace Corrigible.Desk.Bridge
     }
 
     /// <summary>
-    /// <c>planning_board_layout.json</c> deposu: tohum denetimi, atomik yazma, eski sürümlerden 5'e geçiş ve
+    /// <c>planning_board_layout.json</c> deposu: tohum denetimi, atomik yazma, eski sürümlerden güncele geçiş ve
     /// <see cref="BoardUiState"/> ile karşılıklı çeviri. Dosya oyun kaydına girmez; okumak ve yazmak RNG çekmez.
     /// </summary>
     public static class PlanningBoardLayoutStore
     {
         public const string FileName = "planning_board_layout.json";
         /// <summary>
-        /// Güncel dosya biçimi (pano mm, fiş açısı, eğitim konusu; sürüm 3: defter açılımı, tarif kartı yerleri, yeni ürün; sürüm 4
+        /// Güncel dosya biçimi (pano mm, fiş açısı, eğitim konusu; sürüm 3: defter açılımı, yeni ürün; sürüm 4
         /// (Rev6 A3 · K4): pano büyüdü, iş emri yuvalı; eski fiş ve tarif kartı yerleri geçersiz; sürüm 5 (Ek 4 · E3 11.8): yeni iç alan, k4b'nin
-        /// formu, 95 × 55 fiş ve formdaki tarif şeridi; eski fiş ve tarif kartı yerleri yine geçersiz). Oyun kaydı (24) değişmez.
+        /// formu, 95 × 55 fiş ve formdaki tarif şeridi; eski fiş ve tarif kartı yerleri yine geçersiz; sürüm 6 (Ek5-F6): yeni form, aynı temizlik). Oyun kaydı değişmez.
         /// </summary>
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 6;
         /// <summary>Defterin açılım sayısı (altı tarif, açılım başına iki; <c>cards.recipe.spreads</c>).</summary>
         public const int BookSpreads = 3;
         const string ProductionPrefix = "production:", RecipePrefix = "recipe:";
@@ -67,8 +68,8 @@ namespace Corrigible.Desk.Bridge
         /// <summary>
         /// Bu harekâtın yerleşimini okur; dosya yoksa, tohum tutmazsa ya da okunamazsa null. Sürüm 1 dosyasında tohum denetimi
         /// korunur, tuval birimli <c>production:*</c> girdileri ve konu atılır. Sürüm 2 dosyasının konusu korunur; sürüm 3'ün defter
-        /// açılımı ve yeni ürünü korunur. Sürüm 4'ten eski dosyanın fiş (<c>production:</c>) ve tarif kartı (<c>recipe:</c>) yerleri
-        /// atılır (pano büyüdü, fiş yuvasına oturur); sürüm 5'ten eski dosyanınkiler de (Ek 4 · E3 11.8: iç alan, form, fiş ve tarif şeridi değişti).
+        /// açılımı ve yeni ürünü korunur. Sürüm 6'dan eski dosyanın fiş (<c>production:</c>) yerleri atılır (pano büyüdü, form ve yuvalar
+        /// taşındı); tarif kartının yeri (<c>recipe:</c>) her sürümde atılır, kart formda tek yerde durur.
         /// Sonuç bellekte güncel sürümdedir.
         /// </summary>
         public static PlanningBoardLayout Load(GameRecord record)
@@ -79,7 +80,7 @@ namespace Corrigible.Desk.Bridge
                 if (!File.Exists(FilePath)) return null;
                 var layout = JsonUtility.FromJson<PlanningBoardLayout>(File.ReadAllText(FilePath));
                 if (layout == null || layout.Seed != record.seed || layout.Entries == null) return null;
-                layout.Entries.RemoveAll(e => e == null);
+                layout.Entries.RemoveAll(e => e == null || e.Key != null && e.Key.StartsWith(RecipePrefix, StringComparison.Ordinal));
                 // Sürüm 1 temizliği yalnız sürüm 1'e (eleştiri 1: "< CurrentVersion" sürüm 2'nin fiş yerlerini de silerdi)
                 if (layout.Version < 2)
                 {
@@ -88,15 +89,13 @@ namespace Corrigible.Desk.Bridge
                 }
                 if (layout.Version < 3)
                 {
-                    layout.Entries.RemoveAll(e => e.Key != null && e.Key.StartsWith(RecipePrefix, StringComparison.Ordinal));
                     layout.BookSpread = 0;
                     layout.NewItem = null;
                 }
-                // Rev6 A3 · K4: pano büyüdü, iş emri yuvalı; eski fiş ve tarif kartı yerleri anlamsız. Ek 4 · E3 11.8 (sürüm 5): iç alanın kökeni,
-                // form, yuvalar, fiş boyu ve tarif şeridi değişti: sürüm 4'ün de fiş ve tarif kartı yerleri anlamsız (v4 göçünün kalıbı)
-                if (layout.Version < 5)
-                    layout.Entries.RemoveAll(e => e.Key != null && (e.Key.StartsWith(ProductionPrefix, StringComparison.Ordinal)
-                                                                    || e.Key.StartsWith(RecipePrefix, StringComparison.Ordinal)));
+                // Rev6 A3 · K4: pano büyüdü, iş emri yuvalı; eski fiş yerleri anlamsız. Ek 4 · E3 11.8 (sürüm 5): iç alanın kökeni, form, yuvalar ve
+                // fiş boyu değişti: sürüm 4'ünkiler de. Ek5-F6 (sürüm 6): form taşındı, sürüm 5'inkiler de
+                if (layout.Version < 6)
+                    layout.Entries.RemoveAll(e => e.Key != null && e.Key.StartsWith(ProductionPrefix, StringComparison.Ordinal));
                 layout.Version = CurrentVersion;
                 return layout;
             }
@@ -122,7 +121,7 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Okunan yerleşimi sunum durumuna aktarır: fiş yerleri (<c>"production:&lt;tür&gt;:&lt;k&gt;"</c> → mm.x, mm.y, açı), eğitim
-        /// konusu (geçersizse "tek"), defter açılımı (0–2'ye kırpılır), tarif kartı yerleri (<c>"recipe:&lt;iş emri&gt;"</c>) ve yeni ürün
+        /// konusu (geçersizse "tek"), defter açılımı (0–2'ye kırpılır) ve yeni ürün
         /// (<c>Id</c> boşsa yok). Seçim sıfırlanır. <paramref name="layout"/> null ise yalnız sıfırlar.
         /// </summary>
         public static void Apply(PlanningBoardLayout layout, BoardUiState ui)
@@ -141,14 +140,11 @@ namespace Corrigible.Desk.Bridge
                 if (e == null) continue;
                 if (TryParseChipKey(e.Key, out var kind, out var index))
                     ui.ChipPoses[BoardUiState.ChipPoseKey(kind, index)] = new Vector3(e.Position.x, e.Position.y, e.Angle);
-                else if (TryParseRecipeKey(e.Key, out var orderId))
-                    ui.RecipePoses[orderId] = new Vector3(e.Position.x, e.Position.y, e.Angle);
             }
         }
 
         /// <summary>
-        /// Sunum durumunu yerleşime yazar: girdiler fiş yerlerinden, sonra tarif kartı yerlerinden yeniden kurulur (ikisi de anahtar
-        /// sırasıyla; sürüm 1'den kalan okunmayan girdiler düşer); eğitim konusu, defter açılımı ve yeni ürün (yoksa boş) saklanır.
+        /// Sunum durumunu yerleşime yazar: girdiler fiş yerlerinden yeniden kurulur (anahtar sırasıyla; okunmayan girdiler düşer); eğitim konusu, defter açılımı ve yeni ürün (yoksa boş) saklanır.
         /// Dosyaya yazmaz (<see cref="Save"/>).
         /// </summary>
         public static void Capture(BoardUiState ui, PlanningBoardLayout layout)
@@ -173,26 +169,6 @@ namespace Corrigible.Desk.Bridge
                     layout.Entries.Add(new PlanningBoardPlacement { Key = key, Position = new Vector2(pose.x, pose.y), Angle = pose.z });
                 }
             }
-            var orders = new List<string>(ui.RecipePoses.Keys);
-            orders.Sort(StringComparer.Ordinal);
-            foreach (var orderId in orders)
-            {
-                if (string.IsNullOrEmpty(orderId)) continue;
-                var pose = ui.RecipePoses[orderId];
-                layout.Entries.Add(new PlanningBoardPlacement { Key = RecipeKey(orderId), Position = new Vector2(pose.x, pose.y), Angle = pose.z });
-            }
-        }
-
-        /// <summary>Sürüm 3 tarif kartı anahtarı: <c>"recipe:is-3"</c>.</summary>
-        public static string RecipeKey(string orderId) => RecipePrefix + orderId;
-
-        /// <summary>Sürüm 3 tarif kartı anahtarı <c>"recipe:&lt;iş emri&gt;"</c> mı (kimlik boş değil).</summary>
-        public static bool TryParseRecipeKey(string key, out string orderId)
-        {
-            orderId = null;
-            if (string.IsNullOrEmpty(key) || !key.StartsWith(RecipePrefix, StringComparison.Ordinal) || key.Length <= RecipePrefix.Length) return false;
-            orderId = key.Substring(RecipePrefix.Length);
-            return true;
         }
 
         /// <summary>Sürüm 2 fiş anahtarı <c>"production:&lt;tür&gt;:&lt;k&gt;"</c> mı (tür bilinen hammadde, k ≥ 0).</summary>

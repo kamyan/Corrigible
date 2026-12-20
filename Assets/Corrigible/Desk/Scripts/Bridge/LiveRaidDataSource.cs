@@ -47,9 +47,6 @@ namespace Corrigible.Desk.Bridge
         }
         /// <summary>Başlatıcısız eklemeli sahnede sahneyi kapatır (başlatıcı yönetiyorsa o kapatır).</summary>
         void Unload(){if(!RaidLauncher.ManagesScene(gameObject.scene.name)&&gameObject.scene.isLoaded&&SceneManager.sceneCount>1)SceneManager.UnloadSceneAsync(gameObject.scene);}
-        // Sonuç kartının yer satırı: bölge · sıra sektör (vardiya raporuyla aynı biçim)
-        protected override string ResultPlace{get{var sector=game?.Sim?.LiberationSector(State.Params.SectorId);return sector==null?base.ResultPlace:Loc.F("{0} · {1:00} {2}",game.Sim.RegionName(sector.Region),sector.Index+1,sector.Name);}}
-        protected override string RegionTitle=>game?.Sim!=null&&GameData.Find(State.Params.Region)!=null?game.Sim.RegionName(State.Params.Region):base.RegionTitle;
         protected override (int Trust,int Max,int PerCivilian) TrustStake=>game?.Sim==null?(0,0,0):(game.Sim.S.Trust,game.Sim.TrustMax,game.Sim.B.liberationTrustPerCivilian);
         protected override int BlueprintShift=>game?.Sim==null?0:game.Sim.S.Day+1;
         protected override string CrateContents=>game?.Sim?.Board==null?base.CrateContents:

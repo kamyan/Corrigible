@@ -166,10 +166,9 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Eylemin (x, y) hedefindeki önizlemesi: <paramref name="B"/> eylemden önceki durum, <paramref name="u"/> eylemi veren,
-        /// <paramref name="preview"/> aynı eylemin Core önizlemesi (null ise boş). <paramref name="nextKnown"/>: koklanacak sıradaki
-        /// odanın planı zaten biliniyor mu (yalnız satır).
+        /// <paramref name="preview"/> aynı eylemin Core önizlemesi (null ise boş).
         /// </summary>
-        public static MovePreview Preview(Baskin.BState B, Baskin.Unit u, string kind, int x, int y, Baskin.PreviewResult preview, bool nextKnown = false)
+        public static MovePreview Preview(Baskin.BState B, Baskin.Unit u, string kind, int x, int y, Baskin.PreviewResult preview)
         {
             var o = new MovePreview();
             if (B?.Room == null || B.Moves == null || u == null || preview == null) return o;
@@ -252,11 +251,6 @@ namespace Corrigible.Desk.Bridge
                 case Baskin.ActFetch:
                     o.Labels.Add(new MoveLabel { X = x, Y = y, Text = Loc.T("YÜK"), Color = "ink.green" });
                     o.Rows.Add(Row("ic_eye_s", Loc.T("Köpek yükü taşır; çıkışa varınca yük çıkar"), true));
-                    break;
-                case Baskin.ActSniff:
-                    o.Labels.Add(new MoveLabel { X = x, Y = y, Text = Loc.F("KOKLA · PAFTA {0}", B.Room.Index + 1), Color = "ink.green" });
-                    o.Rows.Add(Row("ic_eye_s", Loc.T("Sıradaki odanın planı çıkar (robot göstermez)"), true));
-                    if (nextKnown) o.Rows.Add(Row("ic_eye_s", Loc.T("Bu odanın planı zaten biliniyor")));
                     break;
                 case Baskin.ActCommand:
                 {

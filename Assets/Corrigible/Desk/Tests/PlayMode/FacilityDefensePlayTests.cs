@@ -17,10 +17,12 @@ namespace Corrigible.Desk.Tests
     /// DeskGame'de, Play'de baştan sona oynanır. <see cref="Defense_PlayedFromSlipToReport"/>: iz bırakan gerçek kanat (lokumla yıkılan
     /// duvar), kapanış şalter ve EVRAK'la (kuşatma kurulur, teleks bir kez, harita işareti, CRT ipucu), karar vardiyasında kuşatma fişi (SAVUN,
     /// BIRAK, DALGA/İZ/RÖLE, paftada gedik, kadraj), SAVUN Enter → kadro raporu → Enter (<c>siege_defend</c>, S.Rng aynı), baskın sahnesinde
-    /// on hücreli şerit ve dalga işaretleri, barikat turu, gerçek EMRİ İLET ile gelen dalga (wave/spawn efekti, telsiz), onaylı İÇERİ ÇEKİL,
-    /// KANAT TUTULDU sonuç kartı, operasyon raporu ve sonuç teleksi birer kez, telsiz günlüğü, terk edilen odanın izi paftadan silinir, pano
-    /// kilidi; kayıttan devamda hiçbiri yinelenmez. <see cref="Defense_Lost_RelayBroken"/>: hedef odaya çekilinir, röle kırılır, RÖLE KIRILDI
-    /// / KANAT DÜŞTÜ, güven −(kanat + iki oda). Sayılar Core okuyucularından (dalga büyüklüğü, tur, bedeller) alınır.
+    /// on hücreli şerit ve dalga işaretleri, barikat turu, gerçek EMRİ İLET ile gelen dalga (wave/spawn efekti, telsiz),
+    /// KANAT TUTULDU sonuç kartı, operasyon raporu ve sonuç teleksi birer kez, telsiz günlüğü, pano kilidi; kayıttan devamda hiçbiri
+    /// yinelenmez. <see cref="Defense_Lost_RelayBroken"/>: röle savunulan odada kırılır, RÖLE KIRILDI / KANAT DÜŞTÜ, güven −kanat.
+    /// Sayılar Core okuyucularından (dalga büyüklüğü, tur, bedeller) alınır.
+    /// <para>Ek 5 (Ek5-A7b, Ek5-S8 a): kanadın tek odası saldırı odasıdır; savunma o odada oynanır (gedik de orada). İÇERİ ÇEKİL, terk
+    /// edilen oda satırı, "{n} oda terk" teleksi ve terk bedeli (güven, izlerin silinmesi) kalktı: oda terk edilmez, gedik izi kalır.</para>
     /// </summary>
     public sealed class FacilityDefensePlayTests
     {
@@ -52,7 +54,7 @@ namespace Corrigible.Desk.Tests
 
         static LiberationSectorState sector;
 
-        /// <summary>Kanat komutla alınır (giriş odasında gerçek duvar yıkımı), operasyon raporu Enter ile dosyalanır.</summary>
+        /// <summary>Kanat komutla alınır (saldırı odasında gerçek duvar yıkımı), operasyon raporu Enter ile dosyalanır.</summary>
         static IEnumerator TakeWing(bool breach)
         {
             FacilityDefensePlayKit.ResetBreach();
@@ -146,21 +148,35 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(FacilityRaidSession.Applies(Sim));
             Assert.IsTrue(Simulation.IsDefense(Sim.S.Raid.Params), "Mode = defense");
 
-            // ---- 5. Tahta: antet, on hücre, dalga işaretleri, amaç, gedik, barikat
+            // ---- 5. Tahta: konum verisi, on hücre, dalga işaretleri, amaç, gedik, barikat
             var B = src.State;
-            StringAssert.EndsWith("· PAFTA 1/3 · SAVUNMA", FacilityDefensePlayKit.Heading);
+            Assert.IsTrue(Baskin.IsAttackRoom(B), "savunma kanadın tek odasında (saldırı odası)");
+            // Ek 5 (Ek5-B6b): antet HUD'dan kalktı; konum verisi: savunma, tek pafta, kanadın numarası
+            Assert.IsTrue(src.Current.BlueprintDefense && src.Current.Defense, "konum verisi savunma");
+            Assert.AreEqual(1, src.Current.BlueprintSheet);
+            Assert.AreEqual(B.Room.Wing, src.Current.BlueprintWing);
             Assert.AreEqual(10, src.Current.Turns);
             Assert.AreEqual(10, FacilityDefensePlayKit.StripCells, "şeritte on hücre açık");
             var waves = Baskin.DefenseWaves(B);
             foreach (var w in waves) Assert.AreEqual(FacilityDefenseRaidText.WaveGlyph, src.Current.TurnEvents[w.Arrive], "dalga turu işaretli: " + w.Arrive);
             Assert.AreEqual(waves.Count, src.Current.TurnEvents.Count(e => e != null));
-            Assert.AreEqual("Amaç: 10. tura dayan", src.Current.Goal);
+            // Ek 5 (Ek5-A7a, S8 a): savunmanın tek odası hedef odasıdır, amaç röleyi de söyler
+            Assert.AreEqual("Amaç: 10. tura dayan · röleyi koru", src.Current.Goal);
             Assert.AreEqual(breachRoom, B.Room.Id);
             Assert.AreEqual("floor", Baskin.CellAt(B, breach.X, breach.Y).T, "gedik tahtada zemin");
             Assert.IsTrue(Field<System.Collections.Generic.Dictionary<int, GameObject>>(FacilityPlayKit.Board, "breaches").ContainsKey(breach.Y * Baskin.N + breach.X), "gedikte moloz parçası");
             Assert.IsTrue(Baskin.BarricadeTurn(B));
             Assert.IsFalse(B.Units.Any(u => u.Side == 'e' && !u.Dead), "barikat turunda makine yok");
-            Assert.AreEqual(FacilityDefenseRaidText.BarricadeSlip, src.Current.EventLine);
+            CollectionAssert.AreEqual(new[] { FacilityDefenseRaidText.BarricadeSlip }, src.Current.Events.Select(e => e.Text).ToArray(), "olay şeridi: barikat turu");
+            // Geri çekilmenin onayı açıkken Enter bir şey yapmaz (Ek5-S120); Esc kapatır
+            src.Retreat();
+            Assert.IsTrue(src.Current.RetreatArmed);
+            yield return BoardPlayKit.PressKey(Key.Enter);
+            yield return BoardPlayKit.Frames(2);
+            Assert.IsTrue(src.Current.RetreatArmed && !src.Current.EndConfirm && !src.Executing && B.Turn == 1, "Enter onayı kapatmadı, turu bitirmedi");
+            yield return BoardPlayKit.PressKey(Key.Escape);
+            yield return BoardPlayKit.Frames(2);
+            Assert.IsFalse(src.Current.RetreatArmed || src.Current.Paused, "Esc yalnız onayı kapattı");
             // Gerçek EMRİ İLET: ilk dalga batı girişinden gelir
             var w1 = waves.OrderBy(w => w.Arrive).First();
             var played = new System.Collections.Generic.List<Baskin.Fx>();
@@ -178,6 +194,8 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(B.Room.West.Any(p => p.X == waveFx.X && p.Y == waveFx.Y), "dalga batı girişinden");
             Assert.AreEqual(w1.Count, played.Count(f => f.K == "spawn"), "her makineye spawn efekti");
             CollectionAssert.Contains(src.Current.Log.Select(l => l.Text).ToList(), Loc.F("Dalga {0}: {1} makine giriş kapısında.", w1.N, w1.Count), "telsizde DALGA 1");
+            Assert.AreEqual(FacilityDefenseRaidText.WaveSlip(w1.N, w1.Count), src.Current.Events.Last().Text, "olay şeridi: dalga 1");
+            Assert.IsFalse(src.Current.Events.Any(e => e.Kind == RaidEventKind.Wake), "savunmada makine uyanmaz, gelir");
             // Kapanış (inceleme bulgusu 7): dalga çatışması bir tur gerçekten oynanır (makineler kaldırılmadan, gerçek EMRİ İLET): makine
             // evresi işler (makineler yürür, vurur ya da düşer), ekip ayakta kalır, savunma sürer.
             var before = arrived.Select(u => (Unit: u, u.X, u.Y, u.Hp)).ToList();
@@ -189,21 +207,18 @@ namespace Corrigible.Desk.Tests
                 || FacilityPlayKit.Standing(B).Sum(u => u.Hp + u.Armor) != teamHp, "makine evresi oynandı");
             Assert.IsNotEmpty(FacilityPlayKit.Standing(B), "ekip ayakta");
 
-            // ---- 6. İçeri çekilme (onaylı); pafta 2'nin ilk turu barikat, dalga işareti kayar
-            yield return FacilityDefensePlayKit.FallBack(src, Sim.DefenseRoomTrust);
-            B = src.State;
-            StringAssert.EndsWith("· PAFTA 2/3 · SAVUNMA", FacilityDefensePlayKit.Heading);
-            Assert.IsTrue(Baskin.BarricadeTurn(B), "iç odanın ilk turu barikat");
-            var waves2 = Baskin.DefenseWaves(B);
-            foreach (var w in waves2) Assert.AreEqual(FacilityDefenseRaidText.WaveGlyph, src.Current.TurnEvents[w.Arrive], "kayan dalga işareti: " + w.Arrive);
+            // ---- 6. Ek 5 (Ek5-S8 a): tek oda, içeri çekilme yok; ekip kapıya girse de EMRİ İLET İÇERİ ÇEKİL olmaz
+            Assert.AreEqual(Loc.T("EMRİ İLET"), FacilityDefensePlayKit.EndLabel, "EMRİ İLET İÇERİ ÇEKİL olmaz");
+            Assert.IsEmpty(Baskin.GateTiles(B), "savunmada kapı karesi yok");
 
             // ---- 7. Bitiş: süre dolana kadar; KANAT TUTULDU
             yield return FacilityDefensePlayKit.HoldToEnd(src);
             var vm = src.Current;
             Assert.IsTrue(vm.Success);
             Assert.AreEqual("KANAT TUTULDU", vm.ResultTitle);
-            Assert.AreEqual(Loc.F("{0} · güven −{1}", 1, Sim.DefenseRoomTrust), vm.ResultRows.First(r => r.Label == "Terk edilen oda").Value);
-            Assert.IsTrue(vm.ResultRows.Any(r => r.Label == "Ekip"));
+            CollectionAssert.AreEqual(new[] { RaidEventKind.Barricade }.Concat(waves.Select(_ => RaidEventKind.Wave)).Append(RaidEventKind.LastTurn), vm.Events.Select(e => e.Kind), "olay şeridi: barikat, her dalga, son tur; hepsi bir kez");
+            Assert.IsFalse(vm.ResultRows.Any(r => r.Label == "Terk edilen oda"), "terk edilen oda satırı yok (Ek5-S8 a)");
+            Assert.AreEqual("EKİP", vm.ResultRows.Last().Label);
             int trust = Sim.S.Trust, results = Count("KANAT TUTULDU"), retaken = Count("SEKTÖR GERİ ALINDI");
             yield return FacilityDefensePlayKit.Continue(src);
 
@@ -216,15 +231,19 @@ namespace Corrigible.Desk.Tests
             var report = OperationReportBuilder.Build(Sim, log);
             Assert.IsTrue(report.Defense);
             Assert.AreEqual("KANAT TUTULDU", report.Title);
-            Assert.AreEqual(trust - Sim.DefenseRoomTrust - log.Collateral * Sim.B.liberationTrustPerCivilian, Sim.S.Trust, "güven −1 (terk edilen oda)");
+            Assert.AreEqual(trust - log.Collateral * Sim.B.liberationTrustPerCivilian, Sim.S.Trust, "tutulan kanatta oda bedeli yok (Ek5-S8 a)");
             Assert.AreEqual(results + 1, Count("KANAT TUTULDU"), "sonuç teleksi bir kez");
-            StringAssert.Contains(Loc.F("{0} oda terk", 1), Telex.Lines.Last(l => l.status == "KANAT TUTULDU").message);
+            StringAssert.DoesNotContain("oda terk", Telex.Lines.Last(l => l.status == "KANAT TUTULDU").message);
             Assert.AreEqual(retaken, Count("SEKTÖR GERİ ALINDI"), "SEKTÖR GERİ ALINDI basılmaz");
             Assert.IsTrue(RadioLogBuilder.Entries(Sim, false).Any(e => e.text.Contains("tutuldu")), "telsiz günlüğünde tutuldu");
             Assert.IsTrue(sector.Captured, "kanat KYGA'da");
             Assert.IsNull(Sim.SiegeSector, "kuşatma bitti");
-            Assert.IsFalse(Sim.Facility.Marks.Any(m => m.Room == breachRoom), "terk edilen odanın izi silindi");
-            Assert.IsFalse(FacilityPlanBuilder.Build(Sim, sector.Region, sector.Id).Sheets.First().Traces.Any(), "pafta 1'de gedik yok");
+            Assert.IsTrue(Sim.Facility.Marks.Any(m => m.Room == breachRoom && m.Kind == FacilityMarks.Wall && m.X == breach.X && m.Y == breach.Y),
+                "oda terk edilmez: gedik izi kalır (Ek5-S8 a)");
+            var held = FacilityPlanBuilder.Build(Sim, sector.Region, sector.Id);
+            Assert.AreEqual(1, held.Sheets.Count, "tek pafta");
+            Assert.IsTrue(held.Sheets[0].Traces.Any(t => t.Kind == FacilityMarks.Wall && t.X == breach.X && t.Y == breach.Y), "paftada gedik kalır");
+            string traces = string.Join("|", held.Sheets[0].Traces.Select(t => t.Kind + t.X + t.Y));
             Assert.AreEqual(FacilityDefenseText.LockReason, PlanningBoardSnapshotBuilder.LockReason(Sim), "pano kilidi");
             yield return BoardPlayKit.PressKey(Key.Enter);
             yield return BoardPlayKit.WaitFor(() => !Operation.Busy, 4, "rapor dosyalanmadı");
@@ -247,7 +266,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(marks, string.Join("|", Sim.Facility.Marks.Select(m => m.Room + m.Kind + m.X + m.Y)), "kayıttan: aynı izler");
             var map2 = Object.FindFirstObjectByType<SiginakMap>();
             Assert.AreEqual(-1, Field<LiberationMapLayer>(map2, "layer").Marks(sector.Region).SiegeMark, "kayıttan: harita işareti yok");
-            Assert.IsFalse(FacilityPlanBuilder.Build(Sim, sector.Region, sector.Id).Sheets.First().Traces.Any(), "kayıttan: pafta aynı");
+            Assert.AreEqual(traces, string.Join("|", FacilityPlanBuilder.Build(Sim, sector.Region, sector.Id).Sheets.First().Traces.Select(t => t.Kind + t.X + t.Y)), "kayıttan: pafta aynı");
         }
 
         [UnityTest, Timeout(360000)]
@@ -263,25 +282,26 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(defended.Ok, defended.Msg);
             yield return FacilityPlayKit.Source();
             var src = FacilityPlayKit.Live;
-            yield return FacilityDefensePlayKit.FallBack(src, Sim.DefenseRoomTrust);
-            yield return FacilityDefensePlayKit.FallBack(src, Sim.DefenseRoomTrust);
-            Assert.AreEqual(RoomType.Target, src.State.Room.Type, "hedef odasına çekildi");
-            Assert.IsFalse(src.Current.CanPass, "hedef odasında İÇERİ ÇEKİL yok");
+            // Ek 5 (Ek5-S8 a): savunma kanadın tek odasında (saldırı odası, röle orada); içeri çekilme yok
+            Assert.AreEqual(RoomType.Target, src.State.Room.Type, "savunma saldırı odasında");
+            Assert.IsTrue(Baskin.IsAttackRoom(src.State));
+            Assert.IsEmpty(Baskin.GateTiles(src.State), "savunmada kapı karesi yok");
             Assert.AreEqual(Sim.DefenseRelayHpFor(src.State.Params.Perks), Baskin.RelayMax(src.State), "röle canı Core'dan");
             yield return FacilityDefensePlayKit.BreakRelay(src);
             var vm = src.Current;
             Assert.IsFalse(vm.Success);
             Assert.AreEqual("RÖLE KIRILDI", vm.ResultTitle);
-            Assert.AreEqual("kırıldı", vm.ResultRows[0].Value);
-            Assert.AreEqual(Loc.F("{0} · güven −{1}", 2, 2 * Sim.DefenseRoomTrust), vm.ResultRows[1].Value);
+            Assert.AreEqual("Saha rölesi kırıldı", vm.ResultRows[0].Value);
+            Assert.AreEqual(3, vm.ResultRows.Length, "röle, sivil sunucu, ekip (terk edilen oda satırı yok)");
+            Assert.AreEqual(Loc.T("SİVİL"), vm.ResultRows[1].Label);
             yield return FacilityDefensePlayKit.Continue(src);
             yield return BoardPlayKit.WaitFor(() => Operation.ReportOpen, 8, "operasyon raporu inmedi");
             var log = Sim.S.RaidLog.Last();
             Assert.IsFalse(log.Success);
             Assert.AreEqual("KANAT DÜŞTÜ", OperationReportBuilder.Build(Sim, log).Title);
-            int expected = Sim.B.liberationCounterattackTrust + 2 * Sim.DefenseRoomTrust + log.Collateral * Sim.B.liberationTrustPerCivilian;
-            Assert.AreEqual(3, Sim.B.liberationCounterattackTrust + 2 * Sim.DefenseRoomTrust, "kanat −1, iki oda −2 (varsayılan denge)");
-            Assert.AreEqual(trust - expected, Sim.S.Trust, "güven −3");
+            int expected = Sim.B.liberationCounterattackTrust + log.Collateral * Sim.B.liberationTrustPerCivilian;
+            Assert.AreEqual(1, Sim.B.liberationCounterattackTrust, "kanat −1 (varsayılan denge; Ek5-S8 a: oda bedeli yok)");
+            Assert.AreEqual(trust - expected, Sim.S.Trust, "güven −kanat");
             Assert.IsFalse(sector.Captured, "kanat düştü");
             Assert.AreEqual(counter + 1, Sim.S.Counterattacks);
             Assert.AreEqual(Simulation.SiegeLost, Sim.Facility.Sieges.Last().Outcome);

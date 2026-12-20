@@ -4,23 +4,24 @@ using System.Linq;
 
 namespace Corrigible.Core
 {
-    /// <summary>Tesis odasının tipi; değer kanattaki sırasıdır (pafta n/3).</summary>
-    public enum RoomType { Entry = 1, Middle = 2, Target = 3 }
+    /// <summary>Tesis odasının tipi; değer oda dizinidir ve oda tohumuna girer (değişmez). Sürüm 16'da (Ek 5) tek tip: kanadın tek odası
+    /// hedef odasıdır (saldırı odası, <see cref="FacilityMaps.AttackIndex"/>).</summary>
+    public enum RoomType { Target = 3 }
 
     /// <summary>
-    /// Tesis odası (Docs/TESIS-BASKINLARI-TASARIMI.md): bir kanadın giriş (G), ara (A) ya da hedef (H) odasının üretimden sonra
+    /// Tesis odası (Docs/TESIS-BASKINLARI-TASARIMI.md): bir kanadın saldırı odasının (hedef odası, H) üretimden sonra
     /// değişmeyen planı (<see cref="FacilityMaps"/>). Taktik tahta (<see cref="Baskin.BState.Room"/>) onu paylaşır; bugünkü tek
     /// tahtalı baskında null. Yapı, sabit nesneler ve şart parçaları burada durur; makineler ve kadro oda kurulurken
     /// (<see cref="Baskin.CreateRoom"/>) yerleşir.
     /// </summary>
     public sealed class FacilityRoom
     {
-        /// <summary>Oda kimliği: "{sektör}.{sıra}", örneğin "weu_2.1" (1 giriş, 2 ara oda, 3 hedef oda).</summary>
+        /// <summary>Oda kimliği: "{sektör}.{dizin}"; kanadın tek odası "weu_2.3" (dizin 3, hedef odası).</summary>
         public string Id { get; internal set; }
         /// <summary>Bölge ("weu") ve sektör ("weu_2") kimliği.</summary>
         public string Region { get; internal set; }
         public string SectorId { get; internal set; }
-        /// <summary>Kanat (1..3) ve kanattaki sıra (1..3, <see cref="Type"/> ile aynı).</summary>
+        /// <summary>Kanat (1..3) ve oda dizini (<see cref="Type"/>'ın değeri, 3).</summary>
         public int Wing { get; internal set; }
         public int Index { get; internal set; }
         public RoomType Type { get; internal set; }
@@ -33,14 +34,15 @@ namespace Corrigible.Core
         /// <summary>Odanın adının kaynağı (<see cref="RaidMaps"/> ad tablosundan; gösterirken <see cref="Name"/>).</summary>
         public string NameKey { get; internal set; }
         public string Name => Loc.T(NameKey);
-        /// <summary>Donanım: G'de "pano" ya da "anten", A'da "vana" ya da "anten", H'de null.</summary>
+        /// <summary>Hazırlık donanımı (sürüm 16, Ek5-S9 (a), Ek5-S69): "pano", "anten" ya da "vana".</summary>
         public string Device { get; internal set; }
-        /// <summary>Bölge olayı (şart): A ve H'de bölgenin olayı (<see cref="Baskin.RegionEvents"/>'te varsa), G'de null.</summary>
+        /// <summary>Bölge olayı (şart): bölgenin olayı (<see cref="Baskin.RegionEvents"/>'te varsa), yoksa null.</summary>
         public string Event { get; internal set; }
         /// <summary>Geçerli odayı veren deneme sayacı (0'dan; türler boyunca sürer).</summary>
         public int Attempt { get; internal set; }
 
-        /// <summary>Batı girişi (çıkışlar): G'de 3, A ve H'de 2 bitişik kare, y artan.</summary>
+        /// <summary>Batı girişi (odanın kapısı, çıkışlar): 2 bitişik kare, y sonra x artan (kanonik düzende batı kenarı). Sürüm 16'da
+        /// kuzey kenarında (3,0)(4,0) = D8/E8, Katar'da doğuda (7,3)(7,4) = H5/H4.</summary>
         public IReadOnlyList<Baskin.Pt> West { get; internal set; } = Array.Empty<Baskin.Pt>();
         /// <summary>
         /// Sürüm 10: odanın dönüşü (0–3). Oda kanonik düzende (giriş batıda) üretilip döndürülerek kurulur; bütün kareler (West dahil)
@@ -74,26 +76,25 @@ namespace Corrigible.Core
                 default: return a;
             }
         }
-        /// <summary>İleri geçit: G ve A'da kenarda 2 bitişik kare; H'de boş.</summary>
-        public IReadOnlyList<Baskin.Pt> Forward { get; internal set; } = Array.Empty<Baskin.Pt>();
-        /// <summary>A'da menfez çiftinin iki ucu: [batı ucu, ileri uç]; G ve H'de boş.</summary>
+        /// <summary>Menfez çiftinin iki ucu (Ek5-S71 (b)): [batı ucu, ileri uç].</summary>
         public IReadOnlyList<Baskin.Pt> Vents { get; internal set; } = Array.Empty<Baskin.Pt>();
-        /// <summary>A'da ağır kepenk (duvar kare).</summary>
+        /// <summary>Ağır kepenk (duvar kare).</summary>
         public Baskin.Pt? Shutter { get; internal set; }
-        /// <summary>A'da kepenk bölme kepengi mi (yolun üstüne duvar–kepenk–duvar; var olan duvarda aday yokken). Yalnız bölme
-        /// kepenginde kapalı yol <see cref="FacilityMaps.GateClosedMaxSteps"/>'a kadar uzayabilir.</summary>
+        /// <summary>Kepenk bölme kepengi mi (yolun üstüne duvar–kepenk–duvar; var olan duvarda aday yokken). Yalnız bölme
+        /// kepenginde kapalı yol uzayabilir: hedefe türün yol sınırının <see cref="FacilityMaps.GateClosedMaxSteps"/> −
+        /// <see cref="FacilityMaps.GateMaxSteps"/> fazlasına kadar (Ek5-V63).</summary>
         public bool ShutterPartition { get; internal set; }
-        /// <summary>A'da kepengin karşılıklı iki geçilebilir komşusu (iki kişilik işin yeri).</summary>
+        /// <summary>Kepengin karşılıklı iki geçilebilir komşusu (iki kişilik işin yeri).</summary>
         public IReadOnlyList<Baskin.Pt> ShutterDoors { get; internal set; } = Array.Empty<Baskin.Pt>();
-        /// <summary>Donanımın karesi (G, A), donanımın tek geçilebilir komşusu (A'da, varsa) ve hedef dolabın karesi (H).</summary>
+        /// <summary>Donanımın karesi, donanımın tek geçilebilir komşusu (varsa) ve hedef dolabın karesi.</summary>
         public Baskin.Pt? DeviceAt { get; internal set; }
         public Baskin.Pt? DeviceAccess { get; internal set; }
         public Baskin.Pt? TargetAt { get; internal set; }
         /// <summary>İkmal hedef odasında büyük sandığın duvar nişi (<see cref="Baskin.Cell.Crate"/>; yer yoksa ya da başka odada null).</summary>
         public Baskin.Pt? BigCrate { get; internal set; }
-        /// <summary>Şartın ve bakım robotunun odağı: H'de hedef, G ve A'da donanım.</summary>
+        /// <summary>Şartın ve bakım robotunun odağı: hedef dolap.</summary>
         public Baskin.Pt Focus { get; internal set; }
-        /// <summary>Ayrılmış kareler: ileri geçit, menfez, donanım erişimi ve kepengin iki yanı (y, x sırası, tekrarsız).</summary>
+        /// <summary>Ayrılmış kareler: menfez, donanım erişimi ve kepengin iki yanı (y, x sırası, tekrarsız).</summary>
         public IReadOnlyList<Baskin.Pt> Reserved { get; internal set; } = Array.Empty<Baskin.Pt>();
 
         /// <summary>Şartsız tahtanın dökümü (serpiştirme, kepenk ve menfez sonrası; karakter sözlüğü <see cref="FacilityMaps"/>).</summary>
@@ -153,51 +154,34 @@ namespace Corrigible.Core
 
     /// <summary>
     /// Odanın baskın değerleri: oda tohumu, tur, başlangıç makinesi ve donanım canı (dengeden, <see cref="FacilityMaps.Setup"/>);
-    /// oda zincirinde ayrıca taşınanlar, hazırlık ve dönüş (raporlardan, <c>RaidChain.Setup</c>). Ekler varsayılanındayken kurulum
+    /// baskın emrinde ayrıca hazırlık, izler ve savunmanın değerleri (<c>RaidChain.Setup</c>). Ekler varsayılanındayken kurulum
     /// aşama 1'in aynısıdır.
     /// </summary>
     public sealed class RoomSetup
     {
         public int Seed, Turns, Machines, DeviceHp;
-        /// <summary>Dönüş ziyareti: ekip doğu geçidinden girer, kaçış baştan açık; <see cref="Frozen"/> odanın son raporu.</summary>
-        public bool Return;
-        public RoomReport Frozen;
-        /// <summary>Odaya giren kadro (önceki odanın raporu, kadro sırasıyla); null: emirdeki kadro (ilk oda).</summary>
-        public IReadOnlyList<RoomMember> Carry;
-        /// <summary>İkmal yükü (<see cref="RoomReport.Cargo"/> anlamıyla): k ≥ 0 ise o kadro sırasındaki birim taşıyıcıdır.</summary>
-        public int Cargo = -1;
         /// <summary>Hazırlık (hedef odası, gidiş): uyanmasız tur (pano), eksik makine (anten), hedef dolabın eksik canı (vana, sunucu),
-        /// makinelerin yürümediği tur (vana, ikmal). Dönüşte <see cref="NoWake"/>: kopya dolapları uyandırmaz (anten).</summary>
+        /// makinelerin yürümediği tur (vana, ikmal).</summary>
         public int QuietTurns, MachinesLess, TargetHpLess, StillTurns;
-        public bool NoWake;
         /// <summary>Tesis hamlelerinin değerleri (dengeden, <see cref="FacilityMaps.Setup"/>; oda zincirinde kazanımlarla,
         /// <c>RaidChain.Setup</c>); null ise varsayılanlar.</summary>
         public MoveRules Moves;
-        /// <summary>Tesis aşama 8: önceki odanın raporundan ekiple gelen birimler (köpekler hep, ayaktaki tutsaklar; aygıtlar asla) ve
-        /// yükü köpek taşıyor mu (<see cref="Cargo"/> sahibin kadro sırası). İlk odada null/false.</summary>
-        public IReadOnlyList<RoomUnit> CarryUnits;
-        public bool CargoDog;
         /// <summary>Tesis aşama 11: odanın emirdeki izleri (<see cref="RaidParams.Marks"/>'tan bu odanınkiler, liste sırasıyla; ilk ziyaret
         /// ve savunma tahtası uygular, <see cref="FacilityMarks.Apply"/>). Null ya da boş: izsiz tahta (aşama 10'un aynısı).</summary>
         public IReadOnlyList<FacilityMark> Marks;
         /// <summary>
-        /// Tesis aşama 11, üç odalı savunma (<c>RaidChain.SetupDefense</c>; <see cref="Baskin.CreateRoom"/> buna göre savunma tahtasını kurar):
-        /// savunma odası mı; odanın başlangıç turu (tek sayaç: önceki odanın son turu + 1; <see cref="Turns"/> toplam süredir); önceki
-        /// odanın ayaktaki makineleri (takipçiler, başlangıç turu + 1'de gelir); terk edilen oda sayısı; saha rölesinin canı (yalnız hedef
-        /// odasında kullanılır); bu odaya düşen dalgalar (<see cref="Baskin.DefenseSchedule"/>; gecikme dahil). Varsayılanlar örnek tahtayı
-        /// değiştirmez.
+        /// Tesis aşama 11, savunma (<c>RaidChain.SetupDefense</c>; <see cref="Baskin.CreateRoom"/> buna göre savunma tahtasını kurar):
+        /// savunma odası mı (<see cref="Turns"/> toplam süredir); saha rölesinin canı; dalgalar
+        /// (<see cref="Baskin.DefenseSchedule"/>). Varsayılanlar örnek tahtayı değiştirmez.
         /// </summary>
         public bool Defense;
-        public int StartTurn = 1;
-        public IReadOnlyList<RoomMachine> Followers;
-        public int Abandoned;
         public int RelayHp;
         public IReadOnlyList<Baskin.DefenseWave> Waves;
     }
 
     /// <summary>
-    /// Harekâtın 108 tesis odası (12 bölge × 3 kanat × 3 oda) ve Mars finalinin 9 odası (<see cref="GameData.Mars"/>; kendi akışıyla,
-    /// <see cref="Rooms"/>'a ve özete girmez). Bölgeler istendikçe, her biri kendi kilidiyle üretilir; bölge akışları birbirinden bağımsız
+    /// Harekâtın 36 tesis odası (sürüm 16, Ek 5: 12 bölge × 3 kanat × tek saldırı odası) ve Mars finalinin 3 odası (<see cref="GameData.Mars"/>;
+    /// kendi akışıyla, <see cref="Rooms"/>'a ve özete girmez). Bölgeler istendikçe, her biri kendi kilidiyle üretilir; bölge akışları birbirinden bağımsız
     /// olduğu için üretim sırası sonucu değiştirmez. Salt okunurdur ve paylaşılır.
     /// </summary>
     public sealed class FacilityPlan
@@ -232,14 +216,10 @@ namespace Corrigible.Core
         public FacilityRoom Room(string roomId) =>
             FacilityMaps.ParseRoomId(roomId, out var sector, out int index) ? Room(sector, index) : null;
 
-        /// <summary>Sektörün <paramref name="index"/>. odası (1 G, 2 A, 3 H); yoksa null.</summary>
-        public FacilityRoom Room(string sectorId, int index)
-        {
-            var wing = Wing(sectorId);
-            return wing != null && index >= 1 && index <= wing.Count ? wing[index - 1] : null;
-        }
+        /// <summary>Sektörün <paramref name="index"/> dizinli odası (sürüm 16'da yalnız 3, saldırı odası); yoksa null.</summary>
+        public FacilityRoom Room(string sectorId, int index) => Wing(sectorId)?.FirstOrDefault(r => r.Index == index);
 
-        /// <summary>Sektörün (kanadın) üç odası: G, A, H; yoksa null.</summary>
+        /// <summary>Sektörün (kanadın) odaları, dizin sırasıyla: sürüm 16'da tek oda (saldırı odası, H); yoksa null.</summary>
         public IReadOnlyList<FacilityRoom> Wing(string sectorId)
         {
             int cut = sectorId?.LastIndexOf('_') ?? -1;
@@ -247,10 +227,10 @@ namespace Corrigible.Core
             var rooms = Region(sectorId.Substring(0, cut));
             if (rooms == null) return null;
             var wing = rooms.Where(r => r.SectorId == sectorId).ToList();
-            return wing.Count == 3 ? wing : null;
+            return wing.Count > 0 ? wing : null;
         }
 
-        /// <summary>Bölgenin 9 odası (kanat × oda sırasıyla); bölge yoksa null.</summary>
+        /// <summary>Bölgenin 3 odası (kanat sırasıyla; sürüm 16'da kanat başına bir oda); bölge yoksa null.</summary>
         public IReadOnlyList<FacilityRoom> Region(string regionId)
         {
             if (regionId == null || !slot.TryGetValue(regionId, out int i)) return null;

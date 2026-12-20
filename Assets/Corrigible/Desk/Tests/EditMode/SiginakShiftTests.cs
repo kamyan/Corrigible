@@ -111,7 +111,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(8, d.AlarmHighFrom);
             Assert.AreEqual(Loc.F("{0} → {1} · {2} karşı saldırı", DeskFormat.Number(input.before.alarm, 0), DeskFormat.Number(input.after.alarm, 0),
                 TrNumber.WithLocative(10, "0")), d.Alarm.Line);
-            Assert.IsNotNull(d.AlarmNote);
+            // Ek5-S79: kırılan sunucu alarmı düşürmez; eşikte alarm sıfırlanır, YZ son geri alınan kanadı kuşatır
+            Assert.AreEqual(Loc.T("Alarmı her vardiya ve her başarısız baskın yükseltir. Eşikte alarm sıfırlanır ve YZ son geri alınan kanadı kuşatır."), d.AlarmNote);
             Assert.AreEqual(N(52.5), d.FundsEye.Value);
             Assert.AreEqual((S(-9.5), ReportTone.Bad), (d.FundsEye.Delta, d.FundsEye.DeltaTone), "FON gözü vardiyanın bütünü");
             Assert.AreEqual(Loc.F("{0} → {1}", N(62), N(52.5)), d.FundsEye.Line);

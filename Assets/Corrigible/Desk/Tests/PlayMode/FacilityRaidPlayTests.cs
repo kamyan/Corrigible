@@ -1,12 +1,10 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using Corrigible.Core;
 using Corrigible.Desk.Bridge;
 using Corrigible.Game.Raid;
 using NUnit.Framework;
-using TMPro;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
@@ -16,10 +14,10 @@ namespace Corrigible.Desk.Tests
 {
     /// <summary>
     /// Tesis baskını oyunda (aşama 3; Docs/TESIS-BASKINLARI-TASARIMI.md §3.3–3.6, §11.5): karargâhın ilk kanadı
-    /// baştan sona (kapı ve GEÇ, pafta çevirme aynı Baskin sahnesinde, hedef, dönüş, tesisin girişi, sonuç kartı, operasyon raporu);
-    /// baskın ortasında kaydet/çık ve devam (oda baştan); sonuç kartında çık ve devam (kart gösterilmez, sonuç yazılır); giriş
-    /// odasında süre sonu (onay notu, geri çekilme). Tesis tek baskın kipidir; masa asset dengesiyle kurulur (söküm asset'in
-    /// değişmediğini doğrular); kayıtlar test klasörüne gider.
+    /// baştan sona (hedef, kaçışta kapıdan tahliye, sonuç kartı, operasyon raporu); baskın ortasında kaydet/çık ve devam (oda baştan);
+    /// sonuç kartında çık ve devam (kart gösterilmez, sonuç yazılır); kaçıştan önce süre sonu. Ek 5 (Ek5-A7b): kanadın tek odası saldırı
+    /// odasıdır (pafta çevirme, GEÇ ve dönüş odaları yok; kapıya basan çıkar, Ek5-S7 c); süre kaçıştan önce dolarsa baskın onaysız kaybedilir
+    /// (Ek5-V75). Tesis tek baskın kipidir; masa asset dengesiyle kurulur (söküm asset'in değişmediğini doğrular); kayıtlar test klasörüne gider.
     /// </summary>
     public sealed class FacilityRaidPlayTests
     {
@@ -59,15 +57,15 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("alev", sim.S.Raid.Params.Signature);
             yield return K.Source();
             var src = K.Live;
-            yield return K.ThroughGate(src);
-            yield return K.ThroughGate(src);
+            // Ek 5: tek oda; hedef tahtası saldırı odasıdır (sürüm 15'te iki GEÇ'ten sonra)
+            Assert.IsTrue(Baskin.IsAttackRoom(src.State), "saldırı odası");
             var unit = src.State.Units.First(u => u.Type == "alev" && Baskin.OnBoard(u));
             Assert.AreEqual("flame", Baskin.Intents(src.State).Single(i => i.Unit == unit.Id).Kind);
             var piece = K.Board.UnitPiece(unit.Id);
             Assert.IsNotNull(piece);
             Assert.AreEqual("alev", piece.Kind);
-            Assert.IsTrue(piece.GetComponentsInChildren<Transform>(true).Any(part => part.name == "Alev ağzı"),
-                "tahtadaki parça Alev robotunun modelini kullanır");
+            // Ek5-S68 (b), Ek5-C2: "Alev ağzı" yeniden modelde (Tools/ek4/baskin_glb.py memenin ucuna adlı boş düğüm ekler)
+            Assert.IsTrue(piece.GetComponentsInChildren<Transform>(true).Any(part => part.name == "Alev ağzı"), "tahtadaki parça Alev robotunun modelini kullanır");
         }
 
         [UnityTest, Timeout(180000)]
@@ -110,8 +108,8 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(BoardPlayKit.Game.StartLiberationRaid(sim.NextLiberationSector(region).Id).Ok);
             yield return K.Source();
             var src = K.Live;
-            yield return K.ThroughGate(src);
-            yield return K.ThroughGate(src);
+            // Ek 5: konsol saldırı odasında (sürüm 15'te iki GEÇ'ten sonraki hedef odası)
+            Assert.IsTrue(Baskin.IsAttackRoom(src.State), "saldırı odası");
             K.Calm(src);
             var specialist = src.State.Units.Single(u => u.PersonId == id);
             Assert.IsTrue(Baskin.IsSpecialist(specialist));
@@ -130,8 +128,6 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(person.Alive);
             Assert.IsTrue(OperationReportBuilder.Build(sim).Results.Any(row => row.Value == Loc.T("Sızmacı tesiste kaldı")));
         }
-
-        static readonly FieldInfo HeadingField = typeof(RaidBlueprintView).GetField("heading", BindingFlags.Instance | BindingFlags.NonPublic);
 
         [UnityTest, Timeout(180000)]
         public IEnumerator Marksman_IsEarnedInTheRaidReport_AndExtendsTheNextAmbush()
@@ -193,29 +189,23 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(farMachine.Dead, "unvanla altıncı kareye isabet");
         }
 
-        /// <summary>Antet görünüyorsa yazısı; görünmüyorsa (yerleşimde kapalı) yalnız görünüm modeli denetlenir.</summary>
-        static void AssertHeading(string expected, bool startsWith = false)
-        {
-            var view = Object.FindFirstObjectByType<RaidBlueprintView>();
-            if (view == null || !view.isActiveAndEnabled || HeadingField == null) { Debug.Log("[FacilityRaidPlayTests] antet görünmüyor; yalnız model"); return; }
-            var text = ((TMP_Text)HeadingField.GetValue(view)).text;
-            if (startsWith) StringAssert.StartsWith(expected, text, "antet");
-            else Assert.AreEqual(expected, text, "antet");
-        }
-
         static int LastIndexOf(Simulation sim, string kind) => sim.Record.commands.FindLastIndex(c => c.kind == kind);
 
+        /// <summary>
+        /// Karargâhın ilk kanadı baştan sona. Ek 5 (Ek5-A7b): tek pafta (saldırı odası, konum verisinin numarası 1; Ek5-S54), gözcünün
+        /// başlığı odanın adı, sonuç kartında "TUR n", operasyon raporunun SÜRE'si tek odanın turları (Ek5-V40; sürüm 15'te üç pafta,
+        /// dönüş ve odaların toplamı).
+        /// </summary>
         [UnityTest]
-        public IEnumerator Wing01_ThreeSheetsAndBack_ToTheOperationReport()
+        public IEnumerator Wing01_TheAttackRoomAndOut_ToTheOperationReport()
         {
             yield return Open();
             var src = K.Live; var sim = BoardPlayKit.Sim;
             int start = LastIndexOf(sim, "liberation_raid"), logs = sim.S.RaidLog.Count;
             Assert.GreaterOrEqual(start, 0, "baskın emri kayıtta");
-            Assert.AreEqual(1, src.State.Room.Index);
+            Assert.AreEqual(FacilityMaps.AttackIndex, src.State.Room.Index, "tek oda: saldırı odası");
             Assert.AreEqual(1, src.Current.BlueprintWing, "karargâhın ilk kanadı");
-            Assert.AreEqual(1, src.Current.BlueprintSheet);
-            AssertHeading(Loc.F("KANAT {0:00} · PAFTA {1}/3", 1, 1));
+            Assert.AreEqual(1, src.Current.BlueprintSheet, "tek pafta, numarası 1");
             int handle = K.SceneHandle;
 
             var visits = new List<string>();
@@ -223,56 +213,54 @@ namespace Corrigible.Desk.Tests
             {
                 string at = "pafta " + visits.Last();
                 Assert.AreEqual(handle, K.SceneHandle, at + ": Baskin sahnesi yeniden yüklenmez");
-                Assert.AreEqual(visits.Count - 1, sim.S.Raid.Reports.Count, at + ": önceki her oda raporlandı");
+                Assert.AreEqual(0, sim.S.Raid.Reports.Count, at + ": oda raporlanmadı");
                 Assert.AreEqual("player", s.State.Phase, at);
                 Assert.AreEqual(1, s.State.Turn, at + ": oda ilk turdan açılır");
                 Assert.AreEqual(0, s.State.Hist.Count, at + ": geri alma geçmişi boş");
-                Assert.AreEqual(s.State.Room.Index, s.Current.BlueprintSheet, at + ": antetin paftası");
+                Assert.AreEqual(1, s.Current.BlueprintSheet, at + ": konum verisinin paftası");
                 Assert.AreEqual(1, s.Current.BlueprintWing, at);
-                Assert.AreEqual(FacilityRaidText.IsReturnBoard(s.State), s.Current.BlueprintReturn, at + ": dönüş eki");
                 Assert.IsFalse(s.Current.Finished, at);
-                string header = FacilityRaidText.IsReturnBoard(s.State)
-                    ? Loc.F("— DÖNÜŞ · PAFTA {0}/3 · {1} —", s.State.Room.Index, s.State.Room.Name)
-                    : Loc.F("— PAFTA {0}/3 · {1} —", s.State.Room.Index, s.State.Room.Name);
+                string header = Loc.F("— {0} —", s.State.Room.Name);
                 Assert.IsTrue(s.Current.Log.Any(l => l.Text == header), at + ": gözcü raporunun başlığı (" + header + ")");
             });
             Debug.Log("[FacilityRaidPlayTests] paftalar " + string.Join(" ", visits));
 
-            CollectionAssert.AreEqual(new[] { "1", "2", "3" }, visits.Take(3).ToArray(), "gidişte üç pafta");
+            CollectionAssert.AreEqual(new[] { FacilityMaps.AttackIndex.ToString() }, visits.ToArray(), "tek pafta");
             var reps = sim.S.Raid.Reports;
-            Assert.AreEqual(visits.Count, reps.Count, "oynanan her pafta bir rapor");
+            Assert.AreEqual(1, reps.Count, "tek oda, tek rapor");
             Assert.IsTrue(sim.RaidRoomsClosed);
-            CollectionAssert.AreEqual(Enumerable.Repeat("raid_room", reps.Count).ToArray(),
-                sim.Record.commands.Skip(start + 1).Select(c => c.kind).ToArray(), "baskın emrinden sonra yalnız oda raporları");
+            CollectionAssert.AreEqual(new[] { "raid_room" }, sim.Record.commands.Skip(start + 1).Select(c => c.kind).ToArray(), "baskın emrinden sonra yalnız odanın raporu");
             Assert.AreEqual(logs, sim.S.RaidLog.Count, "sonuç (raidres) yalnız kartın ardından");
             Assert.AreEqual(Loc.T("SEKTÖR GERİ ALINDI"), src.Current.ResultTitle);
-            StringAssert.Contains("PAFTA 3/3", src.Current.ResultTurn);
-            Assert.AreEqual(Loc.F("TUR {0} · PAFTA {1}/3", reps.Sum(r => r.Turns), 3), src.Current.ResultTurn);
+            Assert.AreEqual("BASKIN · V." + (sim.S.Day + 1).ToString("000"), src.Current.ResultHead, "sonuç kartında tur ve pafta yok (Ek5-V232)");
 
-            int turns = reps.Sum(r => r.Turns), rooms = reps.Count;
+            int turns = reps[0].Turns, rooms = reps.Count;
             yield return BoardPlayKit.WaitSeconds(.8f);   // sonuç kartının girdi kilidi (ResultLockSeconds)
-            src.Continue();
+            yield return BoardPlayKit.PressKey(UnityEngine.InputSystem.Key.Enter);   // RAPORA GEÇ (Ek5-E12b): kartın düğmesinin tuşu
             yield return BoardPlayKit.WaitFor(() => !RaidLauncher.IsRaidLoaded, 8, "baskın sahnesi kapanmadı");
             Assert.IsNull(sim.S.Raid);
-            // Sonuç oda raporlarının hemen ardından (masaya dönüşte pano kendi komutlarını sonra yazabilir)
+            // Sonuç oda raporunun hemen ardından (masaya dönüşte pano kendi komutlarını sonra yazabilir)
             Assert.AreEqual("raidres", sim.Record.commands[start + 1 + rooms].kind);
             Assert.AreEqual(logs + 1, sim.S.RaidLog.Count);
             Assert.IsTrue(sim.S.RaidLog.Last().Success, "sektör alındı");
-            Assert.AreEqual(rooms, sim.S.RaidLog.Last().Rooms.Count, "telsiz defterinde odaların raporları");
+            Assert.AreEqual(1, sim.S.RaidLog.Last().Rooms.Count, "telsiz defterinde odanın raporu");
             var report = OperationReportBuilder.Build(sim);
             Assert.IsNotNull(report, "operasyon raporu");
-            Assert.AreEqual(Loc.F("{0} tur", turns), report.Duration, "SÜRE: odaların turlarının toplamı");
+            Assert.AreEqual(Loc.F("{0} tur", turns), report.Duration, "SÜRE: tek odanın turları (Ek5-V40)");
         }
 
+        /// <summary>
+        /// Baskın ortasında kaydet/çık ve devam: oda baştan açılır (tahta hamlesi kayda girmez). Ek 5 (Ek5-A7b): tek oda; raporlu oda
+        /// olmadığından "Kayıttan devam" satırı, önceki oda ve kapanış ayracı yok (Ek5-S84 (a); sürüm 15'te ikinci paftada kaydedilirdi).
+        /// </summary>
         [UnityTest]
-        public IEnumerator MidRaidSave_ContinuesAtTheStartOfTheSheet()
+        public IEnumerator MidRaidSave_ContinuesAtTheStartOfTheRoom()
         {
             yield return Open();
             var src = K.Live; var sim = BoardPlayKit.Sim;
-            yield return K.ThroughGate(src);
-            Assert.AreEqual(2, src.State.Room.Index, "ikinci pafta");
+            Assert.AreEqual(FacilityMaps.AttackIndex, src.State.Room.Index, "saldırı odası");
 
-            // İkinci paftada bir yürüyüş: tahta hamlesi kayda girmez; devam odayı baştan açar
+            // Saldırı odasında bir yürüyüş: tahta hamlesi kayda girmez; devam odayı baştan açar
             int commands = sim.Record.commands.Count;
             var u = K.Standing(src.State).First();
             src.ClearHover();
@@ -291,18 +279,19 @@ namespace Corrigible.Desk.Tests
             yield return K.Source();
             src = K.Live; sim = BoardPlayKit.Sim;
             Assert.IsTrue(FacilityRaidSession.Applies(sim), "devam eden oyunda tesis baskını sürüyor");
-            Assert.AreEqual(1, sim.S.Raid.Reports.Count);
-            Assert.AreEqual(2, src.State.Room.Index, "içinde bulunulan pafta");
+            Assert.AreEqual(0, sim.S.Raid.Reports.Count, "oda raporlanmadı");
+            Assert.AreEqual(FacilityMaps.AttackIndex, src.State.Room.Index, "içinde bulunulan oda");
             Assert.AreEqual(expected, Baskin.Signature(src.State), "oda baştan (yürüyüş yok)");
-            Assert.IsTrue(src.Current.Log.Any(l => l.Text == Loc.F("Kayıttan devam: PAFTA {0}/3 baştan açıldı.", 2)), "Kayıttan devam satırı");
-            Assert.IsTrue(src.Current.Log.Any(l => l.Text.StartsWith("— PAFTA 1/3 kapandı")), "önceki odanın kapanış ayracı");
+            // Ek5-S84 (a): satır yalnız raporlu devamda (FacilityRaidSession.Resumed); tek odada görünmez
+            Assert.IsFalse(src.Current.Log.Any(l => l.Text == Loc.T("Kayıttan devam: baskın baştan açıldı.")), "Kayıttan devam satırı yok (Ek5-S84 a)");
+            Assert.IsFalse(src.Current.Log.Any(l => l.Text.StartsWith("— Oda kapandı")), "önceki oda yok: kapanış ayracı yok");
 
-            // Devam eden zincir sona kadar oynanır
+            // Oda sona kadar oynanır
             var visits = new List<string>();
             yield return K.PlayWing(src, visits);
-            Assert.AreEqual("2", visits[0]);
+            Assert.AreEqual(FacilityMaps.AttackIndex.ToString(), visits[0]);
             Assert.AreEqual(Loc.T("SEKTÖR GERİ ALINDI"), src.Current.ResultTitle);
-            Assert.AreEqual(visits.Count + 1, sim.S.Raid.Reports.Count);
+            Assert.AreEqual(visits.Count, sim.S.Raid.Reports.Count);
         }
 
         [UnityTest]
@@ -337,117 +326,97 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(Object.FindFirstObjectByType<LiveRaidDataSource>(), "Baskin sahnesi kapandı");
         }
 
+        /// <summary>
+        /// Saldırı odasında süre kaçıştan önce dolarsa baskın kaybedilir (Ek5-A7b): oda geri çekilme sayılmaz, sonuç kartı SÜRE DOLDU. Son turun
+        /// EMRİ İLET'i önce sorar (Ek5-S83 b, Ek5-E10): Vazgeç turu bitirmez, ikinci basış bitirir. Olay şeridi SON TUR'u son tur oyuncuya
+        /// geçince, bir kez yazar (Ek5-E11).
+        /// </summary>
         [UnityTest]
-        public IEnumerator EntryTimeout_AsksConfirmation_ThenWithdraws()
+        public IEnumerator AttackTimeout_BeforeEscape_AsksOnTheLastTurn_ThenLoses()
         {
             yield return Open();
             var src = K.Live; var sim = BoardPlayKit.Sim;
-            Assert.AreEqual(RoomType.Entry, src.State.Room.Type);
+            Assert.AreEqual(RoomType.Target, src.State.Room.Type);
+            Assert.IsTrue(Baskin.IsAttackRoom(src.State), "tek oda: saldırı odası");
+            int LastTurnNews() => src.Current.Events.Count(e => e.Kind == RaidEventKind.LastTurn);
             for (int guard = 0; guard < 30 && src.State.Turn < src.State.MaxTurns; guard++)
             {
+                Assert.AreEqual(0, LastTurnNews(), "olay şeridi: son turdan önce SON TUR yok, tur " + src.State.Turn);
                 K.Calm(src);
                 yield return K.EndTurnConfirmed(src);
-                Assert.AreEqual(1, src.State.Room.Index, "uzmanlar kapıya gitmedi: oda sürer");
+                Assert.AreEqual("player", src.State.Phase, "kaçış yok: oda sürer");
                 Assert.AreEqual(0, sim.S.Raid.Reports.Count);
             }
             Assert.AreEqual(src.State.MaxTurns, src.State.Turn, "son tur");
+            Assert.AreEqual(1, LastTurnNews(), "olay şeridi: son tur oyuncuya geçince SON TUR, bir kez");
+            Assert.AreEqual(Loc.T("SON TUR"), src.Current.Events.Last().Text, "evrenin öbür haberlerinden sonra");
+            Assert.IsFalse(src.State.Escape);
             K.Calm(src);
             yield return K.Settle(src, "son tur");
+            // Herkes oynadı: soru hakkı duran birimden değil, son turdan
+            foreach (var u in src.State.Units.Where(u => u.Side == 'p')) u.Moved = u.Acted = true;
             src.EndTurn();
             yield return BoardPlayKit.Frames(2);
-            Assert.IsTrue(src.Current.EndConfirm, "son turda onay notu");
-            Assert.AreEqual(Loc.T("SON TUR · GERİ ÇEKİLME"), src.Current.ConfirmTitle);
-            Assert.AreEqual("player", src.State.Phase, "onaysız tur bitmez");
-            Assert.AreEqual(0, sim.S.Raid.Reports.Count);
-
+            Assert.IsTrue(src.Current.EndConfirm, "kaçıştan önceki son tur sorulur");
+            Assert.IsEmpty(src.Current.Unused);
+            Assert.AreEqual(Loc.T("Baskın kaybedilir."), src.Current.LastTurnLines.Single().Strong);
+            src.Cancel();
+            yield return BoardPlayKit.Frames(2);
+            Assert.IsFalse(src.Current.EndConfirm);
+            Assert.AreEqual(("player", src.State.MaxTurns), (src.State.Phase, src.State.Turn), "Vazgeç turu bitirmez");
+            src.EndTurn();
+            Assert.IsTrue(src.Current.EndConfirm, "yeniden sorar");
             src.EndTurn();
             yield return BoardPlayKit.WaitFor(() => src.Current.Finished, 10, "süre sonunda sonuç kartı gelmedi");
-            Assert.AreEqual(Loc.T("GERİ ÇEKİLDİ"), src.Current.ResultTitle);
+            Assert.AreEqual(Loc.T("SÜRE DOLDU"), src.Current.ResultTitle);
             var last = sim.S.Raid.Reports.Last();
-            Assert.IsTrue(last.Retreat && last.Last, "giriş odasında süre sonu geri çekilmedir");
+            Assert.IsTrue(last.Last, "tek odanın raporu son rapor");
+            Assert.IsFalse(last.Retreat, "saldırı odasında süre sonu geri çekilme değildir");
+            Assert.IsFalse(src.Current.Success);
+            Assert.AreEqual(1, LastTurnNews(), "olay şeridi: onay, Vazgeç ve süre sonu SON TUR'u yinelemez");
         }
 
         /// <summary>
-        /// Telsiz masası (tesis aşama 5, §7.3): EMRİ İLET'le “YAYINDA” yanar (OnAir önce true), gözcünün ilk rapor satırıyla ya da
-        /// evre sonunda söner; görünüm en az holdS yanık tutar. GEÇ de lambayı yakar. Teyp baskın boyunca döner, oda dosyalanınca
-        /// “KAYIT · PAFTA 1” yazar; kayıttan devamda aynı. Lamba kaynağın meşguliyetini uzatmaz (Settle beklemesi değişmez).
+        /// Ek5-Y7a (Ek5-S183 b): Sedye açıkken kaybedilen iki baskın. Süre dolar: Analist çıkmıştır, Teknisyen yükle geride kalır, EMP uzmanı
+        /// yatar; yatanın parçası makine evresinin sonunda kalkar (Body 2), geride kalanınki bugünkü gibi tahtadadır. Geri çekilme: kimse
+        /// kapıdan çıkmadığı için Sedye işlemez, gövdenin parçası yerinde kalır (Body 0).
         /// </summary>
-        [UnityTest]
-        public IEnumerator RadioDesk_LampOnOrders_TapeRecordsTheSheets()
+        [UnityTest, Timeout(180000)]
+        public IEnumerator Stretcher_LostRaid_TimeoutTakesTheBody_RetreatLeavesIt([Values(true, false)] bool timeout)
         {
-            yield return Open();
-            var src = K.Live; var sim = BoardPlayKit.Sim;
-            var hud = Object.FindFirstObjectByType<RaidHudView>();
-            Assert.IsTrue(hud.RadioDeskShown, "tesis baskınında telsiz masası");
-            var lamp = hud.OnAirLamp; var tape = hud.TapeDeck;
-            Assert.IsFalse(src.Current.OnAir, "açılışta yayın yok");
-            Assert.IsFalse(lamp.Lit);
-            Assert.IsTrue(tape.Spinning, "makaralar baskın boyunca döner");
-            CollectionAssert.IsEmpty(src.Current.TapeSheets);
-            Assert.AreEqual(Loc.T("KAYIT"), tape.Label.text);
-            var reel = tape.transform.Find("Reel L");
-            float angle = reel.localEulerAngles.z;
-            yield return BoardPlayKit.WaitSeconds(.25f);
-            Assert.AreNotEqual(angle, reel.localEulerAngles.z, "makara döndü");
-
-            // OnAir akışı Changed'den okunur: önce true, sonra false; söndüren yayın makine evresindeyse gözcünün satırıdır
-            var seen = new List<bool>(); bool wasOn = false; string offLine = null; bool offWhileExecuting = false;
-            void OnChanged(RaidViewModel vm)
+            yield return K.OpenRaid(FacilityGear.Stretcher);
+            var src = K.Live; var board = K.Board;
+            Assert.IsTrue(src.State.Moves.Stretcher && Baskin.IsLoot(src.State), "kurulum: Sedye, ikmal görevi");
+            if (timeout) yield return K.Escape(src); else K.Calm(src);
+            yield return K.Settle(src, "kurulum");
+            var emp = K.Team(src, "emp"); var tek = K.Team(src, "tek");
+            K.MakeBody(src, emp);
+            var lies = (emp.X, emp.Y);
+            Assert.AreEqual(lies, board.PieceTile(emp.Id), "gövde karesinde yatar");
+            if (timeout)
             {
-                seen.Add(vm.OnAir);
-                if (wasOn && !vm.OnAir && offLine == null) { offLine = vm.EventLine ?? "-"; offWhileExecuting = src.Executing; }
-                wasOn |= vm.OnAir;
-            }
-            src.Changed += OnChanged;
-            try
-            {
-                yield return K.Settle(src, "tur öncesi");
+                yield return K.ToGate(src, K.Team(src, "ana"));
+                Assert.AreEqual(tek.Id, src.State.Carrier, "yük Teknisyen'de");
+                src.State.Turn = src.State.MaxTurns;   // kurulum: son tur
+                src.ClearHover();
                 src.EndTurn();
                 if (src.Current.EndConfirm) src.EndTurn();
-                float from = Time.realtimeSinceStartup;
-                Assert.IsTrue(seen.Contains(true), "emir iletilince OnAir true");
-                Assert.IsTrue(lamp.Lit, "lamba yandı");
-                float to = -1;
-                for (float until = from + 12; Time.realtimeSinceStartup < until && (to < 0 || src.Executing || src.Busy); )
-                {
-                    if (to < 0 && !lamp.Lit) to = Time.realtimeSinceStartup;
-                    yield return null;
-                }
-                Assert.Greater(to, 0, "lamba sönmedi");
-                Assert.GreaterOrEqual(to - from, RaidOnAirLampView.HoldSeconds - .02f, "en az yanık kalma süresi");
-                Assert.IsFalse(src.Current.OnAir, "evre bitti: yayın yok");
-                Assert.IsNotNull(offLine, "OnAir false'a döndü");
-                if (offWhileExecuting) Assert.AreNotEqual(Loc.T("emir iletildi · gözcü bildiriyor"), offLine, "söndüren satır gözcünün raporu");
-                Debug.Log("[FacilityRaidPlayTests] yayın: " + string.Join(",", seen.Select(b => b ? 1 : 0)) + " · söndüren: " + offLine + " · yanık " + (to - from).ToString("0.00") + " s");
-
-                // GEÇ de emirdir: lamba yanar; oda dosyalanınca teyp “KAYIT · PAFTA 1” yazar
-                yield return K.Settle(src, "makine evresi");
-                if (src.State.Phase != "player") Assert.Inconclusive("ilk tur sonunda oda sürmüyor: " + src.State.Phase);
-                seen.Clear(); wasOn = false;
-                yield return K.ThroughGate(src);
-                Assert.IsTrue(seen.Contains(true), "GEÇ'te OnAir true");
-                Assert.IsFalse(src.Current.OnAir, "geçiş satırıyla söndü");
             }
-            finally { src.Changed -= OnChanged; }
-            var rooms = sim.S.Raid.Params.Rooms;
-            Assert.IsTrue(sim.FacilityKnown(rooms[0]), "girilen oda bilinir");
-            CollectionAssert.AreEqual(new[] { 1 }, src.Current.TapeSheets);
-            Assert.AreEqual(Loc.F("KAYIT · PAFTA {0}", 1), tape.Label.text);
-            Assert.IsTrue(tape.SheetRecorded(1) && !tape.SheetRecorded(2));
-            yield return BoardPlayKit.WaitSeconds(.8f);
-            Assert.IsFalse(lamp.Lit, "lamba söndü");
+            else { src.Retreat(); src.Retreat(); }
+            yield return BoardPlayKit.WaitFor(() => src.Current.Finished, 15, "sonuç kartı gelmedi");
+            yield return BoardPlayKit.Frames(2);
 
-            // Kayıttan devam: teyp raporlardan aynı
-            BoardPlayKit.Game.Save();
-            yield return BoardPlayKit.ContinueDesk();
-            yield return K.Source();
-            src = K.Live;
-            hud = Object.FindFirstObjectByType<RaidHudView>();
-            Assert.IsTrue(hud.RadioDeskShown);
-            CollectionAssert.AreEqual(new[] { 1 }, src.Current.TapeSheets, "kayıttan devamda teyp");
-            Assert.AreEqual(Loc.F("KAYIT · PAFTA {0}", 1), hud.TapeDeck.Label.text);
-            Assert.IsFalse(src.Current.OnAir);
-            Assert.IsFalse(hud.OnAirLamp.Lit);
+            Assert.IsFalse(src.Current.Success, "baskın kaybedildi");
+            var report = BoardPlayKit.Sim.S.Raid.Reports.Last();
+            Assert.AreEqual(!timeout, report.Retreat);
+            Assert.AreEqual(timeout ? 2 : 0, report.Team[emp.Slot].Body, "Core'un raporu");
+            if (timeout)
+            {
+                Assert.IsNull(board.PieceTile(emp.Id), "sedyenin çıkardığı tahtada değil");
+                Assert.AreEqual("l", report.Team[tek.Slot].State, "Teknisyen geride kaldı");
+                Assert.AreEqual((tek.X, tek.Y), board.PieceTile(tek.Id), "geride kalanın parçası bugünkü gibi");
+            }
+            else Assert.AreEqual(lies, board.PieceTile(emp.Id), "geri çekilmede gövde yerinde kalır");
         }
     }
 }

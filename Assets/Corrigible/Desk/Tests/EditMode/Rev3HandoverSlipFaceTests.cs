@@ -461,6 +461,13 @@ namespace Corrigible.Desk.Tests
             Near(m.ruleTopMm + m.ruleThickMm / 2, Top(face.RedRule.rectTransform) + face.RedRule.rectTransform.sizeDelta.y / 2, 1e-3f, "çift çizginin kalını");
             Near(m.ruleTopMm + m.ruleThickMm + m.ruleGapMm + m.ruleThinMm / 2, Top(face.HeadRuleThin.rectTransform) + face.HeadRuleThin.rectTransform.sizeDelta.y / 2, 1e-3f,
                 "çift çizginin incesi");
+            // Ek 4 · E4 7a (S65): yumuşak kenarlı sprite'ta kutu = mürekkep × oran (kalın papers.op.rule.boxPerInk, ince
+            // report.head.rule.boxPerInkThin; yerleşimde temadan); sprite'sız görselde kutu = mürekkep
+            bool Soft(Image g) => g.sprite != null && g.sprite.name.EndsWith("_aa", System.StringComparison.Ordinal);
+            var th = SiginakTheme.Active;
+            Near(m.ruleThickMm * (Soft(face.RedRule) ? th.NumberOf("papers.op.rule.boxPerInk", -1) : 1f), face.RedRule.rectTransform.sizeDelta.y, 1e-3f, "kalının kutusu");
+            Near(m.ruleThinMm * (Soft(face.HeadRuleThin) ? th.NumberOf("report.head.rule.boxPerInkThin", -1) : 1f), face.HeadRuleThin.rectTransform.sizeDelta.y, 1e-3f,
+                "incenin kutusu");
             for (int i = 1; i < face.DutyRows.Count; i++)
                 Near(Bottom(face.DutyRows[i - 1].Rect), Top(face.DutyRows[i].Rect), 1e-3f, "görev satırları bitişik " + i);
             var last = face.DutyRows[face.DutyRows.Count - 1];

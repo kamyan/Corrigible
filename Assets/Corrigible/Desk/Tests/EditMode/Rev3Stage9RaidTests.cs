@@ -1,4 +1,6 @@
 using System.Linq;
+using Corrigible.Core;
+using Corrigible.Desk.Bridge;
 using Corrigible.Desk.EditorTools;
 using Corrigible.Game.Raid;
 using NUnit.Framework;
@@ -14,14 +16,39 @@ namespace Corrigible.Desk.Tests
         static SerializedProperty P(Object o,string n)=>new SerializedObject(o).FindProperty(n);
         static T R<T>(Object o,string n)where T:Object=>(T)P(o,n).objectReferenceValue;
         [Test]
-        public void AllThirteenKits_UseDifferentReliefsAndCivilDevices_AndLowEntryDoors()
+        public void AllThirteenKits_UseDifferentReliefsAndCivilDevices_AndDesignEntryDoors()
         {
             var kits=new[]{Lib.defaultKit}.Concat(Lib.kits).ToArray();Assert.AreEqual(13,kits.Length);
             Assert.AreEqual(13,kits.Select(k=>k.wallModel.mesh).Distinct().Count());Assert.AreEqual(13,kits.Select(k=>k.civilianModel).Distinct().Count());
             foreach(var k in kits)
             {
-                Assert.IsNotNull(k.wallModel.mesh,k.id);Assert.IsNotNull(k.isolatedModel.mesh,k.id);if(k!=Lib.defaultKit){Assert.IsNotNull(k.bridgeModel.mesh,k.id);Assert.IsNotNull(k.wallRubble,k.id);}
-                var door=Object.Instantiate(k.entryDoor);try{Assert.IsEmpty(door.GetComponentsInChildren<Collider>(true));Assert.LessOrEqual(door.GetComponentsInChildren<Renderer>().Max(r=>r.bounds.max.y),.2901f,k.id);}finally{Object.DestroyImmediate(door);}
+                Assert.IsNotNull(k.wallModel.mesh,k.id);Assert.IsNotNull(k.isolatedModel.mesh,k.id);if(k!=Lib.defaultKit){Assert.AreEqual(k.bridgeModel.mesh!=null,k.bridges,k.id+": köprü yalnız köprü modeliyle");Assert.IsNotNull(k.wallRubble,k.id);}
+                // Ek 4 · E5 B4: bölge kitinin kapısı tasarımın kapi_giris GLB'si; varsayılan kitin alçak kapısı bugünkü gibi. Ek5-G2b: kit kapıları tasarımın tahtadaki
+                // ölçüsünde (astates8.js DOOR w 1,62 · h 1,3), tepe lamba ya da levha: 1,617–1,728 (önce 1,5–1,65)
+                var door=Object.Instantiate(k.entryDoor);try{Assert.IsEmpty(door.GetComponentsInChildren<Collider>(true));float top=door.GetComponentsInChildren<Renderer>().Max(r=>r.bounds.max.y);
+                    if(k==Lib.defaultKit)Assert.LessOrEqual(top,.2901f,k.id);
+                    else{Assert.That(top,Is.InRange(1.6f,1.75f),k.id);Assert.IsTrue(PrefabUtility.GetCorrespondingObjectFromSource(k.entryDoor.transform.GetChild(0).GetChild(0).gameObject) is GameObject v&&AssetDatabase.GetAssetPath(v).EndsWith("/kapi_giris.prefab"),k.id+": kapi_giris varyantı");}}finally{Object.DestroyImmediate(door);}
+            }
+        }
+        /// <summary>Ek5-H2 (Ek5-S162 a): kopya dolabı yalnız EDDY'de kitin kendi parçası (CopyCabinet_sea: kök, RaidPiece ve çarpıştırıcı ortak dolabınki,
+        /// Visual yaw 0, GLB_kok yaw 180, içinde EDDY/kopya_kabini varyantı); öbür on iki kit kütüphanenin ortak dolabını kullanır. Tahta ve kit
+        /// önizlemesi aynı kuralla (<see cref="RaidBoard3D.ObjectPrefab"/>).</summary>
+        [Test]
+        public void SpawnerModel_OnlyEddy_KopyaKabini()
+        {
+            var kits=new[]{Lib.defaultKit}.Concat(Lib.kits).ToArray();Assert.AreEqual(13,kits.Length);
+            foreach(var k in kits)
+            {
+                var piece=RaidBoard3D.ObjectPrefab(Lib,k,"spawner");
+                if(k.id!="sea"){Assert.IsNull(k.spawnerModel,k.id);Assert.AreSame(Lib.spawner,piece,k.id+": ortak dolap");continue;}
+                Assert.AreSame(k.spawnerModel,piece,"EDDY: kitin kabini");Assert.AreEqual("CopyCabinet_sea",piece.name);
+                var visual=piece.transform.Find("Visual");Assert.IsNotNull(visual);Assert.AreEqual(0f,visual.localEulerAngles.y,1e-3f,"Visual yaw 0");
+                var kok=visual.Find("GLB_kok");Assert.IsNotNull(kok);Assert.AreEqual(180f,kok.localEulerAngles.y,1e-3f,"GLB_kok yaw 180");
+                Assert.AreEqual(1,kok.childCount);
+                Assert.IsTrue(PrefabUtility.GetCorrespondingObjectFromSource(kok.GetChild(0).gameObject) is GameObject v&&AssetDatabase.GetAssetPath(v).EndsWith("/EDDY/kopya_kabini.prefab"),"EDDY/kopya_kabini varyantı");
+                Assert.IsTrue(piece.GetComponentsInChildren<Renderer>(true).SelectMany(r=>r.sharedMaterials).Any(m=>m!=null&&m.name.StartsWith("e5b_EDDY_kopya_kabini_m")),"kabinin malzemeleri");
+                Assert.AreEqual(Lib.spawner.GetComponent<RaidPiece>().GetType(),piece.GetType());
+                var box=piece.GetComponent<BoxCollider>();Assert.IsNotNull(box);Assert.LessOrEqual(Mathf.Max(box.size.x,box.size.z),.96f,"çarpıştırıcı karede");
             }
         }
         [Test]
@@ -43,28 +70,71 @@ namespace Corrigible.Desk.Tests
             foreach(var pawn in new[]{Lib.technician,Lib.emp,Lib.analyst})
             {
                 Assert.AreEqual("Letter",R<Transform>(pawn,"letterPivot").name);Assert.AreEqual("Tilt",R<Transform>(pawn,"fallPivot").name);Assert.AreEqual(-70,P(pawn,"downEuler").vector3Value.x);Assert.AreEqual(.2f,P(pawn,"turnSeconds").floatValue);
-                foreach(string field in new[]{"damageMark","spentMark","plateMark"})Assert.IsNotNull(R<GameObject>(pawn,field));
+                // Ek 5 (Ek5-C3): oynamış piyon malzemeyle anlatılır (PROMPT_rev6_ek5.md §4, R03); ✓ ve arkasını dönen harf kalktı
+                Assert.IsNull(R<GameObject>(pawn,"spentMark"));Assert.IsFalse(P(pawn,"standee").boolValue);Assert.IsNotNull(R<RaidPieceState>(pawn,"state"));
             }
-            Assert.IsNotNull(Lib.miner);Assert.IsNotNull(Lib.smokeSpecialist);
-            Assert.IsNotNull(R<Transform>(Lib.weldArm,"aimingArm"));Assert.IsNotNull(R<Transform>(Lib.weldArm,"aimingBase"));
+            // Ek5-I5a (Ek5-S113 b): zırh plakası ve hasar bandı piyonda yok; ikisini de künye ve kişi kartı yazar
+            foreach(var pawn in new[]{Lib.technician,Lib.emp,Lib.analyst,Lib.miner,Lib.smokeSpecialist})
+            {
+                Assert.IsNotNull(pawn);CollectionAssert.IsEmpty(pawn.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="Plate"||t.name=="Tape").Select(t=>t.name),pawn.name);
+                foreach(string field in new[]{"damageMark","plateMark"})Assert.IsNull(P(pawn,field),pawn.name+": "+field+" alanı kalktı");
+                var tinted=P(pawn,"tinted");Assert.Greater(tinted.arraySize,0,pawn.name);for(int i=0;i<tinted.arraySize;i++)Assert.IsNotNull(tinted.GetArrayElementAtIndex(i).objectReferenceValue,pawn.name+": tinted "+i);
+            }
+            Assert.IsNotNull(R<Transform>(Lib.weldArm,"aimingArm"));
         }
+        /// <summary>Ek5-D2b: bir etiket nesnesi sırayla uzman, makine, sıra kutusu, bina, durum yazısı, hasar ve rehber sekmesi olur; yazılar iki dilde
+        /// kutularına sığar, pipler ve simgeler kutunun içinde kalır.</summary>
         [Test]
-        public void ScreenLabel_CanReturnFromNamedHealthToFlagAndStatusWithoutTextOverflow()
+        public void ScreenLabel_PawnMachineOrderBuilding_FitBothLanguages()
         {
-            var canvas=new GameObject("Label canvas",typeof(Canvas)).GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;var camera=new GameObject("Label camera").AddComponent<Camera>();
-            var prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidScreenLabel.prefab");var root=Object.Instantiate(prefab,canvas.transform);var label=root.GetComponent<RaidScreenLabel>();var text=R<TMPro.TMP_Text>(label,"caption");label.Configure(camera,canvas,text.font,14);
+            var canvas = new GameObject("Label canvas", typeof(Canvas)).GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var camera = new GameObject("Label camera").AddComponent<Camera>();
+            var lang = DeskLoc.Instance.Lang;
             try
             {
-                label.ShowHealth(2,3,Color.black,false,false,personName:"Nermin");label.ShowFlag("12",Color.black,Color.black);text.ForceMeshUpdate();Assert.IsFalse(text.isTextOverflowing);
-                label.ShowText("TURN DONE",Color.black,Color.black,14);text.ForceMeshUpdate();Assert.IsFalse(text.isTextOverflowing);Assert.GreaterOrEqual(text.rectTransform.rect.width,text.GetPreferredValues(text.text).x);
-            }finally{Object.DestroyImmediate(canvas.gameObject);Object.DestroyImmediate(camera.gameObject);}
+                var label = Object.Instantiate(AssetDatabase.LoadAssetAtPath<RaidScreenLabel>("Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidScreenLabel.prefab"), canvas.transform);
+                var text = R<TMPro.TMP_Text>(label, "caption"); label.Configure(camera, canvas, text.font, 14);
+                void Fits(string what)
+                {
+                    label.Refresh(Vector3.zero); Canvas.ForceUpdateCanvases();
+                    float width = label.Size.x;
+                    if (text.gameObject.activeSelf)
+                    {
+                        text.ForceMeshUpdate(); Assert.IsFalse(text.isTextOverflowing, what + ": yazı taşıyor");
+                        var r = text.rectTransform; float left = r.anchoredPosition.x - r.pivot.x * r.sizeDelta.x, w = text.GetPreferredValues(text.text).x, x0 = text.alignment == TMPro.TextAlignmentOptions.BaselineLeft ? left : r.anchoredPosition.x - w / 2;
+                        Assert.GreaterOrEqual(x0, 3, what + ": yazının solu"); Assert.LessOrEqual(x0 + w, width - 3, what + ": yazının sağı");
+                    }
+                    foreach (var g in label.GetComponentsInChildren<UnityEngine.UI.Image>(false).Where(g => g.name != "Shade" && g.name != "Edge" && g.name != "Paper"))
+                    {
+                        var r = g.rectTransform;
+                        Assert.GreaterOrEqual(r.anchoredPosition.x - r.sizeDelta.x * r.pivot.x, 4, what + ": " + g.name); Assert.LessOrEqual(r.anchoredPosition.x + r.sizeDelta.x * (1 - r.pivot.x), width - 4, what + ": " + g.name);
+                    }
+                }
+                foreach (var l in new[] { DeskLang.Tr, DeskLang.En })
+                {
+                    DeskLoc.Instance.SetLanguage(l);
+                    foreach (var type in Baskin.UnitTypes)
+                    {
+                        if (type.Value.Side == 'e') { label.ShowMachine(Lib.Glyph(type.Key), 1, 5, true); Fits(l + " " + type.Key); label.ShowMachine(Lib.Glyph(type.Key), 1, 2, true, Loc.T("CIVATALI")); Fits(l + " cıvatalı " + type.Key); }
+                        else if (type.Value.Short != null) { label.ShowPawn(type.Key == "kopek" ? Loc.T("Ö") : type.Value.Short, 1, 5, true, true); Assert.AreEqual(1, text.text.Length, type.Key + " tek harf"); Fits(l + " " + type.Key); }
+                    }
+                    foreach (var order in new[] { "1", "12" }) { label.ShowOrder(order, RaidScreenLabel.Order.Normal); Fits(l + " sıra " + order); }
+                    foreach (var building in new[] { (Loc.T("RÖLE"), RaidScreenLabel.Kind.Relay), (Loc.T("KASA"), RaidScreenLabel.Kind.Crate), (Loc.T("PANO"), RaidScreenLabel.Kind.Warn), ("SİVİL SUNUCU", RaidScreenLabel.Kind.Civ), (Loc.T("UYANDI"), RaidScreenLabel.Kind.Ai) })
+                    { label.ShowBuilding(building.Item1, building.Item2, 1, 3); Fits(l + " " + building.Item1); label.ShowBuilding(building.Item1, building.Item2); Fits(l + " " + building.Item1 + " cansız"); }
+                    foreach (var state in new[] { Loc.T("DÜŞTÜ"), Loc.T("KİLİTLİ"), Loc.T("DONDU"), Loc.T("ÇIKAMADI") }) { label.ShowText(state, Color.black, Color.black, 14); Fits(l + " " + state); }
+                    label.ShowDamage("−4"); Fits(l + " hasar");
+                    label.ShowGuideTab("ÜSTÜNE GEL"); Fits(l + " sekme");
+                }
+            }
+            finally { DeskLoc.Instance.SetLanguage(lang); Object.DestroyImmediate(canvas.gameObject); Object.DestroyImmediate(camera.gameObject); }
         }
         [Test]
-        public void Hud_HasBoundCartouche_RealStats_AndPermanentLossWarning()
+        public void Hud_RealStats_AndPermanentLossWarning()
         {
-            var hud=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidHud.prefab");var view=hud.GetComponent<RaidHudView>();Assert.IsNotNull(R<RaidBlueprintView>(view,"blueprint"));Assert.IsNotNull(R<TMPro.TMP_Text>(view,"crateContents"));
-            foreach(var card in hud.GetComponentsInChildren<RaidTeamCardView>(true)){Assert.IsNotNull(R<TMPro.TMP_Text>(card,"stats"));Assert.GreaterOrEqual(R<TMPro.TMP_Text>(card,"equipment").fontSize,14);}
-            var panels=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidPanels.prefab").GetComponent<RaidPanelsView>();Assert.IsNotNull(R<TMPro.TMP_Text>(panels,"fatalWarning"));
+            var hud=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidHud.prefab");   // Ek 5 (Ek5-B6b): konum kartı ve yük içeriği satırı HUD'dan kalktı
+            // Ek5-E5a: sayılar (CAN, HAR, GÜÇ) ekip kartlarından seçili kişi kartına geçti; kit satırı yok
+            var card=hud.GetComponentInChildren<RaidPersonCardView>(true);foreach(var field in new[]{"healthLabel","move","power"})Assert.GreaterOrEqual(R<TMPro.TMP_Text>(card,field).fontSize,14,field);
+            foreach(var confirm in hud.GetComponentsInChildren<RaidConfirmPanelView>(true))foreach(var text in confirm.GetComponentsInChildren<TMPro.TMP_Text>(true))Assert.GreaterOrEqual(text.fontSize,14,confirm.name+"/"+text.name);
         }
     }
 }

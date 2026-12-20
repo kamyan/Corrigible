@@ -13,6 +13,8 @@ namespace Corrigible.Game.Raid
         public const int N = 1, E = 2, S = 4, W = 8, All = N | E | S | W;
         /// <summary>Kayar rafın rayı: yok, kuzey–güney (el çarkı batı yüzünde), doğu–batı (el çarkı güney yüzünde).</summary>
         public const int AxisNone = 0, AxisNS = 1, AxisEW = 2;
+        /// <summary>Çift: yok, batı karesi (iki karelik istif burada çizilir), doğu karesi (gövdesi gizli).</summary>
+        public const int PairNone = 0, PairWest = 1, PairEast = 2;
         /// <summary>Kenarlar maske sırasıyla (N, E, S, W): kare kayması ve bit.</summary>
         public static readonly (int dx, int dy, int bit)[] Sides = { (0, -1, N), (1, 0, E), (0, 1, S), (-1, 0, W) };
 
@@ -58,8 +60,11 @@ namespace Corrigible.Game.Raid
             public readonly int Mask;
             public readonly bool Isolated;
             public readonly int ShelfAxis;
-            public Dress(int mask, bool isolated, int shelfAxis) { Mask = mask; Isolated = isolated; ShelfAxis = shelfAxis; }
-            public override string ToString() => $"mask {Mask} isolated {Isolated} shelf {ShelfAxis}";
+            /// <summary>Ek 4 · E5 B4 (S45): x yönündeki sabit duvar dizisinde çift (<see cref="PairNone"/>, <see cref="PairWest"/>,
+            /// <see cref="PairEast"/>); kitin iki karelik istifi (<see cref="RaidRoomKit.pairModel"/>) varsa kullanılır.</summary>
+            public readonly int Pair;
+            public Dress(int mask, bool isolated, int shelfAxis, int pair = PairNone) { Mask = mask; Isolated = isolated; ShelfAxis = shelfAxis; Pair = pair; }
+            public override string ToString() => $"mask {Mask} isolated {Isolated} shelf {ShelfAxis} pair {Pair}";
         }
 
         /// <summary>
@@ -75,33 +80,34 @@ namespace Corrigible.Game.Raid
             bool Shelf(int cx, int cy) => cx >= 0 && cy >= 0 && cx < Baskin.N && cy < Baskin.N && shelf != null && shelf(cx, cy);
             if (Shelf(x, y)) return new Dress(0, false, ShelfAxis(Shelf, x, y, fallbackAxis));
             string Fixed(int cx, int cy) { string k = KindAt(kind, cx, cy); return k == "wall" && Shelf(cx, cy) ? "shelf" : k; }
-            return new Dress(Mask(Fixed, x, y), Isolated(kind, x, y), AxisNone);
+            return new Dress(Mask(Fixed, x, y), Isolated(kind, x, y), AxisNone, Pair(Fixed, x, y));
+        }
+
+        /// <summary>
+        /// Ek 4 · E5 B4 (S45'in cevabı: "yan yana iki duvar köprü yerine iki karelik istif modeliyle çizilir"): sabit duvarın x yönündeki
+        /// dizisi batıdan ikişer çiftlenir; dizinin çift sıradaki karesi (0, 2, …) doğu komşusuyla <see cref="PairWest"/>, tek sıradaki
+        /// <see cref="PairEast"/>; tek uzunluklu dizinin son karesi ve tek duvar çiftsiz.
+        /// </summary>
+        public static int Pair(Func<int, int, string> fixedKind, int x, int y)
+        {
+            if (KindAt(fixedKind, x, y) != "wall") return PairNone;
+            int west = 0, east = 0;
+            while (KindAt(fixedKind, x - west - 1, y) == "wall") west++;
+            while (KindAt(fixedKind, x + east + 1, y) == "wall") east++;
+            int length = west + east + 1;
+            if (length < 2) return PairNone;
+            if (west % 2 == 1) return PairEast;
+            return west + 1 < length ? PairWest : PairNone;
         }
 
         /// <summary>Durumdan giydirme: türler ve raf bayrakları hücrelerden, yedek raf yönü olayın rayından.</summary>
         public static Dress For(Baskin.BState B, int x, int y)
             => For((cx, cy) => Baskin.CellAt(B, cx, cy).T, (cx, cy) => Baskin.CellAt(B, cx, cy).Shelf, x, y, RailAxis(B));
 
-        /// <summary>Savunma tahtasında istif (olay durumu yok): konteyner (Shelf duvar) ile boş iniş yeri (Shelf zemin) aynı satırdaysa doğu–batı.</summary>
-        static int StackAxis(Baskin.BState B)
-        {
-            int by = -1, fy = -1;
-            for (int y = 0; y < Baskin.N; y++)
-                for (int x = 0; x < Baskin.N; x++)
-                {
-                    var c = Baskin.CellAt(B, x, y);
-                    if (!c.Shelf) continue;
-                    if (c.T == "wall") by = y; else fy = y;
-                }
-            return by >= 0 && by == fy ? AxisEW : AxisNS;
-        }
-
-        /// <summary>Arşiv rafı olayının ray yönü (rayın ilk iki karesinden); §B.9 istif'te vincin doğrultusu (P–Q; savunmada konteynerle
-        /// iniş yerinden); olay yoksa kuzey–güney.</summary>
+        /// <summary>Arşiv rafı olayının ray yönü (rayın ilk iki karesinden); olay yoksa kuzey–güney. İstifin konteyneri karo değil, kendi
+        /// modelidir (<see cref="RaidRuleModels"/>, Ek5-G2a).</summary>
         public static int RailAxis(Baskin.BState B)
         {
-            if (B?.Ev != null && B.Ev.Id == "istif") return B.Ev.P.Y == B.Ev.Q.Y ? AxisEW : AxisNS;
-            if (B != null && B.Ev == null && B.Room?.Event == "istif") return StackAxis(B);
             var area = B?.Ev != null && B.Ev.Id == "raf" ? B.Ev.Area : null;
             return area != null && area.Count >= 2 && area[0].Y == area[1].Y ? AxisEW : AxisNS;
         }

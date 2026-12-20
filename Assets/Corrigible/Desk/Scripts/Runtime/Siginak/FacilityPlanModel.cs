@@ -13,7 +13,7 @@ namespace Corrigible.Desk
         /// <summary>Kanadın numarası (1..3) ve bölge cephe mi (cephe dışındaki bilgi fişinde de paftalar görünür, emir verilemez).</summary>
         public int Wing;
         public bool Front;
-        /// <summary>Üç pafta: giriş, ara oda, hedef oda (soldan sağa).</summary>
+        /// <summary>Paftalar (soldan sağa). Ek 5 (Ek5-S54): kanat başına tek pafta, saldırı odası (sahnenin ilk yaprağı).</summary>
         public readonly List<FacilityPlanSheetData> Sheets = new List<FacilityPlanSheetData>();
     }
 
@@ -25,12 +25,12 @@ namespace Corrigible.Desk
     public sealed class FacilityPlanSheetData
     {
         public string RoomId;
-        /// <summary>Pafta sırası (1 giriş, 2 ara, 3 hedef).</summary>
+        /// <summary>Pafta sırası. Ek 5 (Ek5-S54): tek pafta, hep 1 (sürüm 15'te 1 giriş, 2 ara, 3 hedef).</summary>
         public int Index;
         public bool Known;
         /// <summary>Antetin ikinci satırı tesis şartının adı (şart rengiyle); değilse donanımın adı.</summary>
         public bool NoteIsEvent;
-        /// <summary>Başlık ("PAFTA 1/3 · GİRİŞ"), antet satırları (oda adı; şart ya da donanım) ve bilinmeyen odanın damgası.</summary>
+        /// <summary>Başlık ("PAFTA · HEDEF"; Ek5-S54), antet satırları (oda adı; şart ya da donanım) ve bilinmeyen odanın damgası.</summary>
         public string Title, Caption, Note, Stamp;
         /// <summary>Üzerine gelme etiketi: plan sözle (donanım, nesne sayıları, geçitler, şart).</summary>
         public string HoverTitle, HoverLine;
@@ -98,7 +98,7 @@ namespace Corrigible.Desk
         public PlanGround Ground;
         /// <summary>Kablonun fazı (şebeke şartı; 0 faz yok, 1 A, 2 B).</summary>
         public int Phase;
-        /// <summary>Geçit: 0 yok, 1 batı girişi, 2 ileri geçit.</summary>
+        /// <summary>Geçit: 0 yok, 1 odanın tek kapısı (giriş ve çıkış).</summary>
         public int Door;
         /// <summary>Menfez çiftinin numarası (0 yok).</summary>
         public int Vent;

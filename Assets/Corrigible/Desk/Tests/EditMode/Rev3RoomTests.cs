@@ -163,6 +163,8 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(k6.lights.Single(l => l.id == "envFill").on, "K6: ortam dolgusu açık");
             Assert.IsFalse(k6.lights.Single(l => l.id == "counterSpot").on, "K6: tezgâh lambası sönük");
             Assert.IsFalse(k6.lights.Single(l => l.id == "drawerSpot").on, "K6: çekmece spotu sönük");
+            // Ek 4 · E4 adım 10 R12a (plan §11): telsiz kadranı K6'da sönük (maskeli L* 45,17 → 44,29)
+            Assert.IsFalse(k6.lights.Single(l => l.id == "radioDial").on, "K6: telsiz kadranı sönük (E4 adım 10)");
             // Revizyon 3 · Aşama 6 (PLAN §1.5, §2.2 #11): K8G ve eski K8R (poz 9, 10) 3 gölgeli = ampul spotu + masa lambası + tezgâh lambası
             // (counterSpot); K8 aday varken de tezgâh lambası yanar (kabul dizisinde koridor ışığı tezgâh katlandıktan sonra gelir, DoorProp sürer)
             foreach (var pose in new[] { SiginakPose.BreathGlass, SiginakPose.AdmissionRead })
@@ -183,8 +185,13 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(k8a.lights.Single(l => l.id == "deskLamp").on, "K8A: masa lambası yanık (gölgesiz)");
             Assert.IsTrue(k8a.lights.Single(l => l.id == "signFill").on, "K8A: KABUL levhası dolgusu yanık");
             // Ek 4 · E4 6e (S78) ve 6h: keçenin sol ucunun görünmez dolgusu (feltFill) yalnız K8A'da, K8D'nin yönlü sıcak dolgusu (drawerFill)
-            // yalnız DocRead'de (K8D/K8R); ikisi de gölgesiz ve bütün pozların tarifinde (öbür pozlarda sönük)
-            foreach (var (id, only) in new[] { ("signFill", SiginakPose.Admission), ("feltFill", SiginakPose.Admission), ("drawerFill", SiginakPose.DocRead) })
+            // yalnız DocRead'de (K8D/K8R); ikisi de gölgesiz ve bütün pozların tarifinde (öbür pozlarda sönük). E4 6g düzeltmesi: BELGE levhasının
+            // çerezli dolgusu (belgeFill) yalnız Door'da (K8-amber/K8-yeşil; levhanın emisyonu sıfır, karanlık pozlarda parlamaz). Ek 4 · E4 adım 10
+            // (§0.5; sözleşme turlardan önce): K1'in kapsamlı dolguları wallWash (yalnız arka duvar, Light Layer 2) ve rackFill (yalnız sayaç
+            // rafının gövdesi, Light Layer 1) yalnız Desk'te (poz 0); katmanlar Rev6Ek4RoomLayoutTests.K1_ScopedFills_LayersAndPoses'ta.
+            // Ek 4 · E4C C5b W2 (cevap 3 (b)): duvar yaması wallPatch (çerezli, yalnız arka duvar, Light Layer 6) da yalnız Desk'te, gölgesiz
+            foreach (var (id, only) in new[] { ("signFill", SiginakPose.Admission), ("feltFill", SiginakPose.Admission), ("drawerFill", SiginakPose.DocRead), ("belgeFill", SiginakPose.Door),
+                         ("wallWash", SiginakPose.Desk), ("rackFill", SiginakPose.Desk), ("wallPatch", SiginakPose.Desk) })
                 foreach (var e in recipe.Entries)
                 {
                     var fill = e.lights.Where(l => l.id == id).ToList();

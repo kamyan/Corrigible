@@ -84,6 +84,7 @@ namespace Corrigible.Desk.Tests
             Assert.Ignore("Pano PlayMode testleri yalnız editörde koşar: kayıt klasörü SessionState ile ayrılır.");
 #endif
             IsolateStorage();
+            MuteHardwareMouse();
             tutorialPrefs?.Dispose();tutorialPrefs=new TutorialPreferenceScope(tutorial);
             previousLanguage = DeskLoc.Instance.Lang;
             GameLaunch.Pending = GameLaunch.Mode.None;
@@ -325,7 +326,7 @@ namespace Corrigible.Desk.Tests
         /// Açılış atlanır (Boşluk / ATLA), belge BAŞLA ile geçilir (GELISTIRME › Oyunu ajan olarak test etmek: kayıt varken
         /// ilk basış uyarı, ikincisi onay; test klasörü boş olduğundan çoğunlukla tek basış). Belge EVRAK'a gidene dek beklenir.
         /// </summary>
-        static IEnumerator PassBriefing()
+        public static IEnumerator PassBriefing()
         {
             Assert.IsNotNull(BriefingAction, "SiginakBriefing.Action (özel BAŞLA) bulunamadı");
             yield return SkipToDocument();
@@ -648,9 +649,25 @@ namespace Corrigible.Desk.Tests
 
         static Mouse testMouse, previousMouse;
         static Keyboard testKeyboard, previousKeyboard;
+        static readonly List<Mouse> mutedMice = new List<Mouse>();
         static bool inputPatched;
         static InputSettings.BackgroundBehavior previousBackground;
         static InputSettings.EditorInputBehaviorInPlayMode previousEditorBehavior;
+
+        /// <summary>
+        /// Donanım faresi test boyunca kapalı, sökümde açılır (Ek5-E5a; E2b'nin tanısı): ondan gelen tek olay <c>Mouse.current</c>'ı gerçek fareye
+        /// çevirir ve tahtanın imlecini testin faresinden alır. Test sürerken geliştirici fareyi oynatabilir. Son yeri de ekran dışına alınır
+        /// (Ek5-Za): testin klavyesi eklenince arayüzün girdi modülü bütün fareleri yeniden okur; gerçek imleç HUD'un üstünde kalmışsa HUD'u
+        /// üstüne gelinmiş sayar, tahta da imleci bırakırdı.
+        /// </summary>
+        static void MuteHardwareMouse()
+        {
+            foreach (var mouse in InputSystem.devices.OfType<Mouse>().Where(m => m.native).ToList())
+            {
+                if (mouse.enabled) { InputSystem.DisableDevice(mouse); mutedMice.Add(mouse); }
+                InputState.Change(mouse.position, new Vector2(-10000, -10000));
+            }
+        }
 
         /// <summary>
         /// Test boyunca girdi Game görünümünün odağına bakmadan oyuna gider (Editor arka plandayken de); söküm geri alır.
@@ -664,6 +681,7 @@ namespace Corrigible.Desk.Tests
             settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             inputPatched = true;
+            MuteHardwareMouse();
         }
 
         /// <summary>Testin faresi (geçerli fare yapılır; odanın <c>Mouse.current</c> okuyan kodu onu görür).</summary>
@@ -698,12 +716,15 @@ namespace Corrigible.Desk.Tests
             }
         }
 
-        static void RestoreInput()
+        /// <summary>Testin faresini ve klavyesini kaldırır, girdi ayarını geri alır (odayı <see cref="LoadDesk"/> ile yüklemeyen sınıflar kendi sökümünde çağırır).</summary>
+        public static void RestoreInput()
         {
             if (testMouse != null && testMouse.added) InputSystem.RemoveDevice(testMouse);
             if (testKeyboard != null && testKeyboard.added) InputSystem.RemoveDevice(testKeyboard);
             testMouse = null;
             testKeyboard = null;
+            foreach (var mouse in mutedMice) if (mouse.added) InputSystem.EnableDevice(mouse);
+            mutedMice.Clear();
             if (previousMouse != null && previousMouse.added) previousMouse.MakeCurrent();
             if (previousKeyboard != null && previousKeyboard.added) previousKeyboard.MakeCurrent();
             previousMouse = null;
@@ -766,10 +787,45 @@ namespace Corrigible.Desk.Tests
             TrackFrame();
         }
 
-        static void QueueMouse(Mouse mouse, Vector2 position, Vector2 delta, bool right)
+        /// <summary>Fareyi <paramref name="at"/>'a götürür, sol tuşa basar ve bırakır: EventSystem'in ve tahtanın gerçek yolu.</summary>
+        public static IEnumerator LeftClick(Vector2 at)
+        {
+            yield return MoveMouse(at);
+            foreach (bool down in new[] { true, false })
+            {
+                QueueMouse(TestMouse, at, Vector2.zero, false, down);
+                yield return null;
+                TrackFrame();
+            }
+            yield return null; // tıkın sonucu
+            TrackFrame();
+        }
+
+        /// <summary>Sol tuşla <paramref name="from"/>'dan <paramref name="to"/>'ya <paramref name="frames"/> karede sürükler ve bırakır (gerçek yol).</summary>
+        public static IEnumerator LeftDrag(Vector2 from, Vector2 to, int frames = 8)
+        {
+            yield return MoveMouse(from);
+            var last = from;
+            for (int i = 0; i <= frames; i++)
+            {
+                var p = Vector2.Lerp(from, to, i / (float)frames);
+                QueueMouse(TestMouse, p, p - last, false, true);
+                last = p;
+                yield return null;
+                TrackFrame();
+            }
+            QueueMouse(TestMouse, to, Vector2.zero, false);
+            yield return null;
+            TrackFrame();
+            yield return null; // bırakışın sonucu
+            TrackFrame();
+        }
+
+        static void QueueMouse(Mouse mouse, Vector2 position, Vector2 delta, bool right, bool left = false)
         {
             var state = new MouseState { position = position, delta = delta };
             if (right) state = state.WithButton(MouseButton.Right);
+            if (left) state = state.WithButton(MouseButton.Left);
             InputSystem.QueueStateEvent(mouse, state);
         }
 

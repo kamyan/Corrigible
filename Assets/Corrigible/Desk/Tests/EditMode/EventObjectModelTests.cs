@@ -70,7 +70,8 @@ namespace Corrigible.Desk.Tests
                 var body = so.FindProperty("body").objectReferenceValue as Transform;
                 Assert.IsNotNull(body, kind + " gövdesi");
                 Assert.IsNull(so.FindProperty("hp").objectReferenceValue, kind + " can yazısı ortak ekran havuzunda");
-                Assert.IsNotNull(piece.GetComponentInChildren<Rev3Model>(),kind+" kaynak modeli");
+                // Ek5-G2a: robot kolu tasarımın GLB'si (kural/robot_kol), öbürleri Rev3 modeli
+                if (kind != "kol") Assert.IsNotNull(piece.GetComponentInChildren<Rev3Model>(),kind+" kaynak modeli");
                 // Parlama (vuruş, ıslık, kol) ana kütleye işler: görünen her renderer boyanır
                 var tinted = Enumerable.Range(0, so.FindProperty("tinted").arraySize)
                     .Select(i => so.FindProperty("tinted").GetArrayElementAtIndex(i).objectReferenceValue as Renderer).ToList();
@@ -118,19 +119,24 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Kaynak kolu kaidesi: 0,7'lik plaka; döner tablanın tepesi tahtanın kolu çizdiği yükseklikte; turuncu halka.</summary>
+        /// <summary>
+        /// Robot kolu (PARAGON, Ek5-G2a; kural/robot_kol.glb): gövdesi kendi karesinde döner, torcu hedef karenin üstüne uzanır (A12).
+        /// Dört yönde de burnu hedefe bakar, ayağı karesinden taşmaz.
+        /// </summary>
         [Test]
-        public void WeldArmBase_TopMeetsTheDrawnArm()
+        public void RobotArm_ReachesTheWeldedTileInEveryDirection()
         {
-            With(Lib.weldArm, arm =>
-            {
-                var models=arm.GetComponentsInChildren<Rev3Model>();
-                var b = BoundsOf(Visible(models.Single(m=>m.ModelName=="WeldArmBase")));
-                Assert.AreEqual(RaidBoard3D.WeldArmHeight,BoundsOf(Visible(models.Single(m=>m.ModelName=="WeldArm"))).min.y,.005f,"kol modelinin altı tablayla buluşur");
-                Assert.AreEqual(RaidBoard3D.WeldArmHeight, b.max.y, 0.005f, "kol tablanın tepesinden çıkar");
-                Assert.AreEqual(0.7f, b.size.x, 0.02f, "plaka 0,7"); Assert.AreEqual(0.7f, b.size.z, 0.02f, "plaka 0,7");
-                Assert.IsTrue(Materials(arm.gameObject).Any(m => IsOrange(m.GetColor("_BaseColor"))), "turuncu kaynak halkası");
-            });
+            foreach (var d in new[] { Vector3.forward, Vector3.right, Vector3.back, Vector3.left })
+                With(Lib.weldArm, arm =>
+                {
+                    Assert.IsTrue(arm.AimAt(d));
+                    var b = BoundsOf(Visible(arm));
+                    float reach = Vector3.Dot(d, b.center) + Mathf.Abs(Vector3.Dot(d, b.extents));
+                    Assert.That(reach, Is.InRange(0.9f, 1.1f), d + ": torç hedef karenin ortasında");
+                    foreach (var side in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back }.Where(s => s != d))
+                        Assert.LessOrEqual(Vector3.Dot(side, b.center) + Mathf.Abs(Vector3.Dot(side, b.extents)), 0.5f, d + "/" + side + ": öbür yönlerde karesinde");
+                    Assert.AreEqual(0f, b.min.y, 0.02f, "zeminde");
+                });
         }
 
         /// <summary>Tavan enkazı: alçak yığın, karenin içinde; 2 canın 1'inde hasar çatlakları görünür.</summary>
@@ -150,29 +156,73 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Tıklama parçayı bulur: kökteki kutu görünen gövdeyi sarar (tepesi en az görünen tepe − 0,05, zeminden başlar).</summary>
+        /// <summary>
+        /// Ek 4 · E5 B4 (Ek4-V161): HEADWATER'ın kereste yığını kendi parçasıyla (<c>logs</c>, tasarımın <c>kural/kereste_yigini.glb</c>'si,
+        /// 432 üçgen); kalasın yedeği ve yedek ölçeği uygulanmaz. Logs boşken kalas yedeği sürer (kütüphanenin Or zinciri).
+        /// </summary>
+        [Test]
+        public void Kereste_UsesItsOwnLogsPiece()
+        {
+            var lib = Lib;
+            Assert.IsNotNull(lib.logs, "kütüphanenin logs alanı");
+            Assert.AreSame(lib.logs, lib.Object("kereste"));
+            Assert.AreNotSame(lib.plank, lib.Object("kereste"), "kalas değil");
+            Assert.IsTrue(lib.HasOwnPiece("kereste"));
+            Assert.AreEqual(Vector3.one, lib.FallbackScale("kereste"), "yedek ölçek uygulanmaz");
+            var source = lib.logs.GetComponentsInChildren<Transform>(true).Select(t => PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject))
+                .Where(g => g != null).Select(AssetDatabase.GetAssetPath).FirstOrDefault(p => p.Contains("/Rev6Ek4/Baskin/"));
+            Assert.IsNotNull(source, "görsel çocuk GLB varyantı");
+            StringAssert.EndsWith("/kural/kereste_yigini.prefab", source);
+            With(lib.logs, piece =>
+            {
+                int tris = piece.GetComponentsInChildren<MeshFilter>().Where(f => f.GetComponent<Renderer>().enabled && f.sharedMesh != null)
+                    .Sum(f => Enumerable.Range(0, f.sharedMesh.subMeshCount).Sum(s => (int)f.sharedMesh.GetIndexCount(s) / 3));
+                Assert.AreEqual(432, tris, "kartlar/R10.md tesis kiti parçası");
+            });
+            // Logs yokken kalas yedeği (bugünkü Or zinciri): kütüphanenin kopyasında denenir, varlık değişmez
+            var copy = Object.Instantiate(lib);
+            try
+            {
+                copy.logs = null;
+                Assert.AreSame(copy.plank, copy.Object("kereste"));
+                Assert.AreEqual(copy.plank != null, copy.HasOwnPiece("kereste"));
+            }
+            finally { Object.DestroyImmediate(copy); }
+        }
+
+        /// <summary>
+        /// Tıklama parçayı bulur: kökteki kutu görünen gövdeyi sarar (tepesi en az görünen tepe − 0,05, zeminden başlar). Ek 4 · E5 B4
+        /// düzeltmeleri 2 (Ek4-V204): §B.9'un varili (tüpün parçası) ve kereste yığını da. Kerestenin kutusu yığının derinliğini (z, 0,90)
+        /// sarmaz, ortadaki 0,27'yi sarar: tam derinlik arkadaki yan karenin %40'ını örtüyordu (Rev6Ek4RaidScenesTests.TallPieces sınırı
+        /// yanda %30); görünen gövdesinin %94'ü yine kendi karesini seçer (Pieces_VisibleBodyPicksItsOwnSquare).
+        /// </summary>
         [Test]
         public void EventObjects_CollidersReachWhatTheyShow()
         {
-            foreach (var kind in EventKinds)
+            foreach (var kind in EventKinds.Concat(new[] { "varil", "kereste" }))
                 With(Lib.Object(kind), piece =>
                 {
                     var box = piece.GetComponent<BoxCollider>();
                     Assert.IsNotNull(box, kind + " çarpıştırıcısı kökte");
                     var b = BoundsOf(Visible(piece));
                     var c = box.bounds;
-                    Assert.GreaterOrEqual(c.max.y, b.max.y - 0.05f, kind + " çarpıştırıcısı görünen tepesine uzanır");
+                    // Ek5-G2a: robot kolunun kutusu gövdesinin ortasını sarar (tepesi ve torcu taşar; tam boy arkadaki çapraz karenin %53'ünü
+                    // örtüyordu). Görünen gövdesinin %98'i yine karesini seçer, örtme %30 (RaidRuleModelTests.Objects_AreHoveredOnTheirBody…)
+                    Assert.GreaterOrEqual(c.max.y, b.max.y - (kind == "kol" ? 0.3f : 0.05f), kind + " çarpıştırıcısı görünen tepesine uzanır");
                     Assert.LessOrEqual(c.min.y, 0.05f, kind + " çarpıştırıcısı zeminden başlar");
-                    Assert.GreaterOrEqual(c.size.x, b.size.x - 0.05f, kind); Assert.GreaterOrEqual(c.size.z, b.size.z - 0.05f, kind);
+                    if (kind == "kol") { Assert.GreaterOrEqual(Mathf.Min(c.size.x, c.size.z), 0.5f, kind + " gövdesinin ortası"); return; }
+                    Assert.GreaterOrEqual(c.size.x, b.size.x - 0.05f, kind);
+                    if (kind == "kereste") Assert.GreaterOrEqual(c.size.z, 0.25f, kind + " yığının ortası");
+                    else Assert.GreaterOrEqual(c.size.z, b.size.z - 0.05f, kind);
                 });
         }
 
-        /// <summary>Üretilen küçük resimler sprite tablosunda ve kayıtta; inceleme kartı her nesneye kendi resmini verir.</summary>
+        /// <summary>Üretilen küçük resimler sprite tablosunda ve kayıtta; inceleme kartının verisi her nesneye kendi resmini verir (Ek 5, Ek5-E6a: kart çizmez, veri durur).</summary>
         [Test]
-        public void PieceThumbs_AreRegisteredAndShownOnTheHoverCard()
+        public void PieceThumbs_AreRegistered_HoverCardDataNamesThem()
         {
             var names = SiginakTextureBaker.PieceThumbNames;
-            CollectionAssert.IsSubsetOf(new[] { "thumb_crate", "thumb_tube", "thumb_weld", "thumb_debris", "thumb_civ", "thumb_spawner" }, names);
+            CollectionAssert.IsSubsetOf(new[] { "thumb_crate", "thumb_tube", "thumb_weld", "thumb_debris", "thumb_civ", "thumb_spawner", "thumb_barrel", "thumb_logs" }, names);
             foreach (var name in names)
             {
                 var e = SiginakSpriteManifest.Get(name);
@@ -197,6 +247,8 @@ namespace Corrigible.Desk.Tests
                 var expected = new Dictionary<string, string>
                 {
                     ["tup"] = "thumb_tube", ["kol"] = "thumb_weld", ["enkaz"] = "thumb_debris", ["civ"] = "thumb_civ", ["spawner"] = "thumb_spawner",
+                    // Ek5-G7: varil ve kereste yığını kendi modellerinin resmiyle (eskiden tüp ve kalas)
+                    ["varil"] = "thumb_barrel", ["kereste"] = "thumb_logs",
                     ["cool"] = "thumb_cooling", ["node"] = "thumb_cabinet_node",
                 };
                 int i = 0;

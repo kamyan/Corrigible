@@ -8,15 +8,15 @@ namespace Corrigible.Desk
     /// <summary>
     /// Revizyon 3 kartlı panonun görünümü (R15/R16), <c>SiginakRoom/Planning board</c> kökünde. <see cref="BoardSnapshot"/>'ı
     /// okur, simülasyona dokunmaz: kart havuzlarını kimliğe göre tutar (kişi 10, gerekirse büyür; eşya 32; hammadde 4; fiş 8),
-    /// kartları ceplere, Boşta destesine, sahiplerinin sağına çip sütunu olarak (Ek 4 · E3 11.5; kit → zırh → yardımcı), depoya ve iş emrine
+    /// kartları ceplere, Boşta destesine, eşyayı sahibinin fişinin altına kit kâğıdı olarak (Ek5-F4; kit → zırh → yardımcı), depoya ve iş emrine
     /// yerleştirir; tebeşir başlığı (değişen parça 0,2 s silinip yazılır), PLAN kapağı (0 ↔ 180°, 0,3 s), kilit çubuğu (0,4 s,
     /// yalnız K4'te; uzaktayken anında, K4'e varınca bir kez oynar), kilit etiketi 2. satırı, hurda 2. satırı, MASAYA DÖN
     /// tabelasının üzerine gelme kayması ve lamba camı burada. Düzen yalnız değişince kurulur; karede yalnız hareket eden
     /// sahiplerin eşyaları izlenir. Sürükleme denetleyicisinin sahiplendiği karta (<see cref="BoardDragController.Owns"/>)
     /// dokunulmaz, bırakılması onun animasyonu bitene kadar ertelenir.
-    /// <para>Aşama 5 (R18; PLAN §1.6, §1.11, §1.12): iş emrinin TARİF kutusundaki tarif kartı ve [B] defterden alınan kopya (tarif
-    /// havuzu, 2 kart), formun durum satırı ve DURDU damgası (<see cref="WorkOrderView.SetSheet(OrderData)"/>), son kapanışın yeni
-    /// ürünü (K4'e ilk varışta TARİF kutusundan yığına kayış, YENİ levhası; ikisi de sunum durumu), defter kipi
+    /// <para>Aşama 5 (R18; PLAN §1.6, §1.11, §1.12): iş emrinin tarif kartı (çıktı; Ek5-F6) ve [B] defterden alınan kopya (tarif
+    /// havuzu, 2 kart), formun yuvaları ve damgası (<see cref="WorkOrderView.SetSheet(OrderData)"/>), son kapanışın yeni
+    /// ürünü (K4'e ilk varışta tarif kartının yerinden yığına kayış, üzerine gelme etiketinde YENİ; ikisi de sunum durumu), defter kipi
     /// (<see cref="SetBookMode"/>) ve K4'ten çıkışta defterin kapanması.</para>
     /// </summary>
     public sealed class BoardView3D : MonoBehaviour
@@ -36,13 +36,15 @@ namespace Corrigible.Desk
         [SerializeField] TMP_Text lockTagLine2;
         [Tooltip("Hurda plakasının 2. satırı (denge değerinden, eleştiri #9); 1. satır TXT_P_hurda'da sabit.")]
         [SerializeField] TMP_Text hurdaLine2;
+        [Tooltip("Plakadaki okun zengin yazısı (token board.k4v8.scrap.text.plate.arrow): hedefte ok yazıdan küçük ve ince. Boşsa ok yazının boyunda.")]
+        [SerializeField] string hurdaArrow;
         [Tooltip("MASAYA DÖN tabelasının DeskTarget'ı (üzerine gelince BackSign 4 mm öne kayar; tıklamayı sunucu bağlar).")]
         [SerializeField] DeskTarget backTarget;
-        [Tooltip("Tesis aşama 5 · GÖZETİM cebinin görünen parçaları (TXT_P_gozet plakası, Gözetim bandı, Şerit · gozet · 1..3): yalnız " +
+        [Tooltip("Tesis aşama 5 · GÖZETİM cebinin görünen parçaları (TXT_P_gozet plakası, Gözetim bandı): yalnız " +
                  "anlık görüntünün WatchOpen'ı (BoardDropRules.WatchOpen) doğruyken etkin; sahnede kapalı kaydedilir.")]
         [SerializeField] GameObject[] watchParts = new GameObject[0];
-        [Tooltip("Deste tepsisinin tık çarpıştırıcısı: GÖZETİM açıkken destenin yeni yerine (980 mm), kapalıyken bugünkü yerine " +
-                 "(1098 mm) kayar. Sahnede kapalı (bayraksız) yerde kaydedilir.")]
+        [Tooltip("Deste tepsisinin tık çarpıştırıcısı: destenin yerinde (718 mm, GÖZETİM açık da kapalı da; Ek 5 · F5). Rehberin \"person\" " +
+                 "adımı bunu gösterir. Sahnede elle yerleştirildi; token değişirse yalnız x'i izler.")]
         [SerializeField] BoxCollider deckTray;
         // Son çizimin GÖZETİM durumu (destenin yeri; SetWatchVisible yazar)
         bool watchOpen;
@@ -65,7 +67,6 @@ namespace Corrigible.Desk
         [SerializeField] PersonFolderView folder;
         [Tooltip("Ek 4 · E3 11.7: KİŞİ DOSYASI'nın panodaki açık kâğıdı (seçili kişinin künyesi; tık dosyayı okuma pozunda açar).")]
         [SerializeField] PersonFilePaperView folderPaper;
-        [SerializeField] LostEnvelopeView lostEnvelope;
         [SerializeField] HurdaBin hurda;
         [SerializeField] BoardMarks marks;
         [SerializeField] BoardDragController drag;
@@ -73,9 +74,9 @@ namespace Corrigible.Desk
         [SerializeField] RecipeBookView book;
         [Tooltip("Rev6 A3 · K4: KARAKTER GELİŞTİRME bandı (Planning board/Gelişim); iki yuvanın yazılarını çizer. Kişi kartı cebe bu görünümden bağımsız oturur.")]
         [SerializeField] DevelopmentBandView developBand;
-        [Tooltip("Ek 4 · E3 11a: üst sıranın dinamik süsleri (BOŞTA bandının sayısı, PAFTA çipi, boş yuvaların harfleri, gelişim hayaletleri).")]
+        [Tooltip("Ek 4 · E3 11a: üst sıranın dinamik süsleri (bantların sayıları, GÖZETİM kutuları, boş kit yuvaları).")]
         [SerializeField] BoardTopRowView topRow;
-        [Tooltip("Üzerine gelme etiketi; konu satırlarına, dosyaya ve KAYIPLAR zarfına verilir (kendi etiketleri boşsa).")]
+        [Tooltip("Üzerine gelme etiketi; konu satırlarına ve dosyaya verilir (kendi etiketleri boşsa).")]
         [SerializeField] HoverTag hoverTag;
 
         [Header("Girdi kapısı (yalnız K4'e varınca açık)")]
@@ -98,10 +99,7 @@ namespace Corrigible.Desk
         /// <summary>[B] Defterden alınmış, henüz form kartı olmamış ya da havuza dönmemiş kopyalar.</summary>
         readonly List<BoardCardView> recipeCopies = new List<BoardCardView>();
         BoardCardView formRecipe;
-        /// <summary>Form kartı az önce kopyadan geldi: kayıtlı poz yoksa bırakıldığı pozda kalır (bir kez; sıçramaz).</summary>
-        bool formFromCopy;
         readonly List<BoardCardView> pendingRelease = new List<BoardCardView>();
-        readonly List<BoardCardView> exiting = new List<BoardCardView>();
         readonly List<BoardCardView> active = new List<BoardCardView>();
         int created;
         bool poolsReady;
@@ -112,6 +110,7 @@ namespace Corrigible.Desk
         readonly HashSet<BoardCardView> fresh = new HashSet<BoardCardView>();
         readonly HashSet<BoardCardView> placed = new HashSet<BoardCardView>();
         readonly HashSet<BoardCardView> clickable = new HashSet<BoardCardView>();
+        /// <summary>BOŞTA'nın yalnız açık elde tutulan kartları: üst kişi dışındakiler ve bütün kit kâğıtları.</summary>
         readonly HashSet<BoardCardView> deckLower = new HashSet<BoardCardView>();
         readonly List<BoardCardView> deckList = new List<BoardCardView>();
         readonly List<BoardCardView> chipList = new List<BoardCardView>();
@@ -120,6 +119,7 @@ namespace Corrigible.Desk
         readonly Dictionary<string, FollowEntry> followByOwner = new Dictionary<string, FollowEntry>();
         readonly List<FollowEntry> follows = new List<FollowEntry>();
         readonly Stack<FollowEntry> followPool = new Stack<FollowEntry>();
+        readonly KitRow[] emptyStack = new KitRow[KitPaperLayout.MaxRows];
         /// <summary>Cepteki kişinin görevi (kişi kimliği → görev; RenderItems'ın tamponu).</summary>
         readonly Dictionary<string, string> ownerJob = new Dictionary<string, string>();
         static readonly ItemSlotKind[] SlotOrder = { ItemSlotKind.Kit, ItemSlotKind.Armor, ItemSlotKind.Aid };
@@ -137,7 +137,7 @@ namespace Corrigible.Desk
         string newItemKey;
         SlideState slide;
         bool newTouched;
-        BoardCardView newCard;
+        BoardCardView newCard, newMarked;
 
         bool bookMode;
 
@@ -148,7 +148,9 @@ namespace Corrigible.Desk
 
         // tebeşir başlık (E3 11.3: bakalit sürüm şeridi; sahnedeki punto SetHeaderText'in tabanı)
         string pendingHeader;
+        string headerSource;        // istenen başlık (iki satıra bölünen yazının bölünmemiş hâli)
         float headerBaseSize = -1f;
+        float headerBaseY, headerBaseHeight;
         float headerSwapAt;
 
         // kilit ve kapak
@@ -166,8 +168,12 @@ namespace Corrigible.Desk
         {
             public BoardCardView Owner;
             public readonly List<BoardCardView> Items = new List<BoardCardView>(3);
-            /// <summary>Ek 4 · E3 11.5: her eşyanın çip satırı (<see cref="BoardLayout.ItemRow"/>), <see cref="Items"/> ile aynı sırada.</summary>
+            /// <summary>Her eşyanın satırı (<see cref="BoardLayout.ItemRow"/>), <see cref="Items"/> ile aynı sırada.</summary>
             public readonly List<int> Rows = new List<int>(3);
+            /// <summary>Kişinin görevi; destedeyse null.</summary>
+            public string Job;
+            /// <summary>Satırların yeri ve boyu (<see cref="KitPaperLayout.Stack"/>).</summary>
+            public readonly KitRow[] Stack = new KitRow[KitPaperLayout.MaxRows];
             public bool Active;
         }
 
@@ -181,7 +187,6 @@ namespace Corrigible.Desk
         public PersonFolderView Folder => folder;
         /// <summary>KİŞİ DOSYASI'nın panodaki kâğıdı (Ek 4 · E3 11.7; sahnede bağlıysa).</summary>
         public PersonFilePaperView FolderPaper => folderPaper;
-        public LostEnvelopeView LostEnvelope => lostEnvelope;
         public HurdaBin Hurda => hurda;
         public BoardMarks Marks => marks;
         public BoardDragController Drag => drag;
@@ -212,7 +217,7 @@ namespace Corrigible.Desk
         /// <summary>Defter kipi açık mı (<see cref="SetBookMode"/>).</summary>
         public bool BookMode => bookMode;
 
-        /// <summary>Yeni ürün kartı (kayış ya da YENİ levhası için; yoksa null).</summary>
+        /// <summary>Yeni ürün kartı (kayış ve YENİ satırı için; yoksa null).</summary>
         public BoardCardView NewItemCard => newItem != null ? newCard : null;
         /// <summary>Yeni ürün K4'e varışı bekliyor (TARİF kutusunda duruyor).</summary>
         public bool NewItemWaiting => slide == SlideState.Waiting;
@@ -267,30 +272,24 @@ namespace Corrigible.Desk
         }
 
         /// <summary>
-        /// [B] Formdaki tarif kartının kayıtlı pozu: iş emri kimliği → (mm.x, mm.y, açı); yoksa null (kart TARİF kutusunun çapasına
-        /// oturur). Sunucu <c>BoardUiState.RecipePoses</c>'tan bağlar.
-        /// </summary>
-        public Func<string, Vector3?> RecipePose { get; set; }
-
-        /// <summary>
         /// Yeni ürünün kayışı henüz oynamadı mı (sunum durumu, <c>BoardUiState.NewItem.Slid</c> değilse true); null ise oynamış sayılır
         /// (kart doğrudan yığında).
         /// </summary>
         public Func<NewItemData, bool> NewItemPending { get; set; }
 
         /// <summary>
-        /// YENİ levhası hâlâ asılı mı (sunum durumu, <c>BoardUiState.NewItem.Touched</c> değilse true); null ise yalnız bu oturumun
-        /// dokunuşu sayılır.
+        /// Ürün hâlâ yeni mi (sunum durumu, <c>BoardUiState.NewItem.Touched</c> değilse true); null ise yalnız bu oturumun dokunuşu
+        /// sayılır.
         /// </summary>
         public Func<NewItemData, bool> NewItemTagged { get; set; }
 
         /// <summary>Yeni ürünün kayışı bitti (sunucu <c>slid = true</c> yazar).</summary>
         public event Action<NewItemData> NewItemSlid;
-        /// <summary>Yeni ürün kartına ilk dokunuş (üzerine gelme ya da tık; sunucu <c>touched = true</c> yazar, etiket söner).</summary>
+        /// <summary>Yeni ürün kartına ilk dokunuş (üzerine gelme ya da tık; sunucu <c>touched = true</c> yazar).</summary>
         public event Action<NewItemData> NewItemTouched;
 
         /// <summary>
-        /// Defter kipi (defter açıkken; sunucu açar ve kapatır): kart, sabit hedef, konu satırı, dosya, KAYIPLAR, hurda ve deste
+        /// Defter kipi (defter açıkken; sunucu açar ve kapatır): kart, sabit hedef, konu satırı, dosya, hurda ve deste
         /// çarpıştırıcıları kapanır; <see cref="boardFace"/> (Pano yüzü), MASAYA DÖN levhası ve defterin kendi (sayfa) çarpıştırıcıları
         /// açık kalır. Defter dışına tık böylece yalnız pano yüzüne düşer; sunucu defteri kapatır (§1.12).
         /// </summary>
@@ -310,10 +309,15 @@ namespace Corrigible.Desk
         {
             EnsureDelegates();
             if (folder != null && folder.Tag == null) folder.Tag = hoverTag;
-            if (lostEnvelope != null && lostEnvelope.Tag == null) lostEnvelope.Tag = hoverTag;
             if (book != null && book.Tag == null) book.Tag = hoverTag;
+            if (order != null && order.Tag == null) order.Tag = hoverTag;
+            if (hoverTag != null) hoverTag.Placer = PlaceTag;
             EnsurePools();
         }
+
+        /// <summary>Üzerine gelme etiketinin panodaki yeri (<see cref="BoardHoverPlace"/>); masadan bakarken, defter açıkken ve pano dışındaki hedefte imlecin yanı.</summary>
+        Vector2? PlaceTag(IHoverSource source, Vector2 size) =>
+            !interactive || bookMode ? null : BoardHoverPlace.Find(transform, Camera.main, hoverTag.GetComponentInParent<Canvas>(), source as Component, size);
 
         void Start()
         {
@@ -392,6 +396,7 @@ namespace Corrigible.Desk
             c.Controller = drag;
             if (c.Kind == BoardCardKind.Person) c.Portraits = portraits;
             c.Touched += OnCardTouched;
+            c.Left += OnCardLeft;
             c.SetInteractive(false);
             c.SetVisible(false);
             return c;
@@ -436,7 +441,7 @@ namespace Corrigible.Desk
             ApplyInteractivity();
         }
 
-        /// <summary>GÖZETİM cebinin plakası, bandı ve şeritleri (cebi açıkken görünür, oyunda hep; kapalıyken o köşe boş).</summary>
+        /// <summary>GÖZETİM cebinin plakası, bandı ve üç kutusu (cebi açıkken görünür, oyunda hep; kapalıyken o köşe boş).</summary>
         void SetWatchVisible(bool open)
         {
             watchOpen = open;
@@ -459,11 +464,8 @@ namespace Corrigible.Desk
         /// <summary>Tepsinin çarpıştırıcısı (testler okur).</summary>
         public BoxCollider DeckTray => deckTray;
 
-        /// <summary>Depo şeridinin kart satırları (başlık ve kartlar; panonun alt kenarına inen boş kısım hariç).</summary>
-        static Rect DepotRows { get { var d = BoardLayout.Depot; return new Rect(d.x, d.y, d.width, Mathf.Min(d.height, 130)); } }
-
         /// <summary>Panonun bir alanının dünyadaki dört köşesi (rehberin işaretçisi, 2026-11-24; pano dünyada dönük olduğu için kutu değil
-        /// köşeler): "depot" depo şeridi, "bosta" BOŞTA destesi, öbürü görev cebi (<see cref="BoardLayout.Pocket"/>); kart kökü ya da alan
+        /// köşeler): "depot" DEPO'nun görünen yeri, "bosta" BOŞTA destesi, öbürü görev cebi (<see cref="BoardLayout.Pocket"/>); kart kökü ya da alan
         /// yoksa false. Yalnız okur.</summary>
         public bool PocketCorners(string job, Vector3[] corners)
         {
@@ -477,7 +479,7 @@ namespace Corrigible.Desk
                 return true;
             }
             if (cardRoot == null) return false;
-            var r = job == "depot" ? DepotRows : BoardLayout.Pocket(job);
+            var r = job == "depot" ? BoardLayout.DepotFrame : BoardLayout.Pocket(job);
             if (r.width <= 0 || r.height <= 0) return false;
             float z = BoardLayout.CardZ(BoardLayout.PocketLevel);
             corners[0] = cardRoot.TransformPoint(BoardLayout.MmToLocal(new Vector2(r.xMin, r.yMin), z));
@@ -529,10 +531,9 @@ namespace Corrigible.Desk
 
             gone.Clear();
             foreach (var kv in persons) if (!seen.Contains(kv.Key)) gone.Add(kv.Key);
-            for (int i = 0; i < gone.Count; i++) RetirePerson(gone[i], s, anim);
+            for (int i = 0; i < gone.Count; i++) RetireSimple(persons, gone[i]);
 
             // Cepler
-            float pocketZ = BoardLayout.CardZ(BoardLayout.PocketLevel);
             foreach (var kv in s.PocketOccupant)
             {
                 if (kv.Value == null || !persons.TryGetValue(kv.Value, out var card)) continue;
@@ -540,8 +541,7 @@ namespace Corrigible.Desk
                 placed.Add(card);
                 clickable.Add(card);
                 if (Owned(card)) { Skip(card); continue; }
-                var target = BoardLayout.MmToLocal(BoardLayout.CardCentre(kv.Key), pocketZ);
-                // Ek 4 · E3 11.10: gelişim yuvasındaki kart tasarımdaki gibi −1,43° (öbür ceplerde 0)
+                var target = BoardLayout.MmToLocal(BoardLayout.CardCentre(kv.Key), BoardLayout.CardZ(BoardLayout.PersonLevel(kv.Key)));
                 float cardAngle = BoardLayout.CardAngle(kv.Key);
                 card.SetMagnetVisible(true);
                 if (fresh.Contains(card) || !anim) card.Place(target, cardAngle);
@@ -570,7 +570,7 @@ namespace Corrigible.Desk
                 if (fresh.Contains(card))
                 {
                     int at = deckList.Count;
-                    card.Place(BoardLayout.MmToLocal(BoardLayout.DeckClosed(at, watchOpen), BoardLayout.CardZ(BoardLayout.DeckClosedLevel(at, n))), 0);
+                    card.Place(DeckMotion.ClosedLocal(at, watchOpen), 0);
                 }
                 card.SetMagnetVisible(true);
                 card.SetVisible(true);
@@ -591,37 +591,8 @@ namespace Corrigible.Desk
 
         void LayoutDeckFallback(bool anim)
         {
-            int n = deckList.Count;
-            for (int j = 0; j < n; j++)
-            {
-                var target = BoardLayout.MmToLocal(BoardLayout.DeckClosed(j, watchOpen), BoardLayout.CardZ(BoardLayout.DeckClosedLevel(j, n)));
-                BoardViewUtil.Pose(deckList[j], target, 0, anim, BoardLayout.DeckPerCardS, CardEase.EaseInOut);
-            }
-        }
-
-        void RetirePerson(string id, BoardSnapshot s, bool anim)
-        {
-            var card = persons[id];
-            persons.Remove(id);
-            if (Owned(card)) { pendingRelease.Add(card); return; }
-            // KAYIP: pano görünürken (K4) zarfa gider, sonra bırakılır; değilse hemen bırakılır (eleştiri #22).
-            if (IsLost(s, id) && anim && interactive && lostEnvelope != null && lostEnvelope.Visible && cardRoot != null)
-            {
-                var to = cardRoot.InverseTransformPoint(lostEnvelope.SlotWorld);
-                card.SetInteractive(false);
-                card.SetMagnetVisible(false);
-                card.ArcTo(to, 0, BoardViewUtil.Num("motion.board.lostTransitS", 0.45f), BoardViewUtil.Num("cards.heldLiftMm", 10f));
-                exiting.Add(card);
-                return;
-            }
-            Release(card);
-        }
-
-        static bool IsLost(BoardSnapshot s, string id)
-        {
-            foreach (var l in s.Lost) if (l != null && l.Id == id) return true;
-            foreach (var p in s.People) if (p != null && p.Id == id && p.Lost) return true;
-            return false;
+            for (int j = 0; j < deckList.Count; j++)
+                BoardViewUtil.Pose(deckList[j], DeckMotion.ClosedLocal(j, watchOpen), 0, anim, BoardLayout.DeckPerCardS, CardEase.EaseInOut);
         }
 
         // ------------------------------------------------------------------ eşyalar
@@ -637,13 +608,14 @@ namespace Corrigible.Desk
                 seen.Add(it.Id);
                 Prep(card, s);
                 card.Bind(it);
+                if (string.IsNullOrEmpty(it.OwnerId)) card.SetConcealed(false);
                 if (isNew) fresh.Add(card);
             }
             gone.Clear();
             foreach (var kv in items) if (!seen.Contains(kv.Key)) gone.Add(kv.Key);
             for (int i = 0; i < gone.Count; i++) RetireSimple(items, gone[i]);
 
-            // Sahiplerine göre, kit → zırh → yardımcı. Ek 4 · E3 11.5: kişinin sağında çip sütunu; uzman ceplerinde satır yuvaya göre
+            // Sahiplerine göre, kit → zırh → yardımcı: fişin altında kit kâğıtları; uzman ceplerinde satır yuvaya göre
             // sabit, başka yerde sıkıştırılmış (BoardLayout.ItemRow)
             for (int i = 0; i < follows.Count; i++) { follows[i].Owner = null; follows[i].Items.Clear(); follows[i].Rows.Clear(); follows[i].Active = false; followPool.Push(follows[i]); }
             follows.Clear();
@@ -665,45 +637,65 @@ namespace Corrigible.Desk
                     {
                         entry = followPool.Count > 0 ? followPool.Pop() : new FollowEntry();
                         entry.Owner = owner;
+                        entry.Job = ownerJob.TryGetValue(it.OwnerId, out var at) ? at : null;
                         followByOwner[it.OwnerId] = entry;
                         follows.Add(entry);
                     }
-                    entry.Rows.Add(BoardLayout.ItemRow(ownerJob.TryGetValue(it.OwnerId, out var job) ? job : null, it.Slot, entry.Items.Count));
+                    entry.Rows.Add(BoardLayout.ItemRow(entry.Job, it.Slot, entry.Items.Count));
                     entry.Items.Add(card);
                 }
             }
 
+            for (int j = 0; topRow != null && j < BoardLayout.Jobs.Length; j++)
+            {
+                if (!BoardLayout.IsFieldJob(BoardLayout.Jobs[j])) continue;
+                KitPaperLayout.Stack(BoardLayout.Jobs[j], KitPaperLayout.RowCount(BoardLayout.Jobs[j], 0, false), 0, emptyStack);
+                topRow.PlaceEmptySlots(BoardLayout.Jobs[j], emptyStack, ownerJob.ContainsValue(BoardLayout.Jobs[j]), 0);
+            }
             bool tucked = false;
             for (int e = 0; e < follows.Count; e++)
             {
                 var entry = follows[e];
+                int wraps = 0, filled = 0;
+                for (int nIdx = 0; nIdx < entry.Items.Count; nIdx++)
+                {
+                    int bit = 1 << entry.Rows[nIdx];
+                    filled |= bit;
+                    if (entry.Items[nIdx].ChipFace != null && entry.Items[nIdx].ChipFace.Wraps) wraps |= bit;
+                }
+                bool aid = filled >> (KitPaperLayout.MaxRows - 1) != 0;
+                KitPaperLayout.Stack(entry.Job, KitPaperLayout.RowCount(entry.Job, entry.Items.Count, aid), wraps, entry.Stack);
+                if (topRow != null && BoardLayout.IsFieldJob(entry.Job)) topRow.PlaceEmptySlots(entry.Job, entry.Stack, true, filled);
                 bool ownerBusy = Owned(entry.Owner) || entry.Owner.Moving;
                 for (int nIdx = 0; nIdx < entry.Items.Count; nIdx++)
                 {
                     var card = entry.Items[nIdx];
                     clickable.Add(card);
+                    if (entry.Job == null) deckLower.Add(card);   // BOŞTA: yalnız açık elde tutulur
                     if (Owned(card)) { Skip(card); continue; }
                     card.SetMagnetVisible(false);
-                    ItemPose(entry.Owner, entry.Rows[nIdx], out var pos, out float angle);
+                    card.SetChipHeight(entry.Stack[entry.Rows[nIdx]].HeightPx);
+                    ItemPose(entry, entry.Rows[nIdx], out var pos, out float angle);
                     if (fresh.Contains(card) || ownerBusy) card.Place(pos, angle);
                     else if (BoardViewUtil.Pose(card, pos, angle, anim, BoardViewUtil.Num("motion.board.itemTuckS", 0.15f), CardEase.EaseOut)) tucked = true;
                     card.SetVisible(true);
                 }
                 entry.Active = ownerBusy;
             }
+            ConcealDeckItems(true);
             if (tucked) Sound?.Invoke(BoardSound.Tuck);
         }
 
-        /// <summary>Sahibin şu anki pozuna göre <paramref name="row"/>. satırdaki eşyanın (çipin) pozu: kartın sağında çip sütunu
-        /// (<see cref="BoardLayout.ItemOffsetMm"/>), sahibin biraz arkasında.</summary>
-        static void ItemPose(BoardCardView owner, int row, out Vector3 pos, out float angle)
+        /// <summary>Sahibin şu anki pozuna göre <paramref name="row"/>. satırdaki kit kâğıdının pozu. Yuvadaki fiş kendi eğiminde dururken kâğıtlar
+        /// düz dizilir ve kendi küçük eğimlerini alır (tasarım); fiş kalkıp dönünce diziyi birlikte döndürür.</summary>
+        static void ItemPose(FollowEntry e, int row, out Vector3 pos, out float angle)
         {
-            var t = owner.transform;
-            angle = t.localEulerAngles.z;
-            Vector2 off = BoardLayout.ItemOffsetMm(row);
-            Vector3 d = Quaternion.Euler(0, 0, angle) * new Vector3(off.x / 1000f, -off.y / 1000f, 0);
-            float dz = BoardLayout.CardZ(BoardLayout.ItemLevel(row)) - BoardLayout.CardZ(BoardLayout.PocketLevel);
-            pos = t.localPosition + d + new Vector3(0, 0, dz);
+            var t = e.Owner.transform;
+            float turn = Mathf.DeltaAngle(BoardLayout.CardAngle(e.Job), t.localEulerAngles.z);
+            angle = KitPaperLayout.Angle(e.Job, row) + turn;
+            var at = e.Stack[row];
+            float down = at.CentrePx * PersonCardLayout.Metre, side = BoardLayout.ItemOffsetMm(0).x / 1000f;
+            pos = t.localPosition + Quaternion.Euler(0, 0, turn) * new Vector3(side, -down, 0) + new Vector3(0, 0, -at.FrontMm / 1000f);
         }
 
         /// <summary>
@@ -722,9 +714,21 @@ namespace Corrigible.Desk
             {
                 var card = e.Items[n];
                 if (card == null || Owned(card)) continue;
-                ItemPose(e.Owner, e.Rows[n], out var pos, out float angle);
+                ItemPose(e, e.Rows[n], out var pos, out float angle);
                 card.Place(pos, angle);
                 if (disableInput) card.SetInteractive(false);
+            }
+        }
+
+        /// <summary>Kapalı destedeki kişinin kit kâğıtları da fişiyle birlikte gizlenir (Ek5-F5).</summary>
+        void ConcealDeckItems(bool rebound)
+        {
+            for (int i = 0; i < follows.Count; i++)
+            {
+                var e = follows[i];
+                if (e.Owner == null) continue;
+                for (int n = 0; n < e.Items.Count; n++)
+                    if (e.Items[n] != null) e.Items[n].SetConcealed(e.Job == null && e.Owner.Concealed && !Owned(e.Items[n]), rebound);
             }
         }
 
@@ -741,7 +745,7 @@ namespace Corrigible.Desk
                     for (int n = 0; n < e.Items.Count; n++)
                     {
                         var c = e.Items[n];
-                        if (c != null && !Owned(c)) c.SetInteractive(interactive && clickable.Contains(c));
+                        if (c != null && !Owned(c)) c.SetInteractive(interactive && Reachable(c));
                     }
                 e.Active = act;
             }
@@ -763,17 +767,17 @@ namespace Corrigible.Desk
                     var kit = stacks[k];
                     if (kit == null) continue;
                     int m = kit.TopIds.Count;
+                    StoreView.StackOrder(s, row, k, out int filled);
                     for (int d = 0; d < m; d++)
                     {
                         string id = kit.TopIds[d];
                         if (id == null || !items.TryGetValue(id, out var card)) continue;
                         seen.Add(id);
-                        // Ek 4 · E3 11.9: yığının sayısı üst kartın kit kartı yüzünde (kayışla gelen yeni ürün dahil)
-                        card.SetDepotCount(d == m - 1 ? kit.CountText : "");
+                        // Kartın boyu ve üst kartın yüzünde yığının sayısı (elde tutulan ve kayışla gelen dahil)
+                        card.SetDepotStack(filled, d == m - 1 ? kit.CountText : "");
                         if (d == m - 1) clickable.Add(card);
                         if (Owned(card)) { Skip(card); continue; }
                         if (HeldForSlide(id)) continue;   // yeni ürün: TARİF kutusunda bekler ya da kayar (RenderNewItem)
-                        // Ek 4 · E3 11.9: dolu yığınlar aynı bantta soldan sıkışık (StoreView.StackCard)
                         var at = StoreView.StackCard(s, row, k, m - 1 - d);
                         if (fresh.Contains(card))
                             card.Place(BoardLayout.MmToLocal(at, BoardLayout.CardZ(BoardLayout.KitLevel(m - 1 - d))), 0);
@@ -803,7 +807,7 @@ namespace Corrigible.Desk
             return c;
         }
 
-        // ------------------------------------------------------------------ yeni ürün: kayış ve YENİ (Aşama 5 · R18d, D9-A)
+        // ------------------------------------------------------------------ yeni ürün: kayış ve YENİ (Aşama 5 · R18d, D9-A; Ek5-F8)
 
         bool HeldForSlide(string id) =>
             newItem != null && id == newItem.ItemId && (slide == SlideState.Waiting || slide == SlideState.Sliding);
@@ -839,8 +843,8 @@ namespace Corrigible.Desk
         }
 
         /// <summary>
-        /// Yeni ürünün kartı: K4'e gelmeden TARİF kutusunda bekler (kayıttan devam, K1'den bakış); K4'teyken kayış başlar. YENİ
-        /// levhası dokunulana dek kartın üstünde.
+        /// Yeni ürünün kartı: K4'e gelmeden TARİF kutusunda bekler (kayıttan devam, K1'den bakış); K4'teyken kayış başlar. Dokunulana
+        /// dek kartın üzerine gelme etiketinde YENİ satırı var (tasarımda levha yok).
         /// </summary>
         void RenderNewItem(BoardSnapshot s, bool anim)
         {
@@ -865,10 +869,18 @@ namespace Corrigible.Desk
             }
             else if (card != null && slide == SlideState.Sliding) card.SetVisible(true);
 
-            if (store == null) return;
-            if (store.NewTag != null) store.NewTag.SetText(Corrigible.Core.Loc.T("YENİ"));
-            bool tagged = card != null && !newTouched && (NewItemTagged == null || NewItemTagged(newItem));
-            store.ShowNew(card, tagged, anim);
+            bool isNew = card != null && !newTouched && (NewItemTagged == null || NewItemTagged(newItem));
+            MarkNew(isNew || card == newMarked ? card : null);
+        }
+
+        /// <summary>YENİ satırını taşıyan kart: dokunulmamış yeni ürün; ilk dokunuşta satır okunsun diye işaretçi çıkana dek kalır.</summary>
+        public BoardCardView NewItemMark => newMarked;
+
+        void MarkNew(BoardCardView card)
+        {
+            if (newMarked != null && newMarked != card) newMarked.HoverExtra = null;
+            newMarked = card;
+            if (card != null) card.HoverExtra = Corrigible.Core.Loc.T("YENİ");
         }
 
         static bool IsStored(BoardSnapshot s, string id)
@@ -881,7 +893,7 @@ namespace Corrigible.Desk
         Vector3 WaitingPose()
         {
             var mm = order != null ? order.RecipeHomeMm(cardRoot) : BoardLayout.Recipe;
-            return BoardLayout.MmToLocal(mm, BoardLayout.CardZ(WorkOrderView.RecipeLevel + 1f));
+            return BoardLayout.MmToLocal(mm, BoardLayout.CardZ(BoardLayout.RecipeLevel + 1f));
         }
 
         void StartSlide(BoardCardView card)
@@ -902,25 +914,27 @@ namespace Corrigible.Desk
         {
             if (c == null || newItem == null || c != newCard || newTouched || !interactive) return;
             newTouched = true;
-            if (store != null) store.ShowNew(c, false, true);
             NewItemTouched?.Invoke(newItem);
+        }
+
+        void OnCardLeft(BoardCardView c)
+        {
+            if (c == newMarked && newTouched) MarkNew(null);
         }
 
         // ------------------------------------------------------------------ iş emri: form ve tarif kartı (Aşama 5 · R18c)
 
         /// <summary>
-        /// Formun yazıları ve TARİF kutusundaki tarif kartı. Kart yoksa form kartı havuza döner. [B] Kabul edilen bırakmanın
-        /// kopyası (aynı tarif) form kartı olur: oyuncunun bıraktığı yerde kalır (sunucu pozu önceden yazar), sıçramaz.
+        /// Formun yuvaları, damgası ve tarif kartı. Kart yoksa form kartı havuza döner. [B] Kabul edilen bırakmanın kopyası (aynı tarif) form
+        /// kartı olur: bırakıldığı yerden kendi yerine süzülür.
         /// </summary>
         void RenderOrder(BoardSnapshot s, bool anim)
         {
             var o = s.Order;
             if (order != null && o != null) order.SetSheet(o);
-            if (order != null) order.SetCrew(CrewLine(s));
             var d = o != null ? o.Card : null;
             if (d == null)
             {
-                formFromCopy = false;
                 if (formRecipe != null)
                 {
                     var old = formRecipe;
@@ -941,7 +955,6 @@ namespace Corrigible.Desk
                     recipeCopies.Remove(copy);
                     if (card != null && card != copy) { if (Owned(card)) pendingRelease.Add(card); else Release(card); }
                     card = copy;
-                    formFromCopy = true;
                 }
                 else if (card == null)
                 {
@@ -956,29 +969,8 @@ namespace Corrigible.Desk
             if (Owned(card)) { Skip(card); return; }
             Prep(card, s);
             card.Bind(d);
-            string key = !string.IsNullOrEmpty(o.OrderId) ? o.OrderId : d.Id;
-            Vector3? pose = RecipePose != null ? RecipePose(key) : null;
-            if (!pose.HasValue && formFromCopy && card.gameObject.activeSelf)
-            {
-                // Kabul edilen bırakma: emrin kimliği komuttan sonra belli olur, sunucu pozu henüz yazmamış olabilir. Kart
-                // bırakıldığı yerde (iş emri alanına kırpılarak) kalır; sunucu OrderRecipeCard'ın pozunu sonra saklar.
-                var here = BoardLayout.LocalToMm(card.Moving ? card.Target : card.transform.localPosition);
-                float angle = card.Moving ? card.TargetAngle : card.transform.localEulerAngles.z;
-                pose = new Vector3(here.x, here.y, Mathf.DeltaAngle(0, angle));
-            }
-            formFromCopy = false;
-            order?.LayoutRecipe(card, pose, anim && !isNew);
-        }
-
-        /// <summary>
-        /// Ek 4 · E3 11.8 (k4b): formun alt satırı "ÜRETİM EKİBİ: ad" (ÜRETİM EKİBİ cebindeki kişi; cep boşsa "—"). Anlık görüntünün cep
-        /// verisinden okunur (Core'a ve anlık görüntüye dokunmaz).
-        /// </summary>
-        static string CrewLine(BoardSnapshot s)
-        {
-            string name = null;
-            if (s.PocketOccupant.TryGetValue("craft", out var id) && id != null) name = s.Person(id)?.Name;
-            return Corrigible.Core.Loc.F("ÜRETİM EKİBİ: {0}", string.IsNullOrEmpty(name) ? "—" : name);
+            card.HoverExtra = o.OutputLine;
+            order?.LayoutRecipe(card, anim && !isNew);
         }
 
         BoardCardView FindCopy(string recipeId)
@@ -1068,20 +1060,13 @@ namespace Corrigible.Desk
             return ia.CompareTo(ib);
         }
 
-        // ------------------------------------------------------------------ yazılar, dosya, zarf
+        // ------------------------------------------------------------------ yazılar, dosya
 
         void RenderTexts(BoardSnapshot s, bool anim)
         {
             RenderHeader(s.Header, anim);
             BoardViewUtil.SetText(lockTagLine2, s.LockReason);
-            BoardViewUtil.SetText(hurdaLine2, s.HurdaPlateLine);
-            if (lostEnvelope != null)
-            {
-                lostEnvelope.SetCover(s.LostCover);
-                // Ek 4 · E3 11.11: klasörün sekmeleri (ad + meslek; meslek anlık görüntünün kişi kartından, ölenler orada Lost = true) ve sayısı
-                lostEnvelope.BindLost(s.Lost, id => s.Person(id)?.Job);
-                if (lostEnvelope.IsOpen) lostEnvelope.Open(s.Lost);
-            }
+            BoardViewUtil.SetText(hurdaLine2, string.IsNullOrEmpty(hurdaArrow) || s.HurdaPlateLine == null ? s.HurdaPlateLine : s.HurdaPlateLine.Replace("→", hurdaArrow));
             // Ek 4 · E3 11.7 (K4-S2): panodaki açık kâğıt seçili kişinin künyesini yazar (seçim yokken "— kart seç —")
             if (folderPaper != null) folderPaper.Bind(s.Folder, s.FolderCoverLine);
             if (folder != null)
@@ -1101,7 +1086,7 @@ namespace Corrigible.Desk
             if (header == null) return;
             text = text ?? "";
             if (pendingHeader != null) { SetHeaderText(pendingHeader); pendingHeader = null; }
-            string old = header.text ?? "";
+            string old = headerSource ?? header.text ?? "";
             if (old == text) return;
             if (!anim || marks == null || old.Length == 0) { SetHeaderText(text); return; }
             float seconds = BoardViewUtil.Num("motion.board.chalkRewriteS", 0.2f);
@@ -1114,17 +1099,75 @@ namespace Corrigible.Desk
         /// Ek 4 · E3 11.3: sürüm şeridi bakalit levhanın yazı kutusuna (RectTransform genişliği) sığar: uzun başlık (EN, durum eki) sahnedeki
         /// puntonun en çok <c>board.k4.slate.text.minScale</c>'ine (0,72: em 14 mm, K4'te 15,8 px) dek küçülür; sığan başlık sahnedeki puntoda.
         /// Otomatik punto değil (TMP enableAutoSizing kapalı kalır).
+        /// Ek5-F11: o puntoda da sığmayan başlık (açlık, yarım tayın, karartma eki) bir ayraçta iki satıra bölünür
+        /// (<c>board.k4.slate.text.twoLineScale</c>) ve levhada dikey ortalanır.
         /// </summary>
         void SetHeaderText(string text)
         {
-            if (headerBaseSize < 0f) headerBaseSize = header.fontSize;
+            if (headerBaseSize < 0f)
+            {
+                headerBaseSize = header.fontSize;
+                headerBaseY = header.transform.localPosition.y;
+                headerBaseHeight = header.rectTransform.sizeDelta.y;
+            }
             if (header.fontSize != headerBaseSize) header.fontSize = headerBaseSize;
+            HeaderBox(headerBaseY, headerBaseHeight);
+            headerSource = text;
             header.text = text;
             float box = header.rectTransform.rect.width;
             if (box <= 0f || string.IsNullOrEmpty(text)) return;
-            float w = header.GetPreferredValues(text, float.PositiveInfinity, float.PositiveInfinity).x;
-            if (w > box)
-                header.fontSize = Mathf.Max(headerBaseSize * BoardViewUtil.Num("board.k4.slate.text.minScale", 0.72f), headerBaseSize * box / w * 0.995f);
+            float w = HeaderWidth(text);
+            if (w <= box) return;
+            float min = BoardViewUtil.Num("board.k4.slate.text.minScale", 0.72f);
+            float two = BoardViewUtil.Num("board.k4.slate.text.twoLineScale", 0.8f);
+            int cut = box / w < min ? HeaderBreak(text, box / two, out w) : -1;
+            if (cut < 0) { header.fontSize = headerBaseSize * Mathf.Max(min, box / w * 0.995f); return; }
+
+            // Ayraç (3 karakter) iki boşluk ve satır sonu olur: karakter sıraları istenen başlıkla aynı kalır (ChangedRectMm)
+            header.text = text.Substring(0, cut) + "  \n" + text.Substring(cut + HeaderSeparator.Length);
+            header.fontSize = headerBaseSize * Mathf.Min(two, box / w * 0.995f);
+            HeaderBox(headerBaseY, BoardLayout.Slate.height * 0.001f);
+            header.ForceMeshUpdate();
+            var info = header.textInfo;
+            if (info == null || info.lineCount < 2) return;
+            // büyük harf yüksekliği: tek satırın orta çizgisi iki satırın orta çizgisi olur
+            var face = header.font.faceInfo;
+            float cap = face.pointSize > 0 ? face.capLine / face.pointSize * face.scale * 0.1f : 0f;
+            float pitch = info.lineInfo[0].baseline - info.lineInfo[1].baseline;
+            HeaderBox(headerBaseY + (pitch + cap * (headerBaseSize - header.fontSize)) * 0.5f * header.transform.localScale.y, BoardLayout.Slate.height * 0.001f);
+        }
+
+        const string HeaderSeparator = " · ";
+
+        float HeaderWidth(string text) => header.GetPreferredValues(text, float.PositiveInfinity, float.PositiveInfinity).x;
+
+        void HeaderBox(float y, float height)
+        {
+            var rt = header.rectTransform;
+            if (rt.sizeDelta.y != height) rt.sizeDelta = new Vector2(rt.sizeDelta.x, height);
+            var p = rt.localPosition;
+            if (p.y == y) return;
+            p.y = y;
+            rt.localPosition = p;
+        }
+
+        /// <summary>
+        /// Bölünecek ayracın yeri (yoksa −1): iki satırı da <paramref name="limit"/>'e sığan son ayraç (ilk satır dolar, durum ekleri alta iner);
+        /// öyle ayraç yoksa iki satırın genişini en aza indiren. <paramref name="width"/> geniş satırın eni.
+        /// </summary>
+        int HeaderBreak(string text, float limit, out float width)
+        {
+            int best = -1;
+            width = float.MaxValue;
+            for (int i = text.IndexOf(HeaderSeparator, System.StringComparison.Ordinal); i > 0; i = text.IndexOf(HeaderSeparator, i + 1, System.StringComparison.Ordinal))
+            {
+                float w = Mathf.Max(HeaderWidth(text.Substring(0, i)), HeaderWidth(text.Substring(i + HeaderSeparator.Length)));
+                if (w > Mathf.Max(limit, width)) continue;
+                width = w;
+                best = i;
+            }
+            if (best < 0) width = HeaderWidth(text);
+            return best;
         }
 
         /// <summary>Eski başlığın değişen parçasının (ortak baş ve son dışı) pano mm dikdörtgeni; ölçülemezse arduvazın tamamı.</summary>
@@ -1231,7 +1274,7 @@ namespace Corrigible.Desk
 
         /// <summary>
         /// K4'e varınca (<c>rig.Current == Shelf && !rig.InTransition</c>) true: kart ve sabit hedef çarpıştırıcıları açılır,
-        /// Pano erişimi kapanır; uzaktayken değişen kilit bir kez oynar. false: tersi; açık deste toplanır, dosya ve zarf kapanır.
+        /// Pano erişimi kapanır; uzaktayken değişen kilit bir kez oynar. false: tersi; açık deste toplanır, dosya kapanır.
         /// </summary>
         public void SetInteractive(bool on)
         {
@@ -1241,7 +1284,6 @@ namespace Corrigible.Desk
             {
                 if (deckView != null && deckView.IsOpen) deckView.Close(true);
                 if (folder != null && folder.IsOpen) folder.Close();
-                if (lostEnvelope != null && lostEnvelope.IsOpen) lostEnvelope.Close();
                 // B6: açık defter kamera giderken animasyonla kapanır; defter kipi K4'e dönüşte kapalı başlar
                 if (book != null && book.State != BookState.Closed && book.State != BookState.Closing) book.Close(true);
                 bookMode = false;
@@ -1258,6 +1300,9 @@ namespace Corrigible.Desk
         /// <summary>Defter kipinde açık kalan sabit hedef: pano yüzü ve MASAYA DÖN levhası.</summary>
         bool KeptInBookMode(Collider c) => c == boardFace || (backTarget != null && c.gameObject == backTarget.gameObject);
 
+        /// <summary>Kart tutulabilir mi: kapalı destede yalnız üst kişi (alttakiler ve bütün destenin kitleri açık elde).</summary>
+        bool Reachable(BoardCardView c) => clickable.Contains(c) && (deckOpenShown || !deckLower.Contains(c));
+
         void ApplyInteractivity()
         {
             // Defter kipinde (§1.12) yalnız pano yüzü, MASAYA DÖN ve defterin kendi çarpıştırıcıları açık.
@@ -1272,12 +1317,11 @@ namespace Corrigible.Desk
             if (boardFace != null) boardFace.enabled = interactive;
             if (hurda != null && hurda.Front != null) hurda.Front.enabled = live;
             if (folder != null) folder.SetInteractive(live);
-            if (lostEnvelope != null) lostEnvelope.SetInteractive(live);
             for (int i = 0; i < active.Count; i++)
             {
                 var c = active[i];
                 if (c == null || Owned(c)) continue;
-                c.SetInteractive(live && clickable.Contains(c) && (deckOpenShown || !deckLower.Contains(c)));
+                c.SetInteractive(live && Reachable(c));
             }
             for (int i = 0; i < follows.Count; i++)
                 if (follows[i].Owner != null && Owned(follows[i].Owner))
@@ -1306,8 +1350,6 @@ namespace Corrigible.Desk
         {
             for (int i = pendingRelease.Count - 1; i >= 0; i--)
                 if (pendingRelease[i] != null && pendingRelease[i].Id == id) { var c = pendingRelease[i]; pendingRelease.RemoveAt(i); return c; }
-            for (int i = exiting.Count - 1; i >= 0; i--)
-                if (exiting[i] != null && exiting[i].Id == id) { var c = exiting[i]; exiting.RemoveAt(i); return c; }
             return null;
         }
 
@@ -1365,14 +1407,6 @@ namespace Corrigible.Desk
                 Release(c);
                 changed = true;
             }
-            for (int i = exiting.Count - 1; i >= 0; i--)
-            {
-                var c = exiting[i];
-                if (c != null && c.Moving) continue;
-                exiting.RemoveAt(i);
-                Release(c);
-                changed = true;
-            }
             return changed;
         }
 
@@ -1419,7 +1453,9 @@ namespace Corrigible.Desk
 
         void LateUpdate()
         {
+            if (deckView != null) deckView.Refresh();
             FollowOwners();
+            ConcealDeckItems(false);
             bool changed = DrainReleases();
 
             if (lamp != null && boardLamp != null)

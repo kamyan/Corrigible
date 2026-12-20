@@ -134,22 +134,17 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Süren na baskınını oynar: G temiz geçilir; A'da (Katar) düz zeminde EMP uzmanı Analist'i kuzey kenarından düşürür; kalan odalar
-        /// betikli kazanılır; sonuç raporlardan (<see cref="Simulation.ResolveRaid"/>). Analist'in kimliği döner.
+        /// Süren na baskınını oynar: kanadın tek odasında (saldırı odası, Katar; Ek 5, Ek5-A7a: G ve GEÇ yok) düz zeminde EMP uzmanı
+        /// Analist'i kuzey kenarından düşürür; kaçışta kalanlar tesisin girişinden çıkar; sonuç raporlardan
+        /// (<see cref="Simulation.ResolveRaid"/>). Analist'in kimliği döner.
         /// </summary>
         static string OverboardRaid(Simulation sim)
         {
             FacilityDeskKit.StartFirst(sim);
             Assert.AreEqual("katar", sim.S.Raid.Params.Event);
-            var G = sim.OpenRaidRoom();
-            Assert.AreEqual(1, G.Room.Index);
-            FacilityDeskKit.Calm(G);
-            FacilityDeskKit.ToGateCore(G);
-            Assert.IsTrue(Baskin.Pass(G));
-            Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(G)).Ok, "G");
-
             var A = sim.OpenRaidRoom();
-            Assert.AreEqual("katar", A.Ev?.Id, "ara vagon Katar");
+            Assert.AreEqual(FacilityMaps.AttackIndex, A.Room.Index, "kanadın tek odası");
+            Assert.AreEqual("katar", A.Ev?.Id, "saldırı odası Katar");
             for (int y = 0; y < Baskin.N; y++)
                 for (int x = 0; x < Baskin.N; x++)
                 {
@@ -169,16 +164,12 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(Baskin.DoAct(A, emp.Id, 3, 1), "EMP");
             ana = A.Units.First(u => u.Id == ana.Id);
             Assert.IsTrue(ana.Overboard && ana.Dead, "Analist vagondan düştü");
+            // Ek5-S7 c: kaçışta kapıya basan çıkar; herkes çıkınca baskın biter
+            FacilityDeskKit.StartEscape(A);
             FacilityDeskKit.ToGateCore(A);
-            Assert.IsTrue(Baskin.Pass(A));
-            Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(A)).Ok, "A");
-            for (int guard = 0; guard < 4 && !sim.RaidRoomsClosed; guard++)
-            {
-                var B = sim.OpenRaidRoom();
-                FacilityDeskKit.PlayRoom(B);
-                var ok = sim.AdvanceRaidRoom(sim.RaidRoomReport(B));
-                Assert.IsTrue(ok.Ok, "oda " + B.Room.Index + ": " + ok.Msg);
-            }
+            Assert.AreNotEqual("player", A.Phase, "herkes çıktı");
+            var ok = sim.AdvanceRaidRoom(sim.RaidRoomReport(A));
+            Assert.IsTrue(ok.Ok, "A: " + ok.Msg);
             Assert.IsTrue(sim.RaidRoomsClosed);
             var result = sim.FacilityRaidResult();
             int slot = sim.S.Raid.Params.Squad.FindIndex(s => s.Type == "ana");

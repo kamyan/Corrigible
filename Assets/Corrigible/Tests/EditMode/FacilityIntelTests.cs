@@ -8,7 +8,7 @@ namespace Corrigible.Tests
 {
     /// <summary>
     /// Tesis baskınları aşama 5 (Docs/TESIS-BASKINLARI-TASARIMI.md §7.1–7.2, §11.2): bina planı bilinen odalar. Teyp (girilen oda),
-    /// evrak (alınan kanattan sıradaki kanadın giriş odası), dinleme nöbeti (Gözetim görevlisi vardiya başına puan; 3 puan bir oda;
+    /// evrak (alınan kanattan sıradaki kanadın odası; Ek5-A2: kanadın tek odası, saldırı odası), dinleme nöbeti (Gözetim görevlisi vardiya başına puan; 3 puan bir oda;
     /// açılacak oda yokken puan bir oda bedelinde tavanlanır), plan tahtası (robotsuz, baskın emrinin kurduğu yapı). Hiçbiri RNG çekmez ve kayıttan aynen yeniden kurulur. Aşama 10: önlem kaplaması; aşama 11: kalıcı tahtanın izleri
     /// (plan = emirdeki tahta, izlerle de).
     /// </summary>
@@ -45,13 +45,16 @@ namespace Corrigible.Tests
         public void Tape_EveryEnteredRoomIsKnown_OnceEach()
         {
             var sim = Sim();
-            var rooms = sim.S.Raid.Params.Rooms.ToList();
+            var p = sim.S.Raid.Params;
+            var rooms = p.Rooms.ToList();
             CollectionAssert.IsEmpty(Known(sim), "baskından önce plan yok");
             var reps = PlayRaid(sim);
-            var entered = reps.Select(r => rooms[r.Room - 1]).Distinct().ToList();
+            // Ek5-A2: raporun Room'u odanın dizinidir (saldırı odası 3), emirdeki sırası değil
+            var entered = reps.Select(r => RaidChain.RoomIdAt(p, r.Room)).Distinct().ToList();
+            CollectionAssert.AreEqual(rooms, entered, "tek oda girildi");
             CollectionAssert.IsSubsetOf(entered, Known(sim));
             Assert.AreEqual(Known(sim).Count, Known(sim).Distinct().Count(), "tekrarsız");
-            Assert.IsTrue(reps.Any(r => r.Return) ? reps.Count > entered.Count : true, "dönüş ziyareti ikinci kez eklenmez");
+            Assert.IsFalse(reps.Any(r => r.Return), "tek odada dönüş ziyareti yok");
             foreach (var id in entered) Assert.IsTrue(sim.FacilityKnown(id), id);
         }
 
@@ -78,8 +81,9 @@ namespace Corrigible.Tests
                     var next = sim.NextLiberationSector(region.Id);
                     if (next != null)
                     {
-                        Assert.IsTrue(sim.FacilityKnown(FacilityMaps.RoomId(next.Id, 1)), "evrak: " + next.Id);
-                        Assert.IsTrue(sim.FacilityPlan.Wing(next.Id).Skip(1).All(r => !sim.FacilityKnown(r.Id)), "yalnız giriş odası");
+                        Assert.IsTrue(sim.FacilityKnown(FacilityMaps.RoomId(next.Id, FacilityMaps.AttackIndex)), "evrak: " + next.Id);
+                        CollectionAssert.AreEqual(new[] { FacilityMaps.RoomId(next.Id, FacilityMaps.AttackIndex) },
+                            sim.FacilityPlan.Wing(next.Id).Select(r => r.Id).ToArray(), "evrağın açtığı oda kanadın tek odası (Ek5-A2)");
                         return true;
                     }
                 }
@@ -89,8 +93,9 @@ namespace Corrigible.Tests
         }
 
         // ---------- Dinleme nöbeti ----------
-        /// <summary>Varsayılan (2026-11-24, geliştirici: "1 vardiyada bir oda haritası"): Gözetim'deki kişi her kapanışta sıradaki
-        /// kanadın planı bilinmeyen ilk odasını açar (G, A, H); puan birikmez, kanat bitince bir oda bedelinde bekler.</summary>
+        /// <summary>Varsayılan (2026-11-24, geliştirici: "1 vardiyada bir oda haritası"): Gözetim'deki kişi kapanışta sıradaki
+        /// kanadın planı bilinmeyen odasını açar (Ek5-A2: kanadın tek odası, saldırı odası); puan birikmez, kanat bitince bir oda bedelinde
+        /// bekler.</summary>
         [Test]
         public void Watch_EveryShift_OpensTheNextUnknownRoom_InOrder()
         {
@@ -98,21 +103,24 @@ namespace Corrigible.Tests
             Assert.AreEqual(1, sim.B.facilityIntelCost, "varsayılan bedel");
             Watch(sim);
             var wing = sim.FacilityPlan.Wing(sim.NextLiberationSector(sim.S.Liberation.CurrentRegion).Id);
-            for (int i = 0; i < 3; i++)
-            {
-                ShelterEventKit.Close(sim);
-                Assert.AreEqual(0, sim.S.Liberation.Facility.Intel, "kapanış " + (i + 1) + ": puan harcandı");
-                CollectionAssert.AreEqual(wing.Take(i + 1).Select(r => r.Id).ToArray(), Known(sim), "kapanış " + (i + 1));
-            }
-            Assert.IsNull(sim.FacilityIntelTarget, "kanadın üç odası da bilinir");
+            Assert.AreEqual(1, wing.Count, "kanadın tek odası");
+            Assert.AreEqual(wing[0].Id, sim.FacilityIntelTarget?.Id, "hedef kanadın saldırı odası");
+            ShelterEventKit.Close(sim);
+            Assert.AreEqual(0, sim.S.Liberation.Facility.Intel, "kapanış 1: puan harcandı");
+            CollectionAssert.AreEqual(new[] { wing[0].Id }, Known(sim), "kapanış 1");
+            Assert.IsNull(sim.FacilityIntelTarget, "kanadın odası bilinir");
             ShelterEventKit.Close(sim);
             Assert.AreEqual(1, sim.S.Liberation.Facility.Intel, "hedef yokken puan bir oda bedelinde bekler");
+            ShelterEventKit.Close(sim);
+            Assert.AreEqual(1, sim.S.Liberation.Facility.Intel, "tavan");
+            CollectionAssert.AreEqual(new[] { wing[0].Id }, Known(sim));
             var plain = NewSim();
-            for (int i = 0; i < 4; i++) ShelterEventKit.Close(plain);
+            for (int i = 0; i < 3; i++) ShelterEventKit.Close(plain);
             Assert.AreEqual(plain.S.Rng.State, sim.S.Rng.State, "dinleme nöbeti RNG çekmez");
         }
 
-        /// <summary>Eski bedel (3; kayıt dengeyi taşır, eski oyunlar böyle sürer): puan birikir, üç kapanışta bir oda.</summary>
+        /// <summary>Eski bedel (3; kayıt dengeyi taşır, eski oyunlar böyle sürer): puan birikir, üç kapanışta bir oda; kanadın tek odası
+        /// (Ek5-A2) bilinince puan bir oda bedelinde tavanlanır.</summary>
         [Test]
         public void Watch_Cost3_ThreeShifts_OpenTheNextUnknownRoom_InOrder()
         {
@@ -120,18 +128,20 @@ namespace Corrigible.Tests
             Watch(sim);
             var wing = sim.FacilityPlan.Wing(sim.NextLiberationSector(sim.S.Liberation.CurrentRegion).Id);
             uint rng0 = sim.S.Rng.State;
-            var expected = new[] { 1, 2, 0, 1, 2, 0 };
+            var expected = new[] { 1, 2, 0, 1, 2, 3 };
             for (int i = 0; i < 6; i++)
             {
                 ShelterEventKit.Close(sim);
                 Assert.AreEqual(expected[i], sim.S.Liberation.Facility.Intel, "kapanış " + (i + 1));
-                Assert.AreEqual(i < 2 ? 0 : i < 5 ? 1 : 2, Known(sim).Count, "kapanış " + (i + 1));
+                Assert.AreEqual(i < 2 ? 0 : 1, Known(sim).Count, "kapanış " + (i + 1));
             }
-            CollectionAssert.AreEqual(new[] { wing[0].Id, wing[1].Id }, Known(sim), "sıra: G, A");
-            Assert.AreEqual(wing[2].Id, sim.FacilityIntelTarget?.Id);
+            CollectionAssert.AreEqual(new[] { wing[0].Id }, Known(sim), "kanadın tek odası");
+            Assert.IsNull(sim.FacilityIntelTarget);
+            ShelterEventKit.Close(sim);
+            Assert.AreEqual(3, sim.S.Liberation.Facility.Intel, "tavan: bir oda bedeli");
             // Çekimsiz: aynı tohumda Gözetim'siz oyunla aynı ana RNG
             var plain = NewSim();
-            for (int i = 0; i < 6; i++) ShelterEventKit.Close(plain);
+            for (int i = 0; i < 7; i++) ShelterEventKit.Close(plain);
             Assert.AreEqual(plain.S.Rng.State, sim.S.Rng.State, "dinleme nöbeti RNG çekmez");
             Assert.AreNotEqual(0u, rng0);
         }
@@ -155,11 +165,11 @@ namespace Corrigible.Tests
             var sim = NewSim();
             Watch(sim);
             var wing = sim.FacilityPlan.Wing(sim.NextLiberationSector(sim.S.Liberation.CurrentRegion).Id);
-            Known(sim).AddRange(wing.Select(r => r.Id));   // kurulum: kanadın üç odası bilinir, açılacak oda yok
+            Known(sim).AddRange(wing.Select(r => r.Id));   // kurulum: kanadın tek odası (Ek5-A2) bilinir, açılacak oda yok
             Assert.IsNull(sim.FacilityIntelTarget);
             for (int i = 0; i < 5; i++) ShelterEventKit.Close(sim);
             Assert.AreEqual(sim.B.facilityIntelCost, sim.S.Liberation.Facility.Intel, "tavan: bir oda bedeli");
-            Assert.AreEqual(3, Known(sim).Count);
+            Assert.AreEqual(1, Known(sim).Count);
         }
 
         // ---------- Kayıt ----------
@@ -184,7 +194,7 @@ namespace Corrigible.Tests
 
         // ---------- Plan tahtası ----------
         /// <summary>
-        /// Plan = baskın emrinin kuracağı tahta, makinesiz: 36 kanadın üç odası × kademe 1/3 × olaylar açık/kapalı × iki ayrı baskın
+        /// Plan = baskın emrinin kuracağı tahta, makinesiz: 36 kanadın tek odası (Ek5-A2) × kademe 1/3 × olaylar açık/kapalı × iki ayrı baskın
         /// tohumu. Yapı, nesneler (hedef dolabın türü baskında core/node olur), geçit, menfez, kepenk ve olay bayrakları bire bir.
         /// Tohumdan bağımsızlık iki tohumun aynı plana denk gelmesiyle sınanır.
         /// </summary>
@@ -224,7 +234,7 @@ namespace Corrigible.Tests
                                 tested++;
                             }
                         }
-            Assert.AreEqual(36 * 3 * 2 * 2 * 2, tested);
+            Assert.AreEqual(36 * 1 * 2 * 2 * 2, tested);
         }
 
         /// <summary>Planla tahtanın hücre eşitliği (yapı, kapılar, olay bayrakları, nesne türü; aşama 10: çift cidar ve yayıcının canı).</summary>
@@ -249,16 +259,16 @@ namespace Corrigible.Tests
 
         /// <summary>
         /// Aşama 10 (K23, kırmızı kalemin verisi): önlemlerin yapısal kaplaması (çift cidar, koku yayıcı) planda da aynı yerde. 36 kanadın
-        /// üç odası × kademe 0/1/2 (yıkım ve köpek birlikte) × olaylar açık/kapalı: plan (<c>PlanCells</c> + <see cref="Baskin.ApplyCounterCells(Baskin.Cell[,], FacilityRoom, bool, IList{int}, Balance)"/>)
-        /// = emirdeki kademelerle kurulan tahta. Kademe 1'de giriş ve ara odada iki çift duvar, hedefte yok; kademe 2'de hedefte de; yayıcı
-        /// her odada kademe kadar.
+        /// tek odası (Ek5-A2; hedef tipi) × kademe 0/1/2 (yıkım ve köpek birlikte) × olaylar açık/kapalı: plan (<c>PlanCells</c> + <see cref="Baskin.ApplyCounterCells(Baskin.Cell[,], FacilityRoom, bool, IList{int}, Balance)"/>)
+        /// = emirdeki kademelerle kurulan tahta. Ek5-S56 (Ek5-A3b): çift cidar kademe 1'den saldırı odasında da (sürüm 15'te hedef odada
+        /// yalnız kademe 2'de); kayıt 26 (Ek5-S75 b): kademe 2'de iki katı duvar; yayıcı her odada kademe kadar.
         /// </summary>
         [Test]
         public void PlanCells_WithCounters_MatchTheBoard_EveryRoomAndLevel()
         {
             int tested = 0;
-            var doubles = new int[3, 3];
-            var emitters = new int[3, 3];
+            var doubles = new int[3, 1];
+            var emitters = new int[3, 1];
             foreach (var wing in Wings)
                 foreach (int level in new[] { 0, 1, 2 })
                     foreach (bool events in new[] { true, false })
@@ -284,23 +294,23 @@ namespace Corrigible.Tests
                             tested++;
                         }
                     }
-            Assert.AreEqual(36 * 3 * 3 * 2, tested);
+            Assert.AreEqual(36 * 1 * 3 * 2, tested);
             int boards = 36 * 2;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 1; i++)
             {
                 Assert.AreEqual(0, doubles[0, i], "kademe 0: çift cidar yok");
                 Assert.AreEqual(0, emitters[0, i], "kademe 0: yayıcı yok");
                 Assert.AreEqual(boards * 1, emitters[1, i], "kademe 1: her odada bir yayıcı");
                 Assert.AreEqual(boards * 2, emitters[2, i], "kademe 2: her odada iki yayıcı");
             }
-            Assert.AreEqual(0, doubles[1, 2], "kademe 1: hedef odada çift cidar yok");
-            Assert.Greater(doubles[1, 0], boards * 2 * 9 / 10, "giriş odalarının çoğunda iki çift duvar");
-            Assert.Greater(doubles[1, 1], boards * 2 * 9 / 10, "ara odaların çoğunda iki çift duvar");
-            Assert.Greater(doubles[2, 2], boards * 2 * 9 / 10, "kademe 2: hedef odada da");
+            // Ek5-A2: giriş ve ara oda yok. Ek5-A3b (Ek5-S56): kademe 1'de de saldırı odasında; kademe 2'de iki katı (Ek5-S75 b, kayıt 26)
+            Assert.Greater(doubles[1, 0], boards * 2 * 9 / 10, "kademe 1: saldırı odasında çift cidar (Ek5-S56)");
+            Assert.Greater(doubles[2, 0], boards * 4 * 9 / 10, "kademe 2: iki katı duvar (Ek5-S75 b)");
+            Assert.LessOrEqual(doubles[2, 0], boards * 4);
         }
 
         /// <summary>
-        /// Aşama 10: simülasyonun plan okuyucusu bugünkü kademeleri kaplar ve baskın emrinin kurduğu tahtayla aynıdır (weu_1'in üç odası);
+        /// Aşama 10: simülasyonun plan okuyucusu bugünkü kademeleri kaplar ve baskın emrinin kurduğu tahtayla aynıdır (weu_1'in tek odası);
         /// alt bayrak kapalıyken kaplama yok. Okuyucu durum yazmaz, RNG çekmez.
         /// </summary>
         [Test]
@@ -381,7 +391,7 @@ namespace Corrigible.Tests
         }
 
         /// <summary>
-        /// Aşama 11 (§9.1, plan = tahta izlerle): 36 kanadın üç odası × kademe 1/3 × olaylar açık/kapalı, rastgele izli emir: plan
+        /// Aşama 11 (§9.1, plan = tahta izlerle): 36 kanadın tek odası (Ek5-A2) × kademe 1/3 × olaylar açık/kapalı, rastgele izli emir: plan
         /// (<c>PlanCells</c> + <see cref="FacilityMarks.Apply"/>) = emirdeki izlerle kurulan ilk ziyaret tahtası (yapı, kapılar, nesne türü,
         /// engelin canı). Uygulanan izin sayısı anlamlı.
         /// </summary>
@@ -417,7 +427,7 @@ namespace Corrigible.Tests
                             tested++;
                         }
                     }
-            Assert.AreEqual(36 * 3 * 2 * 2, tested);
+            Assert.AreEqual(36 * 1 * 2 * 2, tested);
             Assert.Greater(applied, total / 2, "izlerin çoğu uygulanır");
             Assert.Less(applied, total, "bir kısmı uygulanamaz (iki tarafta da atlanır)");
         }

@@ -32,8 +32,11 @@ namespace Corrigible.Desk
         [Tooltip("Portre malzemesinin şablonu (URP Lit, renk beyaz, pürüzlülük kart yüzüyle aynı).")]
         [SerializeField] Material template;
         [SerializeField] Texture2D placeholder;
+        [Header("K4 fişinin gri tonlu baskıları (Ek5-F3; Rev6Ek5PersonSlip üretir)")]
+        [SerializeField] Entry[] prints = new Entry[0];
+        [SerializeField] Texture2D printPlaceholder;
 
-        Dictionary<string, Texture2D> index;
+        Dictionary<string, Texture2D> index, printIndex;
         bool stale;
         readonly Dictionary<string, Material> materials = new Dictionary<string, Material>(StringComparer.Ordinal);
         Material placeholderMaterial;
@@ -41,6 +44,8 @@ namespace Corrigible.Desk
         public IReadOnlyList<Entry> Entries => entries;
         public Material Template => template;
         public Texture2D Placeholder => placeholder;
+        public IReadOnlyList<Entry> Prints => prints;
+        public Texture2D PrintPlaceholder => printPlaceholder;
 
         /// <summary>Editör araçları ve testler için içerik.</summary>
         public void Configure(Entry[] list, Material templateMaterial, Texture2D placeholderTexture)
@@ -49,6 +54,20 @@ namespace Corrigible.Desk
             template = templateMaterial;
             placeholder = placeholderTexture;
             ClearCache();
+        }
+
+        public void ConfigurePrints(Entry[] list, Texture2D placeholderPrint)
+        {
+            prints = list ?? new Entry[0];
+            printPlaceholder = placeholderPrint;
+            ClearCache();
+        }
+
+        /// <summary>Kişinin adının (ya da portre anahtarının) K4 baskısı: kâğıt malzemesinin ayrıntı dokusu; bilinmeyen adda yer tutucu.</summary>
+        public Texture2D PrintFor(string name)
+        {
+            printIndex ??= Index(prints);
+            return printIndex.TryGetValue(KeyOf(name), out var t) ? t : printPlaceholder;
         }
 
         /// <summary>Kişinin adının (ya da portre anahtarının) portre malzemesi; şablon yoksa null.</summary>
@@ -69,16 +88,19 @@ namespace Corrigible.Desk
         public Texture2D TextureFor(string key)
         {
             if (string.IsNullOrEmpty(key)) return null;
-            if (index == null)
-            {
-                index = new Dictionary<string, Texture2D>(StringComparer.Ordinal);
-                foreach (var e in entries)
-                {
-                    string k = KeyOf(e.key);
-                    if (k.Length > 0 && e.tex != null && !index.ContainsKey(k)) index.Add(k, e.tex);
-                }
-            }
+            index ??= Index(entries);
             return index.TryGetValue(key, out var t) ? t : null;
+        }
+
+        static Dictionary<string, Texture2D> Index(Entry[] list)
+        {
+            var d = new Dictionary<string, Texture2D>(StringComparer.Ordinal);
+            foreach (var e in list)
+            {
+                string k = KeyOf(e.key);
+                if (k.Length > 0 && e.tex != null && !d.ContainsKey(k)) d.Add(k, e.tex);
+            }
+            return d;
         }
 
         Material PlaceholderMaterial()
@@ -110,7 +132,7 @@ namespace Corrigible.Desk
         public void ClearCache()
         {
             stale = false;
-            index = null;
+            index = printIndex = null;
             foreach (var m in materials.Values) Release(m);
             materials.Clear();
             Release(placeholderMaterial);
@@ -125,7 +147,7 @@ namespace Corrigible.Desk
         }
 
         // OnValidate içinde nesne yok edilmez: önbellek bir sonraki istekte bırakılır
-        void OnValidate() { index = null; stale = true; }
+        void OnValidate() { index = printIndex = null; stale = true; }
         void OnDisable() => ClearCache();
 
         /// <summary>

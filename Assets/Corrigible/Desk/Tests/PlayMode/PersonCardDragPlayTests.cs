@@ -150,8 +150,8 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Ek 4 · E3 11.6 (K4, Q11): cepteki kart (MUTFAK) BOŞTA panelinin boş yerine → tek <c>board_assign(kişi, rest)</c>, RNG çekilmez;
-        /// kart destede (yüzü açık deste [731, 197]), BOŞTA bandının sayısı bir artar (<see cref="BoardTopRowView.BostaLine"/>).
+        /// Ek 4 · E3 11.6 (K4, Q11): cepteki kart (MUTFAK) BOŞTA cebinin boş yerine → tek <c>board_assign(kişi, rest)</c>, RNG çekilmez;
+        /// kart destede, MUTFAK bandının sayısı "1/1"den "0/1"e iner (Ek5-F2: BOŞTA bandında sayı yok; <see cref="BoardTopRowView.CountLine"/>).
         /// </summary>
         [UnityTest]
         public IEnumerator PocketCard_ToBosta_Rests_CountUp()
@@ -165,9 +165,9 @@ namespace Corrigible.Desk.Tests
             Assert.IsNotNull(card, "kartın görünümü");
             Assert.IsNotNull(Board.TopRow, "BoardView3D.topRow");
             int deck = before.DeckOrder.Count;
-            Assert.AreEqual(BoardTopRowView.BostaLine(deck), Board.TopRow.BostaLabel.text, "BOŞTA sayısı başta");
+            Assert.AreEqual(BoardTopRowView.CountLine(1, 1), Board.TopRow.CookCount.text, "MUTFAK sayısı başta");
 
-            // BOŞTA panelinin sol altı (deste kartlarının ve hayaletin dışı): hedef çarpıştırıcıyla değil bölgeyle çözülür
+            // BOŞTA cebinin sol altı (destenin dışı): hedef çarpıştırıcıyla değil bölgeyle çözülür
             var bosta = BoardLayout.Bosta;
             var spot = new Vector2(bosta.xMin + 39, bosta.yMax - 30);
             mark = ShiftPlayKit.Mark();
@@ -186,7 +186,34 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.Contains(after.DeckOrder, person, "destede");
             Assert.AreEqual(deck + 1, after.DeckOrder.Count, "deste bir arttı");
             Assert.IsTrue(Board.Deck.Contains(card), "deste görünümünde");
-            Assert.AreEqual(BoardTopRowView.BostaLine(deck + 1), Board.TopRow.BostaLabel.text, "BOŞTA sayısı bir arttı");
+            Assert.AreEqual(BoardTopRowView.CountLine(0, 1), Board.TopRow.CookCount.text, "MUTFAK sayısı bir indi");
+            AssertNotRefused();
+        }
+
+        /// <summary>
+        /// Ek5-F2: bant cebin dışında, üstünde durur; kart boş cebin bandının (GÖZETİM) üstüne bırakılınca da cebe oturur (eski cep bandı kapsıyordu).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator PocketCard_OnEmptyPocketsBand_Assigns()
+        {
+            const string from = "cook", to = "watch";
+            yield return Arrive();
+            var before = Board.Last;
+            Assert.IsTrue(before.PocketOccupant.TryGetValue(from, out var person) && !string.IsNullOrEmpty(person), "V.001'de MUTFAK cebinde biri var");
+            Assert.IsFalse(before.PocketOccupant.TryGetValue(to, out var there) && !string.IsNullOrEmpty(there), "GÖZETİM boş (" + there + ")");
+            Assert.IsNull(Sim.AssignResidentCheck(person, to), "Core bu atamayı kabul eder");
+            var card = Board.CardFor(person);
+            float Px(int i) => Token("board.k4v8.px.band.gozet[" + i + "]", new[] { 1119f, 134f, 220f, 30f }[i]);
+            var band = BoardLayout.PxToMm(new Rect(Px(0), Px(1), Px(2), Px(3)));
+            Assert.Less(band.center.y, BoardLayout.Pocket(to).yMin, "bandın ortası cebin üstünde");
+            mark = ShiftPlayKit.Mark();
+            yield return BoardPlayKit.Drag(card.gameObject, BoardPlayKit.BoardWorld(band.center), 12);
+            Assert.AreEqual(1, drops.Count, "tek bırakma sonucu (BoardDragController.Resolved)");
+            Assert.AreEqual(BoardTarget.Pocket(to), drops[0].Target, "hedef bandın cebi");
+            Assert.IsTrue(drops[0].Accepted, "bırakma kabul edildi");
+            yield return BoardPlayKit.WaitFor(() => !Drag.Busy && !card.Moving && card.LiftMm <= 1e-3f, 3, "kart cebe oturmadı");
+            AssertCommand(person, to);
+            AssertSeated(card, to);
             AssertNotRefused();
         }
 
@@ -234,7 +261,8 @@ namespace Corrigible.Desk.Tests
             var seat = BoardLayout.MmToLocal(BoardLayout.CardCentre(job), BoardLayout.CardZ(BoardLayout.PocketLevel));
             Assert.Less(Vector3.Distance(seat, card.Target), 1e-5f, card.Id + ": hedefi " + job + " cebi");
             Assert.Less(Vector3.Distance(seat, card.transform.localPosition), 1e-4f, card.Id + ": " + job + " cebinde (±0,1 mm)");
-            Assert.AreEqual(0, card.TargetAngle, 1e-3f, card.Id + ": düz");
+            Assert.AreEqual(BoardLayout.CardAngle(job), card.TargetAngle, 1e-3f, card.Id + ": yuvanın eğimi (Ek5-F3)");
+            Assert.AreEqual(BoardLayout.CardAngle(job), Mathf.DeltaAngle(0, card.transform.localEulerAngles.z), 0.01f, card.Id + ": duran açısı");
             Assert.AreEqual(0, card.LiftMm, 1e-3f, card.Id + ": inik");
             Assert.IsFalse(Drag.Owns(card), card.Id + ": sahiplik panoya döndü");
             Assert.IsTrue(card.Collider != null && card.Collider.enabled, card.Id + ": girdi geri verildi");

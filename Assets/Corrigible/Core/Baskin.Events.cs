@@ -33,8 +33,9 @@ namespace Corrigible.Core
                 ["tup"] = (Loc.N("Basınçlı tüp rafı"), Loc.N("Vurulan tüp ıslık çalar ve bir tur sonra çizili hattında uçar: hattaki ilk birime 1 hasar verir ve onu iter."), Loc.N("TÜP")),
                 ["yag"] = (Loc.N("Hidrolik yağ sızıntısı"), Loc.N("2. tur sonunda hortum patlar: yağdaki birim itilince, çekilince ya da vurulunca yağ bitene kadar kayar; çarpışma 1 hasar."), Loc.N("YAĞ")),
                 // Tesis aşama 12: iki tesis şartı (FacilityMaps.EventFor; yalnız tesis planından ve tesis emrinden gelir, örnek tahtada yok).
-                // Kurallar Baskin.Conditions.cs'te
-                ["katar"] = (Loc.N("Katar"), Loc.N("Vagonların kuzey ve güney kenarı açık: dışarı itilen düşer; makine yok olur, ekip üyesi yaralı döner. Dönüşte bağlantıya yakın makineler sonraki vagona geçer; Teknisyen vagonu ayırabilir (AYIR)."), Loc.N("KATAR")),
+                // Kurallar Baskin.Conditions.cs'te. Ek5-Y7a (Ek5-S197 a): baskın tek oda; üç odanın sözleri (dönüş, sonraki vagon, AYIR, ara
+                // odanın sayıları) kalktı, eski cümleler çeviri tablosunda kalır
+                ["katar"] = (Loc.N("Katar"), Loc.N("Vagonun kuzey ve güney kenarı açık: dışarı itilen düşer; makine yok olur, ekip üyesi yaralı döner."), Loc.N("KATAR")),
                 ["yalpa"] = (Loc.N("Yalpa"), Loc.N("Zemin 2., 4. ve 6. tur sonunda batıya, doğuya, batıya yatar; sabitlenmemiş her şey 1 kare kayar, engele çarpan 1 hasar alır."), Loc.N("YALPA")),
                 // Bina şartları ilk aşama (KAPI-BELGELERI §B.9): robot kol kaynak kolunun kurulumunu ve çizimini paylaşır (darbe dönüşü
                 // değiştirmez); yürüyen yol EDDY'nin havalimanı terminalinin yeni kuralıdır (Baskin.Walkway.cs). Eski kimlikler örnek tahta için kalır
@@ -42,16 +43,18 @@ namespace Corrigible.Core
                 // İkinci aşama: SOLACE'ın gökdelen asansörü (yük asansörünün durakları, yolculuksuz) ve EMBER'in varilleri (tüpün fitili, dört komşu)
                 ["kabin"] = (Loc.N("Asansör"), Loc.N("Kabin çift turların sonunda içindekini öbür durağa taşır; iniş durağı doluysa bekler."), Loc.N("KABİN")),
                 ["varil"] = (Loc.N("Varil"), Loc.N("Darbe alan varil bir tur sonra patlar; dört yanındaki herkes 1 hasar alır."), Loc.N("VARİL")),
-                // Üçüncü aşama: CAIRN'in döküm oluğu (hep açık hasar alanı) ve QUORUM'un su basmış bölmesi (eylem kesen alan)
-                ["oluk"] = (Loc.N("Döküm oluğu"), Loc.N("Tur sonunda erimiş metal oluğunda duran her birim 1 hasar alır. Oluk geçilir, üstünde durulmaz. Ara odada bir, hedefte iki oluk bulunur. Hep açık bir kuraldır."), Loc.N("DÖKÜM")),
+                // Üçüncü aşama: CAIRN'in döküm oluğu (hep açık hasar alanı) ve QUORUM'un su basmış bölmesi (eylem kesen alan). Oluğun sayısı
+                // odadan odaya değişir (iki; ikincisi sığmazsa bir, SetupTroughs): cümle sayı söylemez
+                ["oluk"] = (Loc.N("Döküm oluğu"), Loc.N("Tur sonunda erimiş metal oluğunda duran her birim 1 hasar alır. Oluk geçilir, üstünde durulmaz. Hep açık bir kuraldır."), Loc.N("DÖKÜM")),
                 ["bolme"] = (Loc.N("Su basmış bölme"), Loc.N("Su basmış karede duran birim eylem yapamaz, yalnız yürür. Islanan alet ve robot kısa devre yapar. Hep açık bir kuraldır."), Loc.N("SU")),
-                // Dördüncü aşama: HEADWATER'ın kereste yığınları (gazın ateş kancası, varilin fitili) ve BOREALIS'in soğuk koridoru (kural Hurt'te)
-                ["kereste"] = (Loc.N("Yangın"), Loc.N("Atış, alev ya da patlama değen kereste yığını bir tur sonra yanar ve yok olur. Yığın siperdir; ara odada 3, hedefte 4 tane bulunur. Sabotaj, koşu darbesi, çarpma, dinamit ve EMP yığını tutuşturmaz."), Loc.N("YANGIN")),
+                // Dördüncü aşama: HEADWATER'ın kereste yığınları (gazın ateş kancası, varilin fitili; sayısı LumberTarget) ve BOREALIS'in soğuk
+                // koridoru (kural Hurt'te)
+                ["kereste"] = (Loc.N("Yangın"), Loc.N("Atış, alev ya da patlama değen kereste yığını bir tur sonra yanar ve yok olur. Yığın siperdir; odada 4 tane bulunur. Sabotaj, koşu darbesi, çarpma, dinamit ve EMP yığını tutuşturmaz."), Loc.N("YANGIN")),
                 ["koridor"] = (Loc.N("Soğuk koridor"), Loc.N("Soğuk koridorda duran birim aldığı darbeden 1 fazla hasar alır (evre başına bir kez). Eksi kırkta çelik cam gibi kırılır. Hep açık bir kuraldır."), Loc.N("SOĞUK")),
                 // Beşinci aşama: TESSEL'in konteyner limanı (rafın kayar duvarı, kabinin takvimi; Baskin.Stack.cs)
                 ["istif"] = (Loc.N("İstif"), Loc.N("Vinç çift turların sonunda işaretli konteyneri öbür işaretli yere taşır. İniş yerindeki birim 1 hasar alır ve konteynerin gidiş yönünde bir kare itilir; itilemezse vinç o sefer bekler. İniş yerinde nesne varsa vinç bekler, kimse hasar almaz. Konteyner dinamitle yıkılmaz."), Loc.N("VİNÇ")),
                 // Mars finali (Docs/MARS-FINALI-TASARIMI.md §4): iki kural tek kimlikte
-                ["yorunge"] = (Loc.N("Ağırlıksızlık ve fırtına"), Loc.N("İtilen birim bir engele çarpana dek süzülür (bir itmede en çok 1 hasar). Güneş fırtınası 3., 6. ve 9. turun sonunda vurur: siperde durmayan herkes 1 hasar alır."), Loc.N("FIRTINA")),
+                ["yorunge"] = (Loc.N("Ağırlıksızlık ve fırtına"), Loc.N("İtilen birim bir engele çarpana dek süzülür (bir itmede en çok 1 hasar). Güneş fırtınası her üçüncü turun sonunda vurur, son turda vurmaz: siperde durmayan herkes 1 hasar alır."), Loc.N("FIRTINA")),
                 ["yuruyenyol"] = (Loc.N("Yürüyen yol"), Loc.N("Yürüyen yolda okun yönüne atılan adım sayılmaz; banda binmek ve ters yöne yürümek normal bedeldir."), Loc.N("BANT")),
             };
 
@@ -111,15 +114,12 @@ namespace Corrigible.Core
         static bool InCloud(BState B, int x, int y) => B.Ev != null && B.Ev.Id == "bulut" && Inb(x, y) && CellAt(B, x, y).Cloud;
 
         /// <summary>Çıkışlardan yürüyüş uzaklığı (duvar ve nesne geçilmez, birimler sayılmaz; ulaşılamayan −1).</summary>
-        static int[,] ExitSteps(BState B, HashSet<int> blocked = null) => StepsFrom(B, B.Exits, blocked);
-
-        /// <summary><see cref="ExitSteps"/>'in kaynak listesi alan hâli (aşama 12: Katar'ın takipçileri doğu geçidinden yerleşir).</summary>
-        static int[,] StepsFrom(BState B, IEnumerable<Pt> seeds, HashSet<int> blocked = null)
+        static int[,] ExitSteps(BState B, HashSet<int> blocked = null)
         {
             var dist = new int[N, N];
             for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) dist[y, x] = -1;
             var q = new Queue<Pt>();
-            foreach (var e in seeds) if (Passable(B, e.X, e.Y) && dist[e.Y, e.X] < 0) { dist[e.Y, e.X] = 0; q.Enqueue(e); }
+            foreach (var e in B.Exits) if (Passable(B, e.X, e.Y) && dist[e.Y, e.X] < 0) { dist[e.Y, e.X] = 0; q.Enqueue(e); }
             while (q.Count > 0)
             {
                 var p = q.Dequeue();
@@ -403,7 +403,7 @@ namespace Corrigible.Core
         public static bool InCold(BState B, int x, int y) => B != null && B.Ev != null && B.Ev.Id == "koridor" && Inb(x, y) && CellAt(B, x, y).Cold;
 
         public static bool InFlood(BState B, int x, int y) => B != null && B.Ev != null && B.Ev.Id == "bolme" && Inb(x, y) && CellAt(B, x, y).Flood;
-        /// <summary>Gökdelen asansörünün kalkışı (§B.9, "kabin"): çift turlar, 2. turdan, son iki turda değil (6 turda 2, 4; 10 turda 2…8).</summary>
+        /// <summary>Gökdelen asansörünün kalkışı (§B.9, "kabin"): çift turlar, 2. turdan, son iki turda değil (8 turda 2, 4, 6).</summary>
         static bool CabinDeparts(BState B, int t) => t % 2 == 0 && t >= 2 && t < B.MaxTurns - 1;
 
         static Pt ArmTile(EvState ev, int dir) => new Pt(ev.P.X + Dirs[dir][0], ev.P.Y + Dirs[dir][1]);
@@ -1586,8 +1586,9 @@ namespace Corrigible.Core
         public sealed class HazardEdge { public int X, Y, X2, Y2; public string Kind; public bool Soon; }
         /// <summary>Hat: tüpün uçuş hattı (tube; ıslık çalan tube_hot), süzgecin çekişi (pull; Hit: süzgeçte biri var, çarpışır). Aşama 12:
         /// Yalpa'nın kayması (slide; (X2, Y2) kaymanın yönündeki kare, Hit: çarpar ve 1 hasar alır, kaymaz; <see cref="Slides"/>). §B.9 istif:
-        /// vincin itme oku (shove; (X2, Y2) itme karesi, Hit: itilmez, vinç bekler).</summary>
-        public sealed class HazardLine { public int X, Y, X2, Y2; public string Kind; public bool Hit; }
+        /// vincin itme oku (shove; (X2, Y2) itme karesi, Hit: itilmez, vinç bekler). Unit: kayan birimin ya da yatan gövdenin kimliği
+        /// (Ek5-Y3; niyetle çekilen birimin hattı şimdiki karesinden çıkmayabilir); hurdada, yükte ve öbür türlerde 0.</summary>
+        public sealed class HazardLine { public int X, Y, X2, Y2, Unit; public string Kind; public bool Hit; }
         /// <summary>Birim uyarısı: bu turun evre sonunda olayın birime yapacağı (Damage: hasar; birim düşecekse Down).</summary>
         public sealed class HazardWarn { public int Unit, Damage; public bool Down; public string Text; }
 
@@ -1858,12 +1859,12 @@ namespace Corrigible.Core
                         hv.Edges.Add(new HazardEdge { X = p.X, Y = p.Y, X2 = p.X, Y2 = p.Y == 0 ? -1 : N, Kind = "brink" });
                     }
                     break;
-                // Aşama 12: Yalpa. Yatış turunda kayma hatları (kopyada uygulanan kuralın farkı; şimdiki yerlerden), yokuş aşağı kenarın
+                // Aşama 12: Yalpa. Yatış turunda kayma hatları (uyarılarla aynı öngörüden; Ek5-Y3), yokuş aşağı kenarın
                 // okları ve etiket "YALPA 1"; önceki turda soluk oklar ve "YALPA 2". Etiket kenarın orta karesindeki işarette
                 case "yalpa":
                 {
                     bool now = step && TiltAt(pre, t), soon = step && !now && TiltAt(pre, t + 1);
-                    if (now) hv.Lines.AddRange(Slides(B));
+                    if (now) hv.Lines.AddRange(SlideLines(B, post));
                     if (now || soon)
                     {
                         int dir = TiltDir(now ? t : t + 1), x = dir < 0 ? 0 : N - 1;

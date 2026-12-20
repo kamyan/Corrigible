@@ -45,7 +45,7 @@ namespace Corrigible.Desk.EditorTools
 
         static JObject Tokens() => JObject.Parse(File.ReadAllText(SiginakThemeSetup.TokensPath));
 
-        /// <summary>Kökün malzeme düğümleri (e2 zorunlu; e3 yoksa boş).</summary>
+        /// <summary>Kökün malzeme düğümleri (e2 zorunlu; e3 yoksa boş). Kaldırıldı işaretli düğümün malzemesi yoktur, yeniden üretilmez (Ek5-F10).</summary>
         static IEnumerable<JProperty> Specs(JObject t, string root)
         {
             var node = t.SelectToken(root) as JObject;
@@ -54,7 +54,7 @@ namespace Corrigible.Desk.EditorTools
                 if (root == TokenRoot) throw new InvalidOperationException("token yok: " + root);
                 return Enumerable.Empty<JProperty>();
             }
-            return node.Properties().Where(p => !p.Name.StartsWith("_") && p.Value is JObject);
+            return node.Properties().Where(p => !p.Name.StartsWith("_") && p.Value is JObject && !SiginakThemeSetup.IsRemoved(p.Value));
         }
 
         /// <summary>Tokendaki her malzemenin yolu (anahtar → asset yolu; e2 ve e3).</summary>
@@ -114,6 +114,13 @@ namespace Corrigible.Desk.EditorTools
                 var tint = Hex((string)spec["tint"] ?? (string)spec["hex"]);
                 m.SetColor("_BaseColor_Value", tint);
                 notes.Add("çarpan #" + ColorUtility.ToHtmlStringRGB(tint));
+                // Ek 4 · E4 8a: atlasın oda kopyası (ör. K4 panosunun e4_k4_pano_bc'si); yalnız token verirse, yoksa kaynağın atlası kalır
+                if (spec["texture"] != null && m.HasProperty("_BaseMap"))
+                {
+                    var tex = AssetDatabase.LoadAssetAtPath<Texture2D>((string)spec["texture"]) ?? throw new InvalidOperationException("doku yok: " + spec["texture"]);
+                    m.SetTexture("_BaseMap", tex);
+                    notes.Add("doku " + tex.name);
+                }
                 if (spec["smoothness"] != null && m.HasProperty("_Roughness"))
                 {
                     float g = MeanOrmGreen(m);

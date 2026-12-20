@@ -35,28 +35,32 @@ benzerleri) silindi; tesis artık asset'te de açık. Alt bayrak kapalı testler
 oda zinciri yardımcılarına geçti: Core'da `FacilityKit.ResolveRaid`/`WinRaid`, Desk'te `FacilityDeskKit`, editörde
 `RaidChainFixture`, PlayMode'da `FacilityRewardPlayKit.WinRaid`.
 
+Ek 5 (tek odalı baskın, kayıt 25 ve 26) notu: tesis satırları bugünkü tek odaya göre düzeltildi; kaldırılan kodun testleri de gitti. Bazı
+test adları eski akıştan kaldı (ör. `Order_AlwaysHasThreeRooms`, `ResultCard_RelayBroken_AfterTwoFallBacks`); sınıfın özeti bugünkü kuralı
+yazar. Parantezdeki sayılar sınıfın yazıldığı aşamadandır, güncel sayıyı koşu verir.
+
 | Dosya | Ne kilitler |
 |---|---|
-| `Tests/EditMode/LiberationCampaignTests` | açılış, sektör sırası, ödüller, sınır seçimi, bütün harekâtın kazanılabilmesi (baskınlar oda zinciriyle, `FacilityKit`), makinelerin kopyalanması, sivil güven (kayıp, ayakta kalan sivil ödülü, tavan), her emirde üç oda (kartlı ve kartsız), alarm ve karşı saldırı (`facilityDefenseEnabled = false` ile eski kural), kayıt/devam (`raid_room` dahil) |
+| `Tests/EditMode/LiberationCampaignTests` | açılış, sektör sırası, ödüller, sınır seçimi, bütün harekâtın kazanılabilmesi (baskınlar oda zinciriyle, `FacilityKit`), makinelerin kopyalanması, sivil güven (kayıp, ayakta kalan sivil ödülü, tavan), her emirde kanadın tek odası (kartlı ve kartsız), alarm ve karşı saldırı (`facilityDefenseEnabled = false` ile eski kural), kayıt/devam (`raid_room` dahil) |
 | `Tests/EditMode/DoorTests` | sığınağın kapısı: ilk vuruş, aç/açma ve seçim, cevapsız ziyaretçi, vuruş aralığı ve ana RNG'ye dokunmama, kopya ve silahlı sakinin koşulları, bedeller, kart tablosunun bütünlüğü, kayıttan devam |
 | `Tests/EditMode/PlanningBoardTests` | isimli kadro, tek kişi/tek iş, kit/eşya sahipliği, üretim girdisinin bir kez ödenmesi, eğitim, fiş, kalıcı kayıp, hurdalama, ikmalden kit toparlama ve kayıt/devam |
 | `Desk/Tests/EditMode/PlanningBoardSceneTests` | Revizyon 3 kartlı pano sahnede: bileşenler ve bağları, plakalar ve yazılar, eski tuvalin, rafın ve `Shelter controller`'ın yokluğu (Aşama 10), eski kabul penceresinin yokluğu ve kabul istasyonunun bağları, şalter (kapak, kol)/kâğıt/EVRAK kutusu, karartma ve eksik script yokluğu |
 | `Desk/Tests/EditMode/Rev3BoardLayoutTests`, `Rev3BoardSnapshotTests`, `Rev3BoardDropRulesTests` | pano mm ↔ model yereli, cepler (Gözetim cebi oyunda hep açık), deste ve aralığı Gözetim cebine bağlı: cepsiz geometri 1098 mm ve min(82, 636/(n−1)) (saf düzen testi; sadeleştirme ertelendi), cep açıkken 980 ve 518 (tesis aşama 5); sahnede tepsi cepsiz yerde, `FacilityWatchPlayTests` iki durumda desteyi ve tepsiyi sınar; anlık görüntünün Core'dan kurulması (RNG/komut yok); bırakmanın tek Core komutuna çevrilmesi ve önizleme metni |
-| `Tests/EditMode/FacilityIntelTests`, `Desk/Tests/EditMode/FacilityPlanSheetTests`, `FacilityWatchPocketTests`, `FacilityRadioDeskTests`; PlayMode `FacilityPlanPlayTests`, `FacilityWatchPlayTests`, `FacilityRaidPlayTests` | tesis aşama 5: teyp, evrak ve dinleme nöbeti (RNG çekmez, kayıttan aynen kurulur); planın baskın tahtasıyla kare kare eşitliği (36 kanat × 3 oda × kademe 1/3 × olaylar × iki tohum, makinesiz); görev fişinin yanındaki üç pafta (robot alanı yok, PLAN YOK, TR/EN sığma, fişle açılıp kapanma); Gözetim cebi (tek `board_assign`, şerit ve önizleme); telsiz masasında YAYINDA lambası ve teyp; ana bayrak kapalı testleri kayıt 21'de silindi |
+| `Tests/EditMode/FacilityIntelTests`, `Desk/Tests/EditMode/FacilityPlanSheetTests`, `FacilityWatchPocketTests`; PlayMode `FacilityPlanPlayTests`, `FacilityWatchPlayTests`, `FacilityRaidPlayTests` | tesis aşama 5: teyp, evrak ve dinleme nöbeti (RNG çekmez, kayıttan aynen kurulur); planın baskın tahtasıyla kare kare eşitliği (kanatların saldırı odası × kademe × olaylar, makinesiz); görev fişinin yanındaki pafta (robot alanı yok, PLAN YOK, TR/EN sığma, fişle açılıp kapanma); Gözetim cebi (tek `board_assign`, şerit, önizleme ve üç kutu); ana bayrak kapalı testleri kayıt 21'de silindi |
 | `Tests/EditMode/FacilityMoveTests`, `FacilityFallenTests`, `FacilityBotTests` (yardımcı `FacilityKit`) | tesis aşama 6 (Core): eylem API'si ve bedeller, eski tahtada hiçbir hamle yok, her hamlenin kuralı ve kenarları (pusu, koşu darbesi, sürükleme, fırlatma, iki kişilik iş, menfez), `Preview_Unchanged` (refaktör öncesi `Preview` gövdesiyle karşılaştırma), büyük sandık yerleşimi ve ödülü; gövde, yük, rapor ve zincir (`Body`, `Picked`, `CargoAt`, `Opened`, `Crate`), ölüm tablosunun Katar ve savunma dışındaki her satırı, son nefes, `Extracted` ve f2 kaydı; her hamlenin geri alması yansımalı tam döküm ve imzayla (`FacilityKit.FullDump`, `AssertUndoRestores`), `CopyInto_CoversEveryField`; bot iki düşen politikasıyla (`hep`/`hic`) zinciri oynar, efekt sayacı her efekti bir kez sayar |
-| `Tests/EditMode/FacilityRewardTests` (21), `FacilityRecipeTests` (21), `FacilityGearTests` (45), `FacilityDogTests` (12), `FacilityCaptiveTests` (12) (yardımcı `FacilityKit`: `Gear`, `AddGadget`, `AddDog`, `AddMachine`, `Captive`, `Flat`, `ActPreviewed`, `Fresh`, `WithGear`, `ChooseReward`, `WinRaid`, `CompleteRegion`, `Sim(…, before)`); `FacilityBotTests` (aşama 8 ekleri) | tesis aşama 8 (Core): sunucu ödülü ve kilidi, kayıt ve f3, on iki kazanım, tarif kilidi ve defter sırası, her tarifin girdisi ve süresi, erzak bedeli, emir açıkken eksik kit, depo tavanı, kadroya ekipman, köpeğin dinlenmesi; örme, lokum, üç aygıt, hurda, makine aklı, rapor ekleri, Sedye; kelepçe, tutsak ve komuta tablosu; köpeğin girişi, komutları, yük taşıması, koklama ve düşmesi; her yeni eylemin geri alması tam döküm ve imzayla, önizleme = uygulama. `FacilityBotTests`: `GEAR` politikası zinciri oynar ve `hic`te sayaç 0, determinizm, kelepçe ve kalas senaryoları, köpek ve aygıt uzman değil (GEÇ), yeni efektler bir kez sayılır, planlama botu ödülü seçer, açılan tarifin emrini açar ve takar, bayrak kapalıyken aşama 8 komutu yok. **Tuzak:** `AssertUndoRestores`'tan sonra eski birim başvurusu geri alınan uygulamanın sonucunu taşır; sonraki iddialarda `Fresh(B, u)` kullan. `Gadget_NoRngDraw` dar: yalnız yürüyen yemle tek `EndTurn` (taret ve vinç kapsanmıyor) |
-| `Desk/Tests/EditMode/FacilityMoveTextTests` (10), `FacilityMovesPresentationTests` (16), `FacilityMovesSceneTests` (5), `FacilityBigCrateReportTests` (3) (yardımcı `FacilityMovesTestKit`); PlayMode `FacilityMovesPlayTests` (6; yardımcılar `FacilityPlayKit`: `OpenRaid`, `ArmByKey`, `ClickTile`, `Floor`, `Park`, `Machine`, `FreeNeighbor`) | tesis aşama 7 (sunum, bayrak açık): her hamlenin adı, ayrıntısı, nedeni ve etkisi (TR/EN), sırası ve anlamlılığı, kullanılabilirlik elle yazılmış beklenenlerle, önizleme verisi, fişler, notlar, gözcü ve kapanış satırları, amaç; kaynak sahnesiz: E döngüsü ve kipi kapatanlar, her hamle Core durumuyla, Z, kart nedenleri, uyarılar, `gone`, "Yük yerde kalır" (`CargoFloor_ExitAndGateRows_CargoStays`), son nefes metinleri (`LastBreath_AutoPass_TextsGoWithTeam`); sahne: kart kopyaları Baskin.unity'de kurulur, bağlanır ve tıklanır, en kötü kart iki dilde sığar (`RaidHud.prefab` içeriğinde), harf tuşları tekil, tahtada pusu hattı, yük ve odak, `OperationReport_RowSlots_MatchModel` (DeskGame.unity'de `rows` = `MaxResults`); rapor: büyük sandık KAZANÇ'ta ve SONUÇLAR'da, yuva aşılınca değişmemiş alarm düşer; PlayMode: `Moves_AllSix_GivenInPlay` (aşama 7'nin bitti ölçütü: altı hamle gerçek E tuşu ve gerçek `TileClicked` ile, her biri Z ile geri alınıp yeniden verilir), pusu makine yürüyüşünden sonra ateşlenir, yük makine evresinde düşer ve alınır (amaç düşüşten önce değişmez), gövde kapıdan sonraki paftaya geçer, son nefes gövdesi gerçek otomatik geçişte ekiple kalkar, bayrak kapalıyken E etkisiz. `FacilityRaidPlayTests.FlagOff_SingleBoard_Unchanged` ve `FacilityRaidSceneTests.OldBoard_Unchanged` değiştirilmeden geçer. EditMode test asmdef'inde (`Corrigible.Desk.Tests`) artık `Unity.InputSystem` başvurusu var (KeyMap testi `Key` türünü kullanır) |
+| `Tests/EditMode/FacilityRewardTests` (21), `FacilityRecipeTests` (21), `FacilityGearTests` (48), `FacilityDogTests` (12), `FacilityCaptiveTests` (12) (yardımcı `FacilityKit`: `Gear`, `AddGadget`, `AddDog`, `AddMachine`, `Captive`, `Flat`, `ActPreviewed`, `Fresh`, `WithGear`, `ChooseReward`, `WinRaid`, `CompleteRegion`, `Sim(…, before)`); `FacilityBotTests` (aşama 8 ekleri) | tesis aşama 8 (Core): sunucu ödülü ve kilidi, kayıt ve f3, on iki kazanım, tarif kilidi ve defter sırası, her tarifin girdisi ve süresi, erzak bedeli, emir açıkken eksik kit, depo tavanı, kadroya ekipman, köpeğin dinlenmesi; örme, lokum, üç aygıt, hurda, makine aklı, rapor ekleri, Sedye; kelepçe, tutsak ve komuta tablosu; köpeğin girişi, komutları (havla, getir), yük taşıması ve düşmesi; her yeni eylemin geri alması tam döküm ve imzayla, önizleme = uygulama. `FacilityBotTests`: `GEAR` politikası zinciri oynar ve `hic`te sayaç 0, determinizm, kelepçe ve kalas senaryoları, köpek ve aygıt uzman değil, yeni efektler bir kez sayılır, planlama botu ödülü seçer, açılan tarifin emrini açar ve takar, bayrak kapalıyken aşama 8 komutu yok. **Tuzak:** `AssertUndoRestores`'tan sonra eski birim başvurusu geri alınan uygulamanın sonucunu taşır; sonraki iddialarda `Fresh(B, u)` kullan. `Gadget_NoRngDraw` dar: yalnız yürüyen yemle tek `EndTurn` (taret ve vinç kapsanmıyor) |
+| `Desk/Tests/EditMode/FacilityMoveTextTests` (10), `FacilityMovesPresentationTests` (16), `FacilityMovesSceneTests` (5), `FacilityBigCrateReportTests` (3) (yardımcı `FacilityMovesTestKit`); PlayMode `FacilityMovesPlayTests` (6; yardımcılar `FacilityPlayKit`: `OpenRaid`, `ArmByKey`, `ClickTile`, `Floor`, `Park`, `Machine`, `FreeNeighbor`) | tesis aşama 7 (sunum, bayrak açık): her hamlenin adı, ayrıntısı, nedeni ve etkisi (TR/EN), sırası ve anlamlılığı, kullanılabilirlik elle yazılmış beklenenlerle, önizleme verisi, fişler, notlar, gözcü ve kapanış satırları, amaç; kaynak sahnesiz: E döngüsü ve kipi kapatanlar, her hamle Core durumuyla, Z, kart nedenleri, uyarılar, `gone`, "Yük yerde kalır" (`CargoFloor_StampGoalWalkPickup`), son nefes metinleri (`LastBreath_AutoPass_TextsGoWithTeam`); sahne: kart kopyaları Baskin.unity'de kurulur, bağlanır ve tıklanır, en kötü kart iki dilde sığar (`RaidHud.prefab` içeriğinde), harf tuşları tekil, tahtada pusu hattı, yük ve odak, `OperationReport_PeopleSlots_MatchModel` (DeskGame.unity); rapor: büyük sandık KAZANÇ'ta ve SONUÇLAR'da, yuva aşılınca değişmemiş alarm düşer; PlayMode: `Moves_AllSix_GivenInPlay` (aşama 7'nin bitti ölçütü: altı hamle gerçek E tuşu ve gerçek `TileClicked` ile, her biri Z ile geri alınıp yeniden verilir), pusu makine yürüyüşünden sonra ateşlenir, yük makine evresinde düşer ve alınır (amaç düşüşten önce değişmez), gövde çıkıştan tesisin dışına taşınır, son nefes gövdesi son çıkışta ekiple kalkar. EditMode test asmdef'inde (`Corrigible.Desk.Tests`) artık `Unity.InputSystem` başvurusu var (KeyMap testi `Key` türünü kullanır) |
 | `Desk/Tests/EditMode/FacilityGearTextTests` (7), `FacilityGearPresentationTests` (14), `FacilityGearViewTests` (5), `FacilityGearSceneTests` (6), `GearPieceModelTests` (3), `FacilityGearBoardTests` (10), `FacilityServerRewardTests` (7) (yardımcılar `FacilityGearTestKit`: `Gear`, `AddGadget`, `AddDog`, `Captive`, `AddMachine`, `Specialist`, `Open`, `Clear`; `FacilityDeskKit` ekleri `WinRaid`, `CompleteRegion`, `Reward`, `GearRegions`); PlayMode `FacilityGearPlayTests` (5), `FacilityServerRewardPlayTests` (2), `FacilityGearBoardPlayTests` (1), `FacilityGearCampaignPlayTests` (1) (yardımcılar `FacilityPlayKit`: `ArmGearByKey`, `SelectDog`, `GearUp`, `AddMachine`, `AddDog`; `FacilityRewardPlayKit`: `Tune`, `WinRaid`, `CompleteRegion`, `Close`) | tesis aşama 9 (sunum; bayrak yalnız bellek dengesinde): R döngüsü ve tek kip (kullanılabilir seçenek yokken de), köpek ve tutsak seçimi (birim kimliği, 4, tahta tıkı), sınıf süzgeçleri, dördüncü kart ve eşya satırı, kart katlaması, hover satırları (niyetsiz makine Core yolundan: kilitli ve planı atlanan), köpek yükle kalırken son çıkış uyarısı; aygıt hattı, vinç varışı ve yem yolunun Core'un makine evresiyle eşliği (60 tahta, bulut, turnike, yağ, yük); parça prefab'larının sözleşmesi ve yedekleri; tahta işaretleri ve süsleri; Card 4'ün ve en kötü kartın 1080'e sığması (TR, EN), üç kartın 345 px'e sabitlenişi; defter (13 sayfa, kapalı sayfalar, 3 girdi, erzak), depo ikinci sırası, `NoSupplies` ve K19 tahmini (Core kapanışıyla eşlik), köpek hurda reddi, dinlenen köpek; bekleyen ödül yardımcısı (bayrak, kartlı oyun, son ekran, baskın), kâğıt verisi, `server_reward` ve `Replay.Restore`, kilit yüzeyleri, rapor satırları ve 7 yuva. PlayMode: yedi ekipman eylemi R + tahta tıkıyla ve Z ile; aygıtların makine evresi ve hurda; köpeğin kartı ve komutları; tutsağın komutu ve bırakılması; rapor → ödül kâğıdı → tuşlar, EVRAK tepsisi, kayıttan devam; son ekranda kâğıt, ışık ve etiket söner; defterden sürükleyerek üretme ve takma. **Bitti ölçütü** `FacilityGearCampaignPlayTests.EveryGear_ProducedEquippedUsed`: tek harekâtta yedi tarif kâğıttan seçilir, yedi ekipman defterden üretilir, panodan takılır ve üç baskında R ve tahta tıkıyla kullanılır (tutsak komutu, köpek havlar ve düşer); sonda kelepçe panodan silinmiş, köpek dinleniyor (~85 sn, yalnız editörde). **Tuzak:** aygıt kuralı Core'da private, `FacilityGearView` onu public parçalarla kopyalar (vinç hattının hedef kuralı aşama 10'dan beri Core'un `Baskin.WinchPulls`'u): Core'un `RunTurret/RunDecoy/RunWinch`, `Slide`, `CanStep` ya da `PullLoad`'u değişirse eşlik testi kırılır, kopya düzeltilir. `FacilityPlayKit.Standing` yalnız uzmanı sayar (köpek ve aygıt kapıya girmez); `Park` köpekli tahtada dört birime üç yer bulur, kullanma |
-| `Tests/EditMode/FacilityCountermeasureTests` (27), `FacilityCounterTests` (21); `FacilityIntelTests` (+2), `FacilityJsonTests` (+1), `FacilityBotTests` (aşama 10 ekleri, +7); `RaidEventTests` (olay nişanı) | tesis aşama 10 (Core): sayım noktaları ve tavan, 2. kademe ve önlemsiz emirde sayım yok, pusu isabeti yalnız `facilityTallyAmbush` ile, altı önlem iki kademe, beş cevabın tahta etkisi, kaplama (çift cidar, yayıcı; plan = tahta, tohumdan bağımsız), rapor kuyruğu (`Tally`) ve sökük parçası, dönüş tahtası, eski tahta ve okuyucular (`WinchPulls` dahil); her önlem ve cevap için önizleme = uygulama ve geri alma (tam döküm ve imza); öğrenmenin saf seçimi, toplama, öğrenme anı (ilk tamamlama, zafer ve dağılmada yok, karşı saldırı), emir kopyası, cevap sayfası, taslak iptali, f4 yeniden oynatma (`Record_F4_LearningCampaignReplays`; `FacilityKit.State` önlem ve iş emri satırlarıyla). `FacilityBotTests`: `ODUL=onlem` seçimi (`CampaignBot.AnswerChoice`), `TAK=hic` takmaz, Söküm'den sonra Teknisyen kiti yeniden üretilir, cevap taslağı silince emir cevap sayfasıyla yeniden açılır, Core sayımı = bot eşlemesi (`RaidBot.TallyMap`, pusu anahtarıyla ve anahtarsız), bot köpeği susturan yayıcıyı kırar ya da köpeği erimden çıkarır. `RaidEventTests`: olay nişanı tesiste ekip yüklemi, yağda yalnız uzman (`Baskin.TestEventAim`). **Bağlantı testi:** `FacilityIntelTests.PlanCells_WithCounters_MatchTheBoard…` iki tarafta da `ApplyCounterCells` çağırır (olay bayrağını, kademe kaynağını, sırayı sınar); kuralın kendisi `Emitter_PerRoom_Constraints_…` ve `DoubleWall_*`'da |
-| `Desk/Tests/EditMode/FacilityCounterTextTests` (10), `FacilityCounterPresentationTests` (6), `FacilityCounterSceneTests` (2); `FacilityPlanSheetTests` (+1), `FacilityGearBoardTests` (+1), `DeskBridgeTests` (`SiginakOperation.telex`); PlayMode `FacilityCounterPlayTests` (1) (yardımcı `FacilityRewardPlayKit.WinRaid/CompleteRegion`'ın isteğe bağlı `onRoom` kancası) | tesis aşama 10 (sunum; bayrak yalnız bellek dengesinde): ÖNLEM teleksi 6 sınıf × 2 kademe TR/EN, bayrak kapalı ve bilinmeyen girdi boş; fiş satırının görünürlüğü, değeri, sığma eşiği, KAZANIM birleşmesi; sonuç teleksi (başarı, bölge özgür, gerçek geri çekilme); telsiz günlüğü sırası; pafta satırları ve kırmızı kalem (kademe 0/1/2 × 3 oda, plan hücreleriyle birebir: bağlantı testi); CIVATALI, hover, nedenler (Core'un kuralı sökülmüş kopyada), gözcü, önizleme süreleri ve vinç; defterin cevap sayfası (aynı dizin ve kimlik, ≤ 3 girdi, taşmaz TR/EN), ödül kâğıdının cevap satırı; sahne bağları (fiş beş yuva, üç paftanın `counter`'ı, `telex`), yayıcı parçası ve `thumb_emitter`, `plan.counter` tokenı. PlayMode `Countermeasure_ShownEverywhere`: bölge komutla tamamlanır, her baskında gerçek koşu darbesi (`ActRush`) → Core `itme:1` öğrenir; sonuç teleksi bir kez, iki YZ ÖNLEMİ satırı, telsiz satırı; kaydet + `ShiftPlayKit.Continue()`: teleks yinelenmez; fişte birleşik satır kırmızı ve BASKIN EMRİ VER kadrajda (TR, EN; önlem fişi uzatmaz); paftalarda kırmızı kalem; sonraki baskında CIVATALI ve gözcü satırı |
-| `Tests/EditMode/FacilityMarksTests` (15), `FacilityDefenseTests` (23), `FacilitySiegeTests` (19); `FacilityRewardTests` (§9.3 ekleri), `FacilityJsonTests` (+ yeni alanlar), `FacilityBotTests` (aşama 11 ekleri, 18 durum) (yardımcı `FacilityKit`: `ForceSiege`, `CaptureNext`, `Defend`, `PlayDefense`; `State`'in `iz` ve `kusatma` satırları; savunma tahtası için `Baskin.TestPlan` (internal)) | tesis aşama 11 (Core): her iz türünün uygulanması ve uygulanamayanlar, 108 oda × 24 rastgele izde bağ kuralı, `Derive`/`Merge`/`Wipe`, kırık donanımın hazırlığı, plan = tahta izlerle, onarım; savunma tahtası (barikat turu, takvim ve gecikme, takipçiler ve kuyruk, tek sayaç, GEÇ, son tur, kısmi kapı, röle ve Siper, kazanma ve üç kayıp yolu, şart ve uyanma kapalı, makine aklı röleye, dalga türü akışı, tahta çekimi, geri alma, kayıttan devam, `IsExtracted`); kuşatma (dört kurulum yolu, kartsız kapının ziyareti `DoorVisit.Siege`, karar vardiyası, kilitler, iki komut, kendiliğinden bırakma, sonuç tablosu, deneyim, gövde, iz silme, tam harekâtın yeniden oynatılması, f4 reddi). `FacilityBotTests`: savunmayı zincirle oynar (`CEKIL` hic/hep), determinizm, tutmada kapıya girilmez, barikat turunda engel, `SAVUN` hep/hic/yok, kadrosuz bırakma, izli tekrar baskını |
-| `Desk/Tests/EditMode/FacilityDefenseTextTests` (9), `FacilityDefensePresentationTests` (7), `FacilityDefenseSceneTests` (3); `FacilityPlanSheetTests` (+1), `SiginakMapTests` (+1), `DeskBridgeTests` (BIRAK bağı), `Rev3HandoverSlipFaceTests` (+1), `GearPieceModelTests` (+relay) (yardımcı `FacilitySiegeDeskKit`: `NewSieged`, `Defend`, `PlayDefense`, `FillSquad`); PlayMode `FacilitySiegePlayTests` (2), `FacilityDefensePlayTests` (2) (yardımcı `FacilityDefensePlayKit`: `Tune`, `Breach`, `FallBack`, `HoldToEnd`, `BreakRelay`, `Continue`) | tesis aşama 11 (sunum; bayrak yalnız bellek dengesinde): bayrak ya da alt bayrak kapalıyken hiçbir yüzey metin üretmez; kuşatma fişinin alanları (sabit TR/EN metinle), SAVUN/BIRAK durumu ve gerekçeleri, kadro raporu, harita işareti, CRT, telsiz, ön kontrol, devir fişi kutusu, iki komutun teleksi, savunma raporu (tutuldu/düştü × terk 0/1/2), sonuç teleksi, kartsız rapor kutusu; pafta izleri plan hücreleriyle birebir, terk edilen odanın paftası izsiz; baskın sahnesi sahnesiz veri kaynağıyla (10 tur, dalga işaretleri ve gecikme, antet, amaç, barikat, röle satırı ve hover, GEÇ onayı, hedef odada ve son turda GEÇ yok, `TimeoutEnd` savunmada false, sonuç kartı); şerit 10 hücre ve `Turns ≤ 8`'de gizli 9–10, `relay` parçası, `thumb_relay`. PlayMode: BIRAK iki tıkla ve kendiliğinden bırakma (devir fişi, ÖN KONTROL, kapanış); **bitti ölçütü** `Defense_PlayedFromSlipToReport` (kapanışta kuşatma, beş masa yüzeyi, SAVUN gerçek Enter, 10 hücreli şerit, barikat, gerçek EMRİ İLET'le dalga ve bir tur gerçek dalga çatışması, onaylı İÇERİ ÇEKİL, KANAT TUTULDU, rapor, teleks, terk edilen odanın izi silinir, BIRAK'ın 1080'de kadrajda olması TR/EN), `Defense_Lost_RelayBroken`. **Tuzak:** batchmode PlayMode'da ekran 640×480; 1080 sığmasını yükseklik oranıyla ölç (dikey oranlar 1080'dekiyle aynı) ve fişin alt kenarını da ölç (BIRAK alttan kesiliyordu) |
-| `Tests/EditMode/FacilityTrainTests` (16), `FacilityTiltTests` (14), `FacilityConditionCampaignTests` (6), `FacilityConditionBotTests` (26); `RaidEventTests`, `FacilityMapsTests`, `FacilityRecordTests`, `FacilityJsonTests` ekleri (yardımcı `FacilityKit.SimAt`) | tesis aşama 12 (Core): Katar'ın kimliği ve doğu geçidi, kenardan düşme (EMP, sabotaj, koşu darbesi; cıvatalı tutar; makine, ekip üyesi, köpek, tutsak, aygıt; taşıyıcının yükü), önizleme = uygulama ve geri alma, takip (ölçüt, yerleşim, makine sınırı, gidişte yok, gelen takipçinin okuyucusu `FollowedInIds`), AYIR'ın koşulları ve nedenleri, rapor ve sonuç dizgileri, savunmada kapalı; Yalpa'nın takvimi, kayan ve kaymayanlar, çarpma tavanı, cıvata, kapı ve menfez, pusu ve tutuş, RNG çekmez, `Hazards`, Fx, makine aklı; emir ve okuyucular, `FacilityRoomTurns` = açılan tahtanın `MaxTurns`'ü, kenardan düşenin dönüşü (yaşar, 5 vardiya, Revir/beceri/deneyim yok), "ekip düştü", `KatarReportCheck`, adlar; kayıt ve f6, JSON gidiş-dönüşü; bot iki tesisi oynar (`AYIR`, `KENAR`) |
-| `Desk/Tests/EditMode/FacilityConditionTextTests` (4), `FacilityConditionDeskTests` (4), `FacilityConditionPresentationTests` (4), `FacilityConditionSceneTests` (3); `FacilityPlanSheetTests` (+1), `SoundBankTests` (`yalpa`) (yardımcılar `FacilityDeskKit.Reach`, `FacilityMovesTestKit.Room(index, region)`); PlayMode `FacilityConditionPlayTests` (2) (yardımcı `FacilityRegionPlayKit.Reach/Drain`) | tesis aşama 12 (sunum; bayrak yalnız bellek dengesinde): paftanın açık kenar ve takvim satırları sabit TR/EN metinle, bayrak/olay/alt bayrak kapalıyken metin yok; fişin OLAY'ı ve bina hover'ı; rapor satırı (vardiya geçince de 5); Katar'da kenar çizgisi, düşme önizlemesi, kart, Z, sonuç eki; AYIR (Q, kart, `acted`, EN "GO THROUGH"/"door"), takip ve gözcü; Yalpa şeridi, okları ve hatları = `Slides`; sahnede renkler ve çizimler (yedek çerçeveye düşmez). Bitti ölçütü PlayMode'da iki kanat fişten rapora, gerçek Q, Z, Enter ve tahta tıkıyla (~1 dk); Yalpa testinin ters sınama hedefi yürüyüşün başladığı kare (kayma itme kısayoluyla oynanırsa kırılır) |
+| `Tests/EditMode/FacilityCountermeasureTests` (27), `FacilityCounterTests` (21); `FacilityIntelTests` (+2), `FacilityJsonTests` (+1), `FacilityBotTests` (aşama 10 ekleri, +7); `RaidEventTests` (olay nişanı) | tesis aşama 10 (Core): sayım noktaları ve tavan, 2. kademe ve önlemsiz emirde sayım yok, pusu isabeti yalnız `facilityTallyAmbush` ile, altı önlem iki kademe, beş cevabın tahta etkisi, kaplama (çift cidar, yayıcı; plan = tahta, tohumdan bağımsız), rapor kuyruğu (`Tally`) ve sökük parçası, dönüş tahtası, eski tahta ve okuyucular (`WinchPulls` dahil); her önlem ve cevap için önizleme = uygulama ve geri alma (tam döküm ve imza); öğrenmenin saf seçimi, toplama, öğrenme anı (ilk tamamlama, zafer ve dağılmada yok, karşı saldırı), emir kopyası, cevap sayfası, taslak iptali, yeniden oynatma (`Record_F5_LearningCampaignReplays`; `FacilityKit.State` önlem ve iş emri satırlarıyla). `FacilityBotTests`: `ODUL=onlem` seçimi (`CampaignBot.AnswerChoice`), `TAK=hic` takmaz, Söküm'den sonra Teknisyen kiti yeniden üretilir, cevap taslağı silince emir cevap sayfasıyla yeniden açılır, Core sayımı = bot eşlemesi (`RaidBot.TallyMap`, pusu anahtarıyla ve anahtarsız), bot köpeği susturan yayıcıyı kırar ya da köpeği erimden çıkarır. `RaidEventTests`: olay nişanı tesiste ekip yüklemi, yağda yalnız uzman (`Baskin.TestEventAim`). **Bağlantı testi:** `FacilityIntelTests.PlanCells_WithCounters_MatchTheBoard_EveryRoomAndLevel` iki tarafta da `ApplyCounterCells` çağırır (olay bayrağını, kademe kaynağını, sırayı sınar); kuralın kendisi `Emitter_PerRoom_Constraints_SameDraws_PlanEqualsBoard` ve `DoubleWall_*`'da |
+| `Desk/Tests/EditMode/FacilityCounterTextTests` (10), `FacilityCounterPresentationTests` (6), `FacilityCounterSceneTests` (2); `FacilityPlanSheetTests` (+1), `FacilityGearBoardTests` (+1), `DeskBridgeTests` (`SiginakOperation.telex`); PlayMode `FacilityCounterPlayTests` (1) (yardımcı `FacilityRewardPlayKit.WinRaid/CompleteRegion`'ın isteğe bağlı `onRoom` kancası) | tesis aşama 10 (sunum; bayrak yalnız bellek dengesinde): ÖNLEM teleksi 6 sınıf × 2 kademe TR/EN, bayrak kapalı ve bilinmeyen girdi boş; fiş satırının görünürlüğü, değeri, sığma eşiği, KAZANIM birleşmesi; sonuç teleksi (başarı, bölge özgür, gerçek geri çekilme); telsiz günlüğü sırası; pafta satırları ve kırmızı kalem (kademe 0/1/2, plan hücreleriyle birebir: bağlantı testi); CIVATALI, hover, nedenler (Core'un kuralı sökülmüş kopyada), gözcü, önizleme süreleri ve vinç; defterin cevap sayfası (aynı dizin ve kimlik, ≤ 3 girdi, taşmaz TR/EN), ödül kâğıdının cevap satırı; sahne bağları (fiş beş yuva, üç paftanın `counter`'ı, `telex`), yayıcı parçası ve `thumb_emitter`, `plan.counter` tokenı. PlayMode `Countermeasure_ShownEverywhere`: bölge komutla tamamlanır, her baskında gerçek koşu darbesi (`ActRush`) → Core `itme:1` öğrenir; sonuç teleksi bir kez, iki YZ ÖNLEMİ satırı, telsiz satırı; kaydet + `ShiftPlayKit.Continue()`: teleks yinelenmez; fişte birleşik satır kırmızı ve BASKIN EMRİ VER kadrajda (TR, EN; önlem fişi uzatmaz); paftalarda kırmızı kalem; sonraki baskında CIVATALI ve gözcü satırı |
+| `Tests/EditMode/FacilityMarksTests` (15), `FacilityDefenseTests` (23), `FacilitySiegeTests` (19); `FacilityRewardTests` (§9.3 ekleri), `FacilityJsonTests` (+ yeni alanlar), `FacilityBotTests` (aşama 11 ekleri, 18 durum) (yardımcı `FacilityKit`: `ForceSiege`, `CaptureNext`, `Defend`, `PlayDefense`; `State`'in `iz` ve `kusatma` satırları; savunma tahtası için `Baskin.TestPlan` (internal)) | tesis aşama 11 (Core): her iz türünün uygulanması ve uygulanamayanlar, 36 odada rastgele izlerle bağ kuralı, `Derive`/`Merge`, kırık donanımın hazırlığı, plan = tahta izlerle, onarım; savunma tahtası (tek oda; barikat turu, 2., 5. ve 8. turun dalgaları ve kuyruk, geri çekilme yolu yok, röle ve Siper, kazanma ve kayıp yolları, şart ve uyanma kapalı, makine aklı röleye, dalga türü akışı, tahta çekimi, geri alma, kayıttan devam, `IsExtracted`); kuşatma (dört kurulum yolu, kartsız kapının ziyareti `DoorVisit.Siege`, karar vardiyası, kilitler, iki komut, kendiliğinden bırakma, sonuç tablosu, deneyim, gövde, tam harekâtın yeniden oynatılması). `FacilityBotTests`: savunmayı oynar, determinizm, tutmada kapıya girilmez, barikat turunda engel, `SAVUN` hep/hic/yok, kadrosuz bırakma, izli tekrar baskını |
+| `Desk/Tests/EditMode/FacilityDefenseTextTests` (9), `FacilityDefensePresentationTests` (7), `FacilityDefenseSceneTests` (3); `FacilityPlanSheetTests` (+1), `SiginakMapTests` (+1), `DeskBridgeTests` (BIRAK bağı), `Rev3HandoverSlipFaceTests` (+1), `GearPieceModelTests` (+relay) (yardımcı `FacilitySiegeDeskKit`: `NewSieged`, `Defend`, `PlayDefense`, `FillSquad`); PlayMode `FacilitySiegePlayTests` (2), `FacilityDefensePlayTests` (2) (yardımcı `FacilityDefensePlayKit`: `Tune`, `Breach`, `HoldToEnd`, `BreakRelay`, `Continue`) | tesis aşama 11 (sunum; bayrak yalnız bellek dengesinde): bayrak ya da alt bayrak kapalıyken hiçbir yüzey metin üretmez; kuşatma fişinin alanları (sabit TR/EN metinle), SAVUN/BIRAK durumu ve gerekçeleri, kadro raporu, harita işareti, CRT, telsiz, ön kontrol, devir fişi kutusu, iki komutun teleksi, savunma raporu (tutuldu/düştü), sonuç teleksi, kartsız rapor kutusu; pafta izleri plan hücreleriyle birebir; baskın sahnesi sahnesiz veri kaynağıyla (10 tur, dalga işaretleri, amaç, barikat, röle satırı ve hover, son turda geri çekilme onayı yok, `TimeoutEnd` savunmada false, sonuç kartı); TUR paneli saldırıda 8, savunmada 10 hücre, `relay` parçası, `thumb_relay`. PlayMode: BIRAK iki tıkla ve kendiliğinden bırakma (devir fişi, ÖN KONTROL, kapanış); **bitti ölçütü** `Defense_PlayedFromSlipToReport` (kapanışta kuşatma, beş masa yüzeyi, SAVUN gerçek Enter, 10 hücreli şerit, barikat, gerçek EMRİ İLET'le dalga ve bir tur gerçek dalga çatışması, KANAT TUTULDU, rapor, teleks, gedik izi kalır, BIRAK'ın 1080'de kadrajda olması TR/EN), `Defense_Lost_RelayBroken`. **Tuzak:** batchmode PlayMode'da ekran 640×480; 1080 sığmasını yükseklik oranıyla ölç (dikey oranlar 1080'dekiyle aynı) ve fişin alt kenarını da ölç (BIRAK alttan kesiliyordu) |
+| `Tests/EditMode/FacilityTrainTests` (16), `FacilityTiltTests` (17), `FacilityConditionCampaignTests` (6), `FacilityConditionBotTests` (26); `RaidEventTests`, `FacilityMapsTests`, `FacilityRecordTests`, `FacilityJsonTests` ekleri (yardımcı `FacilityKit.SimAt`) | tesis aşama 12 (Core): Katar'ın kimliği ve doğu geçidi, kenardan düşme (EMP, sabotaj, koşu darbesi; cıvatalı tutar; makine, ekip üyesi, köpek, tutsak, aygıt; taşıyıcının yükü), önizleme = uygulama ve geri alma, çıkışta takip yok, rapor ve sonuç dizgileri, savunmada kenar kapalı; Yalpa'nın takvimi, kayan ve kaymayanlar, çarpma tavanı, cıvata, kapı ve menfez, pusu ve tutuş, RNG çekmez, `Hazards`, Fx, makine aklı; emir ve okuyucular, `FacilityRoomTurns` = açılan tahtanın `MaxTurns`'ü, kenardan düşenin dönüşü (yaşar, 5 vardiya, Revir/beceri/deneyim yok), "ekip düştü", adlar; kayıt, JSON gidiş-dönüşü; bot iki tesisi oynar (`KENAR`) |
+| `Desk/Tests/EditMode/FacilityConditionTextTests` (4), `FacilityConditionDeskTests` (4), `FacilityConditionPresentationTests` (8), `FacilityConditionSceneTests` (3); `FacilityPlanSheetTests` (+1), `SoundBankTests` (`yalpa`) (yardımcılar `FacilityDeskKit.Reach`, `FacilityMovesTestKit.Room(index, region)`); PlayMode `FacilityConditionPlayTests` (2) (yardımcı `FacilityRegionPlayKit.Reach/Drain`; Ek 5'te on şart için birer kanat, 10 test) | tesis aşama 12 (sunum; bayrak yalnız bellek dengesinde): paftanın açık kenar ve takvim satırları sabit TR/EN metinle, bayrak/olay/alt bayrak kapalıyken metin yok; fişin OLAY'ı ve bina hover'ı; rapor satırı (vardiya geçince de 5); Katar'da kenar çizgisi, düşme önizlemesi, kart, Z, sonuç eki, kaçışta takip etiketi ve satırı yok; Yalpa şeridi, okları ve hatları = `Slides`; sahnede renkler ve çizimler (yedek çerçeveye düşmez). Bitti ölçütü PlayMode'da kanatlar fişten rapora, gerçek Z, Enter ve tahta tıkıyla; Yalpa testinin ters sınama hedefi yürüyüşün başladığı kare (kayma itme kısayoluyla oynanırsa kırılır) |
 | `PlanningTutorialFlowTests`, PlayMode `PlanningTutorialPlayTests`, `FacilityPlanningTutorialPlayTests` | Aynı rehber dizininde tesis metinleri ve alt bayraklar kapalıyken dönülen taban metinler (tek tahta gövdeleri kayıt 21'de tesis metniyle değişti); TR/EN gerçek TMP ölçümleri; ilk tesis emrinin açtığı odada ekrana gelen uzman notu. |
-| `Tests/EditMode/FacilitySignatureTests`, `WorldMapTests`, `FacilityRecordTests`, `Desk/Tests/EditMode/GearPieceModelTests`, PlayMode `FacilityRaidPlayTests.HeadwaterOrder_ShowsFlameRobotOnTheTargetBoard` | Tesis aşama 13. On iki imzanın hedef oda kurulumu ve alt bayrak geri dönüşü, altı kuralın niyeti ve etkisi, geçici engelin kayıt ve iz yolu, prefab ayrımı, g5 harita ve f7 kayıt izi. HEADWATER emri iki geçişten sonra Alev robotunu tahta ve niyet görünümünde açar |
+| `Tests/EditMode/FacilitySignatureTests`, `WorldMapTests`, `FacilityRecordTests`, `Desk/Tests/EditMode/GearPieceModelTests`, PlayMode `FacilityRaidPlayTests.HeadwaterOrder_ShowsFlameRobotOnTheTargetBoard` | Tesis aşama 13. On iki imzanın hedef oda kurulumu ve alt bayrak geri dönüşü, altı kuralın niyeti ve etkisi, geçici engelin kayıt ve iz yolu, prefab ayrımı, g5 harita ve f7 kayıt izi. HEADWATER emri Alev robotunu saldırı odasının tahtasında ve niyet görünümünde açar |
 | `FacilityRecipeTests.Dog_ScrapRejected_LegacyRecordedScrapRestoresItsMetal`, `FacilityGearBoardTests.Scrap_DogRejected_OtherGearAllowed_RestNote` | Tarif ödülüyle üretilen köpek için yeni hurda reddi, eski komutun tekrarı, ikinci hurdanın reddi ve pano gerekçesi. |
-| `Tests/EditMode/FacilityInfiltratorTests`, PlayMode `FacilityRaidPlayTests.SilentAgent_ChangesTeamAtTheConsole_AndIsReportedMissing` | Gizli alanların erişimi, açık tahta ve önizleme, geri alma, bot öngörüsü, sessiz ve iz veren kişiler, rol niyeti, sığınağa dönüş ve replay. Oynanış testi kapıdan alınan adayı kadroya koyar, iki paftayı geçer, hedefteki dönüşü ve operasyon raporunu denetler. |
+| `Tests/EditMode/FacilityInfiltratorTests`, PlayMode `FacilityRaidPlayTests.SilentAgent_ChangesTeamAtTheConsole_AndIsReportedMissing` | Gizli alanların erişimi, açık tahta ve önizleme, geri alma, bot öngörüsü, sessiz ve iz veren kişiler, rol niyeti, sığınağa dönüş ve replay. Oynanış testi kapıdan alınan adayı kadroya koyar, konsol başındaki dönüşü ve operasyon raporunu denetler. |
 | `Tests/EditMode/FacilityTitleTests` (12), `FacilityRecordTests`, PlayMode `FacilityRaidPlayTests.Marksman_IsEarnedInTheRaidReport_AndExtendsTheNextAmbush` | Tesis aşama 14. Altı etkinin uygulanması, geri alma, kurtarma tahliyesi, eşik önceliği, başarısızlık ve yeniden alınan kanat, oda raporu ve replay. Canlı test pusu emriyle Nişancı kazanır, kişi satırını okur ve sonraki baskında altıncı kareye isabeti sınar |
 | `Desk/Tests/EditMode/Rev3CardFaceTests` | dört kart prefab'ı (model, çarpıştırıcı, yüz tuvali, iç içe modelde geçersiz kılma yok), kişi yüzünün yerleşimi ve durum katmanları (eski İNCELE bayrağı aşama 7'de söküldü: overlay'de alanı yok, modelin `Flag` parçası kurulumda gizli), TR/EN taşma geçidi (meslekler, şeritler, eşya kullanım satırı ≤ 3 satır) |
 | `Tests/EditMode/ShelterTests` | eski model (`planningBoardEnabled = false`): sığınak tüketimi, plaka dökümü, revir, yedekler, telsiz, depo sınırları |
@@ -81,7 +85,7 @@ oda zinciri yardımcılarına geçti: Core'da `FacilityKit.ResolveRaid`/`WinRaid
 | `Tests/EditMode/EndingTests` | (KOS, 30) ifşa (kaynaklar, eşik, bir ve iki uyarı vardiyası, sorgu), `dusus`, `terk` (eksik kadro sayacı ve acil grup), son şalter ve iki çeşidi (nedenler `konum`, `kadro`, `aclik`, `guven`), zaferin tonu (ölüm sınırının ölçeklenmesi, yalnız görmezden gelinmiş izin gölgelemesi), `EndReport`, öncelik, gizlilik, kayıt |
 | `Desk/Tests/EditMode/Rev3CandidatePaperTests`, `Rev3CandidateViewTests` | aday kartı ve grup fişi prefab'ları (satırlar, seçili satır, GERİ ÇEVİR izi), tezgâhtaki kart düzeni ve çekmece |
 | `Desk/Tests/EditMode/Rev3ShelterEventSnapshotTests`, `Rev3ShelterEventSceneTests` | olay tutanağının anlık görüntüsü Core'dan (14 tür TR/EN, kapalı seçenek ve nedeni, GÜVENLİ/EŞİK etiketi, kişiye bağlı kit satırı), sahnede tutanak, tepsi ve bağlar |
-| `Desk/Tests/EditMode/Rev3ExposurePanelTests`, `Rev3LastSwitchTests`, `KosFinalReportTests`, `Rev3KosStage6SceneTests` | İFŞA göstergesi (lambalar, kalan uyarı vardiyası, CRT önceliği, fişin İFŞA ve SIĞINAK EKSİK kutuları); son şalterin kilidi, plakası ve ÇEKİLME EMRİ (TR/EN); son raporun yeni sonları, ton ve ölçüt kutusu, SİCİL, başarım eşlemesi, Core kimliklerinin ham yazılmaması; sahnede şalter, gösterge ve rapor yuvaları |
+| `Desk/Tests/EditMode/Rev3ExposurePanelTests`, `Rev3LastSwitchTests`, `KosFinalReportTests`, `Rev3KosStage6SceneTests` | İFŞA göstergesi (lambalar, kalan uyarı vardiyası, CRT önceliği, fişin İFŞA ve SIĞINAK EKSİK kutuları); son şalterin kilidi, plakası ve ÇEKİLME EMRİ (TR/EN); son raporun yeni sonları, zaferin tonu ve ton ölçütleri (Core'un `EndReport.Criteria`'sı), SİCİL, başarım eşlemesi, Core kimliklerinin ham yazılmaması; sahnede şalter, gösterge ve rapor yuvaları |
 | `Desk/Tests/EditMode/KosStage8SceneTests` | (KOS aşama 8, ikinci tur) telsizin yeri, kordonsuz LOD'lar, CRT payı, kapı kanadının süpürmesi |
 | `Desk/Tests/PlayMode/ShelterEventPlayTests`, `KosEndingsPlayTests` | (PlayMode, 9 + 6) gerçek DeskGame'de tutanak: tepsi, ele alma, satır ve KARAR, Esc, K6'dan tık, hedefi giden olayın kapanması, 14 tür hata ayıklama kurulumuyla; sonlar: ifşa göstergesi ve uyarı, son şalterin iki adımı ve damga (`last_switch`), son raporlar |
 | `Desk/Tests/EditMode/Rev3ShiftSwitchTests`, `Rev3SlipMotionTests`, `Rev3ShiftCloseFlowTests` | şalterin R19 durumları ve süreleri (token), plaka metni/rengi TR/EN, eski kip aynen; fiş pozları (daktilodaki duruş, el, tepsi), satır satır çıkış (`TypedFeed`, 1,4 s, 160 mm), besleme bekletmesi (`FeedHold`, köprünün `HoldFeed` üst sınırı), yola göre daktiloya dönüş (`ReturnSeconds`), ret dönüşü, EVRAK ışığı; kilit nedeni önceliği, ses eşlemesi, dosyalama zaman çizelgesi, arşiv gidiş-dönüşü |
@@ -94,11 +98,11 @@ oda zinciri yardımcılarına geçti: Core'da `FacilityKit.ResolveRaid`/`WinRaid
 | `Desk/Tests/EditMode/SadeRaid*Tests`, `LootRaidPresentationTests` | baskın HUD komutları, kamera izdüşümü, Baskin sahnesi bağlantıları |
 | `Desk/Tests/EditMode/DeskAssetTests`, `CommandPostProjectionTests` | sprite/font/tema varlıkları, dünya-ekran izdüşümü |
 | `Desk/Tests/EditMode/Rev3RoomTests` | Revizyon 3 odası: sayaç tamburu rakam başına 36°, tebeşir çetelesinin hücreleri, teleks kâğıdının dört yuvası, telsiz defterinin sayfası, poz ışığı tarifi (her pozda en çok 4 gölgeli ışık; K1'de `lightsRecipe.K1`'in sayısı, Ek 4 · E2'den beri 2: pano lambası K1'de kapalı; K4'te yalnız pano lambası), gölgeli her ışık Spot (DeskGame ve Giris, kapalılar dahil), üç ana ışık 2048 ve sahnedeki bağlamalar |
-| `Desk/Tests/EditMode/Rev3ModelTests` | Revizyon 3 model hattı: 198 manifestin prefab'ı, üçgen sayısı ve bütçe, sıfır pozda kutu (OBJ köşeleriyle ≤ 0,1 mm, manifestin ≤ 1 mm içinde), parça hiyerarşisi ve pivotlar, yazı yuvalarının yeri ve normali, çapa ve ışık sayıları, parçaların aralığında kendi ekseninde dönmesi/kayması, swap malzemeleri, `_AxisTest` eksenleri, büyük harf yüksekliği ve şablon fontu, malzeme kitaplığının değerleri, onarılan devir fişi. Ek 4 · E1: Giris'in vardiya kartı (`ShiftCard`) manifest eşitliğinden çıkar, puantaj saatinin (`PunchClock`) silinen iki yuvası (VARDİYA, KYGA) süzülür; yeni yapıyı `Ek4MenuModels_KeepTheirE1Structure` kilitler (yüz dörtgeni, Tilt pivotu, iki yuva, çapasız) |
+| `Desk/Tests/EditMode/Rev3ModelTests` | Revizyon 3 model hattı: paketin 198 modelinden projedeki 102'sinin prefab'ı (öbür 96'sı Ek 4 · E6'da silindi, `Rev3Manifest.Retired`), üçgen sayısı ve bütçe, sıfır pozda kutu (OBJ köşeleriyle ≤ 0,1 mm, manifestin ≤ 1 mm içinde), parça hiyerarşisi ve pivotlar, yazı yuvalarının yeri ve normali, çapa ve ışık sayıları, parçaların aralığında kendi ekseninde dönmesi/kayması, swap malzemeleri, `_AxisTest` eksenleri, büyük harf yüksekliği ve şablon fontu, malzeme kitaplığının değerleri, onarılan devir fişi. Ek 4 · E1: Giris'in vardiya kartı (`ShiftCard`) manifest eşitliğinden çıkar, puantaj saatinin (`PunchClock`) silinen iki yuvası (VARDİYA, KYGA) süzülür; yeni yapıyı `Ek4MenuModels_KeepTheirE1Structure` kilitler (yüz dörtgeni, Tilt pivotu, iki yuva, çapasız) |
 | `Desk/Tests/EditMode/PlanningTutorialFlowTests` | İlk vardiyada gerçek eylem sırası, bilgi onayı, fişin basılması ile dosyalanmasının ayrımı, doğrudan atama/erken baskın/kayıp, bloke durum ve geçerli devam adımı; aşama 8: dosyalanmış vardiyada hedefe atlama, olay/grup konularının geliş sırasına göre seçilmesi, tezgâhtan ya da tutanaktan geri dönüş, süresi dolan grup ve bekleme sınırı, konu içinde devam, canlı yer tutucular (hedef satırı), eski kabul sözcüklerinin yokluğu |
 | `Desk/Tests/PlayMode/PlanningTutorialPlayTests` | Rehber açık gerçek DeskGame: gerçek kart sürüklemesiyle ilerleme, kendi komut/RNG'sini yazmaması, aynı kayıttan rehbere devam ve kapatma, eski kayda dayatılmama, açılışta ilerlemenin korunması, TR/EN okunurluk ve Esc geri zinciri; aşama 8: gerçek akışta hedef satırı, ilk olay tutanağı (EVRAK'a gerçek ışınla tık, satır, KARAR) ve ilk aday grubu (KAPI, tezgâh, GERİ ÇEVİR damgası fişe), rehber sürerken son şalterin "mühürlü · rehber" olması ve bitince kalkması; 26 adımın canlı metninin TR/EN notun kâğıdına ve ekrana sığması |
 | `Desk/Tests/EditMode/Rev3Stage9RaidTests` | 13 model kiti ve 0,29 m giriş kapıları, 16 tek renderer'lı/gölgesiz kanal maskesi, piyon menteşeleri, kaynak kolu, antet/istatistik/kalıcı kayıp bağları; sağlık şeridi → bayrak/durum geçişinde taşma yok |
-| `Desk/Tests/PlayMode/RaidModelPlayTests` | (PlayMode, 4) gerçek kampanyadan Baskin eklemeli yükleme; TR/EN isimli kartların kadrajı, gerçek kasa içeriği, hareket/geri al ve kayıt saflığı; hasar/plaka/tik/180°/−70°; son kaçış turunda hak kalmasa da isimli ölüm onayı; iki tıklı geri çekilme → masa → kayıt/replay ve aynı canlı kişiler |
+| `Desk/Tests/PlayMode/RaidModelPlayTests` | (PlayMode, 4) gerçek kampanyadan Baskin eklemeli yükleme; TR/EN isimli kartların kadrajı, gerçek kasa içeriği, hareket/geri al ve kayıt saflığı; oynamış piyonda ön yüz grileşir (harf dönmez, ✓ yok), düşende −70°, yaralıda açılan parça yok; son kaçış turunda hak kalmasa da isimli ölüm onayı; iki tıklı geri çekilme → masa → kayıt/replay ve aynı canlı kişiler |
 | `Desk/Tests/EditMode/EnglishCardBuildersTests` | Kartlı harekât gerçek çeviri tablosuyla EN (V.001/005/009/031): Bridge kurucularının her dizgesi yansımayla toplanır; Türkçe harf, harfsiz Türkçe sözcük (KABUL, SEVK), çevrilmemiş kaynak yok, `Loc.Missing` hiç tetiklenmez |
 | `Desk/Tests/PlayMode/PersonCardDragPlayTests` | (PlayMode, 2) gerçek DeskGame K4: deste kartını boş cebe sürükleme atar, dolu ceplerde takas; `BoardDragController` → `BoardDropRules` → `ExecuteBoardCommand`, tek `board_assign` |
 | `Tests/EditMode/SoundBankTests` | bölge yatakları, olay sesleri ve `EventFx` eşlemesi, saha ipuçlarının telsiz bandı, her `Cue`'nun duyulur klibi (`EveryCue_HasAnAudibleClip`) |
@@ -107,7 +111,12 @@ oda zinciri yardımcılarına geçti: Core'da `FacilityKit.ResolveRaid`/`WinRaid
 | `Desk/Tests/EditMode/Rev6Ek4BaseTests`, `Rev6Ek4MenuTests` | Ek 4. Temel (E0): Rev6Son poz değerleri ve shader'ın paketle aynı hesabı, her renderer'da `Rev6SonFeature`, çerez ve gökyüzü içe aktarımı, envK, ortam sondası, kare zincirinin Rev3 yalıtımı ve kart tablosu, kare çekicinin ekranla aynı birleştirmesi (`Capture_CompositesAndRendersLikeTheScreen`). Menü (E1): GLB malzemeleri ve varyantları (glTF shader'ı yok), dokuların içe aktarma ayarı, yazılar (ışıklı, lossy 1, Baseline, otomatik boyutsuz; envK ve düzgünlük = token; M1 etiketleri ≥ 16 px), `LocVariant`, kartların yerleşimi, ışıklar = token, R90 gökyüzü ve pişirilmiş ortam, hacim, renderer ve MSAA, kameralar, Rev6Son sürücüsü, Rev6Menu etiketi, M3 örtüsü ve hayalet |
 | `Desk/Tests/PlayMode/EntranceRaycastTests` | Ek 4 · E1: menünün M0, M2, MS ve M1 pozlarında her hedefin (dört levha, saat, kart, deste, kapalı dolap, ÇIKIŞ; M1'de kapak, dört sürgü, SES, DİL) çarpıştırıcı merkezinin ekran noktasından atılan ışın (`Physics.Raycast` ve `EventSystem.RaycastAll`'ın ilk sonucu) o hedefe çarpar; ekranda merkezi görünen öbür etkin hedefler de (M1'de yalnız dolabınkiler). Öbür PlayMode testleri tıkı doğrudan çağırdığı için kapanan eski gövdelerin ya da yeni GLB'lerin bir hedefi örtmesini yakalamaz |
 | `Desk/Tests/EditMode/Rev6Ek4RoomLayoutTests`, `Rev6Ek4RoomTests`, `FreedRegionsBoardTests` | Ek 4 · E2 (oda, K1). Yerleşim bekçisi `Scene_Section51_RootPosesMatchTokens` (§5.1'in 21 kök pozu = `layout3d.*` tokenu, ±1 mm, ±0,1°), görünmemesi gerekenler (`K1Hidden_NotDrawnInK1`), K4 frustumunda yalnız pano (`K4Frustum_NothingButTheBoard`), duvar süsleri ve yıpranma eşyaları K1 dışında ve çakışmasız, oda malzemeleri = token ve kaynakları dokunulmamış, adım adım sahne = token (`Scene_Step2A_*` … `Scene_Step7_*`; plakaların K1 kutuları ve derinliği, EVRAK levhası, tepsinin vardiya şalterinin yanında tıklanması), `PostWorldRoomLight`. `PostWorld` katmanı yalnız oda renderer'ında ve katmandakiler (`PostWorld_LayerOnlyInRoomRenderer`); M3 radyal örtüsü: token ve dokunun α(r) profili, yalnız menüden kısa dönüşte, belirlenimci saatle zaman çizelgesi (`M3_Timeline_DeterministicClock`), şeridin altında. KURTARILAN BÖLGELER'in on iki sabit yuvası ve salt okunur verisi |
-| PlayMode `ShiftClosePlayTests.Slip_Returning_InFrontOfCounterPlates_HidesThem`, `PlanningTutorialPlayTests.RaidLayout_NoteAndPointerAreUnchanged_DeskLayoutIsNew`, `EntrancePlayTests.M3Sequence` (8a ekleri) | Ek 4 · E2: uçan vardiya fişi post sonrası çizilen plakaları örter (kamera aynı karede iki kez çizilir, fark ışınla bulunan piksellerde); rehber notu ve işaretçinin baskın kipi E5'e dek değişmedi, masa kipi yeni; menüden kısa dönüşte masa lambası, ampul ve radyal örtünün zamanı (`TestResults.xml`'e "M3 8a: …" satırı) |
+| `Desk/Tests/EditMode/CabinetResolutionTests`, `VideoPrefsTests`; PlayMode `RaidDoubleScalePlayTests`, `CabinetRoomPlayTests`, `EntrancePlayTests` | Ek 5 · I7b ve Y8: iki dolaptaki ÇÖZÜNÜRLÜK anahtarı (SES düğmesinin eşi, 1× ve 2× okunur, üzerine gelince kalkmaz), tercih (`VideoPrefs`, PlayerPrefs) ve baskın çiziminin ölçeği; ölçek kamera başına, Game görünümünde sınanır |
+| `Desk/Tests/EditMode/RaidLabelFocusTests`, `RaidLabelVisibilityTests`, `RaidLabelStyleTests`; PlayMode `RaidLabelFocusPlayTests` | Ek 5 · D: tahta etiketinin görünürlük kuralı (saf), sahnedeki görünürlüğü (`RaidBoard3D.VisibleLabels`), geometrisi; Alt ve imleç gerçek yoldan. `RaidLabelFocusTests` etiket değerlerini raid_tokens'la da karşılaştırır: etiket tokenı değişince prefab ve Baskin de yazılır |
+| `Desk/Tests/EditMode/RaidHudEk5LayoutTests`, `RaidCommandTests`, `RaidPersonCardTests`, `RaidGuideNoteTests`, `RaidOutcomeDimTests`, `SteelPanelGraphicTests` | Ek 5 · E: baskın HUD'unun on iki paneli. İlki hepsini birlikte ölçer (çakışma ve taşma, TR/EN, en uzun yazılar): yeni bir panel ya da uzayan bir yazı önce bunu koşar |
+| `Desk/Tests/EditMode/RaidRuleModelTests`, `RaidRuleMarkTextureTests`, `RaidRulePlacementTests`, `RaidRoomRulesTextTests`, `RaidMaterialEnvKTests`, `RaidKitGateRev9Tests`, `Rev6Ek4RaidScenesTests` | Ek 5 · C, G, H, I: şart nesneleri ve durumları, işaret dokuları (paketle piksel karşılaştırması), kural hasarı kutusunun ve DÜŞER'in yeri, KURALLAR › BU ODADA cümleleri gerçek odada, baskında Lit malzemenin ortam kuralı, kitlerin Rev9 renk kapısı, baskın kartlarının yükleyicisi |
+| `Desk/Tests/EditMode/Rev6K4BoardTests`, `Rev6K4SceneTests`, `Rev6K4BoardSnapshotTests`, `Rev6Ek5K4LayoutTests`; PlayMode `Rev6K4BoardPlayTests` | Ek 4 · E3 ve Ek 5 · F: K4 panosunun fişleri, cepleri, kitleri, iş emri, defteri ve HURDA'sı; yerleşim token ile |
+| PlayMode `ShiftClosePlayTests.Slip_Returning_InFrontOfCounterPlates_HidesThem`, `PlanningTutorialPlayTests.RaidLayout_NoteIsUnchanged_PointerIsTheBoardsTab_DeskLayoutIsNew`, `EntrancePlayTests.M3Sequence` (8a ekleri) | Ek 4 · E2: uçan vardiya fişi post sonrası çizilen plakaları örter (kamera aynı karede iki kez çizilir, fark ışınla bulunan piksellerde); rehber notunun masa kipi yeni; baskında işaretçi tahtanın çelik etiketidir (Ek 5 · E8a); menüden kısa dönüşte masa lambası, ampul ve radyal örtünün zamanı (`TestResults.xml`'e "M3 8a: …" satırı) |
 
 ### Yeni pano ve eski testler
 
@@ -130,9 +139,17 @@ DeskGame'i Play'de yükler. Ortak düzen `BoardPlayKit`:
   açar, `NewGame(seed)`, emir belgesini BAŞLA ile geçer (özel `SiginakBriefing.Action`, yansımayla), kamerayı K1'e oturtur,
   `RetireJobs` için üç kare bekler ve `Baseline`'a komut sayısı + `S.Rng.State` yazar. `[UnityTearDown]`'da
   `BoardPlayKit.TearDown()`: önce DeskGame boşaltılır, sonra klasör silinir (sıra önemli; yoksa kapanışta gerçek kayıt ezilir).
+  Koşu `Corrigible.TestStorage` anahtarını kendi klasörüne çevirir: koşudan sonra elle Play'e girecekse ajan anahtarı yeniden yazar.
 - Tık ve sürükleme `ExecuteEvents` ile doğrudan nesneye gider (`Click`, `Drag`); pano hedefi `eventData.position`'dan
-  çözülmeli. Klavye ve sağ tuş testin eklediği sanal aygıtlarla (`PressKey`, `RightDrag`); test boyunca Input System "girdi her
-  zaman oyuna" kipindedir, söküm geri alır.
+  çözülmeli. Klavye, gerçek sol tık ve sağ tuş testin eklediği sanal aygıtlarla (`PressKey`, `LeftClick`, `LeftDrag`, `RightDrag`); test
+  boyunca Input System "girdi her zaman oyuna" kipindedir, söküm geri alır.
+- **Donanım faresi test boyunca kapalıdır** (`BoardPlayKit` kendiliğinden kapatır, sökümde açar): gerçek fareden gelen tek olay
+  `Mouse.current`'ı değiştirip tahtanın imlecini testin faresinden alıyordu. Geliştirici test sürerken fareyi oynatabilir. Yalnız olaylar
+  değil, farenin son yeri de testi etkiliyordu (HUD'un üstünde durursa tahta imleci bırakır); altlık onu da ekran dışına alır (Ek5-V483).
+- **Tahtanın imleci:** `RaidBoard3D.Hover(x, y)` yalnız o karede geçerlidir, sonraki `Update` gerçek imlecin karesini yazar. Üstüne gelmeyi
+  sınamak için `SetExternalHover` ya da sanal fare; görünen etiketler `RaidBoard3D.VisibleLabels` (etiket bekleyen test önce imleci koyar).
+- **Tesis baskınının sonu:** `FacilityPlayKit.Escape` ve `WalkOut` (tek oda: kaçış, çıkış kapısı, rapor). Evre ile sonuç kartı aynı karede
+  gelebilir; arada örnek almak isteyen test `RaidDataSource.Changed`'e bağlanır.
 - Süreler token'dan (`motion.board.*`), tolerans token + iki kare (`FrameTolerance`); kamera olayları `PoseLog` ile.
 - Kabul testleri `AdmissionPlayKit` kullanır: tutamaklar `SiginakAdmission`'ın sahne bağlarından (yansıma), kurulum **kayıt
   fikstürüyle** (`FixtureGame` + `Retire` + `FixtureToDay` → `SaveStore.Write` → aynı karede KAYITTAN DEVAM; masa yan dosyası silinir),
@@ -179,7 +196,16 @@ HTTP üstünden eşzamanlı koşamaz: `uptest` `run_tests --mode playmode --asyn
 bitene dek yoklar (Play'e girişteki domain reload sırasında bağlantı hataları beklenir). Bittikten sonra `* Dyn SDF.asset`
 değişikliklerini geri al (asset'lerde commit edilmemiş iş varsa `git checkout` onu da siler; önceden aldığın yedekten dön) ve kendi sahneni yeniden aç.
 
-**Bilinen kırıklar (2 Aralık 2026, Ek 4 · E2 sonu; editörde, boş sahnede).** Bunlar dışında kalan her kırık yenidir.
+**Bugünkü hâl (20 Aralık 2026, Ek5-Z sonu; editörde, boş sahnede, AI Assistant paketi yokken).** Tam EditMode 3 453 test, 3 452'i geçer.
+Tam PlayMode 194 / 194, kırmızı yok. Bilinen tek kırmızı `Rev3ShiftCloseSceneTests.SoundBank_LeverUsesSwitchClackClip` (geliştiricinin ses değişikliği: klip
+`CueSwitchClack` yerine `Switch sounds 3`). Bunun dışındaki her kırmızı yenidir.
+
+- **Tam EditMode iki hızda çıkıyor:** çoğunlukla 353–747 sn, yavaş hâlde 1 146–1 946 sn (aynı kod, aynı sınıflar; nedeni bilinmiyor). Yoklama sınırını
+  yavaş hâle göre ver (`UTEST_WAIT`), süreyi ölçüt yapma. Tam PlayMode ≈ 23–24 dk.
+- **K8D oynak:** `ShelterEventPlayTests.K8D_TakeFocusesDocRead_TextIs20px` tek başına koşuda da ara sıra kırmızı çıkabilir (Ek5-S93). Kırılırsa
+  sınıfı en az iki kez daha koş; hep kırmızıysa yenidir.
+
+**Eski kayıt (2–8 Aralık 2026, Ek 4 · E2 ve E4C sonu).** Aşağıdaki satırlar o günün ölçümüdür; nedenler ve yöntem hâlâ geçerli.
 
 - **EditMode (2 604 test, 2 601 geçti):** iki eski kırık: `Rev3ShiftCloseSceneTests.SoundBank_LeverUsesSwitchClackClip` (klip
   `CueSwitchClack` yerine `Switch sounds 3`) ve `SiginakRoomTests.DeskGameScene_SiginakRoomIsTheOnlyPresentation` (:115,
@@ -195,6 +221,30 @@ değişikliklerini geri al (asset'lerde commit edilmemiş iş varsa `git checkou
   (`cameras.K4.nearM`; açık defter yakın düzlemin içinde kalıyor, ışın onu atlayıp önce "Pano yüzü"ne çarpıyordu; aynı neden iki
   FacilityGear testini de kırıyordu) ve `BoardCardView.StepShake`'in adım süresi 1/30 s'ye kırpıldı (ilk retten sonraki ≈ 0,59 s'lik
   kare 0,18 s'lik sarsıntıyı tek adımda bitiriyordu; `InsufficientStock_NoLift_Shake_RedFlash`).
+- **E4C sonu (8 Aralık 2026; editörde, boş sahnede):** tam EditMode 2 710 / 2 708: `SoundBank_LeverUsesSwitchClackClip` ve yalnız tam
+  koşunun yükünde `Generation_IsFastEnough` (2 538,6 ms/tohum; sınıfıyla 84/84, 436 ms/tohum). Tam PlayMode beş ardışık koşu: dördü 168 / 168,
+  biri 167 / 168 (K8D dışı bir kırmızı, aşağıda): E4'ün `ShelterEventPlayTests.K8D_TakeFocusesDocRead_TextIs20px` kırığı (Ek4-S115, S136) C1b'nin
+  yama ortancası ve async okumasıyla kapandı, en kötü uç ΔE00 1,6–1,7 (eşik 5). K8D kırılırsa günlüğün "uç kareleri" ve kare süresi
+  satırlarına bak: yavaş kip (aşağıda "Ek 4 · E4C'den") en kötüyü ≈ 3'e çıkarır, eşiği geçmez; geçiyorsa yenidir.
+- **Unity AI Assistant'ın relay süreci PlayMode testini kırabilir** (E4C C6, Ek4-S144): `com.unity.ai.assistant`'ın relay'i istemci
+  koptuktan 180 s sonra kendini kapatır; editör bunu ara sıra `connection.state_change … newState=Failed error=Process exited unexpectedly.
+  code=-1` hatası olarak günlüğe yazar ve o an koşan PlayMode testi "Unhandled log message" ile kırılır (C6'da beş tam koşunun birinde
+  `FacilityConditionPlayTests.Cabin_WingPlayedFromSlip_CarCarriesRider`, sınıfın tek başına koşusunda `Yalpa_WingPlayedFromSlip_…`).
+  Mesaj buysa testi ya da sınıfı yeniden koş; proje kodu değil.
+  Geliştiricinin kararı (8 ve 12 Aralık 2026, Ek4-S144 (b)): tam koşularda paket projede olmaz. Bu sürümde (2.20.0-pre.2) aç-kapa ayarı
+  yok, bu yüzden aşama sonundaki tam koşudan önce paket kaldırılır, iş bitince aynı sürüm geri eklenir (Ek 5'te kaldıran Za, geri ekleyen
+  Zc3): `unity command package_add --identifier com.unity.ai.assistant@2.20.0-pre.2 --confirm true`, bitişi `package_status`'te
+  `"status":"completed"` (çıktıda `completedAt` alanı da var, yalnız `completed` arama). Sonra `manifest.json` ve `packages-lock.json` farkına
+  bak.
+
+### Adımın test listesi
+
+- **Core'un baskın yolu değişince** onu okuyan Desk sınıfları da koşulur: `RaidChainFixture`, `Ek4Fixtures`, `SiginakFixtures` ve `FacilityDeskKit`'in
+  `Raid` / `ResolveRaid` / `WinRaid` okuyucuları (Ek5-A3a'da 19 sınıf; `PlanningTutorialFlowTests` ilk adımdan beri
+  kırmızıydı, listede olmadığı için geç görüldü). Koşulmayan sınıfın gerekçesi günlüğe yazılır.
+- **Test fikstürü değişince** (`FacilityKit`, `FacilityDeskKit` …) onu kullanan bütün sınıflar o adımda koşulur; önceki adımın XML'i sayılmaz.
+- **Baskın panelinin boyu ya da uzun bir yazısı değişince** önce `RaidHudEk5LayoutTests`, sonra prefab'ı yükleyen öbür sınıflar.
+- **Ödül ya da olay kâğıdının metni kısalınca** `Rev3ShelterEventSnapshotTests` (`ShelterEventPaperFace` sıkı düzene yalnız taşmada geçer).
 
 ## Otomatik üretimi doğrulamak
 
@@ -225,15 +275,16 @@ surface.LaunchSector(game.Sim.NextLiberationSector(game.Sim.S.Liberation.Current
 // rapor özel File() ile tepsiye. FinalReportView.Instance → IsOpen, PressRestart().
 ```
 
-- **Revizyon 3 baskın (R11/R12):** `RaidPieceLibrary` → `Desk/Prefabs/Rev3Raid` birleşik prefab'ları; ham modeller
-  `Desk/Prefabs/Rev3/raidkit`, `raidcivil`, `raidpieces` altında kalır. `RaidRoomKit` kendi duvar/ayrık/köprü mesh ve paletini,
+- **Revizyon 3 baskın (R11/R12):** `RaidPieceLibrary` → `Desk/Prefabs/Rev3Raid` birleşik prefab'ları; ham modellerden
+  yalnız kullanılan 12'si `Desk/Prefabs/Rev3/raidkit`, `raidcivil`, `raidpieces` altında kalır (öbür 96'sı Ek 4 · E6'da silindi;
+  kaynakları `Docs/UI_Siginak_Rev3/modeller`'de, `Rev3Manifest.Retired` içe aktarmaz). `RaidRoomKit` kendi duvar/ayrık/köprü mesh ve paletini,
   sivil cihazını, molozunu ve düşük kapısını taşır. `RaidTileSkin` komşuluk maskesini değiştirmeden bu kaynakları giydirir;
   kanalın 16 önceden birleşmiş meshi `Art/Rev3/SceneMeshes/Raid` altında, gölgesiz tek renderer'dır. Kare tabanlı model molozu
   `BreachRubbleYaw` ile 90° adımlarla döner. `RaidPiece`'te `letterPivot` ve `fallPivot` ayrıdır; Game assembly Desk'i bilmez.
   Antet ve kartlar salt okunur `RaidViewModel` üzerinden gelir; kampanya yoksa vardiya/kasa içeriği uydurulmaz.
-  `Rev3TextureBaker.BakeStage9()` ve `BakeRaidPaper()` kelimesiz baskıları üretir. Tek seferlik sahne kurucusu tutulmaz.
-  Kanıt: `UI_Siginak_Rev3/A9_DOGRULAMA.md`. Kamera ölçeğini `1080/(2*orthographicSize)` ile ölç: 132,58 px/birim;
-  izometrik zemin kenarının projeksiyonu 108,08 px'dir.
+  `Rev3TextureBaker.BakeStage9()` kelimesiz baskıları üretir. Tek seferlik sahne kurucusu tutulmaz.
+  Kanıt: `UI_Siginak_Rev3/A9_DOGRULAMA.md`. Kamera ölçeğini `1080/(2*orthographicSize)` ile ölç: Ek 5'ten beri 114,905 px/birim
+  (`raid_tokens.json › camera.pixelsPerUnitAt1080`); bir karonun ekrandaki eşkenar dörtgeni 162,5 × 115 px.
 
 - **Revizyon 3 kartlı pano (K4):** `PlanningBoardPresenter.Show()` K4'e gider; kartlar `Board3D.CardFor(id)`,
   `ActiveCards`. Sürüklemeyi `BoardPlayKit.Drag`'deki sırayla sür (giriş, basış, olası sürükleme, ilk adımda
@@ -340,6 +391,25 @@ surface.LaunchSector(game.Sim.NextLiberationSector(game.Sim.S.Liberation.Current
   kullanılırsa oyun ve masa JSON'ları yalnız test klasörüne gider. Önceki tercihleri ayrıca yedekle; sonda Play'i
   durdur, `SessionState.EraseString("Corrigible.TestStorage")` çağır ve tercihleri geri yükle. Kullanıcı bu arada
   gerçekten oynadıysa son ilerlemesini eski yedekle ezme. Dinamik font değişikliklerini ayrıca temizle.
+  - **Play kapısı (Ek5-D2b'den beri kural):** anahtarı yazan `ueval` 5 sn'de zaman aşımına uğrayabilir; o hâlde oyun gerçek klasöre yazar (bir
+    kez yaşandı). Anahtarı yazdıktan sonra geri oku ve ancak aynıysa Play'e gir; yazan komutla `uplay`'i denetimsiz zincirleme:
+
+    ```bash
+    D="$PWD/Temp/ek5_depo"; mkdir -p "$D"
+    ueval "UnityEditor.SessionState.SetString(\"Corrigible.TestStorage\", \"$D\"); return \"yazıldı\";"
+    [ "$(ueval 'return Corrigible.Game.SaveStore.StorageDirectory;' | tail -1)" = "$D" ] && uplay || echo "DUR"
+    ```
+
+    Sahne açılırken ya da derleme sürerken kapı DUR diyebilir: önce editörün hazır olmasını bekle. Play'den önce etkin sahnenin DeskGame
+    (ya da Giris) olduğuna da bak: kare çekimi adsız boş bir sahne bırakabilir, o zaman Play'e girilir ama oyun yoktur.
+  - **Oyuncunun klasörü:** Play ya da PlayMode koşusundan önce `~/Library/Application Support/DefaultCompany/Corrigible/`'in tamamını ve
+    tercih plist'ini (`~/Library/Preferences/unity.DefaultCompany.Corrigible.plist`) yedekle, sonra sha1'lerini karşılaştır. Kendiliğinden
+    değişenler: `TestResults.xml`, `Unity/` altı, plist'te Unity'nin oturum anahtarları ve `UnityGraphicsQuality`. "Tercihler aynı" yalnız
+    `corrigible*` anahtarları için denir. Sürümü eski bir kayıt oyun onu açınca `.v<sürüm>.backup` adıyla arşivlenir (`SaveStore`).
+    Yedek oturumlar arasında silinmeyen kalıcı bir klasöre alınır: `Temp/` Unity kapanınca, sistemin geçici klasörü kendiliğinden silinir.
+    Başka bir dosya değiştiyse ve o arada geliştirici oynamadıysa yedekten bayt bayt geri yazılır.
+- **Rehber ve açılış:** rehberi Play'de denerken önce açılış belgesi geçilir (`StoryHold` açıkken rehber ilerlemez). Rehberi elle açan betik
+  önce `SiginakTutorial`'ın özel `planningSaved`'ını true yapar, yoksa rehberin dört `PlayerPrefs` anahtarı yazılır.
 - **Menü sahnesi ve dolap:** oyun build'de `Giris`'ten (kapının dışı) açılır; editörde DeskGame'i doğrudan açıp Play'e
   basmak menüyü atlar ve bugünkü açılışı (emir belgesi, BAŞLA, KAYITTAN DEVAM) oynatır. Menüyü denemek için `Giris`'i aç.
   Tutamaklar: `SettingsCabinet.Instance` → `RequestOpen()` (odada kamera K9'a döner, kapak kamera varınca açılır; menüde
@@ -364,6 +434,10 @@ surface.LaunchSector(game.Sim.NextLiberationSector(game.Sim.S.Liberation.Current
   `GameController` üstünden çalıştırırsan `RaidLauncher` her baskında sahneyi yüklemeye kalkar.
 - `Scenes/Baskin.unity`'yi tek başına açıp Play'e basmak örnek bir sunucu baskını kurar (tahtayı hızlı denemek için).
   Hamleler ve makineler evresi canlandırılırken (`Busy`) girdi yok sayılır; ekran görüntüsünden önce bekle.
+- **Baskının çözünürlük ayarını denemek:** aynı baskını 1× ve 2× ile görmek için oyundan çık, menünün dolabında çevir, DEVAM. Baskın emri
+  kayıtlı olduğundan DEVAM aynı baskını başından kurar; baskın sürerken dolap açılamaz. PC'de kare hızı ölçümünün tarifi:
+  `Docs/UI_Rev6/uygulama_ek5/raporlar/Y/pc_olcumu.md`.
+- **Windows'ta Alt + Enter** tam ekran tuşudur; baskında emri iletmez (`RaidHudView.SendsOrder`).
 - Test oyunları **gerçek kayıt dosyalarını ve PlayerPrefs'i değiştirir**. Play öncesi `persistentDataPath` altındaki
   `liberation_savegame.json`, `liberation_desk.json` ve `corrigible.*` tercihlerini yedekle; sonunda geri yükle, önceden
   olmayan dosyaları sil. Harekât biterse kayıt silinir. Geri yükleyemediğin değişiklik varsa kullanıcıya söyle.
@@ -477,7 +551,7 @@ günlük ve raporlar `raporlar/<aşama>/`. E1'in bütün yöntemi ve sayıları 
     `adim8bc/py/token_denetim.py` ve `plan_tablo.py`, `8d/py/*.py`). Teleks şeridinin kenar ölçütü `8d/py/serit_8d.py` (veri maskesi
     500–1439 × 1028–1064, kenar = üst + sol; satırın kayma anına dayanıklı). Token işaret denetimi (yeni yol dosyada önceden yok,
     `_was_1_5` 1.4 değeri ve bir kez yazılmış, tür değişikliği yok): `token_denetim.py <güncel> <E2 başı> <Ek 4 öncesi> <yedek kökü>`;
-    E6'da 1.5'e geçerken yeniden koşulabilir.
+    Token sürümü 1.4'te kaldı (Ek5-V8), E6'da da değişmedi.
 - **E3'ün kartları ve kare zinciri** (Ek 4 · E3; yöntem ve sayılar `raporlar/E3/E3_rapor.md`):
   - **Fikstür adımları:** K3t → K23/K23-EN (tohum 86, 13 gün gerçek komut), K4t → K4, S6t → K6 (V.014 sunumu; S6r gerçek fiş, bilgi),
     A1t → K8A, ER2 → K8R (ER1k bilgi), O1t → OP, FR3 → FIN (FR3s = FIN-sicil); bilgi kareleri K1i (İFŞA 2/6), `K1r-EN`, `K5a`,
@@ -491,9 +565,8 @@ günlük ve raporlar `raporlar/<aşama>/`. E1'in bütün yöntemi ve sayıları 
     penceresinin boyudur, kullanma). JSON sürekli kuralda, `kagit_kenar.py` piksel merkezi kuralında (−0,5 px).
   - **Üzerine gelme etiketleri (12c):** uygulama arka plandayken Input System bayat fare konumunu tutar (`Mouse.current.position`) ve
     Play'de UI modülü onu kullanır; konum bir hedefin üstüne düşerse kare `HoverTag` ile çekilir (12c'de K23'te pafta 3). Edit modda
-    kuyruğa konan fare olayı Play'e girişteki domain reload'dan sonra geri gelmez. Geçici çözüm: Play başladıktan sonra `ueval` ile bir
-    `EditorApplication.update` dinleyicisi kurup açık `HoverTag`'leri her karede gizlemek ve Play bitince kendini kaldırmak
-    (`raporlar/E3/12c/betikler/cek_ipucusuz.sh`). Kalıcı çözüm kare zincirinde (E4). Kareden sonra önceki adımın karesiyle piksel farkı al.
+    kuyruğa konan fare olayı Play'e girişteki domain reload'dan sonra geri gelmez. Kare zinciri bunu kendisi önler (Ek 4 · E4
+    0a: `Rev3CaptureSet` açık `HoverTag`'leri gizler, fareyi kadrajın dışına atar). Kareden sonra önceki adımın karesiyle piksel farkı al.
 - **E3'ün ölçüm araçları** (`Tools/ek4/`):
   - `kagit_karsilastir.sh <aşama> <kart…>` (K23, K23-EN, K6, K8R, OP, FIN, K8A-oku): kâğıt kartlarının yazı kabulü (PROMPT §3.3: x ve taban
     ±2 px, punto ±0,5, harf aralığı ±0,5, aile ve ağırlık; LF ±1 kademe). Hedef küratörlü `raporlar/E3/yazi/hedef_<kart>_kabul.json`
@@ -583,6 +656,65 @@ günlük ve raporlar `raporlar/<aşama>/`. E1'in bütün yöntemi ve sayıları 
       tarife bağlı PlayMode testlerini de grep'leyip koşmalı (11.11b → `FinalReportMenuPlayTests`); paylaşılan bir biçimlendiriciyi
       (ör. `HandoverSlipFormat`) ya da pano yerleşim tokenlarını değiştiren adım onu okuyan bütün test sınıflarını koşmalı.
 
+## Ek 5 kareleri ve ölçümü
+
+Ek 5 (`Docs/UI_Rev6/uygulama_ek5/`): paket `SonSalter_Rev6_Ek5/` (PROMPT_rev6_ek5.md, `hedef/`, `capalar/`, `sahne/`, GLB ve dokular; salt
+okunur), Unity kareleri `unity/`, plan `raporlar/plan/E5_Ek5_plan.md`, günlük ve raporlar `raporlar/<aşama>/`. Ek 4'ün bölümündeki kare
+zinciri, Python ve kanıt kuralları aynen geçerli; burada yalnız farklar var.
+
+- **Kare çekmek:** menü **Corrigible › Rev6 › Kareleri çek (Ek 5)** ya da
+  `ueval 'return Corrigible.Desk.EditorTools.Rev6Ek4Capture.StartEk5("R02,A5", "Temp/ek5/deneme");'`. Kartlar virgülle ayrılır (boşlukla
+  verilince "kart yok"). Çıkış verilmezse `Docs/UI_Rev6/uygulama_ek5/unity/`, oraya yalnız son kareler gider. `Start` Ek 4 paketinin kartlarını
+  bilir, Ek 5'in yer kartlarını ve kit sayfalarını (A…, E…, AK1, AK2, TK, EK) yalnız `StartEk5` çeker. `Start` çıkışsız çağrılırsa her kart
+  kendi klasörüne yazılır (`Rev6CardMap.FramesDirOf`): yan etki çekiminde çıkış klasörünü ver.
+  - **Yalnız 3B:** üçüncü argüman `hud: false`; ekran üstü tuvaller yalnız çekim anında kapanır, ad `<kart>_3B.png`.
+  - **Yazılar:** her HUD'lu karenin yanına `<kart>_yazi.json` yazılır (`Rev6HudTextDump`: yer, taban, punto, aralık, renk; görüntüden okumaz).
+    Tasarımla eşlemek için `Tools/ek4/yazi_olc.py --karsilastir <a.json> <b.json>`.
+  - **1440p ve 4K:** Game görünümünü değiştirmeden `CorrigibleDebug.Capture(yol, 3840, 2160)`; baskın kamerası dokunun boyunu görür.
+  - **K4 karesi** K4t fikstüründendir: ölen kişi yok; iş emri, depo ve sayılar gerçek komutlardan. Rev3 setinde K4e adımı yok.
+- **Baskın kartlarının yükleyicisi** `Rev6Ek4RaidScenes`: `Apply(src, kart)` kartı kurar, `Moment(src, kart)` anını oynatır,
+  `CheckAll()` bütün kartları tasarımın listesiyle karşılaştırıp metin döndürür (`Ek5-S…` / `Ek5-V…` ile işaretli satırlar bilinen veri farkı).
+  - R04'ün anı oyunun zamanını durdurur: çağıran `Time.timeScale`'i geri çevirir. R09 `ExitAtTheDoor` ile biter.
+  - Kurulan tahta oyunun emri değildir, rapora geçilmez. Sonucu görmek için oyunun kendi emrinde kaçış kurulur
+    (`raporlar/E/Ek5-E12b/betikler/sonuc2.py.txt`).
+  - Düzenleme modunda kartları art arda kurarken her kart için Baskin'i yeniden aç; `Rev6SonDriver` orada kayıtlı değildir, vinyet ve gren
+    çıkmaz (kenarda ΔL* ≈ +5,5): ölçümden önce sürücünün `OnEnable`'ı, sonra `OnDisable` ve `Rev6Son.Reset()`.
+- **Karşılaştırmak:** `Tools/ek5_karsilastir.sh <aşama> [kart …]` (kullanımı dosyanın başında; ara tur için `EK5_KARELER=<klasör>`; negatif çapa
+  skorunu da okur). `Tools/ek4-python -I -B Tools/ek5/capa_say.py` paketin çapa ve bölge sayısını planla karşılaştırır. Fark haritası Ek 4'ünki:
+  `Tools/ek4/fark_haritasi.py … --paket Docs/UI_Rev6/uygulama_ek5/SonSalter_Rev6_Ek5` (ya da `--hedef <png>`). Hedefi Ek 5 paketinde olmayan
+  kart (Ek 4 kartları, `Baskin-ortamlari`) Ek 4 aracıyla ölçülür.
+- **Gürültü:** taze Baskin açılışında kareler az oynar; cam döner kapılı kartta (A5) ayrı oturumlar binlerce piksel farklı çıkabilir. "0 piksel"
+  ölçütü aynı oturumda, değişiklik varken ve sökülmüşken alınır. K1 karşılaştırmasında bilinen gürültü üç dar sütundadır (x 1362–1363,
+  1390–1391, 1491–1492). Ek5-G9'dan önceki kareler son işlemsizdi, bugünkülerle karşılaştırılmaz.
+  İki adımın parça tablosunu aynı piksel kümesiyle karşılaştır: önüne gelen bir nesne ortancayı yüz değişmeden oynatır.
+- **Boş kare:** önce `Editor.log`'da "Render Graph Execution error" ara. URP'nin kendi hatasıdır (`RenderUberPost`, önceki karenin parıltı
+  dokusu); Play'e girerken sahne yeniden yüklenince bir iki çizimde görülür, düzenleme modunda yeni sahne kurulana dek sürebilir. O arada
+  çekilen kareler geçersizdir, sahneyi yeniden açıp çek (`raporlar/F/adim_Ek5-F12b.md`).
+- **Kare süresi:** tek karelerin ortancası GPU doluyken maliyeti az gösterir. Blok süresini ölç (ör. 150 kare, GPU kuyruğu önce ve sonra boş),
+  turları ABBA sırasıyla koş. PC ölçümü `raporlar/Y/pc_olcumu.md`; `raporlar/I/Ek5-I7b/pc_olcumu.md` eskidir.
+- **Doku ve malzeme üreteçleri** (hepsi `Tools/ek4-python -I -B` ile, belirlenimci; `--sina` dosya yazmadan farkı gösterir):
+  - `Tools/ek5/etiket_doku.py`: tahta etiketlerinin, kişi ve inceleme kartlarının simgeleri ve KURALLAR lejantının işaretleri. İşaret rengi
+    ya da etiket tokenı değişince koşulur.
+  - `Tools/ek5/isaret_vent.py`: menfez işaretinin dokusu (token `marks.rev6.vent.texture`); sonra yalnız `RaidTheme` yeniden doldurulur:
+    `SadeThemeSetup.FillRaid(theme, File.ReadAllText(SadeThemeSetup.RaidTokensPath))` → `EditorUtility.SetDirty(theme)` →
+    `AssetDatabase.SaveAssetIfDirty(theme)` → `RaidTheme.Active = null` → `RaidRuleStyles.InvalidateActive()` (`theme`:
+    `SadeThemeSetup.RaidThemePath`'teki varlık). Menüdeki **Corrigible › Sade UI › Tokenları içe aktar** bunun yerine geçmez: `SadeTheme`'i de
+    yazar ve `SaveAssets` çağırır (aşağıda "Bilinen tuzaklar").
+  - `Tools/ek4/baskin_glb.py` (`--sina`, `--cikti <klasör>`): baskının GLB malzemeleri ve dokuları, Rev9 renkleriyle. Işığa göre ayar yalnız
+    buradaki tablolarda (`COLOR_FIT`, `SMOOTH_FIT`, `METAL_FIT`; paletten alınanlar `PALETTE_FIT`, iki yüzlü ince kabuklar `TWO_FACED`), `.mat`'a ya
+    da GLB'ye elle yazılmaz. Sonra **Corrigible › Rev6 › Ek 4 › Baskın GLB setini kur** ya da tek grup için `Rev6Ek4MenuGlb.StartBaskin("<grup>")`.
+  - Asansörün saydam ağları (`e5_asansor_*`): `ruleObjects.lift.cutU` ya da GLB değişince `raporlar/I/Ek5-I5b/betikler/Ek5_I5b.cs.txt`.
+- **Renk kapısı:** **Corrigible › Rev6 › Renk kapısı (Rev9)** on iki kiti ölçer ve `raporlar/G/renk_kapisi_rev9.md`'yi yazar; kabul testi
+  `RaidRoomKitTests.Rev9Gate_EveryKitPasses`. Eşikler ve istisnalar `kits.gate.rev9`'dadır; `transparentOnly: true` istisnayı yalnız saydam
+  yüzeye daraltır.
+- **K4'ün ışık payı:** pano parçalarının geometrisi, odanın ışığı ya da `board.k4v8.surface`'in görünüşü değişince yeniden çözülür, yoksa kenarda
+  ince ışık çizgisi kalır: `zsh Docs/UI_Rev6/uygulama_ek5/raporlar/F/Ek5-F9c/betikler/pay_coz.sh.txt <boş klasör> <K4 karesi> <yüzeyler> [yaz]`
+  (uyarılar dosyanın başında; mantarı çözdükten sonra `raporlar/F/Ek5-F12b/betikler/mantar_yerel.py.txt`). Pay, defter ilk açılımdayken ölçülür.
+- **`E5_B4.cs`'i yeniden koşma.** Baskın kitlerinin ağlarını bir kez pişiren betik (`Docs/UI_Rev6/uygulama_ek4/raporlar/E5/B4/betikler/E5_B4.cs.txt`)
+  sonraki üç düzeltmeyi hata vermeden siler: üç kitin (na, cn, af) tel örgüsünün pusu (bekçi `Haze_WirePlanes_TwoFaced_SingleSided`), beş
+  makinenin boyu (`GearPieceModelTests`) ve kare başına rengin alt ağları (`RaidTileColoursTests`). `Ek5_C2.cs` yalnız `Kit_weu`'yu pişirir.
+  Gerekirse tek kite daralt, düzeltmeleri yeniden uygula, üç sınıfı koş; ayrıntı yanındaki `E5_B4_UYARI.txt`'te.
+
 ## Baskın sunumunu düzenlemek
 
 Görsel kaynak `Docs/SonSalter_Baskin_Paketi`: PNG'ler görünüşü, `reference/measure` TSV'leri sayısal yerleşimi,
@@ -594,9 +726,11 @@ kuralı değiştirme.
   `[SerializeField]` ile bağlıdır.
 - Parçalar `Prefabs/Raid` altında; var olan parçayı güncellerken prefab'ı yerinde kaydet, GUID'ini ve `RaidPiece`
   referanslarını koru. Parça/palet bağlantıları `Settings/RaidPieceLibrary.asset`; dokular, mesh'ler ve malzemeler
-  `Art/Raid`. URP malzemeleri mat; emission ve kamera post-processing kapalı.
+  `Art/Raid`, Ek 4 ve Ek 5'in GLB seti `Desk/Art/Rev6/Ek4/Baskin` ve `Desk/Art/Rev6/Ek5/Baskin`. Son işlem açıktır (Rev6Son, ACES, bloom;
+  tokenlar `post.*`). Baskında çizilen her Lit malzeme ortam katsayısını taşır (Occlusion; `RaidMaterialEnvKTests`), taşımayan ≈ 2,9 kat
+  ortam ışığı alır; odanın malzemesi değiştirilmez, baskın kopyası yapılır.
 - **Izgara ve kamera:** bir karo bir dünya birimi, merkezler `RaidBoard3D.W(c, r) = (c − 3,5, TileTop, 3,5 − r)`. Kamera
-  ortografik, rotasyon `(35°, 45°, 0)`. `SadeRaidCameraFraming` ortografik boyutu ekran yüksekliği, canvas ölçeği ve
+  ortografik, rotasyon `(45°, 45°, 0)` (`raid.camera.eulerDeg`). `SadeRaidCameraFraming` ortografik boyutu ekran yüksekliği, canvas ölçeği ve
   `raid.camera.pixelsPerUnitAt1080` tema değerinden hesaplar; izdüşüm `SadeRaidBoardTests.Camera_ProjectsGridAndHeightToReferencePixels`
   ile kilitli. Kadrajı ya da karo ölçeğini elle sabitleme.
 - Kontrol: iki dilde gerçek baskın aç; erişilebilir kareleri, EMP önizlemesini, makinelerin sıra vurgusunu ve girdi
@@ -629,6 +763,12 @@ kurallarını taklit etmeli** (`RETIRE=1`, `kos.sh`'ta varsayılan): yayındaki 
 `watch`, `contact`) `PlanningBoardPresenter.RetireJobs` ile Boşta'ya iner; Core bu görevleri kabul ettiği için bot onları
 kullanırsa oyuncunun sahip olmadığı erzak ve bakım kazanır (aşama 8'de yaşandı). Core değişince yeniden derle; sonuçları 80
 tohumla oku (40 tohumda "iyi" küme yaklaşık ±7 puan oynar).
+
+**Ek 5 (tek oda, kayıt 25 ve 26):** aşağıdaki aşama 4–17 tarifleri üç odalı baskının kaydıdır; bugünkü ölçüm README'nin "Ek 5 tek oda"
+bölümündedir. Ayrı klasöre derle (`OUT=<klasör>`), regresyon tabanı `Library/DengeBotu/ek5_Y6/out/ek5_Y6`. `KALAN=1` kaçışta geride kalan her
+uzman için ayrı satır yazar; Sedye yalnız `ODUL=kazanim` ile ölçülür. `AYIR` ve `CEKIL` herhangi bir değerle verilirse koşu "emekli politika"
+hatasıyla durur; README'nin saydığı yedi üç oda alanı (`facilityEntryTurns` …) `Balance`'ta durur ama oyunda okunmaz. Kuşatma artık sık (harekât başına ≈ 2,6), savunma için ayrı varyant gerekmez. `camp8.exe`'yi elle çağırırken tohumlar iki ayrı
+argümandır (`1 80`); zsh `set -- $c` ile sözcükleri bölmez, `kos.sh` ya da `bash` kullan.
 
 **Tek kip (kayıt 21):** bot her baskını tesis olarak oynar; BAL vermeyen koşu da tesistir ve saha sızmacısı açıktır.
 `ApplyBal` emekli alanları tanır: `raidFacilityEnabled=true` sessizce yok sayılır (eski listeler aynen koşar),
@@ -669,14 +809,14 @@ olmalı; `ozet.py --fark A B C D` farkların farkını basar. Tam `REPLAY=1` kü
 harekâtlar 10'luk grubu bekletir.
 
 Tesis aşama 11 ölçümü `tesis11.txt` (yedi etiket); ortam ek olarak `SAVUN=hep|hic|yok` (kuşatmanın karar vardiyasında savun, bırak ya
-da komut verme: `yok` kendiliğinden bırakma yolunu sınar) ve `CEKIL=hic|hep|baski` (savunmada içeri çekilme). Regresyon kilidi iki alt bayrak
+da komut verme: `yok` kendiliğinden bırakma yolunu sınar) (o günün `CEKIL` politikası Ek 5'te kalktı). Regresyon kilidi iki alt bayrak
 kapalı (`facilityDefenseEnabled=false;facilityMarks=false`): `t11K0` aşama 11 anahtarları atılınca (README'deki kırpma regex'i) `t10donus`
-ile bayt aynı. Savunma başına `S` satırı (R süzgecine girmez); C satırında iz defteri `marksMade − marksGone − marksRepaired −
-marksWiped = marksEnd` her harekâtta tutmalı. `ozet.py --esli`'de bir tarafta tanımsız ölçü (ör. savunmasız tohumun savunma başarısı)
+ile bayt aynı. Savunma başına `S` satırı (R süzgecine girmez); C satırında iz defteri `marksMade − marksGone − marksRepaired =
+marksEnd` her harekâtta tutmalı (`marksWiped` Ek 5'te kalktı). `ozet.py --esli`'de bir tarafta tanımsız ölçü (ör. savunmasız tohumun savunma başarısı)
 None olur ve o tohum atlanır. Tam `REPLAY=1` kümesi (130 koşu) 10 paralel ~13 dk.
 
-Tesis aşama 12 ölçümü `tesis12.txt` (beş etiket; hedef yok, okuma ölçütleri README "Katar ve Yalpa"); ortam ek olarak `AYIR=hep|hic|takip`
-(Katar'ın dönüş geçidinde AYIR politikası) ve `KENAR=hic|kacis` (açık kenardan düşen uzmanın bedeli). Regresyon kilidi iki alt bayrak kapalı
+Tesis aşama 12 ölçümü `tesis12.txt` (beş etiket; hedef yok, okuma ölçütleri README "Katar ve Yalpa"); ortam ek olarak (`AYIR` politikası Ek 5'te
+kalktı) `KENAR=hic|kacis` (açık kenardan düşen uzmanın bedeli). Regresyon kilidi iki alt bayrak kapalı
 (`facilityKatar=false;facilityYalpa=false`): `t12K0` aşama 12 anahtarları atılınca (README'deki `K12` kırpma regex'i) `t11savun` ile bayt
 aynı. İlk baskın eşli karşılaştırması `ozet.py --ilk BÖLGE A B` (aynı harekâtın öneki aynı olmalı; aşama 12 anahtarları atılarak
 karşılaştırılır). Tam `REPLAY=1` kümesi (60 koşu) 10 paralel ~6,5 dk.
@@ -726,9 +866,11 @@ bağla, prefab örneğinde değiştirdiğin bileşenler için `PrefabUtility.Rec
 - **Görsel denetim:** `Rev3ModelSheet.RenderModelSheet(prefab, yol)` ya da `RenderFamily(aile, en)`. Paketteki
   `modeller/sayfa/<Model>.jpg` ile yan yana bakılır. Çizim boş bir sahne açar; sonra kendi sahneni yeniden aç.
 
-**Bina kitini değiştirmek ya da yenisini eklemek** (`Docs/BASKIN-MEKANLARI.md` Katman 3): renkler
-`Desk/Data/Sade/raid_tokens.json` → `kits.<bölge>.*` (yeni anahtarı `_new_1_3` listesine de ekle, sonra **Corrigible › Sade UI
-› Tokenları içe aktar**); desen `RaidKitTextureBaker.Motifs*.cs`'teki motif satırında (yalnız kitin sabit tohumuyla, metin ve
+**Bina kitini değiştirmek ya da yenisini eklemek** (`Docs/BASKIN-MEKANLARI.md` Katman 3): on iki bölge
+kitinin görünen yüzleri Ek 5'ten beri paketin GLB'leridir (Rev9 renkleri, `baskin_glb.py`; kapısı `kits.gate.rev9`, yukarıda "Ek 5 kareleri ve
+ölçümü"). Aşağıdaki tarif üretilen dokuların yoludur; bu yüzler bugün yalnız `Kit_default`'ta çizilir. Renkler
+`Desk/Data/Sade/raid_tokens.json` → `kits.<bölge>.*` (yeni anahtarı `_new_1_3` listesine de ekle, sonra "Ek 5 kareleri ve
+ölçümü"ndeki `FillRaid` yolu); desen `RaidKitTextureBaker.Motifs*.cs`'teki motif satırında (yalnız kitin sabit tohumuyla, metin ve
 `UnityEngine.Random` yok). **Corrigible › Baskın › Kit dokularını üret** (ya da `RaidKitTextureBaker.Bake(ids)`) dokuları,
 malzemeleri ve `Settings/Kits/Kit_<bölge>.asset`'i yazar; `wallRubble` ve `bridges` el ile ayarlandıysa korunur. Kapıdan
 (`RaidKitGate`) geçmeyen kit kütüphaneden çıkarılır ve rapor nedenini yazar. Sonucu **Corrigible › Baskın › Kit önizleme
@@ -786,7 +928,8 @@ dosyayı yeniden oku; dosyayı baştan yazma). Dosya sonundaki "Kullanılmayan �
   Mono aynasıyla yapılır; eval'de tek tohum.
 - **Sıcak döngüde `IReadOnlyList<T>` üstünden dizi okuma Unity'de çok yavaş:** `GeneratedMapGeometry.InRing` arayüzle okurken
   40 bin `RegionAt` 134 ms, diziyle 7 ms sürdü (Mono'da fark küçük). Çok çağrılan geometri döngülerinde dizi ver.
-- **Tema içe aktarıcısı (Corrigible › Sığınak › Tokenları içe aktar) `SaveAssets` çağırır:** o an dinamik olarak kirlenmiş
+- **Tema içe aktarıcıları (Corrigible › Sığınak › Tokenları içe aktar, Corrigible › Sade UI › Tokenları içe aktar)
+  `SaveAssets` çağırır:** o an dinamik olarak kirlenmiş
   `* Dyn SDF.asset`'leri de yazar. Koşudan önce SDF'leri yedekle, sonra geri koy ve yeniden içe aktar. Ek 4'te tema
   `SiginakThemeSetup.Fill` + `AssetDatabase.SaveAssetIfDirty(theme)` ile yazıldı (`SaveAssets` yok). Bu Unity sürümünde sahne kaydı da
   kirli varlıkları yazabiliyor: E1'de `CP-Bold Dyn SDF.asset` Giris'in `SaveScene`'iyle aynı saniyede diske indi.
@@ -794,8 +937,12 @@ dosyayı yeniden oku; dosyayı baştan yazma). Dosya sonundaki "Kullanılmayan �
   (testlerde `AddComponent<TextMeshPro>()`, ör. `SiginakBriefingTests`'in "HAREKÂT EMRİ" başlığı) TMP'nin varsayılan fontuna düşer,
   varsayılanın dinamik yedeği Türkçe glifleri (ı, İ) atlasına ekler ve bir `SaveAssets` onu diske yazar (tesis aşama 9'da görüldü).
   Oyun metni bu fonta düşmez (sahne ve prefab'larda fontsuz TMP yok). Dyn SDF'lerle birlikte yedekle ve geri koy.
-- **`utest`/`uptest` filtresi alt dizgedir:** `A|B` ve `X*` sıfır test seçer; birkaç sınıf için ortak öneki ver
-  (`Corrigible.Desk.Tests.FacilityGear`) ya da ayrı koş.
+- **`utest`/`uptest` filtresi alt dizgedir:** `A|B`, `A;B` ve `X*` sıfır test seçer ("Toplam 0"); birkaç sınıf için ortak öneki ver
+  (`Corrigible.Desk.Tests.FacilityGear`) ya da ayrı koş. Tek sınıf için `.Sınıf.` yaz (`.RaidCommandTests.`): adı başka sınıfın içinde geçenler
+  karışmaz. Çeviri testinin tam adı `Corrigible.Tests.LocalizationTests`. Ortak öneki olmayan sınıflar tek koşuda `TestRunnerApi` ile denenir:
+  `Filter.groupNames` düzenli ifade alır. Örnek `Docs/UI_Rev6/uygulama_ek5/raporlar/E/Ek5-E13b/betikler/test_grubu.sh.txt` (`<ad> <düzenli ifade>`;
+  içindeki klasör yolları o adımındır, önce kendininkiyle değiştir). Editör koşu sürerken cevap verir: bittiği `TestRunnerApi.IsRunActive`'den
+  (internal, yansımayla okunur) ya da yeni `TestResults.xml`'den anlaşılır.
 - **Tam EditMode editörde eşzamanlı (`utest`, uzun HTTP isteği) koşulunca CLI yanıtı düşebilir ve komut sunucusu kilitlenir** (tesis
   aşama 9 parça 1). Güvenli yol PlayMode'daki gibi eşzamansız başlatmak: `_u run_tests --mode editor --async_tests true`, sonra
   `Temp/pipeline_test_status.json`'u (ya da `test_status`'u) bitene dek yokla; tam sonuç `~/Library/Application Support/DefaultCompany/Corrigible/TestResults.xml`'de
@@ -821,7 +968,7 @@ dosyayı yeniden oku; dosyayı baştan yazma). Dosya sonundaki "Kullanılmayan �
 - **Tek parça gelen modelin hareketli parçası:** üçüncü taraf kapı tek mesh'ti; bağlı parçalara (konum kaynağı + üçgen bağlılığı) ayrılıp
   kasa/kanat/çark türev mesh'leri üretildi (`Art/Rev3/SceneMeshes/Door`). `DoorProp` kanadı yerel y'de +95° döndürür: yönü pivotun
   duruşuyla seç (yerel y aşağı = ters yön), `openAngle`'ın işaretiyle değil (`Rev3DoorTests` 95 bekler).
-- **Yakın nokta dolgu ışığı panelde sıcak leke yapar:** panele 13 cm'deki dolap dolgu ışığı (0,35) ortadaki kadranları beyaza gömüyordu; rengi ya da pürüzlülüğü kurcalamadan önce şiddeti sınamak için token'ı düşür (`cabinet.panelFillIntensity`, 0,04).
+- **Yakın nokta dolgu ışığı panelde sıcak leke yapar:** panele 13 cm'deki dolap dolgu ışığı (0,35) ortadaki kadranları beyaza gömüyordu; rengi ya da pürüzlülüğü kurcalamadan önce ışığın şiddetini düşürüp sına (o ışık ve `cabinet.panelFillIntensity` Ek 4 · E6'da kalktı).
 - **Kök ölçeği çocuğa çarpılır:** prefab örneğinin kökünde ölçek override'ı varsa çocuğa yazılan ölçek onunla çarpılır (`DİL · LANGUAGE` plakası 1,4 × 1,7 = 2,38 oldu). Plakayı genişletirken yazının ters ölçeğini birlikte güncelle.
 - **Pano sunucusunun altında otomatik punto yasak:** `PlanningBoardSceneTests.SavedScene_NoMissingScriptsAndBoardTextsFollowTheirKind` kırılır; eski dosya sekmesinin alt satırları bu yüzden sabit 3,0 mm'ydi (sekmeler aşama 7'de söküldü).
 - **Çevrilmiş değeri yeniden `Loc.T`'ye verme:** `RegionDef.Name`, `EndingDef.Title/Text` zaten çevrilmiş döner; TR'de fark edilmez, EN'de `Loc.Missing` tetikler.
@@ -1034,7 +1181,7 @@ dosyayı yeniden oku; dosyayı baştan yazma). Dosya sonundaki "Kullanılmayan �
   alıyordu. Artık `RaidPiece.Init()` tembeldir (`SetSpent`/`SetDown` önce onu çağırır); yeni bir parça alanı eklenirse
   `Init`'e konmalı.
 - **Düzenleme kipinde Baskin.unity içindeki HUD kartı yerleşim kurmaz** (genişlik 0 ölçülür). Kart ölçümü `RaidHud.prefab`
-  içeriğinde (`PrefabUtility.LoadPrefabContents`) yapılmalı; `Card_WorstCase_FitsBothLanguages` ve `RulesLegend` testi böyle.
+  içeriğinde (`PrefabUtility.LoadPrefabContents`) yapılmalı; `Card_WorstCase_FitsBothLanguages` ve `RaidHudEk5LayoutTests` böyle.
 - **`Baskin.Undo` birim listesini yeniler.** Testte geri almadan önce alınan `Unit` başvurusu bayatlar; birimleri yeniden oku.
 - **`DoMove` `FxList`'i temizlemez.** Yürüyüşte yük alımını Fx'ten değil `Carrier` farkından oku; bayat Fx yeniden oynar.
 - **Makine evresinde `visibleLogs` yalnız sayılan Fx'lerde artar.** Plaka, buz ve kilit satırları sayılmaz; evre içinde telsiz
@@ -1167,3 +1314,148 @@ dosyayı yeniden oku; dosyayı baştan yazma). Dosya sonundaki "Kullanılmayan �
 - **`Editor.log` ≈ 90 MB'a çıkınca** derleme hatası `awk`'ı dakikalar sürer: son `Requested script compilation` satırının numarasını
   bul (`grep -n … | tail -1`), oradan sonrasını `grep "error CS"` ile oku.
 - **Kabukta `rm -f $OUT/$c…`** güvenlik denetimine takılır: `"${OUT:?}/${c:?}"` biçimini kullan.
+
+**Ek 4 · E4'ten (oda, ayarlar dolabı, son şalter, harita ve ışık, 5–7 Aralık 2026):**
+
+- **K9 pozu `RenderSettings`'i ve kameranın renderer'ını değiştirir:** `SiginakPosePost` poz 6'ya girerken ortamı Custom kipe, yansımayı
+  roomenv küpüne, renderer'ı URP listesinin 3. öğesine (`PC_Renderer_Oda_K9`) alır, çıkışın son karesinde girişteki anlık görüntüyü
+  geri yazar. K9 açıkken okunan `RenderSettings` ya da kamera renderer'ı K1'inki değildir; Play'de ölçüm yaparken poz 6'dan çıkışın
+  bitmesini bekle. URP renderer listesine öğe eklerken indeks 3'ü kaydırma (`Rev6Ek4RoomTests`, `Rev6Ek4MenuTests` listeyi kilitler).
+- **`PoseLighting.WriteAmbient` pozun ortam çarpanını ×1'de kırpar** (`min(ambient, ShiftSequence.AmbientScale)`; yalnız Trilight
+  kipinde yazar): tarifte 1'in üstündeki ortam değeri etkisizdir, bir pozun ortamını yükseltmek kod ister. Işık ya da kapsamlı dolgu
+  kullan.
+- **Haritanın kenar kararması oda ışığından değil `Liberation marks/Lamp` katmanından:** K1'de harita kutusunun sağ yarısı bu katmanla
+  kararır; oda ışığı turları ya da kâğıdın L′ ofseti onu değiştirmez (Ek4-S122).
+- **Taramanın ekrandaki örtüsü doğrusal modelin ≈ 1,5 katı:** `harita.md`'nin palet modeli α'ları olduğundan zayıf hesaplar. Taramayı
+  K23 karesinde, harita.md'nin tabanını veren merkez maskesiyle ölç (planın kutuları sağda poz düşüşüne düşer).
+- **`LiberationMapLayer` yerleşimi haritaya göre önbelleğe alır:** `SetMap` aynı harita nesnesinde yeniden kurmaz; sondada aynı
+  tohumla farklı bir deneyi karşılaştıracaksan önce `SetMap(null)`, sonra haritayı yeniden ver. Edit modda `Layout` null'dır: sonda
+  `SetMap` ile bağla, bitince `SetMap(null)`. Lejantın köşe ölçeği `LateUpdate`'te taban ölçeğe göre denetlenir; lejantı koddan
+  ölçeklersen bu döngüyle çakışır.
+- **`PawnShadow_CoversTheFigureFromK1` K1 kamerasına bağlı:** `cameras.K1.pos` değişirse S-07'nin piyon gölgesi hesabı ve test
+  kırılır; kamera değişikliğinden sonra harita testlerini koş.
+- **Rendering layer bitleri DeskGame'de dolu:** 1 `rackFill`, 2 `wallWash`, 3 K9 gölge katmanı (dolap, son şalter), 4 son şalterin
+  ışıkları, 5 köşe borusu (değer 32), E4C'de 6 `wallPatch` (64) ve 7 `k9InnerFill` (128). Dolaba ya da son şaltere yeni renderer eklersen
+  bit 3'ü (gölge) ya da 4'ü (KLS ışığı) ver; köşe borusunu aydınlatacak yeni ışık bit 5'i (32) ister. Maske renderer başına tektir: bir alt
+  mesh başka katmana girecekse mesh'i böl. Sekiz bitin hepsi dolu: yeni kapsamlı ışık var olan bir biti paylaşır.
+- **Kapalı eski nesneler de `DeskLocText` taşıyabilir:** adım 11'de K9'un kapalı `Cab*` örnekleriyle altı `DeskLocText` (GENEL … MENÜYE
+  DÖN) silindi; metinler GLB düğümlerinde duruyordu. `DeskLocText` taşıyan bir nesneyi silen iş `LocalizationTests`'i koşar
+  (`LocalizationTool.UpdateTable`'ı bu iş için koşma).
+- **Edit modda `ReflectionProbe`'u `DestroyImmediate` ile silmek** URP'nin `ReflectionProbeManager.UpdateGpuData`'sına her çizimde
+  NullReferenceException attırır, edit kareleri siyah çıkar; Play'e girip sahne yeniden yüklenince geçer. Edit karelerinde sondanın
+  şiddet, kutu ve açık/kapalı değişiklikleri de görünmez: sonda turlarını Play kareleriyle ölç.
+- **Işıklı TMP'nin HDR `_FaceColor` çarpanı ton eşlemesinin omzunda doğrusal çalışmaz** (R doyar): çarpanı hesapla değil Play
+  kareleriyle kalibre et (K4 HURDA şablonu × 3,1: iz +25 → +46; × 2,8: +44). Paylaşımlı malzemeyi korumak için TMP malzemesinin
+  kopyasını kullan.
+- **Sahne kaydı yerleşimin sürdüğü RectTransform'ları sıfıra yazabilir:** 12ab'de tek seferlik betikten sonraki editör kaydı ≈ 35 düzen
+  bloğunu sıfırladı. Tek satırlık bir değişikliği sahne dosyasına yedekten yaz ve `OpenScene` ile yeniden aç; kaydettiysen farkı
+  yedekle karşılaştır.
+
+**Ek 4 · E4C'den (cevap turu: harita, K4, K9, K8A, K1 ışığı ve K8D testi, 7–8 Aralık 2026; rapor `raporlar/E4C/E4C_rapor.md`):**
+
+- **Görüntüden ölçen testlerde yoklama noktası** (`ShelterEventPlayTests.K8D_TakeFocusesDocRead_TextIs20px`, E4C C1 ve C1b):
+  - Noktayı temadan hesapla (pay, taşma, kenar çizgisi); testte sabit mm yazma.
+  - Renk tek bloktan değil, **mürekkepsiz kâğıt yamasının ortancasından** (L\*, a\*, b\* ayrı). Her ölçülen karede pencere o karenin
+    yerel Jacobian'ıyla kâğıda çevrilir; piksel yamaya, merkezi pencerede, kâğıdın içinde ve yüzün bütün mürekkebine (Graphic'ler; TMP için
+    `textBounds`, `rectTransform` değil; kenar çizgisi dahil) ayak izi + pay kadar uzaksa girer. Uzak ölçekte pencere birkaç piksele
+    genişler ama yalnız mürekkepsiz bantta; yama kâğıdın önündeki cismi ve gölge kenarını bilmez. Yama boşsa test açık mesajla kırılır,
+    kare atlanmaz.
+  - Okuma **`AsyncGPUReadback`** ile: istek kare N'de, veri N'nin kaydına (sıra, `dt`, izdüşüm o kareden); test sonunda
+    `WaitAllRequests`; hatalı ya da gelmeyen okuma testi kırar. Eşzamanlı `ReadPixels` GPU'yu bekler ve ölçülen kareyi uzatır (K8D'de
+    ortanca 6–7 ms, en çok 15–27 ms); zamanla sürülen bir geçişte (K8D'nin 0,3 s'lik çapraz geçişi) ardışık iki karenin farkı kare
+    süresiyle büyür (ΔE00 ≈ 0,22 × `dt` ms), tek bir uzun kare savı kırar.
+  - Ölçüm çizimi MSAA'sız: URP 17 hedef dokulu kamerada örnek sayısını dokudan alır (`antiAliasing` 1 ise PC_RPAsset'in 4×'ü geçmez).
+    Yamanın piksel payı buna göre (K8D'de ± 0,375 px).
+  - Ölçen test günlüğe kare süresinin ortancasını ve %90'ını, uç çiftlerinde en uzun `dt`'yi, uç çifti sayısını ve gözcünün kendi işini
+    (çizim / istek / yama) yazar. Kare döngüsünde sahne taraması (`FindFirstObjectByType`'a giden özellikler) yapılmaz; kurucuda bir kez.
+  - **Yavaş kip:** editörde ara sıra kareler 5 / 11–12 ms gidip gelir (iki karenin toplamı ≈ 16,7 ms, ekran 60 Hz); makine boşken de
+    çıkıyor, nedeni bilinmiyor. K8D'de en kötü uç ΔE00'ı 2,7–3,1'e çıkarır (eşik 5). Kipin kararı `raporlar/E4C/C1b/dz/betikler/uc_dt.py.txt`'in
+    dizisiyle (gidip gelen ≥ 9 ms'lik çiftler, uç çifti ≈ 43–45); `kip_say.py`'nin işareti kaba süzgeçtir.
+- **Play'de bir ışığın eski hâlini asset'e dokunmadan görmek:** `PoseLighting.recipe`'e tarifin `DontSave` bellek kopyası (yansımayla)
+  ve `Apply(poz, 0)`; ışığın rengi `PoseLighting`'de değil sahnedeki ışıkta (yalnız şiddet tariften). Play'den çıkınca geri döner
+  (`raporlar/E4C/C3/betikler/dalis_c3.cs`).
+- **Dalışı yoklarken `SiginakCameraRig` kapatılır** (`rig.enabled = false`, sonra `BeginDive` + `StepDive`, varışta kare; oyunda
+  `RaidLauncher.lockDuringTransition` kapatır). Rig açıkken `LateUpdate` → `Step` pozu her karede yeniden uygular, kamera pozdan
+  ayrılmaz. Varışta kameranın `MonitorFocusPose`'a uzaklığını yaz.
+- **Play geçişini kare kare izlemek:** `Time.captureDeltaTime` 1/60 + `EditorApplication.isPaused` + her çağrıda bir
+  `EditorApplication.Step()`; her adım `unscaledTime`'ı sabit ilerletir (bu projede 0,020 s), CLI gecikmesi geçişi atlatmaz. Sonunda
+  `captureDeltaTime` 0 ve duraklatma kapalı (`raporlar/E4C/C4/betikler/p_kare.cs.txt`; C6'da `kapanis/betikler/k9_kare.cs.txt`).
+- **K9 ışık katkılarını Play'de ölçerken** `SettingsCabinet` her karede lamba şiddetini yazar: ölçüm süresince bileşeni kapat.
+  `ReflectionProbe.intensity`'nin değişikliği aynı çağrıdaki `CorrigibleDebug.Capture`'a yansımaz, bir kare bekle (ışık şiddeti ve
+  malzeme değişikliği aynı çağrıda yansır).
+- **Giris saatinin yelkovanı iki durumlu** (Ek4-V130): `TimeClock` yelkovanı Play'in dakikasından yazar; zincir M0, M1, M2, M3-1 ve
+  M3-2'yi iki hâlden birinde çeker. "E1 sayıları aynı" denetimi V130'un kutuları maskelenerek okunur.
+- **Kirli DeskGame'in `SaveScene`'i düzen grubu öğelerini sıfırlayabilir** (E4C C2; E4 12ab'nin ve E2 adim_6 not 13'ün benzeri): betik
+  yalnız iki RawImage'ın rengini değiştirdiği hâlde kayıt harita lejantının 34 RectTransform'unun anchor / konum / boyutunu sıfıra
+  yazdı; taze açılış ve zorla düzen yetmedi. Kayıttan sonra `git diff --no-index` ile hedef dışı belge ara. Varsa **yama yolu**: Unity
+  kopyası (`EditorSceneManager.SaveScene(s, "Temp/…", true)`), yalnız hedef belgeler (fileID; yeni nesneler için yeni belgeli eş)
+  diskteki dosyanın üstüne, sha denetimi, `ImportAsset(ForceUpdate)`, yeniden açılış (`raporlar/E4C/C4/betikler/sahne_yama2.py.txt`).
+- **Uzun `ueval`'lar CLI'de 5 s'de "Main thread operation timed out" verir**, konsolda "Failed to handle /api/exec request" diye kalır;
+  iş sürer (yukarıdaki "Ağır `ueval`"). Kare zinciri ya da Play'e giriş sürerken `ueval` gönderme.
+- **`Tools/unity-helpers.sh`'ın `ueval`, `utest`, `uptest`'i yanıtı `python3 -c` ile çözer.** Ek 4 oturumlarında sistem `python3`'ü
+  kullanılmadığı için kabukta önce `python3() { Tools/ek4-python -I -B "$@"; }` tanımla; yardımcılar onu çağırır.
+- **`raporlar/E4/9/betikler/harita_olc.py` çıktısını ölçtüğü klasöre yazar** (`harita_olc.json`): `unity/` ya da kanıt klasöründe değil,
+  kopyalar üzerinde koş.
+- **Ekran uzayında çerez üretmek** (E4C C5 `wallPatch`): ışığın çerez dokularını kamera pikseline taşıyan ızgara (doku merkezi → ışık
+  uzayı (x/z, y/z) × tan(açı/2) → hedef düzlem → `WorldToScreenPoint`; PNG'nin üst satırı +y); leke ekran pikselinde tanımlanır
+  (`raporlar/E4C/C5/betikler/cerez_yama.py.txt`, `E4C_C5.cs.txt` `Grid`). İçe aktarma ayarları `ConfigureCookie`'ninkiler (RGB, sRGB
+  kapalı, Clamp, mip yok, sıkıştırmasız). Çerezli ışığı kutu ortalamasıyla kalibre etme: kutudaki ışığın erişmediği nesneler duvarı
+  fazla parlak bırakır (Ek4-S143).
+
+**Ek 5'ten (tek odalı baskın, çelik HUD, K4 ve baskın yerleri, 11–19 Aralık 2026; raporlar `Docs/UI_Rev6/uygulama_ek5/raporlar/`):**
+
+- **Kurallar ve testler**
+  - Testte oda gerçek plandan alınır: `FacilityMaps.For(tohum).Room("weu_1.3")` (`3`: saldırı odası). Kadronun ilk ikisi kapı karelerinde
+    başlar: kapıya bir şey koyan test önce onları çeker. Bir uzman kaçışta en çok bir gövde çıkarır (sürükleyen de çıkar).
+  - `Calm(B)` makineleri öldürür ama `B.Units`'ten silmez: türe göre arayan test `!u.Dead` süzgeci koyar. Saldırı odasının "cable" kareleri
+    geçilebilir ama `FreeFloor` değildir.
+  - Elle kurulan tahtada olayın kipi (`Ev.Mode`) geçerli olmalı: `RaidBoard3D.Build` Core'un `Hazards`'ını çağırır, robot kolda −1 hata verir.
+  - Yeni bölge olayı turun sonunda bir şey yapmıyorsa `RaidRoomRulesText.NoTurnEnd`'e, savunmada işlemeyen yeni özellik `AttackOnly`'ye
+    eklenir (`RaidRoomRulesTextTests` ikisini de yakalar).
+  - Şart işaretlerini düzlemler çizer: `RaidBoard3D.HazardShownCount` kare başına bir sayar, etiketli türde etiket de sayıya girer. Dokuyu
+    paketle karşılaştırmak için `RaidRuleMarkTextureTests`'in ölçümü; karede geometri kutusunu bulurken düzlemleri opak macenta çiz.
+  - Yalpa'nın kayma hatları ve kural hasarının −1'i aynı öngörüden gelir (`Baskin.Slides`, `Forecast`): biri değişirse öbürüyle birlikte sına.
+- **Editör ve CLI**
+  - Test sürerken `ueval` gönderme: zaman aşımı günlüğe hata yazar, açık test "Unhandled log message" ile düşer. `ueval` içinden kurulan
+    `EditorApplication.delayCall` tetiklenmeyebilir; ertelenecek iş için `EditorApplication.update`'e tek atışlık kanca kur.
+  - Açık sahnenin dosyası diskte düzenlenmez: önce boş sahneye geç, dosyayı düzenle, `Refresh`, sahneyi aç. Yoksa Unity diyalogda kalır ve
+    bütün komutlar zaman aşımına düşer.
+  - `PlayModeWindow.SetCustomRenderingResolution` yeni bir boy eklerse `GameViewSizes.asset` hemen diske yazılır, silince yazılmaz: dosyayı
+    önce yedekle. Aynı adı yeniden kullan, her yeni ad kalıcı bir kayıt bırakır.
+  - PlayMode koşusu kirli `* Dyn SDF.asset`'i diske yazabilir: koşudan önce özetlerini al.
+  - zsh'de `path` adlı değişken `PATH`'i ezer; `set -- $p` tırnaksız değeri bölmez (çekim döngüsünü `bash -c` ile yaz).
+  - İç içe prefab örneğinin çocuğu başka yere taşınamaz (`MissingReferenceException`): kopyala ya da prefab'ı aç. Bir yerleşim grubu silinince
+    sahne örneğinin çocuklara yazdığı sıfır yerler kalır, ayrıca geri alınır.
+  - Edit modda kurulan Volume nesnesini `AddComponent<Volume>`'dan **önce** kameranın hacim katmanına al; katman sonradan değişirse son işlem
+    çizimden çizime değişir. Aynı katmandaki iki ekran dışı düzenek birbirinin görüşüne girmemeli.
+  - Tahtada tıklama denemesi: sanal fareyi önü açık bir karenin (ör. D5, G6) merkezine koy; öndeki duvar ışını keserse duvar seçilir.
+  - Domain reload'dan hemen sonra süre ölçme. Tahtanın çalışma anı ağlarını (`RaidMeshCache`) dışarıdan yok etme: açık tahta bozulur.
+- **Malzeme, doku ve renk**
+  - Arayüz doğrusal uzayda karışır, tasarımın tuvali sRGB'de: zeminden koyu yarı saydamlıkta α′ = 1 − (1 − α)^k, zeminden açıkta α′ = α^k.
+    Temada yarı saydam renk `{hex, alpha}` yazılır; `rgba(…)` dizgisi renk sayılmaz.
+  - URP Lit malzemesi ilk kullanımda `_Color`'ı `_BaseColor`'dan eşler ve kendini kirletir: yeni malzemeyi bir kez `SaveAssetIfDirty` ile yaz.
+    Bellekte denenen malzemenin bayrağını `EditorUtility.ClearDirty` siler; dosyanın sha1'iyle doğrula. GLB'nin içe aktarılmış malzemesini
+    `eval`'de okumak bile onu kirli işaretleyebilir.
+  - Saydam URP malzemesinde kuyruk `_QueueOffset` ile yazılır; URP Lit saydamda `_ZWrite` 1 asset'te kalmaz. Baskında derinlik yazan saydam
+    yüzeyin kuyruğu kurşunkalem işaretlerinin 3100'ünden büyük olmalı (asansör kabuğu 3110; `RaidRuleModelTests`).
+  - Tasarımın saydam dokularında `alphaIsTransparency` kapalı. `Material.SetVector` renk özelliğinde sRGB sayılır.
+  - Genel shader değeri Play'den sonra kalır: yazan bileşen kapanırken ve oyun açılırken sıfırlar (`BoardPoseLight`).
+  - Play'de `QualitySettings` kendiliğinden kirli görünür; gölge ayarının temizliğini Play bitince sha ile denetle.
+  - URP, son işlemden sonra geçişi olan kamerayı dokuya 1'den büyük ölçekle yanlış çizer: kare çekimi hep bir kat; 2× yalnız gerçek ekranda.
+- **TMP**
+  - Yeni Plex ağırlığı üç adımdır: TTF, `DeskFontSetup.BuildOne` + `LinkPlexWeights`, `DeskFont`'ta ve temada alanı.
+  - Font malzemesinin `_WeightNormal`'i kâğıttaki koyu mürekkep içindir; çelik zemindeki açık yazı kendi kopyasını kullanır (`SteelTextInk`).
+  - Editör aracında çizim paylaşılan malzemenin `_ScaleRatio*` değerlerini değiştirir: önce kopyala, sonra geri yaz ve `ClearDirty`. Kirli
+    kalanı `Docs/UI_Rev6/uygulama_ek4/raporlar/E4/9/duzeltme/betikler/kirli.cs` listeler; kaydetmeden önce koş.
+- **Kod tuzakları**
+  - Unity'de `Quaternion ==` 0,16°'nin altını eşit sayar: küçük eğimde `Equals`. Her karede okunan token'ın anahtarını orada birleştirme.
+  - `OnDisable` içinde GameObject silinmez; `StopAllCoroutines` yineleyicinin `finally`'sini çalıştırmaz: temizliği ayrıca yaz.
+  - `RaycastHit.triangleIndex` alt ağ sırasındadır: `SubMeshDescriptor.indexStart` ile karşılaştırma, alt ağların dizin sayılarını topla.
+  - Bir kutunun görüşte olup olmadığı yalnız köşeleriyle sınanmaz: kamera 45° dönük olduğundan sekiz köşe de dışarıdayken kutu ekranın köşesini
+    kesebilir. İzdüşümün dışbükey zarfını görüşün dikdörtgeniyle karşılaştır.
+  - `SadeRaidCameraFraming` her `LateUpdate`'te kadrajı yeniler: kamera denemesinde bileşeni kapat.
+  - `cam.Render()` ekran üstü tuvalleri çizmez. Onları karede görmek için tuvalleri geçici olarak ayrı bir UI kamerasına al, siyah ve beyaz
+    zeminde iki çekim yap, doğrusal uzayda birleştir (`raporlar/G/Ek5-G6/betikler/kart.cs.in.txt`).
+  - `SiginakTextureBaker.PieceThumbs` bütün küçük resimleri yeniden pişirir: hedef dışındakileri yedekten geri koy. Kayıt defterine tek sprite
+    elle eklenir (`DeskSpriteRegistry.Build()` `SaveAssets` çağırır).
+  - Play'e girerken bir kez görülen URP `RenderUberPost` hatası zararsızdır.

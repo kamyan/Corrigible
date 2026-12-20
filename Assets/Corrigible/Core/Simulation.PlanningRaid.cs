@@ -73,7 +73,8 @@ namespace Corrigible.Core
         }
 
         /// <remarks>Tesis baskını (aşama 6, belge §3.6): düşen yalnız tesisten çıkarıldıysa (<see cref="RaidResult.Extracted"/>) yaşar;
-        /// "ekip ayakta döndüyse düşenler kurtarılır" kuralı yoktur (tek tahtayla kalktı).</remarks>
+        /// "ekip ayakta döndüyse düşenler kurtarılır" kuralı yoktur (tek tahtayla kalktı), Sedye dışında; onu
+        /// <see cref="RaidChain.Report"/> oda raporuna yazar (Ek5-S76 a).</remarks>
         /// <param name="perks">Tesis aşama 8: emirdeki kazanımlar (<see cref="RaidParams.Perks"/>; Revir).</param>
         /// <param name="reports">Tesis aşama 8: baskının oda raporları (ekipmanın baskın sonu durumu son rapordan okunur: hakkı biten
         /// kelepçe panodan silinir, düşen köpek <see cref="Balance.facilityDogRestTurns"/> vardiya dinlenir; sonuç dizgisi değişmez).</param>

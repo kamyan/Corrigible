@@ -17,12 +17,11 @@ namespace Corrigible.Desk.Tests
     /// <summary>
     /// Revizyon 3 · Aşama 3 kart yüzleri (PLAN §5.1 E8–E10, eleştirmen 5 ve 6): dört kart prefab'ının kökü, iç içe modeli ve yüz tuvali;
     /// yüz mm'si → RectTransform yerleşimi (§3.2–3.4 tabloları, ± 0,05 mm); yazı kuralları (otomatik punto yok, paylaşılan font
-    /// malzemesi, ışın hedefi yok, DeskLocText yok, en çok 4 font malzemesi); portre dörtgeni ve kırpması; ustalık harflerinin
-    /// birbirine değmemesi (TR + EN) ve en kötü TR/EN yazıların tek satıra sığması.
+    /// malzemesi, ışın hedefi yok, DeskLocText yok, en çok 4 font malzemesi); portre kütüphanesinin kırpması ve en kötü TR/EN yazıların tek
+    /// satıra sığması.
     /// Prefab'lar <c>Corrigible/Revizyon 3/Aşama 3/Kart prefab'larını kur</c> ile kurulur; yoksa testler atlanır.
     /// Aşama 5 (PLAN §1.6, W2): tarif kartı (<c>RecipeCard.prefab</c>) aynı kalıpta; yüz düzeni, ilerleme kutuları, TR/EN taşma.
-    /// Rev6 3.23 (C-kisi): kişi kartı 84 × 128; beş ustalık satırı ve kare pipler, şerit bandı, YATIŞ çapraz bandı, KISITLI/TECRİT damgası,
-    /// YENİ etiketi; iç içe modelin tek geçersiz kılması kök ölçeği. Sayılar literal (token kayması yakalanır) ve <see cref="PersonCardLayout"/>'a eşit.
+    /// Ek 5 · Ek5-F3: kişi kartı yatay fiş oldu (modelsiz ve tuvalsiz 3B kâğıt); yüzü, yazıları ve portresi <c>Rev6PersonCardTests</c>'te.
     /// </summary>
     public class Rev3CardFaceTests
     {
@@ -34,13 +33,6 @@ namespace Corrigible.Desk.Tests
         const string TablePath = "Assets/Corrigible/Resources/Localization/strings.txt";
         const float Tol = 0.05f;   // mm
 
-        // Rev6 3.23 (C-kisi): satır merkezleri 43 … 83, harf taban çizgisi merkez + 2,8
-        static readonly float[] Baselines = { 45.8f, 55.8f, 65.8f, 75.8f, 85.8f };
-        static readonly float[] PipX = { 58.2f, 66.6f, 75.0f };
-        static readonly float[] StatCentresTr = { 18f, 46.5f, 70.5f }, StatCentresEn = { 13.5f, 37f, 65.5f };
-        static readonly float[] StatWidthsTr = { 30f, 27f, 21f }, StatWidthsEn = { 21f, 26f, 31f };
-        static readonly float[] DividersTr = { 33f, 60f }, DividersEn = { 24f, 50f };
-
         struct Spec
         {
             public string Path, Model;
@@ -51,13 +43,14 @@ namespace Corrigible.Desk.Tests
 
         static readonly Spec[] Specs =
         {
-            new Spec(PersonPath, "CardPerson", BoardCardKind.Person, 84, 128),
-            new Spec(ItemPath, "CardItem", BoardCardKind.Item, 80, 50),
-            // Ek 4 · E3 11.8–11.9 (tasarım K4): hammadde kartı 97 × 70, fiş 95 × 55 (kökteki düz kâğıt; model gövdesi çalışma anında gizli)
-            new Spec(MaterialPath, "CardMaterial", BoardCardKind.Material, 97, 70),
-            new Spec(ChipPath, "CardChip", BoardCardKind.Chip, 95, 55),
+            // Ek 5 · F8: depodaki eşya 140 × 76 px, hammadde kartı 112 × 76 px; F6: fiş iş emrinin yuva kâğıdı, 104 × 70 px (model gövdesi çalışma anında gizli)
+            new Spec(ItemPath, "CardItem", BoardCardKind.Item, 123.6f, 67.1f),
+            new Spec(MaterialPath, "CardMaterial", BoardCardKind.Material, 98.9f, 67.1f),
+            new Spec(ChipPath, "CardChip", BoardCardKind.Chip, 91.8f, 61.8f),
             new Spec(RecipePath, "CardRecipe", BoardCardKind.Recipe, 112, 80),
         };
+
+        static bool Canvasless(Spec s) => s.Kind == BoardCardKind.Chip || s.Kind == BoardCardKind.Material || s.Kind == BoardCardKind.Item;
 
         readonly List<Object> spawned = new List<Object>();
 
@@ -100,33 +93,33 @@ namespace Corrigible.Desk.Tests
                 try
                 {
                     var m = contents.transform.Find("Model").gameObject;
-                    if (spec.Kind == BoardCardKind.Person)
-                    {
-                        // Rev6 3.23: 80 × 120 model 84 × 128'e yalnız kök ölçeğiyle (CardPerson.prefab değişmez; Rev3ModelTests kilidi). Ek 4 · E3 11.4
-                        // (K4-S11): mıknatıs pirinç raptiye: Magnet'in mesh'i (e3_k4_raptiye) ve malzemesi (k4Pirinc) geçersiz kılınır, başka şey yok
-                        var overrides = PrefabUtility.GetObjectOverrides(m, false);
-                        var magnet = m.transform.Find("Body/Magnet");
-                        Assert.IsNotNull(magnet, n + "Body/Magnet");
-                        var allowed = new Object[] { m.transform, magnet.GetComponent<MeshFilter>(), magnet.GetComponent<MeshRenderer>() };
-                        Assert.IsTrue(overrides.Count >= 1 && overrides.All(o => allowed.Contains(o.instanceObject)),
-                            n + "iç içe modelde yalnız kök dönüşümü ve raptiye: " + string.Join(", ", overrides.Select(o => o.instanceObject.name + " " + o.instanceObject.GetType().Name)));
-                        Assert.IsTrue(overrides.Any(o => o.instanceObject == m.transform), n + "kök dönüşümü geçersiz kılınır");
-                        Assert.AreEqual(Rev6Ek4RoomMeshes.K4PinMesh, magnet.GetComponent<MeshFilter>().sharedMesh.name, n + "raptiye mesh'i");
-                        Assert.AreEqual("e3_k4_pirinc", magnet.GetComponent<MeshRenderer>().sharedMaterial.name, n + "pirinç");
-                        var rootSource = PrefabUtility.GetCorrespondingObjectFromSource(m.transform);
-                        var paths = (PrefabUtility.GetPropertyModifications(m) ?? new PropertyModification[0])
-                            .Where(x => x.target == rootSource && !x.propertyPath.StartsWith("m_LocalPosition") && !x.propertyPath.StartsWith("m_LocalRotation")
-                                && !x.propertyPath.StartsWith("m_LocalEulerAnglesHint"))
-                            .Select(x => x.propertyPath).ToList();
-                        Assert.IsTrue(paths.Count > 0 && paths.All(x => x.StartsWith("m_LocalScale")), n + "kökte yalnız ölçek: " + string.Join(", ", paths));
-                        Assert.IsEmpty(PrefabUtility.GetAddedComponents(m), n + "eklenen bileşen olmamalı");
-                        Assert.IsEmpty(PrefabUtility.GetRemovedComponents(m), n + "silinen bileşen olmamalı");
-                        Assert.IsEmpty(PrefabUtility.GetAddedGameObjects(m), n + "eklenen nesne olmamalı");
-                        Near(new Vector3(84f / 80f, 128f / 120f, 1f), m.transform.localScale, 1e-5f, n + "model ölçeği (1,05; 1,0667; 1)");
-                    }
-                    else Assert.IsFalse(PrefabUtility.HasPrefabInstanceAnyOverrides(m, false), n + "iç içe modelde geçersiz kılma olmamalı");
+                    Assert.IsFalse(PrefabUtility.HasPrefabInstanceAnyOverrides(m, false), n + "iç içe modelde geçersiz kılma olmamalı");
                 }
                 finally { PrefabUtility.UnloadPrefabContents(contents); }
+
+                Assert.IsEmpty(prefab.GetComponentsInChildren<GraphicRaycaster>(true), n + "GraphicRaycaster olmamalı");
+                Assert.IsEmpty(prefab.GetComponentsInChildren<Mask>(true), n + "Mask olmamalı");
+                Assert.IsEmpty(prefab.GetComponentsInChildren<RectMask2D>(true), n + "RectMask2D olmamalı");
+                if (Canvasless(spec))
+                {
+                    // Ek 5 · F6, F8: fişin ve hammadde kartının yüzü tuvalsiz, K4 kâğıdı; kökü kâğıdın ortası
+                    Assert.IsEmpty(prefab.GetComponentsInChildren<Canvas>(true), n + "tuval yok");
+                    Assert.IsTrue(view.DesignPaper, n + "model gövdesi gizli");
+                    Assert.IsNull(Field<Material>(view, "faceMaterial"), n + "gizli gövdeye malzeme bağlanmaz");
+                    if (spec.Kind == BoardCardKind.Item)
+                    {
+                        // Ek5-F10: eski 80 × 50 yüz kalktı; eşyanın kit kâğıdı (sahibinde) ve kit kartı (depoda) var
+                        Assert.IsNull(view.Face, n + "eski yüz yok");
+                        CollectionAssert.AreEquivalent(new[] { "Model", "Cep yüzü", "Depo yüzü" }, prefab.transform.Cast<Transform>().Select(t => t.name).ToArray(), n + "çocuklar");
+                        Assert.AreSame(prefab.transform.Find("Cep yüzü").GetComponent<ItemChipFace>(), view.ChipFace, n + "kit kâğıdı");
+                        Assert.AreSame(prefab.transform.Find("Depo yüzü").GetComponent<ItemDepotFace>(), view.DepotFace, n + "kit kartı");
+                        continue;
+                    }
+                    Near(Vector3.zero, view.Face.transform.localPosition, 1e-6f, n + "yüzün yeri");
+                    var paper = view.Face.GetComponentsInChildren<BoardPaper>(true).Single(p => p.name == "Kâğıt");
+                    Near((Vector3)(spec.Mm / 1000f) + Vector3.forward, paper.transform.localScale, 5e-5f, n + "kâğıdın boyu");
+                    continue;
+                }
 
                 var face = prefab.transform.Find("Face") as RectTransform;
                 Assert.IsTrue(face != null, n + "Face çocuğu (RectTransform)");
@@ -140,37 +133,19 @@ namespace Corrigible.Desk.Tests
                 Near(Vector3.one * 0.001f, face.localScale, 1e-7f, n + "ölçek 0,001");
                 Near(new Vector3(-spec.Mm.x / 2000f, spec.Mm.y / 2000f, -0.0010f), face.localPosition, 1e-6f, n + "tuval konumu");
                 Assert.AreEqual(Quaternion.identity, face.localRotation, n + "tuval dönüşü");
-
-                Assert.IsEmpty(prefab.GetComponentsInChildren<GraphicRaycaster>(true), n + "GraphicRaycaster olmamalı");
-                Assert.IsEmpty(prefab.GetComponentsInChildren<Mask>(true), n + "Mask olmamalı");
-                Assert.IsEmpty(prefab.GetComponentsInChildren<RectMask2D>(true), n + "RectMask2D olmamalı");
             }
         }
 
         [Test]
         public void FaceCanvasCorners_MatchModelFaceSlot()
         {
-            foreach (var spec in Specs)
+            foreach (var spec in Specs.Where(s => !Canvasless(s)))
             {
                 var card = Spawn(spec.Path);
                 var slot = card.Model != null ? card.Model.Slot("FACE") : null;
                 Assert.IsNotNull(slot, spec.Kind + ": modelde FACE yuvası");
                 var a = new Vector3[4];
                 ((RectTransform)slot.transform).GetWorldCorners(a);
-                if (card.DesignPaper)
-                {
-                    // Ek 4 · E3 11.8–11.9: tuval kökteki düz kâğıdın (mesh) köşelerinde; model gövdesi gizli (geçersiz kılmasız)
-                    var paper = card.GetComponentsInChildren<MeshFilter>(true).Single(f => f.name == "Fiş kâğıdı" || f.name == "Kart kâğıdı");
-                    var bounds = paper.sharedMesh.bounds;
-                    var size = new Vector2(spec.Mm.x / 1000f, spec.Mm.y / 1000f);
-                    var tl = paper.transform.TransformPoint(new Vector3(-size.x / 2f, size.y / 2f, 0));
-                    var br = paper.transform.TransformPoint(new Vector3(size.x / 2f, -size.y / 2f, 0));
-                    a = new[] { new Vector3(tl.x, br.y, a[0].z), new Vector3(tl.x, tl.y, a[1].z), new Vector3(br.x, tl.y, a[2].z), new Vector3(br.x, br.y, a[3].z) };
-                    Assert.AreEqual(spec.Mm.x / 1000f, bounds.size.x, 2.5e-3f, spec.Kind + ": kâğıt genişliği (gölge şeridi dahil ≤ 1,3 mm)");
-                    if (spec.Kind == BoardCardKind.Chip) card.Bind(new ChipData { Id = "chip:metal:0", Kind = "metal", Name = "METAL" });
-                    else card.Bind(new MaterialCardData { Kind = "metal", Name = "METAL", Stock = 3, Free = 3 });
-                    Assert.IsFalse(card.Body.enabled, spec.Kind + ": model gövdesi çalışma anında gizli");
-                }
                 var b = new Vector3[4];
                 ((RectTransform)card.Face.transform).GetWorldCorners(b);
                 for (int i = 0; i < 4; i++)
@@ -181,194 +156,48 @@ namespace Corrigible.Desk.Tests
         // ================================================================== E9 · yerleşim
 
         [Test]
-        public void PersonFace_LayoutMatchesPlan()
+        public void MaterialChipFaces_LayoutMatchesPlan()
         {
-            var card = Spawn(PersonPath);
-            var pf = card.Face as PersonCardFace;
-            Assert.IsNotNull(pf, "PersonCardFace");
-            var face = (RectTransform)pf.transform;
-
-            // Ek 4 · E3 11.4 (K4-S11): ad CP 700, em 14 → 15,9 mm (cards.person.nameMm; tasarımın 18 px'i 1,132 px/mm'de)
-            TextAt(face, pf.NameText, 4.6f, 14.6f, 15.9f, HorizontalAlignmentOptions.Left, "ad");
-            Assert.AreEqual("CP-Bold SDF", pf.NameText.font.name, "ad CP 700");
-            Width(pf.NameText, 61.5f, "ad");
-            TextAt(face, pf.JobText, 4.8f, 26.2f, 9.5f, HorizontalAlignmentOptions.Left, "meslek");
-            Width(pf.JobText, 76f, "meslek");
-
-            // ustalık: 5 satır × 3 kare pip (Rev6 3.23)
-            Assert.AreEqual(5, PersonCardFace.Rows, "beş ustalık satırı (T E A Ü M)");
-            Assert.AreEqual(5, pf.Letters.Count, "5 ustalık harfi");
-            Assert.AreEqual(15, pf.Pips.Count, "15 pip");
-            var theme = SiginakTheme.Active;
-            if (theme != null && theme.TryNumber("cards.person.masteryRows", out float rows))
-                Assert.AreEqual(rows, PersonCardFace.Rows, "token cards.person.masteryRows");
-            for (int i = 0; i < PersonCardFace.Rows; i++)
-            {
-                Assert.AreEqual(Baselines[i], PersonCardLayout.LetterBaselineMm(i), Tol, "PersonCardLayout harf tabanı " + i);
-                TextAt(face, pf.Letters[i], 44f, Baselines[i], 9.5f, HorizontalAlignmentOptions.Left, "ustalık harfi " + i);
-                for (int j = 0; j < PersonCardFace.PipsPerRow; j++)
-                {
-                    var pip = pf.Pips[i * PersonCardFace.PipsPerRow + j];
-                    Assert.IsNotNull(pip, "pip " + i + "." + j);
-                    Assert.AreEqual(PipX[j], PersonCardLayout.PipXmm(j), Tol, "PersonCardLayout pip x " + j);
-                    CentreAt(face, pip.rectTransform, new Vector2(PipX[j], 43f + 10f * i), new Vector2(6.2f, 6.2f), "pip " + i + "." + j);
-                }
-            }
-            Assert.AreEqual("pip_sq_fill", Field<Sprite>(pf, "pipFill")?.name, "dolu kare pip");
-            Assert.AreEqual("pip_sq_ring", Field<Sprite>(pf, "pipRing")?.name, "boş kare pip");
-
-            // değerler
-            CollectionAssert.AreEqual(StatCentresTr, PersonCardLayout.StatCentres(false), "PersonCardLayout TR merkezler");
-            CollectionAssert.AreEqual(StatWidthsTr, PersonCardLayout.StatWidths(false), "PersonCardLayout TR genişlikler");
-            CollectionAssert.AreEqual(DividersTr, PersonCardLayout.Dividers(false), "PersonCardLayout TR bölmeler");
-            for (int i = 0; i < PersonCardFace.Stats; i++)
-            {
-                TextAt(face, pf.StatLabels[i], StatCentresTr[i], 97f, 9.5f, HorizontalAlignmentOptions.Center, "değer etiketi " + i);
-                TextAt(face, pf.StatValues[i], StatCentresTr[i], 110f, 11.5f, HorizontalAlignmentOptions.Center, "değer " + i);
-                Width(pf.StatLabels[i], StatWidthsTr[i], "değer etiketi " + i);
-                Width(pf.StatValues[i], StatWidthsTr[i], "değer " + i);
-            }
-            for (int i = 0; i < 2; i++)
-                CentreAt(face, pf.Dividers[i], new Vector2(DividersTr[i], 100.5f), new Vector2(0.3f, 23f), "bölme " + i);
-
-            // şerit ve bandı
-            TextAt(face, pf.StripText, 42f, 123f, 9.4f, HorizontalAlignmentOptions.Center, "şerit");
-            Width(pf.StripText, 75f, "şerit");
-            Assert.IsNotNull(pf.StripBand, "şerit bandı bağlı");
-            RectAt(face, pf.StripBand.rectTransform, new Vector2(3f, 114f), new Vector2(78f, 11f), "şerit bandı");
-            Assert.AreSame(pf.StripText.transform.parent, pf.StripBand.transform.parent, "bant ve yazı kardeş");
-            Assert.AreEqual(pf.StripText.transform.GetSiblingIndex() - 1, pf.StripBand.transform.GetSiblingIndex(), "bant yazının hemen önünde (altında çizilir)");
-            Assert.AreEqual(9.4f, pf.StripEmMm, Tol, "şeridin tasarım puntosu");
-
-            // durum katmanları
-            var ov = pf.Overlay;
-            Assert.IsNotNull(ov, "CardStateOverlay");
-            Assert.IsNotNull(ov.Stamp, "YATIŞ bandı");
-            PivotAt(face, ov.Stamp, new Vector2(28.5f, 58.5f), 26f, "YATIŞ bandı");
-            Near(new Vector2(62f, 13f), ov.Stamp.rect.size, Tol, "YATIŞ bandı boyutu");
-            foreach (var g in new Graphic[] { ov.StampFill, ov.StampFrame })
-            {
-                Assert.IsNotNull(g, "YATIŞ bandının zemini ve çerçevesi");
-                Assert.AreSame(ov.Stamp, g.transform.parent, g.name + " bandın çocuğu");
-                Near(Vector2.zero, g.rectTransform.anchorMin, 1e-6f, g.name + " gerilir (anchorMin)");
-                Near(Vector2.one, g.rectTransform.anchorMax, 1e-6f, g.name + " gerilir (anchorMax)");
-                Near(Vector2.zero, g.rectTransform.offsetMin, 1e-4f, g.name + " payı yok");
-                Near(Vector2.zero, g.rectTransform.offsetMax, 1e-4f, g.name + " payı yok");
-            }
-            Assert.AreEqual("stamp_frame", ov.StampFrame.sprite?.name, "YATIŞ çerçevesi çift çizgi");
-            Assert.AreEqual(Image.Type.Sliced, ov.StampFrame.type);
-            Assert.AreEqual(10f, ov.StampWord.fontSize, Tol, "YATIŞ sözcüğü em");
-            Near(new Vector2(0, -1.2f), ov.StampWord.rectTransform.anchoredPosition, Tol, "YATIŞ sözcüğünün taban çizgisi (merkezin 0,12 em altı)");
-            Assert.AreEqual(VerticalAlignmentOptions.Baseline, ov.StampWord.verticalAlignment, "YATIŞ sözcüğü hizası");
-
-            Assert.IsNotNull(ov.RestrictStamp, "KISITLI/TECRİT damgası");
-            PivotAt(face, ov.RestrictStamp, new Vector2(41.6f, 61f), 6f, "KISITLI damgası");
-            Near(new Vector2(60f, 15f), ov.RestrictStamp.rect.size, Tol, "KISITLI damgası boyutu");
-            Assert.AreEqual(Image.Type.Tiled, ov.RestrictDashed.type, "KISITLI: kesik çerçeve döşemeli");
-            Assert.AreEqual("stamp_frame_dashed", ov.RestrictDashed.sprite?.name);
-            Assert.AreEqual(Image.Type.Sliced, ov.RestrictDouble.type, "TECRİT: çift çerçeve 9 dilim");
-            Assert.AreEqual("stamp_frame", ov.RestrictDouble.sprite?.name);
-            Assert.AreEqual(10f, ov.RestrictedWord.fontSize, Tol, "KISITLI sözcüğü em");
-            Assert.IsTrue(ov.RestrictedWord.transform.IsChildOf(ov.RestrictStamp), "sözcük damganın içinde");
-
-            Assert.IsNotNull(ov.NewTag, "YENİ etiketi");
-            RectAt(face, ov.NewTag.rectTransform, new Vector2(3.4f, 70.4f), new Vector2(34.6f, 11.2f), "YENİ etiketi");
-            Assert.AreEqual(8.6f, ov.NewWord.fontSize, Tol, "YENİ sözcüğü em");
-
-            RectAt(face, ov.LostCorner.rectTransform, new Vector2(54f, 1.6f), new Vector2(28.4f, 28.4f), "KAYIP köşesi");
-            CornerWordAt(face, ov.LostWord, new Vector2(74.4f, 9.6f), "KAYIP");
-            RectAt(face, ov.SelectedFrame.rectTransform, new Vector2(0.6f, 0.6f), new Vector2(82.8f, 126.8f), "seçim çerçevesi");
-            foreach (var t in new Component[] { ov.Stamp, ov.RestrictStamp, ov.NewTag, ov.LostCorner, ov.LostWord, ov.SelectedFrame })
-                Assert.IsFalse(t.gameObject.activeSelf, t.name + " başta gizli");
-
-            // Söküldü: YARALI bandı ve sözcüğü, kısıt köşesi (Rev6 3.23); eski İNCELE bayrağı (aşama 7)
-            const System.Reflection.BindingFlags Private = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-            foreach (var gone in new[] { "tape", "injuredWord", "restrictedCorner", "restrictedWord", "flagWord", "flag" })
-                Assert.IsNull(typeof(CardStateOverlay).GetField(gone, Private), "CardStateOverlay." + gone + " söküldü");
-            Assert.IsNull(typeof(PersonCardFace).GetField("red", Private), "kartta kırmızı yok (S22)");
-            var cardFlag = Field<PartDriver>(card, "flag");
-            Assert.IsNotNull(cardFlag, "kartın Flag parçası bağlı (gizlemek için)");
-            card.Bind(Person("Cem", "Elektronikçi", "Teknisyen", false));
-            Assert.IsFalse(cardFlag.gameObject.activeSelf, "bayrak kurulumda gizlenir");
-
-            // EN değer hücreleri (HP 3–24 · MOVE 24–50 · POWER 50–81; harf aralığı sıkılmaz) ve geri dönüş
-            CollectionAssert.AreEqual(StatCentresEn, PersonCardLayout.StatCentres(true), "PersonCardLayout EN merkezler");
-            CollectionAssert.AreEqual(StatWidthsEn, PersonCardLayout.StatWidths(true), "PersonCardLayout EN genişlikler");
-            CollectionAssert.AreEqual(DividersEn, PersonCardLayout.Dividers(true), "PersonCardLayout EN bölmeler");
-            card.Portraits = null;
-            card.English = true;
-            card.Bind(Person("Cem", "Electronics", "Technician", true));
-            for (int i = 0; i < PersonCardFace.Stats; i++)
-            {
-                TextAt(face, pf.StatLabels[i], StatCentresEn[i], 97f, 9.5f, HorizontalAlignmentOptions.Center, "EN değer etiketi " + i);
-                Width(pf.StatLabels[i], StatWidthsEn[i], "EN değer etiketi " + i);
-                TextAt(face, pf.StatValues[i], StatCentresEn[i], 110f, 11.5f, HorizontalAlignmentOptions.Center, "EN değer " + i);
-                Assert.AreEqual(0f, pf.StatLabels[i].characterSpacing, 1e-4f, "EN etiketin harf aralığı sıkılmaz " + i);
-            }
-            for (int i = 0; i < 2; i++)
-                CentreAt(face, pf.Dividers[i], new Vector2(DividersEn[i], 100.5f), new Vector2(0.3f, 23f), "EN bölme " + i);
-            card.English = false;
-            card.Bind(Person("Cem", "Elektronikçi", "Teknisyen", false));
-            for (int i = 0; i < PersonCardFace.Stats; i++)
-                TextAt(face, pf.StatLabels[i], StatCentresTr[i], 97f, 9.5f, HorizontalAlignmentOptions.Center, "TR'ye dönen değer etiketi " + i);
-        }
-
-        [Test]
-        public void ItemMaterialChipFaces_LayoutMatchesPlan()
-        {
-            // eşya 80 × 50
-            var item = Spawn(ItemPath);
-            var itf = item.Face as ItemCardFace;
-            Assert.IsNotNull(itf, "ItemCardFace");
-            var face = (RectTransform)itf.transform;
-            TextAt(face, itf.SlotLabel, 5f, 9f, 5.4f, HorizontalAlignmentOptions.Left, "yuva etiketi");
-            Assert.AreEqual(0.4f / 5.4f * 100f, itf.SlotLabel.characterSpacing, 0.05f, "yuva etiketi aralığı 0,4 mm");
-            TextAt(face, itf.UseLine, 5f, 17.6f, 5.4f, HorizontalAlignmentOptions.Left, "kullanım satırı");
-            Width(itf.UseLine, 46f, "kullanım satırı");
-            Assert.AreEqual(TextWrappingModes.Normal, itf.UseLine.textWrappingMode, "kullanım satırı sarar");
-            RectAt(face, itf.Pictogram.rectTransform, new Vector2(53f, 3.4f), new Vector2(23f, 23f), "piktogram");
-            RectAt(face, itf.BandIcon.rectTransform, new Vector2(2.5f, 36.7f), new Vector2(9.6f, 9.6f), "bant simgesi");
-            TextAt(face, itf.ItemName, 14.6f, 44.8f, 9.4f, HorizontalAlignmentOptions.Left, "eşya adı");
-            Width(itf.ItemName, 63.5f, "eşya adı");
-
-            // kullanım satırının satır aralığı 6,4 mm (yüz doğrudan bağlanır: Ek 4 · E3 11.9'dan beri sahipsiz eşya kit kartı yüzünde, eski yüz gizli)
-            itf.Bind(new ItemCardData { Id = "esya-1", Kind = "armor", Name = "Zırh plakası", SlotLabel = "ZIRH", Slot = ItemSlotKind.Armor,
-                UseLine = "ilk hasarı karşılar, kırılır ve bir sonraki baskında yeniden takılmalıdır" });
-            itf.UseLine.ForceMeshUpdate(true, true);
-            var lines = itf.UseLine.textInfo;
-            Assert.GreaterOrEqual(lines.lineCount, 2, "satır aralığı ölçümü için iki satır");
-            Assert.AreEqual(6.4f, lines.lineInfo[0].baseline - lines.lineInfo[1].baseline, 0.1f, "kullanım satırı aralığı (mm)");
-
-            // hammadde 97 × 70 (Ek 4 · E3 11.9, tasarım K4): ad sol üstte, büyük serbest sayısı sağ altta, "ayrılan n" sol altta; simge, pip,
-            // "serbest", "+n" ve "stok n" gizli (board.k4.depot.material)
+            // hammadde (Ek5-F8): yalnız ad (CP 700 15 px; taban 22) ve depoda kalan sayı (34 px, sağa dayalı; taban 66); sıfır turuncu
             var mat = Spawn(MaterialPath);
             var mf = mat.Face as MaterialCardFace;
             Assert.IsNotNull(mf, "MaterialCardFace");
-            Assert.IsTrue(mf.DesignK4, "tasarımın kartı");
-            face = (RectTransform)mf.transform;
-            TextAt(face, mf.MaterialName, 7f, 19.4f, 12.4f, HorizontalAlignmentOptions.Left, "hammadde adı");
-            TextAt(face, mf.FreeText, 97f - 8.8f, 61.5f, 23.9f, HorizontalAlignmentOptions.Right, "serbest sayısı");
-            TextAt(face, mf.HeldText, 6f, 61.7f, 12.4f, HorizontalAlignmentOptions.Left, "ayrılan n");
-            mat.Bind(new MaterialCardData { Kind = "devre", Name = "DEVRE", Stock = 2, Free = 0, Held = 2, StockLine = "stok 2", HeldLine = "ayrı 2" });
+            mat.Bind(new MaterialCardData { Kind = "devre", Name = "DEVRE", Stock = 12, Free = 10, Held = 2, HoverLine = "serbest 10 · stok 12 · ayrı 2" });
+            CollectionAssert.AreEquivalent(new[] { "DEVRE", "10" }, mf.AllTexts.Select(t => t.text).ToArray(), "yalnız ad ve serbest sayı");
+            Assert.IsEmpty(mf.GetComponentsInChildren<Graphic>(true).Where(g => !(g is TMP_Text)), "simge, pip yok");
+            Assert.AreEqual("serbest 10 · stok 12 · ayrı 2", mat.Line, "stok ve ayrılan üstüne gelince");
+            var half = BoardLayout.MaterialSizeMm / 2000f;
+            float metre = PersonCardLayout.Metre;
+            Near(new Vector2(-half.x + 10 * metre, half.y - 22 * metre), (Vector2)mf.MaterialName.transform.localPosition, 2e-5f, "hammadde adı");
+            Assert.AreEqual(PersonCardLayout.FontSize(15), mf.MaterialName.fontSize, 1e-5f, "ad 15 px");
+            Near(new Vector2(half.x - 12 * metre, half.y - 66 * metre), (Vector2)mf.FreeText.transform.localPosition, 2e-5f, "serbest sayı");
+            Assert.AreEqual(PersonCardLayout.FontSize(34), mf.FreeText.fontSize, 1e-5f, "sayı 34 px");
+            Assert.AreEqual(1f, mf.FreeText.rectTransform.pivot.x, "sayı sağa dayalı");
+            Color32 ink = new Color32(0x2B, 0x27, 0x22, 0xFF), empty = new Color32(0xC8, 0x57, 0x2B, 0xFF);
+            Assert.AreEqual((Color)ink, mf.FreeText.color, "sayı mürekkep");
+            mat.Bind(new MaterialCardData { Kind = "devre", Name = "DEVRE", Stock = 2, Free = 0, Held = 2 });
             Assert.AreEqual("0", mf.FreeText.text);
-            Color zero = SiginakTheme.Active != null && SiginakTheme.Active.TryGet("board.k4.depot.material.free.zeroInk", out var zc) ? zc : (Color)new Color32(0xC8, 0x57, 0x2B, 0xFF);
-            Assert.AreEqual(zero, mf.FreeText.color, "sıfır turuncu");
-            Assert.AreEqual(Corrigible.Core.Loc.F("ayrılan {0}", 2), mf.HeldText.text, "ayrılan n (yeni satır)");
-            foreach (var g in new Graphic[] { Field<Image>(mf, "icon"), mf.FreeWord, mf.MoreText, mf.StockText })
-                Assert.IsFalse(g.gameObject.activeSelf, g.name + " gizli");
-            Assert.IsTrue(mf.Pips.All(x => !x.gameObject.activeSelf), "pipler gizli");
+            Assert.AreEqual((Color)empty, mf.FreeText.color, "sıfır turuncu");
 
-            // fiş 95 × 55 (Ek 4 · E3 11.8, k4b): ad CP 700 ortada (taban merkez + 3,5 mm), altında "depodan" (+21,2 mm); simge ve "1" gizli
+            // fiş (Ek5-F6): iş emrinin dolu yuvası; ad CP 700 18 px ortada, taban yuvanın üstünden 42 px; sağ üstte tik; boyu girdi sayısından
             var chip = Spawn(ChipPath);
             var cf = chip.Face as ChipCardFace;
             Assert.IsNotNull(cf, "ChipCardFace");
-            face = (RectTransform)cf.transform;
-            TextAt(face, cf.ChipName, 47.5f, 31f, 15f, HorizontalAlignmentOptions.Center, "fiş adı");
-            TextAt(face, cf.SubText, 47.5f, 48.7f, 12.4f, HorizontalAlignmentOptions.Center, "fişin alt satırı");
             chip.Bind(new ChipData { Id = "chip:metal:0", Kind = "metal", Name = "METAL" });
-            Assert.AreEqual(Corrigible.Core.Loc.T("depodan"), cf.SubText.text, "\"depodan\" BoardCardView'dan");
-            Assert.IsFalse(Field<Image>(cf, "icon").gameObject.activeSelf, "fiş simgesi gizli");
-            Assert.IsFalse(cf.OneText.gameObject.activeSelf, "fiş '1' gizli");
+            Assert.AreEqual("METAL", cf.ChipName.text);
+            Assert.IsFalse(chip.Body.enabled, "fişin model gövdesi çalışma anında gizli");
+            Assert.AreEqual(Corrigible.Core.Loc.T("depodan"), chip.Line, "geldiği yer üstüne gelince");
+            foreach (int used in new[] { 3, 4 })
+            {
+                float px = used == 3 ? 18f : 15f;
+                chip.FitChip(used, px);
+                var want = BoardLayout.OrderSlot(0, used).size / 1000f;
+                Assert.Less(Vector2.Distance(want, cf.Paper.Paper.localScale), 1e-5f, used + " girdide kâğıdın boyu");
+                Assert.Less(Vector2.Distance(want, chip.Collider.size), 1e-5f, used + " girdide çarpıştırıcı kâğıt kadar");
+                Assert.AreEqual(PersonCardLayout.FontSize(px), cf.ChipName.fontSize, 1e-5f, used + " girdide punto");
+                Assert.AreEqual(want.y / 2 - 42 * PersonCardLayout.Metre, cf.ChipName.transform.localPosition.y, 1e-5f, "adın tabanı");
+                Assert.Less(Vector2.Distance(want / 2, cf.Paper.Check.localPosition), 1e-5f, "tik kâğıdın sağ üst köşesinden");
+            }
             Assert.IsNull(Field<PartDriver>(chip, "magnet"), "fişte mıknatıs yok");
         }
 
@@ -377,7 +206,7 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void CardTexts_NoAutoSize_SharedMaterial_NoRaycast_NoLocText()
         {
-            var materials = new HashSet<Material>();
+            HashSet<Material> materials = new HashSet<Material>(), inks = new HashSet<Material>();
             foreach (var spec in Specs)
             {
                 var prefab = Load(spec.Path);
@@ -389,50 +218,34 @@ namespace Corrigible.Desk.Tests
                     string w = n + t.name + ": ";
                     Assert.IsFalse(t.enableAutoSizing, w + "otomatik punto");
                     Assert.IsNotNull(t.font, w + "font");
-                    Assert.AreSame(t.font.material, t.fontSharedMaterial, w + "fontSharedMaterial == font.material");
                     Assert.IsFalse(t.raycastTarget, w + "raycastTarget");
-                    Assert.AreEqual(TextOverflowModes.Overflow, t.overflowMode, w + "taşma kipi");
+                    if (t.GetComponent<BoardInk>() != null)
+                    {
+                        inks.Add(t.fontSharedMaterial);
+                        // Ek 5 · F4, F6: kit kâğıdının, fişin ve tarif kartının form yüzünün adı K4 kâğıtlarının yazı malzemelerinde (board.k4v8.textMaterials)
+                        StringAssert.StartsWith("Assets/Corrigible/Desk/Art/Rev6/Ek5/Siginak/Materials/e5_k4_yazi_", AssetDatabase.GetAssetPath(t.fontSharedMaterial), w + "paylaşılan K4 yazı malzemesi");
+                        continue;
+                    }
                     materials.Add(t.fontSharedMaterial);
+                    Assert.AreSame(t.font.material, t.fontSharedMaterial, w + "fontSharedMaterial == font.material");
+                    Assert.AreEqual(TextOverflowModes.Overflow, t.overflowMode, w + "taşma kipi");
                 }
                 foreach (var g in prefab.GetComponentsInChildren<Graphic>(true))
                     Assert.IsFalse(g.raycastTarget, n + g.name + ": raycastTarget");
                 Assert.IsEmpty(prefab.GetComponentsInChildren<DeskLocText>(true), n + "kart yazılarında DeskLocText olmamalı");
 
                 var face = prefab.GetComponent<BoardCardView>().Face;
+                if (face == null) continue;   // eşya: iki yüzünün yazıları BoardInk'te
                 foreach (var (text, _) in face.SingleLineFields)
                     Assert.AreEqual(TextWrappingModes.NoWrap, text.textWrappingMode, n + text.name + ": tek satırlık alan sarmamalı");
             }
+            Assert.AreEqual(5, inks.Count, "K4 kâğıtlarının yazı malzemeleri: kit ve fiş, depo adı, depo sayısı, ×n (CP) ve tarif (LF): " + string.Join(", ", inks.Select(m => m.name)));
             Assert.LessOrEqual(materials.Count, 4, "kartlarda en çok 4 font malzemesi (eleştirmen 6): " + string.Join(", ", materials.Select(m => m.name)));
         }
 
         [Test]
-        public void Portrait_QuadAndLibraryCrop()
+        public void PortraitLibrary_Crop()
         {
-            var prefab = Load(PersonPath);
-            var view = prefab.GetComponent<BoardCardView>();
-            var r = view.PortraitRenderer;
-            Assert.IsNotNull(r, "portre dörtgeni");
-            // Rev6 3.23: fotoğraf kâğıdı (4; 38) 34 × 44, resim içte 31,2 × 41,2, merkez face (21; 60)
-            Near(new Vector3(-0.021f, 0.004f, -0.0009f), r.transform.localPosition, 0.00005f, "portre merkezi face (21; 60), z −0,0009");
-            Near(new Vector3(0.0312f, 0.0412f, 1f), r.transform.localScale, 0.00005f, "portre 31,2 × 41,2 mm");
-            var portraitMm = PersonCardLayout.PortraitMm;
-            Near(new Vector2(21f, 60f), portraitMm.center, Tol, "PersonCardLayout portre merkezi");
-            Near(new Vector2(31.2f, 41.2f), portraitMm.size, Tol, "PersonCardLayout portre boyu");
-            Assert.AreSame(prefab.transform, r.transform.parent, "portre kartın kökünde (modelin içinde değil)");
-            Assert.AreEqual(ShadowCastingMode.Off, r.shadowCastingMode, "portre gölge vermez");
-            var mesh = r.GetComponent<MeshFilter>().sharedMesh;
-            Assert.IsTrue(mesh != null, "portre ağı");
-            Assert.AreEqual(2, mesh.triangles.Length / 3, "portre 2 üçgen");
-            Assert.AreEqual("PersonPortraitQuad", mesh.name, "dar portrenin ağı (yerleşik Quad değil)");
-            // dar portre (31,2 × 41,2) kütüphane kırpmasının (228 × 250) orta dilimini gösterir: yüz ezilmez
-            Assert.AreEqual(0.0849f, mesh.uv.Min(u => u.x), 1e-3f, "portre UV u0");
-            Assert.AreEqual(0.9151f, mesh.uv.Max(u => u.x), 1e-3f, "portre UV u1");
-            Assert.AreEqual(0f, mesh.uv.Min(u => u.y), 1e-5f, "portre UV v0");
-            Assert.AreEqual(1f, mesh.uv.Max(u => u.y), 1e-5f, "portre UV v1");
-            Near(new Vector2(0.0849f, 0.9151f), PersonCardLayout.PortraitU, 1e-3f, "PersonCardLayout.PortraitU");
-            Assert.IsTrue(r.GetComponent<Collider>() == null, "portrede çarpıştırıcı yok");
-            Assert.AreSame(r, ((PersonCardFace)view.Face).Overlay.Portrait, "KAYIP karartması aynı portreye");
-
             var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Unlit/Texture");
             Assert.IsNotNull(shader, "test gölgelendiricisi");
             var template = new Material(shader);
@@ -461,62 +274,9 @@ namespace Corrigible.Desk.Tests
             int n = CardFace.ChangedBinds;
             card.Bind(d);
             Assert.AreEqual(n, CardFace.ChangedBinds, "aynı veri yeniden yazılmamalı");
-            d.Strip = "Boşta";
+            d.StatValues[0] = "2/4";
             card.Bind(d);
             Assert.AreEqual(n + 1, CardFace.ChangedBinds, "değişen veri bir kez yazılmalı");
-        }
-
-        // ================================================================== eleştirmen 5 · ustalık harfleri
-
-        [TestCase(false)]
-        [TestCase(true)]
-        public void Mastery_GlyphsDoNotOverlap(bool english)
-        {
-            var card = Spawn(PersonPath);
-            card.Portraits = null;
-            card.English = english;
-            card.Bind(Person("Cem", english ? "Electronics" : "Elektronikçi", english ? "Technician" : "Teknisyen", english));
-            var pf = (PersonCardFace)card.Face;
-            var face = (RectTransform)pf.transform;
-            var problems = new List<string>();
-            float prevBottom = float.NegativeInfinity;
-            string prev = null;
-            // Kayıt 24: beş ustalık konusu; yüzün kalan satırları boş kalır
-            int used = System.Math.Min(PersonCardFace.Rows, PlanningBoardData.Subjects.Length);
-            for (int i = used; i < PersonCardFace.Rows; i++) Assert.IsEmpty(pf.Letters[i].text, "kullanılmayan ustalık satırı " + i);
-            for (int i = 0; i < used; i++)
-            {
-                var t = pf.Letters[i];
-                Assert.IsNotEmpty(t.text, "ustalık harfi " + i);
-                if (!GlyphExtent(t, face, problems, out float top, out float bottom)) continue;
-                if (top <= prevBottom)
-                    problems.Add("'" + prev + "' (alt " + prevBottom.ToString("0.00") + ") ile '" + t.text + "' (üst " + top.ToString("0.00") + ") değiyor");
-                prevBottom = bottom;
-                prev = t.text;
-            }
-            if (prevBottom >= 90f) problems.Add("son ustalık harfi değer etiketine (y 90) değiyor: " + prevBottom.ToString("0.00"));
-            Assert.IsEmpty(problems, (english ? "EN" : "TR") + "\n" + string.Join("\n", problems));
-        }
-
-        /// <summary>Tasarımdan gelen dokunmaları yalnız raporlar (eleştirmen 5: alanlar sessizce kaydırılmaz).</summary>
-        [Test]
-        public void Name_DesignTouches_AreReported()
-        {
-            var card = Spawn(PersonPath);
-            card.Portraits = null;
-            card.English = false;
-            var pf = (PersonCardFace)card.Face;
-            var face = (RectTransform)pf.transform;
-            var notes = new List<string>();
-            foreach (var name in new[] { "İpek", "Gülşen", "Yağmur", "Şükrü", "Suna 12" })
-            {
-                card.Bind(Person(name, "Elektronikçi", "Teknisyen", false));
-                if (!GlyphExtent(pf.NameText, face, notes, out float top, out float bottom)) continue;
-                // Rev6 3.23: ad altındaki kırmızı çizgi kalktı (S22); yalnız üst sınır raporlanır
-                if (top < 2.5f) notes.Add(name + ": üst " + top.ToString("0.00") + " mm iç çerçeveyi (2,5) geçiyor");
-            }
-            TestContext.WriteLine(notes.Count == 0 ? "tasarım dokunması yok" : string.Join("\n", notes));
-            Assert.Pass(notes.Count + " tasarım dokunması raporlandı");
         }
 
         // ================================================================== taşma · TR ve EN
@@ -528,67 +288,8 @@ namespace Corrigible.Desk.Tests
             foreach (bool english in new[] { false, true })
             {
                 string lang = english ? "EN" : "TR";
-                var words = Words(english);
-
-                // kişi
-                var person = Spawn(PersonPath);
-                person.Portraits = null;
-                person.English = english;
-                person.Words = words;
-                var pf = (PersonCardFace)person.Face;
-                var names = new[] { "Suna 12", "Eren 14", "Levent 30", "Gülizar", "Mehmet" };
-                var jobs = Professions(english);
-                var strips = Strips(english);
-                for (int k = 0; k < strips.Count; k++)
-                {
-                    var d = Person(names[k % names.Length], jobs[k % jobs.Length], strips[k], english);
-                    switch (k % 5)
-                    {
-                        case 0: d.Injured = true; d.Hurt = true; d.StripTone = StripTone.Hurt; d.IsNew = true; break;
-                        case 1: d.Bedridden = true; d.StripTone = StripTone.Bed; break;
-                        case 2: d.Restricted = true; d.StripTone = StripTone.Ink; break;
-                        case 3: d.Isolated = true; d.StripTone = StripTone.Ink; break;
-                        default: d.Lost = true; break;
-                    }
-                    person.Bind(d);
-                    CheckSingleLines(pf, lang + " kişi", failures);
-                    var ov = pf.Overlay;
-                    if (d.Restricted || d.Isolated) CheckFit(ov.RestrictedWord, 52f, lang + (d.Isolated ? " TECRİT damgası" : " KISITLI damgası"), failures);
-                    if (d.Bedridden) CheckFit(ov.StampWord, 58f, lang + " YATIŞ bandı", failures);
-                    if (d.IsNew) CheckFit(ov.NewWord, 32.6f, lang + " YENİ etiketi", failures);
-                    if (d.Lost) CheckFit(ov.LostWord, 22f, lang + " KAYIP köşesi", failures);
-                    if (pf.StripText.fontSize < pf.StripEmMm * pf.StripMinScale - 0.01f)
-                        failures.Add(lang + " şerit '" + d.Strip + "' " + pf.StripText.fontSize.ToString("0.00") + " mm < en küçük oran");
-                }
-                foreach (var job in jobs)
-                {
-                    person.Bind(Person("Cem", job, strips[0], english));
-                    CheckSingleLines(pf, lang + " meslek", failures);
-                }
-
-                // eşya
-                var item = Spawn(ItemPath);
-                item.Words = words;
-                var itf = (ItemCardFace)item.Face;
-                var itemNames = ItemNames(english);
-                var useLines = UseLines(english);
-                for (int k = 0; k < BoardLayout.KitKinds.Length; k++)
-                {
-                    var slot = k < 3 ? ItemSlotKind.Kit : k == 3 ? ItemSlotKind.Armor : ItemSlotKind.Aid;
-                    string label = slot == ItemSlotKind.Kit ? words.Kit : slot == ItemSlotKind.Armor ? words.Armor : words.Aid;
-                    foreach (var use in useLines)
-                    {
-                        item.Bind(new ItemCardData { Id = "esya-" + k, Kind = BoardLayout.KitKinds[k], Name = itemNames[k], SlotLabel = label, UseLine = use, Slot = slot });
-                        CheckSingleLines(itf, lang + " eşya", failures);
-                        itf.UseLine.ForceMeshUpdate(true, true);
-                        if (itf.UseLine.textInfo.lineCount > itf.MaxUseLines)
-                            failures.Add(lang + " eşya kullanım satırı " + itf.UseLine.textInfo.lineCount + " satır > " + itf.MaxUseLines + ": '" + use + "'");
-                    }
-                }
-
                 // hammadde ve fiş
                 var mat = Spawn(MaterialPath);
-                mat.Words = words;
                 var mf = (MaterialCardFace)mat.Face;
                 var chip = Spawn(ChipPath);
                 var cf = (ChipCardFace)chip.Face;
@@ -596,13 +297,8 @@ namespace Corrigible.Desk.Tests
                 for (int k = 0; k < BoardLayout.MaterialKinds.Length; k++)
                 {
                     string kind = BoardLayout.MaterialKinds[k];
-                    mat.Bind(new MaterialCardData
-                    {
-                        Kind = kind, Name = matNames[k], Stock = 64, Free = 60, Held = 60,
-                        StockLine = Fmt(english, "stok {0}", "stock {0}", 64), HeldLine = Fmt(english, "ayrı {0}", "held {0}", 60),
-                    });
+                    mat.Bind(new MaterialCardData { Kind = kind, Name = matNames[k], Stock = 99, Free = 88, Held = 11 });
                     CheckSingleLines(mf, lang + " hammadde", failures);
-                    CheckFit(mf.FreeWord, 30f, lang + " serbest sözcüğü", failures);
                     chip.Bind(new ChipData { Id = "chip:" + kind + ":0", Kind = kind, Name = matNames[k], Index = 0 });
                     CheckSingleLines(cf, lang + " fiş", failures);
                 }
@@ -616,9 +312,10 @@ namespace Corrigible.Desk.Tests
             {
                 if (t == null || !t.gameObject.activeInHierarchy || string.IsNullOrEmpty(t.text)) continue;
                 t.ForceMeshUpdate(true, true);
-                float width = t.preferredWidth;
+                bool world = t is TextMeshPro;   // 3B yazı metre; preferredWidth 10 mm'ye yuvarlanır
+                float width = world ? t.textBounds.size.x * 1000f : t.preferredWidth;
                 int lines = t.textInfo.lineCount;
-                bool fitsRect = max <= t.rectTransform.rect.width + 0.01f;
+                bool fitsRect = max <= t.rectTransform.rect.width * (world ? 1000f : 1f) + 0.01f;
                 if (lines != 1 || width > max + 0.01f || (fitsRect && t.isTextOverflowing))
                     failures.Add(what + "/" + t.name + ": '" + t.text + "' " + width.ToString("0.0") + " > " + max.ToString("0.0") + " mm, satır " + lines
                         + (t.isTextOverflowing ? ", taşıyor" : ""));
@@ -633,6 +330,63 @@ namespace Corrigible.Desk.Tests
             float width = max < 1f ? t.textBounds.size.x : t.preferredWidth;
             if (t.textInfo.lineCount > 1 || width > max * 1.001f)
                 failures.Add(what + ": '" + t.text + "' " + width.ToString("0.0000") + " > " + max.ToString("0.0000"));
+        }
+
+        /// <summary>
+        /// Depodaki kit kartı (Ek5-F8), depodaki her tür sayısında ve iki dilde: ad en çok iki satır, ad ve sayı kartın içinde ve birbirinin dışında, çarpıştırıcı
+        /// kart kadar. Tasarımın kartında ve iki satırlık ızgarada ad 15 px; daha alçak kartta (yedi ve daha çok tür) sığana dek küçülür.
+        /// </summary>
+        [Test]
+        public void DepotCard_AllItemNames_FitAtEveryCount()
+        {
+            var card = Spawn(ItemPath);
+            var face = card.DepotFace;
+            var kinds = BoardLayout.KitKinds.Concat(BoardLayout.GearKinds).ToArray();
+            var failures = new List<string>();
+            float smallest = float.MaxValue;
+            foreach (string lang in new[] { Loc.Turkish, Loc.English })
+            {
+                Loc.SetLanguage(lang, lang == Loc.English ? Loc.ParseTable(File.ReadAllText(TablePath))[lang] : null);
+                for (int n = 1; n <= kinds.Length; n++)
+                    foreach (string kind in kinds)
+                    {
+                        string name = PlanningBoardData.EquipmentName(kind), what = lang + " " + n + " tür, " + name + ": ";
+                        card.Bind(new ItemCardData { Id = "esya", Kind = kind, Name = name });
+                        card.SetDepotStack(n, "×12");
+                        Assert.IsTrue(card.DepotMode);
+                        var size = BoardLayout.DepotStack(0, n).size / 1000f;
+                        Near(size, (Vector2)card.Collider.size, 1e-5f, what + "çarpıştırıcı");
+                        Near(size, (Vector2)face.Paper.localScale, 1e-5f, what + "kâğıt");
+                        Assert.Less(Mathf.Abs(face.Shadow.sharedMesh.bounds.size.y / size.y - 1), 1.2f, what + "gölge kartın boyunda");
+                        Rect Ink(TMP_Text t)
+                        {
+                            // harflerin kendisi (textBounds satırın bütün boyunu sayar)
+                            t.ForceMeshUpdate(true, true);
+                            float k = t.fontSize / t.font.faceInfo.pointSize * t.font.faceInfo.scale * 0.1f;
+                            Vector2 lo = Vector2.one * 9, hi = -lo, at = t.transform.localPosition;
+                            foreach (var ch in t.textInfo.characterInfo.Take(t.textInfo.characterCount).Where(ch => ch.isVisible))
+                            {
+                                var m = ch.textElement.glyph.metrics;
+                                var p = at + new Vector2(ch.origin + m.horizontalBearingX * k, ch.baseLine + (m.horizontalBearingY - m.height) * k);
+                                lo = Vector2.Min(lo, p);
+                                hi = Vector2.Max(hi, p + new Vector2(m.width, m.height) * k);
+                            }
+                            return Rect.MinMaxRect(lo.x, lo.y, hi.x, hi.y);
+                        }
+                        Rect a = Ink(face.NameText), c = Ink(face.CountText), paper = new Rect(-size / 2, size);
+                        if (face.NameText.textInfo.lineCount > (n <= 6 ? 2 : 1)) failures.Add(what + face.NameText.textInfo.lineCount + " satır");
+                        if (a.Overlaps(c)) failures.Add(what + "ad sayının üstünde");
+                        foreach (var r in new[] { a, c })
+                            if (r.xMin < paper.xMin || r.xMax > paper.xMax || r.yMin < paper.yMin || r.yMax > paper.yMax) failures.Add(what + "kâğıttan taşıyor " + r + " / " + paper);
+                        float em = face.NameText.fontSize / PersonCardLayout.FontSize(1);
+                        smallest = Mathf.Min(smallest, em);
+                        if (n <= 6) Assert.AreEqual(15f, em, 1e-3f, what + "punto küçülmez");
+                    }
+            }
+            Assert.IsEmpty(failures, string.Join("\n", failures));
+            // Ek5-S132 (a): ızgara kalır, sayfalama yok; sınır punto taramasındaki istisnanın alt ucu
+            Assert.Greater(smallest, SiginakTextScan.DepotNameFloor, "en küçük ad (px): on iki türde Kumanda kelepçesi ×12");
+            TestContext.WriteLine("en küçük ad " + smallest.ToString("0.0") + " px");
         }
 
         // ================================================================== Aşama 5 · tarif kartı (PLAN §1.6, W2)
@@ -913,73 +667,6 @@ namespace Corrigible.Desk.Tests
             return d;
         }
 
-        static BoardWords Words(bool english) => new BoardWords
-        {
-            Injured = Tr(english, "YARALI", "INJURED"), Bedridden = Tr(english, "YATIYOR", "LAID UP"),
-            Restricted = Tr(english, "KISITLI", "RESTRICTED"), Isolated = Tr(english, "TECRİT", "ISOLATED"), Lost = Tr(english, "KAYIP", "LOST"),
-            Free = Tr(english, "serbest", "free"), Kit = Tr(english, "KİT", "KIT"), Armor = Tr(english, "ZIRH", "ARMOUR"), Aid = Tr(english, "YARDIMCI", "AID"),
-            New = Tr(english, "YENİ", "NEW"),
-        };
-
-        /// <summary>Core'un meslekleri; EN tablodan (yoksa D2'nin kısa karşılığı). D2 uygulanmadan EN uzun meslekler taşar.</summary>
-        static string[] Professions(bool english) => new[]
-        {
-            Tr(english, "Elektronikçi", "Electronics"), Tr(english, "Elektrikçi", "Electrician"), Tr(english, "Haberleşmeci", "Radio operator"),
-            Tr(english, "Tamirci", "Mechanic"), Tr(english, "Aşçı", "Cook"),
-        };
-
-        /// <summary>Şeridin bütün biçimleri (PLAN §4.3), en uzun sayılarla.</summary>
-        static List<string> Strips(bool english)
-        {
-            var list = new List<string>
-            {
-                Fmt(english, "Kayıp · V.{0:000}", "Lost · S.{0:000}", 131),
-                Fmt(english, "Yatıyor · {0} v.", "Laid up · {0} sh.", 12),
-                Fmt(english, "Kısıtlı · {0} v.", "Restricted {0} sh.", 12),
-                Tr(english, "Kısıtlı · bitti", "Restricted · over"),
-                Tr(english, "Boşta", "Idle"),
-                // Rev6 3.23 · S16: yaralının şeridi (kapanış canı; yarım tayında sıfır)
-                Fmt(english, "kapanışta +{0} can", "+{0} HP at closing", 6),
-                Tr(english, "+0 · yarım tayın", "+0 · half rations"),
-                // banda sığmayan en uzun gerçek şeritler: küçülür, bandın içinde kalır
-                Fmt(english, "Dinleme · PAFTA {0}", "Listening · SHEET {0}", 12),
-                Tr(english, "Tecritte · karar bekliyor", "Isolated · awaiting decision"),
-                Tr(english, "Sonraki vardiya görev yok", "No duty next shift"),
-                Fmt(english, "Görev yok · {0} v.", "No duty · {0} sh.", 12),
-                Fmt(english, "{0} · karartma", "{0} · blackout", Tr(english, "Üretim", "Production")),
-                Fmt(english, "{0} · karartma", "{0} · blackout", Tr(english, "Mutfak", "Kitchen")),
-                // Tesis aşama 5: GÖZETİM görevlisinin şeridi (dinleme puanı)
-                Fmt(english, "Dinleme {0}/{1}", "Listening {0}/{1}", 3, 3),
-                Tr(english, "Dinleme · bitti", "Listening · done"),
-                // KARAKTER GELİŞTİRME (kayıt 24): gelişim yuvasının şeridi
-                Fmt(english, "Gelişimde · {0}/{1}", "Developing · {0}/{1}", 3, 3),
-            };
-            var topics = new[]
-            {
-                Tr(english, "Teknisyen", "Technician"), Tr(english, "EMP", "EMP"), Tr(english, "Analiz", "Analysis"), Tr(english, "Üretim", "Production"),
-                Tr(english, "Mutfak", "Kitchen"),
-            };
-            foreach (var t in topics) list.Add(Fmt(english, "{0} +{1}", "{0} +{1}", t, 12));
-            list.Add(Tr(english, "EMP uzmanı", "EMP specialist"));
-            list.Add(Tr(english, "Analist", "Analyst"));
-            list.AddRange(topics);
-            return list;
-        }
-
-        static string[] ItemNames(bool english) => new[]
-        {
-            Tr(english, "Teknisyen kiti", "Technician kit"), Tr(english, "EMP kiti", "EMP kit"), Tr(english, "Analist kiti", "Analyst kit"),
-            Tr(english, "Zırh plakası", "Armour plate"), Tr(english, "EMP hücresi", "EMP cell"),
-        };
-
-        static string[] UseLines(bool english) => new[]
-        {
-            Fmt(english, "saha rolü: {0}", "field role: {0}", Tr(english, "EMP uzmanı", "EMP specialist")),
-            Tr(english, "ilk hasarı karşılar, kırılır", "absorbs the first hit, then breaks"),
-            Fmt(english, "EMP uzmanı: ilk atış +{0} hasar; baskında tükenir", "EMP specialist: first shot +{0} damage; one raid", 1),
-            Fmt(english, "EMP uzmanı: ilk {0} atış +{1} hasar; baskında tükenir", "EMP specialist: first {0} shots +{1} damage; one raid", 2, 1),
-        };
-
         static string[] MaterialNames(bool english) => new[]
         {
             Tr(english, "METAL", "METAL"), Tr(english, "DEVRE", "CIRCUIT"), Tr(english, "KUMAŞ", "CLOTH"), Tr(english, "KİMYASAL", "CHEMICAL"),
@@ -1059,6 +746,81 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(em, t.fontSize, Tol, what + " em (mm)");
         }
 
+        // ================================================================== Ek 5 · F4 · kit kâğıdı
+
+        /// <summary>
+        /// Sahibi olan eşya kit kâğıdı yüzünde (kaynak/three/k4v8.js slip()): 200 × 26 px kâğıt, yalnız adı, CP 700 15 px, sol pay 12, taban 18; sekme,
+        /// harf ve iğne yok. Çarpıştırıcı kâğıdın boyunda. 176 px'e sığmayan ad iki satıra sarar (punto küçülmez), 22 px'lik kâğıtta tek satıra iner.
+        /// </summary>
+        [Test]
+        public void ItemCard_WithAnOwner_IsAKitPaperWithItsNameOnly()
+        {
+            var card = Spawn(ItemPath);
+            var chip = card.ChipFace;
+            Assert.IsNotNull(chip, "ItemChipFace");
+            CollectionAssert.AreEquivalent(new[] { "Gölge", "Kâğıt", "Ad" }, chip.transform.Cast<Transform>().Select(t => t.name).ToArray(), "sekme, harf ve iğne yok");
+            Assert.IsNotNull(chip.Paper.GetComponent<BoardPaper>(), "kâğıt ışık haritalı");
+            Assert.IsNotNull(chip.NameText.GetComponent<BoardInk>(), "yazı BoardInk ile");
+            float m = PersonCardLayout.Metre;
+            void Bound(string name, float height, int lines)
+            {
+                card.Bind(new ItemCardData { Id = "esya-1", Kind = "kit_tek", Name = name, Slot = ItemSlotKind.Kit, OwnerId = "sakin-1" });
+                card.SetChipHeight(height);
+                Assert.IsTrue(card.ChipMode && chip.gameObject.activeSelf && !card.DepotMode, "kit kâğıdı yüzü");
+                Near(new Vector3(200 * m, height * m, 1), chip.Paper.localScale, 1e-5f, "kâğıt");
+                Near(new Vector3(200 * m, height * m, card.Collider.size.z), card.Collider.size, 1e-4f, "çarpıştırıcı");
+                var t = chip.NameText;
+                t.ForceMeshUpdate(true, true);
+                Assert.AreEqual(name, t.text);
+                Assert.AreEqual(lines, t.textInfo.lineCount, name + " · " + height + ": satır");
+                Assert.AreEqual(PersonCardLayout.FontSize(15), t.fontSize, 1e-5f, "punto küçülmez");
+                Assert.AreEqual(12, (t.transform.localPosition.x + 100 * m) / m, 0.05f, "sol pay px");
+                float first = (height * m / 2 - t.transform.localPosition.y - t.textInfo.lineInfo[0].baseline) / m;
+                Assert.AreEqual(KitPaperLayout.BaselinePx(height, lines == 2), first, 0.3f, name + " · " + height + ": ilk taban px");
+                if (lines == 2) Assert.AreEqual(KitPaperLayout.LinePx(height), (t.textInfo.lineInfo[0].baseline - t.textInfo.lineInfo[1].baseline) / m, 0.3f, name + " · " + height + ": satır aralığı px");
+                for (int i = 0; i < t.textInfo.characterCount; i++)
+                {
+                    var c = t.textInfo.characterInfo[i];
+                    if (!c.isVisible) continue;
+                    Vector3 a = c.bottomLeft + t.transform.localPosition, b = c.topRight + t.transform.localPosition;
+                    Assert.IsTrue(a.x > -100 * m && b.x < 100 * m && a.y > -height * m / 2 && b.y < height * m / 2, name + " · " + height + ": '" + c.character + "' kâğıdın içinde");
+                }
+            }
+            Bound("Teknisyen kiti", 26, 1);
+            Assert.AreEqual(18f, KitPaperLayout.BaselinePx(26, false), 1e-4f);
+            Assert.IsFalse(chip.Wraps);
+            Bound("Zırh plakası", 22, 1);
+            Bound("Güçlendirilmiş zırh plakası", 44, 2);
+            Assert.IsTrue(chip.Wraps);
+            Bound("Güçlendirilmiş zırh plakası", 31, 2);
+            Bound("Güçlendirilmiş zırh plakası", 22, 1);
+            foreach (var (height, mesh) in new[] { (26f, "200x26"), (22f, "200x22"), (44f, "200x44") })
+            {
+                card.SetChipHeight(height);
+                StringAssert.EndsWith(mesh, chip.Shadow.sharedMesh.name, "gölge kâğıdın boyunda");
+            }
+        }
+
+        /// <summary>Oyunun on iki eşyasının adı iki dilde de tek satır (PROMPT §2.5'in sarması bugünkü adlarda hiç çalışmaz).</summary>
+        [Test]
+        public void ItemNames_FitOneLineOnTheKitPaper_TrAndEn()
+        {
+            var card = Spawn(ItemPath);
+            var en = Loc.ParseTable(File.ReadAllText(TablePath))["en"];
+            var kinds = new[] { "kit_tek", "kit_emp", "kit_ana", "armor", "emp_cell" }.Concat(FacilityGear.Kinds).ToArray();
+            Assert.AreEqual(12, kinds.Length);
+            foreach (var kind in kinds)
+            {
+                string tr = PlanningBoardData.EquipmentName(kind);
+                Assert.AreNotEqual(kind, tr, "adı var");
+                foreach (var name in new[] { tr, en[tr] })
+                {
+                    card.Bind(new ItemCardData { Id = "esya-1", Kind = kind, Name = name, OwnerId = "sakin-1" });
+                    Assert.IsFalse(card.ChipFace.Wraps, name);
+                }
+            }
+        }
+
         static void Width(TMP_Text t, float mm, string what) => Assert.AreEqual(mm, t.rectTransform.rect.width, Tol, what + " genişliği (mm)");
 
         static void RectAt(RectTransform face, RectTransform rt, Vector2 topLeftMm, Vector2 sizeMm, string what)
@@ -1077,23 +839,6 @@ namespace Corrigible.Desk.Tests
             rt.GetWorldCorners(c);
             Near(centreMm, FaceMm(face, (c[0] + c[2]) * 0.5f), Tol, what + " merkezi (face mm)");
             Near(sizeMm, rt.rect.size, Tol, what + " boyutu (mm)");
-        }
-
-        static void PivotAt(RectTransform face, RectTransform rt, Vector2 mm, float rotZ, string what)
-        {
-            Near(mm, FaceMm(face, rt.position), Tol, what + " dönme merkezi (face mm)");
-            Assert.AreEqual(0f, Mathf.DeltaAngle(rt.localEulerAngles.z, rotZ), 0.1f, what + " açısı");
-        }
-
-        /// <summary>Köşe sözcüğü: dönme merkezi tasarım merkezinde, −45° (tasarımda +45°), taban çizgisi merkezin 1,8 mm altında, 4,6 mm.</summary>
-        static void CornerWordAt(RectTransform face, TMP_Text t, Vector2 centreMm, string what)
-        {
-            Assert.IsNotNull(t, what);
-            PivotAt(face, t.rectTransform, centreMm, -45f, what);
-            Assert.AreEqual(VerticalAlignmentOptions.Baseline, t.verticalAlignment, what + " taban hizası");
-            var rt = t.rectTransform;
-            Assert.AreEqual(-1.8f, (0.5f - rt.pivot.y) * rt.rect.height, Tol, what + " taban çizgisi merkezin 1,8 mm altında");
-            Assert.AreEqual(4.6f, t.fontSize, Tol, what + " em");
         }
 
         /// <summary>Yazının gliflerinin dikey uçları (face mm, y aşağı), font ölçülerinden: üst = taban − bearingY, alt = üst + yükseklik.</summary>

@@ -25,11 +25,11 @@ cmEnd, nLearn, rwCevap, prod_<tür>, cmRaids_<sınıf>_<k>, penCarry, carryItems
 --tesis'in "aşama 11" bölümü: kalıcı tahta ve savunma (S satırları: savunma baskını başına; C siege, siegeNone, defend, yield,
 autoYield, defNoSquad, nrSiege, nrYield, def*, marks*, recapDenied, counterDoor, defLossDag5; R retry, mk, mkNew, mkKind): kuşatma /
 harekât, savunma başarısı (tümü, kademe, terk; hedef %40–60, tohum kümeli SE), güven, ölü ve çıkarılan, tur ve hamle, dalga ve röle,
-yeniden alma, izler ve I3 defter denetimi (marksMade − marksGone − marksRepaired − marksWiped = marksEnd; 0 olmalı). --esli'de ayrıca
+yeniden alma, izler ve I3 defter denetimi (marksMade − marksGone − marksRepaired = marksEnd; 0 olmalı). --esli'de ayrıca
 kuşatma / harekât, savunma başarısı (tohum oranı), yeniden alma baskını / harekât, nrYield / harekât, son güven.
---tesis'in "aşama 12" bölümü: Katar (na) ve Yalpa (oc) baskınları (R ayir, kenar, det, detNo, fol, folRooms, edgeM, edgeP, edgeX,
-edgeSrc, eDied, eInj, tilt, slide, tiltHit, evP, evE; fate'in e kategorisi; S edgeM, edgeP, fol, tilt): Katar'da başarı (tohum kümeli
-SE), AYIR fırsatı ve nedenleri, takip, kenardan düşen makine (kaynağa ve odaya göre) ve uzman, fate dağılımı, yatış, itme önlemi;
+--tesis'in "aşama 12" bölümü: Katar (na) ve Yalpa (oc) baskınları (R kenar, edgeM, edgeP, edgeX, edgeSrc, eDied, eInj,
+tilt, slide, tiltHit, evP, evE; fate'in e kategorisi; S edgeM, edgeP, tilt): Katar'da başarı (tohum kümeli
+SE), kenardan düşen makine (kaynağa ve odaya göre) ve uzman, fate dağılımı, yatış, itme önlemi;
 Yalpa'da yatış, kayma, çarpma ve olay hasarı; savunmada şartlar; yapı denetimleri (G/g'de kenar olayı, takvim dışı yatış, oc'de
 tl ≠ tlb, kenardan düşüp ölen, yatış ≠ 5 × düşen, şartın bölgesi dışında olay, savunmada şart; hepsi 0 olmalı). Tabanda (aşama 11)
 aynı bölgelerin asansör ve yağ satırları basılır.
@@ -146,7 +146,7 @@ def esli(pairs):
 
 
 USE8 = {"wire_kit": ("wire", "plank"), "charge": ("charge",), "turret": ("turret",), "decoy": ("decoy",), "winch": ("winch",),
-        "clamp": ("clamp",), "dog": ("bark", "fetch", "sniff")}
+        "clamp": ("clamp",), "dog": ("bark", "fetch", "sniff")}  # sniff: yalnız üç odalı eski çıktılarda (Ek5-Y7b)
 
 
 def _gx(r):
@@ -296,7 +296,7 @@ if BASKIN:
 
 # ---- tesis baskınları aşama 4 (--tesis) ----
 # Ölçüler "iyi" kümededir (--baskin gibi). Her ölçü (sayı, metin) verir; sayı tabanla farkı için. Tesis anahtarları (rooms, rt,
-# devG…) olmayan çıktıda (taban) tesise özgü ölçüler "-" yazar. Yüzdeler 0–100; fark yüzde ölçülerinde puandır.
+# walked…) olmayan çıktıda (taban) tesise özgü ölçüler "-" yazar. Yüzdeler 0–100; fark yüzde ölçülerinde puandır.
 ROOMS = "GAHag"
 ENDS = ("zafer", "sure", "cekilme", "tasiyici", "diger", "ekip")
 
@@ -364,18 +364,10 @@ def tesis_rows(tiers):
     fac = lambda fn: (lambda d, b: fn(d, b) if d["fac"] else None)
     num = lambda r, k: float(r[k])
     win = lambda r: r["end"] == "silme"
-    dev = lambda r, a, g: r.get("devG", "0") == a and r.get("devA", "0") == g
     ok = lambda r: r["ok"] == "1"
 
     def succ(kind, pred):
         return lambda d, b: t_pct([r for r in d["rs"] if (kind is None or r["kind"] == kind) and pred(r)], ok)
-
-    def gap(kind):
-        def f(d, b):
-            a = succ(kind, lambda r: dev(r, "1", "1"))(d, b)
-            z = succ(kind, lambda r: dev(r, "0", "0"))(d, b)
-            return (a[0] - z[0], f"{a[0] - z[0]:+.1f}p") if a and z else None
-        return f
 
     def walked_out(d, b):
         return t_pct(d["rs"], lambda r: r.get("endRoom") == "x")
@@ -402,12 +394,6 @@ def tesis_rows(tiers):
             R.append((A, f"başarı {nm} {'k' + t if t else 'hepsi'}", "taban ±5p" if t is None else "",
                       (lambda kind, t: lambda d, b: t_pct([r for r in d["rs"] if r["kind"] == kind and (t is None or r["tier"] == t)], ok))(kind, t), True, "p"))
     R.append((A, "başarı tüm baskınlar", "", lambda d, b: t_pct(d["rs"], ok), True, "p"))
-    for kind, nm in (("loot", "ikmal"), ("server", "sunucu"), (None, "hepsi")):
-        R.append((A, f"hazırlıksız (devG=0, devA=0) başarı {nm}", "taban ±5p", succ(kind, lambda r: dev(r, "0", "0")), True, "p"))
-    for kind, nm in (("loot", "ikmal"), ("server", "sunucu"), (None, "hepsi")):
-        R.append((A, f"iki donanım kırık başarı {nm}", "", succ(kind, lambda r: dev(r, "1", "1")), False, "p"))
-    for kind, nm in (("loot", "ikmal"), ("server", "sunucu"), (None, "hepsi")):
-        R.append((A, f"  fark: iki kırık − hazırlıksız, {nm}", "+5–10p", gap(kind), False, "p"))
     R += [
         (A, "ölü / harekât (C dead)", "≤ 7,5", lambda d, b: t_mean([float(r["dead"]) for r in d["cs"]], 1), True, ""),
         (A, "  baskında ölen / harekât (R died)", "", lambda d, b: t_num(sum(num(r, "died") for r in d["rs"]) / max(1, len(d["cs"])), 1), True, ""),
@@ -468,13 +454,7 @@ def tesis_rows(tiers):
         (B, "geride kalan (stuck) / baskın", "", fac(lambda d, b: t_mean([num(r, "stuck") for r in d["rs"]])), False, ""),
         (B, "  / harekât", "", fac(lambda d, b: t_num(sum(num(r, "stuck") for r in d["rs"]) / max(1, len(d["cs"])), 1)), False, ""),
         (B, "  stuck > 0 olan baskın", "", fac(lambda d, b: t_pct(d["rs"], lambda r: r["stuck"] != "0")), False, "p"),
-        (B, "donanım kırık: giriş (devG)", "", fac(lambda d, b: t_pct(d["rs"], lambda r: r["devG"] == "1")), False, "p"),
-        (B, "  ara (devA)", "", fac(lambda d, b: t_pct(d["rs"], lambda r: r["devA"] == "1")), False, "p"),
-        (B, "  ikisi", "", fac(lambda d, b: t_pct(d["rs"], lambda r: dev(r, "1", "1"))), False, "p"),
-        (B, "  biri", "", fac(lambda d, b: t_pct(d["rs"], lambda r: r["devG"] != r["devA"])), False, "p"),
-        (B, "  hiçbiri (hazırlıksız)", "", fac(lambda d, b: t_pct(d["rs"], lambda r: dev(r, "0", "0"))), False, "p"),
-        (B, "  tek kırık başarı (hepsi)", "", fac(lambda d, b: t_pct([r for r in d["rs"] if r["devG"] != r["devA"]], ok)), False, "p"),
-        (B, "  kırılan türler (devK)", "", fac(lambda d, b: (None, ",".join(f"{k}:{v}" for k, v in Counter(r["devK"] for r in d["rs"]).most_common()))), False, ""),
+        (B, "donanım kırık: türler (devK)", "", fac(lambda d, b: (None, ",".join(f"{k}:{v}" for k, v in Counter(r["devK"] for r in d["rs"]).most_common()))), False, ""),
         (B, "  donanım vuruşu / baskın (devHits)", "", fac(lambda d, b: t_mean([num(r, "devHits") for r in d["rs"]])), False, ""),
         (B, "  donanım hedefli oda / baskın (goals)", "", fac(lambda d, b: t_mean([num(r, "goals") for r in d["rs"]])), False, ""),
     ]
@@ -555,7 +535,7 @@ def tesis_rows(tiers):
     f8 = lambda fn: (lambda d, b: fn(d, b) if any("gx" in r for r in d["rs"]) else None)
     gx = lambda r: {k: int(v) for k, v in (it.split(":") for it in r.get("gx", "").split("/") if ":" in it)}
     gfx = lambda r: {k: int(v) for k, v in (it.split(":") for it in r.get("gfx", "").split("/") if ":" in it)}
-    # Tür başına kullanım (eylem sayısı): örme seti tel + kalas, köpek havla + getir + kokla
+    # Tür başına kullanım (eylem sayısı): örme seti tel + kalas, köpek havla + getir (eski çıktılarda + kokla)
     USE = {"wire_kit": ("wire", "plank"), "charge": ("charge",), "turret": ("turret",), "decoy": ("decoy",), "winch": ("winch",),
            "clamp": ("clamp",), "dog": ("bark", "fetch", "sniff")}
     use = lambda r, k: sum(gx(r).get(a, 0) for a in USE[k])
@@ -576,7 +556,7 @@ def tesis_rows(tiers):
             (C8, f"  taşındığı baskında kullanıldı", "", (lambda k: f8(lambda d, b: t_pct([r for r in d["rs"] if carried(r, k)], lambda r: use(r, k) > 0)))(k), False, "p"),
             (C8, f"  kullanım / taşındığı baskın", "", (lambda k: f8(lambda d, b: t_mean([use(r, k) for r in d["rs"] if carried(r, k)])))(k), False, ""),
         ]
-    for a in ("wire", "plank", "charge", "turret", "decoy", "winch", "clamp", "bark", "fetch", "sniff", "command"):
+    for a in ("wire", "plank", "charge", "turret", "decoy", "winch", "clamp", "bark", "fetch", "command"):
         R.append((C8, f"eylem / baskın: {a}", "", (lambda a: f8(lambda d, b: t_mean([gx(r).get(a, 0) for r in d["rs"]])))(a), False, ""))
     for a, nm in (("thit", "taret isabeti"), ("wpull", "vinç çekişi"), ("dstep", "yem adımı"), ("cap", "ele geçirme"), ("rel", "tutsak bırakıldı"),
                   ("dogdown", "köpek düştü"), ("scrap", "aygıt hurdaya döndü"), ("brk", "aygıt kırıldı"), ("plate", "tutsağın verdiği plaka")):
@@ -703,8 +683,7 @@ def tesis11_rows():
         return lambda d, b: (lambda g: t_mean([float(r[k]) for r in g if r.get(k, "-") != "-"], dd) if g else None)([r for r in S(d) if pred(r)])
 
     def ledger(d, b):
-        bad = sum(1 for r in d["cs"] if "marksEnd" in r and _num(r, "marksMade") - _num(r, "marksGone") - _num(r, "marksRepaired")
-                  - _num(r, "marksWiped") != _num(r, "marksEnd"))
+        bad = sum(1 for r in d["cs"] if "marksEnd" in r and _num(r, "marksMade") - _num(r, "marksGone") - _num(r, "marksRepaired") != _num(r, "marksEnd"))
         return (bad, f"{bad} / {sum(1 for r in d['cs'] if 'marksEnd' in r)}")
 
     mk_sum = lambda r: sum(per_room(r.get("mk", "")).values())
@@ -753,8 +732,8 @@ def tesis11_rows():
         (C11, "  yeniden tamamlanan bölge; verilmeyen (recapDenied) / harekât", "", f11(lambda d, b: (None,
             f"{sum(_num(r, 'recapRegions') for r in d['cs']) / max(1, len(d['cs'])):.3f}; {sum(_num(r, 'recapDenied') for r in d['cs']) / max(1, len(d['cs'])):.3f}")), False, ""),
         (C11, "  verilen fon (recapFunds) / harekât", "", f11(lambda d, b: per_h(d, "recapFunds")), False, ""),
-        (C11, "izler / harekât: yapılan; onarılan; terkle silinen; kırılan; son", "", f11(lambda d, b: (None, "; ".join(
-            f"{sum(_num(r, k) for r in d['cs']) / max(1, len(d['cs'])):.2f}" for k in ("marksMade", "marksRepaired", "marksWiped", "marksGone", "marksEnd")))), False, ""),
+        (C11, "izler / harekât: yapılan; onarılan; kırılan; son", "", f11(lambda d, b: (None, "; ".join(
+            f"{sum(_num(r, k) for r in d['cs']) / max(1, len(d['cs'])):.2f}" for k in ("marksMade", "marksRepaired", "marksGone", "marksEnd")))), False, ""),
         (C11, "  emirde görülen iz / baskın (R mk)", "", f11(lambda d, b: t_mean([mk_sum(r) for r in d["rs"]], 2)), False, ""),
         (C11, "  I3 defter: tutmayan harekât", "0", f11(ledger), False, ""),
         (C11, "tekrar baskını (retry): izli / izsiz başarı", "", f11(lambda d, b: (None, " / ".join(
@@ -769,10 +748,10 @@ def tesis11_rows():
 
 
 # ---- tesis baskınları aşama 12 (Katar ve Yalpa) ----
-# Aşama 12 anahtarları (kilitte ve önek karşılaştırmasında atılır)
+# Aşama 12 anahtarları (kilitte ve önek karşılaştırmasında atılır). ayir, det, detNo, fol, folRooms Ek5-Y5a'dan beri yazılmaz; sürüm 25
+# ve öncesinin çıktıları da okunduğu için yalnız bu atma listesinde durur
 K12 = ("ayir", "kenar", "det", "detNo", "fol", "folRooms", "edgeM", "edgeP", "edgeX", "edgeSrc", "eDied", "eInj", "tilt", "slide",
        "tiltHit", "evP", "evE", "katarRaids", "yalpaRaids", "fellInj", "slides", "tiltHitP")
-MISS12 = ("tek", "acted", "gate", "pol", "auto")
 SLIDE12 = ("p", "e", "govde", "yuk", "hurda", "diger")
 SRC12 = ("emp", "sab", "kosu", "evre", "diger")
 TILT_CAP = {"G": 0, "A": 2, "H": 3, "a": 2, "g": 0}
@@ -814,17 +793,16 @@ def yapi12(d):
     na = [r for r in rs if r["region"] == "na"]
     oc = [r for r in rs if r["region"] == "oc"]
     gEdge = sum(1 for r in na for k in ("edgeM", "edgeP") for (x, n) in room_items(r.get(k)) if x in "Gg" and n > 0)
-    defense = sum(int(r.get(k, 0) or 0) for r in ss for k in ("edgeM", "edgeP", "fol", "tilt"))
+    defense = sum(int(r.get(k, 0) or 0) for r in ss for k in ("edgeM", "edgeP", "tilt"))
     sched = sum(1 for r in oc for (x, n) in room_items(r.get("tilt")) if n > TILT_CAP.get(x, 0))
     tl = sum(1 for r in oc if r.get("tl", "-") != r.get("tlb", "-"))
     tlAll = sum(1 for r in rs if r.get("tl", "-") != r.get("tlb", "-"))
     eDied = sum(int(r.get("eDied", 0)) for r in rs)
     eFate = sum(1 for r in rs if sum(1 for f in fates(r) if f[0] == "e") != sum(n for _, n in room_items(r.get("edgeP"))))
     inj = sum(1 for r in rs if "eInj" in r and int(r["eInj"]) != 5 * sum(n for _, n in room_items(r.get("edgeP"))))
-    outside = sum(1 for r in rs if r["region"] != "na" and (sum(n for _, n in room_items(r.get("edgeM"))) + sum(n for _, n in room_items(r.get("edgeP")))
-                                                           + int(r.get("det", 0) or 0) + sum(slash(r.get("detNo")).values()) + int(r.get("fol", 0) or 0)))
+    outside = sum(1 for r in rs if r["region"] != "na" and (sum(n for _, n in room_items(r.get("edgeM"))) + sum(n for _, n in room_items(r.get("edgeP")))))
     outside += sum(1 for r in rs if r["region"] != "oc" and sum(n for _, n in room_items(r.get("tilt"))) > 0)
-    return {"G/g'de kenar olayı": gEdge, "savunmada kenar/takip/yatış": defense, "takvim dışı yatış (oda)": sched,
+    return {"G/g'de kenar olayı": gEdge, "savunmada kenar/yatış": defense, "takvim dışı yatış (oda)": sched,
             "oc'de tl ≠ tlb": tl, "tüm baskınlarda tl ≠ tlb": tlAll, "kenardan düşüp ölen (eDied)": eDied,
             "fate e ≠ edgeP (baskın)": eFate, "yatış ≠ 5 × kenardan düşen (baskın)": inj, "şartın bölgesi dışında olay (baskın)": outside}
 
@@ -836,10 +814,9 @@ def tesis12_rows():
     NA = lambda d: [r for r in d["rs"] if r["region"] == "na"]
     OC = lambda d: [r for r in d["rs"] if r["region"] == "oc"]
     f12 = lambda fn: (lambda d, b: fn(d, b) if d["fac"] else None)
-    k12 = lambda fn: (lambda d, b: fn(d, b) if d["fac"] and any("det" in r for r in d["rs"]) else None)
+    k12 = lambda fn: (lambda d, b: fn(d, b) if d["fac"] and any("edgeM" in r for r in d["rs"]) else None)
     per_raid = lambda g, f, dd=2: t_mean([f(r) for r in g], dd) if g else None
     rsum = lambda r, k: sum(n for _, n in room_items(r.get(k)))
-    chance = lambda r: int(r.get("det", 0) or 0) + sum(slash(r.get("detNo")).values())
 
     def count_ev(g):
         c = Counter(r.get("event", "-") for r in g)
@@ -850,24 +827,6 @@ def tesis12_rows():
 
     def rooms_played(g, key):
         return t_pct(g, lambda r: any(x == key for x, _ in room_items(r.get("rt"))))
-
-    def miss_share(g):
-        tot = Counter()
-        for r in g:
-            tot += slash(r.get("detNo"))
-        n = sum(tot.values()) + sum(int(r.get("det", 0) or 0) for r in g)
-        return (pc(tot["acted"], n), " / ".join(f"{k}:{tot[k]}" for k in MISS12) + f" (fırsat {n}; acted %{pc(tot['acted'], n):.1f})")
-
-    def det_rate(g):
-        n = sum(chance(r) for r in g)
-        dt = sum(int(r.get("det", 0) or 0) for r in g)
-        return (pc(dt, n), f"{n / max(1, len(g)):.2f}; %{pc(dt, n):.1f} ({dt}/{n})")
-
-    def fol_rate(g):
-        n = sum(chance(r) for r in g)
-        f = sum(int(r.get("fol", 0) or 0) for r in g)
-        fr = sum(int(r.get("folRooms", 0) or 0) for r in g)
-        return (f / max(1, n), f"{f / max(1, len(g)):.3f}; {f / max(1, n):.3f}; {fr / max(1, len(g)):.3f}")
 
     def by_room(g, key):
         c = Counter()
@@ -917,7 +876,7 @@ def tesis12_rows():
         g = [r for r in d.get("ss", []) if r["region"] in ("na", "oc")]
         if not g:
             return None
-        z = sum(int(r.get(k, 0) or 0) for r in g for k in ("edgeM", "edgeP", "fol", "tilt"))
+        z = sum(int(r.get(k, 0) or 0) for r in g for k in ("edgeM", "edgeP", "tilt"))
         return (None, f"{len(g)}; %{pc(sum(1 for r in g if r['ok'] == '1'), len(g)):.1f}; şart olayı {z if any('edgeM' in r for r in g) else '-'}")
 
     R = [
@@ -929,9 +888,6 @@ def tesis12_rows():
         (CK, "tur; oynanan oda; yürünen oda / baskın", "", f12(lambda d, b: (None, "; ".join(f"{st.mean(float(r[k]) for r in NA(d)):.2f}" for k in ("turns", "rooms", "walked"))) if NA(d) else None), False, ""),
         (CK, "  dönüş odası oynandı: a", "", f12(lambda d, b: rooms_played(NA(d), "a")), True, "p"),
         (CK, "  dönüş odası oynandı: g", "", f12(lambda d, b: rooms_played(NA(d), "g")), True, "p"),
-        (CK, "AYIR fırsatı / baskın; AYIR / fırsat", "", k12(lambda d, b: det_rate(NA(d))), False, ""),
-        (CK, "  verilmeyen AYIR: tek / acted / gate / pol / auto", "acted ≤ %20", k12(lambda d, b: miss_share(NA(d))), False, ""),
-        (CK, "takipçi / baskın; / dönüş geçişi; takipli temiz oda / baskın", "", k12(lambda d, b: fol_rate(NA(d))), False, ""),
         (CK, "kenardan düşen makine / baskın (edgeM)", "", k12(lambda d, b: per_raid(NA(d), lambda r: rsum(r, "edgeM"), 3)), False, ""),
         (CK, "  kaynak emp / sab / kosu / evre / diger", "", k12(lambda d, b: src(NA(d))), False, ""),
         (CK, "  oda G / A / H / a / g", "", k12(lambda d, b: by_room(NA(d), "edgeM")), False, ""),
@@ -955,7 +911,7 @@ def tesis12_rows():
         (CY, "olay hasarı ekip / makine (evP / evE) / baskın", "", k12(lambda d, b: ev_dmg(OC(d))), False, ""),
         (CY, "savunma (na+oc S): sayı; başarı; şart olayı", "0", f12(defense), False, ""),
     ]
-    for name in ("G/g'de kenar olayı", "savunmada kenar/takip/yatış", "takvim dışı yatış (oda)", "oc'de tl ≠ tlb", "tüm baskınlarda tl ≠ tlb",
+    for name in ("G/g'de kenar olayı", "savunmada kenar/yatış", "takvim dışı yatış (oda)", "oc'de tl ≠ tlb", "tüm baskınlarda tl ≠ tlb",
                  "kenardan düşüp ölen (eDied)", "fate e ≠ edgeP (baskın)", "yatış ≠ 5 × kenardan düşen (baskın)", "şartın bölgesi dışında olay (baskın)"):
         R.append((CS, name, "0", (lambda name: k12(lambda d, b: (lambda v: (v, str(v)))(yapi12(d)[name])))(name), False, ""))
     return R
@@ -988,7 +944,6 @@ def ilk_table(region, pairs):
          ("kurtarılan", lambda r: float(r["rescued"])), ("tur", lambda r: float(r["turns"])), ("oynanan oda", lambda r: float(r.get("rooms", 0))),
          ("geride kalan (stuck)", lambda r: float(r.get("stuck", 0))), ("kırılan sivil", lambda r: float(r["collat"])),
          ("kenardan düşen uzman (edgeP)", lambda r: rsum(r, "edgeP")), ("kenardan düşen makine (edgeM)", lambda r: rsum(r, "edgeM")),
-         ("takipçi (fol)", lambda r: float(r.get("fol", 0))), ("AYIR (det)", lambda r: float(r.get("det", 0))),
          ("yatış (tilt)", lambda r: rsum(r, "tilt")), ("olay hasarı ekip (evP)", lambda r: float(r.get("evP", 0))),
          ("fate l (geride kaldı)", lambda r: float(sum(1 for f in fates(r) if f[0] == "l")))]
     for a, b in pairs:

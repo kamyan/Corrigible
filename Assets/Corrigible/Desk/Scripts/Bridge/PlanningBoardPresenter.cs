@@ -130,7 +130,6 @@ namespace Corrigible.Desk.Bridge
                 {
                     board3D.Sound += PlaySound;
                     board3D.ChipPose = ui.ChipPose;
-                    board3D.RecipePose = ui.RecipePose;
                     board3D.NewItemPending = NewItemPending;
                     board3D.NewItemTagged = NewItemTagged;
                     board3D.NewItemSlid += NewItemSlid;
@@ -154,8 +153,6 @@ namespace Corrigible.Desk.Bridge
                     if (on) folder.Clicked += OpenFolder;
                     else folder.Clicked -= OpenFolder;
                 }
-                var lost = board3D.LostEnvelope;
-                if (lost != null) { if (on) lost.Clicked += OpenLost; else lost.Clicked -= OpenLost; }
             }
             if (drag != null)
             {
@@ -337,7 +334,7 @@ namespace Corrigible.Desk.Bridge
             return !(state != null && state.Day == d.Day && state.Id == d.ItemId && state.Slid);
         }
 
-        /// <summary>YENİ levhası hâlâ asılı mı: bu ürünün kartına henüz dokunulmadı.</summary>
+        /// <summary>Ürün hâlâ yeni mi (YENİ satırı): bu ürünün kartına henüz dokunulmadı.</summary>
         bool NewItemTagged(NewItemData d)
         {
             if (d == null) return false;
@@ -362,7 +359,7 @@ namespace Corrigible.Desk.Bridge
             SaveLayout();
         }
 
-        /// <summary>Yeni ürün kartına ilk dokunuş (üzerine gelme ya da tık): YENİ etiketi düşer; komut yok.</summary>
+        /// <summary>Yeni ürün kartına ilk dokunuş (üzerine gelme ya da tık): artık yeni değil; komut yok.</summary>
         void NewItemTouched(NewItemData d)
         {
             if (d == null || string.IsNullOrEmpty(d.ItemId)) return;
@@ -416,13 +413,12 @@ namespace Corrigible.Desk.Bridge
             if (drag != null && drag.Suspended != suspend) drag.Suspended = suspend;
         }
 
-        /// <summary>Kapalı deftere tık: defter kendisi öne gelir; açık dosya, KAYIPLAR ve deste kapanır, seçim düşer.</summary>
+        /// <summary>Kapalı deftere tık: defter kendisi öne gelir; açık dosya ve deste kapanır, seçim düşer.</summary>
         void BookClicked()
         {
             if (board3D != null)
             {
                 if (board3D.Folder != null && board3D.Folder.IsOpen) board3D.Folder.Close();
-                if (board3D.LostEnvelope != null && board3D.LostEnvelope.IsOpen) board3D.LostEnvelope.Close();
                 if (board3D.Deck != null && board3D.Deck.IsOpen) board3D.Deck.Close(true);
             }
             SyncBookMode();
@@ -562,7 +558,7 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Esc, sağ tık ve MASAYA DÖN levhası (Revizyon 3, Karar K7; PLAN §1.5, Aşama 5 §1.12): tutulan kart yayla yerine döner
-        /// (defterden alınan tarif kopyası sayfaya döner, defter öne gelir); yoksa açık dosya (ya da KAYIPLAR zarfı) kapanır; yoksa açık
+        /// (defterden alınan tarif kopyası sayfaya döner, defter öne gelir); yoksa açık dosya kapanır; yoksa açık
         /// tarif defteri kancaya kapanır; yoksa masaya dönülür. Deste ve seçim Esc'i tüketmez (kapının kabulü Aşama 6'dan beri
         /// <see cref="SiginakAdmission"/>'da).
         /// Pano açık değilse false.
@@ -571,11 +567,7 @@ namespace Corrigible.Desk.Bridge
         {
             if (!IsOpen) return false;
             if (drag != null && drag.Held != null) { drag.Cancel(); return true; }
-            if (board3D != null)
-            {
-                if (board3D.Folder != null && board3D.Folder.IsOpen) { board3D.Folder.Close(); return true; }
-                if (board3D.LostEnvelope != null && board3D.LostEnvelope.IsOpen) { board3D.LostEnvelope.Close(); return true; }
-            }
+            if (board3D != null && board3D.Folder != null && board3D.Folder.IsOpen) { board3D.Folder.Close(); return true; }
             var book = Book;
             if (book != null && BookHoldsBoard(book.State)) { book.Close(); SyncBookMode(); return true; }
             Close();
@@ -613,7 +605,7 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Bırakmanın sunucu işi (sürükleme denetçisi çağırır; testler doğrudan): iş emri üstünde yer değiştiren fiş ya da [B] formdaki
-        /// tarif kartı komutsuzdur (yalnız yerleşim); öteki bırakmalar <see cref="BoardDropRules.Plan"/> ile tek eyleme çözülür
+        /// tarif kartı komutsuzdur (fişin yeri yerleşime yazılır, tarif kartı formdaki yerine döner); öteki bırakmalar <see cref="BoardDropRules.Plan"/> ile tek eyleme çözülür
         /// (<see cref="ApplyPlan"/>). <paramref name="pose"/>: bırakma pozu (pano mm x, mm y, açı).
         /// </summary>
         public DropOutcome ApplyDrop(BoardCardKind kind, string id, BoardTarget t, Vector3 pose)
@@ -622,10 +614,12 @@ namespace Corrigible.Desk.Bridge
             if (game == null || sim?.Board == null || string.IsNullOrEmpty(id)) return DropOutcome.Refuse(null);
             if (BoardDropRules.IsLayoutOnly(kind, id, t, sim))
             {
-                // Önce sakla: Resolve(true) kartı hemen geri verir ve pano yeniden dizilir. Formdaki tarif kartının kimliği iş emridir.
-                if (kind == BoardCardKind.Recipe) ui.SetRecipePose(id, pose);
-                else ui.SetChipPose(id, pose);
-                SaveLayout();
+                // Önce sakla: Resolve(true) kartı hemen geri verir ve pano yeniden dizilir
+                if (kind == BoardCardKind.Chip)
+                {
+                    ui.SetChipPose(id, pose);
+                    SaveLayout();
+                }
                 return DropOutcome.Accept(false);
             }
             return ApplyPlan(BoardDropRules.Plan(kind, id, t, sim, ui), kind, id, pose);
@@ -635,9 +629,8 @@ namespace Corrigible.Desk.Bridge
         /// Çözülmüş bırakmayı uygular: en çok bir eylem (<see cref="BoardDropAction.Replace"/> iki kayıt), tek
         /// <c>ExecuteBoardCommand</c>. Sunum durumu komuttan <b>önce</b> yazılır (komutun eşzamanlı <c>Changed</c>'i çizer ve
         /// <see cref="PlanningBoardSnapshotBuilder.SyncUi"/> artık çizilmeyen fişlerin yerini siler) ve ret olursa geri alınır: yeni fiş
-        /// (<c>Stage</c> / [B] <c>Reserve</c> +1) bırakıldığı yerde, [B] yeni emrin tarif kartı (<c>Queue</c> / <c>Replace</c>; kimlik
-        /// Core'un sıradaki <c>is-N</c>'si) bırakıldığı yerde belirir; depoya geri alınan fişin yeri silinir ve aynı türün sonraki
-        /// fişleri birer sıra kayar (kalanlar yerinde durur). [B] <c>Replace</c> ve <c>Cancel</c> eski emrin tarif yerini düşürür.
+        /// (<c>Stage</c> / [B] <c>Reserve</c> +1) bırakıldığı yerde belirir; depoya geri alınan fişin yeri silinir ve aynı türün sonraki
+        /// fişleri birer sıra kayar (kalanlar yerinde durur). Yeni emrin tarif kartı formdaki yerinde belirir.
         /// </summary>
         public DropOutcome ApplyPlan(BoardDropPlan plan, BoardCardKind kind, string id, Vector3 pose)
         {
@@ -671,17 +664,6 @@ namespace Corrigible.Desk.Bridge
                 }
             }
 
-            // [B] Yeni emrin tarif kartı bırakıldığı yerde
-            string recipeKey = null;
-            bool hadRecipePose = false;
-            Vector3 oldRecipePose = default;
-            if (plan.Action == BoardDropAction.Queue || plan.Action == BoardDropAction.Replace)
-            {
-                recipeKey = NextOrderId(board);
-                hadRecipePose = ui.RecipePoses.TryGetValue(recipeKey, out oldRecipePose);
-                ui.SetRecipePose(recipeKey, pose);
-            }
-
             var result = game.ExecuteBoardCommand(command);
             if (result == null || !result.Ok)
             {
@@ -690,14 +672,12 @@ namespace Corrigible.Desk.Bridge
                     ui.ChipPoses.Clear();
                     foreach (var pair in chipBackup) ui.ChipPoses[pair.Key] = pair.Value;
                 }
-                if (recipeKey != null) { if (hadRecipePose) ui.RecipePoses[recipeKey] = oldRecipePose; else ui.RecipePoses.Remove(recipeKey); }
                 // Run retde de Changed yayar: o çizim ön yazımı görmüş ve dosyaya yazmış olabilir; geri alınmış durum yazılır
-                if (chipBackup != null || recipeKey != null) SaveLayout();
+                if (chipBackup != null) SaveLayout();
                 return DropOutcome.Refuse(result?.Msg);
             }
 
-            bool save = chipBackup != null || recipeKey != null;
-            if ((plan.Action == BoardDropAction.Replace || plan.Action == BoardDropAction.Cancel) && ui.RemoveRecipePose(plan.Job)) save = true;
+            bool save = chipBackup != null;
             if (PlanningBoardSnapshotBuilder.SyncUi(sim, ui)) save = true;   // iptal: serbest kalan fişlerin yerleri
             if (save) SaveLayout();
             // Fiş geri alındı: Changed'in çizimi kart hâlâ eldeyken oldu; kalan fişler yeni sıralarına bir kez daha
@@ -707,10 +687,6 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Eylemden önceki mutlak miktar: konmuş fiş (<c>Stage</c>) ya da [B] başlamamış emrin ayrılanı (<c>Reserve</c>).</summary>
         static int HeldBefore(PlanningBoardState board, BoardDropPlan plan) =>
             plan.Action == BoardDropAction.Stage ? BoardDropRules.Staged(board, plan.Id) : BoardDropRules.Reserved(board, plan.Id);
-
-        /// <summary>Core'un açacağı sıradaki iş emrinin kimliği (<c>QueueProduction</c>: <c>"is-" + NextOrderId</c>).</summary>
-        public static string NextOrderId(PlanningBoardState board) =>
-            "is-" + board.NextOrderId.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         /// <summary>Tutma bitti: kart hareketleri bitince pano bir kez taze anlık görüntüyle çizilir (her karede değil).</summary>
         void DragChanged(bool dragging) { if (!dragging) renderAfterDrag = true; }
@@ -734,10 +710,9 @@ namespace Corrigible.Desk.Bridge
             OpenFolder();
         }
 
-        /// <summary>Boş panoya tık (plan açıkken): seçim düşer; seçimsiz dosya kendiliğinden kapanır, KAYIPLAR zarfı da kapanır.</summary>
+        /// <summary>Boş panoya tık (plan açıkken): seçim düşer; seçimsiz dosya kendiliğinden kapanır.</summary>
         void EmptyClicked()
         {
-            if (board3D != null && board3D.LostEnvelope != null && board3D.LostEnvelope.IsOpen) board3D.LostEnvelope.Close();
             if (ui.SelectedId == null) return;
             ui.SelectedId = null;
             RenderBoard(true);
@@ -784,7 +759,7 @@ namespace Corrigible.Desk.Bridge
         /// </summary>
         public static bool DeniesStock(BoardCardKind kind, string reason) => BoardDragController.FlashesStock(kind, reason);
 
-        // ------------------------------------------------------------------ kişi dosyası ve KAYIPLAR
+        // ------------------------------------------------------------------ kişi dosyası
 
         string FolderPerson => board3D != null && board3D.Last != null && board3D.Last.Folder != null ? board3D.Last.Folder.PersonId : null;
 
@@ -793,18 +768,7 @@ namespace Corrigible.Desk.Bridge
         {
             var f = board3D != null && board3D.Last != null ? board3D.Last.Folder : null;
             if (f == null || board3D.Folder == null) return;
-            if (board3D.LostEnvelope != null && board3D.LostEnvelope.IsOpen) board3D.LostEnvelope.Close();
             board3D.Folder.Open(f);
-        }
-
-        /// <summary>KAYIPLAR zarfına tık: kişi dosyası kapanır, kayıp listesi okuma pozunda açılır.</summary>
-        void OpenLost()
-        {
-            var snap = board3D != null ? board3D.Last : null;
-            var envelope = board3D != null ? board3D.LostEnvelope : null;
-            if (snap == null || envelope == null) return;
-            if (board3D.Folder != null && board3D.Folder.IsOpen) board3D.Folder.Close();
-            envelope.Open(snap.Lost);
         }
 
         // ------------------------------------------------------------------ ses

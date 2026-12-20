@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Kartlı panonun BOŞTA destesi (Revizyon 3 · R15c, PLAN §3.7). Kapalıyken j. kart (0 = üst) desteden 1 mm sağ-aşağı
-    /// basamaklıdır, yalnız üst kart sürüklenir (çarpıştırıcıları <see cref="BoardView3D"/> açar). Açık elde üst kart tepside kalır,
-    /// diğerleri sola dizilir (aralık <see cref="BoardLayout.HandStep"/>). Açılış üstten başlar (kart başına 0,32 s, j. kart j·0,07 s
+    /// Kartlı panonun BOŞTA destesi (Revizyon 3 · R15c, PLAN §3.7; Ek 5 · Ek5-F5, PROMPT §2.4). Kapalı destede kişi fişleri çizilmez
+    /// (<see cref="BoardCardView.Concealed"/>), üç arka yüz ve üsttekinin ortasında kişi sayısı görünür; n = 0'da cep boştur. Fişler yerlerinde durur:
+    /// yalnız üst kart tıklanır ve sürüklenir (çarpıştırıcıları <see cref="BoardView3D"/> açar), üstüne gelince adını ve alttakilerin adlarını yazar,
+    /// kalkışını ve sarsıntısını arka yüz gösterir. Açık elde her fiş yüzü açık, kendi yerinde (<see cref="BoardLayout.HandOpen"/>). Desteye giren
+    /// fiş yolda görünür, oturunca arka yüzün ardında kalır. Açılış üstten başlar (kart başına 0,32 s, j. kart j·0,07 s
     /// sonra), toplama alttan (en soldaki önce). Hareket yarıda tersine dönerse her kart o anki yerinden yeni hedefine gider; süresi
     /// kalan yolun payıyla kısalır (en az 0,08 s), böylece kare sıçraması olmaz. Bir kart alınınca (<see cref="TakeOne"/>) öbürleri
     /// alttan başlayarak desteye toplanır ve alınanın yeri boş kalır (geri dönerse aynı yere oturur); BOŞTA'ya bırakılan kart
@@ -32,6 +35,19 @@ namespace Corrigible.Desk
         readonly HashSet<BoardCardView> incoming = new HashSet<BoardCardView>();
         readonly Dictionary<BoardCardView, Track> tracks = new Dictionary<BoardCardView, Track>();
 
+        [Header("Kapalı deste (Ek5-F5; sahnede kurulu)")]
+        [Tooltip("Arka yüzlerin kökü; yalnız destede oturan fiş varken açık.")]
+        [SerializeField] GameObject backs;
+        [Tooltip("Üst kâğıt: çerçevesi, sayısı, iğnesi ve seçim çerçevesi çocuğu. Üst kartın kalkışını ve sarsıntısını izler.")]
+        [SerializeField] Transform topSheet;
+        [SerializeField] TMP_Text digit;
+        [Tooltip("Seçili kişi kapalı destedeyken üst kâğıdın çevresindeki altın çerçeve.")]
+        [SerializeField] GameObject selectedFrame;
+
+        Vector3 sheetHome;
+        bool sheetKnown;
+        int shownCount = -1;
+
         bool open;
         // TakeOne'ın bıraktığı boşluk (bir sonraki Layout'a dek): öbür kartlar asıl yerlerinde kalır
         int gapIndex = -1, gapCount;
@@ -53,8 +69,12 @@ namespace Corrigible.Desk
         public BoardCardView Top => cards.Count > 0 ? cards[0] : null;
         public bool Contains(BoardCardView c) => c != null && cards.Contains(c);
         public int IndexOf(BoardCardView c) => c != null ? cards.IndexOf(c) : -1;
-        /// <summary>Son <see cref="TakeOne"/> ile alınan kart (geri dönene ya da yeni düzene dek).</summary>
-        public BoardCardView Taken => taken;
+
+        /// <summary>Arka yüzler (testler ve sahne script'i okur).</summary>
+        public GameObject Backs => backs;
+        public Transform TopSheet => topSheet;
+        public TMP_Text Digit => digit;
+        public GameObject SelectedFrame => selectedFrame;
 
         public event Action<BoardSound> Sound;
 
@@ -68,7 +88,7 @@ namespace Corrigible.Desk
             else Open(true);
         }
 
-        /// <summary>Eli açar: üst kart tepside kalır, diğerleri sırayla (j·0,07 s) sola kayar.</summary>
+        /// <summary>Eli açar: yüzler görünür, kartlar üstten başlayarak (j·0,07 s) yerlerine kayar.</summary>
         public void Open(bool animate = true)
         {
             if (open) return;
@@ -111,7 +131,8 @@ namespace Corrigible.Desk
                 }
             gapIndex = -1;
             if (taken != null && members.Contains(taken)) { taken = null; takenIndex = -1; }
-            foreach (var c in previous) if (!members.Contains(c)) tracks.Remove(c);
+            foreach (var c in previous)
+                if (!members.Contains(c)) { tracks.Remove(c); Leave(c); }
             // Kabul edilip bu düzende yer almayan kart artık beklenmiyor
             if (incoming.Count > 0)
             {
@@ -120,6 +141,7 @@ namespace Corrigible.Desk
             }
 
             ApplyLayout(animate, Wave.Relayout, previous);
+            Refresh(true);
         }
 
         /// <summary>
@@ -139,6 +161,7 @@ namespace Corrigible.Desk
             members.Remove(c);
             tracks.Remove(c);
             incoming.Remove(c);
+            Leave(c);
             // İkinci bir boşluk tek indeksle anlatılamaz (aynı anda iki kart tutulmaz); o durumda yeniden numaralanır.
             if (gapIndex < 0) { gapIndex = j; gapCount = n; }
             else gapIndex = -1;
@@ -178,7 +201,61 @@ namespace Corrigible.Desk
 
         int SlotCount => gapIndex >= 0 ? gapCount : cards.Count;
         int SlotOf(int i) => gapIndex >= 0 && i >= gapIndex ? i + 1 : i;
-        Vector3 PoseOf(int j, int n) => open ? DeckMotion.OpenLocal(j, n, WatchOpen) : DeckMotion.ClosedLocal(j, n, WatchOpen);
+        Vector3 PoseOf(int j, int n) => open ? DeckMotion.OpenLocal(j, n, WatchOpen) : DeckMotion.ClosedLocal(j, WatchOpen);
+
+        // ------------------------------------------------------------------ arka yüz (Ek5-F5)
+
+        /// <summary>Destenin görünüşü kartların o anki hâline göre: oturan fiş gizli, arka yüzler ve sayı açık. <see cref="BoardView3D"/> her karede
+        /// çağırır; <paramref name="rebound"/>: kartlar yeniden bağlandı.</summary>
+        public void Refresh(bool rebound = false)
+        {
+            int resting = 0;
+            bool selected = false;
+            for (int i = 0; i < cards.Count; i++)
+            {
+                var c = cards[i];
+                if (c == null) continue;
+                // Bir kez gizlenen fiş deste kapalıyken gizli kalır (sırası değişince birkaç px kayar)
+                bool hide = !open && (c.Concealed || !c.Moving);
+                c.SetConcealed(hide, rebound);
+                if (!hide) continue;
+                resting++;
+                selected |= c.Face is PersonCardFace face && face.Overlay != null && (face.Overlay.Applied & PersonStates.Selected) != 0;
+            }
+            Show(backs, resting > 0);
+            Show(selectedFrame, selected);
+            if (digit != null && resting > 0 && resting != shownCount)
+            {
+                shownCount = resting;
+                digit.text = resting.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+            if (topSheet == null) return;
+            if (!sheetKnown) { sheetKnown = true; sheetHome = topSheet.localPosition; }
+            var at = sheetHome + (Top != null && Top.Concealed ? Top.Offset : Vector3.zero);
+            if (topSheet.localPosition != at) topSheet.localPosition = at;
+        }
+
+        static void Show(GameObject go, bool on)
+        {
+            if (go != null && go.activeSelf != on) go.SetActive(on);
+        }
+
+        static void Leave(BoardCardView c)
+        {
+            if (c == null) return;
+            c.SetConcealed(false);
+            c.HoverExtra = null;
+        }
+
+        /// <summary>Kapalı destenin üst kartı, üstüne gelince alttakilerin adlarını da yazar (adlar veri, yeni metin yok).</summary>
+        void WriteHover()
+        {
+            string rest = null;
+            for (int i = 1; !open && i < cards.Count; i++)
+                if (cards[i] != null) rest = rest == null ? cards[i].HoverTitle : Corrigible.Core.Loc.F("{0} · {1}", rest, cards[i].HoverTitle);
+            for (int i = 0; i < cards.Count; i++)
+                if (cards[i] != null) cards[i].HoverExtra = i == 0 ? rest : null;
+        }
 
         void Slide(BoardCardView c, Vector3 target)
         {
@@ -190,6 +267,13 @@ namespace Corrigible.Desk
         }
 
         void ApplyLayout(bool animate, Wave wave, HashSet<BoardCardView> known)
+        {
+            MoveCards(animate, wave, known);
+            WriteHover();
+            Refresh();
+        }
+
+        void MoveCards(bool animate, Wave wave, HashSet<BoardCardView> known)
         {
             float now = Time.unscaledTime;
             float per = BoardLayout.DeckPerCardS;
@@ -231,7 +315,7 @@ namespace Corrigible.Desk
                 bool inFlight = c.Moving && tracks.TryGetValue(c, out var tr) && now >= tr.Start && now < tr.End;
                 if (inFlight)
                 {
-                    float full = (DeckMotion.OpenLocal(j, n, WatchOpen) - DeckMotion.ClosedLocal(j, n, WatchOpen)).magnitude;
+                    float full = (DeckMotion.OpenLocal(j, n, WatchOpen) - DeckMotion.ClosedLocal(j, WatchOpen)).magnitude;
                     float seconds = DeckMotion.ReverseSeconds((basePos - target).magnitude, full);
                     c.MoveTo(target, 0, seconds, CardEase.EaseInOut);
                     tracks[c] = new Track { Start = now, End = now + seconds };
@@ -284,12 +368,12 @@ namespace Corrigible.Desk
         public static float MinReverseS => Num("motion.board.deckReverseMinS", 0.08f);
 
         /// <summary>Kapalı destede j. kartın (0 = üst) model yerelindeki pozu.</summary>
-        public static Vector3 ClosedLocal(int j, int n, bool watchOpen) =>
-            BoardLayout.MmToLocal(BoardLayout.DeckClosed(j, watchOpen), BoardLayout.CardZ(BoardLayout.DeckClosedLevel(j, Mathf.Max(1, n))));
+        public static Vector3 ClosedLocal(int j, bool watchOpen) =>
+            BoardLayout.MmToLocal(BoardLayout.DeckClosed(j, watchOpen), BoardLayout.CardZ(BoardLayout.DeckClosedLevel(j)));
 
-        /// <summary>Açık elde j. kartın pozu (üst kart tepside, diğerleri sola).</summary>
+        /// <summary>Açık elde j. kartın pozu (üst kart destenin yerinde, diğerleri iki sırada).</summary>
         public static Vector3 OpenLocal(int j, int n, bool watchOpen) =>
-            BoardLayout.MmToLocal(BoardLayout.HandOpen(j, Mathf.Max(1, n), watchOpen), BoardLayout.CardZ(BoardLayout.HandLevel(j, Mathf.Max(1, n))));
+            BoardLayout.MmToLocal(BoardLayout.HandOpen(j, watchOpen), BoardLayout.CardZ(BoardLayout.HandLevel(j, Mathf.Max(1, n))));
 
         /// <summary>Açılışta j. kartın gecikmesi: üstten başlar, j·0,07 s.</summary>
         public static float OpenDelay(int j, int n) => BoardLayout.DeckStart(Mathf.Clamp(j, 0, Mathf.Max(0, n - 1)));

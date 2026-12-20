@@ -1074,7 +1074,7 @@ namespace Corrigible.Desk.Tests
             var sim = ShiftPlayKit.Sim;
             var saved = SaveStore.Load();
             Assert.IsNotNull(saved, "basımdan sonra kayıt dosyası var (GameController.Run kaydeder)");
-            Assert.AreEqual(24, GameRecord.CurrentVersion, "kayıt biçimi 24 (24: bakım/ikmal kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip, tesis baskını tek baskın kipi; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18 üretilmiş harita; 17 sonlar; 16 aday grubu)");
+            Assert.AreEqual(26, GameRecord.CurrentVersion, "kayıt biçimi 26 (26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip, tesis baskını tek baskın kipi; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18 üretilmiş harita; 17 sonlar; 16 aday grubu)");
             Assert.AreEqual(GameRecord.CurrentVersion, saved.version, "kaydın sürümü");
             Assert.AreEqual("board_print", saved.commands.Last().kind, "kaydın son komutu board_print");
             Assert.AreEqual(sim.S.Day, saved.day, "kaydın günü");

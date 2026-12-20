@@ -15,13 +15,14 @@ namespace Corrigible.Desk.Tests
     /// <summary>
     /// Bina kitleri (BASKIN-MEKANLARI Katman 3–4, Aşama A) ve okunurluk kapısı. Motifi çizilen her kit kütüphanede ve harekât
     /// baskınında (MapSeed ≠ 0) kendi bölgesine verilir; MapSeed 0 (eğitim, örnek baskın, testler) ve kiti olmayan bölge
-    /// varsayılan kiti alır. Her kitin (varsayılan dahil) yüzleri kapıdan geçer: renk = doku ortalaması × _BaseColor, CIEDE2000 ΔE00
-    /// (sRGB → Lab, D65; Rev6 · S23); üst L* 58–74, yan L* ≥ 40, kanal ve kuyu L* ≤ 30, C* ≤ 22, ahşaba (kits.gate.wood) ΔE00 ≥ 15,
-    /// ayrılmış renklere (kits.gate.reserved) ΔE00 ≥ 20, duvar deseni ΔL* ≤ 15 (%5–%95), URP Lit, mat, ışımasız; duvar karosu en çok
-    /// 3 renderer. kits.gate.rev6Pending'deki kitler (ΔE00'a geçişte kalanlar, Aşama 4/5'te yeniden renklenecek) ahşap ve ayrılmış renk
-    /// uzaklığından muaftır; listede yalnız gerçekten kalan kitler durur. On iki bölgenin hepsinin kiti var ve kapıdan geçer; Batı Avrupa
-    /// kiti varsayılana en yakın kittir (eğitim ile weu_2 aynı binada geçer); su (Güneydoğu Asya kanalı) mavi değildir. Gedik molozu (Katman 5): her bölge kitinin alçak, tek renderer'lı, çarpıştırıcısız, kırmızısız kendi molozu var;
-    /// varsayılan kit bugünkü kırık dolap enkazına düşer.
+    /// varsayılan kiti alır. Renk kapısı (Ek5-G3b): on iki bölge kitinin görünen yüzeyleri Rev9 kapısından geçer (RaidKitGate.Rev9Surfaces;
+    /// PROMPT_rev6_ek5.md §4.2, eşikler kits.gate.rev9: L* 27–56, kanal tabanı ≤ 30, C* ≤ 30, zemine ΔE00 ≥ 27, ayrılmış renklere ≥ 13, TESSEL'de
+    /// ahşaba ≥ 13); kalan yüzey yalnız açık soruyla durur (RaidKitGateRev9Tests.OpenQuestions). Rev3 yüzleri (renk = doku ortalaması ×
+    /// _BaseColor, CIEDE2000 ΔE00) eski ölçütle: üst L* 58–74, yan L* ≥ 40, kanal ve kuyu L* ≤ 30, C* ≤ 22, URP Lit, mat, ışımasız; duvar karosu
+    /// en çok 3 renderer; duvar deseni ΔL* ≤ 15 yalnız Kit_default'ta (Rev3 yüzleri yalnız onda çizilir); ahşap ve ayrılmış renk uzaklığı bilgi
+    /// (Kit_default eski ölçütle bilgi, Ek5-S38; bekleyen kit listesi rev6Pending kalktı). On iki bölgenin hepsinin kiti var; Batı Avrupa
+    /// kiti varsayılana en yakın kittir (eğitim ile weu_2 aynı binada geçer); su (Güneydoğu Asya kanalı) mavi değildir. Gedik molozu (Katman 5; Ek5-G5): her bölge kitinin molozu tesisin tasarım molozudur (GLB varyantı,
+    /// çarpıştırıcısız, kırmızısız); varsayılan kit bugünkü kırık dolap enkazına düşer.
     /// </summary>
     public class RaidRoomKitTests
     {
@@ -41,6 +42,28 @@ namespace Corrigible.Desk.Tests
 
         static RaidRoomKit Linked(string id) => (Lib.kits ?? new RaidRoomKit[0]).FirstOrDefault(k => k != null && k.id == id);
 
+        static Dictionary<string, List<RaidKitGate.Rev9Surface>> rev9;
+
+        /// <summary>Rev9 kapısının yüzeyleri: on iki bölge kiti ve ortak parçalar (<see cref="RaidKitGate.Rev9Common"/>); sınıf başına bir kez ölçülür.</summary>
+        static Dictionary<string, List<RaidKitGate.Rev9Surface>> Rev9Measured
+        {
+            get
+            {
+                if (rev9 != null) return rev9;
+                RaidKitGate.ReloadGate();
+                var lib = Lib;
+                var all = (lib.kits ?? new RaidRoomKit[0]).Where(k => k != null).ToDictionary(k => k.id, k => RaidKitGate.Rev9Surfaces(k, lib));
+                all[RaidKitGate.Rev9Common] = RaidKitGate.Rev9CommonSurfaces(lib);
+                return rev9 = all;
+            }
+        }
+
+        [OneTimeTearDown]
+        public void ForgetRev9() => rev9 = null;
+
+        static string Rev9Line(RaidKitGate.Rev9Surface s, IEnumerable<string> why) =>
+            $"{s.Kit} {string.Join("+", s.Parts)} {s.Material.name} ({s.Name}): {string.Join("; ", why)}";
+
         // ------------------------------------------------------------------ seçim
 
         [Test]
@@ -57,12 +80,17 @@ namespace Corrigible.Desk.Tests
                 var kit = Linked(id);
                 Assert.IsNotNull(kit, id + ": kit kütüphaneye bağlı (kapıdan geçti)");
                 Assert.AreEqual(RaidKitTextureBaker.KitPath(id), AssetDatabase.GetAssetPath(kit));
-                Assert.IsTrue(kit.bridges, id + ": bölge kitinde komşu duvarlar köprüyle birleşir");
+                // Ek 4 · E5 B4: komşu duvarlar yalnız tasarımın köprü GLB'si (<YZ>/kopru) olan kitte köprüyle birleşir (VERITY, WAYPOINT,
+                // EDDY, TESSEL); öteki kitlerin duvarı kare kare çizilir (HEADWATER'ın yan yana çifti istif modeliyle; Ek4-V161, S45)
+                Assert.AreEqual(kit.bridgeModel != null && kit.bridgeModel.mesh != null, kit.bridges, id + ": köprü, kitin köprü modeli varsa");
                 foreach (uint seed in new uint[] { 1, 4284, 20261102, uint.MaxValue })
                     Assert.AreSame(kit, lib.KitFor(id, seed), $"{id}: harekât baskını (MapSeed {seed}) bölgenin kiti");
                 Assert.AreSame(kit, lib.KitById(id), id + ": editörün kitOverride'ı");
             }
             Assert.AreEqual(lib.kits.Length, lib.kits.Where(k => k != null).Select(k => k.id).Distinct().Count(), "her kimlik bir kez");
+            CollectionAssert.AreEquivalent(new[] { "weu", "na", "sea", "jk" }, lib.kits.Where(k => k.bridges).Select(k => k.id).ToArray(), "köprülü kitler");
+            // Ek5-I5a (Ek5-S182): tasarımın aBridge'i yönü okumaz; TESSEL, WAYPOINT ve VERITY'nin kuzey köprüsü döner
+            CollectionAssert.AreEqual(new[] { "sea" }, lib.kits.Append(lib.defaultKit).Where(k => k.bridgeKeepsYaw).Select(k => k.id).ToArray(), "kuzey köprüsü dönmeyen kit yalnız EDDY");
         }
 
         [Test]
@@ -144,14 +172,38 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Kapının ayarları raid_tokens.json › kits.gate'ten (D4): ahşap referansı kits.gate.wood (içe aktarılan anahtar, #B58A57),
-        /// ayrılmış renkler kits.gate.reserved (PROMPT §3: #1A4789, #3D7BE0, kırmızılar, #854005, #F5D646, şart işaret renkleri),
-        /// eşikler kits.gate.reservedMinDE00 / woodMinDE00, bekleyen kitler kits.gate.rev6Pending.
+        /// Kapının ayarları tokendan (Ek5-G3b). Rev9 (on iki bölge kiti; PROMPT_rev6_ek5.md §4.2): raid_tokens.json › kits.gate.rev9, yedeksiz,
+        /// RaidTheme'de aynı değerler (L* 27–56, kanal tabanı ≤ 30, C* ≤ 30, zemin #DADCD7 ≥ 27, on altı ayrılmış renk ≥ 13, ahşap yalnız TESSEL ≥ 13).
+        /// Eski ölçüt (Kit_default, bilgi; Ek5-S38) kits.gate'ten (D4): ahşap referansı kits.gate.wood (#B58A57), ayrılmış renkler
+        /// kits.gate.reserved (PROMPT §3: #1A4789, #3D7BE0, kırmızılar, #854005, #F5D646, şart işaret renkleri), eşikler; bekleyen kit listesi
+        /// (rev6Pending) okunmaz.
         /// </summary>
         [Test]
         public void GateSettings_ComeFromKitsGateTokens()
         {
             RaidKitGate.ReloadGate();
+            var rev9 = RaidKitGate.Rev9;
+            Assert.IsTrue(rev9.FromTokens, rev9.Source);
+            CollectionAssert.IsEmpty(rev9.MissingKeys, "kits.gate.rev9'da eksik anahtar");
+            var theme = RaidTheme.Active;
+            foreach (var (key, value, read) in new[] { ("lMin", 27f, rev9.LMin), ("lMax", 56f, rev9.LMax), ("chromaMax", 30f, rev9.ChromaMax),
+                         ("channelLMax", 30f, rev9.ChannelLMax), ("floorMinDE00", 27f, rev9.FloorMinDE00), ("reservedMinDE00", 13f, rev9.ReservedMinDE00),
+                         ("woodMinDE00", 13f, rev9.WoodMinDE00) })
+            {
+                Assert.AreEqual(value, read, "kits.gate.rev9." + key);
+                Assert.AreEqual(value, theme.Number("kits.gate.rev9." + key), 1e-5f, "RaidTheme › kits.gate.rev9." + key + " (Tokenları içe aktar)");
+            }
+            Assert.AreEqual("#DADCD7", ColorDE00.Hex(rev9.Floor.Value));
+            Assert.Less(RaidKitGate.DeltaE00(theme.Get("kits.gate.rev9.floor"), rev9.Floor.Value), 0.5f, "RaidTheme › kits.gate.rev9.floor");
+            Assert.AreEqual(16, rev9.Reserved.Length, "on altı ayrılmış renk");
+            foreach (var (name, color) in rev9.Reserved)
+                Assert.Less(RaidKitGate.DeltaE00(theme.Get("kits.gate.rev9.reserved." + name), color), 0.5f, "RaidTheme › kits.gate.rev9.reserved." + name);
+            var jk = rev9.WoodFor("jk");
+            CollectionAssert.AreEqual(new[] { "#9B7B52", "#6E5536" }, jk.Select(w => ColorDE00.Hex(w.color)), "ahşap yalnız TESSEL (V7)");
+            for (int i = 0; i < jk.Length; i++) Assert.Less(RaidKitGate.DeltaE00(theme.Get($"kits.gate.rev9.wood.jk[{i}]"), jk[i].color), 0.5f);
+            CollectionAssert.AreEquivalent(new[] { "jk" }, rev9.Wood.Keys);
+
+            // Eski ölçüt (Kit_default, bilgi)
             var gate = RaidKitGate.Gate;
             Assert.IsTrue(gate.FromTokens, gate.Source);
             CollectionAssert.IsEmpty(gate.MissingKeys, "kits.gate'te eksik anahtar");
@@ -167,65 +219,88 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(30f, gate.FloorLMax); Assert.AreEqual(22f, gate.ChromaMax);
         }
 
+        /// <summary>
+        /// Okunur aralık Rev9 yüzey kümesinde (Ek5-G3b; PROMPT_rev6_ek5.md §4.2): on iki bölge kitinin ve ortak parçaların kapıdaki her yüzeyi büyük
+        /// yüzeyde L* lMin–lMax (üst ve yan aynı), kanal tabanında L* ≤ channelLMax, C* ≤ chromaMax (kits.gate.rev9). Açık soruya bağlı yüzeyler
+        /// (RaidKitGateRev9Tests.OpenQuestions) TestContext'e yazılır. Kit_default Rev9 kümesinde değil (Ek5-S38); Rev3 yüzlerinin eski sınırları
+        /// <see cref="EveryKit_PassesTheWholeGate"/>'te (RaidKitGate.Check).
+        /// </summary>
         [Test]
         public void ColourGate_FaceMeansStayInTheReadableRange()
         {
+            var cfg = RaidKitGate.Rev9;
+            CollectionAssert.IsEmpty(RaidKitGate.Rev9ConfigFailures(cfg));
             var failures = new List<string>();
-            foreach (var kit in AllKits())
-                foreach (var f in RaidKitGate.Faces(kit))
+            var open = new List<string>();
+            foreach (var kv in Rev9Measured)
+            {
+                var gated = kv.Value.Where(s => s.Gated && s.Mean != null).ToList();
+                if (kv.Key != RaidKitGate.Rev9Common)
                 {
-                    string at = kit.id + " " + f.Name;
-                    if (f.Material == null) { failures.Add(at + ": malzeme yok"); continue; }
-                    float L = f.Lab.x;
-                    if (f.Kind == RaidKitGate.FaceKind.Top && (L < RaidKitGate.TopLMin || L > RaidKitGate.TopLMax))
-                        failures.Add($"{at}: üst yüz L* {L:F1} ({RaidKitGate.TopLMin}–{RaidKitGate.TopLMax})");
-                    if (f.Kind == RaidKitGate.FaceKind.Side && L < RaidKitGate.SideLMin) failures.Add($"{at}: yan yüz L* {L:F1} (≥ {RaidKitGate.SideLMin})");
-                    if (f.Kind == RaidKitGate.FaceKind.Floor && L > RaidKitGate.FloorLMax) failures.Add($"{at}: kanal L* {L:F1} (≤ {RaidKitGate.FloorLMax})");
-                    if (f.Chroma > RaidKitGate.ChromaMax) failures.Add($"{at}: C* {f.Chroma:F1} (≤ {RaidKitGate.ChromaMax})");
-                    // Bekleyen kit (kits.gate.rev6Pending) ΔE00 uzaklığından muaf; listenin doğruluğu Rev6Pending_* testinde
-                    if (RaidKitGate.Gate.IsPending(kit.id)) continue;
-                    foreach (var (name, color) in RaidKitGate.Wood)
-                    {
-                        float de = RaidKitGate.DeltaE00(f.Mean, color);
-                        if (de < RaidKitGate.WoodDeltaEMin) failures.Add($"{at}: {name} ΔE00 {de:F1} (≥ {RaidKitGate.WoodDeltaEMin})");
-                    }
-                    foreach (var (name, color) in RaidKitGate.Reserved)
-                    {
-                        float de = RaidKitGate.DeltaE00(f.Mean, color);
-                        if (de < RaidKitGate.ReservedDeltaEMin) failures.Add($"{at}: {name} ΔE00 {de:F1} (≥ {RaidKitGate.ReservedDeltaEMin})");
-                    }
+                    Assert.IsTrue(gated.Any(s => s.Role == RaidKitGate.Rev9Role.Wall && s.MainFill), kv.Key + ": büyük yüzeyin ana dolgusu ölçüldü");
+                    // HEADWATER'ın talaş tabanı malzemesiyle kapı dışı (Ek5-S144 (a), Ek5-G5): ölçülür, aralığa bakılmaz
+                    Assert.IsTrue(kv.Value.Any(s => s.Role == RaidKitGate.Rev9Role.Channel && s.Mean != null && (s.Gated || s.Exception?.Material != null)),
+                        kv.Key + ": kanal tabanı ölçüldü");
                 }
-            Assert.IsEmpty(failures, string.Join("\n", failures));
+                foreach (var s in gated)
+                {
+                    double L = s.Lab.L, C = s.Lab.Chroma;
+                    var why = new List<string>();
+                    if (s.Role == RaidKitGate.Rev9Role.Channel) { if (L > cfg.ChannelLMax) why.Add($"kanal tabanı L* {L:F1} (≤ {cfg.ChannelLMax})"); }
+                    else if (L < cfg.LMin || L > cfg.LMax) why.Add($"L* {L:F1} ({cfg.LMin}–{cfg.LMax})");
+                    if (C > cfg.ChromaMax) why.Add($"C* {C:F1} (≤ {cfg.ChromaMax})");
+                    if (why.Count == 0) continue;
+                    string q = RaidKitGateRev9Tests.OpenQuestionOf(s);
+                    if (q != null) open.Add(Rev9Line(s, why) + " · " + q);
+                    else failures.Add(Rev9Line(s, why));
+                }
+            }
+            TestContext.WriteLine("açık soruya bağlı (" + open.Count + "):\n" + string.Join("\n", open));
+            Assert.IsEmpty(failures, "okunur aralığın dışında, açık soruya bağlı olmayan yüzeyler:\n" + string.Join("\n", failures));
         }
 
         /// <summary>
-        /// kits.gate.rev6Pending yalnız bilinen kitleri ve yalnız ΔE00 kapısında gerçekten kalanları sayar (D4): yeniden renklenip geçen
-        /// kit listeden çıkarılmalı. Bekleyen kitlerin ölçümü TestContext'e yazılır (Aşama 4/5'in girdisi).
+        /// Rev9 kapısı (Ek5-G3b; plan Ek5-G3 kabulü "12 kit 0 KALDI"; bekleyen kit listesi rev6Pending'in yerine): kütüphanedeki on iki bölge kiti
+        /// (bölge kimlikleriyle) ve ortak parçalar ölçülür, eşikler eksiksiz, kapıda kalan yüzey yok. Kalan yüzey yalnız açık soruyla durur
+        /// (RaidKitGateRev9Tests.OpenQuestions; liste ölçümle bire bir: Rev9Gate_Remaining_AreOpenQuestions): yüzeyi ve değeriyle TestContext'e
+        /// yazılır. Soru kapanınca satır listeden çıkar ve kapı o yüzeyde de geçmek zorundadır; liste boşalınca bu test tek başına "12 kit 0 KALDI"dır.
         /// </summary>
         [Test]
-        public void Rev6Pending_ListsOnlyKitsThatFailTheDE00Gate()
+        public void Rev9Gate_EveryKitPasses()
         {
-            var lib = Lib;
-            var known = new HashSet<string>(AllKits().Select(k => k.id));
-            var stale = new List<string>();
-            foreach (var id in RaidKitGate.Gate.Rev6Pending.OrderBy(x => x, System.StringComparer.Ordinal))
+            var cfg = RaidKitGate.Rev9;
+            CollectionAssert.IsEmpty(RaidKitGate.Rev9ConfigFailures(cfg), "eşik yok");
+            CollectionAssert.AreEquivalent(RegionIds, Rev9Measured.Keys.Where(k => k != RaidKitGate.Rev9Common), "on iki bölge kiti ölçüldü");
+            var failures = new List<string>();
+            var open = new List<string>();
+            foreach (var kv in Rev9Measured)
             {
-                Assert.IsTrue(known.Contains(id), "rev6Pending'de bilinmeyen kit: " + id);
-                var kit = id == lib.defaultKit.id ? lib.defaultKit : Linked(id);
-                var failures = RaidKitGate.DistanceFailures(kit);
-                TestContext.WriteLine(id + ": " + (failures.Count == 0 ? "geçiyor" : string.Join("; ", failures)));
-                if (failures.Count == 0) stale.Add(id);
+                var remaining = kv.Value.Where(s => s.Failures.Count > 0).ToList();
+                TestContext.WriteLine($"{kv.Key}: {kv.Value.Count} yüzey · kapı dışı {kv.Value.Count(s => !s.Gated)} · kalan {remaining.Count}");
+                foreach (var s in remaining)
+                {
+                    string q = RaidKitGateRev9Tests.OpenQuestionOf(s);
+                    if (q != null) open.Add(Rev9Line(s, s.Failures) + " · " + q);
+                    else failures.Add(Rev9Line(s, s.Failures));
+                }
             }
-            Assert.IsEmpty(stale, "ΔE00 kapısından geçen kitler rev6Pending'den çıkarılmalı: " + string.Join(", ", stale));
+            TestContext.WriteLine("açık soruya bağlı kalanlar (" + open.Count + "):\n" + string.Join("\n", open));
+            Assert.IsEmpty(failures, "Rev9 kapısında kalan, açık soruya bağlı olmayan yüzeyler:\n" + string.Join("\n", failures));
         }
 
+        /// <summary>
+        /// Duvar deseni ΔL* ≤ 15 (%5–%95) yalnız Kit_default'ta (Ek5-G3b): Rev3 yüzleri yalnız onda çizilir (RaidTileSkin; on iki bölge kiti GLB
+        /// modelleriyle, onları Rev9 kapısı ölçer).
+        /// </summary>
         [Test]
         public void ColourGate_WallPatternContrastIsLow()
         {
             var failures = new List<string>();
-            foreach (var kit in AllKits())
-                foreach (var f in RaidKitGate.Faces(kit).Where(f => f.Kind != RaidKitGate.FaceKind.Floor && f.Material != null))
-                    if (f.Pattern > 15) failures.Add($"{kit.id} {f.Name}: desen ΔL* {f.Pattern:F1} (%5 {f.PatternLow:F1}, %95 {f.PatternHigh:F1}; ≤ 15)");
+            var kit = Lib.defaultKit;
+            var faces = RaidKitGate.Faces(kit).Where(f => f.Kind != RaidKitGate.FaceKind.Floor && f.Material != null).ToList();
+            Assert.AreEqual(5, faces.Count, "Kit_default'un beş duvar yüzü");
+            foreach (var f in faces)
+                if (f.Pattern > 15) failures.Add($"{kit.id} {f.Name}: desen ΔL* {f.Pattern:F1} (%5 {f.PatternLow:F1}, %95 {f.PatternHigh:F1}; ≤ 15)");
             Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
@@ -256,11 +331,20 @@ namespace Corrigible.Desk.Tests
             Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
-        /// <summary>Kapının tamamı (baker'ın kütüphaneye bağlarken kullandığı denetim) her kitte boş.</summary>
+        /// <summary>
+        /// Kapının tamamı (Ek5-G3b): on iki bölge kiti Rev9 kapısından geçer (açık soruya bağlı yüzeyler hariç; bkz. <see cref="Rev9Gate_EveryKitPasses"/>)
+        /// ve her kit (Kit_default dahil) baker'ın kütüphaneye bağlarken kullandığı denetimden (RaidKitGate.Check: Rev3 yüzlerinde L*, C*, desen,
+        /// malzeme; duvar karosu en çok 3 renderer). Ahşap ve ayrılmış renk uzaklığı (ΔE00) eski ölçütte bilgidir: Kit_default'unki TestContext'e
+        /// yazılır (Ek5-S38).
+        /// </summary>
         [Test]
         public void EveryKit_PassesTheWholeGate()
         {
             var failures = AllKits().SelectMany(k => RaidKitGate.Check(k, Lib)).ToList();
+            failures.AddRange(Rev9Measured.Values.SelectMany(v => v)
+                .Where(s => s.Failures.Count > 0 && RaidKitGateRev9Tests.OpenQuestionOf(s) == null).Select(s => "Rev9 " + Rev9Line(s, s.Failures)));
+            var distance = RaidKitGate.DistanceFailures(Lib.defaultKit);
+            TestContext.WriteLine("Kit_default ΔE00 uzaklığı (bilgi, Ek5-S38): " + (distance.Count == 0 ? "yok" : string.Join("; ", distance)));
             Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
@@ -386,66 +470,76 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Her bölge kitinin kendi gedik molozu: Prefabs/Raid/Kits/WallRubble_&lt;id&gt;.prefab, tahta ölçek 1 ile koyar; tek renderer
-        /// (birleşik mesh, alt mesh başına bir malzeme), çarpıştırıcı ve RaidPiece yok (süs; geri alınınca silinir); alçak (≤ 0,25) ve
-        /// her yaw'da karenin içinde (yatay yarıçap ≤ 0,45); malzemeleri kitin duvar malzemeleri artı tek vurgu; hiçbiri kırmızı değil,
-        /// hepsi mat URP Lit, ışımasız; vurgu ahşaba ve ayrılmış renklere uzak (piyon, sivil, iyi, tehlike, eğitim sanılmaz).
+        /// Her bölge kitinin gedik molozu tasarımın molozudur (Ek5-G5, Ek5-S143 (a); PROMPT_rev6_ek5 §7.0 'gedik molozu' sütunu, b8/aboard8.js
+        /// :116–119): tesisin (Core'un bölge tablosu) <c>Prefabs/Rev6Ek4/Baskin/&lt;TESİS&gt;/gedik_molozu.prefab</c>'ı, aynı adlı GLB'nin varyantı.
+        /// Kendi molozu olan altı tesis (TESSEL, EDDY, VERITY, WAYPOINT, HALCYON, PARAGON) paketin GLB'sini, öteki altısı RULE.rubble'ı (EDDY'nin
+        /// dağılmış bavulları) tesisin recolor8.js kuralıyla boyanmış alır: ağları EDDY'ninkiyle aynı, malzemeleri EDDY'ninki; yalnız EMBER'in
+        /// _maxL'i üç malzemeyi koyulaştırır. Tahta ölçek 1 ile ve 90° adımlarla koyar; çarpıştırıcı ve RaidPiece yok (süs); malzemeler URP Lit,
+        /// ışımasız, YZ kırmızısı yok; tasarımın ölçüsünde alçak (≤ 0,30) ve karenin çevresinde (yatay ≤ 0,56: bavulların kırıntısı karenin
+        /// kenarına taşar, tasarımdaki gibi).
         /// </summary>
         [Test]
-        public void EveryRegionKit_HasItsOwnLowRedlessWallRubble()
+        public void EveryRegionKit_HasTheDesignWallRubble()
         {
             var lib = Lib;
             var failures = new List<string>();
-            var meshes = new HashSet<Mesh>();
+            const string Root = "Assets/Corrigible/Desk/Prefabs/Rev6Ek4/Baskin/";
+            var own = new HashSet<string> { "TESSEL", "EDDY", "VERITY", "WAYPOINT", "HALCYON", "PARAGON" };
+            var eddy = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "EDDY/gedik_molozu.prefab");
+            Assert.IsNotNull(eddy, "EDDY molozu");
+            string[] Mats(GameObject go) => go.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).Select(m => m != null ? m.name : "-").ToArray();
             foreach (var id in RaidKitTextureBaker.KitIds)
             {
                 var kit = Linked(id);
                 Assert.IsNotNull(kit, id);
+                string fac = GameData.Regions.Single(r => r.Id == id).Ai;
                 var prefab = kit.wallRubble;
                 Assert.IsNotNull(prefab, id + ": wallRubble atanmış");
-                Assert.AreEqual(Rev3ModelImporter.PrefabsDir + "/raidkit/Rubble_" + id + ".prefab", AssetDatabase.GetAssetPath(prefab), id);
+                Assert.AreEqual(Root + fac + "/gedik_molozu.prefab", AssetDatabase.GetAssetPath(prefab), id + ": tesisin molozu");
+                var source = PrefabUtility.GetCorrespondingObjectFromSource(prefab);
+                Assert.IsNotNull(source, id + ": GLB varyantı");
+                Assert.AreEqual(Rev6Paths.Ek4AssetsDir + "/Baskin/Glb/" + fac + "/gedik_molozu.glb", AssetDatabase.GetAssetPath(source), id);
                 Assert.AreSame(prefab, lib.BreachRubble(kit, out var scale), id + ": tahtanın gedik dalı kitin molozunu kullanır");
                 Assert.AreEqual(Vector3.one, scale, id + ": kendi ölçüsünde");
+                foreach (int tile in Enumerable.Range(0, 64)) Assert.AreEqual(0, lib.BreachRubbleYaw(kit, tile) % 90, id + ": 90° adımlar");
 
                 var renderers = prefab.GetComponentsInChildren<Renderer>(true);
-                Assert.AreEqual(1, renderers.Length, id + ": tek renderer");
+                Assert.Greater(renderers.Length, 0, id);
                 CollectionAssert.IsEmpty(prefab.GetComponentsInChildren<Collider>(true), id + ": çarpıştırıcı yok (tıklama karoya düşer)");
                 Assert.IsNull(prefab.GetComponentInChildren<RaidPiece>(true), id + ": RaidPiece yok (süs)");
-                var r = renderers[0];
-                Assert.AreNotEqual(UnityEngine.Rendering.ShadowCastingMode.Off, r.shadowCastingMode, id + ": gölge atar (zemine oturur)");
-                var mesh = r.GetComponent<MeshFilter>().sharedMesh;
-                Assert.IsNotNull(mesh, id);
-                Assert.IsTrue(meshes.Add(mesh), id + ": kendi meshi");
+                Assert.IsTrue(renderers.Any(r => r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off), id + ": gölge atar (zemine oturur)");
 
-                // Boyut: prefab uzayında (kök başlangıçta, ölçek 1); tahta yalnız yaw verir
-                var m = r.transform.localToWorldMatrix;
-                float maxY = float.MinValue, minY = float.MaxValue, maxR = 0;
-                foreach (var v in mesh.vertices)
+                float maxY = float.MinValue, maxR = 0;
+                foreach (var r in renderers)
                 {
-                    var p = m.MultiplyPoint3x4(v);
-                    maxY = Mathf.Max(maxY, p.y); minY = Mathf.Min(minY, p.y); maxR = Mathf.Max(maxR, Mathf.Max(Mathf.Abs(p.x),Mathf.Abs(p.z)));
+                    var mesh = r.GetComponent<MeshFilter>().sharedMesh;
+                    Assert.IsNotNull(mesh, id + " " + r.name);
+                    var m = r.transform.localToWorldMatrix;
+                    foreach (var v in mesh.vertices)
+                    {
+                        var q = m.MultiplyPoint3x4(v);
+                        maxY = Mathf.Max(maxY, q.y); maxR = Mathf.Max(maxR, Mathf.Max(Mathf.Abs(q.x), Mathf.Abs(q.z)));
+                    }
                 }
-                if (maxY > 0.25f) failures.Add($"{id}: yükseklik {maxY:F3} (≤ 0,25)");
-                if (minY < -0.005f) failures.Add($"{id}: zeminin altında {minY:F3}");
-                if (maxR > 0.47f) failures.Add($"{id}: yatay uzanım {maxR:F3} (≤ 0,47; model 90° adımlarla döner)");
-                foreach(int tile in Enumerable.Range(0,64))Assert.AreEqual(0,lib.BreachRubbleYaw(kit,tile)%90,id+": dikdörtgen ayak izi karenin içinde kalır");
+                if (maxY > 0.30f) failures.Add($"{id}: yükseklik {maxY:F3} (≤ 0,30)");
+                if (maxR > 0.56f) failures.Add($"{id}: yatay uzanım {maxR:F3} (≤ 0,56)");
 
-                // Malzemeler: alt mesh başına bir; kitin duvar malzemeleri ve tek vurgu
-                var mats = r.sharedMaterials;
-                Assert.AreEqual(mesh.subMeshCount, mats.Length, id + ": alt mesh başına malzeme");
-                for (int s = 0; s < mesh.subMeshCount; s++)
-                    if (mesh.GetSubMesh(s).indexCount == 0) failures.Add($"{id}: alt mesh {s} boş");
+                var mats = renderers.SelectMany(r => r.sharedMaterials).ToArray();
                 CollectionAssert.AllItemsAreNotNull(mats, id);
-                var model=prefab.GetComponent<Rev3Model>();Assert.IsNotNull(model,id);Assert.AreEqual("Rubble_"+id,model.ModelName);
-                // R12'nin kendi model paleti kullanılır; Rev2'nin üç yüz + tek vurgu şartı artık geçerli değil.
-                foreach(var mat in mats.Distinct())
+                foreach (var mat in mats.Distinct())
                 {
-                    Assert.AreEqual("Universal Render Pipeline/Lit",mat.shader.name,id);
-                    Assert.IsFalse(mat.IsKeywordEnabled("_EMISSION"),id+": moloz ışımaz");
-                    Color.RGBToHSV(mat.GetColor("_BaseColor"),out float h,out float sat,out _);
-                    Assert.IsFalse((h<.04f||h>.96f)&&sat>.5f,id+": YZ kırmızısı kullanılmaz");
+                    Assert.AreEqual("Universal Render Pipeline/Lit", mat.shader.name, id);
+                    Assert.IsFalse(mat.IsKeywordEnabled("_EMISSION"), id + ": moloz ışımaz");
+                    Color.RGBToHSV(mat.GetColor("_BaseColor"), out float h, out float sat, out _);
+                    Assert.IsFalse((h < .04f || h > .96f) && sat > .5f, id + ": YZ kırmızısı kullanılmaz");
                 }
 
+                if (own.Contains(fac)) continue;
+                // RULE.rubble: EDDY molozunun ağları ve (EMBER'in üç _maxL malzemesi dışında) malzemeleri
+                var a = Mats(eddy); var b = Mats(prefab);
+                Assert.AreEqual(a.Length, b.Length, id);
+                var differ = Enumerable.Range(0, a.Length).Where(i => a[i] != b[i]).Select(i => b[i]).Distinct().OrderBy(n => n).ToArray();
+                CollectionAssert.AreEqual(fac == "EMBER" ? new[] { "e5b_EMBER_gedik_molozu_m10", "e5b_EMBER_gedik_molozu_m6", "e5b_EMBER_gedik_molozu_m8" } : new string[0], differ, id + ": recolor8 kuralının ayırdığı malzemeler");
             }
             Assert.IsEmpty(failures, string.Join("\n", failures));
         }

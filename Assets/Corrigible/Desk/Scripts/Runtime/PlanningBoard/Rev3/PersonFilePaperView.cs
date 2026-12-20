@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -5,29 +6,42 @@ using UnityEngine;
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Ek 4 · E3 11.7 (K4-S2, k4.md §4.6): KİŞİ DOSYASI'nın panodaki açık kâğıdı (<c>Planning board/Kişi dosyası kâğıdı</c>; mesh
-    /// <c>e3_k4_dosya</c>: kâğıt, DOSYA sekmesi, iki raptiye; ataş ayrı mesh <c>e3_k4_dosya_atas</c>). Seçili kişinin künyesini yerinde yazar: ad,
-    /// meslek, ataşlı portre ve <see cref="FolderData.DossierRight"/>'ın satırları (bölüm başlığı + çizgi; "ETİKET · değer"). Seçim yokken yalnız
-    /// "— kart seç —" (portre ve ataşı gizli).
-    /// Sığmayan satırlar yazılmaz, son satır "…" olur (dosyanın tamamı okuma pozunda; tık <see cref="PersonFolderView"/>'in kapalı dosya
-    /// çarpıştırıcısıyla açar). İNCELE / KISITLA / YOLLA düğmeleri oyunda yok, eklenmez (K58). Satır yazıları önceden kurulmuş havuzdan
-    /// (sahnede; çalışma anında nesne yaratılmaz). Saf sunum: veri anlık görüntüden, çevrilmiş gelir; komut yazmaz.
+    /// KİŞİ DOSYASI'nın panodaki kâğıdı (Ek 5 · Ek5-F7; kaynak/three/k4v8.js): seçili kişinin adı, mesleği, eğik fotoğrafı, damgası ve en çok dört
+    /// satırı. Satırlar (<see cref="FolderData.PaperRows"/>) tek satırdır ve yukarıdan dolar: olmayan satırın yerine altındaki geçer. Değeri null olan
+    /// satır ustalıktır: adlar ve üçer kutu (<see cref="FolderData.Skills"/>). Seçim yokken yalnız "— kart seç —".
+    /// <para>Kısıt, olay notu, iz ayrıntısı ve kabul vardiyası okuma pozundaki tam dosyadadır (<see cref="PersonDossierFace"/>); tıklamayı
+    /// <see cref="PersonFolderView"/>'in kapalı dosya çarpıştırıcısı alır. Ölçüler token <c>board.k4v8.px.folder</c> ve <c>type.folder*</c>.
+    /// Saf sunum: veri anlık görüntüden çevrilmiş gelir, komut yazmaz, çalışma anında nesne yaratmaz.</para>
     /// </summary>
     public sealed class PersonFilePaperView : MonoBehaviour
     {
+        /// <summary>Ustalığın en üst basamağı; kutu sayısı.</summary>
+        public const int SkillTiers = 3;
+
+        /// <summary>Ustalık satırının bir parçası: ad, üç kutu ve önündeki "·".</summary>
+        [Serializable]
+        public sealed class SkillSlot
+        {
+            public TMP_Text dot, name;
+            public MeshFilter boxes;
+        }
+
         [SerializeField] TMP_Text nameText, jobText, hintText;
-        [Tooltip("Satır havuzu (3B TMP, kâğıdın yerelinde; sırayla doldurulur, fazlası boş).")]
-        [SerializeField] TMP_Text[] rows = new TMP_Text[0];
-        [Tooltip("Bölüm başlıklarının altındaki çizgiler (havuz; fazlası kapalı).")]
-        [SerializeField] Renderer[] rules = new Renderer[0];
-        [Tooltip("Ataşlı portre dörtgeni (kişi kartının portre ağı; malzemeyi PortraitLibrary verir).")]
+        [Tooltip("Satırlar, yukarıdan aşağı; yerleri sahnede sabit.")]
+        [SerializeField] TMP_Text[] labels = new TMP_Text[0], values = new TMP_Text[0];
+        [SerializeField] SkillSlot[] skills = new SkillSlot[0];
+        [Tooltip("Üç kutunun mesh'leri: bir, iki, üç dolu.")]
+        [SerializeField] Mesh[] skillBoxes = new Mesh[SkillTiers];
+        [Tooltip("Fotoğraf: gölge, beyaz pay ve portre; seçim yokken kapalı.")]
+        [SerializeField] GameObject photo;
         [SerializeField] MeshRenderer portrait;
-        [Tooltip("Portrenin ataşı (mesh e3_k4_dosya_atas): portreyle birlikte açılır ve kapanır (seçim yokken kâğıtta tek başına ataş kalmaz).")]
-        [SerializeField] Renderer portraitClip;
         [SerializeField] PortraitLibrary portraits;
-        [Tooltip("Bölüm başlığı ve satır yazılarının fontu ve malzemesi (havuzdaki yazılara çalışma anında uygulanır).")]
-        [SerializeField] TMP_FontAsset sectionFont, rowFont;
-        [SerializeField] Material sectionMaterial, rowMaterial;
+        [SerializeField] GameObject stamp;
+        [SerializeField] TMP_Text stampText;
+
+        const string Px = "board.k4v8.px.folder.", Type = "board.k4v8.type.folder";
+        static readonly int PrintId = Shader.PropertyToID("_DetailAlbedoMap");
+        static MaterialPropertyBlock printBlock;
 
         FolderData bound;
         string boundHint;
@@ -37,16 +51,15 @@ namespace Corrigible.Desk
         public TMP_Text NameText => nameText;
         public TMP_Text JobText => jobText;
         public TMP_Text HintText => hintText;
-        public IReadOnlyList<TMP_Text> Rows => rows;
-        public IReadOnlyList<Renderer> Rules => rules;
+        public IReadOnlyList<TMP_Text> Labels => labels;
+        public IReadOnlyList<TMP_Text> Values => values;
+        public IReadOnlyList<SkillSlot> Skills => skills;
+        public GameObject Photo => photo;
         public MeshRenderer Portrait => portrait;
-        public Renderer PortraitClip => portraitClip;
-
-        /// <summary>Görünen satır sayısı (testler okur).</summary>
-        public int VisibleRows { get; private set; }
+        public GameObject Stamp => stamp;
+        public TMP_Text StampText => stampText;
 
         static float N(string key, float fallback) => BoardViewUtil.Num(key, fallback);
-        static Color C(string key, Color fallback) => BoardViewUtil.Col(key, fallback);
 
         /// <summary>Kâğıdı seçili kişinin dosyasıyla yazar (<paramref name="d"/> null: seçim yok, <paramref name="hint"/> yazılır). Aynıysa yazmaz.</summary>
         public void Bind(FolderData d, string hint)
@@ -55,98 +68,115 @@ namespace Corrigible.Desk
             boundOnce = true;
             bound = d;
             boundHint = hint;
-            bool any = d != null;
-            BoardViewUtil.SetText(hintText, any ? "" : hint);
-            BoardViewUtil.SetText(nameText, any ? d.Name : "");
-            BoardViewUtil.SetText(jobText, any ? d.Profession : "");
-            BindPortrait(any ? (string.IsNullOrEmpty(d.PortraitKey) ? d.Name : d.PortraitKey) : null);
-            LayoutRows(any ? (d.DossierRight.Count > 0 ? d.DossierRight : d.Right) : null);
+            BoardViewUtil.SetText(hintText, d == null ? hint : "");
+            BoardViewUtil.SetText(nameText, d?.Name);
+            BoardViewUtil.SetText(jobText, d?.Profession);
+            BindPortrait(d == null ? null : string.IsNullOrEmpty(d.PortraitKey) ? d.Name : d.PortraitKey);
+            BindStamp(d?.Stamp);
+            BindRows(d);
         }
 
-        /// <summary>Portre ve ataşı birlikte: kişi seçiliyse ikisi de görünür, değilse ikisi de gizli (tasarımda ataş hep fotoğrafla).</summary>
+        /// <summary>Kişi fişindeki baskı, kendi ölçüsünde (malzeme ortak, doku özellik bloğunda).</summary>
         void BindPortrait(string key)
         {
-            if (portrait == null) return;
-            bool on = !string.IsNullOrEmpty(key) && portraits != null;
-            if (portrait.gameObject.activeSelf != on) portrait.gameObject.SetActive(on);
-            if (portraitClip != null && portraitClip.gameObject.activeSelf != on) portraitClip.gameObject.SetActive(on);
+            bool on = !string.IsNullOrEmpty(key) && portraits != null && portrait != null;
+            Show(photo, on);
             if (!on || key == portraitKey) return;
-            var m = portraits.For(key);
-            if (m != null && portrait.sharedMaterial != m) portrait.sharedMaterial = m;
             portraitKey = key;
+            var print = portraits.PrintFor(key);
+            if (print == null) return;
+            printBlock ??= new MaterialPropertyBlock();
+            portrait.GetPropertyBlock(printBlock);   // ışık yeri BoardPaper'ın
+            printBlock.SetTexture(PrintId, print);
+            portrait.SetPropertyBlock(printBlock);
+        }
+
+        /// <summary>Damganın sözcüğü tasarımın puntosunda; kutusuna sığmayan sözcük küçülür.</summary>
+        void BindStamp(string word)
+        {
+            bool on = !string.IsNullOrEmpty(word);
+            Show(stamp, on);
+            if (!on || stampText == null) return;
+            float em = N(Type + "Stamp.em", 15), room = N(Px + "stamp[2]", 150) - 2 * N(Type + "Stamp.pad", 6);
+            float wide = OrderSlotPaper.Advance(word, stampText.font);
+            stampText.fontSize = PersonCardLayout.FontSize(wide * em > room ? room / wide : em);
+            BoardViewUtil.SetText(stampText, word);
+        }
+
+        void BindRows(FolderData d)
+        {
+            int mastery = -1;
+            for (int i = 0; i < labels.Length; i++)
+            {
+                bool on = d != null && i < d.PaperRows.Count;
+                BoardViewUtil.SetText(labels[i], on ? d.PaperRows[i].Label : "");
+                BoardViewUtil.SetText(values[i], on ? d.PaperRows[i].Value : "");
+                if (on && d.PaperRows[i].Value == null) mastery = i;
+            }
+            BindSkills(mastery < 0 ? null : d.Skills, mastery);
         }
 
         /// <summary>
-        /// Satırları kâğıda dizer (pano mm, taban; <c>board.k4.folder.layout</c>): ilk bölüm başlığı mesleğin <c>firstSectionMm</c> altında,
-        /// satırdan sonraki başlık <c>sectionAfterRowMm</c>, başlıktan sonraki satır <c>rowAfterSectionMm</c>, satırlar arası <c>rowStepMm</c>;
-        /// <c>bottomMm</c>'yi aşan yazılmaz (son satır "…").
+        /// Ustalıklar yan yana, "·" ile ayrılır (tuvalin adımlarıyla). Kâğıdın payına sığmayan ustalık <c>skill.lineStep</c> aşağıdaki satıra geçer,
+        /// başına "·" gelmez (Ek5-V270); punto küçülmez, ad kısalmaz.
         /// </summary>
-        void LayoutRows(List<FolderLine> lines)
+        void BindSkills(IReadOnlyList<FolderSkill> list, int row)
         {
-            int used = 0, rulesUsed = 0;
-            VisibleRows = 0;
-            if (lines != null && rows != null)
+            float left = N(Px + "valueX", 1460), right = N(Px + "skill.right", 1696), y = N(Px + "rowY[" + row + "]", 0);
+            float gap = N(Px + "skill.gap", 6), block = N(Px + "skill.block", 33), lead = N(Px + "skill.dotLead", 6), trail = N(Px + "skill.dotTrail", 14);
+            float boxes = (SkillTiers - 1) * N(Px + "skill.boxStep", 11) + N(Px + "skill.box", 9), x = left;
+            for (int i = 0; i < skills.Length; i++)
             {
-                float left = N("board.k4.folder.title.leftMm", 1050.1f);
-                float y = N("board.k4.folder.job.baselineMm", 192.5f);
-                float first = N("board.k4.folder.layout.firstSectionMm", 22.5f), afterRow = N("board.k4.folder.layout.sectionAfterRowMm", 26.9f);
-                float afterSection = N("board.k4.folder.layout.rowAfterSectionMm", 19.3f), step = N("board.k4.folder.layout.rowStepMm", 16f);
-                float bottom = N("board.k4.folder.layout.bottomMm", 482f);
-                float ruleDy = N("board.k4.folder.section.ruleDyMm", 3.4f);
-                bool prevSection = false, start = true;
-                for (int i = 0; i < lines.Count && used < rows.Length; i++)
+                var slot = skills[i];
+                bool on = list != null && i < list.Count;
+                Show(slot.boxes.gameObject, on);
+                float name = WriteAdvance(slot.name, on ? list[i].Name : "");
+                bool dot = on && x > left;
+                float dotWide = WriteAdvance(slot.dot, dot ? "·" : "") + trail;
+                if (on)
                 {
-                    var line = lines[i];
-                    float next = y + (line.Section ? (start ? first : afterRow) : (start ? first : prevSection ? afterSection : step));
-                    bool last = used == rows.Length - 1;
-                    if (next > bottom || (last && i < lines.Count - 1))
+                    if (dot && x + dotWide + name + gap + boxes > right)
                     {
-                        // Sığmayan satırlar: son görünen satır "…" (dosyanın tamamı okuma pozunda)
-                        if (next <= bottom) PutRow(rows[used++], left, next, "…", false, StripTone.Mute);
-                        break;
+                        x = left;
+                        y += N(Px + "skill.lineStep", 24);
+                        dot = false;
                     }
-                    y = next;
-                    string text = line.Section ? (string.IsNullOrEmpty(line.Label) ? line.Value : line.Label)
-                        : string.IsNullOrEmpty(line.Label) ? line.Value : Corrigible.Core.Loc.F("{0} · {1}", line.Label, line.Value);
-                    PutRow(rows[used++], left, y, text, line.Section, line.Tone);
-                    if (line.Section && rules != null && rulesUsed < rules.Length && rules[rulesUsed] != null)
+                    if (dot)
                     {
-                        var r = rules[rulesUsed++];
-                        var t = r.transform;
-                        var want = BoardLayout.MmToLocal(new Vector2(left + N("board.k4.folder.section.ruleWidthMm", 266f) / 2f, y + ruleDy), t.localPosition.z);
-                        if ((t.localPosition - want).sqrMagnitude > 1e-10f) t.localPosition = want;
-                        if (!r.gameObject.activeSelf) r.gameObject.SetActive(true);
+                        Put(slot.dot.transform, x + lead, y);
+                        x += dotWide;
                     }
-                    prevSection = line.Section;
-                    start = false;
+                    Put(slot.name.transform, x, y);
+                    x += name + gap;
+                    Put(slot.boxes.transform, x, y);
+                    x += block;
+                    slot.boxes.sharedMesh = skillBoxes[Mathf.Clamp(list[i].Tier, 1, SkillTiers) - 1];
                 }
+                if (!dot) BoardViewUtil.SetText(slot.dot, "");
             }
-            VisibleRows = used;
-            for (int i = used; rows != null && i < rows.Length; i++) BoardViewUtil.SetText(rows[i], "");
-            for (int i = rulesUsed; rules != null && i < rules.Length; i++)
-                if (rules[i] != null && rules[i].gameObject.activeSelf) rules[i].gameObject.SetActive(false);
         }
 
-        void PutRow(TMP_Text t, float leftMm, float baselineMm, string text, bool section, StripTone tone)
+        /// <summary>Yazar ve yazının ilerlemesini verir (px; harf çiftleri dahil, tuvalin <c>measureText</c>'i).</summary>
+        static float WriteAdvance(TMP_Text t, string value)
         {
-            if (t == null) return;
-            var font = section ? sectionFont : rowFont;
-            var mat = section ? sectionMaterial : rowMaterial;
-            if (font != null && t.font != font) t.font = font;
-            if (mat != null && t.fontSharedMaterial != mat) t.fontSharedMaterial = mat;
-            float em = section ? N("board.k4.folder.section.emMm", 12.6f) : N("board.k4.folder.row.emMm", 12.4f);
-            if (!Mathf.Approximately(t.fontSize, em / 100f)) t.fontSize = em / 100f;
-            float spacing = section ? N("board.k4.folder.section.spacing", 8f) : 0f;
-            if (!Mathf.Approximately(t.characterSpacing, spacing)) t.characterSpacing = spacing;
-            Color ink = section ? C("board.k4.folder.section.ink", new Color32(0x96, 0x7D, 0x4C, 0xFF))
-                : tone == StripTone.Red ? C("board.k4.folder.row.red", new Color32(0x8A, 0x2A, 0x1C, 0xFF))
-                : tone == StripTone.Mute ? C("board.k4.folder.row.mute", new Color32(0x7A, 0x6A, 0x4A, 0xFF))
-                : C("board.k4.folder.row.ink", new Color32(0x3C, 0x2E, 0x11, 0xFF));
-            if (t.color != ink) t.color = ink;
-            var tr = t.transform;
-            var want = BoardLayout.MmToLocal(new Vector2(leftMm, baselineMm), tr.localPosition.z);
-            if ((tr.localPosition - want).sqrMagnitude > 1e-10f) tr.localPosition = want;
-            BoardViewUtil.SetText(t, text);
+            BoardViewUtil.SetText(t, value);
+            if (string.IsNullOrEmpty(value)) return 0;
+            t.ForceMeshUpdate(true);
+            var info = t.textInfo;
+            return (info.characterInfo[info.characterCount - 1].xAdvance - info.characterInfo[0].origin) / PersonCardLayout.Metre;
+        }
+
+        /// <summary>Tasarım pikselindeki yere koyar (taban), derinliği sahnedeki.</summary>
+        static void Put(Transform t, float x, float y)
+        {
+            var at = BoardLayout.MmToLocal(BoardLayout.PxToMm(new Vector2(x, y)), t.localPosition.z);
+            if (t is RectTransform r) r.anchoredPosition3D = at;
+            else t.localPosition = at;
+        }
+
+        static void Show(GameObject o, bool on)
+        {
+            if (o != null && o.activeSelf != on) o.SetActive(on);
         }
     }
 }

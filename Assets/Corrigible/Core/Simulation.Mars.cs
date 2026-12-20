@@ -31,7 +31,8 @@ namespace Corrigible.Core
         bool AlarmFrozen => FinalPath && (MarsOpen || AllRegionsFree);
 
         /// <summary>Finali açar (şalterin damgası): Mars'ın üç kanadı (01 ve 02 yağma, 03 sunucu; çekirdek), harekât bölgesi Mars, hazır
-        /// ekipler Mars'ta; plan defteri ilk kanadın giriş odasını öğretir, dinleme puanı harcanır. Çekim yapmaz.</summary>
+        /// ekipler Mars'ta; plan defteri ilk kanadın odasını öğretir (Ek 5: kanadın tek odası, saldırı odası), dinleme puanı harcanır.
+        /// Çekim yapmaz.</summary>
         void OpenMars()
         {
             var mars = new LiberationRegionState { Id = GameData.MarsId };
@@ -42,7 +43,7 @@ namespace Corrigible.Core
             S.Liberation.Mars = mars;
             S.Liberation.CurrentRegion = GameData.MarsId;
             foreach (var t in S.Teams.Where(TeamReady)) t.At = GameData.MarsId;
-            if (Facility != null && Facility.Perks.Contains(FacilityGear.PlanBook)) LearnFacilityRoom(FacilityMaps.RoomId(mars.Sectors[0].Id, 1));
+            if (Facility != null && Facility.Perks.Contains(FacilityGear.PlanBook)) LearnFacilityRoom(FacilityMaps.RoomId(mars.Sectors[0].Id, FacilityMaps.AttackIndex));
             SpendFacilityIntel();
         }
 

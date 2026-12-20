@@ -10,8 +10,9 @@ namespace Corrigible.Tests
     /// <summary>
     /// Tesis aşama 11, parça P2 (Docs/TESIS-BASKINLARI-TASARIMI.md §9.2–9.3, §11.4; uygulama tasarımı §3, §5.3): bekleyen karşı saldırı
     /// (kuşatma) eşikte kurulur, karar vardiyasında baskın emri kilitlidir, <c>siege_defend</c> ve <c>siege_yield</c> komutları, karar
-    /// verilmezse kapanışta kendiliğinden bırakma, üç odalı savunmanın sonucu (güven, kanat, kadro, deneyim, gövde, izler, günlük) ve
-    /// kayıt (iki yeni komutla tam harekât yeniden oynanır). Savunma tahtasının kuralları <see cref="FacilityDefenseTests"/>'te.
+    /// verilmezse kapanışta kendiliğinden bırakma, savunmanın sonucu (güven, kanat, kadro, deneyim, gövde, izler, günlük) ve kayıt (iki
+    /// yeni komutla tam harekât yeniden oynanır). Ek 5 (Ek5-A3b, Ek5-S8 a): savunma tek odadır (kanadın saldırı odası); terk edilen oda
+    /// ve terk güveni yoktur. Savunma tahtasının kuralları <see cref="FacilityDefenseTests"/>'te.
     /// </summary>
     public class FacilitySiegeTests
     {
@@ -30,7 +31,7 @@ namespace Corrigible.Tests
             return r;
         }
 
-        /// <summary>Süren tesis baskınını giriş odasında geri çekilerek kaybeder (komutlarla).</summary>
+        /// <summary>Süren tesis baskınını (tek oda) geri çekilerek kaybeder (komutlarla).</summary>
         static void LoseRaid(Simulation sim)
         {
             var B = sim.OpenRaidRoom();
@@ -299,7 +300,7 @@ namespace Corrigible.Tests
             Assert.IsTrue(Simulation.IsDefense(p));
             Assert.AreEqual(w.Id, p.SectorId);
             Assert.AreEqual(w.MissionKind, p.MissionKind);
-            CollectionAssert.AreEqual(Enumerable.Range(1, 3).Select(i => FacilityMaps.RoomId(w.Id, i)), p.Rooms);
+            CollectionAssert.AreEqual(new[] { FacilityMaps.RoomId(w.Id, FacilityMaps.AttackIndex) }, p.Rooms, "Ek5-S8 (a): savunma da tek oda");
             Assert.AreEqual((int)(Rng.Mix(sim.S.Seed, 0x53494547u) & 0x7FFFFFFF), p.Seed, "tuz: günlüğün dizini (0)");
             Assert.AreNotEqual(Rng.Mix(sim.S.Seed, 0x53494547u), Rng.Mix(sim.S.Seed, 0x53494548u), "dizin değişince tohum değişir");
             Assert.AreEqual(0, p.TargetHpBonus);
@@ -343,42 +344,42 @@ namespace Corrigible.Tests
         }
 
         // ---------- Savunmanın sonucu ----------
-        /// <summary>Güven: kazanma −1 × terk (0/−1/−2), kaybetme −1 −1 × terk (−1/−2/−3); kaybetmek hiçbir durumda az götürmez. Alarm ve fon
-        /// değişmez; kazanınca kanat alınmış kalır, kaybedince düşer.</summary>
+        /// <summary>Güven (Ek5-A3b, Ek5-S8 a): savunma tek oda, terk edilen oda yok; kazanma 0, kaybetme −1 (kanadın düşmesi); kaybetmek az
+        /// götürmez. Terk edilen oda başına güven (<see cref="Balance.facilityDefenseRoomTrust"/>) ölü alandır: değeri sonucu değiştirmez
+        /// (1 ve 5 aynı). Alarm ve fon değişmez; kazanınca kanat alınmış kalır, kaybedince düşer. Ödülde ve günlükte terk 0.</summary>
         [Test]
         public void Defense_TrustTable_HeldAndLost()
         {
             var deltas = new Dictionary<(bool, int), int>();
             foreach (bool hold in new[] { true, false })
-                for (int left = 0; left <= 2; left++)
+                foreach (int roomTrust in new[] { 1, 5 })
                 {
-                    var sim = NewSim();
+                    var sim = NewSim(tune: b => b.facilityDefenseRoomTrust = roomTrust);
+                    Assert.AreEqual(roomTrust, sim.DefenseRoomTrust);
                     var w = CaptureNext(sim);
                     var e = ForceSiege(sim);
                     Defend(sim);
                     int trust = sim.S.Trust, attacks = sim.S.Counterattacks;
                     double alarm = sim.S.Alarm, fon = sim.S.Fon;
-                    PlayDefense(sim, left, hold);
-                    string at = (hold ? "tut" : "kayıp") + " terk " + left;
+                    PlayDefense(sim, hold);
+                    string at = (hold ? "tut" : "kayıp") + " oda güveni " + roomTrust;
                     var log = sim.S.RaidLog.Last();
                     var rw = log.LiberationReward;
                     Assert.AreEqual(hold, log.Success, at);
                     Assert.AreEqual("defense", log.Mode, at);
                     Assert.AreEqual(w.Id, log.SectorId, at);
-                    Assert.AreEqual(left + 1, log.Rooms.Count, at);
+                    Assert.AreEqual(1, log.Rooms.Count, at + ": tek oda raporu");
                     Assert.IsTrue(rw.Defense, at);
                     Assert.AreEqual(hold, rw.Held, at);
-                    Assert.AreEqual(left, rw.Abandoned, at);
                     Assert.AreEqual(hold ? "tutuldu" : "dustu", e.Outcome, at);
                     Assert.AreEqual(sim.S.Day, e.Closed, at);
-                    Assert.AreEqual(left, e.Abandoned, at);
                     Assert.AreEqual(hold, w.Captured, at);
                     Assert.AreEqual(attacks + (hold ? 0 : 1), sim.S.Counterattacks, at);
                     Assert.AreEqual(hold ? null : w.Id, rw.Counterattack, at);
                     Assert.AreEqual(alarm, sim.S.Alarm, at + ": alarm değişmez");
                     Assert.AreEqual(fon, sim.S.Fon, at + ": fon yok");
                     Assert.AreEqual(sim.S.Trust - trust, rw.Trust, at);
-                    deltas[(hold, left)] = sim.S.Trust - trust;
+                    deltas[(hold, roomTrust)] = sim.S.Trust - trust;
                     Assert.IsNull(sim.ActiveSiege, at);
                     Assert.IsFalse(rw.RegionCompleted, at);
                     Assert.IsNull(rw.ServerReward, at);
@@ -386,11 +387,11 @@ namespace Corrigible.Tests
                     Assert.AreEqual(hold ? Loc.F("{0}: {1} tutuldu.", sim.RegionName(w.Region), w.Name)
                         : Loc.F("{0}: {1} yeniden işgal altında.", sim.RegionName(w.Region), w.Name), sim.S.Moments.Last().Text, at);
                 }
-            for (int left = 0; left <= 2; left++)
+            foreach (int roomTrust in new[] { 1, 5 })
             {
-                Assert.AreEqual(-left, deltas[(true, left)], "kazanma, terk " + left);
-                Assert.AreEqual(-1 - left, deltas[(false, left)], "kaybetme, terk " + left);
-                Assert.Less(deltas[(false, left)], deltas[(true, left)]);
+                Assert.AreEqual(0, deltas[(true, roomTrust)], "kazanma, oda güveni " + roomTrust);
+                Assert.AreEqual(-1, deltas[(false, roomTrust)], "kaybetme, oda güveni " + roomTrust);
+                Assert.Less(deltas[(false, roomTrust)], deltas[(true, roomTrust)]);
             }
         }
 
@@ -406,7 +407,7 @@ namespace Corrigible.Tests
                 Defend(sim);
                 var ids = sim.S.Raid.Params.Squad.Select(x => x.PersonId).ToList();
                 int before = ExperienceOf(sim, ids);
-                PlayDefense(sim, 0, hold);
+                PlayDefense(sim, hold);
                 if (hold) Assert.Greater(ExperienceOf(sim, ids), before, "kazanınca deneyim");
                 else Assert.AreEqual(before, ExperienceOf(sim, ids), "kayıpta deneyim yok");
                 Assert.IsTrue(sim.S.RaidLog.Last().LiberationReward.Squad.All(x => !x.Dead), "ayakta dönenler yaşar");
@@ -424,7 +425,7 @@ namespace Corrigible.Tests
                 ForceSiege(sim);
                 Defend(sim);
                 string id = sim.S.Raid.Params.Squad[1].PersonId;
-                PlayDefense(sim, 0, hold, B => Down(B, BySlot(B, 1)));
+                PlayDefense(sim, hold, B => Down(B, BySlot(B, 1)));
                 var person = sim.Board.Person(id);
                 var outcome = sim.S.RaidLog.Last().LiberationReward.Squad[1];
                 Assert.IsTrue(outcome.Down);
@@ -443,23 +444,9 @@ namespace Corrigible.Tests
             }
         }
 
-        /// <summary>Terk edilen odada yatan ölür, kazanılsa da (K22).</summary>
-        [Test]
-        public void Defense_FallenInAbandonedRoom_Dies()
-        {
-            var sim = NewSim();
-            CaptureNext(sim);
-            ForceSiege(sim);
-            Defend(sim);
-            string id = sim.S.Raid.Params.Squad[2].PersonId;
-            PlayDefense(sim, 1, true, B => { if (B.Room.Index == 1) Down(B, BySlot(B, 2)); });
-            Assert.IsTrue(sim.S.RaidLog.Last().Success);
-            Assert.IsFalse(sim.Board.Person(id).Alive);
-        }
-
         // ---------- Kayıt ----------
         /// <summary>
-        /// İki yeni komutla tam harekât: alınan kanat, kapanışta kuşatma, savunma (bir oda terk, tutuldu), sonraki kuşatmada bırakma, yeniden
+        /// İki yeni komutla tam harekât: alınan kanat, kapanışta kuşatma, savunma (Ek5-S8 (a): tek oda, tutuldu), sonraki kuşatmada bırakma, yeniden
         /// alma ve yeni kuşatma kendiliğinden bırakma. Kayıttan kurulan oyunun durumu (izler, kuşatma günlüğü, sayaçlar, sektörler, kişiler)
         /// canlıyla aynı; başarısız komut yok. Eşik düşük (her iki vardiyada bir kuşatma), alarm yalnız komutlarla değişir.
         /// </summary>
@@ -472,7 +459,7 @@ namespace Corrigible.Tests
             Assert.IsNotNull(sim.PendingSiege);
             if (!sim.SiegeDecisionDue) ShelterEventKit.Close(sim);
             Defend(sim);
-            PlayDefense(sim, 1, true);
+            PlayDefense(sim, true);
             Assert.IsTrue(sim.S.RaidLog.Last().Success);
             for (int i = 0; i < 4 && sim.PendingSiege == null; i++) ShelterEventKit.Close(sim);
             if (!sim.SiegeDecisionDue) ShelterEventKit.Close(sim);
@@ -489,7 +476,7 @@ namespace Corrigible.Tests
             Assert.IsTrue(sim.Record.commands.Any(c => c.kind == "siege_yield"));
             var r = Restore(sim);
             Assert.AreEqual(State(sim), State(r));
-            Assert.AreEqual("f15", r.Record.facility);
+            Assert.AreEqual("f16", r.Record.facility);
             Assert.IsNull(r.S.Raid);
         }
 
@@ -505,7 +492,8 @@ namespace Corrigible.Tests
             Assert.AreEqual(2, r.ReplayFailures);
         }
 
-        /// <summary>Savunmanın ortasında kayıttan devam: aynı oda, aynı tahta.</summary>
+        /// <summary>Savunmanın ortasında kayıttan devam: aynı oda, aynı tahta (Ek5-S8 (a): tek oda; tahta kayda girmez, odanın ortasında
+        /// kaydedilen oyun aynı tahtayı açar). Tek rapor dosyalanıp sonuç yazılmadan da aynı.</summary>
         [Test]
         public void Replay_MidDefense_SameBoard()
         {
@@ -515,13 +503,19 @@ namespace Corrigible.Tests
             for (int i = 0; i < 4 && !live.SiegeDecisionDue; i++) ShelterEventKit.Close(live);
             Defend(live);
             var G = live.OpenRaidRoom();
+            Assert.IsTrue(Baskin.IsDefense(G));
             Calm(G);
-            ToGate(G);
-            Assert.IsTrue(Baskin.Pass(G));
-            Assert.IsTrue(live.AdvanceRaidRoom(live.RaidRoomReport(G)).Ok);
+            Assert.IsTrue(Baskin.EndTurn(G));
             var r = Restore(live);
             Assert.AreEqual(Baskin.Signature(live.OpenRaidRoom()), Baskin.Signature(r.OpenRaidRoom()));
             Assert.AreEqual(State(live), State(r));
+            Assert.IsTrue(Baskin.Retreat(G));
+            Assert.IsTrue(live.AdvanceRaidRoom(live.RaidRoomReport(G)).Ok);
+            Assert.IsTrue(live.RaidRoomsClosed);
+            var closed = Restore(live);
+            Assert.IsTrue(closed.RaidRoomsClosed);
+            Assert.AreEqual(live.FacilityRaidResult().Encode(), closed.FacilityRaidResult().Encode());
+            Assert.AreEqual(State(live), State(closed));
         }
     }
 }

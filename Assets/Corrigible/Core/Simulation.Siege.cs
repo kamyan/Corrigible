@@ -6,7 +6,7 @@ namespace Corrigible.Core
 {
     /// <summary>
     /// Tesis aşama 11 (Docs/TESIS-BASKINLARI-TASARIMI.md §9.1–9.3, §11.4): bekleyen karşı saldırı (kuşatma), savun ve bırak komutları,
-    /// üç odalı savunmanın sonucu, kalıcı tahtanın (izler) toplanması ve YZ onarımı. Kuşatma eşikte kurulur (<see cref="BeginSiege"/>,
+    /// tek odalı savunmanın sonucu (Ek5-S8 a), kalıcı tahtanın (izler) toplanması ve YZ onarımı. Kuşatma eşikte kurulur (<see cref="BeginSiege"/>,
     /// <c>ChangeAlarm</c>'dan); karar vardiyasında (<see cref="FacilitySiegeEntry.Due"/>) baskın emri kilitlidir, <see cref="DefendSector"/>
     /// (siege_defend) ya da <see cref="YieldSector"/> (siege_yield) verilir; karar verilmezse vardiya kapanışında kanat kendiliğinden
     /// bırakılır (<see cref="AdvanceFacilitySiege"/>). Her kural <see cref="DefenseOn"/> ya da <see cref="MarksOn"/> arkasındadır; yeni
@@ -59,7 +59,7 @@ namespace Corrigible.Core
         /// <summary>Odanın izleri (kalıcı tahta), liste (onarım) sırasıyla; kopya değil, okuyan değiştirmemeli. Kapalıyken boş.</summary>
         public IReadOnlyList<FacilityMark> FacilityMarksOf(string roomId) => FacilityMarks.Of(MarksOn ? Facility.Marks : null, roomId);
 
-        /// <summary>Kanadın üç odasının izlerinin kopyası, liste sırasıyla (baskın emrine kopyalanır).</summary>
+        /// <summary>Kanadın izlerinin (tek odası, saldırı odası) kopyası, liste sırasıyla (baskın emrine kopyalanır).</summary>
         public List<FacilityMark> WingMarks(string sectorId) => Facility == null ? new List<FacilityMark>()
             : Facility.Marks.Where(m => m != null && FacilityMarks.InWing(m.Room, sectorId)).Select(FacilityMarks.Copy).ToList();
 
@@ -79,14 +79,16 @@ namespace Corrigible.Core
         /// <summary>Savunmanın dalga sayısı (<see cref="RaidChain.DefenseWaveCount"/>).</summary>
         public int DefenseWaveCount => RaidChain.DefenseWaveCount(B);
 
-        /// <summary>Emirden önce, verilen kademede giriş odasının dalga takvimi (terk gecikmesiz; <see cref="RaidChain.DefenseSchedule"/>).
+        /// <summary>Emirden önce, verilen kademede savunmanın dalga takvimi (<see cref="RaidChain.DefenseSchedule"/>).
         /// Sunum (görev fişi) takvimi buradan okur, denge alanlarını kendisi sıkıştırmaz (K40).</summary>
-        public List<Baskin.DefenseWave> DefenseSchedulePreview(int tier) => RaidChain.DefenseSchedule(B, tier, null);
+        public List<Baskin.DefenseWave> DefenseSchedulePreview(int tier) => RaidChain.DefenseSchedule(B, tier);
 
         /// <summary>Saha rölesinin canı, verilen kazanımlarla (Siper eki; <see cref="RaidChain.DefenseRelayHp"/>).</summary>
         public int DefenseRelayHpFor(IReadOnlyCollection<string> perks) => RaidChain.DefenseRelayHp(B, perks);
 
-        /// <summary>Savunmada terk edilen (içeri çekilinen) oda başına güven kaybı.</summary>
+        /// <summary>Savunmada terk edilen (içeri çekilinen) oda başına güven kaybı. Ek 5 (Ek5-A3b, Ek5-S8 a, Ek5-S12): savunma tek odadır,
+        /// terk edilen oda yoktur; <see cref="Balance.facilityDefenseRoomTrust"/> ölü alandır (silinmez) ve sonuç bunu okumaz
+        /// (<see cref="ResolveDefense"/>). Okuyucu sunum için Ek5-A7'ye kadar kalır.</summary>
         public int DefenseRoomTrust => Math.Max(0, B.facilityDefenseRoomTrust);
 
         /// <summary>Emir bir savunma mı (<see cref="RaidChain.IsDefense"/>).</summary>
@@ -148,8 +150,8 @@ namespace Corrigible.Core
         public string YieldSectorCheck() => SiegeCommandCheck();
 
         /// <summary>
-        /// Savunma emri (siege_defend; argümansız): kuşatılan kanadın üç odasında üç odalı savunma (<see cref="RaidParams.Mode"/>
-        /// "defense"). Tohum S.Rng'den çekilmez (<c>Rng.Mix(S.Seed, SiegeSalt + girdi dizini)</c>, K12); fon düşmez, sektörün denemesi
+        /// Savunma emri (siege_defend; argümansız): kuşatılan kanadın odasında savunma (<see cref="RaidParams.Mode"/> "defense"; Ek 5,
+        /// Ek5-S8 a: tek oda, saldırı odası). Tohum S.Rng'den çekilmez (<c>Rng.Mix(S.Seed, SiegeSalt + girdi dizini)</c>, K12); fon düşmez, sektörün denemesi
         /// artmaz, baskın sayısı artar (K9). Kadro, pano kilidi ve EMP hücresi baskın emrindeki gibi. Odalar ve sonuç baskınınkiyle aynı
         /// API'dir (raid_room, raidres).
         /// </summary>
@@ -190,10 +192,11 @@ namespace Corrigible.Core
 
         // ---------- Savunmanın sonucu ----------
         /// <summary>
-        /// Üç odalı savunmanın sonucu (raidres; <c>ResolveLiberationRaidCore</c>'dan, §3.5): kadro döner (deneyim yalnız kazanınca; kazanınca
-        /// ekibin odasında yatan ve ekiple gelen çıkarılır, kayıpta yatan ölür), günlük ve sayım; izler (son odanın raporundan, terk edilen
-        /// odalarınki silinir); kaybedilirse kanat düşer. Güven: terk edilen oda başına −<see cref="DefenseRoomTrust"/> ve sivil kaybı
-        /// (kayıpta ek olarak kanadın düşmesi). Alarm, fon, ganimet, evrak, ödül ve öğrenme yoktur. RNG çekmez.
+        /// Savunmanın sonucu (raidres; <c>ResolveLiberationRaidCore</c>'dan, §3.5): kadro döner (deneyim yalnız kazanınca; kazanınca
+        /// ekibin odasında yatan çıkarılır, kayıpta yatan ölür), günlük ve sayım; izler (odanın raporundan); kaybedilirse kanat düşer.
+        /// Güven: sivil kaybı (kayıpta ek olarak kanadın düşmesi). Alarm, fon, ganimet, evrak, ödül ve öğrenme yoktur. RNG çekmez.
+        /// Ek 5 (Ek5-A3b, Ek5-S8 a): savunma tek odadır; terk edilen oda yoktur, oda başına güven kaybı (<see cref="DefenseRoomTrust"/>)
+        /// kalktı.
         /// </summary>
         ActResult ResolveDefense(RaidState raid, RaidResult result)
         {
@@ -204,8 +207,7 @@ namespace Corrigible.Core
             var team = Team(raid.Team);
             S.Raid = null; S.Liberation.ActiveSector = null;
             int down = Math.Max(0, Math.Min(3, result.Down));
-            int abandoned = RaidChain.Abandoned(raid.Params, raid.Reports);
-            var reward = new LiberationRaidReward { Defense = true, Held = result.Success, Abandoned = abandoned };
+            var reward = new LiberationRaidReward { Defense = true, Held = result.Success };
             if (team != null)
             {
                 team.Task = null; team.Busy = 1;
@@ -228,11 +230,10 @@ namespace Corrigible.Core
             if (MarksOn) UpdateFacilityMarks(raid.Params, raid.Reports, reward);
             entry.Outcome = result.Success ? SiegeHeld : SiegeLost;
             entry.Closed = S.Day;
-            entry.Abandoned = abandoned;
             int civilianLoss = Math.Max(0, result.Collateral) * B.liberationTrustPerCivilian;
             if (result.Success) Moment("good", Loc.F("{0}: {1} tutuldu.", RegionName(sector.Region), sector.Name));
             else FallSector(sector, reward);
-            ChangeTrust(reward, -DefenseRoomTrust * abandoned - civilianLoss);
+            ChangeTrust(reward, -civilianLoss);
             if (S.Ending == "dagilma") return ActResult.Success(Loc.T("Sivil güven tükendi. Halk direnişe sırtını döndü."));
             return ActResult.Success(result.Success ? Loc.F("{0}: {1} tutuldu.", RegionName(sector.Region), sector.Name)
                 : Loc.F("{0}: {1} düştü.", RegionName(sector.Region), sector.Name));
@@ -242,27 +243,19 @@ namespace Corrigible.Core
         /// <summary>
         /// Baskının (saldırı ya da savunma) oda raporlarından izleri toplar (§9.1; raidres): oynanan her odanın ziyaretlerinden türetilir
         /// (<see cref="FacilityMarks.Derive"/>; plan emrin kademesi ve şartıyla) ve kalıcı tahtaya birleştirilir (<see cref="FacilityMarks.Merge"/>).
-        /// Savunmada terk edilen odaların izleri silinir (<see cref="FacilityMarks.Wipe"/>, K32); oynanmamış odalar değişmez. Defter reward'a
-        /// yazılır (yeni, silinen, terkle silinen). RNG çekmez.
+        /// Oynanmamış odalar değişmez. Defter reward'a yazılır (yeni, silinen). RNG çekmez.
         /// </summary>
         void UpdateFacilityMarks(RaidParams p, IReadOnlyList<RoomReport> reports, LiberationRaidReward reward)
         {
             var plan = FacilityPlan;
             if (plan == null || reports == null || reports.Count == 0 || p.Rooms == null) return;
-            bool defense = RaidChain.IsDefense(p);
-            int lastRoom = reports[reports.Count - 1].Room;
             bool events = !string.IsNullOrEmpty(p.Event);
+            // Raporun oda numarası oda dizinidir (Ek 5'in tek odalı emrinde 3), emirdeki sıra değil: ziyaretler odanın dizinine göre
             for (int idx = 1; idx <= p.Rooms.Count; idx++)
             {
                 var room = plan.Room(p.Rooms[idx - 1]);
                 if (room == null) continue;
-                if (defense && idx < lastRoom)
-                {
-                    int wiped = FacilityMarks.Wipe(Facility.Marks, room.Id);
-                    if (reward != null) reward.MarksWiped += wiped;
-                    continue;
-                }
-                var visits = reports.Where(r => r.Room == idx).ToList();
+                var visits = reports.Where(r => r.Room == room.Index).ToList();
                 if (visits.Count == 0) continue;
                 var derived = FacilityMarks.Derive(room, visits, S.Day, room.PlanCells(p.Tier, events));
                 var (added, gone) = FacilityMarks.Merge(Facility.Marks, room.Id, derived);
@@ -292,7 +285,7 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// YZ onarımı (vardiya kapanışı; §9.1, K31): işgaldeki (alınmamış) her kanatta, bölge ve sektör sırasıyla, kanadın üç odasının
+        /// YZ onarımı (vardiya kapanışı; §9.1, K31): işgaldeki (alınmamış) her kanatta, bölge ve sektör sırasıyla, kanadın (tek odasının)
         /// izlerinden listede en önde duran <see cref="Balance.facilityRepairPerShift"/> tanesi silinir ve onarım günlüğüne
         /// (<see cref="FacilityState.Repairs"/>) bugünün günüyle kopyalanır. Alınmış kanatta onarım yok. Mars finali açıkken Mars'ın
         /// kanatları on iki bölgeden sonra onarılır (kaybedilen kanadın izleri yeniden denemede azalır). Çekimsiz.

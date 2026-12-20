@@ -185,10 +185,10 @@ namespace Corrigible.Desk.Tests
         public void UiState_Reset_ClearsStage5Fields()
         {
             var ui = new BoardUiState { BookSpread = 2, NewItem = new NewItemState { Day = 3, Id = "esya-12", Slid = true, Touched = true } };
-            ui.RecipePoses["is-1"] = new Vector3(520, 330, 4);
+            ui.SetChipPose(BoardUiState.ChipId("metal", 0), new Vector3(520, 330, 4));
             ui.Reset();
             Assert.AreEqual(0, ui.BookSpread);
-            Assert.IsEmpty(ui.RecipePoses);
+            Assert.IsEmpty(ui.ChipPoses);
             Assert.IsNull(ui.NewItem);
         }
 
@@ -227,9 +227,13 @@ namespace Corrigible.Desk.Tests
             var t = Fresh();
             try
             {
-                var paths = ((JArray)JObject.Parse(System.IO.File.ReadAllText(SiginakThemeSetup.TokensPath))["_local_a5"]["new"]).Select(p => (string)p).ToList();
+                var root = JObject.Parse(System.IO.File.ReadAllText(SiginakThemeSetup.TokensPath));
+                var paths = ((JArray)root["_local_a5"]["new"]).Select(p => (string)p).ToList();
                 Assert.AreEqual(13, paths.Count);
-                var missing = paths.Where(p => !HasKey(t, p.StartsWith("colors.") ? p.Substring(7) : p)).ToList();
+                // Ek5-F10: YENİ'nin eski levhası (board.newTag) kalktı; fişteki şerit board.k4v8.slip.isNew
+                var gone = paths.Where(p => SiginakThemeSetup.IsRemoved(root.SelectToken(p))).ToList();
+                CollectionAssert.AreEquivalent(new[] { "board.newTag.color", "board.newTag.ink", "board.newTag.sizeMm", "board.newTag.capMm" }, gone, "kalkanlar");
+                var missing = paths.Except(gone).Where(p => !HasKey(t, p.StartsWith("colors.") ? p.Substring(7) : p)).ToList();
                 Assert.IsEmpty(missing, "temada karşılığı olmayan yerel tokenlar: " + string.Join(", ", missing));
             }
             finally { Object.DestroyImmediate(t); }
@@ -250,11 +254,6 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(0.1f, t.Number("recipeBook.coverDelayS"), 1e-4);
                 Assert.AreEqual(6f, t.Number("cards.recipeHeldTiltDeg"), 1e-4);
                 Assert.AreEqual(0.25f, t.Number("motion.board.bookDropS"), 1e-4);
-                // Ek 4 · E3 11.9 (K4-S12, tasarım K4): YENİ mavi (#1A4789; kırmızı yalnız YZ, S22), kit kartının sağ altında 47 × 13 mm
-                Assert.AreEqual("1A4789", ColorUtility.ToHtmlStringRGB(t.ColorOf("board.newTag.color")));
-                Assert.AreEqual("F7EFD8", ColorUtility.ToHtmlStringRGB(t.ColorOf("board.newTag.ink")));
-                Assert.AreEqual(new Vector2(47, 13), t.Vector2Of("board.newTag.sizeMm"));
-                Assert.AreEqual(9.4f, t.Number("board.newTag.capMm"), 1e-4);
                 Assert.AreEqual("8A4A12", ColorUtility.ToHtmlStringRGB(t.ColorOf("stamp.stopped")), "Rev6 Aşama 3 (S22): DURDU amber");
                 Assert.AreEqual("solid", t.Text("stamp.stopped.edge"));
                 Assert.AreEqual("öne gelir, kadrajın altına kayar; ekranda düğme yok (sekmeler ve kapak)", t.Text("recipeBook.readPose"),

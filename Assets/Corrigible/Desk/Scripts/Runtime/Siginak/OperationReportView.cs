@@ -97,7 +97,8 @@ namespace Corrigible.Desk
         Action filed;
 
         static SiginakTheme T => SiginakTheme.Active;
-        static readonly Color OpDimFallback = new Color(0, 0, 0, 0.62f);
+        // Ek 4 · E4 9c (S64): tokenla aynı (report.opDim α 0,81)
+        static readonly Color OpDimFallback = new Color(0, 0, 0, 0.81f);
         static Color DimColor => T != null && T.TryGet("report.opDim", out var c) ? c : OpDimFallback;
 
         /// <summary>Raporun mavi damga mürekkebi: haritanın <c>stamp.sectorRetaken</c>'i yerine soluk lacivert <c>report.stampInk</c> (OP-S4); öbürleri aynı.</summary>

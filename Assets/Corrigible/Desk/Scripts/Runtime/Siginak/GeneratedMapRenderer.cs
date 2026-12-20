@@ -40,6 +40,8 @@ namespace Corrigible.Desk
         [SerializeField] UILineGraphic frontier;
         [Tooltip("Lejantın “kablo hattı” satırının simgesi: kesik çizgi ve uçlarındaki raptiyeler.")]
         [SerializeField] UILineGraphic legendCable, legendCablePins;
+        [Tooltip("Lejantın “işgal” karesinin iki taraması (45°, −45°): renkleri mapLiberation.occupiedHatch[i] × hatchGain (Ek 4 · E4 9a).")]
+        [SerializeField] RawImage[] legendHatch = Array.Empty<RawImage>();
 
         // Kat anahtarları (tema anahtar denetimi sabit dizgi ister)
         static readonly string[] HaloWidth = { "space.mapGen.haloWidth[0]", "space.mapGen.haloWidth[1]", "space.mapGen.haloWidth[2]", "space.mapGen.haloWidth[3]" };
@@ -47,6 +49,7 @@ namespace Corrigible.Desk
         static readonly string[] WaterOffset = { "space.mapGen.waterlineOffset[0]", "space.mapGen.waterlineOffset[1]", "space.mapGen.waterlineOffset[2]" };
         static readonly string[] WaterWidth = { "space.mapGen.waterlineWidth[0]", "space.mapGen.waterlineWidth[1]", "space.mapGen.waterlineWidth[2]" };
         static readonly string[] WaterAlpha = { "space.mapGen.waterlineAlpha[0]", "space.mapGen.waterlineAlpha[1]", "space.mapGen.waterlineAlpha[2]" };
+        static readonly string[] OccupiedHatch = { "mapLiberation.occupiedHatch[0]", "mapLiberation.occupiedHatch[1]" };
         // Haritanın masadaki nesnelerin altında kalan yerleri (x, y, genişlik, yükseklik). Ek 4 · E3 düzen: harita anahtar rayına
         // yaklaşınca ray, harita pozundan kâğıdın ön bandını örter (occluderRail)
         static readonly string[][] Occluders =
@@ -342,6 +345,20 @@ namespace Corrigible.Desk
                     new[] { t.NumberOf("space.mapGen.legendCableDash[0]", 6), t.NumberOf("space.mapGen.legendCableDash[1]", 4) }, true);
             }
             if (legendCablePins != null) Style(legendCablePins, t.ColorOf("mapLiberation.cablePin"), t.NumberOf("space.mapGen.legendCablePin", 7), null, true);
+            // Ek 4 · E4 9a (S57): lejantın işgal karesi haritadaki taramayla aynı tokenlardan (sahneye elle yazılan renk kaymasın)
+            for (int i = 0; i < legendHatch.Length; i++)
+                if (legendHatch[i] != null) legendHatch[i].color = LegendHatchColor(t, i);
+        }
+
+        /// <summary>
+        /// Lejantın işgal karesinin <paramref name="index"/>. taraması: <c>mapLiberation.occupiedHatch[i]</c>'nin rengi, alfası × <c>hatchGain</c>
+        /// (en çok 1; bölgelerdeki taramayla aynı kural, <see cref="LiberationRegionMarks"/>).
+        /// </summary>
+        public static Color LegendHatchColor(SiginakTheme t, int index)
+        {
+            var c = t.ColorOf(OccupiedHatch[Mathf.Clamp(index, 0, OccupiedHatch.Length - 1)]);
+            c.a = Mathf.Min(1, c.a * t.NumberOf("mapLiberation.hatchGain", 1));
+            return c;
         }
 
         /// <summary>

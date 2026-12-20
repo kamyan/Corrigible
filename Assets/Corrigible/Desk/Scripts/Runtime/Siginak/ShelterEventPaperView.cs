@@ -28,6 +28,15 @@ namespace Corrigible.Desk
     /// dolgusuz ışığında kararıyordu); örtünün kazancı (<see cref="MapPaperShade.Hold"/>) hareketle çekmecedeki ışıklı kâğıdın
     /// parlaklığı (<c>shelterEvent.paper.drawerGain</c>) ile eldeki parlaklık arasında kayar. Tepside ve çekmecede ışıklı Quad ve eski
     /// katman. Yüzün son işlem sonrası kâğıdı yoksa (testlerin yalın görünümü) hiçbir şey değişmez.</item>
+    /// <item>Ek 4 · E4 7b (K8R uç karesi): inişte kısa çapraz geçiş (<c>shelterEvent.motion.crossfadeS</c>, 0,3 s). PostWorld kâğıdının
+    /// ve örtünün örtücülüğü (<see cref="Cover"/>) elde ve yolda 1; tepsiye/tablaya oturduktan sonraki crossfadeS saniyede (kâğıt durur, durum
+    /// zaten Tray/Door/Outbox, <see cref="Busy"/> değil) 1 → 0, ikinci dereceden ((1 − t/crossfadeS)²: alfa doğrusal ışıkta karışır, koyu
+    /// ışıklı kâğıda doğru L* sonda hızlanıyordu), sonra eski katman ve ışıklı Quad. Örtücülük 1'in altındayken alttaki ışıklı
+    /// Quad da açık (ışıklı kâğıttan ışıksıza tek karelik ton sıçraması kalmaz). Geçiş yolun sonunda değil durduktan sonra: PostWorld kâğıdı
+    /// derinlikle örtülmez (çekmecenin ağzından geçerken önündeki parçanın üstünde kalır) ve K8D → K8 dönüşünde poz ışığı ışıklı Quad'da
+    /// kare kare sıçrar. Ele alışta geçiş yok (E3'teki gibi ilk kare PostWorld): alındığı karede çekmece lambası söner ve ışıklı Quad
+    /// kararır; geçiş bunu gösteriyordu. İnişin geçişinde yeniden alınan kâğıt da ele alış gibi anında 1'e döner (aynı karede lamba söner;
+    /// yolda ışıklı Quad'la karışım kâğıt hareket ederken sıçrıyordu) (adim_7.md, 7b).</item>
     /// <item>Çarpıştırıcı yalnız veri varken, etkileşimliyken ve kâğıt tepside, kapı panosunda ya da eldeyken açık; kaydedilmiş sahnede
     /// kapalıdır.</item>
     /// <item>Tepside üzerine gelme etiketini tepsinin kendi hedefi verir (kâğıt tepsinin çocuğudur; işaretçi girişi ona da ulaşır);
@@ -84,6 +93,11 @@ namespace Corrigible.Desk
         int worldLayer;
         /// <summary>Örtüde çekmecedeki parlaklığın ağırlığı (1 = çekmecedeki ışıklı kâğıt, 0 = eldeki) ve hareketin iki ucu.</summary>
         float hold, holdFrom, holdTo;
+        /// <summary>Ek 4 · E4 7b: PostWorld kâğıdının ve örtünün örtücülüğü (0 = alttaki ışıklı Quad, 1 = ışıksız kâğıt).</summary>
+        float cover = 1f;
+        /// <summary>Ek 4 · E4 7b: inişten sonraki çapraz geçiş sürüyor (kâğıt dinlenme yerinde, hâlâ PostWorld'de) ve geçen süre.</summary>
+        bool settling;
+        float settleElapsed;
 
         /// <summary>Tepsideki kâğıda tıklandı (köprü ele alır).</summary>
         public event Action Clicked;
@@ -130,6 +144,8 @@ namespace Corrigible.Desk
         static float DropS => Num("shelterEvent.motion.dropS", 0.35f);
         static float ToHandS => Num("shelterEvent.motion.toHandS", 0.3f);
         static float ToTrayS => Num("shelterEvent.motion.toTrayS", 0.3f);
+        /// <summary>Ek 4 · E4 7b: uçlardaki çapraz geçişin süresi (ışıklı Quad ↔ ışıksız PostWorld kâğıdı).</summary>
+        public static float CrossfadeS => Num("shelterEvent.motion.crossfadeS", 0.3f);
         static float DropFromM => Num("shelterEvent.tray.dropFromM", 0.08f);
         static float HandHeightFraction => Num("shelterEvent.hand.heightFraction", 0.8f);
         static float PaperHeightM => ShelterEventPaperFace.HeightMm * 0.001f;
@@ -166,6 +182,14 @@ namespace Corrigible.Desk
         public MapPaperShade Shade => shade;
         /// <summary>Örtüde çekmecedeki parlaklığın ağırlığı (PostWorld dışında 0).</summary>
         public float HoldWeight => postWorld ? hold : 0f;
+        /// <summary>
+        /// Ek 4 · E4 7b: PostWorld kâğıdının örtücülüğü (PostWorld dışında 0). Elde ve yolda 1, tepsiye/tablaya oturduktan sonraki
+        /// <see cref="CrossfadeS"/> saniyede 1 → 0, ikinci dereceden (bu sürede yeniden alınırsa anında 1); 1'in
+        /// altındayken ışıklı Quad da açık.
+        /// </summary>
+        public float Cover => postWorld ? cover : 0f;
+        /// <summary>Ek 4 · E4 7b: inişten sonraki çapraz geçiş sürüyor (dinlenme yerinde, PostWorld'den ışıklı Quad'a).</summary>
+        public bool Settling => settling;
 
         // ------------------------------------------------------------------ kurulum
 
@@ -248,6 +272,9 @@ namespace Corrigible.Desk
             // Örtü: ele gelirken çekmecedeki parlaklıktan eldekine, dönerken tersine (yarıda dönen kâğıt bulunduğu yerden)
             holdFrom = hold;
             holdTo = to == Goal.Hand ? 0f : 1f;
+            // Ek 4 · E4 7b: yolda örtücülük 1 (inişin geçişinde yeniden alınan kâğıt da ele alış gibi anında)
+            settling = false;
+            UpdateCover();
             if (moveSeconds <= 0f) Advance(0f);
         }
 
@@ -366,6 +393,7 @@ namespace Corrigible.Desk
         public void HideNow()
         {
             moving = false;
+            settling = false;
             ResetHandLayout();
             data = null;
             if (face != null) { face.ShowStamp(false, false); face.Bind(null); }
@@ -385,7 +413,7 @@ namespace Corrigible.Desk
 
         void SetVisuals(bool on)
         {
-            bool quad = on && !postWorld;
+            bool quad = on && (!postWorld || cover < 1f);
             if (paper != null && paper.enabled != quad) paper.enabled = quad;
             if (faceCanvas != null && faceCanvas.enabled != on) faceCanvas.enabled = on;
         }
@@ -397,11 +425,12 @@ namespace Corrigible.Desk
         /// </summary>
         void ApplyPostWorld()
         {
-            bool on = Busy && face != null && face.HasPostWorldPaper && faceCanvas != null;
+            bool on = (Busy || settling && where != Where.Hidden) && face != null && face.HasPostWorldPaper && faceCanvas != null;
             if (on == postWorld) return;
             postWorld = on;
-            // Işıklı Quad'dan gelen kâğıt çekmecedeki parlaklıkla başlar
+            // Işıklı Quad'dan gelen kâğıt çekmecedeki parlaklıkla başlar; örtücülük 1 (E4 7b: ele alışta geçiş yok, inişte var)
             hold = on ? 1f : 0f;
+            cover = 1f;
             PushHold();
             if (faceCanvas != null)
             {
@@ -412,11 +441,43 @@ namespace Corrigible.Desk
                     if (t.gameObject.layer != layer) t.gameObject.layer = layer;
             }
             if (face != null) face.SetPostWorld(on);
-            if (paper != null)
+            PushCover();
+        }
+
+        /// <summary>
+        /// Ek 4 · E4 7b: örtücülüğü yazar. İnişten sonra 1 → 0, (1 − t/crossfadeS)² (<see cref="settling"/>); yolda, elde ve PostWorld
+        /// dışında 1.
+        /// </summary>
+        void UpdateCover()
+        {
+            float next = 1f;
+            float c = CrossfadeS;
+            if (postWorld && c > 0f && settling)
             {
-                bool quad = !on && where != Where.Hidden;
-                if (paper.enabled != quad) paper.enabled = quad;
+                float rest = Mathf.Clamp01(1f - settleElapsed / c);
+                next = rest * rest;
             }
+            next = Mathf.Clamp01(next);
+            // Yalnız değişince yazar (Quad'ın açıklığını başka bir şey de yazabilir; her karede ezilmesin)
+            if (next == cover) return;
+            cover = next;
+            PushCover();
+        }
+
+        /// <summary>Ek 4 · E4 7b: örtücülüğü yüzün kâğıdına ve örtüye yazar, ışıklı Quad'ı örtücülük 1'in altındayken açar.</summary>
+        void PushCover()
+        {
+            float a = postWorld ? cover : 1f;
+            if (face != null) face.SetPostWorldCover(a);
+            if (shade != null) shade.SetOpacity(a);
+            PushQuad();
+        }
+
+        void PushQuad()
+        {
+            if (paper == null) return;
+            bool quad = where != Where.Hidden && (!postWorld || cover < 1f);
+            if (paper.enabled != quad) paper.enabled = quad;
         }
 
         /// <summary>Örtünün kazancına çekmecedeki parlaklığı yazar (PostWorld dışında ağırlık 0).</summary>
@@ -463,7 +524,14 @@ namespace Corrigible.Desk
                     if (postWorld) { hold = Mathf.Clamp01(Mathf.Lerp(holdFrom, holdTo, e)); PushHold(); }
                 }
             }
+            else if (settling)
+            {
+                // Ek 4 · E4 7b: inişin çapraz geçişi dinlenme yerinde; bitince eski katman ve ışıklı Quad
+                settleElapsed += Mathf.Max(0f, dt);
+                if (settleElapsed >= CrossfadeS) { settling = false; ApplyPostWorld(); }
+            }
             else if (where == Where.Hand || where == Where.Stamping) Place(HandTarget);
+            UpdateCover();
             ApplyCollider();
         }
 
@@ -472,6 +540,9 @@ namespace Corrigible.Desk
             if (arriveAs == Where.Hidden) { HideNow(); return; }
             // ToHand sırasında iz basıldıysa kâğıt elde izle kalır
             if (where == Where.Stamping) return;
+            // Ek 4 · E4 7b: ışıklı Quad'a dönüş dinlenme yerinde çapraz geçişle (PostWorld bu sürede açık kalır)
+            settling = postWorld && CrossfadeS > 0f && (arriveAs == Where.Tray || arriveAs == Where.Door || arriveAs == Where.Outbox);
+            settleElapsed = 0f;
             SetWhere(arriveAs);
         }
 

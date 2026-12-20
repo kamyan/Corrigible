@@ -8,7 +8,7 @@ namespace Corrigible.Core
     /// Tesis baskınının ekipmanı ve ekibin uzman olmayan birimleri (aşama 8; Docs/TESIS-BASKINLARI-TASARIMI.md §5): birim sınıfları
     /// (<see cref="Unit.Class"/>: köpek, aygıt, tutsak), ekip ve engel yüklemleri, ekipman eylemleri (örme seti: tel ve kalas, dinamit
     /// lokumu, yaylı taret, yürüyen yem, makaralı vinç, kumanda kelepçesi), aygıtların makine evresindeki çalışması ve hurda; köpeğin
-    /// komutları (havla, getir, kokla), tutsağın süresi ve kendi eylemi (komuta), odaya ekiple giren köpek ve tutsak. Her kural tesis
+    /// komutları (havla, getir), tutsağın süresi ve kendi eylemi (komuta), odaya ekiple giren köpek ve tutsak. Her kural tesis
     /// odasına bağlıdır (<see cref="BState.Room"/>) ya da yalnız <see cref="Unit.Class"/> dolu birimlerde çalışır: örnek tahtada Class
     /// hep null, bütün süzgeçler bugünkü <c>Side == 'p'</c> ile aynı sonucu verir. Kurallar RNG çekmez.
     /// </summary>
@@ -20,7 +20,7 @@ namespace Corrigible.Core
 
         /// <summary>Ekip uzmanı: kadro birimi (örnek tahtada her Side 'p' birim).</summary>
         public static bool IsSpecialist(Unit u) => u != null && u.Side == 'p' && u.Class == null;
-        /// <summary>Aygıt (taret, yem, vinç): yürümez, eylem vermez, sonuç listelerine, kaçışa ve GEÇ'e girmez. Eski
+        /// <summary>Aygıt (taret, yem, vinç): yürümez, eylem vermez, sonuç listelerine ve kaçışa girmez. Eski
         /// <see cref="IsDevice"/> (pano, anten, vana: "donanım") ile karıştırılmasın.</summary>
         public static bool IsGadget(Unit u) => u?.Class == ClassGadget;
         public static bool IsDog(Unit u) => u?.Class == ClassDog;
@@ -52,22 +52,22 @@ namespace Corrigible.Core
         }
 
         // ---------- Eylem kimlikleri ----------
-        /// <summary>Aşama 8 eylem kimlikleri: ekipman (tel, kalas, lokum, taret, yem, vinç, kelepçe) ve birim (havla, getir, kokla,
+        /// <summary>Aşama 8 eylem kimlikleri: ekipman (tel, kalas, lokum, taret, yem, vinç, kelepçe) ve birim (havla, getir,
         /// komuta). <see cref="ActionKinds"/> aşama 6'nın altısı olarak kalır (K2).</summary>
         public const string ActWire = "tel", ActPlank = "kalas", ActCharge = "lokum", ActTurret = "taret", ActDecoy = "yem", ActWinch = "vinc",
-            ActClamp = "kelepce", ActBark = "havla", ActFetch = "getir", ActSniff = "kokla", ActCommand = "komuta";
+            ActClamp = "kelepce", ActBark = "havla", ActFetch = "getir", ActCommand = "komuta";
 
         /// <summary>Uzmanın ekipman eylemleri (sabit sıra; kimin hangisini verebileceği <see cref="Unit.Gear"/>'a bağlı).</summary>
         public static readonly string[] GearActionKinds = { ActWire, ActPlank, ActCharge, ActTurret, ActDecoy, ActWinch, ActClamp };
-        /// <summary>Uzman olmayan birimlerin eylemleri: köpeğin üç komutu ve tutsağın kendi eylemi.</summary>
-        public static readonly string[] UnitActionKinds = { ActBark, ActFetch, ActSniff, ActCommand };
+        /// <summary>Uzman olmayan birimlerin eylemleri: köpeğin iki komutu ve tutsağın kendi eylemi.</summary>
+        public static readonly string[] UnitActionKinds = { ActBark, ActFetch, ActCommand };
         /// <summary>Bot adayları için hepsi: <see cref="ActionKinds"/> + <see cref="GearActionKinds"/> + <see cref="UnitActionKinds"/>
         /// (sabitlerle yazılır: kısmi sınıfların alan ilklendirme sırasına bağlı kalmasın).</summary>
         public static readonly string[] AllActionKinds =
         {
             ActAmbush, ActRush, ActDrag, ActThrow, ActJoint, ActVent,
             ActWire, ActPlank, ActCharge, ActTurret, ActDecoy, ActWinch, ActClamp,
-            ActBark, ActFetch, ActSniff, ActCommand,
+            ActBark, ActFetch, ActCommand,
         };
 
         /// <summary>Ekipman eyleminin gerektirdiği eşya (<see cref="FacilityGear"/> kimliği); öbür eylemlerde null.</summary>
@@ -86,12 +86,12 @@ namespace Corrigible.Core
         }
 
         // ---------- Köpek ve tutsak: önkoşul, hedef, kural (parça C) ----------
-        /// <summary>Köpeğin ve tutsağın eylem önkoşulu (ortak önkoşuldan sonra, <see cref="CanAction"/>): köpek yalnız havla, getir ve
-        /// kokla; tutsak yalnız komuta (K15, K13). Öbür sınıflar hiçbirini veremez.</summary>
+        /// <summary>Köpeğin ve tutsağın eylem önkoşulu (ortak önkoşuldan sonra, <see cref="CanAction"/>): köpek yalnız havla ve
+        /// getir; tutsak yalnız komuta (K15, K13). Öbür sınıflar hiçbirini veremez.</summary>
         static bool UnitCanAction(BState B, Unit u, string kind)
         {
             // Aşama 10: erimde ayakta koku yayıcı varsa köpek komut alamaz (yürüyüş serbest)
-            if (IsDog(u)) return (kind == ActBark || kind == ActFetch || kind == ActSniff) && !EmitterBlocks(B, u);
+            if (IsDog(u)) return (kind == ActBark || kind == ActFetch) && !EmitterBlocks(B, u);
             if (IsCaptive(u)) return kind == ActCommand;
             return false;
         }
@@ -104,7 +104,6 @@ namespace Corrigible.Core
                 case ActClamp: return ClampTargets(B, u);
                 case ActBark: return new List<Pt> { new Pt(u.X, u.Y) };
                 case ActFetch: return FetchTargets(B, u);
-                case ActSniff: return SniffTargets(B, u);
                 case ActCommand: return CommandTargets(B, u);
                 default: return new List<Pt>();
             }
@@ -118,7 +117,6 @@ namespace Corrigible.Core
                 case ActClamp: ApplyClamp(B, u, x, y); break;
                 case ActBark: ApplyBark(B, u); break;
                 case ActFetch: ApplyFetch(B, u, x, y); break;
-                case ActSniff: ApplySniff(B, u, x, y); break;
                 case ActCommand: ApplyCommand(B, u, x, y); break;
             }
         }
@@ -329,49 +327,21 @@ namespace Corrigible.Core
             CountTally(B, FacilityCounters.Dog);
         }
 
-        /// <summary>Kokla: kaçıştan önce, odada henüz koklanmadıysa ve odanın ileri geçidi varsa (hedef odada yok), köpeğin karesindeki ya
-        /// da dik komşusundaki ileri geçit kareleri.</summary>
-        static List<Pt> SniffTargets(BState B, Unit u)
-        {
-            var o = new List<Pt>();
-            if (B.Escape || B.Sniffed != 0 || B.Room == null) return o;
-            foreach (var f in B.Room.Forward) if (Man(f.X, f.Y, u.X, u.Y) <= 1) o.Add(f);
-            return o;
-        }
-
-        /// <summary>Köpek sıradaki odanın kokusunu alır: <see cref="BState.Sniffed"/> = sıradaki oda (oda raporunun Sniff'i; planı
-        /// <c>Simulation.AdvanceRaidRoom</c> öğrenir, K30). Fx "sniff": X/Y geçit karesi, Unit köpek, N sıradaki oda.</summary>
-        static void ApplySniff(BState B, Unit u, int x, int y)
-        {
-            B.Sniffed = B.Room.Index + 1;
-            AddFx(B, new Fx { K = "sniff", X = x, Y = y, Unit = u.Id, N = B.Sniffed });
-            Say(B, Loc.T("Köpek sıradaki odanın kokusunu aldı: plan çıktı."), "good");
-            CountTally(B, FacilityCounters.Dog);
-        }
-
-        // ---------- Oda girişi: köpek ve tutsak (§5.8, §5.9) ----------
+        // ---------- Oda girişi: köpek (§5.8) ----------
         /// <summary>
-        /// Odaya ekiple giren uzman olmayan birimlerin kayıtları (sıra: köpekler sahibin kadro sırasıyla, sonra tutsaklar): ilk odada
-        /// (<see cref="RoomSetup.Carry"/> null) emirde köpeği olan her kişinin köpeği, sonraki odalarda önceki raporun ayaktaki köpekleri
-        /// ve tutsakları (<see cref="RoomSetup.CarryUnits"/>; düşen köpek yalnız raporda taşınır). Ekipmansız kadroda boş.
+        /// Odaya ekiple giren uzman olmayan birimlerin kayıtları: emirde köpeği olan her kişinin köpeği, sahibin kadro sırasıyla.
+        /// Ekipmansız kadroda boş.
         /// </summary>
-        static List<RoomUnit> EnteringUnits(BState B, List<SquadSlot> squad, RoomSetup setup)
+        static List<RoomUnit> EnteringUnits(BState B, List<SquadSlot> squad)
         {
             var o = new List<RoomUnit>();
-            if (setup.Carry == null)
-            {
-                for (int i = 0; i < squad.Count; i++)
-                    if (squad[i].Gear == FacilityGear.Dog) o.Add(new RoomUnit { Class = ClassDog, Type = "kopek", Owner = i, State = "a", Hp = B.Moves.DogHp });
-                return o;
-            }
-            if (setup.CarryUnits == null) return o;
-            foreach (var r in setup.CarryUnits)
-                if (r.State == "a" && (r.Class == ClassDog || r.Class == ClassCaptive) && r.Type != null && UnitTypes.ContainsKey(r.Type)) o.Add(r);
+            for (int i = 0; i < squad.Count; i++)
+                if (squad[i].Gear == FacilityGear.Dog) o.Add(new RoomUnit { Class = ClassDog, Type = "kopek", Owner = i, State = "a", Hp = B.Moves.DogHp });
             return o;
         }
 
-        /// <summary>Giren birimler ayrılmış karelerine (birim sonuna; karesi olmayan konmaz). Köpek: can en çok <see cref="MoveRules.DogHp"/>
-        /// (Kürk dahil), yürüyüş <see cref="MoveRules.DogMove"/>. Tutsak: türün birimi, ekip tarafı, kalan oyuncu turu ve can rapordan.</summary>
+        /// <summary>Giren köpekler ayrılmış karelerine (birim sonuna; karesi olmayan konmaz): can en çok <see cref="MoveRules.DogHp"/>
+        /// (Kürk dahil), yürüyüş <see cref="MoveRules.DogMove"/>.</summary>
         static void AddUnits(BState B, List<RoomUnit> units, List<Pt?> spots)
         {
             for (int k = 0; k < units.Count; k++)
@@ -380,27 +350,17 @@ namespace Corrigible.Core
                 var r = units[k];
                 var u = NewUnit(B, r.Type, at.X, at.Y);
                 u.Class = r.Class;
-                u.Assembled = r.Assembled;
                 u.Owner = r.Owner;
                 u.Side = 'p';
-                if (r.Class == ClassDog)
-                {
-                    u.Max = B.Moves.DogHp;
-                    u.MoveRange = B.Moves.DogMove;
-                    if (B.Moves.Titles && r.Owner >= 0 && r.Owner < (B.Params?.Squad?.Count ?? 0))
-                        u.Titles = B.Params.Squad[r.Owner].Titles & FacilityTitle.Handler;
-                }
-                else u.Turns = Math.Max(0, r.Turns);
+                u.Max = B.Moves.DogHp;
+                u.MoveRange = B.Moves.DogMove;
+                if (B.Moves.Titles && r.Owner >= 0 && r.Owner < (B.Params?.Squad?.Count ?? 0))
+                    u.Titles = B.Params.Squad[r.Owner].Titles & FacilityTitle.Handler;
                 u.Hp = Math.Max(1, Math.Min(u.Max, r.Hp));
                 u.Armor = Math.Max(0, r.Armor);
                 B.Units.Add(u);
             }
         }
-
-        /// <summary>Dönüş tahtasının taşıyıcısı: yükü köpek taşıyorsa (<see cref="RoomSetup.CargoDog"/>) sahibi <paramref name="cargo"/> olan
-        /// köpek, değilse o kadro sırasındaki uzman; yoksa 0.</summary>
-        static int CarrierOf(BState B, int cargo, bool dog) =>
-            B.Units.FirstOrDefault(u => dog ? IsDog(u) && u.Owner == cargo : u.Side == 'p' && u.Slot == cargo)?.Id ?? 0;
 
         // ---------- Hedefler ve uygulama ----------
         /// <summary>Ekipman eylemlerinin hedefleri (<see cref="ActionTargets"/>'ın aşama 8 dalı).</summary>
@@ -442,8 +402,8 @@ namespace Corrigible.Core
 
         /// <summary>
         /// Ekip güvencesinin bağları (K7, belge §11.6 "engel ekibi çıkıştan koparamaz"): tahtadaki her uzman için (birim sırasıyla)
-        /// geçilebilir karelerden (birimler sayılmaz) odanın batı karelerinden birine, kaçıştan önce ileri geçidin bir karesine (varsa) ve
-        /// hedef odada kaçıştan önce kalan her hedefin bir dik komşusuna ulaşıyor mu. Örnek tahtada boş.
+        /// geçilebilir karelerden (birimler sayılmaz) odanın batı karelerinden birine ve kaçıştan önce kalan her hedefin bir dik
+        /// komşusuna ulaşıyor mu. Örnek tahtada boş.
         /// </summary>
         static List<bool> TeamLinks(BState B)
         {
@@ -471,14 +431,12 @@ namespace Corrigible.Core
                 }
                 next++;
             }
-            bool forward = !B.Escape && B.Room.Forward.Count > 0;
-            var targets = B.Room.Type == RoomType.Target && !B.Escape ? TargetsLeft(B) : new List<(int X, int Y, Obj O)>();
+            var targets = !B.Escape ? TargetsLeft(B) : new List<(int X, int Y, Obj O)>();
             foreach (var s in B.Units)
             {
                 if (!IsSpecialist(s) || !OnBoard(s)) continue;
                 int c = Inb(s.X, s.Y) ? comp[Key(new Pt(s.X, s.Y))] : -1;
                 links.Add(c >= 0 && B.Room.West.Any(w => comp[Key(w)] == c));
-                if (forward) links.Add(c >= 0 && B.Room.Forward.Any(f => comp[Key(f)] == c));
                 foreach (var t in targets)
                     links.Add(c >= 0 && Dirs.Any(d => Inb(t.X + d[0], t.Y + d[1]) && comp[(t.Y + d[1]) * N + t.X + d[0]] == c));
             }

@@ -70,7 +70,6 @@ namespace Corrigible.Tests
                 var plan = FacilityMaps.For(seed);
                 foreach (var r in plan.Region("jk"))
                 {
-                    if (r.Type == RoomType.Entry) { Assert.IsNull(r.Event, r.Id); continue; }
                     Assert.AreEqual("istif", r.Event, r.Id);
                     var box = r.Parts.Where(p => p.Kind == "konteyner").ToList();
                     var land = r.Parts.Where(p => p.Kind == "vinc_yeri").ToList();
@@ -159,7 +158,7 @@ namespace Corrigible.Tests
                 Baskin.Unit other = null;
                 if (block == "wall") B.Cells[3, 6].T = "wall";
                 if (block == "unit") other = Specialist(B, 1, Pt(6, 3));
-                if (block == "door") B.Cells[3, 6].Door = 2;
+                if (block == "door") B.Cells[3, 6].Door = 1;
                 Step(B, 2);
                 Assert.AreEqual(hp - 1, u.Hp, block + ": hasar yine işler");
                 Assert.AreEqual((qx, 3), (u.X, u.Y), block + ": itilmedi");

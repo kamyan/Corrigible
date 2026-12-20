@@ -41,8 +41,7 @@ namespace Corrigible.Desk.Tests
             FacilityDeskKit.StartFirst(sim);
             Assert.IsNotNull(sim.Board, "kartlı yol");
             int n = sim.S.Raid.Params.Squad.Count;
-            Assert.IsTrue(sim.AdvanceRaidRoom(FacilityDeskKit.Rep(1, squad: n)).Ok);
-            Assert.IsTrue(sim.AdvanceRaidRoom(FacilityDeskKit.Rep(2, squad: n)).Ok);
+            // Ek5-A2: emrin tek odası (saldırı odası, dizin 3): tek rapor son rapordur
             var last = FacilityDeskKit.Rep(3, end: "won", squad: n);
             last.Last = true; last.Success = true; last.Cargo = 0; last.Crate = crate; last.Collateral = collateral;
             var advanced = sim.AdvanceRaidRoom(last);

@@ -125,19 +125,24 @@ namespace Corrigible.Core
             }
         }
 
-        /// <summary>Kazanımın tek satırlık açıklaması (ödül satırı; sayılar dengeden).</summary>
+        /// <summary>
+        /// Kazanımın tek satırlık açıklaması (ödül satırı; sayılar dengeden). Ek 5 (Ek5-A5): tek odalı baskının metinleri yeni anahtarlardır
+        /// (eski satırlar çeviri tablosunda kalır): Eşik odaya +tur (Ek5-S57), Açık hat kasa açılınca +tur (Ek5-S58 a; sunucu görevinde ve
+        /// Mars çekirdeğinde hedef kırılınca da), Sedye çıkışta yatanları da çıkarır (Ek5-S76 a, kayıt 26), Plan
+        /// defteri ilk kanadın tek odası.
+        /// </summary>
         public static string PerkDesc(Balance b, string id)
         {
             switch (id)
             {
                 case Ear: return Loc.F("Dinleme nöbeti vardiya başına +{0} puan.", Math.Max(0, b.facilityEarIntel));
-                case Stretcher: return Loc.T("Ekiple taşınan düşen odalar arasında yere konmaz; ekipten biri ayakta çıkarsa o da çıkar.");
+                case Stretcher: return Loc.T("Ekipten biri ayakta çıkarsa yerde yatanlar da çıkarılır.");
                 case SpareBag: return Loc.F("Örme seti ve dinamit lokumu baskında +{0} hak.", Math.Max(0, b.facilitySpareCharges));
-                case PlanBook: return Loc.T("Yeni cephe seçilince ilk kanadın giriş odasının planı bilinir.");
-                case OpenLine: return Loc.F("Dönüş odasında +{0} tur.", Math.Max(0, b.facilityOpenLineTurns));
+                case PlanBook: return Loc.T("Yeni cephe seçilince ilk kanadın odasının planı bilinir.");
+                case OpenLine: return Loc.F("Kasa açılınca +{0} tur.", Math.Max(0, b.facilityOpenLineTurns));
                 case Infirmary: return Loc.F("Tesisten çıkarılan düşenin yatışı {0} vardiya kısa (en az 1).", Math.Max(0, b.facilityInfirmaryShifts));
                 case Workbench: return Loc.F("Ödülle açılan tarifler {0} vardiya kısa (en az 1).", Math.Max(0, b.facilityWorkbenchShifts));
-                case Threshold: return Loc.F("Gidişte giriş odasında +{0} tur.", Math.Max(0, b.facilityThresholdTurns));
+                case Threshold: return Loc.F("Odada +{0} tur.", Math.Max(0, b.facilityThresholdTurns));
                 case Sight: return Loc.F("Pusu hattı +{0} kare.", Math.Max(0, b.facilitySightRange));
                 case Cover: return Loc.F("Savunmada saha rölesi +{0} can.", Math.Max(0, b.facilityCoverRelayHp));
                 case Fur: return Loc.F("Köpek +{0} can.", Math.Max(0, b.facilityFurHp));

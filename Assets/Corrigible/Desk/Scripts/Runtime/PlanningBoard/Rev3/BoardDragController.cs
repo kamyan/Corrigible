@@ -42,7 +42,7 @@ namespace Corrigible.Desk
     /// "tok" ve (yalnız yetersiz stokta) serbest sayısı kırmızı yanar. Defter açıkken (<see cref="Suspended"/>) kart girdisi yoktur;
     /// her sürüklemesiz sol tık <see cref="BackgroundClicked"/> olur (plan kilitli olsa da). [B] Defterden alınan tarif kopyası
     /// <see cref="Adopt"/> ile tutulan kart olur (kalkış <c>recipeLiftS</c>, saat yönünde 6°; İŞ EMRİ ya da deftere dönüş); formdaki
-    /// tarif kartı form içinde yalnız yer değiştirir, form dışına bırakılınca iptal önizlemesi verir ve kabulde kancadaki deftere kayar.
+    /// tarif kartı form içine bırakılınca yerine döner, form dışına bırakılınca iptal önizlemesi verir ve kabulde kancadaki deftere kayar.
     /// Tarif kartının hedefi yalnız yüz düzleminden çözülür (çarpıştırıcı hedefi yok).
     /// </para>
     /// </summary>
@@ -123,7 +123,7 @@ namespace Corrigible.Desk
         bool rigSuspendedByMe, keepSuspendedUntilRightUp, hurdaFocusedByKeys, relayoutPending;
         bool editable = true, suspended;
         Vector3 homePos;
-        float homeAngle, heldPlaneZ, heldBaseZ, heldTiltApplied, waitingSince, reasonUntil = -1, adoptBlendUntil = -1;
+        float homeAngle, heldPlaneZ, heldBaseZ, heldTiltApplied, heldLift, waitingSince, reasonUntil = -1, adoptBlendUntil = -1;
         BoardCardView adopted;
         Func<Pose> adoptReturn;
         Action<bool> adoptFinished;
@@ -431,8 +431,8 @@ namespace Corrigible.Desk
             switch (kind)
             {
                 case BoardCardKind.Person: return BoardLayout.PersonSizeMm;
-                case BoardCardKind.Item: return BoardLayout.ItemSizeMm;
-                // Ek 4 · E3 11.8–11.9: hammadde kartı 97 × 70, fiş 95 × 55 (token cards.sizesMm.*)
+                case BoardCardKind.Item: return BoardLayout.ItemDepotSizeMm;
+                // Hammadde kartı ve iş emrinin fişi (token cards.sizesMm.*)
                 case BoardCardKind.Material: return BoardLayout.MaterialSizeMm;
                 case BoardCardKind.Chip: return BoardLayout.ChipSizeMm;
                 default: return BoardLayout.RecipeSizeMm;
@@ -442,11 +442,12 @@ namespace Corrigible.Desk
         static Rect CardRectMm(BoardCardView c)
         {
             var centre = BoardLayout.LocalToMm(c.Target);
-            // Ek 4 · E3 11.5: sahibi olan eşya cepte çip yüzüyle (72 × 26,5 mm) durur; 11.9: depodaki eşya kit kartı (122 × 70);
-            // 11.8: formdaki tarif kartı şerit (284 × 49)
-            var size = c.Kind == BoardCardKind.Item && c.ChipMode ? BoardLayout.ItemChipSizeMm
-                : c.Kind == BoardCardKind.Item && c.DepotMode ? BoardLayout.ItemDepotSizeMm
+            // Ek5-F4: sahibi olan eşya kit kâğıdı (200 × 26 px); Ek5-F8: depodaki eşya kit kartı;
+            // Ek5-F6: formdaki tarif kartı 220 × 70 px, fiş yuvası kadar
+            var size = c.Kind == BoardCardKind.Item && c.ChipMode ? c.ChipSizeMm
+                : c.Kind == BoardCardKind.Item && c.DepotMode ? c.DepotSizeMm
                 : c.Kind == BoardCardKind.Recipe && c.FormMode ? BoardLayout.RecipeStripSizeMm
+                : c.Kind == BoardCardKind.Chip && c.Collider != null ? (Vector2)c.Collider.size * 1000f
                 : CardSizeMm(c.Kind);
             return new Rect(centre.x - size.x / 2, centre.y - size.y / 2, size.x, size.y);
         }
@@ -464,16 +465,17 @@ namespace Corrigible.Desk
                     return rect.width > 0;
                 case BoardTargetKind.Bosta: rect = BoardLayout.BostaZone(watchOpen); return true;
                 case BoardTargetKind.Order: rect = BoardLayout.Order; return true;
-                case BoardTargetKind.Store: rect = BoardLayout.Depot; return true;
+                case BoardTargetKind.Store: rect = BoardLayout.DepotFrame; return true;
                 default: rect = default; return false;
             }
         }
 
-        /// <summary>Fiş merkezini iş emrinin girdi alanına kırpar (kenardaki içeri itilir, içtekine dokunulmaz).</summary>
+        /// <summary>Fiş merkezini, fiş iş emrinin girdi alanında kalacak biçimde kırpar (içtekine dokunulmaz).</summary>
         public static Vector2 ClampToInputs(Vector2 mm)
         {
             var r = BoardLayout.Inputs;
-            return new Vector2(Mathf.Clamp(mm.x, r.xMin, r.xMax), Mathf.Clamp(mm.y, r.yMin, r.yMax));
+            var half = Vector2.Min(BoardLayout.ChipSizeMm, r.size) / 2;
+            return new Vector2(Mathf.Clamp(mm.x, r.xMin + half.x, r.xMax - half.x), Mathf.Clamp(mm.y, r.yMin + half.y, r.yMax - half.y));
         }
 
         static bool TryChipKind(string id, out int kindIndex)
@@ -507,7 +509,7 @@ namespace Corrigible.Desk
                     if (!t.IsNone) return t;
                     var s = Snap;
                     foreach (var job in BoardLayout.Jobs)
-                        if (BoardLayout.PocketOpen(job, WatchOpen) && BoardLayout.Pocket(job).Contains(mm))
+                        if (BoardLayout.PocketOpen(job, WatchOpen) && BoardLayout.OverPocket(job, mm))
                             return s != null && s.PocketOccupant.TryGetValue(job, out var who) && !string.IsNullOrEmpty(who)
                                 ? BoardTarget.Pocket(job) : BoardTarget.None;
                     return BoardTarget.None;
@@ -585,7 +587,7 @@ namespace Corrigible.Desk
             if (!PlaneLocal(ray, Frame, BoardLayout.FaceZ, out var p)) return new BoardTarget(BoardTargetKind.Empty);
             var mm = BoardLayout.LocalToMm(p);
             t = ZoneFor(kind, mm, false);
-            if (t.IsNone && BoardLayout.BostaZone(WatchOpen).Contains(mm)) t = BoardTarget.Bosta();
+            if (t.IsNone && BoardLayout.OverBosta(mm, WatchOpen)) t = BoardTarget.Bosta();
             return t.IsNone ? new BoardTarget(BoardTargetKind.Empty) : t;
         }
 
@@ -810,6 +812,8 @@ namespace Corrigible.Desk
             basePos.z += c.LiftMm * 0.001f;
             float baseAngle = Mathf.DeltaAngle(0, c.transform.localEulerAngles.z - c.TiltDeg);
             c.Place(basePos, baseAngle);
+            // Ek5-F3: cebin eğimi elde kalmaz, kalkışla birlikte 0'a iner (bırakılınca yeni cebinki, dönüşte homeAngle)
+            if (c.Kind == BoardCardKind.Person || c.Kind == BoardCardKind.Item) c.FoldAngle();
 
             heldColliderWas = c.Collider != null && c.Collider.enabled;
             c.SetInteractive(false);
@@ -818,6 +822,7 @@ namespace Corrigible.Desk
 
             heldTiltApplied = HeldTiltFor(c.Kind, heldFromDeck);
             float lift = HeldLiftMm;
+            heldLift = lift;
             c.SetLift(lift, heldTiltApplied, adopting ? RecipeLiftS : CardLiftS);
             // Defterin kopyası pano düzleminde tutulur (C Ç17): sayfa pozundan imlecin altına kalkış süresince süzülür
             heldBaseZ = adopting ? BoardLayout.CardZ(BoardLayout.RecipeLevel) : basePos.z;
@@ -860,6 +865,8 @@ namespace Corrigible.Desk
             }
             targetKnown = true;
             heldTarget = t;
+            // Ek5-S138 (b): HURDA'nın üstünde kart kutunun önüne alınır, çıkınca eski derinliğine döner
+            SetHeldDepth(c, t.Kind == BoardTargetKind.Hurda ? HurdaLiftMm(c) : HeldLiftMm, screen);
             bool valid = !t.IsNone && (CanDrop == null || CanDrop(c, t));
             if (marks != null)
             {
@@ -870,6 +877,41 @@ namespace Corrigible.Desk
             if (!t.IsNone && Preview != null) ShowPreview(Preview(c, t), screen, false);
             else HidePreview();
         }
+
+        /// <summary>
+        /// Ek5-S138 (b): tutulan kartın panodan kalkışı (mm) değişir; kart imlecin altında kalır (tutma düzlemi kalkışla gider). HURDA'nın
+        /// üstünde <see cref="HurdaLiftMm"/>, başka yerde <c>cards.heldLiftMm</c>. Çizim sırası derinlikten gelir (<see cref="BoardCardView.DrawOrder"/>):
+        /// kutunun önündeki kart kutunun yazılarından sonra çizilir.
+        /// </summary>
+        void SetHeldDepth(BoardCardView c, float lift, Vector2 screen)
+        {
+            if (Mathf.Abs(lift - heldLift) < 0.01f) return;
+            heldLift = lift;
+            c.SetLift(lift, heldTiltApplied, CardLiftS);
+            heldPlaneZ = heldBaseZ - lift * 0.001f;
+            Follow(c, screen);
+        }
+
+        /// <summary>
+        /// Ek5-S138 (b): HURDA'nın üstündeki kartın kalkışı: kutunun hacminin (<see cref="HurdaBin.Front"/>) kameraya en yakın yüzünün
+        /// <c>cards.heldLiftMm</c> önü (panonun önündeki kadar kutunun önünde; kutu panodan ~146 mm çıkıyor). Kutu yoksa elde tutmanınki.
+        /// </summary>
+        float HurdaLiftMm(BoardCardView c)
+        {
+            if (hurda == null || hurda.Front == null) return HeldLiftMm;
+            var frame = CardFrame(c);
+            var b = hurda.Front.bounds;
+            float front = float.MaxValue;
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                front = Mathf.Min(front, frame != null ? frame.InverseTransformPoint(corner).z : corner.z);
+            }
+            return Mathf.Max(HeldLiftMm, (heldBaseZ - front) * 1000f + HeldLiftMm);
+        }
+
+        /// <summary>Tutulan kartın panodan kalkışı (mm; testler).</summary>
+        public float HeldLiftMmNow => held != null ? heldLift : 0;
 
         /// <summary>Sürükleme boyunca geçersiz ceplerin sönük örtüsü (kartın kendi yeri hariç).</summary>
         void BuildDim(BoardCardView c)
@@ -917,7 +959,7 @@ namespace Corrigible.Desk
             var centre = BoardLayout.LocalToMm(c.Target);
             if (c.Kind == BoardCardKind.Chip) LastDropPose = Pose3(ClampToInputs(centre), c.TargetAngle);
             else if (c.Kind == BoardCardKind.Material) LastDropPose = Pose3(ClampToInputs(LastDropMm), 0);
-            else if (c.Kind == BoardCardKind.Recipe) LastDropPose = Pose3(BoardLayout.ClampRecipe(centre), c.TargetAngle);
+            else if (c.Kind == BoardCardKind.Recipe) LastDropPose = Pose3(BoardLayout.Recipe, 0);
             else LastDropPose = Pose3(centre, c.TargetAngle);
         }
 
@@ -1045,7 +1087,10 @@ namespace Corrigible.Desk
                         float angle = LastDropPose.z;
                         var order = board != null ? board.Order : null;
                         if (order != null && order.TrySeat(c.Id, out int seat))
-                            to = BoardLayout.MmToLocal(order.SeatMm(seat, out angle), c.Target.z);
+                        {
+                            to = BoardLayout.MmToLocal(order.SeatMm(seat), c.Target.z);
+                            angle = 0;
+                        }
                         c.MoveTo(to, angle, SettleS, CardEase.EaseIn);
                         c.SetLift(0, 0, SettleS);
                         AddAnim(c, BoardSound.Settle);
@@ -1078,18 +1123,19 @@ namespace Corrigible.Desk
             string job = t.Kind == BoardTargetKind.Pocket ? t.Job : null;
             if (job != null && BoardLayout.SlotIndexOfJob(job) >= 0)
             {
-                var dest = BoardLayout.MmToLocal(BoardLayout.CardCentre(job), BoardLayout.CardZ(BoardLayout.PocketLevel));
+                var dest = BoardLayout.MmToLocal(BoardLayout.CardCentre(job), BoardLayout.CardZ(BoardLayout.PersonLevel(job)));
+                float tilt = BoardLayout.CardAngle(job);
                 bool swap = partner != null && partner != c;
                 if (swap)
                 {
                     // Takas: iki kart birlikte 0,32 s, düz yol, ortada 6 mm kalkış. Ortağı pano (ya da deste) komutun
                     // eşzamanlı Changed'inde yürütmeye başladı; varışı ikinci "tık".
-                    c.ArcTo(dest, 0, SwapS, SwapLiftMm);
+                    c.ArcTo(dest, tilt, SwapS, SwapLiftMm);
                     if (partner.Moving) partnerWatch = partner;
                 }
                 else
                 {
-                    c.MoveTo(dest, 0, SettleS, CardEase.EaseIn);
+                    c.MoveTo(dest, tilt, SettleS, CardEase.EaseIn);
                     c.SetLift(0, 0, SettleS);
                 }
                 AddAnim(c, BoardSound.Settle);
@@ -1108,8 +1154,8 @@ namespace Corrigible.Desk
         }
 
         /// <summary>
-        /// [B] Tarif kartının kabulü: iş emrine (kuyruk, değiştirme ya da form içi yer değiştirme) bırakıldığı serbest pozda oturur
-        /// (<c>settleS</c>, "tık", mıknatıs görünür); deftere (iptal) kancadaki defterin arkasına <c>returnArcS</c>'de kayar ve gizlenir.
+        /// [B] Tarif kartının kabulü: iş emrine (kuyruk, değiştirme ya da form içine geri bırakma) formdaki tek yerine oturur
+        /// (<c>settleS</c>, "tık"); deftere (iptal) kancadaki defterin arkasına <c>returnArcS</c>'de kayar ve gizlenir.
         /// </summary>
         void AcceptRecipe(BoardCardView c, BoardTarget t)
         {
@@ -1431,7 +1477,7 @@ namespace Corrigible.Desk
             if (board != null)
             {
                 if (!board.Interactive) return;
-                if ((board.Folder != null && board.Folder.IsOpen) || (board.LostEnvelope != null && board.LostEnvelope.IsOpen)) return;
+                if (board.Folder != null && board.Folder.IsOpen) return;
             }
             var kb = Keyboard.current;
             if (kb == null) return;

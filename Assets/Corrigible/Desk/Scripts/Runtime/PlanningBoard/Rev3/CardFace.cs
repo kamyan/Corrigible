@@ -68,9 +68,17 @@ namespace Corrigible.Desk
             if (image.enabled != (sprite != null)) image.enabled = sprite != null;
         }
 
-        /// <summary>Metnin bu yazıdaki tercih edilen genişliği (yazının birimiyle: tuvalde mm, 3B yazıda metre).</summary>
-        protected static float PreferredWidth(TMP_Text t, string value) =>
-            t == null || string.IsNullOrEmpty(value) ? 0 : t.GetPreferredValues(value, float.PositiveInfinity, float.PositiveInfinity).x;
+        /// <summary>
+        /// Yazıyı yazar ve çizilen genişliğini verir (yazının birimiyle). 3B yazıda <c>GetPreferredValues</c>
+        /// kullanılmaz: 0,01 birime (10 mm) yuvarlar.
+        /// </summary>
+        internal static float WriteAndMeasure(TMP_Text t, string value)
+        {
+            t.text = value ?? "";
+            if (string.IsNullOrEmpty(value)) return 0;
+            t.ForceMeshUpdate(true, true);
+            return t.textBounds.size.x;
+        }
 
         protected static bool Same(string[] cache, string[] values)
         {

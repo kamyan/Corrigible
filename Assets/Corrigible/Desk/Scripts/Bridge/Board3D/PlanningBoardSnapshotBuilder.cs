@@ -46,10 +46,10 @@ namespace Corrigible.Desk.Bridge
             ui = ui ?? new BoardUiState();
             var s = new BoardSnapshot { English = english };
             FillWords(s.Words);
-            s.Header = s.LockReason = s.EntryLine = s.HurdaLine = s.HurdaPlateLine = s.LostCover = string.Empty;
+            s.Header = s.LockReason = s.EntryLine = s.HurdaLine = s.HurdaPlateLine = string.Empty;
             s.FolderCoverLine = Loc.T("— kart seç —");
-            s.Order.Number = s.Order.Status = s.Order.Stamp = s.Order.StopReason = s.Order.DropHint = string.Empty;
-            s.DevelopHint = s.Order.OutputName = s.Order.OutputLine = s.Order.MissingStamp = s.Order.BookNote = string.Empty;
+            s.Order.Status = s.Order.Stamp = s.Order.StopReason = s.Order.DropHint = string.Empty;
+            s.Order.OutputLine = string.Empty;
             var board = sim?.Board;
             FillMaterials(s, sim, board, lang);
             FillKits(s, board);
@@ -77,11 +77,7 @@ namespace Corrigible.Desk.Bridge
 
             // ---------------- cepler ve deste (canlılar); GÖZETİM yalnız BoardDropRules.WatchOpen iken cep (oyunda hep; kapalıyken "watch" emekli, destede)
             s.WatchOpen = BoardDropRules.WatchOpen(sim);
-            // Ek 4 · E3 11.6: GÖZETİM'in PAFTA çipi ("PAFTA 2/3"): kart şeridiyle aynı kaynak (FacilityWatchText.Target); kanat üç paftadır
-            // (görev fişinin "PAFTA n/3"ü). Açılacak plan yoksa 0 (çipin yazısı gizli). Saf okuma.
-            var watchRoom = FacilityWatchText.Target(sim);
-            s.WatchSheet = watchRoom != null ? watchRoom.Index : 0;
-            s.WatchSheetCount = watchRoom != null ? 3 : 0;
+            if (s.WatchOpen) s.WatchWings.AddRange(FacilityWatchText.Wings(sim));
             var place = new Dictionary<string, string>();
             foreach (string job in BoardLayout.Jobs)
             {
@@ -111,12 +107,12 @@ namespace Corrigible.Desk.Bridge
 
             // ---------------- eşyalar (yuva sırası, sonra oluşturma sırası; OrderBy kararlıdır)
             foreach (var e in board.Equipment.OrderBy(x => SlotRank(x.Kind)))
-                s.Items.Add(ItemCard(sim, board, e, s.Words));
+                s.Items.Add(ItemCard(sim, board, e));
             FillGear(s, sim, board);
 
             FillChips(s, board, lang);
             FillOrder(s, sim, board, lang);
-            // Rev6 A3 · K4: iş emrinin girdi yuvaları, çıktı kutusu, EKSİK damgası ve "← defterden" notu
+            // Rev6 A3 · K4: iş emrinin girdi yuvaları, ilerleme satırı ve damgası
             WorkOrderSlotsBuilder.Fill(s.Order, sim, board, s.Editable, lang);
             s.NewItem = NewItemOf(sim, ui);
             s.RecipesDraggable = s.Editable;
@@ -128,16 +124,16 @@ namespace Corrigible.Desk.Bridge
                 s.SelectedId = selected.Id;
                 s.FolderCoverLine = DeskText.Upper(selected.Name, lang);
                 s.Folder = Folder(sim, selected, s.Person(selected.Id), s.Words, lang, inputBlocked, storyHold);
+                PaperDossier(s, sim.Admission?.File(selected.Id));
             }
             else if (!string.IsNullOrEmpty(ui.SelectedId) && board.EquipmentItem(ui.SelectedId) != null) s.SelectedId = ui.SelectedId;
 
-            // ---------------- KAYIPLAR (ölenler; ayrılanlar Bd.People'da değildir)
+            // ---------------- kayıplar (ölenler; ayrılanlar Bd.People'da değildir)
             foreach (var p in board.People)
             {
                 if (p.Alive) continue;
                 s.Lost.Add(new LostEntry { Id = p.Id, Name = p.Name, Line = LostLine(sim, p) });
             }
-            s.LostCover = s.Lost.Count > 0 ? Loc.F("KAYIPLAR · {0}", s.Lost.Count) : string.Empty;
             return s;
         }
 
@@ -255,6 +251,10 @@ namespace Corrigible.Desk.Bridge
             // Ek 4 · E3 11.4: uzman cebinin şeridi "Saha · TEKNİSYEN"; üzerine gelme satırı E3'ten önceki gibi görev adı
             else if (BoardLayout.IsFieldJob(place) && d.Strip == FieldStrip(place)) { PlaceLine(sim, p, place, out string job, out _); d.HoverLine = job; }
             else d.HoverLine = d.Strip;
+            // Ek5-S2, S52: meslek ve ustalık fişte yazmaz, etiketin ikinci satırında
+            d.HoverSkills = d.Job;
+            for (int i = 0; i < Subjects.Length && i < d.MasteryTiers.Length; i++)
+                if (d.MasteryTiers[i] > 0) d.HoverSkills = Loc.F("{0} · {1}", d.HoverSkills, Loc.F("{0} {1}", TopicLabel(Subjects[i]), d.MasteryTiers[i]));
             return d;
         }
 
@@ -318,7 +318,7 @@ namespace Corrigible.Desk.Bridge
         {
             if (PlanningBoardData.IsDevelop(place))
             {
-                // KARAKTER GELİŞTİRME (kayıt 24): Ek 4 · E3 11.10 (k4b): kartın şeridi düz "Gelişimde"; kapanış sayacı panelin VARDİYA kutularında
+                // KARAKTER GELİŞTİRME (kayıt 24): Ek 4 · E3 11.10 (k4b): kartın şeridi düz "Gelişimde"; kapanış sayacı kâğıdın kutularında
                 text = Loc.T("Gelişimde");
                 tone = StripTone.Ink;
                 return;
@@ -394,20 +394,16 @@ namespace Corrigible.Desk.Bridge
             }
         }
 
-        static ItemCardData ItemCard(Simulation sim, PlanningBoardState board, BoardEquipment e, BoardWords words)
+        static ItemCardData ItemCard(Simulation sim, PlanningBoardState board, BoardEquipment e)
         {
             string owner = string.IsNullOrEmpty(e.OwnerId) ? null : e.OwnerId;
             var d = new ItemCardData
             {
                 Id = e.Id, Kind = e.Kind, Name = PlanningBoardData.EquipmentName(e.Kind), Slot = SlotOf(e.Kind),
-                SlotLabel = SlotWord(e.Kind, words), UseLine = UseLine(sim, e.Kind), OwnerId = owner,
+                UseLine = UseLine(sim, e.Kind), OwnerId = owner,
             };
             // Tesis aşama 9 (K32): dinlenen köpeğin kartı damgasını taşır (kullanım satırının yerinde)
-            if (FacilityBoardText.On(sim) && e.Rest > 0)
-            {
-                d.Rest = e.Rest;
-                d.UseLine = FacilityBoardText.RestStamp(e.Rest);
-            }
+            if (FacilityBoardText.On(sim) && e.Rest > 0) d.UseLine = FacilityBoardText.RestStamp(e.Rest);
             d.HoverTitle = d.Name;
             string where = owner == null ? Loc.T("DEPO") : board.Person(owner)?.Name ?? Loc.T("DEPO");
             d.HoverLine = string.IsNullOrEmpty(d.UseLine) ? where : Loc.F("{0} · {1}", where, d.UseLine);
@@ -452,7 +448,6 @@ namespace Corrigible.Desk.Bridge
                 s.Materials[i] = new MaterialCardData
                 {
                     Kind = kind, Name = DeskText.Upper(name, lang), Stock = stock, Free = free, Held = held,
-                    StockLine = Loc.F("stok {0}", stock), HeldLine = Loc.F("ayrı {0}", held),
                     HoverTitle = name, HoverLine = Loc.F("serbest {0} · stok {1} · ayrı {2}", free, stock, held),
                 };
             }
@@ -473,8 +468,8 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Tesis aşama 9 (K18–K19): depodaki ikinci sıra, <see cref="BoardLayout.GearKinds"/> sırasıyla. Yalnız tesis kipinde ve türün
-        /// depoda kartı varken yığın kurulur (boş yığın gölgesi yok); yığının üst kartı sayıyı yüzünde taşır ("YARDIMCI · ×2", yalnız
-        /// n &gt; 1). Dinlenen köpek yığında ayrı sayılmaz; üstteki kart dinlenmeyen köpektir.
+        /// depoda kartı varken yığın kurulur (boş yığın gölgesi yok); sayısını üst kartın yüzü gösterir (<see cref="KitStackData.CountText"/>).
+        /// Dinlenen köpek yığında ayrı sayılmaz; üstteki kart dinlenmeyen köpektir.
         /// </summary>
         static void FillGear(BoardSnapshot s, Simulation sim, PlanningBoardState board)
         {
@@ -488,12 +483,6 @@ namespace Corrigible.Desk.Bridge
                 var k = new KitStackData { Kind = kind, Count = stored.Count, CountText = Loc.F("×{0}", stored.Count) };
                 for (int j = Math.Max(0, stored.Count - KitStackDrawn); j < stored.Count; j++) k.TopIds.Add(stored[j].Id);
                 s.Gear[i] = k;
-                var top = s.Item(k.TopIds[k.TopIds.Count - 1]);
-                if (top != null && stored.Count > 1)
-                {
-                    top.Count = stored.Count;
-                    top.SlotLabel = Loc.F("{0} · {1}", top.SlotLabel, k.CountText);
-                }
             }
         }
 
@@ -529,7 +518,6 @@ namespace Corrigible.Desk.Bridge
             w.Restricted = Loc.T("KISITLI");
             w.Isolated = Loc.T("TECRİT");
             w.Lost = Loc.T("KAYIP");
-            w.Free = Loc.T("serbest");
             w.Kit = Loc.T("KİT");
             w.Armor = Loc.T("ZIRH");
             w.Aid = Loc.T("YARDIMCI");
@@ -687,7 +675,6 @@ namespace Corrigible.Desk.Bridge
         static void FillOrder(BoardSnapshot s, Simulation sim, PlanningBoardState board, DeskLang lang)
         {
             var d = s.Order;
-            d.Number = Loc.F("No {0:000}", sim.S.Day + 1);
             d.State = OrderState.Empty;
             var order = board.Orders.FirstOrDefault();
             if (order == null) return;
@@ -735,7 +722,6 @@ namespace Corrigible.Desk.Bridge
             if (outlook.Stop != ProductionStop.None)
             {
                 d.State = OrderState.Stopped;
-                d.Stamp = Loc.T("DURDU");
                 d.StopReason = outlook.StopReason ?? string.Empty;
                 d.Status = Loc.F("{0} · {1}", name, d.StopReason);
                 return;
@@ -754,7 +740,7 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>
-        /// Formun el yazısı ipucu (Rev6 A3 · K4; R18c, D-F): plan düzenlenebilirken boş formda ve girdisi eksik taslakta (<see cref="OrderState.Empty"/>,
+        /// Formun ipucu (üstüne gelince; Rev6 A3 · K4; R18c, D-F): plan düzenlenebilirken boş formda ve girdisi eksik taslakta (<see cref="OrderState.Empty"/>,
         /// <see cref="OrderState.Recipe"/>, <see cref="OrderState.Missing"/>) "tarifi defterden, hammaddeyi depodan sürükle"; tam, başlamış ve
         /// durmuş emirde ayıracak girdi kalmaz.
         /// </summary>
@@ -802,7 +788,7 @@ namespace Corrigible.Desk.Bridge
             var e = board.EquipmentItem(id);
             if (e == null || !string.IsNullOrEmpty(e.OwnerId) || !board.LastCompleted.Contains(e.Kind)) return null;
             int stack = Array.IndexOf(BoardLayout.KitKinds, e.Kind);
-            // Tesis aşama 9: ekipman ikinci sıradaki yığınına kayar (YENİ etiketi de)
+            // Tesis aşama 9: ekipman yığınına kayar (YENİ satırı da)
             if (stack < 0 && FacilityBoardText.On(sim) && (stack = Array.IndexOf(BoardLayout.GearKinds, e.Kind)) >= 0)
                 return new NewItemData { ItemId = e.Id, Kind = e.Kind, Stack = stack, Day = day, Gear = true };
             if (stack < 0) return null;
@@ -842,8 +828,8 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Sunum durumunu simülasyona uydurur (sunucu çizimden önce çağırır; değiştiyse yerleşimi yazar): yeni günün ürünü bir kez
-        /// sabitlenir (<see cref="BoardUiState.NewItem"/>; kayış ve etiket durumu sıfırdan), artık olmayan iş emirlerinin tarif kartı
-        /// yerleri ve çizilmeyen fişlerin yerleri (sıra ≥ <see cref="BoardDropRules.ChipCount"/>) silinir. Kalan fişler yerinde durur.
+        /// sabitlenir (<see cref="BoardUiState.NewItem"/>; kayış ve etiket durumu sıfırdan), çizilmeyen fişlerin yerleri
+        /// (sıra ≥ <see cref="BoardDropRules.ChipCount"/>) silinir. Kalan fişler yerinde durur.
         /// Simülasyonu değiştirmez, RNG çekmez. Bir şey değiştiyse true.
         /// </summary>
         public static bool SyncUi(Simulation sim, BoardUiState ui)
@@ -858,8 +844,6 @@ namespace Corrigible.Desk.Bridge
                 var next = id == null ? null : new NewItemState { Day = day, Id = id };
                 if (ui.NewItem != null || next != null) { ui.NewItem = next; changed = true; }
             }
-            foreach (string orderId in ui.RecipePoses.Keys.ToList())
-                if (board.Order(orderId) == null) { ui.RecipePoses.Remove(orderId); changed = true; }
             if (ui.ChipPoses != null)
                 foreach (string key in ui.ChipPoses.Keys.ToList())
                     if (!PlanningBoardLayoutStore.TryParseChipKey(key, out var kind, out int index) || index >= BoardDropRules.ChipCount(board, kind))
@@ -927,19 +911,50 @@ namespace Corrigible.Desk.Bridge
                 f.Right.Add(new FolderLine(Loc.T("BAĞIMSIZ BULGU"), DeskFormat.Int(file.ClueCount)));
                 // Olay izleri (alan), af ve ayrı tutulan çift (yalnız public dosya alanları; insan ve sızmacıda aynı). Olaylar kapalıyken boş.
                 f.Right.AddRange(EventLines(sim, p, file));
-                // Özet ve bağımsız izler önce; belge ayrıntıları ek yapraklarda da bütünüyle okunur.
-                f.DossierRight.Add(new FolderLine(Loc.T("GELİŞ"), ShiftText(file.ArrivalShift)));
-                f.DossierRight.Add(new FolderLine(Loc.T("KABUL"), ShiftText(file.AcceptedShift)));
-                // ERİŞİM yalnız kısıtlıyken (olay kısıtı)
-                if (p.Restricted) f.DossierRight.Add(new FolderLine(Loc.T("ERİŞİM"), Loc.T("KISITLI")));
-                var seen = new HashSet<(string label, string value, bool section)>();
-                var ordered = f.DossierRight.Concat(f.Right).Where(line => seen.Add((line.Label, line.Value, line.Section))).ToList();
-                f.DossierRight.Clear(); f.DossierRight.AddRange(ordered);
+                // Okuma pozu: aynı alanlar tasarımın düzeninde, cümle satırları (Ek 4 · E4 adım 8, S85)
+                f.DossierRight.AddRange(DossierRows(sim, p, file, lang));
                 f.TagText = TagText(sim, p, file, words);
             }
-
             return f;
         }
+
+        /// <summary>
+        /// Seçili kişinin panodaki dosya kâğıdı (Ek 5 · Ek5-F7): KAYIT (geliş ve kefil, kurucu ya da kademe) → KARAR (kabul; kurucuda yok) → İZLER → USTALIK (varsa).
+        /// Damga: durum etiketi, yoksa gözetimdeki kişide "GÖZETİM n/m" (cebin kutularıyla aynı sayı). Her satır tek satırdır; kısıt, olay notu, iz ayrıntısı ve ayrı kabul vardiyası okuma pozundaki <see cref="DossierRows"/>'ta kalır.
+        /// Herkese açık: K4t'nin sunum kopyası (<c>ProductionFixtures</c> "tasarim") kefilli dosyayı aynı kuralla yazar.
+        /// </summary>
+        public static void PaperDossier(BoardSnapshot s, ResidentAdmissionFile file)
+        {
+            var f = s.Folder;
+            f.PaperRows.Clear();
+            f.Skills.Clear();
+            f.Stamp = f.TagText ?? (f.Card.JobId == BoardLayout.WatchJob && s.WatchTotal > 0 ? Loc.F("GÖZETİM {0}/{1}", s.WatchKnown, s.WatchTotal) : null);
+            if (file == null) f.PaperRows.Add(new FolderLine(Loc.T("KAYIT"), Loc.T("dosya bulunamadı")));
+            else
+            {
+                string arrival = ShiftText(file.ArrivalShift);
+                f.PaperRows.Add(new FolderLine(Loc.T("KAYIT"), file.Founder ? Loc.F("{0} · kurucu", arrival)
+                    : Vouched(file) ? Loc.F("{0} · {1}", arrival, Loc.F("kefil: {0}", file.SuspicionArg))
+                    : file.Tier >= 0 ? Loc.F("{0} · {1}", arrival, CandidateData.TierName(file.Tier)) : arrival));
+                if (!file.Founder) f.PaperRows.Add(new FolderLine(Loc.T("KARAR"), AcceptedLine(file)));
+                f.PaperRows.Add(new FolderLine(Loc.T("İZLER"), FindingLine(file)));
+            }
+            var tiers = f.Card.MasteryTiers;
+            foreach (int i in Enumerable.Range(0, Subjects.Length).Where(i => tiers[i] > 0).OrderByDescending(i => tiers[i]))
+                f.Skills.Add(new FolderSkill(Subjects[i] == "ana" ? Loc.T("Analist") : TopicLabel(Subjects[i]), tiers[i]));
+            if (f.Skills.Count > 0) f.PaperRows.Add(new FolderLine(Loc.T("USTALIK"), null));
+        }
+
+        /// <summary>Kefilin adı yazılır mı (kâğıt ve okuma pozu aynı koşul): kapıdan gelen, "kefil" satırlı kişi (Core: <see cref="ResidentAdmissionFile.SuspicionKey"/>, adı <c>SuspicionArg</c>).</summary>
+        static bool Vouched(ResidentAdmissionFile file) => !file.Founder && file.SuspicionKey == "kefil" && !string.IsNullOrEmpty(file.SuspicionArg);
+
+        /// <summary>Kapıdaki karar: "V.nnn · kabul · tam erişim".</summary>
+        static string AcceptedLine(ResidentAdmissionFile file) => Loc.F("{0} · {1}", ShiftText(file.AcceptedShift), Loc.T("kabul · tam erişim"));
+
+        /// <summary>Bulgu sayısı; iz de yoksa "bulgu yok". Sayı 0 ama iz varsa sayı yine yazılır (bilgi kaybolmasın).</summary>
+        static string FindingLine(ResidentAdmissionFile file) =>
+            HasFindings(file) ? Loc.F("Bağımsız bulgu: {0}", DeskFormat.Int(file.ClueCount)) : Loc.T("bulgu yok");
+        static bool HasFindings(ResidentAdmissionFile file) => file.ClueCount > 0 || file.TraceAreas != null && file.TraceAreas.Count > 0;
 
         /// <summary>
         /// Dosyanın olay satırları (KOS aşama 4): İZLER (<c>TraceAreas</c> sırasıyla "İZ n · alan"), af ve ayrı tutulan çift. Yalnız
@@ -948,12 +963,34 @@ namespace Corrigible.Desk.Bridge
         static List<FolderLine> EventLines(Simulation sim, ResidentState p, ResidentAdmissionFile file)
         {
             var lines = new List<FolderLine>();
-            var areas = file.TraceAreas;
-            if (areas != null && areas.Count > 0)
+            var traces = TraceLines(file);
+            if (traces.Count > 0)
             {
                 lines.Add(Section(Loc.T("İZLER")));
-                for (int i = 0; i < areas.Count; i++) lines.Add(new FolderLine(null, Loc.F("İZ {0} · {1}", i + 1, TraceArea(areas[i])), StripTone.Red));
+                lines.AddRange(traces);
             }
+            var notes = NoteLines(sim, p, file);
+            if (notes.Count > 0)
+            {
+                lines.Add(Section(Loc.T("OLAY NOTLARI")));
+                lines.AddRange(notes);
+            }
+            return lines;
+        }
+
+        /// <summary>Olay izleri: <c>TraceAreas</c> sırasıyla kırmızı "İZ n · alan".</summary>
+        static List<FolderLine> TraceLines(ResidentAdmissionFile file)
+        {
+            var lines = new List<FolderLine>();
+            var areas = file.TraceAreas;
+            if (areas != null)
+                for (int i = 0; i < areas.Count; i++) lines.Add(new FolderLine(null, Loc.F("İZ {0} · {1}", i + 1, TraceArea(areas[i])), StripTone.Red));
+            return lines;
+        }
+
+        /// <summary>Olay notları: af ve süresi sürmekte olan ayrı tutma.</summary>
+        static List<FolderLine> NoteLines(Simulation sim, ResidentState p, ResidentAdmissionFile file)
+        {
             var notes = new List<FolderLine>();
             if (file.Pardoned) notes.Add(new FolderLine(null, Loc.T("hırsızlık affedildi")));
             var feuds = sim.ShelterEvents?.Feuds;
@@ -964,12 +1001,44 @@ namespace Corrigible.Desk.Bridge
                     string other = ShelterEventSnapshotBuilder.NameOf(sim, feud.A == p.Id ? feud.B : feud.A);
                     notes.Add(new FolderLine(null, Loc.F("{0} ile ayrı tutuluyor · {1} V", other, feud.Until - sim.S.Day), StripTone.Red));
                 }
+            return notes;
+        }
+
+        /// <summary>
+        /// Kişi dosyasının sağ sayfası (okuma pozu; panodaki kâğıt <see cref="PaperDossier"/>; Ek 4 · E4 adım 8, S85): <c>f.Right</c>'ın alanları tasarımın düzeninde,
+        /// etiketsiz cümle satırları. KAYIT (geliş/kabul, kurucu olmayanda kademe ve kefil, kısıt) → kurucu olmayanda KARAR → İZLER (her zaman;
+        /// bulgu yoksa "bulgu yok") → OLAY NOTLARI. Yalnız public dosya alanları okunur; grup ve gözetim satırı yok (Core'da yok).
+        /// Kefilin adı kademenin altındadır, kâğıttaki kuralla (<see cref="Vouched"/>; Ek5-S131 (b)).
+        /// Kademe adı tasarımdaki gibi büyük harf ("Kademe: KEFİLLİ"; <see cref="DeskText.Upper(string, DeskLang)"/>, yeni metin yok).
+        /// Herkese açık (Ek 5 · F0): K4t'nin sunum kopyası (<c>ProductionFixtures</c> "tasarim") okuma pozunu da aynı dosyadan yazar.
+        /// </summary>
+        public static List<FolderLine> DossierRows(Simulation sim, ResidentState p, ResidentAdmissionFile file, DeskLang lang)
+        {
+            var rows = new List<FolderLine> { Section(Loc.T("KAYIT")) };
+            // Kurucunun kabulü gelişiyle aynı vardiyadır (Core: SetupAdmissions); ayrı kabul vardiyası yalnız kapıdan gelenlerde
+            rows.Add(new FolderLine(null, file.Founder
+                ? Loc.F("Geliş {0} · kurucu", ShiftText(file.ArrivalShift))
+                : Loc.F("Geliş {0} · kabul {1}", ShiftText(file.ArrivalShift), ShiftText(file.AcceptedShift))));
+            // Kademe yalnız kapıdan gelende (kurucuda Tier −1; TierName(−1) "Şüpheli" döndürdüğü için dışarıda)
+            if (!file.Founder && file.Tier >= 0) rows.Add(new FolderLine(null, Loc.F("Kademe: {0}", DeskText.Upper(CandidateData.TierName(file.Tier), lang))));
+            if (Vouched(file)) rows.Add(new FolderLine(null, Loc.F("Kefil: {0}", file.SuspicionArg)));
+            if (p.Restricted) rows.Add(new FolderLine(null, Loc.T("Erişim: KISITLI"), StripTone.Red));
+            if (file.RestrictedUntil >= 0) rows.Add(new FolderLine(null, Loc.F("Kısıt bitişi {0}", ShiftText(file.RestrictedUntil)), StripTone.Red));
+            if (!file.Founder)
+            {
+                rows.Add(Section(Loc.T("KARAR")));
+                rows.Add(new FolderLine(null, AcceptedLine(file)));
+            }
+            rows.Add(Section(Loc.T("İZLER")));
+            rows.Add(new FolderLine(null, FindingLine(file), HasFindings(file) ? StripTone.Ink : StripTone.Mute));
+            rows.AddRange(TraceLines(file));
+            var notes = NoteLines(sim, p, file);
             if (notes.Count > 0)
             {
-                lines.Add(Section(Loc.T("OLAY NOTLARI")));
-                lines.AddRange(notes);
+                rows.Add(Section(Loc.T("OLAY NOTLARI")));
+                rows.AddRange(notes);
             }
-            return lines;
+            return rows;
         }
 
         /// <summary>İzin bulunduğu yer (Core alan kimliği "uretim" | "erzak" | "nobet").</summary>

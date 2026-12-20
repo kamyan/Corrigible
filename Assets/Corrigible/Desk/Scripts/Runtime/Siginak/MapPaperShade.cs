@@ -20,6 +20,12 @@ namespace Corrigible.Desk
     /// pozun kazancının üstüne çekmecedeki ışıklı kâğıdın parlaklığını (<see cref="Hold"/>) hareketin ilerleyişiyle karıştırır: kâğıt
     /// yolda kararmadan geçer. Uçlarda (ışıklı Quad ↔ ışıksız PostWorld kâğıdı) tek karelik ton değişimi kalır (ΔE00 ≈ 10–13;
     /// E4'e devir, ölçüt uç karede ΔE00 ≤ 5).</para>
+    /// <para>Ek 4 · E4 7b: örtücülük çarpanı (<see cref="SetOpacity"/>, varsayılan 1): görünüm inişte PostWorld kâğıdını alttaki ışıklı
+    /// Quad'la çapraz geçirirken örtünün alfasını da aynı değerle çarpar. Haritanın örneği çağırmaz (davranışı aynı).</para>
+    /// <para>Ek 4 · E4C C2b (Ek4-S122, geliştiricinin 7 Aralık cevabı 2 (b)): haritanın lamba dairesi katmanı
+    /// (<c>Liberation marks/Lamp</c>, UI_Siginak'ın masa lambası dairesi; RawImage, <c>tx_lamp_desk_linear</c>) <see cref="lamp"/>'ta. Alfası
+    /// <c>map.paper.lampAlpha</c> tokenından (<see cref="LampAlpha"/>; yoksa 1 = bugünkü görünüş) <c>OnEnable</c>'da yazılır; sahnedeki kayıtlı
+    /// alfa da aynı değerdedir (düzenleme kareleri ile Play aynı). Olay tutanağının örneğinde bağ yoktur (davranışı aynı).</para>
     /// </summary>
     public sealed class MapPaperShade : MonoBehaviour
     {
@@ -29,11 +35,14 @@ namespace Corrigible.Desk
         [SerializeField] Image[] shades = Array.Empty<Image>();
         [Tooltip("Haritanın düşük frekanslı düşüşü (pişmiş gradyan sprite'ı; harita tuvalinde örtünün hemen altında).")]
         [SerializeField] Image falloff;
+        [Tooltip("Haritanın lamba dairesi katmanı (Liberation marks/Lamp): alfası map.paper.lampAlpha (Ek 4 · E4C C2b; yoksa 1). Boşsa dokunulmaz.")]
+        [SerializeField] RawImage lamp;
 
         float gainFrom = 1, gainTo = 1, fallFrom, fallTo, blendStart, blendSeconds;
         float gain = 1, fall;
         float holdGain = 1, holdWeight;
         float laidAlpha = -1, laidFall = -1;
+        float opacity = 1;
         bool hooked;
 
         /// <summary>Şu anki kazanç ve düşük frekanslı düşüşün alfası (testler ve ölçüm).</summary>
@@ -43,8 +52,22 @@ namespace Corrigible.Desk
         public float EffectiveGain => Mathf.Lerp(gain, holdGain, holdWeight);
         /// <summary><see cref="Hold"/>'un ağırlığı (0 = yalnız pozun kazancı).</summary>
         public float HoldWeight => holdWeight;
+        /// <summary>Ek 4 · E4 7b: örtülerin alfasına çarpan (1 = bugünkü örtü).</summary>
+        public float Opacity => opacity;
         public Image[] Shades => shades;
         public Image FalloffImage => falloff;
+        /// <summary>Ek 4 · E4C C2b: haritanın lamba dairesi katmanı (bağsızsa null).</summary>
+        public RawImage Lamp => lamp;
+
+        /// <summary>Ek 4 · E4C C2b: lamba dairesi katmanının alfası, <c>map.paper.lampAlpha</c> (tema ya da token yoksa 1 = bugünkü görünüş).</summary>
+        public static float LampAlpha
+        {
+            get
+            {
+                var t = SiginakTheme.Active;
+                return t != null ? Mathf.Clamp01(t.NumberOf("map.paper.lampAlpha", 1f)) : 1f;
+            }
+        }
 
         /// <summary>Kurulum (tek seferlik editör kodu ve testler).</summary>
         public void Configure(SiginakCameraRig cameraRig, Image[] shadeImages, Image falloffImage)
@@ -75,6 +98,12 @@ namespace Corrigible.Desk
             holdWeight = Mathf.Clamp01(weight);
         }
 
+        /// <summary>
+        /// Ek 4 · E4 7b: örtülerin alfasına çarpan (0…1; varsayılan 1). Olay tutanağının görünümü çapraz geçişte kâğıdın örtücülüğüyle
+        /// birlikte yazar; harita yazmaz.
+        /// </summary>
+        public void SetOpacity(float value) => opacity = Mathf.Clamp01(value);
+
         void OnEnable()
         {
             if (rig != null && !hooked) { rig.PoseChanged += OnPose; hooked = true; }
@@ -83,6 +112,7 @@ namespace Corrigible.Desk
             fall = fallFrom = fallTo = v.y;
             blendSeconds = 0;
             laidAlpha = laidFall = -1;
+            if (lamp != null) { var c = lamp.color; c.a = LampAlpha; lamp.color = c; }
         }
 
         void OnDisable()
@@ -109,10 +139,10 @@ namespace Corrigible.Desk
             Apply(Mathf.Clamp01(TelexStrip.RoomLight));
         }
 
-        /// <summary>Örtülerin alfası 1 − <paramref name="room"/> × kazanç (<see cref="EffectiveGain"/>), düşüşün alfası düşüş(poz); örtüler kendi tuvallerinin son çocuğu kalır.</summary>
+        /// <summary>Örtülerin alfası (1 − <paramref name="room"/> × kazanç (<see cref="EffectiveGain"/>)) × <see cref="Opacity"/>, düşüşün alfası düşüş(poz); örtüler kendi tuvallerinin son çocuğu kalır.</summary>
         public void Apply(float room)
         {
-            float a = Mathf.Clamp01(1 - room * EffectiveGain);
+            float a = Mathf.Clamp01(1 - room * EffectiveGain) * opacity;
             if (!Mathf.Approximately(a, laidAlpha))
             {
                 laidAlpha = a;

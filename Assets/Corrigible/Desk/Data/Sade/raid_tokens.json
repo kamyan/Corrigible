@@ -11,12 +11,818 @@
    "hand_only": "Kalam 400/700, en küçük 15 px",
    "minimumPx": 11,
    "fallbackGlyphs": "DejaVu Sans (← → ↗ ↘ ✓ ✗ ·)",
-   "labels_chips": "IBM Plex Mono 700 (S10; yalnız baskın etiketleri ve şart çipleri)"
+   "labels_chips": "IBM Plex Mono 600 (Ek5-E1b: baskın etiketleri ve HUD başlıkları; ikincil satırlar 500 ve 400). Rev6 S10'da 700'dü; 700 bugün yalnız meme ve platform levhalarında."
   },
   "changes": "1.1 (Revizyon 2): kenar panelleri ozalit + kontrplak; tur şeridi 34 px + son iki tur işareti + SON TUR damgası; evre çipi; makine türü işaretleri; can etiketi 11 px pip + tür işareti; sıra bayrağı 30 × 28 / 20 px; kilit niyeti; uzman canı altlıkta; TELSİZ fişi; sonuç kartı; EN metinleri. 1.2: üç makine türü (zırhlı dron, patlayan robot, çoğaltıcı: işaret + 3D ölçü), on bölge özelliği işareti (regionTraits), dört niyet (havan atışı, patlama, kalkan, kopyalama), kopyalama hedef halkası, zarar vermeyen niyet kuralı, etikette zırh simgesi. Yalnız ekleme: 1.1 değerlerinden hiçbiri değişmedi.",
   "newMarker": "1.1: YENİ “_new_1_1”, DEĞİŞEN “_changed_1_1” (eski değer “_was_1_1”); yeni grupların “_” açıklamasında ★2. 1.2: YENİ “_new_1_2”; yeni grupların “_” açıklamasında ★3. 1.4 (Revizyon 6): YENİ “_new_1_4”, DEĞİŞEN “_changed_1_4” (eski değer “_was_1_4”; kaldırılanlar dahil, kaldırılan düğüm {\"removed\": true} ve içe aktarıcı onu en yeni “_was_1_N”den geri koyar); bekleyen “_pending_1_4” (yol → {value, stage, why}); yeni grupların “_” açıklamasında ★1.4. “_ref_*” anahtarları oyun metninin referans kopyasıdır: içe aktarılmaz, kod okumaz; metin oyunda Core'dan Loc ile gelir.",
   "revision3": "Revizyon 3: kit rölyef modelleri, sivil ekipman, giriş kapıları, kanal parçaları, yeni 3B malzemeler. YENİ: “_new_1_3” (Claude Code’un kits.* girdileriyle birleşik); DEĞİŞEN: “_changed_1_3”.",
   "revision6": "Revizyon 6 · Aşama 1 (28 Kasım 2026): TABLOLAR Token (baskın HUD'u layout1080, rehber notu, tur şeridi 10 hücre, rehber elması, yürüyüş yolu, GELİYOR etiketi, raidpieces), E-token (Ek 2 · EDDY havalimanı terminali kiti kits.sea.*, bant işaretleri, kopya niyeti), PROMPT §7 Aşama 4 (VERITY kiti kits.weu.wall/bridge/detached) ve Aşama 7 (Mars), Ek 3 yaması (TABLOLAR C-sart-token, tokens/ek3_tokens.json: rules.*, kits.mars, kits.jk, kits.sea.wings, models.*), S23 kit kapısı (kits.gate, CIEDE2000). Ek 3'ün oyun metinleri (kural etiketi, kart adı, bekleme, geri sayım, çip, birim uyarısı; kit adı, bölge, kanat, oda, hedef, bina notu, parça etiketleri, imza adı) “_ref_*” anahtarlarında durur (içe aktarılmaz). rules.options.family ve rules.state.event.flicker öneri anahtarlarıdır (_local_rev6a1). Bugün okunan ve testle kilitli değerlerin yenileri “_pending_1_4”te (A4/A6)."
+ },
+ "_new_1_6": [
+  "board.side.smoothnessMap",
+  "board.side.mapTiling",
+  "board.plates",
+  "board.joints",
+  "board.edgeStrip",
+  "kitPages.ek4Frozen",
+  "board.side.envK",
+  "marks.rev6.sizes.hoverObj",
+  "marks.rev6.y.hoverObj",
+  "marks.rev6.y.targetX",
+  "marks.rev6.texturesUnityEk5",
+  "marks.rev6.vent",
+  "light.ambient.gradientEnvK",
+  "light.ambient.probe",
+  "light.ambient.probeSource",
+  "pieceState",
+  "pieceText",
+  "labels.ek5",
+  "intents.ek5",
+  "hud.ek5",
+  "rules.family.move.text",
+  "rules.family.move.sh",
+  "rules.family.heat.text",
+  "rules.family.heat.sh",
+  "rules.family.env.text",
+  "rules.family.env.sh",
+  "rules.state.preview",
+  "rules.state.belt",
+  "rules.state.beltStop",
+  "rules.state.edge",
+  "rules.marks",
+  "rules.arrow",
+  "rules.arc",
+  "rules.damage",
+  "rules.label",
+  "rules.arrow.dashPx",
+  "rules.arc.headBack",
+  "rules.turn",
+  "rules.edgeArrow",
+  "rules.damage.glowLinearK",
+  "rules.damage.anchorHeight",
+  "rules.damage.offsetPx",
+  "rules.damage.hitHeight",
+  "rules.damage.hitOffsetPx",
+  "rules.damage.hitBelowOffsetPx",
+  "rules.damage.topOffsetPx",
+  "rules.damage.topRules",
+  "kits.gate.rev9",
+  "ruleObjects",
+  "pieceState.door",
+  "pieceText.doorPlate",
+  "pieceText.nozzle",
+  "pieceText.lift",
+  "rules.label.iconPx",
+  "rules.label.iconHalfPx",
+  "labels.ek5.unity.sprites.rule",
+  "labels.ek5.unity.sprites.ruleGlowLight",
+  "labels.ek5.unity.sprites.ruleGlowDark",
+  "rules.label.offsetPx",
+  "rules.kaynak.everyTurn",
+  "rules.damage.glowLinearK.mid",
+  "labels.ek5.unity.sprites.ruleGlowMid",
+  "rules.damage.darkObjects",
+  "marks.pathFree.segUnits",
+  "marks.pathFree.stepUnits",
+  "rules.yalpa.rollDeg",
+  "marks.rev6.ghost",
+  "kitPages.ek5",
+  "rules.label.fall",
+  "render.raid"
+ ],
+ "_changed_1_6": [
+  "camera.eulerDeg",
+  "camera.pixelsPerUnitAt1080",
+  "camera.orthographicSizeAt1080",
+  "camera.orthographicSizeFormula",
+  "camera.tileDiamondPx",
+  "camera.heightPxPerUnit",
+  "camera.screenFromGrid1080",
+  "camera.positionShifted",
+  "camera.framing.boardCenterAt1080",
+  "table.cameraBg",
+  "board.topSizeUnits",
+  "board.rimUnits",
+  "board.thickness",
+  "board.bodyDropUnits",
+  "board.base",
+  "board.smoothness",
+  "board.metallic",
+  "board.rim",
+  "board.labels.sizeUnits",
+  "board.labels.color",
+  "board.side.color",
+  "board.side.metallic",
+  "board.side.smoothness",
+  "table.y",
+  "table.center",
+  "table.centerBoard",
+  "table.color",
+  "table.metallic",
+  "table.smoothness",
+  "table.envK",
+  "board.envK",
+  "light.ambient.reflectionIntensity",
+  "light.ambient.reflections",
+  "light.ambient.mode",
+  "light.ambient.reflectionCube",
+  "post.exposureEV",
+  "post.bloom.intensity",
+  "post.bloom.scatter",
+  "post.ssao.intensity",
+  "marks.rev6.sizes.default",
+  "marks.rev6.y.walk",
+  "marks.rev6.y.exit",
+  "marks.rev6.y.hover",
+  "marks.rev6.y.target",
+  "marks.rev6.y.incoming",
+  "marks.rev6.y.rings",
+  "marks.rev6.y.brackets",
+  "marks.rev6.y.sel",
+  "marks.path.segUnits",
+  "marks.path.y",
+  "marks.path.jointR",
+  "marks.path.jointY",
+  "marks.path.arrow",
+  "marks.path.arrowY",
+  "board.pagePitchUnits",
+  "board.noise",
+  "board.noiseScalePx",
+  "board.brush",
+  "board.grid",
+  "board.gridWUnits",
+  "board.cross",
+  "board.edgeLine",
+  "board.edgeWUnits",
+  "board.bolts",
+  "board.textures",
+  "board.texturePxPerUnit",
+  "board.unity",
+  "camera.diamondWidthOverHeight",
+  "camera.framing.viewportUI",
+  "camera.framing.rule",
+  "marks.rev6.sizes.needle",
+  "marks.rev6.y.gate",
+  "marks.rev6.y.needle",
+  "labels.rev6.flag",
+  "labels.rev6.anchors",
+  "intents.rev6",
+  "kits.gate.rev6Pending",
+  "labels.rev6.tag",
+  "labels.rev6.place",
+  "labels.rev6.damage",
+  "labels.rev6.unity",
+  "labels.rev6.font",
+  "turnStrip",
+  "phaseChip",
+  "resultCard",
+  "layout1080.resultMemo",
+  "layout1080.rulesCard",
+  "strings.tr2.result",
+  "strings.en.result",
+  "radioDesk",
+  "blueprint.hoverS",
+  "motion.blueprintStampS",
+  "marks.belt",
+  "marks.beltStopped",
+  "board.labels.font"
+ ],
+ "_was_1_6": {
+  "camera.eulerDeg": [
+   35.3,
+   45,
+   0
+  ],
+  "camera.pixelsPerUnitAt1080": 89.27,
+  "camera.orthographicSizeAt1080": 6.04891,
+  "camera.orthographicSizeFormula": "orthoSize = (Screen.height / canvasScale) / 178.54",
+  "camera.tileDiamondPx": [
+   126.2,
+   73.0
+  ],
+  "camera.heightPxPerUnit": 72.9,
+  "camera.screenFromGrid1080": "x = 455 + (u + v) · 63.13 ; y = 528 + (v − u) · 36.5 − z · 72.9  (u = sütun, v = satır, z = yükseklik; kare merkezi u+0.5, v+0.5)",
+  "camera.positionShifted": [
+   -19.1388,
+   23.0046,
+   -27.1388
+  ],
+  "camera.framing.boardCenterAt1080": [
+   960,
+   528
+  ],
+  "table.cameraBg": "#17191B",
+  "board.topSizeUnits": 8.84,
+  "board.rimUnits": 0.42,
+  "board.thickness": 0.3,
+  "board.bodyDropUnits": 0.003,
+  "board.base": "#C2C6C2",
+  "board.smoothness": 0.58,
+  "board.metallic": 0.3,
+  "board.rim": "#373C40",
+  "board.labels.sizeUnits": 0.24,
+  "board.labels.color": "#D4DADD",
+  "board.side.color": "#3A3F43",
+  "board.side.metallic": 0.85,
+  "board.side.smoothness": 0.68,
+  "table.y": -0.36,
+  "table.center": [
+   4,
+   -0.36,
+   -4
+  ],
+  "table.centerBoard": [
+   0,
+   -0.36,
+   0
+  ],
+  "table.color": "#2B2F32",
+  "table.metallic": 0.75,
+  "table.smoothness": 0.58,
+  "table.envK": 0.35,
+  "board.envK": 0.45,
+  "light.ambient.reflectionIntensity": 0.55,
+  "light.ambient.reflections": "roomenv küpü × 0,55 (tasarımın envMapIntensity 0,35'i, ışık turu 1 ile ölçülerek)",
+  "light.ambient.mode": "Gradient",
+  "light.ambient.reflectionCube": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Env/e4_roomenv_kup.hdr",
+  "post.exposureEV": 0.737,
+  "post.bloom.intensity": 0.16,
+  "post.bloom.scatter": 0.4,
+  "post.ssao.intensity": 0.85,
+  "marks.rev6.sizes.default": 0.985,
+  "marks.rev6.y.walk": 0.005,
+  "marks.rev6.y.exit": 0.005,
+  "marks.rev6.y.hover": 0.006,
+  "marks.rev6.y.target": 0.006,
+  "marks.rev6.y.incoming": 0.006,
+  "marks.rev6.y.rings": 0.0065,
+  "marks.rev6.y.brackets": 0.007,
+  "marks.rev6.y.sel": 0.007,
+  "marks.path.segUnits": [
+   0.16,
+   0.075
+  ],
+  "marks.path.y": 0.012,
+  "marks.path.jointR": 0.07,
+  "marks.path.jointY": 0.013,
+  "marks.path.arrow": [
+   [
+    0.2,
+    0
+   ],
+   [
+    -0.1,
+    0.15
+   ],
+   [
+    -0.1,
+    -0.15
+   ]
+  ],
+  "marks.path.arrowY": 0.013,
+  "board.pagePitchUnits": 8.9,
+  "board.noise": 0.06,
+  "board.noiseScalePx": 160,
+  "board.brush": 0.05,
+  "board.grid": "#5D6468",
+  "board.gridWUnits": 0.012,
+  "board.cross": {
+   "halfUnits": 0.06,
+   "widthMul": 1.6
+  },
+  "board.edgeLine": "#25292C",
+  "board.edgeWUnits": 0.035,
+  "board.bolts": {
+   "r": 0.075,
+   "h": 0.03,
+   "sides": 6,
+   "insetUnits": 0.2,
+   "color": "#9AA1A5",
+   "metallic": 0.9,
+   "smoothness": 0.7
+  },
+  "board.textures": [
+   "dokular/baskin/pafta_ust_renk.png",
+   "dokular/baskin/pafta_ust_puruz.png"
+  ],
+  "board.texturePxPerUnit": 300,
+  "board.unity": {
+   "topTexture": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/Textures/pafta_ust_renk.png",
+   "topMaxSize": 4096,
+   "_roughness": "pafta_ust_puruz.png tek değerli (G = 107 → pürüz 0,42): doku yerine Smoothness 0,58 sabit"
+  },
+  "camera.diamondWidthOverHeight": 1.743,
+  "camera.framing.viewportUI": "x 408 … W/s − 408 ; y 50 … H/s − 78",
+  "camera.framing.rule": "ızgaranın ortası (4,4) görüş alanının ortasına; kamera sağ/yukarı ekseninde (dx, −dy) / 88.39 birim kaydırılır",
+  "marks.rev6.sizes.needle": 0.9,
+  "marks.rev6.y.gate": 0.005,
+  "marks.rev6.y.needle": 0.006,
+  "labels.rev6.flag": {
+   "needle": [
+    2.4,
+    "#C9CFD2"
+   ],
+   "needleXPx": 14,
+   "needleFromPx": 4,
+   "needleToPx": 64,
+   "boxPx": 30,
+   "boxLeftPx": 15,
+   "boxTopPx": 68,
+   "frameStrokePx": 2,
+   "fontPx": 19,
+   "baselinePx": 7,
+   "strikeXPx": [
+    -11,
+    11
+   ],
+   "strikeYPx": 1,
+   "strikeWidthPx": 2,
+   "glow": {
+    "hex": "#EF4B3C",
+    "alpha": 0.7
+   },
+   "glowBlurPx": 16,
+   "glowMarginPx": 32,
+   "shadowMarginPx": 16,
+   "doneBoxAlpha": 0.55,
+   "doneNeedleAlpha": 0.5,
+   "doneTextAlpha": 0.7,
+   "nameRightPx": 10
+  },
+  "labels.rev6.anchors": {
+   "_": "Unity ekranında (y yukarı): tasarımın tagD (−2; 36) → pawnPx (−2; −36). Kapılar: geçidin karelerinin ortası, kenardan outUnits dışarıda, height yükseklikte + px.",
+   "pawnPx": [
+    -2,
+    -36
+   ],
+   "machinePx": [
+    2,
+    -38
+   ],
+   "dogHeight": 0.66,
+   "dogPx": [
+    4,
+    16
+   ],
+   "flagHeightDrone": 1.25,
+   "flagHeight": 1.0,
+   "nameLiftPx": 40,
+   "devicePx": [
+    0,
+    20
+   ],
+   "damageHeight": 1.1,
+   "doors": {
+    "gateEntryRoom": {
+     "height": 1.95,
+     "outUnits": 0.0,
+     "px": [
+      -8,
+      18
+     ]
+    },
+    "gateSide": {
+     "height": 1.6,
+     "outUnits": 0.4,
+     "px": [
+      -8,
+      18
+     ]
+    },
+    "gateFront": {
+     "height": 1.5,
+     "outUnits": 0.4,
+     "px": [
+      26,
+      6
+     ]
+    },
+    "exitSide": {
+     "height": 1.6,
+     "outUnits": 0.4,
+     "px": [
+      -10,
+      20
+     ]
+    },
+    "exitFront": {
+     "height": 1.5,
+     "outUnits": 0.4,
+     "px": [
+      26,
+      6
+     ]
+    },
+    "entryEntryRoom": {
+     "height": 1.3,
+     "outUnits": 0.4,
+     "px": [
+      -6,
+      22
+     ]
+    },
+    "entrySide": {
+     "height": 1.5,
+     "outUnits": 0.4,
+     "px": [
+      -6,
+      22
+     ]
+    },
+    "entryFront": {
+     "height": 1.5,
+     "outUnits": 0.4,
+     "px": [
+      22,
+      6
+     ]
+    }
+   }
+  },
+  "intents.rev6": {
+   "_": "★1.5 (Ek 4 · E5 B5): zarar veren niyetler ekran katmanında (sr.js intent()): RaidIntentLayer, Screen Space Overlay, sıra 9 (karartmanın üstü, WorldLabels 10'un altı); son işlemsiz, renk ham. Yürüyüş okları çizilmez (S42). Onarım, kalkan, kopya, kurma, mühür ve patlama 3B'de kalır.",
+   "canvasOrder": 9,
+   "under": [
+    10,
+    "#FFFFFF"
+   ],
+   "underAlpha": 0.95,
+   "line": [
+    5.5,
+    "#EF4B3C"
+   ],
+   "headPx": 20,
+   "headAngleRad": 0.42,
+   "headLeadPx": 10,
+   "trimStartPx": 26,
+   "trimEndPx": 12,
+   "startHeight": 0.32,
+   "endHeight": 0.06,
+   "curvePx": 70,
+   "segments": 24,
+   "curve": {
+    "shoot": 0.6,
+    "lob": 1.2,
+    "other": 0
+   },
+   "fadedAlpha": 0.38,
+   "beam": [
+    18,
+    "#F5D646"
+   ],
+   "beamAlpha": 0.55,
+   "beamGlow": {
+    "hex": "#F5D646",
+    "alpha": 0.8
+   },
+   "beamGlowBlurPx": 14,
+   "cancel": [
+    3.5,
+    "#6FA6FF"
+   ],
+   "cancelHalfPx": 12,
+   "cancelDashPx": [
+    5,
+    3
+   ],
+   "featherPx": 1
+  },
+  "kits.gate.rev6Pending": [
+   "default",
+   "af",
+   "cn",
+   "eeu",
+   "jk",
+   "na",
+   "ru",
+   "sa"
+  ],
+  "labels.rev6.tag": {
+   "fill": "#1F2326",
+   "edge": [
+    1.5,
+    "#5B6469"
+   ],
+   "edgeSel": [
+    2.4,
+    "#F5D646"
+   ],
+   "radiusPx": 4,
+   "heightPx": 30,
+   "shadow": {
+    "hex": "#000000",
+    "alpha": 0.5
+   },
+   "shadowBlurPx": 8,
+   "shadowOffsetYPx": 2,
+   "shadowMarginPx": 16,
+   "ink": "#E9EDEB",
+   "ink2": "#AEB8BC",
+   "mute": "#8A959A",
+   "ok": "#3DD68C",
+   "ai": "#EF4B3C",
+   "obj": "#F0A830",
+   "leadPx": 16,
+   "leadWidthPx": 22,
+   "leadBaselinePx": 6,
+   "padLeftPx": 10,
+   "insetPx": 12,
+   "tailPx": 6,
+   "pipPx": 12,
+   "pipGapPx": 3,
+   "pipAfterPx": 4,
+   "pipFrameStrokePx": 2,
+   "armorWidthPx": 20,
+   "loadWidthPx": 22,
+   "iconPx": 18,
+   "nameGapPx": 8,
+   "_name": "S43: uzmanın etiketinde tasarımın T / E / A harfi yerine kişinin adı (Unity verisi); ad ile pipler arası nameGapPx."
+  },
+  "labels.rev6.place": {
+   "fontPx": 15,
+   "letterSpacingPx": 1,
+   "padPx": 11,
+   "iconWidthPx": 26,
+   "iconCenterPx": 20,
+   "pipStepPx": 15,
+   "pipLeadPx": 8,
+   "baselinePx": 5,
+   "kinds": {
+    "gate": "#3DD68C",
+    "ai": "#EF4B3C",
+    "relay": "#E9EDEB",
+    "other": "#E9EDEB",
+    "none": "#AEB8BC"
+   }
+  },
+  "labels.rev6.damage": {
+   "boxPx": [
+    46,
+    32
+   ],
+   "edge": [
+    2.4,
+    "#EF4B3C"
+   ],
+   "fontPx": 21,
+   "baselinePx": 8,
+   "glow": {
+    "hex": "#EF4B3C",
+    "alpha": 0.6
+   },
+   "glowBlurPx": 12,
+   "glowMarginPx": 24
+  },
+  "labels.rev6.unity": {
+   "sprites": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/UI",
+   "font": "Assets/Corrigible/Desk/Resources/Fonts & Materials/PlexMono-Bold SDF.asset"
+  },
+  "labels.rev6.font": "IBM Plex Mono 700",
+  "turnStrip": {
+   "_": "★2 tur şeridi.",
+   "cellPx": 34,
+   "gapPx": 6,
+   "turnFont": [
+    "Courier Prime",
+    700,
+    30,
+    0
+   ],
+   "cellFont": [
+    "Courier Prime",
+    700,
+    17,
+    0
+   ],
+   "current": "#1E1B16",
+   "past": "#B9C3BE",
+   "future": "#2C4C8E",
+   "lastTwo": [
+    "#9A1E14",
+    "dashed",
+    2
+   ],
+   "lastCurrent": "#9A1E14",
+   "lastStamp": [
+    "SON TUR",
+    "#9A1E14",
+    3,
+    -6
+   ],
+   "lastLabel": "SON 2 TUR",
+   "cellPx10": 25,
+   "gapPx10": 3,
+   "_rev6": "★1.4: ≤ 6 hücre cellPx/gapPx (34/6); 10 hücrede (hedef odası, savunma) cellPx10/gapPx10 (25/3)."
+  },
+  "phaseChip": {
+   "_": "★2 evre çipi: biçim + kelime.",
+   "you": [
+    "SIRA SENDE",
+    "#24592E",
+    "daire"
+   ],
+   "ai": [
+    "MAKİNELER",
+    "#9A1E14",
+    "baklava"
+   ],
+   "end": [
+    "OPERASYON BİTTİ",
+    "#1E1B16",
+    "kare"
+   ],
+   "lockedPaper": {
+    "fill": "#5E584E",
+    "line": "#2A2620",
+    "text": "#EFE7D6"
+   }
+  },
+  "resultCard": {
+   "_": "★2 sonuç kartı.",
+   "rect": [
+    1290,
+    318,
+    500,
+    0
+   ],
+   "paper": "#FBF7EC",
+   "stampFont": [
+    "Courier Prime",
+    700,
+    34,
+    0.06
+   ],
+   "stampBorder": "6 px çift",
+   "rotDeg": 0.8
+  },
+  "layout1080.resultMemo": [
+   520,
+   520,
+   440,
+   380
+  ],
+  "layout1080.rulesCard": {
+   "_": "1.1: KURALLAR düğmesi üst şeritte (button). Açık kart bugünkü yerinde ve ölçüsünde (open, değişmedi). folded yalnız Rev1 görünümü içindir; alanlar geriye uyumlu kalsın diye silinmedi.",
+   "folded": [
+    16,
+    516,
+    376,
+    40
+   ],
+   "open": [
+    16,
+    516,
+    376,
+    300
+   ],
+   "button": [
+    1638,
+    16,
+    136,
+    50
+   ]
+  },
+  "strings.tr2.result": {
+   "head": "OPERASYON SONUCU",
+   "retaken": "SEKTÖR GERİ ALINDI",
+   "withdrawn": "GERİ ÇEKİLDİ"
+  },
+  "strings.en.result": {
+   "head": "OPERATION RESULT",
+   "retaken": "SECTOR RETAKEN",
+   "withdrawn": "WITHDRAWN",
+   "crate": "Supply crate",
+   "civBroken": "Civilian servers broken",
+   "team": "Team",
+   "standing": "{a}/{b} standing"
+  },
+  "radioDesk": {
+   "lamp": {
+    "bezel": "#2A2622",
+    "on": "#E2452B",
+    "off": "#5A2A23",
+    "glow": {
+     "hex": "#F2643F",
+     "alpha": 0.4
+    },
+    "labelOn": "#9A1E14",
+    "labelOff": "#6E675B",
+    "holdS": 0.4
+   },
+   "tape": {
+    "plate": "#2A2622",
+    "reel": "#4A443B",
+    "spoke": "#1E1B16",
+    "hub": "#C8CED0",
+    "tape": "#5B3A22",
+    "window": "#160F0A",
+    "cellOn": "#ECE2BE",
+    "cellOff": "#34302B",
+    "sheetOn": "#1E1B16",
+    "sheetOff": "#8C8475",
+    "labelPaper": {
+     "hex": "#ECE2BE",
+     "alpha": 0.78
+    },
+    "label": "#1E1B16",
+    "reelDegPerS": 120,
+    "writeS": 0.45
+   }
+  },
+  "blueprint.hoverS": 0.4,
+  "motion.blueprintStampS": 0.12,
+  "marks.belt": {
+   "_": "★1.4 (Rev6 Aşama 6 · E-token): yürüyen yol işareti, şart ailesinden (move); ok yönü her karede.",
+   "fill": "#C7A8F0",
+   "ink": "#3D1C70",
+   "inkPx": 2,
+   "stripe": "#7A44C8",
+   "stripeUnits": 0.05,
+   "chevronsPerSquare": 2,
+   "liftUnits": 0.006,
+   "anim": {
+    "surfaceScrollSqPerS": 0.25,
+    "chevrons": "static"
+   }
+  },
+  "marks.beltStopped": {
+   "_": "★1.4: savunmada durmuş bant; şart rengi yok.",
+   "fill": "#9AA1A5",
+   "alpha": 0.32,
+   "ink": null,
+   "stripe": null,
+   "anim": null
+  },
+  "board.labels.font": "IBM Plex Mono 700"
+ },
+ "_new_1_5": [
+  "camera.distance",
+  "camera.nearFar",
+  "camera.positionShifted",
+  "table",
+  "board",
+  "marks.rev6",
+  "marks.path.segUnits",
+  "marks.path.stepUnits",
+  "marks.path.y",
+  "marks.path.trimStart",
+  "marks.path.trimEnd",
+  "marks.path.cornerGap",
+  "marks.path.jointR",
+  "marks.path.jointY",
+  "marks.path.jointSegments",
+  "marks.path.arrow",
+  "marks.path.arrowBack",
+  "marks.path.arrowY",
+  "marks.path.unlit",
+  "marks.path.renderOrder",
+  "light.key.dir",
+  "light.key.shadowBias",
+  "light.key.shadowNormalBias",
+  "light.key.runtimeShadow",
+  "light.fill.enabled",
+  "light.top",
+  "light.ambient",
+  "post",
+  "labels.rev6",
+  "intents.rev6"
+ ],
+ "_changed_1_5": [
+  "camera.eulerDeg",
+  "camera.pixelsPerUnitAt1080",
+  "camera.orthographicSizeAt1080",
+  "camera.orthographicSizeFormula",
+  "camera.tileDiamondPx",
+  "camera.heightPxPerUnit",
+  "camera.screenFromGrid1080",
+  "marks.path.color",
+  "light.key.color",
+  "light.key.intensity",
+  "light.key.from",
+  "light.key.shadows",
+  "light.key.shadowStrength"
+ ],
+ "_was_1_5": {
+  "camera.eulerDeg": [
+   35,
+   45,
+   0
+  ],
+  "camera.pixelsPerUnitAt1080": 88.388,
+  "camera.orthographicSizeAt1080": 6.1094,
+  "camera.orthographicSizeFormula": "orthoSize = (Screen.height / canvasScale) / 176.777",
+  "camera.tileDiamondPx": [
+   125,
+   71.7
+  ],
+  "camera.heightPxPerUnit": 72.4,
+  "camera.screenFromGrid1080": "x = 460 + (u + v) · 62.5 ; y = 528 + (v − u) · 35.85 − z · 72.41  (u = sütun, v = satır, z = yükseklik; kare merkezi u+0.5, v+0.5)",
+  "marks.path.color": "#1A4789",
+  "light.key.color": "#FFE3B0",
+  "light.key.intensity": 1.15,
+  "light.key.from": "kuzeybatı, 50° yükseklik",
+  "light.key.shadows": "soft, kısa (distance 20, cascade 1)",
+  "light.key.shadowStrength": 0.55
  },
  "_new_1_4": [
   "trainingNote.rectAlt",
@@ -181,13 +987,6 @@
   "kits._rule": "Bina kitleri (BASKIN-MEKANLARI Katman 3–4, Aşama A): duvar bloğunun yüzlerinin ve kanal içinin ortalama rengi (sRGB). RaidKitTextureBaker dokuyu motifle çizer ve doğrusal ortalamasını bu renge eşitler; güney yüzü batı dokusunun parlaklık tonudur. Kapı (RaidRoomKitTests): üst L* 58–74, yan L* ≥40, C* ≤22; ahşaba ΔE ≥15, ayrılmış renklere ΔE ≥20 (CIE76); desen ΔL* ≤15; kanal ve kuyu L* ≤30. detailA/detailB, channelDetail, wellDetail motifin vurgu renkleri."
  },
  "_pending_1_4": {
-  "radioDesk": {
-   "value": {
-    "removed": true
-   },
-   "stage": "A4",
-   "why": "Telsiz masası Aşama 4'te kalkar (YAYINDA lambası TELSİZ düğmesine geçer, S44). Bugün RaidOnAirLampView ve RaidTapeDeckView okur; bileşenlerle birlikte kaldırılır ve değerler _was_1_4'e yazılır."
-  },
   "kits.sea.channel": {
    "value": {
     "model": "CableLoom",
@@ -460,49 +1259,82 @@
  "camera": {
   "projection": "orthographic",
   "eulerDeg": [
-   35,
+   45,
    45,
    0
   ],
-  "pixelsPerUnitAt1080": 88.388,
-  "orthographicSizeAt1080": 6.1094,
-  "orthographicSizeFormula": "orthoSize = (Screen.height / canvasScale) / 176.777",
+  "pixelsPerUnitAt1080": 114.905,
+  "orthographicSizeAt1080": 4.69954,
+  "orthographicSizeFormula": "orthoSize = (Screen.height / canvasScale) / 229.81",
   "tileDiamondPx": [
-   125,
-   71.7
+   162.5,
+   115
   ],
-  "diamondWidthOverHeight": 1.743,
-  "heightPxPerUnit": 72.4,
+  "diamondWidthOverHeight": {
+   "removed": true,
+   "restore": false
+  },
+  "heightPxPerUnit": 81.25,
   "visibleFaces": [
    "top",
    "west (ekranda sol alt)",
    "south (ekranda sağ alt)"
   ],
   "gridToWorld": "x = c (doğu +), z = −r (kuzey +); kamera +x +z yönüne bakar → (0,0) ekranda sol köşe, (7,0) üst, (7,7) sağ, (0,7) alt",
-  "screenFromGrid1080": "x = 460 + (u + v) · 62.5 ; y = 528 + (v − u) · 35.85 − z · 72.41  (u = sütun, v = satır, z = yükseklik; kare merkezi u+0.5, v+0.5)",
+  "screenFromGrid1080": "x = 310 + (u + v) · 81.25 ; y = 532 + (v − u) · 57.45 − z · 81.25  (u = sütun, v = satır, z = yükseklik; kare merkezi u+0.5, v+0.5)",
+  "distance": 20,
+  "nearFar": [
+   0.1,
+   200
+  ],
+  "positionShifted": [
+   -16.0348,
+   28.2351,
+   -24.0348
+  ],
   "framing": {
-   "viewportUI": "x 408 … W/s − 408 ; y 50 … H/s − 78",
-   "rule": "ızgaranın ortası (4,4) görüş alanının ortasına; kamera sağ/yukarı ekseninde (dx, −dy) / 88.39 birim kaydırılır",
+   "viewportUI": {
+    "removed": true,
+    "restore": false
+   },
+   "rule": {
+    "removed": true,
+    "restore": false
+   },
    "boardCenterAt1080": [
     960,
-    528
+    532
    ]
   }
  },
  "light": {
   "key": {
    "type": "directional (masa lambası)",
-   "from": "kuzeybatı, 50° yükseklik",
-   "color": "#FFE3B0",
-   "intensity": 1.15,
-   "shadows": "soft, kısa (distance 20, cascade 1)",
-   "shadowStrength": 0.55
+   "from": "tasarım: konum (−3; 12; 1,5) → hedef (4; 0; −4); tahta dünyasında (−7; 12; 5,5) → (0; 0; 0)",
+   "color": "#FFF3E2",
+   "intensity": 0.7321,
+   "shadows": "soft; PC_RPAsset 2048, 4 kademe, 50 (Ek4-S152); baskında çalışma anı kopyası 4096, tek kademe, 30 (runtimeShadow, Ek4-S155); tasarım 4096, tek kademe ±9",
+   "shadowStrength": 1,
+   "dir": [
+    0.4685,
+    -0.8031,
+    -0.3681
+   ],
+   "shadowBias": 0.05,
+   "shadowNormalBias": 0.4,
+   "runtimeShadow": {
+    "_": "★1.5 (Ek 4 · E5 B3c, Ek4-S155): baskın sahnesi açıkken etkin PC_RPAsset'in bellekteki kopyası (RaidShadowQuality; varlık, QualitySettings ve GraphicsSettings değişmez). R01 gölge kenarı %10–%90: tasarım 2,5 px; 2048/4/50 ile 8,1 px (D 40'ta 9,4); bu değerlerle 3,3 px.",
+    "resolution": 4096,
+    "cascades": 1,
+    "distance": 30
+   }
   },
   "fill": {
    "type": "directional ya da ambient",
    "color": "#9FB4C8",
    "intensity": 0.35,
-   "shadows": "none"
+   "shadows": "none",
+   "enabled": false
   },
   "shadowLook": {
    "hex": "#1C1006",
@@ -525,7 +1357,66 @@
    "alpha": 0.26
   },
   "bloom": false,
-  "emissive": "yok (kırmızı mercek ve göz düz renk)"
+  "emissive": "yok (kırmızı mercek ve göz düz renk)",
+  "top": {
+   "_": "★1.5 (Ek 4 · E5 B3c): tepe spotu (th_celik.js:15). Menzil 80 (PROMPT §6.1, §8.2; kartlar/R01.md'nin 20 m'si eski, Ek4-V151).",
+   "type": "spot",
+   "pos": [
+    4,
+    16,
+    -4
+   ],
+   "posBoard": [
+    0,
+    16,
+    0
+   ],
+   "dir": [
+    0,
+    -1,
+    0
+   ],
+   "color": "#FFF6EA",
+   "urpI": 133.69,
+   "outerDeg": 57.3,
+   "innerDeg": 56.8,
+   "cookie": "cerez_573_0.png",
+   "cookieUnity": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Cookies/cerez_573_0.png",
+   "rangeM": 80,
+   "shadows": false
+  },
+  "ambient": {
+   "_": "★1.5 (Ek 4 · E5 B3c), ★1.6 (Ek5-I1b): ortam. mode SH = AmbientMode.Custom + sonda (probe; nasıl kurulduğu probeSource._'de), malzeme başına envK Occlusion ile, gradientEnvK 0,35. sky / equator / ground DOĞRUSAL değerlerdir ve SH kipinde ışığa girmez: Gradient'e (Trilight) dönüş için durur, sahneye Color.gamma ile yazılır (B3f, Ek4-S159). Yansıma baskının kendi küpünden (reflectionCube, e5_baskin_kup.hdr), şiddeti 1 (reflections; Ek5-S15 a). Ek 4'ün değerleri (Gradient, yansıma 0,55) _was_1_6'da.",
+   "mode": "SH",
+   "sky": [
+    0.68,
+    0.69,
+    0.7
+   ],
+   "equator": [
+    0.33,
+    0.33,
+    0.33
+   ],
+   "ground": [
+    0.25,
+    0.25,
+    0.25
+   ],
+   "gradientEnvK": 0.35,
+   "probe": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/Env/e5_baskin_ortam_sh.asset",
+   "probeSource": {
+    "_": "★1.6 (Ek5-I1b; Ek5-S174, Ek5-V408): mode SH = AmbientMode.Custom + probe. Sonda = roomenv SH'ı (tasarımın RoomEnvironment'ı) + yarımküre (three'nin HemisphereLight'ı: th_celik.js :13; şiddet ÷ π) ÷ gradientEnvK; malzemenin Occlusion'u (envK) ile çarpılınca tasarımın ışınımı çıkar. Sondayı sahnede RaidAmbient yazar (Unity sahne dosyasına sonda yazmaz). sky / equator / ground Gradient'in değerleridir; SH kipinde ışığa girmez, sahnede ve burada geri dönüş için durur.",
+    "roomenv": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Env/e4_roomenv_sh.asset",
+    "hemiSky": "#E8EEF3",
+    "hemiGround": "#2B2724",
+    "hemiIntensityThree": 0.5
+   },
+   "intensity": 1,
+   "reflections": "roomenv küpü × 1,0; malzeme başına envK Occlusion ile (Ek5-S15 a)",
+   "reflectionCube": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/Env/e5_baskin_kup.hdr",
+   "reflectionIntensity": 1
+  }
  },
  "colors": {
   "felt": "#1C372C",
@@ -1660,45 +2551,69 @@
   },
   "path": {
    "_": "★1.4 (Rev6 Aşama 4): yürüyüş yolu çizgisi, 5 px, köşeler dolu, uçlu; S41: kesik çizgi (kesik ölçüsü karelerden ölçülecek, dashPx eklenmedi).",
-   "color": "#1A4789",
+   "color": "#1D4F9E",
    "widthPx": 5,
    "cornerDotPx": 9,
-   "arrowPx": 16
+   "arrowPx": 16,
+   "segUnits": [
+    0.16,
+    0.08
+   ],
+   "stepUnits": 0.26,
+   "y": 0.013,
+   "trimStart": 0.42,
+   "trimEnd": 0.38,
+   "cornerGap": 0.1,
+   "jointR": 0.075,
+   "jointY": 0.014,
+   "jointSegments": 24,
+   "arrow": [
+    [
+     0.21,
+     0
+    ],
+    [
+     -0.1,
+     0.16
+    ],
+    [
+     -0.1,
+     -0.16
+    ]
+   ],
+   "arrowBack": 0.3,
+   "arrowY": 0.014,
+   "unlit": true,
+   "renderOrder": 4
   },
   "selectedRing": {
    "_": "★1.4 (Rev6 Aşama 4, S40): seçili uzmanın piyon altı halkası, sarı (karedeki gibi).",
    "color": "#F5D646"
   },
   "belt": {
-   "_": "★1.4 (Rev6 Aşama 6 · E-token): yürüyen yol işareti, şart ailesinden (move); ok yönü her karede.",
-   "fill": "#C7A8F0",
-   "ink": "#3D1C70",
-   "inkPx": 2,
-   "stripe": "#7A44C8",
-   "stripeUnits": 0.05,
-   "chevronsPerSquare": 2,
-   "liftUnits": 0.006,
-   "anim": {
-    "surfaceScrollSqPerS": 0.25,
-    "chevrons": "static"
-   }
+   "_": "KALDIRILDI (Ek5-Za): okuyanı kalmadı; bant işareti rules.marks'ta (Ek5-G1).",
+   "removed": true,
+   "restore": false
   },
   "beltStopped": {
-   "_": "★1.4: savunmada durmuş bant; şart rengi yok.",
-   "fill": "#9AA1A5",
-   "alpha": 0.32,
-   "ink": null,
-   "stripe": null,
-   "anim": null
+   "_": "KALDIRILDI (Ek5-Za): okuyanı kalmadı; duran bant rules.state.beltStop'ta (Ek5-G1).",
+   "removed": true,
+   "restore": false
   },
   "pathFree": {
    "_": "★1.4: bant üstündeki bedava adım; marks.path (5 px) aynen kalır.",
+   "_units_1_6": "★1.6 (Ek5-H1b, Ek5-S156 a): tasarımın ince kesiği birimde (aboard8.js:156 thin: boy 0,07, adım 0,15, en 0,034); ardışık bedava adımlar tek parça, kırpı ve yükseklik marks.path'inki. Renk color; malzeme e5_yol_bedava (Unlit Transparent, sıra marks.path.renderOrder).",
    "color": "#9CC2FF",
    "widthPx": 2.5,
    "dashPx": [
     5,
     6
-   ]
+   ],
+   "segUnits": [
+    0.07,
+    0.034
+   ],
+   "stepUnits": 0.15
   },
   "copyIntent": {
    "_": "★1.4: kopya niyeti; bant okundan biçimce ayrı (noktalı, havada). intents.clone aynen kalır.",
@@ -1708,6 +2623,89 @@
    "halo": "#FFFFFF",
    "stepPx": 13,
    "arrowPx": 15
+  },
+  "rev6": {
+   "_": "★1.5 (Ek 4 · E5 B3b), ★1.6: tasarımın yer işaretleri: düzlem, Unlit, Transparent, ZWrite kapalı, ton eşlemeli dünyada (Ek4-V164); dokular 256². Boylar ve yükseklikler Ek 5'in (Ek5-B5, hoverObj / targetX / vent texturesUnityEk5'te); gate ve needle kalktı (Ek5-B6a). Kural işaretleri rules.marks'ta. Karşılığı olmayan işaret türleri (onarım, kopya halkası, uyanma, sis…) kendi çizimiyle kalır.",
+   "unlit": true,
+   "textures": "dokular/baskin/isaret_*.png",
+   "texturesUnity": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/Textures/isaret_*.png",
+   "sizes": {
+    "default": 0.96,
+    "guide": 1.02,
+    "rings": 1.04,
+    "needle": {
+     "removed": true,
+     "restore": false
+    },
+    "sel": 0.96,
+    "hoverObj": 1.0
+   },
+   "y": {
+    "walk": 0.006,
+    "gate": {
+     "removed": true,
+     "restore": false
+    },
+    "exit": 0.006,
+    "hover": 0.007,
+    "target": 0.0065,
+    "incoming": 0.0065,
+    "needle": {
+     "removed": true,
+     "restore": false
+    },
+    "rings": 0.007,
+    "brackets": 0.0075,
+    "sel": 0.0085,
+    "guide": 0.008,
+    "hoverObj": 0.007,
+    "targetX": 0.0065
+   },
+   "renderOrder": {
+    "default": 2,
+    "sel": 3
+   },
+   "texturesUnityEk5": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/Textures/isaret_*.png",
+   "vent": {
+    "_": "★1.6 (Ek5-B5; Ek5-S72, Ek5-V91): menfez çiftinin iki ucundaki durağan işaret; pakette çizimi yok, onayı Y5b durağında. Ek5-I5a (Ek5-V413): çıta α 0,45 → 0,70, kenar α 0,5 → 0,65; komşu plakaya karşıtlık ≥ 1,7, kural çizgisinden düşük. Boy ötekilerin (sizes.default); en altta (y ve renderOrder ötekilerden küçük). texture: isaret_vent'in tarifi (256² tuval pikseli; sqTex'in dili): dolgu, kenar çizgisi, yatay ızgara çıtaları; değişince Tools/ek5/isaret_vent.py yeniden üretir.",
+    "size": 0.96,
+    "y": 0.005,
+    "renderOrder": 1,
+    "texture": {
+     "color": "#3F474C",
+     "fillAlpha": 0.1,
+     "strokeAlpha": 0.65,
+     "lineWidthPx": 8,
+     "insetPx": 12,
+     "slats": 5,
+     "slatWidthPx": 10,
+     "slatAlpha": 0.7,
+     "slatInsetPx": 52,
+     "slatStepPx": 30
+    }
+   },
+   "ghost": {
+    "_": "★1.6 (Ek5-H2; Ek5-S163 a; aboard8.js :150 hl.ghost): kopya niyetinin hedef karesinde tasarımın hayaleti. Doku isaret_ghost (256² tuval pikseli; sqTex'in dili): %10 dolgu ve kesik daire. İçinde kopyalanacak makinenin modeli: ışıksız düz renk, saydam, gölgesiz, derinlik yazmaz (MeshBasicMaterial). Makine Core'un niyetinden (kopya ve kurma bir dron uyandırır). model.yawRad tasarımın rotation.y'si (Unity Y = −yawRad × 180/π). marks.ghostWake eski çizimin (yedek) değerleri.",
+    "size": 1.0,
+    "y": 0.0068,
+    "renderOrder": 3,
+    "texture": {
+     "color": "#854005",
+     "fillAlpha": 0.1,
+     "ringWidthPx": 9,
+     "ringDashPx": [
+      20,
+      13
+     ],
+     "ringRadiusPx": 100
+    },
+    "model": {
+     "color": "#E0B183",
+     "alpha": 0.5,
+     "renderOrder": 5,
+     "yawRad": -0.6
+    }
+   }
   }
  },
  "intents": {
@@ -1850,6 +2848,96 @@
    "color": "#854005",
    "maybe": "çizgi kesik 10/6 (çift çizgide ikisi birlikte); kare ve alan işaretleri marks.hitMaybeLie",
    "repairNote": "intents.repair 1.1’deki gibi kırmızı noktalı kaldı; bu kurala çekilecekse tek değer eklenir: intents.repair.color = #854005"
+  },
+  "rev6": {
+   "removed": true,
+   "restore": false
+  },
+  "ek5": {
+   "_": "Ek 5 · Ek5-D3: niyet okları ekran katmanında (RaidIntentLayer.look, Baskin.unity; Screen Space Overlay, sıra 9: karartmanın üstü, etiketlerin 10 altı; renk ham). Üç tür: attack (bütün saldırılar), shield (kalkan), copy (çoğaltma ve montajcının kurması, Ek5-S111: havada noktalar). Onarım, mühür ve patlama 3B'de kalır (RaidBoard3D.OverlayKind); yürüme çizilmez (Ek5-S23). intents.shield ve intents.clone 3B okların renkleridir.",
+   "canvasOrder": 9,
+   "attack": {
+    "under": [
+     10,
+     "#FFFFFF"
+    ],
+    "underAlpha": 0.92,
+    "line": [
+     5.5,
+     "#EF4B3C"
+    ],
+    "headPx": 22,
+    "headLeadPx": 11
+   },
+   "shield": {
+    "under": [
+     10,
+     "#FFFFFF"
+    ],
+    "underAlpha": 0.92,
+    "line": [
+     5.5,
+     "#854005"
+    ],
+    "headPx": 22,
+    "headLeadPx": 11
+   },
+   "copy": {
+    "dotStepPx": 14,
+    "dotOuterPx": 6,
+    "dotInnerPx": 3.8,
+    "under": "#FFFFFF",
+    "color": "#854005",
+    "headPx": [
+     27,
+     20
+    ],
+    "headLeadPx": [
+     12,
+     10
+    ]
+   },
+   "headAngleRad": 0.42,
+   "trimStartPx": 30,
+   "trimEndPx": 14,
+   "startHeight": 0.34,
+   "endHeight": 0.06,
+   "pointHeight": 0.3,
+   "_point": "pointHeight: hedef kare değil saha rölesi (R10; tasarımın pt'si).",
+   "curvePx": 80,
+   "segments": 24,
+   "curve": {
+    "drone": 0.5,
+    "mortar": 1.3,
+    "other": 0
+   },
+   "_curve": "Kavis makinenin türünden (Ek5-V23): dronlar (shoot, shield, frost, thrust; hedef komşu karedeyken düz, Ek5-S110), havan (lob), ötekiler düz.",
+   "fadedAlpha": 0.36,
+   "fadedLinearK": 1.1,
+   "fadedUnderLinearK": 0.35,
+   "fadedUnitHeadLinearK": 0.5,
+   "_fadedLinearK": "Tasarımın tuvali sRGB'de karıştırır, oyun doğrusal: soluk okun α'sı 1 − (1 − α × fadedAlpha)^k (labels.ek5.order.doneLinearK ile aynı yöntem); fadedLinearK çizgi, iç nokta ve uç, fadedUnderLinearK altlık ve dış halka. İkisi R04'ün açık ve koyu zemininde birlikte seçildi (okun yarısı robotun ve koyu halkanın üstünde): çizgi ve altlık ΔE00 5'in altında; ucu altlıksız olduğu için yalnız açık zeminde. Hedef karede birim duruyorsa uç onun koyu tabanına düşer: fadedUnitHeadLinearK (Ek5-D7a). Atış şeridinin α'sı çevrilmez, parıltısınınki beamGlowLinearK ile: şerit ve parıltı açık ve koyu zeminde ortanca ΔE00 5'in altında (Ek5-D7a).",
+   "beam": [
+    20,
+    "#F5D646"
+   ],
+   "beamAlpha": 0.55,
+   "beamGlow": {
+    "hex": "#F5D646",
+    "alpha": 0.8
+   },
+   "beamGlowBlurPx": 16,
+   "beamGlowLinearK": 0.5,
+   "cancel": [
+    4,
+    "#6FA6FF"
+   ],
+   "cancelHalfPx": 13,
+   "cancelDashPx": [
+    5,
+    3
+   ],
+   "featherPx": 1
   }
  },
  "labels": {
@@ -2032,6 +3120,265 @@
      "COPY WAKES · END OF TURN"
     ]
    }
+  },
+  "rev6": {
+   "_": "★1.5 (Ek 4 · E5 B5); bütün düğümleri Ek 5'te kalktı (flag ve anchors Ek5-B6a, öbürleri Ek5-Za; son değerleri _was_1_6'da). Çelik etiketler labels.ek5'te (Ek5-D2a). Eski hpTag / orderFlag / popup düğümleri kâğıt görünüşündür (çelik açık değilse).",
+   "font": {
+    "_": "KALDIRILDI (Ek5-Za): okuyanı kalmadı; etiketler 600 (labels.ek5.font; Ek5-E1b).",
+    "removed": true,
+    "restore": false
+   },
+   "tag": {
+    "_": "KALDIRILDI (Ek5-Za): okuyanı kalmadı; Ek 4'ün künyesi; etiketler labels.ek5.tag.",
+    "removed": true,
+    "restore": false
+   },
+   "place": {
+    "_": "KALDIRILDI (Ek5-Za): okuyanı kalmadı; Ek 4'ün yapı adı; labels.ek5.place.",
+    "removed": true,
+    "restore": false
+   },
+   "flag": {
+    "removed": true,
+    "restore": false
+   },
+   "damage": {
+    "_": "KALDIRILDI (Ek5-Za): okuyanı kalmadı; Ek 4'ün hasar kutusu; labels.ek5.damage.",
+    "removed": true,
+    "restore": false
+   },
+   "anchors": {
+    "removed": true,
+    "restore": false
+   },
+   "unity": {
+    "_": "KALDIRILDI (Ek5-Za): okuyanı kalmadı; Ek 4'ün etiket dokuları (Ek4/Baskin/UI, e5_etiket_* ve e5_hasar_*) ve fontu; labels.ek5.unity.",
+    "removed": true,
+    "restore": false
+   }
+  },
+  "ek5": {
+   "_": "★1.6 (Ek 5 · Ek5-D2a; PROMPT_rev6_ek5.md §3.6, kaynak/three/b7/sr7.js tag / orderBox / label / dmg, th_celik.js U.tag): tahta etiketleri, sıra kutusu, hasar kutusu ve rehber sekmesi. RaidScreenLabel prefab'ının çelik değerleri (RaidLabelStyle) buradan; labels.rev6'nın tag / place / damage değerleri Ek 4'ündür, okunmaz. Ölçüler 1080p px, y yukarı. Dokuları Tools/ek5/etiket_doku.py bu düğümden üretir (textureScale kat çözünürlük; beyaz + alfa, renk buradan). edgeMarginPx: kenar dokusunun kutudan taşan payı (strokeRect çizgiyi yolun iki yanına yayar). linearK: tuval sRGB'de, arayüz doğrusal uzayda karıştırır; alfa a' = 1 − (1 − a)^linearK, gölge ve parıltı dokusunun profili aynı üsle pişirilir.",
+   "font": "IBM Plex Mono 600",
+   "textureScale": 2,
+   "edgeMarginPx": 1,
+   "tag": {
+    "heightPx": 32,
+    "radiusPx": 4,
+    "fill": "#1F2326",
+    "edge": [
+     1.5,
+     "#5B6469"
+    ],
+    "edgeSel": [
+     2.4,
+     "#F5D646"
+    ],
+    "edgePathInsetPx": 0.75,
+    "shadow": {
+     "hex": "#000000",
+     "alpha": 0.5
+    },
+    "shadowBlurPx": 8,
+    "shadowOffsetYPx": 2,
+    "shadowMarginPx": 16,
+    "shadowLinearK": 2.2,
+    "ink": "#E9EDEB",
+    "ink2": "#AEB8BC",
+    "mute": "#8A959A",
+    "ok": "#3DD68C",
+    "ai": "#EF4B3C",
+    "obj": "#F0A830",
+    "civ": "#5AA2F0",
+    "leadPx": 17,
+    "leadWidthPx": 24,
+    "leadBaselinePx": 6,
+    "iconCenterPx": 9,
+    "iconPx": 26,
+    "padLeftPx": 11,
+    "insetPx": 14,
+    "tailPx": 6,
+    "pipPx": 14,
+    "pipGapPx": 4,
+    "pipAfterPx": 4,
+    "pipFrameStrokePx": 2,
+    "woundFillAlpha": 0.35,
+    "armorWidthPx": 20,
+    "armorPx": [
+     13,
+     17
+    ],
+    "armorDropPx": 1.5,
+    "loadWidthPx": 24,
+    "loadCenterPx": 9,
+    "loadPx": 18,
+    "nameGapPx": 8,
+    "_name": "Uzmanın ve köpeğin etiketinde harf (ortası leadCenterPx, sr7.js lead); aygıtın, tutsağın ve cıvatalı makinenin köprüden gelen yazısı (kalan tur, SON TUR, CIVATALI) harfin yerine, pipler yazıdan nameGapPx sonra (tasarımda yok). Sırası gelen makinenin kenarı edge kalınlığında ai renginde.",
+    "leadCenterPx": 8,
+    "_icons": "Simge dokusu iconPx tuval px'i kare, ortası iconCenterPx; çizim sr7.js / sa8.js ICO."
+   },
+   "place": {
+    "fontPx": 16,
+    "letterSpacingPx": 1,
+    "baselinePx": 6,
+    "padPx": 12,
+    "iconWidthPx": 28,
+    "iconCenterPx": 22,
+    "pipPx": 12,
+    "pipStepPx": 16,
+    "pipLeadPx": 8,
+    "kinds": {
+     "gate": "#3DD68C",
+     "ai": "#EF4B3C",
+     "civ": "#5AA2F0",
+     "copy": "#E3AE74",
+     "relay": "#E9EDEB",
+     "other": "#E9EDEB",
+     "none": "#AEB8BC"
+    },
+    "copyEdge": "#B5651D",
+    "_": "Bina etiketi (ShowBuilding): kinds yazının rengi; civ, gate ve ai'de kenar aynı renk, kopya dolabında copyEdge (sa8.js kind 'copy', simgesiz), ötekilerde tag.edge."
+   },
+   "order": {
+    "boxPx": 32,
+    "frame": [
+     2.2,
+     "#EF4B3C"
+    ],
+    "framePathInsetPx": 1,
+    "fontPx": 20,
+    "baselinePx": 7,
+    "activeInk": "#FFFFFF",
+    "shadowMarginPx": 16,
+    "glow": {
+     "hex": "#EF4B3C",
+     "alpha": 0.75
+    },
+    "glowBlurPx": 18,
+    "glowMarginPx": 36,
+    "glowLinearK": 1.0,
+    "doneBoxAlpha": 0.55,
+    "doneTextAlpha": 0.75,
+    "doneLinearK": 1.8,
+    "strikeXPx": [
+     -10,
+     10
+    ],
+    "strikeYPx": 1,
+    "strikeWidthPx": 2,
+    "liftPx": 24,
+    "sidePx": 22,
+    "labelGapPx": 5,
+    "_": "Keskin köşeli kutu, iğnesiz. Gölge tag.shadow (ofsetsiz). liftPx: etiketsiz kutunun ortası çapanın bu kadar üstünde; sidePx: etikete bitişik kutunun ortası etiketin sol kenarının solunda (etiket kapalıysa kutu liftPx'te). labelGapPx: iki etiket arası boşluk (GELDİ / UYANDI yazısı kutunun solunda, aynı karenin yazıları üst üste; tasarımda yok)."
+   },
+   "damage": {
+    "boxPx": [
+     50,
+     34
+    ],
+    "offsetPx": [
+     60,
+     19
+    ],
+    "edge": [
+     2.4,
+     "#EF4B3C"
+    ],
+    "edgePathInsetPx": 1,
+    "fontPx": 22,
+    "baselinePx": 8,
+    "glow": {
+     "hex": "#EF4B3C",
+     "alpha": 0.6
+    },
+    "glowBlurPx": 14,
+    "glowMarginPx": 28,
+    "glowLinearK": 0.75,
+    "_": "offsetPx: kutunun ortası çapadan (karenin 1,1 yüksekliği) sağa ve yukarı; yetenek önizlemesinin yazısı da kutunun sol kenarından başlar. glowLinearK: kutu tahtanın koyu parçalarının üstünde açılır (R04), parıltısı sıra kutusununkinden (order.glowLinearK, açık plaka) küçük üsle (Ek5-D7a)."
+   },
+   "guide": {
+    "heightPx": 32,
+    "padPx": 12,
+    "fontPx": 16,
+    "letterSpacingPx": 1.5,
+    "baselinePx": 6,
+    "fill": "#F5D646",
+    "ink": "#14181A",
+    "_": "Rehber sekmesi (ShowGuideTab): sol kenarı bağlantı noktasının 6 px sağında, ortası 20 px üstünde (sr7.js fillRect(X + 6, Y − 36, w, 32)); gölgesi order'ınki (keskin köşe, bulanıklık 8). Rehberin adımına RaidBoard3D.SetGuideTile bağlar (Ek5-D6): bağlantı noktası gösterilen karenin sağ köşesi, zeminde (states7.js R01 tab.at).",
+    "offsetPx": [
+     6,
+     20
+    ]
+   },
+   "anchors": {
+    "_": "Etiketlerin bağlantı noktaları (PROMPT §3.6; sr7.js / sa8.js TOP): kare merkezi, birimin tepesi (*Height, birim). *Px: etiketin ortası o noktadan (Unity ekranı, y yukarı; tasarımın −26'sı +26). Makine yüksekliği türden: robot (bakim), dron (dron, kirag, itki), zırhlı dron (zdron, kalkan; sa8.js armorDrone / shieldDrone), havan; öteki imza makineleri machineHeight (sa8.js '?? 1.05'). Tasarımın taşıyıcısının (1,0) oyunda birimi yok. Aygıt ve nesne modelin gerçek tepesinde (RaidPiece.VisualHeight); sivil sunucu tasarımın noktasında (R05). Yürüyen birimin etiketi onunla gider (RaidBoard3D).",
+    "pawnPx": [
+     0,
+     26
+    ],
+    "machinePx": [
+     20,
+     26
+    ],
+    "buildingPx": [
+     0,
+     16
+    ],
+    "pawnHeight": 1.0,
+    "dogHeight": 0.72,
+    "robotHeight": 1.3,
+    "droneHeight": 1.18,
+    "armoredDroneHeight": 1.2,
+    "mortarHeight": 0.95,
+    "machineHeight": 1.05,
+    "civilHeight": 1.02,
+    "damageHeight": 1.1
+   },
+   "unity": {
+    "font": "Assets/Corrigible/Desk/Resources/Fonts & Materials/PlexMono-SemiBold SDF.asset",
+    "generator": "Tools/ek5/etiket_doku.py",
+    "_ruleSprites": "★1.6 (Ek5-G6 düzeltmesi): kural etiketinin ▲'i (rules.label.iconPx / iconHalfPx; sa8.js:36 ICO.rule) ve kural hasarı kutusunun parıltısı (rules.damage: boy heightPx, bulanıklık glowBlurPx, kenar payı damage.glowMarginPx; yatay dilimli, en yazıyla değişir). Parıltı şeridin sh alfasıyla (rules.family.*.sh, üçü aynı) ve zeminin üssüyle (rules.damage.glowLinearK.light / dark) pişer.",
+    "sprites": {
+     "fill": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_etiket_dolgu.png",
+     "edge": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_etiket_kenar.png",
+     "edgeSelected": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_etiket_kenar_sec.png",
+     "shadow": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_etiket_golge.png",
+     "frame": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_can_cerceve.png",
+     "wound": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_can_yara.png",
+     "orderFrame": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_sira_cerceve.png",
+     "orderShadow": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_sira_golge.png",
+     "orderGlow": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_sira_parilti.png",
+     "damageGlow": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_hasar_parilti.png",
+     "damageEdge": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_hasar_kenar.png",
+     "brief": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_yuk.png",
+     "shield": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_kalkan.png",
+     "warn": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/UI/e5_simge_uyari.png",
+     "crate": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_sandik.png",
+     "relay": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/UI/e5_simge_role.png",
+     "civil": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_sivil.png",
+     "rule": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_sart_simge.png",
+     "ruleGlowLight": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_sart_parilti_acik.png",
+     "ruleGlowMid": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_sart_parilti_orta.png",
+     "ruleGlowDark": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_sart_parilti_koyu.png"
+    },
+    "glyphs": {
+     "wrench": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_anahtar.png",
+     "drone": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_dron.png",
+     "mortar": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_havan.png",
+     "armor": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_zirhlidron.png",
+     "shield": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_kalkandron.png",
+     "lock": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_kilit.png",
+     "copy": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_kopya.png",
+     "bomb": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_bomba.png",
+     "flame": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_alev.png",
+     "seal": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_muhur.png",
+     "buffer": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_tampon.png",
+     "gear": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_montaj.png",
+     "frost": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_kiragi.png",
+     "anchor": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_capa.png"
+    },
+    "_": "sprites: RaidLabelStyle'ın aynı adlı alanları (uyarı ve röle simgesi Ek 4'ün dokusu). glyphs: makine simgeleri, sa8.js'in MICO adlarıyla (RaidPieceLibrary.Glyph; itki dronu 'drone')."
+   }
   }
  },
  "layout1080": {
@@ -2075,25 +3422,9 @@
   ],
   "teamCardSelectedLiftPx": 6,
   "rulesCard": {
-   "_": "1.1: KURALLAR düğmesi üst şeritte (button). Açık kart bugünkü yerinde ve ölçüsünde (open, değişmedi). folded yalnız Rev1 görünümü içindir; alanlar geriye uyumlu kalsın diye silinmedi.",
-   "folded": [
-    16,
-    516,
-    376,
-    40
-   ],
-   "open": [
-    16,
-    516,
-    376,
-    300
-   ],
-   "button": [
-    1638,
-    16,
-    136,
-    50
-   ]
+   "_": "KALDIRILDI (Ek5-Za): okuyanı kalmadı; KURALLAR kartı hud.ek5'te (Ek5-E12c).",
+   "removed": true,
+   "restore": false
   },
   "legend": [
    16,
@@ -2168,12 +3499,11 @@
    1000,
    573.6
   ],
-  "resultMemo": [
-   520,
-   520,
-   440,
-   380
-  ],
+  "resultMemo": {
+   "_": "KALDIRILDI (Ek5-Za): okuyanı kalmadı; sonuç kartı hud.ek5'te (Ek5-E12b).",
+   "removed": true,
+   "restore": false
+  },
   "spotRadiusPx": [
    96,
    104
@@ -2243,7 +3573,11 @@
    "impact": "ease-out",
    "collapse": "ease-in"
   },
-  "blueprintStampS": 0.12
+  "blueprintStampS": {
+   "_": "KALDIRILDI (Ek5-Za): okuyanı kalmadı; konum kartı kalktı (Ek5-B6b).",
+   "removed": true,
+   "restore": false
+  }
  },
  "strings": {
   "title": "SAHA OPERASYONU · BATI AVRUPA · ANA SUNUCU SALONU",
@@ -2334,13 +3668,9 @@
     "hitRobot": "Hit robot · −1 HP"
    },
    "result": {
-    "head": "OPERATION RESULT",
-    "retaken": "SECTOR RETAKEN",
-    "withdrawn": "WITHDRAWN",
-    "crate": "Supply crate",
-    "civBroken": "Civilian servers broken",
-    "team": "Team",
-    "standing": "{a}/{b} standing"
+    "_": "KALDIRILDI (Ek5-Za): okuyanı kalmadı; sonuç kartının metinleri çeviri tablosunda (Ek5-E12b).",
+    "removed": true,
+    "restore": false
    },
    "woke": "WOKE UP",
    "plate": "PLATE",
@@ -2401,9 +3731,9 @@
     "hitRobot": "Robota vur · −1 can"
    },
    "result": {
-    "head": "OPERASYON SONUCU",
-    "retaken": "SEKTÖR GERİ ALINDI",
-    "withdrawn": "GERİ ÇEKİLDİ"
+    "_": "KALDIRILDI (Ek5-Za): okuyanı kalmadı; sonuç kartının metinleri çeviri tablosunda (Ek5-E12b).",
+    "removed": true,
+    "restore": false
    },
    "woke": "UYANDI",
    "plate": "PLAKA",
@@ -2486,63 +3816,14 @@
   }
  },
  "turnStrip": {
-  "_": "★2 tur şeridi.",
-  "cellPx": 34,
-  "gapPx": 6,
-  "turnFont": [
-   "Courier Prime",
-   700,
-   30,
-   0
-  ],
-  "cellFont": [
-   "Courier Prime",
-   700,
-   17,
-   0
-  ],
-  "current": "#1E1B16",
-  "past": "#B9C3BE",
-  "future": "#2C4C8E",
-  "lastTwo": [
-   "#9A1E14",
-   "dashed",
-   2
-  ],
-  "lastCurrent": "#9A1E14",
-  "lastStamp": [
-   "SON TUR",
-   "#9A1E14",
-   3,
-   -6
-  ],
-  "lastLabel": "SON 2 TUR",
-  "cellPx10": 25,
-  "gapPx10": 3,
-  "_rev6": "★1.4: ≤ 6 hücre cellPx/gapPx (34/6); 10 hücrede (hedef odası, savunma) cellPx10/gapPx10 (25/3)."
+  "_": "KALDIRILDI (Ek5-Za): okuyanı kalmadı; TUR paneli hud.ek5'te (Ek5-E3).",
+  "removed": true,
+  "restore": false
  },
  "phaseChip": {
-  "_": "★2 evre çipi: biçim + kelime.",
-  "you": [
-   "SIRA SENDE",
-   "#24592E",
-   "daire"
-  ],
-  "ai": [
-   "MAKİNELER",
-   "#9A1E14",
-   "baklava"
-  ],
-  "end": [
-   "OPERASYON BİTTİ",
-   "#1E1B16",
-   "kare"
-  ],
-  "lockedPaper": {
-   "fill": "#5E584E",
-   "line": "#2A2620",
-   "text": "#EFE7D6"
-  }
+  "_": "KALDIRILDI (Ek5-Za): okuyanı kalmadı; evre çipi hud.ek5'te (Ek5-E3).",
+  "removed": true,
+  "restore": false
  },
  "machineTypes": {
   "_": "★2 tür işaretleri (36 birimlik çizim, etiket 18 px, harita 34 px). Gövde ortak; tür biçimden ve işaretten okunur.",
@@ -2609,22 +3890,9 @@
   "subTarget": "düz kenar 2 px"
  },
  "resultCard": {
-  "_": "★2 sonuç kartı.",
-  "rect": [
-   1290,
-   318,
-   500,
-   0
-  ],
-  "paper": "#FBF7EC",
-  "stampFont": [
-   "Courier Prime",
-   700,
-   34,
-   0.06
-  ],
-  "stampBorder": "6 px çift",
-  "rotDeg": 0.8
+  "_": "KALDIRILDI (Ek5-Za): okuyanı kalmadı; sonuç kartı hud.ek5'te (Ek5-E12b).",
+  "removed": true,
+  "restore": false
  },
  "trainingNote": {
   "_": "★2 analist notu baskında.",
@@ -3442,7 +4710,7 @@
    }
   },
   "gate": {
-   "_": "★1.4 (Rev6 Aşama 1, S23/S46): kit kabul kapısı, CIEDE2000 (kL = kC = kH = 1). Rev6/Renk kapısı ve RaidRoomKitTests bunları okur. wood: ahşap referansı (piyon C9A77A bu renge ΔE00 ≈ 8,8, bilgi). reserved: ayrılmış renkler (PROMPT §3: #1A4789 yürüyüş, #3D7BE0 yürüme dolgusu, kırmızılar, #854005 kalkan/kopya, #F5D646 rehber, şart işaret renkleri rules.family.*.mark); ruleMarks bunların şart işareti olanları: şart işaretleri birbirine karşı değil, öteki ayrılmış renklere karşı ölçülür. infoOnly: eski listede olup PROMPT'ta olmayanlar (sivil mavisi, iyi yeşili, tehlike turuncusu); yalnız raporlanır, geçer/kalır hesabına girmez. exceptions [{mark, reserved, why}]: bilinen istisna çiftleri (C-sart: A moru ekip mavisine ΔE00 19,2, desen ve glifle ayrılır). topLMin/topLMax/chromaMax/sideLMin/floorLMax: L*, C* sınırları (floor = kanal ve kuyu tabanı). rev6Pending: bugün kapıdan geçmeyen ve Aşama 4/5'te yeniden renklenecek kitler; testler kapıyı bu liste DIŞINDAKİ kitlere uygular ve listenin yalnız gerçekten kalan kitleri içerdiğini denetler.",
+   "_": "★1.4 (Rev6 Aşama 1, S23/S46): kit kabul kapısı, CIEDE2000 (kL = kC = kH = 1). Rev6/Renk kapısı ve RaidRoomKitTests bunları okur. wood: ahşap referansı (piyon C9A77A bu renge ΔE00 ≈ 8,8, bilgi). reserved: ayrılmış renkler (PROMPT §3: #1A4789 yürüyüş, #3D7BE0 yürüme dolgusu, kırmızılar, #854005 kalkan/kopya, #F5D646 rehber, şart işaret renkleri rules.family.*.mark); ruleMarks bunların şart işareti olanları: şart işaretleri birbirine karşı değil, öteki ayrılmış renklere karşı ölçülür. infoOnly: eski listede olup PROMPT'ta olmayanlar (sivil mavisi, iyi yeşili, tehlike turuncusu); yalnız raporlanır, geçer/kalır hesabına girmez. exceptions [{mark, reserved, why}]: bilinen istisna çiftleri (C-sart: A moru ekip mavisine ΔE00 19,2, desen ve glifle ayrılır). topLMin/topLMax/chromaMax/sideLMin/floorLMax: L*, C* sınırları (floor = kanal ve kuyu tabanı). rev6Pending kalktı (Ek5-G3b; son değeri _was_1_6'da): on iki bölge kitini Rev9 kapısı (rev9) ölçer, hepsi geçer. Ahşap ve ayrılmış renk uzaklığı bugün bilgidir.",
    "wood": "#B58A57",
    "woodMinDE00": 15,
    "reserved": [
@@ -3485,17 +4753,98 @@
    "chromaMax": 22,
    "sideLMin": 40,
    "floorLMax": 30,
-   "rev6Pending": [
-    "default",
-    "af",
-    "cn",
-    "eeu",
-    "jk",
-    "na",
-    "ru",
-    "sa"
-   ],
-   "_rev6Pending": "Aşama 1 ölçümü (28 Kasım 2026; RaidKitGate, diskteki dokular × _BaseColor): default ve na ahşaba, af ahşaba ve #3D7BE0'a, cn #CB57B5'e, eeu ve jk #13909A'ya, ru #3D7BE0'a, sa #3D7BE0 ve #7A44C8'e yakın. Token düz renklerinden CIEDE2000 tahmini de aynı kitleri verir (eeu üst 19,5 / batı 17,7; af üst ahşaba 13,0, güney 16,8; na üst ahşaba 13,5, batı 11,6; ru batı 19,5, güney 17,1; cn batı 19,7; jk güney 19,99, sınırda; sa batı 17,0, güney 15,7); weu, me, in, sea, oc geçer. Kit yeniden renklenip geçince listeden çıkar."
+   "rev6Pending": {
+    "removed": true,
+    "restore": false
+   },
+   "_rev6Pending": "KALDIRILDI (Ek5-G3b). Aşama 1 ölçümü (28 Kasım 2026) default, af, cn, eeu, jk, na, ru ve sa'yı bekleyen listeye yazmıştı; on iki kit Ek 5'te yeniden renklendi, Rev9 kapısı (kits.gate.rev9) hepsini ölçer.",
+   "rev9": {
+    "_": "★1.6 (Ek5-G1; PROMPT_rev6_ek5.md §4.2): Rev9 kabul kapısı, on iki bölge kiti. Okuyanı Ek5-G3 (RaidKitGate); kits.gate'in öteki eşikleri Rev6'nındır, Kit_default ve eski rapor için kalır. Ölçü: büyük, ışımasız, saydam olmayan yüzeyin doku ortalaması (sRGB → CIELAB, D65) ve ana dolgu rengi; üst ve yan aynı L* aralığında. channelLMax kanal tabanı. reserved: on altı ayrılmış renk (adıyla). wood: ahşaba uzaklık yalnız kalasın çıktığı tesiste (TESSEL, jk): tahta, dikme. exceptions: kapı dışı yüzeyler ({kit, part, material?, why}; material verilirse yalnız o malzeme, Ek5-G5). Ölçü Ek5-G5'ten beri recolor8.js texAvg'in 64 noktası (Ek5-S145 (b)).",
+    "lMin": 27,
+    "lMax": 56,
+    "chromaMax": 30,
+    "channelLMax": 30,
+    "floor": "#DADCD7",
+    "floorMinDE00": 27,
+    "reserved": {
+     "lacivert": "#1A4789",
+     "mavi": "#3D7BE0",
+     "yolMavisi": "#1D4F9E",
+     "sivilMavi": "#5AA2F0",
+     "yzKirmizi": "#EF4B3C",
+     "kopyaDolabi": "#8A1C15",
+     "makineTabani": "#4A1712",
+     "kopyaKahvesi": "#854005",
+     "rehberSarisi": "#F5D646",
+     "ekipYesili": "#1C9F68",
+     "sartA": "#7A44C8",
+     "sartAArayuz": "#9B6BE6",
+     "sartB": "#CB57B5",
+     "sartBArayuz": "#D86BC2",
+     "sartC": "#13909A",
+     "sartCArayuz": "#3FB6C0"
+    },
+    "reservedMinDE00": 13,
+    "wood": {
+     "jk": [
+      "#9B7B52",
+      "#6E5536"
+     ]
+    },
+    "woodMinDE00": 13,
+    "exceptions": [
+     {
+      "kit": "sea",
+      "part": "civil",
+      "why": "EDDY bilgi kiosku: sivil sunucu, mavi aile bilerek."
+     },
+     {
+      "kit": "sea",
+      "part": "bridge",
+      "why": "EDDY köprüsü (streç film ve kayış): saydam camı ve koyu çerçevesi tasarımın rengi (Ek5-S144 (a), çerçeve L* 18,5)."
+     },
+     {
+      "kit": "na",
+      "part": "bridge",
+      "why": "WAYPOINT film köprüsü (EDDY'nin köprüsü): saydam filmi ve koyu çerçevesi tasarımın rengi (Ek5-S144 (a), çerçeve L* 18,5)."
+     },
+     {
+      "kit": "*",
+      "part": "film",
+      "why": "Streç film (saydam)."
+     },
+     {
+      "kit": "me",
+      "part": "isolated",
+      "material": "e5b_EMBER_duvar2_m1",
+      "why": "EMBER varil gövdesi: tasarımın mavisi, yol mavisine ΔE00 11,1 (Ek5-S144 (a); şekli ve paleti ayırır)."
+     },
+     {
+      "kit": "weu",
+      "part": "bridge",
+      "material": "e5b_VERITY_kopru_m0",
+      "why": "VERITY köprüsünün grafit gövdesi: tasarımın rengi, L* 24,1 (Ek5-S144 (a))."
+     },
+     {
+      "kit": "sa",
+      "part": "logs",
+      "material": "e5b_kural_kereste_yigini_m0",
+      "why": "HEADWATER kereste yığınının kabuğu: tasarımın rengi, L* 16,5 (Ek5-S144 (a))."
+     },
+     {
+      "kit": "sa",
+      "part": "channel",
+      "material": "e5b_HEADWATER_kanal_3kare_m0",
+      "why": "HEADWATER talaş kanalının tabanı (talaş): tasarımın rengi, L* 39,3 (Ek5-S144 (a))."
+     },
+     {
+      "kit": "jk",
+      "part": "rubble",
+      "material": "e5b_TESSEL_gedik_molozu_m0",
+      "why": "TESSEL gedik molozunun kahve tahtası (kendi GLB'si): tasarımın rengi #673D2C, kopya kahvesine ΔE00 11,6, kalasın dikmesine 11,5 (Ek5-S147 (b); S144 gibi)."
+     }
+    ]
+   }
   },
   "mars": {
    "_": "★1.4 (Rev6 Aşama 7 · Ek 3 §4): Mars yörünge istasyonu (LODESTAR). Kit değildir: bölge listesinde (Regions) yok, kit testleri gezmez. Oyun metinleri “_ref_*” (GameData.cs Mars, FacilityMaps orbitRooms, Baskin.cs UnitTypes); signature.range denge değeridir (Balance.facilityThrustRange), yalnız referans. parts: paket köküne göre glb yolları (TABLOLAR'daki prefab adları _local_partNames'te); siper (Shelter) modeli pakette yok. light TABLOLAR'dan (ek3_tokens'ta yok). audio: SoundBank kimliklerine eşlenecek ses adları (kural 7: sesler SoundBank.asset'te).",
@@ -3641,6 +4990,11 @@
     "uiBg": {
      "hex": "#9B6BE6",
      "alpha": 0.16
+    },
+    "text": "#E4D4FF",
+    "sh": {
+     "hex": "#7A44C8",
+     "alpha": 0.6
     }
    },
    "heat": {
@@ -3656,6 +5010,11 @@
     "uiBg": {
      "hex": "#CB57B5",
      "alpha": 0.16
+    },
+    "text": "#FBD5F0",
+    "sh": {
+     "hex": "#CB57B5",
+     "alpha": 0.6
     }
    },
    "env": {
@@ -3671,6 +5030,11 @@
     "uiBg": {
      "hex": "#13909A",
      "alpha": 0.18
+    },
+    "text": "#CFF3F7",
+    "sh": {
+     "hex": "#13909A",
+     "alpha": 0.6
     }
    },
    "_not": "move = Ek 1/2 moru (aynen). Öneri reddedilirse bütün kurallar 'move' ailesine döner (bugünkü hâl)."
@@ -3724,11 +5088,319 @@
     "fill": 0.6,
     "flicker": false
    },
+   "preview": {
+    "_": "★1.6 (Ek5-G1; PROMPT_rev6_ek5.md §7.3, kaynak/three/b8/aboard8.js ruleTex): olayın varacağı yer (kabinin varış durağı, itilen taşın karesi). Çerçeve işaret rengiyle (line: rules.family.*.mark; öteki hâllerde ink). Tarama ve iç çerçeve yok.",
+    "frame": "dash",
+    "frameUnits": 0.03125,
+    "line": "mark",
+    "dashUnits": [
+     0.1172,
+     0.0703
+    ],
+    "fill": 0.18
+   },
+   "belt": {
+    "_": "★1.6 (Ek5-G1; ruleTex belt): yürüyen yol. Karenin dolgusu ve çerçevesi yok; akış yönünde iki ok ve iki yan şerit, renkleri kuralın ailesinden (fill, ink, mark). Units karenin payı (256 px = 1): atUnits okun ortası (akış yönünde; ucu halfWidthUnits ileride), halfHeightUnits yarı eni, thicknessUnits kolunun kalınlığı. marks.belt ve marks.beltStopped (Rev6) okunmaz: renkleri aileden değil, oku başka biçimde.",
+    "frame": "none",
+    "fill": 0,
+    "chevron": {
+     "atUnits": [
+      0.3,
+      0.7
+     ],
+     "halfWidthUnits": 0.12,
+     "halfHeightUnits": 0.25,
+     "thicknessUnits": 0.11,
+     "alpha": 0.96,
+     "outlineUnits": 0.0234
+    },
+    "stripe": {
+     "alpha": 0.92,
+     "insetUnits": 0.0625,
+     "endUnits": 0.03125,
+     "heightUnits": 0.0234
+    }
+   },
+   "beltStop": {
+    "_": "★1.6 (Ek5-G1; ruleTex beltStop): durmuş yol. Okların yeri ve biçimi rules.state.belt.chevron; konturu ve yan şeridi yok, rengi şeritten değil (arrow).",
+    "frame": "none",
+    "fill": 0,
+    "arrow": {
+     "hex": "#9AA1A5",
+     "alpha": 0.32
+    }
+   },
+   "edge": {
+    "_": "★1.6 (Ek5-G1; ruleTex edge, astates8.js edgeStrip): açık kenar (Katar). Kareye dolgu çizilmez; kenar zemin örtüsüyle anlatılır (dokular/yerler/A10_zemin_*, Ek5-G5; yüksekliği ve sırası rules.marks.edge).",
+    "frame": "single",
+    "frameUnits": 0.043,
+    "fill": 0
+   },
    "turnStrip": {
     "glyph": "rule",
     "pastAlpha": 0.45,
     "currentRing": "ui",
     "alwaysOn": null
+   }
+  },
+  "marks": {
+   "_": "★1.6 (Ek5-G1; PROMPT §7.3, dokular/yerler/dizin.json): şart işareti düzlemleri (Unlit, Transparent, ZWrite kapalı; w × d kare, merkez (u + w/2, y, −(v + d/2))). texturePxPerUnit dokunun çözünürlüğü. heights: farklı yükseklikteki türler (bant, havuz, asansör durağının eşiği). Zemin örtüleri dizin.json'un y ve sırasıyla: floor vincin gölgesi ve sarı-siyah hat, ice buz (floor'un yüksekliğinde, üstünde), rail vincin kuzey ve güney rayı, edge açık kenar şeridi; tahta dışına taşan rail ve edge'in eni depthUnits. Ek5-G5 (astates8.js :51–54; RaidFloorOverlays): floor.shadowWidthUnits vincin gölgesinin eni (boyu tahta + iki rayın eni); edge.lineUnits şeridin dış kenarından tahta kenarındaki çizgiye (içe kalan depthUnits − lineUnits), edge.capUnits şeridin ucunda kesiğin bittiği ve tırnak çizilmeyen pay (8 karelik dokunun ucu oraya konur). Düzlem three'de de doğrusal hedefe karışır: opaklıklara üs uygulanmaz; dokunun İÇİ (dolgu, tarama, desen, simge) tuvalde sRGB karışır, pişirmede öyle bileştirilir.",
+   "scale": 0.985,
+   "y": 0.0055,
+   "order": 2,
+   "texturePxPerUnit": 256,
+   "heights": {
+    "belt": 0.0058,
+    "flood": 0.012,
+    "stop": 0.05
+   },
+   "floor": {
+    "y": 0.004,
+    "order": 1,
+    "shadowWidthUnits": 0.6
+   },
+   "ice": {
+    "y": 0.004,
+    "order": 2
+   },
+   "rail": {
+    "y": 0.05,
+    "order": 2,
+    "depthUnits": 0.42
+   },
+   "edge": {
+    "y": 0.05,
+    "order": 3,
+    "depthUnits": 0.44,
+    "lineUnits": 0.32,
+    "capUnits": 0.12
+   },
+   "texture": {
+    "_": "★1.6 (Ek5-G4a; kaynak/three/b8/aboard8.js ruleTex / rulePat / ruleIcon): şart işareti dokusunun tuval ölçüleri. Px'ler karenin 256 px'lik (texturePxPerUnit) tuvalinde; OfTile karenin, OfIcon simge boyunun payı. Hâl düğümlerine (rules.state.*) yazılmadı, çünkü bugünkü vektör çizim onları okuyor (Ek5-G1 §8). Dolgu, çerçeve rengi, kesik, ok ve şerit hâl düğümlerinden gelir (RaidRuleStyle.FillAt, LineAt, ChevronAt, StateStyle.{DashOn, DashOff, Chevron, Stripe}); kesik uzunlukları tam px'e yuvarlanır. inner: çift çerçeveli hâllerin (event, land) iç çerçevesi. hatch: taramalı hâller; perm'in alfası rules.state.perm.hatch. supersample: kenar piksellerinde eksen başına örnek. Simgelerin biçimi (kanca, alev … bulut) kodda çizimdir (Ek5-V325); harfin fontu RaidRuleMarks.letters. letter.middleEm: tuvalin textBaseline 'middle'ı, Chrome'un normalleştirilmiş typo ölçüsüyle ((typoAscender − |typoDescender|) / 2 / (typoAscender + |typoDescender|); Google'ın IBM Plex Mono'su 1025 / −275).",
+    "supersample": 4,
+    "lineWidthPx": {
+     "event": 13,
+     "next": 9,
+     "land": 9,
+     "perm": 9,
+     "preview": 8,
+     "edge": 11,
+     "flat": 8,
+     "thin": 6,
+     "solid": 18,
+     "default": 9
+    },
+    "insetPx": 12,
+    "inner": {
+     "insetPx": 18,
+     "widthPx": 4
+    },
+    "hatch": {
+     "spacingPx": 30,
+     "clipPx": 14,
+     "event": {
+      "widthPx": 6,
+      "alpha": 0.42
+     },
+     "perm": {
+      "widthPx": 5
+     }
+    },
+    "icon": {
+     "sizeOfTile": 0.42,
+     "strokeOfIcon": 0.11,
+     "disc": {
+      "radiusOfTile": 0.3,
+      "color": {
+       "hex": "#FFFFFF",
+       "alpha": 0.55
+      },
+      "opacity": 0.9
+     }
+    },
+    "letter": {
+     "sizeOfIcon": 0.9,
+     "dyOfIcon": 0.04,
+     "middleEm": 0.2885
+    },
+    "pattern": {
+     "marginOfTile": 0.13,
+     "alpha": 0.85,
+     "nextAlpha": 0.45,
+     "lineOfTile": 0.04,
+     "wave": {
+      "rows": [
+       0.38,
+       0.64
+      ],
+      "amplitudeOfTile": 0.05,
+      "cyclesPerTile": 2,
+      "stepPx": 3
+     },
+     "lines": {
+      "rows": [
+       0.32,
+       0.5,
+       0.68
+      ]
+     },
+     "dots": {
+      "spacingOfTile": 0.2,
+      "radiusOfTile": 0.032
+     }
+    }
+   }
+  },
+  "arrow": {
+   "_": "★1.6 (Ek5-G1; PROMPT §7.2 “Kural okları”, sa8.js rArrow): itme, emme, kayma; her zaman görünür. Uçlar kare merkezi, height yüksekliğinde; renk rules.family.*.mark. Ekran px'i (1080p), alanların adı intents.ek5 gibi; ucun açısı intents.ek5.headAngleRad.",
+   "height": 0.03,
+   "trimStartPx": 20,
+   "trimEndPx": 16,
+   "under": [
+    14,
+    "#FFFFFF"
+   ],
+   "underAlpha": 0.95,
+   "linePx": 8,
+   "headPx": [
+    33,
+    25
+   ],
+   "headLeadPx": [
+    13,
+    10
+   ],
+   "_dashPx": "★1.6 (Ek5-G6; astates8.js :162 A10B push dash): makinenin itme niyetinin (Tampon; itilenin karesinden bir kare ileri ya da tahta dışına) oku kesik. Oyuncunun önizlemesi ve kuralın kendi itmesi düz.",
+   "dashPx": [
+    14,
+    9
+   ]
+  },
+  "turn": {
+   "_": "★1.6 (Ek5-G6; astates8.js :186–187 A12 post, plan §0.4): robot kolun dönüş yayı. Merkez kolun karesi (Core ev.P), yarıçap radiusUnits, kaynak karesinin yönünden sıradaki karenin yönüne saat yönünde, iki uçtan insetRad bırakılır; segments parça, height yüksekliğinde. Beyaz altlık α underAlpha, şerit mark rengi; uçlar beyaz ve mark, yönü son noktadan headBack geride. Ekran px'i (1080p).",
+   "height": 0.03,
+   "radiusUnits": 1.3,
+   "insetRad": 0.2,
+   "segments": 30,
+   "under": [
+    12,
+    "#FFFFFF"
+   ],
+   "underAlpha": 0.95,
+   "linePx": 6.5,
+   "headPx": [
+    28,
+    21
+   ],
+   "headLeadPx": [
+    9,
+    7
+   ],
+   "headBack": 2
+  },
+  "edgeArrow": {
+   "_": "★1.6 (Ek5-G6; astates8.js :174 A11 post, plan §0.4): Yalpa'nın kenar okları. Yokuş aşağı kenarın dışında her satırda bir köşeli ok: ilk nokta kenardan offsetUnits, yönü lengthUnits ötedeki noktaya (height yüksekliğinde). Köşeli ok yarı eni halfWidthPx, yarı boyu halfHeightPx, kalınlığı thicknessPx; beyaz kontur outline (yuvarlak birleşim), dolgu şerit mark rengi. Gelecek turun (tilt_next) okları niyetin soluk kuralıyla (intents.ek5.fadedAlpha).",
+   "offsetUnits": 0.72,
+   "lengthUnits": 1.0,
+   "height": 0,
+   "halfWidthPx": 9,
+   "halfHeightPx": 15,
+   "thicknessPx": 9,
+   "outline": [
+    6,
+    "#FFFFFF"
+   ]
+  },
+  "arc": {
+   "_": "★1.6 (Ek5-G1; PROMPT §7.2 “Kavis”, sa8.js arc): taşıma (kabin durağı → varış durağı), ikinci derece Bezier; kontrol noktası iki ucun ortasında, yukarıdaki uçtan curvePx yukarıda. height ve curvePx tek hedefin (A5) ölçüsü: astates8.js A5 orada PROMPT'un varsayılanını (1,6 ve 120) 2,2 ve 50 yapar.",
+   "height": 2.2,
+   "curvePx": 50,
+   "segments": 40,
+   "under": [
+    11,
+    "#FFFFFF"
+   ],
+   "underAlpha": 0.9,
+   "linePx": 6,
+   "dashPx": [
+    16,
+    10
+   ],
+   "headPx": [
+    28,
+    21
+   ],
+   "headLeadPx": [
+    10,
+    7
+   ],
+   "_headBack": "★1.6 (Ek5-G6; sa8.js arc): ucun yönü son noktadan iki nokta geriden (pts[n − 3]).",
+   "headBack": 2
+  },
+  "damage": {
+   "_": "★1.6 (Ek5-G1; PROMPT §7.2 “Kural hasarı”, sa8.js rdmg): kuralın verdiği hasar (−1) ve SOĞUK'un +1'i. Zemin chipBg, çerçeve chipStroke, yazı text, parıltı sh (rules.family.*). labels.ek5.damage makinenin kırmızı kutusudur: boyu, punto ve parıltısı başka, birlikte değişmezler. En = yazı + padPx; kutunun ortası bağlantı noktasından liftPx yukarıda, yazının tabanı ortadan baselinePx aşağıda.",
+   "heightPx": 32,
+   "padPx": 22,
+   "edgePx": 2.4,
+   "edgePathInsetPx": 1,
+   "fontPx": 21,
+   "baselinePx": 8,
+   "liftPx": 18,
+   "glowBlurPx": 12,
+   "_glowLinearK": "★1.6 (Ek5-G6; aralıklar adim_Ek5-G1.md §4): parıltının doğrusal karışım üssü kutunun durduğu zemine göre: açık plaka (#D2D0CD; üç şeridin ortak aralığı 1,55–2,20) ve koyu (#1F2326; 0,25–0,45). Ek5-G7 (Ek5-S152 (a)): üç sınıf; orta (L* ≈ 50–70: duvar, nesne, birim, döküm, su; adim_Ek5-G6.md §10.6 en iyi üs 1,0–1,45) 1,0; koyu yalnız L* < 30 (tahtanın dışı, kanal; Ek5-G7 düzeltmesi: darkObjects). Sınıflama RaidBoard3D.DamageGroundAt; dokular etiket_doku.py.",
+   "glowLinearK": {
+    "light": 1.8,
+    "mid": 1.0,
+    "dark": 0.35
+   },
+   "_darkObjects": "★1.6 (Ek5-G7 düzeltmesi; Ek5-S152 (a) sınıfları L* ile): ana dolgusu L* < 30 olan nesne türleri (Core Obj.K), kutu karesindeyse çok koyu zeminde. Değer Rev9 renk kapısının ölçüsünden (renk_kapisi_rev9.md, 64 nokta): kereste yığınının kabuğu e5b_kural_kereste_yigini_m0 L* 16,5. Öteki nesnelerin ana dolgusu L* ≥ 30; köprüler kare değil (VARSAYIM Ek5-V368).",
+   "darkObjects": [
+    "kereste"
+   ],
+   "_anchor": "★1.6 (Ek5-G6; yer kuralı Ek5-I4a, RaidRulePlacement): kaymalar tasarımın d'si (y aşağı), x sağ yanın değeri (solda terslenir). Gövde sırası: birimin karesi anchorHeight yüksekliğinde, offsetPx kayık (A1 [−74, 4], A3 [−70, 8], A12 [74, −4]). topRules'taki kuralda (patlama) künye sırası: birimin tepesinden (labels.ek5.anchors) topOffsetPx kayık (A4 [62, −6]; tasarımın tepesi 1,2 ve 0,9, bizimki 1,3 ve 1,05). Yalpa'da çarpan birim (Hit): engelin üstünde, okun ortası hitHeight yüksekliğinde, hitOffsetPx kayık (A11 [44, −40]); engelin ekranda tam üstündeki karede birim varsa hitBelowOffsetPx (A11 [48, 36]). Çapa her yönde engelin karesinden yarım kare geridedir: engel ekranda sağdaysa doğu, soldaysa kuzey boyunca; x ona göre terslenir (Ek5-V437). Makinenin çekip sonra kayacak birimin yeri kayma hattının başladığı karedir (StrikeTile; Ek5-Y3).",
+   "anchorHeight": 0.55,
+   "offsetPx": [
+    72,
+    2
+   ],
+   "topOffsetPx": [
+    62,
+    4
+   ],
+   "topRules": [
+    "varil"
+   ],
+   "hitHeight": 0.3,
+   "hitOffsetPx": [
+    46,
+    -38
+   ],
+   "hitBelowOffsetPx": [
+    48,
+    36
+   ]
+  },
+  "label": {
+   "_": "★1.6 (Ek5-G1; PROMPT §7.2 “Kural etiketi”, sa8.js kind 'rule'): yalnız üstüne gelince. Zemin chipBg, çerçeve chipStroke, yazı chipText, ▲ ui (rules.family.*). Burada yalnız ayrı olanlar: kutunun boyu, köşesi ve gölgesinin biçimi labels.ek5.tag'den (32, 4; bulanıklık 8, y +2), yazı ve simge payı labels.ek5.place'ten (16 px, harf aralığı 1, taban 6, pay 12, simge 28 / 22).",
+   "edgePx": 2.2,
+   "edgePathInsetPx": 1,
+   "shadowAlpha": 0.45,
+   "_icon": "★1.6 (Ek5-G6 düzeltmesi; sa8.js:36 ICO.rule): ▲ dolu üçgen, iconPx'lik karenin ortasında (cx ∓ iconHalfPx, cy + iconHalfPx), (cx, cy − iconHalfPx). Dokuyu Tools/ek5/etiket_doku.py üretir (labels.ek5.unity.sprites.rule).",
+   "iconPx": 16,
+   "iconHalfPx": 7,
+   "_offset": "★1.6 (Ek5-G6 düzeltmesi; VARSAYIM Ek5-V358): kutunun ortasının çapadan kayması (tasarımın label d'si, x sağa, y aşağı). Tasarım çapanın üstüne koyuyor: A4 [0, −22], A5 [0, −18], A12 [0, −16]; çapası bizimkiyle aynı olan A4 ve A5'i ±2 px'te tutan tek değer. Kart başına elle kayma yok (Ek5-S151 b, Ek5-I4b): A1'in yana geçişi itme kuralından (RaidRulePlacement.TagPush: görünen bir künyeyi kesen etiket onun satırında yanına geçer, boşluk labels.ek5.order.labelGapPx), A10 / A10B'nin DÜŞER'i fall'dan.",
+   "offsetPx": [
+    0,
+    -20
+   ],
+   "fall": {
+    "_": "★1.6 (Ek5-I4b; tasarımın A10 ve A10B'si, astates8.js: DÜŞER [5,5 0,05 8,75], d [64, 26]): DÜŞER düşüş okunun ucunun dışında. outU: çapanın kenar karesinin ortasından itişin yönünde uzaklığı (kare); heightU: yüksekliği (kare). offsetPx: kutunun ortasının çapadan kayması (x sağa, y aşağı), güneye düşüşün değeri; öteki yönlerde okun ekrandaki yönüne göre terslenir. Oyuncunun önizlemesi ve makinenin itişi aynı yeri okur. Biri yoksa yazı düşenin hayaletinin karesinde.",
+    "outU": 1.25,
+    "heightU": 0.05,
+    "offsetPx": [
+     64,
+     26
+    ]
    }
   },
   "vinc": {
@@ -3759,7 +5431,9 @@
    "_ref_card": "Yalpa",
    "family": "move",
    "pattern": "edgeArrows",
-   "glyph": "tilt"
+   "glyph": "tilt",
+   "_rollDeg": "★1.6 (Ek5-H2; Ek5-S40 a, YER-7; PROMPT_rev6_ek5 A11, aboard8.js :104 cam.rotateZ(SC.roll), A11 roll 0,0436 rad): yatış turunda baskın kamerası kendi ekseni çevresinde bu kadar yuvarlanır, HUD düz. Doğuya yatışta görüntü saat yönünde döner (tasarımın A11'i); batıya yatışta ters yönde (Ek5-V389). Unity'de Euler z = yön × rollDeg (artı z görüntüyü saat yönünde döndürür; SadeRaidCameraFraming.TiltRoll).",
+   "rollDeg": 2.5
   },
   "katar": {
    "_ref_label": "KATAR",
@@ -3803,7 +5477,9 @@
    "family": "heat",
    "pattern": "spark",
    "glyph": "spark",
-   "next": "faded"
+   "next": "faded",
+   "_everyTurn": "★1.6 (Ek5-G7; PROMPT §A12 \"tur şeridinde her tur çentikli\", astates8.js A12 MI(5, [1–8])): kural her turun sonunda işler; tur şeridinin her turunda çubuk (RaidViewModel.RuleAlwaysOn). Hep açık alan kuralları (oluk, su, soğuk, bant) çubuksuz.",
+   "everyTurn": true
   },
   "firtina": {
    "_ref_label": "FIRTINA",
@@ -3850,6 +5526,89 @@
    "pattern": "dots",
    "glyph": "cloud",
    "_ref_after": "DAĞILIR"
+  }
+ },
+ "ruleObjects": {
+  "_": "★1.6 (Ek 5 · Ek5-G2a; kaynak/three/sk.js RULE, b8/aboard8.js, astates8.js): tesis kurallarının nesneleri. Uzunluklar dünya birimi, yerler GLB eksenlerinde (ön +z). Oyundaki kopyaları RaidPieceLibrary.rules, parça prefabları ve e5_kabin_* malzemeleri (RaidRuleModelTests karşılaştırır). Işık şiddeti tasarımın (three) değeri; URP'de ÷ π.",
+  "cloudSeed": 5,
+  "troughSinkU": 0.1,
+  "container": {
+   "_": "A1: vinç turunda iniş yerinin üstünde asılı; halatlar hangU + ropeFromU'dan ropeTopU'ya.",
+   "hangU": 1.0,
+   "ropeFromU": 0.77,
+   "ropeTopU": 7.5
+  },
+  "coreScale": 0.5,
+  "lift": {
+   "_": "Ek5-I5b (Ek5-S140 (b), V415): arkasındaki karede birim, künyeli nesne ya da yer işareti varken asansörün üstü saydam. cutU'nun altı opak, üstü shellAlpha'lık kabuk; kuyruk renderQueue'dan başlar, öndeki malzeme önce (m2, m1, m3, m0); yer işaretlerinin (3001-3006) ve kurşunkalem işaretlerinin (onarım ve kalkan çerçevesi, 3100) üstünde olmalı, yoksa kabuğun arkasında çizilmezler. cutU değişirse e5_asansor_* ağları yeniden kesilir.",
+   "cutU": 0.6,
+   "shellAlpha": 0.3,
+   "fadeSeconds": 0.15,
+   "renderQueue": 3110
+  },
+  "scrap": {
+   "_": "Hurdanın gövde, yan ve gölge sacı: tasarımın bugünkü makine malzemesinin (mmat.js MMAT; hurda.glb eski açık gri paletle dışa verilmiş, UV'si yok) ortalama rengi.",
+   "body": "#585B5F",
+   "side": "#45484C",
+   "shadow": "#34373A",
+   "metallic": 0.35,
+   "smoothness": 0.5,
+   "shadowMetallic": 0.55,
+   "shadowSmoothness": 0.55
+  },
+  "labelTopU": {
+   "_": "Kural etiketinin bağlandığı yükseklik (kartların labels.at'i; memeninki VARSAYIM).",
+   "barrel": 0.95,
+   "logsBurning": 0.95,
+   "arm": 1.35,
+   "lift": 1.9,
+   "container": 1.3,
+   "nozzle": 1.9
+  },
+  "cabin": {
+   "_": "A5: kabin duraktayken kuyunun içi (liftShaft cabin: true).",
+   "floor": "#2B2724",
+   "floorSmoothness": 0.6,
+   "mirror": "#CFD6DA",
+   "mirrorSmoothness": 0.94,
+   "mirrorMetallic": 0.95,
+   "wood": "#B08A62",
+   "woodSmoothness": 0.5,
+   "ceiling": "#F3EFE6",
+   "ceilingSmoothness": 0.6
+  },
+  "light": {
+   "_": "Nokta ışıkları: gölgesiz.",
+   "cabin": {
+    "color": "#FFF0D8",
+    "intensity": 1.6,
+    "range": 1.8,
+    "at": [
+     0,
+     0.95,
+     0.1
+    ]
+   },
+   "fire": {
+    "color": "#FF8A2A",
+    "intensity": 2.4,
+    "range": 2.4,
+    "at": [
+     0,
+     0.8,
+     0.2
+    ]
+   },
+   "fuse": {
+    "color": "#FFB040",
+    "intensity": 1.4,
+    "range": 1.4,
+    "at": [
+     0.13,
+     0.9,
+     0.12
+    ]
+   }
   }
  },
  "models3d": {
@@ -3982,8 +5741,175 @@
   "logPileBurning": "kural/kereste_yigini_yaniyor.glb",
   "itkiDrone": "makine/itki_dronu.glb"
  },
+ "pieceState": {
+  "_": "★1.6 (Ek 5 · Ek5-C3; PROMPT_rev6_ek5.md §4): parçaların durum malzemeleri, model değişmeden özellik bloğuyla. machine = makinenin taban halkası (renk, ışıma rengi; normal ve sırası gelince çarpan; oynayınca renk, ışımasız). pawn = oynamış piyonun ön yüzü ile bandı ve halkası (tas_*_oynadi.glb). Pürüzsüzlük = 1 − roughness. Oyunda RaidPieceLibrary.pieceState aynı değerleri taşır (RaidPieceStateTests).",
+  "machine": {
+   "ring": "#6A120C",
+   "glow": "#FF2A18",
+   "normal": 1.4,
+   "active": 2.6,
+   "done": "#3E1310",
+   "doneSmoothness": 0.4
+  },
+  "pawn": {
+   "doneFront": "#5F7F72",
+   "doneBand": "#4D5558",
+   "doneBandMetallic": 0.4,
+   "doneBandSmoothness": 0.5
+  },
+  "door": {
+   "_": "★1.6 (Ek5-G2b; PROMPT_rev6_ek5 §6.1 V1, kaynak/three/b8/astates8.js EXIT, sk.js lamps): on bir kit kapısının kaçıştaki hâli, model değişmeden özellik bloğuyla. exitLamp = iki lambanın rengi ve ışıma rengi (girişte malzemenin amberi #FFB347), lampGlow = emissiveIntensity; exitPlate = ÇIKIŞ levhasının zemini (dokusu e5b_kapi_cikis_tabela_yazisiz_taban.png, RaidDoorState.exitPlate). VERITY'nin kepengi kendi ÇIKIŞ prefabına döner (Kit_weu.exitDoor).",
+   "exitLamp": "#46FF8C",
+   "lampGlow": 2.6,
+   "exitPlate": "#1F6B3C"
+  }
+ },
+ "pieceText": {
+  "_": "★1.6 (Ek 5 · Ek5-C5; PROMPT_rev6_ek5.md §5.2, kaynak/three/b7/models7.js signBox ve stencil, bmodels.js condenser; Ek5-S17, Ek5-S97 b): parçaların üstündeki çevrilen yazılar. GLB'nin dokusu yazısızdır, yazı TMP 3B + Loc (parça prefabının içinde). Uzunluklar dünya birimi, yerler GLB eksenlerinde (metre; ön +z). at = yazının panelinin merkezi; sizeU = panel; emU = yazının em boyu (TMP punto = emU × 10); baselineU = yazı çizgisinin panel merkezine göre yüksekliği; stretchX = tasarım tuvalinin düzleme yayılma oranı; leftU = soldan boşluk (yoksa ortalı); smoothness = 1 − roughness; emission = ışıyan tabelanın çarpanı (yazı kendi rengiyle ışır). liftU = yazının panelin önüne çıkışı. dilate = harfin kalınlaştırılması (_IsoPerimeter.x), R02 ve R06 karelerindeki mürekkebe göre ayarlı (Ek5-V120; cooling Rev9 renginde yeniden ölçüldü, Ek5-C6). envK baskının kuralı (Ek5-V105); yalnız tabelanın yazısı kendi değerini taşır (doorSign.envK 0,70, hedef karedeki parlaklıktan; levhası 0,35'te; Ek5-V125). Prefab ve malzemeler aynı değerleri taşır (RaidPieceTextTests).",
+  "envK": 0.35,
+  "liftU": 0.002,
+  "thin": {
+   "_": "Ek5-I7a (Ek5-S104 b, Ek5-V422): dilate 1080p'ye ayarlı, ekran büyüdükçe azalır. Ölçek = min(en / 1920; boy / 1080) (SadeRaidCameraFraming). fromScale'de ve altında tam, toScale'de ve üstünde 0, arası düz çizgi. RaidPieceTextWeight okur.",
+   "fromScale": 1,
+   "toScale": 1.5
+  },
+  "doorSign": {
+   "font": "BSS-ExtraBold SDF",
+   "entry": "#E9E4D6",
+   "exit": "#F2F6EF",
+   "envK": 0.7,
+   "smoothness": 0.6,
+   "emission": 0.55,
+   "dilate": 0.02,
+   "at": [
+    0,
+    1.44,
+    0.181
+   ],
+   "sizeU": [
+    0.86,
+    0.215
+   ],
+   "emU": 0.14109,
+   "baselineU": -0.05711
+  },
+  "doorPlate": {
+   "_": "★1.6 (Ek5-G2b): on bir kit kapısının levhası (sk2.js signPlate: genişlik min(0,8 w; 0,7), boy genişliğin 1/4'ü; signTex 512 × 128, px 78, yazı çizgisi 0,75 h, astates8.js sign()). Yazı doorSign'ın tabelasıyla aynı dokudan, levhanın boyuna göre ölçekli (emU, baselineU = doorSign × 0,175 / 0,215). Levha ışımaz, pürüzlülüğü 0,6 (smoothness 0,4), envK baskının kuralı. Yeri levhanın modelinden (kapının GLB'si; kitten kite başka), yazı GİRİŞ ve ÇIKIŞ iki ayrı TMP, RaidDoorState açar.",
+   "font": "BSS-ExtraBold SDF",
+   "entry": "#E9E4D6",
+   "exit": "#F2F6EF",
+   "envK": 0.35,
+   "smoothness": 0.4,
+   "emission": 0,
+   "dilate": 0.02,
+   "sizeU": [
+    0.7,
+    0.175
+   ],
+   "emU": 0.11485,
+   "baselineU": -0.04649
+  },
+  "crate": {
+   "font": "BSS-ExtraBold SDF",
+   "color": "#ECE6CF",
+   "smoothness": 0.4,
+   "dilate": 0.23,
+   "front": {
+    "at": [
+     0,
+     0.28,
+     0.3215
+    ],
+    "sizeU": [
+     0.5,
+     0.15
+    ],
+    "emU": 0.09281,
+    "baselineU": -0.03375,
+    "stretchX": 1.04167
+   },
+   "lid": {
+    "at": [
+     0,
+     0.551,
+     0.05
+    ],
+    "sizeU": [
+     0.44,
+     0.13
+    ],
+    "emU": 0.08044,
+    "baselineU": -0.02925,
+    "stretchX": 1.05769
+   }
+  },
+  "cooling": {
+   "font": "LF-Bold SDF",
+   "color": "#9A9A9A",
+   "smoothness": 0.4,
+   "dilate": 0.63,
+   "at": [
+    0.2,
+    0.42,
+    0.432
+   ],
+   "sizeU": [
+    0.32,
+    0.2
+   ],
+   "emU": 0.0375,
+   "baselineU": 0.06,
+   "leftU": 0.0175
+  },
+  "nozzle": {
+   "_": "Ek5-G2a (sk.js co2 memesi, plate): CO₂ memesinin levhası MEME A / MEME B. Grubun kökü pivot'ta, yawDeg döner; at o grubun ekseninde (ön +z).",
+   "font": "PlexMono-Bold SDF",
+   "color": "#1B1D1E",
+   "smoothness": 0.4,
+   "dilate": 0,
+   "pivot": [
+    0,
+    1.66,
+    0
+   ],
+   "yawDeg": 45,
+   "at": [
+    0,
+    0,
+    0.042
+   ],
+   "sizeU": [
+    0.235,
+    0.137
+   ],
+   "emU": 0.04161,
+   "baselineU": -0.04651
+  },
+  "lift": {
+   "_": "Ek5-G2a (sk.js liftShaft, indTex): durak göstergesinin harfi A ya da B (Loc'suz); yukarı ve aşağı ok dokuda.",
+   "font": "PlexMono-Bold SDF",
+   "color": "#EFE2C4",
+   "smoothness": 0.85,
+   "dilate": 0,
+   "at": [
+    0.04375,
+    1.24,
+    0.482
+   ],
+   "sizeU": [
+    0.3,
+    0.1
+   ],
+   "emU": 0.06875,
+   "baselineU": -0.02344
+  }
+ },
  "blueprint": {
-  "hoverS": 0.4
+  "hoverS": {
+   "_": "KALDIRILDI (Ek5-Za): okuyanı kalmadı; konum kartı kalktı (Ek5-B6b).",
+   "removed": true,
+   "restore": false
+  }
  },
  "_local_a9": {
   "_": "UYGULAMA EKİ (Unity, Revizyon 3 Aşama 9 · R11/R12): paket dosyasında (Docs/UI_Siginak_Rev3/tokens/raid_tokens.json) olmayan iki yerel anahtar ve üç yerel ezme. motion.blueprintStampS — pafta açılış damgasının basılışı; blueprint.hoverS — bina notunun üzerine gelme gecikmesi (400 ms); panel.plywood.shadow — kontrplak panelin sert sağ gölgesi; panel.ozalit.paper ve borderAlpha — kâğıt rengi ve kenarı. Tema içe aktarımı bu notu atlar (SadeThemeSetup.FillRaid). Bkz. Docs/UI_Siginak_Rev3/A9_DOGRULAMA.md.",
@@ -4008,37 +5934,9 @@
   }
  },
  "radioDesk": {
-  "lamp": {
-   "bezel": "#2A2622",
-   "on": "#E2452B",
-   "off": "#5A2A23",
-   "glow": {
-    "hex": "#F2643F",
-    "alpha": 0.4
-   },
-   "labelOn": "#9A1E14",
-   "labelOff": "#6E675B",
-   "holdS": 0.4
-  },
-  "tape": {
-   "plate": "#2A2622",
-   "reel": "#4A443B",
-   "spoke": "#1E1B16",
-   "hub": "#C8CED0",
-   "tape": "#5B3A22",
-   "window": "#160F0A",
-   "cellOn": "#ECE2BE",
-   "cellOff": "#34302B",
-   "sheetOn": "#1E1B16",
-   "sheetOff": "#8C8475",
-   "labelPaper": {
-    "hex": "#ECE2BE",
-    "alpha": 0.78
-   },
-   "label": "#1E1B16",
-   "reelDegPerS": 120,
-   "writeS": 0.45
-  }
+  "_": "KALDIRILDI (Ek5-Za): okuyanı kalmadı; telsiz masası (YAYINDA lambası, makaralı teyp) kalktı (Ek5-B6b).",
+  "removed": true,
+  "restore": false
  },
  "_local_tesis5": {
   "_": "UYGULAMA EKİ (Unity, tesis baskınları aşama 5 · Docs/TESIS-BASKINLARI-TASARIMI.md §7.3): baskın HUD'unun telsiz masası (Corners › Radio desk), paket dosyasında olmayan yerel anahtarlar. radioDesk.lamp — YAYINDA lambası: çerçeve, yanık/sönük mercek, hale, yazının yanık/sönük rengi; holdS lambanın en az yanık kalma süresi (s). radioDesk.tape — makaralı teyp: plaka, makara gövdesi, kol, göbek, bant, sayaç penceresi, kayıtlı/kayıtsız pafta hücresi ve numarası, etiket kâğıdı ve yazısı; reelDegPerS makara dönüşü (°/s), writeS etiketin yazılış süresi (s). Tema içe aktarımı bu notu atlar (SadeThemeSetup.FillRaid).",
@@ -4046,5 +5944,2565 @@
    "radioDesk.lamp",
    "radioDesk.tape"
   ]
+ },
+ "table": {
+  "_": "★1.5 (Ek 4 · E5 B3a), ★1.6: çelik saha masası (th_celik.js:9). Düzlem tahta dünyasında (0; −0,43; 0); tasarım dünyasında (4; −0,43; −4).",
+  "planeM": [
+   60,
+   60
+  ],
+  "y": -0.43,
+  "center": [
+   4,
+   -0.43,
+   -4
+  ],
+  "centerBoard": [
+   0,
+   -0.43,
+   0
+  ],
+  "color": "#131517",
+  "metallic": 0.7,
+  "smoothness": 0.48,
+  "envK": 0.22,
+  "castShadows": false,
+  "cameraBg": "#0C0E0F"
+ },
+ "board": {
+  "_": "★1.5 (Ek 4 · E5 B3a), ★1.6 (Ek5-B2b): çelik pafta. Üst yüz 8,92 × 8,92 (8 + 2 · rimUnits 0,46): 64 plaka ve 64 derz tasarımın GLB'sinden (plates, joints), çevresinde çerçeve, kenar şeridi (edgeStrip) ve yan yüz (side). Gövde kutuları kanal boşluklarını izler. Ek 4'ün dokudaki ızgarası ve cıvataları kalktı (Ek5-B6a; son değerleri _was_1_6'da). Kenar harfleri ve sayıları tasarımın dokusunda basılı (labels onları anlatır).",
+  "kind": "steel",
+  "topSizeUnits": 8.92,
+  "pagePitchUnits": {
+   "removed": true,
+   "restore": false
+  },
+  "rimUnits": 0.46,
+  "thickness": 0.32,
+  "bodyDropUnits": 0.05,
+  "base": "#DADCD7",
+  "noise": {
+   "removed": true,
+   "restore": false
+  },
+  "noiseScalePx": {
+   "removed": true,
+   "restore": false
+  },
+  "brush": {
+   "removed": true,
+   "restore": false
+  },
+  "smoothness": [
+   0.5,
+   0.47,
+   0.44
+  ],
+  "metallic": 0.18,
+  "envK": 0.4,
+  "rim": "#5D676C",
+  "grid": {
+   "removed": true,
+   "restore": false
+  },
+  "gridWUnits": {
+   "removed": true,
+   "restore": false
+  },
+  "cross": {
+   "removed": true,
+   "restore": false
+  },
+  "edgeLine": {
+   "removed": true,
+   "restore": false
+  },
+  "edgeWUnits": {
+   "removed": true,
+   "restore": false
+  },
+  "labels": {
+   "font": "IBM Plex Mono 600",
+   "sizeUnits": 0.25,
+   "color": "#EEF2F3",
+   "cols": "A–H altta",
+   "rows": "8–1 solda"
+  },
+  "side": {
+   "color": "#4A5257",
+   "metallic": 0.8,
+   "smoothness": 0.64,
+   "smoothnessMap": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/Textures/e5b_6d2254d116_ms_080_036.png",
+   "mapTiling": 3,
+   "envK": 0.35
+  },
+  "bolts": {
+   "removed": true,
+   "restore": false
+  },
+  "textures": {
+   "removed": true,
+   "restore": false
+  },
+  "texturePxPerUnit": {
+   "removed": true,
+   "restore": false
+  },
+  "unity": {
+   "removed": true,
+   "restore": false
+  },
+  "plates": {
+   "_": "★1.6 (Ek5-B2b): 64 plaka ve 64 derz pafta_bos GLB'sinden, kare sırasıyla (k = 8·satır + sütun). Renk board.base × tones (doğrusal), pürüz board.smoothness[ton % 3]. Ton dizisi: rtex.js rng(toneSeed), xorshift32; satır satır, kanal karesi sayı çekmez. (u + v) tekse plaka 180° (GLB düğümünde).",
+   "prefab": "Assets/Corrigible/Desk/Prefabs/Rev6Ek4/Baskin/pafta/pafta_bos.prefab",
+   "sizeUnits": [
+    0.948,
+    0.05,
+    0.948
+   ],
+   "topY": 0,
+   "tones": [
+    0.97,
+    0.982,
+    0.994,
+    1.006,
+    1.018,
+    1.03
+   ],
+   "toneSeed": 9,
+   "toneMaterials": [
+    "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/Materials/e5b_pafta_pafta_bos_m2.mat",
+    "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/Materials/e5b_pafta_pafta_bos_m6.mat",
+    "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/Materials/e5b_pafta_pafta_bos_m3.mat",
+    "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/Materials/e5b_pafta_pafta_bos_m7.mat",
+    "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/Materials/e5b_pafta_pafta_bos_m5.mat",
+    "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/Materials/e5b_pafta_pafta_bos_m4.mat"
+   ]
+  },
+  "joints": {
+   "_": "★1.6: plakaların arasından görünen taban; kare başına bir tane. y merkezdir. color tasarımın değeridir; malzeme baskin_glb.py'nin COLOR_FIT'iyle daha koyudur (#3C4144, Ek5-I1b).",
+   "sizeUnits": [
+    1,
+    0.004,
+    1
+   ],
+   "y": -0.048,
+   "color": "#4A5054",
+   "metallic": 0.6,
+   "smoothness": 0.4,
+   "envK": 0.35
+  },
+  "edgeStrip": {
+   "_": "★1.6 (Rev9): dış pah şeridi, çerçevenin dış üst kenarında dört parça. sizeUnits uzun kenar × yükseklik × genişlik; y merkez; offsetUnits parçanın tahta merkezinden uzaklığı. Gölge atmaz.",
+   "count": 4,
+   "sizeUnits": [
+    8.93,
+    0.022,
+    0.04
+   ],
+   "y": 0.041,
+   "offsetUnits": 4.444,
+   "color": "#D3DADD",
+   "metallic": 0.9,
+   "smoothness": 0.78,
+   "emission": 0.12,
+   "castShadows": false,
+   "envK": 1
+  }
+ },
+ "post": {
+  "_": "★1.5 (Ek 4 · E5 B3d), ★1.6 (Ek5-B4): Baskin'in global Volume'u (Default katman, öncelik 20; RaidVolumeProfile) ve baskın renderer'ı (PC_Renderer_Baskin, PC_RPAsset listesinde 4). Ek 5 pozlamayı, bloom'u ve SSAO şiddetini değiştirdi; Ek 4'ün değerleri _was_1_6'da. Baskının iki kat çözünürlüğü render.raid'de (Ek5-I7b).",
+  "tonemapping": "ACES",
+  "exposureEV": 0.648,
+  "bloom": {
+   "intensity": 0.32,
+   "threshold": 1.0,
+   "scatter": 0.55,
+   "_": "Ek 5: şiddet PROMPT_rev6_ek5.md'de 0,16; three'nin UnrealBloom'u beş katmanı toplar, URP ortalar, aynı sayı yarısı kadar parlar. 0,32 hedef karedeki lamba halesinden (Ek5-C7, Ek5-S105). Tasarımın yarıçapı 0,4; URP saçılması 0,55 (Ek5-B4)."
+  },
+  "ssao": {
+   "radius": 0.3,
+   "intensity": 1,
+   "afterOpaque": true,
+   "directLightingStrength": 0.9
+  },
+  "volumePriority": 20,
+  "profile": "Assets/Settings/RaidVolumeProfile.asset",
+  "renderer": "Assets/Settings/PC_Renderer_Baskin.asset",
+  "rendererIndex": 4,
+  "rev6SonPose": "raid"
+ },
+ "kitPages": {
+  "ek4Frozen": {
+   "_": "★1.6 (Ek5-B3, Ek5-B4; Ek5-S20): Baskin-ortamlari sayfasının (Rev6Ek4KitDesignPage) Ek 4 değerleri; baskının light.* ve post.* değişikliği sayfaya akmaz. post: yalnız Ek 5'in değiştirdiği dört değer (Ek5-B4 pozlama, bloom saçılması, SSAO; Ek5-C7 bloom şiddeti), ötekiler baskınla ortak. Kalan ortam değerleri Ek5-H3c'de. Ek5-H3c: kalan ortam (light.ambient.sky / equator / ground, reflectionCube), anahtarın gölge sapmaları (light.key.shadowBias / shadowNormalBias) ve son işlemin varlıkları (post.profile, renderer, rendererIndex) da B4k'nın değerleriyle (Ek5-A0 tabanının light.* / post.*'ı) burada; sayfa baskının light.* / post.*'ını okumaz. text: E1b devri (yazıların 600 yüzü ve _WeightNormal'i). Ek5-H3c düzeltmesi (§0.1 madde 17): sayfanın kodda kalan değerleri de burada (page, camera, floor; light.key renk / şiddet / konum / gölge gücü, light.fill, light.hemi, light.envK, light.v4; post.volumePriority / rev6SonPose; text'in yazı ölçüleri, yerleri ve renkleri); sayfa eksik anahtarda hata verir, kodda yedek değer yok. Şiddetler three'nin değeri (kod ÷ π: URP'nin Lambert'inde π yok).",
+   "reflectionIntensity": 0.55,
+   "post": {
+    "exposureEV": 0.737,
+    "bloom": {
+     "intensity": 0.16,
+     "scatter": 0.4
+    },
+    "ssao": {
+     "intensity": 0.85
+    },
+    "profile": "Assets/Settings/RaidVolumeProfile.asset",
+    "renderer": "Assets/Settings/PC_Renderer_Baskin.asset",
+    "rendererIndex": 4,
+    "volumePriority": 1000,
+    "rev6SonPose": "raidKit"
+   },
+   "light": {
+    "_": "senvros.js:35–36 ve PROMPT V4: anahtar ışık color, three şiddeti intensityThree, three konumu positionThree → (0; 0; 0) yönü, gölge gücü ve sapmaları; dolgu fill kameranın yönünden; yarımküre hemi (gök, zemin, three şiddeti); envK zeminin ve modellerin envK'sı; v4 V4'ün raid Gradient'inin çarpanları (yarımküre three şiddeti, envK): ambient'in RoomEnvironment'ı bunlarla geri çözülür. Kod three şiddetlerini π'ye böler.",
+    "key": {
+     "color": "#FFF3E2",
+     "intensityThree": 2.4,
+     "positionThree": [
+      -2.2,
+      6,
+      -1
+     ],
+     "shadowStrength": 1,
+     "shadowBias": 0.05,
+     "shadowNormalBias": 0.4
+    },
+    "ambient": {
+     "sky": [
+      0.68,
+      0.69,
+      0.7
+     ],
+     "equator": [
+      0.33,
+      0.33,
+      0.33
+     ],
+     "ground": [
+      0.25,
+      0.25,
+      0.25
+     ],
+     "reflectionCube": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Env/e4_roomenv_kup.hdr"
+    },
+    "fill": {
+     "color": "#DFE7EE",
+     "intensityThree": 0.7
+    },
+    "hemi": {
+     "sky": "#E8EEF3",
+     "ground": "#2B2724",
+     "intensityThree": 0.55
+    },
+    "envK": {
+     "floor": 0.45,
+     "object": 0.35
+    },
+    "v4": {
+     "hemiThree": 0.5,
+     "envK": 0.35
+    }
+   },
+   "text": {
+    "_": "E1b devri (Ek5-H3c): sayfanın üç Plex yazısı (başlık 32, sütunlar 18, tesis adları 28) 600 yüzüyle (Ek5-V19), _WeightNormal bu değer (fontun malzemesinin geçici kopyası; mürekkep ÷ tasarım ölçütü 0,95–1,08). Ek5-H3c düzeltmesi: yazıların ölçüsü (px), yeri ve rengi (ink) de burada (senvros.js:43–49; taban çizgisi, tuvalin fillText'i): title ve subtitle sayfada xy; column kutunun sol üstünden dxy; facility, facilityName ve part satırın üstünden x / dy (part her satırda stepPx aşağı); footer son parçanın satırından dyAfterParts; caption kutunun sol altından dxy; spacingPx harf aralığı. Yazı metinleri ve yüzleri kodda (Editor sayfası, oyuncuya görünmez; Ek4-V158).",
+    "weightNormal": 0.1,
+    "title": {
+     "px": 32,
+     "xy": [
+      40,
+      62
+     ],
+     "spacingPx": 1.5,
+     "ink": "#E9EDEB"
+    },
+    "subtitle": {
+     "px": 19,
+     "xy": [
+      40,
+      98
+     ],
+     "spacingPx": 0,
+     "ink": "#AEB8BC"
+    },
+    "column": {
+     "px": 18,
+     "dxy": [
+      2,
+      -14
+     ],
+     "spacingPx": 1.5,
+     "ink": "#AEB8BC"
+    },
+    "facility": {
+     "px": 28,
+     "x": 60,
+     "dy": 34,
+     "spacingPx": 1,
+     "ink": "#EF4B3C"
+    },
+    "facilityName": {
+     "px": 19,
+     "x": 60,
+     "dy": 64,
+     "spacingPx": 0,
+     "ink": "#E9EDEB"
+    },
+    "part": {
+     "px": 17,
+     "x": 60,
+     "dy": 100,
+     "stepPx": 24,
+     "spacingPx": 0,
+     "ink": "#AEB8BC"
+    },
+    "footer": {
+     "px": 16,
+     "x": 60,
+     "dyAfterParts": 12,
+     "spacingPx": 0,
+     "ink": "#8A959A"
+    },
+    "caption": {
+     "px": 15,
+     "dxy": [
+      12,
+      -12
+     ],
+     "spacingPx": 0,
+     "ink": "#D5DBDD"
+    }
+   },
+   "page": {
+    "_": "senvros.js:40–47 (B4k, Ek4-V158): sayfa canvasPx, supersample × süper örnek (tasarımın renderer.setPixelRatio(2)'si), katman layer, arka plan background. Kutu box.sizePx, sol üst originPx + (sizePx + gapPx) · (sütun, satır); kutunun zemini box.background, altta shadeHeightPx'lik geçiş shade 0 → shadeAlpha, çerçeve stroke strokePx (iç yarısı). Satır çubuğu: rowBar.color, x xPx, genişlik widthPx, satırın üstünden ve altından insetPx içeride.",
+    "canvasPx": [
+     1920,
+     1080
+    ],
+    "supersample": 2,
+    "layer": 31,
+    "background": "#17191B",
+    "box": {
+     "sizePx": [
+      486,
+      262
+     ],
+     "originPx": [
+      400,
+      150
+     ],
+     "gapPx": [
+      14,
+      26
+     ],
+     "background": "#1B1E20",
+     "shade": "#0F1112",
+     "shadeHeightPx": 44,
+     "shadeAlpha": 0.86,
+     "stroke": "#3D4549",
+     "strokePx": 1.5
+    },
+    "rowBar": {
+     "color": "#6B7378",
+     "xPx": 40,
+     "widthPx": 5,
+     "insetPx": 4
+    }
+   },
+   "camera": {
+    "_": "senvros.js:24–27: three az / el (azElDeg; Unity Euler (el; 360 − az; 0), dolgu ışığı da bu yönden), uzaklık distance, yakın / uzak nearFar, dik kamera; orthoSize ve hedefin yüksekliği targetY sütun başına (engel, palet, kepenk: three yüksekliği 1,85 / 1,85 / 2,35'in yarısı; hedef y 0,5 / 0,5 / 0,82); model grubu three m.rotation.y groupYawThreeRad (Unity yaw = −değer · Rad2Deg).",
+    "azElDeg": [
+     32,
+     35.3
+    ],
+    "distance": 12,
+    "nearFar": [
+     0.1,
+     40
+    ],
+    "orthoSize": [
+     0.925,
+     0.925,
+     1.175
+    ],
+    "targetY": [
+     0.5,
+     0.5,
+     0.82
+    ],
+    "groupYawThreeRad": -0.35
+   },
+   "floor": {
+    "_": "senvros.js:28–29: zemin sizeM × sizeM, color, metallic, smoothness; ızgara çizgileri grid.color (−halfCount … halfCount, karo kenarlarında), boy lengthM, en widthM, kalınlık heightM, yükseklik yM.",
+    "sizeM": 8,
+    "color": "#B4B9B6",
+    "metallic": 0.3,
+    "smoothness": 0.56,
+    "grid": {
+     "color": "#5D6468",
+     "metallic": 0,
+     "smoothness": 0,
+     "halfCount": 2,
+     "lengthM": 5,
+     "widthM": 0.012,
+     "heightM": 0.002,
+     "yM": 0.001
+    }
+   }
+  },
+  "ek5": {
+   "_": "★1.6 (Ek5-H3a): Rev6Ek5KitPages'in kit sayfaları (AK1; H3b AK2, TK; H3c EK). Tasarım sayfayı yer kartlarının kamerası, ışığı, paftası ve son işlemiyle çizer (sa8.js?r=AK1 → aboard8.js buildScene; sahne/AK1.json kamera ve ışıklar yer kartlarınınkiyle aynı): camera, light ve post baskının camera.*, light.* ve post.* değerlerinin kopyası (kitPages.ek4Frozen gibi sayfanın kendi bloğu; Rev6Ek5KitPagesTests ikisini ve sahne/AK1.json'u karşılaştırır). Pafta, masa ve şart işaretleri baskının board.*, table.*, rules.marks.* tokenlarından (Baskin'in paftasının aynısı). Kutu dikdörtgenleri 1080p px [x, y, w, h], tasarımın 2B katmanından (sahne/<kart>.json sekiller2B); etiket yazıları sabit Editor metni (oyuncuya görünmez, Loc yok; Ek4-V158), kodda.",
+   "canvasPx": [
+    1920,
+    1080
+   ],
+   "layer": 31,
+   "camera": {
+    "eulerDeg": [
+     45,
+     45,
+     0
+    ],
+    "orthographicSizeAt1080": 4.69954,
+    "distance": 20,
+    "nearFar": [
+     0.1,
+     200
+    ],
+    "boardCenterAt1080": [
+     960,
+     532
+    ],
+    "background": "#0C0E0F"
+   },
+   "light": {
+    "key": {
+     "color": "#FFF3E2",
+     "intensity": 0.7321,
+     "dir": [
+      0.4685,
+      -0.8031,
+      -0.3681
+     ],
+     "shadowStrength": 1,
+     "shadowBias": 0.05,
+     "shadowNormalBias": 0.4
+    },
+    "top": {
+     "posBoard": [
+      0,
+      16,
+      0
+     ],
+     "color": "#FFF6EA",
+     "urpI": 133.69,
+     "outerDeg": 57.3,
+     "innerDeg": 56.8,
+     "cookieUnity": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Cookies/cerez_573_0.png",
+     "rangeM": 80
+    },
+    "ambient": {
+     "mode": "SH",
+     "sky": [
+      0.68,
+      0.69,
+      0.7
+     ],
+     "equator": [
+      0.33,
+      0.33,
+      0.33
+     ],
+     "ground": [
+      0.25,
+      0.25,
+      0.25
+     ],
+     "gradientEnvK": 0.35,
+     "probe": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/Env/e5_baskin_ortam_sh.asset",
+     "intensity": 1,
+     "reflectionCube": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/Env/e5_baskin_kup.hdr",
+     "reflectionIntensity": 1
+    }
+   },
+   "post": {
+    "profile": "Assets/Settings/RaidVolumeProfile.asset",
+    "rendererIndex": 4,
+    "volumePriority": 20,
+    "rev6SonPose": "raid"
+   },
+   "assets": {
+    "_": "Baskin.unity'nin sahneye bağlı varlıkları (SteelTable, SteelBoard/Body, RaidBoard3D.ruleMarks); sayfa aynılarını yükler. Pafta prefab'ı ve tonları board.plates'ten. Ek5-H3b: liveChannelPrefab TESSEL'in elektrikli kanalı (paketin modeller/TESSEL/kanal_elektrikli_3kare.glb'si, tChannelLive(3); oyunda karşılığı yok, kitlerin kanal biçimlerinde bara yok), floorImages kartın zemin örtülerinin (Yerler/<kart>_zemin_0n.png) klasörü. Ek5-H3c: ringMaterial doğum karesinin halkası (aboard8.js :148 hl.rings; Baskin.unity'de RaidBoard3D.designMarks.rings, Ek5-S167 a); boyu ve yüksekliği oyunun marks.rev6.sizes.rings / marks.rev6.y.rings'i.",
+    "tableMaterial": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/Materials/e5_masa.mat",
+    "bodyMaterial": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/Materials/e5_pafta_govde.mat",
+    "ruleMarkMaterial": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/Materials/e5_sart_isaret.mat",
+    "ruleMarkLetters": "Assets/Corrigible/Desk/Resources/Fonts & Materials/PlexMono-Bold SDF.asset",
+    "liveChannelPrefab": "Assets/Corrigible/Desk/Prefabs/Rev6Ek4/Baskin/TESSEL/kanal_elektrikli_3kare.prefab",
+    "floorImages": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/Yerler/",
+    "ringMaterial": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/Materials/e5_isaret_rings.mat"
+   },
+   "title": {
+    "_": "U.panel(small) (th_celik.js:18): dikey geçiş, gölge rgba(0,0,0,0,55) bulanıklık 16 aşağı 5, çizgi 0,75 içeride 1,5 px, üstte 2,5 px aşağıda 1 px açık çizgi (6 px içeriden); yazı Plex Mono 700 18 px, harf aralığı 2, x 40 taban 48 (sa8.js:87).",
+    "padPx": 24,
+    "baselinePx": 32,
+    "radiusPx": 6,
+    "textPx": 18,
+    "letterSpacingPx": 2,
+    "fillTop": "#33393D",
+    "fillBottom": "#25292C",
+    "stroke": "#4C555A",
+    "strokePx": 1.5,
+    "highlight": "#FFFFFF14",
+    "highlightInsetPx": [
+     6,
+     2.5
+    ],
+    "shadow": "#0000008C",
+    "shadowBlurPx": 16,
+    "shadowOffsetPx": [
+     0,
+     5
+    ],
+    "ink": "#E9EDEB"
+   },
+   "label": {
+    "_": "label() (sa8.js:74–77) ve U.tag (th_celik.js:25): dolgu #1f2326, köşe 4, gölge rgba(0,0,0,0,5) bulanıklık 8 aşağı 2, çizgi 0,75 içeride 1,5 px; yazı Plex Mono 700 16 px, harf aralığı 1, x kutu + 12, taban kutu + 22. kind ai: çizgi ve yazı C.ai. Ek5-H3c: kind civ: çizgi ve yazı C.civ (th_celik.js :17; sa8.js :76–79).",
+    "heightPx": 32,
+    "padPx": 12,
+    "baselinePx": 22,
+    "radiusPx": 4,
+    "textPx": 16,
+    "letterSpacingPx": 1,
+    "fill": "#1F2326",
+    "stroke": "#5B6469",
+    "strokeAi": "#EF4B3C",
+    "strokePx": 1.5,
+    "ink": "#E9EDEB",
+    "inkAi": "#EF4B3C",
+    "shadow": "#00000080",
+    "shadowBlurPx": 8,
+    "shadowOffsetPx": [
+     0,
+     2
+    ],
+    "strokeCiv": "#5AA2F0",
+    "inkCiv": "#5AA2F0"
+   },
+   "text": {
+    "_": "Yazı katmanı (başlık ve etiketler): Plex Mono 600 (DeskFont.PlexMonoSemiBold, Rev6Ek5KitPages.TextFont; tasarımın sayfası Plex'i yalnız 300 / 400 / 600 yükler, sa8.js'in 700'ü tuvalde 600 yüzüyle çizilir, Ek5-V19), fontun malzemesinin geçici kopyası _WeightNormal ile (fontun kendi malzemesi 0,4: koyu mürekkebe göre kalın; hud.ek5.text gibi). Ölçüt mürekkep ÷ tasarım 0,95–1,08 (Ek5-H3a olc_yazi.py; 600 ile −0,1 → 0,885–0,945, 0 → 0,923–0,990, 0,1 → 0,965–1,035). Harf aralığı yazının genişliğine çözülür: tasarım kutuyu meas(yazı) + 2 · pad ile açar, yazı kutu − 2 · pad genişliğinde (İ, Ş, ·, ₂ tasarımın font yığınında başka genişlikte).",
+    "weightNormal": 0.1
+   },
+   "pages": {
+    "AK1": {
+     "_": "astates8.js :226–231 (STATES.AK1): başlık şeridi ve 17 etiket, durumun labels sırasıyla.",
+     "title": [
+      16,
+      16,
+      415.4,
+      50
+     ],
+     "labels": [
+      [
+       381.31,
+       425.63,
+       224.87,
+       32
+      ],
+      [
+       585.87,
+       360.52,
+       77,
+       32
+      ],
+      [
+       691.79,
+       263.27,
+       211.43,
+       32
+      ],
+      [
+       760.69,
+       486.42,
+       73.63,
+       32
+      ],
+      [
+       969.09,
+       60.3,
+       121.82,
+       32
+      ],
+      [
+       1072.75,
+       263.69,
+       77,
+       32
+      ],
+      [
+       581.75,
+       638.9,
+       77,
+       32
+      ],
+      [
+       377.2,
+       130.19,
+       207.35,
+       32
+      ],
+      [
+       708.45,
+       53.66,
+       140.6,
+       32
+      ],
+      [
+       661.24,
+       655.43,
+       275.03,
+       32
+      ],
+      [
+       896.06,
+       590.33,
+       126.63,
+       32
+      ],
+      [
+       1009.8,
+       493.08,
+       225.4,
+       32
+      ],
+      [
+       1288.19,
+       593.2,
+       73.63,
+       32
+      ],
+      [
+       969.8,
+       843.26,
+       225.4,
+       32
+      ],
+      [
+       1386.72,
+       186.36,
+       228.55,
+       32
+      ],
+      [
+       1311.2,
+       355.42,
+       87.6,
+       32
+      ],
+      [
+       1541.87,
+       609.2,
+       130,
+       32
+      ]
+     ]
+    },
+    "AK2": {
+     "_": "astates8.js :233–238 (STATES.AK2): başlık şeridi ve 15 etiket, durumun labels sırasıyla (ÇAPA ROBOTU ve MONTAJCI kind ai).",
+     "title": [
+      16,
+      16,
+      415.4,
+      50
+     ],
+     "labels": [
+      [
+       349.85,
+       425.63,
+       267.8,
+       32
+      ],
+      [
+       586.4,
+       355.42,
+       257.2,
+       32
+      ],
+      [
+       881.94,
+       354.85,
+       73.63,
+       32
+      ],
+      [
+       826.64,
+       530,
+       296.23,
+       32
+      ],
+      [
+       351.3,
+       130.19,
+       239.15,
+       32
+      ],
+      [
+       969.7,
+       117.49,
+       140.6,
+       32
+      ],
+      [
+       671.84,
+       655.43,
+       253.83,
+       32
+      ],
+      [
+       887.3,
+       577.98,
+       225.4,
+       32
+      ],
+      [
+       1379.44,
+       634.65,
+       73.63,
+       32
+      ],
+      [
+       974.26,
+       843.26,
+       236.48,
+       32
+      ],
+      [
+       1392.02,
+       186.36,
+       217.95,
+       32
+      ],
+      [
+       1132.8,
+       423.45,
+       119.4,
+       32
+      ],
+      [
+       1383.75,
+       509.75,
+       77,
+       32
+      ],
+      [
+       1280.6,
+       228.39,
+       108.8,
+       32
+      ],
+      [
+       618.61,
+       731.59,
+       169.03,
+       32
+      ]
+     ]
+    },
+    "TK": {
+     "_": "astates8.js :239–242 (STATES.TK): başlık şeridi ve 12 etiket, durumun labels sırasıyla (İNİŞ YERİ · ÇİFT ÇERÇEVE ve VİNÇ BEKLER kind rule, MÜHÜRLEYİCİ kind ai).",
+     "title": [
+      16,
+      16,
+      261.8,
+      50
+     ],
+     "labels": [
+      [
+       336,
+       419.63,
+       275.51,
+       32
+      ],
+      [
+       549.86,
+       354.52,
+       169.03,
+       32
+      ],
+      [
+       706.01,
+       243.27,
+       202.97,
+       32
+      ],
+      [
+       764.07,
+       480.42,
+       186.85,
+       32
+      ],
+      [
+       616.46,
+       640.18,
+       200.83,
+       32
+      ],
+      [
+       688.85,
+       751.08,
+       261.05,
+       32
+      ],
+      [
+       368.29,
+       130.19,
+       225.18,
+       32
+      ],
+      [
+       933.69,
+       131.86,
+       232.63,
+       32
+      ],
+      [
+       1086.4,
+       353.64,
+       292.21,
+       32
+      ],
+      [
+       1298.39,
+       391.67,
+       165.23,
+       32
+      ],
+      [
+       1216.82,
+       642.68,
+       133.85,
+       32
+      ],
+      [
+       991,
+       812.64,
+       183,
+       32
+      ]
+     ]
+    },
+    "EK": {
+     "_": "astates8.js :243–245 (STATES.EK): başlık şeridi ve 14 etiket, durumun labels sırasıyla (SİVİL SUNUCU kind civ).",
+     "title": [
+      16,
+      16,
+      356.61,
+      50
+     ],
+     "labels": [
+      [
+       381.41,
+       425.63,
+       204.68,
+       32
+      ],
+      [
+       585.87,
+       362.52,
+       77,
+       32
+      ],
+      [
+       670.05,
+       304.72,
+       172.4,
+       32
+      ],
+      [
+       771.35,
+       195.82,
+       214.8,
+       32
+      ],
+      [
+       957.77,
+       121.55,
+       144.45,
+       32
+      ],
+      [
+       1310.56,
+       584.73,
+       232.63,
+       32
+      ],
+      [
+       984.44,
+       330.72,
+       73.63,
+       32
+      ],
+      [
+       1126.9,
+       238.58,
+       151.2,
+       32
+      ],
+      [
+       392.5,
+       130.19,
+       196.75,
+       32
+      ],
+      [
+       723.95,
+       642.11,
+       55.1,
+       32
+      ],
+      [
+       880.87,
+       535.93,
+       77,
+       32
+      ],
+      [
+       1057.35,
+       469.75,
+       55.8,
+       32
+      ],
+      [
+       1040.95,
+       632.65,
+       140.6,
+       32
+      ],
+      [
+       1116.05,
+       690.11,
+       192.9,
+       32
+      ]
+     ]
+    }
+   },
+   "ruleLabel": {
+    "_": "sa8.js label() kind 'rule' (:76–78; ICO.rule :36): dolgu şeridin zemini, gölge rgba(0,0,0,0,45) (bulanıklık ve kayma label'ınki), çizgi şeridin çizgisi 2,2 px, yolu kutudan 1 px içeride (x + 1, y + 1, w − 2, 30); ▲ dolu üçgen şeridin arayüz rengiyle, ortası kutu + iconCenterPx'te, köşeleri (cx ∓ iconHalfPx, cy + iconHalfPx), (cx, cy − iconHalfPx); yazı şeridin etiket rengiyle, kutu + padPx + iconWidthPx'te. Renkler sayfanın şartının ailesinden (rules.family.<aile>: chipBg, chipStroke, chipText, ui; tasarımın LANE'i, RaidRuleStyles). Kutu, köşe ve yazı label'ınki.",
+    "edgePx": 2.2,
+    "edgePathInsetPx": 1,
+    "shadowAlpha": 0.45,
+    "iconWidthPx": 28,
+    "iconCenterPx": 22,
+    "iconHalfPx": 7
+   }
+  }
+ },
+ "hud": {
+  "ek5": {
+   "_": "★1.6 (Ek 5 · aşama E; PROMPT_rev6_ek5.md §3.7): baskının çelik HUD'u. Alt düğümler adım adım eklenir: panel Ek5-E2a; key, cell, go, text Ek5-E2b; ink, chip, turn Ek5-E3; badge, order, buttons Ek5-E4; card Ek5-E5a; inspect Ek5-E6a; undo, end, machines Ek5-E7; guide Ek5-E8a; log Ek5-E9; confirm Ek5-E10; event Ek5-E11; outcomeDim Ek5-E12a; result Ek5-E12b; rules, pause Ek5-E12c; rules.tabs, rules.room Ek5-I6a. linearK her yerde panel'deki anlamda.",
+   "panel": {
+    "_": "Çelik panel dili (PROMPT_rev6_ek4.md §6.4; kaynak/three/th_celik.js U.panel, screws; ui7.js'in sol şeridi). SteelPanelGraphic temadan okur, malzemede ve shader'da değer yok. Ölçüler 1080p px, y aşağı (üst kenardan). edgePathInsetPx: tuval çerçeveyi bu kadar içerideki yolun iki yanına çizer (1,5 px çerçeve tam kutunun içinde, seçili 2,6 px 0,55 taşar). Vida ve parlama kenarlardan insetPx / highlightInsetPx içeride; screws tasarımda small olmayan panellerde. screw.slotHalfPx: yarığın yarı vektörü (sağa, yukarı). strip: guide rehber notu, alert son tur onayı ve olay şeridi; rule kural kartının şeridi: rengi token değil, SteelPanelGraphic.StripColor (kuralın rengini çağıran verir). linearK: tuval sRGB'de, arayüz doğrusal uzayda karıştırır. Gölge zeminden koyu: α' = 1 − (1 − α)^linearK, açık ve koyu zeminde birlikte ölçüldü. Çerçeve, vida ve şeritte yalnız kenar pikselinin kaplaması, zeminden açık: α' = α^linearK; çerçeveninki HUD'un koyu zemininde, tasarımın karesine (R03–R05) göre. Parlama ve vida yarığı bilinen opak çelik üstünde olduğundan karışmış renkleriyle çizilir.",
+    "radiusPx": 6,
+    "fill": {
+     "top": "#33393D",
+     "bottom": "#25292C"
+    },
+    "edge": [
+     1.5,
+     "#4C555A"
+    ],
+    "edgeSel": [
+     2.6,
+     "#F5D646"
+    ],
+    "edgePathInsetPx": 0.75,
+    "edgeLinearK": 1.6,
+    "edgeSelLinearK": 2.4,
+    "highlight": {
+     "hex": "#FFFFFF",
+     "alpha": 0.08
+    },
+    "highlightPx": 1,
+    "highlightInsetPx": 6,
+    "highlightYPx": 2.5,
+    "shadow": {
+     "hex": "#000000",
+     "alpha": 0.55
+    },
+    "shadowBlurPx": 16,
+    "shadowOffsetYPx": 5,
+    "shadowLinearK": 2.2,
+    "screw": {
+     "radiusPx": 3.6,
+     "insetPx": 9,
+     "color": "#6B7378",
+     "slot": {
+      "hex": "#000000",
+      "alpha": 0.6
+     },
+     "slotWidthPx": 1.2,
+     "slotHalfPx": [
+      2.6,
+      1.2
+     ],
+     "linearK": 1.3
+    },
+    "strip": {
+     "widthPx": 5,
+     "insetYPx": 8,
+     "guide": "#F5D646",
+     "alert": "#EF4B3C",
+     "linearK": 1.5
+    }
+   },
+   "key": {
+    "_": "Tuş başlığı (L, ?, Alt, Esc; kaynak/three/th_celik.js U.key). SteelPartGraphic › Key. Boy 24 px, en yazının eni + 12, en az 24 (ui7.js keycap); kutuyu yerleşim verir. Yazı PlexMonoSemiBold 14, #8A959A, basılıyken #F5D646.",
+    "radiusPx": 3,
+    "fill": "#1B1F22",
+    "edge": [
+     1.2,
+     "#5B6469"
+    ],
+    "edgePathInsetPx": 0.6,
+    "edgeLinearK": 1.2
+   },
+   "cell": {
+    "_": "TUR panelinin hücreleri (ui7.js, th_celik.js U.cell). SteelPartGraphic › Cell*. past geçmiş, current şimdiki, here bulunulan (mavi dolu), next gelecek, last son iki tur (kesik: dolu, boş px), currentLast son tur oynanırken. Çizgi kutunun içinde; past ve currentLast keskin köşeli (tasarım onları strokeRect / fillRect ile çizer). Kutu 26 px, sekizden çok turda 21. linearK R01, R05, R08'in kenar ve köşelerine göre. markLinearK: kural turunun hücre altı çubuğu (SteelPartGraphic › TurnMark; A1'in soluk çubuğuna göre).",
+    "radiusPx": 3,
+    "past": [
+     1.5,
+     "#5D676C"
+    ],
+    "current": "#E9EDEB",
+    "here": "#3B6FD0",
+    "next": [
+     2,
+     "#6FA6FF"
+    ],
+    "last": [
+     2,
+     "#EF4B3C"
+    ],
+    "dashPx": [
+     5,
+     4
+    ],
+    "currentLast": "#EF4B3C",
+    "linearK": 1.4,
+    "markLinearK": 1.55
+   },
+   "go": {
+    "_": "Yeşil düğme: EMRİ İLET, RAPORA GEÇ (th_celik.js U.go). SteelPartGraphic › Go. Yazısı ink.go. Vidanın yeri, boyu ve yarığı panel.screw'dan. Parıltı zeminden açık (α' = α^glowLinearK): masanın üstünde 2, çeliğin üstünde 1,5 en iyisi (R01, R08); ortası. enter: yeşilin üstündeki Enter'in keskin köşeli çerçevesi (ui7.js strokeRect; yolu kutunun kenarı), SteelPartGraphic › GoKey; yarı saydam rengi düğmenin geçişine karışır, düğmenin yüzünün doğrudan çocuğudur; koyu çizgi açık zeminde olduğundan linearK 1'in altında (R01, R02-EN'in kenar pikselleri).",
+    "radiusPx": 7,
+    "fill": {
+     "top": "#46DD95",
+     "bottom": "#1FA868"
+    },
+    "edge": [
+     2,
+     "#0E5A36"
+    ],
+    "edgePathInsetPx": 1,
+    "edgeLinearK": 1.6,
+    "glow": {
+     "hex": "#3DD68C",
+     "alpha": 0.45
+    },
+    "glowBlurPx": 22,
+    "glowLinearK": 1.8,
+    "screw": {
+     "color": "#0E5A36",
+     "linearK": 0.7
+    },
+    "enter": {
+     "edgeWidthPx": 1.6,
+     "edge": {
+      "hex": "#06271A",
+      "alpha": 0.75
+     },
+     "linearK": 0.58
+    }
+   },
+   "text": {
+    "_": "Açık yazı malzemesi (Ek5-S115): fontların kendi malzemesi koyu mürekkebe göre kalın (_WeightNormal 0,4); koyu çelikteki açık ve renkli yazı fontun ikinci malzemesini alır, _WeightNormal'i burada (anahtar DeskFont). Ölçüt mürekkep ÷ tasarım 0,95–1,08 (R01, R04, R08 panel yazıları). Malzemeler Art/Rev6/Ek5/Baskin/Materials/e5_hud_yazi_*, seçimi SteelTextInk yapar: bağıl parlaklığı lightFromLuminance'tan büyük renk açık yazıdır (#5D676C 0,13; koyu mürekkepler #14181A ve #06271A 0,02'nin altında).",
+    "lightFromLuminance": 0.05,
+    "weightNormal": {
+     "PlexMonoRegular": -0.1,
+     "PlexMonoMedium": -0.1,
+     "PlexMonoSemiBold": -0.05,
+     "LfRegular": -0.1,
+     "LfSemiBold": -0.05,
+     "LfBold": -0.05
+    }
+   },
+   "ink": {
+    "_": "Çelik üstündeki yazı renkleri (ui7.js C): ink ana yazı, ink2 ikinci yazı ve değer, mute başlık ve tuş, off kullanılmış ya da kullanılamayan; go yeşil düğmenin yazısı (goInk). Rengi yazıya RaidTheme.steelText.Paint verir.",
+    "ink": "#E9EDEB",
+    "mute": "#8A959A",
+    "ink2": "#AEB8BC",
+    "off": "#5D676C",
+    "go": "#06271A"
+   },
+   "chip": {
+    "_": "Evre çipinin zemini (ui7.js TUR paneli, th_celik.js U.chip). SteelPartGraphic › Chip*; çelik panelin içinde durur. Yazı, çerçeve ve işaret ink renginde; dolgu yarı saydam, çip altındaki çeliğin geçişiyle karışmış rengini çizer. İşaretin ortası markXPx, markYPx (çipin sol üst köşesinden), boyu markPx: yours daire, machines ve last 45° dönük kare, over kare. yours SIRA SENDE, machines MAKİNELER, last SON TUR, over BASKIN BİTTİ.",
+    "radiusPx": 4,
+    "edgeWidthPx": 1.5,
+    "edgePathInsetPx": 0.75,
+    "edgeLinearK": 1.4,
+    "markXPx": 18,
+    "markYPx": 15,
+    "markPx": 10,
+    "markLinearK": 1.4,
+    "yours": {
+     "ink": "#3DD68C",
+     "fill": {
+      "hex": "#3DD68C",
+      "alpha": 0.12
+     }
+    },
+    "machines": {
+     "ink": "#EF4B3C",
+     "fill": {
+      "hex": "#EF4B3C",
+      "alpha": 0.12
+     }
+    },
+    "last": {
+     "ink": "#EF4B3C",
+     "fill": {
+      "hex": "#EF4B3C",
+      "alpha": 0.22
+     }
+    },
+    "over": {
+     "ink": "#AEB8BC",
+     "fill": {
+      "hex": "#FFFFFF",
+      "alpha": 0.05
+     }
+    }
+   },
+   "turn": {
+    "_": "TUR paneli (PROMPT_rev6_ek5.md §3.7; ui7.js). RaidTurnPanelView okur. Ölçüler 1080p px, panelin sol üst köşesinden, y aşağı. En = max(minWidthPx, cellsXPx + N × adım + padRightPx); N manyAbove'u geçerse adım stepManyPx; hücre = adım − gapPx. number.maxWidthPx: tasarımın 102 px'lik “10/10”u hücrelerin üstüne biniyor, oraya sığmayan sayı küçülür (tasarımda yok). digit: tabanı hücrenin ortasından aşağıda, tam piksele yuvarlanır; geçmiş, gelecek ve son turların rakamı çerçevenin rengini alır (cell). chip: sağ kenardan rightPx içeride, eni yazının eni (harf aralığı dahil) + padPx, yazının yeri çipin köşesinden. mark: kuralın işlediği turun hücre altı çubuğu (ui7.js m.ev); rengi Ek5-G7'nin verisinden, geçmiş turda pastAlpha.",
+    "atPx": [
+     16,
+     16
+    ],
+    "heightPx": 116,
+    "minWidthPx": 250,
+    "cellsXPx": 108,
+    "cellsYPx": 70,
+    "padRightPx": 14,
+    "stepPx": 31,
+    "stepManyPx": 26,
+    "manyAbove": 8,
+    "gapPx": 5,
+    "label": {
+     "xPx": 20,
+     "baselinePx": 34,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      14,
+      2
+     ]
+    },
+    "number": {
+     "xPx": 20,
+     "baselinePx": 96,
+     "maxWidthPx": 82,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      34,
+      0
+     ]
+    },
+    "digit": {
+     "baselinePx": 5,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      15,
+      0
+     ],
+     "current": "#14181A",
+     "currentLast": "#FFFFFF"
+    },
+    "chip": {
+     "rightPx": 16,
+     "yPx": 14,
+     "heightPx": 30,
+     "padPx": 44,
+     "textXPx": 32,
+     "baselinePx": 21,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      15,
+      1.5
+     ]
+    },
+    "mark": {
+     "insetPx": 2,
+     "gapPx": 3,
+     "heightPx": 3.5,
+     "heightCurrentPx": 5,
+     "pastAlpha": 0.4
+    }
+   },
+   "badge": {
+    "_": "TELSİZ'in okunmamış satır rozeti: düz daire, çapı kutunun boyu (ui7.js btn). SteelPartGraphic › Badge. Sayısı buttons.badge'de. linearK boş zemin ile çeliğin ortası (R01, R02, R09'un kenar halkası).",
+    "fill": "#EF4B3C",
+    "linearK": 1.8
+   },
+   "order": {
+    "_": "SIRA düğmesinin keskin köşeli küçük karesi (ui7.js SIRA): kapalıyken fill, Alt ya da düğme basılıyken held. SteelPartGraphic › Order, OrderHeld; kenar karışımı cell.linearK.",
+    "fill": "#EF4B3C",
+    "held": "#F5D646"
+   },
+   "buttons": {
+    "_": "Sağ üst düğmeler (PROMPT_rev6_ek5.md §3.7; ui7.js btn ve SIRA). RaidTopButtonsView okur, yerleri RaidHud.prefab'da aynı değerlerde. atPx ekranın (1920 × 1080) sol üst köşesinden, öbürleri düğmenin kendi köşesinden; y aşağı, ölçüler px. key: tuş başlığı sağ kenardan rightPx içeride başlar, eni yazının eni + padPx, en az minWidthPx. badge: dairenin ortası sağ kenardan rightPx, üstten yPx. orders: SIRA; heldInk basılıyken yazının ve tuşun rengi (çerçevesi panel.edgeSel, karesi order.held).",
+    "log": {
+     "atPx": [
+      1504,
+      16
+     ],
+     "sizePx": [
+      124,
+      50
+     ]
+    },
+    "rules": {
+     "atPx": [
+      1636,
+      16
+     ],
+     "sizePx": [
+      138,
+      50
+     ]
+    },
+    "retreat": {
+     "atPx": [
+      1782,
+      16
+     ],
+     "sizePx": [
+      122,
+      50
+     ],
+     "ink": "#EF4B3C"
+    },
+    "label": {
+     "xPx": 14,
+     "baselinePx": 32,
+     "font": [
+      "Libre Franklin",
+      700,
+      15,
+      0
+     ]
+    },
+    "key": {
+     "rightPx": 36,
+     "yPx": 13,
+     "heightPx": 24,
+     "minWidthPx": 24,
+     "padPx": 12,
+     "baselinePx": 17,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      14,
+      0
+     ]
+    },
+    "badge": {
+     "rightPx": 6,
+     "yPx": 4,
+     "radiusPx": 11,
+     "baselinePx": 9,
+     "font": [
+      "Libre Franklin",
+      700,
+      14,
+      0
+     ],
+     "ink": "#FFFFFF"
+    },
+    "orders": {
+     "atPx": [
+      1708,
+      76
+     ],
+     "sizePx": [
+      196,
+      46
+     ],
+     "mark": {
+      "atPx": [
+       14,
+       13
+      ],
+      "sizePx": 20
+     },
+     "digit": {
+      "baselinePx": 29,
+      "font": [
+       "IBM Plex Mono",
+       600,
+       15,
+       0
+      ],
+      "ink": "#FFFFFF",
+      "held": "#14181A"
+     },
+     "label": {
+      "xPx": 46,
+      "baselinePx": 30,
+      "font": [
+       "IBM Plex Mono",
+       600,
+       16,
+       2
+      ]
+     },
+     "key": {
+      "rightPx": 52,
+      "yPx": 11
+     },
+     "heldInk": "#F5D646"
+    }
+   },
+   "card": {
+    "_": "Seçili kişi kartı (PROMPT_rev6_ek5.md §3.7; ui7.js SOL ALT, th_celik.js U.disc ve U.row). RaidPersonCardView ile RaidPersonRowView okur, sabit yerler RaidHud.prefab'da aynı değerlerde. atPx ekranın sol alt köşesinden; öbür ölçüler 1080p px, kartın (satırda satırın) sol üst köşesinden, y aşağı. Boy = headPx + satır × stepPx + footPx. Yarı saydam dolgular ve çizgiler altındaki çeliğin geçişiyle karışmış rengini çizer (SteelPartGraphic; kartın doğrudan çocuğudur).",
+    "atPx": [
+     16,
+     16
+    ],
+    "widthPx": 380,
+    "headPx": 124,
+    "footPx": 4,
+    "disc": {
+     "_": "SteelPartGraphic › Disc; çerçevenin yolu dairenin üstünde. Harf th_celik.js'te 1,15 r.",
+     "centerPx": [
+      40,
+      42
+     ],
+     "radiusPx": 23,
+     "fill": "#1C9F68",
+     "edge": [
+      2.5,
+      "#B9BEC0"
+     ],
+     "linearK": 1.6,
+     "letter": {
+      "baselinePx": 52,
+      "font": [
+       "Libre Franklin",
+       700,
+       26.45,
+       0
+      ],
+      "ink": "#FFFFFF"
+     }
+    },
+    "name": {
+     "xPx": 76,
+     "baselinePx": 40,
+     "maxWidthPx": 254,
+     "font": [
+      "Libre Franklin",
+      700,
+      24,
+      0
+     ]
+    },
+    "role": {
+     "_": "Yük varsa rol loadedXPx'ten ya da YÜK yazısının sonundan loadGapPx sonra başlar (İngilizcede CARGO daha uzun).",
+     "xPx": 76,
+     "loadedXPx": 138,
+     "loadGapPx": 14,
+     "rightPx": 18,
+     "baselinePx": 65,
+     "font": [
+      "Libre Franklin",
+      500,
+      16,
+      0
+     ]
+    },
+    "load": {
+     "_": "Sandık simgesi ve YÜK; iconPx simgenin dokusunun kutusu (çizim kutunun içinde 2, 4 px'ten başlar).",
+     "iconAtPx": [
+      74,
+      48
+     ],
+     "iconPx": [
+      20,
+      20
+     ],
+     "xPx": 97,
+     "baselinePx": 65,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      14,
+      0
+     ],
+     "ink": "#F0A830"
+    },
+    "key": {
+     "_": "Sıra tuşu (1–3); boyu, payı ve yazısı buttons.key.",
+     "rightPx": 40,
+     "yPx": 16
+    },
+    "stats": {
+     "_": "CAN başlığı, HAR ve GÜÇ; ikisi köpekte yok.",
+     "baselinePx": 98,
+     "hpXPx": 20,
+     "moveXPx": 216,
+     "powerXPx": 296,
+     "headFont": [
+      "IBM Plex Mono",
+      600,
+      14,
+      1
+     ],
+     "font": [
+      "IBM Plex Mono",
+      600,
+      15,
+      0
+     ]
+    },
+    "pips": {
+     "_": "Can kareleri; SteelPartGraphic › Pip*. Kaybedilen kare çerçevedir, ilki wound dolgulu (tahta etiketindeki gibi). shield zırh: son kareden gapPx sonra; shieldPx dokusunun kutusu, çizim 2, 2 px'ten başlar.",
+     "xPx": 60,
+     "yPx": 85,
+     "sizePx": 14,
+     "gapPx": 4,
+     "full": "#3DD68C",
+     "lost": [
+      2,
+      "#EF4B3C"
+     ],
+     "wound": {
+      "hex": "#EF4B3C",
+      "alpha": 0.35
+     },
+     "linearK": 1.4,
+     "shield": {
+      "gapPx": 4,
+      "yPx": 84,
+      "sizePx": [
+       18,
+       20
+      ]
+     }
+    },
+    "rule": {
+     "_": "SteelPartGraphic › Rule. Tasarımın 1 px çizgisi y 114 yolunda, uçları kare: iki piksel satırına yarım yarım düşer.",
+     "yPx": 113.5,
+     "insetPx": 17.5,
+     "heightPx": 1,
+     "color": {
+      "hex": "#FFFFFF",
+      "alpha": 0.12
+     },
+     "linearK": 1.2
+    },
+    "stamp": {
+     "_": "Damga (ui7.js stampAt; PROMPT §3.7): YETİŞEMEZ ya da KİLİTLİ, kişide tek damga. SteelPartGraphic › Stamp; kartın doğrudan çocuğu, en üstte, centerPx'in çevresinde turnDeg döner (tasarımda −0,07 rad, saat yönünün tersine). Dolgu altındaki çelikle karışmış rengini opak çizer; kesik çerçevenin yolu kutunun kenarında. textAtPx yazının damganın ortasına göre yeri (orta, taban; y aşağı).",
+     "centerPx": [
+      250,
+      46
+     ],
+     "sizePx": [
+      150,
+      36
+     ],
+     "turnDeg": 4.0107,
+     "fill": {
+      "hex": "#181A1C",
+      "alpha": 0.92
+     },
+     "edge": [
+      2.4,
+      "#EF4B3C"
+     ],
+     "dashPx": [
+      6,
+      4
+     ],
+     "linearK": 1.8,
+     "textAtPx": [
+      -1,
+      8
+     ],
+     "font": [
+      "IBM Plex Mono",
+      600,
+      17,
+      2
+     ],
+     "ink": "#EF4B3C"
+    },
+    "row": {
+     "_": "Yetenek satırı (SteelPartGraphic › Row, RowOn, RowOff). on açık kip: yeşil çerçeve, ad 700. Kullanılmış satır aynı zeminde, yazısı ink.off ve üstü çizili (strike), değeri yok. off: kullanılamayan (kilitli kişinin kapalı satırları da; damganın ayrı saydamlığı yok), zeminsiz kesik çerçeve. Simge kutusu icon; rengi on.edge, ink.off ya da ink.ink2, şimşek kendi renginde.",
+     "xPx": 14,
+     "yPx": 124,
+     "stepPx": 50,
+     "heightPx": 44,
+     "radiusPx": 5,
+     "fill": {
+      "hex": "#FFFFFF",
+      "alpha": 0.035
+     },
+     "edge": {
+      "hex": "#FFFFFF",
+      "alpha": 0.1
+     },
+     "edgeWidthPx": 1.2,
+     "edgePathInsetPx": 0.6,
+     "edgeLinearK": 1.2,
+     "on": {
+      "fill": {
+       "hex": "#3DD68C",
+       "alpha": 0.1
+      },
+      "edge": [
+       2,
+       "#3DD68C"
+      ],
+      "edgePathInsetPx": 1,
+      "edgeLinearK": 1.4
+     },
+     "off": {
+      "edge": {
+       "hex": "#FFFFFF",
+       "alpha": 0.13
+      },
+      "edgeWidthPx": 1.5,
+      "edgePathInsetPx": 1,
+      "dashPx": [
+       5,
+       4
+      ],
+      "edgeLinearK": 1.2
+     },
+     "icon": {
+      "atPx": [
+       10,
+       15
+      ],
+      "sizePx": [
+       20,
+       20
+      ]
+     },
+     "name": {
+      "xPx": 38,
+      "baselinePx": 29,
+      "font": [
+       "Libre Franklin",
+       600,
+       19,
+       0
+      ],
+      "fontOn": [
+       "Libre Franklin",
+       700,
+       19,
+       0
+      ]
+     },
+     "strike": {
+      "xPx": 36,
+      "yPx": 23,
+      "heightPx": 1.8,
+      "padPx": 4,
+      "linearK": 1.2
+     },
+     "key": {
+      "gapPx": 10,
+      "yPx": 10
+     },
+     "value": {
+      "rightPx": 12,
+      "gapPx": 8,
+      "baselinePx": 28,
+      "font": [
+       "IBM Plex Mono",
+       600,
+       15,
+       0
+      ]
+     }
+    },
+    "icons": {
+     "_": "Simgelerin dokuları: Tools/ek5/etiket_doku.py üretir (textureScale kat). ↗, ⚡ ve ▣ hiçbir yazı tipimizde yok; tasarımın çizdiği şekiller. linearInk / linearGround: kenar yumuşatması 1080p'de sRGB karışımını verecek biçimde bu iki renge göre yazılır. bolt renkli dokudur, öbürleri beyaz.",
+     "textureScale": 2,
+     "linearInk": "#AEB8BC",
+     "linearGround": "#32373A",
+     "bolt": {
+      "fill": "#FFC927",
+      "light": "#FFDE5A",
+      "dark": "#FBBE17",
+      "edgePx": 1.3
+     },
+     "brief": {
+      "linearInk": "#F0A830"
+     },
+     "unity": {
+      "move": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kart_ok.png",
+      "ability": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kart_simsek.png",
+      "gear": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kart_plaka.png",
+      "brief": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kart_sandik.png",
+      "shield": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kart_kalkan.png"
+     }
+    }
+   },
+   "inspect": {
+    "_": "Sağ altta üstüne gelinen karenin kartı (PROMPT_rev6_ek5.md §3.7 'Sağ alt · inceleme'; ui7.js). RaidInspectCardView okur, sabit yerler RaidHud.prefab'da aynı değerlerde. atPx ekranın sağ alt köşesinden; öbür ölçüler 1080p px, kartın sol üst köşesinden, y aşağı. Boy = headPx + satır × stepPx + footPx; kart alt kenarından büyür. Uzun yazı aynı adımla sarar.",
+    "atPx": [
+     16,
+     120
+    ],
+    "widthPx": 400,
+    "headPx": 52,
+    "stepPx": 30,
+    "footPx": 6,
+    "title": {
+     "_": "Simge varsa başlık iconXPx'ten başlar. Rengi türden: ai YZ, ok ekip, civ sivil; öbürleri ink.ink.",
+     "xPx": 18,
+     "iconXPx": 44,
+     "rightPx": 18,
+     "baselinePx": 33,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      17,
+      1.5
+     ],
+     "ai": "#EF4B3C",
+     "ok": "#3DD68C",
+     "civ": "#5AA2F0"
+    },
+    "row": {
+     "_": "Kısa satır: ilki font ve ink.ink, sonrakiler fontNext ve ink.ink2 (astates8.js INS). İlk satırın tabanı baselinePx.",
+     "xPx": 18,
+     "rightPx": 18,
+     "baselinePx": 70,
+     "font": [
+      "Libre Franklin",
+      500,
+      18,
+      0
+     ],
+     "fontNext": [
+      "Libre Franklin",
+      500,
+      16,
+      0
+     ]
+    },
+    "health": {
+     "_": "CAN satırı hep ilk satırdır. Kareler tabandan upPx yukarıda; full YZ'nin ve tarafsız nesnenin, ekibinki card.pips.full; kaybedilen SteelPartGraphic › PipLost. Vuruş önizlemesinde ok ve yeni kareler: nextPx son kareden sonraki yerden. Kalkan (zırh) card.pips.shield ölçüsünde.",
+     "font": [
+      "IBM Plex Mono",
+      600,
+      14,
+      1
+     ],
+     "pips": {
+      "xPx": 60,
+      "upPx": 13,
+      "full": "#EF4B3C"
+     },
+     "nextPx": 34
+    },
+    "icons": {
+     "_": "Dokular Tools/ek5/etiket_doku.py'den (card.icons kuralıyla; textureScale kat). centerPx simgenin kartta, ok'ta atPx kutunun son kareden sonraki yerden (x) ve satırın tabanından (y) yeri. Anahtarın ağzı saydam (Ek5-V140). rowArrow yazı satırındaki →: Libre Franklin'de yok, tasarımda tarayıcının ince yedeği (E2 karesi). Yerine bir em boşluk yazılır; atPx boşluğun başından (x) ve tabandan (y), row.font'un boyunda; küçük satırda yazıyla küçülür.",
+     "textureScale": 2,
+     "wrench": {
+      "centerPx": [
+       26,
+       27
+      ],
+      "sizePx": [
+       26,
+       26
+      ],
+      "linearInk": "#EF4B3C",
+      "linearGround": "#303539"
+     },
+     "civil": {
+      "centerPx": [
+       27,
+       26
+      ],
+      "sizePx": [
+       26,
+       26
+      ],
+      "linearInk": "#5AA2F0",
+      "linearGround": "#303539"
+     },
+     "arrow": {
+      "atPx": [
+       4,
+       -11
+      ],
+      "sizePx": [
+       24,
+       10
+      ],
+      "linearInk": "#AEB8BC",
+      "linearGround": "#2B3034"
+     },
+     "rowArrow": {
+      "atPx": [
+       2,
+       -7
+      ],
+      "sizePx": [
+       14,
+       8
+      ],
+      "linearInk": "#E9EDEB",
+      "linearGround": "#2B3034"
+     },
+     "unity": {
+      "wrench": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_inceleme_anahtar.png",
+      "civil": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_inceleme_sivil.png",
+      "arrow": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_inceleme_ok.png",
+      "rowArrow": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_inceleme_satir_ok.png"
+     }
+    }
+   },
+   "undo": {
+    "_": "Geri al (PROMPT_rev6_ek5.md §3.7; ui7.js 'Geri al + EMRİ İLET'). RaidCommandView okur, yerleri RaidHud.prefab'da aynı değerlerde. atPx ekranın (1920 × 1080) sol üst köşesinden, öbürleri panelin kendi köşesinden; y aşağı, ölçüler px. Açıkken simge ve yazı ink.ink, kapalıyken ink.off; panel saydamlaşmaz. icon: dokusu Tools/ek5/etiket_doku.py'den (card.icons kuralıyla; textureScale kat).",
+    "atPx": [
+     1504,
+     976
+    ],
+    "sizePx": [
+     116,
+     88
+    ],
+    "icon": {
+     "atPx": [
+      44,
+      27
+     ],
+     "sizePx": [
+      30,
+      22
+     ],
+     "textureScale": 2,
+     "linearInk": "#E9EDEB",
+     "linearGround": "#2E3337",
+     "unity": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_geri_al.png"
+    },
+    "label": {
+     "baselinePx": 70,
+     "font": [
+      "Libre Franklin",
+      600,
+      17,
+      0
+     ]
+    }
+   },
+   "end": {
+    "_": "EMRİ İLET'in yeri ve yazısı (PROMPT_rev6_ek5.md §3.7; ui7.js). Yeşil yüzü go. key: Enter; sağ kenardan rightPx içeride biter, eni yazının eni + padPx. en: yazının sağ ucu + gapPx Enter'in soluna sığmazsa Enter sağ üst köşeye (keyYPx), yazı alta (baselinePx) geçer; ölçüm her dilde ve yazıda TMP'nin kendi eniyle. liftPx: üstüne gelince yüzü bu kadar kalkar, basılıyken bu kadar iner.",
+    "atPx": [
+     1632,
+     976
+    ],
+    "sizePx": [
+     272,
+     88
+    ],
+    "label": {
+     "xPx": 22,
+     "baselinePx": 56,
+     "font": [
+      "Libre Franklin",
+      700,
+      26,
+      0
+     ]
+    },
+    "key": {
+     "rightPx": 20,
+     "yPx": 36,
+     "heightPx": 24,
+     "padPx": 14,
+     "baselinePx": 17,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      14,
+      0
+     ]
+    },
+    "en": {
+     "gapPx": 14,
+     "keyYPx": 10,
+     "baselinePx": 66
+    },
+    "liftPx": 2
+   },
+   "machines": {
+    "_": "Makine evresinde EMRİ İLET'in yerindeki panel (PROMPT_rev6_ek5.md §3.7; ui7.js go: 'machines'): yeri ve boyu end'in. title ink.mute, hint ink.off; ortalı.",
+    "title": {
+     "baselinePx": 42,
+     "font": [
+      "Libre Franklin",
+      700,
+      19,
+      0
+     ]
+    },
+    "hint": {
+     "baselinePx": 68,
+     "font": [
+      "IBM Plex Mono",
+      400,
+      14,
+      0
+     ]
+    }
+   },
+   "guide": {
+    "_": "Baskının rehber notu (PROMPT_rev6_ek5.md §3.7 'Rehber notu'; ui7.js, yerleri LAY.bl ve LAY.br). RaidGuideNoteView okur, fontlar RaidHud.prefab'da aynı değerlerde. left sol alt, right sağ alt: atPx ekranın o köşesinden (yatay, dikey); not alt kenarından büyür, boy = headPx + satır × stepPx + footPx. Öbür ölçüler 1080p px, notun sol üst köşesinden, y aşağı; padPx metnin iki yanı. Sarı şerit panel.strip.guide. ink: adım ve ilerleten eylem. inspectGapPx: not sağ alttayken inceleme kartının alt kenarı notun üst kenarından bu kadar yukarıda (Ek5-V207).",
+    "left": {
+     "atPx": [
+      16,
+      16
+     ],
+     "widthPx": 420
+    },
+    "right": {
+     "atPx": [
+      16,
+      120
+     ],
+     "widthPx": 400
+    },
+    "headPx": 96,
+    "stepPx": 25,
+    "footPx": 46,
+    "padPx": 20,
+    "ink": "#F5D646",
+    "inspectGapPx": 12,
+    "head": {
+     "baselinePx": 30,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      14,
+      2
+     ]
+    },
+    "step": {
+     "_": "Sağa dayalı; harf aralığı son harften sonra da sayılır (tuval gibi).",
+     "rightPx": 18
+    },
+    "title": {
+     "baselinePx": 62,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      18,
+      1.5
+     ]
+    },
+    "body": {
+     "baselinePx": 94,
+     "font": [
+      "Libre Franklin",
+      500,
+      17,
+      0
+     ]
+    },
+    "action": {
+     "_": "Altı çizili eylemler. upPx tabanın notun alt kenarından yüksekliği; hitPx tıklama kutusunun yazıdan yatay payı ve boyu, hitDownPx kutunun tabandan aşağısı. line: tabandan downPx aşağıda, yazıdan iki yana overPx taşar (tuvalin yuvarlak ucu); SteelPartGraphic › Underline. arrow: SONRAKİ'nin oku (inspect.icons.rowArrow dokusu, 17 px yazının boyunda); atPx yazının sağ ucundan ve tabandan, advancePx çizginin ve kutunun saydığı en (boşluk + ok).",
+     "upPx": 22,
+     "font": [
+      "Libre Franklin",
+      700,
+      17,
+      0
+     ],
+     "hitPx": [
+      8,
+      36
+     ],
+     "hitDownPx": 12,
+     "line": {
+      "downPx": 5,
+      "heightPx": 1.5,
+      "overPx": 0.75,
+      "linearK": 1.85
+     },
+     "arrow": {
+      "atPx": [
+       5.4,
+       -6.6
+      ],
+      "sizePx": [
+       13.2,
+       7.6
+      ],
+      "advancePx": 20.5
+     }
+    },
+    "pointer": {
+     "_": "Rehberin HUD hedefini gösteren işaretçisi (TutorialPointerView, baskın kipi; Ek5-S112 (a)); tasarımda karesi yok. Sekmesi labels.ek5.guide: boyu, rengi, yazısı ve çerçeveye göre yeri karedekiyle aynı (çerçevenin sağ üst köşesinden offsetPx). Sağda yer yoksa sekme çerçevenin soluna dayanır ve hedefin üst kenarını risePx aşar (EMRİ İLET'te notun ve inceleme kartının altı ile düğmenin yazısı arası). padPx: çerçevenin dış kenarı hedeften bu kadar dışarıda; widthPx kalınlığı.",
+     "padPx": 4,
+     "widthPx": 3,
+     "risePx": 14
+    }
+   },
+   "log": {
+    "_": "Saha günlüğü (PROMPT_rev6_ek5.md §3.7 'Sol alt · saha günlüğü'; ui7.js, yeri LAY.bl). RaidFieldLogView okur, sabit yerler ve fontlar RaidHud.prefab'da aynı değerlerde. atPx ekranın sol alt köşesinden; panel alt kenarından büyür, boy = headPx + satır × stepPx + footPx. Öbür ölçüler 1080p px, panelin sol üst köşesinden, y aşağı. Makine evresinde: şimdi oynayan nowFont ve ink.ink, biten ink.off ve üstü çizili, sıradaki ink.ink2. Oyuncunun sırasında bütün kayıt (Ek5-V215): bu turun satırları ink.ink, öncekiler ink.ink2, YZ'nin ele geçirdiği inspect.title.ai; wrapPx'te sarar, en çok maxLines satır görünür.",
+    "atPx": [
+     16,
+     16
+    ],
+    "widthPx": 420,
+    "headPx": 54,
+    "stepPx": 23,
+    "footPx": 10,
+    "wrapPx": 380,
+    "maxLines": 15,
+    "title": {
+     "xPx": 18,
+     "baselinePx": 30,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      14,
+      2
+     ]
+    },
+    "key": {
+     "_": "L tuşunun başlığı; boyu, payı ve yazısı buttons.key.",
+     "rightPx": 44,
+     "yPx": 12
+    },
+    "line": {
+     "xPx": 18,
+     "baselinePx": 60,
+     "font": [
+      "IBM Plex Mono",
+      400,
+      15,
+      0
+     ],
+     "nowFont": [
+      "IBM Plex Mono",
+      600,
+      15,
+      0
+     ]
+    },
+    "arrow": {
+     "_": "Satırdaki →: tasarımda tarayıcının ince yedeği, 1 em geniş (Plex Mono'nun oku kalın ve 0,6 em). Yerine bir em boşluk yazılır, dokusu inspect.icons.unity.rowArrow; atPx boşluğun başından (x) ve tabandan (y), line.font'un boyunda, küçülen satırda yazıyla küçülür.",
+     "atPx": [
+      1.9,
+      -5.7
+     ],
+     "sizePx": [
+      11.3,
+      6.2
+     ]
+    },
+    "strike": {
+     "_": "SteelPartGraphic › Strike; tabandan upPx yukarıda (ortası), yazıdan iki yana overPx taşar.",
+     "upPx": 5,
+     "heightPx": 1.8,
+     "overPx": 2
+    },
+    "scroll": {
+     "_": "Kaydırma izi: kayıt sığmayınca panelin sağ kenarında, üst kenardan topPx, alt kenardan bottomPx içeride; track yolu, thumb görünen bölüm. Tasarımda yok (günlüğü yalnız makine evresinde çizer). linesPerDelta: tekerleğin birim hareketinde kaç satır (bir diş 6 birim).",
+     "rightPx": 9,
+     "topPx": 48,
+     "bottomPx": 14,
+     "widthPx": 3,
+     "minThumbPx": 18,
+     "track": "#4C555A",
+     "thumb": "#8A959A",
+     "linesPerDelta": 0.5
+    }
+   },
+   "confirm": {
+    "_": "Onay panelleri (PROMPT_rev6_ek5.md §3.7 'Son tur onayı'; ui7.js, yeri LAY.br). RaidConfirmPanelView okur, sabit yerler ve fontlar RaidHud.prefab'da aynı değerlerde. Emrin onayı: atPx ekranın sağ alt köşesinden, alt kenarından büyür. Boy = headPx + satır × stepPx + footPx; satırın iki yanı padPx, uzun yazı aynı adımla sarar. Öbür ölçüler 1080p px, panelin sol üst köşesinden, y aşağı; düğmelerinki (ok, cancel) upPx: üst kenarları panelin alt kenarından bu kadar yukarıda. Kırmızı şerit panel.strip.alert. Satırın yazısı ink.ink2, kalın bölümü ink.ink. inspectGapPx: inceleme kartı panelin bu kadar üstünde.",
+    "atPx": [
+     16,
+     16
+    ],
+    "widthPx": 400,
+    "headPx": 58,
+    "stepPx": 24,
+    "footPx": 70,
+    "padPx": 20,
+    "inspectGapPx": 12,
+    "title": {
+     "baselinePx": 30,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      15,
+      2
+     ],
+     "ink": "#EF4B3C"
+    },
+    "tag": {
+     "_": "ONAY; sağa dayalı, harf aralığı son harften sonra da sayılır (tuval gibi). Rengi ink.mute.",
+     "rightPx": 18,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      14,
+      2
+     ]
+    },
+    "line": {
+     "baselinePx": 62,
+     "font": [
+      "Libre Franklin",
+      500,
+      17,
+      0
+     ],
+     "strong": [
+      "Libre Franklin",
+      700,
+      17,
+      0
+     ]
+    },
+    "ok": {
+     "_": "Onaylayan düğme. Emrin onayında yeşil (go), yazısı ink.go; geri çekilmeninkinde vidasız çelik panel, yazısı buttons.retreat.ink (Ek5-V216).",
+     "xPx": 16,
+     "upPx": 60,
+     "sizePx": [
+      200,
+      46
+     ],
+     "baselinePx": 30,
+     "font": [
+      "Libre Franklin",
+      700,
+      18,
+      0
+     ]
+    },
+    "cancel": {
+     "_": "Vazgeç: vidasız çelik panel; Esc başlığının boyu, payı ve yazısı buttons.key.",
+     "xPx": 226,
+     "upPx": 60,
+     "sizePx": [
+      158,
+      46
+     ],
+     "label": {
+      "xPx": 18,
+      "baselinePx": 30,
+      "font": [
+       "Libre Franklin",
+       600,
+       17,
+       0
+      ]
+     },
+     "key": {
+      "xPx": 104,
+      "yPx": 11
+     }
+    },
+    "retreat": {
+     "_": "Geri çekilmenin onayı GERİ ÇEKİL düğmesinin altında (Ek5-S114, Ek5-V216; tasarımda yok): ekranın sağ üst köşesinden, üst kenarından büyür.",
+     "atPx": [
+      16,
+      132
+     ]
+    }
+   },
+   "event": {
+    "_": "Olay şeridi (PROMPT_rev6_ek5.md §3.7 'Geçici olay şeridi'; ui7.js). RaidEventStripView okur, yeri ve fontu RaidHud.prefab'da aynı değerlerde. Ekranın üst ortasında, yPx üst kenardan; eni yazının eni (harf aralığı dahil) + padPx. Öbür ölçüler 1080p px, panelin sol üst köşesinden, y aşağı; mark baklavanın ortası ve karesinin boyu. ink tehdidin yazısı ve baklavası, şeridi panel.strip.alert; tehdit olmayan haberde (barikat turu) yazı ink.ink, şerit ve baklava ink.mute. maxWidthPx ve minFontPx (tasarımda yok): en geniş TUR paneli (12 tur, sağı 450) ile TELSİZ'e değmeyen en; sığmayan yazı minFontPx'e kadar küçülür, sonra kesilir. holdS: haberin durduğu, fadeS: belirdiği ve söndüğü süre (sn).",
+    "yPx": 16,
+    "heightPx": 54,
+    "padPx": 80,
+    "maxWidthPx": 1000,
+    "minFontPx": 14,
+    "mark": {
+     "xPx": 28,
+     "yPx": 27,
+     "sizePx": 12
+    },
+    "text": {
+     "xPx": 46,
+     "baselinePx": 43,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      20,
+      2
+     ]
+    },
+    "ink": "#EF4B3C",
+    "holdS": 3,
+    "fadeS": 0.2
+   },
+   "outcomeDim": {
+    "_": "Baskın bitince tahtanın kararması ve kapıdaki açıklık (PROMPT_rev6_ek5.md §3.3 'R09 karartması'; sr7.js:16–17). RaidOutcomeDim okur. Uzunluklar 1080p px. stops: [yarıçapın oranı, açıklık]; 1 = karartma hiç yok. point: geçidin kenarının ortasından dışarı ve yukarı (birim). Tasarım sRGB'de karıştırır, ekran doğrusal uzayda; gölgelendirici fit'teki iki parlaklıkta (sRGB gri) tasarımın sonucunu verir, öbürlerinde ortalama ΔE00 1,2, en çok 4,7 sapar. dimS: kararma, openS: açıklığın başı ve sonu (sn, baskının bitişinden).",
+    "canvasOrder": 8,
+    "color": "#050709",
+    "alpha": 0.72,
+    "radiusPx": 340,
+    "stops": [
+     [
+      0,
+      1
+     ],
+     [
+      0.55,
+      0.85
+     ],
+     [
+      1,
+      0
+     ]
+    ],
+    "glow": {
+     "color": "#FFECC8",
+     "alpha": 0.16,
+     "radiusPx": 272
+    },
+    "point": {
+     "outside": 0.1,
+     "height": 0.6
+    },
+    "fit": [
+     0.11,
+     0.75
+    ],
+    "dimS": 0.4,
+    "openS": [
+     0.1,
+     0.4
+    ]
+   },
+   "result": {
+    "_": "Sonuç kartı (PROMPT_rev6_ek5.md §3.7 'Sonuç kartı'; ui7.js). RaidResultCardView okur, sabit yerler ve fontlar RaidPanels.prefab'da aynı değerlerde. atPx ekranın (1920 × 1080) sol üst köşesinden; öbür ölçüler 1080p px, kartın sol üst köşesinden, y aşağı. Boy = headPx + satır satır (row.gapPx + değerin satır sayısı × row.stepPx) + footPx; değer row.valueWidthPx'te sarar. Üst yazının ve satır adlarının rengi ink.mute, değerlerin ink.ink.",
+    "atPx": [
+     1300,
+     300
+    ],
+    "widthPx": 560,
+    "headPx": 150,
+    "footPx": 96,
+    "head": {
+     "atPx": [
+      28,
+      32
+     ],
+     "font": [
+      "IBM Plex Mono",
+      600,
+      14,
+      2
+     ]
+    },
+    "stamp": {
+     "_": "Damga: centerPx'in çevresinde turnDeg yatık (tasarımda −0,035 rad, saat yönünün tersine). SteelPartGraphic › ResultStamp: iki çerçevenin çizgisi kendi kutusunun kenarında; içteki innerInsetPx içeride. Dolgusu yok. textAtPx yazının damganın ortasına göre yeri (orta, taban; y aşağı). won baskın kazanılınca (savunmada kanat tutulunca), lost öbür bütün sonuçlarda.",
+     "centerPx": [
+      280,
+      84
+     ],
+     "sizePx": [
+      464,
+      64
+     ],
+     "turnDeg": 2.0054,
+     "edgeWidthPx": 3,
+     "innerInsetPx": 7,
+     "innerEdgeWidthPx": 1.5,
+     "linearK": 1.8,
+     "textAtPx": [
+      -1.5,
+      12
+     ],
+     "font": [
+      "IBM Plex Mono",
+      600,
+      32,
+      3
+     ],
+     "won": {
+      "edge": "#5AA2F0",
+      "ink": "#8CC2FF"
+     },
+     "lost": {
+      "edge": "#EF4B3C",
+      "ink": "#EF4B3C"
+     }
+    },
+    "row": {
+     "xPx": 28,
+     "valueXPx": 190,
+     "valueWidthPx": 340,
+     "stepPx": 24,
+     "gapPx": 18,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      14,
+      1
+     ],
+     "valueFont": [
+      "Libre Franklin",
+      500,
+      18,
+      0
+     ]
+    },
+    "go": {
+     "_": "RAPORA GEÇ: yeşil yüzü hud.ek5.go, Enter'in çerçevesi go.enter. upPx düğmenin üst kenarı kartın alt kenarından. label.centerXPx, key.xPx ve tabanlar düğmenin kendi köşesinden; Enter'in eni yazının eni + padPx. Kalkma ve inme EMRİ İLET'inki (end.liftPx).",
+     "xPx": 26,
+     "upPx": 84,
+     "sizePx": [
+      508,
+      60
+     ],
+     "label": {
+      "centerXPx": 224,
+      "baselinePx": 38,
+      "font": [
+       "Libre Franklin",
+       700,
+       22,
+       0
+      ]
+     },
+     "key": {
+      "xPx": 324,
+      "yPx": 18,
+      "heightPx": 24,
+      "padPx": 14,
+      "baselinePx": 17,
+      "font": [
+       "IBM Plex Mono",
+       600,
+       14,
+       0
+      ]
+     }
+    },
+    "enter": {
+     "_": "Geliş (sn, baskının bitişinden): kart delayS'de sağdan kaymaya başlar, slideS sürer; ardından damga stampS'de stampScale'den inerek basılır, sesi basılışın başında.",
+     "delayS": 0.35,
+     "slideS": 0.25,
+     "slidePx": 760,
+     "stampS": 0.12,
+     "stampScale": 1.25
+    }
+   },
+   "rules": {
+    "_": "KURALLAR kartı (Ek5-S114 (a), Ek5-V233; tasarımda yok, saha günlüğünün diliyle). RaidRulesCardView okur, sabit yerler ve fontlar RaidPanels.prefab'da aynı değerlerde. atPx ekranın sağ üst köşesinden; öbür ölçüler 1080p px, kartın sol üst köşesinden, y aşağı. Boy yazıdan: satırlar line.stepPx ile sarar, aralarında line.gapPx; son tabandan divider.downPx sonra ayırma çizgisi (card.rule), ondan legend.downPx sonra lejantın ilk tabanı, son tabandan legend.footPx sonra kartın altı. maxBottomPx: en uzun hâlinin bile geçmediği alt kenar (EMRİ İLET ve Geri al açık kalır).",
+    "atPx": [
+     16,
+     132
+    ],
+    "widthPx": 620,
+    "maxBottomPx": 960,
+    "title": {
+     "xPx": 18,
+     "baselinePx": 30,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      14,
+      2
+     ]
+    },
+    "key": {
+     "_": "? tuşunun başlığı, kartı kapatır; boyu, payı ve yazısı buttons.key. hitPx tıklama kutusu, ortası başlığın ortası.",
+     "rightPx": 44,
+     "yPx": 12,
+     "hitPx": [
+      40,
+      40
+     ]
+    },
+    "line": {
+     "_": "Simgenin üst kenarı ilk satırın tabanından icon.upPx yukarıda. Yazı ve simge ink.ink2.",
+     "baselinePx": 62,
+     "xPx": 44,
+     "rightPx": 18,
+     "stepPx": 22,
+     "gapPx": 10,
+     "font": [
+      "Libre Franklin",
+      500,
+      16,
+      0
+     ],
+     "icon": {
+      "xPx": 18,
+      "sizePx": 16,
+      "upPx": 14
+     }
+    },
+    "divider": {
+     "downPx": 17,
+     "insetPx": 18
+    },
+    "legend": {
+     "_": "İki sütun (columnPx arayla), satırlar stepPx; kanalın satırı ve okların satırı bütün eni kaplar (kanal adı kitten gelir, uzundur), oklar yarım sütun arayla dört tane. İşaretin ortası tabandan markUpPx yukarıda, markXPx sütunun başından; yazı textXPx'te, line.font ile.",
+     "downPx": 27,
+     "stepPx": 28,
+     "footPx": 20,
+     "xPx": 18,
+     "columnPx": 292,
+     "markXPx": 20,
+     "markUpPx": 6,
+     "textXPx": 50,
+     "order": {
+      "_": "Sıra kutusunun rakamı (labels.ek5.order'ın küçüğü), rengi labels.ek5.tag.ai.",
+      "font": [
+       "IBM Plex Mono",
+       600,
+       14,
+       0
+      ],
+      "baselinePx": 5
+     },
+     "shield": {
+      "sizePx": [
+       13,
+       17
+      ],
+      "_": "Dokusu tahta etiketinin kalkanı (ek5_simge_kalkan), rengi labels.ek5.tag.ink2."
+     },
+     "marks": {
+      "_": "Lejantın işaretleri: tahtada görünenin küçüğü. Dokuları Tools/ek5/etiket_doku.py üretir (textureScale kat). Karelerin renkleri dokular/baskin/isaret_*.png'nin renkleri (yürüme, yetenek hedefi, vurulacak kare, savunmada gelecek makine), uyanma halkası ve kanal tahtanın karesinden ölçüldü; oklar intents.ek5 × arrow.scale; onarımınki 3B oktan: rengi tahtanın karesinden, çizgisi intents.repair, ortasında tahtadaki anahtar rozeti; sıra kutusu labels.ek5.order. Alfa kenarı linearGround üstünde sRGB karışımını verecek biçimde yazılır.",
+      "textureScale": 2,
+      "linearGround": "#2B3034",
+      "tile": {
+       "sizePx": [
+        36,
+        26
+       ],
+       "floor": "#DAD9D3"
+      },
+      "move": {
+       "fill": {
+        "hex": "#3E7CE0",
+        "alpha": 0.16
+       },
+       "hatch": {
+        "hex": "#3C7CE0",
+        "alpha": 0.62
+       },
+       "edge": {
+        "hex": "#2F67C5",
+        "alpha": 0.87
+       },
+       "edgePx": [
+        1,
+        1.4
+       ],
+       "hatchPx": [
+        5,
+        2
+       ]
+      },
+      "target": {
+       "edge": {
+        "hex": "#21B866",
+        "alpha": 1
+       },
+       "edgePx": [
+        1.2,
+        2
+       ],
+       "arm": 0.3
+      },
+      "hit": {
+       "fill": {
+        "hex": "#D63A29",
+        "alpha": 0.12
+       },
+       "hatch": {
+        "hex": "#D4392B",
+        "alpha": 0.65
+       },
+       "edge": {
+        "hex": "#C42F22",
+        "alpha": 1
+       },
+       "edgePx": [
+        1,
+        1.8
+       ],
+       "hatchPx": [
+        5,
+        2
+       ]
+      },
+      "arrival": {
+       "fill": {
+        "hex": "#D94026",
+        "alpha": 0.08
+       },
+       "edge": {
+        "hex": "#C42F22",
+        "alpha": 1
+       },
+       "edgePx": [
+        1,
+        2
+       ],
+       "dashes": 4
+      },
+      "wake": {
+       "ring": "#C8664E",
+       "ringPx": 1.8,
+       "dot": "#D63D2D",
+       "needle": "#3C3A35"
+      },
+      "channel": {
+       "edge": "#D9BA54",
+       "tick": "#3A3320",
+       "edgePx": 2.6,
+       "floor": "#262827",
+       "cable": "#E08735",
+       "pipe": "#82867F"
+      },
+      "order": {
+       "sizePx": [
+        22,
+        22
+       ],
+       "framePx": 2
+      },
+      "arrow": {
+       "sizePx": [
+        40,
+        18
+       ],
+       "scale": 0.62,
+       "repair": {
+        "linePx": 2.6,
+        "dashPx": [
+         4,
+         2.5
+        ],
+        "headPx": 10,
+        "color": "#C46C56",
+        "badgePx": 17,
+        "badgeXPx": 17,
+        "badge": "Assets/Corrigible/Desk/Art/Siginak/Sprites/Rev2/badge_wrench.png"
+       }
+      },
+      "unity": {
+       "move": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kural_yuru.png",
+       "target": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kural_hedef.png",
+       "hit": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kural_vurus.png",
+       "arrival": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kural_gelen.png",
+       "wake": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kural_uyanma.png",
+       "channel": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kural_kanal.png",
+       "order": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kural_sira.png",
+       "attack": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kural_ok_saldiri.png",
+       "repair": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kural_ok_onarim.png",
+       "shield": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kural_ok_kalkan.png",
+       "copy": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kural_ok_cogaltma.png"
+      }
+     }
+    },
+    "tabs": {
+     "_": "Başlık satırının iki sekmesi (Ek5-S117 (b), Ek5-V417): KURALLAR KARTI (title'ın kendisi) ve BU ODADA; yazıları title.font, açık olan ink.ink ve altı çizgili, öbürü ink.mute. gapPx iki yazının arası. hitPx tıklama kutusunun yazıdan yatay payı ve boyu, hitUpPx kutunun tabandan yukarısı. line: tabandan downPx aşağıda, açık yazının eninde; SteelPartGraphic › Underline.",
+     "gapPx": 28,
+     "hitPx": [
+      14,
+      40
+     ],
+     "hitUpPx": 25,
+     "line": {
+      "downPx": 7,
+      "heightPx": 2
+     }
+    },
+    "room": {
+     "_": "İkinci sayfa, BU ODADA: BÖLGE, MAKİNELER, AKLINDA TUT. RaidRoomRulesView okur; satırlar ve simgeleri line'ın değerleriyle. Bölüm başlığı title.font ile, ink.mute: ilkinin tabanı headPx[0], sonrakininki önceki bölümün son tabanından headPx[1] aşağıda; başlıktan downPx sonra ilk satırın tabanı. Son tabandan footPx sonra kartın altı.",
+     "headPx": [
+      66,
+      38
+     ],
+     "downPx": 28,
+     "footPx": 20
+    }
+   },
+   "pause": {
+    "_": "Duraklatma (Ek5-S114 (a), Ek5-V234; tasarımda yok): vidalı çelik panel ve tek çelik düğme. RaidPauseView okur, sabit yerler ve fontlar RaidPanels.prefab'da aynı değerlerde. atPx ekranın sağ üst köşesinden (geri çekilme onayının yeri); öbür ölçüler 1080p px, kendi köşesinden, y aşağı. curtain: bütün ekranı örten düz perde, tıklamayı yutar. Esc başlığının boyu, payı ve yazısı buttons.key.",
+    "atPx": [
+     16,
+     132
+    ],
+    "sizePx": [
+     400,
+     110
+    ],
+    "curtain": {
+     "hex": "#0E0906",
+     "alpha": 0.32
+    },
+    "title": {
+     "xPx": 20,
+     "baselinePx": 30,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      15,
+      2
+     ]
+    },
+    "button": {
+     "xPx": 16,
+     "yPx": 50,
+     "sizePx": [
+      368,
+      46
+     ],
+     "label": {
+      "xPx": 18,
+      "baselinePx": 30,
+      "font": [
+       "Libre Franklin",
+       600,
+       17,
+       0
+      ]
+     },
+     "key": {
+      "rightPx": 54,
+      "yPx": 11
+     }
+    }
+   }
+  }
+ },
+ "render": {
+  "raid": {
+   "_": "Baskının iki kat çözünürlüğü (Ek5-I7b; Ek5-S106 (b), Ek5-V423): seçenek açıkken çizim ölçeği = min(maxScale; maxHeightPx / ekranın yüksekliği), en az 1; 1080p ve 1440p'de 2, 4K'da 1,333. bloomQuarterFromScale: ölçek bu değerde ya da üstündeyse bloom çizilen boyun çeyreğinden başlar (yoksa hale ekranda yarıya iner); 1,333'te yarısı kapalı hâle daha yakın. RaidShadowQuality okur; kapalıyken hiçbiri kullanılmaz.",
+   "maxScale": 2,
+   "maxHeightPx": 2880,
+   "bloomQuarterFromScale": 1.5
+  }
  }
 }

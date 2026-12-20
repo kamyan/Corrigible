@@ -370,14 +370,9 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("emp_cell", BoardDropRules.RecipeOf(sim, "emp_cell").Id);
             Assert.IsNull(BoardDropRules.RecipeOf(sim, "yok"));
 
-            // Bırakılan poz iş emrinin içine kırpılır: kart iş emri alanından taşmaz (11b düzeltmesi: TARİF satırına, yuvaların üstüne inmez)
-            var outside = new Vector2(BoardLayout.Order.xMax + 40, BoardLayout.Order.yMin - 40);
-            var clamped = BoardLayout.ClampRecipe(outside);
-            var half = BoardLayout.RecipeStripSizeMm * 0.5f;   // Ek 4 · E3 11.8: formdaki kart şerit (284 × 49)
-            Assert.LessOrEqual(clamped.x + half.x, BoardLayout.Order.xMax + 1e-3f);
-            Assert.GreaterOrEqual(clamped.y - half.y, BoardLayout.Order.yMin - 1e-3f);
-            var low = BoardLayout.ClampRecipe(BoardLayout.Order.center);
-            Assert.LessOrEqual(low.y + half.y, BoardLayout.OrderSlot(0, 3).yMin + 1e-3f, "formun ortasına bırakılan şerit yuvaların üstünde kalır");
+            // Kart formda tek yerde durur (Ek5-F6), formun her yerine bırakılabilir
+            foreach (var corner in new[] { BoardLayout.Order.min + Vector2.one, BoardLayout.Order.max - Vector2.one, BoardLayout.OrderSlot(1, 3).center })
+                Assert.AreEqual(BoardTarget.Order(), BoardLayout.ZoneAt(corner, BoardCardKind.Recipe));
         }
 
         [Test]
@@ -902,9 +897,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(copy, rig.Drag.Held);
             rig.Drag.Suspended = false;
 
-            // Ek 4 · E3 11b düzeltmesi: şeridin serbest yeri formun TARİF satırı (BoardLayout.RecipeOnOrder); satırın içine bırakılır
-            var drop = BoardLayout.Recipe + new Vector2(60, 4);
-            Assert.IsTrue(BoardLayout.RecipeOnOrder.Contains(drop), "bırakma noktası TARİF satırında");
+            // Ek5-F6: yuvaların üstüne bırakılır, kart formdaki tek yerine (çıktıya) oturur
+            var drop = BoardLayout.OrderSlot(1, 3).center;
             var at = rig.Screen(drop);
             rig.Drag.OnCardDrag(copy, Pointer(press, at));
             Assert.AreEqual(BoardTarget.Order(), rig.Drag.HoverTarget);
@@ -916,10 +910,10 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(rig.Drag.Held);
             CollectionAssert.AreEqual(new[] { true, false }, rig.DragChanges);
             var pose = rig.Drag.LastDropPose;
-            Assert.IsTrue(BoardLayout.RecipeOnOrder.Contains(new Vector2(pose.x, pose.y)), "poz iş emrinin içinde");
-            Assert.That(Vector2.Distance(new Vector2(pose.x, pose.y), drop), Is.LessThan(3f), "bırakıldığı serbest konum (tutma düzlemi 11 mm önde: küçük paralaks)");
+            Assert.That(Vector2.Distance(new Vector2(pose.x, pose.y), BoardLayout.Recipe), Is.LessThan(1e-3f), "çıktının yeri");
+            Assert.AreEqual(0f, pose.z, 1e-4f, "eğimsiz");
             var target = BoardLayout.MmToLocal(new Vector2(pose.x, pose.y), BoardLayout.CardZ(BoardLayout.RecipeLevel));
-            Assert.That(Vector3.Distance(copy.Target, target), Is.LessThan(1e-4f), "oturma hedefi bırakılan poz");
+            Assert.That(Vector3.Distance(copy.Target, target), Is.LessThan(1e-4f), "oturma hedefi o poz");
             Assert.IsTrue(rig.Drag.Owns(copy), "oturma bitene dek denetçinin");
 
             // Hareketin sonu (edit modda Update yok; OnDisable süren hareketleri sonuna götürür): AdoptEnded kabulle, mıknatıs görünür

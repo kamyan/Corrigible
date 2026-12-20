@@ -73,11 +73,12 @@ namespace Corrigible.Desk.EditorTools
         public static string RunNow(string reportPath = null, string livePath = null) =>
             Protected(reportPath, livePath) ?? Build(reportPath ?? DefaultReportPath, livePath ?? DefaultLivePath).RunAll();
 
-        /// <summary>Çıktı yolu Rev3 kanıtındaysa ret metni (SiginakTextScan.LiveAllPath ve ReportPath ezilmez).</summary>
+        /// <summary>Çıktı yolu korunuyorsa <see cref="Rev6Paths.Guard"/>'ın ret metni: Rev3 kanıtı (SiginakTextScan.LiveAllPath ve ReportPath
+        /// ezilmez) ya da Ek 4 / Ek 5 tasarım paketi.</summary>
         static string Protected(string reportPath, string livePath)
         {
-            foreach (var p in new[] { reportPath ?? DefaultReportPath, livePath ?? DefaultLivePath })
-                if (Rev6Paths.IsProtected(p)) return "Rev6 çıktısı Revizyon 3 kanıtına yazılmaz: " + p;
+            try { foreach (var p in new[] { reportPath ?? DefaultReportPath, livePath ?? DefaultLivePath }) Rev6Paths.Guard(p); }
+            catch (InvalidOperationException e) { return e.Message; }
             return null;
         }
 

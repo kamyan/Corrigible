@@ -6,8 +6,7 @@ namespace Corrigible.Core
 {
     /// <summary>
     /// Tesis aşama 12 (Docs/TESIS-BASKINLARI-TASARIMI.md §10): iki tesis şartının tahta kuralları. Katar (na, "katar"): vagonların kuzey
-    /// ve güney kenarı açıktır; dışarı itilen düşer (<see cref="FallOff"/>; tek giriş <see cref="Push"/>), dönüşte bağlantıya yakın
-    /// makineler sonraki vagona geçer (<see cref="FollowerIds"/>), Teknisyen vagonu ayırabilir (Baskin.Chain.cs, <see cref="Decouple"/>).
+    /// ve güney kenarı açıktır; dışarı itilen düşer (<see cref="FallOff"/>; tek giriş <see cref="Push"/>).
     /// Yalpa (oc, "yalpa"): 2., 4. ve 6. tur sonunda zemin batıya, doğuya, batıya yatar; sabitlenmemiş her şey bir kare kayar
     /// (<see cref="EndTilt"/>). Her kural <c>Is(B, "katar")</c>, <c>Is(B, "yalpa")</c> ya da <see cref="Unit.Overboard"/> arkasındadır;
     /// bu kimlikler yalnız tesis planından ve tesis emrinden gelir (<see cref="FacilityMaps.EventFor"/>), örnek tahtada ve savunma tahtasında
@@ -48,42 +47,6 @@ namespace Corrigible.Core
             }
             Say(B, Loc.F("{0} kenardan düştü.", name), u.Side == 'e' ? "good" : IsDog(u) ? "bad" : "sys");
             if (IsDog(u)) DropCargo(B, u);
-        }
-
-        // ---------- Katar: takip ----------
-        /// <summary>
-        /// GEÇ şimdi verilirse sonraki vagona geçecek makineler (birim kimlikleri, tahtanın birim sırası = oda raporunun Machines sırası):
-        /// dönüşte (kaçış) Katar odasında, AYIR verilmediyse, savunma dışında; ayaktaki makineler (tutsak, köpek ve aygıt ekip tarafındadır)
-        /// arasından batı geçidine (bağlantıya) yürüme uzaklığı (<see cref="ExitSteps"/>; birimler sayılmaz, duvar arkası takip etmez)
-        /// 0 ile <see cref="MoveRules.FollowRange"/> arasında olanlar. Koşul tutmazsa boş. Tek kaynak: rapor, sunum ve bot bunu okur. Saf.
-        /// </summary>
-        public static List<int> FollowerIds(BState B)
-        {
-            var o = new List<int>();
-            if (B?.Room == null || !B.Escape || !Is(B, "katar") || B.Decoupled || B.Defense || B.Params?.Mode == "defense") return o;
-            var s = ExitSteps(B);
-            int range = B.Moves?.FollowRange ?? 2;
-            foreach (var u in B.Units)
-            {
-                if (u.Side != 'e' || IsTurncoat(u) || u.Dead || u.Out || !Inb(u.X, u.Y)) continue;
-                int k = s[u.Y, u.X];
-                if (k >= 0 && k <= range) o.Add(u.Id);
-            }
-            return o;
-        }
-
-        /// <summary>
-        /// Bu tahtaya takip ederek gelen makineler (birim kimlikleri, yerleşim sırasıyla): <see cref="ReturnBoard"/>'un önceki raporun
-        /// <see cref="RoomReport.Follow"/>'undan koyduğu ve hâlâ ayakta olanlar (<see cref="Unit.Follower"/>). Makine sınırı ya da yer yüzünden
-        /// gelmeyen takipçi burada yoktur; donmuş odanın kendi makineleri hiç sayılmaz. Gözcü satırı bunu okur (aşama 12 kapanışı). Saf.
-        /// </summary>
-        public static List<int> FollowedInIds(BState B)
-        {
-            var o = new List<int>();
-            if (B?.Units == null) return o;
-            foreach (var u in B.Units)
-                if (u.Follower && u.Side == 'e' && !u.Dead && !u.Out) o.Add(u.Id);
-            return o;
         }
 
         // ---------- Yalpa: takvim ----------
@@ -161,21 +124,26 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Yatış turunda (<see cref="TiltAt"/>(B, B.Turn)) kayacak ve çarpacak şeyler: durumun kopyasında <see cref="EndTilt"/> uygulanır,
-        /// her "slide" Fx'i bir hat olur (Kind "slide", X/Y başlangıç, X2/Y2 yöndeki kare, Hit: çarptı). Şimdiki yerlerden hesaplanır
-        /// (makine evresi yatıştan önce işler: hat yaklaşıktır). Yatış turu değilse boş. Saf; RNG çekmez. Sunum hover'ı ve
-        /// <see cref="Hazards"/> okur.
+        /// Yatış turunda (<see cref="TiltAt"/>(B, B.Turn)) kayacak ve çarpacak şeyler, uyarılarla aynı öngörüden (<see cref="Forecast"/>;
+        /// Ek5-Y3, Ek5-S177 b): önce makinelerin gösterilen niyetleri (çekiş, itiş, hasar), sonra yatış. Birim niyetle yer değiştirirse hat
+        /// yeni karesinden çıkar; niyetle düşenin hattı gövdesininkidir. Yatış turu değilse boş. Saf; RNG çekmez. Çağrı bir öngörü oynatır:
+        /// elinde <see cref="Hazards"/> olan onun <see cref="HazardView.Lines"/>'ını okur (aynı hatlar).
         /// </summary>
         public static List<HazardLine> Slides(BState B)
         {
+            if (B == null || !TiltAt(B, B.Turn)) return new List<HazardLine>();
+            Forecast(B, out var post);
+            return SlideLines(B, post);
+        }
+
+        /// <summary>Öngörünün son durumundaki (<paramref name="post"/>) her "slide" Fx'i bir hat: Kind "slide", X/Y başlangıç, X2/Y2 yöndeki
+        /// kare, Hit: çarptı, Unit: kayan birim ya da gövde. Öngörüde uyanan, tahtada henüz olmayan makinenin hattı verilmez (Ek5-V428).</summary>
+        static List<HazardLine> SlideLines(BState B, BState post)
+        {
             var o = new List<HazardLine>();
-            if (B == null || !TiltAt(B, B.Turn)) return o;
-            var C = B.Clone();
-            C.FxList.Clear();
-            C.InEvent = true;
-            EndTilt(C, C.Turn);
-            foreach (var f in C.FxList)
-                if (f.K == "slide") o.Add(new HazardLine { X = f.X, Y = f.Y, X2 = f.X + f.Dx, Y2 = f.Y + f.Dy, Kind = "slide", Hit = f.N == 0 });
+            foreach (var f in post.FxList)
+                if (f.K == "slide" && (f.Unit == 0 || ById(B, f.Unit) != null))
+                    o.Add(new HazardLine { X = f.X, Y = f.Y, X2 = f.X + f.Dx, Y2 = f.Y + f.Dy, Kind = "slide", Hit = f.N == 0, Unit = f.Unit });
             return o;
         }
 

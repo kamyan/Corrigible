@@ -22,7 +22,7 @@ namespace Corrigible.Desk.EditorTools
     /// <list type="bullet">
     /// <item>Kartlı pano (PLAN §5.3, E §3): pano ailesinin metinleri (<c>Planning board</c> altı) yalnız K4 (<c>Shelf</c>) pozunda,
     /// dört köşesi kadrajdayken, kendi dikdörtgeninin merkezinden ve çizilen puntoyla (otomatik punto, <c>&lt;size&gt;</c>)
-    /// ölçülür. Kişi dosyası ve KAYIPLAR zarfının sayfaları okuma pozunda (<c>personFile.readPose</c>, kapak açık) ölçülür; kapak
+    /// ölçülür. Kişi dosyasının sayfaları okuma pozunda (<c>personFile.readPose</c>, kapak açık) ölçülür; kapak
     /// yazıları panoda kalır.</item>
     /// <item>Kart yüzleri genel taramada atlanır; <see cref="ScanBoardCards"/> her kart prefab'ını en kötü örnekle bağlar, panonun
     /// yerlerine koyar ve K4'te ölçer (ad ≥ 18, değerler ≥ 14, küçük yazılar yüzün verdiği gerekçeyle). Kart yazısında otomatik
@@ -40,8 +40,8 @@ namespace Corrigible.Desk.EditorTools
     /// <see cref="ReadingDelta"/>'da) V.001'in altı tarifiyle üç açılımda bağlar ve K4 kamerasıyla ölçer: adlar (başlık, çıktı adı)
     /// ≥ 18 px, öteki ≥ 14 px; taşma, otomatik punto ve ışıklı font malzemesi eşikten bağımsız ihlaldir. İş emri formunun yazıları K4'te
     /// ve "K4 yakın" pozda (yakınlaşma alt sınırı, <c>zoomLimit.x</c> 0,6) ölçülür, büyüğü alınır (Aşama 3'ün "içerik Aşama 5" istisnası
-    /// kalktı: form yakın pozda okunur). <see cref="ScanBoardCards"/> tarif kartını TARİF kutusunda (<c>Order_Recipe</c>) en kötü örnekle
-    /// ve YENİ etiketini zırh yığınının üst kartında ölçer. Canlı: <see cref="ScanLiveBook"/>.</item>
+    /// kalktı: form yakın pozda okunur). <see cref="ScanBoardCards"/> tarif kartını iş emrinde (<c>Order_Recipe</c>) en kötü örnekle
+    /// ölçer. Canlı: <see cref="ScanLiveBook"/>.</item>
     /// <item>Kapı ve kabul (Revizyon 3 · Aşama 6, PLAN §5.3, E §6; KOS aşama 2 ve 7): K8A/K8R pozları <see cref="PoseCameras"/>'a enum'dan
     /// kendiliğinden girer (plakalar ve tezgâh yazıları genel kuralla). Aday kartı ve grup fişinin yazıları genel taramada atlanır;
     /// <see cref="ScanAdmissionPapers"/> her kâğıdı K8R okuma pozunda (kâğıda <c>admission.readDistanceM</c> 0,318 m, K8R'nin FOV'u; tezgâhta
@@ -79,13 +79,12 @@ namespace Corrigible.Desk.EditorTools
         const string OutOfFrame = "kadraj dışı";
         static readonly string[] Roots = { "SiginakRoom", "SiginakCrtOverlay", "SiginakTutorial", "DeskUI" };
         /// <summary>
-        /// Baskında çalışırken kurulan Overlay metinleri ve kuruldukları yer (sahnedeki yol; ölçeği çarpılır): dünya etiketi,
-        /// telsiz kaydının satırı. Üzerine gelme kartı sahnede (RaidHud içinde) tarandığı için listede yok.
+        /// Baskında çalışırken kurulan Overlay metinleri ve kuruldukları yer (sahnedeki yol; ölçeği çarpılır): dünya etiketi.
+        /// Üzerine gelme kartı ve saha günlüğünün satırları sahnede (RaidHud içinde) tarandığı için listede yok.
         /// </summary>
         static readonly (string prefab, string host)[] RaidPrefabs =
         {
             ("Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidScreenLabel.prefab", null),
-            ("Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidLogRow.prefab", "RaidPanelCanvas/RaidPanels/RaidLogDrawer"),
         };
 
         public struct Entry
@@ -139,13 +138,11 @@ namespace Corrigible.Desk.EditorTools
             ("TelexPaper/Body/TXT_Message", "teleks kâğıdının ileti satırı (teleks modeli değişimi: kâğıt kullanıcının daktilosunun silindirinden çıkar, eski teleksin önündeki yerinden ~11 cm geride; K1'de 13,7 px, eşiğin %2 altı; eğim ve yer denemeleri 13,9 px'i geçmedi); durum satırı 19 px okunur; ileti puntosunun %3 büyütülmesi kullanıcıya soruldu"),
             ("TelexPaper/Body/TXT_Prev", "teleks kâğıdının önceki satırı (büyük harf 7 mm, kesikli ayracın altında); satır teleks şeridinde ve raporlarda da var"),
             ("/Tag/TXT_Tag", "tuş etiketi yalnız KAPI tuşunda (“kapıda biri bekliyor”, ≥ 14 px); öbür tuşlarda boş ve kapalı"),
-            ("PlanningBoard/Body/TXT_FieldBand", "panonun SAHA baskı bandı (tasarım büyük harf 4,4 mm; süs: saha cepleri plakalarında TEKNİSYEN, EMP UZMANI, ANALİST yazar)"),
             ("PlanningBoard/Body/LockRod/TXT_LockTag", "panonun kilit etiketi (tasarım büyük harf 5 mm, el yazısı); kilit ve nedeni pano erişiminin üzerine gelme satırında (“PLAN KİLİTLİ · neden”) ≥ 14 px"),
             ("PlanningBoard/Body/LockRod/Kilit etiketi 2. satır", "kilit etiketinin 2. satırı (neden; tasarımın küçük el yazısı satırı); aynı neden pano erişiminin üzerine gelme satırında (“PLAN KİLİTLİ · neden”) ≥ 14 px"),
-            ("PlanningBoard/Body/TXT_S_", "Rev3 pano modelinin cep alt yazıları (kalıcı kapalı: PlanningBoardSceneTests.HiddenSlots; Rev6 A3 · K4'te 1,235 px/mm'de ≈ 13,8 px): hiçbir pozda çizilmez, cebin eşya şeridinin türü 'Pano yazıları/Şerit · …' satırlarında ve cebin üzerine gelme satırında"),
-            ("Planning board/Pano yazıları/Şerit · ", "cebin boş eşya şeridinin türü (Rev6 A3 · K4: pano bütün olarak K4'te, 1,235 px/mm'de em 9,4 mm ≈ 11,6 px; 82 mm şeride 'KİT · GEREKLİ' 14 px'te sığmaz): şeride takılan eşya kartı kendi adını taşır (kart yazıları 'K4 yakın'da ölçülür), boş şeridin türü cebin üzerine gelme satırında"),
-            ("KAYIPLAR/KAYIPLAR dosyası/Body/Cover/KAYIPLAR yazısı", "KAYIPLAR modelinin eski dikey şerit yazısı (12,9 px): Ek 4 · E3 11.11'den beri klasör yüzü bağlıyken kapalı kalır, hiçbir pozda çizilmez; kayıp sayısı klasörün etiketinde (≥ 14 px) ve okuma pozundaki sayfa başlığında"),
+            ("PlanningBoard/Body/TXT_S_", "Rev3 pano modelinin cep alt yazıları (kalıcı kapalı: PlanningBoardSceneTests.HiddenSlots; Rev6 A3 · K4'te 1,235 px/mm'de ≈ 13,8 px): hiçbir pozda çizilmez. Boş kit yuvası tasarım gereği yazısız kesik çerçeve (PROMPT_rev6_ek5.md §2.1; Ek5-F4)"),
             ("/KYGA · 07", "tarif defteri kapağının künyesi (tasarım 6,2 mm, %65 soluk; anlatı süsü): defterin adı kapak etiketinde (TXT_Cover) ve üzerine gelme etiketinde ≥ 14 px"),
+            ("Tarif defteri/Body/Cover/Alt satır", "tarif defterinin kapak alt satırı (SIĞINAK 07 · ÜRETİM; Ek5-S133 (a), Ek5-F9b: tasarımdaki gibi tek satır, K4'te ≈ 11 px kalın); defterin adı etiketin başlığında ve üzerine gelme etiketinde ≥ 14 px"),
             ("DecisionStampRack/", "karar damgalarının raf plakaları (yuva 6 mm büyük harf; K8A'da ölçülen 6,4–9,1 px; Aşama 6 D14 gerekçeli istisna): geri dönüşsüz eylemin adı damganın üzerine gelme satırında ≥ 14 px (Aşama 10 A7 ölçümü, TR + EN) ve kâğıttaki izde okuma pozunda (K8R) okunur"),
             ("Admission station/AdmissionCounter/Body/Top/MASA plakası/MASA", "kabul tezgâhının MASA plakası (Ek 4 · E3 10f, SORU K8A-S5: tasarımın küçük plakası, punto × 0,65; K8A'da tasarımla aynı boy, en büyük okunduğu K8D'de 13,1 px): tuşun adı üzerine gelme etiketinde (AdmissionWords.Desk, \"MASA\") ≥ 14 px; tuşun kendisi K1'in MASA tuşuyla aynı simge"),
             ("/TXT_Cap", "karar damgalarının sap yazısı (4 mm, K8A ≈ 8 px; Aşama 6 D14 gerekçeli istisna): kararın adı raf plakasında, üzerine gelme satırında ve izde"),
@@ -160,6 +157,22 @@ namespace Corrigible.Desk.EditorTools
             // Ek 4 · E3 1a (Ek4-S33/S40): İFŞA'nın eski KONUM levhası (Beacon plate, E2 2e'de kapatılmıştı) sahneden silindi; istisnası kalktı
             // Ek 4 · E3 8d (K32, cevap Q10): interkom kutusu (plakasıyla) sahneden silindi; istisnası kalktı
         };
+
+        /// <summary>Depoda yığını olabilen on iki tür: kitler ve ekipmanlar.</summary>
+        static readonly string[] DepotKinds = BoardLayout.KitKinds.Concat(BoardLayout.GearKinds).ToArray();
+
+        /// <summary>
+        /// Depo ızgarasının bilinen küçük adları (Ek5-S132 (a): ızgara kalır, sayfalama yok): yedi ve daha çok türde, iki basamaklı sayıyla K4 genelde
+        /// 14 px'in altına inenler, tür ve dille. Başka istisna yok; <see cref="DepotNameFloor"/>'un altı onlar için de ihlaldir.
+        /// </summary>
+        static readonly (string kind, bool english)[] DepotSmallNames = { ("clamp", false), ("kit_tek", false), ("charge", false), ("kit_tek", true), ("charge", true) };
+        /// <summary>Depodaki adın en küçük boyu (px; en küçüğü “Kumanda kelepçesi” ×12: 10,8). Aynı sınır Rev3CardFaceTests.DepotCard_AllItemNames_FitAtEveryCount'ta.</summary>
+        public const float DepotNameFloor = 10.5f;
+
+        static string DepotNameException(int filled, string kind, bool english, float px) =>
+            filled > 6 && px < Minimum && px >= DepotNameFloor && System.Array.IndexOf(DepotSmallNames, (kind, english)) >= 0
+                ? "depoda yedi ve daha çok tür (Ek5-S132 (a)): kart tek satır yüksekliğinde, uzun ad sığana dek küçülür; “K4 yakın”da ve üzerine gelme satırında ≥ 14 px"
+                : null;
 
         /// <summary>
         /// İş emri formunun okunduğu ek poz (Aşama 5, E §5.3; R18c "YAKIN · FORM OKUNUR"): K4 kamerası yakınlaşmanın alt sınırında
@@ -264,8 +277,8 @@ namespace Corrigible.Desk.EditorTools
                         if (t.GetComponentInParent<CardFace>(true) != null || t.GetComponentInParent<BoardCardView>(true) != null) continue;
                         // Devir fişi (dildeki fiş ve tepsideki kopya) elde, K6'da ölçülür (ScanShiftClose)
                         if (t.GetComponentInParent<HandoverSlipFace>(true) != null) continue;
-                        // Defter sayfaları okuma pozunda (ScanRecipeBook), YENİ etiketi yığının kartında (ScanBoardCards) ölçülür
-                        if (t.GetComponentInParent<RecipeBookPage>(true) != null || t.GetComponentInParent<NewItemTag>(true) != null) continue;
+                        // Defter sayfaları okuma pozunda ölçülür (ScanRecipeBook)
+                        if (t.GetComponentInParent<RecipeBookPage>(true) != null) continue;
                         // Kabul kâğıtları (Aşama 6) K8R okuma pozunda ölçülür (ScanAdmissionPapers)
                         if (t.GetComponentInParent<AdmissionPaperFace>(true) != null) continue;
                         var (px, pose) = Measure(t, cameras, near);
@@ -407,7 +420,7 @@ namespace Corrigible.Desk.EditorTools
                 }
                 return onBoard;
             }
-            // Kişi dosyası / KAYIPLAR sayfaları: okuma pozunda (K4 kamerası, dosya öne gelmiş ve açık)
+            // Kişi dosyasının sayfaları: okuma pozunda (K4 kamerası, dosya öne gelmiş ve açık)
             if (ReadingDelta(t, out var delta)) return MeasureWorld(t, AtBoardPose(cameras), true, true, delta, " · okuma");
             // İş emri formu (Aşama 5): K4 ve "K4 yakın" (R18c "form okunur"), dört köşe kadrajda, çizilen punto; büyüğü
             if (near != null && near.Count > 0 && IsWorkOrderText(t)) return MeasureWorld(t, AtBoardPose(cameras).Concat(near), true, true);
@@ -504,7 +517,7 @@ namespace Corrigible.Desk.EditorTools
         }
 
         /// <summary>
-        /// Kişi dosyası ve KAYIPLAR zarfının sayfa yazıları için okuma pozu dönüşümü (kapak yazıları hariç): kök
+        /// Kişi dosyasının sayfa yazıları için okuma pozu dönüşümü (kapak yazıları hariç): kök
         /// <c>personFile.readPose</c>'a (pano çerçevesinde konum ve x eğimi) gelir; kapak parçasının altındaki yazılar kapak açık
         /// açıdayken (PartDriver aralığının ucu) ölçülür. Görünümler <c>FolderMotion</c> ile aynı hesabı yapar.
         /// </summary>
@@ -520,14 +533,13 @@ namespace Corrigible.Desk.EditorTools
                 delta = BookReadingDelta(book, t.transform);
                 return true;
             }
-            MonoBehaviour view = t.GetComponentInParent<PersonFolderView>(true);
-            if (view == null) view = t.GetComponentInParent<LostEnvelopeView>(true);
+            var view = t.GetComponentInParent<PersonFolderView>(true);
             if (view == null) return false;
-            foreach (var cover in new[] { "coverTitle", "coverLine", "coverText" })
+            foreach (var cover in new[] { "coverTitle", "coverLine" })
                 if (Ref(view, cover) == t) return false;
             var root = Ref(view, "root") as Transform;
             if (root == null) root = view.transform;
-            // Ek 4 · E3 11.11: KAYIPLAR'ın klasör yüzü (etiket, sekmeler) panoda durur; yalnız okuma pozuna giden kökün (modelin) yazıları okumada
+            // Yalnız okuma pozuna giden kökün (modelin) yazıları okumada
             if (!t.transform.IsChildOf(root)) return false;
             var frame = Ref(view, "frame") as Transform;
             var coverPart = Ref(view, "cover") as PartDriver;
@@ -951,7 +963,7 @@ namespace Corrigible.Desk.EditorTools
 
         /// <summary>
         /// Kart prefab'larını en kötü örneklerle bağlayıp panonun yerlerine koyar ve ölçer (E §3.2-6): kişi <c>tek</c> cebinde
-        /// (dört durum katmanı açık, seçili), arkasında üç eşya (yalnız görünen 14 mm bandın adı), tam eşya ilk kit yerinde, hammadde
+        /// (dört durum katmanı açık, seçili), altında üç kit kâğıdı, depoda kit kartı, hammadde
         /// ilk stok yerinde, fiş ilk girdi yuvasında, on kartlık açık el. Dil <c>Loc</c> ile geçici değişir (sahnedeki yazılar
         /// etkilenmez), sonunda eski dile döner. Prefab yoksa ya da pano bulunamazsa boş liste.
         /// <para>Rev6 A3 · K4 (D2): pano bütün olarak K4'te (≈ 1,235 px/mm); kart yazıları iş emri formunun emsaliyle "K4 yakın"da
@@ -977,9 +989,9 @@ namespace Corrigible.Desk.EditorTools
                 UseLanguage(english ? Corrigible.Core.Loc.English : Corrigible.Core.Loc.Turkish);
                 var lang = english ? DeskLang.En : DeskLang.Tr;
                 string tag = english ? "EN" : "TR";
-                var placed = new List<(BoardCardView view, string place, bool bandOnly)>();
+                var placed = new List<(BoardCardView view, string place)>();
 
-                BoardCardView Spawn(string kind, Vector2 mm, float level, float angle, string place, bool bandOnly = false)
+                BoardCardView Spawn(string kind, Vector2 mm, float level, float angle, string place)
                 {
                     if (!prefabs.TryGetValue(kind, out var prefab) || prefab == null) return null;
                     var go = Object.Instantiate(prefab);
@@ -991,7 +1003,7 @@ namespace Corrigible.Desk.EditorTools
                     var view = go.GetComponent<BoardCardView>();
                     if (view == null) return null;
                     view.English = english;
-                    placed.Add((view, place, bandOnly));
+                    placed.Add((view, place));
                     return view;
                 }
 
@@ -1005,88 +1017,81 @@ namespace Corrigible.Desk.EditorTools
                     samples.Measure(person.Face as PersonCardFace);
                     person.Bind(samples.Person(0, states: true, lost: false));
                 }
-                // kişinin eşyaları: Ek 4 · E3 11.5'ten beri kartın sağında çip sütunu (uzman cebinde satır = yuva: kit, zırh, yardımcı)
+                // kişinin eşyaları: Ek5-F4'ten beri fişin altında kit kâğıtları (uzman cebinde satır = yuva: kit, zırh, yardımcı)
                 for (int n = 0; n < 3; n++)
                 {
-                    var item = Spawn("item", centre + BoardLayout.ItemOffsetMm(n), BoardLayout.ItemLevel(n), 0, "ItemChip_" + n, true);
+                    var item = Spawn("item", centre + BoardLayout.ItemOffsetMm(n), BoardLayout.ItemLevel(n), 0, "ItemChip_" + n);
                     if (item == null) continue;
-                    samples.Measure(item.Face as ItemCardFace);
+                    samples.Measure(item.ChipFace);
                     item.Bind(samples.Tucked(n));
                 }
-                // tam eşya: ilk kit yeri
-                var full = Spawn("item", BoardLayout.KitCard(0, 0), BoardLayout.KitLevel(0), 0, "Kit_0");
-                if (full != null)
+                // depodaki eşya: tek yığında tasarımın kartı, beş kit yığınında ızgaranın kartı (Ek5-F8), on iki türün en geniş adıyla. Dokuz ve on iki
+                // yığında kart alçalır, ad sığana dek küçülür: on iki türün her adı, iki basamaklı sayıyla (en dar hâl; Ek5-Za, Ek5-S132)
+                var storedAt = new Dictionary<BoardCardView, (int filled, string kind)>();
+                void Store(int filled, string kind, int count)
                 {
-                    samples.Measure(full.Face as ItemCardFace);
-                    full.Bind(samples.FullItem());
+                    var stored = Spawn("item", BoardLayout.DepotStackCard(filled - 1, filled, 0), BoardLayout.KitLevel(0), 0, "Kit_" + (filled - 1) + "/" + filled);
+                    if (stored == null) return;
+                    samples.Measure(stored.ChipFace);
+                    var data = kind == null ? samples.FullItem() : samples.StoredItem(kind);
+                    stored.Bind(data);
+                    stored.SetDepotStack(filled, Corrigible.Core.Loc.F("×{0}", count));
+                    storedAt[stored] = (filled, data.Kind);
                 }
+                foreach (int filled in new[] { 1, BoardLayout.KitKinds.Length }) Store(filled, null, 3);
+                foreach (int filled in new[] { 9, DepotKinds.Length })
+                    foreach (string kind in DepotKinds) Store(filled, kind, 12);
                 // hammadde: ilk stok yeri
-                var material = Spawn("material", BoardLayout.Material(0), 1, 0, "Mat_metal");
+                var material = Spawn("material", BoardLayout.Material(0), BoardLayout.MaterialLevel, 0, "Mat_metal");
                 if (material != null)
                 {
                     samples.Measure(material.Face as MaterialCardFace);
                     material.Bind(samples.Material());
                 }
-                // fiş: ilk girdi yuvası (Rev6 A3 · K4: fiş yuvasına oturur, seviye 0,5)
-                var spot = BoardLayout.ChipSeat(0, out float chipAngle);
-                var chip = Spawn("chip", spot, 0.5f, chipAngle, "Order_Inputs");
+                // fiş: dört girdili formun ilk yuvası (en dar hâl; Ek5-F6)
+                int most = BoardLayout.OrderSlotCount;
+                var chip = Spawn("chip", BoardLayout.ChipSeat(0, most), BoardLayout.ChipLevel, 0, "Order_Inputs");
                 if (chip != null)
                 {
                     samples.Measure(chip.Face as ChipCardFace);
-                    chip.Bind(samples.Chip());
+                    var chipData = samples.Chip();
+                    chip.Bind(chipData);
+                    chip.FitChip(most, OrderSlotPaper.NameEm(new[] { chipData.Name }, most, (chip.Face as ChipCardFace)?.ChipName.font));
                 }
-                // on kartlık açık el (Bosta_HandLeft'ten, adım 70,67 mm)
+                // on kartlık açık el (iki sıra ve GÖZETİM sütunu; Ek5-F5)
                 const int Hand = 10;
                 for (int j = 0; j < Hand; j++)
                 {
-                    var card = Spawn("person", BoardLayout.HandOpen(j, Hand, false), BoardLayout.HandLevel(j, Hand), 0, "Hand_" + j);
+                    var card = Spawn("person", BoardLayout.HandOpen(j, false), BoardLayout.HandLevel(j, Hand), 0, "Hand_" + j);
                     if (card == null) continue;
                     samples.Measure(card.Face as PersonCardFace);
                     card.Bind(samples.Person(j + 1, states: false, lost: j == 0));
                 }
-                // tarif kartı (Aşama 5): iş emrinin TARİF kutusunda, en geniş ad + en geniş girdiler + iki vardiya ve iki kutu (biri dolu)
+                // tarif kartı (Aşama 5): iş emrinde, en geniş ad + en geniş girdiler + iki vardiya ve iki kutu (biri dolu)
                 var recipe = Spawn("recipe", BoardLayout.Recipe, BoardLayout.RecipeLevel, 0, "Order_Recipe");
                 if (recipe != null && recipe.Face is RecipeCardFace recipeFace)
                 {
                     recipe.Bind(CardSamples.Recipe(recipeFace, ProductionFixtures.BookSnapshot(english)));
-                    // Ek 4 · E3 11.8: iş emrindeki kart şerittir (WorkOrderView.LayoutRecipe); 112 × 80 kart yalnız defterden sürüklenirken (elde) görünür
+                    // Ek5-F6: iş emrindeki kart form yüzündedir (WorkOrderView.LayoutRecipe); 112 × 80 kart yalnız defterden sürüklenirken (elde) görünür
                     recipe.SetFormMode(true);
-                }
-                // YENİ etiketi (Aşama 5): zırh yığınının üst kartında (sahnedeki etiketin kopyası)
-                NewItemTag newTag = null;
-                var sceneTag = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<NewItemTag>(true)).FirstOrDefault();
-                var armorCard = sceneTag != null ? Spawn("item", BoardLayout.KitCard(3, 0), BoardLayout.KitLevel(0), 0, "Kit_3") : null;
-                if (armorCard != null)
-                {
-                    samples.Measure(armorCard.Face as ItemCardFace);
-                    armorCard.Bind(samples.FullItem());
-                    var tagGo = Object.Instantiate(sceneTag.gameObject);
-                    foreach (var tr in tagGo.GetComponentsInChildren<Transform>(true)) tr.gameObject.hideFlags = HideFlags.HideAndDontSave;
-                    SceneManager.MoveGameObjectToScene(tagGo, preview);
-                    tagGo.transform.localScale = sceneTag.transform.lossyScale;
-                    newTag = tagGo.GetComponent<NewItemTag>();
-                    newTag.SetText(Corrigible.Core.Loc.T("YENİ"));
-                    newTag.Show(armorCard.transform, true, false);
                 }
 
                 Canvas.ForceUpdateCanvases();
                 var shelf = cameras.Select(c => (c.Item1, c.Item2)).ToList();
                 var nearList = near != null ? new List<(string, Camera)> { (BoardNearPose, near) } : shelf;
-                foreach (var (view, place, bandOnly) in placed)
+                foreach (var (view, place) in placed)
                 {
-                    var face = view.Face;
-                    if (face == null) continue;
-                    // Ek 4 · E3 11.5: sahibi olan eşya çip yüzünde: adı (en çok üç satır; sığmazsa ItemChipFace küçültür) ve sekme harfi ≥ 14 px ("K4 yakın"da)
+                    // Ek5-F4: sahibi olan eşya kit kâğıdında: yalnız adı, en çok iki satır, ≥ 14 px ("K4 yakın"da)
                     if (view.ChipMode && view.ChipFace != null)
                     {
                         AimNear(rig, near, view.transform.position);
-                        foreach (var t in new[] { view.ChipFace.NameText, view.ChipFace.Letter })
+                        foreach (var t in new[] { view.ChipFace.NameText })
                         {
                             if (t == null || !t.gameObject.activeInHierarchy || string.IsNullOrEmpty(t.text)) continue;
                             t.ForceMeshUpdate();
                             var (cpx, cpose) = MeasureWorld(t, nearList, true, true);
                             string cproblem = t.enableAutoSizing ? "otomatik punto (kart yazısı küçülmez)"
-                                : t == view.ChipFace.NameText && t.textInfo != null && t.textInfo.lineCount > 3 ? $"taşma: {t.textInfo.lineCount} satır > 3" : null;
+                                : t.textInfo != null && t.textInfo.lineCount > 2 ? $"taşma: {t.textInfo.lineCount} satır > 2" : null;
                             list.Add(Roled(t, new Entry
                             {
                                 Path = "Card/item/" + RelativePath(view.transform, t.transform), Text = Short(t.text), Pixels = cpx,
@@ -1095,10 +1100,10 @@ namespace Corrigible.Desk.EditorTools
                         }
                         continue;
                     }
-                    // Ek 4 · E3 11.8–11.9: depodaki eşya kit kartı yüzünde (ad, "×n"), formdaki tarif şeritte (ad, alt satır): "K4 yakın"da ≥ 14 px,
-                    // adlar K4 genelde de ≥ 14 px; tek satır, kutuya sığar
+                    // Depodaki eşya kit kartı yüzünde (ad, "×n"; Ek5-F8), formdaki tarif kendi yüzünde (ad; Ek5-F6): "K4 yakın"da ≥ 14 px, adlar K4 genelde de
+                    // ≥ 14 px; ad en çok iki satır, sayı tek satır
                     TMP_Text[] own = view.DepotMode && view.DepotFace != null ? new[] { view.DepotFace.NameText, view.DepotFace.CountText }
-                        : view.FormMode && view.StripFace != null ? new[] { view.StripFace.NameText, view.StripFace.SubText } : null;
+                        : view.FormMode && view.StripFace != null ? new[] { view.StripFace.NameText } : null;
                     if (own != null)
                     {
                         AimNear(rig, near, view.transform.position);
@@ -1108,33 +1113,34 @@ namespace Corrigible.Desk.EditorTools
                             if (t == null || !t.gameObject.activeInHierarchy || string.IsNullOrEmpty(t.text)) continue;
                             t.ForceMeshUpdate();
                             var (dpx, dpose) = MeasureWorld(t, nearList, true, true);
-                            string dproblem = t.enableAutoSizing ? "otomatik punto (kart yazısı küçülmez)" : Overflow(t, t.rectTransform.sizeDelta.x * 1000f);
-                            string dpath = "Card/" + (view.DepotMode ? "kit" : "tarif şeridi") + "/" + RelativePath(view.transform, t.transform);
+                            string dproblem = t.enableAutoSizing ? "otomatik punto (kart yazısı küçülmez)"
+                                : k == 0 ? t.textInfo != null && t.textInfo.lineCount > 2 ? $"taşma: {t.textInfo.lineCount} satır > 2" : null
+                                : Overflow(t, t.rectTransform.sizeDelta.x * 1000f);
+                            string dpath = "Card/" + (view.DepotMode ? "kit" : "tarif") + "/" + RelativePath(view.transform, t.transform);
                             list.Add(Roled(t, new Entry { Path = dpath, Text = Short(t.text), Pixels = dpx, Pose = dpose + " · " + place + " · " + tag, Minimum = Minimum, Problem = dproblem }));
                             if (k == 0)
                             {
                                 var (gpx, gpose) = MeasureWorld(t, shelf, true, true);
-                                list.Add(Roled(t, new Entry { Path = dpath + " (K4 genel)", Text = Short(t.text), Pixels = gpx, Pose = gpose + " · " + place + " · " + tag, Minimum = Minimum }));
+                                list.Add(Roled(t, new Entry { Path = dpath + " (K4 genel)", Text = Short(t.text), Pixels = gpx, Pose = gpose + " · " + place + " · " + tag, Minimum = Minimum,
+                                    Exception = view.DepotMode && storedAt.TryGetValue(view, out var stack) ? DepotNameException(stack.filled, stack.kind, english, gpx) : null }));
                             }
                         }
                         continue;
                     }
+                    var face = view.Face;
+                    if (face == null) continue;
                     AimNear(rig, near, view.transform.position);
                     string kind = face.Kind.ToString().ToLowerInvariant();
                     var singles = new Dictionary<TMP_Text, float>();
                     foreach (var (text, maxWidthMm) in face.SingleLineFields) if (text != null) singles[text] = maxWidthMm;
-                    var item = face as ItemCardFace;
                     foreach (var field in FieldsOf(face))
                     {
                         var t = field.Text;
                         if (!t.gameObject.activeInHierarchy || !t.enabled || string.IsNullOrEmpty(t.text)) continue;
-                        if (bandOnly && (item == null || t != item.ItemName)) continue;
                         var (px, pose) = MeasureWorld(t, nearList, true, true);
                         string problem = null;
                         if (t.enableAutoSizing) problem = "otomatik punto (kart yazısı küçülmez)";
                         else if (singles.TryGetValue(t, out float max)) problem = Overflow(t, max);
-                        else if (item != null && t == item.UseLine && t.textInfo != null && t.textInfo.lineCount > item.MaxUseLines)
-                            problem = $"taşma: {t.textInfo.lineCount} satır > {item.MaxUseLines}";
                         string path = "Card/" + kind + "/" + RelativePath(view.transform, t.transform);
                         list.Add(Roled(t, new Entry
                         {
@@ -1142,7 +1148,7 @@ namespace Corrigible.Desk.EditorTools
                             Exception = px < field.Minimum ? field.Reason : null, Problem = problem,
                         }));
                         // D2: K4 genel pozunda kart adı ≥ 14 px yeter (ikincil yazılar yalnız yakın pozda)
-                        if (field.Minimum >= CardNameMinimum && !bandOnly)
+                        if (field.Minimum >= CardNameMinimum)
                         {
                             var (gpx, gpose) = MeasureWorld(t, shelf, true, true);
                             list.Add(Roled(t, new Entry
@@ -1152,19 +1158,6 @@ namespace Corrigible.Desk.EditorTools
                             }));
                         }
                     }
-                }
-                // YENİ etiketi: sözcük ≥ 14 px (durumu taşıyan tek sözcük, D6-A), otomatik punto yok, levhaya 1 mm payla sığar
-                var word = newTag != null ? newTag.Word : null;
-                if (word != null && word.gameObject.activeInHierarchy && !string.IsNullOrEmpty(word.text))
-                {
-                    AimNear(rig, near, word.transform.position);
-                    var (px, pose) = MeasureWorld(word, nearList, true, true);
-                    string problem = word.enableAutoSizing ? "otomatik punto (YENİ küçülmez)" : Overflow(word, NewItemTag.SizeMm.x - 2f);
-                    list.Add(Roled(word, new Entry
-                    {
-                        Path = "Card/yeni/" + RelativePath(newTag.transform, word.transform), Text = Short(word.text), Pixels = px,
-                        Pose = pose + " · Kit_3 · " + tag, Minimum = Minimum, Problem = problem,
-                    }));
                 }
             }
             finally
@@ -1202,7 +1195,8 @@ namespace Corrigible.Desk.EditorTools
             var info = t.textInfo;
             if (info != null && info.lineCount > 1) return $"taşma: {info.lineCount} satır (tek satırlık alan)";
             if (t.isTextOverflowing) return "taşma: metin kutusundan taşıyor";
-            float w = t.GetPreferredValues(t.text, float.PositiveInfinity, float.PositiveInfinity).x;
+            // 3B yazıda (metre) GetPreferredValues 10 mm'ye yuvarlar: çizilen genişlik ölçülür
+            float w = t is TextMeshPro ? t.textBounds.size.x * 1000f : t.GetPreferredValues(t.text, float.PositiveInfinity, float.PositiveInfinity).x;
             return w > maxWidth + 0.05f ? $"taşma: {w:0.0} > {maxWidth:0.0}" : null;
         }
 
@@ -1276,7 +1270,7 @@ namespace Corrigible.Desk.EditorTools
                 letters = Corrigible.Core.Loc.T(Corrigible.Core.Loc.N("T E A Ü M")).Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
                 kitNames = new[] { "kit_tek", "kit_emp", "kit_ana" }.Select(Corrigible.Core.PlanningBoardData.EquipmentName).ToArray();
                 aidNames = new[] { "emp_cell" }.Select(Corrigible.Core.PlanningBoardData.EquipmentName).ToArray();
-                allItemNames = BoardLayout.KitKinds.Select(Corrigible.Core.PlanningBoardData.EquipmentName).ToArray();
+                allItemNames = DepotKinds.Select(Corrigible.Core.PlanningBoardData.EquipmentName).ToArray();
                 materialName = DeskText.Upper(Corrigible.Core.PlanningBoardData.MaterialName("kimyasal"), lang);
             }
 
@@ -1284,7 +1278,15 @@ namespace Corrigible.Desk.EditorTools
             {
                 var list = candidates.Where(c => !string.IsNullOrEmpty(c)).Distinct().ToList();
                 if (t == null || t.font == null) return list.ToArray();
-                return list.OrderByDescending(c => t.GetPreferredValues(c, float.PositiveInfinity, float.PositiveInfinity).x).ToArray();
+                return list.OrderByDescending(c => Width(t, c)).ToArray();
+            }
+
+            static float Width(TMP_Text t, string s)
+            {
+                if (!(t is TextMeshPro)) return t.GetPreferredValues(s, float.PositiveInfinity, float.PositiveInfinity).x;
+                t.text = s;
+                t.ForceMeshUpdate(true, true);
+                return t.textBounds.size.x;
             }
 
             static TMP_Text TextRef(Object face, string field) => Ref(face, field) as TMP_Text;
@@ -1299,13 +1301,13 @@ namespace Corrigible.Desk.EditorTools
                 strips = ByWidth(TextRef(face, "stripText"), strips);
             }
 
-            public void Measure(ItemCardFace face)
+            public void Measure(ItemChipFace face)
             {
                 if (face == null || itemMeasured) return;
                 itemMeasured = true;
-                kitNames = ByWidth(face.ItemName, kitNames);
-                aidNames = ByWidth(face.ItemName, aidNames);
-                allItemNames = ByWidth(face.ItemName, allItemNames);
+                kitNames = ByWidth(face.NameText, kitNames);
+                aidNames = ByWidth(face.NameText, aidNames);
+                allItemNames = ByWidth(face.NameText, allItemNames);
             }
 
             public void Measure(MaterialCardFace face)
@@ -1321,7 +1323,7 @@ namespace Corrigible.Desk.EditorTools
                 if (face == null || chipMeasured) return;
                 chipMeasured = true;
                 var all = BoardLayout.MaterialKinds.Select(k => DeskText.Upper(Corrigible.Core.PlanningBoardData.MaterialName(k), lang));
-                chipName = ByWidth(TextRef(face, "nameText"), all).FirstOrDefault();
+                chipName = ByWidth(face.ChipName, all).FirstOrDefault();
             }
 
             string chipName;
@@ -1382,12 +1384,9 @@ namespace Corrigible.Desk.EditorTools
             static ItemSlotKind SlotOf(string kind) => kind.StartsWith("kit_", System.StringComparison.Ordinal) ? ItemSlotKind.Kit
                 : kind == "armor" ? ItemSlotKind.Armor : ItemSlotKind.Aid;
 
-            static string SlotWord(ItemSlotKind slot) => slot == ItemSlotKind.Kit ? Corrigible.Core.Loc.T("KİT")
-                : slot == ItemSlotKind.Armor ? Corrigible.Core.Loc.T("ZIRH") : Corrigible.Core.Loc.T("YARDIMCI");
-
             static string KindOfName(string name)
             {
-                foreach (var kind in BoardLayout.KitKinds) if (Corrigible.Core.PlanningBoardData.EquipmentName(kind) == name) return kind;
+                foreach (var kind in DepotKinds) if (Corrigible.Core.PlanningBoardData.EquipmentName(kind) == name) return kind;
                 return "kit_tek";
             }
 
@@ -1397,7 +1396,7 @@ namespace Corrigible.Desk.EditorTools
                 var slot = SlotOf(kind);
                 return new ItemCardData
                 {
-                    Id = id, Kind = kind, Name = name, Slot = slot, SlotLabel = SlotWord(slot), UseLine = UseLineOf(kind), OwnerId = "tarama-0",
+                    Id = id, Kind = kind, Name = name, Slot = slot, UseLine = UseLineOf(kind), OwnerId = "tarama-0",
                     HoverTitle = name, HoverLine = UseLineOf(kind),
                 };
             }
@@ -1416,10 +1415,17 @@ namespace Corrigible.Desk.EditorTools
                 return d;
             }
 
+            /// <summary>Depodaki eşya, verilen türün adıyla (on iki türün her biri).</summary>
+            public ItemCardData StoredItem(string kind)
+            {
+                var d = Item(Corrigible.Core.PlanningBoardData.EquipmentName(kind), "tarama-depo-" + kind);
+                d.OwnerId = null;
+                return d;
+            }
+
             public MaterialCardData Material() => new MaterialCardData
             {
-                Kind = "kimyasal", Name = materialName, Stock = 23, Free = 20, Held = 3,
-                StockLine = Corrigible.Core.Loc.F("stok {0}", 23), HeldLine = Corrigible.Core.Loc.F("ayrı {0}", 3), HoverTitle = materialName,
+                Kind = "kimyasal", Name = materialName, Stock = 23, Free = 20, Held = 3, HoverTitle = materialName,
             };
 
             public ChipData Chip() => new ChipData { Id = "chip:kimyasal:0", Kind = "kimyasal", Name = chipName ?? materialName, Index = 0 };

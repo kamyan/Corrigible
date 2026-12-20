@@ -67,7 +67,7 @@ namespace Corrigible.Core
     /// <summary>
     /// Kuşatma günlüğünün bir girdisi (aşama 11, belge §9.2): kanat ve bölgesi, kurulduğu gün, karar vardiyası (Due), sonuç ("" karar
     /// bekliyor, "savun" savunma emri verildi, "tutuldu", "dustu", "birak" komutla bırakıldı, "kendi" kapanışta kendiliğinden bırakıldı),
-    /// sonucun günü (Closed; yoksa −1) ve savunmada terk edilen oda sayısı. JsonUtility null dizgiyi "" yazar: denetimler
+    /// sonucun günü (Closed; yoksa −1). JsonUtility null dizgiyi "" yazar: denetimler
     /// <c>string.IsNullOrEmpty</c> ile.
     /// </summary>
     [Serializable]
@@ -77,7 +77,6 @@ namespace Corrigible.Core
         public int Day, Due;
         public string Outcome = "";
         public int Closed = -1;
-        public int Abandoned;
     }
 
     /// <summary>

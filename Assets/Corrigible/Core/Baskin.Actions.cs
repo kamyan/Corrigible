@@ -21,7 +21,8 @@ namespace Corrigible.Core
         /// </summary>
         public readonly int WireHp, PlankHp, PlankCost, ScrapHp, DeviceTurns, DeviceHp, TurretRange, WinchRange, WinchPull, DecoyStep, ClampTurns,
             DogHp, DogMove, BarkRange;
-        /// <summary>Sedye (aşama 8, K24): ekiple taşınan gövde odalar arasında yere konmaz; ekipten biri ayakta bitirirse çıkarılır.</summary>
+        /// <summary>Sedye (aşama 8, K24; Ek5-S76 a): ekipten biri kapıdan ayakta çıkarsa odada yatan düşenler de çıkarılır
+        /// (<see cref="RaidChain.Report"/>).</summary>
         public readonly bool Stretcher;
         /// <summary>
         /// Tesis aşama 10 (önlem defteri; Baskin.Counters.cs). Tally: tahta sınıf sayaçlarını artırır (emirde önlem kademeleri yazılı);
@@ -40,9 +41,13 @@ namespace Corrigible.Core
         /// Çift zemberek (aygıtlara tur). Cevap yoksa 0/false.</summary>
         public readonly bool Unbolt, Piercer;
         public readonly int SteelWireHp, RelayTurns, SpringTurns, PiercerCharges;
-        /// <summary>Tesis aşama 12 (Katar'ın takibi, <see cref="Baskin.FollowerIds"/>): dönüşte batı geçidine (bağlantıya) yürüme uzaklığı en
-        /// çok bu kadar olan makine sonraki vagona geçer (dengeden <c>facilityFollowRange</c>; varsayılan 2).</summary>
-        public readonly int FollowRange;
+        /// <summary>Ek 5 (Ek5-A3a, Ek5-S58 a): Açık hat kazanımıyla kaçış başlayınca (kasa açıldı ya da hedef kırıldı) tur bütçesine eklenen tur
+        /// (dengeden <c>facilityOpenLineTurns</c>; kazanım yoksa 0). Saldırı odasında <c>Baskin.BeginEscape</c> uygular.</summary>
+        public readonly int OpenLineTurns;
+        /// <summary>Ek 5 (Ek5-A3c, Ek5-S9 a): saldırı odasında kırılan donanımın aynı baskında sonraki turdan etkisi (dengeden
+        /// <c>facilityPanelQuietTurns</c>, <c>facilityAntennaMachines</c>, <c>facilityValveStillTurns</c>): sigorta panosu kopya dolaplarını bu kadar
+        /// tur susturur, çağrı anteni sonraki uyanmadan bu kadar makine eksiltir, soğutma vanası makineleri bu kadar tur yürütmez.</summary>
+        public readonly int PanelQuietTurns, AntennaMachines, ValveStillTurns;
         internal readonly int FlameRange, FlameDamage, RamRange, RamPush, AnchorRange, AnchorPull, FrostRange, FrostTurns, SealHp, BuildDamage, ThrustRange;
         internal readonly bool Titles;
         internal readonly int TitleAmbushBonus, TitleRushBonus, TitleThrowBonus, TitleDeviceBonus, TitleDogCommands;
@@ -51,7 +56,7 @@ namespace Corrigible.Core
         public MoveRules(int ambushRange, int rushRun, int rushPush, int throwRange, int dragCost, bool lastBreath = true,
             int wireHp = 3, int plankHp = 3, int plankCost = 2, int scrapHp = 1, int deviceTurns = 3, int deviceHp = 2, int turretRange = 4,
             int winchRange = 4, int winchPull = 1, int decoyStep = 2, int clampTurns = 3, int dogHp = 2, int dogMove = 5, int barkRange = 3,
-            bool stretcher = false, int followRange = 2)
+            bool stretcher = false, int openLineTurns = 0)
         {
             AmbushRange = Math.Max(0, ambushRange);
             RushRun = Math.Max(1, rushRun);
@@ -74,10 +79,12 @@ namespace Corrigible.Core
             DogMove = Math.Max(1, dogMove);
             BarkRange = Math.Max(0, barkRange);
             Stretcher = stretcher;
-            FollowRange = Math.Max(0, followRange);
+            OpenLineTurns = Math.Max(0, openLineTurns);
             // Aşama 10: önlem yok; sayılar dengenin varsayılanları (From(null) ile aynı döküm)
             DoubleWalls = 2; DoubleWallCharges = 2; CutterDamage = 1; ShortClampTurns = 1; EmitterHp = 1; EmitterRange = 3; JamTurns = 1;
             LinePenalty = 6.0;
+            // Ek5-A3c: donanım etkisi; sayılar dengenin varsayılanları (From(null) ile aynı döküm)
+            PanelQuietTurns = 2; AntennaMachines = 1; ValveStillTurns = 1;
         }
 
         /// <summary>Aşama 10: <paramref name="m"/>'nin değerleri + emirdeki önlem kademeleri ve cevaplar (sayılar dengeden).</summary>
@@ -88,7 +95,10 @@ namespace Corrigible.Core
             WireHp = m.WireHp; PlankHp = m.PlankHp; PlankCost = m.PlankCost; ScrapHp = m.ScrapHp; DeviceTurns = m.DeviceTurns; DeviceHp = m.DeviceHp;
             TurretRange = m.TurretRange; WinchRange = m.WinchRange; WinchPull = m.WinchPull; DecoyStep = m.DecoyStep; ClampTurns = m.ClampTurns;
             DogHp = m.DogHp; DogMove = m.DogMove; BarkRange = m.BarkRange; Stretcher = m.Stretcher;
-            FollowRange = m.FollowRange;
+            OpenLineTurns = m.OpenLineTurns;
+            PanelQuietTurns = Math.Max(0, b.facilityPanelQuietTurns);
+            AntennaMachines = Math.Max(0, b.facilityAntennaMachines);
+            ValveStillTurns = Math.Max(0, b.facilityValveStillTurns);
             FlameRange = MachineRange(b.facilityFlameRange); FlameDamage = Math.Max(1, b.facilityFlameDamage);
             RamRange = MachineRange(b.facilityRamRange); RamPush = MachineRange(b.facilityRamPush);
             AnchorRange = MachineRange(b.facilityAnchorRange); AnchorPull = MachineRange(b.facilityAnchorPull);
@@ -144,7 +154,8 @@ namespace Corrigible.Core
         /// <summary>
         /// Dengenin tesis hamlesi değerleri; <paramref name="b"/> null ise <c>new Balance()</c> varsayılanları. <paramref name="p"/>
         /// verilirse emirdeki kazanımlar (<see cref="RaidParams.Perks"/>, aşama 8) uygulanır: Nişan pusu hattına, Makara vincin çekişine,
-        /// Kürk köpeğin canına, Sedye (ya da ölçüm anahtarı <c>facilityStretcherAlways</c>) gövde kuralına. Kazanım payı yalnız oda
+        /// Kürk köpeğin canına, Sedye (ya da ölçüm anahtarı <c>facilityStretcherAlways</c>) gövde kuralına, Açık hat kaçışın tur ekine
+        /// (<see cref="OpenLineTurns"/>, Ek5-S58 a). Kazanım payı yalnız oda
         /// zincirinden gelir (<c>RaidChain.Setup</c>). Aşama 10: emirdeki önlem kademeleri (<see cref="RaidParams.Counters"/>) ve cevaplar
         /// (<see cref="RaidParams.Answers"/>) da buradan iner; ikisi de boşsa önlem yok.
         /// </summary>
@@ -162,7 +173,8 @@ namespace Corrigible.Core
                 b.facilityWireHp, b.facilityPlankHp, b.facilityPlankCost, b.facilityScrapHp, b.facilityDeviceTurns, b.facilityDeviceHp,
                 b.facilityTurretRange, b.facilityWinchRange, perks.Contains(FacilityGear.Pulley) ? b.facilityPulleyPull : b.facilityWinchPull,
                 b.facilityDecoyStep, b.facilityClampTurns, b.facilityDogHp + (perks.Contains(FacilityGear.Fur) ? Math.Max(0, b.facilityFurHp) : 0),
-                b.facilityDogMove, b.facilityBarkRange, b.facilityStretcherAlways || perks.Contains(FacilityGear.Stretcher), b.facilityFollowRange);
+                b.facilityDogMove, b.facilityBarkRange, b.facilityStretcherAlways || perks.Contains(FacilityGear.Stretcher),
+                perks.Contains(FacilityGear.OpenLine) ? Math.Max(0, b.facilityOpenLineTurns) : 0);
         }
     }
 
@@ -196,7 +208,7 @@ namespace Corrigible.Core
                 case ActVent: return ActionCost.Move;
                 // Aşama 8: ekipman ve birim eylemleri yeteneğin yerinedir (önce yürünebilir)
                 case ActWire: case ActPlank: case ActCharge: case ActTurret: case ActDecoy: case ActWinch: case ActClamp:
-                case ActBark: case ActFetch: case ActSniff: case ActCommand: return ActionCost.Ability;
+                case ActBark: case ActFetch: case ActCommand: return ActionCost.Ability;
                 default: throw new ArgumentException("Bilinmeyen eylem: " + kind, nameof(kind));
             }
         }
@@ -295,12 +307,12 @@ namespace Corrigible.Core
         }
 
         // ---------- Düşen kişi (gövde) ----------
-        /// <summary>Tesis gövdesi: kadronun düşen üyesi (ekip, Dead, geride kalmadı, kadro sırası var). Kapıdaki (AtGate) ve tesisten
+        /// <summary>Tesis gövdesi: kadronun düşen üyesi (ekip, Dead, geride kalmadı, kadro sırası var). Tesisten
         /// çıkarılan (Out) da gövdedir. Aşama 12: Katar'da kenardan düşen (Overboard) gövde değildir.</summary>
         public static bool IsBody(Unit u) => u != null && IsSpecialist(u) && u.Dead && !u.Left && !u.Overboard && u.Slot >= 0;
 
-        /// <summary>Tahtada yatan gövde: kapıya sürüklenmedi, tesisten çıkarılmadı.</summary>
-        public static bool LyingBody(Unit u) => IsBody(u) && !u.AtGate && !u.Out;
+        /// <summary>Tahtada yatan gövde: tesisten çıkarılmadı.</summary>
+        public static bool LyingBody(Unit u) => IsBody(u) && !u.Out;
 
         /// <summary>Sürüklenebilir düşenler: uzmanın karesinde ya da dik komşusunda yatan gövdeler, birim sırasıyla. Örnek tahtada boş.</summary>
         public static List<int> DragBodies(BState B, Unit u)
@@ -385,8 +397,8 @@ namespace Corrigible.Core
 
         /// <summary>
         /// Sürükleme (belge §4.3): uzman varış karesine yürür, gövde onun yolda bıraktığı kareye (yolun varıştan önceki karesi; tek
-        /// adımda uzmanın başlangıç karesi; kapı kareleri atlanır) gelir. Varış kapı karesiyse uzman kapıya girer ve gövde de onunla kapıdadır (karesi
-        /// uzmanınki); tesisin girişinde ikisi de çıkar (gövde Out: tesisten çıkarıldı). Varış karesindeki yerdeki yükü uzman alır.
+        /// adımda uzmanın başlangıç karesi; kapı kareleri atlanır) gelir. Varış kapı karesiyse (yalnız kaçışta) ikisi de çıkar (gövdenin karesi
+        /// uzmanınki, Out: tesisten çıkarıldı). Varış karesindeki yerdeki yükü uzman alır.
         /// Fx "drag": Unit gövde, X/Y eski kare, Dx/Dy yeni kareye fark.
         /// </summary>
         static void ApplyDrag(BState B, Unit u, int x, int y, int bodyId)
@@ -394,8 +406,8 @@ namespace Corrigible.Core
             var body = ById(B, bodyId);
             var path = WalkPath(B, u, WalkRange(u) - DragCostFor(B, u), x, y);
             bool gate = IsGateTile(B, x, y);
-            // Gövde kapıya yalnız varışta (sürükleyenle birlikte, AtGate) girer: yol kapı karesinden geçiyorsa gövde yoldaki kapı olmayan
-            // son kareye bırakılır (yoksa yerinde kalır); kapının üstünde AtGate olmadan yatan gövde oyuncuyu yanıltırdı
+            // Gövde yalnız varışta (sürükleyenle birlikte) çıkar: yol kapı karesinden geçiyorsa gövde yoldaki kapı olmayan son kareye
+            // bırakılır (yoksa yerinde kalır); kapının üstünde yatan gövde oyuncuyu yanıltırdı
             int i = path.Count - 2;
             while (i >= 0 && IsGateTile(B, path[i].X, path[i].Y)) i--;
             var left = i >= 0 ? path[i] : new Pt(body.X, body.Y);
@@ -407,9 +419,8 @@ namespace Corrigible.Core
             body.X = bx; body.Y = by;
             PickCargo(B, u);
             if (!gate) return;
-            GateIn(B, u);
-            if (u.Out) body.Out = true;
-            else body.AtGate = true;
+            Evacuate(B, u);
+            body.Out = true;
         }
 
         // ---------- Yük ----------
@@ -427,7 +438,7 @@ namespace Corrigible.Core
 
         /// <summary>Fırlatmanın alıcıları: her yönde 1..<see cref="MoveRules.ThrowRange"/> kare; aradaki kareler geçilebilir ve ayakta
         /// birimsiz (gövde kesmez), ilk ayakta birim ekip uzmanıysa alıcıdır; duvar, nesne ya da makine hattı keser. Buluttan ve
-        /// buluta atılmaz; kapıdaki uzman tahtada değildir.</summary>
+        /// buluta atılmaz; çıkan uzman tahtada değildir.</summary>
         static List<Pt> ThrowTargets(BState B, Unit u)
         {
             var o = new List<Pt>();
@@ -594,7 +605,7 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Koşu darbesi (belge §4.2): uzman makinenin önündeki kareye koşar (kablo hasarı yok, geçit karesinde kapıya girmez, menfezde
+        /// Koşu darbesi (belge §4.2): uzman makinenin önündeki kareye koşar (kablo hasarı yok, kapı karesinde çıkmaz, menfezde
         /// ışınlanmaz; yerdeki yükü alır), makine aynı yönde <see cref="MoveRules.RushPush"/> kez itilir (bugünkü itme kuralı: çarpışma
         /// 1 hasar, kablo, yağ, turnike). İtme makineyi yerinden oynatmadıysa ya da makine düştüyse kalan itme yapılmaz. Fx "rush": X/Y
         /// başlangıç, Dx/Dy koşunun farkı, Unit uzman, N makine.
@@ -730,13 +741,13 @@ namespace Corrigible.Core
             PickCargo(B, u);
         }
 
-        /// <summary>İki kişilik işin tutuşu bırakılır (tur sonu: telsize "boşa gitti"; GEÇ: sessiz). Örnek tahtada hiçbir şey yapmaz.</summary>
-        static void ClearHold(BState B, bool say = true)
+        /// <summary>İki kişilik işin tutuşu bırakılır (tur sonu: telsize "boşa gitti"). Örnek tahtada hiçbir şey yapmaz.</summary>
+        static void ClearHold(BState B)
         {
             if (B.Room == null || B.HoldId == 0) return;
             B.HoldId = 0;
             B.HoldX = B.HoldY = -1;
-            if (say) Say(B, Loc.T("Tutuş boşa gitti."), "sys");
+            Say(B, Loc.T("Tutuş boşa gitti."), "sys");
         }
     }
 }

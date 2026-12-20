@@ -4,53 +4,46 @@ using UnityEngine;
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Ek 4 · E3 11.8 (K4-S7, k4b.js İŞ EMRİ): tarif kartının formdaki yüzü, 284 × 49 mm şerit (<c>RecipeCard.prefab</c>'ın <c>Form yüzü</c>
-    /// çocuğu; mesh <c>e3_k4_tarif_serit</c>: krem kâğıt, solda yeşil bant, sağ üstte raptiye). Adı CP 700 (sığmazsa kısa adı), altında soluk
-    /// satır (vardiya ve girdiler). <see cref="BoardCardView.SetFormMode"/> kart formdayken açar; defterden alınan kopya kart boyunda kalır.
-    /// Metinler çevrilmiş gelir; yüz <c>Loc</c> çağırmaz.
+    /// Tarif kartının formdaki yüzü, emrin çıktısı (<c>RecipeCard.prefab</c>'ın <c>Form yüzü</c> çocuğu): 220 × 70 px krem kâğıt, solda yeşil sırt, ortada
+    /// tarifin adı (Ek5-F6; kaynak/three/k4v8.js, token <c>board.k4v8.px.order</c>, <c>type.orderRecipe</c>). Sığmayan ad iki satıra sarar, punto küçülmez;
+    /// vardiya ve girdiler üstüne gelince okunur. <see cref="BoardCardView.SetFormMode"/> kart formdayken açar; defterden alınan kopya kart boyunda kalır.
+    /// Metin çevrilmiş gelir; yüz <c>Loc</c> çağırmaz.
     /// </summary>
     public sealed class RecipeStripFace : MonoBehaviour
     {
-        [SerializeField] TMP_Text nameText, subText;
-        [Tooltip("Adın en çok genişliği (m, 3B TMP; token board.k4.order.strip.name.maxMm): aşan tam adda kısa ad yazılır.")]
-        [SerializeField] float nameMaxWidth = 0.240f;
-        [Tooltip("Alt satırın en çok genişliği (m); aşarsa en çok minScale'e dek küçülür (kart yazısı: taşma kipi Overflow, otomatik punto yok).")]
-        [SerializeField] float subMaxWidth = 0.255f;
-        [SerializeField] float minScale = 0.8f;
+        [SerializeField] TMP_Text nameText;
 
-        string cachedName, cachedShort, cachedSub;
-        float subBaseSize = -1f;
+        const string Type = "board.k4v8.type.orderRecipe.";
+        string cachedName;
 
         public TMP_Text NameText => nameText;
-        public TMP_Text SubText => subText;
+        /// <summary>Ad iki satırda.</summary>
+        public bool Wraps { get; private set; }
 
-        /// <summary>Şeridi bağlar; aynıysa hiçbir şey yazmaz.</summary>
-        public void Bind(string name, string shortName, string sub)
+        /// <summary>Adın en çok eni (px): sırtın sağındaki paydan sağ paya dek.</summary>
+        public static float NameMaxPx => BoardLayout.RecipeStripSizeMm.x * BoardLayout.PxPerMm - N("left", 26) - N("right", 10);
+
+        static float N(string key, float fallback) => BoardViewUtil.Num(Type + key, fallback);
+
+        /// <summary>Adı yazar; aynıysa hiçbir şey yapmaz.</summary>
+        public void Bind(string name)
         {
-            if (cachedName == name && cachedShort == shortName && cachedSub == sub) return;
-            cachedName = name; cachedShort = shortName; cachedSub = sub;
-            if (nameText != null)
+            if (nameText == null || cachedName == name) return;
+            cachedName = name;
+            float m = PersonCardLayout.Metre, em = N("em", 22), line = N("line", 25);
+            nameText.textWrappingMode = TextWrappingModes.NoWrap;
+            nameText.lineSpacing = 0;
+            Wraps = CardFace.WriteAndMeasure(nameText, name) > NameMaxPx * m;
+            if (Wraps)
             {
-                string shown = name ?? "";
-                if (!string.IsNullOrEmpty(shortName) && !string.IsNullOrEmpty(name)
-                    && nameText.GetPreferredValues(name, float.PositiveInfinity, float.PositiveInfinity).x > nameMaxWidth + 1e-4f)
-                    shown = shortName;
-                nameText.text = shown;
+                var face = nameText.font.faceInfo;
+                nameText.textWrappingMode = TextWrappingModes.Normal;
+                nameText.lineSpacing = (line / em - face.lineHeight / face.pointSize) * 100f;
             }
-            if (subText != null)
-            {
-                // Uzun alt satır (üç girdi ve erzak) kutuya sığana dek küçülür, en çok minScale (ikincil yazı: "K4 yakın"da ≥ 14 px)
-                if (subBaseSize < 0f) subBaseSize = subText.fontSize;
-                if (subText.fontSize != subBaseSize) subText.fontSize = subBaseSize;
-                float size = subBaseSize;
-                if (!string.IsNullOrEmpty(sub))
-                {
-                    float w = subText.GetPreferredValues(sub, float.PositiveInfinity, float.PositiveInfinity).x;
-                    if (w > subMaxWidth) size = Mathf.Max(subBaseSize * minScale, subBaseSize * subMaxWidth / w * 0.995f);
-                }
-                if (subText.fontSize != size) subText.fontSize = size;
-                subText.text = sub ?? "";
-            }
+            var half = BoardLayout.RecipeStripSizeMm / 2000f;
+            var r = nameText.rectTransform;
+            r.sizeDelta = new Vector2(NameMaxPx, 2 * em + (Wraps ? 2 * line : 0)) * m;
+            r.anchoredPosition3D = new Vector3(N("left", 26) * m - half.x, half.y - (N("baseline", 43) - (Wraps ? line / 2 : 0)) * m, r.localPosition.z);
         }
     }
 }

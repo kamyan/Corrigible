@@ -52,7 +52,7 @@ namespace Corrigible.Desk.Bridge
                 case FacilityGear.Decoy: return Loc.F("Kurulduğu yönde yürür; makineler onu ekip gibi hedef alır, {0} tur.", turns);
                 case FacilityGear.Winch: return Loc.F("Hattaki ilk birimi, düşeni ya da yükü her evrenin sonunda kendine çeker, {0} tur.", turns);
                 case FacilityGear.Clamp: return Loc.F("Bitişik robotu {0} tur ele geçirir; kullanılınca tükenir.", Math.Max(1, b?.facilityClampTurns ?? 3));
-                case FacilityGear.Dog: return Loc.T("Kendi hamlesi olan dördüncü birim: havla, getir, kokla.");
+                case FacilityGear.Dog: return Loc.T("Kendi hamlesi olan dördüncü birim: havla, getir.");
                 default: return string.Empty;
             }
         }

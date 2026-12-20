@@ -54,8 +54,8 @@ namespace Corrigible.Desk.Bridge
             => Has(region) && (forced || mapSeed != 0) ? region : Default;
 
         /// <summary>
-        /// Karenin alt başlığı: duvar (kayar raf duvarı olayın adını alır), kanal ya da gedik (Madenci'nin yıktığı duvarın yeri; başlık
-        /// "Boş kare" kalır). Üstünde birim ya da nesne olan karede, varsayılan kitte ve öbür karelerde null.
+        /// Karenin binadaki adı: duvar (kayar raf duvarı olayın adını alır), kanal ya da gedik (Madenci'nin yıktığı duvarın yeri). Üstünde
+        /// birim ya da nesne olan karede, varsayılan kitte ve öbür karelerde null. Ek 5 (Ek5-E6a): üstüne gelme kartının alt satırı kalktı, veri durur.
         /// </summary>
         public static string Subtitle(Baskin.BState B, int x, int y, string kit)
         {

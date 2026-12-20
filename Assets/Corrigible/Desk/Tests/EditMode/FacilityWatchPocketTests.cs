@@ -54,8 +54,9 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Uçtan uca (§7.1–7.2, "plan baskından önce görünür"; 2026-11-24'ten beri her vardiya bir oda): hiç baskın yapılmadan
-        /// Gözetim'deki kişi bir kapanışta cephe kanadının giriş odasını açar; görev fişinin yanındaki kurucu 1. paftayı çizer (64 kare),
-        /// öbür ikisi PLAN YOK kalır; iki kapanış daha kanadın üç paftasını da çizer.
+        /// Gözetim'deki kişi bir kapanışta cephe kanadının odasını açar; görev fişinin yanındaki kurucu paftayı çizer (64 kare).
+        /// Ek 5 (Ek5-A7a; Ek5-S54 varsayılanı): kanadın tek paftası (saldırı odası) vardır; açılmadan önce PLAN YOK damgalıdır, bir
+        /// kapanışta açılır, sonraki kapanış açacak pafta bulamaz (ad tarihî: "her vardiya bir pafta").
         /// </summary>
         [Test]
         public void WatchClosings_DrawOneSheetPerShift_BeforeAnyRaid()
@@ -63,18 +64,19 @@ namespace Corrigible.Desk.Tests
             var sim = Retired();
             string region = sim.S.Liberation.CurrentRegion;
             var before = FacilityPlanBuilder.Build(sim, region);
-            CollectionAssert.AreEqual(new[] { false, false, false }, before.Sheets.Select(s => s.Known));
+            CollectionAssert.AreEqual(new[] { false }, before.Sheets.Select(s => s.Known), "kanadın tek paftası, bilinmez");
+            Assert.AreEqual("PLAN YOK", before.Sheets[0].Stamp);
             Assert.IsTrue(sim.AssignResident(Idle(sim).Id, "watch").Ok);
             Close(sim);
             Assert.IsEmpty(sim.S.RaidLog, "baskın yok");
             var d = FacilityPlanBuilder.Build(sim, region);
             Assert.IsTrue(d.Front);
-            CollectionAssert.AreEqual(new[] { true, false, false }, d.Sheets.Select(s => s.Known));
+            CollectionAssert.AreEqual(new[] { true }, d.Sheets.Select(s => s.Known), "bir kapanışta tek pafta");
             Assert.AreEqual(64, d.Sheets[0].Tiles.Count);
             Assert.IsNull(d.Sheets[0].Stamp);
-            Assert.AreEqual("PLAN YOK", d.Sheets[1].Stamp);
-            Close(sim); Close(sim);
-            CollectionAssert.AreEqual(new[] { true, true, true }, FacilityPlanBuilder.Build(sim, region).Sheets.Select(s => s.Known), "üç kapanışta üç pafta");
+            Close(sim);
+            CollectionAssert.AreEqual(new[] { true }, FacilityPlanBuilder.Build(sim, region).Sheets.Select(s => s.Known), "açılacak başka pafta yok");
+            Assert.IsNull(sim.FacilityIntelTarget, "Core: kanadın açılacak odası kalmadı");
         }
 
         [Test]
@@ -104,7 +106,8 @@ namespace Corrigible.Desk.Tests
 
         // ---------------------------------------------------------------- puan metni
 
-        /// <summary>Varsayılan (bedel 1, 2026-11-24): şerit doğrudan açılacak paftayı söyler, her kapanışta bir sonraki.</summary>
+        /// <summary>Varsayılan (bedel 1, 2026-11-24): şerit doğrudan açılacak paftayı söyler. Ek 5 (Ek5-A7a; Ek5-S54/S55 varsayılanları):
+        /// kanadın tek paftası; satırlar var olan anahtarlarla pafta 1'i söyler (odanın dizini 3 değil), bir kapanışta açılır.</summary>
         [Test]
         public void StripAndHover_EveryShift_NamesTheNextSheet()
         {
@@ -112,17 +115,16 @@ namespace Corrigible.Desk.Tests
             var p = Idle(sim);
             Assert.IsTrue(sim.AssignResident(p.Id, "watch").Ok);
             var wing = sim.FacilityPlan.Wing(sim.NextLiberationSector(sim.S.Liberation.CurrentRegion).Id);
-            for (int sheet = 1; sheet <= 3; sheet++)
-            {
-                if (sheet > 1) Close(sim);
-                var card = Snap(sim).Person(p.Id);
-                Assert.AreEqual(Loc.F("Dinleme · PAFTA {0}", sheet), card.Strip, "kapanış " + (sheet - 1));
-                Assert.AreEqual(Loc.F("her vardiya bir pafta · {0}", Loc.F("sıradaki: PAFTA {0}", sheet)), card.HoverLine);
-                Assert.AreEqual(wing[sheet - 1].Id, sim.FacilityIntelTarget.Id, "Core'un hedefiyle aynı pafta");
-                Assert.AreEqual(Loc.F("kapanışta PAFTA {0} çıkar", sheet), FacilityWatchText.CloseLine(sim));
-            }
+            Assert.AreEqual(1, wing.Count, "kanadın tek odası");
+            var card = Snap(sim).Person(p.Id);
+            Assert.AreEqual(Loc.F("Dinleme · PAFTA {0}", 1), card.Strip, "kapanış 0");
+            Assert.AreEqual(Loc.F("her vardiya bir pafta · {0}", Loc.F("sıradaki: PAFTA {0}", 1)), card.HoverLine);
+            Assert.AreEqual(wing[0].Id, sim.FacilityIntelTarget.Id, "Core'un hedefiyle aynı pafta");
+            Assert.AreEqual(Loc.F("kapanışta PAFTA {0} çıkar", 1), FacilityWatchText.CloseLine(sim));
+            Assert.AreEqual(1, FacilityWatchText.Sheet(sim));
             Close(sim);
-            Assert.IsTrue(wing.All(r => sim.FacilityKnown(r.Id)), "üç kapanışta kanadın üç paftası");
+            Assert.IsTrue(wing.All(r => sim.FacilityKnown(r.Id)), "bir kapanışta kanadın tek paftası");
+            Assert.AreEqual(0, FacilityWatchText.Sheet(sim), "açılacak pafta yok");
             Assert.AreEqual("Dinleme · bitti", Snap(sim).Person(p.Id).Strip);
 
             Loc.SetLanguage(Loc.English, Loc.ParseTable(System.IO.File.ReadAllText("Assets/Corrigible/Resources/Localization/strings.txt"))[Loc.English]);
@@ -130,7 +132,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("Listening · SHEET 1", Snap(sim, true).Person(p.Id).Strip);
         }
 
-        /// <summary>Kulak kazanımıyla (bedel 1) bir kapanış iki pafta açar: üzerine gelme ve önizleme ikisini söyler (Core'un döngüsüyle aynı).</summary>
+        /// <summary>Kulak kazanımıyla (bedel 1) bir kapanış iki pafta açabilir; üzerine gelme ve önizleme Core'un döngüsüyle aynı sayıyı
+        /// söyler. Ek 5 (Ek5-A7a; Ek5-S54): kanadın tek paftası olduğu için Kulak'la da bir pafta açılır, metinler biri söyler (ad tarihî).</summary>
         [Test]
         public void Ear_TwoSheetsPerClose_TextsSayTwo()
         {
@@ -138,16 +141,17 @@ namespace Corrigible.Desk.Tests
             var p = Idle(sim);
             Assert.IsTrue(sim.AssignResident(p.Id, "watch").Ok);
             sim.Facility.Perks.Add(FacilityGear.Ear);   // test kurulumu: kazanım
-            Assert.AreEqual(2, FacilityWatchText.SheetsPerClose(sim));
-            Assert.AreEqual(Loc.F("her vardiya {0} pafta · {1}", 2, Loc.F("sıradaki: PAFTA {0}", 1)), Snap(sim).Person(p.Id).HoverLine);
-            Assert.AreEqual(Loc.F("kapanışta PAFTA {0}–{1} çıkar", 1, 2), FacilityWatchText.CloseLine(sim));
+            Assert.AreEqual(1, FacilityWatchText.SheetsPerClose(sim), "kanadın bilinmeyen tek paftası");
+            Assert.AreEqual(Loc.F("her vardiya bir pafta · {0}", Loc.F("sıradaki: PAFTA {0}", 1)), Snap(sim).Person(p.Id).HoverLine);
+            Assert.AreEqual(Loc.F("kapanışta PAFTA {0} çıkar", 1), FacilityWatchText.CloseLine(sim));
             var wing = sim.FacilityPlan.Wing(sim.NextLiberationSector(sim.S.Liberation.CurrentRegion).Id);
+            Assert.AreEqual(1, wing.Count);
             Close(sim);
-            Assert.IsTrue(sim.FacilityKnown(wing[0].Id) && sim.FacilityKnown(wing[1].Id), "Core da iki pafta açtı");
-            Assert.AreEqual(1, FacilityWatchText.SheetsPerClose(sim), "kalan tek pafta");
+            Assert.IsTrue(sim.FacilityKnown(wing[0].Id), "Core da tek paftayı açtı");
+            Assert.AreEqual(0, FacilityWatchText.SheetsPerClose(sim), "açılacak pafta kalmadı");
         }
 
-        /// <summary>Eski bedel (3): puan birikir, şerit sayaçtır.</summary>
+        /// <summary>Eski bedel (3): puan birikir, şerit sayaçtır. Ek 5 (Ek5-A7a): kanadın tek paftası, üç kapanışta açılır.</summary>
         [Test]
         public void StripAndHover_Cost3_FollowIntelAndNextSheet()
         {
@@ -155,8 +159,8 @@ namespace Corrigible.Desk.Tests
             var p = Idle(sim);
             Assert.IsTrue(sim.AssignResident(p.Id, "watch").Ok);
             var wing = sim.FacilityPlan.Wing(sim.NextLiberationSector(sim.S.Liberation.CurrentRegion).Id);
-            string[] strips = { "Dinleme 0/3", "Dinleme 1/3", "Dinleme 2/3", "Dinleme 0/3", "Dinleme 1/3" };
-            int[] sheets = { 1, 1, 1, 2, 2 };
+            string[] strips = { "Dinleme 0/3", "Dinleme 1/3", "Dinleme 2/3" };
+            int[] sheets = { 1, 1, 1 };
             for (int i = 0; i < strips.Length; i++)
             {
                 if (i > 0) Close(sim);
@@ -169,7 +173,8 @@ namespace Corrigible.Desk.Tests
                     card.HoverLine, "kapanış " + i);
                 Assert.AreEqual(wing[sheets[i] - 1].Id, sim.FacilityIntelTarget.Id, "Core'un hedefiyle aynı pafta");
             }
-            Assert.IsTrue(sim.FacilityKnown(wing[0].Id), "3 puan: giriş odasının planı açıldı");
+            Close(sim);
+            Assert.IsTrue(sim.FacilityKnown(wing[0].Id), "3 puan: saldırı odasının planı açıldı");
 
             // Açılacak oda yok: şerit "plan yok", puan tavanda (Core)
             foreach (var room in wing) if (!sim.Facility.Known.Contains(room.Id)) sim.Facility.Known.Add(room.Id);   // test kurulumu
@@ -210,6 +215,77 @@ namespace Corrigible.Desk.Tests
             var cook = BoardDropRules.Occupant(sim.Board, "cook");
             var swap = BoardPreviewText.For(BoardCardKind.Person, cook.Id, BoardTarget.Person(p.Id), sim);
             StringAssert.Contains(Loc.F("takas: {0} → {1}", p.Name, "MUTFAK"), swap.Body);
+        }
+
+        // ---------------------------------------------------------------- üç kutu (Ek5-V261)
+
+        static bool[] Boxes(Simulation sim) => Snap(sim).WatchWings.ToArray();
+
+        /// <summary>Ek 5 · F5: GÖZETİM'in kutuları bulunulan bölgenin üç kanadıdır; nöbet bir kapanışta cephe kanadının planını açınca ilk kutu
+        /// dolar. Nöbetçi yokken de üç kutu vardır; kurucu saf.</summary>
+        [Test]
+        public void WatchBoxes_FillWhenTheWatchOpensThePlan()
+        {
+            var sim = Retired();
+            CollectionAssert.AreEqual(new[] { false, false, false }, Boxes(sim), "nöbetçisiz üç boş kutu");
+            Assert.IsTrue(sim.AssignResident(Idle(sim).Id, "watch").Ok);
+            string before = Fingerprint(sim);
+            var s = Snap(sim);
+            Assert.AreEqual((0, 3), (s.WatchKnown, s.WatchTotal));
+            Assert.AreEqual(before, Fingerprint(sim), "kurucu saf");
+            Close(sim);
+            s = Snap(sim);
+            CollectionAssert.AreEqual(new[] { true, false, false }, s.WatchWings, "soldan sağa kanat sırası");
+            Assert.AreEqual((1, 3), (s.WatchKnown, s.WatchTotal));
+            Assert.IsTrue(sim.AssignResident(sim.Board.People.First(p => p.Job == "watch").Id, "rest").Ok);
+            CollectionAssert.AreEqual(new[] { true, false, false }, Boxes(sim), "nöbetçi çekilince bilinen plan unutulmaz");
+        }
+
+        /// <summary>
+        /// Alınan kanat her yolda bilinir (dolu kutu): baskın odanın raporuyla, sıradaki kanat evrakla. Düşen kanat bilinir kalır. Bölge bitince üç
+        /// kutu dolu, yeni cephede boş; Plan defteri kazanımıyla yeni cephenin ilk kutusu dolu başlar.
+        /// </summary>
+        [Test]
+        public void WatchBoxes_CapturedWingIsAlwaysKnown([Values(false, true)] bool planBook)
+        {
+            var sim = Retired();
+            bool Known(LiberationSectorState x) => sim.FacilityKnown(FacilityMaps.RoomId(x.Id, FacilityMaps.AttackIndex));
+            var region = sim.LiberationRegion(sim.S.Liberation.CurrentRegion);
+            Assert.IsTrue(sim.S.Liberation.Regions.All(r => r.Sectors.Count == 3), "her bölgede üç kanat, üç kutu");
+            for (int i = 0; i < 3; i++)
+            {
+                while (!sim.S.Teams.Any(Simulation.TeamReady)) Close(sim);
+                FacilityDeskKit.Raid(sim, region.Sectors[i].Id, true);
+                Assert.IsTrue(region.Sectors[i].Captured && Known(region.Sectors[i]), i + ". kanat alındı ve biliniyor");
+                CollectionAssert.AreEqual(new[] { true, true, i >= 1 }, Boxes(sim), i + ". baskından sonra (sıradaki kanat evrakla)");
+            }
+            // Düşen kanat (Core: FallSector'ın yazdığı): planı bilinir kalır
+            region.Sectors[2].Captured = false;
+            CollectionAssert.AreEqual(new[] { true, true, true }, Boxes(sim), "düşen kanadın planı bilinir");
+            region.Sectors[2].Captured = true;
+            // Oda raporu olmadan alınmış kanat (oyunda oluşmaz): yine dolu
+            string room = FacilityMaps.RoomId(region.Sectors[1].Id, FacilityMaps.AttackIndex);
+            sim.Facility.Known.Remove(room);
+            CollectionAssert.AreEqual(new[] { true, true, true }, Boxes(sim), "alınmış kanat dolu");
+            sim.Facility.Known.Add(room);
+
+            if (planBook) sim.Facility.Perks.Add(FacilityGear.PlanBook);   // test kurulumu: kazanım
+            var next = sim.S.Liberation.Regions.First(r => sim.SelectLiberationRegion(r.Id).Ok);
+            Assert.AreEqual(next.Id, sim.S.Liberation.CurrentRegion);
+            CollectionAssert.AreEqual(new[] { planBook, false, false }, Boxes(sim), "yeni cephe");
+        }
+
+        /// <summary>Mars finalinde de üç kanat, üç kutu.</summary>
+        [Test]
+        public void WatchBoxes_Mars()
+        {
+            var sim = Retired();
+            foreach (var r in sim.S.Liberation.Regions) foreach (var x in r.Sectors) { x.Captured = true; x.CapturedDay = sim.S.Day; }   // test kurulumu
+            var pulled = sim.PullLastSwitch();
+            Assert.IsTrue(pulled.Ok, pulled.Msg);
+            CollectionAssert.AreEqual(new[] { false, false, false }, Boxes(sim));
+            sim.S.Liberation.Mars.Sectors[0].Captured = true;
+            CollectionAssert.AreEqual(new[] { true, false, false }, Boxes(sim));
         }
 
         // ---------------------------------------------------------------- devir fişi

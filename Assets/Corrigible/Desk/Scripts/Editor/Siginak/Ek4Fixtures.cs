@@ -13,8 +13,9 @@ namespace Corrigible.Desk.EditorTools
     /// <list type="bullet">
     /// <item><see cref="K3t"/> (K23, K23-EN): 13. gün (V.014), karargâh (weu) özgür, sağ yarıda etiketli cephe seçili, cephenin 01'i
     /// alınmış (kadrodan biri yaralı döndü), GÖZETİM'de bir kişi, 1/3 ve 2/3 paftaları biliniyor.</item>
-    /// <item><see cref="K4t"/> (K4): K3t'nin tarifi; ayrıca iki kayıp (gerçek baskında), tasarımın cepleri, gelişimde bir kişi, bir kişi
-    /// boşta.</item>
+    /// <item><see cref="K4t"/> (K4; Ek 5 · F0'da yeniden seçildi, Ek5-S86 (a)): 13. gün, tohum 79'un sekiz kurucusu, kayıp ve kabul yok;
+    /// tasarımın cepleri, yaralı Analist (3/4), gelişimde bir kişi (1/3), destede bir kişi, girdisi eksik zırh emri, depoda bir rol kiti
+    /// ve bir zırh plakası.</item>
     /// <item><see cref="FR3"/> (FIN): uzun harekât; on iki bölge 45. günün baskınıyla özgür (n = 46 vardiya), en az bir kanat yeniden
     /// işgal (bırakılan kuşatma), son şalter aynı gün, Mars'ın üç kanadı 46, 48, 50. günlerde.</item>
     /// <item><see cref="KLSt"/> (KLS; Ek 4 · E4 adım 0b): FR3'ün aynı komutları 7/12'de durur (<see cref="FR3Until"/>): son şalter mühürlü.</item>
@@ -35,14 +36,27 @@ namespace Corrigible.Desk.EditorTools
         /// bilinir, 3/3 PLAN YOK; görevlinin satırı "kapanışta PAFTA 3"). Planın 10. günü üç paftayı da açıyordu (sapma, adim_0).
         /// </summary>
         public const int WatchDay = 12;
-        /// <summary>K4t: kayıpların baskın günü (karargâhın 03'ü) ve ilk kabulün günü (ilk aday grubu kapıda, V.005).</summary>
-        public const int LossDay = 5, FirstAdmitDay = 4, SecondAdmitFrom = 8;
+        /// <summary>
+        /// K4t (Ek 5 · F0): karargâhın 01, 02, 03'ünün günleri (<see cref="K4Schedule"/> notu). Günler, takas ve sandıklar 1 320 tariflik
+        /// taramanın en iyisi: 13. günde serbest hammadde metal 2, devre 4, kumaş 0, kimyasal 4 ve erzak 4 (tasarım 3 / 0 / 2 / 1 ve 22).
+        /// </summary>
+        public static readonly int[] K4RaidDays = { 1, 8, 11 };
+        /// <summary>K4t: Robin'in mutfağa geçtiği gün (üç kapanış: ustalığı eğitimli kalır, tüketim −2,5; öncesinde mutfak Iris'te), Margot'nun
+        /// gelişime girdiği gün (13. günde 1/3) ve Victor'un üretimi Nell'e bıraktığı ustalık kademesi (tasarımın "Üretim 2/3"ü).</summary>
+        public const int K4CookDay = 10, K4DevelopDay = 12, K4CraftTier = 2;
         /// <summary>FR3: baştaki boşta kapanışlar, kaç bölge özgürken başarısız baskınlar başlar (alarm kuşatmaya varana dek), 12/12'nin günü.</summary>
         public const int FinalIdle = 2, FinalFailAfter = 9, FinalLastDay = 45;
 
+        /// <summary>
+        /// Uzun harekâtın (FR3, KLSt, KLSa, KLSp) dengesi: sunucunun alarm düşüşü eski değerinde (4). Tarif E3 değerleriyle kilitli (7/12
+        /// 22. gün, bırakılan tek kuşatma 36. gün, 12/12 45. gün: FIN'in 46 vardiyası); Ek5-S79'un 0'ıyla kuşatmalar kendiliğinden gelir ve
+        /// tasarımın çizelgesi kurulamaz. Fikstür, eski bir kayıt gibi değerini kendi taşır; oyunun dengesi değişmez.
+        /// </summary>
+        static void FinalBalance(Balance b) => b.liberationAlarmPerServer = 4;
+
         const string HQ = "weu";
-        const string Watcher = "Victor", Analyst = "Quinn", Developer = "Margot", FounderLost = "Iris";
-        const string Tech = "Agnes", Emp = "Walter";
+        const string Watcher = "Victor", Analyst = "Quinn", Developer = "Margot", Spare = "Iris";
+        const string Tech = "Agnes", Emp = "Walter", Crafter = "Nell", Cook = "Robin";
 
         /// <summary>Tarifin sonucu: simülasyon, seçilen cephe ve günlük notları (kararlar, kabuller, baskınlar).</summary>
         public sealed class Result
@@ -70,12 +84,14 @@ namespace Corrigible.Desk.EditorTools
         }
 
         /// <summary>Karar bekleyen olay tutanağını güvenli seçenekle (yoksa ilk açık seçenekle) karara bağlar (<c>event_decide</c>;
-        /// <c>Rev3CaptureSet.FixtureDecided</c> kalıbı).</summary>
-        static void DecidePending(Simulation sim, Result res)
+        /// <c>Rev3CaptureSet.FixtureDecided</c> kalıbı). <paramref name="prefer"/>: açıksa önce bu seçenek (K4t).</summary>
+        static void DecidePending(Simulation sim, Result res, Func<string, string> prefer = null)
         {
             if (sim.PendingShelterEvent == null) return;
             var options = sim.ShelterEventOptions();
-            var pick = options.FirstOrDefault(o => o.Safe && o.Open) ?? options.FirstOrDefault(o => o.Open);
+            string wanted = prefer?.Invoke(sim.PendingShelterEvent.Kind);
+            var pick = options.FirstOrDefault(o => o.Id == wanted && o.Open) ?? options.FirstOrDefault(o => o.Safe && o.Open)
+                       ?? options.FirstOrDefault(o => o.Open);
             string kind = sim.PendingShelterEvent.Kind;
             if (pick == null) throw new InvalidOperationException("g" + sim.S.Day + " " + kind + ": açık seçenek yok");
             Must(sim.DecideShelterEvent(pick.Id), "g" + sim.S.Day + " " + kind);
@@ -97,7 +113,7 @@ namespace Corrigible.Desk.EditorTools
             if (RaidChainFixture.ChooseReward(sim)) res.Notes.Add("g" + sim.S.Day + " ödül " + region);
         }
 
-        // ---------------------------------------------------------------- K3t / K4t
+        // ---------------------------------------------------------------- K3t
 
         /// <summary>
         /// K23 kartının tohumu (<see cref="Rev3CaptureSet.ScanK23Seed"/> taraması, 2 Aralık 2026). Tohum 79'da karargâhın (weu) cephesindeki
@@ -110,25 +126,18 @@ namespace Corrigible.Desk.EditorTools
 
         /// <summary>K23 kartının durumu. <paramref name="labelRight"/>: bölgenin harita etiketi sağ yarıda mı (Play'de
         /// <c>!SiginakMap.SlipOnRight(id)</c>, haritası <paramref name="seed"/>'in; fiş solda).</summary>
-        public static Result K3t(Func<string, bool> labelRight, uint seed = K23Seed) => Build(labelRight, false, seed);
-
-        /// <summary>K4 kartının durumu: K3t'nin günleri, tohum 79 (tasarımın kişileri) ve karargâhın ilk cephesi (K4 haritayı göstermez).</summary>
-        public static Result K4t() => Build(_ => true, true, Seed);
-
-        static Result Build(Func<string, bool> labelRight, bool k4, uint seed)
+        public static Result K3t(Func<string, bool> labelRight, uint seed = K23Seed)
         {
             if (labelRight == null) throw new ArgumentNullException(nameof(labelRight));
             var sim = AdmissionFixtures.NewSimulation(seed);
             var res = new Result { Sim = sim };
             if (seed != Seed) res.Notes.Add("tohum " + seed);
-            string first = null, second = null;
             for (int guard = 0; guard < 64; guard++)
             {
                 DecidePending(sim, res);
                 int d = sim.S.Day;
                 if (d >= DesignDay) break;
-                if (k4) BoardDay(sim, res, d, ref first, ref second);
-                if (RaidDays.Contains(d)) Raid(sim, res, d, labelRight, k4);
+                if (RaidDays.Contains(d)) Raid(sim, res, d, labelRight);
                 if (d == WatchDay)
                 {
                     // Gözetimci: Boşta'nın görev alabilen ilki (tohum 79'da Victor, tasarımınki; yatan yaralı alamaz)
@@ -155,27 +164,17 @@ namespace Corrigible.Desk.EditorTools
                 Must(sim.AssignResident(analyst.Id, "ana"), "Analist cebine");
                 res.Notes.Add("g" + DesignDay + " " + analyst.Name + " → ANA");
             }
-            if (k4)
-            {
-                Must(sim.DevelopResident(Person(sim, Developer).Id, "har"), "gelişim");
-                res.Notes.Add("g" + DesignDay + " " + Developer + " → gelişim HAREKET");
-            }
-            Check(sim, res, labelRight, k4);
+            Check(sim, res, labelRight);
             return res;
         }
 
-        static void Raid(Simulation sim, Result res, int d, Func<string, bool> labelRight, bool k4)
+        static void Raid(Simulation sim, Result res, int d, Func<string, bool> labelRight)
         {
             var next = sim.NextLiberationSector(sim.S.Liberation.CurrentRegion);
             if (next == null) throw new InvalidOperationException("g" + d + ": açık kanat yok");
             Must(sim.StartLiberationRaid(next.Id), "g" + d + " baskın " + next.Id);
             string how;
-            if (next.Region == HQ && k4 && d == LossDay)
-            {
-                RaidChainFixture.Resolve(sim, RaidChainFixture.End.Win, RaidChainFixture.Dies, RaidChainFixture.Dies, RaidChainFixture.Returns);
-                how = "kazandı · TEK ve EMP düştü";
-            }
-            else if (next.Region != HQ && !k4)
+            if (next.Region != HQ)
             {
                 res.Analyst = sim.S.Raid.Params.Squad.Count > 2 ? sim.S.Raid.Params.Squad[2].PersonId : null;
                 RaidChainFixture.Resolve(sim, RaidChainFixture.End.Win, RaidChainFixture.Returns, RaidChainFixture.Returns, RaidChainFixture.Rescued);
@@ -200,68 +199,7 @@ namespace Corrigible.Desk.EditorTools
             }
         }
 
-        /// <summary>
-        /// K4t'nin pano işleri (gerçek komutlar). İki kayıp: tasarımın ceplerinde olmayan kurucu (<see cref="FounderLost"/>) ve ilk gruptan
-        /// alınan aday, rol kitleriyle sahaya çıkar ve düşer; kitleri onlarla gider, eksik kitler otomatik üretimle yeniden yapılır
-        /// (<c>board_stage</c>, kit tarifleri önce) ve sahiplerine takılır. İkinci gruptan alınan aday tasarımın tek boştaki kişisi olur.
-        /// </summary>
-        static void BoardDay(Simulation sim, Result res, int d, ref string first, ref string second)
-        {
-            var group = sim.Admission?.Group;
-            if (d == FirstAdmitDay && first == null && group != null && group.Count > 0)
-            {
-                var c = group[0].Resident;
-                Must(sim.ChooseCandidate(c.Id), "g" + d + " kabul " + c.Name);
-                first = c.Id;
-                res.Notes.Add("g" + d + " kabul " + c.Name);
-            }
-            else if (d >= SecondAdmitFrom && first != null && second == null && group != null && group.Count > 0)
-            {
-                var c = group[0].Resident;
-                Must(sim.ChooseCandidate(c.Id), "g" + d + " kabul " + c.Name);
-                second = c.Id;
-                res.Notes.Add("g" + d + " kabul " + c.Name);
-            }
-            if (d == LossDay)
-            {
-                if (first == null) throw new InvalidOperationException("g" + d + ": kabul edilmiş aday yok (ilk grup gelmedi)");
-                var lost = Person(sim, FounderLost);
-                Must(sim.AssignResident(lost.Id, "tek"), "g" + d + " " + lost.Name + " → TEK");
-                Must(sim.AssignResident(first, "emp"), "g" + d + " aday → EMP");
-                Must(sim.EquipResident(KitOf(sim, "kit_tek").Id, lost.Id), "g" + d + " Teknisyen kiti");
-                Must(sim.EquipResident(KitOf(sim, "kit_emp").Id, first), "g" + d + " EMP kiti");
-                res.Notes.Add("g" + d + " saha: " + lost.Name + " TEK, " + sim.Board.Person(first).Name + " EMP (kitleriyle)");
-            }
-            if (d == LossDay + 1)
-            {
-                Must(sim.AssignResident(Person(sim, Tech).Id, "tek"), "g" + d + " " + Tech + " → TEK");
-                Must(sim.AssignResident(Person(sim, Emp).Id, "emp"), "g" + d + " " + Emp + " → EMP");
-            }
-            if (d > LossDay)
-            {
-                foreach (var (kind, owner) in new[] { ("kit_tek", Tech), ("kit_emp", Emp) })
-                {
-                    var person = Person(sim, owner);
-                    if (sim.Board.Equipment.Any(e => e.OwnerId == person.Id && e.Kind == kind)) continue;
-                    var free = sim.Board.Equipment.FirstOrDefault(e => e.Kind == kind && !e.Bound && e.Charges > 0);
-                    if (free == null) continue;
-                    Must(sim.EquipResident(free.Id, person.Id), "g" + d + " " + kind + " → " + owner);
-                    res.Notes.Add("g" + d + " " + kind + " → " + owner);
-                }
-                string missing = new[] { "kit_tek", "kit_emp" }.FirstOrDefault(sim.BoardKitMissing);
-                if (missing != null)
-                {
-                    var recipe = sim.BoardRecipes.First(r => r.Id == missing);
-                    foreach (var input in recipe.Inputs) Must(sim.StageProductionMaterial(input.Kind, input.Quantity), "g" + d + " üretim " + missing);
-                    res.Notes.Add("g" + d + " üretim " + missing);
-                }
-            }
-        }
-
-        static BoardEquipment KitOf(Simulation sim, string kind) =>
-            sim.Board.Equipment.FirstOrDefault(e => e.Kind == kind && e.Charges > 0 && !e.Bound) ?? throw new InvalidOperationException("kit yok: " + kind);
-
-        static void Check(Simulation sim, Result res, Func<string, bool> labelRight, bool k4)
+        static void Check(Simulation sim, Result res, Func<string, bool> labelRight)
         {
             var hq = sim.LiberationRegion(HQ);
             if (hq == null || !hq.Completed) throw new InvalidOperationException("karargâh özgür değil");
@@ -273,25 +211,143 @@ namespace Corrigible.Desk.EditorTools
             var known = Enumerable.Range(1, 3).Select(i => sim.FacilityKnown(FacilityMaps.RoomId(next.Id, i))).ToArray();
             if (!known.Any(k => k)) throw new InvalidOperationException("hiç pafta bilinmiyor: " + next.Id);
             res.Notes.Add("paftalar " + next.Id + " " + string.Join("", known.Select(k => k ? "1" : "0")));
-            if (!k4)
+            var hurt = sim.Board.People.Where(p => p.Alive && p.Hp < p.MaxHp).ToList();
+            if (hurt.Count == 0) throw new InvalidOperationException("kadroda yaralı yok");
+            res.Notes.Add("yaralı " + string.Join(", ", hurt.Select(p => p.Name + " " + p.Hp + "/" + p.MaxHp + " " + p.Job)));
+        }
+
+        // ---------------------------------------------------------------- K4t
+
+        /// <summary>
+        /// K4 kartının durumu (Ek 5 · F0; tasarımın kişileri = tohum 79'un sekiz kurucusu, "8/10 kişi"): yalnız gerçek komutlar, kayıp ve
+        /// kabul yok. Eski tarif iki kayıp istiyordu ve tek odalı Core'da 11. günde tıkanıyordu (ölümlerin "anma" olayının yası bir uzmanı
+        /// yatırıyordu; Ek5-S86). Günlük iş <see cref="K4Schedule"/>'da, 13. günün panosu burada: Analist cebine döner, Victor GÖZETİM'e,
+        /// Iris Boşta'ya, zırh plakası emri açılır ve iki metali ayrılır (kumaş 0: form EKSİK).
+        /// </summary>
+        public static Result K4t()
+        {
+            var sim = AdmissionFixtures.NewSimulation(Seed);
+            var res = new Result { Sim = sim };
+            for (int guard = 0; guard < 64; guard++)
             {
-                var hurt = sim.Board.People.Where(p => p.Alive && p.Hp < p.MaxHp).ToList();
-                if (hurt.Count == 0) throw new InvalidOperationException("kadroda yaralı yok");
-                res.Notes.Add("yaralı " + string.Join(", ", hurt.Select(p => p.Name + " " + p.Hp + "/" + p.MaxHp + " " + p.Job)));
-                return;
+                DecidePending(sim, res, K4Choice);
+                PassDoor(sim, res);
+                if (sim.S.Day >= DesignDay) break;
+                K4Schedule(sim, res);
+                Close(sim);
             }
-            var expected = new Dictionary<string, string>
+            string day = "g" + DesignDay + " ";
+            if (sim.S.Day != DesignDay) throw new InvalidOperationException("K4t " + DesignDay + ". güne varmadı (gün " + sim.S.Day + ")");
+            Job(sim, Analyst, "ana");
+            Job(sim, Watcher, "watch");
+            ScrapSpares(sim, 1);
+            Must(sim.QueueProduction("armor"), day + "zırh emri");
+            Must(sim.ReserveProductionMaterial("metal", sim.BoardRecipes.First(r => r.Id == "armor").Inputs.First(i => i.Kind == "metal").Quantity), day + "metal");
+            res.Notes.Add(day + Analyst + " → ANA, " + Watcher + " → GÖZETİM, zırh emri (metal ayrıldı)");
+            CheckBoard(sim, res);
+            return res;
+        }
+
+        /// <summary>K4t'nin olay kararları: takas metal verir erzak alır, erzak uyarısında tam tayın (yarım tayında kimse iyileşmez); öbürleri güvenli.</summary>
+        static string K4Choice(string kind) => kind == "takas" ? "metal" : kind == "erzak_azaliyor" ? "tam" : null;
+
+        /// <summary>
+        /// K4t'nin bir vardiyası (kapanıştan önce). Görevler: mutfak <see cref="K4CookDay"/>'e dek Iris'te; üretim Victor'da, kademesi
+        /// <see cref="K4CraftTier"/> olunca Nell'de. Her kapanış bir ürün: kumaş varsa zırh plakası, yoksa Teknisyen kiti (devre harcar);
+        /// depodaki ürünler ertesi gün sökülür (bir kit kalır), böylece 13. günde kumaş biter. Baskın günlerinde karargâhın sıradaki kanadı:
+        /// iki ikmal baskınında büyük sandık açılır, üçüncüsünde Analist yaralı kurtarılır (iki vardiya yatar, 13. günde 3/4); karargâh
+        /// özgür kalınca ödül ve ilk cephe seçilir (GÖZETİM'in açacağı pafta olsun).
+        /// </summary>
+        static void K4Schedule(Simulation sim, Result res)
+        {
+            int d = sim.S.Day;
+            bool victorCrafts = sim.BoardSkillTier(Person(sim, Watcher), "craft") < K4CraftTier;
+            Job(sim, victorCrafts ? Crafter : Watcher, "rest");
+            Job(sim, victorCrafts ? Watcher : Crafter, "craft");
+            Job(sim, d < K4CookDay ? Cook : Spare, "rest");
+            Job(sim, d < K4CookDay ? Spare : Cook, "cook");
+            if (d == K4DevelopDay)
             {
-                [Tech] = "tek", [Emp] = "emp", [Analyst] = "ana", ["Nell"] = "craft", ["Robin"] = "cook", [Watcher] = "watch",
-                [Developer] = PlanningBoardData.DevelopMove,
+                Must(sim.DevelopResident(Person(sim, Developer).Id, "har"), "g" + d + " gelişim");
+                res.Notes.Add("g" + d + " " + Developer + " → gelişim HAREKET");
+            }
+            ScrapSpares(sim, 0);
+            string product = new[] { "armor", "kit_tek" }.FirstOrDefault(id => sim.BoardRecipes.First(r => r.Id == id).Inputs.All(i => sim.BoardMaterialFree(i.Kind) >= i.Quantity));
+            if (product != null)
+            {
+                Must(sim.QueueProduction(product), "g" + d + " emir " + product);
+                foreach (var input in sim.BoardRecipes.First(r => r.Id == product).Inputs)
+                    Must(sim.ReserveProductionMaterial(input.Kind, input.Quantity), "g" + d + " " + product + " " + input.Kind);
+            }
+            if (!K4RaidDays.Contains(d)) return;
+            var next = sim.NextLiberationSector(sim.S.Liberation.CurrentRegion) ?? throw new InvalidOperationException("g" + d + ": açık kanat yok");
+            Must(sim.StartLiberationRaid(next.Id), "g" + d + " baskın " + next.Id);
+            if (d == K4RaidDays[K4RaidDays.Length - 1])
+            {
+                RaidChainFixture.Resolve(sim, RaidChainFixture.End.Win, RaidChainFixture.Returns, RaidChainFixture.Returns, RaidChainFixture.Rescued);
+                res.Notes.Add("g" + d + " " + next.Id + " kazandı · ANA kurtarıldı");
+            }
+            else
+            {
+                RaidChainFixture.WinWithCrate(sim);
+                res.Notes.Add("g" + d + " " + next.Id + " kazandı · büyük sandık");
+            }
+            Reward(sim, res);
+            if (!sim.LiberationRegion(next.Region).Completed) return;
+            res.Region = sim.LiberationFrontier.First();
+            Must(sim.SelectLiberationRegion(res.Region), "g" + d + " cephe " + res.Region);
+            res.Notes.Add("g" + d + " cephe " + res.Region);
+        }
+
+        /// <summary>Görev değişmiyorsa komut yazılmaz (Core aynı göreve ikinci atamayı reddeder).</summary>
+        static void Job(Simulation sim, string name, string job)
+        {
+            var p = Person(sim, name);
+            if (p.Job != job) Must(sim.AssignResident(p.Id, job), "g" + sim.S.Day + " " + name + " → " + job);
+        }
+
+        /// <summary>Depodaki (sahipsiz) zırh plakalarından en yeni <paramref name="keepArmor"/> tanesi, Teknisyen kitlerinden en yenisi kalır; öbürleri HURDA'ya.</summary>
+        static void ScrapSpares(Simulation sim, int keepArmor)
+        {
+            foreach (var (kind, keep) in new[] { ("kit_tek", 1), ("armor", keepArmor) })
+            {
+                var stored = sim.Board.Equipment.Where(e => string.IsNullOrEmpty(e.OwnerId) && e.Kind == kind).ToList();
+                foreach (var item in stored.Take(stored.Count - keep)) Must(sim.ScrapEquipment(item.Id), "g" + sim.S.Day + " hurda " + kind);
+            }
+        }
+
+        /// <summary>Kapıdaki adaylar geri çevrilir (kimse alınmaz).</summary>
+        static void PassDoor(Simulation sim, Result res)
+        {
+            int waiting = sim.Admission?.Group.Count ?? 0;
+            if (waiting == 0) return;
+            Must(sim.PassCandidates(), "g" + sim.S.Day + " kapıdaki adaylar");
+            res.Notes.Add("g" + sim.S.Day + " kapıdaki " + waiting + " aday geri çevrildi");
+        }
+
+        /// <summary>K4t'nin kabulü: tasarımın cepleri, kayıp yok, destede yalnız Iris, Analist 3/4, gelişim 1/3, iş emrinde yalnız kumaş eksik,
+        /// depoda bir kit ve bir zırh, plan açık, kapı ve olay boş.</summary>
+        static void CheckBoard(Simulation sim, Result res)
+        {
+            void Need(bool ok, string what) { if (!ok) throw new InvalidOperationException("K4t: " + what); }
+            var jobs = new Dictionary<string, string>
+            {
+                [Tech] = "tek", [Emp] = "emp", [Analyst] = "ana", [Crafter] = "craft", [Cook] = "cook", [Watcher] = "watch",
+                [Developer] = PlanningBoardData.DevelopMove, [Spare] = "rest",
             };
-            foreach (var kv in expected)
-                if (Person(sim, kv.Key).Job != kv.Value) throw new InvalidOperationException(kv.Key + " cebinde değil (" + Person(sim, kv.Key).Job + ")");
-            var idle = sim.Board.People.Where(p => p.Alive && p.Job == "rest").ToList();
-            if (idle.Count != 1) throw new InvalidOperationException("boştaki kişi " + idle.Count + " (tasarımda 1)");
-            int dead = sim.Board.People.Count(p => !p.Alive);
-            if (dead < 2) throw new InvalidOperationException("kayıp " + dead + " (tasarımda 2)");
-            res.Notes.Add("boşta " + idle[0].Name + " · kayıp " + string.Join(", ", sim.Board.People.Where(p => !p.Alive).Select(p => p.Name)));
+            Need(sim.Board.People.Count == jobs.Count && sim.Board.People.All(p => p.Alive), "kişiler " + string.Join(", ", sim.Board.People.Select(p => p.Name + (p.Alive ? "" : " öldü"))));
+            foreach (var kv in jobs) Need(Person(sim, kv.Key).Job == kv.Value, kv.Key + " cebinde değil (" + Person(sim, kv.Key).Job + ")");
+            var ana = Person(sim, Analyst);
+            Need(ana.Hp == ana.MaxHp - 1 && ana.Down == 0, Analyst + " " + ana.Hp + "/" + ana.MaxHp + " yatış " + ana.Down);
+            Need(Person(sim, Developer).Growth == 1, Developer + " gelişim " + Person(sim, Developer).Growth);
+            Need(!sim.Board.Locked && sim.PendingShelterEvent == null && (sim.Admission?.Group.Count ?? 0) == 0, "plan kilitli, olay ya da aday bekliyor");
+            var order = sim.Board.Orders.Single();
+            var lacking = sim.BoardRecipes.First(r => r.Id == order.RecipeId).Inputs.Where(i => order.Reserves.Where(r => r.Kind == i.Kind).Sum(r => r.Quantity) < i.Quantity).ToList();
+            Need(order.RecipeId == "armor" && lacking.Count == 1 && lacking[0].Kind == "kumas" && sim.BoardMaterialFree("kumas") == 0, "iş emrinde eksik girdi kumaş değil");
+            var stored = sim.Board.Equipment.Where(e => string.IsNullOrEmpty(e.OwnerId)).Select(e => e.Kind).OrderBy(k => k, StringComparer.Ordinal).ToList();
+            Need(stored.SequenceEqual(new[] { "armor", "kit_tek" }), "depo " + string.Join(", ", stored));
+            res.Notes.Add("erzak " + sim.Shelter.Supplies.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " · serbest "
+                          + string.Join(", ", PlanningBoardData.MaterialKinds.Select(k => k + " " + sim.BoardMaterialFree(k))) + " · boşta " + Spare);
         }
 
         // ---------------------------------------------------------------- FR3
@@ -306,7 +362,7 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         public static Result FR3()
         {
-            var sim = AdmissionFixtures.NewSimulation(Seed);
+            var sim = AdmissionFixtures.NewSimulation(Seed, FinalBalance);
             var res = new Result { Sim = sim };
             bool failing = false, failed = false;
             int fails = 0;
@@ -400,7 +456,7 @@ namespace Corrigible.Desk.EditorTools
         public static Result FR3Until(Func<Simulation, bool> stop, string what = "durma koşulu")
         {
             if (stop == null) throw new ArgumentNullException(nameof(stop));
-            var sim = AdmissionFixtures.NewSimulation(Seed);
+            var sim = AdmissionFixtures.NewSimulation(Seed, FinalBalance);
             var res = new Result { Sim = sim };
             bool Hit(string after)
             {

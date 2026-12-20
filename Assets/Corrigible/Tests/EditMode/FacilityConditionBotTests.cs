@@ -8,9 +8,8 @@ using static Corrigible.Tests.FacilityKit;
 namespace Corrigible.Tests
 {
     /// <summary>
-    /// Tesis aşama 12, baskın botu (aşama 12 tasarımı §9.1, §9.4): bot Katar'ı (na) ve Yalpa'yı (oc) istisnasız oynar; AYIR politikası
-    /// (<see cref="RaidBot.Detach"/>) Katar'ın dönüş geçidinde çalışır, verilmeyen AYIR'ın nedeni sayılır; kenardan düşen ekip üyesinin
-    /// bedeli politikadan gelir (<see cref="RaidBot.Edge"/>): "hic" kendi üyesini düşürmez, "kacis" yetişemeyecek üyeyi EMP ile kenardan
+    /// Tesis aşama 12, baskın botu (aşama 12 tasarımı §9.1, §9.4): bot Katar'ı (na) ve Yalpa'yı (oc) istisnasız oynar; kenardan düşen
+    /// ekip üyesinin bedeli politikadan gelir (<see cref="RaidBot.Edge"/>): "hic" kendi üyesini düşürmez, "kacis" yetişemeyecek üyeyi EMP ile kenardan
     /// atar (rapor "k", sonuçta ölmez, yatar); kenardan düşen makine, yatış ve kayma efektlerden bir kez sayılır, kayma itme sayılmaz.
     /// Harekât <see cref="FacilityKit.SimAt"/> ile yalnız komutlarla kurulur; oda düzeyi testler tahtayı test yardımcılarıyla kurar.
     /// </summary>
@@ -19,7 +18,7 @@ namespace Corrigible.Tests
         static Baskin.Pt Pt(int x, int y) => new Baskin.Pt(x, y);
 
         /// <summary>Testlerde seçenek sayısı küçük (süre); oyunun kendisi aynı yoldan gelir.</summary>
-        static RaidBot Bot(string ayir = "hep", string kenar = "hic") => new RaidBot { Alternatives = 3, Detach = ayir, Edge = kenar };
+        static RaidBot Bot(string kenar = "hic") => new RaidBot { Alternatives = 3, Edge = kenar };
 
         /// <summary>Baskını bot oynar; oda başına (rapor, sayaç, son tahta) listesi döner, sonuç yazılmaz.</summary>
         static List<(RoomReport rep, RaidBot.Tally tally, Baskin.BState B)> Play(Simulation sim, RaidBot bot, out RaidResult result)
@@ -27,7 +26,7 @@ namespace Corrigible.Tests
             var rooms = new List<(RoomReport, RaidBot.Tally, Baskin.BState)>();
             bot.OnRoom = (B, rep, t) =>
             {
-                Assert.IsTrue(B.Phase == "pass" || B.Phase == "won" || B.Phase == "lost", "oda bitmedi: " + B.Phase);
+                Assert.IsTrue(B.Phase == "won" || B.Phase == "lost", "oda bitmedi: " + B.Phase);
                 rooms.Add((rep, t, B));
             };
             result = bot.PlayFacility(sim);
@@ -47,12 +46,12 @@ namespace Corrigible.Tests
 
         // ---------- Katar: zincir ----------
         [Test]
-        public void Bot_Katar_PlaysTheChain([Values("hep", "hic")] string ayir, [Values("hic", "kacis")] string kenar, [Range(1, 3)] int seed)
+        public void Bot_Katar_PlaysTheChain([Values("hic", "kacis")] string kenar, [Range(1, 3)] int seed)
         {
             var sim = Ordered((uint)seed, "na", "katar");
             int start = sim.Record.commands.Count;
             var squad = sim.S.Raid.Params.Squad.ToList();
-            var rooms = Play(sim, Bot(ayir, kenar), out var result);
+            var rooms = Play(sim, Bot(kenar), out var result);
             Assert.IsTrue(sim.RaidRoomsClosed, "oda zinciri bitmedi");
             CollectionAssert.AreEqual(rooms.Select(r => r.rep.Encode()).ToList(), sim.S.Raid.Reports.Select(r => r.Encode()).ToList());
             Assert.AreEqual(sim.FacilityRaidResult().Encode(), result.Encode());
@@ -62,12 +61,6 @@ namespace Corrigible.Tests
                 // Giriş vagonunda (G, g) şart yok, kenar olayı yok; A ve H Katar
                 Assert.AreEqual(rep.Room == 1 ? null : "katar", B.Ev?.Id, at);
                 if (rep.Room == 1) Assert.AreEqual(0, t.EdgeMachines + t.EdgeTeam + t.EdgeOther, "girişte kenar olayı: " + at);
-                // Gidişte (G, A) AYIR fırsatı ve takip yok
-                if (!rep.Return && rep.Room < 3) Assert.IsTrue(t.Detaches == 0 && t.DetachMiss.Count == 0 && t.Followers == 0, "gidişte AYIR/takip: " + at);
-                Assert.AreEqual(rep.Follow.Count, t.Followers, "raporun takipçileri: " + at);
-                Assert.AreEqual(rep.Decouple ? 1 : 0, t.Detaches, "raporun AYIR'ı: " + at);
-                if (ayir == "hic") Assert.AreEqual(0, t.Detaches, "hic: AYIR yok");
-                if (t.Detaches > 0) Assert.AreEqual(0, t.Followers, "AYIR takibi keser");
                 Assert.AreEqual(0, t.Tilts, "Katar'da yatış yok");
             }
             var res = sim.ResolveRaid(result);
@@ -82,108 +75,48 @@ namespace Corrigible.Tests
                 Assert.AreEqual(Math.Max(1, sim.B.facilityFallInjuryTurns), p.Down);
             }
             Assert.AreEqual(rooms.Sum(r => r.tally.EdgeTeam), result.Overboard.Count, "kenardan düşen uzman sonuçta");
-            TestContext.WriteLine($"{ayir}/{kenar} tohum {seed}: oda {rooms.Count}, AYIR {rooms.Sum(r => r.tally.Detaches)}, takip "
-                + $"{rooms.Sum(r => r.tally.Followers)}, kenar makine {rooms.Sum(r => r.tally.EdgeMachines)} ekip {result.Overboard.Count}, zafer {sim.S.RaidLog.Last().Success}");
+            TestContext.WriteLine($"{kenar} tohum {seed}: oda {rooms.Count}, kenar makine {rooms.Sum(r => r.tally.EdgeMachines)} ekip {result.Overboard.Count}, zafer {sim.S.RaidLog.Last().Success}");
         }
 
-        // ---------- Katar: AYIR (oda düzeyi) ----------
-        /// <summary>H (Katar) kaçışta, düz zemin, bütün ekip batı geçidinde (GEÇ verilebilir); <paramref name="follower"/>: batı geçidinin
-        /// bitişiğinde bir dron (takip eder). <paramref name="before"/> ekip kapıya girmeden önce (ör. Teknisyen düşer).</summary>
-        static Baskin.BState AtReturnGate(out RaidParams p, out List<RoomReport> reps, bool follower, Action<Baskin.BState> before = null)
+        // ---------- Katar: kapı (oda düzeyi) ----------
+        /// <summary>Emrin tek odası (Ek5-A2: saldırı odası, dizin 3, Katar) kaçışta, düz zemin, ekip kapının (H5/H4) yakınında, kapının
+        /// bitişiğinde bir dron; kapı tesisin girişidir (Ek5-A3a, Ek5-S7 (c)). Bot ekibi kapıdan çıkarır, baskın biter, makine takip etmez
+        /// (tek rapor, sıradaki oda yok); Teknisyen'in yeteneği harcanmışken ya da Teknisyen yerdeyken de. Ek5-Y5a: AYIR ve takip sayaçları
+        /// yoluyla birlikte kalktı (eski adlar <c>Bot_Katar_NoDecoupleAtDoor_TeamExits</c>, <c>Bot_Katar_NoFollowersAtDoor</c>,
+        /// <c>Bot_Katar_DecoupleRule_WhenTechSpentOrDown</c>).</summary>
+        [Test]
+        public void Bot_Katar_TeamExits_MachineNearDoor([Values("", "spent", "down")] string tech)
         {
-            p = Params(Wing("na_1"), 11);
-            reps = new List<RoomReport> { Rep(1), Rep(2) };
+            var p = Params(Wing("na_1"), 11);
+            var reps = new List<RoomReport>();
             var H = Open(p, reps);
             Assert.AreEqual(3, H.Room.Index);
             Assert.AreEqual("katar", H.Ev?.Id);
             Flat(H, Pt(5, 5), Pt(6, 5), Pt(6, 6));
             StartEscape(H);
-            if (follower)
-            {
-                var w = H.Room.West.OrderBy(t => t.Y).First();
-                AddMachine(H, "dron", Pt(w.X + 1, w.Y));
-                Assert.AreEqual(1, Baskin.FollowerIds(H).Count);
-            }
-            before?.Invoke(H);
-            ToGate(H);
-            Assert.IsTrue(Baskin.CanPass(H));
-            return H;
-        }
-
-        [Test]
-        public void Bot_Katar_Detach_NoFollowers([Values("hep", "takip")] string ayir)
-        {
-            var H = AtReturnGate(out var p, out var reps, true);
-            var t = Bot(ayir).Play(H);
-            Assert.AreEqual("pass", H.Phase);
-            Assert.IsTrue(H.Decoupled, "AYIR verildi");
-            Assert.AreEqual(1, t.Detaches);
-            Assert.AreEqual(0, t.DetachMiss.Count);
-            Assert.AreEqual(0, t.Followers);
-            Assert.IsEmpty(Baskin.FollowerIds(H));
+            Assert.IsTrue(Baskin.IsFinalExit(H), "Katar'ın kapısı tesisin girişi");
+            var w = H.Room.West.OrderBy(t => t.Y).First();
+            var spot = FreeNeighbor(H, w);
+            Assert.IsNotNull(spot);
+            AddMachine(H, "dron", spot.Value);
+            var tek = H.Units.First(u => Baskin.IsSpecialist(u) && u.Type == "tek");
+            if (tech == "spent") tek.Acted = true;
+            if (tech == "down") Down(H, tek);
+            Bot().Play(H);
+            Assert.AreEqual("won", H.Phase);
             var r = File(p, reps, H);
-            Assert.IsTrue(r.Decouple);
-            Assert.IsEmpty(r.Follow);
-            Assert.IsNull(RaidChain.Next(p, reps), "takip yok: temiz vagonlar yürünür, baskın biter");
-        }
-
-        [Test]
-        public void Bot_Katar_Pass_FollowersPlaced()
-        {
-            var H = AtReturnGate(out var p, out var reps, true);
-            var t = Bot("hic").Play(H);
-            Assert.AreEqual("pass", H.Phase);
-            Assert.IsFalse(H.Decoupled);
-            Assert.AreEqual(0, t.Detaches);
-            Assert.AreEqual(1, Get(t.DetachMiss, "pol"), "politika AYIR istemedi");
-            Assert.AreEqual(1, t.Followers);
-            var r = File(p, reps, H);
-            CollectionAssert.AreEqual(new[] { 0 }, r.Follow);
-            Assert.AreEqual(new RoomStep(2, true), RaidChain.Next(p, reps), "takipçi temiz vagonu oynatır");
-            var A = Open(p, reps);
-            Assert.IsTrue(A.Escape);
-            var dron = A.Units.Where(u => u.Side == 'e' && !u.Dead && u.Type == "dron").ToList();
-            Assert.AreEqual(1, dron.Count, "takipçi sonraki vagonda");
-            int near = A.Room.Forward.Min(g => Math.Abs(g.X - dron[0].X) + Math.Abs(g.Y - dron[0].Y));
-            Assert.LessOrEqual(near, 2, "doğu geçidine yakın");
-
-            // "takip": takipçi yokken AYIR verilmez (GEÇ)
-            var H2 = AtReturnGate(out _, out _, false);
-            var t2 = Bot("takip").Play(H2);
-            Assert.IsFalse(H2.Decoupled);
-            Assert.AreEqual(1, Get(t2.DetachMiss, "pol"));
-        }
-
-        [Test]
-        public void Bot_Katar_DetachMissed_WhenTechSpentAbility()
-        {
-            // Teknisyen bu tur yeteneğini kullandı: AYIR verilemez (acted), GEÇ verilir, takip işler
-            var H = AtReturnGate(out var p, out var reps, true);
-            H.Units.First(u => Baskin.IsSpecialist(u) && u.Type == "tek").Acted = true;
-            Assert.AreEqual("acted", Baskin.DecoupleBlock(H));
-            var t = Bot("hep").Play(H);
-            Assert.AreEqual("pass", H.Phase);
-            Assert.IsFalse(H.Decoupled);
-            Assert.AreEqual(0, t.Detaches);
-            Assert.AreEqual(1, Get(t.DetachMiss, "acted"));
-            Assert.AreEqual(1, t.Followers);
-            CollectionAssert.AreEqual(new[] { 0 }, File(p, reps, H).Follow);
-
-            // Teknisyen yerde: nedeni "tek"
-            var H2 = AtReturnGate(out _, out _, true, B => Down(B, B.Units.First(u => Baskin.IsSpecialist(u) && u.Type == "tek")));
-            Assert.AreEqual("tek", Baskin.DecoupleBlock(H2));
-            var t2 = Bot("hep").Play(H2);
-            Assert.AreEqual(1, Get(t2.DetachMiss, "tek"));
-            Assert.AreEqual(0, t2.Detaches);
+            Assert.AreEqual("won", r.End);
+            Assert.AreEqual(tech == "down" ? 2 : 3, r.Team.Count(m => m.State == "a"), "ayaktakiler çıktı");
+            Assert.IsNull(RaidChain.Next(p, reps), "Ek5-A2: tek oda, baskın biter");
         }
 
         // ---------- Katar: kenar ----------
-        /// <summary>A (Katar, gidiş), düz zemin: EMP uzmanı (3,3), Analist kuzey kenarında (3,0), Teknisyen (5,5); makine (2,1). EMP'nin (3,1)
+        /// <summary>Emrin tek odası (Ek5-A2; Katar, kaçıştan önce), düz zemin: EMP uzmanı (3,3), Analist kuzey kenarında (3,0), Teknisyen (5,5); makine (2,1). EMP'nin (3,1)
         /// atışı makineyi iter ve Analist'i kenardan düşürür.</summary>
         static Baskin.BState EdgeBoard(int maxTurns)
         {
             var p = Params(Wing("na_1"), 11);
-            var B = Open(p, new List<RoomReport> { Rep(1) });
+            var B = Open(p, new List<RoomReport>());
             Assert.AreEqual("katar", B.Ev?.Id);
             var team = B.Units.Where(Baskin.IsSpecialist).OrderBy(u => u.Slot).ToList();
             Flat(B, team.Select(u => u.Type == "emp" ? Pt(3, 3) : u.Type == "ana" ? Pt(3, 0) : Pt(5, 5)).ToArray());
@@ -204,7 +137,7 @@ namespace Corrigible.Tests
             Assert.IsTrue(lure.Units.Any(u => Baskin.IsSpecialist(u) && u.Overboard));
 
             var B = EdgeBoard(3);
-            var t = Bot("hep", "hic").Play(B);
+            var t = Bot("hic").Play(B);
             Assert.AreEqual(0, t.EdgeTeam, "hic: üye kenardan atılmaz");
             Assert.IsFalse(B.Units.Any(u => Baskin.IsSpecialist(u) && u.Overboard));
         }
@@ -218,12 +151,7 @@ namespace Corrigible.Tests
         {
             var sim = Ordered(79, "na", "katar");
             var squad = sim.S.Raid.Params.Squad.ToList();
-            for (int k = 0; k < 2; k++)
-            {
-                var B = sim.OpenRaidRoom();
-                Calm(B); ToGate(B); Assert.IsTrue(Baskin.Pass(B));
-                Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(B)).Ok);
-            }
+            // Ek5-A2: emrin tek odası saldırı odasıdır (G ve A yürünmez)
             var H = sim.OpenRaidRoom();
             Assert.AreEqual(3, H.Room.Index);
             var team = H.Units.Where(Baskin.IsSpecialist).OrderBy(u => u.Slot).ToList();
@@ -233,7 +161,7 @@ namespace Corrigible.Tests
             var ana = team.First(u => u.Type == "ana");
             ToGate(H, tek);
             H.MaxTurns = H.Turn;
-            var t = Bot("hep", kenar).Play(H);
+            var t = Bot(kenar).Play(H);
             if (kenar == "hic")
             {
                 Assert.IsFalse(ana.Overboard, "hic: kenardan atılmaz");
@@ -245,12 +173,7 @@ namespace Corrigible.Tests
             var rep = sim.RaidRoomReport(H);
             Assert.AreEqual("k", rep.Team[ana.Slot].State);
             Assert.IsTrue(sim.AdvanceRaidRoom(rep).Ok);
-            for (int guard = 0; guard < 3 && !sim.RaidRoomsClosed; guard++)
-            {
-                var B = sim.OpenRaidRoom();
-                PlayRoom(B, 0);
-                Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(B)).Ok);
-            }
+            Assert.IsTrue(sim.RaidRoomsClosed, "tek rapor son rapordur");
             var result = sim.FacilityRaidResult();
             CollectionAssert.AreEqual(new[] { ana.Slot }, result.Overboard);
             Assert.IsTrue(sim.ResolveRaid(result).Ok);
@@ -263,14 +186,18 @@ namespace Corrigible.Tests
         [Test]
         public void Bot_Katar_PushesMachineOff()
         {
-            // A (Katar, gidiş): kuzey kenarında canı yüksek bakım robotu (3,0), yanında bu tur yürümüş Teknisyen (3,1); öbür uzmanlar
-            // kapıda. Teknisyen'in tek kazançlı hamlesi sabotajla makineyi kenardan düşürmek (kopyadaki doğrulama makineyi yok görür)
+            // Katar'ın saldırı odası: kuzey kenarında canı yüksek bakım robotu (3,0), yanında bu tur yürümüş Teknisyen (3,1); öbür uzmanlar
+            // kapıdan çıktı. Teknisyen'in tek kazançlı hamlesi sabotajla makineyi kenardan düşürmek (kopyadaki doğrulama makineyi yok
+            // görür). Ek5-A3a: kaçıştan önce kapı yok (sürüm 15'te gidişteki A'nın ileri geçidiydi); öbürleri kaçışta kapıdan çıkar
+            // (Ek5-S7 (c)), Teknisyen tahtada kalır
             var p = Params(Wing("na_1"), 11);
-            var B = Open(p, new List<RoomReport> { Rep(1) });
+            var B = Open(p, new List<RoomReport>());
             var team = B.Units.Where(Baskin.IsSpecialist).OrderBy(u => u.Slot).ToList();
             Flat(B, team.Select(u => u.Type == "tek" ? Pt(3, 1) : u.Type == "emp" ? Pt(5, 5) : Pt(6, 6)).ToArray());
             var e = AddMachine(B, "bakim", Pt(3, 0), 9);
+            StartEscape(B);
             foreach (var u in team.Where(u => u.Type != "tek")) ToGate(B, u);
+            Assert.IsTrue(team.Where(u => u.Type != "tek").All(u => u.Out), "kapıdan çıktılar");
             var tek = team.First(u => u.Type == "tek");
             tek.Moved = true;
             B.MaxTurns = 4;
@@ -295,7 +222,7 @@ namespace Corrigible.Tests
                 // Takvim: yatış yalnız 2/4/6. tur sonunda ve bütçe içinde (son turda değil)
                 Assert.LessOrEqual(t.Tilts, Baskin.TiltSchedule(B.MaxTurns).Count, "takvim dışı yatış");
                 if (rep.Room == 1) Assert.AreEqual(0, t.Tilts + t.Slides.Values.Sum());
-                Assert.AreEqual(0, t.EdgeMachines + t.EdgeTeam + t.EdgeOther + t.Detaches + t.DetachMiss.Count, "Yalpa'da kenar ve AYIR yok");
+                Assert.AreEqual(0, t.EdgeMachines + t.EdgeTeam + t.EdgeOther, "Yalpa'da kenar yok");
             }
             Assert.IsTrue(sim.ResolveRaid(result).Ok);
             TestContext.WriteLine($"tohum {seed}: oda {rooms.Count}, yatış {rooms.Sum(r => r.tally.Tilts)}, kayma {rooms.Sum(r => r.tally.Slides.Values.Sum())}, zafer {sim.S.RaidLog.Last().Success}");
@@ -328,7 +255,7 @@ namespace Corrigible.Tests
         {
             // Katar: EMP makineyi kenardan düşürür ("fall"; kaynak emp)
             var p = Params(Wing("na_1"), 11);
-            var A = Open(p, new List<RoomReport> { Rep(1) });
+            var A = Open(p, new List<RoomReport>());
             var team = A.Units.Where(Baskin.IsSpecialist).OrderBy(u => u.Slot).ToList();
             Flat(A, team.Select(u => u.Type == "emp" ? Pt(3, 3) : u.Type == "tek" ? Pt(6, 6) : Pt(5, 6)).ToArray());
             var e = AddMachine(A, "dron", Pt(3, 0));
@@ -343,7 +270,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(0, t.EdgeTeam);
 
             // Yalpa: 2. tur sonunda batıya yatış; üç uzman (biri sivil dolabına çarpar), hurda ve yük kayar
-            var Y = Open(Params(Wing("oc_1"), 13), new List<RoomReport> { Rep(1) });
+            var Y = Open(Params(Wing("oc_1"), 13), new List<RoomReport>());
             Assert.AreEqual("yalpa", Y.Ev?.Id);
             Flat(Y, Pt(3, 3), Pt(1, 5), Pt(4, 1));
             Y.MaxTurns = 5; Y.StillTurns = 99; Y.Turn = 2;
@@ -365,14 +292,6 @@ namespace Corrigible.Tests
             RaidBot.CountFx(Y, ty);
             Assert.AreEqual(1, ty.Tilts, "yürüyüşten sonra yeniden sayılmaz");
             Assert.AreEqual(3, Get(ty.Slides, "p"));
-
-            // AYIR: "decouple" bir kez
-            var H = AtReturnGate(out _, out _, false);
-            var td = new RaidBot.Tally();
-            Assert.IsTrue(Baskin.Decouple(H));
-            RaidBot.CountFx(H, td);
-            RaidBot.CountFx(H, td);
-            Assert.AreEqual(1, td.Detaches);
         }
 
         // ---------- Determinizm ----------
@@ -383,8 +302,8 @@ namespace Corrigible.Tests
             {
                 var a = Ordered(79, region, ev);
                 var b = Ordered(79, region, ev);
-                var ra = Play(a, Bot("hic", "kacis"), out var resA);
-                var rb = Play(b, Bot("hic", "kacis"), out var resB);
+                var ra = Play(a, Bot("kacis"), out var resA);
+                var rb = Play(b, Bot("kacis"), out var resB);
                 CollectionAssert.AreEqual(ra.Select(r => r.rep.Encode()).ToList(), rb.Select(r => r.rep.Encode()).ToList(), region);
                 Assert.AreEqual(resA.Encode(), resB.Encode());
                 Assert.IsTrue(a.ResolveRaid(resA).Ok);

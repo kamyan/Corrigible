@@ -5,24 +5,18 @@ using UnityEngine;
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Panonun DEPO bandı (R15a, R16b): dört hammadde stok kartı <c>Mat_*</c> çapalarında (sırayla metal, devre, kumaş,
-    /// kimyasal; havuzdan çıkmaz), beş kit yığını <c>Kit_0..4</c>'te (kit_tek, kit_emp, kit_ana, armor, emp_cell; kayıt 24: bakım kiti kalktı). Tesis
-    /// aşama 9: kitlerin altında yedi ekipmanın ikinci sırası (<see cref="BoardLayout.Gear"/>; yalnız tesis kipinde ve dolu yığında).
-    /// Yığında en çok üç kart çizilir: en yenisi üstte, çapada ve en önde (seviye 2), alttakiler 0,9 mm sağ-aşağıda ve
-    /// arkada; "×n" etiketi (TXT_Count_i), boş yığında "×0" soluk. Reddedilen hazırlamada stok kartının serbest sayısı 0,2 s
-    /// kırmızı yanar. Aşama 5 (R18d): yeni ürün TARİF kutusundan yığına 0,3 s'de kayar (<see cref="SlideIn"/>) ve üstünde kırmızı
-    /// YENİ levhası durur (<see cref="ShowNew"/>). Kartları <see cref="BoardView3D"/> verir; sürükleme denetleyicisinin tuttuğu kart için null gelir ve
+    /// Panonun DEPO'su: dört hammadde kartı <c>Mat_*</c> çapalarında (sırayla metal, devre, kumaş, kimyasal; havuzdan çıkmaz) ve depodaki eşyanın
+    /// yığınları. Yalnız dolu yığınlar çizilir: önce kitler, sonra ekipman (<see cref="StackCard"/>, <see cref="BoardLayout.DepotStack"/>; Ek5-F8). Yığında
+    /// en çok üç kart çizilir: en yenisi üstte ve en önde, alttakiler 0,9 mm sağ-aşağıda ve arkada; yığının sayısı üst kartın yüzünde ("×n",
+    /// <see cref="BoardCardView.SetDepotStack"/>). <c>TXT_Count_i</c> sayaçları boş kalır (sahnede kapalı).
+    /// Reddedilen hazırlamada hammadde kartının sayısı 0,2 s kırmızı yanar (<see cref="DenyFlash"/>). Yeni ürün TARİF kutusundan yığına 0,3 s'de kayar
+    /// (<see cref="SlideIn"/>; Aşama 5 · R18d). Kartları <see cref="BoardView3D"/> verir; sürükleme denetleyicisinin tuttuğu kart için null gelir ve
     /// dokunulmaz.
-    /// <para>Ek 4 · E3 11.9 (K4-S6): yalnız dolu yığınlar çizilir, kitler ve ekipman aynı bantta soldan sıkışık (<see cref="StackCard"/>,
-    /// <see cref="BoardLayout.DepotStackCentre"/>); yığının sayısı üst kartın kit kartı yüzünde ("×n", <see cref="BoardCardView.SetDepotCount"/>),
-    /// <c>TXT_Count_i</c> sayaçları boş kalır (sahnede kapalı). Hammadde kartları tasarımda raptiyesiz (mıknatıs gizli).</para>
     /// </summary>
     public sealed class StoreView : MonoBehaviour
     {
         [Tooltip("TXT_Count_0..4 (beş kit yığınının ×n etiketi; dinamik, DeskLocText yok).")]
         [SerializeField] TMP_Text[] counts = new TMP_Text[5];
-        [Tooltip("Aşama 5: yeni ürünün kırmızı YENİ levhası (sahnede; başta pasif).")]
-        [SerializeField] NewItemTag newTag;
 
         readonly BoardCardView[] lastMaterials = new BoardCardView[4];
         readonly bool[] materialPlaced = new bool[4];
@@ -44,9 +38,6 @@ namespace Corrigible.Desk
 
         /// <summary>Ürün kayışı bitti (kart yığının üst kart yerinde); BoardView3D <c>NewItemSlid</c>'i yayar.</summary>
         public event Action<BoardCardView> SlideFinished;
-
-        /// <summary>YENİ levhası (sahnede bağlıysa).</summary>
-        public NewItemTag NewTag => newTag;
 
         /// <summary>Kayan kart (yoksa null).</summary>
         public BoardCardView Sliding => slideCard;
@@ -92,7 +83,7 @@ namespace Corrigible.Desk
             slideCard = null;
         }
 
-        /// <summary>Kartın yığındaki yeri (son düzenin yığını; en yeni = üst kart, seviye 2). Yoksa false.</summary>
+        /// <summary>Kartın yığındaki yeri (son düzenin yığını; en yeni = üst kart). Yoksa false.</summary>
         public bool TopSlotOf(string itemId, out Vector3 local)
         {
             local = default;
@@ -122,7 +113,7 @@ namespace Corrigible.Desk
         static bool Filled(KitStackData k) => k != null && k.TopIds.Count > 0;
 
         /// <summary>
-        /// Ek 4 · E3 11.9 (K4-S6): yığının (satır 0 kitler, 1 ekipman; k türün dizini) sıkıştırılmış sırası ve dolu yığın sayısı: önce dolu
+        /// Yığının (satır 0 kitler, 1 ekipman; k türün dizini) sırası ve dolu yığın sayısı: önce dolu
         /// kitler <see cref="BoardLayout.KitKinds"/> sırasıyla, sonra dolu ekipman. Boş yığında −1.
         /// </summary>
         public static int StackOrder(BoardSnapshot s, int row, int k, out int filled)
@@ -143,7 +134,7 @@ namespace Corrigible.Desk
             return at;
         }
 
-        /// <summary>Yığının j. kartının (0 = üst) pano mm merkezi, sıkıştırılmış düzende (<see cref="BoardLayout.DepotStackCard"/>).</summary>
+        /// <summary>Yığının j. kartının (0 = üst) pano mm merkezi (<see cref="BoardLayout.DepotStackCard"/>).</summary>
         public static Vector2 StackCard(BoardSnapshot s, int row, int k, int j)
         {
             int c = StackOrder(s, row, k, out int n);
@@ -170,13 +161,6 @@ namespace Corrigible.Desk
             SlideFinished?.Invoke(c);
         }
 
-        /// <summary>YENİ levhasını karta iliştirir ya da kaldırır (<paramref name="animate"/>: 0,15 s söner).</summary>
-        public void ShowNew(BoardCardView card, bool on, bool animate)
-        {
-            if (newTag == null) return;
-            newTag.Show(card != null ? card.transform : null, on && card != null, animate);
-        }
-
         void CaptureCountColours()
         {
             if (countBase != null || counts == null) return;
@@ -194,7 +178,7 @@ namespace Corrigible.Desk
             lastLayout = s;
             CaptureCountColours();
             float settle = BoardViewUtil.Num("motion.board.itemTuckS", 0.15f);
-            float matLevel = BoardViewUtil.Num("board.layoutMm.materialLevel", 0f);
+            float matLevel = BoardLayout.MaterialLevel;
 
             int matCount = Mathf.Min(4, s.Materials.Length);
             for (int i = 0; i < matCount; i++)
@@ -203,7 +187,6 @@ namespace Corrigible.Desk
                 if (card == null) continue;
                 lastMaterials[i] = card;
                 if (s.Materials[i] != null) card.Bind(s.Materials[i]);
-                // Ek 4 · E3 11.9: hammadde kartı tasarımda raptiyesiz (pervazın üstünde durur)
                 card.SetMagnetVisible(false);
                 var target = BoardLayout.MmToLocal(BoardLayout.Material(i), BoardLayout.CardZ(matLevel));
                 BoardViewUtil.Pose(card, target, 0, animate && materialPlaced[i], settle, CardEase.EaseOut);
@@ -219,7 +202,7 @@ namespace Corrigible.Desk
                 SetCount(k, null);
             }
 
-            // Tesis aşama 9: ekipman yığınları (Ek 4 · E3 11.9: kitlerle aynı bantta, sıkıştırılmış; sayı kart yüzünde "×n")
+            // Tesis aşama 9: ekipman yığınları, kitlerle aynı alanda
             for (int k = 0; k < s.Gear.Length; k++)
             {
                 var gear = s.Gear[k];
@@ -228,18 +211,19 @@ namespace Corrigible.Desk
             }
         }
 
-        /// <summary>Yığının kartları sıkıştırılmış yerinde (0 = üst, en yeni, en önde); üst kartın yüzünde yığının sayısı.</summary>
+        /// <summary>Yığının kartları yerinde (0 = üst, en yeni, en önde); üst kartın yüzünde yığının sayısı.</summary>
         static void LayoutStack(BoardSnapshot s, int row, int k, KitStackData stack, Func<string, BoardCardView> itemCard, bool animate, float settle)
         {
             int m = stack.TopIds.Count;
+            StackOrder(s, row, k, out int filled);
             for (int d = 0; d < m; d++)
             {
                 var card = itemCard(stack.TopIds[d]);
                 if (card == null) continue;
-                int j = m - 1 - d;   // 0 = üst (en yeni), çapada ve en önde
+                int j = m - 1 - d;   // 0 = üst (en yeni) ve en önde
                 var target = BoardLayout.MmToLocal(StackCard(s, row, k, j), BoardLayout.CardZ(BoardLayout.KitLevel(j)));
                 card.SetMagnetVisible(true);
-                card.SetDepotCount(j == 0 ? stack.CountText : "");
+                card.SetDepotStack(filled, j == 0 ? stack.CountText : "");
                 card.SetVisible(true);
                 BoardViewUtil.Pose(card, target, 0, animate, settle, CardEase.EaseOut);
             }
@@ -258,31 +242,21 @@ namespace Corrigible.Desk
         }
 
         /// <summary>
-        /// Reddedilen hazırlama (yetersiz serbest stok): o hammaddenin stok kartındaki serbest sayı 0,2 s kırmızı yanar.
-        /// Sayı <see cref="MaterialCardFace.FreeText"/>'tir (yoksa yüzdeki en büyük puntolu yazı, 22 mm); ilk kullanımda bulunur ve saklanır.
+        /// Reddedilen hazırlama (yetersiz serbest stok): o hammaddenin kartındaki serbest sayı (<see cref="MaterialCardFace.FreeText"/>) 0,2 s
+        /// kırmızı yanar.
         /// </summary>
         public void DenyFlash(string materialKind)
         {
             int i = Array.IndexOf(BoardLayout.MaterialKinds, materialKind);
             if (i < 0 || lastMaterials[i] == null) return;
             var card = lastMaterials[i];
-            if (flashOwner[i] != card) { flashOwner[i] = card; flashText[i] = FindNumber(card); }
+            if (flashOwner[i] != card) { flashOwner[i] = card; flashText[i] = (card.Face as MaterialCardFace)?.FreeText; }
             var t = flashText[i];
             if (t == null) return;
             if (!flashing[i]) { flashBase[i] = t.color; flashing[i] = true; flashCount++; }
             flashColour[i] = BoardViewUtil.Col("cards.material.reservedRing", new Color32(0x9A, 0x1E, 0x14, 0xFF));
             t.color = flashColour[i];
             flashUntil[i] = Time.unscaledTime + BoardViewUtil.Num("motion.board.denyFlashS", 0.2f);
-        }
-
-        static TMP_Text FindNumber(BoardCardView card)
-        {
-            if (card.Face is MaterialCardFace mf && mf.FreeText != null) return mf.FreeText;
-            TMP_Text best = null;
-            var texts = card.GetComponentsInChildren<TMP_Text>(true);
-            for (int i = 0; i < texts.Length; i++)
-                if (best == null || texts[i].fontSize > best.fontSize) best = texts[i];
-            return best;
         }
 
         void Update()

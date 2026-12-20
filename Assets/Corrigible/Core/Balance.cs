@@ -63,11 +63,12 @@ namespace Corrigible.Core
         /// (toplayıcılı bot) sayısı %51 → %18 idi. 5 de çalışır ama harekâtı uzatır.
         /// </summary>
         public int liberationTrustPerRegion = 4;
-        // YZ alarmı: vardiyalar ve başarısız baskınlar yükseltir, kırılan YZ sunucusu düşürür; eşikte YZ karşı saldırır.
+        // YZ alarmı: vardiyalar ve başarısız baskınlar yükseltir; kırılan YZ sunucusu düşürmez (Ek5-S79, 2026-12-19: 4 → 0; eski kayıtlar
+        // kendi değeriyle oynanır). Alarmı eşiğin kendisi sıfırlar: YZ son geri alınan kanadı kuşatır.
         // Tek kip denge turu (2026-11-22): vardiya payı 1 → 0,5 (kuşatmaların %83'ü vardiya alarmındandı; çıkarınca bot zaferi %55 → %42,5)
         public double liberationAlarmPerShift = 0.5;
         public double liberationAlarmPerFailure = 1;
-        public double liberationAlarmPerServer = 4;
+        public double liberationAlarmPerServer = 0;
         public double liberationAlarmThreshold = 10;
         /// <summary>Karşı saldırının sivil güvene bedeli (YZ son geri alınan sektörü yeniden işgal eder).</summary>
         public int liberationCounterattackTrust = 1;
@@ -93,9 +94,9 @@ namespace Corrigible.Core
         /// kayar raf, yük asansörü…). Kapalıyken baskın yalnız bölge özelliği ve imza makinesiyle oynanır.
         /// </summary>
         public bool liberationRegionEvents = true;
-        // ---- Tesis baskınları (Docs/TESIS-BASKINLARI-TASARIMI.md): baskın kanat başına üç odalı tesis (giriş, ara oda, hedef oda)
-        // olarak oynanır. Oyunun tek baskın kipidir (kayıt 21; eski tek tahta kaldırıldı). Aşağıdaki facility* değerleri tesisin
-        // ayarları ve alt bayraklarıdır.
+        // ---- Tesis baskınları (Docs/TESIS-BASKINLARI-TASARIMI.md): baskın kanadın tek odasında, saldırı odasında oynanır (Ek 5, kayıt 25;
+        // önceki sürümler üç odalıydı: giriş, ara oda, hedef oda). Oyunun tek baskın kipidir (kayıt 21; eski tek tahta kaldırıldı).
+        // Aşağıdaki facility* değerleri tesisin ayarları ve alt bayraklarıdır.
         /// <summary>Tesisin giriş odasının tur sayısı. Sürüm 10 telafisi (2026-11-24): 5 → 6 (döndürülmüş odalarla simetrik geçit zaferi
         /// %45'ten %31'e düşürdü; G/A/dönüş 6 ve hedef 10 ile %43, Docs/TESIS-BASKINLARI-TASARIMI.md §14.x).</summary>
         public int facilityEntryTurns = 6;
@@ -103,8 +104,9 @@ namespace Corrigible.Core
         public int facilityMiddleTurns = 6;
         /// <summary>Tesisin hedef odasının tur sayısı (kısa nöbet bölgesinde bir tur kısa). Tek kip denge turu (2026-11-22): 8 → 9;
         /// başarısızlığın çoğu süre dolmasıydı ve hedef odada kaçışın süresi dolunca geride kalan ölüyordu (çıkarınca bot zaferi
-        /// %55 → %42,5). Sürüm 10 telafisi (2026-11-24): 9 → 10.</summary>
-        public int facilityTargetTurns = 10;
+        /// %55 → %42,5). Sürüm 10 telafisi (2026-11-24): 9 → 10. Ek5-S78 (2026-12-19): tek odalı baskında saldırı odasının süresi,
+        /// 10 → 8 (tasarımın R kartlarındaki süre); eski kayıtlar kendi değeriyle oynanır.</summary>
+        public int facilityTargetTurns = 8;
         /// <summary>Giriş odasının başlangıç makineleri: bir bakım robotu, kalanı dron. Aşama 4 kararı (2026-11-18): 2 → 1 (yalnız bakım
         /// robotu; Docs/TESIS-BASKINLARI-TASARIMI.md §11.6 "Aşama 4 ölçümü", §14 yedinci tur).</summary>
         public int facilityEntryMachines = 1;
@@ -112,14 +114,16 @@ namespace Corrigible.Core
         public int facilityMiddleMachines = 1;
         /// <summary>Hedef odanın başlangıç makineleri: bir bakım robotu, kalanı dron; kademe ekleri ve imza dönüşümü bunlara eklenir.</summary>
         public int facilityTargetMachines = 3;
-        /// <summary>Sigorta panosunun canı (giriş odasının donanımı).</summary>
+        /// <summary>Sigorta panosunun canı. Ek 5 (Ek5-S9 (a)): saldırı odasında üç donanımdan biri durur, hedeften ayrı karede; kırılınca
+        /// etkisi aynı baskında, sonraki turdan başlar.</summary>
         public int facilityPanelHp = 2;
-        /// <summary>Çağrı anteninin canı (giriş ya da ara odanın donanımı).</summary>
+        /// <summary>Çağrı anteninin canı (saldırı odasının donanımı).</summary>
         public int facilityAntennaHp = 2;
-        /// <summary>Soğutma vanasının canı (ara odanın donanımı).</summary>
+        /// <summary>Soğutma vanasının canı (saldırı odasının donanımı).</summary>
         public int facilityValveHp = 1;
-        /// <summary>Dönüş odasının (kaçışta batıya geri geçilen ara ya da giriş odası) tur sayısı. Aşama 4 kararı: 4 → 5 (geride kalan
-        /// ve ekibin tamamının öldüğü baskın azalır). Sürüm 10 telafisi (2026-11-24): 5 → 6.</summary>
+        /// <summary>Üç odalı baskının dönüş odasının (kaçışta batıya geri geçilen ara ya da giriş odası) tur sayısı; Ek 5'te (kayıt 25) kanat tek
+        /// oda, dönüş odası yok. Aşama 4 kararı: 4 → 5 (geride kalan ve ekibin tamamının öldüğü baskın azalır). Sürüm 10 telafisi
+        /// (2026-11-24): 5 → 6.</summary>
         public int facilityReturnTurns = 6;
         /// <summary>Sigorta panosu kırıkken hedef odasında kopya dolaplarının makine uyandırmadığı ilk tur sayısı.</summary>
         public int facilityPanelQuietTurns = 2;
@@ -196,7 +200,7 @@ namespace Corrigible.Core
         public int facilityEarIntel = 1;
         /// <summary>Yedek çanta: örme setinin ve dinamit lokumunun ek baskın hakkı.</summary>
         public int facilitySpareCharges = 1;
-        /// <summary>Açık hat: dönüş odasının ek turu. Eşik: gidişteki giriş odasının ek turu.</summary>
+        /// <summary>Açık hat: kasa açılıp kaçış başlayınca eklenen tur. Eşik: saldırı odasına eklenen tur (Ek5-S57, Ek5-S58).</summary>
         public int facilityOpenLineTurns = 1, facilityThresholdTurns = 1;
         /// <summary>Revir: tesisten çıkarılan düşenin yatışından düşen vardiya (en az 1 kalır). Tezgâh: ödül tariflerinin kısalan
         /// vardiyası (en az 1 kalır).</summary>
@@ -217,7 +221,8 @@ namespace Corrigible.Core
         public bool facilityCountermeasures = true;
         /// <summary>Yalnız ölçüm: pusu isabeti "aygıt" sayacına girer (belge §6.3'ün lafzı; aşama 10 K6). Oyunda false.</summary>
         public bool facilityTallyAmbush = false;
-        /// <summary>Çift cidar: odada seçilen duvar sayısı, yıkmanın hak bedeli (tek hamlede) ve Delici şarjla bedeli.</summary>
+        /// <summary>Çift cidar: önlemin kademesi başına seçilen duvar sayısı (kademe 1'de 2, kademe 2'de 4; Ek5-S75 b), yıkmanın hak bedeli
+        /// (tek hamlede) ve Delici şarjla bedeli.</summary>
         public int facilityDoubleWalls = 2, facilityDoubleWallCharges = 2, facilityPiercerCharges = 1;
         /// <summary>Kesici kol: makine niyetinin tele (kademe 2'de kalasa da) ek hasarı.</summary>
         public int facilityCutterDamage = 1;
@@ -233,7 +238,7 @@ namespace Corrigible.Core
         public int facilityAnswerCircuits = 1;
         /// <summary>Cevapların etkisi: Çelik tel setinin tele eklediği can, Yedek rölenin kelepçeye ve Çift zembereğin aygıtlara eklediği tur.</summary>
         public int facilitySteelWireHp = 1, facilityRelayTurns = 1, facilitySpringTurns = 1;
-        // ---- Tesis aşama 11: kalıcı tahta (izler), YZ onarımı, bekleyen karşı saldırı ve üç odalı savunma (Docs/TESIS-BASKINLARI-TASARIMI.md
+        // ---- Tesis aşama 11: kalıcı tahta (izler), YZ onarımı, bekleyen karşı saldırı ve tek odalı savunma (Docs/TESIS-BASKINLARI-TASARIMI.md
         // §9.1–9.3, §11.1). İzler Core/FacilityMarks.cs'te, savunma tahtası Core/Baskin.Defense.cs'te; buradaki sayılar asset'e yazılmaz,
         // C# varsayılanıyla çalışır (aşama 8 ve 10 emsali).
         /// <summary>İzlerin alt bayrağı: kalıcı tahta, YZ onarımı, bina planındaki izler ve emirdeki iz kopyası. Ölçüm kilidi için false
@@ -241,7 +246,7 @@ namespace Corrigible.Core
         public bool facilityMarks = true;
         /// <summary>Onarım: işgaldeki her kanatta vardiya kapanışında listede en önde duran bu kadar iz silinir (en eski önce).</summary>
         public int facilityRepairPerShift = 1;
-        /// <summary>Savunmanın alt bayrağı: bekleyen karşı saldırı (kuşatma), savun/bırak komutları, üç odalı savunma ve yeniden alınan
+        /// <summary>Savunmanın alt bayrağı: bekleyen karşı saldırı (kuşatma), savun/bırak komutları, tek odalı savunma (Ek5-S8) ve yeniden alınan
         /// bölgenin fonu ve güveninin bir kez verilmesi (§9.3). false: anlık karşı saldırı ve yeniden verilen bölge ödülü (aşama 10).</summary>
         public bool facilityDefenseEnabled = true;
         /// <summary>Savunmanın toplam süresi (tek tur sayacı; oda değişince sıfırlanmaz, en az 1 okunur).</summary>
@@ -262,7 +267,7 @@ namespace Corrigible.Core
         // Core/Baskin.Conditions.cs'te; buradaki sayılar asset'e yazılmaz, C# varsayılanıyla çalışır (aşama 8, 10 ve 11 emsali).
         /// <summary>Katar'da açık kenardan düşen ekip üyesinin yatışı (vardiya; ölmez; en az 1 okunur).</summary>
         public int facilityFallInjuryTurns = 5;
-        /// <summary>Katar'ın takibi: dönüşte batı geçidine (bağlantıya) yürüme uzaklığı en çok bu kadar olan makine sonraki vagona geçer.</summary>
+        /// <summary>Katar'ın takibinin uzaklığıydı (dönüşte sonraki vagona geçen makine); takip tek odada kalktı (Ek5-S5), ölü alan (silinmez).</summary>
         public int facilityFollowRange = 2;
 
         // Tesis aşama 13: bölgeye özgü imza makineleri.
@@ -275,7 +280,7 @@ namespace Corrigible.Core
         public int facilityFrostRange = 3, facilityFrostTurns = 2;
         public int facilitySealHp = 3, facilityBuildDamage = 1;
         /// <summary>Sahadaki sızmacının alt bayrağı (tesis aşama 17; kayıt 21'den beri varsayılan açık): ekipteki sızmacı baskında döner,
-        /// saha kararı (sabotaj olayı) açılır, tesis izi "f15" (sürüm 15; önce "f14", "f13", "f12", "f11", "f10", "f9"). false: saha kapalı (tesis izi "f8s15", önce "f8s14", "f8s13", "f8s12", "f8s11", "f8s10", "f8"; aşama 13–15 ölçüm kilitleri bunu BAL
+        /// saha kararı (sabotaj olayı) açılır, tesis izi "f16" (sürüm 16; önce "f15", "f14", "f13", "f12", "f11", "f10", "f9"). false: saha kapalı (tesis izi "f8s16", önce "f8s15", "f8s14", "f8s13", "f8s12", "f8s11", "f8s10", "f8"; aşama 13–15 ölçüm kilitleri bunu BAL
         /// ile verir).</summary>
         public bool infiltratorFieldEnabled = true;
         public int infiltratorTellMaxDelay = 4, infiltratorTurn = 2;
@@ -285,8 +290,8 @@ namespace Corrigible.Core
         public int facilityHandlerAt = 3, facilityBuilderAt = 3, facilityThrowerAt = 2;
         public int facilityTitleAmbushBonus = 2, facilityTitleRushBonus = 1, facilityTitleThrowBonus = 2;
         public int facilityTitleDeviceBonus = 1, facilityTitleDogCommands = 2;
-        /// <summary>Katar'ın alt bayrağı: na tesiste Katar (açık kenar, takip, AYIR; G ve A'da ileri geçit doğu sütununda). false: yük
-        /// asansörü (aşama 11 planı ve tahtaları).</summary>
+        /// <summary>Katar'ın alt bayrağı: na tesiste Katar (açık kenar; kapı doğuda). false: yük
+        /// asansörü (kapı kuzeyde).</summary>
         public bool facilityKatar = true;
         /// <summary>Yalpa'nın alt bayrağı: oc tesiste Yalpa (2., 4., 6. tur sonunda yatış). false: hidrolik yağ (aşama 11).</summary>
         public bool facilityYalpa = true;

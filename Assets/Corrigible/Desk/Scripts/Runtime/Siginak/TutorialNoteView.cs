@@ -18,8 +18,8 @@ namespace Corrigible.Desk
     /// gölge yok, hafif saat yönü eğik), üst kenarında sarı bant; başlıkta “REHBER” ve “ADIM n/N” (CP 700 15), adım başlığı CP 700 20,
     /// metin Kalam 400 19 koyu mürekkep; altta SONRAKİ → (solda) ve EĞİTİMİ BİTİR (sağa dayalı), 1 px alt çizgili. Bu görünüş sahnededir
     /// (E2_6 betiği tokenlardan kurdu: <c>guide.note</c>, <c>type.trainingNote</c>, <c>space.trainingNoteW</c>).
-    /// Baskında (<see cref="SetRaid"/>) not E5'e dek bugünkü (Revizyon 2) görünüşünde kalır: sağ üstte <see cref="raidLook"/>'un yerinde,
-    /// 338 px, kâğıt dolgu + tahıl + kenar + gölge, Kalam-Bold mavi metin; bant, ok ve alt çizgiler yok (PROMPT §6.4'ün çelik paneli E5).
+    /// Baskının notu ayrıdır (<see cref="RaidGuideNoteView"/>, Ek5-E8b). Buradaki baskın kipi (<see cref="SetRaid"/>, <see cref="raidLook"/>:
+    /// Revizyon 2'nin kâğıdı) artık kullanılmaz; sahnedeki değerleri kalır (Ek4-S149 b).
     /// Kâğıdın boyu metne göre uzar. Kâğıt tıklamayı yutmaz, yalnız düğmeler tıklanır. Yalnız gösterir, adımı <c>SiginakTutorial</c>
     /// yürütür. Yeni adımda kısa bir kayma.
     /// </summary>
@@ -106,7 +106,7 @@ namespace Corrigible.Desk
         [SerializeField] Graphic okLine, skipLine;
         [Tooltip("Ok ile SONRAKİ arasındaki boşluk ve alt çizginin yazının (okun) solundan ve sağından taşan payı (px).")]
         [SerializeField] float arrowGap = 8, lineLeftPad = 1, lineRightPad = 3;
-        [Tooltip("Baskın kipi (E5'e dek bugünkü not): E2_6 betiği Ek 4 öncesi sahneden kopyaladı.")]
+        [Tooltip("Kullanılmıyor (Ek5-E8b): baskının notu RaidGuideNoteView. E2_6 betiği Ek 4 öncesi sahneden kopyaladı.")]
         [SerializeField] Look raidLook = new Look();
 
         public event Action OkClicked, SkipClicked;
@@ -260,8 +260,7 @@ namespace Corrigible.Desk
         bool raidSide, leftSide;
 
         /// <summary>
-        /// Baskında (EMRİ İLET'in üstü, sağ üst) E5'e dek bugünkü not (<see cref="raidLook"/>); masada sahnedeki (Ek 4) not. İkisi de sağ
-        /// üst köşeden yerleşir.
+        /// Eski baskın kipi (<see cref="raidLook"/>) ile masadaki not arasında geçiş. Rehber çağırmaz (Ek5-E8b). İkisi de sağ üst köşeden yerleşir.
         /// </summary>
         public void SetRaid(bool raid)
         {

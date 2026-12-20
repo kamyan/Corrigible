@@ -1,200 +1,73 @@
 using System.Linq;
 using Corrigible.Core;
+using Corrigible.Desk.Bridge;
 using Corrigible.Game.Raid;
 using NUnit.Framework;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// Tesis baskınının HUD'u (aşama 3; Docs/TESIS-BASKINLARI-TASARIMI.md §3.3, §11.5): herkes kapıdayken EMRİ İLET “GEÇ” olur
-    /// (altında GERİ ALINMAZ), kapıdaki uzmanın kartı soluk ve tıklanmaz, kanatlı antet, geçit satırı can taşımaz, donanımın
-    /// damgası, son turun onay başlığı. Her testte eski tek tahtanın modeli (yeni alanlar boş) bugünkü hâli verir. Boş sahne
-    /// açıkken koşar (Baskin.unity eklemeli açılır).
+    /// Tesis baskınının HUD'u (aşama 3; Docs/TESIS-BASKINLARI-TASARIMI.md §3.3, §11.5): kapıdaki uzman seçilmez, donanımın
+    /// tıklanan kutusu. Ek 5: antet ve görev formunun satırları (Ek5-B6b), ekip kartı (Ek5-E5a) ve
+    /// EMRİ İLET'in GEÇ dalı (Ek5-E7; tek odada geçit yok, FacilitySingleRoomTests) HUD'dan kalktı, testleri de; son turun onayı <see cref="RaidConfirmPanelTests"/>'te (Ek5-E10).
     /// </summary>
     public class FacilityRaidHudTests
     {
-        static RaidViewModel Vm() => new RaidViewModel
+        /// <summary>Çıkan ve düşen uzman seçilmez: tuşu yanıt vermez, kişi kartı açılmaz (Ek5-E5a: ekip kartları şeridi kalktı; kartlar soluk ve
+        /// tıklanmazdı). Seçili uzman tahtadan çıkınca kart kapanır.</summary>
+        [Test]
+        public void OutAndFallen_CannotBeSelected_NoPersonCard()
         {
-            Turn = 2, Turns = 6, Phase = "player", Civilians = 2, Trust = 11, TrustMax = 20, AbilityLabel = "DAR KORİDOR",
-            Goal = "Amaç: ekibi geçide götür, sonra GEÇ", BlueprintSheet = 1, BlueprintRoom = "Kuzey kanadı",
-            Targets = new[] { new RaidTargetModel { Name = "Çekirdek", Cell = "F4", Thumb = "thumb_cabinet_core", Hp = 4, Max = 4, Armor = true } },
-            Team = new[] { 'T', 'E', 'A' }.Select(l => new RaidTeamModel { Letter = l, Name = l.ToString(), Hp = 3, Max = 3, Move = true, Ability = true }).ToArray(),
-        };
-
-        static T Field<T>(SerializedObject so, string name) where T : Object => (T)so.FindProperty(name).objectReferenceValue;
-        static T Element<T>(SerializedObject so, string name, int i) where T : Object => (T)so.FindProperty(name).GetArrayElementAtIndex(i).objectReferenceValue;
-
-        static void WithHud(System.Action<RaidHudView, SerializedObject> body)
-        {
-            var scene = EditorSceneManager.OpenScene("Assets/Corrigible/Scenes/Baskin.unity", OpenSceneMode.Additive);
-            var lang = DeskLoc.Instance.Lang;
+            var root = new GameObject("Çıkan uzman"); root.SetActive(false);
             try
             {
-                var hud = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<RaidHudView>(true)).Single();
-                body(hud, new SerializedObject(hud));
+                var source = root.AddComponent<LiveRaidDataSource>();
+                source.OpenForValidation(Baskin.Create(new RaidParams { Seed = 11 }));
+                source.Select('T');
+                Assert.AreEqual('T', source.Selected); Assert.IsNotNull(source.Current.UnitCard, "tahtadaki uzmanın kartı");
+
+                var state = Baskin.Create(new RaidParams { Seed = 11 });
+                Baskin.Unit U(char letter) => state.Units.First(u => Baskin.UnitTypes[u.Type].Short == letter.ToString());
+                U('T').Out = true; U('E').Dead = true; U('E').Hp = 0;
+                source.OpenForValidation(state);
+                foreach (char letter in "TE")
+                {
+                    source.Select(letter);
+                    Assert.AreNotEqual(letter, source.Selected, letter + " seçilmez"); Assert.IsNull(source.Current.UnitCard, letter + " kartı yok");
+                }
+                var team = source.Current.Team;
+                Assert.IsTrue(team.First(t => t.Letter == 'T').Out); Assert.IsTrue(team.First(t => t.Letter == 'E').Down);
+                source.Select('A');
+                Assert.AreEqual('A', source.Current.UnitCard?.Letter, "öbür uzman seçilir");
             }
-            finally { DeskLoc.Instance.SetLanguage(lang); EditorSceneManager.CloseScene(scene, true); }
+            finally { Object.DestroyImmediate(root); }
         }
 
-        [Test]
-        public void CanPass_TurnsSendOrdersIntoGoThrough()
+        /// <summary>
+        /// Ek5-E5a devri: donanımın çarpıştırıcısı (pano, çağrı anteni, vana) arkasındaki hiçbir karenin ortasını örtmez; yoksa tık ve üstüne gelme
+        /// öndeki kareye gider (direk boyunca uzanan anten kutusu çaprazındaki kareyi kapatıyordu). Kendi kaidesinde ise vurulur.
+        /// </summary>
+        [TestCase("pano")]
+        [TestCase("anten")]
+        [TestCase("vana")]
+        public void DevicePieces_LeaveTheTilesBehindClickable(string kind)
         {
-            WithHud((hud, so) =>
+            var lib = AssetDatabase.LoadAssetAtPath<RaidPieceLibrary>("Assets/Corrigible/Settings/RaidPieceLibrary.asset");
+            var piece = Object.Instantiate(lib.Object(kind), Vector3.zero, Quaternion.identity);
+            try
             {
-                var end = Field<TMPro.TMP_Text>(so, "endLabel");
-                var under = Field<TMPro.TMP_Text>(so, "endLastTurn");
-                // Eski tahta: CanPass false → bugünkü EMRİ İLET, son tur değilken alt satır yok
-                hud.Render(Vm());
-                Assert.AreEqual(Loc.T("EMRİ İLET"), end.text);
-                Assert.IsFalse(under.gameObject.activeSelf);
-
-                var vm = Vm(); vm.CanPass = true;
-                hud.Render(vm);
-                Assert.AreEqual(Loc.T("GEÇ"), end.text);
-                Assert.IsTrue(under.gameObject.activeSelf, "GEÇ'in altında GERİ ALINMAZ");
-                Assert.AreEqual(Loc.T("GERİ ALINMAZ"), under.text);
-
-                // Son turda da GEÇ önce gelir; onay (EMİN MİSİN?) GEÇ'i örtmez
-                vm = Vm(); vm.CanPass = true; vm.Turn = vm.Turns; vm.LastTurn = true; vm.EndConfirm = true;
-                hud.Render(vm);
-                Assert.AreEqual(Loc.T("GEÇ"), end.text);
-                Assert.AreEqual(Loc.T("GERİ ALINMAZ"), under.text);
-
-                DeskLoc.Instance.SetLanguage(DeskLang.En);
-                vm = Vm(); vm.CanPass = true;
-                hud.Render(vm);
-                Assert.AreEqual("GO THROUGH", end.text, "İngilizcesi tabloda");
-                Assert.AreEqual("NO UNDO", under.text);
-                // Düzenleme modunda eklemeli açılan sahnenin düzeni hesaplanmamıştır (etiket genişliği 0, her metin taşar): önce
-                // düzen kurulur, etiket HorizontalLayoutGroup'tan genişliğini alır, sonra otomatik punto ölçülür.
-                Canvas.ForceUpdateCanvases();
-                UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)end.canvas.transform);
-                end.ForceMeshUpdate(true, true); under.ForceMeshUpdate(true, true);
-                Assert.Greater(((RectTransform)end.transform).rect.width, 0f, "düzen kuruldu");
-                Assert.IsFalse(end.isTextOverflowing, "GO THROUGH düğmeye sığar");
-                Assert.IsFalse(under.isTextOverflowing, "NO UNDO sığar");
-            });
-        }
-
-        [Test]
-        public void AtGateCard_IsDimmedAndNotClickable()
-        {
-            WithHud((hud, so) =>
-            {
-                var view = Element<RaidTeamCardView>(so, "team", 0);
-                var card = new SerializedObject(view);
-                var status = Field<TMPro.TMP_Text>(card, "status");
-                var button = Field<UnityEngine.UI.Button>(card, "button");
-                var group = Field<CanvasGroup>(card, "group");
-
-                // Eski tahta: AtGate false → bugünkü hak satırı, tıklanır
-                view.Render(new RaidTeamModel { Letter = 'T', Name = "T", Hp = 3, Max = 3, Move = true, Ability = true }, false);
-                Assert.AreEqual(Loc.T("HAREKET + YETENEK"), status.text);
-                Assert.IsTrue(button.interactable);
-
-                view.Render(new RaidTeamModel { Letter = 'T', Name = "T", Hp = 3, Max = 3, Move = false, Ability = true, AtGate = true }, false);
-                Assert.AreEqual(Loc.T("✓ KAPIDA"), status.text);
-                Assert.AreEqual(RaidHudView.C("ink.green"), status.color);
-                Assert.IsFalse(button.interactable, "kapıdaki uzman seçilmez");
-                if (group != null) Assert.AreEqual(0.75f, group.alpha, 1e-4f, "kart soluk");
-
-                // Önceki paftada düşen: DÜŞTÜ · PAFTA n; DownText yoksa bugünkü DÜŞTÜ
-                view.Render(new RaidTeamModel { Letter = 'E', Name = "E", Max = 3, Down = true, DownText = Loc.F("DÜŞTÜ · PAFTA {0}", 1) }, false);
-                Assert.AreEqual(Loc.F("DÜŞTÜ · PAFTA {0}", 1), status.text);
-                view.Render(new RaidTeamModel { Letter = 'E', Name = "E", Max = 3, Down = true }, false);
-                Assert.AreEqual(Loc.T("DÜŞTÜ"), status.text);
-            });
-        }
-
-        [Test]
-        public void Blueprint_WingHeading_FitsInBothLanguages()
-        {
-            WithHud((hud, so) =>
-            {
-                var view = Field<RaidBlueprintView>(so, "blueprint");
-                Assert.IsNotNull(view, "HUD'un anteti bağlı");
-                var bp = new SerializedObject(view);
-                var heading = Field<TMPro.TMP_Text>(bp, "heading");
-                var room = Field<TMPro.TMP_Text>(bp, "room");
-
-                var vm = Vm(); vm.BlueprintSheet = 2;
-                view.Render(vm);
-                Assert.AreEqual(Loc.F("OZALİT KOPYA · PAFTA {0}/3", 2), heading.text, "eski tahta (Wing 0) bugünkü antet");
-                Assert.AreEqual(Loc.F("{0:00} {1}", 2, vm.BlueprintRoom), room.text);
-
-                vm.BlueprintWing = 1;
-                view.Render(vm);
-                Assert.AreEqual(Loc.F("KANAT {0:00} · PAFTA {1}/3", 1, 2), heading.text);
-                StringAssert.StartsWith("KANAT 01 · PAFTA 2/3", heading.text);
-                Assert.AreEqual(Loc.F("{0:00} {1}", 1, vm.BlueprintRoom), room.text, "oda satırında kanadın numarası");
-
-                vm.BlueprintReturn = true;
-                view.Render(vm);
-                Assert.AreEqual(Loc.F("KANAT {0:00} · PAFTA {1}/3 · DÖNÜŞ", 1, 2), heading.text);
-
-                foreach (var lang in new[] { DeskLang.Tr, DeskLang.En })
-                {
-                    DeskLoc.Instance.SetLanguage(lang);
-                    view.Render(vm);
-                    if (lang == DeskLang.En) Assert.AreEqual("WING 01 · SHEET 2/3 · RETURN", heading.text);
-                    heading.ForceMeshUpdate(true, true);
-                    Assert.IsFalse(heading.isTextOverflowing, lang + ": " + heading.text);
-                    Assert.AreEqual(1, heading.textInfo.lineCount, lang + ": antet tek satır");
-                }
-            });
-        }
-
-        [Test]
-        public void GateTargetRow_HasNoHealth()
-        {
-            WithHud((hud, so) =>
-            {
-                var vm = Vm();
-                vm.Targets = new[]
-                {
-                    new RaidTargetModel { Name = "İleri geçit", Cell = "1-H4/H5", Thumb = "thumb_cooling", Max = 0 },
-                    new RaidTargetModel { Name = "Soğutma vanası", Cell = "1-D2", Thumb = "thumb_cooling", Max = 2, Broken = true, Stamp = Loc.T("KAPANDI") },
-                };
-                hud.Render(vm);
-                Assert.IsFalse(Element<TMPro.TMP_Text>(so, "targetCan", 0).gameObject.activeSelf, "geçit satırında CAN yok");
-                var stamps = so.FindProperty("brokenStamps");
-                if (stamps.arraySize > 1)
-                {
-                    Assert.IsTrue(Element<TMPro.TMP_Text>(so, "brokenStamps", 1).gameObject.activeSelf);
-                    Assert.AreEqual(Loc.T("KAPANDI"), Element<TMPro.TMP_Text>(so, "brokenStamps", 1).text, "donanımın kendi damgası");
-                }
-
-                // Eski tahta: Max > 0, Stamp null → CAN görünür, damga bugünkü kuraldan
-                vm = Vm();
-                vm.Targets = new[] { new RaidTargetModel { Name = "Çekirdek", Cell = "F4", Thumb = "thumb_cabinet_core", Hp = 0, Max = 4, Broken = true } };
-                hud.Render(vm);
-                Assert.AreEqual(Loc.T("KIRILDI"), Element<TMPro.TMP_Text>(so, "brokenStamps", 0).text);
-                vm.Targets[0].Broken = false; vm.Targets[0].Hp = 4;
-                hud.Render(vm);
-                Assert.IsTrue(Element<TMPro.TMP_Text>(so, "targetCan", 0).gameObject.activeSelf);
-            });
-        }
-
-        [Test]
-        public void ConfirmTitle_ReplacesTheNoteHeading_OnlyWhenGiven()
-        {
-            WithHud((hud, so) =>
-            {
-                var panels = hud.Panels;
-                Assert.IsNotNull(panels);
-                var title = Field<TMPro.TMP_Text>(new SerializedObject(panels), "confirmTitle");
-                var vm = Vm(); vm.EndConfirm = true; vm.LastTurn = true; vm.Turn = vm.Turns;
-                vm.FatalWarning = Loc.T("Süre dolunca ekip geri çekilir ve baskın başarısız biter. Kapıdakiler de döner.");
-                vm.ConfirmTitle = Loc.T("SON TUR · GERİ ÇEKİLME");
-                panels.Render(vm);
-                Assert.AreEqual(Loc.T("SON TUR · GERİ ÇEKİLME"), title.text);
-                vm.ConfirmTitle = null;
-                panels.Render(vm);
-                Assert.AreEqual(Loc.T("KAÇIŞ · SON TUR"), title.text, "eski tahta: bugünkü başlık");
-            });
+                Physics.SyncTransforms();
+                var box = piece.GetComponentInChildren<Collider>(); var t = RaidTheme.Active;
+                var look = Quaternion.Euler(t.Number("camera.eulerDeg[0]"), t.Number("camera.eulerDeg[1]"), 0) * Vector3.forward;
+                bool Hits(Vector3 at) => box.Raycast(new Ray(at - look * 20, look), out _, 40);
+                for (int x = -7; x <= 7; x++)
+                    for (int z = -7; z <= 7; z++)
+                        if (x != 0 || z != 0) Assert.IsFalse(Hits(new Vector3(x, 0, z)), $"{kind}: ({x}; {z}) ötedeki karenin ortasını örtüyor");
+                Assert.IsTrue(Hits(new Vector3(0, .2f, 0)), kind + ": kaidesinden seçilir");
+            }
+            finally { Object.DestroyImmediate(piece.gameObject); }
         }
 
         [Test]

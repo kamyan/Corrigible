@@ -193,8 +193,8 @@ namespace Corrigible.Desk.Tests
             Assert.IsNotNull(face, context + ": BoardView3D.boardFace → Pano yüzü (W6; defter kipinde açık kalan pano hedefi)");
             Vector2[] candidates =
             {
-                // Rev6 A3 · K4: beş kit yığını; son kitin sağındaki boş depo yeri
-                BoardLayout.Folder.center, BoardLayout.Hurda.center, new Vector2(BoardLayout.Kit(BoardLayout.KitKinds.Length - 1).x + 120f, BoardLayout.Kit(0).y),
+                // Beş kit yığınında ızgaranın boş kalan altıncı yeri
+                BoardLayout.Folder.center, BoardLayout.Hurda.center, BoardLayout.DepotStack(5, 6).center,
                 BoardLayout.Material(0), BoardLayout.Bosta.center,
                 BoardLayout.Slate.center, BoardLayout.Kit(0),
             };
@@ -534,7 +534,7 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// P3 (B5): kapak kenarına (sol sayfanın dışı) ya da pano boşluğuna gerçek ışınla tık, Esc, sürüklemesiz sağ tık ve MASAYA DÖN
         /// açık defteri kapatır: kapak ilk 0,25 s'de, kök <c>bookCloseS</c> 0,3 s'de kancaya (±0,1 mm), tek <c>BookClose</c>; kamera K4'te
-        /// kalır (Esc zinciri: tutulan kart → dosya → KAYIPLAR → <b>defter</b> → kabul → masa). Esc yolunda ikinci Esc masaya döndürür.
+        /// kalır (Esc zinciri: tutulan kart → dosya → <b>defter</b> → kabul → masa). Esc yolunda ikinci Esc masaya döndürür.
         /// Defter kipi biter; komut yok.
         /// </summary>
         [UnityTest]
@@ -791,7 +791,8 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(string.IsNullOrEmpty(makerName), "V.001'de üretici var (Nell)");
             Assert.AreEqual(Loc.F("{0} · girdiler ayrıldı · üretici: {1}", PlanningBoardSnapshotBuilder.Lowered(armor.Name, DeskLoc.Instance.Lang), makerName),
                 Board.Last.Order.Status, "form: girdiler ayrıldı · üretici (R18c)");
-            Assert.IsFalse(Board.Order.Stamped, "hazır emirde damga yok");
+            Assert.AreEqual(Loc.T("HAZIR"), Board.Order.StampText.text, "hazır emrin damgası (Ek5-F6)");
+            AssertColor(SiginakTheme.Active.ColorOf("board.k4v8.colors.ok"), Board.Order.StampText.color, "hazır damgası yeşil");
             Assert.AreEqual(3, Board.Last.Chips.Count, "üç fiş (2 metal + 1 kumaş)");
             Assert.IsNull(Sim.BoardPlanCheck(), "tam emirde plan geçerli");
             Assert.AreEqual(4, ShiftPlayKit.Since(mark.commands).Count, "bir kuyruk + üç ayırma");
@@ -835,7 +836,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(Board.Order.TrySeat("chip:metal:0", out int seat), "metal fişinin yuvası var");
             Assert.AreEqual(0, seat, "ilk metal yuvası");
             var seated = BoardLayout.LocalToMm(Board.CardFor("chip:metal:0").Target);
-            Assert.Less(Vector2.Distance(seated, BoardLayout.ChipSeat(seat, out _)), 0.5f, "fiş yuvasının ortasında: " + seated);
+            Assert.Less(Vector2.Distance(seated, BoardLayout.ChipSeat(seat, Board.Order.SlotLayout)), 0.5f, "fiş yuvasının ortasında: " + seated);
         }
 
         // ================================================================== P7
@@ -924,8 +925,8 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// P8 (R18d): tam zırh emri → şalter (<c>board_print</c>) → EVRAK (<c>board_file</c>, ikizle aynı) → <c>LastCompleted == [armor]</c>,
         /// metal 3 → 1, kumaş 2 → 1, devre 2, kimyasal 1; depoda yeni zırh; iş emri boş. K4'e gelmeden ürün TARİF kutusunda bekler
-        /// (D9-A); ilk K4 varışında yığının üst kart yerine <c>productToStoreS</c> 0,3 s'de kayar (tek <c>ProductSlide</c>), YENİ etiketi
-        /// yalnız o kartta. K4'ten çıkıp girince ikinci kayış yok; karta ilk işaretçi girişi etiketi düşürür (D9-A). Komut yazılmaz.
+        /// (D9-A); ilk K4 varışında yığının üst kart yerine <c>productToStoreS</c> 0,3 s'de kayar (tek <c>ProductSlide</c>), üzerine
+        /// gelme etiketinde YENİ yalnız o kartta. K4'ten çıkıp girince ikinci kayış yok; ilk dokunuşta işaretçi çıkınca YENİ düşer (D9-A). Komut yazılmaz.
         /// </summary>
         [UnityTest]
         public IEnumerator ProductionAcrossShiftClose_ProductSlidesToStore_Yeni()
@@ -978,7 +979,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(card.isActiveAndEnabled, "bekleyen ürün görünür");
             var waitMm = BoardLayout.LocalToMm(card.transform.localPosition);
             var homeMm = Board.Order.RecipeHomeMm(card.transform.parent);
-            Assert.Less(Vector2.Distance(waitMm, homeMm), 1f, "ürün TARİF kutusunda bekler (±1 mm; " + waitMm + " / " + homeMm + ")");
+            Assert.Less(Vector2.Distance(waitMm, homeMm), 1f, "ürün tarif kartının yerinde bekler (±1 mm; " + waitMm + " / " + homeMm + ")");
             int countBefore = s.Kits[3].Count;
 
             // ilk K4 varışı: kayış
@@ -996,12 +997,9 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(Board.Store.TopSlotOf(made.Id, out var slot), "ürün yığının üstünde");
             Assert.Less(Vector3.Distance(slot, card.transform.localPosition), 1e-4f, "ürün üst kart yerinde (±0,1 mm)");
             Assert.AreEqual(countBefore, Board.Last.Kits[3].Count, "yığın sayısı aynı kuralla (×n)");
-            var tag = Board.Store.NewTag;
-            Assert.IsNotNull(tag, "StoreView.newTag (YENİ etiketi; W6 §2.3 #6)");
             yield return BoardPlayKit.Frames(1);
-            Assert.IsTrue(tag.Shown, "YENİ etiketi asılı");
-            Assert.AreSame(card.transform, tag.Target, "YENİ yalnız yeni ürünün kartında");
-            Assert.AreEqual(Loc.T("YENİ"), tag.Word.text, "etiketin sözcüğü");
+            Assert.AreSame(card, Board.NewItemMark, "YENİ yalnız yeni ürünün kartında");
+            StringAssert.EndsWith(Loc.T("YENİ"), card.Line, "üzerine gelme satırı");
             Assert.IsTrue(Ui.NewItem != null && Ui.NewItem.Slid && Ui.NewItem.Id == made.Id, "kayış yerleşime yazıldı (newItem.slid)");
 
             // ikinci varış: kayış yok
@@ -1011,13 +1009,15 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.Frames(3);
             Assert.AreEqual(1, sounds.Count(BoardSound.ProductSlide), "ikinci varışta kayış yok");
             Assert.IsFalse(Board.NewItemWaiting || Board.NewItemSliding, "ürün yığında");
-            Assert.IsTrue(tag.Shown, "dokunulmadan etiket kalır");
+            Assert.AreSame(card, Board.NewItemMark, "dokunulmadan YENİ kalır");
 
             // ilk dokunuş: işaretçi girişi
             var ped = BoardPlayKit.Pointer(card.gameObject, BoardPlayKit.ScreenPoint(card.transform.position));
             ExecuteEvents.Execute(card.gameObject, ped, ExecuteEvents.pointerEnterHandler);
             ExecuteEvents.Execute(card.gameObject, ped, ExecuteEvents.pointerExitHandler);
-            yield return BoardPlayKit.WaitFor(() => !tag.Shown && !tag.Fading, ShiftPlayKit.TokenOr("motion.board.itemTuckS", 0.15f) + 1, "YENİ etiketi düşmedi");
+            yield return BoardPlayKit.Frames(1);
+            Assert.IsNull(Board.NewItemMark, "YENİ düştü");
+            StringAssert.DoesNotContain(Loc.T("YENİ"), card.Line, "satırda YENİ kalmadı");
             Assert.IsTrue(Ui.NewItem.Touched, "dokunuş yerleşime yazıldı (newItem.touched)");
             ShiftPlayKit.AssertUnchanged(mark, "kayış, YENİ ve dokunuş");
         }
@@ -1044,13 +1044,12 @@ namespace Corrigible.Desk.Tests
             var chipPoses = Ui.ChipPoses.ToDictionary(kv => kv.Key, kv => kv.Value);
             Assert.AreEqual(3, chipPoses.Count, "üç fişin yeri yerleşimde");
             string orderId = Sim.Board.Orders.Single().Id;
-            var recipePose = Ui.RecipePose(orderId);
             var materials = Board.Last.Materials.Select(m => (m.Free, m.Held)).ToArray();
             var lines = ShiftPlayKit.CommandLines(Sim.Record);
             var saved = SaveStore.Load();
             Assert.IsNotNull(saved, "kayıt dosyası yazıldı");
             Assert.AreEqual(GameRecord.CurrentVersion, saved.version, "kayıt biçimi");
-            Assert.AreEqual(24, GameRecord.CurrentVersion, "kayıt biçimi 24 (24: bakım/ikmal kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip, tesis baskını tek baskın kipi; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18 üretilmiş harita; 17 sonlar; 16 aday grubu)");
+            Assert.AreEqual(26, GameRecord.CurrentVersion, "kayıt biçimi 26 (26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip, tesis baskını tek baskın kipi; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18 üretilmiş harita; 17 sonlar; 16 aday grubu)");
             CollectionAssert.AreEqual(lines, ShiftPlayKit.CommandLines(saved), "kayıt dosyasının komutları canlıyla aynı");
 
             sounds?.Dispose();
@@ -1081,11 +1080,9 @@ namespace Corrigible.Desk.Tests
                 if (c == null) continue;
                 Assert.IsTrue(Board.Order.TrySeat(chip.Id, out int seat), chip.Id + ": yuvası var");
                 var mm = BoardLayout.LocalToMm(c.Target);
-                Assert.Less(Vector2.Distance(mm, BoardLayout.ChipSeat(seat, out _)), 0.05f, chip.Id + ": fiş yuvasında");
+                Assert.Less(Vector2.Distance(mm, BoardLayout.ChipSeat(seat, Board.Order.SlotLayout)), 0.05f, chip.Id + ": fiş yuvasında");
             }
-            var after = Ui.RecipePose(orderId);
-            Assert.AreEqual(recipePose.HasValue, after.HasValue, "tarif kartının yeri yerleşimde");
-            if (recipePose.HasValue) Assert.Less(Vector3.Distance(recipePose.Value, after.Value), 0.01f, "tarif kartının yeri aynı");
+            Assert.Less(Vector2.Distance(BoardLayout.LocalToMm(Board.OrderRecipeCard.Target), BoardLayout.Recipe), 1f, "tarif kartı formdaki yerinde");
         }
 
         // ================================================================== P10
@@ -1118,7 +1115,7 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.WaitFor(() => !Board.NewItemSliding && !Board.NewItemWaiting, 2, "kayış bitmedi");
             Assert.AreEqual(1, sounds.Count(BoardSound.ProductSlide), "ilk K4 varışında tek kayış");
             Assert.IsTrue(Ui.NewItem != null && Ui.NewItem.Slid, "kayış yerleşime yazıldı");
-            Assert.IsTrue(Board.Store.NewTag.Shown, "YENİ asılı");
+            Assert.AreSame(Board.NewItemCard, Board.NewItemMark, "YENİ duruyor");
 
             sounds.Dispose();
             sounds = null;
@@ -1129,8 +1126,7 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.EnterBoard();
             yield return BoardPlayKit.Frames(3);
             Assert.AreEqual(0, sounds.Count(BoardSound.ProductSlide), "oynamış kayış yeniden oynamaz");
-            Assert.IsTrue(Board.Store.NewTag.Shown, "dokunulmayan YENİ devamda da asılı");
-            Assert.AreSame(Board.NewItemCard.transform, Board.Store.NewTag.Target, "etiket yeni ürünün kartında");
+            Assert.AreSame(Board.NewItemCard, Board.NewItemMark, "dokunulmayan YENİ devamda da yeni ürünün kartında");
             BoardPlayKit.AssertNoCommand("devam ve kayış");
         }
 
@@ -1153,7 +1149,7 @@ namespace Corrigible.Desk.Tests
             var mark = ShiftPlayKit.Mark();
             var card = Board.CardFor(maker.Id);
             Assert.IsNotNull(card, "üreticinin kartı");
-            // Ek 4 · E3 11.6: BOŞTA paneli [586, 98, 240, 167] (önce 652 mm genişti); bırakış panelin sol altı, destenin ve hayaletin dışı
+            // Ek 4 · E3 11.6: BOŞTA paneli [586, 98, 240, 167] (önce 652 mm genişti); bırakış panelin sol altı, destenin dışı
             var to = new Vector2(BoardLayout.Bosta.xMin + 39, BoardLayout.Bosta.yMax - 30);
             Assert.IsTrue(BoardLayout.Bosta.Contains(to), "bırakış noktası BOŞTA alanında");
             yield return BoardPlayKit.Drag(card.gameObject, BoardPlayKit.BoardWorld(to), 12);
@@ -1167,7 +1163,7 @@ namespace Corrigible.Desk.Tests
             StringAssert.Contains(o.StopReason, o.Status, "neden durum satırında (renkle değil sözcükle)");
             Assert.IsTrue(Board.Order.Stamped, "formda damga");
             Assert.AreEqual(Loc.T("DURDU"), Board.Order.StampText.text);
-            AssertColor(SiginakTheme.Active.ColorOf("stamp.stopped"), Board.Order.StampText.color, "damga rengi (colors.stamp.stopped)");
+            AssertColor(SiginakTheme.Active.ColorOf("board.k4v8.colors.missing"), Board.Order.StampText.color, "damga turuncu (Ek5-F6)");
             yield return BoardPlayKit.Frames(2);
             Assert.AreEqual(ShiftPhase.Ready, ShiftPlayKit.Switch.Phase, "üreticisiz emir şalteri kilitlemez (" + ShiftPlayKit.Switch.LockPlate + ")");
 
@@ -1271,7 +1267,6 @@ namespace Corrigible.Desk.Tests
             Assert.IsNotNull(TagState(BoardTag).frame, "önizleme çerçeveli");
             gesture.Release();
             gesture = null;
-            var dropped = Drag.LastDropPose;
             float c0 = Time.unscaledTime;
             yield return BoardPlayKit.WaitFor(() => !Drag.Busy, 2, "bırakma bitmedi");
             AssertCommands(ShiftPlayKit.Since(mark.commands), "tarif → boş iş emri", ("board_queue", "armor", null));
@@ -1282,18 +1277,15 @@ namespace Corrigible.Desk.Tests
             string orderId = Sim.Board.Orders.Single().Id;
             var form = Board.OrderRecipeCard;
             Assert.AreSame(copy, form, "kabul edilen kopya formun kartı olur (sıçramaz)");
-            // Ek 4 · E3 11.8 (K4-S7, k4b): formdaki kart şerittir (284 × 49; kendi raptiyesi): mıknatıs gizli, şerit yüzü açık
-            Assert.IsTrue(form.FormMode, "formda şerit yüzü");
-            Assert.IsTrue(form.StripFace != null && form.StripFace.gameObject.activeInHierarchy, "şerit görünür");
-            Assert.IsFalse(form.MagnetVisible, "şeritte mıknatıs yok (raptiye mesh'te)");
-            Assert.AreEqual(BoardLayout.RecipeStripSizeMm.x, form.Collider.size.x * 1000f, 0.05f, "çarpıştırıcı şerit boyunda");
-            var pose = Ui.RecipePose(orderId);
-            Assert.IsTrue(pose.HasValue, "tarif kartının serbest pozu yerleşimde (recipe:" + orderId + ")");
-            Assert.AreEqual(dropped.x, pose.Value.x, 0.05f, "kart bırakıldığı yerde (x)");
-            Assert.AreEqual(dropped.y, pose.Value.y, 0.05f, "kart bırakıldığı yerde (y)");
+            // Ek5-F6: formdaki kart emrin çıktısıdır (220 × 70 px), tek yerinde eğimsiz durur: mıknatıs gizli, form yüzü açık
+            Assert.AreEqual(orderId, form.Id, "formdaki kart yeni emrin");
+            Assert.IsTrue(form.FormMode, "form yüzünde");
+            Assert.IsTrue(form.StripFace != null && form.StripFace.gameObject.activeInHierarchy, "form yüzü görünür");
+            Assert.IsFalse(form.MagnetVisible, "form yüzünde mıknatıs yok");
+            Assert.AreEqual(BoardLayout.RecipeStripSizeMm.x, form.Collider.size.x * 1000f, 0.05f, "çarpıştırıcı kart boyunda");
             var mm = BoardLayout.LocalToMm(form.Target);
-            Assert.Less(Vector2.Distance(mm, new Vector2(pose.Value.x, pose.Value.y)), 1f, "kart kayıtlı pozunda (±1 mm)");
-            Assert.IsTrue(BoardLayout.RecipeOnOrder.Contains(mm), "kart iş emrinin içinde");
+            Assert.Less(Vector2.Distance(mm, BoardLayout.Recipe), 1f, "kart çıktının yerinde (±1 mm)");
+            Assert.AreEqual(0f, form.TargetAngle, 0.01f, "eğimsiz");
         }
 
         // ================================================================== P13
@@ -1301,7 +1293,7 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// P13 (R18b "eskisini değiştirir", D3-A): dolu (başlamamış) zırh emrine EMP hücresi tarifi (kayıt 24: TARİF 02): önizleme amber, gövdede "başlamamış
         /// iş · ücretsiz iptal"; bırakış tek <c>ExecuteBoardCommand</c>'da iki kayıt (<c>board_cancel is-1</c> + <c>board_queue emp_cell</c>,
-        /// aynı gün); eski emrin tarif pozu düşer, serbest kalan fişler kalkar, yeni emrin kartı formda.
+        /// aynı gün); serbest kalan fişler kalkar, yeni emrin kartı formda.
         /// </summary>
         [UnityTest]
         public IEnumerator RecipeDrop_OnFilledOrder_Replaces()
@@ -1331,8 +1323,6 @@ namespace Corrigible.Desk.Tests
             var order = Sim.Board.Orders.Single();
             Assert.AreEqual("emp_cell", order.RecipeId, "yeni emir EMP hücresi");
             Assert.AreNotEqual(oldId, order.Id, "yeni emir kimliği");
-            Assert.IsFalse(Ui.RecipePose(oldId).HasValue, "eski emrin tarif pozu düştü");
-            Assert.IsTrue(Ui.RecipePose(order.Id).HasValue, "yeni emrin tarif pozu bırakılan yer");
             Assert.AreEqual(0, Board.Last.Chips.Count, "eski emrin fişleri serbest kaldı");
             Assert.AreEqual(3, Board.Last.Materials[0].Free, "metal serbest 3");
             Assert.AreEqual(order.Id, Board.OrderRecipeCard?.Id, "formdaki kart yeni emrin");
@@ -1414,7 +1404,7 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.WaitFor(() => !Board.NewItemSliding && !Board.NewItemWaiting, 2, "kayış bitmedi");
             Assert.AreEqual(made.Id, Board.Last.NewItem?.ItemId, "yeni ürün EMP hücresi");
             yield return BoardPlayKit.Frames(1);
-            Assert.AreSame(Board.NewItemCard.transform, Board.Store.NewTag.Target, "YENİ EMP hücresinin kartında");
+            Assert.AreSame(Board.NewItemCard, Board.NewItemMark, "YENİ EMP hücresinin kartında");
         }
 
         // ================================================================== P15

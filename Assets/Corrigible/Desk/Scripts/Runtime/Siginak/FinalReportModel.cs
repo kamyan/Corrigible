@@ -1,25 +1,15 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace Corrigible.Desk
 {
-    /// <summary>Son raporun göstergesi: etiket, değer (CP 700 46), açıklama; değer rengi.</summary>
-    [Serializable]
-    public sealed class FinalIndicator
-    {
-        public string Label, Value, Sub;
-        /// <summary>Değerin rengi: düz mürekkep, mavi (bütün bölgeler özgür) ya da kırmızı (kaybedilen harekâtta kalan nüfus).</summary>
-        public OperationTone Tone;
-    }
-
-    /// <summary>Kırılma anı: grafikte numaralı yuvarlak (vardiyada), altta aynı numarayla satır (V.### + olay).</summary>
+    /// <summary>Kırılma anı: vardiyası (1 tabanlı) ve sağ sütundaki satırı.</summary>
     [Serializable]
     public sealed class FinalMoment
     {
-        public int Number, Shift;
-        public string Code, Text;
-        /// <summary>Kaybedilen harekâtın son anı: yuvarlak kırmızı dolu.</summary>
+        public int Shift;
+        public string Text;
+        /// <summary>Kaybedilen harekâtın son anı (kırmızı).</summary>
         public bool Alert;
     }
 
@@ -28,18 +18,6 @@ namespace Corrigible.Desk
     /// ÇEKİLME/TAHLİYE sonları Ek 3 ile kalktı.
     /// </summary>
     public enum FinalOutcome { Won, Lost }
-
-    /// <summary>
-    /// Ölçüt kutusunun satırı (KOS aşama 6): etiket, değer, sınır ve hüküm. <see cref="Met"/> true “TUTTU” (yeşil), false
-    /// “TUTMADI” (kırmızı), null nötr (hüküm sütunu düz mürekkep ya da boş). <see cref="Alert"/>: satır kırmızı (tahliye nedeni).
-    /// </summary>
-    [Serializable]
-    public sealed class FinalCriterionRow
-    {
-        public string Label, Value, Limit, Verdict;
-        public bool? Met;
-        public bool Alert;
-    }
 
     /// <summary>SİCİL sekmesinin bir sütunu (KOS aşama 6): başlık ve çok satırlı gövde; <see cref="Alert"/> başlık kırmızı.</summary>
     [Serializable]
@@ -87,8 +65,8 @@ namespace Corrigible.Desk
 
     /// <summary>
     /// Harekât sonu raporu (Revizyon 2 · S8a/S8b): başlık satırı, sonuç damgası (KAZANILDI mavi çift / KAYBEDİLDİ kırmızı çift; Rev6 S22) ve
-    /// kayıpta neden damgası (DAĞILMA, VURULDU, SIZMA), sonucu söyleyen cümle ve altında ikinci satır, dört gösterge, işgal
-    /// şeridi (x = vardiya 1…N, tam genişlik) ve kırılma anları (en çok altı), MENÜYE DÖN · YENİDEN BAŞLA.
+    /// kayıpta neden damgası (DAĞILMA, VURULDU, SIZMA), sonucu söyleyen cümle ve altında ikinci satır, kırılma anları (en çok altı),
+    /// MENÜYE DÖN · YENİDEN BAŞLA; ana sayfanın ızgarası ve sütunları (Ek 4 · E3 adım 6) ve SİCİL sayfası.
     /// </summary>
     [Serializable]
     public sealed class FinalReportData
@@ -107,26 +85,18 @@ namespace Corrigible.Desk
         public bool SubIsMotto;
         /// <summary>Ton satırı (KOS aşama 6): başlığın altında üçüncü satır, tonun gerekçesi; boşsa gizli.</summary>
         public string ToneLine;
-        /// <summary>Ölçüt kutusu (KOS aşama 6): başlık, en çok beş satır ve kural satırı; satır yoksa kutu gizli.</summary>
-        public string CriteriaTitle, CriteriaRule;
-        public List<FinalCriterionRow> Criteria = new List<FinalCriterionRow>();
         /// <summary>Alt yarının sekmeleri (HAREKÂT / SİCİL) ve SİCİL'in üç sütunu (gizli bilgi yalnız burada; yalnız son varken).</summary>
         public string MainTab, RecordTab;
         public List<FinalSection> Record = new List<FinalSection>();
-        public List<FinalIndicator> Indicators = new List<FinalIndicator>();
-        public string ChartTitle, ChartRange, OccupiedLabel, RetakenLabel;
-        /// <summary>Harekâtın uzunluğu (vardiya); grafiğin x ekseni 1…<see cref="Shifts"/>.</summary>
+        /// <summary>Harekâtın uzunluğu (vardiya).</summary>
         public int Shifts;
-        /// <summary>İşgal serisi: x vardiya (1…N), y işgal yüzdesi (0–100).</summary>
-        public List<Vector2> Points = new List<Vector2>();
         public string MomentsTitle;
         public List<FinalMoment> Moments = new List<FinalMoment>();
         public string Action;
         /// <summary>Rev6 S34: YENİDEN BAŞLA'nın solundaki açık düğme (MENÜYE DÖN); boşsa gizli.</summary>
         public string MenuAction;
 
-        // ---- Ek 4 · E3 adım 6 (tasarım FIN; cevap Q9): ana sayfanın ızgarası, sağ sütunu ve HAREKÂT / SİCİL sütunları. Göstergeler,
-        // grafik serisi (Points) ve ölçüt kutusu görünümde kullanılmaz; testler ve bot için kurulmaya devam eder.
+        // ---- Ek 4 · E3 adım 6 (tasarım FIN; cevap Q9): ana sayfanın ızgarası, sağ sütunu ve HAREKÂT / SİCİL sütunları.
 
         /// <summary>Tonun kimliği ("temiz", "bedelli", "golgeli"; yalnız zaferde); gölgeli ton satırı koyu kırmızı ve italik.</summary>
         public string ToneKey;

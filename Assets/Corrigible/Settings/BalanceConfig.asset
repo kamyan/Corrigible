@@ -34,7 +34,7 @@ MonoBehaviour:
     liberationTrustPerRegion: 4
     liberationAlarmPerShift: 0.5
     liberationAlarmPerFailure: 1
-    liberationAlarmPerServer: 4
+    liberationAlarmPerServer: 0
     liberationAlarmThreshold: 10
     liberationCounterattackTrust: 1
     liberationServerTargetHp: 2
@@ -45,7 +45,7 @@ MonoBehaviour:
     liberationRegionEvents: 1
     facilityEntryTurns: 6
     facilityMiddleTurns: 6
-    facilityTargetTurns: 10
+    facilityTargetTurns: 8
     facilityEntryMachines: 1
     facilityMiddleMachines: 1
     facilityTargetMachines: 3

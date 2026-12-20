@@ -29,6 +29,7 @@ namespace Corrigible.Desk
 
         State from, to;
         float elapsed = float.MaxValue, duration = 1;
+        int startFrame = -1;
 
         public Camera View => view;
         public bool Moving => elapsed < duration;
@@ -57,6 +58,7 @@ namespace Corrigible.Desk
             to = new State { position = pose.anchor.position, rotation = pose.anchor.rotation, fieldOfView = pose.fieldOfView, shift = pose.lensShiftY };
             duration = seconds < 0 ? transitionSeconds : Mathf.Max(0.0001f, seconds);
             elapsed = seconds == 0 ? duration : 0;
+            startFrame = Time.frameCount;
             if (seconds == 0) Apply(to);
             if (son != null && !string.IsNullOrEmpty(pose.sonPose)) son.Request(pose.sonPose, seconds == 0);
         }
@@ -68,7 +70,8 @@ namespace Corrigible.Desk
 
         void LateUpdate()
         {
-            if (elapsed >= duration) return;
+            // Go'nun karesindeki deltaTime bir önceki karenin süresidir, geçişe sayılmaz (Ek5-S96 b): geçiş istenen süreden kısa olmaz
+            if (elapsed >= duration || Time.frameCount == startFrame) return;
             elapsed += Time.unscaledDeltaTime;
             Apply(Lerp(from, to, Ease(Mathf.Clamp01(elapsed / duration))));
         }

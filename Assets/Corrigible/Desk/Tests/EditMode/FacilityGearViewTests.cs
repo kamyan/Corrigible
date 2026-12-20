@@ -40,12 +40,13 @@ namespace Corrigible.Desk.Tests
         public void Lines_MatchCoreMachinePhase_SixtyBoards()
         {
             var rng = new System.Random(19);
-            var rooms = new[] { Room(1).B, Room(2).B, Room(3).B };
+            // Ek 5: kanadın tek odası (saldırı odası)
+            var rooms = new[] { AttackRoom().B };
             foreach (var r in rooms) { Floor(r); Park(r); }
             int boards = 0, hits = 0, pulls = 0, steps = 0;
             for (int n = 0; boards < 60 && n < 400; n++)
             {
-                var B = rooms[n % 3].Clone();
+                var B = rooms[n % rooms.Length].Clone();
                 // Bölge olayı yok (yağ kaydırması ve kanal hasarı önizlemenin konusu değil; turnike ve bulut ayrı testte)
                 B.Ev = null;
                 // Rastgele duvar, tel, kalas; makineler, yatan gövde ve yerdeki yük
@@ -127,11 +128,11 @@ namespace Corrigible.Desk.Tests
 
         static string Where(Baskin.BState B, Baskin.Unit g) => g.Type + " " + g.X + "," + g.Y + " yön " + g.Dir + " · oda " + B.Room?.Id;
 
-        /// <summary>Pafta 1, düz zemin, ekip köşede, makineler kalkmış.</summary>
+        /// <summary>Saldırı odası (Ek 5: kanadın tek odası), düz ve sade zemin (Ek 4'ün giriş odası gibi), ekip köşede, makineler kalkmış.</summary>
         static Baskin.BState Flat()
         {
-            var (_, _, B) = Room(1);
-            Floor(B); Park(B);
+            var (_, _, B) = AttackRoom();
+            Floor(B); Plain(B); Park(B);
             B.Ev = null;
             return B;
         }

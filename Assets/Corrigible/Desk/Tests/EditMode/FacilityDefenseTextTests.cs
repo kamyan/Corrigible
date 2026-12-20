@@ -116,9 +116,13 @@ namespace Corrigible.Desk.Tests
                 // Kapanış (inceleme bulgusu 7): fişin metni sabit beklenenle (yardımcıyla karşılaştırma yalnız bağı sınar; metin değişince kırılmalı).
                 // Varsayılan dengeyle: 10 tur, bırakma güven −1, kademe 1'de 3 dalga × 2 makine.
                 Assert.AreEqual(10, sim.DefenseTurns, "varsayılan süre");
+                // Ek5-A9b1: savunma da tek oda (Ek5-S8 a): görev cümlesinde "üç odada" yok, DALGA'nın üzerine gelme satırında terk gecikmesi yok
                 Assert.AreEqual(english
-                    ? "Hold the wing for 10 turns in three rooms; guard the relay. Yielding loses it, trust −1."
-                    : "Kanadı üç odada savun: 10 tur dayan, röleyi koru. Bırakırsan kanat düşer, güven −1.", d.Task, lang);
+                    ? "Hold the wing for 10 turns; guard the relay. Yielding loses it, trust −1."
+                    : "Kanadı savun: 10 tur dayan, röleyi koru. Bırakırsan kanat düşer, güven −1.", d.Task, lang);
+                Assert.AreEqual(english
+                    ? "They come through the entry door: turn 2, turn 5, turn 8. The first turn is the barricade, no machines. Threat 1/3."
+                    : "Giriş kapısından gelir: 2. tur, 5. tur, 8. tur. İlk tur barikat, makine yok. Tehdit 1/3.", wave.HoverLine, lang);
                 Assert.AreEqual(english ? "no funds · raid slot" : "fon yok · baskın hakkı", d.Cost, lang);
                 Assert.AreEqual(english ? "trust −1" : "güven −1", d.YieldCost, lang);
                 Assert.AreEqual(english ? "SURE? · trust −1" : "EMİN MİSİN? · güven −1", FacilityDefenseText.YieldConfirm(sim), lang);
@@ -187,13 +191,14 @@ namespace Corrigible.Desk.Tests
 
         // ================================================================== savunma: emir, pano kilidi, rapor, teleks, telsiz
 
+        /// <summary>Savunma tutulur ya da düşer: rapor, teleks, telsiz. Ek 5 (Ek5-A7a, Ek5-S8 a): savunma tek oda; içeri çekilme ve oda
+        /// terki yok (ad tarihî: "terk 0/1/2"): terk sayısı 0, "Terk edilen oda" satırı ve teleksin "oda terk" sözü yok.</summary>
         [Test]
         public void Defense_HeldAndLost_ReportTelexRadio_Abandon012()
         {
             foreach (bool hold in new[] { true, false })
-                for (int abandon = 0; abandon <= 2; abandon++)
                 {
-                    string where = (hold ? "tutuldu" : "düştü") + " terk " + abandon;
+                    string where = hold ? "tutuldu" : "düştü";
                     var (sim, sector) = FacilitySiegeDeskKit.NewSieged();
                     FacilitySiegeDeskKit.Defend(sim);
                     // Savunma sürerken: fiş SAHADA, BIRAK yok; CRT geçişi "GÖREV: SAVUNMA"; pano kilidi
@@ -203,10 +208,9 @@ namespace Corrigible.Desk.Tests
                     Assert.AreEqual(SlipActionState.Disabled, d.ActionState, where);
                     StringAssert.EndsWith(Loc.F("GÖREV: {0}", Loc.T("SAVUNMA")), CrtViewBuilder.Transition(sim).Camera, where);
                     Assert.AreEqual(FacilityDefenseText.LockReason, Corrigible.Desk.Bridge.PlanningBoardSnapshotBuilder.LockReason(sim), where);
-                    FacilitySiegeDeskKit.PlayDefense(sim, abandon, hold);
+                    FacilitySiegeDeskKit.PlayDefense(sim, hold: hold);
                     var log = sim.S.RaidLog.Last();
                     Assert.AreEqual(hold, log.Success, where);
-                    Assert.AreEqual(abandon, log.LiberationReward.Abandoned, where);
                     Assert.AreEqual(FacilityDefenseText.LockReason, Corrigible.Desk.Bridge.PlanningBoardSnapshotBuilder.LockReason(sim), where + ": biten savunma");
                     // Operasyon raporu
                     var report = OperationReportBuilder.Build(sim);
@@ -215,16 +219,15 @@ namespace Corrigible.Desk.Tests
                     Assert.AreNotEqual(Loc.T("SEKTÖR GERİ ALINDI"), report.Title);
                     Assert.IsEmpty(report.Gains, where + ": savunmanın kazancı yok");
                     Assert.AreEqual(hold ? Loc.T("TUTULDU") : Loc.T("KAYBEDİLDİ"), report.Results[0].Value, where);
-                    var abandonRow = report.Results.FirstOrDefault(r => r.Label == Loc.T("Terk edilen oda"));
-                    if (abandon == 0) Assert.IsNull(abandonRow, where);
-                    else Assert.AreEqual(Loc.F("{0} · güven −{1}", abandon, abandon * sim.DefenseRoomTrust), abandonRow.Value, where);
+                    Assert.IsNull(report.Results.FirstOrDefault(r => r.Label == Loc.T("Terk edilen oda")), where);
                     Assert.LessOrEqual(report.Results.Count, OperationReportData.MaxResults, where);
                     Assert.IsFalse(report.Results.Any(r => r.Label == Loc.T("YZ karşı saldırısı")), where + ": başlık söyler");
                     // Sonuç teleksi
                     var telex = OperationReportBuilder.Telex(sim, log);
                     Assert.AreEqual(hold ? Loc.T("KANAT TUTULDU") : Loc.T("KANAT DÜŞTÜ"), telex.Status, where);
                     Assert.AreEqual(hold ? TelexKind.Done : TelexKind.Failed, telex.Kind, where);
-                    StringAssert.Contains(Loc.F("{0} oda terk", abandon), telex.Message, where);
+                    StringAssert.DoesNotContain("oda terk", telex.Message, where);
+                    StringAssert.Contains("ayakta", telex.Message, where);
                     StringAssert.StartsWith(Loc.F("{0} · {1}", sim.RegionName(sector.Region), sector.Name), telex.Message, where);
                     // Telsiz
                     string team = LiberationMapBuilder.TeamName(sim.S.Teams.First());
@@ -248,7 +251,7 @@ namespace Corrigible.Desk.Tests
             UseEnglish();
             var (sim, sector) = FacilitySiegeDeskKit.NewSieged();
             FacilitySiegeDeskKit.Defend(sim);
-            FacilitySiegeDeskKit.PlayDefense(sim, 1, true);
+            FacilitySiegeDeskKit.PlayDefense(sim, hold: true);
             var log = sim.S.RaidLog.Last();
             var report = OperationReportBuilder.Build(sim);
             var telex = OperationReportBuilder.Telex(sim, log);
@@ -258,7 +261,6 @@ namespace Corrigible.Desk.Tests
             var pending = FacilitySiegeDeskKit.NewSieged().sim;
             NoTurkish("EN", report.Title, report.ResultStamp, report.Sentence, telex.Message.Replace(place, ""),
                 string.Join(" ", report.Results.Where(r => r.Label != sector.Name && !r.Label.Contains("·")).Select(r => r.Label)),
-                FacilityDefenseText.AbandonRow(sim, log.LiberationReward).Label, FacilityDefenseText.AbandonRow(sim, log.LiberationReward).Value,
                 FacilityDefenseText.LockReason, FacilityDefenseText.PreCheck(pending), FacilityDefenseText.CrtHint(pending), FacilityDefenseText.RadioToday(pending),
                 FacilityDefenseText.SlipWarning(1), FacilityDefenseText.Task(sim), FacilityDefenseText.Cost, FacilityDefenseText.PlanAbandonNote,
                 FacilityDefenseText.AlarmHover(sim, "10", "1"), FacilityDefenseText.PendingLine(sim, sector.Id).Replace(place, ""),

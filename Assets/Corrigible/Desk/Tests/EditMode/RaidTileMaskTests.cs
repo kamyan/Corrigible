@@ -130,23 +130,18 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void RailAxis_StackDefenseBoard_FromContainerAndLanding()
+        public void Container_IsNotAShelf_KeepsItsOwnTitle()
         {
-            var room = FacilityMaps.For(79).Region("jk").First(r => r.Event == "istif");
+            // Ek5-G2a: konteyner karo değil, kendi modeli (RaidRuleModels): vincin doğrultusu kitin giydirmesini etkilemez
             var B = State("", "", ".R..g", "");
-            B.Room = room;
-            Assert.AreEqual(RaidTileMask.AxisEW, RaidTileMask.RailAxis(B), "konteyner ile iniş yeri aynı satırda");
-            B = State("", ".R", "", "", ".g");
-            B.Room = room;
-            Assert.AreEqual(RaidTileMask.AxisNS, RaidTileMask.RailAxis(B), "aynı sütunda");
-            B.Ev = new Baskin.EvState { Id = "istif", P = new Baskin.Pt(1, 1), Q = new Baskin.Pt(4, 1) };
-            Assert.AreEqual(RaidTileMask.AxisEW, RaidTileMask.RailAxis(B), "olay durumu varsa P–Q");
+            B.Room = FacilityMaps.For(79).Region("jk").First(r => r.Event == "istif");
+            Assert.IsTrue(Baskin.IsContainer(B, 1, 2));
+            Assert.AreEqual(RaidTileMask.AxisNS, RaidTileMask.RailAxis(B));
             // Konteynerin kart başlığı "Konteyner"; kit alt satırı yinelemez, istifsiz raf duvarı olayın adını alır
             var kit = RaidKitText.KitIds.First(k => k != RaidKitText.Default);
-            Assert.IsNull(RaidKitText.Subtitle(B, 1, 1, kit));
-            B.Ev = null;
+            Assert.IsNull(RaidKitText.Subtitle(B, 1, 2, kit));
             B.Room = null;
-            Assert.AreEqual(Loc.T(Baskin.RegionEvents["raf"].Name), RaidKitText.Subtitle(B, 1, 1, kit));
+            Assert.AreEqual(Loc.T(Baskin.RegionEvents["raf"].Name), RaidKitText.Subtitle(B, 1, 2, kit));
         }
 
         [Test]
@@ -166,6 +161,53 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(RaidTileMask.For(B, 7, 0).Isolated, "çevresi boş blok kolon olur");
             Assert.AreEqual(N | E, RaidTileMask.For(B, 5, 2).Mask, "duvar köşesi");
             Assert.AreEqual(W | E | S, RaidTileMask.For(B, 6, 2).Mask, "duvar T");
+        }
+
+        /// <summary>
+        /// Ek 4 · E5 B4 (S45, Ek4-V192): x yönündeki sabit duvar dizisi batıdan ikişer çiftlenir (batı karesi PairWest, doğu karesi
+        /// PairEast); tek uzunluklu dizinin son karesi ve tek duvar çiftsiz; araya giren zemin diziyi böler; kuzey–güney dizisi, kanal ve
+        /// raf duvarı çiftlenmez (raf sabit duvarın çiftine de girmez). Giydirme (<see cref="RaidTileMask.For(Baskin.BState, int, int)"/>)
+        /// aynı çifti taşır.
+        /// </summary>
+        [Test]
+        public void Pair_FixedWallRunsPairFromTheWest()
+        {
+            const int No = RaidTileMask.PairNone, Wp = RaidTileMask.PairWest, Ep = RaidTileMask.PairEast;
+            var rows = new[]
+            {
+                // x: 01234567
+                "#.......",   // (0,0) tek duvar (sütun 0'ın kuzey–güney dizisi çift sayılmaz)
+                "##......",   // ikili
+                "###.....",   // üçlü: W E, son kare tek
+                "####....",   // dörtlü: W E W E
+                "##.##...",   // araya giren zemin: iki ikili
+                "#.RR#R#.",   // raf duvarları çiftlenmez; (4,5) ile (6,5) arasındaki raf diziyi böler
+                "#..~~...",   // kanal çiftlenmez
+                "......##",   // tahtanın doğu kenarındaki ikili
+            };
+            var k = Kinds(rows);
+            var B = State(rows);
+            var expected = new Dictionary<(int, int), int>
+            {
+                [(0, 0)] = No,
+                [(0, 1)] = Wp, [(1, 1)] = Ep,
+                [(0, 2)] = Wp, [(1, 2)] = Ep, [(2, 2)] = No,
+                [(0, 3)] = Wp, [(1, 3)] = Ep, [(2, 3)] = Wp, [(3, 3)] = Ep,
+                [(0, 4)] = Wp, [(1, 4)] = Ep, [(3, 4)] = Wp, [(4, 4)] = Ep,
+                [(0, 5)] = No, [(2, 5)] = No, [(3, 5)] = No, [(4, 5)] = No, [(5, 5)] = No, [(6, 5)] = No,
+                [(0, 6)] = No, [(3, 6)] = No, [(4, 6)] = No,
+                [(6, 7)] = Wp, [(7, 7)] = Ep,
+            };
+            foreach (var e in expected)
+            {
+                var (x, y) = e.Key;
+                Assert.AreEqual(e.Value, RaidTileMask.For(B, x, y).Pair, $"giydirmenin çifti ({x},{y})");
+                // Raf duvarları sabit duvar sayılmaz (giydirmenin Fixed'i "shelf" yazar); düz tür aramasında raf da duvardır
+                if (rows[y][x] != 'R' && rows[y].IndexOf('R') < 0) Assert.AreEqual(e.Value, RaidTileMask.Pair(k, x, y), $"çift ({x},{y})");
+            }
+            for (int y = 0; y < Baskin.N; y++)
+                for (int x = 0; x < Baskin.N; x++)
+                    if (k(x, y) != "wall") Assert.AreEqual(No, RaidTileMask.For(B, x, y).Pair, $"duvar olmayan kare çiftsiz ({x},{y})");
         }
     }
 }

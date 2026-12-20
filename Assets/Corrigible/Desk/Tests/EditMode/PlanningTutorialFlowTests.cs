@@ -23,9 +23,9 @@ namespace Corrigible.Desk.Tests
             c.BoardOpen=false;f.Update(c);At("slip");c.SlipOpen=true;f.Update(c);At("order");
             c.RaidOrdered=c.RaidLoaded=true;f.Update(c);At("raidBoard");f.Acknowledge();f.Update(c);At("raidIntent");f.Acknowledge();f.Update(c);At("raidSelect");
             c.RaidSelected=true;f.Update(c);At("raidMove");
-            c.RaidMoved=true;f.Update(c);At("raidAbility");c.RaidActed=true;f.Update(c);At("raidTurn");c.RaidTurnEnded=true;f.Update(c);At("raidGate");
-            c.RaidProgress=1;f.Update(c);At("raidPass");c.RaidProgress=2;f.Update(c);At("raidMiddle");c.RaidProgress=3;f.Update(c);At("raidTarget");
-            c.RaidProgress=4;f.Update(c);At("raidEscape");
+            // Ek 5 (Ek5-S30): baskın tek oda; ileri geçit, GEÇ ve ara oda adımları akıştan çıktı, tur bitince hedef adımı gelir
+            c.RaidMoved=true;f.Update(c);At("raidAbility");c.RaidActed=true;f.Update(c);At("raidTurn");c.RaidTurnEnded=true;f.Update(c);At("raidTarget");
+            c.RaidProgress=1;f.Update(c);At("raidTarget");c.RaidProgress=4;f.Update(c);At("raidEscape");
             c.RaidOver=true;f.Update(c);At("result");c.RaidOrdered=c.RaidLoaded=false;c.Raids=1;f.Update(c);At("result");
             c.ReportOpen=true;f.Update(c);At("report");c.ReportOpen=false;f.Update(c);At("rest");f.Acknowledge();f.Update(c);At("print");
             c.Printed=true;f.Update(c);At("file");f.Update(c);At("file");c.Day=1;c.Printed=false;f.Update(c);At("goal");
@@ -133,20 +133,41 @@ namespace Corrigible.Desk.Tests
             StringAssert.Contains(Loc.Num(sim.DismissSuppliesPreview,"0.##")+" erzak",PlanningTutorialFlow.BodyText(PlanningTutorialFlow.Steps[PlanningTutorialFlow.IndexOf("stamp")],sim));
         }
         /// <summary>
-        /// 2026-11-24 (geliştirici: "ilk baskın bitene kadar adım adım"): ilk baskın tahtadan dönüşe dokuz adımdır; her adım tesisin
-        /// gerçek etiketini anar (GEÇ, EMRİ İLET, kasa, giriş geçidi). Sahadaki sızmacı varsayılan açık: İFŞA adımı köpeği ve EMP sonrası
-        /// kilitlenmeyi anar.
+        /// 2026-11-24 (geliştirici: "ilk baskın bitene kadar adım adım"): ilk baskın tahtadan dönüşe adım adımdır; her adım tesisin
+        /// gerçek etiketini anar (EMRİ İLET, kasa, giriş geçidi). Sahadaki sızmacı varsayılan açık: İFŞA adımı köpeği ve EMP sonrası
+        /// kilitlenmeyi anar. Ek 5 (Ek5-A7a, Ek5-S30): baskın tek oda; ileri geçit, herkes kapıda GEÇ ve ikinci pafta adımları akıştan
+        /// çıktı (metinleri yalnız tabloda; kimlikleri kayıtlı rehber için tanınır); tahta, hedef ve dönüş adımları tek odayı söyler.
         /// </summary>
         [Test] public void RaidSteps_WalkTheWholeFirstWing()
         {
             Loc.SetLanguage(Loc.Turkish);
             var sim=Simulation.NewGame(79,new Balance{shelterEventsEnabled=false});
-            string[] raid={"raidBoard","raidIntent","raidSelect","raidMove","raidAbility","raidTurn","raidGate","raidPass","raidMiddle","raidTarget","raidEscape"};
+            string[] raid={"raidBoard","raidIntent","raidSelect","raidMove","raidAbility","raidTurn","raidTarget","raidEscape"};
             int at=PlanningTutorialFlow.IndexOf("order");
             foreach(var id in raid){Assert.AreEqual(++at,PlanningTutorialFlow.IndexOf(id),id+" sırası");Assert.IsNotNull(PlanningTutorialFlow.Steps[at].Done,id+": baskın ilerleyince kendiliğinden geçer");}
             Assert.AreEqual("result",PlanningTutorialFlow.Steps[at+1].Id);
-            StringAssert.Contains("GEÇ",Body("raidPass",sim));
+            foreach(var id in new[]{"raidGate","raidPass","raidMiddle"})
+            {
+                Assert.AreEqual(-1,PlanningTutorialFlow.IndexOf(id),id+": akışta değil (Ek5-S30)");
+                Assert.AreEqual(PlanningTutorialFlow.IndexOf("raidTarget"),PlanningTutorialFlow.ResumeIndex(id,0),id+": kayıtlı rehber hedef adımından sürer");
+            }
+            foreach(var id in new[]{"raidBoard","raidTarget","raidEscape"})
+                foreach(var k in new[]{"pafta","yeşil geçit","GEÇ."," GEÇ","İlk odanın"})StringAssert.DoesNotContain(k,Body(id,sim),id+": tek oda");
+            StringAssert.Contains("tek odası",Body("raidBoard",sim));
+            StringAssert.Contains("tesisten çıkar",Body("raidEscape",sim),"kapıya basan çıkar (Ek5-S7 c)");
+            // Ek5-Y7a (Ek5-S197 a): dönüş yolu yok; kaçışın başlığı kapının tabelasıyla aynı söz
+            Assert.AreEqual("ÇIKIŞ",PlanningTutorialFlow.Steps[PlanningTutorialFlow.IndexOf("raidEscape")].Title);
             StringAssert.Contains("yol çizilir",Body("raidMove",sim));
+            // Ek5-E5a: ekip kartları şeridi kalktı; hiçbir adım oyuncuyu alt sıraya yollamaz (iki dilde). Ek5-E8b: seçim adımı iki tuşu da söyler
+            foreach(var k in new[]{"Tab","1–3"})StringAssert.Contains(k,Body("raidSelect",sim));
+            foreach(var s in PlanningTutorialFlow.Steps)StringAssert.DoesNotContain("alt sıra",Body(s.Id,sim).ToLowerInvariant(),s.Id);
+            UseEnglish();
+            try
+            {
+                foreach(var k in new[]{"Tab","1–3"})StringAssert.Contains(k,Body("raidSelect",sim));
+                foreach(var s in PlanningTutorialFlow.Steps)StringAssert.DoesNotContain("bottom row",Body(s.Id,sim).ToLowerInvariant(),s.Id);
+            }
+            finally{Loc.SetLanguage(Loc.Turkish);}
             StringAssert.Contains("kasa",Body("raidTarget",sim));
             StringAssert.Contains("giriş geçidi",Body("raidEscape",sim));
             StringAssert.Contains("01",Body("slip",sim));
@@ -200,6 +221,11 @@ namespace Corrigible.Desk.Tests
             string move=Body("raidMove",sim);
             StringAssert.StartsWith(BaseBody("raidMove",sim),move);
             foreach(var k in new[]{"bir hareket ve bir yetenek","Z son hamleyi geri alır","E ile","kapıya sürüklesin","düşeni"})StringAssert.Contains(k,move,"raidMove");
+            // Ek 5 (Ek5-A7a düzeltme, Ek5-S7 c): tek oda; GEÇ yok, düşeni ekip dönüşte toplamaz (kapı kaçışta açılır, kapıya varan gövde çıkar)
+            StringAssert.Contains("kaçışta",move,"raidMove");
+            var down=Loc.T(PlanningTutorialFlow.FirstNotes.First(n=>n.Id=="firstDown").Body);
+            foreach(var k in new[]{"GEÇ","dönüşte","geçerken"}){StringAssert.DoesNotContain(k,move,"raidMove");StringAssert.DoesNotContain(k,down,"firstDown");}
+            foreach(var k in new[]{"E (sürükle)","kaçışta","tesisten çıkar","yerde kalır"})StringAssert.Contains(k,down,"firstDown");
             StringAssert.DoesNotContain("yaralı",move,"tahtanın terimi düşen");
             string ability=Body("raidAbility",sim);
             StringAssert.StartsWith(BaseBody("raidAbility",sim),ability);
@@ -216,13 +242,18 @@ namespace Corrigible.Desk.Tests
             string go=Body("go",sim);
             foreach(var k in new[]{"rehber mührü kalkar","tarif defterini","E tesis hamlesini","R taşınan ekipmanı","SONRAKİ"})StringAssert.Contains(k,go,"go");
             foreach(var k in new[]{"Yeni tarifi","Sonraki baskında"})StringAssert.DoesNotContain(k,go,"go: gerçekleşmemiş olabilecek durum ya da E'nin ertelenmesi");
+            // Ek 5 (Ek5-B6b düzeltme, Ek5-S95): odanın şartı ve bölge olayı KURALLAR kartında yazmaz, karenin üzerine gelme kartında yazar
+            StringAssert.Contains("makine niyetlerini KURALLAR kartı, odanın şartını işaretli karenin üstüne gelince çıkan kart",go,"go");
+            string hazard=PlanningTutorialFlow.FirstNotes.First(n=>n.Id=="firstHazard").Body;
+            StringAssert.DoesNotContain("KURALLAR",hazard,"firstHazard");StringAssert.Contains("üstüne gel: çıkan kart",hazard,"firstHazard");
             StringAssert.Contains("unvan",Body("report",sim));
             StringAssert.Contains("kazançları",Body("report",sim),"report: tabanın kazanç dersi");
         }
 
         /// <summary>
-        /// İlk kanadın gerçek hâli: yeni oyunda sıradaki kanadın üç odası da bilinmez ve paftası "PLAN YOK" damgalıdır; fiş adımı bunu
-        /// ve panodan haritaya geçişi söyler, görünmeyen bina planını ya da donanımı incelemeyi söylemez.
+        /// İlk kanadın gerçek hâli: yeni oyunda sıradaki kanadın tek odası (saldırı odası) bilinmez ve tek paftası "PLAN YOK" damgalıdır;
+        /// fiş adımı bunu (tek pafta; "üç paftası" geçmez) ve panodan haritaya geçişi söyler, görünmeyen bina planını ya da donanımı
+        /// incelemeyi söylemez. Ek 5 (Ek5-A3b düzeltmesi, Ek5-A7a): kanat tek paftadır (Ek5-S54 varsayılanı).
         /// </summary>
         [Test] public void FacilitySlip_MatchesTheUnknownFirstWing()
         {
@@ -231,8 +262,11 @@ namespace Corrigible.Desk.Tests
             var region=sim.S.Liberation.CurrentRegion;
             var plan=FacilityPlanBuilder.Build(sim,region);
             Assert.IsNotNull(plan);Assert.AreEqual(1,plan.Wing,"ilk kanat");
-            Assert.AreEqual(3,plan.Sheets.Count);
+            Assert.AreEqual(1,plan.Sheets.Count,"kanadın tek paftası: saldırı odası");
+            Assert.AreEqual(RoomType.Target,sim.FacilityPlan.Room(plan.Sheets[0].RoomId).Type,"saldırı odasının paftası");
             string slip=Body("slip",sim);
+            StringAssert.DoesNotContain("üç paftası",slip);
+            StringAssert.Contains("tek paftası",slip);
             foreach(var sheet in plan.Sheets){Assert.IsFalse(sheet.Known,sheet.RoomId+" bilinmemeli");StringAssert.Contains(sheet.Stamp,slip);}
             StringAssert.Contains(Loc.T("MASAYA DÖN"),Body("back",sim),"panodan çıkış ayrı adım");
             StringAssert.Contains("01 kanadı",slip);
@@ -283,7 +317,8 @@ namespace Corrigible.Desk.Tests
         [Test] public void FacilityTexts_NameTheRealLabels_InBothLanguages()
         {
             var sim=Facility(b=>b.infiltratorFieldEnabled=true);ForceCountermeasure(sim);
-            var labels=new[]{("back","MASAYA DÖN"),("slip","PLAN YOK"),("order","BASKIN EMRİ VER"),("order","BASKINA ÇIK"),("raidMove","GEÇ"),
+            // Ek 5 (Ek5-A7a düzeltme, Ek5-S7 c): raidMove notu GEÇ'i anmaz (saldırıda GEÇ düğmesi yok); ("raidMove","GEÇ") çıktı
+            var labels=new[]{("back","MASAYA DÖN"),("slip","PLAN YOK"),("order","BASKIN EMRİ VER"),("order","BASKINA ÇIK"),
                 ("raidTurn","EMRİ İLET"),("report","EVRAK"),("goal","SAVUN"),("goal","BIRAK"),("exposure","KONUM ÇÖZÜLDÜ"),("go","KURALLAR"),("go","SONRAKİ")};
             try
             {

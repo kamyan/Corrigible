@@ -15,6 +15,7 @@ namespace Corrigible.Desk
     /// duvarda durur: çapadan 26 px uzakta, üst kenarı çapanın 18 px üstünde, işaretçi ucu nesneye bakar; genişlik en geniş
     /// satır + 36 px (düzenin iç payı). Bu yol yalnız <see cref="pointer"/> bağlıysa çalışır (odanın etiketleri
     /// değişmez).
+    /// Planlama panosunda yeri <see cref="Placer"/> seçer (kâğıtların yazısını örtmeyen yer; Ek5-F10); orada etiket imleçle gitmez.
     /// <para>
     /// <see cref="Layout.Rev6Menu"/> (Ek 4 · E1 adım 6; yalnız Giris, rmenu2.js:362–371): kâğıt düzen grubuyla değil kodla kurulur,
     /// değerler <c>menu.rev6.hoverTag.*</c> tokenlarından. Kutu w = en geniş satır + 36 (alt satırlar 19 px'te ölçülür), h = 30 + 28 × satır;
@@ -62,6 +63,16 @@ namespace Corrigible.Desk
         string shownTitle, shownLine, shownLine2;
         bool anchored, immediate;
         Vector2 anchor;
+        // Placer'ın seçtiği yer ve hangi boy için seçildiği (boy değişince yeniden sorulur)
+        Vector2 placedSize;
+        Vector2? placed;
+        bool layoutDirty;
+
+        /// <summary>
+        /// Etiketin yerini seçen: (sahip, etiketin boyu) → sol alt köşe, tuval birimi; null ise etiket imlecin yanındadır. Yalnız imleç yolunda sorulur
+        /// (<see cref="ShowAt(IHoverSource, Vector2)"/> verilen noktada kalır). Panoyu <see cref="BoardView3D"/> bağlar.
+        /// </summary>
+        public System.Func<IHoverSource, Vector2, Vector2?> Placer { get; set; }
 
         /// <summary>Etiketi şu an isteyen kaynak (yoksa null).</summary>
         public IHoverSource Owner => owner;
@@ -113,6 +124,7 @@ namespace Corrigible.Desk
         void Open(IHoverSource target, bool atPoint, Vector2 screen, bool now)
         {
             owner = target;
+            placedSize = Vector2.zero;
             since = Time.unscaledTime;
             anchored = atPoint;
             anchor = screen;
@@ -163,7 +175,7 @@ namespace Corrigible.Desk
         void SetLine2(string text)
         {
             shownLine2 = text;
-            menuDirty = true;
+            menuDirty = layoutDirty = true;
             if (line2 == null) return;
             line2.gameObject.SetActive(!string.IsNullOrEmpty(text));
             line2.text = text ?? "";
@@ -172,14 +184,14 @@ namespace Corrigible.Desk
         void SetTitle(string text)
         {
             shownTitle = text;
-            menuDirty = true;
+            menuDirty = layoutDirty = true;
             if (title != null) title.text = text ?? "";
         }
 
         void SetLine(string text)
         {
             shownLine = text;
-            menuDirty = true;
+            menuDirty = layoutDirty = true;
             if (line == null) return;
             line.gameObject.SetActive(!string.IsNullOrEmpty(text));
             line.text = text ?? "";
@@ -241,6 +253,23 @@ namespace Corrigible.Desk
                 return;
             }
             if (pointer != null) pointer.gameObject.SetActive(false);
+            if (!anchored && Placer != null)
+            {
+                if (layoutDirty) LayoutRebuilder.ForceRebuildLayoutImmediate(paper);
+                layoutDirty = false;
+                if (placedSize != paper.rect.size)
+                {
+                    placedSize = paper.rect.size;
+                    placed = Placer(owner, placedSize);
+                }
+                if (placed.HasValue)
+                {
+                    paper.anchorMin = paper.anchorMax = Vector2.zero;
+                    paper.pivot = Vector2.zero;
+                    paper.anchoredPosition = placed.Value;
+                    return;
+                }
+            }
             Vector2 point;
             if (anchored) point = anchor;
             else

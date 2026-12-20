@@ -362,8 +362,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(25, metal.Stock);
             Assert.AreEqual(23, metal.Free);
             Assert.AreEqual(2, metal.Held);
-            Assert.AreEqual("stok 25", metal.StockLine);
-            Assert.AreEqual("ayrı 2", metal.HeldLine);
+            Assert.AreEqual("serbest 23 · stok 25 · ayrı 2", metal.HoverLine, "stok ve ayrılan yalnız üstüne gelince (Ek5-F8)");
             Assert.AreEqual(sim.BoardMaterialFree("metal"), metal.Free);
             CollectionAssert.AreEqual(new[] { "metal", "devre", "kumas", "kimyasal" }, s.Materials.Select(m => m.Kind));
             CollectionAssert.AreEqual(new[] { "METAL", "DEVRE", "KUMAŞ", "KİMYASAL" }, s.Materials.Select(m => m.Name));
@@ -427,7 +426,6 @@ namespace Corrigible.Desk.Tests
                 s.Items.Where(i => i.OwnerId == owner.Id).Select(i => i.Slot));
             var card = s.Item(cell.Id);
             Assert.AreEqual("EMP hücresi", card.Name);
-            Assert.AreEqual("YARDIMCI", card.SlotLabel);
             Assert.AreEqual("EMP uzmanı: ilk atış +1 hasar; baskında tükenir", card.UseLine);
             Assert.AreEqual(owner.Name + " · " + card.UseLine, card.HoverLine);
             Assert.AreEqual("saha rolü: Teknisyen", s.Items.Single(i => i.Kind == "kit_tek").UseLine);
@@ -441,7 +439,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(sim.Board.Equipment.Count, after.Items.Count);
         }
 
-        // ---------------------------------------------------------------- KAYIPLAR
+        // ---------------------------------------------------------------- kayıplar
 
         [Test]
         public void DeathLog_GivesTheRaidDay_NullWithoutAnEntry()
@@ -457,8 +455,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(lost, s.Lost[0].Id);
             Assert.AreEqual(sim.Board.Person(lost).Name, s.Lost[0].Name);
             Assert.AreEqual("Kayıp · V.001", s.Lost[0].Line);
-            Assert.AreEqual("KAYIPLAR · 1", s.LostCover);
-            Assert.AreEqual("", Build(Retired()).LostCover);
+            Assert.IsEmpty(Build(Retired()).Lost, "çekilen kişi kayıp değildir");
         }
 
         // ---------------------------------------------------------------- konular ve dosya
@@ -747,7 +744,6 @@ namespace Corrigible.Desk.Tests
             // boş
             var empty = Build(sim).Order;
             Assert.AreEqual(OrderState.Empty, empty.State);
-            Assert.AreEqual("No 001", empty.Number);
             Assert.IsNull(empty.Card);
             Assert.IsNull(empty.OrderId);
             Assert.AreEqual("", empty.Status);
@@ -802,7 +798,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(OrderState.Full, full.State);
             Assert.AreEqual("zırh plakası · girdiler ayrıldı · üretici: " + maker, full.Status);
             Assert.AreEqual("", full.DropHint, "Tam emirde ayıracak girdi kalmadı.");
-            Assert.AreEqual("", full.Stamp);
+            Assert.AreEqual("HAZIR", full.Stamp, "Ek5-F6: hazır emrin damgası");
             Assert.AreEqual("", full.StopReason);
             Assert.IsNull(sim.BoardPlanCheck());
 
@@ -835,12 +831,12 @@ namespace Corrigible.Desk.Tests
             Loc.SetLanguage(Loc.English, new Dictionary<string, string>
             {
                 { "Zırh plakası", "Armour plate" }, { "Kumaş", "Cloth" }, { "DURDU", "STOPPED" }, { "üretici yok", "no maker" },
-                { "{0} · girdiler ayrıldı · üretici: {1}", "{0} · inputs held · maker: {1}" }, { "No {0:000}", "No. {0:000}" },
+                { "{0} · girdiler ayrıldı · üretici: {1}", "{0} · inputs held · maker: {1}" }, { "HAZIR", "READY" },
                 { "eksik: {0}", "missing: {0}" },
             });
             var enFull = Build(sim, english: true).Order;
             Assert.AreEqual("armour plate · inputs held · maker: " + maker, enFull.Status);
-            Assert.AreEqual("No. 001", enFull.Number);
+            Assert.AreEqual("READY", enFull.Stamp);
             Ok(sim.AssignResident(At(sim, 3).Id, "rest"));
             var enStop = Build(sim, english: true).Order;
             Assert.AreEqual("STOPPED", enStop.Stamp);
@@ -858,7 +854,6 @@ namespace Corrigible.Desk.Tests
             Close(sim);
             var done = Build(sim).Order;
             Assert.AreEqual(OrderState.Empty, done.State);
-            Assert.AreEqual("No 002", done.Number);
             Assert.IsNull(done.Card);
             CollectionAssert.AreEqual(new[] { "armor" }, sim.Board.LastCompleted);
 
@@ -1265,21 +1260,17 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(ui.ChipPose("chip:kumas:0"));
             CollectionAssert.AreEqual(new[] { "chip:devre:0" }, Build(sim, ui).Chips.Select(c => c.Id));
 
-            // [B] emir: tarif kartı ve fişlerin yerleri emir bitince silinir
+            // [B] emir: fişlerin yerleri emir bitince silinir
             var order = ArmorOrder();
-            string orderId = order.Board.Orders.Single().Id;
             var ou = new BoardUiState();
-            ou.SetRecipePose(orderId, new Vector3(520.5f, 331, -6));
             ou.SetChipPose(BoardUiState.ChipId("metal", 0), new Vector3(612, 318, 2));
             ou.SetChipPose(BoardUiState.ChipId("kumas", 0), new Vector3(668, 330, -3));
-            ou.RecipePoses["is-99"] = new Vector3(1, 2, 3);   // artık olmayan emir
+            ou.SetChipPose(BoardUiState.ChipId("devre", 7), new Vector3(1, 2, 3));   // artık olmayan fiş
             Assert.IsTrue(PlanningBoardSnapshotBuilder.SyncUi(order, ou));
-            Assert.AreEqual(new Vector3(520.5f, 331, -6), ou.RecipePose(orderId));
-            Assert.IsNull(ou.RecipePose("is-99"));
+            Assert.IsNull(ou.ChipPose("chip:devre:7"));
             Assert.AreEqual(2, ou.ChipPoses.Count, "Ayrılan girdilerin fiş yerleri kalır.");
             Close(order);
             Assert.IsTrue(PlanningBoardSnapshotBuilder.SyncUi(order, ou));
-            Assert.IsNull(ou.RecipePose(orderId), "Tamamlanan emrin kart yeri silinir.");
             Assert.IsEmpty(ou.ChipPoses, "Harcanan girdilerin fiş yerleri silinir.");
             Assert.IsNotNull(ou.NewItem, "Kapanışın ürünü sabitlendi.");
         }
@@ -1293,7 +1284,6 @@ namespace Corrigible.Desk.Tests
             Close(sim);   // başlamış EMP emri, yeni gün
             Ok(sim.StageProductionMaterial("kumas", 1));
             var ui = new BoardUiState { SelectedId = At(sim, 0).Id, TrainingTopic = "cook", BookSpread = 2 };
-            ui.SetRecipePose(sim.Board.Orders.Single().Id, new Vector3(520, 330, -6));
             ui.SetChipPose(BoardUiState.ChipId("kumas", 0), new Vector3(668, 330, 4));
             ui.SetChipPose(BoardUiState.ChipId("metal", 5), new Vector3(612, 318, 0));   // çizilmeyen fiş: kurucu silmez
             ui.NewItem = new NewItemState { Day = sim.S.Day, Id = "esya-404", Slid = true };
@@ -1328,7 +1318,6 @@ namespace Corrigible.Desk.Tests
             var sb = new StringBuilder();
             sb.Append(ui.SelectedId).Append('|').Append(ui.TrainingTopic).Append('|').Append(ui.BookSpread).Append('|');
             foreach (var kv in ui.ChipPoses.OrderBy(k => k.Key, System.StringComparer.Ordinal)) sb.Append(kv.Key).Append(kv.Value).Append(';');
-            foreach (var kv in ui.RecipePoses.OrderBy(k => k.Key, System.StringComparer.Ordinal)) sb.Append(kv.Key).Append(kv.Value).Append(';');
             var n = ui.NewItem;
             sb.Append(n == null ? "-" : n.Day + n.Id + n.Slid + n.Touched);
             return sb.ToString();
@@ -1383,12 +1372,13 @@ namespace Corrigible.Desk.Tests
         {
             yield return f.Name;
             yield return f.TagText;
-            foreach (var l in f.Left.Concat(f.Right).Concat(f.DossierRight)) { yield return l.Label; yield return l.Value; }
+            yield return f.Stamp;
+            foreach (var l in f.Left.Concat(f.Right).Concat(f.DossierRight).Concat(f.PaperRows)) { yield return l.Label; yield return l.Value; }
         }
 
         static IEnumerable<string> CardTexts(PersonCardData c)
         {
-            yield return c.Name; yield return c.Job; yield return c.Strip; yield return c.HoverTitle; yield return c.HoverLine;
+            yield return c.Name; yield return c.Job; yield return c.Strip; yield return c.HoverTitle; yield return c.HoverLine; yield return c.HoverSkills;
             foreach (var t in c.StatLabels.Concat(c.StatValues)) yield return t;
         }
 
@@ -1414,6 +1404,85 @@ namespace Corrigible.Desk.Tests
                 var mine = FolderOf(sim, id, english);
                 Assert.IsTrue(mine.Right.Any(l => l.Section && l.Label == (english ? Loc.T("İZLER") : "İZLER")), "izler bölümü");
                 Assert.AreEqual(1, mine.Right.Count(l => l.Value != null && l.Value.StartsWith(english ? "DECISION" : "KARAR")), "karar satırı");
+            }
+            Loc.SetLanguage(Loc.Turkish);
+        }
+
+        static string Shift(int day, bool english) => (english ? "S." : "V.") + (day + 1).ToString("000");
+
+        /// <summary>
+        /// Ek 4 · E4 adım 8 (S85, §15 cevap 9): dosya kâğıdının ve okuma pozunun sağ sayfası (<c>DossierRight</c>) tasarımın düzeninde,
+        /// etiketsiz cümle satırları: KAYIT → geliş/kabul → (kurucu olmayanda) kademe → (kefilliyse) kefil → (kısıtlıysa) erişim ve kısıt bitişi → (kurucu
+        /// olmayanda) KARAR → İZLER (her zaman). Kademe satırı yalnız kurucu olmayanda ve <c>Tier ≥ 0</c> iken; üç kademe TR ve EN.
+        /// <c>f.Right</c> aynı kalır (eski testler onu okur).
+        /// </summary>
+        [Test]
+        public void DossierRight_DesignOrder_TrEn()
+        {
+            var founderSim = Retired();
+            var founder = At(founderSim, 7);
+            var founderFile = founderSim.Admission.File(founder.Id);
+            Assert.IsTrue(founderFile.Founder && founderFile.Tier < 0, "kurucu fikstürü (Tier −1)");
+            var sim = AdmittedInfiltrator(out string id);
+            var file = sim.Admission.File(id);
+            Assert.IsFalse(file.Founder, "kapıdan alınan");
+            Assert.GreaterOrEqual(file.ClueCount, 1, "test düzeni: dosyada bulgu");
+            // Kademe adı tasarımdaki gibi büyük harf ("Kademe: KEFİLLİ"; adım 8 düzeltmesi, DeskText.Upper: Türkçede i → İ)
+            string[] tierTr = { "KEFİLLİ", "KAYITSIZ", "ŞÜPHELİ" }, tierEn = { "VOUCHED", "UNREGISTERED", "SUSPECT" };
+            foreach (bool english in new[] { false, true })
+            {
+                if (english) Rev3AdmissionEnglish.Use(); else Loc.SetLanguage(Loc.Turkish);
+                string tierWord = english ? "Tier: " : "Kademe: ";
+
+                // Kurucu: KAYIT, tek geliş satırı, kademe ve KARAR yok, İZLER + "bulgu yok" (soluk)
+                var f = FolderOf(founderSim, founder.Id, english);
+                var rows = f.DossierRight;
+                Assert.IsTrue(rows[0].Section && rows[0].Label == (english ? "RECORD" : "KAYIT"), "ilk satır KAYIT bölümü");
+                Assert.IsNull(rows[1].Label, "cümle satırı etiketsiz");
+                Assert.AreEqual(english ? "Arrived " + Shift(founderFile.ArrivalShift, true) + " · founder"
+                    : "Geliş " + Shift(founderFile.ArrivalShift, false) + " · kurucu", rows[1].Value);
+                Assert.IsFalse(rows.Any(l => l.Value != null && l.Value.StartsWith(tierWord)), "kurucuda kademe satırı yok");
+                Assert.IsFalse(rows.Any(l => l.Section && l.Label == (english ? "DECISION" : "KARAR")), "kurucuda KARAR yok");
+                int traces = rows.FindIndex(l => l.Section && l.Label == (english ? "TRACES" : "İZLER"));
+                Assert.AreEqual(2, traces, "İZLER her zaman, kayıttan hemen sonra");
+                Assert.AreEqual(english ? "no findings" : "bulgu yok", rows[traces + 1].Value);
+                Assert.AreEqual(StripTone.Mute, rows[traces + 1].Tone);
+                Assert.IsFalse(rows.Any(l => l.Label != null && !l.Section), "etiketli satır yok (tasarımın cümle satırları)");
+                Assert.IsTrue(f.Right.Any(l => l.Label == (english ? Loc.T("KURUCU") : "KURUCU")), "f.Right aynı kalır");
+
+                // Kurucu olmayan: geliş/kabul → kademe (üç kademe) → KARAR → İZLER + bağımsız bulgu + izler
+                for (int tier = 0; tier < 3; tier++)
+                {
+                    file.Tier = tier;
+                    rows = FolderOf(sim, id, english).DossierRight;
+                    Assert.IsTrue(rows[0].Section, "ilk satır KAYIT bölümü");
+                    Assert.AreEqual(english
+                        ? "Arrived " + Shift(file.ArrivalShift, true) + " · admitted " + Shift(file.AcceptedShift, true)
+                        : "Geliş " + Shift(file.ArrivalShift, false) + " · kabul " + Shift(file.AcceptedShift, false), rows[1].Value);
+                    Assert.IsNull(rows[2].Label);
+                    Assert.AreEqual(tierWord + (english ? tierEn[tier] : tierTr[tier]), rows[2].Value, "kademe satırı geliş/kabulden sonra");
+                    Assert.AreEqual(1, rows.Count(l => l.Value != null && l.Value.StartsWith(tierWord)), "tek kademe satırı");
+                    int decision = rows.FindIndex(l => l.Section && l.Label == (english ? "DECISION" : "KARAR"));
+                    Assert.Greater(decision, 2, "KARAR kayıttan sonra");
+                    Assert.AreEqual(Shift(file.AcceptedShift, english) + " · " + (english ? "admitted · full access" : "kabul · tam erişim"),
+                        rows[decision + 1].Value);
+                    int t = rows.FindIndex(l => l.Section && l.Label == (english ? "TRACES" : "İZLER"));
+                    Assert.AreEqual(decision + 2, t, "İZLER karardan sonra");
+                    Assert.AreEqual((english ? "Independent findings: " : "Bağımsız bulgu: ") + DeskFormat.Int(file.ClueCount), rows[t + 1].Value);
+                    Assert.IsTrue(rows.Skip(t + 2).TakeWhile(l => !l.Section).All(l => l.Tone == StripTone.Red), "izler kırmızı");
+                }
+                // Tier < 0: kademe satırı yok
+                file.Tier = -1;
+                Assert.IsFalse(FolderOf(sim, id, english).DossierRight.Any(l => l.Value != null && l.Value.StartsWith(tierWord)), "Tier < 0: satır yok");
+                file.Tier = 0;
+
+                // Kısıtlı kurucu (yukarıdaki kurucudan başka biri): erişim ve kısıt bitişi geliş satırından sonra, kırmızı
+                var r = founderSim.Board.People.First(x => x.Alive && x.Id != founder.Id);
+                if (!english) Restrict(founderSim, r.Id);
+                var rr = FolderOf(founderSim, r.Id, english).DossierRight;
+                Assert.AreEqual(english ? "Access: RESTRICTED" : "Erişim: KISITLI", rr[2].Value);
+                Assert.AreEqual((english ? "Restriction ends " : "Kısıt bitişi ") + Shift(founderSim.Admission.File(r.Id).RestrictedUntil, english), rr[3].Value);
+                Assert.IsTrue(rr[2].Tone == StripTone.Red && rr[3].Tone == StripTone.Red);
             }
             Loc.SetLanguage(Loc.Turkish);
         }

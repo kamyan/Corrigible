@@ -19,15 +19,16 @@ namespace Corrigible.Desk.Tests
     {
         static void At(PlanningTutorialFlow f, string id) => Assert.AreEqual(id, f.Current?.Id);
 
-        /// <summary>Oyuncu rehberden hızlı giderse (ya da devamda baskın ilerlemişse) bilgi adımları da kendiliğinden geçer: ikinci paftaya
-        /// varan oyuncu "ikinci pafta" notunda bulunur.</summary>
+        /// <summary>Oyuncu rehberden hızlı giderse (ya da devamda baskın ilerlemişse) bilgi adımları da kendiliğinden geçer: kaçışı
+        /// başlatan oyuncu "dönüş" notunda bulunur. Ek 5 (Ek5-A7a, Ek5-S30): baskın tek oda; pafta basamakları (2, 3) ve ara oda adımı
+        /// kalktı, kaçış (4) tahta notlarını ve hedef adımını birlikte geçer.</summary>
         [Test]
         public void RaidProgress_SkipsPastStepsIncludingInfo()
         {
             var f = new PlanningTutorialFlow();
             var c = new PlanningTutorialContext { RaidOrdered = true, RaidLoaded = true };
             f.Update(c); At(f, "raidBoard");
-            c.RaidProgress = 2; f.Update(c); At(f, "raidMiddle");
+            c.RaidProgress = 1; f.Update(c); At(f, "raidBoard");
             c.RaidProgress = 4; f.Update(c); At(f, "raidEscape");
             c.RaidProgress = 5; c.RaidOver = true; f.Update(c); At(f, "result");
         }
@@ -43,6 +44,18 @@ namespace Corrigible.Desk.Tests
             f.Acknowledge(); f.Update(c); At(f, "raidTurn");
         }
 
+        /// <summary>Ek5-S85 (b): "ilk kez" notları tahta notu (raidBoard) onaylanana dek bekler; ilk vardiya bitince hiç açılmaz.</summary>
+        [Test]
+        public void FirstNotes_WaitForTheBoardNote()
+        {
+            var f = new PlanningTutorialFlow(PlanningTutorialFlow.IndexOf("order")); Assert.IsFalse(f.FirstNotesOpen, "masada");
+            var c = new PlanningTutorialContext { RaidOrdered = true, RaidLoaded = true, RaidHazard = true, RaidWake = true };
+            f.Update(c); At(f, "raidBoard"); Assert.IsFalse(f.FirstNotesOpen, "tahta notu önce");
+            f.Acknowledge(); At(f, "raidIntent"); Assert.IsTrue(f.FirstNotesOpen); Assert.AreEqual("firstWake", PlanningTutorialFlow.FirstNotes.First(n => n.Topic(c)).Id);
+            Assert.IsTrue(new PlanningTutorialFlow(PlanningTutorialFlow.IndexOf("result")).FirstNotesOpen); Assert.IsFalse(new PlanningTutorialFlow(PlanningTutorialFlow.GoalIndex).FirstNotesOpen, "ilk vardiya bitti");
+            f.Skip(); Assert.IsFalse(f.FirstNotesOpen);
+        }
+
         [Test]
         public void FirstNotes_AreUniqueTopicalAndSeparateFromSteps()
         {
@@ -56,8 +69,10 @@ namespace Corrigible.Desk.Tests
             }
             var c = new PlanningTutorialContext();
             Assert.IsFalse(PlanningTutorialFlow.FirstNotes.Any(n => n.Topic(c)), "boş bağlamda not yok");
-            c.RaidLastTurn = true;
-            Assert.AreEqual("firstLastTurn", PlanningTutorialFlow.FirstNotes.First(n => n.Topic(c)).Id);
+            // Ek 5 (Ek5-B6b): giriş ve ara odanın son tur notu (firstLastTurn) kalktı; tek oda hedef odasıdır
+            Assert.IsFalse(ids.Contains("firstLastTurn"));
+            c.RaidLastTurnHard = true;
+            Assert.AreEqual("firstLastTurnHard", PlanningTutorialFlow.FirstNotes.First(n => n.Topic(c)).Id);
             c.RaidDown = true;
             Assert.AreEqual("firstDown", PlanningTutorialFlow.FirstNotes.First(n => n.Topic(c)).Id, "öncelik: düşen uzman");
         }
@@ -74,12 +89,15 @@ namespace Corrigible.Desk.Tests
                 new PlanningTutorialContext(), new PlanningTutorialContext { BoardOpen = true }, new PlanningTutorialContext { SlipOpen = true },
                 new PlanningTutorialContext { SquadOpen = true, SlipOpen = true },
             };
+            // Baskın karesini gösteren adımlar (niyet, seçim, yürüme, kasa) gerçek ilk tahtayla
+            var sim = FacilityDeskKit.New(); FacilityDeskKit.StartFirst(sim);
+            var board = RaidChain.Open(sim.B, sim.FacilityPlan, sim.S.Raid.Params, sim.S.Raid.Reports);
             foreach (var s in PlanningTutorialFlow.Steps)
             {
                 bool any = false;
                 foreach (var c in contexts)
                 {
-                    var spec = TutorialTargets.For(s, c, null, null);
+                    var spec = TutorialTargets.For(s, c, board, null);
                     if (spec == null) continue;
                     any = true;
                     if (spec.Anchor != null) CollectionAssert.Contains(known, spec.Anchor, s.Id);
@@ -87,38 +105,80 @@ namespace Corrigible.Desk.Tests
                 }
                 if (any) pointed++;
             }
-            Assert.GreaterOrEqual(pointed, 18, "adımların çoğu bir yer gösterir");
-            foreach (var id in new[] { "board", "person", "assign", "back", "slip", "order", "raidSelect", "raidTurn", "result", "report", "print", "file" })
-                Assert.IsTrue(contexts.Any(c => TutorialTargets.For(PlanningTutorialFlow.Steps[PlanningTutorialFlow.IndexOf(id)], c, null, null) != null), id + " bir yer gösterir");
+            Assert.GreaterOrEqual(pointed, 20, "adımların çoğu bir yer gösterir");
+            foreach (var id in new[] { "board", "person", "assign", "back", "slip", "order", "raidSelect", "raidMove", "raidTurn", "result", "report", "print", "file" })
+                Assert.IsTrue(contexts.Any(c => TutorialTargets.For(PlanningTutorialFlow.Steps[PlanningTutorialFlow.IndexOf(id)], c, board, null) != null), id + " bir yer gösterir");
             var order = PlanningTutorialFlow.Steps[PlanningTutorialFlow.IndexOf("order")];
             Assert.AreEqual(TutorialTargets.SlipOrder, TutorialTargets.For(order, new PlanningTutorialContext { SlipOpen = true }, null, null).Anchor);
             Assert.AreEqual(TutorialTargets.SquadGo, TutorialTargets.For(order, new PlanningTutorialContext { SlipOpen = true, SquadOpen = true }, null, null).Anchor);
         }
 
-        /// <summary>Baskın karelerinin hedefleri gerçek ilk kanattan seçilir: yürünecek kare seçili uzmanın ulaşabildiği ve kapıya
-        /// yaklaştıran bir karedir; kapı karesi geçittendir; niyetli makine tahtadadır; kasa hedef odasındadır.</summary>
+        /// <summary>Baskın karelerinin hedefleri gerçek ilk kanattan seçilir: yürünecek kare seçili uzmanın ulaşabildiği ve hedefe (kaçışta
+        /// çıkışa) yaklaştıran bir karedir; niyetli makine tahtadadır; kasa saldırı odasındadır. Ek 5 (Ek5-A7a, Ek5-S7 c): baskın tek oda;
+        /// kaçıştan önce kapı karesi yoktur (<c>GateTiles</c> boş, kapı işareti null), kaçışta kapı karesi tesisin girişidir.</summary>
         [Test]
         public void RaidTargets_ComeFromTheRealBoard()
         {
             var sim = FacilityDeskKit.New();
             FacilityDeskKit.StartFirst(sim);
             var B = RaidChain.Open(sim.B, sim.FacilityPlan, sim.S.Raid.Params, sim.S.Raid.Reports);
+            Assert.AreEqual(RoomType.Target, B.Room.Type, "saldırı odası");
             var u = B.Units.First(v => Baskin.IsSpecialist(v));
             var hint = TutorialTargets.MoveHint(B, u);
             Assert.IsNotNull(hint);
             Assert.IsTrue(Baskin.Reachable(B, u).Any(p => p.X == hint.Value.X && p.Y == hint.Value.Y), "ulaşılabilir");
-            var gates = Baskin.GateTiles(B);
-            int Near(int x, int y) => gates.Min(g => System.Math.Abs(g.X - x) + System.Math.Abs(g.Y - y));
-            Assert.LessOrEqual(Near(hint.Value.X, hint.Value.Y), Near(u.X, u.Y), "kapıya yaklaştırır");
-            var gate = TutorialTargets.GateTile(B);
-            Assert.IsTrue(gates.Any(g => g.X == gate.Value.X && g.Y == gate.Value.Y));
+            Assert.AreEqual(0, Baskin.GateTiles(B).Count, "kaçıştan önce kapı yok");
+            Assert.IsNull(TutorialTargets.GateTile(B), "kaçıştan önce kapı işareti yok");
+            var targets = Baskin.TargetsLeft(B).Select(t => new Baskin.Pt(t.X, t.Y)).ToList();
+            Assert.Greater(targets.Count, 0, "saldırı odasında hedef var");
+            int Near(System.Collections.Generic.IReadOnlyList<Baskin.Pt> goals, int x, int y) => goals.Min(g => System.Math.Abs(g.X - x) + System.Math.Abs(g.Y - y));
+            Assert.LessOrEqual(Near(targets, hint.Value.X, hint.Value.Y), Near(targets, u.X, u.Y), "hedefe yaklaştırır");
             var intent = TutorialTargets.IntentTile(B);
-            if (intent.HasValue) Assert.IsTrue(B.Units.Any(m => m.Side == 'e' && !m.Dead && m.X == intent.Value.X && m.Y == intent.Value.Y), "niyetli makine");
-            Assert.IsNull(TutorialTargets.CrateTile(B), "giriş odasında kasa yok");
+            Assert.IsNotNull(intent, "ilk turda niyetli makine var");
+            Assert.IsTrue(B.Units.Any(m => m.Side == 'e' && !m.Dead && m.X == intent.Value.X && m.Y == intent.Value.Y), "niyetli makine");
+            // Ek5-D6 (R01): niyet adımının sekmesi ÜSTÜNE GEL / HOVER, ilk oynayacak makinenin karesinde; makine evresinde yok
+            var lang = DeskLoc.Instance.Lang;
+            try
+            {
+                foreach (var (code, text) in new[] { (DeskLang.Tr, "ÜSTÜNE GEL"), (DeskLang.En, "HOVER") })
+                {
+                    DeskLoc.Instance.SetLanguage(code);
+                    var spec = TutorialTargets.For(PlanningTutorialFlow.Steps[PlanningTutorialFlow.IndexOf("raidIntent")], new PlanningTutorialContext { RaidLoaded = true }, B, null);
+                    Assert.AreEqual(text, spec.Label); Assert.AreEqual(intent, spec.Tile); Assert.IsNull(spec.Anchor);
+                }
+                // Ek5-E5b: kimse seçili değilken (kişi kartı kapalı) raidSelect ve raidMove kadronun ilk kişisinin karesinde SEÇ / SELECT der
+                foreach (var (code, text) in new[] { (DeskLang.Tr, "SEÇ"), (DeskLang.En, "SELECT") })
+                    foreach (var id in new[] { "raidSelect", "raidMove" })
+                    {
+                        DeskLoc.Instance.SetLanguage(code);
+                        var spec = TutorialTargets.For(PlanningTutorialFlow.Steps[PlanningTutorialFlow.IndexOf(id)], new PlanningTutorialContext { RaidLoaded = true }, B, null);
+                        Assert.AreEqual(text, spec.Label, id); Assert.AreEqual(new Baskin.Pt(u.X, u.Y), spec.Tile, id); Assert.IsNull(spec.Anchor, id);
+                    }
+            }
+            finally { DeskLoc.Instance.SetLanguage(lang); }
+            var enemyTurn = B.Clone(); enemyTurn.Phase = "enemy";
+            Assert.IsNull(TutorialTargets.IntentTile(enemyTurn), "makine evresinde sekme yok"); Assert.IsNull(TutorialTargets.PickTile(enemyTurn)); Assert.IsNull(TutorialTargets.PickTile(null));
+            // İlk kişi yürüdüyse SEÇ yürüyebilene geçer; herkes yürüdüyse ilk kişide kalır
+            var walked = B.Clone(); var team = walked.Units.Where(Baskin.IsSpecialist).ToList(); team[0].Moved = true;
+            Assert.AreEqual(new Baskin.Pt(team[1].X, team[1].Y), TutorialTargets.PickTile(walked)); foreach (var v in team) v.Moved = true; Assert.AreEqual(new Baskin.Pt(team[0].X, team[0].Y), TutorialTargets.PickTile(walked));
+            var crate = TutorialTargets.CrateTile(B);
+            Assert.IsNotNull(crate, "saldırı odasında kasa var");
+            Assert.IsTrue(targets.Any(t => t.X == crate.Value.X && t.Y == crate.Value.Y), "kasa kalan hedeftir");
+            // Kaçış: kapı karesi tesisin girişi (odanın batı kapısı); yürüme işareti ona yaklaştırır
+            var esc = B.Clone();
+            FacilityDeskKit.StartEscape(esc);
+            var gates = Baskin.GateTiles(esc);
+            Assert.Greater(gates.Count, 0, "kaçışta kapı var");
+            var gate = TutorialTargets.GateTile(esc);
+            Assert.IsTrue(gates.Any(g => g.X == gate.Value.X && g.Y == gate.Value.Y), "kapı işareti girişte");
+            var eu = esc.Units.Where(v => Baskin.IsSpecialist(v) && Baskin.CanMove(esc, v)).OrderByDescending(v => Near(gates, v.X, v.Y)).First();
+            Assert.Greater(Near(gates, eu.X, eu.Y), 0, "kapıdan uzak bir uzman");
+            var escHint = TutorialTargets.MoveHint(esc, eu);
+            Assert.IsNotNull(escHint);
+            Assert.LessOrEqual(Near(gates, escHint.Value.X, escHint.Value.Y), Near(gates, eu.X, eu.Y), "kapıya yaklaştırır");
 
             var move = PlanningTutorialFlow.Steps[PlanningTutorialFlow.IndexOf("raidMove")];
             var c = new PlanningTutorialContext { RaidLoaded = true };
-            Assert.AreEqual(TutorialTargets.RaidTeam1, TutorialTargets.For(move, c, B, null).Anchor, "seçim yokken önce seç");
             Assert.AreEqual(hint, TutorialTargets.For(move, c, B, u).Tile);
             u.Moved = true;
             Assert.IsNull(TutorialTargets.MoveHint(B, u), "yürüdü: kare yok");
@@ -136,8 +196,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(0, PlanningTutorialFlow.FromLegacyIndex(999));
         }
 
-        /// <summary>Pano kapanırsa pano adımları SIĞINAK tuşunu, pano açıkken masa adımları MASAYA DÖN'ü gösterir; ara oda bir bekleme
-        /// adımıdır (SONRAKİ ile hedef odasının metnine atlanmaz).</summary>
+        /// <summary>Pano kapanırsa pano adımları SIĞINAK tuşunu, pano açıkken masa adımları MASAYA DÖN'ü gösterir; hedef adımı bir bekleme
+        /// adımıdır (SONRAKİ ile dönüş metnine atlanmaz). Ek 5: ara oda adımı akıştan çıktı (Ek5-S30).</summary>
         [Test]
         public void Targets_FollowWhereThePlayerIs()
         {
@@ -149,7 +209,9 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("cook", TutorialTargets.For(S("assign"), open, null, null).Pocket);
             foreach (var id in new[] { "order", "print", "file" })
                 Assert.AreEqual(TutorialTargets.BoardBack, TutorialTargets.For(S(id), open, null, null).Anchor, id);
-            Assert.IsFalse(S("raidMiddle").Info, "ara oda bekleme adımı");
+            // Ek 5 (Ek5-S30): ara oda adımı (bekleme adımıydı) akıştan çıktı; hedef adımı bekleme adımıdır
+            Assert.AreEqual(-1, PlanningTutorialFlow.IndexOf("raidMiddle"), "ara oda adımı akışta değil");
+            Assert.IsFalse(S("raidTarget").Info, "hedef adımı bekleme adımı");
         }
 
         /// <summary>Rehberin ilk baskını bitene dek vardiya şalteri mühürlüdür; baskın sürerken baskının nedeni önce gelir.</summary>
@@ -173,10 +235,10 @@ namespace Corrigible.Desk.Tests
         /// type.trainingNote, space.trainingNoteW): sağ üst köşe, 376 px, saat yönü eğik düz kâğıt (tahıl ve gölge kapalı), bant, ok ve 1 px
         /// alt çizgiler; kâğıdın boyu 6 satırlık 'counters' metniyle tasarımın boyu. Baskın kipi (raidLook) Ek 4 öncesi notun aynısı
         /// (E5'e dek): sağ üstten (−20, −310), 338 px, Kalam-Bold 17 mavi metin, dolgu + tahıl + kenar + gölge, süs yok. İşaretçinin
-        /// baskın değerleri sahne alanlarında bugünkü gibi; sayaç rafının hedef kutusu K1'de tasarımın dikdörtgenine izdüşer.
+        /// masa süsleri bağlı; sayaç rafının hedef kutusu K1'de tasarımın dikdörtgenine izdüşer.
         /// </summary>
         [Test]
-        public void Scene_DeskNoteAndPointer_FromTokens_RaidLookUnchanged()
+        public void Scene_DeskNoteAndPointer_FromTokens_RaidNoteUnchanged()
         {
             var th = SiginakTheme.Active;
             var desk = DeskTheme.Active;
@@ -266,11 +328,9 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(new Vector2(18, 14), raid.okButton.position); Assert.AreEqual(new Vector2(110, 24), raid.okButton.size);
                 Assert.AreEqual(new Vector2(140, 14), raid.skipButton.position); Assert.AreEqual(new Vector2(150, 24), raid.skipButton.size);
 
-                // İşaretçi: baskın değerleri sahne alanlarında (bugünkü), masa süsleri bağlı
+                // İşaretçi: masa süsleri bağlı. Baskın kipi sahnede değil, RaidTheme'den (Ek5-E8a; RaidGuideNoteTests)
                 var pointer = all.OfType<TutorialPointerView>().Single();
-                Assert.AreEqual(8, Field<float>(pointer, "padding")); Assert.AreEqual(26, Field<float>(pointer, "arm"));
-                Assert.AreEqual(1, Field<float>(pointer, "thickness")); Assert.AreEqual(0.45f, Field<float>(pointer, "outlineAlpha"), 1e-4f);
-                Assert.AreEqual(new Vector2(180, 34), Field<RectTransform>(pointer, "tag").sizeDelta, "baskın sekmesi 180 × 34");
+                Assert.AreEqual(8, Field<float>(pointer, "padding")); Assert.IsEmpty(pointer.GetComponentsInChildren<SteelPartGraphic>(true), "baskın sekmesi sahneye yazılmaz");
                 var pin = Field<Graphic>(pointer, "tagPin");
                 Assert.IsNotNull(pin); Assert.IsFalse(pin.raycastTarget);
                 Assert.AreEqual(Hex(th.ColorOf("guide.tab.pin.color")), Hex(pin.color));

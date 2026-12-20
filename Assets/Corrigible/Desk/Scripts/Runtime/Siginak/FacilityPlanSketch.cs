@@ -71,7 +71,7 @@ namespace Corrigible.Desk
                 if (row == 0) s.open[0] = true;
                 else if (row == N - 1) s.open[2] = true;
             }
-            s.FindDoorEdges();
+            s.FindDoorEdge();
             s.DrawGrid();
             s.DrawWalls();
             s.DrawFrame();
@@ -135,35 +135,32 @@ namespace Corrigible.Desk
                 }
         }
 
-        /// <summary>Geçit türünün (1 batı girişi, 2 ileri geçit) açıldığı kenar: geçidin bütün karelerinin değdiği kenar (köşedeki kare
-        /// iki kenara değer; komşu geçit karesi hangisini paylaşıyorsa o). Batı girişinde önce batı, ileri geçitte doğu, kuzey, güney.</summary>
-        readonly int[] doorEdges = { -1, -1, -1 };
+        /// <summary>Odanın tek kapısının (<see cref="PlanTile.Door"/> 1) açıldığı kenar: kapının bütün karelerinin değdiği kenar (köşedeki
+        /// kare iki kenara değer; komşu kapı karesi hangisini paylaşıyorsa o; önce batı).</summary>
+        int doorEdge = -1;
 
-        /// <summary>Geçidin açıldığı kenar (0 kuzey, 1 doğu, 2 güney, 3 batı; −1 yok): <paramref name="door"/> 1 batı girişi, 2 ileri geçit.</summary>
-        public int EdgeOf(int door) => door >= 1 && door <= 2 ? doorEdges[door] : -1;
+        /// <summary>Geçidin açıldığı kenar (0 kuzey, 1 doğu, 2 güney, 3 batı; −1 yok): <paramref name="door"/> 1 odanın kapısı.</summary>
+        public int EdgeOf(int door) => door == 1 ? doorEdge : -1;
 
-        static readonly int[][] EdgeOrder = { null, new[] { 3, 0, 2, 1 }, new[] { 1, 0, 2, 3 } };
+        static readonly int[] EdgeOrder = { 3, 0, 2, 1 };
 
         static bool Touches(PlanTile t, int edge) => edge == 0 ? t.Y == 0 : edge == 1 ? t.X == N - 1 : edge == 2 ? t.Y == N - 1 : t.X == 0;
 
-        void FindDoorEdges()
+        void FindDoorEdge()
         {
-            for (int door = 1; door <= 2; door++)
-            {
-                var cells = new List<PlanTile>();
-                foreach (var t in tiles) if (t != null && t.Door == door) cells.Add(t);
-                if (cells.Count == 0) continue;
-                foreach (int edge in EdgeOrder[door])
-                    if (cells.TrueForAll(t => Touches(t, edge))) { doorEdges[door] = edge; break; }
-                // Geçidin kareleri ortak bir kenara değmiyorsa her kare kendi ilk kenarında açılır
-            }
+            var cells = new List<PlanTile>();
+            foreach (var t in tiles) if (t != null && t.Door == 1) cells.Add(t);
+            if (cells.Count == 0) return;
+            foreach (int edge in EdgeOrder)
+                if (cells.TrueForAll(t => Touches(t, edge))) { doorEdge = edge; break; }
+            // Geçidin kareleri ortak bir kenara değmiyorsa her kare kendi ilk kenarında açılır
         }
 
         int DoorEdge(PlanTile t)
         {
-            if (t == null || t.Door < 1 || t.Door > 2) return -1;
-            if (doorEdges[t.Door] >= 0) return doorEdges[t.Door];
-            foreach (int edge in EdgeOrder[t.Door]) if (Touches(t, edge)) return edge;
+            if (t == null || t.Door != 1) return -1;
+            if (doorEdge >= 0) return doorEdge;
+            foreach (int edge in EdgeOrder) if (Touches(t, edge)) return edge;
             return -1;
         }
 

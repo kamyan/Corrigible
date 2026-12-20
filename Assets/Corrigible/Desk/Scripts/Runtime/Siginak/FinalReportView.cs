@@ -15,7 +15,7 @@ namespace Corrigible.Desk
     /// on iki bölge × vardiya işgal ızgarası (<see cref="OccupationGrid"/>), sağ sütunda lejant, olay notları, FİNAL · MARS kutusu ve KIRILMA
     /// ANLARI (altıya dek, Mars olsa da; numarasız, kodsuz; Q9), altta HAREKÂT ve SİCİL sütunları. SİCİL sayfası (gizli bilgi yalnız orada:
     /// sızmacılar, ifşa adımları) Tab ya da sekmeyle açılan ikinci sayfa, aynı gövde alanında (Q9). Göstergeler, işgal oranı çizgisi ve
-    /// ton ölçütleri kutusu görünümden kalktı (bağları duruyor, veri kuruluyor).
+    /// ton ölçütleri kutusu E3 adım 6'da görünümden kalktı; kapalı ağaçları, alanları ve kapatma yolu Ek 4 · E4 adım 11'de, verisi E6'da silindi.
     /// <para>Sağ sütunun düzeni (Q9): an sayısı ≤ 2 iken tasarımın yerleri; sığmazsa altı seviyede sırayla sıkışır (lejant tek satır, olay
     /// notları tek satır, an adımı 19, an adımı 18; sığmayan uzun anlarda an yazısı 14 px ve adımı 17, sonra bloklar arası sıkı aralıklar
     /// <c>papers.fin.right.tight</c>); son taban SİCİL başlık çizgisinin en az 12 px üstünde. Ölçüler <c>papers.fin.*</c> tokenlarında.</para>
@@ -24,37 +24,14 @@ namespace Corrigible.Desk
     /// </summary>
     public sealed class FinalReportView : MonoBehaviour
     {
-        [Serializable]
-        public sealed class IndicatorSlot
-        {
-            public CanvasGroup group;
-            public TMP_Text label, value, sub;
-        }
-
-        [Serializable]
-        public sealed class MarkerSlot
-        {
-            public RectTransform root;
-            public Image ring, fill;
-            public TMP_Text number;
-            public UiHoverTarget hover;
-        }
-
+        /// <summary>Kırılma anı satırı: numarasız, kodsuz (Q9; eski disk ve kod Ek 4 · E4 adım 11'de silindi).</summary>
         [Serializable]
         public sealed class RowSlot
         {
             public CanvasGroup group;
-            public Image highlight, ring, fill;
-            public TMP_Text number, code, text;
+            public Image highlight;
+            public TMP_Text text;
             public UiHoverTarget hover;
-        }
-
-        /// <summary>Ölçüt kutusunun satırı (KOS aşama 6): etiket, değer · sınır, hüküm.</summary>
-        [Serializable]
-        public sealed class CriteriaSlot
-        {
-            public GameObject root;
-            public TMP_Text label, value, verdict;
         }
 
         /// <summary>SİCİL sütunu (KOS aşama 6): başlık ve gövde.</summary>
@@ -94,36 +71,17 @@ namespace Corrigible.Desk
         [SerializeField] RectTransform reason;
         [SerializeField] TMP_Text reasonText;
         [SerializeField] Image reasonFrame;
-#pragma warning disable 0414
-        [Tooltip("Ek 4 · E3 adım 6'dan beri kullanılmıyor: neden damgasının yeri papers.fin.reason tokenından (sonuç damgasının sağ ucunun altı).")]
-        [SerializeField] Vector2 reasonOffset = new Vector2(65, -113);
-#pragma warning restore 0414
         [SerializeField] TMP_Text headline, sub;
         [Tooltip("KOS aşama 6: başlığın altında ton satırı (boşsa gizli).")]
         [SerializeField] TMP_Text toneLine;
-        // Ek 4 · E3 adım 6: görünümden kalkan öğelerin alanları (ölçüt kutusu, göstergeler, çizgi ve işaretleri, süreleri) bağlarıyla
-        // durur; kod yalnız kapatır (E4/E6 temizliği). Okunmayan alanların uyarısı bu yüzden kapalı.
-#pragma warning disable 0414
-        [Header("Ölçüt kutusu (KOS aşama 6; Ek 4 · E3 adım 6'dan beri görünümde yok)")]
-        [SerializeField] GameObject criteriaRoot;
-        [SerializeField] TMP_Text criteriaTitle, criteriaRule;
-        [SerializeField] CriteriaSlot[] criteria = Array.Empty<CriteriaSlot>();
+        // Ek 4 · E4 adım 11: E3 adım 6'da görünümden kalkan ölçüt kutusu, göstergeler, işgal oranı çizgisi ve işaretleri (alanları, süreleri,
+        // sahnedeki kapalı ağaçları ve Retire yolu) silindi.
         [Header("Sekmeler ve SİCİL (KOS aşama 6; Q9: SİCİL ikinci sayfa)")]
         [SerializeField] Button mainTab, recordTab;
         [SerializeField] TMP_Text mainTabLabel, recordTabLabel;
         [SerializeField] Image mainTabLine, recordTabLine;
         [SerializeField] CanvasGroup mainPage, recordPage;
         [SerializeField] RecordSlot[] record = Array.Empty<RecordSlot>();
-        [Header("Göstergeler (Ek 4 · E3 adım 6'dan beri görünümde yok)")]
-        [SerializeField] IndicatorSlot[] indicators = Array.Empty<IndicatorSlot>();
-        [Header("İşgal oranı çizgisi (Ek 4 · E3 adım 6'dan beri görünümde yok; yerine ızgara)")]
-        [SerializeField] TMP_Text chartTitle;
-        [SerializeField] TMP_Text chartRange, occupiedLabel, retakenLabel;
-        [SerializeField] OccupationChart chart;
-        [SerializeField] TMP_Text[] xLabels = Array.Empty<TMP_Text>();
-        [SerializeField] TMP_Text[] yLabels = Array.Empty<TMP_Text>();
-        [SerializeField] MarkerSlot[] markers = Array.Empty<MarkerSlot>();
-#pragma warning restore 0414
         [Header("Kırılma anları (sağ sütun)")]
         [SerializeField] TMP_Text momentsTitle;
         [SerializeField] RowSlot[] rows = Array.Empty<RowSlot>();
@@ -153,16 +111,14 @@ namespace Corrigible.Desk
         [SerializeField] RectTransform actionFace;
         [SerializeField] Image actionShadow;
         [SerializeField] TMP_Text actionLabel;
-        [Header("Ölçüt kutusu satır düzeni (Rev6 okunurluk: gövde 18 px)")]
-        [Tooltip("Ölçüt satırının en kısa yüksekliği ve ilk satırın kutudaki üstü (px); iki satıra kırılan etiket satırı uzatır.")]
 #pragma warning disable 0414
-        [SerializeField] float criteriaRowMin = 26, criteriaTop = 26;
         [Header("Süreler (S8 › hareket)")]
         [SerializeField, Min(0)] float dimDelay = 0.6f;
         [SerializeField, Min(0.01f)] float dimSeconds = 0.5f, paperSeconds = 0.4f, stampSeconds = 0.15f;
-        [SerializeField, Min(0)] float reasonDelay = 0.3f, indicatorStagger = 0.12f, chartDelay = 0.4f;
-        [SerializeField, Min(0.01f)] float chartSeconds = 1.2f, markerSeconds = 0.1f;
-        [SerializeField, Min(0)] float rowStagger = 0.08f, typeCharSeconds = 0.04f;
+        // chartDelay ve chartSeconds ızgaranın açılışını ve anların zamanlamasını sürer (ChartAt); adları eski çizgiden kalır (serileştirme)
+        [SerializeField, Min(0)] float reasonDelay = 0.3f, chartDelay = 0.4f;
+        [SerializeField, Min(0.01f)] float chartSeconds = 1.2f;
+        [SerializeField, Min(0)] float rowStagger = 0.08f;
 #pragma warning restore 0414
 
         FinalReportData data;
@@ -282,7 +238,6 @@ namespace Corrigible.Desk
             LayoutRebuilder.ForceRebuildLayoutImmediate(stamp);
             if (reason.gameObject.activeSelf) PlaceReason();
             Lead(d);
-            Retire();
             WriteRecord(d);
             WriteGrid(d);
             WriteColumns(d);
@@ -429,17 +384,6 @@ namespace Corrigible.Desk
             reason.anchoredPosition = At(Mathf.Max(w - N("papers.fin.reason.inset", 4), rw), bottom - N("papers.fin.reason.belowText", 3));
         }
 
-        /// <summary>Görünümden kalkan öğeler (FIN-S7, Q9): göstergeler, işgal oranı çizgisi ve işaretleri, ölçüt kutusu. Bağlar durur.</summary>
-        void Retire()
-        {
-            foreach (var i in indicators) if (i?.group != null) i.group.gameObject.SetActive(false);
-            if (chart != null) chart.gameObject.SetActive(false);
-            if (chartTitle != null) chartTitle.gameObject.SetActive(false);
-            if (chartRange != null) chartRange.gameObject.SetActive(false);
-            foreach (var y in yLabels) if (y != null) y.gameObject.SetActive(false);
-            if (criteriaRoot != null) criteriaRoot.SetActive(false);
-        }
-
         void WriteRecord(FinalReportData d)
         {
             bool has = d.Record != null && d.Record.Count > 0;
@@ -550,10 +494,6 @@ namespace Corrigible.Desk
                 shownMoments++;
                 var m = d.Moments[i];
                 // Numarasız, kodsuz (tasarımın satırı); en yeni an LF 600, öbürleri LF 500
-                if (rows[i].ring != null) rows[i].ring.transform.parent.gameObject.SetActive(false);
-                if (rows[i].code != null) rows[i].code.gameObject.SetActive(false);
-                if (rows[i].number != null) rows[i].number.text = m.Number.ToString();
-                if (rows[i].code != null) rows[i].code.text = m.Code;
                 rows[i].text.text = m.Text;
                 T.ApplyType(rows[i].text, i == d.Moments.Count - 1 ? "finMomentLast" : "finMoment");
                 rows[i].text.color = m.Alert ? T.ColorOf("report.counterAttackLine") : ink;

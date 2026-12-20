@@ -71,7 +71,9 @@ namespace Corrigible.Tests
             Assert.AreEqual(4, body.X);
             Assert.AreEqual(1 << 1, carrier.Dragged);
             var reports = new System.Collections.Generic.List<RoomReport>();
-            PassRoom(b.Params, reports, b);
+            // Ek5-A2: tahta kanadın tek odası (saldırı odası; kaçıştan önce ileri geçit yok): oda betikli biter
+            PlayRoom(b, 0);
+            File(b.Params, reports, b);
             var recorded = RoomReport.Decode(reports[0].Encode());
             Assert.AreEqual(1 << 1, recorded.Team[0].Dragged);
             Assert.AreEqual(FacilityTitle.None, FacilityTitles.RaidWorks(0, new[] { recorded }, new RaidResult()));
@@ -148,9 +150,9 @@ namespace Corrigible.Tests
                 var b = sim.OpenRaidRoom();
                 Calm(b);
                 BySlot(b, 0).Work = work;
-                if (b.Room.Type == RoomType.Target && !b.Escape) StartEscape(b);
+                if (!b.Escape) StartEscape(b);
                 ToGate(b);
-                if (b.Phase == "player") Assert.IsTrue(Baskin.Pass(b));
+                Assert.AreNotEqual("player", b.Phase, "ekip çıkınca oda biter");
                 Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(b)).Ok);
             }
             Assert.IsTrue(sim.ResolveRaid(sim.FacilityRaidResult()).Ok);
@@ -167,7 +169,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(1, person.Deeds[0]);
             Assert.AreEqual(FacilityTitle.Marksman, person.Titles);
             Assert.AreEqual(person.Titles, sim.S.RaidLog.Last().LiberationReward.Squad[0].NewTitles);
-            Assert.AreEqual("f15", sim.Record.facility);
+            Assert.AreEqual("f16", sim.Record.facility);
             var replay = Replay.Restore(sim.Record);
             CollectionAssert.AreEqual(person.Deeds, replay.Board.Person(id).Deeds);
             Assert.AreEqual(person.Titles, replay.Board.Person(id).Titles);

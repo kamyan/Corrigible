@@ -6,5 +6,7 @@ namespace Corrigible.Game.Raid
     public sealed class RaidCell : MonoBehaviour
     {
         public int X, Y;
+        [Tooltip("Karo değil, karesinde duran kural nesnesi (konteyner, asansör, meme; Ek5-G2a): arkasındaki vurgulu kareyi bırakır.")]
+        public bool Model;
     }
 }

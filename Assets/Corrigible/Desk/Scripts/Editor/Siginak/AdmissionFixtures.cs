@@ -42,9 +42,9 @@ namespace Corrigible.Desk.EditorTools
         /// Oyunun denge asset'iyle tohum <paramref name="seed"/> ve panonun açılış komutları (<c>board_auto</c>, emekli görevler BOŞTA'ya;
         /// <c>PlanningBoardPresenter.RetireJobs</c> ile aynı): Boşta Cem, İpek, Zeynep.
         /// </summary>
-        public static Simulation NewSimulation(uint seed = 79)
+        public static Simulation NewSimulation(uint seed = 79, System.Action<Balance> tune = null)
         {
-            var sim = ProductionFixtures.NewSimulation(seed);
+            var sim = ProductionFixtures.NewSimulation(seed, tune);
             foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "watch" || p.Job == "contact")).ToArray())
                 sim.AssignResident(p.Id, "rest");
             return sim;

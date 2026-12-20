@@ -535,6 +535,8 @@ namespace Corrigible.Desk.Tests
         {
             yield return BoardPlayKit.WaitFor(() => view.State == ShelterEventPaperView.Where.Outbox && !view.Moving, 4,
                 what + ": karar çekmeceye konmadı (" + view.State + ")");
+            // Lambayı oda kâğıt konduğu karenin sonunda (LateUpdate) yakar; uzun bir karede kâğıdın yolu tek karede biter (Ek5-S198)
+            yield return null;
             var drawer = Drawer;
             Assert.IsNotNull(drawer, what + ": belge çekmecesi");
             Assert.AreEqual(PassDrawer.Lamp.Green, drawer.LampState, what + ": lamba yeşil");

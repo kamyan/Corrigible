@@ -130,7 +130,7 @@ namespace Corrigible.Desk.EditorTools
         /// Ek 4 · E3 adım 0b (S6t, K6 kartı): tasarımın V.014 fişinin satır yapısı, oyunun türleriyle (yalnız sunum; yazı kabulünün "aynı
         /// yer" eşlemesi tasarımın satır yapısını ister, bu yapı gerçek oyunda birebir kurulamaz). V.014 → V.015, 8/10 kişi; SAHA Agnes,
         /// Walter, Quinn ve tek satır ayrıntı (rol kitleri); ÜRETİM Nell (zırh · çıktı yok); MUTFAK Robin (durum eki "yaralı", E3 7d); GÖZETİM Victor ("kapanışta
-        /// PAFTA 3 çıkar"); BOŞTA Margot, Iris; ERZAK 22,0 → 19,5; İYİLEŞME iki satır (Quinn +1, Agnes +0 · yarım tayın); UYARILAR KAPI
+        /// PAFTA 1 çıkar"); BOŞTA Margot, Iris; ERZAK 22,0 → 19,5; İYİLEŞME iki satır (Quinn +1, Agnes +0 · yarım tayın); UYARILAR KAPI
         /// (2 aday bekliyor), ERZAK (yarım tayın 3 V), İFŞA. <see cref="Names"/>'te değildir: punto taraması (<c>HeldSlipScan</c>) eski üç
         /// fişle kalır.
         /// </summary>
@@ -143,7 +143,7 @@ namespace Corrigible.Desk.EditorTools
                 production = new SlipProduction { kind = SlipProductionKind.NoOutput, itemType = "armor", maker = "Nell" },
                 openApplications = 2,
                 healKnown = true,
-                watchOpen = true, watchSheet = 3, watchSheets = 1, watchIntel = 0, watchCost = 1, watchGain = 1,
+                watchOpen = true, watchSheet = 1, watchSheets = 1, watchIntel = 0, watchCost = 1, watchGain = 1,
                 halfRationLeft = 3,
             };
             f.field.Add(Field("tek", "Agnes", "kit_tek"));
@@ -167,7 +167,7 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>
         /// En kötü gerçekçi fiş (E13; Rev6 · S35): 10 canlı (3 saha + 7 sığınak), en uzun adlar (aday havuzu + sayı eki), her görev ×
         /// olası durum (Core: yatan yalnız dinlenir, kısıtlı yalnız Boşta, yaralı her işe girer), GÖZETİM'de yaralı görevli (dinleme
-        /// 0/1 → PAFTA 2), gelişimde bir kişi, üretim; beş uyarı: KARŞI SALDIRI, KAPI (son vardiya), İFŞA (konum çözüldü · 2 vardiya),
+        /// 0/1 → PAFTA 1), gelişimde bir kişi, üretim; beş uyarı: KARŞI SALDIRI, KAPI (son vardiya), İFŞA (konum çözüldü · 2 vardiya),
         /// SIĞINAK EKSİK 2/3 ve dört parçalı ERZAK (aç 2 V, sürerse Levent 30 ayrılır, yarım tayın 3 V, karartma). Yarım tayında
         /// ayaktaki yaralılar can almaz (+0 · yarım tayın), yatan Gülizar 1 canla kalkar (Core kuralı). Ekran kâğıdı bununla en uzun
         /// hâline uzar; punto taraması fişi bununla da ölçer.
@@ -181,7 +181,7 @@ namespace Corrigible.Desk.EditorTools
                 production = new SlipProduction { kind = SlipProductionKind.Progress, itemType = "armor", maker = "Nermin 18", done = 0, after = 1, turns = 1 },
                 openApplications = 1,
                 healKnown = true,
-                watchOpen = true, watchSheet = 2, watchSheets = 1, watchIntel = 0, watchCost = 1, watchGain = 1,
+                watchOpen = true, watchSheet = 1, watchSheets = 1, watchIntel = 0, watchCost = 1, watchGain = 1,
                 siegeTrust = 1,
                 exposurePending = true, exposureShiftsLeft = 2,
                 hungryStreak = 2, nextDeserter = "Levent 30", halfRationLeft = 3, blackout = true,

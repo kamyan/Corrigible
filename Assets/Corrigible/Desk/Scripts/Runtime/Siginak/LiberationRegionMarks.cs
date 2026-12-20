@@ -124,8 +124,8 @@ namespace Corrigible.Desk
             if (!visible) { hatchB.gameObject.SetActive(false); return; }
             var t = SiginakTheme.Active;
 
-            // Tarama: işgal çapraz (45° α .50 + −45° α .32, 11 px) · cephe tek yön (%66,7 → 11 px, %33,3 → 22 px) ·
-            // aday taramayı korur · özgürde silinmiş hayalet iz (α .07)
+            // Tarama (renk ve α'lar tokendan: mapLiberation.occupiedHatch[0/1], frontHatch, freeGhost; Ek 4 · E4 9: okra): işgal
+            // çapraz (45° + −45°, 11 px) · cephe tek yön (%66,7 → 11 px, %33,3 → 22 px) · aday taramayı korur · özgürde silinmiş hayalet iz
             var occupied = t.ColorOf("mapLiberation.occupiedHatch[0]");
             var cross = t.ColorOf("mapLiberation.occupiedHatch[1]");
             // Silinme sürerken tarama canlandırmanın elindedir

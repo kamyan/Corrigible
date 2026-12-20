@@ -33,7 +33,7 @@ namespace Corrigible.Desk.Tests
         IEnumerator Load(){var a=SceneManager.LoadSceneAsync(Menu,LoadSceneMode.Single);while(!a.isDone)yield return null;yield return null;ctrl=Object.FindFirstObjectByType<EntranceController>();clock=F<TimeClock>(ctrl,"clock");cabinet=F<SettingsCabinet>(ctrl,"cabinet");yield return Wait(()=>ctrl.Ready);yield return null;}
         [UnityTearDown] public IEnumerator TearDown()
         {
-            tutorialPrefs?.Dispose();
+            BoardPlayKit.RestoreInput();tutorialPrefs?.Dispose();
             var empty=SceneManager.CreateScene("Entrance-empty-"+Guid.NewGuid().ToString("N"));SceneManager.SetActiveScene(empty);
             foreach(string p in new[]{Menu,BoardPlayKit.DeskScenePath}){var s=SceneManager.GetSceneByPath(p);if(s.IsValid()&&s.isLoaded){var a=SceneManager.UnloadSceneAsync(s);while(a!=null&&!a.isDone)yield return null;}}
             EntranceVeil.Release();yield return null;GameLaunch.Pending=GameLaunch.Mode.None;Cursor.visible=true;DeskLoc.Instance.SetLanguage(previousLang);
@@ -81,6 +81,21 @@ namespace Corrigible.Desk.Tests
         {
             var mock=new MemorySettings();cabinet.Init(mock);cabinet.RequestOpen();yield return new WaitForSecondsRealtime(1.5f);var view=F<EntranceCamera>(ctrl,"cam").View;var f=F<CabinetFader[]>(cabinet,"channels")[1];Physics.SyncTransforms();var point=view.WorldToScreenPoint(f.transform.TransformPoint(new Vector3(0,-.0325f,-.02f)));var e=new PointerEventData(EventSystem.current){position=point,button=PointerEventData.InputButton.Left};var ray=new System.Collections.Generic.List<RaycastResult>();EventSystem.current.RaycastAll(e,ray);var hit=ray.FirstOrDefault(x=>x.gameObject&&x.gameObject.GetComponentInParent<CabinetFader>()==f);Assert.IsNotNull(hit.gameObject,"sürgü gerçek ışınla erişilebilir");e.pointerPressRaycast=hit;f.OnPointerDown(e);f.OnPointerUp(e);Assert.AreEqual(.25f,f.Value,.051f);Assert.AreEqual(f.Value,mock.Values[1]);Assert.Greater(mock.Saves,0);
         }
+        /// <summary>Ek5-Y8: menünün dolabında ÇÖZÜNÜRLÜK anahtarı kapaktaki siyah kutuda; gerçek ışınla tıklanır, gerçek fareyle sürüklenir, ok tuşlarıyla çevrilir; ayara yazar ve kaydeder, kapak açık kalır. Düğme başta ayarın hâlindedir.</summary>
+        [UnityTest] public IEnumerator ResolutionSwitch_ClickDragAndKeys_WriteTheSetting_TheDoorStaysOpen()
+        {
+            var mock=new MemorySettings{RaidDoubleScale=true};cabinet.Init(mock);cabinet.RequestOpen();yield return Wait(()=>cabinet.Current==SettingsCabinet.State.Open);yield return new WaitForSecondsRealtime(.5f);Physics.SyncTransforms();
+            var sw=F<CabinetToggle>(cabinet,"resolution");var knob=F<PartDriver>(sw,"handlePart");Assert.IsTrue(sw.On);Assert.AreEqual(-Knob,knob.Value,1,"2× sağda");
+            var box=sw.GetComponent<BoxCollider>();var view=F<EntranceCamera>(ctrl,"cam").View;Vector2 point=view.WorldToScreenPoint(sw.transform.TransformPoint(box.center+Vector3.back*box.size.z/2));
+            var ray=new System.Collections.Generic.List<RaycastResult>();EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current){position=point},ray);Assert.AreSame(sw.gameObject,ray[0].gameObject,"önde anahtar");
+            Click(ray[0].gameObject.GetComponentInParent<DeskTarget>());yield return new WaitForSecondsRealtime(.3f);Assert.IsFalse(mock.RaidDoubleScale);Assert.AreEqual(1,mock.Saves);Assert.AreEqual(Knob,knob.Value,1,"1× solda");Assert.AreEqual(SettingsCabinet.State.Open,cabinet.Current,"kapak açık kalır");
+            Vector2 At(float x)=>view.WorldToScreenPoint(sw.transform.TransformPoint(box.center+new Vector3(x*box.size.x/2,.1f*box.size.y,-box.size.z/2)));
+            void Is(bool on,int saves,string how)=>Assert.AreEqual((on,on,saves,SettingsCabinet.State.Open),(mock.RaidDoubleScale,sw.On,mock.Saves,cabinet.Current),how);
+            yield return BoardPlayKit.LeftDrag(At(-.7f),At(.7f));Is(true,2,"sağa sürükleme 2×");yield return BoardPlayKit.LeftDrag(At(.7f),At(-.7f));Is(false,3,"sola sürükleme 1×");
+            yield return new WaitForSecondsRealtime(.2f);Assert.IsTrue(sw.Target.IsHovered);Assert.Less((knob.transform.localPosition-knob.PivotLocal).magnitude,1e-5f,"imleç üstündeyken düğme kalkmaz: 2× yazısı açık kalır");yield return BoardPlayKit.PressKey(UnityEngine.InputSystem.Key.RightArrow);Is(true,4,"üzerindeyken sağ ok");yield return BoardPlayKit.PressKey(UnityEngine.InputSystem.Key.DownArrow);Is(false,5,"aşağı ok");
+            DeskLoc.Instance.SetLanguage(DeskLang.En);yield return null;Assert.AreEqual(("RESOLUTION","A sharper board; works the graphics card harder."),(sw.Target.HoverTitle,sw.Target.Line));
+            var hinge=F<Transform>(cabinet,"leafHinge");Assert.AreEqual("RESOLUTION",hinge.Find("Çözünürlük levhası/TXT_ÇÖZÜNÜRLÜK").GetComponent<TMP_Text>().text);Assert.AreEqual("RESOLUTION: raid board 1× / 2×",hinge.Find("TXT_Satır4").GetComponent<TMP_Text>().text);
+        }
         /// <summary>
         /// Ek 4 · E1 (3c): dolap açılınca iç kök kamera hareketinin ilk karesinde açılır ve kapalı GLB gizlenir (V6); kapak sola +118° açılır, kabin
         /// lambası menünün kendi tokenıyla (K24) yanar ve şerit yanık malzemeye geçer; DİL düğmesi çevrilince dil değişir, düğme +45°'den (TÜRKÇE)
@@ -122,6 +137,25 @@ namespace Corrigible.Desk.Tests
         /// anı tüketilir, menünün ortamı DeskGame'e sızmaz.
         /// </summary>
         [UnityTest] public IEnumerator ClockFace_ContinuesTheSavedCampaign_M3FromM0_CameraStays()=>M3Sequence(false);
+        /// <summary>Ek5-I7a (Ek5-S96 b): kamera geçişi istenen süreden kısa sürmez. <c>Go</c>'dan önceki kare uzunsa (burada 120 ms) o kare süreye sayılmaz: kamera
+        /// başladığı karede kıpırdamaz, varış en çok bir kare geç. 0 saniyelik geçiş hemen.</summary>
+        [UnityTest] public IEnumerator CameraMove_LongFrameBeforeGo_NeverArrivesEarly()
+        {
+            var cam=F<EntranceCamera>(ctrl,"cam");var overview=F<MenuPose>(ctrl,"overview");var clockPose=F<MenuPose>(ctrl,"clockPose");const float seconds=.3f;
+            yield return Wait(()=>!cam.Moving,3);cam.Go(overview,0);Assert.IsFalse(cam.Moving,"0 saniye hemen");Assert.Less(Vector3.Distance(cam.transform.position,overview.anchor.position),1e-5f);
+            for(int i=0;i<3;i++)
+            {
+                yield return null;System.Threading.Thread.Sleep(120);yield return null;
+                var pose=i%2==0?clockPose:overview;float before=Time.unscaledDeltaTime,start=Time.unscaledTime;var from=cam.transform.position;cam.Go(pose,seconds);
+                yield return null;float moved=Vector3.Distance(from,cam.transform.position);
+                // Varış karesinin başı: hareketi biten LateUpdate bir önceki karededir
+                float last=0;while(cam.Moving){last=Time.unscaledTime-Time.unscaledDeltaTime-start;yield return null;}float arrived=Time.unscaledTime-Time.unscaledDeltaTime-start;
+                TestContext.WriteLine($"önceki kare {before:0.000} · varış {arrived:0.000} · bir önceki kare {last:0.000} · başladığı karede {moved:0.0000} m");
+                Assert.GreaterOrEqual(before,.12f,"Go'dan önceki kare uzun");
+                Assert.GreaterOrEqual(arrived,seconds-1e-3f,"istenen süreden kısa sürmez");Assert.Less(moved,1e-5f,"başladığı karede kıpırdamaz");Assert.Less(last,seconds,"en çok bir kare geç");
+                Assert.Less(Vector3.Distance(cam.transform.position,pose.anchor.position),1e-4f,"pozda");
+            }
+        }
         /// <summary>M3 M2'den basış (K36): kart DEVAM pozunda basılır; damgaya dek kamera M2'de, damgada cameraS (0,4 s) içinde M0'a döner, Rev6Son M0'a geçer.</summary>
         [UnityTest] public IEnumerator Card_ContinuesTheSavedCampaign_M3FromM2_CameraReturnsToM0()=>M3Sequence(true);
         IEnumerator M3Sequence(bool fromM2)
@@ -264,7 +298,7 @@ namespace Corrigible.Desk.Tests
             TestContext.WriteLine($"M3 örtü: taşındı ≤ {heldAt:0.000} · DeskGame {activated:0.000} · kalktı {released:0.000}");
             Assert.GreaterOrEqual(released,M("deskLampAtS")-.02f,"örtü masa lambasından önce kalkmaz");Assert.LessOrEqual(released,Mathf.Max(M("deskLampAtS"),activated)+.15f,"örtü masa lambasıyla (etkinleşme geç biterse ilk karede) kalkar");
             yield return null;Assert.IsFalse(ghost,"hayalet örtüyle gitti");
-            // EntranceCamera damga karesinin LateUpdate'inde o karenin süresini de sayar: varış bir kare erken olabilir
+            // Süre damga karesinden sonra sayılır (EntranceCamera, Ek5-S96 b). atM0 poza 1 mm kala yazılır; eğrinin sonu yavaş olduğu için bu, sürenin sonundan biraz öncedir
             if(fromM2)Assert.That(atM0,Is.InRange(M("cameraS")-.05f,M("cameraS")+.12f),"K36: kamera 0,4 s'de M0'da");else Assert.AreEqual(-1,atM0);
             Assert.AreEqual(GameLaunch.Mode.None,GameLaunch.Pending,"niyet yalnız bir kez tüketilir");var game=Object.FindFirstObjectByType<GameController>();yield return Wait(()=>game.Sim!=null);Assert.AreEqual((uint)79,game.Sim.Record.seed);Assert.IsNull(GameLaunch.StampedAt,"damga anı açılışta tüketilir");
             // Menünün ortam yazıları DeskGame'e sızmaz: DeskGame kendi ortamıyla (Trilight, yansıma 0,15) açılır
@@ -409,7 +443,7 @@ namespace Corrigible.Desk.Tests
         }
         sealed class MemorySettings:IDeskSettings
         {
-            public readonly float[] Values={.7f,.8f,.9f,1};public int Saves;public float Get(int c)=>Values[c];public void Set(int c,float v)=>Values[c]=v;public bool Muted{get;set;}public DeskLang Language=>DeskLoc.Instance.Lang;public void SetLanguage(DeskLang lang)=>DeskLoc.Instance.SetLanguage(lang);public void Preview(int c){}public void Save()=>Saves++;
+            public readonly float[] Values={.7f,.8f,.9f,1};public int Saves;public float Get(int c)=>Values[c];public void Set(int c,float v)=>Values[c]=v;public bool Muted{get;set;}public bool RaidDoubleScale{get;set;}public DeskLang Language=>DeskLoc.Instance.Lang;public void SetLanguage(DeskLang lang)=>DeskLoc.Instance.SetLanguage(lang);public void Preview(int c){}public void Save()=>Saves++;
         }
     }
 }

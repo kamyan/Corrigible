@@ -40,7 +40,6 @@ namespace Corrigible.Desk.EditorTools
         {
             ("desk.time.calHeadText", "#FFF3EE", 1),         // takvim başlığı yazısı
             ("desk.dock.tabBorder", "#000000", 1),           // sekme kenarı (kapalı α .55, açık 1)
-            ("raid.worldLabels.spentPaper", "#E9DDC6", 1),   // turu biten figürün can fişi (B.3)
         };
         static readonly (string key, float x, float y, string hex, float alpha)[] ExtraShadows =
         {
@@ -260,12 +259,12 @@ namespace Corrigible.Desk.EditorTools
             return c;
         }
 
-        static DeskFont Font(string family, int weight)
+        public static DeskFont Font(string family, int weight)
         {
             if (family.StartsWith("Courier")) return weight >= 700 ? DeskFont.CpBold : DeskFont.CpRegular;
             if (family.StartsWith("Kalam")) return weight >= 700 ? DeskFont.KalamBold : DeskFont.KalamRegular;
             // Rev6 S10: baskın etiketleri ve şart çipleri
-            if (family.StartsWith("IBM Plex Mono")) return weight >= 600 ? DeskFont.PlexMonoBold : DeskFont.PlexMonoRegular;
+            if (family.StartsWith("IBM Plex Mono")) return weight >= 700 ? DeskFont.PlexMonoBold : weight >= 600 ? DeskFont.PlexMonoSemiBold : weight >= 500 ? DeskFont.PlexMonoMedium : DeskFont.PlexMonoRegular;
             return weight >= 800 ? DeskFont.LfExtraBold : weight >= 700 ? DeskFont.LfBold : weight >= 600 ? DeskFont.LfSemiBold
                 : weight >= 500 ? DeskFont.LfMedium : DeskFont.LfRegular;
         }

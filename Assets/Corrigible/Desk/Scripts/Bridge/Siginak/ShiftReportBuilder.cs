@@ -295,7 +295,7 @@ namespace Corrigible.Desk.Bridge
                     Line = Loc.F("{0} → {1} · {2} karşı saldırı", Compact(b.alarm), Compact(a.alarm), TrNumber.WithLocative(steps, "0")),
                 };
                 d.AlarmCells = Math.Max(0, Math.Min(steps, (int)Math.Floor(a.alarm + 1e-9)));
-                d.AlarmNote = Loc.T("Alarmı her vardiya ve her başarısız baskın yükseltir, kırılan YZ sunucusu düşürür. Eşikte YZ son geri alınan sektörü yeniden işgal eder.");
+                d.AlarmNote = Loc.T("Alarmı her vardiya ve her başarısız baskın yükseltir. Eşikte alarm sıfırlanır ve YZ son geri alınan kanadı kuşatır.");
             }
 
             // FON gözü vardiyanın bütününü gösterir (açılış → kapanış; baskın emri ve onarım dahil)

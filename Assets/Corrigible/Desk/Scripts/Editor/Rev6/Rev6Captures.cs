@@ -5,9 +5,7 @@ using System.Linq;
 using Corrigible.EditorTools;
 using Corrigible.Game.Raid;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace Corrigible.Desk.EditorTools
 {
@@ -17,9 +15,8 @@ namespace Corrigible.Desk.EditorTools
     /// yazmaz (<see cref="Rev6Paths.Guard"/>); Rev3 yakalama setini (<see cref="Rev3CaptureSet"/>, çıktısı sabit olarak Rev3 klasöründe)
     /// koşmaz. Oturumlar (<see cref="Start"/>, adım adım; eval hemen döner, durum <see cref="StatusPath"/>):
     /// <list type="bullet">
-    /// <item><c>kit</c> (Edit): kit sayfaları (Baskin-ortamlari, AK1, AK2, TK, E-kit; <see cref="RaidKitPreview.PageKits"/>) ve model ailesi
-    /// sayfaları (MDL-makine, MDL-nesne; <see cref="Rev3ModelSheet.RenderFamily"/> boş sahne açar: kirli sahne varsa atlanır, sonra açık
-    /// sahneler geri yüklenir);</item>
+    /// <item><c>kit</c> (Edit): kit sayfaları (Baskin-ortamlari ve kitleri <see cref="RaidKitPreview.PageKits"/>'ten; AK1, AK2, TK, EK (dizinde
+    /// E-kit) Ek5-H3c'den beri <see cref="Rev6Ek5KitPages"/>'ın kurucusundan);</item>
     /// <item><c>oda3b</c> (Edit, DeskGame açık): rig pozlarından 3B kareler (Overlay'siz; <see cref="SiginakCapture.Render"/>): RoomPose
     /// kartları (KLS, S1-muhurlu) kök klasöre, pozu olan Rev3 kartları <c>3b/</c> altına (yalnız yedek görünüm);</item>
     /// <item><c>rev3</c>: Rev3 · A10 koşusunun var olan karelerini (<c>A10_&lt;adım&gt;_&lt;TR|EN&gt;</c>) kart adıyla kopyalar (Rev3 klasörü yalnız
@@ -40,7 +37,7 @@ namespace Corrigible.Desk.EditorTools
 
         static Rev6StepRunner current;
 
-        [MenuItem("Corrigible/Rev6/Kareler/Kit ve model sayfaları")]
+        [MenuItem("Corrigible/Rev6/Kareler/Kit sayfaları")]
         static void MenuKit() => Debug.Log("[Rev6] " + Start("kit"));
 
         [MenuItem("Corrigible/Rev6/Kareler/Oda pozları (3B, Edit)")]
@@ -81,8 +78,7 @@ namespace Corrigible.Desk.EditorTools
         {
             switch (s.Kind)
             {
-                case Rev6CardMap.Kind.KitPage:
-                case Rev6CardMap.Kind.ModelFamily: return "kit";
+                case Rev6CardMap.Kind.KitPage: return "kit";
                 case Rev6CardMap.Kind.RoomPose: return "oda3b";
                 case Rev6CardMap.Kind.Rev3Step: return "rev3";
                 default: return null;
@@ -97,7 +93,7 @@ namespace Corrigible.Desk.EditorTools
             catch (InvalidOperationException e) { error = e.Message; return null; }
             session = (session ?? "").Trim().ToLowerInvariant();
             var picks = string.IsNullOrWhiteSpace(only) ? null : new HashSet<string>(only.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0));
-            bool Pick(Rev6CardMap.Source s) => picks == null || picks.Contains(s.Card);
+            bool Pick(Rev6CardMap.Source s) => picks == null || picks.Contains(s.Card) || picks.Contains(Rev6CardMap.IndexCardOf(s));
             var sessions = session == "hepsi" ? new[] { "rev3", "kit", "oda3b" } : new[] { session };
             if (sessions.Any(s => s != "kit" && s != "oda3b" && s != "rev3" && s != "dizin"))
             {
@@ -121,8 +117,6 @@ namespace Corrigible.Desk.EditorTools
                 {
                     foreach (var src in Rev6CardMap.Table.Where(x => x.Kind == Rev6CardMap.Kind.KitPage && Pick(x)))
                         runner.Add(src.Card + " kit sayfası", () => KitPage(src, dir));
-                    var families = Rev6CardMap.Table.Where(x => x.Kind == Rev6CardMap.Kind.ModelFamily && Pick(x)).ToList();
-                    if (families.Count > 0) runner.Add("model aileleri", () => ModelFamilies(families, dir));
                 }
                 if (s == "oda3b")
                     foreach (var src in Rev6CardMap.Table.Where(x => x.Pose != null && x.Lang == "tr" && (x.Kind == Rev6CardMap.Kind.RoomPose || x.Kind == Rev6CardMap.Kind.Rev3Step) && Pick(x)))
@@ -178,43 +172,21 @@ namespace Corrigible.Desk.EditorTools
                 ? new[] { "default" }.Concat((lib.kits ?? new RaidRoomKit[0]).Where(k => k != null).Select(k => k.id)).ToList()
                 : src.Kits.ToList();
             var kits = ids.Select(lib.KitById).ToList();
-            var B = RaidKitPreview.RoomSample(KitPlanSeed, Corrigible.Core.RaidMaps.Grid);
-            string key = Rev6CardMap.AppNames(CardOf(src.Card))[0];
+            string key = Rev6CardMap.AppNames(CardOf(Rev6CardMap.IndexCardOf(src)))[0];
             string temp = "Temp/rev6_kit_" + key + ".png";
-            RaidKitPreview.PageKits(B, kits, temp);
+            // Ek5-H3c: Ek 5'in kit sayfaları H3a'nın kurucusundan
+            if (Rev6Ek5KitPages.Has(src.Card))
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+                Rev6Ek5KitPages.Render(src.Card, temp);
+                if (!File.Exists(temp)) return "Ek 5 kit sayfası yazılmadı: " + src.Card;
+            }
+            else RaidKitPreview.PageKits(RaidKitPreview.RoomSample(KitPlanSeed, Corrigible.Core.RaidMaps.Grid), kits, temp);
             string to = Path.Combine(dir, key + ".png");
             File.Copy(temp, to, true);
             ClearOther(dir, key, ".png");
-            Note(dir, key, "kit sayfası (" + string.Join(", ", ids) + "; şebeke giriş odası, Edit)");
+            Note(dir, key, "kit sayfası (" + string.Join(", ", ids) + (Rev6Ek5KitPages.Has(src.Card) ? "; Ek 5'in kurucusu, Edit)" : "; şebeke giriş odası, Edit)"));
             return to;
-        }
-
-        static string ModelFamilies(List<Rev6CardMap.Source> families, string dir)
-        {
-            for (int i = 0; i < SceneManager.sceneCount; i++)
-                if (SceneManager.GetSceneAt(i).isDirty) return "atlandı: kaydedilmemiş sahne var (" + SceneManager.GetSceneAt(i).name + "); model sayfası boş sahne açar";
-            var setup = EditorSceneManager.GetSceneManagerSetup();
-            // Adsız sahne geri yüklenemez: kullanıcı boş sahnede kalmasın
-            if (setup.Any(s => string.IsNullOrEmpty(s.path))) return "atlandı: adsız sahne açık; model sayfası sahne düzenini değiştirir";
-            var done = new List<string>();
-            try
-            {
-                foreach (var src in families)
-                {
-                    string key = Rev6CardMap.AppNames(CardOf(src.Card))[0];
-                    string to = Path.Combine(dir, key + ".jpg");
-                    string result = Rev3ModelSheet.RenderFamily(src.Family, false, to);
-                    if (!File.Exists(to)) { done.Add(src.Card + ": " + result); continue; }
-                    ClearOther(dir, key, ".jpg");
-                    Note(dir, key, "model ailesi " + src.Family + " (bugünkü modeller, TR örnek, Edit)");
-                    done.Add(src.Card + " → " + to);
-                }
-            }
-            finally
-            {
-                if (setup.Length > 0 && setup.All(s => !string.IsNullOrEmpty(s.path))) EditorSceneManager.RestoreSceneManagerSetup(setup);
-            }
-            return string.Join(" · ", done);
         }
 
         static string RoomPose(Rev6CardMap.Source src, string dir)
