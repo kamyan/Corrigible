@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Corrigible.Core;
 using Corrigible.Desk.Bridge;
+using Corrigible.EditorTools;
 using Corrigible.Game.Raid;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
@@ -23,7 +24,7 @@ namespace Corrigible.Desk.Tests
     {
         const string LibraryPath = "Assets/Corrigible/Settings/RaidPieceLibrary.asset";
         const string Yerler = "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/Yerler/";
-        const string Package = "Docs/UI_Rev6/uygulama_ek5/SonSalter_Rev6_Ek5/dokular/yerler/";
+        const string Package = DocsPaths.Root + "/UI_Rev6/uygulama_ek5/SonSalter_Rev6_Ek5/dokular/yerler/";
 
         static RaidFloorOverlays Spec()
         {

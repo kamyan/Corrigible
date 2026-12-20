@@ -69,7 +69,8 @@ import moloz_renk
 from PIL import Image, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, 'Docs/UI_Rev6/uygulama/SonSalter_Rev6_Unity/modeller')
+BASE = os.path.dirname(ROOT)  # Docs projenin yanında (../Docs), git deposunun dışında
+SRC = os.path.join(BASE, 'Docs/UI_Rev6/uygulama/SonSalter_Rev6_Unity/modeller')
 OUT = 'Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin'
 GLB_OUT = OUT + '/Glb'
 TEX_DIR = OUT + '/Textures'
@@ -88,7 +89,7 @@ KURAL_KEYS = {'kural/' + n for n in KURAL}
 RAW_TEXTURES = {'18745f23c1'}
 # Ek 5 paketinin GLB'leri. Yol SRC_EK5'e göre ve uzantısız; Unity anahtarı ek5_key(). Denetim SRC_EK5/modeller.json (60 GLB'nin 60'ı sınıflı).
 EK5_PACKAGE = 'Docs/UI_Rev6/uygulama_ek5/SonSalter_Rev6_Ek5'
-SRC_EK5 = os.path.join(ROOT, EK5_PACKAGE, 'glb/baskin')
+SRC_EK5 = os.path.join(BASE, EK5_PACKAGE, 'glb/baskin')
 EK5_MAP = {'ortak/veri_blogu': 'VERITY/blok', 'ortak/veri_blogu_kopru_x': 'VERITY/kopru',
            'ortak/kapi_giris': 'VERITY/kapi_giris', 'ortak/kapi_cikis': 'VERITY/kapi_cikis'}
 # Yalnız referans: piyon ve robotun durum görünüşleri (Ek5-C3 malzemeyle verir), İngilizce tabela (yazı Loc'tan, Ek5-C5)
@@ -241,7 +242,7 @@ def envk_tables():
     out = []
     for path in ENVK_SRC:
         t = {}
-        for e in json.load(open(os.path.join(ROOT, path), encoding='utf-8')):
+        for e in json.load(open(os.path.join(BASE, path), encoding='utf-8')):
             if e.get('shader') == 'URP/Unlit': continue
             m = r6(e['metallic']) if isinstance(e['metallic'], (int, float)) else 'harita'
             t.setdefault((e['baseColor'].upper(), m), set()).add(r6(e['envK']))
@@ -597,7 +598,7 @@ def main():
     if '--cikti' in sys.argv and out_dir is None: sys.exit('--cikti klasör ister')
     if out_dir: out_dir = os.path.abspath(out_dir)
     package = arg_value('--rev9')
-    if package and os.path.abspath(package) != os.path.join(ROOT, EK5_PACKAGE): sys.exit('--rev9: paket %s olmalı' % EK5_PACKAGE)
+    if package and os.path.abspath(package) != os.path.join(BASE, EK5_PACKAGE): sys.exit('--rev9: paket %s olmalı' % EK5_PACKAGE)
     os.chdir(ROOT)
     if out_dir and os.path.commonpath([out_dir, os.path.join(ROOT, 'Assets')]) == os.path.join(ROOT, 'Assets'):
         sys.exit('--cikti Assets içinde olamaz')

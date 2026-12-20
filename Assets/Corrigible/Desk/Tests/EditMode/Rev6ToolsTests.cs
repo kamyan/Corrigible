@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Corrigible.Desk.EditorTools;
+using Corrigible.EditorTools;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -283,7 +284,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(Rev6Paths.IsEvidence(Rev3CaptureSet.OutDir));
             Assert.IsFalse(Rev6Paths.IsProtected(Rev6Legibility.DefaultReportPath));
             Assert.IsFalse(Rev6Paths.IsProtected(Rev6ColorGate.DefaultReportPath));
-            Assert.IsFalse(Rev6Paths.IsProtected("Docs/UI_Siginak_Rev3x/a.png"), "önek benzerliği koruma sayılmaz");
+            Assert.IsFalse(Rev6Paths.IsProtected(DocsPaths.Root + "/UI_Siginak_Rev3x/a.png"), "önek benzerliği koruma sayılmaz");
             Assert.Throws<InvalidOperationException>(() => Rev6Paths.Guard(Rev3CaptureSet.OutDir));
             StringAssert.StartsWith("Rev6 çıktısı", Rev6Legibility.RunNow(SiginakTextScan.LiveAllPath));
             StringAssert.StartsWith("Rev6 çıktısı", Rev6ColorGate.Run(Rev3CaptureSet.OutDir + "/renk.md"));
@@ -298,10 +299,12 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Paths_Ek5FramesDir_AndTheEk5PackageIsProtected()
         {
-            Assert.AreEqual("Docs/UI_Rev6/uygulama_ek5", Rev6Paths.Ek5Root);
-            Assert.AreEqual("Docs/UI_Rev6/uygulama_ek5/unity", Rev6Paths.Ek5FramesDir);
-            Assert.AreEqual("Docs/UI_Rev6/uygulama_ek5/SonSalter_Rev6_Ek5", Rev6Paths.Ek5Package);
-            Assert.AreEqual("Docs/UI_Rev6/uygulama_ek5/raporlar", Rev6Paths.Ek5ReportsDir);
+            string project = Path.GetDirectoryName(UnityEngine.Application.dataPath);
+            Assert.AreEqual(Path.Combine(Path.GetDirectoryName(project), "Docs"), Path.GetFullPath(DocsPaths.Root), "Docs projenin yanında");
+            Assert.AreEqual(DocsPaths.Root + "/UI_Rev6/uygulama_ek5", Rev6Paths.Ek5Root);
+            Assert.AreEqual(DocsPaths.Root + "/UI_Rev6/uygulama_ek5/unity", Rev6Paths.Ek5FramesDir);
+            Assert.AreEqual(DocsPaths.Root + "/UI_Rev6/uygulama_ek5/SonSalter_Rev6_Ek5", Rev6Paths.Ek5Package);
+            Assert.AreEqual(DocsPaths.Root + "/UI_Rev6/uygulama_ek5/raporlar", Rev6Paths.Ek5ReportsDir);
             foreach (var p in new[] { Rev6Paths.Ek5Package, Rev6Paths.Ek5Package + "/hedef/R02.png", Rev6Paths.Ek5Package + "/capalar/R01.json",
                          Rev6Paths.Ek5Package + "/PROMPT_rev6_ek5.md", Rev6Paths.Ek5Package + "/kaynak/three/b7/states7.js" })
             {
@@ -317,12 +320,12 @@ namespace Corrigible.Desk.Tests
             }
             Assert.IsFalse(Rev6Paths.IsProtected(Rev6Paths.Ek5Package + "x/a.png"), "önek benzerliği koruma sayılmaz");
             // Bugün korunanlar korunmaya devam eder (Revizyon 3 kökleri; iletileri değişmez)
-            foreach (var p in new[] { "Docs/UI_Siginak_Rev3/a.png", "Docs/UI_Siginak_Rev2/a.png", "Docs/UI_Siginak/a.png", Rev3CaptureSet.OutDir })
+            foreach (var p in new[] { DocsPaths.Root + "/UI_Siginak_Rev3/a.png", DocsPaths.Root + "/UI_Siginak_Rev2/a.png", DocsPaths.Root + "/UI_Siginak/a.png", Rev3CaptureSet.OutDir })
             {
                 Assert.IsTrue(Rev6Paths.IsProtected(p), p);
                 StringAssert.Contains("Revizyon 3 kanıtına", Assert.Throws<InvalidOperationException>(() => Rev6Paths.Guard(p)).Message, p);
             }
-            CollectionAssert.IsSubsetOf(new[] { "Docs/UI_Siginak_Rev3", "Docs/UI_Siginak_Rev2", "Docs/UI_Siginak", Rev6Paths.Ek5Package }, Rev6Paths.Protected);
+            CollectionAssert.IsSubsetOf(new[] { DocsPaths.Root + "/UI_Siginak_Rev3", DocsPaths.Root + "/UI_Siginak_Rev2", DocsPaths.Root + "/UI_Siginak", Rev6Paths.Ek5Package }, Rev6Paths.Protected);
         }
 
         /// <summary>
@@ -333,8 +336,8 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Paths_Ek4PackageIsProtected_FramesAndReportsStayWritable()
         {
-            Assert.AreEqual("Docs/UI_Rev6/uygulama_ek4/SonSalter_Rev6_Ek4", Rev6Paths.Ek4Package);
-            CollectionAssert.IsSubsetOf(new[] { "Docs/UI_Siginak_Rev3", "Docs/UI_Siginak_Rev2", "Docs/UI_Siginak", Rev6Paths.Ek4Package, Rev6Paths.Ek5Package },
+            Assert.AreEqual(DocsPaths.Root + "/UI_Rev6/uygulama_ek4/SonSalter_Rev6_Ek4", Rev6Paths.Ek4Package);
+            CollectionAssert.IsSubsetOf(new[] { DocsPaths.Root + "/UI_Siginak_Rev3", DocsPaths.Root + "/UI_Siginak_Rev2", DocsPaths.Root + "/UI_Siginak", Rev6Paths.Ek4Package, Rev6Paths.Ek5Package },
                 Rev6Paths.Protected);
             foreach (var p in new[] { Rev6Paths.Ek4Package, Rev6Paths.Ek4Package + "/", Rev6Paths.Ek4Package + "/PROMPT_rev6_ek4.md",
                          Rev6Paths.Ek4Package + "/hedef/K1.png", Rev6Paths.Ek4Package + "/capalar/K1.json", Rev6Paths.Ek4Package + "/araclar/rapor.md",
@@ -358,7 +361,7 @@ namespace Corrigible.Desk.Tests
             // Çıktı yolu verilebilen araçlar paketi reddeder (hiçbir şey yazmadan) ve Guard'ın iletisiyle doğru kökü adlandırır
             StringAssert.Contains("Ek 4 tasarım paketine", Rev6Captures.CaptureNow("K1", Rev6Paths.Ek4Package + "/unity"));
             foreach (var (root, name) in new[] { (Rev6Paths.Ek4Package, "Ek 4 tasarım paketine"), (Rev6Paths.Ek5Package, "Ek 5 tasarım paketine"),
-                         ("Docs/UI_Siginak_Rev3", "Revizyon 3 kanıtına") })
+                         (DocsPaths.Root + "/UI_Siginak_Rev3", "Revizyon 3 kanıtına") })
             {
                 Assert.IsTrue(Rev6Paths.IsProtected(root), root);
                 StringAssert.Contains(name, Rev6Legibility.RunNow(root + "/raporlar/okunurluk.md"));
@@ -581,7 +584,7 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void ColourGateRev9_MenuAndReportPath()
         {
-            Assert.AreEqual("Docs/UI_Rev6/uygulama_ek5/raporlar/G/renk_kapisi_rev9.md", Rev6ColorGate.Rev9ReportPath);
+            Assert.AreEqual(DocsPaths.Root + "/UI_Rev6/uygulama_ek5/raporlar/G/renk_kapisi_rev9.md", Rev6ColorGate.Rev9ReportPath);
             Assert.AreNotEqual(Rev6ColorGate.DefaultReportPath, Rev6ColorGate.Rev9ReportPath);
             Assert.AreNotEqual(Rev6ColorGate.StatusPath, Rev6ColorGate.Rev9StatusPath);
             Assert.IsFalse(Rev6Paths.IsProtected(Rev6ColorGate.Rev9ReportPath));

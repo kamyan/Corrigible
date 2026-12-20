@@ -9,7 +9,7 @@ kâğıdının iki yan kenarı (yalnız x) ↔ x 22 / 1900, raf ayağı ↔ y 95
 Kullanım (proje kökünden):
   Tools/ek4-python -I Tools/ek4/k23_kamera.py --cikti <giris.json> [--pos 0,1.65,1.09] [--hedef 0,0.76,1.116] [--fov 42] [--fov-coz]
       [--raf] [--nokta "ad;x,y,z;u,v" ...] [--noktalar <json>]
-  Tools/ek4-python -I Docs/UI_Rev6/uygulama_ek4/SonSalter_Rev6_Ek4/araclar/kamera_coz.py <giris.json>
+  Tools/ek4-python -I ../Docs/UI_Rev6/uygulama_ek4/SonSalter_Rev6_Ek4/araclar/kamera_coz.py <giris.json>
 Başlangıç Euler'i pos → hedef yönünden (Unity: X eğim, Y sapma). Belirlenimci.
 """
 import sys, json, argparse, math

@@ -3,6 +3,10 @@
 Bu dosya, projeye devam edecek bir yapay zeka ajanının (ya da insan geliştiricinin) **ilk okuması gereken** belgedir.
 Ayrıntılar `Docs/` altında; burada bağlam, değişmez kurallar ve en sık kullanılan komutlar var.
 
+**Klasör düzeni (20 Aralık 2026'dan beri):** Unity projesi ve git deposu bu klasördür (`Corrigible/Corrigible`). `Docs` onun içinde değil,
+**yanındadır** (`Corrigible/Docs`, buradan `../Docs/`) ve **git'te değildir**: silinen ya da üzerine yazılan belge git'ten geri gelmez,
+değiştirmeden önce yedekle. Kod yorumlarındaki ve belgelerdeki `Docs/…` aynı klasörü anlatır; kodda yol `DocsPaths.Root`'tan kurulur.
+
 ## Proje bir bakışta
 
 - **Oyun:** Tek oyunculu strateji. Bir yapay zekâ (YZ) dünyayı işgal etmiştir; oyuncu KYGA'nın son sığınağındaki komuta
@@ -17,30 +21,30 @@ Ayrıntılar `Docs/` altında; burada bağlam, değişmez kurallar ve en sık ku
   Simülasyondaki kimlikler (`"silme"`, `"kopya"`, `"loot"`, `"tek"`) Türkçe ya da kısa ASCII dizgilerdir; kayıt dosyaları
   onlara bağlı, değiştirme.
 - **Tasarım dokümanı (GDD):** Claude Docs'ta tutuluyor (https://claude.ai/code/artifact/ea541028-8253-46b0-839e-897f1a7708b4).
-  Uygulanmış hâlin güncel özeti `Docs/OYUN-TASARIMI.md`; çelişki varsa **kod ve bu belge** geçerlidir.
+  Uygulanmış hâlin güncel özeti `../Docs/OYUN-TASARIMI.md`; çelişki varsa **kod ve bu belge** geçerlidir.
 
 ## Belgeler
 
 | Belge | İçerik |
 |---|---|
-| `Docs/OYUN-TASARIMI.md` | Kurtuluş harekâtı, sektörler, baskın, sığınak, sayılar; kodda nerede oldukları |
-| `Docs/MIMARI.md` | Assembly'ler, simülasyon/sunum ayrımı, kayıt/replay, sahneler, prefab'lar, UI, ses, lokalizasyon |
-| `Docs/GELISTIRME.md` | Unity CLI ile çalışma, testler, oyunu ajan olarak denemek, sık yapılan işler, bilinen tuzaklar |
-| `Docs/DURUM.md` | Ne yapıldı, hangi kararlar neden alındı, açık işler |
-| `Docs/KABUL-OLAYLAR-VE-SONLAR-TASARIMI.md` | Aday seçimi, sığınak olayları ve yeni sonlar (ifşa, terk, son şalter, zaferin tonu): tasarım, Core tasarımı, testler ve bot ölçümü, uygulama aşamaları, geliştirici kararları (§11) |
-| `Docs/TESIS-BASKINLARI-TASARIMI.md` | Tesis baskınları (aşama 0–18 uygulandı; tesis oyunun tek baskın kipi; Ek 5'ten beri baskın tek oda, kayıt 26; sahadaki sızmacı varsayılan açık; denge hedefleri §11.6'da). Tek odalı baskın, on iki imza makinesi, bina planı, hamleler ve ekipman, önlem defteri, kalıcı tahta, tek odalı savunma, Katar ve Yalpa, kişisel unvanlar ve sahadaki sızmacı. Uygulama ve geliştirici kararları §12 ve §14 |
-| `Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` | Dışarıdan gelen belgeler (olay tutanağı, sunucu ödülü) önce kapı panosuna gelir, bırakılınca EVRAK'a iner (§A, uygulandı); VERITY dışındaki YZ'lerin mekân ve kural önerileri ve Mars finalinin şartı (§B, son liste B.9; robot kol, yürüyen yol, asansör, varil, döküm oluğu, su basmış bölme, kereste, soğuk koridor, istif ve Mars finali uygulandı) |
-| `Docs/MARS-FINALI-TASARIMI.md` | Mars finali (28 Kasım 2026): son şalter 12/12'de açılır ve LODESTAR'ın yörünge istasyonunu açar (üç kanat, çekirdek), ağırlıksızlık ve güneş fırtınası (`yorunge`), İtki dronu, finalde İFŞA her vardiya +1; ÇEKİLME/TAHLİYE kalktı; kayıt 23 |
-| `Docs/UI_Rev6/BRIEF_rev6.md` | Claude Design brifi (24 Kasım 2026): menü, komuta odası ve baskın tahtasının bugünkü hâli, istenen tasarım, kısıtlar; ekleri `ekler/` |
-| `Docs/UI_Rev6/BRIEF_rev6_ek1_baskin_yerleri.md` | Brifin Ek 1'i (27 Kasım 2026): on üç baskın yeri ve kuralları (B.9), son şalterin finale bağlanması ve Mars finali; kesin olanlar ve ÖNERİ'ler ayrı |
-| `Docs/UI_Rev6/BRIEF_rev6_ek3_son_hal.md` | Brifin Ek 3'ü (28 Kasım 2026, Claude Design prompt'u): on iki yerin, Mars'ın (yer, kural, İtki dronu, final) ve son şalterin uygulanmış son hâli; Ek 1'in ÖNERİ'lerinin yerine geçer |
-| `Docs/UI_Rev6/uygulama_ek4/` | Ek 4 "tasarımın aynısı" (29 Kasım 2026'dan): Claude Design paketi `SonSalter_Rev6_Ek4/` (PROMPT_rev6_ek4.md, hedef kareler, çapalar), Unity kareleri `unity/`, aşama planları, günlükleri ve raporları `raporlar/<aşama>/` (E0–E4, E4C, E4D ve E6 temizliği bitti; E5'in kalanı Ek 5'le birleşti, bkz. `uygulama_ek5`) |
-| `Docs/UI_Rev6/uygulama_ek5/` | Ek 5 (11 Aralık 2026'dan): Claude Design paketi `SonSalter_Rev6_Ek5/` (PROMPT_rev6_ek5.md, hedef kareler, çapalar, sahne, GLB, dokular), Unity kareleri `unity/`, birleşik plan `raporlar/plan/E5_Ek5_plan.md`, aşama raporları ve günlükleri `raporlar/<A…I, Y, Z>/`. Tesis baskını tek oda, kayıt 26 |
-| `Docs/UI_Siginak_Rev3/IMPLEMENTATION_MAP.md` | Revizyon 3 (model paketi, token 1.3): güncel eşleme, kararlar, açık sorular, aşama sonuçları ve günlük |
-| `Docs/UI_Siginak_Rev3/A10_DOGRULAMA.md` | Aşama 10 kanıtı: dil ve punto ölçümleri, gölge atlası ve kare süresi, T1 temizliği |
-| `Docs/UI_Siginak_Rev3/IMPLEMENTATION_MAP_A9.md` | Haritanın Aşama 9 sonundaki tam metni (son hâl sadeleşmeden önceki kopya) |
-| `Docs/UI_Siginak_Rev2/IMPLEMENTATION_MAP.md` | Revizyon 2 (S1–S8): önceki tur; eşleme, görsel farklar ve günlük (oda primitifleri Revizyon 3 Aşama 2'de modellere geçti) |
-| `Docs/UI_Siginak/IMPLEMENTATION_MAP.md` | İlk tur (K1–K7) eşlemesi, poz/kamera ayrıntısı ve günlüğü |
+| `../Docs/OYUN-TASARIMI.md` | Kurtuluş harekâtı, sektörler, baskın, sığınak, sayılar; kodda nerede oldukları |
+| `../Docs/MIMARI.md` | Assembly'ler, simülasyon/sunum ayrımı, kayıt/replay, sahneler, prefab'lar, UI, ses, lokalizasyon |
+| `../Docs/GELISTIRME.md` | Unity CLI ile çalışma, testler, oyunu ajan olarak denemek, sık yapılan işler, bilinen tuzaklar |
+| `../Docs/DURUM.md` | Ne yapıldı, hangi kararlar neden alındı, açık işler |
+| `../Docs/KABUL-OLAYLAR-VE-SONLAR-TASARIMI.md` | Aday seçimi, sığınak olayları ve yeni sonlar (ifşa, terk, son şalter, zaferin tonu): tasarım, Core tasarımı, testler ve bot ölçümü, uygulama aşamaları, geliştirici kararları (§11) |
+| `../Docs/TESIS-BASKINLARI-TASARIMI.md` | Tesis baskınları (aşama 0–18 uygulandı; tesis oyunun tek baskın kipi; Ek 5'ten beri baskın tek oda, kayıt 26; sahadaki sızmacı varsayılan açık; denge hedefleri §11.6'da). Tek odalı baskın, on iki imza makinesi, bina planı, hamleler ve ekipman, önlem defteri, kalıcı tahta, tek odalı savunma, Katar ve Yalpa, kişisel unvanlar ve sahadaki sızmacı. Uygulama ve geliştirici kararları §12 ve §14 |
+| `../Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` | Dışarıdan gelen belgeler (olay tutanağı, sunucu ödülü) önce kapı panosuna gelir, bırakılınca EVRAK'a iner (§A, uygulandı); VERITY dışındaki YZ'lerin mekân ve kural önerileri ve Mars finalinin şartı (§B, son liste B.9; robot kol, yürüyen yol, asansör, varil, döküm oluğu, su basmış bölme, kereste, soğuk koridor, istif ve Mars finali uygulandı) |
+| `../Docs/MARS-FINALI-TASARIMI.md` | Mars finali (28 Kasım 2026): son şalter 12/12'de açılır ve LODESTAR'ın yörünge istasyonunu açar (üç kanat, çekirdek), ağırlıksızlık ve güneş fırtınası (`yorunge`), İtki dronu, finalde İFŞA her vardiya +1; ÇEKİLME/TAHLİYE kalktı; kayıt 23 |
+| `../Docs/UI_Rev6/BRIEF_rev6.md` | Claude Design brifi (24 Kasım 2026): menü, komuta odası ve baskın tahtasının bugünkü hâli, istenen tasarım, kısıtlar; ekleri `ekler/` |
+| `../Docs/UI_Rev6/BRIEF_rev6_ek1_baskin_yerleri.md` | Brifin Ek 1'i (27 Kasım 2026): on üç baskın yeri ve kuralları (B.9), son şalterin finale bağlanması ve Mars finali; kesin olanlar ve ÖNERİ'ler ayrı |
+| `../Docs/UI_Rev6/BRIEF_rev6_ek3_son_hal.md` | Brifin Ek 3'ü (28 Kasım 2026, Claude Design prompt'u): on iki yerin, Mars'ın (yer, kural, İtki dronu, final) ve son şalterin uygulanmış son hâli; Ek 1'in ÖNERİ'lerinin yerine geçer |
+| `../Docs/UI_Rev6/uygulama_ek4/` | Ek 4 "tasarımın aynısı" (29 Kasım 2026'dan): Claude Design paketi `SonSalter_Rev6_Ek4/` (PROMPT_rev6_ek4.md, hedef kareler, çapalar), Unity kareleri `unity/`, aşama planları, günlükleri ve raporları `raporlar/<aşama>/` (E0–E4, E4C, E4D ve E6 temizliği bitti; E5'in kalanı Ek 5'le birleşti, bkz. `uygulama_ek5`) |
+| `../Docs/UI_Rev6/uygulama_ek5/` | Ek 5 (11 Aralık 2026'dan): Claude Design paketi `SonSalter_Rev6_Ek5/` (PROMPT_rev6_ek5.md, hedef kareler, çapalar, sahne, GLB, dokular), Unity kareleri `unity/`, birleşik plan `raporlar/plan/E5_Ek5_plan.md`, aşama raporları ve günlükleri `raporlar/<A…I, Y, Z>/`. Tesis baskını tek oda, kayıt 26 |
+| `../Docs/UI_Siginak_Rev3/IMPLEMENTATION_MAP.md` | Revizyon 3 (model paketi, token 1.3): güncel eşleme, kararlar, açık sorular, aşama sonuçları ve günlük |
+| `../Docs/UI_Siginak_Rev3/A10_DOGRULAMA.md` | Aşama 10 kanıtı: dil ve punto ölçümleri, gölge atlası ve kare süresi, T1 temizliği |
+| `../Docs/UI_Siginak_Rev3/IMPLEMENTATION_MAP_A9.md` | Haritanın Aşama 9 sonundaki tam metni (son hâl sadeleşmeden önceki kopya) |
+| `../Docs/UI_Siginak_Rev2/IMPLEMENTATION_MAP.md` | Revizyon 2 (S1–S8): önceki tur; eşleme, görsel farklar ve günlük (oda primitifleri Revizyon 3 Aşama 2'de modellere geçti) |
+| `../Docs/UI_Siginak/IMPLEMENTATION_MAP.md` | İlk tur (K1–K7) eşlemesi, poz/kamera ayrıntısı ve günlüğü |
 
 ## Değişmez kurallar
 
@@ -66,22 +70,22 @@ Ayrıntılar `Docs/` altında; burada bağlam, değişmez kurallar ve en sık ku
    karşılığını ekle; yoksa kayıttan devam bozulur.
 5. **Sahne ve prefab'lar asıl kaynaktır.** Oda ve UI hiyerarşisi `DeskGame.unity`, `Baskin.unity` ve `Desk/Prefabs`
    içinde durur. Bileşenler birbirine **`[SerializeField]` referanslarla** bağlanır; obje adıyla arama (`Find("...")`)
-   yapılmaz. Sahneyi sıfırdan üreten kalıcı bir kurucu YOK (bilinçli karar, bkz. `Docs/DURUM.md`). Sahneyi koddan
+   yapılmaz. Sahneyi sıfırdan üreten kalıcı bir kurucu YOK (bilinçli karar, bkz. `../Docs/DURUM.md`). Sahneyi koddan
    değiştirmen gerekirse tek seferlik bir editör script'i yaz, çalıştır, sil.
 6. **Her MonoBehaviour/ScriptableObject kendi dosyasında, dosya adı = sınıf adı.** Aksi hâlde sahne kaydedilince
    bileşen "Missing Script" olur (bu projede yaşandı).
 7. **Denge değerleri koda gömülmez.** `Balance` (C#) içinde durur; oyunda `Settings/BalanceConfig.asset` üzerinden
    düzenlenir. Renk ve ölçüler tema asset'lerinde (`Desk/Resources/SiginakTheme`, `SadeTheme`, `RaidTheme`,
-   `DeskTheme`; kaynakları `Desk/Data/*/tokens_*.json`, `Desk/Data/Sade/raid_tokens.json` ve `Docs/UI_C/spec/tokens.json`), sesler `Settings/SoundBank.asset`'te.
+   `DeskTheme`; kaynakları `Desk/Data/*/tokens_*.json`, `Desk/Data/Sade/raid_tokens.json` ve `../Docs/UI_C/spec/tokens.json`), sesler `Settings/SoundBank.asset`'te.
 8. **Değişiklikten sonra doğrula:** derle (yeni hata yok), EditMode testleri **boş sahne açıkken** geç, oyunda gerçekten
-   dene (bkz. `Docs/GELISTIRME.md` → "Oyunu ajan olarak test etmek").
+   dene (bkz. `../Docs/GELISTIRME.md` → "Oyunu ajan olarak test etmek").
 9. **Oyuncuya görünen her metin çevrilir (Türkçe + İngilizce).** Kodda metin Türkçe yazılır ve `Loc` ile sarılır:
    `Loc.T("...")` düz metin, `Loc.F("... {0} ...", x)` biçimli metin (asla `$"..."` ya da `+` ile birleştirme), statik
    tablolarda `Loc.N("...")` ve gösterirken `Loc.T(değer)`. İlk argüman dizgi sabiti olmalı. Sahne ve prefab'daki sabit
    yazılar `DeskLocText` bileşeniyle çevrilir. Metin ekledikten sonra **Corrigible > Lokalizasyon > Çeviri tablosunu
    güncelle** ve `Resources/Localization/strings.txt`'te İngilizcesini yaz; `LocalizationTests` eksik çeviride kırılır.
-   Ayrıntı: `Docs/MIMARI.md` → Lokalizasyon.
-10. **Git:** Kullanıcı istemedikçe commit/push yapma. Varsayılan dal `main`.
+   Ayrıntı: `../Docs/MIMARI.md` → Lokalizasyon.
+10. **Git:** Kullanıcı istemedikçe commit/push yapma. Varsayılan dal `main`. `../Docs` git dışındadır; oraya `git` komutu işlemez.
 
 ## Hızlı komutlar
 
@@ -98,4 +102,4 @@ unity command eval --caller plugin --skill unity-cli --code 'return Corrigible.E
 ```
 
 Ayrıntılar ve tuzaklar (`recompile_status` güvenilmez, domain reload sırasında `run_tests` zaman aşımı, testlerin açık
-sahneyi kirletmesi vb.): `Docs/GELISTIRME.md`.
+sahneyi kirletmesi vb.): `../Docs/GELISTIRME.md`.

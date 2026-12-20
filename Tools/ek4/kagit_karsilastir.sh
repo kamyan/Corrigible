@@ -10,7 +10,8 @@
 # Çıkış kodu: bütün kartlar geçtiyse 0, değilse 1.
 set -u
 ROOT="${0:A:h:h:h}"
-EK4="$ROOT/Docs/UI_Rev6/uygulama_ek4"
+DOCS="${ROOT:h}/Docs"  # Docs projenin yanında (../Docs), git deposunun dışında
+EK4="$DOCS/UI_Rev6/uygulama_ek4"
 YAZI="$EK4/raporlar/E3/yazi"
 STAGE="${1:?aşama gerekli (E3, E3/taban …)}"; shift
 OUT="$EK4/raporlar/$STAGE"

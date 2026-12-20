@@ -5,7 +5,7 @@ Kullanım (proje kökünden):
   Tools/ek4-python -I Tools/ek4/fark_haritasi.py <kart> [<kart> ...] [--asama E1] [--unity <png>] [--hedef <png>]
                                                   [--cikti <klasör>] [--sessiz] [--paket <paket kökü>]
   --paket: hedef/, capalar/ (veri maskesi) ve sahne/ bu paketten okunur (Ek5-A0: Ek 5 için
-           --paket Docs/UI_Rev6/uygulama_ek5/SonSalter_Rev6_Ek5). Verilmezse Ek 4 paketi; çıktı eskisiyle bayt aynı.
+           --paket ../Docs/UI_Rev6/uygulama_ek5/SonSalter_Rev6_Ek5). Verilmezse Ek 4 paketi; çıktı eskisiyle bayt aynı.
            PROBLAR tablosu Ek 4 kartlarınındır (kart adıyla seçilir).
   Örnekler:
     Tools/ek4-python -I Tools/ek4/fark_haritasi.py M0 M0-EN M1 M2 MS M3-1 M3-2 M3-3 M3-4
@@ -45,7 +45,8 @@ import numpy as np
 import cv2
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EK4 = os.path.join(ROOT, 'Docs', 'UI_Rev6', 'uygulama_ek4')
+BASE = os.path.dirname(ROOT)  # Docs projenin yanında (../Docs), git deposunun dışında
+EK4 = os.path.join(BASE, 'Docs', 'UI_Rev6', 'uygulama_ek4')
 PKG = os.path.join(EK4, 'SonSalter_Rev6_Ek4')
 W, H, CELL = 1920, 1080, 40
 GX, GY = W // CELL, H // CELL  # 48 × 27

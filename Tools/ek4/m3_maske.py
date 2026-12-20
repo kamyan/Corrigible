@@ -28,7 +28,8 @@ import numpy as np
 import cv2
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PKG = os.path.join(ROOT, 'Docs', 'UI_Rev6', 'uygulama_ek4', 'SonSalter_Rev6_Ek4')
+BASE = os.path.dirname(ROOT)  # Docs projenin yanında (../Docs), git deposunun dışında
+PKG = os.path.join(BASE, 'Docs', 'UI_Rev6', 'uygulama_ek4', 'SonSalter_Rev6_Ek4')
 W, H = 1920, 1080
 PANEL = (1000, 564, 860, 484)
 BANDS = [(0, 0.1), (0.1, 0.3), (0.3, 0.55), (0.55, 0.75), (0.75, 1.01)]

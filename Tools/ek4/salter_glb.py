@@ -31,7 +31,8 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, 'Docs/UI_Rev6/uygulama/SonSalter_Rev6_Unity/modeller/salter')
+BASE = os.path.dirname(ROOT)  # Docs projenin yanında (../Docs), git deposunun dışında
+SRC = os.path.join(BASE, 'Docs/UI_Rev6/uygulama/SonSalter_Rev6_Unity/modeller/salter')
 OUT = 'Assets/Corrigible/Desk/Art/Rev6/Ek4/Salter'
 GLB_OUT = OUT + '/Glb'
 TEX_DIR = OUT + '/Textures'

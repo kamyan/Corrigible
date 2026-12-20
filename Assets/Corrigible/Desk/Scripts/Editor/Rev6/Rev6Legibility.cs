@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Corrigible.EditorTools;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -32,8 +33,8 @@ namespace Corrigible.Desk.EditorTools
     /// </summary>
     public static class Rev6Legibility
     {
-        public const string DefaultReportPath = "Docs/UI_Rev6/rapor/okunurluk.md";
-        public const string DefaultLivePath = "Docs/UI_Rev6/rapor/okunurluk_canli.json";
+        public const string DefaultReportPath = DocsPaths.Root + "/UI_Rev6/rapor/okunurluk.md";
+        public const string DefaultLivePath = DocsPaths.Root + "/UI_Rev6/rapor/okunurluk_canli.json";
         public const string StatusPath = "Temp/rev6_okunurluk.txt";
         /// <summary>Canlı karelerin rol girdileri (<see cref="RecordLiveFeatures"/>); ölçüm satırları SiginakTextScan'in ara dosyasında.</summary>
         public const string LiveFeaturesPath = "Temp/rev6_okunurluk_roller.jsonl";

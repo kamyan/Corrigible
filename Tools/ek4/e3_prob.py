@@ -22,7 +22,8 @@ sys.path.insert(0, HERE)
 from fark_haritasi import srgb_to_lab, load_rgb, de2000  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
-PKG = os.path.join(ROOT, 'Docs', 'UI_Rev6', 'uygulama_ek4', 'SonSalter_Rev6_Ek4')
+BASE = os.path.dirname(ROOT)  # Docs projenin yanında (../Docs), git deposunun dışında
+PKG = os.path.join(BASE, 'Docs', 'UI_Rev6', 'uygulama_ek4', 'SonSalter_Rev6_Ek4')
 XS = [160, 560, 960, 1360, 1760]; YS = [120, 330, 540, 750, 960]
 
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Corrigible.EditorTools;
 using Corrigible.Game.Raid;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -247,12 +248,14 @@ namespace Corrigible.Desk.EditorTools
         /// <c>Docs/SIMULASYON-DONUSUMU-TASARIMI.md</c>. Elle yapılan üç denetimin (58 satır, kareler klasörünün tek satırı, 0 satır) yol kümesi.
         /// </summary>
         public static readonly string[] EvidencePaths =
-            Rev6Paths.Evidence.Concat(new[] { "Assets/Corrigible/Desk/raw", "Docs/SIMULASYON-DONUSUMU-TASARIMI.md" }).ToArray();
+            Rev6Paths.Evidence.Concat(new[] { "Assets/Corrigible/Desk/raw", DocsPaths.Root + "/SIMULASYON-DONUSUMU-TASARIMI.md" }).ToArray();
 
         /// <summary>
         /// Kanıt yollarının durumu, sıralı satırlar (saf okuma): <c>git status --porcelain --untracked-files=all</c>. İzlenmeyen dosyaların
         /// (<c>??</c>; Ek 4 paketi ve A10 kareleri izlenmiyor, git içeriklerinin değişmesini görmez) satırına boyut ve değişme zamanı eklenir:
         /// üzerine yazılan izlenmeyen kare de fark verir. Git okunamazsa null ve <paramref name="error"/>.
+        /// <para>Git deposunun dışındaki yollar (<see cref="DocsPaths.Root"/>; git "outside repository" der) dosya dosya okunur ve izlenmeyen
+        /// dosya gibi yazılır: <c>?? yol · boyut · zaman</c> (<see cref="AppendOutside"/>).</para>
         /// </summary>
         public static List<string> EvidenceStatus(out string error)
         {
@@ -260,7 +263,12 @@ namespace Corrigible.Desk.EditorTools
             string root = Path.GetFullPath(".");
             string git = File.Exists("/usr/bin/git") ? "/usr/bin/git" : "git";
             var args = new StringBuilder("--no-optional-locks -c core.quotePath=false -C \"" + root + "\" status --porcelain --untracked-files=all --");
-            foreach (var p in EvidencePaths) args.Append(" \"").Append(p).Append('"');
+            var outside = new List<string>();
+            foreach (var p in EvidencePaths)
+            {
+                if (InsideProject(p, root)) args.Append(" \"").Append(p).Append('"');
+                else outside.Add(p);
+            }
             try
             {
                 var info = new System.Diagnostics.ProcessStartInfo(git, args.ToString())
@@ -288,11 +296,28 @@ namespace Corrigible.Desk.EditorTools
                         }
                         lines.Add(line);
                     }
+                    foreach (var p in outside) AppendOutside(p, lines);
                     lines.Sort(StringComparer.Ordinal);
                     return lines;
                 }
             }
             catch (Exception e) { error = e.GetType().Name + ": " + e.Message; return null; }
+        }
+
+        static bool InsideProject(string path, string root) =>
+            Path.GetFullPath(path).Replace('\\', '/').StartsWith(root.Replace('\\', '/').TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Git'in görmediği dosya ya da klasörün satırları (saf okuma). Finder'ın klasöre bakınca yazdığı <c>.DS_Store</c> kanıt sayılmaz.</summary>
+        static void AppendOutside(string path, List<string> lines)
+        {
+            var files = File.Exists(path) ? new[] { path }
+                : Directory.Exists(path) ? Directory.GetFiles(path, "*", SearchOption.AllDirectories) : Array.Empty<string>();
+            foreach (var file in files)
+            {
+                var fi = new FileInfo(file);
+                if (fi.Name == ".DS_Store") continue;
+                lines.Add("?? " + file.Replace('\\', '/') + " · " + fi.Length + " · " + fi.LastWriteTimeUtc.Ticks);
+            }
         }
 
         /// <summary>

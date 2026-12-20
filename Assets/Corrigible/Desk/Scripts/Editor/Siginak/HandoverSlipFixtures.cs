@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using Corrigible.Core;
 using Corrigible.Desk.Bridge;
+using Corrigible.EditorTools;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -36,7 +37,7 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>Rev6 K6: elde gösterilen ekran kâğıdının yüzü (tuvalsiz, ölçek 4,8; <c>Rev6A3K6DevirOnce</c> üretti).</summary>
         public const string ScreenPrefabPath = DeskSpriteManifest.Root + "/Prefabs/Siginak/HeldSlipFace.prefab";
         /// <summary>Tasarımın fiş görüntüleri (@2x, 960 × 1440).</summary>
-        public const string ReferenceDir = "Docs/UI_Siginak_Rev3/threejs/r10/papers_new";
+        public const string ReferenceDir = DocsPaths.Root + "/UI_Siginak_Rev3/threejs/r10/papers_new";
         /// <summary>Düz çizimlerin varsayılan klasörü (entegratör görüntüleri <c>screens_unity_rev3/</c>'e taşır).</summary>
         public const string OutDir = "Temp";
 

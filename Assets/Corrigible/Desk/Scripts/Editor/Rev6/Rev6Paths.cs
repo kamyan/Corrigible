@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Corrigible.EditorTools;
 
 namespace Corrigible.Desk.EditorTools
 {
@@ -10,14 +11,14 @@ namespace Corrigible.Desk.EditorTools
     /// </summary>
     public static class Rev6Paths
     {
-        public const string ReportDir = "Docs/UI_Rev6/rapor";
-        public const string FramesDir = "Docs/UI_Rev6/uygulama_kareleri";
+        public const string ReportDir = DocsPaths.Root + "/UI_Rev6/rapor";
+        public const string FramesDir = DocsPaths.Root + "/UI_Rev6/uygulama_kareleri";
         /// <summary>Paket kökü (hedef kareler ve kart dizini buna göre).</summary>
-        public const string PackageRoot = "Docs/UI_Rev6/uygulama/SonSalter_Rev6_Unity";
+        public const string PackageRoot = DocsPaths.Root + "/UI_Rev6/uygulama/SonSalter_Rev6_Unity";
         public const string CardIndexPath = PackageRoot + "/notlar/kart_dizini.json";
 
         /// <summary>Ek 4 ("tasarımın aynısı") kökü: paket, Unity kareleri ve aşama raporları.</summary>
-        public const string Ek4Root = "Docs/UI_Rev6/uygulama_ek4";
+        public const string Ek4Root = DocsPaths.Root + "/UI_Rev6/uygulama_ek4";
         /// <summary>Ek 4 tasarım paketi (PROMPT_rev6_ek4.md, hedef/, capalar/, kartlar/, sahne/, glb/, araclar/ …); korunur, bir araç oraya
         /// yazmaz (<see cref="Protected"/>, Ek5-A9c).</summary>
         public const string Ek4Package = Ek4Root + "/SonSalter_Rev6_Ek4";
@@ -34,7 +35,7 @@ namespace Corrigible.Desk.EditorTools
         public const string Ek4MenuPrefabDir = "Assets/Corrigible/Desk/Prefabs/Rev6Ek4/Menu";
 
         /// <summary>Ek 5 kökü (Ek5-A8b; E5_Ek5_plan §0.2 (d)): paket, Unity kareleri ve aşama raporları.</summary>
-        public const string Ek5Root = "Docs/UI_Rev6/uygulama_ek5";
+        public const string Ek5Root = DocsPaths.Root + "/UI_Rev6/uygulama_ek5";
         /// <summary>Ek 5 tasarım paketi (PROMPT_rev6_ek5.md, hedef/, capalar/, sahne/, kaynak/, glb/, dokular/); korunur, bir çekim oraya
         /// yazmaz (<see cref="Protected"/>).</summary>
         public const string Ek5Package = Ek5Root + "/SonSalter_Rev6_Ek5";
@@ -48,7 +49,7 @@ namespace Corrigible.Desk.EditorTools
         /// tasarım paketi (<see cref="Ek5Package"/>; Ek5-A8b). Ek 4'ün ve Ek 5'in kareleri ve raporları (<see cref="Ek4FramesDir"/>,
         /// <see cref="Ek4ReportsDir"/>, <see cref="Ek5FramesDir"/>, <see cref="Ek5ReportsDir"/>) yazılabilir kalır.
         /// </summary>
-        public static readonly string[] Protected = { "Docs/UI_Siginak_Rev3", "Docs/UI_Siginak_Rev2", "Docs/UI_Siginak", Ek4Package, Ek5Package };
+        public static readonly string[] Protected = { DocsPaths.Root + "/UI_Siginak_Rev3", DocsPaths.Root + "/UI_Siginak_Rev2", DocsPaths.Root + "/UI_Siginak", Ek4Package, Ek5Package };
 
         /// <summary>
         /// Rev3 yakalama setinin sert korumasının kökleri (Ek 4 · E3 adım 0a): Revizyon 3 kökleri, Rev6'nın kare klasörü (<see cref="FramesDir"/>;
@@ -60,7 +61,7 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         public static readonly string[] Evidence =
         {
-            "Docs/UI_Siginak_Rev3", "Docs/UI_Siginak_Rev2", "Docs/UI_Siginak", FramesDir, "Docs/UI_Rev5",
+            DocsPaths.Root + "/UI_Siginak_Rev3", DocsPaths.Root + "/UI_Siginak_Rev2", DocsPaths.Root + "/UI_Siginak", FramesDir, DocsPaths.Root + "/UI_Rev5",
             Ek4Package + "/hedef", Ek4Package + "/capalar", Ek4Package + "/sahne",
         };
 

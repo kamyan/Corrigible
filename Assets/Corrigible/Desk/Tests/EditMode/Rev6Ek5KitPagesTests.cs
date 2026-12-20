@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Corrigible.Desk.EditorTools;
+using Corrigible.EditorTools;
 using Corrigible.Game.Raid;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
@@ -23,7 +24,7 @@ namespace Corrigible.Desk.Tests
     /// </summary>
     public class Rev6Ek5KitPagesTests
     {
-        const string Package = "Docs/UI_Rev6/uygulama_ek5/SonSalter_Rev6_Ek5/";
+        const string Package = DocsPaths.Root + "/UI_Rev6/uygulama_ek5/SonSalter_Rev6_Ek5/";
 
         static float F(JToken t) => (float)t;
         static Vector3 V3(JToken t) => new Vector3(F(t[0]), F(t[1]), F(t[2]));

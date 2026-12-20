@@ -31,7 +31,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Düzeltilmiş kopya Tools/ek4/ altında: fontlar paketin kendi klasöründen
-PACKAGE_FONTS = os.path.join(HERE, '..', '..', 'Docs', 'UI_Rev6', 'uygulama_ek4', 'SonSalter_Rev6_Ek4', 'fontlar')
+PACKAGE_FONTS = os.path.join(HERE, '..', '..', '..', 'Docs', 'UI_Rev6', 'uygulama_ek4', 'SonSalter_Rev6_Ek4', 'fontlar')
 PROJECT_FONTS = os.path.join(HERE, '..', '..', 'Assets', 'Corrigible', 'Desk', 'Fonts')
 FONTS = [('Courier Prime', 400, 'CourierPrime_400Regular.ttf'), ('Courier Prime', 700, 'CourierPrime_700Bold.ttf'),
          ('Libre Franklin', 400, 'LibreFranklin_400Regular.ttf'), ('Libre Franklin', 500, 'LibreFranklin_500Medium.ttf'), ('Libre Franklin', 600, 'LibreFranklin_600SemiBold.ttf'),

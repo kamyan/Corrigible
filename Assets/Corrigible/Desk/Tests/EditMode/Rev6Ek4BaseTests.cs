@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Corrigible.Desk.Bridge;
 using Corrigible.Desk.EditorTools;
+using Corrigible.EditorTools;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -614,7 +615,7 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual("Play gerekli", Rev3CaptureSet.Start("k1", "tr"), "zincirin yalıtım klasörü serbest");
             }
             finally { Rev3CaptureSet.Isolate(null); }
-            foreach (var root in new[] { "Docs/UI_Siginak_Rev3/screens_unity_rev3", "Docs/UI_Siginak_Rev2/a.png", "Docs/UI_Siginak/x", Rev6Paths.FramesDir + "/K1.png", "Docs/UI_Rev5/a.png" })
+            foreach (var root in new[] { DocsPaths.Root + "/UI_Siginak_Rev3/screens_unity_rev3", DocsPaths.Root + "/UI_Siginak_Rev2/a.png", DocsPaths.Root + "/UI_Siginak/x", Rev6Paths.FramesDir + "/K1.png", DocsPaths.Root + "/UI_Rev5/a.png" })
                 Assert.IsTrue(Rev6Paths.IsEvidence(root), root);
             // Ek 4 · E4 adım 0a (test_arac §2.3): Ek 4 paketinin hedef kareleri, çapaları ve sahne notları da kanıt; Ek 4 kareleri ve raporlar değil
             foreach (var root in new[] { Rev6Paths.Ek4Package + "/hedef/K9.png", Rev6Paths.Ek4Package + "/capalar/KLS.json", Rev6Paths.Ek4Package + "/sahne/x.md" })
@@ -622,7 +623,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(Rev6Paths.IsEvidence(Rev6Paths.Ek4ReportsDir + "/E4/taban/kareler/K9.png"));
             Assert.IsFalse(Rev6Paths.IsEvidence(Rev6Ek4Capture.RawDir));
             Assert.IsFalse(Rev6Paths.IsEvidence(Rev6Paths.Ek4FramesDir));
-            Assert.IsFalse(Rev6Paths.IsEvidence("Docs/UI_Rev50/a.png"), "önek benzerliği koruma sayılmaz");
+            Assert.IsFalse(Rev6Paths.IsEvidence(DocsPaths.Root + "/UI_Rev50/a.png"), "önek benzerliği koruma sayılmaz");
             Assert.IsFalse(Rev6Paths.IsProtected(Rev6Paths.FramesDir), "Rev6Captures'ın kendi çıktısı Guard'dan geçer");
         }
 
@@ -824,12 +825,16 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.IsEmpty(Rev6Ek4Capture.EvidenceDelta(null, null));
             foreach (var root in Rev6Paths.Evidence) CollectionAssert.Contains(Rev6Ek4Capture.EvidencePaths, root);
             CollectionAssert.Contains(Rev6Ek4Capture.EvidencePaths, "Assets/Corrigible/Desk/raw");
-            CollectionAssert.Contains(Rev6Ek4Capture.EvidencePaths, "Docs/SIMULASYON-DONUSUMU-TASARIMI.md");
+            CollectionAssert.Contains(Rev6Ek4Capture.EvidencePaths, DocsPaths.Root + "/SIMULASYON-DONUSUMU-TASARIMI.md");
             var status = Rev6Ek4Capture.EvidenceStatus(out var error);
             if (status == null) Assert.Inconclusive("git okunamadı: " + error);
             CollectionAssert.IsEmpty(Rev6Ek4Capture.EvidenceDelta(status, Rev6Ek4Capture.EvidenceStatus(out _)), "iki okuma arasında kanıt değişmez");
             foreach (var line in status.Where(l => l.StartsWith("?? ") && !l.EndsWith("/")))
                 StringAssert.IsMatch(@" · \d+ · \d+$", line, "izlenmeyen dosyada boyut ve zaman");
+            // Docs git deposunun dışında (DocsPaths): korunan klasörlerin dosyaları yine tek tek sayılır
+            foreach (var root in Rev6Paths.Evidence.Where(Directory.Exists))
+                Assert.AreEqual(Directory.GetFiles(root, "*", SearchOption.AllDirectories).Count(f => Path.GetFileName(f) != ".DS_Store"),
+                    status.Count(l => l.StartsWith("?? " + root + "/")), root + ": dosya sayısı");
         }
 
         /// <summary>Ek 4 · E4 adım 0b (plan §0.1): K9t'nin ses ve dil kapsamı altı anahtarı ve <c>AudioPrefs</c>'in önbelleğini koşu başındaki

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Corrigible.EditorTools;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -21,7 +22,7 @@ namespace Corrigible.Desk.EditorTools
     /// </summary>
     public static class Rev3ModelSheet
     {
-        public const string FamilyOutDir = "Docs/UI_Siginak_Rev3/screens_unity_rev3";
+        public const string FamilyOutDir = DocsPaths.Root + "/UI_Siginak_Rev3/screens_unity_rev3";
         static readonly Color Paper = new Color(0.925f, 0.898f, 0.835f);
         static readonly Vector3 PerspectiveFrom = new Vector3(0.62f, 0.55f, -0.75f);
 

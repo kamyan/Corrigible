@@ -38,7 +38,8 @@ sys.path.insert(0, HERE)
 from fark_haritasi import srgb_to_lab  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
-HEDEF = os.path.join(ROOT, 'Docs', 'UI_Rev6', 'uygulama_ek4', 'SonSalter_Rev6_Ek4', 'hedef', 'K4.png')
+BASE = os.path.dirname(ROOT)  # Docs projenin yanında (../Docs), git deposunun dışında
+HEDEF = os.path.join(BASE, 'Docs', 'UI_Rev6', 'uygulama_ek4', 'SonSalter_Rev6_Ek4', 'hedef', 'K4.png')
 XS = [160, 560, 960, 1360, 1760]; YS = [120, 330, 540, 750, 960]
 DARK6 = ['N11', 'N21', 'N41', 'N51', 'N15', 'N25']; DARK15 = ['N35', 'N45', 'N55']
 

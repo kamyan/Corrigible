@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Corrigible.Core;
 using Corrigible.Desk.Bridge;
+using Corrigible.EditorTools;
 using Corrigible.Game;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -33,7 +34,7 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>Defter sayfasının prefab'ı (W1 kurucusu).</summary>
         public const string PagePrefabPath = DeskSpriteManifest.Root + "/Prefabs/Rev3Board/RecipeBookPage.prefab";
         /// <summary>Tasarımın açılım görüntüleri (@2x, 2240 × 1600).</summary>
-        public const string ReferenceDir = "Docs/UI_Siginak_Rev3/threejs/r10/papers_new";
+        public const string ReferenceDir = DocsPaths.Root + "/UI_Siginak_Rev3/threejs/r10/papers_new";
         public const string OutDir = "Temp";
 
         /// <summary>

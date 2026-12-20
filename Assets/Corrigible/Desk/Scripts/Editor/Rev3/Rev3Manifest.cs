@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Corrigible.EditorTools;
 using Newtonsoft.Json;
 using UnityEngine;
 
@@ -14,7 +15,7 @@ namespace Corrigible.Desk.EditorTools
     /// </summary>
     public sealed class Rev3Manifest
     {
-        public const string Dir = "Docs/UI_Siginak_Rev3/modeller";
+        public const string Dir = DocsPaths.Root + "/UI_Siginak_Rev3/modeller";
 
         public string name, family, budget, origin, note;
         public Part[] parts = new Part[0];

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using Corrigible.EditorTools;
 using Newtonsoft.Json.Linq;
 using TMPro;
 using UnityEditor;
@@ -11,7 +12,7 @@ namespace Corrigible.Desk.EditorTools
     /// <summary><c>Docs/UI_C/spec/tokens.json</c> → <c>Resources/DeskTheme.asset</c> (renkler, fontlar, gölgeler, hareket).</summary>
     public static class DeskThemeSetup
     {
-        public const string TokensPath = "Docs/UI_C/spec/tokens.json";
+        public const string TokensPath = DocsPaths.Root + "/UI_C/spec/tokens.json";
         public const string ThemePath = DeskSpriteManifest.Root + "/Resources/DeskTheme.asset";
 
         [MenuItem("Corrigible/Desk UI/Temayı tokens.json'dan doldur")]

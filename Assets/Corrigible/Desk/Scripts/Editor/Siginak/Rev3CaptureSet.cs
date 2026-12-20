@@ -40,7 +40,7 @@ namespace Corrigible.Desk.EditorTools
     /// </summary>
     public static class Rev3CaptureSet
     {
-        public const string DefaultOutDir = "Docs/UI_Siginak_Rev3/screens_unity_rev3";
+        public const string DefaultOutDir = DocsPaths.Root + "/UI_Siginak_Rev3/screens_unity_rev3";
         static string isolatedDir;
 
         /// <summary>Karelerin klasörü: <see cref="DefaultOutDir"/> (Rev3 kanıtı) ya da yalıtıldıysa yalıtım klasörü.</summary>

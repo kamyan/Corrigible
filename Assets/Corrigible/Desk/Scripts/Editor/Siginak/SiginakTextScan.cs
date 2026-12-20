@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using Corrigible.EditorTools;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -59,7 +60,7 @@ namespace Corrigible.Desk.EditorTools
         public const float Minimum = 14;
         /// <summary>Kart adının eşiği (board.readability: "1920 × 1080'de kart adı ≥ 18 px").</summary>
         public const float CardNameMinimum = 18;
-        public const string ReportPath = "Docs/UI_Siginak_Rev3/punto_taramasi.txt";
+        public const string ReportPath = DocsPaths.Root + "/UI_Siginak_Rev3/punto_taramasi.txt";
         /// <summary>Oyunda (Play) K4'teki gerçek kartların ölçüsü (<see cref="ScanLive"/>).</summary>
         public const string LiveReportPath = "Temp/punto_k4_live.txt";
         /// <summary>Devir fişinin adlarının eşiği (Karar D9: gövde ≥ 18 px; adlar), öteki fiş yazıları <see cref="Minimum"/>.</summary>
@@ -1713,7 +1714,7 @@ namespace Corrigible.Desk.EditorTools
         }
 
         /// <summary>Canlı taramanın çıktısı (Aşama 10): bütün durumların JSON dizisi.</summary>
-        public const string LiveAllPath = "Docs/UI_Siginak_Rev3/A10_dil_olcumleri.json";
+        public const string LiveAllPath = DocsPaths.Root + "/UI_Siginak_Rev3/A10_dil_olcumleri.json";
         /// <summary>Canlı taramanın ara dosyası (her taramanın satırları eklenir; <see cref="WriteLiveAll"/> birleştirir).</summary>
         public const string LiveAllRowsPath = "Temp/a10_dil_satirlari.jsonl";
 

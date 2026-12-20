@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Corrigible.EditorTools;
 using UnityEditor;
 using UnityEngine;
 
@@ -18,9 +19,9 @@ namespace Corrigible.Desk.EditorTools
         public const string Root = DeskSpriteManifest.Root + "/Art/Siginak";
         public const string SpritesDir = Root + "/Sprites";
         public const string TexturesDir = Root + "/Textures";
-        public const string SourceDir = "Docs/UI_Siginak/sprites";
+        public const string SourceDir = DocsPaths.Root + "/UI_Siginak/sprites";
         /// <summary>Revizyon 2 kiti (Docs/UI_Siginak_Rev2/sprites/README.md): sprite'lar ayrı alt klasörde, dokular ortak klasörde.</summary>
-        public const string Rev2SourceDir = "Docs/UI_Siginak_Rev2/sprites";
+        public const string Rev2SourceDir = DocsPaths.Root + "/UI_Siginak_Rev2/sprites";
         public const string Rev2SpritesDir = SpritesDir + "/Rev2";
         public const int PixelsPerUnit = 100;
 

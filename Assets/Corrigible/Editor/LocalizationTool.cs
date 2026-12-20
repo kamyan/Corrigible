@@ -159,7 +159,7 @@ namespace Corrigible.EditorTools
         }
 
         /// <summary>Analist masası (UI_C) dize tablosu: Türkçe → taslak İngilizce. Boş çeviriler buradan tohumlanır.</summary>
-        const string DeskStringsCsv = "Docs/UI_C/spec/strings_tr_en.csv";
+        const string DeskStringsCsv = DocsPaths.Root + "/UI_C/spec/strings_tr_en.csv";
         static Dictionary<string, string> deskSeeds;
 
         static Dictionary<string, string> Seed(string src, Dictionary<string, string> tr, List<string> langs)

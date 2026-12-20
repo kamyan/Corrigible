@@ -12,9 +12,10 @@
 #   Çıkış kodu: bütün kartlar geçtiyse 0, en az biri kaldıysa ya da araç hata verdiyse 1, özet yazılamadıysa 2.
 set -u
 ROOT="${0:A:h:h}"
-EK5="$ROOT/Docs/UI_Rev6/uygulama_ek5"
+DOCS="${ROOT:h}/Docs"  # Docs projenin yanında (../Docs), git deposunun dışında
+EK5="$DOCS/UI_Rev6/uygulama_ek5"
 PKG="$EK5/SonSalter_Rev6_Ek5"
-TOOL="$ROOT/Docs/UI_Rev6/uygulama_ek4/SonSalter_Rev6_Ek4/araclar/rev6_karsilastir.py"
+TOOL="$DOCS/UI_Rev6/uygulama_ek4/SonSalter_Rev6_Ek4/araclar/rev6_karsilastir.py"
 PY="$ROOT/Tools/ek4-python"
 STAGE="${1:?aşama gerekli (A/Ek5-A9a, B/Ek5-B7 …)}"; shift
 OUT="$EK5/raporlar/$STAGE"

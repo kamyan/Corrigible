@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Corrigible.EditorTools;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -21,7 +22,7 @@ namespace Corrigible.Desk.EditorTools
     public static class SiginakFontPreview
     {
         public const string ScenePath = DeskSpriteManifest.Root + "/Scenes/Siginak_FontTest.unity";
-        public const string CapturePath = "Docs/UI_Siginak/screens_unity/A1_fonts.png";
+        public const string CapturePath = DocsPaths.Root + "/UI_Siginak/screens_unity/A1_fonts.png";
 
         /// <summary>PROMPT §2 (ilk tur ve Revizyon 2): her font asset'i bu glifleri içermeli (eksik glif = hata).</summary>
         public const string RequiredGlyphs = "ĞÜŞİÖÇ ğüşıöç ✓ ▸ · → − ± × … “ ” ‘ ’ — % ▮ ✕ ▶ ◆ ● ■";

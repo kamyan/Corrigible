@@ -16,7 +16,8 @@ Belirlenimci; rastgelelik yok.
 import sys, os, re, json, glob, argparse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EK5 = os.path.join(ROOT, 'Docs', 'UI_Rev6', 'uygulama_ek5')
+BASE = os.path.dirname(ROOT)  # Docs projenin yanında (../Docs), git deposunun dışında
+EK5 = os.path.join(BASE, 'Docs', 'UI_Rev6', 'uygulama_ek5')
 W, H = 1920, 1080
 
 

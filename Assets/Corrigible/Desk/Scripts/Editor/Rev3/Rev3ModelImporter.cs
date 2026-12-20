@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using Corrigible.EditorTools;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
@@ -31,7 +32,7 @@ namespace Corrigible.Desk.EditorTools
         public const string ArtDir = DeskSpriteManifest.Root + "/Art/Rev3";
         public const string ModelsDir = ArtDir + "/Models";
         public const string PrefabsDir = DeskSpriteManifest.Root + "/Prefabs/Rev3";
-        public const string ReportPath = "Docs/UI_Siginak_Rev3/model_import_report.txt";
+        public const string ReportPath = DocsPaths.Root + "/UI_Siginak_Rev3/model_import_report.txt";
 
         /// <summary>Yazının yüzeyden ayrılması (z-fighting olmasın), metre.</summary>
         const float TextLift = 0.0002f;

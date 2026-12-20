@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Corrigible.EditorTools;
 using Corrigible.Game.Raid;
 using UnityEditor;
 using UnityEngine;
@@ -26,7 +27,7 @@ namespace Corrigible.Desk.EditorTools
     /// </summary>
     public static class Rev6ColorGate
     {
-        public const string DefaultReportPath = "Docs/UI_Rev6/rapor/renk_kapisi.md";
+        public const string DefaultReportPath = DocsPaths.Root + "/UI_Rev6/rapor/renk_kapisi.md";
 
         /// <summary>Şart ailelerinin işaret renkleri (tema anahtarı yoksa ek3_tokens.json'un değerleri).</summary>
         public static readonly (string family, string key, string fallback)[] RuleMarks =

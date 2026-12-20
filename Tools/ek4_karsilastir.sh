@@ -9,7 +9,8 @@
 #   Çıkış kodu: bütün kartlar geçtiyse 0, en az biri kaldıysa ya da araç hata verdiyse 1, özet yazılamadıysa 2.
 set -u
 ROOT="${0:A:h:h}"
-EK4="$ROOT/Docs/UI_Rev6/uygulama_ek4"
+DOCS="${ROOT:h}/Docs"  # Docs projenin yanında (../Docs), git deposunun dışında
+EK4="$DOCS/UI_Rev6/uygulama_ek4"
 PKG="$EK4/SonSalter_Rev6_Ek4"
 STAGE="${1:?aşama gerekli (E0, E1 …)}"; shift
 OUT="$EK4/raporlar/$STAGE"

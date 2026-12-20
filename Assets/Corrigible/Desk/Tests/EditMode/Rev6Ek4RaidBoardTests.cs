@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Corrigible.Core;
 using Corrigible.Desk.Bridge;
 using Corrigible.Desk.EditorTools;
+using Corrigible.EditorTools;
 using Corrigible.Game.Raid;
 using NUnit.Framework;
 using UnityEditor;
@@ -884,7 +885,7 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(0.42f, dm.pathTrimStart, 1e-6f); Assert.AreEqual(0.38f, dm.pathTrimEnd, 1e-6f); Assert.AreEqual(0.1f, dm.pathCornerGap, 1e-6f);
                 Assert.AreEqual(3004, dm.path.renderQueue);
                 // Dokular
-                const string package = "Docs/UI_Rev6/uygulama_ek5/SonSalter_Rev6_Ek5/dokular/baskin/isaret_";
+                const string package = DocsPaths.Root + "/UI_Rev6/uygulama_ek5/SonSalter_Rev6_Ek5/dokular/baskin/isaret_";
                 foreach (var (kind, dir) in new[] { ("exit", TexDir), ("hoverObj", Ek5Dir + "Textures/"), ("targetX", Ek5Dir + "Textures/") })
                     CollectionAssert.AreEqual(System.IO.File.ReadAllBytes(package + kind + ".png"), System.IO.File.ReadAllBytes(dir + "isaret_" + kind + ".png"), kind + " dokusu paketinki");
                 var t = new Texture2D(2, 2);

@@ -33,7 +33,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PKG = os.path.join(ROOT, 'Docs/UI_Rev6/uygulama_ek4/SonSalter_Rev6_Ek4')
+BASE = os.path.dirname(ROOT)  # Docs projenin yanında (../Docs), git deposunun dışında
+PKG = os.path.join(BASE, 'Docs/UI_Rev6/uygulama_ek4/SonSalter_Rev6_Ek4')
 GLB_DIR = os.path.join(PKG, 'glb/menu')
 CATALOG = os.path.join(PKG, 'sahne/menu_malzemeler.json')
 TITLE_FONT = os.path.join(PKG, 'fontlar/BigShouldersStencilDisplay_800ExtraBold.ttf')

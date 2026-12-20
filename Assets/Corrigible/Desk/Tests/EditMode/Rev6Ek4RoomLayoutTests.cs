@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Corrigible.Desk.EditorTools;
+using Corrigible.EditorTools;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
@@ -765,7 +766,7 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Giris_Dependencies_Unchanged()
         {
-            const string list = "Docs/UI_Rev6/uygulama_ek4/raporlar/E4/0/giris_deps_once.txt";
+            const string list = DocsPaths.Root + "/UI_Rev6/uygulama_ek4/raporlar/E4/0/giris_deps_once.txt";
             var before = File.ReadAllLines(list).Where(l => l.Length > 0).ToList();
             var now = UnityEditor.AssetDatabase.GetDependencies("Assets/Corrigible/Desk/Scenes/Giris.unity", true).ToList();
             var added = now.Except(before).OrderBy(s => s, System.StringComparer.Ordinal).ToList();
