@@ -75,7 +75,7 @@ namespace Corrigible.Core
         /// <summary>
         /// Odanın kurulumu: dengeden oda değerleri (<see cref="FacilityMaps.Setup"/>) ve oda tohumu; kırık donanımların hazırlığı
         /// (emirdeki izler; baskın tek oda olduğu için aynı baskında önceden kırılmış donanım olmaz). Aşama 8: emirdeki kazanımlar (<see cref="RaidParams.Perks"/>) hamle değerlerine
-        /// (<see cref="MoveRules.From(Balance, RaidParams)"/>), Eşik saldırı odasının süresine işler (Ek5-S57); Açık hat kaçış başlayınca
+        /// (<see cref="MoveRules.From(Balance, RaidParams)"/>), Eşik saldırı odasının ilk turlarına işler; Açık hat kaçış başlayınca
         /// (<c>Baskin.BeginEscape</c>, Ek5-A3a).
         /// Aşama 11: emirdeki odanın izleri (<see cref="RoomSetup.Marks"/>); <paramref name="plan"/> verilirse emirdeki kırık
         /// donanım izleri de odanın hazırlığına girer (<see cref="MarkedDevices"/>). Savunma emri <see cref="SetupDefense"/>'a dallanır.
@@ -87,8 +87,8 @@ namespace Corrigible.Core
             var s = FacilityMaps.Setup(b, room, RoomSeed(p.Seed, idx));
             var perks = p.Perks ?? new List<string>();
             s.Moves = MoveRules.From(b, p);
-            // Eşik (Ek5-S57): saldırı odasına +facilityThresholdTurns (sürüm 15'te giriş odasına)
-            if (idx == AttackRoom(p) && perks.Contains(FacilityGear.Threshold)) s.Turns += Math.Max(0, b.facilityThresholdTurns);
+            // Eşik: makineler saldırı odasının ilk facilityThresholdTurns turunda yürüyemez
+            if (idx == AttackRoom(p) && perks.Contains(FacilityGear.Threshold)) s.ThresholdTurns = Math.Max(0, b.facilityThresholdTurns);
             // Aşama 11: izler; izsiz emirde hiçbir şey
             if (p.Marks != null && p.Marks.Count > 0)
             {
@@ -107,8 +107,8 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Savunma odasının kurulumu (aşama 11, belge §9.2): oda değerleri ve oda tohumu, toplam süre
-        /// (<see cref="Balance.facilityDefenseTurns"/>), saha rölesinin canı (Siper eki), odanın izleri ve dalgalar
+        /// Savunma odasının kurulumu (aşama 11, belge §9.2): oda değerleri ve oda tohumu, istasyonların Siper
+        /// eki (<see cref="Balance.facilityCoverRelayHp"/>), odanın izleri ve dalgalar
         /// (<see cref="Baskin.DefenseSchedule"/>). Hazırlık yoktur. Değerler sıkıştırılır (tur, aralık,
         /// can ≥ 1; dalga, taban ≥ 0).
         /// Ek 5 (Ek5-A3b, Ek5-S8 a): savunma tek odadır (kanadın saldırı odası), dalgaların hepsi bu odaya.
@@ -121,8 +121,7 @@ namespace Corrigible.Core
             s.Moves = MoveRules.From(b, p);
             s.Defense = true;
             s.Machines = 0;
-            s.Turns = DefenseTurns(b);
-            s.RelayHp = DefenseRelayHp(b, perks);
+            s.StationHpExtra = DefenseStationExtra(b, perks);
             if (p.Marks != null && p.Marks.Count > 0)
             {
                 var mine = p.Marks.Where(m => m != null && m.Room == room.Id).ToList();
@@ -132,9 +131,6 @@ namespace Corrigible.Core
             return s;
         }
 
-        /// <summary>Savunmanın toplam süresi (tek tur sayacı): <see cref="Balance.facilityDefenseTurns"/>, en az 1.</summary>
-        public static int DefenseTurns(Balance b) => Math.Max(1, b.facilityDefenseTurns);
-
         /// <summary>Savunmanın dalga sayısı: <see cref="Balance.facilityDefenseWaves"/>, en az 0.</summary>
         public static int DefenseWaveCount(Balance b) => Math.Max(0, b.facilityDefenseWaves);
 
@@ -142,9 +138,9 @@ namespace Corrigible.Core
         public static List<Baskin.DefenseWave> DefenseSchedule(Balance b, int tier) =>
             Baskin.DefenseSchedule(b.facilityDefenseFirstWave, b.facilityDefenseWaveTurns, DefenseWaveCount(b), b.facilityDefenseWaveBase, tier);
 
-        /// <summary>Saha rölesinin canı: <see cref="Balance.facilityDefenseRelayHp"/> (en az 1) + Siper'le <see cref="Balance.facilityCoverRelayHp"/>.</summary>
-        public static int DefenseRelayHp(Balance b, IReadOnlyCollection<string> perks) =>
-            Math.Max(1, b.facilityDefenseRelayHp) + (perks != null && perks.Contains(FacilityGear.Cover) ? Math.Max(0, b.facilityCoverRelayHp) : 0);
+        /// <summary>Siper kazanımının savunmada her telsiz istasyonuna eklediği can (<see cref="Balance.facilityCoverRelayHp"/>); yoksa 0.</summary>
+        public static int DefenseStationExtra(Balance b, IReadOnlyCollection<string> perks) =>
+            perks != null && perks.Contains(FacilityGear.Cover) ? Math.Max(0, b.facilityCoverRelayHp) : 0;
 
         /// <summary>Sıradaki odanın tahtası (<see cref="Baskin.CreateRoom"/>). Emrin odası yoksa, odalar bittiyse ya da oda planda
         /// yoksa InvalidOperationException. Oda emirden dizinle bulunur (<see cref="RoomIdAt"/>).</summary>
@@ -152,6 +148,8 @@ namespace Corrigible.Core
         {
             if (!IsFacility(p)) throw new InvalidOperationException("Baskının odaları yok");
             var step = Next(p, reports) ?? throw new InvalidOperationException("Baskının odaları bitti");
+            // Öğretici baskın: kanadın odası yerine sabit öğretici oda (aynı kimlik ve dizin)
+            if (p.Tutorial) return TutorialRoom.Open(b, p);
             string id = RoomIdAt(p, step.Room);
             var room = (id == null ? null : plan?.Room(id)) ?? throw new InvalidOperationException("Oda yok: " + (id ?? FacilityMaps.RoomId(p.SectorId, step.Room)));
             return Baskin.CreateRoom(p, room, Setup(b, room, p, plan));
@@ -179,7 +177,7 @@ namespace Corrigible.Core
             if (B.Room == null || B.Room.Index != step.Room) throw new InvalidOperationException("Tahta beklenen oda değil");
             var r = new RoomReport
             {
-                Room = step.Room, Turns = Math.Min(B.Turn, B.MaxTurns), End = B.Phase,
+                Room = step.Room, Turns = B.Turn, End = B.Phase,
                 Retreat = B.Retreated, Collateral = B.Collateral,
             };
             int count = SquadCount(p);
@@ -187,7 +185,7 @@ namespace Corrigible.Core
             {
                 var u = B.Units.FirstOrDefault(v => v.Slot == i && (Baskin.IsSpecialist(v) || Baskin.IsTurncoat(v)));
                 if (u == null) throw new InvalidOperationException("Kadro yerleşmedi: " + i);
-                string st = Baskin.IsTurncoat(u) ? (u.Dead && !u.Overboard && !u.Out ? "x" : "t") : u.Left ? "l" : u.Overboard ? "k" : u.Dead ? "d" : "a";
+                string st = Baskin.IsTurncoat(u) ? (u.Dead && !u.Overboard && !u.Out ? "x" : "t") : u.Overboard ? "k" : u.Dead ? "d" : "a";
                 r.Team.Add(new RoomMember
                 {
                     State = st, Hp = st == "a" ? u.Hp : 0, Armor = u.Armor, Emp = u.EmpBoosts, Charges = u.Charges, Gear = u.Gear != null ? u.GearLeft : -1,
@@ -219,7 +217,7 @@ namespace Corrigible.Core
                     var o = Baskin.CellAt(B, x, y).O;
                     if (o == null || Baskin.IsEventObject(o.K)) continue;
                     r.Objects.Add(new RoomObject { K = o.K, X = x, Y = y, Hp = o.Hp, Max = o.Max, MachineBuilt = o.MachineBuilt });
-                    if (o.K == "civ") r.Civilians++;
+                    if (o.K == Baskin.StationKind) r.Civilians++;
                 }
             foreach (var t in B.Rubble) r.Rubble.Add(t.Y * Baskin.N + t.X);
             for (int y = 0; y < Baskin.N; y++)
@@ -234,7 +232,7 @@ namespace Corrigible.Core
             r.Last = EndsHere(p, reports, r);
             // Sedye (Ek 5, Ek5-S76 a, Ek5-V426; kayıt 26): ekipten en az biri kapıdan ayakta çıktıysa saldırı odasında yatan bütün düşenler de
             // çıkarılır (Body 2). "Ayakta çıktı" tahtadan okunur (Out): geri çekilmede rapor "a" yazar ama kimse çıkmamıştır, Sedye işlemez.
-            // Baskının sonucuna bakmaz (yük kaybedilse de çıkarır); vagondan düşen (k), geride kalan (l) ve dönen (t, x) gövde değildir
+            // Baskının sonucuna bakmaz (yük kaybedilse de çıkarır); vagondan düşen (k) ve dönen (t, x) gövde değildir
             if (r.Last && B.Moves != null && B.Moves.Stretcher && !defense && B.Units.Any(u => Baskin.IsSpecialist(u) && u.Out && !u.Dead))
                 foreach (var m in r.Team)
                     if (m.State == "d" && m.Body == 0) m.Body = 2;
@@ -254,8 +252,7 @@ namespace Corrigible.Core
             var res = new RaidResult
             {
                 Success = last.Success, Retreat = last.Retreat,
-                // Savunmanın tur sayacı tektir: süre son raporun turudur (aşama 11)
-                Collateral = reports.Sum(r => r.Collateral), Turns = IsDefense(p) ? last.Turns : reports.Sum(r => r.Turns),
+                Collateral = reports.Sum(r => r.Collateral), Turns = reports.Sum(r => r.Turns),
                 CiviliansLeft = reports.GroupBy(r => r.Room).Sum(g => g.Last().Civilians),
                 Reason = "",
             };
@@ -265,7 +262,7 @@ namespace Corrigible.Core
                 bool up = m.State == "a";
                 res.Hp.Add(up ? m.Hp : 0);
                 res.Armor.Add(m.Armor);
-                if (m.State == "l" || m.State == "t") res.Left.Add(i);
+                if (m.State == "t") res.Left.Add(i);
                 if (m.FieldTurned) res.Turned.Add(i);
                 if (m.State == "x") res.Subdued.Add(i);
                 if (m.State == "k") res.Overboard.Add(i);

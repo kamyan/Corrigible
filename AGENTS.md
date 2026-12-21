@@ -32,8 +32,9 @@ değiştirmeden önce yedekle. Kod yorumlarındaki ve belgelerdeki `Docs/…` ay
 | `../Docs/GELISTIRME.md` | Unity CLI ile çalışma, testler, oyunu ajan olarak denemek, sık yapılan işler, bilinen tuzaklar |
 | `../Docs/DURUM.md` | Ne yapıldı, hangi kararlar neden alındı, açık işler |
 | `../Docs/KABUL-OLAYLAR-VE-SONLAR-TASARIMI.md` | Aday seçimi, sığınak olayları ve yeni sonlar (ifşa, terk, son şalter, zaferin tonu): tasarım, Core tasarımı, testler ve bot ölçümü, uygulama aşamaları, geliştirici kararları (§11) |
-| `../Docs/TESIS-BASKINLARI-TASARIMI.md` | Tesis baskınları (aşama 0–18 uygulandı; tesis oyunun tek baskın kipi; Ek 5'ten beri baskın tek oda, kayıt 26; sahadaki sızmacı varsayılan açık; denge hedefleri §11.6'da). Tek odalı baskın, on iki imza makinesi, bina planı, hamleler ve ekipman, önlem defteri, kalıcı tahta, tek odalı savunma, Katar ve Yalpa, kişisel unvanlar ve sahadaki sızmacı. Uygulama ve geliştirici kararları §12 ve §14 |
+| `../Docs/TESIS-BASKINLARI-TASARIMI.md` | Tesis baskınları (aşama 0–18 uygulandı; tesis oyunun tek baskın kipi; Ek 5'ten beri baskın tek oda; kayıt 27'den beri tur sınırı yok, üç telsiz istasyonu korunur; sahadaki sızmacı varsayılan açık; denge hedefleri §11.6'da). Tek odalı baskın, on iki imza makinesi, bina planı, hamleler ve ekipman, önlem defteri, kalıcı tahta, tek odalı savunma, Katar ve Yalpa, kişisel unvanlar ve sahadaki sızmacı. Uygulama ve geliştirici kararları §12 ve §14 |
 | `../Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` | Dışarıdan gelen belgeler (olay tutanağı, sunucu ödülü) önce kapı panosuna gelir, bırakılınca EVRAK'a iner (§A, uygulandı); VERITY dışındaki YZ'lerin mekân ve kural önerileri ve Mars finalinin şartı (§B, son liste B.9; robot kol, yürüyen yol, asansör, varil, döküm oluğu, su basmış bölme, kereste, soğuk koridor, istif ve Mars finali uygulandı) |
+| `../Docs/OGRETICI-TASARIMI.md` | Öğretici (21 Aralık 2026): menüde REHBERLİ / REHBERSİZ, kayda bağlı rehber (`GuideStore`, `liberation_guide.json`), 39 adımlı rehber ve karartmalı sığınak turu, sabit eğitim odası ve girdi kısıtı (`TutorialRoom`, `GuideGate`), İLK KEZ notları (`FirstTimeCatalog`, `FirstTimeNotes`); kararlar Ö-K1–Ö-K10, uygulanan hâl §5–§7 |
 | `../Docs/MARS-FINALI-TASARIMI.md` | Mars finali (28 Kasım 2026): son şalter 12/12'de açılır ve LODESTAR'ın yörünge istasyonunu açar (üç kanat, çekirdek), ağırlıksızlık ve güneş fırtınası (`yorunge`), İtki dronu, finalde İFŞA her vardiya +1; ÇEKİLME/TAHLİYE kalktı; kayıt 23 |
 | `../Docs/UI_Rev6/BRIEF_rev6.md` | Claude Design brifi (24 Kasım 2026): menü, komuta odası ve baskın tahtasının bugünkü hâli, istenen tasarım, kısıtlar; ekleri `ekler/` |
 | `../Docs/UI_Rev6/BRIEF_rev6_ek1_baskin_yerleri.md` | Brifin Ek 1'i (27 Kasım 2026): on üç baskın yeri ve kuralları (B.9), son şalterin finale bağlanması ve Mars finali; kesin olanlar ve ÖNERİ'ler ayrı |
@@ -45,6 +46,14 @@ değiştirmeden önce yedekle. Kod yorumlarındaki ve belgelerdeki `Docs/…` ay
 | `../Docs/UI_Siginak_Rev3/IMPLEMENTATION_MAP_A9.md` | Haritanın Aşama 9 sonundaki tam metni (son hâl sadeleşmeden önceki kopya) |
 | `../Docs/UI_Siginak_Rev2/IMPLEMENTATION_MAP.md` | Revizyon 2 (S1–S8): önceki tur; eşleme, görsel farklar ve günlük (oda primitifleri Revizyon 3 Aşama 2'de modellere geçti) |
 | `../Docs/UI_Siginak/IMPLEMENTATION_MAP.md` | İlk tur (K1–K7) eşlemesi, poz/kamera ayrıntısı ve günlüğü |
+
+## Baskın ve pano kuralları (kayıt 27, 20 Aralık 2026)
+
+- **Baskının tur sınırı yoktur.** Odada üç telsiz istasyonu durur (`Core/Baskin.Stations.cs`, kimliği eski sivil sunucununki: `civ`). Üçü de
+  yıkılınca ya da ekibin hepsi düşünce baskın kaybedilir. Savunma, üç dalganın makineleri düşünce kazanılır.
+- **Makineler yalnız ekibe ve istasyonlara saldırır** (`Core/Baskin.Targets.cs`); ulaşamayan makine gidebildiği yere kadar yürür ve bekler.
+- **Vardiya panosu kilitlenmez**; kapanış planı yeniden denetler. Karakterlerin HAREKET'i en az 3 (`Balance.boardMinFieldMove`).
+- **Portreler** `Desk/Data/Rev3/portreler.json` eşlemesinden basılır (**Corrigible > Portreler > Yeniden bas**).
 
 ## Değişmez kurallar
 

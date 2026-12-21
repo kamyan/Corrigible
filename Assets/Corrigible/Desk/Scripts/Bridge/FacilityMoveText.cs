@@ -171,7 +171,7 @@ namespace Corrigible.Desk.Bridge
                 // Mars finali: ağırlıksızlıkta tek itme, makine çarpana dek süzülür
                 case Baskin.ActRush: return Baskin.Weightless(B) ? Loc.F("yürüyüş + yetenek · {0}+ kare koş · çarpana dek iter", m.RushRun)
                     : Loc.F("yürüyüş + yetenek · {0}+ kare koş · {1} iter", m.RushRun, Baskin.RushPushFor(B, u));
-                case Baskin.ActDrag: return Loc.F("yürüyüş + yetenek · menzil {0}", Math.Max(0, Range(u) - Baskin.DragCostFor(B, u)));
+                case Baskin.ActDrag: return Loc.F("yürüyüş + yetenek · menzil {0}", Baskin.DragRange(B, u));
                 case Baskin.ActThrow: return Loc.F("yetenek yerine · düz hat {0} kare", Baskin.ThrowRangeFor(B, u));
                 case Baskin.ActJoint:
                     var holder = B.HoldId != 0 ? ById(B, B.HoldId) : null;

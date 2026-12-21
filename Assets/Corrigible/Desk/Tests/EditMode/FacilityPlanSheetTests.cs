@@ -429,7 +429,7 @@ namespace Corrigible.Desk.Tests
                                 expected.Add((dev, PlanGround.Floor, false, Loc.T(Baskin.ObjNames[room.Device])));
                             if (s.Tiles.Any(t => t.Item == PlanItem.Copy)) expected.Add((PlanItem.Copy, PlanGround.Floor, false, Loc.T("Kopya dolabı")));
                             if (s.Tiles.Any(t => t.Item == PlanItem.Cooler)) expected.Add((PlanItem.Cooler, PlanGround.Floor, false, Loc.T("Soğutma ünitesi")));
-                            if (s.Tiles.Any(t => t.Item == PlanItem.Civilian)) expected.Add((PlanItem.Civilian, PlanGround.Floor, false, Loc.T("Sivil sunucu")));
+                            if (s.Tiles.Any(t => t.Item == PlanItem.Civilian)) expected.Add((PlanItem.Civilian, PlanGround.Floor, false, Loc.T("Telsiz istasyonu")));
                             if (s.Tiles.Any(t => t.Ground == PlanGround.Cable)) expected.Add((PlanItem.None, PlanGround.Cable, false, Loc.T("Kablo kanalı")));
                             if (s.Tiles.Any(t => t.Ground == PlanGround.Shutter)) expected.Add((PlanItem.None, PlanGround.Shutter, false, Loc.T("Ağır kepenk")));
                             if (s.Tiles.Any(t => t.Vent != 0)) expected.Add((PlanItem.None, PlanGround.Floor, true, Loc.T("Menfez")));
@@ -505,7 +505,7 @@ namespace Corrigible.Desk.Tests
         /// Tesis aşama 12 (§11.1, §11.6): Katar'ın paftasında kuzey ve güney dış çerçevesi yok (Core Baskin.OpenEdgeRows); yerine şart
         /// mürekkebiyle (Parts) her duvarsız kenar karesinde iki kesik parça ve bir tırnak. Ek 5 (Ek5-A7b): tek pafta saldırı vagonudur;
         /// kapısı doğu kenarında (H5/H4), çerçeveli kenarda; giriş vagonu yok. Not "Katar", hover açık kenar satırı; Yalpa paftasında hover
-        /// yatış takvimi (saldırı odasının tur bütçesiyle). Alt bayrak kapalıyken açık kenar yok.
+        /// yatışın düzeni (tur sınırı yok, kayıt 27). Alt bayrak kapalıyken açık kenar yok.
         /// </summary>
         [Test]
         public void Katar_OpenEdgesDrawnDashed_DoorOnTheEast_YalpaHoverHasTheCalendar()
@@ -557,8 +557,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(1, oc.Sheets.Count, "tek pafta");
             Assert.IsEmpty(oc.Sheets.SelectMany(s => s.OpenEdges), "Yalpa'da açık kenar yok");
             Assert.AreEqual("Yalpa", oc.Sheets[0].Note);
-            // Saldırı odasının tur bütçesinde son tur yatış yazmaz; 6. tur son tur değil (Ek 5)
-            StringAssert.Contains("Yalpa: 2. tur batı, 4. tur doğu, 6. tur batı · sabitlenmemiş her şey 1 kare kayar", oc.Sheets[0].HoverLine);
+            // Tur sınırı yok (kayıt 27): yatış turlarla sayılmaz, düzeni yazılır
+            StringAssert.Contains(FacilityConditionText.PlanTilt, oc.Sheets[0].HoverLine);
             foreach (var s in oc.Sheets)
             {
                 var k = FacilityPlanSketch.Draw(s, cell);
@@ -659,7 +659,7 @@ namespace Corrigible.Desk.Tests
                         noteMax = Mathf.Max(noteMax, h);
                         if (h > noteOne * 2.5f) bad.Add(lang + " not ikiden çok satır: " + s);
                     }
-                    var words = new[] { "İkmal kasası", "Hedef dolap", "Kopya dolabı", "Soğutma ünitesi", "Sivil sunucu", "Kablo kanalı", "Ağır kepenk", "Menfez" }
+                    var words = new[] { "İkmal kasası", "Hedef dolap", "Kopya dolabı", "Soğutma ünitesi", "Telsiz istasyonu", "Kablo kanalı", "Ağır kepenk", "Menfez" }
                         .Select(k => Loc.T(k)).Concat(new[] { "pano", "anten", "vana" }.Select(k => Loc.T(Baskin.ObjNames[k]))).Distinct().ToList();
                     foreach (var s in words)
                     {

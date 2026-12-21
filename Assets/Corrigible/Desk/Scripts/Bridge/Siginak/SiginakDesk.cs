@@ -52,7 +52,7 @@ namespace Corrigible.Desk.Bridge
         [SerializeField] ChalkTally tally;
         [Tooltip("Vardiyaya bağlı harekât izleri (Revizyon 2).")]
         [SerializeField] CampaignWear wear;
-        [SerializeField] DeskTarget shelfTarget, crtTarget, trayTarget, telexTarget;
+        [SerializeField] DeskTarget shelfTarget, trayTarget, telexTarget;
         [Header("Ekran")]
         [SerializeField] SettingsPlaque plaque;
         [Tooltip("Harita fişleri: Enter ve Esc önce onlara gider.")]
@@ -108,13 +108,13 @@ namespace Corrigible.Desk.Bridge
 
         public void Configure(GameController controller, LiberationDeskView desk, SiginakCameraRig cameraRig, SiginakSettings settingsAsset, Camera camera,
             CounterBank bank, StationKeyRail keys, ShiftSwitch lever, TelexFeed feed, HopeMarks marks, FreedRegionsBoard freed,
-            DeskTarget shelf, DeskTarget crt, DeskTarget tray, DeskTarget telexPaper, SettingsPlaque settingsPlaque,
+            DeskTarget shelf, DeskTarget tray, DeskTarget telexPaper, SettingsPlaque settingsPlaque,
             SiginakMap liberationMap, SiginakShift shiftSequence, SiginakBriefing orderPaper)
         {
             map = liberationMap; shift = shiftSequence; briefing = orderPaper;
             game = controller; surface = desk; rig = cameraRig; settings = settingsAsset; view = camera;
             counters = bank; rail = keys; shiftSwitch = lever; telex = feed; hope = marks; freedBoard = freed;
-            shelfTarget = shelf; crtTarget = crt; trayTarget = tray; telexTarget = telexPaper; plaque = settingsPlaque;
+            shelfTarget = shelf; trayTarget = tray; telexTarget = telexPaper; plaque = settingsPlaque;
         }
 
         void OnEnable()
@@ -130,7 +130,6 @@ namespace Corrigible.Desk.Bridge
             shiftSwitch.Armed += PreCheck;
             telex.Posted += Store;
             shelfTarget.Clicked += ShowShelter;
-            crtTarget.Clicked += FocusCrt;
             trayTarget.Clicked += OpenTray;
             Restore();
             Refresh();
@@ -148,13 +147,11 @@ namespace Corrigible.Desk.Bridge
             shiftSwitch.Armed -= PreCheck;
             telex.Posted -= Store;
             shelfTarget.Clicked -= ShowShelter;
-            crtTarget.Clicked -= FocusCrt;
             trayTarget.Clicked -= OpenTray;
             if (DeskTarget.Blocked != null) DeskTarget.Blocked = null;
         }
 
         void ShowShelter() => surface.ShowShelter();
-        void FocusCrt() { if (!Locked) rig.FocusOperations(); }
 
         void Skip()
         {

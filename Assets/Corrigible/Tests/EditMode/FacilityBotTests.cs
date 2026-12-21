@@ -193,14 +193,14 @@ namespace Corrigible.Tests
                 bot.Play(B);
                 Assert.AreEqual(t0 + 1, escapeAt, wing[0].Id + ": hedef ilk turda kırılır, ikinci tur kaçışla başlar");
                 Assert.AreEqual("won", B.Phase, wing[0].Id);
-                Assert.IsTrue(B.Units.Where(Baskin.IsSpecialist).All(u => u.Out && !u.Left), wing[0].Id + ": herkes çıktı");
+                Assert.IsTrue(B.Units.Where(Baskin.IsSpecialist).All(u => u.Out), wing[0].Id + ": herkes çıktı");
                 tested++;
             }
             Assert.Greater(tested, 3);
         }
 
-        /// <summary>İkmal kaçışı: taşıyıcı kapının dibinde, öbürleri kasanın yanında; süre en uzaktakinin yoluna yetecek kadar. Taşıyıcı çıkınca
-        /// baskın sürer (Ek5-S7 (c)); kalanların yolu sunucu kaçışındaki gibi tam ağırlıkla sayılır ve herkes süresinde çıkar.</summary>
+        /// <summary>İkmal kaçışı: taşıyıcı kapının dibinde, öbürleri kasanın yanında; Taşıyıcı çıkınca
+        /// baskın sürer (Ek5-S7 (c)); kalanların yolu sunucu kaçışındaki gibi tam ağırlıkla sayılır ve herkes çıkar.</summary>
         [Test]
         public void Bot_Loot_RestLeavesAfterCarrier()
         {
@@ -222,11 +222,10 @@ namespace Corrigible.Tests
                 var bot = new RaidBot { Alternatives = 3 };
                 bot.OnTurn = (st, plan) => { if (carrierOut < 0 && st.Units.First(u => u.Id == carrier.Id).Out) carrierOut = st.Turn; };
                 int t0 = B.Turn;
-                B.MaxTurns = t0 + 6;
                 bot.Play(B);
                 Assert.AreEqual(t0 + 1, carrierOut, wing[0].Id + ": taşıyıcı ilk turda çıktı, baskın sürdü");
                 Assert.AreEqual("won", B.Phase, wing[0].Id);
-                Assert.IsTrue(B.Units.Where(Baskin.IsSpecialist).All(u => u.Out && !u.Left), wing[0].Id + ": kalanlar da çıktı");
+                Assert.IsTrue(B.Units.Where(Baskin.IsSpecialist).All(u => u.Out), wing[0].Id + ": kalanlar da çıktı");
                 tested++;
             }
             Assert.Greater(tested, 3);
@@ -407,7 +406,6 @@ namespace Corrigible.Tests
             {
                 var B = Open(Params(wing, 13, 1, false), new List<RoomReport>(), Bal(events: false));
                 Calm(B);
-                B.MaxTurns = 30;
                 var tiles = Enumerable.Range(0, Baskin.N * Baskin.N).Select(k => new Baskin.Pt(k % Baskin.N, k / Baskin.N));
                 var free = tiles.Where(t => Baskin.CellAt(B, t.X, t.Y).T == "floor" && Baskin.CellAt(B, t.X, t.Y).O == null
                     && Baskin.UnitAt(B, t.X, t.Y) == null && !Baskin.IsGateTile(B, t.X, t.Y) && !B.Room.West.Any(w => w.X == t.X && w.Y == t.Y)).ToList();

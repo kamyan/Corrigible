@@ -342,8 +342,8 @@ namespace Corrigible.Tests
             var restored = Replay.Restore(UnityEngine.JsonUtility.FromJson<GameRecord>(UnityEngine.JsonUtility.ToJson(sim.Record)));
             CollectionAssert.AreEqual(new[] { "tek", "ana", "duman" }, restored.S.Raid.Params.Squad.Select(x => x.Type).ToArray());
             Assert.AreEqual(UnityEngine.JsonUtility.ToJson(sim.S.Raid), UnityEngine.JsonUtility.ToJson(restored.S.Raid));
-            Assert.AreEqual(26, restored.Record.version, "JSON'dan dönen kayıt güncel biçimde");
-            Assert.AreEqual(26, GameRecord.CurrentVersion, "26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), raid_room saldırıda baskın başına bir kez, savunma tek oda (Ek5-S8 a), tesis izi f16; 24: bakım/ikmal ve eğitim kalktı, karakter geliştirme (board_develop); 23: Mars finali; 22: görevdeki yatmayan da iyileşir; 21: tek tahta kaldırıldı, tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18: üretilmiş harita ve parmak izi (17: sonlar: ifşa eşiği ve ara bedel, dusus, terk, son şalter; 16: aday grubu, kişiye bağlı teçhizat, acil grup, kit kilidi)");
+            Assert.AreEqual(27, restored.Record.version, "JSON'dan dönen kayıt güncel biçimde");
+            Assert.AreEqual(27, GameRecord.CurrentVersion, "27: baskında tur sınırı yok, üç telsiz istasyonu, yeni hedef seçimi, en az hareket 3, pano kilidi kalktı; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), raid_room saldırıda baskın başına bir kez, savunma tek oda (Ek5-S8 a), tesis izi f16; 24: bakım/ikmal ve eğitim kalktı, karakter geliştirme (board_develop); 23: Mars finali; 22: görevdeki yatmayan da iyileşir; 21: tek tahta kaldırıldı, tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18: üretilmiş harita ve parmak izi (17: sonlar: ifşa eşiği ve ara bedel, dusus, terk, son şalter; 16: aday grubu, kişiye bağlı teçhizat, acil grup, kit kilidi)");
         }
 
         [Test]
@@ -444,24 +444,24 @@ namespace Corrigible.Tests
         }
 
         /// <summary>
-        /// Ek5-S78, Ek5-S79: denge kaydın içindedir. Eski değerlerle (sunucu alarmı 4, saldırı odası 10 tur) oynanmış kayıt, bugünkü
-        /// varsayılanlar 0 ve 8 iken diske yazılıp okunduktan sonra aynı oyunu verir: odalar 10 turla açılır, kırılan sunucu alarmı
+        /// Ek5-S78, Ek5-S79: denge kaydın içindedir. Eski değerlerle (sunucu alarmı 4, istasyon canı 2) oynanmış kayıt, bugünkü
+        /// varsayılanlar 0 ve 3 iken diske yazılıp okunduktan sonra aynı oyunu verir: istasyonlar 2 canla açılır, kırılan sunucu alarmı
         /// düşürür, durum ve komutlar aynı kalır (<see cref="GameRecord.CurrentVersion"/> artmaz). Aynı komutlar bugünkü dengeyle
         /// başka oyundur (sınamanın kör olmadığının kanıtı).
         /// </summary>
         [Test]
-        public void OldBalanceRecord_ReplaysWithItsOwnTurnsAndServerAlarm()
+        public void OldBalanceRecord_ReplaysWithItsOwnStationHpAndServerAlarm()
         {
             var now = new Balance();
-            Assert.AreEqual((0.0, 8), (now.liberationAlarmPerServer, now.facilityTargetTurns));
-            var sim = New(tune: b => { b.liberationAlarmPerServer = 4; b.facilityTargetTurns = 10; });
+            Assert.AreEqual((0.0, 3), (now.liberationAlarmPerServer, now.liberationCivilianHp));
+            var sim = New(tune: b => { b.liberationAlarmPerServer = 4; b.liberationCivilianHp = 2; });
             CaptureNext(sim); CaptureNext(sim);
             Ready(sim);
             sim.Step(); sim.Step(); sim.Step();
             double before = sim.S.Alarm;
             string server = sim.NextLiberationSector("weu").Id;
             Assert.IsTrue(sim.StartLiberationRaid(server).Ok);
-            Assert.AreEqual(10, sim.OpenRaidRoom().MaxTurns, "eski kaydın odası 10 tur");
+            Assert.IsTrue(Baskin.Stations(sim.OpenRaidRoom()).All(t => t.O.Max == 2), "eski kaydın istasyonları 2 can");
             FacilityKit.ResolveRaid(sim, true, null, null, Civilians(0));
             Assert.AreEqual("server", sim.S.RaidLog.Last().MissionKind);
             Assert.Less(sim.S.Alarm, before, "eski değerde kırılan sunucu alarmı düşürür");
@@ -470,18 +470,18 @@ namespace Corrigible.Tests
             sim.Record.day = sim.S.Day;
 
             var record = UnityEngine.JsonUtility.FromJson<GameRecord>(UnityEngine.JsonUtility.ToJson(sim.Record));
-            Assert.AreEqual(26, record.version);
-            Assert.AreEqual((4.0, 10), (record.balance.liberationAlarmPerServer, record.balance.facilityTargetTurns), "denge kaydın içinde");
+            Assert.AreEqual(27, record.version);
+            Assert.AreEqual((4.0, 2), (record.balance.liberationAlarmPerServer, record.balance.liberationCivilianHp), "denge kaydın içinde");
             var restored = Replay.Restore(record);
             Assert.AreEqual(0, restored.ReplayFailures);
-            Assert.AreEqual((4.0, 10), (restored.B.liberationAlarmPerServer, restored.B.facilityTargetTurns));
+            Assert.AreEqual((4.0, 2), (restored.B.liberationAlarmPerServer, restored.B.liberationCivilianHp));
             Assert.AreEqual(UnityEngine.JsonUtility.ToJson(sim.S), UnityEngine.JsonUtility.ToJson(restored.S), "durum aynı");
             Assert.AreEqual(sim.S.Alarm, restored.S.Alarm);
             CollectionAssert.AreEqual(sim.S.RaidLog.Select(l => l.LiberationReward.Alarm), restored.S.RaidLog.Select(l => l.LiberationReward.Alarm));
 
             var other = UnityEngine.JsonUtility.FromJson<GameRecord>(UnityEngine.JsonUtility.ToJson(sim.Record));
             other.balance.liberationAlarmPerServer = now.liberationAlarmPerServer;
-            other.balance.facilityTargetTurns = now.facilityTargetTurns;
+            other.balance.liberationCivilianHp = now.liberationCivilianHp;
             Assert.AreNotEqual(sim.S.Alarm, Replay.Restore(other).S.Alarm, "bugünkü dengeyle başka oyun");
         }
 
@@ -661,7 +661,7 @@ namespace Corrigible.Tests
         }
 
         [Test]
-        public void RaidResult_LeftBehind_DecodesAndReturnsAsFallen()
+        public void RaidResult_LeftBehind_Decodes_AndTheFallenReturnInjured()
         {
             var result = new RaidResult { Success = true, Down = 1, Turns = 8, Hp = { 2, 0, 3 }, Armor = { 0, 0, 0 }, Left = { 1 } };
             Assert.AreEqual("1|0|0|1|8|2,0,3|0,0,0|0|1", result.Encode());
@@ -673,11 +673,10 @@ namespace Corrigible.Tests
             Ready(sim);
             Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);
             var squad = sim.S.Raid.Params.Squad;
-            // Kaçışta süre doldu: kadronun ikincisi hedef odasında çıkamadı, öbürleri kapıdan geçti
-            FacilityKit.ResolveRaid(sim, true, 0, 2, 0);
+            // Kadronun ikincisi hedef odasında yerde kaldı, öbürleri kapıdan çıktı
+            FacilityKit.ResolveRaid(sim, true, 0, 1, 0);
             var back = sim.S.RaidLog.Last().LiberationReward.Squad;
-            Assert.IsTrue(back[1].Down && back[1].Left, "çıkamayan uzman düşmüş sayılır");
-            Assert.IsFalse(back[0].Left || back[2].Left);
+            Assert.IsTrue(back[1].Down && !back[1].Left);
             var member = sim.S.Teams[0].Members.First(m => m.Role == squad[1].Type);
             Assert.AreEqual(sim.B.liberationInjuryDays, member.Down, "düşen gibi yatar");
         }

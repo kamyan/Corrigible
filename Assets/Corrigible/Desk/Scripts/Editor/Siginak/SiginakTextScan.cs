@@ -139,8 +139,6 @@ namespace Corrigible.Desk.EditorTools
             ("TelexPaper/Body/TXT_Message", "teleks kâğıdının ileti satırı (teleks modeli değişimi: kâğıt kullanıcının daktilosunun silindirinden çıkar, eski teleksin önündeki yerinden ~11 cm geride; K1'de 13,7 px, eşiğin %2 altı; eğim ve yer denemeleri 13,9 px'i geçmedi); durum satırı 19 px okunur; ileti puntosunun %3 büyütülmesi kullanıcıya soruldu"),
             ("TelexPaper/Body/TXT_Prev", "teleks kâğıdının önceki satırı (büyük harf 7 mm, kesikli ayracın altında); satır teleks şeridinde ve raporlarda da var"),
             ("/Tag/TXT_Tag", "tuş etiketi yalnız KAPI tuşunda (“kapıda biri bekliyor”, ≥ 14 px); öbür tuşlarda boş ve kapalı"),
-            ("PlanningBoard/Body/LockRod/TXT_LockTag", "panonun kilit etiketi (tasarım büyük harf 5 mm, el yazısı); kilit ve nedeni pano erişiminin üzerine gelme satırında (“PLAN KİLİTLİ · neden”) ≥ 14 px"),
-            ("PlanningBoard/Body/LockRod/Kilit etiketi 2. satır", "kilit etiketinin 2. satırı (neden; tasarımın küçük el yazısı satırı); aynı neden pano erişiminin üzerine gelme satırında (“PLAN KİLİTLİ · neden”) ≥ 14 px"),
             ("PlanningBoard/Body/TXT_S_", "Rev3 pano modelinin cep alt yazıları (kalıcı kapalı: PlanningBoardSceneTests.HiddenSlots; Rev6 A3 · K4'te 1,235 px/mm'de ≈ 13,8 px): hiçbir pozda çizilmez. Boş kit yuvası tasarım gereği yazısız kesik çerçeve (PROMPT_rev6_ek5.md §2.1; Ek5-F4)"),
             ("/KYGA · 07", "tarif defteri kapağının künyesi (tasarım 6,2 mm, %65 soluk; anlatı süsü): defterin adı kapak etiketinde (TXT_Cover) ve üzerine gelme etiketinde ≥ 14 px"),
             ("Tarif defteri/Body/Cover/Alt satır", "tarif defterinin kapak alt satırı (SIĞINAK 07 · ÜRETİM; Ek5-S133 (a), Ek5-F9b: tasarımdaki gibi tek satır, K4'te ≈ 11 px kalın); defterin adı etiketin başlığında ve üzerine gelme etiketinde ≥ 14 px"),
@@ -274,6 +272,8 @@ namespace Corrigible.Desk.EditorTools
                         // Boş ve kapalı anahtar etiketi hiçbir pozda çizilmez (Aşama 10 §1.7 D); etiketin dolu hâli üzerine gelme yerine KAPI tuşunda
                         if (IsIdleKeyTag(t)) continue;
                         if (archivedShelf != null && !archivedShelf.gameObject.activeSelf && t.transform.IsChildOf(archivedShelf)) continue;
+                        // Panonun kilit çubuğu hiç açılmaz (kayıt 27: pano kilitlenmez)
+                        if (t.GetComponentsInParent<PartDriver>(true).Any(p => p.name == "LockRod" && !p.gameObject.activeSelf)) continue;
                         // Kart yüzleri (sahnede kayıtlı havuz olsa bile) kendi taramalarında ölçülür
                         if (t.GetComponentInParent<CardFace>(true) != null || t.GetComponentInParent<BoardCardView>(true) != null) continue;
                         // Devir fişi (dildeki fiş ve tepsideki kopya) elde, K6'da ölçülür (ScanShiftClose)

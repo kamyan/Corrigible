@@ -9,15 +9,15 @@ namespace Corrigible.Desk.Tests
 {
     /// <summary>
     /// Revizyon 3 · Aşama 3 kartlı panonun bırakma kuralları (PLAN §4.7, §5.1): her hareket doğru türde ve doğru bağımsız
-    /// değişkenlerle tek bir Core komutudur; takas tek komuttur; yanlış kart türü ve aynı yer komutsuzdur; kilitli planda bırakma
-    /// reddedilir ve hiçbir şey kayda girmez; kısıtlı kişi için yalnız BOŞTA geçerlidir. <c>BoardDropRules.Valid</c>
+    /// değişkenlerle tek bir Core komutudur; takas tek komuttur; yanlış kart türü ve aynı yer komutsuzdur; baskın sürerken bırakma
+    /// reddedilir ve hiçbir şey kayda girmez, baskından ve devir fişinden sonra plan yine açıktır; kısıtlı kişi için yalnız BOŞTA geçerlidir. <c>BoardDropRules.Valid</c>
     /// Core'un sonucunu önceden bilir ve gerekçesi Core'un iletisidir. Aşama 5 · [B]: stok kartı iş emrine <c>board_reserve</c>
     /// (ayrılan + 1), fiş depoya <c>board_reserve</c> (ayrılan − 1); eski konmuş fiş <c>board_stage</c> ile döner (tarif yolları
     /// <c>Rev3RecipeDragTests</c>'te).
     /// </summary>
     public sealed class Rev3BoardDropRulesTests
     {
-        const string LockedMessage = "Plan kilitli. Fişi devir kutusuna bırak.";
+        const string RaidMessage = "Baskın sürerken plan değiştirilemez.";
         static readonly string[] PocketJobs = { "tek", "emp", "ana", "craft", "cook" };
         /// <summary>KARAKTER GELİŞTİRME yuvaları (kayıt 24): cep görevleri ama komutları <c>board_develop</c>.</summary>
         static readonly string[] DevelopJobs = { PlanningBoardData.DevelopMove, PlanningBoardData.DevelopHp };
@@ -147,7 +147,7 @@ namespace Corrigible.Desk.Tests
         {
             var b = sim.Board;
             var sb = new StringBuilder();
-            sb.Append(sim.S.Rng.State).Append('|').Append(sim.Record.commands.Count).Append('|').Append(b.Locked).Append(b.Printed).Append('|');
+            sb.Append(sim.S.Rng.State).Append('|').Append(sim.Record.commands.Count).Append('|').Append(b.Printed).Append('|');
             foreach (var p in b.People) sb.Append(p.Id).Append(p.Job).Append(p.Growth).Append(p.Restricted).Append(';');
             foreach (var e in b.Equipment) sb.Append(e.Id).Append(e.OwnerId).Append(';');
             foreach (var m in b.Materials) sb.Append(m.Kind).Append(m.Quantity).Append(';');
@@ -517,47 +517,78 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(BoardDropRules.Valid(BoardCardKind.Chip, chip, BoardTarget.Order(), null));
         }
 
-        // ---------------------------------------------------------------- kilitli plan
+        // ---------------------------------------------------------------- fişten ve baskından sonra açık plan
 
+        /// <summary>Fiş basılınca pano kilitlenmez: her hareket aynı tek komuttur, fişin metni plana uyar, kimliği aynı kalır ve vardiya o fişle
+        /// kapanır.</summary>
         [Test]
-        public void LockedPlan_RefusesEveryGesture_NothingRecorded()
+        public void PrintedSlip_LeavesThePlanOpen_EveryGestureWorks_AndTheSlipStillFiles()
         {
             var sim = Retired();
-            Assert.IsTrue(sim.StageProductionMaterial("metal", 1).Ok);
+            Assert.IsTrue(sim.QueueProduction("armor").Ok);
+            Assert.IsTrue(sim.ReserveProductionMaterial("metal", 2).Ok);
+            Assert.IsTrue(sim.ReserveProductionMaterial("kumas", 1).Ok);
             Assert.IsTrue(sim.DevelopResident(At(sim, 7).Id, "can").Ok);
             Assert.IsTrue(sim.PrintShift().Ok, sim.BoardPlanCheck());
-            Assert.IsTrue(sim.Board.Locked);
-            var tek = At(sim, 0);
-            string chip = BoardUiState.ChipId("metal", 0);
+            string slip = sim.Board.ReceiptId, text = sim.Board.ReceiptText;
+            ResidentState tek = At(sim, 0), ana = At(sim, 2), idle = At(sim, 5), other = At(sim, 6);
 
-            AssertRefused(sim, BoardCardKind.Person, At(sim, 5).Id, BoardTarget.Pocket("tek"), LockedMessage);
-            AssertRefused(sim, BoardCardKind.Person, At(sim, 6).Id, BoardTarget.Person(At(sim, 4).Id), LockedMessage);
-            AssertRefused(sim, BoardCardKind.Person, tek.Id, BoardTarget.Bosta(), LockedMessage);
-            AssertRefused(sim, BoardCardKind.Person, At(sim, 5).Id, BoardTarget.Pocket(PlanningBoardData.DevelopMove), LockedMessage);
-            AssertRefused(sim, BoardCardKind.Item, Spare(sim).Id, BoardTarget.Person(tek.Id), LockedMessage);
-            AssertRefused(sim, BoardCardKind.Item, Item(sim, "armor", tek.Id).Id, BoardTarget.Store(), LockedMessage);
-            AssertRefused(sim, BoardCardKind.Item, Item(sim, "kit_ana", At(sim, 2).Id).Id, BoardTarget.Hurda(), LockedMessage);
-            AssertRefused(sim, BoardCardKind.Material, "metal", BoardTarget.Order(), LockedMessage);
-            AssertRefused(sim, BoardCardKind.Chip, chip, BoardTarget.Store(), LockedMessage);
+            AssertCommand(Drop(sim, BoardCardKind.Person, idle.Id, BoardTarget.Pocket("tek")), "board_assign", idle.Id, "tek");
+            Assert.AreEqual(("tek", "rest"), (idle.Job, tek.Job), "takas");
+            Assert.AreNotEqual(text, sim.Board.ReceiptText, "fişin metni plana uyar");
+            AssertCommand(Drop(sim, BoardCardKind.Person, other.Id, BoardTarget.Pocket(PlanningBoardData.DevelopMove)), "board_develop", other.Id, "har");
+            AssertCommand(Drop(sim, BoardCardKind.Person, At(sim, 4).Id, BoardTarget.Bosta()), "board_assign", At(sim, 4).Id, "rest");
+            var armor = Item(sim, "armor", tek.Id);
+            AssertCommand(Drop(sim, BoardCardKind.Item, armor.Id, BoardTarget.Store()), "board_equip", armor.Id, null);
+            var spare = Spare(sim);
+            AssertCommand(Drop(sim, BoardCardKind.Item, spare.Id, BoardTarget.Person(idle.Id)), "board_equip", spare.Id, idle.Id);
+            var kit = Item(sim, "kit_ana", ana.Id);
+            AssertCommand(Drop(sim, BoardCardKind.Item, kit.Id, BoardTarget.Hurda()), "board_scrap", kit.Id, null);
+            string chip = BoardUiState.ChipId("metal", 1);
+            Assert.IsTrue(BoardDropRules.IsLayoutOnly(BoardCardKind.Chip, chip, BoardTarget.Order(), sim), "fiş kâğıt üstünde oynar");
+            AssertCommand(Drop(sim, BoardCardKind.Chip, chip, BoardTarget.Store()), "board_reserve", "metal", "1");
+            AssertCommand(Drop(sim, BoardCardKind.Material, "metal", BoardTarget.Order()), "board_reserve", "metal", "2");
 
-            // Kilitliyken fiş kâğıt üstünde de oynamaz; satır tıklaması da reddedilir
-            Assert.IsFalse(BoardDropRules.IsLayoutOnly(BoardCardKind.Chip, chip, BoardTarget.Order(), sim));
-            Assert.IsFalse(BoardDropRules.Valid(BoardCardKind.Chip, chip, BoardTarget.Order(), sim));
-            string state = State(sim);
-            Assert.AreEqual(state, State(sim));
+            Assert.IsTrue(sim.Board.Printed, "fiş çıkış tepsisinde");
+            Assert.AreEqual(slip, sim.Board.ReceiptId, "aynı fiş");
+            Assert.AreEqual(sim.BoardReceiptPreview, sim.Board.ReceiptText, "fiş son planı yazar");
+            int day = sim.S.Day;
+            var filed = sim.FileShift(slip);
+            Assert.IsTrue(filed.Ok, filed.Msg);
+            Assert.AreEqual(day + 1, sim.S.Day);
+        }
+
+        /// <summary>Fişten sonra eksik bırakılan plan fişi durdurur (Core'un iletisiyle); tamamlanınca aynı fiş kapanır.</summary>
+        [Test]
+        public void PrintedSlip_IsCheckedAgain_WhenItIsFiled()
+        {
+            var sim = Retired();
+            Assert.IsTrue(sim.PrintShift().Ok, sim.BoardPlanCheck());
+            string slip = sim.Board.ReceiptId;
+            AssertCommand(Drop(sim, BoardCardKind.Recipe, "armor", BoardTarget.Order()), "board_queue", "armor", null);
+            string why = sim.BoardPlanCheck(), before = State(sim);
+            Assert.IsNotNull(why, "girdisiz emir");
+            var refused = sim.FileShift(slip);
+            Assert.IsFalse(refused.Ok);
+            Assert.AreEqual(why, refused.Msg);
+            Assert.AreEqual(before, State(sim), "vardiya kapanmadı");
+            string order = sim.Board.Orders[0].Id;
+            AssertCommand(Drop(sim, BoardCardKind.Recipe, order, BoardTarget.Book()), "board_cancel", order, null);
+            Assert.IsTrue(sim.FileShift(slip).Ok);
         }
 
         [Test]
-        public void RaidOrdered_RefusesWhileTheRaidRuns_ThenThePlanStaysLocked()
+        public void RaidOrdered_RefusesWhileTheRaidRuns_ThenThePlanIsOpenAgain()
         {
             var sim = Ready();
             var idle = At(sim, 7);
             Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);
-            AssertRefused(sim, BoardCardKind.Person, idle.Id, BoardTarget.Pocket("cook"), "Baskın sürerken plan değiştirilemez.");
-            AssertRefused(sim, BoardCardKind.Item, sim.Board.Equipment.First().Id, BoardTarget.Hurda(), "Baskın sürerken plan değiştirilemez.");
+            AssertRefused(sim, BoardCardKind.Person, idle.Id, BoardTarget.Pocket("cook"), RaidMessage);
+            AssertRefused(sim, BoardCardKind.Item, sim.Board.Equipment.First().Id, BoardTarget.Hurda(), RaidMessage);
             FacilityDeskKit.WinRaid(sim);
             Assert.IsNull(sim.S.Raid);
-            AssertRefused(sim, BoardCardKind.Person, idle.Id, BoardTarget.Pocket("cook"), LockedMessage);
+            AssertCommand(Drop(sim, BoardCardKind.Person, idle.Id, BoardTarget.Pocket("cook")), "board_assign", idle.Id, "cook");
+            AssertCommand(Drop(sim, BoardCardKind.Recipe, "armor", BoardTarget.Order()), "board_queue", "armor", null);
         }
 
         // ---------------------------------------------------------------- GÖZETİM (tesis aşama 5)

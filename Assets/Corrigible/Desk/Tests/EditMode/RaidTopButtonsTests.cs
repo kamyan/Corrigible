@@ -55,7 +55,7 @@ namespace Corrigible.Desk.Tests
         }
 
         static RaidViewModel Vm(int unread = 0, string phase = "player", bool retreat = true, bool armed = false, bool over = false) =>
-            new RaidViewModel { Turn = 2, Turns = 8, Phase = phase, CanRetreat = retreat, RetreatArmed = armed, Finished = over, LogUnread = unread > 0, LogUnreadCount = unread };
+            new RaidViewModel { Turn = 2, Phase = phase, CanRetreat = retreat, RetreatArmed = armed, Finished = over, LogUnread = unread > 0, LogUnreadCount = unread };
 
         static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
 

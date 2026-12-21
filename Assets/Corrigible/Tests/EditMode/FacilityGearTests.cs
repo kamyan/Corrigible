@@ -618,7 +618,7 @@ namespace Corrigible.Tests
 
         /// <summary>Yem ekip gibi hedef alınır (K9); taret, vinç ve öbür ekip birimleri 3; kilit yalnız uzmana.</summary>
         [Test]
-        public void Machine_ScoresDecoyLikeTeam_OtherGadgetsLow_LockOnlySpecialist()
+        public void Machine_ScoresDecoyLikeTeam_OtherGadgetsNever_LockOnlySpecialist()
         {
             var B = Entry();
             var (v, at, d) = Arm(B, null, 0, len: 4);
@@ -631,47 +631,23 @@ namespace Corrigible.Tests
             Assert.AreEqual(10, Baskin.TestScore(B, e, "shoot", dir));
             g.Type = "taret";
             Assert.IsFalse(Baskin.TestTeamLike(B, e, g));
-            Assert.AreEqual(3, Baskin.TestScore(B, e, "shoot", dir));
+            Assert.AreEqual(0, Baskin.TestScore(B, e, "shoot", dir), "taret hedef alınmaz");
             e.Type = "kilit";
             Assert.AreEqual(0, Baskin.TestScore(B, e, "lock", dir), "kilit aygıta yönelmez");
             g.Dead = true;
             var s = BySlot(B, 1);
             Place(s, Step(at, d, 2));
             Assert.GreaterOrEqual(Baskin.TestScore(B, e, "lock", dir), 9);
-            // Patlama: yem 9, öbür aygıt 2
+            // Patlama: yem 9, öbür aygıt için patlamaz
             s.X = s.Y = -1; s.Out = true;
             g.Dead = false; g.Type = "yem"; Place(g, Step(at, d, 1));
             e.Type = "bomba";
+            foreach (var n in Baskin.Dirs)   // çevredeki oda nesneleri puanı karıştırmasın
+                if (at.X + n[0] is var nx && at.Y + n[1] is var ny && nx >= 0 && ny >= 0 && nx < Baskin.N && ny < Baskin.N) Baskin.CellAt(B, nx, ny).O = null;
             double withDecoy = Baskin.TestScore(B, e, "blast", 0);
             g.Type = "vinc";
-            Assert.AreEqual(7, withDecoy - Baskin.TestScore(B, e, "blast", 0), "patlamada yem 9, öbür aygıt 2");
-        }
-
-        /// <summary>Ekibe ulaşamayan makine engeli kırar (11, sivilin 9'undan önce); ulaşabilen engelle uğraşmaz (K8).</summary>
-        [Test]
-        public void Machine_StuckTargetsBarrier()
-        {
-            var B = Entry();
-            bool Clear(Baskin.Pt s) => Baskin.Dirs.All(dd =>
-            {
-                int x = s.X + dd[0], y = s.Y + dd[1];
-                return x >= 0 && y >= 0 && x < 8 && y < 8 && Baskin.UnitAt(B, x, y) == null && Baskin.CellAt(B, x, y).Door == 0;
-            });
-            var line = FindLine(B, 2, Clear);
-            Assert.IsNotNull(line);
-            var (at, d) = (line.Value.At, line.Value.D);
-            var e = Machine(B, "dron", at);
-            foreach (var dd in Baskin.Dirs)
-            {
-                var n = Step(at, dd, 1);
-                if (dd == d) Baskin.CellAt(B, n.X, n.Y).O = Obj("kalas");
-                else { Baskin.CellAt(B, n.X, n.Y).T = "wall"; Baskin.CellAt(B, n.X, n.Y).O = null; }
-            }
-            Assert.AreEqual(11, Baskin.TestScore(B, e, "shoot", DirOf(d), stuck: true));
-            Assert.AreEqual(0, Baskin.TestScore(B, e, "shoot", DirOf(d), stuck: false));
-            Assert.IsTrue(Baskin.EndTurn(B));
-            Assert.IsNotNull(e.Intent);
-            Assert.AreEqual(("shoot", DirOf(d)), (e.Intent.Kind, e.Intent.Dir), "kapalı makine kalasa yönelir");
+            Assert.Greater(withDecoy, 0);
+            Assert.LessOrEqual(Baskin.TestScore(B, e, "blast", 0), 0, "yalnız öbür aygıt: patlamaz");
         }
 
         [Test]
@@ -982,34 +958,52 @@ namespace Corrigible.Tests
             Assert.AreEqual(DumpAny(m), DumpAny(MoveRules.From(b, rest)));
         }
 
+        /// <summary>Kayıt 27: ekibe ulaşamayan makine engeli kırmaz; niyetsiz bekler.</summary>
+        [Test]
+        public void Machine_ShutInByABarrier_Waits()
+        {
+            var B = Entry();
+            foreach (var (x, y, _) in Baskin.Stations(B)) Baskin.CellAt(B, x, y).O = null;
+            bool Clear(Baskin.Pt s) => Baskin.Dirs.All(dd =>
+            {
+                int x = s.X + dd[0], y = s.Y + dd[1];
+                return x >= 0 && y >= 0 && x < 8 && y < 8 && Baskin.UnitAt(B, x, y) == null && Baskin.CellAt(B, x, y).Door == 0;
+            });
+            var line = FindLine(B, 2, Clear);
+            Assert.IsNotNull(line);
+            var (at, d) = (line.Value.At, line.Value.D);
+            var e = Machine(B, "dron", at);
+            foreach (var dd in Baskin.Dirs)
+            {
+                var n = Step(at, dd, 1);
+                if (dd == d) Baskin.CellAt(B, n.X, n.Y).O = Obj("kalas");
+                else { Baskin.CellAt(B, n.X, n.Y).T = "wall"; Baskin.CellAt(B, n.X, n.Y).O = null; }
+            }
+            Assert.AreEqual(0, Baskin.TestScore(B, e, "shoot", DirOf(d)), "kalas hedef değildir");
+            Assert.IsTrue(Baskin.EndTurn(B));
+            Assert.IsNull(e.Intent, "kapalı makine bekler");
+            Assert.AreEqual((at.X, at.Y), (e.X, e.Y));
+        }
+
         /// <summary>
-        /// Ek5-A3b (Ek5-S57, Ek5-S58 a): Eşik gidişte saldırı odasına +<see cref="Balance.facilityThresholdTurns"/> (1; 8 → 9), Açık hat
-        /// kasa açılınca (kaçış başlarken) +<see cref="Balance.facilityOpenLineTurns"/>; ikisi birlikte toplanır. Savunmaya Eşik işlemez
-        /// (süre savunmanın süresi). Sürüm 15'te Eşik giriş odasına, Açık hat dönüş odasına eklerdi.
+        /// Kayıt 27 (tur sınırı kalktı): Eşik saldırı odasında makineleri ilk <see cref="Balance.facilityThresholdTurns"/> tur yürütmez; Açık hat kasa
+        /// açılınca kopya dolaplarını <see cref="Balance.facilityOpenLineTurns"/> tur susturur. Savunmaya Eşik işlemez.
         /// </summary>
         [Test]
-        public void Perk_Threshold_AttackRoomPlusOne_OpenLine_OnCrateOpen()
+        public void Perk_Threshold_MachinesStandStill_OpenLine_QuietAfterCrate()
         {
             var b = Bal(false);
-            Assert.AreEqual(1, b.facilityThresholdTurns, "Ek5-S57: +1 tur");
+            Assert.AreEqual((1, 2), (b.facilityThresholdTurns, b.facilityOpenLineTurns));
             var wing = Wings[0];
             Assert.AreEqual("loot", wing[0].Mission);
             var p = Params(wing, 41, 1, false);
             var q = Params(wing, 41, 1, false);
             q.Perks = new List<string> { FacilityGear.Threshold, FacilityGear.OpenLine };
             var none = new List<RoomReport>();
-            Assert.AreEqual(b.facilityTargetTurns, RaidChain.Setup(b, wing[0], p).Turns);
-            Assert.AreEqual(b.facilityTargetTurns + b.facilityThresholdTurns, RaidChain.Setup(b, wing[0], q).Turns, "Eşik saldırı odasına");
-            var t = Params(wing, 41, 1, false);
-            t.Perks = new List<string> { FacilityGear.Threshold };
-            Assert.AreEqual(b.facilityTargetTurns + b.facilityThresholdTurns, RaidChain.Setup(b, wing[0], t).Turns, "Eşik tek başına");
-            // Tahta da aynı süreyle kurulur (hedef odasında "kisa" özelliği bir tur kısaltır, Baskin.FirstVisitTurns)
-            Assert.AreEqual(Baskin.FirstVisitTurns(b.facilityTargetTurns, wing[0], p.Traits), Open(p, none, b).MaxTurns);
+            Assert.AreEqual((0, b.facilityThresholdTurns), (RaidChain.Setup(b, wing[0], p).ThresholdTurns, RaidChain.Setup(b, wing[0], q).ThresholdTurns));
+            Assert.AreEqual(0, Open(p, none, b).StillTurns);
             var B = Open(q, none, b);
-            int board = Baskin.FirstVisitTurns(b.facilityTargetTurns + b.facilityThresholdTurns, wing[0], q.Traits);
-            Assert.AreEqual(Baskin.FirstVisitTurns(b.facilityTargetTurns, wing[0], q.Traits) + b.facilityThresholdTurns, board);
-            Assert.AreEqual(board, B.MaxTurns, "tahta: Eşik");
-            // Açık hat: kasa açılınca bir kez
+            Assert.AreEqual(b.facilityThresholdTurns, B.StillTurns, "tahta: Eşik");
             Calm(B);
             var cab = Baskin.TargetsLeft(B).Single();
             var opener = Standing(B).First(v => v.Type == "tek");
@@ -1018,12 +1012,11 @@ namespace Corrigible.Tests
             Place(opener, near.Value);
             Assert.IsTrue(Baskin.DoAct(B, opener.Id, cab.X, cab.Y));
             Assert.IsTrue(B.Escape, "kasa açıldı");
-            Assert.AreEqual(board + b.facilityOpenLineTurns, B.MaxTurns, "Açık hat kasa açılınca");
-            // Savunmaya Eşik işlemez
+            Assert.AreEqual(B.Turn + b.facilityOpenLineTurns, B.QuietTurns, "Açık hat kasa açılınca");
             var dq = Params(wing, 41, 1, false);
             dq.Mode = "defense";
             dq.Perks = new List<string> { FacilityGear.Threshold };
-            Assert.AreEqual(RaidChain.DefenseTurns(b), RaidChain.Setup(b, wing[0], dq).Turns, "savunma");
+            Assert.AreEqual(0, RaidChain.Setup(b, wing[0], dq).ThresholdTurns, "savunma");
         }
 
         [Test]
@@ -1126,7 +1119,7 @@ namespace Corrigible.Tests
                 }
         }
 
-        /// <summary>Kaçışta süre dolar ve kimse ayakta çıkmamıştır: Sedye kimseyi çıkarmaz (geride kalanlar "l", yatan yerde).</summary>
+        /// <summary>Kaçışta kimse ayakta çıkamaz: Sedye kimseyi çıkarmaz (hepsi yerde).</summary>
         [Test]
         public void Stretcher_NobodyGetsOut_SavesNobody()
         {
@@ -1136,37 +1129,34 @@ namespace Corrigible.Tests
             Calm(A);
             Down(A, BySlot(A, 1));
             StartEscape(A);
-            TimeOut(A);
+            Down(A, BySlot(A, 0));
+            Down(A, BySlot(A, 2));
+            Assert.IsTrue(Baskin.EndTurn(A));
             var r = File(p, reps, A);
             Assert.IsTrue(r.Last);
-            CollectionAssert.AreEqual(new[] { "l", "d", "l" }, r.Team.Select(m => m.State));
+            CollectionAssert.AreEqual(new[] { "d", "d", "d" }, r.Team.Select(m => m.State));
             CollectionAssert.AreEqual(new[] { 0, 0, 0 }, r.Team.Select(m => m.Body));
             Assert.IsEmpty(RaidChain.Result(p, reps).Extracted);
         }
 
-        /// <summary>Sedye yalnız yatan gövdeyi çıkarır: biri ayakta çıksa da vagondan düşen (k) ve kaçışta geride kalan (l) ölür; aynı odada yatan
-        /// gövde çıkar.</summary>
+        /// <summary>Sedye yalnız yatan gövdeyi çıkarır: biri ayakta çıksa da vagondan düşen (k) ölür; aynı odada yatan gövde çıkar.</summary>
         [Test]
-        public void Stretcher_OverboardAndLeftBehind_NotSaved()
+        public void Stretcher_Overboard_NotSaved()
         {
-            foreach (string gone in new[] { "k", "l" })
-            {
-                var p = Params(Wings[0], 41, 1, false);
-                var reps = new List<RoomReport>();
-                var A = Open(p, reps, Stretch(true));
-                Calm(A);
-                var lost = BySlot(A, 2);
-                Down(A, BySlot(A, 1));
-                if (gone == "k") { Down(A, lost); lost.Overboard = true; }
-                StartEscape(A);
-                ToGate(A, BySlot(A, 0));
-                if (gone == "l") TimeOut(A);
-                Assert.AreNotEqual("player", A.Phase);
-                var r = File(p, reps, A);
-                CollectionAssert.AreEqual(new[] { "a", "d", gone }, r.Team.Select(m => m.State));
-                CollectionAssert.AreEqual(new[] { 0, 2, 0 }, r.Team.Select(m => m.Body), gone);
-                CollectionAssert.AreEqual(new[] { 1 }, RaidChain.Result(p, reps).Extracted, gone);
-            }
+            var p = Params(Wings[0], 41, 1, false);
+            var reps = new List<RoomReport>();
+            var A = Open(p, reps, Stretch(true));
+            Calm(A);
+            var lost = BySlot(A, 2);
+            Down(A, BySlot(A, 1));
+            Down(A, lost); lost.Overboard = true;
+            StartEscape(A);
+            ToGate(A, BySlot(A, 0));
+            Assert.AreNotEqual("player", A.Phase);
+            var r = File(p, reps, A);
+            CollectionAssert.AreEqual(new[] { "a", "d", "k" }, r.Team.Select(m => m.State));
+            CollectionAssert.AreEqual(new[] { 0, 2, 0 }, r.Team.Select(m => m.Body));
+            CollectionAssert.AreEqual(new[] { 1 }, RaidChain.Result(p, reps).Extracted);
         }
 
         /// <summary>Kural baskının sonucuna bakmaz: ikmalde yükü taşıyan düşer, yük yerde kalır ve baskın kaybedilir; ekipten biri ayakta çıktığı
@@ -1210,14 +1200,6 @@ namespace Corrigible.Tests
                 Assert.AreEqual(0, again.ReplayFailures);
                 Assert.AreEqual(State(sim), State(again), "sedye " + on);
             }
-        }
-
-        /// <summary>Kaçış son turunda biter: tahtada kalan ayaktaki uzman geride kalır ("l").</summary>
-        static void TimeOut(Baskin.BState B)
-        {
-            B.Turn = B.MaxTurns;
-            Assert.IsTrue(Baskin.EndTurn(B));
-            Assert.AreNotEqual("player", B.Phase, "süre doldu");
         }
 
         // ---------- Bütünlük ----------

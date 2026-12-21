@@ -611,7 +611,8 @@ namespace Corrigible.Desk.Tests
         public void DeskGameScene_MapIsClippedToPaper()
         {
             // Bölge çokgenleri tasarım dikdörtgeninden 12 px'e kadar taşar (Grönland, Rusya'nın kuzeyi, Çukotka, Yeni Zelanda);
-            // kâğıt (MapBase) dikdörtgende biter. Görünür alanın RectMask2D'si taşanı keser.
+            // kâğıt (MapBase) dikdörtgende biter. Görünür alanın RectMask2D'si taşanı keser. Kırmızı ip ve gölgesi tek istisna
+            // (21 Aralık 2026): ip kâğıdın kenarından ekran katmanındaki iğneye, sayaç rayının önünden geçer.
             var scene = EditorSceneManager.OpenScene(DeskSpriteManifest.Root + "/Scenes/DeskGame.unity", OpenSceneMode.Additive);
             try
             {
@@ -622,8 +623,16 @@ namespace Corrigible.Desk.Tests
                 Assert.IsTrue(mask.enabled);
                 Assert.AreEqual(Vector4.zero, mask.padding, "kesim kâğıdın kenarında");
                 Assert.AreEqual(1, viewport.GetComponentsInChildren<Canvas>(true).Length, "iç tuval kesimi atlatır");
+                var layer = new SerializedObject(scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<LiberationMapLayer>(true)).Single());
+                var strings = new[] { "stringLine", "stringShadow" }.Select(n => layer.FindProperty(n).objectReferenceValue).ToArray();
+                foreach (var s in strings)
+                {
+                    Assert.IsNotNull(s, "ip bağlı");
+                    Assert.IsTrue(((Component)s).transform.IsChildOf(viewport), s.name + " haritanın görünür alanında");
+                    Assert.IsFalse(((UnityEngine.UI.MaskableGraphic)s).maskable, s.name + " kesilmez: ip iğneye kadar görünür");
+                }
                 foreach (var g in viewport.GetComponentsInChildren<UnityEngine.UI.MaskableGraphic>(true))
-                    Assert.IsTrue(g.maskable, g.name + " kesilmeli");
+                    if (!strings.Contains(g)) Assert.IsTrue(g.maskable, g.name + " kesilmeli");
             }
             finally { EditorSceneManager.CloseScene(scene, true); }
         }

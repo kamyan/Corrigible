@@ -240,6 +240,19 @@ namespace Corrigible.Tests
         /// <summary>Altın değer aşama 1'de (Core) Unity dışında, Mono koşum takımıyla yakalandı; sürüm 11'den beri Unity'de Core ile
         /// yakalanır: 36 odanın dökümü (kimlik, tür, ad, donanım, şart, satırlar, parçalar). Değişirse üretim değişmiştir: bilinçliyse
         /// <see cref="FacilityMaps.GeneratorVersion"/>'ı artır ve değeri yeniden yakala.</summary>
+        /// <summary>Baskın üç telsiz istasyonuyla oynanır (kayıt 27): her bölgenin, her kanadın, Mars'ın odasında tam üç istasyon.</summary>
+        [Test]
+        public void EveryRoom_HasExactlyThreeStations()
+        {
+            foreach (uint seed in new uint[] { 1, 7, 79, 4242 })
+            {
+                var plan = FacilityMaps.For(seed);
+                foreach (var r in plan.Rooms) Assert.AreEqual(3, Count(r.Rows, 'S'), seed + " " + r.Id);
+                foreach (var s in new[] { "mars_1", "mars_2", "mars_3" })
+                    foreach (var r in plan.Wing(s) ?? new List<FacilityRoom>()) Assert.AreEqual(3, Count(r.Rows, 'S'), seed + " " + r.Id);
+            }
+        }
+
         [Test]
         public void Golden_Seed79()
         {
@@ -248,15 +261,15 @@ namespace Corrigible.Tests
             // Sürüm 16 (Ek 5, 11 Aralık 2026): değerler Unity'de Core ile yakalandı. Sürüm 10–15'in alt bayrak değerleri (her bina şartı
             // aşaması kapalıyken) tek dizide, sürüm 16'nın üretimiyle. Ek5-A1c'de yeniden kilitlendi (sürüm 16 yayımlanmadı: donanım üçünden
             // eşit, Ek5-S69; saldırı odasında kepenk ve menfez, Ek5-S71 (b)); A1'in değerleri sırasıyla 0xADE0FB14, 0x383DB718, 0x5878D6AA,
-            // 0x551B9941, 0x3DF6BF07, 0xAB64518B, 0xD848F1A8
-            Assert.AreEqual(0x05B8ED85u, FacilityMaps.Digest(FacilityMaps.For(79)), "sürüm 16: bütün şartlar");
-            Assert.AreEqual(0xE404F0DBu, FacilityMaps.Digest(FacilityMaps.For(79, new FacilityRules(true, true, true, true, true, true, true, true, true, true, false))), "istif kapalı");
-            Assert.AreEqual(0xFF2966F3u, FacilityMaps.Digest(FacilityMaps.For(79, new FacilityRules(true, true, true, true, true, true, true, true, false, false, false))), "kereste ve soğuk koridor da kapalı");
-            Assert.AreEqual(0x5BC82B46u, FacilityMaps.Digest(FacilityMaps.For(79, new FacilityRules(true, true, true, true, true, true, false, false, false, false, false))), "döküm oluğu ve su da kapalı");
-            Assert.AreEqual(0xE5CD1B7Cu, FacilityMaps.Digest(FacilityMaps.For(79, new FacilityRules(true, true, true, true, false, false, false, false, false, false, false))), "kabin ve varil de kapalı");
-            Assert.AreEqual(0x016A57C2u, FacilityMaps.Digest(FacilityMaps.For(79, new FacilityRules(true, true, false, false, false, false, false, false, false, false, false))), "robot kol ve yürüyen yol da kapalı (Katar ve Yalpa açık)");
+            // 0x551B9941, 0x3DF6BF07, 0xAB64518B, 0xD848F1A8. Kayıt 27'de yeniden kilitlendi: her odada tam üç telsiz istasyonu.
+            Assert.AreEqual(0xCC9910B1u, FacilityMaps.Digest(FacilityMaps.For(79)), "sürüm 16: bütün şartlar");
+            Assert.AreEqual(0xEE06C7AFu, FacilityMaps.Digest(FacilityMaps.For(79, new FacilityRules(true, true, true, true, true, true, true, true, true, true, false))), "istif kapalı");
+            Assert.AreEqual(0xAEF98AF7u, FacilityMaps.Digest(FacilityMaps.For(79, new FacilityRules(true, true, true, true, true, true, true, true, false, false, false))), "kereste ve soğuk koridor da kapalı");
+            Assert.AreEqual(0xD162E31Eu, FacilityMaps.Digest(FacilityMaps.For(79, new FacilityRules(true, true, true, true, true, true, false, false, false, false, false))), "döküm oluğu ve su da kapalı");
+            Assert.AreEqual(0xD334B85Bu, FacilityMaps.Digest(FacilityMaps.For(79, new FacilityRules(true, true, true, true, false, false, false, false, false, false, false))), "kabin ve varil de kapalı");
+            Assert.AreEqual(0x1E4C4F97u, FacilityMaps.Digest(FacilityMaps.For(79, new FacilityRules(true, true, false, false, false, false, false, false, false, false, false))), "robot kol ve yürüyen yol da kapalı (Katar ve Yalpa açık)");
             // Bütün alt bayraklar kapalıyken plan (şartlar aşama 11'inki)
-            Assert.AreEqual(0xEE6DA46Du, FacilityMaps.Digest(FacilityMaps.For(79, FacilityRules.None)), "alt bayraklar kapalı");
+            Assert.AreEqual(0xB275A1BEu, FacilityMaps.Digest(FacilityMaps.For(79, FacilityRules.None)), "alt bayraklar kapalı");
         }
 
         /// <summary>Aşama 12 (K4): önbellek anahtarı tohum ve alt bayraklar; aynı tohum farklı bayrakla farklı plan nesnesi ve şart, bayraksız
@@ -664,7 +677,7 @@ namespace Corrigible.Tests
                                 foreach (var t in r.Vents.Concat(r.West)) Assert.AreEqual("floor", r.BaseCells[t.Y, t.X].T, $"{r.Id}: {t.X},{t.Y} kablo");
                                 break;
                             case "sogutma": Assert.IsTrue(cool >= 0 && cool <= 2, $"{r.Id}: sogutma {cool}"); break;
-                            case "kalabalik": Assert.IsTrue(civ >= 0 && civ <= 2, $"{r.Id}: kalabalik {civ}"); break;
+                            case "kalabalik": Assert.AreEqual(3, Count(r.Rows, 'S'), r.Id + ": her odada üç istasyon"); break;
                             case "fabrika": Assert.IsTrue(spawner >= 0 && spawner <= 1, $"{r.Id}: fabrika {spawner}"); break;
                         }
                         // Duvar/kablo ekleyen özellik nesneye dokunmaz
@@ -673,7 +686,7 @@ namespace Corrigible.Tests
             }
             foreach (var kv in deltas.OrderBy(k => k.Key, StringComparer.Ordinal)) TestContext.WriteLine($"{kv.Key}: en büyük fark {kv.Value}");
             // Her özellik en az bir odada işler
-            foreach (var id in new[] { "eeu", "jk", "af", "ru", "in", "sea" }) Assert.Greater(deltas[id], 0, id);
+            foreach (var id in new[] { "eeu", "jk", "af", "ru", "sea" }) Assert.Greater(deltas[id], 0, id);
         }
 
         /// <summary>Bölme kepenginin (<see cref="FacilityRoom.ShutterPartition"/>) taslakta duvar olmayıp dökümde duvar ya da kepenk olan

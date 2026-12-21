@@ -32,8 +32,8 @@ namespace Corrigible.Desk.EditorTools
     /// (Ek4-V161). Saldırı odasının menfezi ve iç kepengi (Ek5-S71 b) tasarımda yoktur, tahtaya konmaz (kare = tasarım; oyunda veri farkı).
     /// Makine türü Rev6-S37'ye göre: robot ve kaldırıcı bakım robotu, dron dron, havan bölgenin imza makinesi (VERITY zdron, HEADWATER bomba;
     /// Ek4-S153). Yürüme niyeti yazılmaz (Ek5-S23); saldırı niyetinin yönü Core'un hedef kuralıyla tasarımın hedefine en yakın yön (Ek4-V160).</item>
-    /// <item><b>Özel kartlar:</b> R06 kasa açık ve boş, yük Walter'da, kapı ÇIKIŞ, dört makine UYANDI; R07 kaçış, yük Walter'da; R08 son tur,
-    /// Walter (yük) ve Agnes kapı karesinde (S7 c'de oyunda oluşmayan an, Ek5-V42), Quinn B5'te hareketi kullanılmış, YETİŞEMEZ; R09 kapıdaki ekip
+    /// <item><b>Özel kartlar:</b> R06 kasa açık ve boş, yük Walter'da, kapı ÇIKIŞ, dört makine UYANDI; R07 kaçış, yük Walter'da; R08 tur 8,
+    /// Walter (yük) ve Agnes kapı karesinde (S7 c'de oyunda oluşmayan an, Ek5-V42), Quinn B5'te hareketi kullanılmış; R09 kapıdaki ekip
     /// <see cref="ExitAtTheDoor"/> ile çıkar, baskın kazanılır (sonuç kartı); R10 HEADWATER savunmasının tek odası, GELDİ etiketleri ve halkaları.</item>
     /// <item><b>Denetim:</b> <see cref="Check"/> tahtayı tasarımın kare listeleriyle karşılaştırır (kare adlarıyla): <c>Hard</c> yükleyicinin
     /// yazamadığı (0 olmalı), <c>Data</c> Core'un verdiği ve yükleyicinin bilerek değiştirmediği farklar, sınıflarıyla (Rev6-S37, Ek4-S153,
@@ -150,8 +150,9 @@ namespace Corrigible.Desk.EditorTools
             public bool Defense, Escape, CrateOpen;
             /// <summary>R09: baskın bitti, kazanıldı (sonuç kartı); kapıdaki ekip <see cref="ExitAtTheDoor"/> ile çıkar.</summary>
             public bool Won;
-            /// <summary>Tasarımın turu (−1 son tur) ve tur sayısı (saldırı 8, savunma 10; oyunun saldırı odası <c>facilityTargetTurns</c>).</summary>
+            /// <summary>Tasarımın turu (−1: tasarımın son turu, <see cref="Turns"/>). Oyunda tur sınırı yoktur (20 Aralık 2026); sayı yalnız tasarımındır.</summary>
             public int Turn = 1, Turns = 8;
+            public int DesignTurn => Turn < 0 ? Turns : Turn;
             public readonly List<(int U, int V)> Walls = new List<(int U, int V)>(), Cables = new List<(int U, int V)>();
             /// <summary>Tasarımın tek kapısı (kuzey kenar D8/E8; kaçıştan önce GİRİŞ, kaçışta ÇIKIŞ); Core'un kapısıyla karşılaştırılır.</summary>
             public readonly List<(int U, int V)> Gate = new List<(int U, int V)>();
@@ -167,10 +168,7 @@ namespace Corrigible.Desk.EditorTools
             /// <summary>Yetenek kuruluyken köşe parantezli kareler (states7.js <c>brackets</c> ve <c>bracketHot</c>; R03); sıcak olan imlecin karesi.
             /// Yalnız sunum: Core'da EMP düz hatta 2–5 kareye atılır, R03'ün F4'ü ile G6'sı Walter'ın hattında değildir. <see cref="Moment"/> çizer.</summary>
             public readonly List<(int U, int V)> Brackets = new List<(int U, int V)>();
-            /// <summary>Son turun onayında yalnız yetişemeyenler (R08: "Quinn yetişemez."; Ek5-E10). Yalnız sunum: oyun tahtadaki her uzmanı yazar
-            /// (Ek5-V165), <see cref="Moment"/> öbür satırları karenin verisinden çıkarır.</summary>
-            public bool OnlyLate;
-            /// <summary>Saha rölesinin tasarım canı (R10: 3/4); −1 yok.</summary>
+            /// <summary>Tasarımın saha rölesinin canı (R10: 3/4); oyunda telsiz istasyonudur. −1 yok.</summary>
             public int RelayHp = -1, RelayMax = -1;
             /// <summary>Görev formundaki donanımın tasarım canı (R01–R09 "Ana vana · H1" 3/3, states7.js <c>MI.hw</c>); −1 yok. Oyunda
             /// <c>facilityValveHp</c> (Ek5-V36).</summary>
@@ -287,7 +285,7 @@ namespace Corrigible.Desk.EditorTools
             s.DeviceHp = 3; s.DeviceMax = 3;
         }
 
-        /// <summary>HEADWATER · kereste fabrikası, savunmanın odası (states7.js :22 <c>ROOMS</c>): saha rölesi E5, üç palet, tomruk B2, soğutma C3.</summary>
+        /// <summary>HEADWATER · kereste fabrikası, savunmanın odası (states7.js :22 <c>ROOMS</c>): saha rölesi (oyunda telsiz istasyonu) E5, üç palet, tomruk B2, soğutma C3.</summary>
         static void RoomS(Spec s)
         {
             Put(s, "relay", 4, 3);
@@ -349,18 +347,18 @@ namespace Corrigible.Desk.EditorTools
             r07.Machines.AddRange(new[] { Robot(4, 3), E("drone", 2, 4, 2, 2, 2, 3, 4), Mortar() });
             yield return r07;
 
-            // R08: son tur (8/8), Walter (yük) E8'de ve Agnes D8'de kapı karesinde (Ek5-V42), Quinn B5 seçili, hareketi kullanıldı (tasarımın
-            // AB.A({ mv: 'used' })'u; yürüyüş alanı yok), YETİŞEMEZ (onay kare adımında; satırı yalnız Quinn'in);
+            // R08: tur 8, Walter (yük) E8'de ve Agnes D8'de kapı karesinde (Ek5-V42), Quinn B5 seçili, hareketi kullanıldı (tasarımın
+            // AB.A({ mv: 'used' })'u; yürüyüş alanı yok); onay kare adımında;
             // robot E5 yürür (niyet yok), dron A5 → B5 (2), havan → D8 (3)
             var r08 = New("R08", -1); RoomV(r08);
-            r08.Escape = true; r08.CrateOpen = true; r08.OnlyLate = true;
+            r08.Escape = true; r08.CrateOpen = true;
             Mates(r08, Walter(4, 0, load: true), Agnes(3, 0), Quinn(1, 3, moved: true));
             r08.Machines.Add(E("robot", 4, 3, 2, 2, 1).Looks(4, 2));
             r08.Machines.Add(E("drone", 0, 3, 2, 2, 2, 1, 3));
             r08.Machines.Add(Mortar(3, 0));
             yield return r08;
 
-            // R09: baskın bitti (son tur); kapıdaki ekip (Agnes D8, Walter E8 yüklü, Quinn D7 3/4) ExitAtTheDoor ile çıkar, sonuç kartı;
+            // R09: baskın bitti (tur 8); kapıdaki ekip (Agnes D8, Walter E8 yüklü, Quinn D7 3/4) ExitAtTheDoor ile çıkar, sonuç kartı;
             // robot E5 1/2, niyetsiz
             var r09 = New("R09", -1); RoomV(r09);
             r09.Escape = true; r09.CrateOpen = true; r09.Won = true;
@@ -745,12 +743,12 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>Tasarımın nesne türü → Core nesnesi; hedef kasa null (odanın kendi hedef türü).</summary>
         public static string KindOf(string design) => design switch
         {
-            "cond" => "cool", "civil" => "civ", "pano" => "pano", "antenna" => "anten", "valve" => "vana", "copy" => "spawner",
-            "crate" => null, "relay" => Baskin.RelayKind, "logs" => "kereste",
+            "cond" => "cool", "civil" => Baskin.StationKind, "pano" => "pano", "antenna" => "anten", "valve" => "vana", "copy" => "spawner",
+            "crate" => null, "relay" => Baskin.StationKind, "logs" => "kereste",
             // Ek5-G8a: varil; kül yanmış yığındır (Lay kereste koyar, Settle kaldırır: sunum yerinde kül izi bırakır)
             "barrel" => "varil", "ash" => "kereste",
-            // Ek5-G8b: robot kolun kaidesi, hurda, kopya dolabı, sivil sunucu
-            "robotArm" => "kol", "scrap" => "hurda", "copyT" => "spawner", "civilT" => "civ",
+            // Ek5-G8b: robot kolun kaidesi, hurda, kopya dolabı, telsiz istasyonu (tasarımda sivil sunucu)
+            "robotArm" => "kol", "scrap" => "hurda", "copyT" => "spawner", "civilT" => Baskin.StationKind,
             _ => throw new ArgumentException("nesne türü: " + design),
         };
 
@@ -758,7 +756,7 @@ namespace Corrigible.Desk.EditorTools
         /// Donanımların (pano, anten, vana) canı dengeden gelir (<see cref="DeviceMax"/>).</summary>
         static readonly Dictionary<string, int> FallbackHp = new Dictionary<string, int>
         {
-            ["cool"] = 1, ["civ"] = 1, ["spawner"] = 2, ["kereste"] = 1, ["node"] = 4, [Baskin.RelayKind] = 4, ["varil"] = 1,
+            ["cool"] = 1, [Baskin.StationKind] = 3, ["spawner"] = 2, ["kereste"] = 1, ["node"] = 4, ["varil"] = 1,
             // Ek5-G8b: robot kolun kaidesi (SetupArm: NewObj("kol", 1)); hurdanın canı tahtanın kuralından (MoveRules.ScrapHp, Lay)
             ["kol"] = 1, ["hurda"] = 1,
         };
@@ -1041,7 +1039,7 @@ namespace Corrigible.Desk.EditorTools
                 var u = specialists.FirstOrDefault(x => Baskin.UnitTypes[x.Type].Short[0] == m.Letter)
                         ?? throw new InvalidOperationException(s.Card + ": kadroda " + m.Letter + " yok");
                 u.X = m.U; u.Y = m.V;
-                u.Dead = u.Out = u.Left = u.Locked = u.Frozen = u.Cab = u.Breath = false;
+                u.Dead = u.Out = u.Locked = u.Frozen = u.Cab = u.Breath = false;
                 u.Hp = Math.Max(1, u.Max - (m.Max - m.Hp));
                 u.Moved = m.Moved; u.Acted = m.Acted;
                 // Ek5-G8a: makinenin kilidi (A7'nin KİLİTLİ damgası); Core'da kilitli uzmanın hareketi tur başında biter (Moved)
@@ -1088,10 +1086,7 @@ namespace Corrigible.Desk.EditorTools
 
             B.Spawns.Clear();
             foreach (var p in s.Rings) B.Spawns.Add(new Baskin.Pt(p.U, p.V));
-            int want = s.Turn < 0 ? B.MaxTurns : s.Turn;
-            if (want > B.MaxTurns) { r?.AddData(FixtureDiff, "tasarımın turu " + want + " odanın tur sayısını (" + B.MaxTurns + ") aşıyor: son tur"); want = B.MaxTurns; }
-            if (want < 1) want = 1;
-            B.Turn = want;
+            B.Turn = Math.Max(s.DesignTurn, 1);
             B.Phase = "player";
             B.Escape = s.Escape;
             // Ek5-G8a: kırağının buzu bu tur (Core: FrostUntil ≥ Turn; kırağı geçen evrede bastı)
@@ -1196,7 +1191,7 @@ namespace Corrigible.Desk.EditorTools
             var room = B?.Room;
             if (room == null) { r.Hard.Add("tesis odası yok"); return r; }
             r.Header = s.Card + " · " + room.Id + " · " + room.NameKey + " · oda " + room.Index + (Baskin.IsAttackRoom(B) ? " (saldırı odası)" : "")
-                       + (Baskin.IsDefense(B) ? " savunma" : "") + " · tur " + B.Turn + "/" + B.MaxTurns + " · tohum " + B.Params?.MapSeed
+                       + (Baskin.IsDefense(B) ? " savunma" : "") + " · tur " + B.Turn + " · tohum " + B.Params?.MapSeed
                        + " · kapı " + Sqs(room.West.Select(p => (p.X, p.Y)));
             void Expect(bool ok, string good, string bad) { if (ok) r.Ok.Add(good); else r.Hard.Add(bad); }
             Expect(Baskin.IsAttackRoom(B) && room.Index == FacilityMaps.AttackIndex, "tek oda: kanadın saldırı odası (" + room.Index + ")",
@@ -1257,9 +1252,9 @@ namespace Corrigible.Desk.EditorTools
                     objects++;
                     if (it.Design == "relay" && s.RelayMax > 0)
                     {
-                        Expect(o.Max - o.Hp == s.RelayMax - s.RelayHp, "saha rölesi " + Sq(x, y) + " " + o.Hp + "/" + o.Max + " (tasarım " + s.RelayHp + "/" + s.RelayMax + ")",
-                            "saha rölesi " + o.Hp + "/" + o.Max + ", tasarım " + s.RelayHp + "/" + s.RelayMax);
-                        r.AddData(FixtureDiff, "saha rölesi tek kare " + Sq(x, y) + ", tasarımda 2 × 2 (Rev6-S38)");
+                        Expect(o.Max - o.Hp == s.RelayMax - s.RelayHp, "telsiz istasyonu " + Sq(x, y) + " " + o.Hp + "/" + o.Max + " (tasarım " + s.RelayHp + "/" + s.RelayMax + ")",
+                            "telsiz istasyonu " + o.Hp + "/" + o.Max + ", tasarım " + s.RelayHp + "/" + s.RelayMax);
+                        r.AddData(FixtureDiff, "telsiz istasyonu tek kare " + Sq(x, y) + ", tasarımda 2 × 2 (Rev6-S38)");
                     }
                     if (Baskin.IsDevice(o.K) && s.DeviceMax > 0)
                     {
@@ -1341,9 +1336,8 @@ namespace Corrigible.Desk.EditorTools
             if (s.Armed.Row != null) CheckArmed(B, s, r);
 
             // Tur, kaçış, halkalar
-            int turn = s.Turn < 0 ? B.MaxTurns : Math.Min(Math.Max(s.Turn, 1), B.MaxTurns);
-            Expect(B.Turn == turn, "tur " + B.Turn + "/" + B.MaxTurns, "tur " + B.Turn + ", beklenen " + turn);
-            if (B.MaxTurns != s.Turns) r.AddData(FixtureDiff, "odanın tur sayısı " + B.MaxTurns + ", tasarım " + s.Turns + (s.Turn < 0 ? " (son tur " + B.MaxTurns + "/" + B.MaxTurns + ", tasarım " + s.Turns + "/" + s.Turns + ")" : ""));
+            int turn = Math.Max(s.DesignTurn, 1);
+            Expect(B.Turn == turn, "tur " + B.Turn, "tur " + B.Turn + ", beklenen " + turn);
             Expect(B.Escape == s.Escape, s.Escape ? "kaçış" : "kaçıştan önce", "kaçış " + B.Escape + ", beklenen " + s.Escape);
             // Ek5-G8b: evre (oyuncunun evresi; şartın bu turun sonunda işleyip işlemediği Core'un tur şeridinden, Baskin.Hazards.Next) ve
             // tasarımın tur şeridi (MI(turn, ev)): Core'un takvimi olan şartta kartın turunda ikisi uyuşmalı (sapma), sonraki turlardaki fark veri
@@ -1352,8 +1346,8 @@ namespace Corrigible.Desk.EditorTools
             {
                 var hv = B.Ev == null ? null : Baskin.Hazards(B);
                 string next = hv?.Next;
-                var strip = hv == null ? new List<int>() : Enumerable.Range(1, B.MaxTurns).Where(i => i < hv.Turns.Length && hv.Turns[i] != null).ToList();
-                string phase = "evre " + B.Phase + " · tur " + B.Turn + "/" + B.MaxTurns + (B.Ev == null ? " · şart yok"
+                var strip = hv == null ? new List<int>() : Enumerable.Range(1, s.Turns).Where(i => i < hv.Turns.Length && hv.Turns[i] != null).ToList();
+                string phase = "evre " + B.Phase + " · tur " + B.Turn + (B.Ev == null ? " · şart yok"
                     : next != null ? " · bu tur sonunda " + next : strip.Count == 0 ? " · şartın takvimi yok (hep açık)" : " · şart bu tur sonunda işlemez")
                     + (strip.Count == 0 ? "" : " · Core'un şeridi " + string.Join(",", strip));
                 Expect(B.Phase == "player", phase, phase + " (beklenen oyuncunun evresi)");
@@ -1364,7 +1358,7 @@ namespace Corrigible.Desk.EditorTools
                     bool design = s.EventTurns.Contains(B.Turn);
                     Expect(design == (next != null), "evre: tasarımın şeridi bu tur " + (design ? "olaylı" : "olaysız") + ", Core'unki de",
                         "evre: tasarımın şeridi bu tur " + (design ? "olaylı" : "olaysız") + ", Core'un " + (next ?? "olaysız"));
-                    var later = Enumerable.Range(B.Turn + 1, Math.Max(0, B.MaxTurns - B.Turn)).Where(i => s.EventTurns.Contains(i) != strip.Contains(i)).ToList();
+                    var later = Enumerable.Range(B.Turn + 1, Math.Max(0, s.Turns - B.Turn)).Where(i => s.EventTurns.Contains(i) != strip.Contains(i)).ToList();
                     if (later.Count > 0) r.AddData(FixtureDiff, "tur şeridi: tasarım " + string.Join(",", s.EventTurns) + ", Core " + string.Join(",", strip) + " (sonraki turlar; Core'un takvimi)");
                 }
             }
@@ -1834,11 +1828,6 @@ namespace Corrigible.Desk.EditorTools
                     src.Current.EventHeld.Text = RaidEventText.Of(src.Current.EventHeld);
                     src.Hud.Render(src.Current);
                 }
-                if (s.OnlyLate)
-                {
-                    src.Current.LastTurnLines = src.Current.LastTurnLines.Where(l => !string.IsNullOrEmpty(l.Strong)).ToArray();
-                    src.Hud.Render(src.Current);
-                }
                 yield break;
             }
             var shooter = At(s.Machines.Single(m => m.Active));
@@ -1881,7 +1870,7 @@ namespace Corrigible.Desk.EditorTools
                 Time.timeScale = 0;
             }
             finally { src.Changed -= Published; board.EffectPlaying -= Played; }
-            if (!board.IntentLayer[board.IntentOverlay[shooter.Id]].Beam) throw new InvalidOperationException(card + ": an kaçtı, dronun ışını söndü");
+            if (board.IntentOverlay.TryGetValue(shooter.Id, out int arrow) && !board.IntentLayer[arrow].Beam) throw new InvalidOperationException(card + ": an kaçtı, dronun ışını söndü");
         }
 
         /// <summary>R04'ün darbesi: makinenin saldırısı uzmanın karesine, ardına 1 hasar; uzmanın canı da iner. Yalnız fikstürün durumu ve efekt
@@ -1889,7 +1878,13 @@ namespace Corrigible.Desk.EditorTools
         public static void StageHit(Baskin.BState B, Baskin.Unit shooter, Baskin.Unit victim)
         {
             int at = B.FxList.FindIndex(f => f.K == "attack" && f.Unit == shooter.Id);
-            if (at < 0) throw new InvalidOperationException("dronun atışı yok");
+            // Kayıt 27: hattında hedef olmayan makine ateşini tutar; kartın atışı o zaman fikstürün sırasına (sonraki makineden önce) eklenir
+            if (at < 0)
+            {
+                at = B.FxList.FindIndex(f => f.K == "attack" && B.Units.Any(u => u.Id == f.Unit && u.Order > shooter.Order));
+                if (at < 0) at = B.FxList.Count;
+                B.FxList.Insert(at, new Baskin.Fx { K = "attack", Unit = shooter.Id });
+            }
             (B.FxList[at].X, B.FxList[at].Y) = (victim.X, victim.Y);
             B.FxList.Insert(at + 1, new Baskin.Fx { K = "dmg", Unit = victim.Id, X = victim.X, Y = victim.Y, N = 1 });
             victim.Hp--;

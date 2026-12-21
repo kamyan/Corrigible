@@ -144,7 +144,7 @@ namespace Corrigible.Desk.Tests
         {
             WithHud(() =>
             {
-                void Hover() => hud.Render(new RaidViewModel { Turn = 1, Turns = 8, Phase = "player", HoverCard = new RaidInspectorModel { Title = "F5", Rows = new[] { new RaidCardRow { Text = "3 kare · güvenli" } } } });
+                void Hover() => hud.Render(new RaidViewModel { Turn = 1, Phase = "player", HoverCard = new RaidInspectorModel { Title = "F5", Rows = new[] { new RaidCardRow { Text = "3 kare · güvenli" } } } });
                 Hover(); At(card, 1504, 872, 400, 88);
                 note.Show(FirstTime(), true); At(card, 1504, 768 - 12 - 88, 400, 88); Hover(); At(card, 1504, 668, 400, 88);
                 var tall = FirstTime(); tall.Body = "Bir\niki\nüç\ndört"; note.Show(tall, true); At(card, 1504, 718 - 12 - 88, 400, 88); Assert.AreEqual(12, Box(note).yMin - Box(card).yMax, .01f);
@@ -164,7 +164,7 @@ namespace Corrigible.Desk.Tests
                 RaidViewModel Vm(bool selected, bool finished = false)
                 {
                     var team = new[] { new RaidTeamModel { Letter = 'T', Person = "Agnes", Role = "Teknisyen", Hp = 3, Max = 3, MoveRange = 4, Power = 1 } };
-                    return new RaidViewModel { Turn = 1, Turns = 8, Phase = finished ? "won" : "player", Finished = finished, Team = team, UnitCard = selected ? team[0] : null, UnitRows = new[] { new RaidCardRow { Text = "Hareket" }, new RaidCardRow { Text = "Sabotaj" } }, HoverCard = new RaidInspectorModel { Title = "F5", Rows = new[] { new RaidCardRow { Text = "3 kare · güvenli" } } } };
+                    return new RaidViewModel { Turn = 1, Phase = finished ? "won" : "player", Finished = finished, Team = team, UnitCard = selected ? team[0] : null, UnitRows = new[] { new RaidCardRow { Text = "Hareket" }, new RaidCardRow { Text = "Sabotaj" } }, HoverCard = new RaidInspectorModel { Title = "F5", Rows = new[] { new RaidCardRow { Text = "3 kare · güvenli" } } } };
                 }
                 Assert.IsFalse(SiginakTutorial.NoteOnRight(null, false), "henüz yayım yok"); Assert.IsTrue(SiginakTutorial.NoteOnRight(null, true));
                 var log = PersonCardProbe.Get<RaidFieldLogView>(hud, "fieldLog");
@@ -192,11 +192,17 @@ namespace Corrigible.Desk.Tests
             var sim = FacilityDeskKit.New(); sim.Facility.Counter.Clear(); foreach (var _ in FacilityCounters.Classes) sim.Facility.Counter.Add(0); sim.Facility.Counter[0] = 1; Assert.AreEqual(1, sim.Countermeasures.Count);
             WithHud(() =>
             {
-                hud.Render(new RaidViewModel { Turn = 1, Turns = 8, Phase = "player", HoverCard = new RaidInspectorModel { Title = "Bakım robotu", Tone = RaidInspectTone.Ai, Wrench = true, Hp = 2, Max = 2, Rows = new[] { "E4’e vurur · sıra 1", "Bitişik kareye vurur (2 hasar) ya da hasarlı hedef dolabı onarır.", "Zırh" }.Select(x => new RaidCardRow { Text = x }).ToArray() } });
+                hud.Render(new RaidViewModel { Turn = 1, Phase = "player", HoverCard = new RaidInspectorModel { Title = "Bakım robotu", Tone = RaidInspectTone.Ai, Wrench = true, Hp = 2, Max = 2, Rows = new[] { "E4’e vurur · sıra 1", "Bitişik kareye vurur (2 hasar) ya da hasarlı hedef dolabı onarır.", "Zırh" }.Select(x => new RaidCardRow { Text = x }).ToArray() } });
                 var turns = PersonCardProbe.Get<RaidTurnPanelView>(hud, "turnPanel"); var top = PersonCardProbe.Get<RaidTopButtonsView>(hud, "topButtons"); var command = PersonCardProbe.Get<RaidCommandView>(hud, "command");
-                var steps = PlanningTutorialFlow.Steps.Where(s => s.Id.StartsWith("raid") || s.Id == "result").ToArray(); Assert.AreEqual(9, steps.Length); float highest = float.MaxValue; string which = null; var lines = new List<string>();
+                var steps = PlanningTutorialFlow.Steps.Where(s => s.Id.StartsWith("raid") || s.Id == "result").ToArray(); Assert.AreEqual(10, steps.Length); float highest = float.MaxValue; string which = null; var lines = new List<string>(); var bad = new List<string>();
                 var all = steps.Concat(PlanningTutorialFlow.FirstNotes).Select(s => (s.Id, s.Info, First: PlanningTutorialFlow.FirstNotes.Contains(s), Title: (Func<string>)(() => PlanningTutorialFlow.TitleText(s)), Body: (Func<string>)(() => PlanningTutorialFlow.BodyText(s, sim))))
-                    .Concat(TutorialFlow.Steps.Where(s => s.Id == "raid" || s.Id == "result").Select(s => (Id: "kartsız " + s.Id, s.Info, First: false, Title: (Func<string>)(() => Loc.T(s.Title)), Body: (Func<string>)(() => TutorialFlow.BodyText(s, sim))))).ToArray(); Assert.AreEqual(16, all.Length);
+                    .Concat(TutorialFlow.Steps.Where(s => s.Id == "raid" || s.Id == "result").Select(s => (Id: "kartsız " + s.Id, s.Info, First: false, Title: (Func<string>)(() => Loc.T(s.Title)), Body: (Func<string>)(() => TutorialFlow.BodyText(s, sim)))))
+                    // Öğretici baskın (Ö6): eğitim odasının tahta metni ve senaryonun notları (inceleme, 21 Aralık 2026: EN tahta metni dört satırı aşıyordu)
+                    .Concat(new[] { (Id: "eğitim odası raidBoard", Info: true, First: false, Title: (Func<string>)(() => PlanningTutorialFlow.TitleText(steps[0])), Body: (Func<string>)(() => PlanningTutorialFlow.TutorialBoardBody)) })
+                    .Concat(PlanningTutorialFlow.ScriptNotes.Select((n, i) => (Id: "senaryo " + i, Info: false, First: false, Title: (Func<string>)(() => Loc.T(n.Title)), Body: (Func<string>)(() => Loc.T(n.Body)))))
+                    // Ö7: baskının yeni İLK KEZ notları (robotlar, binalar, olaylar, bölge kuralları; eski dördü yukarıda)
+                    .Concat(FirstTimeCatalog.Raid.Where(e => !e.Legacy).Select(e => (Id: "İLK KEZ " + e.Id, Info: false, First: true, Title: (Func<string>)(() => e.Title(new FirstTimeContext { Sim = sim })), Body: (Func<string>)(() => e.Body(new FirstTimeContext { Sim = sim })))))
+                    .ToArray(); Assert.AreEqual(17 + PlanningTutorialFlow.ScriptNotes.Length + FirstTimeCatalog.Raid.Count(e => !e.Legacy), all.Length);
                 foreach (var lang in new[] { DeskLang.Tr, DeskLang.En })
                 {
                     DeskLoc.Instance.SetLanguage(lang);
@@ -218,7 +224,10 @@ namespace Corrigible.Desk.Tests
                             }
                             var body = Text("body"); body.ForceMeshUpdate(); Assert.AreEqual(96 + body.textInfo.lineCount * 25 + 46, box.height, .01f, at + ": boy satır sayısından");
                             int sentences = System.Text.RegularExpressions.Regex.Matches(s.Body(), @"[.!?](?=\s|$)").Count; lines.Add(at + " " + sentences + " cümle " + body.textInfo.lineCount + " satır");
-                            Assert.That(sentences, Is.InRange(1, 3), at + ": " + s.Body()); Assert.LessOrEqual(body.textInfo.lineCount, 4, at + ": " + s.Body()); StringAssert.DoesNotContain("’", s.Body(), at);
+                            // Bütün aşımlar birlikte yazılır (Ö7: altmışa yakın İLK KEZ notu)
+                            if (sentences < 1 || sentences > 3) bad.Add(at + ": " + sentences + " cümle · " + s.Body());
+                            if (body.textInfo.lineCount > 4) bad.Add(at + ": " + body.textInfo.lineCount + " satır · " + s.Body());
+                            StringAssert.DoesNotContain("’", s.Body(), at);
                             Assert.Less(Span(Text("head")).right, Span(Text("step")).left, at); if (!first && s.Info) Assert.Less(Box(Get<Button>("ok")).xMax, Box(Get<Button>("skip")).xMin, at + ": eylemler");
                             foreach (var other in new Component[] { turns, command, card }) Assert.IsFalse(Box(other).Overlaps(box), at + ": " + other.name);
                             foreach (var b in top.GetComponentsInChildren<Button>()) { Assert.IsFalse(Box(b).Overlaps(box), at + ": " + b.name); Assert.IsFalse(Box(b).Overlaps(Box(card)), at + ": kart " + b.name); }
@@ -226,6 +235,7 @@ namespace Corrigible.Desk.Tests
                         }
                 }
                 TestContext.WriteLine("sağ altta en uzun not " + (960 - highest) + " px: " + which + "\n" + string.Join("\n", lines));
+                Assert.IsEmpty(bad, string.Join("\n", bad));
             });
         }
 
@@ -265,13 +275,13 @@ namespace Corrigible.Desk.Tests
                     Assert.AreEqual(Hex(tile.Style.guideColor), Hex(RaidTheme.Active.Get("labels.ek5.guide.fill"))); Assert.AreEqual(Yellow, Hex(frame.color)); Assert.AreEqual(1, frame.color.a, "çerçeve opak");
 
                     // Üç HUD hedefi: hücreler, ilk yetenek satırı, EMRİ İLET (ekran px, sol üst)
-                    hud.Render(new RaidViewModel { Turn = 1, Turns = 8, Phase = "player" });
+                    hud.Render(new RaidViewModel { Turn = 1, Phase = "player" });
                     var rows = new Rect(30, 810, 352, 44); var personCard = new Rect(16, 636, 380, 428);
                     var anchors = hud.GetComponentsInChildren<TutorialAnchor>(); Rect Target(string id) => Box(anchors.Single(a => a.Id == id));
                     foreach (var lang in new[] { DeskLang.Tr, DeskLang.En })
                         foreach (var (id, key) in new[] { (TutorialTargets.RaidTurns, "BAK"), (TutorialTargets.RaidAbility, "Q · YETENEK"), (TutorialTargets.RaidEnd, "EMRİ İLET") })
                         {
-                            DeskLoc.Instance.SetLanguage(lang); hud.Render(new RaidViewModel { Turn = 1, Turns = 8, Phase = "player" });
+                            DeskLoc.Instance.SetLanguage(lang); hud.Render(new RaidViewModel { Turn = 1, Phase = "player" });
                             var target = id == TutorialTargets.RaidAbility ? rows : Target(id); string at = lang + " " + id + " " + target;
                             Vector3 a = screen.TransformPoint(new Vector3(screen.rect.xMin + target.xMin, screen.rect.yMax - target.yMax)), b = screen.TransformPoint(new Vector3(screen.rect.xMin + target.xMax, screen.rect.yMax - target.yMin));
                             p.Point(Rect.MinMaxRect(a.x, a.y, b.x, b.y), Loc.T(key)); Call("LateUpdate");

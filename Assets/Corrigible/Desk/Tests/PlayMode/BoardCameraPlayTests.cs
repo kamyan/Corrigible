@@ -88,6 +88,32 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
+        /// Telsiz masası (geliştirici kararı, 20 Aralık 2026): CRT'ye ve telsize tık kamerayı götürmez; oda K1'de kalır.
+        /// CRT'ye yalnız baskın emrinin dalışı gider (<see cref="SiginakCameraRig.BeginDive"/>).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator RadioDesk_Click_KeepsTheCamera()
+        {
+            var rig = BoardPlayKit.Rig;
+            Assert.AreEqual(SiginakPose.Desk, rig.Current, "oda K1'de açılır");
+            var targets = Object.FindObjectsByType<DeskTarget>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+                .Where(t => t.Title == "TELSİZ HATTI" || t.Title == "TELSİZ · K-07").ToArray();
+            Assert.AreEqual(2, targets.Length, "CRT ve telsiz");
+            var before = BoardPlayKit.Snapshot();
+            log = new PoseLog(rig);
+            foreach (var target in targets)
+            {
+                BoardPlayKit.Click(target.gameObject);
+                yield return BoardPlayKit.Frames(2);
+                Assert.AreEqual(SiginakPose.Desk, rig.Current, target.Title + " tıkı kamerayı götürmez");
+                Assert.IsFalse(rig.InTransition, target.Title);
+            }
+            Assert.AreEqual(0, log.Changes.Count, "poz hiç değişmedi");
+            BoardPlayKit.AssertAtAnchor(SiginakPose.Desk, "K1");
+            Assert.AreEqual(before, BoardPlayKit.Snapshot(), "tık komut yazmaz");
+        }
+
+        /// <summary>
         /// P2: K4'ten üç geri yolu (MASAYA DÖN levhası, Esc, 3 px'lik sağ tık) → <c>Current == Desk</c>, geçiş 0,5 s ± iki kare,
         /// kamera K1 çapasında; tek poz değişimi, komut ve RNG değişmez.
         /// </summary>

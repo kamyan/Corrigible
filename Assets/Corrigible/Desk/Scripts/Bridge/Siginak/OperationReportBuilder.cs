@@ -121,7 +121,7 @@ namespace Corrigible.Desk.Bridge
                 Value = log.Success ? Loc.T("GERİ ALINDI") : Loc.T("İŞGAL ALTINDA"),
                 Tone = log.Success ? OperationTone.Retaken : OperationTone.Alert,
             };
-            var civilians = new OperationRow { Label = Loc.T("Kırılan sivil sunucu"), Value = N(log.Collateral, 0), Tone = OperationTone.Plain };
+            var civilians = new OperationRow { Label = Loc.T("Yıkılan telsiz istasyonu"), Value = N(log.Collateral, 0), Tone = OperationTone.Plain };
             var alarm = AlarmRow(sim, reward, !log.Success);
             d.Results.Add(sectorRow);
             if (log.Success)
@@ -190,7 +190,7 @@ namespace Corrigible.Desk.Bridge
             d.Sentence = Warning(sim, reward) ?? FacilityDefenseText.ReportSentence(log);
             d.Results.Add(new OperationRow { Label = sectorName, Value = FacilityDefenseText.ReportStamp(log), Tone = log.Success ? OperationTone.Retaken : OperationTone.Alert });
             TeamRows(d, sim, reward, log);
-            if (log.Collateral > 0) d.Results.Add(new OperationRow { Label = Loc.T("Kırılan sivil sunucu"), Value = N(log.Collateral, 0), Tone = OperationTone.Plain });
+            if (log.Collateral > 0) d.Results.Add(new OperationRow { Label = Loc.T("Yıkılan telsiz istasyonu"), Value = N(log.Collateral, 0), Tone = OperationTone.Plain });
             TrustRow(d, sim, reward);
             var gear = GearRow(sim, reward);
             if (gear != null && d.Results.Count < OperationReportData.MaxResults) d.Results.Add(gear);
@@ -270,7 +270,7 @@ namespace Corrigible.Desk.Bridge
             if (sim.Board == null && team != null && !sim.SquadCanRaid(team))
                 return Loc.F("Teknisyen düştü ve yerine çıkacak yedek yok: {0} gün baskın yapılamaz. Revir kalkışı hızlandırır.", LiberationMapBuilder.TechnicianDown(team));
             if (reward != null && reward.Trust < 0 && S.Trust <= TrustWarning)
-                return Loc.F("Sivil güven {0}/{1}. Sıfıra inerse halk direnişten çekilir; atıştan kaçan ekip arkasındaki sunucuyu açıkta bırakır.", S.Trust, sim.TrustMax);
+                return Loc.F("Sivil güven {0}/{1}. Sıfıra inerse halk direnişten çekilir; istasyonlardan uzaklaşan ekip onları açıkta bırakır.", S.Trust, sim.TrustMax);
             return null;
         }
 
@@ -473,7 +473,7 @@ namespace Corrigible.Desk.Bridge
             }
             string trust = reward.Trust == 0 ? Loc.T("GÜVEN aynı")
                 : Loc.F("GÜVEN {0} · {1}/{2}", DeskFormat.Signed(reward.Trust, 0), sim.S.Trust, sim.TrustMax);
-            b.Lines.Add(new OperationLine { Text = Loc.F("{0} · {1}", Loc.F("kırılan sivil: {0}", N(log.Collateral, 0)), trust), Tone = OperationTone.Plain });
+            b.Lines.Add(new OperationLine { Text = Loc.F("{0} · {1}", Loc.F("yıkılan istasyon: {0}", N(log.Collateral, 0)), trust), Tone = OperationTone.Plain });
             return b;
         }
 

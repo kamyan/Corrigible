@@ -82,12 +82,13 @@ namespace Corrigible.Core
         public List<BoardEquipment> Equipment = new List<BoardEquipment>();
         public List<BoardMaterial> Materials = new List<BoardMaterial>();
         public List<BoardProductionOrder> Orders = new List<BoardProductionOrder>();
-        public bool Locked, Printed, Filing;
+        /// <summary>Printed: bu vardiyanın devir fişi basıldı (plan yine değiştirilebilir, fiş onu izler); Filing: vardiya kapanıyor.</summary>
+        public bool Printed, Filing;
         public bool AutomaticProduction;
         public List<BoardMaterial> ProductionInputs = new List<BoardMaterial>();
         public int Shift, NextResidentId = 9, NextEquipmentId = 1, NextOrderId = 1;
         public string ReceiptId, LastFiledReceiptId;
-        /// <summary>Fişte o anda bilinen plan; sonraki vardiyanın gizli olaylarını açmaz.</summary>
+        /// <summary>Fişte o anda bilinen plan (fiş basıldıktan sonra değişen planı izler); sonraki vardiyanın gizli olaylarını açmaz.</summary>
         public string ReceiptText, RaidSummary;
         public double LastSuppliesChange;
         public List<string> LastCompleted = new List<string>();

@@ -75,7 +75,7 @@ namespace Corrigible.Desk.Tests
         {
             var lib = AssetDatabase.LoadAssetAtPath<RaidPieceLibrary>("Assets/Corrigible/Settings/RaidPieceLibrary.asset");
             Assert.IsNotNull(lib);
-            Assert.AreSame(lib.civilian, lib.Object("civ"), "eski nesneler aynı");
+            Assert.AreSame(lib.relay, lib.Object(Baskin.StationKind), "telsiz istasyonu");
             foreach (var (kind, own, scale) in new[] { ("pano", lib.fusePanel, lib.fusePanelFallbackScale), ("anten", lib.antenna, lib.antennaFallbackScale), ("vana", lib.valve, lib.valveFallbackScale) })
             {
                 if (own != null) { Assert.AreSame(own, lib.Object(kind), kind); Assert.AreEqual(Vector3.one, lib.FallbackScale(kind), kind); continue; }

@@ -136,7 +136,7 @@ namespace Corrigible.Desk.Tests
             var squad = sim.PlanningSquad();
             var d = Raid(sim, true, FacilityDeskKit.Returns, FacilityDeskKit.Returns, FacilityDeskKit.LeftBehind);
             var lost = d.People.Single(p => p.PersonId == squad[2].PersonId);
-            Assert.IsTrue(lost.Lost, "kaçışta geride kalan: KAYBEDİLDİ damgası");
+            Assert.IsTrue(lost.Lost, "kaçışta düşüp tesiste kalan: KAYBEDİLDİ damgası");
             Assert.AreEqual(string.Empty, lost.Outcome);
             Assert.IsNull(lost.Injury);
             Assert.IsNull(lost.Xp);

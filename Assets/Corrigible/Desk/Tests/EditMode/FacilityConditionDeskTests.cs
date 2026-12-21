@@ -152,7 +152,6 @@ namespace Corrigible.Desk.Tests
                     c.T = "floor"; c.O = null; c.Shutter = false; c.Crate = false; c.Vent = 0; c.Smoke = false;
                 }
             FacilityDeskKit.Calm(A);
-            A.MaxTurns = 30;
             var team = A.Units.Where(Baskin.IsSpecialist).OrderBy(u => u.Slot).ToList();
             foreach (var u in team)
             {

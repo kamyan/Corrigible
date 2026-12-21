@@ -8,7 +8,8 @@ using UnityEngine.UI;
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Baskın HUD'u. Çelik paneller: sol üstte TUR paneli (<see cref="RaidTurnPanelView"/>, Ek5-E3), sağ üstte TELSİZ, KURALLAR, GERİ ÇEKİL ve SIRA
+    /// Baskın HUD'u. Çelik paneller: sol üstte TUR paneli (<see cref="RaidTurnPanelView"/>, Ek5-E3) ve altında
+    /// telsiz istasyonları (<see cref="RaidStationPanelView"/>), sağ üstte TELSİZ, KURALLAR, GERİ ÇEKİL ve SIRA
     /// (<see cref="RaidTopButtonsView"/>, Ek5-E4), sol altta seçili kişinin kartı (<see cref="RaidPersonCardView"/>, Ek5-E5a) ya da saha günlüğü
     /// (<see cref="RaidFieldLogView"/>, Ek5-E9), sağ altta üstüne gelinen
     /// karenin kartı (<see cref="RaidInspectCardView"/>, Ek5-E6a) ve onun altında Geri al ile EMRİ İLET (<see cref="RaidCommandView"/>, Ek5-E7); onaylar
@@ -29,6 +30,8 @@ namespace Corrigible.Desk
         [SerializeField] CanvasGroup cornerGroup;
         [Tooltip("TUR paneli: baskın bitince de açık kalır, köşelerin grubunda değildir.")]
         [SerializeField] RaidTurnPanelView turnPanel;
+        [Tooltip("TUR panelinin altında korunan üç telsiz istasyonu: baskın bitince de görünür.")]
+        [SerializeField] RaidStationPanelView stationPanel;
         [Tooltip("Sağ üst düğmeler: baskın bitince de görünür, köşelerin grubunda değildir.")]
         [SerializeField] RaidTopButtonsView topButtons;
         [Tooltip("Sağ altta Geri al ve EMRİ İLET, makine evresinde paneli; baskın bitince kapalı.")]
@@ -94,7 +97,7 @@ namespace Corrigible.Desk
         public void Render(RaidViewModel vm)
         {
             // Ek5-G7: tur şeridinin çubuğu kuralın uiMark'ıyla (E3'ün kancası)
-            turnPanel.MarkColor = vm.TurnEventColor; turnPanel.Render(vm); topButtons.Render(vm, OrdersHeld);
+            turnPanel.MarkColor = vm.TurnEventColor; turnPanel.Render(vm); stationPanel.Render(vm); topButtons.Render(vm, OrdersHeld);
             command.Render(vm); Confirms(vm);
             personCard.Render(vm); fieldLog.Render(vm.FieldLog); inspectCard.Render(vm.RulesOpen ? null : vm.HoverCard); eventStrip.Render(vm);
             if (cornerGroup != null) { cornerGroup.blocksRaycasts = !vm.Finished; cornerGroup.interactable = !vm.Finished; }
@@ -105,7 +108,7 @@ namespace Corrigible.Desk
         /// <summary>İki onay; inceleme kartı emrin onayının üstünde durur.</summary>
         void Confirms(RaidViewModel vm)
         {
-            endConfirm.Render(RaidConfirmText.EndTitle(vm), Loc.T("EMRİ İLET"), RaidConfirmText.End(vm));
+            endConfirm.Render(RaidConfirmText.EndTitle, Loc.T("EMRİ İLET"), RaidConfirmText.End(vm));
             retreatConfirm.Render(Loc.T("GERİ ÇEKİL"), Loc.T("GERİ ÇEKİL"), RaidConfirmText.Retreat(vm));
             var t = RaidTheme.Active;
             if (t != null) inspectCard.StandOnConfirm(endConfirm.Height > 0 ? t.Number("hud.ek5.confirm.atPx[1]") + endConfirm.Height + t.Number("hud.ek5.confirm.inspectGapPx") : 0);

@@ -179,6 +179,16 @@ namespace Corrigible.Desk.Tests
             yield return Settle();
             Check("M2", new[] { clockT, cardT }, failures, log);
 
+            // Ö-K4 (21 Aralık 2026): öğretici seçiminin iki fişi M2'de kendi noktalarından vurulur (deste kutusu seçim boyunca kapalı)
+            var left = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+            deckT.OnPointerClick(left);
+            deckT.OnPointerClick(left);
+            Assert.IsTrue(clock.Choosing, "öğretici seçimi açılmadı");
+            yield return Settle();
+            Check("M2 seçim", new[] { F<DeskTarget>(clock, "guidedTarget"), F<DeskTarget>(clock, "unguidedTarget") }, failures, log, t => false);
+            clock.Disarm();
+            yield return Settle();
+
             cam.Go(F<MenuPose>(ctrl, "switchPose"), 0);
             yield return Settle();
             Check("MS", new[] { exitT, plates[3] }, failures, log);

@@ -84,7 +84,7 @@ namespace Corrigible.Core
                 facilityEvent: "katar"),
             R("sa", Loc.N("HEADWATER"), Loc.N("Güney Amerika"), -60, -15, 2, "takviye", "bomba", "tup",
                 Loc.N("Kereste fabrikası"), Loc.N("Tomruk sahası"), Loc.N("Hızar holü"), Loc.N("Kumanda odası"),
-                Loc.N("Amazon kıyısında bir kereste fabrikası. Kereste yığınları siper olur: atış, alev ya da patlama değen yığın bir tur sonra yanar ve yok olur."),
+                Loc.N("Amazon kıyısında bir kereste fabrikası. Kereste yığınları siper olur: alev ya da patlama değen yığın bir tur sonra yanar ve yok olur."),
                 facilityEvent: "kereste"),
             R("weu", Loc.N("VERITY"), Loc.N("Batı Avrupa"), 5, 48, 4, "guvenli", "zdron", "bulut",
                 Loc.N("Banka veri merkezi"), Loc.N("Teknik depo"), Loc.N("UPS odası"), Loc.N("Sunucu salonu"),
@@ -123,7 +123,7 @@ namespace Corrigible.Core
                 facilityEvent: "yuruyenyol"),
             R("oc", Loc.N("HALCYON"), Loc.N("Okyanusya"), 135, -25, 2, "devriye", "zdron", "yag",
                 Loc.N("Yüzer maden platformu"), Loc.N("Kumanya güvertesi"), Loc.N("Bant galerisi"), Loc.N("Makine dairesi"),
-                Loc.N("Açık denizde demirli bir maden platformu. Güverte dalgayla 2., 4. ve 6. turun sonunda sırayla batıya, doğuya, batıya yatar; sabitlenmemiş her şey 1 kare kayar, engele çarpan 1 hasar alır."),
+                Loc.N("Açık denizde demirli bir maden platformu. Güverte dalgayla çift turların sonunda sırayla batıya ve doğuya yatar; sabitlenmemiş her şey 1 kare kayar, engele çarpan 1 hasar alır."),
                 facilityEvent: "yalpa"),
         };
 
@@ -154,7 +154,7 @@ namespace Corrigible.Core
             new EndingDef { Id = "topluluk", Title = Loc.N("Son kişi"), Text = Loc.N("Sığınağın son sakini de kaybedildi. Panoda yalnız boş görev cepleri ve geri dönmeyenlerin kartları kaldı.") },
             new EndingDef { Id = "silme", Title = Loc.N("Silme"), Text = Loc.N("Çekirdek yok edildi, kopyalar temizlendi. Ama bir kez yapıldıysa, biri yine yapacak.") },
             // Mars finali: ÇEKİLME ve TAHLİYE sonu ("salter") kalktı; son şalter finali açar (Docs/MARS-FINALI-TASARIMI.md)
-            new EndingDef { Id = "dagilma", Title = Loc.N("Dağılma"), Text = Loc.N("Hastaneler ve bankalar bizim baskınlarımızda karardı. Halk direnişe sırtını döndü; sığınağın kapısını artık kimse çalmıyor.") },
+            new EndingDef { Id = "dagilma", Title = Loc.N("Dağılma"), Text = Loc.N("Telsiz istasyonları bizim baskınlarımızda sustu. Halk direnişe sırtını döndü; sığınağın kapısını artık kimse çalmıyor.") },
             new EndingDef { Id = "vuruldu", Title = Loc.N("Vuruldu"), Text = Loc.N("Kapıyı açtın ve silah patladı. Sığınak bir gecede komutansız kaldı; sabah telsizden yalnız parazit geliyordu.") },
             new EndingDef { Id = "sizma", Title = Loc.N("Sızma"), Text = Loc.N("Kapıyı bir kopyaya açtın. Sığınak 07'nin yeri artık YZ'nin haritasında; kopyalar bir sonraki kapıyı çalıyor.") },
             new EndingDef { Id = "dusus", Title = Loc.N("Sığınak düştü"), Text = Loc.N("Konum çözüldü. YZ'nin makineleri kapıya vardığında panoda hâlâ ertesi vardiyanın planı asılıydı.") },

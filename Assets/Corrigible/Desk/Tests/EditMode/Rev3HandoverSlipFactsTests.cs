@@ -109,7 +109,7 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// E11 durumu: V.002'de ilk gruptan bir aday (bedelsiz özellikli) alınır ve kısıtlanır, V.003'te ikinci grup kapıda (geliş
         /// vardiyası: son vardiya değil); bir kişi CAN gelişiminde, bir kişi yaralı ama ayakta; baskın dönüşünde kadronun ilki kurtarılır
-        /// (yatıyor), üçüncüsü geride kalır (ölür). Plan baskınla kilitli.
+        /// (yatıyor), üçüncüsü geride kalır (ölür).
         /// </summary>
         static Simulation Mixed(out string rescued, out string lost, out string restricted)
         {
@@ -143,7 +143,6 @@ namespace Corrigible.Desk.Tests
             FacilityDeskKit.ResolveRaid(sim, true, FacilityDeskKit.Rescued, FacilityDeskKit.Returns, FacilityDeskKit.LeftBehind);
             Assert.IsFalse(sim.Board.Person(lost).Alive);
             Assert.Greater(sim.Board.Person(rescued).Down, 0);
-            Assert.IsTrue(sim.Board.Locked);
             return sim;
         }
 
@@ -152,7 +151,7 @@ namespace Corrigible.Desk.Tests
             var b = sim.Board;
             var sb = new StringBuilder();
             sb.Append(sim.S.Rng.State).Append('|').Append(sim.Record.commands.Count).Append('|').Append(sim.S.Day).Append('|')
-              .Append(sim.Shelter.Supplies.ToString("R")).Append('|').Append(b.Locked).Append(b.Printed).Append(b.Filing).Append('|')
+              .Append(sim.Shelter.Supplies.ToString("R")).Append('|').Append(b.Printed).Append(b.Filing).Append('|')
               .Append(b.ReceiptId).Append('|').Append(b.LastFiledReceiptId).Append('|').Append(b.AutomaticProduction).Append('|');
             foreach (var p in b.People)
                 sb.Append(p.Id).Append(p.Job).Append(p.Hp).Append(p.Down).Append(p.Restricted).Append(p.Alive).Append(p.Move).Append(p.MaxHp).Append(p.Growth).Append(p.HpGains)
@@ -323,7 +322,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(sim.Board.ReceiptId, after.receiptId);
             Assert.AreEqual("vardiya-0", after.receiptId);
             after.receiptId = before.receiptId;
-            Assert.AreEqual(Dump(before), Dump(after), "Basılıyken plan kilitli: fiş basılan planın aynısıdır.");
+            Assert.AreEqual(Dump(before), Dump(after), "Plan değişmedikçe fiş basılan planın aynısıdır.");
 
             Loc.SetLanguage(Loc.English, new Dictionary<string, string>());
             var english = Build(sim);
@@ -558,7 +557,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("armor", idle.production.itemType);
             Assert.AreEqual(0, idle.production.after);
 
-            // Baskın dönüşü: kilitli plan, yatan, kısıtlı, kapıda aday, Boşta'da yaralı, CAN gelişiminde bir kişi
+            // Baskın dönüşü: yatan, kısıtlı, kapıda aday, Boşta'da yaralı, CAN gelişiminde bir kişi
             var raid = Mixed(out _, out _, out _);
             var back = CloseAndCompare(raid, "baskın dönüşü");
             Assert.Greater(back.heal.Count, 0, "baskın dönüşü: yatan ve yaralı İYİLEŞME'de");

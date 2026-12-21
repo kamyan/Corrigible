@@ -45,6 +45,42 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(open, K.Board.LabelFocus.ShowAllOrders, what + " · tahta");
         }
 
+        /// <summary>
+        /// Uzmanı bir atış niyetinin hedef karesine koyar ve niyeti döndürür. Makine yalnız ekibe ve telsiz istasyonlarına nişan alır (kayıt 27):
+        /// hedef istasyonsa kalkar, başka uzmansa yer değiştirirler. O tur atış yoksa ateş eden ilk makine yanındaki boş kareye nişan alır.
+        /// </summary>
+        static Baskin.IntentView ShotAt(Baskin.BState B, Baskin.Unit victim)
+        {
+            Baskin.IntentView Aimed() => Baskin.Intents(B).Where(i => i.Kind == "shoot" && i.HasTarget && !i.TargetNone && Baskin.CellAt(B, i.TargetX, i.TargetY).T == "floor")
+                .OrderBy(i => Baskin.UnitAt(B, i.TargetX, i.TargetY) == null ? 0 : 1).FirstOrDefault();
+            var shot = Aimed();
+            if (shot == null)
+            {
+                foreach (var m in B.Units.Where(u => u.Side == 'e' && Baskin.OnBoard(u) && Baskin.UnitTypes[u.Type].Kinds.Contains("shoot")))
+                {
+                    int dir = Enumerable.Range(0, 4).Where(d =>
+                    {
+                        int x = m.X + Baskin.Dirs[d][0], y = m.Y + Baskin.Dirs[d][1];
+                        return x >= 0 && y >= 0 && x < Baskin.N && y < Baskin.N && Baskin.CellAt(B, x, y).T == "floor" && Baskin.CellAt(B, x, y).O == null && Baskin.UnitAt(B, x, y) == null;
+                    }).DefaultIfEmpty(-1).First();
+                    if (dir < 0) continue;
+                    victim.X = m.X + Baskin.Dirs[dir][0]; victim.Y = m.Y + Baskin.Dirs[dir][1];
+                    m.Intent = new Baskin.Intent { Kind = "shoot", Dir = dir };
+                    if (m.Order == 0) m.Order = B.Units.Max(u => u.Order) + 1;
+                    break;
+                }
+                shot = Aimed();
+                Assert.IsNotNull(shot, "ateş edebilen makine yok");
+                return shot;
+            }
+            var cell = Baskin.CellAt(B, shot.TargetX, shot.TargetY);
+            cell.O = null;
+            var other = Baskin.UnitAt(B, shot.TargetX, shot.TargetY);
+            if (other != null && other != victim) { other.X = victim.X; other.Y = victim.Y; }
+            victim.X = shot.TargetX; victim.Y = shot.TargetY;
+            return shot;
+        }
+
         static void HoverIs((int, int)? tile, string what)
         {
             Assert.AreEqual(tile, Src.LabelFocus.HoverTile, what + " · veri kaynağı");
@@ -201,11 +237,10 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.MoveMouse(new Vector2(2, 2));
             var B = Src.State;
             var board = K.Board;
-            // Kurulum: 1 canlı, plakasız uzman bir atış niyetinin hedef karesinde (karedeki nesne kalkar)
-            var shot = Baskin.Intents(B).First(i => i.Kind == "shoot" && Baskin.CellAt(B, i.TargetX, i.TargetY).T == "floor" && Baskin.UnitAt(B, i.TargetX, i.TargetY) == null);
-            Baskin.CellAt(B, shot.TargetX, shot.TargetY).O = null;
+            // Kurulum: 1 canlı, plakasız uzman bir atış niyetinin hedef karesinde
             var tek = K.Team(Src, "tek");
-            tek.X = shot.TargetX; tek.Y = shot.TargetY; tek.Hp = 1; tek.Armor = 0;
+            ShotAt(B, tek);
+            tek.Hp = 1; tek.Armor = 0;
             Src.ClearHover();
             int victim = 0;
             bool shownWhenHit = false;
@@ -251,10 +286,9 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.MoveMouse(new Vector2(2, 2));
             var B = Src.State;
             var board = K.Board;
-            var shot = Baskin.Intents(B).First(i => i.Kind == "shoot" && Baskin.CellAt(B, i.TargetX, i.TargetY).T == "floor" && Baskin.UnitAt(B, i.TargetX, i.TargetY) == null);
-            Baskin.CellAt(B, shot.TargetX, shot.TargetY).O = null;
             var tek = K.Team(Src, "tek");
-            tek.X = shot.TargetX; tek.Y = shot.TargetY; tek.Max = 4; tek.Hp = 4; tek.Armor = armor;
+            var shot = ShotAt(B, tek);
+            tek.Max = 4; tek.Hp = 4; tek.Armor = armor;
             Src.ClearHover();
             var layer = ((Canvas)typeof(RaidBoard3D).GetField("screenLabelCanvas", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(board)).transform;
             float px = layer.GetComponent<Canvas>().scaleFactor;
@@ -502,11 +536,9 @@ namespace Corrigible.Desk.Tests
                 if (fx.K == "attack" || fx.K == "flooded") { turns.Add((fx.Unit, f.ActiveMachine)); Assert.IsFalse(f.RecentHits?.Length > 0, "yeni hamlede eski vuruş kalmaz"); }
                 if ((fx.K == "dmg" || fx.K == "plate") && fx.Unit > 0) hits.Add((fx.Unit, f.WasHit(fx.Unit)));
             }
-            // Kurulum: bir uzman, atış niyetinin hedef karesine konur (vuruş gelsin); kare boş değilse olduğu gibi kalır
-            var B = Src.State;
-            var shot = Baskin.Intents(B).FirstOrDefault(i => i.Kind == "shoot" && Baskin.UnitAt(B, i.TargetX, i.TargetY) == null &&
-                Baskin.CellAt(B, i.TargetX, i.TargetY).T == "floor" && Baskin.CellAt(B, i.TargetX, i.TargetY).O == null);
-            if (shot != null) { tek.X = shot.TargetX; tek.Y = shot.TargetY; Src.ClearHover(); }
+            // Kurulum: bir uzman, atış niyetinin hedef karesine konur (vuruş gelsin)
+            ShotAt(Src.State, tek);
+            Src.ClearHover();
             K.Board.EffectPlaying += OnFx;
             try { yield return K.EndTurnConfirmed(Src); }
             finally { K.Board.EffectPlaying -= OnFx; }

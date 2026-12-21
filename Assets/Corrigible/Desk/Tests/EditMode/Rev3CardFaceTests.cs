@@ -258,8 +258,8 @@ namespace Corrigible.Desk.Tests
             bool baseMap = m.HasProperty("_BaseMap");
             var scale = baseMap ? m.GetTextureScale("_BaseMap") : m.mainTextureScale;
             var offset = baseMap ? m.GetTextureOffset("_BaseMap") : m.mainTextureOffset;
-            Near(new Vector2(0.7600f, 0.7353f), scale, 1e-3f, "portre kırpma ölçeği");
-            Near(new Vector2(0.1200f, 0.1882f), offset, 1e-3f, "portre kırpma kayması");
+            Near(new Vector2(0.9600f, 0.9283f), scale, 1e-3f, "portre kırpma ölçeği");
+            Near(new Vector2(0.0200f, 0.0177f), offset, 1e-3f, "portre kırpma kayması");
             lib.ClearCache();
         }
 

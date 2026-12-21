@@ -288,10 +288,12 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("yalpa", B.Ev?.Id);
             Settle();
             var vm = source.Current;
-            Assert.AreEqual(B.MaxTurns, vm.Turns);
             Assert.AreEqual("←", vm.TurnEvents[2]);
             Assert.AreEqual("→", vm.TurnEvents[4]);
-            Assert.IsTrue(vm.TurnEvents.Length <= B.MaxTurns || vm.TurnEvents[B.MaxTurns] == null, "son tur: yatış yok");
+            // Tur sınırı yok: takvim bu turdan sonraki turlarla, çift turlarda sırayla batı ve doğu
+            Assert.AreEqual(B.Turn + Baskin.TurnsAhead + 1, vm.TurnEvents.Length);
+            CollectionAssert.AreEqual(new[] { "←", "→", "←", "→" }, vm.TurnEvents.Where(e => e != null));
+            Assert.AreEqual("←", vm.TurnEvents[6]);
 
             // Tur 1: soluk oklar (tilt_next) ve "YALPA 2"; hat yok
             var hv = source.MarksFor(vm).Hazards;

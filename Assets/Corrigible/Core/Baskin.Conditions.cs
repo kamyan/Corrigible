@@ -7,7 +7,7 @@ namespace Corrigible.Core
     /// <summary>
     /// Tesis aşama 12 (Docs/TESIS-BASKINLARI-TASARIMI.md §10): iki tesis şartının tahta kuralları. Katar (na, "katar"): vagonların kuzey
     /// ve güney kenarı açıktır; dışarı itilen düşer (<see cref="FallOff"/>; tek giriş <see cref="Push"/>).
-    /// Yalpa (oc, "yalpa"): 2., 4. ve 6. tur sonunda zemin batıya, doğuya, batıya yatar; sabitlenmemiş her şey bir kare kayar
+    /// Yalpa (oc, "yalpa"): çift turların sonunda zemin sırayla batıya ve doğuya yatar; sabitlenmemiş her şey bir kare kayar
     /// (<see cref="EndTilt"/>). Her kural <c>Is(B, "katar")</c>, <c>Is(B, "yalpa")</c> ya da <see cref="Unit.Overboard"/> arkasındadır;
     /// bu kimlikler yalnız tesis planından ve tesis emrinden gelir (<see cref="FacilityMaps.EventFor"/>), örnek tahtada ve savunma tahtasında
     /// (olay durumu kurulmaz) hiçbiri çalışmaz. Hiçbiri RNG çekmez; tur içi durum BState/Unit içindedir (geri alma kendiliğinden getirir).
@@ -50,15 +50,11 @@ namespace Corrigible.Core
         }
 
         // ---------- Yalpa: takvim ----------
-        /// <summary>Yalpa'nın yatış turu: 2., 4. ve 6. tur sonu, bütçe içinde (son turda ve bütçeyi aşan turda yok). Yalpa dışında false.</summary>
-        public static bool TiltAt(BState B, int t) => B != null && Is(B, "yalpa") && (t == 2 || t == 4 || t == 6) && t < B.MaxTurns;
+        /// <summary>Yalpa'nın yatış turu: 2. turdan başlayarak çift turların sonu. Yalpa dışında false.</summary>
+        public static bool TiltAt(BState B, int t) => B != null && Is(B, "yalpa") && t >= 2 && t % 2 == 0;
 
-        /// <summary>Yatışın yönü: 4. turda doğu (+1), öbürlerinde batı (−1).</summary>
-        public static int TiltDir(int t) => t == 4 ? 1 : -1;
-
-        /// <summary>Oda bütçesinin (<paramref name="maxTurns"/>) yatış takvimi: (tur, yön) sırasıyla (5 tur: 2 batı, 4 doğu; 8 tur: ayrıca 6 batı).</summary>
-        public static List<(int Turn, int Dir)> TiltSchedule(int maxTurns) =>
-            new[] { 2, 4, 6 }.Where(t => t < maxTurns).Select(t => (t, TiltDir(t))).ToList();
+        /// <summary>Yatışın yönü: 2. turda batı (−1), 4. turda doğu (+1), böyle sırayla.</summary>
+        public static int TiltDir(int t) => t % 4 == 0 ? 1 : -1;
 
         /// <summary>Karenin yokuş aşağı komşusu kapalı mı (duvar, nesne ya da tahta kenarı): makine aklının çarpma terimi.</summary>
         static bool TiltBlocked(BState B, Pt pos, int dir)

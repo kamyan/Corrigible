@@ -122,8 +122,6 @@ namespace Corrigible.Tests
         /// <item>0: ayakta döner (kapıdan çıkar).</item>
         /// <item>1: düşer ve tesiste kalır, ölür (tesiste "ekip ayakta döndüyse düşen kurtarılır" kuralı yok). Başarıda saldırı odasında
         /// (emrin son odası), başarısızlıkta geri çekilinen ilk odada düşer.</item>
-        /// <item>2: geride kalır (kaçışta süre doldu, çıkamadı; ölür). Yalnız başarılı baskında: saldırı odasında öbürleri kapıdan çıktıktan
-        /// sonra süre biter (Ek5-A3a, Ek5-S7 (c): kapıda bekleme yok; tahtada kalan "l").</item>
         /// <item>3: düşer ve tesisten çıkarılır (ekipçe kurtarıldı, yatar). Yalnız başarılı baskında. Ek5-A3c (tek oda, Ek5-S7 c; temiz odadan
         /// toplama yok): saldırı odasında kaçıştan önce düşer; kaçışta 0 kaderli bir uzman onu kapıdan sürükleyerek çıkarır (<see cref="DragOut"/>,
         /// rapor <c>Body</c> 2). Sürüm 15'te emrin ilk odasında (giriş odası) düşer, ekip çıkarken temiz odadan alırdı.</item>
@@ -145,6 +143,7 @@ namespace Corrigible.Tests
             int count = RaidChain.SquadCount(sim.S.Raid.Params);
             int Fate(int slot) => slot < fates.Length ? fates[slot] : 0;
             var slots = Enumerable.Range(0, count).ToList();
+            Assert.IsTrue(slots.All(i => Fate(i) != 2), "geride kalma yok (kayıt 27: süre yok)");
             Assert.IsTrue(success || slots.All(i => Fate(i) == 0 || Fate(i) == 1), "geri çekilmede yalnız 0 (döner) ve 1 (düşer, ölür) olur");
             Assert.IsTrue(!success || slots.Any(i => Fate(i) == 0), "başarılı baskında en az bir uzman ayakta dönmeli");
             Assert.IsTrue(!success || slots.Count(i => Fate(i) == 3) <= slots.Count(i => Fate(i) == 0),
@@ -189,22 +188,8 @@ namespace Corrigible.Tests
                             DragOut(B, draggers.FirstOrDefault(u => u.Id != B.Carrier) ?? draggers[0], body);
                         }
                     }
-                    // Geride kalacak uzman kapı karesindeyse kapı dışındaki ilk boş kareye çekilir (öbürlerine kare kalsın; test düzeni)
-                    if (target)
-                        foreach (var u in Standing(B).Where(u => Fate(u.Slot) == 2 && Baskin.IsGateTile(B, u.X, u.Y)))
-                        {
-                            var spot = Enumerable.Range(0, Baskin.N * Baskin.N).Select(k => new Baskin.Pt(k % Baskin.N, k / Baskin.N))
-                                .First(t => FreeAt(B, t.X, t.Y) && !Baskin.IsGateTile(B, t.X, t.Y));
-                            Place(u, spot);
-                        }
-                    foreach (var u in Standing(B).Where(u => !target || Fate(u.Slot) != 2))
+                    foreach (var u in Standing(B))
                         if (B.Phase == "player") ToGate(B, u);
-                    // Geride kalan (2): öbürleri kapıdan çıktıktan sonra süre biter; çıkamayan düşmüş sayılır ("l"), baskın biter
-                    for (int t = 0; t < 40 && B.Phase == "player" && Standing(B).Any(); t++)
-                    {
-                        Assert.IsTrue(Baskin.EndTurn(B), "EndTurn t" + B.Turn);
-                        Calm(B);
-                    }
                     Assert.AreNotEqual("player", B.Phase, "ekip çıkınca oda biter: " + B.Room.Id);
                 }
                 var ok = sim.AdvanceRaidRoom(sim.RaidRoomReport(B));
@@ -369,6 +354,12 @@ namespace Corrigible.Tests
             foreach (var e in foes.Skip(keep)) { e.Dead = true; e.Intent = null; }
             B.Spawns.Clear();
             B.SpawnPerTurn = 0;
+        }
+
+        /// <summary>Üç telsiz istasyonunu da gerçek hasar yoluyla yıkar: baskın kaybedilir.</summary>
+        internal static void BreakStations(Baskin.BState B)
+        {
+            foreach (var t in Baskin.Stations(B)) Baskin.TestHurtObj(B, t.X, t.Y, t.O.Hp);
         }
 
         /// <summary>Kapı karelerinde duran makineleri devre dışı bırakır (öbür makineler kalır).</summary>
@@ -774,7 +765,6 @@ namespace Corrigible.Tests
                 if (i < spots.Length) Place(team[i], spots[i]);
                 else team[i].Out = true;
             }
-            B.MaxTurns = 30;
         }
 
         /// <summary>Önizleme uygulamayla aynı (efektler, yer değişimleri) ve asıl durumu değiştirmez; sonra eylem uygulanır (Assert).</summary>

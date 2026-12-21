@@ -452,15 +452,17 @@ namespace Corrigible.Core
         /// <summary>Tesis odalarının kayıttaki üretici izi (<see cref="GameRecord.facility"/>): saha kuralıyla
         /// (<see cref="Balance.infiltratorFieldEnabled"/>) f16, saha kapalıyken f8s16 (sürüm 10–16'da ikisi de değişti). Tesis kapalı ('') yok; boş iz yükleme süzgecinden geçmez
         /// (<c>b == null</c> yalnız savunma amaçlı ''). İçerik özeti değil sürümdür (<see cref="Digest"/> 36 odayı üretir; her yüklemede ödenmez).</summary>
+        /// <remarks>Rehberli harekâtta (<see cref="Balance.guidedCampaign"/>) öğretici odanın sürümü eklenir ("f16t1", <see cref="TutorialRoom.Fingerprint"/>):
+        /// oda değişince eski rehberli kayıt yüklenmez; rehbersiz ve eski kayıtların izi aynı kalır.</remarks>
         public static string FingerprintFor(Balance b) =>
-            b == null ? "" : b.infiltratorFieldEnabled ? "f" + GeneratorVersion.ToString(CultureInfo.InvariantCulture) : "f8s" + GeneratorVersion.ToString(CultureInfo.InvariantCulture);
+            b == null ? "" : (b.infiltratorFieldEnabled ? "f" + GeneratorVersion.ToString(CultureInfo.InvariantCulture) : "f8s" + GeneratorVersion.ToString(CultureInfo.InvariantCulture))
+                + (b.guidedCampaign == 1 ? TutorialRoom.Fingerprint : "");
 
         // ---------- Oda değerleri ----------
         /// <summary>Odanın baskın değerleri (dengeden) ve oda tohumu.</summary>
         public static RoomSetup Setup(Balance b, FacilityRoom r, int seed) => new RoomSetup
         {
             Seed = seed,
-            Turns = b.facilityTargetTurns,
             Machines = b.facilityTargetMachines,
             DeviceHp = r.Device == "pano" ? b.facilityPanelHp : r.Device == "anten" ? b.facilityAntennaHp : r.Device == "vana" ? b.facilityValveHp : 0,
             Moves = MoveRules.From(b),

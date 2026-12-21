@@ -7,7 +7,7 @@ namespace Corrigible.Tests
 {
     /// <summary>
     /// Taktik harita motoru (<see cref="Baskin"/>): rastgelelik, ikmal baskınının tam savaşı, önizleme ve geri alma. Beklenen
-    /// durumlar gerileme testi olarak korunur; makineler sivil sunucudan kaçınınca (sivil güven) yeniden kilitlendi.
+    /// durumlar gerileme testi olarak korunur; kayıt 27'de (telsiz istasyonları, tur sınırı yok, yeni hedef seçimi) yeniden kilitlendi.
     /// </summary>
     public sealed class RaidEngineTests
     {
@@ -21,14 +21,16 @@ namespace Corrigible.Tests
             Assert.AreEqual(0.669734041439369, r.Next(), 1e-15);
         }
 
-        // Kasa 3. turda açılır ve kaçış başlar: girişte duran Analist hemen tahliye edilir; EMP uzmanı 4. turda, Teknisyen
-        // malzemeyle 5. (99) ya da 6. turda (11) çıkar. Son uzman çıkınca baskın kazanılır.
-        [TestCase(11,
-            "m4.2.1 m5.1.3 a5.1.1 e m4.4.3 a4.3.3 m5.0.5 a5.5.5 e m4.5.4 a4.6.4 a5.0.3 e m4.4.2 a4.5.2 m5.0.2 e m4.1.2 e m4.0.2",
-            "won|t6|c2|rs312129696|k4|dron33:0x,bakim54:0x,dron56:0x,tek02:3o,emp02:3o,ana02:2o,dron32:2,bakim42:1,dron76:2,dron60:2,bakim65:2|civ30:1,spawner70:2,civ15:1,civ07:1,spawner77:1")]
+        // Test botunun oynadığı iki ikmal baskını, hamle hamle (kayıt 27): kasa açılır, yük alınır, son uzman çıkışa varınca baskın kazanılır
+        // 21 Aralık 2026 (itilen makine duvara vurur, Baskin.WallHits.cs): tohum 14'te itilen dron 3. turda (2,4)'ü çatlatır, 4. turda yıkar;
+        // 5. turdan sonrası elle yeniden oynandı (Analist dronu kancayla düşürür, ekip 6. turda çıkar). Tohum 99'un savaşı aynı, yalnız
+        // itilen dronun çatlattığı duvar imzaya eklendi (|W53:1).
+        [TestCase(14,
+            "m4.1.2 a4.2.2 m5.1.3 a5.6.3 m6.3.2 a6.1.2 e m5.0.3 a5.5.3 m6.5.4 a6.6.4 m4.0.2 e m6.3.2 a6.3.5 m5.0.5 a5.5.5 e m5.0.4 a5.2.4 a6.3.5 e m5.0.3 a5.0.7 m6.1.2 a6.1.3 e m5.0.2 m6.0.1",
+            "won|t6|c4|rs2143695512|k6|dron13:0x,bakim44:0x,dron34:0x,tek02:2o,emp02:3o,ana01:2o,dron74:0x,dron65:0x,dron17:1,bakim36:2,bakim51:2|spawner70:2,civ15:1,spawner77:2|r24|W23:1")]
         [TestCase(99,
-            "m4.2.1 m5.1.3 a5.1.1 e m4.4.3 a4.3.3 m5.1.4 a5.6.4 e m4.5.4 a4.6.4 a5.6.4 e m4.3.2 m5.0.2 e m4.0.2",
-            "won|t5|c1|rs376070981|k4|dron33:0x,bakim44:0x,dron74:0x,tek02:2o,emp02:3o,ana02:2o,bakim33:2,dron62:2,dron52:2,dron72:2|civ30:1,spawner70:2,civ15:1,civ07:1,civ57:1,spawner77:2")]
+            "m4.1.2 a4.2.2 a5.4.1 m6.3.2 a6.1.2 e m5.0.3 a5.5.3 m6.5.4 a6.6.4 m4.0.2 e m6.6.7 a6.1.7 a5.3.3 e m6.5.4 a6.6.4 m5.0.6 a5.5.6 e m6.4.2 a6.0.2 m5.0.5 a5.5.5 e m5.0.2",
+            "won|t6|c4|rs1575801124|k6|dron43:0x,bakim65:0x,dron27:0x,tek02:2o,emp02:3o,ana02:1o,bakim64:0x,dron36:2,dron37:2|spawner70:2,civ15:1,spawner77:2|W53:1")]
         public void LootRaid_SameMovesGiveSameBattle(int seed, string moves, string expected)
         {
             var state = Baskin.Create(new RaidParams { Seed = seed, MissionKind = "loot" });
@@ -61,13 +63,13 @@ namespace Corrigible.Tests
         }
 
         [Test]
-        public void CivilianServers_TakeTheirHpFromParams()
+        public void Stations_TakeTheirHpFromParams()
         {
             int Civ(Baskin.BState b) => Enumerable.Range(0, Baskin.N * Baskin.N).Select(k => b.Cells[k / Baskin.N, k % Baskin.N].O)
                 .Where(o => o?.K == "civ").Select(o => o.Max).DefaultIfEmpty(-1).Max();
             Assert.AreEqual(1, Civ(Baskin.Create(new RaidParams { Seed = 4242, Compute = 4 })), "parametre yoksa 1 can");
             Assert.AreEqual(2, Civ(Baskin.Create(new RaidParams { Seed = 4242, Compute = 4, CivilianHp = 2 })));
-            Assert.AreEqual(2, Civ(Baskin.Create(new RaidParams { Seed = 4242, Compute = 4, CivilianHp = 2, Traits = new List<string> { "kalabalik" } })), "kalabalık şehrin fazladan sivilleri de");
+            Assert.AreEqual(1, Civ(Baskin.Create(new RaidParams { Seed = 4242, Compute = 4, CivilianHp = 2, Traits = new List<string> { "kisa" } })), "Eski direkler: bir az");
         }
 
         /// <summary>
@@ -231,34 +233,7 @@ namespace Corrigible.Tests
         }
 
         [Test]
-        public void Escape_TimeOutLeavesTheRestBehind_CargoCountsIfTheCarrierGotOut()
-        {
-            var state = OpenCargoFixture();
-            state.Spawns.Clear();
-            var technician = state.Units.First(u => u.Type == "tek");
-            var emp = state.Units.First(u => u.Type == "emp");
-            technician.X = 2; technician.Y = 3;
-            emp.X = 6; emp.Y = 6;
-            Assert.IsTrue(Baskin.DoAct(state, technician.Id, 3, 3));
-            Assert.IsTrue(Baskin.EndTurn(state));
-            Assert.IsTrue(Baskin.DoMove(state, technician.Id, 0, 2));
-            state.Turn = state.MaxTurns;
-            Assert.IsTrue(Baskin.EndTurn(state));
-            Assert.AreEqual("won", state.Phase, "malzeme Teknisyen'le dışarıda");
-            Assert.IsTrue(emp.Left && emp.Dead && emp.Hp == 0, "tahtada kalan EMP uzmanı düşmüş sayılır");
-            Assert.IsTrue(state.FxList.Any(f => f.K == "die" && f.Unit == emp.Id));
-            var result = Baskin.Result(state);
-            Assert.IsTrue(result.Success);
-            CollectionAssert.AreEqual(new[] { 1 }, result.Left);
-            Assert.AreEqual(1, result.Down);
-            Assert.AreEqual(0, result.Hp[1]);
-            Assert.AreEqual(Loc.F("İkmal malzemeleri alındı. Ekipten {0}/{1} uzman çıktı.", 2, 3), result.Reason);
-            var decoded = RaidResult.Decode(result.Encode());
-            CollectionAssert.AreEqual(result.Left, decoded.Left);
-        }
-
-        [Test]
-        public void ServerRaid_BrokenTargetStartsTheEscape_AndWinsEvenIfSomeoneIsLeft()
+        public void ServerRaid_BrokenTargetStartsTheEscape_AndWinsWhenTheLastOneIsOut()
         {
             var state = Baskin.Create(new RaidParams { Seed = 11 });
             for (int y = 0; y < Baskin.N; y++) for (int x = 0; x < Baskin.N; x++) state.Cells[y, x] = new Baskin.Cell { T = "floor" };
@@ -280,37 +255,23 @@ namespace Corrigible.Tests
             Assert.IsFalse(Baskin.Retreat(state));
             Assert.IsTrue(Baskin.EndTurn(state));
             Assert.IsTrue(Baskin.DoMove(state, technician.Id, 0, 2));
-            // Analist son turda tahtada kalır
-            state.Turn = state.MaxTurns;
-            Assert.IsTrue(Baskin.EndTurn(state));
-            Assert.AreEqual("won", state.Phase, "hedef kırıldı: sunucu görevi başarılı");
-            Assert.IsTrue(analyst.Left);
+            // Tur sınırı yok (kayıt 27): analist içerideyken baskın sürer, çıkınca kazanılır
+            for (int k = 0; k < 12; k++) Assert.IsTrue(Baskin.EndTurn(state), "tur " + state.Turn);
+            Assert.AreEqual("player", state.Phase, "süre dolmaz");
+            analyst.X = 1; analyst.Y = 2;
+            Assert.IsTrue(Baskin.DoMove(state, analyst.Id, 0, 2));
+            Assert.AreEqual("won", state.Phase, "son uzman da çıktı");
             var result = Baskin.Result(state);
             Assert.IsTrue(result.Success);
-            CollectionAssert.AreEqual(new[] { 2 }, result.Left);
-            Assert.AreEqual(Loc.F("YZ düğümü kırıldı. Ekipten {0}/{1} uzman çıktı.", 2, 3), result.Reason);
-        }
-
-        [Test]
-        public void ServerRaid_TimeOutBeforeTheTarget_LosesWithoutLeavingAnyoneBehind()
-        {
-            var state = Baskin.Create(new RaidParams { Seed = 11 });
-            state.Spawns.Clear();
-            foreach (var unit in state.Units.Where(u => u.Side == 'e')) unit.Dead = true;
-            state.Turn = state.MaxTurns;
-            Assert.IsTrue(Baskin.EndTurn(state));
-            Assert.AreEqual("lost", state.Phase);
-            var result = Baskin.Result(state);
-            Assert.AreEqual(0, result.Down);
             Assert.AreEqual(0, result.Left.Count);
-            Assert.AreEqual(Loc.T("Süre doldu: YZ sunucularını yedekledi ve binayı kilitledi."), result.Reason);
+            Assert.AreEqual(Loc.T("YZ düğümü kırıldı. Ekip tahliye edildi."), result.Reason);
         }
 
         [Test]
-        public void Escape_FallenCarrierOrTimeOut_LosesTheCargo()
+        public void Escape_FallenCarrier_LosesTheCargo()
         {
             // Taşıyıcı düşerse: EMP onu tahtanın kenarından dışarı iter (duvara çarpar). Malzeme gider; tahtada kalan EMP uzmanı
-            // yine de çıkmalı, son turda kalırsa düşmüş sayılır.
+            // yine de çıkmalı, çıkınca baskın kaybedilmiş olarak biter.
             var state = OpenCargoFixture();
             state.Spawns.Clear();
             var technician = state.Units.First(u => u.Type == "tek");
@@ -318,36 +279,24 @@ namespace Corrigible.Tests
             state.Carrier = technician.Id; state.Escape = true; state.Cells[3, 3].O = null;
             technician.X = 0; technician.Y = 5; technician.Hp = 1;
             emp.X = 5; emp.Y = 5;
-            state.Turn = state.MaxTurns;
             Assert.IsTrue(Baskin.DoAct(state, emp.Id, 1, 5));
             Assert.IsTrue(technician.Dead);
             Assert.AreEqual("player", state.Phase, "EMP uzmanı tahtada: baskın sürer");
             Assert.IsTrue(state.Log.Any(l => l.Text.StartsWith(Loc.T("Teknisyen düştü: ikmal malzemeleri kaybedildi."))));
             Assert.IsTrue(Baskin.EndTurn(state));
+            Assert.AreEqual("player", state.Phase, "süre dolmaz");
+            emp.X = 1; emp.Y = 2;
+            Assert.IsTrue(Baskin.DoMove(state, emp.Id, 0, 2));
             Assert.AreEqual("lost", state.Phase);
-            Assert.IsTrue(emp.Left);
             var result = Baskin.Result(state);
             Assert.AreEqual(Loc.T("Teknisyen düştü: ikmal malzemeleri kaybedildi."), result.Reason);
-            Assert.AreEqual(2, result.Down, "düşen Teknisyen ve çıkamayan EMP uzmanı");
-            CollectionAssert.AreEqual(new[] { 1 }, result.Left);
-
-            // Süre biterse: girişteki uzmanlar çıkar, taşıyıcı tahtada kalır
-            state = OpenCargoFixture();
-            state.Spawns.Clear();
-            technician = state.Units.First(u => u.Type == "tek");
-            state.Carrier = technician.Id; state.Escape = true; state.Cells[3, 3].O = null;
-            technician.X = 6; technician.Y = 6;
-            state.Turn = state.MaxTurns;
-            Assert.IsTrue(Baskin.EndTurn(state));
-            Assert.AreEqual("lost", state.Phase);
-            result = Baskin.Result(state);
-            Assert.AreEqual(Loc.T("Süre doldu: ekip malzemelerle çıkamadı."), result.Reason);
-            CollectionAssert.AreEqual(new[] { 0 }, result.Left);
-            Assert.AreEqual(0, result.Hp[0]);
+            Assert.AreEqual(1, result.Down, "yalnız düşen Teknisyen");
+            Assert.AreEqual(0, result.Left.Count);
         }
 
+        /// <summary>Kayıt 27: baskın yalnız istasyonlar ya da ekip düşünce kaybedilir; ikmal kasası darbeyle kırılmaz.</summary>
         [Test]
-        public void DestroyedCargo_IsFailure()
+        public void Crate_IsArmored()
         {
             var state = OpenCargoFixture();
             var emp = state.Units.First(u => u.Type == "emp");
@@ -356,64 +305,278 @@ namespace Corrigible.Tests
             drone.Dead = false; drone.X = 4; drone.Y = 3; drone.Hp = 2;
             state.Cells[3, 3].O.Hp = 1;
             Assert.IsTrue(Baskin.DoAct(state, emp.Id, 5, 3));
-            Assert.AreEqual("lost", state.Phase);
-            Assert.IsFalse(Baskin.Result(state).Success);
-            Assert.IsNull(state.Cells[3, 3].O);
+            Assert.AreEqual("player", state.Phase, "kasaya itilen makine baskını kaybettirmez");
+            Assert.AreEqual(1, state.Cells[3, 3].O.Hp);
         }
 
-        /// <summary>Temel akılda (eğitim, kilitli testler) makineler sivil sunucuya hiç nişan almaz.</summary>
-        [Test]
-        public void Machines_NeverAimAtCivilianServers([Range(1, 30)] int seed)
+        // ---------- Hedef seçimi (kayıt 27): yalnız ekip ve telsiz istasyonu ----------
+        static Baskin.Obj Station(int hp = 2) => new Baskin.Obj { K = Baskin.StationKind, Hp = hp, Max = hp };
+
+        /// <summary>Ekip köşede duvar arkasında, dron (5, 5)'te; istenen istasyonlar konmuş.</summary>
+        static Baskin.BState WalledTeam(int seed, bool smart, params (int X, int Y)[] stations)
         {
             var state = OpenCargoFixture(seed);
-            // Ekip duvarlarla korunur: dronun vurabileceği oyuncu yok, önünde yalnız boş atış ve sivil sunucular kalır
+            state.Smart = smart;
             var team = state.Units.Where(u => u.Side == 'p').ToArray();
             int[][] spots = { new[] { 0, 0 }, new[] { 1, 0 }, new[] { 0, 1 } };
             for (int i = 0; i < team.Length; i++) { team[i].X = spots[i][0]; team[i].Y = spots[i][1]; }
             foreach (var (x, y) in new[] { (2, 0), (1, 1), (0, 2) }) state.Cells[y, x].T = "wall";
-            foreach (var (x, y) in new[] { (5, 1), (7, 5), (5, 7), (2, 5) }) state.Cells[y, x].O = new Baskin.Obj { K = "civ", Hp = 1, Max = 1 };
+            foreach (var (x, y) in stations) state.Cells[y, x].O = Station();
             var drone = state.Units.First(u => u.Type == "dron");
             drone.Dead = false; drone.X = 5; drone.Y = 5; drone.Hp = 2; drone.Intent = null;
             state.Spawns.Clear();
-            Assert.IsTrue(Baskin.EndTurn(state));
-            foreach (var intent in Baskin.Intents(state))
-                if (intent.HasTarget && !intent.TargetNone)
-                    Assert.AreNotEqual("civ", state.Cells[intent.TargetY, intent.TargetX].O?.K, "makine sivil sunucuya nişan aldı");
-            Assert.AreEqual(0, state.Collateral);
+            return state;
         }
 
-        /// <summary>Gelişmiş akılda ekibe ulaşamayan makine sivil sunuculara saldırır; ulaşabiliyorsa ekibi seçer.</summary>
+        /// <summary>Ekibe ulaşamayan makine istasyona, ulaşabilen ekibe nişan alır; her akılda aynı.</summary>
         [Test]
-        public void SmartMachines_TargetCiviliansOnlyWhenTheTeamIsOutOfReach([Range(1, 10)] int seed)
+        public void Machines_AimAtStations_WhenTheTeamIsOutOfReach([Values(false, true)] bool smart, [Range(1, 10)] int seed)
         {
-            Baskin.BState Setup(bool reachable)
-            {
-                var state = OpenCargoFixture(seed);
-                state.Smart = true;
-                var team = state.Units.Where(u => u.Side == 'p').ToArray();
-                int[][] spots = { new[] { 0, 0 }, new[] { 1, 0 }, new[] { 0, 1 } };
-                for (int i = 0; i < team.Length; i++) { team[i].X = spots[i][0]; team[i].Y = spots[i][1]; }
-                foreach (var (x, y) in new[] { (2, 0), (1, 1), (0, 2) }) state.Cells[y, x].T = "wall";
-                foreach (var (x, y) in new[] { (5, 1), (7, 5), (5, 7), (2, 5) }) state.Cells[y, x].O = new Baskin.Obj { K = "civ", Hp = 1, Max = 1 };
-                // Ulaşılabilir: Analist köşeden çıkıp dronun sütununa geçer
-                if (reachable) { team[2].X = 5; team[2].Y = 3; }
-                var drone = state.Units.First(u => u.Type == "dron");
-                drone.Dead = false; drone.X = 5; drone.Y = 5; drone.Hp = 2; drone.Intent = null;
-                state.Spawns.Clear();
-                Assert.IsTrue(Baskin.EndTurn(state));
-                return state;
-            }
             string Aim(Baskin.BState state)
             {
+                Assert.IsTrue(Baskin.EndTurn(state));
                 var i = Baskin.Intents(state).Single();
                 return !i.HasTarget || i.TargetNone ? "-" : Baskin.UnitAt(state, i.TargetX, i.TargetY)?.Side == 'p' ? "ekip" : state.Cells[i.TargetY, i.TargetX].O?.K ?? "-";
             }
-            Assert.AreEqual("civ", Aim(Setup(false)), "ekibe ulaşamayan makine sivil sunucuya nişan alır");
-            Assert.AreEqual("ekip", Aim(Setup(true)), "ekibe ulaşabilen makine sivili seçmez");
+            Assert.AreEqual(Baskin.StationKind, Aim(WalledTeam(seed, smart, (5, 1), (7, 5), (5, 7))), "istasyon");
+            var open = WalledTeam(seed, smart, (5, 1), (7, 5), (5, 7));
+            var third = open.Units.Last(u => u.Side == 'p');
+            third.X = 5; third.Y = 3;
+            Assert.AreEqual("ekip", Aim(open), "uzman istasyondan önce gelir");
+        }
+
+        /// <summary>Hiçbir hedefe ulaşamayan makine duvara, boş kareye ya da nesneye nişan almaz: en yakın hedefe gidebildiği yere kadar
+        /// yürür, orada bekler ve sonraki turlarda yerinden oynamaz.</summary>
+        [Test]
+        public void Machines_WithNoReachableTarget_WalkAsFarAsTheyCan_AndWait([Values(false, true)] bool smart)
+        {
+            var state = WalledTeam(7, smart);
+            state.Cells[6, 6].O = new Baskin.Obj { K = "shelf", Hp = 2, Max = 2 };
+            var drone = state.Units.First(u => u.Type == "dron" && !u.Dead);
+            // Dronu hedeflerden ayıran duvar: x = 3 sütunu
+            for (int y = 0; y < Baskin.N; y++) state.Cells[y, 3] = new Baskin.Cell { T = "wall" };
+            for (int t = 0; t < 8; t++)
+            {
+                Assert.IsTrue(Baskin.EndTurn(state));
+                Assert.IsNull(drone.Intent, "tur " + state.Turn + ": işe yaramayan niyet yok");
+                Assert.AreEqual(0, drone.Order);
+            }
+            Assert.AreEqual("player", state.Phase);
+            // Ekip sol üstte: duvarın dibinde ekibe kuş uçuşu en yakın kare
+            Assert.AreEqual(4, drone.X);
+            Assert.LessOrEqual(drone.Y, 1);
+            var at = (drone.X, drone.Y);
+            Assert.IsTrue(Baskin.EndTurn(state));
+            Assert.AreEqual(at, (drone.X, drone.Y), "vardığı yerde bekler");
+            Assert.AreEqual(2, state.Cells[6, 6].O.Hp, "rafa dokunulmaz");
+        }
+
+        /// <summary>Oyuncu hattan çekilir ve hatta başka hedef kalmazsa makine ateşini tutar: atış duvara ya da nesneye gitmez.</summary>
+        [Test]
+        public void Machine_HoldsFire_WhenNothingIsLeftInTheLine()
+        {
+            var state = OpenCargoFixture();
+            var drone = state.Units.First(u => u.Type == "dron");
+            drone.Dead = false; drone.X = 0; drone.Y = 3; drone.Hp = 2;
+            drone.Intent = new Baskin.Intent { Kind = "shoot", Dir = 1 };
+            var team = state.Units.Where(u => u.Side == 'p').ToArray();
+            team[0].X = 2; team[0].Y = 3; team[1].X = 7; team[1].Y = 0; team[2].X = 7; team[2].Y = 7;
+            state.Cells[3, 3].O = null;
+            state.Cells[3, 5].O = new Baskin.Obj { K = "cool", Hp = 1, Max = 1 };
+            state.Spawns.Clear();
+            Assert.IsFalse(Baskin.Intents(state).Single().Held);
+            Assert.IsTrue(Baskin.DoMove(state, team[0].Id, 2, 4));
+            Assert.IsTrue(Baskin.Intents(state).Single().Held, "hatta hedef yok: ateş tutulur");
+            Assert.IsTrue(Baskin.EndTurn(state));
+            Assert.AreEqual(1, state.Cells[3, 5].O.Hp, "soğutma ünitesi vurulmadı");
+        }
+
+        /// <summary>Hat tahtanın kenarında boş biterse de makine ateşini tutar: boş kareye atış canlandırılmaz. Çekecek birimi kalmayan da.</summary>
+        [Test]
+        public void Machine_HoldsFire_WhenTheOpenLineEndsAtTheEdge([Values("shoot", "lock", "pull")] string kind)
+        {
+            var state = OpenCargoFixture();
+            foreach (var c in state.Cells) c.O = null;
+            state.Spawns.Clear();
+            var drone = state.Units.First(u => u.Type == "dron");
+            drone.Dead = false; drone.X = 0; drone.Y = 3; drone.Hp = 2;
+            drone.Intent = new Baskin.Intent { Kind = kind, Dir = 1 };
+            var team = state.Units.Where(u => u.Side == 'p').ToArray();
+            team[0].X = 2; team[0].Y = 3; team[1].X = 7; team[1].Y = 0; team[2].X = 7; team[2].Y = 7;
+            Assert.IsFalse(Baskin.Intents(state).Single().Held);
+            Assert.IsTrue(Baskin.DoMove(state, team[0].Id, 2, 4));
+            Assert.IsTrue(Baskin.Intents(state).Single().Held, "hatta kimse yok");
+            Assert.IsTrue(Baskin.EndTurn(state));
+            Assert.IsFalse(state.FxList.Any(f => f.K == "attack"), "boş kareye atış yok");
+        }
+
+        /// <summary>İstasyona işlemeyen makine (kilit) istasyona değil ekibe yürür; vuran makine yakındaki istasyona yürür.</summary>
+        [Test]
+        public void Machine_ApproachesOnlyWhatItCanHurt()
+        {
+            foreach (var (type, team) in new[] { ("kilit", true), ("bakim", false) })
+            {
+                var state = OpenCargoFixture();
+                foreach (var c in state.Cells) c.O = null;
+                state.Spawns.Clear(); state.SpawnPerTurn = 0;
+                foreach (var (u, i) in state.Units.Where(u => u.Side == 'p').Select((u, i) => (u, i))) { u.X = 0; u.Y = i; }
+                state.Cells[7, 5].O = Station(9);
+                var e = state.Units.First(u => u.Type == "dron");
+                e.Type = type; e.Dead = false; e.Hp = 2; e.X = 7; e.Y = 5; e.Intent = null;
+                Assert.IsTrue(Baskin.EndTurn(state)); Assert.IsTrue(Baskin.EndTurn(state));
+                // Ekibin en yakın karesi (0,2) on adım ötede; iki planda dört adım
+                if (team) Assert.AreEqual(6, e.X + System.Math.Abs(e.Y - 2), type + " ekibe yürür");
+                else { Assert.AreEqual(1, System.Math.Abs(e.X - 5) + System.Math.Abs(e.Y - 7), type + " istasyonun yanında"); Assert.AreEqual("melee", e.Intent?.Kind); }
+            }
+        }
+
+        /// <summary>Hedefin bu yanı başka makineyle ya da suyla doluysa makine arkada bekleyip kalmaz: boş ve kuru yana dolaşır, vurur.</summary>
+        [Test]
+        public void Machine_WalksAroundToAFreeDrySide([Values("station", "team", "flood")] string target, [Values(false, true)] bool smart)
+        {
+            var state = OpenCargoFixture();
+            state.Smart = smart;
+            foreach (var c in state.Cells) c.O = null;
+            state.Spawns.Clear(); state.SpawnPerTurn = 0;
+            var team = state.Units.Where(u => u.Side == 'p').ToArray();
+            foreach (var (u, i) in team.Select((u, i) => (u, i))) { u.X = i; u.Y = 7; u.Hp = u.Max = 60; }
+            if (target == "team") { team[0].X = 5; team[0].Y = 0; team[1].Dead = team[2].Dead = true; team[1].Hp = team[2].Hp = 0; }
+            else state.Cells[0, 5].O = Station(60);
+            var foes = new List<Baskin.Unit> { state.Units.First(u => u.Type == "dron") };
+            if (target == "flood")
+            {
+                state.Ev = new Baskin.EvState { Id = "bolme" };
+                foreach (var (x, y) in new[] { (4, 0), (4, 1), (5, 1), (6, 1) }) state.Cells[y, x].Flood = true;
+            }
+            else
+            {
+                // İlk makine (4,0)'da hedefe yapışık; altı duvar, yeri sabit
+                state.Cells[1, 4].T = "wall";
+                foes.Add(new Baskin.Unit { Id = state.NextId++, Side = 'e', Max = 2 });
+                state.Units.Add(foes[1]);
+                (foes[1].X, foes[1].Y) = (4, 0);
+            }
+            (foes[0].X, foes[0].Y) = (3, 0);
+            foreach (var e in foes) { e.Type = "bakim"; e.Dead = false; e.Hp = 2; e.Intent = null; }
+            for (int t = 0; t < 5; t++) Assert.IsTrue(Baskin.EndTurn(state));
+            foreach (var e in foes)
+            {
+                Assert.AreEqual(1, System.Math.Abs(e.X - 5) + e.Y, $"hedefin yanında: ({e.X},{e.Y})");
+                Assert.IsFalse(Baskin.InFlood(state, e.X, e.Y), "suda değil");
+                Assert.AreEqual("melee", e.Intent?.Kind);
+            }
+        }
+
+        /// <summary>Yalnız uzmana işleyen makine (kilit) yanındaki susan köpeğin başında beklemez, uzmanlara yürür.</summary>
+        [Test]
+        public void LockMachine_DoesNotWaitBesideASilentDog()
+        {
+            var state = OpenCargoFixture();
+            foreach (var c in state.Cells) c.O = null;
+            state.Spawns.Clear(); state.SpawnPerTurn = 0;
+            foreach (var (u, i) in state.Units.Where(u => u.Side == 'p').Select((u, i) => (u, i))) { u.X = 0; u.Y = i; }
+            state.Units.Add(new Baskin.Unit { Id = state.NextId++, Type = "kopek", Side = 'p', Class = Baskin.ClassDog, X = 7, Y = 7, Hp = 2, Max = 2 });
+            var e = state.Units.First(u => u.Type == "dron");
+            e.Type = "kilit"; e.Dead = false; e.Hp = 2; e.X = 7; e.Y = 5; e.Intent = null;
+            Assert.IsTrue(Baskin.EndTurn(state)); Assert.IsTrue(Baskin.EndTurn(state));
+            Assert.AreEqual(6, e.X + System.Math.Abs(e.Y - 2), $"uzmanlara dört adım: ({e.X},{e.Y})");
+        }
+
+        /// <summary>Havan hedefin yanına sokulup işsiz kalmaz: tam üç kare uzaktaki atış yerine yürür ve atar.</summary>
+        [Test]
+        public void Mortar_WalksToItsFiringDistance([Values(false, true)] bool smart)
+        {
+            var state = OpenCargoFixture();
+            state.Smart = smart;
+            foreach (var c in state.Cells) c.O = null;
+            state.Spawns.Clear(); state.SpawnPerTurn = 0;
+            foreach (var (x, y) in new[] { (1, 0), (1, 1), (0, 2) }) state.Cells[y, x].T = "wall";
+            foreach (var (u, i) in state.Units.Where(u => u.Side == 'p').Select((u, i) => (u, i))) { u.X = 0; u.Y = i == 2 ? 0 : i; if (i == 2) { u.Dead = true; u.Hp = 0; } }
+            state.Cells[4, 4].O = Station(9);
+            var e = state.Units.First(u => u.Type == "dron");
+            e.Type = "havan"; e.Dead = false; e.Hp = 2; e.X = 6; e.Y = 6; e.Intent = null;
+            for (int t = 0; t < 6 && state.Cells[4, 4].O.Hp == 9; t++) Assert.IsTrue(Baskin.EndTurn(state));
+            Assert.Less(state.Cells[4, 4].O.Hp, 9, "havan istasyonu vurdu");
+        }
+
+        /// <summary>Bütün kanatlarda birkaç tur: her niyetin hedefi ekip ya da istasyondur (onarım, kalkan, çoğaltma, kurma ve mühür dışında).</summary>
+        [Test]
+        public void Machines_NeverAimAtWallsOrObjects([Values(0, 2)] int tactics, [Range(1, 12)] int seed)
+        {
+            var state = Baskin.Create(new RaidParams { Seed = seed, MissionKind = seed % 2 == 0 ? "loot" : "server", Compute = 6, Tactics = tactics, Tier = 3 });
+            var support = new[] { "repair", "shield", "clone", "build", "seal" };
+            int aims = 0;
+            for (int t = 0; t < 6 && state.Phase == "player"; t++)
+            {
+                foreach (var i in Baskin.Intents(state).Where(i => i.HasTarget && !i.TargetNone && !support.Contains(i.Kind)))
+                {
+                    aims++;
+                    if (i.Kind == "blast") continue;
+                    var u = Baskin.UnitAt(state, i.TargetX, i.TargetY);
+                    Assert.IsTrue(u != null ? u.Side == 'p' : state.Cells[i.TargetY, i.TargetX].O?.K == Baskin.StationKind, $"{i.Kind} t{state.Turn} {i.TargetX},{i.TargetY} {u?.Type} {state.Cells[i.TargetY, i.TargetX].T} {state.Cells[i.TargetY, i.TargetX].O?.K}");
+                }
+                Assert.IsTrue(Baskin.EndTurn(state));
+            }
+            Assert.Greater(aims, 0);
+        }
+
+        // ---------- Telsiz istasyonları ve baskının sonu ----------
+        [Test]
+        public void ThreeStations_EachLossCostsTrust_TheLastOneLosesTheRaid()
+        {
+            var state = OpenCargoFixture();
+            state.Spawns.Clear();
+            foreach (var (x, y) in new[] { (5, 0), (5, 2), (5, 4) }) state.Cells[y, x].O = Station(1);
+            var drone = state.Units.First(u => u.Type == "dron");
+            drone.Dead = false; drone.Hp = 2;
+            var team = state.Units.Where(u => u.Side == 'p').ToArray();
+            for (int i = 0; i < team.Length; i++) { team[i].X = i; team[i].Y = 7; }
+            foreach (int y in new[] { 0, 2, 4 })
+            {
+                Assert.AreEqual("player", state.Phase);
+                drone.X = 3; drone.Y = y; drone.Intent = new Baskin.Intent { Kind = "shoot", Dir = 1 };
+                state.Cells[3, 3].O = null;
+                Assert.IsTrue(Baskin.EndTurn(state));
+                Assert.IsNull(state.Cells[y, 5].O, "istasyon " + y);
+            }
+            Assert.AreEqual(3, state.Collateral);
+            Assert.IsEmpty(Baskin.Stations(state));
+            Assert.AreEqual("lost", state.Phase);
+            Assert.AreEqual(Loc.T("Telsiz istasyonlarının hepsi yıkıldı: bağlantı koptu."), Baskin.Result(state).Reason);
         }
 
         [Test]
-        public void DodgedShot_HitsCivilianServerBehind()
+        public void NoTurnLimit_RaidGoesOnUntilTheTeamFalls()
+        {
+            var state = OpenCargoFixture();
+            state.Spawns.Clear();
+            state.SpawnPerTurn = 0;
+            for (int t = 0; t < 40; t++) Assert.IsTrue(Baskin.EndTurn(state));
+            Assert.AreEqual("player", state.Phase, "kırk tur sonra da sürer");
+            foreach (var u in state.Units.Where(u => u.Side == 'p')) { u.Dead = true; u.Hp = 0; }
+            Assert.IsTrue(Baskin.EndTurn(state));
+            Assert.AreEqual("lost", state.Phase);
+            Assert.AreEqual(Loc.T("Ekibin tamamı yere düştü."), state.OutcomeReason);
+        }
+
+        /// <summary>Hedef kırılmış olsa da kaçışta ayakta çıkan kimse yoksa baskın kaybedilir.</summary>
+        [Test]
+        public void Escape_WholeTeamDown_LosesTheServerRaid()
+        {
+            var state = Baskin.Create(new RaidParams { Seed = 11 });
+            for (int y = 0; y < Baskin.N; y++) for (int x = 0; x < Baskin.N; x++) state.Cells[y, x] = new Baskin.Cell { T = "floor" };
+            foreach (var unit in state.Units.Where(u => u.Side == 'e')) unit.Dead = true;
+            state.Spawns.Clear(); state.SpawnPerTurn = 0;
+            state.Escape = true;
+            foreach (var u in state.Units.Where(u => u.Side == 'p')) { u.X = 5; u.Y = 5; u.Dead = true; u.Hp = 0; }
+            Assert.IsTrue(Baskin.EndTurn(state));
+            Assert.AreEqual("lost", state.Phase);
+            Assert.AreEqual(Loc.T("Ekibin tamamı yere düştü."), state.OutcomeReason);
+            Assert.IsFalse(Baskin.Result(state).Success);
+        }
+
+        [Test]
+        public void DodgedShot_HitsTheStationBehind()
         {
             var state = OpenCargoFixture();
             var drone = state.Units.First(u => u.Type == "dron");
@@ -424,7 +587,7 @@ namespace Corrigible.Tests
             state.Cells[3, 3].O = null;
             state.Cells[3, 5].O = new Baskin.Obj { K = "civ", Hp = 1, Max = 1 };
             state.Spawns.Clear();
-            // Hedefteki birim kaçarsa atış hattındaki ilk engel sivil sunucudur
+            // Hedefteki birim kaçarsa atış hattındaki ilk hedef istasyondur
             Assert.IsTrue(Baskin.DoMove(state, team[0].Id, 2, 4));
             Assert.IsTrue(Baskin.EndTurn(state));
             Assert.AreEqual(1, state.Collateral);

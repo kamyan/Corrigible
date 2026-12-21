@@ -139,12 +139,12 @@ namespace Corrigible.Core
                 case Stretcher: return Loc.T("Ekipten biri ayakta çıkarsa yerde yatanlar da çıkarılır.");
                 case SpareBag: return Loc.F("Örme seti ve dinamit lokumu baskında +{0} hak.", Math.Max(0, b.facilitySpareCharges));
                 case PlanBook: return Loc.T("Yeni cephe seçilince ilk kanadın odasının planı bilinir.");
-                case OpenLine: return Loc.F("Kasa açılınca +{0} tur.", Math.Max(0, b.facilityOpenLineTurns));
+                case OpenLine: return Loc.F("Kasa açılınca kopya dolapları {0} tur makine uyandırmaz.", Math.Max(0, b.facilityOpenLineTurns));
                 case Infirmary: return Loc.F("Tesisten çıkarılan düşenin yatışı {0} vardiya kısa (en az 1).", Math.Max(0, b.facilityInfirmaryShifts));
                 case Workbench: return Loc.F("Ödülle açılan tarifler {0} vardiya kısa (en az 1).", Math.Max(0, b.facilityWorkbenchShifts));
-                case Threshold: return Loc.F("Odada +{0} tur.", Math.Max(0, b.facilityThresholdTurns));
+                case Threshold: return Loc.F("Makineler ilk {0} tur yürüyemez.", Math.Max(0, b.facilityThresholdTurns));
                 case Sight: return Loc.F("Pusu hattı +{0} kare.", Math.Max(0, b.facilitySightRange));
-                case Cover: return Loc.F("Savunmada saha rölesi +{0} can.", Math.Max(0, b.facilityCoverRelayHp));
+                case Cover: return Loc.F("Savunmada her telsiz istasyonu +{0} can.", Math.Max(0, b.facilityCoverRelayHp));
                 case Fur: return Loc.F("Köpek +{0} can.", Math.Max(0, b.facilityFurHp));
                 case Pulley: return Loc.F("Vinç {0} kare çeker.", Math.Max(1, b.facilityPulleyPull));
                 default: return "";

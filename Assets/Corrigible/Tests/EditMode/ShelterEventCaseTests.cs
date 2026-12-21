@@ -89,24 +89,45 @@ namespace Corrigible.Tests
             Assert.AreEqual(1, sim.S.Trust);
         }
 
-        /// <summary>Kilitli planda verilen ikna kararında görev o an değişmez; bedel sonraki vardiyaya kayar.</summary>
+        /// <summary>Baskına çıkmış kişi ikna edilirse bedel boşa gitmez: kişi sonraki vardiya da görev alamaz.</summary>
         [Test]
-        public void Idle_LockedPlanDecision_MovesToTheNextShift()
+        public void Idle_DecisionAboutARaider_CostsTheNextShift()
+        {
+            var sim = Open("kacak");
+            var person = sim.Board.Person(sim.PendingShelterEvent.PersonId);
+            string role = PlanningBoardData.FieldJobs.First();
+            foreach (var other in sim.Board.People.Where(p => p.Job == role && p.Id != person.Id).ToList()) Assert.IsTrue(sim.AssignResident(other.Id, "rest").Ok);
+            if (person.Job != role) Assert.IsTrue(sim.AssignResident(person.Id, role).Ok);
+            sim.Shelter.Supplies = 50;
+            Raid(sim, false, 0, 0, 0);
+            Assert.IsTrue(sim.S.RaidLog.Last().LiberationReward.Squad.Any(x => x.PersonId == person.Id), "kişi sahadaydı");
+            Decide(sim, "ikna");
+            Assert.AreEqual("rest", person.Job);
+            CloseTo(sim, "-");
+            Assert.AreEqual(Loc.T("Bu sakin bu vardiya görev alamaz."), sim.AssignResident(person.Id, "watch").Msg);
+            CloseTo(sim, "-");
+            Assert.IsTrue(sim.AssignResident(person.Id, "watch").Ok);
+        }
+
+        /// <summary>Pano baskından sonra da açıktır: sahaya çıkmamış kişide ikna kararı hemen işler, bedel bu vardiyadır.</summary>
+        [Test]
+        public void Idle_DecisionAfterARaid_WorksAtOnce()
         {
             var sim = Open("kacak");
             var e = sim.PendingShelterEvent;
             var person = sim.Board.Person(e.PersonId);
             var f = sim.Admission.File(e.PersonId);
-            if (person.Job == "rest") Assert.IsTrue(sim.AssignResident(person.Id, "watch").Ok);
+            // Kişi sahaya çıkmaz: saha rolündeyse yerine başkası geçer
+            string role = PlanningBoardData.FieldJobs.Contains(person.Job) ? person.Job : null;
+            if (role != null || person.Job == "rest") Assert.IsTrue(sim.AssignResident(person.Id, "watch").Ok);
+            if (role != null) Assert.IsTrue(sim.AssignResident(sim.Board.People.First(p => p.Id != person.Id && p.Alive && p.Down <= 0 && !PlanningBoardData.FieldJobs.Contains(p.Job)).Id, role).Ok);
             string job = person.Job;
             sim.Shelter.Supplies = 50;
             Raid(sim, false, 0, 0, 0);
-            Assert.IsTrue(sim.Board.Locked);
+            Assert.IsFalse(sim.S.RaidLog.Last().LiberationReward.Squad.Any(x => x.PersonId == person.Id), "kişi sığınaktaydı");
             Decide(sim, "ikna");
-            Assert.AreEqual(job, person.Job, "kilitli planda görev değişmez");
-            Assert.AreEqual(sim.S.Day + 2, f.IdleUntil);
-            CloseTo(sim, "-");
-            Assert.AreEqual("rest", person.Job, "kapanış kişiyi Boşta'ya indirir");
+            Assert.AreNotEqual("rest", job);
+            Assert.AreEqual("rest", person.Job, "baskından sonra da pano açık: karar kişiyi hemen Boşta'ya indirir");
             Assert.AreEqual(Loc.T("Bu sakin bu vardiya görev alamaz."), sim.AssignResident(person.Id, "watch").Msg);
             Assert.IsNull(sim.BoardPlanCheck());
             CloseTo(sim, "-");
@@ -522,7 +543,7 @@ namespace Corrigible.Tests
             CloseTo(sim, "-");
             sim = New(For("kavga"));
             var roles = PlanningBoardData.FieldJobs.Select(r => sim.Board.People.First(p => p.Job == r)).ToList();
-            Raid(sim, true, 2, 0, 0);
+            Raid(sim, true, 1, 0, 0);
             var e = CloseTo(sim, "kavga");
             Assert.AreEqual(roles[1].Id, e.PersonId, "kadro sırasıyla ilk iki sağ kişi");
             Assert.AreEqual(roles[2].Id, e.OtherId);
@@ -1203,7 +1224,6 @@ namespace Corrigible.Tests
             var person = sim.Board.Person(e.PersonId);
             if (person.Job != "tek") Assert.IsTrue(sim.AssignResident(person.Id, "tek").Ok);
             Raid(sim, true, 0, 0, 0);
-            Assert.IsTrue(sim.Board.Locked, "baskın emri planı kilitledi");
             Assert.AreSame(e, sim.PendingShelterEvent);
             Assert.AreEqual("tek", person.Job);
             Decide(sim, "kisitla");

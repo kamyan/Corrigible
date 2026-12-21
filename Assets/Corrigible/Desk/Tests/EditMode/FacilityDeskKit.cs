@@ -37,6 +37,39 @@ namespace Corrigible.Desk.Tests
             B.SpawnPerTurn = 0;
         }
 
+        /// <summary>
+        /// Niyetsiz bekleyen makineleri (kayıt 27: hedefe ulaşamayan makine niyetsizdir) bir uzmanın ya da istasyonun hattına koyar ve saldırı
+        /// niyeti verir (testin kurulumu, çekim yok). Her makinenin hedefi ayrıdır, önce uzmanlar; eski niyetler bozulmaz.
+        /// </summary>
+        public static void Arm(Baskin.BState B)
+        {
+            bool Prey(int x, int y) => Baskin.UnitAt(B, x, y) is Baskin.Unit u ? Baskin.IsSpecialist(u) : Baskin.CellAt(B, x, y).O?.K == Baskin.StationKind;
+            Dictionary<int, (int, int)> Aims() => Baskin.Intents(B).Where(i => i.HasTarget && !i.TargetNone).ToDictionary(i => i.Unit, i => (i.TargetX, i.TargetY));
+            foreach (var e in B.Units.Where(u => u.Side == 'e' && Baskin.OnBoard(u) && u.Intent == null).ToList())
+            {
+                var before = Aims();
+                var home = new Baskin.Pt(e.X, e.Y);
+                int order = B.Units.Where(u => u.Side == 'e' && Baskin.OnBoard(u) && u.Intent != null).Select(u => u.Order).DefaultIfEmpty(0).Max() + 1;
+                var best = (score: int.MaxValue, x: 0, y: 0, kind: (string)null, dir: 0);
+                foreach (string kind in Baskin.UnitTypes[e.Type].Kinds.Where(k => k == "shoot" || k == "melee" || k == "lob"))
+                    for (int k = 0; k < Baskin.N * Baskin.N; k++)
+                    {
+                        int x = k % Baskin.N, y = k / Baskin.N;
+                        if ((x != home.X || y != home.Y) && !FreeAt(B, x, y)) continue;
+                        for (int dir = 0; dir < 4; dir++)
+                        {
+                            (e.X, e.Y, e.Order, e.Intent) = (x, y, order, new Baskin.Intent { Kind = kind, Dir = dir });
+                            var aims = Aims();
+                            if (!aims.TryGetValue(e.Id, out var at) || !Prey(at.Item1, at.Item2) || before.ContainsValue(at) || before.Any(p => !aims.TryGetValue(p.Key, out var a) || a != p.Value)) continue;
+                            int score = (Baskin.UnitAt(B, at.Item1, at.Item2) == null ? 100 : 0) + Math.Abs(x - home.X) + Math.Abs(y - home.Y);
+                            if (score < best.score) best = (score, x, y, kind, dir);
+                        }
+                    }
+                if (best.kind == null) (e.X, e.Y, e.Order, e.Intent) = (home.X, home.Y, 0, null);
+                else (e.X, e.Y, e.Order, e.Intent) = (best.x, best.y, order, new Baskin.Intent { Kind = best.kind, Dir = best.dir });
+            }
+        }
+
         /// <summary>Birimsiz (ya da <paramref name="u"/>'nun durduğu) ilk kapı karesi; yoksa null.</summary>
         public static Baskin.Pt? FreeGate(Baskin.BState B, Baskin.Unit u)
         {
@@ -122,7 +155,7 @@ namespace Corrigible.Desk.Tests
         /// <summary>Düşer ve tesiste kalır, ölür (tesiste "ekip ayakta döndüyse düşen kurtarılır" kuralı yok). Başarıda hedef odasında,
         /// başarısızlıkta geri çekilinen giriş odasında düşer.</summary>
         public const int Dies = 1;
-        /// <summary>Geride kalır: kaçışta süre dolar, çıkamaz (ölür). Yalnız başarılı baskında.</summary>
+        /// <summary>Geride kalır: kaçışta tahtada düşer, kimse çıkarmaz (ölür; tur sınırı yok, ayakta kalan beklerken baskın bitmez). Yalnız başarılı baskında.</summary>
         public const int LeftBehind = 2;
         /// <summary>Düşer ve tesisten çıkarılır, yaşar (yatar). Yalnız başarılı baskında. Ek5-A3c (tek oda, Ek5-S7 c; temiz odadan toplama yok):
         /// saldırı odasında kaçıştan önce düşer, kaçışta <see cref="Returns"/> kaderli bir uzman onu kapıdan sürükleyerek çıkarır (rapor
@@ -141,8 +174,8 @@ namespace Corrigible.Desk.Tests
         /// çağrılır (test düzeni: ör. <see cref="Civilians"/> ile kırılan ve ayakta kalan sivil sayısı).
         /// <para>
         /// Başarı: her odada makineler ve kopya dolapları kalkar (geçilen odalar temiz kalır, dönüş yürüyerek olur); hedef odasında kaçış
-        /// başlar (ikmalde taşıyıcı <see cref="Returns"/> kaderli ilk uzman, önce Teknisyen); geride kalan kaçışta tahtada bekler, öbürleri
-        /// kapıdayken süre biter. Başarısızlık: giriş odasında geri çekilme. Yalnız public komutlar (<c>OpenRaidRoom</c> → tahta →
+        /// başlar (ikmalde taşıyıcı <see cref="Returns"/> kaderli ilk uzman, önce Teknisyen); geride kalan kaçışta tahtada düşer, öbürleri
+        /// kapıdan çıkınca baskın biter. Başarısızlık: giriş odasında geri çekilme. Yalnız public komutlar (<c>OpenRaidRoom</c> → tahta →
         /// <c>AdvanceRaidRoom</c> → <c>ResolveRaid</c>); kayıttan aynen yeniden oynanır. Editör fikstürünün (<c>RaidChainFixture</c>)
         /// test karşılığı; Core testlerinde <c>FacilityKit.ResolveRaid</c>.
         /// </para>
@@ -185,6 +218,18 @@ namespace Corrigible.Desk.Tests
                             B.Carrier = (carriers.FirstOrDefault(u => u.Type == "tek") ?? carriers[0]).Id;
                         }
                         B.Escape = true;
+                        // Kaçışta geride kalan kapının dışında düşer ve yerde kalır (kurtarma ve çıkıştan önce: ayaktaki son uzman çıkınca oda biter)
+                        foreach (var u in Specialists(B).Where(u => Fate(u.Slot) == LeftBehind))
+                        {
+                            if (Baskin.IsGateTile(B, u.X, u.Y))
+                            {
+                                var spot = Enumerable.Range(0, Baskin.N * Baskin.N).Select(k => new Baskin.Pt(k % Baskin.N, k / Baskin.N))
+                                    .First(t => FreeAt(B, t.X, t.Y) && !Baskin.IsGateTile(B, t.X, t.Y));
+                                u.X = spot.X;
+                                u.Y = spot.Y;
+                            }
+                            DownSlot(B, u.Slot);
+                        }
                         // Kurtarılan: Returns kaderli bir uzman (önce taşıyıcı olmayan) gövdeyi kapıdan sürükleyerek çıkarır; ikisi de çıkar
                         foreach (int i in slots.Where(i => Fate(i) == Rescued))
                         {
@@ -194,24 +239,9 @@ namespace Corrigible.Desk.Tests
                             DragOut(B, draggers.FirstOrDefault(u => u.Id != B.Carrier) ?? draggers[0], body);
                         }
                     }
-                    // Kaçışta geride kalan tahtada bekler; öbürleri kapıya (geride kalan kapı karesindeyse önce kapı dışına çekilir)
-                    if (target)
-                        foreach (var u in Specialists(B).Where(u => Fate(u.Slot) == LeftBehind && Baskin.IsGateTile(B, u.X, u.Y)))
-                        {
-                            var spot = Enumerable.Range(0, Baskin.N * Baskin.N).Select(k => new Baskin.Pt(k % Baskin.N, k / Baskin.N))
-                                .First(t => FreeAt(B, t.X, t.Y) && !Baskin.IsGateTile(B, t.X, t.Y));
-                            u.X = spot.X;
-                            u.Y = spot.Y;
-                        }
-                    foreach (var u in Specialists(B).Where(u => !target || Fate(u.Slot) != LeftBehind))
+                    foreach (var u in Specialists(B))
                         if (B.Phase == "player") ToGate(B, u);
-                    // Geride kalan: öbürleri kapıda beklerken süre biter; çıkamayan düşmüş sayılır, kapıdakiler geçer
-                    for (int t = 0; t < 40 && B.Phase == "player" && Specialists(B).Any(); t++)
-                    {
-                        Assert.IsTrue(Baskin.EndTurn(B), "tur sonu: tur " + B.Turn);
-                        Calm(B);
-                    }
-                    // Ek 5 (Ek5-A7a, Ek5-S7 c): GEÇ yok; herkes çıkınca ya da süre dolunca oda biter
+                    // Ek 5 (Ek5-A7a, Ek5-S7 c): GEÇ yok; ayaktaki herkes çıkınca oda biter
                     Assert.AreNotEqual("player", B.Phase, "oda bitmedi: " + B.Room.Id);
                 }
                 var ok = sim.AdvanceRaidRoom(sim.RaidRoomReport(B));

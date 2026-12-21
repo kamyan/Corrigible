@@ -121,35 +121,6 @@ namespace Corrigible.Tests
             Assert.AreEqual(GameData.Region("na").BuildingNote, calm.RegionNote("na"));
         }
 
-        // ---------- 1b. Odanın tur bütçesi okuyucusu (aşama 12 kapanışı) ----------
-        /// <summary>
-        /// <see cref="Simulation.FacilityRoomTurns"/> (bina planının yatış takvimi bunu okur) = emrin o odada açtığı ilk ziyaret tahtasının
-        /// MaxTurns'ü: na (hedefte "kisa") ve oc, kanadın tek odası (Ek5-A2; hedef tipi); Eşik kazanımı saldırı odasına işler (Ek5-S57);
-        /// denge değişince ikisi birlikte değişir. Sunum kuralı kopyalamaz; Core'un kuralı değişirse bu test kırılır.
-        /// </summary>
-        [Test]
-        public void FacilityRoomTurns_EqualsTheOpenedBoard()
-        {
-            foreach (var (region, tune, threshold) in new (string, Action<Balance>, bool)[]
-                     {
-                         ("na", null, false), ("oc", null, false), ("na", b => { b.facilityTargetTurns = 6; b.facilityMiddleTurns = 4; }, false),
-                         ("na", null, true), ("oc", null, true),
-                     })
-            {
-                var sim = SimAt(79, region, tune);
-                if (threshold) sim.Facility.Perks.Add(FacilityGear.Threshold);
-                Order(sim);
-                var p = sim.S.Raid.Params;
-                var rooms = p.Rooms.Select(id => sim.FacilityPlan.Rooms.First(r => r.Id == id)).ToList();
-                CollectionAssert.AreEqual(new[] { RoomType.Target }, rooms.Select(r => r.Type).ToArray());
-                var turns = rooms.Select(r => Baskin.CreateRoom(p, r, RaidChain.Setup(sim.B, r, p)).MaxTurns).ToArray();
-                CollectionAssert.AreEqual(turns, rooms.Select(sim.FacilityRoomTurns).ToArray(), region + (threshold ? " Eşik" : ""));
-                Assert.AreEqual(turns[0], sim.OpenRaidRoom().MaxTurns, "gerçek emrin ilk tahtası");
-                int target = sim.B.facilityTargetTurns - (region == "na" ? 1 : 0) + (threshold ? sim.B.facilityThresholdTurns : 0);
-                CollectionAssert.AreEqual(new[] { target }, turns, "na hedefi kısa nöbet; Eşik saldırı odasına");
-            }
-            Assert.AreEqual(0, SimAt(79, "na").FacilityRoomTurns(null));
-        }
 
         // ---------- 2. Kenardan düşen yaşar ve yatar ----------
         [Test]
@@ -297,7 +268,7 @@ namespace Corrigible.Tests
             Assert.AreEqual("Yüzer maden platformu", oc.Building);
             CollectionAssert.AreEqual(new[] { "Kumanya güvertesi", "Bant galerisi", "Makine dairesi" }, new[] { oc.Sector(0), oc.Sector(1), oc.Sector(2) });
             Assert.AreEqual(oc.FacilityNote, oc.BuildingNote);
-            StringAssert.Contains("batıya, doğuya, batıya", oc.FacilityNote);
+            StringAssert.Contains("sırayla batıya ve doğuya", oc.FacilityNote);
             // §B.9: cn (robot kol) ve sea (yürüyen yol) de tesis notu taşır
             CollectionAssert.AreEquivalent(new[] { "na", "sa", "eeu", "ru", "me", "af", "in", "cn", "jk", "sea", "oc" }, GameData.Regions.Where(r => r.FacilityNote != null).Select(r => r.Id).ToArray(), "tesis notu yalnız yeni şartlı bölgelerde");
         }

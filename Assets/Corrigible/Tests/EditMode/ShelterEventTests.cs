@@ -733,8 +733,8 @@ namespace Corrigible.Tests
             for (int i = 0; i < 7; i++)
             {
                 sim.Shelter.Supplies = 90;
-                // Başarılı ama kayıplı baskın: Teknisyen geride kalır (kiti de gider), EMP uzmanı düşer ve tesisten çıkarılır (yatar)
-                Raid(sim, true, 2, 3, 0);
+                // Başarılı ama kayıplı baskın: Teknisyen yerde kalır (kiti de gider), EMP uzmanı düşer ve tesisten çıkarılır (yatar)
+                Raid(sim, true, 1, 3, 0);
                 if (sim.PendingShelterEvent != null) Decide(sim, ShelterEventData.SafeOption(sim.PendingShelterEvent.Kind));
                 Close(sim);
                 seen.Add(Pending(sim));
@@ -929,7 +929,6 @@ namespace Corrigible.Tests
             Assert.IsFalse(printed.Ok);
             Assert.AreEqual(sim.ShelterEventPrintCheck(), printed.Msg);
             Assert.IsFalse(sim.Board.Printed);
-            Assert.IsFalse(sim.Board.Locked);
             Assert.IsNull(sim.BoardPlanCheck(), "plan denetimi olaya bakmaz");
             Assert.AreEqual(commands, sim.Record.commands.Count);
 
@@ -946,18 +945,28 @@ namespace Corrigible.Tests
             ResolveRaid(sim, false, 0, 0, 0);
 
             // Baskın çözüldü: plan kilitli, fiş hâlâ kapalı, karar geçer
-            Assert.IsTrue(sim.Board.Locked);
             Assert.IsFalse(sim.PrintShift().Ok);
             Assert.IsNull(sim.ShelterEventDecisionCheck("kabul"));
             double supplies = sim.Shelter.Supplies;
             Decide(sim, "kabul");
             Assert.AreEqual(supplies + sim.B.convoySupplies, sim.Shelter.Supplies);
-            Assert.IsTrue(sim.Board.Locked, "karar plan kilidine dokunmaz");
 
-            // Fişten sonra karar geçmez
             Assert.IsTrue(sim.PrintShift().Ok);
-            Assert.AreEqual(Loc.T("Fiş basıldı; olay kararı bu vardiya verilemez."), sim.ShelterEventDecisionCheck("kabul"));
-            Assert.IsFalse(sim.DecideShelterEvent("kabul").Ok);
+            Assert.AreEqual(Loc.T("Karar bekleyen olay yok."), sim.ShelterEventDecisionCheck("kabul"));
+            Assert.IsTrue(sim.FileShift(sim.Board.ReceiptId).Ok);
+
+            // Fişten sonra açılan olay (pano kilitlenmez: fişten sonra da baskına çıkılır) kapanışı tutar, kararı verilince fiş kapanır
+            sim = Open("konvoy");
+            var late = sim.ShelterEvents.Pending;
+            sim.ShelterEvents.Pending = null;
+            Assert.IsTrue(sim.PrintShift().Ok);
+            sim.ShelterEvents.Pending = late;
+            commands = sim.Record.commands.Count;
+            Assert.AreEqual(sim.ShelterEventPrintCheck(), sim.FileShift(sim.Board.ReceiptId).Msg);
+            Assert.AreEqual(commands, sim.Record.commands.Count, "reddedilen kapanış kayda girmez");
+            Assert.IsNull(sim.ShelterEventDecisionCheck("kabul"));
+            Assert.IsTrue(sim.DecideShelterEvent("kabul").Ok);
+            Assert.AreEqual(sim.BoardReceiptPreview, sim.Board.ReceiptText, "basılmış fiş kararı izler");
             Assert.IsTrue(sim.FileShift(sim.Board.ReceiptId).Ok);
 
             // Oyun bittiyse karar geçmez
@@ -1614,7 +1623,7 @@ namespace Corrigible.Tests
                 if (sector != null && sim.LiberationRaidCheck(sector.Id) == null)
                 {
                     Assert.IsTrue(sim.StartLiberationRaid(sector.Id).Ok);
-                    // Baskın oda zinciriyle biter (tek kip): kader ve hasar rastgele. Zar 0 ölür (başarıda geride kalır, geri çekilmede
+                    // Baskın oda zinciriyle biter (tek kip): kader ve hasar rastgele. Zar 0 ölür (yerde kalır; başarıda da, geri çekilmede
                     // yerde kalır); zar 1 başarıda düşüp tesisten çıkarılır, geri çekilmede ağır yaralı (can 1) döner. Başarı için en az
                     // biri ayakta döner
                     var squad = sim.S.Raid.Params.Squad;
@@ -1626,7 +1635,7 @@ namespace Corrigible.Tests
                     {
                         int roll = rng.Next(8);
                         int lost = roll <= 1 ? 0 : rng.Next(2);
-                        fates[i] = roll > 1 ? 0 : roll == 0 ? (success ? 2 : 1) : success ? 3 : 0;
+                        fates[i] = roll > 1 ? 0 : roll == 0 ? 1 : success ? 3 : 0;
                         hurt[i] = roll == 1 && !success ? squad[i].Hp - 1 : squad[i].Hp > 1 ? lost : 0;
                     }
                     if (success && !fates.Contains(0)) fates[0] = 0;
@@ -1700,7 +1709,7 @@ namespace Corrigible.Tests
 
                 var record = RoundTrip(sim);
                 Assert.AreEqual(GameRecord.CurrentVersion, record.version);
-                Assert.AreEqual(26, record.version, "26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
+                Assert.AreEqual(27, record.version, "27: baskında tur sınırı yok, üç telsiz istasyonu; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
                 Assert.AreEqual(sim.Record.commands.Count, record.commands.Count);
                 Assert.IsTrue(record.balance.shelterEventsEnabled);
                 Assert.AreEqual(sim.B.isolationFindChance, record.balance.isolationFindChance, "yeni denge alanları kayıtla taşınır");
@@ -1840,7 +1849,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(3, d.desertStreak);
             Assert.AreEqual(4, d.halfRationShifts);
             Assert.AreEqual(0.5, d.halfRationFactor);
-            Assert.AreEqual(26, GameRecord.CurrentVersion, "26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
+            Assert.AreEqual(27, GameRecord.CurrentVersion, "27: baskında tur sınırı yok, üç telsiz istasyonu, yeni hedef seçimi, en az hareket 3, pano kilidi kalktı; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
         }
     }
 }

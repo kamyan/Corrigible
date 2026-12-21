@@ -555,7 +555,7 @@ namespace Corrigible.Tests
         [Test]
         public void Replay_ThroughSwitchAndMarsRaids_RestoresTheSameFinal()
         {
-            Assert.AreEqual(26, GameRecord.CurrentVersion, "26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5; Mars kanadı da tek oda), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali (last_switch finali açar, 12/12 bitirmez, vardiyalık İFŞA)");
+            Assert.AreEqual(27, GameRecord.CurrentVersion, "27: baskında tur sınırı yok, üç telsiz istasyonu, yeni hedef seçimi, en az hareket 3, pano kilidi kalktı; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5; Mars kanadı da tek oda), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali (last_switch finali açar, 12/12 bitirmez, vardiyalık İFŞA)");
             var b = FacilityKit.Bal();
             b.liberationAlarmPerShift = 0;
             b.liberationAlarmPerFailure = 0;
@@ -581,7 +581,7 @@ namespace Corrigible.Tests
 
             sim.Record.day = sim.S.Day;
             var rec = RoundTrip(sim.Record);
-            Assert.AreEqual(26, rec.version);
+            Assert.AreEqual(27, rec.version);
             var restored = Replay.Restore(rec);
             Assert.AreEqual(0, restored.ReplayFailures);
             Assert.IsTrue(restored.MarsOpen);

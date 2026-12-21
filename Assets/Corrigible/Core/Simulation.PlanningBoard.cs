@@ -46,7 +46,7 @@ namespace Corrigible.Core
 
         /// <summary>
         /// Depo tavanına (<c>boardEquipmentCapacity</c>) sayılan teçhizat. Kişiye bağlı eşya sahibinin üzerindedir, depoda yer tutmaz:
-        /// tavan dolu olsa da verilir ve ne üretimi ne de fişi durdurur (kilitli planda alınan aday vardiyayı kilitleyemez).
+        /// tavan dolu olsa da verilir ve ne üretimi ne de fişi durdurur (kapıdan alınan aday vardiyayı durduramaz).
         /// </summary>
         public int BoardDepotCount => Board == null ? 0 : Board.Equipment.Count(e => !e.Bound);
 
@@ -113,20 +113,23 @@ namespace Corrigible.Core
             return MakeBoardResident(id, name, subjects[subject], profile);
         }
 
+        /// <summary>HAREKET'in tabanı (<see cref="Balance.boardMinFieldMove"/>, en az 1).</summary>
+        int MinMove => Math.Max(1, B.boardMinFieldMove);
+
         /// <summary>Kişi kartını verilen konu ve profilden kurar; RNG çekmez.</summary>
         ResidentState MakeBoardResident(string id, string name, string subject, int profile)
         {
             int step = Math.Max(0, B.boardProfileStatStep);
             var p = new ResidentState
             {
-                Id = id, Name = name, MaxHp = Math.Max(2, B.boardBaseHp), Move = Math.Max(2, B.boardBaseMove), Power = Math.Max(1, B.boardBasePower),
+                Id = id, Name = name, MaxHp = Math.Max(2, B.boardBaseHp), Move = Math.Max(MinMove, B.boardBaseMove), Power = Math.Max(1, B.boardBasePower),
                 Profession = ProfessionName(subject), TrainingSubject = subject, Job = "rest"
             };
             switch (profile)
             {
-                case 0: p.MaxHp += step; p.Move = Math.Max(2, p.Move - step); p.Trait = Loc.N("Dayanıklı, ağır adımlı"); break;
+                case 0: p.MaxHp += step; p.Move = Math.Max(MinMove, p.Move - step); p.Trait = Loc.N("Dayanıklı, ağır adımlı"); break;
                 case 1: p.MaxHp = Math.Max(2, p.MaxHp - step); p.Move += step; p.Trait = Loc.N("Çevik, narin"); break;
-                case 2: p.Power += step; p.Move = Math.Max(2, p.Move - step); p.Trait = Loc.N("Güçlü, temkinli"); break;
+                case 2: p.Power += step; p.Move = Math.Max(MinMove, p.Move - step); p.Trait = Loc.N("Güçlü, temkinli"); break;
                 default: p.Trait = Loc.N("Dengeli, saha deneyimi az"); break;
             }
             p.Hp = p.MaxHp;
@@ -165,12 +168,11 @@ namespace Corrigible.Core
             skill.Points = Math.Min(Math.Max(0, B.boardExpertAt), skill.Points + Math.Max(0, amount));
         }
 
-        string BoardCommandCheck(bool allowLocked = false)
+        string BoardCommandCheck()
         {
             if (S.Ending != null) return Loc.T("Oyun bitti.");
             if (Board == null) return Loc.T("Bu kayıtta vardiya panosu yok.");
             if (S.Raid != null) return Loc.T("Baskın sürerken plan değiştirilemez.");
-            if (Board.Locked && !allowLocked) return Loc.T("Plan kilitli. Fişi devir kutusuna bırak.");
             return null;
         }
 
@@ -371,15 +373,12 @@ namespace Corrigible.Core
 
         public string BoardPlanCheck()
         {
-            string why = BoardCommandCheck(true);
+            string why = BoardCommandCheck();
             if (why != null) return why;
-            if (!Board.Locked)
+            foreach (var person in Board.People.Where(p => p.Alive))
             {
-                foreach (var person in Board.People.Where(p => p.Alive))
-                {
-                    why = BoardResidentJobCheck(person, person.Job);
-                    if (why != null) return Loc.F("{0}: {1}", person.Name, why);
-                }
+                why = BoardResidentJobCheck(person, person.Job);
+                if (why != null) return Loc.F("{0}: {1}", person.Name, why);
             }
             foreach (var order in Board.Orders.Where(o => !o.Started))
             {
@@ -444,7 +443,6 @@ namespace Corrigible.Core
             why = ShelterEventPrintCheck();
             if (why != null) return ActResult.Fail(why);
             if (Board.Printed) return ActResult.Fail(Loc.T("Bu vardiyanın fişi zaten çıkış tepsisinde."));
-            Board.Locked = true;
             Board.Printed = true;
             Board.ReceiptId = "vardiya-" + S.Day.ToString(CultureInfo.InvariantCulture);
             Board.ReceiptText = BuildBoardReceipt();
@@ -453,10 +451,14 @@ namespace Corrigible.Core
 
         public ActResult FileShift(string receiptId)
         {
-            string why = BoardCommandCheck(true);
+            // Plan fişten sonra da değişebildiği için kapanışta yeniden denetlenir
+            string why = BoardPlanCheck();
             if (why != null) return ActResult.Fail(why);
             if (!Board.Printed || string.IsNullOrEmpty(receiptId) || Board.ReceiptId != receiptId || Board.LastFiledReceiptId == receiptId)
                 return ActResult.Fail(Loc.T("Bu fiş bu vardiyanın etkin devir fişi değil."));
+            // Fişten sonraki baskının açtığı olay da karara bağlanmadan vardiya kapanmaz
+            why = ShelterEventPrintCheck();
+            if (why != null) return ActResult.Fail(why);
             // Komut eski güne yazılır. Yeniden oynatma aynı fişi bir kez kapatıp bir gün ilerler.
             var result = Rec(ActResult.Success(Loc.T("Vardiya devredildi.")), "board_file", receiptId);
             Board.LastFiledReceiptId = receiptId;
@@ -465,7 +467,7 @@ namespace Corrigible.Core
             return result;
         }
 
-        /// <summary>Kilitli planın o dildeki salt okunur baskısı; zaman veya komut üretmez.</summary>
+        /// <summary>Planın o dildeki salt okunur baskısı; zaman veya komut üretmez.</summary>
         public string BoardReceiptPreview => Board == null ? null : BuildBoardReceipt();
 
         string BuildBoardReceipt()
@@ -558,8 +560,8 @@ namespace Corrigible.Core
             Shelter.Population = Board.People.Count(p => p.Alive);
             SyncBoardMaterialTotal();
             Board.Shift = S.Day;
-            // Olay durumlarına göre görev düzeltme: bu vardiya görev alamayan (ikna; kilitli planda bedeli buraya kayar) Boşta'ya
-            // iner. Tecrit ve kısıt kararı görevi kilitli planda da hemen indirir; o iki koşul yalnız değişmez korumasıdır.
+            // Olay durumlarına göre görev düzeltme: bu vardiya görev alamayan (ikna) Boşta'ya
+            // iner. Tecrit ve kısıt kararı görevi hemen indirir; o iki koşul yalnız değişmez korumasıdır.
             // Olaylar kapalıyken bu durumların hiçbiri kurulmaz; döngü bir şey yapmaz.
             foreach (var person in Board.People.Where(p => p.Alive && p.Job != "rest"))
                 if (person.Isolated || S.Day < (Admission?.File(person.Id)?.IdleUntil ?? -1) || person.Restricted)
@@ -567,7 +569,6 @@ namespace Corrigible.Core
             // Gelişim yuvasının dışındaki herkesin sayacı sıfır (olay, tecrit ya da elle çıkarılan kişi baştan başlar)
             foreach (var person in Board.People)
                 if (!PlanningBoardData.IsDevelop(person.Job)) person.Growth = 0;
-            Board.Locked = false;
             Board.Printed = false;
             Board.Filing = false;
             Board.ReceiptId = null;

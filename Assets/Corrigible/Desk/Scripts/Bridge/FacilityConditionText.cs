@@ -52,29 +52,12 @@ namespace Corrigible.Desk.Bridge
         public static string PlanOpenEdge(Balance b) =>
             Loc.F("Açık kenar (kuzey, güney): itilen düşer; makine yok olur, ekip üyesi {0} vardiya yatar.", FallShifts(b));
 
-        /// <summary>Yatışın tek adımı: "2. tur batı" / "4. tur doğu" (yön Core'dan: −1 batı, +1 doğu).</summary>
-        public static string TiltStep(int turn, int dir) => dir < 0 ? Loc.F("{0}. tur batı", turn) : Loc.F("{0}. tur doğu", turn);
+        /// <summary>Yalpa'nın düzeni (<see cref="Baskin.TiltAt"/>, <see cref="Baskin.TiltDir"/>): her çift tur, önce batı sonra doğu. Baskının tur sınırı
+        /// olmadığından takvim turlarla sayılmaz.</summary>
+        static string TiltRhythm => Loc.T("çift turların sonunda, sırayla batıya ve doğuya");
 
-        /// <summary>Oda bütçesinin yatış takvimi (<see cref="Baskin.TiltSchedule"/>): "2. tur batı, 4. tur doğu" (5 tur), 8 turda ayrıca
-        /// "6. tur batı". Takvim boşsa null.</summary>
-        public static string TiltCalendar(int maxTurns)
-        {
-            var steps = Baskin.TiltSchedule(maxTurns);
-            return steps.Count == 0 ? null : string.Join(", ", steps.Select(s => TiltStep(s.Turn, s.Dir)));
-        }
-
-        /// <summary>Yalpa paftasının hover satırı: "Yalpa: 2. tur batı, 4. tur doğu · sabitlenmemiş her şey 1 kare kayar". Takvim boşsa null.</summary>
-        public static string PlanTilt(int maxTurns)
-        {
-            string calendar = TiltCalendar(maxTurns);
-            return calendar == null ? null : Loc.F("Yalpa: {0} · sabitlenmemiş her şey 1 kare kayar", calendar);
-        }
-
-        /// <summary>
-        /// Odanın tur bütçesi: emrin açacağı tahtanın MaxTurns'ü, Core okuyucusundan (<see cref="Simulation.FacilityRoomTurns"/>; kural
-        /// kopyalanmaz, aşama 12 kapanışı). Simülasyon ya da oda yoksa 0.
-        /// </summary>
-        public static int RoomTurns(Simulation sim, FacilityRoom room) => sim == null || room == null ? 0 : sim.FacilityRoomTurns(room);
+        /// <summary>Yalpa paftasının hover satırı.</summary>
+        public static string PlanTilt => Loc.F("Yalpa: {0} · sabitlenmemiş her şey 1 kare kayar", TiltRhythm);
 
         /// <summary>
         /// Paftanın şart satırı (hover): Katar odasında açık kenar (<see cref="Baskin.OpenEdgeRows"/> doluysa), Yalpa odasında yatış takvimi.
@@ -84,7 +67,7 @@ namespace Corrigible.Desk.Bridge
         {
             if (sim?.FacilityPlan == null || room == null || !sim.B.liberationRegionEvents) return null;
             if (room.Event == Katar && Baskin.OpenEdgeRows(room).Count > 0) return PlanOpenEdge(sim.B);
-            if (room.Event == Yalpa) return PlanTilt(RoomTurns(sim, room));
+            if (room.Event == Yalpa) return PlanTilt;
             if (room.Event == Walkway) return PlanWalkway;
             if (room.Event == Cabin) return PlanCabin;
             if (room.Event == Barrel) return PlanBarrel;
@@ -113,7 +96,7 @@ namespace Corrigible.Desk.Bridge
         public static string PlanFlood => Loc.T("Su basmış bölme: suda duran eylem yapamaz, yalnız yürür");
 
         /// <summary>Kereste paftasının ve yığın karesinin hover satırı.</summary>
-        public static string PlanLumber => Loc.T("Kereste: atış, alev ya da patlama değen yığın bir tur sonra yanar");
+        public static string PlanLumber => Loc.T("Kereste: alev ya da patlama değen yığın bir tur sonra yanar");
 
         /// <summary>Soğuk koridor paftasının ve koridor karesinin hover satırı.</summary>
         public static string PlanColdAisle => Loc.T("Soğuk koridor: burada duran aldığı darbeden 1 fazla hasar alır");
@@ -122,7 +105,7 @@ namespace Corrigible.Desk.Bridge
         public static string PlanStack => Loc.T("İstif: vinç çift turların sonunda konteyneri öbür işaretli yere taşır; iniş yerindeki 1 hasar alır ve itilir");
 
         /// <summary>Mars finalinin bina planı satırı (iki kural).</summary>
-        public static string PlanOrbit => Loc.T("Ağırlıksızlık ve fırtına: itilen çarpana dek süzülür; son tur dışında her üçüncü turun sonunda siper dışındaki herkes 1 hasar alır");
+        public static string PlanOrbit => Loc.T("Ağırlıksızlık ve fırtına: itilen çarpana dek süzülür; her üçüncü turun sonunda siper dışındaki herkes 1 hasar alır");
 
         /// <summary>Konteynerin kart başlığı (kit alt satırı boş kalır).</summary>
         public static string ContainerTitle => Loc.T("Konteyner");
@@ -228,13 +211,11 @@ namespace Corrigible.Desk.Bridge
 
         // ---------- Yalpa ----------
 
-        /// <summary>Yalpa odasının gözcü satırı: "Gözcü · yalpa: 2. tur batı, 4. tur doğu" (odanın tur bütçesinin takvimi); öbür odalarda boş.</summary>
+        /// <summary>Yalpa odasının gözcü satırı (<see cref="TiltRhythm"/>); öbür odalarda boş.</summary>
         public static List<RaidLogModel> SpotterTilt(Baskin.BState B)
         {
             var o = new List<RaidLogModel>();
-            if (!IsYalpa(B)) return o;
-            string calendar = TiltCalendar(B.MaxTurns);
-            if (calendar != null) o.Add(new RaidLogModel { Text = Loc.F("Gözcü · yalpa: {0}", calendar), Kind = "sys" });
+            if (IsYalpa(B)) o.Add(new RaidLogModel { Text = Loc.F("Gözcü · yalpa: {0}", TiltRhythm), Kind = "sys" });
             return o;
         }
 

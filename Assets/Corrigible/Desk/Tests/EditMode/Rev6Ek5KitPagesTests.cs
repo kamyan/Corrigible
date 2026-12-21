@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Corrigible.Core;
 using Corrigible.Desk.EditorTools;
 using Corrigible.EditorTools;
 using Corrigible.Game.Raid;
@@ -320,7 +321,7 @@ namespace Corrigible.Desk.Tests
                 Assert.IsEmpty(b.Root.GetComponentsInChildren<Collider>(true), "sayfa çarpıştırıcı bırakmaz");
             }
             // 7 · Ek5-H3c: EK (EDDY "sea"; şart bant). Düz duvar B7–C7 köprülü, D7 ayrık (duvar2), F7 duvar3 (kartın modeli, karonun gövdesi ve
-            // köprüleri gizli); sivil sunucu ve kopya kabini kitin modelleri (Ek5-S162 a); üç bant ve w × 1 bant işaretleri; doğum halkası G4
+            // köprüleri gizli); telsiz istasyonu (kayıt 27), kopya kabini kitin modeli (Ek5-S162 a); üç bant ve w × 1 bant işaretleri; doğum halkası G4
             var sea = lib.KitById("sea");
             Assert.AreEqual("sea", sea.id);
             var ekPage = Rev6Ek5KitPages.PageOf("EK");
@@ -343,7 +344,7 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(0, Mathf.DeltaAngle(0, model.eulerAngles.y), 0.01f, "duvar3 yaw 0");
                 var civ = b.Of(Rev6Ek5KitPages.Part.Object, "G7");
                 var spawner = b.Of(Rev6Ek5KitPages.Part.Object, "G5");
-                CollectionAssert.AreEquivalent(Meshes(sea.civilianModel.gameObject), Meshes(civ), "sivil sunucu kitin modeli");
+                CollectionAssert.AreEquivalent(Meshes(lib.Object(Baskin.StationKind).gameObject), Meshes(civ), "telsiz istasyonu (kayıt 27), kitin sivil sunucusu değil");
                 CollectionAssert.AreEquivalent(Meshes(sea.spawnerModel.gameObject), Meshes(spawner), "kopya kabini kitin spawnerModel'i (Ek5-S162 a)");
                 Assert.AreEqual(("civ", "spawner"), (civ.GetComponent<RaidPiece>().Kind, spawner.GetComponent<RaidPiece>().Kind));
                 CollectionAssert.AreEquivalent(Meshes(lib.BreachRubble(sea, out _)), Meshes(b.Of(Rev6Ek5KitPages.Part.Rubble, "F5")), "EK gedik molozu");

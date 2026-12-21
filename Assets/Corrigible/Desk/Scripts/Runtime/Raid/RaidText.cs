@@ -32,10 +32,10 @@ namespace Corrigible.Desk
             ["rules.2"]=Loc.N("Seç, taşı, kullan: 1–3 ya da tıkla, mavi kareye taşı, Q ile yetenek. Z turdaki hamleyi geri alır; Enter emri telsizle iletir."),
             ["rules.3"]=Loc.N("Zırh: hedef dolaplara EMP ve dinamit işlemez; sabotaj, itilen robot, patlama ve makine saldırısı işler."),
             ["rules.4"]=Loc.N("İtme: çarpan da çarpılan da 1 hasar alır; kanala düşen de 1 hasar alır."),
-            ["rules.5"]=Loc.N("Sivilleri koru: ekibe ulaşamayan makine sivil sunucuya nişan alır. Kırılan her sunucu GÜVEN'i düşürür; kazanınca ayakta kalan her 2 sunucu +1 GÜVEN."),
-            // Savunma kazanılınca ayakta kalan sunucu güven kazandırmaz
-            ["rules.5.defense"]=Loc.N("Sivilleri koru: ekibe ulaşamayan makine sivil sunucuya nişan alır. Kırılan her sunucu GÜVEN'i düşürür."),
-            ["rules.6"]=Loc.N("Kazan: bütün hedef dolapları kır, sonra bütün ekip giriş karelerinden çıksın. Kaçışta geri çekilme yok, süre dolarken tahtada kalan uzman da baskında düşmüş sayılır. Alınan hasar sığınağa yara olarak döner; zırh plakası ilk darbeyi karşılar."),
+            ["rules.5"]=Loc.N("Üç telsiz istasyonunu koru: üçü de yıkılırsa baskın kaybedilir. Makineler yalnız ekibe ve istasyonlara saldırır. Yıkılan her istasyon GÜVEN'i düşürür; kazanınca ayakta kalan her 2 istasyon +1 GÜVEN."),
+            // Savunma kazanılınca ayakta kalan istasyon güven kazandırmaz
+            ["rules.5.defense"]=Loc.N("Üç telsiz istasyonunu koru: üçü de yıkılırsa kanat düşer. Makineler yalnız ekibe ve istasyonlara saldırır. Yıkılan her istasyon GÜVEN'i düşürür."),
+            ["rules.6"]=Loc.N("Kazan: bütün hedef dolapları kır, sonra bütün ekip giriş karelerinden çıksın. Tur sınırı yok; bütün uzmanlar düşerse baskın kaybedilir. Kaçışta geri çekilme yok. Alınan hasar sığınağa yara olarak döner; zırh plakası ilk darbeyi karşılar."),
         };
         public static string Get(string key)=>key!=null&&Sources.TryGetValue(key,out var value)?Loc.T(value):key;
     }

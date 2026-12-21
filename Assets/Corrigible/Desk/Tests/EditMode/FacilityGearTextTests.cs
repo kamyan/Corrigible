@@ -160,7 +160,6 @@ namespace Corrigible.Desk.Tests
         public void CaptiveLeft_And_DeviceTurns_FollowCoreTurns()
         {
             var B = Board(out var t);
-            B.MaxTurns = 20;
             DeskLoc.Instance.SetLanguage(DeskLang.Tr);
             // Kelepçe gerçek eylemle; makineler başka yerde yok (uyanma kapalı)
             var m = Machine(B, t.X + 1, t.Y);
@@ -188,7 +187,6 @@ namespace Corrigible.Desk.Tests
 
             // Aygıt: kurulunca DeviceTurns; her makine evresinde bir düşer; sıfırda hurda
             var B2 = Board(out var t2);
-            B2.MaxTurns = 20;
             Gear(t2, FacilityGear.Turret, 1);
             var at = new Baskin.Pt(t2.X + 1, t2.Y);
             Assert.IsTrue(Baskin.DoAction(B2, t2.Id, Baskin.ActTurret, at.X, at.Y));
@@ -317,8 +315,8 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Ek5-A5: tek odalı baskının kazanım ve yıkım satırları (Core'un <see cref="FacilityGear.PerkDesc"/> ve
-        /// <see cref="FacilityCounters.Desc"/>; ödül kâğıdı, fiş ve ÖNLEM teleksi bunları okur) yeni anahtarlarla, TR ve EN: Eşik odaya +tur
-        /// (Ek5-S57), Açık hat kasa açılınca +tur (Ek5-S58 a), Sedye çıkışta yatanları da çıkarır (Ek5-S76 a, kayıt 26), Plan defteri ilk
+        /// <see cref="FacilityCounters.Desc"/>; ödül kâğıdı, fiş ve ÖNLEM teleksi bunları okur) yeni anahtarlarla, TR ve EN: Eşik makineleri ilk turlarda
+        /// yürütmez, Açık hat kasa açılınca dolapları susturur (kayıt 27), Sedye çıkışta yatanları da çıkarır (Ek5-S76 a, kayıt 26), Plan defteri ilk
         /// kanadın odası, yıkım kademe 1'de iki, kademe 2'de dört duvar aynı cümleyle (Ek5-S75 b, kayıt 26). Sürüm 15'in oda sözleri (giriş,
         /// ara, dönüş odası, odalar arası) ve kayıt 25'in "etkisi yok" sözü geçmez. Tahtasız, sahnesiz.
         /// </summary>
@@ -341,7 +339,7 @@ namespace Corrigible.Desk.Tests
                 DeskLoc.Instance.SetLanguage(DeskLang.Tr);
                 CollectionAssert.AreEqual(new[]
                 {
-                    string.Format("Odada +{0} tur.", th), string.Format("Kasa açılınca +{0} tur.", ol), "Ekipten biri ayakta çıkarsa yerde yatanlar da çıkarılır.",
+                    string.Format("Makineler ilk {0} tur yürüyemez.", th), string.Format("Kasa açılınca kopya dolapları {0} tur makine uyandırmaz.", ol), "Ekipten biri ayakta çıkarsa yerde yatanlar da çıkarılır.",
                     "Yeni cephe seçilince ilk kanadın odasının planı bilinir.", string.Format("Odada {0} duvar {1} hak ister.", walls, cost),
                     string.Format("Odada {0} duvar {1} hak ister.", 2 * walls, cost),
                 }, Lines());
@@ -351,7 +349,7 @@ namespace Corrigible.Desk.Tests
                 DeskLoc.Instance.SetLanguage(DeskLang.En);
                 CollectionAssert.AreEqual(new[]
                 {
-                    string.Format("+{0} turn in the room.", th), string.Format("+{0} turn once the crate opens.", ol), "If anyone on the team gets out standing, those lying on the floor get out too.",
+                    string.Format("Machines cannot walk for the first {0} turn(s).", th), string.Format("Once the crate opens, copy cabinets wake no machines for {0} turns.", ol), "If anyone on the team gets out standing, those lying on the floor get out too.",
                     "When a new front is chosen, the plan of its first wing's room is known.", string.Format("In the room, {0} walls take {1} charges.", walls, cost),
                     string.Format("In the room, {0} walls take {1} charges.", 2 * walls, cost),
                 }, Lines());

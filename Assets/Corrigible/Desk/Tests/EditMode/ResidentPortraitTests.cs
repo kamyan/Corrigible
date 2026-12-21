@@ -1,14 +1,15 @@
+using System.IO;
 using System.Linq;
 using Corrigible.Core;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using UnityEditor;
 
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// Sakin adları İngilizceye geçince (aşama 3, Docs/TESIS-BASKINLARI-TASARIMI.md §11.4; TASARIM §7.2) portre kitaplığının anahtarları
-    /// yeni adlardır: on kurucu ve aday havuzunun ilk 22'si portrelidir, her biri kendi dokusunu bulur (yer tutucu değil). Eşleme
-    /// sıraya bağlıdır: eski listenin i'inci kişisinin yüzü yeni listenin i'inci adına geçti.
+    /// Portreler (20 Aralık 2026): on kurucunun ve altmış dört adayın hepsinin NPC296Portraits'tan basılmış kendi fotoğrafı vardır
+    /// (<c>Desk/Data/Rev3/portreler.json</c>; men / women sprite'ları, <c>PortraitPhotoBaker</c>). İki kişi aynı yüzü taşımaz.
     /// </summary>
     public class ResidentPortraitTests
     {
@@ -19,16 +20,25 @@ namespace Corrigible.Desk.Tests
         {
             var lib = AssetDatabase.LoadAssetAtPath<PortraitLibrary>(LibraryPath);
             Assert.IsNotNull(lib, LibraryPath);
-            var portraited = CandidateData.Founders.Concat(CandidateData.Names.Take(22)).ToList();
-            CollectionAssert.AreEquivalent(portraited.Select(n => n.ToLowerInvariant()).ToArray(),
-                lib.Entries.Select(e => e.key).ToArray(), "kitaplığın anahtarları = kurucular + ilk 22 aday (küçük harf)");
-            foreach (string name in portraited)
+            var people = CandidateData.Founders.Concat(CandidateData.Names).ToList();
+            CollectionAssert.AreEquivalent(people.Select(n => n.ToLowerInvariant()).ToArray(), lib.Entries.Select(e => e.key).ToArray(), "kitaplığın anahtarları = kurucular + adaylar");
+            foreach (string name in people)
             {
-                Assert.IsNotNull(lib.TextureFor(PortraitLibrary.KeyOf(name)), name + ": portre dokusu yok");
-                Assert.AreEqual(PortraitLibrary.KeyOf(name), Corrigible.Desk.Bridge.PlanningBoardSnapshotBuilder.PortraitKeyOf(name),
-                    name + ": kartın portre anahtarı kitaplığınkiyle aynı");
+                string key = PortraitLibrary.KeyOf(name);
+                var tex = lib.TextureFor(key);
+                Assert.IsNotNull(tex, name + ": portre dokusu yok");
+                Assert.AreEqual("Assets/Corrigible/Desk/Art/Rev6/Portreler/portre_" + key + ".png", AssetDatabase.GetAssetPath(tex), name);
+                Assert.AreEqual(key, Corrigible.Desk.Bridge.PlanningBoardSnapshotBuilder.PortraitKeyOf(name), name + ": kartın portre anahtarı kitaplığınkiyle aynı");
             }
-            Assert.IsNull(lib.TextureFor(PortraitLibrary.KeyOf(CandidateData.Names[22])), "23. aday portresiz (yer tutucu)");
+        }
+
+        [Test]
+        public void EveryPerson_HasAFaceOfTheirOwn()
+        {
+            var map = (JObject)JObject.Parse(File.ReadAllText("Assets/Corrigible/Desk/Data/Rev3/portreler.json"))["people"];
+            var sprites = map.Properties().Select(p => (string)p.Value).ToList();
+            CollectionAssert.AllItemsAreUnique(sprites, "aynı yüz iki kişide");
+            foreach (string s in sprites) StringAssert.IsMatch("^(men|man|women|woman)-", s, "yalnız men ve women sprite'ları");
         }
     }
 }

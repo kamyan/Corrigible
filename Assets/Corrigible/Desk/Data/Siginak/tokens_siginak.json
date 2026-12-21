@@ -14775,7 +14775,7 @@
           "minEm": 14
         },
         "photo": {
-          "_": "gri tonlu baskı: kütüphane dokusu çerçevesi (cropPx, 847 × 960'ta) atılarak; baskı parlaklık, white malzemenin tabanı (tasarımın gri fotoğrafı lambanın altında hafif sıcak: 228 227 227, 217 216 214)",
+          "_": "portre baskısı: kütüphane dokusu çerçevesi (crop, enin oranı) atılarak; saturation 0 gri, 1 renkli (sprite portreler); white malzemenin tabanı (tasarımın gri fotoğrafı lambanın altında hafif sıcak: 228 227 227, 217 216 214)",
           "mat": "#F7F3E8",
           "shadow": {
             "blur": 3,
@@ -14789,7 +14789,8 @@
             }
           },
           "contrast": 1.05,
-          "cropPx": 16,
+          "saturation": 1,
+          "crop": 0.0189,
           "heightPx": 320,
           "white": "#F6F5EF",
           "file": "e5_k4_portre",

@@ -119,8 +119,8 @@ namespace Corrigible.Desk.Tests
             var report = OperationReportBuilder.Build(sim);
             var line = report.Results.Single(l => l.Label == Loc.T("Sivil güven"));
             Assert.AreEqual(OperationTone.Plain, line.Tone, "eksi mürekkep (S5 kuralı)");
-            StringAssert.EndsWith($"{start - 2}/{max}", line.Value, "Kırılan 3 sunucu −3, ayakta kalanlar +1.");
-            Assert.AreEqual("3", report.Results.Single(l => l.Label == Loc.T("Kırılan sivil sunucu")).Value);
+            StringAssert.EndsWith($"{start - 2}/{max}", line.Value, "Yıkılan 3 istasyon −3, ayakta kalanlar +1.");
+            Assert.AreEqual("3", report.Results.Single(l => l.Label == Loc.T("Yıkılan telsiz istasyonu")).Value);
             StringAssert.DoesNotContain(Loc.T("Sivil güven"), report.Sentence, "güven yüksekken uyarı yok");
 
             while (!sim.S.Teams.Any(Simulation.TeamReady)) sim.Step();
@@ -143,7 +143,7 @@ namespace Corrigible.Desk.Tests
             var last = over.Moments.Last();
             Assert.AreEqual(Loc.T("Güven 0 · sığınak dağıldı"), last.Text);
             Assert.IsTrue(last.Alert, "son an kırmızı");
-            StringAssert.StartsWith(Loc.F("Baskında {0} sivil sunucu kırıldı", sim.B.liberationTrustStart), over.Moments[over.Moments.Count - 2].Text, "kaybın nedeni");
+            StringAssert.StartsWith(Loc.F("Baskında {0} telsiz istasyonu yıkıldı", sim.B.liberationTrustStart), over.Moments[over.Moments.Count - 2].Text, "kaybın nedeni");
         }
 
         /// <summary>Aşama 5: pano açık oyunda her son kimliği (yenileri dahil) istisnasız rapor kurar; gerçek düşüşle ve Mars finalinden sonraki zaferle de.</summary>

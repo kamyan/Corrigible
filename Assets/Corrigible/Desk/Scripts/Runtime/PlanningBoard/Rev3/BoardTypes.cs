@@ -19,7 +19,7 @@ namespace Corrigible.Desk
     /// </summary>
     public enum BoardSound
     {
-        Lift, Settle, Return, Deny, DeckSlide, DeckCollect, Tuck, Hurda, Padlock, Flap,
+        Lift, Settle, Return, Deny, DeckSlide, DeckCollect, Tuck, Hurda,
         BookOpen, PageTurn, BookClose, RecipeLift, ProductSlide,
     }
 

@@ -8,11 +8,11 @@ namespace Corrigible.Desk.Tests
 {
     /// <summary>
     /// Tesis aşama 12, parça P4a (aşama 12 tasarımı §11.1, §11.5, §11.6): iki tesis şartının (Katar, Yalpa) saf masa metinleri. Paftanın
-    /// açık kenar satırı (yatış <see cref="Balance.facilityFallInjuryTurns"/>), yatış takvimi (Core <see cref="Baskin.TiltSchedule"/>: 5 turluk
-    /// odada 6. tur yok, 8 turluk odada var), odanın tur bütçesi, operasyon raporunun kenar satırı ve fişin olayı; TR ve EN (EN'de Türkçe
+    /// açık kenar satırı (yatış <see cref="Balance.facilityFallInjuryTurns"/>), yatışın düzeni (Core <see cref="Baskin.TiltAt"/>,
+    /// <see cref="Baskin.TiltDir"/>: çift turlar, sırayla batı ve doğu; tur sınırı yok), operasyon raporunun kenar satırı ve fişin olayı; TR ve EN (EN'de Türkçe
     /// harf yok). Bölge olayları ya da alt bayrak kapalıyken metin yok.
-    /// <para>Ek 5 (Ek5-A7a): kanadın tek odası saldırı odası (dizin 3, <see cref="FacilityMaps.AttackIndex"/>); giriş ve ara oda (tur
-    /// bütçeleri 6) kalktı, şart ve tur bütçesi saldırı odasında okunur.</para>
+    /// <para>Ek 5 (Ek5-A7a): kanadın tek odası saldırı odası (dizin 3, <see cref="FacilityMaps.AttackIndex"/>); giriş ve ara oda
+    /// kalktı, şart saldırı odasında okunur.</para>
     /// </summary>
     public sealed class FacilityConditionTextTests
     {
@@ -47,18 +47,10 @@ namespace Corrigible.Desk.Tests
             b.facilityFallInjuryTurns = 0;
             Assert.AreEqual(1, FacilityConditionText.FallShifts(b), "Core'un dönüşü gibi en az 1");
 
-            Assert.AreEqual("2. tur batı, 4. tur doğu", FacilityConditionText.TiltCalendar(5), "5 turluk odada 6. tur yazılmaz");
-            Assert.AreEqual("2. tur batı, 4. tur doğu, 6. tur batı", FacilityConditionText.TiltCalendar(8));
-            Assert.AreEqual("2. tur batı, 4. tur doğu, 6. tur batı", FacilityConditionText.TiltCalendar(7));
-            Assert.AreEqual("2. tur batı", FacilityConditionText.TiltCalendar(3));
-            Assert.IsNull(FacilityConditionText.TiltCalendar(2), "son turda yatış yok");
-            Assert.IsNull(FacilityConditionText.PlanTilt(2));
-            // Takvim Core'dan (TiltSchedule); beklenti sabit metin ve sabit adımlar (aşama 12 kapanışı: aynı ifadeyle yeniden kurmak yerine)
-            Assert.AreEqual("2. tur batı, 4. tur doğu", FacilityConditionText.TiltCalendar(6), "6 turluk odada 6. tur son tur");
-            CollectionAssert.AreEqual(new[] { (2, -1), (4, 1), (6, -1) }, Baskin.TiltSchedule(8).Select(s => (s.Turn, s.Dir)).ToArray());
-            CollectionAssert.AreEqual(new[] { (2, -1), (4, 1) }, Baskin.TiltSchedule(5).Select(s => (s.Turn, s.Dir)).ToArray());
-            Assert.AreEqual("Yalpa: 2. tur batı, 4. tur doğu · sabitlenmemiş her şey 1 kare kayar", FacilityConditionText.PlanTilt(5));
-            Assert.AreEqual("Yalpa: 2. tur batı, 4. tur doğu, 6. tur batı · sabitlenmemiş her şey 1 kare kayar", FacilityConditionText.PlanTilt(8));
+            // Düzen Core'dan (TiltAt, TiltDir): çift turlar, önce batı; tur sınırı olmadığından turlar sayılmaz
+            var yalpa = FacilityMovesTestKit.AttackRoom("oc").B;
+            CollectionAssert.AreEqual(new[] { (2, -1), (4, 1), (6, -1), (8, 1), (10, -1), (12, 1) }, Enumerable.Range(1, 12).Where(t => Baskin.TiltAt(yalpa, t)).Select(t => (t, Baskin.TiltDir(t))).ToArray());
+            Assert.AreEqual("Yalpa: çift turların sonunda, sırayla batıya ve doğuya · sabitlenmemiş her şey 1 kare kayar", FacilityConditionText.PlanTilt);
 
             Assert.AreEqual("vagondan düştü · 5 vardiya yatış", FacilityConditionText.ReportOverboard(5));
         }
@@ -69,10 +61,9 @@ namespace Corrigible.Desk.Tests
             UseEnglish();
             var b = new Balance();
             Assert.AreEqual("Open edge (north, south): pushed units fall; machines are lost, crew are laid up 5 shifts.", FacilityConditionText.PlanOpenEdge(b));
-            Assert.AreEqual("turn 2 west, turn 4 east", FacilityConditionText.TiltCalendar(5));
-            Assert.AreEqual("Roll: turn 2 west, turn 4 east, turn 6 west · anything not fixed slides 1 square", FacilityConditionText.PlanTilt(8));
+            Assert.AreEqual("Roll: " + Loc.T("çift turların sonunda, sırayla batıya ve doğuya") + " · anything not fixed slides 1 square", FacilityConditionText.PlanTilt);
             Assert.AreEqual("fell off the car · laid up 5 shifts", FacilityConditionText.ReportOverboard(5));
-            foreach (var t in new[] { FacilityConditionText.PlanOpenEdge(b), FacilityConditionText.PlanTilt(5), FacilityConditionText.PlanTilt(8),
+            foreach (var t in new[] { FacilityConditionText.PlanOpenEdge(b), FacilityConditionText.PlanTilt,
                          FacilityConditionText.ReportOverboard(5) })
                 Assert.IsFalse(HasTurkish(t), t);
 
@@ -83,7 +74,7 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void PlanLine_FollowsTheRoomsCondition_AndTurnBudget()
+        public void PlanLine_FollowsTheRoomsCondition()
         {
             var sim = FacilityDeskKit.New();
             for (int wing = 0; wing < 3; wing++)
@@ -96,15 +87,11 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(FacilityConditionText.PlanOpenEdge(sim.B), FacilityConditionText.PlanLine(sim, naTarget), naTarget.Id);
                 CollectionAssert.AreEqual(Baskin.OpenEdgeRows(naTarget), FacilityConditionText.PlanOpenRows(sim, naTarget), naTarget.Id);
                 CollectionAssert.AreEqual(new[] { 0, 7 }, FacilityConditionText.PlanOpenRows(sim, naTarget), naTarget.Id);
-                // Tur bütçesi: saldırı odası 8 (na "kisa": 7)
-                Assert.AreEqual(sim.B.facilityTargetTurns - 1, FacilityConditionText.RoomTurns(sim, naTarget), "na kısa nöbet: hedef bir tur kısa");
 
                 var ocTarget = sim.FacilityPlan.Wing(sim.LiberationRegion("oc").Sectors[wing].Id).Single();
                 Assert.AreEqual(FacilityMaps.AttackIndex, ocTarget.Index);
                 Assert.AreEqual("yalpa", ocTarget.Event);
-                Assert.AreEqual(sim.B.facilityTargetTurns, FacilityConditionText.RoomTurns(sim, ocTarget));
-                Assert.AreEqual(FacilityConditionText.PlanTilt(sim.B.facilityTargetTurns), FacilityConditionText.PlanLine(sim, ocTarget));
-                StringAssert.Contains("6. tur batı", FacilityConditionText.PlanLine(sim, ocTarget));
+                Assert.AreEqual(FacilityConditionText.PlanTilt, FacilityConditionText.PlanLine(sim, ocTarget));
                 Assert.IsEmpty(FacilityConditionText.PlanOpenRows(sim, ocTarget), "Yalpa'da açık kenar yok");
             }
             // §B.9: yürüyen yol odasında kural satırı
@@ -162,7 +149,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>Ek5-S78: güneş fırtınasının iki cümlesi (şartın açıklaması ve pafta satırı) kuralı tur sayısı vermeden anlatır
-        /// (üçün katı, son tur hariç; takvim <c>FacilityOrbitTests.Storm_Schedule_EveryThirdTurn_NotLast</c>'ta).</summary>
+        /// (üçün katı; takvim <c>FacilityOrbitTests.Storm_Schedule_EveryThirdTurn</c>'de).</summary>
         [Test]
         public void StormTexts_TellTheRule_WithoutTurnNumbers()
         {

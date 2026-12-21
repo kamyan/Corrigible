@@ -138,7 +138,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// V.001'in iş emri, baskın ve kilitli plan durumları, sonra sıradaki vardiyalar. Kapıda grup varsa sırayla bir aday alınır
+        /// V.001'in iş emri, baskın ve basılı fiş durumları, sonra sıradaki vardiyalar. Kapıda grup varsa sırayla bir aday alınır
         /// (<c>ChooseCandidate</c>) ya da grup geri çevrilir (<c>PassCandidates</c>). Kapıda aday grubu görüldüyse true.
         /// </summary>
         static bool PlayMainLine(Harvest h, List<int> reached)
@@ -310,7 +310,6 @@ namespace Corrigible.Desk.Tests
                 h.Walk(tag + "/Pano seçili", PlanningBoardSnapshotBuilder.Build(sim, new BoardUiState { SelectedId = person.Id }, true, false, false).Folder);
                 h.Walk(tag + "/Pano seçili, kilitli girdi", PlanningBoardSnapshotBuilder.Build(sim, new BoardUiState { SelectedId = person.Id }, true, true, true).Folder);
             }
-            h.Add(tag + "/Kilit", PlanningBoardSnapshotBuilder.LockReason(sim));
         }
 
         static void Admission(Harvest h, Simulation sim, string tag)

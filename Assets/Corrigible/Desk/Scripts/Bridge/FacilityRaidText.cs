@@ -66,8 +66,8 @@ namespace Corrigible.Desk.Bridge
             }
             if (B.Room.Device != null && B.Room.DeviceAt is Baskin.Pt d && Baskin.CellAt(B, d.X, d.Y).O?.K == B.Room.Device)
                 o.Add(Line(Loc.F("Gözcü · {0}: {1} · yan hedef", Lower(Loc.T(Baskin.ObjNames[B.Room.Device])), Cell(room, d.X, d.Y)), "good"));
-            int civilians = Tiles(B, c => c.O?.K == "civ").Count();
-            if (civilians > 0) o.Add(Line(Loc.F("Gözcü · sivil sunucu: {0}", civilians), "sys"));
+            var stations = Baskin.Stations(B);
+            if (stations.Count > 0) o.Add(Line(Loc.F("Gözcü · telsiz istasyonları: {0}", Cells(room, stations.Select(t => new Baskin.Pt(t.X, t.Y)))), "sys"));
             var gates = Baskin.GateTiles(B);
             if (gates.Count > 0) o.Add(Line(Loc.F("Gözcü · tesisin girişi: {0}", Cells(room, gates)), "sys"));
             var vents = B.Room.Vents;
@@ -82,7 +82,7 @@ namespace Corrigible.Desk.Bridge
                 o.Add(Line(Loc.F("Gözcü · yerde: {0} · {1}", FacilityMoveText.Who(body), Cell(room, body.X, body.Y)), "bad"));
             // Aşama 10: YZ'nin önlemleri (çift cidar, koku yayıcı, cıvatalı makine; yalnız bulunanlar)
             o.AddRange(FacilityCounterText.Spotter(B));
-            // Aşama 12: Yalpa odasının yatış takvimi
+            // Aşama 12: Yalpa odasının yatış düzeni
             o.AddRange(FacilityConditionText.SpotterTilt(B));
             return o;
         }
@@ -110,7 +110,7 @@ namespace Corrigible.Desk.Bridge
                 if (was != null && was.State != "a") continue;
                 string at = Cell(r.Room, m.X, m.Y);
                 if (m.State == "k") { o.Add(Line(FacilityConditionText.ClosedOverboard(PersonName(p, i), at, rules ?? new Balance()), "bad")); continue; }
-                o.Add(Line(m.State == "l" ? Loc.F("{0} çıkamadı · {1}", PersonName(p, i), at) : Loc.F("{0} düştü · {1}", PersonName(p, i), at), "bad"));
+                o.Add(Line(Loc.F("{0} düştü · {1}", PersonName(p, i), at), "bad"));
             }
             for (int i = 0; i < r.Team.Count; i++)
             {

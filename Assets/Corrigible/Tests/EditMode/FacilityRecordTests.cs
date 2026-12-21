@@ -308,7 +308,7 @@ namespace Corrigible.Tests
         public void Record25_Resume_RoomOpensFromStart_SameBoard()
         {
             var sim = Sim();
-            Assert.AreEqual(26, sim.Record.version);
+            Assert.AreEqual(27, sim.Record.version);
             Assert.AreEqual(FacilityMaps.FingerprintFor(sim.B), sim.Record.facility);
             Assert.AreEqual("f16", sim.Record.facility);
             Assert.AreEqual("liberation_raid", sim.Record.commands.Last().kind);
@@ -329,7 +329,7 @@ namespace Corrigible.Tests
             Assert.IsTrue(Replay.MapMatches(rec));
             var r = Replay.Restore(rec);
             Assert.AreEqual(0, r.ReplayFailures);
-            Assert.AreEqual(26, r.Record.version);
+            Assert.AreEqual(27, r.Record.version);
             Assert.AreEqual(sim.S.Rng.State, r.S.Rng.State);
             Assert.AreEqual(0, r.S.Raid.Reports.Count);
             Assert.AreEqual(new RoomStep(FacilityMaps.AttackIndex), r.RaidRoom.Value, "devam saldırı odasından");
@@ -359,11 +359,11 @@ namespace Corrigible.Tests
         /// <summary>Kayıt 26 (Ek5-Y2): Sedye çıkışta yatanları da çıkarır, yıkım önleminin 2. kademesi dört çift duvar; tesis izi f16 kalır (üretici
         /// değişmedi). Kayıt 25 (Ek5-A4; eski adları <c>Version_Is24</c>, <c>Version_Is25</c>): tesis baskını tek oda, savunma tek oda, f16. Kayıt 25 ve öncesi yüklenmez.</summary>
         [Test]
-        public void Version_Is26()
+        public void Version_Is27()
         {
-            Assert.AreEqual(26, GameRecord.CurrentVersion, "26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), raid_room saldırıda baskın başına bir kez, savunma tek oda (Ek5-S8 a), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek tahta kaldırıldı, tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
-            Assert.AreEqual(26, new GameRecord().version);
-            Assert.AreEqual(26, Simulation.NewGame(79, new Balance()).Record.version);
+            Assert.AreEqual(27, GameRecord.CurrentVersion, "27: baskında tur sınırı yok, üç telsiz istasyonu, yeni hedef seçimi, en az hareket 3, pano kilidi kalktı; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), raid_room saldırıda baskın başına bir kez, savunma tek oda (Ek5-S8 a), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek tahta kaldırıldı, tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
+            Assert.AreEqual(27, new GameRecord().version);
+            Assert.AreEqual(27, Simulation.NewGame(79, new Balance()).Record.version);
         }
 
         /// <summary>Tek kip (kayıt 21): tesis izi hiç boş değil. Varsayılan denge (saha açık) f16, saha kapalıyken f8s16 (sürüm 16, Ek 5; önce

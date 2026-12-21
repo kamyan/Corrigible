@@ -308,7 +308,7 @@ namespace Corrigible.Core
                 Knock = Loc.N("Ağır, yavaş vuruşlar. \"Komutan. Sizinle yüz yüze konuşmak istiyorum.\""),
                 Peek = Loc.N("Orta yaşlı bir adam; kolunda siyah bir bant. Elleri boş."),
                 Ask = Loc.N("\"Parola?\" \"Yedi. Kızım da bilirdi.\""),
-                Opened = Loc.N("\"Baskınınızda hastanenin sunucusu kırıldı. Kızım solunum cihazındaydı.\" Bir süre susuyor. \"Neden?\""),
+                Opened = Loc.N("\"Baskınınızda hastanenin telsizi sustu. Kızım için çağırdığımız doktora ulaşamadık.\" Bir süre susuyor. \"Neden?\""),
                 Options = new[]
                 {
                     O("ozur", Loc.N("Özür dile, erzak ver"), new DoorEffect { Supplies = -6, Trust = 1,

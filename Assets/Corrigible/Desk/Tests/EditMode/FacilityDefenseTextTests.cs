@@ -71,6 +71,16 @@ namespace Corrigible.Desk.Tests
 
         // ================================================================== görev fişi, harita
 
+        /// <summary>Fişteki istasyon canı odadakiyle aynıdır: Eski direkler bölgesinde bir eksik.</summary>
+        [Test]
+        public void StationHp_CountsTheRegionTrait()
+        {
+            var (sim, _) = FacilitySiegeDeskKit.NewSieged();
+            int bare = sim.DefenseStationHpFor(sim.Facility.Perks);
+            foreach (var r in GameData.Regions) Assert.AreEqual(r.Trait == "kisa" ? bare - 1 : bare, sim.DefenseStationHpFor(sim.Facility.Perks, r.Id), r.Id);
+            Assert.IsTrue(GameData.Regions.Any(r => r.Trait == "kisa"));
+        }
+
         [Test]
         public void SiegeSlip_ModeFieldsButtons_MapMark_TrEn()
         {
@@ -84,16 +94,16 @@ namespace Corrigible.Desk.Tests
                 Assert.IsTrue(d.Siege, lang);
                 StringAssert.Contains(FacilityDefenseText.SlipCode(sector), d.Code, lang);
                 Assert.AreEqual(FacilityDefenseText.TaskHead(sector), d.TaskHead);
-                StringAssert.Contains(sim.B.facilityDefenseTurns.ToString(), d.Task);
+                StringAssert.Contains(sim.DefenseWaveCount.ToString(), d.Task);
                 Assert.AreEqual(FacilityDefenseText.Cost, d.Cost);
                 Assert.IsEmpty(d.Rewards, "savunmanın ödülü yok");
                 Assert.LessOrEqual(d.Fields.Count, LiberationMapBuilder.SlipFieldsMax, "beş yuva");
                 var labels = d.Fields.Select(f => f.Label).ToList();
-                CollectionAssert.IsSubsetOf(new[] { Loc.T("DALGA"), Loc.T("İZ"), Loc.T("RÖLE") }, labels, lang);
+                CollectionAssert.IsSubsetOf(new[] { Loc.T("DALGA"), Loc.T("İZ"), Loc.T("İSTASYON") }, labels, lang);
                 var wave = d.Fields.Single(f => f.Label == Loc.T("DALGA"));
                 Assert.AreEqual(Loc.F("{0} dalga · {1} makine", sim.B.facilityDefenseWaves, sim.DefenseWaveSize(sim.Tier)), wave.Value);
-                var relay = d.Fields.Single(f => f.Label == Loc.T("RÖLE"));
-                StringAssert.StartsWith(Loc.F("{0} can", sim.DefenseRelayHpFor(sim.Facility.Perks)), relay.Value);
+                var station = d.Fields.Single(f => f.Label == Loc.T("İSTASYON"));
+                StringAssert.StartsWith(Loc.F("{0} can", sim.DefenseStationHpFor(sim.Facility.Perks, sector.Region)), station.Value);
                 var marks = d.Fields.Single(f => f.Label == Loc.T("İZ"));
                 Assert.AreEqual(Loc.F("{0} iz", sim.WingMarks(sector.Id).Count), marks.Value);
                 Assert.IsTrue(d.Sectors.Single(s => s.Siege).Highlight, "kuşatılan satır seçili");
@@ -114,12 +124,10 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(sector.Index, region.Siege);
                 Assert.IsTrue(region.SiegeDue);
                 // Kapanış (inceleme bulgusu 7): fişin metni sabit beklenenle (yardımcıyla karşılaştırma yalnız bağı sınar; metin değişince kırılmalı).
-                // Varsayılan dengeyle: 10 tur, bırakma güven −1, kademe 1'de 3 dalga × 2 makine.
-                Assert.AreEqual(10, sim.DefenseTurns, "varsayılan süre");
+                // Varsayılan dengeyle: bırakma güven −1, kademe 1'de 3 dalga × 2 makine. İngilizcesi NoTurkish'te.
                 // Ek5-A9b1: savunma da tek oda (Ek5-S8 a): görev cümlesinde "üç odada" yok, DALGA'nın üzerine gelme satırında terk gecikmesi yok
-                Assert.AreEqual(english
-                    ? "Hold the wing for 10 turns; guard the relay. Yielding loses it, trust −1."
-                    : "Kanadı savun: 10 tur dayan, röleyi koru. Bırakırsan kanat düşer, güven −1.", d.Task, lang);
+                Assert.AreEqual(english ? FacilityDefenseText.Task(sim)
+                    : "Kanadı savun: 3 dalgayı durdur, telsiz istasyonlarını koru. Bırakırsan kanat düşer, güven −1.", d.Task, lang);
                 Assert.AreEqual(english
                     ? "They come through the entry door: turn 2, turn 5, turn 8. The first turn is the barricade, no machines. Threat 1/3."
                     : "Giriş kapısından gelir: 2. tur, 5. tur, 8. tur. İlk tur barikat, makine yok. Tehdit 1/3.", wave.HoverLine, lang);
@@ -132,7 +140,7 @@ namespace Corrigible.Desk.Tests
                 StringAssert.Contains(english ? "COUNTERATTACK · OP-" : "KARŞI SALDIRI · OP-", d.Code, lang);
                 if (english)
                     NoTurkish(lang, d.Code.Replace(sim.RegionName(sector.Region), ""), d.Task, d.Cost, d.Action, d.Yield, d.YieldCost, report.Action,
-                        FacilityDefenseText.YieldConfirm(sim), wave.Label, wave.Value, wave.HoverLine, relay.Label, relay.Value, relay.HoverLine, marks.Label,
+                        FacilityDefenseText.YieldConfirm(sim), wave.Label, wave.Value, wave.HoverLine, station.Label, station.Value, station.HoverTitle, station.HoverLine, marks.Label,
                         marks.Value, FacilityDefenseText.SectorStamp, FacilityDefenseText.PendingStatus, FacilityDefenseText.DecideFirst);
             }
         }
@@ -189,7 +197,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(-1, LiberationMapBuilder.Build(sim).Find(sector.Region).Siege);
         }
 
-        // ================================================================== savunma: emir, pano kilidi, rapor, teleks, telsiz
+        // ================================================================== savunma: emir, rapor, teleks, telsiz
 
         /// <summary>Savunma tutulur ya da düşer: rapor, teleks, telsiz. Ek 5 (Ek5-A7a, Ek5-S8 a): savunma tek oda; içeri çekilme ve oda
         /// terki yok (ad tarihî: "terk 0/1/2"): terk sayısı 0, "Terk edilen oda" satırı ve teleksin "oda terk" sözü yok.</summary>
@@ -201,17 +209,15 @@ namespace Corrigible.Desk.Tests
                     string where = hold ? "tutuldu" : "düştü";
                     var (sim, sector) = FacilitySiegeDeskKit.NewSieged();
                     FacilitySiegeDeskKit.Defend(sim);
-                    // Savunma sürerken: fiş SAHADA, BIRAK yok; CRT geçişi "GÖREV: SAVUNMA"; pano kilidi
+                    // Savunma sürerken: fiş SAHADA, BIRAK yok; CRT geçişi "GÖREV: SAVUNMA"
                     var d = LiberationMapBuilder.Slip(sim, sector.Region);
                     Assert.IsTrue(d.Siege, where);
                     Assert.IsFalse(d.HasYield, where);
                     Assert.AreEqual(SlipActionState.Disabled, d.ActionState, where);
                     StringAssert.EndsWith(Loc.F("GÖREV: {0}", Loc.T("SAVUNMA")), CrtViewBuilder.Transition(sim).Camera, where);
-                    Assert.AreEqual(FacilityDefenseText.LockReason, Corrigible.Desk.Bridge.PlanningBoardSnapshotBuilder.LockReason(sim), where);
                     FacilitySiegeDeskKit.PlayDefense(sim, hold: hold);
                     var log = sim.S.RaidLog.Last();
                     Assert.AreEqual(hold, log.Success, where);
-                    Assert.AreEqual(FacilityDefenseText.LockReason, Corrigible.Desk.Bridge.PlanningBoardSnapshotBuilder.LockReason(sim), where + ": biten savunma");
                     // Operasyon raporu
                     var report = OperationReportBuilder.Build(sim);
                     Assert.IsTrue(report.Defense, where);
@@ -261,7 +267,7 @@ namespace Corrigible.Desk.Tests
             var pending = FacilitySiegeDeskKit.NewSieged().sim;
             NoTurkish("EN", report.Title, report.ResultStamp, report.Sentence, telex.Message.Replace(place, ""),
                 string.Join(" ", report.Results.Where(r => r.Label != sector.Name && !r.Label.Contains("·")).Select(r => r.Label)),
-                FacilityDefenseText.LockReason, FacilityDefenseText.PreCheck(pending), FacilityDefenseText.CrtHint(pending), FacilityDefenseText.RadioToday(pending),
+                FacilityDefenseText.PreCheck(pending), FacilityDefenseText.CrtHint(pending), FacilityDefenseText.RadioToday(pending),
                 FacilityDefenseText.SlipWarning(1), FacilityDefenseText.Task(sim), FacilityDefenseText.Cost, FacilityDefenseText.PlanAbandonNote,
                 FacilityDefenseText.AlarmHover(sim, "10", "1"), FacilityDefenseText.PendingLine(sim, sector.Id).Replace(place, ""),
                 FacilityDefenseText.AutoYieldLine(sim, sector.Id).Replace(place, ""));

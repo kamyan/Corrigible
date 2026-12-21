@@ -180,7 +180,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("board_print", printed[0].kind, "kolun komutu board_print");
             Assert.AreEqual(day, printed[0].day, "board_print eski günle");
             Assert.AreEqual(start.rng, sim.S.Rng.State, "basım RNG çekmez");
-            Assert.IsTrue(sim.Board.Printed && sim.Board.Locked, "fiş basıldı, plan kilitli");
+            Assert.IsTrue(sim.Board.Printed, "fiş basıldı");
             Assert.AreEqual(sim.Board.ReceiptId, paper.ReceiptId, "kâğıdın kimliği basılan fişinki");
             Assert.IsTrue(paper.FeedPending, "fiş kol inmeden çıkmaz (bekleyen besleme)");
             Assert.AreEqual(Where.Hidden, paper.State, "kol inerken fiş daktilonun içinde");
@@ -832,7 +832,6 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(paper.gameObject.activeSelf, "canlı fişin nesnesi kapalı");
             Assert.IsTrue(string.IsNullOrEmpty(paper.ReceiptId), "kâğıtta fiş yok");
             Assert.IsFalse(sim.Board.Printed, "yeni vardiyada fiş basılmamış");
-            Assert.IsFalse(sim.Board.Locked, "pano açık");
             Assert.AreEqual(SiginakPose.Desk, ShiftPlayKit.Rig.Current, "kamera K1'de");
             Assert.IsFalse(ShiftPlayKit.Rig.InTransition, "K1'e kesme (geçiş yok)");
             Assert.IsNotNull(tray.LastFiled, "dosyalanan fiş tepside (D7-A)");
@@ -1062,7 +1061,7 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// P11 (E §4): basılı fişle kaydet (her başarılı komut kaydeder) → aynı klasörden KAYITTAN DEVAM: kayıt sürümü 14, son komut
         /// <c>board_print</c>; devamda komut geçmişi, RNG, fişin kimliği, metni ve önizlemesi birebir; fiş dilde anında (çıkış
-        /// oynamaz), şalter fiş bekliyor duruşunda olaysız, ağız lambası yanık, plaka kırmızı, pano kilitli. EVRAK'a bırakış tam bir
+        /// oynamaz), şalter fiş bekliyor duruşunda olaysız, ağız lambası yanık, plaka kırmızı. EVRAK'a bırakış tam bir
         /// gün ilerletir (ikizle aynı), ardından aynı fiş reddedilir. Tek kâğıt akışı: basılı fişle devamda teleks kâğıdı yok; dosyalamadan
         /// sonra (basılı fiş yok) yeniden devamda kayıttaki son satır kâğıtta geri gelir, KAYITTAN DEVAM onu düşürüp yeni kâğıda basılır.
         /// </summary>
@@ -1074,7 +1073,7 @@ namespace Corrigible.Desk.Tests
             var sim = ShiftPlayKit.Sim;
             var saved = SaveStore.Load();
             Assert.IsNotNull(saved, "basımdan sonra kayıt dosyası var (GameController.Run kaydeder)");
-            Assert.AreEqual(26, GameRecord.CurrentVersion, "kayıt biçimi 26 (26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip, tesis baskını tek baskın kipi; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18 üretilmiş harita; 17 sonlar; 16 aday grubu)");
+            Assert.AreEqual(27, GameRecord.CurrentVersion, "kayıt biçimi 27 (27: tur sınırı yok, üç telsiz istasyonu, pano kilitlenmez; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip, tesis baskını tek baskın kipi; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18 üretilmiş harita; 17 sonlar; 16 aday grubu)");
             Assert.AreEqual(GameRecord.CurrentVersion, saved.version, "kaydın sürümü");
             Assert.AreEqual("board_print", saved.commands.Last().kind, "kaydın son komutu board_print");
             Assert.AreEqual(sim.S.Day, saved.day, "kaydın günü");
@@ -1092,7 +1091,6 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(rng, sim.S.Rng.State, "RNG aynı");
             Assert.AreEqual(day, sim.S.Day, "gün aynı");
             Assert.IsTrue(sim.Board.Printed, "basılı fiş geri geldi");
-            Assert.IsTrue(sim.Board.Locked, "pano kilitli");
             Assert.AreEqual(id, sim.Board.ReceiptId, "fişin kimliği aynı");
             Assert.AreEqual(text, sim.Board.ReceiptText, "fişin metni aynı");
             Assert.AreEqual(preview, sim.BoardReceiptPreview, "fişin önizlemesi aynı");

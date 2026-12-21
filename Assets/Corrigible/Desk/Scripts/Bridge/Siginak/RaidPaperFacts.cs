@@ -113,7 +113,8 @@ namespace Corrigible.Desk.Bridge
             if (sim.S.Raid != null) return Loc.T("SAHADA");
             // Tesis aşama 9 (K28): bekleyen sunucu ödülü baskın emrini tutar (Core LiberationRaidCheck)
             if (FacilityRewardText.Pending(sim)) return Loc.T("ÖDÜL SEÇİLMEDİ");
-            if (sim.Board.Locked) return Loc.T("PLAN KİLİTLİ");
+            // Ekip bu vardiya baskına çıktı: panoda düzeltilecek bir şey yok
+            if (!sim.S.Teams.Any(Simulation.TeamReady)) return Loc.T("SONRAKİ VARDİYA");
             foreach (var role in PlanningBoardData.FieldJobs)
             {
                 var p = sim.Board.People.FirstOrDefault(x => x.Alive && x.Job == role);

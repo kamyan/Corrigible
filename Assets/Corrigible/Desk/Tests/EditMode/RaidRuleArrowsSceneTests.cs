@@ -33,7 +33,7 @@ namespace Corrigible.Desk.Tests
                 var p = new RaidParams
                 {
                     Seed = 1000 + room.Wing, Region = region, RegionName = region, SectorId = room.SectorId, Compute = 4, RaidNumber = room.Wing, Tier = 2,
-                    MissionKind = room.Mission, Traits = new List<string> { def.Trait }, Signature = def.Enemy, MapSeed = seed,
+                    MissionKind = room.Mission, CivilianHp = 3, Traits = new List<string> { def.Trait }, Signature = def.Enemy, MapSeed = seed,
                     Rooms = plan.Wing(room.SectorId).Select(r => r.Id).ToList(),
                     Event = FacilityMaps.EventFor(def, FacilityRules.All),
                 };
@@ -66,12 +66,12 @@ namespace Corrigible.Desk.Tests
             }
         }
 
-        /// <summary>Odayı açar, sonra oyuncu turu bitene ya da tur sınırına dek her turda <paramref name="turn"/>'ü çağırır (Core'un EndTurn'ü;
+        /// <summary>Odayı açar, sonra baskın bitene dek, en çok on iki turda (tur sınırı yok), her turda <paramref name="turn"/>'ü çağırır (Core'un EndTurn'ü;
         /// tahta her turda eşitlenir).</summary>
         static void PlayTurns(LiveRaidDataSource live, Baskin.BState B, Action<int> turn)
         {
             live.OpenForValidation(B);
-            for (int i = 0; i <= B.MaxTurns && live.State.Phase == "player"; i++)
+            for (int i = 0; i < 12 && live.State.Phase == "player"; i++)
             {
                 turn(live.State.Turn);
                 if (!Baskin.EndTurn(live.State)) break;
@@ -128,6 +128,12 @@ namespace Corrigible.Desk.Tests
                     PlayTurns(live, B, t =>
                     {
                         var S = live.State;
+                        // Kurulum: oynamayan ekipte makineler birikir (dolu sınırda uyanma gelmez) ve oda kaybedilir (öngörü orada durur): fazlası
+                        // kalkar, ekip ve istasyonlar sağlam
+                        foreach (var e in S.Units.Where(u => u.Side == 'e' && !u.Dead).Skip(4).ToList()) { e.Dead = true; e.Intent = null; }
+                        foreach (var u in S.Units.Where(u => u.Side == 'p' && !u.Dead)) u.Hp = u.Max = 9;
+                        foreach (var s in Baskin.Stations(S)) s.O.Hp = s.O.Max = 9;
+                        Republish(live);
                         var hv = Baskin.Hazards(S);
                         var arcs = board.RuleArrows.Where(r => r.Shape == Shape.Arc).ToList();
                         var from = hv.Marks.FirstOrDefault(h => h.Kind == "stop_cab"); var to = hv.Marks.FirstOrDefault(h => h.Kind == "stop");
@@ -148,7 +154,7 @@ namespace Corrigible.Desk.Tests
                         board.SetLabelFocus(default);
                         // Ek5-G7 düzeltmesi: varış durağı yalnız Core'un öngörüsünde dolarsa (uyanma karesine dron konur; şimdiki durumda durak boş)
                         // Core "KABİN BEKLER" der: sunum etiketi yeniden yazmaz, kavis çizmez
-                        S.Spawns.Add(new Baskin.Pt(to.X, to.Y));
+                        S.Spawns.Insert(0, new Baskin.Pt(to.X, to.Y));
                         try
                         {
                             Republish(live);
@@ -164,7 +170,7 @@ namespace Corrigible.Desk.Tests
                         }
                         finally
                         {
-                            S.Spawns.RemoveAt(S.Spawns.Count - 1);
+                            S.Spawns.RemoveAt(0);
                             Republish(live);
                         }
                     });

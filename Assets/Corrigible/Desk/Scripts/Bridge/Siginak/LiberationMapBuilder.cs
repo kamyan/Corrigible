@@ -175,11 +175,13 @@ namespace Corrigible.Desk.Bridge
         /// <summary>
         /// SAHA satırları (S2): bölge özelliği, bölge olayı, imza makinesi (kare çerçeveli işaretleriyle) ve tehdit kademesi.
         /// Üzerine gelince oyundaki açıklama. <paramref name="noEvent"/>: eğitim baskını olaysızdır (fişte de OLAY satırı yok).
+        /// <paramref name="tutorial"/>: sıradaki emir eğitim odasında (<see cref="Simulation.NextRaidIsTutorial"/>): bölge özelliği, olay ve imza
+        /// makinesi o odada yok, satırları da yok; tehdit satırı kalır.
         /// </summary>
-        public static void Fields(Simulation sim, string regionId, List<SlipField> into, bool noEvent = false)
+        public static void Fields(Simulation sim, string regionId, List<SlipField> into, bool noEvent = false, bool tutorial = false)
         {
             var def = GameData.Region(regionId);
-            if (def.Trait != null && Baskin.RegionTraits.TryGetValue(def.Trait, out var trait))
+            if (!tutorial && def.Trait != null && Baskin.RegionTraits.TryGetValue(def.Trait, out var trait))
             {
                 string name = Loc.T(trait.Name);
                 into.Add(new SlipField
@@ -189,7 +191,7 @@ namespace Corrigible.Desk.Bridge
                 });
             }
             // Tesis aşama 12: emre yazılan şart (Simulation.RegionEvent; bölge olayları kapalıyken null)
-            string evId = noEvent ? null : FacilityConditionText.EventOf(sim, regionId);
+            string evId = noEvent || tutorial ? null : FacilityConditionText.EventOf(sim, regionId);
             if (evId != null && Baskin.RegionEvents.TryGetValue(evId, out var ev))
             {
                 string name = Loc.T(ev.Name);
@@ -199,7 +201,7 @@ namespace Corrigible.Desk.Bridge
                     HoverTitle = Loc.F("OLAY · {0}", DeskText.Upper(name)), HoverLine = Loc.T(ev.Desc),
                 });
             }
-            string signature = sim.RegionSignature(regionId);
+            string signature = tutorial ? null : sim.RegionSignature(regionId);
             if (signature != null && Baskin.UnitTypes.TryGetValue(signature, out var enemy))
             {
                 string name = enemy.Name;
@@ -332,11 +334,13 @@ namespace Corrigible.Desk.Bridge
             // Bina satırının üzerine gelince binanın notu (bilgi fişinde de)
             d.BuildingHoverTitle = Loc.F("BİNA · {0}", DeskText.Upper(GameData.Region(regionId).Building));
             // Tesis aşama 12: şartın notu (Simulation.RegionNote: oynanan şart bugünkü olaydan farklıysa tesis notu, değilse binanın notu)
-            d.BuildingHoverLine = sim.RegionNote(regionId);
+            // Öğretici baskın (inceleme, 21 Aralık 2026): eğitim odasında bölge olayı yok; not olayı anlatmaz
+            bool tutorial = front && next != null && sim.NextRaidIsTutorial(next);
+            d.BuildingHoverLine = tutorial ? Loc.T("Bu baskın eğitim odasında: yerler sabit, bölgenin olayı ve imzası yok.") : sim.RegionNote(regionId);
             d.Progress = area.Completed
                 ? Loc.F("SEKTÖRLER {0}/{1} · ÖZGÜR", captured, count)
                 : Loc.F("SEKTÖRLER {0}/{1} · İŞGAL {2}", captured, count, DeskFormat.Percent(occupation, captured > 0 ? 1 : 0));
-            Fields(sim, regionId, d.Fields, fixedSquad);
+            Fields(sim, regionId, d.Fields, fixedSquad, tutorial);
             // Ek 4 · E3 4d (tasarım K23, cevap Q7): ÖNLEM satırı KAZANIM'dan önce (önlem defteri açıkken, önlem ya da YZ gözlemi varken;
             // tesis aşama 10'un K37 sırası KAZANIM → ÖNLEM idi). Fiş beş SAHA satırıyla sığar: iki satır beş yuvayı aşacaksa KAZANIM ile
             // tek satır (K37'nin birleşmesi, değişmedi)

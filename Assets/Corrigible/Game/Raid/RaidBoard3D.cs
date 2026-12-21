@@ -44,6 +44,9 @@ namespace Corrigible.Game.Raid
             public HashSet<int> Exits = new HashSet<int>();
             public int Carrier = -1;
             public List<(int fx, int fy, int tx, int ty)> Arrows = new List<(int, int, int, int)>();
+            /// <summary>Okun niyet türü (21 Aralık 2026): önizlemede itilen makinenin oku yeni karesinden çıkar, canlı niyetlerle eşleşmez; türü
+            /// buradan okunur (havan yayı, yakın vuruşun eğrisi). Yoksa canlı niyetten, o da yoksa atış.</summary>
+            public Dictionary<(int fx, int fy, int tx, int ty), string> ArrowKinds = new Dictionary<(int fx, int fy, int tx, int ty), string>();
             /// <summary>Sisli kareler (bu turun makine evresinde nişanlı ateş kesilir) ve önizlemede atılacak sis.</summary>
             public HashSet<int> Smoke = new HashSet<int>(), SmokePreview = new HashSet<int>();
             /// <summary>Sise ya da söndürme bulutuna kesilen niyetler: kesik ok kesildiği karede biter (cloud: buluta kesildi).</summary>
@@ -195,6 +198,12 @@ namespace Corrigible.Game.Raid
             ApplyLabelFocus();
         }
 
+        /// <summary>Rehber sekmesinin boyu (öğretici baskında reddedilen girdide bir kez büyüyüp küçülür; Ö-K2). 1 olağan boy. Simülasyona dokunmaz.</summary>
+        public void PulseGuide(float scale)
+        {
+            if (guideTab != null && guideTab.Box != null) guideTab.Box.transform.localScale = new Vector3(scale, scale, 1);
+        }
+
         /// <summary>Rehber sekmesinin ekrandaki kutusu (piksel, y yukarı); görünmüyorsa null. Rehberin notu buna da değmesin diye.</summary>
         public Rect? GuideTabBounds => guideTab != null && guideTab.gameObject.activeSelf ? guideTab.ScreenBounds : (Rect?)null;
 
@@ -215,6 +224,13 @@ namespace Corrigible.Game.Raid
         readonly Dictionary<int, RaidPiece> units = new Dictionary<int, RaidPiece>();
         readonly Dictionary<int, RaidPiece> objects = new Dictionary<int, RaidPiece>();
         readonly Dictionary<int, GameObject> rubble = new Dictionary<int, GameObject>();
+        /// <summary>Çatlak duvarlar (21 Aralık 2026, Core Baskin.WallHits.cs): itilen makinenin ilk vuruşu düz duvarı çatlatır; kırık çizgiler
+        /// duvar modelinin üstünde ve zemine bakan yan yüzlerinde (can çubuğu yok). Kök karo nesnesinin çocuğu; Faces açık yüzlerin maskesi.</summary>
+        readonly Dictionary<int, (GameObject Root, int Faces)> cracks = new Dictionary<int, (GameObject Root, int Faces)>();
+        /// <summary>Karedeki duvarın çatlak çizgileri kurulu mu (testler).</summary>
+        public bool CrackAt(int x, int y) => cracks.TryGetValue(Key(x, y), out var c) && c.Root != null;
+        /// <summary>Karede duvar karosu kurulu mu (testler).</summary>
+        public bool TileIsWall(int x, int y) => walls[Key(x, y)];
         /// <summary>Yanan yığınların kül izleri (Ek5-G2a): enkaz değil, yerdeki iz.</summary>
         readonly Dictionary<int, GameObject> ashes = new Dictionary<int, GameObject>();
         /// <summary>Tesis kurallarının nesneleri (Ek5-G2a): oluk, havuz, bant, bulut, meme, asansör, konteyner. Her kurulumda yeniden.</summary>
@@ -381,7 +397,7 @@ namespace Corrigible.Game.Raid
             ReleaseEffectMeshes();
             mpb ??= new MaterialPropertyBlock();
             Clear(tilesRoot); Clear(piecesRoot); Clear(marksRoot);
-            units.Clear(); machineOrder.Clear(); objects.Clear(); rubble.Clear(); ashes.Clear(); arrows.Clear(); previewArrows.Clear(); ghosts.Clear(); labelRules.Clear();
+            units.Clear(); machineOrder.Clear(); objects.Clear(); rubble.Clear(); cracks.Clear(); ashes.Clear(); arrows.Clear(); previewArrows.Clear(); ghosts.Clear(); labelRules.Clear();
             hpLabels.Clear(); orderLabels.Clear(); stateLabels.Clear(); paperLabels.Clear(); damageBoxes.Clear(); shownIntents.Clear(); intentArrowByUnit.Clear(); downMarks.Clear();
             intentOverlay.Clear(); if (intentLayer != null) { intentLayer.Clear(); intentLayer.ClearRules(RuleGroupHazard); intentLayer.ClearRules(RuleGroupPreview); intentLayer.ClearRules(RuleGroupIntent); }
             foreach (var l in ruleDamageLabels) if (l != null) Kill(l.gameObject); ruleDamageLabels.Clear(); ruleDamageUnits.Clear(); ruleDamagePlaces.Clear(); ruleDamageForecast.Clear(); ruleDamageHazards = null; damagePlaces.Clear();
@@ -570,6 +586,9 @@ namespace Corrigible.Game.Raid
             if (i.Kind != "blast" && i.Kind != "repair" && i.Kind != "shield" && i.Kind != "clone" && i.Kind != "build" && i.Kind != "seal" && i.Kind != "pull")
                 yield return Key(i.TargetX, i.TargetY);
         }
+
+        /// <summary>Patlamanın dört çıkış oku çizilir mi: çevresi boşalan (ateşini tutan) ya da suda sönen patlama ok göstermez.</summary>
+        public static bool ShowsBlast(Baskin.IntentView i) => i != null && i.Kind == "blast" && i.HasTarget && !i.TargetNone;
 
         /// <summary>
         /// Ek5-H2 (Ek5-S163 a): kopya niyetinin uyandıracağı makinenin türü (tasarımın hayaleti onun modeli). Core'da çoğaltma ve kurma bir
@@ -905,6 +924,7 @@ namespace Corrigible.Game.Raid
             // Ek5-G8a: kartın duvar giydirmesi verildiyse ya da kartın turu geçtiyse (giydirme kalkar, karolar kurala döner) bütün karolar
             // bir kez yeniden giydirilir
             if ((cardTiles.Count > 0 || cardModels.Count > 0) && B.Turn != cardTilesTurn) { cardTiles.Clear(); cardModels.Clear(); cardTilesDirty = true; }
+            bool reskinned = rebuilt != null || cardTilesDirty;
             if (cardTilesDirty) { cardTilesDirty = false; for (int k = 0; k < 64; k++) SkinTile(B, k); }
             SyncCardModels(B);
             // Çelik pafta: kanal karesi değiştiyse plakalar ve gövde yeniden (aynı kümede bir şey yapmaz)
@@ -924,6 +944,8 @@ namespace Corrigible.Game.Raid
                     foreach (var col in debris.GetComponentsInChildren<Collider>()) Kill(col);
                     breaches[k] = debris;
                 }
+            // Çatlak duvarlar (itilen makinenin vuruşu): çizgiler durumdan; yıkılan ve geri alınan duvar bırakır
+            SyncCracks(B, reskinned);
             // Sis bulutları: canlı sis koyu, önizlemedeki sis soluk
             int smokeLabelsUsed = 0;
             for (int k = 0; k < 64; k++)
@@ -977,23 +999,22 @@ namespace Corrigible.Game.Raid
                         piece.transform.rotation = Quaternion.Euler(0, cardYaw - piece.Body.localEulerAngles.y, 0);
                     piece.SetHp(o.Hp, o.Max);
                     piece.SetWorldLabelsVisible(false);
-                    // Basınçlı tüp ve kaynak kolu hasar almaz: can etiketi yok. Sivil sunucu ve soğutma ünitesinin etiketi yalnız çelikte (Ek5-D5)
-                    if (Tagged(B, o) && (steel || screenLabelPrefab == null || (o.K != "civ" && o.K != "cool")))
+                    // Basınçlı tüp ve kaynak kolu hasar almaz: can etiketi yok. Soğutma ünitesinin etiketi yalnız çelikte (Ek5-D5)
+                    if (Tagged(B, o) && (steel || screenLabelPrefab == null || o.K != "cool"))
                     {
                         var tag = PieceLabel(hpLabels, -k - 1, "Object HP");
-                        // Revizyon 2 · S6: nesnenin etiketi tepe noktasının 28 px üstünde (Ek 5 çelikte modelin tepesi + 16 px; sivil sunucuda tasarımın noktası)
-                        if (steel) { tag.SetAnchor(W(x, y) + Vector3.up * (o.K == "civ" ? labelPlacement.civilHeight : piece.VisualHeight)); tag.SetScreenOffset(labelPlacement.building); }
+                        // Revizyon 2 · S6: nesnenin etiketi tepe noktasının 28 px üstünde (Ek 5 çelikte modelin tepesi + 16 px)
+                        if (steel) { tag.SetAnchor(W(x, y) + Vector3.up * piece.VisualHeight); tag.SetScreenOffset(labelPlacement.building); }
                         else tag.SetAnchor(W(x, y) + Vector3.up * piece.VisualHeight + cam.transform.up * (PixelWorld * 28));
                         // İkmal sandığı tehdit değil, açılacak şey: etiketi koyu mürekkep; EMP ona da işlemez (zırh işareti kalır)
                         bool crate = loot && Baskin.IsTarget(o.K) && lib.lootCrate != null;
                         var ink = crate ? graphiteColor : Baskin.IsTarget(o.K) || o.K == "spawner" ? lib.threat : graphiteColor;
                         // Tesis donanımı (pano, anten, vana; yalnız tesis odalarında) etiketinde adını taşır; öbür nesnelerde null
-                        string device = Baskin.IsDevice(o.K) ? DeviceTag(o.K) : o.K == Baskin.RelayKind ? Loc.T("RÖLE") : null;
-                        // Ek 4 · E5 B5: aygıt çelikte uyarı (PANO, ANTEN, VANA) ya da röle yer etiketi (simge + pipler), sandık KASA
-                        if (steel && device != null) tag.ShowBuilding(device, o.K == Baskin.RelayKind ? RaidScreenLabel.Kind.Relay : RaidScreenLabel.Kind.Warn, ink, o.Hp, o.Max);
+                        string device = Baskin.IsDevice(o.K) ? DeviceTag(o.K) : o.K == Baskin.StationKind ? Loc.T("İSTASYON") : null;
+                        // Ek 4 · E5 B5: aygıt çelikte uyarı (PANO, ANTEN, VANA), telsiz istasyonu rölenin yer etiketi (yeşil simge + pipler), sandık KASA
+                        if (steel && device != null) tag.ShowBuilding(device, o.K == Baskin.StationKind ? RaidScreenLabel.Kind.Relay : RaidScreenLabel.Kind.Warn, ink, o.Hp, o.Max);
                         else if (steel && crate) tag.ShowBuilding(Loc.T("KASA"), RaidScreenLabel.Kind.Crate, ink, o.Hp, o.Max);
-                        // Ek 5 · Ek5-D5: sivil sunucu mavi (R05) ve soğutma ünitesi yalnız adıyla (canları inceleme kartında); kopya dolabı kahverengi, pipli
-                        else if (steel && o.K == "civ") tag.ShowBuilding(BuildingTag(o.K), RaidScreenLabel.Kind.Civ, ink);
+                        // Ek 5 · Ek5-D5: soğutma ünitesi yalnız adıyla (canı inceleme kartında); kopya dolabı kahverengi, pipli
                         else if (steel && o.K == "cool") tag.ShowBuilding(BuildingTag(o.K), RaidScreenLabel.Kind.Plain, ink);
                         else if (steel && o.K == "spawner") tag.ShowBuilding(BuildingTag(o.K), RaidScreenLabel.Kind.Copy, ink, o.Hp, o.Max);
                         // Sunucu sektörünün hedef dolabı (düğüm, çekirdek) da bina etiketiyle: YZ kırmızısı, pipli; EMP'ye zırhı inceleme kartında
@@ -1118,7 +1139,7 @@ namespace Corrigible.Game.Raid
                     else state.SetAnchor(hpTag.transform.position - cam.transform.up * 0.30f);
                     // Kriyo hattında donan birim yürüyemez (kilit gibi); kenarı buz renginde
                     bool frozen = !u.Dead && !u.Locked && u.Frozen;
-                    state.Show(u.Left ? Loc.T("ÇIKAMADI") : u.Dead ? Loc.T("DÜŞTÜ") : u.Locked ? Loc.T("KİLİTLİ") : frozen ? Loc.T("DONDU") : u.Id == m.Carrier ? Loc.T("YÜKLÜ") : Loc.T("TUR BİTTİ"), hpInk, frozen ? lib.hazardFreeze : hpInk);
+                    state.Show(u.Dead ? Loc.T("DÜŞTÜ") : u.Locked ? Loc.T("KİLİTLİ") : frozen ? Loc.T("DONDU") : u.Id == m.Carrier ? Loc.T("YÜKLÜ") : Loc.T("TUR BİTTİ"), hpInk, frozen ? lib.hazardFreeze : hpInk);
                     RuleUnit(state, unitRule, u);
                 }
                 if (u.Dead)
@@ -1241,7 +1262,7 @@ namespace Corrigible.Game.Raid
                 arrows[i].gameObject.SetActive(true);
                 var intent = shownIntents.Values.FirstOrDefault(j => j.FromX == a.fx && j.FromY == a.fy && j.TargetX == a.tx && j.TargetY == a.ty);
                 if (intent != null) intentArrowByUnit[intent.Unit] = arrows[i];
-                string arrowKind = intent?.Kind ?? "shoot";
+                string arrowKind = intent?.Kind ?? (m.ArrowKinds.TryGetValue(a, out var markedKind) ? markedKind : "shoot");
                 // Ek 4 · E5 B5, Ek5-D3: saldırı, kalkan, kopya ve kurma çelikte ekran katmanında (3B ok ve gölgesi kurulur ama çizilmez)
                 bool overlay = steel && intentLayer != null && OverlayKind(arrowKind);
                 DrawIntent(arrows[i], arrowKind, a.fx, a.fy, a.tx, a.ty, overlay, ref shadowsUsed, ref extrasUsed, ref badgesUsed);
@@ -1249,18 +1270,18 @@ namespace Corrigible.Game.Raid
                 if (shadowsUsed > 0) arrowShadows[shadowsUsed - 1].GetComponent<MeshRenderer>().enabled = !overlay;
                 if (overlay)
                 {
-                    // Saha rölesi tasarımda kare değil nokta hedef (R10): ok rölenin gövdesinde biter. Dron komşu kareye düz atar (Ek5-S110)
+                    // Telsiz istasyonu kare değil nokta hedef (tasarımın rölesi, R10): ok istasyonun gövdesinde biter. Dron komşu kareye düz atar (Ek5-S110)
                     bool neighbour = Mathf.Max(Mathf.Abs(a.tx - a.fx), Mathf.Abs(a.ty - a.fy)) == 1;
                     int index = intentLayer.Add(new RaidIntentLayer.Arrow
                     {
                         Kind = RaidIntentLayer.KindOf(arrowKind), From = W(a.fx, a.fy), To = W(a.tx, a.ty), Curve = intentLayer.Style.CurveFor(arrowKind, neighbour),
-                        Point = Baskin.CellAt(B, a.tx, a.ty).O?.K == Baskin.RelayKind, OnUnit = Baskin.UnitAt(B, a.tx, a.ty) != null,
+                        Point = Baskin.CellAt(B, a.tx, a.ty).O?.K == Baskin.StationKind, OnUnit = Baskin.UnitAt(B, a.tx, a.ty) != null,
                     });
                     if (intent != null) intentOverlay[intent.Unit] = index;
                 }
             }
             // Patlama: ok yok; dört komşuya kısa çıkış okları (0,30 → 0,66 birim, uç 12 px)
-            foreach (var blast in shownIntents.Values.Where(j => j.Kind == "blast"))
+            foreach (var blast in shownIntents.Values.Where(ShowsBlast))
             {
                 var center = W(blast.FromX, blast.FromY) + Vector3.up * 0.16f;
                 foreach (var d in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
@@ -2821,7 +2842,7 @@ namespace Corrigible.Game.Raid
         /// inmiş çekirdek hasarlı.</summary>
         public static RaidPieceLibrary.Look LookOf(Baskin.BState B, Baskin.Obj o, int x, int y)
         {
-            if ((o.K == "varil" || o.K == "kereste") && B.Ev != null && B.Ev.Fuses.Any(f => f.X == x && f.Y == y && f.Due != 0 && f.Due < B.MaxTurns)) return RaidPieceLibrary.Look.Burning;
+            if ((o.K == "varil" || o.K == "kereste") && B.Ev != null && B.Ev.Fuses.Any(f => f.X == x && f.Y == y && f.Due != 0)) return RaidPieceLibrary.Look.Burning;
             return o.K == "core" && o.Hp * 2 <= o.Max ? RaidPieceLibrary.Look.Damaged : RaidPieceLibrary.Look.Normal;
         }
 
@@ -2834,13 +2855,11 @@ namespace Corrigible.Game.Raid
             unitType == "bakim" && B != null && InBoard(x, y) && Baskin.CellAt(B, x, y).Melt ? RaidPieceLibrary.Look.Burning : RaidPieceLibrary.Look.Normal;
 
         /// <summary>
-        /// Nesnenin prefab'ı: kitin sivil sunucusu (<see cref="RaidRoomKit.civilianModel"/>) ve kopya dolabı (<see cref="RaidRoomKit.spawnerModel"/>,
-        /// Ek5-H2, Ek5-S162 a) kitte varsa kitten, yoksa kütüphaneden (<see cref="RaidPieceLibrary.Object(string, RaidPieceLibrary.Look)"/>).
+        /// Nesnenin prefab'ı: kopya dolabı (<see cref="RaidRoomKit.spawnerModel"/>, Ek5-H2, Ek5-S162 a) kitte varsa kitten, yoksa kütüphaneden (<see cref="RaidPieceLibrary.Object(string, RaidPieceLibrary.Look)"/>).
         /// Kit önizlemesi de bunu okur.
         /// </summary>
         public static RaidPiece ObjectPrefab(RaidPieceLibrary lib, RaidRoomKit kit, string kind, RaidPieceLibrary.Look look = RaidPieceLibrary.Look.Normal) =>
-            kind == "civ" && kit != null && kit.civilianModel != null ? kit.civilianModel
-            : kind == "spawner" && kit != null && kit.spawnerModel != null ? kit.spawnerModel
+            kind == "spawner" && kit != null && kit.spawnerModel != null ? kit.spawnerModel
             : lib.Object(kind, look);
 
         /// <summary>
@@ -3623,7 +3642,8 @@ namespace Corrigible.Game.Raid
                         }
                         break;
                     case "break":
-                        Sfx.Play(f.Obj == "civ" ? Cue.RaidCivilianBreak : f.Obj == "cool" ? Cue.RaidExplosion : Baskin.IsTarget(f.Obj) ? Cue.RaidCoreBreak : Cue.RaidBreak, 1, Pan(W(f.X, f.Y)));
+                        Sfx.Play(f.Obj == Baskin.StationKind ? Cue.RaidCivilianBreak : f.Obj == "cool" ? Cue.RaidExplosion : Baskin.IsTarget(f.Obj) ? Cue.RaidCoreBreak : Cue.RaidBreak, 1, Pan(W(f.X, f.Y)));
+                        if (f.Obj == Baskin.StationKind) StartCoroutine(Popup(W(f.X, f.Y) + Vector3.up * 0.25f, Loc.T("İSTASYON YIKILDI"), lib.threat, popups++ * 0.04f));
                         if (objects.TryGetValue(Key(f.X, f.Y), out var bp)) yield return Collapse(bp);
                         break;
                     case "dynamite":
@@ -3631,9 +3651,27 @@ namespace Corrigible.Game.Raid
                         StartCoroutine(Burst(W(f.X, f.Y) + Vector3.up * 0.3f, lib.threat, 1.1f, 0.25f));
                         yield return Wait(0.15f);
                         break;
+                    // 21 Aralık 2026 (Baskin.WallHits.cs): itilen makinenin vuruşu düz duvarı çatlatır; can çubuğu yok, çizgiler modelde
+                    case "wall-crack":
+                    {
+                        int ck = Key(f.X, f.Y);
+                        Sfx.Play(Cue.EvCeilingCrack, 1, Pan(W(f.X, f.Y)));
+                        StartCoroutine(Burst(W(f.X, f.Y) + Vector3.up * WallTop * 0.6f, graphiteColor, 0.8f, 0.25f));
+                        if (tileObjects[ck] != null && walls[ck]) { ShowCrack(after, ck); StartCoroutine(Jolt(tileObjects[ck].transform, 0.25f)); }
+                        StartCoroutine(Popup(W(f.X, f.Y) + Vector3.up * 0.25f, Loc.T("ÇATLADI"), graphiteColor, popups++ * 0.04f));
+                        yield return Wait(0.2f);
+                        break;
+                    }
+                    // İkinci vuruş yıkar: gedik gibi çöker (moloz izi Sync'te); çatlak çizgileri blokla birlikte batar
+                    case "wall-break":
                     case "breach":
                     {
                         int bk = Key(f.X, f.Y);
+                        if (f.K == "wall-break")
+                        {
+                            Sfx.Play(Cue.RaidBreak, 1, Pan(W(f.X, f.Y)));
+                            StartCoroutine(Burst(W(f.X, f.Y) + Vector3.up * WallTop * 0.5f, graphiteColor, 1.1f, 0.3f));
+                        }
                         if (tileObjects[bk] != null)
                         {
                             // Çöken blok köprüsüz; komşuların ona uzanan köprüsü kalkar (karo durumda zaten zemin)
@@ -3815,11 +3853,6 @@ namespace Corrigible.Game.Raid
                     case "wave":
                         // Tesis aşama 11: savunmanın dalgası batı girişinden geldi (N dalga); makinelerin kendi "spawn"ları ayrıca oynar
                         StartCoroutine(Popup(W(f.X, f.Y) + Vector3.up * 0.25f, Loc.F("DALGA {0}", f.N), lib.threat, popups++ * 0.04f));
-                        break;
-                    case "relay-break":
-                        // Tesis aşama 11: saha rölesi kırıldı (savunma kaybedildi)
-                        StartCoroutine(Popup(W(f.X, f.Y) + Vector3.up * 0.25f, Loc.T("RÖLE KIRILDI"), lib.threat, popups++ * 0.04f));
-                        yield return Wait(0.2f);
                         break;
                     case "spawn":
                         // Yeni robot: uyandığı makine evresinden sonraki tur boyunca üstünde UYANDI (S6b). Uyanan robot
@@ -5221,6 +5254,121 @@ namespace Corrigible.Game.Raid
             foreach (var r in cloud.GetComponentsInChildren<Renderer>()) SetColor(r, Alpha(lib.smoke, lib.smoke.a * strength));
         }
 
+        // ------------------------------------------------------------------ çatlak duvar
+        /// <summary>Çatlak duvarların çizgileri durumdan (21 Aralık 2026): çatlayan düz duvar (<see cref="Baskin.Cell.WallHits"/> &gt; 0) çizgi
+        /// alır, yıkılan ya da geri alınan bırakır. Zemine bakan yüzler değişince (komşu duvar yıkıldı) yeniden çizilir.</summary>
+        /// <param name="reskinned">Karolar yeniden kuruldu ya da giydirildi (komşu duvar yıkıldı, kartın giydirmesi değişti): duvarın modeli
+        /// değişmiş olabilir, çatlaklar yeniden ölçülür.</param>
+        void SyncCracks(Baskin.BState B, bool reskinned = false)
+        {
+            for (int k = 0; k < 64; k++)
+            {
+                var c = B.Cells[k / Baskin.N, k % Baskin.N];
+                bool on = walls[k] && c.T == "wall" && c.WallHits > 0 && tileObjects[k] != null;
+                if (!on || reskinned) DropCrack(k);
+                if (on) ShowCrack(B, k);
+            }
+        }
+
+        void DropCrack(int k)
+        {
+            if (!cracks.TryGetValue(k, out var c)) return;
+            if (c.Root != null) Kill(c.Root);
+            cracks.Remove(k);
+        }
+
+        /// <summary>Duvarın açık yüzleri: komşusu tahtada ve duvar değil (bit sırası <see cref="Baskin.Dirs"/>: K, D, G, B).</summary>
+        static int OpenFaces(Baskin.BState B, int k)
+        {
+            int x = k % Baskin.N, y = k / Baskin.N, mask = 0;
+            for (int d = 0; d < 4; d++)
+            {
+                int nx = x + Baskin.Dirs[d][0], ny = y + Baskin.Dirs[d][1];
+                if (nx >= 0 && ny >= 0 && nx < Baskin.N && ny < Baskin.N && B.Cells[ny, nx].T != "wall") mask |= 1 << d;
+            }
+            return mask;
+        }
+
+        /// <summary>Çatlağın üst yüzdeki kırık çizgisi ve dalları (yüzün 0–1 koordinatı; v kuzeye).</summary>
+        static readonly (float u, float v)[][] CrackTop =
+        {
+            new[] { (0.06f, 0.6f), (0.28f, 0.5f), (0.4f, 0.6f), (0.58f, 0.4f), (0.8f, 0.46f), (0.95f, 0.38f) },
+            new[] { (0.58f, 0.4f), (0.64f, 0.18f) },
+            new[] { (0.28f, 0.5f), (0.22f, 0.3f) },
+            new[] { (0.4f, 0.6f), (0.46f, 0.8f) },
+        };
+
+        /// <summary>Çatlağın yan yüzdeki kırık çizgisi: üst kenardan aşağı (v yukarı), iki dal.</summary>
+        static readonly (float u, float v)[][] CrackSide =
+        {
+            new[] { (0.4f, 1f), (0.47f, 0.8f), (0.4f, 0.62f), (0.53f, 0.44f), (0.47f, 0.24f), (0.52f, 0.08f) },
+            new[] { (0.4f, 0.62f), (0.24f, 0.52f) },
+            new[] { (0.53f, 0.44f), (0.7f, 0.36f) },
+        };
+
+        /// <summary>
+        /// Çatlağı kurar (kuruluysa ve açık yüzleri aynıysa dokunmaz): duvar modelinin karedeki kutusundan (köprüler komşu kareye taşar,
+        /// kareye kırpılır) üst yüz ve zemine bakan yan yüzler; grafit kırık çizgiler yüzün biraz önünde. Kök karo nesnesinin çocuğu (blok
+        /// çökerken çatlak da batar). Çizgiler karenin konumuna göre aynalanır: komşu iki çatlak aynı görünmez.
+        /// </summary>
+        void ShowCrack(Baskin.BState B, int k)
+        {
+            int faces = OpenFaces(B, k);
+            if (cracks.TryGetValue(k, out var had) && had.Root != null && had.Faces == faces) return;
+            DropCrack(k);
+            var tile = tileObjects[k];
+            if (tile == null) return;
+            int x = k % Baskin.N, y = k / Baskin.N;
+            var center = W(x, y);
+            float sx0 = center.x - 0.5f, sx1 = center.x + 0.5f, sz0 = center.z - 0.5f, sz1 = center.z + 0.5f;
+            // Modelin bu karedeki kutusu: karonun ve komşu karoların açık ağları kareye kırpılır (çift duvarın doğu karesini batıdaki eşi
+            // çizer, kendi gövdesi kapalı; köprüler sınırın iki yanına taşar). Kareye 0,2'den az giren ağ (komşu zemin, kenara değen) sayılmaz.
+            // Ağ bulunmazsa kit duvarının ölçüsü
+            float x0 = float.MaxValue, x1 = float.MinValue, z0 = float.MaxValue, z1 = float.MinValue, top = 0;
+            for (int n = -1; n < 4; n++)
+            {
+                int nx = n < 0 ? x : x + Baskin.Dirs[n][0], ny = n < 0 ? y : y + Baskin.Dirs[n][1];
+                if (nx < 0 || ny < 0 || nx >= Baskin.N || ny >= Baskin.N || tileObjects[Key(nx, ny)] == null) continue;
+                foreach (var r in tileObjects[Key(nx, ny)].GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!r.enabled || r.GetComponent<RaidArrow>() != null) continue;
+                    var b = r.bounds;
+                    float ix0 = Mathf.Max(b.min.x, sx0), ix1 = Mathf.Min(b.max.x, sx1), iz0 = Mathf.Max(b.min.z, sz0), iz1 = Mathf.Min(b.max.z, sz1);
+                    if (ix1 - ix0 < 0.2f || iz1 - iz0 < 0.2f || b.max.y < TileTop + 0.05f) continue;
+                    x0 = Mathf.Min(x0, ix0); x1 = Mathf.Max(x1, ix1); z0 = Mathf.Min(z0, iz0); z1 = Mathf.Max(z1, iz1); top = Mathf.Max(top, b.max.y);
+                }
+            }
+            if (x0 > x1) { x0 = center.x - 0.4825f; x1 = center.x + 0.4825f; z0 = center.z - 0.4825f; z1 = center.z + 0.4825f; top = TileTop + 0.568f; }
+            var root = new GameObject("Wall crack");
+            root.transform.SetParent(tile.transform, false);
+            const float lift = 0.006f;
+            bool mirror = ((x * 37 + y * 53) & 1) == 1;
+            float height = top - TileTop;
+            var middle = new Vector3((x0 + x1) / 2, TileTop + height / 2, (z0 + z1) / 2);
+            CrackFace(root, new Vector3(middle.x, top + lift, middle.z), Quaternion.identity, x1 - x0, z1 - z0, CrackTop, mirror, 0.034f);
+            var side = Quaternion.Euler(-90, 0, 0);
+            if ((faces & 4) != 0) CrackFace(root, new Vector3(middle.x, middle.y, z0 - lift), side, x1 - x0, height, CrackSide, mirror, 0.03f);
+            if ((faces & 1) != 0) CrackFace(root, new Vector3(middle.x, middle.y, z1 + lift), Quaternion.Euler(0, 180, 0) * side, x1 - x0, height, CrackSide, !mirror, 0.03f);
+            if ((faces & 8) != 0) CrackFace(root, new Vector3(x0 - lift, middle.y, middle.z), Quaternion.Euler(0, 90, 0) * side, z1 - z0, height, CrackSide, mirror, 0.03f);
+            if ((faces & 2) != 0) CrackFace(root, new Vector3(x1 + lift, middle.y, middle.z), Quaternion.Euler(0, -90, 0) * side, z1 - z0, height, CrackSide, !mirror, 0.03f);
+            cracks[k] = (root, faces);
+        }
+
+        /// <summary>Bir yüzün kırık çizgileri: yüzün ortasında, yüze dönük çizgi (yerel XZ; yan yüzde yerel z yukarı).</summary>
+        void CrackFace(GameObject root, Vector3 at, Quaternion pose, float width, float height, (float u, float v)[][] lines, bool mirror, float stroke)
+        {
+            var mark = NewArrow("Crack face", lib.tileMarks);
+            mark.transform.SetPositionAndRotation(at, pose);
+            mark.transform.SetParent(root.transform, true);
+            var strokes = new List<(Vector3, Vector3)>();
+            Vector3 P((float u, float v) q) => new Vector3(((mirror ? 1 - q.u : q.u) - 0.5f) * width, 0, (q.v - 0.5f) * height);
+            foreach (var line in lines)
+                for (int i = 1; i < line.Length; i++) strokes.Add((P(line[i - 1]), P(line[i])));
+            // Kalem gölgelendiricisi köşe rengini olduğu gibi yazar (doğrusal uzay): grafitin ekranda koyu görünmesi için doğrusal karşılığı
+            mark.SetLines(strokes, graphiteColor.linear, stroke);
+            mark.gameObject.SetActive(true);
+        }
+
         /// <summary>Yıkılan duvar: blok çöker (Sync ardından karoyu zemine çevirir).</summary>
         IEnumerator SinkWall(GameObject wall)
         {
@@ -5305,7 +5453,7 @@ namespace Corrigible.Game.Raid
         const float BlowSeconds = 0.5f;
 
         /// <summary>Saldırının kendi darbesi (Core'un sırası: soğuğun fazlası ya da kesici kol, buz, plaka, hasar).</summary>
-        static bool IsBlow(Baskin.Fx f) => f.K is "dmg" or "plate" or "ice" or "brittle" or "cut";
+        static bool IsBlow(Baskin.Fx f) => f.K is "dmg" or "plate" or "ice" or "brittle" or "cut" or "wall-crack" or "wall-break";
 
         /// <summary>Darbenin <see cref="hpLabels"/>'taki anahtarı: birimin kimliği ya da nesnenin −kare − 1'i.</summary>
         static int TagKey(Baskin.Fx f) => f.Unit > 0 ? f.Unit : -Key(f.X, f.Y) - 1;

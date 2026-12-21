@@ -28,9 +28,10 @@ namespace Corrigible.Tests
         static void ResolveOnly(Baskin.BState b)
         {
             int rng = b.Rs;
-            b.MaxTurns = b.Turn;
+            b.StillTurns = 99;   // tur sonundaki plan makineyi yürütmesin
             Assert.IsTrue(Baskin.EndTurn(b));
-            Assert.AreEqual(rng, b.Rs, "niyet uygulaması çekim yapmaz");
+            int planned = b.Units.Count(u => u.Side == 'e' && !u.Dead);
+            Assert.AreEqual(unchecked((uint)(planned * 0x6D2B79F5)), unchecked((uint)(b.Rs - rng)), "niyet uygulaması çekim yapmaz (yalnız plan, makine başına bir)");
         }
 
         [Test]
@@ -51,7 +52,7 @@ namespace Corrigible.Tests
                 var board = Baskin.CreateRoom(p, wing[0], FacilityMaps.Setup(Bal(false), wing[0], p.Seed));
                 var signature = board.Units.FirstOrDefault(u => u.Type == type);
                 Assert.IsNotNull(signature, type);
-                Assert.IsTrue(Baskin.UnitTypes[type].Kinds.Contains(signature.Intent.Kind), type);
+                Assert.IsTrue(signature.Intent == null || Baskin.UnitTypes[type].Kinds.Contains(signature.Intent.Kind), type);
             }
         }
 
@@ -138,6 +139,8 @@ namespace Corrigible.Tests
             var b = Board("kirag", "frost");
             var u = b.Units[1];
             u.X = 2;
+            // Kırağı yalnız alanında uzman varken püskürtür (kayıt 27)
+            b.Units.Add(new Baskin.Unit { Id = b.NextId++, Type = "emp", Side = 'p', X = 5, Y = 3, Hp = 3, Max = 3 });
             Assert.AreEqual(5, Baskin.Intents(b).Single().Area.Count);
             int turn = b.Turn;
             ResolveOnly(b);

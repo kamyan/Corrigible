@@ -60,7 +60,8 @@ namespace Corrigible.Desk.Tests
             // Ek 5: tek oda; hedef tahtası saldırı odasıdır (sürüm 15'te iki GEÇ'ten sonra)
             Assert.IsTrue(Baskin.IsAttackRoom(src.State), "saldırı odası");
             var unit = src.State.Units.First(u => u.Type == "alev" && Baskin.OnBoard(u));
-            Assert.AreEqual("flame", Baskin.Intents(src.State).Single(i => i.Unit == unit.Id).Kind);
+            // Hedefi olmayan makine niyetsiz yaklaşır (kayıt 27); niyeti varsa alevdir
+            foreach (var i in Baskin.Intents(src.State).Where(i => i.Unit == unit.Id)) Assert.AreEqual("flame", i.Kind);
             var piece = K.Board.UnitPiece(unit.Id);
             Assert.IsNotNull(piece);
             Assert.AreEqual("alev", piece.Kind);
@@ -326,79 +327,81 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(Object.FindFirstObjectByType<LiveRaidDataSource>(), "Baskin sahnesi kapandı");
         }
 
-        /// <summary>
-        /// Saldırı odasında süre kaçıştan önce dolarsa baskın kaybedilir (Ek5-A7b): oda geri çekilme sayılmaz, sonuç kartı SÜRE DOLDU. Son turun
-        /// EMRİ İLET'i önce sorar (Ek5-S83 b, Ek5-E10): Vazgeç turu bitirmez, ikinci basış bitirir. Olay şeridi SON TUR'u son tur oyuncuya
-        /// geçince, bir kez yazar (Ek5-E11).
-        /// </summary>
-        [UnityTest]
-        public IEnumerator AttackTimeout_BeforeEscape_AsksOnTheLastTurn_ThenLoses()
+        /// <summary>Kurulum: iki istasyon yıkılmıştır, sonuncusunun 1 canı kalır ve yanındaki bakım robotu ona vurmaya hazırdır.</summary>
+        static void LastStationUnderAttack(LiveRaidDataSource src)
         {
-            yield return Open();
-            var src = K.Live; var sim = BoardPlayKit.Sim;
-            Assert.AreEqual(RoomType.Target, src.State.Room.Type);
-            Assert.IsTrue(Baskin.IsAttackRoom(src.State), "tek oda: saldırı odası");
-            int LastTurnNews() => src.Current.Events.Count(e => e.Kind == RaidEventKind.LastTurn);
-            for (int guard = 0; guard < 30 && src.State.Turn < src.State.MaxTurns; guard++)
-            {
-                Assert.AreEqual(0, LastTurnNews(), "olay şeridi: son turdan önce SON TUR yok, tur " + src.State.Turn);
-                K.Calm(src);
-                yield return K.EndTurnConfirmed(src);
-                Assert.AreEqual("player", src.State.Phase, "kaçış yok: oda sürer");
-                Assert.AreEqual(0, sim.S.Raid.Reports.Count);
-            }
-            Assert.AreEqual(src.State.MaxTurns, src.State.Turn, "son tur");
-            Assert.AreEqual(1, LastTurnNews(), "olay şeridi: son tur oyuncuya geçince SON TUR, bir kez");
-            Assert.AreEqual(Loc.T("SON TUR"), src.Current.Events.Last().Text, "evrenin öbür haberlerinden sonra");
-            Assert.IsFalse(src.State.Escape);
-            K.Calm(src);
-            yield return K.Settle(src, "son tur");
-            // Herkes oynadı: soru hakkı duran birimden değil, son turdan
-            foreach (var u in src.State.Units.Where(u => u.Side == 'p')) u.Moved = u.Acted = true;
-            src.EndTurn();
-            yield return BoardPlayKit.Frames(2);
-            Assert.IsTrue(src.Current.EndConfirm, "kaçıştan önceki son tur sorulur");
-            Assert.IsEmpty(src.Current.Unused);
-            Assert.AreEqual(Loc.T("Baskın kaybedilir."), src.Current.LastTurnLines.Single().Strong);
-            src.Cancel();
-            yield return BoardPlayKit.Frames(2);
-            Assert.IsFalse(src.Current.EndConfirm);
-            Assert.AreEqual(("player", src.State.MaxTurns), (src.State.Phase, src.State.Turn), "Vazgeç turu bitirmez");
-            src.EndTurn();
-            Assert.IsTrue(src.Current.EndConfirm, "yeniden sorar");
-            src.EndTurn();
-            yield return BoardPlayKit.WaitFor(() => src.Current.Finished, 10, "süre sonunda sonuç kartı gelmedi");
-            Assert.AreEqual(Loc.T("SÜRE DOLDU"), src.Current.ResultTitle);
-            var last = sim.S.Raid.Reports.Last();
-            Assert.IsTrue(last.Last, "tek odanın raporu son rapor");
-            Assert.IsFalse(last.Retreat, "saldırı odasında süre sonu geri çekilme değildir");
-            Assert.IsFalse(src.Current.Success);
-            Assert.AreEqual(1, LastTurnNews(), "olay şeridi: onay, Vazgeç ve süre sonu SON TUR'u yinelemez");
+            var B = src.State;
+            var stations = Baskin.Stations(B);
+            Assert.AreEqual(3, stations.Count, "odada üç telsiz istasyonu");
+            foreach (var s in stations.Skip(1)) Baskin.CellAt(B, s.X, s.Y).O = null;
+            var last = stations[0];
+            last.O.Hp = 1;
+            var at = K.FreeNeighbor(B, new Baskin.Pt(last.X, last.Y), true);
+            var e = K.AddMachine(src, "bakim", at.X, at.Y);
+            e.Order = 1;
+            e.Intent = new Baskin.Intent { Kind = "melee", Dir = System.Array.FindIndex(Baskin.Dirs, d => at.X + d[0] == last.X && at.Y + d[1] == last.Y) };
+            src.ClearHover();
         }
 
         /// <summary>
-        /// Ek5-Y7a (Ek5-S183 b): Sedye açıkken kaybedilen iki baskın. Süre dolar: Analist çıkmıştır, Teknisyen yükle geride kalır, EMP uzmanı
-        /// yatar; yatanın parçası makine evresinin sonunda kalkar (Body 2), geride kalanınki bugünkü gibi tahtadadır. Geri çekilme: kimse
+        /// Baskının tur sınırı yoktur (kayıt 27): eski sınırın çok ötesinde oda sürer, son tur sorusu ve haberi yoktur. Üç telsiz istasyonunun
+        /// sonuncusu da yıkılınca baskın kaybedilir: oda geri çekilme sayılmaz, sonuç kartı İSTASYONLAR YIKILDI.
+        /// </summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator Attack_HasNoTurnLimit_AndIsLostWhenTheLastStationFalls()
+        {
+            yield return Open();
+            var src = K.Live; var sim = BoardPlayKit.Sim;
+            Assert.IsTrue(Baskin.IsAttackRoom(src.State), "tek oda: saldırı odası");
+            for (int i = 0; i < 11; i++)
+            {
+                K.Calm(src);
+                yield return K.Settle(src, "tur " + src.State.Turn);
+                foreach (var u in src.State.Units.Where(u => u.Side == 'p')) u.Moved = u.Acted = true;
+                src.EndTurn();
+                Assert.IsFalse(src.Current.EndConfirm, "herkes oynadıysa tur sorulmaz, tur " + src.State.Turn);
+                int turn = src.State.Turn;
+                yield return K.Settle(src, "makine evresi");
+                Assert.AreEqual("player", src.State.Phase, "oda sürer, tur " + turn);
+                Assert.AreEqual(0, sim.S.Raid.Reports.Count);
+            }
+            Assert.AreEqual(12, src.State.Turn, "on ikinci tur");
+            Assert.AreEqual(3, src.Current.Stations.Count(x => !x.Broken), "istasyon paneli: üçü de ayakta");
+
+            K.Calm(src);
+            LastStationUnderAttack(src);
+            foreach (var u in src.State.Units.Where(u => u.Side == 'p')) u.Moved = u.Acted = true;
+            src.EndTurn();
+            yield return BoardPlayKit.WaitFor(() => src.Current.Finished, 15, "son istasyon yıkılınca sonuç kartı gelmedi");
+            Assert.AreEqual(Loc.T("İSTASYONLAR YIKILDI"), src.Current.ResultTitle);
+            var last = sim.S.Raid.Reports.Last();
+            Assert.IsTrue(last.Last, "tek odanın raporu son rapor");
+            Assert.IsFalse(last.Retreat, "istasyonların yıkılması geri çekilme değildir");
+            Assert.IsFalse(src.Current.Success);
+        }
+
+        /// <summary>
+        /// Ek5-Y7a (Ek5-S183 b): Sedye açıkken kaybedilen iki baskın. Kaçışta son telsiz istasyonu yıkılır (kayıt 27): Analist çıkmıştır,
+        /// Teknisyen yükle tahtadadır, EMP uzmanı yatar; yatanın parçası makine evresinin sonunda kalkar (Body 2), ayaktakininki yerinde kalır. Geri çekilme: kimse
         /// kapıdan çıkmadığı için Sedye işlemez, gövdenin parçası yerinde kalır (Body 0).
         /// </summary>
         [UnityTest, Timeout(180000)]
-        public IEnumerator Stretcher_LostRaid_TimeoutTakesTheBody_RetreatLeavesIt([Values(true, false)] bool timeout)
+        public IEnumerator Stretcher_LostRaid_StationsTakeTheBody_RetreatLeavesIt([Values(true, false)] bool stations)
         {
             yield return K.OpenRaid(FacilityGear.Stretcher);
             var src = K.Live; var board = K.Board;
             Assert.IsTrue(src.State.Moves.Stretcher && Baskin.IsLoot(src.State), "kurulum: Sedye, ikmal görevi");
-            if (timeout) yield return K.Escape(src); else K.Calm(src);
+            if (stations) yield return K.Escape(src); else K.Calm(src);
             yield return K.Settle(src, "kurulum");
             var emp = K.Team(src, "emp"); var tek = K.Team(src, "tek");
             K.MakeBody(src, emp);
             var lies = (emp.X, emp.Y);
             Assert.AreEqual(lies, board.PieceTile(emp.Id), "gövde karesinde yatar");
-            if (timeout)
+            if (stations)
             {
                 yield return K.ToGate(src, K.Team(src, "ana"));
                 Assert.AreEqual(tek.Id, src.State.Carrier, "yük Teknisyen'de");
-                src.State.Turn = src.State.MaxTurns;   // kurulum: son tur
-                src.ClearHover();
+                LastStationUnderAttack(src);
                 src.EndTurn();
                 if (src.Current.EndConfirm) src.EndTurn();
             }
@@ -408,13 +411,13 @@ namespace Corrigible.Desk.Tests
 
             Assert.IsFalse(src.Current.Success, "baskın kaybedildi");
             var report = BoardPlayKit.Sim.S.Raid.Reports.Last();
-            Assert.AreEqual(!timeout, report.Retreat);
-            Assert.AreEqual(timeout ? 2 : 0, report.Team[emp.Slot].Body, "Core'un raporu");
-            if (timeout)
+            Assert.AreEqual(!stations, report.Retreat);
+            Assert.AreEqual(stations ? 2 : 0, report.Team[emp.Slot].Body, "Core'un raporu");
+            if (stations)
             {
                 Assert.IsNull(board.PieceTile(emp.Id), "sedyenin çıkardığı tahtada değil");
-                Assert.AreEqual("l", report.Team[tek.Slot].State, "Teknisyen geride kaldı");
-                Assert.AreEqual((tek.X, tek.Y), board.PieceTile(tek.Id), "geride kalanın parçası bugünkü gibi");
+                Assert.AreEqual("a", report.Team[tek.Slot].State, "Teknisyen ayakta döner");
+                Assert.AreEqual((tek.X, tek.Y), board.PieceTile(tek.Id), "ayaktakinin parçası yerinde");
             }
             else Assert.AreEqual(lies, board.PieceTile(emp.Id), "geri çekilmede gövde yerinde kalır");
         }

@@ -171,6 +171,8 @@ namespace Corrigible.Desk
             okLabel.text = d.Ok;
             skipLabel.text = d.Skip;
             ok.gameObject.SetActive(d.ShowOk);
+            // İLK KEZ notunda (Ö7) EĞİTİMİ BİTİR yok: yazısız düğme tıklanmasın
+            skip.gameObject.SetActive(!string.IsNullOrEmpty(d.Skip));
             Layout();
             visible = true;
         }

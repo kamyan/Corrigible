@@ -14,20 +14,6 @@ namespace Corrigible.Core
         /// <summary>Odanın baskın değerleri (dengeden) ve oda tohumu.</summary>
         public RoomSetup FacilityRoomSetup(FacilityRoom room, int seed) => FacilityMaps.Setup(B, room, seed);
 
-        /// <summary>
-        /// Odanın ilk ziyaret tur bütçesi: bugün verilecek baskın emrinin o odada açacağı tahtanın <see cref="Baskin.BState.MaxTurns"/>'ü
-        /// (<see cref="RaidChain.Setup"/>: oda türünün süresi ve Eşik; <see cref="Baskin.FirstVisitTurns"/>: hedef odasında bölgenin "kisa"
-        /// özelliği). Bina planının yatış takvimi bunu okur; sunum kuralı kopyalamaz (aşama 12 kapanışı). Durum yazmaz, RNG çekmez; oda null
-        /// ise 0.
-        /// </summary>
-        public int FacilityRoomTurns(FacilityRoom room)
-        {
-            if (room == null) return 0;
-            var def = GameData.Find(room.Region);
-            var p = new RaidParams { Traits = def == null ? new List<string>() : new List<string> { def.Trait }, Perks = RaidPerks() };
-            return Baskin.FirstVisitTurns(RaidChain.Setup(B, room, p).Turns, room, p.Traits);
-        }
-
         /// <summary>Tesis odalarının üretici izi (<see cref="FacilityMaps.FingerprintFor"/>): saha kuralına göre f8s16 veya f16 (sürüm 16, Ek 5).</summary>
         public string FacilityFingerprint => FacilityMaps.FingerprintFor(B);
 
@@ -131,7 +117,8 @@ namespace Corrigible.Core
             if (why != null) return ActResult.Fail(why);
             S.Raid.Reports.Add(RoomReport.Decode(r.Encode()));
             // Teyp: ekibin girdiği oda kayda geçer, planı harekât boyunca bilinir (oda emirden dizinle; Ek 5'te saldırı odası)
-            LearnFacilityRoom(RaidChain.RoomIdAt(S.Raid.Params, r.Room));
+            // Öğretici baskın: ekip kanadın odasını görmedi, plan öğrenilmez
+            if (!S.Raid.Params.Tutorial) LearnFacilityRoom(RaidChain.RoomIdAt(S.Raid.Params, r.Room));
             return ActResult.Success();
         }, "raid_room", r?.Encode());
 
@@ -306,10 +293,17 @@ namespace Corrigible.Core
             {
                 var plan = FacilityPlan;
                 var next = plan == null ? null : NextLiberationSector(S.Liberation?.CurrentRegion);
+                // Öğretici baskın (TutorialRoom): kanat eğitim odasında alınacak; gerçek odası alınınca evraktan bilinir, dinleme ona puan harcamaz
+                if (next != null && NextRaidIsTutorial(next)) return null;
                 var room = next == null ? null : plan.Room(next.Id, FacilityMaps.AttackIndex);
                 return room == null || FacilityKnown(room.Id) ? null : room;
             }
         }
+
+        /// <summary>Kanadın sıradaki emri eğitim odasında mı (<see cref="TutorialRoom.NextIsTutorial"/>; emirden önce). Yalnız okur.</summary>
+        /// Yalnız cephenin (seçili bölgenin) sıradaki kanadı: başka bölgenin ilk kanadı eğitim odası sayılmaz (inceleme, 21 Aralık 2026).
+        public bool NextRaidIsTutorial(LiberationSectorState sector) => sector != null && S.Liberation != null
+            && sector.Region == S.Liberation.CurrentRegion && NextLiberationSector(sector.Region) == sector && TutorialRoom.NextIsTutorial(B, S.Raids, sector);
 
         void LearnFacilityRoom(string roomId)
         {

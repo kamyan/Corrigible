@@ -7,22 +7,16 @@ namespace Corrigible.Core
     /// <summary>
     /// Tesis aşama 11: savunmanın tahtası (Docs/TESIS-BASKINLARI-TASARIMI.md §9.2; uygulama tasarımı §2.3–2.9). Savunma
     /// emri (<see cref="RaidParams.Mode"/> "defense") aynı oda zinciriyle oynanır; oda kurulumu <c>RaidChain.SetupDefense</c>'tır,
-    /// tahta <see cref="DefenseBoard"/>. Barikat turu (ilk tur makinesiz), dalgalar odanın kapısından (<see cref="DefenseSchedule"/>),
-    /// saha rölesi (kırılırsa kayıp), süre
-    /// dolunca ayakta biri varsa kanat tutulur. Uyanma, şart takvimi ve tetikleri, hazırlık yoktur; şart parçaları yerindedir. Her kural
+    /// tahta <see cref="DefenseBoard"/>. Barikat turu (ilk tur makinesiz), dalgalar odanın kapısından (<see cref="DefenseSchedule"/>);
+    /// bütün dalgalar gelip tahtada makine kalmayınca kanat tutulur, üç telsiz istasyonu da yıkılınca ya da ekip düşünce kaybedilir. Uyanma, şart takvimi ve tetikleri, hazırlık yoktur; şart parçaları yerindedir. Her kural
     /// <see cref="BState.Defense"/> arkasındadır: saldırı ve örnek tahta değişmez. Dalga türleri dalga başına ayrı akıştan çekilir
     /// (<c>Rng.Mix</c>); tahtanın kendi akışı (<c>Rnd</c>) yalnız makine planında çekilir. S.Rng'ye dokunmaz.
-    /// Ek 5 (Ek5-A3b, Ek5-S8 a): savunma tek odadır, kanadın saldırı odası. Saha rölesi hedefin yerinde, ekip rölenin yanında başlar
-    /// (<see cref="RelayTiles"/>), dalgalar odanın tek kapısından gelir (<see cref="IncomingTile"/>). Savunma tahtasında kapı karesi yoktur
+    /// Ek 5 (Ek5-A3b, Ek5-S8 a): savunma tek odadır, kanadın saldırı odası. Hedefin yeri boştur, ekip onun çevresinde başlar
+    /// (<see cref="DefenseTiles"/>), dalgalar odanın tek kapısından gelir (<see cref="IncomingTile"/>). Savunma tahtasında kapı karesi yoktur
     /// (<see cref="GateTiles"/>: kaçış yok): İÇERİ ÇEKİL, terk edilen oda, takipçiler ve dalga gecikmesi yoktur.
     /// </summary>
     public static partial class Baskin
     {
-        /// <summary>Saha rölesinin nesne kimliği (savunmanın hedef odasında hedef dolabın yerinde).</summary>
-        public const string RelayKind = "role";
-        /// <summary>Makine aklı (belge §15): röleye vuruşun puanı (uzmanın 10'u ile yaralı uzmanın 14'ü arası) ve patlama alanındaki
-        /// rölenin katkısı. Kod sabiti; ölçümle doğrulanır.</summary>
-        const double RelayHitScore = 11, RelayBlastScore = 6;
         /// <summary>Dalga türlerinin akış tuzu (dalga numarası eklenir).</summary>
         const uint WaveSalt = 0x57415645u;
 
@@ -80,10 +74,10 @@ namespace Corrigible.Core
         // ---------- Kurulum ----------
         /// <summary>
         /// Savunma odasının tahtası (<see cref="CreateRoom"/> <see cref="RoomSetup.Defense"/> iken; <see cref="RoomBoard"/> kalıbı): tur
-        /// 1'den, süre toplam (Kısa nöbet uygulanmaz), uyanma yok, olay durumu yok ama hücreler kademenin şartlı hâlinden
-        /// (parçalar yerinde, nesne olan parça sıradan nesne), önlem kaplaması ve izler (plan = emirdeki tahta), hedef
-        /// dolabın yerine saha rölesi (<see cref="RoomSetup.RelayHp"/>). Kadro rölenin yanında (Ek5-A3b, <see cref="RelayTiles"/>); köpek
-        /// ardından. Başlangıç makinesi yok (barikat turu);
+        /// 1'den, uyanma yok, olay durumu yok ama hücreler kademenin şartlı hâlinden
+        /// (parçalar yerinde, nesne olan parça sıradan nesne), önlem kaplaması ve izler (plan = emirdeki tahta); hedef
+        /// dolap kalkar, istasyonlar Siper'in ekiyle (<see cref="RoomSetup.StationHpExtra"/>). Kadro hedefin yerinin çevresinde (<see cref="DefenseTiles"/>);
+        /// köpek ardından. Başlangıç makinesi yok (barikat turu);
         /// bu odaya düşen dalgalar <see cref="BState.Incoming"/>'de, dalga türleri dalga başına ayrı akıştan. Tahtanın
         /// kendi akışından yalnız boş çekim 1.
         /// </summary>
@@ -97,7 +91,7 @@ namespace Corrigible.Core
             var B = new BState
             {
                 Params = p, Rs = setup.Seed, Room = room, Layout = room.NameKey,
-                Turn = 1, MaxTurns = Math.Max(1, setup.Turns), SpawnPerTurn = 0, IsCore = false,
+                Turn = 1, SpawnPerTurn = 0, IsCore = false,
                 Signature = string.IsNullOrEmpty(p.Signature) ? null : p.Signature,
                 EnemyHp = p.Traits.Contains("guclu") ? 1 : 0,
                 EnemyMove = p.Traits.Contains("devriye") ? 1 : 0,
@@ -118,7 +112,7 @@ namespace Corrigible.Core
                     {
                         int hp = o.Hp;
                         if (IsTarget(o.K)) { o.K = "node"; hp = 4; }
-                        else if (o.K == "civ") hp = Math.Max(1, p.CivilianHp);
+                        else if (o.K == StationKind) hp = StationHp(p) + Math.Max(0, setup.StationHpExtra);
                         else if (o.K == "cool" || o.K == "tup" || o.K == "kol" || o.K == "varil" || o.K == "kereste") hp = 1;
                         else if (o.K == "spawner") hp = 2;
                         else if (IsDevice(o.K)) hp = Math.Max(1, setup.DeviceHp);
@@ -129,19 +123,18 @@ namespace Corrigible.Core
             // Önlem kaplaması ve izler saldırı tahtasının sırasıyla (hedef dolap henüz dolap: plan = emirdeki tahta)
             ApplyCounterCells(B.Cells, room, eventOn, B.Moves.DoubleWall, B.Moves.Emitter, B.Moves.DoubleWalls, B.Moves.EmitterHp);
             if (setup.Marks != null && setup.Marks.Count > 0) FacilityMarks.Apply(B.Cells, room, setup.Marks, B.Rubble, eventOn);
-            // Saha rölesi hedefin yerinde (sunucu dolabı ya da ikmal kasası)
+            // Alınmış kanadın hedefi (sunucu dolabı ya da ikmal kasası) artık yok: yeri boş zemin
+            Pt? centre = null;
             for (int y = 0; y < N; y++)
                 for (int x = 0; x < N; x++)
-                    if (B.Cells[y, x].O is Obj t && IsTarget(t.K)) B.Cells[y, x].O = NewObj(RelayKind, Math.Max(1, setup.RelayHp));
+                    if (B.Cells[y, x].O is Obj t && IsTarget(t.K)) { B.Cells[y, x].O = null; centre = new Pt(x, y); }
             B.Exits = new List<Pt>(room.West);
             var excluded = eventOn ? new HashSet<int>(room.PartTiles(3)) : new HashSet<int>();
             var squad = SquadOf(p);
             var extra = EnteringUnits(B, squad);
             int count = squad.Count + extra.Count;
-            // Ek 5 (Ek5-A3b, Ek5-S8 a): tek odalı savunmada ekip saha rölesinin yanında başlar (dalgalar kapıdan gelir); röle yoksa batı
-            // girişinden
-            var relay = RelayAt(B);
-            var spots = relay != null ? RelayTiles(B, relay.Value, excluded, count)
+            // Ekip hedefin eski yerinin çevresinde başlar (dalgalar kapıdan gelir); hedef yoksa batı girişinden
+            var spots = centre != null ? DefenseTiles(B, centre.Value, excluded, count)
                 : SquadTiles(B, room, excluded, count);
             AddSquad(B, p, squad, spots);
             AddUnits(B, extra, spots.Skip(squad.Count).ToList());
@@ -157,20 +150,19 @@ namespace Corrigible.Core
                         B.Incoming.Add(new Incoming { Wave = w.N, Type = tp, Hp = UnitTypes[tp].Hp + B.EnemyHp, Armor = UnitTypes[tp].Armor, Arrive = w.Arrive });
                     }
                 }
-            Say(B, Loc.F("Savunma: {0}. turun sonuna kadar dayan. Bu tur barikat turu: makine yok.", B.MaxTurns), "sys");
-            Say(B, Loc.T("Saha rölesini koru: kırılırsa kanat düşer."), "sys");
+            Say(B, Loc.F("Savunma: {0} dalgayı da durdur. Bu tur barikat turu: makine yok.", B.Waves.Count), "sys");
+            Say(B, Loc.T("Telsiz istasyonlarını koru: üçü de yıkılırsa kanat düşer."), "sys");
             return B;
         }
 
         /// <summary>
-        /// Ek 5 (Ek5-A3b, Ek5-S8 a): tek odalı savunmada kadronun (ve ardından köpeklerin) kareleri, sırayla: saha
-        /// rölesinin dik komşularına yürüme uzaklığı (<see cref="Steps"/>; duvar ve nesne geçilmez, birimler sayılmaz) en küçük boş zemin
-        /// (kapı, menfez, döküm oluğu ve parça karesi değil; eşitlikte küçük y, sonra küçük x). Uzaklık 0 rölenin bitişiğidir. Yer yoksa
-        /// null. Çekimsiz.
+        /// Ek 5 (Ek5-A3b, Ek5-S8 a): tek odalı savunmada kadronun (ve ardından köpeklerin) kareleri, sırayla: hedefin eski yerine
+        /// (<paramref name="centre"/>) yürüme uzaklığı (<see cref="Steps"/>; duvar ve nesne geçilmez, birimler sayılmaz) en küçük boş zemin
+        /// (kapı, menfez, döküm oluğu ve parça karesi değil; eşitlikte küçük y, sonra küçük x). Yer yoksa null. Çekimsiz.
         /// </summary>
-        static List<Pt?> RelayTiles(BState B, Pt relay, HashSet<int> excluded, int count)
+        static List<Pt?> DefenseTiles(BState B, Pt centre, HashSet<int> excluded, int count)
         {
-            var s = Steps(B, Dirs.Select(d => new Pt(relay.X + d[0], relay.Y + d[1])));
+            var s = Steps(B, new[] { centre });
             var o = new List<Pt?>();
             var taken = new HashSet<int>();
             for (int i = 0; i < count; i++)
@@ -242,34 +234,16 @@ namespace Corrigible.Core
             return best;
         }
 
-        /// <summary>Savunmanın süresi doldu (son turun makine evresinden sonra): ekipten biri ayaktaysa kanat tutuldu;
-        /// röle kırılınca baskın zaten kaybedilmiştir.</summary>
-        static void DefenseTimeUp(BState B)
-        {
-            if (B.Units.Any(u => IsSpecialist(u) && !u.Dead && !u.Out))
-            {
-                B.Phase = "won";
-                B.OutcomeSuccess = true;
-                B.OutcomeReason = Loc.T("Kanat tutuldu.");
-                Say(B, B.OutcomeReason, "good");
-                return;
-            }
-            Lose(B, Loc.T("Ekibin tamamı yere düştü."));
-        }
+        /// <summary>Bütün dalgalar geldi ve tahtada makine kalmadı.</summary>
+        static bool DefenseCleared(BState B) => B.Incoming.Count == 0 && Machines(B) == 0;
 
-        /// <summary>Saha rölesi kırıldı (<see cref="HurtObj"/>; her kaynak): savunma kaybedilir. Fx "relay-break".</summary>
-        static void RelayBroken(BState B, int x, int y)
+        /// <summary>Kanat tutuldu: savunma kazanıldı (<see cref="CheckEscape"/>: oyuncunun hamlesinde ya da makine evresinde).</summary>
+        static void DefenseHeld(BState B)
         {
-            AddFx(B, new Fx { K = "relay-break", X = x, Y = y, Obj = RelayKind });
-            if (B.Phase != "player") return;
-            Say(B, Loc.T("Saha rölesi kırıldı."), "bad");
-            Lose(B, Loc.T("Saha rölesi kırıldı."));
-        }
-
-        static Pt? RelayAt(BState B)
-        {
-            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) if (B.Cells[y, x].O?.K == RelayKind) return new Pt(x, y);
-            return null;
+            B.Phase = "won";
+            B.OutcomeSuccess = true;
+            B.OutcomeReason = Loc.T("Kanat tutuldu.");
+            Say(B, B.OutcomeReason, "good");
         }
 
         // Baştaki "1:" sürüm 15'in odadan odaya değişen başlangıç turuydu; tek odada sabit, imza dizgisi değişmesin diye yazılır
@@ -323,10 +297,6 @@ namespace Corrigible.Core
             }
             return o;
         }
-
-        /// <summary>Saha rölesinin canı ve azami canı; tahtada röle yoksa −1.</summary>
-        public static int RelayHp(BState B) => RelayAt(B) is Pt t ? CellAt(B, t.X, t.Y).O.Hp : -1;
-        public static int RelayMax(BState B) => RelayAt(B) is Pt t ? CellAt(B, t.X, t.Y).O.Max : -1;
 
         /// <summary>Savunmada odanın ilk turu (barikat turu: makine yok).</summary>
         public static bool BarricadeTurn(BState B) => IsDefense(B) && B.Turn == 1;

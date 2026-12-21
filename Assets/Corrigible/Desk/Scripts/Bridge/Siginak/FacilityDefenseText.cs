@@ -96,11 +96,11 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Görev başlığı: "SAVUNMA · {nn} {SEKTÖR}".</summary>
         public static string TaskHead(LiberationSectorState s) => Loc.F("SAVUNMA · {0:00} {1}", s.Index + 1, DeskText.Upper(s.Name));
 
-        /// <summary>Görev cümlesi: süre ve bırakmanın bedeli dengeden. Ek5-A9b1: savunma da tek oda (Ek5-S8 a), "üç odada" kalktı (yeni
+        /// <summary>Görev cümlesi: dalga sayısı ve bırakmanın bedeli dengeden. Ek5-A9b1: savunma da tek oda (Ek5-S8 a), "üç odada" kalktı (yeni
         /// anahtar; eski satır tabloda kalır).</summary>
         public static string Task(Simulation sim) =>
-            Loc.F("Kanadı savun: {0} tur dayan, röleyi koru. Bırakırsan kanat düşer, güven −{1}.",
-                sim.DefenseTurns, YieldTrust(sim));
+            Loc.F("Kanadı savun: {0} dalgayı durdur, telsiz istasyonlarını koru. Bırakırsan kanat düşer, güven −{1}.",
+                RaidChain.DefenseWaveCount(sim.B), YieldTrust(sim));
 
         /// <summary>BEDEL satırı: savunma fon istemez, vardiyanın baskın hakkını kullanır.</summary>
         /// <para>P4b: 1080'de BEDEL yuvasına sığsın diye kısa ("fon yok · vardiyanın baskın hakkı" taşıyordu).</para>
@@ -118,8 +118,8 @@ namespace Corrigible.Desk.Bridge
         public static string YieldCost(Simulation sim) => Loc.F("güven −{0}", YieldTrust(sim));
         public static string YieldConfirm(Simulation sim) => Loc.F("EMİN MİSİN? · güven −{0}", YieldTrust(sim));
 
-        /// <summary>SAVUN düğmesinin sağındaki tur sayısı ("10 tur").</summary>
-        public static string DefendCost(Simulation sim) => Loc.F("{0} tur", sim.DefenseTurns);
+        /// <summary>SAVUN düğmesinin sağındaki dalga sayısı ("3 dalga").</summary>
+        public static string DefendCost(Simulation sim) => Loc.F("{0} dalga", RaidChain.DefenseWaveCount(sim.B));
 
         /// <summary>Karar vardiyasında cephe fişindeki BASKIN EMRİ VER'in kısa notu.</summary>
         public static string DecideFirst => Loc.T("ÖNCE KARAR VER");
@@ -154,13 +154,13 @@ namespace Corrigible.Desk.Bridge
                     HoverLine = marks.Count == 0 ? Loc.T("Kanatta önceki baskından iz kalmadı.") : MarkList(sim, sector.Id, marks),
                 });
             }
-            int relay = sim.DefenseRelayHpFor(sim.Facility.Perks), bare = sim.DefenseRelayHpFor(new string[0]);
+            int station = sim.DefenseStationHpFor(sim.Facility.Perks, sector.Region), bare = sim.DefenseStationHpFor(new string[0], sector.Region);
             o.Add(new SlipField
             {
-                Glyph = "ic_shield_s", Label = Loc.T("RÖLE"),
-                Value = relay > bare ? Loc.F("{0} can · Siper +{1}", relay, relay - bare) : Loc.F("{0} can", relay),
-                HoverTitle = Loc.F("SAHA RÖLESİ · {0} can", relay),
-                HoverLine = Loc.T("Odada durur. Makineler onu da hedef alır; kırılırsa kanat düşer."),
+                Glyph = "ic_shield_s", Label = Loc.T("İSTASYON"),
+                Value = station > bare ? Loc.F("{0} can · Siper +{1}", station, station - bare) : Loc.F("{0} can", station),
+                HoverTitle = Loc.F("TELSİZ İSTASYONLARI · {0} can", station),
+                HoverLine = Loc.T("Odada üç istasyon durur. Makineler onları da hedef alır; üçü de yıkılırsa kanat düşer."),
             });
             return o;
         }
@@ -325,7 +325,5 @@ namespace Corrigible.Desk.Bridge
             return log.Success ? (Loc.T("KANAT TUTULDU"), message, TelexKind.Done, TelexTag.Rapor) : (Loc.T("KANAT DÜŞTÜ"), message, TelexKind.Failed, TelexTag.Rapor);
         }
 
-        /// <summary>Pano kilidinin nedeni (süren ya da bu vardiya biten savunma): "savunma emri verildi".</summary>
-        public static string LockReason => Loc.T("savunma emri verildi");
     }
 }

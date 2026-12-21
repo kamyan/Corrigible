@@ -28,7 +28,7 @@ namespace Corrigible.Desk.Bridge
                 raw.Add((r.Day, FacilityDefenseText.IsDefense(r) ? FacilityDefenseText.RadioReturn(r, name, place)
                     : r.Success ? Loc.F("{0} döndü · {1} alındı", name, place) : Loc.F("{0} geri çekildi · {1}", name, place)));
                 if (r.Down > 0) raw.Add((r.Day, Loc.F("{0} uzman düştü", r.Down)));
-                if (r.Collateral > 0) raw.Add((r.Day, Loc.F("{0} sivil sunucu kırıldı", r.Collateral)));
+                if (r.Collateral > 0) raw.Add((r.Day, Loc.F("{0} telsiz istasyonu yıkıldı", r.Collateral)));
             }
             // Tesis aşama 10 (K46): öğrenilen önlem, öğrendiği baskının satırlarından sonra (aynı gün)
             foreach (var learned in FacilityCounterText.RadioLines(sim))

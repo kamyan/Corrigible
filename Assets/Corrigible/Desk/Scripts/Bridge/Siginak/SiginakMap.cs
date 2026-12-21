@@ -674,13 +674,16 @@ namespace Corrigible.Desk.Bridge
 
         void UpdateString(float drawn = 1)
         {
+            // Raporun ve görev fişinin iğnesi ekran katmanında: o uç göze doğru kalkar, ip sayaç rayının önünden iğneye varır
+            // (geliştiricinin isteği, 21 Aralık 2026). Cephe onay fişi haritanın üstünde yatar: ipi düzlemde kalır.
             if (reportPin.HasValue && FigureWorld is Vector3 team && ScreenToMap(reportPin.Value, out var reportPinMap))
-                layer.SetString(true, layer.WorldToMap(team), reportPinMap, reportDrawn);
+                layer.SetString(true, layer.WorldToMap(team), reportPinMap, reportDrawn, LiberationMapLayer.StringScreenEnd.To, rig.View);
             else if (reportPin.HasValue) layer.SetString(false);
             else if (frontSlip.IsOpen && pending != null)
                 layer.SetString(true, layer.WorldToMap(frontSlip.PinWorld), layer.Marks(pending).RingPoint);
             else if (slip.gameObject.activeSelf && layer.Marks(slip.RegionId) is LiberationRegionMarks m && ScreenToMap(slip.PinScreenAtRest, out var pin))
-                layer.SetString(true, pin, m.State?.Kind == MapRegionKind.Front ? m.PinPoint : m.LabelPoint, drawn);
+                layer.SetString(true, pin, m.State?.Kind == MapRegionKind.Front ? m.PinPoint : m.LabelPoint, drawn,
+                    LiberationMapLayer.StringScreenEnd.From, rig.View);
             else layer.SetString(false);
         }
 

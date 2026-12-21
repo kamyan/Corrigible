@@ -55,8 +55,9 @@ namespace Corrigible.Game.Raid
         public RaidTilePalette tilePalette;
         public RaidModelMesh isolatedModel;
         public RaidModelMesh bridgeModel;
+        [Tooltip("Eski sivil sunucunun kitteki modeli. Oyun çizmez: üç telsiz istasyonu bütün kitlerde aynı modeldir (RaidPieceLibrary.relay).")]
         public RaidPiece civilianModel;
-        [Tooltip("Ek5-H2 (Ek5-S162 a): kitin kopya dolabı (\"spawner\"; civilianModel gibi). Boşsa kütüphanenin ortak dolabı (RaidPieceLibrary.spawner). " +
+        [Tooltip("Ek5-H2 (Ek5-S162 a): kitin kopya dolabı (\"spawner\"). Boşsa kütüphanenin ortak dolabı (RaidPieceLibrary.spawner). " +
                  "Bugün yalnız EDDY'de: kırmızı tarayıcı kabin (EDDY/kopya_kabini; PROMPT_rev6_ek5 :914).")]
         public RaidPiece spawnerModel;
         [Tooltip("Giriş satırındaki süs kapısı; oyun karesi veya çarpıştırıcısı değildir.")]

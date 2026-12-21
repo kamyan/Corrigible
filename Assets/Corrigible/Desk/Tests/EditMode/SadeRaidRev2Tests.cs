@@ -15,9 +15,9 @@ namespace Corrigible.Desk.Tests
     /// </summary>
     public class SadeRaidRev2Tests
     {
-        static RaidViewModel Vm(int turn, int turns, string phase) => new RaidViewModel
+        static RaidViewModel Vm(int turn, string phase) => new RaidViewModel
         {
-            Turn = turn, Turns = turns, LastTurn = turn >= turns, Phase = phase, Locked = phase != "player", Civilians = 3, Trust = 11, TrustMax = 20, IsLootMission = true,
+            Turn = turn, Phase = phase, Locked = phase != "player", Trust = 11, TrustMax = 20, IsLootMission = true,
             Goal = "Amaç: kasadan ikmal al", MachineMove = 2, MachineMoves = 3,
             Targets = new[] { new RaidTargetModel { Name = "İkmal kasası", Cell = "F4", Thumb = "thumb_cabinet_core", Hp = 4, Max = 4 } },
             Team = new[] { 'T', 'E', 'A' }.Select(l => new RaidTeamModel { Letter = l, Name = l.ToString(), Hp = 3, Max = 3, Move = true, Ability = true }).ToArray(),
@@ -26,24 +26,24 @@ namespace Corrigible.Desk.Tests
         static T Field<T>(SerializedObject so, string name) where T : Object => (T)so.FindProperty(name).objectReferenceValue;
 
         /// <summary>Ek 5 (Ek5-B6b, E3, E4, E5a, E7; PROMPT_rev6_ek5.md §3.7 Kalkanlar): görev formu, "SON 2 TUR", konum kartı, kilitli kâğıt, telsiz masası,
-        /// durum kartı, Ek 4'ün tur şeridi (SON TUR damgasıyla), kâğıt düğmeleri (EMRİ İLET'in gölgesi ve "SON TUR" alt yazısıyla), ekip kartları ve yetenek kartı HUD prefab'ında yok. TUR paneli ve sağ üst
+        /// durum kartı, Ek 4'ün tur şeridi , kâğıt düğmeleri (EMRİ İLET'in gölgesiyle), ekip kartları ve yetenek kartı HUD prefab'ında yok. TUR ve TELSİZ İSTASYONLARI paneli ile sağ üst
         /// düğmeler kökte, köşelerde seçili kişi kartı ve komut paneli durur; kayıp script yok, rehberin baskın çapaları yerinde.</summary>
         [Test]
         public void Hud_Ek4Layers_AreGone_AnchorsStay()
         {
             var hud = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidHud.prefab");
             var all = hud.GetComponentsInChildren<Transform>(true);
-            CollectionAssert.AreEquivalent(new[] { "Turn panel", "Top buttons", "Corners", "Inspect card", "Guide note" }, hud.transform.Cast<Transform>().Select(t => t.name), "kökte TUR paneli, sağ üst düğmeler, köşeler, üzerine gelme kartı ve rehber notu");
+            CollectionAssert.AreEquivalent(new[] { "Turn panel", "Station panel", "Top buttons", "Corners", "Inspect card", "Guide note" }, hud.transform.Cast<Transform>().Select(t => t.name), "kökte TUR ve telsiz istasyonları paneli, sağ üst düğmeler, köşeler, üzerine gelme kartı ve rehber notu");
             CollectionAssert.AreEquivalent(new[] { "Command", "Person card", "Field log", "End confirm", "Retreat confirm", "Event strip" }, hud.transform.Find("Corners").Cast<Transform>().Select(t => t.name), "köşe panelleri");
             CollectionAssert.AreEquivalent(new[] { "Label", "Number", "Cells", "Chip" }, hud.transform.Find("Turn panel").Cast<Transform>().Select(t => t.name), "TUR panelinde damga ve kâğıt yok");
             CollectionAssert.AreEquivalent(new[] { "Undo", "End", "Machines" }, hud.transform.Find("Corners/Command").Cast<Transform>().Select(t => t.name), "komut panelinde kontrplak ve kilitli kâğıt yok");
             foreach (var t in all) Assert.AreEqual(0, GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject), "kayıp script: " + t.name);
             var anchors = hud.GetComponentsInChildren<TutorialAnchor>(true).Select(a => a.Id).ToList();
-            foreach (var id in new[] { "raid.turns", "raid.undo", "raid.end", "raid.ability" }) CollectionAssert.Contains(anchors, id);
+            foreach (var id in new[] { "raid.turns", "raid.stations", "raid.undo", "raid.end", "raid.ability" }) CollectionAssert.Contains(anchors, id);
         }
 
         /// <summary>
-        /// Panellerin prefab'daki köşesi, kaydığı yön ve eni (Ek 5; PROMPT_rev6_ek5.md §3.7, 1920 × 1080): TUR sol üstte, düğmeler sağ üstte, kişi kartı,
+        /// Panellerin prefab'daki köşesi, kaydığı yön ve eni (Ek 5; PROMPT_rev6_ek5.md §3.7, 1920 × 1080): TUR ve altında telsiz istasyonları sol üstte, düğmeler sağ üstte, kişi kartı,
         /// günlük ve rehberin notu sol altta, inceleme kartı ve emrin yeri sağ altta, olay şeridi üst ortada. Her biri kendi köşesinden büyür; boyları ve
         /// bir aradaki hâlleri <see cref="RaidHudEk5LayoutTests"/>'te.
         /// </summary>
@@ -61,6 +61,7 @@ namespace Corrigible.Desk.Tests
                 }
                 Vector2 topLeft = Vector2.up, topRight = Vector2.one, bottomLeft = Vector2.zero, bottomRight = Vector2.right;
                 At("Turn panel", topLeft, new Vector2(16, -16), 370, 116);
+                At("Station panel", topLeft, new Vector2(16, -140), 280, 82);
                 At("Top buttons", topRight, new Vector2(-16, -16), 400, 106);
                 At("Top buttons/Log", topLeft, Vector2.zero, 124, 50); At("Top buttons/Rules", topLeft, new Vector2(132, 0), 138, 50);
                 At("Top buttons/Retreat", topLeft, new Vector2(278, 0), 122, 50); At("Top buttons/Orders", topLeft, new Vector2(204, -60), 196, 46);
@@ -80,7 +81,7 @@ namespace Corrigible.Desk.Tests
             var root = PrefabUtility.LoadPrefabContents("Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidHud.prefab");
             try
             {
-                var small = new[] { "Corners", "Turn panel", "Top buttons" }.SelectMany(p => root.transform.Find(p).GetComponentsInChildren<TMPro.TMP_Text>(true)).Where(t => t.fontSize < 14)
+                var small = new[] { "Corners", "Turn panel", "Station panel", "Top buttons" }.SelectMany(p => root.transform.Find(p).GetComponentsInChildren<TMPro.TMP_Text>(true)).Where(t => t.fontSize < 14)
                     .Select(t => AnimationUtility.CalculateTransformPath(t.transform, root.transform) + " " + t.fontSize).ToArray();
                 Assert.IsEmpty(small, string.Join("\n", small));
             }
@@ -106,7 +107,7 @@ namespace Corrigible.Desk.Tests
                 var view = root.GetComponentInChildren<RaidResultCardView>(true);
                 var so = new SerializedObject(view);
                 var card = (RectTransform)view.transform;
-                var vm = Vm(6, 8, "won");
+                var vm = Vm(6, "won");
                 vm.Finished = true; vm.Success = true; vm.Locked = true;
                 vm.ResultHead = "BASKIN · V.006"; vm.ResultTitle = Loc.T("SEKTÖR GERİ ALINDI");
                 vm.ResultRows = new[]

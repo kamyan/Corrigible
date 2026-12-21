@@ -308,7 +308,6 @@ namespace Corrigible.Tests
             Assert.IsFalse(p.IsCore);
             Assert.AreEqual(sim.S.Raids, sim.S.Raid.N);
             Assert.AreEqual(w.Id, sim.S.Liberation.ActiveSector);
-            Assert.IsTrue(sim.Board.Locked);
             Assert.AreEqual("savun", e.Outcome);
             Assert.IsNull(sim.PendingSiege);
             Assert.AreSame(e, sim.ActiveSiege);

@@ -106,7 +106,7 @@ namespace Corrigible.Desk.Bridge
             var victim = at >= 0 ? B.Units.FirstOrDefault(u => u.Id == fx[at].Unit) : Baskin.UnitAt(B, shot.X, shot.Y);
             var thing = B.Cells[shot.Y, shot.X].O;
             m.Target = victim != null ? victim.Side == 'p' ? FacilityMoveText.Who(victim) : NameOf(victim)
-                : thing == null ? cell(shot.X, shot.Y) : Baskin.IsLoot(B) && Baskin.IsTarget(thing.K) ? Loc.T("İkmal kasası") : Loc.T(Baskin.ObjNames[thing.K]);
+                : thing == null ? B.Cells[shot.Y, shot.X].T == "wall" ? Loc.T("Duvar") : cell(shot.X, shot.Y) : Baskin.IsLoot(B) && Baskin.IsTarget(thing.K) ? Loc.T("İkmal kasası") : Loc.T(Baskin.ObjNames[thing.K]);
             // Aynı darbenin efektleri art arda gelir: gevreme, buz, plaka, hasar
             for (int i = at; i >= 0 && i < end && Lands(fx[i]) && fx[i].Unit == fx[at].Unit; i++)
                 if (fx[i].K == "dmg") { m.DamageAt = i; m.Damage = fx[i].N; break; }

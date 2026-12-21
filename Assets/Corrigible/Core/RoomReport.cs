@@ -18,7 +18,7 @@ namespace Corrigible.Core
         public int Room;
         /// <summary>Dönüş ziyareti (sürüm 15'te kaçışta geri geçilen oda). Tek odada hep false; alan kayıt biçimi için durur.</summary>
         public bool Return;
-        /// <summary>Odada oynanan tur (Math.Min(Turn, MaxTurns)).</summary>
+        /// <summary>Odada oynanan tur.</summary>
         public int Turns;
         /// <summary>Tahtanın bitişi: "won" ya da "lost".</summary>
         public string End = "lost";
@@ -42,7 +42,7 @@ namespace Corrigible.Core
         public List<RoomMachine> Machines = new List<RoomMachine>();
         /// <summary>Odadaki bütün nesneler (y, x sırası); olay nesneleri (tüp, kaynak kolu, enkaz) hariç.</summary>
         public List<RoomObject> Objects = new List<RoomObject>();
-        /// <summary>Oyuncunun yıktığı duvarlar, y*8+x (tahtanın Rubble sırası).</summary>
+        /// <summary>Yıkılan duvarlar, y*8+x (tahtanın Rubble sırası): dinamit, lokum ve itilen makinenin ikinci vuruşu (21 Aralık 2026).</summary>
         public List<int> Rubble = new List<int>();
         /// <summary>Tesis hamleleri (aşama 6): odada yerde kalan yükün karesi (y*8+x; −1 yok), bu ziyarette kalkan kepenkler (y*8+x,
         /// tahtanın y, x sırası), bu ziyarette büyük sandık açıldı mı.</summary>
@@ -159,7 +159,7 @@ namespace Corrigible.Core
     [Serializable]
     public sealed class RoomMember
     {
-        /// <summary>"a" ayakta (tahliyede ya da baskın bitince tahtada), "d" düştü, "l" geride kaldı, "k" Katar'da açık kenardan düştü
+        /// <summary>"a" ayakta (tahliyede ya da baskın bitince tahtada), "d" düştü, "k" Katar'da açık kenardan düştü
         /// (aşama 12: can 0, Fell oda, X/Y son kare, Body 0; sonraki odalara konmaz, ölmez, yatar).</summary>
         public string State = "a";
         /// <summary>t: sızmacı tesiste kaldı; x: döndükten sonra etkisizleştirildi.</summary>

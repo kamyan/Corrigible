@@ -39,7 +39,6 @@ namespace Corrigible.Desk.Tests
             yield return K.Settle(Src, "kurulum öncesi");
             K.Calm(Src); K.Floor(Src); K.Park(Src);
             Src.State.Ev = null;
-            Src.State.MaxTurns = Src.State.Turn + 10;   // kurulum: uzun senaryoda süre dolmasın
             yield return K.Settle(Src, "kurulum");
         }
 

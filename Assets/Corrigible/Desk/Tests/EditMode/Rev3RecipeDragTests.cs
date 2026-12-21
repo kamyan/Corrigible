@@ -17,18 +17,18 @@ namespace Corrigible.Desk.Tests
     /// <list type="bullet">
     /// <item>Kurallar (<see cref="BoardDropRules"/>, saf): defterden kopya boş emre tek <c>board_queue</c>, dolu emre aynı gün iki kayıt
     /// (<c>board_cancel</c> + <c>board_queue</c>); formdaki kart form içinde yalnız yerleşim, form dışında (<see cref="BoardTargetKind.Book"/>)
-    /// <c>board_cancel</c>; fiş sayısı başlamamış emrin ayrılanı; yetersiz stokta kart alınmaz; kilitli planda hiçbir yol komut yazmaz.
+    /// <c>board_cancel</c>; fiş sayısı başlamamış emrin ayrılanı; yetersiz stokta kart alınmaz; baskın sürerken hiçbir yol komut yazmaz.
     /// Her kabul edilen yol Core'un sonucunu önceden bilir, ret iletisi Core'unkidir.</item>
     /// <item>Denetçi (<see cref="BoardDragController"/>, edit modda kurulan küçük pano): alma reddinde kart kalkmaz, 2 mm titrer, "tok";
     /// kırmızı yalnız yetersiz stokta; defter kipinde (<see cref="BoardDragController.Suspended"/>) her tık
-    /// <see cref="BoardDragController.BackgroundClicked"/> (kilitli planda da); tarif kartının hedefi çarpıştırıcıdan değil yüz
+    /// <see cref="BoardDragController.BackgroundClicked"/> (düzenlenemeyen panoda da); tarif kartının hedefi çarpıştırıcıdan değil yüz
     /// düzleminden; benimsenen kopya (<see cref="BoardDragController.Adopt"/>) iş emrine oturur ya da deftere döner.</item>
     /// </list>
     /// Edit modda <c>Update</c> çalışmaz: hareketler hedefleri ve özel adım yöntemleriyle ölçülür; komut ve RNG her adımda denetlenir.
     /// </summary>
     public sealed class Rev3RecipeDragTests
     {
-        const string LockedMessage = "Plan kilitli. Fişi devir kutusuna bırak.";
+        const string RaidMessage = "Baskın sürerken plan değiştirilemez.";
         const string Insufficient = "Serbest hammadde yetersiz.";
 
         readonly List<Object> created = new List<Object>();
@@ -97,7 +97,7 @@ namespace Corrigible.Desk.Tests
         {
             var b = sim.Board;
             var sb = new StringBuilder();
-            sb.Append(sim.S.Rng.State).Append('|').Append(sim.Record.commands.Count).Append('|').Append(b.Locked).Append(b.Printed).Append('|');
+            sb.Append(sim.S.Rng.State).Append('|').Append(sim.Record.commands.Count).Append('|').Append(b.Printed).Append('|');
             foreach (var p in b.People) sb.Append(p.Id).Append(p.Job).Append(p.Growth).Append(p.Restricted).Append(';');
             foreach (var e in b.Equipment) sb.Append(e.Id).Append(e.OwnerId).Append(';');
             foreach (var m in b.Materials) sb.Append(m.Kind).Append(m.Quantity).Append(';');
@@ -190,17 +190,18 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("Bu tarif için uygun tür ve miktarı ayır.", BoardDropRules.Reason(BoardCardKind.Material, "devre", BoardTarget.Order(), sim));
             Assert.IsFalse(BoardDragController.FlashesStock(BoardCardKind.Material, BoardDropRules.Reason(BoardCardKind.Material, "devre", BoardTarget.Order(), sim)));
 
-            // Panosuz kayıt, baskın, kilit: Core'un sırasıyla
+            // Panosuz kayıt ve baskın Core'un sırasıyla; basılı fiş bir şeyi değiştirmez
             Assert.AreEqual("Bu kayıtta vardiya panosu yok.", BoardDropRules.CanPick(BoardCardKind.Material, "metal", null));
             var raid = Ready();
             Assert.IsTrue(raid.StartLiberationRaid("weu_1").Ok);
             foreach (var kind in new[] { BoardCardKind.Material, BoardCardKind.Chip, BoardCardKind.Recipe, BoardCardKind.Person, BoardCardKind.Item })
                 Assert.AreEqual("Baskın sürerken plan değiştirilemez.", BoardDropRules.CanPick(kind, "metal", raid), kind.ToString());
 
-            var locked = Retired();
-            QueueFull(locked, "armor");
-            Assert.IsTrue(locked.PrintShift().Ok, locked.BoardPlanCheck());
-            Assert.AreEqual(LockedMessage, BoardDropRules.CanPick(BoardCardKind.Material, "devre", locked));
+            var printed = Retired();
+            QueueFull(printed, "armor");
+            var picks = PlanningBoardData.MaterialKinds.Select(kind => BoardDropRules.CanPick(BoardCardKind.Material, kind, printed)).ToArray();
+            Assert.IsTrue(printed.PrintShift().Ok, printed.BoardPlanCheck());
+            CollectionAssert.AreEqual(picks, PlanningBoardData.MaterialKinds.Select(kind => BoardDropRules.CanPick(BoardCardKind.Material, kind, printed)));
 
             // CanPick saf: komut, RNG, durum aynı
             var pure = Retired();
@@ -416,40 +417,49 @@ namespace Corrigible.Desk.Tests
             AssertCommand(Drop(started, BoardCardKind.Recipe, sid, BoardTarget.Book())[0], "board_cancel", sid, null);
         }
 
+        /// <summary>Fiş basılınca iş emri kilitlenmez: fiş, stok, değiştirme ve iptal yolları açıktır. Baskın sürerken hepsi reddedilir.</summary>
         [Test]
-        public void Locked_EveryRecipeAndChipPath_NoCommand()
+        public void PrintedSlip_KeepsEveryRecipeAndChipPathOpen_RaidRefusesThem()
         {
             var sim = Retired();
             QueueFull(sim, "armor");
             string card = sim.Board.Orders[0].Id;
             Assert.IsTrue(sim.PrintShift().Ok, sim.BoardPlanCheck());
-            Assert.IsTrue(sim.Board.Locked);
-            string chip = BoardUiState.ChipId("metal", 0);
-            Assert.AreEqual(2, BoardDropRules.ChipCount(sim.Board, "metal"), "fişler kilitli planda da çizilir");
+            string chip = BoardUiState.ChipId("metal", 1);
+            Assert.AreEqual(2, BoardDropRules.ChipCount(sim.Board, "metal"), "ayrılan fişler çizilir");
+            Assert.IsTrue(BoardDropRules.IsLayoutOnly(BoardCardKind.Recipe, card, BoardTarget.Order(), sim), "kâğıt üstünde oynar");
+            Assert.IsTrue(BoardDropRules.IsLayoutOnly(BoardCardKind.Chip, chip, BoardTarget.Order(), sim));
+            foreach (var kind in new[] { BoardCardKind.Chip, BoardCardKind.Recipe })
+                Assert.IsNull(BoardDropRules.CanPick(kind, kind == BoardCardKind.Chip ? chip : card, sim), kind.ToString());
 
-            AssertRefused(sim, BoardCardKind.Recipe, "emp_cell", BoardTarget.Order(), LockedMessage);   // değiştirme
-            AssertRefused(sim, BoardCardKind.Recipe, card, BoardTarget.Book(), LockedMessage);       // iptal
-            AssertRefused(sim, BoardCardKind.Chip, chip, BoardTarget.Store(), LockedMessage);
-            AssertRefused(sim, BoardCardKind.Material, "metal", BoardTarget.Order(), LockedMessage);
-            Assert.IsFalse(BoardDropRules.IsLayoutOnly(BoardCardKind.Recipe, card, BoardTarget.Order(), sim), "kâğıt üstünde de oynamaz");
-            Assert.IsFalse(BoardDropRules.IsLayoutOnly(BoardCardKind.Chip, chip, BoardTarget.Order(), sim));
-            Assert.IsFalse(BoardDropRules.Valid(BoardCardKind.Recipe, card, BoardTarget.Order(), sim));
-            foreach (var kind in new[] { BoardCardKind.Material, BoardCardKind.Chip, BoardCardKind.Recipe })
-                Assert.AreEqual(LockedMessage, BoardDropRules.CanPick(kind, kind == BoardCardKind.Chip ? chip : kind == BoardCardKind.Recipe ? card : "metal", sim));
+            AssertCommand(Drop(sim, BoardCardKind.Chip, chip, BoardTarget.Store())[0], "board_reserve", "metal", "1");
+            Assert.IsNull(BoardDropRules.CanPick(BoardCardKind.Material, "metal", sim), "eksik girdi yine alınır");
+            AssertCommand(Drop(sim, BoardCardKind.Material, "metal", BoardTarget.Order())[0], "board_reserve", "metal", "2");
+            var change = Drop(sim, BoardCardKind.Recipe, "emp_cell", BoardTarget.Order(), 2);   // değiştirme
+            AssertCommand(change[0], "board_cancel", card, null);
+            AssertCommand(change[1], "board_queue", "emp_cell", null);
+            string next = sim.Board.Orders[0].Id;
+            AssertCommand(Drop(sim, BoardCardKind.Recipe, next, BoardTarget.Book())[0], "board_cancel", next, null);   // iptal
+            Assert.IsEmpty(sim.Board.Orders);
+            Assert.IsTrue(sim.Board.Printed, "fiş çıkış tepsisinde kalır");
 
-            // Boş emirli kilitli plan: kuyruk da reddedilir
+            // Boş emirli plan: fişten sonra da kuyruğa girer
             var empty = Retired();
             Assert.IsTrue(empty.PrintShift().Ok, empty.BoardPlanCheck());
-            AssertRefused(empty, BoardCardKind.Recipe, "kit_tek", BoardTarget.Order(), LockedMessage);
+            AssertCommand(Drop(empty, BoardCardKind.Recipe, "kit_tek", BoardTarget.Order())[0], "board_queue", "kit_tek", null);
 
             // Baskın sürerken
             var raid = Ready();
             QueueFull(raid, "armor");   // eksiksiz emir: plan denetimi baskın emrini engellemesin
-            string rid = raid.Board.Orders[0].Id;
+            string rid = raid.Board.Orders[0].Id, rchip = BoardUiState.ChipId("metal", 0);
             Assert.IsTrue(raid.StartLiberationRaid("weu_1").Ok);
-            AssertRefused(raid, BoardCardKind.Recipe, "emp_cell", BoardTarget.Order(), "Baskın sürerken plan değiştirilemez.");
-            AssertRefused(raid, BoardCardKind.Recipe, rid, BoardTarget.Book(), "Baskın sürerken plan değiştirilemez.");
-            AssertRefused(raid, BoardCardKind.Material, "metal", BoardTarget.Order(), "Baskın sürerken plan değiştirilemez.");
+            AssertRefused(raid, BoardCardKind.Recipe, "emp_cell", BoardTarget.Order(), RaidMessage);
+            AssertRefused(raid, BoardCardKind.Recipe, rid, BoardTarget.Book(), RaidMessage);
+            AssertRefused(raid, BoardCardKind.Material, "metal", BoardTarget.Order(), RaidMessage);
+            AssertRefused(raid, BoardCardKind.Chip, rchip, BoardTarget.Store(), RaidMessage);
+            Assert.IsFalse(BoardDropRules.IsLayoutOnly(BoardCardKind.Recipe, rid, BoardTarget.Order(), raid), "kâğıt üstünde de oynamaz");
+            Assert.IsFalse(BoardDropRules.IsLayoutOnly(BoardCardKind.Chip, rchip, BoardTarget.Order(), raid));
+            Assert.IsFalse(BoardDropRules.Valid(BoardCardKind.Recipe, rid, BoardTarget.Order(), raid));
         }
 
         [Test]
@@ -696,7 +706,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(BoardDragController.FlashesStock(BoardCardKind.Material, insufficient));
             Assert.IsFalse(BoardDragController.FlashesStock(BoardCardKind.Material, wrongKind));
             Assert.IsFalse(BoardDragController.FlashesStock(BoardCardKind.Material, noOrder));
-            Assert.IsFalse(BoardDragController.FlashesStock(BoardCardKind.Material, Loc.T(LockedMessage)));
+            Assert.IsFalse(BoardDragController.FlashesStock(BoardCardKind.Material, Loc.T(RaidMessage)));
             Assert.IsFalse(BoardDragController.FlashesStock(BoardCardKind.Material, Loc.T("Serbest hammadde yetersiz veya miktar aynı.")));
             Assert.IsFalse(BoardDragController.FlashesStock(BoardCardKind.Material, null));
             Assert.IsFalse(BoardDragController.FlashesStock(BoardCardKind.Chip, insufficient));
@@ -767,7 +777,7 @@ namespace Corrigible.Desk.Tests
         // ================================================================ denetçi: defter kipi
 
         [Test]
-        public void Suspended_ClickRaisesBackgroundClicked_EvenWhenLocked()
+        public void Suspended_ClickRaisesBackgroundClicked_EvenWhenNotEditable()
         {
             var rig = MakeRig();
             var card = MakeCard(rig, BoardCardKind.Material, "metal", BoardLayout.Material(0));
@@ -777,7 +787,7 @@ namespace Corrigible.Desk.Tests
             rig.Drag.Suspended = true;
             Assert.IsTrue(rig.Drag.Suspended);
 
-            // Pano yüzü, kart ve sabit hedef tıkı: hepsi defteri kapatır (kilitli planda da), seçim yok
+            // Pano yüzü, kart ve sabit hedef tıkı: hepsi defteri kapatır (düzenlenemeyen panoda da), seçim yok
             rig.Drag.OnPointerClick(Pointer(at, at));
             Assert.AreEqual(1, rig.Background);
             rig.Drag.OnCardClick(card, Pointer(cardAt, cardAt));
@@ -796,7 +806,7 @@ namespace Corrigible.Desk.Tests
 
             // Kart girdisi yok: basış titretmez, sürükleme tutmaz, üzerine gelme kaldırmaz
             rig.Drag.OnCardPointerDown(card, Pointer(cardAt, cardAt));
-            Assert.IsFalse(Shaking(card), "defter kipinde kilitli titreşim yok");
+            Assert.IsFalse(Shaking(card), "defter kipinde ret titreşimi yok");
             rig.Drag.Editable = true;
             rig.Drag.OnCardPointerEnter(card, Pointer(cardAt, cardAt));
             rig.Drag.OnCardBeginDrag(card, Pointer(cardAt, cardAt + new Vector2(40, 30)));
@@ -804,7 +814,7 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.IsEmpty(rig.Sounds);
             CollectionAssert.IsEmpty(rig.DragChanges);
 
-            // Kip kalkınca eski davranış: kilitli planda boş tık sayılmaz, açık planda EmptyClicked
+            // Kip kalkınca eski davranış: düzenlenemeyen panoda (baskın) boş tık sayılmaz, açık panoda EmptyClicked
             rig.Drag.Suspended = false;
             rig.Drag.Editable = false;
             rig.Drag.OnPointerClick(Pointer(at, at));
@@ -962,7 +972,7 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void Adopt_Refused_WhenLockedOrNotARecipe_CancelReturns()
+        public void Adopt_Refused_WhenNotEditableOrNotARecipe_CancelReturns()
         {
             var rig = MakeRig();
             var copy = MakeCard(rig, BoardCardKind.Recipe, "kit_tek", BoardLayout.Book);
@@ -971,7 +981,7 @@ namespace Corrigible.Desk.Tests
 
             rig.Drag.Editable = false;
             rig.Drag.Adopt(copy, Pointer(press, press), () => new Pose(), ok => results.Add(ok));
-            CollectionAssert.AreEqual(new[] { false }, results, "kilitli plan: benimsenmez");
+            CollectionAssert.AreEqual(new[] { false }, results, "düzenlenemeyen pano (baskın): benimsenmez");
             Assert.IsNull(rig.Drag.Held);
             rig.Drag.Editable = true;
 

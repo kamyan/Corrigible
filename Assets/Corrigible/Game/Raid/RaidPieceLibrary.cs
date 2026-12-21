@@ -1,3 +1,4 @@
+using Corrigible.Core;
 using TMPro;
 using UnityEngine;
 
@@ -168,11 +169,9 @@ namespace Corrigible.Game.Raid
         public RaidPiece scentEmitter;
         [Tooltip("Koku yayıcı atanmamışken yedek parçanın ölçeği (alçak, dar).")]
         public Vector3 emitterFallbackScale = new Vector3(0.45f, 0.8f, 0.45f);
-        [Header("Savunma (aşama 11; Docs/TESIS-BASKINLARI-TASARIMI.md §9.2)")]
-        [Tooltip("Saha rölesi (role): savunmanın hedef odasında ekibin koruduğu kutu ve anten direği (ekip tarafı, kırmızı yok). Boşsa soğutma ünitesi relayFallbackScale ölçeğiyle.")]
+        [Header("Telsiz istasyonu")]
+        [Tooltip("Telsiz istasyonu (Baskin.StationKind): ekibin koruduğu üç istasyonun modeli, tasarımın saha rölesi (yeşil telsiz kutusu ve antenler; ekip tarafı, kırmızı yok). Boşsa civilian.")]
         public RaidPiece relay;
-        [Tooltip("Saha rölesi atanmamışken yedek parçanın ölçeği.")]
-        public Vector3 relayFallbackScale = new Vector3(0.6f, 1.1f, 0.6f);
         [Tooltip("Aygıt ya da köpek parçası atanmamışken yedek piyonun ölçeği (dron değil: ekip tarafı).")]
         public Vector3 gearUnitFallbackScale = new Vector3(0.6f, 0.6f, 0.6f);
         [Tooltip("Engel parçası atanmamışken kırık dolap enkazının ölçeği.")]
@@ -239,7 +238,7 @@ namespace Corrigible.Game.Raid
 
         public RaidPiece Object(string kind) => kind switch
         {
-            "core" => core, "node" => node, "civ" => civilian, "cool" => cooling, "spawner" => spawner,
+            "core" => core, "node" => node, "cool" => cooling, "spawner" => spawner,
             // Bölge olaylarının nesneleri: atanmamışsa yedek parça (tahta ölçekler; enkazı kırık dolap enkazından kurar)
             "tup" => Or(tube, cooling), "kol" => Or(weldArm, cooling), "enkaz" => Or(debris, civilian),
             // §B.9 varil: kendi modeli (Ek5-G2a, kural/varil.glb); yoksa tüpün parçası
@@ -252,8 +251,8 @@ namespace Corrigible.Game.Raid
             "tel" => Or(wire, civilian), "kalas" => Or(plank, civilian), "hurda" => Or(scrap, civilian),
             // Tesis aşama 10: koku yayıcı (atanmamışsa anten yedeği gibi soğutma ünitesi, ölçekli)
             "yayici" => Or(scentEmitter, cooling),
-            // Tesis aşama 11: saha rölesi (eskiden bilinmeyen tür olarak sivil sunucuya düşerdi)
-            "role" => Or(relay, cooling),
+            // Telsiz istasyonu (20 Aralık 2026; eski sivil sunucunun türü): tasarımın saha rölesi modeli
+            Baskin.StationKind => Or(relay, civilian),
             _ => civilian,
         };
 
@@ -276,7 +275,7 @@ namespace Corrigible.Game.Raid
             "tup" => tube != null, "kol" => weldArm != null, "enkaz" => debris != null, "varil" => barrel != null || tube != null, "kereste" => logs != null || plank != null,
             "pano" => fusePanel != null, "anten" => antenna != null, "vana" => valve != null,
             "tel" => wire != null, "kalas" => plank != null, "hurda" => scrap != null, "yayici" => scentEmitter != null,
-            "role" => relay != null,
+            Baskin.StationKind => relay != null,
             "taret" => turret != null, "yem" => decoy != null, "vinc" => winch != null, "kopek" => dog != null,
             "alev" => flameRobot != null, "muhur" => sealer != null, "tampon" => ramRobot != null,
             "montaj" => assembler != null, "kirag" => frostDrone != null, "capa" => anchorRobot != null,
@@ -290,7 +289,6 @@ namespace Corrigible.Game.Raid
             "pano" => fusePanelFallbackScale, "anten" => antennaFallbackScale, "vana" => valveFallbackScale,
             "tel" or "kalas" or "hurda" or "kereste" => barrierFallbackScale,
             "yayici" => emitterFallbackScale,
-            "role" => relayFallbackScale,
             "taret" or "yem" or "vinc" or "kopek" => gearUnitFallbackScale,
             _ => Vector3.one,
         };

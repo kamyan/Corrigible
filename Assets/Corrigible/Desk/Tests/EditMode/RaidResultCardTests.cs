@@ -27,7 +27,7 @@ namespace Corrigible.Desk.Tests
         static readonly (string title, bool won)[] Stamps =
         {
             ("SEKTÖR GERİ ALINDI", true), ("GERİ ÇEKİLDİ", false), ("EKİP DÜŞTÜ", false), ("İKMAL KAYBEDİLDİ", false),
-            ("SÜRE DOLDU", false), ("KANAT TUTULDU", true), ("RÖLE KIRILDI", false), ("KANAT DÜŞTÜ", false),
+            ("İSTASYONLAR YIKILDI", false), ("KANAT TUTULDU", true), ("KANAT DÜŞTÜ", false),
         };
 
         RectTransform screen; GameObject root; RaidResultCardView card;
@@ -68,8 +68,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreSame(RaidTheme.Active.steelText.For(t.font, t.color), t.fontSharedMaterial, s + " yazı malzemesi"); Assert.AreEqual(VerticalAlignmentOptions.Baseline, t.verticalAlignment, s); Assert.IsFalse(t.enableAutoSizing, s);
         }
 
-        static RaidViewModel Vm(string title, bool won, params RaidResultRow[] rows) => new RaidViewModel { Turn = 8, Turns = 8, Phase = won ? "won" : "lost", Finished = true, Success = won, ResultHead = RaidResultText.Head(14), ResultTitle = title, ResultRows = rows };
-        static RaidResultRow[] Rows(string target, RaidResultRow team, int civilians = 0) => RaidResultText.Rows(target, civilians, team);
+        static RaidViewModel Vm(string title, bool won, params RaidResultRow[] rows) => new RaidViewModel { Turn = 8, Phase = won ? "won" : "lost", Finished = true, Success = won, ResultHead = RaidResultText.Head(14), ResultTitle = title, ResultRows = rows };
+        static RaidResultRow[] Rows(string target, RaidResultRow team, int standing = 3) => RaidResultText.Rows(target, standing, 3, team);
         static string Loot(bool won = true) => RaidResultText.Target(new[] { ("loot", won ? 0 : 1, 1) }, true, won, false);
         static string Row(RaidResultRow r) => r.Label + " " + r.Value;
 
@@ -91,7 +91,7 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual((32f, 3f), (said.fontSize, Mathf.Round(said.characterSpacing * 32 / 100 * 1000) / 1000)); Assert.AreSame(DeskTheme.Active.Font(DeskFont.PlexMonoSemiBold), said.font);
 
                 var labels = Pool("labels"); var values = Pool("values"); Assert.AreEqual((3, 3), (labels.Length, values.Length));
-                string[] name = { "HEDEF", "SİVİL", "TAHLİYE" }, value = { "İkmal kasası alındı", "0 kırıldı", "3/3 · Quinn yaralı" };
+                string[] name = { "HEDEF", "İSTASYON", "TAHLİYE" }, value = { "İkmal kasası alındı", "3/3 ayakta", "3/3 · Quinn yaralı" };
                 for (int i = 0; i < 3; i++) { Text(labels[i], name[i], 1328, 450 + 42 * i, DeskFont.PlexMonoSemiBold, 14, 1, Mute); Text(values[i], value[i], 1490, 450 + 42 * i, DeskFont.LfRegular, 18, 0, Ink); }
 
                 var go = Get<Button>("go"); At(go, 1326, 588, 508, 60); At(Get<SteelPartGraphic>("goFace"), 1326, 588, 508, 60);
@@ -102,9 +102,9 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Sekiz damga, iki dilde: kazanılan mavi, öbürleri çerçevesi ve yazısı kırmızı (Ek5-V232 (4)); yazı iç çerçeveye sığar.</summary>
+        /// <summary>Yedi damga, iki dilde: kazanılan mavi, öbürleri çerçevesi ve yazısı kırmızı (Ek5-V232 (4)); yazı iç çerçeveye sığar.</summary>
         [Test]
-        public void Stamps_AllEightFitTheFrame_InBothLanguages()
+        public void Stamps_AllFitTheFrame_InBothLanguages()
         {
             WithCard(() =>
             {
@@ -146,8 +146,8 @@ namespace Corrigible.Desk.Tests
                     CollectionAssert.AreEqual(new[] { 450f, 516f, 558f }, values.Select(v => Mathf.Round(Point(v.transform.position).y)).ToArray()); CollectionAssert.AreEqual(values.Select(v => v.transform.position.y), labels.Select(v => v.transform.position.y));
                 }
                 // Örnek tahta tek satır gönderebilir: fazlası kapanır, kart kısalır
-                card.Render(Vm(Loc.T("SÜRE DOLDU"), false, new RaidResultRow { Label = "A", Value = "1" })); At(card, 1300, 300, 560, 150 + 42 + 96); Assert.AreEqual(1, Pool("values").Count(v => v.gameObject.activeSelf)); Assert.AreEqual(1, Pool("labels").Count(v => v.gameObject.activeSelf));
-                card.Render(new RaidViewModel { Turn = 1, Turns = 8, Phase = "player" }); Assert.IsFalse(card.gameObject.activeSelf, "yeni baskında kapanır");
+                card.Render(Vm(Loc.T("EKİP DÜŞTÜ"), false, new RaidResultRow { Label = "A", Value = "1" })); At(card, 1300, 300, 560, 150 + 42 + 96); Assert.AreEqual(1, Pool("values").Count(v => v.gameObject.activeSelf)); Assert.AreEqual(1, Pool("labels").Count(v => v.gameObject.activeSelf));
+                card.Render(new RaidViewModel { Turn = 1, Phase = "player" }); Assert.IsFalse(card.gameObject.activeSelf, "yeni baskında kapanır");
             });
         }
 
@@ -166,7 +166,7 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>HEDEF, SİVİL ve ekip satırlarının metinleri (metin_karari.md §3.3).</summary>
+        /// <summary>HEDEF, İSTASYON (savunmada ilk satır DALGA) ve ekip satırlarının metinleri (metin_karari.md §3.3).</summary>
         [Test]
         public void Rows_SayTheDecidedWords()
         {
@@ -177,9 +177,10 @@ namespace Corrigible.Desk.Tests
                 string T(bool loot, bool won, bool lost, params (string, int, int)[] t) => RaidResultText.Target(t, loot, won, lost);
                 Assert.AreEqual("İkmal kasası alındı", T(true, true, false, ("loot", 0, 1))); Assert.AreEqual("İkmal kasası kayboldu", T(true, false, true, ("loot", 0, 1))); Assert.AreEqual("İkmal kasası geride kaldı", T(true, false, false, ("loot", 2, 2))); Assert.AreEqual("İkmal kasası kırıldı", T(true, false, false, ("loot", 0, 1)));
                 Assert.AreEqual("Düğüm kırıldı", T(false, true, false, ("node", 0, 4))); Assert.AreEqual("Düğüm 3/4", T(false, false, false, ("node", 3, 4))); Assert.AreEqual("Çekirdek 5/6", T(false, false, false, ("core", 5, 6))); Assert.AreEqual("Çekirdek kırıldı", T(false, true, false, ("core", 0, 6)));
-                Assert.AreEqual("1/3 kırıldı", T(false, false, false, ("node", 0, 4), ("node", 2, 4), ("core", 6, 6)), "örnek tahta: kırılan / toplam"); Assert.AreEqual("Saha rölesi 3/4", RaidResultText.Relay(3, 4)); Assert.AreEqual("Saha rölesi kırıldı", RaidResultText.Relay(-1, 4));
+                Assert.AreEqual("1/3 kırıldı", T(false, false, false, ("node", 0, 4), ("node", 2, 4), ("core", 6, 6)), "örnek tahta: kırılan / toplam");
 
-                CollectionAssert.AreEqual(new[] { "HEDEF x", "SİVİL 2 kırıldı", "EKİP 2/3 ayakta" }, Rows("x", RaidResultText.Team(false, 2, 3), 2).Select(Row));
+                CollectionAssert.AreEqual(new[] { "HEDEF x", "İSTASYON 2/3 ayakta", "EKİP 2/3 ayakta" }, Rows("x", RaidResultText.Team(false, 2, 3), 2).Select(Row));
+                CollectionAssert.AreEqual(new[] { "DALGA 2/3", "İSTASYON 0/3 ayakta", "EKİP 3/3 ayakta" }, RaidResultText.Rows(RaidResultText.Waves(2, 3), 0, 3, RaidResultText.Team(false, 3, 3)).Select(Row), "savunma");
                 Assert.AreEqual("TAHLİYE 3/3", Row(RaidResultText.Team(true, 3, 3))); Assert.AreEqual("TAHLİYE 3/3 · Agnes, Quinn yaralı", Row(RaidResultText.Team(true, 3, 3, wounded: new[] { "Agnes", "Quinn" })), "birden çok ad virgülle");
                 Assert.AreEqual("EKİP 3/3 ayakta", Row(RaidResultText.Team(false, 3, 3, wounded: new[] { "Quinn" })), "yaralı yalnız TAHLİYE'de");
                 Assert.AreEqual("TAHLİYE 1/3 · 1 çıkarıldı · Agnes yaralı · 1 vagondan düştü", Row(RaidResultText.Team(true, 1, 3, 1, new[] { "Agnes" }, 1)), "eklerin sırası"); Assert.AreEqual("EKİP 2/3 ayakta · 1 vagondan düştü", Row(RaidResultText.Team(false, 2, 3, overboard: 1)));
@@ -187,7 +188,7 @@ namespace Corrigible.Desk.Tests
 
                 DeskLoc.Instance.SetLanguage(DeskLang.En);
                 Assert.AreEqual(("RAID · S.014", "RAID"), (RaidResultText.Head(14), RaidResultText.Head(0)));
-                CollectionAssert.AreEqual(new[] { "TARGET Supply crate taken", "CIVILIAN 0 broken", "EXTRACTED 3/3 · Quinn injured" }, Rows(T(true, true, false, ("loot", 0, 1)), RaidResultText.Team(true, 3, 3, wounded: new[] { "Quinn" })).Select(Row)); Assert.AreEqual("TEAM 3/3 standing", Row(RaidResultText.Team(false, 3, 3)));
+                CollectionAssert.AreEqual(new[] { "TARGET Supply crate taken", Loc.T("İSTASYON") + " 3/3 standing", "EXTRACTED 3/3 · Quinn injured" }, Rows(T(true, true, false, ("loot", 0, 1)), RaidResultText.Team(true, 3, 3, wounded: new[] { "Quinn" })).Select(Row)); Assert.AreEqual("TEAM 3/3 standing", Row(RaidResultText.Team(false, 3, 3)));
             }
             finally { DeskLoc.Instance.SetLanguage(lang); }
         }

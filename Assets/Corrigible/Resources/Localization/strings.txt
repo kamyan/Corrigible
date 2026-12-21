@@ -3945,7 +3945,7 @@ Makinenin üstüne gel: canı ve sırası açılır. Kırmızı ok vuracağı ka
 Tab ve 1–3 tuşları kişi seçer; tahtadaki taşına tıklamak da olur. Mavi kareler yürüyebileceği yerlerdir.	Tab and 1–3 select a person; clicking their piece works too. Blue tiles are where they can walk.
 Mavi karede yol çizilir; işaretli kareye tıkla. Her kişiye turda bir hareket ve bir yetenek; Z son hamleyi geri alır.	Hover a blue tile for the path; click the marked one. Each has one move and one ability a turn; Z undoes the last move.
 Yanındaki biri düşeni E ile kapıya sürüklesin: kaçışta ikisi de çıkar.	Drag the fallen to the gate with E: in the escape both leave.
-Q'ya bas, hedefe tıkla; önizleme sonucu gösterir. EMP makineleri iter, Analist çeker, her uzman bitişik kasayı açar.	Press Q, click a target; the preview shows the result. EMP pushes, the Analyst pulls, any specialist opens an adjacent crate.
+Q'ya bas, hedefe tıkla; önizleme sonucu gösterir. EMP makineleri iter, Analist çeker, her uzman bitişik kasayı açar.	Press Q, click a target to preview it. EMP pushes, the Analyst pulls, anyone opens an adjacent crate.
 Teknisyen donanımı sabote eder; tur sayacını kolla.	The Technician breaks devices; watch the turns.
 Öbür kişileri de oynat, sonra EMRİ İLET'e ya da Enter'a bas. Makineler sırayla oynar; Boşluk hızlandırır.	Play the others too, then press SEND ORDERS or Enter. Machines act in order; Space speeds them up.
 YZ taktiklerine önlem öğrendi; plandaki kırmızı işaretlere bak.	The AI has countered your tactics; see the red marks on the plan.
@@ -4073,3 +4073,170 @@ Alarmı her vardiya ve her başarısız baskın yükseltir. Eşikte alarm sıfı
 # Ek 5 · Y7b: köpeğin iki komutu var, KOKLA kalktı (Ek5-S196 (a); FacilityRewardText, FacilityBoardText; eski satırlar yerinde kalır)
 Kendi hamlesi olan dördüncü birim: havla, getir.	A fourth unit with its own moves: bark, fetch.
 dördüncü birim · havla, getir	fourth unit · bark, fetch
+# 20 Aralık 2026: baskında tur sınırı yok, üç telsiz istasyonu, makineler yalnız ekibe ve istasyona saldırır, pano kilidi kalktı (kayıt 27; eski satırlar yerinde kalır)
+Açık hat: kopya dolapları sonraki {0} tur makine uyandırmaz.	Open line: copy cabinets wake no machines for the next {0} turns.
+Savunma: {0} dalgayı da durdur. Bu tur barikat turu: makine yok.	Defence: stop all {0} waves. This is the barricade turn: no machines.
+Telsiz istasyonlarını koru: üçü de yıkılırsa kanat düşer.	Protect the radio stations: if all three go down, the wing is lost.
+Zemin çift turların sonunda sırayla batıya ve doğuya yatar; sabitlenmemiş her şey 1 kare kayar, engele çarpan 1 hasar alır.	The deck rolls west and east in turn at the end of even turns; anything not fixed slides 1 square, and whatever hits an obstacle takes 1 damage.
+Alev ya da patlama değen kereste yığını bir tur sonra yanar ve yok olur. Yığın siperdir; odada 4 tane bulunur. Sabotaj, koşu darbesi, çarpma, dinamit ve EMP yığını tutuşturmaz.	A lumber pile touched by a flame or a blast burns a turn later and is gone. Piles are cover; there are 4 in the room. Sabotage, running charges, collisions, dynamite and EMP do not set a pile alight.
+İtilen birim bir engele çarpana dek süzülür (bir itmede en çok 1 hasar). Güneş fırtınası her üçüncü turun sonunda vurur: siperde durmayan herkes 1 hasar alır.	A pushed unit drifts until it hits something (at most 1 damage per push). A solar storm strikes at the end of every third turn: everyone not in shelter takes 1 damage.
+Eşik: makineler ilk {0} tur yürüyemez.	Threshold: machines cannot walk for the first {0} turn(s).
+Telsiz istasyonu yıkıldı: {0} istasyon kaldı.	Radio station down: {0} left standing.
+Son telsiz istasyonu da yıkıldı.	The last radio station is down.
+Telsiz istasyonlarının hepsi yıkıldı: bağlantı koptu.	All radio stations are down: contact lost.
+Eski direkler	Old masts
+Telsiz istasyonlarının canı 1 eksik.	Radio stations have 1 less HP.
+Yıkılan her telsiz istasyonu GÜVEN'i 1 fazla düşürür.	Every radio station lost costs 1 extra TRUST.
+Telsiz istasyonu	Radio station
+İkmal kasasını herhangi bir uzmanla bitişik kareden aç; sonra bütün ekip girişten çıkmalı.	Open the supply crate with any specialist from an adjacent tile; then the whole team must leave through the entry.
+İkmal kasası zırhlı: darbe işlemez.	The supply crate is armoured: blows do nothing.
+Hedef kırıldı. Şimdi bütün ekip girişten çıkmalı.	Target destroyed. Now the whole team must leave through the entry.
+{0} hedefini kaybetti: ateş etmedi.	{0} lost its target and held fire.
+"Baskınınızda hastanenin telsizi sustu. Kızım için çağırdığımız doktora ulaşamadık." Bir süre susuyor. "Neden?"	"Your raid silenced the hospital's radio. We never reached the doctor we called for my daughter." He falls silent for a while. "Why?"
+Patlama ve alev kalas duvara da {0} fazla hasar verir.	Blasts and flames deal {0} extra damage to plank walls too.
+Patlama ve alev tel örgüye {0} fazla hasar verir.	Blasts and flames deal {0} extra damage to wire mesh.
+Kasa açılınca kopya dolapları {0} tur makine uyandırmaz.	Once the crate opens, copy cabinets wake no machines for {0} turns.
+Makineler ilk {0} tur yürüyemez.	Machines cannot walk for the first {0} turn(s).
+Savunmada her telsiz istasyonu +{0} can.	Each radio station +{0} HP on defence.
+Amazon kıyısında bir kereste fabrikası. Kereste yığınları siper olur: alev ya da patlama değen yığın bir tur sonra yanar ve yok olur.	A sawmill on the Amazon bank. Lumber piles make cover: a pile touched by a flame or a blast burns a turn later and is gone.
+Açık denizde demirli bir maden platformu. Güverte dalgayla çift turların sonunda sırayla batıya ve doğuya yatar; sabitlenmemiş her şey 1 kare kayar, engele çarpan 1 hasar alır.	A mining rig moored at sea. The deck rolls with the swell at the end of even turns, west and east in turn; anything not bolted down slides 1 tile, and whatever hits an obstacle takes 1 damage.
+çift turların sonunda, sırayla batıya ve doğuya	at the end of even turns, west and east in turn
+Kereste: alev ya da patlama değen yığın bir tur sonra yanar	Lumber: a pile touched by flame or blast burns a turn later
+Ağırlıksızlık ve fırtına: itilen çarpana dek süzülür; her üçüncü turun sonunda siper dışındaki herkes 1 hasar alır	Zero-g and storm: a pushed unit drifts until it hits something; at the end of every third turn, everyone out of shelter takes 1 damage
+Amaç: {0} dalgayı durdur · istasyonları koru	Goal: stop {0} waves · protect the stations
+Savunma · istasyonlar: üçü de yıkılırsa ya da bütün uzmanlar düşerse kanat düşer. Dalgalar biter, makine kalmazsa kanat tutulur.	Defence · stations: if all three go down, or every specialist falls, the wing is lost. Once the waves end and no machine is left, the wing is held.
+İSTASYONLAR YIKILDI	STATIONS LOST
+Gözcü · telsiz istasyonları: {0}	Spotter · radio stations: {0}
+Alev ya da patlama değerse bir tur sonra yanar; başka darbe işlemez	If a flame or a blast touches it, it burns a turn later; other blows do nothing
+yıkılırsa GÜVEN −{0}	if lost: TRUST −{0}
+üçü de yıkılırsa baskın kaybedilir	lose all three and the raid is lost
+İSTASYON	STATION
+Tur sınırı yok. Üç telsiz istasyonu da yıkılırsa ya da bütün uzmanlar düşerse baskın kaybedilir.	No turn limit. The raid is lost if all three radio stations go down or every specialist falls.
+Görevin: Alfa ekibini sahaya sür, bölgeleri sektör sektör geri al, sığınağı ayakta tut. Telsiz istasyonlarını koru: her yıkılan GÜVEN'i düşürür, sıfırda direniş dağılır. Zaman yalnızca sen VARDİYAYI BİTİR dediğinde ilerler.	Your task: send Team Alpha into the field, take the regions back sector by sector, keep the shelter alive. Protect the radio stations: every station lost lowers TRUST, and at zero the resistance falls apart. Time moves only when you END SHIFT.
+Emrindeki {0} kişi bu sığınağın topluluğudur. Saha kadrosunu panoda kur, bölgeleri sektör sektör geri al. Kaybettiğin kişi geri gelmez. Telsiz istasyonlarını koru: GÜVEN sıfırda direniş dağılır. Vardiya, devir fişi EVRAK'a konunca biter.	The {0} people under your command are this shelter’s community. Plan the field squad on the board and reclaim each sector. Anyone lost is gone for good. Protect the radio stations: at zero TRUST, the resistance falls apart. A shift ends when its handover slip is filed in PAPERS.
+Kesici kol: patlama ve alev +{0} hasar	Cutter arm: blast and flame +{0} damage
+Kanadı savun: {0} dalgayı durdur, telsiz istasyonlarını koru. Bırakırsan kanat düşer, güven −{1}.	Hold the wing: stop {0} waves, guard the stations. Yielding loses it, trust −{1}.
+{0} dalga	{0} waves
+TELSİZ İSTASYONLARI · {0} can	RADIO STATIONS · {0} HP
+Odada üç istasyon durur. Makineler onları da hedef alır; üçü de yıkılırsa kanat düşer.	Three stations stand in the room. Machines go for them too; if all three go down, the wing falls.
+Telsiz istasyonu: {0}	Radio stations: {0}
+Yıkılan istasyon	Stations lost
+Baskında {0} telsiz istasyonu yıkıldı · güven {1}	{0} radio stations lost in a raid · trust {1}
+Yıkılan telsiz istasyonu	Radio stations lost
+Sivil güven {0}/{1}. Sıfıra inerse halk direnişten çekilir; istasyonlardan uzaklaşan ekip onları açıkta bırakır.	Civilian trust {0}/{1}. At zero the people abandon the resistance; a team that strays from the stations leaves them exposed.
+yıkılan istasyon: {0}	stations lost: {0}
+Bu tahta kanadın tek odası. Sol üstteki üç telsiz istasyonunu koru: üçü de yıkılırsa kaybedersin. Hedefi aç ve ekibi girişten çıkar.	This board is the wing's only room. Protect the three radio stations shown at top left: lose them all and you lose. Open the target and leave by the entrance.
+İşaretli giriş geçidine yürü: kapıya basan uzman tesisten çıkar. Herkes çıkınca baskın biter. Yerde yatanı sürüklemezsen kaybedersin.	Walk to the marked entry gate: whoever steps on it leaves. The raid ends when all are out. Anyone down is lost unless you drag them out.
+{0} telsiz istasyonu yıkıldı	{0} radio stations lost
+Her uzman bitişik kasayı açar; açan malzemeyi taşır ve atabilir. Kasa zırhlıdır: darbe ona işlemez.	Any specialist opens an adjacent crate; whoever opens it carries the supplies and can throw them. The crate is armoured: blows do nothing to it.
+İkmal görevi: kasayı herhangi bir uzmanla aç, sonra bütün ekip giriş karelerinden çıksın; malzeme taşıyan çıkınca alınır. Tur sınırı yok; bütün uzmanlar düşerse ya da ekip malzemesiz çıkarsa görev kaybedilir.	Supply mission: open the crate with any specialist, then the whole team leaves through the entry tiles; the supplies count once their carrier is out. No turn limit; the mission is lost if every specialist falls or the team leaves without the supplies.
+TELSİZ İSTASYONLARI	RADIO STATIONS
+Üç telsiz istasyonunu koru: üçü de yıkılırsa baskın kaybedilir. Makineler yalnız ekibe ve istasyonlara saldırır. Yıkılan her istasyon GÜVEN'i düşürür; kazanınca ayakta kalan her 2 istasyon +1 GÜVEN.	Protect the three radio stations: lose them all and the raid is lost. Machines attack only the team and the stations. Every station lost lowers TRUST; win, and every 2 stations left standing give +1 TRUST.
+Üç telsiz istasyonunu koru: üçü de yıkılırsa kanat düşer. Makineler yalnız ekibe ve istasyonlara saldırır. Yıkılan her istasyon GÜVEN'i düşürür.	Protect the three radio stations: lose them all and the wing falls. Machines attack only the team and the stations. Every station lost lowers TRUST.
+Kazan: bütün hedef dolapları kır, sonra bütün ekip giriş karelerinden çıksın. Tur sınırı yok; bütün uzmanlar düşerse baskın kaybedilir. Kaçışta geri çekilme yok. Alınan hasar sığınağa yara olarak döner; zırh plakası ilk darbeyi karşılar.	Win: break every target cabinet, then the whole team leaves through the entry tiles. No turn limit; the raid is lost if every specialist falls. During the escape there's no retreat. Damage taken comes back to the shelter as wounds; an armour plate absorbs the first hit.
+İSTASYON YIKILDI	STATION LOST
+Düz hatta ekibe ya da istasyona ateş eder: 1 hasar.	Fires in a straight line at the team or a station: 1 damage.
+Telsiz istasyonları bizim baskınlarımızda sustu. Halk direnişe sırtını döndü; sığınağın kapısını artık kimse çalmıyor.	Radio stations fell silent in our raids. The people turned their backs on the resistance; no one knocks on the shelter door anymore.
+Niyet {0} hedefsiz	Intent {0} has no target
+# 21 Aralık 2026: itilen makine önündekine vurur; düz duvar ilk vuruşta çatlar, ikincide yıkılır (Baskin.WallHits.cs, RaidBoard3D, RaidDataSource)
+{0} duvara vurdu: duvar çatladı.	{0} hit the wall: the wall cracked.
+{0} duvarı yıktı.	{0} brought the wall down.
+{0} duvara vurdu: duvar dayandı.	{0} hit the wall: it held.
+ÇATLADI	CRACKED
+Çatlak duvar	Cracked wall
+Çatladı: bir vuruş daha yıkar	Cracked: one more hit brings it down
+Çatladı: {0} vuruş daha yıkar	Cracked: {0} more hits bring it down
+# 21 Aralık 2026: öğretici (Docs/OGRETICI-TASARIMI.md); Ö1: EĞİTİMİ BİTİR iki tıklama (SiginakTutorial)
+EMİN MİSİN? TEKRAR BAS	SURE? CLICK AGAIN
+# Ö2: yeni harekâtta REHBERLİ / REHBERSİZ fişleri (TimeClock)
+REHBERLİ\nADIM ADIM	GUIDED\nSTEP BY STEP
+REHBERSİZ\nÖĞRETİCİ YOK	UNGUIDED\nNO TUTORIAL
+REHBERLİ	GUIDED
+REHBERSİZ	UNGUIDED
+Adım adım öğretici: önce sığınak, sonra ilk baskın.	Step-by-step tutorial: the shelter first, then the first raid.
+İlk baskın sabit öğretici odada oynanır.	The first raid is played in a fixed tutorial room.
+Öğretici yok; ilk baskın rastgele odada.	No tutorial; the first raid is a random room.
+Yeni şeyler ilk görüldüğünde kısa notla tanıtılır.	New things get a short note the first time they appear.
+# Ö3: sığınak turu (PlanningTutorialFlow, TutorialSpotlightView)
+Önce masayı tanıyalım: ekran kararır, yalnız anlatılan bölüm aydınlık kalır; ANLADIM ile sonrakine geçersin. Sonra ekibe görev verip ilk baskına çıkacağız. Zaman kendiliğinden akmaz; vardiya, basılı devir fişini EVRAK kutusuna koyduğunda ilerler. Hazır olduğunda SONRAKİ'ye bas.	First, let's get to know the desk: the screen darkens and only the part being explained stays lit; GOT IT moves on. Then we'll give the team a task and go on the first raid. Time doesn't pass on its own; the shift advances when you put the printed handover slip in the FILED tray. Press NEXT when you're ready.
+YZ ALARMI VE İFŞA	AI ALARM AND EXPOSURE
+YZ ALARMI her vardiya biraz yükselir; eşiğe varınca YZ son alınan kanada saldırır. İFŞA YZ'nin sığınağı ne kadar bildiğini sayar: eşikte konum çözülür.	The AI ALARM rises a little every shift; at the threshold the AI attacks the wing you took last. EXPOSURE counts how much the AI knows about the shelter: at its threshold the location is cracked.
+On iki bölgenin kartı. Bir bölgenin bütün sektörleri alınınca kartı damgalanır; hepsi özgür olunca harekâtın sonu açılır.	A card for each of the twelve regions. When all of a region's sectors are taken its card is stamped; when all are free, the campaign's end opens.
+Arka duvardaki şalter mühürlüdür. On iki bölge özgür olunca mührü kırılır ve harekâtın son baskınlarını başlatır.	The switch on the back wall is sealed. When all twelve regions are free the seal breaks and it starts the campaign's last raids.
+Bölgeler, sektörler ve sığınak. Haritaya tıklayınca görev fişi açılır: hedef, bedel ve kazanılacak kaynaklar orada yazar.	Regions, sectors and the shelter. Click the map to open the mission slip: it lists the target, the cost and the resources to win.
+Olanları teleks basar: kapıya gelenler, olaylar, baskın sonuçları. Vardiyanın devir fişi de bu daktilodan çıkar.	The telex prints what happens: arrivals at the door, events, raid results. The shift's handover slip also comes out of this typewriter.
+Saha ekibiyle telsiz hattı. Hat yalnız baskın emriyle açılır; ekran ekibin hâlini ve hedefi yazar.	The radio line to the field team. It opens only with a raid order; the screen shows the team's state and the target.
+ANAHTARLAR	KEYS
+SIĞINAK vardiya panosunu açar: kişiler, görevler, üretim. KAPI kapıya ve kabul tezgâhına götürür, MASA buraya döndürür.	SHELTER opens the shift board: people, duties, production. DOOR takes you to the door and the intake counter; DESK brings you back here.
+Raporlar ve fişler EVRAK tepsisine dosyalanır. Basılı devir fişini buraya bıraktığında yeni vardiya başlar.	Reports and slips are filed in the FILED tray. When you drop the printed handover slip here, a new shift begins.
+Vardiyayı bu şalter kapatır: önce kapağını aç, sonra koluna bas. Plan uygunsa devir fişi basılır.	This switch closes the shift: lift its cover first, then press the lever. If the plan is sound, the handover slip is printed.
+HARİTA	MAP
+KARAKTER GELİŞTİR	DEVELOP A CHARACTER
+Boştaki bir kişiyi KARAKTER GELİŞTİRME'nin HAREKET +1 yuvasına sürükle. Gelişim {0} vardiya kapanışında oturur; o sürede kişi başka işe çıkmaz.	Drag an idle person into the MOVE +1 slot of CHARACTER DEVELOPMENT. The gain settles after {0} shift closes; until then the person takes no other work.
+TARİF DEFTERİNİ AÇ	OPEN THE RECIPE BOOK
+Panodaki tarif defterine tıkla. Her sayfa bir eşyanın hangi hammaddeyle kaç vardiyada yapıldığını yazar.	Click the recipe book on the board. Each page shows which materials an item needs and how many shifts it takes.
+İŞ EMRİ VER	ISSUE A WORK ORDER
+Zırh plakası tarifini defterden İŞ EMRİ formuna sürükle. Bir seferde tek iş emri açılır; formun boş yuvaları girdileri gösterir.	Drag the armour plate recipe from the book onto the WORK ORDER form. Only one work order is open at a time; the form's empty slots show the inputs.
+HAMMADDEYİ AYIR	RESERVE THE MATERIALS
+Formun boş yuvalarına depodan hammadde bırak: {0}. Bedel vardiya kapanışında ödenir; girdiler tamamlanmadan baskın emri ve devir fişi verilmez.	Drop materials from the store into the form's empty slots: {0}. They are paid at the shift close; until the inputs are complete, no raid order or handover slip can be issued.
+SÜRÜKLE: HAREKET +1	DRAG: MOVE +1
+SÜRÜKLE: ZIRH PLAKASI	DRAG: ARMOUR PLATE
+BIRAK: HAMMADDE	DROP: MATERIALS
+EĞİTİM ODASI	TRAINING ROOM
+EĞİTİM BASKINI	TRAINING RAID
+Rehber her hamleyi tek tek gösterir; yalnız işaretli hamle işler.	The guide shows every move one at a time; only the marked move goes through.
+Teknisyen donanımı sabote eder; makineyi de vurup iter.	The Technician sabotages kit and shoves machines.
+Masadaki haritaya tıkla. Görev fişi hedefi, bedeli ve kazanılacak kaynakları gösterir. Rehberli harekâtın ilk baskını eğitim odasında geçer: rehber her hamleyi tek tek gösterir.	Click the map on the desk. The mission slip shows the target, the cost and the resources to win. A guided campaign's first raid takes place in the training room: the guide shows every move one at a time.
+Eğitim odası: yerler sabit. Üç telsiz istasyonunu koru, sandığı aç ve yükle kapıdan çık. Rehber her hamleyi gösterir; yalnız işaretli hamle işler.	Training room: everyone starts in a fixed place. Protect the three radio stations, open the crate and leave by the door with the load. The guide shows every move; only the marked move goes through.
+TEKNİSYEN: YAKLAŞ	TECHNICIAN: CLOSE IN
+Teknisyen'in taşına (T) tıkla. Mavi kareler yürüyebileceği yerlerdir. İşaretli kareye tıkla: dronun yanı.	Click the Technician's piece (T). Blue tiles show where it can walk. Click the marked tile, next to the drone.
+Q'ya bas, sonra drona tıkla. Sabotaj vurur ve iter; duvara çarpan bir hasar daha alır. Dron düşer.	Press Q, then click the drone. Sabotage hits and pushes; a unit slammed into a wall takes one more damage. The drone goes down.
+ANALİST: HİZAYA GİR	ANALYST: LINE UP
+Analist'in taşına (A) tıkla ve işaretli kareye yürü: robotla aynı sıraya gelir.	Click the Analyst's piece (A) and walk to the marked tile, in line with the robot.
+KANCA	HOOK
+Q'ya bas, robota tıkla. Kanca 1 hasar verir ve robotu bir kare çeker: istasyondan uzaklaşır.	Press Q, click the robot. The hook deals 1 damage and pulls the robot one tile, away from the station.
+EMP: HATTA GİR	EMP: GET IN LINE
+EMP'nin taşına (E) tıkla ve işaretli kareye yürü. EMP düz hatta 2–5 kare ötesini vurur; aradaki engel sorun değil.	Click the EMP's piece (E) and walk to the marked tile. The EMP hits 2–5 tiles away in a straight line; anything in between does not matter.
+EMP ATIŞI	EMP BLAST
+Q'ya bas, robota tıkla. Atış ortadakini vurur, dört yanındakileri iter. Robot düşer.	Press Q, click the robot. The blast hits the centre and pushes the four tiles around it. The robot goes down.
+Bu turun hamleleri bitti. EMRİ İLET'e ya da Enter'a bas: sıra makinelere geçer, sonra yeni tur başlar.	This turn's moves are done. Press SEND ORDERS or Enter: the machines take their turn, then a new turn begins.
+ANALİST: SANDIĞA	ANALYST: TO THE CRATE
+Analist'i seç ve sandığın yanındaki işaretli kareye yürü.	Select the Analyst and walk to the marked tile next to the crate.
+SANDIĞI AÇ	OPEN THE CRATE
+Q'ya bas, sandığa tıkla. Açan uzman yükü taşır ve kaçış başlar: kapı açılır.	Press Q, click the crate. Whoever opens it carries the load and the escape begins: the door opens.
+EMP: ÇIKIŞ	EMP: EXIT
+EMP'yi seç ve kapı karesine yürü. Kapıya basan uzman tesisten çıkar.	Select the EMP and walk onto a door tile. A specialist who steps on the door leaves the facility.
+TEKNİSYEN: ÇIKIŞ	TECHNICIAN: EXIT
+Teknisyen'i seç ve öbür kapı karesine yürü.	Select the Technician and walk onto the other door tile.
+Analist'in bu turdaki hakkı bitti. Emri ilet; sonraki turda yükle çıkacak.	The Analyst has used this turn. Send the orders; next turn it leaves with the load.
+YÜKLE ÇIK	LEAVE WITH THE LOAD
+Analist'i seç ve kapı karesine yürü. Yük onunla çıkar, baskın kazanılır.	Select the Analyst and walk onto a door tile. The load leaves with it and the raid is won.
+İKMAL ALMA	COLLECT SUPPLIES
+Q'ya bas, sonra drona tıkla. İkmal alma vurur ve iter; duvara çarpan bir hasar daha alır. Dron düşer.	Press Q, then click the drone. Collect supplies hits and pushes; a unit slammed into a wall takes one more damage. The drone goes down.
+# Öğretici baskın incelemesi (21 Aralık 2026): kasa sözü, kısa EN oda metni, eğitim odası fişinin bina notu
+Eğitim odası: yerler sabit. Üç telsiz istasyonunu koru, kasayı aç ve yükle kapıdan çık. Rehber her hamleyi gösterir; yalnız işaretli hamle işler.	Training room, fixed layout. Guard the three radio stations, open the crate and leave by the door with the load. Only the marked move goes through.
+ANALİST: KASAYA	ANALYST: TO THE CRATE
+Analist'i seç ve kasanın yanındaki işaretli kareye yürü.	Select the Analyst and walk to the marked tile next to the crate.
+KASAYI AÇ	OPEN THE CRATE
+Q'ya bas, kasaya tıkla. Açan uzman yükü taşır ve kaçış başlar: kapı açılır.	Press Q, click the crate. Whoever opens it carries the load and the escape begins: the door opens.
+Bu baskın eğitim odasında: yerler sabit, bölgenin olayı ve imzası yok.	This raid is in the training room: fixed layout, no regional event or signature.
+# İLK KEZ notları (21 Aralık 2026, Docs/OGRETICI-TASARIMI.md Ö7): odanın nesneleri, sızmacı, önlem, ödül, kuşatma, kademe
+Ağır kepengi iki uzman aynı tur bitişik karelerden E ile kaldırır. Kalkan kepenk açık kalır; makineler de geçer.	Two specialists lift the heavy shutter with E from adjacent tiles in the same turn. A lifted shutter stays open; machines pass too.
+Büyük sandığı iki uzman aynı tur bitişik karelerden E ile açar. Baskın kazanılırsa ek metal ve devre getirir.	Two specialists open the big crate with E from adjacent tiles in the same turn. If the raid is won it brings extra metal and circuits.
+Analist E ile menfezden öbür uca geçer: yürüyüş sayılır, yeteneği kalır.	With E the Analyst crosses through the vent to the other end: it counts as the walk, the ability stays.
+Makineler kopya dolabının yanındaki kırmızı halkalı karelerde uyanır. Dolap kırılınca oradan makine uyanmaz.	Machines wake on the red-ringed tiles next to the copy cabinet. Once the cabinet breaks, no machine wakes there.
+Kırılan soğutma ünitesi patlar: dört yanındaki herkes 1 hasar alır.	A broken cooling unit explodes: everyone on its four sides takes 1 damage.
+Sahadaki bir uzman taraf değiştirdi: artık makinelerle birlikte. Dönüşte tecritte kararını bekler.	A specialist in the field switched sides: they now fight with the machines. Back home they await your decision in isolation.
+YZ'nin öğrendiği önlem bu odada. İşaretli karenin üstüne gel: kart neyin değiştiğini yazar.	The countermeasure the AI learned is in this room. Hover over the marked tile: the card says what changed.
+Sunucu kanadı alındı: ödül kâğıdı kapının çekmecesinde. KAPI tuşuyla kapıya dön, kâğıdı al; tarif ya da kazanımdan birini seç (1–2, Enter). Seçilmeden yeni baskın emri verilmez.	The server wing is taken: the reward paper is in the door drawer. Go to the door with the DOOR key and take it; pick the recipe or the perk (1–2, Enter). No new raid order until you choose.
+Alarm eşiğe vardı: YZ son geri alınan kanadı kuşattı. Sonraki vardiya haritada o kanadın fişini aç: SAVUN ile savunma baskınına çık ya da BIRAK. O vardiya başka baskın emri verilmez.	The alarm reached its threshold: the AI besieged the last wing you took back. Next shift open that wing's slip on the map: DEFEND to go on a defence raid, or YIELD. No other raid order that shift.
+{0} bölge özgür: YZ sertleşti. Kademeyi görev fişinin TEHDİT satırı yazar.	{0} regions free: the AI has hardened. The mission slip's THREAT row shows the level.
+YZ baskınlarda en sık kullandığın yolu saydı ve ona karşı bir önlem öğrendi. Görev fişinin ÖNLEM satırı önlemi yazar; üstüne gelince ayrıntısı çıkar.	The AI counted the approach you use most in raids and learned a countermeasure. The mission slip's COUNTER row names it; hover for the details.
+Hedef dolabı kırılınca kaçış başlar: bütün ekip girişten çıkmalı.	When the target cabinet breaks, the escape begins: the whole team must leave through the entry.
+Çekirdek kırılınca kaçış başlar: bütün ekip girişten çıkmalı.	When the core breaks, the escape begins: the whole team must leave through the entry.
+Kaçış başladı: bütün ekip girişten çıkmalı. Kapıya basan uzman tesisten çıkar.	The escape has begun: the whole team must leave through the entry. A specialist who steps on the door leaves the facility.
+Duvar çatladı: bir vuruş daha onu yıkar.	The wall is cracked: one more hit brings it down.
+Vinç çift turların sonunda işaretli konteyneri öbür işaretli yere indirir. Oradaki birim 1 hasar alır ve itilir.	On even turns the crane lowers the marked container onto the other marked spot. A unit there takes 1 damage and is pushed.
+Alev ya da patlama değen kereste bir tur sonra yanıp yok olur. Yığın siperdir; sabotaj, koşu darbesi, çarpma, dinamit ve EMP onu tutuşturmaz.	Lumber touched by flame or a blast burns away a turn later. Piles are cover; sabotage, charges, collisions, dynamite and EMP do not light them.
+Sahadaki bir uzman taraf değiştirdi: artık makinelerle birlikte. Onu tahtada yere indirirsen dönüşte tecritte kararını bekler; ayakta kalır ya da tahtadan düşerse kaybedilir.	A specialist has turned and fights for the machines. Down them and they await your decision in isolation; standing or fallen off, they are lost.
+Alarm eşiğe vardı: YZ son geri alınan kanadı kuşattı. Bu vardiya haritada o kanadın fişini aç: SAVUN ile savunma baskınına çık ya da BIRAK. Bu vardiya başka baskın emri verilmez.	The alarm reached its threshold: the AI besieged the last wing you took back. This shift open that wing's slip on the map: DEFEND to go on a defence raid, or YIELD. No other raid order this shift.

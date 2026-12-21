@@ -101,21 +101,20 @@ namespace Corrigible.Tests
         }
 
         /// <summary>
-        /// Oda başına takvim (Docs/TESIS-BASKINLARI-TASARIMI.md §2.4): olay adımı yalnız son turdan önce işler, bu yüzden 5 turluk
-        /// odada adımlar 8 turluk baskının önekidir; saldırı odasının süresi 8 (Ek5-S78), kazanımlarla 9 ve 10 turun adımları bu tablonun devamıdır, ayrıca kilitli değil. Kaynak, tavan ve tüp darbe ve
+        /// Olay adımlarının ilk 5 ve 8 turu: tur sınırı yok (kayıt 27), takvim sonsuza gider. Kaynak, tavan ve tüp darbe ve
         /// evre güdümlüdür: takvimleri boş. Kural değişirse bu tablo bilinçli güncellenir.
         /// </summary>
         [Test]
-        public void EventSchedule_PerRoomBudget()
+        public void EventSchedule_FirstTurns()
         {
             var expected = new Dictionary<string, (int[] Five, int[] Eight)>
             {
-                ["bulut"] = (new[] { 1, 3 }, new[] { 1, 3, 5, 7 }),
-                ["raf"] = (new[] { 3 }, new[] { 3, 5 }),
+                ["bulut"] = (new[] { 1, 3, 5 }, new[] { 1, 3, 5, 7 }),
+                ["raf"] = (new[] { 3, 5 }, new[] { 3, 5, 7 }),
                 ["gaz"] = (new[] { 1, 3, 4 }, new[] { 1, 3, 4, 6, 7 }),
-                ["asansor"] = (new[] { 2 }, new[] { 2, 4, 6 }),
-                ["kriyo"] = (new[] { 2 }, new[] { 2, 4, 6 }),
-                ["turnike"] = (new[] { 2 }, new[] { 2, 4 }),
+                ["asansor"] = (new[] { 2, 4 }, new[] { 2, 4, 6, 8 }),
+                ["kriyo"] = (new[] { 2, 4 }, new[] { 2, 4, 6, 8 }),
+                ["turnike"] = (new[] { 2, 4 }, new[] { 2, 4, 6, 8 }),
                 ["suzgec"] = (new[] { 3 }, new[] { 3, 6 }),
                 ["yag"] = (new[] { 2 }, new[] { 2 }),
                 ["faz"] = (new[] { 3 }, new[] { 3, 6 }),
@@ -124,12 +123,12 @@ namespace Corrigible.Tests
                 ["tup"] = (new int[0], new int[0]),
                 // Aşama 12: Katar'ın adımı yok; Yalpa 2., 4., 6. tur sonu (bütçe içinde)
                 ["katar"] = (new int[0], new int[0]),
-                ["yalpa"] = (new[] { 2, 4 }, new[] { 2, 4, 6 }),
+                ["yalpa"] = (new[] { 2, 4 }, new[] { 2, 4, 6, 8 }),
                 // §B.9: robot kol her evre işler (kaynak gibi boş); yürüyen yolun takvimi yok (bant hep açık)
                 ["robotkol"] = (new int[0], new int[0]),
                 ["yuruyenyol"] = (new int[0], new int[0]),
-                // İkinci aşama: kabin çift turlar (son iki tur hariç); varil darbe güdümlü (boş)
-                ["kabin"] = (new[] { 2 }, new[] { 2, 4, 6 }),
+                // İkinci aşama: kabin çift turlar; varil darbe güdümlü (boş)
+                ["kabin"] = (new[] { 2, 4 }, new[] { 2, 4, 6, 8 }),
                 ["varil"] = (new int[0], new int[0]),
                 // Üçüncü aşama: oluk ve su hep açık (takvim yok)
                 ["oluk"] = (new int[0], new int[0]),
@@ -137,8 +136,8 @@ namespace Corrigible.Tests
                 // Dördüncü aşama: kereste darbe (ateş) güdümlü, koridor hep açık (takvim yok)
                 ["kereste"] = (new int[0], new int[0]),
                 ["koridor"] = (new int[0], new int[0]),
-                // Beşinci aşama: istif kabinin takvimi (çift turlar, son iki tur hariç)
-                ["istif"] = (new[] { 2 }, new[] { 2, 4, 6 }),
+                // Beşinci aşama: istif kabinin takvimi (çift turlar)
+                ["istif"] = (new[] { 2, 4 }, new[] { 2, 4, 6, 8 }),
                 // Mars finali: güneş fırtınası üçün katı turlarda
                 ["yorunge"] = (new[] { 3 }, new[] { 3, 6 }),
             };
@@ -148,8 +147,7 @@ namespace Corrigible.Tests
                 CollectionAssert.AreEqual(kv.Value.Five, Baskin.EventStepTurns(kv.Key, 5), kv.Key + " 5 tur");
                 CollectionAssert.AreEqual(kv.Value.Eight, Baskin.EventStepTurns(kv.Key, 8), kv.Key + " 8 tur");
             }
-            // Süzgecin takvimi 10 turluk bütçede de 3 ve 6 (sürüm 10'la aynı)
-            CollectionAssert.AreEqual(new[] { 3, 6 }, Baskin.EventStepTurns("suzgec", 10));
+            CollectionAssert.AreEqual(new[] { 3, 6, 9 }, Baskin.EventStepTurns("suzgec", 10));
         }
 
         [Test]
@@ -389,9 +387,6 @@ namespace Corrigible.Tests
             Assert.IsTrue(Baskin.EndTurn(B));
             Assert.AreEqual(1, B.Ev.Mode, "2. tur sonu döner");
             Assert.IsTrue(Baskin.CanStep(B, 3, 3, 2, 3));
-            B.Turn = B.MaxTurns - 2;
-            Assert.IsTrue(Baskin.EndTurn(B));
-            Assert.IsTrue(B.Ev.Stop && B.Ev.Mode == 1, "tahliye: hep dışarı");
         }
 
         [Test]

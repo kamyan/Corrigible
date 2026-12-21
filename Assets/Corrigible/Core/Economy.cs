@@ -39,6 +39,8 @@ namespace Corrigible.Core
             double fon = S.Fon;
             var result = apply();
             if (result.Ok) AddTransaction(kind, ledger ?? b ?? a, S.Fon - fon);
+            // Basılmış devir fişi değişen planı izler (pano kilitlenmez)
+            if (result.Ok && Board != null && Board.Printed) Board.ReceiptText = BuildBoardReceipt();
             return Rec(result, kind, a, b);
         }
 

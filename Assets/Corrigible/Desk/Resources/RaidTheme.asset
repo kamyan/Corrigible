@@ -4850,6 +4850,38 @@ MonoBehaviour:
     value: 5
   - key: hud.ek5.turn.mark.pastAlpha
     value: 0.4
+  - key: 'hud.ek5.station.atPx[0]'
+    value: 16
+  - key: 'hud.ek5.station.atPx[1]'
+    value: 140
+  - key: hud.ek5.station.widthPx
+    value: 280
+  - key: hud.ek5.station.heightPx
+    value: 82
+  - key: hud.ek5.station.xPx
+    value: 20
+  - key: hud.ek5.station.label.baselinePx
+    value: 30
+  - key: 'hud.ek5.station.label.font[1]'
+    value: 600
+  - key: 'hud.ek5.station.label.font[2]'
+    value: 14
+  - key: 'hud.ek5.station.label.font[3]'
+    value: 1
+  - key: hud.ek5.station.icon.yPx
+    value: 42
+  - key: hud.ek5.station.icon.sizePx
+    value: 26
+  - key: hud.ek5.station.pipsXPx
+    value: 31
+  - key: hud.ek5.station.pipYPx
+    value: 50
+  - key: hud.ek5.station.pipPx
+    value: 11
+  - key: hud.ek5.station.pipGapPx
+    value: 3
+  - key: hud.ek5.station.gapPx
+    value: 12
   - key: hud.ek5.badge.linearK
     value: 1.8
   - key: 'hud.ek5.buttons.log.atPx[0]'
@@ -8057,6 +8089,8 @@ MonoBehaviour:
   - key: 'hud.ek5.turn.digit.font[0]'
     value: IBM Plex Mono
   - key: 'hud.ek5.turn.chip.font[0]'
+    value: IBM Plex Mono
+  - key: 'hud.ek5.station.label.font[0]'
     value: IBM Plex Mono
   - key: 'hud.ek5.buttons.label.font[0]'
     value: Libre Franklin

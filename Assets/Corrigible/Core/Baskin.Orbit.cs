@@ -6,7 +6,7 @@ namespace Corrigible.Core
     /// <summary>
     /// Mars finali (Docs/MARS-FINALI-TASARIMI.md §4): yörünge istasyonunun şartı <b>Ağırlıksızlık ve fırtına</b> ("yorunge"). Tek olay
     /// kimliği iki kuralı birlikte taşır. <b>Ağırlıksızlık:</b> itilen birim çarpana dek süzülür (kural yeri <see cref="Push"/>; çekmeler
-    /// süzülmez; itme döngüleri ilk itmede durur). <b>Güneş fırtınası:</b> her üçüncü turun sonunda (son tur hariç) siperde
+    /// süzülmez; itme döngüleri ilk itmede durur). <b>Güneş fırtınası:</b> her üçüncü turun sonunda siperde
     /// (<see cref="Cell.Shelter"/>) durmayan her birim 1 olay hasarı alır (<see cref="EndStorm"/>). Kurulum saldırı odasına iki siper
     /// çifti koyar (<see cref="SetupShelters"/>); RNG çekmez, duvar değiştirmez, kademeden bağımsızdır. Kimlik yalnız Mars'ın planından ve
     /// emrinden gelir; örnek tahtada ve savunmada (olay durumu yok) etkisizdir.
@@ -16,8 +16,8 @@ namespace Corrigible.Core
         /// <summary>Ağırlıksızlık açık mı (Mars'ın saldırı odası).</summary>
         public static bool Weightless(BState B) => B != null && B.Ev != null && B.Ev.Id == "yorunge";
 
-        /// <summary>Güneş fırtınası bu turun sonunda vurur mu: üçün katı turlar, son tur hariç.</summary>
-        static bool StormAt(BState B, int t) => Is(B, "yorunge") && t % 3 == 0 && t >= 3 && t < B.MaxTurns;
+        /// <summary>Güneş fırtınası bu turun sonunda vurur mu: üçün katı turlar.</summary>
+        static bool StormAt(BState B, int t) => Is(B, "yorunge") && t % 3 == 0 && t >= 3;
 
         /// <summary>Siper karesi mi (fırtına vurmaz). Olay yoksa false.</summary>
         public static bool InShelter(BState B, int x, int y) => Weightless(B) && Inb(x, y) && CellAt(B, x, y).Shelter;

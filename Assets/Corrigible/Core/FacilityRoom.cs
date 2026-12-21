@@ -159,10 +159,13 @@ namespace Corrigible.Core
     /// </summary>
     public sealed class RoomSetup
     {
-        public int Seed, Turns, Machines, DeviceHp;
+        public int Seed, Machines, DeviceHp;
+        /// <summary>Öğretici oda (<see cref="TutorialRoom"/>): başlangıç makineleri bu türlerle bu karelerde (oda tohumuyla seçilmez;
+        /// <see cref="Machines"/> sayılmaz). Makineler ilk turu yürümeden planlar. Olağan odada null.</summary>
+        public IReadOnlyList<(string Kind, Baskin.Pt At)> FixedMachines;
         /// <summary>Hazırlık (hedef odası, gidiş): uyanmasız tur (pano), eksik makine (anten), hedef dolabın eksik canı (vana, sunucu),
-        /// makinelerin yürümediği tur (vana, ikmal).</summary>
-        public int QuietTurns, MachinesLess, TargetHpLess, StillTurns;
+        /// makinelerin yürümediği tur (vana, ikmal; Eşik kazanımı).</summary>
+        public int QuietTurns, MachinesLess, TargetHpLess, StillTurns, ThresholdTurns;
         /// <summary>Tesis hamlelerinin değerleri (dengeden, <see cref="FacilityMaps.Setup"/>; oda zincirinde kazanımlarla,
         /// <c>RaidChain.Setup</c>); null ise varsayılanlar.</summary>
         public MoveRules Moves;
@@ -171,11 +174,11 @@ namespace Corrigible.Core
         public IReadOnlyList<FacilityMark> Marks;
         /// <summary>
         /// Tesis aşama 11, savunma (<c>RaidChain.SetupDefense</c>; <see cref="Baskin.CreateRoom"/> buna göre savunma tahtasını kurar):
-        /// savunma odası mı (<see cref="Turns"/> toplam süredir); saha rölesinin canı; dalgalar
-        /// (<see cref="Baskin.DefenseSchedule"/>). Varsayılanlar örnek tahtayı değiştirmez.
+        /// savunma odası mı; istasyonların ek canı (Siper); dalgalar (<see cref="Baskin.DefenseSchedule"/>). Varsayılanlar örnek tahtayı
+        /// değiştirmez.
         /// </summary>
         public bool Defense;
-        public int RelayHp;
+        public int StationHpExtra;
         public IReadOnlyList<Baskin.DefenseWave> Waves;
     }
 

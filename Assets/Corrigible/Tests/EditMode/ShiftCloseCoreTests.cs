@@ -42,7 +42,7 @@ namespace Corrigible.Tests
             var b = sim.Board;
             var sb = new StringBuilder();
             sb.Append(sim.S.Rng.State).Append('|').Append(sim.Record.commands.Count).Append('|').Append(sim.S.Day).Append('|')
-              .Append(sim.Shelter.Supplies.ToString("R")).Append('|').Append(b.Locked).Append(b.Printed).Append(b.Filing).Append('|')
+              .Append(sim.Shelter.Supplies.ToString("R")).Append('|').Append(b.Printed).Append(b.Filing).Append('|')
               .Append(b.ReceiptId).Append('|').Append(b.LastFiledReceiptId).Append('|').Append(b.ReceiptText).Append('|');
             foreach (var p in b.People)
                 sb.Append(p.Id).Append(p.Job).Append(p.Hp).Append(p.Down).Append(p.Alive).Append(p.TrainingSubject).Append(p.Growth)
@@ -76,7 +76,6 @@ namespace Corrigible.Tests
             Assert.AreEqual(day, sim.S.Day, "Basılı fiş tek başına zamanı ilerletmez; yalnız devir kutusu.");
             Assert.AreEqual(before, Fingerprint(sim), "Step basılı planı değiştirmez, RNG çekmez, komut yazmaz.");
             Assert.IsTrue(sim.Board.Printed);
-            Assert.IsTrue(sim.Board.Locked);
             Assert.IsFalse(sim.Board.Filing);
             Assert.AreEqual(receipt, sim.Board.ReceiptId);
 

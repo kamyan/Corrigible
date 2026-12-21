@@ -46,7 +46,6 @@ namespace Corrigible.Tests
         {
             var B = Empty("kabin");
             B.Ev.P = new Baskin.Pt(2, 3); B.Ev.Q = new Baskin.Pt(5, 3); B.Ev.Mode = 0;
-            B.MaxTurns = 6;
             return B;
         }
 
@@ -124,7 +123,7 @@ namespace Corrigible.Tests
         }
 
         [Test]
-        public void Cabin_WaitsWhenLandingOccupied_EmptyCarStillMoves_NotInLastTurns()
+        public void Cabin_WaitsWhenLandingOccupied_EmptyCarStillMoves()
         {
             var B = Cabin();
             var tek = Team(B, "tek", 2, 3);
@@ -140,9 +139,7 @@ namespace Corrigible.Tests
             C.Turn = 2;
             Assert.IsTrue(Baskin.EndTurn(C));
             Assert.AreEqual(1, C.Ev.Mode, "boş kabin öbür durağa geçti");
-            // Son iki turda kalkış yok (6 turluk odada 2 ve 4)
-            CollectionAssert.AreEqual(new[] { 2, 4 }, Baskin.EventStepTurns("kabin", 6));
-            CollectionAssert.AreEqual(new[] { 2, 4, 6, 8 }, Baskin.EventStepTurns("kabin", 10));
+            CollectionAssert.AreEqual(new[] { 2, 4, 6, 8, 10 }, Baskin.EventStepTurns("kabin", 10), "her çift tur");
         }
 
         [Test]
@@ -230,6 +227,7 @@ namespace Corrigible.Tests
         public void Barrel_RobotBlastLightsIt_InMachinePhase()
         {
             var B = Barrel(out var f);
+            Team(B, "ana", 2, 4);   // robot yalnız ekibe ya da istasyona patlar
             var bomb = Machine(B, "bomba", 3, 4, 1);
             bomb.Intent = new Baskin.Intent { Kind = "blast", Dir = 0 };
             int turn = B.Turn;

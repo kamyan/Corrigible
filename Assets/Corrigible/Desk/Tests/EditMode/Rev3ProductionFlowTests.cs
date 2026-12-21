@@ -16,7 +16,7 @@ namespace Corrigible.Desk.Tests
 {
     /// <summary>
     /// Revizyon 3 · Aşama 5 (R18) üretim akışı, sunucu tarafı (PLAN §3 W5, D1 = B): pano seslerinin ses olaylarına eşlenmesi, defter
-    /// kipi (Esc zinciri, K4'ten çıkış, pano tıkı; kilitli planda da), bırakmaların Core komutlarına çevrilmesi ve sunum durumunun
+    /// kipi (Esc zinciri, K4'ten çıkış, pano tıkı; fiş basılıyken de), bırakmaların Core komutlarına çevrilmesi ve sunum durumunun
     /// komuttan önce yazılıp retde geri alınması (fiş ve tarif kartı yerleri), değiştirmenin iki kaydı, eski konmuş fişlerin bir kez
     /// serbest bırakılması (D2) ve geçici uGUI defterine bağın kalmadığı. Sahneye bağlı değildir; kayıt ve yerleşim dosyaları geçici
     /// klasöre yazılır. Defterin durumları <see cref="RecipeBookView"/>'in (W1) sözleşmesine göre okunur.
@@ -182,7 +182,6 @@ namespace Corrigible.Desk.Tests
                 { BoardSound.Return, (Cue.BoardReturn, 99) }, { BoardSound.Deny, (Cue.BoardDeny, 100) },
                 { BoardSound.DeckSlide, (Cue.BoardDeckSlide, 101) }, { BoardSound.DeckCollect, (Cue.BoardDeckCollect, 102) },
                 { BoardSound.Tuck, (Cue.BoardItemTuck, 103) }, { BoardSound.Hurda, (Cue.BoardHurda, 104) },
-                { BoardSound.Padlock, (Cue.BoardPadlock, 105) }, { BoardSound.Flap, (Cue.BoardFlap, 106) },
                 { BoardSound.BookOpen, (Cue.BoardBookOpen, 115) }, { BoardSound.PageTurn, (Cue.BoardPageTurn, 116) },
                 { BoardSound.BookClose, (Cue.BoardBookClose, 117) }, { BoardSound.RecipeLift, (Cue.BoardRecipeLift, 118) },
                 { BoardSound.ProductSlide, (Cue.BoardProductSlide, 119) },
@@ -301,32 +300,54 @@ namespace Corrigible.Desk.Tests
             Assert.AreNotEqual(BookState.Opening, book.State);
         }
 
+        /// <summary>Basılı fiş panoyu kilitlemez: kartlar ve tarifler tutulur, defter açılır, pano tıkı onu kapatır.</summary>
         [Test]
-        public void LockedPlan_BoardClick_ClosesBook()
+        public void PrintedSlip_BoardStaysEditable_BoardClickClosesBook()
         {
             var (game, surface) = Game();
             var sim = game.Sim;
             var print = game.ExecuteBoardCommand(s => s.PrintShift());
             Assert.IsTrue(print.Ok, print.Msg);
-            Assert.IsTrue(sim.Board.Locked, "basılı fiş planı kilitler");
 
             var rig = Rig();
             var (board, book, drag) = Board();
             var p = Presenter(game, surface, rig, board, drag);
             rig.Snap(SiginakPose.Shelf);
-            Assert.IsFalse(drag.Editable, "kilitli plan düzenlenemez");
-            Assert.IsTrue(book.Locked, "defter okunur ama tarif kalkmaz (B10)");
+            Assert.IsTrue(drag.Editable, "basılı fiş planı kilitlemez");
+            Assert.IsTrue(book.RecipesDraggable, "tarifler sürüklenir");
 
             int commands = sim.Record.commands.Count;
             uint rng = sim.S.Rng.State;
-            OpenBook(book);   // kilitli planda da açılır (R18-not "defter okunur")
+            OpenBook(book);
             Call(p, "SyncBookMode");
             Assert.IsTrue(drag.Suspended);
 
             Raise(drag, "BackgroundClicked");
-            Assert.IsFalse(PlanningBoardPresenter.BookHoldsBoard(book.State), "kilitli planda da pano tıkı defteri kapatır: " + book.State);
+            Assert.IsFalse(PlanningBoardPresenter.BookHoldsBoard(book.State), "pano tıkı defteri kapatır: " + book.State);
             Assert.AreEqual(commands, sim.Record.commands.Count, "komut yok");
             Assert.AreEqual(rng, sim.S.Rng.State, "RNG çekilmez");
+        }
+
+        /// <summary>Baskın emri verilince pano yalnız baskın sürerken düzenlenemez; baskın bitince (fiş basılınca da) kartlar yine tutulur.</summary>
+        [Test]
+        public void OrderedRaid_BoardIsEditableAgainWhenItEnds_AndAfterTheSlip()
+        {
+            var (game, surface) = Game();
+            var sim = game.Sim;
+            var (board, book, drag) = Board();
+            var p = Presenter(game, surface, null, board, drag);
+            bool Open() { Call(p, "Refresh"); Assert.AreEqual(drag.Editable, book.RecipesDraggable); return drag.Editable; }
+            Assert.IsTrue(Open(), "plan");
+            Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);
+            Assert.IsFalse(Open(), "baskın sürerken");
+            FacilityDeskKit.WinRaid(sim);
+            Assert.IsTrue(Open(), "baskından sonra");
+            var print = game.ExecuteBoardCommand(s => s.PrintShift());
+            Assert.IsTrue(print.Ok, print.Msg);
+            Assert.IsTrue(Open(), "fişten sonra");
+            var moved = game.ExecuteBoardCommand(s => s.AssignResident(sim.Board.People[7].Id, "cook"));
+            Assert.IsTrue(moved.Ok, moved.Msg);
+            Assert.AreEqual(sim.BoardReceiptPreview, sim.Board.ReceiptText, "fiş yeni planı yazar");
         }
 
         // ---------------------------------------------------------------- bırakma → komut (§1.3) [B]
@@ -459,7 +480,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(PlanningBoardPresenter.DeniesStock(BoardCardKind.Material, Loc.T("Serbest hammadde yetersiz.")));
             Assert.IsFalse(PlanningBoardPresenter.DeniesStock(BoardCardKind.Material, Loc.T("Bu tarif için uygun tür ve miktarı ayır.")));
             Assert.IsFalse(PlanningBoardPresenter.DeniesStock(BoardCardKind.Material, Loc.T("Girdisi ayrılabilen bir taslak iş yok.")));
-            Assert.IsFalse(PlanningBoardPresenter.DeniesStock(BoardCardKind.Material, null), "kilitli plan (neden yok)");
+            Assert.IsFalse(PlanningBoardPresenter.DeniesStock(BoardCardKind.Material, null), "neden yok");
             Assert.IsFalse(PlanningBoardPresenter.DeniesStock(BoardCardKind.Chip, Loc.T("Serbest hammadde yetersiz.")), "yalnız stok kartı");
             Assert.IsFalse(PlanningBoardPresenter.DeniesStock(BoardCardKind.Person, Loc.T("Serbest hammadde yetersiz.")));
         }

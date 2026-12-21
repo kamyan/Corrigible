@@ -282,7 +282,7 @@ namespace Corrigible.Desk.Tests
         public void V4V5File_DropsChipAndRecipePoses_V6KeepsChips(int old)
         {
             Assert.AreEqual(6, PlanningBoardLayoutStore.CurrentVersion);
-            Assert.AreEqual(26, Corrigible.Core.GameRecord.CurrentVersion, "oyun kaydının sürümü pano yerleşimiyle değişmez (Ek5-Y2'den beri 26: Sedye ve çift cidar)");
+            Assert.AreEqual(27, Corrigible.Core.GameRecord.CurrentVersion, "oyun kaydının sürümü pano yerleşimiyle değişmez (20 Aralık 2026'dan beri 27: tur sınırı yok, telsiz istasyonları)");
             var sim = Simulation.NewGame(79, new Balance { shelterEventsEnabled = false });
             int commands = sim.Record.commands.Count;
             uint rng = sim.S.Rng.State;

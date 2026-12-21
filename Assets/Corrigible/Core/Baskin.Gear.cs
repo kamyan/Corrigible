@@ -680,10 +680,12 @@ namespace Corrigible.Core
                 if (!Passable(B, nx, ny) || UnitAt(B, nx, ny) != null) break;
                 if (B.Ev != null && !CanStep(B, t.X, t.Y, nx, ny)) break;
                 AddFx(B, new Fx { K = "winch-pull", X = t.X, Y = t.Y, Dx = back[0], Dy = back[1], Unit = t.Id, N = g.Id });
+                // 21 Aralık 2026: vinçle çekilen makine de itilmiş sayılır (nişanı ilk karesinde okunur)
+                if (!moved) Shove(B, t);
                 t.X = nx; t.Y = ny;
                 moved = true;
                 CableHurt(B, t);
-                Slide(B, t, back);
+                Slide(B, t, back, judged: true);
             }
             if (moved) Say(B, Loc.F("Vinç {0} çekti.", LowerName(UnitTypes[t.Type].Name)), t.Side == 'e' ? "good" : "sys");
             // Aşama 10: yalnız makine çekişi itme sayılır (gövde, yük ve ekip çekişi kurtarmadır)
@@ -733,7 +735,7 @@ namespace Corrigible.Core
 
         // ---------- Test kancaları ----------
         /// <summary>Yalnız testler: makinenin bulunduğu kareden niyet puanı (<see cref="ScoreTarget"/>).</summary>
-        internal static double TestScore(BState B, Unit e, string kind, int dir, bool stuck = false) => ScoreTarget(B, e, kind, dir, e.X, e.Y, false, stuck);
+        internal static double TestScore(BState B, Unit e, string kind, int dir) => ScoreTarget(B, e, kind, dir, e.X, e.Y);
 
         /// <summary>Yalnız testler: makine aklının ekip yüklemi (<see cref="TeamLike"/>).</summary>
         internal static bool TestTeamLike(BState B, Unit e, Unit u) => TeamLike(B, e, u);

@@ -204,25 +204,31 @@ namespace Corrigible.Tests
             Assert.AreEqual("kereste", Baskin.CellAt(D, 6, 3).O?.K);
         }
 
+        /// <summary>Yığın siperdir: makine arkasındaki uzmana değil, yalnız hattında uzman ya da istasyon varsa ateş eder (kayıt 27); yığına
+        /// atış yapılmaz, yığın tutuşmaz. Alev değen yığın bir tur sonra yanıp kalkar.</summary>
         [Test]
-        public void Shot_LightsPile_IsCover_BurnsNextTurn()
+        public void Pile_IsCover_MachineHoldsFire_FlameLightsIt_BurnsNextTurn()
         {
             var B = Lumber(out var f);
             var tek = Team(B, "tek", 5, 3);
             int hp = tek.Hp, armor = tek.Armor;
             var dron = Machine(B, "dron", 0, 3, 2);
             dron.Intent = new Baskin.Intent { Kind = "shoot", Dir = 1 };
-            int turn = B.Turn;
             Assert.IsTrue(Baskin.EndTurn(B), "ilk tur: " + B.Phase);
-            Assert.AreEqual(turn + 1, f.Due, "atış yığını tutuşturdu");
-            Assert.AreEqual((hp, armor), (tek.Hp, tek.Armor), "yığın siper: arkadaki uzmana atış geçmez");
-            Assert.AreEqual("kereste", B.Cells[3, 3].O?.K, "aynı evrede yanmaz");
-            Assert.AreEqual(1, B.Cells[3, 3].O.Hp, "yığın darbe almaz");
+            Assert.AreEqual(0, f.Due, "yığına ateş edilmez");
+            Assert.AreEqual((hp, armor), (tek.Hp, tek.Armor), "yığın siper");
             dron.Dead = true;
+            var alev = Machine(B, "alev", 2, 3, 2);
+            alev.Intent = new Baskin.Intent { Kind = "flame", Dir = 1 };
+            Place(tek, new Baskin.Pt(4, 3));
+            int turn = B.Turn;
             Assert.IsTrue(Baskin.EndTurn(B), "ikinci tur: " + B.Phase);
+            Assert.AreEqual(turn + 1, f.Due, "alev yığını tutuşturdu");
+            Assert.AreEqual("kereste", B.Cells[3, 3].O?.K, "aynı evrede yanmaz");
+            alev.Dead = true;
+            Assert.IsTrue(Baskin.EndTurn(B), "üçüncü tur: " + B.Phase);
             Assert.IsNull(B.Cells[3, 3].O, "bir tur sonra yanıp kalktı");
             Assert.IsEmpty(B.Ev.Fuses);
-            // FxList tur başında temizlenir: bu turun efektleri
             Assert.IsTrue(B.FxList.Any(x => x.K == "ev" && x.Obj == "kereste_yan" && x.X == 3 && x.Y == 3),
                 "yanma efekti: " + string.Join(",", B.FxList.Select(x => x.K + ":" + x.Obj)));
         }
@@ -260,9 +266,10 @@ namespace Corrigible.Tests
         }
 
         [Test]
-        public void RobotBlast_Lights_NoChain_NotInLastTurn()
+        public void RobotBlast_Lights_NoChain()
         {
             var B = Lumber(out var f);
+            Team(B, "ana", 2, 4);   // robot yalnız ekibe ya da istasyona patlar
             var bomb = Machine(B, "bomba", 3, 4, 1);
             bomb.Intent = new Baskin.Intent { Kind = "blast", Dir = 0 };
             int turn = B.Turn;
@@ -279,12 +286,6 @@ namespace Corrigible.Tests
             Assert.IsNull(C.Cells[3, 3].O, "süresi gelen yandı");
             Assert.AreEqual(0, f2.Due, "zincir yok");
             Assert.AreEqual("kereste", C.Cells[3, 4].O?.K);
-            // Son turda olay adımı yok
-            var D = Lumber(out var h);
-            D.Turn = D.MaxTurns;
-            h.Due = D.MaxTurns;
-            Baskin.EndTurn(D);
-            Assert.AreEqual("kereste", D.Cells[3, 3].O?.K, "son turda yanmaz");
         }
 
         [Test]

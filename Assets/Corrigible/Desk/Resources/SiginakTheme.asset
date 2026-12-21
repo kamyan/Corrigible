@@ -7806,8 +7806,10 @@ MonoBehaviour:
     value: 1.5
   - key: board.k4v8.slip.photo.contrast
     value: 1.05
-  - key: board.k4v8.slip.photo.cropPx
-    value: 16
+  - key: board.k4v8.slip.photo.saturation
+    value: 1
+  - key: board.k4v8.slip.photo.crop
+    value: 0.0189
   - key: board.k4v8.slip.photo.heightPx
     value: 320
   - key: board.k4v8.slip.ruleWidth

@@ -71,15 +71,17 @@ namespace Corrigible.Desk.Tests
                 piece.SetDown(false);piece.SetSpent(false);yield return BoardPlayKit.WaitSeconds(.24f);Assert.AreEqual(0,Quaternion.Angle(rest,letter.localRotation),.1f);Near(green);
             }finally{Object.Destroy(piece.gameObject);}
         }
+        /// <summary>Tur sınırı yok (kayıt 27): kaçışta herkes oynadıysa EMRİ İLET sormaz; oynamamış uzman varsa adıyla sorar, Vazgeç durumu bozmaz.</summary>
         [UnityTest]
-        public IEnumerator LastEscapeTurn_AlwaysRequiresNamedPermanentLossConfirmation()
+        public IEnumerator EscapeTurn_AsksOnlyForUnusedPeople()
         {
-            var b=source.State.Clone();b.Escape=true;b.Turn=b.MaxTurns;foreach(var u in b.Units.Where(u=>u.Side=='p')){u.Moved=u.Acted=true;}
+            var b=source.State.Clone();b.Escape=true;b.Turn=20;foreach(var u in b.Units.Where(u=>u.Side=='p')){u.Moved=u.Acted=true;}
+            var idle=b.Units.First(u=>u.Side=='p'&&Baskin.OnBoard(u));idle.Moved=idle.Acted=false;
             source.OpenForValidation(b);var frozen=BoardPlayKit.Snapshot();source.EndTurn();yield return BoardPlayKit.Frames(2);
-            Assert.IsTrue(source.Current.EndConfirm);Assert.AreEqual("player",source.State.Phase);foreach(var u in b.Units.Where(u=>u.Side=='p'&&Baskin.OnBoard(u)))Assert.IsTrue(source.Current.LastTurnLines.Any(l=>(l.Text+l.Strong).Contains(u.PersonName)),u.PersonName+" onayda adıyla");
-            // Ek5-E10: onay sağ alttaki çelik panelde; satır başına bir yazı
-            var shown=Field<RaidConfirmPanelView>(source.Hud,"endConfirm");Assert.IsTrue(shown.isActiveAndEnabled);var texts=shown.GetComponentsInChildren<TMP_Text>().Select(t=>t.text).ToArray();
-            foreach(var l in source.Current.LastTurnLines)Assert.IsTrue(texts.Any(t=>t.EndsWith(l.Text??l.Strong)),l.Text??l.Strong);source.Cancel();Assert.IsFalse(shown.gameObject.activeSelf);Assert.IsFalse(source.Current.EndConfirm);Assert.AreEqual(frozen,BoardPlayKit.Snapshot());
+            Assert.IsTrue(source.Current.EndConfirm,"oynamamış uzman sorulur");Assert.AreEqual("player",source.State.Phase);Assert.AreEqual(1,source.Current.Unused.Length);
+            // Ek5-E10: onay sağ alttaki çelik panelde
+            var shown=Field<RaidConfirmPanelView>(source.Hud,"endConfirm");Assert.IsTrue(shown.isActiveAndEnabled);
+            source.Cancel();Assert.IsFalse(shown.gameObject.activeSelf);Assert.IsFalse(source.Current.EndConfirm);Assert.AreEqual(frozen,BoardPlayKit.Snapshot());
         }
         [UnityTest]
         public IEnumerator RetreatResult_ReturnsToDesk_AndReplayPreservesNamedSurvivors()

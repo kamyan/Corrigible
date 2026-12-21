@@ -3143,9 +3143,9 @@ namespace Corrigible.Desk.EditorTools
         /// <para>Ek5-A8b: tek oda (Ek 5 states7.js :63–118, PROMPT_rev6_ek5 §3.9); oda geçişi ve R05 kayması yok. Kartın etkileşimi köprünün
         /// public yöntemleriyle: R01 robotun (F4) üstünde, R02 Agnes seçili ve F5 üzerinde, R03 Walter'ın EMP'si kurulu ve robotun (F4) üstünde,
         /// robotun niyeti iptal, R04 günlük açık ve makine evresi (EMRİ İLET; kare dron #2'nin Walter'ı vurduğu an, hasar −1; ikisinin anını
-        /// <see cref="Rev6Ek4RaidScenes.Moment"/> kurar, Ek5-D7a), R05 sivil sunucu G7'nin üstünde
+        /// <see cref="Rev6Ek4RaidScenes.Moment"/> kurar, Ek5-D7a), R05 telsiz istasyonu G7'nin üstünde
         /// ve Alt basılı (bütün sıra kutuları; Ek5-D1a, <c>RaidHudView.HoldOrders</c>), R06 Walter seçili (yüklü) ve olay şeridi, R07 Walter seçili ve E6 üzerinde, R08 Quinn
-        /// seçili ve son turun onayı, R09 kapıdaki ekip çıkar ve sonuç kartı gelir (RAPORA GEÇ tıklanmaz), R10 gelen robotun (H4) üstünde.
+        /// seçili ve emrin onayı, R09 kapıdaki ekip çıkar ve sonuç kartı gelir (RAPORA GEÇ tıklanmaz), R10 gelen robotun (H4) üstünde.
         /// R01 ve R06 taze rehberle (<c>Fresh</c>, tercihler adım sonunda geri döner): R01 "raidIntent" (MAKİNELERİN NİYETİ), R06 "firstCarrier"
         /// ilk kez notu (YÜK). İkisine de oyuncunun yolundan gelinir (Ek5-E8b, <see cref="AckRaidNotes"/>): notlar kendi düğmeleriyle kapatılır. Adım sonunda rehber durur, sahne yeniden yüklenir. Yükleyicinin denetimi nota.</para>
         /// </summary>
@@ -3225,7 +3225,7 @@ namespace Corrigible.Desk.EditorTools
                         Cur.Note(id + ": kare dron #2'nin darbesinde, günlük " + (src.Current?.FieldLog is RaidFieldLogModel log ? string.Join(" / ", log.Lines.Select(l => l.Text)) : "kapalı") + ", etiketler " + string.Join(" ", src.Board.VisibleLabels.Select(l => l.name + "#" + l.unit)));
                         break;
                     case "R05":
-                        // Ek5-A8b (§3.9): tur 3/8, sivil sunucu G7'nin üstünde (hoverObj). Ek5-D1a: Alt basılı, bütün sıra kutuları (states7.js
+                        // Ek5-A8b (§3.9): tur 3, telsiz istasyonu G7'nin üstünde (hoverObj). Ek5-D1a: Alt basılı, bütün sıra kutuları (states7.js
                         // orderBtn 'held'). Tuş yerine SIRA'nın basılı tutuşu (aynı kural, aynı yol); kare çekilene dek sürer
                         src.Hover(new Vector2Int(6, 1));
                         hover = true;
@@ -3255,7 +3255,7 @@ namespace Corrigible.Desk.EditorTools
                         yield return Wait(0.6f);
                         break;
                     case "R08":
-                        // Ek5-A8b (§3.9): Quinn B5 seçili (YETİŞEMEZ), son turun onayı açık (EMRİ İLET onayın içinde)
+                        // Ek5-A8b (§3.9): Quinn B5 seçili, emrin onayı açık (EMRİ İLET onayın içinde)
                         src.Select('A');
                         src.EndTurn();
                         yield return Rev6Ek4RaidScenes.Moment(src, card);
@@ -3385,7 +3385,7 @@ namespace Corrigible.Desk.EditorTools
         {
             yield return EnsureRaid();
             var src = Src;
-            src.State.Turn = src.State.MaxTurns;
+            src.State.Turn = 8;
             src.Select('T');
             yield return Wait(0.3f);
             src.Arm();
@@ -3399,7 +3399,7 @@ namespace Corrigible.Desk.EditorTools
             var src = Src;
             var b = src.State.Clone();
             b.Escape = true;
-            b.Turn = b.MaxTurns;
+            b.Turn = 8;
             foreach (var u in b.Units.Where(u => u.Side == 'p')) { u.Moved = true; u.Acted = true; }
             src.OpenForValidation(b);
             yield return Frames(2);
@@ -3609,7 +3609,7 @@ namespace Corrigible.Desk.EditorTools
             if (src == null) throw new InvalidOperationException("pano anlık görüntüsü yok");
             var s = new BoardSnapshot
             {
-                English = src.English, Header = src.Header, Locked = false, LockReason = "", Editable = true, EntryLine = src.EntryLine, HurdaLine = src.HurdaLine,
+                English = src.English, Header = src.Header, Editable = true, EntryLine = src.EntryLine, HurdaLine = src.HurdaLine,
                 HurdaPlateLine = src.HurdaPlateLine, Folder = src.Folder, FolderCoverLine = src.FolderCoverLine,
                 SelectedId = src.SelectedId, Words = src.Words,
             };

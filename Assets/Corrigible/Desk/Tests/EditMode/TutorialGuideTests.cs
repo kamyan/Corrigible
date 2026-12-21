@@ -69,10 +69,8 @@ namespace Corrigible.Desk.Tests
             }
             var c = new PlanningTutorialContext();
             Assert.IsFalse(PlanningTutorialFlow.FirstNotes.Any(n => n.Topic(c)), "boş bağlamda not yok");
-            // Ek 5 (Ek5-B6b): giriş ve ara odanın son tur notu (firstLastTurn) kalktı; tek oda hedef odasıdır
-            Assert.IsFalse(ids.Contains("firstLastTurn"));
-            c.RaidLastTurnHard = true;
-            Assert.AreEqual("firstLastTurnHard", PlanningTutorialFlow.FirstNotes.First(n => n.Topic(c)).Id);
+            // Baskında tur sınırı yok: son turun notları da yok
+            CollectionAssert.IsEmpty(ids.Intersect(new[] { "firstLastTurn", "firstLastTurnHard" }));
             c.RaidDown = true;
             Assert.AreEqual("firstDown", PlanningTutorialFlow.FirstNotes.First(n => n.Topic(c)).Id, "öncelik: düşen uzman");
         }
@@ -190,7 +188,7 @@ namespace Corrigible.Desk.Tests
         {
             Assert.AreEqual(PlanningTutorialFlow.IndexOf("rest"), PlanningTutorialFlow.FromLegacyIndex(14));
             Assert.AreEqual(PlanningTutorialFlow.IndexOf("print"), PlanningTutorialFlow.FromLegacyIndex(15));
-            Assert.AreEqual(PlanningTutorialFlow.IndexOf("exposure"), PlanningTutorialFlow.FromLegacyIndex(23));
+            Assert.AreEqual(PlanningTutorialFlow.IndexOf("go"), PlanningTutorialFlow.FromLegacyIndex(23), "Ö7: eski konu adımı (İFŞA) kapanışa düşer");
             Assert.AreEqual(PlanningTutorialFlow.IndexOf("raidBoard"), PlanningTutorialFlow.FromLegacyIndex(11), "eski tek baskın adımı");
             Assert.AreEqual(0, PlanningTutorialFlow.FromLegacyIndex(-1));
             Assert.AreEqual(0, PlanningTutorialFlow.FromLegacyIndex(999));

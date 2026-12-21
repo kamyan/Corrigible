@@ -37,13 +37,13 @@ namespace Corrigible.Desk
         public string Person, Role;
         /// <summary>İkmal yükünü taşıyor (kartta sandık ve YÜK).</summary>
         public bool Carrying;
-        /// <summary>Seçili kişi kartının tek damgası (Ek5-E5b; gösterilen dilde): YETİŞEMEZ ya da KİLİTLİ; yoksa null.</summary>
+        /// <summary>Seçili kişi kartının damgası (Ek5-E5b; gösterilen dilde): KİLİTLİ; yoksa null.</summary>
         public string Stamp;
         /// <summary>Tesis aşama 9: uzman olmayan birimin kimliği (dördüncü kart: köpek; 0 ise harfle seçilen uzman) ve köpek kartı mı
         /// (istatistik satırında GÜÇ yok, hak satırı HAREKET + KOMUT). Örnek tahtada 0 / false.</summary>
         public int UnitId; public bool Dog;
-        /// <summary>Out: kaçışta çıkıştan tahliye edildi; Left: süre dolarken tahtada kaldı (Down da işaretli).</summary>
-        public bool Selected, Move, Ability, Armed, Down, Warn, Out, Left;
+        /// <summary>Out: kaçışta çıkıştan tahliye edildi.</summary>
+        public bool Selected, Move, Ability, Armed, Down, Warn, Out;
         /// <summary>Zırh plakası (ilk hasarı karşılar); yedek uzman (acemi); baskına çıkmadı (sığınakta yaralı).</summary>
         public int Armor; public bool Rookie, Absent;
         /// <summary>Kilit niyetinin hedefindeyse “KİLİT TEHDİDİ · #n”; kartın hak satırı yerine kırmızı (Revizyon 2 · S6c).</summary>
@@ -78,8 +78,8 @@ namespace Corrigible.Desk
     /// <summary>BU ODADA'nın bir bölümü (<see cref="RaidRoomRulesView"/>; Ek5-I6a): başlığı ve satırları.</summary>
     [Serializable] public sealed class RaidRoomRuleGroup { public string Head; public RaidRoomRule[] Rows = Array.Empty<RaidRoomRule>(); }
     /// <summary>İnceleme kartındaki şeyin türü: başlığın ve can karelerinin rengi. Plain nötr (kare, engel, donanım, kasa), Ai makine ve YZ dolabı,
-    /// Own ekip ve röle, Civil sivil sunucu (simgesiyle).</summary>
-    public enum RaidInspectTone { Plain, Ai, Own, Civil }
+    /// Own ekip, Station telsiz istasyonu (ekibin renginde, simgesiyle).</summary>
+    public enum RaidInspectTone { Plain, Ai, Own, Station }
     /// <summary>Üstüne gelinen karenin kartı (<see cref="RaidInspectCardView"/>).</summary>
     [Serializable] public sealed class RaidInspectorModel
     {
@@ -111,17 +111,19 @@ namespace Corrigible.Desk
     [Serializable] public sealed class RaidResultRow { public string Label,Value; }
     /// <summary>Onay panelinin satırı (Ek5-E10): Text, ardından Strong kalın; biri boş olabilir.</summary>
     [Serializable] public sealed class RaidConfirmLine { public string Text,Strong; }
-    /// <summary>Olay şeridinin haberleri (Ek5-V227): uyanan ya da kurulan makineler, savunmada dalga ve barikat turu, son tur, reddedilen oda raporu.</summary>
-    public enum RaidEventKind { Wake, Wave, Barricade, LastTurn, Rejected }
+    /// <summary>Olay şeridinin haberleri (Ek5-V227): uyanan ya da kurulan makineler, savunmada dalga ve barikat turu, reddedilen oda raporu.</summary>
+    public enum RaidEventKind { Wake, Wave, Barricade, Rejected }
     /// <summary>Olay şeridinin haberi (<see cref="RaidEventStripView"/>; Ek5-E11). Count makine sayısı, Wave dalganın numarası, Reason raporun ret nedeni; Text her
     /// yayımda gösterilen dilde yazılır.</summary>
     [Serializable] public sealed class RaidEventModel { public RaidEventKind Kind; public int Count,Wave; public string Reason,Text;
         /// <summary>Tehdit değil: kırmızı yazılmaz.</summary>
         public bool Calm=>Kind==RaidEventKind.Barricade; }
+    /// <summary>Telsiz istasyonu: canı ve karesi (“C3”). Canı bitince yıkılmıştır; üçü de yıkılırsa baskın kaybedilir.</summary>
+    [Serializable] public sealed class RaidStationModel { public int Hp,Max; public string Cell; public bool Broken=>Hp<=0; }
     [Serializable] public sealed class RaidUnusedModel { public char Letter; public string Name; public bool Move,Ability; public int ThreatOrder; }
     [Serializable] public sealed class RaidViewModel
     {
-        public bool LastTurn,Finished,Success,IsLootMission;
+        public bool Finished,Success,IsLootMission;
         /// <summary>Baskının odası, büyük harfle (“UPS ODASI”); harekât dışında boş. Ek 5 (Ek5-B6b): görev formu kalktı, veri durur.</summary>
         public string Place;
         /// <summary>Konum verisi (Ek 5, Ek5-B6b: konum kartı kalktı, veri durur): gerçek bina ve kampanyanın sektör/vardiya numarası.</summary>
@@ -151,11 +153,13 @@ namespace Corrigible.Desk
         public RaidEventModel EventHeld;
         /// <summary>Emrin onayında, hakkı duran uzmanlar.</summary>
         public RaidUnusedModel[] Unused=Array.Empty<RaidUnusedModel>();
-        /// <summary>Son turun onayının satırları (kaçış, saldırıda kaçıştan önce, savunma; Ek5-E10); turun onayı son turunki değilse boş.</summary>
-        public RaidConfirmLine[] LastTurnLines=Array.Empty<RaidConfirmLine>();
-        public int Turn, Turns, Civilians, CivilianBroken;
+        /// <summary>Oynanan tur. Baskının tur sınırı yoktur (20 Aralık 2026).</summary>
+        public int Turn;
+        /// <summary>Korunan telsiz istasyonları (<see cref="RaidStationPanelView"/>), tahtanın açılışındaki sırayla; yıkılan da listede kalır.</summary>
+        public RaidStationModel[] Stations=Array.Empty<RaidStationModel>();
         /// <summary>Bölge olayının tur şeridi: [tur] o turun sonunda işleyen olay (yoksa null; olaysız baskında null dizi). Ek5-G7: geçmiş turlar da
-        /// (o turda şeridin gösterdiği; tasarımda soluk çubuk); savunmada dalganın geliş turları.</summary>
+        /// (o turda şeridin gösterdiği; tasarımda soluk çubuk); savunmada dalganın geliş turları. Dizi bu turun ötesindeki
+        /// <see cref="Corrigible.Core.Baskin.TurnsAhead"/> turu da kapsar.</summary>
         public string[] TurnEvents;
         /// <summary>Ek5-G7 (ui7.js:33 <c>m.evC</c>): şeridin çubuğunun rengi, kuralın <c>uiMark</c>'ı; kural stili yoksa (savunma, eski olay)
         /// tasarımın varsayılanı (<c>rules.family.move.uiMark</c>, #9B6BE6). Olay yoksa null.</summary>

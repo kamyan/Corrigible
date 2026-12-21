@@ -10,8 +10,8 @@ namespace Corrigible.Desk.Bridge
     /// </summary>
     public static class RaidRoomRulesText
     {
-        /// <summary>Savunma tahtasında işlemeyen bölge özellikleri (<c>Baskin.DefenseBoard</c>; Ek5-V419): uyanma, başlangıç makinesi ve hedef dolap yok, süre kısalmaz.</summary>
-        static readonly HashSet<string> AttackOnly = new HashSet<string> { "guvenli", "kisa", "takviye", "zirhli", "fabrika", "sis" };
+        /// <summary>Savunma tahtasında işlemeyen bölge özellikleri (<c>Baskin.DefenseBoard</c>; Ek5-V419): uyanma, başlangıç makinesi ve hedef dolap yok.</summary>
+        static readonly HashSet<string> AttackOnly = new HashSet<string> { "guvenli", "takviye", "zirhli", "fabrika", "sis" };
 
         /// <summary>İşaretli kareleri turun sonunda işlemeyen olaylar (<c>Baskin.EventEnd</c>'de adımları yok): bant, su, soğuk koridor ve Katar'ın kenarı.</summary>
         static readonly HashSet<string> NoTurnEnd = new HashSet<string> { "yuruyenyol", "bolme", "koridor", "katar" };
@@ -86,16 +86,15 @@ namespace Corrigible.Desk.Bridge
             yield return Loc.T("Önce niyeti oku: hangi makine nereye vuracak. Hamleni ona göre yap.");
             yield return Loc.T("Yürümeden önce önizlemedeki uyarıyı oku.");
             yield return Loc.T("Canı biten uzman yere düşer, kartı kapanır.");
-            // Son YZ'nin çekirdeği kilitlenmez, taşınır (Baskin.EndTurn)
-            if (early)
-                yield return B.IsCore ? Loc.T("Süre dolduğunda hedef alınmamışsa YZ çekirdeğini taşır, baskın kaybedilir.")
-                    : Loc.T("Süre dolduğunda hedef alınmamışsa hedef kilitlenir, baskın kaybedilir.");
+            yield return Loc.T("Tur sınırı yok. Üç telsiz istasyonu da yıkılırsa ya da bütün uzmanlar düşerse baskın kaybedilir.");
             if (attack && B.SpawnPerTurn > 0 && CanWake(shown)) yield return Loc.T("Uyanma karesinin üstünde durmak şart değil; uzak durmak da bir çare.");
             if (early && DeviceStands(shown) && shown.Units.Any(u => u.Type == "tek" && Baskin.IsSpecialist(u) && Baskin.OnBoard(u)))
                 yield return Loc.T("Teknisyen yol üstündeki donanımı sabote edebilir; hedefe varmadan bak.");
             if (B.Ev != null && !NoTurnEnd.Contains(B.Ev.Id))
                 yield return Loc.T("Olayın işaretli kareleri turun sonunda işleyebilir; zamanı karenin kartında yazar.");
-            if (guide) yield return Loc.T("Rehber yetenek istiyor ama hedef yoksa SONRAKİ ile geç.");
+            // Öğretici baskında rehber her hamleyi gösterir, girdi kapısı yalnız onu işletir (Ö-K2): SONRAKİ ile geçilecek yetenek adımı yok
+            if (guide) yield return B.Params?.Tutorial == true ? Loc.T("Rehber her hamleyi tek tek gösterir; yalnız işaretli hamle işler.")
+                : Loc.T("Rehber yetenek istiyor ama hedef yoksa SONRAKİ ile geç.");
         }
 
         /// <summary>Bu tahtada daha makine uyanabilir: işaretli uyanma karesi ya da ayakta kopya dolabı var (<c>Baskin.PlaceSpawns</c>). BÖLGE'nin cümleleri odanın

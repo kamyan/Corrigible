@@ -627,9 +627,10 @@ namespace Corrigible.Tests
             var e = AddMachine(B, type, at);
             e.Intent = new Baskin.Intent { Kind = kind, Dir = dir };
             e.Order = 1;
+            if (kind == "blast") Place(BySlot(B, 0), Pt(at.X + 1, at.Y));
             Assert.IsTrue(Baskin.EndTurn(B));
             var o = B.Cells[objAt.Y, objAt.X].O;
-            Assert.AreEqual(counters[2] >= 1 && (objK == "tel" || objK == "kalas" && counters[2] >= 2) && kind != "shoot", B.FxList.Any(f => f.K == "cut"), type + " " + objK);
+            Assert.AreEqual(counters[2] >= 1 && (objK == "tel" || objK == "kalas" && counters[2] >= 2) && kind == "blast", B.FxList.Any(f => f.K == "cut"), type + " " + objK);
             return o == null ? -1 : o.Hp;
         }
 
@@ -637,20 +638,20 @@ namespace Corrigible.Tests
         public void Cutter_MachineIntents_WireAndPlank()
         {
             int W = DirOf(new[] { -1, 0 });
-            // Yakın vuruş (bakım 2): kademe 0'da tel 3 → 1, kademe 1'de kesilir
-            Assert.AreEqual(1, MachineHit(Lv(), "bakim", "melee", W, Pt(4, 3), "tel", Pt(3, 3), 3));
-            Assert.AreEqual(-1, MachineHit(Lv(orme: 1), "bakim", "melee", W, Pt(4, 3), "tel", Pt(3, 3), 3));
-            // Kalas yalnız kademe 2'de +1
-            Assert.AreEqual(1, MachineHit(Lv(orme: 1), "bakim", "melee", W, Pt(4, 3), "kalas", Pt(3, 3), 3));
-            Assert.AreEqual(-1, MachineHit(Lv(orme: 2), "bakim", "melee", W, Pt(4, 3), "kalas", Pt(3, 3), 3));
-            // Havan ve patlama +1
-            Assert.AreEqual(2, MachineHit(Lv(), "havan", "lob", W, Pt(4, 3), "tel", Pt(1, 3), 3));
-            Assert.AreEqual(1, MachineHit(Lv(orme: 1), "havan", "lob", W, Pt(4, 3), "tel", Pt(1, 3), 3));
+            // Makine engele nişan almaz (kayıt 27): yakın vuruş ve havan ateşini tutar, önlem kademesinden bağımsız
+            foreach (var lv in new[] { Lv(), Lv(orme: 1), Lv(orme: 2) })
+            {
+                Assert.AreEqual(3, MachineHit(lv, "bakim", "melee", W, Pt(4, 3), "tel", Pt(3, 3), 3));
+                Assert.AreEqual(3, MachineHit(lv, "bakim", "melee", W, Pt(4, 3), "kalas", Pt(3, 3), 3));
+                Assert.AreEqual(3, MachineHit(lv, "havan", "lob", W, Pt(4, 3), "tel", Pt(1, 3), 3));
+                Assert.AreEqual(3, MachineHit(lv, "dron", "shoot", W, Pt(5, 3), "tel", Pt(4, 3), 3));
+            }
+            // Uzmana patlayan robotun alanındaki engel yine hasar alır: tel 1, kademe 1'den +1; kalas yalnız kademe 2'de +1; hurda hiç
+            Assert.AreEqual(2, MachineHit(Lv(), "bomba", "blast", 0, Pt(4, 3), "tel", Pt(3, 3), 3));
             Assert.AreEqual(1, MachineHit(Lv(orme: 1), "bomba", "blast", 0, Pt(4, 3), "tel", Pt(3, 3), 3));
-            // Atış teli geçer (hasar yok)
-            Assert.AreEqual(3, MachineHit(Lv(orme: 2), "dron", "shoot", W, Pt(5, 3), "tel", Pt(4, 3), 3));
-            // Hurda kesici kolun nesnesi değil
-            Assert.AreEqual(1, MachineHit(Lv(orme: 2), "bakim", "melee", W, Pt(4, 3), "hurda", Pt(3, 3), 3));
+            Assert.AreEqual(2, MachineHit(Lv(orme: 1), "bomba", "blast", 0, Pt(4, 3), "kalas", Pt(3, 3), 3));
+            Assert.AreEqual(1, MachineHit(Lv(orme: 2), "bomba", "blast", 0, Pt(4, 3), "kalas", Pt(3, 3), 3));
+            Assert.AreEqual(2, MachineHit(Lv(orme: 2), "bomba", "blast", 0, Pt(4, 3), "hurda", Pt(3, 3), 3));
         }
 
         /// <summary>Çelik tel seti (cevap): tel 3 + 1 can; kesici kollu bakım (3) tek vuruşta kesemez.</summary>
@@ -671,7 +672,7 @@ namespace Corrigible.Tests
             Gear(t2, FacilityGear.Wire, 2);
             Assert.IsTrue(Baskin.DoAction(C, t2.Id, Baskin.ActPlank, 4, 3));
             Assert.AreEqual(B0.facilityPlankHp, C.Cells[3, 4].O.Hp, "kalas değişmez");
-            Assert.AreEqual(1, MachineHit(Lv(orme: 1), "bakim", "melee", DirOf(new[] { -1, 0 }), Pt(4, 3), "tel", Pt(3, 3), 4, new[] { FacilityGear.AnsSteelWire }));
+            Assert.AreEqual(2, MachineHit(Lv(orme: 1), "bomba", "blast", 0, Pt(4, 3), "tel", Pt(3, 3), 4, new[] { FacilityGear.AnsSteelWire }));
         }
 
         // ---------- ele · Kısa bağ ----------
@@ -800,19 +801,19 @@ namespace Corrigible.Tests
             Assert.IsNull(B.Cells[3, 6].O);
             Assert.IsTrue(B.FxList.Any(f => f.K == "break" && f.Obj == "yayici"));
             Assert.IsTrue(Baskin.CanAction(B, d, Baskin.ActBark), "kırılınca açılır");
-            // Makine yayıcıya bilerek vurmaz; patlama alanında da kaçınır
+            // Makine yayıcıya vurmaz, yalnız yayıcı için patlamaz
             var C = FlatB(Lv(kopek: 1));
             C.Cells[3, 3].O = Obj("yayici", 1);
             var m = AddMachine(C, "bakim", Pt(4, 3));
-            Assert.AreEqual(-10, Baskin.TestScore(C, m, "melee", DirOf(new[] { -1, 0 })));
+            Assert.AreEqual(0, Baskin.TestScore(C, m, "melee", DirOf(new[] { -1, 0 })));
             var bomb = AddMachine(C, "bomba", Pt(3, 4));
-            Assert.AreEqual(-10, Baskin.TestScore(C, bomb, "blast", 0));
+            Assert.AreEqual(0, Baskin.TestScore(C, bomb, "blast", 0));
             // Atışı keser
             var D = FlatB(Lv(kopek: 1));
             D.Cells[3, 3].O = Obj("yayici", 1);
             var dr = AddMachine(D, "dron", Pt(5, 3));
             Place(BySlot(D, 2), Pt(1, 3));
-            Assert.AreEqual(-10, Baskin.TestScore(D, dr, "shoot", DirOf(new[] { -1, 0 })), "atış yayıcıda durur");
+            Assert.AreEqual(0, Baskin.TestScore(D, dr, "shoot", DirOf(new[] { -1, 0 })), "atış yayıcıda durur");
             D.Cells[3, 3].O = null;
             Assert.Greater(Baskin.TestScore(D, dr, "shoot", DirOf(new[] { -1, 0 })), 0, "yayıcısız atış uzmana");
         }

@@ -70,7 +70,7 @@ namespace Corrigible.Tests
             var B = sim.OpenRaidRoom();
             Calm(B);
             AddTally(B, t);
-            for (int guard = 0; guard < 30 && B.Phase == "player"; guard++) Assert.IsTrue(Baskin.EndTurn(B));
+            BreakStations(B);
             Assert.AreEqual("lost", B.Phase);
             Assert.IsTrue(sim.AdvanceRaidRoom(sim.RaidRoomReport(B)).Ok);
             Assert.IsTrue(sim.RaidRoomsClosed);

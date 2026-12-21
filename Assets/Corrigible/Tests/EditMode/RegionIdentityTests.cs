@@ -120,13 +120,14 @@ namespace Corrigible.Tests
         public void BoardTraits_ChangeTheBoard_WithoutClosingThePath()
         {
             var plain = Baskin.Create(P(41));
-            Assert.AreEqual(6, plain.MaxTurns);
-            Assert.AreEqual(5, Baskin.Create(P(41, "kisa")).MaxTurns);
+            var thin = P(41, "kisa");
+            thin.CivilianHp = 3;
+            Assert.IsTrue(Baskin.Stations(Baskin.Create(thin)).All(t => t.O.Max == 2), "Eski direkler: istasyon canı bir az");
             Assert.IsNotEmpty(plain.Spawns);
             Assert.IsEmpty(Baskin.Create(P(41, "guvenli")).Spawns, "ilk tur uyanma yok");
             Assert.IsTrue(Baskin.Create(P(41, "sis")).Fog);
             Assert.AreEqual(Baskin.TargetsLeft(plain)[0].O.Max + 1, Baskin.TargetsLeft(Baskin.Create(P(41, "zirhli")))[0].O.Max);
-            Assert.AreEqual(Count(plain, "civ") + 2, Count(Baskin.Create(P(41, "kalabalik")), "civ"));
+            Assert.AreEqual(Count(plain, "civ"), Count(Baskin.Create(P(41, "kalabalik")), "civ"), "özellik istasyon eklemez");
             Assert.AreEqual(Count(plain, "cool") + 2, Count(Baskin.Create(P(41, "sogutma")), "cool"));
             Assert.AreEqual(Count(plain, "spawner") + 1, Count(Baskin.Create(P(41, "fabrika")), "spawner"));
             Assert.AreEqual(Cells(plain, "cable") + 3, Cells(Baskin.Create(P(41, "sebeke")), "cable"));

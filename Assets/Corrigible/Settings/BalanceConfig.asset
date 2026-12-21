@@ -43,9 +43,6 @@ MonoBehaviour:
     liberationDynamiteCharges: 2
     liberationSmokeCharges: 3
     liberationRegionEvents: 1
-    facilityEntryTurns: 6
-    facilityMiddleTurns: 6
-    facilityTargetTurns: 8
     facilityEntryMachines: 1
     facilityMiddleMachines: 1
     facilityTargetMachines: 3
@@ -108,7 +105,7 @@ MonoBehaviour:
     facilityDogShifts: 3
     facilityEarIntel: 1
     facilitySpareCharges: 1
-    facilityOpenLineTurns: 1
+    facilityOpenLineTurns: 2
     facilityThresholdTurns: 1
     facilityInfirmaryShifts: 1
     facilityWorkbenchShifts: 1
@@ -136,12 +133,10 @@ MonoBehaviour:
     facilityMarks: 1
     facilityRepairPerShift: 1
     facilityDefenseEnabled: 1
-    facilityDefenseTurns: 10
     facilityDefenseFirstWave: 2
     facilityDefenseWaveTurns: 3
     facilityDefenseWaves: 3
     facilityDefenseWaveBase: 1
-    facilityDefenseRelayHp: 4
     facilityDefenseRoomTrust: 1
     facilityCoverRelayHp: 1
     facilityFallInjuryTurns: 5
@@ -158,6 +153,7 @@ MonoBehaviour:
     facilityFrostTurns: 2
     facilitySealHp: 3
     facilityBuildDamage: 1
+    facilityWallHits: 2
     infiltratorFieldEnabled: 1
     infiltratorTellMaxDelay: 4
     infiltratorTurn: 2
@@ -238,6 +234,7 @@ MonoBehaviour:
     boardFieldSkillMoveTier: 2
     boardFieldSkillMoveBonus: 1
     boardMaxFieldMove: 5
+    boardMinFieldMove: 3
     boardFieldSkillPowerTier: 3
     boardFieldSkillPowerBonus: 1
     boardMaxFieldPower: 2

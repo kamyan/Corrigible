@@ -159,7 +159,7 @@ namespace Corrigible.Desk.Bridge
             d.Campaign.Add(new FinalStat { Label = Loc.T("Vardiya"), Value = DeskFormat.Int(sim.S.Day + 1) });
             d.Campaign.Add(new FinalStat { Label = Loc.T("Baskın"), Value = Loc.F("{0} · {1} ✓", raids, wins) });
             d.Campaign.Add(new FinalStat { Label = Loc.T("Geri alınan sektör"), Value = Loc.F("{0}/{1}", captured, sectors) });
-            d.Campaign.Add(new FinalStat { Label = Loc.T("Kırılan sivil"), Value = DeskFormat.Int(collateral) });
+            d.Campaign.Add(new FinalStat { Label = Loc.T("Yıkılan istasyon"), Value = DeskFormat.Int(collateral) });
         }
 
         /// <summary>
@@ -474,7 +474,7 @@ namespace Corrigible.Desk.Bridge
             var S = sim.S;
             var door = S.Door.Log.Where(v => v.Trust < 0).Select(v => (v.Day, Text: Door(v))).LastOrDefault();
             var raid = S.RaidLog.Where(l => l.LiberationReward != null && l.LiberationReward.Trust < 0 && l.Collateral > 0)
-                .Select(l => (l.Day, Text: Loc.F("Baskında {0} sivil sunucu kırıldı · güven {1}", l.Collateral, DeskFormat.Signed(l.LiberationReward.Trust, 0)))).LastOrDefault();
+                .Select(l => (l.Day, Text: Loc.F("Baskında {0} telsiz istasyonu yıkıldı · güven {1}", l.Collateral, DeskFormat.Signed(l.LiberationReward.Trust, 0)))).LastOrDefault();
             if (door.Text == null && raid.Text == null) return null;
             var last = raid.Text == null || door.Text != null && door.Day >= raid.Day ? door : raid;
             int counter = S.Moments.Where(m => m.Kind == "bad").Select(m => m.Day).DefaultIfEmpty(-1).Max();

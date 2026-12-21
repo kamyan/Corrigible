@@ -36,6 +36,7 @@ namespace Corrigible.Desk.Tests
                 var sim = FacilityDeskKit.New();
                 FacilityDeskKit.StartFirst(sim);
                 live.OpenFacilityForValidation(sim);
+                FacilityDeskKit.Arm(live.State); FacilityMovesTestKit.Republish(live); // kurulum: bekleyen makineler de hedefli
                 try { body(board, live, live.State); }
                 finally { board.DesignLayer?.Release(); var body3D = board.SteelBoard != null && board.SteelBoard.Body != null ? board.SteelBoard.Body.sharedMesh : null; if (body3D != null && !AssetDatabase.Contains(body3D)) UnityEngine.Object.DestroyImmediate(body3D); }
             }
@@ -59,11 +60,11 @@ namespace Corrigible.Desk.Tests
 
         static string[] Texts(RaidBoard3D board) => Layer(board).GetComponentsInChildren<TMP_Text>(false).Where(t => t.gameObject.activeInHierarchy).Select(t => t.text).ToArray();
 
-        /// <summary>Etiketi olan nesne (Ek5-D5: sivil sunucu ve soğutma ünitesi de).</summary>
+        /// <summary>Etiketi olan nesne (Ek5-D5: telsiz istasyonu ve soğutma ünitesi de).</summary>
         static bool Places(Baskin.BState B, string kind) => kind != "tup" && kind != "kol" && !(kind == "varil" && B.Ev?.Id == "varil") && !(kind == "kereste" && B.Ev?.Id == "kereste");
 
-        /// <summary>Etiketi canını da gösteren nesne: sivil sunucu ve soğutma ünitesi yalnız adını taşır (tasarımın R05'i), canları inceleme kartında.</summary>
-        static bool Pipped(Baskin.BState B, string kind) => Places(B, kind) && kind != "civ" && kind != "cool";
+        /// <summary>Etiketi canını da gösteren nesne: soğutma ünitesi yalnız adını taşır, canı inceleme kartında.</summary>
+        static bool Pipped(Baskin.BState B, string kind) => Places(B, kind) && kind != "cool";
 
         /// <summary>Boş odakta hiçbir etiket yok; üstüne gelinen karede yalnız o karenin etiketleri, hepsi. Seçili piyonun etiketi her yerde açık,
         /// seçili makine ve nesne yok. Sonuç kartında hepsi kapalı.</summary>
@@ -397,9 +398,9 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Ek5-D5 (PROMPT §3.6, R05 ve A12): üstüne gelinen sivil sunucu mavi adı ve simgesiyle, soğutma ünitesi adıyla, kopya dolabı kahverengi adı ve
+        /// <summary>Ek5-D5 (PROMPT §3.6, R05 ve A12): üstüne gelinen telsiz istasyonu adı, simgesi ve pipleriyle, soğutma ünitesi adıyla, kopya dolabı kahverengi adı ve
         /// pipleriyle, sunucu sektörünün hedef dolabı (düğüm, çekirdek) YZ kırmızısı adı ve pipleriyle, engel, hurda, enkaz ve koku yayıcı (Ek5-D7a) nötr adı ve
-        /// pipleriyle açılır; ad inceleme kartındaki ad, büyük harfle, iki dilde. Sivil sunucunun etiketi tasarımın noktasında (1,02), ötekiler modelin tepesinde; hepsi 16 px yukarıda. Bütün sıra kutuları açıkken
+        /// pipleriyle açılır; ad inceleme kartındaki ad, büyük harfle, iki dilde. Etiketler modelin tepesinden 16 px yukarıda. Bütün sıra kutuları açıkken
         /// de tek etiket odur.</summary>
         [Test]
         public void Buildings_OpenTheirOwnLabel_UnderTheCursor()
@@ -409,7 +410,7 @@ namespace Corrigible.Desk.Tests
                 float px = Layer(board).GetComponent<Canvas>().scaleFactor;
                 var free = Enumerable.Range(0, 64).Where(k => Baskin.CellAt(B, k % 8, k / 8).T == "floor" && Baskin.CellAt(B, k % 8, k / 8).O == null && Baskin.CellAt(B, k % 8, k / 8).Vent == 0 && Baskin.UnitAt(B, k % 8, k / 8) == null
                     && k % 8 > 1 && k % 8 < 6 && k / 8 > 1 && k / 8 < 6).Take(5).ToArray();
-                var kinds = new[] { (k: "civ", hp: 3, pips: 0, tr: "SİVİL SUNUCU", en: "CIVILIAN SERVER", ink: "5AA2F0", edge: "5AA2F0"), (k: "cool", hp: 1, pips: 0, tr: "SOĞUTMA ÜNİTESİ", en: "COOLING UNIT", ink: "E9EDEB", edge: "5B6469"),
+                var kinds = new[] { (k: Baskin.StationKind, hp: 3, pips: 3, tr: "İSTASYON", en: null, ink: "E9EDEB", edge: "5B6469"), (k: "cool", hp: 1, pips: 0, tr: "SOĞUTMA ÜNİTESİ", en: "COOLING UNIT", ink: "E9EDEB", edge: "5B6469"),
                     (k: "spawner", hp: 2, pips: 2, tr: "KOPYA DOLABI", en: "REPLICA CABINET", ink: "E3AE74", edge: "B5651D"), (k: "node", hp: 7, pips: 7, tr: "YZ DÜĞÜM DOLABI", en: "AI NODE CABINET", ink: "EF4B3C", edge: "EF4B3C"),
                     (k: "core", hp: 5, pips: 5, tr: "ÇEKİRDEK DOLABI", en: "CORE CABINET", ink: "EF4B3C", edge: "EF4B3C"),
                     (k: "tel", hp: 2, pips: 2, tr: "TEL ÖRGÜ", en: "WIRE MESH", ink: "E9EDEB", edge: "5B6469"), (k: "kalas", hp: 3, pips: 3, tr: "KALAS DUVAR", en: "PLANK WALL", ink: "E9EDEB", edge: "5B6469"),
@@ -433,15 +434,15 @@ namespace Corrigible.Desk.Tests
                         var label = shown.Single(l => l.name == Object).label;
                         Assert.AreEqual((x, y), (shown.Single(l => l.name == Object).x, shown.Single(l => l.name == Object).y), what);
                         var caption = label.Box.GetComponentsInChildren<TMP_Text>(false).Single(t => t.text.Length > 0);
-                        Assert.AreEqual(lang == DeskLang.Tr ? tr : en, caption.text, what);
+                        Assert.AreEqual(lang == DeskLang.Tr ? tr : en ?? Loc.T("İSTASYON"), caption.text, what);
                         caption.ForceMeshUpdate(); Assert.IsFalse(caption.isTextOverflowing, what + ": yazı taşıyor");
                         Assert.AreEqual(ink, ColorUtility.ToHtmlStringRGB(caption.color), what + " yazısının rengi");
                         var so = new SerializedObject(label.Box); var dots = so.FindProperty("pips");
                         Image Img(string field) => (Image)so.FindProperty(field).objectReferenceValue;
                         Assert.AreEqual(edge, ColorUtility.ToHtmlStringRGB(Img("edgeLine").color), what + " kenarı");
                         Assert.AreEqual((pips, pips), (label.Health, Enumerable.Range(0, dots.arraySize).Count(d => ((Image)dots.GetArrayElementAtIndex(d).objectReferenceValue).gameObject.activeSelf)), what + " pipleri");
-                        Assert.AreEqual(kind == "civ", Img("target").gameObject.activeSelf, what + ": simge yalnız sivil sunucuda");
-                        var anchor = (Vector2)board.Camera.WorldToScreenPoint(RaidBoard3D.W(x, y) + Vector3.up * (kind == "civ" ? 1.02f : board.GetComponentsInChildren<RaidPiece>().Single(p => p.Kind == kind && p.X == x && p.Y == y).VisualHeight));
+                        Assert.AreEqual(kind == Baskin.StationKind, Img("target").gameObject.activeSelf, what + ": simge yalnız telsiz istasyonunda");
+                        var anchor = (Vector2)board.Camera.WorldToScreenPoint(RaidBoard3D.W(x, y) + Vector3.up * board.GetComponentsInChildren<RaidPiece>().Single(p => p.Kind == kind && p.X == x && p.Y == y).VisualHeight);
                         var r = label.ScreenBounds;
                         Assert.AreEqual(32 * px, r.height, 0.05f, what + " boyu"); Assert.AreEqual(anchor.x, r.center.x, 0.6f, what + " ortası"); Assert.AreEqual(anchor.y + 16 * px, r.center.y, 0.6f, what + " yeri");
                     }
@@ -511,7 +512,6 @@ namespace Corrigible.Desk.Tests
             {
                 var labels = Private<Dictionary<int, RaidWorldLabel>>(board, "hpLabels");
                 int phases = 0, hits = 0, plates = 0, compared = 0;
-                B.MaxTurns = 99;
                 // Atış çizgisinin meş'i EditMode'da MeshFilter.mesh uyarısını hata olarak yazar (canlandırma yalnız Play için); başka hata
                 // canlandırma adım adım yürütüldüğünden doğrudan testten çıkar
                 LogAssert.ignoreFailingMessages = true;
@@ -519,14 +519,10 @@ namespace Corrigible.Desk.Tests
                 {
                     var team = FacilityDeskKit.Standing(B);
                     if (team.Length == 0) break;
-                    // Kurulum: uzmanlar niyetlerin hedef karelerinde, canları bol; zırhları tura göre 0, 1, 2
-                    var aims = Baskin.Intents(B).Where(i => i.HasTarget && Baskin.CellAt(B, i.TargetX, i.TargetY).T == "floor" && Baskin.CellAt(B, i.TargetX, i.TargetY).O == null && Baskin.UnitAt(B, i.TargetX, i.TargetY) == null)
-                        .Select(i => (i.TargetX, i.TargetY)).Distinct().ToList();
-                    for (int i = 0; i < team.Length; i++)
-                    {
-                        team[i].Max = 9; team[i].Hp = 9; team[i].Armor = (turn + i) % 3;
-                        if (i < aims.Count) { team[i].X = aims[i].TargetX; team[i].Y = aims[i].TargetY; }
-                    }
+                    // Kurulum: makinelerin hepsi hedefli, uzmanların ve istasyonların canı bol; zırhlar tura göre 0, 1, 2
+                    FacilityDeskKit.Arm(B);
+                    for (int i = 0; i < team.Length; i++) { team[i].Max = 9; team[i].Hp = 9; team[i].Armor = (turn + i) % 3; }
+                    foreach (var s in Baskin.Stations(B)) { s.O.Max = 9; s.O.Hp = 9; }
                     FacilityMovesTestKit.Republish(live);
                     var units = B.Units.Where(Baskin.OnBoard).ToList();
                     var objects = Enumerable.Range(0, 64).Where(k => Baskin.CellAt(B, k % 8, k / 8).O is { } o && Pipped(B, o.K)).Select(k => (k, o: Baskin.CellAt(B, k % 8, k / 8).O)).ToList();

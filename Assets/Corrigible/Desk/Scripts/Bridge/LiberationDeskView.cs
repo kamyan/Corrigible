@@ -112,10 +112,11 @@ namespace Corrigible.Desk.Bridge
             if (game != null) { game.NewGameStarted -= NewGame; game.GameLoaded -= Loaded; }
         }
 
-        // Kamera girdisi hikâye ve baskına yaklaşma boyunca kilitli
+        // Kamera girdisi hikâye, baskına yaklaşma ve sığınak turu boyunca kilitli
         void LateUpdate()
         {
-            if (desk != null) desk.ExternalBlocked = storyOpen || launcher != null && launcher.IsTransitioning;
+            // Ö-K8: sığınak turu ekranı kararttığında masa ve kamera kıpırdamaz
+            if (desk != null) desk.ExternalBlocked = storyOpen || launcher != null && launcher.IsTransitioning || SiginakTutorial.TourOpen;
         }
 
         /// <summary>Haritaya tıklama ve 3 kısayolu: harita pozu ve görev fişi.</summary>

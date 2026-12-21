@@ -20,14 +20,14 @@ namespace Corrigible.Desk.Tests
     {
         static readonly string[] Types = { "taret", "vinc", "yem" };
 
-        /// <summary>Makine evresini kopyada koşturur: niyetsiz makineler, uyanma yok; son tur (olay adımı ve yeni plan çalışmaz,
-        /// aygıtlar yine çalışır). Evrenin efektleri.</summary>
+        /// <summary>Makine evresini kopyada koşturur: niyetsiz makineler, uyanma yok; evrenin sonundaki yeni plan makineleri
+        /// yürütmez (<c>StillTurns</c>). Evrenin efektleri.</summary>
         static List<Baskin.Fx> Phase(Baskin.BState B)
         {
             var C = B.Clone();
             foreach (var e in C.Units.Where(u => u.Side == 'e')) { e.Intent = null; e.Idle = false; }
             C.Spawns.Clear(); C.SpawnPerTurn = 0;
-            C.Turn = C.MaxTurns;
+            C.StillTurns = C.Turn + 1;
             Assert.IsTrue(Baskin.EndTurn(C), "evre koşmadı");
             return C.FxList.ToList();
         }
@@ -171,7 +171,7 @@ namespace Corrigible.Desk.Tests
             var C = B.Clone();
             foreach (var e in C.Units.Where(u => u.Side == 'e')) { e.Intent = null; e.Idle = false; }
             C.Spawns.Clear(); C.SpawnPerTurn = 0;
-            C.Turn = C.MaxTurns;
+            C.StillTurns = C.Turn + 1;
             Assert.IsTrue(Baskin.EndTurn(C), "evre koşmadı");
             return C;
         }

@@ -602,10 +602,10 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("5 recipes · " + locked + " locked", en.BookLine);
         }
 
-        // ================================================================== B10 · kilitli plan
+        // ================================================================== B10 · düzenlenemeyen plan
 
         [Test]
-        public void Book_Locked_RecipePressShakes_NoLift()
+        public void Book_NotEditable_NoLift_PagesStillTurn()
         {
             var b = Build();
             var v = b.view;
@@ -613,36 +613,21 @@ namespace Corrigible.Desk.Tests
             var read = v.BasePose.position;
             var gr = G(true);
 
-            // kilitli: kart kalkmaz, kök 2 mm titrer, ret sesi; defter okunur (sayfa çevrilir)
-            v.Locked = true;
+            // düzenlenemez (baskın, hikâye): tarif bölgesi yok; kart kalkmaz, ses ve titreme yok; defter okunur (sayfa çevrilir)
             v.RecipesDraggable = false;
             b.sounds.Clear();
             var e = Event(b.hitR.gameObject, b.right.WorldAt(gr.Box.center));
             v.OnPointerDown(e);
             v.OnBeginDrag(e);
-            Assert.IsEmpty(b.lifted, "kilitli planda tarif kalkmaz");
-            CollectionAssert.AreEqual(new[] { BoardSound.Deny }, b.sounds);
-            Assert.AreEqual(BookState.Open, v.State);
-            Assert.AreEqual(2f, Token("motion.board.denyShakeMm"), 1e-6f);
-            float shakeS = RecipeBookView.DenyS;
-            Step(v, shakeS / 6f);
-            float dx = (b.book.transform.localPosition - read).x * 1000f;
-            Assert.AreEqual(RecipeBookView.DenyMm, Mathf.Abs(dx), 0.15f, "titreme genliği 2 mm (yanal, pano x)");
-            Step(v, shakeS);
-            Near(read, b.book.transform.localPosition, 1e-5f, "titreme biter, okuma pozu");
-            ClickPage(b, true, NextCorner);
-            Assert.AreEqual(BookState.Turning, v.State, "kilitli defter de çevrilir");
-            Step(v, RecipeBookView.TurnS + 0.02f);
-
-            // düzenlenemez ama kilitsiz ([A]/baskın): tarif bölgesi yok, hiçbir şey olmaz
-            v.Locked = false;
-            v.RecipesDraggable = false;
-            b.sounds.Clear();
-            e = Event(b.hitR.gameObject, b.right.WorldAt(gr.Box.center));
-            v.OnPointerDown(e);
-            v.OnBeginDrag(e);
-            Assert.IsEmpty(b.lifted);
+            Assert.IsEmpty(b.lifted, "düzenlenemeyen planda tarif kalkmaz");
             Assert.IsEmpty(b.sounds);
+            Assert.AreEqual(BookState.Open, v.State);
+            Step(v, RecipeBookView.DenyS / 6f);
+            Near(read, b.book.transform.localPosition, 1e-5f, "defter yerinde");
+            ClickPage(b, true, NextCorner);
+            Assert.AreEqual(BookState.Turning, v.State, "düzenlenemezken de çevrilir");
+            Step(v, RecipeBookView.TurnS + 0.02f);
+            b.sounds.Clear();
 
             // [B] düzenlenebilir: sürükleme eşiğinde tarif kalkar (sayfadaki kutunun pozuyla); alçalmayı sunucu ister
             v.RecipesDraggable = true;

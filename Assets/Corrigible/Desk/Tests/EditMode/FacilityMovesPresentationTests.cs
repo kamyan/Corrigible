@@ -386,20 +386,8 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void Warnings_TimeoutAndFatal_Bodies()
+        public void Retreat_SaysTheLyingDie()
         {
-            Sade();
-            Put(E, 2, 3); MakeBody(E);
-            B.Turn = B.MaxTurns;
-            FacilityMovesTestKit.Republish(source);
-            // Emrin tek odası hedef odası: kaçıştan önce süre dolarsa Core baskını kaybettirir. Ek5-S83 (b), Ek5-E10: o tur da sorulur, satırı bunu söyler
-            Assert.AreEqual(RoomType.Target, B.Room.Type);
-            var line = source.Current.LastTurnLines.Single();
-            Assert.AreEqual((Loc.T("Süre bu tur doluyor."), Loc.T("Baskın kaybedilir.")), (line.Text, line.Strong));
-            // Tesisin girişinde son tur (kaçış): yatan gövdeler de ölüm uyarısında
-            B.Escape = true;
-            FacilityMovesTestKit.Republish(source);
-            StringAssert.Contains(Loc.F("{0} yerde: taşınmazsa ölür.", string.IsNullOrEmpty(E.PersonName) ? source.Current.Team.First(t => t.Letter == 'E').Name : E.PersonName), string.Join("\n", source.Current.LastTurnLines.Select(l => l.Text)));
             // Geri çekilme: tesiste ayrı gövde metni (görünümde)
             Assert.AreEqual(Loc.T("Ekip binadan çıkar; operasyon başarısız sayılır. Yerde yatanlar ölür."), RaidText.Get("raid.retreat.bodyFacility"));
         }
@@ -455,7 +443,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Ek5-Y2 (Ek5-S76 a): ekipte Sedye varken yatan gövdenin sözleri doğru kuralı söyler (karenin kartı, son turun onayı, KURALLAR), çıkış
+        /// Ek5-Y2 (Ek5-S76 a): ekipte Sedye varken yatan gövdenin sözleri doğru kuralı söyler (karenin kartı, KURALLAR), çıkış
         /// kartı onu "Yerde kalan" saymaz (yük kalır); baskın bitince kişi kartı ÇIKARILDI yazar. Aynı tahtada Sedye'siz sözler değişmez
         /// (öbür testler). Yeni sözlerin İngilizcesi var.
         /// </summary>
@@ -471,14 +459,10 @@ namespace Corrigible.Desk.Tests
             Sade();
             Assert.IsTrue(B.Moves.Stretcher, "kurulum: Sedye");
             Put(T, 3, 3); Put(A, 4, 3); Put(E, 2, 3); MakeBody(E);
-            B.Escape = true; B.Turn = B.MaxTurns;
+            B.Escape = true;
             FacilityMovesTestKit.Republish(source);
             Assert.IsTrue(source.Current.Stretcher);
-            string who = string.IsNullOrEmpty(E.PersonName) ? source.Current.Team.First(t => t.Letter == 'E').Name : E.PersonName;
             Assert.AreEqual("Yerde: biri ayakta çıkarsa sedyeyle çıkar", Card(source, new Vector2Int(2, 3)).Rows[0].Text);
-            string last = string.Join("\n", source.Current.LastTurnLines.Select(l => l.Text));
-            StringAssert.Contains(who + " yerde: biri ayakta çıkarsa sedyeyle çıkar.", last);
-            StringAssert.DoesNotContain("taşınmazsa", last);
             StringAssert.Contains("ekipten biri ayakta çıkarsa sedyeyle çıkarılır, yoksa ölür", RaidRulesText.Lines(source.Current).Last());
             Assert.IsNull(FacilityRaidText.LeftBehindRow(B), "yatan sedyeyle çıkar: yerde kalan yok");
             B.CargoX = 5; B.CargoY = 5;
@@ -504,7 +488,6 @@ namespace Corrigible.Desk.Tests
             {
                 DeskLoc.Instance.SetLanguage(DeskLang.En);
                 Assert.AreEqual("Down: goes out by stretcher if anyone gets out standing", FacilityMoveText.TileRows(B, 2, 3, sim.B)[0].Text);
-                StringAssert.Contains("goes out by stretcher if anyone gets out standing.", string.Join("\n", RaidLastTurnText.Escape(B, u => who).Select(l => l.Text)));
                 StringAssert.Contains("the stretcher takes them if anyone gets out", RaidRulesText.Lines(source.Current).Last());
             }
             finally { Loc.Missing -= OnMissing; DeskLoc.Instance.SetLanguage(lang); }
@@ -551,11 +534,11 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// Ek5-Y7a (Ek5-S183 b): baskın bitince sedyenin çıkardığı gövde tahtadan kalkar (<see cref="RaidBoard3D.Marks.Gone"/>). İşaret Core'un
         /// oda raporuyla birebirdir: yalnız raporda Body 2 olup tahtada hâlâ yatan (çıkmamış, son nefes değil) gövde. Geri çekilme, kimsenin
-        /// çıkmadığı süre sonu, geride kalan (l), kenardan düşen (k) ve taraf değiştiren (x) bugünkü gibidir. Bitiş Core'dan verilir.
+        /// çıkmadığı son (herkes düştü), kenardan düşen (k) ve taraf değiştiren (x) bugünkü gibidir. Bitiş Core'dan verilir.
         /// </summary>
         [Test]
         public void Stretcher_RaidEnds_OnlyReportBodyTwo_LeavesTheBoard([Values(true, false)] bool on,
-            [Values("kazanıldı", "süre doldu", "kimse çıkmadı", "geri çekildi", "kenardan düştü", "taraf değiştirdi")] string end)
+            [Values("kazanıldı", "kimse çıkmadı", "geri çekildi", "kenardan düştü", "taraf değiştirdi")] string end)
         {
             if (on) { sim = FacilityDeskKit.New(); sim.Facility.Perks.Add(FacilityGear.Stretcher); FacilityDeskKit.StartFirst(sim); source.OpenFacilityForValidation(sim); Settle(); }
             Sade();
@@ -571,9 +554,9 @@ namespace Corrigible.Desk.Tests
                 FacilityDeskKit.StartEscape(B);
                 if (end == "kenardan düştü") { A.Dead = A.Overboard = true; A.Hp = 0; }
                 if (end == "taraf değiştirdi") { var a = A; a.Side = 'e'; MakeBody(a); }
-                if (end == "kazanıldı" || end == "süre doldu") Walks("ana");
+                if (end == "kazanıldı") Walks("ana");
                 CollectionAssert.IsEmpty(Gone(), "baskın sürüyor: gövde yerde");
-                if (end == "süre doldu" || end == "kimse çıkmadı") { B.Turn = B.MaxTurns; Assert.IsTrue(Baskin.EndTurn(B)); }
+                if (end == "kimse çıkmadı") { MakeBody(A); MakeBody(T); Assert.IsTrue(Baskin.EndTurn(B)); }
                 else Walks("tek");
             }
             Assert.AreNotEqual("player", B.Phase, "baskın bitti: " + end);
@@ -584,7 +567,6 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("d", State("emp"));
             switch (end)
             {
-                case "süre doldu": Assert.AreEqual("l", State("tek"), "kurulum: geride kaldı"); break;
                 case "kenardan düştü": Assert.AreEqual("k", State("ana"), "kurulum: kenardan düştü"); break;
                 case "taraf değiştirdi": Assert.AreEqual("x", State("ana"), "kurulum: taraf değiştirdi, düştü"); break;
             }
@@ -599,7 +581,7 @@ namespace Corrigible.Desk.Tests
         static Baskin.Unit Revive(Baskin.BState b, int id, int x, int y)
         {
             var e = b.Units.First(v => v.Id == id);
-            e.Dead = false; e.Out = false; e.Cab = false; e.Frozen = false; e.Left = false; e.Hp = e.Max; e.Intent = null; e.X = x; e.Y = y;
+            e.Dead = false; e.Out = false; e.Cab = false; e.Frozen = false; e.Hp = e.Max; e.Intent = null; e.X = x; e.Y = y;
             return e;
         }
 

@@ -19,7 +19,7 @@ namespace Corrigible.Desk.Tests
     {
         static readonly string[] Teams = { "TEA", "TEM", "TES", "TMS" }, Duties = { "sunucu", "ikmal", "savunma" };
 
-        static RaidViewModel State(string duty, string team, string kit) { var vm = Vm("rules"); vm.Team = Team(team); vm.IsLootMission = duty == "ikmal"; vm.CableName = kit == null ? null : RaidKitText.Cable(kit); vm.RulesDefense = duty == "savunma" ? FacilityDefenseRaidText.Rules(10) : null; return vm; }
+        static RaidViewModel State(string duty, string team, string kit) { var vm = Vm("rules"); vm.Team = Team(team); vm.IsLootMission = duty == "ikmal"; vm.CableName = kit == null ? null : RaidKitText.Cable(kit); vm.RulesDefense = duty == "savunma" ? FacilityDefenseRaidText.Rules() : null; return vm; }
 
         static T Get<T>(RaidPanelsRig r, string field) where T : Object => PersonCardProbe.Get<T>(r.Panels.Rules, field);
         static T[] Pool<T>(RaidPanelsRig r, string field) where T : Object { var a = new SerializedObject(r.Panels.Rules).FindProperty(field); return Enumerable.Range(0, a.arraySize).Select(i => (T)a.GetArrayElementAtIndex(i).objectReferenceValue).ToArray(); }
@@ -174,15 +174,11 @@ namespace Corrigible.Desk.Tests
                 foreach (var duty in Duties) foreach (var line in Say(duty, "TMS").Where(l => l != null)) StringAssert.DoesNotContain("bayra", line, "sıra bayrakta değil, kutuda");
 
                 var loot = Say("ikmal"); StringAssert.StartsWith("Her uzman bitişik kasayı açar", loot[2]); StringAssert.StartsWith("İkmal görevi:", loot[5]); Assert.AreEqual(server[4], loot[4]);
-                var defense = Say("savunma"); Assert.IsNull(defense[2], "savunmada hedef dolap yok"); StringAssert.DoesNotContain("+1", defense[4], "savunma güven kazandırmaz"); Assert.AreEqual(FacilityDefenseRaidText.Rules(10), defense[5]);
+                var defense = Say("savunma"); Assert.IsNull(defense[2], "savunmada hedef dolap yok"); StringAssert.DoesNotContain("+1", defense[4], "savunma güven kazandırmaz"); Assert.AreEqual(FacilityDefenseRaidText.Rules(), defense[5]);
 
-                // Süre dolunca tahtada kalan yalnız kaçışta düşer (Baskin.EndTurn); kaçıştan önce dolan süre baskını kaybettirir, kimseyi öldürmez
-                foreach (var (lang, escape, left) in new[] { (DeskLang.Tr, "Kaçışta", "tahtada kalan"), (DeskLang.En, "During the escape", "left on the board") })
-                {
-                    DeskLoc.Instance.SetLanguage(lang);
-                    foreach (var duty in new[] { "sunucu", "ikmal" }) { var said = Say(duty)[5].Split('\n')[0].Split(new[] { ". " }, System.StringSplitOptions.None).Where(c => c.Contains(left)).ToArray(); Assert.AreEqual(1, said.Length, duty); StringAssert.StartsWith(escape, said[0], lang + " " + duty); }
-                }
-                DeskLoc.Instance.SetLanguage(DeskLang.Tr);
+                // Baskının tur sınırı yok: kazanma satırı süreden ve tahtada kalandan söz etmez, kaybetmenin kuralını yazar
+                foreach (var duty in Duties) { var said = Say(duty)[5]; StringAssert.DoesNotContain("süre", said.ToLowerInvariant(), duty); StringAssert.DoesNotContain("tahtada kalan", said, duty); }
+                foreach (var duty in new[] { "sunucu", "ikmal" }) { StringAssert.Contains("Tur sınırı yok", Say(duty)[5], duty); StringAssert.Contains("bütün uzmanlar düşerse", Say(duty)[5], duty); }
 
                 StringAssert.DoesNotContain("Madenci:", server[1]); var team = Say("sunucu", "TMS")[1]; StringAssert.Contains("\nMadenci:", team); StringAssert.Contains("\nSis:", team); StringAssert.Contains("\nTesis hamleleri (E):", team);
                 var sample = Vm("rules"); sample.BlueprintWing = 0; StringAssert.DoesNotContain("Tesis", RaidRulesText.Lines(sample)[1], "örnek tahta"); StringAssert.DoesNotContain("Düşen", RaidRulesText.Lines(sample)[5]);

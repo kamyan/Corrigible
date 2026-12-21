@@ -24,12 +24,24 @@ namespace Corrigible.Game
         public event Action NewGameStarted;
         public event Action GameLoaded;
 
-        void Awake() => NewGame();
+        /// <summary>
+        /// Kurulan harekât rehberli mi (21 Aralık 2026, Docs/OGRETICI-TASARIMI.md): ilk kurulumda menünün seçiminden ya da doğrudan açılışın
+        /// varsayılanından (<see cref="GameLaunch.ResolveGuided"/>); dil değişince yeniden kurulan taze harekât aynı seçimi korur. Kayda
+        /// <see cref="Balance.guidedCampaign"/> olarak girer; kayıttan devam eden harekâtın seçimi oradadır.
+        /// </summary>
+        public bool Guided { get; set; } = true;
 
-        /// <summary>Yeni harekât; <paramref name="seed"/> verilirse aynı tohumla.</summary>
+        void Awake()
+        {
+            Guided = GameLaunch.ResolveGuided();
+            NewGame();
+        }
+
+        /// <summary>Yeni harekât; <paramref name="seed"/> verilirse aynı tohumla. Rehber seçimi <see cref="Guided"/>'dan.</summary>
         public void NewGame(uint? seed = null)
         {
             var balance = balanceConfig != null ? balanceConfig.CreateRuntimeCopy() : new Balance();
+            balance.guidedCampaign = Guided ? 1 : 0;
             Sim = Simulation.NewGame(seed, balance);
             NewGameStarted?.Invoke();
             Changed?.Invoke();

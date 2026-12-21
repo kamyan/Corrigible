@@ -305,7 +305,7 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Determinism_SnapshotDoesNotRecordOrDrawRng()
         {
-            Assert.AreEqual(26, GameRecord.CurrentVersion, "kayıt sürümü salt sunumla değişmez (Rev6 3.23; o gün 24; Ek5-A4'te 25: tesis baskını tek oda; Ek5-Y2'den beri 26: Sedye ve çift cidar)");
+            Assert.AreEqual(27, GameRecord.CurrentVersion, "kayıt sürümü salt sunumla değişmez (Rev6 3.23; o gün 24; Ek5-A4'te 25: tesis baskını tek oda; Ek5-Y2'de 26: Sedye ve çift cidar; 20 Aralık'tan beri 27: telsiz istasyonları)");
             var sim = Ready();
             Hurt(At(sim, 0), 1);
             var f = sim.Admission.File(At(sim, 5).Id);
@@ -623,7 +623,7 @@ namespace Corrigible.Desk.Tests
                 Assert.IsNotNull(e.tex, e.key);
                 Assert.AreEqual(new Vector2Int(280, 320), new Vector2Int(e.tex.width, e.tex.height), e.key);
             }
-            Assert.AreSame(lib.PrintPlaceholder, lib.PrintFor(CandidateData.Names[22]), "portresiz aday yer tutucu");
+            Assert.AreSame(lib.PrintPlaceholder, lib.PrintFor("Portresiz"), "kitaplıkta olmayan ad yer tutucu");
             Assert.AreSame(lib.PrintFor("Agnes"), lib.PrintFor("Agnes 12"), "numaralı ad aynı yüz");
 
             // kırpma: kutunun oranında, ezilmeden (56 × 84 için enin 0,762'si), üst hizalı

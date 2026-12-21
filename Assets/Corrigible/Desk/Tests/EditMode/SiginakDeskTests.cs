@@ -254,7 +254,7 @@ namespace Corrigible.Desk.Tests
                 var desk = roots.SelectMany(g => g.GetComponentsInChildren<SiginakDesk>(true)).Single();
                 var so = new SerializedObject(desk);
                 foreach (var f in new[] { "game", "surface", "rig", "settings", "view", "counters", "rail", "shiftSwitch", "telex", "hope", "shelfTarget",
-                             "crtTarget", "trayTarget", "telexTarget", "plaque", "door", "freedBoard", "tally" })
+                             "trayTarget", "telexTarget", "plaque", "door", "freedBoard", "tally" })
                     Assert.IsNotNull(so.FindProperty(f)?.objectReferenceValue, f);
                 // Rev6 Aşama 3: üst kenar satırı (EdgeLine) silindi; alt teleks şeridi kalıcı ve teleks akışına bağlı
                 Assert.IsNull(so.FindProperty("edge"), "masada kenar satırı alanı yok");

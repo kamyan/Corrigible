@@ -42,7 +42,7 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Makinenin niyet satırı. Vuran "E4’e vurur · sıra 1", vurmayan (hattı boşa giden de) "onarım → E4", patlayan "patlar · çevresine −1 · sıra 1"; bu tur
-        /// gelen <paramref name="arrived"/> sıra yerine başta "yeni geldi". Sise, buluta ya da suya kesilen niyet bugünkü satırıyla. Niyeti de gelişi de
+        /// gelen <paramref name="arrived"/> sıra yerine başta "yeni geldi". Sise, buluta ya da suya kesilen ve hedefi kalmayan niyet kendi satırıyla. Niyeti de gelişi de
         /// yoksa null.
         /// </summary>
         public static RaidCardRow IntentRow(Baskin.BState B, Baskin.IntentView i, bool arrived)
@@ -51,6 +51,7 @@ namespace Corrigible.Desk.Bridge
             if (i.Smoked) return Row("ic_x_s", Loc.F("Niyet {0} sise kesildi", i.Order), true);
             if (i.Cloud) return Row("ic_x_s", Loc.F("Niyet {0} buluta kesildi", i.Order), true);
             if (i.Flood) return Row("ic_x_s", Loc.F("Niyet {0} suda söndü", i.Order), true);
+            if (i.Held) return Row("ic_x_s", Loc.F("Niyet {0} hedefsiz", i.Order), true);
             bool blast = i.Kind == "blast", strikes = blast || i.HasTarget && Strikes(B, i);
             string cell = FacilityRaidText.Cell(B.Room?.Index ?? 0, i.TargetX, i.TargetY);
             string what = blast ? Loc.T("patlar · çevresine −1") : strikes ? RaidCellText.Hits(cell) : i.HasTarget ? Loc.F("{0} → {1}", IntentName(i.Kind), cell) : IntentName(i.Kind);
@@ -62,8 +63,7 @@ namespace Corrigible.Desk.Bridge
         /// <summary>
         /// Seçili kişinin yürüyebildiği kare: adım sayısı ve orada beklerse bu turun sonunda ne olacağı. Hasar alacaksa "3 kare · −1"; hasar almadan
         /// dokunulacaksa dokunanın adı ("3 kare · kilit"; vuruşu zırh plakası karşılıyorsa da); olay yalnız yerini değiştirecekse ya da donduracaksa yalnız
-        /// adım (olay kendi satırında); yoksa "3 kare · güvenli". Kaçışın son turunda bekleyen geride kalır ve ölür: "güvenli" yazılmaz, altına onay
-        /// panelinin satırı gelir ("Agnes geride kalırsa kalıcı olarak ölür."). Yürünemiyorsa ya da kişi orada tahtadan çıkıyorsa satır yok.
+        /// adım (olay kendi satırında); yoksa "3 kare · güvenli". Yürünemiyorsa ya da kişi orada tahtadan çıkıyorsa satır yok.
         /// </summary>
         public static IEnumerable<RaidCardRow> WalkRows(Baskin.BState B, Baskin.Unit u, int x, int y, Baskin.HazardView hazards)
         {
@@ -73,7 +73,6 @@ namespace Corrigible.Desk.Bridge
             bool moved = hazards != null && hazards.Warnings.Any(w => w.Unit == u.Id);
             yield return damage > 0 ? Row("ic_bolt_s", Loc.F("{0} · −{1}", steps, damage)) : threat != null ? Row("ic_bolt_s", Loc.F("{0} · {1}", steps, IntentName(threat.Kind)))
                 : moved || end.Dead ? Row("ic_boots_s", steps) : Row("ic_boots_s", Loc.F("{0} · {1}", steps, Loc.T("güvenli")), true);
-            if (end.Left) yield return Row("ic_x_s", Loc.F("{0} geride kalırsa kalıcı olarak ölür.", FacilityMoveText.Who(u)));
         }
 
         /// <summary>
@@ -149,8 +148,13 @@ namespace Corrigible.Desk.Bridge
             return null;
         }
 
-        /// <summary>Sivil sunucu: "kırılırsa GÜVEN −1" (bedel dengeden).</summary>
-        public static RaidCardRow CivilianRow(Balance rules) => Row("ic_x_s", Loc.F("kırılırsa GÜVEN −{0}", (rules ?? new Balance()).liberationTrustPerCivilian));
+        /// <summary>Telsiz istasyonu: "yıkılırsa GÜVEN −1" (bedel dengeden ve bölgenin özelliğinden, <c>Simulation.StationTrustCost</c>) ve kaybetme kuralı.</summary>
+        public static IEnumerable<RaidCardRow> StationRows(Baskin.BState B, Balance rules)
+        {
+            int cost = (rules ?? new Balance()).liberationTrustPerCivilian + (B?.Params?.Traits?.Contains("kalabalik") == true ? 1 : 0);
+            yield return Row("ic_x_s", Loc.F("yıkılırsa GÜVEN −{0}", cost));
+            yield return Row("ic_eye_s", Loc.T("üçü de yıkılırsa baskın kaybedilir"));
+        }
 
         /// <summary>
         /// Önizlenen hamleden sonra karedekinin canı, Core'un önizleme efektlerinden (<see cref="Baskin.PreviewResult.Fx"/>); hamle ona vurmuyorsa −1. Zırh,
@@ -231,14 +235,13 @@ namespace Corrigible.Desk.Bridge
             if (!Waits(B, u, x, y, out int damage, out var threat, out var end)) yield break;
             if (damage > 0) yield return Row("ic_bolt_s", Loc.F("orada beklerse −{0}", damage));
             else if (threat != null) yield return Row("ic_bolt_s", Loc.F("orada beklerse: {0}", IntentName(threat.Kind)));
-            if (end.Left) yield return Row("ic_x_s", Loc.F("{0} geride kalırsa kalıcı olarak ölür.", FacilityMoveText.Who(u)));
         }
 
         /// <summary>
         /// Ek5-S156 (a), Ek5-S168 VARSAYIMI: çıkış karesine bandı geçerek varanın ikinci satırı. Core'un kuralı (Ek5-S7 c): kapıya basan hemen
         /// çıkar, baskın tahtada (ve asansör kabininde) uzman kalmayınca biter, taşıyıcı çıktıysa kazanılır. Tasarımın "yük kapıda: baskın biter"i
         /// yalnız yükü taşıyan son uzmanda doğru; yükü taşıyan çıkarken başkası kalıyorsa "yük kapıda: tahtada kalan 2", yükü taşımayan son uzman
-        /// "son uzman çıkar: baskın biter", ötekiler bugünkü çıkış satırı ("Tahtada kalan: 2 · 5 tur"). Köpek, tutsak ve aygıt sayılmaz.
+        /// "son uzman çıkar: baskın biter", ötekiler bugünkü çıkış satırı ("Tahtada kalan: 2"). Köpek, tutsak ve aygıt sayılmaz.
         /// </summary>
         public static RaidCardRow ExitRow(Baskin.BState B, Baskin.Unit u)
         {
@@ -247,7 +250,7 @@ namespace Corrigible.Desk.Bridge
             int others = B.Units.Count(v => v != u && Baskin.IsSpecialist(v) && !v.Dead && (Baskin.OnBoard(v) || v.Cab));
             if (others == 0) return Row("ic_eye_s", carries ? Loc.T("yük kapıda: baskın biter") : Loc.T("son uzman çıkar: baskın biter"), true);
             if (carries) return Row("ic_eye_s", Loc.F("yük kapıda: tahtada kalan {0}", others), true);
-            return new RaidCardRow { Icon = "ic_boots_s", Text = Loc.F("Tahtada kalan: {0}", others), Detail = Loc.F("{0} tur", B.MaxTurns - B.Turn + 1) };
+            return new RaidCardRow { Icon = "ic_boots_s", Text = Loc.F("Tahtada kalan: {0}", others) };
         }
 
         /// <summary>

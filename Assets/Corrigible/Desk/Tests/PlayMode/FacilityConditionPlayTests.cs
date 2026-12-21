@@ -29,8 +29,8 @@ namespace Corrigible.Desk.Tests
     /// test kurulumudur; emir, hamle, AYIR, GEÇ ve raporlar gerçek yoldan.
     /// <para>Ek 5 (Ek5-A7b): kanadın tek odası saldırı odasıdır ve bölgenin olayı orada işler (giriş ve ara oda, GEÇ, pafta çevirme
     /// yok). Aşağıdaki "ara oda" ve "giriş vagonu" anlatımları sürüm 15'indir: şartlar saldırı odasında sınanır. Katar'da tek vagon
-    /// oynanır: kenardan düşme aynı, AYIR ve takip yok (Ek5-S5), kaçışta kapıdan çıkılır (Ek5-S7 c). Yalpa'da tur bütçesi saldırı
-    /// odasınındır.</para>
+    /// oynanır: kenardan düşme aynı, AYIR ve takip yok (Ek5-S5), kaçışta kapıdan çıkılır (Ek5-S7 c). Yalpa tur sınırı olmadan, çift turların
+    /// sonunda yatar.</para>
     /// </summary>
     public sealed class FacilityConditionPlayTests
     {
@@ -382,21 +382,24 @@ namespace Corrigible.Desk.Tests
             var piles = B.Ev.Fuses.ToList();
             Assert.GreaterOrEqual(piles.Count, 1, "yığın");
             Assert.AreEqual(piles.Count, board.HazardShownCount("lumber"), "her yığın çizili (kesik çerçeve)");
+            // Alev nesnede kesilmez: alevci yığının bir yanında, Teknisyen tam karşısında (kayıt 27: hattında birim ya da istasyon yoksa makine ateş etmez)
             Baskin.Fuse f = null; Baskin.Pt side = default, gun = default; int dir = -1;
+            bool Inside(Baskin.Pt p) => p.X >= 0 && p.Y >= 0 && p.X < Baskin.N && p.Y < Baskin.N;
+            bool Clear(Baskin.Pt p) => Inside(p) && Baskin.CellAt(B, p.X, p.Y).T == "floor" && Baskin.CellAt(B, p.X, p.Y).O == null && Baskin.UnitAt(B, p.X, p.Y) == null;
             foreach (var pile in piles)
-            {
-                var free = Enumerable.Range(0, 4).Select(i => (i, new Baskin.Pt(pile.X - Baskin.Dirs[i][0], pile.Y - Baskin.Dirs[i][1])))
-                    .Where(t => t.Item2.X >= 0 && t.Item2.Y >= 0 && t.Item2.X < Baskin.N && t.Item2.Y < Baskin.N && Baskin.CellAt(B, t.Item2.X, t.Item2.Y).T == "floor"
-                        && Baskin.CellAt(B, t.Item2.X, t.Item2.Y).O == null && Baskin.UnitAt(B, t.Item2.X, t.Item2.Y) == null).ToList();
-                if (free.Count >= 2) { f = pile; dir = free[0].i; gun = free[0].Item2; side = free[1].Item2; break; }
-            }
-            Assert.IsNotNull(f, "iki boş komşusu olan yığın");
+                for (int i = 0; i < 4 && f == null; i++)
+                {
+                    var from = new Baskin.Pt(pile.X - Baskin.Dirs[i][0], pile.Y - Baskin.Dirs[i][1]);
+                    var past = new Baskin.Pt(pile.X + Baskin.Dirs[i][0], pile.Y + Baskin.Dirs[i][1]);
+                    if (Clear(from) && Clear(past)) { f = pile; dir = i; gun = from; side = past; }
+                }
+            Assert.IsNotNull(f, "karşılıklı iki komşusu boş yığın");
             var T = K.Team(src, "tek");
             K.Put(T, side.X, side.Y);
             src.ClearHover();
             yield return K.Settle(src, "kurulum");
             yield return HoverCard(src, f.X, f.Y);
-            Assert.IsTrue(Row(src.Current.HoverCard, "Atış, alev ya da patlama değerse bir tur sonra yanar; başka darbe işlemez"), "hover: " + Rows(src.Current.HoverCard));
+            Assert.IsTrue(Row(src.Current.HoverCard, "Alev ya da patlama değerse bir tur sonra yanar; başka darbe işlemez"), "hover: " + Rows(src.Current.HoverCard));
             src.ClearHover();
             src.Select(K.Letter(T));
             yield return BoardPlayKit.PressKey(Key.Q);
@@ -405,27 +408,28 @@ namespace Corrigible.Desk.Tests
             yield return K.Settle(src, "sabotaj");
             Assert.AreEqual(0, f.Due, "sabotaj ateş değil");
             Assert.AreEqual("kereste", Baskin.CellAt(B, f.X, f.Y).O?.K, "yığın yerinde");
-            // Yığına bitişik dron yığına doğru ateş eder (test kurulumu)
-            var d = K.AddMachine(src, "dron", gun.X, gun.Y);
+            // Yığına bitişik alevci, yığının arkasındaki Teknisyen'e alev püskürtür (test kurulumu)
+            T.Max = T.Hp = 4;
+            var d = K.AddMachine(src, "alev", gun.X, gun.Y);
             d.Order = 1;
-            d.Intent = new Baskin.Intent { Kind = "shoot", Dir = dir };
-            yield return K.Settle(src, "dron");
+            d.Intent = new Baskin.Intent { Kind = "flame", Dir = dir };
+            yield return K.Settle(src, "alevci");
             int turn = B.Turn;
             yield return K.EndTurnConfirmed(src);
-            Assert.AreEqual(turn + 1, f.Due, "atış yığını tutuşturdu");
+            Assert.AreEqual(turn + 1, f.Due, "alev yığını tutuşturdu");
             Assert.AreEqual("kereste", Baskin.CellAt(B, f.X, f.Y).O?.K, "aynı evrede yanmaz");
             Assert.Greater(board.HazardShownCount("lumber_lit"), 0, "tutuşmuş yığın çizili");
             yield return BoardPlayKit.Frames(4);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/lumber_lit.png"));
             yield return BoardPlayKit.Frames(3);
-            src.ClearHover();
+            K.Calm(src);   // alevci kalkar: yanma yalnız fitilden
             yield return K.Settle(src, "yanma öncesi");
             yield return K.EndTurnConfirmed(src);
             Assert.IsNull(Baskin.CellAt(B, f.X, f.Y).O, "yığın yandı");
             Assert.IsFalse(board.RubbleAt(f.X, f.Y), "yanan yığının yerine enkaz yok");
             Assert.IsTrue(board.AshAt(f.X, f.Y), "yanan yığının yerinde kül izi (Ek5-G2a)");
             Assert.AreEqual(0, board.HazardShownCount("lumber_lit"), "yanan yığının işareti kalktı");
-            Assert.AreEqual(B.Ev.Fuses.Count(z => z.Due == 0 || z.Due >= B.MaxTurns), board.HazardShownCount("lumber"), "kalan yığınlar çizili");
+            Assert.AreEqual(B.Ev.Fuses.Count(z => z.Due == 0), board.HazardShownCount("lumber"), "kalan yığınlar çizili");
             yield return BoardPlayKit.Frames(4);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/lumber_burnt.png"));
             yield return BoardPlayKit.Frames(3);
@@ -708,16 +712,16 @@ namespace Corrigible.Desk.Tests
             var board = K.Board;
             Assert.AreEqual("yalpa", Sim.S.Raid.Params.Event);
 
-            // ---- 2–3. Ek 5: tek oda; yalpa saldırı odasında, tur bütçesi saldırı odasının (sürüm 15'te giriş odası şartsız, ara oda 6 tur)
+            // ---- 2–3. Ek 5: tek oda; yalpa saldırı odasında (sürüm 15'te giriş odası şartsız); tur sınırı yok, çift turların sonunda yatar (kayıt 27)
             var B = src.State;
             Assert.AreEqual(FacilityMaps.AttackIndex, B.Room.Index, "saldırı odası");
             Assert.AreEqual("yalpa", B.Ev?.Id);
-            Assert.Greater(B.MaxTurns, 4, "en az iki yatışlık tur bütçesi");
-            Debug.Log("[FacilityConditionPlayTests] Yalpa saldırı odası " + B.Room.Id + " · tur " + B.MaxTurns);
+            Debug.Log("[FacilityConditionPlayTests] Yalpa saldırı odası " + B.Room.Id);
             Assert.AreEqual("Yüzer maden platformu", src.Current.BlueprintBuilding, "antette bina");
             Assert.AreEqual("←", src.Current.TurnEvents[2]);
             Assert.AreEqual("→", src.Current.TurnEvents[4]);
-            Assert.IsTrue(src.Current.TurnEvents.Length <= B.MaxTurns || src.Current.TurnEvents[B.MaxTurns] == null, "son turda yatış yok");
+            Assert.IsNull(src.Current.TurnEvents[1], "tek turda yatış yok");
+            Assert.IsNull(src.Current.TurnEvents[3], "tek turda yatış yok");
             yield return K.Settle(src, "kurulum öncesi");
             K.Calm(src); K.Floor(src); K.Park(src);
             yield return K.Settle(src, "kurulum");

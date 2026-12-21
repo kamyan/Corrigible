@@ -108,7 +108,7 @@ namespace Corrigible.Desk.Tests
             }, new Vector2(36, 20.25f), 0.45f, 0.15f);
             rig.Snap(SiginakPose.Desk);
 
-            rig.FocusOperations();
+            rig.Focus(SiginakPose.Crt);
             Assert.AreEqual(0.45f, rig.TransitionRemaining, 1e-4f, "K1 → CRT motion.poseS");
             rig.Step(0.225f);
             // Yarı sürede ease-in-out yolun yarısındadır; yükselme yok
@@ -277,7 +277,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(SiginakPose.Desk, rig.Current);
             face.FocusShelter();
             Assert.AreEqual(SiginakPose.Shelf, rig.Current);
-            face.FocusOperations();
+            face.Focus(SiginakPose.Crt);
             Assert.AreEqual(SiginakPose.Shelf, rig.Current, "pozu olmayan istek yok sayılır");
         }
 

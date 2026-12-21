@@ -89,7 +89,7 @@ namespace Corrigible.Desk.Tests
         /// <summary>Her bileşenin dolu olması gereken alanları (tek seferlik bağlayıcı yazar; R3 yeniden içe aktarma bekçisi).</summary>
         static readonly (Type type, string[] fields)[] Required =
         {
-            (typeof(BoardView3D), new[] { "model", "backSign", "flap", "hurdaLid", "lockRod", "lamp", "boardLamp", "header", "lockTagLine2",
+            (typeof(BoardView3D), new[] { "model", "backSign", "hurdaLid", "lamp", "boardLamp", "header",
                 "hurdaLine2", "backTarget", "personPrefab", "itemPrefab", "materialPrefab", "chipPrefab", "cardRoot", "portraits", "deckView",
                 "store", "order", "folder", "hurda", "marks", "drag", "hoverTag", "boardEntry", "staticColliders",
                 // Revizyon 3 · Aşama 5 (PLAN §2.3 #8)
@@ -450,13 +450,11 @@ namespace Corrigible.Desk.Tests
             var view3D = One<BoardView3D>();
             Assert.AreSame(presenter.gameObject, view3D.gameObject, "BoardView3D Planning board kökünde (model örneğinin içinde değil)");
             Assert.AreSame(model, Reference<Rev3Model>(view3D, "model"));
-            foreach (var (field, part) in new[] { ("backSign", "BackSign"), ("flap", "Flap"), ("hurdaLid", "HurdaLid"), ("lockRod", "LockRod"), ("lamp", "Lamp") })
+            foreach (var (field, part) in new[] { ("backSign", "BackSign"), ("hurdaLid", "HurdaLid"), ("lamp", "Lamp") })
                 Assert.AreSame(model.Part(part), Reference<PartDriver>(view3D, field), field);
             Assert.AreSame(model.LightPoint("BoardLamp"), Reference<Light>(view3D, "boardLamp"));
             Assert.AreSame(model.Slot("TXT_Header").Text, Reference<TMP_Text>(view3D, "header"));
-            var rod = model.Part("LockRod");
-            Assert.IsFalse(rod.gameObject.activeSelf, "kilit çubuğu dinlenmede gizli (BoardView3D kilitte gösterir)");
-            Assert.IsTrue(Reference<TMP_Text>(view3D, "lockTagLine2").transform.IsChildOf(rod.transform), "kilit 2. satırı çubukla kayar");
+            Assert.IsFalse(model.Part("LockRod").gameObject.activeSelf, "kilit çubuğu hiç görünmez: pano kilitlenmez");
             var hurda = Reference<HurdaBin>(view3D, "hurda");
             Assert.IsNull(hurda.GetComponent<BoardView3D>(), "HurdaBin kendi nesnesinde (punto taraması istisnası)");
             Assert.IsTrue(Reference<TMP_Text>(view3D, "hurdaLine2").transform.IsChildOf(hurda.transform));
@@ -1145,7 +1143,7 @@ namespace Corrigible.Desk.Tests
             var view3D = One<BoardView3D>();
             var dynamic = new List<TMP_Text>
             {
-                Reference<TMP_Text>(view3D, "header"), Reference<TMP_Text>(view3D, "lockTagLine2"), Reference<TMP_Text>(view3D, "hurdaLine2"),
+                Reference<TMP_Text>(view3D, "header"), Reference<TMP_Text>(view3D, "hurdaLine2"),
                 Reference<TMP_Text>(Reference<PersonFolderView>(view3D, "folder"), "coverLine"),
                 // Aşama 5: damga koddan yazılır
                 Reference<TMP_Text>(Reference<WorkOrderView>(view3D, "order"), "stampText"),

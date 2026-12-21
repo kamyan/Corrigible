@@ -25,8 +25,6 @@ namespace Corrigible.Tests
             var B = Open(p, new List<RoomReport>(), Bal(false));
             Flat(B, Pt(0, 7), Pt(1, 7), Pt(2, 7));
             foreach (var c in B.Cells) c.Door = 0;
-            // Fırtınanın iki turu (3 ve 6) son tur olmasın (Ek5-S78: saldırı odası 10 → 8 tur)
-            Assert.Greater(B.MaxTurns, 6);
             if (weightless) B.Ev = new Baskin.EvState { Id = "yorunge" };
             B.Cells[5, 3].Shelter = true;
             B.Cells[5, 4].Shelter = true;
@@ -67,9 +65,10 @@ namespace Corrigible.Tests
         static void ResolveOnly(Baskin.BState b)
         {
             int rng = b.Rs;
-            b.MaxTurns = b.Turn;
+            b.StillTurns = 99;   // tur sonundaki plan makineyi yürütmesin
             Assert.IsTrue(Baskin.EndTurn(b));
-            Assert.AreEqual(rng, b.Rs, "niyet uygulaması çekim yapmaz");
+            int planned = b.Units.Count(u => u.Side == 'e' && !u.Dead);
+            Assert.AreEqual(unchecked((uint)(planned * 0x6D2B79F5)), unchecked((uint)(b.Rs - rng)), "niyet uygulaması çekim yapmaz (yalnız plan, makine başına bir)");
         }
 
         static void Step(Baskin.BState B, int turn)
@@ -452,22 +451,18 @@ namespace Corrigible.Tests
 
         // ---------- Güneş fırtınası ----------
         [Test]
-        public void Storm_Schedule_EveryThirdTurn_NotLast()
+        public void Storm_Schedule_EveryThirdTurn()
         {
             CollectionAssert.AreEqual(new[] { 3 }, Baskin.EventStepTurns("yorunge", 5));
-            CollectionAssert.AreEqual(new[] { 3, 6 }, Baskin.EventStepTurns("yorunge", 7), "kısa nöbet");
-            CollectionAssert.AreEqual(new[] { 3, 6 }, Baskin.EventStepTurns("yorunge", 8), "saldırı odası (Ek5-S78)");
-            CollectionAssert.AreEqual(new[] { 3, 6 }, Baskin.EventStepTurns("yorunge", 9), "son turda fırtına yok");
-            CollectionAssert.AreEqual(new[] { 3, 6, 9 }, Baskin.EventStepTurns("yorunge", 10));
+            CollectionAssert.AreEqual(new[] { 3, 6, 9 }, Baskin.EventStepTurns("yorunge", 9), "son tur ayrıcalığı yok (kayıt 27)");
 
             var B = Orbit();
-            B.MaxTurns = 9;
             var hv = Baskin.Hazards(B);
             Assert.AreEqual(Loc.T("FIRTINA"), hv.Turns[3], "şeritte fırtına çipi");
             Assert.AreEqual(Loc.T("FIRTINA"), hv.Turns[6]);
             Assert.IsNull(hv.Turns[2]);
             Assert.IsNull(hv.Turns[4]);
-            Assert.IsNull(hv.Turns[9], "son tur hariç");
+            Assert.AreEqual(B.Turn + Baskin.TurnsAhead + 1, hv.Turns.Length);
         }
 
         [Test]
@@ -522,10 +517,6 @@ namespace Corrigible.Tests
             Assert.AreEqual(ho, open.Hp, "olay hasarı tavanı: bu adımda zaten hasar aldı");
             Assert.IsTrue(HasFx(B, "firtina"));
 
-            B.MaxTurns = 9;
-            Step(B, 9);
-            Assert.IsFalse(HasFx(B, "firtina"), "son turda fırtına yok");
-            Assert.AreEqual(ho, open.Hp);
             Step(B, 6);
             Assert.AreEqual(ho - 1, open.Hp);
         }

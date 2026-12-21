@@ -27,13 +27,11 @@ namespace Corrigible.Desk
 
         [Header("Pano modeli (PlanningBoard)")]
         [SerializeField] Rev3Model model;
-        [SerializeField] PartDriver backSign, flap, hurdaLid, lockRod, lamp;
+        [SerializeField] PartDriver backSign, hurdaLid, lamp;
         [Tooltip("Pano lambasının ışığı (BoardLamp); lamba camı (Lamp swap) bunun açık/kapalı durumunu izler. Boşsa cam değişmez.")]
         [SerializeField] Light boardLamp;
         [Tooltip("TXT_Header: tebeşir başlık (dinamik, DeskLocText yok).")]
         [SerializeField] TMP_Text header;
-        [Tooltip("Kilit etiketinin 2. satırı (kilit nedeni); 1. satır TXT_LockTag'de sabit, DeskLocText ile.")]
-        [SerializeField] TMP_Text lockTagLine2;
         [Tooltip("Hurda plakasının 2. satırı (denge değerinden, eleştiri #9); 1. satır TXT_P_hurda'da sabit.")]
         [SerializeField] TMP_Text hurdaLine2;
         [Tooltip("Plakadaki okun zengin yazısı (token board.k4v8.scrap.text.plate.arrow): hedefte ok yazıdan küçük ve ince. Boşsa ok yazının boyunda.")]
@@ -152,13 +150,6 @@ namespace Corrigible.Desk
         float headerBaseSize = -1f;
         float headerBaseY, headerBaseHeight;
         float headerSwapAt;
-
-        // kilit ve kapak
-        bool lockKnown, lockedTarget, lockSeen;
-        float flapFrom, flapTo, flapStart, flapSeconds;
-        bool flapActive;
-        float rodFrom, rodTo, rodStart, rodSeconds, rodOffset;
-        bool rodActive, rodHideAtEnd, rodSoundAtEnd;
 
         // MASAYA DÖN kayması
         float backFrom, backTo, backStart, backValue;
@@ -433,8 +424,7 @@ namespace Corrigible.Desk
             RenderOrder(s, anim);
             if (developBand != null) developBand.Render(s);
             if (topRow != null) topRow.Render(s);
-            if (book != null) { book.Locked = s.Locked; book.RecipesDraggable = s.RecipesDraggable; }
-            RenderLock(s.Locked, anim);
+            if (book != null) book.RecipesDraggable = s.RecipesDraggable;
 
             rendered = true;
             RebuildActive();
@@ -1065,7 +1055,6 @@ namespace Corrigible.Desk
         void RenderTexts(BoardSnapshot s, bool anim)
         {
             RenderHeader(s.Header, anim);
-            BoardViewUtil.SetText(lockTagLine2, s.LockReason);
             BoardViewUtil.SetText(hurdaLine2, string.IsNullOrEmpty(hurdaArrow) || s.HurdaPlateLine == null ? s.HurdaPlateLine : s.HurdaPlateLine.Replace("→", hurdaArrow));
             // Ek 4 · E3 11.7 (K4-S2): panodaki açık kâğıt seçili kişinin künyesini yazar (seçim yokken "— kart seç —")
             if (folderPaper != null) folderPaper.Bind(s.Folder, s.FolderCoverLine);
@@ -1203,78 +1192,11 @@ namespace Corrigible.Desk
             return new Rect(xMin, slate.y, xMax - xMin, slate.height);
         }
 
-        // ------------------------------------------------------------------ kilit, kapak
-
-        void RenderLock(bool locked, bool anim)
-        {
-            bool first = !lockKnown;
-            lockKnown = true;
-            if (!first && locked == lockedTarget) return;
-            lockedTarget = locked;
-            if (first) { SnapLock(locked); lockSeen = locked; return; }
-            if (anim && interactive) { AnimateLock(locked); lockSeen = locked; }
-            else
-            {
-                SnapLock(locked);
-                if (interactive) lockSeen = locked;   // uzaktayken değiştiyse K4'e varınca bir kez oynar
-            }
-        }
-
-        void SnapLock(bool locked)
-        {
-            flapActive = rodActive = false;
-            if (flap != null) flap.Set(locked ? 180f : 0f);
-            rodOffset = locked ? 0f : RodOut;
-            ApplyRod();
-            if (lockRod != null) lockRod.SetVisible(locked);
-        }
-
-        void AnimateLock(bool locked)
-        {
-            float now = Time.unscaledTime;
-            if (flap != null)
-            {
-                flapFrom = flap.Value; flapTo = locked ? 180f : 0f; flapStart = now;
-                flapSeconds = BoardViewUtil.Num("motion.board.flapS", 0.3f);
-                flapActive = !Mathf.Approximately(flapFrom, flapTo);
-                if (flapActive) Sound?.Invoke(BoardSound.Flap);
-            }
-            if (lockRod != null)
-            {
-                bool wasVisible = lockRod.gameObject.activeSelf;
-                if (locked && !wasVisible) rodOffset = RodOut;
-                lockRod.SetVisible(true);
-                rodFrom = rodOffset; rodTo = locked ? 0f : RodOut; rodStart = now;
-                rodSeconds = BoardViewUtil.Num("motion.board.lockRodS", 0.4f);
-                rodHideAtEnd = !locked;
-                rodSoundAtEnd = locked;
-                rodActive = true;
-                if (!locked) Sound?.Invoke(BoardSound.Padlock);
-                ApplyRod();
-            }
-        }
-
-        void ReplayLock()
-        {
-            if (!lockKnown || lockSeen == lockedTarget) return;
-            SnapLock(lockSeen);
-            AnimateLock(lockedTarget);
-            lockSeen = lockedTarget;
-        }
-
-        static float RodOut => BoardViewUtil.Num("board.lock.rodOutM", 1.195f);
-
-        void ApplyRod()
-        {
-            if (lockRod == null) return;
-            lockRod.transform.localPosition = lockRod.PivotLocal + new Vector3(rodOffset, 0, 0);
-        }
-
         // ------------------------------------------------------------------ girdi kapısı
 
         /// <summary>
         /// K4'e varınca (<c>rig.Current == Shelf && !rig.InTransition</c>) true: kart ve sabit hedef çarpıştırıcıları açılır,
-        /// Pano erişimi kapanır; uzaktayken değişen kilit bir kez oynar. false: tersi; açık deste toplanır, dosya kapanır.
+        /// Pano erişimi kapanır. false: tersi; açık deste toplanır, dosya kapanır.
         /// </summary>
         public void SetInteractive(bool on)
         {
@@ -1292,7 +1214,6 @@ namespace Corrigible.Desk
             ApplyInteractivity();
             if (arrived)
             {
-                ReplayLock();
                 if (slide == SlideState.Waiting && newCard != null) StartSlide(newCard);
             }
         }
@@ -1423,24 +1344,6 @@ namespace Corrigible.Desk
             float now = Time.unscaledTime;
             if (pendingHeader != null && now >= headerSwapAt && header != null) { SetHeaderText(pendingHeader); pendingHeader = null; }
 
-            if (flapActive && flap != null)
-            {
-                float t = flapSeconds <= 0 ? 1 : Mathf.Clamp01((now - flapStart) / flapSeconds);
-                flap.Set(Mathf.Lerp(flapFrom, flapTo, BoardViewUtil.InOut(t)));
-                if (t >= 1) flapActive = false;
-            }
-            if (rodActive)
-            {
-                float t = rodSeconds <= 0 ? 1 : Mathf.Clamp01((now - rodStart) / rodSeconds);
-                rodOffset = Mathf.Lerp(rodFrom, rodTo, BoardViewUtil.InOut(t));
-                ApplyRod();
-                if (t >= 1)
-                {
-                    rodActive = false;
-                    if (rodHideAtEnd && lockRod != null) lockRod.SetVisible(false);
-                    if (rodSoundAtEnd) Sound?.Invoke(BoardSound.Padlock);
-                }
-            }
             if (backActive && backSign != null)
             {
                 float seconds = BoardViewUtil.Num("motion.board.cardLiftS", 0.08f);

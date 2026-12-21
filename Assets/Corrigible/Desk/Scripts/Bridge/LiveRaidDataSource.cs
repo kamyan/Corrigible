@@ -47,7 +47,7 @@ namespace Corrigible.Desk.Bridge
         }
         /// <summary>Başlatıcısız eklemeli sahnede sahneyi kapatır (başlatıcı yönetiyorsa o kapatır).</summary>
         void Unload(){if(!RaidLauncher.ManagesScene(gameObject.scene.name)&&gameObject.scene.isLoaded&&SceneManager.sceneCount>1)SceneManager.UnloadSceneAsync(gameObject.scene);}
-        protected override (int Trust,int Max,int PerCivilian) TrustStake=>game?.Sim==null?(0,0,0):(game.Sim.S.Trust,game.Sim.TrustMax,game.Sim.B.liberationTrustPerCivilian);
+        protected override (int Trust,int Max,int PerStation) TrustStake=>game?.Sim==null?(0,0,0):(game.Sim.S.Trust,game.Sim.TrustMax,game.Sim.StationTrustCost(State?.Params));
         protected override int BlueprintShift=>game?.Sim==null?0:game.Sim.S.Day+1;
         protected override string CrateContents=>game?.Sim?.Board==null?base.CrateContents:
             Loc.F("KASADA: {0} metal · {1} devre · {2} kumaş · {3} kimyasal · {4} erzak",game.Sim.B.boardLootMetal,game.Sim.B.boardLootCircuits,game.Sim.B.boardLootCloth,game.Sim.B.boardLootChemicals,game.Sim.B.boardLootSupplies);

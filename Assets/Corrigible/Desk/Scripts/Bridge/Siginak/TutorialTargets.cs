@@ -24,17 +24,41 @@ namespace Corrigible.Desk.Bridge
         public const string KeyShelter = "key.shelter", DeskCounters = "desk.counters",
             BoardBack = "board.back", DeskMap = "desk.map", SlipOrder = "slip.order", SquadGo = "squad.go", ShiftSwitch = "shift.switch",
             DeskEvrak = "desk.evrak", ReportAction = "report.action", RaidTurns = "raid.turns",
-            RaidAbility = "raid.ability", RaidEnd = "raid.end", RaidUndo = "raid.undo", RaidContinue = "raid.continue";
+            DeskThreat = "desk.threat", DeskRegions = "desk.regions", DeskLast = "desk.last", DeskTelex = "desk.telex", DeskRadio = "desk.radio",
+            DeskKeys = "desk.keys", BoardRecipes = "board.recipes", BoardOrder = "board.order",
+            RaidAbility = "raid.ability", RaidEnd = "raid.end", RaidUndo = "raid.undo", RaidContinue = "raid.continue",
+            RaidStations = "raid.stations";
 
         /// <summary>Sahnede ve prefab'larda <see cref="TutorialAnchor"/> olarak bulunması gereken kimlikler (sahne testleri).</summary>
-        public static readonly string[] DeskAnchors = { KeyShelter, DeskCounters, BoardBack, DeskMap, SlipOrder, SquadGo, ShiftSwitch, DeskEvrak, ReportAction };
-        public static readonly string[] RaidAnchors = { RaidTurns, RaidAbility, RaidEnd, RaidUndo, RaidContinue };
+        public static readonly string[] DeskAnchors = { KeyShelter, DeskCounters, BoardBack, DeskMap, SlipOrder, SquadGo, ShiftSwitch, DeskEvrak, ReportAction,
+            DeskThreat, DeskRegions, DeskLast, DeskTelex, DeskRadio, DeskKeys, BoardRecipes, BoardOrder };
+        public static readonly string[] RaidAnchors = { RaidTurns, RaidAbility, RaidEnd, RaidUndo, RaidContinue, RaidStations };
         public static IEnumerable<string> Anchors => DeskAnchors.Concat(RaidAnchors);
 
         static readonly string LabelHere = Loc.N("BURAYA BAS"), LabelOpen = Loc.N("AÇ"), LabelDrag = Loc.N("SÜRÜKLE: MUTFAK"),
             LabelWatch = Loc.N("GÖZETİM"), LabelWalk = Loc.N("YÜRÜ"), LabelCrate = Loc.N("KASA"),
             LabelIntent = Loc.N("ÜSTÜNE GEL"), LabelExit = Loc.N("ÇIKIŞ"), LabelLook = Loc.N("BAK"),
-            LabelPick = Loc.N("SEÇ"), LabelQ = Loc.N("Q · YETENEK"), LabelEnd = Loc.N("EMRİ İLET");
+            LabelPick = Loc.N("SEÇ"), LabelQ = Loc.N("Q · YETENEK"), LabelEnd = Loc.N("EMRİ İLET"),
+            LabelTarget = Loc.N("HEDEF"),
+            LabelDevelop = Loc.N("SÜRÜKLE: HAREKET +1"), LabelRecipe = Loc.N("SÜRÜKLE: ZIRH PLAKASI"), LabelReserve = Loc.N("BIRAK: HAMMADDE");
+
+        /// <summary>
+        /// Öğretici baskının sıradaki adımının hedefi (<see cref="PlanningTutorialContext.ScriptAt"/>): adımın uzmanı seçili değilse taşı (SEÇ);
+        /// tur sonunda EMRİ İLET; yetenekte kip kapalıysa Q düğmesi, açıksa hedef kare; yürüyüşte işaretli kare (kapı karesinde ÇIKIŞ).
+        /// </summary>
+        static TutorialTargetSpec ScriptTarget(PlanningTutorialContext c, Baskin.BState raid, Baskin.Unit selected)
+        {
+            if (raid == null || !c.TutorialRaid || c.ScriptAt < 0 || c.ScriptAt >= TutorialRoom.Script.Count) return null;
+            var s = TutorialRoom.Script[c.ScriptAt];
+            if (s.IsEnd) return A(RaidEnd, LabelEnd);
+            var u = TutorialRoom.UnitOf(raid, s);
+            if (u == null) return null;
+            if (selected == null || selected.Id != u.Id) return T(new Baskin.Pt(u.X, u.Y), LabelPick);
+            if (s.Kind == TutorialRoom.Step.Ability && !c.RaidArmed) return A(RaidAbility, LabelQ);
+            var tile = new Baskin.Pt(s.X, s.Y);
+            if (s.Kind == TutorialRoom.Step.Ability) return T(tile, LabelTarget);
+            return T(tile, Baskin.IsGateTile(raid, s.X, s.Y) ? LabelExit : LabelWalk);
+        }
 
         static TutorialTargetSpec A(string anchor, string label) => new TutorialTargetSpec { Anchor = anchor, Label = Loc.T(label) };
         static TutorialTargetSpec T(Baskin.Pt? tile, string label) => tile == null ? null : new TutorialTargetSpec { Tile = tile, Label = Loc.T(label) };
@@ -46,21 +70,31 @@ namespace Corrigible.Desk.Bridge
         public static TutorialTargetSpec For(PlanningTutorialStep step, PlanningTutorialContext c, Baskin.BState raid, Baskin.Unit selected)
         {
             if (step == null || c == null) return null;
+            // Sığınak turunun durağı (Ö-K8): bölüm BAK etiketiyle çerçevelenir, çevresi kararır
+            if (step.Tour) return A(step.Anchor, LabelLook);
             switch (step.Id)
             {
-                case "counters": return A(DeskCounters, LabelLook);
                 case "board": return c.BoardOpen ? null : A(KeyShelter, LabelHere);
                 // Pano adımları: pano kapanırsa (Esc, devam) önce SIĞINAK tuşu
                 case "person": return c.BoardOpen ? new TutorialTargetSpec { Pocket = "bosta", Label = Loc.T(LabelOpen) } : A(KeyShelter, LabelOpen);
                 case "assign": return c.BoardOpen ? new TutorialTargetSpec { Pocket = "cook", Label = Loc.T(LabelDrag) } : A(KeyShelter, LabelOpen);
                 case "gear": return c.BoardOpen ? new TutorialTargetSpec { Pocket = "depot", Label = Loc.T(LabelLook) } : null;
+                // Öğretici (21 Aralık 2026): gelişim yuvası, tarif defteri ve İŞ EMRİ formu; pano kapalıysa önce SIĞINAK tuşu
+                case "develop": return c.BoardOpen ? new TutorialTargetSpec { Pocket = PlanningBoardData.DevelopMove, Label = Loc.T(LabelDevelop) } : A(KeyShelter, LabelOpen);
+                case "recipe": return c.BoardOpen ? A(BoardRecipes, LabelOpen) : A(KeyShelter, LabelOpen);
+                case "queue": return c.BoardOpen ? A(BoardOrder, LabelRecipe) : A(KeyShelter, LabelOpen);
+                case "reserve": return c.BoardOpen ? A(BoardOrder, LabelReserve) : A(KeyShelter, LabelOpen);
                 case "intel": return c.BoardOpen ? new TutorialTargetSpec { Pocket = "watch", Label = Loc.T(LabelWatch) } : null;
                 case "back": return c.BoardOpen ? A(BoardBack, LabelHere) : null;
                 case "slip": return c.BoardOpen ? A(BoardBack, LabelHere) : A(DeskMap, LabelHere);
                 case "order": return c.BoardOpen ? A(BoardBack, LabelHere) : c.SquadOpen ? A(SquadGo, LabelHere) : c.SlipOpen ? A(SlipOrder, LabelHere) : A(DeskMap, LabelHere);
-                case "raidBoard": return A(RaidTurns, LabelLook);
+                // Tur sınırı yok (kayıt 27): not üç telsiz istasyonunu anlatır; işaret istasyon panelinde (tur takvimi olmayan odada hücreler sıfır
+                // genişliktedir; inceleme, 21 Aralık 2026)
+                case "raidBoard": return A(RaidStations, LabelLook);
                 case "raidIntent": return T(IntentTile(raid), LabelIntent);
                 // Ek 5 (Ek5-E5b): kimse seçili değilken kişi kartı kapalıdır; işaret piyonun karesinde, tahtanın sekmesiyle
+                // Öğretici baskın (Ö-K2): senaryonun sıradaki adımı
+                case "raidScript": return ScriptTarget(c, raid, selected);
                 case "raidSelect": return T(PickTile(raid), LabelPick);
                 case "raidMove": return selected == null ? T(PickTile(raid), LabelPick) : T(MoveHint(raid, selected), LabelWalk);
                 case "raidAbility": return A(RaidAbility, LabelQ);

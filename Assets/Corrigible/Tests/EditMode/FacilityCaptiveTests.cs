@@ -107,6 +107,7 @@ namespace Corrigible.Tests
             Assert.IsNull(e.Intent, "bu planda niyetsiz");
             Assert.IsFalse(e.Idle, "plan bayrağı tüketti");
             Assert.IsTrue(B.FxList.Any(f => f.K == "release" && f.Unit == e.Id));
+            Place(tek, FreeNeighbor(B, new Baskin.Pt(e.X, e.Y)).Value);
             Assert.IsTrue(Baskin.EndTurn(B));
             Assert.IsNotNull(e.Intent, "sonraki planda yine niyetli");
         }
@@ -209,6 +210,7 @@ namespace Corrigible.Tests
                 ActPreviewed(B, c, Baskin.ActCommand, Pt(2, 7));
                 m = Fresh(B, m);
                 far = Fresh(B, far);
+                Place(BySlot(B, 0), Pt(7, 6));   // niyet yalnız ekibe ya da istasyona
                 Assert.IsTrue(m.Idle);
                 Assert.IsFalse(far.Idle);
                 Assert.IsTrue(Baskin.EndTurn(B));
@@ -264,7 +266,7 @@ namespace Corrigible.Tests
             int right = DirOf(new[] { 1, 0 });
             Assert.AreEqual(7, Baskin.TestScore(B, clone, "clone", right), 1e-9, "6 makine: çoğaltır");
             AddMachine(B, "dron", Pt(7, 5));
-            Assert.AreEqual(-1, Baskin.TestScore(B, clone, "clone", right), 1e-9, "tutsak dahil 7: makine sınırı");
+            Assert.AreEqual(0, Baskin.TestScore(B, clone, "clone", right), 1e-9, "tutsak dahil 7: makine sınırı");
             c.Dead = true;
             Assert.AreEqual(7, Baskin.TestScore(B, clone, "clone", right), 1e-9, "düşen tutsak sayılmaz");
         }

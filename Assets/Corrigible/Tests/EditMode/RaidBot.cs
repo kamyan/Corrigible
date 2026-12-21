@@ -44,7 +44,7 @@ namespace Corrigible.Tests
     /// (<see cref="Weights.Emitter"/>; sabotaj, EMP ve tutsak komutu onu kırar) ve makine aklı (aygıt 2. kademe) pusu hattından
     /// kaçındığı için kurulu pusunun kaba beklentisi küçülür (<see cref="Weights.AmbushSeen"/>). Önlemsiz emirde ikisi de çalışmaz.
     /// Aşama 11 (savunma, <see cref="Baskin.IsDefense"/>): aynı zincir sürücüsüyle oynanır; puan <see cref="DefenseScore"/>
-    /// (röle canı <see cref="Weights.Relay"/>, süre sonu kazanç, görev yolu yok), barikat turunda sonraki tur gelecek makineler giriş
+    /// (istasyonların canı <see cref="Weights.Station"/>, dalgalar bitince kazanç, görev yolu yok), barikat turunda sonraki tur gelecek makineler giriş
     /// karesinde hayalet makine sayılır (<see cref="Weights.WaveGhost"/>). Saldırı tahtasında bu
     /// dalların hiçbiri çalışmaz: puan birebir aynıdır.
     /// Aşama 12 (Katar ve Yalpa): açık kenardan düşen ekip üyesi (<see cref="Baskin.Unit.Overboard"/>) ayrı bedelle puanlanır
@@ -62,6 +62,12 @@ namespace Corrigible.Tests
         const int N = Baskin.N;
         /// <summary>Yolu olmayan hedefin uzaklığı.</summary>
         const int Far = 40;
+        /// <summary>Baskının tur sınırı yok (kayıt 27); bot işini bu tura kadar bitirmeyi umar (gecikme terimleri bundan sayılır) ve
+        /// <see cref="GiveUp"/>. turun başında hâlâ sürüyorsa geri çekilir.</summary>
+        const int Horizon = 20, GiveUp = 40;
+
+        /// <summary>Botun ufkuna kalan tur (en az 1).</summary>
+        static int TurnsLeft(Baskin.BState C, bool before) => Math.Max(1, Horizon - C.Turn + (before ? 0 : 1));
 
         /// <summary>Puan ağırlıkları. Ölçek: görevin bir turluk ilerlemesi <see cref="Progress"/> puan.</summary>
         public sealed class Weights
@@ -78,7 +84,7 @@ namespace Corrigible.Tests
             public double Others = 0.1;
             /// <summary>Ayaktaki makine, canı, zırhı; evrede uyanacak makine; ayaktaki kopya dolabı.</summary>
             public double Enemy = 7, EnemyHp = 3, EnemyArmor = 2, NewEnemy = 9, Spawner = 6;
-            /// <summary>Kırılan sivil sunucu; kilitlenen Teknisyen (yolu varsa) ve öteki uzman.</summary>
+            /// <summary>Yıkılan telsiz istasyonu (güven bedeli); kilitlenen Teknisyen (yolu varsa) ve öteki uzman.</summary>
             public double Civilian = 12, TekLocked = 18, Locked = 3;
             /// <summary>Yıkılacak duvarın kazancının, Madenci yanına vardığında puana geçen payı (yıkınca kazancın tamamı).</summary>
             public double Breach = 0.6;
@@ -123,8 +129,9 @@ namespace Corrigible.Tests
             /// <summary>Aşama 10, makine aklı (aygıt 2. kademe): makineler kurulu pusu hattından kaçınır; pusunun kaba beklentisi
             /// <see cref="Ambush"/> × bu pay (1. kademe ve önlemsiz emirde tam).</summary>
             public double AmbushSeen = 0.25;
-            /// <summary>Aşama 11, savunma tahtası: saha rölesinin canı başına (kırık röle kayıp). Yalnız savunmada.</summary>
-            public double Relay = 10;
+            /// <summary>Telsiz istasyonu (saldırıda ve savunmada): can başına; ayakta tek istasyon kaldıysa canı başına
+            /// <see cref="LastStation"/> eklenir (sonuncusu yıkılınca baskın kaybedilir).</summary>
+            public double Station = 6, LastStation = 14;
             /// <summary>Aşama 11, barikat: sonraki tur gelecek makine (<see cref="Baskin.DefenseIncoming"/>) giriş karesinde hayalet makine
             /// sayılır; engelin, taretin ve pusunun bu makineye değeri gerçeğinin bu payı (0 kapatır). Yalnız savunmada.</summary>
             public double WaveGhost = 1;
@@ -223,7 +230,7 @@ namespace Corrigible.Tests
         {
             public int[] Dmg, Plate; public bool[] Locked, Cold;
             public readonly int[] ObjDmg = new int[N * N];
-            public int NewEnemies, Collateral, Repairs, SpawnersBroken, NewBarriers; public bool CrateLost;
+            public int NewEnemies, Collateral, Repairs, SpawnersBroken, NewBarriers; 
         }
 
         struct Route { public int D1, D2; public int Total => D1 + D2; }
@@ -231,7 +238,7 @@ namespace Corrigible.Tests
         /// <summary>
         /// Tahtayı (tesisin odası ya da koddan kurulan örnek tahta) sonuna kadar oynar; durum yerinde değişir. Tesis odası "won" ya da
         /// "lost" ile biter (Ek5-A6: GEÇ yok). Donanım hedefi odaya girişte burada bir kez seçilir. Tur EMRİ İLET'le (<see cref="Baskin.EndTurn"/>)
-        /// biter; baskın herkes kapıdan çıkınca ya da süre dolunca Core'da biter (Ek5-S7 c, S60).
+        /// biter; baskın herkes kapıdan çıkınca Core'da biter (Ek5-S7 c, S60).
         /// </summary>
         public Tally Play(Baskin.BState B)
         {
@@ -242,6 +249,7 @@ namespace Corrigible.Tests
             while (B.Phase == "player")
             {
                 if (GateStep(B, tally, true)) break;
+                if (B.Turn >= GiveUp) { Baskin.Retreat(B); break; }
                 ReviewDeviceGoal(B);
                 var plan = ChooseTurn(B);
                 OnTurn?.Invoke(B, plan);
@@ -690,7 +698,7 @@ namespace Corrigible.Tests
         /// Ek5-A6 (Ek5-S8 a): savunma tek odadır; dalga kapıdan girer, ekip rölenin yanında tutar. Sonraki tur gelecek her makinenin
         /// (<see cref="Ghosts"/>) röleye (açık komşularından birine) en kısa yollarının kareleri, makinenin karesi dahil (duvar ve nesne
         /// geçilmez, birimler sayılmaz; y*8+x): barikat adayı bu yola da kurulur. Değeri <see cref="BarrierValue"/>'nun hayalet terimi
-        /// verir. Röle ya da hayalet yoksa boş; saldırıda çağrılmaz.
+        /// verir. İstasyon ya da hayalet yoksa boş; saldırıda çağrılmaz.
         /// </summary>
         static HashSet<int> GhostPath(Baskin.BState S)
         {
@@ -701,7 +709,7 @@ namespace Corrigible.Tests
             for (int y = 0; y < N; y++)
                 for (int x = 0; x < N; x++)
                 {
-                    if (S.Cells[y, x].O?.K != Baskin.RelayKind) continue;
+                    if (S.Cells[y, x].O?.K != Baskin.StationKind) continue;
                     foreach (var dd in Baskin.Dirs)
                     {
                         int nx = x + dd[0], ny = y + dd[1];
@@ -709,14 +717,14 @@ namespace Corrigible.Tests
                     }
                 }
             if (side.Count == 0) return o;
-            var toRelay = TeamSteps(S, side, false);
+            var toStation = TeamSteps(S, side, false);
             foreach (var (at, _) in ghosts)
             {
                 int g = at.Y * N + at.X;
-                if (toRelay[g] < 0) continue;
+                if (toStation[g] < 0) continue;
                 var fromGhost = TeamSteps(S, new List<int> { g }, false);
                 for (int k = 0; k < N * N; k++)
-                    if (fromGhost[k] >= 0 && toRelay[k] >= 0 && fromGhost[k] + toRelay[k] == toRelay[g]) o.Add(k);
+                    if (fromGhost[k] >= 0 && toStation[k] >= 0 && fromGhost[k] + toStation[k] == toStation[g]) o.Add(k);
             }
             return o;
         }
@@ -793,7 +801,7 @@ namespace Corrigible.Tests
                 return hp > 0 ? -(W.Enemy + W.EnemyHp * hp + W.EnemyArmor * u.Armor) * (u.Turns <= 1 ? 1 : W.CaptiveShare) : 0;
             if (Baskin.IsDog(u))
             {
-                if (hp <= 0) return -W.DogDown - (u.Id == C.Carrier && !u.Left ? W.CargoDrop : 0);
+                if (hp <= 0) return -W.DogDown - (u.Id == C.Carrier ? W.CargoDrop : 0);
                 return W.DogHp * hp;
             }
             if (Baskin.IsGadget(u)) return hp > 0 && Baskin.OnBoard(u) ? GadgetValue(C, u, turnsLeft) : 0;
@@ -1003,7 +1011,7 @@ namespace Corrigible.Tests
             Baskin.Unit tek = null, miner = null;
             bool anyAlive = false, carrierDown = false, tekLocked = false, tekOut = false;
             var inside = new List<(Baskin.Unit u, bool locked)>();
-            int unitTurns = before ? C.MaxTurns - C.Turn : C.MaxTurns - C.Turn + 1;
+            int unitTurns = TurnsLeft(C, before);
             for (int i = 0; i < C.Units.Count; i++)
             {
                 var u = C.Units[i];
@@ -1021,16 +1029,14 @@ namespace Corrigible.Tests
                 if (u.Overboard)
                 {
                     s -= EdgeCost(isTek);
-                    if (u.Id == C.Carrier) { if (fac && !u.Left) s -= W.CargoDrop; else carrierDown = true; }
+                    if (u.Id == C.Carrier) { if (fac) s -= W.CargoDrop; else carrierDown = true; }
                     continue;
                 }
                 if (hp <= 0)
                 {
                     s -= isTek ? W.TekDown : W.Down;
-                    // Ek5-Y1: kaçışta süre doldu, uzman tahtada kaldı (kural: ölür; gövdesi taşınamaz)
-                    if (fac && u.Left) s -= W.Left;
-                    // Tesis: düşen taşıyıcının yükü yere düşer (alınabilir); süre dolarken tahtada kalan taşıyıcıyla yük gider
-                    if (u.Id == C.Carrier) { if (fac && !u.Left) s -= W.CargoDrop; else carrierDown = true; }
+                    // Tesis: düşen taşıyıcının yükü yere düşer (alınabilir)
+                    if (u.Id == C.Carrier) { if (fac) s -= W.CargoDrop; else carrierDown = true; }
                     continue;
                 }
                 anyAlive = true;
@@ -1048,15 +1054,22 @@ namespace Corrigible.Tests
             if (loot && tek == null && !tekOut && C.Carrier == 0 && inside.Count > 0) { tek = inside[0].u; tekLocked = inside[0].locked; }
             if (f != null) s += W.Spawner * f.SpawnersBroken - W.NewEnemy * (f.NewEnemies + 0.5 * f.NewBarriers) - W.Civilian * f.Collateral;
             s -= W.Civilian * C.Collateral;
-            int targetHp = 0;
+            int targetHp = 0, stations = 0, stationHp = 0;
             for (int y = 0; y < N; y++)
                 for (int x = 0; x < N; x++)
                 {
                     var o = C.Cells[y, x].O;
                     if (o == null) continue;
                     if (o.K == "spawner") s -= W.Spawner;
+                    else if (o.K == Baskin.StationKind)
+                    {
+                        int left = o.Hp - (f?.ObjDmg[y * N + x] ?? 0);
+                        if (left > 0) { stations++; stationHp += left; }
+                    }
                     else if (Baskin.IsTarget(o.K)) targetHp += o.Hp;
                 }
+            s += W.Station * stationHp + (stations == 1 ? W.LastStation * stationHp : 0);
+            if (f != null && f.Collateral > 0 && stations == 0) return W.Loss + s;
             if (fac) s += JointValue(C) + (before ? AmbushValue(C) + BarkValue(C) : 0) + BarrierValue(C);
             // Aşama 10: köpeği susturan koku yayıcı (yalnız köpek önlemli emirde; önlemsiz tahtada puan aynı)
             if (fac && C.Moves != null && C.Moves.Emitter > 0) s -= EmitterCost(C);
@@ -1073,10 +1086,10 @@ namespace Corrigible.Tests
             bool doomed = !fac ? loot ? carrierDown : tek == null && !tekOut
                 : loot && C.Escape ? carrierDown || cargoGone
                 : !loot && tek == null && !tekOut;
-            if (C.Phase == "lost" || !anyAlive || f != null && f.CrateLost || doomed && !C.Escape) return W.Loss + s;
+            if (C.Phase == "lost" || !anyAlive || doomed && !C.Escape) return W.Loss + s;
             // Kaçışta Teknisyen düştüyse baskın sürer: ikmalde görev gitti, sunucuda zaten kazanıldı; öteki uzmanlar yine çıkmalı
             if (doomed && loot) s += W.Loss;
-            int turnsLeft = before ? C.MaxTurns - C.Turn : C.MaxTurns - C.Turn + 1;
+            int turnsLeft = TurnsLeft(C, before);
             if (fac) s -= BodyCost(C, inside, turnsLeft, before);
             // Öteki uzmanlar baskın bitmeden çıkışa dönmeli (kaçış): yolları W.Others ağırlığıyla sayılır, süreye sığmayan düşmüş sayılır.
             // Tesiste görev kesinleşince (aşağıda allOut) yollar tam ağırlık alır; puanın o andaki düşüşünü W.Secured karşılar
@@ -1115,8 +1128,7 @@ namespace Corrigible.Tests
                 if (tekLocked && d > 0) s -= W.TekLocked;
                 return s;
             }
-            if (turnsLeft <= 0) return W.Loss + s;
-
+            
             var route = RouteOf(C, tek, -1, -1);
             bool carrying = loot && C.Carrier != 0;
             // Ek5-A6 (Ek5-S9 a): donanım saldırı odasında. Hedef sürerken Teknisyen'in yolu önce donanımın açık komşusuna (dev.D1; sabotaj
@@ -1162,24 +1174,14 @@ namespace Corrigible.Tests
         }
 
         /// <summary>
-        /// Aşama 11, savunma tahtasının puanı: bugünkü can, zırh, makine ve tesis terimleri (<paramref name="s"/>) + saha rölesinin canı
-        /// (<see cref="Weights.Relay"/>; makine evresinden önceki kaba puanda niyetlerin röleye hasarı düşülür, kırılırsa kayıp). Evre "won"
-        /// (süre doldu, ekip ayakta) kazanç, "lost" ya da ayakta uzman yoksa kayıp. Ek5-A6 (Ek5-S8 a): savunma tek oda, GEÇ ve içeri
+        /// Aşama 11, savunma tahtasının puanı: bugünkü can, zırh, makine, istasyon ve tesis terimleri (<paramref name="s"/>). Evre "won"
+        /// (bütün dalgalar durduruldu) kazanç, "lost" ya da ayakta uzman yoksa kayıp. Ek5-A6 (Ek5-S8 a): savunma tek oda, GEÇ ve içeri
         /// çekilme yok. İlerleme, görev yolu, <c>holdWin</c> ve <see cref="BodyCost"/> yok.
         /// </summary>
         double DefenseScore(Baskin.BState C, Forecast f, double s, bool anyAlive, Baskin.Unit tek, bool tekLocked,
             List<(Baskin.Unit u, bool locked)> inside, bool before)
         {
             if (C.Phase == "lost" || !anyAlive) return W.Loss + s;
-            for (int y = 0; y < N; y++)
-                for (int x = 0; x < N; x++)
-                {
-                    var o = C.Cells[y, x].O;
-                    if (o == null || o.K != Baskin.RelayKind) continue;
-                    int hp = o.Hp - (f?.ObjDmg[y * N + x] ?? 0);
-                    if (hp <= 0) return W.Loss + s;
-                    s += W.Relay * hp;
-                }
             if (C.Phase == "won") return W.Win + s;
             return s;
         }
@@ -1237,7 +1239,7 @@ namespace Corrigible.Tests
         {
             if (B.Room == null || Fallen != "hep" || B.Moves == null || !B.Units.Any(Lying)) return false;
             var inside = Baskin.Alive(B, 'p').Where(Baskin.IsSpecialist).Select(u => (u, u.Locked)).ToList();
-            int turnsLeft = B.MaxTurns - B.Turn;
+            int turnsLeft = TurnsLeft(B, true);
             BodyCost(B, inside, turnsLeft, true, out int late);
             if (late > 0) return false;
             var goal = Field(B, BodyGoal(B), -1, -1);
@@ -1463,7 +1465,7 @@ namespace Corrigible.Tests
             var tek = Baskin.Alive(B, 'p').FirstOrDefault(u => Baskin.IsSpecialist(u) && u.Type == "tek");
             if (tek == null) return false;
             if (Devices == "hep") return true;
-            return TryDeviceRoute(B, tek, out var r) && TaskTurns(B, tek, true, r) <= B.MaxTurns - 1 && TeamFits(B, 1);
+            return TryDeviceRoute(B, tek, out var r) && TaskTurns(B, tek, true, r) <= Horizon - 1 && TeamFits(B, 1);
         }
 
         /// <summary>Ekibin öteki uzmanları kapıya (çıkış) <paramref name="margin"/> tur payla yetişiyor mu (gerçek yürüyüş, makineler
@@ -1471,7 +1473,7 @@ namespace Corrigible.Tests
         bool TeamFits(Baskin.BState B, int margin)
         {
             var exits = Field(B, B.Exits, -1, -1);
-            int left = B.MaxTurns - B.Turn + 1;
+            int left = TurnsLeft(B, false);
             foreach (var u in Baskin.Alive(B, 'p').Where(Baskin.IsSpecialist))
             {
                 if (u.Type == "tek" || !Baskin.OnBoard(u)) continue;
@@ -1493,7 +1495,7 @@ namespace Corrigible.Tests
             if (Devices != "kir" || !DeviceIntact(B)) return;
             var tek = Baskin.Alive(B, 'p').FirstOrDefault(u => Baskin.IsSpecialist(u) && u.Type == "tek");
             if (tek == null || !Baskin.OnBoard(tek)) return;
-            int left = B.MaxTurns - B.Turn + 1;
+            int left = TurnsLeft(B, false);
             bool fits = TryDeviceRoute(B, tek, out var r) && TaskTurns(B, tek, true, r) <= left;
             if (!fits && TaskTurns(B, tek, false, default(DevRoute)) <= left) deviceGoal = false;
         }
@@ -1602,10 +1604,9 @@ namespace Corrigible.Tests
             if (o == null || f.ObjDmg[k] >= o.Hp) return;
             f.ObjDmg[k] += n;
             if (f.ObjDmg[k] < o.Hp) return;
-            if (o.K == "civ") f.Collateral++;
+            if (o.K == Baskin.StationKind) f.Collateral++;
             else if (o.K == "spawner") f.SpawnersBroken++;
             else if (o.K == "cool" && chain) foreach (var d in Baskin.Dirs) Hit(C, f, x + d[0], y + d[1], 1, loot, false);
-            else if (loot && Baskin.IsTarget(o.K)) f.CrateLost = true;
         }
 
         static void HitUnit(Baskin.BState C, Forecast f, int i, int n)

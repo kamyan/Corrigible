@@ -40,7 +40,7 @@ namespace Corrigible.Desk.Tests
 
         public static RaidViewModel Vm(string panel = null, bool paused = false, bool over = false) => new RaidViewModel
         {
-            Turn = 2, Turns = 10, Phase = over ? "lost" : "player", CanRetreat = true, OpenPanel = panel, Paused = paused, Finished = over, BlueprintWing = 1, ResultRows = Array.Empty<RaidResultRow>(), Team = Team("TEA"),
+            Turn = 2, Phase = over ? "lost" : "player", CanRetreat = true, OpenPanel = panel, Paused = paused, Finished = over, BlueprintWing = 1, ResultRows = Array.Empty<RaidResultRow>(), Team = Team("TEA"),
         };
 
         public static RaidTeamModel[] Team(string letters) => letters.Select(c => new RaidTeamModel { Letter = c, Name = c.ToString(), Hp = 3, Max = 3 }).ToArray();

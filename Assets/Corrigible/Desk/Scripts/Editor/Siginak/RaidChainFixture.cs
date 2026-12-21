@@ -8,13 +8,12 @@ namespace Corrigible.Desk.EditorTools
     /// <summary>
     /// Editör fikstürlerinin baskın sürücüsü (tek kip: harekâtın her baskını tesis baskınıdır, <c>ResolveRaid</c> elle verilen sonucu yok
     /// sayar ve oda raporlanmadan reddeder). Süren baskını yürütür ve kapatır: <c>OpenRaidRoom</c> → tahtada kurulum ve hamle (makineler
-    /// susturulur, hedef kırılır, ekip kapıdan çıkar, geri çekilme ya da tur sonu) → <c>AdvanceRaidRoom</c> → <c>ResolveRaid</c>.
+    /// susturulur, hedef kırılır, ekip kapıdan çıkar ya da geri çekilme) → <c>AdvanceRaidRoom</c> → <c>ResolveRaid</c>.
     /// Simülasyona yalnız public komutlarla yazar (komutlar kayda <c>raid_room</c> ve <c>raidres</c> olarak girer, kayıttan aynen yeniden
     /// oynanır); tahta komutlar arasında yerel bir kopyadır. Baskın sahnesi yüklenmez. Hata olursa <see cref="InvalidOperationException"/>.
     /// Core testleri bu derlemeyi görmez (karşılığı <c>FacilityKit</c>); Desk testlerinin kendi kopyası <c>FacilityDeskKit.ResolveRaid</c>.
     /// <para>Ek 5 (Ek5-A7b, Ek5-V39): kanadın tek odası saldırı odasıdır (<see cref="Baskin.IsAttackRoom"/>). Bitiş Ek5-S7 (c) giriş
-    /// kuralıyla: kaçışta kapıya basan uzman o an tesisten çıkar, herkes çıkınca ya da süre dolunca oda biter; süre dolarken tahtada kalan
-    /// çıkamamış sayılır (rapor "l"). GEÇ saldırıda da savunmada da yoktur (Ek5-S8 a). Döngü yine
+    /// kuralıyla: kaçışta kapıya basan uzman o an tesisten çıkar, herkes çıkınca oda biter (tur sınırı yok, kayıt 27). GEÇ saldırıda da savunmada da yoktur (Ek5-S8 a). Döngü yine
     /// <c>RaidRoomsClosed</c>'a kadar sürer (tek odada bir tur).</para>
     /// </summary>
     public static class RaidChainFixture
@@ -26,17 +25,13 @@ namespace Corrigible.Desk.EditorTools
             Win,
             /// <summary>Saldırı odasında kaçıştan önce geri çekilir (<c>Baskin.Retreat</c>; başarısız).</summary>
             Retreat,
-            /// <summary>Saldırı odasında kaçıştan önce süre dolar: baskın kaybedilir (başarısız).</summary>
-            Timeout,
         }
 
         /// <summary>Kadro üyesinin kaderi (kadro sırasıyla; verilmeyen <see cref="Returns"/>): ayakta döner, kaçışta kapıdan çıkar.</summary>
         public const int Returns = 0;
-        /// <summary>Düşer ve tesiste kalır, ölür. Başarıda saldırı odasında kaçıştan önce, başarısızlıkta geri çekilmeden ya da süre dolmadan
+        /// <summary>Düşer ve tesiste kalır, ölür. Başarıda saldırı odasında kaçıştan önce, başarısızlıkta geri çekilmeden
         /// önce düşer. Ekipte Sedye varsa başarılı baskında ölmez, çıkarılır (Ek5-S76 a, kayıt 26); fikstürlerin kadrosunda Sedye yok.</summary>
         public const int Dies = 1;
-        /// <summary>Geride kalır: kaçışta tahtada bekler, süre dolar, çıkamaz (rapor "l"; ölür). Yalnız başarılı baskında.</summary>
-        public const int LeftBehind = 2;
         /// <summary>Düşer ve tesisten çıkarılır, yaşar (yatar). Yalnız başarılı baskında. Ek 5 (Ek5-V39, Ek5-S7 c): saldırı odasında
         /// kaçıştan önce düşer; kaçışta <see cref="Returns"/> kaderli bir uzman (önce taşıyıcı olmayan) onu kapıya sürükler, ikisi birlikte
         /// çıkar (rapor <c>Body</c> 2). Sedye'yle sürüklemeden de çıkardı (Ek5-S76 a, kayıt 26); bu yol Sedye'siz kadronundur. Her kurtarılan için bir
@@ -83,8 +78,7 @@ namespace Corrigible.Desk.EditorTools
                 if (!success)
                 {
                     foreach (int i in slots.Where(i => Fate(i) == Dies)) Down(B, i);
-                    if (end == End.Retreat) { if (B.Phase == "player" && !Baskin.Retreat(B)) throw new InvalidOperationException("Geri çekilme reddedildi: " + B.Room.Id); }
-                    else RunOut(B, false);
+                    if (B.Phase == "player" && !Baskin.Retreat(B)) throw new InvalidOperationException("Geri çekilme reddedildi: " + B.Room.Id);
                 }
                 else
                 {
@@ -111,17 +105,8 @@ namespace Corrigible.Desk.EditorTools
                         if (draggers.Count == 0) throw new InvalidOperationException("Kurtarılanı sürükleyecek uzman yok: kadro " + i);
                         DragOut(B, draggers.FirstOrDefault(u => u.Id != B.Carrier) ?? draggers[0], body);
                     }
-                    // Geride kalan tahtada bekler (kapı karesindeyse önce kapı dışına çekilir); dönenler kapıya basar ve çıkar
-                    foreach (var u in Standing(B).Where(u => Fate(u.Slot) == LeftBehind && Baskin.IsGateTile(B, u.X, u.Y)))
-                    {
-                        var spot = Tiles().First(t => Free(B, t, null) && !Baskin.IsGateTile(B, t.X, t.Y));
-                        u.X = spot.X;
-                        u.Y = spot.Y;
-                    }
-                    foreach (var u in Standing(B).Where(u => Fate(u.Slot) != LeftBehind))
+                    foreach (var u in Standing(B))
                         if (B.Phase == "player") ToGate(B, u);
-                    // Geride kalan: süre dolar, tahtada kalan çıkamaz ("l")
-                    if (B.Phase == "player" && Standing(B).Count > 0) RunOut(B, true);
                     if (B.Phase == "player") throw new InvalidOperationException("Oda bitmedi: " + B.Room.Id);
                 }
                 var filed = sim.AdvanceRaidRoom(sim.RaidRoomReport(B));
@@ -254,18 +239,6 @@ namespace Corrigible.Desk.EditorTools
                 }
             }
             throw new InvalidOperationException("Kapıya sürükleme yeri yok: " + B.Room?.Id);
-        }
-
-        /// <summary>Tur sonu verir (makineler susturulur) ta ki süre dolup evre biter (<paramref name="untilEmpty"/>: ya da tahtada
-        /// ayakta uzman kalmaz). Evre bitmezse hata.</summary>
-        static void RunOut(Baskin.BState B, bool untilEmpty)
-        {
-            for (int t = 0; t < 40 && B.Phase == "player" && (!untilEmpty || Standing(B).Count > 0); t++)
-            {
-                if (!Baskin.EndTurn(B)) throw new InvalidOperationException("Tur sonu reddedildi: tur " + B.Turn);
-                Calm(B);
-            }
-            if (B.Phase == "player" && (!untilEmpty || Standing(B).Count > 0)) throw new InvalidOperationException("Süre dolmadı: " + B.Room?.Id);
         }
     }
 }

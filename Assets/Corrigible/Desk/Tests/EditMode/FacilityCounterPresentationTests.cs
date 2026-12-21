@@ -112,8 +112,8 @@ namespace Corrigible.Desk.Tests
             sig.Unbolted = true;
             card = Card(source, new Vector2Int(3, 3));
             Assert.IsTrue(card.Rows.Any(r => r.Text == "Cıvatası sökük"), Rows(card));
-            Assert.IsTrue(Card(source, new Vector2Int(5, 5)).Rows.Any(r => r.Text == "Kesici kol: makineler +1 hasar"), "tel");
-            Assert.IsTrue(Card(source, new Vector2Int(6, 5)).Rows.Any(r => r.Text == "Kesici kol: makineler +1 hasar"), "kalas (2. kademe)");
+            Assert.IsTrue(Card(source, new Vector2Int(5, 5)).Rows.Any(r => r.Text == "Kesici kol: patlama ve alev +1 hasar"), "tel");
+            Assert.IsTrue(Card(source, new Vector2Int(6, 5)).Rows.Any(r => r.Text == "Kesici kol: patlama ve alev +1 hasar"), "kalas (2. kademe)");
             card = Card(source, new Vector2Int(5, 2));
             Assert.AreEqual("Koku yayıcı", card.Title);
             Assert.AreEqual("thumb_emitter", card.Thumb);

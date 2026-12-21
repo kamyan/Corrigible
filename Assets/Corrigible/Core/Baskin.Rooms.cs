@@ -22,6 +22,9 @@ namespace Corrigible.Core
             public HashSet<int> Inner = new HashSet<int>();
             /// <summary>Sürüm 10: satırlar ve iç kareler bu dönüşle döndürülmüştür (<see cref="FacilityRoom.Turn"/>).</summary>
             public int Turn;
+            /// <summary>Elle çizilmiş sabit oda (öğretici oda, <see cref="TutorialRoom"/>): bölge özelliği serpiştirilmez; kepenk, menfez ve
+            /// büyük sandık konmaz (RNG çekilmez). Yapı ve son denetim olağandır.</summary>
+            public bool Fixed;
         }
 
         /// <summary>Sürüm 10: karenin kanonik (giriş batıda) x'i; tesis odası döndürülmüş olabilir, örnek tahtada gerçek x.</summary>
@@ -43,7 +46,7 @@ namespace Corrigible.Core
                 case 'P': return NewObj("pano", 1);
                 case 'R': return NewObj("anten", 1);
                 case 'V': return NewObj("vana", 1);
-                case 'S': return NewObj("civ", 1);
+                case 'S': return NewObj(StationKind, 1);
                 case 'K': return NewObj("cool", 1);
                 case 'U': return NewObj("spawner", 2);
                 default: return null;
@@ -65,7 +68,7 @@ namespace Corrigible.Core
                 case "pano": return 'P';
                 case "anten": return 'R';
                 case "vana": return 'V';
-                case "civ": return 'S';
+                case StationKind: return 'S';
                 case "cool": return 'K';
                 case "spawner": return 'U';
                 default: return '?';
@@ -122,16 +125,21 @@ namespace Corrigible.Core
             };
             // Serpiştirme: kapı karelerine parça düşmez; her parça yapı kurallarını korur (kepenk ve menfez
             // henüz yok). "acik" dalı duvar yıkar, yolu yalnız açar.
-            ApplyRegionTraits(P, P.Params, west,
-                allow: pt => CellAt(P, pt.X, pt.Y).Door == 0,
-                ok: b => StructureWhy(b, room) == null);
+            if (!d.Fixed)
+                ApplyRegionTraits(P, P.Params, west,
+                    allow: pt => CellAt(P, pt.X, pt.Y).Door == 0,
+                    ok: b => StructureWhy(b, room) == null);
             // Sürüm 16 (Ek5-S9 (a)): odanın donanımı; erişim serpiştirmeden sonra, tek geçilebilir komşu ayrılır
             if (room.DeviceAt != null && !DeviceReach(P, room)) { why = "donanim"; return null; }
             // Ek5-S71 (b): ağır kepenk ve menfez çifti (yapı akışından, donanım erişiminden sonra; yer yoksa ret ve yeniden deneme).
             // Kepenkten sonra donanımın erişimi yeniden kurulur: bölme kepenginin duvarı bir komşusunu kapatmış olabilir
-            if (!PlaceShutter(P, room, structure)) { why = "kepenk"; return null; }
-            if (room.DeviceAt != null && !DeviceReach(P, room)) { why = "donanim"; return null; }
-            if (!PlaceVents(P, room, structure)) { why = "menfez"; return null; }
+            // Sabit oda (öğretici): kepenk ve menfez yok
+            if (!d.Fixed)
+            {
+                if (!PlaceShutter(P, room, structure)) { why = "kepenk"; return null; }
+                if (room.DeviceAt != null && !DeviceReach(P, room)) { why = "donanim"; return null; }
+                if (!PlaceVents(P, room, structure)) { why = "menfez"; return null; }
+            }
             var reserved = new List<Pt>(room.Vents);
             if (room.DeviceAccess is Pt da) reserved.Add(da);
             reserved.AddRange(room.ShutterDoors);
@@ -154,7 +162,7 @@ namespace Corrigible.Core
                 room.Cells1 = v1.Cells; room.Ev1 = v1.Ev;
                 room.Parts = ExtractParts(d.Event, v1, v3);
             }
-            PlaceBigCrate(room);
+            if (!d.Fixed) PlaceBigCrate(room);
             why = RecheckRoom(room);
             return why == null ? room : null;
         }
@@ -375,13 +383,14 @@ namespace Corrigible.Core
         }
 
         /// <summary>Karelerden yürüyüş uzaklığı (duvar ve nesne geçilmez, <paramref name="open"/> karesi geçilir: açık kepenk;
-        /// ulaşılamayan −1). Tahtayı değiştirmez.</summary>
-        static int[,] Steps(BState B, IEnumerable<Pt> from, Pt? open = null)
+        /// ulaşılamayan −1). <paramref name="walker"/> verilirse karşı tarafın birimi de geçilmez (<see cref="Reachable"/> gibi). Tahtayı değiştirmez.</summary>
+        static int[,] Steps(BState B, IEnumerable<Pt> from, Pt? open = null, Unit walker = null)
         {
             var dist = new int[N, N];
             for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) dist[y, x] = -1;
             var q = new Queue<Pt>();
-            bool Walk(int x, int y) => Passable(B, x, y) || open is Pt o && o.X == x && o.Y == y;
+            bool Walk(int x, int y) => (Passable(B, x, y) || open is Pt o && o.X == x && o.Y == y)
+                && (walker == null || UnitAt(B, x, y) is not Unit v || v.Side == walker.Side);
             foreach (var f in from) if (Walk(f.X, f.Y) && dist[f.Y, f.X] < 0) { dist[f.Y, f.X] = 0; q.Enqueue(f); }
             while (q.Count > 0)
             {
@@ -560,7 +569,7 @@ namespace Corrigible.Core
         }
 
         /// <summary>Şartın parçaları (en yüksek kademenin kurulumundan); yalnız düşük kademede olmayan çatlak ve tüp 3. kademededir. Aşama 12:
-        /// Katar ve Yalpa parça üretmez (kenar geometriden, <see cref="IsOpenEdge"/>; yatış takvimden, <see cref="TiltSchedule"/>).</summary>
+        /// Katar ve Yalpa parça üretmez (kenar geometriden, <see cref="IsOpenEdge"/>; yatış takvimden, <see cref="TiltAt"/>).</summary>
         static List<PlanPart> ExtractParts(string ev, (Cell[,] Cells, EvState Ev) lo, (Cell[,] Cells, EvState Ev) hi)
         {
             var o = new List<PlanPart>();
@@ -654,14 +663,14 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Şartın olay adımı işleyen turları (1..<paramref name="maxTurns"/>−1; son turda olay adımı yok): oda başına takvim. Darbe
+        /// Şartın ilk <paramref name="turns"/> turda olay adımı işleyen turları. Darbe
         /// ve evre güdümlü şartlarda (kaynak, robot kol, tavan, tüp, varil, kereste) ve hep açık şartlarda (yürüyen yol, döküm oluğu, su, soğuk koridor) boş.
         /// </summary>
-        internal static IReadOnlyList<int> EventStepTurns(string id, int maxTurns)
+        internal static IReadOnlyList<int> EventStepTurns(string id, int turns)
         {
-            var B = new BState { MaxTurns = maxTurns, Ev = new EvState { Id = id } };
+            var B = new BState { Ev = new EvState { Id = id } };
             var o = new List<int>();
-            for (int t = 1; t < maxTurns; t++)
+            for (int t = 1; t <= turns; t++)
             {
                 bool step;
                 switch (id)
@@ -670,16 +679,16 @@ namespace Corrigible.Core
                     case "raf": step = ShiftAt(B, t); break;
                     case "gaz": step = GasFillAt(t) || GasVentAt(t); break;
                     case "asansor": step = LiftDeparts(B, t); break;
-                    case "kabin": step = CabinDeparts(B, t); break;
+                    case "kabin": step = CabinDeparts(t); break;
                     case "istif": step = StackAt(B, t); break;
                     case "yorunge": step = StormAt(B, t); break;
-                    case "kriyo": step = FreezeAt(B, t); break;
+                    case "kriyo": step = FreezeAt(t); break;
                     case "turnike": step = GateTurnAt(B, t); break;
                     case "suzgec": step = DrainAt(t); break;
                     // §B.9: robot kol her evre işler (kaynak gibi boş); yürüyen yolun takvimi yok (boş)
                     case "yag": step = t == 2; break;
                     case "faz": step = LivePhase(t + 1) != LivePhase(t); break;
-                    // Aşama 12: Yalpa 2., 4., 6. tur (bütçe içinde); Katar'ın adımı yok
+                    // Aşama 12: Yalpa çift turlar; Katar'ın adımı yok
                     case "yalpa": step = TiltAt(B, t); break;
                     default: step = false; break;
                 }
@@ -709,14 +718,6 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// İlk ziyaret tahtasının tur bütçesi (<see cref="BState.MaxTurns"/>): kurulumun süresi (<see cref="RoomSetup.Turns"/>; Eşik dahil),
-        /// "kisa" özelliği bir tur kısaltır. <see cref="RoomBoard"/> ve plan okuyucusu (<see cref="Simulation.FacilityRoomTurns"/>)
-        /// bu tek kuralı okur (aşama 12 kapanışı). Savunma tahtası kendi süresini kurar. Saf.
-        /// </summary>
-        public static int FirstVisitTurns(int setupTurns, FacilityRoom room, ICollection<string> traits) =>
-            setupTurns - (room != null && traits != null && traits.Contains("kisa") ? 1 : 0);
-
-        /// <summary>
         /// <see cref="CreateRoom"/>'un ilk bölümü: tahta, başlangıç makineleri (planlanmadan önceki yerlerinde), kadro, kademe ekleri ve imza, olay, açılış ve hazırlık satırları. Testler makinelerin
         /// başlangıç yerini buradan okur (plan onları yürütür). setup ekleri varsayılanındayken çıktı ve çekim sırası aşama 1'in aynısı.
         /// </summary>
@@ -730,7 +731,6 @@ namespace Corrigible.Core
             var B = new BState
             {
                 Params = p, Rs = setup.Seed, Room = room, Layout = room.NameKey,
-                MaxTurns = FirstVisitTurns(setup.Turns, room, p.Traits),
                 SpawnPerTurn = p.Traits.Contains("kopya") ? 2 : 1,
                 IsCore = p.IsCore && p.MissionKind != "loot",
                 Signature = string.IsNullOrEmpty(p.Signature) ? null : p.Signature,
@@ -760,7 +760,7 @@ namespace Corrigible.Core
                             // Tesis hazırlığı (soğutma vanası kapalı, sunucu görevi): hedef dolap eksik canla, en az 1
                             if (setup.TargetHpLess > 0) hp = Math.Max(1, hp - setup.TargetHpLess);
                         }
-                        else if (o.K == "civ") hp = Math.Max(1, p.CivilianHp);
+                        else if (o.K == StationKind) hp = StationHp(p);
                         else if (o.K == "cool" || o.K == "tup" || o.K == "kol" || o.K == "varil" || o.K == "kereste") hp = 1;
                         else if (o.K == "spawner") hp = 2;
                         else if (IsDevice(o.K)) hp = Math.Max(1, setup.DeviceHp);
@@ -786,6 +786,10 @@ namespace Corrigible.Core
             int tierCut = Math.Min(Math.Max(0, setup.MachinesLess), TierExtra(p));
             int startCut = Math.Max(0, setup.MachinesLess) - tierCut;
             int start = setup.Machines - Math.Min(startCut, Math.Max(0, setup.Machines - 1));
+            // Öğretici oda (TutorialRoom): makineler elle çizilen karelerinde, aynı yerde (kadrodan önce; RNG'siz)
+            if (setup.FixedMachines != null)
+                foreach (var (kind, at) in setup.FixedMachines) B.Units.Add(NewUnit(B, kind, at.X, at.Y));
+            else
             for (int m = 0; m < start; m++)
             {
                 bool maint = m == 0;
@@ -806,12 +810,15 @@ namespace Corrigible.Core
             if (B.Ev != null) SayEvent(B, B.Ev.Id);
             SayOpening(B, p);
             B.QuietTurns = Math.Max(0, setup.QuietTurns);
-            B.StillTurns = Math.Max(0, setup.StillTurns);
+            B.StillTurns = Math.Max(0, Math.Max(setup.StillTurns, setup.ThresholdTurns));
+            // Sabit makineler ilk turu yerlerinde planlar (yürümeden nişan alır; öğretici odanın niyetleri her harekâtta aynı)
+            if (setup.FixedMachines != null) B.StillTurns = Math.Max(B.StillTurns, 1);
             int less = tierCut + (setup.Machines - start);
             if (B.QuietTurns > 0) Say(B, Loc.F("Sigorta panosu kırık: kopya dolapları ilk {0} tur makine uyandırmaz.", B.QuietTurns), "good");
             if (less > 0) Say(B, Loc.F("Çağrı anteni kırık: {0} makine eksik geldi.", less), "good");
             if (setup.TargetHpLess > 0 && !IsLoot(B)) Say(B, Loc.F("Soğutma vanası kapalı: hedef dolap {0} can eksik.", setup.TargetHpLess), "good");
-            if (B.StillTurns > 0) Say(B, Loc.F("Soğutma vanası kapalı: makineler ilk {0} tur yürüyemez.", B.StillTurns), "good");
+            if (setup.StillTurns > 0) Say(B, Loc.F("Soğutma vanası kapalı: makineler ilk {0} tur yürüyemez.", setup.StillTurns), "good");
+            if (setup.ThresholdTurns > 0) Say(B, Loc.F("Eşik: makineler ilk {0} tur yürüyemez.", setup.ThresholdTurns), "good");
             // Köpekler (aşama 8) en sonda (kademe ekleri ve imzadan sonra): öbür birimlerin kimlik sırası değişmez
             AddUnits(B, extra, spots.Skip(squad.Count).ToList());
             return B;

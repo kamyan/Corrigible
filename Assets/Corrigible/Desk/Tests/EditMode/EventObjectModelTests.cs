@@ -246,7 +246,7 @@ namespace Corrigible.Desk.Tests
                     .ToArray();
                 var expected = new Dictionary<string, string>
                 {
-                    ["tup"] = "thumb_tube", ["kol"] = "thumb_weld", ["enkaz"] = "thumb_debris", ["civ"] = "thumb_civ", ["spawner"] = "thumb_spawner",
+                    ["tup"] = "thumb_tube", ["kol"] = "thumb_weld", ["enkaz"] = "thumb_debris", ["civ"] = "thumb_relay", ["spawner"] = "thumb_spawner",
                     // Ek5-G7: varil ve kereste yığını kendi modellerinin resmiyle (eskiden tüp ve kalas)
                     ["varil"] = "thumb_barrel", ["kereste"] = "thumb_logs",
                     ["cool"] = "thumb_cooling", ["node"] = "thumb_cabinet_node",

@@ -52,7 +52,7 @@ namespace Corrigible.Desk.Tests
         }
 
         static RaidViewModel Vm(string phase = "player", int turn = 2, bool undo = true, bool confirm = false, bool fast = false, bool over = false) =>
-            new RaidViewModel { Turn = turn, Turns = 8, LastTurn = turn == 8, Phase = phase, Locked = phase != "player", CanUndo = undo && phase == "player", EndConfirm = confirm, FastMachines = fast, Finished = over };
+            new RaidViewModel { Turn = turn, Phase = phase, Locked = phase != "player", CanUndo = undo && phase == "player", EndConfirm = confirm, FastMachines = fast, Finished = over };
 
         static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
 
@@ -147,15 +147,15 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Son turda düğme açık ve basılır kalır, alt yazısı yok (SON TUR'u TUR paneli söyler); onayda ikisi de gizli (onay aynı
+        /// <summary>Düğme kaçıncı tur olursa olsun açık ve basılır kalır, alt yazısı yok (tur sınırı yok); onayda ikisi de gizli (onay aynı
         /// yerde, Ek5-E10), vazgeçince geri gelir. Baskın biter bitmez (evre kazanıldı ya da
         /// kaybedildi; sonuç kartı gelmeden) ve sonuç kartında Geri al, düğme ve panel birlikte kalkar.</summary>
         [Test]
-        public void LastTurn_KeepsTheButton_RaidOver_HidesAll()
+        public void AnyTurn_KeepsTheButton_RaidOver_HidesAll()
         {
             WithHud(r =>
             {
-                foreach (int turn in new[] { 2, 8 })
+                foreach (int turn in new[] { 2, 8, 24 })
                 {
                     r.View.Render(Vm(turn: turn, confirm: true)); Assert.IsFalse(new Component[] { r.Undo, r.End, r.Machines }.Any(c => c.gameObject.activeInHierarchy), "onay açık");
                     r.View.Render(Vm(turn: turn)); Assert.IsTrue(r.End.gameObject.activeInHierarchy && r.End.interactable, "turu düğme bitirir"); Assert.IsTrue(r.Undo.gameObject.activeInHierarchy);

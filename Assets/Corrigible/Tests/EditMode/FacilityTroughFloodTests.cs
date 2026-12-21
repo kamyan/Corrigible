@@ -111,14 +111,6 @@ namespace Corrigible.Tests
             Assert.IsTrue(Baskin.EndTurn(B));
             Assert.AreEqual(hp - 2, tek.Hp, "her adımda yakar (takvim yok)");
             Assert.AreEqual(mhp - 1, m.Hp, "makine de yanar (tarafa bakmaz)");
-            // Son turda olay adımı yok
-            var C = Empty("oluk");
-            C.Cells[3, 3].Melt = true;
-            var t2 = Team(C, "tek", 3, 3);
-            int h2 = t2.Hp;
-            C.Turn = C.MaxTurns;
-            Baskin.EndTurn(C);
-            Assert.AreEqual(h2, t2.Hp, "son turda yakmaz");
         }
 
         [Test]

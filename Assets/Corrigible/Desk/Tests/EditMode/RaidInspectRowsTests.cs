@@ -15,7 +15,7 @@ namespace Corrigible.Desk.Tests
 {
     /// <summary>
     /// Ek5-E6b · inceleme kartının kısa satırları (PROMPT_rev6_ek5.md §3.8; metinler Docs/UI_Rev6/uygulama_ek5/raporlar/E/metin_karari.md §1, §4, §5):
-    /// makine, yeni gelen, vurmayan niyet, yürünebilen ve vurulacak kare, sivil sunucu, vuruş önizlemesi; kartta en çok dört satır, kalkan satırlar kartta
+    /// makine, yeni gelen, vurmayan niyet, yürünebilen ve vurulacak kare, telsiz istasyonu, vuruş önizlemesi; kartta en çok dört satır, kalkan satırlar kartta
     /// yok. Beklenen metinler iki dilde elle yazılıdır. Düz zeminli örnek tahta: üç uzman sol altta, hedef dolabı sağ üstte, bir makine. Sahnesiz.
     /// </summary>
     public sealed class RaidInspectRowsTests
@@ -135,6 +135,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("ateş → E1", RaidInspectText.IntentRow(B, Aimed(true, true), false).Text);
             Assert.AreEqual("ateş · sıra 2", RaidInspectText.IntentRow(B, Aimed(false, false), false).Text);
             var cut = Aimed(true, false); cut.Smoked = true; Assert.AreEqual("Niyet 2 sise kesildi", RaidInspectText.IntentRow(B, cut, true).Text); Assert.IsTrue(RaidInspectText.IntentRow(B, cut, true).Good);
+            var held = Aimed(true, true); held.Held = true; Assert.AreEqual("Niyet 2 hedefsiz", RaidInspectText.IntentRow(B, held, false).Text);
+            held.Kind = "blast"; Assert.AreEqual("Niyet 2 hedefsiz", RaidInspectText.IntentRow(B, held, false).Text, "çevresi boşalan patlayan robot patlamaz");
             Assert.AreEqual("yeni geldi", RaidInspectText.IntentRow(B, null, true).Text); Assert.IsNull(RaidInspectText.IntentRow(B, null, false));
         }
 
@@ -169,30 +171,6 @@ namespace Corrigible.Desk.Tests
             Become(foe, "kilit", 2, 4, 4); Aim("lock", 3); CollectionAssert.AreEqual(new[] { "2 kare · kilit" }, Rows(1, 4));
         }
 
-        /// <summary>Kaçışın son turu: çıkış olmayan karede bekleyen uzman geride kalır ve ölür (Core tur sonunda hasar yazmadan düşürür). Kart "güvenli" demez,
-        /// adımın altına onay panelinin satırını yazar; bir önceki turda aynı kare güvenlidir. Kanat odası, makine yok.</summary>
-        [Test]
-        public void Tile_LastTurnOfTheEscape_WaitingIsDeath()
-        {
-            var (_, session, room) = Kit.AttackRoom(); FacilityDeskKit.StartEscape(room); room.Turn = room.MaxTurns - 1;
-            source.OpenForValidation(room); var tech = Kit.Team(room, "tek"); source.Select(Kit.Letter(tech));
-            bool IsExit(Vector2Int t) => room.Exits.Any(p => p.X == t.x && p.Y == t.y);
-            var walks = Baskin.Reachable(room, tech).Select(p => new Vector2Int(p.X, p.Y)).Where(t => Rows(t.x, t.y).Any(r => r.EndsWith(" · güvenli"))).ToList();
-            Assert.GreaterOrEqual(walks.Count, 5, "kurulum: bir önceki turda güvenli kareler"); Assert.IsFalse(walks.Any(IsExit), "çıkışta çıkış satırları");
-
-            room.Turn = room.MaxTurns; Kit.Republish(source);
-            foreach (var t in walks)
-            {
-                string steps = RaidCellText.Tiles(Baskin.MovePath(room, tech, t.x, t.y).Count - 1); var card = Kit.Card(source, t);
-                CollectionAssert.AreEqual(new[] { steps, tech.PersonName + " geride kalırsa kalıcı olarak ölür." }, Texts(card).Take(2), t.ToString()); Assert.IsFalse(card.Rows.Take(2).Any(r => r.Good), t + ": iyi haber değil");
-                Assert.IsFalse(Texts(card).Any(r => r.Contains("güvenli")), t.ToString());
-            }
-            DeskLoc.Instance.SetLanguage(DeskLang.En); Assert.AreEqual(tech.PersonName + " dies for good if left behind.", Rows(walks[0].x, walks[0].y)[1]); DeskLoc.Instance.SetLanguage(DeskLang.Tr);
-
-            var copy = room.Clone(); Assert.IsTrue(Baskin.DoMove(copy, tech.Id, walks[0].x, walks[0].y)); Baskin.EndTurn(copy); var end = copy.Units.First(v => v.Id == tech.Id);
-            Assert.AreEqual((true, true, false), (end.Left, end.Dead, copy.FxList.Any(f => f.K == "dmg" && f.Unit == tech.Id)), "kartın söylediği Core'un sonucudur"); GC.KeepAlive(session);
-        }
-
         /// <summary>Kart oyuncunun bilmediğini söylemez: kum fırtınasında uyanma yeri görünmez, orada beklemek hasar değil (<c>BState.Fog</c>). Fırtına yokken
         /// uyanma yeri tahtadadır ve kart hasarı yazar.</summary>
         [Test]
@@ -203,18 +181,19 @@ namespace Corrigible.Desk.Tests
             B.Fog = true; CollectionAssert.DoesNotContain(Rows(1, 4), "2 kare · −1"); CollectionAssert.Contains(Rows(1, 4), "2 kare · güvenli"); Assert.AreEqual(1, B.Spawns.Count, "oynanan tahta değişmez");
         }
 
-        /// <summary>Sivil sunucu (R05): kırılmasının bedeli dengeden; CAN yalnız hasarlıyken. Öbür nesnelerin canı hep yazılır.</summary>
+        /// <summary>Telsiz istasyonu: yıkılmasının bedeli dengeden ve bölgenin özelliğinden, altında kaybetme kuralı; CAN hep yazılır (sivil sunucununki yalnız hasarlıyken yazılırdı).</summary>
         [Test]
-        public void Civilian_PriceAndHealth()
+        public void Station_PriceLossRuleAndHealth()
         {
-            At(2, 2).O = new Baskin.Obj { K = "civ", Hp = 2, Max = 2 }; At(3, 2).O = new Baskin.Obj { K = "cool", Hp = 1, Max = 1 };
-            Both(2, 2, new[] { "kırılırsa GÜVEN −1" }, new[] { "if broken: TRUST −1" }); Assert.AreEqual(1, new Balance().liberationTrustPerCivilian);
-            var card = Kit.Card(source, new Vector2Int(2, 2)); Assert.AreEqual(("Sivil sunucu", RaidInspectTone.Civil, 0), (card.Title, card.Tone, card.Max));
-            At(2, 2).O.Hp = 1; card = Kit.Card(source, new Vector2Int(2, 2)); Assert.AreEqual((1, 2, -1), (card.Hp, card.Max, card.HpAfter), "hasarlı"); Assert.AreEqual("kırılırsa GÜVEN −1", card.Rows[0].Text);
+            At(2, 2).O = new Baskin.Obj { K = Baskin.StationKind, Hp = 3, Max = 3 }; At(3, 2).O = new Baskin.Obj { K = "cool", Hp = 1, Max = 1 }; Assert.AreEqual(1, new Balance().liberationTrustPerCivilian);
+            var card = Kit.Card(source, new Vector2Int(2, 2)); Assert.AreEqual(("Telsiz istasyonu", RaidInspectTone.Station, 3, 3), (card.Title, card.Tone, card.Hp, card.Max));
+            CollectionAssert.AreEqual(new[] { "yıkılırsa GÜVEN −1", "üçü de yıkılırsa baskın kaybedilir" }, card.Rows.Select(r => r.Text));
+            At(2, 2).O.Hp = 1; card = Kit.Card(source, new Vector2Int(2, 2)); Assert.AreEqual((1, 3, -1), (card.Hp, card.Max, card.HpAfter), "hasarlı"); Assert.AreEqual("yıkılırsa GÜVEN −1", card.Rows[0].Text);
+            B.Params.Traits.Add("kalabalik"); Assert.AreEqual("yıkılırsa GÜVEN −2", Kit.Card(source, new Vector2Int(2, 2)).Rows[0].Text, "Kalabalık bölge"); B.Params.Traits.Remove("kalabalik");
             card = Kit.Card(source, new Vector2Int(3, 2)); Assert.AreEqual((1, 1), (card.Hp, card.Max), "soğutma");
         }
 
-        /// <summary>Vuruş önizlemesinin yeni canı Core'un önizlemesinden: vurulan birim, zırhı karşılayan birim, sivil sunucu, vurulmayan.</summary>
+        /// <summary>Vuruş önizlemesinin yeni canı Core'un önizlemesinden: vurulan birim, zırhı karşılayan birim, telsiz istasyonu, vurulmayan.</summary>
         [Test]
         public void Strike_FillsTheNewHealth()
         {
@@ -225,9 +204,9 @@ namespace Corrigible.Desk.Tests
             foe.Hp = foe.Max = 3; foe.Armor = 1; var plate = Baskin.Preview(B, tech.Id, 4, 3).Fx; card = Kit.Card(source, new Vector2Int(4, 3));
             Assert.AreEqual(3 - plate.Where(f => f.K == "dmg" && f.Unit == foe.Id).Sum(f => f.N), card.HpAfter, "zırhın karşıladığı Core'dan");
 
-            At(5, 4).O = new Baskin.Obj { K = "civ", Hp = 2, Max = 2 };
+            At(5, 4).O = new Baskin.Obj { K = Baskin.StationKind, Hp = 2, Max = 2 };
             if (Baskin.Targets(B, tech).Any(t => t.X == 5 && t.Y == 4)) { card = Kit.Card(source, new Vector2Int(5, 4)); Assert.Greater(card.Max, 0, "önizleme vuruyorsa CAN görünür"); Assert.Less(card.HpAfter, 2); Assert.GreaterOrEqual(card.HpAfter, 0); }
-            else Assert.Fail("Teknisyen sivil sunucuyu hedef alamıyor; senaryoyu değiştir");
+            else Assert.Fail("Teknisyen telsiz istasyonunu hedef alamıyor; senaryoyu değiştir");
             source.Arm(); Assert.AreEqual(-1, Kit.Card(source, new Vector2Int(4, 3)).HpAfter, "önizleme yokken");
         }
 

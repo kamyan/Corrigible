@@ -58,8 +58,8 @@ namespace Corrigible.Core
                 // satırlar ("Giriş ve ara odada …", "Hedef odada da …", "… ek etkisi yok …") çeviri tablosunda kalır.
                 case Breach: return Loc.F("Odada {0} duvar {1} hak ister.", b.facilityDoubleWalls * (two ? 2 : 1), b.facilityDoubleWallCharges);
                 case Build:
-                    return two ? Loc.F("Makineler kalas duvara da {0} fazla hasar verir.", b.facilityCutterDamage)
-                        : Loc.F("Makineler tel örgüye {0} fazla hasar verir.", b.facilityCutterDamage);
+                    return two ? Loc.F("Patlama ve alev kalas duvara da {0} fazla hasar verir.", b.facilityCutterDamage)
+                        : Loc.F("Patlama ve alev tel örgüye {0} fazla hasar verir.", b.facilityCutterDamage);
                 case Capture:
                     return two ? Loc.T("Süresi biten tutsak hemen niyet alır.") : Loc.F("Kelepçe {0} tur kısa sürer.", b.facilityShortClampTurns);
                 case Dog: return Loc.F("Odada {0} koku yayıcı: {1} kare içinde köpek komut alamaz.", Math.Min(2, level), b.facilityEmitterRange);

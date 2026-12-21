@@ -12,10 +12,7 @@ namespace Corrigible.Desk
         public bool English;
         /// <summary>Tebeşir başlık: "V.001 · erzak 24 (−2,1) · 8/10 kişi".</summary>
         public string Header;
-        public bool Locked;
-        /// <summary>Kilit nedeni (etiketin 2. satırı); açıkken boş.</summary>
-        public string LockReason;
-        /// <summary>Kartlar sürüklenebilir mi (plan açık, girdi kilidi yok, hikâye beklemiyor).</summary>
+        /// <summary>Kartlar sürüklenebilir mi (baskın sürmüyor, girdi kilidi yok, hikâye beklemiyor).</summary>
         public bool Editable;
         /// <summary>Pano erişimi üzerine gelme satırı: "PLAN AÇIK · 8/10 kişi".</summary>
         public string EntryLine;

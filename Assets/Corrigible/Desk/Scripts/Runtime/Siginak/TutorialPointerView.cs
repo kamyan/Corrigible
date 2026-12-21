@@ -156,6 +156,9 @@ namespace Corrigible.Desk
 
         public void Hide() => visible = false;
 
+        /// <summary>Sekmenin boyu (öğretici baskında reddedilen girdide bir kez büyüyüp küçülür; Ö-K2). 1 olağan boy.</summary>
+        public void Pulse(float scale) { if (tag != null) tag.localScale = new Vector3(scale, scale, 1); }
+
         /// <summary>Köşe kolları (testler ve kurulum).</summary>
         public Image[] Corners => corners;
 

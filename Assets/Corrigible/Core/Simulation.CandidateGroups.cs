@@ -217,7 +217,7 @@ namespace Corrigible.Core
                 string swap = !perks.Contains("devre") ? "devre" : !perks.Contains("erzak") ? "erzak" : null;
                 if (swap != null) perks.Add(swap);
             }
-            if (perks.Contains("yavas") && person.Move - Math.Max(0, B.perkSlowMove) < 2)
+            if (perks.Contains("yavas") && person.Move - Math.Max(0, B.perkSlowMove) < MinMove)
             {
                 perks.Remove("yavas");
                 if (!perks.Contains("obur")) perks.Add("obur");
@@ -231,7 +231,7 @@ namespace Corrigible.Core
             if (perks.Contains("usta")) skill.Points = B.boardExperiencedAt;
             if (perks.Contains("acemi")) skill.Points = 0;
             if (perks.Contains("saglam")) person.MaxHp += Math.Max(0, B.perkSturdyHp);
-            if (perks.Contains("yavas")) person.Move -= Math.Max(0, B.perkSlowMove);
+            if (perks.Contains("yavas")) person.Move = Math.Max(MinMove, person.Move - Math.Max(0, B.perkSlowMove));
             person.Hp = person.MaxHp;
             if (perks.Contains("yarali")) { person.Hp = 1; person.Down = Math.Max(0, B.perkWoundedShifts); }
         }

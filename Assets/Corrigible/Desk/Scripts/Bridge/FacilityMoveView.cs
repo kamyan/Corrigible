@@ -77,7 +77,7 @@ namespace Corrigible.Desk.Bridge
                 }
                 case Baskin.ActDrag:
                 {
-                    var path = Baskin.WalkPath(B, u, FacilityMoveText.Range(u) - Baskin.DragCostFor(B, u), x, y);
+                    var path = Baskin.WalkPath(B, u, Baskin.DragRange(B, u), x, y);
                     if (path != null) o.Strokes.Add(new MoveStroke { Points = path.ToArray(), Color = "ink" });
                     foreach (var m in preview.Moves.Where(m => m.Unit == u.Id || m.Unit == other))
                         o.Ghosts.Add(new MoveGhost { Unit = m.Unit, X = m.To.X, Y = m.To.Y });

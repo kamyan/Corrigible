@@ -24,7 +24,7 @@ namespace Corrigible.Core
                     Type = role, PersonId = person.Id, PersonName = person.Name,
                     // Yarım tayında kadro eksik canla çıkar (en az 1); fark dönüşte geri gelir.
                     Hp = HalfRationActive ? Math.Max(1, person.Hp - Math.Max(0, B.halfRationRaidHp)) : person.Hp, MaxHp = person.MaxHp,
-                    Move = Math.Min(B.boardMaxFieldMove, person.Move + (tier >= B.boardFieldSkillMoveTier ? B.boardFieldSkillMoveBonus : 0)),
+                    Move = Math.Max(MinMove, Math.Min(B.boardMaxFieldMove, person.Move + (tier >= B.boardFieldSkillMoveTier ? B.boardFieldSkillMoveBonus : 0))),
                     Power = Math.Min(B.boardMaxFieldPower, person.Power + (tier >= B.boardFieldSkillPowerTier ? B.boardFieldSkillPowerBonus : 0)),
                     Armor = Board.Equipment.Any(e => e.OwnerId == person.Id && e.Kind == "armor" && e.Charges > 0) ? 1 : 0,
                     EmpBoosts = role == "emp" && Board.Equipment.Any(e => e.OwnerId == person.Id && e.Kind == "emp_cell") ? B.boardEmpBoostCharges : 0,
@@ -53,7 +53,6 @@ namespace Corrigible.Core
 
         public string PlanningRaidCheck()
         {
-            if (Board.Locked) return Loc.T("Plan kilitli. Önce devir fişiyle vardiyayı kapat.");
             string why = BoardPlanCheck();
             if (why != null) return why;
             var squad = PlanningSquad();

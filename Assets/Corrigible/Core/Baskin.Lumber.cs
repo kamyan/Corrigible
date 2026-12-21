@@ -17,7 +17,7 @@ namespace Corrigible.Core
         /// <summary>Plan sayısı: saldırı odasında 4 yığın, odasız örnek tahtada 3 (varilin 3'ü gibi plan sabiti; plan dengeden bağımsız).</summary>
         const int LumberMiddle = 3, LumberTarget = 4;
 
-        /// <summary>Ateş (atış, alev, patlama) değen tutuşmamış yığını tutuşturur: bir tur sonra yanar. Olay adımında işlemez (zincir yok).</summary>
+        /// <summary>Alev ya da patlama değen tutuşmamış yığını tutuşturur: bir tur sonra yanar. Olay adımında işlemez (zincir yok).</summary>
         static void Kindle(BState B, int x, int y)
         {
             if (!Is(B, "kereste") || B.InEvent || !Inb(x, y) || CellAt(B, x, y).O?.K != "kereste") return;
@@ -50,7 +50,7 @@ namespace Corrigible.Core
                     var c = CellAt(B, t.X, t.Y);
                     if (c.T != "floor" || c.O != null || c.Door != 0 || c.Vent != 0 || UnitAt(B, t.X, t.Y) != null || ExitDist(B, t.X, t.Y) < 2 || spawn.Contains(Key(t))) continue;
                     if (tier < 2 && (CanonX(B, t) < 2 || CanonX(B, t) > 6 || path.Contains(Key(t)) || !Side(t))) continue;
-                    if (Dirs.Any(d => Inb(t.X + d[0], t.Y + d[1]) && CellAt(B, t.X + d[0], t.Y + d[1]).O is Obj o && (IsTarget(o.K) || o.K == "civ"))) continue;
+                    if (Dirs.Any(d => Inb(t.X + d[0], t.Y + d[1]) && CellAt(B, t.X + d[0], t.Y + d[1]).O is Obj o && (IsTarget(o.K) || o.K == StationKind))) continue;
                     cands.Add(t);
                 }
                 // Siper: yol yanı önce, açık kare (geçilebilir komşu) önce, hedefe yakın; OrderBy kararlı → eşitlikte y, x sırası

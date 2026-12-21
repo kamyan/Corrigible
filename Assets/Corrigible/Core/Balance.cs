@@ -52,7 +52,7 @@ namespace Corrigible.Core
         /// <summary>Baskında kırılan her sivil sunucunun güvene bedeli.</summary>
         public int liberationTrustPerCivilian = 1;
         /// <summary>
-        /// Kazanılan baskında ayakta kalan her bu kadar sivil sunucu +1 güven verir (0 = ödül yok). Bot ölçümünde (2026-10-28)
+        /// Kazanılan baskında ayakta kalan her bu kadar telsiz istasyonu +1 güven verir (0 = ödül yok). Bot ölçümünde (2026-10-28)
         /// baskın başına ~3,6 sivil ayakta kalıyor: 1 olunca güven hiç düşmüyor, 2 olunca harekâtların ~%20'si dağılıyor.
         /// </summary>
         public int liberationCiviliansPerTrust = 2;
@@ -78,7 +78,7 @@ namespace Corrigible.Core
         /// </summary>
         public int liberationServerTargetHp = 2;
         public int liberationServerMachines = 0;
-        /// <summary>Sivil sunucunun canı (kampanyada): gelişmiş akılda ekibe ulaşamayan makine sivillere saldırır, fazla can
+        /// <summary>Telsiz istasyonunun canı (kampanyada): makineler ekibe ve istasyonlara saldırır, üçü de yıkılınca baskın kaybedilir; fazla can
         /// oyuncuya bir tur kurtarma fırsatı verir. Tek kip denge turu (2026-11-22): 2 → 3. Bakım robotunun yakın saldırısı 2 vurur;
         /// 2 canda sivili tek turda kırıyor, "bir tur" niyeti işlemiyordu. Tesiste baskın başına kırılan sivil 2,32 → ~1,6, dağılma
         /// (güven 0) sonların %74'ünden ~%15'e.</summary>
@@ -97,16 +97,6 @@ namespace Corrigible.Core
         // ---- Tesis baskınları (Docs/TESIS-BASKINLARI-TASARIMI.md): baskın kanadın tek odasında, saldırı odasında oynanır (Ek 5, kayıt 25;
         // önceki sürümler üç odalıydı: giriş, ara oda, hedef oda). Oyunun tek baskın kipidir (kayıt 21; eski tek tahta kaldırıldı).
         // Aşağıdaki facility* değerleri tesisin ayarları ve alt bayraklarıdır.
-        /// <summary>Tesisin giriş odasının tur sayısı. Sürüm 10 telafisi (2026-11-24): 5 → 6 (döndürülmüş odalarla simetrik geçit zaferi
-        /// %45'ten %31'e düşürdü; G/A/dönüş 6 ve hedef 10 ile %43, Docs/TESIS-BASKINLARI-TASARIMI.md §14.x).</summary>
-        public int facilityEntryTurns = 6;
-        /// <summary>Tesisin ara odasının tur sayısı. Sürüm 10 telafisi: 5 → 6.</summary>
-        public int facilityMiddleTurns = 6;
-        /// <summary>Tesisin hedef odasının tur sayısı (kısa nöbet bölgesinde bir tur kısa). Tek kip denge turu (2026-11-22): 8 → 9;
-        /// başarısızlığın çoğu süre dolmasıydı ve hedef odada kaçışın süresi dolunca geride kalan ölüyordu (çıkarınca bot zaferi
-        /// %55 → %42,5). Sürüm 10 telafisi (2026-11-24): 9 → 10. Ek5-S78 (2026-12-19): tek odalı baskında saldırı odasının süresi,
-        /// 10 → 8 (tasarımın R kartlarındaki süre); eski kayıtlar kendi değeriyle oynanır.</summary>
-        public int facilityTargetTurns = 8;
         /// <summary>Giriş odasının başlangıç makineleri: bir bakım robotu, kalanı dron. Aşama 4 kararı (2026-11-18): 2 → 1 (yalnız bakım
         /// robotu; Docs/TESIS-BASKINLARI-TASARIMI.md §11.6 "Aşama 4 ölçümü", §14 yedinci tur).</summary>
         public int facilityEntryMachines = 1;
@@ -200,8 +190,9 @@ namespace Corrigible.Core
         public int facilityEarIntel = 1;
         /// <summary>Yedek çanta: örme setinin ve dinamit lokumunun ek baskın hakkı.</summary>
         public int facilitySpareCharges = 1;
-        /// <summary>Açık hat: kasa açılıp kaçış başlayınca eklenen tur. Eşik: saldırı odasına eklenen tur (Ek5-S57, Ek5-S58).</summary>
-        public int facilityOpenLineTurns = 1, facilityThresholdTurns = 1;
+        /// <summary>Açık hat: kasa açılıp kaçış başlayınca kopya dolaplarının makine uyandırmadığı tur. Eşik: makinelerin baskının başında
+        /// yürüyemediği tur.</summary>
+        public int facilityOpenLineTurns = 2, facilityThresholdTurns = 1;
         /// <summary>Revir: tesisten çıkarılan düşenin yatışından düşen vardiya (en az 1 kalır). Tezgâh: ödül tariflerinin kısalan
         /// vardiyası (en az 1 kalır).</summary>
         public int facilityInfirmaryShifts = 1, facilityWorkbenchShifts = 1;
@@ -249,19 +240,14 @@ namespace Corrigible.Core
         /// <summary>Savunmanın alt bayrağı: bekleyen karşı saldırı (kuşatma), savun/bırak komutları, tek odalı savunma (Ek5-S8) ve yeniden alınan
         /// bölgenin fonu ve güveninin bir kez verilmesi (§9.3). false: anlık karşı saldırı ve yeniden verilen bölge ödülü (aşama 10).</summary>
         public bool facilityDefenseEnabled = true;
-        /// <summary>Savunmanın toplam süresi (tek tur sayacı; oda değişince sıfırlanmaz, en az 1 okunur).</summary>
-        public int facilityDefenseTurns = 10;
         /// <summary>Dalgalar: ilk dalganın çıkış turu, dalga aralığı ve dalga sayısı (2, 5, 8). İç odaya geliş terk edilen oda başına bir
         /// tur gecikir; iç odanın ilk turu (barikat) makinesizdir.</summary>
         public int facilityDefenseFirstWave = 2, facilityDefenseWaveTurns = 3, facilityDefenseWaves = 3;
         /// <summary>Dalga büyüklüğü: bu taban + en çok 3 olmak üzere kademe (kademe 1/2/3/4 → 2/3/4/4).</summary>
         public int facilityDefenseWaveBase = 1;
-        /// <summary>Saha rölesinin canı (hedef odasında; belgede facilityRelayHp, Yedek rölenin facilityRelayTurns'üyle karışmasın diye bu
-        /// ad). Röle kırılırsa savunma kaybedilir.</summary>
-        public int facilityDefenseRelayHp = 4;
         /// <summary>Savunmada terk edilen (içeri çekilinen) oda başına güven kaybı.</summary>
         public int facilityDefenseRoomTrust = 1;
-        /// <summary>Siper kazanımı: savunmada saha rölesine eklenen can.</summary>
+        /// <summary>Siper kazanımı: savunmada her telsiz istasyonuna eklenen can.</summary>
         public int facilityCoverRelayHp = 1;
         // ---- Tesis aşama 12: Katar (na) ve Yalpa (oc) tesis şartları (Docs/TESIS-BASKINLARI-TASARIMI.md §10, §11.1). Kurallar
         // Core/Baskin.Conditions.cs'te; buradaki sayılar asset'e yazılmaz, C# varsayılanıyla çalışır (aşama 8, 10 ve 11 emsali).
@@ -279,6 +265,9 @@ namespace Corrigible.Core
         public int facilityThrustRange = 4;
         public int facilityFrostRange = 3, facilityFrostTurns = 2;
         public int facilitySealHp = 3, facilityBuildDamage = 1;
+        /// <summary>Düz duvarı yıkan vuruş (21 Aralık 2026): yalnız itilen makinenin saldırısı duvara vurur; ilki çatlatır, bu sayıncısı
+        /// yıkar. Çift cidar, kepenk, sandık nişi ve konteyner dayanır; dinamit ve lokum eskisi gibi tek hamlede yıkar.</summary>
+        public int facilityWallHits = 2;
         /// <summary>Sahadaki sızmacının alt bayrağı (tesis aşama 17; kayıt 21'den beri varsayılan açık): ekipteki sızmacı baskında döner,
         /// saha kararı (sabotaj olayı) açılır, tesis izi "f16" (sürüm 16; önce "f15", "f14", "f13", "f12", "f11", "f10", "f9"). false: saha kapalı (tesis izi "f8s16", önce "f8s15", "f8s14", "f8s13", "f8s12", "f8s11", "f8s10", "f8"; aşama 13–15 ölçüm kilitleri bunu BAL
         /// ile verir).</summary>
@@ -394,6 +383,12 @@ namespace Corrigible.Core
 
         // Kartlı vardiya panosu: insanlar, kişisel öğrenme, stok ve tarifler
         public bool planningBoardEnabled = true;
+        /// <summary>
+        /// Rehberli harekât (21 Aralık 2026, Docs/OGRETICI-TASARIMI.md Ö-K4/Ö-K5): 1 ise ilk vardiyada adım adım rehber çalışır ve ilk bölgenin ilk
+        /// baskını sabit öğretici odadır. Asset'te 0; menünün REHBERLİ seçimi harekâtın çalışma kopyasına 1 yazar (<c>GameController.NewGame</c>).
+        /// Kayıt denge kopyasını taşıdığından devam ve yeniden oynatma aynı harekâtı kurar; alanı taşımayan eski kayıt 0 okunur (rehbersiz).
+        /// </summary>
+        public int guidedCampaign = 0;
         public int boardStartResidents = 8;
         public int boardResidentCapacity = 10;
         public int boardBaseHp = 3;
@@ -403,6 +398,8 @@ namespace Corrigible.Core
         public int boardFieldSkillMoveTier = 2;
         public int boardFieldSkillMoveBonus = 1;
         public int boardMaxFieldMove = 5;
+        /// <summary>HAREKET'in tabanı (kayıt 27): kişilik, aksaklık ve denge bunun altına indirmez.</summary>
+        public int boardMinFieldMove = 3;
         public int boardFieldSkillPowerTier = 3;
         public int boardFieldSkillPowerBonus = 1;
         public int boardMaxFieldPower = 2;

@@ -313,12 +313,14 @@ namespace Corrigible.Core
             // Tesis baskını (Ek 5, Ek5-A2): kanadın tek odası, saldırı odası (dizin FacilityMaps.AttackIndex = 3); savunma da tek oda (Ek5-S8 a).
             // Kimlik plan üretmeden; plan ilk OpenRaidRoom'da tembel üretilir. S.Rng çekmez
             S.Raid.Params.Rooms = new List<string> { FacilityMaps.RoomId(sector.Id, FacilityMaps.AttackIndex) };
+            // Öğretici baskın (Docs/OGRETICI-TASARIMI.md §4): rehberli harekâtın ilk baskını sabit öğretici odada; oda kimliği ve dizini
+            // kanadınki kalır (rapor 3), imza, kural, bölge özelliği ve izler emirden kalkar. RNG çekmez
+            if (TutorialRoom.Applies(B, S.Raids, sector, defense)) TutorialRoom.Prepare(S.Raid.Params);
             SnapshotFieldIdentities(S.Raid.Params);
             // Zırh plakaları baskın emrinde takılır; kırılan baskın dönüşünde düşer
             if (Board == null) FitPlates(S.Raid.Params.Squad, Shelter.Plates);
             else
             {
-                Board.Locked = true;
                 foreach (var slot in S.Raid.Params.Squad.Where(p => p.EmpBoosts > 0))
                 {
                     var cell = Board.Equipment.FirstOrDefault(e => e.OwnerId == slot.PersonId && e.Kind == "emp_cell");
@@ -361,10 +363,11 @@ namespace Corrigible.Core
                 Rooms = raid.Reports.Select(r => r.Encode()).ToList(),
             });
             // Önlem defteri (tesis aşama 10): YZ baskının araç kullanımını sayar; başarısız baskın da sayar (araç kullanıldı). RNG çekmez
-            if (CountermeasuresOn) AddRaidTally(raid.Reports);
+            // Öğretici baskın (TutorialRoom): oda kanadın odası değil; YZ senaryonun hamlelerini saymaz, kanada iz düşmez
+            if (CountermeasuresOn && !raid.Params.Tutorial) AddRaidTally(raid.Reports);
             // Kalıcı tahta (tesis aşama 11, §9.1): oynanan odaların izleri; başarısız baskın da iz bırakır. RNG çekmez
-            if (MarksOn) UpdateFacilityMarks(raid.Params, raid.Reports, reward);
-            int civilianLoss = Math.Max(0, result.Collateral) * B.liberationTrustPerCivilian;
+            if (MarksOn && !raid.Params.Tutorial) UpdateFacilityMarks(raid.Params, raid.Reports, reward);
+            int civilianLoss = StationTrustLoss(raid.Params, result);
             if (!result.Success)
             {
                 ChangeAlarm(B.liberationAlarmPerFailure, reward);
@@ -376,6 +379,9 @@ namespace Corrigible.Core
             double oldFon = S.Fon, oldSupplies = Shelter.Supplies, oldMaterials = Shelter.Materials;
             int oldResidents = Shelter.Population;
             sector.Captured = true; sector.CapturedDay = S.Day;
+            // Öğretici baskın: ekip kanadın gerçek odasına girmedi (teyp yok); alınan kanadın planı ele geçen evraktan bilinir, kuşatmada
+            // savunma o odadadır (inceleme, 21 Aralık 2026). Çekimsiz
+            if (raid.Params.Tutorial) LearnFacilityRoom(FacilityMaps.RoomId(sector.Id, FacilityMaps.AttackIndex));
             // Evrak: alınan kanattan aynı tesisin sıradaki kanadının saldırı odası bilinir (çekimsiz)
             LearnFacilityPapers(sector.Region);
             if (sector.MissionKind == "loot")
@@ -437,7 +443,7 @@ namespace Corrigible.Core
             reward.Residents = Shelter.Population - oldResidents;
             reward.RegionCompleted = area.Completed;
             // Bölgeyi özgürleştiren baskının sivil bedeli, bölgenin geri verdiği güvenle birlikte sayılır; çekirdek düştüyse zafer önce gelir.
-            // Ayakta kalan siviller güveni geri kazandırır (her liberationCiviliansPerTrust sunucu +1)
+            // Ayakta kalan telsiz istasyonları güveni geri kazandırır (her liberationCiviliansPerTrust istasyon +1)
             reward.CiviliansLeft = Math.Max(0, result.CiviliansLeft);
             reward.TrustFromCivilians = B.liberationCiviliansPerTrust > 0 ? reward.CiviliansLeft / B.liberationCiviliansPerTrust : 0;
             ChangeTrust(reward, (area.Completed && firstRegion && !mars ? B.liberationTrustPerRegion : 0) + reward.TrustFromCivilians - civilianLoss);
@@ -477,6 +483,12 @@ namespace Corrigible.Core
                 reward.Squad.Add(new SquadOutcome { Type = slot.Type, Rookie = slot.Rookie, HpBefore = slot.Hp, HpAfter = hp, Down = hp <= 0, Left = left && hp <= 0, PlateBroken = broken });
             }
         }
+
+        /// <summary>Yıkılan telsiz istasyonlarının güven bedeli; Kalabalık şehir'de ("kalabalik") istasyon başına 1 fazla.</summary>
+        int StationTrustLoss(RaidParams p, RaidResult result) => Math.Max(0, result.Collateral) * StationTrustCost(p);
+
+        /// <summary>Yıkılan tek istasyonun güven bedeli (baskın ekranı da bunu gösterir).</summary>
+        public int StationTrustCost(RaidParams p) => B.liberationTrustPerCivilian + (p?.Traits != null && p.Traits.Contains("kalabalik") ? 1 : 0);
 
         /// <summary>Sivil güveni değiştirir (<see cref="TrustMax"/> aşılmaz); sıfıra inerse direniş dağılır.</summary>
         void ChangeTrust(LiberationRaidReward reward, int delta)

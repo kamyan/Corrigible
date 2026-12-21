@@ -180,7 +180,7 @@ public static class Program
         RaidResult result;
         // Tesis baskını (aşama 2; tek kip): oda zinciri; oda başına tur, yürüyüş, yetenek ve sayaçlar OnRoom'dan
         var rooms = new List<(Baskin.BState b, RoomReport rep, RaidBot.Tally t, int moves, int acts)>();
-        int maxSum = 0;
+        
         // Aşama 8: emirde açık ekipman tarifleri (kullanım payının paydası) ve kadronun yardımcı eşyası; baskından önceki ekipman
         string rec = string.Join("+", CampaignBot.GearRecipes(sim).Select(r => r.Output));
         string carry = string.Join("/", sim.S.Raid.Params.Squad.Select(q => q.Gear ?? "-"));
@@ -190,7 +190,7 @@ public static class Program
         bool half = sim.HalfRationActive;
         Baskin.BState lastBoard = null;
         int m0 = 0, a0 = 0;
-        bot.OnRoom = (b, rep, t) => { lastBoard = b; maxSum += b.MaxTurns; rooms.Add((b, rep, t, moves - m0, acts - a0)); m0 = moves; a0 = acts; };
+        bot.OnRoom = (b, rep, t) => { lastBoard = b; rooms.Add((b, rep, t, moves - m0, acts - a0)); m0 = moves; a0 = acts; };
         result = bot.PlayFacility(sim);
         B = lastBoard;
         int t0 = sim.S.Trust, c0 = sim.S.Counterattacks, dead0 = sim.Board.People.Count(p => !p.Alive), tier = sim.Tier;
@@ -266,7 +266,7 @@ public static class Program
         if (RaidLines)
             Console.WriteLine("R\t" + runKey + "\tday=" + sim.S.Day + "\tkind=" + log.MissionKind + "\ttier=" + tier + "\tregion=" + log.Region
                 + "\tok=" + (log.Success ? 1 : 0) + "\tretreat=" + (result.Retreat ? 1 : 0) + "\tturns=" + result.Turns
-                + "\tmax=" + maxSum + "\tplTurns=" + plTurns + "\tmoves=" + moves + "\tacts=" + acts + "\tdown=" + down
+                + "\tplTurns=" + plTurns + "\tmoves=" + moves + "\tacts=" + acts + "\tdown=" + down
                 + "\trescued=" + rescued + "\tdied=" + died + "\tcollat=" + Math.Max(0, log.Collateral) + "\tagain=" + (again ? 1 : 0)
                 + "\tevent=" + (B.Params.Event ?? "-") + "\tend=" + RaidEnd(B, result)
                 + FacilityLine(sim, reports, rooms) + GearLine(rec, carry, rooms, dogSteps, capSteps)
@@ -287,13 +287,13 @@ public static class Program
     // bek: kaçıştan önce, turun başında bir uzmanın bulunduğu kareden hedefe (kasaya) vurabildiği ama planın hedefe hiç vurmadığı tur sayısı.
     static void LeftBehind(Baskin.BState end, List<(Baskin.BState b, List<RaidBot.Step> plan)> trace, int day, string kind, int tier, string region, bool ok)
     {
-        var left = end.Units.Where(u => Baskin.IsSpecialist(u) && u.Left).ToList();
+        var left = end.Units.Where(u => Baskin.IsSpecialist(u) && !u.Dead && !u.Out).ToList();
         if (left.Count == 0) return;
         var esc = trace.Where(x => x.b.Escape).ToList();
         int escTurn = esc.Count > 0 ? esc[0].b.Turn - 1 : trace[trace.Count - 1].b.Turn;
         string carrierOut = "-";
         if (end.Carrier != 0 && end.Units.Any(u => u.Id == end.Carrier && u.Out))
-            carrierOut = (esc.Where(x => x.b.Units.Any(u => u.Id == end.Carrier && u.Out)).Select(x => x.b.Turn - 1).DefaultIfEmpty(end.MaxTurns).First()).ToString();
+            carrierOut = (esc.Where(x => x.b.Units.Any(u => u.Id == end.Carrier && u.Out)).Select(x => x.b.Turn - 1).DefaultIfEmpty(end.Turn).First()).ToString();
         foreach (var l in left)
         {
             string D(int[] f, int x, int y) => f[y * Baskin.N + x] < 0 ? "-" : f[y * Baskin.N + x].ToString();
@@ -318,7 +318,7 @@ public static class Program
             });
             Console.WriteLine("K\t" + runKey + "\tday=" + day + "\tkind=" + kind + "\ttier=" + tier + "\tregion=" + region + "\tok=" + (ok ? 1 : 0)
                 + "\tevent=" + (end.Params.Event ?? "-") + "\ttype=" + l.Type + "\tmv=" + (l.MoveRange > 0 ? l.MoveRange : Baskin.UnitTypes[l.Type].Move)
-                + "\tmax=" + end.MaxTurns + "\tesc=" + escTurn + "\ttas=" + carrierOut + "\tnleft=" + left.Count + "\ttasi=" + (l.Id == end.Carrier ? 1 : 0)
+                + "\tesc=" + escTurn + "\ttas=" + carrierOut + "\tnleft=" + left.Count + "\ttasi=" + (l.Id == end.Carrier ? 1 : 0)
                 + "\tson=" + D(DoorField(end, true), l.X, l.Y) + "/" + D(DoorField(end, false), l.X, l.Y)
                 + "\tbek=" + waited + "\to=" + string.Join(";", pre.Skip(Math.Max(0, pre.Count - 3)).Select(x => Line(x.b, x.plan)))
                 + "\th=" + string.Join(";", esc.Select(x => Line(x.b, x.plan))));
@@ -464,7 +464,7 @@ public static class Program
         int waves = rooms.Sum(x => Baskin.DefenseWaves(x.b).Count(w => w.Arrived > 0));
         int wm = rooms.Sum(x => Baskin.DefenseWaves(x.b).Sum(w => w.Arrived));
         int kills = rooms.Sum(x => x.b.Units.Count(u => u.Side == 'e' && u.Dead && !Baskin.IsGadget(u)));
-        int relay = Baskin.RelayHp(final), relayMax = Baskin.RelayMax(final);
+        int relay = Baskin.Stations(final).Sum(x => x.O.Hp), relayMax = 3 * (Math.Max(1, sim.B.liberationCivilianHp) + RaidChain.DefenseStationExtra(sim.B, rp.Perks));
         Add("defWin", ok ? 1 : 0); Add("defLoss", ok ? 0 : 1);
         Add("defLeft0", 1);
         Add("defTrust", trust); Add("defDeaths", died); Add("defExtracted", result.Extracted?.Count ?? 0); Add("defTurns", result.Turns);
@@ -484,7 +484,7 @@ public static class Program
             + "\tsetup=" + (entry?.Day ?? -1) + "\tsrc=" + (index >= 0 && siegeSrc.TryGetValue(index, out string src) ? src : "-")
             + "\tsame=" + (rp.Region == region0 ? 1 : 0) + "\tok=" + (ok ? 1 : 0) + "\tleft=0" + "\tendRoom=" + "GAH"[Math.Min(2, last.Room - 1)]
             + "\tturns=" + result.Turns + "\tplTurns=" + plTurns + "\tmoves=" + moves + "\tacts=" + acts
-            + "\trt=" + string.Join("/", rooms.Select(x => "GAH"[Math.Min(2, x.rep.Room - 1)].ToString() + Math.Min(x.b.Turn, x.b.MaxTurns)))
+            + "\trt=" + string.Join("/", rooms.Select(x => "GAH"[Math.Min(2, x.rep.Room - 1)].ToString() + x.b.Turn))
             + "\twaves=" + waves + "\twm=" + wm + "\tkills=" + kills
             + "\trelay=" + (relay >= 0 ? relay.ToString() : "-") + "\trelayHit=" + (relay >= 0 ? (relayMax - relay).ToString() : "-")
             + "\tdown=" + result.Down + "\tdied=" + died + "\textracted=" + (result.Extracted?.Count ?? 0) + "\ttrust=" + trust
@@ -504,7 +504,7 @@ public static class Program
     // odasında süre sonu geri çekilme de yazar, bu yüzden önce sınanır), cekilme, tasiyici (ikmal kaçışında malzemeyi taşıyan düştü,
     // ötekiler çıktı), ekip (bütün ekip düştü), diger (bugün yalnız ikmal kasasının imhası). B son odanın tahtasıdır.
     static string RaidEnd(Baskin.BState B, RaidResult r) =>
-        r.Success ? "zafer" : B.Turn > B.MaxTurns ? "sure" : r.Retreat ? "cekilme" : B.Escape && B.Params.MissionKind == "loot" ? "tasiyici"
+        r.Success ? "zafer" : Baskin.Stations(B).Count == 0 ? "istasyon" : r.Retreat ? "cekilme" : B.Escape && B.Params.MissionKind == "loot" ? "tasiyici"
         : B.Units.Any(u => Baskin.IsSpecialist(u) && !u.Dead && !u.Out) ? "diger" : "ekip";
 
     // ---- tesis baskını (aşama 2) ----

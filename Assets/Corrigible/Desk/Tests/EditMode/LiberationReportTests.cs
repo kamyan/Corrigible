@@ -75,7 +75,9 @@ namespace Corrigible.Desk.Tests
         public void LeftBehind_HasItsOwnRow_ApartFromTheFallen()
         {
             var sim = New();
-            Finish(sim, "weu_1", true, new[] { D, FacilityDeskKit.LeftBehind });
+            Finish(sim, "weu_1", true, new[] { D, D });
+            // Kurulum: tur sınırı kalktığından geride kalan yalnız elle verilen sonuçta (RaidResult.Left) olur; satırı durur
+            sim.S.RaidLog.Last().LiberationReward.Squad[1].Left = true;
             var report = Build(sim);
             var types = sim.S.RaidLog.Last().LiberationReward.Squad.Select(o => Baskin.UnitTypes[o.Type].Name).ToList();
             var fallen = report.Results.Single(r => r.Label == Loc.F("Düştü: {0}", types[0]));

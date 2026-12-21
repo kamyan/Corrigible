@@ -8,17 +8,20 @@ namespace Corrigible.Desk.Bridge
     {
         public bool Blocked, BoardOpen, PersonSelected, AssignedCook, SlipOpen, RaidOrdered, RaidLoaded, RaidOver;
         public bool RaidSelected, RaidMoved, RaidActed, RaidTurnEnded, ReportOpen, Printed;
-        /// <summary>KOS aşama 8: kapıda grup bekliyor; kamera tezgâhta (K8A/K8R); bir grup karara bağlandı ya da gitti (bir kez yeter).</summary>
-        public bool GroupWaiting, AtCounter, GroupDone;
         /// <summary>
         /// 2026-11-24 (ilk baskın adım adım): kadro raporu açık; baskının ilerleyişi (0 başladı, 1 kapıya giren var, 4 kaçış, 5 bitti;
         /// Ek 5'te baskın tek oda, pafta basamakları 2 ve 3 kalktı: <c>SiginakTutorial</c> onları üretmez) ve "ilk kez" notlarının
-        /// koşulları (son tur, düşen uzman, uyanan makine, bölge olayı, yük).
+        /// koşulları (düşen uzman, uyanan makine, bölge olayı, yük).
         /// </summary>
-        public bool SquadOpen, RaidLastTurnHard, RaidDown, RaidWake, RaidHazard, RaidCarrier;
+        public bool SquadOpen, RaidDown, RaidWake, RaidHazard, RaidCarrier;
         public int RaidProgress;
-        /// <summary>Karar bekleyen olay tutanağı var; tutanak elde; bir olay karara bağlandı (ya da bu kayıtta olay yok).</summary>
-        public bool EventOpen, EventInHand, EventDone;
+        /// <summary>Öğretici (21 Aralık 2026, Ö-K3 ve §3.2 adım 5): biri gelişim yuvasına alındı (kayıtta <c>board_develop</c>); tarif defteri açık;
+        /// iş emri açıldı; açık emrin girdileri tam ayrıldı (ya da emir başladı).</summary>
+        public bool Developed, BookOpen, OrderQueued, OrderReady;
+        /// <summary>Öğretici baskın (Ö-K1, Ö-K2): emir eğitim odasında (<see cref="RaidParams.Tutorial"/>); seçili uzmanın yetenek kipi açık;
+        /// senaryonun oynanan adım sayısı (<see cref="TutorialRoom.Progress"/>, tahtanın hâlinden).</summary>
+        public bool TutorialRaid, RaidArmed;
+        public int ScriptAt;
         public int Raids, Day;
     }
     public sealed class PlanningTutorialStep
@@ -30,31 +33,47 @@ namespace Corrigible.Desk.Bridge
         public Func<PlanningTutorialContext,bool> Done;
         /// <summary>Konu adımı (KOS aşama 8): yalnız bu koşul doğruyken gösterilir; sırası değil oyunun hâli seçer.</summary>
         public Func<PlanningTutorialContext,bool> Topic;
+        /// <summary>Sığınak turunun durağı (Ö-K8, 21 Aralık 2026): kamera K1'de durur, ekran kararır, yalnız bu hedef
+        /// (<see cref="TutorialTargets"/> kimliği) aydınlık kalır; ANLADIM sonrakine geçer.</summary>
+        public string Anchor;
+        public bool Tour=>Anchor!=null;
     }
     /// <summary>
-    /// İlk pano, gerçek baskın ve fiziksel vardiya kapanışı; sonra hedef satırı ve ilk aday grubu ile ilk olay tutanağı. Eylemden
-    /// sonra ilerler; sunum dışında etkisi yoktur.
+    /// İlk pano, gerçek baskın ve fiziksel vardiya kapanışı; sonra hedef satırı ve kapanış. Eylemden sonra ilerler; sunum dışında etkisi yoktur.
     /// <para>
-    /// KOS aşama 8: ilk vardiya dosyalanınca (<c>Day &gt; 0</c>) hedef adımına geçilir. Ardından konu bölümü gelir: kapıda grup ya da
-    /// kapı panosunda tutanak belirince onun adımı gösterilir (hangisi önce gelirse); ikisi de yokken "vardiyayı sürdür" adımı canlı hedef
-    /// satırıyla bekler. İkisi de bir kez karara bağlanınca (ya da <see cref="WatchLastDay"/>'e kadar konu çıkmazsa) İFŞA, son şalter
-    /// ve kapanış bilgileri gelir. Rehber sürerken son şalter mühürlüdür (<c>LastSwitchViewBuilder.Lock</c>).
+    /// KOS aşama 8: ilk vardiya dosyalanınca (<c>Day &gt; 0</c>) hedef adımına geçilir. Rehber sürerken son şalter mühürlüdür
+    /// (<c>LastSwitchViewBuilder.Lock</c>). Ö7 (21 Aralık 2026): eski konu bölümü (vardiyayı sürdür, olay tutanağı, karar, kapıda adaylar,
+    /// damga, İFŞA, son şalter) İLK KEZ notlarına geçti (<see cref="FirstTimeCatalog"/>): o şey ilk kez görülünce, rehber bittikten sonra da
+    /// çıkar. Kayıtlı rehber o adımlardan birindeyse kapanıştan sürer (<see cref="ResumeIndex"/>).
     /// </para>
     /// </summary>
     public sealed class PlanningTutorialFlow
     {
         static bool PastRaid(PlanningTutorialContext c)=>c.RaidOver||c.Raids>0&&!c.RaidOrdered;
-        static bool GroupTopic(PlanningTutorialContext c)=>c.GroupWaiting&&!c.GroupDone;
-        static bool EventTopic(PlanningTutorialContext c)=>c.EventOpen&&!c.EventDone;
-        /// <summary>Konu çıkmadan bu güne gelinirse bekleme biter: rehber son şalteri sonsuza dek mühürlü tutmaz.</summary>
-        public const int WatchLastDay=10;
         public static readonly PlanningTutorialStep[] Steps={
-            Info("intro",Loc.N("İLK VARDİYAN"),Loc.N("Sarı çerçeve her adımda nereye basacağını gösterir. Önce ekibini tanıyıp bir görev vereceğiz, sonra ilk baskına çıkacağız. Zaman kendiliğinden akmaz; vardiya, basılı devir fişini EVRAK kutusuna koyduğunda ilerler. Hazır olduğunda SONRAKİ'ye bas.")),
-            Info("counters",Loc.N("SAYAÇLAR"),Loc.N("Masadaki sayaçlar sığınağın hâlidir: fon, erzak, malzeme, özgür bölgeler ve GÜVEN. Erzak her vardiya tükenir; GÜVEN sıfıra inerse direniş dağılır. Sağdaki ALARM ve İFŞA YZ'nin seni ne kadar aradığını sayar.")),
+            // Öğretici (21 Aralık 2026, Docs/OGRETICI-TASARIMI.md §3.2): giriş notu turu anlatır (eski metin tabloda kalır)
+            Info("intro",Loc.N("İLK VARDİYAN"),Loc.N("Önce masayı tanıyalım: ekran kararır, yalnız anlatılan bölüm aydınlık kalır; ANLADIM ile sonrakine geçersin. Sonra ekibe görev verip ilk baskına çıkacağız. Zaman kendiliğinden akmaz; vardiya, basılı devir fişini EVRAK kutusuna koyduğunda ilerler. Hazır olduğunda SONRAKİ'ye bas.")),
+            // Sığınak turu (Ö-K8): K1'den görünen on bölüm, yukarıdan aşağı. "counters" ilk duraktır; metni tasarımın not boyunu belirler (6 satır)
+            Tour("counters",Loc.N("SAYAÇLAR"),Loc.N("Masadaki sayaçlar sığınağın hâlidir: fon, erzak, malzeme, özgür bölgeler ve GÜVEN. Erzak her vardiya tükenir; GÜVEN sıfıra inerse direniş dağılır. Sağdaki ALARM ve İFŞA YZ'nin seni ne kadar aradığını sayar."),TutorialTargets.DeskCounters),
+            Tour("tourThreat",Loc.N("YZ ALARMI VE İFŞA"),Loc.N("YZ ALARMI her vardiya biraz yükselir; eşiğe varınca YZ son alınan kanada saldırır. İFŞA YZ'nin sığınağı ne kadar bildiğini sayar: eşikte konum çözülür."),TutorialTargets.DeskThreat),
+            Tour("tourRegions",Loc.N("KURTARILAN BÖLGELER"),Loc.N("On iki bölgenin kartı. Bir bölgenin bütün sektörleri alınınca kartı damgalanır; hepsi özgür olunca harekâtın sonu açılır."),TutorialTargets.DeskRegions),
+            Tour("tourLast",Loc.N("SON ŞALTER"),Loc.N("Arka duvardaki şalter mühürlüdür. On iki bölge özgür olunca mührü kırılır ve harekâtın son baskınlarını başlatır."),TutorialTargets.DeskLast),
+            Tour("tourMap",Loc.N("HARİTA"),Loc.N("Bölgeler, sektörler ve sığınak. Haritaya tıklayınca görev fişi açılır: hedef, bedel ve kazanılacak kaynaklar orada yazar."),TutorialTargets.DeskMap),
+            Tour("tourTelex",Loc.N("TELEKS"),Loc.N("Olanları teleks basar: kapıya gelenler, olaylar, baskın sonuçları. Vardiyanın devir fişi de bu daktilodan çıkar."),TutorialTargets.DeskTelex),
+            Tour("tourRadio",Loc.N("TELSİZ HATTI"),Loc.N("Saha ekibiyle telsiz hattı. Hat yalnız baskın emriyle açılır; ekran ekibin hâlini ve hedefi yazar."),TutorialTargets.DeskRadio),
+            Tour("tourKeys",Loc.N("ANAHTARLAR"),Loc.N("SIĞINAK vardiya panosunu açar: kişiler, görevler, üretim. KAPI kapıya ve kabul tezgâhına götürür, MASA buraya döndürür."),TutorialTargets.DeskKeys),
+            Tour("tourEvrak",Loc.N("EVRAK"),Loc.N("Raporlar ve fişler EVRAK tepsisine dosyalanır. Basılı devir fişini buraya bıraktığında yeni vardiya başlar."),TutorialTargets.DeskEvrak),
+            Tour("tourSwitch",Loc.N("VARDİYAYI BİTİR"),Loc.N("Vardiyayı bu şalter kapatır: önce kapağını aç, sonra koluna bas. Plan uygunsa devir fişi basılır."),TutorialTargets.ShiftSwitch),
             Wait("board",Loc.N("KİŞİ PANOSUNU AÇ"),Loc.N("Masadaki SIĞINAK tuşuna tıkla: vardiya panosu sol duvarda. Sekiz kişinin kartları burada; aynı kişiler sığınakta çalışır ve baskına çıkar."),c=>c.BoardOpen),
             Wait("person",Loc.N("BİR KİŞİYİ TANI"),Loc.N("Panodaki bir kişi kartına tıkla. CAN, hareket ve güç kişiye aittir. Boşta destesine tek tık kartları açar; sürüklemek üstteki kartı alır."),c=>c.PersonSelected||c.AssignedCook),
             Wait("assign",Loc.N("İLK GÖREVİNİ VER"),Loc.N("Boşta'dan bir kişi kartını MUTFAK alanına sürükleyip bırak. Dolu alana bırakırsan iki kişi yer değiştirir. Mutfak, vardiya sonunda erzak tüketimini azaltır."),c=>c.AssignedCook),
             Info("gear",Loc.N("SAHA KADROSU VE EŞYALAR"),Loc.N("TEKNİSYEN, EMP ve ANALİST baskına giden üç kişidir. Her birinin kendi rol kiti olmalı. Depodaki ekipman kartını kişinin kartının üstüne bırakarak verirsin; zırh plakası ilk hasarı karşılar.")),
+            // Öğretici (21 Aralık 2026, Ö-K3): karakter geliştirme. {0} gelişimin oturduğu kapanış sayısı (boardDevelopShifts)
+            Wait("develop",Loc.N("KARAKTER GELİŞTİR"),Loc.N("Boştaki bir kişiyi KARAKTER GELİŞTİRME'nin HAREKET +1 yuvasına sürükle. Gelişim {0} vardiya kapanışında oturur; o sürede kişi başka işe çıkmaz."),c=>c.Developed),
+            // Üretim (§3.2 adım 5): tarif defteri, zırh plakası iş emri, hammaddenin ayrılması. {0} açık emrin girdileri (yoksa zırh plakasınınki)
+            Wait("recipe",Loc.N("TARİF DEFTERİNİ AÇ"),Loc.N("Panodaki tarif defterine tıkla. Her sayfa bir eşyanın hangi hammaddeyle kaç vardiyada yapıldığını yazar."),c=>c.BookOpen||c.OrderQueued),
+            Wait("queue",Loc.N("İŞ EMRİ VER"),Loc.N("Zırh plakası tarifini defterden İŞ EMRİ formuna sürükle. Bir seferde tek iş emri açılır; formun boş yuvaları girdileri gösterir."),c=>c.OrderQueued),
+            Wait("reserve",Loc.N("HAMMADDEYİ AYIR"),Loc.N("Formun boş yuvalarına depodan hammadde bırak: {0}. Bedel vardiya kapanışında ödenir; girdiler tamamlanmadan baskın emri ve devir fişi verilmez."),c=>c.OrderReady),
             Info("intel",Loc.N("GÖZETİM VE PAFTALAR"),Loc.N("GÖZETİM cebine koyduğun kişi her vardiya kapanışında sıradaki kanadın planını çıkarır. Bilinen paftada odanın duvarlarını ve nesnelerini baskından önce görürsün; bilinmeyen pafta PLAN YOK damgalıdır.")),
             Wait("back",Loc.N("MASAYA DÖN"),Loc.N("Panodan çıkmak için MASAYA DÖN levhasına bas (ya da sağ tık / Esc)."),c=>!c.BoardOpen||c.SlipOpen||c.RaidOrdered),
             // İlk kanadın (yeni oyunda sıradaki kanat) tek odası (saldırı odası) bilinmez: tek paftası "PLAN YOK" damgalıdır
@@ -65,14 +84,18 @@ namespace Corrigible.Desk.Bridge
             // çok odalı adımlar (raidGate, raidPass, raidMiddle) akıştan çıktı (RetiredIds).
             // Ek5-Y7a (Ek5-S197 a): kaçış adımının başlığı "DÖNÜŞ" idi; tek odada dönüş yolu yok, kapının tabelası gibi ÇIKIŞ der (eski satır tabloda)
             // Ek 5 (Ek5-E8b, Ek5-S118 a): baskında görünen gövdeler en çok üç kısa cümle ve dört satır (RaidGuideNoteView); eski uzun metinler tabloda
-            Info("raidBoard",Loc.N("BASKIN TAHTASI"),Loc.N("Bu tahta kanadın tek odası. Sol üstteki kutular turları sayar. Süre dolmadan hedefi aç ve ekibi girişten çıkar."),c=>c.RaidProgress>=2||PastRaid(c)),
+            Info("raidBoard",Loc.N("BASKIN TAHTASI"),Loc.N("Bu tahta kanadın tek odası. Sol üstteki üç telsiz istasyonunu koru: üçü de yıkılırsa kaybedersin. Hedefi aç ve ekibi girişten çıkar."),c=>c.RaidProgress>=2||PastRaid(c)),
             Info("raidIntent",Loc.N("MAKİNELERİN NİYETİ"),Loc.N("Makinenin üstüne gel: canı ve sırası açılır. Kırmızı ok vuracağı kareyi gösterir. Bütün sıra için Alt."),c=>c.RaidProgress>=2||PastRaid(c)),
+            // Öğretici baskın (21 Aralık 2026, Ö-K1 ve Ö-K2; Docs/OGRETICI-TASARIMI.md §4): eğitim odasında senaryonun adımları tek tek. Başlık ve
+            // metin sıradaki senaryo adımından (ScriptNotes); rehberin girdi kapısı yalnız o hamleye izin verir. Öğretici olmayan baskında hemen geçer,
+            // eğitim odasında baskın bitince (ardındaki genel baskın adımları da)
+            Wait("raidScript",Loc.N("EĞİTİM BASKINI"),Loc.N("Rehber her hamleyi tek tek gösterir; yalnız işaretli hamle işler."),c=>!c.TutorialRaid||PastRaid(c)),
             Wait("raidSelect",Loc.N("SAHADA BİR KİŞİ SEÇ"),Loc.N("Tab ve 1–3 tuşları kişi seçer; tahtadaki taşına tıklamak da olur. Mavi kareler yürüyebileceği yerlerdir."),c=>c.RaidSelected||c.RaidProgress>=1||PastRaid(c)),
             Wait("raidMove",Loc.N("İLK HAMLE"),Loc.N("Mavi karede yol çizilir; işaretli kareye tıkla. Her kişiye turda bir hareket ve bir yetenek; Z son hamleyi geri alır."),c=>c.RaidMoved||c.RaidProgress>=1||PastRaid(c)),
             Info("raidAbility",Loc.N("YETENEK"),Loc.N("Q'ya bas, hedefe tıkla; önizleme sonucu gösterir. EMP makineleri iter, Analist çeker, her uzman bitişik kasayı açar."),c=>c.RaidActed||c.RaidProgress>=2||PastRaid(c)),
             Wait("raidTurn",Loc.N("EMRİ İLET"),Loc.N("Öbür kişileri de oynat, sonra EMRİ İLET'e ya da Enter'a bas. Makineler sırayla oynar; Boşluk hızlandırır."),c=>c.RaidTurnEnded||c.RaidProgress>=1||PastRaid(c)),
             Wait("raidTarget",Loc.N("HEDEF: KASAYI AÇ"),Loc.N("Bir uzmanı işaretli kasanın yanına getir, Q'ya bas ve kasaya tıkla. Kasayı açan yükü taşır ve kaçış başlar."),c=>c.RaidProgress>=4||PastRaid(c)),
-            Wait("raidEscape",Loc.N("ÇIKIŞ"),Loc.N("İşaretli giriş geçidine yürü: kapıya basan uzman tesisten çıkar. Herkes çıkınca baskın biter. Süre dolunca tahtada kalan kaybedilir."),PastRaid),
+            Wait("raidEscape",Loc.N("ÇIKIŞ"),Loc.N("İşaretli giriş geçidine yürü: kapıya basan uzman tesisten çıkar. Herkes çıkınca baskın biter. Yerde yatanı sürüklemezsen kaybedersin."),PastRaid),
             Wait("result",Loc.N("SONUCU MASAYA GETİR"),Loc.N("Sonucu oku, işaretli düğmeyle operasyon raporuna geç. Yaralar ve eldeki ekipman sığınağa döner; ölen kişi geri gelmez."),c=>c.ReportOpen),
             Wait("report",Loc.N("RAPORU DOSYALA"),Loc.N("Operasyon raporunda kişi sonuçlarını ve kazançları oku; raporu EVRAK'a kaldırıp masaya dön."),c=>!c.ReportOpen),
             Info("rest",Loc.N("YARALILAR VE YATIŞ"),Loc.N("Yaralı her vardiya kapanışında iyileşir: Boşta'da {0} can, görevdeyken {1} can (yarım tayında iyileşme yok). Yatan yaralı, canı dolsa bile yatış süresi bitene kadar çalışamaz. Gerekiyorsa sağlıklı birini saha rolüne geçir ve rol kitini de ona ver.")),
@@ -80,20 +103,19 @@ namespace Corrigible.Desk.Bridge
             Wait("file",Loc.N("YENİ VARDİYAYI BAŞLAT"),Loc.N("Daktilodaki basılı fişi alıp EVRAK kutusuna sürükle ve bırak. Yeni vardiya ancak bu dosyalama ile başlar; üretim, dinlenme ve erzak hesabı o anda işlenir."),c=>c.Day>0),
             // KOS aşama 8: hedef satırı (ONERILER Ö4). {0} canlı satırdır (GoalLine).
             Info("goal",Loc.N("HEDEF VE SAYAÇLAR"),Loc.N("Bütün sektörleri al: son şalter açılır, finali o başlatır. Kaybettirenler: GÜVEN 0'da direniş dağılır, İFŞA eşikte konum çözülür, açlıkla sığınak eksik kalırsa terk edilir. ALARM eşikte YZ bir sektörü geri alır, güven düşer.\n{0}")),
-            Wait("watch",Loc.N("VARDİYAYI SÜRDÜR"),Loc.N("Her vardiya: panoyu düzenle, görevi seç, fişi bas, EVRAK'a koy. Kapı çalınca rehber sürer: kapıda aday grubu ya da kapıya bırakılmış bir tutanak olur.\n{0}"),c=>c.GroupDone&&c.EventDone||c.Day>=WatchLastDay),
-            Topical("event",Loc.N("OLAY TUTANAĞI"),Loc.N("Kapı çaldı, teleks OLAY satırını bastı: tutanak kapının çekmecesine bırakıldı, çekmecenin lambası yanıyor. KAPI tuşuyla kapıya dön, çekmeceyi aç ve tutanağı al. Karar verilmeden devir fişi basılmaz: şalterin plakası “olay bekliyor” der."),EventTopic,c=>c.EventInHand||c.EventDone),
-            Topical("decide",Loc.N("SATIR SEÇ, KARARA BAĞLA"),Loc.N("Her satırın bedeli yanında, bilinen riski altında yazar. GÜVENLİ etiketli satır her durumda açıktır ama bedelsiz değildir. Bir satır seç (1–3) ve KARAR kutusuna bas; Esc tutanağı çekmeceye geri koyar. Karar çekmeceye konunca yanındaki şalteri çekip dışarıya bildir."),EventTopic,c=>c.EventDone),
-            Topical("door",Loc.N("KAPIDA ADAYLAR"),Loc.N("Teleks KAPI satırını bastı. KAPI tuşuyla kapıya dön, inik tezgâha tıkla. Karar vermezsen grup birkaç vardiya sonra gider."),GroupTopic,c=>c.AtCounter||c.GroupDone),
-            Topical("stamp",Loc.N("KARTI OKU, DAMGALA"),Loc.N("Şüphe satırı kim olabileceğini, altındakiler getirdiğini yazar; getirdiği kit ve zırh onunla kalır. En çok birini al: KABUL bir karta, GERİ ÇEVİR fişe. Sığınak doluysa önce fişte yollanacak kişiyi işaretle; {0} erzak yolluk götürür."),GroupTopic,c=>c.GroupDone),
-            Info("exposure",Loc.N("İFŞA VE İZLER"),Loc.N("YZ ALARMI'nın sağındaki İFŞA kutusu YZ'nin seni ne kadar bildiğini sayar. Bir iz şüphedir, iki iz güçlü kanıttır; görmezden gelinen iz ifşayı artırır, tecrit her zaman bulgu vermez. İfşa {0} olunca teleks KONUM ÇÖZÜLDÜ der: sorgu ya da son baskın yetişmezse sığınak düşer.")),
-            Info("switch",Loc.N("SON ŞALTER"),Loc.N("Arka duvardaki kapaklı şalter harekât boyunca mühürlüdür; plakası özgür bölgeleri sayar. {0} bölgenin hepsi özgür olunca mühür kırılır: şalter kesilen son hattı açar ve harekâtın son baskınlarını başlatır. Hat açık kaldıkça her vardiya İFŞA artar; karar geri alınmaz.")),
             Info("go",Loc.N("ARTIK KOMUTA SENDE"),Loc.N("Rehber bitince son şalterin rehber mührü kalkar. Sektörleri al; güveni, alarmı ve ifşayı izle. Üretim için panodaki tarif defterini kullan. Baskında E tesis hamlesini, R taşınan ekipmanı kurar; makine niyetlerini KURALLAR kartı, odanın şartını işaretli karenin üstüne gelince çıkan kart anlatır. Bitirmek için SONRAKİ'ye bas."))
         };
         static PlanningTutorialStep Info(string id,string title,string body,Func<PlanningTutorialContext,bool> done=null)=>new PlanningTutorialStep{Id=id,Title=title,Body=body,Info=true,Done=done};
+        static PlanningTutorialStep Tour(string id,string title,string body,string anchor)=>new PlanningTutorialStep{Id=id,Title=title,Body=body,Info=true,Anchor=anchor};
+        /// <summary>Sığınak turunun durakları, sırayla (Ö-K8).</summary>
+        public static readonly string[] TourIds=Steps.Where(s=>s.Tour).Select(s=>s.Id).ToArray();
 
         /// <summary>Ek 5 (Ek5-A7a, Ek5-S30): akıştan çıkan çok odalı ilk baskın adımlarının kimlikleri (ileri geçit, GEÇ, ikinci pafta). Kayıtlı
         /// rehber adımı bunlardan biriyse devam hedef adımından sürer (<see cref="ResumeIndex"/>); metinleri yalnız çeviri tablosunda.</summary>
         static readonly string[] RetiredIds={"raidGate","raidPass","raidMiddle"};
+        /// <summary>Ö7 (21 Aralık 2026): akıştan çıkan konu adımları; İLK KEZ notları oldular (<see cref="FirstTimeCatalog"/>). Kayıtlı rehber
+        /// bunlardan birindeyse kapanış adımından ("go") sürer.</summary>
+        static readonly string[] TopicIds={"watch","event","decide","door","stamp","exposure","switch"};
 
         /// <summary>
         /// "İlk kez" notları (geliştirici, 2026-11-24: "ilk defa olan her şeyi tanıtsın"): rehber sürerken baskın tahtasında bir durum ilk
@@ -105,8 +127,6 @@ namespace Corrigible.Desk.Bridge
             // Ek 5 (Ek5-A7a düzeltme, Ek5-S7 c): tek oda; GEÇ ve odadan odaya dönüş yok. Gövde kaçışta kapıya sürüklenince sürükleyenle
             // çıkar (Baskin.ApplyDrag: body.Out); baskın bitince tahtada yatan kalır. Eski metin tabloda kalır.
             Topical("firstDown",Loc.N("UZMAN DÜŞTÜ"),Loc.N("Canı biten uzman düşer. Yanındaki onu E (sürükle) ile taşır: kaçışta kapıya varan gövde tesisten çıkar. Tahtada yatan yerde kalır."),c=>c.RaidDown,null),
-            // Ek 5 (Ek5-B6b): giriş ve ara odanın son tur notu (firstLastTurn) kalktı: tek oda hedef odasıdır. Eski metin tabloda kalır.
-            Topical("firstLastTurnHard",Loc.N("SON TUR"),Loc.N("Bu turun sonunda süre doluyor. Hedef hâlâ kapalıysa baskın kaybedilir. Kaçıştaysan tahtada kalan uzman geride kalır ve ölür."),c=>c.RaidLastTurnHard,null),
             Topical("firstWake",Loc.N("MAKİNE UYANIYOR"),Loc.N("Kırmızı halkalı karelerde tur sonunda yeni makine uyanır. Halkanın üstünde duran uzman bunu engeller ama hasar alır."),c=>c.RaidWake,null),
             // Ek 5 (Ek5-B6b düzeltme, Ek5-S95): olayın kuralı KURALLAR kartında değil, karenin ve nesnenin üzerine gelme kartında yazar
             // (RaidDataSource.HazardRow). Eski metin tabloda kalır.
@@ -129,22 +149,29 @@ namespace Corrigible.Desk.Bridge
         /// </summary>
         public static int ResumeIndex(string id,int legacyIndex)
         {
-            if(id!=null){int at=IndexOf(id);if(at>=0)return at;if(Array.IndexOf(RetiredIds,id)>=0)return IndexOf("raidTarget");}
+            if(id!=null&&KnownIndex(id) is int at)return at;
             return FromLegacyIndex(legacyIndex);
         }
+        /// <summary>Kimliğin bugünkü dizini: akıştaysa kendisi, çok odalı eski adımsa hedef adımı, eski konu adımıysa kapanış; tanınmıyorsa null.</summary>
+        static int? KnownIndex(string id)
+        {
+            int at=IndexOf(id);if(at>=0)return at;
+            if(Array.IndexOf(RetiredIds,id)>=0)return IndexOf("raidTarget");
+            if(Array.IndexOf(TopicIds,id)>=0)return IndexOf("go");
+            return null;
+        }
         /// <summary>Eski dizinin bugünkü karşılığı (bilinmiyorsa 0).</summary>
-        public static int FromLegacyIndex(int i)=>i>=0&&i<LegacyIds.Length?Math.Max(0,IndexOf(LegacyIds[i])):0;
-        static readonly int RaidIndex=IndexOf("raidBoard");
+        public static int FromLegacyIndex(int i)=>i>=0&&i<LegacyIds.Length?KnownIndex(LegacyIds[i])??0:0;
+        public static readonly int RaidIndex=IndexOf("raidBoard");
+        /// <summary>Öğretici baskının senaryo adımı (Ö-K2); rehberin girdi kapısı buraya dek kurulu.</summary>
+        public static readonly int ScriptIndex=IndexOf("raidScript");
         /// <summary>İlk vardiyadan sonraki ilk adım (hedef satırı).</summary>
         public static readonly int GoalIndex=IndexOf("goal");
-        static readonly int WatchIndex=IndexOf("watch"),AfterTopics=IndexOf("exposure");
         public int Index{get;private set;}
         public bool Finished{get;private set;}
         public PlanningTutorialStep Current=>Finished?null:Steps[Index];
         /// <summary>"İlk kez" notu açılabilir mi: önce tahta notu (raidBoard) onaylanır (Ek5-S85 b), ilk vardiya bitince hiç açılmaz.</summary>
         public bool FirstNotesOpen=>!Finished&&Index>RaidIndex&&Index<GoalIndex;
-        /// <summary>Konu bölümünde mi (bekleme ya da kapı/olay adımları).</summary>
-        public bool InTopics=>!Finished&&Index>=WatchIndex&&Index<AfterTopics;
         public PlanningTutorialFlow(int index=0){Index=Math.Max(0,Math.Min(Steps.Length-1,index));}
         public bool Update(PlanningTutorialContext c)
         {
@@ -155,18 +182,11 @@ namespace Corrigible.Desk.Bridge
             if(c.Day>0&&Index<GoalIndex)Index=GoalIndex;
             while(!Finished)
             {
-                if(InTopics){int pick=Pick(c);if(pick!=AfterTopics){Index=pick;break;}Index=AfterTopics;continue;}
                 if(Current.Info){if(Current.Done!=null&&Current.Done(c)){Next();continue;}break;}
                 if(!Current.Done(c))break;
                 Next();
             }
             return before!=Index||Finished;
-        }
-        /// <summary>Konu bölümünde gösterilecek adım: koşulu doğru ve bitmemiş ilk konu, yoksa bekleme; bekleme bittiyse İFŞA.</summary>
-        static int Pick(PlanningTutorialContext c)
-        {
-            for(int i=WatchIndex+1;i<AfterTopics;i++){var s=Steps[i];if(s.Topic(c)&&!s.Done(c))return i;}
-            return Steps[WatchIndex].Done(c)?AfterTopics:WatchIndex;
         }
         public void Acknowledge(){if(!Finished&&Current.Info)Next();}
         public void Skip()=>Finished=true;
@@ -201,23 +221,88 @@ namespace Corrigible.Desk.Bridge
                     // Sürükleme bir tesis hamlesidir (E): uzman düşerse yanındaki onu kapıya taşır. Ek 5 (Ek5-A7a düzeltme, Ek5-S7 c): tek oda,
                     // GEÇ ve dönüşte toplama yok; kapı kaçışta açılır, kapıya varan gövde sürükleyenle çıkar (eski metin tabloda)
                     case "raidMove": return WithNote(s,Loc.T("Yanındaki biri düşeni E ile kapıya sürüklesin: kaçışta ikisi de çıkar."));
-                    case "raidAbility": return WithNote(s,Loc.T("Teknisyen donanımı sabote eder; tur sayacını kolla."));
+                    // Kayıt 27'den beri tur sınırı yok: eski ek ("tur sayacını kolla") tabloda kalır
+                    case "raidAbility": return WithNote(s,Loc.T("Teknisyen donanımı sabote eder; makineyi de vurup iter."));
+                    // Öğretici baskın (Ö-K1): rehberli harekâtın ilk baskını eğitim odasında; oda teybe kaydedilmez (fiş metni ona göre)
+                    case "slip" when b.guidedCampaign==1&&sim.S.Raids==0: return Loc.T("Masadaki haritaya tıkla. Görev fişi hedefi, bedeli ve kazanılacak kaynakları gösterir. Rehberli harekâtın ilk baskını eğitim odasında geçer: rehber her hamleyi tek tek gösterir.");
+                    case "raidBoard" when sim.S.Raid?.Params.Tutorial==true: return TutorialBoardBody;
                     case "raidTurn" when sim.Countermeasures.Count>0: return WithNote(s,Loc.T("YZ taktiklerine önlem öğrendi; plandaki kırmızı işaretlere bak."));
                     case "report" when b.facilityTitlesEnabled: return Loc.T("Operasyon raporunda kişi sonuçlarını ve kazançları oku; sağ dönenler yaptıkları işlerle unvan kazanabilir. Raporu EVRAK'a kaldırıp masaya dön.");
                     case "goal" when b.facilityDefenseEnabled: return Loc.F("Bütün sektörleri al: son şalter açılır, finali o başlatır. Kaybettirenler: GÜVEN 0'da direniş dağılır, İFŞA eşikte konum çözülür, açlıkla sığınak eksik kalırsa terk edilir. ALARM eşikte YZ bir kanadı kuşatır: SAVUN ya da BIRAK; bırakılan kanat düşer, güven azalır.\n{0}",GoalLine(sim));
-                    case "exposure" when b.infiltratorFieldEnabled: return Loc.F("YZ ALARMI'nın sağındaki İFŞA kutusu YZ'nin seni ne kadar bildiğini sayar. Bir iz şüphedir, iki iz güçlü kanıttır; görmezden gelinen iz ifşayı artırır. Sahada köpeğin hırlaması ve EMP sonrası kilitlenme şüphe uyandırır; insanlarda da görülebilir. İfşa {0} olunca KONUM ÇÖZÜLDÜ: sorgu ya da son baskın yetişmezse sığınak düşer.",b.exposureThreshold);
                 }
             }
             switch(s.Id)
             {
-                case "goal":case "watch":return Loc.F(s.Body,GoalLine(sim));
+                case "goal":return Loc.F(s.Body,GoalLine(sim));
                 // Kayıt 22: iyileşme denge değerlerinden (Boşta boardRestHeal, görev boardDutyHeal)
                 case "rest":return Loc.F(s.Body,b?.boardRestHeal??1,b?.boardDutyHeal??1);
-                case "stamp":return Loc.F(s.Body,Loc.Num(sim?.DismissSuppliesPreview??b?.dismissSupplies??0,"0.##"));
-                case "exposure":return Loc.F(s.Body,b?.exposureThreshold??0);
-                case "switch":return Loc.F(s.Body,GameData.Regions.Length);
+                case "develop":return Loc.F(s.Body,b?.boardDevelopShifts??3);
+                case "reserve":return Loc.F(s.Body,OrderInputs(sim));
                 default:return Loc.T(s.Body);
             }
+        }
+
+        /// <summary>
+        /// Öğretici baskının notları (Ö-K2), senaryonun adımlarıyla aynı sırada (<see cref="TutorialRoom.Script"/>): başlık ve en çok üç kısa
+        /// cümle (Ek5-S118 a). Kurallar Core'unkiler: sabotaj vurup iter, duvara çarpan da hasar alır; kanca 1 hasar verir ve bir kare çeker;
+        /// EMP düz hatta 2–5 kare ötesini vurur, dört yanındakileri iter; kasayı açan yükü taşır ve kaçış başlar.
+        /// </summary>
+        /// <summary>Öğretici baskında tahta adımının metni (eğitim odası; <see cref="BodyText"/>, notun sığma testi de okur).</summary>
+        public static string TutorialBoardBody=>Loc.T("Eğitim odası: yerler sabit. Üç telsiz istasyonunu koru, kasayı aç ve yükle kapıdan çık. Rehber her hamleyi gösterir; yalnız işaretli hamle işler.");
+        public static readonly (string Title,string Body)[] ScriptNotes={
+            (Loc.N("TEKNİSYEN: YAKLAŞ"),Loc.N("Teknisyen'in taşına (T) tıkla. Mavi kareler yürüyebileceği yerlerdir. İşaretli kareye tıkla: dronun yanı.")),
+            // Teknisyen'in yeteneği ikmal görevinde kartında "İkmal alma" adını taşır (RaidDataSource.AbilityName); eğitim odası ikmal görevidir,
+            // not kartla aynı adı söyler (eski SABOTAJ satırları tabloda kalır)
+            (Loc.N("İKMAL ALMA"),Loc.N("Q'ya bas, sonra drona tıkla. İkmal alma vurur ve iter; duvara çarpan bir hasar daha alır. Dron düşer.")),
+            (Loc.N("ANALİST: HİZAYA GİR"),Loc.N("Analist'in taşına (A) tıkla ve işaretli kareye yürü: robotla aynı sıraya gelir.")),
+            (Loc.N("KANCA"),Loc.N("Q'ya bas, robota tıkla. Kanca 1 hasar verir ve robotu bir kare çeker: istasyondan uzaklaşır.")),
+            (Loc.N("EMP: HATTA GİR"),Loc.N("EMP'nin taşına (E) tıkla ve işaretli kareye yürü. EMP düz hatta 2–5 kare ötesini vurur; aradaki engel sorun değil.")),
+            (Loc.N("EMP ATIŞI"),Loc.N("Q'ya bas, robota tıkla. Atış ortadakini vurur, dört yanındakileri iter. Robot düşer.")),
+            (Loc.N("EMRİ İLET"),Loc.N("Bu turun hamleleri bitti. EMRİ İLET'e ya da Enter'a bas: sıra makinelere geçer, sonra yeni tur başlar.")),
+            (Loc.N("ANALİST: KASAYA"),Loc.N("Analist'i seç ve kasanın yanındaki işaretli kareye yürü.")),
+            (Loc.N("KASAYI AÇ"),Loc.N("Q'ya bas, kasaya tıkla. Açan uzman yükü taşır ve kaçış başlar: kapı açılır.")),
+            (Loc.N("EMP: ÇIKIŞ"),Loc.N("EMP'yi seç ve kapı karesine yürü. Kapıya basan uzman tesisten çıkar.")),
+            (Loc.N("TEKNİSYEN: ÇIKIŞ"),Loc.N("Teknisyen'i seç ve öbür kapı karesine yürü.")),
+            (Loc.N("EMRİ İLET"),Loc.N("Analist'in bu turdaki hakkı bitti. Emri ilet; sonraki turda yükle çıkacak.")),
+            (Loc.N("YÜKLE ÇIK"),Loc.N("Analist'i seç ve kapı karesine yürü. Yük onunla çıkar, baskın kazanılır.")),
+        };
+
+        /// <summary>Öğretici baskının sıradaki notu (eğitim odasında, raidScript adımında); yoksa null.</summary>
+        public static (string Title,string Body)? ScriptNote(PlanningTutorialStep s,PlanningTutorialContext c)=>
+            s?.Id=="raidScript"&&c!=null&&c.TutorialRaid&&c.ScriptAt>=0&&c.ScriptAt<ScriptNotes.Length?ScriptNotes[c.ScriptAt]:((string,string)?)null;
+
+        /// <summary>
+        /// Rehberin girdi kapısı öğretici baskında (Ö-K2, <see cref="RaidDataSource.GuideGate"/>): <paramref name="scriptOpen"/> değilse (tahta ve
+        /// niyet notları okunurken) hiçbir girdi işlemez; açıksa yalnız senaryonun sıradaki adımı (<see cref="TutorialRoom.Progress"/>): adımın
+        /// uzmanını seçmek, yürüyüşte işaretli kareye yürümek, yetenekte Q ve işaretli hedef, tur sonunda emri iletmek. Senaryo bittiyse ya da
+        /// tahta yoksa serbest. Yalnız okur.
+        /// </summary>
+        public static bool ScriptAllows(Baskin.BState B,bool scriptOpen,RaidDataSource.GuideInput kind,Baskin.Unit u,UnityEngine.Vector2Int tile)
+        {
+            if(B==null)return true;
+            if(!scriptOpen)return false;
+            int at=TutorialRoom.Progress(B);if(at>=TutorialRoom.Script.Count)return true;
+            var s=TutorialRoom.Script[at];
+            bool mine=u!=null&&u.Side=='p'&&!s.IsEnd&&u.Type==s.Unit;
+            switch(kind)
+            {
+                case RaidDataSource.GuideInput.Select:return mine;
+                case RaidDataSource.GuideInput.Move:return mine&&s.Kind==TutorialRoom.Step.Walk&&tile.x==s.X&&tile.y==s.Y;
+                case RaidDataSource.GuideInput.Arm:return mine&&s.Kind==TutorialRoom.Step.Ability;
+                case RaidDataSource.GuideInput.Use:return mine&&s.Kind==TutorialRoom.Step.Ability&&tile.x==s.X&&tile.y==s.Y;
+                case RaidDataSource.GuideInput.EndTurn:return s.IsEnd;
+                default:return false;
+            }
+        }
+
+        /// <summary>Açık iş emrinin (yoksa zırh plakasının) girdileri, o dilde: "2 metal, 1 kumaş". Simülasyonu yalnız okur.</summary>
+        public static string OrderInputs(Simulation sim)
+        {
+            if(sim?.Board==null)return "";
+            var recipes=sim.BoardRecipes;var order=sim.Board.Orders.FirstOrDefault();
+            var recipe=recipes.FirstOrDefault(r=>r.Id==(order?.RecipeId??"armor"));
+            if(recipe==null)return "";
+            return string.Join(", ",recipe.Inputs.Select(i=>i.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)+" "+PlanningBoardData.MaterialName(i.Kind).ToLowerInvariant()));
         }
 
         /// <summary>Adımın ya da "ilk kez" notunun başlığı (o dilde). YÜK'ün İngilizcesi notta THE LOAD, öbür yerlerde CARGO.</summary>

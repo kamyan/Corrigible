@@ -46,7 +46,7 @@ namespace Corrigible.Desk.Bridge
             ui = ui ?? new BoardUiState();
             var s = new BoardSnapshot { English = english };
             FillWords(s.Words);
-            s.Header = s.LockReason = s.EntryLine = s.HurdaLine = s.HurdaPlateLine = string.Empty;
+            s.Header = s.EntryLine = s.HurdaLine = s.HurdaPlateLine = string.Empty;
             s.FolderCoverLine = Loc.T("— kart seç —");
             s.Order.Status = s.Order.Stamp = s.Order.StopReason = s.Order.DropHint = string.Empty;
             s.Order.OutputLine = string.Empty;
@@ -58,17 +58,14 @@ namespace Corrigible.Desk.Bridge
 
             int alive = board.People.Count(p => p.Alive), capacity = sim.B.boardResidentCapacity;
 
-            // ---------------- başlık, kilit, plaka satırları
+            // ---------------- başlık, plaka satırları
             s.Header = Loc.F("V.{0:000} · erzak {1} ({2}) · {3}/{4} kişi", sim.S.Day + 1, (int)Math.Floor(sim.Shelter?.Supplies ?? 0),
                 DeskFormat.Signed(sim.BoardFoodPreview, 1, lang), alive, capacity);
             // KOS aşama 4: açlık, yarım tayın ve karartma tebeşir başlığın sonunda
             string status = ShelterEventSnapshotBuilder.StatusLine(sim);
             if (status != null) s.Header = Loc.F("{0} · {1}", s.Header, status);
-            s.Locked = board.Locked;
-            s.LockReason = LockReason(sim) ?? string.Empty;
-            s.Editable = !board.Locked && !inputBlocked && !storyHold && sim.S.Ending == null && sim.S.Raid == null;
-            s.EntryLine = !board.Locked ? Loc.F("PLAN AÇIK · {0}/{1} kişi", alive, capacity)
-                : s.LockReason.Length > 0 ? Loc.F("PLAN KİLİTLİ · {0}", s.LockReason) : Loc.T("PLAN KİLİTLİ");
+            s.Editable = !inputBlocked && !storyHold && sim.S.Ending == null && sim.S.Raid == null;
+            s.EntryLine = Loc.F("PLAN AÇIK · {0}/{1} kişi", alive, capacity);
             int scrap = Math.Max(0, sim.B.boardScrapMetal), metalCap = Math.Max(0, sim.B.boardMaterialsCapacity);
             s.HurdaPlateLine = Loc.F("1 eşya → {0} metal", scrap);
             s.HurdaLine = (board.Material("metal")?.Quantity ?? 0) >= metalCap
@@ -148,23 +145,6 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>Görev alamadığı kalan vardiya (<c>IdleUntil − S.Day</c>); yoksa 0 ya da altı.</summary>
         public static int IdleLeft(Simulation sim, ResidentState p) => (sim.Admission?.File(p.Id)?.IdleUntil ?? -1) - sim.S.Day;
-
-        /// <summary>
-        /// Kilidin nedeni (kilit etiketinin 2. satırı): basılı devir fişi önce gelir; yoksa süren ya da bu vardiya çözülmüş baskın
-        /// (baskın çözülünce plan vardiya sonuna kadar kilitli kalır). Kilit yoksa null.
-        /// </summary>
-        public static string LockReason(Simulation sim)
-        {
-            var board = sim?.Board;
-            if (board == null || !board.Locked) return null;
-            if (board.Printed) return Loc.T("devir fişi basıldı");
-            var log = sim.S.RaidLog;
-            // Tesis aşama 11: süren ya da bu vardiya biten savunma "savunma emri verildi"
-            if (FacilityDefenseText.Defending(sim) || sim.S.Raid == null && log.Count > 0 && log[log.Count - 1].Day == sim.S.Day
-                && FacilityDefenseText.IsDefense(log[log.Count - 1])) return FacilityDefenseText.LockReason;
-            if (sim.S.Raid != null || log.Count > 0 && log[log.Count - 1].Day == sim.S.Day) return Loc.T("baskın emri verildi");
-            return null;
-        }
 
         /// <summary>Eğitim konusunun kısa adı (karışık harf): Teknisyen, EMP, Analiz, Üretim, Mutfak, Bakım, İkmal.</summary>
         public static string TopicLabel(string subject)

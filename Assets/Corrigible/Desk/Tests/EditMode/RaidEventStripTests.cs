@@ -60,7 +60,7 @@ namespace Corrigible.Desk.Tests
             return e;
         }
 
-        static RaidViewModel Vm(params RaidEventModel[] events) => new RaidViewModel { Turn = 4, Turns = 8, Phase = "player", CanRetreat = true, Events = events.ToList() };
+        static RaidViewModel Vm(params RaidEventModel[] events) => new RaidViewModel { Turn = 4, Phase = "player", CanRetreat = true, Events = events.ToList() };
 
         void Show(RaidEventModel e) { hud.Render(Vm(e)); strip.Step(.2f); Assert.IsTrue(On); }
 
@@ -93,7 +93,7 @@ namespace Corrigible.Desk.Tests
             {
                 Show(News(RaidEventKind.Barricade)); Assert.AreEqual("SAVUNMA · BARİKAT · MAKİNE YOK", text.text);
                 Assert.AreEqual(Ink, Hex(text.color)); Assert.AreEqual(Mute, Hex(mark.color)); Assert.AreEqual((SteelPanelGraphic.StripKind.Rule, Mute), (panel.Strip, Hex(panel.StripColor)));
-                foreach (var red in new[] { News(RaidEventKind.Wave, 4, 1), News(RaidEventKind.LastTurn), News(RaidEventKind.Wake, 1), News(RaidEventKind.Rejected, reason: "Baskın yok.") })
+                foreach (var red in new[] { News(RaidEventKind.Wave, 4, 1), News(RaidEventKind.Wake, 1), News(RaidEventKind.Rejected, reason: "Baskın yok.") })
                 { Show(red); Assert.AreEqual((Red, Red, SteelPanelGraphic.StripKind.Alert), (Hex(text.color), Hex(mark.color), panel.Strip), red.Text); }
             });
         }
@@ -102,12 +102,12 @@ namespace Corrigible.Desk.Tests
         {
             foreach (int n in new[] { 1, 4, 12 }) yield return News(RaidEventKind.Wake, n);
             foreach (int wave in new[] { 1, 3 }) yield return News(RaidEventKind.Wave, 12, wave);
-            yield return News(RaidEventKind.Barricade); yield return News(RaidEventKind.LastTurn);
+            yield return News(RaidEventKind.Barricade);
             // Core'un en uzun ret nedeni
             yield return News(RaidEventKind.Rejected, reason: Loc.T("Takip ve AYIR yalnız Katar vagonunun dönüş geçişinde olur."));
         }
 
-        /// <summary>Beş olayın yazısı iki dilde: ekranın içinde, TUR paneline ve TELSİZ'e değmez, panelinden taşmaz, 14 px'in altına inmez.</summary>
+        /// <summary>Dört olayın yazısı iki dilde: ekranın içinde, TUR paneline ve TELSİZ'e değmez, panelinden taşmaz, 14 px'in altına inmez.</summary>
         [Test]
         public void EveryEvent_FitsBetweenTheTurnPanelAndTheRadioButton([Values(DeskLang.Tr, DeskLang.En)] DeskLang to)
         {
@@ -115,14 +115,14 @@ namespace Corrigible.Desk.Tests
             {
                 DeskLoc.Instance.SetLanguage(to);
                 var expected = to == DeskLang.Tr
-                    ? new[] { "1 MAKİNE UYANDI", "4 MAKİNE UYANDI", "12 MAKİNE UYANDI", "DALGA 1 GELDİ: 12 MAKİNE", "DALGA 3 GELDİ: 12 MAKİNE", "SAVUNMA · BARİKAT · MAKİNE YOK", "SON TUR" }
-                    : new[] { "1 MACHINE WOKE", "4 MACHINES WOKE", "12 MACHINES WOKE", "WAVE 1 ARRIVED: 12 MACHINES", "WAVE 3 ARRIVED: 12 MACHINES", "DEFENCE · BARRICADE · NO MACHINES", "LAST TURN" };
-                // Eşik ve Açık hat birlikte on iki tur: TUR panelinin en geniş hâli (Ek5-E13b)
+                    ? new[] { "1 MAKİNE UYANDI", "4 MAKİNE UYANDI", "12 MAKİNE UYANDI", "DALGA 1 GELDİ: 12 MAKİNE", "DALGA 3 GELDİ: 12 MAKİNE", "SAVUNMA · BARİKAT · MAKİNE YOK" }
+                    : new[] { "1 MACHINE WOKE", "4 MACHINES WOKE", "12 MACHINES WOKE", "WAVE 1 ARRIVED: 12 MACHINES", "WAVE 3 ARRIVED: 12 MACHINES", "DEFENCE · BARRICADE · NO MACHINES" };
+                // Şartın takvimi olan oda: TUR panelinin en geniş hâli (sekiz tur hücresi)
                 var turn = PersonCardProbe.Get<RaidTurnPanelView>(hud, "turnPanel"); var top = PersonCardProbe.Get<RaidTopButtonsView>(hud, "topButtons");
                 int i = 0;
                 foreach (var e in Every())
                 {
-                    var vm = Vm(e); vm.Turns = 12; vm.Turn = 12; vm.LastTurn = true; hud.Render(vm); strip.Step(.2f); text.ForceMeshUpdate();
+                    var vm = Vm(e); vm.Turn = 12; vm.TurnEvents = new string[20]; vm.TurnEventColor = new Color32(0x9B, 0x6B, 0xE6, 255); hud.Render(vm); strip.Step(.2f); text.ForceMeshUpdate();
                     if (i < expected.Length) { Assert.AreEqual(expected[i], text.text); Assert.AreEqual(20, text.fontSize, .001f, text.text); }
                     i++;
                     var b = Box(strip); Assert.AreEqual(960, b.center.x, .01f, "ortada");
@@ -150,14 +150,14 @@ namespace Corrigible.Desk.Tests
         {
             WithHud(() =>
             {
-                var vm = Vm(News(RaidEventKind.Wake, 2), News(RaidEventKind.LastTurn)); hud.Render(vm); Assert.IsFalse(On, "yürütülene dek kapalı");
+                var vm = Vm(News(RaidEventKind.Wake, 2), News(RaidEventKind.Wave, 4, 1)); hud.Render(vm); Assert.IsFalse(On, "yürütülene dek kapalı");
                 strip.Step(.1f); Assert.IsTrue(On); Assert.AreEqual("2 MAKİNE UYANDI", text.text); Assert.AreEqual(.5f, group.alpha, .001f, "belirirken");
                 strip.Step(.1f); Assert.AreEqual(1, group.alpha, .001f);
                 hud.Render(vm); Assert.IsTrue(On, "yayım haberi bırakmaz");
                 strip.Step(2.95f); Assert.AreEqual(1, group.alpha, .001f, "3 sn durur"); Assert.AreEqual("2 MAKİNE UYANDI", text.text);
                 strip.Step(.15f); Assert.AreEqual(.5f, group.alpha, .001f, "sönerken"); Assert.AreEqual("2 MAKİNE UYANDI", text.text);
                 strip.Step(.15f); Assert.IsFalse(On, "söndü");
-                strip.Step(.2f); Assert.IsTrue(On); Assert.AreEqual("SON TUR", text.text, "sıradaki haber"); Assert.AreEqual(1, group.alpha, .001f);
+                strip.Step(.2f); Assert.IsTrue(On); Assert.AreEqual("DALGA 1 GELDİ: 4 MAKİNE", text.text, "sıradaki haber"); Assert.AreEqual(1, group.alpha, .001f);
                 strip.Step(3.3f); strip.Step(.2f); Assert.IsFalse(On); strip.Step(10); Assert.IsFalse(On, "her haber bir kez");
                 // Sonra gelen haber aynı listeye eklenir
                 vm.Events.Add(News(RaidEventKind.Wave, 4, 2)); hud.Render(vm); strip.Step(.2f); Assert.AreEqual("DALGA 2 GELDİ: 4 MAKİNE", text.text);
@@ -175,7 +175,7 @@ namespace Corrigible.Desk.Tests
         {
             WithHud(() =>
             {
-                var vm = Vm(News(RaidEventKind.LastTurn)); hud.Render(vm); strip.Step(.2f);
+                var vm = Vm(News(RaidEventKind.Wake, 2)); hud.Render(vm); strip.Step(.2f);
                 vm.EventHeld = News(RaidEventKind.Rejected, reason: "Baskın yok."); hud.Render(vm); strip.Step(.2f);
                 string line = "ODA RAPORU REDDEDİLDİ: BASKIN YOK. · ENTER İLE YENİDEN DENE"; Assert.AreEqual(line, text.text);
                 for (int i = 0; i < 60; i++) { strip.Step(1); hud.Render(vm); }

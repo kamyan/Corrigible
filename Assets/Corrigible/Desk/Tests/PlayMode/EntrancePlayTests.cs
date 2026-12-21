@@ -68,6 +68,43 @@ namespace Corrigible.Desk.Tests
             Click(F<DeskTarget>(clock,"stackTarget"));Assert.IsTrue(clock.Armed);Assert.AreEqual(0,chosen);yield return new WaitForSecondsRealtime(.25f);Assert.Less(F<PartDriver>(clock,"clipPart").Value,-69);Assert.IsTrue(F<GameObject>(clock,"voidTag").activeSelf);
             yield return new WaitForSecondsRealtime(4.1f);Assert.IsFalse(clock.Armed);Assert.IsFalse(ctrl.Entering);Assert.AreEqual(0,chosen);
         }
+        /// <summary>
+        /// Ö-K4 (21 Aralık 2026): kayıt varken iptal onayından sonra boş kartın önüne REHBERLİ / REHBERSİZ fişleri iner; seçilmeden harekât
+        /// başlamaz. Deste kutusu fişleri içine aldığından seçim boyunca kapanır; iki fiş gerçek ekran noktasından vurulur; M0'dan açılan
+        /// seçim kamerayı saate getirir; geri (Esc / sağ tık) seçimi kapatır, kayıt yerinde kalır, deste yeniden tıklanır.
+        /// </summary>
+        [UnityTest] public IEnumerator GuideChoice_OpensAfterTheVoidConfirm_AndBackCancelsIt()
+        {
+            clock.ShowCard(13,3,12);int chosen=0;clock.NewChosen+=()=>chosen++;
+            var stack=F<DeskTarget>(clock,"stackTarget");var choice=F<GameObject>(clock,"guideChoice");var deckCol=stack.GetComponent<Collider>();
+            Assert.IsFalse(choice.activeSelf,"seçim kapalı başlar");
+            Click(stack);Assert.IsTrue(clock.Armed);Assert.IsFalse(clock.Choosing);
+            Click(stack);Assert.IsFalse(clock.Armed);Assert.IsTrue(clock.Choosing);Assert.AreEqual(0,chosen,"seçilmeden harekât başlamaz");Assert.IsFalse(ctrl.Entering);
+            Assert.IsTrue(choice.activeSelf);Assert.IsFalse(deckCol.enabled,"deste kutusu seçim boyunca kapalı");
+            Assert.AreEqual("Clock",F<object>(ctrl,"where").ToString(),"M0'dan açılan seçim kamerayı saate getirir");
+            yield return new WaitForSecondsRealtime(1.2f);Physics.SyncTransforms();var view=Camera.main;
+            foreach(var n in new[]{"guidedTarget","unguidedTarget"})
+            {
+                var t=F<DeskTarget>(clock,n);var sp=view.WorldToScreenPoint(t.GetComponent<Collider>().bounds.center);
+                Assert.IsTrue(sp.x>0&&sp.x<Screen.width&&sp.y>0&&sp.y<Screen.height,n+" ekranda");
+                Assert.IsTrue(Physics.Raycast(view.ScreenPointToRay(sp),out var hit,50f),n+" vurulmadı");Assert.AreSame(t.gameObject,hit.collider.gameObject,n+" kendi noktasından vurulur");
+            }
+            var g=F<DeskTarget>(clock,"guidedTarget");var u=F<DeskTarget>(clock,"unguidedTarget");
+            Assert.AreEqual(Loc.T("REHBERLİ"),g.HoverTitle);Assert.AreEqual(Loc.T("REHBERSİZ"),u.HoverTitle);Assert.IsNotEmpty(g.Line2);Assert.IsNotEmpty(u.Line2);
+            Assert.AreEqual(Loc.T("REHBERLİ\nADIM ADIM"),F<TMP_Text>(clock,"guidedText").text);Assert.IsFalse(F<TMP_Text>(clock,"unguidedText").isTextOverflowing);
+            ctrl.GetType().GetMethod("Back",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(ctrl,null);
+            Assert.IsFalse(clock.Choosing);Assert.IsFalse(choice.activeSelf);Assert.IsTrue(deckCol.enabled,"deste yeniden tıklanır");Assert.AreEqual(0,chosen);Assert.IsFalse(ctrl.Entering);Assert.IsTrue(clock.HasCard,"geri almak kaydı silmez");
+        }
+        /// <summary>Ö-K4, Ö-K5: REHBERSİZ fişi harekâtı rehbersiz başlatır; seçim kaydın dengesine yazılır, menünün niyeti yüklemeden sonra sıfırlanır.</summary>
+        [UnityTest] public IEnumerator UnguidedSlip_StartsAnUnguidedCampaign()
+        {
+            Assert.IsFalse(clock.HasCard);Click(F<DeskTarget>(clock,"stackTarget"));Assert.IsTrue(clock.Choosing);
+            Click(F<DeskTarget>(clock,"unguidedTarget"));Assert.IsTrue(ctrl.Entering);Assert.IsFalse(GameLaunch.Guided);Assert.IsFalse(clock.ChosenGuided);
+            yield return Wait(()=>!ctrl,15);var game=Object.FindFirstObjectByType<GameController>();Assert.IsNotNull(game);
+            Assert.IsFalse(game.Guided);Assert.AreEqual(0,game.Sim.B.guidedCampaign,"REHBERSİZ: kayda rehbersiz yazılır");
+            yield return Wait(()=>GameLaunch.Pending==GameLaunch.Mode.None,5);Assert.IsTrue(GameLaunch.Guided,"Take niyeti sıfırlar");
+            Assert.AreEqual(0,game.Sim.B.guidedCampaign,"açılıştan sonra da rehbersiz");
+        }
         [UnityTest] public IEnumerator Mute_DropsNeedlesAndLamps_ButPreservesSliders()
         {
             var mock=new MemorySettings();cabinet.Init(mock);cabinet.RequestOpen();yield return new WaitForSecondsRealtime(1.5f);var f=F<CabinetFader[]>(cabinet,"channels")[0];f.Nudge(-3);yield return new WaitForSecondsRealtime(.15f);Assert.IsEmpty(F<CounterWheel[]>(f,"digits"),"Rev6 S7: kanal sayaçları kalktı");var handle=F<PartDriver>(f,"handlePart").Value;
@@ -415,7 +452,10 @@ namespace Corrigible.Desk.Tests
         }
         [UnityTest] public IEnumerator BlankDeck_WithoutSave_StartsNewCampaign_WithFirstShiftCard()
         {
-            Assert.IsFalse(clock.HasCard);Click(F<DeskTarget>(clock,"stackTarget"));Assert.IsTrue(ctrl.Entering);yield return Wait(()=>clock.Punching);Assert.AreEqual(Loc.F("V.{0:000}",1),F<TMP_Text>(clock,"newCardShift").text);var freshRow=F<TMP_Text>(clock,"freshRow");Assert.AreEqual("",freshRow.text,"damgadan önce boş");bool stamped=false;clock.Stamped+=()=>stamped=true;yield return Wait(()=>stamped);Assert.AreEqual(Loc.F("V.{0:000}",1),freshRow.text,"damgada V.001 satırı basılır (K10)");yield return Wait(()=>!ctrl,15);Assert.IsNotNull(Object.FindFirstObjectByType<GameController>());Assert.AreEqual(GameLaunch.Mode.None,GameLaunch.Pending);
+            // Ö-K4 (21 Aralık 2026): deste önce öğretici seçimini açar; REHBERLİ fişi harekâtı başlatır
+            Assert.IsFalse(clock.HasCard);Click(F<DeskTarget>(clock,"stackTarget"));Assert.IsTrue(clock.Choosing,"önce rehber seçimi");Assert.IsFalse(ctrl.Entering);
+            Click(F<DeskTarget>(clock,"guidedTarget"));Assert.IsFalse(clock.Choosing);Assert.IsTrue(ctrl.Entering);Assert.IsTrue(GameLaunch.Guided);yield return Wait(()=>clock.Punching);Assert.AreEqual(Loc.F("V.{0:000}",1),F<TMP_Text>(clock,"newCardShift").text);var freshRow=F<TMP_Text>(clock,"freshRow");Assert.AreEqual("",freshRow.text,"damgadan önce boş");bool stamped=false;clock.Stamped+=()=>stamped=true;yield return Wait(()=>stamped);Assert.AreEqual(Loc.F("V.{0:000}",1),freshRow.text,"damgada V.001 satırı basılır (K10)");yield return Wait(()=>!ctrl,15);Assert.IsNotNull(Object.FindFirstObjectByType<GameController>());Assert.AreEqual(GameLaunch.Mode.None,GameLaunch.Pending);
+            Assert.AreEqual(1,Object.FindFirstObjectByType<GameController>().Sim.B.guidedCampaign,"REHBERLİ fiş: kayda rehberli yazılır");
             // Ek 4 · E2 8a: yeni harekâtın emir belgeli açılışı (brief değil) radyal örtüyü hiç göstermez; açılış bitene dek kare kare
             var seq=Object.FindFirstObjectByType<OpeningSequence>();Assert.IsNotNull(seq);var radial=F<Image>(seq,"radialShade");Assert.IsNotNull(radial,"8a: radialShade bağlı");
             yield return Wait(()=>seq.Playing,3);Assert.IsFalse(F<bool>(seq,"brief"),"yeni harekât: tam açılış");int frames=0;float maxA=0;

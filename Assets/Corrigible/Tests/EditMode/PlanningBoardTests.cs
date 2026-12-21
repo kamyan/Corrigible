@@ -76,13 +76,13 @@ namespace Corrigible.Tests
         }
 
         [Test]
-        public void AutomaticProduction_ReservationCanReturnToDepotAndCannotExceedStockOrChangeLockedPlan()
+        public void AutomaticProduction_ReservationCanReturnToDepotAndCannotExceedStockAndStaysOpenAfterTheSlip()
         {
             var sim=Ready();sim.EnableAutomaticProduction();int metal=sim.BoardMaterialFree("metal");sim.StageProductionMaterial("metal",1);
             Assert.AreEqual(metal-1,sim.BoardMaterialFree("metal"));Assert.IsTrue(sim.StageProductionMaterial("metal",0).Ok);Assert.AreEqual(metal,sim.BoardMaterialFree("metal"));
             int commands=sim.Record.commands.Count;uint rng=sim.S.Rng.State;
             Assert.IsFalse(sim.StageProductionMaterial("metal",metal+1).Ok);Assert.AreEqual(commands,sim.Record.commands.Count);Assert.AreEqual(rng,sim.S.Rng.State);
-            Assert.IsTrue(sim.PrintShift().Ok);commands=sim.Record.commands.Count;Assert.IsFalse(sim.StageProductionMaterial("metal",1).Ok);Assert.AreEqual(commands,sim.Record.commands.Count);
+            Assert.IsTrue(sim.PrintShift().Ok);Assert.IsTrue(sim.StageProductionMaterial("metal",1).Ok,"basılı fiş panoyu kilitlemez");Assert.AreEqual(metal-1,sim.BoardMaterialFree("metal"));
         }
 
         [Test]
@@ -211,7 +211,7 @@ namespace Corrigible.Tests
             Assert.IsNull(restored.Board.EquipmentItem(id));
             Assert.AreEqual(sim.Board.Material("metal").Quantity, restored.Board.Material("metal").Quantity);
             Assert.IsTrue(sim.PrintShift().Ok);
-            Assert.IsFalse(sim.ScrapEquipment(sim.Board.Equipment.First().Id).Ok);
+            Assert.IsTrue(sim.ScrapEquipment(sim.Board.Equipment.First(e => e.Kind == "armor" && !e.Bound).Id).Ok, "basılı fiş panoyu kilitlemez");
         }
 
         [Test]
@@ -309,7 +309,7 @@ namespace Corrigible.Tests
         }
 
         [Test]
-        public void Receipt_IsPersistentPlanLock_AndOnlyCurrentReceiptAdvancesExactlyOnce()
+        public void Receipt_LeavesThePlanOpen_AndOnlyCurrentReceiptAdvancesExactlyOnce()
         {
             var sim = Ready();
             int day = sim.S.Day;
@@ -318,14 +318,18 @@ namespace Corrigible.Tests
             Assert.AreEqual(day, sim.S.Day, "Fiş kutuya bırakılmadan zaman geçmez.");
             Assert.IsTrue(sim.PrintShift().Ok);
             string receipt = sim.Board.ReceiptId;
-            Assert.IsTrue(sim.Board.Locked);
-            Assert.IsFalse(sim.AssignResident(sim.Board.People[0].Id, "rest").Ok);
+            string text = sim.Board.ReceiptText;
+            var moved = sim.Board.People.First(p => p.Job == "craft");
+            Assert.IsTrue(sim.AssignResident(moved.Id, "rest").Ok, "basılı fiş panoyu kilitlemez");
+            Assert.AreEqual(receipt, sim.Board.ReceiptId, "aynı fiş");
+            Assert.AreNotEqual(text, sim.Board.ReceiptText, "fişin metni yeni planı yazar");
+            Assert.IsTrue(sim.AssignResident(moved.Id, "craft").Ok);
+            Assert.AreEqual(text, sim.Board.ReceiptText);
             Assert.IsFalse(sim.PrintShift().Ok);
             Assert.AreEqual(rng, sim.S.Rng.State);
             Assert.IsFalse(sim.FileShift("eski-fis").Ok);
             Assert.IsTrue(sim.FileShift(receipt).Ok);
             Assert.AreEqual(day + 1, sim.S.Day);
-            Assert.IsFalse(sim.Board.Locked);
             Assert.IsFalse(sim.Board.Printed);
             Assert.IsFalse(sim.FileShift(receipt).Ok);
             Assert.AreEqual(day + 1, sim.S.Day);
@@ -344,7 +348,6 @@ namespace Corrigible.Tests
             var restored = Replay.Restore(sim.Record);
             Assert.AreEqual(sim.Board.ReceiptId, restored.Board.ReceiptId);
             Assert.AreEqual(sim.Board.ReceiptText, restored.Board.ReceiptText);
-            Assert.IsTrue(restored.Board.Locked);
             Assert.IsTrue(restored.Board.Printed);
             Assert.AreEqual(sim.Board.Orders.Single().Remaining, restored.Board.Orders.Single().Remaining);
             Assert.AreEqual(sim.Board.Material("metal").Quantity, restored.Board.Material("metal").Quantity);
@@ -384,20 +387,19 @@ namespace Corrigible.Tests
             Assert.AreEqual(preview[0].Move, actual.MoveRange);
             Assert.AreEqual(preview[0].Power, actual.Power);
             Assert.AreEqual(preview[0].PersonName, actual.PersonName);
-            Assert.IsTrue(sim.Board.Locked);
-            Assert.IsFalse(sim.DevelopResident(sim.Board.People.Last().Id, "can").Ok);
+            Assert.IsFalse(sim.DevelopResident(sim.Board.People.Last().Id, "can").Ok, "baskın sürerken pano değişmez");
         }
 
         [Test]
-        public void RaidReturn_RescuesDownedResident_ButExplicitlyLeftResidentDiesWithoutAutomaticReplacement()
+        public void RaidReturn_RescuesDownedResident_ButOneLeftLyingDiesWithoutAutomaticReplacement()
         {
             var sim = Ready();
             var squad = sim.PlanningSquad();
             string rescued = squad[0].PersonId, lost = squad[2].PersonId;
             int before = sim.Board.People.Count;
             Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);
-            // Tesiste kurtarılan düşen tesisten çıkarılandır (kader 3), geride kalan (kader 2) ölür: kazanılan baskın
-            FacilityKit.ResolveRaid(sim, true, 3, 0, 2);
+            // Tesiste kurtarılan düşen tesisten çıkarılandır (kader 3), tahtada yatan (kader 1) ölür: kazanılan baskın
+            FacilityKit.ResolveRaid(sim, true, 3, 0, 1);
             Assert.IsTrue(sim.Board.Person(rescued).Alive);
             Assert.Greater(sim.Board.Person(rescued).Down, 0);
             Assert.AreEqual("rest", sim.Board.Person(rescued).Job);
@@ -407,7 +409,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(before - 1, sim.Shelter.Population);
             Assert.IsFalse(sim.Board.Equipment.Any(e => e.OwnerId == lost));
             Assert.IsFalse(sim.AssignResident(lost, "ana").Ok);
-            Assert.IsTrue(sim.PrintShift().Ok, "Dönüşte yaralanma kilitlenmiş planın fişini engellemez.");
+            Assert.IsTrue(sim.PrintShift().Ok, "Dönüşte yaralanma planın fişini engellemez.");
             sim.Record.day = sim.S.Day;
             var restored = Replay.Restore(sim.Record);
             Assert.IsFalse(restored.Board.Person(lost).Alive);
@@ -473,7 +475,7 @@ namespace Corrigible.Tests
         }
 
         [Test]
-        public void Loot_GrantsTypedMaterialsWithoutCreatingAnonymousPeople_AndDoesNotUnlockPlan()
+        public void Loot_GrantsTypedMaterialsWithoutCreatingAnonymousPeople_AndLeavesTheBoardOpen()
         {
             var sim = Ready();
             int people = sim.Board.People.Count;
@@ -489,8 +491,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(chemicals + sim.B.boardLootChemicals, sim.Board.Material("kimyasal").Quantity);
             Assert.AreEqual(people, sim.Board.People.Count);
             Assert.AreEqual(people, sim.Shelter.Population);
-            Assert.IsTrue(sim.Board.Locked);
-            Assert.IsFalse(sim.QueueProduction("armor").Ok);
+            Assert.IsTrue(sim.QueueProduction("armor").Ok, "baskından sonra pano açık");
             Assert.IsFalse(sim.ResolveRaid(new RaidResult { Success = true }).Ok);
         }
 

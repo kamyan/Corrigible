@@ -14,9 +14,9 @@ namespace Corrigible.Core
     /// </summary>
     public static partial class Baskin
     {
-        /// <summary>İstif takvimi (kabinin: çift turlar, 2. turdan, son iki turda değil; 8 turda 2, 4, 6). Konteyner yıkıldıysa
+        /// <summary>İstif takvimi (kabinin: çift turlar, 2. turdan). Konteyner yıkıldıysa
         /// (Stop: izden ya da dönüşten gelen moloz) vinç durur.</summary>
-        static bool StackAt(BState B, int t) => Is(B, "istif") && !B.Ev.Stop && t % 2 == 0 && t >= 2 && t < B.MaxTurns - 1;
+        static bool StackAt(BState B, int t) => Is(B, "istif") && !B.Ev.Stop && t % 2 == 0 && t >= 2;
 
         /// <summary>Konteyner karesi mi: istif tahtasında Shelf bayraklı duvar. Olay durumu yoksa (savunma) odanın şartına bakılır. Dinamit (dönek
         /// Madenci dahil), lokum ve sunum (kart başlığı; alt satır boş kalır) buradan okur.</summary>

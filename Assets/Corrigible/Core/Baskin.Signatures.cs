@@ -23,12 +23,18 @@ namespace Corrigible.Core
             return ice.Length == 0 ? "" : "|I" + string.Join(",", ice);
         }
 
+        /// <summary>İmza niyetinin menzili (alev, koşu, çekme, kırağı, itiş; mühür ve kurma 1).</summary>
+        static int SignatureRange(BState b, string kind)
+        {
+            var rules = SignatureRules(b);
+            return kind == "flame" ? rules.FlameRange : kind == "ram" ? rules.RamRange
+                : kind == "pull" ? rules.AnchorRange : kind == "frost" ? rules.FrostRange : kind == "thrust" ? rules.ThrustRange : 1;
+        }
+
         static ITarget SignatureTarget(BState b, Unit e, string kind, int dir, int x, int y)
         {
             var d = Dirs[dir];
-            var rules = SignatureRules(b);
-            int range = kind == "flame" ? rules.FlameRange : kind == "ram" ? rules.RamRange
-                : kind == "pull" ? rules.AnchorRange : kind == "frost" ? rules.FrostRange : kind == "thrust" ? rules.ThrustRange : 1;
+            int range = SignatureRange(b, kind);
             bool mechanical = kind == "seal" || kind == "build";
             ITarget last = null;
             for (int i = 1; i <= range; i++)
@@ -76,32 +82,39 @@ namespace Corrigible.Core
             return kind == "pull" ? new List<Pt> { new Pt(aim.X, aim.Y) } : new List<Pt>();
         }
 
-        static double SignatureScore(BState b, Unit e, string kind, int dir, int x, int y, ITarget aim, bool stuck)
+        static double SignatureScore(BState b, Unit e, string kind, int dir, int x, int y, ITarget aim)
         {
             if (aim == null || aim.None) return 0;
             var cell = CellAt(b, aim.X, aim.Y);
             var victim = UnitAt(b, aim.X, aim.Y);
             if (kind == "seal")
-                return Alive(b, 'p').Any(u => IsSpecialist(u) && Man(u.X, u.Y, aim.X, aim.Y) <= 2) ? 6 : -1;
+                return Alive(b, 'p').Any(u => IsSpecialist(u) && Man(u.X, u.Y, aim.X, aim.Y) <= 2) ? 6 : 0;
             if (kind == "build")
-                return cell.O?.K == "hurda" && victim == null && Machines(b) < MaxEnemies ? 14 : -1;
+                return cell.O?.K == "hurda" && victim == null && Machines(b) < MaxEnemies ? 14 : 0;
             if (kind == "pull" || kind == "ram" || kind == "thrust")
             {
                 if (victim == null || victim.Id == e.Id || (kind == "pull" && aim.K < 2)) return 0;
-                if (TeamLike(b, e, victim)) return Bolted(b, victim) ? 0 : 10 + (victim.Type == "tek" ? 3 : 0);
-                return victim.Side == 'e' ? -4 : 2;
+                return !Prey(b, e, victim) || Bolted(b, victim) ? 0 : TeamLike(b, e, victim) ? 10 + (victim.Type == "tek" ? 3 : 0) : 2;
             }
             double score = 0;
+            bool any = false;
             foreach (var pos in SignatureArea(kind, dir, x, y, aim))
             {
                 var unit = UnitAt(b, pos.X, pos.Y);
                 var target = CellAt(b, pos.X, pos.Y).O;
                 if (unit != null && unit.Id != e.Id)
-                    score += TeamLike(b, e, unit) ? (kind == "frost" ? 4 : 9) + (unit.Type == "tek" ? 2 : 0) : unit.Side == 'e' ? -4 : 2;
+                {
+                    bool prey = Prey(b, e, unit);
+                    any |= prey;
+                    score += unit.Side == 'e' ? -4 : !prey ? 0 : TeamLike(b, e, unit) ? (kind == "frost" ? 4 : 9) + (unit.Type == "tek" ? 2 : 0) : 2;
+                }
                 else if (kind == "flame" && target != null)
-                    score += IsTarget(target.K) ? -16 : target.K == "tup" ? 6 : target.K == "kereste" && b.Ev?.Id == "kereste" && b.Ev.Fuses.Any(f => f.X == pos.X && f.Y == pos.Y && f.Due == 0) ? 2 : stuck && IsBarrier(target.K) ? 5 : target.K == "civ" ? -3 : 0;
+                {
+                    if (target.K == StationKind) { any = true; score += StationScore(b, pos.X, pos.Y, SignatureRules(b).FlameDamage); }
+                    else if (IsTarget(target.K)) score -= 16;
+                }
             }
-            return score;
+            return any ? score : 0;
         }
 
         static bool SealFits(BState b, int x, int y) =>
@@ -187,11 +200,14 @@ namespace Corrigible.Core
         /// yeniden vurmasın).</summary>
         static void Displace(BState b, Unit victim, int[] direction, int steps, bool drift = true)
         {
+            // 21 Aralık 2026: çok adımlı itmede makinenin nişanı ilk karede bir kez okunur; ilk adım olursa işaretlenir
+            bool live = AimLive(b, victim);
             for (int i = 0; i < steps && OnBoard(victim); i++)
             {
                 int x = victim.X, y = victim.Y;
-                Push(b, victim, direction, drift: drift);
+                Push(b, victim, direction, drift: drift, judged: true);
                 if (victim.X == x && victim.Y == y) break;
+                if (live) { victim.Pushed = true; live = false; }
                 if (drift && Weightless(b)) break;
             }
         }

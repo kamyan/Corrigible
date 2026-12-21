@@ -73,9 +73,6 @@ namespace Corrigible.Core
         /// <summary>Savunmanın bir dalgasının makine sayısı (kademeyle; <see cref="Baskin.DefenseWaveSize"/>).</summary>
         public int DefenseWaveSize(int tier) => Baskin.DefenseWaveSize(B.facilityDefenseWaveBase, tier);
 
-        /// <summary>Savunmanın toplam süresi (tek tur sayacı; <see cref="RaidChain.DefenseTurns"/>).</summary>
-        public int DefenseTurns => RaidChain.DefenseTurns(B);
-
         /// <summary>Savunmanın dalga sayısı (<see cref="RaidChain.DefenseWaveCount"/>).</summary>
         public int DefenseWaveCount => RaidChain.DefenseWaveCount(B);
 
@@ -83,8 +80,10 @@ namespace Corrigible.Core
         /// Sunum (görev fişi) takvimi buradan okur, denge alanlarını kendisi sıkıştırmaz (K40).</summary>
         public List<Baskin.DefenseWave> DefenseSchedulePreview(int tier) => RaidChain.DefenseSchedule(B, tier);
 
-        /// <summary>Saha rölesinin canı, verilen kazanımlarla (Siper eki; <see cref="RaidChain.DefenseRelayHp"/>).</summary>
-        public int DefenseRelayHpFor(IReadOnlyCollection<string> perks) => RaidChain.DefenseRelayHp(B, perks);
+        /// <summary>Savunmada telsiz istasyonunun canı, verilen kazanımlarla (Siper eki; <see cref="RaidChain.DefenseStationExtra"/>);
+        /// <paramref name="region"/> verilirse bölgenin özelliği de sayılır (Eski direkler).</summary>
+        public int DefenseStationHpFor(IReadOnlyCollection<string> perks, string region = null) =>
+            Baskin.StationHp(B.liberationCivilianHp, region == null ? new string[0] : new[] { Def(region).Trait }) + RaidChain.DefenseStationExtra(B, perks);
 
         /// <summary>Savunmada terk edilen (içeri çekilinen) oda başına güven kaybı. Ek 5 (Ek5-A3b, Ek5-S8 a, Ek5-S12): savunma tek odadır,
         /// terk edilen oda yoktur; <see cref="Balance.facilityDefenseRoomTrust"/> ölü alandır (silinmez) ve sonuç bunu okumaz
@@ -230,7 +229,7 @@ namespace Corrigible.Core
             if (MarksOn) UpdateFacilityMarks(raid.Params, raid.Reports, reward);
             entry.Outcome = result.Success ? SiegeHeld : SiegeLost;
             entry.Closed = S.Day;
-            int civilianLoss = Math.Max(0, result.Collateral) * B.liberationTrustPerCivilian;
+            int civilianLoss = StationTrustLoss(raid.Params, result);
             if (result.Success) Moment("good", Loc.F("{0}: {1} tutuldu.", RegionName(sector.Region), sector.Name));
             else FallSector(sector, reward);
             ChangeTrust(reward, -civilianLoss);

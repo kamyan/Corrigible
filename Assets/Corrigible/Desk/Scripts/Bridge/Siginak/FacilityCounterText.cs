@@ -156,7 +156,7 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>
-        /// Nesnenin önlem satırları: tel (kesici kol 1. kademeden) ve kalas (2. kademede) "Kesici kol: makineler +{n} hasar"; koku yayıcı
+        /// Nesnenin önlem satırları: tel (kesici kol 1. kademeden) ve kalas (2. kademede) "Kesici kol: patlama ve alev +{n} hasar"; koku yayıcı
         /// "Koku yayıcı: {r} kare içinde köpek komut alamaz · kırılınca biter". Öbürlerinde ve örnek tahtada boş.
         /// </summary>
         public static List<RaidCardRow> ObjectRows(Baskin.BState B, Baskin.Obj o)
@@ -165,7 +165,7 @@ namespace Corrigible.Desk.Bridge
             var m = B?.Moves;
             if (B?.Room == null || m == null || o == null) return rows;
             if ((o.K == "tel" && m.Cutter >= 1 || o.K == "kalas" && m.Cutter >= 2) && m.CutterDamage > 0)
-                rows.Add(Row("ic_x_s", Loc.F("Kesici kol: makineler +{0} hasar", m.CutterDamage)));
+                rows.Add(Row("ic_x_s", Loc.F("Kesici kol: patlama ve alev +{0} hasar", m.CutterDamage)));
             if (o.K == "yayici")
                 rows.Add(Row("ic_x_s", Loc.F("Koku yayıcı: {0} kare içinde köpek komut alamaz · kırılınca biter", m.EmitterRange)));
             return rows;

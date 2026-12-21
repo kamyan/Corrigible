@@ -52,7 +52,7 @@ namespace Corrigible.Tests
             PlayRaid(sim);
             sim.Record.day = sim.S.Day;
             string json = Json(sim.Record), a = sim.Record.commands.Last(c => c.kind == "raid_room").a;
-            Assert.AreEqual(26, sim.Record.version);
+            Assert.AreEqual(27, sim.Record.version);
             var f = a.Split('|').ToList();
             while (f.Count < 20) f.Add(f.Count == 15 ? "-1" : f.Count == 17 ? "0" : f.Count == 19 ? "4" : "");
             f[19] = "4";

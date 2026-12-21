@@ -7,10 +7,11 @@ namespace Corrigible.Desk
 {
     /// <summary>
     /// Kişi kartı portreleri (R16c; D8): ad anahtarı → portre dokusu. Anahtar adın ASCII küçük harfli hâlidir, sondaki sayı eki atılır
-    /// ("İpek" → ipek, "Suna 12" → suna): portre adı izler, robot durumunu asla. Bilinmeyen ad yer tutucu dokuyu alır.
+    /// ("Hazel" → hazel, "Frank 12" → frank): portre adı izler, robot durumunu asla. Bilinmeyen ad yer tutucu dokuyu alır.
     /// <para>Her portre için şablondan (URP Lit, renk beyaz) bir malzeme ilk istendiğinde kurulur ve saklanır; <c>_BaseMap</c> dokusu
-    /// tasarımın kart kırpmasıyla (viewBox [36, 26, 228, 250] / 300 × 340) döşenir: ölçek (0,7600; 0,7353), kayma (0,1200; 0,1882).
+    /// kartın en boy oranına kırpılır ve fotoğrafın kendi çerçevesi dışarıda kalır (<see cref="CropScale"/>, <see cref="CropOffset"/>).
     /// Yer tutucu kırpılmaz (kendi çerçevesi 44 × 48,2 mm'dir).</para>
+    /// Portreler NPC296Portraits'in men / women sprite'larından basılır (PortraitPhotoBaker).
     /// Asset: <c>Desk/Data/Rev3/PortraitLibrary.asset</c>.
     /// </summary>
     [CreateAssetMenu(menuName = "Corrigible/Revizyon 3/Portre kitaplığı", fileName = "PortraitLibrary")]
@@ -19,13 +20,13 @@ namespace Corrigible.Desk
         [Serializable]
         public struct Entry
         {
-            [Tooltip("ASCII küçük harfli ad (ipek, suna).")]
+            [Tooltip("ASCII küçük harfli ad (hazel, frank).")]
             public string key;
             public Texture2D tex;
         }
 
-        public static readonly Vector2 CropScale = new Vector2(0.7600f, 0.7353f);
-        public static readonly Vector2 CropOffset = new Vector2(0.1200f, 0.1882f);
+        public static readonly Vector2 CropScale = new Vector2(0.9600f, 0.9283f);
+        public static readonly Vector2 CropOffset = new Vector2(0.0200f, 0.0177f);
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
 
         [SerializeField] Entry[] entries = new Entry[0];

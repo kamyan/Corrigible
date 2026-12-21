@@ -202,7 +202,7 @@ namespace Corrigible.Desk.Tests
             {
                 var text = go.GetComponent<TextMeshPro>();
                 text.font = DeskTheme.Active.Font(font);
-                text.text = Loc.T("MAKİNELER OYNUYOR") + " " + Loc.T("SİVİL SUNUCU") + " " + Loc.T("Boşluk · hızlı yürüt") + " ĞÜŞİÖÇ ğüşıöç";
+                text.text = Loc.T("MAKİNELER OYNUYOR") + " " + Loc.T("TELSİZ İSTASYONLARI") + " " + Loc.T("Boşluk · hızlı yürüt") + " ĞÜŞİÖÇ ğüşıöç";
                 text.ForceMeshUpdate();
                 Assert.AreEqual(text.text.Length, text.textInfo.characterCount);
                 for (int i = 0; i < text.textInfo.characterCount; i++)

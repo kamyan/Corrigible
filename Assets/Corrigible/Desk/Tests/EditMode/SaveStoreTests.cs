@@ -136,7 +136,7 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Load_RejectsVersion20()
         {
-            Assert.AreEqual(26, GameRecord.CurrentVersion);
+            Assert.AreEqual(27, GameRecord.CurrentVersion);
             var sim = NewGame();
             Close(sim);
             sim.Record.day = sim.S.Day;
@@ -168,7 +168,7 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Load_RejectsVersion24_ByVersionAndFacilityPrint_ArchivesV24Backup()
         {
-            Assert.AreEqual(26, GameRecord.CurrentVersion);
+            Assert.AreEqual(27, GameRecord.CurrentVersion);
             var sim = NewGame();
             Close(sim);
             sim.Record.day = sim.S.Day;
@@ -194,7 +194,7 @@ namespace Corrigible.Desk.Tests
             SaveStore.Write(fresh.Record);
             Assert.AreEqual(old, File.ReadAllText(SaveStore.SavePath + ".v24.backup"), "sürüm 24 kaydı aynen arşivlenir");
             Assert.AreEqual(27u, SaveStore.Load().seed);
-            Assert.AreEqual(26, SaveStore.Load().version);
+            Assert.AreEqual(27, SaveStore.Load().version);
 
             current.version = GameRecord.CurrentVersion;
             string wrongPrint = JsonUtility.ToJson(current);
@@ -205,13 +205,15 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Kayıt 26 (Ek5-Y2: Sedye ve yıkım önleminin 2. kademesi): sürüm 25 kaydı tesis izi güncel (f16; üretici değişmedi) olsa da yüklenmez
-        /// (red yalnız sürümden) ve yeni oyun yazılırken <c>.v25.backup</c> olarak aynen arşivlenir.
+        /// Kayıt 26 (Ek5-Y2: Sedye ve yıkım önleminin 2. kademesi) ve kayıt 27 (tur sınırı yok, telsiz istasyonları): bir önceki sürümlerin
+        /// kaydı tesis izi güncel (f16; üretici değişmedi) olsa da yüklenmez (red yalnız sürümden) ve yeni oyun yazılırken
+        /// <c>.v25.backup</c>, <c>.v26.backup</c> olarak aynen arşivlenir.
         /// </summary>
-        [Test]
-        public void Load_RejectsVersion25_SamePrint_ArchivesV25Backup()
+        [TestCase(25)]
+        [TestCase(26)]
+        public void Load_RejectsEarlierVersion_SamePrint_ArchivesItsBackup(int version)
         {
-            Assert.AreEqual(26, GameRecord.CurrentVersion);
+            Assert.AreEqual(27, GameRecord.CurrentVersion);
             var sim = NewGame();
             Close(sim);
             sim.Record.day = sim.S.Day;
@@ -220,18 +222,18 @@ namespace Corrigible.Desk.Tests
             File.WriteAllText(SaveStore.SavePath, JsonUtility.ToJson(current));
             Assert.IsNotNull(SaveStore.Load(), "güncel sürüm yüklenir");
 
-            current.version = 25;
+            current.version = version;
             string old = JsonUtility.ToJson(current);
             File.WriteAllText(SaveStore.SavePath, old);
-            Assert.IsNull(SaveStore.Load(), "sürüm 25 yüklenmez");
-            string archive = SaveStore.SavePath + ".v25.backup";
+            Assert.IsNull(SaveStore.Load(), "sürüm " + version + " yüklenmez");
+            string archive = SaveStore.SavePath + ".v" + version + ".backup";
             Assert.IsFalse(File.Exists(archive), "okumak arşivlemez");
 
             var fresh = NewGame(27);
             Assert.IsTrue(fresh.PrintShift().Ok);
             SaveStore.Write(fresh.Record);
-            Assert.AreEqual(old, File.ReadAllText(archive), "sürüm 25 kaydı aynen arşivlenir");
-            Assert.AreEqual((27u, 26), (SaveStore.Load().seed, SaveStore.Load().version));
+            Assert.AreEqual(old, File.ReadAllText(archive), "önceki sürümün kaydı aynen arşivlenir");
+            Assert.AreEqual((27u, 27), (SaveStore.Load().seed, SaveStore.Load().version));
         }
 
         [Test]

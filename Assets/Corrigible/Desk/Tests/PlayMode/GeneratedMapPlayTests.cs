@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Corrigible.Core;
 using Corrigible.Desk.Bridge;
 using NUnit.Framework;
@@ -72,6 +73,98 @@ namespace Corrigible.Desk.Tests
                 Assert.IsTrue(map.SlipOpen);
             }
         }
+
+        /// <summary>
+        /// Bölge fişinin kırmızı ipi (geliştiricinin isteği, 21 Aralık 2026): fiş ekran katmanında, iğnesi harita kâğıdının üst
+        /// kenarının ötesinde, sayaç rayının hizasında. İp kâğıdın kenarında kesilmez, rayın önünden iğneye kadar görünür. Kamera
+        /// ekran katmanı olmadan çizilir; ipin ekrandaki yolu (harita düzlemindeki eğrinin izdüşümü) boyunca her örnekte kırmızı aranır.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator RegionSlipString_ReachesThePin_OverTheCounterRail()
+        {
+            var map = Object.FindFirstObjectByType<SiginakMap>();
+            var layer = Object.FindFirstObjectByType<LiberationMapLayer>();
+            var line = Field<UILineGraphic>(layer, "stringLine");
+            var shadow = Field<UILineGraphic>(layer, "stringShadow");
+            map.ShowMissions();
+            yield return ShiftPlayKit.WaitForPose(SiginakPose.Map);
+            yield return BoardPlayKit.WaitFor(() => map.SlipOpen, 2, "görev fişi açılmadı");
+            yield return BoardPlayKit.WaitSeconds(.8f);
+            Assert.IsTrue(line.gameObject.activeInHierarchy, "ip çizili");
+
+            var cam = BoardPlayKit.Rig.View;
+            var pts = line.Points;
+            Assert.AreEqual(3, pts.Count, "iğne, kontrol noktası, bölge");
+            Vector3 World(float u) { float v = 1 - u; return line.rectTransform.TransformPoint(v * v * pts[0] + 2 * v * u * pts[1] + u * u * pts[2]); }
+            Assert.Less(layer.WorldToMap(World(0)).y, -40f, "iğne harita kâğıdının üst kenarının ötesinde (sayaç rayının hizasında)");
+
+            var tex = RenderCamera(cam);
+            try
+            {
+                var missing = new List<string>();
+                for (int i = 1; i <= 45; i++)
+                {
+                    float u = i * 0.02f;
+                    Vector2 screen = cam.WorldToScreenPoint(World(u));
+                    if (!Red(tex, screen)) missing.Add(u.ToString("0.00") + " " + screen.ToString("0"));
+                }
+                Assert.IsEmpty(missing, "ipin kırmızısı görünmüyor (iğneden bölgeye u, ekran): " + string.Join("; ", missing));
+            }
+            finally { Object.Destroy(tex); }
+            foreach (var g in new[] { line, shadow })
+            {
+                Assert.IsFalse(g.maskable, g.name + ": harita tuvalinin maskesi ipi kâğıdın kenarında kesmez");
+                Assert.IsFalse(g.canvasRenderer.hasRectClipping, g.name);
+            }
+        }
+
+        /// <summary>
+        /// Noktanın ±4 px çevresinde ipin kırmızısı var mı. İp #A3241A (token <c>colors.mapLiberation.string</c>), PostWorld
+        /// katmanında art işlemden sonra ışıksız çizilir; kâğıdın içinde gölge ve lamba katmanı onu en çok ≈ (106, 23, 17)'ye koyulaştırır.
+        /// </summary>
+        static bool Red(Texture2D tex, Vector2 screen)
+        {
+            int cx = Mathf.RoundToInt(screen.x), cy = Mathf.RoundToInt(screen.y);
+            for (int y = cy - 4; y <= cy + 4; y++)
+                for (int x = cx - 4; x <= cx + 4; x++)
+                {
+                    if (x < 0 || y < 0 || x >= tex.width || y >= tex.height) continue;
+                    var c = (Color32)tex.GetPixel(x, y);
+                    if (c.r > 80 && c.r > c.g * 1.8f && c.r > c.b * 1.8f) return true;
+                }
+            return false;
+        }
+
+        /// <summary>Kameranın bu karedeki görüntüsü, ekran katmanı olmadan (HDR + MSAA 4×, sRGB 8 bite inerek).</summary>
+        static Texture2D RenderCamera(Camera cam)
+        {
+            int w = cam.pixelWidth, h = cam.pixelHeight;
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.DefaultHDR) { antiAliasing = 4 };
+            var ldr = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            var previous = RenderTexture.active;
+            try
+            {
+                cam.targetTexture = rt;
+                cam.Render();
+                Graphics.Blit(rt, ldr);
+                RenderTexture.active = ldr;
+                tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                tex.Apply();
+            }
+            finally
+            {
+                cam.targetTexture = null;
+                RenderTexture.active = previous;
+                rt.Release();
+                Object.DestroyImmediate(rt);
+                RenderTexture.ReleaseTemporary(ldr);
+            }
+            return tex;
+        }
+
+        static T Field<T>(object owner, string name) =>
+            (T)owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner);
 
         [UnityTest]
         public IEnumerator NewCampaign_RebuildsTheMap_AndTheTeamStandsInItsRegion()

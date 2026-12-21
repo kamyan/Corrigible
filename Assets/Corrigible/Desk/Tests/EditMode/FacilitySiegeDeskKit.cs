@@ -79,7 +79,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Süren savunmayı komut ve tahtayla oynar: oda <paramref name="hold"/> ise süre dolana kadar tutulur (her tur sonu makineler kalkar),
+        /// Süren savunmayı komut ve tahtayla oynar: oda <paramref name="hold"/> ise dalgalar bitene kadar tutulur (her tur sonu makineler kalkar),
         /// değilse geri çekilinir (kayıp). Sonucu yazar. Ek 5 (Ek5-A7a, Ek5-S8 a): savunma tek oda, içeri çekilme (oda terki) yok.
         /// </summary>
         public static void PlayDefense(Simulation sim, bool hold = true)

@@ -192,12 +192,12 @@ namespace Corrigible.Tests
             {
                 "vardiya 4 · gelis 4 · son 6 · sonraki 7 · acil 0 · aday 2 · rng 3215543326",
                 "resident-9 June craft k2 saglam+devre tek_basina - can3/3 h4 g1 yatis0 usta2",
-                "resident-10 Bernard cook k1 erzak cift_kayit - can4/4 h2 g1 yatis0 usta2",
+                "resident-10 Bernard cook k1 erzak cift_kayit - can4/4 h3 g1 yatis0 usta2",
                 "vardiya 7 · gelis 7 · son 9 · sonraki 10 · acil 0 · aday 4 · rng 1696107198",
-                "resident-11 Doris cook k2 devre+erzak yarasiz - can4/4 h2 g1 yatis0 usta2",
-                "resident-12 Milo craft k1 erzak cift_kayit - can4/4 h2 g1 yatis0 usta2",
+                "resident-11 Doris cook k2 devre+erzak yarasiz - can4/4 h3 g1 yatis0 usta2",
+                "resident-12 Milo craft k1 erzak cift_kayit - can4/4 h3 g1 yatis0 usta2",
                 "vardiya 10 · gelis 10 · son 12 · sonraki 14 · acil 0 · aday 6 · rng 176671070",
-                "resident-13 Lena tek k0 saglam kefil Walter can4/4 h2 g2 yatis0 usta2",
+                "resident-13 Lena tek k0 saglam kefil Walter can4/4 h3 g2 yatis0 usta2",
                 "resident-14 Ray cook k1 devre belge_yanmis - can3/3 h3 g1 yatis0 usta2",
             };
             CollectionAssert.AreEqual(expected, seen, "gözlenen:\n" + string.Join("\n", seen));
@@ -213,12 +213,12 @@ namespace Corrigible.Tests
             var expected = new[]
             {
                 "vardiya 3 · gelis 3 · son 5 · sonraki 7 · acil 0 · aday 3 · rng 3215543250",
-                "resident-9 Maya cook k0 zirh sevk_tam - can3/3 h2 g2 yatis0 usta2",
-                "resident-10 Owen emp k0 obur sevk_tam - can3/3 h2 g2 yatis0 usta2",
-                "resident-11 Clara ana k1 erzak belge_yanmis - can4/4 h2 g1 yatis0 usta2",
+                "resident-9 Maya cook k0 zirh sevk_tam - can3/3 h3 g2 yatis0 usta2",
+                "resident-10 Owen emp k0 obur sevk_tam - can3/3 h3 g2 yatis0 usta2",
+                "resident-11 Clara ana k1 erzak belge_yanmis - can4/4 h3 g1 yatis0 usta2",
                 "vardiya 7 · gelis 7 · son 9 · sonraki 11 · acil 0 · aday 6 · rng 1696107122",
-                "resident-12 Hugo emp k1 devre cift_kayit - can3/3 h2 g2 yatis0 usta2",
-                "resident-13 Nora tek k1 saglam belge_yanmis - can5/5 h2 g1 yatis0 usta2",
+                "resident-12 Hugo emp k1 devre cift_kayit - can3/3 h3 g2 yatis0 usta2",
+                "resident-13 Nora tek k1 saglam belge_yanmis - can5/5 h3 g1 yatis0 usta2",
                 "resident-14 Felix emp k0 erzak sevk_tam - can3/3 h3 g1 yatis0 usta2",
                 "vardiya 11 · gelis 11 · son 13 · sonraki 15 · acil 0 · aday 9 · rng 176670994",
                 "resident-15 Mabel craft k2 saglam+devre gece_gecis - can4/4 h3 g1 yatis0 usta2",
@@ -585,14 +585,14 @@ namespace Corrigible.Tests
 
                         // Profil kişilik satırından okunur; bedel ve getiri gövde değerlerine uygulanmış gelir
                         int hp = b.boardBaseHp, move = b.boardBaseMove, power = b.boardBasePower;
-                        if (r.Trait == "Dayanıklı, ağır adımlı") { hp++; move--; }
+                        if (r.Trait == "Dayanıklı, ağır adımlı") { hp++; move = Math.Max(b.boardMinFieldMove, move - 1); }
                         else if (r.Trait == "Çevik, narin") { hp--; move++; }
-                        else if (r.Trait == "Güçlü, temkinli") { power++; move--; }
+                        else if (r.Trait == "Güçlü, temkinli") { power++; move = Math.Max(b.boardMinFieldMove, move - 1); }
                         else Assert.AreEqual("Dengeli, saha deneyimi az", r.Trait, what);
-                        if (c.Perks.Contains("yavas")) Assert.GreaterOrEqual(move, 3, "aksaklık yalnız hareketi 3 ve üstü profilde · " + what);
+                        if (c.Perks.Contains("yavas")) Assert.GreaterOrEqual(move, b.boardMinFieldMove + b.perkSlowMove, "aksaklık yalnız hareketi en azın üstündeki profilde · " + what);
                         Assert.AreEqual(hp + (c.Perks.Contains("saglam") ? b.perkSturdyHp : 0), r.MaxHp, what);
                         Assert.AreEqual(move - (c.Perks.Contains("yavas") ? b.perkSlowMove : 0), r.Move, what);
-                        Assert.GreaterOrEqual(r.Move, 2, what);
+                        Assert.GreaterOrEqual(r.Move, 3, what);
                         Assert.AreEqual(power, r.Power, what);
                         Assert.AreEqual(c.Perks.Contains("yarali") ? 1 : r.MaxHp, r.Hp, what);
                         Assert.AreEqual(c.Perks.Contains("yarali") ? b.perkWoundedShifts : 0, r.Down, what);
@@ -726,7 +726,6 @@ namespace Corrigible.Tests
             Assert.IsFalse(again.Ok, "aynı aday ikinci kez alınamaz");
             Assert.AreEqual(Loc.T("Kapıda aday yok."), again.Msg);
             Assert.IsFalse(sim.ChooseCandidate(group[0].Resident.Id).Ok, "bir gruptan en çok bir kişi alınır");
-            Assert.IsFalse(sim.Board.Locked);
             Assert.IsFalse(sim.Board.Printed);
             Close(sim);
             Assert.AreSame(chosen.Resident, sim.Board.Person(id));
@@ -1116,7 +1115,7 @@ namespace Corrigible.Tests
         // ---------------------------------------------------------------- kilit kuralı
 
         [Test]
-        public void LockedPlan_StillAllowsTheDoor_ButNotDuringARaidOrAfterTheSlip()
+        public void AfterARaid_PlanAndDoorStayOpen_ButNotDuringARaidOrAfterTheSlip()
         {
             var sim = New();
             var group = NextGroup(sim).ToList();
@@ -1131,26 +1130,22 @@ namespace Corrigible.Tests
             Assert.AreEqual(commands, sim.Record.commands.Count);
 
             RetreatUnharmed(sim);
-            Assert.IsTrue(sim.Board.Locked, "baskından dönüşte plan kilitlidir");
             Assert.IsFalse(sim.Board.Printed);
-            Assert.IsFalse(sim.AssignResident(sim.Board.People.First(p => p.Job == "rest").Id, "contact").Ok, "pano komutları kilitli");
-            Assert.IsNull(sim.CandidateChoiceCheck(id, null), "plan kilidi kapıyı kapatmaz");
+            Assert.IsTrue(sim.AssignResident(sim.Board.People.First(p => p.Job == "rest").Id, "contact").Ok, "baskından dönüşte pano açıktır");
+            Assert.IsNull(sim.CandidateChoiceCheck(id, null));
             Assert.IsNull(sim.CandidatePassCheck());
             Assert.IsTrue(sim.ChooseCandidate(id).Ok);
-            Assert.IsTrue(sim.Board.Locked, "seçim plan kilidine dokunmaz");
             Assert.IsFalse(sim.Board.Printed);
             Assert.AreEqual("rest", sim.Board.Person(id).Job);
             Close(sim);
-            Assert.IsFalse(sim.Board.Locked);
             Assert.IsNotNull(sim.Board.Person(id));
 
-            // Kilitli planda geri çevirme
+            // Baskından sonra geri çevirme
             var other = New();
             NextGroup(other);
             Assert.IsTrue(other.StartLiberationRaid("weu_1").Ok);
             RetreatUnharmed(other);
             Assert.IsTrue(other.PassCandidates().Ok);
-            Assert.IsTrue(other.Board.Locked);
             Assert.AreEqual(0, other.Admission.Group.Count);
 
             // Fiş basıldıktan sonra kapı o vardiya kapalıdır
@@ -1199,16 +1194,13 @@ namespace Corrigible.Tests
             Assert.IsNull(sim.BoardPlanCheck());
             Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);
             RetreatUnharmed(sim);
-            Assert.IsTrue(sim.Board.Locked);
 
             Assert.IsTrue(sim.ChooseCandidate(c.Resident.Id).Ok);
             Assert.AreEqual(cap - 1 + bound, sim.Board.Equipment.Count);
             Assert.GreaterOrEqual(sim.Board.Equipment.Count, cap, "test düzeni: bağlı eşyayla toplam tavana ulaştı");
             Assert.AreEqual(cap - 1, sim.BoardDepotCount, "bağlı eşya depoda yer tutmaz");
-            Assert.AreEqual(Loc.T("Plan kilitli. Fişi devir kutusuna bırak."), sim.CancelProduction(sim.Board.Orders[0].Id).Msg, "kilitli planda başka çıkış yok");
             Assert.IsNull(sim.BoardPlanCheck(), "bağlı eşya fişi kilitlemez");
             Close(sim);
-            Assert.IsFalse(sim.Board.Locked);
             Assert.IsTrue(sim.Board.Orders.Count == 0 || sim.Board.Orders[0].Started, "üretim durmadı");
 
             // Depo gerçekten dolunca (bağlı olmayan eşya tavanda) eski kural sürer
@@ -1680,14 +1672,30 @@ namespace Corrigible.Tests
             Assert.AreEqual(4, b.candidateEmergencyBelow, "tek kip denge turu (2026-11-22): 3 → 4");
             Assert.AreEqual(0, b.boardMissingKitCircuits);
             Assert.IsTrue(b.boardStarvingKitProduction);
-            Assert.AreEqual(26, GameRecord.CurrentVersion, "26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; üretilmiş harita (biçim 18); sonlar (biçim 17); aday grubu, kişiye bağlı teçhizat, acil grup ve kit kilidi biçim 16'da girdi; eski biçim yüklenmez");
-            Assert.AreEqual(26, new GameRecord().version);
+            Assert.AreEqual(27, GameRecord.CurrentVersion, "27: baskında tur sınırı yok, üç telsiz istasyonu, yeni hedef seçimi, en az hareket 3, pano kilidi kalktı; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; üretilmiş harita (biçim 18); sonlar (biçim 17); aday grubu, kişiye bağlı teçhizat, acil grup ve kit kilidi biçim 16'da girdi; eski biçim yüklenmez");
+            Assert.AreEqual(27, new GameRecord().version);
             var sim = New();
-            Assert.AreEqual(26, sim.Record.version);
+            Assert.AreEqual(27, sim.Record.version);
             Assert.AreEqual(0, sim.Admission.Group.Count);
             Assert.AreEqual(-1, sim.Admission.GroupArrivalShift);
             Assert.AreEqual(0, sim.Admission.Passed.Count);
             CollectionAssert.AreEqual(new[] { "tek", "emp", "ana", "craft", "cook" }, PlanningBoardData.CandidateSubjects);
+        }
+
+        /// <summary>HAREKET en az 3 (kayıt 27): birçok tohumda kurucuların hepsi; uzman türlerinin kendi yürüyüşü de. Adaylar yukarıda.</summary>
+        [Test]
+        public void Founders_MoveIsNeverBelowThree()
+        {
+            var b = new Balance();
+            Assert.AreEqual(3, b.boardMinFieldMove);
+            foreach (string type in new[] { "tek", "emp", "ana" }) Assert.GreaterOrEqual(Baskin.UnitTypes[type].Move, 3, type);
+            int cards = 0;
+            foreach (uint seed in Enumerable.Range(1, 60).Select(i => (uint)(i * 7919)))
+            {
+                var sim = New(seed);
+                foreach (var p in sim.Board.People) { cards++; Assert.GreaterOrEqual(p.Move, 3, seed + " " + p.Id); }
+            }
+            Assert.Greater(cards, 300);
         }
     }
 }

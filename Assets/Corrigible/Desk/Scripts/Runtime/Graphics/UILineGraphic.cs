@@ -35,6 +35,11 @@ namespace Corrigible.Desk
         // Çok yollu kip: her yolun points içindeki başlangıcı (boşsa tek yol); kapalı yollar sonu başa bağlar
         [NonSerialized] readonly List<int> pathStarts = new List<int>();
         [NonSerialized] bool pathsClosed;
+        // Göze doğru kalkma (SetLift; çalışma anındadır, serileştirilmez)
+        [NonSerialized] bool lift;
+        [NonSerialized] Vector3 liftEye;
+        [NonSerialized] Vector2 liftRoot, liftTip;
+        [NonSerialized] float liftAmount, liftRamp;
 
         public float Thickness { get => thickness; set { if (thickness != value) { thickness = value; SetVerticesDirty(); } } }
         public LineCurve Curve { get => curve; set { if (curve != value) { curve = value; SetVerticesDirty(); } } }
@@ -100,6 +105,33 @@ namespace Corrigible.Desk
             SetVerticesDirty();
         }
 
+        /// <summary>
+        /// Çizgiyi bir ucundan göze doğru kaldırır: her köşe kendi bakış ışını (göz → köşe) üzerinde göze <paramref name="amount"/>
+        /// oranında yaklaşır. Perspektif kamerada çizginin ekrandaki yeri ve kalınlığı aynen kalır, yalnız derinliği değişir; kalkan
+        /// kısım aradaki gövdelerin önünden geçer. Kalkma kökte (<paramref name="rootTopLeft"/>) 0'dır, uca doğru kirişin ilk
+        /// <paramref name="rampPx"/> pikselinde tama çıkar. Uçlar <see cref="SetPointsTopLeft"/> gibi tasarım koordinatındadır.
+        /// </summary>
+        public void SetLift(Vector3 eyeWorld, Vector2 rootTopLeft, Vector2 tipTopLeft, Vector2 rectTopLeftDesign, float amount, float rampPx)
+        {
+            var r = rectTransform.rect;
+            Vector2 root = rootTopLeft - rectTopLeftDesign, tip = tipTopLeft - rectTopLeftDesign;
+            liftRoot = new Vector2(r.xMin + root.x, r.yMax - root.y);
+            liftTip = new Vector2(r.xMin + tip.x, r.yMax - tip.y);
+            liftEye = eyeWorld;
+            liftAmount = amount;
+            liftRamp = rampPx;
+            lift = amount > 0;
+            SetVerticesDirty();
+        }
+
+        /// <summary>Kalkmayı kaldırır: çizgi yine kendi düzleminde yatar.</summary>
+        public void ClearLift()
+        {
+            if (!lift) return;
+            lift = false;
+            SetVerticesDirty();
+        }
+
         Vector2 UV()
         {
             if (sprite == null) return new Vector2(0.5f, 0.5f);
@@ -112,9 +144,30 @@ namespace Corrigible.Desk
             vh.Clear();
             if (points.Count < 2 || thickness <= 0) return;
             var uv = UV();
-            if (pathStarts.Count == 0) { Path(vh, 0, points.Count, false, uv); return; }
-            for (int p = 0; p < pathStarts.Count; p++)
-                Path(vh, pathStarts[p], p + 1 < pathStarts.Count ? pathStarts[p + 1] : points.Count, pathsClosed, uv);
+            if (pathStarts.Count == 0) Path(vh, 0, points.Count, false, uv);
+            else
+                for (int p = 0; p < pathStarts.Count; p++)
+                    Path(vh, pathStarts[p], p + 1 < pathStarts.Count ? pathStarts[p + 1] : points.Count, pathsClosed, uv);
+            if (lift) Lift(vh);
+        }
+
+        // Yerel uzay dünyaya afin bağlı: yerelde göze doğru lerp, dünyada da aynı bakış ışınında kalır
+        void Lift(VertexHelper vh)
+        {
+            var axis = liftTip - liftRoot;
+            float len = axis.magnitude;
+            if (len < 1e-3f) return;
+            axis /= len;
+            float ramp = Mathf.Clamp(liftRamp, 1e-3f, len);
+            Vector3 eye = rectTransform.InverseTransformPoint(liftEye);
+            var v = new UIVertex();
+            for (int i = 0; i < vh.currentVertCount; i++)
+            {
+                vh.PopulateUIVertex(ref v, i);
+                float t = liftAmount * Mathf.Clamp01(Vector2.Dot((Vector2)v.position - liftRoot, axis) / ramp);
+                v.position = Vector3.Lerp(v.position, eye, t);
+                vh.SetUIVertex(v, i);
+            }
         }
 
         void Path(VertexHelper vh, int from, int to, bool closed, Vector2 uv)

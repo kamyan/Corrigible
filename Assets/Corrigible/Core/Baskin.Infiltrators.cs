@@ -87,18 +87,8 @@ namespace Corrigible.Core
                 }
             }
             u.X = best.X; u.Y = best.Y;
-            if (bestDir < 0)
-            {
-                // İlk plan yerinde kalır; hedef erişimde olmasa da görülebilen bir hattı tutar.
-                var target = players.OrderBy(v => Man(best.X, best.Y, v.X, v.Y)).First();
-                var available = kind == "sabotaj" ? BlastArea(u.X, u.Y) : Targets(b, u);
-                var aim = available.OrderBy(t => Man(t.X, t.Y, target.X, target.Y)).ToList();
-                if (aim.Count == 0) return;
-                var tile = aim[0];
-                bestRange = Man(best.X, best.Y, tile.X, tile.Y);
-                bestDir = Array.FindIndex(Dirs, d => d[0] == Sign(tile.X - best.X) && d[1] == Sign(tile.Y - best.Y));
-                if (bestDir < 0) return;
-            }
+            // Erişimde kimse yoksa yaklaşıp niyetsiz bekler
+            if (bestDir < 0) return;
             u.Intent = new Intent { Kind = kind, Dir = bestDir, Range = bestRange };
             u.Order = ++order;
         }

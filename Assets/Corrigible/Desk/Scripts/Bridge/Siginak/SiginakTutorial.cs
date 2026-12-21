@@ -8,11 +8,14 @@ using UnityEngine.InputSystem;
 namespace Corrigible.Desk.Bridge
 {
     /// <summary>
-    /// Rehberli ilk vardiyalar: yeni harekâtta (eğitim daha önce bitmediyse) analistin notunu gösterir ve
-    /// <see cref="TutorialFlow"/>'u masa, baskın tahtası, raporlar ve sığınağın hâliyle ilerletir. Simülasyonu yalnız okur.
-    /// Odanın kökünün dışında durur: baskın sahnesi yüklüyken de çalışır. Bitirilen ya da atlanan eğitim bir daha açılmaz
-    /// (PlayerPrefs; editörde Corrigible › Eğitim › Eğitimi sıfırla). Kayıttan devam eden oyuna eğitim dayatılmaz; yalnız kartlı
-    /// rehberle başlamış aynı harekât (aynı tohum, adım PlayerPrefs'te) rehberi kaldığı adımdan sürdürür (<c>Resume</c>).
+    /// Rehberli ilk vardiyalar: yeni harekâtta notu gösterir ve rehberi masa, baskın tahtası, raporlar ve sığınağın hâliyle ilerletir.
+    /// Simülasyonu yalnız okur. Odanın kökünün dışında durur: baskın sahnesi yüklüyken de çalışır.
+    /// <para>
+    /// 21 Aralık 2026 (Docs/OGRETICI-TASARIMI.md Ö-K4): kartlı rehber harekâta bağlıdır. Harekât rehberliyse (<see cref="Balance.guidedCampaign"/>,
+    /// kayıtta) rehber açılır; ilerlemesi, bitişi ve görülen İLK KEZ notları kaydın yanındaki dosyadadır (<see cref="GuideStore"/>), kayıttan
+    /// devam eden harekât kaldığı adımdan sürer. Bilgisayar başına "bitti" anahtarı artık yalnız doğrudan açılışın varsayılanıdır
+    /// (<see cref="GameLaunch.DirectUnguidedKey"/>). EĞİTİMİ BİTİR iki tıklamadır (<see cref="SkipConfirmSeconds"/>).
+    /// </para>
     /// <para>
     /// KOS aşama 8: kartlı rehber ilk vardiyadan sonra da sürer (hedef satırı, ilk olay tutanağı, ilk aday grubu, İFŞA, son şalter;
     /// bkz. <see cref="PlanningTutorialFlow"/>). Grup, tutanak ve kararlar simülasyondan ve kayıttan okunur; tutanağın elde olduğu
@@ -44,25 +47,46 @@ namespace Corrigible.Desk.Bridge
         [SerializeField] TutorialPointerView pointer;
         [Tooltip("Pano ceplerini ve masadaki 3B hedefleri izdüşüren kamera (masa kamerası).")]
         [SerializeField] Camera deskCamera;
+        [Tooltip("Ö-K8 (21 Aralık 2026): sığınak turunda ekranı karartıp yalnız durağın bölümünü aydınlık bırakan katman (notun ve işaretçinin altında).")]
+        [SerializeField] TutorialSpotlightView spotlight;
+        /// <summary>Sığınak turu ekranı karartıyor: masanın girdisi ve kamera kısayolları kapalı (<c>LiberationDeskView</c> masayı kilitler).</summary>
+        public static bool TourOpen{get;private set;}
+        public TutorialSpotlightView Spotlight=>spotlight;
+        /// <summary>Eski (21 Aralık 2026'ya dek) bilgisayar başına ilerleme anahtarları: artık okunmaz ve yazılmaz; görüntü seti ve testler kapsamlarında geri yükler.</summary>
         public const string PlanningStepIdKey="Corrigible.PlanningTutorialStepId";
         public const string FirstNotesKey="Corrigible.PlanningTutorialFirstNotes";
-        /// <summary>Gösterilmekte olan "ilk kez" notu (yoksa null) ve görülenler (PlayerPrefs; kayda yazılmaz).</summary>
-        PlanningTutorialStep firstNote;
-        readonly System.Collections.Generic.HashSet<string> firstSeen=new System.Collections.Generic.HashSet<string>();
+        /// <summary>EĞİTİMİ BİTİR'in ikinci tıklaması için süre (saniye): ilk tıklama bağlantıyı "EMİN MİSİN? TEKRAR BAS" yapar.</summary>
+        public const float SkipConfirmSeconds=4f;
+        float skipArmedUntil=-1f;
+        bool SkipArmed=>Time.unscaledTime<skipArmedUntil;
+        /// <summary>İLK KEZ notları (Ö7): açık not, görülenler (kayda bağlı, <see cref="GuideStore"/>), tur sınırı. Rehber sürerken de bittikten
+        /// sonra da (rehbersiz harekâtta da, Ö-K10) aynı not ve işaretçiyle çizilir.</summary>
+        readonly FirstTimeNotes firstTime=new FirstTimeNotes();
+        /// <summary>Rehber yokken (bitti ya da rehbersiz) İLK KEZ notunun baskın bayrakları ve yeri.</summary>
+        readonly PlanningTutorialContext firstLegacy=new PlanningTutorialContext();
+        bool firstInRaid,firstShown;
         /// <summary>Rehberin ilk baskını bitene dek vardiya şalteri mühürlüdür (2026-11-24: ilk baskın atlanmasın); EĞİTİMİ BİTİR açar.</summary>
         public bool SealsShift=>planningFlow!=null&&!planningFlow.Finished&&(game.Sim?.S.RaidLog.Count??1)==0&&planningFlow.Index<PlanningTutorialFlow.IndexOf("rest");
         /// <summary>Gösterilen "ilk kez" notunun kimliği (testler).</summary>
-        public string FirstNoteId=>firstNote?.Id;
+        public string FirstNoteId=>firstTime.Current?.Id;
+        /// <summary>İLK KEZ notlarının durumu (testler).</summary>
+        public FirstTimeNotes FirstTime=>firstTime;
         public TutorialPointerView Pointer=>pointer;
-        public const string PlanningDoneKey="Corrigible.PlanningTutorialDone";
+        /// <summary>Doğrudan açılışın varsayılanı (1: rehbersiz); <see cref="GameLaunch.DirectUnguidedKey"/>.</summary>
+        public const string PlanningDoneKey=GameLaunch.DirectUnguidedKey;
         public const string PlanningSeedKey="Corrigible.PlanningTutorialSeed";
         public const string PlanningStepKey="Corrigible.PlanningTutorialStep";
         PlanningTutorialFlow planningFlow;
         PlanningTutorialContext planningContext=new PlanningTutorialContext();
         bool loaded,planningSaved;
         // Kayıt yalnız büyür (komut silinmez): yeni komutlar bir kez taranır; her karede bütün kaydı taramaz.
-        GameRecord scannedRecord;int scannedCommands;bool cookAssigned,eventDecided;
+        GameRecord scannedRecord;int scannedCommands;bool cookAssigned,developed;
+        /// <summary>Doğrudan açılan DeskGame rehbersiz mi (editör ve testler; oyuncunun seçimi kayıttadır).</summary>
         public static bool PlanningDone{get=>PlayerPrefs.GetInt(PlanningDoneKey,0)==1;set{PlayerPrefs.SetInt(PlanningDoneKey,value?1:0);PlayerPrefs.Save();}}
+        /// <summary>Harekât rehberli mi (kayıttaki denge kopyası).</summary>
+        public static bool Guided(Simulation sim)=>sim?.B!=null&&sim.B.guidedCampaign==1;
+        /// <summary>Bu harekâtın rehberi bitti ya da geçildi mi (kayda bağlı dosya; testler).</summary>
+        public bool GuideDone=>GuideStore.Load(game.Sim?.Record)?.done==true;
         public string CurrentStepId=>planningFlow!=null?planningFlow.Current?.Id:flow?.Current?.Id;
         TutorialFlow flow;
         RaidDataSource raid;
@@ -114,6 +138,7 @@ namespace Corrigible.Desk.Bridge
             note.SkipClicked -= Skip;
             DeskLoc.Instance.Changed -= Show;
             Bind(null);
+            TourOpen=false;
         }
 
         /// <summary>
@@ -123,6 +148,8 @@ namespace Corrigible.Desk.Bridge
         /// </summary>
         void Bind(RaidDataSource next)
         {
+            // Rehberin girdi kapısı (Ö-K2) bırakılan baskında kalmaz
+            if (raid != null) raid.GuideGate = null;
             // Sahnesiyle yok olan not da bırakılır (Unity'nin null'u değil, başvurunun kendisi)
             if (raidNote is not null)
             {
@@ -140,7 +167,7 @@ namespace Corrigible.Desk.Bridge
             if (!aside && !raidNote.gameObject.activeSelf) return;
             Show();
             // İşaretçi de aynı karede: onay açılınca EMRİ İLET'ten panelin düğmesine geçer (ikisi de raid.end çapası)
-            if (planningFlow != null) UpdatePointer();
+            if (Active ? planningFlow != null : firstTime.Current != null && firstShown) UpdatePointer();
         }
 
         /// <summary>
@@ -161,10 +188,10 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Notu yerinde gösterir: baskın açıksa baskının HUD'unda, değilse masada; öbürü gizlenir.</summary>
         void Write(TutorialNoteData d, bool inRaid)
         {
-            aside = inRaid && NoteHidden(raid.Current, firstNote != null);
+            aside = inRaid && NoteHidden(raid.Current, firstTime.Current != null);
             if (!inRaid) { if (raidNote != null) raidNote.Hide(); note.Show(d); return; }
             note.Hide();
-            if (aside) raidNote.Hide(); else raidNote.Show(d, NoteOnRight(raid.Current, firstNote != null));
+            if (aside) raidNote.Hide(); else raidNote.Show(d, NoteOnRight(raid.Current, firstTime.Current != null));
         }
 
         void HideNotes() { aside = false; note.Hide(); if (raidNote != null) raidNote.Hide(); }
@@ -180,11 +207,11 @@ namespace Corrigible.Desk.Bridge
 
         void Begin()
         {
-            loaded=false;planningSaved=false;
+            loaded=false;planningSaved=false;firstTime.Reset();firstShown=false;
             if(game.Sim?.Board!=null)
             {
-                flow=null;planningContext=new PlanningTutorialContext();planningFlow=PlanningDone?null:new PlanningTutorialFlow();
-                firstNote=null;firstSeen.Clear();if(planningFlow!=null){PlayerPrefs.DeleteKey(FirstNotesKey);PlayerPrefs.DeleteKey(PlanningStepIdKey);}
+                flow=null;planningContext=new PlanningTutorialContext();planningFlow=Guided(game.Sim)?new PlanningTutorialFlow():null;
+                skipArmedUntil=-1f;
                 HideNotes();HidePointer();return;
             }
             planningFlow=null;
@@ -194,25 +221,35 @@ namespace Corrigible.Desk.Bridge
 
         void Resume()
         {
-            loaded=true;flow=null;planningFlow=null;HideNotes();
-            // Eski oyuncuya eğitim dayatılmaz; yalnız bu rehberle başlayan aynı harekât devam eder.
+            loaded=true;flow=null;planningFlow=null;HideNotes();firstTime.Reset();firstShown=false;skipArmedUntil=-1f;
+            // Rehbersiz (ya da bu özellikten önceki) harekâta rehber dayatılmaz; rehberli harekât kayda bağlı dosyadan sürer. Görülen İLK KEZ
+            // notları her kartlı harekâtta dosyadan (Ö-K10)
             var sim=game.Sim;
-            if(sim?.Board==null||PlanningDone||!PlayerPrefs.HasKey(PlanningStepKey)||PlayerPrefs.GetString(PlanningSeedKey)!=sim.S.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture))return;
-            // Adım kimlikle saklanır (adım eklenince dizin kayar); eski kayıtta yalnız dizin vardır. Ek 5 (Ek5-S30): akıştan çıkan çok odalı
-            // adımın kimliği hedef adımına düşer (PlanningTutorialFlow.ResumeIndex)
-            string stepId=PlayerPrefs.HasKey(PlanningStepIdKey)?PlayerPrefs.GetString(PlanningStepIdKey):null;
-            planningContext=new PlanningTutorialContext();planningFlow=new PlanningTutorialFlow(PlanningTutorialFlow.ResumeIndex(stepId,PlayerPrefs.GetInt(PlanningStepKey)));planningSaved=true;
-            firstNote=null;firstSeen.Clear();
-            foreach(var id in PlayerPrefs.GetString(FirstNotesKey,"").Split(','))if(id.Length>0)firstSeen.Add(id);
+            if(sim?.Board==null)return;
+            var p=GuideStore.Load(sim.Record);
+            firstTime.Reset(p?.seen);
+            if(!Guided(sim))return;
+            if(p!=null)
+            {
+                if(p.done)return;
+                // Adım kimlikle saklanır (adım eklenince dizin kayar). Ek 5 (Ek5-S30): akıştan çıkan adımın kimliği hedef adımına düşer (ResumeIndex)
+                planningFlow=new PlanningTutorialFlow(PlanningTutorialFlow.ResumeIndex(p.step,p.index));planningSaved=true;
+            }
+            // Dosya yok (silindi ya da hiç yazılmadı): ilk vardiyadaysa rehber baştan, durumdan ilerler; değilse rehber geçmiş sayılır
+            else if(sim.S.Day==0&&sim.S.RaidLog.Count==0){planningFlow=new PlanningTutorialFlow();planningSaved=false;}
+            else return;
+            planningContext=new PlanningTutorialContext();
         }
-        void SaveProgress()
+        /// <summary>Rehberin durumunu kayda bağlı dosyaya yazar (<paramref name="done"/>: rehber bitti ya da geçildi).</summary>
+        void SaveProgress(bool done=false)
         {
             if(planningFlow==null)return;
+            var rec=game.Sim?.Record;if(rec==null)return;
+            // İnceleme (Ö7): kayıt henüz diskte değilse (açılışta vazgeçilen yeni harekât) tek dosya başka harekâtınkini ezmesin; ilk komuttan sonra yazılır
+            if(!OnDisk(game.Sim))return;
             planningSaved=true;
-            PlayerPrefs.SetString(PlanningSeedKey,game.Sim.S.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            PlayerPrefs.SetInt(PlanningStepKey,planningFlow.Index);
-            if(planningFlow.Current!=null)PlayerPrefs.SetString(PlanningStepIdKey,planningFlow.Current.Id);
-            PlayerPrefs.SetString(FirstNotesKey,string.Join(",",firstSeen));PlayerPrefs.Save();
+            GuideStore.Save(rec,new GuideStore.Progress{done=done||planningFlow.Finished,step=planningFlow.Current?.Id,index=planningFlow.Index,seen=firstTime.Seen.ToList()});
+            firstTime.Saved();
         }
         /// <summary>Baskın sahnesi açıldıysa veri kaynağını bulup bağlar, kapandıysa bırakır.</summary>
         void BindRaid(bool open)
@@ -236,15 +273,23 @@ namespace Corrigible.Desk.Bridge
             var sim=game.Sim;var c=planningContext;
             bool raidLoaded=RaidLauncher.IsRaidLoaded;
             BindRaid(raidLoaded);
-            c.Blocked=sim==null||sim.S.Ending!=null||game.StoryHold||briefing.Busy||shift.Playing||
-                launcher!=null&&launcher.IsTransitioning||SettingsCabinet.Instance!=null&&SettingsCabinet.Instance.IsOpen||
-                FinalReportView.Instance!=null&&FinalReportView.Instance.IsOpen||!raidLoaded&&rig!=null&&rig.InTransition||shiftClose!=null&&shiftClose.Filing;
+            c.Blocked=BlockedNow(sim,raidLoaded);
             c.BoardOpen=planningBoard!=null&&planningBoard.IsOpen;
             c.PersonSelected|=planningBoard!=null&&planningBoard.SelectedPersonId!=null;
             ScanRecord(sim);
             c.AssignedCook=cookAssigned;
+            // Öğretici (Ö-K3, §3.2 adım 5): gelişim, tarif defteri ve iş emri (kayıttan ve panodan okunur)
+            c.Developed=developed||sim?.Board!=null&&sim.Board.People.Any(p=>p.Alive&&(PlanningBoardData.IsDevelop(p.Job)));
+            var book=planningBoard!=null&&planningBoard.Board3D!=null?planningBoard.Board3D.Book:null;
+            c.BookOpen=c.BoardOpen&&book!=null&&book.IsOpen;
+            c.OrderQueued=sim?.Board!=null&&sim.Board.Orders.Count>0;
+            c.OrderReady=c.OrderQueued&&OrderReady(sim);
             c.SlipOpen=map!=null&&map.SlipOpen;c.RaidOrdered=sim?.S.Raid!=null;c.RaidLoaded=raidLoaded&&raid?.State!=null;
             var state=c.RaidLoaded?raid.State:null;
+            // Öğretici baskın (Ö-K2): eğitim odası, senaryonun sıradaki adımı (tahtanın hâlinden; devamda oda baştan açılır), yetenek kipi
+            c.TutorialRaid=sim?.S.Raid?.Params.Tutorial==true;
+            c.ScriptAt=state!=null&&c.TutorialRaid?TutorialRoom.Progress(state):0;
+            c.RaidArmed=state!=null&&raid.Armed;
             // Konu bölümünde baskında not yok (aşağıda): rehberin baskın satırı da (KURALLAR, BU ODADA; Ek5-I6a)
             if(c.RaidLoaded)raid.SetGuide(planningFlow.Index<PlanningTutorialFlow.GoalIndex);
             // Sonuç kartı (Finished) da bitiş sayılır.
@@ -257,41 +302,42 @@ namespace Corrigible.Desk.Bridge
                 // baskın tek oda, pafta basamakları (2, 3) kalktı
                 int progress=c.RaidOver?5:state.Escape?4:0;
                 c.RaidProgress=Mathf.Max(c.RaidProgress,progress);
-                bool last=state.Phase=="player"&&state.Turn>=state.MaxTurns&&state.MaxTurns>1;
-                // Ek 5: tek oda hedef odasıdır (saldırı ve savunma); giriş ve ara odanın yumuşak son turu kalktı (Ek5-B6b)
-                c.RaidLastTurnHard=last&&(state.Escape||state.Room!=null);
-                // Oyunda düşen (süre dolunca geride kalan ve kenardan düşen değil)
-                c.RaidDown=state.Units.Any(u=>Baskin.IsSpecialist(u)&&u.Dead&&!u.Left&&!u.Overboard);
-                c.RaidWake=state.Phase=="player"&&state.Spawns.Count>0;
-                c.RaidHazard=state.Ev!=null;
-                c.RaidCarrier=state.Carrier!=0;
+                ReadFirstFlags(c,state);
             }
-            else{c.RaidLastTurnHard=c.RaidDown=c.RaidWake=c.RaidHazard=c.RaidCarrier=false;if(!c.RaidOrdered)c.RaidProgress=0;}
+            else{ReadFirstFlags(c,null);if(!c.RaidOrdered)c.RaidProgress=0;}
             c.SquadOpen=map!=null&&map.SquadReportOpen;
             c.ReportOpen=operation!=null&&operation.ReportOpen;c.Printed=sim?.Board?.Printed==true;
             c.Raids=sim?.S.RaidLog.Count??0;c.Day=sim?.S.Day??0;
-            // KOS aşama 8: aday grubu ve olay tutanağı (yalnız okunur; "bir kez yeter" bilgisi kayıttan türetilir, devamda da doğru)
-            var adm=sim?.Admission;
-            c.GroupWaiting=adm!=null&&adm.Group.Count>0;
-            c.GroupDone=adm==null||adm.Passed.Count>0||adm.Files.Any(f=>!f.Founder);
-            c.AtCounter=rig!=null&&(rig.Current==SiginakPose.Admission||rig.Current==SiginakPose.AdmissionRead);
-            c.EventOpen=sim?.Board!=null&&sim.PendingShelterEvent!=null;
-            c.EventInHand=shelterEvent!=null&&shelterEvent.View!=null&&shelterEvent.View.InHand;
-            c.EventDone=sim?.ShelterEvents==null||!sim.B.shelterEventsEnabled||eventDecided;
+            // Kapı ve olay (KOS aşama 8) Ö7'den beri İLK KEZ notlarının (ReadDoor): rehberin adımı değil
             if(!c.Blocked&&!planningSaved)SaveProgress();
             if(!Waits(c.RaidLoaded))
             {
                 if(planningFlow.Update(c))SaveProgress();
                 if(planningFlow.Finished){Finish();return;}
-                // Baskın bitti ya da kapandı: açık "ilk kez" notu masaya taşınmaz (görülmedi sayılır)
-                if(firstNote!=null&&(!c.RaidLoaded||c.RaidOver))firstNote=null;
-                // "İlk kez" notu: rehber sürerken baskında bir durum ilk kez görülünce (bir kez; ANLADIM kapatır)
-                if(firstNote==null&&planningFlow.FirstNotesOpen&&!c.Blocked&&c.RaidLoaded&&!c.RaidOver&&state.Phase=="player")
-                    firstNote=PlanningTutorialFlow.FirstNotes.FirstOrDefault(n=>!firstSeen.Contains(n.Id)&&n.Topic(c));
+                // İLK KEZ notu (Ö7): rehber sürerken yalnız baskında. Eski dört not rehberin baskın adımlarından ilk vardiyanın sonuna dek
+                // (FirstNotesOpen); öbürleri öğretici olmayan baskında, rehber hedef adımına gelince (baskın adımlarının notu kesilmez).
+                // Öğretici baskının kendi notlarıyla anlattıkları görüldü sayılır.
+                // Baskın bitti ya da kapandı: açık not masaya taşınmaz (görülmedi sayılır)
+                // Hedef adımından sonra (goal, go: yalnız bilgi) kapı, olay ve harita notları masada da açılır (inceleme, Ö7: eski konu adımlarının
+                // yerine; oyuncu SONRAKİ'ye basmadan kapıya gidebilir)
+                var x=firstTime.Context;x.Sim=sim;x.Raid=c.RaidLoaded&&!c.RaidOver?state:null;x.Legacy=c;ReadDoor(x,sim);
+                bool late=planningFlow.Index>=PlanningTutorialFlow.GoalIndex;
+                if(firstTime.Current!=null&&firstTime.Current.Raid!=(x.Raid!=null))firstTime.Drop();
+                if(c.TutorialRaid&&x.Raid!=null)firstTime.MarkTaught(FirstTimeNotes.TaughtInTutorial);
+                if(!c.Blocked&&x.Raid!=null)firstTime.Pick(legacy:planningFlow.FirstNotesOpen||late&&!c.TutorialRaid,fresh:!c.TutorialRaid&&!FirstTimeNotes.Muted&&late,desk:false);
+                else if(!c.Blocked&&late&&!c.RaidLoaded&&!FirstTimeNotes.Muted&&DeskFree())firstTime.Pick(legacy:false,fresh:false,desk:true);
+                if(firstTime.Dirty&&!c.Blocked)SaveProgress();
+            }
+            // Rehberin girdi kapısı (Ö-K2): eğitim odasında tahta notundan senaryonun sonuna dek kurulu; reddedilen girdi işareti bir kez büyütür.
+            // Rehber baskın adımlarına gelmemişse (açılış belgesi açıkken verilen emir gibi; baskın notu yok) kapı kurulmaz: tahta notsuz kilitlenmez
+            if(c.RaidLoaded&&raid!=null)
+            {
+                raid.GuideGate=c.TutorialRaid&&!planningFlow.Finished&&planningFlow.Index>=PlanningTutorialFlow.RaidIndex&&planningFlow.Index<=PlanningTutorialFlow.ScriptIndex?scriptGate??=ScriptGate:null;
+                if(raid.GuideRefusals!=refusalsSeen){refusalsSeen=raid.GuideRefusals;pulseAt=Time.unscaledTime;}
             }
             // Konu bölümünde baskın tahtasında not gizlenir (bekleme ve kapı/olay adımları masanındır).
-            if(c.Blocked||planningFlow.Index>=PlanningTutorialFlow.GoalIndex&&c.RaidLoaded){HideNotes();HidePointer();}else{Show();UpdatePointer();}
-            if(Keyboard.current?.spaceKey.wasPressedThisFrame==true&&!c.Blocked&&!c.RaidLoaded&&(planningFlow.Current.Info||firstNote!=null))Ok();
+            if(c.Blocked||planningFlow.Index>=PlanningTutorialFlow.GoalIndex&&c.RaidLoaded&&firstTime.Current==null){HideNotes();HidePointer();}else{Show();UpdatePointer();}
+            if(Keyboard.current?.spaceKey.wasPressedThisFrame==true&&!c.Blocked&&!c.RaidLoaded&&(planningFlow.Current.Info||firstTime.Current!=null))Ok();
         }
         /// <summary>
         /// İşaretçi (2026-11-24): adımın hedefini (<see cref="TutorialTargets.For"/>) ekrana izdüşürüp çerçeveler; "ilk kez" notu açıkken,
@@ -303,28 +349,47 @@ namespace Corrigible.Desk.Bridge
         void UpdatePointer()
         {
             if(pointer==null)return;
-            var c=planningContext;
+            var c=planningContext;bool first=firstTime.Current!=null;
+            // Rehber yokken (bitti, geçildi ya da rehbersiz) yalnız İLK KEZ notu işaret eder. Biten rehberin bağlamı artık okunmaz (inceleme, Ö7:
+            // baskında geçilen rehberin donmuş "baskın açık" bayrağı masada tahtayı arıyordu)
+            bool guided=Active&&planningFlow!=null;
+            bool raidOpen=guided?c.RaidLoaded:firstInRaid;
             // Masada köşe kollu çerçeve (Ek 4 · E2 6c), baskında tahtanın rehber sekmesinin ailesi (Ek5-E8a)
-            pointer.SetRaid(c.RaidLoaded);
+            pointer.SetRaid(raidOpen);
             // Ek5-E5b: oyunun evresi (State.Phase) canlandırma bitmeden oyuncuya döner; not yerinde kalır, işaret sıra dönünce yeniden gelir
-            if(c.RaidLoaded&&raid.Executing){HidePointer();return;}
-            var spec=firstNote!=null?null:TutorialTargets.For(planningFlow.Current,c,c.RaidLoaded?raid?.State:null,c.RaidLoaded?raid?.SelectedUnit:null);
+            if(raidOpen&&(raid==null||raid.Executing)){HidePointer();return;}
+            // Ö-K8: tur K1'de geçer; kamera başka pozdaysa bir kez masaya döner, duraklar arasında kamera kıpırdamaz
+            bool tour=!first&&guided&&!raidOpen&&planningFlow.Current?.Tour==true;
+            if(tour&&rig!=null&&rig.Current!=SiginakPose.Desk){if(!rig.InTransition)rig.ResetView();HidePointer();return;}
+            // İLK KEZ notu kendi yerini gösterir (makine, nesne, masanın parçası; eski dört not işaretsiz)
+            var spec=first?firstTime.Current.TargetFor(firstTime.Context)
+                :guided?TutorialTargets.For(planningFlow.Current,c,raidOpen?raid?.State:null,raidOpen?raid?.SelectedUnit:null):null;
             if(spec==null||!TryScreen(spec,out var rect)){HidePointer();note.SetLeft(false);return;}
             if(spec.Tile is Baskin.Pt tile)
             {
-                pointer.Hide();raid.Board.SetGuideTile((tile.X,tile.Y),spec.Label);return;
+                pointer.Hide();spotlight?.Hide();raid.Board.SetGuideTile((tile.X,tile.Y),spec.Label);raid.Board.PulseGuide(PulseScale());return;
             }
             // Emrin onayı açıkken çerçeve panelin EMRİ İLET'indedir; sekmesi panelin satırlarını örterdi, düğme de adını kendisi yazar (Ek5-E10)
-            ClearBoardGuide();pointer.Point(rect,c.RaidLoaded&&raid.Current.EndConfirm?null:spec.Label);
+            ClearBoardGuide();pointer.Point(rect,raidOpen&&raid.Current.EndConfirm?null:spec.Label);pointer.Pulse(raidOpen?PulseScale():1f);
+            if(spotlight!=null){if(tour)spotlight.Show(rect);else spotlight.Hide();}
             // Baskının notu alt köşelerde: ne tahtanın karelerine ne HUD'un işaretlenen parçalarına değer (yeri NoteOnRight)
-            if(c.RaidLoaded)return;
+            if(raidOpen)return;
             // Hedef masadaki notun altında kalmasın: çakışırsa not sol köşeye kaçar (hedef sola gelirse geri döner)
             var paper=note.ScreenRect;
             if(paper.Overlaps(rect))note.SetLeft(rect.center.x>Screen.width*.5f);
         }
 
+        /// <summary>Öğretici baskının girdi kapısı (<see cref="PlanningTutorialFlow.ScriptAllows"/>); senaryo notu açıkken sıradaki adım, önceki
+        /// notlarda hiçbir girdi.</summary>
+        bool ScriptGate(RaidDataSource.GuideInput kind,Baskin.Unit u,Vector2Int tile)=>
+            PlanningTutorialFlow.ScriptAllows(raid!=null?raid.State:null,planningFlow!=null&&planningFlow.Current?.Id=="raidScript",kind,u,tile);
+        System.Func<RaidDataSource.GuideInput,Baskin.Unit,Vector2Int,bool> scriptGate;
+        int refusalsSeen;float pulseAt=-10f;
+        /// <summary>Reddedilen girdinin nabzı: işaretin sekmesi 0,36 sn içinde %25 büyüyüp küçülür; sonra 1.</summary>
+        float PulseScale(){float t=(Time.unscaledTime-pulseAt)/0.36f;return t<0||t>=1?1f:1f+0.25f*Mathf.Sin(t*Mathf.PI);}
+
         /// <summary>İşaretçiyi ve tahtanın rehber karesini (sekmesiyle) kaldırır.</summary>
-        void HidePointer(){pointer?.Hide();ClearBoardGuide();}
+        void HidePointer(){pointer?.Hide();spotlight?.Hide();ClearBoardGuide();}
         void ClearBoardGuide(){if(raid!=null&&raid.Board!=null)raid.Board.SetGuideTile(null);}
 
         readonly Vector3[] pocketCorners=new Vector3[4];
@@ -348,32 +413,51 @@ namespace Corrigible.Desk.Bridge
             return false;
         }
 
-        /// <summary>Kaydın yeni komutlarını tarar: aşçı ataması ve olay kararı bir kez görülünce kalır.</summary>
+        /// <summary>Açık iş emirlerinin girdileri tam ayrılmış mı (başlamış emir sayılır; <c>Simulation.BoardPlanCheck</c>'in emir satırı).</summary>
+        static bool OrderReady(Simulation sim)
+        {
+            var orders=sim.Board.Orders;if(orders.All(o=>o.Started))return true;
+            var recipes=sim.BoardRecipes;
+            foreach(var o in orders)
+            {
+                if(o.Started)continue;
+                var r=recipes.FirstOrDefault(x=>x.Id==o.RecipeId);if(r==null)return false;
+                foreach(var i in r.Inputs)if(o.Reserves.Where(x=>x.Kind==i.Kind).Sum(x=>x.Quantity)!=i.Quantity)return false;
+            }
+            return true;
+        }
+
+        /// <summary>Kaydın yeni komutlarını tarar: aşçı ataması ve gelişim bir kez görülünce kalır.</summary>
         void ScanRecord(Simulation sim)
         {
             var r=sim?.Record;
-            if(!ReferenceEquals(r,scannedRecord)){scannedRecord=r;scannedCommands=0;cookAssigned=eventDecided=false;}
+            if(!ReferenceEquals(r,scannedRecord)){scannedRecord=r;scannedCommands=0;cookAssigned=developed=false;}
             if(r?.commands==null)return;
             for(;scannedCommands<r.commands.Count;scannedCommands++)
             {
                 var x=r.commands[scannedCommands];
                 if(x.kind=="board_assign"&&x.b=="cook")cookAssigned=true;
-                else if(x.kind=="event_decide")eventDecided=true;
+                else if(x.kind=="board_develop")developed=true;
             }
         }
         void Stop()
         {
-            flow = null;planningFlow=null;firstNote=null;
+            flow = null;planningFlow=null;firstTime.Drop();
             note.Hide();HidePointer();Bind(null);
         }
 
         void Ok()
         {
-            if (!Active) return;
+            // İLK KEZ notu rehber yokken de ANLADIM ile kapanır (Ö-K10)
+            if(!Active)
+            {
+                if(firstTime.Current==null)return;
+                closed=raid!=null&&raid.Executing;firstTime.Acknowledge();SaveFirstTime(game.Sim);HideFirstTime();return;
+            }
             closed=raid!=null&&raid.Executing;
             if(planningFlow!=null)
             {
-                if(firstNote!=null){firstSeen.Add(firstNote.Id);firstNote=null;SaveProgress();Show();return;}
+                if(firstTime.Current!=null){firstTime.Acknowledge();SaveProgress();Show();return;}
                 planningFlow.Acknowledge();SaveProgress();if(planningFlow.Finished)Finish();else Show();return;
             }
             flow.Acknowledge();
@@ -397,6 +481,9 @@ namespace Corrigible.Desk.Bridge
         void Skip()
         {
             if (!Active) return;
+            // Kartlı rehberde iki tıklama: ilki bağlantıyı "EMİN MİSİN? TEKRAR BAS" yapar, süresinde ikincisi rehberi bitirir
+            if(planningFlow!=null&&!SkipArmed){skipArmedUntil=Time.unscaledTime+SkipConfirmSeconds;Show();return;}
+            skipArmedUntil=-1f;
             if(planningFlow!=null){planningFlow.Skip();Finish();return;}
             flow.Skip();
             Finish();
@@ -404,15 +491,16 @@ namespace Corrigible.Desk.Bridge
 
         void Finish()
         {
-            if(planningFlow!=null){PlanningDone=true;PlayerPrefs.DeleteKey(PlanningSeedKey);PlayerPrefs.DeleteKey(PlanningStepKey);PlayerPrefs.DeleteKey(PlanningStepIdKey);PlayerPrefs.DeleteKey(FirstNotesKey);PlayerPrefs.Save();}
+            if(planningFlow!=null)SaveProgress(true);
             else Done = true;
-            firstNote=null;
+            firstTime.Drop();
             note.Hide();HidePointer();Bind(null);
         }
 
         void Update()
         {
-            if (!Active) return;
+            TourOpen=Active&&spotlight!=null&&spotlight.Visible;
+            if (!Active) { UpdateFirstTime(); return; }
             if(planningFlow!=null){UpdatePlanning();return;}
             Read();
             if (!Waits(context.RaidLoaded) && flow.Update(context) && flow.Finished)
@@ -430,19 +518,27 @@ namespace Corrigible.Desk.Bridge
 
         void Show()
         {
-            if (!Active) return;
+            bool light=!Active;
+            // Rehber yokken not yalnız UpdateFirstTime açtıysa çizilir (dil değişimi engelliyken notu yeniden açmasın; inceleme, Ö7)
+            if(light&&(firstTime.Current==null||!firstShown))return;
             if(closed){HideNotes();return;}
+            // İLK KEZ notu (Ö7): tek eylemi ANLADIM (Ek 5 R06); rehber sürerken yalnız baskında, rehber yokken masada da
+            if(firstTime.Current!=null&&(light||planningFlow!=null))
+            {
+                var e=firstTime.Current;var x=firstTime.Context;
+                Write(new TutorialNoteData{Head=Loc.T("REHBER"),Step=Loc.T("İLK KEZ"),Title=e.Title(x),Body=e.Body(x),ShowOk=true,Ok=Loc.T("ANLADIM")},light?firstInRaid:planningContext.RaidLoaded);return;
+            }
+            if(light)return;
             if(planningFlow!=null)
             {
                 var p=planningFlow.Current;bool inRaid=planningContext.RaidLoaded;
-                // "İlk kez" notu yalnız baskında açılır; tek eylemi ANLADIM (Ek 5 R06)
-                if(firstNote!=null)
-                {
-                    Write(new TutorialNoteData{Head=Loc.T("REHBER"),Step=Loc.T("İLK KEZ"),Title=PlanningTutorialFlow.TitleText(firstNote),Body=Loc.T(firstNote.Body),ShowOk=true,Ok=Loc.T("ANLADIM")},inRaid);return;
-                }
+                // Hedef adımlarından sonra baskında rehberin notu yok (UpdatePlanning ile aynı kural; ANLADIM'dan sonra bir kare bile görünmesin)
+                if(inRaid&&planningFlow.Index>=PlanningTutorialFlow.GoalIndex){HideNotes();return;}
+                // Öğretici baskın (Ö-K2): senaryo adımında başlık ve metin sıradaki hamlenin
+                var script=PlanningTutorialFlow.ScriptNote(p,planningContext);
                 // Rehber birkaç vardiya sürer: başlık hep "REHBER" (eski "İLK VARDİYA · REHBER" notta iki satıra kırılıp adım başlığına
-                // değiyordu; ilk adımın başlığı zaten "İLK VARDİYAN"). Konu bölümünde sayaç adım numarası yerine "REHBER · KONU".
-                Write(new TutorialNoteData{Head=Loc.T("REHBER"),Step=planningFlow.InTopics?Loc.T("REHBER · KONU"):Loc.F("ADIM {0}/{1}",planningFlow.Index+1,PlanningTutorialFlow.Steps.Length),Title=Loc.T(p.Title),Body=PlanningTutorialFlow.BodyText(p,game.Sim),ShowOk=p.Info,Ok=Loc.T("SONRAKİ"),Skip=Loc.T("EĞİTİMİ BİTİR")},inRaid);return;
+                // değiyordu; ilk adımın başlığı zaten "İLK VARDİYAN"). Konu bölümü İLK KEZ notlarına geçti (Ö7).
+                Write(new TutorialNoteData{Head=Loc.T("REHBER"),Step=Loc.F("ADIM {0}/{1}",planningFlow.Index+1,PlanningTutorialFlow.Steps.Length),Title=script!=null?Loc.T(script.Value.Title):Loc.T(p.Title),Body=script!=null?Loc.T(script.Value.Body):PlanningTutorialFlow.BodyText(p,game.Sim),ShowOk=p.Info,Ok=p.Tour?Loc.T("ANLADIM"):Loc.T("SONRAKİ"),Skip=SkipArmed?Loc.T("EMİN MİSİN? TEKRAR BAS"):Loc.T("EĞİTİMİ BİTİR")},inRaid);return;
             }
             var step = flow.Current;
             string title = Loc.T(step.Title), body = TutorialFlow.BodyText(step, game != null ? game.Sim : null), counter = Loc.F("ADIM {0}/{1}", flow.Index + 1, TutorialFlow.Count);
@@ -455,6 +551,76 @@ namespace Corrigible.Desk.Bridge
                 ShowOk = step.Info, Ok = raidOpen ? Loc.T("SONRAKİ") : Loc.T("sonraki"), Skip = raidOpen ? Loc.T("EĞİTİMİ BİTİR") : Loc.T("notları kapat"),
             }, raidOpen);
         }
+
+        /// <summary>Rehberin ve İLK KEZ notunun beklediği durumlar: açılış belgesi, vardiya, geçiş, ayarlar, son rapor, kamera, dosyalama.</summary>
+        bool BlockedNow(Simulation sim,bool raidLoaded)=>sim==null||sim.S.Ending!=null||game.StoryHold||briefing.Busy||shift.Playing||
+            launcher!=null&&launcher.IsTransitioning||SettingsCabinet.Instance!=null&&SettingsCabinet.Instance.IsOpen||
+            FinalReportView.Instance!=null&&FinalReportView.Instance.IsOpen||!raidLoaded&&rig!=null&&rig.InTransition||shiftClose!=null&&shiftClose.Filing;
+
+        /// <summary>Rehberin eski dört İLK KEZ notunun baskın bayrakları (tahta yoksa hepsi kapalı).</summary>
+        static void ReadFirstFlags(PlanningTutorialContext c,Baskin.BState state)
+        {
+            if(state==null){c.RaidDown=c.RaidWake=c.RaidHazard=c.RaidCarrier=false;return;}
+            // Oyunda düşen (kenardan düşen değil)
+            c.RaidDown=state.Units.Any(u=>Baskin.IsSpecialist(u)&&u.Dead&&!u.Overboard);
+            c.RaidWake=state.Phase=="player"&&state.Spawns.Count>0;
+            c.RaidHazard=state.Ev!=null;
+            c.RaidCarrier=state.Carrier!=0;
+        }
+
+        /// <summary>Kapının sunumu (İLK KEZ notları): aday grubu, tezgâh, olay tutanağı ve sunucu ödülünün kâğıdı (kapıda ya da elde).</summary>
+        void ReadDoor(FirstTimeContext x,Simulation sim)
+        {
+            var adm=sim?.Admission;
+            x.GroupWaiting=adm!=null&&adm.Group.Count>0;
+            x.AtCounter=rig!=null&&(rig.Current==SiginakPose.Admission||rig.Current==SiginakPose.AdmissionRead);
+            x.EventAtDoor=shelterEvent!=null&&shelterEvent.AtDoor;
+            x.EventInHand=shelterEvent!=null&&shelterEvent.View!=null&&shelterEvent.View.InHand;
+            var reward=operation!=null?operation.ServerReward:null;
+            x.RewardAtDoor=reward!=null&&reward.AtDoor;x.RewardInHand=reward!=null&&reward.InHand;
+        }
+
+        /// <summary>Masada İLK KEZ notu açılabilir mi: rapor, ekibin raporu, görev fişi ve vardiya raporu kapalı.</summary>
+        bool DeskFree()=>!(operation!=null&&operation.ReportOpen)&&!(map!=null&&(map.SquadReportOpen||map.SlipOpen))&&!shift.ReportOpen;
+
+        /// <summary>
+        /// Rehber yokken (bitti, geçildi ya da rehbersiz harekât; Ö-K10) İLK KEZ notları: baskında oyuncunun evresinde, masada baskın açık
+        /// değilken; bir oyuncu evresinde en çok bir not. Not ve işaretçi rehberinkilerdir; başka bir şey çizilmez.
+        /// </summary>
+        void UpdateFirstTime()
+        {
+            var sim=game!=null?game.Sim:null;
+            if(sim?.Board==null){if(firstShown)HideFirstTime();return;}
+            // Açılışta (komut yokken) geçilen rehber: kayıt diske inince "bitti" yazılır, devamda yeniden başlamaz
+            if(planningFlow!=null&&!planningSaved)SaveProgress();
+            bool raidLoaded=RaidLauncher.IsRaidLoaded;
+            BindRaid(raidLoaded);
+            var state=raidLoaded&&raid!=null?raid.State:null;
+            bool over=state!=null&&(state.Phase=="won"||state.Phase=="lost")||raid?.Current?.Finished==true;
+            firstInRaid=state!=null;
+            var x=firstTime.Context;x.Sim=sim;x.Raid=state!=null&&!over?state:null;x.Legacy=firstLegacy;ReadFirstFlags(firstLegacy,x.Raid);ReadDoor(x,sim);
+            // Baskın bitti ya da kapandı, masadan baskına geçildi: açık not görülmedi sayılır
+            if(firstTime.Current!=null&&firstTime.Current.Raid!=(x.Raid!=null))firstTime.Drop();
+            bool blocked=BlockedNow(sim,raidLoaded);
+            if(!Waits(firstInRaid)&&!blocked&&!FirstTimeNotes.Muted)firstTime.Pick(legacy:true,fresh:true,desk:!raidLoaded&&DeskFree());
+            if(firstTime.Dirty)SaveFirstTime(sim);
+            if(blocked||firstTime.Current==null||closed){if(firstShown)HideFirstTime();return;}
+            firstShown=true;Show();UpdatePointer();
+            if(Keyboard.current?.spaceKey.wasPressedThisFrame==true&&!raidLoaded)Ok();
+        }
+
+        void HideFirstTime(){firstShown=false;HideNotes();HidePointer();}
+
+        /// <summary>Görülenleri kayda bağlı dosyaya ekler; kayıt henüz diskte değilse (açılışta vazgeçilen yeni harekât) yazmaz.</summary>
+        void SaveFirstTime(Simulation sim)
+        {
+            var rec=sim?.Record;if(rec==null)return;
+            if(!OnDisk(sim))return;
+            GuideStore.MarkSeen(rec,firstTime.Seen,done:true);firstTime.Saved();
+        }
+
+        /// <summary>Kayıt diskte mi: komutsuz gün 0'daki yeni harekât yazılmaz (<c>GameController.Save</c>); rehber dosyası ondan önce yazılmaz.</summary>
+        static bool OnDisk(Simulation sim)=>sim?.Record!=null&&((sim.Record.commands?.Count??0)>0||sim.S.Day>0);
 
         /// <summary>Notun okuduğu durum: masa, açık belgeler, baskın tahtası ve sığınak.</summary>
         void Read()

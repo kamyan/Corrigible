@@ -16,9 +16,9 @@ namespace Corrigible.Desk.Tests
     /// (<see cref="Rev6Ek4RaidScenes"/>) Baskin sahnesinde, GameController'sız (<c>FacilityRaidSceneTests</c>'in WithLive yolu: oturum fikstür
     /// simülasyonuyla, <c>OpenFacilityForValidation</c>). Her kartta yükleyicinin denetimi sapmasız (tasarımın kare listeleri = tahta), tek oda
     /// (kanadın saldırı odası) ve sunum yayımlanır; saldırı kartlarında Ek 5'in odası kare kare (yedi blok, dört köprü, kanal E3–F3, soğutma,
-    /// üç sivil, iki kopya, kasa D2, vana H1, kapı D8/E8; ekip ve makineler). Kartın özel durumu ayrıca: köpek ve yürüyüş yolu (R02), EMP (R03),
-    /// tur 3 ve G7'nin sivili (R05), açık ve boş kasa, ÇIKIŞ ve dört UYANDI (R06), kaçış ve yük (R07), son tur, kapıdaki ikili ve YETİŞEMEZ,
-    /// onay (R08), kapıdaki ekibin çıkışı ve sonuç kartı (R09), savunma, röle ve GELDİ (R10). Düzenleme modunda eşzamanlı. Boş sahne açıkken koşar.
+    /// üç telsiz istasyonu, iki kopya, kasa D2, vana H1, kapı D8/E8; ekip ve makineler). Kartın özel durumu ayrıca: köpek ve yürüyüş yolu (R02), EMP (R03),
+    /// tur 3 ve G7'nin istasyonu (R05), açık ve boş kasa, ÇIKIŞ ve dört UYANDI (R06), kaçış ve yük (R07), kapıdaki ikili, Quinn ve
+    /// onay (R08), kapıdaki ekibin çıkışı ve sonuç kartı (R09), savunma, istasyon ve GELDİ (R10). Düzenleme modunda eşzamanlı. Boş sahne açıkken koşar.
     /// </summary>
     public class Rev6Ek4RaidScenesTests
     {
@@ -74,10 +74,9 @@ namespace Corrigible.Desk.Tests
                         walter.Hp++;
                         var before = B.Clone(); var machines = RaidFieldLogText.Open(B, Baskin.Intents(B));
                         Assert.IsTrue(Baskin.EndTurn(B));
-                        int effects = B.FxList.Count;
                         Rev6Ek4RaidScenes.StageHit(B, shooter, walter);
                         int at = B.FxList.FindIndex(f => f.K == "dmg" && f.Unit == walter.Id);
-                        Assert.AreEqual((effects + 1, 3), (B.FxList.Count, walter.Hp));
+                        Assert.AreEqual((1, 3), (B.FxList.Count(f => f.K == "dmg" && f.Unit == walter.Id), walter.Hp));
                         Assert.AreEqual(("attack", shooter.Id, 4, 3), (B.FxList[at - 1].K, B.FxList[at - 1].Unit, B.FxList[at - 1].X, B.FxList[at - 1].Y), "darbeden önce dronun atışı, E5'e");
                         // Ek5-E9: o anda saha günlüğü (states7.js R04 log). Tasarımın havanı bizde bölgenin imza makinesi: satırda onun adı (Rev6-S37)
                         for (int i = 0; i <= at; i++) RaidFieldLogText.Play(machines, B.FxList, i, before, (x, y) => FacilityRaidText.Cell(B.Room.Index, x, y));
@@ -94,13 +93,13 @@ namespace Corrigible.Desk.Tests
                         live.Select('E');
                         live.Arm();
                         Assert.IsTrue(live.Current.AbilityArmed, "EMP kurulu");
-                        // Ek5-D7a: kartın anı; robotun okunda çarpı, E4'te targetX, öbür niyetler sürer. Sunum: Core'un niyeti durur
+                        // Ek5-D7a: kartın anı; robotun okunda çarpı, hedefinde targetX, öbür niyetler sürer. Sunum: Core'un niyeti durur
                         live.Hover(new Vector2Int(5, 4));
                         Run(Rev6Ek4RaidScenes.Moment(live, card));
-                        foreach (var i in Baskin.Intents(B))
+                        foreach (var i in Baskin.Intents(B).Where(i => !i.Held)) // hedefi olmayan makinenin oku yok (kayıt 27)
                             Assert.AreEqual((i.Order == 1, false), (Arrow(live, i.Unit).Cancel, Arrow(live, i.Unit).Faded), "№" + i.Order + " iptal");
                         IEnumerable<(int, int)> Marked(RaidDesignMarkLayer.Kind kind) => live.Board.DesignLayer.Shown.Where(m => m.kind == kind).Select(m => (m.x, m.y));
-                        CollectionAssert.AreEqual(new[] { (4, 4) }, Marked(RaidDesignMarkLayer.Kind.TargetX), "targetX E4");
+                        CollectionAssert.AreEqual(new[] { (5, 3) }, Marked(RaidDesignMarkLayer.Kind.TargetX), "targetX F5: boş E4'e vurulmaz (kayıt 27), robot yanındaki Agnes'e döner");
                         // Ek5-D7b: parantezler de fikstürden (states7.js bracketHot F4, brackets G6); Core'un EMP hedefleri (düz hat, 2–5 kare) karede yok
                         CollectionAssert.AreEqual(new[] { (5, 4) }, Marked(RaidDesignMarkLayer.Kind.BracketHot), "sıcak parantez F4");
                         CollectionAssert.AreEqual(new[] { (6, 2) }, Marked(RaidDesignMarkLayer.Kind.Brackets), "köşe parantezi G6");
@@ -110,10 +109,10 @@ namespace Corrigible.Desk.Tests
                             Marked(RaidDesignMarkLayer.Kind.Brackets).Concat(Marked(RaidDesignMarkLayer.Kind.BracketHot)), "oyunun EMP hedefleri");
                         break;
                     case "R05":
-                        // Ek 5: oda geçişi yok (Ek 4'ün R05 kayması kalktı); tur 3, Alt ve G7'nin sivil sunucusu kare adımında (Ek5-A8b)
+                        // Ek 5: oda geçişi yok (Ek 4'ün R05 kayması kalktı); tur 3, Alt ve G7'nin telsiz istasyonu kare adımında (Ek5-A8b)
                         Assert.IsFalse(live.Current.Locked, "HUD açık");
                         Assert.AreEqual(3, B.Turn, "tur 3");
-                        Assert.AreEqual("civ", Baskin.CellAt(B, 6, 1).O?.K, "G7'de sivil sunucu");
+                        Assert.AreEqual(Baskin.StationKind, Baskin.CellAt(B, 6, 1).O?.K, "G7'de telsiz istasyonu");
                         live.Hover(new Vector2Int(6, 1));
                         break;
                     case "R06":
@@ -133,24 +132,21 @@ namespace Corrigible.Desk.Tests
                     case "R08":
                     {
                         Assert.IsTrue(Baskin.IsFinalExit(B), "kaçış: tesisin çıkışı");
-                        Assert.AreEqual(B.MaxTurns, B.Turn, "son tur");
-                        // Walter (yük) E8'de, Agnes D8'de kapı karesinde, çıkmamış (S7 c'de oyunda oluşmayan an, Ek5-V42); Quinn B5'te YETİŞEMEZ
+                        Assert.AreEqual(8, B.Turn, "tasarımın turu");
+                        // Walter (yük) E8'de, Agnes D8'de kapı karesinde, çıkmamış (S7 c'de oyunda oluşmayan an, Ek5-V42); Quinn B5'te, bu tur kapıya varamaz
                         var reach = Baskin.DoorReach(B).ToDictionary(t => t.Unit, t => t.State);
                         Assert.AreEqual(Baskin.DoorReachState.AtDoor, reach[Mate(B, 'E').Id], "Walter kapıda");
                         Assert.AreEqual(Baskin.DoorReachState.AtDoor, reach[Mate(B, 'T').Id], "Agnes kapıda");
-                        Assert.AreEqual(Baskin.DoorReachState.Cannot, reach[Mate(B, 'A').Id], "Quinn YETİŞEMEZ");
+                        Assert.AreEqual(Baskin.DoorReachState.Cannot, reach[Mate(B, 'A').Id], "Quinn kapıya uzak");
                         // Tasarımın AB.A({ mv: 'used' })'u: Quinn'in hareketi kullanıldı, seçilince yürüyüş alanı çizilmez (hl'de walk yok)
                         Assert.IsFalse(Baskin.CanMove(B, Mate(B, 'A')), "Quinn'in hareketi kullanıldı");
                         live.Select('A');
                         Assert.AreEqual('A', live.Selected, "Quinn seçili");
                         Assert.IsEmpty(live.Current.Moves, "Quinn'in yürüyüş alanı yok");
                         live.EndTurn();
-                        Assert.IsTrue(live.Current.EndConfirm, "son turun onayı");
-                        // Tasarımın tek satırı kartın anında (Moment): oyun tahtadaki her uzmanı yazar (Ek5-V165), sonraki yayım onu geri getirir
-                        Assert.AreEqual(3, live.Current.LastTurnLines.Length, "Quinn, Walter, Agnes");
-                        for (var moment = Rev6Ek4RaidScenes.Moment(live, card); moment.MoveNext();) { }
-                        Assert.AreEqual(Loc.F("{0} yetişemez.", Mate(B, 'A').PersonName), live.Current.LastTurnLines.Single().Strong);
-                        live.Cancel(); live.EndTurn(); Assert.AreEqual(3, live.Current.LastTurnLines.Length);
+                        Assert.IsTrue(live.Current.EndConfirm, "hakkı duran uzmanların onayı");
+                        Assert.IsNotEmpty(live.Current.Unused, "onayın satırları");
+                        Assert.IsFalse(live.Current.Unused.Single(u => u.Letter == 'A').Move, "Quinn'in hareketi kullanıldı");
                         live.Cancel();
                         break;
                     }
@@ -169,8 +165,8 @@ namespace Corrigible.Desk.Tests
                     case "R10":
                         Assert.IsTrue(Baskin.IsDefense(B), "savunma");
                         Assert.AreEqual(2, FacilityDefenseRaidText.IncomingTiles(B).Count, "GELİYOR · +1 TUR");
-                        Assert.AreEqual(3, Baskin.RelayHp(B));
-                        Assert.AreEqual(4, Baskin.RelayMax(B));
+                        // Tasarımın 3/4 canlı rölesi oyunda 1 can yitirmiş telsiz istasyonudur
+                        Assert.AreEqual(1, Baskin.Stations(B).Count(st => st.O.Max - st.O.Hp == 1), "hasarlı istasyon");
                         Assert.AreEqual(2, B.Spawns.Count, "GELDİ makinelerinin halkaları");
                         Assert.IsTrue(live.Current.Defense);
                         break;
@@ -193,7 +189,7 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Ek 5'in odası (states7.js :11–21 <c>ROOM</c>, PROMPT §3.1), tasarımdan bağımsız sabit listeyle: yedi veri bloğu A2 B2 G3 G2 C5 D5 C6,
-        /// dört köprü (A2–B2, C5–D5, C5–C6, G3–G2; tahtada ve sunumda), kanal E3–F3, soğutma F6, üç sivil B1 B6 G7, iki kopya A4 H5, kasa D2 (açık
+        /// dört köprü (A2–B2, C5–D5, C5–C6, G3–G2; tahtada ve sunumda), kanal E3–F3, soğutma F6, üç telsiz istasyonu B1 B6 G7, iki kopya A4 H5, kasa D2 (açık
         /// kasada boş), ana vana H1, tek kapı D8/E8; menfez ve iç kepenk yok (Ek5-S71 b), ileri geçit yok.
         /// </summary>
         static void AssertTheEk5Room(LiveRaidDataSource live, Rev6Ek4RaidScenes.Spec s)
@@ -213,14 +209,14 @@ namespace Corrigible.Desk.Tests
             Assert.IsEmpty(CellsWhere(B, c => c.Shutter), "iç kepenk yok (Ek5-S71 b)");
             HashSet<(int, int)> Of(string k) => CellsWhere(B, c => c.O?.K == k);
             Assert.IsTrue(Of("cool").SetEquals(new[] { (5, 2) }), "soğutma F6: " + Names(Of("cool")));
-            Assert.IsTrue(Of("civ").SetEquals(new[] { (1, 7), (1, 2), (6, 1) }), "üç sivil B1 B6 G7: " + Names(Of("civ")));
+            Assert.IsTrue(Of(Baskin.StationKind).SetEquals(new[] { (1, 7), (1, 2), (6, 1) }), "üç telsiz istasyonu B1 B6 G7: " + Names(Of(Baskin.StationKind)));
             Assert.IsTrue(Of("spawner").SetEquals(new[] { (0, 4), (7, 3) }), "iki kopya A4 H5: " + Names(Of("spawner")));
             Assert.IsTrue(Of("vana").SetEquals(new[] { (7, 7) }), "ana vana H1 (Ek5-S9 a): " + Names(Of("vana")));
             var vault = CellsWhere(B, c => c.O != null && Baskin.IsTarget(c.O.K));
             if (s.CrateOpen) Assert.IsEmpty(vault, "kasa D2 açık ve boş");
             else Assert.IsTrue(vault.SetEquals(new[] { (3, 6) }), "kasa D2: " + Names(vault));
             int objects = CellsWhere(B, c => c.O != null).Count;
-            Assert.AreEqual(s.CrateOpen ? 7 : 8, objects, "nesne sayısı (soğutma, üç sivil, iki kopya, vana" + (s.CrateOpen ? ")" : ", kasa)"));
+            Assert.AreEqual(s.CrateOpen ? 7 : 8, objects, "nesne sayısı (soğutma, üç istasyon, iki kopya, vana" + (s.CrateOpen ? ")" : ", kasa)"));
             var door = B.Room.West.Select(p => (p.X, p.Y)).ToList();
             Assert.IsTrue(new HashSet<(int, int)>(door).SetEquals(new[] { (3, 0), (4, 0) }), "tek kapı D8/E8: " + Names(door));
             Assert.IsTrue(new HashSet<(int, int)>(B.Exits.Select(p => (p.X, p.Y))).SetEquals(door), "kapı tahtanın girişi");
@@ -634,7 +630,7 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Ek 4 · E5 B4 düzeltmeleri 2 (Ek4-V204): kartlarda kenarda duran uzun parçalar odanın ortasına da düşebilir (FacilityMaps donanımı
-        /// çekirdeğin yerine koyar; siviller, dronlar, soğutma her yerde). Parça bellekte, kendisi ve arkadaki üç komşusu boş bir kareye
+        /// çekirdeğin yerine koyar; telsiz istasyonları, dronlar, soğutma her yerde). Parça bellekte, kendisi ve arkadaki üç komşusu boş bir kareye
         /// taşınır (kök ve X/Y; sahne kaydedilmez); arkadaki karelerin örtülmesi TallPieces'in sınırında: çaprazda ≤ 0,45, yanda ≤ 0,30.
         /// GLB'nin tam kutusu ortada panoda çaprazı %48, vanada %74, antende %92 örtüyordu. Ek 5 (Ek5-A8a): odada pano ve anten yok, o iki
         /// durumda H1'in vanası bellekte o türe çevrilir (<see cref="SwapDevice"/>).

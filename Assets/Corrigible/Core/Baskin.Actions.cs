@@ -41,14 +41,17 @@ namespace Corrigible.Core
         /// Çift zemberek (aygıtlara tur). Cevap yoksa 0/false.</summary>
         public readonly bool Unbolt, Piercer;
         public readonly int SteelWireHp, RelayTurns, SpringTurns, PiercerCharges;
-        /// <summary>Ek 5 (Ek5-A3a, Ek5-S58 a): Açık hat kazanımıyla kaçış başlayınca (kasa açıldı ya da hedef kırıldı) tur bütçesine eklenen tur
-        /// (dengeden <c>facilityOpenLineTurns</c>; kazanım yoksa 0). Saldırı odasında <c>Baskin.BeginEscape</c> uygular.</summary>
+        /// <summary>Ek 5 (Ek5-A3a, Ek5-S58 a): Açık hat kazanımıyla kaçış başlayınca (kasa açıldı ya da hedef kırıldı) kopya dolaplarının
+        /// makine uyandırmadığı tur (dengeden <c>facilityOpenLineTurns</c>; kazanım yoksa 0). Saldırı odasında <c>Baskin.BeginEscape</c> uygular.</summary>
         public readonly int OpenLineTurns;
         /// <summary>Ek 5 (Ek5-A3c, Ek5-S9 a): saldırı odasında kırılan donanımın aynı baskında sonraki turdan etkisi (dengeden
         /// <c>facilityPanelQuietTurns</c>, <c>facilityAntennaMachines</c>, <c>facilityValveStillTurns</c>): sigorta panosu kopya dolaplarını bu kadar
         /// tur susturur, çağrı anteni sonraki uyanmadan bu kadar makine eksiltir, soğutma vanası makineleri bu kadar tur yürütmez.</summary>
         public readonly int PanelQuietTurns, AntennaMachines, ValveStillTurns;
         internal readonly int FlameRange, FlameDamage, RamRange, RamPush, AnchorRange, AnchorPull, FrostRange, FrostTurns, SealHp, BuildDamage, ThrustRange;
+        /// <summary>Düz duvarı yıkan vuruş sayısı (dengeden <c>facilityWallHits</c>; 21 Aralık 2026): yalnız itilen makinenin saldırısı vurur,
+        /// ilki çatlatır (<c>Baskin.HitWall</c>).</summary>
+        public readonly int WallHits;
         internal readonly bool Titles;
         internal readonly int TitleAmbushBonus, TitleRushBonus, TitleThrowBonus, TitleDeviceBonus, TitleDogCommands;
 
@@ -85,6 +88,7 @@ namespace Corrigible.Core
             LinePenalty = 6.0;
             // Ek5-A3c: donanım etkisi; sayılar dengenin varsayılanları (From(null) ile aynı döküm)
             PanelQuietTurns = 2; AntennaMachines = 1; ValveStillTurns = 1;
+            WallHits = 2;
         }
 
         /// <summary>Aşama 10: <paramref name="m"/>'nin değerleri + emirdeki önlem kademeleri ve cevaplar (sayılar dengeden).</summary>
@@ -105,6 +109,7 @@ namespace Corrigible.Core
             ThrustRange = MachineRange(b.facilityThrustRange);
             FrostRange = MachineRange(b.facilityFrostRange); FrostTurns = Math.Max(1, b.facilityFrostTurns);
             SealHp = Math.Max(1, b.facilitySealHp); BuildDamage = Math.Max(1, b.facilityBuildDamage);
+            WallHits = Math.Max(1, b.facilityWallHits);
             Titles = b.facilityTitlesEnabled;
             TitleAmbushBonus = Math.Max(0, b.facilityTitleAmbushBonus);
             TitleRushBonus = Math.Max(0, b.facilityTitleRushBonus);
@@ -307,9 +312,9 @@ namespace Corrigible.Core
         }
 
         // ---------- Düşen kişi (gövde) ----------
-        /// <summary>Tesis gövdesi: kadronun düşen üyesi (ekip, Dead, geride kalmadı, kadro sırası var). Tesisten
+        /// <summary>Tesis gövdesi: kadronun düşen üyesi (ekip, Dead, kadro sırası var). Tesisten
         /// çıkarılan (Out) da gövdedir. Aşama 12: Katar'da kenardan düşen (Overboard) gövde değildir.</summary>
-        public static bool IsBody(Unit u) => u != null && IsSpecialist(u) && u.Dead && !u.Left && !u.Overboard && u.Slot >= 0;
+        public static bool IsBody(Unit u) => u != null && IsSpecialist(u) && u.Dead && !u.Overboard && u.Slot >= 0;
 
         /// <summary>Tahtada yatan gövde: tesisten çıkarılmadı.</summary>
         public static bool LyingBody(Unit u) => IsBody(u) && !u.Out;
@@ -323,6 +328,12 @@ namespace Corrigible.Core
 
         /// <summary>Ekip uzmanının yürüyüşü (<see cref="Reachable"/>'ın menzili): kişinin kartındaki değer, yoksa türün.</summary>
         static int WalkRange(Unit u) => u.MoveRange > 0 ? u.MoveRange : UnitTypes[u.Type].Move;
+
+        /// <summary>Ekip uzmanı bir turda en az bu kadar kare yürüyebilir: sürüklemenin bedeli bunun altına indirmez.</summary>
+        const int MinWalk = 3;
+
+        /// <summary>Düşen kişiyi sürükleyenin yürüyüşü: yürüyüş − bedel, en az <see cref="MinWalk"/> (yürüyüşü ondan kısaysa kendisi).</summary>
+        public static int DragRange(BState B, Unit u) => Math.Max(Math.Min(MinWalk, WalkRange(u)), WalkRange(u) - DragCostFor(B, u));
 
         /// <summary>
         /// <see cref="Reachable"/>'ın kuralıyla (aynı geçişler, <see cref="Dirs"/> sırası) <paramref name="move"/> adımda varılan
@@ -391,7 +402,7 @@ namespace Corrigible.Core
         static List<Pt> DragTargets(BState B, Unit u, int body)
         {
             if (!DragBodies(B, u).Contains(body)) return new List<Pt>();
-            int range = WalkRange(u) - DragCostFor(B, u);
+            int range = DragRange(B, u);
             return range < 1 ? new List<Pt>() : Walk(B, u, range);
         }
 
@@ -404,7 +415,7 @@ namespace Corrigible.Core
         static void ApplyDrag(BState B, Unit u, int x, int y, int bodyId)
         {
             var body = ById(B, bodyId);
-            var path = WalkPath(B, u, WalkRange(u) - DragCostFor(B, u), x, y);
+            var path = WalkPath(B, u, DragRange(B, u), x, y);
             bool gate = IsGateTile(B, x, y);
             // Gövde yalnız varışta (sürükleyenle birlikte) çıkar: yol kapı karesinden geçiyorsa gövde yoldaki kapı olmayan son kareye
             // bırakılır (yoksa yerinde kalır); kapının üstünde yatan gövde oyuncuyu yanıltırdı

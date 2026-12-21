@@ -40,11 +40,11 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void BoardSound_NewValuesAppendedAfterFlap()
+        public void BoardSound_NamesInOrder()
         {
             var expected = new[]
             {
-                "Lift", "Settle", "Return", "Deny", "DeckSlide", "DeckCollect", "Tuck", "Hurda", "Padlock", "Flap",
+                "Lift", "Settle", "Return", "Deny", "DeckSlide", "DeckCollect", "Tuck", "Hurda",
                 "BookOpen", "PageTurn", "BookClose", "RecipeLift", "ProductSlide",
             };
             CollectionAssert.AreEqual(expected, Enum.GetNames(typeof(BoardSound)));

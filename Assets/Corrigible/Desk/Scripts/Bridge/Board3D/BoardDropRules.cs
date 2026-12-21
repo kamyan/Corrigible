@@ -354,7 +354,6 @@ namespace Corrigible.Desk.Bridge
             if (sim.S.Ending != null) return Loc.T("Oyun bitti.");
             if (sim.Board == null) return Loc.T("Bu kayıtta vardiya panosu yok.");
             if (sim.S.Raid != null) return Loc.T("Baskın sürerken plan değiştirilemez.");
-            if (sim.Board.Locked) return Loc.T("Plan kilitli. Fişi devir kutusuna bırak.");
             return null;
         }
 

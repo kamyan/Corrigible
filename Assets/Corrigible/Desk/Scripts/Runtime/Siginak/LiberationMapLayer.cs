@@ -431,10 +431,26 @@ namespace Corrigible.Desk
 
         // ---------- Kırmızı ip (S2: fişin iğnesinden bölgenin iğnesine yay, 3 noktalı eğri) ----------
 
+        /// <summary>İpin hangi ucu ekran katmanındaki bir kâğıdın iğnesinde (görev fişi, operasyon raporu).</summary>
+        public enum StringScreenEnd { None, From, To }
+
+        /// <summary>
+        /// Ekran katmanına bağlı ucun göze doğru kalkması (bakış ışınının harita düzleminden göze kesri). Harekâtın kamerasında
+        /// iğne harita kâğıdının üst kenarının ötesinde, sayaç rayının hizasındadır; 0,25 ipi orada düzlemin ≈ 0,4 m üstüne
+        /// kaldırır (ray düzlemin ≈ 0,2 m üstünde biter). Ekrandaki çizgi değişmez.
+        /// </summary>
+        const float StringLift = 0.25f;
+        /// <summary>Kalkma bölge ucundan bu kadar harita pikselinde tama çıkar: iğnenin ve ekip figürünün yanında ip düzlemde kalır.</summary>
+        const float StringLiftRampPx = 60;
+
         /// <summary>
         /// İpi çizer. <paramref name="drawn"/> &lt; 1 ise yalnız bölge ucundan o kadarı (iplik bölgeden çekilir / sarılır).
+        /// <paramref name="screenEnd"/> ekran katmanındaki uçtur: o uç <paramref name="eye"/>'a doğru kalkar
+        /// (<see cref="UILineGraphic.SetLift"/>), ip sayaç rayının ve masadaki gövdelerin önünden iğneye ulaşır. Harita tuvalinin
+        /// maskesi ipi kesmez (sahnede maskelenmez), ip kâğıdın kenarından çıkabilir.
         /// </summary>
-        public void SetString(bool on, Vector2 from = default, Vector2 to = default, float drawn = 1)
+        public void SetString(bool on, Vector2 from = default, Vector2 to = default, float drawn = 1,
+            StringScreenEnd screenEnd = StringScreenEnd.None, Camera eye = null)
         {
             on &= drawn > 0;
             stringLine.gameObject.SetActive(on);
@@ -460,6 +476,19 @@ namespace Corrigible.Desk
             for (int i = 0; i < curve.Count; i++) curve[i] += offset;
             stringShadow.Curve = LineCurve.Quadratic;
             stringShadow.SetPointsTopLeft(curve, Vector2.zero);
+            // Kalkma bütün kirişe göre (yarım çizilen ip de son yerinde görünür); ortografik kamerada ışın tek yönlü, kalkmaz
+            if (screenEnd != StringScreenEnd.None && eye != null && !eye.orthographic)
+            {
+                Vector2 tip = screenEnd == StringScreenEnd.From ? from : to, root = screenEnd == StringScreenEnd.From ? to : from;
+                var eyeWorld = eye.transform.position;
+                stringLine.SetLift(eyeWorld, root, tip, Vector2.zero, StringLift, StringLiftRampPx);
+                stringShadow.SetLift(eyeWorld, root + offset, tip + offset, Vector2.zero, StringLift, StringLiftRampPx);
+            }
+            else
+            {
+                stringLine.ClearLift();
+                stringShadow.ClearLift();
+            }
         }
 
         // ---------- K3 dizisi ----------

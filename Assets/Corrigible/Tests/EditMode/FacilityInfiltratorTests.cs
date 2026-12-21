@@ -116,8 +116,29 @@ namespace Corrigible.Tests
             if (ability == "sabotaj") Assert.AreEqual(3, target.X);
         }
 
+        /// <summary>Sızmacının EMP'si hedefi çekilince boş kareye atılmaz; yanındaki istasyon niyeti ayakta tutmaz (EMP ona işlemez).</summary>
         [Test]
-        public void TechnicianGuardsEmptyTile_AndLeavesMachineSpawnBudgetUnchanged()
+        public void TurnedEmp_HoldsFire_WhenOnlyAStationIsBesideTheEmptyTile()
+        {
+            var b = Board(1 << 1);
+            var u = BySlot(b, 1);
+            var target = BySlot(b, 2);
+            Place(BySlot(b, 0), P(7, 6));
+            Place(u, P(1, 2)); Place(target, P(4, 2));
+            target.Hp = target.Max = 8; target.Armor = 0;
+            Assert.IsTrue(Baskin.EndTurn(b)); Assert.IsTrue(Baskin.EndTurn(b));
+            var intent = Baskin.Intents(b).Single(i => i.Unit == u.Id);
+            Assert.IsFalse(intent.Held);
+            b.Cells[intent.TargetY, intent.TargetX + 1].O = new Baskin.Obj { K = Baskin.StationKind, Hp = 3, Max = 3 };
+            Place(target, P(7, 0));
+            Assert.IsTrue(Baskin.Intents(b).Single(i => i.Unit == u.Id).Held, "nişan karesi boş");
+            Assert.IsTrue(Baskin.EndTurn(b));
+            Assert.IsFalse(b.FxList.Any(f => f.K == "emp"));
+            Assert.AreEqual(3, b.Cells[intent.TargetY, intent.TargetX + 1].O.Hp);
+        }
+
+        [Test]
+        public void TechnicianWaitsWithoutTarget_AndLeavesMachineSpawnBudgetUnchanged()
         {
             var boards = new[] { Board(0), Board(1) };
             foreach (var b in boards)
@@ -129,7 +150,7 @@ namespace Corrigible.Tests
                 Assert.IsTrue(Baskin.EndTurn(b));
             }
             var unit = boards[1].Units.Single(Baskin.IsTurncoat);
-            Assert.AreEqual("sabotaj", unit.Intent.Kind);
+            Assert.IsNull(unit.Intent, "erişimde kimse yok: boş kareye nişan almaz, bekler");
             Assert.AreEqual(boards[0].Rs, boards[1].Rs);
             Assert.AreEqual(1, boards[1].Spawns.Count);
         }

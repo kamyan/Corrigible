@@ -629,87 +629,38 @@ namespace Corrigible.Desk.Tests
         // ================================================================== P4
 
         /// <summary>
-        /// P4 (R18-not "kilitli plan — defter okunur"; PLAN §1.10): tam zırh emriyle fiş basılır (plan kilitli, K6), K4'e gidilir:
-        /// defter açılır ve çevrilir; [B] tarif kutusunda sürükleme denemesi kart kaldırmaz, kök 2 mm titrer + <c>Deny</c> (B10); pano
-        /// boşluğuna tık defteri kilitli planda da kapatır (§1.12, P15 alt durumu); fiş ve stok kartı basışta kalkmaz, 2 mm titrer +
-        /// <c>Deny</c>. Hiçbir <c>board_*</c> yazılmaz.
+        /// P4 (kayıt 27: pano kilitlenmez): tam zırh emriyle fiş basılır, K4'e gidilir. Defter açılır, çevrilir ve pano boşluğuna tıkla
+        /// kapanır; iş emrindeki kumaş fişi depoya sürüklenir ve tam bir <c>board_reserve(kumas, 0)</c> yazar. Basılı fiş yerinde kalır.
         /// </summary>
         [UnityTest]
-        public IEnumerator Book_ReadableWhenLocked_ChipsDoNotMove()
+        public IEnumerator Board_StaysOpenAfterTheSlipIsPrinted()
         {
             yield return ShiftPlayKit.Begin();
             RequireBook();
             yield return ArmorOrderFull();
             yield return ShiftPlayKit.PrintToTongue();
-            Assert.IsTrue(Sim.Board.Locked, "fiş basılınca plan kilitli");
+            Assert.IsTrue(Sim.Board.Printed, "fiş basıldı");
             yield return BoardPlayKit.EnterBoard();
             sounds = new BoardSoundLog(Board);
             var book = Book;
-            Assert.IsTrue(Board.Last.Locked, "anlık görüntü kilitli");
-            Assert.IsTrue(book.Locked, "defter kilitli (okunur)");
-            Assert.IsFalse(book.RecipesDraggable, "kilitli planda tarif sürüklenmez");
-            float denyMm = ShiftPlayKit.Token("motion.board.denyShakeMm", 2f), denyS = ShiftPlayKit.TokenOr("motion.board.denyShakeS", 0.18f);
             var mark = ShiftPlayKit.Mark();
 
-            yield return OpenBook("kilitli plan");
-            BoardPlayKit.ClickHit(PageHit(true, NextMm, "kilitli planda sonraki"));
-            yield return BoardPlayKit.WaitFor(() => book.State == BookState.Open && book.Spread == 1, 1, "kilitli planda sayfa çevrilmedi");
+            yield return OpenBook("fişten sonra");
+            BoardPlayKit.ClickHit(PageHit(true, NextMm, "fişten sonra sonraki"));
+            yield return BoardPlayKit.WaitFor(() => book.State == BookState.Open && book.Spread == 1, 1, "fişten sonra sayfa çevrilmedi");
+            BoardPlayKit.ClickHit(BoardSpaceHit("fişten sonra pano boşluğu"));
+            Assert.AreEqual(BookState.Closing, book.State, "pano boşluğuna tık defteri kapatır (BackgroundClicked)");
+            yield return WaitClosed("fişten sonra");
+            ShiftPlayKit.AssertUnchanged(mark, "defteri okumak");
 
-            // B10: tarif kutusu
-            sounds.Clear();
-            yield return LiftRecipe(false, "kilitli tarif");
-            Assert.IsNull(Drag.Adopted, "kilitli planda tarif kopyası kalkmaz");
-            Assert.AreEqual(BookState.Open, book.State, "defter alçalmaz");
-            Assert.AreEqual(1, sounds.Count(BoardSound.Deny), "ret sesi (" + sounds + ")");
-            float peak = 0;
-            float until = Time.unscaledTime + denyS + Tol + 0.05f;
-            while (Time.unscaledTime < until)
-            {
-                peak = Mathf.Max(peak, (book.Root.localPosition - book.BasePose.position).magnitude * 1000f);
-                yield return null;
-                BoardPlayKit.TrackFrame();
-            }
-            Assert.LessOrEqual(peak, denyMm + 0.05f, "defterin titremesi ≤ 2 mm");
-            Assert.Greater(peak, denyMm * 0.5f, "defter titredi (tepe " + peak.ToString("0.00") + " mm)");
-            Assert.Less((book.Root.localPosition - book.BasePose.position).magnitude * 1000f, 0.01f, "titreme bitti, kök okuma pozunda");
-            gesture.Release();
-            gesture = null;
-
-            // pano boşluğu kilitli planda da kapatır
-            BoardPlayKit.ClickHit(BoardSpaceHit("kilitli planda pano boşluğu"));
-            Assert.AreEqual(BookState.Closing, book.State, "kilitli planda pano boşluğuna tık defteri kapatır (BackgroundClicked)");
-            yield return WaitClosed("kilitli plan");
-
-            // fiş ve stok kartı
-            foreach (var id in new[] { "chip:metal:0", "metal" })
-            {
-                var card = Board.CardFor(id);
-                Assert.IsNotNull(card, "kart " + id);
-                Assert.IsTrue(card.isActiveAndEnabled, "kart görünür: " + id);
-                sounds.Clear();
-                var home = card.Target;
-                var press = BoardPlayKit.PressOnly(card.gameObject);
-                gesture = press;
-                yield return press.Move(press.Data.position + new Vector2(0, -40), 2);
-                Assert.IsNull(Drag.Held, id + ": kilitli planda kart kalkmaz");
-                Assert.AreEqual(1, sounds.Count(BoardSound.Deny), id + ": basışta tek Deny (" + sounds + ")");
-                float cardPeak = 0;
-                float end = Time.unscaledTime + denyS + Tol + 0.05f;
-                while (Time.unscaledTime < end)
-                {
-                    var p = card.transform.localPosition;
-                    cardPeak = Mathf.Max(cardPeak, Mathf.Abs(p.x - home.x) * 1000f);
-                    yield return null;
-                    BoardPlayKit.TrackFrame();
-                }
-                press.Release();
-                gesture = null;
-                Assert.LessOrEqual(cardPeak, denyMm + 0.05f, id + ": yanal sarsıntı ≤ 2 mm");
-                Assert.Greater(cardPeak, denyMm * 0.5f, id + ": sarsıntı görüldü (tepe " + cardPeak.ToString("0.00") + " mm)");
-                Assert.LessOrEqual(card.LiftMm, 4.05f, id + ": kart kalkmadı");
-            }
-            ShiftPlayKit.AssertUnchanged(mark, "kilitli planda defter, tarif, fiş ve stok kartı");
-            Assert.IsTrue(Sim.Board.Locked, "plan kilitli kalır");
+            var depot = BoardPlayKit.Anchor("Mat_kumas");
+            Assert.IsNotNull(depot, "Mat_kumas çapası");
+            yield return BoardPlayKit.Drag(Board.CardFor("chip:kumas:0").gameObject, depot.position, 10);
+            yield return BoardPlayKit.WaitFor(() => !Drag.Busy, 2, "fiş bırakması bitmedi");
+            AssertCommands(ShiftPlayKit.Since(mark.commands), "fişten sonra fiş → depo", ("board_reserve", "kumas", "0"));
+            Assert.AreEqual(0, sounds.Count(BoardSound.Deny), "ret yok (" + sounds + ")");
+            Assert.AreEqual(OrderState.Missing, Board.Last.Order.State, "form yeniden eksik");
+            Assert.IsTrue(Sim.Board.Printed, "basılı fiş yerinde");
         }
 
         // ================================================================== P5
@@ -1049,7 +1000,7 @@ namespace Corrigible.Desk.Tests
             var saved = SaveStore.Load();
             Assert.IsNotNull(saved, "kayıt dosyası yazıldı");
             Assert.AreEqual(GameRecord.CurrentVersion, saved.version, "kayıt biçimi");
-            Assert.AreEqual(26, GameRecord.CurrentVersion, "kayıt biçimi 26 (26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip, tesis baskını tek baskın kipi; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18 üretilmiş harita; 17 sonlar; 16 aday grubu)");
+            Assert.AreEqual(27, GameRecord.CurrentVersion, "kayıt biçimi 27 (27: tur sınırı yok, üç telsiz istasyonu, pano kilitlenmez; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip, tesis baskını tek baskın kipi; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18 üretilmiş harita; 17 sonlar; 16 aday grubu)");
             CollectionAssert.AreEqual(lines, ShiftPlayKit.CommandLines(saved), "kayıt dosyasının komutları canlıyla aynı");
 
             sounds?.Dispose();

@@ -6,7 +6,7 @@ using Corrigible.Core;
 namespace Corrigible.Desk.Bridge
 {
     /// <summary>
-    /// Sonuç kartının (<see cref="RaidResultCardView"/>) üst yazısı ve üç satırı, tek yerden (Ek5-E12b; metin_karari.md §3.2, §3.3): HEDEF, SİVİL ve
+    /// Sonuç kartının (<see cref="RaidResultCardView"/>) üst yazısı ve üç satırı, tek yerden (Ek5-E12b; metin_karari.md §3.2, §3.3): HEDEF (savunmada DALGA), İSTASYON ve
     /// kaçış başladıysa TAHLİYE, başlamadıysa ve savunmada EKİP. Damgayı veri kaynağı seçer.
     /// </summary>
     public static class RaidResultText
@@ -14,11 +14,15 @@ namespace Corrigible.Desk.Bridge
         /// <summary>"BASKIN · V.014"; vardiyası olmayan örnek tahtada yalnız "BASKIN".</summary>
         public static string Head(int shift) => shift > 0 ? DeskText.Upper(Loc.F("Baskın · V.{0:000}", shift)) : DeskLoc.Instance.Ctx("result", "BASKIN");
 
-        /// <param name="civilians">Kırılan sivil sunucu.</param>
-        public static RaidResultRow[] Rows(string target, int civilians, RaidResultRow team) => new[]
+        /// <param name="standing">Ayakta kalan telsiz istasyonu.</param>
+        /// <param name="stations">Baskının başındaki istasyonlar.</param>
+        public static RaidResultRow[] Rows(string target, int standing, int stations, RaidResultRow team) =>
+            Rows(new RaidResultRow { Label = Loc.T("HEDEF"), Value = target }, standing, stations, team);
+
+        public static RaidResultRow[] Rows(RaidResultRow first, int standing, int stations, RaidResultRow team) => new[]
         {
-            new RaidResultRow { Label = Loc.T("HEDEF"), Value = target },
-            new RaidResultRow { Label = Loc.T("SİVİL"), Value = Broken(civilians.ToString()) },
+            first,
+            new RaidResultRow { Label = Loc.T("İSTASYON"), Value = Loc.F("{0}/{1} ayakta", standing, stations) },
             team,
         };
 
@@ -39,8 +43,8 @@ namespace Corrigible.Desk.Bridge
             return hp > 0 ? Loc.F("{0} {1}", crate, Loc.T("geride kaldı")) : won ? Loc.F("{0} {1}", crate, Loc.T("alındı")) : cargoLost ? Loc.F("{0} {1}", crate, Loc.T("kayboldu")) : Broken(crate);
         }
 
-        /// <summary>Savunmanın hedefi: "Saha rölesi 3/4", kırıldıysa (<paramref name="hp"/> &lt; 0) "Saha rölesi kırıldı".</summary>
-        public static string Relay(int hp, int max) => hp < 0 ? Broken(FacilityDefenseRaidText.RelayName) : Loc.F("{0} {1}", FacilityDefenseRaidText.RelayName, Loc.F("{0}/{1}", hp, max));
+        /// <summary>Savunmanın ilk satırı: gelen dalgalar, "DALGA 3/3".</summary>
+        public static RaidResultRow Waves(int arrived, int total) => new RaidResultRow { Label = Loc.T("DALGA"), Value = Loc.F("{0}/{1}", arrived, total) };
 
         static string Broken(string what) => Loc.F("{0} {1}", what, Loc.T("kırıldı"));
 

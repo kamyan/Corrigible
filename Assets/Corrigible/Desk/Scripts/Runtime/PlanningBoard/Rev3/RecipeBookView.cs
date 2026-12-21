@@ -20,7 +20,7 @@ namespace Corrigible.Desk
     /// <item>Sayfalar dışına tık (kapak kenarı), Esc, K4'ten çıkış kapatır (B5/B6): kapak ilk 0,25 s'de, kök <c>bookCloseS</c> 0,3 s'de
     /// kancaya. Pano boşluğu tıkını sunucu (<c>BackgroundClicked</c>) kapatır.</item>
     /// <item>[B] Tarif kutusuna (ya da İŞ EMRİ ▶ sekmesine) basılı tutup sürükleme eşiğini geçince <see cref="RecipeLifted"/>; sunucu
-    /// kopyayı denetçiye verir ve <see cref="Lower"/> der (B7: <c>bookDropS</c> 0,25 s alçak poz). Kilitli planda kart kalkmaz, kök
+    /// kopyayı denetçiye verir ve <see cref="Lower"/> der (B7: <c>bookDropS</c> 0,25 s alçak poz). Pano komut almazken kart kalkmaz, kök
     /// 2 mm titrer + <see cref="BoardSound.Deny"/> (B10).</item>
     /// </list>
     /// Kapak ve yaprak modelin −178° / −176°'sine +θ yönünden (okuyucuya doğru) döner, uçta parçaya oturur: ters yön kapağı ve yaprağı
@@ -99,8 +99,6 @@ namespace Corrigible.Desk
         /// <summary>Açık (ya da açılınca gösterilecek) açılım, 0'dan.</summary>
         public int Spread => SpreadCount <= 0 ? 0 : Mathf.Clamp(spread, 0, SpreadCount - 1);
         public int SpreadCount => (recipes.Count + 1) / 2;
-        /// <summary>Kilitli plan: defter okunur, tarif kalkmaz (B10).</summary>
-        public bool Locked { get; set; }
         /// <summary>[B] Tarif kutuları basılı tutulup sürüklenebilir.</summary>
         public bool RecipesDraggable { get; set; }
         /// <summary>Üzerine gelme etiketi (BoardView3D verir).</summary>
@@ -544,7 +542,7 @@ namespace Corrigible.Desk
             var col = right ? hitRight : hitLeft;
             Vector2 mm = page != null ? page.PageMm(hit.worldPosition) : ColliderMm(col, hit.worldPosition);
             var recipe = RecipeAt(2 * Spread + (right ? 1 : 0));
-            return RecipeZone(ZoneAt(right, mm, Spread, SpreadCount, RecipesDraggable || Locked, RecipeBookPage.RowsOf(recipe)), recipe);
+            return RecipeZone(ZoneAt(right, mm, Spread, SpreadCount, RecipesDraggable, RecipeBookPage.RowsOf(recipe)), recipe);
         }
 
         /// <summary>
@@ -622,9 +620,9 @@ namespace Corrigible.Desk
             int side = zone == BookZone.RecipeR ? 1 : 0;
             var recipe = RecipeAt(2 * Spread + side);
             if (recipe == null) return;
-            if (Locked || !RecipesDraggable)
+            if (!RecipesDraggable)
             {
-                // B10: kilitli planda kart kalkmaz; defter 2 mm titrer, ret sesi
+                // B10: plan değiştirilemezken (baskın, hikâye) kart kalkmaz; defter 2 mm titrer, ret sesi
                 motion.Shake(DenyMm, DenyS);
                 Sound?.Invoke(BoardSound.Deny);
                 return;

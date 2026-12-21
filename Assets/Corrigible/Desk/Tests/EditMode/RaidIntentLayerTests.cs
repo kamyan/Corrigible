@@ -111,7 +111,7 @@ namespace Corrigible.Desk.Tests
                     Assert.AreEqual(Length(whole) - 44, Length(pts), 0.05f, curve + ": yol boyunca 30 + 14 px kısa");
                     Assert.AreEqual(curve * 40, whole[12].y - ((a + b) / 2).y, 0.02f); Assert.Less(pts.Min(p => (p - whole[12]).magnitude), 0.02f, curve + ": tepe noktası yolda (" + curve * 40 + " px)");
                 }
-                // Nokta hedef (saha rölesi, R10): 0,3 birim yukarıda biter
+                // Nokta hedef (telsiz istasyonu, R10): 0,3 birim yukarıda biter
                 var relay = Arrow(Kind.Attack); relay.Point = true;
                 Assert.AreEqual(14, (layer.Path(layer.Add(relay))[1] - At(layer, camera, To + Vector3.up * 0.3f)).magnitude, 0.05f, "nokta hedef");
             });

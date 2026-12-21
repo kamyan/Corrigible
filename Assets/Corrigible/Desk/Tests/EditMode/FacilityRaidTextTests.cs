@@ -137,11 +137,6 @@ namespace Corrigible.Desk.Tests
             var again = FacilityRaidText.Closed(p, r, r);
             Assert.IsFalse(again.Any(l => l.Text.Contains("düştü")), Dump(again));
             Assert.AreEqual(1, again.Count, "yalnız ayraç");
-
-            // Geride kalan (kaçışta süre doldu)
-            var left = FacilityDeskKit.Rep(room, false, "won");
-            left.Team[0].State = "l"; left.Team[0].Fell = room; left.Team[0].X = 0; left.Team[0].Y = 7;
-            Assert.IsTrue(FacilityRaidText.Closed(p, left).Any(l => l.Text == Baskin.UnitTypes["tek"].Name + " çıkamadı · A1"));
         }
 
         /// <summary>Ek 5 (Ek5-A7a, Ek5-S9 a, Ek5-V68): donanım saldırı odasında, etkisi sonraki turdan; pano sonraki n tur uyanma yok,

@@ -15,7 +15,7 @@ namespace Corrigible.Desk
     /// eşya −4°; imleci kendi z'sindeki düzlemde izler) → hedef üstünde (geçerli hedefte amber çerçeve, 0,4 s sonra önizleme
     /// etiketi; uyarıda amber, değilse mavi çerçeve) → bırakıldı (cepte 0,06 s oturma; takasta iki kart birlikte 0,32 s, 6 mm
     /// kalkışlı düz yol) ya da geçersiz (0,25 s yay: düzlemde in-out, z 10 mm·sin(πt), eğim 0'a). Geçersiz cepler bütün sürükleme
-    /// boyunca sönük. Kilitli planda kalkış yok; basışta 2 mm yanal sarsıntı (0,18 s) ve "tok".</item>
+    /// boyunca sönük. Pano komut almazken (baskın sürüyor, harekât bitti) kalkış yok; basışta 2 mm yanal sarsıntı (0,18 s) ve "tok".</item>
     /// <item><b>Hedef:</b> cep, BOŞTA, İŞ EMRİ ve DEPO bandı imlecin ışınının pano yüzü düzlemiyle (z = <see cref="BoardLayout.FaceZ"/>)
     /// kesişiminden (<see cref="BoardLayout.ZoneAt"/>); HURDA ve eşya sürüklemesinde kişi kartı çarpıştırıcılarıyla (tutulan kartın
     /// çarpıştırıcısı kapalı). Işın <c>eventData.position</c>'dan ve kendi kamerasından kurulur (<c>pointerCurrentRaycast</c> ya da
@@ -668,7 +668,7 @@ namespace Corrigible.Desk
             if (c == null || !Ready || held != null || waiting != null || Owns(c)) return;
             if (!editable)
             {
-                // Kilitli plan: basışta 2 mm yanal sarsıntı ve "tok" (üzerine gelmede değil; fare gezinirken tıkırdamasın)
+                // Pano komut almıyor: basışta 2 mm yanal sarsıntı ve "tok" (üzerine gelmede değil; fare gezinirken tıkırdamasın)
                 c.Shake(DenyMm, DenyS);
                 Emit(BoardSound.Deny);
             }

@@ -189,6 +189,17 @@ namespace Corrigible.Desk.Tests
             Assert.AreNotEqual("SUNUCU ÖDÜLÜ BEKLİYOR · KAPI ÇEKMECESİ", CrtViewBuilder.Screen(sim, false).Hint, "ipucu kalktı");
         }
 
+        /// <summary>Baskından dönen ekip aynı vardiya yeniden çıkamaz: görev fişi panoyu değil sonraki vardiyayı söyler.</summary>
+        [Test]
+        public void DisabledReason_AfterARaid_SaysNextShift()
+        {
+            var sim = FacilityDeskKit.New();
+            FacilityDeskKit.StartFirst(sim);
+            FacilityDeskKit.ResolveRaid(sim, false, 0, 0, 0);
+            Assert.AreEqual(Loc.T("SONRAKİ VARDİYA"), RaidPaperFacts.DisabledReason(sim));
+            Assert.AreEqual(Loc.T("SONRAKİ VARDİYA"), LiberationMapBuilder.Slip(sim, sim.S.Liberation.CurrentRegion).ActionNote);
+        }
+
         [Test]
         public void Report_GearRow_ClampAndDog_DropsBeforeReward()
         {

@@ -65,7 +65,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>Kadronun ilk kişisi giriş odasında düşer ve ekipçe çıkarılır (yatıyor), üçüncüsü kaçışta geride kalır (ölür); baskın
-        /// oda zinciriyle kazanılır (tek kip), plan kilitli kalır.</summary>
+        /// oda zinciriyle kazanılır (tek kip).</summary>
         static Simulation RaidWithLoss(out string lost, out string rescued)
         {
             var sim = Ready();
@@ -84,7 +84,7 @@ namespace Corrigible.Desk.Tests
             var b = sim.Board;
             var sb = new StringBuilder();
             sb.Append(sim.S.Rng.State).Append('|').Append(sim.Record.commands.Count).Append('|').Append(sim.S.Day).Append('|')
-              .Append(sim.Shelter.Supplies.ToString("R")).Append('|').Append(b.Locked).Append(b.Printed).Append('|');
+              .Append(sim.Shelter.Supplies.ToString("R")).Append('|').Append(b.Printed).Append('|');
             foreach (var p in b.People)
                 sb.Append(p.Id).Append(p.Job).Append(p.Hp).Append(p.Down).Append(p.Restricted).Append(p.Move).Append(p.MaxHp).Append(p.Growth).Append(p.HpGains)
                   .Append(string.Join(",", p.Experience.Select(x => x.Subject + x.Points))).Append(';');
@@ -101,7 +101,7 @@ namespace Corrigible.Desk.Tests
             return sb.ToString();
         }
 
-        // ---------------------------------------------------------------- başlık ve kilit
+        // ---------------------------------------------------------------- başlık ve düzenlenebilirlik
 
         [Test]
         public void Header_AtV001_AfterRetire_ReadsDesignValue()
@@ -109,8 +109,6 @@ namespace Corrigible.Desk.Tests
             var s = Build(Retired());
             // Tasarım değeri 2,1 idi (tüketim 0,35); aşama 8 dengesiyle (2026-11-15) 8 × 0,40 − 0,7 = 2,5
             Assert.AreEqual("V.001 · erzak 24 (" + Minus + "2,5) · 8/10 kişi", s.Header);
-            Assert.IsFalse(s.Locked);
-            Assert.AreEqual("", s.LockReason);
             Assert.AreEqual("PLAN AÇIK · 8/10 kişi", s.EntryLine);
             Assert.AreEqual("1 eşya → 1 metal", s.HurdaPlateLine);
             Assert.AreEqual(s.HurdaPlateLine, s.HurdaLine);
@@ -129,36 +127,36 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("S.001 · rations 24 (" + Minus + "2.5) · 8/10 people", s.Header);
         }
 
+        /// <summary>Pano kilitlenmez: yalnız baskın sürerken düzenlenemez; baskın bitince ve fiş basılınca kartlar ve tarifler yine tutulur, giriş
+        /// satırı hep "PLAN AÇIK".</summary>
         [Test]
-        public void LockReason_RaidOrderedStaysAfterResolve_PrintedShiftWins()
+        public void Plan_StaysOpen_AfterTheRaidAndAfterTheSlip()
         {
-            var sim = Ready();
+            void Open(BoardSnapshot s, bool editable, string when)
+            {
+                Assert.AreEqual((editable, editable, editable), (s.Editable, s.RecipesDraggable, s.Order.CardDraggable), when);
+                StringAssert.StartsWith("PLAN AÇIK · ", s.EntryLine, when);
+            }
+            var sim = ArmorOrder();
+            Open(Build(sim), true, "plan");
             Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);
-            var during = Build(sim);
-            Assert.IsTrue(during.Locked);
-            Assert.IsFalse(during.Editable);
-            Assert.AreEqual("baskın emri verildi", during.LockReason);
-            Assert.AreEqual("PLAN KİLİTLİ · baskın emri verildi", during.EntryLine);
+            Open(Build(sim), false, "baskın sürerken");
             FacilityDeskKit.WinRaid(sim);
             Assert.IsNull(sim.S.Raid);
-            Assert.AreEqual("baskın emri verildi", Build(sim).LockReason, "Baskın çözülünce plan vardiya sonuna kadar kilitli kalır.");
-
-            var printed = Retired();
-            Assert.IsTrue(printed.PrintShift().Ok, printed.BoardPlanCheck());
-            var s = Build(printed);
-            Assert.IsTrue(s.Locked);
-            Assert.AreEqual("devir fişi basıldı", s.LockReason);
+            Open(Build(sim), true, "baskından sonra");
+            Assert.IsTrue(sim.PrintShift().Ok, sim.BoardPlanCheck());
+            Open(Build(sim), true, "fişten sonra");
         }
 
         [Test]
-        public void Editable_FollowsLockInputBlockAndStoryHold()
+        public void Editable_FollowsInputBlockAndStoryHold_NotThePrintedSlip()
         {
             var sim = Retired();
             Assert.IsTrue(Build(sim).Editable);
             Assert.IsFalse(Build(sim, inputBlocked: true).Editable);
             Assert.IsFalse(Build(sim, storyHold: true).Editable);
             Assert.IsTrue(sim.PrintShift().Ok);
-            Assert.IsFalse(Build(sim).Editable);
+            Assert.IsTrue(Build(sim).Editable, "basılı fiş panoyu kilitlemez");
             var empty = PlanningBoardSnapshotBuilder.Build(null, null, false, false, false);
             Assert.IsFalse(empty.Editable);
             Assert.AreEqual(4, empty.Materials.Count(m => m != null));
@@ -857,13 +855,13 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(done.Card);
             CollectionAssert.AreEqual(new[] { "armor" }, sim.Board.LastCompleted);
 
-            // kilitli plan: kart ve tarifler tutulmaz
+            // basılı fiş: kart ve tarifler yine tutulur
             var printed = ArmorOrder();
             Ok(printed.PrintShift());
-            var locked = Build(printed);
-            Assert.IsFalse(locked.RecipesDraggable);
-            Assert.IsFalse(locked.Order.CardDraggable);
-            Assert.AreEqual(OrderState.Full, locked.Order.State);
+            var open = Build(printed);
+            Assert.IsTrue(open.RecipesDraggable);
+            Assert.IsTrue(open.Order.CardDraggable);
+            Assert.AreEqual(OrderState.Full, open.Order.State);
         }
 
         [Test]

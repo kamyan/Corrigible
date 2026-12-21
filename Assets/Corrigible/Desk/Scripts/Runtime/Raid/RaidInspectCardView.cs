@@ -1,6 +1,7 @@
 using Corrigible.Core;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace Corrigible.Desk
@@ -20,7 +21,9 @@ namespace Corrigible.Desk
         [SerializeField] SteelPanelGraphic panel;
         [Header("Başlık")]
         [SerializeField] TMP_Text title;
-        [SerializeField] Image wrench, civil;
+        [SerializeField] Image wrench;
+        [Tooltip("Telsiz istasyonunun başlık simgesi.")]
+        [SerializeField, FormerlySerializedAs("civil")] Image station;
         [Header("CAN satırı (hep ilk satır)")]
         [SerializeField] TMP_Text healthLabel;
         [SerializeField] SteelPartGraphic[] pips = System.Array.Empty<SteelPartGraphic>();
@@ -73,14 +76,14 @@ namespace Corrigible.Desk
 
         void Title(RaidTheme t, RaidInspectorModel model)
         {
-            bool civilian = model.Tone == RaidInspectTone.Civil;
+            bool isStation = model.Tone == RaidInspectTone.Station;
             Color ink = model.Tone switch
             {
-                RaidInspectTone.Ai => t.Get(Key + "title.ai"), RaidInspectTone.Own => t.Get(Key + "title.ok"), RaidInspectTone.Civil => t.Get(Key + "title.civ"), _ => t.Get(Ink + "ink"),
+                RaidInspectTone.Ai => t.Get(Key + "title.ai"), RaidInspectTone.Own or RaidInspectTone.Station => t.Get(Key + "title.ok"), _ => t.Get(Ink + "ink"),
             };
-            wrench.gameObject.SetActive(model.Wrench && !civilian); wrench.color = ink;
-            civil.gameObject.SetActive(civilian); civil.color = ink;
-            float x = t.Number(Key + (model.Wrench || civilian ? "title.iconXPx" : "title.xPx"));
+            wrench.gameObject.SetActive(model.Wrench && !isStation); wrench.color = ink;
+            station.gameObject.SetActive(isStation); station.color = ink;
+            float x = t.Number(Key + (model.Wrench || isStation ? "title.iconXPx" : "title.xPx"));
             // Ek5-G7 (sa8.js:85, ui7.js:66): kuralın kartında başlık kuralın uiText'i; simgeler tonun renginde kalır
             title.text = DeskText.Upper(model.Title); t.steelText.Paint(title, model.RuleTitle ?? ink);
             title.rectTransform.anchoredPosition = new Vector2(x, title.rectTransform.anchoredPosition.y);
@@ -113,7 +116,7 @@ namespace Corrigible.Desk
             {
                 squares[i].gameObject.SetActive(i < max);
                 if (i >= max) continue;
-                squares[i].Kind = i >= hp ? SteelPartGraphic.PartKind.PipLost : tone == RaidInspectTone.Own ? SteelPartGraphic.PartKind.Pip : SteelPartGraphic.PartKind.PipAi;
+                squares[i].Kind = i >= hp ? SteelPartGraphic.PartKind.PipLost : tone is RaidInspectTone.Own or RaidInspectTone.Station ? SteelPartGraphic.PartKind.Pip : SteelPartGraphic.PartKind.PipAi;
                 squares[i].rectTransform.anchoredPosition = new Vector2(x + i * step, squares[i].rectTransform.anchoredPosition.y);
             }
             return x + Mathf.Min(max, squares.Length) * step;

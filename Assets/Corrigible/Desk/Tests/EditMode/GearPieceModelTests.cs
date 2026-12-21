@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Corrigible.Core;
 using Corrigible.Game.Raid;
 using NUnit.Framework;
 using TMPro;
@@ -14,7 +15,7 @@ namespace Corrigible.Desk.Tests
     /// kütüphanesinden kurulmuş prefab'lar. Sözleşme: kütüphane alanları dolu; kök ölçeksiz ve dönüşsüz; birim ve engelde gövde dolu,
     /// görünen her renderer parlamaya katılır, çarpıştırıcı var; süslerde RaidPiece ve çarpıştırıcı yok (iç içe sandık hariç, tahta
     /// kaldırır); mesh'ler asset (çalışma anında geometri üretilmez); her alt meshin malzemesi var; kırmızı ve ışıma yok; üçgen bütçesi
-    /// (engel ve süs ≤ 400, birim ≤ 1500); Unit/Object dalları kendi alanını döndürür, yedek ölçek uygulanmaz. Aşama 11: saha rölesi
+    /// (engel ve süs ≤ 400, birim ≤ 1500); Unit/Object dalları kendi alanını döndürür, yedek ölçek uygulanmaz. Telsiz istasyonu: saha rölesinin modeli
     /// (<c>relay</c>, nesne bütçesi) aynı sözleşmeyle.
     /// </summary>
     public sealed class GearPieceModelTests
@@ -143,14 +144,14 @@ namespace Corrigible.Desk.Tests
             {
                 ("taret", lib.turret, true), ("yem", lib.decoy, true), ("vinc", lib.winch, true), ("kopek", lib.dog, true),
                 ("tel", lib.wire, false), ("kalas", lib.plank, false), ("hurda", lib.scrap, false),
-                // Tesis aşama 11: savunmanın saha rölesi (nesne; ekip tarafı, kırmızı yok)
-                ("role", lib.relay, false),
+                // Telsiz istasyonu (kayıt 27): tasarımın saha rölesi (nesne; ekip tarafı, kırmızı yok)
+                (Baskin.StationKind, lib.relay, false),
             };
             foreach (var (kind, piece, unit) in pieces)
             {
                 Assert.IsNotNull(piece, kind + " parçası atanmış");
-                // Ek 4 · E5 B4: köpek (ortak/kopek) ve saha rölesi (ortak/saha_rolesi, tek kareye ölçekli; S38) tasarımın GLB'leri
-                if (kind == "kopek" || kind == "role") GlbCommon(kind, piece.gameObject);
+                // Ek 4 · E5 B4: köpek (ortak/kopek) ve telsiz istasyonu (ortak/saha_rolesi, tek kareye ölçekli; S38) tasarımın GLB'leri
+                if (kind == "kopek" || kind == Baskin.StationKind) GlbCommon(kind, piece.gameObject);
                 // Ek 5 · G2a: kalas ve hurda tasarımın GLB'leri (kural/kalas, kural/hurda); hurdanın kırığı sönük makine gözü: koyu kırmızı tasarımın
                 else if (kind == "kalas" || kind == "hurda") GlbCommon(kind, piece.gameObject, kind != "hurda");
                 else Common(kind, piece.gameObject, unit ? 1500 : 400);
@@ -174,7 +175,7 @@ namespace Corrigible.Desk.Tests
             Assert.Greater(H(lib.plank), H(lib.scrap), "kalas hurdadan yüksek");
             Assert.Less(H(lib.dog), H(lib.technician), "köpek piyondan alçak");
             Assert.AreEqual(8, pieces.Select(p => p.piece).Distinct().Count(), "her tür kendi parçası");
-            Assert.Greater(H(lib.relay), H(lib.scrap), "röle (anten direği) hurdadan yüksek");
+            Assert.Greater(H(lib.relay), H(lib.scrap), "istasyon (anten direği) hurdadan yüksek");
             CollectionAssert.DoesNotContain(new Object[] { lib.drone, lib.civilian, lib.technician, lib.cooling }, lib.Unit("taret"), "dron, sivil ya da yedek değil");
         }
 
@@ -215,8 +216,8 @@ namespace Corrigible.Desk.Tests
                     Assert.AreEqual(lib.barrierFallbackScale, lib.FallbackScale(kind), kind);
                 }
                 Assert.AreSame(lib.drone, lib.Unit("dron"), "eski türler aynı");
-                Assert.AreSame(lib.civilian, lib.Object("civ"));
-                Assert.AreEqual(Vector3.one, lib.FallbackScale("civ"));
+                Assert.AreSame(lib.relay, lib.Object(Baskin.StationKind), "telsiz istasyonu");
+                Assert.AreEqual(Vector3.one, lib.FallbackScale(Baskin.StationKind));
             }
             finally { Object.DestroyImmediate(lib); }
         }

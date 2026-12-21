@@ -126,10 +126,10 @@ namespace Corrigible.Desk.Tests
                 Planning = true, Siege = true, RegionId = "weu", Code = "KYGA · HAREKÂT FORMU · OP-07 · V.019", Region = "BATI AVRUPA",
                 Building = Loc.T("Devlet arşivi"), Progress = "SEKTÖRLER 3/3",
                 TaskHead = Loc.F("SAVUNMA · {0:00} {1}", 1, "KABLO GALERİSİ"),
-                Task = Loc.F("Kanadı üç odada savun: {0} tur dayan, röleyi koru. Bırakırsan kanat düşer, güven −{1}.", 6, 1),
+                Task = Loc.F("Kanadı savun: {0} dalgayı durdur, telsiz istasyonlarını koru. Bırakırsan kanat düşer, güven −{1}.", 3, 1),
                 Cost = FacilityDefenseText.Cost,
                 TeamName = Loc.T("SAHA KADROSU"), TeamStamp = Loc.T("KADRO EKSİK · PANOYU DÜZENLE"),
-                HasAction = true, Action = FacilityDefenseText.DefendAction, ActionCost = Loc.F("{0} tur", 6),
+                HasAction = true, Action = FacilityDefenseText.DefendAction, ActionCost = Loc.F("{0} dalga", 3),
                 ActionState = SlipActionState.Shortfall, Shortfall = Loc.F("Fon yetersiz · {0} gerekli", 20),
                 HasYield = true, YieldEnabled = true, Yield = FacilityDefenseText.YieldAction, YieldCost = Loc.F("güven −{0}", 1),
             };

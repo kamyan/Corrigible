@@ -12,8 +12,8 @@ using Object = UnityEngine.Object;
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// Ek5-E13b · Baskın HUD'unun on iki paneli birlikte (PROMPT_rev6_ek5.md §3.7, 1920 × 1080): TUR, sağ üst düğmeler, SIRA, kişi kartı, inceleme
-    /// kartı, Geri al + EMRİ İLET, makine paneli, rehberin notu, saha günlüğü, son tur onayı, olay şeridi, sonuç kartı. Hedef dikdörtgenler jetondan
+    /// Ek5-E13b · Baskın HUD'unun on üç paneli birlikte (PROMPT_rev6_ek5.md §3.7, 1920 × 1080): TUR, TELSİZ İSTASYONLARI (tasarımda yok), sağ üst düğmeler, SIRA, kişi kartı, inceleme
+    /// kartı, Geri al + EMRİ İLET, makine paneli, rehberin notu, saha günlüğü, emrin onayı, olay şeridi, sonuç kartı. Hedef dikdörtgenler jetondan
     /// (<c>hud.ek5</c>) hesaplanır; yanındaki sayılar belgeden elle yazılıdır. Bir arada açılabilen paneller iki dilde, en uzun yazılarıyla da
     /// birbirine değmez ve hiçbir yazı panelinden taşmaz. Tek tek panellerin içi kendi testlerinde. Sahnesiz.
     /// </summary>
@@ -35,10 +35,10 @@ namespace Corrigible.Desk.Tests
                 T On<T>(Object view, string field) where T : Object => PersonCardProbe.Get<T>(view, field);
                 Panels = new Dictionary<string, Component>
                 {
-                    ["TUR"] = Of<RaidTurnPanelView>("turnPanel"), ["TELSİZ"] = On<UnityEngine.UI.Button>(top, "log"), ["KURALLAR"] = On<UnityEngine.UI.Button>(top, "rules"), ["GERİ ÇEKİL"] = On<UnityEngine.UI.Button>(top, "retreat"),
+                    ["TUR"] = Of<RaidTurnPanelView>("turnPanel"), ["istasyon"] = Of<RaidStationPanelView>("stationPanel"), ["TELSİZ"] = On<UnityEngine.UI.Button>(top, "log"), ["KURALLAR"] = On<UnityEngine.UI.Button>(top, "rules"), ["GERİ ÇEKİL"] = On<UnityEngine.UI.Button>(top, "retreat"),
                     ["SIRA"] = On<SteelPanelGraphic>(top, "orders"), ["kişi"] = Of<RaidPersonCardView>("personCard"), ["inceleme"] = Of<RaidInspectCardView>("inspectCard"),
                     ["Geri al"] = On<UnityEngine.UI.Button>(command, "undo"), ["EMRİ İLET"] = On<UnityEngine.UI.Button>(command, "end"), ["makineler"] = On<SteelPanelGraphic>(command, "machines"),
-                    ["rehber"] = rig.Hud.GuideNote, ["günlük"] = Of<RaidFieldLogView>("fieldLog"), ["son tur"] = Of<RaidConfirmPanelView>("endConfirm"), ["geri çekilme"] = Of<RaidConfirmPanelView>("retreatConfirm"),
+                    ["rehber"] = rig.Hud.GuideNote, ["günlük"] = Of<RaidFieldLogView>("fieldLog"), ["onay"] = Of<RaidConfirmPanelView>("endConfirm"), ["geri çekilme"] = Of<RaidConfirmPanelView>("retreatConfirm"),
                     ["olay"] = Of<RaidEventStripView>("eventStrip"), ["sonuç"] = Result, ["kurallar kartı"] = rig.Panels.Rules, ["duraklatma"] = rig.Panels.Pause.GetComponentInChildren<SteelPanelGraphic>(true),
                 };
             }
@@ -69,7 +69,14 @@ namespace Corrigible.Desk.Tests
         static Rect Up(string key, string at, float x, float width, float height) => new Rect(x, 1080 - N(at + "[1]") - height, width, height);
         static float Tall(string key, int rows) => N(key + ".headPx") + rows * N(key + ".stepPx") + N(key + ".footPx");
 
-        static Rect Turn(int turns) => new Rect(N("turn.atPx[0]"), N("turn.atPx[1]"), Mathf.Max(N("turn.minWidthPx"), N("turn.cellsXPx") + turns * N(turns > N("turn.manyAbove") ? "turn.stepManyPx" : "turn.stepPx") + N("turn.padRightPx")), N("turn.heightPx"));
+        /// <summary>Odanın takvimi varsa sekiz tur hücresi, yoksa en dar hâl.</summary>
+        static Rect Turn(bool calendar) => new Rect(N("turn.atPx[0]"), N("turn.atPx[1]"), Mathf.Max(N("turn.minWidthPx"), calendar ? N("turn.cellsXPx") + 8 * N("turn.stepPx") + N("turn.padRightPx") : 0), N("turn.heightPx"));
+        /// <summary>Üç istasyon, en çok <paramref name="hp"/> can: simge, can kareleri ve aralık sığmazsa panel genişler.</summary>
+        static Rect Stations(int hp)
+        {
+            float pad = N("station.xPx"), gap = N("station.gapPx"), group = Mathf.Max((N("station.widthPx") - 2 * pad) / 3, N("station.pipsXPx") + hp * (N("station.pipPx") + N("station.pipGapPx")) + gap);
+            return new Rect(N("station.atPx[0]"), N("station.atPx[1]"), Mathf.Max(N("station.widthPx"), 2 * pad + 3 * group - gap), N("station.heightPx"));
+        }
         static Rect Person(int rows) => Up("card", "card.atPx", N("card.atPx[0]"), N("card.widthPx"), N("card.headPx") + rows * N("card.row.stepPx") + N("card.footPx"));
         static Rect Inspect(int rows, float bottom = 0) { var r = Up("inspect", "inspect.atPx", Right("inspect", N("inspect.widthPx")), N("inspect.widthPx"), Tall("inspect", rows)); if (bottom > 0) r.y = bottom - r.height; return r; }
         static Rect Guide(int lines, bool right) { string side = right ? "guide.right" : "guide.left"; float w = N(side + ".widthPx"); return Up("guide", side + ".atPx", right ? Right(side, w) : N(side + ".atPx[0]"), w, Tall("guide", lines)); }
@@ -84,9 +91,12 @@ namespace Corrigible.Desk.Tests
         static RaidInspectorModel Machine(params string[] rows) => new RaidInspectorModel { Title = Baskin.UnitTypes["bakim"].Name, Tone = RaidInspectTone.Ai, Wrench = true, Hp = 2, Max = 2, Rows = rows.Select(r => Row(r)).ToArray() };
         static TutorialNoteData Note(string title, string body, bool first) => new TutorialNoteData { Head = Loc.T("REHBER"), Step = first ? Loc.T("İLK KEZ") : Loc.F("ADIM {0}/{1}", 12, 35), Title = title, Body = body, ShowOk = true, Ok = first ? Loc.T("ANLADIM") : Loc.T("SONRAKİ"), Skip = first ? null : Loc.T("EĞİTİMİ BİTİR") };
 
-        static RaidViewModel Vm(int turn, int turns, Action<RaidViewModel> set = null)
+        static RaidStationModel[] Three(int max, params int[] hp) => hp.Select((h, i) => new RaidStationModel { Hp = h, Max = max, Cell = "B" + (2 + i) }).ToArray();
+
+        /// <summary>Takvimi olan oda (tur hücreleri açık), üç sağlam istasyon.</summary>
+        static RaidViewModel Vm(int turn, Action<RaidViewModel> set = null)
         {
-            var vm = RaidPanelsRig.Vm(); vm.Turn = turn; vm.Turns = turns; vm.CanUndo = true; vm.LastTurn = turn == turns;
+            var vm = RaidPanelsRig.Vm(); vm.Turn = turn; vm.TurnEvents = new string[turn + 8]; vm.TurnEventColor = new Color32(0x9B, 0x6B, 0xE6, 255); vm.CanUndo = true; vm.Stations = Three(3, 3, 3, 3);
             vm.Team = new[] { Person('T', "Agnes", Loc.T("Teknisyen")), Person('E', "Walter", Loc.T("EMP uzmanı")), Person('A', "Quinn", Loc.T("Analist")) }; set?.Invoke(vm); return vm;
         }
 
@@ -94,10 +104,10 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Kartların hâlleri (R01, R02, R04, R06, R08, R09, R10), tasarımın satır sayılarıyla, iki dilde: her panel jetonun dediği dikdörtgende ve bu
-        /// belgede yazan yerde; on iki panelin hepsi en az bir kez ölçülür.
+        /// belgede yazan yerde; on üç panelin hepsi en az bir kez ölçülür. Takvimsiz odada TUR dar, istasyonsuz örnek tahtada istasyon paneli kapalı.
         /// </summary>
         [Test]
-        public void TwelvePanels_SitInTheDesignsRectangles([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
+        public void Panels_SitInTheDesignsRectangles([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
         {
             With(d =>
             {
@@ -113,19 +123,22 @@ namespace Corrigible.Desk.Tests
                     foreach (var (panel, key, x, y, w, h) in new[] { ("TELSİZ", "buttons.log", 1504f, 16f, 124f, 50f), ("KURALLAR", "buttons.rules", 1636, 16, 138, 50), ("GERİ ÇEKİL", "buttons.retreat", 1782, 16, 122, 50), ("SIRA", "buttons.orders", 1708, 76, 196, 46) })
                     { Near(new Rect(x, y, w, h), Fixed(key), panel + ": jeton"); Near(Fixed(key), open[panel], lang + " " + card + " · " + panel); seen.Add(panel); }
                 }
-                (string, Rect, float, float, float, float) T8 = ("TUR", Turn(8), 16, 16, 370, 116), Undo = ("Geri al", Fixed("undo"), 1504, 976, 116, 88), End = ("EMRİ İLET", Fixed("end"), 1632, 976, 272, 88);
+                (string, Rect, float, float, float, float) T8 = ("TUR", Turn(true), 16, 16, 370, 116), Sta = ("istasyon", Stations(3), 16, 140, 283, 82), Undo = ("Geri al", Fixed("undo"), 1504, 976, 116, 88), End = ("EMRİ İLET", Fixed("end"), 1632, 976, 272, 88);
 
                 // "Bir\niki": tasarımın iki satırı, dile bağlı olmadan
-                Check("R01", d.Show(Vm(1, 8, v => v.HoverCard = Machine("E4’e vurur · sıra 1")), Note("NOT", "Bir\niki", false)), T8, Undo, End, ("rehber", Guide(2, false), 16, 872, 420, 192), ("inceleme", Inspect(2), 1504, 842, 400, 118));
-                Check("R02", d.Show(Vm(1, 8, v => { Pick(v, 0, Row("1"), Row("2"), Row("3"), Row("4")); v.HoverCard = new RaidInspectorModel { Title = "F5", Rows = new[] { Row("3") } }; })), T8, Undo, End, ("kişi", Person(4), 16, 736, 380, 328), ("inceleme", Inspect(1), 1504, 872, 400, 88));
-                Check("R04", d.Show(Vm(2, 8, v => { v.Phase = "enemy"; v.Locked = true; v.FieldLog = new RaidFieldLogModel { Lines = new[] { "a", "b", "c" }.Select(s => new RaidFieldLogLine { Text = s }).ToArray() }; })), T8, Undo, ("günlük", Log(3), 16, 931, 420, 133), ("makineler", Fixed("end"), 1632, 976, 272, 88));
-                float woke = 0; var r06 = d.Show(Vm(5, 8, v => { Pick(v, 1, Row("1"), Row("2"), Row("3"), Row("4")); v.Events = new List<RaidEventModel> { News(RaidEventKind.Wake, 4) }; }), Note("YÜK", "Bir\niki", true), true);
-                woke = d.Width("olay", "text") + N("event.text.font[3]"); Check("R06", r06, T8, Undo, End, ("kişi", Person(4), 16, 736, 380, 328), ("rehber", Guide(2, true), 1504, 768, 400, 192), ("olay", Event(woke), 960 - (woke + 80) / 2, 16, woke + 80, 54));
-                Check("R06 + inceleme", d.Show(Vm(5, 8, v => v.HoverCard = Machine("sıra 1")), Note("YÜK", "Bir\niki", true), true), T8, Undo, End, ("rehber", Guide(2, true), 1504, 768, 400, 192), ("inceleme", Inspect(2, Guide(2, true).yMin - N("guide.inspectGapPx")), 1504, 638, 400, 118));
-                Check("R08", d.Show(Vm(8, 8, v => { Pick(v, 2, Row("1"), Row("2"), Row("3")); v.EndConfirm = true; v.LastTurnLines = new[] { new RaidConfirmLine { Strong = "Quinn" } }; })), T8, ("kişi", Person(3), 16, 786, 380, 278), ("son tur", Confirm(1), 1504, 912, 400, 152));
-                Check("R09", d.Show(Over(new[] { "1", "2", "3" })), T8, ("sonuç", Result(1, 1, 1), 1300, 300, 560, 372));
-                Check("R10", d.Show(Vm(4, 10, v => v.CanUndo = false)), ("TUR", Turn(10), 16, 16, 382, 116), Undo, End);
-                CollectionAssert.AreEquivalent(new[] { "TUR", "TELSİZ", "KURALLAR", "GERİ ÇEKİL", "SIRA", "kişi", "inceleme", "Geri al", "EMRİ İLET", "makineler", "rehber", "günlük", "son tur", "olay", "sonuç" }, seen, "on iki panelin hepsi");
+                Check("R01", d.Show(Vm(1, v => v.HoverCard = Machine("E4’e vurur · sıra 1")), Note("NOT", "Bir\niki", false)), T8, Sta, Undo, End, ("rehber", Guide(2, false), 16, 872, 420, 192), ("inceleme", Inspect(2), 1504, 842, 400, 118));
+                Check("R02", d.Show(Vm(1, v => { Pick(v, 0, Row("1"), Row("2"), Row("3"), Row("4")); v.HoverCard = new RaidInspectorModel { Title = "F5", Rows = new[] { Row("3") } }; })), T8, Sta, Undo, End, ("kişi", Person(4), 16, 736, 380, 328), ("inceleme", Inspect(1), 1504, 872, 400, 88));
+                Check("R04", d.Show(Vm(2, v => { v.Phase = "enemy"; v.Locked = true; v.FieldLog = new RaidFieldLogModel { Lines = new[] { "a", "b", "c" }.Select(s => new RaidFieldLogLine { Text = s }).ToArray() }; })), T8, Sta, Undo, ("günlük", Log(3), 16, 931, 420, 133), ("makineler", Fixed("end"), 1632, 976, 272, 88));
+                float woke = 0; var r06 = d.Show(Vm(5, v => { Pick(v, 1, Row("1"), Row("2"), Row("3"), Row("4")); v.Events = new List<RaidEventModel> { News(RaidEventKind.Wake, 4) }; }), Note("YÜK", "Bir\niki", true), true);
+                woke = d.Width("olay", "text") + N("event.text.font[3]"); Check("R06", r06, T8, Sta, Undo, End, ("kişi", Person(4), 16, 736, 380, 328), ("rehber", Guide(2, true), 1504, 768, 400, 192), ("olay", Event(woke), 960 - (woke + 80) / 2, 16, woke + 80, 54));
+                Check("R06 + inceleme", d.Show(Vm(5, v => v.HoverCard = Machine("sıra 1")), Note("YÜK", "Bir\niki", true), true), T8, Sta, Undo, End, ("rehber", Guide(2, true), 1504, 768, 400, 192), ("inceleme", Inspect(2, Guide(2, true).yMin - N("guide.inspectGapPx")), 1504, 638, 400, 118));
+                Check("R08", d.Show(Vm(8, v => { Pick(v, 2, Row("1"), Row("2"), Row("3")); v.EndConfirm = true; v.Unused = new[] { Idle("Quinn", 0) }; })), T8, Sta, ("kişi", Person(3), 16, 786, 380, 278), ("onay", Confirm(1), 1504, 912, 400, 152));
+                Check("R09", d.Show(Over(new[] { "1", "2", "3" })), T8, Sta, ("sonuç", Result(1, 1, 1), 1300, 300, 560, 372));
+                Check("R10", d.Show(Vm(4, v => v.CanUndo = false)), T8, Sta, Undo, End);
+                Check("takvimsiz oda", d.Show(Vm(4, v => { v.TurnEvents = null; v.TurnEventColor = null; })), ("TUR", Turn(false), 16, 16, 250, 116), Sta, Undo, End);
+                Check("dört canlı istasyonlar", d.Show(Vm(4, v => v.Stations = Three(4, 4, 2, 0))), T8, ("istasyon", Stations(4), 16, 140, 325, 82), Undo, End);
+                Check("örnek tahta", d.Show(Vm(4, v => v.Stations = Three(3))), T8, Undo, End);
+                CollectionAssert.AreEquivalent(new[] { "TUR", "istasyon", "TELSİZ", "KURALLAR", "GERİ ÇEKİL", "SIRA", "kişi", "inceleme", "Geri al", "EMRİ İLET", "makineler", "rehber", "günlük", "onay", "olay", "sonuç" }, seen, "on üç panelin hepsi");
             });
         }
 
@@ -135,9 +148,11 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(want.x, got.x, .1f, say); Assert.AreEqual(want.y, got.y, .1f, say); Assert.AreEqual(want.width, got.width, .1f, say); Assert.AreEqual(want.height, got.height, .1f, say);
         }
 
-        static RaidViewModel Over(string[] values) => Vm(8, 8, v =>
+        static RaidUnusedModel Idle(string name, int threat) => new RaidUnusedModel { Letter = 'A', Name = name, Move = true, Ability = true, ThreatOrder = threat };
+
+        static RaidViewModel Over(string[] values) => Vm(8, v =>
         {
-            v.Finished = v.Success = true; v.Phase = "won"; v.ResultHead = RaidResultText.Head(14); v.ResultTitle = Loc.T("SEKTÖR GERİ ALINDI"); var labels = new[] { Loc.T("HEDEF"), Loc.T("SİVİL"), Loc.T("TAHLİYE") };
+            v.Finished = v.Success = true; v.Phase = "won"; v.ResultHead = RaidResultText.Head(14); v.ResultTitle = Loc.T("SEKTÖR GERİ ALINDI"); var labels = new[] { Loc.T("HEDEF"), Loc.T("İSTASYON"), Loc.T("TAHLİYE") };
             v.ResultRows = values.Select((x, i) => new RaidResultRow { Label = labels[i], Value = x }).ToArray();
         });
 
@@ -154,18 +169,18 @@ namespace Corrigible.Desk.Tests
             var card = Machine(Loc.F("{0} · {1}", Loc.T("patlar · çevresine −1"), Loc.F("sıra {0}", 12)), Loc.T("Bitişik kareye vurur (2 hasar) ya da hasarlı hedef dolabı onarır."), Loc.T("Zırh"));
             var refused = News(RaidEventKind.Rejected, reason: Loc.T("Takip ve AYIR yalnız Katar vagonunun dönüş geçişinde olur.")); string four = Widest(PlanningTutorialFlow.FirstNotes.Select(n => PlanningTutorialFlow.BodyText(n, null)));
             string title = Widest(PlanningTutorialFlow.FirstNotes.Select(PlanningTutorialFlow.TitleText)); var record = new RaidFieldLogModel { Record = true, Lines = Enumerable.Range(0, 20).Select(_ => new RaidFieldLogLine { Text = Loc.T(Baskin.RegionEvents["raf"].Desc), Tone = RaidFieldLogTone.Old }).ToArray() };
-            var late = new[] { person + ", " + CandidateData.Founders[0] }.Select(n => new RaidConfirmLine { Strong = Loc.F("{0} yetişemez.", n) }).Concat(new[] { new RaidConfirmLine { Text = Loc.F("{0} geride kalırsa kalıcı olarak ölür.", person) }, new RaidConfirmLine { Text = Loc.F("{0} yerde: taşınmazsa ölür.", person) }, new RaidConfirmLine { Text = Loc.T("Köpek yükle kalırsa yük kaybedilir") } }).ToArray();
+            var idle = new[] { Idle(person, 12), Idle(Widest(CandidateData.Founders), 11), Idle(CandidateData.Founders[0], 10) }; var worn = Three(4, 4, 1, 0);
 
-            yield return ("kişi kartı on satır, inceleme, haber", Vm(10, 12, v => { Full(v); v.HoverCard = card; v.EventHeld = refused; }), null, false);
-            yield return ("kişi kartı, sağda not, inceleme, haber", Vm(10, 12, v => { Full(v); v.HoverCard = card; v.EventHeld = refused; }), Note(title, four, true), true);
-            yield return ("bütün kayıt, sağda not, inceleme, haber", Vm(10, 12, v => { v.FieldLog = record; v.HoverCard = card; v.EventHeld = refused; }), Note(title, four, false), false);
-            yield return ("sol altta not, en uzun haber", Vm(10, 12, v => { v.HoverCard = card; v.EventHeld = News(RaidEventKind.Barricade); }), Note(title, four, false), false);
-            yield return ("makine evresi, kurallar kartı", Vm(8, 12, v => { v.Phase = "enemy"; v.OpenPanel = "rules"; v.EventHeld = refused; v.FieldLog = new RaidFieldLogModel { Lines = Enumerable.Range(0, 3).Select(i => new RaidFieldLogLine { Text = Loc.F("{0} · {1} · sırada", 12, DeskText.Upper(Baskin.UnitTypes["bakim"].Name)), Tone = RaidFieldLogTone.Next }).ToArray() }; }), null, false);
-            yield return ("kurallar kartı, kişi kartı", Vm(8, 12, v => { Full(v); v.OpenPanel = "rules"; v.HoverCard = card; v.EventHeld = refused; }), null, false);
-            yield return ("emrin onayı", Vm(12, 12, v => { Full(v); v.EndConfirm = true; v.LastTurnLines = late; v.HoverCard = card; v.EventHeld = refused; }), null, false);
-            yield return ("geri çekilmenin onayı, sağda not", Vm(10, 12, v => { Full(v); v.RetreatArmed = true; v.HoverCard = card; v.EventHeld = refused; }), Note(title, four, true), true);
-            yield return ("duraklatma", Vm(10, 12, v => { Full(v); v.Paused = true; v.HoverCard = card; }), Note(title, four, true), true);
-            yield return ("sonuç, rehberin notu", Over(new[] { RaidResultText.Target(new[] { ("loot", 0, 1) }, true, true, false), "3", RaidResultText.Team(true, 1, 3, 1, new[] { person, "Quinn", "Walter" }, 1).Value }), Note(title, four, false), false);
+            yield return ("kişi kartı on satır, inceleme, haber", Vm(10, v => { Full(v); v.Stations = worn; v.HoverCard = card; v.EventHeld = refused; }), null, false);
+            yield return ("kişi kartı, sağda not, inceleme, haber", Vm(10, v => { Full(v); v.HoverCard = card; v.EventHeld = refused; }), Note(title, four, true), true);
+            yield return ("bütün kayıt, sağda not, inceleme, haber", Vm(10, v => { v.FieldLog = record; v.HoverCard = card; v.EventHeld = refused; }), Note(title, four, false), false);
+            yield return ("sol altta not, en uzun haber", Vm(10, v => { v.HoverCard = card; v.EventHeld = News(RaidEventKind.Barricade); }), Note(title, four, false), false);
+            yield return ("makine evresi, kurallar kartı", Vm(8, v => { v.Phase = "enemy"; v.OpenPanel = "rules"; v.EventHeld = refused; v.FieldLog = new RaidFieldLogModel { Lines = Enumerable.Range(0, 3).Select(i => new RaidFieldLogLine { Text = Loc.F("{0} · {1} · sırada", 12, DeskText.Upper(Baskin.UnitTypes["bakim"].Name)), Tone = RaidFieldLogTone.Next }).ToArray() }; }), null, false);
+            yield return ("kurallar kartı, kişi kartı", Vm(8, v => { Full(v); v.OpenPanel = "rules"; v.HoverCard = card; v.EventHeld = refused; }), null, false);
+            yield return ("emrin onayı", Vm(12, v => { Full(v); v.EndConfirm = true; v.Unused = idle; v.Stations = worn; v.HoverCard = card; v.EventHeld = refused; }), null, false);
+            yield return ("geri çekilmenin onayı, sağda not", Vm(10, v => { Full(v); v.RetreatArmed = true; v.HoverCard = card; v.EventHeld = refused; }), Note(title, four, true), true);
+            yield return ("duraklatma", Vm(10, v => { Full(v); v.Paused = true; v.HoverCard = card; }), Note(title, four, true), true);
+            yield return ("sonuç, rehberin notu", Over(new[] { RaidResultText.Target(new[] { ("loot", 0, 1) }, true, true, false), Loc.F("{0}/{1} ayakta", 3, 3), RaidResultText.Team(true, 1, 3, 1, new[] { person, "Quinn", "Walter" }, 1).Value }), Note(title, four, false), false);
         }
 
         /// <summary>Bir arada açılabilen paneller, en uzun yazılarıyla ve iki dilde: dikdörtgenleri kesişmez, hepsi ekranın içindedir.</summary>

@@ -188,7 +188,7 @@ namespace Corrigible.Desk.Tests
                 "etiketsiz sıra kutuları");
             var open = s.Items.Where(i => f.PlaceLabel(i.U, i.V)).ToList();
             Assert.AreEqual(place ? 1 : 0, open.Count, "bina etiketleri");
-            if (place) Assert.AreEqual("civil", open[0].Design, "SİVİL SUNUCU");
+            if (place) Assert.AreEqual("civil", open[0].Design, "İSTASYON (tasarımda sivil sunucu)");
             Assert.AreEqual(walk, f.WalkMarks, "yürüyüş alanı ve seçim halkası");
         }
 

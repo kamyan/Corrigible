@@ -459,7 +459,7 @@ namespace Corrigible.Desk
             Apply();
         }
 
-        /// <summary>Kilitli planda ret: yanal x'te <paramref name="mm"/> genlikli üç yarım dalga, <paramref name="seconds"/> içinde.</summary>
+        /// <summary>Pano komut almazken ret: yanal x'te <paramref name="mm"/> genlikli üç yarım dalga, <paramref name="seconds"/> içinde.</summary>
         public void Shake(float mm, float seconds)
         {
             EnsureInit();

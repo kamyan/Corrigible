@@ -364,11 +364,10 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(FacilityGear.RaidCharges(Sim.B, squad[i].Gear, Sim.Facility.Perks), u.GearLeft, what + ": " + u.Type + " hakkı");
             }
 
-            // Kurulum: makineler kalkar, olay yok, süre uzun (testin kurduğu kareler bozulmasın)
+            // Kurulum: makineler kalkar, olay yok (testin kurduğu kareler bozulmasın)
             yield return K.Settle(Src, what + " açılış");
             K.Calm(Src);
             Src.State.Ev = null;
-            Src.State.MaxTurns = Src.State.Turn + 10;
             Src.ClearHover();
             yield return K.Settle(Src, what + " kurulum");
 

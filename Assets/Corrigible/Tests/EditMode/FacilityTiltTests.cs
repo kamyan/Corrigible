@@ -20,7 +20,7 @@ namespace Corrigible.Tests
         static RaidParams P(int seed = 13) => Params(OcWing, seed);
         static Baskin.Pt Pt(int x, int y) => new Baskin.Pt(x, y);
 
-        /// <summary>Saldırı odası (Yalpa, Turn 3) ilk ziyaret tahtası: düz zemin, makinesiz, 5 turluk bütçe, makineler yürümez, verilen tur.
+        /// <summary>Saldırı odası (Yalpa, Turn 3) ilk ziyaret tahtası: düz zemin, makinesiz, makineler yürümez, verilen tur.
         /// Ek 5: önceki sürümde ara oda (A) tahtasıydı; tahta kuralları oda tipine bağlı değil.</summary>
         static Baskin.BState Mid(RaidParams p, int turn, params Baskin.Pt[] spots)
         {
@@ -29,7 +29,6 @@ namespace Corrigible.Tests
             Assert.AreEqual(3, B.Room.Turn, "saldırı odası kuzeye dönük");
             Assert.AreEqual("yalpa", B.Ev?.Id, "saldırı odası Yalpa'lı");
             Flat(B, spots);
-            B.MaxTurns = 5;
             B.StillTurns = 99;
             B.Turn = turn;
             return B;
@@ -72,15 +71,9 @@ namespace Corrigible.Tests
         [Test]
         public void Yalpa_Tilt_Schedule_WestEastWest()
         {
-            CollectionAssert.AreEqual(new[] { (2, -1), (4, 1) }, Baskin.TiltSchedule(5));
-            CollectionAssert.AreEqual(new[] { (2, -1), (4, 1), (6, -1) }, Baskin.TiltSchedule(8));
-            CollectionAssert.AreEqual(new[] { (2, -1) }, Baskin.TiltSchedule(4));
             var B = Mid(1, Pt(3, 3), Pt(3, 5), Pt(4, 1));
-            Assert.IsTrue(Baskin.TiltAt(B, 2) && Baskin.TiltAt(B, 4));
-            Assert.IsFalse(Baskin.TiltAt(B, 1) || Baskin.TiltAt(B, 3) || Baskin.TiltAt(B, 6), "bütçeyi aşan tur");
-            B.MaxTurns = 4;
-            Assert.IsFalse(Baskin.TiltAt(B, 4), "son turda yatış yok");
-            B.MaxTurns = 5;
+            CollectionAssert.AreEqual(new[] { (2, -1), (4, 1), (6, -1), (8, 1), (10, -1) },
+                Enumerable.Range(1, 11).Where(t => Baskin.TiltAt(B, t)).Select(t => (t, Baskin.TiltDir(t))), "her çift tur (kayıt 27: tur sınırı yok)");
             // Gerçek tur sonları: 2. turda batı, 4. turda doğu
             var tilts = new List<(int Turn, int Dir)>();
             for (int t = 1; t <= 4; t++)
@@ -93,11 +86,8 @@ namespace Corrigible.Tests
             Assert.IsTrue(B.Log.Any(l => l.Text == Loc.T("Platform batıya yattı.")));
             Assert.IsTrue(B.Log.Any(l => l.Text == Loc.T("Platform doğuya yattı.")));
             // Ek 5: dönüş odası yok (kanadın tek odası); önceki sürümün 6 turluk dönüş tahtası sınaması kalktı
-            // Saldırı odası (8 tur; Ek5-S78'den önce 10, sürüm 10 telafisinden önce 9): 2, 4 ve 6. tur
             var p = P();
             var H = Open(p, new List<RoomReport>());
-            Assert.AreEqual(B0.facilityTargetTurns, H.MaxTurns);
-            Assert.AreEqual(8, H.MaxTurns);
             var hv = Baskin.Hazards(H);
             Assert.AreEqual(("←", "→", "←"), (hv.Turns[2], hv.Turns[4], hv.Turns[6]));
             Assert.IsNull(hv.Turns[3]);
@@ -302,7 +292,7 @@ namespace Corrigible.Tests
             var B = Mid(1, Pt(3, 3), Pt(1, 5), Pt(4, 1));
             Obj(B, Pt(0, 5), "civ");
             var hv = Baskin.Hazards(B);
-            Assert.AreEqual(6, hv.Turns.Length);
+            Assert.AreEqual(1 + Baskin.TurnsAhead + 1, hv.Turns.Length);
             Assert.AreEqual(("←", "→"), (hv.Turns[2], hv.Turns[4]));
             Assert.IsNull(hv.Turns[1] ?? hv.Turns[3] ?? hv.Turns[5]);
             Assert.IsNull(hv.Next);

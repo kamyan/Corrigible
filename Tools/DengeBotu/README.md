@@ -4,9 +4,16 @@ KOS aşama 8'in denge ölçümünü yeniden üretmek için konsol programı. Ger
 `Assets/Corrigible/Tests/EditMode/RaidBot.cs` ile, Unity olmadan Mono'da koşar. Oyun koduna girmez (Assets dışında; Unity
 derlemez). Sonuçlar `Docs/KABUL-OLAYLAR-VE-SONLAR-TASARIMI.md` §8 "Ölçüm sonuçları" ve `Docs/DURUM.md` › KOS aşama 8'de.
 
+## Telsiz istasyonları, tur sınırı yok (kayıt 27, 20 Aralık 2026)
+
+Baskının tur bütçesi kalktı: `R` ve `K` satırlarında `max` anahtarı yoktur, `end`'de `sure` yerine `istasyon` (üç telsiz istasyonu da yıkıldı)
+gelir, savunmada `relay`/`relayMax` üç istasyonun toplam canıdır. `K` satırı ve `stuck` yalnız tahta bittiğinde ayakta kalan için yazılır.
+`ozet.py` eski ve yeni kayıtları okur. Kayıt 27'nin ilk ölçümü 16 tohum × 3 politikadır (saldırı %90, savunma %63, dağılma %40); 80 tohumluk taban alınmadı.
+Kayıt 26'nın tabanlarıyla (`ek5_Y6`) bayt karşılaştırması artık yapılmaz.
+
 ## Ek 5 tek oda (kayıt 25 ve 26, Aralık 2026)
 
-Camp8 bugün oyunun kendisini oynar: kanat başına tek oda, saldırı 8 tur, savunma 10 tur, kırılan sunucu alarmı düşürmez. Aşağıdaki
+Camp8 oyunun kendisini oynar: kanat başına tek oda, kırılan sunucu alarmı düşürmez (kayıt 26'da saldırı 8, savunma 10 turdu). Aşağıdaki
 bölümlerde "giriş odası", "ara oda", "dönüş" ve 6 / 6 / 10 tur geçen yerler üç odalı baskının (kayıt 19–24) kaydıdır.
 
 **Yeniden ölçmek.** Depodaki kaynaktan ayrı bir klasöre derle; regresyon tabanı `ek5_Y6`dır. `iyi3.txt`, tohum 1–80:

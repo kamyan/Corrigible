@@ -298,7 +298,7 @@ if BASKIN:
 # Ölçüler "iyi" kümededir (--baskin gibi). Her ölçü (sayı, metin) verir; sayı tabanla farkı için. Tesis anahtarları (rooms, rt,
 # walked…) olmayan çıktıda (taban) tesise özgü ölçüler "-" yazar. Yüzdeler 0–100; fark yüzde ölçülerinde puandır.
 ROOMS = "GAHag"
-ENDS = ("zafer", "sure", "cekilme", "tasiyici", "diger", "ekip")
+ENDS = ("zafer", "istasyon", "sure", "cekilme", "tasiyici", "diger", "ekip")
 
 
 def tesis_load(tag):
@@ -380,7 +380,7 @@ def tesis_rows(tiers):
         (A, "toplam tur / baskın: medyan", "12–16", lambda d, b: t_num(st.median(num(r, "turns") for r in d["rs"]), 1) if d["rs"] else None, True, ""),
         (A, "  ort", "", lambda d, b: t_mean([num(r, "turns") for r in d["rs"]]), True, ""),
         (A, "  p90", "", lambda d, b: t_num(q([num(r, "turns") for r in d["rs"]], .9), 0) if d["rs"] else None, True, ""),
-        (A, "  tur bütçesi (max) ort", "", lambda d, b: t_mean([num(r, "max") for r in d["rs"]]), True, ""),
+        (A, "  tur bütçesi (max) ort", "", lambda d, b: t_mean([num(r, "max") for r in d["rs"] if "max" in r]) if any("max" in r for r in d["rs"]) else None, True, ""),
         (A, "uzman hamlesi / baskın: yürüyüş ort", "", lambda d, b: t_mean([num(r, "moves") for r in d["rs"]], 1), True, ""),
         (A, "  yetenek ort", "", lambda d, b: t_mean([num(r, "acts") for r in d["rs"]], 1), True, ""),
         (A, "  toplam ort", "≤ 2,2 × taban", lambda d, b: t_mean([num(r, "moves") + num(r, "acts") for r in d["rs"]], 1), True, ""),

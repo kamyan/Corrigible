@@ -47,14 +47,14 @@ namespace Corrigible.Desk.Bridge
         /// <summary>
         /// Kuralın lejantı (kalıbın koşulu tutmayan ikinci satır ve kuralın işlemediği turun ikinci satırı): bina planının şart cümlesi
         /// (<see cref="FacilityConditionText"/>; paftanın ve karenin hover satırı). Robot kolun plan cümlesi yoktu (Ek5-G8b'de eklendi), bulutunki
-        /// bulut karesinin satırı. Yalpa'da takvim boşsa null.
+        /// bulut karesinin satırı.
         /// </summary>
         public static string Legend(string key, Baskin.BState B, Balance rules) => key switch
         {
             "vinc" => FacilityConditionText.PlanStack,
             "kabin" => FacilityConditionText.PlanCabin,
             "bant" => FacilityConditionText.PlanWalkway,
-            "yalpa" => FacilityConditionText.PlanTilt(B?.MaxTurns ?? 0),
+            "yalpa" => FacilityConditionText.PlanTilt,
             "katar" => FacilityConditionText.PlanOpenEdge(rules),
             "yangin" => FacilityConditionText.PlanLumber,
             "dokum" => FacilityConditionText.PlanTrough,
@@ -123,8 +123,8 @@ namespace Corrigible.Desk.Bridge
             var c = Baskin.CellAt(B, x, y);
             var u = Baskin.UnitAt(B, x, y);
             var o = c.O;
-            // Core'un evre sonu adımı: oyuncunun evresinde ve son turdan önce (Baskin.Hazards'ın "step"i)
-            bool step = B.Phase == "player" && B.Turn < B.MaxTurns;
+            // Core'un evre sonu adımı: oyuncunun evresinde (Baskin.Hazards'ın "step"i)
+            bool step = B.Phase == "player";
             bool Due() => B.Ev != null && B.Ev.Fuses.Any(f => f.X == x && f.Y == y && f.Due == B.Turn);
             Baskin.HazardMark Mark(string kind) => hv?.Marks.FirstOrDefault(m => m.Kind == kind && m.X == x && m.Y == y);
             // Ek5-G8b düzeltmesi (Ek5-V378): birimin bu evre sonundaki uyarısı (Core: olay adımının kopyadaki farkı; Damage zırh, buz ve olay hasarı

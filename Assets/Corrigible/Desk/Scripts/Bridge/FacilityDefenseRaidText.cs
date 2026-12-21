@@ -8,12 +8,11 @@ namespace Corrigible.Desk.Bridge
 {
     /// <summary>
     /// Tesis aşama 11 (Docs/TESIS-BASKINLARI-TASARIMI.md §9.2; aşama 11 tasarımı §8.7): savunmanın baskın sahnesindeki metinleri.
-    /// Antet, tur şeridinin dalga işaretleri, amaç ve dalga satırı, barikat turu, gözcü, telsiz, son tur ve geri çekilme onayları, sonuç
-    /// kartı, kurallar kartının savunma bölümü ve hover satırları (saha rölesi, iz, batı girişi). Kaynak yalnız Core'un public okumalarıdır
-    /// (<see cref="Baskin.IsDefense"/>, <see cref="Baskin.DefenseWaves"/>, <see cref="Baskin.DefenseIncoming"/>, <see cref="Baskin.RelayHp"/>,
-    /// <see cref="Baskin.RelayMax"/>, <see cref="Baskin.BarricadeTurn"/>, <see cref="RaidParams.Marks"/>): dalga takvimi ve röle canı
-    /// kopyalanmaz (K40).
-    /// <para>Ek 5 (Ek5-A7a, Ek5-S8 a): savunma tek odadır (kanadın saldırı odası, röle orada). İÇERİ ÇEKİL, oda terk bedeli
+    /// Antet, tur şeridinin dalga işaretleri, amaç ve dalga satırı, barikat turu, gözcü, telsiz, geri çekilme onayı, sonuç
+    /// kartı, kurallar kartının savunma bölümü ve hover satırları (iz, batı girişi). Kaynak yalnız Core'un public okumalarıdır
+    /// (<see cref="Baskin.IsDefense"/>, <see cref="Baskin.DefenseWaves"/>, <see cref="Baskin.DefenseIncoming"/>,
+    /// <see cref="Baskin.Stations"/>, <see cref="Baskin.BarricadeTurn"/>, <see cref="RaidParams.Marks"/>): dalga takvimi kopyalanmaz (K40).
+    /// <para>Ek 5 (Ek5-A7a, Ek5-S8 a): savunma tek odadır (kanadın saldırı odası). İÇERİ ÇEKİL, oda terk bedeli
     /// (<c>facilityDefenseRoomTrust</c>), terk edilen odadan gelen takipçi ve "Terk edilen oda" satırları kalktı; sonuç kartında pafta yok.</para>
     /// Saf: tahtayı ve raporları okur, değiştirmez; UnityEngine kullanmaz. Savunma değilse (<see cref="On"/> false) metin üretmez: saldırı
     /// baskını aşama 10'daki gibidir (iz hover'ı hariç: izli saldırı tahtasında da önceki baskının izini söyler).
@@ -23,7 +22,6 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Tesis odasında savunma tahtası.</summary>
         public static bool On(Baskin.BState B) => B?.Room != null && Baskin.IsDefense(B);
 
-        static int RoomOf(Baskin.BState B) => B?.Room?.Index ?? 0;
         // Ek 5 (Ek5-A7a): savunmanın tek odasında kare öneksiz (FacilityRaidText.Cell)
         static string Cell(int room, int x, int y) => FacilityRaidText.Cell(room, x, y);
         static RaidLogModel Line(string text, string kind) => new RaidLogModel { Text = text, Kind = kind };
@@ -35,12 +33,12 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Tur şeridi (<see cref="RaidViewModel.TurnEvents"/>): [tur] o turun başında bu odaya dalga gelir (Core <see cref="Baskin.DefenseWaves"/>,
-        /// terk gecikmesi dahil); dizi uzunluğu süre + 1. Savunma değilse null.
+        /// terk gecikmesi dahil); dizi şeridin gösterdiği son tura kadar (<see cref="Baskin.TurnsAhead"/>). Savunma değilse null.
         /// </summary>
         public static string[] TurnEvents(Baskin.BState B)
         {
             if (!On(B)) return null;
-            var o = new string[Math.Max(1, B.MaxTurns) + 1];
+            var o = new string[Math.Max(1, B.Turn) + Baskin.TurnsAhead + 1];
             foreach (var w in Baskin.DefenseWaves(B))
                 if (w.Arrive >= 1 && w.Arrive < o.Length) o[w.Arrive] = WaveGlyph;
             return o;
@@ -54,11 +52,11 @@ namespace Corrigible.Desk.Bridge
         static int WaveTotal(Baskin.BState B, Balance rules) =>
             rules != null ? RaidChain.DefenseWaveCount(rules) : B.Waves.Count > 0 ? B.Waves.Max(w => w.N) : 0;
 
-        /// <summary>Amaç satırı: "Amaç: 10. tura dayan · röleyi koru". Savunma değilse null.</summary>
+        /// <summary>Amaç satırı: "Amaç: 3 dalgayı durdur · istasyonları koru". Savunma değilse null.</summary>
         public static string Goal(Baskin.BState B)
         {
             if (!On(B)) return null;
-            return Loc.F("Amaç: {0}. tura dayan · röleyi koru", B.MaxTurns);
+            return Loc.F("Amaç: {0} dalgayı durdur · istasyonları koru", Baskin.DefenseWaves(B).Count);
         }
 
         /// <summary>
@@ -76,9 +74,6 @@ namespace Corrigible.Desk.Bridge
             };
         }
 
-        /// <summary>Hedef verisinin saha rölesi satırının adı.</summary>
-        public static string RelayName => Loc.T(Baskin.ObjNames[Baskin.RelayKind]);
-
         /// <summary>Barikat turunun olay şeridi (odanın ilk turu; makine yok).</summary>
         public static string BarricadeSlip => Loc.T("SAVUNMA · BARİKAT · makine yok");
 
@@ -87,21 +82,18 @@ namespace Corrigible.Desk.Bridge
         /// <summary>
         /// Savunma odasının gözcü satırları (oda açılışında, <see cref="FacilityRaidText.Spotter"/>'dan sonra): barikat turu ve ilk dalga
         /// ("Gözcü · barikat turu · dalga 1: 2. tur, 2 makine, batı girişi"), önceki baskının izleri ("Gözcü · önceki baskından: 2 yıkık
-        /// duvar, 1 tel"), hedef odasında saha rölesi. Savunma değilse yalnız iz satırı (izli saldırı tahtası). Ek 5 (Ek5-S8 a): terk edilen
+        /// duvar, 1 tel"). Savunma değilse yalnız iz satırı (izli saldırı tahtası). Ek 5 (Ek5-S8 a): terk edilen
         /// oda yok, takipçi satırı kalktı.
         /// </summary>
         public static List<RaidLogModel> Spotter(Baskin.BState B)
         {
             var o = new List<RaidLogModel>();
             if (B?.Room == null) return o;
-            int room = RoomOf(B);
             if (On(B))
             {
                 var w = NextWave(B);
                 o.Add(Line(w != null ? Loc.F("Gözcü · barikat turu · dalga {0}: {1}. tur, {2} makine, giriş kapısı", w.N, w.Arrive, w.Count)
                     : Loc.T("Gözcü · barikat turu · bu odaya dalga gelmez"), "bad"));
-                if (RelayAt(B) is Baskin.Pt r)
-                    o.Add(Line(Loc.F("Gözcü · saha rölesi: {0} · {1} can", Cell(room, r.X, r.Y), Baskin.RelayHp(B)), "sys"));
             }
             string traces = TraceList(B);
             if (traces != null) o.Add(Line(Loc.F("Gözcü · önceki baskından: {0}", traces), "sys"));
@@ -125,40 +117,27 @@ namespace Corrigible.Desk.Bridge
 
         // ------------------------------------------------------------------ düğmeler ve onaylar
 
-        /// <summary>Savunmanın son turu: onayın satırı.</summary>
-        public static string LastTurnWarning => Loc.T("Ayakta biri kalırsa kanat tutulur.");
-
         /// <summary>GERİ ÇEKİL'in onay metni: "Savunma kaybedilir: kanat düşer, güven −{n}. Yerde yatanlar ölür." (kanadın düşüşü; Ek 5: terk edilen oda yok).</summary>
         public static string RetreatBody(int trust) => Loc.F("Savunma kaybedilir: kanat düşer, güven −{0}. Yerde yatanlar ölür.", Math.Max(0, trust));
 
         /// <summary>
-        /// Kurallar kartının kazanma satırının yerine savunma bölümü (üç satır): barikat, dalga, röle ve süre. Ek 5 (Ek5-A7a, Ek5-S8 a): tek
-        /// oda, içeri çekilme satırı kalktı; <paramref name="roomTrust"/> kullanılmaz (A8a'nın sahne testi çağırır).
+        /// Kurallar kartının kazanma satırının yerine savunma bölümü (üç satır): barikat, dalga, istasyonlar ve bitiş. Ek 5 (Ek5-A7a, Ek5-S8 a): tek
+        /// oda, içeri çekilme satırı kalktı.
         /// </summary>
-        public static string Rules(int turns, int roomTrust = 0) => string.Join(Loc.T("\n"), new[]
+        public static string Rules() => string.Join(Loc.T("\n"), new[]
         {
             Loc.T("Savunma · barikat: odanın ilk turu makinesizdir; ekibi yerleştir, engel kur."),
             Loc.T("Savunma · dalga: makineler giriş kapısından gelir; tur şeridinde D işaretli turlarda."),
-            Loc.F("Savunma · röle: saha rölesi kırılırsa kanat düşer. {0}. tur sonunda ayakta biri varsa kanat tutulur.", turns),
+            Loc.T("Savunma · istasyonlar: üçü de yıkılırsa ya da bütün uzmanlar düşerse kanat düşer. Dalgalar biter, makine kalmazsa kanat tutulur."),
         });
 
         // ------------------------------------------------------------------ sonuç kartı
 
-        /// <summary>Sonuç kartının damgası: "KANAT TUTULDU", röle kırıldıysa "RÖLE KIRILDI", değilse "KANAT DÜŞTÜ".</summary>
-        public static string ResultTitle(bool held, bool relayBroken) =>
-            held ? Loc.T("KANAT TUTULDU") : relayBroken ? Loc.T("RÖLE KIRILDI") : Loc.T("KANAT DÜŞTÜ");
+        /// <summary>Sonuç kartının damgası: "KANAT TUTULDU", istasyonların hepsi yıkıldıysa "İSTASYONLAR YIKILDI", değilse "KANAT DÜŞTÜ".</summary>
+        public static string ResultTitle(bool held, bool stationsDown) =>
+            held ? Loc.T("KANAT TUTULDU") : stationsDown ? Loc.T("İSTASYONLAR YIKILDI") : Loc.T("KANAT DÜŞTÜ");
 
         // ------------------------------------------------------------------ hover
-
-        /// <summary>Saha rölesinin hover satırları: can ve kural, makinelerin hedef alması.</summary>
-        public static List<RaidCardRow> RelayRows(Baskin.Obj o)
-        {
-            var rows = new List<RaidCardRow>();
-            if (o?.K != Baskin.RelayKind) return rows;
-            rows.Add(new RaidCardRow { Icon = "ic_x_s", Text = Loc.F("Saha rölesi · {0} can · kırılırsa kanat düşer", o.Hp) });
-            rows.Add(new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Makineler röleyi de hedef alır") });
-            return rows;
-        }
 
         /// <summary>
         /// Savunmada batı girişi karesi: başlık ve satır ("Dalga buradan girer (5. tur)"; gelecek dalga yoksa "Bu odaya başka dalga gelmez").
@@ -215,16 +194,6 @@ namespace Corrigible.Desk.Bridge
             if (B?.Room?.Device == null || B.Escape || !(B.Room.DeviceAt is Baskin.Pt d)) return null;
             if (Baskin.CellAt(B, d.X, d.Y).O != null) return null;
             return AppliedMarks(B).Any(m => m.Kind == FacilityMarks.Device) ? d : (Baskin.Pt?)null;
-        }
-
-        /// <summary>Saha rölesinin karesi; tahtada yoksa null.</summary>
-        public static Baskin.Pt? RelayAt(Baskin.BState B)
-        {
-            if (B == null) return null;
-            for (int y = 0; y < Baskin.N; y++)
-                for (int x = 0; x < Baskin.N; x++)
-                    if (Baskin.CellAt(B, x, y).O?.K == Baskin.RelayKind) return new Baskin.Pt(x, y);
-            return null;
         }
 
         /// <summary>Savunmada gelecek tur gelecek makinelerin tahmini kareleri (Core <see cref="Baskin.DefenseIncoming"/>; tahtada "robot

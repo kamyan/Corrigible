@@ -107,7 +107,7 @@ namespace Corrigible.Tests
                 var dragger = BySlot(B, 0); var body = BySlot(B, 1);
                 Down(B, body);
                 CollectionAssert.Contains(Baskin.DragBodies(B, dragger), body.Id);
-                int range = (dragger.MoveRange > 0 ? dragger.MoveRange : Baskin.UnitTypes[dragger.Type].Move) - B.Moves.DragCost;
+                int range = Math.Max(3, (dragger.MoveRange > 0 ? dragger.MoveRange : Baskin.UnitTypes[dragger.Type].Move) - B.Moves.DragCost);
                 var targets = Baskin.ActionTargets(B, dragger, Baskin.ActDrag, body.Id);
                 Assert.IsNotEmpty(targets, wing[0].Id);
                 foreach (int steps in new[] { 1, 2 })
@@ -146,14 +146,16 @@ namespace Corrigible.Tests
                 int move = dragger.MoveRange > 0 ? dragger.MoveRange : Baskin.UnitTypes[dragger.Type].Move;
                 var walk = Baskin.Reachable(B, dragger);
                 var drag = Baskin.ActionTargets(B, dragger, Baskin.ActDrag, body.Id);
-                Assert.IsTrue(drag.All(t => Baskin.WalkPath(B, dragger, move, t.X, t.Y).Count - 1 <= move - 1), wing[0].Id);
+                int range = Math.Max(3, move - 1);
+                Assert.IsTrue(drag.All(t => Baskin.WalkPath(B, dragger, move, t.X, t.Y).Count - 1 <= range), wing[0].Id);
                 Assert.IsTrue(drag.All(t => walk.Any(w => w.X == t.X && w.Y == t.Y)));
-                Assert.Less(drag.Count, walk.Count, wing[0].Id + ": menzil bir kısa");
+                if (range < move) Assert.Less(drag.Count, walk.Count, wing[0].Id + ": menzil bir kısa");
+                else Assert.AreEqual(walk.Count, drag.Count, wing[0].Id + ": en az 3 adım");
                 B.Moves = new MoveRules(4, 3, 2, 3, 0);
                 CollectionAssert.AreEqual(walk.Select(t => t.Y * 8 + t.X), Baskin.ActionTargets(B, dragger, Baskin.ActDrag, body.Id).Select(t => t.Y * 8 + t.X),
                     "bedel 0: Reachable'ın aynısı (aynı kural ve sıra)");
                 B.Moves = new MoveRules(4, 3, 2, 3, move);
-                Assert.IsEmpty(Baskin.ActionTargets(B, dragger, Baskin.ActDrag, body.Id), "menzil 0: sürükleme yok");
+                Assert.IsTrue(Baskin.ActionTargets(B, dragger, Baskin.ActDrag, body.Id).All(t => Baskin.WalkPath(B, dragger, move, t.X, t.Y).Count - 1 <= 3), "bedel ne olursa olsun en az 3 adım");
             }
         }
 
@@ -627,21 +629,21 @@ namespace Corrigible.Tests
         /// <summary>Kaçıştan önce süre doldu: yerde yatan ölür, ayaktakiler döner. Ek5-A3c (tek oda): saldırı odası hedef odasıdır, süre
         /// dolması kayıptır. Eski adı <c>Death_TimeoutBeforeEscape_GAH</c> (sürüm 15: G, A ya da H'de; parametre oda sırasıydı).</summary>
         [Test]
-        public void Death_TimeoutBeforeEscape_LyingDies()
+        public void Death_StationsLost_LyingDies()
         {
             var sim = NewSim();
             var squad = sim.S.Raid.Params.Squad.ToList();
             var B = sim.OpenRaidRoom();
             Calm(B);
             Down(B, BySlot(B, 1));
-            for (int guard = 0; guard < 20 && B.Phase == "player"; guard++) Assert.IsTrue(Baskin.EndTurn(B));
+            BreakStations(B);
             Assert.AreEqual("lost", B.Phase);
-            Assert.IsFalse(B.Retreated, "hedef odasında süre dolması kayıptır");
+            Assert.IsFalse(B.Retreated, "istasyonların yıkılması geri çekilme değildir");
             var r = sim.RaidRoomReport(B);
             Assert.IsTrue(r.Last);
             Assert.IsTrue(sim.AdvanceRaidRoom(r).Ok);
             Assert.IsTrue(sim.ResolveRaid(sim.FacilityRaidResult()).Ok);
-            Assert.IsFalse(sim.Board.Person(squad[1].PersonId).Alive, "süre doldu: yerde yatan ölür");
+            Assert.IsFalse(sim.Board.Person(squad[1].PersonId).Alive, "istasyonlar yıkıldı: yerde yatan ölür");
             Assert.IsTrue(sim.Board.Person(squad[0].PersonId).Alive);
         }
 
@@ -683,40 +685,33 @@ namespace Corrigible.Tests
         }
 
         // ---------- Aşama 6 kapanışı: eksik tablo satırları ve kural kenarları ----------
-        /// <summary>Kaçışta süre doldu: tahtada kalan ayaktaki uzman geride kalır ve ölür; kapıya sürüklenen gövde çıkarılır ve yaşar.
-        /// Ek5-A3a (Ek5-S7 (c); eski adı <c>Death_TimeoutEscape_LeftDies_GateGoesOn</c>): kapı tesisin girişidir, sürükleyen ve gövde kapıya
-        /// basınca hemen çıkar (sürüm 15'te kapıda bekleyip süre dolunca ekiple geçerlerdi); süre dolunca baskın biter.</summary>
+
+        /// <summary>Kaçışta herkes çıkınca tahtada yatan ölür, kapıya sürüklenen gövde çıkarılır ve yaşar (kayıt 27: süre yok, baskın son uzman
+        /// çıkınca biter). Ek5-A3a (Ek5-S7 (c)): sürükleyen ve gövde kapıya basınca hemen çıkar.</summary>
         [Test]
-        public void Death_TimeoutEscape_LeftDies_DraggedOutAtOnce()
+        public void Death_Escape_LyingDies_DraggedOutLives()
         {
             var sim = NewSim();
             var squad = sim.S.Raid.Params.Squad.ToList();
-            int n = squad.Count;
             var H = sim.OpenRaidRoom();
             Clean(H);
             StartEscape(H);
-            var body = BySlot(H, 1); var stay = BySlot(H, 2);
+            var drag = BySlot(H, 0); var body = BySlot(H, 1); var lying = BySlot(H, 2);
             Down(H, body);
-            DragToGate(H, BySlot(H, 0), body);
-            Assert.IsTrue(BySlot(H, 0).Out && body.Out, "sürükleyen ve gövde kapıdan hemen çıktı");
-            Assert.AreEqual("player", H.Phase, "tahtada uzman var");
-            for (int guard = 0; guard < 30 && H.Phase == "player"; guard++) Assert.IsTrue(Baskin.EndTurn(H));
-            Assert.IsTrue(Baskin.IsLoot(H) && H.Carrier == BySlot(H, 0).Id, "ikmal görevi: taşıyıcı sürükleyen Teknisyen");
-            Assert.AreEqual("won", H.Phase, "süre doldu: baskın biter, taşıyıcı çıktı (FinishEscape)");
-            Assert.IsTrue(stay.Left && stay.Dead, "tahtada kalan geride kaldı");
-            Assert.IsFalse(body.Breath, "gövde turun başında zaten kapıdaydı");
+            Down(H, lying);
+            DragToGate(H, drag, body);
+            Assert.IsTrue(drag.Out && body.Out, "sürükleyen ve gövde kapıdan hemen çıktı");
+            Assert.AreEqual("won", H.Phase, "ayakta kimse kalmadı: baskın biter, taşıyıcı çıktı");
             var r = sim.RaidRoomReport(H);
-            Assert.IsTrue(r.Last, "tek oda: yürüyerek çıkış");
-            Assert.AreEqual("l", r.Team[2].State);
-            Assert.AreEqual(2, r.Team[1].Body, "kapıya sürüklenen gövde tesisten çıkarıldı");
+            Assert.AreEqual(("d", 2), (r.Team[1].State, r.Team[1].Body), "kapıya sürüklenen gövde tesisten çıkarıldı");
+            Assert.AreEqual(("d", 0), (r.Team[2].State, r.Team[2].Body), "tahtada yatan");
             Assert.IsTrue(sim.AdvanceRaidRoom(r).Ok);
             var res = sim.FacilityRaidResult();
-            CollectionAssert.AreEqual(new[] { 2 }, res.Left);
+            Assert.IsEmpty(res.Left, "geride kalan ayakta uzman olmaz");
             CollectionAssert.AreEqual(new[] { 1 }, res.Extracted);
             Assert.IsTrue(sim.ResolveRaid(res).Ok);
-            Assert.IsFalse(sim.Board.Person(squad[2].PersonId).Alive, "geride kalan ölür");
+            Assert.IsFalse(sim.Board.Person(squad[2].PersonId).Alive, "tahtada yatan ölür");
             Assert.IsTrue(sim.Board.Person(squad[1].PersonId).Alive, "kapıdaki gövde kurtarıldı");
-            Assert.IsTrue(sim.Board.Person(squad[0].PersonId).Alive);
         }
 
         /// <summary>Kartsız yol (planlama panosu kapalı, <c>ReturnSquad</c>) değişmez: çıkarılmayan düşen ölmez, sonucu çıkarılanla aynı;
@@ -1041,64 +1036,6 @@ namespace Corrigible.Tests
             Assert.Greater(tested, 1);
         }
 
-        /// <summary>Kaçıştan önce süre doldu (kapıda kimse yok) değişmez: son makine evresinde düşen de yerde kalır ve ölür. Ek5-A3c (tek oda):
-        /// saldırı odası hedef odasıdır, kaçıştan önce süre dolması geri çekilme değil kayıptır (<c>Retreated</c> false; sürüm 15'te G'de geri
-        /// çekilmeydi).</summary>
-        [Test]
-        public void LastBreath_TimeoutBeforeEscape_Unchanged()
-        {
-            int tested = 0;
-            foreach (var wing in Wings.Take(9))
-            {
-                var (p, reps, B) = Entry(wing);
-                var victim = BySlot(B, 2);
-                if (!Shooter(B, victim)) continue;
-                Frail(victim);
-                B.Turn = B.MaxTurns;
-                Assert.IsTrue(Baskin.EndTurn(B));
-                Assert.AreEqual("lost", B.Phase, wing[0].Id);
-                Assert.IsFalse(B.Retreated, "hedef odasında süre dolması kayıptır");
-                Assert.IsTrue(victim.Dead && !victim.Breath);
-                Assert.AreEqual(0, File(p, reps, B).Team[2].Body);
-                tested++;
-            }
-            Assert.Greater(tested, 4);
-        }
-
-        /// <summary>Ek5-A3c (tek oda, Ek5-S7 c): kaçıştan önce kapı yoktur; kapı karesinde (batı girişi) duran uzman kapıda beklemez. Süre
-        /// dolunca oda geçilmez, kayıptır: son makine evresinde düşen son nefes almaz (Body 0), kapı karesindeki ve öbür ayaktaki geri çekilmez
-        /// ("a"). Eski adı <c>LastBreath_TimeoutBeforeEscape_SomeoneAtGate_PassesWithTheBody</c> (sürüm 10–15: G'de kapıda bekleyenle oda geçilir,
-        /// gövde Body 1 ile gider, kapıya varamayan "w").</summary>
-        [Test]
-        public void LastBreath_TimeoutBeforeEscape_OnDoorTile_NoPass()
-        {
-            int tested = 0;
-            foreach (var wing in Wings.Take(9))
-            {
-                var (p, reps, B) = Entry(wing);
-                var victim = BySlot(B, 2);
-                if (!Shooter(B, victim)) continue;
-                Frail(victim);
-                var waiter = BySlot(B, 0);
-                var door = B.Room.West.Cast<Baskin.Pt?>().FirstOrDefault(w => FreeAt(B, w.Value.X, w.Value.Y) || Baskin.UnitAt(B, w.Value.X, w.Value.Y) == waiter);
-                if (door == null) continue;
-                Place(waiter, door.Value);
-                Assert.IsFalse(Baskin.IsGateTile(B, door.Value.X, door.Value.Y), "kaçıştan önce kapı karesi değil");
-                B.Turn = B.MaxTurns;
-                Assert.IsTrue(Baskin.EndTurn(B));
-                Assert.AreEqual("lost", B.Phase, wing[0].Id);
-                Assert.IsFalse(B.Retreated);
-                Assert.IsTrue(victim.Dead && !victim.Breath, "son nefes yok");
-                var r = File(p, reps, B);
-                Assert.AreEqual(0, r.Team[2].Body, "yerde");
-                Assert.AreEqual(("a", "a"), (r.Team[0].State, r.Team[1].State), "geri çekilen yok");
-                Assert.IsTrue(r.Last);
-                Assert.IsNull(RaidChain.Next(p, reps));
-                tested++;
-            }
-            Assert.Greater(tested, 4);
-        }
-
         /// <summary>Yeni alan geri almada gelir (Unit kopyası) ve imzaya yalnız varsa girer.</summary>
         [Test]
         public void LastBreath_Undo_Signature()
@@ -1142,86 +1079,6 @@ namespace Corrigible.Tests
             ToGate(B, gate);
             foreach (var u in stay) OffGate(B, u);
             return (gate, body, stay);
-        }
-
-        /// <summary>Kaçışta süre doldu: son makine evresinde düşen gövde, kapıdan çıkmış biri olduğu için ekiple gider (son nefes, Body 2,
-        /// çıkarıldı). Aynı anda tahtada kalan ayaktaki geride kalır (Left, ölür). Kural kapalıyken (ölçüm anahtarı) eski kural: gövde yerde
-        /// kalır. RNG çekilmez. Ek5-A3c (tek oda, Ek5-S7 c): saldırı odasının kaçışı tesisin girişidir; eski adı
-        /// <c>LastBreath_TimeoutEscape_GoesWithTeam_LeftDie</c> (sürüm 15: H'de kapıda bekleyenle geçilir, gövde Body 1 ile dönüş odasına konardı).</summary>
-        [Test]
-        public void LastBreath_TimeoutEscape_FinalExit_LeftDie([Values(false, true)] bool off)
-        {
-            int tested = 0;
-            foreach (var wing in Wings.Take(12))
-            {
-                var bal = B0;
-                bal.facilityLastBreathDies = off;
-                var p = Params(wing, 23, 1, false);
-                var reps = new List<RoomReport>();
-                var H = Open(p, reps, bal);
-                Assert.AreEqual(!off, H.Moves.LastBreath);
-                StartEscape(H); Calm(H);
-                var (gate, body, stay) = EscapeTrio(H);
-                if (!Shooter(H, body)) continue;
-                Frail(body);
-                H.Turn = H.MaxTurns;
-                var twin = H.Clone();
-                twin.Moves = MoveRules.From(new Balance { facilityLastBreathDies = !off });
-                Assert.IsTrue(Baskin.EndTurn(H), wing[0].Id);
-                Assert.IsTrue(Baskin.EndTurn(twin));
-                Assert.AreEqual("won", H.Phase, wing[0].Id + ": süre doldu, kapıdan çıkan var");
-                Assert.IsTrue(gate.Out && !gate.Dead);
-                Assert.IsTrue(body.Dead && !body.Left, "makine evresinde düştü");
-                Assert.AreEqual(!off, body.Breath, off ? "kural kapalı: son nefes yok" : "son nefes: ekiple gider");
-                Assert.IsTrue(stay.All(u => u.Left && u.Dead && !u.Breath), "tahtada kalan ayaktaki geride kaldı");
-                Assert.AreEqual(twin.Rs, H.Rs, "kural RNG çekmez");
-                Assert.AreEqual(off ? 0 : 1, H.Log.Count(l => l.Text == Loc.F("{0} son nefeste düştü; ekip onu da götürdü.", Baskin.UnitTypes[body.Type].Name)));
-                var r = File(p, reps, H);
-                Assert.AreEqual(("d", off ? 0 : 2), (r.Team[body.Slot].State, r.Team[body.Slot].Body), off ? "kural kapalı: yerde" : "ekiple çıkarıldı");
-                foreach (var u in stay) Assert.AreEqual(("l", 0), (r.Team[u.Slot].State, r.Team[u.Slot].Body), "geride kalan");
-                Assert.IsTrue(r.Last);
-                Assert.IsNull(RaidChain.Next(p, reps), "dönüş odası yok");
-                tested++;
-            }
-            Assert.Greater(tested, 3);
-        }
-
-        /// <summary>Kaçışta süre doldu, tek oda (Ek5-A2; yürüyerek çıkış): son nefes alan gövde çıkarılır (Body 2) ve kişi yaşar; tahtada kalan
-        /// ayaktaki geride kalır ve ölür. Kural kapalıyken gövde hedef odasında yatar (Body 0), çıkarılmaz ve kişi ölür.</summary>
-        [Test]
-        public void LastBreath_TimeoutEscape_WalkOut_PersonFate([Values(false, true)] bool off)
-        {
-            var sim = Sim(tune: b => { b.liberationRegionEvents = false; b.facilityLastBreathDies = off; });
-            var squad = sim.S.Raid.Params.Squad.ToList();
-            int n = squad.Count;
-            var H = sim.OpenRaidRoom();
-            Assert.AreEqual(!off, H.Moves.LastBreath, "denge anahtarı odaya gelir");
-            Clean(H);
-            StartEscape(H);
-            var (gate, body, stay) = EscapeTrio(H);
-            Assert.IsTrue(Shooter(H, body), "nişancı yeri");
-            Frail(body);
-            Assert.IsTrue(gate.Out, "Ek5-A3a (Ek5-S7 (c)): kapıya giren hemen çıkar");
-            H.Turn = H.MaxTurns;
-            Assert.IsTrue(Baskin.EndTurn(H));
-            Assert.AreEqual("won", H.Phase, "kapıdan çıkan var (taşıyıcı ya da sunucu görevi); süre doldu, baskın biter");
-            Assert.AreEqual(!off, body.Breath);
-            Assert.IsTrue(stay.All(u => u.Left && u.Dead));
-            var r = sim.RaidRoomReport(H);
-            Assert.IsTrue(r.Last, "tek oda: yürüyerek çıkış");
-            Assert.AreEqual(off ? 0 : 2, r.Team[body.Slot].Body, off ? "kural kapalı: hedef odasında yatar" : "son nefes: tesisin girişinde çıkarıldı");
-            Assert.IsTrue(sim.AdvanceRaidRoom(r).Ok);
-            var res = sim.FacilityRaidResult();
-            CollectionAssert.AreEquivalent(stay.Select(u => u.Slot), res.Left);
-            CollectionAssert.AreEqual(off ? new int[0] : new[] { body.Slot }, res.Extracted);
-            Assert.IsTrue(sim.ResolveRaid(res).Ok);
-            Assert.AreEqual(!off, sim.Board.Person(squad[body.Slot].PersonId).Alive, off ? "kural kapalı: taşınmayan ölür" : "son nefes: kurtarıldı");
-            foreach (var u in stay) Assert.IsFalse(sim.Board.Person(squad[u.Slot].PersonId).Alive, "geride kalan ölür");
-            Assert.IsTrue(sim.Board.Person(squad[gate.Slot].PersonId).Alive);
-            sim.Record.day = sim.S.Day;
-            var again = Replay.Restore(sim.Record);
-            Assert.AreEqual(0, again.ReplayFailures);
-            Assert.AreEqual(State(sim), State(again));
         }
 
         /// <summary>Tesisin girişinde (kaçış) öbürleri tahliye edildikten sonra taşıyıcı makine evresinde düşer: yük yerde kalır ve oda

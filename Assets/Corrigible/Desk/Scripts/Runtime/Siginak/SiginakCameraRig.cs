@@ -17,7 +17,10 @@ namespace Corrigible.Desk
         Map,
         /// <summary>K4 raf / kesit maketi.</summary>
         Shelf,
-        /// <summary>K5a CRT bakışı (istasyon değil).</summary>
+        /// <summary>
+        /// K5a CRT bakışı (istasyon değil). Geliştirici kararı (20 Aralık 2026): telsiz masasına tık kamerayı götürmez, oyunda hiçbir yol
+        /// buraya odaklamaz; baskın emri kendi dalışıyla gider (<see cref="SiginakCameraRig.BeginDive"/>). Çapa ve üye yakalama kareleri için durur.
+        /// </summary>
         Crt,
         /// <summary>K6a vardiya anı (yalnız dizide).</summary>
         Shift,
@@ -153,7 +156,6 @@ namespace Corrigible.Desk
         public bool IsFocused => current == SiginakPose.Map;
         public void FocusMap() => Focus(SiginakPose.Map);
         public void FocusShelter() => Focus(SiginakPose.Shelf);
-        public void FocusOperations() => Focus(SiginakPose.Crt);
         public void ResetView() => Focus(SiginakPose.Desk);
 
         /// <summary>Editör kurucusu bağlar (çalışma anında hiyerarşi yaratmaz).</summary>

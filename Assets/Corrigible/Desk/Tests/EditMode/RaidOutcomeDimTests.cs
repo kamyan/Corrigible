@@ -170,7 +170,7 @@ namespace Corrigible.Desk.Tests
             try
             {
                 var view = root.GetComponentInChildren<RaidPanelsView>(true); var curtain = Field<Image>(view.Pause, "curtain"); var r = curtain.rectTransform;
-                RaidViewModel Vm(bool paused, bool finished) => new RaidViewModel { Turn = 3, Turns = 8, Phase = finished ? "won" : "player", Paused = paused, Finished = finished, ResultRows = Array.Empty<RaidResultRow>() };
+                RaidViewModel Vm(bool paused, bool finished) => new RaidViewModel { Turn = 3, Phase = finished ? "won" : "player", Paused = paused, Finished = finished, ResultRows = Array.Empty<RaidResultRow>() };
                 view.Render(Vm(false, false)); Assert.IsFalse(curtain.gameObject.activeSelf);
                 view.Render(Vm(true, false)); Assert.IsTrue(curtain.gameObject.activeSelf && curtain.raycastTarget); Assert.IsNull(curtain.sprite);
                 var want = DeskTheme.Active.Get("sade.plaque.bg"); want.a = .32f; Assert.AreEqual(want, curtain.color, "hud.ek5.pause.curtain, masa perdesinin rengi");

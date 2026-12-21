@@ -299,23 +299,6 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void LastTurnLines_SpecialistsOnly_DogCargoLine()
-        {
-            var dog = AddDog(B, T.Slot, 6, 1);
-            AddGadget(B, "yem", 5, 1, 1, 3, T.Slot);
-            B.Escape = true; B.Turn = B.MaxTurns;
-            Republish(source);
-            // Ek5-E10 (metin_karari.md §5.1): satır başına bir uzman, eşyası yazılmaz; yetişemeyenler tek kalın satırda adlarıyla
-            string Lines() => string.Join("\n", source.Current.LastTurnLines.Select(l => l.Text + l.Strong));
-            foreach (var u in new[] { T, E, A }) Assert.AreEqual(1, Lines().Split(new[] { u.PersonName }, System.StringSplitOptions.None).Length - 1, u.PersonName + " bir kez: " + Lines());
-            Assert.IsTrue(source.Current.LastTurnLines.All(l => new[] { T, E, A }.Any(u => (l.Text + l.Strong).Contains(u.PersonName))), "köpeğe ve aygıta satır yok: " + Lines());
-            Assert.AreNotEqual(Loc.T("GERİDE KALIRSA ÖLÜR"), source.Current.Team[3].Threat, "köpeğe ölüm uyarısı yok");
-            B.Carrier = dog.Id;
-            Republish(source);
-            Assert.AreEqual(Loc.T("Köpek yükle kalırsa yük kaybedilir"), source.Current.LastTurnLines.Last().Text);
-        }
-
-        [Test]
         public void EquipmentLine_Charges_StruckAtZero_RulesLine()
         {
             Gear(T, FacilityGear.Wire, 2);
@@ -383,7 +366,8 @@ namespace Corrigible.Desk.Tests
             Assert.IsNotNull(m, "kilitleyicinin hattında boş kare yok");
             B.StillTurns = B.Turn + 5;   // kurulum: plan yürüyüşsüz (makine hatta kalsın)
             Assert.IsTrue(Baskin.EndTurn(B), "tur");
-            Assert.IsNotNull(m.Intent, "plan makineye niyet verdi");
+            // Kayıt 27: hattında uzman ve istasyon yoksa plan niyet vermez; kurulumda niyet elle
+            if (m.Intent == null) { m.Intent = new Baskin.Intent { Kind = "shoot", Dir = 0 }; m.Order = 9; }
             CollectionAssert.Contains(Baskin.ActionTargets(B, c, Baskin.ActCommand).Select(p => (p.X, p.Y)).ToList(), (m.X, m.Y), "kilit hedefi");
             Assert.IsTrue(Baskin.DoAction(B, c.Id, Baskin.ActCommand, m.X, m.Y), "kilit komutu");
             Assert.IsTrue(m.Idle && m.Intent != null, "Core: kilitli makine niyetini korur, sonraki planı atlar");

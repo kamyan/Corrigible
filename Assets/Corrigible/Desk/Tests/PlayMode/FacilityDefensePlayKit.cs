@@ -13,8 +13,8 @@ namespace Corrigible.Desk.Tests
     /// Tesis aşama 11, parça P4b: savunmanın PlayMode sürücüsü (aşama 11 tasarımı §8.10). <see cref="Tune"/> =
     /// <see cref="FacilityRewardPlayKit.Tune"/> + alarm her vardiya eşik kadar (ilk kapanış kuşatma kurar; bellek dengesi, asset değişmez).
     /// <see cref="Breach"/> ilk kanadın saldırı odasında (Ek 5: kanadın tek odası) gerçek bir duvar yıkımı yapar (lokum: Core
-    /// <c>DoAction</c>; iz raporla <c>Facility.Marks</c>'a girer). <see cref="HoldToEnd"/> süre dolana kadar tutar, <see cref="BreakRelay"/>
-    /// savunulan odada saha rölesini Teknisyen'in sabotajıyla kırar ("her kaynak kırar"). Ek 5 (Ek5-A7b, Ek5-S8 a): savunma tek oda;
+    /// <c>DoAction</c>; iz raporla <c>Facility.Marks</c>'a girer). <see cref="HoldToEnd"/> bütün dalgalar düşene kadar tutar, <see cref="BreakStations"/>
+    /// savunulan odanın telsiz istasyonlarını Teknisyen'in sabotajıyla yıkar ("her kaynak kırar"). Ek 5 (Ek5-A7b, Ek5-S8 a): savunma tek oda;
     /// içeri çekilme (FallBack, İÇERİ ÇEKİL) kalktı. Işınlama ve makinelerin kaldırılması test kurulumudur; komutlar ve raporlar gerçek yoldan gider.
     /// </summary>
     public static class FacilityDefensePlayKit
@@ -75,7 +75,7 @@ namespace Corrigible.Desk.Tests
         /// <summary>TUR panelinde açık hücre sayısı.</summary>
         public static int StripCells => Get<SteelPartGraphic[]>(Object.FindFirstObjectByType<RaidTurnPanelView>(), "cells").Count(c => c.gameObject.activeSelf);
 
-        /// <summary>Süre dolana kadar: her turda makineler kalkar ve EMRİ İLET (son turda onaylı). Sonuç kartı gelir.</summary>
+        /// <summary>Bütün dalgalar gelip düşene kadar (tur sınırı yok, kayıt 27): her turda makineler kalkar ve EMRİ İLET. Sonuç kartı gelir.</summary>
         public static IEnumerator HoldToEnd(LiveRaidDataSource src)
         {
             for (int guard = 0; guard < 14 && !src.Current.Finished; guard++)
@@ -86,26 +86,31 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.WaitFor(() => src.Current.Finished, 6, "sonuç kartı gelmedi");
         }
 
-        /// <summary>Hedef odasında saha rölesi Teknisyen'in sabotajıyla kırılana kadar (her tur bir vuruş; makineler kalkık).</summary>
-        public static IEnumerator BreakRelay(LiveRaidDataSource src)
+        /// <summary>Üç telsiz istasyonu Teknisyen'in sabotajıyla yıkılana kadar: her tur biri (canı 1'e iner: kurulum; makineler kalkık).
+        /// Sonuncusu yıkılınca savunma kaybedilir.</summary>
+        public static IEnumerator BreakStations(LiveRaidDataSource src)
         {
             for (int guard = 0; guard < 6 && !src.Current.Finished; guard++)
             {
+                // İlk dalga gelmeden biter: bütün dalgalar düşmüş sayılmaz (Core: gelecek dalga varken kanat tutulmaz)
                 FacilityPlayKit.Calm(src);
-                yield return FacilityPlayKit.Settle(src, "röle öncesi");
+                yield return FacilityPlayKit.Settle(src, "istasyon öncesi");
                 var B = src.State;
-                var relay = FacilityDefenseRaidText.RelayAt(B);
-                Assert.IsTrue(relay.HasValue, "hedef odasında röle");
+                var stations = Baskin.Stations(B);
+                Assert.IsNotEmpty(stations, "ayakta istasyon");
+                var (x, y, station) = stations[0];
+                station.Hp = 1;
                 var tek = FacilityPlayKit.Team(src, "tek");
-                var spot = FacilityPlayKit.FreeNeighbor(B, relay.Value, true);
+                var spot = FacilityPlayKit.FreeNeighbor(B, new Baskin.Pt(x, y), true);
                 FacilityPlayKit.Put(tek, spot.X, spot.Y);
                 src.ClearHover();
                 src.Select('T');
                 src.Arm();
                 Assert.IsTrue(src.Armed, "sabotaj kurulamadı");
-                src.Use(new Vector2Int(relay.Value.X, relay.Value.Y));
-                Assert.IsTrue(tek.Acted, "sabotaj röleye");
+                src.Use(new Vector2Int(x, y));
+                Assert.IsTrue(tek.Acted, "sabotaj istasyona");
                 yield return FacilityPlayKit.Settle(src, "sabotaj");
+                Assert.AreEqual(stations.Count - 1, Baskin.Stations(B).Count, "istasyon yıkıldı");
                 if (B.Phase != "player") break;
                 yield return FacilityPlayKit.EndTurnConfirmed(src);
             }

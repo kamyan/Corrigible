@@ -31,7 +31,7 @@ namespace Corrigible.Core
 
         public static bool IsGateTile(BState B, int x, int y) => GateTiles(B).Any(t => t.X == x && t.Y == y);
 
-        /// <summary>Kapıya erişim (Ek5-A3a; HUD'un YETİŞEMEZ damgası ve son tur onayı, <see cref="DoorReach"/>).</summary>
+        /// <summary>Kapıya erişim (Ek5-A3a; <see cref="DoorReach"/>).</summary>
         public enum DoorReachState
         {
             /// <summary>Kapı karesinde duruyor ama çıkmadı (kapıya konmuş: itildi, çekildi, kaydı, koştu ya da kaçış başlarken oradaydı);
@@ -65,15 +65,17 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Kaçış başlar (kasa açıldı ya da son hedef kırıldı). Ek 5 (Ek5-A3a, Ek5-S58 a): tesis odasında, savunma dışında, Açık hat
-        /// kazanımı emirdeyse (<see cref="MoveRules.OpenLineTurns"/> &gt; 0) tur bütçesi o kadar uzar (<see cref="BState.MaxTurns"/>).
+        /// Kaçış başlar (kasa açıldı ya da son hedef kırıldı). Tesis odasında, savunma dışında, Açık hat kazanımı emirdeyse
+        /// (<see cref="MoveRules.OpenLineTurns"/> &gt; 0) kopya dolapları sonraki o kadar tur makine uyandırmaz (<see cref="BState.QuietTurns"/>).
         /// Kaçış zaten başladıysa hiçbir şey yapmaz. RNG çekmez; önizleme kopyada aynı yoldan geçer (önizleme = uygulama).
         /// </summary>
         static void BeginEscape(BState B)
         {
             if (B.Escape) return;
             B.Escape = true;
-            if (B.Room != null && !B.Defense && B.Moves != null && B.Moves.OpenLineTurns > 0) B.MaxTurns += B.Moves.OpenLineTurns;
+            if (B.Room == null || B.Defense || B.Moves == null || B.Moves.OpenLineTurns <= 0) return;
+            B.QuietTurns = Math.Max(B.QuietTurns, B.Turn + B.Moves.OpenLineTurns);
+            Say(B, Loc.F("Açık hat: kopya dolapları sonraki {0} tur makine uyandırmaz.", B.Moves.OpenLineTurns), "good");
         }
 
         /// <summary>

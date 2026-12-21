@@ -176,9 +176,9 @@ namespace Corrigible.Tests
         }
 
         /// <summary>
-        /// Ek5-S8 (a): savunma da tek oda. Kurulum: başlangıç turu 1, taşınan ve terk yok, süre savunmanın süresi, dalga
+        /// Ek5-S8 (a): savunma da tek oda. Kurulum: başlangıç turu 1, taşınan ve terk yok, dalga
         /// takviminin dalgalarının hepsi bu odaya. Tahta savunma tahtasıdır ve emrin odasıdır. Tahtanın kendi
-        /// kuralları (röle, ekip, dalganın geldiği kare) Ek5-A3b'de.
+        /// kuralları (istasyonlar, ekip, dalganın geldiği kare) Ek5-A3b'de.
         /// </summary>
         [Test]
         public void Defense_SingleRoom_TurnOne_AllWavesHere()
@@ -192,8 +192,7 @@ namespace Corrigible.Tests
                     string at = wing[0].Id + " k" + tier;
                     var s = RaidChain.Setup(b, wing[0], p, Plan79);
                     Assert.IsTrue(s.Defense, at);
-                    Assert.AreEqual(RaidChain.DefenseTurns(b), s.Turns, at);
-                    Assert.AreEqual(RaidChain.DefenseRelayHp(b, p.Perks), s.RelayHp, at);
+                    Assert.AreEqual(RaidChain.DefenseStationExtra(b, p.Perks), s.StationHpExtra, at);
                     var all = RaidChain.DefenseSchedule(b, p.Tier);
                     Assert.AreEqual(RaidChain.DefenseWaveCount(b), all.Count, at);
                     CollectionAssert.AreEqual(all.Select(w => $"{w.N}:{w.Depart}:{w.Arrive}:{w.Count}").ToList(),
@@ -323,56 +322,7 @@ namespace Corrigible.Tests
                 }
         }
 
-        // ---------- Süre ve geri çekilme ----------
-        static void RunOut(Baskin.BState B)
-        {
-            for (int guard = 0; guard < 20 && B.Phase == "player"; guard++) Assert.IsTrue(Baskin.EndTurn(B));
-        }
-
-        [Test]
-        public void Timeout_Target_AsToday()
-        {
-            var today = new[]
-            {
-                Loc.T("Süre doldu: YZ ikmal deposunu kilitledi."), Loc.T("Süre doldu: YZ çekirdeğini binadan taşıdı."),
-                Loc.T("Süre doldu: YZ sunucularını yedekledi ve binayı kilitledi."),
-            };
-            foreach (var wing in Wings.Take(6))
-            {
-                var (p, reps, H) = Attack(wing, 93);
-                Calm(H);
-                RunOut(H);
-                Assert.AreEqual("lost", H.Phase, wing[0].Id);
-                Assert.IsFalse(H.Retreated);
-                CollectionAssert.Contains(today, H.OutcomeReason);
-                var r = File(p, reps, H);
-                Assert.IsTrue(r.Last);
-                Assert.IsFalse(r.Retreat);
-                Assert.IsFalse(r.Success);
-                Assert.AreEqual(H.MaxTurns, r.Turns);
-            }
-        }
-
-        [Test]
-        public void Timeout_Escape_NobodyAtGate_Ends()
-        {
-            foreach (var sector in new[] { "na_3", "weu_3", "na_1", "weu_1" })
-            {
-                var wing = Wing(sector);
-                var (p, reps, H) = Attack(wing, 97);
-                StartEscape(H); Calm(H);
-                RunOut(H);
-                bool loot = p.MissionKind == "loot";
-                Assert.AreEqual(loot ? "lost" : "won", H.Phase, sector);
-                var r = File(p, reps, H);
-                Assert.IsTrue(r.Last);
-                Assert.IsTrue(r.Team.All(m => m.State == "l"), sector);
-                var res = RaidChain.Result(p, reps);
-                Assert.AreEqual(!loot, res.Success);
-                CollectionAssert.AreEqual(new[] { 0, 1, 2 }, res.Left, sector + ": Left dolu");
-                Assert.AreEqual(3, res.Down);
-            }
-        }
+        // ---------- Geri çekilme ----------
 
         /// <summary>Geri çekilme yalnız kaçıştan önce: saldırı odasında geri çekilen ekip baskını kaybeder (son rapor, Retreat); kaçış
         /// başladıktan sonra geri çekilme yoktur.</summary>
@@ -689,8 +639,7 @@ namespace Corrigible.Tests
                 dron.X = found.Value.X; dron.Y = found.Value.Y; dron.Intent = null;
                 Assert.IsTrue(Baskin.EndTurn(G), wing[0].Id);
                 Assert.AreEqual(found.Value.X, dron.X);
-                Assert.IsNotNull(dron.Intent);
-                Assert.AreNotEqual(found.Value.Dir, dron.Intent.Dir, wing[0].Id + ": dron donanıma nişan almaz");
+                Assert.IsNull(dron.Intent, wing[0].Id + ": dron donanıma, duvara ve boşa nişan almaz; bekler");
                 tested++;
             }
             Assert.Greater(tested, 5);
@@ -706,7 +655,7 @@ namespace Corrigible.Tests
             var h = Rep(FacilityMaps.AttackIndex, end: "won"); h.Turns = 9; h.Collateral = 2; h.Civilians = 3; h.Last = true; h.Success = true;
             h.Team[0] = new RoomMember { State = "a", Hp = 2, Armor = 1 };
             h.Team[1] = new RoomMember { State = "d", Hp = 0, Armor = 0, Fell = FacilityMaps.AttackIndex };
-            h.Team[2] = new RoomMember { State = "l", Hp = 0, Armor = 1, Fell = FacilityMaps.AttackIndex };
+            h.Team[2] = new RoomMember { State = "d", Hp = 0, Armor = 1, Fell = FacilityMaps.AttackIndex };
             var reps = new List<RoomReport> { h };
             Assert.IsTrue(RaidChain.EndsHere(p, new List<RoomReport>(), h));
             var res = RaidChain.Result(p, reps);
@@ -715,7 +664,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(3, res.CiviliansLeft);
             CollectionAssert.AreEqual(new[] { 2, 0, 0 }, res.Hp);
             CollectionAssert.AreEqual(new[] { 1, 0, 1 }, res.Armor);
-            CollectionAssert.AreEqual(new[] { 2 }, res.Left);
+            CollectionAssert.IsEmpty(res.Left, "ayakta geride kalan olmaz (kayıt 27: süre yok)");
             Assert.AreEqual(2, res.Down);
             CollectionAssert.IsEmpty(res.Extracted, "saldırıda yerde yatan çıkarılmaz");
             Assert.IsTrue(res.Success);
@@ -811,16 +760,14 @@ namespace Corrigible.Tests
 
         /// <summary>
         /// Test yardımcısının kendi testi (<see cref="FacilityKit.ResolveRaid(Simulation, bool, int[])"/>; olay ve son testleri ona
-        /// dayanır): her kader bileşimi baskın günlüğünde ve kadronun dönüşünde beklenen dala gider. 0 döner, 1 düşer ve ölür, 2 geride
-        /// kalır ve ölür, 3 düşer ve çıkarılır (yatar); başarısızlık saldırı odasında geri çekilmedir. Ek5-A3c: kader 3'ün tek odalı
+        /// dayanır): her kader bileşimi baskın günlüğünde ve kadronun dönüşünde beklenen dala gider. 0 döner, 1 düşer ve ölür, 3 düşer ve çıkarılır (yatar); başarısızlık saldırı odasında geri çekilmedir. Ek5-A3c: kader 3'ün tek odalı
         /// karşılığı sürüklemedir (hedef odasında düşer, kaçışta ayaktaki bir uzman onu kapıdan sürükleyerek çıkarır; Body 2).
         /// </summary>
         [TestCase(true, new[] { 0, 0, 0 })]
         [TestCase(true, new[] { 1, 0, 0 })]
-        [TestCase(true, new[] { 0, 2, 0 })]
         [TestCase(true, new[] { 3, 0, 0 })]
         [TestCase(true, new[] { 3, 1, 0 })]
-        [TestCase(true, new[] { 2, 3, 0 })]
+        [TestCase(true, new[] { 1, 3, 0 })]
         [TestCase(false, new[] { 0, 0, 0 })]
         [TestCase(false, new[] { 1, 0, 0 })]
         [TestCase(false, new[] { 1, 1, 1 })]
@@ -843,9 +790,9 @@ namespace Corrigible.Tests
                 var o = outcome[i];
                 var person = sim.Board.Person(squad[i].PersonId);
                 string at = "kadro " + i + " kader " + fates[i];
-                Assert.AreEqual(fates[i] == 1 || fates[i] == 2, o.Dead, at + ": ölü");
-                Assert.AreEqual(fates[i] == 1 || fates[i] == 2, !person.Alive, at + ": kişi");
-                Assert.AreEqual(fates[i] == 2, o.Left, at + ": geride kaldı");
+                Assert.AreEqual(fates[i] == 1, o.Dead, at + ": ölü");
+                Assert.AreEqual(fates[i] == 1, !person.Alive, at + ": kişi");
+                Assert.IsFalse(o.Left, at);
                 Assert.AreEqual(fates[i] != 0, o.Down, at + ": düştü");
                 Assert.AreEqual(fates[i] == 3, res.Extracted.Contains(i), at + ": çıkarıldı");
                 if (fates[i] == 3) Assert.GreaterOrEqual(person.Down, 1, at + ": yatar");

@@ -82,7 +82,7 @@ namespace Corrigible.Desk.Tests
             var after = RadioLogBuilder.Entries(sim, false);
             Assert.LessOrEqual(after.Count, RadioLogBuilder.Shown);
             Assert.AreEqual(Loc.F("{0} döndü · {1} alındı", name, Loc.F("{0} {1:00}", RadioLogBuilder.Short(sim, "weu"), 1)), after[0].text);
-            Assert.AreEqual(Loc.F("{0} sivil sunucu kırıldı", 1), after[1].text);
+            Assert.AreEqual(Loc.F("{0} telsiz istasyonu yıkıldı", 1), after[1].text);
             Assert.AreEqual(Loc.T("Hat kapandı — sonuç tekste"), after.Last().text);
             Assert.IsTrue(after.All(e => e.code.StartsWith((day + 1).ToString("000") + "/")), "hepsi bu vardiyanın kaydı");
             // Sonraki vardiyalarda eski kayıtlar yukarı kayar, en fazla dört satır kalır

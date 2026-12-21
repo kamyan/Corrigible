@@ -67,7 +67,7 @@ namespace Corrigible.Desk.Bridge
                     drawn
                         ? Loc.F("SIĞINAK 07, {0} bölgesinin altında, hâlâ bizim. Ağ yok: emirler kâğıtla verilir, vaziyet kâğıdı telsiz ve kablo raporlarından çizilir.", hq)
                         : Loc.F("SIĞINAK 07, {0} bölgesinin altında, hâlâ bizim. Ağ yok: emirler kâğıtla verilir, sahayla yalnız telsiz konuşur.", hq),
-                    Loc.T("Görevin: Alfa ekibini sahaya sür, bölgeleri sektör sektör geri al, sığınağı ayakta tut. Sivilleri koru: kırılan her sunucu GÜVEN'i düşürür, sıfırda direniş dağılır. Zaman yalnızca sen VARDİYAYI BİTİR dediğinde ilerler."),
+                    Loc.T("Görevin: Alfa ekibini sahaya sür, bölgeleri sektör sektör geri al, sığınağı ayakta tut. Telsiz istasyonlarını koru: her yıkılan GÜVEN'i düşürür, sıfırda direniş dağılır. Zaman yalnızca sen VARDİYAYI BİTİR dediğinde ilerler."),
                 },
                 Closing = Loc.T("AĞA BAĞLANMA. ANALOG KAL."),
                 SignOffice = Loc.T("KYGA MERKEZ KOMUTANLIĞI"),
@@ -87,7 +87,7 @@ namespace Corrigible.Desk.Bridge
         public static BriefingData Planning(Simulation sim, bool reading, SavedSummary? save, bool armed, bool dossier)
         {
             var data = Build(reading, save, armed, dossier, sim);
-            data.Paragraphs[2] = Loc.F("Emrindeki {0} kişi bu sığınağın topluluğudur. Saha kadrosunu panoda kur, bölgeleri sektör sektör geri al. Kaybettiğin kişi geri gelmez. Sivilleri koru: GÜVEN sıfırda direniş dağılır. Vardiya, devir fişi EVRAK'a konunca biter.", sim.B.boardStartResidents);
+            data.Paragraphs[2] = Loc.F("Emrindeki {0} kişi bu sığınağın topluluğudur. Saha kadrosunu panoda kur, bölgeleri sektör sektör geri al. Kaybettiğin kişi geri gelmez. Telsiz istasyonlarını koru: GÜVEN sıfırda direniş dağılır. Vardiya, devir fişi EVRAK'a konunca biter.", sim.B.boardStartResidents);
             return data;
         }
 

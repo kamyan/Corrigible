@@ -57,7 +57,7 @@ namespace Corrigible.Desk.Tests
         static RaidViewModel Vm(RaidTeamModel person, params RaidCardRow[] rows)
         {
             var team = new[] { 'T', 'E', 'A' }.Select(l => l == person.Letter ? person : new RaidTeamModel { Letter = l, Hp = 3, Max = 3 }).ToArray();
-            return new RaidViewModel { Turn = 2, Turns = 8, Phase = "player", Team = team, UnitCard = person, UnitRows = rows, ActionRows = new[] { new RaidCardRow { Text = "Pusu" } }, ActionKey = 0 };
+            return new RaidViewModel { Turn = 2, Phase = "player", Team = team, UnitCard = person, UnitRows = rows, ActionRows = new[] { new RaidCardRow { Text = "Pusu" } }, ActionKey = 0 };
         }
 
         static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
@@ -253,18 +253,17 @@ namespace Corrigible.Desk.Tests
         });
 
         /// <summary>
-        /// Damga (R08, A7): ortası (266; Y + 46), 150 × 36, −0,07 rad, en üstte; yazısı Plex 600 17 px #EF4B3C. Kişide tek damga: son turda kapıya
-        /// yetişemeyen YETİŞEMEZ, kilitli de olsa; kilitli kişi KİLİTLİ; yetişen, son turdan önce yetişemeyen ve donmuş kişi damgasız. Satırlar kendi
-        /// hâlinde kalır (R08: yürüyüş kullanılmış, yetenek açık); suda kilitli kişinin (A7) bütün satırları kapalı.
+        /// Damga (A7): ortası (266; Y + 46), 150 × 36, −0,07 rad, en üstte; yazısı Plex 600 17 px #EF4B3C. Yalnız kilitli kişide KİLİTLİ; serbest, donmuş ve kaçışta
+        /// kapıdan uzak kişi damgasız (tur sınırı kalktığından YETİŞEMEZ yok). Satırlar kendi hâlinde kalır; suda kilitli kişinin (A7) bütün satırları kapalı.
         /// </summary>
         [Test]
-        public void PersonCard_Stamp_DoorReachOverLocked_TrEn()
+        public void PersonCard_Stamp_OnlyForTheLocked_TrEn()
         {
             // Su basmış bölme: havuz karesinde eylem yok
             WithRaid("eeu", (r, source, sim) =>
             {
                 var B = source.State; var who = Kit.Team(B, "emp"); Assert.AreEqual("bolme", B.Ev?.Id); source.Select('E');
-                var stamp = r.Get<SteelPartGraphic>("stamp"); var text = r.Text("stampText"); string late = null, locked = null;
+                var stamp = r.Get<SteelPartGraphic>("stamp"); var text = r.Text("stampText");
                 Baskin.Pt Cell(Func<int, int, bool> ok) { for (int x = Baskin.N - 1; x >= 0; x--) for (int y = 1; y < Baskin.N; y++) { var c = Baskin.CellAt(B, x, y); if (c.T == "floor" && c.O == null && Baskin.UnitAt(B, x, y) == null && ok(x, y)) return new Baskin.Pt(x, y); } Assert.Fail("kare yok"); return default; }
                 void Expect(string what, string why)
                 {
@@ -273,33 +272,30 @@ namespace Corrigible.Desk.Tests
                 }
                 void Rows(string why, params Part[] faces) => CollectionAssert.AreEqual(faces, r.Rows.Take(faces.Length).Select(x => x.Face), why);
                 var dry = Cell((x, y) => !Baskin.CellAt(B, x, y).Flood); var wet = Cell((x, y) => Baskin.CellAt(B, x, y).Flood);
-                foreach (var (lang, a, b) in new[] { (DeskLang.Tr, "YETİŞEMEZ", "KİLİTLİ"), (DeskLang.En, "TOO FAR", "LOCKED") })
+                foreach (var (lang, locked) in new[] { (DeskLang.Tr, "KİLİTLİ"), (DeskLang.En, "LOCKED") })
                 {
-                    DeskLoc.Instance.SetLanguage(lang); late = a; locked = b; B.Escape = false; B.Turn = 2; who.Locked = who.Moved = false; who.Armor = 1; Kit.Put(who, dry.X, dry.Y);
+                    DeskLoc.Instance.SetLanguage(lang); B.Escape = false; B.Turn = 2; who.Locked = who.Moved = false; who.Armor = 1; Kit.Put(who, dry.X, dry.Y);
                     Expect(null, "serbest"); Rows("serbest", Part.RowOn, Part.Row, Part.Row);
                     // Makinenin kilidi: yeni turda yürüyemez, kuru karede yeteneği serbest
                     who.Locked = who.Moved = true; Expect(locked, "kilitli"); Rows("kuru karede kilitli", Part.RowOff, Part.Row, Part.Row); Assert.IsFalse(r.Rows[0].Struck); Assert.IsTrue(r.Rows[1].Clickable, "yetenek serbest");
                     Kit.Put(who, wet.X, wet.Y); Expect(locked, "suda kilitli (A7)"); Assert.IsTrue(r.Rows.All(x => x.Face == Part.RowOff && !x.Struck && !x.Clickable), "bütün satırlar kapalı"); Assert.GreaterOrEqual(r.Rows.Count, 3);
                     Kit.Put(who, dry.X, dry.Y);
-                    // Kaçış: son turdan önce yetişememek damga değil (R07), son turda YETİŞEMEZ kilidin önünde
-                    FacilityDeskKit.StartEscape(B); Expect(locked, "kaçışta, son tur değil"); who.Locked = false; Expect(null, "yürüdü, son tur değil");
-                    B.Turn = B.MaxTurns; Assert.AreEqual(Baskin.DoorReachState.Cannot, Baskin.DoorReach(B).Single(d => d.Unit == who.Id).State);
-                    Expect(late, "son tur, yürüdü (R08)"); Rows("R08", Part.Row, Part.Row, Part.Row); Assert.IsTrue(r.Rows[0].Struck); who.Locked = true; Expect(late, "iki damga birden olmaz");
-                    // Kapının yanında yürüyebilen kişi yetişir
-                    who.Locked = who.Moved = false; var gate = Kit.FreeNeighbor(B, Baskin.GateTiles(B)[0], true); Kit.Put(who, gate.X, gate.Y); Expect(null, "yetişir");
-                    who.Frozen = who.Moved = true; B.Turn = 2; Expect(null, "donmuş"); who.Frozen = false;
+                    // Kaçış: kapıdan uzak ve yürümüş kişi kaçıncı tur olursa olsun damgasız
+                    FacilityDeskKit.StartEscape(B); Expect(locked, "kaçışta kilitli"); who.Locked = false; Expect(null, "yürüdü");
+                    B.Turn = 30; Assert.AreEqual(Baskin.DoorReachState.Cannot, Baskin.DoorReach(B).Single(d => d.Unit == who.Id).State);
+                    Expect(null, "kapıya bu tur varamaz, sonra varır"); Rows("R08", Part.Row, Part.Row, Part.Row); Assert.IsTrue(r.Rows[0].Struck);
+                    who.Frozen = true; B.Turn = 2; Expect(null, "donmuş"); who.Frozen = false;
 
                     // Yeri ve yazısı
-                    B.Turn = B.MaxTurns; Kit.Put(who, dry.X, dry.Y); Expect(late, "son tur");
+                    who.Locked = true; Expect(locked, "kilitli");
                     var top = new Vector3[4]; ((RectTransform)r.Card.transform).GetWorldCorners(top); var at = Point(r, stamp.transform.position) - Point(r, top[1]);
                     Assert.AreEqual(250f, at.x, .01f); Assert.AreEqual(46f, at.y, .01f); Assert.AreEqual(new Vector2(150, 36), stamp.rectTransform.sizeDelta); Assert.AreEqual(.07f * Mathf.Rad2Deg, stamp.transform.localEulerAngles.z, 1e-3f, "sağı yukarıda");
                     Assert.AreSame(r.Card.transform, stamp.transform.parent, "zemini çelik panelden"); Assert.AreEqual(r.Card.transform.childCount - 1, stamp.transform.GetSiblingIndex(), "en üstte"); Assert.IsFalse(stamp.raycastTarget || text.raycastTarget); Assert.AreEqual(Part.Stamp, stamp.Kind);
                     Assert.AreSame(DeskTheme.Active.Font(DeskFont.PlexMonoSemiBold), text.font); Assert.AreEqual(17f, text.fontSize); Assert.AreEqual(2f, text.characterSpacing * .17f, 1e-3f); Assert.AreEqual("EF4B3C", Hex(text.color)); Assert.AreSame(RaidTheme.Active.steelText.For(text.font, text.color), text.fontSharedMaterial);
-                    Assert.AreEqual(new Vector2(-1, -8), text.rectTransform.anchoredPosition, "taban ortanın 8 px altında");
-                    foreach (var s in new[] { late, locked }) Assert.Less(text.GetPreferredValues(s).x, 140, s + " çerçeveye değmez");
+                    Assert.AreEqual(new Vector2(-1, -8), text.rectTransform.anchoredPosition, "taban ortanın 8 px altında"); Assert.Less(text.GetPreferredValues(locked).x, 140, locked + " çerçeveye değmez");
                 }
                 // Seçim değişince damga gider
-                source.Select('T'); Kit.Put(Kit.Team(B, "tek"), Kit.FreeNeighbor(B, Baskin.GateTiles(B)[0], true).X, Kit.FreeNeighbor(B, Baskin.GateTiles(B)[0], true).Y); Expect(null, "yetişen Teknisyen");
+                source.Select('T'); Expect(null, "Teknisyen serbest");
             });
         }
 

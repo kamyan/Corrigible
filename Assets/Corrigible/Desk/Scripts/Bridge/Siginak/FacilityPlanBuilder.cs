@@ -53,17 +53,21 @@ namespace Corrigible.Desk.Bridge
                 RegionId = regionId, SectorId = next.Id, Wing = next.Index + 1,
                 Front = regionId == sim.S.Liberation.CurrentRegion || defended,
             };
-            d.Sheets.Add(Sheet(sim, room));
+            // Öğretici baskın (TutorialRoom): kanadın sıradaki emri eğitim odasında; paftası eğitim odasının sabit, bilinen planıdır (antet odanın
+            // adı). Kanadın gerçek odası alınınca evraktan bilinir (inceleme, 21 Aralık 2026)
+            if (!defended && sim.NextRaidIsTutorial(next))
+                room = TutorialRoom.Room(new RaidParams { SectorId = next.Id, Region = next.Region, Rooms = new List<string> { room.Id } });
+            d.Sheets.Add(Sheet(sim, room, room.NameKey == TutorialRoom.NameKey));
             return d.Front || d.Sheets.Any(s => s.Known) ? d : null;
         }
 
         /// <summary>Paftadaki odanın kısa adı (Ek 5: pafta hep saldırı odasıdır).</summary>
         public static string TypeWord => Loc.T("HEDEF");
 
-        static FacilityPlanSheetData Sheet(Simulation sim, FacilityRoom room)
+        static FacilityPlanSheetData Sheet(Simulation sim, FacilityRoom room, bool known = false)
         {
-            // Ek 5 (Ek5-S54): tek pafta, numarası 1; başlıkta pafta sayısı yok (yeni anahtar "PAFTA · {0}")
-            var s = new FacilityPlanSheetData { RoomId = room.Id, Index = 1, Known = sim.FacilityKnown(room.Id) };
+            // Ek 5 (Ek5-S54): tek pafta, numarası 1; başlıkta pafta sayısı yok (yeni anahtar "PAFTA · {0}"). Eğitim odasının planı hep bilinir
+            var s = new FacilityPlanSheetData { RoomId = room.Id, Index = 1, Known = known || sim.FacilityKnown(room.Id) };
             s.Title = Loc.F("PAFTA · {0}", TypeWord);
             if (!s.Known)
             {
@@ -154,12 +158,12 @@ namespace Corrigible.Desk.Bridge
             if (s.Tiles.Any(t => t.Item == PlanItem.Target)) lines.Add(room.Mission == "loot" ? Loc.T("İkmal kasası") : Loc.T("Hedef dolap"));
             if (copies > 0) lines.Add(Loc.F("Kopya dolabı: {0}", copies));
             if (coolers > 0) lines.Add(Loc.F("Soğutma ünitesi: {0}", coolers));
-            if (civilians > 0) lines.Add(Loc.F("Sivil sunucu: {0}", civilians));
+            if (civilians > 0) lines.Add(Loc.F("Telsiz istasyonu: {0}", civilians));
             if (cables > 0) lines.Add(Loc.T("Kablo kanalı"));
             if (shutter) lines.Add(Loc.T("Ağır kepenk"));
             if (vent) lines.Add(Loc.T("Menfez"));
             if (eventName != null) lines.Add(Loc.F("Olay: {0}", eventName));
-            // Tesis aşama 12: şartın kuralı (Katar açık kenar, Yalpa yatış takvimi; odanın tur bütçesiyle)
+            // Tesis aşama 12: şartın kuralı (Katar açık kenar, Yalpa yatış takvimi)
             string condition = FacilityConditionText.PlanLine(sim, room);
             if (condition != null) lines.Add(condition);
             s.CounterRange = sim.B.facilityEmitterRange;
@@ -189,7 +193,7 @@ namespace Corrigible.Desk.Bridge
             if (s.NoteIsEvent && device != null && dev != PlanItem.None && s.Tiles.Any(t => t.Item == dev)) Add(dev, device);
             if (copies > 0) Add(PlanItem.Copy, Loc.T("Kopya dolabı"));
             if (coolers > 0) Add(PlanItem.Cooler, Loc.T("Soğutma ünitesi"));
-            if (civilians > 0) Add(PlanItem.Civilian, Loc.T("Sivil sunucu"));
+            if (civilians > 0) Add(PlanItem.Civilian, Loc.T("Telsiz istasyonu"));
             if (cables) Add(PlanItem.None, Loc.T("Kablo kanalı"), PlanGround.Cable);
             if (shutter) Add(PlanItem.None, Loc.T("Ağır kepenk"), PlanGround.Shutter);
             if (vent) Add(PlanItem.None, Loc.T("Menfez"), v: true);
@@ -214,7 +218,7 @@ namespace Corrigible.Desk.Bridge
                     PlanItem.Target => room.Mission == "loot" ? Loc.T("İkmal kasası") : Loc.T("Hedef dolap"),
                     PlanItem.Copy => Loc.T("Kopya dolabı"),
                     PlanItem.Cooler => Loc.T("Soğutma ünitesi"),
-                    PlanItem.Civilian => Loc.T("Sivil sunucu"),
+                    PlanItem.Civilian => Loc.T("Telsiz istasyonu"),
                     _ => t.Item == dev ? device : null,
                 };
                 if (!string.IsNullOrEmpty(name)) names[t.Item] = name.Trim();

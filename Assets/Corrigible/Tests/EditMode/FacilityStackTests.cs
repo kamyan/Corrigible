@@ -25,7 +25,6 @@ namespace Corrigible.Tests
             if (counters != null) p.Counters = counters;
             var B = Open(p, new List<RoomReport>(), Bal(false));
             Flat(B, Pt(0, 7), Pt(1, 7), Pt(2, 7));
-            Assert.GreaterOrEqual(B.MaxTurns, 6);
             B.Ev = new Baskin.EvState { Id = "istif", P = Pt(px, 3), Q = Pt(qx, 3), Mode = 0 };
             B.Cells[3, px].T = "wall";
             B.Cells[3, px].Shelf = true;
@@ -96,16 +95,17 @@ namespace Corrigible.Tests
         }
 
         [Test]
-        public void Schedule_EvenTurns_NotLastTwo()
+        public void Schedule_EvenTurns()
         {
-            CollectionAssert.AreEqual(new[] { 2, 4 }, Baskin.EventStepTurns("istif", 6));
-            CollectionAssert.AreEqual(new[] { 2, 4, 6, 8 }, Baskin.EventStepTurns("istif", 10));
+            CollectionAssert.AreEqual(new[] { 2, 4, 6 }, Baskin.EventStepTurns("istif", 6));
+            CollectionAssert.AreEqual(new[] { 2, 4, 6, 8, 10 }, Baskin.EventStepTurns("istif", 10));
             var B = Stack();
             B.Turn = 1;
             var hv = Baskin.Hazards(B);
             Assert.AreEqual("VİNÇ", hv.Turns[2]);
             Assert.IsNull(hv.Turns[3]);
-            Assert.IsNull(hv.Turns[B.MaxTurns - 1], "son iki turda taşıma yok");
+            Assert.AreEqual(B.Turn + Baskin.TurnsAhead + 1, hv.Turns.Length, "şerit tur sınırı bilmez, sonraki turları gösterir");
+            Assert.AreEqual("VİNÇ", hv.Turns[8]);
         }
 
         // ---------- Taşıma ----------

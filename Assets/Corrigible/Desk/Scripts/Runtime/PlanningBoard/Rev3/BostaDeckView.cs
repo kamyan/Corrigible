@@ -15,7 +15,7 @@ namespace Corrigible.Desk
     /// kalan yolun payıyla kısalır (en az 0,08 s), böylece kare sıçraması olmaz. Bir kart alınınca (<see cref="TakeOne"/>) öbürleri
     /// alttan başlayarak desteye toplanır ve alınanın yeri boş kalır (geri dönerse aynı yere oturur); BOŞTA'ya bırakılan kart
     /// (<see cref="AcceptDrop"/>) bırakıldığı yerden sırasındaki yere 0,32 s'de kayar (eski cebinden geçmez). Destede yeni olan kart
-    /// (takasta cepten gelen) 6 mm kalkışlı düz yolla 0,32 s'de gelir. Kilitli planda da açılır ve kapanır.
+    /// (takasta cepten gelen) 6 mm kalkışlı düz yolla 0,32 s'de gelir.
     /// Simülasyona dokunmaz; sırayı anlık görüntü verir (<see cref="Layout"/>).
     /// </summary>
     public sealed class BostaDeckView : MonoBehaviour

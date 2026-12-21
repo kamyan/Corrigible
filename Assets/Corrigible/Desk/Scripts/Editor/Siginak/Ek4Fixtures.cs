@@ -340,7 +340,7 @@ namespace Corrigible.Desk.EditorTools
             var ana = Person(sim, Analyst);
             Need(ana.Hp == ana.MaxHp - 1 && ana.Down == 0, Analyst + " " + ana.Hp + "/" + ana.MaxHp + " yatış " + ana.Down);
             Need(Person(sim, Developer).Growth == 1, Developer + " gelişim " + Person(sim, Developer).Growth);
-            Need(!sim.Board.Locked && sim.PendingShelterEvent == null && (sim.Admission?.Group.Count ?? 0) == 0, "plan kilitli, olay ya da aday bekliyor");
+            Need(!sim.Board.Printed && sim.PendingShelterEvent == null && (sim.Admission?.Group.Count ?? 0) == 0, "plan kilitli, olay ya da aday bekliyor");
             var order = sim.Board.Orders.Single();
             var lacking = sim.BoardRecipes.First(r => r.Id == order.RecipeId).Inputs.Where(i => order.Reserves.Where(r => r.Kind == i.Kind).Sum(r => r.Quantity) < i.Quantity).ToList();
             Need(order.RecipeId == "armor" && lacking.Count == 1 && lacking[0].Kind == "kumas" && sim.BoardMaterialFree("kumas") == 0, "iş emrinde eksik girdi kumaş değil");

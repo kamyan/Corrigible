@@ -384,7 +384,7 @@ namespace Corrigible.Desk.Tests
                 ? new[] { Loc.F("{0} özgür, ilk bölge", "HEADWATER"), counter(1), counter(2), counter(3), Loc.F("Son şalter çekildi · {0} uyandı", "LODESTAR"),
                     Loc.F("{0}'ın çekirdeği düştü · Mars susuyor", "LODESTAR") }
                 : new[] { Loc.F("{0} özgür, ilk bölge", "HEADWATER"), counter(1), Loc.F("Kapı: {0} · “{1}” · güven {2}", Loc.T("Telsiz görevlisi"), Loc.T("Teknisyeni sığınaktan çıkar"), DeskFormat.Signed(-3, 0)),
-                    counter(2), Loc.F("Baskında {0} sivil sunucu kırıldı · güven {1}", 12, DeskFormat.Signed(-3, 0)), Loc.T("Güven 0 · sığınak dağıldı") };
+                    counter(2), Loc.F("Baskında {0} telsiz istasyonu yıkıldı · güven {1}", 12, DeskFormat.Signed(-3, 0)), Loc.T("Güven 0 · sığınak dağıldı") };
             return texts.Select((t, i) => new FinalMoment { Shift = 10 + i, Text = t }).ToList();
         }
 

@@ -1174,6 +1174,8 @@ namespace Corrigible.Desk.Tests
                 { Kind = kind, HasTarget = target, TargetNone = none, TargetX = 3, TargetY = 2, Area = new List<Baskin.Pt> { new Baskin.Pt(4, 2), new Baskin.Pt(3, 3) } };
             foreach (var kind in new[] { "emp", "flame", "frost", "ram" }) CollectionAssert.AreEquivalent(new[] { 20, 27, 19 }, RaidBoard3D.DangerTiles(I(kind)).Distinct(), kind);
             CollectionAssert.AreEquivalent(new[] { 20, 27 }, RaidBoard3D.DangerTiles(I("blast")), "patlama: yalnız alan");
+            Assert.IsTrue(RaidBoard3D.ShowsBlast(I("blast"))); Assert.IsFalse(RaidBoard3D.ShowsBlast(I("blast", true, true)), "hedefi kalmayan patlama ok göstermez");
+            Assert.IsFalse(RaidBoard3D.ShowsBlast(I("flame")));
             CollectionAssert.AreEquivalent(new[] { 19 }, RaidBoard3D.DangerTiles(I("laser")), "saldırı: hedef");
             foreach (var kind in new[] { "repair", "shield", "clone", "build", "seal", "pull" }) CollectionAssert.IsEmpty(RaidBoard3D.DangerTiles(I(kind)), kind + " zarar vermez");
             CollectionAssert.IsEmpty(RaidBoard3D.DangerTiles(I("emp", target: false))); CollectionAssert.IsEmpty(RaidBoard3D.DangerTiles(I("emp", none: true)));
@@ -1216,7 +1218,7 @@ namespace Corrigible.Desk.Tests
                 var aim = Baskin.Intents(b).Single();
                 Assert.AreEqual((true, false, 2, 3), (aim.HasTarget, aim.TargetNone, aim.TargetX, aim.TargetY), kind + ": niyetin hedefi makinenin doğusu");
                 var before = new HashSet<int>(b.Units.Select(u => u.Id));
-                b.MaxTurns = b.Turn;
+                b.StillTurns = b.Turn + 1;
                 Assert.IsTrue(Baskin.EndTurn(b), kind + ": tur sonu");
                 var born = b.Units.Where(u => !before.Contains(u.Id)).ToList();
                 if (RaidBoard3D.CloneUnitType(kind) is string type)
@@ -1377,6 +1379,7 @@ namespace Corrigible.Desk.Tests
                 FacilityDeskKit.StartFirst(sim);
                 live.OpenFacilityForValidation(sim);
                 var B = live.State;
+                FacilityDeskKit.Arm(B); FacilityMovesTestKit.Republish(live); // kurulum: bekleyen makineler de hedefli
                 try
                 {
                     var layer = board.DesignLayer;
@@ -1421,6 +1424,8 @@ namespace Corrigible.Desk.Tests
                     bool Free(int x, int y) => x >= 0 && y >= 0 && x < 8 && y < 8 && Baskin.CellAt(B, x, y).T == "floor" && Baskin.CellAt(B, x, y).O == null && !B.Units.Any(u => Baskin.OnBoard(u) && u.X == x && u.Y == y);
                     int at = Enumerable.Range(0, 64).First(k => Free(k % 8, k / 8) && new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }.All(d => Free(k % 8 + d.Item1, k / 8 + d.Item2)));
                     bomb.Dead = false; bomb.Type = "bomba"; bomb.Hp = bomb.Max = 1; bomb.X = at % 8; bomb.Y = at / 8; bomb.Intent = new Baskin.Intent { Kind = "blast", Range = 1 };
+                    // Çevresinde ekip ya da istasyon yoksa patlamaz (kayıt 27)
+                    var near = FacilityDeskKit.Standing(B)[0]; near.X = at % 8 + 1; near.Y = at / 8; near.Max = near.Hp = 3;
                     board.Build(B); Sync();
                     layer = board.DesignLayer;
                     var blast = new[] { at - 8, at - 1, at + 1, at + 8 };
@@ -1457,10 +1462,12 @@ namespace Corrigible.Desk.Tests
                 FacilityDeskKit.StartFirst(sim);
                 live.OpenFacilityForValidation(sim);
                 var B = live.State;
+                FacilityDeskKit.Arm(B); FacilityMovesTestKit.Republish(live); // kurulum: bekleyen makineler de hedefli
                 try
                 {
                     var machines = B.Units.Where(u => u.Side == 'e' && !u.Dead && u.Intent != null).OrderBy(u => u.Order).ToList();
                     Assert.GreaterOrEqual(machines.Count, 3, "üç makine");
+                    UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // atış çizgisinin meş'i, yalnız EditMode (canlandırma Play içindir)
                     var (muted, acting, waiting) = (machines[0], machines[1], machines[2]);
                     var mutedIntent = muted.Intent; muted.Intent = null;
                     var team = B.Units.Where(Baskin.IsSpecialist).ToList();

@@ -7148,6 +7148,34 @@
      "pastAlpha": 0.4
     }
    },
+   "station": {
+    "_": "TELSİZ İSTASYONLARI paneli (20 Aralık 2026; tasarımda yok, baskının tur sınırının yerine geldi). RaidStationPanelView okur, sabit yerler RaidHud.prefab'da aynı değerlerde. Ölçüler 1080p px, panelin sol üst köşesinden, y aşağı. atPx ekranın sol üst köşesinden: TUR panelinin 8 px altı. İstasyon başına yer = pipsXPx + en çok can × (pipPx + pipGapPx) + gapPx; sığmazsa panel genişler. Simge ve kareler inspect.title.ok ile SteelPartGraphic › Pip / PipLost.",
+    "atPx": [
+     16,
+     140
+    ],
+    "widthPx": 280,
+    "heightPx": 82,
+    "xPx": 20,
+    "label": {
+     "baselinePx": 30,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      14,
+      1
+     ]
+    },
+    "icon": {
+     "yPx": 42,
+     "sizePx": 26
+    },
+    "pipsXPx": 31,
+    "pipYPx": 50,
+    "pipPx": 11,
+    "pipGapPx": 3,
+    "gapPx": 12
+   },
    "badge": {
     "_": "TELSİZ'in okunmamış satır rozeti: düz daire, çapı kutunun boyu (ui7.js btn). SteelPartGraphic › Badge. Sayısı buttons.badge'de. linearK boş zemin ile çeliğin ortası (R01, R02, R09'un kenar halkası).",
     "fill": "#EF4B3C",

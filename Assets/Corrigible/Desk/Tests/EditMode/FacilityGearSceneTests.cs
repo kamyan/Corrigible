@@ -63,7 +63,7 @@ namespace Corrigible.Desk.Tests
         {
             return new RaidViewModel
             {
-                Turn = 2, Turns = 6, Phase = "player", Civilians = 2, Trust = 11, TrustMax = 20, BlueprintWing = 1, BlueprintSheet = 2,
+                Turn = 2, Phase = "player", Trust = 11, TrustMax = 20, BlueprintWing = 1, BlueprintSheet = 2,
                 Goal = Loc.T("Amaç: ekibi geçide götür, sonra GEÇ"),
                 Targets = new[] { new RaidTargetModel { Name = "Çekirdek", Cell = "F4", Thumb = "thumb_cabinet_core", Hp = 4, Max = 4, Armor = true } },
                 Team = team, UnitCard = team[0],

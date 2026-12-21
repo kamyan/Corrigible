@@ -19,6 +19,7 @@ namespace Corrigible.Desk.Tests
                 var state = Baskin.Create(new RaidParams { Seed = 11, MissionKind = "loot", Region = "weu", SectorId = "weu_2" });
                 for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) state.Cells[y, x] = new Baskin.Cell { T = "floor" };
                 state.Cells[3, 3].O = new Baskin.Obj { K = "node", Hp = 4, Max = 4 };
+                for (int x = 5; x < 8; x++) state.Cells[7, x].O = new Baskin.Obj { K = Baskin.StationKind, Hp = 3, Max = 3 };
                 var technician = state.Units.First(u => u.Type == "tek");
                 technician.X = 2; technician.Y = 3;
                 // Öteki uzmanlar giriş karelerinin yakınında (üstünde duran kaçış başlarken hemen çıkar)
@@ -62,7 +63,7 @@ namespace Corrigible.Desk.Tests
                 Assert.IsTrue(source.Current.Success);
                 Assert.AreEqual(Loc.T("SEKTÖR GERİ ALINDI"), source.Current.ResultTitle);
                 Assert.IsTrue(source.Current.Targets.Single().Broken);
-                CollectionAssert.AreEqual(new[] { (Loc.T("HEDEF"), "İkmal kasası alındı"), (Loc.T("SİVİL"), "0 kırıldı"), (Loc.T("TAHLİYE"), "3/3") }, source.Current.ResultRows.Select(r => (r.Label, r.Value)));
+                CollectionAssert.AreEqual(new[] { (Loc.T("HEDEF"), "İkmal kasası alındı"), (Loc.T("İSTASYON"), "3/3 ayakta"), (Loc.T("TAHLİYE"), "3/3") }, source.Current.ResultRows.Select(r => (r.Label, r.Value)));
                 Assert.AreEqual("BASKIN", source.Current.ResultHead, "örnek tahtanın vardiyası yok (Ek5-V232)");
             }
             finally { Object.DestroyImmediate(root); }

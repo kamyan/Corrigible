@@ -23,6 +23,22 @@ namespace Corrigible.Desk.Tests
         RaidGuideNoteView RaidNote=>Tutor.RaidNote;
         bool RaidNoteOpen=>RaidNote!=null&&RaidNote.gameObject.activeInHierarchy;
         IEnumerator RaidOk(){Assert.IsTrue(F<Button>(RaidNote,"ok").gameObject.activeInHierarchy,"notun eylemi açık (adım "+Tutor.CurrentStepId+")");F<Button>(RaidNote,"ok").onClick.Invoke();yield return BoardPlayKit.Frames(2);}
+        /// <summary>
+        /// Öğretici olmayan ilk baskın (Ö-K1: eğitim odası yalnız rehberli harekâtın ilk baskınının ilk denemesinde): kanadın deneme sayısı 1'e
+        /// çekilir, emir ikinci deneme olur ve kanadın üretilmiş odası açılır. Rehberin genel baskın adımları (raidSelect … raidEscape; ilk
+        /// baskın ikmal görevi değilse rehberli harekâtta da çıkarlar) bunda sınanır.
+        /// </summary>
+        internal static LiberationSectorState PlainFirstRaid(Simulation sim)
+        {
+            var sector=sim.NextLiberationSector(sim.S.Liberation.CurrentRegion);sector.Attempts=System.Math.Max(sector.Attempts,1);return sector;
+        }
+        /// <summary>Tahtanın karesine gerçek fare tıklaması; kare arayüzün altındaysa tahtanın kendi tıklaması (aynı işleyici).</summary>
+        static IEnumerator ClickTile(LiveRaidDataSource raid,int x,int y)
+        {
+            var at=(Vector2)raid.Board.Camera.WorldToScreenPoint(Corrigible.Game.Raid.RaidBoard3D.W(x,y));
+            if(BoardPlayKit.RaycastAll(at).Any(h=>h.module is GraphicRaycaster)){raid.Board.Click(x,y);yield return null;}
+            else yield return BoardPlayKit.LeftClick(at);
+        }
         static Rect OnScreen(Component c){var p=new Vector3[4];((RectTransform)c.transform).GetWorldCorners(p);return Rect.MinMaxRect(p[0].x,p[0].y,p[2].x,p[2].y);}
         /// <summary>Not kişi kartına, inceleme kartına, düğmelere, TUR paneline, işaretlenen hedefe ve tahtanın sekmesine değmez; masanın notu gizli.</summary>
         void AssertRaidNoteClear(LiveRaidDataSource raid,string at)
@@ -31,14 +47,50 @@ namespace Corrigible.Desk.Tests
             foreach(var n in new[]{"personCard","inspectCard","command","turnPanel","topButtons"}){var other=F<Component>(hud,n);if(other.gameObject.activeInHierarchy)foreach(var g in other.GetComponentsInChildren<Graphic>(false))Assert.IsFalse(OnScreen(g).Overlaps(note),at+": "+n+" / "+g.name);}
             if(Tutor.Pointer.Visible)Assert.IsFalse(Tutor.Pointer.Target.Overlaps(note),at+": işaretlenen hedef");if(raid.Board.GuideTabBounds is Rect tab)Assert.IsFalse(tab.Overlaps(note),at+": tahtanın sekmesi");
         }
-        [UnitySetUp] public IEnumerator Setup(){yield return BoardPlayKit.LoadDesk(tutorial:true);yield return BoardPlayKit.Frames(3);}
-        [UnityTearDown] public IEnumerator Teardown(){yield return BoardPlayKit.TearDown();}
+        [UnitySetUp] public IEnumerator Setup(){UnityEditor.SessionState.EraseBool(FirstTimeNotes.OnKey);yield return BoardPlayKit.LoadDesk(tutorial:true);yield return BoardPlayKit.Frames(3);}
+        /// <summary>Ö-K8: sığınak turu (ilk durak "counters" açıkken) ANLADIM ile sonuna dek geçilir.</summary>
+        IEnumerator PassTour()
+        {
+            foreach(var id in PlanningTutorialFlow.TourIds){yield return BoardPlayKit.WaitFor(()=>Tutor.CurrentStepId==id,3,"tur durağı "+id);F<Button>(Note,"ok").onClick.Invoke();yield return BoardPlayKit.Frames(2);}
+        }
+        /// <summary>
+        /// Ö-K8 (21 Aralık 2026): sığınak turu. Her durakta ekran kararır, yalnız durağın bölümü (işaretçinin çerçevesi) aydınlık kalır; masa ve
+        /// kamera kilitlidir (kamera K1'de, duraklar arasında kıpırdamaz), karartmanın dışındaki tıklamayı rehberin tuvali yutar, notun eylemi
+        /// ANLADIM'dır. Tur bitince karartma kalkar, masa açılır, pano adımı SIĞINAK tuşunu gösterir. Rehber komut yazmaz.
+        /// </summary>
+        [UnityTest] public IEnumerator Tour_DimsAllButTheStop_LocksTheDesk_AndKeepsTheCamera()
+        {
+            Assert.AreEqual("intro",Tutor.CurrentStepId);var before=BoardPlayKit.Snapshot();
+            var rig=Object.FindFirstObjectByType<SiginakCameraRig>();var desk=Object.FindFirstObjectByType<CommandPostDesk>();var sp=Tutor.Spotlight;
+            Assert.IsNotNull(sp,"karartma bağlı");Assert.IsFalse(sp.Visible,"girişte karartma yok");Assert.IsFalse(SiginakTutorial.TourOpen);
+            Assert.AreEqual(0,sp.transform.GetSiblingIndex(),"karartma notun ve işaretçinin altında");
+            F<Button>(Note,"ok").onClick.Invoke();yield return BoardPlayKit.Frames(2);
+            var camPos=rig.transform.position;var camRot=rig.transform.rotation;var hits=new System.Collections.Generic.List<RaycastResult>();
+            foreach(var id in PlanningTutorialFlow.TourIds)
+            {
+                yield return BoardPlayKit.WaitFor(()=>Tutor.CurrentStepId==id&&sp.Visible&&sp.Alpha>.99f&&Tutor.Pointer.Visible,3,id+": karartma ve çerçeve");
+                Assert.AreEqual(SiginakPose.Desk,rig.Current,id+": K1");
+                Assert.Less(Vector3.Distance(camPos,rig.transform.position),.001f,id+": kamera kıpırdamaz");Assert.Less(Quaternion.Angle(camRot,rig.transform.rotation),.05f,id+": kamera dönmez");
+                Assert.AreEqual(Tutor.Pointer.Target,sp.Hole,id+": aydınlık alan işaretçinin çerçevesi");Assert.IsTrue(TutorialAnchor.OnScreen(sp.Hole),id+": ekranda");
+                Assert.IsTrue(SiginakTutorial.TourOpen&&desk.InteractionBlocked,id+": masa kilitli");
+                Assert.AreEqual(Loc.T("ANLADIM"),F<TMP_Text>(Note,"okLabel").text,id);
+                var outside=new Vector2(sp.Hole.xMax+40<Screen.width?sp.Hole.xMax+40:sp.Hole.xMin-40,Mathf.Clamp(sp.Hole.center.y,10,Screen.height-10));
+                EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current){position=outside},hits);
+                Assert.IsTrue(hits.Count>0&&hits[0].gameObject.transform.IsChildOf(Tutor.transform),id+": karartmanın dışındaki tıklamayı rehber yutar ("+(hits.Count>0?hits[0].gameObject.name:"yok")+")");
+                F<Button>(Note,"ok").onClick.Invoke();yield return BoardPlayKit.Frames(2);
+            }
+            Assert.AreEqual("board",Tutor.CurrentStepId);yield return BoardPlayKit.Frames(2);
+            Assert.IsFalse(sp.Visible,"tur bitti: karartma kalkar");Assert.IsFalse(SiginakTutorial.TourOpen);Assert.IsFalse(desk.InteractionBlocked,"masa açılır");
+            yield return BoardPlayKit.WaitFor(()=>Tutor.Pointer.Visible&&Tutor.Pointer.Label==Loc.T("BURAYA BAS"),3,"SIĞINAK tuşu işaretlenmeli");
+            Assert.AreEqual(before,BoardPlayKit.Snapshot(),"rehber komut yazmaz");
+        }
+        [UnityTearDown] public IEnumerator Teardown(){UnityEditor.SessionState.EraseBool(FirstTimeNotes.OnKey);yield return BoardPlayKit.TearDown();}
         [UnityTest] public IEnumerator Guide_SeesARealCardDrop_AndDoesNotWriteItsOwnCommands()
         {
             Assert.IsTrue(Tutor.Active);Assert.AreEqual("intro",Tutor.CurrentStepId);var before=BoardPlayKit.Snapshot();
             F<Button>(Note,"ok").onClick.Invoke();yield return BoardPlayKit.Frames(2);Assert.AreEqual("counters",Tutor.CurrentStepId);
             yield return BoardPlayKit.WaitFor(()=>Tutor.Pointer!=null&&Tutor.Pointer.Visible,3,"sayaçlar adımında işaretçi görünmeli");
-            F<Button>(Note,"ok").onClick.Invoke();yield return BoardPlayKit.Frames(2);Assert.AreEqual("board",Tutor.CurrentStepId);Assert.AreEqual(before,BoardPlayKit.Snapshot());
+            yield return PassTour();Assert.AreEqual("board",Tutor.CurrentStepId);Assert.AreEqual(before,BoardPlayKit.Snapshot());
             yield return BoardPlayKit.WaitFor(()=>Tutor.Pointer.Visible&&Tutor.Pointer.Label==Loc.T("BURAYA BAS"),3,"SIĞINAK tuşu işaretlenmeli");
             Assert.IsTrue(Screen.safeArea.Overlaps(Tutor.Pointer.Target),"işaretçi ekranda");
             BoardPlayKit.Presenter.Show();yield return BoardPlayKit.WaitSeconds(.8f);Assert.AreEqual("person",Tutor.CurrentStepId);
@@ -46,12 +98,35 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.Drag(card.gameObject,BoardPlayKit.BoardWorld(BoardLayout.CardCentre("cook")),12);
             yield return BoardPlayKit.WaitSeconds(.5f);
             Assert.AreEqual("gear",Tutor.CurrentStepId);Assert.AreEqual("board_assign",BoardPlayKit.Sim.Record.commands.Last().kind);Assert.AreEqual("cook",BoardPlayKit.Sim.Record.commands.Last().b);
-            before=BoardPlayKit.Snapshot();F<Button>(Note,"ok").onClick.Invoke();yield return BoardPlayKit.Frames(2);Assert.AreEqual("intel",Tutor.CurrentStepId);
+            before=BoardPlayKit.Snapshot();F<Button>(Note,"ok").onClick.Invoke();yield return BoardPlayKit.Frames(2);Assert.AreEqual("develop",Tutor.CurrentStepId);Assert.AreEqual(before,BoardPlayKit.Snapshot());
+            // Öğretici (Ö-K3): boştaki bir kişi gerçek sürüklemeyle HAREKET +1 yuvasına; rehber kaydı okur, kendisi komut yazmaz
+            yield return BoardPlayKit.WaitFor(()=>Tutor.Pointer.Visible&&Tutor.Pointer.Label==Loc.T("SÜRÜKLE: HAREKET +1"),3,"HAREKET +1 yuvası işaretlenmeli");
+            var dev=board.Deck.Top;Assert.IsNotNull(dev,"boşta destesi");
+            yield return BoardPlayKit.Drag(dev.gameObject,BoardPlayKit.BoardWorld(BoardLayout.CardCentre(PlanningBoardData.DevelopMove)),12);
+            yield return BoardPlayKit.WaitSeconds(.5f);
+            Assert.AreEqual("board_develop",BoardPlayKit.Sim.Record.commands.Last().kind);Assert.AreEqual("recipe",Tutor.CurrentStepId);
+            // Tarif defteri: kapalı deftere gerçek tık (not defterin önünü örtmez)
+            yield return BoardPlayKit.WaitFor(()=>Tutor.Pointer.Visible&&Tutor.Pointer.Label==Loc.T("AÇ"),3,"tarif defteri işaretlenmeli");
+            var book=BoardPlayKit.Board.Book;var bookCol=book.ClosedHit;var bookAt=BoardPlayKit.ScreenOfWorld(bookCol.transform.TransformPoint(bookCol.center));
+            Assert.IsTrue(Tutor.Pointer.Target.Contains(bookAt),"çerçeve defterin üstünde");
+            var bookHit=BoardPlayKit.FirstHit(bookAt);Assert.AreSame(bookCol.gameObject,bookHit.gameObject,"defterin önü örtülmez; ışın "+BoardPlayKit.DescribeHits(bookAt));
+            Assert.IsTrue(BoardPlayKit.ClickHit(bookHit));
+            yield return BoardPlayKit.WaitFor(()=>Tutor.CurrentStepId=="queue",3,"defter açılınca iş emri adımı");
+            yield return BoardPlayKit.WaitFor(()=>Tutor.Pointer.Visible&&Tutor.Pointer.Label==Loc.T("SÜRÜKLE: ZIRH PLAKASI"),3,"İŞ EMRİ formu işaretlenmeli");
+            // Emir ve girdiler panonun komut yolundan (sürükleme yolu ProductionPlayTests'te); defter emirden sonra kapanır
+            var game=BoardPlayKit.Game;
+            Assert.IsTrue(game.ExecuteBoardCommand(s=>s.QueueProduction("armor")).Ok);book.Close(false);yield return BoardPlayKit.Frames(2);Assert.AreEqual("reserve",Tutor.CurrentStepId);
+            yield return BoardPlayKit.WaitFor(()=>Tutor.Pointer.Visible&&Tutor.Pointer.Label==Loc.T("BIRAK: HAMMADDE"),3,"İŞ EMRİ formu işaretlenmeli");
+            StringAssert.Contains(PlanningTutorialFlow.OrderInputs(BoardPlayKit.Sim),F<TMP_Text>(Note,"body").text,"notta zırhın girdileri");
+            Assert.IsTrue(game.ExecuteBoardCommand(s=>s.ReserveProductionMaterial("metal",s.B.boardArmorMetal)).Ok);yield return BoardPlayKit.Frames(2);Assert.AreEqual("reserve",Tutor.CurrentStepId,"girdi eksik");
+            Assert.IsTrue(game.ExecuteBoardCommand(s=>s.ReserveProductionMaterial("kumas",s.B.boardArmorCloth)).Ok);yield return BoardPlayKit.Frames(2);
+            Assert.IsNull(BoardPlayKit.Sim.BoardPlanCheck(),"plan uygun");Assert.AreEqual("intel",Tutor.CurrentStepId);
+            before=BoardPlayKit.Snapshot();
             F<Button>(Note,"ok").onClick.Invoke();yield return BoardPlayKit.Frames(2);Assert.AreEqual("back",Tutor.CurrentStepId);Assert.AreEqual(before,BoardPlayKit.Snapshot());
             // Panodan dönüş sürerken baskın açılırsa oda kamerası kilitlenir; rehber onu beklememeli.
             BoardPlayKit.Presenter.Close();
-            var next=BoardPlayKit.Sim.NextLiberationSector(BoardPlayKit.Sim.S.Liberation.CurrentRegion);
-            Assert.IsTrue(BoardPlayKit.Game.StartLiberationRaid(next.Id).Ok);
+            var next=PlainFirstRaid(BoardPlayKit.Sim);
+            Assert.IsTrue(BoardPlayKit.Game.StartLiberationRaid(next.Id).Ok);Assert.IsFalse(BoardPlayKit.Sim.S.Raid.Params.Tutorial,"ikinci deneme: kanadın odası");
             yield return BoardPlayKit.WaitFor(()=>Object.FindFirstObjectByType<LiveRaidDataSource>()?.State!=null,8,"baskın sahnesi yüklenmedi");
             yield return BoardPlayKit.WaitSeconds(.4f);Assert.AreEqual("raidBoard",Tutor.CurrentStepId);
             var raid=Object.FindFirstObjectByType<LiveRaidDataSource>();Assert.AreSame(raid.Hud.GuideNote,RaidNote,"baskında notu baskının HUD'u gösterir");
@@ -207,34 +282,78 @@ namespace Corrigible.Desk.Tests
             Assert.IsNotNull(LastSwitch.Switch.LockPlate,when+": şalterin kendisi kilitli");
         }
 
-        /// <summary>
-        /// KOS aşama 8: ilk vardiyadan sonra rehber hedef satırını gösterir, sonra gerçek akışta gelen ilk olay tutanağını (kapı
-        /// panosuna düşer → KAPI tuşu → panodaki kâğıda tık → elde → satır → KARAR) ve ilk aday grubunu (KAPI → tezgâh → GERİ ÇEVİR damgası fişe) sırasıyla değil,
-        /// geldikleri anda anlatır. Rehber sürerken son şalter "mühürlü · rehber"dir; İFŞA, son şalter ve kapanış bilgileri onaylanınca
-        /// mühür kalkar. Rehber kendi komutunu yazmaz.
-        /// </summary>
-        [UnityTest] public IEnumerator Guide_ShowsTheFirstGroupAndEvent_FromTheRealFlow_WhileTheLastSwitchStaysSealed()
+        /// <summary>Kapının İLK KEZ notları (Ö7: rehberin eski konu adımları); testin sürdüğü akış bunlar, ötekiler gelince ANLADIM ile geçilir.</summary>
+        static readonly string[] DoorNotes={"firstEvent","firstDecide","firstDoor","firstStamp"};
+        bool NoteShown=>F<CanvasGroup>(Note,"group").alpha>.99f;
+        /// <summary>İLK KEZ notu masada açık: sayaç İLK KEZ, başlık ve metin kataloğun canlı metni, tek eylem ANLADIM, EĞİTİMİ BİTİR yok. Beklerken
+        /// kapıyla ilgisiz bir not açılırsa (İFŞA, önlem, kademe) ANLADIM ile geçilir.</summary>
+        IEnumerator AssertFirst(string id)
         {
+            float until=Time.realtimeSinceStartup+8f;
+            while(!(Tutor.FirstNoteId==id&&NoteShown))
+            {
+                var other=Tutor.FirstNoteId;
+                if(other!=null&&other!=id&&System.Array.IndexOf(DoorNotes,other)<0&&NoteShown){Log("İLK KEZ · "+other+" (arada) · gün "+BoardPlayKit.Sim.S.Day);F<Button>(Note,"ok").onClick.Invoke();}
+                Assert.Less(Time.realtimeSinceStartup,until,id+": İLK KEZ notu görünmedi (açık "+(other??"yok")+", alfa "+F<CanvasGroup>(Note,"group").alpha+")");
+                yield return null;
+            }
+            var e=FirstTimeNotes.Find(id);var x=Tutor.FirstTime.Context;
+            Assert.AreEqual(Loc.T("İLK KEZ"),F<TMP_Text>(Note,"step").text,id+": sayaç");
+            Assert.AreEqual(e.Title(x),F<TMP_Text>(Note,"title").text,id+": başlık");
+            var body=F<TMP_Text>(Note,"body");body.ForceMeshUpdate();Assert.IsFalse(body.isTextOverflowing,id+": metin taşmıyor");
+            Assert.AreEqual(e.Body(x),body.text,id+": not kataloğun canlı metnini yazar");
+            Assert.IsTrue(F<Button>(Note,"ok").gameObject.activeInHierarchy,id+": ANLADIM");Assert.IsFalse(F<Button>(Note,"skip").gameObject.activeInHierarchy,id+": EĞİTİMİ BİTİR yok");
+            Assert.IsFalse(Tutor.Active,id+": rehber bitti");
+        }
+        IEnumerator AckFirst(string id)
+        {
+            Assert.AreEqual(id,Tutor.FirstNoteId);var before=BoardPlayKit.Snapshot();
+            F<Button>(Note,"ok").onClick.Invoke();yield return BoardPlayKit.Frames(2);
+            Assert.AreEqual(before,BoardPlayKit.Snapshot(),id+": ANLADIM komut yazmaz");Assert.IsTrue(Tutor.FirstTime.HasSeen(id),id+": görüldü");
+            Assert.AreNotEqual(id,Tutor.FirstNoteId,id+": kapandı");
+        }
+        /// <summary>İşaretçi masanın çapasını (KAPI tuşları) gösterir.</summary>
+        IEnumerator AssertPointsAt(string anchor,string what)
+        {
+            yield return BoardPlayKit.WaitFor(()=>Tutor.Pointer.Visible,3,what+": işaretçi yok");
+            Assert.IsTrue(TutorialAnchor.TryRect(anchor,out var r),what+": çapa "+anchor);Assert.IsTrue(Tutor.Pointer.Target.Overlaps(r),what+": işaretçi "+anchor+" çapasında değil");
+        }
+
+        /// <summary>
+        /// KOS aşama 8 ve Ö7 (21 Aralık 2026): ilk vardiyadan sonra rehber hedef satırını gösterir ve kapanışla biter; rehber sürerken son
+        /// şalter "mühürlü · rehber"dir, bitince mühür kalkar. Kapı ve olay İLK KEZ notlarıdır: gerçek akışta gelen ilk olay tutanağı (kapı
+        /// panosuna düşer → OLAY TUTANAĞI notu KAPI tuşlarını gösterir → panodaki kâğıda tık → elde → SATIR SEÇ notu → satır → KARAR) ve ilk aday
+        /// grubu (KAPIDA ADAYLAR notu → KAPI → tezgâh → KARTI OKU notu → GERİ ÇEVİR damgası fişe), sırasıyla değil, geldikleri anda bir kez. Not
+        /// okunan kâğıdı ve kartları örtmez, ANLADIM komut yazmaz; görülenler kayda bağlı dosyaya yazılır. Not açıkken masa kilitlenmez.
+        /// </summary>
+        [UnityTest] public IEnumerator FirstTimeNotes_ShowTheFirstGroupAndEvent_FromTheRealFlow_AfterTheGuide()
+        {
+            // Editörde test kayıt klasörü açıkken İLK KEZ notları kapalıdır; bu test açar (TearDown siler)
+            UnityEditor.SessionState.SetBool(FirstTimeNotes.OnKey,true);
             DeskLoc.Instance.SetLanguage(DeskLang.Tr);yield return BoardPlayKit.Frames(2);
             var sim=BoardPlayKit.Sim;
-            yield return Ack("intro");AssertSealed("ilk adım");
+            yield return Ack("intro");AssertSealed("ilk adım");Assert.IsNull(Tutor.FirstNoteId,"rehber sürerken masada İLK KEZ notu açılmaz");
             yield return QuickClose();
             yield return AssertVisible("goal");StringAssert.EndsWith(PlanningTutorialFlow.GoalLine(sim),F<TMP_Text>(Note,"body").text,"hedef satırı canlı");
-            yield return Ack("goal");yield return AssertVisible("watch");
+            AssertSealed("hedef");yield return Ack("goal");yield return AssertVisible("go");
+            yield return Ack("go");yield return BoardPlayKit.Frames(2);
+            Assert.IsFalse(Tutor.Active,"rehber bitti");Assert.AreNotEqual(Sealed,LastSwitch.LockPlate,"rehber mührü kalktı");
             bool sawEvent=false,sawGroup=false;
             for(int guard=0;guard<10&&!(sawEvent&&sawGroup);guard++)
             {
-                AssertSealed("gün "+sim.S.Day);
                 if(sim.PendingShelterEvent!=null&&!sawEvent)
                 {
                     var view=Events.View;
-                    yield return ShiftPlayKit.WaitDoor(view,"rehberin ilk tutanağı",6);
-                    yield return BoardPlayKit.Frames(2);yield return AssertVisible("event");Log("olay "+sim.PendingShelterEvent.Kind+" · gün "+sim.S.Day);
-                    // Adımın dediği gibi: KAPI tuşuyla kapıya dön (adım sürer), çekmeceyi açıp tutanağı al
-                    yield return K.EnterDoor();yield return AssertVisible("event");
-                    yield return ShiftPlayKit.TakeFromDoor(view,"rehberin ilk tutanağı");
-                    yield return BoardPlayKit.Frames(2);yield return AssertVisible("decide");AssertSealed("tutanak elde");
-                    AssertNoteClear(PaperQuad(view),"elde tutanağın yazı çerçevesi");
+                    yield return ShiftPlayKit.WaitDoor(view,"ilk tutanak",6);
+                    yield return AssertFirst("firstEvent");Log("olay "+sim.PendingShelterEvent.Kind+" · gün "+sim.S.Day);
+                    yield return AssertPointsAt(TutorialTargets.DeskKeys,"OLAY TUTANAĞI");
+                    Assert.IsFalse(Object.FindFirstObjectByType<CommandPostDesk>().InteractionBlocked,"not açıkken masa kilitlenmez");
+                    yield return AckFirst("firstEvent");
+                    // Notun dediği gibi: KAPI tuşuyla kapıya dön, çekmeceyi açıp tutanağı al
+                    yield return K.EnterDoor();Assert.AreNotEqual("firstEvent",Tutor.FirstNoteId,"görülen not yine açılmaz");
+                    yield return ShiftPlayKit.TakeFromDoor(view,"ilk tutanak");
+                    yield return AssertFirst("firstDecide");AssertNoteClear(PaperQuad(view),"elde tutanağın yazı çerçevesi");
+                    yield return AckFirst("firstDecide");
                     var rows=Events.Last.Rows;int pick=rows.FindIndex(r=>r.Enabled&&r.Safe);if(pick<0)pick=rows.FindIndex(r=>r.Enabled);
                     Assert.GreaterOrEqual(pick,0,"açık satır var");
                     yield return ClickPaper(view,view.Face.RowRect(pick).center,"satır "+(pick+1));
@@ -242,51 +361,54 @@ namespace Corrigible.Desk.Tests
                     yield return ClickPaper(view,view.Face.ConfirmRect.center,"KARAR kutusu");
                     Assert.AreEqual("event_decide",sim.Record.commands.Last().kind);
                     yield return BoardPlayKit.WaitFor(()=>!Events.Busy,6,"tutanak çekmeceye konmadı");
-                    // Adımın dediği gibi: karar çekmeceye konunca şalteri çekip dışarıya bildir
-                    yield return ShiftPlayKit.SendFromDrawer(view,"rehberin ilk tutanağı");
+                    yield return ShiftPlayKit.SendFromDrawer(view,"ilk tutanak");
                     yield return BoardPlayKit.Frames(2);sawEvent=true;
-                    Assert.IsFalse(Tutor.CurrentStepId=="event"||Tutor.CurrentStepId=="decide","karar verilince olay adımı kapanır");
+                    Assert.IsFalse(Tutor.FirstNoteId=="firstEvent"||Tutor.FirstNoteId=="firstDecide","görülen olay notları yine açılmaz");
                     // Karar K8'de verildi; kamera orada kalır. Grup kolu KAPI tuşuyla masadan girer: masaya dön
                     BoardPlayKit.Rig.ResetView();yield return ShiftPlayKit.WaitForPose(SiginakPose.Desk,3);yield return BoardPlayKit.Frames(2);
                     continue;
                 }
                 if(sim.Admission.Group.Count>0&&!sawGroup)
                 {
-                    yield return BoardPlayKit.Frames(2);yield return AssertVisible("door");Log("grup "+sim.Admission.Group.Count+" aday · gün "+sim.S.Day);
-                    yield return K.EnterDoor();yield return AssertVisible("door");
-                    yield return K.ToCounter();yield return AssertVisible("stamp");AssertSealed("tezgâhta");
+                    yield return AssertFirst("firstDoor");Log("grup "+sim.Admission.Group.Count+" aday · gün "+sim.S.Day);
+                    yield return AssertPointsAt(TutorialTargets.DeskKeys,"KAPIDA ADAYLAR");
+                    yield return AckFirst("firstDoor");
+                    yield return K.EnterDoor();Assert.AreNotEqual("firstStamp",Tutor.FirstNoteId,"kapıda KARTI OKU notu henüz yok");
+                    yield return K.ToCounter();yield return AssertFirst("firstStamp");
+                    StringAssert.Contains(Loc.Num(sim.DismissSuppliesPreview,"0.##")+" erzak",F<TMP_Text>(Note,"body").text,"GERİ ÇEVİR'in erzağı canlı");
                     var cards=K.Station.Candidates;
                     for(int i=0;i<cards.CardCount;i++)AssertNoteClear(RenderedQuad(cards.CardPapers[i]),"aday kartı "+(i+1));
-                    AssertNoteClear(RenderedQuad(cards.SlipPaper),"grup fişi");var up=K.Station.Top.transform.up;int before=sim.Record.commands.Count;
+                    AssertNoteClear(RenderedQuad(cards.SlipPaper),"grup fişi");
+                    yield return AckFirst("firstStamp");
+                    var up=K.Station.Top.transform.up;int before=sim.Record.commands.Count;
                     yield return K.DragStamp(StampChoice.Reject,st=>BoardPlayKit.ScreenPoint(cards.SlipPaper.position+up*st.HeldHeight));
                     yield return BoardPlayKit.WaitSeconds(.5f);
                     if(sim.Record.commands.Count==before){Log("GERİ ÇEVİR sürüklemesi fişe varmadı; damga basışı doğrudan");Assert.IsTrue(K.Admission.PressStamp(StampChoice.Reject));}
                     Assert.AreEqual("candidate_pass",sim.Record.commands.Last().kind);
                     yield return K.Settle(10);
-                    Assert.IsFalse(Tutor.CurrentStepId=="door"||Tutor.CurrentStepId=="stamp","karar verilince kapı adımı kapanır");
+                    Assert.IsFalse(Tutor.FirstNoteId=="firstDoor"||Tutor.FirstNoteId=="firstStamp","görülen kapı notları yine açılmaz");
                     BoardPlayKit.Rig.ResetView();yield return ShiftPlayKit.WaitForPose(SiginakPose.Desk,3);yield return BoardPlayKit.Frames(2);
                     sawGroup=true;continue;
                 }
-                if(!(sawEvent&&sawGroup))yield return AssertVisible("watch");
                 yield return QuickClose();
             }
             Assert.IsTrue(sawEvent,"ilk olay gelmedi (gün "+sim.S.Day+")");Assert.IsTrue(sawGroup,"ilk grup gelmedi (gün "+sim.S.Day+")");
-            yield return BoardPlayKit.Frames(2);yield return AssertVisible("exposure");AssertSealed("İFŞA bilgisi");
-            yield return Ack("exposure");yield return AssertVisible("switch");AssertSealed("son şalter bilgisi");
-            yield return Ack("switch");yield return AssertVisible("go");
-            yield return Ack("go");yield return BoardPlayKit.Frames(2);
-            Assert.IsFalse(Tutor.Active,"rehber bitti");Assert.AreNotEqual(Sealed,LastSwitch.LockPlate,"rehber mührü kalktı");
-            Log("bitti · gün "+sim.S.Day+" · son şalter: "+(LastSwitch.LockPlate??"açık"));
+            // Görülenler kayda bağlı dosyada (rehberin bitişiyle birlikte): devamda yine çıkmazlar
+            var p=GuideStore.Load(sim.Record);Assert.IsNotNull(p,"rehber dosyası");Assert.IsTrue(p.done,"rehber bitti");
+            foreach(var id in DoorNotes)CollectionAssert.Contains(p.seen,id,id+": kayıtta görüldü");
+            Log("bitti · gün "+sim.S.Day+" · görülen "+string.Join(", ",p.seen));
         }
 
         /// <summary>
         /// Her adımın canlı metni notun kâğıdına sığar ve kâğıt ekranda kalır (TR ve EN; 1920×1080 oyun görünümü). Başlık ve sayaç oyundaki
-        /// gibidir (başlık "REHBER" tek satır, konu bölümünde sayaç "REHBER · KONU"); ilk vardiyanın baskın adımları
-        /// baskın yerleşiminde (sağ üst) de ölçülür.
+        /// gibidir (başlık "REHBER" tek satır); ilk vardiyanın baskın adımları baskın yerleşiminde (sağ üst) de ölçülür. Ö7: masanın İLK KEZ
+        /// notları da (sayaç İLK KEZ, tek eylem ANLADIM) aynı ölçüyle.
         /// </summary>
         [UnityTest] public IEnumerator EveryStep_FitsTheNote_InBothLanguages()
         {
-            F<Button>(Note,"skip").onClick.Invoke();yield return BoardPlayKit.Frames(2);Assert.IsFalse(Tutor.Active);var bad=new System.Collections.Generic.List<string>();
+            // EĞİTİMİ BİTİR iki tıklama (Ö1): ilki EMİN MİSİN? yapar
+            F<Button>(Note,"skip").onClick.Invoke();yield return BoardPlayKit.Frames(2);F<Button>(Note,"skip").onClick.Invoke();yield return BoardPlayKit.Frames(2);
+            Assert.IsFalse(Tutor.Active,"rehber geçildi");var bad=new System.Collections.Generic.List<string>();
             foreach(var lang in new[]{DeskLang.Tr,DeskLang.En})
             {
                 DeskLoc.Instance.SetLanguage(lang);yield return BoardPlayKit.Frames(2);
@@ -299,11 +421,10 @@ namespace Corrigible.Desk.Tests
                     int index=PlanningTutorialFlow.IndexOf(step.Id);
                     bool raidStep=index>=PlanningTutorialFlow.IndexOf("raidBoard")&&index<=PlanningTutorialFlow.IndexOf("raidEscape");
                     if(raidLayout&&!raidStep)continue;
-                    bool topic=step.Topic!=null||step.Id=="watch";
                     string expected=PlanningTutorialFlow.BodyText(step,simulation);
                     Note.SetRaid(raidLayout);
                     Note.Show(new TutorialNoteData{Head=Loc.T("REHBER"),
-                        Step=topic?Loc.T("REHBER · KONU"):Loc.F("ADIM {0}/{1}",index+1,PlanningTutorialFlow.Steps.Length),Title=Loc.T(step.Title),Body=expected,ShowOk=step.Info,Ok=Loc.T("SONRAKİ"),Skip=Loc.T("EĞİTİMİ BİTİR")});
+                        Step=Loc.F("ADIM {0}/{1}",index+1,PlanningTutorialFlow.Steps.Length),Title=Loc.T(step.Title),Body=expected,ShowOk=step.Info,Ok=Loc.T("SONRAKİ"),Skip=Loc.T("EĞİTİMİ BİTİR")});
                     yield return BoardPlayKit.WaitSeconds(.3f);
                     Assert.AreEqual(expected,F<TMP_Text>(Note,"body").text,step.Id);
                     foreach(var t in new[]{F<TMP_Text>(Note,"body"),F<TMP_Text>(Note,"title")}){t.ForceMeshUpdate();if(t.isTextOverflowing)bad.Add(lang+" · "+step.Id+": "+t.name+" taşıyor");Assert.GreaterOrEqual(t.fontSize,14);}
@@ -323,6 +444,24 @@ namespace Corrigible.Desk.Tests
                     Debug.Log("[PlanningTutorialPlayTests] not "+at+" · üst "+top.ToString("0")+" alt "+bottom.ToString("0")+" / "+Screen.height);
                     if(top>Screen.height+1||bottom< -1||left< -1||right>Screen.width+1)bad.Add(at+": kâğıt ekrandan taşıyor (üst "+top.ToString("0")+", alt "+bottom.ToString("0")+" / "+Screen.height+")");
                 }
+                // Ö7: masanın İLK KEZ notları (kapı, harita olayları, son aşamalar)
+                foreach(var simulation in new[]{BoardPlayKit.Sim,plain})
+                foreach(var e in FirstTimeCatalog.Desk)
+                {
+                    var x=new FirstTimeContext{Sim=simulation};string expected=e.Body(x);Note.SetRaid(false);
+                    Note.Show(new TutorialNoteData{Head=Loc.T("REHBER"),Step=Loc.T("İLK KEZ"),Title=e.Title(x),Body=expected,ShowOk=true,Ok=Loc.T("ANLADIM")});
+                    yield return BoardPlayKit.WaitSeconds(.3f);
+                    string at=lang+(simulation==plain?" · alt bayraksız":" · tesis")+" · İLK KEZ "+e.Id;
+                    Assert.AreEqual(expected,F<TMP_Text>(Note,"body").text,at);
+                    foreach(var t in new[]{F<TMP_Text>(Note,"body"),F<TMP_Text>(Note,"title")}){t.ForceMeshUpdate();if(t.isTextOverflowing)bad.Add(at+": "+t.name+" taşıyor");Assert.GreaterOrEqual(t.fontSize,14);}
+                    foreach(var t in new[]{F<TMP_Text>(Note,"head"),F<TMP_Text>(Note,"step")}){t.ForceMeshUpdate();if(t.textInfo.lineCount>1)bad.Add(at+": "+t.name+" "+t.textInfo.lineCount+" satıra kırılıyor");}
+                    var ti=F<TMP_Text>(Note,"title");var bo=F<TMP_Text>(Note,"body");ti.ForceMeshUpdate();bo.ForceMeshUpdate();
+                    float titleLow=ti.transform.TransformPoint(new Vector3(0,ti.textInfo.lineInfo[ti.textInfo.lineCount-1].descender,0)).y;
+                    float bodyHigh=bo.transform.TransformPoint(new Vector3(0,bo.textInfo.lineInfo[0].ascender,0)).y;
+                    if(titleLow<bodyHigh-1)bad.Add(at+": başlık metne biniyor");
+                    var corners=new Vector3[4];F<RectTransform>(Note,"card").GetWorldCorners(corners);
+                    if(corners.Max(c=>c.y)>Screen.height+1||corners.Min(c=>c.y)< -1)bad.Add(at+": kâğıt ekrandan taşıyor");
+                }
                 Note.SetRaid(false);
             }
             Assert.IsEmpty(bad,string.Join("\n",bad));
@@ -339,7 +478,8 @@ namespace Corrigible.Desk.Tests
         /// </summary>
         [UnityTest] public IEnumerator RaidLayout_NoteIsUnchanged_PointerIsTheBoardsTab_DeskLayoutIsNew()
         {
-            F<Button>(Note,"skip").onClick.Invoke();yield return BoardPlayKit.Frames(2);Assert.IsFalse(Tutor.Active,"rehber durdu: not ve işaretçi elle sürülür");
+            // Ö1'den beri EĞİTİMİ BİTİR iki tıklamadır (ilki sorar)
+            F<Button>(Note,"skip").onClick.Invoke();yield return BoardPlayKit.Frames(2);F<Button>(Note,"skip").onClick.Invoke();yield return BoardPlayKit.Frames(2);Assert.IsFalse(Tutor.Active,"rehber durdu: not ve işaretçi elle sürülür");
             DeskLoc.Instance.SetLanguage(DeskLang.Tr);yield return BoardPlayKit.Frames(1);
             var p=Tutor.Pointer;var th=SiginakTheme.Active;
             var raidStep=PlanningTutorialFlow.Steps[PlanningTutorialFlow.IndexOf("raidBoard")];
@@ -435,19 +575,124 @@ namespace Corrigible.Desk.Tests
             finally{Object.Destroy(go);foreach(var a in real)a.enabled=true;}
         }
 
-        [UnityTest] public IEnumerator ResumeAndSkip_PreserveTheCampaignAndRememberTheTutorialChoice()
+        /// <summary>
+        /// Öğretici Ö1 (21 Aralık 2026): rehberin adımı ve bitişi kayda bağlıdır (GuideStore). Devam aynı adımdan sürer; EĞİTİMİ BİTİR iki tıklamadır
+        /// (ilki bağlantıyı "EMİN MİSİN? TEKRAR BAS" yapar), harekâtı değiştirmez; geçilen harekâtın devamında rehber yoktur, yeni rehberli harekâtta vardır.
+        /// </summary>
+        [UnityTest] public IEnumerator ResumeAndSkip_PreserveTheCampaign_AndTheChoiceStaysWithThatCampaign()
         {
             F<Button>(Note,"ok").onClick.Invoke();yield return BoardPlayKit.Frames(2);Assert.AreEqual("counters",Tutor.CurrentStepId);
-            F<Button>(Note,"ok").onClick.Invoke();yield return BoardPlayKit.Frames(2);Assert.AreEqual("board",Tutor.CurrentStepId);BoardPlayKit.Game.Save();
+            yield return PassTour();Assert.AreEqual("board",Tutor.CurrentStepId);BoardPlayKit.Game.Save();
             yield return BoardPlayKit.ContinueDesk();yield return BoardPlayKit.Frames(3);Assert.IsTrue(Tutor.Active);Assert.AreEqual("board",Tutor.CurrentStepId,"adım kimlikle sürer");
-            var before=BoardPlayKit.Snapshot();F<Button>(Note,"skip").onClick.Invoke();yield return BoardPlayKit.Frames(2);Assert.IsFalse(Tutor.Active);Assert.IsTrue(SiginakTutorial.PlanningDone);Assert.AreEqual(before,BoardPlayKit.Snapshot());
-            BoardPlayKit.Game.NewGame(81);yield return BoardPlayKit.Frames(2);Assert.IsFalse(Tutor.Active);
+            var before=BoardPlayKit.Snapshot();F<Button>(Note,"skip").onClick.Invoke();yield return BoardPlayKit.Frames(2);
+            Assert.IsTrue(Tutor.Active,"ilk tıklama yalnız sorar");Assert.AreEqual(Loc.T("EMİN MİSİN? TEKRAR BAS"),F<TMP_Text>(Note,"skipLabel").text);
+            F<Button>(Note,"skip").onClick.Invoke();yield return BoardPlayKit.Frames(2);Assert.IsFalse(Tutor.Active);Assert.IsTrue(Tutor.GuideDone);Assert.AreEqual(before,BoardPlayKit.Snapshot());
+            BoardPlayKit.Game.Save();yield return BoardPlayKit.ContinueDesk();yield return BoardPlayKit.Frames(3);Assert.IsFalse(Tutor.Active,"geçilen harekâtın devamında rehber yok");
+            BoardPlayKit.Game.NewGame(81);yield return BoardPlayKit.Frames(2);Assert.IsTrue(Tutor.Active,"yeni rehberli harekâtta rehber yeniden");
         }
         /// <summary>Sonuç ekranı (Ek5-E12a), gerçek fare ve tuşla: dört düğme, tuşları ve tahta hiçbir şeyi değiştirmez (Ek5-V228); rehberin notu ve sekmesi
         /// karartmanın üstündedir, EĞİTİMİ BİTİR rehberi kapatır, sonuç kartının düğmesi rapora geçer.</summary>
-        [UnityTest] public IEnumerator Result_WithARealMouse_ButtonsAndBoardDoNothing_TheGuideClosesAndTheCardOpensTheReport()
+        /// <summary>
+        /// Öğretici baskın (21 Aralık 2026, Ö-K1 ve Ö-K2): rehberli harekâtın ilk baskını eğitim odasında. Tahta ve niyet notları okunurken tahta
+        /// girdi almaz (tık, Tab, Enter, geri çekilme). Senaryo notunda rehber sıradaki hamleyi gösterir: sekme uzmanın taşında (SEÇ), sonra
+        /// yürünecek ya da vurulacak karede; Q ve EMRİ İLET düğmede. Başka kişi, başka kare, erken emir ve geri alma işlemez, sekme bir kez nabız
+        /// atar. Gerçek fare ve tuşla oynanan senaryo kazanılır, rehber sonuç adımına geçer ve kapıyı kaldırır. Senaryo notları iki dilde en çok
+        /// dört satır.
+        /// </summary>
+        [UnityTest] public IEnumerator TutorialRaid_GuidesTheScript_WithRealInput_AndRefusesOtherMoves()
         {
             var sim=BoardPlayKit.Sim;Assert.IsTrue(BoardPlayKit.Game.StartLiberationRaid(sim.NextLiberationSector(sim.S.Liberation.CurrentRegion).Id).Ok);
+            Assert.IsTrue(sim.S.Raid.Params.Tutorial,"rehberli harekâtın ilk baskını eğitim odasında (Ö-K1)");
+            yield return BoardPlayKit.WaitFor(()=>Tutor.CurrentStepId=="raidBoard"&&RaidNoteOpen,12,"baskının notu açılmadı");
+            var raid=Object.FindFirstObjectByType<LiveRaidDataSource>();yield return FacilityPlayKit.Settle(raid,"eğitim odası");var tab=raid.Board;
+            Assert.AreEqual("weu_1.3",raid.State.Room.Id);Assert.AreEqual(Loc.T("EĞİTİM ODASI"),raid.State.Room.Name);
+            string Body()=>F<TMP_Text>(RaidNote,"body").text;string Title()=>F<TMP_Text>(RaidNote,"title").text;
+            StringAssert.EndsWith(">"+PlanningTutorialFlow.BodyText(PlanningTutorialFlow.Steps[PlanningTutorialFlow.IndexOf("raidBoard")],sim),Body(),"tahta notu eğitim odasını anlatır");
+            // İnceleme (21 Aralık 2026): tahta notunun işareti telsiz istasyonlarında (tur takvimi olmayan odada hücreler sıfır genişlikte)
+            yield return BoardPlayKit.WaitFor(()=>Tutor.Pointer.Visible&&Tutor.Pointer.Label==Loc.T("BAK"),3,"raidBoard: istasyonlar işaretli");
+            Assert.IsTrue(TutorialAnchor.TryRect(TutorialTargets.RaidStations,out var stations)&&stations.width>1,"istasyon panelinin çapası ekranda");
+            (string name,int unit,int x,int y,Corrigible.Game.Raid.RaidWorldLabel label)? Guide(){foreach(var l in tab.VisibleLabels)if(l.name=="Guide tab")return l;return null;}
+            float Scale()=>Guide() is var g&&g.HasValue?g.Value.label.Box.transform.localScale.x:1f;
+            // Notlar okunurken tahta girdi almaz
+            string sig=Baskin.Signature(raid.State);int refused=raid.GuideRefusals;
+            yield return ClickTile(raid,3,0);yield return BoardPlayKit.PressKey(Key.Tab);yield return BoardPlayKit.PressKey(Key.Enter);raid.Retreat();
+            Assert.IsNull(raid.SelectedUnit,"tahta notu açıkken seçim yok");Assert.AreEqual(sig,Baskin.Signature(raid.State));Assert.IsFalse(raid.Current.RetreatArmed,"geri çekilme sorulmadı");
+            Assert.GreaterOrEqual(raid.GuideRefusals-refused,3,"tık, Tab ve Enter reddedildi");
+            yield return RaidOk();Assert.AreEqual("raidIntent",Tutor.CurrentStepId);Assert.IsNull(Tutor.FirstNoteId,"eğitim odasında başta ilk kez notu yok");
+            yield return RaidOk();Assert.AreEqual("raidScript",Tutor.CurrentStepId);
+            var opened=new System.Collections.Generic.List<string>();var steps=TutorialRoom.Script;bool undoTried=false;
+            for(int i=0;i<steps.Count;i++)
+            {
+                var s=steps[i];yield return FacilityPlayKit.Settle(raid,"adım "+i);
+                while(Tutor.FirstNoteId!=null){opened.Add(Tutor.FirstNoteId);yield return RaidOk();}
+                Assert.AreEqual(i,TutorialRoom.Progress(raid.State),"adım "+i);
+                yield return BoardPlayKit.WaitFor(()=>Title()==Loc.T(PlanningTutorialFlow.ScriptNotes[i].Title),3,"adım "+i+": notun başlığı ("+Title()+")");
+                StringAssert.EndsWith(">"+Loc.T(PlanningTutorialFlow.ScriptNotes[i].Body),Body(),"adım "+i);
+                if(s.IsEnd)
+                {
+                    yield return BoardPlayKit.WaitFor(()=>Tutor.Pointer.Visible&&Tutor.Pointer.Label==Loc.T("EMRİ İLET"),3,"adım "+i+": EMRİ İLET işaretli");
+                    var anyone=raid.State.Units.First(u=>Baskin.IsSpecialist(u)&&Baskin.OnBoard(u));refused=raid.GuideRefusals;
+                    yield return ClickTile(raid,anyone.X,anyone.Y);Assert.AreEqual(refused+1,raid.GuideRefusals,"adım "+i+": tur sonunda seçim reddedilir");
+                    yield return BoardPlayKit.PressKey(Key.Enter);Assert.IsFalse(raid.Current.EndConfirm,"hakkı duran kimse yok: onay sorulmaz");
+                    yield return BoardPlayKit.WaitFor(()=>!raid.Executing&&!raid.Busy,20,"adım "+i+": makine evresi bitmedi");
+                    continue;
+                }
+                var unit=TutorialRoom.UnitOf(raid.State,s);var other=raid.State.Units.Where(v=>Baskin.IsSpecialist(v)&&Baskin.OnBoard(v)&&v!=unit).OrderBy(v=>v==raid.SelectedUnit?1:0).FirstOrDefault();
+                if(raid.SelectedUnit!=unit)
+                {
+                    yield return BoardPlayKit.WaitFor(()=>Guide() is var g&&g.HasValue&&(g.Value.x,g.Value.y)==(unit.X,unit.Y),3,"adım "+i+": SEÇ sekmesi uzmanın taşında");
+                    Assert.AreEqual(Loc.T("SEÇ"),Guide().Value.label.Box.GetComponentsInChildren<TMP_Text>(false).Single().text);
+                    if(other!=null)
+                    {
+                        refused=raid.GuideRefusals;var held=raid.SelectedUnit;yield return ClickTile(raid,other.X,other.Y);
+                        Assert.AreEqual(refused+1,raid.GuideRefusals,"adım "+i+": başka uzman");Assert.AreSame(held,raid.SelectedUnit,"adım "+i+": seçim değişmez");
+                        float peak=1f;for(float until=Time.realtimeSinceStartup+.5f;Time.realtimeSinceStartup<until;){yield return null;peak=Mathf.Max(peak,Scale());}
+                        Assert.Greater(peak,1.1f,"adım "+i+": sekme nabız attı");Assert.AreEqual(1f,Scale(),.001f,"nabız bitti");
+                    }
+                    // İnceleme (21 Aralık 2026): Tab kilidin kabul ettiği uzmana gider, yoklama ret sayılmaz (adımların yarısında Tab, yarısında tık)
+                    if(i%2==0){refused=raid.GuideRefusals;yield return BoardPlayKit.PressKey(Key.Tab);Assert.AreEqual(refused,raid.GuideRefusals,"adım "+i+": Tab ret sayılmaz");}
+                    else yield return ClickTile(raid,unit.X,unit.Y);
+                    Assert.AreSame(unit,raid.SelectedUnit,"adım "+i+": uzman seçildi");
+                }
+                if(!undoTried&&raid.State.Units.Any(v=>v.Side=='p'&&v.Moved)){undoTried=true;refused=raid.GuideRefusals;sig=Baskin.Signature(raid.State);
+                    yield return BoardPlayKit.PressKey(Key.Z);Assert.AreEqual(refused+1,raid.GuideRefusals,"geri alma reddedilir");Assert.AreEqual(sig,Baskin.Signature(raid.State));}
+                refused=raid.GuideRefusals;yield return BoardPlayKit.PressKey(Key.Enter);Assert.AreEqual(refused+1,raid.GuideRefusals,"adım "+i+": erken emir");Assert.IsFalse(raid.Executing);
+                if(s.Kind==TutorialRoom.Step.Ability)
+                {
+                    yield return BoardPlayKit.WaitFor(()=>Tutor.Pointer.Visible&&Tutor.Pointer.Label==Loc.T("Q · YETENEK"),3,"adım "+i+": Q işaretli");
+                    yield return BoardPlayKit.PressKey(Key.Q);Assert.IsTrue(raid.Armed,"adım "+i+": yetenek kipi");
+                }
+                yield return BoardPlayKit.WaitFor(()=>Guide() is var g&&g.HasValue&&(g.Value.x,g.Value.y)==(s.X,s.Y),3,"adım "+i+": sekme hedef karede");
+                int wx=(s.X+1)%Baskin.N;if((wx,s.Y)==(unit.X,unit.Y))wx=(wx+1)%Baskin.N;
+                sig=Baskin.Signature(raid.State);refused=raid.GuideRefusals;yield return ClickTile(raid,wx,s.Y);
+                Assert.AreEqual(sig,Baskin.Signature(raid.State),"adım "+i+": başka kare işlemez");Assert.GreaterOrEqual(raid.GuideRefusals,refused+1,"adım "+i+": başka kare reddedildi");
+                if(s.Kind==TutorialRoom.Step.Ability&&!raid.Armed){yield return BoardPlayKit.PressKey(Key.Q);Assert.IsTrue(raid.Armed);}
+                yield return ClickTile(raid,s.X,s.Y);yield return FacilityPlayKit.Settle(raid,"adım "+i+" sonrası");
+                Assert.AreEqual(i+1,TutorialRoom.Progress(raid.State),"adım "+i+" oynandı");
+            }
+            Assert.AreEqual("won",raid.State.Phase,"senaryo kazanılır");
+            yield return BoardPlayKit.WaitFor(()=>Tutor.CurrentStepId=="result",8,"sonuç adımı (adım "+Tutor.CurrentStepId+")");Assert.IsNull(raid.GuideGate,"senaryo bitti: kapı kalktı");
+            Debug.Log("[PlanningTutorialPlayTests] eğitim odasında açılan ilk kez notları: "+string.Join(", ",opened));
+            // Senaryo notları iki dilde baskının notunda en çok dört satır
+            var bad=new System.Collections.Generic.List<string>();
+            foreach(var lang in new[]{DeskLang.Tr,DeskLang.En})
+            {
+                DeskLoc.Instance.SetLanguage(lang);yield return BoardPlayKit.Frames(2);var body=F<TMP_Text>(RaidNote,"body");
+                foreach(var (title,text) in PlanningTutorialFlow.ScriptNotes)
+                {
+                    RaidNote.Show(new TutorialNoteData{Head=Loc.T("REHBER"),Step=Loc.F("ADIM {0}/{1}",PlanningTutorialFlow.ScriptIndex+1,PlanningTutorialFlow.Steps.Length),Title=Loc.T(title),Body=Loc.T(text),ShowOk=false,Skip=Loc.T("EĞİTİMİ BİTİR")},false);
+                    body.ForceMeshUpdate();if(body.textInfo.lineCount>4)bad.Add(lang+" · "+title+": "+body.textInfo.lineCount+" satır");
+                    var t=F<TMP_Text>(RaidNote,"title");t.ForceMeshUpdate();if(t.textInfo.lineCount>1)bad.Add(lang+" · "+title+": başlık "+t.textInfo.lineCount+" satır");
+                    Rect box=OnScreen(RaidNote);if(box.yMin< -1||box.yMax>Screen.height+1)bad.Add(lang+" · "+title+": not ekrandan taşıyor");
+                }
+            }
+            DeskLoc.Instance.SetLanguage(DeskLang.Tr);
+            Assert.IsEmpty(bad,string.Join("\n",bad));
+        }
+
+        [UnityTest] public IEnumerator Result_WithARealMouse_ButtonsAndBoardDoNothing_TheGuideClosesAndTheCardOpensTheReport()
+        {
+            var sim=BoardPlayKit.Sim;Assert.IsTrue(BoardPlayKit.Game.StartLiberationRaid(PlainFirstRaid(sim).Id).Ok);
             yield return BoardPlayKit.WaitFor(()=>Tutor.CurrentStepId=="raidBoard"&&RaidNoteOpen,12,"baskının notu açılmadı");
             var raid=Object.FindFirstObjectByType<LiveRaidDataSource>();yield return FacilityPlayKit.Settle(raid,"sonuç");var dim=Object.FindFirstObjectByType<RaidOutcomeDim>();var canvas=dim.GetComponent<Canvas>();Assert.IsFalse(canvas.enabled,"baskın sürerken karartma yok");
             raid.Retreat();raid.Retreat();yield return BoardPlayKit.WaitFor(()=>raid.Current.Finished&&Tutor.CurrentStepId=="result"&&RaidNoteOpen&&Tutor.Pointer.Visible,8,"geri çekilmenin sonucu (adım "+Tutor.CurrentStepId+")");
@@ -471,18 +716,37 @@ namespace Corrigible.Desk.Tests
             var tile=(Vector2)raid.Board.Camera.WorldToScreenPoint(Corrigible.Game.Raid.RaidBoard3D.W(4,4));Assert.IsFalse(BoardPlayKit.RaycastAll(tile).Any(h=>h.module is GraphicRaycaster),"tahtanın bu noktasında arayüz yok");yield return BoardPlayKit.LeftClick(tile);Assert.AreEqual(before,Look(),"tahta tıklandı");
             yield return BoardPlayKit.RightDrag(tile,Vector2.zero,0);Assert.AreEqual(before,Look(),"sağ tık");Assert.AreEqual(record,BoardPlayKit.Snapshot());
 
-            var skip=F<Button>(RaidNote,"skip");yield return BoardPlayKit.LeftClick(OnScreen(skip).center);Assert.IsFalse(Tutor.Active,"EĞİTİMİ BİTİR");Assert.IsTrue(SiginakTutorial.PlanningDone);Assert.IsFalse(skip.gameObject.activeInHierarchy);
+            var skip=F<Button>(RaidNote,"skip");yield return BoardPlayKit.LeftClick(OnScreen(skip).center);Assert.IsTrue(Tutor.Active,"ilk tıklama yalnız sorar");
+            yield return BoardPlayKit.LeftClick(OnScreen(skip).center);Assert.IsFalse(Tutor.Active,"EĞİTİMİ BİTİR");Assert.IsTrue(Tutor.GuideDone);Assert.IsFalse(skip.gameObject.activeInHierarchy);
             Assert.IsTrue(raid.Current.Finished&&canvas.enabled,"sonuç ekranı sürer");
             yield return BoardPlayKit.LeftClick(OnScreen(go).center);
             yield return BoardPlayKit.WaitFor(()=>Object.FindFirstObjectByType<LiveRaidDataSource>()==null,10,"sonuç kartının düğmesi baskını kapatmadı");Assert.IsNull(Object.FindFirstObjectByType<RaidOutcomeDim>());
+            // İnceleme (Ö7): rehber baskında geçildi; masada açılan İLK KEZ notu masanın işaretçisini kullanır (biten rehberin donmuş baskın
+            // bayrağı okunmaz, tahta yokken hata yok)
+            UnityEditor.SessionState.SetBool(FirstTimeNotes.OnKey,true);var operation=BoardPlayKit.Find<SiginakOperation>();
+            yield return BoardPlayKit.WaitFor(()=>operation.ReportOpen,8,"operasyon raporu inmedi");yield return BoardPlayKit.WaitSeconds(1.2f);
+            yield return BoardPlayKit.PressKey(Key.Enter);yield return BoardPlayKit.WaitFor(()=>!operation.ReportOpen,4,"rapor dosyalanmadı");
+            for(int day=0;day<8&&Tutor.FirstNoteId==null;day++){yield return QuickClose();yield return BoardPlayKit.WaitSeconds(.4f);}
+            var first=Tutor.FirstNoteId;Assert.IsNotNull(first,"masada İLK KEZ notu açılmadı (gün "+BoardPlayKit.Sim.S.Day+")");Log("baskında geçilen rehberden sonra · "+first);
+            yield return BoardPlayKit.WaitFor(()=>NoteShown,4,first+": masanın notu görünmedi");
+            Assert.AreEqual(FirstTimeNotes.Find(first).Title(Tutor.FirstTime.Context),F<TMP_Text>(Note,"title").text,first+": masanın notu İLK KEZ notunu yazar");
+            if(FirstTimeNotes.Find(first).TargetFor(Tutor.FirstTime.Context)!=null)
+            {
+                yield return BoardPlayKit.WaitFor(()=>Tutor.Pointer.Visible,3,first+": işaretçi yok");Assert.IsFalse(Tutor.Pointer.RaidLayout,first+": işaretçi masanın ailesinde");
+            }
         }
-        [UnityTest] public IEnumerator OldSave_DoesNotForceAGuide_AndNewOpeningDoesNotOverwriteProgressBeforeStart()
+        /// <summary>
+        /// Öğretici Ö1: rehbersiz (ya da bu özellikten önceki: denge kopyasında guidedCampaign yok, 0) kayda rehber dayatılmaz; yeni harekâtın açılışı
+        /// (BAŞLA'dan önce) kayıtlı harekâtın rehber dosyasını ezmez.
+        /// </summary>
+        [UnityTest] public IEnumerator UnguidedSave_HasNoGuide_AndNewOpeningDoesNotOverwriteProgressBeforeStart()
         {
-            BoardPlayKit.Game.Save();PlayerPrefs.DeleteKey(SiginakTutorial.PlanningSeedKey);PlayerPrefs.DeleteKey(SiginakTutorial.PlanningStepKey);
-            yield return BoardPlayKit.ContinueDesk();yield return BoardPlayKit.Frames(3);Assert.IsFalse(Tutor.Active);
-            PlayerPrefs.SetString(SiginakTutorial.PlanningSeedKey,"old-progress");PlayerPrefs.SetInt(SiginakTutorial.PlanningStepKey,4);
+            // Rehbersiz kayıt: tesis izi dengeyle uyuşur (öğretici odadan beri rehberli izin eki "t1" var; inceleme, 21 Aralık 2026)
+            BoardPlayKit.Sim.Record.balance.guidedCampaign=0;BoardPlayKit.Sim.Record.facility=FacilityMaps.FingerprintFor(BoardPlayKit.Sim.Record.balance);BoardPlayKit.Game.Save();
+            yield return BoardPlayKit.ContinueDesk();yield return BoardPlayKit.Frames(3);Assert.IsFalse(Tutor.Active);Assert.AreEqual(0,BoardPlayKit.Sim.B.guidedCampaign);
+            var saved=BoardPlayKit.Sim.Record;GuideStore.Save(saved,new GuideStore.Progress{step="board",index=2});
             BoardPlayKit.Game.NewGame(82);yield return BoardPlayKit.Frames(3);Assert.IsTrue(BoardPlayKit.Game.StoryHold);
-            Assert.AreEqual("old-progress",PlayerPrefs.GetString(SiginakTutorial.PlanningSeedKey),"açılışta devam seçeneği henüz kararlaştırılmadı");
+            Assert.AreEqual("board",GuideStore.Load(saved)?.step,"açılışta devam seçeneği henüz kararlaştırılmadı");
         }
         [UnityTest] public IEnumerator Guide_IsReadableInBothLanguages_AndEscapeKeepsTheBoardBackAction()
         {
@@ -503,8 +767,8 @@ namespace Corrigible.Desk.Tests
         {
             yield return BoardPlayKit.LoadDesk(tutorial:true);
             var sim=BoardPlayKit.Sim;
-            var wing=sim.NextLiberationSector(sim.S.Liberation.CurrentRegion);
-            Assert.IsTrue(BoardPlayKit.Game.StartLiberationRaid(wing.Id).Ok);
+            var wing=PlanningTutorialPlayTests.PlainFirstRaid(sim);
+            Assert.IsTrue(BoardPlayKit.Game.StartLiberationRaid(wing.Id).Ok);Assert.IsFalse(sim.S.Raid.Params.Tutorial,"ikinci deneme: kanadın odası");
             yield return BoardPlayKit.WaitFor(()=>Object.FindFirstObjectByType<LiveRaidDataSource>()?.State?.Room!=null,12,"ilk tesis odası yüklenmedi");
             var tutor=Object.FindFirstObjectByType<SiginakTutorial>();
             yield return BoardPlayKit.WaitFor(()=>tutor.CurrentStepId=="raidBoard",5,"rehber tesis tahtasına geçmedi");
@@ -566,7 +830,7 @@ namespace Corrigible.Desk.Tests
         [UnityTest] public IEnumerator NextPressedWhileMachinesPlay_ClosesTheNote_AndTheNextOneWaits()
         {
             yield return BoardPlayKit.LoadDesk(tutorial:true);var sim=BoardPlayKit.Sim;
-            Assert.IsTrue(BoardPlayKit.Game.StartLiberationRaid(sim.NextLiberationSector(sim.S.Liberation.CurrentRegion).Id).Ok);
+            Assert.IsTrue(BoardPlayKit.Game.StartLiberationRaid(PlanningTutorialPlayTests.PlainFirstRaid(sim).Id).Ok);
             var tutor=Object.FindFirstObjectByType<SiginakTutorial>();
             yield return BoardPlayKit.WaitFor(()=>tutor.CurrentStepId=="raidBoard"&&tutor.RaidNote!=null&&tutor.RaidNote.gameObject.activeInHierarchy,12,"baskının tahta notu açılmadı");
             var raid=Object.FindFirstObjectByType<LiveRaidDataSource>();var note=tutor.RaidNote;var ok=On<UnityEngine.UI.Button>(note,"ok");
@@ -588,7 +852,7 @@ namespace Corrigible.Desk.Tests
             Debug.Log("[FacilityPlanningTutorialPlayTests] makine evresinde kapatılan ilk kez notu: "+first+"; ardından: "+(tutor.FirstNoteId??tutor.CurrentStepId));
         }
 
-        /// <summary>Kartsız rehber (<see cref="TutorialFlow"/>) de baskında baskının notunu kullanır; son turda, makineler oynarken "raid"de kalır, sonuç notu evre
+        /// <summary>Kartsız rehber (<see cref="TutorialFlow"/>) de baskında baskının notunu kullanır; baskın makine evresinde kaybedilirken "raid"de kalır, sonuç notu evre
         /// bitince gelir (Core sonucu canlandırmadan önce yazar). EĞİTİMİ BİTİR rehberi kapatır ve notu bırakır.</summary>
         [UnityTest] public IEnumerator CardlessGuide_WritesOnTheRaidNote_AndWaitsForTheMachines()
         {
@@ -605,8 +869,11 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.T("REHBER"),On<TMP_Text>(note,"head").text);Assert.AreEqual(Loc.F("ADIM {0}/{1}",System.Array.IndexOf(TutorialFlow.Steps,Step("raid"))+1,TutorialFlow.Count),On<TMP_Text>(note,"step").text);
             Assert.AreEqual(Loc.T(Step("raid").Title),Title());StringAssert.EndsWith(">"+TutorialFlow.BodyText(Step("raid"),sim),On<TMP_Text>(note,"body").text);
             Assert.Less(On<CanvasGroup>(tutor.Note,"group").alpha,.01f,"masanın notu gizli");Assert.IsFalse(On<UnityEngine.UI.Button>(note,"ok").gameObject.activeSelf,"bekleme adımı: yalnız EĞİTİMİ BİTİR");
-            // Süre dolar: Core sonucu evrenin başında yazar, not canlandırma bitene dek yerinde kalır
-            raid.State.Turn=raid.State.MaxTurns;raid.EndTurn();if(raid.Current.EndConfirm)raid.EndTurn();Assert.IsTrue(raid.Executing,"makine evresi başladı");int decided=0;string early=null;
+            // Son telsiz istasyonu yıkılır: Core sonucu evrenin başında yazar, not canlandırma bitene dek yerinde kalır
+            FacilityPlayKit.Calm(raid);var stations=Baskin.Stations(raid.State);foreach(var st in stations.Skip(1))Baskin.CellAt(raid.State,st.X,st.Y).O=null;stations[0].O.Hp=1;
+            var spot=FacilityPlayKit.FreeNeighbor(raid.State,new Baskin.Pt(stations[0].X,stations[0].Y),true);var bot=FacilityPlayKit.AddMachine(raid,"bakim",spot.X,spot.Y);bot.Order=1;
+            bot.Intent=new Baskin.Intent{Kind="melee",Dir=System.Array.FindIndex(Baskin.Dirs,d=>spot.X+d[0]==stations[0].X&&spot.Y+d[1]==stations[0].Y)};
+            raid.EndTurn();if(raid.Current.EndConfirm)raid.EndTurn();Assert.IsTrue(raid.Executing,"makine evresi başladı");int decided=0;string early=null;
             for(float until=Time.realtimeSinceStartup+20f;raid.Executing&&Time.realtimeSinceStartup<until;)
             {
                 yield return null;if(!raid.Executing)break;

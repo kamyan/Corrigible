@@ -321,7 +321,7 @@ namespace Corrigible.Desk.Tests
         public static Baskin.Unit Machine(Baskin.BState B, int x, int y, int id = 0)
         {
             var e = id != 0 ? B.Units.First(v => v.Id == id) : B.Units.First(v => v.Side == 'e');
-            e.Dead = false; e.Out = false; e.Cab = false; e.Frozen = false; e.Left = false; e.Hp = e.Max; e.Intent = null; e.X = x; e.Y = y;
+            e.Dead = false; e.Out = false; e.Cab = false; e.Frozen = false; e.Hp = e.Max; e.Intent = null; e.X = x; e.Y = y;
             return e;
         }
 

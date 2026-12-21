@@ -167,7 +167,7 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Ek5-F11 (PROMPT §2.5): dil oyun içinde değişince (ayarlar dolabının yolu: <see cref="DeskLoc.SetLanguage"/>) panodaki her yazı yeni dile
-        /// geçer. Açık, açık elli ve kilitli panoda: İngilizcede çevirisi ayrı bir Türkçe anahtar ya da Türkçe harf kalmaz (kişi adları dışında);
+        /// geçer. Açık, açık elli ve fişi basılmış panoda: İngilizcede çevirisi ayrı bir Türkçe anahtar ya da Türkçe harf kalmaz (kişi adları dışında);
         /// mürekkebi ışığa göre boyanan yazının (<see cref="BoardInk"/>) köşe renkleri yeni yazınınki, yeniden boyanınca değişmez; Türkçeye dönünce
         /// bütün yazılar baştakiyle aynı.
         /// </summary>
@@ -179,10 +179,10 @@ namespace Corrigible.Desk.Tests
             foreach (string kind in new[] { "kit_tek", "armor" }) Sim.AddBoardEquipment(kind);   // test düzeni: yeni oyunun deposunda kit yok
             BoardPlayKit.Presenter.Refresh();
             yield return Arrive();
-            foreach (string state in new[] { "açık", "el", "kilitli" })
+            foreach (string state in new[] { "açık", "el", "basılı" })
             {
                 if (state == "el") Board.Deck.Open(false);
-                if (state == "kilitli")
+                if (state == "basılı")
                 {
                     Board.Deck.Close(false);
                     Ok(BoardPlayKit.Game.PrintBoardShift(), "board_print");

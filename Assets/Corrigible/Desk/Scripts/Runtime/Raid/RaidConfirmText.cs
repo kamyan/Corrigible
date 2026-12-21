@@ -4,17 +4,16 @@ using Corrigible.Core;
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Baskının onay panellerinin başlığı ve satırları (Ek5-E10; metin_karari.md §5). Son turun satırlarını veri kaynağı yazar
-    /// (<see cref="RaidViewModel.LastTurnLines"/>); öbürleri görünüm modelinin verisinden burada kurulur.
+    /// Baskının onay panellerinin başlığı ve satırları (Ek5-E10; metin_karari.md §5), görünüm modelinin verisinden.
     /// </summary>
     public static class RaidConfirmText
     {
-        /// <summary>Emrin onayı: son turda SON TUR, değilse hakkı duran birimler (Ek5-S28).</summary>
-        public static string EndTitle(RaidViewModel vm) => vm.LastTurnLines.Length > 0 ? Loc.T("SON TUR") : Loc.T("HAKKI DURAN BİRİM");
+        /// <summary>Emrin onayı: hakkı duran birimler (Ek5-S28).</summary>
+        public static string EndTitle => Loc.T("HAKKI DURAN BİRİM");
 
         /// <summary>Emrin onayının satırları; onay istenmiyorsa null.</summary>
         public static RaidConfirmLine[] End(RaidViewModel vm) =>
-            !vm.EndConfirm || vm.Finished ? null : vm.LastTurnLines.Length > 0 ? vm.LastTurnLines : vm.Unused.Select(u => new RaidConfirmLine { Text = Unused(u) }).ToArray();
+            !vm.EndConfirm || vm.Finished ? null : vm.Unused.Select(u => new RaidConfirmLine { Text = Unused(u) }).ToArray();
 
         static string Unused(RaidUnusedModel u)
         {

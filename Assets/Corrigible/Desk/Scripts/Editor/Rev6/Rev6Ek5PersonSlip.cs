@@ -188,14 +188,22 @@ namespace Corrigible.Desk.EditorTools
 
         // ---------------------------------------------------------------- portreler
 
+        /// <summary>Yalnız portre baskıları (kitaplığın dokuları değişince); baskı sayısı.</summary>
+        internal static int BakePortraits() => BakePortraits(Rev6Ek5BoardPapers.Tokens()).Item1;
+
         static (int, Texture2D) BakePortraits(JObject t)
         {
             var photo = Slip(t)["photo"];
-            int crop = (int)photo["cropPx"], h = (int)photo["heightPx"], w = h * 7 / 8;   // kaynak oranı 0,88; sıkıştırma 4'ün katını ister
-            float contrast = (float)photo["contrast"];
+            int h = (int)photo["heightPx"], w = h * 7 / 8;   // kaynak oranı 0,88; sıkıştırma 4'ün katını ister
+            float contrast = (float)photo["contrast"], saturation = (float)photo["saturation"];
             var white = Color.white * Rev6Ek5BoardParts.Hex(photo["white"]).r;   // tonu malzemenin tabanında
             string prefix = (string)photo["prefix"];
-            Color Gray(float g) => Color.white * Mathf.Clamp01((g - 0.5f) * contrast + 0.5f);
+            Color Print(Color c)
+            {
+                float gray = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+                float Tone(float v) => Mathf.Clamp01((Mathf.Lerp(gray, v, saturation) - 0.5f) * contrast + 0.5f);
+                return new Color(Tone(c.r), Tone(c.g), Tone(c.b));
+            }
 
             var lib = AssetDatabase.LoadAssetAtPath<PortraitLibrary>(LibraryPath);
             if (lib == null) throw new InvalidOperationException("portre kitaplığı yok: " + LibraryPath);
@@ -206,6 +214,7 @@ namespace Corrigible.Desk.EditorTools
                 src.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(e.tex)));
                 var from = src.GetPixels();
                 int sw = src.width, sh = src.height;
+                float crop = (float)photo["crop"] * sw;
                 var area = new Vector2(sw - 2 * crop, sh - 2 * crop);
                 float cut = (area.x - area.y * w / h) / 2;   // yanlardan eşit, üst hizalı
                 float step = area.y / h / 4;
@@ -216,8 +225,7 @@ namespace Corrigible.Desk.EditorTools
                     tex = Write(prefix + e.key + ".png", new Vector2(w, h), 1, white, p =>
                     {
                         int x = Mathf.Clamp((int)(crop + cut + p.x * step * 4), 0, sw - 1), y = Mathf.Clamp((int)(crop + p.y * step * 4), 0, sh - 1);
-                        var c = from[(sh - 1 - y) * sw + x];
-                        return Gray(0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b);
+                        return Print(from[(sh - 1 - y) * sw + x]);
                     }, true)
                 });
                 UnityEngine.Object.DestroyImmediate(src);
@@ -227,7 +235,7 @@ namespace Corrigible.Desk.EditorTools
             {
                 var q = new Vector2(p.x / w - 0.5f, p.y / h);
                 bool head = new Vector2(q.x / 0.17f, (q.y - 0.40f) / 0.17f).sqrMagnitude < 1, body = new Vector2(q.x / 0.40f, (q.y - 1.0f) / 0.36f).sqrMagnitude < 1;
-                return Gray(head || body ? 0.34f : 0.62f);
+                return Print(Color.white * (head || body ? 0.34f : 0.62f));
             }, true);
             lib.ConfigurePrints(list.ToArray(), blank);
             EditorUtility.SetDirty(lib);

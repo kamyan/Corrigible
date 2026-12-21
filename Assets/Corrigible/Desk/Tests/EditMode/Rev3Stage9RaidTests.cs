@@ -119,9 +119,9 @@ namespace Corrigible.Desk.Tests
                         else if (type.Value.Short != null) { label.ShowPawn(type.Key == "kopek" ? Loc.T("Ö") : type.Value.Short, 1, 5, true, true); Assert.AreEqual(1, text.text.Length, type.Key + " tek harf"); Fits(l + " " + type.Key); }
                     }
                     foreach (var order in new[] { "1", "12" }) { label.ShowOrder(order, RaidScreenLabel.Order.Normal); Fits(l + " sıra " + order); }
-                    foreach (var building in new[] { (Loc.T("RÖLE"), RaidScreenLabel.Kind.Relay), (Loc.T("KASA"), RaidScreenLabel.Kind.Crate), (Loc.T("PANO"), RaidScreenLabel.Kind.Warn), ("SİVİL SUNUCU", RaidScreenLabel.Kind.Civ), (Loc.T("UYANDI"), RaidScreenLabel.Kind.Ai) })
+                    foreach (var building in new[] { (Loc.T("İSTASYON"), RaidScreenLabel.Kind.Relay), (Loc.T("KASA"), RaidScreenLabel.Kind.Crate), (Loc.T("PANO"), RaidScreenLabel.Kind.Warn), (Loc.T("UYANDI"), RaidScreenLabel.Kind.Ai) })
                     { label.ShowBuilding(building.Item1, building.Item2, 1, 3); Fits(l + " " + building.Item1); label.ShowBuilding(building.Item1, building.Item2); Fits(l + " " + building.Item1 + " cansız"); }
-                    foreach (var state in new[] { Loc.T("DÜŞTÜ"), Loc.T("KİLİTLİ"), Loc.T("DONDU"), Loc.T("ÇIKAMADI") }) { label.ShowText(state, Color.black, Color.black, 14); Fits(l + " " + state); }
+                    foreach (var state in new[] { Loc.T("DÜŞTÜ"), Loc.T("KİLİTLİ"), Loc.T("DONDU") }) { label.ShowText(state, Color.black, Color.black, 14); Fits(l + " " + state); }
                     label.ShowDamage("−4"); Fits(l + " hasar");
                     label.ShowGuideTab("ÜSTÜNE GEL"); Fits(l + " sekme");
                 }

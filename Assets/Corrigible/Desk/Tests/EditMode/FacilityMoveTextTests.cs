@@ -166,11 +166,16 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(drag.Usable);
             Assert.AreEqual(Loc.T("Sürükle"), drag.Name);
             Assert.AreEqual(Loc.T("yanında yatan yok"), drag.Shown);
-            // Yürüyüş yetmez: menzil − sürükleme bedeli < 1
+            // Sürüklerken de en az 3 kare (kayıt 27): bedel yürüyüşü 3'ün altına indirmez; satır gerçek menzili yazar
             Put(e, 2, 3);
             int walk = t.MoveRange;
-            t.MoveRange = B.Moves.DragCost;
-            Assert.AreEqual(Loc.T("yürüyüş yetmez"), FacilityMoveText.Options(B, t).Single(o => o.Kind == Baskin.ActDrag).Shown);
+            foreach (var (move, range) in new[] { (3, 3), (4, System.Math.Max(3, 4 - B.Moves.DragCost)), (6, 6 - B.Moves.DragCost) })
+            {
+                t.MoveRange = move;
+                var option = FacilityMoveText.Options(B, t).Single(o => o.Kind == Baskin.ActDrag);
+                Assert.IsTrue(option.Usable, "yürüyüş " + move);
+                Assert.AreEqual(Loc.F("yürüyüş + yetenek · menzil {0}", range), option.Shown);
+            }
             t.MoveRange = walk;
             // Alıcı yok
             B.Carrier = t.Id;

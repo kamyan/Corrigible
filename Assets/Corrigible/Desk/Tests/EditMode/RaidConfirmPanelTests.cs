@@ -10,14 +10,13 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
-using Reach = Corrigible.Core.Baskin.DoorReachState;
 
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// Ek5-E10 · baskının onay panelleri (<see cref="RaidConfirmPanelView"/>, RaidHud.prefab › Corners; PROMPT_rev6_ek5.md §3.7 "Son tur onayı"): emrin onayı
+    /// Ek5-E10 · baskının onay panelleri (<see cref="RaidConfirmPanelView"/>, RaidHud.prefab › Corners; PROMPT_rev6_ek5.md §3.7; tur sınırı kalktığından beri emrin onayı yalnız hakkı duran birimi sorar): emrin onayı
     /// sağ altta, geri çekilmeninki GERİ ÇEKİL'in altında (Ek5-V216). Beklenen yerler ve renkler tasarımın çiziminden (<c>kaynak/three/b7/ui7.js</c>, R08)
-    /// elle yazılıdır. Metinler raporlar/E/metin_karari.md §5 ve §5.1'den. Sahnesiz.
+    /// elle yazılıdır. Metinler raporlar/E/metin_karari.md §5'ten. Sahnesiz.
     /// </summary>
     public sealed class RaidConfirmPanelTests
     {
@@ -71,11 +70,11 @@ namespace Corrigible.Desk.Tests
             Assert.AreSame(RaidTheme.Active.steelText.For(t.font, t.color), t.fontSharedMaterial, s + " yazı malzemesi"); Assert.AreEqual(VerticalAlignmentOptions.Baseline, t.verticalAlignment, s); Assert.IsFalse(t.enableAutoSizing, s);
         }
 
-        static RaidViewModel Vm(bool confirm = false, bool armed = false, params RaidConfirmLine[] last) =>
-            new RaidViewModel { Turn = 8, Turns = 8, LastTurn = true, Phase = "player", CanRetreat = true, EndConfirm = confirm, RetreatArmed = armed, LastTurnLines = last };
+        static RaidViewModel Vm(bool confirm = false, bool armed = false, params RaidUnusedModel[] unused) =>
+            new RaidViewModel { Turn = 8, Phase = "player", CanRetreat = true, EndConfirm = confirm, RetreatArmed = armed, Unused = unused };
 
         static RaidConfirmLine Line(string text, string strong = null) => new RaidConfirmLine { Text = text, Strong = strong };
-        static readonly RaidConfirmLine Late = Line(null, "Quinn yetişemez.");
+        static readonly RaidUnusedModel Idle = Unused("Walter", true, false, 0);
 
         /// <summary>Panelin bütün düğmeleri ve yazıları tasarımın çizdiği yerde; <paramref name="top"/> panelin üst kenarı, <paramref name="h"/> boyu.</summary>
         void Frame(RaidConfirmPanelView v, float top, float h, string title, string action, bool go)
@@ -94,40 +93,43 @@ namespace Corrigible.Desk.Tests
             foreach (var b in new[] { ok, cancel }) Assert.AreEqual((Selectable.Transition.None, Navigation.Mode.None), (b.transition, b.navigation.mode), b.name);
         }
 
-        /// <summary>R08: tek kalın satır, panel (1504, 912, 400 × 152).</summary>
+        /// <summary>Tek satır, panel R08'in yerinde (1504, 912, 400 × 152).</summary>
         [Test]
         public void EndConfirm_SitsWhereTheDesignDrawsIt()
         {
             WithHud(() =>
             {
-                hud.Render(Vm(true, false, Late)); Frame(end, 912, 152, "SON TUR", "EMRİ İLET", true);
-                var strong = Pool(end, "strongs")[0]; Assert.AreEqual("Quinn yetişemez.", Plain(strong)); Look(strong, "kalın satır", DeskFont.LfBold, 17, 0, Ink);
-                Assert.AreEqual(1524, Box(strong).xMin, .01f); Assert.AreEqual(912 + 62, Point(strong.transform.position).y, .001f);
+                hud.Render(Vm(true, false, Idle)); Frame(end, 912, 152, "HAKKI DURAN BİRİM", "EMRİ İLET", true);
+                var line = Pool(end, "lines")[0]; Assert.AreEqual("Walter · hareket kullanılmadı", Plain(line)); Look(line, "satır", DeskFont.LfRegular, 17, 0, Ink2);
+                Assert.AreEqual(1524, Box(line).xMin, .01f); Assert.AreEqual(912 + 62, Point(line.transform.position).y, .001f);
                 Assert.AreEqual(1, Pool(end, "lines").Concat(Pool(end, "strongs")).Count(t => t.gameObject.activeSelf), "başka satır yok"); Assert.IsFalse(retreat.gameObject.activeSelf);
             });
         }
 
-        /// <summary>Boy = 58 + satır × 24 + 70 ve panel alt kenarından (y 1064) büyür; satırların tabanı 62 + i × 24. Kalın bölüm yazının ardından aynı satırda
-        /// (kaçıştan önceki son tur), sığmazsa alt satırdan; uzun satır 360 px'te sarar ve sonraki satırı iter.</summary>
+        /// <summary>Boy = 58 + satır × 24 + 70 ve panel alt kenarından (y 1064) büyür; satırların tabanı 62 + i × 24. Panelin kalın bölümü (bugün onu yazan onay yok) yazının
+        /// ardından aynı satırda, sığmazsa alt satırdan; uzun satır 360 px'te sarar ve sonraki satırı iter.</summary>
         [Test]
         public void Height_FollowsTheLines_StrongContinuesTheSentence()
         {
             WithHud(() =>
             {
-                TMP_Text[] lines = Pool(end, "lines"), strongs = Pool(end, "strongs"); float Base(TMP_Text t) => Point(t.transform.position).y;
-                var dies = Line("Walter geride kalırsa kalıcı olarak ölür.");
-                for (int n = 1; n <= 6; n++)
+                TMP_Text[] lines = Pool(end, "lines"), strongs = Pool(end, "strongs"); float Base(TMP_Text t) => Point(t.transform.position).y; const string idle = "Walter · hareket kullanılmadı";
+                for (int n = 1; n <= 3; n++)
                 {
-                    hud.Render(Vm(true, false, new[] { Late }.Concat(Enumerable.Repeat(dies, n - 1)).ToArray())); Frame(end, 1064 - (128 + n * 24), 128 + n * 24, "SON TUR", "EMRİ İLET", true);
-                    for (int i = 1; i < n; i++) { Assert.AreEqual(Box(end).yMin + 62 + i * 24, Base(lines[i]), .001f); Assert.AreEqual(dies.Text, Plain(lines[i])); Look(lines[i], dies.Text, DeskFont.LfRegular, 17, 0, Ink2); }
+                    hud.Render(Vm(true, false, Enumerable.Repeat(Idle, n).ToArray())); Frame(end, 1064 - (128 + n * 24), 128 + n * 24, "HAKKI DURAN BİRİM", "EMRİ İLET", true);
+                    for (int i = 0; i < n; i++) { Assert.AreEqual(Box(end).yMin + 62 + i * 24, Base(lines[i]), .001f); Assert.AreEqual(idle, Plain(lines[i])); Look(lines[i], idle, DeskFont.LfRegular, 17, 0, Ink2); }
                 }
-                hud.Render(Vm(true, false, RaidLastTurnText.Timeout())); Frame(end, 912, 152, "SON TUR", "EMRİ İLET", true);
-                Assert.AreEqual(("Süre bu tur doluyor.", "Baskın kaybedilir."), (Plain(lines[0]), Plain(strongs[0]))); Assert.AreEqual(Base(lines[0]), Base(strongs[0]), .001f);
-                float gap = Box(strongs[0]).xMin - (1524 + lines[0].GetPreferredValues("Süre bu tur doluyor.").x); Assert.That(gap, Is.InRange(3f, 6f), "arada bir boşluk");
+                // Paneli ekibin kalabalığından bağımsız: altı satıra kadar, kalın bölümüyle
+                void Show(params RaidConfirmLine[] body) => end.Render(RaidConfirmText.EndTitle, Loc.T("EMRİ İLET"), body);
+                var plain = Line("Walter oynamadı.");
+                for (int n = 1; n <= 6; n++) { Show(Enumerable.Repeat(plain, n).ToArray()); Frame(end, 1064 - (128 + n * 24), 128 + n * 24, "HAKKI DURAN BİRİM", "EMRİ İLET", true); }
+                Show(Line("Agnes oynamadı.", "Emir geri alınmaz.")); Frame(end, 912, 152, "HAKKI DURAN BİRİM", "EMRİ İLET", true); Look(strongs[0], "kalın bölüm", DeskFont.LfBold, 17, 0, Ink);
+                Assert.AreEqual(("Agnes oynamadı.", "Emir geri alınmaz."), (Plain(lines[0]), Plain(strongs[0]))); Assert.AreEqual(Base(lines[0]), Base(strongs[0]), .001f);
+                float gap = Box(strongs[0]).xMin - (1524 + lines[0].GetPreferredValues("Agnes oynamadı.").x); Assert.That(gap, Is.InRange(3f, 6f), "arada bir boşluk");
 
-                hud.Render(Vm(true, false, Line("Süre bu tur doluyor, kapıya yetişen yok.", "Baskın kaybedilir."), dies)); Assert.AreEqual(128 + 3 * 24, end.Height, "sığmayan kalın bölüm alt satırda");
+                Show(Line("Agnes ile Walter'ın yürüyüşü duruyor.", "Emir geri alınmaz."), plain); Assert.AreEqual(128 + 3 * 24, end.Height, "sığmayan kalın bölüm alt satırda");
                 Assert.AreEqual(Base(lines[0]) + 24, Base(strongs[0]), .001f); Assert.AreEqual(1524, Box(strongs[0]).xMin, .01f); Assert.AreEqual(Base(lines[0]) + 48, Base(lines[1]), .001f);
-                hud.Render(Vm(true, false, Line(null, "Maximilian, Konstantinos, Alessandro yetişemez."), dies)); Assert.AreEqual(128 + 3 * 24, end.Height, "uzun satır sarar"); Assert.AreEqual(Base(strongs[0]) + 48, Base(lines[1]), .001f);
+                Show(Line(null, "Maximilian, Konstantinos, Alessandro oynamadı."), plain); Assert.AreEqual(128 + 3 * 24, end.Height, "uzun satır sarar"); Assert.AreEqual(Base(strongs[0]) + 48, Base(lines[1]), .001f);
             });
         }
 
@@ -154,7 +156,7 @@ namespace Corrigible.Desk.Tests
                     }
                 }
                 hud.Render(Vm()); Assert.IsFalse(end.gameObject.activeSelf || retreat.gameObject.activeSelf); Assert.AreEqual(0, retreat.Height);
-                foreach (var over in new[] { Vm(true, false, Late), Vm(armed: true) }) { over.Finished = true; hud.Render(over); Assert.IsFalse(end.gameObject.activeSelf || retreat.gameObject.activeSelf, "sonuç kartı açıkken onay yok"); }
+                foreach (var over in new[] { Vm(true, false, Idle), Vm(armed: true) }) { over.Finished = true; hud.Render(over); Assert.IsFalse(end.gameObject.activeSelf || retreat.gameObject.activeSelf, "sonuç kartı açıkken onay yok"); }
             });
         }
 
@@ -167,11 +169,8 @@ namespace Corrigible.Desk.Tests
                 foreach (var lang in new[] { DeskLang.Tr, DeskLang.En })
                 {
                     DeskLoc.Instance.SetLanguage(lang);
-                    var unused = Vm(true); unused.Unused = new[] { Unused("Maximilian", true, true, 3), Unused("Konstantinos", true, false, 2), Unused("Alessandro", false, true, 1) };
-                    var worst = new[] { Line(null, Loc.F("{0} yetişemez.", "Maximilian, Konstantinos")), Line(Loc.F("{0} geride kalırsa kalıcı olarak ölür.", "Alessandro")), Line(Loc.F("{0} yerde: taşınmazsa ölür.", "Bartholomew")), Line(Loc.T("Köpek yükle kalırsa yük kaybedilir")) };
-                    // Ek5-Y2: Sedye'nin satırı öbüründen uzun
-                    var stretcher = worst.ToArray(); stretcher[2] = Line(Loc.F("{0} yerde: biri ayakta çıkarsa sedyeyle çıkar.", "Bartholomew"));
-                    foreach (var vm in new[] { unused, Vm(true, false, stretcher), Vm(true, false, worst), Vm(true, false, RaidLastTurnText.Timeout()), Vm(true, false, RaidLastTurnText.Defense()), Vm(armed: true) })
+                    var unused = Vm(true, false, Unused("Maximilian", true, true, 3), Unused("Konstantinos", true, false, 2), Unused("Alessandro", false, true, 1));
+                    foreach (var vm in new[] { unused, Vm(true, false, Idle), Vm(armed: true) })
                     {
                         hud.Render(vm); var v = vm.EndConfirm ? end : retreat; var box = Box(v); string what = lang + " " + Get<TMP_Text>(v, "title").text;
                         Assert.IsTrue(box.yMin >= 132 && box.yMax <= 1064, what + " " + box);
@@ -214,8 +213,8 @@ namespace Corrigible.Desk.Tests
                 string Anchor() => hud.GetComponentsInChildren<TutorialAnchor>().Single(a => a.Id == "raid.end").transform.parent.name;
                 RaidViewModel With(RaidViewModel vm) { vm.HoverCard = hover; return vm; }
                 hud.Render(With(Vm())); float own = Box(card).yMax; Assert.AreEqual(960, own, .01f); Assert.AreEqual("Command", Anchor()); Assert.IsTrue(card.GetComponentInChildren<SteelPanelGraphic>().raycastTarget);
-                hud.Render(With(Vm(true, false, Late))); Assert.IsFalse(command.gameObject.activeSelf); Assert.AreEqual(912 - 12, Box(card).yMax, .01f); Assert.AreEqual("End confirm", Anchor()); Assert.IsFalse(card.GetComponentInChildren<SteelPanelGraphic>().raycastTarget, "tahtaya bindiği yerde tıkı geçirir");
-                hud.Render(With(Vm(true, false, Late, Late, Late))); Assert.AreEqual(864 - 12, Box(card).yMax, .01f);
+                hud.Render(With(Vm(true, false, Idle))); Assert.IsFalse(command.gameObject.activeSelf); Assert.AreEqual(912 - 12, Box(card).yMax, .01f); Assert.AreEqual("End confirm", Anchor()); Assert.IsFalse(card.GetComponentInChildren<SteelPanelGraphic>().raycastTarget, "tahtaya bindiği yerde tıkı geçirir");
+                hud.Render(With(Vm(true, false, Idle, Idle, Idle))); Assert.AreEqual(864 - 12, Box(card).yMax, .01f);
                 card.StandOn(500); Assert.AreEqual(1080 - 500, Box(card).yMax, .01f, "yüksek olan not"); hud.Render(With(Vm())); Assert.AreEqual(1080 - 500, Box(card).yMax, .01f); card.StandOn(0);
                 Assert.AreEqual(own, Box(card).yMax, .01f); Assert.IsTrue(command.gameObject.activeSelf); Assert.AreEqual("Command", Anchor());
                 hud.Render(With(Vm(armed: true))); Assert.AreEqual(own, Box(card).yMax, .01f, "geri çekilmenin onayı köşeye dokunmaz"); Assert.AreEqual("Command", Anchor());
@@ -230,47 +229,6 @@ namespace Corrigible.Desk.Tests
             var selected = Vm(true); selected.UnitCard = new RaidTeamModel();
             Assert.IsFalse(SiginakTutorial.NoteHidden(null, true)); Assert.IsFalse(SiginakTutorial.NoteHidden(Vm(true), false), "sol altta"); Assert.IsTrue(SiginakTutorial.NoteHidden(Vm(true), true), "İLK KEZ"); Assert.IsTrue(SiginakTutorial.NoteHidden(selected, false), "kişi kartı açık");
             Assert.IsFalse(SiginakTutorial.NoteHidden(Vm(armed: true), true)); Assert.IsFalse(SiginakTutorial.NoteHidden(Vm(), true));
-        }
-
-        // ------------------------------------------------------------------ metinler: kaçışın son turu (metin_karari.md §5.1)
-
-        static Baskin.BState Escape(out Baskin.Unit t, out Baskin.Unit e, out Baskin.Unit a)
-        {
-            var B = FacilityMovesTestKit.AttackRoom().B; FacilityMovesTestKit.Floor(B); Baskin.Unit U(string s) => B.Units.First(u => Baskin.IsSpecialist(u) && Baskin.UnitTypes[u.Type].Short == s); (t, e, a) = (U("T"), U("E"), U("A"));
-            (t.PersonName, e.PersonName, a.PersonName) = ("Agnes", "Walter", "Quinn"); B.Escape = true; B.Turn = B.MaxTurns; return B;
-        }
-
-        static string[] Lines(Baskin.BState B) => RaidLastTurnText.Escape(B, u => u.PersonName).Select(l => l.Strong != null ? "*" + l.Strong : l.Text).ToArray();
-
-        /// <summary>Tahtadaki her uzman adıyla bir kez (Ek5-V165): yetişemeyenler tek kalın satırda, sonra yetişebilenler, en son kapıda duranlar; yatan ve yükü taşıyan köpek kendi
-        /// satırında. Kapıdan çıkan yazılmaz. Kapıya erişim <see cref="Baskin.DoorReach"/>'ten.</summary>
-        [Test]
-        public void EscapeLines_NameEverySpecialistOnTheBoard()
-        {
-            var B = Escape(out var t, out var e, out var a); const string dies = " geride kalırsa kalıcı olarak ölür."; var lang = DeskLoc.Instance.Lang; DeskLoc.Instance.SetLanguage(DeskLang.Tr);
-            try
-            {
-                Reach Of(Baskin.Unit u) => Baskin.DoorReach(B).Single(r => r.Unit == u.Id).State;
-                FacilityMovesTestKit.Park(B); var gate = Baskin.GateTiles(B)[0]; (t.X, t.Y) = (gate.X, gate.Y); e.Moved = a.Moved = true; e.Acted = a.Acted = true;
-                Assert.AreEqual((Reach.AtDoor, Reach.Cannot, Reach.Cannot), (Of(t), Of(e), Of(a))); string late = "*" + string.Join(", ", B.Units.Where(u => u == e || u == a).Select(u => u.PersonName)) + " yetişemez.";
-                CollectionAssert.AreEqual(new[] { late, "Agnes" + dies }, Lines(B));
-                // Quinn'in hakkı duruyor: kapıya kendi yürüyüşüyle basabildiği bir karede
-                a.Moved = a.Acted = false;
-                for (int i = 0; i < Baskin.N * Baskin.N && Of(a) != Reach.Reaches; i++)
-                    if (Baskin.UnitAt(B, i % Baskin.N, i / Baskin.N) == null && Baskin.CellAt(B, i % Baskin.N, i / Baskin.N).T == "floor" && !Baskin.IsGateTile(B, i % Baskin.N, i / Baskin.N)) (a.X, a.Y) = (i % Baskin.N, i / Baskin.N);
-                Assert.AreEqual(Reach.Reaches, Of(a)); CollectionAssert.AreEqual(new[] { "*Walter yetişemez.", "Quinn" + dies, "Agnes" + dies }, Lines(B));
-                FacilityMovesTestKit.MakeBody(e); CollectionAssert.AreEqual(new[] { "Quinn" + dies, "Agnes" + dies, "Walter yerde: taşınmazsa ölür." }, Lines(B));
-                t.Out = true; CollectionAssert.AreEqual(new[] { "Quinn" + dies, "Walter yerde: taşınmazsa ölür." }, Lines(B), "çıkan yazılmaz");
-            }
-            finally { DeskLoc.Instance.SetLanguage(lang); }
-        }
-
-        /// <summary>Odasız tahtada (kapıya erişim okunmaz) her uzmana aynı satır; kişinin adı yoksa çağıranın verdiği ad.</summary>
-        [Test]
-        public void EscapeLines_OnTheOldBoard_NameEveryoneTheSame()
-        {
-            var B = Baskin.Create(new RaidParams { Seed = 11 }); B.Escape = true; B.Turn = B.MaxTurns; var lines = RaidLastTurnText.Escape(B, u => u.Type);
-            Assert.AreEqual(3, lines.Length); CollectionAssert.AreEquivalent(B.Units.Where(Baskin.IsSpecialist).Select(u => Loc.F("{0} geride kalırsa kalıcı olarak ölür.", u.Type)), lines.Select(l => l.Text)); Assert.IsTrue(lines.All(l => l.Strong == null));
         }
 
         // ------------------------------------------------------------------ akış: aynı anda tek onay
@@ -348,21 +306,18 @@ namespace Corrigible.Desk.Tests
             WithSource(s => { s.EndTurn(); Assert.AreEqual((true, false), (s.Current.Unused.Single().Move, s.Current.Unused.Single().Ability), "suda yalnız yürüyüş"); }, room.Clone());
         }
 
-        /// <summary>Kaçış yokken son tur (Ek5-S83 b): herkes oynamış olsa da EMRİ İLET sorar, satırı baskının kaybedileceğini söyler; Vazgeç turu bitirmez, ikinci basış bitirir. Ondan önceki turda
-        /// ve örnek tahtada böyle bir onay yok.</summary>
+        /// <summary>Tur sınırı yok (20 Aralık 2026): EMRİ İLET'in sorusu yalnız duran haktandır. Herkes oynadıysa kaçıncı tur olursa olsun, kaçışta da, örnek tahtada da sormadan biter.</summary>
         [Test]
-        public void LastTurnBeforeEscape_AsksFirst()
+        public void EndTurn_NeverAsksAboutTheClock()
         {
-            var room = FacilityMovesTestKit.AttackRoom().B; foreach (var u in room.Units) u.Moved = u.Acted = true;
-            room.Turn = room.MaxTurns - 1; WithSource(s => { Assert.IsEmpty(s.Current.LastTurnLines); s.EndTurn(); Assert.AreNotEqual("player", s.State.Phase, "sormadan biter"); }, room.Clone());
-            room.Turn = room.MaxTurns;
-            WithSource(s =>
+            foreach (bool escape in new[] { false, true })
             {
-                s.EndTurn(); Assert.IsTrue(s.Current.EndConfirm); Assert.IsEmpty(s.Current.Unused); Assert.AreEqual(Loc.T("SON TUR"), RaidConfirmText.EndTitle(s.Current)); Assert.AreEqual(Loc.T("Baskın kaybedilir."), RaidConfirmText.End(s.Current).Single().Strong);
-                s.Cancel(); Assert.IsFalse(s.Current.EndConfirm); Assert.AreEqual(("player", room.MaxTurns), (s.State.Phase, s.State.Turn), "Vazgeç turu bitirmez"); Assert.IsNull(RaidConfirmText.End(s.Current));
-                s.EndTurn(); s.EndTurn(); Assert.AreNotEqual("player", s.State.Phase, "ikinci basış bitirir");
-            }, room.Clone());
-            var old = Baskin.Create(new RaidParams { Seed = 11 }); old.Turn = old.MaxTurns; WithSource(s => Assert.IsEmpty(s.Current.LastTurnLines), old);
+                var room = FacilityMovesTestKit.AttackRoom().B; foreach (var u in room.Units) u.Moved = u.Acted = true;
+                room.Turn = 40; room.Escape = escape;
+                WithSource(s => { s.EndTurn(); Assert.IsFalse(s.Current.EndConfirm); Assert.IsNull(RaidConfirmText.End(s.Current)); Assert.AreNotEqual("player", s.State.Phase, "sormadan biter"); }, room);
+            }
+            var old = Baskin.Create(new RaidParams { Seed = 11 }); foreach (var u in old.Units) u.Moved = u.Acted = true; old.Turn = 40;
+            WithSource(s => { s.EndTurn(); Assert.IsFalse(s.Current.EndConfirm); Assert.AreNotEqual("player", s.State.Phase); }, old);
         }
     }
 }

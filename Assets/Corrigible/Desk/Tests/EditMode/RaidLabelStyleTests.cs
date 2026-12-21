@@ -247,7 +247,7 @@ namespace Corrigible.Desk.Tests
                     Assert.AreEqual(x, text.rectTransform.anchoredPosition.x, 1e-3f); Assert.AreEqual(-6, text.rectTransform.anchoredPosition.y, 1e-3f);
                     AssertColor(ink, 1, text.color, kind + " yazısı"); AssertColor(edge, 1, Img(label, "edgeLine").color, kind + " kenarı");
                     Assert.AreEqual(icon, Img(label, "target").gameObject.activeSelf);
-                    // Ek 5'in simgeleri 26 px tuval (sandık, sivil sunucu), uyarı ve röle Ek 4'ün 28 px dokusu; ortası hep 22
+                    // Ek 5'in simgeleri 26 px tuval (sandık, sivil sunucu), uyarı ve telsiz istasyonu Ek 4'ün 28 px dokusu; ortası hep 22
                     float canvas = kind == RaidScreenLabel.Kind.Crate || kind == RaidScreenLabel.Kind.Civ ? 26 : 28;
                     if (icon) AssertBox(Img(label, "target"), 22 - canvas / 2, -canvas / 2, canvas, canvas, kind + " simgesi");
                     if (kind == RaidScreenLabel.Kind.Civ) { AssertColor("5AA2F0", 1, Img(label, "target").color, "sivil simgesi"); Assert.AreEqual(s.civil, Img(label, "target").sprite); }

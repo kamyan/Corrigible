@@ -306,7 +306,6 @@ namespace Corrigible.Desk.Bridge
             var book = Book;
             if (book != null)
             {
-                book.Locked = s.Locked;
                 book.RecipesDraggable = s.RecipesDraggable;
                 book.Bind(s.Recipes, s.Book, s.BookTitle, s.BookLine);
             }
@@ -427,7 +426,7 @@ namespace Corrigible.Desk.Bridge
             RenderBoard(true);
         }
 
-        /// <summary>Defter kipinde pano tıkı (kilitli planda da): defter kapanır, tık tüketilir (seçim değişmez, komut yok).</summary>
+        /// <summary>Defter kipinde pano tıkı: defter kapanır, tık tüketilir (seçim değişmez, komut yok).</summary>
         void BookBackgroundClicked()
         {
             var book = Book;
@@ -719,8 +718,8 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>
-        /// Seçim varken hedefe tık (ya da klavyede Enter): seçili kart o hedefe bırakılmış gibi, en çok bir komut. Kilitli planda ya
-        /// da Core reddedince seçili kart 2 mm sarsılır ve "tok". Eşya kişiye takılınca seçim o kişiye geçer; başka yere giden eşyanın
+        /// Seçim varken hedefe tık (ya da klavyede Enter): seçili kart o hedefe bırakılmış gibi, en çok bir komut.
+        /// Core reddedince seçili kart 2 mm sarsılır ve "tok". Eşya kişiye takılınca seçim o kişiye geçer; başka yere giden eşyanın
         /// seçimi düşer; kişinin seçimi kalır.
         /// </summary>
         void TargetClicked(BoardTarget t)
@@ -755,7 +754,7 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Tık / klavye retinde depo kartı kırmızı yanar mı: sürükleme yolunun kuralıyla aynı (<see cref="BoardDragController.FlashesStock"/>;
-        /// yalnız hammadde kartı ve Core'un "Serbest hammadde yetersiz." iletisi). Kilitli plan ya da tarifin istemediği tür titrer, yanmaz.
+        /// yalnız hammadde kartı ve Core'un "Serbest hammadde yetersiz." iletisi). Tarifin istemediği tür titrer, yanmaz.
         /// </summary>
         public static bool DeniesStock(BoardCardKind kind, string reason) => BoardDragController.FlashesStock(kind, reason);
 
@@ -791,8 +790,6 @@ namespace Corrigible.Desk.Bridge
                 case BoardSound.DeckCollect: return Cue.BoardDeckCollect;
                 case BoardSound.Tuck: return Cue.BoardItemTuck;
                 case BoardSound.Hurda: return Cue.BoardHurda;
-                case BoardSound.Padlock: return Cue.BoardPadlock;
-                case BoardSound.Flap: return Cue.BoardFlap;
                 case BoardSound.BookOpen: return Cue.BoardBookOpen;
                 case BoardSound.PageTurn: return Cue.BoardPageTurn;
                 case BoardSound.BookClose: return Cue.BoardBookClose;
@@ -812,7 +809,7 @@ namespace Corrigible.Desk.Bridge
             job == "contact" || job == BoardLayout.WatchJob && !BoardDropRules.WatchOpen(Sim);
         void RetireJobs()
         {
-            if (Sim?.Board == null || Sim.Board.Locked || game.StoryHold || Sim.S.Raid != null || Sim.S.Ending != null) return;
+            if (Sim?.Board == null || game.StoryHold || Sim.S.Raid != null || Sim.S.Ending != null) return;
             if(!Sim.Board.AutomaticProduction)game.ExecuteBoardCommand(s=>s.EnableAutomaticProduction());
             foreach (var person in Sim.Board.People.Where(p => p.Alive && RetiredJob(p.Job)).ToArray())
                 game.ExecuteBoardCommand(s => s.AssignResident(person.Id, "rest"));
@@ -828,7 +825,7 @@ namespace Corrigible.Desk.Bridge
             var sim = Sim;
             if (legacyReleaseBlocked || game == null || sim?.Board == null) return 0;
             var board = sim.Board;
-            if (board.Locked || game.StoryHold || sim.S.Raid != null || sim.S.Ending != null || !board.AutomaticProduction) return 0;
+            if (game.StoryHold || sim.S.Raid != null || sim.S.Ending != null || !board.AutomaticProduction) return 0;
             if (!board.ProductionInputs.Any(m => m.Quantity > 0)) return 0;
             int sent = 0;
             foreach (var kind in board.ProductionInputs.Where(m => m.Quantity > 0).Select(m => m.Kind).Distinct().ToArray())

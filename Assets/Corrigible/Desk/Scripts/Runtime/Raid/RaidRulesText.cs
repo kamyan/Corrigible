@@ -19,11 +19,11 @@ namespace Corrigible.Desk
             if (Has(vm, 'M')) pick += "\n" + Loc.T("Madenci: dinamit bitişik duvarı yıkar (baskında sınırlı); moloz bir kare öteye 1 hasar. Açılan delik makinelerin atış hattını da açar.");
             if (Has(vm, 'S')) pick += "\n" + Loc.T("Sis: bu turun makine evresinde atış ve kilit sise girince kaybolur; bakım robotu ve havan sisli kareye vuramaz. Patlamayı kesmez.");
             if (facility) pick += "\n" + Loc.T("Tesis hamleleri (E): pusu, koşu darbesi, sürükleme, fırlatma, iki kişilik iş, menfez. E sıradakine geçer; satıra tıklamak o hamleyi kurar.");
-            // Savunmada hedef dolap yok, ayakta kalan sunucu da güven kazandırmaz
-            string armour = vm.IsLootMission ? Loc.T("Her uzman bitişik kasayı açar; açan malzemeyi taşır ve atabilir. İtme ve patlamalar kasaya hasar verebilir.")
+            // Savunmada hedef dolap yok, ayakta kalan istasyon da güven kazandırmaz
+            string armour = vm.IsLootMission ? Loc.T("Her uzman bitişik kasayı açar; açan malzemeyi taşır ve atabilir. Kasa zırhlıdır: darbe ona işlemez.")
                 : Defense(vm) ? null : RaidText.Get("rules.3");
             string win = Defense(vm) ? vm.RulesDefense
-                : vm.IsLootMission ? Loc.T("İkmal görevi: kasayı herhangi bir uzmanla aç, sonra bütün ekip giriş karelerinden çıksın; malzeme taşıyan çıkınca alınır. Kaçışta süre dolarken tahtada kalan uzman baskında düşmüş sayılır. Kasa imha olursa ya da taşıyan çıkamazsa görev kaybedilir.")
+                : vm.IsLootMission ? Loc.T("İkmal görevi: kasayı herhangi bir uzmanla aç, sonra bütün ekip giriş karelerinden çıksın; malzeme taşıyan çıkınca alınır. Tur sınırı yok; bütün uzmanlar düşerse ya da ekip malzemesiz çıkarsa görev kaybedilir.")
                 : RaidText.Get("rules.6");
             if (facility && !Defense(vm)) win += "\n" + (vm.Stretcher ? Loc.T("Düşen tahtada kalır: ekipten biri ayakta çıkarsa sedyeyle çıkarılır, yoksa ölür. Yükü taşıyan düşerse yük yere düşer; kareye giren ilk ekip üyesi alır.")
                 : Loc.T("Düşen tahtada kalır: yanındaki uzman sürükleyip giriş kapısından çıkarmazsa ölür. Yükü taşıyan düşerse yük yere düşer; kareye giren ilk ekip üyesi alır."));

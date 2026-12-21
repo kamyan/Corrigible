@@ -113,7 +113,7 @@ namespace Corrigible.Tests
         // ---------- Katar: kenar ----------
         /// <summary>Emrin tek odası (Ek5-A2; Katar, kaçıştan önce), düz zemin: EMP uzmanı (3,3), Analist kuzey kenarında (3,0), Teknisyen (5,5); makine (2,1). EMP'nin (3,1)
         /// atışı makineyi iter ve Analist'i kenardan düşürür.</summary>
-        static Baskin.BState EdgeBoard(int maxTurns)
+        static Baskin.BState EdgeBoard()
         {
             var p = Params(Wing("na_1"), 11);
             var B = Open(p, new List<RoomReport>());
@@ -121,7 +121,6 @@ namespace Corrigible.Tests
             var team = B.Units.Where(Baskin.IsSpecialist).OrderBy(u => u.Slot).ToList();
             Flat(B, team.Select(u => u.Type == "emp" ? Pt(3, 3) : u.Type == "ana" ? Pt(3, 0) : Pt(5, 5)).ToArray());
             AddMachine(B, "bakim", Pt(2, 1), 3);
-            B.MaxTurns = maxTurns;
             return B;
         }
 
@@ -129,58 +128,34 @@ namespace Corrigible.Tests
         public void Bot_Kenar_Hic_NeverPushesTeamOff()
         {
             // Sınamanın koşulu: kenardan düşürme ödüllendirilirse bot bu seçeneği bulur (aday var)
-            var lure = EdgeBoard(1);
+            var lure = EdgeBoard();
             var bait = Bot();
             bait.W.EdgeFall = -2000;
             var tb = bait.Play(lure);
             Assert.GreaterOrEqual(tb.EdgeTeam, 1, "ödüllü kenar: aday üretilmiyor");
             Assert.IsTrue(lure.Units.Any(u => Baskin.IsSpecialist(u) && u.Overboard));
 
-            var B = EdgeBoard(3);
+            var B = EdgeBoard();
             var t = Bot("hic").Play(B);
             Assert.AreEqual(0, t.EdgeTeam, "hic: üye kenardan atılmaz");
             Assert.IsFalse(B.Units.Any(u => Baskin.IsSpecialist(u) && u.Overboard));
         }
 
-        /// <summary>
-        /// "kacis": H'nin (Katar) son kaçış turunda Analist (6,0) ve EMP uzmanı (4,1) batı geçidine yetişemez; Teknisyen kapıda. Bot EMP ile
-        /// Analist'i kenardan atar; rapor "k", sonuçta ölmez, facilityFallInjuryTurns vardiya yatar. "hic" atmaz (Analist geride kalır).
-        /// </summary>
+        /// <summary>Kaçışta kapıdan uzak kalan uzman kenardan atılmaz: tur sınırı yok (kayıt 27), bot onu kapıya yürütür.</summary>
         [Test]
-        public void Bot_Kenar_Kacis_PushesDoomedOff([Values("kacis", "hic")] string kenar)
+        public void Bot_Kenar_NobodyIsThrownOff([Values("kacis", "hic")] string kenar)
         {
             var sim = Ordered(79, "na", "katar");
-            var squad = sim.S.Raid.Params.Squad.ToList();
-            // Ek5-A2: emrin tek odası saldırı odasıdır (G ve A yürünmez)
             var H = sim.OpenRaidRoom();
             Assert.AreEqual(3, H.Room.Index);
             var team = H.Units.Where(Baskin.IsSpecialist).OrderBy(u => u.Slot).ToList();
             Flat(H, team.Select(u => u.Type == "emp" ? Pt(4, 1) : u.Type == "ana" ? Pt(6, 0) : Pt(1, 4)).ToArray());
             StartEscape(H);
-            var tek = team.First(u => u.Type == "tek");
-            var ana = team.First(u => u.Type == "ana");
-            ToGate(H, tek);
-            H.MaxTurns = H.Turn;
+            ToGate(H, team.First(u => u.Type == "tek"));
             var t = Bot(kenar).Play(H);
-            if (kenar == "hic")
-            {
-                Assert.IsFalse(ana.Overboard, "hic: kenardan atılmaz");
-                Assert.AreEqual(0, t.EdgeTeam);
-                return;
-            }
-            Assert.IsTrue(ana.Overboard && ana.Dead, "kacis: yetişemeyecek Analist kenardan atıldı");
-            Assert.AreEqual(1, t.EdgeTeam);
-            var rep = sim.RaidRoomReport(H);
-            Assert.AreEqual("k", rep.Team[ana.Slot].State);
-            Assert.IsTrue(sim.AdvanceRaidRoom(rep).Ok);
-            Assert.IsTrue(sim.RaidRoomsClosed, "tek rapor son rapordur");
-            var result = sim.FacilityRaidResult();
-            CollectionAssert.AreEqual(new[] { ana.Slot }, result.Overboard);
-            Assert.IsTrue(sim.ResolveRaid(result).Ok);
-            var p = sim.Board.Person(squad[ana.Slot].PersonId);
-            Assert.IsTrue(p.Alive, "kenardan düşen ölmez");
-            Assert.AreEqual(sim.B.facilityFallInjuryTurns, p.Down);
-            Assert.IsTrue(sim.S.RaidLog.Last().LiberationReward.Squad[ana.Slot].Overboard);
+            Assert.AreEqual(0, t.EdgeTeam);
+            Assert.IsTrue(team.All(u => u.Out && !u.Overboard), "herkes kapıdan çıktı");
+            Assert.AreEqual("won", H.Phase);
         }
 
         [Test]
@@ -200,7 +175,6 @@ namespace Corrigible.Tests
             Assert.IsTrue(team.Where(u => u.Type != "tek").All(u => u.Out), "kapıdan çıktılar");
             var tek = team.First(u => u.Type == "tek");
             tek.Moved = true;
-            B.MaxTurns = 4;
             var t = Bot().Play(B);
             Assert.IsTrue(e.Dead, "makine düştü");
             Assert.AreEqual(1, t.EdgeMachines);
@@ -219,8 +193,8 @@ namespace Corrigible.Tests
             foreach (var (rep, t, B) in rooms)
             {
                 Assert.AreEqual(rep.Room == 1 ? null : "yalpa", B.Ev?.Id);
-                // Takvim: yatış yalnız 2/4/6. tur sonunda ve bütçe içinde (son turda değil)
-                Assert.LessOrEqual(t.Tilts, Baskin.TiltSchedule(B.MaxTurns).Count, "takvim dışı yatış");
+                // Takvim: yatış yalnız çift turların sonunda
+                Assert.LessOrEqual(t.Tilts, B.Turn / 2, "takvim dışı yatış");
                 if (rep.Room == 1) Assert.AreEqual(0, t.Tilts + t.Slides.Values.Sum());
                 Assert.AreEqual(0, t.EdgeMachines + t.EdgeTeam + t.EdgeOther, "Yalpa'da kenar yok");
             }
@@ -273,7 +247,7 @@ namespace Corrigible.Tests
             var Y = Open(Params(Wing("oc_1"), 13), new List<RoomReport>());
             Assert.AreEqual("yalpa", Y.Ev?.Id);
             Flat(Y, Pt(3, 3), Pt(1, 5), Pt(4, 1));
-            Y.MaxTurns = 5; Y.StillTurns = 99; Y.Turn = 2;
+            Y.StillTurns = 99; Y.Turn = 2;
             Baskin.CellAt(Y, 0, 5).O = new Baskin.Obj { K = "civ", Hp = 1, Max = 1 };
             Baskin.CellAt(Y, 5, 7).O = new Baskin.Obj { K = "hurda", Hp = 1, Max = 1 };
             Y.CargoX = 6; Y.CargoY = 2;

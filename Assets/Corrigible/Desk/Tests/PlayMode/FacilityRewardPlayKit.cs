@@ -69,7 +69,7 @@ namespace Corrigible.Desk.Tests
                 Calm(B);
                 if (Baskin.IsDefense(B))
                 {
-                    // Ek 5 (Ek5-A7b düzeltme, Ek5-S8 a): savunma tek oda, kapı ve kaçış yok; süre dolana kadar tutulur (her tur sonu makineler
+                    // Ek 5 (Ek5-A7b düzeltme, Ek5-S8 a): savunma tek oda, kapı ve kaçış yok; bütün dalgalar düşene kadar tutulur (her tur sonu makineler
                     // kalkar; Core FacilityKit.PlayDefense'in tutma dalı). ShiftPlayKit.End açık bir savunmayı da kapatabilsin
                     for (int t = 0; t < 40 && B.Phase == "player"; t++)
                     {

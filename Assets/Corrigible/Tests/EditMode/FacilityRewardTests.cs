@@ -316,7 +316,7 @@ namespace Corrigible.Tests
             on.Record.facility = "f5";
             Assert.IsFalse(Replay.MapMatches(on.Record), "aşama 11'in tesis kaydı (f5) yüklenmez");
             Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
-            Assert.AreEqual(26, GameRecord.CurrentVersion, "26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip; 20 (aşama 13): g5 paket yerleşimi");
+            Assert.AreEqual(27, GameRecord.CurrentVersion, "27: baskında tur sınırı yok, üç telsiz istasyonu, yeni hedef seçimi, en az hareket 3, pano kilidi kalktı; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip; 20 (aşama 13): g5 paket yerleşimi");
             on.Record.facility = "f4";
             Assert.IsFalse(Replay.MapMatches(on.Record), "aşama 10'un tesis kaydı (f4) yüklenmez");
             Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
@@ -484,9 +484,9 @@ namespace Corrigible.Tests
         public void Perk_Cover_DefenseRelayPlusOne()
         {
             var b = Bal();
-            Assert.AreEqual(Loc.F("Savunmada saha rölesi +{0} can.", 1), FacilityGear.PerkDesc(b, FacilityGear.Cover));
+            Assert.AreEqual(Loc.F("Savunmada her telsiz istasyonu +{0} can.", 1), FacilityGear.PerkDesc(b, FacilityGear.Cover));
             b.facilityCoverRelayHp = 2;
-            Assert.AreEqual(Loc.F("Savunmada saha rölesi +{0} can.", 2), FacilityGear.PerkDesc(b, FacilityGear.Cover));
+            Assert.AreEqual(Loc.F("Savunmada her telsiz istasyonu +{0} can.", 2), FacilityGear.PerkDesc(b, FacilityGear.Cover));
             foreach (bool perk in new[] { false, true })
             {
                 var sim = NewSim();
@@ -495,13 +495,12 @@ namespace Corrigible.Tests
                 ForceSiege(sim);
                 Defend(sim);
                 Assert.AreEqual(perk, sim.S.Raid.Params.Perks.Contains(FacilityGear.Cover));
-                int want = sim.B.facilityDefenseRelayHp + (perk ? sim.B.facilityCoverRelayHp : 0);
-                Assert.AreEqual(want, sim.DefenseRelayHpFor(sim.S.Raid.Params.Perks));
-                // Ek5-S8 (a): savunma tek oda (kanadın saldırı odası); röle o odada
+                int want = sim.B.liberationCivilianHp + (perk ? sim.B.facilityCoverRelayHp : 0);
+                Assert.AreEqual(want, sim.DefenseStationHpFor(sim.S.Raid.Params.Perks));
+                // Ek5-S8 (a): savunma tek oda (kanadın saldırı odası); üç istasyon o odada
                 var H = sim.OpenRaidRoom();
                 Assert.AreEqual(FacilityMaps.AttackIndex, H.Room.Index);
-                Assert.AreEqual(want, Baskin.RelayHp(H), perk ? "Siper" : "Sipersiz");
-                Assert.AreEqual(want, Baskin.RelayMax(H));
+                CollectionAssert.AreEqual(new[] { (want, want), (want, want), (want, want) }, Baskin.Stations(H).Select(t => (t.O.Hp, t.O.Max)), perk ? "Siper" : "Sipersiz");
             }
         }
 

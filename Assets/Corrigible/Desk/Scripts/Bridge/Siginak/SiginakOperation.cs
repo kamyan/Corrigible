@@ -51,6 +51,8 @@ namespace Corrigible.Desk.Bridge
         Simulation Sim => game != null ? game.Sim : null;
         bool Pending => Sim != null && Sim.S.Ending == null && surface != null && surface.RaidReportPending;
         public bool ReportOpen => report != null && report.IsOpen;
+        /// <summary>Sunucu ödülünün kâğıdı (rehberin İLK KEZ notu okur: kapıda mı, elde mi).</summary>
+        public SiginakServerReward ServerReward => serverReward;
         /// <summary>Okunmamış rapor ya da açık/kayan kâğıt: masa kilitli (LiberationDeskView.InputBlocked).</summary>
         public bool Busy => Pending || report != null && report.gameObject.activeSelf;
         /// <summary>Sayaçlar rapor inene kadar baskından önceki değerde bekler (SiginakDesk.Refresh yazmaz).</summary>

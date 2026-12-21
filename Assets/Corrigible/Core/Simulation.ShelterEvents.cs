@@ -803,13 +803,12 @@ namespace Corrigible.Core
         }
 
         // ---------- Komut ----------
-        /// <summary>Olay kararının gerekçesi; verilebiliyorsa null. Plan kilidi kararı kapatmaz (aday seçimiyle aynı koşul).</summary>
+        /// <summary>Olay kararının gerekçesi; verilebiliyorsa null. Basılmış fiş kararı kapatmaz: fişten sonraki baskın da olay açabilir.</summary>
         public string ShelterEventDecisionCheck(string optionId)
         {
             if (S.Ending != null) return Loc.T("Oyun bitti.");
             if (ShelterEvents == null) return Loc.T("Bu kayıtta sığınak olayı yok.");
             if (S.Raid != null) return Loc.T("Baskın sürüyor.");
-            if (Board.Printed) return Loc.T("Fiş basıldı; olay kararı bu vardiya verilemez.");
             var e = PendingShelterEvent;
             if (e == null) return Loc.T("Karar bekleyen olay yok.");
             if (string.IsNullOrEmpty(optionId) || !ShelterEventData.Options(e.Kind).Contains(optionId)) return Loc.T("Bu olayda böyle bir seçenek yok.");
@@ -830,8 +829,13 @@ namespace Corrigible.Core
             ApplyShelterEventOption(e, optionId);
             LogShelterEvent(e.Kind, optionId, e.PersonId, e.OtherId, e.Amount);
             OpenFieldDecision();
+            if (Board.Printed) Board.ReceiptText = BuildBoardReceipt();
             return Rec(ActResult.Success(Loc.T("Olay kararı kaydedildi.")), "event_decide", optionId);
         }
+
+        /// <summary>Kişi bu vardiyanın bir baskınında sahada mıydı.</summary>
+        bool RaidedThisShift(string personId) =>
+            S.RaidLog.Any(l => l.Day == S.Day && l.LiberationReward?.Squad != null && l.LiberationReward.Squad.Any(x => x.PersonId == personId));
 
         void ApplyShelterEventOption(ShelterEventInstance e, string option)
         {
@@ -867,9 +871,9 @@ namespace Corrigible.Core
                     delayed.Add(new ShelterDelayed { Kind = "buyuk_hirsizlik", PersonId = f.PersonId, DecidedShift = S.Day });
                     break;
                 case "ikna":
-                    // Plan kilitliyse bedel sonraki vardiyaya kayar: kilitli planda görev değişmez, kişi bir sonraki vardiya görev alamaz.
-                    f.IdleUntil = Math.Max(f.IdleUntil, S.Day + (Board.Locked ? 2 : 1));
-                    if (!Board.Locked) person.Job = "rest";
+                    // Bu vardiya baskına çıkmış kişide bedel sonraki vardiyaya kayar
+                    f.IdleUntil = Math.Max(f.IdleUntil, S.Day + (RaidedThisShift(f.PersonId) ? 2 : 1));
+                    person.Job = "rest";
                     break;
                 case "birak":
                     SendAway(f, "birakildi", false);

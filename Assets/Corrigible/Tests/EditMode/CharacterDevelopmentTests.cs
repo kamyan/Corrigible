@@ -136,10 +136,10 @@ namespace Corrigible.Tests
             Assert.AreEqual(PlanningBoardData.DevelopHp, a.Job);
             Assert.AreEqual("cook", cook.Job);
 
-            // Kilitli planda yuvaya giriş yok
+            // Basılı fiş yuvayı kapatmaz (pano kilitlenmez)
             Assert.IsTrue(sim.AssignResident(b.Id, "rest").Ok);
             Assert.IsTrue(sim.PrintShift().Ok);
-            Assert.IsFalse(sim.DevelopResident(b.Id, "har").Ok);
+            Assert.IsTrue(sim.DevelopResident(b.Id, "har").Ok);
         }
 
         [Test]

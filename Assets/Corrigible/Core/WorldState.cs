@@ -131,6 +131,9 @@ namespace Corrigible.Core
         /// <summary>Tesis aşama 11: emir anındaki kanadın izleri (<see cref="FacilityState.Marks"/>'tan kanadın tek odası, liste sırasıyla;
         /// <see cref="Perks"/> kalıbı: sonraki onarım süren baskını değiştirmez). İzler kapalıyken boş; boş liste tahtayı değiştirmez.</summary>
         public List<FacilityMark> Marks = new List<FacilityMark>();
+        /// <summary>Öğretici baskın (<see cref="TutorialRoom"/>): rehberli harekâtın ilk baskını sabit öğretici odada. Emirde dengeden ve
+        /// durumdan türetilir (yeniden oynatmada aynı); dönüşte teyp, kalıcı izler ve önlem sayımı atlanır.</summary>
+        public bool Tutorial;
     }
 
     [Serializable]
@@ -151,11 +154,11 @@ namespace Corrigible.Core
     {
         public bool Success, Retreat;
         public int Collateral, Down, Turns;
-        /// <summary>Baskın bitince tahtada ayakta kalan sivil sunucu sayısı (kazanılan baskında güven geri kazandırır).</summary>
+        /// <summary>Baskın bitince ayakta kalan telsiz istasyonu sayısı (kazanılan baskında güven geri kazandırır).</summary>
         public int CiviliansLeft;
         public string Reason;
-        /// <summary>Kadronun sırasıyla kalan canı (düşen 0) ve kalan zırh plakası. Left: kaçışta süre dolarken tahtada kalan
-        /// uzmanların kadro sırası (canı 0, düşmüş sayılır; <c>Down</c>'a dahil).</summary>
+        /// <summary>Kadronun sırasıyla kalan canı (düşen 0) ve kalan zırh plakası. Left: ayakta geride kalanların
+        /// kadro sırası (kayıt 27'den beri boş: tur sınırı yok).</summary>
         public List<int> Hp = new List<int>(), Armor = new List<int>(), Left = new List<int>();
         /// <summary>Tesis baskını (aşama 6): tesisten çıkarılan düşenlerin kadro sırası (<c>RaidChain.IsExtracted</c>); tesiste yalnız
         /// bunlar yaşar, öbür düşenler ölür. Boş: kimse.</summary>
