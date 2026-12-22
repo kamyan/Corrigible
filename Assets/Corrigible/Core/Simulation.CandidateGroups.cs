@@ -78,12 +78,12 @@ namespace Corrigible.Core
             }
         }
 
-        /// <summary>Özelliğin etkisi; <paramref name="subject"/> adayın konusudur (kitin türü ondan gelir).</summary>
-        public static string PerkEffect(string perk, Balance b, string subject)
+        /// <summary>Özelliğin etkisi; <paramref name="kit"/> adayın getirdiği saha kitinin türüdür (<see cref="CommunityApplicant.Kit"/>).</summary>
+        public static string PerkEffect(string perk, Balance b, string kit)
         {
             switch (perk)
             {
-                case "kit": return Loc.F("{0} üzerinde gelir; kişiye bağlıdır.", PlanningBoardData.EquipmentName("kit_" + subject));
+                case "kit": return Loc.F("{0} üzerinde gelir; kişiye bağlıdır.", PlanningBoardData.EquipmentName(PlanningBoardData.IsKit(kit) ? kit : PlanningBoardData.KitKinds[0]));
                 case "zirh": return Loc.T("Üzerinde bir zırh plakası; kişiye bağlıdır.");
                 case "devre": return Loc.F("Katıldıktan sonraki {0} kapanışta toplam {1} devre.", Math.Max(1, b.perkCircuitShifts), Math.Max(0, b.perkCircuits));
                 case "erzak": return Loc.F("Katıldıktan sonraki {0} kapanışta toplam {1:0.##} erzak.", Math.Max(1, b.perkSupplyShifts), Math.Max(0, b.perkSupplies));
@@ -127,8 +127,9 @@ namespace Corrigible.Core
             var tiers = new int[size];
             for (int i = 0; i < size; i++) tiers[i] = CandidateTier(u[i][2]);
             if (size > 1 && tiers.All(t => t == tiers[0])) tiers[size - 1] = tiers[0] == 1 ? 2 : 1;
-            string[] emergencyRoles = PlanningBoardData.FieldJobs
-                .OrderBy(r => Board.Equipment.Any(e => e.Kind == "kit_" + r && e.Charges > 0) ? 1 : 0).ToArray();
+            // Kayıt 28: acil grup saha konusuyla gelir; kitleri önce eksik olanlar, sonra defter sırasıyla
+            string[] emergencyKits = PlanningBoardData.KitKinds
+                .OrderBy(k => Board.Equipment.Any(e => e.Kind == k && e.Charges > 0) ? 1 : 0).ToArray();
             var founders = Admission.Files.Where(f => f.Founder && !f.Departed && f.Resident.Alive).Select(f => f.Resident.Name).ToList();
 
             var group = new List<CommunityApplicant>();
@@ -136,14 +137,17 @@ namespace Corrigible.Core
             {
                 double[] d = u[i];
                 int tier = tiers[i];
-                string subject = emergency ? emergencyRoles[i % emergencyRoles.Length]
+                string subject = emergency ? PlanningBoardData.FieldSubject
                     : PlanningBoardData.CandidateSubjects[Pick(d[0], PlanningBoardData.CandidateSubjects.Length)];
+                // Kitin türü çekim harcamaz: acilde eksik sırası, olağanda konu çekiminin kesir payı
+                string kit = emergency ? emergencyKits[i % emergencyKits.Length]
+                    : PlanningBoardData.KitKinds[(int)Math.Floor(Math.Max(0, d[0]) * 9) % PlanningBoardData.KitKinds.Length];
                 int number = Board.NextResidentId++;
                 string id = "resident-" + number.ToString(CultureInfo.InvariantCulture);
                 var person = MakeBoardResident(id, CandidateName(number, group), subject, Pick(d[1], 4));
                 var perks = CandidatePerks(tier, d[3], d[4]);
                 NormalizeCandidatePerks(perks, person, emergency);
-                // Acil aday çekilen özelliğine EK olarak kişiye bağlı rol kitini taşır.
+                // Acil aday çekilen özelliğine EK olarak kişiye bağlı saha kitini taşır.
                 if (emergency) perks.Add("kit");
                 ApplyCandidatePerks(perks, person);
 
@@ -174,7 +178,7 @@ namespace Corrigible.Core
                 group.Add(new CommunityApplicant
                 {
                     Resident = person, Identity = identity, ArrivalShift = S.Day,
-                    Tier = tier, SuspicionKey = key, SuspicionArg = arg, Portrait = id, Perks = perks,
+                    Tier = tier, SuspicionKey = key, SuspicionArg = arg, Portrait = id, Perks = perks, Kit = kit,
                 });
                 Admission.GeneratedApplicants++;
             }
@@ -211,7 +215,7 @@ namespace Corrigible.Core
         /// </summary>
         void NormalizeCandidatePerks(List<string> perks, ResidentState person, bool emergency)
         {
-            if (perks.Contains("kit") && (emergency || !PlanningBoardData.FieldJobs.Contains(person.TrainingSubject)))
+            if (perks.Contains("kit") && (emergency || person.TrainingSubject != PlanningBoardData.FieldSubject))
             {
                 perks.Remove("kit");
                 string swap = !perks.Contains("devre") ? "devre" : !perks.Contains("erzak") ? "erzak" : null;
@@ -329,7 +333,7 @@ namespace Corrigible.Core
                 TraceClock = Math.Max(1, c.Identity.TraceDelay),
             });
             // Teçhizat kimliği seçim anında tüketilir; alınmayan aday kimlik harcamaz.
-            if (c.Perks.Contains("kit")) AddBoardEquipment("kit_" + person.TrainingSubject, candidateId, true);
+            if (c.Perks.Contains("kit")) AddBoardEquipment(PlanningBoardData.IsKit(c.Kit) ? c.Kit : PlanningBoardData.KitKinds[0], candidateId, true);
             if (c.Perks.Contains("zirh")) AddBoardEquipment("armor", candidateId, true);
             Admission.Group.Remove(c);
             ClearCandidateGroup("notchosen");

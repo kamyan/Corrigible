@@ -806,6 +806,7 @@ namespace Corrigible.Tests
             Place(u, near.Value);
             var g = AddGadget(B, "taret", FreeNeighbor(B, near.Value) ?? FindLine(B, 1).Value.At, new[] { 1, 0 });
             Assert.IsTrue(Baskin.DoMove(B, u.Id, west.Value.X, west.Value.Y));
+            Assert.IsTrue(Baskin.EnterGate(B, u.Id), "22 Aralık 2026: kapıda Çık");
             Assert.AreEqual("won", B.Phase, "tahtada aygıt kalsa da son uzmanla baskın biter");
             Assert.IsFalse(g.Out || g.Dead);
             var res = Baskin.Result(B);

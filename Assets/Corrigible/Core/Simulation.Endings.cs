@@ -143,6 +143,36 @@ namespace Corrigible.Core
             return Rec(ActResult.Success(Loc.T("Son şalter çekildi: bağlantı emri damgalandı. Mars'ta son YZ uyandı.")), "last_switch");
         }
 
+        /// <summary>
+        /// Deneme komutu (22 Aralık 2026; geliştirici kısayolu, masada Ctrl+Shift+O, yalnız editörde ve geliştirme sürümünde bağlı): on iki
+        /// bölgenin alınmamış bütün sektörlerini bu vardiyada alınmış sayar, son şalterin mührü kırılır. Kayda <c>dev_free_regions</c> olarak
+        /// girer ve kayıttan aynen yeniden oynanır (doğrudan durum değişikliği kayda girmez, çekilen şalterden sonra kayıt başka oyuna dönerdi).
+        /// Yalnız bayrak: fon, güven, sunucu ödülü, önlem, olay ve RNG yok (alınmış sektörler olduğu gibi kalır). Bekleyen ya da süren
+        /// kuşatmada reddeder (kuşatma sonra bir sektörü düşürür, mühür yeniden kapanırdı); bekleyen sunucu ödülü olağan yolla seçilir.
+        /// </summary>
+        public ActResult DevFreeAllRegions()
+        {
+            if (S.Ending != null) return ActResult.Fail(Loc.T("Oyun bitti."));
+            if (!FinalPath) return ActResult.Fail(Loc.T("Bu kayıtta son şalter yok."));
+            if (S.Raid != null) return ActResult.Fail(Loc.T("Baskın sürüyor."));
+            if (MarsOpen) return ActResult.Fail(Loc.T("Son şalter çekildi: final sürüyor."));
+            if (ActiveSiege != null) return ActResult.Fail(Loc.T("Önce karşı saldırıya karar ver: savun ya da bırak."));
+            return RunCommand(() =>
+            {
+                bool changed = false;
+                foreach (var region in S.Liberation.Regions)
+                    foreach (var sector in region.Sectors.Where(s => !s.Captured))
+                    {
+                        sector.Captured = true;
+                        sector.CapturedDay = S.Day;
+                        changed = true;
+                    }
+                // Gerçek yolun anı (on ikinci bölge alınınca); son raporun kırılma anları arasında yer alır
+                if (changed) Moment("good", Loc.T("On iki bölge özgür: son şalterin mührü kırıldı."));
+                return ActResult.Success(Loc.T("On iki bölge özgür: son şalterin mührü kırıldı."));
+            }, "dev_free_regions");
+        }
+
         // ---------- Son okuyucuları (yalnız son varken) ----------
         /// <summary>Zaferin tonu ("temiz", "bedelli", "golgeli"); yalnız kartlı yolda <c>silme</c> sonunda, yoksa null.</summary>
         public string VictoryTone => S.Ending == "silme" && Board != null && Admission != null ? Tone(VictoryCriteria()) : null;

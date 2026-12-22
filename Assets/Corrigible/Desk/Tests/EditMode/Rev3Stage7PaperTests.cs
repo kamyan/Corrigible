@@ -26,15 +26,19 @@ namespace Corrigible.Desk.Tests
             {
                 var person=sim.Board.Person(slot.PersonId);var member=slip.Members.Single(x=>x.PersonId==person.Id);var row=report.Rows.Single(x=>x.PersonId==person.Id);
                 Assert.AreEqual(person.Name,member.Name);Assert.AreEqual(member.Name,row.Name);StringAssert.Contains(slot.Move.ToString(),member.Stats);StringAssert.Contains(slot.Power.ToString(),member.Stats);
-                StringAssert.Contains(PlanningBoardData.EquipmentName("kit_"+slot.Type),member.Equipment);Assert.AreEqual(3,row.Slots.Length);Assert.AreEqual(member.MaxHealth,person.MaxHp);
+                // Kayıt 28: tür hep "saha"; kit adları kişinin taşıdığı kitlerden
+                var kits=sim.Board.Equipment.Where(e=>e.OwnerId==person.Id&&PlanningBoardData.IsKit(e.Kind)).ToList();Assert.IsNotEmpty(kits);
+                foreach(var k in kits)StringAssert.Contains(PlanningBoardData.EquipmentName(k.Kind),member.Equipment);Assert.AreEqual(3,row.Slots.Length);Assert.AreEqual(member.MaxHealth,person.MaxHp);
             }
             Assert.AreEqual(before,Fingerprint(sim));
         }
         [Test]
-        public void MissingKit_HasItsOwnReason_AndDoesNotCreateAnOrder()
+        public void MissingKit_DoesNotBlockTheOrder_AndDoesNotCreateAnOrder()
         {
+            // Kayıt 28: kit şart değil ("KİT EKSİK" kalktı); kitsiz kişi kadroda kalır, yeteneği olmaz
             var sim=New();var slot=sim.PlanningSquad()[0];var kit=sim.Board.Equipment.First(e=>e.OwnerId==slot.PersonId&&e.Kind=="kit_tek");Assert.IsTrue(sim.EquipResident(kit.Id,null).Ok);
-            var before=Fingerprint(sim);var d=LiberationMapBuilder.Slip(sim,"weu");Assert.AreEqual(SlipActionState.Disabled,d.ActionState);Assert.AreEqual(Loc.T("KİT EKSİK"),d.ActionNote);Assert.AreEqual(before,Fingerprint(sim));
+            Assert.IsEmpty(sim.PlanningSquad()[0].Abilities,"kitsiz kişinin yeteneği yok");
+            var before=Fingerprint(sim);var d=LiberationMapBuilder.Slip(sim,"weu");Assert.AreEqual(SlipActionState.Ready,d.ActionState);Assert.AreNotEqual(Loc.T("KİT EKSİK"),d.ActionNote);Assert.AreEqual(before,Fingerprint(sim));
         }
         [Test]
         public void DownPerson_RemainsNamedInTheReport_InsteadOfBecomingAnAnonymousRole()
@@ -86,7 +90,7 @@ namespace Corrigible.Desk.Tests
                     face.Turn(1);
                 }
                 Assert.AreEqual(pages-1,face.Page);for(int i=0;i<pages+1;i++)face.Turn(-1);Assert.AreEqual(0,face.Page);
-                Assert.AreEqual(5,data.Mastery.Count,"kayıt 24: beş ustalık satırı (PlanningBoardData.Subjects)");Assert.AreEqual(person.Name,data.Name);
+                Assert.AreEqual(3,data.Mastery.Count,"kayıt 28: üç ustalık satırı (PlanningBoardData.Subjects: saha, üretim, mutfak)");Assert.AreEqual(person.Name,data.Name);
             }
             finally {EditorSceneManager.CloseScene(scene,true);}
         }

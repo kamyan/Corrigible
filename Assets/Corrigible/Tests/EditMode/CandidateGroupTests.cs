@@ -191,13 +191,13 @@ namespace Corrigible.Tests
             var expected = new[]
             {
                 "vardiya 4 · gelis 4 · son 6 · sonraki 7 · acil 0 · aday 2 · rng 3215543326",
-                "resident-9 June craft k2 saglam+devre tek_basina - can3/3 h4 g1 yatis0 usta2",
+                "resident-9 June cook k2 saglam+devre tek_basina - can3/3 h4 g1 yatis0 usta2",
                 "resident-10 Bernard cook k1 erzak cift_kayit - can4/4 h3 g1 yatis0 usta2",
                 "vardiya 7 · gelis 7 · son 9 · sonraki 10 · acil 0 · aday 4 · rng 1696107198",
                 "resident-11 Doris cook k2 devre+erzak yarasiz - can4/4 h3 g1 yatis0 usta2",
                 "resident-12 Milo craft k1 erzak cift_kayit - can4/4 h3 g1 yatis0 usta2",
                 "vardiya 10 · gelis 10 · son 12 · sonraki 14 · acil 0 · aday 6 · rng 176671070",
-                "resident-13 Lena tek k0 saglam kefil Walter can4/4 h3 g2 yatis0 usta2",
+                "resident-13 Lena saha k0 saglam kefil Walter can4/4 h3 g2 yatis0 usta2",
                 "resident-14 Ray cook k1 devre belge_yanmis - can3/3 h3 g1 yatis0 usta2",
             };
             CollectionAssert.AreEqual(expected, seen, "gözlenen:\n" + string.Join("\n", seen));
@@ -214,16 +214,16 @@ namespace Corrigible.Tests
             {
                 "vardiya 3 · gelis 3 · son 5 · sonraki 7 · acil 0 · aday 3 · rng 3215543250",
                 "resident-9 Maya cook k0 zirh sevk_tam - can3/3 h3 g2 yatis0 usta2",
-                "resident-10 Owen emp k0 obur sevk_tam - can3/3 h3 g2 yatis0 usta2",
-                "resident-11 Clara ana k1 erzak belge_yanmis - can4/4 h3 g1 yatis0 usta2",
+                "resident-10 Owen craft k0 obur sevk_tam - can3/3 h3 g2 yatis0 usta2",
+                "resident-11 Clara craft k1 erzak belge_yanmis - can4/4 h3 g1 yatis0 usta2",
                 "vardiya 7 · gelis 7 · son 9 · sonraki 11 · acil 0 · aday 6 · rng 1696107122",
-                "resident-12 Hugo emp k1 devre cift_kayit - can3/3 h3 g2 yatis0 usta2",
-                "resident-13 Nora tek k1 saglam belge_yanmis - can5/5 h3 g1 yatis0 usta2",
-                "resident-14 Felix emp k0 erzak sevk_tam - can3/3 h3 g1 yatis0 usta2",
+                "resident-12 Hugo craft k1 devre cift_kayit - can3/3 h3 g2 yatis0 usta2",
+                "resident-13 Nora saha k1 saglam belge_yanmis - can5/5 h3 g1 yatis0 usta2",
+                "resident-14 Felix craft k0 erzak sevk_tam - can3/3 h3 g1 yatis0 usta2",
                 "vardiya 11 · gelis 11 · son 13 · sonraki 15 · acil 0 · aday 9 · rng 176670994",
                 "resident-15 Mabel craft k2 saglam+devre gece_gecis - can4/4 h3 g1 yatis0 usta2",
                 "resident-16 Grant cook k1 devre belge_yanmis - can2/2 h4 g1 yatis0 usta2",
-                "resident-17 Ivy tek k2 kit+usta tek_basina - can2/2 h4 g1 yatis0 usta6",
+                "resident-17 Ivy saha k2 kit+usta tek_basina - can2/2 h4 g1 yatis0 usta6",
             };
             CollectionAssert.AreEqual(expected, seen, "gözlenen:\n" + string.Join("\n", seen));
         }
@@ -295,7 +295,7 @@ namespace Corrigible.Tests
             foreach (string perk in CandidateData.Benefits.Concat(CandidateData.Costs))
             {
                 Assert.AreNotEqual(perk, CandidateData.PerkName(perk, b), perk);
-                Assert.AreNotEqual(perk, CandidateData.PerkEffect(perk, b, "tek"), perk);
+                Assert.AreNotEqual(perk, CandidateData.PerkEffect(perk, b, "kit_tek"), perk);
                 Assert.AreEqual(Array.IndexOf(CandidateData.Costs, perk) >= 0, CandidateData.IsCost(perk));
             }
             foreach (string[] tier in CandidateData.Suspicions)
@@ -305,7 +305,9 @@ namespace Corrigible.Tests
             }
             StringAssert.Contains("Hazel", CandidateData.SuspicionLine("kefil", "Hazel"));
             Assert.AreEqual(3, new[] { 0, 1, 2 }.Select(CandidateData.TierName).Distinct().Count());
-            StringAssert.Contains(PlanningBoardData.EquipmentName("kit_emp"), CandidateData.PerkEffect("kit", b, "emp"));
+            // Kayıt 28: kit etkisi adayın getirdiği kitin türünü (Kit alanı) adlandırır; geçersiz türde ilk kit (Levye)
+            StringAssert.Contains(PlanningBoardData.EquipmentName("kit_emp"), CandidateData.PerkEffect("kit", b, "kit_emp"));
+            StringAssert.Contains(PlanningBoardData.EquipmentName("kit_tek"), CandidateData.PerkEffect("kit", b, "emp"));
         }
 
         /// <summary>Yeni kapı metinlerinin hepsi çeviri tablosunda: İngilizce oyunda eksik metin ve Türkçe harf yok.</summary>
@@ -581,7 +583,9 @@ namespace Corrigible.Tests
                         Assert.AreEqual(c.Perks.Count, c.Perks.Distinct().Count(), what);
                         if (c.Tier > 0) Assert.IsFalse(c.Perks.Any(CandidateData.IsCost), what);
                         foreach (string perk in c.Perks) Assert.IsTrue(CandidateData.Benefits.Contains(perk) || CandidateData.Costs.Contains(perk), what);
-                        if (c.Perks.Contains("kit")) Assert.Contains(r.TrainingSubject, PlanningBoardData.FieldJobs, what);
+                        // Kayıt 28: kit yalnız saha konusunda kalır; kitin türü Kit alanında (kitsiz adayda da yazılır)
+                        if (c.Perks.Contains("kit")) Assert.AreEqual(PlanningBoardData.FieldSubject, r.TrainingSubject, what);
+                        Assert.IsTrue(PlanningBoardData.IsKit(c.Kit), what);
 
                         // Profil kişilik satırından okunur; bedel ve getiri gövde değerlerine uygulanmış gelir
                         int hp = b.boardBaseHp, move = b.boardBaseMove, power = b.boardBasePower;
@@ -905,13 +909,15 @@ namespace Corrigible.Tests
             var group = NextGroup(sim);
             Assert.IsTrue(sim.Admission.GroupEmergency);
             var chosen = group.First(c => !c.Perks.Contains("zirh"));
-            string id = chosen.Resident.Id, role = chosen.Resident.TrainingSubject;
+            string id = chosen.Resident.Id;
             Assert.Contains("kit", chosen.Perks);
             Assert.IsTrue(sim.ChooseCandidate(id).Ok);
 
             var kit = sim.Board.Equipment.Single(e => e.OwnerId == id);
             Assert.IsTrue(kit.Bound);
-            Assert.AreEqual("kit_" + role, kit.Kind);
+            // Kayıt 28: rol konusu yok (acil aday saha); kitin türü adayın Kit alanından (acilde eksik sırası, sonra defter sırası)
+            Assert.AreEqual(chosen.Kit, kit.Kind);
+            Assert.IsTrue(PlanningBoardData.IsKit(kit.Kind));
             Assert.AreEqual(sim.B.boardEquipmentCapacity + 1, sim.Board.Equipment.Count, "kişiye bağlı teçhizat depo tavanını aşabilir");
             Assert.IsTrue(sim.Board.Equipment.Where(e => e != kit).All(e => !e.Bound), "kurucu teçhizatı bağlı değildir");
 
@@ -920,9 +926,10 @@ namespace Corrigible.Tests
             Assert.AreEqual(fixedGear, sim.EquipResident(kit.Id, null).Msg, "depoya konamaz");
             Assert.AreEqual(fixedGear, sim.EquipResident(kit.Id, "sakin-5").Msg, "başkasına verilemez");
             Assert.AreEqual(Loc.T("Bu teçhizat sahibine bağlı; sökülemez."), sim.ScrapEquipment(kit.Id).Msg);
-            var founderKit = sim.Board.Equipment.First(e => !e.Bound && e.Kind.StartsWith("kit_"));
+            // Kayıt 28: kit takas edilmez (üç satır, her biri herhangi bir eşya); kurucunun aynı türden kiti bağlı kitin yanına konamaz
+            var founderKit = sim.Board.Equipment.First(e => !e.Bound && e.Kind == kit.Kind);
             string founderOwner = founderKit.OwnerId;
-            Assert.AreEqual(Loc.T("Bu cebi kişinin kendi teçhizatı tutuyor."), sim.EquipResident(founderKit.Id, id).Msg, "takas bağlı kiti cebinden çıkaramaz");
+            Assert.AreEqual(Loc.T("Aynı eşyadan ikincisi taşınmaz."), sim.EquipResident(founderKit.Id, id).Msg, "bağlı kit yerinde kalır");
             Assert.AreEqual(founderOwner, founderKit.OwnerId);
             Assert.AreEqual(id, kit.OwnerId);
             Assert.AreEqual(commands, sim.Record.commands.Count);
@@ -960,7 +967,8 @@ namespace Corrigible.Tests
         public void BoundGear_IsLostWhenItsOwnerDies()
         {
             var sim = New(79, BoundKits());
-            var chosen = NextGroup(sim).First(c => c.Resident.TrainingSubject == "tek");
+            // Kayıt 28: acil adaylar saha konusuyla gelir; Levye (kit_tek) taşıyan aday seçilir
+            var chosen = NextGroup(sim).First(c => c.Kit == "kit_tek");
             string id = chosen.Resident.Id;
             Assert.IsTrue(sim.ChooseCandidate(id).Ok);
             Assert.IsTrue(sim.Board.Equipment.Any(e => e.OwnerId == id && e.Bound && e.Kind == "kit_tek"));
@@ -1241,7 +1249,9 @@ namespace Corrigible.Tests
             var group = sim.Admission.Group.ToList();
             Assert.IsTrue(sim.Admission.GroupEmergency);
             Assert.AreEqual(3, group.Count);
-            CollectionAssert.AreEqual(PlanningBoardData.FieldJobs, group.Select(c => c.Resident.TrainingSubject), "üç eksik rol, rol sırasıyla");
+            // Kayıt 28: acil adaylar saha konusuyla gelir; kitleri önce eksikler, sonra defter sırasıyla
+            Assert.IsTrue(group.All(c => c.Resident.TrainingSubject == PlanningBoardData.FieldSubject), "acil aday saha konusunda");
+            CollectionAssert.AreEqual(PlanningBoardData.KitKinds, group.Select(c => c.Kit), "üç eksik kit, defter sırasıyla");
             Assert.IsTrue(group.All(c => c.Perks.Contains("kit")), "her acil aday rol kitiyle gelir");
             Assert.IsTrue(group.All(c => c.Perks.Count == c.Perks.Distinct().Count()));
             Assert.IsTrue(group.All(c => c.Perks.Count == (c.Tier == 2 ? 3 : 2)), "kit, çekilen özelliklere ektir");
@@ -1260,7 +1270,7 @@ namespace Corrigible.Tests
             var second = sim.Admission.Group.ToList();
             Assert.IsTrue(sim.Admission.GroupEmergency);
             Assert.AreEqual(3, second.Count);
-            CollectionAssert.AreEqual(new[] { "tek", "ana", "emp" }, second.Select(c => c.Resident.TrainingSubject), "kiti hiç bulunmayan roller önce");
+            CollectionAssert.AreEqual(new[] { "kit_tek", "kit_ana", "kit_emp" }, second.Select(c => c.Kit), "kiti hiç bulunmayanlar önce");
             Assert.IsTrue(second.All(c => c.Perks.Contains("kit")));
             Assert.AreEqual(nextArrival, sim.Admission.NextArrivalShift);
 
@@ -1330,7 +1340,9 @@ namespace Corrigible.Tests
                     Assert.AreEqual("kit", c.Perks[c.Perks.Count - 1], what);
                     Assert.AreEqual(c.Tier == 2 ? 3 : 2, c.Perks.Count, what);
                     Assert.AreEqual(c.Perks.Count, c.Perks.Distinct().Count(), what);
-                    Assert.Contains(c.Resident.TrainingSubject, PlanningBoardData.FieldJobs, what);
+                    // Kayıt 28: acil aday saha konusunda, kitin türü Kit alanında
+                    Assert.AreEqual(PlanningBoardData.FieldSubject, c.Resident.TrainingSubject, what);
+                    Assert.IsTrue(PlanningBoardData.IsKit(c.Kit), what);
                     candidates++;
                     if (c.Tier == 2 && c.Perks.Contains("devre") && c.Perks.Contains("erzak")) twoBenefits++;
                 }
@@ -1427,7 +1439,8 @@ namespace Corrigible.Tests
         public void KitLock_BoundKitCountsAsPresent()
         {
             var sim = New(79, BoundKits());
-            var chosen = NextGroup(sim).First(c => c.Resident.TrainingSubject == "tek");
+            // Kayıt 28: acil adaylar saha konusuyla gelir; Levye (kit_tek) taşıyan aday seçilir
+            var chosen = NextGroup(sim).First(c => c.Kit == "kit_tek");
             ScrapKit(sim, "kit_tek");
             Assert.IsTrue(sim.BoardKitMissing("kit_tek"));
             Assert.IsTrue(sim.ChooseCandidate(chosen.Resident.Id).Ok);
@@ -1672,14 +1685,14 @@ namespace Corrigible.Tests
             Assert.AreEqual(4, b.candidateEmergencyBelow, "tek kip denge turu (2026-11-22): 3 → 4");
             Assert.AreEqual(0, b.boardMissingKitCircuits);
             Assert.IsTrue(b.boardStarvingKitProduction);
-            Assert.AreEqual(27, GameRecord.CurrentVersion, "27: baskında tur sınırı yok, üç telsiz istasyonu, yeni hedef seçimi, en az hareket 3, pano kilidi kalktı; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; üretilmiş harita (biçim 18); sonlar (biçim 17); aday grubu, kişiye bağlı teçhizat, acil grup ve kit kilidi biçim 16'da girdi; eski biçim yüklenmez");
-            Assert.AreEqual(27, new GameRecord().version);
+            Assert.AreEqual(28, GameRecord.CurrentVersion, "28: roller kalktı (kadro tek saha türü, yetenek kitten, kişi en çok üç eşya, Kanca yanına çeker, ikmal herkese, ustalık saha/craft/cook); 27: baskında tur sınırı yok, üç telsiz istasyonu, yeni hedef seçimi, en az hareket 3, pano kilidi kalktı; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; üretilmiş harita (biçim 18); sonlar (biçim 17); aday grubu, kişiye bağlı teçhizat, acil grup ve kit kilidi biçim 16'da girdi; eski biçim yüklenmez");
+            Assert.AreEqual(28, new GameRecord().version);
             var sim = New();
-            Assert.AreEqual(27, sim.Record.version);
+            Assert.AreEqual(28, sim.Record.version);
             Assert.AreEqual(0, sim.Admission.Group.Count);
             Assert.AreEqual(-1, sim.Admission.GroupArrivalShift);
             Assert.AreEqual(0, sim.Admission.Passed.Count);
-            CollectionAssert.AreEqual(new[] { "tek", "emp", "ana", "craft", "cook" }, PlanningBoardData.CandidateSubjects);
+            CollectionAssert.AreEqual(new[] { "saha", "craft", "cook" }, PlanningBoardData.CandidateSubjects, "kayıt 28: rollerin üç konusu SAHA'da birleşti");
         }
 
         /// <summary>HAREKET en az 3 (kayıt 27): birçok tohumda kurucuların hepsi; uzman türlerinin kendi yürüyüşü de. Adaylar yukarıda.</summary>

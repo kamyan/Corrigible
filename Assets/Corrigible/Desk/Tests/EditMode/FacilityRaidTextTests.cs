@@ -12,7 +12,7 @@ namespace Corrigible.Desk.Tests
     /// Tesis baskınının telsiz ve tahta metinleri (aşama 3; Docs/TESIS-BASKINLARI-TASARIMI.md §7.3, §11.5): kare adının pafta öneki,
     /// gözcü raporu, oda kapanışının satırları ve İngilizce tablo. Saf sınıf (FacilityRaidText); sahne açmaz.
     /// <para>Ek 5 (Ek5-A7a): baskın tek oda (saldırı odası, dizin 3). Kare adı öneksiz, başlık ve ayraçta pafta yok; kaçıştan önce kapı
-    /// yok, kaçışta kapı tesisin girişidir ve kapıya basan çıkar (Ek5-S7 c); donanım saldırı
+    /// yok, kaçışta kapı tesisin girişidir ve kapıda Çık ile çıkar (Ek5-S7 c); donanım saldırı
     /// odasında, etkisi sonraki turdan (Ek5-S9 a).</para>
     /// </summary>
     public class FacilityRaidTextTests
@@ -112,7 +112,7 @@ namespace Corrigible.Desk.Tests
             first.X = g.X; first.Y = g.Y;
             Assert.IsTrue(Baskin.EnterGate(B, first.Id));
             var gone = B.Units.Single(u => u.Id == first.Id);
-            Assert.IsTrue(gone.Out, "kapıya basan çıkar");
+            Assert.IsTrue(gone.Out, "kapıda Çık ile çıkar");
         }
 
         /// <summary>Ek 5 (Ek5-A7a): oda kapanışının ayracı pafta numarasız ("— Oda kapandı · n tur —"), düşen ve çıkamayan öneksiz kareyle;
@@ -148,7 +148,8 @@ namespace Corrigible.Desk.Tests
             var b = new Balance();
             Assert.AreEqual(Loc.F("Kırılırsa kopya dolapları sonraki {0} tur makine uyandırmaz.", b.facilityPanelQuietTurns), FacilityRaidText.DeviceEffect("pano", b));
             Assert.AreEqual(Loc.F("Kırılırsa sonraki uyanmada {0} makine eksik gelir.", b.facilityAntennaMachines), FacilityRaidText.DeviceEffect("anten", b));
-            Assert.AreEqual(Loc.F("Yalnız Teknisyen kapatır: makineler sonraki {0} tur yürüyemez.", b.facilityValveStillTurns), FacilityRaidText.DeviceEffect("vana", b));
+            // Kayıt 28: vanayı yalnız Levye'nin sabotajı kapatır
+            Assert.AreEqual(Loc.F("Yalnız Levye taşıyan kapatır: makineler sonraki {0} tur yürüyemez.", b.facilityValveStillTurns), FacilityRaidText.DeviceEffect("vana", b));
             StringAssert.Contains(b.facilityPanelQuietTurns.ToString(), FacilityRaidText.DeviceEffect("pano", b));
             StringAssert.Contains(b.facilityAntennaMachines.ToString(), FacilityRaidText.DeviceEffect("anten", b));
             StringAssert.Contains(b.facilityValveStillTurns.ToString(), FacilityRaidText.DeviceEffect("vana", b));

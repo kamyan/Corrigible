@@ -13,7 +13,7 @@ namespace Corrigible.Tests
     /// zincirde taşıma ve dönüşte yerleştirme, temiz odadan toplama, yürüyerek çıkış, ölüm kuralının tablo satırları ve kayıt.
     /// Motor testleri olaysız kurulur ve makineleri kapatır.
     /// <para>Ek5-A3c (sürüm 16, tek oda; Ek5-S5, Ek5-S7 c): baskının tek tahtası saldırı odasıdır. Kaçıştan önce kapı karesi yoktur; kaçışta
-    /// batı girişi tesisin girişidir (kapıya basan çıkar). Sonraki oda, dönüş tahtası, GEÇ ve temiz odadan toplama yoktur: düşen yalnız
+    /// batı girişi tesisin girişidir (kapıya basan Çık ile çıkar). Sonraki oda, dönüş tahtası, GEÇ ve temiz odadan toplama yoktur: düşen yalnız
     /// kapıdan sürüklenerek (<c>Body</c> 2) ya da son nefesle tesisin girişinde çıkarılır; yerde kalan ölür. Zincir testleri buna göre
     /// yeniden yazıldı (eski adları her testin belgesinde).</para>
     /// </summary>
@@ -55,7 +55,7 @@ namespace Corrigible.Tests
             return (p, reps, H);
         }
 
-        /// <summary>Uzmanı bir kapı karesinin boş komşusuna, gövdeyi aynı kareye koyar ve kapıya sürükler (Assert).</summary>
+        /// <summary>Uzmanı bir kapı karesinin boş komşusuna, gövdeyi aynı kareye koyar, kapıya sürükler ve Çık der (22 Aralık 2026; Assert).</summary>
         static void DragToGate(Baskin.BState B, Baskin.Unit dragger, Baskin.Unit body)
         {
             foreach (var g in Baskin.GateTiles(B))
@@ -66,6 +66,9 @@ namespace Corrigible.Tests
                 Place(dragger, n.Value);
                 Place(body, n.Value);
                 Assert.IsTrue(Baskin.DoAction(B, dragger.Id, Baskin.ActDrag, g.X, g.Y, body.Id), "kapıya sürükleme: " + B.Room.Id);
+                // 22 Aralık 2026: ikisi kapıda durur; sürükleyenin Çık'ı gövdeyle çıkarır
+                Assert.IsFalse(dragger.Out || body.Out, "kapıda durur: " + B.Room.Id);
+                Assert.IsTrue(Baskin.EnterGate(B, dragger.Id), "Çık: " + B.Room.Id);
                 return;
             }
             Assert.Fail("kapıya sürükleme yeri yok: " + B.Room.Id);
@@ -687,7 +690,7 @@ namespace Corrigible.Tests
         // ---------- Aşama 6 kapanışı: eksik tablo satırları ve kural kenarları ----------
 
         /// <summary>Kaçışta herkes çıkınca tahtada yatan ölür, kapıya sürüklenen gövde çıkarılır ve yaşar (kayıt 27: süre yok, baskın son uzman
-        /// çıkınca biter). Ek5-A3a (Ek5-S7 (c)): sürükleyen ve gövde kapıya basınca hemen çıkar.</summary>
+        /// çıkınca biter). 22 Aralık 2026: sürükleyen ve gövde kapıda durur, sürükleyenin Çık'ı ikisini çıkarır (Ek5-S7 c'de basınca hemen çıkardı).</summary>
         [Test]
         public void Death_Escape_LyingDies_DraggedOutLives()
         {
@@ -700,7 +703,7 @@ namespace Corrigible.Tests
             Down(H, body);
             Down(H, lying);
             DragToGate(H, drag, body);
-            Assert.IsTrue(drag.Out && body.Out, "sürükleyen ve gövde kapıdan hemen çıktı");
+            Assert.IsTrue(drag.Out && body.Out, "sürükleyen ve gövde Çık ile kapıdan çıktı");
             Assert.AreEqual("won", H.Phase, "ayakta kimse kalmadı: baskın biter, taşıyıcı çıktı");
             var r = sim.RaidRoomReport(H);
             Assert.AreEqual(("d", 2), (r.Team[1].State, r.Team[1].Body), "kapıya sürüklenen gövde tesisten çıkarıldı");
@@ -811,7 +814,8 @@ namespace Corrigible.Tests
                     Assert.AreEqual("ana", ana.Type);
                     Place(ana, at);
                     Place(friend, Step(at, d, 3));
-                    cargo = Step(at, d, 2);
+                    // Kayıt 28: kanca dostu kullananın yanına kadar çeker; yük o karede (çekilen uzman oraya varır, yükü almaz)
+                    cargo = Step(at, d, 1);
                     B.CargoX = cargo.X; B.CargoY = cargo.Y;
                     Assert.IsTrue(Baskin.DoAct(B, ana.Id, friend.X, friend.Y));
                 }

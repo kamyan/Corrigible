@@ -238,17 +238,17 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>
-        /// Ek5-S156 (a), Ek5-S168 VARSAYIMI: çıkış karesine bandı geçerek varanın ikinci satırı. Core'un kuralı (Ek5-S7 c): kapıya basan hemen
-        /// çıkar, baskın tahtada (ve asansör kabininde) uzman kalmayınca biter, taşıyıcı çıktıysa kazanılır. Tasarımın "yük kapıda: baskın biter"i
-        /// yalnız yükü taşıyan son uzmanda doğru; yükü taşıyan çıkarken başkası kalıyorsa "yük kapıda: tahtada kalan 2", yükü taşımayan son uzman
-        /// "son uzman çıkar: baskın biter", ötekiler bugünkü çıkış satırı ("Tahtada kalan: 2"). Köpek, tutsak ve aygıt sayılmaz.
+        /// Ek5-S156 (a), Ek5-S168 VARSAYIMI: çıkış karesine bandı geçerek varanın ikinci satırı. Core'un kuralı (22 Aralık 2026): kapıya basan
+        /// kapıda durur, kartın Çık satırıyla çıkar; baskın tahtada (ve asansör kabininde) uzman kalmayınca biter, taşıyıcı çıktıysa kazanılır.
+        /// Yükü taşıyan son uzmanda "yük kapıda: çıkınca baskın biter"; yükü taşıyan çıkarken başkası kalıyorsa "yük kapıda: tahtada kalan 2", yükü
+        /// taşımayan son uzman "son uzman: çıkınca baskın biter", ötekiler bugünkü çıkış satırı ("Tahtada kalan: 2"). Köpek, tutsak ve aygıt sayılmaz.
         /// </summary>
         public static RaidCardRow ExitRow(Baskin.BState B, Baskin.Unit u)
         {
             var carrier = B.Carrier != 0 ? B.Units.FirstOrDefault(v => v.Id == B.Carrier) : null;
             bool carries = Baskin.IsLoot(B) && carrier != null && carrier == u;
             int others = B.Units.Count(v => v != u && Baskin.IsSpecialist(v) && !v.Dead && (Baskin.OnBoard(v) || v.Cab));
-            if (others == 0) return Row("ic_eye_s", carries ? Loc.T("yük kapıda: baskın biter") : Loc.T("son uzman çıkar: baskın biter"), true);
+            if (others == 0) return Row("ic_eye_s", carries ? Loc.T("yük kapıda: çıkınca baskın biter") : Loc.T("son uzman: çıkınca baskın biter"), true);
             if (carries) return Row("ic_eye_s", Loc.F("yük kapıda: tahtada kalan {0}", others), true);
             return new RaidCardRow { Icon = "ic_boots_s", Text = Loc.F("Tahtada kalan: {0}", others) };
         }

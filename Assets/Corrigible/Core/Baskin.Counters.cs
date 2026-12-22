@@ -43,7 +43,7 @@ namespace Corrigible.Core
         static void BoltHold(BState B, Unit u)
         {
             AddFx(B, new Fx { K = "bolted", X = u.X, Y = u.Y, Unit = u.Id });
-            Say(B, Loc.F("{0} cıvatalı: yerinden oynamadı.", UnitTypes[u.Type].Name), "bad");
+            Say(B, Loc.F("{0} cıvatalı: yerinden oynamadı.", UnitName(u)), "bad");
         }
 
         /// <summary>Söküm anahtarı (cevap): Teknisyen'in sabotajı ayaktaki cıvatalı makinenin cıvatasını söker (aynı vuruşta iter). Fx
@@ -53,7 +53,7 @@ namespace Corrigible.Core
             if (t.Dead || B.Moves == null || !B.Moves.Unbolt || !Bolted(B, t)) return;
             t.Unbolted = true;
             AddFx(B, new Fx { K = "unbolt", X = t.X, Y = t.Y, Unit = t.Id });
-            Say(B, Loc.F("{0}: cıvatası söküldü.", UnitTypes[t.Type].Name), "good");
+            Say(B, Loc.F("{0}: cıvatası söküldü.", UnitName(t)), "good");
         }
 
         // ---------- yikim · Çift cidar ----------

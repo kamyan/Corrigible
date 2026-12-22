@@ -118,7 +118,8 @@ namespace Corrigible.Desk.Tests
                 var rows = PersonCardProbe.Rows(card);
                 Assert.AreEqual(6, rows.Count, "üç uzman satırı, ekipman, iki hamle");
                 CollectionAssert.AreEqual(new[] { GearRow().Text, actions[0].Text, actions[1].Text }, rows.Skip(3).Select(r => r.Name), "ekipman satırı plakadan sonra ilk");
-                CollectionAssert.AreEqual(new[] { null, "Q", null, "R", null, "E" }, rows.Select(r => r.Key), "ActionKey 1: ilk hamlede E yok; yetenek satırının Q başlığı değişmez");
+                // Kayıt 28 (21 Aralık 2026): baskında tuş göstergesi yok (RaidKeyCaps); satırlarda Q, R, E başlığı çıkmaz, tuşlar çalışır
+                Assert.IsTrue(rows.All(r => r.Key == null), "tuş başlığı yok");
                 Assert.AreEqual(Loc.F("×{0}", 1), rows[3].Value, "kalan hak");
                 foreach (var r in rows.Skip(3)) r.Click();
                 CollectionAssert.AreEqual(new[] { "gear 0", "action 0", "action 1" }, commands.Calls);
@@ -127,7 +128,7 @@ namespace Corrigible.Desk.Tests
                 hud.Render(Vm(Team(false), System.Array.Empty<RaidCardRow>(), -1, actions, 0));
                 rows = PersonCardProbe.Rows(card);
                 Assert.AreEqual(5, rows.Count);
-                Assert.AreEqual("E", rows[3].Key);
+                Assert.IsNull(rows[3].Key, "kayıt 28: tuş başlığı yok");
                 foreach (var r in rows.Skip(3)) r.Click();
                 CollectionAssert.AreEqual(new[] { "action 0", "action 1" }, commands.Calls);
                 // Kullanılamaz ekipman satırı tıklanmaz, R başlığı yok
@@ -175,7 +176,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>Köpeğin ve tutsağın kartı: yazılar iki dilde sığar; sıra tuşu yok (köpeği 4 tuşu seçer); köpekte HAR ve GÜÇ, tutsakta GÜÇ yok.
-        /// Uzman, köpekli kadroda da kendi kartını ve 1–3'ünü alır. Kart komut panelinin solunda kalır.</summary>
+        /// Uzman, köpekli kadroda da kendi kartını alır; kayıt 28: sıra tuşu (1–3) kimsede gösterilmez. Kart komut panelinin solunda kalır.</summary>
         [Test]
         public void Card_DogAndCaptive_FitBothLanguages()
         {
@@ -192,8 +193,8 @@ namespace Corrigible.Desk.Tests
                     {
                         vm.UnitCard = person; hud.Render(vm);
                         report.AddRange(PersonCardProbe.AssertFits(card, l + " " + person.Letter));
-                        Assert.AreEqual(!person.Dog, order.activeSelf, "sıra tuşu " + person.Letter); Assert.AreEqual(!person.Dog, move.gameObject.activeSelf); Assert.AreEqual(!person.Dog, power.gameObject.activeSelf);
-                        if (!person.Dog) Assert.AreEqual((System.Array.IndexOf(team, person) + 1).ToString(), PersonCardProbe.Get<TMP_Text>(card, "orderText").text);
+                        // Kayıt 28 (21 Aralık 2026): baskında tuş göstergesi yok; sıra tuşu kimsede görünmez (1–3 yine seçer)
+                        Assert.IsFalse(order.activeSelf, "sıra tuşu " + person.Letter); Assert.AreEqual(!person.Dog, move.gameObject.activeSelf); Assert.AreEqual(!person.Dog, power.gameObject.activeSelf);
                     }
                     foreach (var type in Baskin.UnitTypes.Where(u => u.Value.Side == 'e' && u.Value.Short != null))
                     {

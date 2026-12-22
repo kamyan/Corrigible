@@ -84,7 +84,7 @@ namespace Corrigible.Desk.Bridge
                     bool gate = Baskin.IsGateTile(B, x, y);
                     var drop = preview.Moves.Where(m => m.Unit == other).Select(m => (Baskin.Pt?)m.To).FirstOrDefault() ?? P(x, y);
                     o.Labels.Add(new MoveLabel { X = drop.X, Y = drop.Y, Text = gate ? Loc.T("KAPIYA") : Loc.T("BIRAKIR"), Color = "ink.green" });
-                    o.Rows.Add(gate ? Row("ic_boots_s", Loc.T("Kapıdan çıkar; gövde de çıkarılır"), true) : Row("ic_boots_s", Loc.F("Bırakılır: {0}", Cell(B, drop.X, drop.Y))));
+                    o.Rows.Add(gate ? Row("ic_boots_s", Loc.T("Kapıda durur; Çık ile gövdeyle çıkar"), true) : Row("ic_boots_s", Loc.F("Bırakılır: {0}", Cell(B, drop.X, drop.Y))));
                     o.Rows.Add(Row("ic_x_s", Loc.T("Bu tur yetenek kullanılamaz")));
                     break;
                 }

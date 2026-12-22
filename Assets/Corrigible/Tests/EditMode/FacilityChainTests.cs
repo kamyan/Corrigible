@@ -494,16 +494,17 @@ namespace Corrigible.Tests
         static void Ready(Baskin.Unit u) { u.Moved = false; u.Acted = false; }
 
         /// <summary>
-        /// Soğutma vanası yalnız Teknisyen'in sabotajıyla kapanır: EMP atışı ve EMP'nin ittiği birimin çarpması vanayı kapatmaz (zırh
-        /// efekti, "Soğutma vanasını yalnız Teknisyen kapatabilir." satırı); sabotaj kapatır ve rapor vanayı yazar. Sürüm 15'te ara odanın
+        /// Soğutma vanası yalnız sabotajla (kayıt 28: Levye'nin yeteneği) kapanır: EMP atışı ve EMP'nin ittiği birimin çarpması vanayı kapatmaz (zırh
+        /// efekti, "Soğutma vanasını yalnız Levye kapatabilir." satırı); sabotaj kapatır ve rapor vanayı yazar. Sürüm 15'te ara odanın
         /// (A) vanasıyla sınanıyordu. Ek5-S69: vana Ek5-A1c'den beri saldırı odasına gelir (hedefin donanımı pano / anten / vana, her
         /// biri 1/3); plan 79'un 36 kanadından 14'ü vanalı. Eşikler (sınanan > 10, çarpma > 3) sürüm 15'teki gibi.
         /// </summary>
         [Test]
-        public void Valve_OnlyTechnicianSabotage()
+        public void Valve_OnlySabotage()
         {
             int tested = 0, pushed = 0;
-            string immune = Loc.T("Soğutma vanasını yalnız Teknisyen kapatabilir.");
+            // Kayıt 28: vanayı yalnız Levye'nin sabotajı kapatır (eski satır "yalnız Teknisyen")
+            string immune = Loc.T("Soğutma vanasını yalnız Levye kapatabilir.");
             // Ek5-A5: saldırı odasında kırılma satırı S9 (a)'nın davranışını söyler (eski "etkisi hedef odasında görülecek" tabloda kalır)
             string off = Loc.F("{0} devre dışı: etkisi sonraki turdan başlar.", Loc.T(Baskin.ObjNames["vana"]));
             foreach (var wing in Wings.Where(w => w[0].Device == "vana"))
@@ -560,7 +561,7 @@ namespace Corrigible.Tests
 
         /// <summary>Saldırı odasının donanımı (pano ya da anten; Ek5-S9 a) her hasarla kırılır: iki EMP ya da Teknisyen'in tek sabotajı;
         /// rapor kırılan donanımı yazar. Vanalı odalar süzülür (Ek5-S69 ile saldırı odasına gelen vananın canı 1 ve kuralı ayrı:
-        /// <see cref="Valve_OnlyTechnicianSabotage"/>); ilk 12 vanasız kanat sınanır (sürüm 15'te giriş odası hiç vanalı değildi).</summary>
+        /// <see cref="Valve_OnlySabotage"/>); ilk 12 vanasız kanat sınanır (sürüm 15'te giriş odası hiç vanalı değildi).</summary>
         [Test]
         public void PanelAndAntenna_BreakByAnyDamage()
         {

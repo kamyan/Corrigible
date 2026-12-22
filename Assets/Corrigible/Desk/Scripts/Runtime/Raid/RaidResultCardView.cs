@@ -58,8 +58,7 @@ namespace Corrigible.Desk
             panel.rectTransform.sizeDelta = new Vector2(t.Number(Key + "widthPx"), Rows(t, vm.ResultRows) + t.Number(Key + "footPx"));
 
             goLabel.text = Loc.T("RAPORA GEÇ");
-            t.steelText.Paint(goLabel, t.Get(Ink + "go")); t.steelText.Paint(goKeyText, t.Get(Ink + "go"));
-            goKey.rectTransform.sizeDelta = new Vector2(goKeyText.preferredWidth + t.Number(Key + "go.key.padPx"), t.Number(Key + "go.key.heightPx"));
+            t.steelText.Paint(goLabel, t.Get(Ink + "go")); RaidKeyCaps.Hide(goKey);
 
             if (shownAt < 0) { shownAt = Time.unscaledTime; stamped = false; }
             Arrive(t);

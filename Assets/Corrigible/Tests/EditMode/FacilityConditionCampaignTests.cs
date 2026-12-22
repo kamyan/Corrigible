@@ -19,11 +19,18 @@ namespace Corrigible.Tests
         static RoomReport Copy(RoomReport r) => RoomReport.Decode(r.Encode());
         static Baskin.Pt Pt(int x, int y) => new Baskin.Pt(x, y);
 
-        /// <summary>Kadro sırasıyla uzmanların kareleri: EMP uzmanı (3,3), Analist (3,0) açık kenarda, öbürü (5,5).</summary>
+        /// <summary>Kadro sırasıyla kişilerin kareleri: 2. cep (EMP kiti) (3,3), 3. cep (Kanca) (3,0) açık kenarda, 1. cep (5,5). Kayıt 28:
+        /// tür yerine cep (<see cref="IsRole"/>).</summary>
         static Baskin.Pt[] FallSpots(Baskin.BState B) =>
-            B.Units.Where(Baskin.IsSpecialist).OrderBy(u => u.Slot).Select(u => u.Type == "emp" ? Pt(3, 3) : u.Type == "ana" ? Pt(3, 0) : Pt(5, 5)).ToArray();
+            B.Units.Where(Baskin.IsSpecialist).OrderBy(u => u.Slot).Select(u => IsRole(u, "emp") ? Pt(3, 3) : IsRole(u, "ana") ? Pt(3, 0) : Pt(5, 5)).ToArray();
 
-        static Baskin.Unit OfType(Baskin.BState B, string type) => B.Units.First(u => Baskin.IsSpecialist(u) && u.Type == type);
+        /// <summary>Kayıt 28: eski rol kimliği (tek, emp, ana) kadroda (<see cref="Baskin.FieldType"/>) cep sırasıdır; eski türlerde tür.</summary>
+        static bool IsRole(Baskin.Unit u, string type) => u.Type == type || u.Type == Baskin.FieldType && u.Slot == SlotOf(type);
+
+        /// <summary>Kayıt 28: emirdeki kadro cep sırasıyladır; eski rol kimliğinin cebi (tek 0, emp 1, ana 2).</summary>
+        static int SlotOf(string type) => Array.IndexOf(PlanningBoardData.FieldJobs, type);
+
+        static Baskin.Unit OfType(Baskin.BState B, string type) => B.Units.First(u => Baskin.IsSpecialist(u) && IsRole(u, type));
 
         static void Advance(Simulation sim, Baskin.BState B, string at)
         {
@@ -51,7 +58,7 @@ namespace Corrigible.Tests
             Flat(H, FallSpots(H));
             var ana = OfType(H, "ana");
             Assert.IsTrue(Baskin.IsOpenEdge(H, ana.X, ana.Y));
-            Assert.IsTrue(Baskin.DoAct(H, OfType(H, "emp").Id, 3, 1), "EMP");
+            Assert.IsTrue(Baskin.DoAct(H, OfType(H, "emp").Id, 3, 1, "emp"), "EMP");
             Assert.IsTrue(ana.Overboard && ana.Dead, "Analist vagondan düştü");
             if (teamDown)
             {
@@ -137,9 +144,10 @@ namespace Corrigible.Tests
             Order(sim);
             Assert.IsTrue(sim.S.Raid.Params.Perks.Contains(FacilityGear.Infirmary));
             var slots = sim.S.Raid.Params.Squad;
-            int a = slots.FindIndex(s => s.Type == "ana");
+            // Kayıt 28: kadro tek tür (saha); kenardan düşen 3. cepteki kişi (Kanca)
+            int a = slots.FindIndex(s => sim.Board.Person(s.PersonId).Job == "ana");
             var person = sim.Board.People.First(p => p.Id == slots[a].PersonId);
-            int xp = person.Skill("ana");
+            int xp = person.Skill(PlanningBoardData.FieldSubject);
             var gear = sim.Board.Equipment.Where(e => e.OwnerId == person.Id).Select(e => e.Id).OrderBy(x => x).ToList();
             var others = slots.Where((s, i) => i != a).Select(s => sim.Board.People.First(p => p.Id == s.PersonId)).ToList();
 
@@ -156,7 +164,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(sim.B.facilityFallInjuryTurns, person.Down, "düz yatış: Revir ve beceri işlemez");
             Assert.AreEqual(5, person.Down);
             Assert.AreEqual("rest", person.Job);
-            Assert.AreEqual(xp, person.Skill("ana"), "deneyim yok");
+            Assert.AreEqual(xp, person.Skill(PlanningBoardData.FieldSubject), "deneyim yok");
             CollectionAssert.AreEqual(gear, sim.Board.Equipment.Where(e => e.OwnerId == person.Id).Select(e => e.Id).OrderBy(x => x).ToList(), "eşyası sahibinde");
             var o = log.LiberationReward.Squad[a];
             Assert.IsTrue(o.Overboard && o.Down && !o.Dead);
@@ -168,7 +176,7 @@ namespace Corrigible.Tests
             // En az 1 vardiya
             var zero = SimAt(79, "na", b => b.facilityFallInjuryTurns = 0);
             Order(zero);
-            int z = zero.S.Raid.Params.Squad.FindIndex(s => s.Type == "ana");
+            int z = zero.S.Raid.Params.Squad.FindIndex(s => zero.Board.Person(s.PersonId).Job == "ana");
             var zp = zero.Board.People.First(p => p.Id == zero.S.Raid.Params.Squad[z].PersonId);
             KatarRaid(zero);
             Assert.IsTrue(zp.Alive);
@@ -188,7 +196,7 @@ namespace Corrigible.Tests
             for (int i = 0; i < squad.Count; i++)
             {
                 var p = sim.Board.People.First(x => x.Id == squad[i].PersonId);
-                if (squad[i].Type == "ana")
+                if (i == SlotOf("ana")) // kayıt 28: kadronun türü hep saha; kenardan düşen 3. cep (Kanca)
                 {
                     Assert.AreEqual("k", last.Team[i].State);
                     Assert.IsTrue(p.Alive, "kenardan düşen yaşar");
@@ -229,7 +237,7 @@ namespace Corrigible.Tests
             var H = sim.OpenRaidRoom();
             Assert.AreEqual("katar", H.Ev?.Id);
             Flat(H, FallSpots(H));
-            Assert.IsTrue(Baskin.DoAct(H, OfType(H, "emp").Id, 3, 1));
+            Assert.IsTrue(Baskin.DoAct(H, OfType(H, "emp").Id, 3, 1, "emp"));
             Assert.IsTrue(Baskin.Retreat(H));
             var h = sim.RaidRoomReport(H);
             Assert.IsTrue(h.Last);

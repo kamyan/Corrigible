@@ -1230,6 +1230,7 @@ GameObject:
   - component: {fileID: 585471516737814136}
   - component: {fileID: 456506996829620455}
   - component: {fileID: 8012852453956393658}
+  - component: {fileID: 6148402349496623588}
   m_Layer: 0
   m_Name: Row 1
   m_TagString: Untagged
@@ -1358,6 +1359,22 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 854c6f895c01a42eb8cebd6c0344b979, type: 3}
   - {fileID: 21300000, guid: b0e40a23b2f3447dbb100b062b213a8f, type: 3}
   - {fileID: 21300000, guid: 633edcceb74394438a49da94ff4b01ce, type: 3}
+--- !u!114 &6148402349496623588
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 209075039501888111}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd782956bce5a462dbf80cf264a14355, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Corrigible.Desk::Corrigible.Desk.TutorialAnchor
+  id: raid.ability
+  view: {fileID: 0}
+  frameCenter: {x: 0, y: 0, z: 0}
+  frameSize: {x: 0, y: 0, z: 0}
 --- !u!1 &238613665105659907
 GameObject:
   m_ObjectHideFlags: 0
@@ -5900,6 +5917,87 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   kind: 26
+--- !u!1 &2037639289642426861
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2398802662551355341}
+  - component: {fileID: 5652345892138443214}
+  - component: {fileID: 5451471742637950468}
+  - component: {fileID: 8422011447445152521}
+  m_Layer: 0
+  m_Name: Portrait mask
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &2398802662551355341
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2037639289642426861}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 158690474315634369}
+  m_Father: {fileID: 6799437751962415574}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 41, y: 41}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &5652345892138443214
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2037639289642426861}
+  m_CullTransparentMesh: 1
+--- !u!114 &5451471742637950468
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2037639289642426861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0afc06017d0384498b50132787a7bad1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Corrigible.Desk::Corrigible.Desk.SteelPartGraphic
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  kind: 16
+--- !u!114 &8422011447445152521
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2037639289642426861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31a19414c41e5ae4aae2af33fee712f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Mask
+  m_ShowMaskGraphic: 0
 --- !u!1 &2054758392378938489
 GameObject:
   m_ObjectHideFlags: 0
@@ -9426,6 +9524,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 2398802662551355341}
   - {fileID: 4613132951294067789}
   m_Father: {fileID: 6480537018940330188}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -17950,7 +18049,6 @@ GameObject:
   - component: {fileID: 8687637142423668473}
   - component: {fileID: 1074076830902876777}
   - component: {fileID: 2514056715120997160}
-  - component: {fileID: 1781054509364089070}
   m_Layer: 0
   m_Name: Row 2
   m_TagString: Untagged
@@ -18079,22 +18177,6 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 854c6f895c01a42eb8cebd6c0344b979, type: 3}
   - {fileID: 21300000, guid: b0e40a23b2f3447dbb100b062b213a8f, type: 3}
   - {fileID: 21300000, guid: 633edcceb74394438a49da94ff4b01ce, type: 3}
---- !u!114 &1781054509364089070
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5706512187718986635}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fd782956bce5a462dbf80cf264a14355, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Corrigible.Desk::Corrigible.Desk.TutorialAnchor
-  id: raid.ability
-  view: {fileID: 0}
-  frameCenter: {x: 0, y: 0, z: 0}
-  frameSize: {x: 0, y: 0, z: 0}
 --- !u!1 &5806289156187434745
 GameObject:
   m_ObjectHideFlags: 0
@@ -21016,6 +21098,78 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   kind: 28
+--- !u!1 &6685787233646440043
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 158690474315634369}
+  - component: {fileID: 6882386690898673302}
+  - component: {fileID: 111094585433429313}
+  m_Layer: 0
+  m_Name: Portrait
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &158690474315634369
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6685787233646440043}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2398802662551355341}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &6882386690898673302
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6685787233646440043}
+  m_CullTransparentMesh: 1
+--- !u!114 &111094585433429313
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6685787233646440043}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.RawImage
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Texture: {fileID: 0}
+  m_UVRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
 --- !u!1 &6721232889668476587
 GameObject:
   m_ObjectHideFlags: 0
@@ -30374,6 +30528,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Corrigible.Desk::Corrigible.Desk.RaidPersonCardView
   panel: {fileID: 3961702904782823086}
   letter: {fileID: 6983305059896276111}
+  portrait: {fileID: 111094585433429313}
+  portraits: {fileID: 11400000, guid: 301bdf2ec2c294a7fb712ae7a867df93, type: 2}
   person: {fileID: 3109375387598072488}
   role: {fileID: 5092688862381752752}
   loadIcon: {fileID: 4090817903767416890}

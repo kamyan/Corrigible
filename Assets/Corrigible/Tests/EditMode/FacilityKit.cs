@@ -243,6 +243,9 @@ namespace Corrigible.Tests
                         Place(body, m);
                         if (!Baskin.ActionTargets(B, dragger, Baskin.ActDrag, body.Id).Any(t => t.X == g.X && t.Y == g.Y)) continue;
                         Assert.IsTrue(Baskin.DoAction(B, dragger.Id, Baskin.ActDrag, g.X, g.Y, body.Id), "sürükleme");
+                        // 22 Aralık 2026: ikisi kapıda durur; sürükleyenin Çık'ı (EnterGate) gövdeyle çıkarır
+                        Assert.IsFalse(dragger.Out || body.Out, "sürükleyen ve gövde kapıda durur");
+                        Assert.IsTrue(Baskin.EnterGate(B, dragger.Id), "Çık");
                         Assert.IsTrue(dragger.Out && body.Out, "sürükleyen ve gövde çıkar");
                         return;
                     }

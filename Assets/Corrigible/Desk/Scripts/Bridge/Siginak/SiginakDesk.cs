@@ -213,6 +213,9 @@ namespace Corrigible.Desk.Bridge
 
         void Update()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            DevFreeRegionsKey();
+#endif
             ReadKeys();
             ExposureFlash();
 
@@ -246,6 +249,40 @@ namespace Corrigible.Desk.Bridge
             SiginakPose.LastSwitch => StationKeyRail.Desk,
             _ => -1,
         };
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Deneme kısayolu (22 Aralık 2026; yalnız editörde ve geliştirme sürümünde): Ctrl+Shift+O, bkz. <see cref="DevFreeRegions"/>.</summary>
+        void DevFreeRegionsKey()
+        {
+            var kb = Keyboard.current;
+            if (kb == null || !kb.oKey.wasPressedThisFrame || !kb.ctrlKey.isPressed || !kb.shiftKey.isPressed || TextFieldSelected()) return;
+            DevFreeRegions();
+        }
+
+        /// <summary>
+        /// Deneme kısayolu: on iki bölgeyi özgür sayar (<see cref="Simulation.DevFreeAllRegions"/>; kayda girer, kayıttan devamda da özgür),
+        /// son şalterin mührü kırılır. Haritanın "BÖLGE ÖZGÜR" dizisi oynamaz (baskın yok, fon verilmedi; kamera yerinde kalır). Sonuç ya da
+        /// reddin nedeni teleksin son şalter satırında. Masa meşgulken (kâğıt, olay, ödül, dizi) bir şey yapmaz.
+        /// </summary>
+        internal ActResult DevFreeRegions()
+        {
+            var sim = Sim;
+            if (game == null || sim == null || telex == null || surface == null) return ActResult.Fail("oyun yok");
+            if (Locked)
+            {
+                const string busy = "masa meşgul, önce açık kâğıdı ya da diziyi kapat";
+                Debug.Log("Deneme kısayolu (Ctrl+Shift+O): " + busy);
+                return ActResult.Fail(busy);
+            }
+            var r = sim.AllRegionsFree && sim.S.Ending == null && !sim.MarsOpen
+                ? ActResult.Success(Loc.T("On iki bölge özgür: son şalterin mührü kırıldı."))
+                : game.ExecuteBoardCommand(s => s.DevFreeAllRegions());
+            if (r.Ok && map != null) map.SkipReveal();
+            Debug.Log("Deneme kısayolu (Ctrl+Shift+O): " + r.Msg);
+            telex.Post(surface.Shift, r.Ok ? LastSwitchViewBuilder.SwitchName : Loc.T("YAPILAMADI"), r.Msg, r.Ok ? TelexKind.Done : TelexKind.Alarm, tag: TelexTag.Harekat);
+            return r;
+        }
+#endif
 
         void ReadKeys()
         {

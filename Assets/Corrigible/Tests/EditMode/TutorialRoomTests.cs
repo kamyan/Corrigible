@@ -32,7 +32,7 @@ namespace Corrigible.Tests
             foreach (var step in TutorialRoom.Script) Assert.IsTrue(TutorialRoom.Apply(B, step), "senaryo adımı: " + step);
         }
 
-        static Baskin.Unit Of(Baskin.BState B, string type) => B.Units.Single(u => u.Type == type);
+        static Baskin.Unit Of(Baskin.BState B, int slot) => B.Units.Single(u => u.Side == 'p' && u.Slot == slot && Baskin.IsSpecialist(u));
 
         [Test]
         public void Room_IsTheDrawnRoom_NoShutterVentCrateDeviceOrRule()
@@ -66,14 +66,14 @@ namespace Corrigible.Tests
             var B = sim.OpenRaidRoom();
             Assert.AreEqual("weu_1.3", B.Room.Id);
             var machines = B.Units.Where(u => u.Side == 'e').OrderBy(u => u.Type).Select(u => u.Type + "@" + u.X + "," + u.Y).ToArray();
-            CollectionAssert.AreEqual(new[] { "bakim@6,2", "dron@1,2" }, machines, "yalnız iki makine, sabit karelerde");
-            Assert.AreEqual(new Baskin.Pt(3, 0), new Baskin.Pt(Of(B, "tek").X, Of(B, "tek").Y), "Teknisyen D8");
-            Assert.AreEqual(new Baskin.Pt(4, 0), new Baskin.Pt(Of(B, "emp").X, Of(B, "emp").Y), "EMP E8");
-            Assert.AreEqual(new Baskin.Pt(2, 0), new Baskin.Pt(Of(B, "ana").X, Of(B, "ana").Y), "Analist C8");
+            CollectionAssert.AreEqual(new[] { "bakim@6,1", "dron@1,2" }, machines, "yalnız iki makine, sabit karelerde (kayıt 28, oda sürüm 2: robot G7)");
+            Assert.AreEqual(new Baskin.Pt(3, 0), new Baskin.Pt(Of(B, 0).X, Of(B, 0).Y), "1. cep (Levye) D8");
+            Assert.AreEqual(new Baskin.Pt(4, 0), new Baskin.Pt(Of(B, 1).X, Of(B, 1).Y), "2. cep (EMP) E8");
+            Assert.AreEqual(new Baskin.Pt(2, 0), new Baskin.Pt(Of(B, 2).X, Of(B, 2).Y), "3. cep (Kanca) C8");
             var intents = Baskin.Intents(B).Select(i => i.Kind + "->" + i.TargetX + "," + i.TargetY).OrderBy(s => s).ToArray();
-            CollectionAssert.AreEqual(new[] { "melee->7,2", "shoot->1,5" }, intents, "robot H6'daki, dron B3'teki istasyonu hedefler");
+            CollectionAssert.AreEqual(new[] { "melee->7,1", "shoot->1,5" }, intents, "robot H7'deki, dron B3'teki istasyonu hedefler (oda sürüm 2)");
             Assert.AreEqual(3, Baskin.Stations(B).Count, "üç telsiz istasyonu");
-            Assert.AreEqual("player|t1|c0|rs1219991364|bakim62:2,dron12:2,tek30:2,emp40:4,ana20:4|civ72:3,node34:4,civ15:3,civ67:3|p0.1|Rweu_1.3",
+            Assert.AreEqual("player|t1|c0|rs1219991364|bakim61:2,dron12:2,saha30:2,saha40:4,saha20:4|civ71:3,node34:4,civ15:3,civ67:3|p0.1|Rweu_1.3",
                 Baskin.Signature(B), "açılış imzası (tohum 79)");
         }
 
@@ -95,7 +95,7 @@ namespace Corrigible.Tests
             Assert.Greater(signatures.Count, 1, "kadronun değerleri panodaki kişilerinki (harekâta göre değişir)");
             var won = Ordered(79).OpenRaidRoom();
             PlayScript(won);
-            Assert.AreEqual("won|t3|c0|rs1219991364|k5|bakim52:0x,dron12:0x,tek30:2o,emp40:4o,ana30:4o|civ72:3,civ15:3,civ67:3|p0.1|Rweu_1.3",
+            Assert.AreEqual("won|t3|c0|rs1219991364|k3|bakim31:0x,dron12:0x,saha30:2o,saha40:4o,saha30:4o|civ71:3,civ15:3,civ67:3|p0.1|Rweu_1.3",
                 Baskin.Signature(won), "kazanılan senaryonun imzası (tohum 79)");
         }
 
@@ -110,7 +110,7 @@ namespace Corrigible.Tests
             Assert.IsTrue(drone.Dead, "sabotaj ve duvara çarpma dronu düşürür");
             Assert.IsTrue(TutorialRoom.Apply(B, TutorialRoom.Script[2]));
             Assert.IsTrue(TutorialRoom.Apply(B, TutorialRoom.Script[3]));
-            Assert.AreEqual(new Baskin.Pt(5, 2), new Baskin.Pt(robot.X, robot.Y), "kanca robotu bir kare çeker");
+            Assert.AreEqual(new Baskin.Pt(3, 1), new Baskin.Pt(robot.X, robot.Y), "kanca robotu kullananın (C7) yanına, D7'ye kadar çeker (kayıt 28)");
             Assert.AreEqual(1, robot.Hp, "kanca 1 hasar");
             Assert.IsTrue(TutorialRoom.Apply(B, TutorialRoom.Script[4]));
             Assert.IsTrue(TutorialRoom.Apply(B, TutorialRoom.Script[5]));
@@ -119,7 +119,7 @@ namespace Corrigible.Tests
             Assert.IsTrue(TutorialRoom.Script[6].IsEnd);
             // Senaryo dışı hamle reddedilir, durum değişmez (rehberin kilidi aynı adımları sorar)
             string before = Baskin.Signature(B);
-            Assert.IsFalse(TutorialRoom.Apply(B, new TutorialRoom.Step { Kind = TutorialRoom.Step.Walk, Unit = "tek", X = 7, Y = 7 }), "menzil dışı");
+            Assert.IsFalse(TutorialRoom.Apply(B, new TutorialRoom.Step { Kind = TutorialRoom.Step.Walk, Slot = 0, X = 7, Y = 7 }), "menzil dışı");
             Assert.AreEqual(before, Baskin.Signature(B));
         }
 

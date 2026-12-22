@@ -56,7 +56,7 @@ namespace Corrigible.Desk
             gameObject.SetActive(vm.RulesOpen && t != null);
             if (!gameObject.activeSelf) return;
             Tabs(t, vm.RulesRoom);
-            t.steelText.Paint(closeText, t.Get(Ink + "mute"));
+            RaidKeyCaps.Hide(close);
 
             room.gameObject.SetActive(vm.RulesRoom); divider.gameObject.SetActive(!vm.RulesRoom); legend.gameObject.SetActive(!vm.RulesRoom);
             if (vm.RulesRoom)

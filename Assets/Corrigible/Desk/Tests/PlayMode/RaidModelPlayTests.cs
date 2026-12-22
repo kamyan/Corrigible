@@ -26,6 +26,8 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.WaitSeconds(.6f);
         }
         [UnityTearDown] public IEnumerator Teardown(){if(RaidLauncher.IsRaidLoaded){var unload=UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync("Baskin");while(unload!=null&&!unload.isDone)yield return null;}yield return BoardPlayKit.TearDown();}
+        /// <summary>Kayıt 28: kişi kartında adın altındaki satır, kişinin kitleri (eşya sırasıyla, " · " ile; kitsizde "Kitsiz"). Roller kalktı.</summary>
+        static string KitLine(SquadSlot s)=>s.Abilities==null||s.Abilities.Count==0?Loc.T("Kitsiz"):string.Join(Loc.T(" · "),s.Abilities.Select(a=>PlanningBoardData.EquipmentName(PlanningBoardData.KitKinds.First(k=>PlanningBoardData.KitAbility(k)==a))));
         static void Visible(RectTransform rect)
         {
             var points=new Vector3[4];rect.GetWorldCorners(points);foreach(var p in points){Assert.That(p.x,Is.InRange(-1f,Screen.width+1f),rect.name);Assert.That(p.y,Is.InRange(-1f,Screen.height+1f),rect.name);}
@@ -40,16 +42,16 @@ namespace Corrigible.Desk.Tests
                 // Ek5-E5a: ekip kartlarının yerinde seçilinin kartı; üçü de sırayla seçilir
                 foreach(var person in squad)
                 {
-                    char letter=Baskin.UnitTypes[person.Type].Short[0];source.Select(letter);yield return BoardPlayKit.Frames(2);
+                    var unit=source.State.Units.First(v=>Baskin.IsSpecialist(v)&&v.PersonId==person.PersonId);char letter=Baskin.UnitKey(source.State,unit);source.Select(letter);yield return BoardPlayKit.Frames(2);
                     var card=Object.FindObjectsByType<RaidPersonCardView>(FindObjectsSortMode.None).Single();Visible((RectTransform)card.transform);
-                    Assert.AreEqual(person.PersonName,Field<TMP_Text>(card,"person").text);Assert.AreEqual(Baskin.UnitTypes[person.Type].Name,Field<TMP_Text>(card,"role").text);
-                    Assert.AreEqual(letter.ToString(),Field<TMP_Text>(card,"letter").text);Assert.IsFalse(string.IsNullOrEmpty(Field<TMP_Text>(card,"move").text));
+                    Assert.AreEqual(person.PersonName,Field<TMP_Text>(card,"person").text);Assert.AreEqual(KitLine(person),Field<TMP_Text>(card,"role").text,"kayıt 28: adın altında rol değil, kişinin kitleri");
+                    Assert.AreEqual(Baskin.UnitInitial(unit),Field<TMP_Text>(card,"letter").text,"kayıt 28: diskte adın baş harfi (portre yoksa), seçim tuşu değil");Assert.IsFalse(string.IsNullOrEmpty(Field<TMP_Text>(card,"move").text));
                     StringAssert.Contains(person.PersonName,source.Current.Team.Single(t=>t.Letter==letter).Name);
                 }
-                source.Select('T');yield return BoardPlayKit.WaitSeconds(.4f);
+                source.Select('1');yield return BoardPlayKit.WaitSeconds(.4f);
                 StringAssert.Contains(lang==DeskLang.Tr?"KASADA":"CRATE:",source.Current.CrateContents);
             }
-            var u=source.State.Units.First(x=>x.Side=='p'&&x.Type=="tek");int x=u.X,y=u.Y;var dest=source.Current.Moves.First(p=>!source.State.Exits.Any(e=>e.X==p.x&&e.Y==p.y));source.Move(dest);
+            var u=source.State.Units.First(v=>Baskin.IsSpecialist(v)&&Baskin.UnitKey(source.State,v)==source.Selected);int x=u.X,y=u.Y;var dest=source.Current.Moves.First(p=>!source.State.Exits.Any(e=>e.X==p.x&&e.Y==p.y));source.Move(dest);
             yield return BoardPlayKit.WaitFor(()=>!source.Busy,3,"yürüyüş bitmedi");Assert.AreEqual(dest.x,u.X);Assert.AreEqual(dest.y,u.Y);source.Undo();Assert.AreEqual(x,source.State.Units.Single(p=>p.Id==u.Id).X);Assert.AreEqual(y,source.State.Units.Single(p=>p.Id==u.Id).Y);Assert.AreEqual(frozen,BoardPlayKit.Snapshot(),"tahta hamlesi kampanya kaydını değiştirmez");
         }
         [UnityTest]
@@ -71,11 +73,17 @@ namespace Corrigible.Desk.Tests
                 piece.SetDown(false);piece.SetSpent(false);yield return BoardPlayKit.WaitSeconds(.24f);Assert.AreEqual(0,Quaternion.Angle(rest,letter.localRotation),.1f);Near(green);
             }finally{Object.Destroy(piece.gameObject);}
         }
-        /// <summary>Tur sınırı yok (kayıt 27): kaçışta herkes oynadıysa EMRİ İLET sormaz; oynamamış uzman varsa adıyla sorar, Vazgeç durumu bozmaz.</summary>
+        /// <summary>Tur sınırı yok (kayıt 27): kaçışta herkes oynadıysa EMRİ İLET sormaz; oynamamış uzman varsa adıyla sorar, Vazgeç durumu bozmaz.
+        /// 22 Aralık 2026: kapıda çıkmayan kişi de sorulur; burada ekip kapıdan uzağa alınır (yalnız oynamamış uzman sorulsun).</summary>
         [UnityTest]
         public IEnumerator EscapeTurn_AsksOnlyForUnusedPeople()
         {
             var b=source.State.Clone();b.Escape=true;b.Turn=20;foreach(var u in b.Units.Where(u=>u.Side=='p')){u.Moved=u.Acted=true;}
+            foreach(var u in b.Units.Where(v=>v.Side=='p'&&Baskin.OnBoard(v)&&Baskin.IsGateTile(b,v.X,v.Y)).ToList())
+            {
+                var t=Enumerable.Range(0,Baskin.N*Baskin.N).Select(k=>new Baskin.Pt(k%Baskin.N,k/Baskin.N)).First(p=>Baskin.CellAt(b,p.X,p.Y).T=="floor"&&Baskin.CellAt(b,p.X,p.Y).O==null&&!Baskin.IsGateTile(b,p.X,p.Y)&&Baskin.UnitAt(b,p.X,p.Y)==null);
+                u.X=t.X;u.Y=t.Y;
+            }
             var idle=b.Units.First(u=>u.Side=='p'&&Baskin.OnBoard(u));idle.Moved=idle.Acted=false;
             source.OpenForValidation(b);var frozen=BoardPlayKit.Snapshot();source.EndTurn();yield return BoardPlayKit.Frames(2);
             Assert.IsTrue(source.Current.EndConfirm,"oynamamış uzman sorulur");Assert.AreEqual("player",source.State.Phase);Assert.AreEqual(1,source.Current.Unused.Length);

@@ -25,8 +25,8 @@ namespace Corrigible.Desk
     /// (<see cref="Owns"/>), <see cref="BoardView3D.Render"/> ona dokunmaz. Kartın animasyonu bitince sahiplik bırakılır ve pano
     /// son anlık görüntüyle yeniden dizilir.</item>
     /// <item><b>Tıklama:</b> sürüklemesiz sol tık kartı seçer (<see cref="CardClicked"/>); eşya seçiliyken kişi kartına tık o kişiye
-    /// takar (<see cref="TargetClicked"/>); kapalı destenin kartına tık eli açar, açık eldeki karta tık seçer ve eli toplar; kişiye
-    /// çift tık dosyayı açar (<see cref="CardDoubleClicked"/>). Boş pano: el toplanır, plan açıksa <see cref="EmptyClicked"/>.
+    /// takar (<see cref="TargetClicked"/>); kapalı destenin kartına tık eli açar, açık eldeki karta tık seçer ve eli toplar (kayıt 28'den beri
+    /// çift tık kişi dosyasını açmaz). Boş pano: el toplanır, plan açıksa <see cref="EmptyClicked"/>.
     /// BOŞTA alanına tık: kişi seçiliyse dinlenmeye gönderir, değilse eli açar/toplar. Sürüklemeden sonraki bırakış tık sayılmaz.</item>
     /// <item><b>Klavye</b> (<see cref="ReadKeys"/>): Tab / Shift+Tab hedefler arasında (tek emp ana üretim mutfak eğitim [gözetim] BOŞTA
     /// iş emri depo hurda; gözetim yalnız cebi açıkken, <see cref="BoardSnapshot.WatchOpen"/>; odak aynı amber çerçeve, hurdada kapak aralığı + ön yüz çerçevesi), Enter seçili kartı odaktaki hedefe
@@ -164,8 +164,6 @@ namespace Corrigible.Desk
 
         /// <summary>Kart seçimi (sürüklemesiz sol tık, ↑/↓). Sunucu seçimi yazar ve yeniden çizer; komut değildir.</summary>
         public event Action<BoardCardView> CardClicked;
-        /// <summary>Kişi kartına çift tık: sunucu dosyayı açar.</summary>
-        public event Action<BoardCardView> CardDoubleClicked;
         /// <summary>Seçili kart bu hedefe bırakılsın (tık-tık ve klavye yolu; sunucu sürüklemeyle aynı kuralı uygular).</summary>
         public event Action<BoardTarget> TargetClicked;
         /// <summary>Boş panoya sürüklemesiz, plan açıkken sol tık (sunucu seçimi temizler).</summary>
@@ -687,12 +685,6 @@ namespace Corrigible.Desk
             }
             if (!Ready || held != null || waiting != null || Owns(c) || Moved(e)) return;
             HideReason();
-
-            if (e.clickCount >= 2 && c.Kind == BoardCardKind.Person)
-            {
-                CardDoubleClicked?.Invoke(c);
-                return;
-            }
 
             var sel = SelectedCard;
             if (sel != null && sel != c)

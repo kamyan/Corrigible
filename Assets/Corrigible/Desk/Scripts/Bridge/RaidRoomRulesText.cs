@@ -88,8 +88,8 @@ namespace Corrigible.Desk.Bridge
             yield return Loc.T("Canı biten uzman yere düşer, kartı kapanır.");
             yield return Loc.T("Tur sınırı yok. Üç telsiz istasyonu da yıkılırsa ya da bütün uzmanlar düşerse baskın kaybedilir.");
             if (attack && B.SpawnPerTurn > 0 && CanWake(shown)) yield return Loc.T("Uyanma karesinin üstünde durmak şart değil; uzak durmak da bir çare.");
-            if (early && DeviceStands(shown) && shown.Units.Any(u => u.Type == "tek" && Baskin.IsSpecialist(u) && Baskin.OnBoard(u)))
-                yield return Loc.T("Teknisyen yol üstündeki donanımı sabote edebilir; hedefe varmadan bak.");
+            if (early && DeviceStands(shown) && shown.Units.Any(u => Baskin.HasAbility(u, "sabotaj") && Baskin.IsSpecialist(u) && Baskin.OnBoard(u)))
+                yield return Loc.T("Levye taşıyan kişi yol üstündeki donanımı sabote edebilir; hedefe varmadan bak.");
             if (B.Ev != null && !NoTurnEnd.Contains(B.Ev.Id))
                 yield return Loc.T("Olayın işaretli kareleri turun sonunda işleyebilir; zamanı karenin kartında yazar.");
             // Öğretici baskında rehber her hamleyi gösterir, girdi kapısı yalnız onu işletir (Ö-K2): SONRAKİ ile geçilecek yetenek adımı yok

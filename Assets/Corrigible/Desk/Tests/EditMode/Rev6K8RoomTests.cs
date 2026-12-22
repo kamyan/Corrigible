@@ -339,7 +339,9 @@ namespace Corrigible.Desk.Tests
             Assert.AreNotEqual(LightShadows.None, light.shadows, "gölgeli");
             Assert.GreaterOrEqual(light.shadowNearPlane, 0.1f);
             Assert.IsFalse(light.enabled, "kapalı kaydedilir (PoseLighting açar)");
-            Assert.IsTrue(spotT.gameObject.activeSelf);
+            // Kayıt 28 (21 Aralık 2026): nesne yalnız çekmece kapalı değilken etkin (PassDrawer.openOnly); sahne kapalı çekmeceyle kaydedilir
+            Assert.IsFalse(spotT.gameObject.activeSelf, "çekmece kapalıyken drawerSpot kapalı");
+            CollectionAssert.Contains(Drawer.OpenOnly.ToArray(), spotT.gameObject, "PassDrawer.openOnly drawerSpot'u açar");
             var want = root.TransformPoint(Theme.Vector("lights.drawerSpot.drawerLocalPos"));
             Assert.AreEqual(want.x, spotT.position.x, Mm, "spot x");
             Assert.AreEqual(want.z, spotT.position.z, Mm, "spot z");
@@ -390,7 +392,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(LightType.Spot, light.type);
             Assert.AreEqual(LightShadows.None, light.shadows, "gölgesiz");
             Assert.IsFalse(light.enabled, "kapalı kaydedilir (PoseLighting açar)");
-            Assert.IsTrue(t.gameObject.activeSelf);
+            Assert.IsFalse(t.gameObject.activeSelf, "kayıt 28: çekmece kapalıyken dolgu nesnesi kapalı");
+            CollectionAssert.Contains(Drawer.OpenOnly.ToArray(), t.gameObject, "PassDrawer.openOnly dolguyu açar");
             Assert.AreEqual(Rev6Ek4RoomMeshes.BelgeFillSpotAngle(), light.spotAngle, 0.01f, "koni levhayı çevreler");
             Assert.AreEqual(Rev6Ek4RoomMeshes.BelgeFillInnerSpotAngle(), light.innerSpotAngle, 0.01f, "iç koni");
             Assert.AreEqual(Theme.NumberOf("lights.belgeFill.rangeM", -1f), light.range, 1e-3f, "lights.belgeFill.rangeM");

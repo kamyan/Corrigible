@@ -170,7 +170,7 @@ namespace Corrigible.Desk.Tests
             With(r =>
             {
                 string[] Say(string duty, string team = "TEA") => RaidRulesText.Lines(State(duty, team, null));
-                var server = Say("sunucu"); Assert.AreEqual(6, server.Length); StringAssert.Contains("SIRA düğmesi ya da Alt", server[0]); StringAssert.Contains("EMP ve dinamit işlemez", server[2]); StringAssert.Contains("+1 GÜVEN", server[4]); StringAssert.StartsWith("Kazan:", server[5]); StringAssert.Contains("giriş kapısından çıkarmazsa ölür", server[5]);
+                var server = Say("sunucu"); Assert.AreEqual(6, server.Length); StringAssert.Contains("SIRA düğmesi gösterir", server[0]); StringAssert.DoesNotContain("Alt", server[0], "kayıt 28: tuş adı yok"); StringAssert.Contains("EMP ve dinamit işlemez", server[2]); StringAssert.Contains("+1 GÜVEN", server[4]); StringAssert.StartsWith("Kazan:", server[5]); StringAssert.Contains("giriş kapısından çıkarmazsa ölür", server[5]);
                 foreach (var duty in Duties) foreach (var line in Say(duty, "TMS").Where(l => l != null)) StringAssert.DoesNotContain("bayra", line, "sıra bayrakta değil, kutuda");
 
                 var loot = Say("ikmal"); StringAssert.StartsWith("Her uzman bitişik kasayı açar", loot[2]); StringAssert.StartsWith("İkmal görevi:", loot[5]); Assert.AreEqual(server[4], loot[4]);
@@ -180,7 +180,7 @@ namespace Corrigible.Desk.Tests
                 foreach (var duty in Duties) { var said = Say(duty)[5]; StringAssert.DoesNotContain("süre", said.ToLowerInvariant(), duty); StringAssert.DoesNotContain("tahtada kalan", said, duty); }
                 foreach (var duty in new[] { "sunucu", "ikmal" }) { StringAssert.Contains("Tur sınırı yok", Say(duty)[5], duty); StringAssert.Contains("bütün uzmanlar düşerse", Say(duty)[5], duty); }
 
-                StringAssert.DoesNotContain("Madenci:", server[1]); var team = Say("sunucu", "TMS")[1]; StringAssert.Contains("\nMadenci:", team); StringAssert.Contains("\nSis:", team); StringAssert.Contains("\nTesis hamleleri (E):", team);
+                StringAssert.DoesNotContain("Madenci:", server[1]); var team = Say("sunucu", "TMS")[1]; StringAssert.Contains("\nMadenci:", team); StringAssert.Contains("\nSis:", team); StringAssert.Contains("\nTesis hamleleri:", team); StringAssert.DoesNotContain("(E)", team, "kayıt 28: tuş adı yok");
                 var sample = Vm("rules"); sample.BlueprintWing = 0; StringAssert.DoesNotContain("Tesis", RaidRulesText.Lines(sample)[1], "örnek tahta"); StringAssert.DoesNotContain("Düşen", RaidRulesText.Lines(sample)[5]);
 
                 // Boş satırın yeri kalmaz, yazılanlar ekrandakiler
@@ -197,7 +197,7 @@ namespace Corrigible.Desk.Tests
             With(r =>
             {
                 var names = Pool<TMP_Text>(r, "names"); string[] Shown(RaidViewModel vm) { r.Panels.Render(vm); return names.Select(n => { n.ForceMeshUpdate(true, true); return n.GetParsedText(); }).ToArray(); }
-                CollectionAssert.AreEqual(new[] { "Hareket", "Yetenek hedefi", "Robot bu kareyi vuracak", "Robot uyanacak", "Sıra: SIRA ya da Alt", "Zırh: ilk hasarı karşılar", "Elektrikli kanal", "Saldırı", "Onarım", "Kalkan", "Çoğaltma" }, Shown(State("sunucu", "TEA", null)));
+                CollectionAssert.AreEqual(new[] { "Hareket", "Yetenek hedefi", "Robot bu kareyi vuracak", "Robot uyanacak", "Sıra: SIRA düğmesi", "Zırh: ilk hasarı karşılar", "Elektrikli kanal", "Saldırı", "Onarım", "Kalkan", "Çoğaltma" }, Shown(State("sunucu", "TEA", null)));
                 var wake = Get<Image>(r, "wake"); Assert.AreSame(Get<Sprite>(r, "wakeMark"), wake.sprite); Assert.AreEqual("Robot gelecek", Shown(State("savunma", "TEA", null))[3]); Assert.AreSame(Get<Sprite>(r, "arrivalMark"), wake.sprite); Shown(State("sunucu", "TEA", null)); Assert.AreSame(Get<Sprite>(r, "wakeMark"), wake.sprite, "sonraki baskında döner");
                 foreach (var lang in new[] { DeskLang.Tr, DeskLang.En })
                 {

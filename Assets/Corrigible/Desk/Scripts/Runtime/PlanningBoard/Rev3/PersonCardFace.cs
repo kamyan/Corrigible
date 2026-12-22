@@ -17,14 +17,11 @@ namespace Corrigible.Desk
 
         [SerializeField] TMP_Text nameText;
         [SerializeField] TMP_Text[] statLabels = new TMP_Text[Stats], statValues = new TMP_Text[Stats];
-        [Tooltip("Rol diski (yalnız hedefte olan ceplerde: TEKNİSYEN, EMP UZMANI, ANALİST) ve harfi.")]
-        [SerializeField] GameObject roleDisc;
-        [SerializeField] TMP_Text roleLetter;
         [SerializeField] CardStateOverlay overlay;
 
         // ---- önbellek
         bool bound, cachedEnglish, cellsEnglish, cellsPlaced, cachedHurt;
-        string cachedName, cachedRole;
+        string cachedName;
         PersonStates cachedStates;
         string[] cachedLabels, cachedValues;
         string wBed, wRestricted, wIsolated, wLost, wNew;
@@ -34,8 +31,6 @@ namespace Corrigible.Desk
         public CardStateOverlay Overlay => overlay;
         public IReadOnlyList<TMP_Text> StatLabels => statLabels;
         public IReadOnlyList<TMP_Text> StatValues => statValues;
-        public GameObject RoleDisc => roleDisc;
-        public TMP_Text RoleLetter => roleLetter;
 
         public override IEnumerable<TMP_Text> ValueTexts
         {
@@ -43,7 +38,6 @@ namespace Corrigible.Desk
             {
                 foreach (var t in statLabels) if (t != null) yield return t;
                 foreach (var t in statValues) if (t != null) yield return t;
-                if (roleLetter != null) yield return roleLetter;
             }
         }
 
@@ -63,7 +57,7 @@ namespace Corrigible.Desk
         {
             get
             {
-                if (nameText != null) yield return (nameText, PersonCardLayout.NameMaxPx(roleDisc != null && roleDisc.activeSelf) / BoardLayout.PxPerMm);
+                if (nameText != null) yield return (nameText, PersonCardLayout.NameMaxPx / BoardLayout.PxPerMm);
                 for (int i = 0; i < Stats; i++)
                 {
                     float w = PersonCardLayout.StatWidthPx(i, cellsEnglish) / BoardLayout.PxPerMm;
@@ -82,30 +76,18 @@ namespace Corrigible.Desk
             if (overlay != null) overlay.Invalidate();
         }
 
-        /// <summary>Rol diskinin harfi: saha cebindeki kişinin konusunun harfi (T E A, anlık görüntünün dilinde); başka yerde null.</summary>
-        static string RoleOf(PersonCardData d)
-        {
-            if (!BoardLayout.IsFieldJob(d.JobId) || d.MasteryLetters == null) return null;
-            int i = BoardLayout.SlotIndexOfJob(d.JobId);   // saha cepleri ustalık konularıyla aynı sırada
-            return i < d.MasteryLetters.Length ? d.MasteryLetters[i] : null;
-        }
-
         /// <summary>Kişinin kartını bağlar; değerler önceki bağlamayla aynıysa hiçbir şey yazmaz. Değiştiyse true.</summary>
         public bool Bind(PersonCardData d, BoardWords words, bool english)
         {
             if (d == null) return false;
             words ??= BoardCardView.DefaultWords;
             var states = CardStateOverlay.StatesOf(d);
-            string role = RoleOf(d);
-            if (bound && Matches(d, role, words, english, states)) return false;
-            Store(d, role, words, english, states);
+            // Kayıt 28: rol yok, kartta rol diski de yok (ad fişin enince); portre solda
+            if (bound && Matches(d, words, english, states)) return false;
+            Store(d, words, english, states);
             CountBind();
 
-            bool disc = !string.IsNullOrEmpty(role);
-            if (roleDisc != null && roleDisc.activeSelf != disc) roleDisc.SetActive(disc);
-            SetText(roleLetter, role);
-            SetColor(roleLetter, PersonCardLayout.RoleInk);
-            ApplyName(d.Name, PersonCardLayout.NameMaxPx(disc));
+            ApplyName(d.Name, PersonCardLayout.NameMaxPx);
             SetColor(nameText, PersonCardLayout.Ink);
 
             if (!cellsPlaced || cellsEnglish != english) PlaceCells(english);
@@ -122,14 +104,14 @@ namespace Corrigible.Desk
             return true;
         }
 
-        bool Matches(PersonCardData d, string role, BoardWords w, bool english, PersonStates states) =>
-            cachedEnglish == english && cachedName == d.Name && cachedRole == role && cachedHurt == d.Hurt && cachedStates == states
+        bool Matches(PersonCardData d, BoardWords w, bool english, PersonStates states) =>
+            cachedEnglish == english && cachedName == d.Name && cachedHurt == d.Hurt && cachedStates == states
             && Same(cachedLabels, d.StatLabels) && Same(cachedValues, d.StatValues)
             && wBed == w.Bedridden && wRestricted == w.Restricted && wIsolated == w.Isolated && wLost == w.Lost && wNew == w.New;
 
-        void Store(PersonCardData d, string role, BoardWords w, bool english, PersonStates states)
+        void Store(PersonCardData d, BoardWords w, bool english, PersonStates states)
         {
-            cachedEnglish = english; cachedName = d.Name; cachedRole = role; cachedHurt = d.Hurt; cachedStates = states;
+            cachedEnglish = english; cachedName = d.Name; cachedHurt = d.Hurt; cachedStates = states;
             Copy(ref cachedLabels, d.StatLabels); Copy(ref cachedValues, d.StatValues);
             wBed = w.Bedridden; wRestricted = w.Restricted; wIsolated = w.Isolated; wLost = w.Lost; wNew = w.New;
         }

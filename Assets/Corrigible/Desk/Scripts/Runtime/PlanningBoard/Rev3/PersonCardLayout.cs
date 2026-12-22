@@ -39,8 +39,8 @@ namespace Corrigible.Desk
         public static Vector2 NamePx => V(Slip + "name", 82, 38);
         public static Rect IsNewPx => R(Slip + "isNew", 12, 82, 56, 18);
 
-        /// <summary>Adın en çok eni: rol diski varken diske, yokken çizginin sonuna dek.</summary>
-        public static float NameMaxPx(bool role) => role ? N(Slip + "nameMax.withRole", 79) : N(Slip + "nameMax.alone", 106);
+        /// <summary>Adın en çok eni: çizginin sonuna dek (kayıt 28'den beri kartta rol diski yok).</summary>
+        public static float NameMaxPx => N(Slip + "nameMax.alone", 106);
         /// <summary>Sığmayan adın inebileceği en küçük punto; ondan sonra ad kısalır.</summary>
         public static float NameMinEmPx => N(Slip + "nameMax.minEm", 14);
 
@@ -70,7 +70,6 @@ namespace Corrigible.Desk
         public static Color MuteInk => BoardViewUtil.Col(Node + "colors.mute", Hex(0x6E655A));
         /// <summary>Yaralının CAN değeri.</summary>
         public static Color HurtInk => BoardViewUtil.Col(Node + "colors.missing", Hex(0xC8572B));
-        public static Color RoleInk => BoardViewUtil.Col(Node + "colors.roleInk", Color.white);
         public static Color NewInk => BoardViewUtil.Col(Node + "colors.isNewInk", Color.white);
         public static Color BedInk => BoardViewUtil.Col(Slip + "stamps.bed.ink", Hex(0x8A4A12));
         public static Color RestrictedInk => BoardViewUtil.Col(Slip + "stamps.restricted.ink", Hex(0x5B5446));

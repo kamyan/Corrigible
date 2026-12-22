@@ -37,7 +37,7 @@ namespace Corrigible.Desk.Tests
             return sim;
         }
 
-        static char Letter(Baskin.Unit u) => Baskin.UnitTypes[u.Type].Short[0];
+        static char Letter(Baskin.Unit u) => Baskin.UnitKey(null, u);
 
         /// <summary>Ayaktaki uzman kapı karesine ışınlanır (kurulum), sonra gerçek yoldan seçilip kapıya sokulur.</summary>
         static void ToGate(LiveRaidDataSource live, Baskin.Unit u)
@@ -121,7 +121,7 @@ namespace Corrigible.Desk.Tests
                 var first = FacilityDeskKit.Standing(live.State).First();
                 int id = first.Id;
                 ToGate(live, first);
-                Assert.IsTrue(first.Out, "kapıya basan çıkar (kapıda bekleme yok)");
+                Assert.IsTrue(first.Out, "kapıda Çık ile çıkar");
                 Assert.AreEqual(0, sim.S.Raid.Reports.Count, "tahtada uzman varken oda bitmez");
 
                 // Geri alma son çıkışı kaldırır; uzman yeniden çıkar

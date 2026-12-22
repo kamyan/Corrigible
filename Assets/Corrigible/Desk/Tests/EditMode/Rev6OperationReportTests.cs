@@ -65,8 +65,9 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.T("KİŞİLER"), d.PeopleTitle);
             foreach (var p in d.People)
             {
-                CollectionAssert.Contains(new[] { "T", "E", "A" }, p.Role);
-                StringAssert.StartsWith("team.", p.RoleColorKey);
+                // Kayıt 28: roller kalktı; diskte kişinin adının baş harfi, halka ekip figürünün kenar rengi
+                Assert.AreEqual(Baskin.NameInitial(p.Name), p.Role, p.Name);
+                Assert.AreEqual("team.rim", p.RoleColorKey, p.Name);
                 Assert.IsNotEmpty(p.Name);
                 Assert.IsFalse(p.Lost);
                 Assert.IsNotEmpty(p.Outcome);
@@ -161,6 +162,7 @@ namespace Corrigible.Desk.Tests
                 rescued.Injury, "S16: yara satırı simülasyondan");
 
             // Dönen kişinin deneyimi: kademe ve puan bugünkü kişiden, kazanç SONUÇLAR'daki "+n deneyim" ile aynı formülden
+            string FieldMark = Loc.T("S Ü M").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)[0];
             foreach (var o in log.LiberationReward.Squad.Where(o => !o.Dead && !o.Down))
             {
                 var p = d.People.Single(x => x.PersonId == o.PersonId);
@@ -169,7 +171,8 @@ namespace Corrigible.Desk.Tests
                 int tier = sim.BoardSkillTier(person, o.Type), xp = person.Skill(o.Type);
                 int next = tier == 0 ? sim.B.boardTrainedAt : tier == 1 ? sim.B.boardExperiencedAt : tier == 2 ? sim.B.boardExpertAt : -1;
                 var candidates = Enumerable.Range(0, Math.Max(0, sim.B.boardWorkGain) + 1)
-                    .Select(g => next > 0 ? Loc.F("{0} +{1} · kademe {2} ({3}/{4})", type.Short, g, tier, xp, next) : Loc.F("{0} +{1} · kademe {2}", type.Short, g, tier))
+                    // Kayıt 28: deneyim SAHA ustalığına yazılır; harfi panonun ustalık harflerinden (TR S, EN F)
+                    .Select(g => next > 0 ? Loc.F("{0} +{1} · kademe {2} ({3}/{4})", FieldMark, g, tier, xp, next) : Loc.F("{0} +{1} · kademe {2}", FieldMark, g, tier))
                     .ToList();
                 CollectionAssert.Contains(candidates, p.Xp, p.Name);
             }

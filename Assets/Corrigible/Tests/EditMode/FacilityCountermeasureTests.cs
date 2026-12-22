@@ -331,7 +331,7 @@ namespace Corrigible.Tests
             Place(ana, Pt(0, 4));
             z = AddMachine(B, "dron", Pt(4, 4), 3);
             Assert.IsTrue(Baskin.DoAct(B, ana.Id, 4, 4));
-            Assert.AreEqual((3, 4), (z.X, z.Y), "dron çekildi");
+            Assert.AreEqual((1, 4), (z.X, z.Y), "dron çekildi (kayıt 28: kullananın yanına kadar)");
             // Vinç: cıvatalı çekilmez, hat orada biter
             B = FlatB(Lv(itme: 1));
             B.StillTurns = 99;

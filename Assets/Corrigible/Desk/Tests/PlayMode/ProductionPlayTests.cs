@@ -386,12 +386,12 @@ namespace Corrigible.Desk.Tests
             foreach (var s in samples.Where(s => s.At - t0 < delay - Tol))
                 Assert.AreEqual(0f, s.Cover, 1e-4f, "kapak " + delay + " s'den önce kalkmaz (" + (s.At - t0).ToString("0.000") + " s)");
             var coverDone = samples.First(s => s.Cover >= 0.9999f);
-            AssertDuration(coverDone.At - t0, delay + coverS, "kapak −178°'de (coverDelayS + bookCoverS)");
+            AssertDuration(coverDone.At - t0, delay + coverS, "kapak açık uçta (coverDelayS + bookCoverS)");
             var opened = samples.First(s => s.State == BookState.Open);
             AssertDuration(opened.At - t0, Mathf.Max(forward, delay + coverS), "defter açık (bookForwardS, örtüşük kapak)");
             Assert.Less(Vector3.Distance(FramePos(book), read.position), 1e-4f, "okuma pozu (recipeBook.readPoseLocal ±0,1 mm)");
             Assert.Less(Quaternion.Angle(FrameRot(book), read.rotation), 0.05f, "okuma pozunun eğimi (x −9°)");
-            Assert.AreEqual(-178f, End(book.Cover), 0.01f, "kapağın açık ucu manifestte −178°");
+            Assert.AreEqual(-180f, End(book.Cover), 0.01f, "kapağın açık ucu −180° (kayıt 28: menteşe sırtın ortasında, iki sayfa aynı düzlemde)");
             Assert.AreEqual(End(book.Cover), book.Cover.Value, 0.05f, "kapak açık uca oturdu");
             Assert.IsFalse(book.Leaf.gameObject.activeSelf, "açıkken yaprak gizli");
             Assert.IsTrue(book.PageLeft.gameObject.activeSelf && book.PageRight.gameObject.activeSelf, "açıkken sayfa tuvalleri açık");
@@ -1000,7 +1000,7 @@ namespace Corrigible.Desk.Tests
             var saved = SaveStore.Load();
             Assert.IsNotNull(saved, "kayıt dosyası yazıldı");
             Assert.AreEqual(GameRecord.CurrentVersion, saved.version, "kayıt biçimi");
-            Assert.AreEqual(27, GameRecord.CurrentVersion, "kayıt biçimi 27 (27: tur sınırı yok, üç telsiz istasyonu, pano kilitlenmez; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip, tesis baskını tek baskın kipi; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18 üretilmiş harita; 17 sonlar; 16 aday grubu)");
+            Assert.AreEqual(28, GameRecord.CurrentVersion, "kayıt biçimi 28 (28: roller kalktı, yetenek kitten, kişi üç eşya; 27: tur sınırı yok, üç telsiz istasyonu, pano kilitlenmez; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip, tesis baskını tek baskın kipi; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi; 18 üretilmiş harita; 17 sonlar; 16 aday grubu)");
             CollectionAssert.AreEqual(lines, ShiftPlayKit.CommandLines(saved), "kayıt dosyasının komutları canlıyla aynı");
 
             sounds?.Dispose();

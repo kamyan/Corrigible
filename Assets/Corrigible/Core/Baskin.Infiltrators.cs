@@ -59,7 +59,8 @@ namespace Corrigible.Core
         // çekilirse niyet yönünü ve menzilini korur; kanca önündeki ilk yeni engele çarpar.
         static void PlanTurncoat(BState b, Unit u, ref int order)
         {
-            string kind = UnitTypes[u.Type].Ability;
+            // Kayıt 28: dönek kişinin ilk kitinin yeteneği; kitsizse yaklaşır ve niyetsiz bekler
+            string kind = FirstAbility(u);
             var players = Alive(b, 'p').Where(IsSpecialist).ToList();
             u.Intent = null;
             u.Order = 0;

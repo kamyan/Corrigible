@@ -141,7 +141,7 @@ namespace Corrigible.Desk
 
         static readonly float[,] PocketFallback =
         {
-            { 26.5f, 114.4f, 189, 171.3f }, { 224.3f, 114.4f, 189, 171.3f }, { 422.1f, 114.4f, 189, 171.3f },
+            { 26.5f, 114.4f, 189, 194.3f }, { 224.3f, 114.4f, 189, 194.3f }, { 422.1f, 114.4f, 189, 194.3f },
             { 26.5f, 342.3f, 189, 113 }, { 224.3f, 342.3f, 189, 113 }, { 823.1f, 114.4f, 189, 171.3f },
             { 211.9f, 672.5f, 419.5f, 173.1f }, { 645.6f, 672.5f, 419.5f, 173.1f },
         };
@@ -340,7 +340,8 @@ namespace Corrigible.Desk
         /// <summary>Kişi fişinin boyu (token <c>cards.sizesMm.person</c>, Ek5-F3: 176,6 × 102,4 mm = 200 × 116 px).</summary>
         public static Vector2 PersonSizeMm => P("cards.sizesMm.person", 176.6f, 102.4f);
         /// <summary>Depodaki kit kartı (token <c>cards.sizesMm.itemDepot</c>, 140 × 76 px; Ek5-F8); çok türde küçülür (<see cref="DepotStack"/>).</summary>
-        public static Vector2 ItemDepotSizeMm => P("cards.sizesMm.itemDepot", 123.6f, 67.1f);
+        /// <summary>Depodaki kit kartının boyu: kayıt 28'den beri kişinin altındaki kit kâğıdınınki (<see cref="ItemChipSizeMm"/>).</summary>
+        public static Vector2 ItemDepotSizeMm => ItemChipSizeMm;
         /// <summary>Hammadde kartı (token <c>cards.sizesMm.material</c>, 112 × 76 px; Ek5-F8) ve seviyesi (Ek5-V248).</summary>
         public static Vector2 MaterialSizeMm => P("cards.sizesMm.material", 98.9f, 67.1f);
         public static float MaterialLevel => PocketLevel;
@@ -360,11 +361,10 @@ namespace Corrigible.Desk
             new Vector2(N("board.layoutMm.itemColumn[0]", 0), N("board.layoutMm.itemColumn[1]", 68) + N("board.layoutMm.itemColumn[2]", 25.6f) * row);
 
         /// <summary>
-        /// Eşyanın satırı: uzman ceplerinde (<see cref="IsFieldJob"/>) yuvasına göre sabit (kit 0, zırh 1, yardımcı 2; boş yuvanın
-        /// kesik çerçevesi o satırda kalır), başka yerde (üretim, mutfak, deste, GÖZETİM, gelişim) sahibin eşyaları arasındaki sıkıştırılmış sıra.
+        /// Eşyanın satırı: sahibin eşyaları arasındaki sıra (kitler, sonra zırh, sonra yardımcılar). Kayıt 28'den beri kadro cebinde de yuvalar
+        /// türe bağlı değildir: üç satırın her biri herhangi bir eşya, boş kalan satırların kesik çerçevesi altta durur.
         /// </summary>
-        public static int ItemRow(string ownerJob, ItemSlotKind slot, int compressedIndex) =>
-            IsFieldJob(ownerJob) ? Mathf.Clamp((int)slot, 0, 2) : Mathf.Clamp(compressedIndex, 0, 2);
+        public static int ItemRow(int compressedIndex) => Mathf.Clamp(compressedIndex, 0, KitPaperLayout.MaxRows - 1);
         /// <summary>Kit kâğıdının seviyesi: fiş gibi <see cref="PaperLiftMm"/> önde (Ek5-V248); sıkışık dizide alttakiler arkada (<see cref="KitRow.FrontMm"/>).</summary>
         public static float ItemLevel(int n) => PocketLevel;
 
@@ -374,25 +374,48 @@ namespace Corrigible.Desk
 
         /// <summary>
         /// Depoda <paramref name="n"/> dolu yığın varken c. kit kartının yeri (0 = ilk; önce kitler <see cref="KitKinds"/> sırasıyla, sonra ekipman).
-        /// Üç türe kadar tasarımın sırası: ilki <c>kitsX[0]</c>, adım <c>kitStepMax</c> (150 px), boy <see cref="ItemDepotSizeMm"/>. Daha çok türde kartlar
-        /// aynı alanda üç sütunlu ızgaraya dizilir: örtüşmezler, rafı ve KİTLER bandının enini aşmazlar (token <c>board.k4v8.depot</c>; Ek5-S132).
+        /// Kayıt 28: kart kişinin altındaki kit kâğıdının boyundadır (<see cref="ItemChipSizeMm"/>, 200 × 26 px); <c>depot.chip.max</c> türe kadar
+        /// <c>depot.chip.columns</c> sütunda satır satır dizilir (<see cref="DepotArea"/>, KİTLER bandının altından). Daha çok türde kartlar aynı alanda
+        /// üç sütunlu ızgaraya dizilir: örtüşmezler, rafı ve KİTLER bandının enini aşmazlar (token <c>board.k4v8.depot</c>; Ek5-S132).
         /// </summary>
         public static Rect DepotStack(int c, int n)
         {
-            var size = ItemDepotSizeMm;
-            var first = new Vector2(N("board.layoutMm.kitsX[0]", 722.4f), N("board.layoutMm.kitsY", 570.1f)) - size / 2;
-            int rows = DepotRows(n);
-            if (rows == 1) return new Rect(first + new Vector2(N("board.layoutMm.kitStepMax", 132.5f) * c, 0), size);
-            int columns = DepotColumns;
+            var area = DepotArea;
+            if (n <= DepotChipMax)
+            {
+                var size = ItemChipSizeMm;
+                var chipGap = P("board.k4v8.depot.chip.gap", 8, 2) / PxPerMm;
+                return new Rect(area.position + Vector2.Scale(size + chipGap, new Vector2(c % DepotChipColumns, c / DepotChipColumns)), size);
+            }
+            int rows = DepotRows(n), columns = DepotColumns;
             var gap = P("board.k4v8.depot.gap", 5, 2) / PxPerMm;
-            float right = KitBand.xMax - N("board.k4v8.depot.right", 5) / PxPerMm;
-            var cell = new Vector2((right - first.x - gap.x * (columns - 1)) / columns, (size.y - gap.y * (rows - 1)) / rows);
-            return new Rect(first + Vector2.Scale(cell + gap, new Vector2(c % columns, c / columns)), cell);
+            var cell = new Vector2((area.width - gap.x * (columns - 1)) / columns, (area.height - gap.y * (rows - 1)) / rows);
+            return new Rect(area.position + Vector2.Scale(cell + gap, new Vector2(c % columns, c / columns)), cell);
+        }
+
+        /// <summary>Kit kartlarının alanı (mm, y aşağı): KİTLER bandının <c>depot.chip.top</c> px altından, tasarımın ilk kit kartının sol kenarından
+        /// (<c>px.kit.card[0]</c>) bandın sağ payına (<c>depot.right</c>) dek; boyu satırlarca kit kâğıdı ve araları.</summary>
+        public static Rect DepotArea
+        {
+            get
+            {
+                float left = PxToMm(new Vector2(N("board.k4v8.px.kit.card[0]", 938), 0)).x;
+                float top = KitBand.yMax + N("board.k4v8.depot.chip.top", 2) / PxPerMm;
+                float right = KitBand.xMax - N("board.k4v8.depot.right", 5) / PxPerMm;
+                int rows = Mathf.CeilToInt(DepotChipMax / (float)DepotChipColumns);
+                float height = ItemChipSizeMm.y * rows + P("board.k4v8.depot.chip.gap", 8, 2).y / PxPerMm * (rows - 1);
+                return new Rect(left, top, right - left, height);
+            }
         }
 
         static int DepotColumns => Mathf.Max(1, Mathf.RoundToInt(N("board.k4v8.depot.columns", 3)));
-        /// <summary>Depodaki kit kartlarının satır sayısı: tasarımın sırası 1, ızgarada 2–4 (en çok on iki tür).</summary>
-        public static int DepotRows(int n) => n <= N("board.k4v8.depot.rowMax", 3) ? 1 : (n + DepotColumns - 1) / DepotColumns;
+        static int DepotChipColumns => Mathf.Max(1, Mathf.RoundToInt(N("board.k4v8.depot.chip.columns", 2)));
+        /// <summary>Kit kâğıdı boyunda dizilen en çok tür sayısı (ötesi ızgara).</summary>
+        public static int DepotChipMax => Mathf.Max(1, Mathf.RoundToInt(N("board.k4v8.depot.chip.max", 6)));
+        /// <summary>Depodaki kit kartlarının satır sayısı: kit kâğıdı boyunda 1–3, ızgarada 3–4 (en çok on iki tür).</summary>
+        public static int DepotRows(int n) => n <= DepotChipMax ? (n + DepotChipColumns - 1) / DepotChipColumns : (n + DepotColumns - 1) / DepotColumns;
+        /// <summary>Kartın boy biçimi (gölge mesh'inin sırası, <see cref="ItemDepotFace"/>): 0 kit kâğıdı boyu, sonra ızgaranın satır sayısına göre.</summary>
+        public static int DepotShape(int n) => n <= DepotChipMax ? 0 : DepotRows(n) - DepotRows(DepotChipMax + 1) + 1;
 
         /// <summary>i. kit türünün yeri beş kit yığını da doluyken (ekipman yokken; Kit_0..4 çapaları).</summary>
         public static Vector2 Kit(int i) => DepotStack(i, KitKinds.Length).center;

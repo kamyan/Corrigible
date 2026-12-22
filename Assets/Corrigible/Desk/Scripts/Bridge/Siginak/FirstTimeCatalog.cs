@@ -71,14 +71,14 @@ namespace Corrigible.Desk.Bridge
         // Notun metni tam cümle (Ek5-S118 a: bir-üç cümle); tahtanın üzerine gelme satırları noktasızdır, onlar kullanılmaz
         static readonly string TargetBody = Loc.N("Hedef dolabı kırılınca kaçış başlar: bütün ekip girişten çıkmalı.");
         static readonly string CoreBody = Loc.N("Çekirdek kırılınca kaçış başlar: bütün ekip girişten çıkmalı.");
-        static readonly string EscapeBody = Loc.N("Kaçış başladı: bütün ekip girişten çıkmalı. Kapıya basan uzman tesisten çıkar.");
+        static readonly string EscapeBody = Loc.N("Kaçış başladı: bütün ekip girişten çıkmalı. Kapıya gelen kişi kartın Çık satırıyla tesisten çıkar.");
         static readonly string CableBody = Loc.N("Üstünden yürünür; üstüne itilen ya da çekilen birim 1 hasar alır.");
         static readonly string CrackBody = Loc.N("Duvar çatladı: bir vuruş daha onu yıkar.");
         static readonly string DefenseBody = Loc.N("Savunma · barikat: odanın ilk turu makinesizdir; ekibi yerleştir, engel kur.");
         // Baskın: yeni satırlar (21 Aralık 2026)
-        static readonly string ShutterBody = Loc.N("Ağır kepengi iki uzman aynı tur bitişik karelerden E ile kaldırır. Kalkan kepenk açık kalır; makineler de geçer.");
-        static readonly string BigCrateBody = Loc.N("Büyük sandığı iki uzman aynı tur bitişik karelerden E ile açar. Baskın kazanılırsa ek metal ve devre getirir.");
-        static readonly string VentBody = Loc.N("Analist E ile menfezden öbür uca geçer: yürüyüş sayılır, yeteneği kalır.");
+        static readonly string ShutterBody = Loc.N("Ağır kepengi iki kişi aynı tur bitişik karelerden kaldırır. Kalkan kepenk açık kalır; makineler de geçer.");
+        static readonly string BigCrateBody = Loc.N("Büyük sandığı iki kişi aynı tur bitişik karelerden açar. Baskın kazanılırsa ek metal ve devre getirir.");
+        static readonly string VentBody = Loc.N("Her kişi menfezden öbür uca geçer: yürüyüş sayılır, yeteneği kalır. Menfez ucuna yürüyen de aynı tur geçer.");
         static readonly string SpawnerBody = Loc.N("Makineler kopya dolabının yanındaki kırmızı halkalı karelerde uyanır. Dolap kırılınca oradan makine uyanmaz.");
         static readonly string CoolerBody = Loc.N("Kırılan soğutma ünitesi patlar: dört yanındaki herkes 1 hasar alır.");
         static readonly string TurncoatBody = Loc.N("Sahadaki bir uzman taraf değiştirdi: artık makinelerle birlikte. Onu tahtada yere indirirsen dönüşte tecritte kararını bekler; ayakta kalır ya da tahtadan düşerse kaybedilir.");

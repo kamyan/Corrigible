@@ -36,7 +36,9 @@ namespace Corrigible.Desk
 
         public void Render(RaidViewModel vm)
         {
-            bool shown = !RaidTurnPanelView.Over(vm) && !vm.EndConfirm, moving = vm.Phase == "enemy";
+            // Reddedilen oda raporu (olmamalı; RaidDataSource.FailRoom): oda bitmiş olsa da EMRİ İLET görünür ve yeniden dener (olay şeridi bunu söyler)
+            bool retry = vm.EventHeld != null;
+            bool shown = (retry || !RaidTurnPanelView.Over(vm)) && !vm.EndConfirm, moving = vm.Phase == "enemy";
             gameObject.SetActive(shown);
             var t = RaidTheme.Active;
             if (!shown || t == null) return;
@@ -47,24 +49,12 @@ namespace Corrigible.Desk
             undoLabel.text = Loc.T("Geri al"); t.steelText.Paint(undoLabel, ink);
 
             end.gameObject.SetActive(!moving); machines.gameObject.SetActive(moving);
-            end.interactable = !vm.Locked && !vm.Paused;
+            end.interactable = (retry || !vm.Locked) && !vm.Paused;
             endLabel.text = Loc.T("EMRİ İLET");
-            t.steelText.Paint(endLabel, t.Get(Ink + "go")); t.steelText.Paint(endKeyText, t.Get(Ink + "go"));
-            PlaceKey(t);
+            t.steelText.Paint(endLabel, t.Get(Ink + "go")); RaidKeyCaps.Hide(endKey);
 
             machinesTitle.text = Loc.T("MAKİNELER OYNUYOR"); t.steelText.Paint(machinesTitle, t.Get(Ink + "mute"));
-            machinesHint.text = vm.FastMachines ? Loc.T("Boşluk · normal hız") : Loc.T("Boşluk · hızlı yürüt"); t.steelText.Paint(machinesHint, t.Get(Ink + "off"));
-        }
-
-        /// <summary>Enter'in eni yazısından; EMRİ İLET'in yazısı onun soluna sığmıyorsa iki satırlı düzen (<c>hud.ek5.end.en</c>).</summary>
-        void PlaceKey(RaidTheme t)
-        {
-            float N(string k) => t.Number(EndKey + k);
-            float width = endKeyText.preferredWidth + N("key.padPx"), left = N("sizePx[0]") - N("key.rightPx") - width;
-            bool tight = N("label.xPx") + endLabel.preferredWidth + N("en.gapPx") > left;
-            endKey.rectTransform.sizeDelta = new Vector2(width, N("key.heightPx"));
-            endKey.rectTransform.anchoredPosition = new Vector2(left, -N(tight ? "en.keyYPx" : "key.yPx"));
-            endLabel.rectTransform.anchoredPosition = new Vector2(N("label.xPx"), -N(tight ? "en.baselinePx" : "label.baselinePx"));
+            RaidKeyCaps.Hide(machinesHint);
         }
 
         void Update() { var t = RaidTheme.Active; if (t != null) Lift(t, end, endHover, endFace); }

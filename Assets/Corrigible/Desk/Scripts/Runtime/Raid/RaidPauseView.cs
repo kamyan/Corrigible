@@ -32,7 +32,7 @@ namespace Corrigible.Desk
             curtain.color = t.Get(Key + "curtain");
             title.text = Loc.T("DURAKLATILDI"); t.steelText.Paint(title, t.Get(Ink + "ink"));
             resumeLabel.text = Loc.T("Devam et"); t.steelText.Paint(resumeLabel, t.Get(Ink + "ink"));
-            t.steelText.Paint(resumeKey, t.Get(Ink + "mute"));
+            RaidKeyCaps.Hide(resumeKey);
         }
     }
 }

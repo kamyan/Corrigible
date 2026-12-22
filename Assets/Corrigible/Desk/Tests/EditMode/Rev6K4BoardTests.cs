@@ -65,9 +65,9 @@ namespace Corrigible.Desk.Tests
                 for (int j = i + 1; j < named.Count; j++)
                     Assert.IsFalse(named[i].rect.Overlaps(named[j].rect), named[i].name + " ile " + named[j].name + " kesişmez");
             // Ek 5 · F2 (PROMPT §2.2): cepler 214 × 194 ve 214 × 128 px; bantlar ceplerin üst kenarında, ayrı kâğıt
-            Assert.AreEqual(new Rect(26.5f, 114.4f, 189, 171.3f), BoardLayout.Pocket("tek"));
-            Assert.AreEqual(new Rect(224.3f, 114.4f, 189, 171.3f), BoardLayout.Pocket("emp"));
-            Assert.AreEqual(new Rect(422.1f, 114.4f, 189, 171.3f), BoardLayout.Pocket("ana"));
+            Assert.AreEqual(new Rect(26.5f, 114.4f, 189, 194.3f), BoardLayout.Pocket("tek"));   // kayıt 28: üç kit kâğıdı (220 px)
+            Assert.AreEqual(new Rect(224.3f, 114.4f, 189, 194.3f), BoardLayout.Pocket("emp"));   // kayıt 28: üç kit kâğıdı (220 px)
+            Assert.AreEqual(new Rect(422.1f, 114.4f, 189, 194.3f), BoardLayout.Pocket("ana"));   // kayıt 28: üç kit kâğıdı (220 px)
             Assert.AreEqual(new Rect(26.5f, 342.3f, 189, 113), BoardLayout.Pocket("craft"));
             Assert.AreEqual(new Rect(224.3f, 342.3f, 189, 113), BoardLayout.Pocket("cook"));
             Assert.AreEqual(new Rect(625.2f, 114.4f, 189, 171.3f), BoardLayout.Bosta);
@@ -160,9 +160,9 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Ek5-F8 (kaynak/three/k4v8.js): hammadde kartları (434 + 120 i, 638, 112 × 76) px, kit kartları (938 + 150 i, 638, 140 × 76) px, üçe kadar
-        /// tür. Daha çok türde (en çok on iki: beş kit, yedi ekipman) kartlar aynı alanda ızgara: örtüşmez, KİTLER bandının eninde ve rafın (716)
-        /// üstünde kalır. Kit_0..4 çapaları beş kitin hepsi doluyken.
+        /// Ek5-F8 (kaynak/three/k4v8.js): hammadde kartları (434 + 120 i, 638, 112 × 76) px. Kayıt 28: KİTLER kartları kişinin altındaki kit kâğıdı
+        /// boyunda (200 × 26 px), iki sütun, altı türe kadar (938 + 208 i, 632 + 28 j). Daha çok türde (en çok on iki: beş kit, yedi ekipman) kartlar
+        /// aynı alanda üç sütunlu ızgara: örtüşmez, KİTLER bandının eninde ve rafın (716) üstünde kalır. Kit_0..4 çapaları beş kitin hepsi doluyken.
         /// </summary>
         [Test]
         public void DepotStacks_DesignRow_ThenGridWithoutOverlap()
@@ -180,16 +180,17 @@ namespace Corrigible.Desk.Tests
                 Near(new Rect(434 + 120 * i, 638, 112, 76), Px(m), "hammadde " + i);
                 materials.Add(m);
             }
-            int rowMax = 3, most = BoardLayout.KitKinds.Length + BoardLayout.GearKinds.Length;
+            int chips = BoardLayout.DepotChipMax, most = BoardLayout.KitKinds.Length + BoardLayout.GearKinds.Length;
+            Assert.AreEqual(6, chips, "kit kâğıdı boyunda altı tür");
             for (int n = 1; n <= most; n++)
             {
-                Assert.AreEqual(n <= rowMax, BoardLayout.DepotRows(n) == 1, n + " tür: tasarımın sırası");
+                if (n <= chips) Assert.AreEqual((n + 1) / 2, BoardLayout.DepotRows(n), n + " tür: iki sütun");
                 var cards = new List<Rect>();
                 for (int c = 0; c < n; c++)
                 {
                     var r = BoardLayout.DepotStack(c, n);
                     string what = n + " türün " + c + ". kartı";
-                    if (n <= rowMax) Near(new Rect(938 + 150 * c, 638, 140, 76), Px(r), what);
+                    if (n <= chips) Near(new Rect(938 + 208 * (c % 2), 632 + 28 * (c / 2), 200, 26), Px(r), what);
                     Assert.GreaterOrEqual(r.yMin, BoardLayout.KitBand.yMax, what + " bandın altında");
                     Assert.LessOrEqual(Px(r).yMax, 716f, what + " rafın üstünde");
                     Assert.GreaterOrEqual(r.xMin, BoardLayout.KitBand.xMin, what + " bandın solunu aşmaz");
@@ -257,9 +258,9 @@ namespace Corrigible.Desk.Tests
         static Vector2 Span(KitRow r) => new Vector2(58 + r.CentrePx - r.HeightPx / 2, 58 + r.CentrePx + r.HeightPx / 2);
 
         /// <summary>
-        /// Ek 5 · F4 (PROMPT §2.2, Ek5-S3): uzman cebinde kit ve zırh kâğıdı y 292 ve 321'de (px; fişten 122 ve 151), 200 × 26; token
-        /// <c>board.layoutMm.itemColumn</c> aynı yeri mm'de söyler (y 231,0 ve 256,6; adım 25,6). Yardımcı doluyken üç kâğıt 22 px, y 290 / 313 /
-        /// 336. Satır uzman cebinde yuvaya göre sabit, başka yerde sıkışık. Üçünün derinliği aynı.
+        /// Ek 5 · F4 (PROMPT §2.2): kit kâğıdı y 292 ve 321'de (px; fişten 122 ve 151), 200 × 26; token <c>board.layoutMm.itemColumn</c> aynı yeri
+        /// mm'de söyler (y 231,0 ve 256,6; adım 25,6). Kayıt 28: kadro cebinde hep üç tam boy kâğıt, y 292 / 321 / 350, cep 380 px'te biter (BASKIN
+        /// KADROSU bandı başlıkların yerinde). Satır her yerde eşyaların sırası. Üçünün derinliği aynı. Depo kartı kit kâğıdı boyunda.
         /// </summary>
         [Test]
         public void ItemOffset_KitPapersUnderTheSlip_Y231_Step25_6()
@@ -271,32 +272,30 @@ namespace Corrigible.Desk.Tests
                 var c = BoardLayout.CardCentre(job);
                 Assert.AreEqual(new[] { 231f, 256.6f }, new[] { 0, 1 }.Select(n => Mathf.Round((c + BoardLayout.ItemOffsetMm(n)).y * 10 - BoardLayout.ItemChipSizeMm.y * 5) / 10).ToArray(), job + ": kâğıtların üst kenarı mm");
                 float top = BoardLayout.MmToPx(c).y - 58;
-                foreach (var (rows, tops, h) in new[] { (2, new[] { 292f, 321f }, 26f), (3, new[] { 290f, 313f, 336f }, 22f) })
+                var stack = Stack(job, 3);
+                var tops = new[] { 292f, 321f, 350f };
+                for (int i = 0; i < 3; i++)
                 {
-                    var stack = Stack(job, rows);
-                    for (int i = 0; i < rows; i++)
-                    {
-                        Assert.AreEqual(tops[i], top + Span(stack[i]).x, 0.15f, job + ": " + rows + " satırda " + i + ". kâğıdın üstü px");
-                        Assert.AreEqual(h, stack[i].HeightPx, 1e-3f);
-                        Assert.AreEqual(0f, stack[i].FrontMm, 1e-5f, "aralıklı kâğıtlar aynı derinlikte");
-                    }
-                    Assert.Less(top + Span(stack[rows - 1]).y, 360f, job + ": BASKIN KADROSU bandının üstünde");
+                    Assert.AreEqual(tops[i], top + Span(stack[i]).x, 0.15f, job + ": " + i + ". kâğıdın üstü px");
+                    Assert.AreEqual(26f, stack[i].HeightPx, 1e-3f, job + ": tam boy");
+                    Assert.AreEqual(0f, stack[i].FrontMm, 1e-5f, "aralıklı kâğıtlar aynı derinlikte");
                 }
-                Assert.AreEqual(2, KitPaperLayout.RowCount(job, 0, false), job + ": eşyasız cepte de iki yuva");
-                Assert.AreEqual(3, KitPaperLayout.RowCount(job, 1, true), job + ": yalnız yardımcı: üç satır");
-                Assert.AreEqual(0, BoardLayout.ItemRow(job, ItemSlotKind.Kit, 2), job + ": kit 0. satır");
-                Assert.AreEqual(1, BoardLayout.ItemRow(job, ItemSlotKind.Armor, 0), job + ": zırh 1. satır (kit yokken de)");
-                Assert.AreEqual(2, BoardLayout.ItemRow(job, ItemSlotKind.Aid, 0), job + ": yardımcı 2. satır");
+                Assert.LessOrEqual(top + Span(stack[2]).y, 380f + 0.15f, job + ": cebin içinde (ÜRETİM ve MUTFAK bantları 392'de)");
+                Assert.AreEqual(3, KitPaperLayout.RowCount(job, 0), job + ": eşyasız cepte de üç yuva");
+                Assert.AreEqual(3, KitPaperLayout.RowCount(job, 1), job + ": tek eşyada da üç yuva");
             }
-            foreach (var job in new[] { "craft", "cook" }) Assert.AreEqual(0, BoardLayout.ItemRow(job, ItemSlotKind.Aid, 0), job + ": sıkıştırılmış (yardımcı tek başına 0. satır)");
-            Assert.AreEqual(1, BoardLayout.ItemRow(null, ItemSlotKind.Aid, 1), "destede sıkıştırılmış sıra");
-            Assert.AreEqual(2, BoardLayout.ItemRow("rest", ItemSlotKind.Kit, 5), "sıra 2'de kırpılır");
+            var craft = Stack("craft", 3);
+            Assert.AreEqual(22f, craft[0].HeightPx, 1e-3f, "üretimde üç kâğıt alçalır (Ek5-S3)");
+            Assert.AreEqual(1, KitPaperLayout.RowCount("craft", 1), "başka yerde eşya kadar");
+            Assert.AreEqual(0, BoardLayout.ItemRow(0));
+            Assert.AreEqual(1, BoardLayout.ItemRow(1));
+            Assert.AreEqual(2, BoardLayout.ItemRow(5), "sıra 2'de kırpılır");
             Assert.AreEqual(new Vector2(176.6f, 102.4f), BoardDragController.CardSizeMm(BoardCardKind.Person), "sürükleme kişi kartı boyunu BoardLayout'tan alır");
-            Assert.AreEqual(new Vector2(123.6f, 67.1f), BoardDragController.CardSizeMm(BoardCardKind.Item), "depodaki eşya kartı (Ek5-F8: 140 × 76 px)");
+            Assert.AreEqual(new Vector2(176.6f, 23f), BoardDragController.CardSizeMm(BoardCardKind.Item), "depodaki eşya kartı kit kâğıdı boyunda (kayıt 28)");
         }
 
         /// <summary>
-        /// Ek5-S127 (a): uzman cebi dışında kâğıtlar yerin sınırında sıkışır. ÜRETİM ve MUTFAK'ta son kâğıt HAMMADDE bandının (600 px) üstünde biter;
+        /// Ek5-S127 (a): kadro cebi dışında kâğıtlar yerin sınırında sıkışır; kadro cebinde (kayıt 28) üç tam boy kâğıt cebin altında (380 px) biter. ÜRETİM ve MUTFAK'ta son kâğıt HAMMADDE bandının (600 px) üstünde biter;
         /// GÖZETİM'de F5'in üç kutusunun altında başlar, İŞ EMRİ formunun üstünde biter; gelişimde panonun iç kenarını aşmaz; BOŞTA'nın açık elinde cebin altında (354 px) biter (Ek5-F5). Adın harfleri hiçbir
         /// dizide örtülmez: alttaki kâğıdın yazısız payı (harf üstü tabandan 10 px) kadar biner.
         /// </summary>
@@ -309,7 +308,7 @@ namespace Corrigible.Desk.Tests
                 string what = (job ?? "BOŞTA") + " · " + rows;
                 var stack = Stack(job, rows);
                 float slipTop = BoardLayout.MmToPx(job == null ? BoardLayout.Deck(true) : BoardLayout.CardCentre(job)).y - 58;
-                float limit = job == "craft" || job == "cook" ? 600 : job == BoardLayout.WatchJob ? 390.1f : job == "gelisim_har" ? 30.449f + BoardLayout.InnerHeightMm * BoardLayout.PxPerMm : job == null ? 354.2f : 360;
+                float limit = job == "craft" || job == "cook" ? 600 : job == BoardLayout.WatchJob ? 390.1f : job == "gelisim_har" ? 30.449f + BoardLayout.InnerHeightMm * BoardLayout.PxPerMm : job == null ? 354.2f : 380.1f;
                 Assert.Less(slipTop + Span(stack[rows - 1]).y, limit, what + ": son kâğıdın altı");
                 if (job == BoardLayout.WatchJob) Assert.GreaterOrEqual(slipTop + Span(stack[0]).x, 327.9f, what + ": kutuların altında");
                 if (job == "gelisim_har") Assert.GreaterOrEqual(Span(stack[0]).x, PersonCardLayout.StatValueY + 2, what + ": fişin değerlerini örtmez");
@@ -323,23 +322,22 @@ namespace Corrigible.Desk.Tests
             }
         }
 
-        /// <summary>PROMPT §2.5: sığmayan ad iki satıra sarar, kâğıt 26 → 44 px. Cepte iki kâğıt birden uzarsa dizi sıkışır, cepten taşmaz (cebin altı
-        /// 354 px); iki satıra yer kalmayan dizide adlar tek satıra iner. Üç kâğıdın sonuncusu cebi aşar, bandın üstünde kalır (Ek5-S3).</summary>
+        /// <summary>PROMPT §2.5: sığmayan ad iki satıra sarar, kâğıt 26 → 44 px. Kadro cebinde (kayıt 28) üç kâğıt cebin altına (380 px) dek sığar;
+        /// iki satıra yer kalmayan kâğıdın adı tek satıra iner, dizi cepten taşmaz.</summary>
         [Test]
         public void KitStack_WrappedNames_StayInThePocket()
         {
             const float Mm = 0.12f;   // token yerleri 0,1 mm'ye yuvarlı (0,113 px)
             float slipTop = BoardLayout.MmToPx(BoardLayout.CardCentre("tek")).y - 58, floor = BoardLayout.MmToPx(BoardLayout.Pocket("tek").max).y;
-            Assert.AreEqual(354f, floor, Mm, "cebin alt kenarı px");
-            foreach (int wraps in new[] { 0, 1, 2, 3 })
+            Assert.AreEqual(380f, floor, Mm, "cebin alt kenarı px");
+            for (int wraps = 0; wraps < 8; wraps++)
             {
-                var stack = Stack("tek", 2, wraps);
-                for (int i = 0; i < 2; i++)
-                    Assert.IsTrue((wraps & (1 << i)) != 0 ? KitPaperLayout.FitsTwoLines(stack[i].HeightPx) : stack[i].HeightPx < 26.01f, "sarma " + wraps + ", satır " + i + ": " + stack[i].HeightPx);
-                Assert.LessOrEqual(slipTop + Span(stack[1]).y, floor + Mm, "sarma " + wraps + ": cepten taşmaz");
-                Assert.LessOrEqual(Span(stack[0]).y, Span(stack[1]).x + 0.01f, "sarma " + wraps + ": kâğıtlar kesişmez");
+                var stack = Stack("tek", 3, wraps);
+                for (int i = 0; i < 3; i++)
+                    if (stack[i].HeightPx > 26.01f)
+                        Assert.IsTrue((wraps & (1 << i)) != 0 && KitPaperLayout.FitsTwoLines(stack[i].HeightPx), "sarma " + wraps + ", satır " + i + ": " + stack[i].HeightPx);
+                Assert.LessOrEqual(slipTop + Span(stack[2]).y, floor + Mm, "sarma " + wraps + ": cepten taşmaz");
             }
-            for (int wraps = 0; wraps < 8; wraps++) Assert.LessOrEqual(slipTop + Span(Stack("tek", 3, wraps)[2]).y, 358f + Mm, "üç kâğıt, sarma " + wraps + ": bandın (360) üstünde");
             Assert.AreEqual(44f, Stack("cook", 1, 1)[0].HeightPx, 1e-3f, "tek sarmış ad tam boyunda");
             CollectionAssert.AreEqual(Stack("gelisim_har", 2).Select(r => r.CentrePx), Stack("gelisim_har", 2, 3).Select(r => r.CentrePx), "yer yoksa tek satırlık dizi");
         }

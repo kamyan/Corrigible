@@ -14,9 +14,9 @@ namespace Corrigible.Desk
 
     /// <summary>
     /// Ek 5 · Ek5-F4 (PROMPT_rev6_ek5.md §2.2–§2.5; kaynak/three/k4v8.js slip(), slipEmpty()): kişinin eşyası, fişin altında adı yazılı kâğıtlar
-    /// (200 × 26 px). Ölçüler tasarım pikseli (token <c>board.k4v8.kit</c>, <c>type.kitPaper</c>; yer <c>board.layoutMm.itemColumn</c>). Uzman cebinde iki
-    /// yuva vardır (kit, zırh), dizi cebin altında biter; yardımcı doluyken üçüncü kâğıt gelir, üçü 22 px olur ve sonuncusu cebi 4 px aşar (Ek5-S3;
-    /// <c>lowLimit</c>). Başka yerde kâğıtlar altına sığdığı kadar dizilir:
+    /// (200 × 26 px). Ölçüler tasarım pikseli (token <c>board.k4v8.kit</c>, <c>type.kitPaper</c>; yer <c>board.layoutMm.itemColumn</c>). Kadro cebinde her
+    /// zaman üç yuva vardır, her biri herhangi bir eşya (kayıt 28); üçü de tam boydur (<c>place.field.lowRows</c>), dizi cebin altında biter. Başka yerde
+    /// üç kâğıt 22 px olur (Ek5-S3), kâğıtlar altına sığdığı kadar dizilir:
     /// önce ara kapanır, sonra kâğıtlar alçalır, sonra dizi fişe yaklaşır, en son üst kâğıt alttakinin yazısız üst payına biner (Ek5-S127). Saf hesap.
     /// </summary>
     public static class KitPaperLayout
@@ -54,8 +54,8 @@ namespace Corrigible.Desk
             BoardLayout.IsFieldJob(job) ? "field" : job == "craft" || job == "cook" ? "craft" : job == BoardLayout.WatchJob ? "watch"
             : BoardLayout.IsDevelopJob(job) ? "develop" : "deck";
 
-        /// <summary>Fişin altındaki yuva sayısı: uzman cebinde iki, yardımcı doluyken üç; başka yerde eşya kadar.</summary>
-        public static int RowCount(string job, int items, bool aid) => BoardLayout.IsFieldJob(job) ? (aid ? 3 : 2) : Mathf.Min(items, MaxRows);
+        /// <summary>Fişin altındaki yuva sayısı: kadro cebinde hep üç (kişi en çok üç eşya taşır), başka yerde eşya kadar.</summary>
+        public static int RowCount(string job, int items) => BoardLayout.IsFieldJob(job) ? MaxRows : Mathf.Min(items, MaxRows);
 
         /// <summary>
         /// Dizinin satırlarını yazar (<paramref name="into"/> en az <see cref="MaxRows"/>). <paramref name="wraps"/>: n. biti adı iki satıra saran satır;
@@ -72,7 +72,7 @@ namespace Corrigible.Desk
             float step = (BoardLayout.ItemOffsetMm(1).y - BoardLayout.ItemOffsetMm(0).y) * ppm;
             float min = N(key + "min", slip + 2), first = N(key + "first", column), limit = N(key + "limit", 184);
             float single = size.y, gap = step - size.y, tall = WrapHeightPx;
-            if (rows == MaxRows)
+            if (rows >= N(key + "lowRows", MaxRows))
             {
                 first = Mathf.Max(min, first + N(Kit + "lowShift", -2));
                 tall -= single - low;

@@ -8,51 +8,49 @@ namespace Corrigible.Desk.Bridge
     /// <summary>İsimli saha kadrosu ve kayıt komutundan gerçek ganimet; canlı durumu değiştirmeyen kâğıt izdüşümü.</summary>
     public static class RaidPaperFacts
     {
+        /// <summary>Baskın kadrosunun üç yeri, cep sırasıyla. Kayıt 28: rol yok; diskte kişinin adının baş harfi (baskındaki taşla aynı), üç satırda
+        /// taşıdığı eşyalar sırayla (kitler, zırh, yardımcılar; <see cref="PlanningBoardData.MaxItems"/>).</summary>
         public static List<SlipMember> Members(Simulation sim)
         {
             var slots = sim.PlanningSquad();
-            return PlanningBoardData.FieldJobs.Select(role =>
+            return PlanningBoardData.FieldJobs.Select(job =>
             {
-                var p = sim.Board.People.FirstOrDefault(x => x.Alive && x.Job == role);
-                var slot = slots.FirstOrDefault(x => x.Type == role);
-                var items = sim.Board.Equipment.Where(e => p != null && e.OwnerId == p.Id).ToArray();
-                string[] gear = { Item(items, e => e.Kind == "kit_" + role), Item(items, e => e.Kind == "armor"), Utility(sim, items, slot) };
+                var p = sim.Board.People.FirstOrDefault(x => x.Alive && x.Job == job);
+                var slot = p == null ? null : slots.FirstOrDefault(x => x.PersonId == p.Id);
+                var items = sim.Board.Equipment.Where(e => p != null && e.OwnerId == p.Id).OrderBy(e => Rank(e.Kind)).ToArray();
+                var gear = new string[PlanningBoardData.MaxItems];
+                for (int i = 0; i < gear.Length; i++) gear[i] = i < items.Length ? ItemLine(sim, items[i], slot) : null;
                 return new SlipMember
                 {
-                    Letter = Baskin.UnitTypes[role].Short, PersonId = p?.Id, Name = p?.Name ?? Loc.T("KADRO EKSİK"),
-                    Profession = p == null ? Baskin.UnitTypes[role].Name : Loc.T(p.Profession), Missing = p == null,
+                    Letter = p == null ? "—" : Baskin.NameInitial(p.Name), PersonId = p?.Id, Name = p?.Name ?? Loc.T("KADRO EKSİK"),
+                    Profession = p == null ? Baskin.UnitTypes[Baskin.FieldType].Name : Loc.T(p.Profession), Missing = p == null,
                     // Baskına çıkacak can kadro yuvasından (yarım tayında eksik çıkar; Core PlanningSquad); yuva yoksa kişinin canı
                     Health = slot?.Hp ?? p?.Hp ?? 0, MaxHealth = p?.MaxHp ?? 0, Hp = p == null ? "—" : Loc.F("{0}/{1}", slot?.Hp ?? p.Hp, p.MaxHp),
                     Stats = p == null ? "—" : Loc.F("CAN {0}/{1} · HAR {2} · GÜÇ {3}", slot?.Hp ?? p.Hp, p.MaxHp, slot?.Move ?? p.Move, slot?.Power ?? p.Power),
                     // Ek 4 · E3 4d (tasarım K23): görev fişinin sağ sütunu iki satır; var olan çeviri satırlarından
                     HpLine = p == null ? "—" : Loc.F("CAN {0}", Loc.F("{0}/{1}", slot?.Hp ?? p.Hp, p.MaxHp)),
                     MoveLine = p == null ? null : Loc.F("{0} · {1}", Loc.F("{0} {1}", Loc.T("HAR"), slot?.Move ?? p.Move), Loc.F("{0} {1}", Loc.T("GÜÇ"), slot?.Power ?? p.Power)),
-                    Role = role, Hurt = p != null && (slot?.Hp ?? p.Hp) < p.MaxHp,
+                    Role = null, Hurt = p != null && (slot?.Hp ?? p.Hp) < p.MaxHp,
                     Slots = gear, Equipment = string.Join(" · ", gear.Where(s => !string.IsNullOrEmpty(s))),
-                    Hover = p == null ? null : Loc.F("{0} · ustalık {1}", Baskin.UnitTypes[role].Name, sim.BoardSkillTier(p, role)),
+                    Hover = p == null ? null : Loc.F("{0} · ustalık {1}", Loc.T("Saha"), sim.BoardSkillTier(p, PlanningBoardData.FieldSubject)),
                 };
             }).ToList();
         }
 
-        static string Item(IEnumerable<BoardEquipment> items, Func<BoardEquipment, bool> predicate) =>
-            string.Join(" / ", items.Where(predicate).Select(e => PlanningBoardData.EquipmentName(e.Kind)));
+        /// <summary>Eşyanın fişteki sırası: kitler, zırh, sonra yardımcılar (panodaki kâğıtlarla aynı).</summary>
+        static int Rank(string kind) => PlanningBoardData.IsKit(kind) ? 0 : kind == "armor" ? 1 : 2;
 
         /// <summary>
-        /// Üçüncü yuva (yardımcı). Tesis aşama 9 (§7.5): emrin götüreceği ekipman hakkıyla ("Taret · 1 hak"; köpek yalnız adıyla), dinlenen
+        /// Eşyanın satırı. Tesis aşama 9 (§7.5): emrin götüreceği ekipman hakkıyla ("Taret · 1 hak"; köpek yalnız adıyla), dinlenen
         /// köpek "Köpek (dinleniyor · 2 V) · baskına gitmez" (Core <c>PlanningSquad</c> onu götürmez). Öbür eşyalar adla.
         /// </summary>
-        static string Utility(Simulation sim, IEnumerable<BoardEquipment> items, SquadSlot slot)
+        static string ItemLine(Simulation sim, BoardEquipment e, SquadSlot slot)
         {
-            var list = items.Where(e => !e.Kind.StartsWith("kit_", StringComparison.Ordinal) && e.Kind != "armor").ToList();
-            if (!FacilityBoardText.On(sim)) return Item(list, e => true);
-            return string.Join(" / ", list.Select(e =>
-            {
-                string name = PlanningBoardData.EquipmentName(e.Kind);
-                if (!FacilityGear.IsGear(e.Kind)) return name;
-                if (e.Rest > 0) return Loc.F("{0} (dinleniyor · {1} V) · baskına gitmez", name, e.Rest);
-                if (e.Kind == FacilityGear.Dog || slot?.Gear != e.Kind) return name;
-                return Loc.F("{0} · {1} hak", name, slot.GearCharges);
-            }));
+            string name = PlanningBoardData.EquipmentName(e.Kind);
+            if (!FacilityBoardText.On(sim) || !FacilityGear.IsGear(e.Kind)) return name;
+            if (e.Rest > 0) return Loc.F("{0} (dinleniyor · {1} V) · baskına gitmez", name, e.Rest);
+            if (e.Kind == FacilityGear.Dog || slot?.Gear != e.Kind) return name;
+            return Loc.F("{0} · {1} hak", name, slot.GearCharges);
         }
 
         public static int[] Nominal(Simulation sim, bool loot) => loot
@@ -120,7 +118,6 @@ namespace Corrigible.Desk.Bridge
                 var p = sim.Board.People.FirstOrDefault(x => x.Alive && x.Job == role);
                 if (p == null) return Loc.T("KADRO EKSİK");
                 if (p.Down > 0 || p.Hp <= 0) return Loc.T("YARALI KİŞİ");
-                if (!sim.Board.Equipment.Any(e => e.OwnerId == p.Id && e.Kind == "kit_" + role && e.Charges > 0)) return Loc.T("KİT EKSİK");
             }
             return Loc.T("PANO PLANINI DENETLE");
         }

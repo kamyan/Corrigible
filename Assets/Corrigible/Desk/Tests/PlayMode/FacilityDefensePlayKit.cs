@@ -14,7 +14,7 @@ namespace Corrigible.Desk.Tests
     /// <see cref="FacilityRewardPlayKit.Tune"/> + alarm her vardiya eşik kadar (ilk kapanış kuşatma kurar; bellek dengesi, asset değişmez).
     /// <see cref="Breach"/> ilk kanadın saldırı odasında (Ek 5: kanadın tek odası) gerçek bir duvar yıkımı yapar (lokum: Core
     /// <c>DoAction</c>; iz raporla <c>Facility.Marks</c>'a girer). <see cref="HoldToEnd"/> bütün dalgalar düşene kadar tutar, <see cref="BreakStations"/>
-    /// savunulan odanın telsiz istasyonlarını Teknisyen'in sabotajıyla yıkar ("her kaynak kırar"). Ek 5 (Ek5-A7b, Ek5-S8 a): savunma tek oda;
+    /// savunulan odanın telsiz istasyonlarını 1. cepteki kişinin (Levye) sabotajıyla yıkar ("her kaynak kırar"). Ek 5 (Ek5-A7b, Ek5-S8 a): savunma tek oda;
     /// içeri çekilme (FallBack, İÇERİ ÇEKİL) kalktı. Işınlama ve makinelerin kaldırılması test kurulumudur; komutlar ve raporlar gerçek yoldan gider.
     /// </summary>
     public static class FacilityDefensePlayKit
@@ -86,7 +86,7 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.WaitFor(() => src.Current.Finished, 6, "sonuç kartı gelmedi");
         }
 
-        /// <summary>Üç telsiz istasyonu Teknisyen'in sabotajıyla yıkılana kadar: her tur biri (canı 1'e iner: kurulum; makineler kalkık).
+        /// <summary>Üç telsiz istasyonu 1. cepteki kişinin (Levye) sabotajıyla yıkılana kadar: her tur biri (canı 1'e iner: kurulum; makineler kalkık).
         /// Sonuncusu yıkılınca savunma kaybedilir.</summary>
         public static IEnumerator BreakStations(LiveRaidDataSource src)
         {
@@ -104,7 +104,9 @@ namespace Corrigible.Desk.Tests
                 var spot = FacilityPlayKit.FreeNeighbor(B, new Baskin.Pt(x, y), true);
                 FacilityPlayKit.Put(tek, spot.X, spot.Y);
                 src.ClearHover();
-                src.Select('T');
+                // Kayıt 28: seçim tuşu cep sırası ('1'); eski türlerde 'T' (Baskin.UnitKey)
+                src.Select(FacilityPlayKit.Letter(tek));
+                Assert.AreEqual(FacilityPlayKit.Letter(tek), src.Selected, "1. cepteki kişi (Levye) seçilemedi");
                 src.Arm();
                 Assert.IsTrue(src.Armed, "sabotaj kurulamadı");
                 src.Use(new Vector2Int(x, y));

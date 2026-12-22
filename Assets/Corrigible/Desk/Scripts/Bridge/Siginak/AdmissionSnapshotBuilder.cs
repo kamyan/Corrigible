@@ -112,7 +112,7 @@ namespace Corrigible.Desk.Bridge
                     card.Perks.Add(new PerkRowData
                     {
                         Id = perk, Cost = cost, Tag = cost ? Loc.T("BEDEL") : Loc.T("GETİRİ"),
-                        Name = CandidateData.PerkName(perk, b), Effect = CandidateData.PerkEffect(perk, b, r.TrainingSubject),
+                        Name = CandidateData.PerkName(perk, b), Effect = CandidateData.PerkEffect(perk, b, c.Kit),
                     });
                 }
                 g.Cards.Add(card);

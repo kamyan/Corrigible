@@ -316,7 +316,7 @@ namespace Corrigible.Tests
             on.Record.facility = "f5";
             Assert.IsFalse(Replay.MapMatches(on.Record), "aşama 11'in tesis kaydı (f5) yüklenmez");
             Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
-            Assert.AreEqual(27, GameRecord.CurrentVersion, "27: baskında tur sınırı yok, üç telsiz istasyonu, yeni hedef seçimi, en az hareket 3, pano kilidi kalktı; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip; 20 (aşama 13): g5 paket yerleşimi");
+            Assert.AreEqual(28, GameRecord.CurrentVersion, "28: roller kalktı (yetenek kitten: Levye, EMP kiti, Kanca), üç eşya, SAHA ustalığı, kanca yanına kadar çeker, menfez herkese; 27: baskında tur sınırı yok, üç telsiz istasyonu, yeni hedef seçimi, en az hareket 3, pano kilidi kalktı; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tek kip; 20 (aşama 13): g5 paket yerleşimi");
             on.Record.facility = "f4";
             Assert.IsFalse(Replay.MapMatches(on.Record), "aşama 10'un tesis kaydı (f4) yüklenmez");
             Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));

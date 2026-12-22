@@ -316,7 +316,7 @@ namespace Corrigible.Desk.Tests
             var field = l.Duties.Single(d => d.Kind == HandoverSlipLines.DutyKind.Field);
             Assert.AreEqual("Cem, İpek", field.Names, "boş cep adlarda yok");
             Assert.AreEqual("Cem: kit · zırh; İpek: kit · zırh", field.Detail);
-            Assert.AreEqual("Teknisyen kiti · çıktı yok", l.Duties.Single(d => d.Kind == HandoverSlipLines.DutyKind.Craft).Detail);
+            Assert.AreEqual("Levye · çıktı yok", l.Duties.Single(d => d.Kind == HandoverSlipLines.DutyKind.Craft).Detail);   // kayıt 28: kit_tek = Levye
             var cook = l.Duties.Single(d => d.Kind == HandoverSlipLines.DutyKind.Cook);
             Assert.AreEqual("Deniz, Banu", cook.Names);
             Assert.AreEqual("Banu yaralı", cook.Detail);

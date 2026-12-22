@@ -99,7 +99,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("tel", Baskin.CellAt(B, at.X, at.Y).O?.K);
             Assert.IsFalse(source.GearArmed);
             Assert.AreEqual(1, T.GearLeft);
-            Assert.AreEqual(Loc.F("{0} tel ördü.", Baskin.UnitTypes["tek"].Name), source.Current.Log.Last().Text);
+            Assert.AreEqual(Loc.F("{0} tel ördü.", T.PersonName), source.Current.Log.Last().Text, "kayıt 28: telsiz kişinin adını yazar");
             source.Undo();
             Assert.IsNull(Baskin.CellAt(B, at.X, at.Y).O);
             Assert.AreEqual(2, T.GearLeft);
@@ -188,10 +188,10 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(d2.Id, source.Current.Team[3].UnitId, "kart seçili köpeği gösterir");
             source.SelectId(source.Current.Team[3].UnitId, true);
             Assert.AreEqual(d1.Id, source.SelectedOther, "döner");
-            // Köpeğin kartı: başlık sahibiyle, yalnız Hareket satırı, Q yok; E satırı havla (yük yerdeyken getir de)
+            // Köpeğin kartı: başlık sahibiyle, yetenek satırı ve Q yok (kayıt 28: Hareket satırı kalktı); E satırı havla (yük yerdeyken getir de)
             vm = source.Current;
             Assert.AreEqual(FacilityGearText.DogName(B, d1), vm.UnitCard.Name);
-            Assert.AreEqual(1, vm.UnitRows.Length, "yalnız Hareket");
+            Assert.AreEqual(0, vm.UnitRows.Length, "kayıt 28: Hareket satırı yok");
             Assert.AreEqual(B.Moves.DogMove, vm.UnitCard.MoveRange);
             Assert.AreEqual(0, vm.Effects.Length, "kip kapalıyken alt düğme yok");
             CollectionAssert.AreEqual(new[] { Loc.T("Havla") }, vm.ActionRows.Select(r => r.Text).ToArray(), "yük yerde değilken tek komut, boş satır yok");
@@ -240,7 +240,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(m.Id, source.SelectedOther, "tahtaya tık seçer");
             var vm = source.Current;
             Assert.AreEqual(Loc.F("{0} · {1}", DeskText.Upper(Baskin.UnitTypes["dron"].Name), FacilityGearText.CaptiveText(B, m)), vm.UnitCard.Name);
-            Assert.AreEqual(1, vm.UnitRows.Length);
+            Assert.AreEqual(0, vm.UnitRows.Length, "kayıt 28: Hareket satırı yok");
             CollectionAssert.AreEqual(new[] { Loc.T("Komut ver") }, vm.ActionRows.Select(r => r.Text).ToArray());
             Assert.IsFalse(vm.ActionRows[0].Used, "hattaki makineyi vurur");
             source.ArmAction();
@@ -275,7 +275,7 @@ namespace Corrigible.Desk.Tests
             foreach (var u in B.Units.Where(Baskin.IsSpecialist)) u.Moved = u.Acted = false;
             source.EndTurn();
             Assert.IsTrue(source.Current.EndConfirm);
-            Assert.IsTrue(source.Current.Unused.All(x => "TEA".Contains(x.Letter)), "kullanılmayan listesi uzmanlar");
+            Assert.IsTrue(source.Current.Unused.All(x => B.Units.Any(u => Baskin.IsSpecialist(u) && Letter(u) == x.Letter)), "kullanılmayan listesi uzmanlar (kayıt 28: tuş cep sırası 1–3)");
             Assert.IsFalse(source.Current.Team[3].Warn);
             source.Cancel();
             // Ek 5 (Ek5-S7 c): KAPIDA paydası yok (kapıda bekleme yok); kaçışta tesisin girişine basan uzman o an çıkar. Baskının sonunu
@@ -293,7 +293,7 @@ namespace Corrigible.Desk.Tests
                 var g = FacilityDeskKit.FreeGate(B, u).Value;
                 u.X = g.X; u.Y = g.Y;
                 Assert.IsTrue(Baskin.EnterGate(B, u.Id), "EnterGate");
-                Assert.IsTrue(u.Out, "kapıya basan çıkar");
+                Assert.IsTrue(u.Out, "kapıda Çık ile çıkar");
             }
             Assert.AreNotEqual("player", B.Phase, "köpek ve aygıt tahtada kalsa da son uzman çıkınca baskın biter");
         }
@@ -303,21 +303,22 @@ namespace Corrigible.Desk.Tests
         {
             Gear(T, FacilityGear.Wire, 2);
             Republish(source);
-            var card = source.Current.Team.First(t => t.Letter == 'T');
+            // Kayıt 28: kartın harfi seçim tuşu (cep sırası)
+            var card = source.Current.Team.First(t => t.Letter == Letter(T));
             StringAssert.Contains(Loc.F("{0} · {1} hak", PlanningBoardData.EquipmentName(FacilityGear.Wire), 2), card.Equipment);
             T.GearLeft = 0;
             Republish(source);
-            StringAssert.Contains(Loc.F("<s>{0}</s>", Loc.F("{0} · {1} hak", PlanningBoardData.EquipmentName(FacilityGear.Wire), 0)), source.Current.Team.First(t => t.Letter == 'T').Equipment);
+            StringAssert.Contains(Loc.F("<s>{0}</s>", Loc.F("{0} · {1} hak", PlanningBoardData.EquipmentName(FacilityGear.Wire), 0)), source.Current.Team.First(t => t.Letter == Letter(T)).Equipment);
             Gear(E, FacilityGear.Dog, -1);
             Republish(source);
-            StringAssert.Contains(PlanningBoardData.EquipmentName(FacilityGear.Dog), source.Current.Team.First(t => t.Letter == 'E').Equipment);
-            StringAssert.DoesNotContain(Loc.F("{0} · {1} hak", PlanningBoardData.EquipmentName(FacilityGear.Dog), -1), source.Current.Team.First(t => t.Letter == 'E').Equipment);
-            // Kurallar satırı: ekipmanlı kadroda R; köpekte 1–4
+            StringAssert.Contains(PlanningBoardData.EquipmentName(FacilityGear.Dog), source.Current.Team.First(t => t.Letter == Letter(E)).Equipment);
+            StringAssert.DoesNotContain(Loc.F("{0} · {1} hak", PlanningBoardData.EquipmentName(FacilityGear.Dog), -1), source.Current.Team.First(t => t.Letter == Letter(E)).Equipment);
+            // Kurallar kartı: kayıt 28'de tuş ipucu satırı kalktı (tuşlar çalışır); köpekli kadroda da yok
             source.Panel("rules");
-            Assert.AreEqual(Loc.T("1 / 2 / 3: seç · Q: yetenek · E: hamle · R: ekipman · Z: geri al · Enter: emri ilet · Esc: vazgeç"), source.Current.Status);
+            Assert.IsNull(source.Current.Status, "kayıt 28: tuş ipucu satırı yok");
             AddDog(B, E.Slot, 6, 1);
             Republish(source);
-            Assert.AreEqual(Loc.T("1–4: seç · Q: yetenek · E: hamle · R: ekipman · Z: geri al · Enter: emri ilet · Esc: vazgeç"), source.Current.Status);
+            Assert.IsNull(source.Current.Status, "kayıt 28: köpekli kadroda da tuş ipucu yok");
         }
 
         [Test]
@@ -470,8 +471,9 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Card_FoldsBeyondTenRows()
         {
-            // Saldırı odası (menfez ve kepenk; Ek 5: kanadın tek odası, GEÇ yok): Analist taşıyıcı, plakalı, örme setli, menfezin yanında,
-            // yanında iki gövde: 3 + 1 + 7 > 10
+            // Saldırı odası (menfez ve kepenk; Ek 5: kanadın tek odası, GEÇ yok): 3. cep taşıyıcı, örme setli, menfezin yanında, yanında iki
+            // gövde. Kayıt 28: Hareket ve Zırh plakası satırları kalktı, yetenek satırı kit başına; kurulum kişiye üç kitin yeteneğini verir
+            // (tahta kurulumu; panodaki üç eşya sınırı burada denetlenmez): 3 yetenek + 1 ekipman + 7 hamle > 10
             Assert.AreEqual(FacilityMaps.AttackIndex, B.Room.Index);
             Assert.GreaterOrEqual(B.Room.Vents.Count, 2, "saldırı odasında iki menfez");
             FacilityDeskKit.Calm(B); Floor(B); Park(B);
@@ -482,7 +484,8 @@ namespace Corrigible.Desk.Tests
             Put(E, s1.X, s1.Y); MakeBody(E);
             var s2 = FreeNeighbor(B, near, true, vent, B.Room.Vents[1], s1);
             Put(T, s2.X, s2.Y); MakeBody(T);
-            B.Carrier = A.Id; A.Armor = 1;
+            B.Carrier = A.Id;
+            A.Abilities = new System.Collections.Generic.List<string> { "kanca", "emp", "sabotaj" };
             Gear(A, FacilityGear.Wire, 2);
             Select(A);
             var vm = source.Current;

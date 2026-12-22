@@ -291,24 +291,23 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(source.Current.FastMachines);
         }
 
-        [TestCase('T', 2, "bitişik kare")]
-        [TestCase('E', 2, "menzil 2–5")]
-        [TestCase('A', 2, "menzil 5")]
+        // Kayıt 28: Hareket satırı kalktı; eski türün (örnek tahta) kartında tek satır, türün yeteneği
+        [TestCase('T', 1, "bitişik kare")]
+        [TestCase('E', 1, "menzil 2–5")]
+        [TestCase('A', 1, "menzil 5")]
         public void Selection_UsesUnitSpecificRows(char unit, int count, string value)
         {
             source.Select(unit);
             var vm = source.Current;
             Assert.AreEqual(count, vm.UnitRows.Length);
             Assert.AreEqual(unit, vm.UnitCard.Letter);
-            // Ek5-E5a: satırların kısa değeri ve hâli. Yürüyüş açık kip; yetenek kurulunca açık olan odur; kullanılan hak üstü çizili
-            Assert.AreEqual(RaidCellText.Tiles(vm.UnitCard.MoveRange), vm.UnitRows[0].Value);
-            Assert.AreEqual(value, vm.UnitRows[1].Value);
-            Assert.AreEqual((true, false, false, false), (vm.UnitRows[0].Armed, vm.UnitRows[0].Used, vm.UnitRows[1].Armed, vm.UnitRows[1].Used));
+            // Ek5-E5a: satırın kısa değeri ve hâli; yetenek kurulunca açık olan odur. Yürümek yetenek hakkını harcamaz
+            Assert.AreEqual(value, vm.UnitRows[0].Value);
+            Assert.AreEqual((false, false), (vm.UnitRows[0].Armed, vm.UnitRows[0].Used));
             source.Arm(); vm = source.Current;
-            Assert.AreEqual((false, false, true), (vm.UnitRows[0].Armed, vm.UnitRows[0].Used, vm.UnitRows[1].Armed));
+            Assert.AreEqual((true, false), (vm.UnitRows[0].Armed, vm.UnitRows[0].Used));
             source.Cancel(); source.State.Units.First(u => Baskin.UnitTypes[u.Type].Short == unit.ToString()).Moved = true; source.Select(unit); vm = source.Current;
-            Assert.AreEqual((false, true, true), (vm.UnitRows[0].Armed, vm.UnitRows[0].Used, vm.UnitRows[0].Spent), "yürüdü");
-            Assert.AreEqual((false, false), (vm.UnitRows[1].Used, vm.UnitRows[1].Spent), "yetenek hakkı duruyor");
+            Assert.AreEqual((false, false, false), (vm.UnitRows[0].Armed, vm.UnitRows[0].Used, vm.UnitRows[0].Spent), "yürüdü: yetenek hakkı duruyor");
         }
 
         [Test]

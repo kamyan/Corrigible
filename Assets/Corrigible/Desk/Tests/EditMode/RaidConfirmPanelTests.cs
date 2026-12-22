@@ -300,13 +300,14 @@ namespace Corrigible.Desk.Tests
             {
                 s.EndTurn(); Assert.IsTrue(s.Current.EndConfirm); Assert.AreEqual("player", s.State.Phase);
                 CollectionAssert.AreEquivalent(new[] { (true, true), (false, true) }, s.Current.Unused.Select(u => (u.Move, u.Ability)));
-                foreach (var row in s.Current.Unused) { var u = s.State.Units.Single(x => Baskin.IsSpecialist(x) && Baskin.UnitTypes[x.Type].Short[0] == row.Letter); Assert.AreEqual((Baskin.CanMove(s.State, u), Baskin.CanAct(s.State, u)), (row.Move, row.Ability), row.Name); }
+                foreach (var row in s.Current.Unused) { var u = s.State.Units.Single(x => Baskin.IsSpecialist(x) && Baskin.UnitKey(s.State, x) == row.Letter); Assert.AreEqual((Baskin.CanMove(s.State, u), Baskin.CanAct(s.State, u)), (row.Move, row.Ability), row.Name); }
             }, room.Clone());
             team[1].Acted = true; room.Ev = new Baskin.EvState { Id = "bolme" }; Baskin.CellAt(room, team[0].X, team[0].Y).Flood = true;
             WithSource(s => { s.EndTurn(); Assert.AreEqual((true, false), (s.Current.Unused.Single().Move, s.Current.Unused.Single().Ability), "suda yalnız yürüyüş"); }, room.Clone());
         }
 
-        /// <summary>Tur sınırı yok (20 Aralık 2026): EMRİ İLET'in sorusu yalnız duran haktandır. Herkes oynadıysa kaçıncı tur olursa olsun, kaçışta da, örnek tahtada da sormadan biter.</summary>
+        /// <summary>Tur sınırı yok (20 Aralık 2026): EMRİ İLET'in sorusu yalnız duran haktandır (22 Aralık 2026'dan beri bir de kapıda çıkmayan
+        /// kişiden; kaçışta ekip kapıdan uzağa alınır). Herkes oynadıysa kaçıncı tur olursa olsun, kaçışta da, örnek tahtada da sormadan biter.</summary>
         [Test]
         public void EndTurn_NeverAsksAboutTheClock()
         {
@@ -314,6 +315,12 @@ namespace Corrigible.Desk.Tests
             {
                 var room = FacilityMovesTestKit.AttackRoom().B; foreach (var u in room.Units) u.Moved = u.Acted = true;
                 room.Turn = 40; room.Escape = escape;
+                foreach (var u in room.Units.Where(v => v.Side == 'p' && Baskin.IsGateTile(room, v.X, v.Y)))
+                {
+                    var t = Enumerable.Range(0, Baskin.N * Baskin.N).Select(k => new Baskin.Pt(k % Baskin.N, k / Baskin.N)).First(p =>
+                        Baskin.CellAt(room, p.X, p.Y).T == "floor" && Baskin.CellAt(room, p.X, p.Y).O == null && !Baskin.IsGateTile(room, p.X, p.Y) && Baskin.UnitAt(room, p.X, p.Y) == null);
+                    u.X = t.X; u.Y = t.Y;
+                }
                 WithSource(s => { s.EndTurn(); Assert.IsFalse(s.Current.EndConfirm); Assert.IsNull(RaidConfirmText.End(s.Current)); Assert.AreNotEqual("player", s.State.Phase, "sormadan biter"); }, room);
             }
             var old = Baskin.Create(new RaidParams { Seed = 11 }); foreach (var u in old.Units) u.Moved = u.Acted = true; old.Turn = 40;

@@ -95,20 +95,19 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Yazı Enter'in soluna (14 px arayla) sığmazsa Enter sağ üst köşeye (y 986), yazı alta (y 1042) geçer (PROMPT_rev6_ek5.md §3.7): Türkçede tek satır,
-        /// İngilizcede SEND ORDERS iki satır. İkisinde de taşma ve üst üste binme yok.</summary>
+        /// <summary>Kayıt 28: baskının tuş göstergeleri kalktı (RaidKeyCaps; Enter yine çalışır). Enter başlığı iki dilde de gizli; yazı yerinde (1654; 1032)
+        /// tek satırda kalır ve düğmeye sığar (İngilizcede SEND ORDERS da).</summary>
         [Test]
-        public void EndButton_EnLayout_MovesEnterKeyWhenTextOverflows()
+        public void EndButton_EnLayout_NoEnterKey_TextFits()
         {
             WithHud(r =>
             {
-                foreach (var (lang, text, tight) in new[] { (DeskLang.Tr, "EMRİ İLET", false), (DeskLang.En, "SEND ORDERS", true), (DeskLang.Tr, "EMRİ İLET", false) })
+                foreach (var (lang, text) in new[] { (DeskLang.Tr, "EMRİ İLET"), (DeskLang.En, "SEND ORDERS"), (DeskLang.Tr, "EMRİ İLET") })
                 {
                     DeskLoc.Instance.SetLanguage(lang); r.View.Render(Vm()); string what = lang + " " + r.EndLabel.text;
-                    At(r, r.Key, 1828, tight ? 986 : 1012, 56, 24);
-                    Text(r, r.EndLabel, text, 1654, tight ? 1042 : 1032, DeskFont.LfBold, 26, false, GoInk); Text(r, r.EndKeyText, "Enter", 1856, tight ? 1003 : 1029, DeskFont.PlexMonoSemiBold, 14, true, GoInk);
-                    float right = 1654 + r.EndLabel.preferredWidth; Assert.AreEqual(tight, right + 14 > 1828, what + " sağ ucu " + right);
-                    if (tight) { Assert.LessOrEqual(right, 1884, what + " düğmede"); Assert.Greater(1042 - r.EndLabel.font.faceInfo.capLine / r.EndLabel.font.faceInfo.pointSize * 26, 986 + 24, what + " Enter'in altında"); }
+                    Assert.IsFalse(r.Key.gameObject.activeSelf, what + " Enter başlığı yok");
+                    Text(r, r.EndLabel, text, 1654, 1032, DeskFont.LfBold, 26, false, GoInk);
+                    float right = 1654 + r.EndLabel.preferredWidth; Assert.LessOrEqual(right, 1884, what + " düğmede, sağ ucu " + right);
                 }
             });
         }
@@ -136,12 +135,14 @@ namespace Corrigible.Desk.Tests
             WithHud(r =>
             {
                 r.View.Render(Vm()); Assert.IsTrue(r.End.gameObject.activeSelf); Assert.IsFalse(r.Machines.gameObject.activeSelf, "oyuncunun evresinde panel yok");
-                foreach (var (lang, fast, title, hint) in new[] { (DeskLang.Tr, false, "MAKİNELER OYNUYOR", "Boşluk · hızlı yürüt"), (DeskLang.Tr, true, "MAKİNELER OYNUYOR", "Boşluk · normal hız"), (DeskLang.En, false, "MACHINES ACTING", "Space · fast forward"), (DeskLang.En, true, "MACHINES ACTING", "Space · normal speed") })
+                // Kayıt 28: "Boşluk · hızlı yürüt" ipucu kalktı (RaidKeyCaps; Boşluk yine çalışır): hız açık da kapalı da panelde yalnız başlık
+                foreach (var (lang, fast, title) in new[] { (DeskLang.Tr, false, "MAKİNELER OYNUYOR"), (DeskLang.Tr, true, "MAKİNELER OYNUYOR"), (DeskLang.En, false, "MACHINES ACTING"), (DeskLang.En, true, "MACHINES ACTING") })
                 {
                     DeskLoc.Instance.SetLanguage(lang); r.View.Render(Vm("enemy", fast: fast));
                     Assert.IsFalse(r.End.gameObject.activeSelf, "düğme gizli"); Assert.IsTrue(r.Machines.gameObject.activeInHierarchy); Assert.IsFalse(r.Machines.Screws || r.Machines.Selected || r.Machines.raycastTarget);
-                    At(r, r.Machines, 1632, 976, 272, 88); Text(r, r.Title, title, 1768, 1018, DeskFont.LfBold, 19, true, Mute); Text(r, r.Hint, hint, 1768, 1044, DeskFont.PlexMonoRegular, 14, true, Off);
-                    foreach (var t in new[] { r.Title, r.Hint }) Assert.LessOrEqual(t.preferredWidth, 272 - 16, t.text);
+                    At(r, r.Machines, 1632, 976, 272, 88); Text(r, r.Title, title, 1768, 1018, DeskFont.LfBold, 19, true, Mute);
+                    Assert.IsFalse(r.Hint.gameObject.activeSelf, lang + " " + fast + ": Boşluk ipucu yok");
+                    Assert.LessOrEqual(r.Title.preferredWidth, 272 - 16, r.Title.text);
                 }
                 r.View.Render(Vm()); Assert.IsTrue(r.End.gameObject.activeSelf); Assert.IsFalse(r.Machines.gameObject.activeSelf);
             });
@@ -159,13 +160,21 @@ namespace Corrigible.Desk.Tests
                 {
                     r.View.Render(Vm(turn: turn, confirm: true)); Assert.IsFalse(new Component[] { r.Undo, r.End, r.Machines }.Any(c => c.gameObject.activeInHierarchy), "onay açık");
                     r.View.Render(Vm(turn: turn)); Assert.IsTrue(r.End.gameObject.activeInHierarchy && r.End.interactable, "turu düğme bitirir"); Assert.IsTrue(r.Undo.gameObject.activeInHierarchy);
-                    CollectionAssert.AreEquivalent(new[] { "EMRİ İLET", "Enter" }, r.End.GetComponentsInChildren<TMP_Text>().Select(t => t.text));
+                    // Kayıt 28: tuş göstergeleri kalktı (RaidKeyCaps); Enter başlığı gizli, düğmede yalnız yazı
+                    CollectionAssert.AreEquivalent(new[] { "EMRİ İLET" }, r.End.GetComponentsInChildren<TMP_Text>().Select(t => t.text));
                 }
                 foreach (var vm in new[] { Vm("won", 8), Vm("lost", 8), Vm("won", 8, over: true), Vm("enemy", 8, over: true) })
                 {
                     r.View.Render(vm); Assert.IsFalse(new Component[] { r.Undo, r.End, r.Machines }.Any(c => c.gameObject.activeInHierarchy), vm.Phase + " " + vm.Finished);
                     r.View.Render(Vm()); Assert.IsTrue(r.Undo.gameObject.activeInHierarchy && r.End.gameObject.activeInHierarchy, "yeni baskında geri gelir");
                 }
+                // Reddedilen oda raporu (olmamalı; RaidDataSource.FailRoom): oda bitmiş olsa da EMRİ İLET görünür ve basılır, olay şeridi
+                // "EMRİ İLET ile yeniden dene" der (kayıt 28: tuş adı yazılmaz, yeniden deneme fareyle de olur)
+                var held = Vm("won", 8); held.EventHeld = new RaidEventModel { Kind = RaidEventKind.Rejected, Reason = "Baskın yok." };
+                r.View.Render(held);
+                Assert.IsTrue(r.End.gameObject.activeInHierarchy && r.End.interactable, "reddedilen rapor: EMRİ İLET yeniden dener");
+                Assert.IsFalse(r.Undo.interactable, "reddedilen raporda geri alınacak hamle yok");
+                r.View.Render(Vm("won", 8)); Assert.IsFalse(r.End.gameObject.activeInHierarchy, "yeniden denenince (haber kalkınca) baskın bitmiş");
             });
         }
 

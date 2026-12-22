@@ -130,7 +130,7 @@ namespace Corrigible.Desk.Tests
             {
                 var read = RecipeBookView.ReadPoseLocal;
                 root.SetPositionAndRotation(model.transform.TransformPoint(read.position), model.transform.rotation * read.rotation);
-                cover.Set(-178f);
+                cover.Set(cover.RangeTo);
                 leaf.gameObject.SetActive(false);
                 foreach (var p in new[] { pageLeft, pageRight }) { p.gameObject.SetActive(true); p.Hit.enabled = true; }
                 Physics.SyncTransforms();
@@ -183,7 +183,7 @@ namespace Corrigible.Desk.Tests
             bool leafActive = leaf.gameObject.activeSelf;
             try
             {
-                cover.Set(-178f);
+                cover.Set(cover.RangeTo);
                 leaf.gameObject.SetActive(false);
                 foreach (var p in pages) p.gameObject.SetActive(true);
                 foreach (var (name, pose) in new[] { ("okuma", RecipeBookView.ReadPoseLocal), ("alçak", RecipeBookView.LowPoseLocal) })
@@ -264,7 +264,9 @@ namespace Corrigible.Desk.Tests
             float coverFace = SubmeshZ(coverMesh, 2, max: true);
             float coverMax = coverMesh.vertices.Max(v => v.z);
             float zl = pageLeft.transform.localPosition.z;
-            Assert.GreaterOrEqual(zl, 0.0090f, "sol tuval Cover yereli z ≥ 0,0090 (TXT_PageL yuvası 0,7 mm içeride)");
+            // Kayıt 28 (21 Aralık 2026): menteşe sırtın ortasına indi (pivot z −0,15 mm), kapağın içeriği aynı miktar geride; eski sınır o kaymayla okunur
+            float shift = -0.009f - cover.PivotLocal.z;
+            Assert.GreaterOrEqual(zl - shift, 0.0090f, "sol tuval Cover yereli z ≥ 0,0090 (eski menteşeye göre; TXT_PageL yuvası 0,7 mm içeride)");
             Assert.Greater(zl, coverFace + 0.0002f, "sol tuval sol sayfa yüzünün ≥ 0,2 mm önünde (" + coverFace + ")");
             Assert.Greater(zl, coverMax, "sol tuval kapak ağının bütün köşelerinin önünde");
             Assert.Less(Vector3.Dot(pageLeft.transform.forward, cover.transform.forward), -0.999f, "sol tuval kapağın +z'sinden okunur (tuvalin yazı yüzü −ileri)");

@@ -149,9 +149,10 @@ namespace Corrigible.Tests
             var H = sim.OpenRaidRoom();
             Assert.AreEqual(3, H.Room.Index);
             var team = H.Units.Where(Baskin.IsSpecialist).OrderBy(u => u.Slot).ToList();
-            Flat(H, team.Select(u => u.Type == "emp" ? Pt(4, 1) : u.Type == "ana" ? Pt(6, 0) : Pt(1, 4)).ToArray());
+            // Kayıt 28: kadro tek tür (saha); cep sırası Slot (0 Levye, 1 EMP kiti, 2 Kanca)
+            Flat(H, team.Select(u => u.Slot == 1 ? Pt(4, 1) : u.Slot == 2 ? Pt(6, 0) : Pt(1, 4)).ToArray());
             StartEscape(H);
-            ToGate(H, team.First(u => u.Type == "tek"));
+            ToGate(H, team.First(u => u.Slot == 0));
             var t = Bot(kenar).Play(H);
             Assert.AreEqual(0, t.EdgeTeam);
             Assert.IsTrue(team.All(u => u.Out && !u.Overboard), "herkes kapıdan çıktı");

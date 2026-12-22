@@ -38,13 +38,14 @@ namespace Corrigible.Desk.Bridge
         static readonly string LabelHere = Loc.N("BURAYA BAS"), LabelOpen = Loc.N("AÇ"), LabelDrag = Loc.N("SÜRÜKLE: MUTFAK"),
             LabelWatch = Loc.N("GÖZETİM"), LabelWalk = Loc.N("YÜRÜ"), LabelCrate = Loc.N("KASA"),
             LabelIntent = Loc.N("ÜSTÜNE GEL"), LabelExit = Loc.N("ÇIKIŞ"), LabelLook = Loc.N("BAK"),
-            LabelPick = Loc.N("SEÇ"), LabelQ = Loc.N("Q · YETENEK"), LabelEnd = Loc.N("EMRİ İLET"),
+            LabelPick = Loc.N("SEÇ"), LabelQ = Loc.N("YETENEK"), LabelEnd = Loc.N("EMRİ İLET"),
             LabelTarget = Loc.N("HEDEF"),
             LabelDevelop = Loc.N("SÜRÜKLE: HAREKET +1"), LabelRecipe = Loc.N("SÜRÜKLE: ZIRH PLAKASI"), LabelReserve = Loc.N("BIRAK: HAMMADDE");
 
         /// <summary>
         /// Öğretici baskının sıradaki adımının hedefi (<see cref="PlanningTutorialContext.ScriptAt"/>): adımın uzmanı seçili değilse taşı (SEÇ);
-        /// tur sonunda EMRİ İLET; yetenekte kip kapalıysa Q düğmesi, açıksa hedef kare; yürüyüşte işaretli kare (kapı karesinde ÇIKIŞ).
+        /// tur sonunda EMRİ İLET; yetenekte kip kapalıysa Q düğmesi, açıksa hedef kare; yürüyüşte işaretli kare (kapı karesinde ÇIKIŞ); çıkışta
+        /// kartın ilk satırı (Çık, ÇIKIŞ).
         /// </summary>
         static TutorialTargetSpec ScriptTarget(PlanningTutorialContext c, Baskin.BState raid, Baskin.Unit selected)
         {
@@ -55,6 +56,8 @@ namespace Corrigible.Desk.Bridge
             if (u == null) return null;
             if (selected == null || selected.Id != u.Id) return T(new Baskin.Pt(u.X, u.Y), LabelPick);
             if (s.Kind == TutorialRoom.Step.Ability && !c.RaidArmed) return A(RaidAbility, LabelQ);
+            // 22 Aralık 2026: çıkış kartın en üstündeki Çık satırı (çapa kartın ilk satırında)
+            if (s.Kind == TutorialRoom.Step.Exit) return A(RaidAbility, LabelExit);
             var tile = new Baskin.Pt(s.X, s.Y);
             if (s.Kind == TutorialRoom.Step.Ability) return T(tile, LabelTarget);
             return T(tile, Baskin.IsGateTile(raid, s.X, s.Y) ? LabelExit : LabelWalk);
@@ -100,9 +103,10 @@ namespace Corrigible.Desk.Bridge
                 case "raidAbility": return A(RaidAbility, LabelQ);
                 case "raidTurn": return A(RaidEnd, LabelEnd);
                 // Ek 5 (Ek5-A7a düzeltme, Ek5-S30): akıştan çıkan raidGate, raidPass ve raidMiddle adımlarının hedefi yok (
-                // akışta değiller, hiç sorulmazlar). raidEscape tek kapıyı gösterir: kapıya basan çıkar (Ek5-S7 c), GEÇ yok
+                // akışta değiller, hiç sorulmazlar). raidEscape tek kapıyı gösterir: kapıya basan kapıda durur, Çık satırıyla çıkar (22 Aralık 2026), GEÇ yok
                 case "raidTarget": return T(CrateTile(raid), LabelCrate);
-                case "raidEscape": return T(GateTile(raid), LabelExit);
+                // 22 Aralık 2026: seçili kişi kapıda duruyorsa işaret kartın ilk satırındaki Çık'ta
+                case "raidEscape": return selected != null && Baskin.CanEnterGate(raid, selected) ? A(RaidAbility, LabelExit) : T(GateTile(raid), LabelExit);
                 case "result": return A(RaidContinue, LabelHere);
                 case "report": return A(ReportAction, LabelHere);
                 case "print": return c.BoardOpen ? A(BoardBack, LabelHere) : A(ShiftSwitch, LabelHere);

@@ -12,7 +12,7 @@ namespace Corrigible.Desk.Bridge
                 case RaidEventKind.Wake: return e.Count == 1 ? Loc.T("1 MAKİNE UYANDI") : Loc.F("{0} MAKİNE UYANDI", e.Count);
                 case RaidEventKind.Wave: return FacilityDefenseRaidText.WaveSlip(e.Wave, e.Count);
                 case RaidEventKind.Barricade: return FacilityDefenseRaidText.BarricadeSlip;
-                default: return Loc.F("Oda raporu reddedildi: {0} · Enter ile yeniden dene", e.Reason);
+                default: return Loc.F("Oda raporu reddedildi: {0} · EMRİ İLET ile yeniden dene", e.Reason);
             }
         }
     }

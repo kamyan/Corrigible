@@ -282,7 +282,7 @@ namespace Corrigible.Desk.Tests
         public void V4V5File_DropsChipAndRecipePoses_V6KeepsChips(int old)
         {
             Assert.AreEqual(6, PlanningBoardLayoutStore.CurrentVersion);
-            Assert.AreEqual(27, Corrigible.Core.GameRecord.CurrentVersion, "oyun kaydının sürümü pano yerleşimiyle değişmez (20 Aralık 2026'dan beri 27: tur sınırı yok, telsiz istasyonları)");
+            Assert.AreEqual(28, Corrigible.Core.GameRecord.CurrentVersion, "oyun kaydının sürümü pano yerleşimiyle değişmez (21 Aralık 2026'dan beri 28: roller kalktı, yetenek kitten)");
             var sim = Simulation.NewGame(79, new Balance { shelterEventsEnabled = false });
             int commands = sim.Record.commands.Count;
             uint rng = sim.S.Rng.State;

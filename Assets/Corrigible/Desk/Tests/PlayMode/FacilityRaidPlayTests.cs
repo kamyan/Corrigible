@@ -16,7 +16,7 @@ namespace Corrigible.Desk.Tests
     /// Tesis baskını oyunda (aşama 3; Docs/TESIS-BASKINLARI-TASARIMI.md §3.3–3.6, §11.5): karargâhın ilk kanadı
     /// baştan sona (hedef, kaçışta kapıdan tahliye, sonuç kartı, operasyon raporu); baskın ortasında kaydet/çık ve devam (oda baştan);
     /// sonuç kartında çık ve devam (kart gösterilmez, sonuç yazılır); kaçıştan önce süre sonu. Ek 5 (Ek5-A7b): kanadın tek odası saldırı
-    /// odasıdır (pafta çevirme, GEÇ ve dönüş odaları yok; kapıya basan çıkar, Ek5-S7 c); süre kaçıştan önce dolarsa baskın onaysız kaybedilir
+    /// odasıdır (pafta çevirme, GEÇ ve dönüş odaları yok; kapıda Çık ile çıkar, Ek5-S7 c); süre kaçıştan önce dolarsa baskın onaysız kaybedilir
     /// (Ek5-V75). Tesis tek baskın kipidir; masa asset dengesiyle kurulur (söküm asset'in değişmediğini doğrular); kayıtlar test klasörüne gider.
     /// </summary>
     public sealed class FacilityRaidPlayTests
@@ -147,13 +147,17 @@ namespace Corrigible.Desk.Tests
             yield return K.Source();
             var src = K.Live;
             K.Calm(src); K.Floor(src);
-            K.Put(K.Team(src, "tek"), 1, 3);
+            // Kayıt 28: roller yok; pusuyu 1. cepteki kişi kurar (seçim tuşu cep sırası '1'), unvan kişiye (PersonId) yazılır
+            var ambusher = K.Team(src, "tek");
+            string ambusherId = ambusher.PersonId;
+            K.Put(ambusher, 1, 3);
             K.Put(K.Team(src, "emp"), 1, 4);
             K.Put(K.Team(src, "ana"), 1, 5);
             var machine = K.AddMachine(src, "dron", 4, 3);
             machine.Hp = 1;
             machine.Idle = true;
-            src.Select('T');
+            src.Select(K.Letter(ambusher));
+            Assert.AreEqual(K.Letter(ambusher), src.Selected, "1. cepteki kişi seçilemedi");
             yield return K.ArmByKey(src, Baskin.ActAmbush);
             K.ClickTile(2, 3);
             yield return K.EndTurnConfirmed(src);
@@ -164,7 +168,7 @@ namespace Corrigible.Desk.Tests
             src.Continue();
             yield return BoardPlayKit.WaitFor(() => K.Live == null, 8, "baskın kapanmadı");
             Assert.IsTrue(sim.S.RaidLog.Last().Success);
-            var winner = sim.S.RaidLog.Last().LiberationReward.Squad.Single(s => s.Type == "tek");
+            var winner = sim.S.RaidLog.Last().LiberationReward.Squad.Single(s => s.PersonId == ambusherId);
             Assert.AreEqual(FacilityTitle.Marksman, winner.NewTitles);
             Assert.IsTrue(OperationReportBuilder.Build(sim).Results.Any(r => r.Value?.Contains("Yeni unvan · Nişancı") == true));
 
@@ -175,13 +179,14 @@ namespace Corrigible.Desk.Tests
             src = K.Live;
             K.Calm(src); K.Floor(src);
             var holder = K.Team(src, "tek");
+            Assert.AreEqual(ambusherId, holder.PersonId, "unvanlı kişi ikinci baskında da 1. cepte");
             K.Put(holder, 1, 3);
             K.Put(K.Team(src, "emp"), 1, 4);
             K.Put(K.Team(src, "ana"), 1, 5);
             var farMachine = K.AddMachine(src, "dron", 7, 3);
             farMachine.Hp = 1;
             farMachine.Idle = true;
-            src.Select('T');
+            src.Select(K.Letter(holder));
             yield return K.ArmByKey(src, Baskin.ActAmbush);
             K.ClickTile(2, 3);
             Assert.AreEqual(6, Baskin.AmbushLine(src.State, holder).Count);
@@ -381,8 +386,8 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Ek5-Y7a (Ek5-S183 b): Sedye açıkken kaybedilen iki baskın. Kaçışta son telsiz istasyonu yıkılır (kayıt 27): Analist çıkmıştır,
-        /// Teknisyen yükle tahtadadır, EMP uzmanı yatar; yatanın parçası makine evresinin sonunda kalkar (Body 2), ayaktakininki yerinde kalır. Geri çekilme: kimse
+        /// Ek5-Y7a (Ek5-S183 b): Sedye açıkken kaybedilen iki baskın. Kaçışta son telsiz istasyonu yıkılır (kayıt 27): 3. cep çıkmıştır,
+        /// kasayı açan 1. cep (Levye) yükle tahtadadır, 2. cep yatar (kayıt 28: roller yok, cep sırası); yatanın parçası makine evresinin sonunda kalkar (Body 2), ayaktakininki yerinde kalır. Geri çekilme: kimse
         /// kapıdan çıkmadığı için Sedye işlemez, gövdenin parçası yerinde kalır (Body 0).
         /// </summary>
         [UnityTest, Timeout(180000)]
@@ -400,7 +405,7 @@ namespace Corrigible.Desk.Tests
             if (stations)
             {
                 yield return K.ToGate(src, K.Team(src, "ana"));
-                Assert.AreEqual(tek.Id, src.State.Carrier, "yük Teknisyen'de");
+                Assert.AreEqual(tek.Id, src.State.Carrier, "yük kasayı açan 1. cepteki kişide");
                 LastStationUnderAttack(src);
                 src.EndTurn();
                 if (src.Current.EndConfirm) src.EndTurn();
@@ -416,7 +421,7 @@ namespace Corrigible.Desk.Tests
             if (stations)
             {
                 Assert.IsNull(board.PieceTile(emp.Id), "sedyenin çıkardığı tahtada değil");
-                Assert.AreEqual("a", report.Team[tek.Slot].State, "Teknisyen ayakta döner");
+                Assert.AreEqual("a", report.Team[tek.Slot].State, "1. cepteki kişi ayakta döner");
                 Assert.AreEqual((tek.X, tek.Y), board.PieceTile(tek.Id), "ayaktakinin parçası yerinde");
             }
             else Assert.AreEqual(lies, board.PieceTile(emp.Id), "geri çekilmede gövde yerinde kalır");

@@ -95,12 +95,12 @@ namespace Corrigible.Desk.Tests
             var kinds = FacilityMoveText.Options(B, t).Select(o => o.Kind).ToArray();
             CollectionAssert.AreEqual(new[] { Baskin.ActAmbush, Baskin.ActRush, Baskin.ActDrag, Baskin.ActThrow }, kinds);
             Assert.IsFalse(FacilityMoveText.Options(B, a).Any(o => o.Kind == Baskin.ActThrow), "fırlatma yalnız taşıyıcıda");
-            // Saldırı odası (sade değil): kepenk (iki kişilik iş) ve Analist'te menfez
+            // Saldırı odası (sade değil): kepenk (iki kişilik iş) ve menfez (kayıt 28: menfez herkese açık, yalnız Analist'e değil)
             var (_, _, B2) = AttackRoom();
             Floor(B2);
             var a2 = Team(B2, "ana"); var t2 = Team(B2, "tek");
             CollectionAssert.Contains(FacilityMoveText.Options(B2, a2).Select(o => o.Kind).ToArray(), Baskin.ActVent);
-            CollectionAssert.DoesNotContain(FacilityMoveText.Options(B2, t2).Select(o => o.Kind).ToArray(), Baskin.ActVent);
+            CollectionAssert.Contains(FacilityMoveText.Options(B2, t2).Select(o => o.Kind).ToArray(), Baskin.ActVent);
             CollectionAssert.Contains(FacilityMoveText.Options(B2, t2).Select(o => o.Kind).ToArray(), Baskin.ActJoint);
             // Kullanılabilirlik (kararı Core verir): beklenenler kurulumdan elle. Sade oda, makine yok: pusu açık, koşu hedefsiz; yanında
             // yatan gövde sürüklenir; Analist düz hatta 2 kare ötede: fırlatma açık. Analist'in yanında gövde yok: tek, kullanılamaz satır
@@ -300,7 +300,8 @@ namespace Corrigible.Desk.Tests
         {
             var (_, _, B) = AttackRoom();
             Floor(B); Plain(B); Park(B);
-            string Name(string type) => Baskin.UnitTypes[type].Name; string Last() => B.Log.Last().Text;
+            // Kayıt 28: telsiz satırı kişinin adını yazar (rolün adını değil)
+            string Name(string type) => Team(B, type).PersonName; string Last() => B.Log.Last().Text;
             var t = Team(B, "tek"); var a = Team(B, "ana");
             Put(t, 3, 4);
             Assert.IsTrue(Baskin.DoAction(B, t.Id, Baskin.ActAmbush, 3, 3));

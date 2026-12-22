@@ -46,6 +46,8 @@ namespace Corrigible.Core
             ["ana"] = new UnitType { Id = "ana", Side = 'p', Name = Loc.N("Analist"), Short = "A", Hp = 2, Move = 4, Ability = "kanca" },
             ["maden"] = new UnitType { Id = "maden", Side = 'p', Name = Loc.N("Madenci"), Short = "M", Hp = 3, Move = 3, Ability = "dinamit" },
             ["duman"] = new UnitType { Id = "duman", Side = 'p', Name = Loc.N("Sis uzmanı"), Short = "S", Hp = 2, Move = 3, Ability = "duman" },
+            // Kayıt 28: panodan gelen kadronun türü (roller kalktı); yetenekleri kişinin kitlerinden gelir (Unit.Abilities)
+            [FieldType] = new UnitType { Id = FieldType, Side = 'p', Name = Loc.N("Ekip üyesi"), Short = "K", Hp = 3, Move = 3 },
             ["dron"] = new UnitType { Id = "dron", Side = 'e', Name = Loc.N("Güvenlik dronu"), Short = "D", Hp = 2, Move = 3, Kinds = new[] { "shoot" }, Ranged = true,
                 Desc = Loc.N("Düz hatta ekibe ya da istasyona ateş eder: 1 hasar.") },
             ["bakim"] = new UnitType { Id = "bakim", Side = 'e', Name = Loc.N("Bakım robotu"), Short = "B", Hp = 2, Move = 2, Kinds = new[] { "melee", "repair" },
@@ -109,7 +111,7 @@ namespace Corrigible.Core
         {
             ["sabotaj"] = (Loc.N("Sabotaj"), Loc.N("Bitişik kare. Dolaba 2 hasar; robota 1 hasar ve 1 kare itme.")),
             ["emp"] = (Loc.N("EMP atışı"), Loc.N("Düz hatta 2–5 kare uzağa, engellerin üstünden. Hedefteki robota ya da sıradan dolaba 1 hasar (zırhlı hedef dolaplara işlemez); çevresindeki 4 karedeki robotları dışarı iter.")),
-            ["kanca"] = (Loc.N("Kanca"), Loc.N("Düz hatta 5 kare. Çarptığı robota 1 hasar verir ve onu 1 kare kendine çeker (dost uzmanı hasarsız çeker); duvara ya da dolaba çarparsa Analist onun yanına atılır. Analistin 3 kare çevresindeki robotların niyeti kesin görünür.")),
+            ["kanca"] = (Loc.N("Kanca"), Loc.N("Düz hatta 5 kare. Çarptığı robota 1 hasar verir ve onu kullananın yanına kadar çeker (dostu hasarsız çeker); duvara, nesneye ya da tahta kenarına çarparsa kullanan oraya atılır.")),
             ["dinamit"] = (Loc.N("Dinamit"), Loc.N("Bitişik kare. Duvarı kalıcı olarak yıkar ve bir dinamit harcar: moloz aynı yönde bir kare öteye sıçrar, oradaki robota ya da sıradan nesneye 1 hasar verir. Robota ya da sıradan nesneye atılırsa 1 hasar (dinamit harcamaz). Hedef dolaba, ikmal kasasına ve dost uzmana atılmaz.")),
             ["duman"] = (Loc.N("Sis bombası"), Loc.N("Düz hatta 1–4 kare, engellerin üstünden; bir sis bombası harcar. Sis bu turun makine evresi boyunca nişanlı ateşi keser: atış ve kilit sise girince kaybolur (sisli kare ve arkası vurulmaz), bakım robotu ve havan sisli kareye vuramaz. Patlamayı, uyanmayı ve hareketi kesmez.")),
         };
@@ -183,6 +185,9 @@ namespace Corrigible.Core
             public int EmpBoosts, EmpBoostDamage;
             public string PersonId, PersonName;
             public string Type; public char Side;
+            /// <summary>Kayıt 28: <see cref="FieldType"/> biriminin yetenekleri (kişinin saha kitleri, eşya sırasıyla; boş kitsiz). Öteki
+            /// türlerde okunmaz (yetenek türden gelir; <see cref="AbilitiesOf"/>). Kurulduktan sonra değişmez, kopyalarda paylaşılır.</summary>
+            public List<string> Abilities;
             /// <summary>Locked: kilitleyici vurdu, bu oyuncu turu yürüyemez (yeteneğini kullanabilir). Out: kaçışta bir çıkıştan
             /// tahliye edildi, tahtada değil.</summary>
             public bool Moved, Acted, Dead, Locked, Out;
@@ -224,6 +229,14 @@ namespace Corrigible.Core
             /// <summary>İtildi (21 Aralık 2026, <see cref="Shove"/>): makine saldırısı bir hedefe dönükken yerinden oynatıldı; bu tur
             /// saldırısını yeni yerinden aynı yöne, önünde ne varsa ona yapar (duvar, boş kare, nesne; ateşini tutmaz). Plan siler.</summary>
             public bool Pushed;
+            /// <summary>Menfez ucunda (22 Aralık 2026): bu oyuncu turu kendi yürüyüşüyle (<see cref="DoMove"/>) bir menfez ucuna bastı; yeteneğini
+            /// kullanmadıkça aynı tur o uçtan menfeze girebilir (<see cref="CanAction"/>). Tur başında ve menfezden geçince silinir. Örnek tahtada hep false.</summary>
+            public bool VentStep;
+            /// <summary>Kapıya sürüklenen gövde (22 Aralık 2026): bu uzmanın kaçışta kapı karesine sürüklediği gövdenin kimliği; gövde onun
+            /// karesinde yatarken Çık (<see cref="EnterGate"/>) ikisini birlikte çıkarır; turlar arası kalır. Kendi yürüyüşü ve onu yerinden oynatan
+            /// hamlesi siler (yerinde yapılan hamle silmez); kapıda kendiliğinden düşmüş ya da başkasının bıraktığı gövde çıkanla gitmez (sürükleme
+            /// şart). 0: yok.</summary>
+            public int GateBody;
             public Intent Intent;
             public Unit Clone() { var u = (Unit)MemberwiseClone(); u.Intent = Intent?.Clone(); return u; }
         }
@@ -517,6 +530,7 @@ namespace Corrigible.Core
             u.EmpBoostDamage = s.EmpBoostDamage;
             u.Armor = Math.Max(0, s.Armor);
             u.Charges = StartCharges(p, u.Type);
+            if (u.Type == FieldType) u.Abilities = s.Abilities != null ? s.Abilities.ToList() : new List<string>();
             if (B.Moves?.Titles == true) u.Titles = s.Titles;
             // Tesis aşama 8: yardımcı yuvadaki ekipman ve baskın hakkı (yalnız tesis odasında; örnek tahtada ekipman yok)
             if (B.Room != null && !string.IsNullOrEmpty(s.Gear)) { u.Gear = s.Gear; u.GearLeft = s.GearCharges; }
@@ -567,6 +581,8 @@ namespace Corrigible.Core
         public sealed class SquadEntry
         {
             public string Type; public int Hp, Max, Armor; public bool Rookie, Missing;
+            /// <summary>Kayıt 28: panodan gelen kadroda kişinin adı (eski kadroda boş).</summary>
+            public string PersonName;
             /// <summary>Asıl uzman tam iyileşmeden girdi (yedeğin eksik canı yara değildir).</summary>
             public bool Wounded => !Missing && !Rookie && Hp < Max;
         }
@@ -578,6 +594,13 @@ namespace Corrigible.Core
         /// </summary>
         public static List<SquadEntry> SquadReport(RaidParams p)
         {
+            // Kayıt 28: panodan gelen kadro (roller yok) cep sırasıyla
+            if (p.Squad != null && p.Squad.Count > 0 && p.Squad.Any(s => s.Type == FieldType))
+                return p.Squad.Select(s =>
+                {
+                    int top = s.MaxHp > 0 ? s.MaxHp : UnitTypes[s.Type].Hp;
+                    return new SquadEntry { Type = s.Type, PersonName = s.PersonName, Hp = Math.Max(1, Math.Min(top, s.Hp)), Max = top, Armor = Math.Max(0, s.Armor), Rookie = s.Rookie };
+                }).ToList();
             var squad = p.Squad != null && p.Squad.Count > 0 ? p.Squad
                 : new[] { "tek", "emp", "ana" }.Select(t => new SquadSlot { Type = t, Hp = UnitTypes[t].Hp }).ToList();
             var roles = p.Roles != null && p.Roles.Count > 0 ? p.Roles : squad.Select(s => s.Type).ToList();
@@ -616,7 +639,7 @@ namespace Corrigible.Core
                 n += 1;
                 cold = true;
                 AddFx(B, new Fx { K = "brittle", X = u.X, Y = u.Y, Unit = u.Id });
-                Say(B, Loc.F("{0}: soğuk koridorda darbe 1 fazla.", UnitTypes[u.Type].Name), "sys");
+                Say(B, Loc.F("{0}: soğuk koridorda darbe 1 fazla.", UnitName(u)), "sys");
             }
             if (u.Ice > 0)
             {
@@ -624,7 +647,7 @@ namespace Corrigible.Core
                 int a = Math.Min(u.Ice, n);
                 u.Ice -= a; n -= a;
                 AddFx(B, new Fx { K = "ice", X = u.X, Y = u.Y, Unit = u.Id });
-                Say(B, Loc.F("{0}: buz kabuğu darbeyi karşıladı.", UnitTypes[u.Type].Name), "sys");
+                Say(B, Loc.F("{0}: buz kabuğu darbeyi karşıladı.", UnitName(u)), "sys");
                 if (n <= 0) return;
             }
             if (u.Armor > 0)
@@ -633,7 +656,7 @@ namespace Corrigible.Core
                 int a = Math.Min(u.Armor, n);
                 u.Armor -= a; n -= a;
                 AddFx(B, new Fx { K = "plate", X = u.X, Y = u.Y, Unit = u.Id });
-                Say(B, Loc.F("{0}: zırh plakası darbeyi karşıladı ve kırıldı.", UnitTypes[u.Type].Name), "sys");
+                Say(B, Loc.F("{0}: zırh plakası darbeyi karşıladı ve kırıldı.", UnitName(u)), "sys");
                 if (n <= 0) return;
             }
             u.Hp -= n;
@@ -652,13 +675,13 @@ namespace Corrigible.Core
             AddFx(B, new Fx { K = IsDog(u) ? "dog-down" : "die", X = u.X, Y = u.Y, Unit = u.Id });
             string w = why != null ? " (" + why + ")" : "";
             if (IsDog(u)) Say(B, Loc.T("Köpek yaralandı: tahtadan çekildi."), "bad");
-            else if (IsSpecialist(u)) Say(B, Loc.F("{0} yere düştü{1}.", UnitTypes[u.Type].Name, w), "bad");
-            else Say(B, Loc.F("{0} devre dışı{1}.", UnitTypes[u.Type].Name, w), "good");
+            else if (IsSpecialist(u)) Say(B, Loc.F("{0} yere düştü{1}.", UnitName(u), w), "bad");
+            else Say(B, Loc.F("{0} devre dışı{1}.", UnitName(u), w), "good");
             MachineScrap(B, u);
             if (DropCargo(B, u)) return;
             // Kaçışta taşıyıcı düştü: malzeme gitti, tahtada kalanlar yine de çıkmalı (baskın tahtada uzman kalmayınca biter)
             if (u.Id == B.Carrier && B.Phase == "player")
-                Say(B, Alive(B, 'p').Any(IsSpecialist) ? Loc.F("{0} düştü: ikmal malzemeleri kaybedildi. Ekibin geri kalanı yine de çıkmalı.", UnitTypes[u.Type].Name) : Loc.F("{0} düştü: ikmal malzemeleri kaybedildi.", UnitTypes[u.Type].Name), "bad");
+                Say(B, Alive(B, 'p').Any(IsSpecialist) ? Loc.F("{0} düştü: ikmal malzemeleri kaybedildi. Ekibin geri kalanı yine de çıkmalı.", UnitName(u)) : Loc.F("{0} düştü: ikmal malzemeleri kaybedildi.", UnitName(u)), "bad");
         }
 
         /// <summary>
@@ -674,11 +697,11 @@ namespace Corrigible.Core
             if (!Passable(B, at.X, at.Y)) at = NearestOpen(B, at, new HashSet<int>(), new HashSet<int>()) ?? at;
             B.CargoX = at.X; B.CargoY = at.Y;
             AddFx(B, new Fx { K = "cargo-drop", X = at.X, Y = at.Y, Unit = u.Id });
-            Say(B, Loc.F("{0} düştü: yük yere düştü. Kareye giren ilk ekip üyesi alır.", UnitTypes[u.Type].Name), "bad");
+            Say(B, Loc.F("{0} düştü: yük yere düştü. Kareye giren ilk ekip üyesi alır.", UnitName(u)), "bad");
             return true;
         }
 
-        /// <param name="tech">Teknisyen'in sabotajı: soğutma vanasını yalnız o kapatır (tesis odası).</param>
+        /// <param name="tech">Levye'nin sabotajı: soğutma vanasını yalnız o kapatır (tesis odası).</param>
         static void HurtObj(BState B, int x, int y, int n, bool tech = false)
         {
             var c = CellAt(B, x, y);
@@ -686,11 +709,11 @@ namespace Corrigible.Core
             // Olay ve zinciri nesnelere işlemez; basınçlı tüp ve kaynak kolu darbeyi kendi kuralıyla karşılar
             if (B.Ev != null && (B.InEvent || EventObjectHit(B, x, y, c.O))) return;
             var o = c.O;
-            // Soğutma vanasını yalnız Teknisyen'in sabotajı kapatır (örnek tahtada vana yok)
+            // Soğutma vanasını yalnız Levye'nin sabotajı kapatır (örnek tahtada vana yok)
             if (o.K == "vana" && !tech)
             {
                 AddFx(B, new Fx { K = "armor", X = x, Y = y });
-                Say(B, Loc.T("Soğutma vanasını yalnız Teknisyen kapatabilir."), "sys");
+                Say(B, Loc.T("Soğutma vanasını yalnız Levye kapatabilir."), "sys");
                 return;
             }
             // Baskın yalnız istasyonlar ya da ekip bitince kaybedilir: ikmal kasası darbe almaz
@@ -811,12 +834,12 @@ namespace Corrigible.Core
         {
             u.Out = true;
             AddFx(B, new Fx { K = "evac", X = u.X, Y = u.Y, Unit = u.Id });
-            Say(B, Loc.F("{0} tahliye edildi.", UnitTypes[u.Type].Name), "good");
+            Say(B, Loc.F("{0} tahliye edildi.", UnitName(u)), "good");
         }
 
         /// <summary>
         /// Her hamleden sonra: kaçışta bir çıkışta duran uzman tahliye edilir (yürüyerek, itilerek ya da kaçış başlarken orada
-        /// durarak; tesis odasında bunun yerine kapı kuralı, <see cref="DoMove"/> ve <see cref="EnterGate"/>). Tahtada uzman kalmadıysa
+        /// durarak; tesis odasında bunun yerine kapı kuralı: kapıda duran kartın Çık satırıyla çıkar, <see cref="EnterGate"/>). Tahtada uzman kalmadıysa
         /// (kabindeki baskında sayılır) kaçışta baskın biter (<see cref="FinishEscape"/>), kaçıştan önce kaybedilir.
         /// </summary>
         static void CheckEscape(BState B)
@@ -866,7 +889,7 @@ namespace Corrigible.Core
             B.OutcomeReason = !won
                 ? IsDog(carrier) && !carrier.Dead ? Loc.T("Köpek yükle tahtada kaldı: ikmal malzemeleri kaybedildi.")
                 : carrier == null && B.Room != null ? Loc.T("Yük odada kaldı: ikmal malzemeleri kaybedildi.")
-                : carrier != null ? Loc.F("{0} düştü: ikmal malzemeleri kaybedildi.", UnitTypes[carrier.Type].Name) : Loc.T("Yük kayboldu: ikmal malzemeleri kaybedildi.")
+                : carrier != null ? Loc.F("{0} düştü: ikmal malzemeleri kaybedildi.", UnitName(carrier)) : Loc.T("Yük kayboldu: ikmal malzemeleri kaybedildi.")
                 : IsLoot(B) ? full ? Loc.T("İkmal malzemeleri alındı. Ekip tahliye edildi.") : Loc.F("İkmal malzemeleri alındı. Ekipten {0}/{1} uzman çıktı.", gone, all)
                 : B.IsCore ? full ? Loc.T("Çekirdek yok edildi. Ekip tahliye edildi.") : Loc.F("Çekirdek yok edildi. Ekipten {0}/{1} uzman çıktı.", gone, all)
                 : full ? Loc.T("YZ düğümü kırıldı. Ekip tahliye edildi.") : Loc.F("YZ düğümü kırıldı. Ekipten {0}/{1} uzman çıktı.", gone, all);
@@ -914,12 +937,18 @@ namespace Corrigible.Core
         }
 
         // ---------- Oyuncu yetenekleri ----------
-        public static List<Pt> Targets(BState B, Unit u)
+        /// <summary>
+        /// Yeteneğin hedef kareleri. <paramref name="ability"/> birimin yeteneklerinden biri (verilmezse ilki; <see cref="AbilitiesOf"/>)
+        /// ya da <see cref="CrateAbility"/> (yalnız bitişik ikmal kasası). Birimin taşımadığı yetenekte boş. Bitişik ikmal kasası her
+        /// yeteneğin de hedefidir (kitsiz uzmanınki dahil).
+        /// </summary>
+        public static List<Pt> Targets(BState B, Unit u, string ability = null)
         {
             var o = new List<Pt>();
             // §B.9 su basmış bölme: suda duran eylem yapamaz
             if (InFlood(B, u.X, u.Y)) return o;
-            var ab = UnitTypes[u.Type].Ability;
+            if (ability != null && ability != CrateAbility && !HasAbility(u, ability)) return o;
+            var ab = ability == CrateAbility ? null : ability ?? FirstAbility(u);
             // Söndürme bulutu: buluta ve buluttan nişan alınmaz; bitişik nesneye iş (sabotaj) serbest
             bool clouded = InCloud(B, u.X, u.Y);
             if (ab == "sabotaj")
@@ -976,7 +1005,7 @@ namespace Corrigible.Core
             B.Carrier = u.Id;
             BeginEscape(B);
             AddFx(B, new Fx { K = "loot", X = x, Y = y, Obj = cargo.K });
-            Say(B, Loc.F("{0} malzemeleri aldı. Şimdi bütün ekip girişten çıkmalı: tahtada kalan uzman baskında düşmüş sayılır.", UnitTypes[u.Type].Name), "good");
+            Say(B, Loc.F("{0} malzemeleri aldı. Şimdi bütün ekip girişten çıkmalı: tahtada kalan uzman baskında düşmüş sayılır.", UnitName(u)), "good");
         }
 
         /// <summary>Sis bombasının menzili (düz hat, engellerin üstünden).</summary>
@@ -1011,9 +1040,9 @@ namespace Corrigible.Core
             return null;
         }
 
-        static void ApplyAbility(BState B, Unit u, int x, int y)
+        static void ApplyAbility(BState B, Unit u, int x, int y, string ability = null)
         {
-            var ab = UnitTypes[u.Type].Ability;
+            var ab = ability == CrateAbility ? null : ability ?? FirstAbility(u);
             var d = new[] { Sign(x - u.X), Sign(y - u.Y) };
             // Aynı yetenek komutu ve önizleme yolu kullanılır; ikmal görevinde bitişik kasa kırılmaz, açılır (her uzman)
             if (CabinetAt(B, u, x, y)) { OpenCabinet(B, u, x, y); return; }
@@ -1050,15 +1079,20 @@ namespace Corrigible.Core
                     if (!t.Dead && h.K > 1 && Bolted(B, t)) BoltHold(B, t);
                     else if (!t.Dead && h.K > 1)
                     {
-                        // Turnikede ters yönde çekilen kenara çarpar
-                        if (B.Ev != null && !CanStep(B, t.X, t.Y, t.X - d[0], t.Y - d[1])) EventHurt(B, t, Loc.T("turnike"));
-                        else
+                        // Kayıt 28: kanca çarptığını kullananın yanına kadar çeker, kare kare (kablo her karede, yağ her adımda); turnikede
+                        // ters yönde çekilen kenara çarpıp durur, önüne çıkan engelde ya da birimde de durur
+                        var back = new[] { -d[0], -d[1] };
+                        bool moved = false;
+                        while (!t.Dead && Man(t.X, t.Y, u.X, u.Y) > 1)
                         {
-                            Shove(B, t);
-                            t.X -= d[0]; t.Y -= d[1];
-                            AddFx(B, new Fx { K = "pull", Unit = t.Id });
+                            int nx = t.X + back[0], ny = t.Y + back[1];
+                            if (B.Ev != null && !CanStep(B, t.X, t.Y, nx, ny)) { EventHurt(B, t, Loc.T("turnike")); break; }
+                            if (!Passable(B, nx, ny) || UnitAt(B, nx, ny) != null) break;
+                            if (!moved) { Shove(B, t); AddFx(B, new Fx { K = "pull", Unit = t.Id }); }
+                            t.X = nx; t.Y = ny;
+                            moved = true;
                             CableHurt(B, t);
-                            Slide(B, t, new[] { -d[0], -d[1] }, judged: true);
+                            Slide(B, t, back, judged: true);
                         }
                     }
                 }
@@ -1129,27 +1163,25 @@ namespace Corrigible.Core
             if (u == null || !CanMove(B, u)) return false;
             if (!Reachable(B, u).Any(t => t.X == x && t.Y == y)) return false;
             Snapshot(B);
-            u.X = x; u.Y = y; u.Moved = true;
-            // Tesis odası: yerdeki yükün karesine yürüyen alır (kapı karesindeyse yükle çıkar)
+            u.X = x; u.Y = y; u.Moved = true; u.GateBody = 0;
+            // 22 Aralık 2026: menfez ucuna yürüyen aynı tur menfezden geçebilir (yürüyüş bitse de)
+            u.VentStep = B.Room != null && CellAt(B, x, y).Vent != 0;
+            // Tesis odası: yerdeki yükün karesine yürüyen alır
             PickCargo(B, u);
-            // Tesis odası: kendi yürüyüşüyle kapı karesine giren uzman ve köpek çıkar (tahliye); tutsak çıkmaz (aşama 8)
-            if (IsGateTile(B, x, y))
-            {
-                if (IsSpecialist(u)) Evacuate(B, u);
-                else if (IsDog(u) && IsFinalExit(B)) Evacuate(B, u);
-            }
+            // 22 Aralık 2026: kapı karesine yürüyen çıkmaz, kapıda durur; çıkışı kartın Çık satırıdır (EnterGate). Eskiden uzman ve köpek basınca çıkardı
             CheckEscape(B);
             return true;
         }
 
-        public static bool DoAct(BState B, int uid, int x, int y)
+        /// <summary>Yetenek: <paramref name="ability"/> birimin yeteneklerinden biri (verilmezse ilki) ya da <see cref="CrateAbility"/>.</summary>
+        public static bool DoAct(BState B, int uid, int x, int y, string ability = null)
         {
             var u = ById(B, uid);
             if (u == null || !CanAct(B, u)) return false;
-            if (!Targets(B, u).Any(t => t.X == x && t.Y == y)) return false;
+            if (!Targets(B, u, ability).Any(t => t.X == x && t.Y == y)) return false;
             Snapshot(B);
             B.FxList.Clear();
-            ApplyAbility(B, u, x, y);
+            ApplyAbility(B, u, x, y, ability);
             u.Acted = true; u.Moved = true;
             CheckEscape(B);
             return true;
@@ -1205,12 +1237,12 @@ namespace Corrigible.Core
         }
 
         /// <summary>Bir yeteneğin sonucu: durumun kopyasında uygulanır, değişen her şey listelenir.</summary>
-        public static PreviewResult Preview(BState B, int uid, int x, int y)
+        public static PreviewResult Preview(BState B, int uid, int x, int y, string ability = null)
         {
             var C = B.Clone();
             C.FxList.Clear();
             var u = ById(C, uid);
-            ApplyAbility(C, u, x, y);
+            ApplyAbility(C, u, x, y, ability);
             CheckEscape(C);
             return Diff(B, C);
         }
@@ -1381,7 +1413,7 @@ namespace Corrigible.Core
         {
             if (IsTurncoat(e))
             {
-                if (e.Intent.Kind != "sabotaj" || UnitAt(B, t.X, t.Y) != null) ApplyAbility(B, e, t.X, t.Y);
+                if (e.Intent.Kind != "sabotaj" || UnitAt(B, t.X, t.Y) != null) ApplyAbility(B, e, t.X, t.Y, e.Intent.Kind);
                 return;
             }
             if (IsSignatureIntent(e.Intent.Kind)) { ApplySignatureIntent(B, e, t); return; }
@@ -1397,7 +1429,7 @@ namespace Corrigible.Core
                 {
                     var v = UnitAt(B, t.X, t.Y);
                     MachineDamageAt(B, t.X, t.Y, e.Type == "montaj" ? SignatureRules(B).BuildDamage : 2,
-                        e.Type == "montaj" ? UnitTypes[e.Type].Name : Loc.T("bakım robotu"));
+                        e.Type == "montaj" ? UnitName(e) : Loc.T("bakım robotu"));
                     HitSlide(B, v, e.Intent.Dir);
                     break;
                 }
@@ -1416,7 +1448,7 @@ namespace Corrigible.Core
                     if (v == null || v.Side != 'p' || IsGadget(v)) break;
                     v.Locked = true;
                     AddFx(B, new Fx { K = "lock", X = v.X, Y = v.Y, Unit = v.Id });
-                    Say(B, Loc.F("{0} kilitlendi: bu tur yürüyemez.", UnitTypes[v.Type].Name), "bad");
+                    Say(B, Loc.F("{0} kilitlendi: bu tur yürüyemez.", UnitName(v)), "bad");
                     break;
                 }
                 case "shield":
@@ -1425,7 +1457,7 @@ namespace Corrigible.Core
                     if (v == null || v.Side != 'e' || v.Armor > 0) break;
                     v.Armor = 1;
                     AddFx(B, new Fx { K = "shield", X = v.X, Y = v.Y, Unit = v.Id });
-                    Say(B, Loc.F("Kalkan dronu {0} zırhladı.", LowerName(UnitTypes[v.Type].Name)), "bad");
+                    Say(B, Loc.F("Kalkan dronu {0} zırhladı.", LowerUnitName(v)), "bad");
                     break;
                 }
                 case "clone":
@@ -1489,7 +1521,7 @@ namespace Corrigible.Core
             {
                 if (!LyingBody(u) || down.Contains(u.Id)) continue;
                 u.Breath = true;
-                Say(B, Loc.F("{0} son nefeste düştü; ekip onu da götürdü.", UnitTypes[u.Type].Name), "good");
+                Say(B, Loc.F("{0} son nefeste düştü; ekip onu da götürdü.", UnitName(u)), "good");
             }
         }
 
@@ -1517,25 +1549,25 @@ namespace Corrigible.Core
                 if (t != null && t.Flood)
                 {
                     AddFx(B, new Fx { K = "flooded", Unit = e.Id, X = e.X, Y = e.Y });
-                    Say(B, Loc.F("{0} suda: eylem yok.", UnitTypes[e.Type].Name), "good");
+                    Say(B, Loc.F("{0} suda: eylem yok.", UnitName(e)), "good");
                     continue;
                 }
                 // Hedefi hattan çekilen makine ateş etmez: duvara, boş kareye ve öbür nesnelere vurulmaz (itilen makine tutmaz)
                 if (HoldsFire(e, t))
                 {
-                    Say(B, Loc.F("{0} hedefini kaybetti: ateş etmedi.", UnitTypes[e.Type].Name), "good");
+                    Say(B, Loc.F("{0} hedefini kaybetti: ateş etmedi.", UnitName(e)), "good");
                     continue;
                 }
                 AddFx(B, new Fx { K = "attack", Unit = e.Id, X = t?.X ?? e.X, Y = t?.Y ?? e.Y });
                 if (t != null && t.Smoked)
                 {
                     AddFx(B, new Fx { K = "smoked", Unit = e.Id, X = t.X, Y = t.Y });
-                    Say(B, Loc.F("{0} sisli kareye saldırdı: isabet yok.", UnitTypes[e.Type].Name), "good");
+                    Say(B, Loc.F("{0} sisli kareye saldırdı: isabet yok.", UnitName(e)), "good");
                 }
                 if (t != null && t.Cloud)
                 {
                     AddFx(B, new Fx { K = "clouded", Unit = e.Id, X = t.X, Y = t.Y });
-                    Say(B, Loc.F("{0} bulutta nişan alamadı.", UnitTypes[e.Type].Name), "sys");
+                    Say(B, Loc.F("{0} bulutta nişan alamadı.", UnitName(e)), "sys");
                 }
                 ResolveIntent(B, e, t);
             }
@@ -1567,7 +1599,7 @@ namespace Corrigible.Core
             B.Turn++;
             // 4) Yeni plan
             // Kilitli ya da donmuş uzman bu tur yürüyemez (yeteneği serbest)
-            foreach (var u in B.Units) if (u.Side == 'p') { u.Moved = u.Locked || u.Frozen; u.Acted = false; u.DogCommands = 0; }
+            foreach (var u in B.Units) if (u.Side == 'p') { u.Moved = u.Locked || u.Frozen; u.Acted = false; u.DogCommands = 0; u.VentStep = false; }
             // Aşama 11: savunmada gelen makineler (dalgalar) yerleşir; aynı tur planlanır
             if (B.Defense) PlaceIncoming(B);
             // Tesis aşama 8: tutsakların süresi (planlamadan önce; bırakılan makine bu planı niyetsiz geçirir)
@@ -1590,6 +1622,70 @@ namespace Corrigible.Core
             var culture = Loc.IsSource ? UiCulture : System.Globalization.CultureInfo.InvariantCulture;
             return string.Join(" ", name.Split(' ').Select(w => w.Length > 1 && w.ToUpper(culture) == w ? w : w.ToLower(culture)));
         }
+
+        /// <summary>Kayıt 28: panodan gelen kadronun birim türü (<see cref="UnitTypes"/>; roller kalktı).</summary>
+        public const string FieldType = "saha";
+        /// <summary>Yetenek yerine verilen sözde yetenek: yalnız bitişik ikmal kasasını açar (<see cref="Targets"/>, <see cref="DoAct"/>).</summary>
+        public const string CrateAbility = "ikmal";
+
+        /// <summary>Birimin yetenekleri: <see cref="FieldType"/>'ta kişinin kitlerinden (<see cref="Unit.Abilities"/>), öteki türlerde
+        /// türün tek yeteneği; yoksa boş.</summary>
+        public static IReadOnlyList<string> AbilitiesOf(Unit u)
+        {
+            if (u == null) return Array.Empty<string>();
+            if (u.Type == FieldType) return (IReadOnlyList<string>)u.Abilities ?? Array.Empty<string>();
+            string ab = UnitTypes.TryGetValue(u.Type, out var t) ? t.Ability : null;
+            return ab == null ? Array.Empty<string>() : new[] { ab };
+        }
+
+        public static bool HasAbility(Unit u, string ability) => ability != null && AbilitiesOf(u).Contains(ability);
+
+        /// <summary>Birimin ilk yeteneği (Q ve dönek niyeti); yoksa null.</summary>
+        public static string FirstAbility(Unit u)
+        {
+            var list = AbilitiesOf(u);
+            return list.Count > 0 ? list[0] : null;
+        }
+
+        /// <summary>Telsiz satırındaki ad: kişi birimde kişinin adı (kayıt 28), yoksa türün adı.</summary>
+        public static string UnitName(Unit u) =>
+            u.Class == null && !string.IsNullOrEmpty(u.PersonName) ? u.PersonName : UnitTypes[u.Type].Name;
+
+        /// <summary>Uzmanın bitişiğinde açılabilir ikmal kasası var (ikmal görevi; <see cref="CrateAbility"/> satırı yalnız o zaman görünür).</summary>
+        public static bool CrateNear(BState B, Unit u) => u != null && Dirs.Any(d => CabinetAt(B, u, u.X + d[0], u.Y + d[1]));
+
+        /// <summary>
+        /// Uzmanın seçim anahtarı (kayıt 28): panodan gelen kadroda (<see cref="FieldType"/>) cep sırası '1'–'3', eski türlerde türün kısa
+        /// harfi (T, E, A, M, S). Görünen harf değildir (<see cref="UnitInitial"/>): aynı baş harfli iki kişi karışmaz.
+        /// </summary>
+        public static char UnitKey(BState B, Unit u)
+        {
+            if (u == null) return '\0';
+            if (u.Type != FieldType) return UnitTypes[u.Type].Short[0];
+            int slot = u.Slot >= 0 ? u.Slot : B == null ? 0 : B.Units.Where(v => v.Type == FieldType && IsSpecialist(v)).ToList().IndexOf(u);
+            return (char)('1' + Math.Max(0, slot));
+        }
+
+        /// <summary>Taşın ve kartın harfi (kayıt 28): kişinin adının baş harfi (Türkçe büyük harf), adsızda türün kısa harfi.</summary>
+        public static string UnitInitial(Unit u)
+        {
+            if (u == null) return "";
+            if (u.Class != null || string.IsNullOrEmpty(u.PersonName?.Trim())) return UnitTypes[u.Type].Short;
+            return NameInitial(u.PersonName);
+        }
+
+        /// <summary>Adın baş harfi, Türkçe büyük harfle (i → İ, ı → I); boş adda boş dizgi.</summary>
+        public static string NameInitial(string name)
+        {
+            name = name?.Trim();
+            if (string.IsNullOrEmpty(name)) return "";
+            char c = name[0];
+            return c == 'i' ? "İ" : c == 'ı' ? "I" : char.ToUpperInvariant(c).ToString();
+        }
+
+        /// <summary>Cümle içi ad: kişinin adı olduğu gibi, türün adı küçük harfle (<see cref="LowerName"/>).</summary>
+        static string LowerUnitName(Unit u) =>
+            u.Class == null && !string.IsNullOrEmpty(u.PersonName) ? u.PersonName : LowerName(UnitTypes[u.Type].Name);
 
         /// <summary>Geri çekilme: kaçıştan önce ekip olduğu gibi döner, baskın kaybedilir. Kaçışta yoktur: ekip çıkışa yürür.</summary>
         public static bool Retreat(BState B)

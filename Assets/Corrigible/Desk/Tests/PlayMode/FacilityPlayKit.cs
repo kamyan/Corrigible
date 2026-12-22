@@ -15,8 +15,8 @@ namespace Corrigible.Desk.Tests
     /// Tesis baskınının PlayMode sürücüsü (aşama 3; Docs/TESIS-BASKINLARI-TASARIMI.md §3.3–3.6, §11.5). <see cref="BoardPlayKit"/>
     /// masayı asset dengesiyle kurar (tesis tek baskın kipi; asset değişmez);
     /// bu kit eklemeli yüklenen Baskin sahnesindeki <see cref="LiveRaidDataSource"/>'u bulur ve odaları oyuncunun yolundan sürer:
-    /// seçim, kapıya giriş (<c>EnterGate</c>), Teknisyen'in yeteneği (<c>Arm</c>/<c>Use</c>), kaçışta kapıdan tahliye. Ek 5 (Ek5-A7b):
-    /// kanadın tek odası saldırı odasıdır; kaçıştan önce kapı karesi yok, kaçışta kapıya basan çıkar (Ek5-S7 c), GEÇ yok. Işınlama (birimi kapı karesine ya da hedefin yanına koymak) ve makinelerin kaldırılması test kurulumudur;
+    /// seçim, kapıya giriş (<c>EnterGate</c>), 1. cepteki kişinin (Levye) yeteneği (<c>Arm</c>/<c>Use</c>), kaçışta kapıdan tahliye. Ek 5 (Ek5-A7b):
+    /// kanadın tek odası saldırı odasıdır; kaçıştan önce kapı karesi yok, kaçışta kapıda Çık ile çıkar (Ek5-S7 c), GEÇ yok. Işınlama (birimi kapı karesine ya da hedefin yanına koymak) ve makinelerin kaldırılması test kurulumudur;
     /// komutlar ve raporlar gerçek yoldan gider (<c>raid_room</c>, <c>raidres</c>). Tohum sabit (79); boş kare bulunamazsa ileti
     /// odayı yazar. EditMode'daki <c>FacilityDeskKit</c>'in PlayMode karşılığı (test derlemeleri birbirini görmez).
     /// </summary>
@@ -51,7 +51,8 @@ namespace Corrigible.Desk.Tests
         /// <summary>Baskin sahnesinin tutamağı (sahne yeniden yüklendi mi: aynı oda zincirinde değişmemeli).</summary>
         public static int SceneHandle => SceneManager.GetSceneByName(RaidSceneName).handle;
 
-        public static char Letter(Baskin.Unit u) => Baskin.UnitTypes[u.Type].Short[0];
+        /// <summary>Seçim tuşu (Baskin.UnitKey): eski türlerde türün harfi, kayıt 28 kadrosunda (saha) cep sırası 1–3.</summary>
+        public static char Letter(Baskin.Unit u) => Baskin.UnitKey(null, u);
 
         /// <summary>Tahtadaki ayaktaki uzmanlar, kadro sırasıyla (aşama 9: köpek, aygıt ve tutsak uzman değil; kapıya sayılmaz).</summary>
         public static Baskin.Unit[] Standing(Baskin.BState B) =>
@@ -98,16 +99,16 @@ namespace Corrigible.Desk.Tests
             u.X = g.Value.X; u.Y = g.Value.Y;
             src.ClearHover();
             src.Select(Letter(u));
-            Assert.AreEqual(Letter(u), src.Selected, "seçilemedi: " + u.Type + " · " + Where(src));
+            Assert.AreEqual(Letter(u), src.Selected, "seçilemedi: " + Baskin.UnitName(u) + " · " + Where(src));
             src.EnterGate();
-            Assert.IsTrue(u.Out, "kapıya girmedi: " + u.Type + " · " + Where(src));
+            Assert.IsTrue(u.Out, "kapıya girmedi: " + Baskin.UnitName(u) + " · " + Where(src));
             yield return Settle(src, "kapıya giriş");
         }
 
         // Ek 5 (Ek5-A7b): ThroughGate (herkes kapıda GEÇ, sıradaki pafta) kalktı; tek odada ileri geçit ve GEÇ yok (Ek5-S7 c, Ek5-S8 a).
 
         /// <summary>Saldırı odasının kaçışı: ayaktakiler kapı karelerinden (<c>Room.West</c>) tahliye edilir; son çıkan zinciri kapatır
-        /// (Ek5-S7 c: kapıya basan çıkar).</summary>
+        /// (Ek5-S7 c: kapıda Çık ile çıkar).</summary>
         public static IEnumerator WalkOut(LiveRaidDataSource src)
         {
             Assert.IsTrue(Baskin.IsFinalExit(src.State), "tesisin girişi değil: " + Where(src));
@@ -117,7 +118,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Hedef odası: Teknisyen hedefin yanındaki boş zemine ışınlanır, seçilip yeteneği hedefe kullanılır (ikmalde kasa açılır,
+        /// Hedef odası: 1. cepteki kişi (kayıt 28: kurucunun Levye'si; eski türlerde Teknisyen) hedefin yanındaki boş zemine ışınlanır, seçilip yeteneği hedefe kullanılır (ikmalde kasa açılır,
         /// kaçış başlar). Sunucu görevinde dolap kırılana kadar tur bitirilir (makineler kalkık).
         /// </summary>
         public static IEnumerator TakeTarget(LiveRaidDataSource src)
@@ -130,8 +131,9 @@ namespace Corrigible.Desk.Tests
                 var B = src.State;
                 var target = Baskin.TargetsLeft(B).FirstOrDefault();
                 Assert.IsNotNull(target.O, "hedef kalmadı ama kaçış başlamadı: " + Where(src));
-                var tek = Standing(B).FirstOrDefault(u => u.Type == "tek");
-                Assert.IsNotNull(tek, "Teknisyen tahtada değil: " + Where(src));
+                // Kayıt 28: roller yok; 1. cep (kurucunun Levye'si; eski türlerde Teknisyen). Bitişik ikmal kasası her yeteneğin hedefidir
+                var tek = Standing(B).FirstOrDefault(u => IsRole(u, "tek"));
+                Assert.IsNotNull(tek, "1. cepteki kişi (Levye) tahtada değil: " + Where(src));
                 if (tek.Acted) { yield return EndTurnConfirmed(src); continue; }
                 Baskin.Pt? spot = null;
                 foreach (var d in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
@@ -148,7 +150,7 @@ namespace Corrigible.Desk.Tests
                 tek.X = spot.Value.X; tek.Y = spot.Value.Y;
                 src.ClearHover();
                 src.Select(Letter(tek));
-                Assert.AreEqual(Letter(tek), src.Selected, "Teknisyen seçilemedi: " + Where(src));
+                Assert.AreEqual(Letter(tek), src.Selected, "1. cepteki kişi seçilemedi: " + Where(src));
                 src.Arm();
                 Assert.IsTrue(src.Armed, "yetenek kurulamadı: " + Where(src));
                 src.Use(new Vector2Int(target.X, target.Y));
@@ -160,7 +162,7 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Ek 5 (Ek5-A7b): saldırı odasında kaçış gerçek yoldan başlar (<see cref="TakeTarget"/>: hedef kırılır ya da kasa açılır), sonra
-        /// makineler kalkar ve uzmanların bu tur hakları yeniden açılır (kurulum). Kaçışta kapı kareleri <c>Room.West</c>; kapıya basan çıkar
+        /// makineler kalkar ve uzmanların bu tur hakları yeniden açılır (kurulum). Kaçışta kapı kareleri <c>Room.West</c>; kapıda Çık ile çıkar
         /// (Ek5-S7 c). Sürüm 15'te bu kurulumlar giriş odasının ileri geçidinde yapılırdı.
         /// </summary>
         public static IEnumerator Escape(LiveRaidDataSource src)
@@ -204,8 +206,14 @@ namespace Corrigible.Desk.Tests
             Assert.IsNotNull(Live.State.Room, "tesis odası");
         }
 
-        /// <summary>Ekibin o türdeki üyesi (geri almadan sonra yeniden okunmalı: <c>Baskin.Undo</c> birim listesini yeniler).</summary>
-        public static Baskin.Unit Team(LiveRaidDataSource src, string type) => src.State.Units.First(u => u.Side == 'p' && u.Type == type);
+        /// <summary>Ekibin o roldeki üyesi (geri almadan sonra yeniden okunmalı: <c>Baskin.Undo</c> birim listesini yeniler). Kayıt 28 kadrosunda
+        /// (tek tür, <see cref="Baskin.FieldType"/>) eski rol kimliği cep sırasıdır: <see cref="IsRole"/>.</summary>
+        public static Baskin.Unit Team(LiveRaidDataSource src, string type) => src.State.Units.First(u => u.Side == 'p' && IsRole(u, type));
+
+        /// <summary>EditMode <c>FacilityMovesTestKit.IsRole</c>'un karşılığı (test derlemeleri birbirini görmez): eski türde türün kendisi; kayıt 28
+        /// kadrosunda tek/emp/ana cep sırasıdır (1. cep Levye, 2. cep EMP kiti, 3. cep Kanca: kurucuların başlangıç kitleri).</summary>
+        public static bool IsRole(Baskin.Unit u, string type) =>
+            u.Type == type || u.Type == Baskin.FieldType && Baskin.IsSpecialist(u) && u.Slot >= 0 && u.Slot == System.Array.IndexOf(PlanningBoardData.FieldJobs, type);
 
         public static RaidBoard3D Board => Object.FindFirstObjectByType<RaidBoard3D>();
 

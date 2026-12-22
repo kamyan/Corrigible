@@ -11,8 +11,8 @@ namespace Corrigible.Desk
     /// sabittir (DeskLocText). BOŞTA'nın sayısını deste yazar (<see cref="BostaDeckView"/>).</item>
     /// <item>GÖZETİM'in üç kutusu (Ek5-F5, Ek5-V261): bulunulan bölgenin kanatları, soldan sağa; planı bilinen kanadın kutusu dolu
     /// (<see cref="BoardSnapshot.WatchWings"/>). Çerçeveleri "Gözetim bandı"nın mesh'i; nöbetçi olmasa da durur, cep kapalıyken görünmez.</item>
-    /// <item>Uzman ceplerinin boş kit yuvaları (Ek5-F4): yazısız kesik çerçeve, kit ve zırh satırında; dolu yuvayı kâğıdı örter. Yeri ve boyu
-    /// kâğıtlarınkidir (<see cref="PlaceEmptySlots"/>).</item>
+    /// <item>Kadro ceplerinin boş kit yuvaları (Ek5-F4; kayıt 28'den beri üç): yazısız kesik çerçeve, her satırda; dolu yuvayı kâğıdı örter. Yeri ve
+    /// boyu kâğıtlarınkidir (<see cref="PlaceEmptySlots"/>).</item>
     /// </list>
     /// </summary>
     public sealed class BoardTopRowView : MonoBehaviour
@@ -24,7 +24,7 @@ namespace Corrigible.Desk
         [SerializeField] TMP_Text squadCount, craftCount, cookCount;
         [Tooltip("GÖZETİM kutularının dolguları, soldan sağa (bölgenin kanatları).")]
         [SerializeField] GameObject[] watchFills = new GameObject[0];
-        [Tooltip("Boş kit yuvalarının kesik çerçeveleri: cep sırasıyla tek, emp, ana; her cepte kit, zırh.")]
+        [Tooltip("Boş kit yuvalarının kesik çerçeveleri: cep sırasıyla tek, emp, ana; her cepte üç satır (KitPaperLayout.MaxRows).")]
         [SerializeField] MeshFilter[] emptySlots = new MeshFilter[0];
         [Tooltip("Çerçevenin mesh'i: 26 px ve üç kâğıtlı dizide 22 px.")]
         [SerializeField] Mesh emptyMesh, emptyLowMesh;
@@ -59,12 +59,12 @@ namespace Corrigible.Desk
         static readonly int Above = Shader.PropertyToID("_Above");
         static MaterialPropertyBlock slotBlock;
 
-        /// <summary>Uzman cebinin boş yuva çerçeveleri kit kâğıtlarının satırlarına oturur (<see cref="KitPaperLayout.Stack"/>).
-        /// <paramref name="filled"/>: n. biti dolu satır. Üstteki kâğıdın gölgesi çerçeveye düşer: kit satırına fişin (<paramref name="person"/>), zırh
-        /// satırına kit kâğıdının.</summary>
+        /// <summary>Kadro cebinin boş yuva çerçeveleri kit kâğıtlarının satırlarına oturur (<see cref="KitPaperLayout.Stack"/>).
+        /// <paramref name="filled"/>: n. biti dolu satır. Üstteki kâğıdın gölgesi çerçeveye düşer: ilk satıra fişin (<paramref name="person"/>), sonrakine
+        /// üstündeki kit kâğıdının (doluysa).</summary>
         public void PlaceEmptySlots(string job, KitRow[] rows, bool person, int filled)
         {
-            const int Slots = 2;
+            const int Slots = KitPaperLayout.MaxRows;
             int first = BoardLayout.SlotIndexOfJob(job) * Slots;
             for (int i = 0; i < Slots && first + i < emptySlots.Length; i++)
             {
@@ -75,9 +75,9 @@ namespace Corrigible.Desk
                 var mesh = rows[i].HeightPx < KitPaperLayout.SizePx.y - 0.5f ? emptyLowMesh : emptyMesh;
                 if (slot.sharedMesh != mesh) slot.sharedMesh = mesh;
 
-                bool cast = i == 0 ? person : (filled & 1) != 0;
+                bool cast = i == 0 ? person : (filled & (1 << (i - 1))) != 0;
                 string kind = i == 0 ? "board.k4v8.shadow.slip." : "board.k4v8.shadow.kit.";
-                float edge = (i == 0 ? PersonCardLayout.SizePx.y / 2 : rows[0].CentrePx + rows[0].HeightPx / 2) + BoardViewUtil.Num(kind + "offset[1]", i == 0 ? 5 : 2);
+                float edge = (i == 0 ? PersonCardLayout.SizePx.y / 2 : rows[i - 1].CentrePx + rows[i - 1].HeightPx / 2) + BoardViewUtil.Num(kind + "offset[1]", i == 0 ? 5 : 2);
                 slotBlock ??= new MaterialPropertyBlock();
                 slotBlock.SetVector(Above, new Vector4(edge - rows[i].CentrePx, BoardViewUtil.Num(kind + "blur", i == 0 ? 9 : 5) / 2, cast ? 1 : 0, 0));
                 slot.GetComponent<Renderer>().SetPropertyBlock(slotBlock);

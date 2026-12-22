@@ -57,7 +57,7 @@ namespace Corrigible.Desk.Tests
         static Baskin.Obj Target(Baskin.BState B) => Baskin.TargetsLeft(B).Single().O;
         static Baskin.Unit Foe(string type, int id) => new Baskin.Unit { Id = id, Type = type, Side = 'e', X = 0, Y = 0, Hp = 2, Max = 2 };
 
-        const string Intent = "Önce niyeti oku", Preview = "Yürümeden önce", Falls = "Canı biten", Loss = "Tur sınırı yok", Wake = "Uyanma karesinin", Device = "Teknisyen yol", Event = "Olayın işaretli", Guide = "Rehber yetenek";
+        const string Intent = "Önce niyeti oku", Preview = "Yürümeden önce", Falls = "Canı biten", Loss = "Tur sınırı yok", Wake = "Uyanma karesinin", Device = "Levye taşıyan kişi yol", Event = "Olayın işaretli", Guide = "Rehber yetenek";
 
         DeskLang lang;
         [SetUp] public void Turkish() { lang = DeskLoc.Instance.Lang; DeskLoc.Instance.SetLanguage(DeskLang.Tr); }
@@ -251,7 +251,8 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(later.Any(s => s.StartsWith(Loss)), "kaçışta da"); Assert.IsFalse(later.Any(s => s.StartsWith(Device)), "kaçışta donanım dersi yok"); Assert.IsTrue(later.Any(s => s.StartsWith(Wake)), "kaçışta da uyanır");
         }
 
-        /// <summary>Donanım dersi: ayakta donanım ve ayakta Teknisyen varken; Teknisyen'in yanındaki donanım gerçekten sabotaj hedefidir.</summary>
+        /// <summary>Donanım dersi: ayakta donanım ve ayakta Levye taşıyan (kayıt 28; bu tahtanın kadrosuz örnek kadrosunda eski "tek" türü) varken;
+        /// onun yanındaki donanım gerçekten sabotaj hedefidir.</summary>
         [Test]
         public void DeviceLesson_NeedsADeviceAndTheTechnician()
         {
@@ -261,7 +262,7 @@ namespace Corrigible.Desk.Tests
                 var B = Board(place, "ikmal", 1) ?? Board(place, "sunucu", 1); var d = B.Room.DeviceAt.Value; Assert.IsTrue(Told(B), place); var tek = B.Units.Single(u => u.Type == "tek" && Baskin.IsSpecialist(u));
                 foreach (var (x, y) in new[] { (d.X + 1, d.Y), (d.X - 1, d.Y), (d.X, d.Y + 1), (d.X, d.Y - 1) })
                     if (x >= 0 && y >= 0 && x < Baskin.N && y < Baskin.N && Baskin.CellAt(B, x, y).T == "floor" && Baskin.CellAt(B, x, y).O == null && Baskin.UnitAt(B, x, y) == null) { tek.X = x; tek.Y = y; Assert.IsTrue(Baskin.Targets(B, tek).Any(t => t.X == d.X && t.Y == d.Y), place); tried++; break; }
-                var kept = Baskin.CellAt(B, d.X, d.Y).O; Baskin.CellAt(B, d.X, d.Y).O = null; Assert.IsFalse(Told(B), place + ": kırık"); Baskin.CellAt(B, d.X, d.Y).O = kept; tek.Dead = true; Assert.IsFalse(Told(B), place + ": Teknisyen düştü");
+                var kept = Baskin.CellAt(B, d.X, d.Y).O; Baskin.CellAt(B, d.X, d.Y).O = null; Assert.IsFalse(Told(B), place + ": kırık"); Baskin.CellAt(B, d.X, d.Y).O = kept; tek.Dead = true; Assert.IsFalse(Told(B), place + ": Levye taşıyan düştü");
             }
             Assert.Greater(tried, 5);
         }

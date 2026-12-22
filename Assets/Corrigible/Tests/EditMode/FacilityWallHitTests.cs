@@ -356,7 +356,7 @@ namespace Corrigible.Tests
         {
             var B = Board();
             var ana = BySlot(B, 2);
-            Place(ana, Pt(1, 3));
+            Place(ana, Pt(2, 3)); // kayıt 28: kanca yanına kadar çeker; dron (4,3)'ten (3,3)'e
             Place(BySlot(B, 1), Pt(4, 6));
             var d = Machine(B, "dron", Pt(4, 3), "shoot", South);
             var wall = Wall(B, 3, 5);

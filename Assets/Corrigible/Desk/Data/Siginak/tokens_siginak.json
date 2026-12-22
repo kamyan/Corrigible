@@ -13401,19 +13401,19 @@
           26.5,
           114.4,
           189,
-          171.3
+          194.3
         ],
         "emp": [
           224.3,
           114.4,
           189,
-          171.3
+          194.3
         ],
         "ana": [
           422.1,
           114.4,
           189,
-          171.3
+          194.3
         ],
         "uret": [
           26.5,
@@ -13548,11 +13548,10 @@
       ],
       "materialsY": 570.1,
       "kitsX": [
-        722.4,
-        854.9,
-        987.4
+        748.9,
+        932.5
       ],
-      "kitsY": 570.1,
+      "kitsY": 542.8,
       "gearX": {
         "_": "KALDIRILDI (Ek5-F10): ekipman kit bandında dizilir (KitPaperLayout).",
         "removed": true,
@@ -13689,7 +13688,7 @@
         "removed": true,
         "restore": false
       },
-      "kitStepMax": 132.5,
+      "kitStepMax": 183.6,
       "materialBand": [
         211.9,
         503,
@@ -14224,24 +14223,6 @@
       ],
       "px": {
         "band": {
-          "tek": [
-            217,
-            134,
-            220,
-            30
-          ],
-          "emp": [
-            441,
-            134,
-            220,
-            30
-          ],
-          "ana": [
-            665,
-            134,
-            220,
-            30
-          ],
           "bosta": [
             895,
             134,
@@ -14268,7 +14249,7 @@
           ],
           "field": [
             220,
-            360,
+            136,
             662,
             24
           ],
@@ -14296,19 +14277,19 @@
             220,
             160,
             214,
-            194
+            220
           ],
           "emp": [
             444,
             160,
             214,
-            194
+            220
           ],
           "ana": [
             668,
             160,
             214,
-            194
+            220
           ],
           "bosta": [
             898,
@@ -14398,6 +14379,12 @@
             200,
             26
           ],
+          "tek2": [
+            227,
+            350,
+            200,
+            26
+          ],
           "emp0": [
             451,
             292,
@@ -14410,6 +14397,12 @@
             200,
             26
           ],
+          "emp2": [
+            451,
+            350,
+            200,
+            26
+          ],
           "ana0": [
             675,
             292,
@@ -14419,6 +14412,12 @@
           "ana1": [
             675,
             321,
+            200,
+            26
+          ],
+          "ana2": [
+            675,
+            350,
             200,
             26
           ]
@@ -14604,11 +14603,11 @@
         "kit": {
           "card": [
             938,
-            638,
-            140,
-            76
+            632,
+            200,
+            26
           ],
-          "step": 150,
+          "step": 208,
           "count": 2
         },
         "develop": {
@@ -18237,7 +18236,7 @@
         }
       },
       "kit": {
-        "_": "Ek5-F4 · fişin altındaki kit kâğıtları (KitPaperLayout; kaynak/three/k4v8.js slip(), slipEmpty()). Tasarımın iki satırı board.layoutMm.itemColumn'da. low*: yardımcı yuvası doluyken üç kâğıt, 22 px, y 290 / 313 / 336 (Ek5-S3). wrapHeight: adı iki satıra saran kâğıt (PROMPT §2.5). place: fişin üst kenarından px; first ilk kâğıdın üstü (yoksa itemColumn), min fişe en çok bu kadar yaklaşır, limit son kâğıdın altı: field cebin altı (354 px), lowLimit üç kâğıtlı dizide onun yerine (Ek5-S3: 336 + 22 = 358 px, BASKIN KADROSU bandı 360'ta), deck açık elin kartı (BOŞTA; 354 px'te biter, Ek5-F5), craft HAMMADDE bandının (Ek5-S127), watch İŞ EMRİ kâğıdının üstü, develop panonun alt kenarı. watch.first: GÖZETİM'in üç kutusunun altı (F5); limit İŞ EMRİ kâğıdının 2 px üstü (390 px). shadowMm: gölge kâğıdın bu kadar arkasında, sıkışık dizide alttaki kâğıda düşer (yığın adımı 0,15). develop.frontMm: sıkışınca fişin yazısız alt payına biner, önünde durur.",
+        "_": "Ek5-F4 · fişin altındaki kit kâğıtları (KitPaperLayout; kaynak/three/k4v8.js slip(), slipEmpty()). Tasarımın satırları board.layoutMm.itemColumn'da. Kayıt 28: kadro cebinde her zaman üç yuva (herhangi üç eşya), 26 px, y 292 / 321 / 350; BASKIN KADROSU bandı başlıkların yerine (134 px) çıktı, cep 380 px'te biter. low*: başka yerde üç kâğıtlı dizi, 22 px (Ek5-S3); lowRows: dizi bu kadar kâğıtta alçalır (yoksa MaxRows). wrapHeight: adı iki satıra saran kâğıt (PROMPT §2.5). place: fişin üst kenarından px; first ilk kâğıdın üstü (yoksa itemColumn), min fişe en çok bu kadar yaklaşır, limit son kâğıdın altı: field cebin altı (380 px; ÜRETİM ve MUTFAK bantları 392'de), lowLimit alçak dizide onun yerine, deck açık elin kartı (BOŞTA; 354 px'te biter, Ek5-F5), craft HAMMADDE bandının (Ek5-S127), watch İŞ EMRİ kâğıdının üstü, develop panonun alt kenarı. watch.first: GÖZETİM'in üç kutusunun altı (F5); limit İŞ EMRİ kâğıdının 2 px üstü (390 px). shadowMm: gölge kâğıdın bu kadar arkasında, sıkışık dizide alttaki kâğıda düşer (yığın adımı 0,15). develop.frontMm: sıkışınca fişin yazısız alt payına biner, önünde durur.",
         "shadowMm": -0.1,
         "lowHeight": 22,
         "lowGap": 1,
@@ -18247,8 +18246,8 @@
         "place": {
           "field": {
             "min": 118,
-            "limit": 184,
-            "lowLimit": 188
+            "limit": 210,
+            "lowRows": 4
           },
           "craft": {
             "min": 118,
@@ -18454,14 +18453,23 @@
         }
       },
       "depot": {
-        "_": "Ek5-F8 · DEPO (kaynak/three/k4v8.js). rowMax türe kadar kit kartları tasarımın sırasında (px.kit). Daha çok tür KİTLER bandının altında columns sütunlu ızgaraya dizilir (Ek5-S132): ilk kartın sol üstünden bandın sağ payına (right) ve kartın altına dek, aralar gap. Izgaranın kartında ad solda, sayı sağda; taban kartın ortasından drop · punto aşağıda. Boyu wrapMinHeight'ten az olan kartta (low*) ad tek satırdır ve sığana dek küçülür. shadowMm: gölge kâğıdın bu kadar arkasında, yığının alttaki kâğıdına düşer (yığın adımı 0,15). stackMm: alttaki kâğıdın sağa ve aşağı kayması. inkMm: yazı kâğıdın bu kadar önünde; yığın adımından az, yoksa alttaki kartın yazısı üsttekinin önüne çıkar.",
-        "rowMax": 3,
+        "_": "Ek5-F8 · DEPO (kaynak/three/k4v8.js). chip.max türe kadar kit kartları kit kâğıdı boyunda (chip). Daha çok tür aynı alanda columns sütunlu ızgaraya dizilir (Ek5-S132): ilk kartın sol üstünden bandın sağ payına (right) ve üç kâğıdın altına dek, aralar gap. Izgaranın kartında ad solda, sayı sağda; taban kartın ortasından drop · punto aşağıda. Boyu wrapMinHeight'ten az olan kartta (low*) ad tek satırdır ve sığana dek küçülür. shadowMm: gölge kâğıdın bu kadar arkasında, yığının alttaki kâğıdına düşer (yığın adımı 0,15). stackMm: alttaki kâğıdın sağa ve aşağı kayması. inkMm: yazı kâğıdın bu kadar önünde; yığın adımından az, yoksa alttaki kartın yazısı üsttekinin önüne çıkar.",
         "columns": 3,
         "gap": [
           5,
           2
         ],
         "right": 5,
+        "chip": {
+          "_": "Kayıt 28: kit kartı kişinin altındaki kit kâğıdının boyunda (cards.sizesMm.itemChip, 200 × 26 px). max türe kadar columns sütunda satır satır; ilk kart KİTLER bandının top px altında, px.kit.card[0]'da; aralar gap.",
+          "columns": 2,
+          "max": 6,
+          "gap": [
+            8,
+            2
+          ],
+          "top": 2
+        },
         "wrapMinHeight": 31,
         "shadowMm": 0.1,
         "stackMm": 0.9,
@@ -29839,8 +29847,8 @@
         61.8
       ],
       "itemDepot": [
-        123.6,
-        67.1
+        176.6,
+        23
       ]
     }
   },

@@ -12,7 +12,7 @@ namespace Corrigible.Tests
     /// <item>Kadro saldırı odasının kapısından girer: D8/E8 ((3,0)(4,0)), Katar'da H5/H4 ((7,3)(7,4)); kadronun ilk ikisi kapı karelerinde
     /// başlar. Kaçıştan önce kapı karesi yoktur (kapıya basmak çıkarmaz).</item>
     /// <item>Kaçış (kasa açıldı ya da taşıyıcısız görevde hedef kırıldı) kapıyı ÇIKIŞ yapar (<see cref="Baskin.IsFinalExit"/>): kendi
-    /// yürüyüşüyle kapıya basan hemen çıkar (Out); kapıya konan (çekilen, kurulumda duran) uzman tahtada kalır ve
+    /// yürüyüşüyle kapıya basan 22 Aralık 2026'dan beri kapıda durur ve Çık (EnterGate) ile çıkar; kapıya konan (çekilen, kurulumda duran) uzman tahtada kalır ve
     /// <see cref="Baskin.EnterGate"/> ile çıkar. Herkes çıkınca ya da süre dolunca biter; süre dolunca tahtada kalan "l".</item>
     /// <item>Sunucu görevi ve Mars çekirdeği aynı biter; kazanç hedefin kırılması, sonuç satırları aynı.</item>
     /// <item>Katar'ın takibi yok. Açık hat kaçış başlarken tur ekler. Kapıya erişim
@@ -165,9 +165,9 @@ namespace Corrigible.Tests
 
         // ---------- Bitiş: Ek5-S7 (c) ----------
         /// <summary>
-        /// Ek5-A2'nin devri (sürüm 15'in <c>FinalExit_OwnWalkOnly</c>'ı, saldırı odasının kaçışında): kendi yürüyüşüyle kapıya
-        /// basan hemen çıkar; kurulumda kapı karesinde duran uzman tahtada kalır (evre "player") ve EnterGate ile çıkar; herkes
-        /// çıkınca evre "won", rapor son, başarılı, bitiş "won", kadro "a". Bütün sunucu kanatları.
+        /// Ek5-A2'nin devri (sürüm 15'in <c>FinalExit_OwnWalkOnly</c>'ı, saldırı odasının kaçışında). 22 Aralık 2026: kendi yürüyüşüyle
+        /// kapıya basan çıkmaz, kapıda durur (kartın Çık satırı, EnterGate ile çıkar); kurulumda kapı karesinde duran uzman da tahtada kalır
+        /// (evre "player") ve EnterGate ile çıkar; herkes çıkınca evre "won", rapor son, başarılı, bitiş "won", kadro "a". Bütün sunucu kanatları.
         /// </summary>
         [Test]
         public void FinalExit_OwnWalkOnly()
@@ -193,7 +193,11 @@ namespace Corrigible.Tests
                 if (near == null) continue;
                 Place(u0, near.Value);
                 Assert.IsTrue(Baskin.DoMove(B, u0.Id, w0.X, w0.Y), id);
-                Assert.IsTrue(u0.Out, id + ": kendi yürüyüşüyle çıkar");
+                Assert.IsFalse(u0.Out, id + ": kapıya basan kapıda durur");
+                Assert.IsTrue(Baskin.CanEnterGate(B, u0), id + ": Çık açık");
+                Assert.AreEqual(Baskin.DoorReachState.AtDoor, Baskin.DoorReach(B).Single(r => r.Unit == u0.Id).State, id);
+                Assert.IsTrue(Baskin.EnterGate(B, u0.Id), id);
+                Assert.IsTrue(u0.Out, id + ": Çık ile çıkar");
                 Assert.AreEqual("player", B.Phase, id);
                 Assert.IsTrue(Baskin.OnBoard(u1), id + ": konan uzman tahtada");
                 Assert.IsFalse(u1.Out, id);
@@ -225,7 +229,8 @@ namespace Corrigible.Tests
             Assert.IsNotNull(ana, "kadroda Analist yok");
             var ally = team.First(u => u != ana);
             var rest = team.First(u => u != ana && u != ally);
-            Flat(B, team.Select(u => u == ana ? Pt(0, 0) : u == ally ? Pt(5, 0) : Pt(6, 6)).ToArray());
+            // Kayıt 28: kanca dostu kullananın yanına kadar çeker; kancacı D8'de, dost F8'den E8'e (kapı karesi) çekilir
+            Flat(B, team.Select(u => u == ana ? Pt(3, 0) : u == ally ? Pt(5, 0) : Pt(6, 6)).ToArray());
             StartEscape(B);
             Assert.IsTrue(Baskin.IsFinalExit(B));
             Assert.IsTrue(Baskin.Targets(B, ana).Any(t => t.X == 5 && t.Y == 0), "kanca hattı");
@@ -239,6 +244,39 @@ namespace Corrigible.Tests
             Assert.IsTrue(ally.Out);
             Assert.IsTrue(Baskin.OnBoard(rest), "öbürü tahtada");
             Assert.AreEqual("player", B.Phase);
+        }
+
+        /// <summary>
+        /// 22 Aralık 2026: kapıdan çıkışın şartı (<see cref="Baskin.CanEnterGate"/>): kaçışta kapı karesinde duran uzman, yürüyüşünü ve
+        /// yeteneğini harcamış olsa da çıkar; köpek tesisin girişinde çıkar; tutsak çıkmaz; kapı karesinde olmayan çıkmaz; makine evresinde
+        /// çıkılmaz. Kapıda kendiliğinden düşmüş gövde çıkanla gitmez (yalnız sürüklenen gider: <c>Preview_EqualsApply_AtTheDoor</c>).
+        /// </summary>
+        [Test]
+        public void EnterGate_Conditions()
+        {
+            var B = Calmed(Params(NorthServer, 81, 1, false));
+            var team = Standing(B);
+            Flat(B, Pt(4, 1), Pt(3, 2), Pt(6, 6));
+            StartEscape(B);
+            var u = team[0];
+            Assert.IsFalse(Baskin.CanEnterGate(B, u), "kapıda değil");
+            Assert.IsTrue(Baskin.DoMove(B, u.Id, 4, 0));
+            Assert.IsTrue(Baskin.IsGateTile(B, 4, 0));
+            u.Acted = true;
+            Assert.IsTrue(Baskin.CanEnterGate(B, u), "yürüyüş ve yetenek harcanmış olsa da");
+            B.Phase = "enemy";
+            Assert.IsFalse(Baskin.CanEnterGate(B, u), "makine evresinde yok");
+            Assert.IsFalse(Baskin.EnterGate(B, u.Id));
+            B.Phase = "player";
+            // Kapıda kendiliğinden yatan (sürüklenmemiş) gövde çıkanla gitmez
+            var body = team[1];
+            Down(B, body);
+            body.X = 4; body.Y = 0;
+            Assert.IsNull(Baskin.GateBodyOf(B, u));
+            Assert.IsTrue(Baskin.EnterGate(B, u.Id));
+            Assert.IsTrue(u.Out, "çıktı");
+            Assert.IsFalse(body.Out, "sürüklenmeyen gövde kalır");
+            Assert.AreEqual("player", B.Phase, "üçüncü uzman tahtada");
         }
 
         /// <summary>Kaçıştan önce kapıya basmak çıkarmaz: kapı karesi yok; kapıdan çıkıp kendi yürüyüşüyle kapı karesine geri dönen uzman
@@ -285,7 +323,7 @@ namespace Corrigible.Tests
         }
 
         // ---------- Sunucu görevi ve Mars çekirdeği: Ek5-S60 ----------
-        /// <summary>Sunucu görevi (kanat 3): hedef gerçek yoldan kırılır → kaçış (önizleme aynı söyler); kapıya basan çıkar; herkes
+        /// <summary>Sunucu görevi (kanat 3): hedef gerçek yoldan kırılır → kaçış (önizleme aynı söyler); kapıya basan Çık ile çıkar; herkes
         /// çıkınca kazanılır, sonuç satırı bugünkü "YZ düğümü kırıldı. Ekip tahliye edildi.".</summary>
         [Test]
         public void ServerMission_TargetBroken_Escape_AllOut_Won()
@@ -419,6 +457,9 @@ namespace Corrigible.Tests
             AssertUndoRestores(B, s => Baskin.DoMove(s, u0.Id, w0.X, w0.Y), "kapıya yürüyüş");
             AssertUndoRestores(B, s => Baskin.EnterGate(s, u1.Id), "kapıda duranın çıkışı");
             Assert.IsTrue(Baskin.DoMove(B, u0.Id, w0.X, w0.Y));
+            Assert.IsFalse(Fresh(B, u0).Out, "22 Aralık 2026: kapıya basan durur");
+            AssertUndoRestores(B, s => Baskin.EnterGate(s, u0.Id), "yürüyerek gelenin çıkışı");
+            Assert.IsTrue(Baskin.EnterGate(B, u0.Id));
             Assert.IsTrue(Fresh(B, u0).Out);
             Assert.IsTrue(Baskin.EnterGate(B, u1.Id));
             ToGate(B);
@@ -426,8 +467,9 @@ namespace Corrigible.Tests
             Assert.IsFalse(Baskin.Undo(B), "biten tahtada geri alma yok");
         }
 
-        /// <summary>Önizleme = uygulama, kapıda: son uzman yatan gövdeyi kapıya sürükler; önizleme baskının bittiğini söyler, efektler ve
-        /// yer değişimleri uygulamayla aynı, asıl durum değişmez; uygulamada ikisi de çıkar, baskın biter.</summary>
+        /// <summary>Önizleme = uygulama, kapıda: son uzman yatan gövdeyi kapıya sürükler; efektler ve yer değişimleri uygulamayla aynı, asıl
+        /// durum değişmez. 22 Aralık 2026: ikisi kapıda durur (önizleme de baskının bittiğini söylemez); uzmanın Çık'ı (EnterGate) gövdeyle
+        /// birlikte çıkarır, baskın biter.</summary>
         [Test]
         public void Preview_EqualsApply_AtTheDoor()
         {
@@ -443,14 +485,21 @@ namespace Corrigible.Tests
             var pv = Baskin.PreviewAction(B, u.Id, Baskin.ActDrag, 3, 0, body.Id);
             Assert.IsNotNull(pv);
             Assert.AreEqual(dump, FullDump(B), "önizleme durumu değiştirdi");
-            Assert.IsTrue(pv.Won, "önizleme: son uzman çıkar, baskın biter");
+            Assert.IsFalse(pv.Won, "önizleme: kapıda durur, baskın sürer");
             var before = B.Units.ToDictionary(v => v.Id, v => (v.X, v.Y));
             Assert.IsTrue(Baskin.DoAction(B, u.Id, Baskin.ActDrag, 3, 0, body.Id));
-            Assert.AreEqual("won", B.Phase);
-            Assert.IsTrue(u.Out && body.Out, "uzman ve gövde çıktı");
+            Assert.AreEqual("player", B.Phase);
+            Assert.IsFalse(u.Out || body.Out, "ikisi kapıda");
+            Assert.AreEqual((3, 0), (u.X, u.Y));
+            Assert.AreEqual((3, 0), (body.X, body.Y), "gövde sürükleyenin karesinde");
             CollectionAssert.AreEqual(pv.Fx.Select(f => f.K + f.X + f.Y + f.Unit + f.Obj), B.FxList.Select(f => f.K + f.X + f.Y + f.Unit + f.Obj), "efektler");
             var moved = B.Units.Where(v => before.ContainsKey(v.Id) && before[v.Id] != (v.X, v.Y)).Select(v => v.Id).OrderBy(i => i);
             CollectionAssert.AreEqual(moved, pv.Moves.Select(m => m.Unit).OrderBy(i => i), "yer değişimleri");
+            Assert.IsTrue(Baskin.CanEnterGate(B, u));
+            Assert.AreSame(body, Baskin.GateBodyOf(B, u), "sürüklenen gövde Çık'ta onunla");
+            Assert.IsTrue(Baskin.EnterGate(B, u.Id));
+            Assert.AreEqual("won", B.Phase);
+            Assert.IsTrue(u.Out && body.Out, "Çık: uzman ve gövde çıktı");
             var r = RaidChain.Report(B.Params, new List<RoomReport>(), B);
             Assert.AreEqual(2, r.Team[body.Slot].Body, "gövde tesisten çıkarıldı");
         }

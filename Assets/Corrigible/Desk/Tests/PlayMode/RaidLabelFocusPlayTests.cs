@@ -31,6 +31,10 @@ namespace Corrigible.Desk.Tests
 
         static LiveRaidDataSource Src => K.Live;
 
+        /// <summary>Kadronun 1. cebindeki kişi. Kayıt 28: kampanya baskınında kadro tek türdür (<see cref="Baskin.FieldType"/>), kişiyi cep sırası
+        /// (<c>Slot</c> 0, Levye ile başlar) belirler; eski yolda Teknisyen. Seçim tuşu <see cref="Baskin.UnitKey"/> (kampanyada '1', eski yolda 'T').</summary>
+        static Baskin.Unit FirstSlot() => Src.State.Units.First(u => u.Side == 'p' && (u.Type == "tek" || u.Type == Baskin.FieldType && u.Slot == 0));
+
         /// <summary>Verilen tuşlar basılı kalır (boş: hepsi bırakılır); HUD'un bir karesi geçer.</summary>
         static IEnumerator Hold(params Key[] keys)
         {
@@ -170,8 +174,8 @@ namespace Corrigible.Desk.Tests
                 act(); Still(when + " (aynı an)");
                 for (int f = 0; f < 4; f++) { yield return null; Still(when); }
             }
-            var tek = K.Team(Src, "tek");
-            yield return Watch("seçim", () => Src.Select('T'));
+            var tek = FirstSlot();
+            yield return Watch("seçim", () => Src.Select(Baskin.UnitKey(Src.State, tek)));
             CollectionAssert.Contains(Labels(tek.Id), "Unit HP", "seçili uzmanın etiketi");
             yield return Watch("seçim bırakıldı", () => Src.ClearSelection());
             CollectionAssert.IsEmpty(Labels(tek.Id), "seçim kalkınca uzmanın etiketi de");
@@ -237,8 +241,8 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.MoveMouse(new Vector2(2, 2));
             var B = Src.State;
             var board = K.Board;
-            // Kurulum: 1 canlı, plakasız uzman bir atış niyetinin hedef karesinde
-            var tek = K.Team(Src, "tek");
+            // Kurulum: 1 canlı, plakasız uzman (1. cep) bir atış niyetinin hedef karesinde
+            var tek = FirstSlot();
             ShotAt(B, tek);
             tek.Hp = 1; tek.Armor = 0;
             Src.ClearHover();
@@ -286,7 +290,7 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.MoveMouse(new Vector2(2, 2));
             var B = Src.State;
             var board = K.Board;
-            var tek = K.Team(Src, "tek");
+            var tek = FirstSlot();
             var shot = ShotAt(B, tek);
             tek.Max = 4; tek.Hp = 4; tek.Armor = armor;
             Src.ClearHover();
@@ -325,7 +329,7 @@ namespace Corrigible.Desk.Tests
                 open++;
                 if (tag.Health != hp || tag.Plated != plated) stale++;
                 // Ek5-E5a: kişi kartının verisi de aynı karede (plaka kırıldığı karede kalkar, can düştüğü karede düşer)
-                var person = Src.Current.Team.Single(t => t.Letter == 'T');
+                var person = Src.Current.Team.Single(t => t.Letter == Baskin.UnitKey(B, tek));
                 if (person.Hp != hp || person.Armor > 0 != plated) cardStale++;
                 for (int i = 0; i < layer.childCount; i++)
                 {
@@ -352,7 +356,7 @@ namespace Corrigible.Desk.Tests
             var end = Src.State.Units.Single(u => u.Id == tek.Id);
             Assert.AreEqual((hp, plated), (end.Hp, end.Armor > 0), "etiketin yürüdüğü değer Core'un sonucuyla aynı");
             // Evre sonunda kart Core'un sonucunu yazar: canı ve zırh kalkanı
-            Src.Select('T');
+            Src.Select(Baskin.UnitKey(Src.State, end));
             yield return null;
             var card = Object.FindObjectsByType<RaidPersonCardView>(FindObjectsSortMode.None).Single();
             T Part<T>(string field) => (T)typeof(RaidPersonCardView).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(card);
@@ -409,8 +413,8 @@ namespace Corrigible.Desk.Tests
             try
             {
                 // Yürüyüş: seçili uzman en uzak kareye
-                var tek = K.Team(Src, "tek");
-                Src.Select('T');
+                var tek = FirstSlot();
+                Src.Select(Baskin.UnitKey(B, tek));
                 yield return null;
                 var goal = Baskin.Reachable(B, tek).OrderByDescending(p => Mathf.Abs(p.X - tek.X) + Mathf.Abs(p.Y - tek.Y)).First();
                 CollectionAssert.Contains(Labels(tek.Id), "Unit HP");
@@ -505,9 +509,9 @@ namespace Corrigible.Desk.Tests
             Orders(false, "Alt + Tab");
             // Seçim ve üstüne gelme Alt basılıyken de işler; duraklatma kapatır (Esc: önce seçim kalkar, sonra duraklar)
             yield return Hold(Key.LeftAlt);
-            Src.Select('T');
+            var tek = FirstSlot();
+            Src.Select(Baskin.UnitKey(Src.State, tek));
             Src.Hover(new Vector2Int(6, 1));
-            var tek = K.Team(Src, "tek");
             Assert.AreEqual(tek.Id, K.Board.LabelFocus.SelectedUnit, "seçili birim tahtada");
             Assert.AreEqual((6, 1), K.Board.LabelFocus.HoverTile, "üstüne gelinen kare tahtada");
             Orders(true, "seçimle birlikte");

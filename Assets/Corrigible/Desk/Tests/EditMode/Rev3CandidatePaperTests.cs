@@ -197,7 +197,7 @@ namespace Corrigible.Desk.Tests
 
                 foreach (string subject in PlanningBoardData.CandidateSubjects)
                 {
-                    bool field = PlanningBoardData.FieldJobs.Contains(subject);
+                    bool field = subject == PlanningBoardData.FieldSubject;   // kayıt 28: tek saha konusu
                     // Olağan grup: kademe 0 tek özellik (getiri ya da bedel), kademe 1 tek getiri, kademe 2 iki ayrı getiri
                     foreach (string perk in good.Concat(bad))
                     {
@@ -219,7 +219,7 @@ namespace Corrigible.Desk.Tests
                             if (first != second) Check(Card(b, LongName, 2, "gece_gecis", subject, first, second, "kit"), en);
                 }
             }
-            Assert.Greater(cases, 300, "tarama anlamlı");
+            Assert.Greater(cases, 250, "tarama anlamlı (kayıt 28: üç konu, saha tek; 272 kart)");
             Assert.IsEmpty(over, over.Count + "/" + cases + " kart taşıyor (sınır " + CandidateCardFace.ContentBottomLimitMm.ToString("0.0") + " mm):\n" + string.Join("\n", over.Take(30)));
             TestContext.WriteLine(cases + " kart · en derin içerik " + deepest.ToString("0.0") + " mm / " + CandidateCardFace.ContentBottomLimitMm.ToString("0.0") + " mm");
         }

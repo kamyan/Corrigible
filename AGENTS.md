@@ -47,8 +47,20 @@ değiştirmeden önce yedekle. Kod yorumlarındaki ve belgelerdeki `Docs/…` ay
 | `../Docs/UI_Siginak_Rev2/IMPLEMENTATION_MAP.md` | Revizyon 2 (S1–S8): önceki tur; eşleme, görsel farklar ve günlük (oda primitifleri Revizyon 3 Aşama 2'de modellere geçti) |
 | `../Docs/UI_Siginak/IMPLEMENTATION_MAP.md` | İlk tur (K1–K7) eşlemesi, poz/kamera ayrıntısı ve günlüğü |
 
-## Baskın ve pano kuralları (kayıt 27, 20 Aralık 2026)
+## Baskın ve pano kuralları (kayıt 28, 21 Aralık 2026)
 
+- **Roller yok (kayıt 28).** Teknisyen, EMP uzmanı ve Analist kalktı. Panoda tek başlık BASKIN KADROSU; kadro üç cep (`PlanningBoardData.FieldJobs`
+  `tek/emp/ana` artık yalnız cep kimliği), 3 kişi şart, kit şart değil. Baskında kadro tek birim türüdür (`Baskin.FieldType = "saha"`); taşta ve
+  kartta kişinin adının baş harfi (`Baskin.UnitInitial`), seçim tuşu cep sırası 1–3 (`Baskin.UnitKey`).
+- **Yetenek taşınan kitten gelir** (`Baskin.AbilitiesOf`, `PlanningBoardData.KitAbility`): `kit_tek` **Levye** → Sabotaj, `kit_emp` **EMP kiti** → EMP
+  atışı, `kit_ana` **Kanca** → Kanca (hedefi kullananın yanına kadar çeker). Kişi en çok üç eşya taşır (`MaxItems`), aynı türden ikisini ve iki
+  yardımcı ekipmanı taşımaz. İkmal görevinde kasanın bitişiğindeki herkes İkmal alma ile kasayı açar; menfezden herkes geçer (köpek geçmez); soğutma
+  vanasını yalnız Levye kapatır; EMP hücresi yalnız EMP kiti taşıyanda işler. T/E/A ustalıkları tek SAHA ustalığı (`FieldSubject`).
+- **Kapı otomatik çıkarmaz (22 Aralık 2026).** Kaçışta kapı karesine gelen kişi kapıda durur; kişi kartının en üstündeki Çık satırıyla
+  (`Baskin.CanEnterGate`, `EnterGate`, `RaidViewModel.ExitRow`) çıkar. Sürükleyen gövdeyle kapıda durur, Çık ikisini çıkarır; köpek de Çık ile
+  çıkar. Kapıda çıkmayan varken EMRİ İLET onay ister. Menfez ucuna yürüyen, yeteneğini kullanmadıkça aynı tur geçer (`Unit.VentStep`). Saldırıda
+  boş uyanma karesinde doğacak robotun kırmızı hayaleti durur (`RaidBoard3D.WakeGhosts`). Test botu kapıya varınca hemen çıkar (`RaidBot.GateOnArrival`).
+- **Baskında tuş göstergesi yok** (`RaidKeyCaps`): tuşlar çalışır ama kartta, düğmede ve metinlerde tuş adı yazmaz.
 - **Baskının tur sınırı yoktur.** Odada üç telsiz istasyonu durur (`Core/Baskin.Stations.cs`, kimliği eski sivil sunucununki: `civ`). Üçü de
   yıkılınca ya da ekibin hepsi düşünce baskın kaybedilir. Savunma, üç dalganın makineleri düşünce kazanılır.
 - **Makineler yalnız ekibe ve istasyonlara saldırır** (`Core/Baskin.Targets.cs`); ulaşamayan makine gidebildiği yere kadar yürür ve bekler.

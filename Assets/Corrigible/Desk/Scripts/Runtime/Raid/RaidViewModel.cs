@@ -26,12 +26,20 @@ namespace Corrigible.Desk
         /// kalas → kapalı); kart satırına tık aynısını yapar. E ve altı hamle değişmez. Örnek tahtada etkisiz.</summary>
         void ArmGear() { }
         void ChooseGear(int index) { }
+        /// <summary>Kayıt 28: kartın yetenek satırına tık (kişinin kitlerinin yetenekleri, bitişik kasada İkmal alma); kurulu satıra yeniden tık
+        /// kapatır. Varsayılan gövde: eski uygulayıcılar Q gibi davranır.</summary>
+        void ChooseAbility(int index) => ArmAbility();
+        /// <summary>22 Aralık 2026: kartın Çık satırına tık (<see cref="RaidViewModel.ExitRow"/>): kapıda duran seçili kişi çıkar. Varsayılan
+        /// gövde: eski uygulayıcılarda etkisiz.</summary>
+        void EnterGate() { }
         /// <summary>Ek5-I6a: KURALLAR kartının sayfası; room ikincisi (BU ODADA). Kart kapalıyken etkisiz.</summary>
         void TurnRules(bool room) { }
     }
     [Serializable] public sealed class RaidTeamModel
     {
-        public char Letter; public string Name; public int Hp, Max, MoveRange, Power; public string Equipment;
+        /// <summary>Letter: seçim anahtarı (kayıt 28'de kadro sırası '1'–'3', eski türde rolün harfi); Initial: kartta ve taşta görünen harf
+        /// (kişinin adının baş harfi; null ise Letter); PortraitKey: kartın diskindeki portrenin adı (kişisizde null).</summary>
+        public char Letter; public string Initial, PortraitKey; public string Name; public int Hp, Max, MoveRange, Power; public string Equipment;
         /// <summary>Seçili kişi kartının iki satırı (Ek5-E5a): ad tek başına (kişisizde rol, köpekte “Köpek”, tutsakta makinenin adı) ve altındaki
         /// rol (yedekte “· YEDEK”, köpekte sahibi, tutsakta kalan turu; yoksa boş).</summary>
         public string Person, Role;
@@ -120,7 +128,8 @@ namespace Corrigible.Desk
         public bool Calm=>Kind==RaidEventKind.Barricade; }
     /// <summary>Telsiz istasyonu: canı ve karesi (“C3”). Canı bitince yıkılmıştır; üçü de yıkılırsa baskın kaybedilir.</summary>
     [Serializable] public sealed class RaidStationModel { public int Hp,Max; public string Cell; public bool Broken=>Hp<=0; }
-    [Serializable] public sealed class RaidUnusedModel { public char Letter; public string Name; public bool Move,Ability; public int ThreatOrder; }
+    /// <summary>Emrin onayında hakkı duran birim. Gate (22 Aralık 2026): kapıda duruyor, çıkmadı.</summary>
+    [Serializable] public sealed class RaidUnusedModel { public char Letter; public string Name; public bool Move,Ability,Gate; public int ThreatOrder; }
     [Serializable] public sealed class RaidViewModel
     {
         public bool Finished,Success,IsLootMission;
@@ -199,6 +208,9 @@ namespace Corrigible.Desk
         public Color? InspectStrip => HoverCard?.Rule;
         public Color? InspectTitleColor => HoverCard?.RuleTitle;
         public RaidCardRow[] UnitRows = Array.Empty<RaidCardRow>();
+        /// <summary>22 Aralık 2026: seçili kişi kaçışta kapı karesinde duruyor ve çıkabiliyor: kartın en üstündeki Çık satırı (tık
+        /// <see cref="IRaidCommands.EnterGate"/>); yoksa null. Kapıya basan kendiliğinden çıkmaz.</summary>
+        public RaidCardRow ExitRow;
         /// <summary>Tesis odası (aşama 7): seçili uzmanın bu odada anlamlı hamleleri (kartta Hareket / yetenek / plaka satırlarının
         /// altında; kullanılamayan soluk, ayrıntısı nedeni), E fişinin satırı (kip kapalıyken E'nin kuracağı, açıkken kurulu satır; −1
         /// yok) ve hamle kipi açık mı. Örnek tahtada boş, −1, false.</summary>

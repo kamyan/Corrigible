@@ -1268,7 +1268,7 @@ namespace Corrigible.Desk.EditorTools
                 // her vardiya bir pafta: banda (75 mm) sığmayan en yaygın uzun şerit; küçülür ve gerekçeli küçük yazı olur
                 s.Add(Corrigible.Core.Loc.F("Dinleme · PAFTA {0}", 2));
                 strips = s.ToArray();
-                letters = Corrigible.Core.Loc.T(Corrigible.Core.Loc.N("T E A Ü M")).Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
+                letters = Corrigible.Core.Loc.T(Corrigible.Core.Loc.N("S Ü M")).Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
                 kitNames = new[] { "kit_tek", "kit_emp", "kit_ana" }.Select(Corrigible.Core.PlanningBoardData.EquipmentName).ToArray();
                 aidNames = new[] { "emp_cell" }.Select(Corrigible.Core.PlanningBoardData.EquipmentName).ToArray();
                 allItemNames = DepotKinds.Select(Corrigible.Core.PlanningBoardData.EquipmentName).ToArray();
@@ -1377,8 +1377,10 @@ namespace Corrigible.Desk.EditorTools
                 switch (kind)
                 {
                     case "armor": return Corrigible.Core.Loc.T("ilk hasarı karşılar, kırılır");
-                    case "emp_cell": return Corrigible.Core.Loc.F("EMP uzmanı: ilk {0} atış +{1} hasar; baskında tükenir", 2, 1);
-                    default: return Corrigible.Core.Loc.F("saha rolü: {0}", Corrigible.Core.PlanningBoardData.JobName(kind.Length > 4 ? kind.Substring(4) : kind));
+                    case "emp_cell": return Corrigible.Core.Loc.F("EMP kitiyle: ilk {0} atış +{1} hasar; baskında tükenir", 2, 1);
+                    default:
+                        string ability = Corrigible.Core.PlanningBoardData.KitAbility(kind) ?? "sabotaj";
+                        return Corrigible.Core.Loc.F("baskın yeteneği: {0}", Corrigible.Core.Loc.T(Corrigible.Core.Baskin.Abilities[ability].Name));
                 }
             }
 

@@ -19,5 +19,7 @@ namespace Corrigible.Desk.Bridge
         public void SelectUnitId(int id)=>source.SelectId(id,true);
         public void SelectNextUnit()=>source.SelectNext();
         public void ArmGear()=>source.ArmGear();public void ChooseGear(int index)=>source.ChooseGear(index);
+        public void ChooseAbility(int index)=>source.ChooseAbility(index);
+        public void EnterGate()=>source.EnterGate();
     }
 }

@@ -44,10 +44,10 @@ namespace Corrigible.Desk.Tests
             AssertAnchor(BoardLayout.Deck(false), 0.173f, 1.4363f, "Bosta_Deck");
             Assert.That(BoardLayout.MmToLocal(BoardLayout.Deck(true), 0).x, Is.EqualTo(0.173f).Within(AnchorTol), "GÖZETİM açıkken deste x");
             Assert.That(BoardLayout.MmToLocal(new Vector2(BoardLayout.HandLeftX, 0), 0).x, Is.EqualTo(-0.424f).Within(AnchorTol), "Bosta_HandLeft x (TEKNİSYEN sütunu)");
-            // Ek 5 · F8: hammadde kartları (490 + 120 i; 676) px; Kit_* beş yığın doluyken, ızgaranın ilk hücresi (1014,3; 656,5) px
+            // Ek 5 · F8: hammadde kartları (490 + 120 i; 676) px. Kayıt 28: Kit_* kit kâğıdı boyunda (200 × 26 px), ilk kart (938 px; KİTLER bandının 2 px altı)
             AssertAnchor(BoardLayout.Material(0), -0.2801f, 1.0389f, "Mat_metal");
             AssertAnchor(BoardLayout.Material(2), -0.0681f, 1.0389f, "Mat_kumas");
-            AssertAnchor(BoardLayout.Kit(0), 0.183f, 1.0561f, "Kit_0");
+            AssertAnchor(BoardLayout.Kit(0), 0.2039f, 1.0662f, "Kit_0");
             // Ek 5 · F6: formdaki tarif kartı (1206; 493 px). Ek 5 · F7: kapalı dosya modelinin yüzü kâğıdın ortasında (1531; 343 px)
             AssertAnchor(BoardLayout.Recipe, 0.3522f, 1.2005f, "Order_Recipe");
             AssertAnchor(BoardLayout.FolderFace.center, 0.6393f, 1.3331f, "Folder (dosya yüzünün merkezi = kâğıdın ortası)");
@@ -201,9 +201,9 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void ItemStack_OrderAndOffsets()
         {
-            // Ek 5 · F3 (§2.4): kişi fişi 200 × 116 px; F4: eşyası fişin altında 200 × 26 px'lik kit kâğıtları, tek sütun; F8: depodaki eşya 140 × 76 px
+            // Ek 5 · F3 (§2.4): kişi fişi 200 × 116 px; F4: eşyası fişin altında 200 × 26 px'lik kit kâğıtları, tek sütun; kayıt 28: depodaki eşya da kit kâğıdı boyunda
             Assert.AreEqual(new Vector2(176.6f, 102.4f), BoardLayout.PersonSizeMm, "kişi fişi");
-            Assert.AreEqual(new Vector2(123.6f, 67.1f), BoardLayout.ItemDepotSizeMm, "eşya kartı (depo)");
+            Assert.AreEqual(new Vector2(176.6f, 23f), BoardLayout.ItemDepotSizeMm, "eşya kartı (depo) = kit kâğıdı (kayıt 28)");
             Assert.AreEqual(new Vector2(176.6f, 23f), BoardLayout.ItemChipSizeMm, "kit kâğıdı (cep)");
             for (int k = 0; k < 3; k++)
             {

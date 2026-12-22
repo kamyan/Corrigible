@@ -100,11 +100,22 @@ namespace Corrigible.Core
 
     public static class PlanningBoardData
     {
+        /// <summary>
+        /// Baskın kadrosunun üç cebi (kayıt 28, 21 Aralık 2026). Roller kalktı: kimlikler yalnız cep sırasıdır (tema anahtarları ve sahne
+        /// nesneleri bunlara bağlı); cepteki kişinin baskındaki yeteneklerini taşıdığı kitler verir (<see cref="KitAbility"/>).
+        /// </summary>
         public static readonly string[] FieldJobs = { "tek", "emp", "ana" };
-        /// <summary>Kayıt 24: bakım ve ikmal konuları kalktı (Rev6 S17); konular kişinin ustalık satırlarıdır (T E A Ü M).</summary>
-        public static readonly string[] Subjects = { "tek", "emp", "ana", "craft", "cook" };
+        /// <summary>Saha kitleri, defter ve eksik kit sırasıyla: Levye, EMP kiti, Kanca.</summary>
+        public static readonly string[] KitKinds = { "kit_tek", "kit_emp", "kit_ana" };
+        /// <summary>Saha ustalığı (kayıt 28): rollerin üç ustalığı tek satırda birleşti; baskından dönen herkes onu kazanır.</summary>
+        public const string FieldSubject = "saha";
+        /// <summary>Kayıt 28: konular kişinin ustalık satırlarıdır (S Ü M).</summary>
+        public static readonly string[] Subjects = { FieldSubject, "craft", "cook" };
         /// <summary>Kapıya gelen adayların konuları.</summary>
-        public static readonly string[] CandidateSubjects = { "tek", "emp", "ana", "craft", "cook" };
+        public static readonly string[] CandidateSubjects = { FieldSubject, "craft", "cook" };
+        /// <summary>Kişinin taşıyabileceği eşya sayısı (kayıt 28): üç satır, her biri herhangi bir eşya; aynı türden ikincisi ve ikinci
+        /// yardımcı ekipman (<see cref="FacilityGear.IsGear"/>) taşınmaz.</summary>
+        public const int MaxItems = 3;
         /// <summary>KARAKTER GELİŞTİRME yuvaları (kayıt 24, Rev6 S25): HAREKET +1 ve CAN +1.</summary>
         public const string DevelopMove = "gelisim_har", DevelopHp = "gelisim_can";
         public static readonly string[] DevelopTracks = { "har", "can" };
@@ -117,9 +128,8 @@ namespace Corrigible.Core
         {
             switch (id)
             {
-                case "tek": return Loc.T("Teknisyen");
-                case "emp": return Loc.T("EMP uzmanı");
-                case "ana": return Loc.T("Analist");
+                case "tek": case "emp": case "ana": return Loc.T("Baskın kadrosu");
+                case FieldSubject: return Loc.T("Saha");
                 case "craft": return Loc.T("Üretim");
                 case "cook": return Loc.T("Mutfak");
                 case DevelopMove: return Loc.T("Gelişim · HAREKET");
@@ -147,13 +157,28 @@ namespace Corrigible.Core
         public static string EquipmentSlot(string kind) => kind != null && kind.StartsWith("kit_", StringComparison.Ordinal)
             ? "kit" : kind == "armor" ? "armor" : "utility";
 
+        /// <summary>Saha kiti mi (Levye, EMP kiti, Kanca).</summary>
+        public static bool IsKit(string kind) => Array.IndexOf(KitKinds, kind) >= 0;
+
+        /// <summary>Kitin baskındaki yeteneği (<c>Baskin.Abilities</c> kimliği); kit değilse null.</summary>
+        public static string KitAbility(string kind)
+        {
+            switch (kind)
+            {
+                case "kit_tek": return "sabotaj";
+                case "kit_emp": return "emp";
+                case "kit_ana": return "kanca";
+                default: return null;
+            }
+        }
+
         public static string EquipmentName(string id)
         {
             switch (id)
             {
-                case "kit_tek": return Loc.T("Teknisyen kiti");
+                case "kit_tek": return Loc.T("Levye");
                 case "kit_emp": return Loc.T("EMP kiti");
-                case "kit_ana": return Loc.T("Analist kiti");
+                case "kit_ana": return Loc.T("Kanca");
                 case "armor": return Loc.T("Zırh plakası");
                 case "emp_cell": return Loc.T("EMP hücresi");
                 // Tesis aşama 8: sunucu ödülüyle açılan yedi ekipman (FacilityGear.Kinds)

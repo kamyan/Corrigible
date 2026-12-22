@@ -153,7 +153,7 @@ namespace Corrigible.Core
             e.Moved = e.Acted = true;
             u.GearLeft = 0;
             AddFx(B, new Fx { K = "capture", X = x, Y = y, Unit = e.Id, N = u.Id, Obj = e.Type });
-            Say(B, Loc.F("{0} {1} makinesini ele geçirdi.", UnitTypes[u.Type].Name, LowerName(UnitTypes[e.Type].Name)), "good");
+            Say(B, Loc.F("{0} {1} makinesini ele geçirdi.", UnitName(u), LowerUnitName(e)), "good");
             CountTally(B, FacilityCounters.Capture);
         }
 
@@ -176,11 +176,11 @@ namespace Corrigible.Core
                 // Aşama 10, kısa bağ 2. kademe: bırakılan makine aynı planda niyet alır (planın bir çekimi fazla)
                 u.Idle = !(B.Moves != null && B.Moves.ShortClamp >= 2);
                 AddFx(B, new Fx { K = "release", X = u.X, Y = u.Y, Unit = u.Id, Obj = u.Type });
-                Say(B, Loc.F("{0} yeniden YZ'nin.", UnitTypes[u.Type].Name), "bad");
+                Say(B, Loc.F("{0} yeniden YZ'nin.", UnitName(u)), "bad");
             }
         }
 
-        /// <summary>Tutsağın kendi eyleminin vurabileceği kare: ayakta makine ya da nesne (ikmal kasası ve yalnız Teknisyen'in kapattığı
+        /// <summary>Tutsağın kendi eyleminin vurabileceği kare: ayakta makine ya da nesne (ikmal kasası ve yalnız Levye'nin kapattığı
         /// soğutma vanası hariç). Ekip tarafındaki birim hedef verilmez.</summary>
         static bool CommandHits(BState B, int x, int y)
         {
@@ -256,14 +256,14 @@ namespace Corrigible.Core
         /// X/Y hedef, Unit tutsak, Obj tür (patlamada sonra "blast" ve "die", plakada "plate-give").</summary>
         static void ApplyCommand(BState B, Unit u, int x, int y)
         {
-            string name = LowerName(UnitTypes[u.Type].Name);
+            string name = LowerUnitName(u);
             AddFx(B, new Fx { K = "command", X = x, Y = y, Unit = u.Id, Obj = u.Type });
             var v = UnitAt(B, x, y);
             if ((u.Type == "bakim" || u.Type == "kalkan") && PlateFits(v))
             {
                 v.Armor = 1;
                 AddFx(B, new Fx { K = "plate-give", X = x, Y = y, Unit = v.Id, N = u.Id });
-                Say(B, Loc.F("Tutsak {0}, {1} için zırh plakası taktı.", name, LowerName(UnitTypes[v.Type].Name)), "good");
+                Say(B, Loc.F("Tutsak {0}, {1} için zırh plakası taktı.", name, LowerUnitName(v)), "good");
                 return;
             }
             switch (u.Type)
@@ -286,7 +286,7 @@ namespace Corrigible.Core
                 case "kilit":
                     v.Idle = true;
                     AddFx(B, new Fx { K = "lock", X = x, Y = y, Unit = v.Id });
-                    Say(B, Loc.F("Tutsak {0}, {1} makinesini kilitledi: bir sonraki planında niyeti yok.", name, LowerName(UnitTypes[v.Type].Name)), "good");
+                    Say(B, Loc.F("Tutsak {0}, {1} makinesini kilitledi: bir sonraki planında niyeti yok.", name, LowerUnitName(v)), "good");
                     break;
                 default:
                     Say(B, Loc.F("Tutsak {0} ateş etti.", name), "good");
@@ -489,7 +489,7 @@ namespace Corrigible.Core
             CellAt(B, x, y).O = NewObj(k, plank ? B.Moves.PlankHp : B.Moves.WireHp + B.Moves.SteelWireHp);
             u.GearLeft -= plank ? B.Moves.PlankCost : 1;
             AddFx(B, new Fx { K = "build", X = x, Y = y, Unit = u.Id, Obj = k });
-            Say(B, plank ? Loc.F("{0} kalas duvar kurdu.", UnitTypes[u.Type].Name) : Loc.F("{0} tel ördü.", UnitTypes[u.Type].Name), "good");
+            Say(B, plank ? Loc.F("{0} kalas duvar kurdu.", UnitName(u)) : Loc.F("{0} tel ördü.", UnitName(u)), "good");
             CountTally(B, FacilityCounters.Build);
         }
 
@@ -525,7 +525,7 @@ namespace Corrigible.Core
                 Say(B, Loc.T("Çift cidar yıkıldı."), "good");
             }
             else u.GearLeft--;
-            Breach(B, x, y, d, Loc.F("{0} lokumla duvarı yıktı.", UnitTypes[u.Type].Name));
+            Breach(B, x, y, d, Loc.F("{0} lokumla duvarı yıktı.", UnitName(u)));
             CountTally(B, FacilityCounters.Breach);
         }
 
@@ -563,7 +563,7 @@ namespace Corrigible.Core
             B.Units.Add(g);
             u.GearLeft--;
             AddFx(B, new Fx { K = "gadget", X = x, Y = y, Unit = g.Id, N = u.Id, Dx = Dirs[dir][0], Dy = Dirs[dir][1], Obj = kind });
-            Say(B, Loc.F("{0} {1} kurdu.", UnitTypes[u.Type].Name, LowerName(UnitTypes[kind].Name)), "good");
+            Say(B, Loc.F("{0} {1} kurdu.", UnitName(u), LowerName(UnitTypes[kind].Name)), "good");
             if (B.Moves.Jam >= 1 && B.Moves.JamTurns > 0)
             {
                 AddFx(B, new Fx { K = "jam", X = x, Y = y, Unit = g.Id, N = turns });
@@ -612,7 +612,7 @@ namespace Corrigible.Core
                 if (t.Side == 'e')
                 {
                     AddFx(B, new Fx { K = "turret-hit", X = x, Y = y, Unit = t.Id, N = g.Id });
-                    Say(B, Loc.F("Taret: {0} vuruldu.", UnitTypes[t.Type].Name), "good");
+                    Say(B, Loc.F("Taret: {0} vuruldu.", UnitName(t)), "good");
                     Hurt(B, t, 1, Loc.T("taret"));
                 }
                 return;
@@ -687,7 +687,7 @@ namespace Corrigible.Core
                 CableHurt(B, t);
                 Slide(B, t, back, judged: true);
             }
-            if (moved) Say(B, Loc.F("Vinç {0} çekti.", LowerName(UnitTypes[t.Type].Name)), t.Side == 'e' ? "good" : "sys");
+            if (moved) Say(B, Loc.F("Vinç {0} çekti.", LowerUnitName(t)), t.Side == 'e' ? "good" : "sys");
             // Aşama 10: yalnız makine çekişi itme sayılır (gövde, yük ve ekip çekişi kurtarmadır)
             if (moved && t.Side == 'e') CountTally(B, FacilityCounters.Push);
         }
@@ -727,7 +727,7 @@ namespace Corrigible.Core
             g.Dead = true;
             g.Hp = 0;
             AddFx(B, new Fx { K = broken ? "device-break" : "scrap", X = g.X, Y = g.Y, Unit = g.Id });
-            Say(B, broken ? Loc.F("{0} kırıldı.", UnitTypes[g.Type].Name) : Loc.F("{0} durdu.", UnitTypes[g.Type].Name), "sys");
+            Say(B, broken ? Loc.F("{0} kırıldı.", UnitName(g)) : Loc.F("{0} durdu.", UnitName(g)), "sys");
             if (!FreeFloor(B, g.X, g.Y) || !BarrierFits(B, g.X, g.Y, "hurda", TeamLinks(B))) return;
             CellAt(B, g.X, g.Y).O = NewObj("hurda", B.Moves?.ScrapHp ?? 1);
             Say(B, Loc.T("Aygıt hurdaya döndü."), "sys");

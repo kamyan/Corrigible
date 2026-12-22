@@ -382,6 +382,17 @@ namespace Corrigible.Desk.Bridge
             var person = personId == null ? null : sim.Board.Person(personId);
             if (personId != null && (person == null || !person.Alive || person.Restricted || person.Isolated)) return Loc.T("Bu sakin teçhizat kullanamıyor.");
             if (equipment.OwnerId == personId) return Loc.T("Eşya zaten bu cepte.");
+            if (equipment.Bound) return Loc.T("Bu teçhizat sahibine bağlı; devredilemez.");
+            if (person != null)
+            {
+                // Kayıt 28 (Core EquipResident ile aynı sıra): aynı türden ikincisi yok, takasta bağlı eski ekipman yerinden çıkmaz,
+                // takas yoksa kişi en çok üç eşya taşır
+                var held = sim.Board.Equipment.Where(e => e.Id != equipmentId && e.OwnerId == personId).ToList();
+                if (held.Any(e => e.Kind == equipment.Kind)) return Loc.T("Aynı eşyadan ikincisi taşınmaz.");
+                var old = FacilityGear.IsGear(equipment.Kind) ? held.FirstOrDefault(e => FacilityGear.IsGear(e.Kind)) : null;
+                if (old != null && old.Bound) return Loc.T("Bu cebi kişinin kendi teçhizatı tutuyor.");
+                if (old == null && held.Count >= PlanningBoardData.MaxItems) return Loc.T("Kişi en fazla üç eşya taşır.");
+            }
             return null;
         }
 

@@ -8,13 +8,13 @@ namespace Corrigible.Desk
 {
     /// <summary>
     /// KİŞİ DOSYASI (R15f; <c>PersonFolder</c> model örneği, tel sepette): kapakta seçili kişinin adı (ya da seçim yokken
-    /// soluk ipucu), tıklayınca (ya da kişi kartına çift tıklayınca, sunucu çağırır) 0,35 s'de okuma pozuna gelip açılır.
+    /// soluk ipucu); <see cref="Open"/> çağrılınca 0,35 s'de okuma pozuna gelip açılır. Kayıt 28'den beri oyuncunun tıkı dosyayı açmaz (kapak
+    /// çarpıştırıcısı kapalı; kişi kartına çift tık da açmaz); panodaki dosya kâğıdı seçili kişiyi gösterir.
     /// Sayfalar (<c>TXT_PageL/R</c> yüzeylerindeki dünya tuvalleri, 1 birim = 1 mm) <see cref="FolderData"/>'dan çalışma anında
     /// bir TMP satır şablonuyla kurulur; uzun kayıt ek yapraklara bölünür (önceki/sonraki yaprak). Eski kabulün sekmeleri (İNCELE,
     /// ERİŞİM, TAHLİYE) ve TAHLİYE damgası aşama 7'de söküldü: kısıt ve yollama yalnız olay kararıyla. Kapak dönüşü modelin −176°'sine +θ yönünden (öne doğru) gider ve sonda parçaya oturur (C §8-7).
     /// <para>Ek 4 · E3 11.7 (K4-S2): panoda dosyanın yerinde açık kâğıt durur (<see cref="PersonFilePaperView"/>); kapalı ve yerinde duran dosya modeli
-    /// gizlidir (<see cref="closedModel"/>), tıklanınca kâğıdın ortasından okuma pozuna çıkar, kapanınca geri iner ve gizlenir. Tık kapalı dosyanın
-    /// çarpıştırıcısıyla (kâğıt boyunda) aynı.</para>
+    /// gizlidir (<see cref="closedModel"/>), açılınca kâğıdın ortasından okuma pozuna çıkar, kapanınca geri iner ve gizlenir.</para>
     /// </summary>
     public sealed class PersonFolderView : MonoBehaviour, IHoverSource, IPointerEnterHandler, IPointerExitHandler,
         IPointerDownHandler, IPointerClickHandler
@@ -59,11 +59,8 @@ namespace Corrigible.Desk
         bool coverCaptured;
         GameObject pressGo;
 
-        /// <summary>Kapalı dosyanın kapağına tıklandı (sunucu seçili kişinin dosyasıyla <see cref="Open"/> der).</summary>
-        public event Action Clicked;
-
         public bool IsOpen => open;
-        /// <summary>Kapalı dosyanın çarpıştırıcısı (sürükleme denetleyicisi kişi kartını dosyaya bırakmayı buna ışınla çözer).</summary>
+        /// <summary>Kapalı dosyanın çarpıştırıcısı (kâğıt boyunda; kayıt 28'den beri hep kapalı, tık dosyayı açmaz).</summary>
         public Collider Hit => coverHit;
         /// <summary>Dosya hareket ediyor (öne gelme / geri dönme).</summary>
         public bool Moving => motion != null && motion.Moving;
@@ -182,7 +179,8 @@ namespace Corrigible.Desk
 
         void UpdateColliders()
         {
-            if (coverHit != null) coverHit.enabled = interactive && !open;
+            // Kayıt 28: kapalı dosyanın kapağı tıklanmaz (dosya tıkla açılmaz, üstüne gelme ipucu da çıkmaz)
+            if (coverHit != null) coverHit.enabled = false;
             bool tabs = interactive && open;
             // Sayfa yüzeyleri (işleyicisiz; tık bu bileşene çıkar) yalnız dosya açıkken: kapalıyken ya da defter kipinde (Aşama 5)
             // kapağın önündeki ışını yutup arkadaki pano tıkını engelliyorlardı
@@ -334,11 +332,7 @@ namespace Corrigible.Desk
             if (eventData.button != PointerEventData.InputButton.Left || eventData.dragging || !interactive || Blocked) return;
             var go = eventData.pointerCurrentRaycast.gameObject;
             if (go == null || go != pressGo) return;
-            if (!open)
-            {
-                if (Is(coverHit, go)) { EndHover(); Clicked?.Invoke(); }
-                return;
-            }
+            if (!open) return;
             if (current == null) return;
             if (Is(previousPage, go) || Is(nextPage, go))
             {

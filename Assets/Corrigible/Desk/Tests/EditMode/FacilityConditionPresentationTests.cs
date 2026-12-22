@@ -59,7 +59,7 @@ namespace Corrigible.Desk.Tests
             typeof(RaidDataSource).GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(s, null);
 
         /// <summary>Ek 5 (Ek5-A7a, Ek5-S7 c): baskının sonu. Makineler kalkar, saldırı odasında kaçış başlar, ayaktakiler tesisin
-        /// girişinden çıkar (kapıya basan çıkar); oda raporu veri kaynağının yolundan dosyalanır (CheckRoomEnd). GEÇ ve sıradaki pafta yok
+        /// girişinden çıkar (kapıda Çık ile çıkar); oda raporu veri kaynağının yolundan dosyalanır (CheckRoomEnd). GEÇ ve sıradaki pafta yok
         /// (Ek 4'ün Next / ToReturnCar / GateWithFollower yardımcıları kalktı).</summary>
         void Finish()
         {
@@ -97,7 +97,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(Card(source, new Vector2Int(3, 3)).Rows.Any(r => r.Text == "Açık kenar: buradan itilen düşer"), "iç kare kenar değil");
 
             // Q + hedef: önizleme düşmeyi yazar, kullanınca makine düşer (telsiz kaydı), Z geri getirir
-            source.Select('E');
+            source.Select(Letter(E)); // kayıt 28: seçim tuşu cep sırası (2. cep, EMP kiti)
             source.Arm();
             Assert.IsTrue(source.Armed, "EMP kuruldu");
             var preview = Card(source, new Vector2Int(3, 1));
@@ -113,7 +113,7 @@ namespace Corrigible.Desk.Tests
             var parked = B.Units.First(u => u.Id == mid); parked.X = 6; parked.Y = 6;
             Put(A, 3, 0);
             Republish(source);
-            source.Select('E');
+            source.Select(Letter(E));
             source.Arm();
             Assert.IsTrue(HasRow(Card(source, new Vector2Int(3, 1)), Loc.F("Vagondan düşer · {0} vardiya yatar", 5)), "ekip düşme satırı");
             source.Use(new Vector2Int(3, 1));
@@ -122,7 +122,7 @@ namespace Corrigible.Desk.Tests
             var card = source.Current.Team.Single(t => t.Letter == Letter(A));
             Assert.IsTrue(card.Down);
             Assert.AreEqual("VAGONDAN DÜŞTÜ", card.DownText);
-            Assert.AreEqual(Loc.F("{0} vagondan düştü.", Baskin.UnitTypes["ana"].Name), source.Current.Log.Last().Text);
+            Assert.AreEqual(Loc.F("{0} vagondan düştü.", A.PersonName), source.Current.Log.Last().Text, "kayıt 28: telsiz kişinin adını yazar");
             int aSlot = A.Slot;
 
             // Ek 5 (Ek5-A7a): sonraki oda yok (kartın PAFTA'lı hâli kalktı); baskının sonunda sonuç kartının eki

@@ -763,6 +763,16 @@ namespace Corrigible.Desk.EditorTools
         static SiginakAdmission AdmissionFlow => Any<SiginakAdmission>();
         static SiginakShiftClose Close => Any<SiginakShiftClose>();
         static LiveRaidDataSource Src => Any<LiveRaidDataSource>();
+
+        /// <summary>
+        /// Tasarımın harfiyle (T, E, A) kişi seçer. Kayıt 28: kampanya kadrosu tek türdür, harf cep sırasıdır (<see cref="Rev6Ek4RaidScenes.Is"/>);
+        /// seçim tuşu <see cref="Baskin.UnitKey"/> ('1'–'3'). Örnek tahtada eski türlerin harfi.
+        /// </summary>
+        static void Pick(LiveRaidDataSource src, char letter)
+        {
+            var u = src.State?.Units.FirstOrDefault(x => Baskin.IsSpecialist(x) && Baskin.OnBoard(x) && Rev6Ek4RaidScenes.Is(x, letter));
+            src.Select(u != null ? Baskin.UnitKey(src.State, u) : letter);
+        }
         static bool RaidOpen => RaidLauncher.IsRaidLoaded;
 
         static ShiftSwitch ShiftLever => Get<ShiftSwitch>(Close, "shiftSwitch");
@@ -2130,9 +2140,10 @@ namespace Corrigible.Desk.EditorTools
         {
             yield return AtBoard();
             var presenter = Presenter;
-            presenter.ShowPerson(Sim.Board.People[0].Id);   // yalnız seçer (IM:1307); dosyayı kapak tıkının yolu açar
-            Call(presenter, "OpenFolder");
+            presenter.ShowPerson(Sim.Board.People[0].Id);   // yalnız seçer (IM:1307)
+            // Kayıt 28: kişi dosyası oyunda tıkla açılmaz; kare için seçili kişinin verisiyle kodla açılır (F2 gibi)
             var folder = Board.Folder;
+            folder.Open(PlanningBoardSnapshotBuilder.Build(Sim, presenter.Ui, DeskLoc.Instance.Lang == DeskLang.En, false, false).Folder);
             yield return WaitFor(() => folder.IsOpen && !folder.Moving, 4, "dosya açılmadı");
             yield return Wait(0.3f);
             Capture("F1");
@@ -3067,7 +3078,7 @@ namespace Corrigible.Desk.EditorTools
         static IEnumerator Z1()
         {
             yield return OpenRaid();
-            Src.Select('T');
+            Pick(Src, 'T');
             yield return Wait(0.6f);
             Capture("Z1");
         }
@@ -3199,14 +3210,14 @@ namespace Corrigible.Desk.EditorTools
                     }
                     case "R02":
                         // Ek5-A8b (§3.9): Agnes E7 seçili, F5'in üstünde (yol E7 → E6 → E5 → F5)
-                        src.Select('T');
+                        Pick(src, 'T');
                         src.Hover(new Vector2Int(5, 3));
                         hover = true;
                         yield return Wait(0.6f);
                         break;
                     case "R03":
                         // Ek5-A8b (§3.9): Walter E5 seçili, EMP kurulu, robotun (F4) üstünde
-                        src.Select('E');
+                        Pick(src, 'E');
                         src.Arm();
                         src.Hover(new Vector2Int(5, 4));
                         hover = true;
@@ -3240,7 +3251,7 @@ namespace Corrigible.Desk.EditorTools
                     {
                         // Ek5-A8b (§3.9): Walter D3 seçili ve yüklü; sağ altta rehberin YÜK ilk kez notu (firstCarrier); ondan öncelikli
                         // notlar ANLADIM ile kapanır
-                        src.Select('E');
+                        Pick(src, 'E');
                         yield return AckRaidNotes(tutor, null, "firstCarrier");
                         // Ek5-E11: olay şeridi ("4 MAKİNE UYANDI")
                         yield return Rev6Ek4RaidScenes.Moment(src, card);
@@ -3249,14 +3260,14 @@ namespace Corrigible.Desk.EditorTools
                     }
                     case "R07":
                         // Ek5-A8b (§3.9): Walter E5 seçili ve yüklü, E6'nın üstünde (yol E5 → E6); rehber notu yok (Ek 4'ün R07 notu R06'ya geçti)
-                        src.Select('E');
+                        Pick(src, 'E');
                         src.Hover(new Vector2Int(4, 2));
                         hover = true;
                         yield return Wait(0.6f);
                         break;
                     case "R08":
                         // Ek5-A8b (§3.9): Quinn B5 seçili, emrin onayı açık (EMRİ İLET onayın içinde)
-                        src.Select('A');
+                        Pick(src, 'A');
                         src.EndTurn();
                         yield return Rev6Ek4RaidScenes.Moment(src, card);
                         yield return Wait(0.5f);
@@ -3376,7 +3387,7 @@ namespace Corrigible.Desk.EditorTools
             var src = Src;
             src.OpenForValidation(Baskin.Create(p));
             yield return Wait(0.8f);
-            src.Select('T');
+            Pick(src, 'T');
             yield return Wait(0.5f);
             Capture("Z3");
         }
@@ -3386,7 +3397,7 @@ namespace Corrigible.Desk.EditorTools
             yield return EnsureRaid();
             var src = Src;
             src.State.Turn = 8;
-            src.Select('T');
+            Pick(src, 'T');
             yield return Wait(0.3f);
             src.Arm();
             yield return Wait(0.6f);
@@ -3444,7 +3455,7 @@ namespace Corrigible.Desk.EditorTools
                     u.X = gate[0].X;
                     u.Y = gate[0].Y;
                     src.ClearHover();
-                    src.Select(Baskin.UnitTypes[u.Type].Short[0]);
+                    src.Select(Baskin.UnitKey(src.State, u));
                     src.EnterGate();
                     if (!u.Out) throw new InvalidOperationException("kapıya girilemedi: " + u.Type + " · " + B.Room.Id);
                     yield return WaitFor(() => !src.Busy && !src.Executing, 10, "kapıya giriş bitmedi");

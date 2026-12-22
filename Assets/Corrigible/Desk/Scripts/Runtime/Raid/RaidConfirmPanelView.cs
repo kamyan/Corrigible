@@ -50,7 +50,7 @@ namespace Corrigible.Desk
             panel.rectTransform.sizeDelta = new Vector2(t.Number(Key + "widthPx"), t.Number(Key + "headPx") + Body(t, body, inner, step) * step + t.Number(Key + "footPx"));
             okLabel.text = action; t.steelText.Paint(okLabel, t.Get(okGo != null ? Ink + "go" : "hud.ek5.buttons.retreat.ink"));
             cancelLabel.text = Loc.T("Vazgeç"); t.steelText.Paint(cancelLabel, t.Get(Ink + "ink"));
-            t.steelText.Paint(cancelKey, t.Get(Ink + "mute"));
+            RaidKeyCaps.Hide(cancelKey);
         }
 
         /// <summary>Satırları yazar, kaç satır tuttuklarını döndürür. Uzun yazı aynı adımla sarar.</summary>

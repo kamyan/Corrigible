@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Corrigible.Desk
@@ -41,6 +42,9 @@ namespace Corrigible.Desk
         [SerializeField] DeskTarget switchTarget;
         [Tooltip("Lambanın nokta ışığı (gölgesiz; admission.docDrawer.lampLight / lampRangeM). Lamba yanarken ve yanıp sönmenin açık yarısında yanar.")]
         [SerializeField] Light lampLight;
+        [Tooltip("Yalnız çekmece kapalı değilken etkin nesneler (kayıt 28: drawerSpot ve BELGE levhası dolgusu). Tam kapanınca kapanır; " +
+            "ışıklarını PoseLighting yakar, burası yalnız nesneyi açar ya da kapar.")]
+        [SerializeField] GameObject[] openOnly = new GameObject[0];
 
         public enum Lamp { Off = 0, Amber = 1, Green = 2 }
 
@@ -114,6 +118,7 @@ namespace Corrigible.Desk
         {
             if (drawerTarget != null) drawerTarget.Clicked += OnDrawerClicked;
             if (switchTarget != null) switchTarget.Clicked += OnSwitchClicked;
+            ApplyOpenOnly();
         }
 
         void OnDisable()
@@ -199,6 +204,7 @@ namespace Corrigible.Desk
         /// <summary>Şalterin dönüşünü ve lambanın yanıp sönmesini ilerletir (edit modda testler sürer; parçalar kendi Update'inde).</summary>
         public void Advance(float dt)
         {
+            ApplyOpenOnly();
             blinkClock += Mathf.Max(0f, dt);
             if (pullTimer >= 0f)
             {
@@ -210,6 +216,17 @@ namespace Corrigible.Desk
                 }
             }
             ApplyLamp();
+        }
+
+        /// <summary>Çekmece kapalı değilken (açık, açılıyor ya da kapanıyor) etkin nesneler; tam kapalıyken kapalı.</summary>
+        public IReadOnlyList<GameObject> OpenOnly => openOnly;
+
+        void ApplyOpenOnly()
+        {
+            if (openOnly == null) return;
+            bool on = !FullyClosed;
+            foreach (var go in openOnly)
+                if (go != null && go.activeSelf != on) go.SetActive(on);
         }
 
         void ApplyLamp()

@@ -129,7 +129,7 @@ namespace Corrigible.Core
         {
             var c = CellAt(B, x, y);
             if (c.T != "wall") return;
-            string name = UnitTypes[e.Type].Name;
+            string name = UnitName(e);
             if (!WallBreakable(B, x, y)) { Say(B, Loc.F("{0} duvara vurdu: duvar dayandı.", name), "sys"); return; }
             c.WallHits++;
             if (c.WallHits < SignatureRules(B).WallHits)

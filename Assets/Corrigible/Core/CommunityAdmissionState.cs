@@ -30,6 +30,8 @@ namespace Corrigible.Core
         public string SuspicionKey, SuspicionArg, Portrait;
         /// <summary>Özellik kimlikleri: kit zirh devre erzak usta saglam yarali obur acemi yavas.</summary>
         public List<string> Perks = new List<string>();
+        /// <summary>Kayıt 28: "kit" özelliğiyle gelen saha kitinin türü (<see cref="PlanningBoardData.KitKinds"/>); kitsiz adayda da yazılır.</summary>
+        public string Kit;
     }
 
     /// <summary>Alınmayan aday: geri çevrilen ("pass"), seçilmeyen ("notchosen") ya da süresi dolan ("expired").</summary>

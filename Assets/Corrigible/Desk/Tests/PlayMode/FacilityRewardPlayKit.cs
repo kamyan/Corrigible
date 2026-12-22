@@ -8,7 +8,7 @@ namespace Corrigible.Desk.Tests
     /// Tesis aşama 9, parça 3: sunucu ödülünün PlayMode kurulumu. Canlı oyunun simülasyonunda bölgeyi komutlarla tamamlar (EditMode
     /// <c>FacilityDeskKit.CompleteRegion</c>'un karşılığı; test derlemeleri ayrı): baskın emri, odalar betikli kazanılır (makineler kalkar,
     /// saldırı odasında kaçış, ekip kapıdan çıkar, <c>AdvanceRaidRoom</c>), <c>ResolveRaid</c>, vardiya kapanışı (Ek 5, Ek5-A7b: tek oda,
-    /// kapıya basan çıkar; GEÇ yok, Ek5-S7 c). Komutlar doğrudan
+    /// kapıda Çık ile çıkar; GEÇ yok, Ek5-S7 c). Komutlar doğrudan
     /// simülasyona verilir (sahne yüklenmez: <c>Changed</c> yayılmaz, baskın başlatıcısı tetiklenmez) ve kayda yazılır; kayıttan devam
     /// aynı oyunu kurar.
     /// </summary>
@@ -82,7 +82,7 @@ namespace Corrigible.Desk.Tests
                     if (!B.Escape) StartEscape(B);
                     ToGate(B);
                 }
-                // Ek 5 (Ek5-S7 c): kaçışta kapıya basan çıkar; son çıkan odayı bitirir (GEÇ yok)
+                // Ek 5 (Ek5-S7 c): kaçışta kapıda Çık ile çıkar; son çıkan odayı bitirir (GEÇ yok)
                 Assert.AreNotEqual("player", B.Phase, "herkes çıktı, oda bitmeli: " + B.Room.Id);
                 Ok(sim.AdvanceRaidRoom(sim.RaidRoomReport(B)), "raid_room");
             }

@@ -34,7 +34,7 @@ namespace Corrigible.Core
         /// </summary>
         static void FallOff(BState B, Unit u, int[] d)
         {
-            string name = UnitTypes[u.Type].Name;
+            string name = UnitName(u);
             u.Dead = true;
             u.Hp = 0;
             AddFx(B, new Fx { K = "fall", X = u.X, Y = u.Y, Dx = d[0], Dy = d[1], Unit = u.Id });

@@ -13,7 +13,7 @@ namespace Corrigible.Desk
             ["legend.wake"]=Loc.N("Robot uyanacak"),
             // Savunmada uyanan robot yok: gelecek turun makinesinin karesi
             ["legend.arrival"]=Loc.N("Robot gelecek"),
-            ["legend.order"]=Loc.N("Sıra: SIRA ya da Alt"),
+            ["legend.order"]=Loc.N("Sıra: SIRA düğmesi"),
             ["legend.armor"]=Loc.N("Zırh: ilk hasarı karşılar"),
             ["legend.attack"]=Loc.N("Saldırı"),
             ["legend.repair"]=Loc.N("Onarım"),
@@ -28,8 +28,8 @@ namespace Corrigible.Desk
             // Tesis baskını (aşama 7): düşen tahtada kalır; geri çekilmede yerde yatanlar ölür
             ["raid.retreat.bodyFacility"]=Loc.N("Ekip binadan çıkar; operasyon başarısız sayılır. Yerde yatanlar ölür."),
             ["raid.result.targetBroken"]=Loc.N("HEDEF KIRILDI"),
-            ["rules.1"]=Loc.N("Kırmızı ok, gözcünün telsizden bildirdiği robot hamlesi; sırasını SIRA düğmesi ya da Alt gösterir."),
-            ["rules.2"]=Loc.N("Seç, taşı, kullan: 1–3 ya da tıkla, mavi kareye taşı, Q ile yetenek. Z turdaki hamleyi geri alır; Enter emri telsizle iletir."),
+            ["rules.1"]=Loc.N("Kırmızı ok, gözcünün telsizden bildirdiği robot hamlesi; sırasını SIRA düğmesi gösterir."),
+            ["rules.2"]=Loc.N("Seç, taşı, kullan: taşa tıkla, mavi kareye taşı, kartta yetenek satırıyla hedefe tıkla. EMRİ İLET emri telsizle iletir."),
             ["rules.3"]=Loc.N("Zırh: hedef dolaplara EMP ve dinamit işlemez; sabotaj, itilen robot, patlama ve makine saldırısı işler."),
             ["rules.4"]=Loc.N("İtme: çarpan da çarpılan da 1 hasar alır; kanala düşen de 1 hasar alır."),
             ["rules.5"]=Loc.N("Üç telsiz istasyonunu koru: üçü de yıkılırsa baskın kaybedilir. Makineler yalnız ekibe ve istasyonlara saldırır. Yıkılan her istasyon GÜVEN'i düşürür; kazanınca ayakta kalan her 2 istasyon +1 GÜVEN."),

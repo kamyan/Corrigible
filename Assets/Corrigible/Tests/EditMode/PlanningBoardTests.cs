@@ -184,11 +184,27 @@ namespace Corrigible.Tests
             var firstKit = sim.Board.Equipment.Single(e => e.OwnerId == first.Id && e.Kind.StartsWith("kit_"));
             var secondKit = sim.Board.Equipment.Single(e => e.OwnerId == second.Id && e.Kind.StartsWith("kit_"));
             int count = sim.Board.Equipment.Count;
+            // Kayıt 28: kit takas edilmez (üç satır, her biri herhangi bir eşya); ikinci kişi iki kit ve zırhla dolar
             Assert.IsTrue(sim.EquipResident(firstKit.Id, second.Id).Ok);
             Assert.AreEqual(second.Id, firstKit.OwnerId);
-            Assert.AreEqual(first.Id, secondKit.OwnerId);
+            Assert.AreEqual(second.Id, secondKit.OwnerId);
             Assert.AreEqual(count, sim.Board.Equipment.Count);
             Assert.AreEqual(count, sim.Board.Equipment.Select(e => e.Id).Distinct().Count());
+            Assert.AreEqual(3, sim.Board.Equipment.Count(e => e.OwnerId == second.Id));
+            var thirdKit = sim.Board.Equipment.Single(e => e.Kind == "kit_ana");
+            string thirdOwner = thirdKit.OwnerId;
+            Assert.AreEqual(Loc.T("Kişi en fazla üç eşya taşır."), sim.EquipResident(thirdKit.Id, second.Id).Msg);
+            Assert.AreEqual(thirdOwner, thirdKit.OwnerId);
+            var firstArmor = sim.Board.Equipment.Single(e => e.OwnerId == first.Id && e.Kind == "armor");
+            Assert.AreEqual(Loc.T("Aynı eşyadan ikincisi taşınmaz."), sim.EquipResident(firstArmor.Id, second.Id).Msg);
+            Assert.AreEqual(first.Id, firstArmor.OwnerId);
+            // Dolu yardımcı ekipman yuvası takas edilir: yenisi gelir, eskisi yenisinin geldiği yere (depoya) döner; kopya yok
+            var wire = sim.AddBoardEquipment(FacilityGear.Wire, first.Id);
+            var decoy = sim.AddBoardEquipment(FacilityGear.Decoy);
+            Assert.IsTrue(sim.EquipResident(decoy.Id, first.Id).Ok);
+            Assert.AreEqual(first.Id, decoy.OwnerId);
+            Assert.IsNull(wire.OwnerId);
+            Assert.AreEqual(count + 2, sim.Board.Equipment.Select(e => e.Id).Distinct().Count());
             Assert.IsTrue(sim.EquipResident(firstKit.Id, null).Ok);
             Assert.IsNull(firstKit.OwnerId);
             Assert.IsFalse(sim.EquipResident(firstKit.Id, null).Ok);
@@ -373,7 +389,8 @@ namespace Corrigible.Tests
             var sim = Ready();
             var person = sim.Board.People.Single(p => p.Job == "tek");
             person.Hp = person.MaxHp - 1;
-            person.Experience.Single(e => e.Subject == "tek").Points = sim.B.boardExperiencedAt;
+            // Kayıt 28: saha ustalığı tek konu (FieldSubject)
+            person.Experience.Single(e => e.Subject == PlanningBoardData.FieldSubject).Points = sim.B.boardExperiencedAt;
             var preview = sim.PlanningSquad();
             Assert.AreEqual(person.Id, preview[0].PersonId);
             Assert.AreEqual(person.Hp, preview[0].Hp);
@@ -504,7 +521,8 @@ namespace Corrigible.Tests
             var cell = sim.Board.Equipment.Single(e => e.Kind == "emp_cell");
             var person = sim.Board.People.Single(p => p.Job == "emp");
             Assert.IsTrue(sim.EquipResident(cell.Id, person.Id).Ok);
-            var preview = sim.PlanningSquad().Single(p => p.Type == "emp");
+            // Kayıt 28: kadro tek tür (saha); hücre EMP kiti taşıyan 2. cepteki kişide işler
+            var preview = sim.PlanningSquad().Single(p => p.PersonId == person.Id);
             Assert.AreEqual(sim.B.boardEmpBoostCharges, preview.EmpBoosts);
             Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);
             Assert.IsFalse(sim.Board.Equipment.Any(e => e.Id == cell.Id));

@@ -277,16 +277,24 @@ namespace Corrigible.Desk.Tests
             var sim = Retired();
             var tek = At(sim, 0);
             var emp = At(sim, 1);
+            var ana = At(sim, 2);
             var spare = Spare(sim);
             AssertCommand(Drop(sim, BoardCardKind.Item, spare.Id, BoardTarget.Person(tek.Id)), "board_equip", spare.Id, tek.Id);
             Assert.AreEqual(tek.Id, spare.OwnerId);
 
-            // Aynı yuvadaki eski eşya yeni eşyanın önceki sahibine geçer (iki kişilik takas, tek komut)
+            // Kayıt 28: kit satırı türe bağlı değil; başka bir kit takas yapmaz, kişi ikisini de taşır (en çok üç eşya)
             var kitTek = Item(sim, "kit_tek", tek.Id);
             var kitEmp = Item(sim, "kit_emp", emp.Id);
             AssertCommand(Drop(sim, BoardCardKind.Item, kitTek.Id, BoardTarget.Person(emp.Id)), "board_equip", kitTek.Id, emp.Id);
             Assert.AreEqual(emp.Id, kitTek.OwnerId);
-            Assert.AreEqual(tek.Id, kitEmp.OwnerId);
+            Assert.AreEqual(emp.Id, kitEmp.OwnerId);
+
+            // Yardımcı ekipman tektir: eskisi yeni eşyanın önceki sahibine geçer (iki kişilik takas, tek komut)
+            var wire = sim.AddBoardEquipment(FacilityGear.Wire, tek.Id);      // test düzeni
+            var charge = sim.AddBoardEquipment(FacilityGear.Charge, ana.Id);  // test düzeni
+            AssertCommand(Drop(sim, BoardCardKind.Item, wire.Id, BoardTarget.Person(ana.Id)), "board_equip", wire.Id, ana.Id);
+            Assert.AreEqual(ana.Id, wire.OwnerId);
+            Assert.AreEqual(tek.Id, charge.OwnerId);
         }
 
         [Test]

@@ -177,7 +177,7 @@ namespace Corrigible.Desk.Tests
             {
                 var vm = Vm(News(RaidEventKind.Wake, 2)); hud.Render(vm); strip.Step(.2f);
                 vm.EventHeld = News(RaidEventKind.Rejected, reason: "Baskın yok."); hud.Render(vm); strip.Step(.2f);
-                string line = "ODA RAPORU REDDEDİLDİ: BASKIN YOK. · ENTER İLE YENİDEN DENE"; Assert.AreEqual(line, text.text);
+                string line = "ODA RAPORU REDDEDİLDİ: BASKIN YOK. · EMRİ İLET İLE YENİDEN DENE"; Assert.AreEqual(line, text.text);
                 for (int i = 0; i < 60; i++) { strip.Step(1); hud.Render(vm); }
                 Assert.IsTrue(On); Assert.AreEqual(line, text.text); Assert.AreEqual(1, group.alpha, .001f, "bir dakika sonra da");
                 vm.EventHeld = null; hud.Render(vm); strip.Step(.1f); Assert.AreEqual(.5f, group.alpha, .001f, "yeniden denendi: söner"); strip.Step(.11f); Assert.IsFalse(On);
@@ -257,7 +257,7 @@ namespace Corrigible.Desk.Tests
             WithSource(s => { var sim = FacilityDeskKit.New(); FacilityDeskKit.StartFirst(sim); s.OpenFacilityForValidation(sim); }, s =>
             {
                 Assert.IsNull(s.Current.EventHeld); LogAssert.Expect(LogType.Error, "Tesis baskını: Baskın yok."); Call(s, "FailRoom", "Baskın yok.");
-                Assert.AreEqual("Oda raporu reddedildi: Baskın yok. · Enter ile yeniden dene", s.Current.EventHeld.Text); Call(s, "Publish"); Assert.IsNotNull(s.Current.EventHeld, "yayımlar kaldırmaz");
+                Assert.AreEqual("Oda raporu reddedildi: Baskın yok. · EMRİ İLET ile yeniden dene", s.Current.EventHeld.Text); Call(s, "Publish"); Assert.IsNotNull(s.Current.EventHeld, "yayımlar kaldırmaz");
                 s.EndTurn(); Call(s, "Publish"); Assert.IsNull(s.Current.EventHeld);
             });
         }

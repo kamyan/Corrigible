@@ -11,8 +11,9 @@ namespace Corrigible.Desk
     /// </summary>
     static class BoardHoverPlace
     {
-        // Başka kâğıdın yazısı kendi kâğıdınınkinden on kat ağır; uzaklık yalnız eşitlikte seçer
-        const float OtherWeight = 10, DistanceWeight = 0.1f;
+        // Başka kâğıdın yazısı önce gelir: bir piksel bile kendi kâğıdının bütün yazısından ağır (kayıt 28'in sık kadro cebinde on kat yetmedi,
+        // Walter'ın etiketi yandaki kişinin adına biniyordu); uzaklık yalnız eşitlikte seçer
+        const float OtherWeight = 1000, DistanceWeight = 0.1f;
 
         static readonly List<TMP_Text> found = new List<TMP_Text>();
         static readonly List<(Rect rect, float weight)> near = new List<(Rect, float)>();

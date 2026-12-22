@@ -120,8 +120,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.F("{0} · {1}", PlanningBoardData.JobName("tek"), card.Strip), card.HoverLine, "üstüne gelme satırı");
             Assert.AreEqual(StripTone.Hurt, card.StripTone);
             var emp = s.Person(At(sim, 1).Id);
-            // Ek 4 · E3 11.4: uzman cebinin şeridi "Saha · EMP" (görevin ilk sözcüğü büyük harfle); üzerine gelme satırı görev adı
-            Assert.AreEqual(Loc.F("{0} · {1}", Loc.T("Saha"), DeskText.Upper(PlanningBoardData.JobName("emp")).Split(' ')[0]), emp.Strip, "yaralı değilse görev yeri");
+            // Ek 4 · E3 11.4, kayıt 28: kadro cebinin şeridi "Saha · KADRO"; üzerine gelme satırı görev adı
+            Assert.AreEqual(Loc.F("{0} · {1}", Loc.T("Saha"), DeskText.Upper(Loc.T("Kadro"))), emp.Strip, "yaralı değilse görev yeri");
             Assert.AreEqual(PlanningBoardData.JobName("emp"), emp.HoverLine, "üzerine gelme satırı görev adı");
             Assert.AreEqual(StripTone.Ink, emp.StripTone);
         }
@@ -229,9 +229,9 @@ namespace Corrigible.Desk.Tests
                 foreach (var (subject, points) in skills) p.Experience.Add(new ResidentSkill { Subject = subject, Points = points });
             }
             ResidentState plain = At(sim, 5), one = At(sim, 6), many = At(sim, 0), lost = At(sim, 7);
-            Set(plain, "Elektronikçi", ("emp", sim.B.boardTrainedAt - 1));
-            Set(one, "Haberleşmeci", ("ana", sim.B.boardTrainedAt));
-            Set(many, "Aşçı", ("cook", sim.B.boardExpertAt), ("tek", sim.B.boardExperiencedAt));
+            Set(plain, "Elektronikçi", (PlanningBoardData.FieldSubject, sim.B.boardTrainedAt - 1));
+            Set(one, "Haberleşmeci", (PlanningBoardData.FieldSubject, sim.B.boardTrainedAt));
+            Set(many, "Aşçı", ("cook", sim.B.boardExpertAt), (PlanningBoardData.FieldSubject, sim.B.boardExperiencedAt));
             Set(lost, "Tamirci");
             lost.Alive = false;
             Restrict(sim, one);
@@ -250,16 +250,16 @@ namespace Corrigible.Desk.Tests
 
             var tr = Build(sim);
             Check(tr, plain, "Boşta", "Elektronikçi");
-            Check(tr, one, "Kısıtlı · 3 v.", "Haberleşmeci · Analiz 1");
-            Check(tr, many, "Teknisyen", "Aşçı · Teknisyen 2 · Mutfak 3");
+            Check(tr, one, "Kısıtlı · 3 v.", "Haberleşmeci · Saha 1");
+            Check(tr, many, "Baskın kadrosu", "Aşçı · Saha 2 · Mutfak 3");
             Check(tr, lost, null, "Tamirci");
             foreach (var p in tr.People) StringAssert.StartsWith(p.Job, p.HoverSkills, p.Name + ": ikinci satır herkeste");
 
             Rev3AdmissionEnglish.Use();
             var en = Build(sim, true);
             Check(en, plain, "Idle", "Electronics");
-            Check(en, one, null, "Radio operator · Analysis 1");
-            Check(en, many, "Technician", "Cook · Technician 2 · Kitchen 3");
+            Check(en, one, null, "Radio operator · Field 1");
+            Check(en, many, "Raid squad", "Cook · Field 2 · Kitchen 3");
             Check(en, lost, null, "Mechanic");
             Loc.SetLanguage(Loc.Turkish);
 
@@ -305,7 +305,7 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Determinism_SnapshotDoesNotRecordOrDrawRng()
         {
-            Assert.AreEqual(27, GameRecord.CurrentVersion, "kayıt sürümü salt sunumla değişmez (Rev6 3.23; o gün 24; Ek5-A4'te 25: tesis baskını tek oda; Ek5-Y2'de 26: Sedye ve çift cidar; 20 Aralık'tan beri 27: telsiz istasyonları)");
+            Assert.AreEqual(28, GameRecord.CurrentVersion, "kayıt sürümü salt sunumla değişmez (Rev6 3.23; o gün 24; Ek5-A4'te 25: tesis baskını tek oda; Ek5-Y2'de 26: Sedye ve çift cidar; 20 Aralık'ta 27: telsiz istasyonları; 21 Aralık'tan beri 28: roller kalktı)");
             var sim = Ready();
             Hurt(At(sim, 0), 1);
             var f = sim.Admission.File(At(sim, 5).Id);
@@ -347,7 +347,7 @@ namespace Corrigible.Desk.Tests
             Near(new Vector2(200, 116), PxSize(paper), "kâğıt 200 × 116 px");
             Assert.AreEqual(0f, paper.transform.localPosition.z, 1e-6f, "kâğıdın ön yüzü kartın kökünde (CardZ)");
             Assert.AreEqual("e5_k4_fis.png", Path.GetFileName(AssetDatabase.GetAssetPath(paper.sharedMaterial.GetTexture("_DetailAlbedoMap"))), "pay ve çizgi dokuda");
-            foreach (var name in new[] { "Kâğıt", "Portre", "Rol diski/Disk", "Raptiye", "YENİ/Şerit", "Seçim çerçevesi" })
+            foreach (var name in new[] { "Kâğıt", "Portre", "Raptiye", "YENİ/Şerit", "Seçim çerçevesi" })
             {
                 var p = Part(card, name).GetComponent<BoardPaper>();
                 Assert.IsNotNull(p, name + ": ışığı yerinden okur");
@@ -364,8 +364,6 @@ namespace Corrigible.Desk.Tests
             At(new Vector2(40, 58), Part(card, "Portre").transform, "portre ortası (12 + 28, 16 + 42)");
             Near(new Vector2(56, 84), PxSize(Part(card, "Portre")), "portre 56 × 84");
             Assert.AreEqual(0.7f, Mathf.DeltaAngle(0, Part(card, "Portre").transform.localEulerAngles.z), 0.01f, "portre −0,7° (saat yönü artı)");
-            At(new Vector2(179, 22), Part(card, "Rol diski/Disk").transform, "rol diski");
-            Near(new Vector2(28, 28), PxSize(Part(card, "Rol diski/Disk")), "disk r 13 + 2 px çizgi");
             At(new Vector2(100, 7), Part(card, "Raptiye").transform, "iğne");
             Near(new Vector2(10, 10), PxSize(Part(card, "Raptiye")), "iğne r 5");
             At(new Vector2(40, 91), Part(card, "YENİ/Şerit").transform, "YENİ şeridi (12, 82, 56, 18)");
@@ -443,22 +441,19 @@ namespace Corrigible.Desk.Tests
             }
         }
 
+        /// <summary>Kayıt 28: rol yok; kartta rol diski ve harfi de yok (kadro cebinde de), portre solda kalır.</summary>
         [Test]
-        public void RoleDisc_OnlyInFieldPockets()
+        public void NoRoleDisc_InAnyPocket()
         {
             var card = Spawn();
-            var pf = (PersonCardFace)card.Face;
-            foreach (var (job, letter) in new[] { ("tek", "T"), ("emp", "E"), ("ana", "A") })
+            foreach (var t in card.GetComponentsInChildren<Transform>(true))
+                Assert.IsFalse(t.name == "Rol diski" || t.name == "Harf", t.name + ": rol diski kalktı");
+            foreach (var job in new[] { "tek", "emp", "ana", "watch", "craft", "cook", "rest" })
             {
                 card.Bind(Person("Cem", "", StripTone.Ink, job));
-                Assert.IsTrue(pf.RoleDisc.activeSelf, job);
-                Assert.AreEqual(letter, pf.RoleLetter.text, job);
+                Assert.AreEqual("Cem", ((PersonCardFace)card.Face).NameText.text, job);
             }
-            foreach (var job in new[] { "watch", "craft", "cook", PlanningBoardData.DevelopMove, PlanningBoardData.DevelopHp, "rest" })
-            {
-                card.Bind(Person("Cem", "", StripTone.Ink, job));
-                Assert.IsFalse(pf.RoleDisc.activeSelf, job + ": disk yalnız TEKNİSYEN, EMP UZMANI ve ANALİST cebinde");
-            }
+            Assert.IsNotNull(Part(card, "Portre"), "portre");
         }
 
         [Test]
@@ -584,9 +579,10 @@ namespace Corrigible.Desk.Tests
             }
         }
 
-        /// <summary>Oyunun bütün adları (kurucular, adaylar, "Suna 12" gibi ekli) ve sığmayan uç ad: rol diskli cepte ve dışında.</summary>
+        /// <summary>Oyunun bütün adları (kurucular, adaylar, "Suna 12" gibi ekli) ve sığmayan uç ad: kadro cebinde ve dışında (kayıt 28'den beri
+        /// ikisinde de çizginin sonuna dek, 106 px).</summary>
         [Test]
-        public void Name_FitsBesideTheRoleDisc()
+        public void Name_FitsTheSlip()
         {
             var card = Spawn();
             var pf = (PersonCardFace)card.Face;
@@ -594,7 +590,7 @@ namespace Corrigible.Desk.Tests
             names.AddRange(names.OrderByDescending(n => n.Length).Take(8).Select(n => n + " 12").ToArray());
             names.AddRange(new[] { "Gülizar", "Featherstonehaugh", "Featherstonehaugh 12" });
             int small = 0;
-            foreach (var (job, max) in new[] { ("tek", 79f), ("rest", 106f) })
+            foreach (var (job, max) in new[] { ("tek", 106f), ("rest", 106f) })
                 foreach (var name in names)
                 {
                     card.Bind(Person(name, "", StripTone.Ink, job));

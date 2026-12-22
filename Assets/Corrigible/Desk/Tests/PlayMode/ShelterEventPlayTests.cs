@@ -1723,6 +1723,11 @@ namespace Corrigible.Desk.Tests
             BoardPlayKit.Click(card.gameObject);
             yield return BoardPlayKit.Frames(1);
             BoardPlayKit.Click(card.gameObject, 2);
+            yield return BoardPlayKit.Frames(3);
+            // Kayıt 28 (21 Aralık 2026): karta tık ya da çift tık kişi dosyasını açmaz; etiket için dosya seçili kişinin verisiyle kodla açılır
+            Assert.IsFalse(board.Folder.IsOpen, "kayıt 28: kişi kartına çift tık dosyayı açmaz");
+            Assert.IsNotNull(board.Last?.Folder, "seçili kişinin dosya verisi");
+            board.Folder.Open(board.Last.Folder);
             yield return BoardPlayKit.WaitFor(() => board.Folder.IsOpen && !board.Folder.Moving, 3, "dosya açılmadı");
             yield return BoardPlayKit.Frames(1);
             var tag = ShiftPlayKit.Get<FileTagView>(board.Folder, "fileTag");

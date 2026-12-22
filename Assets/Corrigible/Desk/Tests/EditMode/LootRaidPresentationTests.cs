@@ -132,13 +132,14 @@ namespace Corrigible.Desk.Tests
                 CollectionAssert.AreEqual(new[] { 'T', 'M', 'S' }, source.Current.Team.Select(t => t.Letter).ToArray());
                 Assert.AreEqual(Loc.T("MADENCİ"), source.Current.Team[1].Name);
                 source.Select('M');
-                Assert.AreEqual(Loc.T("Dinamit"), source.Current.UnitRows[1].Text);
-                Assert.AreEqual(Loc.F("bitişik · {0} dinamit", 2), source.Current.UnitRows[1].Detail);
-                Assert.AreEqual(Loc.F("{0} · {1} hak", Loc.T("1 kare"), 2), source.Current.UnitRows[1].Value);
+                // Kayıt 28: kartta Hareket satırı kalktı; yetenek satırı ilk satır
+                Assert.AreEqual(Loc.T("Dinamit"), source.Current.UnitRows[0].Text);
+                Assert.AreEqual(Loc.F("bitişik · {0} dinamit", 2), source.Current.UnitRows[0].Detail);
+                Assert.AreEqual(Loc.F("{0} · {1} hak", Loc.T("1 kare"), 2), source.Current.UnitRows[0].Value);
                 Assert.AreEqual(Loc.T("Madenci"), source.Current.UnitCard.Person); Assert.IsNull(source.Current.UnitCard.Role);
                 source.Select('S');
-                Assert.AreEqual(Loc.F("düz hat, 1–4 · {0} bomba", 3), source.Current.UnitRows[1].Detail);
-                Assert.AreEqual(Loc.F("{0} · {1} hak", "1–4", 3), source.Current.UnitRows[1].Value);
+                Assert.AreEqual(Loc.F("düz hat, 1–4 · {0} bomba", 3), source.Current.UnitRows[0].Detail);
+                Assert.AreEqual(Loc.F("{0} · {1} hak", "1–4", 3), source.Current.UnitRows[0].Value);
             }
             finally { Object.DestroyImmediate(root); }
         }

@@ -233,6 +233,8 @@ namespace Corrigible.Desk.EditorTools
                         body.X = m.X; body.Y = m.Y;
                         if (!Baskin.ActionTargets(B, dragger, Baskin.ActDrag, body.Id).Any(t => t.X == g.X && t.Y == g.Y)) continue;
                         if (!Baskin.DoAction(B, dragger.Id, Baskin.ActDrag, g.X, g.Y, body.Id)) throw new InvalidOperationException("Sürükleme reddedildi: " + B.Room?.Id);
+                        // 22 Aralık 2026: ikisi kapıda durur; sürükleyenin Çık'ı (EnterGate) gövdeyle çıkarır
+                        if (!Baskin.EnterGate(B, dragger.Id)) throw new InvalidOperationException("Kapıda Çık reddedildi: " + B.Room?.Id);
                         if (!dragger.Out || !body.Out) throw new InvalidOperationException("Sürükleyen ve gövde çıkmadı: " + B.Room?.Id);
                         return;
                     }

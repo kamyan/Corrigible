@@ -671,8 +671,9 @@ namespace Corrigible.Desk.Tests
                 if (t == null) { problems.Add(slot + ": yuva yok"); continue; }
                 string tr = theme.Text("board.plates.tr." + key), enToken = theme.Text("board.plates.en." + key);
                 if (key == "hurda") { tr = First(tr); enToken = First(enToken); }
-                // GÖZETİM plakası kapalı kaydedilir (görünüm çalışma anında açar); EĞİTİM'inki silindi (Rev6 A3 · K4); ötekiler etkin
-                bool off = key == "gozet";
+                // GÖZETİM plakası kapalı kaydedilir (görünüm çalışma anında açar); EĞİTİM'inki silindi (Rev6 A3 · K4); kayıt 28: TEKNİSYEN, EMP ve
+                // ANALİST başlıkları kapalı (Rev3Model yuvaları duruyor, BASKIN KADROSU bandı onların yerinde); ötekiler etkin
+                bool off = key == "gozet" || key == "tek" || key == "emp" || key == "ana";
                 if (t.gameObject.activeSelf == off) problems.Add(slot + (off ? ": sahnede açık" : ": etkin değil"));
                 var loc = t.GetComponent<DeskLocText>();
                 if (loc == null) problems.Add(slot + ": DeskLocText yok");
@@ -801,12 +802,12 @@ namespace Corrigible.Desk.Tests
             inner.xMin >= outer.xMin - 0.01f && inner.xMax <= outer.xMax + 0.01f && inner.yMin >= outer.yMin - 0.01f && inner.yMax <= outer.yMax + 0.01f;
 
         /// <summary>
-        /// TXT_S_* gizli. Ek 5 · F4 (PROMPT §2.2, Ek5-S3; kaynak/three/k4v8.js slipEmpty()): uzman ceplerinde iki boş kit yuvası (kit, zırh), yazısız
-        /// kesik çerçeve, kit kâğıtlarının satırlarında (<see cref="KitPaperLayout.Stack"/>); yardımcının boş yuvası yok, öbür ceplerde hiç yok.
-        /// Dolu yuvayı kâğıdı örter. Eski şerit yazıları, sekme harfleri ve boş yuva mesh'i kalktı.
+        /// TXT_S_* gizli. Ek 5 · F4 (PROMPT §2.2; kaynak/three/k4v8.js slipEmpty()): kadro ceplerinde üç boş kit yuvası (kayıt 28: her biri herhangi bir
+        /// eşya), yazısız kesik çerçeve, kit kâğıtlarının satırlarında (<see cref="KitPaperLayout.Stack"/>); öbür ceplerde hiç yok. Dolu yuvayı kâğıdı
+        /// örter. Eski şerit yazıları, sekme harfleri ve boş yuva mesh'i kalktı.
         /// </summary>
         [Test]
-        public void SavedScene_FieldPocketsHaveTwoEmptyKitFrames()
+        public void SavedScene_FieldPocketsHaveThreeEmptyKitFrames()
         {
             var model = Model();
             foreach (var name in HiddenSlots) Assert.IsFalse(model.Slot(name).gameObject.activeSelf, name + " gizli");
@@ -817,15 +818,16 @@ namespace Corrigible.Desk.Tests
 
             var top = Reference<BoardTopRowView>(One<BoardView3D>(), "topRow");
             var frames = References<MeshFilter>(top, "emptySlots");
-            CollectionAssert.AreEqual(new[] { "tek · kit", "tek · zırh", "emp · kit", "emp · zırh", "ana · kit", "ana · zırh" }, frames.Select(f => f.name).ToArray(), "cep sırasıyla kit, zırh");
+            CollectionAssert.AreEqual(new[] { "tek · 1", "tek · 2", "tek · 3", "emp · 1", "emp · 2", "emp · 3", "ana · 1", "ana · 2", "ana · 3" },
+                frames.Select(f => f.name).ToArray(), "cep sırasıyla üç satır");
             Mesh normal = Reference<Mesh>(top, "emptyMesh"), low = Reference<Mesh>(top, "emptyLowMesh");
             var rows = new KitRow[KitPaperLayout.MaxRows];
             float px = BoardLayout.PxPerMm;
             for (int i = 0; i < frames.Length; i++)
             {
-                string job = BoardLayout.Jobs[i / 2];
-                KitPaperLayout.Stack(job, KitPaperLayout.RowCount(job, 0, false), 0, rows);
-                var want = BoardLayout.CardCentre(job) + new Vector2(0, rows[i % 2].CentrePx / px);
+                string job = BoardLayout.Jobs[i / KitPaperLayout.MaxRows];
+                KitPaperLayout.Stack(job, KitPaperLayout.RowCount(job, 0), 0, rows);
+                var want = BoardLayout.CardCentre(job) + new Vector2(0, rows[i % KitPaperLayout.MaxRows].CentrePx / px);
                 var at = model.transform.InverseTransformPoint(frames[i].transform.position);
                 Assert.Less(Vector2.Distance(want, BoardLayout.LocalToMm(at)), 0.05f, frames[i].name + ": yeri " + BoardLayout.LocalToMm(at));
                 Assert.AreEqual(BoardLayout.FaceZ - SiginakTheme.Active.Number("board.k4v8.liftMm.tint") / 1000f, at.z, 1e-5f, frames[i].name + ": mantarın hemen önünde, kâğıtların arkasında");
@@ -855,15 +857,15 @@ namespace Corrigible.Desk.Tests
             }
         }
 
-        /// <summary>Ek5-S3: yardımcı yuvası doluyken cebin iki boş çerçevesi de üç kâğıtlı dizinin yerine geçer (22 px, y 290 ve 313); üstündeki fişin ya
-        /// da kit kâğıdının gölgesi yalnız o kâğıt varken çerçeveye düşer.</summary>
+        /// <summary>Kayıt 28: kadro cebinin üç boş çerçevesi tam boy kâğıtların yerinde (26 px, y 292 / 321 / 350); üstündeki fişin ya da kit kâğıdının
+        /// gölgesi yalnız o kâğıt varken çerçeveye düşer.</summary>
         [Test]
-        public void EmptyFrames_FollowTheThreePaperStack_WhenTheAidSlotIsFilled()
+        public void EmptyFrames_FollowTheThreePaperStack()
         {
             var top = Reference<BoardTopRowView>(One<BoardView3D>(), "topRow");
             var rows = new KitRow[KitPaperLayout.MaxRows];
             var above = new MaterialPropertyBlock();
-            MeshFilter kit = top.EmptySlots[4], armor = top.EmptySlots[5];
+            MeshFilter first = top.EmptySlots[6], second = top.EmptySlots[7], third = top.EmptySlots[8];
             void Place(int count, bool person, int filled)
             {
                 KitPaperLayout.Stack("ana", count, 0, rows);
@@ -873,21 +875,21 @@ namespace Corrigible.Desk.Tests
             bool Shaded(MeshFilter f) { f.GetComponent<MeshRenderer>().GetPropertyBlock(above); return above.GetVector("_Above").z > 0.5f; }
             try
             {
-                Place(3, true, 4);
-                Assert.AreEqual(290f, TopPx(kit), 0.15f, "kit çerçevesi");
-                Assert.AreEqual(313f, TopPx(armor), 0.15f, "zırh çerçevesi");
-                Assert.AreSame(Reference<Mesh>(top, "emptyLowMesh"), armor.sharedMesh, "22 px çerçeve");
-                Assert.IsTrue(Shaded(kit) && !Shaded(armor), "fişin gölgesi kit çerçevesine düşer; kit yokken zırh çerçevesinde gölge yok");
-                Place(2, true, 1);
-                Assert.AreEqual(321f, TopPx(armor), 0.15f, "iki kâğıtlı diziye döner");
-                Assert.AreSame(Reference<Mesh>(top, "emptyMesh"), armor.sharedMesh, "26 px çerçeve");
-                Assert.IsTrue(Shaded(armor), "kit kâğıdının gölgesi zırh çerçevesine düşer");
+                Place(3, true, 0);
+                Assert.AreEqual(292f, TopPx(first), 0.15f, "ilk çerçeve");
+                Assert.AreEqual(321f, TopPx(second), 0.15f, "ikinci çerçeve");
+                Assert.AreEqual(350f, TopPx(third), 0.15f, "üçüncü çerçeve");
+                foreach (var f in new[] { first, second, third }) Assert.AreSame(Reference<Mesh>(top, "emptyMesh"), f.sharedMesh, f.name + ": 26 px çerçeve");
+                Assert.IsTrue(Shaded(first) && !Shaded(second) && !Shaded(third), "fişin gölgesi ilk çerçeveye düşer; üstünde kâğıt yokken gölge yok");
+                Place(3, true, 1);
+                Assert.IsTrue(Shaded(second) && !Shaded(third), "ilk kâğıdın gölgesi ikinci çerçeveye düşer");
+                Place(3, true, 3);
+                Assert.IsTrue(Shaded(third), "ikinci kâğıdın gölgesi üçüncü çerçeveye düşer");
             }
             finally
             {
-                Place(2, false, 0);
-                kit.GetComponent<MeshRenderer>().SetPropertyBlock(null);
-                armor.GetComponent<MeshRenderer>().SetPropertyBlock(null);
+                Place(3, false, 0);
+                foreach (var f in new[] { first, second, third }) f.GetComponent<MeshRenderer>().SetPropertyBlock(null);
             }
         }
 
@@ -920,10 +922,12 @@ namespace Corrigible.Desk.Tests
                 .SingleOrDefault(t => t.TryGetComponent<DeskLocText>(out var l) && l.Source == "KYGA · 07");
             Assert.IsNotNull(coverLine, "kapakta KYGA · 07 (DeskLocText)");
 
-            // Kapak ve yaprak parçaları manifestle aynı (D §1.1)
+            // Kapak ve yaprak parçaları manifestle aynı (D §1.1); kayıt 28 (21 Aralık 2026): sahnedeki kapağın menteşesi sırtın ortasında
+            // (pivot z −0,15 mm, içerik 8,85 mm geride) ve açık ucu −180°: açık defterde iki sayfa aynı düzlemde, aynı boyda görünür
             var cover = book.Part("Cover");
             var leaf = book.Part("Leaf");
-            foreach (var (part, to) in new[] { (cover, -178f), (leaf, -176f) })
+            Assert.AreEqual(-0.00015f, cover.PivotLocal.z, 1e-6f, "kapağın menteşesi sırtın ortasında");
+            foreach (var (part, to) in new[] { (cover, -180f), (leaf, -176f) })
             {
                 Assert.IsNotNull(part);
                 Assert.AreEqual(PartKind.Rotate, part.Kind, part.PartName);

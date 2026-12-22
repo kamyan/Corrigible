@@ -47,6 +47,15 @@ namespace Corrigible.Desk.Tests
         static int Telexes(string status) => ShiftPlayKit.Telex.Lines.Count(l => l.status == status);
         static (int x, int y) TileOf(Vector3 w) => (Mathf.RoundToInt(w.x + 3.5f), Mathf.RoundToInt(3.5f - w.z));
 
+        /// <summary>
+        /// Kadrodaki uzman (geri almadan sonra yeniden okunmalı). Kayıt 28: roller kalktı, kampanya kadrosu tek türdür (<see cref="Baskin.FieldType"/>);
+        /// eski rol kimliği (tek, emp, ana) cep sırasıdır (<see cref="PlanningBoardData.FieldJobs"/>: 1. cep Levye, 2. cep EMP kiti, 3. cep Kanca).
+        /// Eski türde (örnek tahta) türün kendisi.
+        /// </summary>
+        static Baskin.Unit Member(LiveRaidDataSource src, string role) => src.State.Units.First(u => u.Side == 'p' && IsRole(u, role));
+        static bool IsRole(Baskin.Unit u, string role) =>
+            u.Type == role || u.Type == Baskin.FieldType && Baskin.IsSpecialist(u) && u.Slot >= 0 && u.Slot == System.Array.IndexOf(PlanningBoardData.FieldJobs, role);
+
         /// <summary>Hover kartı (gecikme dolana kadar beklenir).</summary>
         static IEnumerator HoverCard(LiveRaidDataSource src, int x, int y)
         {
@@ -132,7 +141,7 @@ namespace Corrigible.Desk.Tests
             int dx = Baskin.Dirs[head.dir][0], dy = Baskin.Dirs[head.dir][1];
             int len = belts.Count(b => b.dir == head.dir && (dx != 0 ? b.y == head.y : b.x == head.x));
             // Uzman bandın başında, yürüyüşü 1 kare (test kurulumu): bant boyu bedava, ucuna varır
-            var T = K.Team(src, "tek");
+            var T = Member(src, "tek");
             K.Put(T, head.x, head.y);
             T.MoveRange = 1;
             src.ClearHover();
@@ -182,7 +191,7 @@ namespace Corrigible.Desk.Tests
             K.Calm(src);
             var from = B.Ev.Mode == 0 ? B.Ev.P : B.Ev.Q;
             var to = B.Ev.Mode == 0 ? B.Ev.Q : B.Ev.P;
-            var T = K.Team(src, "tek");
+            var T = Member(src, "tek");
             foreach (var u in K.Standing(B)) if (u.X == to.X && u.Y == to.Y) K.Put(u, from.X == 0 ? 1 : 0, 0);
             K.Put(T, from.X, from.Y);
             int hp = T.Hp;
@@ -240,7 +249,7 @@ namespace Corrigible.Desk.Tests
                 if (free.Count >= 2) { f = b; side = free[0]; other = free[1]; break; }
             }
             Assert.IsNotNull(f, "iki boş komşusu olan varil");
-            var T = K.Team(src, "tek");
+            var T = Member(src, "tek");
             K.Put(T, side.Value.X, side.Value.Y);
             var m = K.AddMachine(src, "bakim", other.Value.X, other.Value.Y);
             src.ClearHover();
@@ -300,7 +309,7 @@ namespace Corrigible.Desk.Tests
             // Ek5-G4b: oluk düz dizi başına tek dokulu düzlem; her kare bir kez kayıtlı (eski vektörde dolgu ve kenar, 2 ×)
             Assert.IsNotNull(board.RuleMarkLayer, "dokulu düzlem katmanı (Baskin.unity'nin ruleMarks'ı)");
             Assert.AreEqual(melt.Count, board.HazardShownCount("melt"), "her oluk karesi çizili (dokulu düzlem)");
-            var T = K.Team(src, "tek");
+            var T = Member(src, "tek");
             K.Put(T, melt[0].x, melt[0].y);
             int hp = T.Hp + T.Armor;   // zırh plakası ilk hasarı karşılar
             src.ClearHover();
@@ -338,7 +347,7 @@ namespace Corrigible.Desk.Tests
             Assert.GreaterOrEqual(wet.Count, 4, "havuz");
             // Ek5-G4b: havuz başına tek dokulu düzlem; her kare bir kez kayıtlı (eski vektörde dolgu ve dalga, 2 ×)
             Assert.AreEqual(wet.Count, board.HazardShownCount("flood"), "her su karesi çizili (dokulu düzlem)");
-            var T = K.Team(src, "tek");
+            var T = Member(src, "tek");
             K.Put(T, wet[0].x, wet[0].y);
             src.ClearHover();
             yield return K.Settle(src, "uzman suda");
@@ -394,7 +403,7 @@ namespace Corrigible.Desk.Tests
                     if (Clear(from) && Clear(past)) { f = pile; dir = i; gun = from; side = past; }
                 }
             Assert.IsNotNull(f, "karşılıklı iki komşusu boş yığın");
-            var T = K.Team(src, "tek");
+            var T = Member(src, "tek");
             K.Put(T, side.X, side.Y);
             src.ClearHover();
             yield return K.Settle(src, "kurulum");
@@ -476,7 +485,7 @@ namespace Corrigible.Desk.Tests
                 if (found) break;
             }
             Assert.IsTrue(found, "koridor karesi, boş komşusu ve itmenin boş karesi");
-            var T = K.Team(src, "tek");
+            var T = Member(src, "tek");
             K.Put(T, side.x, side.y);
             var m = K.AddMachine(src, "bakim", at.x, at.y);
             m.Hp = m.Max = 5;
@@ -534,7 +543,7 @@ namespace Corrigible.Desk.Tests
             yield return K.EndTurnConfirmed(src);
             Assert.AreEqual(2, B.Turn);
             K.Calm(src);
-            var T = K.Team(src, "tek");
+            var T = Member(src, "tek");
             bool inBoard = px >= 0 && py >= 0 && px < Baskin.N && py < Baskin.N;
             bool open = inBoard && Baskin.CellAt(B, px, py).T != "wall" && Baskin.CellAt(B, px, py).O == null
                 && Baskin.CellAt(B, px, py).Door == 0 && Baskin.CellAt(B, px, py).Vent == 0;
@@ -604,14 +613,14 @@ namespace Corrigible.Desk.Tests
             K.Calm(src); K.Floor(src); K.Park(src);
             var m = K.Machine(B, 3, 0);
             int mid = m.Id;
-            var E = K.Team(src, "emp");
-            K.Put(E, 3, 3); K.Put(K.Team(src, "ana"), 6, 6); K.Put(K.Team(src, "tek"), 5, 6);
+            var E = Member(src, "emp");
+            K.Put(E, 3, 3); K.Put(Member(src, "ana"), 6, 6); K.Put(Member(src, "tek"), 5, 6);
             src.ClearHover();
             yield return K.Settle(src, "kurulum");
             var played = new List<Baskin.Fx>();
             System.Action<Baskin.Fx, int, int> watch = (fx, i, n) => played.Add(fx);
             board.EffectPlaying += watch;
-            src.Select('E');
+            src.Select(K.Letter(E));   // kayıt 28: seçim tuşu cep sırası ('2'), rol harfi değil
             yield return BoardPlayKit.PressKey(Key.Q);
             Assert.IsTrue(src.Armed, "gerçek Q EMP'yi kurar");
             yield return HoverCard(src, 3, 1);
@@ -629,26 +638,26 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(B.Units.First(u => u.Id == mid).Dead, "Z makineyi geri getirir");
             Assert.IsTrue(board.UnitPiece(mid) != null && board.UnitPiece(mid).gameObject.activeSelf, "parça yeniden kuruldu");
             Assert.AreEqual((3, 0), TileOf(board.UnitPiece(mid).transform.position), "parça kendi karesinde");
-            src.Select('E');
+            src.Select(K.Letter(E));
             yield return BoardPlayKit.PressKey(Key.Q);
             K.ClickTile(3, 1);
             yield return K.Settle(src, "yeniden düşme");
             Assert.IsTrue(B.Units.First(u => u.Id == mid).Dead, "Q + tık yeniden verildi");
             // EMP kendi Analist'ini düşürür (yeteneği yeniden açık: test kurulumu)
-            var A = K.Team(src, "ana");
-            K.Team(src, "emp").Acted = false;
+            var A = Member(src, "ana");
+            Member(src, "emp").Acted = false;
             K.Put(A, 3, 0);
             src.ClearHover();
             yield return K.Settle(src, "Analist");
-            src.Select('E');
+            src.Select(K.Letter(E));
             yield return BoardPlayKit.PressKey(Key.Q);
             yield return HoverCard(src, 3, 1);
             Assert.IsTrue(Row(src.Current.HoverCard, Loc.F("Vagondan düşer · {0} vardiya yatar", 5)), "önizleme: ekip üyesi");
             K.ClickTile(3, 1);
             Assert.IsTrue(A.Overboard, "Analist kenardan düştü");
-            Assert.AreEqual(Loc.F("{0} vagondan düştü.", Baskin.UnitTypes["ana"].Name), src.Current.Log.Last().Text, "telsiz kaydı");
+            Assert.AreEqual(Loc.F("{0} vagondan düştü.", A.PersonName), src.Current.Log.Last().Text, "telsiz kaydı");
             yield return K.Settle(src, "ekip düşmesi");
-            Assert.AreEqual("VAGONDAN DÜŞTÜ", src.Current.Team.Single(t => t.Letter == 'A').DownText, "kartta VAGONDAN DÜŞTÜ");
+            Assert.AreEqual("VAGONDAN DÜŞTÜ", src.Current.Team.Single(t => t.Letter == K.Letter(A)).DownText, "kartta VAGONDAN DÜŞTÜ");
             Assert.IsTrue(board.UnitPiece(A.Id) == null || !board.UnitPiece(A.Id).gameObject.activeSelf, "kenardan düşen tahtada yatmaz");
             board.EffectPlaying -= watch;
 
@@ -658,7 +667,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(Baskin.IsFinalExit(B), "kaçışta tesisin girişi");
             Assert.IsTrue(B.Room.West.All(p => p.X == Baskin.N - 1), "kapı doğu kenarında (H5/H4)");
 
-            // ---- 5. Kapıdan çıkış (kapıya basan çıkar)
+            // ---- 5. Kapıdan çıkış (kapıda Çık ile çıkar)
             yield return K.WalkOut(src);
 
             // ---- 6. Sonuç kartı
@@ -666,7 +675,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.T("SEKTÖR GERİ ALINDI"), src.Current.ResultTitle);
             StringAssert.EndsWith(Loc.F("· {0} vagondan düştü", 1), src.Current.ResultRows.Last().Value, "ekip satırının eki");
             int retaken = Telexes("SEKTÖR GERİ ALINDI");
-            var person = Sim.Board.People.First(p => p.Id == Sim.S.Raid.Params.Squad.First(s => s.Type == "ana").PersonId);
+            var person = Sim.Board.People.First(p => p.Id == Sim.S.Raid.Params.Squad[A.Slot].PersonId);
             yield return BoardPlayKit.WaitSeconds(.8f);
             src.Continue();
             yield return BoardPlayKit.WaitFor(() => !RaidLauncher.IsRaidLoaded, 8, "baskın sahnesi kapanmadı");
@@ -739,7 +748,7 @@ namespace Corrigible.Desk.Tests
 
             // ---- 5. Tur 2: kurulum, hatlar, hover
             K.Calm(src); K.Floor(src);
-            var A = K.Team(src, "ana"); var T = K.Team(src, "tek"); var E = K.Team(src, "emp");
+            var A = Member(src, "ana"); var T = Member(src, "tek"); var E = Member(src, "emp");
             K.Put(A, 0, 3);
             K.Put(T, 7, 0);
             K.Put(E, 6, 6); K.MakeBody(src, E);   // Ek 5: (3,6) saldırı odasında büyük sandığın nişi

@@ -56,7 +56,7 @@ namespace Corrigible.Core
                 case AnsRelay: return Loc.F("Kelepçe +{0} tur.", Math.Max(0, b.facilityRelayTurns));
                 case AnsSpring: return Loc.F("Aygıtlar +{0} tur.", Math.Max(0, b.facilitySpringTurns));
                 case AnsPiercer: return Loc.F("Çift cidarı {0} hakla açar.", Math.Max(1, b.facilityPiercerCharges));
-                case AnsSokum: return Loc.T("Teknisyen sabotajı cıvatayı söker.");
+                case AnsSokum: return Loc.T("Levye sabotajı cıvatayı söker.");
                 default: return "";
             }
         }

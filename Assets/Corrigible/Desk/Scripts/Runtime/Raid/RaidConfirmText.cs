@@ -17,6 +17,8 @@ namespace Corrigible.Desk
 
         static string Unused(RaidUnusedModel u)
         {
+            // 22 Aralık 2026: kapıda duran ama çıkmayan (Çık satırı kullanılmadı)
+            if (u.Gate) return u.ThreatOrder > 0 ? Loc.F("{0} · kapıda, çıkmadı\n#{1} dron onu vuracak · −1", u.Name, u.ThreatOrder) : Loc.F("{0} · kapıda, çıkmadı", u.Name);
             string rights = u.Move && u.Ability ? Loc.T("hareket + yetenek") : u.Move ? Loc.T("hareket") : Loc.T("yetenek");
             return u.ThreatOrder > 0 ? Loc.F("{0} · {1} kullanılmadı\n#{2} dron onu vuracak · −1", u.Name, rights, u.ThreatOrder) : Loc.F("{0} · {1} kullanılmadı", u.Name, rights);
         }

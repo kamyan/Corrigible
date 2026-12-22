@@ -195,7 +195,7 @@ namespace Corrigible.Desk.Tests
                 }
                 else
                 {
-                    var u=TutorialRoom.UnitOf(B,s);var other=B.Units.FirstOrDefault(v=>v.Side=='p'&&Baskin.OnBoard(v)&&v.Type!=s.Unit);
+                    var u=TutorialRoom.UnitOf(B,s);var other=B.Units.FirstOrDefault(v=>v.Side=='p'&&Baskin.OnBoard(v)&&Baskin.IsSpecialist(v)&&v.Slot!=s.Slot);
                     var goal=new UnityEngine.Vector2Int(s.X,s.Y);var wrong=new UnityEngine.Vector2Int((s.X+1)%Baskin.N,s.Y);
                     Assert.IsTrue(Allows(RaidDataSource.GuideInput.Select,u),"adım "+i+": adımın uzmanı");
                     if(other!=null)Assert.IsFalse(Allows(RaidDataSource.GuideInput.Select,other),"adım "+i+": başka uzman");
@@ -208,9 +208,21 @@ namespace Corrigible.Desk.Tests
                         Assert.IsFalse(Allows(RaidDataSource.GuideInput.Arm,u),"adım "+i+": yürüyüşte yetenek yok");
                         if(other!=null)Assert.IsFalse(Allows(RaidDataSource.GuideInput.Move,other,goal));
                         Assert.AreEqual(new Baskin.Pt(s.X,s.Y),TutorialTargets.For(f.Current,c,B,u).Tile,"adım "+i+": yürünecek kare");
+                        Assert.IsFalse(Allows(RaidDataSource.GuideInput.Exit,u),"adım "+i+": yürüyüşte Çık yok");
+                    }
+                    else if(s.Kind==TutorialRoom.Step.Exit)
+                    {
+                        // 22 Aralık 2026: kapıya basan kapıda durur; çıkış kartın Çık satırıdır (raid.ability çapası kartın ilk satırında)
+                        Assert.IsTrue(Baskin.CanEnterGate(B,u),"adım "+i+": kişi kapıda");
+                        Assert.IsTrue(Allows(RaidDataSource.GuideInput.Exit,u),"adım "+i+": Çık");
+                        if(other!=null)Assert.IsFalse(Allows(RaidDataSource.GuideInput.Exit,other),"adım "+i+": başkasının Çık'ı");
+                        Assert.IsFalse(Allows(RaidDataSource.GuideInput.Arm,u),"adım "+i+": çıkışta yetenek yok");
+                        Assert.IsFalse(Allows(RaidDataSource.GuideInput.Move,u,goal),"adım "+i+": çıkışta yürüyüş yok");
+                        Assert.AreEqual(TutorialTargets.RaidAbility,TutorialTargets.For(f.Current,c,B,u).Anchor,"adım "+i+": kartın Çık satırı");
                     }
                     else
                     {
+                        Assert.IsFalse(Allows(RaidDataSource.GuideInput.Exit,u),"adım "+i+": yetenekte Çık yok");
                         Assert.IsTrue(Allows(RaidDataSource.GuideInput.Arm,u));Assert.IsTrue(Allows(RaidDataSource.GuideInput.Use,u,goal));
                         Assert.IsFalse(Allows(RaidDataSource.GuideInput.Use,u,wrong),"adım "+i+": başka hedef");Assert.IsFalse(Allows(RaidDataSource.GuideInput.Move,u,goal),"adım "+i+": yetenekte yürüyüş yok");
                         c.RaidArmed=false;Assert.AreEqual(TutorialTargets.RaidAbility,TutorialTargets.For(f.Current,c,B,u).Anchor,"adım "+i+": önce Q");
@@ -273,17 +285,19 @@ namespace Corrigible.Desk.Tests
             foreach(var id in new[]{"raidBoard","raidTarget","raidEscape"})
                 foreach(var k in new[]{"pafta","yeşil geçit","GEÇ."," GEÇ","İlk odanın"})StringAssert.DoesNotContain(k,Body(id,sim),id+": tek oda");
             StringAssert.Contains("tek odası",Body("raidBoard",sim));
-            StringAssert.Contains("tesisten çıkar",Body("raidEscape",sim),"kapıya basan çıkar (Ek5-S7 c)");
+            StringAssert.Contains("Çık satırına",Body("raidEscape",sim),"22 Aralık 2026: kapıya basan durur, Çık satırıyla çıkar");
             // Ek5-Y7a (Ek5-S197 a): dönüş yolu yok; kaçışın başlığı kapının tabelasıyla aynı söz
             Assert.AreEqual("ÇIKIŞ",PlanningTutorialFlow.Steps[PlanningTutorialFlow.IndexOf("raidEscape")].Title);
             StringAssert.Contains("yol çizilir",Body("raidMove",sim));
-            // Ek5-E5a: ekip kartları şeridi kalktı; hiçbir adım oyuncuyu alt sıraya yollamaz (iki dilde). Ek5-E8b: seçim adımı iki tuşu da söyler
-            foreach(var k in new[]{"Tab","1–3"})StringAssert.Contains(k,Body("raidSelect",sim));
+            // Ek5-E5a: ekip kartları şeridi kalktı; hiçbir adım oyuncuyu alt sıraya yollamaz (iki dilde). Kayıt 28 (21 Aralık 2026): baskındaki
+            // tuş göstergeleri kalktı; seçim adımı tuş adı söylemez, taşa tıklamayı ve taşın harfini (adın baş harfi) anlatır
+            foreach(var k in new[]{"Tab","1–3"})StringAssert.DoesNotContain(k,Body("raidSelect",sim));
+            foreach(var k in new[]{"taşına tıklayarak","baş harfi"})StringAssert.Contains(k,Body("raidSelect",sim));
             foreach(var s in PlanningTutorialFlow.Steps)StringAssert.DoesNotContain("alt sıra",Body(s.Id,sim).ToLowerInvariant(),s.Id);
             UseEnglish();
             try
             {
-                foreach(var k in new[]{"Tab","1–3"})StringAssert.Contains(k,Body("raidSelect",sim));
+                foreach(var k in new[]{"Tab","1–3"})StringAssert.DoesNotContain(k,Body("raidSelect",sim));
                 foreach(var s in PlanningTutorialFlow.Steps)StringAssert.DoesNotContain("bottom row",Body(s.Id,sim).ToLowerInvariant(),s.Id);
             }
             finally{Loc.SetLanguage(Loc.Turkish);}
@@ -327,8 +341,8 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Tesis notları taban metnin tesiste de geçerli derslerini silmez: tur başına bir hareket ve bir yetenek, Z ile geri alma,
-        /// EMP ve Analist yetenekleri ve önizleme, kalıcı ölüm, kaybetme koşulları, izler ve kurtuluş yolları; tesise özgü ders eklenir.
+        /// Tesis notları taban metnin tesiste de geçerli derslerini silmez: tur başına bir hareket ve bir yetenek,
+        /// EMP kiti ve Kanca yetenekleri ve önizleme (kayıt 28: roller ve tuş adları kalktı), kalıcı ölüm, kaybetme koşulları, izler ve kurtuluş yolları; tesise özgü ders eklenir.
         /// </summary>
         [Test] public void FacilityNotes_KeepTheBaseLessons()
         {
@@ -336,16 +350,18 @@ namespace Corrigible.Desk.Tests
             var sim=Facility(b=>b.infiltratorFieldEnabled=true);
             string move=Body("raidMove",sim);
             StringAssert.StartsWith(BaseBody("raidMove",sim),move);
-            foreach(var k in new[]{"bir hareket ve bir yetenek","Z son hamleyi geri alır","E ile","kapıya sürüklesin","düşeni"})StringAssert.Contains(k,move,"raidMove");
+            foreach(var k in new[]{"bir hareket ve bir yetenek","kapıya sürüklesin","düşeni"})StringAssert.Contains(k,move,"raidMove");
+            foreach(var k in new[]{"Z son hamleyi","E ile"})StringAssert.DoesNotContain(k,move,"kayıt 28: baskının metinleri tuş adı söylemez");
             // Ek 5 (Ek5-A7a düzeltme, Ek5-S7 c): tek oda; GEÇ yok, düşeni ekip dönüşte toplamaz (kapı kaçışta açılır, kapıya varan gövde çıkar)
             StringAssert.Contains("kaçışta",move,"raidMove");
             var down=Loc.T(PlanningTutorialFlow.FirstNotes.First(n=>n.Id=="firstDown").Body);
             foreach(var k in new[]{"GEÇ","dönüşte","geçerken"}){StringAssert.DoesNotContain(k,move,"raidMove");StringAssert.DoesNotContain(k,down,"firstDown");}
-            foreach(var k in new[]{"E (sürükle)","kaçışta","tesisten çıkar","yerde kalır"})StringAssert.Contains(k,down,"firstDown");
+            foreach(var k in new[]{"Sürükle satırıyla","kaçışta","Çık deyince","onunla çıkar","yerde kalır"})StringAssert.Contains(k,down,"firstDown");
             StringAssert.DoesNotContain("yaralı",move,"tahtanın terimi düşen");
             string ability=Body("raidAbility",sim);
             StringAssert.StartsWith(BaseBody("raidAbility",sim),ability);
-            foreach(var k in new[]{"EMP makineleri iter","Analist çeker","önizleme","sabote","vurup iter"})StringAssert.Contains(k,ability,"raidAbility");StringAssert.DoesNotContain("tur sayacı",ability,"kayıt 27: tur sınırı yok");
+            foreach(var k in new[]{"EMP kiti iter","Kanca çeker","Yetenek satırına","önizleme","Levye","sabote","vurup iter"})StringAssert.Contains(k,ability,"raidAbility");
+            foreach(var k in new[]{"Q'ya","Analist","Teknisyen"})StringAssert.DoesNotContain(k,ability,"kayıt 28: roller ve tuş adları kalktı");StringAssert.DoesNotContain("tur sayacı",ability,"kayıt 27: tur sınırı yok");
             string goal=Body("goal",sim);
             foreach(var k in new[]{"son şalter açılır","GÜVEN 0","İFŞA eşikte","açlıkla","ALARM eşikte YZ bir kanadı kuşatır","SAVUN","BIRAK"})StringAssert.Contains(k,goal,"goal");
             StringAssert.DoesNotContain("bir sektörü geri alır",goal,"savunma açıkken eşik anlık karşı saldırı değil, kuşatmadır");
@@ -356,7 +372,7 @@ namespace Corrigible.Desk.Tests
             StringAssert.DoesNotContain("son şalter",exposure,"exposure: şalter konumdan kaçış değil");
             StringAssert.StartsWith("Bütün sektörleri al: son şalter açılır, finali o başlatır.",goal,"goal");
             string go=Body("go",sim);
-            foreach(var k in new[]{"rehber mührü kalkar","tarif defterini","E tesis hamlesini","R taşınan ekipmanı","SONRAKİ"})StringAssert.Contains(k,go,"go");
+            foreach(var k in new[]{"rehber mührü kalkar","tarif defterini","tesis hamleleri ve taşınan ekipman sol alttaki kartın satırlarındadır","SONRAKİ"})StringAssert.Contains(k,go,"go");
             foreach(var k in new[]{"Yeni tarifi","Sonraki baskında"})StringAssert.DoesNotContain(k,go,"go: gerçekleşmemiş olabilecek durum ya da E'nin ertelenmesi");
             // Ek 5 (Ek5-B6b düzeltme, Ek5-S95): odanın şartı ve bölge olayı KURALLAR kartında yazmaz, karenin üzerine gelme kartında yazar
             StringAssert.Contains("makine niyetlerini KURALLAR kartı, odanın şartını işaretli karenin üstüne gelince çıkan kart",go,"go");

@@ -101,7 +101,7 @@ namespace Corrigible.Desk.EditorTools
         public static (Vector2 material, Vector2[] kit) DepotSizes(JObject t)
         {
             int most = BoardLayout.KitKinds.Length + BoardLayout.GearKinds.Length;
-            return (Size(t["px"]["material"]["card"]), Enumerable.Range(1, most).GroupBy(BoardLayout.DepotRows)
+            return (Size(t["px"]["material"]["card"]), Enumerable.Range(1, most).GroupBy(BoardLayout.DepotShape)
                 .Select(g => BoardLayout.DepotStack(0, g.First()).size * BoardLayout.PxPerMm).ToArray());
         }
 

@@ -333,9 +333,11 @@ namespace Corrigible.Tests
             Assert.AreEqual(Loc.T("Önce sunucu ödülünü seç: tarif ya da kazanım."), sim.DefendSectorCheck());
             Assert.IsNull(sim.YieldSectorCheck());
             sim.Facility.PendingReward = "";
-            // Kit eksik: pano denetimi (baskınla aynı)
+            // Kayıt 28: kit şart değil, kitsiz kadro savunur; kadro eksikse pano denetimi (baskınla aynı)
             var tek = sim.Board.People.First(p => p.Job == "tek");
             sim.Board.Equipment.RemoveAll(x => x.OwnerId == tek.Id && x.Kind == "kit_tek");
+            Assert.IsNull(sim.DefendSectorCheck(), "kitsiz kadro savunabilir");
+            tek.Job = "rest";
             Assert.IsNotNull(sim.PlanningRaidCheck());
             Assert.AreEqual(sim.PlanningRaidCheck(), sim.DefendSectorCheck());
             Assert.IsFalse(sim.DefendSector().Ok);

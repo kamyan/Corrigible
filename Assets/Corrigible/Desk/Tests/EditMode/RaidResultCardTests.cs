@@ -197,7 +197,8 @@ namespace Corrigible.Desk.Tests
         static (string[] card, Simulation sim) Finish(Simulation sim, params (string type, int hp)[] left)
         {
             var B = sim.OpenRaidRoom(); FacilityDeskKit.Calm(B);
-            foreach (var (type, hp) in left) { var u = B.Units.Single(x => Baskin.IsSpecialist(x) && x.Type == type); Assert.Less(hp, u.Max, "yara"); u.Hp = hp; }
+            // Kayıt 28: kartlı oyunda kadro tek tür (saha); eski rol kimliği cep sırasıdır (kartsız oyunda tür aynen; FacilityMovesTestKit.IsRole)
+            foreach (var (type, hp) in left) { var u = B.Units.Single(x => Baskin.IsSpecialist(x) && FacilityMovesTestKit.IsRole(x, type)); Assert.Less(hp, u.Max, "yara"); u.Hp = hp; }
             FacilityDeskKit.StartEscape(B); FacilityDeskKit.ToGateCore(B); var rep = sim.AdvanceRaidRoom(sim.RaidRoomReport(B)); Assert.IsTrue(rep.Ok, rep.Msg);
             var card = RaidResultText.Wounded(sim, sim.S.Raid.Params, sim.FacilityRaidResult());
             var end = sim.ResolveRaid(sim.FacilityRaidResult()); Assert.IsTrue(end.Ok, end.Msg); return (card, sim);

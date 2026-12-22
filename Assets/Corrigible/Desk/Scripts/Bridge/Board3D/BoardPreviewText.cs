@@ -176,24 +176,22 @@ namespace Corrigible.Desk.Bridge
             if (plan.PersonId == null)
             {
                 notes.Add(Loc.T("depoya döner"));
-                if (source != null) LosesKit(board, source, item, null, warnings);
                 return;
             }
+            // Kayıt 28 (Core AssignBoardEquipment): üç satır, her biri herhangi bir eşya; aynı türden ikincisi yok; yardımcı ekipman en fazla bir
+            // tane ve yenisi eskisinin yerine geçer (eski, eşyanın geldiği yere döner).
             var target = board.Person(plan.PersonId);
-            string slot = PlanningBoardData.EquipmentSlot(item.Kind);
-            var old = board.Equipment.FirstOrDefault(e => e.Id != item.Id && e.OwnerId == target.Id && PlanningBoardData.EquipmentSlot(e.Kind) == slot);
-            if (old != null)
+            var held = board.Equipment.Where(e => e.Id != item.Id && e.OwnerId == target.Id).ToList();
+            var old = FacilityGear.IsGear(item.Kind) ? held.FirstOrDefault(e => FacilityGear.IsGear(e.Kind)) : null;
+            if (held.Any(e => e.Kind == item.Kind)) warnings.Add(Loc.T("Aynı eşyadan ikincisi taşınmaz."));
+            else if (old != null)
                 notes.Add(Loc.F("yuva dolu: {0} → {1}", PlanningBoardData.EquipmentName(old.Kind), source == null ? Loc.T("DEPO") : source.Name));
-            string field = FieldRoleOf(board, target);
-            if (slot == "kit" && field != null)
-            {
-                if (item.Kind == "kit_" + field) notes.Add(Loc.T("saha kiti tamam"));
-                else warnings.Add(Loc.F("{0} için {1} gerekiyor.", target.Name, PlanningBoardData.EquipmentName("kit_" + field)));
-            }
-            if (item.Kind == "emp_cell" && field != "emp") notes.Add(Loc.T("hücre yalnız EMP uzmanında etkili"));
+            else if (held.Count >= PlanningBoardData.MaxItems) warnings.Add(Loc.T("Kişi en fazla üç eşya taşır."));
+            if (PlanningBoardData.IsKit(item.Kind) && FieldRoleOf(board, target) != null)
+                notes.Add(Loc.F("baskın yeteneği: {0}", Loc.T(Baskin.Abilities[PlanningBoardData.KitAbility(item.Kind)].Name)));
+            if (item.Kind == "emp_cell" && !held.Any(e => e.Kind == "kit_emp")) notes.Add(Loc.T("hücre yalnız EMP kiti taşıyanda işler"));
             // Tesis aşama 9 (K32): dinlenen köpek takılır ama baskına gitmez (Core PlanningSquad onu götürmez)
             if (FacilityBoardText.On(sim) && item.Rest > 0) warnings.Add(FacilityBoardText.RestNote(item.Rest));
-            if (source != null) LosesKit(board, source, item, old, warnings);
         }
 
         static void ScrapNotes(Simulation sim, BoardDropPlan plan, List<string> notes, List<string> warnings)
@@ -204,8 +202,6 @@ namespace Corrigible.Desk.Bridge
             int gain = Math.Max(0, Math.Min(cap, metal + Math.Max(0, sim.B.boardScrapMetal)) - metal);
             if (gain > 0) notes.Add(Loc.F("kalıcı olarak sökülür: +{0} metal", gain));
             else warnings.Add(Loc.F("metal deposu dolu ({0}): kazanç yok", cap));
-            var owner = item.OwnerId == null ? null : board.Person(item.OwnerId);
-            if (owner != null) LosesKit(board, owner, item, null, warnings);
         }
 
         static void StageNotes(Simulation sim, BoardDropPlan plan, List<string> notes, List<string> warnings)
@@ -279,7 +275,7 @@ namespace Corrigible.Desk.Bridge
         /// </summary>
         static void FieldWarnings(PlanningBoardState board, ResidentState mover, string to, ResidentState partner, string from, List<string> warnings)
         {
-            bool noKit = false;
+            // Kayıt 28: kit şart değil; boş kalan kadro cebi baskını durdurur.
             foreach (string role in PlanningBoardData.FieldJobs)
             {
                 ResidentState after;
@@ -287,22 +283,8 @@ namespace Corrigible.Desk.Bridge
                 else if (role == from) after = partner;
                 else continue;
                 if (after == null) warnings.Add(Loc.F("{0} boş kalır: baskın emri verilemez", PlaceWord(role)));
-                else if (!HasKit(board, after, role)) noKit = true;
             }
-            if (noKit) warnings.Add(Loc.T("KİT YOK: baskın emri verilemez"));
         }
-
-        /// <summary>Eşyayı bırakan kişi saha cebindeyse ve bu onun rol kitiyse (yerine aynı kit gelmiyorsa) uyarı.</summary>
-        static void LosesKit(PlanningBoardState board, ResidentState owner, BoardEquipment item, BoardEquipment replacement, List<string> warnings)
-        {
-            string field = FieldRoleOf(board, owner);
-            if (field == null || item.Kind != "kit_" + field) return;
-            if (replacement != null && replacement.Kind == item.Kind) return;
-            warnings.Add(Loc.F("{0} için {1} gerekiyor.", owner.Name, PlanningBoardData.EquipmentName(item.Kind)));
-        }
-
-        static bool HasKit(PlanningBoardState board, ResidentState person, string role) =>
-            board.Equipment.Any(e => e.OwnerId == person.Id && e.Kind == "kit_" + role && e.Charges > 0);
 
         static bool IsField(string job) => Array.IndexOf(PlanningBoardData.FieldJobs, job) >= 0;
 

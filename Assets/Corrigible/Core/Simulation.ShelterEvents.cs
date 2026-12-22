@@ -536,7 +536,7 @@ namespace Corrigible.Core
                     return raid != null && raid.LiberationReward.Squad.Any(x => x.Dead && x.PersonId != null);
                 case "takas":
                     return Shelter.Supplies < B.tradeLowSupplies && BoardMaterialFree("metal") >= B.tradeMetal
-                        || PlanningBoardData.FieldJobs.Any(r => BoardKitMissing("kit_" + r)) && Shelter.Supplies > B.tradeHighSupplies;
+                        || PlanningBoardData.KitKinds.Any(BoardKitMissing) && Shelter.Supplies > B.tradeHighSupplies;
                 case "cagri":
                     return raid != null && raid.Success && Shelter.Supplies > B.callMinSupplies;
                 case "konvoy":

@@ -6,9 +6,10 @@ using UnityEngine.UI;
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Seçili kişi kartı (Ek5-E5a; PROMPT_rev6_ek5.md §3.7 "Sol alt", tasarımın <c>ui7.js</c>'i): harf diski, ad, rol (yük varsa sandık ve YÜK), sıra
-    /// tuşu (1–3), CAN kareleri ve zırh kalkanı, HAR, GÜÇ; altında tek liste hâlinde yetenek satırları: Hareket, yetenek (Q), plaka, ekipman (R),
-    /// hamleler (E). Kapıya yetişemeyen ya da kilitli kişide eğik damga (Ek5-E5b). Kimse seçili değilken ve aynı köşede saha günlüğü açıkken (Ek5-V215) kapalıdır. Kart alt kenarından büyür: boyu satır sayısına göredir. Köpek ve tutsak da aynı kartı alır (köpekte
+    /// Seçili kişi kartı (Ek5-E5a; PROMPT_rev6_ek5.md §3.7 "Sol alt", tasarımın <c>ui7.js</c>'i): portre diski (kişisizde harf), ad, kitleri (yük
+    /// varsa sandık ve YÜK), CAN kareleri ve zırh kalkanı, HAR, GÜÇ; altında tek liste hâlinde satırlar: kitlerin yetenekleri (bitişik kasada
+    /// İkmal alma), ekipman, şartı sağlanan hamleler. Kayıt 28 (21 Aralık 2026): Hareket ve plaka satırı, sıra tuşu ve satırların tuş harfleri
+    /// kalktı (tuşlar yine çalışır). 22 Aralık 2026: kaçışta kapıda duran kişide listenin başında Çık satırı (<see cref="RaidViewModel.ExitRow"/>). Kapıya yetişemeyen ya da kilitli kişide eğik damga (Ek5-E5b). Kimse seçili değilken ve aynı köşede saha günlüğü açıkken (Ek5-V215) kapalıdır. Kart alt kenarından büyür: boyu satır sayısına göredir. Köpek ve tutsak da aynı kartı alır (köpekte
     /// HAR, GÜÇ ve sıra tuşu yok; tutsakta GÜÇ ve sıra tuşu yok).
     /// <para>Ölçü ve renkler <see cref="RaidTheme"/>'den (raid_tokens <c>hud.ek5.card</c>); sabit yerler ve fontlar prefab'da, aynı değerlerde. Satırlar
     /// prefab'da hazırdır, fazlası kapanır. Yalnız <see cref="RaidViewModel"/>'i gösterir; kuralı bilmez. Satıra basmak tuşuyla aynı komuttur.</para>
@@ -20,6 +21,9 @@ namespace Corrigible.Desk
         [SerializeField] SteelPanelGraphic panel;
         [Header("Kimlik")]
         [SerializeField] TMP_Text letter;
+        [Tooltip("Kayıt 28: diskin portresi (kişinin adıyla, PortraitLibrary'den); yoksa ya da kişisizde harf görünür.")]
+        [SerializeField] RawImage portrait;
+        [SerializeField] PortraitLibrary portraits;
         [SerializeField] TMP_Text person, role;
         [SerializeField] Image loadIcon;
         [SerializeField] TMP_Text loadLabel;
@@ -37,8 +41,8 @@ namespace Corrigible.Desk
         [SerializeField] SteelPartGraphic stamp;
         [SerializeField] TMP_Text stampText;
 
-        /// <summary>Son çizimde listenin başındaki uzman ve ekipman satırı sayıları (tık eşlemesi).</summary>
-        int unitCount, gearCount;
+        /// <summary>Son çizimde listenin başındaki Çık (0 ya da 1), uzman ve ekipman satırı sayıları (tık eşlemesi).</summary>
+        int exitCount, unitCount, gearCount;
 
         public void Bind(IRaidCommands commands)
         {
@@ -47,9 +51,11 @@ namespace Corrigible.Desk
                 int index = i;
                 rows[i].Button.onClick.AddListener(() =>
                 {
-                    if (index < unitCount) { if (index == 1) commands.ArmAbility(); }
-                    else if (index < unitCount + gearCount) commands.ChooseGear(index - unitCount);
-                    else commands.ChooseAction(index - unitCount - gearCount);
+                    int k = index - exitCount;
+                    if (k < 0) commands.EnterGate();
+                    else if (k < unitCount) commands.ChooseAbility(k);
+                    else if (k < unitCount + gearCount) commands.ChooseGear(k - unitCount);
+                    else commands.ChooseAction(k - unitCount - gearCount);
                 });
             }
         }
@@ -69,7 +75,14 @@ namespace Corrigible.Desk
 
         void Identity(RaidTheme t, RaidViewModel vm, RaidTeamModel unit)
         {
-            letter.text = unit.Letter.ToString(); t.steelText.Paint(letter, t.Get(Card + "disc.letter.ink"));
+            var face = portrait != null && portraits != null && !string.IsNullOrEmpty(unit.PortraitKey) ? portraits.TextureFor(PortraitLibrary.KeyOf(unit.PortraitKey)) : null;
+            if (portrait != null)
+            {
+                portrait.gameObject.SetActive(face != null);
+                if (face != null) { portrait.texture = face; portrait.uvRect = new Rect(PortraitLibrary.CropOffset, PortraitLibrary.CropScale); }
+            }
+            letter.gameObject.SetActive(face == null);
+            letter.text = string.IsNullOrEmpty(unit.Initial) ? unit.Letter.ToString() : unit.Initial; t.steelText.Paint(letter, t.Get(Card + "disc.letter.ink"));
             person.text = string.IsNullOrEmpty(unit.Person) ? unit.Name : unit.Person; t.steelText.Paint(person, t.Get(Ink + "ink"));
             Fit(person, t.Number(Card + "name.font[2]"), t.Number(Card + "name.maxWidthPx"));
 
@@ -85,17 +98,8 @@ namespace Corrigible.Desk
             role.rectTransform.anchoredPosition = new Vector2(x, role.rectTransform.anchoredPosition.y);
             Fit(role, t.Number(Card + "role.font[2]"), t.Number(Card + "widthPx") - t.Number(Card + "role.rightPx") - x);
 
-            int order = OrderKey(vm, unit);
-            orderKey.gameObject.SetActive(order > 0);
-            if (order > 0) { orderText.text = order.ToString(); t.steelText.Paint(orderText, t.Get(Ink + "mute")); }
-        }
-
-        /// <summary>Kişinin sıra tuşu (1–3): kadrodaki yeri. Köpekte ve tutsakta yok (0); köpeği 4 tuşu yine seçer (Ek5-V26).</summary>
-        static int OrderKey(RaidViewModel vm, RaidTeamModel unit)
-        {
-            if (unit.UnitId != 0) return 0;
-            int i = System.Array.FindIndex(vm.Team, u => u.UnitId == 0 && u.Letter == unit.Letter);
-            return i < 3 ? i + 1 : 0;
+            // 21 Aralık 2026: baskında tuş kısaltmaları gösterilmez (1–3 yine seçer)
+            orderKey.gameObject.SetActive(false);
         }
 
         void Stats(RaidTheme t, RaidTeamModel unit)
@@ -120,8 +124,8 @@ namespace Corrigible.Desk
 
         void Rows(RaidTheme t, RaidViewModel vm, RaidTeamModel unit)
         {
-            unitCount = vm.UnitRows.Length; gearCount = vm.GearRows.Length;
-            int shown = Mathf.Min(rows.Length, unitCount + gearCount + vm.ActionRows.Length);
+            exitCount = vm.ExitRow != null ? 1 : 0; unitCount = vm.UnitRows.Length; gearCount = vm.GearRows.Length;
+            int shown = Mathf.Min(rows.Length, exitCount + unitCount + gearCount + vm.ActionRows.Length);
             var size = new Vector2(t.Number(Card + "widthPx"), t.Number(Card + "headPx") + shown * t.Number(Card + "row.stepPx") + t.Number(Card + "footPx"));
             if (panel.rectTransform.sizeDelta != size)
             {
@@ -136,10 +140,11 @@ namespace Corrigible.Desk
             {
                 rows[i].gameObject.SetActive(i < shown);
                 if (i >= shown) continue;
-                int gear = i - unitCount, action = gear - gearCount;
-                if (gear < 0) rows[i].Render(t, vm.UnitRows[i], i == 0 ? RaidPersonRowView.Glyph.Move : i == 1 ? RaidPersonRowView.Glyph.Ability : RaidPersonRowView.Glyph.Gear, i == 1 ? "Q" : null, i == 1 && unit.Ability && !vm.Locked);
-                else if (action < 0) rows[i].Render(t, vm.GearRows[gear], RaidPersonRowView.Glyph.Gear, gear == vm.GearKey ? "R" : null, !vm.Locked && !vm.GearRows[gear].Used);
-                else rows[i].Render(t, vm.ActionRows[action], RaidPersonRowView.Glyph.Ability, action == vm.ActionKey ? "E" : null, !vm.Locked && !vm.ActionRows[action].Used);
+                int k = i - exitCount, gear = k - unitCount, action = gear - gearCount;
+                if (k < 0) rows[i].Render(t, vm.ExitRow, RaidPersonRowView.Glyph.Move, null, !vm.Locked && !vm.ExitRow.Used);
+                else if (gear < 0) rows[i].Render(t, vm.UnitRows[k], RaidPersonRowView.Glyph.Ability, null, unit.Ability && !vm.Locked && !vm.UnitRows[k].Used);
+                else if (action < 0) rows[i].Render(t, vm.GearRows[gear], RaidPersonRowView.Glyph.Gear, null, !vm.Locked && !vm.GearRows[gear].Used);
+                else rows[i].Render(t, vm.ActionRows[action], RaidPersonRowView.Glyph.Ability, null, !vm.Locked && !vm.ActionRows[action].Used);
             }
         }
 

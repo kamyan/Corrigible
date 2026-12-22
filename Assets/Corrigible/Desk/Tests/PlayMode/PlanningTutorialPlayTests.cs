@@ -170,7 +170,7 @@ namespace Corrigible.Desk.Tests
             // Ek5-V207: kişi kartı sol alttayken not sağda; seçim bırakıldığı karede sola döner, kişi seçildiği karede yeniden sağa geçer
             AssertRaidNoteClear(raid,"raidMove");Assert.Greater(OnScreen(RaidNote).center.x,Screen.width*.5f,"kişi kartı açık: not sağda");
             raid.ClearSelection();Assert.Less(OnScreen(RaidNote).center.x,Screen.width*.5f,"seçim bırakıldı: not aynı karede solda");
-            raid.Select('T');Assert.Greater(OnScreen(RaidNote).center.x,Screen.width*.5f,"kişi seçildi: not aynı karede sağda");
+            raid.Select('1');Assert.Greater(OnScreen(RaidNote).center.x,Screen.width*.5f,"kişi seçildi: not aynı karede sağda");
             // Seçim bırakılınca yürüme adımı yeniden SEÇ der, Tab yeniden seçer
             raid.ClearSelection();yield return BoardPlayKit.WaitFor(()=>tab.VisibleLabels.Any(l=>l.name=="Guide tab"&&l.x==pick.X&&l.y==pick.Y)&&!Tutor.Pointer.Visible,3,"kimse seçili değilken yürüme adımı piyonu gösterir");
             Assert.AreEqual("raidMove",Tutor.CurrentStepId);Assert.AreEqual(Loc.T("SEÇ"),tab.VisibleLabels.Single(l=>l.name=="Guide tab").label.Box.GetComponentsInChildren<TMP_Text>(false).Single().text);
@@ -657,9 +657,23 @@ namespace Corrigible.Desk.Tests
                 if(!undoTried&&raid.State.Units.Any(v=>v.Side=='p'&&v.Moved)){undoTried=true;refused=raid.GuideRefusals;sig=Baskin.Signature(raid.State);
                     yield return BoardPlayKit.PressKey(Key.Z);Assert.AreEqual(refused+1,raid.GuideRefusals,"geri alma reddedilir");Assert.AreEqual(sig,Baskin.Signature(raid.State));}
                 refused=raid.GuideRefusals;yield return BoardPlayKit.PressKey(Key.Enter);Assert.AreEqual(refused+1,raid.GuideRefusals,"adım "+i+": erken emir");Assert.IsFalse(raid.Executing);
+                if(s.Kind==TutorialRoom.Step.Exit)
+                {
+                    // 22 Aralık 2026: kapıya basan kapıda durur; rehber kartın ilk satırındaki Çık'ı gösterir, satıra tık kişiyi çıkarır
+                    yield return BoardPlayKit.WaitFor(()=>Tutor.Pointer.Visible&&Tutor.Pointer.Label==Loc.T("ÇIKIŞ"),3,"adım "+i+": Çık işaretli");
+                    Assert.IsTrue(Baskin.CanEnterGate(raid.State,unit),"adım "+i+": kişi kapıda");Assert.IsFalse(unit.Out,"adım "+i+": kendiliğinden çıkmadı");
+                    Assert.AreEqual(Loc.T("Çık"),raid.Current.ExitRow?.Text,"adım "+i+": kartta Çık satırı");
+                    var card=Object.FindFirstObjectByType<RaidPersonCardView>();
+                    var rows=(RaidPersonRowView[])typeof(RaidPersonCardView).GetField("rows",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(card);
+                    Assert.IsTrue(rows[0].gameObject.activeInHierarchy&&rows[0].Button.interactable,"adım "+i+": Çık satırı tıklanır");
+                    rows[0].Button.onClick.Invoke();yield return FacilityPlayKit.Settle(raid,"adım "+i+" sonrası");
+                    Assert.IsTrue(unit.Out,"adım "+i+": Çık ile çıktı");Assert.AreEqual(i+1,TutorialRoom.Progress(raid.State),"adım "+i+" oynandı");
+                    continue;
+                }
                 if(s.Kind==TutorialRoom.Step.Ability)
                 {
-                    yield return BoardPlayKit.WaitFor(()=>Tutor.Pointer.Visible&&Tutor.Pointer.Label==Loc.T("Q · YETENEK"),3,"adım "+i+": Q işaretli");
+                    // Kayıt 28: baskında tuş göstergesi yok; işaret yalnız YETENEK (Q tuşu yine çalışır)
+                    yield return BoardPlayKit.WaitFor(()=>Tutor.Pointer.Visible&&Tutor.Pointer.Label==Loc.T("YETENEK"),3,"adım "+i+": yetenek işaretli");
                     yield return BoardPlayKit.PressKey(Key.Q);Assert.IsTrue(raid.Armed,"adım "+i+": yetenek kipi");
                 }
                 yield return BoardPlayKit.WaitFor(()=>Guide() is var g&&g.HasValue&&(g.Value.x,g.Value.y)==(s.X,s.Y),3,"adım "+i+": sekme hedef karede");

@@ -50,7 +50,7 @@ namespace Corrigible.Desk
             open = true; record = model.Record;
 
             title.text = DeskText.Upper(Loc.T("Saha günlüğü")); t.steelText.Paint(title, t.Get(Ink + "mute"));
-            t.steelText.Paint(keyText, t.Get(Ink + "mute"));
+            RaidKeyCaps.Hide(keyText);
             rows.Clear();
             foreach (var line in model.Lines)
                 if (model.Record) Wrap(line.Text, Columns(t), row => rows.Add((row, line.Tone)));

@@ -574,7 +574,8 @@ namespace Corrigible.Desk.Tests
             }
             var pin = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Corrigible/Desk/Prefabs/Rev3Board/PersonCard.prefab").transform.Find("Face/Raptiye gölgesi").GetComponent<MeshRenderer>();
             Assert.AreSame(over, pin.sharedMaterial, "fişin iğne gölgesi şeridin üstünde");
-            foreach (var job in new[] { "tek", "emp", "ana", "gozet", "uret", "mutf" })
+            // Kayıt 28: BASKIN KADROSU bandı eski uzman başlıklarının yerinde, gölgesi kadro fişlerine düşer
+            foreach (var job in new[] { "kadro", "gozet", "uret", "mutf" })
                 Assert.AreSame(over, body.GetComponentsInChildren<MeshRenderer>(true).Single(r => r.name == "Gölge" && r.transform.parent.name == "Bant · " + job).sharedMaterial, job + ": bandın fişe düşen gölgesi şeridin üstünde");
         }
 
@@ -810,7 +811,6 @@ namespace Corrigible.Desk.Tests
             foreach (var paper in body.GetComponentsInChildren<MeshFilter>(true).Where(f => f.name == "Kâğıt" && f.transform.parent.name.StartsWith("Bant · ")))
             {
                 string job = paper.transform.parent.name.Substring("Bant · ".Length);
-                if (job == "kadro") continue;
                 bands++;
                 var shadow = paper.transform.parent.Find("Gölge").GetComponent<MeshFilter>();
                 float bottom = body.InverseTransformPoint(paper.GetComponent<Renderer>().bounds.min).y, front = body.InverseTransformPoint(paper.transform.position).z;
@@ -823,7 +823,7 @@ namespace Corrigible.Desk.Tests
                 }
                 foreach (var v in at.Take(4)) Assert.Greater(v.z, front, job + ": bandın hizasındaki pay bandın arkasında");
             }
-            Assert.AreEqual(10, bands, "yedi cep bandı, DEPO'nun iki bandı ve KARAKTER GELİŞTİRME");
+            Assert.AreEqual(8, bands, "kayıt 28: BASKIN KADROSU (uzman başlıklarının yerinde), dört cep bandı, DEPO'nun iki bandı ve KARAKTER GELİŞTİRME");
         }
 
         /// <summary>DEPO'nun rafı ve dirsekleri (Ek5-F8) tasarımın yerinde (±1 px): kartların gölgesi üstüne düşer, kartların arkasında; gölge vermez.</summary>
@@ -890,14 +890,14 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.AreEqual(new[] { (string)v8["top"]["file"] }, Names("K4 üst sıra"));   // Ek5-F9c: boyası ve vidaları tek dokuda
             var top = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<BoardTopRowView>(true)).Single();
             var papers = Group("kitPaper").ToDictionary(x => x.name.Substring(9), x => x.px);
-            Assert.AreEqual(6, top.EmptySlots.Length, "üç uzman cebi, ikişer yuva");
+            Assert.AreEqual(9, top.EmptySlots.Length, "üç kadro cebi, üçer yuva (kayıt 28)");
             for (int i = 0; i < top.EmptySlots.Length; i++)
             {
                 var f = top.EmptySlots[i];
                 var b = f.sharedMesh.bounds;
                 Vector2 a = BoardLayout.LocalToMm(body.InverseTransformPoint(f.transform.TransformPoint(new Vector3(b.min.x, b.max.y)))),
                     z = BoardLayout.LocalToMm(body.InverseTransformPoint(f.transform.TransformPoint(new Vector3(b.max.x, b.min.y))));
-                NearPx(papers[BoardLayout.Slots[i / 2] + i % 2], new Rect(a, z - a), f.name);
+                NearPx(papers[BoardLayout.Slots[i / 3] + i % 3], new Rect(a, z - a), f.name);
             }
         }
 

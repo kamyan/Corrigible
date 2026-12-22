@@ -174,7 +174,7 @@ namespace Corrigible.Desk.Tests
                         Assert.AreEqual(CandidateData.IsCost(c.Perks[k]), row.Cost, at);
                         Assert.AreEqual(row.Cost ? "BEDEL" : "GETİRİ", row.Tag, at);
                         Assert.AreEqual(CandidateData.PerkName(c.Perks[k], sim.B), row.Name, at);
-                        Assert.AreEqual(CandidateData.PerkEffect(c.Perks[k], sim.B, r.TrainingSubject), row.Effect, at);
+                        Assert.AreEqual(CandidateData.PerkEffect(c.Perks[k], sim.B, c.Kit), row.Effect, at);   // kayıt 28: kit adayın kitinden
                         cost |= row.Cost;
                     }
                     twoPerks |= c.Perks.Count == 2;

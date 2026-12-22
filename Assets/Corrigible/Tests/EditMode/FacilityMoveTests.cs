@@ -121,8 +121,9 @@ namespace Corrigible.Tests
             var c = H.Units.First(u => u.Id == H.Carrier);
             var other = Standing(H).First(u => u != c);
             Assert.IsFalse(Baskin.CanAction(H, other, Baskin.ActThrow), "fırlatma yalnız taşıyıcıda");
+            // Kayıt 28: menfez her uzmana açık (köpek hariç)
             foreach (var u in Standing(H))
-                Assert.AreEqual(u.Type == "ana", Baskin.CanAction(H, u, Baskin.ActVent), "menfez yalnız Analist: " + u.Type);
+                Assert.IsTrue(Baskin.CanAction(H, u, Baskin.ActVent), "menfez herkese açık: " + u.Type);
         }
 
         // ---------- Fırlatma ----------
@@ -874,15 +875,19 @@ namespace Corrigible.Tests
             Assert.IsFalse(Baskin.CanAction(B, ana, Baskin.ActVent), "bir kez");
         }
 
+        /// <summary>Kayıt 28: menfezden her uzman geçer (eskiden yalnız Analist); köpek geçmez.</summary>
         [Test]
-        public void Vent_AnalystOnly()
+        public void Vent_AnyoneButDog()
         {
             var B = VentRoom();
             var v = B.Room.Vents;
             var tek = BySlot(B, 0);
             Assert.AreNotEqual("ana", tek.Type);
+            var dog = AddDog(B, 0, v[0]);
+            Assert.IsEmpty(Baskin.ActionTargets(B, dog, Baskin.ActVent), "köpek menfezden geçmez");
+            B.Units.Remove(dog);
             Place(tek, v[0]);
-            Assert.IsEmpty(Baskin.ActionTargets(B, tek, Baskin.ActVent));
+            CollectionAssert.AreEqual(new[] { (v[1].X, v[1].Y) }, Baskin.ActionTargets(B, tek, Baskin.ActVent).Select(t => (t.X, t.Y)));
         }
 
         [Test]
@@ -926,13 +931,53 @@ namespace Corrigible.Tests
             Place(ana, n);
             Assert.IsTrue(Baskin.DoMove(B, ana.Id, v[0].X, v[0].Y));
             Assert.AreEqual((v[0].X, v[0].Y), (ana.X, ana.Y), "yürüyüş menfezde durur");
-            Assert.IsFalse(Baskin.CanAction(B, ana, Baskin.ActVent), "yürüdükten sonra menfez yok");
+            Assert.IsTrue(Baskin.CanAction(B, ana, Baskin.ActVent), "22 Aralık 2026: menfez ucuna yürüyen aynı tur geçer");
             Assert.IsTrue(Baskin.Undo(B));
             ana = Analyst(B);
             Place(ana, v[0]);
             B.CargoX = v[1].X; B.CargoY = v[1].Y;
             Assert.IsTrue(Baskin.DoAction(B, ana.Id, Baskin.ActVent, v[1].X, v[1].Y));
             Assert.AreEqual(ana.Id, B.Carrier, "menfez çıkışı yükü alır");
+        }
+
+        /// <summary>
+        /// 22 Aralık 2026: menfez ucuna kendi yürüyüşüyle basan (yürüyüşünü sonuna kadar harcasa da) yeteneğini kullanmadıkça aynı tur yalnız
+        /// durduğu uçtan geçer; menfez olmayan kareye yürüyen, yeteneğini kullanan ve bir kez geçen geçemez.
+        /// </summary>
+        [Test]
+        public void Vent_AfterWalkingOntoAnEnd_SameTurnOnly()
+        {
+            var B = VentRoom();
+            var v = B.Room.Vents;
+            var ana = Analyst(B);
+            var n = Baskin.Dirs.Select(d => new Baskin.Pt(v[0].X + d[0], v[0].Y + d[1]))
+                .First(t => FreeAt(B, t.X, t.Y) && Baskin.CellAt(B, t.X, t.Y).Vent == 0 && !Baskin.IsGateTile(B, t.X, t.Y));
+            Place(ana, n);
+            ana.MoveRange = 1;
+            Assert.IsEmpty(Baskin.ActionTargets(B, ana, Baskin.ActVent), "uzaktan: uca varmak bütün yürüyüşü harcar");
+            Assert.IsTrue(Baskin.DoMove(B, ana.Id, v[0].X, v[0].Y));
+            Assert.IsFalse(Baskin.CanMove(B, ana), "yürüyüş bitti");
+            Assert.IsTrue(Baskin.CanAction(B, ana, Baskin.ActVent), "uçta duran geçer");
+            CollectionAssert.AreEqual(new[] { (v[1].X, v[1].Y) }, Baskin.ActionTargets(B, ana, Baskin.ActVent).Select(t => (t.X, t.Y)));
+            Assert.IsTrue(Baskin.DoAction(B, ana.Id, Baskin.ActVent, v[1].X, v[1].Y));
+            Assert.AreEqual((v[1].X, v[1].Y), (ana.X, ana.Y));
+            Assert.IsFalse(ana.Acted, "yetenek kalır");
+            Assert.AreEqual((v[0].X, v[0].Y), (B.FxList.Single(f => f.K == "vent").X, B.FxList.Single(f => f.K == "vent").Y), "durduğu uç");
+            Assert.IsFalse(Baskin.CanAction(B, ana, Baskin.ActVent), "bir kez: öbür uçtan geri dönmez");
+            // Yeteneğini kullanan geçemez
+            Assert.IsTrue(Baskin.Undo(B));
+            ana = Analyst(B);
+            Assert.IsTrue(Baskin.CanAction(B, ana, Baskin.ActVent));
+            ana.Acted = true;
+            Assert.IsFalse(Baskin.CanAction(B, ana, Baskin.ActVent), "yetenek kullanıldı");
+            // Menfez olmayan kareye yürüyen geçemez (menfez yanında olsa da)
+            Assert.IsTrue(Baskin.Undo(B));
+            ana = Analyst(B);
+            ana.MoveRange = 2;
+            var away = Baskin.Reachable(B, ana).First(t => Baskin.CellAt(B, t.X, t.Y).Vent == 0 && (t.X != n.X || t.Y != n.Y));
+            Assert.IsTrue(Baskin.DoMove(B, ana.Id, away.X, away.Y));
+            Assert.IsFalse(Baskin.CanAction(B, ana, Baskin.ActVent), "menfez ucunda değil");
+            Assert.IsFalse(ana.VentStep);
         }
 
         [Test]
@@ -1163,7 +1208,7 @@ namespace Corrigible.Tests
             var C = B.Clone();
             C.FxList.Clear();
             var u = C.Units.FirstOrDefault(v => v.Id == uid);
-            ApplyAbilityM.Invoke(null, new object[] { C, u, x, y });
+            ApplyAbilityM.Invoke(null, new object[] { C, u, x, y, null }); // kayıt 28: yetenek parametresi (null = ilk yetenek)
             CheckEscapeM.Invoke(null, new object[] { C });
             var moves = new List<(int, Baskin.Pt, Baskin.Pt)>();
             foreach (var cu in C.Units)

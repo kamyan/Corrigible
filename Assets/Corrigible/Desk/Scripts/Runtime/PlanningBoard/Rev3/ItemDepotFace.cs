@@ -5,9 +5,8 @@ namespace Corrigible.Desk
 {
     /// <summary>
     /// Depodaki eşyanın kit kartı (<c>ItemCard.prefab</c>'ın <c>Depo yüzü</c> çocuğu; Ek 5 · Ek5-F8, kaynak/three/k4v8.js): krem kâğıt, eşyanın adı ve
-    /// yığının sayısı ("×n", yalnız yığının üst kartında). Tasarımın kartı 140 × 76 px; sığmayan ad iki satıra sarar, punto küçülmez (Ek5-V35). Üçten çok
-    /// türde kart ızgarada alçalır (<see cref="BoardLayout.DepotStack"/>; Ek5-S132): ad solda, sayı sağda, en alçak kartta ad tek satırdır ve sığana
-    /// dek küçülür. Ölçüler token <c>board.k4v8.type.depotName</c>, <c>depotCount</c> ve <c>depot.grid</c>. Kâğıt ışık haritalı (<see cref="BoardPaper"/>),
+    /// yığının sayısı ("×n", yalnız yığının üst kartında). Kayıt 28'den beri kart kişinin altındaki kit kâğıdının boyunda (200 × 26 px): ad solda, sayı
+    /// sağda; çok türde kart ızgarada daralır (<see cref="BoardLayout.DepotStack"/>; Ek5-S132). Alçak kartta ad tek satırdır ve sığana dek küçülür. Ölçüler token <c>board.k4v8.type.depotName</c>, <c>depotCount</c> ve <c>depot.grid</c>. Kâğıt ışık haritalı (<see cref="BoardPaper"/>),
     /// yazılar <see cref="BoardInk"/>'in izleme kipinde. Veri anlık görüntüden gelir (çevrilmiş); yüz <c>Loc</c> çağırmaz.
     /// </summary>
     public sealed class ItemDepotFace : MonoBehaviour
@@ -16,10 +15,10 @@ namespace Corrigible.Desk
         [Tooltip("Birim kâğıt; ölçeği kartın boyu.")]
         [SerializeField] Transform paper;
         [SerializeField] MeshFilter shadow;
-        [Tooltip("Gölge mesh'leri kartın boyuna göre: deponun kaç satırı varsa (1 tasarımın sırası, 2–4 ızgara).")]
+        [Tooltip("Gölge mesh'leri kartın boyuna göre (BoardLayout.DepotShape): 0 kit kâğıdı boyu, sonra ızgaranın satırları.")]
         [SerializeField] Mesh[] shadows = new Mesh[4];
 
-        const string Name = "board.k4v8.type.depotName.", Count = "board.k4v8.type.depotCount.", Grid = "board.k4v8.depot.grid.";
+        const string Name = "board.k4v8.type.depotName.", Grid = "board.k4v8.depot.grid.";
         string shownName = "", shownCount = "";
         int stacks;
 
@@ -48,28 +47,17 @@ namespace Corrigible.Desk
             shownCount = count;
             stacks = filled;
             var size = SizeMm / 1000f;
-            int rows = BoardLayout.DepotRows(filled);
             if (paper != null) paper.localScale = new Vector3(size.x, size.y, 1);
             if (shadow != null && shadows.Length > 0)
             {
-                var mesh = shadows[Mathf.Min(rows, shadows.Length) - 1];
+                var mesh = shadows[Mathf.Clamp(BoardLayout.DepotShape(filled), 0, shadows.Length - 1)];
                 if (shadow.sharedMesh != mesh) shadow.sharedMesh = mesh;
             }
             if (nameText == null || countText == null) return;
-            if (rows == 1) PlaceCard(size); else PlaceCell(size);
+            PlaceCell(size);
         }
 
-        /// <summary>Tasarımın kartı: ad üstte, sayı altta, ikisi de solda.</summary>
-        void PlaceCard(Vector2 size)
-        {
-            float m = PersonCardLayout.Metre, em = Num(Name + "em", 15), left = Num(Name + "left", 10);
-            float room = size.x / m - left - Num(Name + "right", 10);
-            Put(nameText, size, shownName, TextAlignmentOptions.BaselineLeft, left, room, Num(Name + "baseline", 22), em, Width(shownName, em) > room ? Num(Name + "line", 18) : 0);
-            left = Num(Count + "left", 10);
-            Put(countText, size, shownCount, TextAlignmentOptions.BaselineLeft, left, size.x / m - 2 * left, Num(Count + "baseline", 64), Num(Count + "em", 26), 0);
-        }
-
-        /// <summary>Izgaranın alçak kartı: ad solda (iki satırlık yer yoksa küçülür), sayı sağda.</summary>
+        /// <summary>Alçak kart: ad solda (iki satırlık yer yoksa küçülür), sayı sağda.</summary>
         void PlaceCell(Vector2 size)
         {
             float m = PersonCardLayout.Metre, w = size.x / m, h = size.y / m, drop = Num(Grid + "drop", 0.32f);

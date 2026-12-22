@@ -6,28 +6,34 @@ namespace Corrigible.Core
 {
     public sealed partial class Simulation
     {
-        /// <summary>Kilitlenecek gerçek kişiler; rol tanımı, kimlik ve taktik değerleri aynı sırada taşınır.</summary>
+        /// <summary>
+        /// Kilitlenecek gerçek kişiler, cep sırasıyla; kimlik ve taktik değerleri aynı sırada taşınır. Kayıt 28: roller kalktı; birimin
+        /// türü <see cref="Baskin.FieldType"/>, yetenekleri kişinin taşıdığı saha kitlerinden gelir (eşya sırasıyla; kitsiz kişinin yeteneği
+        /// yok), ustalık SAHA'dır.
+        /// </summary>
         public List<SquadSlot> PlanningSquad()
         {
             var slots = new List<SquadSlot>();
             if (Board == null) return slots;
-            foreach (string role in PlanningBoardData.FieldJobs)
+            foreach (string job in PlanningBoardData.FieldJobs)
             {
-                var person = Board.People.FirstOrDefault(p => p.Alive && p.Down <= 0 && p.Hp > 0 && p.Job == role);
+                var person = Board.People.FirstOrDefault(p => p.Alive && p.Down <= 0 && p.Hp > 0 && p.Job == job);
                 if (person == null) continue;
-                int tier = BoardSkillTier(person, role);
-                // Tesis aşama 8: yardımcı yuvadaki ekipman (dinlenen köpek gitmez); hak emirde dengeden ve kazanımlardan dolar
-                var gear = Board.Equipment.FirstOrDefault(e => e.OwnerId == person.Id && FacilityGear.IsGear(e.Kind) && e.Charges > 0 && e.Rest == 0
-                    && PlanningBoardData.EquipmentSlot(e.Kind) == "utility");
+                int tier = BoardSkillTier(person, PlanningBoardData.FieldSubject);
+                var held = Board.Equipment.Where(e => e.OwnerId == person.Id && e.Charges > 0).ToList();
+                var abilities = held.Select(e => PlanningBoardData.KitAbility(e.Kind)).Where(a => a != null).Distinct().ToList();
+                // Tesis aşama 8: yardımcı ekipman (en fazla bir; dinlenen köpek gitmez); hak emirde dengeden ve kazanımlardan dolar
+                var gear = held.FirstOrDefault(e => FacilityGear.IsGear(e.Kind) && e.Rest == 0);
                 slots.Add(new SquadSlot
                 {
-                    Type = role, PersonId = person.Id, PersonName = person.Name,
+                    Type = Baskin.FieldType, Abilities = abilities, PersonId = person.Id, PersonName = person.Name,
                     // Yarım tayında kadro eksik canla çıkar (en az 1); fark dönüşte geri gelir.
                     Hp = HalfRationActive ? Math.Max(1, person.Hp - Math.Max(0, B.halfRationRaidHp)) : person.Hp, MaxHp = person.MaxHp,
                     Move = Math.Max(MinMove, Math.Min(B.boardMaxFieldMove, person.Move + (tier >= B.boardFieldSkillMoveTier ? B.boardFieldSkillMoveBonus : 0))),
                     Power = Math.Min(B.boardMaxFieldPower, person.Power + (tier >= B.boardFieldSkillPowerTier ? B.boardFieldSkillPowerBonus : 0)),
                     Armor = Board.Equipment.Any(e => e.OwnerId == person.Id && e.Kind == "armor" && e.Charges > 0) ? 1 : 0,
-                    EmpBoosts = role == "emp" && Board.Equipment.Any(e => e.OwnerId == person.Id && e.Kind == "emp_cell") ? B.boardEmpBoostCharges : 0,
+                    // EMP hücresi yalnız EMP kitiyle işler
+                    EmpBoosts = abilities.Contains("emp") && held.Any(e => e.Kind == "emp_cell") ? B.boardEmpBoostCharges : 0,
                     EmpBoostDamage = B.boardEmpBoostDamage,
                     Gear = gear?.Kind, GearCharges = gear == null ? 0 : FacilityGear.RaidCharges(B, gear.Kind, Facility?.Perks),
                     Titles = FacilityTitlesOn ? person.Titles : FacilityTitle.None,
@@ -56,13 +62,12 @@ namespace Corrigible.Core
             string why = BoardPlanCheck();
             if (why != null) return why;
             var squad = PlanningSquad();
-            if (squad.Count != PlanningBoardData.FieldJobs.Length) return Loc.T("Panoda Teknisyen, EMP uzmanı ve Analist için üç sağlıklı kişi seç.");
+            // Kayıt 28: kadro tam üç kişidir; kit şart değil (kitsiz kişi yürür, hamle yapar ve kasayı açar)
+            if (squad.Count != PlanningBoardData.FieldJobs.Length) return Loc.T("Baskın kadrosuna üç sağlıklı kişi koy.");
             foreach (var slot in squad)
             {
                 var person = Board.Person(slot.PersonId);
                 if (person.Restricted) return Loc.F("{0}: {1}", person.Name, Loc.T("Kısıtlı sakin bu göreve erişemez."));
-                if (!Board.Equipment.Any(e => e.OwnerId == person.Id && e.Kind == "kit_" + slot.Type && e.Charges > 0))
-                    return Loc.F("{0} için {1} gerekiyor.", person.Name, PlanningBoardData.EquipmentName("kit_" + slot.Type));
             }
             if (ShelterEvents != null)
                 foreach (var feud in ShelterEvents.Feuds)
@@ -150,7 +155,7 @@ namespace Corrigible.Core
                 }
                 else if (after <= 0)
                 {
-                    int tier = BoardSkillTier(person, slot.Type);
+                    int tier = BoardSkillTier(person, PlanningBoardData.FieldSubject);
                     person.Hp = 0;
                     // Revir (tesis aşama 8): tesisten çıkarılan düşenin yatışı kısalır (en az 1)
                     person.Down = Math.Max(1, B.boardInjuryTurns - (tier >= B.boardFieldSkillRecoveryTier ? B.boardFieldSkillRecoveryBonus : 0)
@@ -162,7 +167,7 @@ namespace Corrigible.Core
                 {
                     // Yarım tayında eksik çıkılan can kalıcı kayıp değildir: baskın sürerken pano değişmediği için fark buradan türer.
                     person.Hp = Math.Min(person.MaxHp, after + Math.Max(0, person.Hp - slot.Hp)); person.Down = 0;
-                    if (experience) BoardGainExperience(person, slot.Type);
+                    if (experience) BoardGainExperience(person, PlanningBoardData.FieldSubject);
                     lines.Add(Loc.F("{0} döndü: can {1}/{2}.", person.Name, person.Hp, person.MaxHp));
                 }
                 var awards = creditTitles && !dead && !turned

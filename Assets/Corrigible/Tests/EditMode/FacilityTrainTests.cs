@@ -265,6 +265,7 @@ namespace Corrigible.Tests
                 Place(u, Pt(w.X - 1, w.Y));
                 u.Moved = u.Acted = false;   // EMP itti: tahliye yürüyüşü için yeniden oynayabilir (kurulum)
                 Assert.IsTrue(Baskin.DoMove(G, u.Id, w.X, w.Y), "tahliye");
+                Assert.IsTrue(Baskin.EnterGate(G, u.Id), "22 Aralık 2026: kapıda Çık");
             }
             Assert.AreEqual("won", G.Phase);
             Assert.AreEqual(Loc.F("YZ düğümü kırıldı. Ekipten {0}/{1} uzman çıktı.", 2, 3), G.OutcomeReason);

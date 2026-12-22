@@ -5,6 +5,7 @@ using Corrigible.Game;
 using Corrigible.Game.Audio;
 using Corrigible.Game.Raid;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Corrigible.Desk.Bridge
 {
@@ -74,11 +75,17 @@ namespace Corrigible.Desk.Bridge
 
         Simulation Sim => game != null ? game.Sim : null;
         bool Locked => surface == null || surface.InputBlocked;
+        /// <summary>Harita pozundaki sürüklemesiz sağ tık (<see cref="ReadBackClick"/>).</summary>
+        RightButtonGesture right;
         int Shift => surface != null ? surface.Shift : 1;
         public LiberationMapState State => state;
         public bool SlipOpen => slip.IsOpen;
         /// <summary>Özgür kalan bölgenin K3 dizisi ("BÖLGE ÖZGÜR") sırada, henüz oynamadı (kapıdan gelen sunucu ödülü onu bekler).</summary>
         public bool RevealPending => revealQueued != null;
+
+        /// <summary>Sıradaki "BÖLGE ÖZGÜR" dizisini atlar (22 Aralık 2026, deneme kısayolu: bölgeler baskınsız özgür sayıldı, fon verilmedi;
+        /// kamera haritaya gitmez). Harita durumu yine eşitlenir.</summary>
+        public void SkipReveal() => revealQueued = null;
         public bool FrontSlipOpen => frontSlip.IsOpen;
         public bool SquadReportOpen => squadReport.IsOpen;
         /// <summary>Bina planının paftaları açık (tesis kipi).</summary>
@@ -246,8 +253,28 @@ namespace Corrigible.Desk.Bridge
                 if (frontSlip.IsOpen) CancelFront();
                 if (slip.IsOpen) CloseSlip();
             }
+            ReadBackClick();
             figure.SetHighlighted(figureHovered || pending != null || drag.Carrying);
             AnimateSlip();
+        }
+
+        /// <summary>
+        /// Kayıt 28 (21 Aralık 2026): harita pozunda sürüklemesiz sağ tık bir adım geri gider, Esc gibi (<see cref="HandleEscape"/>: kadro raporu,
+        /// onay fişi, bölge kartı). Kamera sağ tıkı ekran tuvalinin (görev fişi) üstünde görmediği için tık burada okunur; sürüklenen sağ tuş
+        /// bakıştır, tık sayılmaz. Masa kilitliyken, kamera geçişteyken ya da açık kart yokken okunmaz.
+        /// </summary>
+        void ReadBackClick()
+        {
+            var mouse = Mouse.current;
+            bool open = slip.IsOpen || frontSlip.IsOpen || squadReport.IsOpen;
+            if (mouse == null || !open || Locked || rig.Current != SiginakPose.Map || rig.InTransition) { right.Reset(); return; }
+            var button = mouse.rightButton;
+            var position = mouse.position.ReadValue();
+            if (button.wasPressedThisFrame) right.Press(position);
+            if (!right.Held) return;
+            if (button.isPressed) right.Move(position, mouse.delta.ReadValue(), SiginakCameraRig.RightClickSlop);
+            else if (button.wasReleasedThisFrame) { if (right.Release()) HandleEscape(); }
+            else right.Reset();
         }
 
         /// <summary>Açılış ve kapanış dizisinin iğne sesi, kâğıt sesi ve ipi (ip kamerayla birlikte her karede).</summary>

@@ -546,16 +546,95 @@ namespace Corrigible.Tests
                     fresh[i].Parts.Where(p => p.Kind == "siper").Select(p => p.At.X * 10 + p.At.Y).ToArray(), old[i].Id);
         }
 
+        // ---------------------------------------------------------------- deneme kısayolu
+
+        /// <summary>
+        /// Deneme kısayolu (22 Aralık 2026, masada Ctrl+Shift+O): <see cref="Simulation.DevFreeAllRegions"/> alınmamış her sektörü bu vardiyada
+        /// alınmış sayar (alınmışlar olduğu gibi), fon ve güven değişmez, şalter çekilebilir; komut kayda girer ve kayıt (JSON gidiş-dönüş)
+        /// şalter ve Mars baskınıyla birlikte aynı oyuna döner.
+        /// </summary>
+        [Test]
+        public void DevFreeAllRegions_OpensTheSwitch_AndReplays()
+        {
+            var b = FacilityKit.Bal();
+            b.liberationAlarmPerShift = 0;
+            b.liberationAlarmPerFailure = 0;
+            var sim = ShelterEventKit.New(b, 79);
+            FacilityKit.CompleteRegion(sim);
+            FacilityKit.ChooseReward(sim);
+            ShelterEventKit.Close(sim);
+            string first = sim.S.Liberation.Regions.First(r => r.Completed).Id;
+            int firstDay = sim.S.Liberation.Regions.First(r => r.Id == first).Sectors[0].CapturedDay;
+            Assert.AreEqual(Sealed(1), sim.LastSwitchCheck());
+            double fon = sim.S.Fon;
+            int trust = sim.S.Trust;
+
+            var r0 = sim.DevFreeAllRegions();
+            Assert.IsTrue(r0.Ok, r0.Msg);
+            Assert.AreEqual("On iki bölge özgür: son şalterin mührü kırıldı.", r0.Msg);
+            Assert.IsTrue(sim.AllRegionsFree);
+            Assert.IsNull(sim.LastSwitchCheck(), "şalter çekilebilir");
+            Assert.AreEqual(fon, sim.S.Fon, 1e-9, "fon verilmez");
+            Assert.AreEqual(trust, sim.S.Trust, "güven değişmez");
+            Assert.AreEqual(firstDay, sim.S.Liberation.Regions.First(r => r.Id == first).Sectors[0].CapturedDay, "alınmış sektör olduğu gibi");
+            Assert.IsTrue(sim.S.Liberation.Regions.Where(r => r.Id != first).SelectMany(r => r.Sectors).All(s => s.CapturedDay == sim.S.Day), "bu vardiyada alındı");
+            Assert.AreEqual(1, sim.Record.commands.Count(c => c.kind == "dev_free_regions"));
+            Assert.AreEqual(1, sim.S.Moments.Count(m => m.Text == "On iki bölge özgür: son şalterin mührü kırıldı."), "kırılma anı bir kez");
+
+            Assert.IsTrue(sim.PullLastSwitch().Ok);
+            Order(sim, "mars_1");
+            Win(sim);
+            ShelterEventKit.Close(sim);
+
+            sim.Record.day = sim.S.Day;
+            var restored = Replay.Restore(RoundTrip(sim.Record));
+            Assert.AreEqual(0, restored.ReplayFailures);
+            Assert.IsTrue(restored.AllRegionsFree);
+            Assert.IsTrue(restored.MarsOpen);
+            Assert.AreEqual(1, restored.MarsWingsTaken);
+            Assert.AreEqual(Json(sim.S.Liberation), Json(restored.S.Liberation));
+            Assert.AreEqual(sim.S.Fon, restored.S.Fon, 1e-9);
+            Assert.AreEqual(sim.S.Rng.State, restored.S.Rng.State);
+        }
+
+        /// <summary>Deneme kısayolu reddeder: baskın sürerken, bekleyen kuşatmada, şalter çekildikten sonra ve eski oda yolunda; reddeden
+        /// komut kayda girmez ve sektör almaz.</summary>
+        [Test]
+        public void DevFreeAllRegions_Refusals()
+        {
+            var sim = Card();
+            Order(sim, sim.NextLiberationSector(sim.S.Liberation.CurrentRegion).Id);
+            Assert.AreEqual("Baskın sürüyor.", sim.DevFreeAllRegions().Msg);
+            Assert.IsFalse(sim.S.Liberation.Regions.SelectMany(r => r.Sectors).Any(s => s.Captured));
+
+            var siege = Card();
+            FreeAllButLast(siege);
+            var held = siege.S.Liberation.Regions.First(r => r.Completed).Sectors[0];
+            siege.Facility.Sieges.Add(new FacilitySiegeEntry { Sector = held.Id, Region = held.Region, Day = siege.S.Day, Due = siege.S.Day });
+            Assert.AreEqual("Önce karşı saldırıya karar ver: savun ya da bırak.", siege.DevFreeAllRegions().Msg);
+            Assert.IsFalse(siege.AllRegionsFree);
+
+            var mars = Card();
+            Assert.IsTrue(mars.DevFreeAllRegions().Ok);
+            Assert.IsTrue(mars.PullLastSwitch().Ok);
+            Assert.AreEqual("Son şalter çekildi: final sürüyor.", mars.DevFreeAllRegions().Msg);
+
+            var legacy = LegacySimulation.NewGame(101, new Balance { shelterEventsEnabled = false, startFon = 100 });
+            Assert.AreEqual("Bu kayıtta son şalter yok.", legacy.DevFreeAllRegions().Msg);
+            foreach (var s in new[] { sim, siege, mars, legacy })
+                Assert.AreEqual(s == mars ? 1 : 0, s.Record?.commands.Count(c => c.kind == "dev_free_regions") ?? 0);
+        }
+
         // ---------------------------------------------------------------- kayıt
 
         /// <summary>
         /// Yalnız komutla on iki bölge, son şalter, kazanılan ve kaybedilen Mars baskını ve süren bir Mars baskını: kayıt (JSON gidiş-dönüş)
-        /// aynı oyuna döner, final ve süren baskın aynıdır; iki taraf aynı biçimde sürdürülünce aynı kalır. Sürüm 26 (Ek5-Y2; önce 25).
+        /// aynı oyuna döner, final ve süren baskın aynıdır; iki taraf aynı biçimde sürdürülünce aynı kalır. Sürüm 28 (kayıt 28: roller kalktı; önce 27).
         /// </summary>
         [Test]
         public void Replay_ThroughSwitchAndMarsRaids_RestoresTheSameFinal()
         {
-            Assert.AreEqual(27, GameRecord.CurrentVersion, "27: baskında tur sınırı yok, üç telsiz istasyonu, yeni hedef seçimi, en az hareket 3, pano kilidi kalktı; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5; Mars kanadı da tek oda), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali (last_switch finali açar, 12/12 bitirmez, vardiyalık İFŞA)");
+            Assert.AreEqual(28, GameRecord.CurrentVersion, "28: roller kalktı (yetenek kitten: Levye, EMP kiti, Kanca), üç eşya, SAHA ustalığı, kanca yanına kadar çeker, menfez herkese; 27: baskında tur sınırı yok, üç telsiz istasyonu, yeni hedef seçimi, en az hareket 3, pano kilidi kalktı; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5; Mars kanadı da tek oda), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali (last_switch finali açar, 12/12 bitirmez, vardiyalık İFŞA)");
             var b = FacilityKit.Bal();
             b.liberationAlarmPerShift = 0;
             b.liberationAlarmPerFailure = 0;
@@ -581,7 +660,7 @@ namespace Corrigible.Tests
 
             sim.Record.day = sim.S.Day;
             var rec = RoundTrip(sim.Record);
-            Assert.AreEqual(27, rec.version);
+            Assert.AreEqual(28, rec.version);
             var restored = Replay.Restore(rec);
             Assert.AreEqual(0, restored.ReplayFailures);
             Assert.IsTrue(restored.MarsOpen);

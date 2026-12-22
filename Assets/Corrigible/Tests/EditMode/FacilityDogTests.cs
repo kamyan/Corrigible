@@ -182,6 +182,31 @@ namespace Corrigible.Tests
                 Place(u, spots[k++]);
         }
 
+        /// <summary>22 Aralık 2026: yükü taşıyan köpek kapıda durur; uzman tahtadayken bekler, son uzman Çık deyince kapıdaki köpek de onunla
+        /// çıkar ve baskın kazanılır (köpek tek başına tahtada kalıp yükü kaybettirmez).</summary>
+        [Test]
+        public void Dog_AtTheDoor_LeavesWithTheLastSpecialist()
+        {
+            var p = P(LootWing);
+            var reps = new List<RoomReport>();
+            var G = Open(p, reps, B0);
+            Calm(G);
+            OffDoor(G);
+            StartEscape(G);
+            var dog = DogOf(G);
+            G.Carrier = dog.Id;
+            var w = G.Room.West.First(t => Baskin.UnitAt(G, t.X, t.Y) == null && FreeNeighbor(G, t) != null);
+            Place(dog, FreeNeighbor(G, w).Value);
+            Assert.IsTrue(Baskin.DoMove(G, dog.Id, w.X, w.Y));
+            Assert.IsFalse(dog.Out, "köpek kapıda durur");
+            var team = Standing(G);
+            foreach (var u in team.Take(team.Count - 1)) ToGate(G, u);
+            Assert.IsFalse(dog.Out, "uzman tahtadayken köpek kapıda bekler");
+            ToGate(G, team.Last());
+            Assert.IsTrue(dog.Out, "son uzmanla kapıdaki köpek de çıkar");
+            Assert.AreEqual("won", G.Phase);
+        }
+
         /// <summary>Yükü taşıyan köpek (rapor Cargo = sahibin sırası, CargoDog; K33): tesisin girişinde (kaçışta kapıya basınca) tahliye
         /// olursa yük çıkar, tahtada kalırsa yük kaybedilir ama köpek yaşar. Ek5-A3b: tek oda (sürüm 15'te köpek yükü odalar arasında
         /// taşırdı; dönüş yok).</summary>
@@ -204,6 +229,10 @@ namespace Corrigible.Tests
                     var w = G.Room.West.First(t => Baskin.UnitAt(G, t.X, t.Y) == null && FreeNeighbor(G, t) != null);
                     Place(dog, FreeNeighbor(G, w).Value);
                     Assert.IsTrue(Baskin.DoMove(G, dog.Id, w.X, w.Y));
+                    // 22 Aralık 2026: köpek de kapıda durur; kartın Çık satırıyla çıkar
+                    Assert.IsFalse(dog.Out, "köpek kapıda durur");
+                    Assert.IsTrue(Baskin.CanEnterGate(G, dog));
+                    Assert.IsTrue(Baskin.EnterGate(G, dog.Id));
                     Assert.IsTrue(dog.Out, "köpek tesisin girişinde tahliye olur");
                     Assert.AreEqual("player", G.Phase, "köpek uzman değil: baskın sürer");
                 }

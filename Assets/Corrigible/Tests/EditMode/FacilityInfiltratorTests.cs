@@ -112,7 +112,7 @@ namespace Corrigible.Tests
             if (ability == "emp") Assert.AreEqual(5, intent.Area.Count);
             Assert.IsTrue(Baskin.EndTurn(b));
             Assert.Less(target.Hp, 8);
-            if (ability == "kanca") Assert.AreEqual(3, target.X);
+            if (ability == "kanca") Assert.AreEqual(2, target.X, "kayıt 28: kanca kullananın yanına kadar çeker");
             if (ability == "sabotaj") Assert.AreEqual(3, target.X);
         }
 

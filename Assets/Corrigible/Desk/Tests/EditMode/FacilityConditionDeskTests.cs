@@ -134,9 +134,9 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Süren na baskınını oynar: kanadın tek odasında (saldırı odası, Katar; Ek 5, Ek5-A7a: G ve GEÇ yok) düz zeminde EMP uzmanı
-        /// Analist'i kuzey kenarından düşürür; kaçışta kalanlar tesisin girişinden çıkar; sonuç raporlardan
-        /// (<see cref="Simulation.ResolveRaid"/>). Analist'in kimliği döner.
+        /// Süren na baskınını oynar: kanadın tek odasında (saldırı odası, Katar; Ek 5, Ek5-A7a: G ve GEÇ yok) düz zeminde 2. cep (EMP kiti)
+        /// 3. cebi (Kanca; kayıt 28: eski Analist) kuzey kenarından düşürür; kaçışta kalanlar tesisin girişinden çıkar; sonuç raporlardan
+        /// (<see cref="Simulation.ResolveRaid"/>). Düşenin kimliği döner.
         /// </summary>
         static string OverboardRaid(Simulation sim)
         {
@@ -153,17 +153,18 @@ namespace Corrigible.Desk.Tests
                 }
             FacilityDeskKit.Calm(A);
             var team = A.Units.Where(Baskin.IsSpecialist).OrderBy(u => u.Slot).ToList();
+            // Kayıt 28: kadro tek tür (saha); eski rol kimliği cep sırasıdır (2. cep EMP kiti, 3. cep Kanca; FacilityMovesTestKit.IsRole)
             foreach (var u in team)
             {
-                (u.X, u.Y) = u.Type == "emp" ? (3, 3) : u.Type == "ana" ? (3, 0) : (5, 5);
+                (u.X, u.Y) = FacilityMovesTestKit.IsRole(u, "emp") ? (3, 3) : FacilityMovesTestKit.IsRole(u, "ana") ? (3, 0) : (5, 5);
             }
-            var ana = team.First(u => u.Type == "ana");
-            var emp = team.First(u => u.Type == "emp");
+            var ana = team.First(u => FacilityMovesTestKit.IsRole(u, "ana"));
+            var emp = team.First(u => FacilityMovesTestKit.IsRole(u, "emp"));
             Assert.IsTrue(Baskin.IsOpenEdge(A, ana.X, ana.Y));
             Assert.IsTrue(Baskin.DoAct(A, emp.Id, 3, 1), "EMP");
             ana = A.Units.First(u => u.Id == ana.Id);
             Assert.IsTrue(ana.Overboard && ana.Dead, "Analist vagondan düştü");
-            // Ek5-S7 c: kaçışta kapıya basan çıkar; herkes çıkınca baskın biter
+            // Ek5-S7 c: kaçışta kapıda Çık ile çıkar; herkes çıkınca baskın biter
             FacilityDeskKit.StartEscape(A);
             FacilityDeskKit.ToGateCore(A);
             Assert.AreNotEqual("player", A.Phase, "herkes çıktı");
@@ -171,11 +172,11 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(ok.Ok, "A: " + ok.Msg);
             Assert.IsTrue(sim.RaidRoomsClosed);
             var result = sim.FacilityRaidResult();
-            int slot = sim.S.Raid.Params.Squad.FindIndex(s => s.Type == "ana");
+            int slot = ana.Slot;
             CollectionAssert.AreEqual(new[] { slot }, result.Overboard);
             var res = sim.ResolveRaid(result);
             Assert.IsTrue(res.Ok, res.Msg);
-            return sim.S.RaidLog.Last().LiberationReward.Squad.Single(o => o.Type == "ana").PersonId;
+            return sim.S.RaidLog.Last().LiberationReward.Squad.Single(o => o.PersonId == ana.PersonId).PersonId;
         }
 
         [Test]
@@ -189,7 +190,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(5, sim.Board.Person(personId).Down, "Core: facilityFallInjuryTurns");
 
             var d = OperationReportBuilder.Build(sim);
-            var row = d.Results.Single(r => r.Label == Loc.F("{0} · {1}", o.PersonName, Baskin.UnitTypes["ana"].Short));
+            // Kayıt 28: satır kişinin adıyla başlar (rol harfi "A" kalktı; bugün "ad · K", bkz. OperationReportBuilder.cs:307)
+            var row = d.Results.Single(r => r.Label.StartsWith(o.PersonName));
             Assert.AreEqual("vagondan düştü · 5 vardiya yatış", row.Value);
             Assert.AreEqual(OperationTone.Alert, row.Tone);
             Assert.IsFalse(d.Results.Any(r => r.Value.Contains("kurtarıldı")), "öbür ikisi ayakta döndü; kenar düşüşü 'kurtarıldı' değil");

@@ -80,7 +80,7 @@ namespace Corrigible.Core
                 case "shield": return u != null && u.Side == 'e' && u.Armor == 0 ? 12 : 0;
                 case "clone": return u == null && CellAt(B, t.X, t.Y).T == "floor" && CellAt(B, t.X, t.Y).O == null && Machines(B) < MaxEnemies ? 7 : 0;
                 // Kilit hasar vermez: yalnız ekip üyesine anlamlı
-                case "lock": return u != null && IsSpecialist(u) && !u.Locked ? 9 + (u.Type == "tek" ? 3 : 0) : 0;
+                case "lock": return u != null && IsSpecialist(u) && !u.Locked ? 9 + (HasAbility(u, "sabotaj") ? 3 : 0) : 0;
                 // Patlama: çevredeki ekip ve istasyonlar çeker; makine ve hedef dolap iter (yön tek: dir 0)
                 case "blast":
                 {
@@ -95,7 +95,7 @@ namespace Corrigible.Core
                         {
                             bool prey = Prey(B, e, v);
                             any |= prey;
-                            sum += v.Side != 'p' ? -3 : !prey ? 0 : IsSpecialist(v) ? 9 + (v.Type == "tek" ? 3 : 0) : TeamLike(B, e, v) ? 9 : 2;
+                            sum += v.Side != 'p' ? -3 : !prey ? 0 : IsSpecialist(v) ? 9 + (HasAbility(v, "sabotaj") ? 3 : 0) : TeamLike(B, e, v) ? 9 : 2;
                         }
                         else if (StationAt(B, a.X, a.Y)) { any = true; sum += StationScore(B, a.X, a.Y, 1); }
                         else if (CellAt(B, a.X, a.Y).O is Obj ao) sum += IsTarget(ao.K) ? -20 : ao.K == "spawner" || IsDevice(ao.K) || ao.K == "yayici" ? -10 : 0;
@@ -107,8 +107,8 @@ namespace Corrigible.Core
             if (u == null) return StationAt(B, t.X, t.Y) ? StationScore(B, t.X, t.Y, damage) : 0;
             if (!Prey(B, e, u)) return 0;
             if (IsSpecialist(u))
-                return 10 + (u.Type == "tek" ? 3 : 0) + (u.Hp <= damage ? 4 : 0) + (B.Smart && u.Id == B.Carrier ? 8 : 0)
-                    + (B.Smart && u.Type == "tek" && !IsLoot(B) && TargetsLeft(B).Any(g => Man(g.X, g.Y, u.X, u.Y) == 1) ? 4 : 0);
+                return 10 + (HasAbility(u, "sabotaj") ? 3 : 0) + (u.Hp <= damage ? 4 : 0) + (B.Smart && u.Id == B.Carrier ? 8 : 0)
+                    + (B.Smart && HasAbility(u, "sabotaj") && !IsLoot(B) && TargetsLeft(B).Any(g => Man(g.X, g.Y, u.X, u.Y) == 1) ? 4 : 0);
             // Aşama 8 (K9): yem ve havlayan köpek ekip üyesi gibi, susan köpek düşük
             return TeamLike(B, e, u) ? 10 + (u.Hp <= damage ? 4 : 0) : 3;
         }
@@ -165,7 +165,7 @@ namespace Corrigible.Core
             int order = 0;
             var carrier = B.Smart && B.Carrier != 0 ? ById(B, B.Carrier) : null;
             if (carrier != null && !OnBoard(carrier)) carrier = null;
-            var focus = carrier ?? (B.Smart ? Alive(B, 'p').FirstOrDefault(u => IsSpecialist(u) && u.Type == "tek") : null);
+            var focus = carrier ?? (B.Smart ? Alive(B, 'p').FirstOrDefault(u => IsSpecialist(u) && HasAbility(u, "sabotaj")) : null);
             // Bölge olayında önceki makinelerin seçtiği tetikler (kola darbe, tüp, gaz): sonrakiler aynısını yeniden saymaz
             var claims = B.Smart && B.Ev != null ? new EventClaims() : null;
             // Tesis aşama 10, makine aklı (aygıt 2. kademe): planın başındaki pusu ve taret hatları; hattaki varış karesi cezalı (çekimsiz)

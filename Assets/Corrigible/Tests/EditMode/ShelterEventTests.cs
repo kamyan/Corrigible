@@ -1709,7 +1709,7 @@ namespace Corrigible.Tests
 
                 var record = RoundTrip(sim);
                 Assert.AreEqual(GameRecord.CurrentVersion, record.version);
-                Assert.AreEqual(27, record.version, "27: baskında tur sınırı yok, üç telsiz istasyonu; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
+                Assert.AreEqual(28, record.version, "28: roller kalktı (yetenek kitten); 27: baskında tur sınırı yok, üç telsiz istasyonu; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
                 Assert.AreEqual(sim.Record.commands.Count, record.commands.Count);
                 Assert.IsTrue(record.balance.shelterEventsEnabled);
                 Assert.AreEqual(sim.B.isolationFindChance, record.balance.isolationFindChance, "yeni denge alanları kayıtla taşınır");
@@ -1849,7 +1849,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(3, d.desertStreak);
             Assert.AreEqual(4, d.halfRationShifts);
             Assert.AreEqual(0.5, d.halfRationFactor);
-            Assert.AreEqual(27, GameRecord.CurrentVersion, "27: baskında tur sınırı yok, üç telsiz istasyonu, yeni hedef seçimi, en az hareket 3, pano kilidi kalktı; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
+            Assert.AreEqual(28, GameRecord.CurrentVersion, "28: roller kalktı (yetenek kitten: Levye, EMP kiti, Kanca), üç eşya, SAHA ustalığı, kanca yanına kadar çeker, menfez herkese; 27: baskında tur sınırı yok, üç telsiz istasyonu, yeni hedef seçimi, en az hareket 3, pano kilidi kalktı; 26: Sedye çıkışta yatanları da çıkarır, yıkım 2. kademe dört çift duvar; 25: tesis baskını tek oda (Ek 5), tesis izi f16; 24: bakım/ikmal/eğitim kalktı, karakter geliştirme; 23: Mars finali; 22: görevde iyileşme; 21: tesis baskını tek kip; 20: g5 paket yerleşimi; 19: tesis oda zinciri (raid_room), tesis parmak izi");
         }
     }
 }

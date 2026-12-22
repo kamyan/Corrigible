@@ -1308,7 +1308,7 @@ namespace Corrigible.Desk.Tests
                     CollectionAssert.DoesNotContain(At(struck), RaidDesignMarkLayer.Kind.HoverObj);
                     // Köprünün önizlemesi (R03): vurulacak makinenin karesinde yalnız sıcak parantez, önizleme hasarı kırmızı hedef eklemez
                     var strike = Strike(B, free, danger);
-                    live.Select(Baskin.UnitTypes[strike.u.Type].Short[0]); live.Arm(); live.Hover(new Vector2Int(strike.tile % 8, strike.tile / 8));
+                    live.Select(Baskin.UnitKey(live.State, strike.u)); live.Arm(); live.Hover(new Vector2Int(strike.tile % 8, strike.tile / 8));
                     Assert.IsTrue(Baskin.Preview(B, strike.u.Id, strike.tile % 8, strike.tile / 8).Fx.Any(f => f.K == "dmg" && f.Y * 8 + f.X == strike.tile), "önizleme hasar verir");
                     CollectionAssert.AreEquivalent(new[] { RaidDesignMarkLayer.Kind.BracketHot }, At(strike.tile), "yalnız sıcak parantez (R03)");
                     live.ClearSelection();

@@ -38,6 +38,9 @@ namespace Corrigible.Game.Raid
         public RaidPiece technician;
         public RaidPiece emp;
         public RaidPiece analyst;
+        [Tooltip("Ekip üyelerinin harf taşları, A'dan Z'ye sırayla (Desk/Prefabs/Rev3Raid/Harfler/Pawn_Harf_*; tasarımın letterPawn'ı, harf Libre Franklin Bold): " +
+                 "kadrodaki kişinin piyonu adının baş harfini taşır (kayıt 28). Boş ya da listede olmayan harf Teknisyen piyonuna düşer.")]
+        public RaidPiece[] letters = new RaidPiece[26];
         public RaidPiece miner;
         public RaidPiece smokeSpecialist;
         public RaidPiece drone;
@@ -352,12 +355,28 @@ namespace Corrigible.Game.Raid
             _ => null,
         };
 
+        /// <summary>Kadro kişisinin harf taşı (<see cref="letters"/>; Türkçe harfler noktasız ya da çengelsiz eşine düşer: Ç→C, Ğ→G, İ→I,
+        /// Ö→O, Ş→S, Ü→U); harf yoksa Teknisyen piyonu.</summary>
+        public RaidPiece Letter(string initial)
+        {
+            char c = string.IsNullOrEmpty(initial) ? '\0' : initial[0] switch
+            {
+                'Ç' => 'C', 'Ğ' => 'G', 'İ' => 'I', 'Ö' => 'O', 'Ş' => 'S', 'Ü' => 'U', var x => char.ToUpperInvariant(x),
+            };
+            int i = c - 'A';
+            return letters != null && i >= 0 && i < letters.Length && letters[i] != null ? letters[i] : technician;
+        }
+
+        /// <summary>Birimin parçası: kadro kişisi (<see cref="Baskin.FieldType"/>) adının baş harfini taşır (<see cref="Letter"/>), öteki
+        /// türler <see cref="Unit(string, Look)"/>.</summary>
+        public RaidPiece Unit(Baskin.Unit u, Look look) => u != null && u.Type == Baskin.FieldType ? Letter(Baskin.UnitInitial(u)) : Unit(u?.Type, look);
+
         /// <summary>Birimin o görünüşteki parçası; görünüşün kendi modeli yoksa olağanı.</summary>
         public RaidPiece Unit(string type, Look look) => type == "bakim" && look == Look.Burning ? Or(maintenanceHot, maintenance) : Unit(type);
 
         public RaidPiece Unit(string type) => type switch
         {
-            "tek" => technician, "emp" => emp, "ana" => analyst, "dron" => drone, "bakim" => maintenance,
+            "tek" => technician, "emp" => emp, "ana" => analyst, Baskin.FieldType => technician, "dron" => drone, "bakim" => maintenance,
             "maden" => Or(miner, technician), "duman" => Or(smokeSpecialist, technician),
             // Yeni parça henüz atanmadıysa ailesinin parçası (havada olanlar dron, yerdekiler bakım robotu)
             "zdron" => Or(armoredDrone, drone), "kalkan" => Or(shieldDrone, drone), "havan" => Or(mortar, maintenance),

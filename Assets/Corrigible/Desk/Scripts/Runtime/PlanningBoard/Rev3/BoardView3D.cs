@@ -605,8 +605,7 @@ namespace Corrigible.Desk
             foreach (var kv in items) if (!seen.Contains(kv.Key)) gone.Add(kv.Key);
             for (int i = 0; i < gone.Count; i++) RetireSimple(items, gone[i]);
 
-            // Sahiplerine göre, kit → zırh → yardımcı: fişin altında kit kâğıtları; uzman ceplerinde satır yuvaya göre
-            // sabit, başka yerde sıkıştırılmış (BoardLayout.ItemRow)
+            // Sahiplerine göre, kit → zırh → yardımcı: fişin altında kit kâğıtları, sırayla (BoardLayout.ItemRow)
             for (int i = 0; i < follows.Count; i++) { follows[i].Owner = null; follows[i].Items.Clear(); follows[i].Rows.Clear(); follows[i].Active = false; followPool.Push(follows[i]); }
             follows.Clear();
             followByOwner.Clear();
@@ -631,7 +630,7 @@ namespace Corrigible.Desk
                         followByOwner[it.OwnerId] = entry;
                         follows.Add(entry);
                     }
-                    entry.Rows.Add(BoardLayout.ItemRow(entry.Job, it.Slot, entry.Items.Count));
+                    entry.Rows.Add(BoardLayout.ItemRow(entry.Items.Count));
                     entry.Items.Add(card);
                 }
             }
@@ -639,7 +638,7 @@ namespace Corrigible.Desk
             for (int j = 0; topRow != null && j < BoardLayout.Jobs.Length; j++)
             {
                 if (!BoardLayout.IsFieldJob(BoardLayout.Jobs[j])) continue;
-                KitPaperLayout.Stack(BoardLayout.Jobs[j], KitPaperLayout.RowCount(BoardLayout.Jobs[j], 0, false), 0, emptyStack);
+                KitPaperLayout.Stack(BoardLayout.Jobs[j], KitPaperLayout.RowCount(BoardLayout.Jobs[j], 0), 0, emptyStack);
                 topRow.PlaceEmptySlots(BoardLayout.Jobs[j], emptyStack, ownerJob.ContainsValue(BoardLayout.Jobs[j]), 0);
             }
             bool tucked = false;
@@ -653,8 +652,7 @@ namespace Corrigible.Desk
                     filled |= bit;
                     if (entry.Items[nIdx].ChipFace != null && entry.Items[nIdx].ChipFace.Wraps) wraps |= bit;
                 }
-                bool aid = filled >> (KitPaperLayout.MaxRows - 1) != 0;
-                KitPaperLayout.Stack(entry.Job, KitPaperLayout.RowCount(entry.Job, entry.Items.Count, aid), wraps, entry.Stack);
+                KitPaperLayout.Stack(entry.Job, KitPaperLayout.RowCount(entry.Job, entry.Items.Count), wraps, entry.Stack);
                 if (topRow != null && BoardLayout.IsFieldJob(entry.Job)) topRow.PlaceEmptySlots(entry.Job, entry.Stack, true, filled);
                 bool ownerBusy = Owned(entry.Owner) || entry.Owner.Moving;
                 for (int nIdx = 0; nIdx < entry.Items.Count; nIdx++)

@@ -6697,7 +6697,7 @@ MonoBehaviour:
   - key: 'board.layoutMm.pockets.tek[2]'
     value: 189
   - key: 'board.layoutMm.pockets.tek[3]'
-    value: 171.3
+    value: 194.3
   - key: 'board.layoutMm.pockets.emp[0]'
     value: 224.3
   - key: 'board.layoutMm.pockets.emp[1]'
@@ -6705,7 +6705,7 @@ MonoBehaviour:
   - key: 'board.layoutMm.pockets.emp[2]'
     value: 189
   - key: 'board.layoutMm.pockets.emp[3]'
-    value: 171.3
+    value: 194.3
   - key: 'board.layoutMm.pockets.ana[0]'
     value: 422.1
   - key: 'board.layoutMm.pockets.ana[1]'
@@ -6713,7 +6713,7 @@ MonoBehaviour:
   - key: 'board.layoutMm.pockets.ana[2]'
     value: 189
   - key: 'board.layoutMm.pockets.ana[3]'
-    value: 171.3
+    value: 194.3
   - key: 'board.layoutMm.pockets.uret[0]'
     value: 26.5
   - key: 'board.layoutMm.pockets.uret[1]'
@@ -6859,13 +6859,11 @@ MonoBehaviour:
   - key: board.layoutMm.materialsY
     value: 570.1
   - key: 'board.layoutMm.kitsX[0]'
-    value: 722.4
+    value: 748.9
   - key: 'board.layoutMm.kitsX[1]'
-    value: 854.9
-  - key: 'board.layoutMm.kitsX[2]'
-    value: 987.4
+    value: 932.5
   - key: board.layoutMm.kitsY
-    value: 570.1
+    value: 542.8
   - key: 'board.layoutMm.book[0]'
     value: 88
   - key: 'board.layoutMm.book[1]'
@@ -6963,7 +6961,7 @@ MonoBehaviour:
   - key: 'board.layoutMm.orderSlotSize4[1]'
     value: 61.8
   - key: board.layoutMm.kitStepMax
-    value: 132.5
+    value: 183.6
   - key: 'board.layoutMm.materialBand[0]'
     value: 211.9
   - key: 'board.layoutMm.materialBand[1]'
@@ -7124,30 +7122,6 @@ MonoBehaviour:
     value: 190.014
   - key: 'board.k4v8.originPx[1]'
     value: 30.449
-  - key: 'board.k4v8.px.band.tek[0]'
-    value: 217
-  - key: 'board.k4v8.px.band.tek[1]'
-    value: 134
-  - key: 'board.k4v8.px.band.tek[2]'
-    value: 220
-  - key: 'board.k4v8.px.band.tek[3]'
-    value: 30
-  - key: 'board.k4v8.px.band.emp[0]'
-    value: 441
-  - key: 'board.k4v8.px.band.emp[1]'
-    value: 134
-  - key: 'board.k4v8.px.band.emp[2]'
-    value: 220
-  - key: 'board.k4v8.px.band.emp[3]'
-    value: 30
-  - key: 'board.k4v8.px.band.ana[0]'
-    value: 665
-  - key: 'board.k4v8.px.band.ana[1]'
-    value: 134
-  - key: 'board.k4v8.px.band.ana[2]'
-    value: 220
-  - key: 'board.k4v8.px.band.ana[3]'
-    value: 30
   - key: 'board.k4v8.px.band.bosta[0]'
     value: 895
   - key: 'board.k4v8.px.band.bosta[1]'
@@ -7183,7 +7157,7 @@ MonoBehaviour:
   - key: 'board.k4v8.px.band.field[0]'
     value: 220
   - key: 'board.k4v8.px.band.field[1]'
-    value: 360
+    value: 136
   - key: 'board.k4v8.px.band.field[2]'
     value: 662
   - key: 'board.k4v8.px.band.field[3]'
@@ -7219,7 +7193,7 @@ MonoBehaviour:
   - key: 'board.k4v8.px.pocket.tek[2]'
     value: 214
   - key: 'board.k4v8.px.pocket.tek[3]'
-    value: 194
+    value: 220
   - key: 'board.k4v8.px.pocket.emp[0]'
     value: 444
   - key: 'board.k4v8.px.pocket.emp[1]'
@@ -7227,7 +7201,7 @@ MonoBehaviour:
   - key: 'board.k4v8.px.pocket.emp[2]'
     value: 214
   - key: 'board.k4v8.px.pocket.emp[3]'
-    value: 194
+    value: 220
   - key: 'board.k4v8.px.pocket.ana[0]'
     value: 668
   - key: 'board.k4v8.px.pocket.ana[1]'
@@ -7235,7 +7209,7 @@ MonoBehaviour:
   - key: 'board.k4v8.px.pocket.ana[2]'
     value: 214
   - key: 'board.k4v8.px.pocket.ana[3]'
-    value: 194
+    value: 220
   - key: 'board.k4v8.px.pocket.bosta[0]'
     value: 898
   - key: 'board.k4v8.px.pocket.bosta[1]'
@@ -7348,6 +7322,14 @@ MonoBehaviour:
     value: 200
   - key: 'board.k4v8.px.kitPaper.tek1[3]'
     value: 26
+  - key: 'board.k4v8.px.kitPaper.tek2[0]'
+    value: 227
+  - key: 'board.k4v8.px.kitPaper.tek2[1]'
+    value: 350
+  - key: 'board.k4v8.px.kitPaper.tek2[2]'
+    value: 200
+  - key: 'board.k4v8.px.kitPaper.tek2[3]'
+    value: 26
   - key: 'board.k4v8.px.kitPaper.emp0[0]'
     value: 451
   - key: 'board.k4v8.px.kitPaper.emp0[1]'
@@ -7364,6 +7346,14 @@ MonoBehaviour:
     value: 200
   - key: 'board.k4v8.px.kitPaper.emp1[3]'
     value: 26
+  - key: 'board.k4v8.px.kitPaper.emp2[0]'
+    value: 451
+  - key: 'board.k4v8.px.kitPaper.emp2[1]'
+    value: 350
+  - key: 'board.k4v8.px.kitPaper.emp2[2]'
+    value: 200
+  - key: 'board.k4v8.px.kitPaper.emp2[3]'
+    value: 26
   - key: 'board.k4v8.px.kitPaper.ana0[0]'
     value: 675
   - key: 'board.k4v8.px.kitPaper.ana0[1]'
@@ -7379,6 +7369,14 @@ MonoBehaviour:
   - key: 'board.k4v8.px.kitPaper.ana1[2]'
     value: 200
   - key: 'board.k4v8.px.kitPaper.ana1[3]'
+    value: 26
+  - key: 'board.k4v8.px.kitPaper.ana2[0]'
+    value: 675
+  - key: 'board.k4v8.px.kitPaper.ana2[1]'
+    value: 350
+  - key: 'board.k4v8.px.kitPaper.ana2[2]'
+    value: 200
+  - key: 'board.k4v8.px.kitPaper.ana2[3]'
     value: 26
   - key: 'board.k4v8.px.deck.top[0]'
     value: 903
@@ -7595,13 +7593,13 @@ MonoBehaviour:
   - key: 'board.k4v8.px.kit.card[0]'
     value: 938
   - key: 'board.k4v8.px.kit.card[1]'
-    value: 638
+    value: 632
   - key: 'board.k4v8.px.kit.card[2]'
-    value: 140
+    value: 200
   - key: 'board.k4v8.px.kit.card[3]'
-    value: 76
+    value: 26
   - key: board.k4v8.px.kit.step
-    value: 150
+    value: 208
   - key: board.k4v8.px.kit.count
     value: 2
   - key: 'board.k4v8.px.develop.har[0]'
@@ -8765,9 +8763,9 @@ MonoBehaviour:
   - key: board.k4v8.kit.place.field.min
     value: 118
   - key: board.k4v8.kit.place.field.limit
-    value: 184
-  - key: board.k4v8.kit.place.field.lowLimit
-    value: 188
+    value: 210
+  - key: board.k4v8.kit.place.field.lowRows
+    value: 4
   - key: board.k4v8.kit.place.craft.min
     value: 118
   - key: board.k4v8.kit.place.craft.limit
@@ -8926,8 +8924,6 @@ MonoBehaviour:
     value: 4
   - key: board.k4v8.folder.photo.dark
     value: 0
-  - key: board.k4v8.depot.rowMax
-    value: 3
   - key: board.k4v8.depot.columns
     value: 3
   - key: 'board.k4v8.depot.gap[0]'
@@ -8936,6 +8932,16 @@ MonoBehaviour:
     value: 2
   - key: board.k4v8.depot.right
     value: 5
+  - key: board.k4v8.depot.chip.columns
+    value: 2
+  - key: board.k4v8.depot.chip.max
+    value: 6
+  - key: 'board.k4v8.depot.chip.gap[0]'
+    value: 8
+  - key: 'board.k4v8.depot.chip.gap[1]'
+    value: 2
+  - key: board.k4v8.depot.chip.top
+    value: 2
   - key: board.k4v8.depot.wrapMinHeight
     value: 31
   - key: board.k4v8.depot.shadowMm
@@ -10579,9 +10585,9 @@ MonoBehaviour:
   - key: 'cards.sizesMm.recipeStrip[1]'
     value: 61.8
   - key: 'cards.sizesMm.itemDepot[0]'
-    value: 123.6
+    value: 176.6
   - key: 'cards.sizesMm.itemDepot[1]'
-    value: 67.1
+    value: 23
   - key: 'recipeBook.readPoseLocal.pos[0]'
     value: 0.135
   - key: 'recipeBook.readPoseLocal.pos[1]'

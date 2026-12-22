@@ -147,12 +147,6 @@ namespace Corrigible.Desk.Bridge
                     if (on) { book.RecipeLifted += RecipeLifted; book.SpreadChanged += SpreadChanged; book.Clicked += BookClicked; }
                     else { book.RecipeLifted -= RecipeLifted; book.SpreadChanged -= SpreadChanged; book.Clicked -= BookClicked; }
                 }
-                var folder = board3D.Folder;
-                if (folder != null)
-                {
-                    if (on) folder.Clicked += OpenFolder;
-                    else folder.Clicked -= OpenFolder;
-                }
             }
             if (drag != null)
             {
@@ -163,7 +157,6 @@ namespace Corrigible.Desk.Bridge
                     drag.CanPick = PickCheck;
                     drag.DropRequested += DropRequested;
                     drag.CardClicked += CardClicked;
-                    drag.CardDoubleClicked += CardDoubleClicked;
                     drag.TargetClicked += TargetClicked;
                     drag.EmptyClicked += EmptyClicked;
                     drag.DragChanged += DragChanged;
@@ -177,7 +170,6 @@ namespace Corrigible.Desk.Bridge
                     drag.CanPick = null;
                     drag.DropRequested -= DropRequested;
                     drag.CardClicked -= CardClicked;
-                    drag.CardDoubleClicked -= CardDoubleClicked;
                     drag.TargetClicked -= TargetClicked;
                     drag.EmptyClicked -= EmptyClicked;
                     drag.DragChanged -= DragChanged;
@@ -700,15 +692,6 @@ namespace Corrigible.Desk.Bridge
             RenderBoard(true);
         }
 
-        /// <summary>Kişi kartına çift tık = seçer ve dosyasını açar.</summary>
-        void CardDoubleClicked(BoardCardView c)
-        {
-            if (c == null || c.Kind != BoardCardKind.Person || string.IsNullOrEmpty(c.Id)) return;
-            ui.SelectedId = c.Id;
-            RenderBoard(true);
-            OpenFolder();
-        }
-
         /// <summary>Boş panoya tık (plan açıkken): seçim düşer; seçimsiz dosya kendiliğinden kapanır.</summary>
         void EmptyClicked()
         {
@@ -761,14 +744,6 @@ namespace Corrigible.Desk.Bridge
         // ------------------------------------------------------------------ kişi dosyası
 
         string FolderPerson => board3D != null && board3D.Last != null && board3D.Last.Folder != null ? board3D.Last.Folder.PersonId : null;
-
-        /// <summary>Dosya kapağına tık (ya da çift tık): seçili kişinin dosyası okuma pozunda açılır; seçim yoksa bir şey olmaz.</summary>
-        void OpenFolder()
-        {
-            var f = board3D != null && board3D.Last != null ? board3D.Last.Folder : null;
-            if (f == null || board3D.Folder == null) return;
-            board3D.Folder.Open(f);
-        }
 
         // ------------------------------------------------------------------ ses
 

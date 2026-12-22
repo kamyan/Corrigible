@@ -16,6 +16,21 @@ namespace Corrigible.Desk.Bridge
     /// </summary>
     public static class FacilityRaidText
     {
+        /// <summary>
+        /// 22 Aralık 2026: kapıda duran kişinin kart satırı (kartın en üstünde; kapıya basan artık kendiliğinden çıkmaz): kaçışta kapı karesinde
+        /// duran ve çıkabilen (<see cref="Baskin.CanEnterGate"/>) uzman ya da köpek; değilse null. Değer: tahtada başka uzman kalmıyorsa
+        /// "baskın biter", yük ondaysa "yükle", aynı karede ekip gövdesi yatıyorsa "gövdeyle".
+        /// </summary>
+        public static RaidCardRow ExitCardRow(Baskin.BState B, Baskin.Unit u)
+        {
+            if (B?.Room == null || u == null || !Baskin.CanEnterGate(B, u)) return null;
+            bool specialist = Baskin.IsSpecialist(u);
+            bool last = specialist && !B.Units.Any(v => v != u && Baskin.IsSpecialist(v) && !v.Dead && (Baskin.OnBoard(v) || v.Cab));
+            bool body = Baskin.GateBodyOf(B, u) != null;
+            string value = last ? Loc.T("baskın biter") : B.Carrier == u.Id ? Loc.T("yükle") : body ? Loc.T("gövdeyle") : string.Empty;
+            return new RaidCardRow { Icon = "ic_boots_s", Text = Loc.T("Çık"), Detail = Loc.T("kapıdan tesisten çıkar · adım harcamaz"), Value = value, Good = true };
+        }
+
         /// <summary>Paftadaki kare adı. Ek 5 (Ek5-A7a): saldırı odasında (<see cref="FacilityMaps.AttackIndex"/>; tek odalı baskının ve
         /// savunmanın tek odası) öneksiz ("C3"); başka oda dizini (sürüm 15'in paftaları) önekiyle ("2-C3"); oda ≤ 0 öneksiz.</summary>
         public static string Cell(int room, int x, int y) => RaidBoard3D.CellName(room == FacilityMaps.AttackIndex ? 0 : room, x, y);
@@ -203,7 +218,7 @@ namespace Corrigible.Desk.Bridge
             {
                 case "pano": return Loc.F("Kırılırsa kopya dolapları sonraki {0} tur makine uyandırmaz.", b.facilityPanelQuietTurns);
                 case "anten": return Loc.F("Kırılırsa sonraki uyanmada {0} makine eksik gelir.", b.facilityAntennaMachines);
-                case "vana": return Loc.F("Yalnız Teknisyen kapatır: makineler sonraki {0} tur yürüyemez.", b.facilityValveStillTurns);
+                case "vana": return Loc.F("Yalnız Levye taşıyan kapatır: makineler sonraki {0} tur yürüyemez.", b.facilityValveStillTurns);
                 default: return null;
             }
         }

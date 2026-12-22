@@ -11,12 +11,13 @@ namespace Corrigible.Core
     /// <list type="bullet">
     /// <item>Oda (<see cref="Rows"/>): 8 × 8, kapı kuzeyde (D8, E8), ortada ikmal sandığı, üç telsiz istasyonu, beş duvar; kepenk, menfez,
     /// büyük sandık, kopya dolabı (uyanma), donanım ve oda kuralı yok. Odanın kimliği kanadın saldırı odasınınkidir (rapor dizini 3).</item>
-    /// <item>Makineler sabit karelerde: bakım robotu (G6) ve dron (B6); ilk turun planı yürüyüşsüz, yerlerinde nişan alırlar (dron A3'teki
-    /// istasyona, robot H6'daki istasyona). Oda tohumu sabittir (<see cref="Seed"/>): tahta her harekâtta aynı, yalnız kadronun değerleri
+    /// <item>Makineler sabit karelerde: bakım robotu (G7) ve dron (B6); ilk turun planı yürüyüşsüz, yerlerinde nişan alırlar (dron B3'teki
+    /// istasyona, robot H7'deki istasyona). Oda tohumu sabittir (<see cref="Seed"/>): tahta her harekâtta aynı, yalnız kadronun değerleri
     /// panodaki kişilerinkidir.</item>
-    /// <item>Senaryo (<see cref="Script"/>): Teknisyen dronu sabotajla duvara iter, Analist robotu kancayla çeker, EMP onu bitirir; Analist
-    /// sandığı açar, öbür ikisi kapıdan çıkar, Analist sandıkla çıkar (üç tur). Her kurucu kadrosunda (HAREKET ≥ 3, güç ve EMP hücresi ne
-    /// olursa olsun) kazanır.</item>
+    /// <item>Senaryo (<see cref="Script"/>, kayıt 28'de cep sırasıyla; <see cref="SlotAbilities"/>): 1. cep (Levye) dronu sabotajla duvara iter,
+    /// 3. cep (Kanca) robotu yanına kadar çeker, 2. cep (EMP) onu bitirir; Levye'li sandığı açar, öbür ikisi kapıdan çıkar, Levye'li sandıkla
+    /// çıkar (üç tur). Her kurucu kadrosunda (HAREKET ≥ 3, güç ve EMP hücresi ne olursa olsun) kazanır; cepteki kişilerin kitleri ne olursa
+    /// olsun odada yetenekleri senaryonunkidir.</item>
     /// <item>Dönüşte odanın gerçek kanat olmadığı yerler atlanır (<see cref="RaidParams.Tutorial"/>): teyp (kanadın planı öğrenilmez),
     /// kalıcı izler ve YZ'nin önlem sayımı. Ödül, sektörün alınması, kadronun dönüşü olağandır.</item>
     /// <item>Kayıt: işaret emirde dengeden ve durumdan türetilir (yeniden oynatmada aynı). Rehberli kaydın tesis izi <see cref="Fingerprint"/>
@@ -26,10 +27,10 @@ namespace Corrigible.Core
     public static class TutorialRoom
     {
         /// <summary>Odanın ve senaryonun sürümü; rehberli kaydın tesis izine girer (<see cref="FacilityMaps.FingerprintFor"/>).</summary>
-        public const int Version = 1;
+        public const int Version = 2;
         /// <summary>Oda tohumu (makinelerin nişan eşitliği bu akıştan; S.Rng'ye dokunmaz).</summary>
         public const int Seed = 20261221;
-        /// <summary>Rehberli kaydın tesis izi eki ("t1").</summary>
+        /// <summary>Rehberli kaydın tesis izi eki ("t2"; kayıt 28'den önce "t1").</summary>
         public static string Fingerprint => "t" + Version.ToString(CultureInfo.InvariantCulture);
         /// <summary>Odanın adı (tahtanın başlığı).</summary>
         public static readonly string NameKey = Loc.N("EĞİTİM ODASI");
@@ -41,8 +42,8 @@ namespace Corrigible.Core
         public static readonly string[] Rows =
         {
             "...EE...",
-            "........",
-            "#......S",
+            ".......S",
+            "#.......",
             "#.......",
             "...C.#..",
             ".S...#..",
@@ -51,32 +52,41 @@ namespace Corrigible.Core
         };
 
         /// <summary>Bakım robotunun ve dronun sabit kareleri.</summary>
-        public static readonly Baskin.Pt Maintenance = new Baskin.Pt(6, 2), Drone = new Baskin.Pt(1, 2);
+        public static readonly Baskin.Pt Maintenance = new Baskin.Pt(6, 1), Drone = new Baskin.Pt(1, 2);
 
-        /// <summary>Senaryonun adımı: uzmanın türü ("tek", "emp", "ana") ve hedef kare; tur sonunda tür ve kare yoktur.</summary>
+        /// <summary>Odada cep sırasıyla kadronun yetenekleri (1. cep Levye, 2. cep EMP kiti, 3. cep Kanca; kurucuların başlangıç kitleri).</summary>
+        public static readonly string[] SlotAbilities = { "sabotaj", "emp", "kanca" };
+
+        /// <summary>Senaryonun adımı: kadro sırası (cep 0–2), yetenek adımında yetenek (<see cref="Baskin.CrateAbility"/> kasayı açar) ve hedef
+        /// kare; tur sonunda boş.</summary>
         public sealed class Step
         {
-            public const string Walk = "move", Ability = "act", EndTurn = "end";
-            public string Kind, Unit;
-            public int X, Y;
+            /// <summary>Exit (22 Aralık 2026): kapıda duran uzman kartın Çık satırıyla çıkar (<see cref="Baskin.EnterGate"/>; kapıya basan çıkmaz).</summary>
+            public const string Walk = "move", Ability = "act", EndTurn = "end", Exit = "exit";
+            public string Kind, Act;
+            public int Slot = -1, X, Y;
             public bool IsEnd => Kind == EndTurn;
-            public override string ToString() => IsEnd ? "e" : (Kind == Walk ? "m:" : "a:") + Unit + "." + X.ToString(CultureInfo.InvariantCulture) + "." + Y.ToString(CultureInfo.InvariantCulture);
+            public override string ToString() => IsEnd ? "e" : Kind == Exit ? "x:" + Slot.ToString(CultureInfo.InvariantCulture)
+                : (Kind == Walk ? "m:" : "a:" + Act + ":") + Slot.ToString(CultureInfo.InvariantCulture) + "."
+                + X.ToString(CultureInfo.InvariantCulture) + "." + Y.ToString(CultureInfo.InvariantCulture);
         }
 
-        static Step M(string unit, int x, int y) => new Step { Kind = Step.Walk, Unit = unit, X = x, Y = y };
-        static Step A(string unit, int x, int y) => new Step { Kind = Step.Ability, Unit = unit, X = x, Y = y };
+        static Step M(int slot, int x, int y) => new Step { Kind = Step.Walk, Slot = slot, X = x, Y = y };
+        static Step A(int slot, string act, int x, int y) => new Step { Kind = Step.Ability, Slot = slot, Act = act, X = x, Y = y };
         static Step E() => new Step { Kind = Step.EndTurn };
+        static Step X(int slot) => new Step { Kind = Step.Exit, Slot = slot };
 
         /// <summary>
-        /// Senaryo, sırasıyla. 1. tur: Teknisyen C6'ya yürür, B6'daki dronu sabotajla A6'daki duvara iter (düşer); Analist D6'ya yürür, G6'daki
-        /// robotu kancayla F6'ya çeker; EMP F8'e yürür, F6'yı vurur (robot düşer); tur biter. 2. tur: Analist D5'e yürür, D4'teki sandığı açar
-        /// (kaçış başlar); EMP E8'den, Teknisyen D8'den çıkar; tur biter. 3. tur: Analist D8'den sandıkla çıkar, baskın kazanılır.
+        /// Senaryo, sırasıyla. 1. tur: Levye C6'ya yürür, B6'daki dronu sabotajla A6'daki duvara iter (düşer); Kanca C7'ye yürür, G7'deki
+        /// robotu yanına (D7) çeker; EMP F7'ye yürür, D7'yi vurur (robot düşer); tur biter. 2. tur: Levye D5'e yürür,
+        /// D4'teki sandığı açar (kaçış başlar); EMP E8'e yürür ve çıkar, Kanca D8'e yürür ve çıkar; tur biter. 3. tur: Levye D8'e yürür ve
+        /// sandıkla çıkar, baskın kazanılır. 22 Aralık 2026: kapıya basan kendiliğinden çıkmaz; her çıkış ayrı adımdır (kartın Çık satırı).
         /// </summary>
         public static readonly IReadOnlyList<Step> Script = new[]
         {
-            M("tek", 2, 2), A("tek", 1, 2), M("ana", 3, 2), A("ana", 6, 2), M("emp", 5, 0), A("emp", 5, 2), E(),
-            M("ana", 3, 3), A("ana", 3, 4), M("emp", 4, 0), M("tek", 3, 0), E(),
-            M("ana", 3, 0),
+            M(0, 2, 2), A(0, "sabotaj", 1, 2), M(2, 2, 1), A(2, "kanca", 6, 1), M(1, 5, 1), A(1, "emp", 3, 1), E(),
+            M(0, 3, 3), A(0, Baskin.CrateAbility, 3, 4), M(1, 4, 0), X(1), M(2, 3, 0), X(2), E(),
+            M(0, 3, 0), X(0),
         };
 
         /// <summary>
@@ -133,27 +143,32 @@ namespace Corrigible.Core
             setup.Moves = MoveRules.From(b, p);
             setup.Machines = 0;
             setup.FixedMachines = new[] { ("bakim", Maintenance), ("dron", Drone) };
-            return Baskin.CreateRoom(p, room, setup);
+            var B = Baskin.CreateRoom(p, room, setup);
+            // Kayıt 28: odada yetenekler cep sırasından (kişinin kitleri senaryoyu bozmasın)
+            foreach (var u in B.Units)
+                if (u.Side == 'p' && u.Type == Baskin.FieldType && u.Slot >= 0 && u.Slot < SlotAbilities.Length)
+                    u.Abilities = new List<string> { SlotAbilities[u.Slot] };
+            return B;
         }
 
-        /// <summary>Adımın uzmanı (tahtada, oyuncunun tarafında, türüyle); yoksa null.</summary>
+        /// <summary>Adımın uzmanı (tahtada, oyuncunun tarafında, kadro sırasıyla); yoksa null.</summary>
         public static Baskin.Unit UnitOf(Baskin.BState B, Step s) =>
-            s == null || s.IsEnd ? null : B?.Units.FirstOrDefault(u => u.Side == 'p' && u.Type == s.Unit && Baskin.OnBoard(u));
+            s == null || s.IsEnd ? null : B?.Units.FirstOrDefault(u => u.Side == 'p' && u.Slot == s.Slot && Baskin.IsSpecialist(u) && Baskin.OnBoard(u));
 
-        /// <summary>Adımı uygular (yürüme <see cref="Baskin.DoMove"/>, yetenek <see cref="Baskin.DoAct"/>, tur <see cref="Baskin.EndTurn"/>);
-        /// olmazsa false ve durum değişmez.</summary>
+        /// <summary>Adımı uygular (yürüme <see cref="Baskin.DoMove"/>, yetenek <see cref="Baskin.DoAct"/>, çıkış <see cref="Baskin.EnterGate"/>,
+        /// tur <see cref="Baskin.EndTurn"/>); olmazsa false ve durum değişmez.</summary>
         public static bool Apply(Baskin.BState B, Step s)
         {
             if (B == null || s == null) return false;
             if (s.IsEnd) return Baskin.EndTurn(B);
             var u = UnitOf(B, s);
             if (u == null) return false;
-            return s.Kind == Step.Walk ? Baskin.DoMove(B, u.Id, s.X, s.Y) : Baskin.DoAct(B, u.Id, s.X, s.Y);
+            return s.Kind == Step.Walk ? Baskin.DoMove(B, u.Id, s.X, s.Y) : s.Kind == Step.Exit ? Baskin.EnterGate(B, u.Id) : Baskin.DoAct(B, u.Id, s.X, s.Y, s.Act);
         }
 
         /// <summary>
         /// Senaryonun kaç adımının oynandığı (0..<see cref="Script"/> sayısı), tahtanın hâlinden: geçmiş turların adımları oynanmıştır; bu turda
-        /// yürüyüş uzmanın yürümesiyle (ya da çıkmasıyla), yetenek kullanmasıyla oynanmış sayılır, tur sonu tur ilerleyince. Kazanılmış tahtada
+        /// yürüyüş uzmanın yürümesiyle (ya da çıkmasıyla), çıkış çıkmasıyla, yetenek kullanmasıyla oynanmış sayılır, tur sonu tur ilerleyince. Kazanılmış tahtada
         /// hepsi. Rehberin girdi kapısı ve notu bunu okur (Ö-K2); devamda oda baştan açılınca 0 döner. Yalnız okur.
         /// </summary>
         public static int Progress(Baskin.BState B)
@@ -166,8 +181,8 @@ namespace Corrigible.Core
                 var s = Script[i];
                 if (B.Turn > turn) { if (s.IsEnd) turn++; continue; }
                 if (s.IsEnd) return i;
-                var u = B.Units.FirstOrDefault(v => v.Side == 'p' && v.Type == s.Unit);
-                if (u == null || !(s.Kind == Step.Walk ? u.Moved || u.Out : u.Acted)) return i;
+                var u = B.Units.FirstOrDefault(v => v.Side == 'p' && v.Slot == s.Slot && Baskin.IsSpecialist(v));
+                if (u == null || !(s.Kind == Step.Walk ? u.Moved || u.Out : s.Kind == Step.Exit ? u.Out : u.Acted)) return i;
             }
             return Script.Count;
         }

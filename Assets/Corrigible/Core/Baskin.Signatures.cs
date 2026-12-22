@@ -94,7 +94,7 @@ namespace Corrigible.Core
             if (kind == "pull" || kind == "ram" || kind == "thrust")
             {
                 if (victim == null || victim.Id == e.Id || (kind == "pull" && aim.K < 2)) return 0;
-                return !Prey(b, e, victim) || Bolted(b, victim) ? 0 : TeamLike(b, e, victim) ? 10 + (victim.Type == "tek" ? 3 : 0) : 2;
+                return !Prey(b, e, victim) || Bolted(b, victim) ? 0 : TeamLike(b, e, victim) ? 10 + (HasAbility(victim, "sabotaj") ? 3 : 0) : 2;
             }
             double score = 0;
             bool any = false;
@@ -106,7 +106,7 @@ namespace Corrigible.Core
                 {
                     bool prey = Prey(b, e, unit);
                     any |= prey;
-                    score += unit.Side == 'e' ? -4 : !prey ? 0 : TeamLike(b, e, unit) ? (kind == "frost" ? 4 : 9) + (unit.Type == "tek" ? 2 : 0) : 2;
+                    score += unit.Side == 'e' ? -4 : !prey ? 0 : TeamLike(b, e, unit) ? (kind == "frost" ? 4 : 9) + (HasAbility(unit, "sabotaj") ? 2 : 0) : 2;
                 }
                 else if (kind == "flame" && target != null)
                 {
@@ -141,7 +141,7 @@ namespace Corrigible.Core
                     foreach (var pos in SignatureArea(kind, dir, e.X, e.Y, aim))
                     {
                         Fire(b, pos.X, pos.Y);
-                        MachineDamageAt(b, pos.X, pos.Y, rules.FlameDamage, UnitTypes[e.Type].Name);
+                        MachineDamageAt(b, pos.X, pos.Y, rules.FlameDamage, UnitName(e));
                     }
                     break;
                 case "frost":

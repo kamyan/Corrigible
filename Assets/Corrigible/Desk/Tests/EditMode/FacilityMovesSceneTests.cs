@@ -100,14 +100,15 @@ namespace Corrigible.Desk.Tests
                 hud.Render(Vm(rows, 2));
                 var shown = PersonCardProbe.Rows(card);
                 Assert.AreEqual(9, shown.Count, "üç uzman satırı, sonra altı hamle");
-                CollectionAssert.AreEqual(new[] { null, "Q", null }, shown.Take(3).Select(r => r.Key), "yetenek satırının Q başlığı değişmez");
+                // Kayıt 28 (21 Aralık 2026): baskında tuş göstergesi yok (RaidKeyCaps); satırlarda Q/E başlığı çıkmaz, tuşlar çalışır
+                Assert.IsTrue(shown.All(r => r.Key == null), "tuş başlığı yok");
                 for (int i = 0; i < 6; i++)
                 {
                     var row = shown[3 + i];
                     Assert.AreEqual(rows[i].Text, row.Name);
                     // Ek5-E5a: kartta açıklama yok, kısa değer var (PROMPT_rev6_ek5.md §3.7)
                     Assert.AreEqual(rows[i].Spent ? null : rows[i].Value, row.Value, row.Name);
-                    Assert.AreEqual(i == 2 ? "E" : null, row.Key, "E başlığı yalnız E'nin satırında: " + i);
+                    Assert.IsNull(row.Key, "kayıt 28: tuş başlığı yok: " + i);
                     Assert.AreEqual(!rows[i].Used, row.Clickable, "kullanılamaz satır tıklanmaz: " + i);
                     row.Click();
                 }
@@ -188,11 +189,12 @@ namespace Corrigible.Desk.Tests
                 Assert.IsFalse(board.CargoShown, "yük yerde değil");
                 Assert.IsFalse(board.FocusShown, "hamle kipi kapalı");
 
-                live.Select('T');
+                // Kayıt 28: seçim tuşu cep sırası (Baskin.UnitKey), türün harfi değil
+                live.Select(FacilityMovesTestKit.Letter(T));
                 live.ArmAction();
                 Assert.AreEqual(Baskin.ActAmbush, live.ActionKind);
                 live.UseAction(new Vector2Int(3, 3));
-                Assert.AreEqual(0, B.Units.First(u => u.Type == "tek" && u.Side == 'p').AmbushDir, "pusu kuzeye kuruldu");
+                Assert.AreEqual(0, FacilityMovesTestKit.Team(B, "tek").AmbushDir, "pusu kuzeye kuruldu");
                 Assert.AreEqual(1, board.AmbushLineCount, "kurulu pusunun hattı tahtada");
                 Assert.AreEqual(1, live.MarksFor(live.Current).Ambush.Count);
 
@@ -204,8 +206,9 @@ namespace Corrigible.Desk.Tests
                 // Sürükleme kipi: sürüklenecek gövdenin karesi çerçevelenir
                 FacilityMovesTestKit.Put(A, 5, 5); FacilityMovesTestKit.Put(E, 5, 4); FacilityMovesTestKit.MakeBody(E);
                 FacilityMovesTestKit.Republish(live);
-                live.Select('A');
-                int drag = FacilityMoveText.Options(B, A).FindIndex(o => o.Kind == Baskin.ActDrag && o.Other == E.Id);
+                live.Select(FacilityMovesTestKit.Letter(A));
+                // Kayıt 28: kartta yalnız kullanılabilir (ya da kurulu) hamleler; ChooseAction kart satırının dizinini alır
+                int drag = FacilityMoveText.Options(B, A).Where(o => o.Usable).ToList().FindIndex(o => o.Kind == Baskin.ActDrag && o.Other == E.Id);
                 Assert.GreaterOrEqual(drag, 0, "sürükleme seçeneği");
                 live.ChooseAction(drag);
                 Assert.AreEqual(Baskin.ActDrag, live.ActionKind);
@@ -215,7 +218,7 @@ namespace Corrigible.Desk.Tests
                 Assert.IsFalse(board.FocusShown, "Esc kipi ve odağı kapatır");
 
                 // Geri alma pusuyu siler: hat da kalkar
-                live.Select('T');
+                live.Select(FacilityMovesTestKit.Letter(T));
                 live.Undo();
                 Assert.AreEqual(0, board.AmbushLineCount, "geri alınan pusunun hattı yok");
 

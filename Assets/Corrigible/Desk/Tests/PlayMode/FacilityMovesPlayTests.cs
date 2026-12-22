@@ -20,7 +20,7 @@ namespace Corrigible.Desk.Tests
     /// telsize yazılır ve Z ile geri alınır; pusu makine evresinde makine yürüyüşünden sonra ateşlenir (evre bölünür), taşıyıcı makine
     /// evresinde düşünce yük yere düşer ve yürüyerek alınır, kaçışta kapıya sürüklenen gövde tesisten çıkarılır. Ek 5 (Ek5-A7b): kanadın
     /// tek odası saldırı odasıdır; altı hamle aynı odada verilir (kepenk, menfez ve büyük sandık da orada, Ek5-S71 b), kapıya giriş
-    /// kurulumları kaçışta (<see cref="FacilityPlayKit.Escape"/>) yapılır, kapıya basan çıkar (Ek5-S7 c). Masa asset dengesiyle
+    /// kurulumları kaçışta (<see cref="FacilityPlayKit.Escape"/>) yapılır, kapıda Çık ile çıkar (Ek5-S7 c). Masa asset dengesiyle
     /// kurulur (asset değişmez). Işınlamalar ve makinelerin kaldırılması test kurulumudur; makine
     /// evresi senaryoları kurulumu Core'un kopyasında (<c>BState.Clone</c>, kendi RNG'si) önceden sınayarak seçer, gerçek evre aynı
     /// durumdan oynar.
@@ -35,7 +35,8 @@ namespace Corrigible.Desk.Tests
 
         static LiveRaidDataSource Src => K.Live;
         static Baskin.Unit U(string type) => K.Team(Src, type);
-        static string Name(string type) => Baskin.UnitTypes[type].Name;
+        // Kayıt 28: telsiz satırı ekip üyesinin adını yazar (Baskin.UnitName); rol kimliği kadroda cep sırasıdır (K.Team). Makine türünün adı değişmedi
+        static string Name(string type) => PlanningBoardData.FieldJobs.Contains(type) ? Baskin.UnitName(U(type)) : Baskin.UnitTypes[type].Name;
         static bool Logged(string line) => Src.Current.Log.Any(l => l.Text == line);
         static string At(string what) => what + " · pafta " + Src.State.Room?.Index + " · tur " + Src.State.Turn + " · evre " + Src.State.Phase;
 
@@ -292,7 +293,7 @@ namespace Corrigible.Desk.Tests
             yield return Ready();
             yield return K.ToGate(Src, U("emp"));
             yield return K.ToGate(Src, U("ana"));
-            Assert.IsTrue(U("emp").Out && U("ana").Out, "kaçışta kapıya basan çıkar (Ek5-S7 c)");
+            Assert.IsTrue(U("emp").Out && U("ana").Out, "kaçışta kapıda Çık ile çıkar (Ek5-S7 c)");
             var B = Src.State;
             var tek = U("tek");
             K.Put(tek, 3, 4);
@@ -377,7 +378,7 @@ namespace Corrigible.Desk.Tests
             yield return K.Escape(Src);
             yield return Ready();
             yield return K.ToGate(Src, U("ana"));
-            Assert.IsTrue(U("ana").Out, "kaçışta kapıya basan çıkar");
+            Assert.IsTrue(U("ana").Out, "kaçışta kapıda Çık ile çıkar");
             var B = Src.State;
             var tek = U("tek");
             K.Put(tek, 3, 3);
@@ -471,8 +472,8 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Ek 5 (Ek5-A7b, Ek5-S7 c): kaçışta gövde tesisin kapısına sürüklenir; sürükleyen ve gövde birlikte tesisten çıkar (gövde Out:
-        /// ÇIKARILDI), gövdenin parçası tahtadan kalkar. Kalan uzman da çıkınca oda kapanır; raporda gövde Body 2, telsizde "tesisten
+        /// Ek 5 (Ek5-A7b): kaçışta gövde tesisin kapısına sürüklenir. 22 Aralık 2026: ikisi kapıda durur, kartın en üstünde Çık satırı
+        /// ("gövdeyle"); Çık sürükleyenle gövdeyi birlikte tesisten çıkarır (gövde Out: ÇIKARILDI), gövdenin parçası tahtadan kalkar. Kalan uzman da çıkınca oda kapanır; raporda gövde Body 2, telsizde "tesisten
         /// çıkarıldı". Sürüm 15'te ileri geçide sürüklenen gövde sıradaki paftada yatardı.
         /// </summary>
         [UnityTest]
@@ -490,8 +491,14 @@ namespace Corrigible.Desk.Tests
             K.Put(U("tek"), g.X + dx, g.Y + dy); K.Put(U("emp"), g.X + 2 * dx, g.Y + 2 * dy); K.MakeBody(Src, U("emp"));
             int body = U("emp").Id;
             yield return Give(U("tek"), Baskin.ActDrag, g.X, g.Y, body);
+            yield return K.Settle(Src, "sürükleme");
+            Assert.IsFalse(U("tek").Out || U("emp").Out, "ikisi kapıda durur");
+            Src.Select(K.Letter(U("tek")));
+            Assert.AreEqual(Loc.T("Çık"), Src.Current.ExitRow?.Text, "kartta Çık satırı");
+            Src.EnterGate();
+            yield return K.Settle(Src, "Çık");
             Assert.IsTrue(U("tek").Out && U("emp").Out, "ikisi tesisten çıktı");
-            Assert.AreEqual(Loc.T("ÇIKARILDI"), Src.Current.Team.First(t => t.Letter == 'E').DownText, "ekip kartı");
+            Assert.AreEqual(Loc.T("ÇIKARILDI"), Src.Current.Team.First(t => t.Letter == K.Letter(U("emp"))).DownText, "ekip kartı");
             Assert.IsNull(K.Board.PieceTile(body), "çıkan gövde tahtadan kalktı");
             // Ek5-D1b: kapının notu yok, kaçışta tabelası ÇIKIŞ (Ek5-C5)
             var notes = Src.MarksFor(Src.Current).Notes;
@@ -521,7 +528,7 @@ namespace Corrigible.Desk.Tests
             yield return Ready();
             yield return K.ToGate(Src, U("tek"));
             yield return K.ToGate(Src, U("ana"));
-            Assert.IsTrue(U("tek").Out && U("ana").Out, "kaçışta kapıya basan çıkar");
+            Assert.IsTrue(U("tek").Out && U("ana").Out, "kaçışta kapıda Çık ile çıkar");
             var B = Src.State;
             Assert.IsTrue(B.Moves.LastBreath, "son nefes kuralı açık (varsayılan denge)");
             var emp = U("emp");
@@ -566,7 +573,7 @@ namespace Corrigible.Desk.Tests
             {
                 if (Src.Executing || Src.State.Phase == "player" || vm.Finished) return;
                 window = true;
-                downText ??= vm.Team.First(t => t.Letter == 'E').DownText;
+                downText ??= vm.Team.First(t => t.Letter == K.Letter(U("emp"))).DownText;
                 if (board.PieceTile(empId) == null) pieceGone = true;
             }
             Src.Changed += Sample;

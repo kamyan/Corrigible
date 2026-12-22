@@ -305,12 +305,12 @@ namespace Corrigible.Desk.Tests
             Gear(t, FacilityGear.Wire, 2);
             var at = new Baskin.Pt(t.X + 1, t.Y);
             Assert.IsTrue(Baskin.DoAction(B, t.Id, Baskin.ActWire, at.X, at.Y));
-            Assert.AreEqual(Loc.F("{0} tel ördü.", Baskin.UnitTypes["tek"].Name), Last());
+            Assert.AreEqual(Loc.F("{0} tel ördü.", t.PersonName), Last(), "kayıt 28: telsiz kişinin adını yazar");
             Baskin.Undo(B);
             t = Team(B, "tek");
             Gear(t, FacilityGear.Decoy, 1);
             Assert.IsTrue(Baskin.DoAction(B, t.Id, Baskin.ActDecoy, at.X, at.Y));
-            Assert.AreEqual(Loc.F("{0} {1} kurdu.", Baskin.UnitTypes["tek"].Name, DeskText.Lower(Loc.T("Yürüyen yem"), DeskLang.Tr)), Last());
+            Assert.AreEqual(Loc.F("{0} {1} kurdu.", t.PersonName, DeskText.Lower(Loc.T("Yürüyen yem"), DeskLang.Tr)), Last());
         }
 
         /// <summary>

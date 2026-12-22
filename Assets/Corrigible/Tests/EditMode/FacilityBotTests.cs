@@ -852,14 +852,15 @@ namespace Corrigible.Tests
             Assert.IsNull(CampaignBot.SiegeChoice(sim, savun), "karar verildi");
         }
 
-        /// <summary>"hep": savunma verilemiyorsa (kit eksik: pano denetimi) bırakır ve reddi sayar (C defNoSquad).</summary>
+        /// <summary>"hep": savunma verilemiyorsa (kadro eksik: pano denetimi; kayıt 28'de kit şart değil) bırakır ve reddi sayar (C defNoSquad).</summary>
         [Test]
         public void Plan_Siege_NoSquad_Yields()
         {
             var sim = SiegeSim(79);
             ShelterEventKit.FillSquad(sim);
+            // Kayıt 28: kit şart değil; 1. cep boşalınca kadro üç kişi değildir
             var tek = sim.Board.People.First(p => p.Job == "tek");
-            sim.Board.Equipment.RemoveAll(x => x.OwnerId == tek.Id && x.Kind == "kit_tek");
+            tek.Job = "rest";
             Assert.IsNotNull(sim.DefendSectorCheck());
             Assert.AreEqual("yield", CampaignBot.SiegeChoice(sim, "hep"));
             var bot = new CampaignBot { Savun = "hep" };

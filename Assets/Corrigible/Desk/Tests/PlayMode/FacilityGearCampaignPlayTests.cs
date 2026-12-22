@@ -141,7 +141,8 @@ namespace Corrigible.Desk.Tests
 
         static string Person(List<SquadSlot> squad, string type)
         {
-            var slot = squad.FirstOrDefault(s => s.Type == type);
+            // Kayıt 28: kadro tek türdür; eski rol kimliği kişinin cebi (Job: tek/emp/ana)
+            var slot = squad.FirstOrDefault(s => s.Type == type || Sim.Board.Person(s.PersonId)?.Job == type);
             Assert.IsNotNull(slot, "kadroda " + type);
             return slot.PersonId;
         }

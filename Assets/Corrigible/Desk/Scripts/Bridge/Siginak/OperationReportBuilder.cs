@@ -304,7 +304,9 @@ namespace Corrigible.Desk.Bridge
                         var titles = FacilityTitles.Order.Where(t => FacilityTitles.Has(o.NewTitles, t)).Select(FacilityTitles.Name);
                         state = Loc.F("Yeni unvan · {0} · {1}", string.Join(" / ", titles), state);
                     }
-                    d.Results.Add(new OperationRow { Label = Loc.F("{0} · {1}", o.PersonName, Baskin.UnitTypes[o.Type].Short), Value = state,
+                    // Kayıt 28: kadro tek türdür; etiket kişinin adı (rol harfi yok). Eski türlerde ad · rol harfi.
+                    string label = o.Type == Baskin.FieldType && !string.IsNullOrEmpty(o.PersonName) ? o.PersonName : Loc.F("{0} · {1}", o.PersonName, Baskin.UnitTypes[o.Type].Short);
+                    d.Results.Add(new OperationRow { Label = label, Value = state,
                         Tone = o.Dead || o.Down ? OperationTone.Alert : OperationTone.Plain });
                 }
                 return;
@@ -477,14 +479,23 @@ namespace Corrigible.Desk.Bridge
             return b;
         }
 
-        /// <summary>Rol yuvarlağının rengi (ekip figürünün rol renkleri).</summary>
+        /// <summary>Kişi yuvarlağının rengi. Kayıt 28: roller kalktı; kadro (<see cref="Baskin.FieldType"/>) ekip figürünün kenar rengini
+        /// taşır. Eski türler rol renklerinde kalır.</summary>
         static string RoleColor(string type) => type switch
         {
+            Baskin.FieldType => "team.rim",
             "tek" => "team.technician",
             "emp" => "team.empSpecialist",
             "ana" => "team.analyst",
             _ => "ink2",
         };
+
+        /// <summary>Kayıt 28: SAHA ustalığının harfi (TR S, EN F), panonun ustalık harfleriyle aynı çeviri anahtarından.</summary>
+        static string FieldMark()
+        {
+            var parts = Loc.T(Loc.N("S Ü M")).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length > 0 ? parts[0] : "S";
+        }
 
         /// <summary>S16: yara alt satırı simülasyondan (BoardPreviewText.CloseHeal): "CAN 3/4 · kapanışta +1"; yarım tayında "+0 · yarım tayın".</summary>
         public static string InjuryLine(int hp, int max, int heal, bool half) => half && heal <= 0
@@ -508,7 +519,9 @@ namespace Corrigible.Desk.Bridge
                 var type = Baskin.UnitTypes[o.Type];
                 var p = new OperationPerson
                 {
-                    PersonId = o.PersonId, Role = type.Short, RoleColorKey = RoleColor(o.Type),
+                    // Kayıt 28: diskte kişinin adının baş harfi (görev fişi ve kadro raporuyla aynı); eski türlerde rol harfi
+                    PersonId = o.PersonId, Role = o.Type == Baskin.FieldType && !string.IsNullOrEmpty(o.PersonName) ? Baskin.NameInitial(o.PersonName) : type.Short,
+                    RoleColorKey = RoleColor(o.Type),
                     Name = string.IsNullOrEmpty(o.PersonName) ? type.Name : o.PersonName, Lost = o.Dead,
                 };
                 p.Outcome = o.Dead ? string.Empty
@@ -522,8 +535,9 @@ namespace Corrigible.Desk.Bridge
                     int gain = Math.Max(0, Math.Min(Math.Max(0, sim.B.boardExpertAt) - (was?.Skill(o.Type) ?? 0), Math.Max(0, sim.B.boardWorkGain)));
                     int tier = sim.BoardSkillTier(now, o.Type), xp = now.Skill(o.Type);
                     int next = tier == 0 ? sim.B.boardTrainedAt : tier == 1 ? sim.B.boardExperiencedAt : tier == 2 ? sim.B.boardExpertAt : -1;
-                    p.Xp = next > 0 ? Loc.F("{0} +{1} · kademe {2} ({3}/{4})", type.Short, gain, tier, xp, next)
-                                    : Loc.F("{0} +{1} · kademe {2}", type.Short, gain, tier);
+                    string mark = o.Type == Baskin.FieldType ? FieldMark() : type.Short;   // kayıt 28: SAHA ustalığı
+                    p.Xp = next > 0 ? Loc.F("{0} +{1} · kademe {2} ({3}/{4})", mark, gain, tier, xp, next)
+                                    : Loc.F("{0} +{1} · kademe {2}", mark, gain, tier);
                 }
                 if (o.NewTitles != FacilityTitle.None)
                     p.Title = Loc.F("yeni unvan: {0}", string.Join(" / ", FacilityTitles.Order.Where(t => FacilityTitles.Has(o.NewTitles, t)).Select(FacilityTitles.Name)));

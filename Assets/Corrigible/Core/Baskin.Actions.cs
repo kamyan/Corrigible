@@ -36,7 +36,7 @@ namespace Corrigible.Core
         /// yayıcının canı ve erimi, parazitin kısalttığı tur, makine aklının hat cezası.</summary>
         public readonly int DoubleWalls, DoubleWallCharges, CutterDamage, ShortClampTurns, EmitterHp, EmitterRange, JamTurns;
         public readonly double LinePenalty;
-        /// <summary>Cevap tarifleri (ekip düzeyinde; emirdeki <see cref="RaidParams.Answers"/>): Söküm anahtarı (Teknisyen sabotajı cıvatayı
+        /// <summary>Cevap tarifleri (ekip düzeyinde; emirdeki <see cref="RaidParams.Answers"/>): Söküm anahtarı (Levye sabotajı cıvatayı
         /// söker), Delici şarj (çift cidarın bedeli <see cref="PiercerCharges"/>), Çelik tel seti (tele can), Yedek röle (kelepçeye tur),
         /// Çift zemberek (aygıtlara tur). Cevap yoksa 0/false.</summary>
         public readonly bool Unbolt, Piercer;
@@ -220,7 +220,8 @@ namespace Corrigible.Core
 
         /// <summary>
         /// Eylemin hedeften bağımsız önkoşulu: tesis odası, evre "player", tahtadaki ekip birimi; Ability bedelinde
-        /// <see cref="CanAct"/>, öbürlerinde <see cref="CanMove"/>. Fırlatmada uzman taşıyıcıdır, menfezde Analist'tir. Aşama 8: aygıt
+        /// <see cref="CanAct"/>, öbürlerinde <see cref="CanMove"/>. Fırlatmada uzman taşıyıcıdır; menfezden her uzman geçer (kayıt 28); menfez ucuna
+        /// yürüyerek basan, yeteneğini kullanmadıkça yürüyüşü bitmiş olsa da o uçtan geçer (<see cref="Unit.VentStep"/>, 22 Aralık 2026). Aşama 8: aygıt
         /// hiçbir eylem veremez; uzman <see cref="ActionKinds"/>'ı ve taşıdığı ekipmanın eylemini (hakkı yetiyorsa) verir; köpek ve
         /// tutsak yalnız kendi eylemlerini (<see cref="UnitActionKinds"/>).
         /// </summary>
@@ -228,14 +229,13 @@ namespace Corrigible.Core
         {
             if (B == null || u == null || B.Room == null || B.Moves == null || Array.IndexOf(AllActionKinds, kind) < 0) return false;
             if (B.Phase != "player" || u.Side != 'p' || !OnBoard(u) || IsGadget(u)) return false;
-            if (!(CostOf(kind) == ActionCost.Ability ? CanAct(B, u) : CanMove(B, u))) return false;
+            if (!(CostOf(kind) == ActionCost.Ability ? CanAct(B, u) : CanMove(B, u) || kind == ActVent && AtVentAfterWalk(B, u))) return false;
             // §B.9 su basmış bölme: yetenek harcayan hamle (koşu, sürükle) suda yapılmaz; menfez yürüyüştür
             if (CostOf(kind) == ActionCost.MoveAndAbility && InFlood(B, u.X, u.Y)) return false;
             if (!IsSpecialist(u)) return UnitCanAction(B, u, kind);
             if (Array.IndexOf(UnitActionKinds, kind) >= 0) return false;
             if (Array.IndexOf(GearActionKinds, kind) >= 0) return u.Gear == GearOf(kind) && u.GearLeft >= (kind == ActPlank ? B.Moves.PlankCost : 1);
             if (kind == ActThrow && B.Carrier != u.Id) return false;
-            if (kind == ActVent && u.Type != "ana") return false;
             return true;
         }
 
@@ -292,6 +292,7 @@ namespace Corrigible.Core
         /// <summary>Kuralın kendisi (doğrulanmış eylem) ve bedeli.</summary>
         static void ApplyAction(BState B, Unit u, string kind, int x, int y, int other)
         {
+            int ox = u.X, oy = u.Y;
             switch (kind)
             {
                 case ActAmbush: ApplyAmbush(B, u, x, y); break;
@@ -302,6 +303,8 @@ namespace Corrigible.Core
                 case ActVent: ApplyVent(B, u, x, y); break;
                 default: ApplyGear(B, u, kind, x, y); break;
             }
+            // 22 Aralık 2026: kapıya sürüklenen gövde, sürükleyen yerinden ayrılınca bırakılır (yerinde yapılan hamle bırakmaz; ApplyDrag yeniden yazar)
+            if (kind != ActDrag && (u.X != ox || u.Y != oy)) u.GateBody = 0;
             if (CostOf(kind) == ActionCost.Move) u.Moved = true;
             else
             {
@@ -408,8 +411,9 @@ namespace Corrigible.Core
 
         /// <summary>
         /// Sürükleme (belge §4.3): uzman varış karesine yürür, gövde onun yolda bıraktığı kareye (yolun varıştan önceki karesi; tek
-        /// adımda uzmanın başlangıç karesi; kapı kareleri atlanır) gelir. Varış kapı karesiyse (yalnız kaçışta) ikisi de çıkar (gövdenin karesi
-        /// uzmanınki, Out: tesisten çıkarıldı). Varış karesindeki yerdeki yükü uzman alır.
+        /// adımda uzmanın başlangıç karesi; kapı kareleri atlanır) gelir. Varış kapı karesiyse (yalnız kaçışta) gövde uzmanın karesine gelir ve
+        /// ikisi kapıda durur (22 Aralık 2026; eskiden ikisi de hemen çıkardı): uzman Çık satırıyla (<see cref="EnterGate"/>) gövdeyle birlikte çıkar.
+        /// Varış karesindeki yerdeki yükü uzman alır.
         /// Fx "drag": Unit gövde, X/Y eski kare, Dx/Dy yeni kareye fark.
         /// </summary>
         static void ApplyDrag(BState B, Unit u, int x, int y, int bodyId)
@@ -417,7 +421,7 @@ namespace Corrigible.Core
             var body = ById(B, bodyId);
             var path = WalkPath(B, u, DragRange(B, u), x, y);
             bool gate = IsGateTile(B, x, y);
-            // Gövde yalnız varışta (sürükleyenle birlikte) çıkar: yol kapı karesinden geçiyorsa gövde yoldaki kapı olmayan son kareye
+            // Gövde kapıya yalnız varışta (sürükleyenin karesine) gelir: yol kapı karesinden geçiyorsa gövde yoldaki kapı olmayan son kareye
             // bırakılır (yoksa yerinde kalır); kapının üstünde yatan gövde oyuncuyu yanıltırdı
             int i = path.Count - 2;
             while (i >= 0 && IsGateTile(B, path[i].X, path[i].Y)) i--;
@@ -428,10 +432,8 @@ namespace Corrigible.Core
             AddFx(B, new Fx { K = "drag", Unit = body.Id, X = body.X, Y = body.Y, Dx = bx - body.X, Dy = by - body.Y });
             u.X = x; u.Y = y;
             body.X = bx; body.Y = by;
+            if (gate) u.GateBody = body.Id;
             PickCargo(B, u);
-            if (!gate) return;
-            Evacuate(B, u);
-            body.Out = true;
         }
 
         // ---------- Yük ----------
@@ -444,7 +446,7 @@ namespace Corrigible.Core
             B.Carrier = u.Id;
             B.CargoX = B.CargoY = -1;
             AddFx(B, new Fx { K = "cargo-pick", X = u.X, Y = u.Y, Unit = u.Id });
-            Say(B, Loc.F("{0} yükü yerden aldı.", UnitTypes[u.Type].Name), "good");
+            Say(B, Loc.F("{0} yükü yerden aldı.", UnitName(u)), "good");
         }
 
         /// <summary>Fırlatmanın alıcıları: her yönde 1..<see cref="MoveRules.ThrowRange"/> kare; aradaki kareler geçilebilir ve ayakta
@@ -475,7 +477,7 @@ namespace Corrigible.Core
             B.Carrier = to.Id;
             RecordWork(B, u, FacilityTitle.Thrower);
             AddFx(B, new Fx { K = "throw", X = x, Y = y, Unit = u.Id, N = to.Id });
-            Say(B, Loc.F("{0} yükü fırlattı; yükü artık {1} taşıyor.", UnitTypes[u.Type].Name, UnitTypes[to.Type].Name), "good");
+            Say(B, Loc.F("{0} yükü fırlattı; yükü artık {1} taşıyor.", UnitName(u), UnitName(to)), "good");
         }
 
         // ---------- Pusu ----------
@@ -504,7 +506,7 @@ namespace Corrigible.Core
             u.AmbushDir = Array.FindIndex(Dirs, d => d[0] == dx && d[1] == dy);
             u.AmbushX = u.X; u.AmbushY = u.Y;
             AddFx(B, new Fx { K = "ambush", X = u.X, Y = u.Y, Dx = dx, Dy = dy, Unit = u.Id });
-            Say(B, Loc.F("{0} pusu kurdu.", UnitTypes[u.Type].Name), "sys");
+            Say(B, Loc.F("{0} pusu kurdu.", UnitName(u)), "sys");
         }
 
         /// <summary>Pusu hattının kareleri (kurulduğu kareden 1..<see cref="MoveRules.AmbushRange"/>): tahta dışı, duvar, nesne ya da
@@ -546,7 +548,7 @@ namespace Corrigible.Core
                     if (t.Side == 'e')
                     {
                         AddFx(B, new Fx { K = "ambush-hit", X = x, Y = y, Unit = t.Id, N = u.Id });
-                        Say(B, Loc.F("Pusu: {0} vuruldu.", UnitTypes[t.Type].Name), "good");
+                        Say(B, Loc.F("Pusu: {0} vuruldu.", UnitName(t)), "good");
                         // Aşama 10: pusu isabeti yalnız ölçüm anahtarıyla "aygıt"a sayılır (K6)
                         if (B.Moves.TallyAmbush) CountTally(B, FacilityCounters.Gadget);
                         RecordWork(B, u, FacilityTitle.Marksman);
@@ -627,7 +629,7 @@ namespace Corrigible.Core
             int dx = Math.Sign(x - u.X), dy = Math.Sign(y - u.Y);
             int ex = x - dx, ey = y - dy;
             AddFx(B, new Fx { K = "rush", X = u.X, Y = u.Y, Dx = ex - u.X, Dy = ey - u.Y, Unit = u.Id, N = e.Id });
-            Say(B, Loc.F("{0} koşu darbesi indirdi.", UnitTypes[u.Type].Name), "good");
+            Say(B, Loc.F("{0} koşu darbesi indirdi.", UnitName(u)), "good");
             CountTally(B, FacilityCounters.Push);
             RecordWork(B, u, FacilityTitle.Ram);
             u.X = ex; u.Y = ey;
@@ -686,20 +688,21 @@ namespace Corrigible.Core
             B.HoldId = u.Id;
             B.HoldX = x; B.HoldY = y;
             AddFx(B, new Fx { K = "hold", X = x, Y = y, Unit = u.Id });
-            Say(B, crate ? Loc.F("{0} büyük sandığı tutuyor: ikinci uzman bu tur gelmeli.", UnitTypes[u.Type].Name)
-                : Loc.F("{0} kepengi tutuyor: ikinci uzman bu tur gelmeli.", UnitTypes[u.Type].Name), "sys");
+            Say(B, crate ? Loc.F("{0} büyük sandığı tutuyor: ikinci uzman bu tur gelmeli.", UnitName(u))
+                : Loc.F("{0} kepengi tutuyor: ikinci uzman bu tur gelmeli.", UnitName(u)), "sys");
         }
 
         // ---------- Menfez ----------
         /// <summary>
-        /// Menfezin hedefi (yalnız Analist): uzman bir menfez ucundaysa (uzaklık 0) ya da ucu yürüyüşüyle d adımda varılabiliyorsa ve
-        /// d &lt; yürüyüş, aynı numaralı öbür uç (üstünde ayakta birim yoksa) hedeftir. Gövde ve yük öbür ucu kapatmaz.
+        /// Menfezin hedefi (her uzman; kayıt 28'den önce yalnız Analist): uzman bir menfez ucundaysa (uzaklık 0) ya da ucu yürüyüşüyle d adımda varılabiliyorsa ve
+        /// d &lt; yürüyüş, aynı numaralı öbür uç (üstünde ayakta birim yoksa) hedeftir. Gövde ve yük öbür ucu kapatmaz. Yürüyüşü bitmiş (menfez ucuna
+        /// yürümüş, <see cref="Unit.VentStep"/>) uzman yalnız durduğu uçtan girer.
         /// </summary>
         static List<Pt> VentTargets(BState B, Unit u)
         {
             var o = new List<Pt>();
             int range = WalkRange(u);
-            var dist = WalkDist(B, u, range);
+            var dist = VentDist(B, u);
             foreach (var near in AllTiles())
             {
                 int n = CellAt(B, near.X, near.Y).Vent;
@@ -713,6 +716,14 @@ namespace Corrigible.Core
             }
             return o;
         }
+
+        /// <summary>Menfez ucuna yürüyüp yürüyüşü biten (<see cref="Unit.VentStep"/>), yeteneğini kullanmamış ve hâlâ bir menfez ucunda duran ekip birimi.</summary>
+        static bool AtVentAfterWalk(BState B, Unit u) =>
+            u.VentStep && !u.Acted && B.Phase == "player" && u.Side == 'p' && OnBoard(u) && !IsGadget(u) && CellAt(B, u.X, u.Y).Vent != 0;
+
+        /// <summary>Menfeze girilebilecek karelerin uzaklığı: yürüyebilen için <see cref="WalkDist"/>, yürüyüşü bitmiş için yalnız durduğu kare (0).</summary>
+        static Dictionary<int, int> VentDist(BState B, Unit u) =>
+            CanMove(B, u) ? WalkDist(B, u, WalkRange(u)) : new Dictionary<int, int> { [u.Y * N + u.X] = 0 };
 
         /// <summary>Uzmanın karesi (0) ve <see cref="Walk"/>'ın vardığı karelerin BFS uzaklığı (y*8+x → adım).</summary>
         static Dictionary<int, int> WalkDist(BState B, Unit u, int move)
@@ -737,18 +748,19 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Menfez (belge §4.6): Analist öbür uca geçer (yürüyüşü orada biter, yeteneği kullanılabilir kalır); öbür uçtaki yükü alır.
+        /// Menfez (belge §4.6): uzman öbür uca geçer (yürüyüşü orada biter, yeteneği kullanılabilir kalır); öbür uçtaki yükü alır.
         /// Fx "vent": X/Y yakın uç, Dx/Dy öbür uca fark, Unit uzman.
         /// </summary>
         static void ApplyVent(BState B, Unit u, int x, int y)
         {
             int n = CellAt(B, x, y).Vent;
-            var dist = WalkDist(B, u, WalkRange(u));
+            var dist = VentDist(B, u);
             var near = AllTiles().Where(t => (t.X != x || t.Y != y) && CellAt(B, t.X, t.Y).Vent == n && dist.ContainsKey(t.Y * N + t.X))
                 .OrderBy(t => dist[t.Y * N + t.X]).First();
             AddFx(B, new Fx { K = "vent", X = near.X, Y = near.Y, Dx = x - near.X, Dy = y - near.Y, Unit = u.Id });
-            Say(B, Loc.F("{0} menfezden geçti.", UnitTypes[u.Type].Name), "good");
+            Say(B, Loc.F("{0} menfezden geçti.", UnitName(u)), "good");
             u.X = x; u.Y = y;
+            u.VentStep = false;
             PickCargo(B, u);
         }
 

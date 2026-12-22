@@ -254,7 +254,7 @@ namespace Corrigible.Desk.Tests
         {
             var sim = Retired();
             var s = PlanningBoardSnapshotBuilder.Build(sim, new BoardUiState { SelectedId = sim.Board.People[0].Id }, Loc.Lang == Loc.English, false, false);
-            Array.Copy(tiers ?? new int[5], s.Folder.Card.MasteryTiers, 5);
+            Array.Copy(tiers ?? new int[PlanningBoardData.Subjects.Length], s.Folder.Card.MasteryTiers, PlanningBoardData.Subjects.Length);
             PlanningBoardSnapshotBuilder.PaperDossier(s, file);
             return s.Folder.PaperRows.Select(r => r.Label + "=" + (r.Value ?? string.Join(" · ", s.Folder.Skills.Select(k => k.Name + " " + k.Tier)))).ToArray();
         }
@@ -274,7 +274,7 @@ namespace Corrigible.Desk.Tests
         public void DossierRows_Founder_HasNoDecision()
         {
             var founder = new ResidentAdmissionFile { Founder = true, ArrivalShift = 0, AcceptedShift = 0, RestrictedUntil = -1, Tier = -1 };
-            CollectionAssert.AreEqual(new[] { "KAYIT=V.001 · kurucu", "İZLER=bulgu yok", "USTALIK=Analist 1" }, Rows(founder, new[] { 0, 0, 1, 0, 0 }));
+            CollectionAssert.AreEqual(new[] { "KAYIT=V.001 · kurucu", "İZLER=bulgu yok", "USTALIK=Saha 1" }, Rows(founder, new[] { 1, 0, 0 }));
             English();
             CollectionAssert.AreEqual(new[] { "RECORD=S.001 · founder", "TRACES=no findings" }, Rows(founder));
         }
@@ -370,11 +370,11 @@ namespace Corrigible.Desk.Tests
         public void DossierRows_Skills_OnlyEarned_HighestFirst()
         {
             string Last(params int[] tiers) => Rows(Door(0, "kefil", "Robin"), tiers).Last();
-            Assert.AreEqual("İZLER=bulgu yok", Last(0, 0, 0, 0, 0), "ustalık yoksa satır yok");
-            Assert.AreEqual("USTALIK=Üretim 2 · Analist 1", Last(0, 0, 1, 2, 0), "tasarımın satırı");
-            Assert.AreEqual("USTALIK=Mutfak 3 · Teknisyen 1 · EMP 1 · Analist 1 · Üretim 1", Last(1, 1, 1, 1, 3));
+            Assert.AreEqual("İZLER=bulgu yok", Last(0, 0, 0), "ustalık yoksa satır yok");
+            Assert.AreEqual("USTALIK=Üretim 2 · Saha 1", Last(1, 2, 0), "tasarımın satırı");
+            Assert.AreEqual("USTALIK=Mutfak 3 · Saha 1 · Üretim 1", Last(1, 1, 3));
             English();
-            Assert.AreEqual("MASTERY=Production 2 · Analyst 1", Last(0, 0, 1, 2, 0));
+            Assert.AreEqual("MASTERY=Production 2 · Field 1", Last(1, 2, 0));
         }
 
         /// <summary>Damga: durum etiketi (TagText) önce; yoksa GÖZETİM'deki kişide cebin kutularının sayısı; ikisi de yoksa damga yok.</summary>

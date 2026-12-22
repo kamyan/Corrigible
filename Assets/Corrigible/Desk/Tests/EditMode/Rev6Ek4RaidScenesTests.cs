@@ -39,7 +39,10 @@ namespace Corrigible.Desk.Tests
         static Dictionary<int, int> Woke(LiveRaidDataSource live) =>
             (Dictionary<int, int>)typeof(Corrigible.Game.Raid.RaidBoard3D).GetField("woke", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(live.Board);
 
-        static Baskin.Unit Mate(Baskin.BState B, char letter) => B.Units.Single(u => Baskin.IsSpecialist(u) && Baskin.UnitTypes[u.Type].Short[0] == letter);
+        static Baskin.Unit Mate(Baskin.BState B, char letter) => B.Units.Single(u => Baskin.IsSpecialist(u) && Rev6Ek4RaidScenes.Is(u, letter));
+
+        /// <summary>Kayıt 28: tasarım harfinin (T, E, A) seçim anahtarı (cep sırası '1'–'3', <see cref="Baskin.UnitKey"/>).</summary>
+        static char Key(Baskin.BState B, char letter) => Baskin.UnitKey(B, Mate(B, letter));
 
         [TestCaseSource(nameof(Cards))]
         public void Card_LaysTheDesignBoard(string card)
@@ -84,13 +87,14 @@ namespace Corrigible.Desk.Tests
                         break;
                     case "R02":
                         Assert.IsTrue(live.Current.Team.Any(t => t.Dog), "köpeğin kartı");
-                        live.Select('T');
+                        // Kayıt 28: seçim anahtarı cep sırası (Baskin.UnitKey); tasarımın T'si 1. cep
+                        live.Select(Key(B, 'T'));
                         live.Hover(new Vector2Int(5, 3));
-                        Assert.AreEqual('T', live.Selected);
+                        Assert.AreEqual(Key(B, 'T'), live.Selected);
                         Assert.AreEqual(new Vector2Int(5, 3), live.Current.MovePath.LastOrDefault(), "F5'e yürüyüş yolu (E7 → E6 → E5 → F5)");
                         break;
                     case "R03":
-                        live.Select('E');
+                        live.Select(Key(B, 'E'));
                         live.Arm();
                         Assert.IsTrue(live.Current.AbilityArmed, "EMP kurulu");
                         // Ek5-D7a: kartın anı; robotun okunda çarpı, hedefinde targetX, öbür niyetler sürer. Sunum: Core'un niyeti durur
@@ -140,13 +144,13 @@ namespace Corrigible.Desk.Tests
                         Assert.AreEqual(Baskin.DoorReachState.Cannot, reach[Mate(B, 'A').Id], "Quinn kapıya uzak");
                         // Tasarımın AB.A({ mv: 'used' })'u: Quinn'in hareketi kullanıldı, seçilince yürüyüş alanı çizilmez (hl'de walk yok)
                         Assert.IsFalse(Baskin.CanMove(B, Mate(B, 'A')), "Quinn'in hareketi kullanıldı");
-                        live.Select('A');
-                        Assert.AreEqual('A', live.Selected, "Quinn seçili");
+                        live.Select(Key(B, 'A'));
+                        Assert.AreEqual(Key(B, 'A'), live.Selected, "Quinn seçili");
                         Assert.IsEmpty(live.Current.Moves, "Quinn'in yürüyüş alanı yok");
                         live.EndTurn();
                         Assert.IsTrue(live.Current.EndConfirm, "hakkı duran uzmanların onayı");
                         Assert.IsNotEmpty(live.Current.Unused, "onayın satırları");
-                        Assert.IsFalse(live.Current.Unused.Single(u => u.Letter == 'A').Move, "Quinn'in hareketi kullanıldı");
+                        Assert.IsFalse(live.Current.Unused.Single(u => u.Letter == Key(B, 'A')).Move, "Quinn'in hareketi kullanıldı");
                         live.Cancel();
                         break;
                     }
@@ -898,7 +902,8 @@ namespace Corrigible.Desk.Tests
                         if (s.Bridges.Any(b => b.A == (u, v) && b.B == (u + dx, v + dy) || b.B == (u, v) && b.A == (u + dx, v + dy))) mask |= bit;
                     Assert.AreEqual(isolated ? 0 : mask, skin.AppliedMask, card + " " + Sq(u, v) + " köprü maskesi (yalnız tasarımın açık köprüsü)");
                 }
-                if (s.Selected != '\0') Assert.AreEqual(s.Selected, live.Current.UnitCard?.Letter, card + " seçili uzman");
+                // Kayıt 28: kartın harfi (T, E, A) cep sırasıdır; UnitCard.Letter seçim anahtarı (Baskin.UnitKey, '1'–'3')
+                if (s.Selected != '\0') Assert.AreEqual(Key(B, s.Selected), live.Current.UnitCard?.Letter, card + " seçili uzman");
             });
         }
 
@@ -912,6 +917,8 @@ namespace Corrigible.Desk.Tests
         /// (3) Ek5-S163 a: kopya ve kurma niyetinin hedefinde tasarımın hayaleti: kesik halka (Ghost) ve dronun saydam modeli (ghostModel, gölgesiz,
         /// yaw −ghostYawRad).
         /// (4) Ek5-S162 a: EDDY'nin kopya dolabı kitin kabini (Kit_sea.spawnerModel).
+        /// (5) 22 Aralık 2026: boş uyanma karesinde doğacak robotun (dron) kırmızı saydam hayaleti de durur (halka yuvanın arkasında kalıyordu);
+        /// nesneli ya da biri duran uyanma karesinde hayalet yok (orada robot uyanmaz).
         /// </summary>
         [TestCase("A11")]
         [TestCase("A12")]
@@ -953,6 +960,32 @@ namespace Corrigible.Desk.Tests
                 var spawnMarks = (GameObject[])typeof(RaidBoard3D).GetField("spawnMarks", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(board);
                 Assert.IsFalse(spawnMarks.Any(g => g != null && g.activeSelf), "nişangâh yok");
                 if (card == "E2") Assert.AreEqual(3, spawns.Count, "E2: G2, B2, B4");
+                var empty = spawns.Where(k => Baskin.CellAt(B, k % 8, k / 8).O == null && Baskin.UnitAt(B, k % 8, k / 8) == null).ToList();
+                // Nesneli karede uyanma olmaz (EndTurnCore), üstünde biri duran karede uyanma engellenir: hayalet yalnız boş karede
+                if (card == "E2") Assert.IsNotEmpty(empty, card + ": boş uyanma karesi");
+                var wakes = board.WakeGhosts.ToList();
+                CollectionAssert.AreEquivalent(empty, wakes.Select(g => g.key), "uyanma hayaleti boş uyanma karelerinde");
+                foreach (var g in wakes)
+                {
+                    var rs = g.model.GetComponentsInChildren<Renderer>().Where(r => r.enabled).ToList();
+                    Assert.IsNotEmpty(rs);
+                    var mat = rs[0].sharedMaterial;
+                    Assert.IsTrue(rs.All(r => r.sharedMaterials.All(m => m == mat)), "bütün ağlar tek malzemeyle");
+                    Assert.AreEqual(board.DesignMarks.ghostModel.shader, mat.shader, "kopya hayaletinin gölgelendiricisi");
+                    var col = mat.GetColor("_BaseColor");
+                    Assert.Greater(col.r, col.g + 0.3f, "kırmızı");
+                    Assert.AreEqual(RaidBoard3D.WakeGhostAlpha, col.a, 1e-4f, "saydam");
+                    Assert.IsTrue(rs.All(r => r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off), "gölgesiz");
+                    Assert.Less(Vector3.Distance(Flat(g.model.transform.position), Flat(RaidBoard3D.W(g.key % 8, g.key / 8))), 0.01f, "karesinde");
+                    // Gövdesine tıklayan uyanma karesini seçer (arkasındaki kareyi değil): kutular açık, parçanın karesi hayaletin karesi
+                    Assert.IsTrue(g.model.GetComponentsInChildren<Collider>().Any(x => x.enabled), "tıklanır");
+                    var gp = g.model.GetComponent<RaidPiece>();
+                    Assert.AreEqual((g.key % 8, g.key / 8), (gp.X, gp.Y), "kendi karesi");
+                    var top = RaidBoard3D.W(g.key % 8, g.key / 8) + Vector3.up * (gp.VisualHeight * 0.6f);
+                    var ray = board.Camera.ScreenPointToRay(board.Camera.WorldToScreenPoint(top));
+                    var picked = ((int x, int y)?)PickMethod.Invoke(board, new object[] { ray });
+                    Assert.AreEqual((g.key % 8, g.key / 8), picked, "gövdeye tık uyanma karesini seçer");
+                }
 
                 var copies = Baskin.Intents(B).Where(i => (i.Kind == "clone" || i.Kind == "build") && i.HasTarget && !i.TargetNone).Select(i => i.TargetY * 8 + i.TargetX).Except(spawns).ToList();
                 CollectionAssert.AreEquivalent(copies, layer.Shown.Where(m => m.kind == RaidDesignMarkLayer.Kind.Ghost).Select(m => m.y * 8 + m.x), "hayaletin halkası");
@@ -1001,7 +1034,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Ek5-G8a (Ek5-E5b, Ek5-V192): A7'de Walter suda ve kilitli, seçili: kartında KİLİTLİ damgası, satırları (Hareket, yetenek, plaka) kapalı.
+        /// Ek5-G8a (Ek5-E5b, Ek5-V192): A7'de Walter suda ve kilitli, seçili: kartında KİLİTLİ damgası, yetenek satırları kapalı (kayıt 28: Hareket ve plaka satırı yok).
         /// Kilit Core'un (<c>Unit.Locked</c>); kartın turunda yalnız sunum okur.
         /// </summary>
         [Test]
@@ -1017,9 +1050,10 @@ namespace Corrigible.Desk.Tests
                 Assert.IsFalse(Baskin.CanMove(B, walter), "yürüyemez");
                 Assert.IsFalse(Baskin.CanAct(B, walter), "suda eylem yok");
                 var vm = live.Current;
-                Assert.AreEqual('E', vm.UnitCard.Letter, "Walter seçili");
+                // Kayıt 28: kartın harfi seçim anahtarı (cep sırası, Baskin.UnitKey); kartta yalnız kitlerin yetenek satırları (Hareket ve plaka satırı yok)
+                Assert.AreEqual(Baskin.UnitKey(B, walter), vm.UnitCard?.Letter, "Walter seçili");
                 Assert.AreEqual(Loc.T("KİLİTLİ"), vm.UnitCard.Stamp, "damga");
-                Assert.GreaterOrEqual(vm.UnitRows.Length, 3, "satırlar");
+                Assert.GreaterOrEqual(vm.UnitRows.Length, 1, "satırlar: en az EMP kitinin yeteneği");
                 Assert.IsTrue(vm.UnitRows.All(row => row.Used), "bütün satırlar kapalı: " + string.Join(", ", vm.UnitRows.Select(row => row.Text + " " + row.Used)));
             });
         }
@@ -1202,7 +1236,7 @@ namespace Corrigible.Desk.Tests
                 Assert.IsEmpty(r.Hard, r.Text);
                 var B = live.State;
                 var (u, v) = Rev6Ek4RaidScenes.SpecOf("E3").Inspect.Value;
-                Baskin.Unit Who(char letter) => B.Units.First(x => Baskin.IsSpecialist(x) && Baskin.UnitTypes[x.Type].Short[0] == letter);
+                Baskin.Unit Who(char letter) => B.Units.First(x => Baskin.IsSpecialist(x) && Rev6Ek4RaidScenes.Is(x, letter));
                 Baskin.Unit agnes = Who('T'), walter = Who('E'), quinn = Who('A');
                 string[] BeltRows()
                 {
@@ -1216,17 +1250,18 @@ namespace Corrigible.Desk.Tests
                     return c.Rows.Select(x => x.Text).ToArray();
                 }
 
-                // Bandı geçmeyen çıkış yürüyüşü: Agnes B7 → D8, ÇIKAR ve bugünkü çıkış kartı
-                live.Select('T');
+                // Bandı geçmeyen çıkış yürüyüşü: Agnes B7 → D8, KAPIYA ve bugünkü çıkış kartı (kayıt 28: seçim anahtarı cep sırası)
+                live.Select(Baskin.UnitKey(B, agnes));
                 Rehover(live, u, v);
                 Assert.IsFalse(RaidInspectText.FreeSteps(B, live.Current.MovePath)?.Any(f => f) == true, "kurulum: Agnes'in yolu bandı geçmiyor");
                 var tags = ActivePreviewTexts(live.Board);
-                Assert.AreEqual(1, tags.Count, "ÇIKAR");
-                if (tags[0].Box != null) Assert.AreEqual(Loc.T("ÇIKAR"), tags[0].Box.CaptionText);
+                Assert.AreEqual(1, tags.Count, "KAPIYA");
+                // 22 Aralık 2026: kapıya basan çıkmaz (Çık satırı): yazı ÇIKAR değil KAPIYA
+                if (tags[0].Box != null) Assert.AreEqual(Loc.T("KAPIYA"), tags[0].Box.CaptionText);
                 Assert.AreEqual(Loc.T("Çıkış"), live.Current.HoverCard.Title, "bugünkü çıkış kartı");
                 Assert.IsFalse(live.Current.HoverCard.Rule.HasValue, "şeritsiz");
 
-                live.Select('A');
+                live.Select(Baskin.UnitKey(B, quinn));
                 Assert.AreEqual(quinn.Id, B.Carrier, "kurulum: yük Quinn'de");
                 // Walter F7'de yatıyor: yükü taşıyan çıkarken Agnes kalır
                 walter.Dead = true; walter.Hp = 0;
@@ -1238,14 +1273,14 @@ namespace Corrigible.Desk.Tests
                 agnes.Out = true; B.Carrier = 0; B.CargoX = agnes.X; B.CargoY = agnes.Y;
                 left = FacilityRaidText.LeftBehindRow(B);
                 StringAssert.Contains(FacilityMoveText.Who(walter), left.Text);
-                CollectionAssert.AreEqual(new[] { "3 adım: 1 + bant + 2", "son uzman çıkar: baskın biter", left.Text }, BeltRows());
+                CollectionAssert.AreEqual(new[] { "3 adım: 1 + bant + 2", "son uzman: çıkınca baskın biter", left.Text }, BeltRows());
 
                 // Yük köpekte, köpek tahtada: son uzman çıkarsa yük kaybedilir
                 int hp = Baskin.UnitTypes["kopek"].Hp;
                 var dog = new Baskin.Unit { Id = B.NextId++, Type = "kopek", Side = 'p', Class = Baskin.ClassDog, Owner = 0, X = agnes.X, Y = agnes.Y, Hp = hp, Max = hp };
                 B.Units.Add(dog); B.CargoX = B.CargoY = -1; B.Carrier = dog.Id;
                 left = FacilityRaidText.LeftBehindRow(B);
-                CollectionAssert.AreEqual(new[] { "3 adım: 1 + bant + 2", "son uzman çıkar: baskın biter", left.Text, "Köpek yükle kalırsa yük kaybedilir" }, BeltRows());
+                CollectionAssert.AreEqual(new[] { "3 adım: 1 + bant + 2", "son uzman: çıkınca baskın biter", left.Text, "Köpek yükle kalırsa yük kaybedilir" }, BeltRows());
             });
         }
 

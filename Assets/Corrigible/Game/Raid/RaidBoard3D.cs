@@ -331,6 +331,14 @@ namespace Corrigible.Game.Raid
         // Ek5-H2 (Ek5-S163 a): kopya niyetinin hedefleri (tasarımın hayaleti: kesik halka + saydam model; model kare başına, türüyle)
         readonly HashSet<int> dGhost = new HashSet<int>();
         readonly Dictionary<int, (string type, GameObject model)> cloneGhosts = new Dictionary<int, (string, GameObject)>();
+        // 22 Aralık 2026: saldırıda uyanma karesinde (boşken) doğacak robotun kırmızı saydam hayaleti; halka altında kalır
+        readonly HashSet<int> dWake = new HashSet<int>();
+        readonly Dictionary<int, GameObject> wakeGhosts = new Dictionary<int, GameObject>();
+        /// <summary>Uyanma hayaletinin malzemesi: bütün tahtaların ortak tek kopyası (düzenleme modunda OnDestroy çalışmadığından tahta başına
+        /// kopya birikirdi); kaynak malzeme ya da renk değişince yenilenir.</summary>
+        static Material wakeGhostMaterial;
+        static Material wakeGhostSource;
+        static Color wakeGhostColor;
         // Ek5-B5: binalı ya da nesneli kareler (üzerine gelinince hoverObj), menfez çiftinin uçları (durağan işaret), niyeti iptal edilmiş
         // gösterilen makineler (hedefleri targetX; sonraki Sync'e dek) ve niyetini uygulamış olanlar (sonra düşseler de iptal sayılmaz)
         readonly HashSet<int> dSolid = new HashSet<int>(), dVent = new HashSet<int>(), dCut = new HashSet<int>(), dDone = new HashSet<int>();
@@ -416,12 +424,12 @@ namespace Corrigible.Game.Raid
             design?.Release();
             design = designMarks != null && designMarks.Ready ? new RaidDesignMarkLayer(designMarks, marksRoot) : null;
             // Hayaletlerin modelleri marksRoot'la gitti
-            cloneGhosts.Clear();
+            cloneGhosts.Clear(); wakeGhosts.Clear();
             ruleLayer = ruleMarks != null && ruleMarks.Ready ? new RaidRuleMarkLayer(ruleMarks, marksRoot) : null;
             floorLayer = lib != null && lib.floorOverlays != null && lib.floorOverlays.Ready ? new RaidFloorOverlayLayer(lib.floorOverlays, marksRoot) : null;
             cardFloor.Clear();
             dWalk.Clear(); dTarget.Clear(); dBrackets.Clear(); dGate.Clear(); dIncoming.Clear(); dRings.Clear(); dSolid.Clear(); dVent.Clear(); dCut.Clear(); dDone.Clear();
-            dGhost.Clear();
+            dGhost.Clear(); dWake.Clear();
             dExit = dNoHover = dNoSel = false; dSel = dHover = -1;
             guideTile = null; guideText = null; guideTab = null;
             rules = new RaidRuleModels(lib.rules, piecesRoot, W, cam != null ? -cam.transform.forward : new Vector3(-1, Mathf.Sqrt(2), -1));
@@ -627,18 +635,62 @@ namespace Corrigible.Game.Raid
             }
         }
 
-        GameObject DesignGhost(RaidPiece prefab, int x, int y)
+        /// <summary>22 Aralık 2026: uyanma hayaletinin gösterdiği tür. Uyanan tür tur sonunda zarla seçilir (Core WakeType: en sık dron);
+        /// hayalet en sık uyananı gösterir.</summary>
+        public const string WakeGhostType = "dron";
+
+        /// <summary>Uyanma hayaletinin saydamlığı (kopya hayaletininki %50).</summary>
+        public const float WakeGhostAlpha = 0.55f;
+
+        /// <summary>22 Aralık 2026: görünen uyanma hayaletleri (kare anahtarı, model); testler okur.</summary>
+        public IEnumerable<(int key, GameObject model)> WakeGhosts =>
+            wakeGhosts.Where(kv => kv.Value != null && kv.Value.activeSelf).Select(kv => (kv.Key, kv.Value));
+
+        /// <summary>
+        /// 22 Aralık 2026: saldırıda uyanma karesinin (Marks.Spawns; boş kare) hayaleti: <see cref="WakeGhostType"/>'ın parçası, kopya hayaletinin
+        /// malzemesinin tehdit kırmızısı kopyasıyla (<see cref="WakeGhostAlpha"/>). Düz halka yuvanın arkasında kalıp görünmüyordu; ayakta duran
+        /// model yuvanın üstünden görünür. Tasarım işaretleri yokken hiç kurulmaz (nişangâh kalır).
+        /// </summary>
+        void SyncWakeGhosts()
         {
+            var prefab = design != null && designMarks.ghostModel != null ? lib.Unit(WakeGhostType) : null;
+            foreach (int k in wakeGhosts.Keys.ToList())
+            {
+                if (prefab != null && dWake.Contains(k) && wakeGhosts[k] != null) continue;
+                if (wakeGhosts[k] != null) Kill(wakeGhosts[k]);
+                wakeGhosts.Remove(k);
+            }
+            if (prefab == null) return;
+            foreach (int k in dWake)
+                if (!wakeGhosts.ContainsKey(k)) wakeGhosts[k] = DesignGhost(prefab, k % Baskin.N, k / Baskin.N, WakeGhostMaterial(), "Wake ghost ", true);
+        }
+
+        Material WakeGhostMaterial()
+        {
+            var color = Alpha(lib.threat, WakeGhostAlpha);
+            if (wakeGhostMaterial != null && wakeGhostSource == designMarks.ghostModel && wakeGhostColor == color) return wakeGhostMaterial;
+            if (wakeGhostMaterial != null) Kill(wakeGhostMaterial);
+            wakeGhostMaterial = new Material(designMarks.ghostModel) { name = "Wake ghost", hideFlags = HideFlags.DontSave };
+            wakeGhostMaterial.SetColor("_BaseColor", color);
+            wakeGhostSource = designMarks.ghostModel; wakeGhostColor = color;
+            return wakeGhostMaterial;
+        }
+
+        /// <param name="pickable">22 Aralık 2026 (uyanma hayaleti): kutuları açık kalır, parçanın karesi hayaletin karesidir; gövdesine tıklayan
+        /// arkasındaki kareyi değil uyanma karesini seçer (oyuncu oraya basıp uyanmayı engeller). Kopya hayaleti tıklanmaz.</param>
+        GameObject DesignGhost(RaidPiece prefab, int x, int y, Material material = null, string name = "Clone ghost ", bool pickable = false)
+        {
+            material ??= designMarks.ghostModel;
             var go = Instantiate(prefab.gameObject, marksRoot);
-            go.name = "Clone ghost " + CellName(x, y);
+            go.name = name + CellName(x, y);
             var p = go.GetComponent<RaidPiece>();
-            if (p != null) { p.SetWorldLabelsVisible(false); p.SetSelected(false); }
+            if (p != null) { p.SetWorldLabelsVisible(false); p.SetSelected(false); p.X = x; p.Y = y; }
             foreach (var behaviour in go.GetComponentsInChildren<MonoBehaviour>(true)) behaviour.enabled = false;
-            foreach (var collider in go.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+            foreach (var collider in go.GetComponentsInChildren<Collider>(true)) collider.enabled = pickable && !collider.isTrigger && collider.enabled;
             foreach (var renderer in go.GetComponentsInChildren<Renderer>(true))
             {
                 if (renderer.GetComponent<TMP_Text>() != null || renderer.GetComponent<TMP_SubMesh>() != null) { renderer.enabled = false; continue; }
-                renderer.sharedMaterials = Enumerable.Repeat(designMarks.ghostModel, renderer.sharedMaterials.Length).ToArray();
+                renderer.sharedMaterials = Enumerable.Repeat(material, renderer.sharedMaterials.Length).ToArray();
                 renderer.SetPropertyBlock(null);
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
@@ -1100,7 +1152,7 @@ namespace Corrigible.Game.Raid
                 {
                     // Uzmanda ve köpekte harf (ekip kartının diskindeki; tasarımın lead'i), aygıtta köprünün yazısı
                     if (u.Side == 'e' || captive) hpTag.ShowMachine(lib.Glyph(u.Type), hpNow, u.Max, plated, tagged ? unitTag.text : null);
-                    else hpTag.ShowPawn(dogUnit ? Loc.T("Ö") : Baskin.UnitTypes[u.Type].Short, hpNow, u.Max, plated, u.Id == m.Carrier, tagged && !dogUnit ? unitTag.text : null);
+                    else hpTag.ShowPawn(dogUnit ? Loc.T("Ö") : Baskin.UnitInitial(u), hpNow, u.Max, plated, u.Id == m.Carrier, tagged && !dogUnit ? unitTag.text : null);
                     hpTag.SetSelected(u.Id == m.Selected);
                     hpTag.SetActiveTurn(false);
                 }
@@ -1174,7 +1226,7 @@ namespace Corrigible.Game.Raid
             // örnek tahtanın uyanma iğneleri) bugünkü çizimiyle kalır.
             bool dz = design != null, defense = Baskin.IsDefense(B);
             dWalk.Clear(); dTarget.Clear(); dBrackets.Clear(); dGate.Clear(); dIncoming.Clear(); dRings.Clear(); dSolid.Clear(); dVent.Clear(); dCut.Clear(); dDone.Clear();
-            dGhost.Clear();
+            dGhost.Clear(); dWake.Clear();
             for (int k = 0; k < 64; k++)
             {
                 Color c = default; bool on = false;
@@ -1229,7 +1281,14 @@ namespace Corrigible.Game.Raid
                     int sx = k % Baskin.N, sy = k / Baskin.N;
                     if (B.Units.Any(u => u.Side == 'e' && !u.Dead && Baskin.OnBoard(u) && u.X == sx && u.Y == sy)) dRings.Add(k); else dIncoming.Add(k);
                 }
-                else if (designSpawn) dRings.Add(k);
+                else if (designSpawn)
+                {
+                    dRings.Add(k);
+                    // 22 Aralık 2026: halka yuvanın arkasında kalıyordu; boş uyanma karesinde doğacak robotun hayaleti de durur (karede biri ya
+                    // da nesne varsa uyanma olmaz ya da engellenir: hayalet yok)
+                    // Hayalet oyuncu ve makine evresinde (bitmiş tahtada uyanma olmaz)
+                    if (cell.O == null && Baskin.UnitAt(B, k % Baskin.N, k / Baskin.N) == null && (B.Phase == "player" || B.Phase == "enemy")) dWake.Add(k);
+                }
                 if (designClone) dGhost.Add(k);
             }
             var selected = B.Units.FirstOrDefault(u => u.Id == m.Selected && Baskin.OnBoard(u));
@@ -1251,6 +1310,7 @@ namespace Corrigible.Game.Raid
                 RefreshDesign();
             }
             SyncCloneGhosts(m);
+            SyncWakeGhosts();
             pickable.Clear(); pickable.UnionWith(m.Moves); pickable.UnionWith(m.Targets);
             // Niyet okları (Revizyon 2 · S9-C/C2): türe göre kalınlık, yay ve rozet; gölge (1,5; 2) α .28; her zaman üstte
             int shadowsUsed = 0, extrasUsed = 0, badgesUsed = 0;
@@ -1409,7 +1469,7 @@ namespace Corrigible.Game.Raid
         /// yalnız gövde iner, taban ve halka yüzeyde kalır.</summary>
         RaidPiece NewUnitPiece(Baskin.Unit u, RaidPieceLibrary.Look look = RaidPieceLibrary.Look.Normal)
         {
-            var p = Instantiate(lib.Unit(u.Type, look), W(u.X, u.Y), Quaternion.Euler(0, UnitYaw(u, null), 0), piecesRoot);
+            var p = Instantiate(lib.Unit(u, look), W(u.X, u.Y), Quaternion.Euler(0, UnitYaw(u, null), 0), piecesRoot);
             p.Look = look; p.Sink(lib.rules.troughSink);
             if (!lib.HasOwnPiece(u.Type)) p.transform.localScale = lib.FallbackScale(u.Type);
             p.Kind = u.Type; p.name = $"{u.Type} #{u.Id}";

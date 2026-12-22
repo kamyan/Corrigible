@@ -15,7 +15,11 @@ namespace Corrigible.Desk.Tests
     /// </summary>
     public static class FacilityMovesTestKit
     {
-        public static Baskin.Unit Team(Baskin.BState B, string type) => B.Units.First(u => u.Side == 'p' && u.Type == type);
+        /// <summary>Kadrodaki uzman: eski rol kimliği (tek, emp, ana) kayıt 28 kadrosunda (tek tür, <see cref="Baskin.FieldType"/>) cep sırasıdır
+        /// (1. cep Levye, 2. cep EMP kiti, 3. cep Kanca); öbür türlerde türün kendisi.</summary>
+        public static Baskin.Unit Team(Baskin.BState B, string type) => B.Units.First(u => u.Side == 'p' && IsRole(u, type));
+        public static bool IsRole(Baskin.Unit u, string type) =>
+            u.Type == type || u.Type == Baskin.FieldType && Baskin.IsSpecialist(u) && u.Slot >= 0 && u.Slot == System.Array.IndexOf(PlanningBoardData.FieldJobs, type);
 
         /// <summary>Ek 5: kanadın saldırı odası (emrin tek odası, <see cref="RaidChain.AttackRoom"/>), makineler kalkmış. Aşama 12:
         /// <paramref name="region"/> verilirse harekât oraya komutlarla getirilir (<see cref="FacilityDeskKit.Reach"/>, tohum 79) ve o bölgenin
@@ -131,6 +135,7 @@ namespace Corrigible.Desk.Tests
         public static void Republish(RaidDataSource source) =>
             typeof(RaidDataSource).GetMethod("Publish", BindingFlags.Instance | BindingFlags.NonPublic, null, System.Type.EmptyTypes, null).Invoke(source, null);
 
-        public static char Letter(Baskin.Unit u) => Baskin.UnitTypes[u.Type].Short[0];
+        /// <summary>Seçim tuşu (Baskin.UnitKey): eski türlerde türün harfi, kayıt 28 kadrosunda (saha) cep sırası 1–3.</summary>
+        public static char Letter(Baskin.Unit u) => Baskin.UnitKey(null, u);
     }
 }

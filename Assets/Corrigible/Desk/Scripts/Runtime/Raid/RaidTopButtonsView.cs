@@ -47,7 +47,7 @@ namespace Corrigible.Desk
             Write(logLabel, Loc.T("TELSİZ"), ink);
             Write(rulesLabel, Loc.T("KURALLAR"), ink);
             Write(retreatLabel, vm.RetreatArmed ? DeskLoc.Instance.Ctx("retreat", "EMİN MİSİN?") : Loc.T("GERİ ÇEKİL"), t.Get(Key + "retreat.ink"));
-            t.steelText.Paint(logKey, mute); t.steelText.Paint(rulesKey, mute);
+            RaidKeyCaps.Hide(logKey); RaidKeyCaps.Hide(rulesKey); RaidKeyCaps.Hide(ordersKey);
             // Makine evresinde ve kaçışta geri çekilme yok; tasarım düğmeyi o zaman da soluk çizmez (R04, R06–R08)
             retreat.interactable = vm.CanRetreat && vm.Phase != "enemy";
 

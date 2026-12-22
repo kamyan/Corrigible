@@ -57,6 +57,9 @@ namespace Corrigible.Core
     public sealed class SquadSlot
     {
         public string Type;
+        /// <summary>Kayıt 28: kişinin taşıdığı saha kitlerinin yetenekleri (<c>Baskin.Abilities</c> kimlikleri, eşya sırasıyla). Null eski
+        /// kadroda (yetenek türden gelir); boş liste kitsiz kişi.</summary>
+        public List<string> Abilities;
         public int Hp, Armor;
         /// <summary>Kişi kartının sabit kimliği ve baskına kilitlenen gerçek değerleri (eski kadroda boş/sıfır).</summary>
         public string PersonId, PersonName;

@@ -2592,7 +2592,7 @@ EMİN MİSİN? TEKRAR BAS	ARE YOU SURE? PRESS AGAIN
 Devam et	Resume
 DURAKLATILDI	PAUSED
 OPERASYON SONUCU	OPERATION RESULT
-Tesis hamleleri (E): pusu, koşu darbesi, sürükleme, fırlatma, iki kişilik iş, menfez. E sıradakine geçer; satıra tıklamak o hamleyi kurar.	Facility moves (E): ambush, charge, drag, throw, two-person job, vent. E steps to the next; clicking a row arms that move.
+Tesis hamleleri: pusu, koşu darbesi, sürükleme, fırlatma, iki kişilik iş, menfez. Kartta satıra tıklamak o hamleyi kurar.	Facility moves: ambush, charge, drag, throw, two-person job, vent. Clicking a row on the card arms that move.
 Düşen tahtada kalır: yanındaki uzman sürükleyip giriş kapısından çıkarmazsa ölür. Yükü taşıyan düşerse yük yere düşer; kareye giren ilk ekip üyesi alır.	The fallen stay on the board: unless a specialist drags them out through the entry door, they die. If the carrier falls the cargo drops; the first teammate to step there takes it.
 # Assets/Corrigible/Desk/Scripts/Runtime/Raid/RaidTeamCardView.cs
 {0} · YEDEK	{0} · RESERVE
@@ -2608,7 +2608,7 @@ Robot bu kareyi vuracak	Robot will hit this tile
 Robot uyanacak	Robot will wake
 Sıra bayrağı	Order flag
 Robot gelecek	Robot will arrive
-Sıra: SIRA ya da Alt	Turn order: ORDER or Alt
+Sıra: SIRA düğmesi	Turn order: ORDER button
 Zırh: ilk hasarı karşılar	Armour: takes the first hit
 Saldırı	Attack
 Onarım	Repair
@@ -4026,8 +4026,8 @@ bant	belt
 bantta ok yönü bedava	free along the belt's arrow
 orada beklerse −{0}	−{0} if they wait there
 orada beklerse: {0}	if they wait there: {0}
-yük kapıda: baskın biter	cargo at the door: the raid ends
-son uzman çıkar: baskın biter	last specialist out: the raid ends
+yük kapıda: çıkınca baskın biter	cargo at the door: leaving ends the raid
+son uzman: çıkınca baskın biter	last specialist: leaving ends the raid
 yük kapıda: tahtada kalan {0}	cargo at the door: {0} left on the board
 # Ek 5 · I6a: KURALLAR kartının BU ODADA sayfası (Ek5-S117 (b), Ek5-S118 (a); RaidRulesCardView, RaidRoomRulesText)
 BU ODADA	IN THIS ROOM
@@ -4061,7 +4061,7 @@ Odada {0} koku yayıcı: {1} kare içinde köpek komut alamaz.	Scent emitters in
 Odada durur. Makineler onu da hedef alır; kırılırsa kanat düşer.	Stands in the room. Machines go for it too; if it breaks, the wing falls.
 Savunma · röle: saha rölesi kırılırsa kanat düşer. {0}. tur sonunda ayakta biri varsa kanat tutulur.	Defence · relay: if the field relay breaks, the wing is lost. If anyone is standing at the end of turn {0}, the wing is held.
 Makineler röleyi de hedef alır	Machines also target the relay
-Kapıdan çıkar; gövde de çıkarılır	Goes out the door; the body gets out too
+Kapıda durur; Çık ile gövdeyle çıkar	Stops at the door; Exit takes the body out too
 GÖZETİM cebine koyduğun kişi her vardiya kapanışında sıradaki kanadın planını çıkarır. Bilinen paftada odanın duvarlarını ve nesnelerini baskından önce görürsün; bilinmeyen pafta PLAN YOK damgalıdır.	Whoever you put in the WATCH pocket draws the plan of the next wing at every shift close. On a known sheet you see the room's walls and objects before the raid; an unknown sheet is stamped NO PLAN.
 # Ek 5 · Y8: ayarlar dolabının kapağındaki çözünürlük anahtarı (Ek5-S179 (b), Ek5-V475; SettingsCabinet, SettingsCabinetMenu)
 ÇÖZÜNÜRLÜK	RESOLUTION
@@ -4126,7 +4126,7 @@ Yıkılan telsiz istasyonu	Radio stations lost
 Sivil güven {0}/{1}. Sıfıra inerse halk direnişten çekilir; istasyonlardan uzaklaşan ekip onları açıkta bırakır.	Civilian trust {0}/{1}. At zero the people abandon the resistance; a team that strays from the stations leaves them exposed.
 yıkılan istasyon: {0}	stations lost: {0}
 Bu tahta kanadın tek odası. Sol üstteki üç telsiz istasyonunu koru: üçü de yıkılırsa kaybedersin. Hedefi aç ve ekibi girişten çıkar.	This board is the wing's only room. Protect the three radio stations shown at top left: lose them all and you lose. Open the target and leave by the entrance.
-İşaretli giriş geçidine yürü: kapıya basan uzman tesisten çıkar. Herkes çıkınca baskın biter. Yerde yatanı sürüklemezsen kaybedersin.	Walk to the marked entry gate: whoever steps on it leaves. The raid ends when all are out. Anyone down is lost unless you drag them out.
+İşaretli giriş geçidine yürü, sonra kartta Çık satırına tıkla. Herkes çıkınca baskın biter. Yerde yatanı sürüklemezsen kaybedersin.	Walk to the marked entry gate, then click the Exit row on the card. The raid ends when everyone is out. If you don't drag the fallen, you lose them.
 {0} telsiz istasyonu yıkıldı	{0} radio stations lost
 Her uzman bitişik kasayı açar; açan malzemeyi taşır ve atabilir. Kasa zırhlıdır: darbe ona işlemez.	Any specialist opens an adjacent crate; whoever opens it carries the supplies and can throw them. The crate is armoured: blows do nothing to it.
 İkmal görevi: kasayı herhangi bir uzmanla aç, sonra bütün ekip giriş karelerinden çıksın; malzeme taşıyan çıkınca alınır. Tur sınırı yok; bütün uzmanlar düşerse ya da ekip malzemesiz çıkarsa görev kaybedilir.	Supply mission: open the crate with any specialist, then the whole team leaves through the entry tiles; the supplies count once their carrier is out. No turn limit; the mission is lost if every specialist falls or the team leaves without the supplies.
@@ -4204,7 +4204,7 @@ ANALİST: SANDIĞA	ANALYST: TO THE CRATE
 Analist'i seç ve sandığın yanındaki işaretli kareye yürü.	Select the Analyst and walk to the marked tile next to the crate.
 SANDIĞI AÇ	OPEN THE CRATE
 Q'ya bas, sandığa tıkla. Açan uzman yükü taşır ve kaçış başlar: kapı açılır.	Press Q, click the crate. Whoever opens it carries the load and the escape begins: the door opens.
-EMP: ÇIKIŞ	EMP: EXIT
+EMP: KAPIYA YÜRÜ	EMP: WALK TO THE DOOR
 EMP'yi seç ve kapı karesine yürü. Kapıya basan uzman tesisten çıkar.	Select the EMP and walk onto a door tile. A specialist who steps on the door leaves the facility.
 TEKNİSYEN: ÇIKIŞ	TECHNICIAN: EXIT
 Teknisyen'i seç ve öbür kapı karesine yürü.	Select the Technician and walk onto the other door tile.
@@ -4234,9 +4234,85 @@ Alarm eşiğe vardı: YZ son geri alınan kanadı kuşattı. Sonraki vardiya har
 YZ baskınlarda en sık kullandığın yolu saydı ve ona karşı bir önlem öğrendi. Görev fişinin ÖNLEM satırı önlemi yazar; üstüne gelince ayrıntısı çıkar.	The AI counted the approach you use most in raids and learned a countermeasure. The mission slip's COUNTER row names it; hover for the details.
 Hedef dolabı kırılınca kaçış başlar: bütün ekip girişten çıkmalı.	When the target cabinet breaks, the escape begins: the whole team must leave through the entry.
 Çekirdek kırılınca kaçış başlar: bütün ekip girişten çıkmalı.	When the core breaks, the escape begins: the whole team must leave through the entry.
-Kaçış başladı: bütün ekip girişten çıkmalı. Kapıya basan uzman tesisten çıkar.	The escape has begun: the whole team must leave through the entry. A specialist who steps on the door leaves the facility.
+Kaçış başladı: bütün ekip girişten çıkmalı. Kapıya gelen kişi kartın Çık satırıyla tesisten çıkar.	The escape has begun: the whole team must leave through the entry. Whoever reaches the door leaves the facility with the Exit row on their card.
 Duvar çatladı: bir vuruş daha onu yıkar.	The wall is cracked: one more hit brings it down.
 Vinç çift turların sonunda işaretli konteyneri öbür işaretli yere indirir. Oradaki birim 1 hasar alır ve itilir.	On even turns the crane lowers the marked container onto the other marked spot. A unit there takes 1 damage and is pushed.
 Alev ya da patlama değen kereste bir tur sonra yanıp yok olur. Yığın siperdir; sabotaj, koşu darbesi, çarpma, dinamit ve EMP onu tutuşturmaz.	Lumber touched by flame or a blast burns away a turn later. Piles are cover; sabotage, charges, collisions, dynamite and EMP do not light them.
 Sahadaki bir uzman taraf değiştirdi: artık makinelerle birlikte. Onu tahtada yere indirirsen dönüşte tecritte kararını bekler; ayakta kalır ya da tahtadan düşerse kaybedilir.	A specialist has turned and fights for the machines. Down them and they await your decision in isolation; standing or fallen off, they are lost.
 Alarm eşiğe vardı: YZ son geri alınan kanadı kuşattı. Bu vardiya haritada o kanadın fişini aç: SAVUN ile savunma baskınına çık ya da BIRAK. Bu vardiya başka baskın emri verilmez.	The alarm reached its threshold: the AI besieged the last wing you took back. This shift open that wing's slip on the map: DEFEND to go on a defence raid, or YIELD. No other raid order this shift.
+Baskın kadrosuna üç sağlıklı kişi koy.	Put three healthy people in the raid squad.
+Aynı eşyadan ikincisi taşınmaz.	A person can't carry two of the same item.
+Kişi en fazla üç eşya taşır.	A person carries at most three items.
+Levye sabotajı cıvatayı söker.	The Crowbar's sabotage removes the bolts.
+Baskın kadrosu	Raid squad
+Levye	Crowbar
+Ekip üyesi	Squad member
+Düz hatta 5 kare. Çarptığı robota 1 hasar verir ve onu kullananın yanına kadar çeker (dostu hasarsız çeker); duvara, nesneye ya da tahta kenarına çarparsa kullanan oraya atılır.	5 tiles in a straight line. Deals 1 damage to the robot it hits and pulls it all the way next to the user (allies are pulled unharmed); if it hits a wall, an object or the board edge, the user is thrown there.
+Soğutma vanasını yalnız Levye kapatabilir.	Only the Crowbar can shut the coolant valve.
+bitişik kasa	adjacent crate
+kaçış başlar	the escape begins
+Kullanılmamış haklar var. Emri yine de ilet ya da vazgeç.	Unused actions remain. Transmit the order anyway or cancel.
+Geri çekilmek için tekrar bas.	Press again to retreat.
+Kitsiz	No kit
+EKİP ÜYESİ	SQUAD MEMBER
+Bir kişiyi ikmal kasasının yanına getir. İkmal alma satırını seç, kasaya tıkla ve malzemeleri al. Kasayı imha etme.	Bring someone next to the supply crate. Pick the Collect supplies row, click the crate and take the supplies. Do not destroy the crate.
+Levye taşıyan kişi yol üstündeki donanımı sabote edebilir; hedefe varmadan bak.	Whoever carries the Crowbar can sabotage a device on the way; check it before you reach the target.
+S Ü M	F P K
+Kadro	Squad
+baskın yeteneği: {0}	raid ability: {0}
+EMP kitiyle: ilk atış +{0} hasar; baskında tükenir	With the EMP kit: first shot +{0} damage; used up in the raid
+EMP kitiyle: ilk {0} atış +{1} hasar; baskında tükenir	With the EMP kit: first {0} shots +{1} damage; used up in the raid
+hücre yalnız EMP kiti taşıyanda işler	the cell only works for whoever carries the EMP kit
+Yalnız Levye taşıyan kapatır: makineler sonraki {0} tur yürüyemez.	Only whoever carries the Crowbar can close it: machines cannot walk for the next {0} turns.
+BASKIN KADROSU'ndaki üç kişi baskına çıkar. Her kişi en çok üç eşya taşır; baskın yeteneğini taşıdığı kit verir. Depodaki eşya kartını kişinin kartının üstüne bırakarak verirsin.	The three people in the RAID SQUAD go on the raid. Each carries up to three items; the kit they carry gives their raid ability. Drop an item card from the depot onto a person's card to hand it over.
+Makinenin üstüne gel: canı ve sırası açılır. Kırmızı ok vuracağı kareyi gösterir. Bütün sıra için SIRA'yı basılı tut.	Hover over a machine: its health and turn order appear. The red arrow shows the tile it will hit. Hold ORDER to see the whole order.
+Tahtadaki taşına tıklayarak bir kişi seç; taşın üstünde adının baş harfi yazar. Mavi kareler yürüyebileceği yerlerdir.	Click a piece on the board to select that person; the piece shows the first letter of their name. Blue tiles are where they can walk.
+Mavi karede yol çizilir; işaretli kareye tıkla. Her kişiye turda bir hareket ve bir yetenek.	Hover a blue tile for the path; click the marked one. Each has one move and one ability a turn.
+Öbür kişileri de oynat, sonra EMRİ İLET'e bas. Makineler sırayla oynar.	Play the other people too, then press SEND ORDERS. The machines move in turn.
+Bir kişiyi işaretli kasanın yanına getir, kartta İkmal alma satırına, sonra kasaya tıkla. Kasayı açan yükü taşır ve kaçış başlar.	Bring someone next to the marked crate, click Collect supplies on the card, then the crate. Whoever opens it carries the load and the escape begins.
+Yaralı her vardiya kapanışında iyileşir: Boşta'da {0} can, görevdeyken {1} can (yarım tayında iyileşme yok). Yatan yaralı, canı dolsa bile yatış süresi bitene kadar çalışamaz. Gerekiyorsa sağlıklı birini baskın kadrosuna geçir ve kitini de ona ver.	The wounded heal at every shift close: {0} health when Idle, {1} on duty (no healing on half rations). A bedridden person cannot work until the bed rest ends, even at full health. If needed, move a healthy person into the raid squad and give them the kit too.
+Rehber bitince son şalterin rehber mührü kalkar. Sektörleri al; güveni, alarmı ve ifşayı izle. Üretim için panodaki tarif defterini kullan. Baskında tesis hamleleri ve taşınan ekipman sol alttaki kartın satırlarındadır; makine niyetlerini KURALLAR kartı, odanın şartını işaretli karenin üstüne gelince çıkan kart anlatır. Bitirmek için SONRAKİ'ye bas.	When the guide ends, the guide seal on the last switch is lifted. Take the sectors; watch trust, alarm and exposure. Use the recipe book on the board for production. In a raid, facility moves and carried gear are rows on the card at the bottom left; the RULES card explains machine intents, and the card that opens when you hover a marked tile explains the room's condition. Press NEXT to finish.
+Yanındaki biri düşeni kapıya sürüklesin: kaçışta ikisi de çıkar.	Drag the fallen to the gate: in the escape both leave.
+Levye donanımı sabote eder; makineyi de vurup iter.	The Crowbar sabotages kit and shoves machines.
+SABOTAJ: YAKLAŞ	SABOTAGE: CLOSE IN
+İşaretli taşa tıkla: sabotaj yapacak kişi. Mavi kareler yürüyebileceği yerlerdir. İşaretli kareye tıkla: dronun yanı.	Click the marked piece: the person who will sabotage. Blue tiles are where they can walk. Click the marked tile: next to the drone.
+Kartta Sabotaj satırına, sonra drona tıkla. Sabotaj vurur ve iter; duvara çarpan bir hasar daha alır. Dron düşer.	Click the Sabotage row on the card, then the drone. Sabotage hits and pushes; whatever hits a wall takes one more damage. The drone goes down.
+KANCA: HİZAYA GİR	HOOK: LINE UP
+İşaretli taşa tıkla: kanca atacak kişi. İşaretli kareye yürü: robotla aynı sıraya gelir.	Click the marked piece: the person who will throw the hook. Walk to the marked tile: they line up with the robot.
+Kartta Kanca satırına, sonra robota tıkla. Kanca 1 hasar verir ve robotu yanına kadar çeker: istasyondan uzaklaşır.	Click the Hook row on the card, then the robot. The hook deals 1 damage and pulls the robot right up to the user, away from the station.
+İşaretli taşa tıkla: EMP atacak kişi. İşaretli kareye yürü. EMP düz hatta 2–5 kare ötesini vurur; aradaki engel sorun değil.	Click the marked piece: the person who will fire the EMP. Walk to the marked tile. The EMP hits 2–5 tiles away in a straight line; obstacles in between do not matter.
+Kartta EMP atışı satırına, sonra robota tıkla. Atış ortadakini vurur, dört yanındakileri iter. Robot düşer.	Click the EMP shot row on the card, then the robot. The shot hits the centre and pushes the four around it. The robot goes down.
+Bu turun hamleleri bitti. EMRİ İLET'e bas: sıra makinelere geçer, sonra yeni tur başlar.	This turn's moves are done. Press SEND ORDERS: the machines take their turn, then a new turn begins.
+KASAYA YÜRÜ	WALK TO THE CRATE
+Sabotaj yapan kişiyi seç ve kasanın yanındaki işaretli kareye yürü.	Select the person who sabotaged and walk to the marked tile next to the crate.
+Kartta İkmal alma satırına, sonra kasaya tıkla. Açan kişi yükü taşır ve kaçış başlar: kapı açılır.	Click Collect supplies on the card, then the crate. Whoever opens it carries the load and the escape begins: the door opens.
+EMP atan kişiyi seç ve kapı karesine yürü. Kapıya basan kişi kapıda durur.	Select the person who fired the EMP and walk to the door tile. Whoever steps on the door stops there.
+KANCA: KAPIYA YÜRÜ	HOOK: WALK TO THE DOOR
+Kanca atan kişiyi seç ve öbür kapı karesine yürü.	Select the person who threw the hook and walk to the other door tile.
+Kasayı açan kişinin bu turdaki hakkı bitti. Emri ilet; sonraki turda yükle çıkacak.	Whoever opened the crate has used this turn. Send the order; they leave with the load next turn.
+Yükü taşıyan kişiyi seç ve kapı karesine yürü.	Select the person carrying the load and walk to the door tile.
+Ağır kepengi iki kişi aynı tur bitişik karelerden kaldırır. Kalkan kepenk açık kalır; makineler de geçer.	Two people lift the heavy shutter from adjacent tiles in the same turn. A lifted shutter stays open; machines get through too.
+Büyük sandığı iki kişi aynı tur bitişik karelerden açar. Baskın kazanılırsa ek metal ve devre getirir.	Two people open the big chest from adjacent tiles in the same turn. If the raid is won it brings extra metal and circuits.
+Her kişi menfezden öbür uca geçer: yürüyüş sayılır, yeteneği kalır. Menfez ucuna yürüyen de aynı tur geçer.	Anyone can pass through the vent to the other end: it counts as the walk, the ability stays. Someone who walks onto a vent end can still pass the same turn.
+Yanındaki ya da üstündeki kişi sürükler	Someone beside or on top of them drags them
+Oda raporu reddedildi: {0} · EMRİ İLET ile yeniden dene	Room report rejected: {0} · retry with SEND ORDERS
+Kırmızı ok, gözcünün telsizden bildirdiği robot hamlesi; sırasını SIRA düğmesi gösterir.	The red arrow is the robot move the lookout radioed in; the ORDER button shows the turn order.
+Seç, taşı, kullan: taşa tıkla, mavi kareye taşı, kartta yetenek satırıyla hedefe tıkla. EMRİ İLET emri telsizle iletir.	Select, move, use: click a piece, move to a blue tile, pick the ability row on the card and click the target. SEND ORDERS radios the order.
+Canı biten uzman düşer. Yanındaki onu kartın Sürükle satırıyla taşır: kaçışta kapıya sürükleyen Çık deyince gövde onunla çıkar. Tahtada yatan yerde kalır.	A specialist with no health falls. Drag them with the card's Drag row; at the door in the escape, Exit takes the body along. One left on the board stays behind.
+Yetenek satırına, sonra hedefe tıkla; önizleme sonucu gösterir. EMP kiti iter, Kanca çeker, herkes bitişik kasayı açar.	Pick the ability row, then a target to preview it. EMP kit pushes, Hook pulls, anyone opens an adjacent crate.
+İki kişi aynı tur bitişikten açar	Two adjacent people open it in one turn
+İki kişi aynı tur bitişikten kaldırır	Two adjacent people lift it in one turn
+EMP: ÇIK	EMP: EXIT
+Kartın en üstündeki Çık satırına tıkla: kişi tesisten çıkar. Çıkan kişi makinelere hedef olmaz.	Click the Exit row at the top of the card: the person leaves the facility. Machines can't target someone who has left.
+KANCA: ÇIK	HOOK: EXIT
+Kartta Çık satırına tıkla.	Click the Exit row on the card.
+YÜKLE KAPIYA YÜRÜ	LOAD: WALK TO THE DOOR
+Kartta Çık satırına tıkla. Yük onunla çıkar, baskın kazanılır.	Click the Exit row on the card. The load leaves with them and the raid is won.
+Çık	Exit
+kapıdan tesisten çıkar · adım harcamaz	leaves the facility through the door · costs no step
+baskın biter	raid ends
+yükle	with the cargo
+gövdeyle	with the body
+Kapıda çıkmayan kişi var. Emri yine de ilet ya da vazgeç.	Someone is at the door but hasn't left. Transmit the order anyway or cancel.
+{0} · kapıda, çıkmadı	{0} · at the door, hasn't left
+{0} · kapıda, çıkmadı\n#{1} dron onu vuracak · −1	{0} · at the door, hasn't left\nDrone #{1} will hit them · −1

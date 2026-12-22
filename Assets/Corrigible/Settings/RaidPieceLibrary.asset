@@ -41,6 +41,33 @@ MonoBehaviour:
   technician: {fileID: 5919176260454154254, guid: a7f958862ec0a4d8aac1cdd548da4c9f, type: 3}
   emp: {fileID: 1198252631382383207, guid: 4c0c9258c0a0d4ded90e87f5fbd6ad9c, type: 3}
   analyst: {fileID: 5578927519103705457, guid: e8d269b6943664e24b58e8678883862d, type: 3}
+  letters:
+  - {fileID: 5919176260454154254, guid: 81001112174ca43ea9e790a42f7e029c, type: 3}
+  - {fileID: 5919176260454154254, guid: 15ff40f206b334ca7918da35861a30e4, type: 3}
+  - {fileID: 5919176260454154254, guid: 2e99e6a2300de494fa5e5e88c2962525, type: 3}
+  - {fileID: 5919176260454154254, guid: 34661f71a9f6f42d194d3d985fd42a40, type: 3}
+  - {fileID: 5919176260454154254, guid: 6ff84fb34ef284258b1a8536ab6b65a2, type: 3}
+  - {fileID: 5919176260454154254, guid: 49858dca0562f4889aff2ee361cbd06b, type: 3}
+  - {fileID: 5919176260454154254, guid: 0bc4e5017dbf743c6bd08273cc2639f8, type: 3}
+  - {fileID: 5919176260454154254, guid: 533fa524ea7414122b5b2b3a7c40565a, type: 3}
+  - {fileID: 5919176260454154254, guid: 830b563584c634890bdce2976d68490e, type: 3}
+  - {fileID: 5919176260454154254, guid: 3b1e872a27afc498395e02def3c65f98, type: 3}
+  - {fileID: 5919176260454154254, guid: 5fdf2257cf9ca41f2b57bc948e5d4de6, type: 3}
+  - {fileID: 5919176260454154254, guid: e551eeded23e44fc186c72b79663d846, type: 3}
+  - {fileID: 5919176260454154254, guid: 3185f8cd5a4314c06b0101ce790c2e70, type: 3}
+  - {fileID: 5919176260454154254, guid: fe79a72d87727473a98df099b2c57c15, type: 3}
+  - {fileID: 5919176260454154254, guid: 8c463fcfc00204cad95ca8f7053d86a7, type: 3}
+  - {fileID: 5919176260454154254, guid: 0f087f015b0124eafa7a379c551a22f7, type: 3}
+  - {fileID: 5919176260454154254, guid: a6cde49ab076b49f89edcd14fa8d450a, type: 3}
+  - {fileID: 5919176260454154254, guid: 69246e3d14d5b430d83783b19f0e7dd7, type: 3}
+  - {fileID: 5919176260454154254, guid: e3d7efd6389254d5b89bc80432b7ccb4, type: 3}
+  - {fileID: 5919176260454154254, guid: a020f7d6ca30749ce84db75247c1f740, type: 3}
+  - {fileID: 5919176260454154254, guid: 37ee87b61315748d7824e462d6d496ab, type: 3}
+  - {fileID: 5919176260454154254, guid: 5cd039e653990401382f8ad52679d3d3, type: 3}
+  - {fileID: 5919176260454154254, guid: 470146ccc101d4e4ab785978aac96a7b, type: 3}
+  - {fileID: 5919176260454154254, guid: 835e68e1e52b44d9c896619fd8a22597, type: 3}
+  - {fileID: 5919176260454154254, guid: edb2a0bb7290a44019157aaec959996a, type: 3}
+  - {fileID: 5919176260454154254, guid: 60d33deef3b1e419886a700a2ef6e49a, type: 3}
   miner: {fileID: 4603348003139424556, guid: 01c8644d1c10f46c4beab37c34d7ffca, type: 3}
   smokeSpecialist: {fileID: 4603348003139424556, guid: de486c22f81924a989fc67c3242749df, type: 3}
   drone: {fileID: 8822116030777509838, guid: 90faf714cad5a4c2ab4fabc69491d53d, type: 3}
@@ -190,7 +217,6 @@ MonoBehaviour:
   scentEmitter: {fileID: 8317664479661937023, guid: cd8fc282666fc46c6a13775f73cb8994, type: 3}
   emitterFallbackScale: {x: 0.45, y: 0.8, z: 0.45}
   relay: {fileID: 3778866944705339195, guid: c4d314456ca2b4c0192766f3586a2d7b, type: 3}
-  relayFallbackScale: {x: 0.6, y: 1.1, z: 0.6}
   gearUnitFallbackScale: {x: 0.6, y: 0.6, z: 0.6}
   barrierFallbackScale: {x: 0.9, y: 0.5, z: 0.9}
   gearLinePx: 3

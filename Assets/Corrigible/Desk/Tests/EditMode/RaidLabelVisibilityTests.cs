@@ -597,7 +597,7 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Ek5-D2b (tasarımın lead'i ve MICO'su): uzmanın etiketinde türünün harfi, makineninkinde türünün simgesi; kişi adı tahtada yazmaz
+        /// <summary>Ek5-D2b (tasarımın lead'i ve MICO'su): uzmanın etiketinde adının baş harfi (kayıt 28; eskiden türünün harfi), makineninkinde türünün simgesi; kişi adı tahtada yazmaz
         /// (ekip kartında). Köpekte ekip kartının harfi.</summary>
         [Test]
         public void UnitLabels_SayTheLetterOrTheIcon_NotTheName()
@@ -615,7 +615,7 @@ namespace Corrigible.Desk.Tests
                     if (u.Side == 'e') { machines++; Assert.IsFalse(caption.gameObject.activeSelf, u.Type + ": yazısız"); Assert.IsTrue(icon.gameObject.activeSelf); Assert.AreEqual(lib.Glyph(u.Type), icon.sprite, u.Type); continue; }
                     if (!Baskin.IsSpecialist(u)) continue;
                     pawns++;
-                    Assert.IsFalse(icon.gameObject.activeSelf, u.Type + ": simgesiz"); Assert.IsTrue(caption.gameObject.activeSelf); Assert.AreEqual(Baskin.UnitTypes[u.Type].Short, caption.text);
+                    Assert.IsFalse(icon.gameObject.activeSelf, u.Type + ": simgesiz"); Assert.IsTrue(caption.gameObject.activeSelf); Assert.AreEqual(Baskin.UnitInitial(u), caption.text, u.PersonName + ": kayıt 28, adın baş harfi");
                     Assert.IsNotEmpty(u.PersonName); Assert.IsFalse(Texts(board).Any(t => t.Contains(u.PersonName)), "kişi adı etikette");
                 }
                 Assert.Greater(pawns, 2); Assert.Greater(machines, 1);

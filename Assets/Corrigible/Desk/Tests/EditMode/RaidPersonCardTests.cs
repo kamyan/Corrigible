@@ -125,7 +125,8 @@ namespace Corrigible.Desk.Tests
             WithHud(r =>
             {
                 var vm = Agnes();
-                vm.UnitRows[0] = new RaidCardRow { Text = "Hareket", Value = "2 kare", Used = true, Spent = true };
+                // Kayıt 28: Hareket ve plaka satırı kalktı; kişi satırlarının hepsi yetenek (şimşek simgesi)
+                vm.UnitRows[0] = new RaidCardRow { Text = "Sabotaj", Value = "bitişik kare", Used = true, Spent = true };
                 vm.UnitRows[1] = new RaidCardRow { Text = "EMP atışı", Value = "menzil 2–5", Armed = true };
                 vm.ActionRows = new[] { new RaidCardRow { Text = "Koşu darbesi", Value = "3 kare", Used = true }, new RaidCardRow { Text = "Örme seti", Label = "Kalas kur", Value = "×2" } };
                 r.Hud.Render(vm);
@@ -134,14 +135,14 @@ namespace Corrigible.Desk.Tests
                 CollectionAssert.AreEqual(new[] { true, false, false, false, false }, rows.Select(x => x.Struck), "yalnız kullanılmışın üstü çizili");
                 CollectionAssert.AreEqual(new[] { null, "menzil 2–5", null, "3 kare", "×2" }, rows.Select(x => x.Value));
                 CollectionAssert.AreEqual(new[] { Off, Ink, Ink, Off, Ink }, rows.Select(x => Hex(x.Label.color)), "adlar");
-                CollectionAssert.AreEqual(new[] { Off, White, Second, White, White }, rows.Select((_, i) => Hex(r.Icon(i).color)), "simgeler");
-                CollectionAssert.AreEqual(new[] { "ek5_kart_ok", "ek5_kart_simsek", "ek5_kart_plaka", "ek5_kart_simsek", "ek5_kart_simsek" }, rows.Select((_, i) => r.Icon(i).sprite.name)); Assert.AreEqual(3, glyph.arraySize);
+                CollectionAssert.AreEqual(new[] { White, White, White, White, White }, rows.Select((_, i) => Hex(r.Icon(i).color)), "simgeler: şimşek her hâlde kendi renginde");
+                CollectionAssert.AreEqual(new[] { "ek5_kart_simsek", "ek5_kart_simsek", "ek5_kart_simsek", "ek5_kart_simsek", "ek5_kart_simsek" }, rows.Select((_, i) => r.Icon(i).sprite.name)); Assert.AreEqual(3, glyph.arraySize);
                 Assert.AreEqual(Second, Hex(rows[1].ValueText.color)); Assert.AreEqual(Off, Hex(rows[3].ValueText.color)); Assert.AreEqual("Kalas kur", rows[4].Name);
                 CollectionAssert.AreEqual(new[] { false, true, false, true, false }, rows.Select(x => ReferenceEquals(x.Label.font, DeskTheme.Active.Font(DeskFont.LfBold)) || x.Face == Part.RowOff), "yalnız açık kipin adı 700");
                 // Beş satırlı kart 50 px yukarıda başlar
-                At(r, rows[0].Line, 66, 833, rows[0].Label.GetPreferredValues("Hareket").x + 4, 1.8f);
-                // Yürüyüş açık kipken simgesi yeşil
-                r.Hud.Render(Agnes()); Assert.AreEqual(Green, Hex(r.Icon(0).color)); Assert.IsFalse(r.Rows[0].Struck);
+                At(r, rows[0].Line, 66, 833, rows[0].Label.GetPreferredValues("Sabotaj").x + 4, 1.8f);
+                // Kayıt 28: açık kipteki ilk satır da yetenek; şimşek yeşile dönmez (yürüyüşün yeşil simgesi kalktı)
+                r.Hud.Render(Agnes()); Assert.AreEqual(White, Hex(r.Icon(0).color)); Assert.IsFalse(r.Rows[0].Struck);
             });
         }
 
@@ -215,19 +216,47 @@ namespace Corrigible.Desk.Tests
             public void ContinueToReport() { }
             public void ArmAction() { }
             public void ChooseAction(int index) => Calls.Add("action " + index);
+            public void ChooseAbility(int index) => Calls.Add("ability " + index);
+            public void EnterGate() => Calls.Add("exit");
         }
 
-        /// <summary>Tıklanan satırlar: yetenek (kullanılabiliyorsa) ve hamle; yürüyüş ve plaka satırı tıklanmaz. Kilitliyken hiçbiri, ama görünüş değişmez.</summary>
+        /// <summary>22 Aralık 2026: kapıda duran kişinin Çık satırı (<see cref="RaidViewModel.ExitRow"/>) kartın ilk satırıdır; tık kapıdan çıkıştır
+        /// (<see cref="IRaidCommands.EnterGate"/>), öbür satırların dizini kaymaz. Rehberin raid.ability çapası ilk satırda: çıkış adımında Çık'ı gösterir.</summary>
+        [Test]
+        public void ExitRow_FirstRow_ClickLeaves()
+        {
+            WithHud(r =>
+            {
+                var commands = new Commands(); r.Card.Bind(commands);
+                var vm = Agnes(); vm.UnitRows = new[] { new RaidCardRow { Text = "Sabotaj", Value = "bitişik kare" } };
+                vm.ExitRow = new RaidCardRow { Text = "Çık", Value = "yükle", Good = true };
+                r.Hud.Render(vm);
+                var rows = r.Rows;
+                Assert.AreEqual("Çık", rows[0].Name, "ilk satır Çık");
+                Assert.AreEqual("yükle", rows[0].Value);
+                Assert.AreEqual("Sabotaj", rows[1].Name);
+                Assert.IsTrue(rows.All(x => x.Clickable));
+                foreach (var row in rows) row.Click();
+                CollectionAssert.AreEqual(new[] { "exit", "ability 0", "action 0" }, commands.Calls);
+                vm.ExitRow = null; r.Hud.Render(vm);
+                Assert.AreEqual("Sabotaj", r.Rows[0].Name, "kapıda değilken Çık yok");
+                commands.Calls.Clear(); r.Rows[0].Click();
+                CollectionAssert.AreEqual(new[] { "ability 0" }, commands.Calls);
+            });
+        }
+
+        /// <summary>Tıklanan satırlar: her yetenek satırı (kullanılabiliyorsa; kayıt 28: Hareket ve plaka satırı yok, kişi satırları kitlerin yetenekleri ve
+        /// İkmal alma) kendi dizinini kurar, hamle satırı hamlesini. Kilitliyken hiçbiri, ama görünüş değişmez.</summary>
         [Test]
         public void Clicks_ArmTheAbilityAndTheMoves()
         {
             WithHud(r =>
             {
                 var commands = new Commands(); r.Card.Bind(commands);
-                var vm = Agnes(); r.Hud.Render(vm);
-                CollectionAssert.AreEqual(new[] { false, true, false, true }, r.Rows.Select(x => x.Clickable));
+                var vm = Agnes(); vm.UnitRows = new[] { new RaidCardRow { Text = "Sabotaj", Value = "bitişik kare" }, new RaidCardRow { Text = "İkmal alma", Value = "bitişik kare" } }; r.Hud.Render(vm);
+                CollectionAssert.AreEqual(new[] { true, true, true }, r.Rows.Select(x => x.Clickable));
                 foreach (var row in r.Rows) row.Click();
-                CollectionAssert.AreEqual(new[] { "ability", "action 0" }, commands.Calls);
+                CollectionAssert.AreEqual(new[] { "ability 0", "ability 1", "action 0" }, commands.Calls);
                 var faces = r.Rows.Select(x => x.Face).ToArray();
                 vm.Locked = true; r.Hud.Render(vm);
                 Assert.IsTrue(r.Rows.All(x => !x.Clickable), "kilitli"); CollectionAssert.AreEqual(faces, r.Rows.Select(x => x.Face));
@@ -254,7 +283,7 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Damga (A7): ortası (266; Y + 46), 150 × 36, −0,07 rad, en üstte; yazısı Plex 600 17 px #EF4B3C. Yalnız kilitli kişide KİLİTLİ; serbest, donmuş ve kaçışta
-        /// kapıdan uzak kişi damgasız (tur sınırı kalktığından YETİŞEMEZ yok). Satırlar kendi hâlinde kalır; suda kilitli kişinin (A7) bütün satırları kapalı.
+        /// kapıdan uzak kişi damgasız (tur sınırı kalktığından YETİŞEMEZ yok). Satırlar kendi hâlinde kalır (kayıt 28: Hareket ve plaka satırı yok, ilk satır kitin yeteneği); suda kilitli kişinin (A7) bütün satırları kapalı.
         /// </summary>
         [Test]
         public void PersonCard_Stamp_OnlyForTheLocked_TrEn()
@@ -262,7 +291,7 @@ namespace Corrigible.Desk.Tests
             // Su basmış bölme: havuz karesinde eylem yok
             WithRaid("eeu", (r, source, sim) =>
             {
-                var B = source.State; var who = Kit.Team(B, "emp"); Assert.AreEqual("bolme", B.Ev?.Id); source.Select('E');
+                var B = source.State; var who = Kit.Team(B, "emp"); Assert.AreEqual("bolme", B.Ev?.Id); source.Select(Kit.Letter(who)); // kayıt 28: seçim anahtarı cep sırası
                 var stamp = r.Get<SteelPartGraphic>("stamp"); var text = r.Text("stampText");
                 Baskin.Pt Cell(Func<int, int, bool> ok) { for (int x = Baskin.N - 1; x >= 0; x--) for (int y = 1; y < Baskin.N; y++) { var c = Baskin.CellAt(B, x, y); if (c.T == "floor" && c.O == null && Baskin.UnitAt(B, x, y) == null && ok(x, y)) return new Baskin.Pt(x, y); } Assert.Fail("kare yok"); return default; }
                 void Expect(string what, string why)
@@ -275,15 +304,15 @@ namespace Corrigible.Desk.Tests
                 foreach (var (lang, locked) in new[] { (DeskLang.Tr, "KİLİTLİ"), (DeskLang.En, "LOCKED") })
                 {
                     DeskLoc.Instance.SetLanguage(lang); B.Escape = false; B.Turn = 2; who.Locked = who.Moved = false; who.Armor = 1; Kit.Put(who, dry.X, dry.Y);
-                    Expect(null, "serbest"); Rows("serbest", Part.RowOn, Part.Row, Part.Row);
+                    Expect(null, "serbest"); Rows("serbest", Part.Row); // kayıt 28: ilk satır EMP atışı (Hareket satırı yok)
                     // Makinenin kilidi: yeni turda yürüyemez, kuru karede yeteneği serbest
-                    who.Locked = who.Moved = true; Expect(locked, "kilitli"); Rows("kuru karede kilitli", Part.RowOff, Part.Row, Part.Row); Assert.IsFalse(r.Rows[0].Struck); Assert.IsTrue(r.Rows[1].Clickable, "yetenek serbest");
-                    Kit.Put(who, wet.X, wet.Y); Expect(locked, "suda kilitli (A7)"); Assert.IsTrue(r.Rows.All(x => x.Face == Part.RowOff && !x.Struck && !x.Clickable), "bütün satırlar kapalı"); Assert.GreaterOrEqual(r.Rows.Count, 3);
+                    who.Locked = who.Moved = true; Expect(locked, "kilitli"); Rows("kuru karede kilitli", Part.Row); Assert.IsFalse(r.Rows[0].Struck); Assert.IsTrue(r.Rows[0].Clickable, "yetenek serbest");
+                    Kit.Put(who, wet.X, wet.Y); Expect(locked, "suda kilitli (A7)"); Assert.IsTrue(r.Rows.All(x => x.Face == Part.RowOff && !x.Struck && !x.Clickable), "bütün satırlar kapalı"); Assert.GreaterOrEqual(r.Rows.Count, 1);
                     Kit.Put(who, dry.X, dry.Y);
                     // Kaçış: kapıdan uzak ve yürümüş kişi kaçıncı tur olursa olsun damgasız
                     FacilityDeskKit.StartEscape(B); Expect(locked, "kaçışta kilitli"); who.Locked = false; Expect(null, "yürüdü");
                     B.Turn = 30; Assert.AreEqual(Baskin.DoorReachState.Cannot, Baskin.DoorReach(B).Single(d => d.Unit == who.Id).State);
-                    Expect(null, "kapıya bu tur varamaz, sonra varır"); Rows("R08", Part.Row, Part.Row, Part.Row); Assert.IsTrue(r.Rows[0].Struck);
+                    Expect(null, "kapıya bu tur varamaz, sonra varır"); Rows("R08", Part.Row); Assert.IsFalse(r.Rows[0].Struck, "yetenek satırı çizilmez (kayıt 28: Hareket satırı yok)");
                     who.Frozen = true; B.Turn = 2; Expect(null, "donmuş"); who.Frozen = false;
 
                     // Yeri ve yazısı
@@ -295,33 +324,33 @@ namespace Corrigible.Desk.Tests
                     Assert.AreEqual(new Vector2(-1, -8), text.rectTransform.anchoredPosition, "taban ortanın 8 px altında"); Assert.Less(text.GetPreferredValues(locked).x, 140, locked + " çerçeveye değmez");
                 }
                 // Seçim değişince damga gider
-                source.Select('T'); Expect(null, "Teknisyen serbest");
+                source.Select(Kit.Letter(Kit.Team(B, "tek"))); Expect(null, "1. cep (Levye) serbest");
             });
         }
 
         /// <summary>
-        /// AYIR (Ek5-S5): Katar'da yalnız Teknisyen'in kartında, en altta, kullanılamaz hâlde (kesik çerçeve, tuşsuz). Tık ve Q onu açmaz, hedef çıkmaz,
-        /// kayda komut yazılmaz. Öbür kişilerde ve başka bölgede satır yok.
+        /// AYIR (Ek5-S5): Katar'da yalnız Levye taşıyanın (kayıt 28: 1. cep, eski Teknisyen; seçim anahtarı '1') kartında, en altta, kullanılamaz hâlde
+        /// (kesik çerçeve, tuşsuz). Tık ve Q onu açmaz, hedef çıkmaz, kayda komut yazılmaz. Öbür kişilerde ve başka bölgede satır yok.
         /// </summary>
         [Test]
-        public void PersonCard_DetachRow_OnlyTheTechnicianInKatar_TrEn()
+        public void PersonCard_DetachRow_OnlyTheCrowbarInKatar_TrEn()
         {
             WithRaid("na", (r, source, sim) =>
             {
                 Assert.AreEqual("katar", source.State.Ev?.Id); int commands = sim.Record.commands.Count;
                 foreach (var (lang, name) in new[] { (DeskLang.Tr, "AYIR"), (DeskLang.En, "DETACH") })
                 {
-                    DeskLoc.Instance.SetLanguage(lang); source.Select('T'); r.Hud.Render(source.Current);
+                    DeskLoc.Instance.SetLanguage(lang); source.Select('1'); r.Hud.Render(source.Current);
                     var rows = r.Rows; var row = rows.Last(); Assert.AreEqual(1, rows.Count(x => x.Name == name), name); Assert.AreEqual(name, row.Name, "en altta");
                     Assert.AreEqual((Part.RowOff, false, (string)null, (string)null, false), (row.Face, row.Struck, row.Key, row.Value, row.Clickable)); Assert.AreEqual(Off, Hex(row.Label.color)); PersonCardProbe.AssertFits(r.Card, name);
                     string state = Baskin.Signature(source.State); row.Click();
                     Assert.IsFalse(source.ActionArmed || source.Armed || source.GearArmed, "tık"); Assert.AreEqual(0, source.Current.AbilityTargets.Length, "hedef yok");
-                    source.Arm(); Assert.IsTrue(source.Armed, "Q Teknisyen'in kendi yeteneği"); r.Hud.Render(source.Current); Assert.AreEqual(Part.RowOff, r.Rows.Last().Face); source.Arm();
+                    source.Arm(); Assert.IsTrue(source.Armed, "Q Levye'nin kendi yeteneği (sabotaj)"); r.Hud.Render(source.Current); Assert.AreEqual(Part.RowOff, r.Rows.Last().Face); source.Arm();
                     Assert.AreEqual(state, Baskin.Signature(source.State)); Assert.AreEqual(commands, sim.Record.commands.Count, "komut yok");
-                    foreach (char other in "EA") { source.Select(other); r.Hud.Render(source.Current); Assert.IsFalse(r.Rows.Any(x => x.Name == name), other + ": satır yok"); }
+                    foreach (char other in "23") { source.Select(other); r.Hud.Render(source.Current); Assert.IsFalse(r.Rows.Any(x => x.Name == name), other + ": satır yok"); }
                 }
             });
-            WithRaid(null, (r, source, sim) => { source.Select('T'); r.Hud.Render(source.Current); Assert.AreNotEqual("katar", source.State.Ev?.Id); Assert.IsFalse(r.Rows.Any(x => x.Name == "AYIR"), "Katar dışında yok"); });
+            WithRaid(null, (r, source, sim) => { source.Select('1'); r.Hud.Render(source.Current); Assert.AreNotEqual("katar", source.State.Ev?.Id); Assert.IsFalse(r.Rows.Any(x => x.Name == "AYIR"), "Katar dışında yok"); });
         }
 
         /// <summary>Rehberin çapası karttadır: raid.ability ilk yetenek satırında (ad satırındaki raid.team1'i hiçbir adım göstermiyordu, kalktı; Ek5-Za).</summary>
@@ -333,7 +362,8 @@ namespace Corrigible.Desk.Tests
                 r.Hud.Render(Agnes());
                 var anchors = r.Card.GetComponentsInChildren<TutorialAnchor>(true).ToDictionary(a => a.Id);
                 CollectionAssert.AreEquivalent(new[] { "raid.ability" }, anchors.Keys);
-                Assert.AreSame(r.Rows[1].View.gameObject, anchors["raid.ability"].gameObject);
+                // Kayıt 28: Hareket satırı kalktı, ilk yetenek satırı listenin başı (prefab'da çapa Row 1'de)
+                Assert.AreSame(r.Rows[0].View.gameObject, anchors["raid.ability"].gameObject);
             });
         }
     }

@@ -92,7 +92,8 @@ namespace Corrigible.Desk.Tests
                 log.Render(Phase(("2 · DRON → Walter −1", RaidFieldLogTone.Now), ("1 · ROBOT · iptal", RaidFieldLogTone.Done), ("3 · HAVAN · sırada", RaidFieldLogTone.Next)));
                 At(log, 16, 931, 420, 133); var panel = PersonCardProbe.Get<SteelPanelGraphic>(log, "panel"); Assert.IsTrue(panel.Screws); Assert.IsTrue(panel.raycastTarget, "tık tahtaya sızmaz");
                 Text(PersonCardProbe.Get<TMP_Text>(log, "title"), "SAHA GÜNLÜĞÜ", 34, 961, DeskFont.PlexMonoSemiBold, 14, 2, Mute);
-                var key = PersonCardProbe.Get<TMP_Text>(log, "keyText"); Assert.AreEqual("L", key.text); At(key.transform.parent, 392, 943, 24, 24); Assert.AreEqual(SteelPartGraphic.PartKind.Key, key.GetComponentInParent<SteelPartGraphic>().Kind);
+                // Kayıt 28: tuş göstergeleri kalktı (RaidKeyCaps): L başlığı çizilmez, L tuşu yine çalışır
+                var key = PersonCardProbe.Get<TMP_Text>(log, "keyText"); Assert.IsFalse(key.gameObject.activeInHierarchy, "L tuş başlığı gizli");
                 var off = RaidTheme.Active.Get("hud.ek5.ink.off"); var l = Lines();
                 Text(l[0], "2 · DRON → Walter −1", 34, 991, DeskFont.PlexMonoSemiBold, 15, 0, Ink); Text(l[1], "1 · ROBOT · iptal", 34, 1014, DeskFont.PlexMonoRegular, 15, 0, Hex(off)); Text(l[2], "3 · HAVAN · sırada", 34, 1037, DeskFont.PlexMonoRegular, 15, 0, Second);
                 var strike = PersonCardProbe.Get<SteelPartGraphic>(log, "strike"); Assert.AreEqual(SteelPartGraphic.PartKind.Strike, strike.Kind); float w = l[1].GetPreferredValues(l[1].text).x; At(strike, 32, 1009 - .9f, w + 4, 1.8f);
@@ -258,7 +259,8 @@ namespace Corrigible.Desk.Tests
         {
             WithRaid(source =>
             {
-                var card = PersonCardProbe.Card(hud); var (a, b) = ('T', 'E');
+                // Kayıt 28: seçim anahtarı cep sırasıdır ('1'–'3', Baskin.UnitKey): 1. cep (Levye) ve 2. cep (EMP kiti)
+                var card = PersonCardProbe.Card(hud); var (a, b) = (Kit.Letter(Kit.Team(source.State, "tek")), Kit.Letter(Kit.Team(source.State, "emp")));
                 void Corner(bool record, bool person, string when) { Assert.AreEqual((record, person), (log.gameObject.activeSelf, card.gameObject.activeSelf), when); }
                 Corner(false, false, "kimse seçili değil"); source.Panel("log"); Corner(true, false, "L"); Assert.IsTrue(source.Current.FieldLog.Record); Assert.AreEqual(source.Current.Log.Length, source.Current.FieldLog.Lines.Length); Assert.AreEqual(0, source.Current.LogUnreadCount, "okundu");
                 source.Select(a); Corner(false, true, "kişi seçildi"); source.Panel("log"); Corner(true, false, "kayıt kartı gizler"); Assert.AreEqual(a, source.Selected, "seçim sürer"); Assert.IsNotNull(source.Current.UnitCard);

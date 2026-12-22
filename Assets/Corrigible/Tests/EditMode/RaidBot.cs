@@ -51,7 +51,7 @@ namespace Corrigible.Tests
     /// (<see cref="Edge"/>, <see cref="Weights.EdgeFall"/>); kenardan düşen makine bugünkü düşürülmüş makine terimini alır. Yalpa'nın
     /// yatışı doğrulama kopyasındaki gerçek evrede görülür (politika yok). Katar ve Yalpa dışında hiçbir dal çalışmaz: puan birebir aynıdır.
     /// Ek 5 (Ek5-A6, tek oda): baskın kanadın tek odasıdır (<see cref="PlayFacility"/> bir oda açar, bir rapor dosyalar). GEÇ, AYIR
-    /// (Ek5-S5) ve savunmada içeri çekilme (Ek5-S8 a) yoktur; eski AYIR ve CEKIL politikaları emekli. Kaçışta kapıya basan çıkar, baskın
+    /// (Ek5-S5) ve savunmada içeri çekilme (Ek5-S8 a) yoktur; eski AYIR ve CEKIL politikaları emekli. Kaçışta kapıya basan kapıda durur, bot hemen Çık der (GateOnArrival, 22 Aralık 2026), baskın
     /// herkes çıkınca ya da süre dolunca EMRİ İLET'te (<see cref="Baskin.EndTurn"/>) biter (Ek5-S7 c); taşıyıcısız görevde (sunucu, Mars
     /// çekirdeği) kaçışta her uzmanın kapıya yolu tam ağırlıklıdır (Ek5-S60). Donanım saldırı odasındadır (Ek5-S9 a): hedef sürerken
     /// Teknisyen'in görev yolu önce donanımın yanından geçer. Savunmada ekip rölenin yanında, dalga kapıdan girer: barikat adayı
@@ -59,6 +59,9 @@ namespace Corrigible.Tests
     /// </summary>
     public sealed class RaidBot
     {
+        /// <summary>Kayıt 28: rol yok; Teknisyen'in işi (sabotaj, cihaz, vana) Levye taşıyanın. Eski örnek tahtada türün kendisi.</summary>
+        static bool IsTek(Baskin.Unit u) => u != null && (u.Type == "tek" || Baskin.HasAbility(u, "sabotaj"));
+
         const int N = Baskin.N;
         /// <summary>Yolu olmayan hedefin uzaklığı.</summary>
         const int Far = 40;
@@ -324,7 +327,7 @@ namespace Corrigible.Tests
             foreach (var u in Baskin.Alive(B, 'p').Where(Baskin.IsSpecialist))
             {
                 if (B.Phase != "player") return;
-                if (!Baskin.OnBoard(u) || !Baskin.IsGateTile(B, u.X, u.Y) || keepTek && u.Type == "tek") continue;
+                if (!Baskin.OnBoard(u) || !Baskin.IsGateTile(B, u.X, u.Y) || keepTek && IsTek(u)) continue;
                 if (start && Fallen == "hep" && B.Moves != null && Baskin.CanMove(B, u) && Baskin.DragBodies(B, u).Count > 0) continue;
                 if (!Baskin.EnterGate(B, u.Id)) throw new InvalidOperationException("Bot kapıya giremedi.");
                 tally.Gates++;
@@ -393,11 +396,23 @@ namespace Corrigible.Tests
             }
         }
 
+        /// <summary>
+        /// 22 Aralık 2026: kapı karesine yürüyen ya da sürükleyen artık kendiliğinden çıkmaz (kartın Çık satırı, <see cref="Baskin.EnterGate"/>);
+        /// bot varınca hemen çıkar (eski kural: basınca çıkar), adaylar ve ölçümler değişmez. Uzman her kapı karesinde, köpek tesisin girişinde
+        /// (<see cref="Baskin.CanEnterGate"/>); aynı karede yatan gövde uzmanla çıkar. Kapıya varmayan hamlede hiçbir şey yapmaz.
+        /// </summary>
+        static void GateOnArrival(Baskin.BState M, int id)
+        {
+            var u = UnitById(M, id);
+            if (u != null && Baskin.CanEnterGate(M, u) && !Baskin.EnterGate(M, id)) throw new InvalidOperationException("Bot kapıdan çıkamadı.");
+        }
+
         static void Apply(Baskin.BState B, Step step, Tally tally)
         {
             if (B.Phase != "player") return;
             if (step.Kind != null) { ApplyAction(B, step, tally); return; }
             if (step.Move && !Baskin.DoMove(B, step.Unit, step.MX, step.MY)) throw new InvalidOperationException("Bot hamlesi geçersiz: yürüyüş");
+            if (step.Move) GateOnArrival(B, step.Unit);
             CountFx(B, tally);
             var u = UnitById(B, step.Unit);
             if (!step.Act || B.Phase != "player") return;
@@ -425,12 +440,14 @@ namespace Corrigible.Tests
             if (cost == Baskin.ActionCost.Ability && step.Move)
             {
                 if (!Baskin.DoMove(B, step.Unit, step.MX, step.MY)) throw new InvalidOperationException("Bot hamlesi geçersiz: yürüyüş");
+                GateOnArrival(B, step.Unit);
                 CountFx(B, tally);
                 if (B.Phase != "player") return;
             }
             bool at = cost == Baskin.ActionCost.Ability || step.Kind == Baskin.ActRush;
             int x = at ? step.AX : step.MX, y = at ? step.AY : step.MY;
             if (!Baskin.DoAction(B, step.Unit, step.Kind, x, y, step.Other)) throw new InvalidOperationException("Bot hamlesi geçersiz: " + step.Kind);
+            if (step.Kind == Baskin.ActDrag) GateOnArrival(B, step.Unit);
             CountFx(B, tally, step.Kind == Baskin.ActRush ? "kosu" : "diger");
             switch (step.Kind)
             {
@@ -525,7 +542,7 @@ namespace Corrigible.Tests
                 if (Baskin.CanMove(S, u)) spots.AddRange(Baskin.Reachable(S, u));
                 // Tesis: donanım hedefi sürerken Teknisyen kapıya yürümez (kapıya girse tahtadan kalkardı). Ek5-A6: hedef kaçıştan önce,
                 // kapı karesi kaçışta: süzgeç yalnız güvence
-                bool keepTek = u.Type == "tek" && DeviceLive(S);
+                bool keepTek = IsTek(u) && DeviceLive(S);
                 for (int si = 0; si < spots.Count; si++)
                 {
                     var p = spots[si];
@@ -535,6 +552,7 @@ namespace Corrigible.Tests
                     {
                         M = S.Clone();
                         if (!Baskin.DoMove(M, id, p.X, p.Y)) continue;
+                        GateOnArrival(M, id);
                     }
                     var step = new Step { Unit = id, Move = si > 0, MX = p.X, MY = p.Y };
                     Offer(Score(M, ctx, true), step, M);
@@ -613,6 +631,7 @@ namespace Corrigible.Tests
                         if (kind == Baskin.ActWinch && WinchFirst(M, t.X, t.Y, t.X - mu.X, t.Y - mu.Y, M.Moves.WinchRange) == 0) continue;
                         var C = M.Clone();
                         if (!Baskin.DoAction(C, id, kind, t.X, t.Y, body)) continue;
+                        if (kind == Baskin.ActDrag) GateOnArrival(C, id);
                         var st = step;
                         st.Kind = kind;
                         st.Other = body;
@@ -1023,7 +1042,7 @@ namespace Corrigible.Tests
                 }
                 // Aşama 8: köpek, aygıt ve tutsak uzman değildir (can, yol, kilit ve "ekip ayakta" sayımına girmez)
                 if (u.Class != null) { s += UnitTerm(C, u, hp, unitTurns); continue; }
-                bool isTek = u.Type == "tek";
+                bool isTek = IsTek(u);
                 // Aşama 12 (Katar): açık kenardan düşen uzman gövde değildir, yatar (ölmez); bedeli politikadan. Taşıyıcının yükü kenar
                 // karesinde kalır (düşen taşıyıcının dalı)
                 if (u.Overboard)
@@ -1095,7 +1114,7 @@ namespace Corrigible.Tests
             // Tesiste görev kesinleşince (aşağıda allOut) yollar tam ağırlık alır; puanın o andaki düşüşünü W.Secured karşılar
             var exits = Field(C, C.Exits, -1, -1);
             // Tesis, ikmal kaçışı: tam ağırlıklı yol Teknisyen'in değil yükün (taşıyıcının ya da yerdeki yükün) yoludur. Ek5-S7 (c):
-            // taşıyıcı kapıya basınca çıkar, baskın öbürleri çıkınca ya da süre dolunca biter; taşıyıcının çıkışı görevi kesinleştirir
+            // taşıyıcı kapıya basınca Çık der (GateOnArrival), baskın öbürleri çıkınca ya da süre dolunca biter; taşıyıcının çıkışı görevi kesinleştirir
             // (sıra yok: "taşıyıcı en son kapıya" bu kuralda yalnız yükü bekletirdi, Ek5-V72)
             // Ek5-A6 (Ek5-S60): taşıyıcısız görevin (sunucu, Mars çekirdeği) kaçışında kazanç kesin (hedef kırıldı), baskın herkes çıkınca
             // ya da süre dolunca biter: "hepsi kapıya", her uzmanın kapıya yolu tam ağırlıkla (Teknisyen'in bugünkü terimi; geç kalan tur
@@ -1106,13 +1125,13 @@ namespace Corrigible.Tests
             if (allOut) s += W.Secured;
             foreach (var (u, locked) in inside)
             {
-                if (cargoKey ? u.Id == C.Carrier : !allOut && u.Type == "tek") continue;
+                if (cargoKey ? u.Id == C.Carrier : !allOut && IsTek(u)) continue;
                 int d = exits[u.Y, u.X] < 0 ? Far : exits[u.Y, u.X], mv = Mv(C, u);
                 if (allOut)
                 {
                     int late = Math.Max(0, Ceil(d, mv) - TurnsFor(C, u, turnsLeft, before));
                     s -= W.Progress * d / (double)mv + W.Late * late + (late > 0 ? W.Left : 0);
-                    if (u.Type == "tek" && locked && d > 0) s -= W.TekLocked;
+                    if (IsTek(u) && locked && d > 0) s -= W.TekLocked;
                     continue;
                 }
                 s -= W.Progress * W.Others * d / mv + (Ceil(d, mv) > TurnsFor(C, u, turnsLeft, before) ? W.Down + (fac && C.Escape ? W.Left : 0) : 0);
@@ -1134,7 +1153,7 @@ namespace Corrigible.Tests
             // Ek5-A6 (Ek5-S9 a): donanım saldırı odasında. Hedef sürerken Teknisyen'in yolu önce donanımın açık komşusuna (dev.D1; sabotaj
             // dev.H), oradan hedefin (kasanın) açık komşusuna (dev.D2), sonra bugünkü hedef ve çıkış; donanım sağlamken sabit W.Device
             var dev = default(DevRoute);
-            bool viaDevice = !carrying && tek != null && tek.Type == "tek" && DeviceLive(C) && TryDeviceRoute(C, tek, out dev);
+            bool viaDevice = !carrying && tek != null && IsTek(tek) && DeviceLive(C) && TryDeviceRoute(C, tek, out dev);
             int d1 = viaDevice ? dev.D2 : route.D1;
             double need;
             int needTurns, tk = Mv(C, tek);
@@ -1462,7 +1481,7 @@ namespace Corrigible.Tests
         bool DeviceGoal(Baskin.BState B)
         {
             if (Devices == "hic" || B.Room == null || B.Escape || !DeviceIntact(B)) return false;
-            var tek = Baskin.Alive(B, 'p').FirstOrDefault(u => Baskin.IsSpecialist(u) && u.Type == "tek");
+            var tek = Baskin.Alive(B, 'p').FirstOrDefault(u => Baskin.IsSpecialist(u) && IsTek(u));
             if (tek == null) return false;
             if (Devices == "hep") return true;
             return TryDeviceRoute(B, tek, out var r) && TaskTurns(B, tek, true, r) <= Horizon - 1 && TeamFits(B, 1);
@@ -1476,7 +1495,7 @@ namespace Corrigible.Tests
             int left = TurnsLeft(B, false);
             foreach (var u in Baskin.Alive(B, 'p').Where(Baskin.IsSpecialist))
             {
-                if (u.Type == "tek" || !Baskin.OnBoard(u)) continue;
+                if (IsTek(u) || !Baskin.OnBoard(u)) continue;
                 int d = exits[u.Y, u.X] < 0 ? Far : exits[u.Y, u.X];
                 if (Ceil(d, Mv(B, u)) > left - margin) return false;
             }
@@ -1493,7 +1512,7 @@ namespace Corrigible.Tests
             if (!deviceGoal || B.Room == null) return;
             if (B.Escape) { deviceGoal = false; return; }
             if (Devices != "kir" || !DeviceIntact(B)) return;
-            var tek = Baskin.Alive(B, 'p').FirstOrDefault(u => Baskin.IsSpecialist(u) && u.Type == "tek");
+            var tek = Baskin.Alive(B, 'p').FirstOrDefault(u => Baskin.IsSpecialist(u) && IsTek(u));
             if (tek == null || !Baskin.OnBoard(tek)) return;
             int left = TurnsLeft(B, false);
             bool fits = TryDeviceRoute(B, tek, out var r) && TaskTurns(B, tek, true, r) <= left;
@@ -1708,7 +1727,7 @@ namespace Corrigible.Tests
         {
             var ctx = new Context();
             var players = Baskin.Alive(B, 'p').Where(Baskin.IsSpecialist).ToList();
-            var tek = players.FirstOrDefault(u => u.Type == "tek");
+            var tek = players.FirstOrDefault(u => IsTek(u));
             if (tek == null || !players.Any(u => u.Type == "maden" && u.Charges != 0)) return ctx;
             int now = RouteOf(B, tek, -1, -1).Total, gain = 1;
             for (int y = 0; y < N; y++)

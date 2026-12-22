@@ -14,7 +14,7 @@ namespace Corrigible.Core
         /// Tarif defteri: baştan açık altı tarif, ardından sunucu ödülüyle açılan temel ekipman tarifleri açılış
         /// sırasıyla (<see cref="FacilityState.Recipes"/>; tesis aşama 8). Eski sayfaların dizini kaymaz; açılan tarif harekât boyunca
         /// kapanmaz. Cevap tarifleri (aşama 10) yeni sayfa açmaz: önlem defteri açıkken temel tarifin sayfası aynı dizinde, aynı kimlikle
-        /// cevaba dönüşür (<see cref="AnswerPage"/>; Söküm anahtarı Teknisyen kitinin sayfasını). Kilitli tarif listede olmadığı için
+        /// cevaba dönüşür (<see cref="AnswerPage"/>; Söküm anahtarı Levye'nin sayfasını). Kilitli tarif listede olmadığı için
         /// <see cref="QueueProduction"/> onu reddeder.
         /// </summary>
         public List<BoardRecipe> BoardRecipes
@@ -25,10 +25,10 @@ namespace Corrigible.Core
                 {
                     Recipe("armor", Loc.T("Zırh plakası"), "armor", B.boardArmorTurns, "metal", B.boardArmorMetal, "kumas", B.boardArmorCloth),
                     Recipe("emp_cell", Loc.T("EMP hücresi"), "emp_cell", B.boardEmpTurns, "metal", B.boardEmpMetal, "devre", B.boardEmpCircuits),
-                    // Son teknisyenin kaybı, kalan sakinlerin temel saha kitine erişimini kapatmaz.
-                    KitRecipe("kit_tek", Loc.T("Teknisyen kiti")),
-                    KitRecipe("kit_emp", Loc.T("EMP kiti")),
-                    KitRecipe("kit_ana", Loc.T("Analist kiti")),
+                    // Saha kitleri (kayıt 28): Levye, EMP kiti, Kanca; kişi kaybı defterdeki sayfaları kapatmaz.
+                    KitRecipe("kit_tek", PlanningBoardData.EquipmentName("kit_tek")),
+                    KitRecipe("kit_emp", PlanningBoardData.EquipmentName("kit_emp")),
+                    KitRecipe("kit_ana", PlanningBoardData.EquipmentName("kit_ana")),
                 };
                 if (Facility != null)
                 {
@@ -40,7 +40,7 @@ namespace Corrigible.Core
             }
         }
 
-        /// <summary>Eksik rol kiti: panoda o türden şarjı olan hiçbir eşya yok (sahibi kim olursa olsun, kişiye bağlı olan da sayılır).</summary>
+        /// <summary>Eksik saha kiti: panoda o türden şarjı olan hiçbir eşya yok (sahibi kim olursa olsun, kişiye bağlı olan da sayılır).</summary>
         public bool BoardKitMissing(string kind) => Board != null && kind != null && kind.StartsWith("kit_", StringComparison.Ordinal)
             && !Board.Equipment.Any(e => e.Kind == kind && e.Charges > 0);
 
@@ -50,8 +50,8 @@ namespace Corrigible.Core
         /// </summary>
         public int BoardDepotCount => Board == null ? 0 : Board.Equipment.Count(e => !e.Bound);
 
-        /// <summary>Kit kilidi: eksik rol kitinin tarifi devre istemez (ya da <c>boardMissingKitCircuits</c> kadar ister). Aşama 10: Söküm
-        /// anahtarı açıkken Teknisyen kitinin sayfası cevap sürümüdür (+ devre, eksik kit indiriminin üstüne; <see cref="AnswerPage"/>), eksik
+        /// <summary>Kit kilidi: eksik saha kitinin tarifi devre istemez (ya da <c>boardMissingKitCircuits</c> kadar ister). Aşama 10: Söküm
+        /// anahtarı açıkken Levye'nin sayfası cevap sürümüdür (+ devre, eksik kit indiriminin üstüne; <see cref="AnswerPage"/>), eksik
         /// kit yolu ve otomatik yol da bunu kullanır (<see cref="BoardRecipe.Reward"/> false kalır).</summary>
         BoardRecipe KitRecipe(string kind, string name) =>
             AnswerPage(Recipe(kind, name, kind, B.boardKitTurns, "metal", B.boardKitMetal, "devre", BoardKitMissing(kind) ? B.boardMissingKitCircuits : B.boardKitCircuits));
@@ -89,7 +89,8 @@ namespace Corrigible.Core
             AddBoardMaterial("devre", B.boardStartCircuits);
             AddBoardMaterial("kumas", B.boardStartCloth);
             AddBoardMaterial("kimyasal", B.boardStartChemicals);
-            for (int i = 0; i < PlanningBoardData.FieldJobs.Length; i++) AddBoardEquipment("kit_" + PlanningBoardData.FieldJobs[i], Board.People[i].Id);
+            // Kayıt 28: kadronun üç kurucusu birer saha kitiyle başlar (Levye, EMP kiti, Kanca)
+            for (int i = 0; i < PlanningBoardData.KitKinds.Length; i++) AddBoardEquipment(PlanningBoardData.KitKinds[i], Board.People[i].Id);
             for (int i = 0; i < Math.Max(0, B.boardStartArmor); i++) AddBoardEquipment("armor", i < 2 ? Board.People[i].Id : null);
             Shelter.Supplies = Math.Min(B.boardSuppliesCapacity, Math.Max(0, B.boardStartSupplies));
             Shelter.Population = Board.People.Count(p => p.Alive);
@@ -101,17 +102,24 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Kurucu üretimi: çekim sırası (konu yalnız dizin dışındaysa, sonra profil) kayıt biçiminin parçasıdır. Kayıt 24: konular beş;
-        /// eskiden konusu dizinden gelen ilk yedi kurucu (bakım ve ikmal dahil) yine çekimsiz, konuları dizin mod 5 (çekim sayısı aynı).
+        /// Kurucu üretimi: çekim sırası (konu yalnız dizin dışındaysa, sonra profil) kayıt biçiminin parçasıdır. Konusu dizinden gelen ilk
+        /// yedi kurucu çekimsizdir (<see cref="FounderSubjects"/>: kadronun üçü ve sonraki ikisi saha, birer üretim ve mutfak); kayıt 28'de
+        /// rollerin üç konusu SAHA'da birleşti.
         /// </summary>
         ResidentState CreateBoardResident(string id, string name, int index)
         {
             string[] subjects = PlanningBoardData.Subjects;
-            const int FixedFounders = 7;
-            int subject = index >= 0 && index < FixedFounders ? index % subjects.Length : (int)Math.Floor(S.Rng.Next() * subjects.Length);
+            string subject = index >= 0 && index < FounderSubjects.Length ? FounderSubjects[index] : subjects[(int)Math.Floor(S.Rng.Next() * subjects.Length)];
             int profile = (int)Math.Floor(S.Rng.Next() * 4);
-            return MakeBoardResident(id, name, subjects[subject], profile);
+            return MakeBoardResident(id, name, subject, profile);
         }
+
+        /// <summary>İlk yedi kurucunun konusu (kayıt 24'ün dizin mod 5 sırası; saha rolleri SAHA oldu).</summary>
+        static readonly string[] FounderSubjects =
+        {
+            PlanningBoardData.FieldSubject, PlanningBoardData.FieldSubject, PlanningBoardData.FieldSubject, "craft", "cook",
+            PlanningBoardData.FieldSubject, PlanningBoardData.FieldSubject,
+        };
 
         /// <summary>HAREKET'in tabanı (<see cref="Balance.boardMinFieldMove"/>, en az 1).</summary>
         int MinMove => Math.Max(1, B.boardMinFieldMove);
@@ -123,7 +131,7 @@ namespace Corrigible.Core
             var p = new ResidentState
             {
                 Id = id, Name = name, MaxHp = Math.Max(2, B.boardBaseHp), Move = Math.Max(MinMove, B.boardBaseMove), Power = Math.Max(1, B.boardBasePower),
-                Profession = ProfessionName(subject), TrainingSubject = subject, Job = "rest"
+                Profession = ProfessionName(subject, profile), TrainingSubject = subject, Job = "rest"
             };
             switch (profile)
             {
@@ -137,13 +145,13 @@ namespace Corrigible.Core
             return p;
         }
 
-        static string ProfessionName(string subject)
+        /// <summary>Meslek (kart süsü): saha konusunda profile göre üç eski saha mesleğinden biri.</summary>
+        static string ProfessionName(string subject, int profile)
         {
             switch (subject)
             {
-                case "tek": return Loc.N("Elektronikçi");
-                case "emp": return Loc.N("Elektrikçi");
-                case "ana": return Loc.N("Haberleşmeci");
+                case PlanningBoardData.FieldSubject:
+                    return profile == 0 ? Loc.N("Elektrikçi") : profile == 1 ? Loc.N("Haberleşmeci") : Loc.N("Elektronikçi");
                 case "craft": return Loc.N("Tamirci");
                 default: return Loc.N("Aşçı");
             }
@@ -266,10 +274,14 @@ namespace Corrigible.Core
             if (equipment.Bound) return ActResult.Fail(Loc.T("Bu teçhizat sahibine bağlı; devredilemez."));
             if (person != null)
             {
-                string slot = PlanningBoardData.EquipmentSlot(equipment.Kind);
-                var old = Board.Equipment.FirstOrDefault(e => e.Id != equipmentId && e.OwnerId == personId && PlanningBoardData.EquipmentSlot(e.Kind) == slot);
+                // Kayıt 28: üç satır, her biri herhangi bir eşya. Aynı türden ikincisi taşınmaz; yardımcı ekipman en fazla bir tanedir
+                // ve yenisi gelince eskisi eşyanın geldiği yere döner (takas). Dolu kişiye başka eşya konmaz.
+                var held = Board.Equipment.Where(e => e.Id != equipmentId && e.OwnerId == personId).ToList();
+                if (held.Any(e => e.Kind == equipment.Kind)) return ActResult.Fail(Loc.T("Aynı eşyadan ikincisi taşınmaz."));
+                var old = FacilityGear.IsGear(equipment.Kind) ? held.FirstOrDefault(e => FacilityGear.IsGear(e.Kind)) : null;
                 // Takas, kişiye bağlı eşyayı başkasının cebine ya da depoya geçiremez.
                 if (old != null && old.Bound) return ActResult.Fail(Loc.T("Bu cebi kişinin kendi teçhizatı tutuyor."));
+                if (old == null && held.Count >= PlanningBoardData.MaxItems) return ActResult.Fail(Loc.T("Kişi en fazla üç eşya taşır."));
                 if (old != null) old.OwnerId = equipment.OwnerId;
             }
             equipment.OwnerId = personId;
@@ -631,7 +643,7 @@ namespace Corrigible.Core
         bool ProduceMissingKit(ResidentState producer)
         {
             if (Shelter.Starving && !B.boardStarvingKitProduction) return false;
-            string kind = PlanningBoardData.FieldJobs.Select(r => "kit_" + r).FirstOrDefault(BoardKitMissing);
+            string kind = PlanningBoardData.KitKinds.FirstOrDefault(BoardKitMissing);
             if (kind == null) return false;
             var recipe = KitRecipe(kind, PlanningBoardData.EquipmentName(kind));
             int Staged(string k) => Board.ProductionInputs.Where(m => m.Kind == k).Sum(m => m.Quantity);

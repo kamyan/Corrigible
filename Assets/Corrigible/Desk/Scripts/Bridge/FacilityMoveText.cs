@@ -86,7 +86,7 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Hamle bu odada anlamlı mı (kartta satırı var mı): pusu ve koşu her zaman; sürükleme tahtada yatan gövde varken; fırlatma
-        /// taşıyıcıda; iki kişilik iş kapalı kepenk ya da açılmamış sandık nişi varken; menfez Analist'te ve menfezli odada.
+        /// taşıyıcıda; iki kişilik iş kapalı kepenk ya da açılmamış sandık nişi varken; menfez menfezli odada (kayıt 28: her kişi geçer).
         /// </summary>
         public static bool Relevant(Baskin.BState B, Baskin.Unit u, string kind)
         {
@@ -96,7 +96,7 @@ namespace Corrigible.Desk.Bridge
                 case Baskin.ActDrag: return B.Units.Any(Baskin.LyingBody);
                 case Baskin.ActThrow: return B.Carrier != 0 && B.Carrier == u.Id;
                 case Baskin.ActJoint: return JointWorks(B).Count > 0;
-                case Baskin.ActVent: return u.Type == "ana" && HasVents(B);
+                case Baskin.ActVent: return HasVents(B);
                 default: return false;
             }
         }
@@ -257,7 +257,7 @@ namespace Corrigible.Desk.Bridge
                 if (Baskin.UnitAt(B, x, y) == null)
                 {
                     o.Add(new RaidCardRow { Icon = "ic_x_s", Text = Stretcher(B) ? Loc.T("Yerde: biri ayakta çıkarsa sedyeyle çıkar") : Loc.T("Yerde: taşınmazsa ölür") });
-                    o.Add(new RaidCardRow { Icon = "ic_boots_s", Text = Loc.T("Yanındaki ya da üstündeki uzman E ile sürükler") });
+                    o.Add(new RaidCardRow { Icon = "ic_boots_s", Text = Loc.T("Yanındaki ya da üstündeki kişi sürükler") });
                 }
                 else o.Add(new RaidCardRow { Icon = "ic_x_s", Text = Loc.F("Altında: {0} (yerde)", Who(body)) });
             }
@@ -266,10 +266,10 @@ namespace Corrigible.Desk.Bridge
             var r = rules ?? new Balance();
             if (c.Crate && !B.CrateOpen)
             {
-                o.Add(new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("İki uzman aynı tur bitişikten açar (E)") });
+                o.Add(new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("İki kişi aynı tur bitişikten açar") });
                 o.Add(new RaidCardRow { Icon = "ic_eye_s", Text = Loc.F("Kazanılırsa +{0} metal +{1} devre", r.facilityBigCrateMetal, r.facilityBigCrateCircuits), Good = true });
             }
-            if (c.Shutter && c.T == "wall") o.Add(new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("İki uzman aynı tur bitişikten kaldırır (E)") });
+            if (c.Shutter && c.T == "wall") o.Add(new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("İki kişi aynı tur bitişikten kaldırır") });
             else if (c.Shutter) o.Add(new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Açık kalır; makineler de geçer") });
             if (B.HoldId != 0 && B.HoldX == x && B.HoldY == y) o.Add(new RaidCardRow { Icon = "ic_eye_s", Text = Loc.F("Tutuluyor: {0} · ikinci uzman bu tur", Who(ById(B, B.HoldId))) });
             foreach (var u in B.Units.Where(v => v.Side == 'p' && v.AmbushDir >= 0))

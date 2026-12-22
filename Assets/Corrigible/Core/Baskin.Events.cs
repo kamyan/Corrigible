@@ -1131,7 +1131,7 @@ namespace Corrigible.Core
                 if (u != null)
                 {
                     AddFx(B, new Fx { K = "ev", Obj = "tavan", X = f.X, Y = f.Y });
-                    Say(B, Loc.F("Tavan çöktü: {0} altında kaldı.", LowerName(UnitTypes[u.Type].Name)), "sys");
+                    Say(B, Loc.F("Tavan çöktü: {0} altında kaldı.", LowerUnitName(u)), "sys");
                     Hurt(B, u, 1, Loc.T("tavan"));
                     continue;
                 }
@@ -1179,7 +1179,7 @@ namespace Corrigible.Core
                 var at = spot.Value;
                 rider.Cab = false; rider.X = at.X; rider.Y = at.Y;
                 AddFx(B, new Fx { K = "ev", Obj = "kabin_in", X = at.X, Y = at.Y, Unit = rider.Id });
-                Say(B, Loc.F("Kabin indi: {0} öbür durakta.", LowerName(UnitTypes[rider.Type].Name)), "sys");
+                Say(B, Loc.F("Kabin indi: {0} öbür durakta.", LowerUnitName(rider)), "sys");
                 return;
             }
             if (!LiftDeparts(B, t)) return;
@@ -1190,7 +1190,7 @@ namespace Corrigible.Core
             if (u == null) return;
             u.Cab = true;
             ev.Count = u.Id;
-            Say(B, Loc.F("Kabin kalktı: {0} bir evre yolculukta.", LowerName(UnitTypes[u.Type].Name)), "sys");
+            Say(B, Loc.F("Kabin kalktı: {0} bir evre yolculukta.", LowerUnitName(u)), "sys");
         }
 
         /// <summary>
@@ -1216,7 +1216,7 @@ namespace Corrigible.Core
             AddFx(B, new Fx { K = "ev", Obj = "kabin_in", X = to.X, Y = to.Y, Unit = u?.Id ?? 0 });
             if (u == null) return;
             u.X = to.X; u.Y = to.Y;
-            Say(B, Loc.F("Kabin {0} öbür durağa taşıdı.", LowerName(UnitTypes[u.Type].Name)), "sys");
+            Say(B, Loc.F("Kabin {0} öbür durağa taşıdı.", LowerUnitName(u)), "sys");
         }
 
         /// <summary>
@@ -1283,8 +1283,8 @@ namespace Corrigible.Core
             if (u != null)
             {
                 // §B.9: robot kolun telsizi kendi adıyla (vuruş aynı)
-                if (Is(B, "robotkol")) Say(B, Loc.F("Robot kol {0} vurdu.", LowerName(UnitTypes[u.Type].Name)), "sys");
-                else Say(B, Loc.F("Kaynak kolu {0} yaktı.", LowerName(UnitTypes[u.Type].Name)), "sys");
+                if (Is(B, "robotkol")) Say(B, Loc.F("Robot kol {0} vurdu.", LowerUnitName(u)), "sys");
+                else Say(B, Loc.F("Kaynak kolu {0} yaktı.", LowerUnitName(u)), "sys");
                 Hurt(B, u, 1, Is(B, "robotkol") ? Loc.T("robot kol") : Loc.T("kaynak"));
             }
             ev.Mode = ArmTurn(B, ev.Mode, 1 + ev.Count);
@@ -1348,7 +1348,7 @@ namespace Corrigible.Core
                     if (u != null)
                     {
                         AddFx(B, new Fx { K = "ev", Obj = "tup_uc", X = f.X, Y = f.Y, Dx = nx, Dy = ny });
-                        Say(B, Loc.F("Uçan tüp {0} vurdu.", LowerName(UnitTypes[u.Type].Name)), "sys");
+                        Say(B, Loc.F("Uçan tüp {0} vurdu.", LowerUnitName(u)), "sys");
                         Hurt(B, u, 1, Loc.T("tüp"));
                         Push(B, u, d);
                         break;

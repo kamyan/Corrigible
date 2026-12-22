@@ -220,7 +220,7 @@ namespace Corrigible.Core
             var roles = ResolvePick(team, pick);
             var squad = Squad(team, roles);
             if (Board == null) FitPlates(squad, Shelter?.Plates ?? 0);
-            return new RaidParams { Squad = squad, Roles = Board != null ? PlanningBoardData.FieldJobs.ToList() : new List<string> { "tek" }.Concat(roles).ToList(),
+            return new RaidParams { Squad = squad, Roles = Board != null ? null : new List<string> { "tek" }.Concat(roles).ToList(),
                 Perks = RaidPerks(), Counters = RaidCounters(), Answers = RaidAnswers() };
         }
 
@@ -297,7 +297,7 @@ namespace Corrigible.Core
                     Traits = traits, Signature = RegionSignature(sector.Region),
                     // Aşama 12: tesisin şartı FacilityMaps.EventFor'dan (na Katar, oc Yalpa; alt bayraklarla)
                     Event = !B.liberationRegionEvents ? null : FacilityMaps.EventFor(def, FacilityRules.Of(B)),
-                    Squad = Squad(team, roles), Roles = Board != null ? PlanningBoardData.FieldJobs.ToList() : new List<string> { "tek" }.Concat(roles).ToList(), MapSeed = S.Seed, Tactics = 1,
+                    Squad = Squad(team, roles), Roles = Board != null ? null : new List<string> { "tek" }.Concat(roles).ToList(), MapSeed = S.Seed, Tactics = 1,
                     TargetHpBonus = defense ? 0 : sector.MissionKind == "server" ? B.liberationServerTargetHp : 0,
                     ExtraMachines = defense ? 0 : sector.MissionKind == "server" ? B.liberationServerMachines : 0,
                     CivilianHp = B.liberationCivilianHp,

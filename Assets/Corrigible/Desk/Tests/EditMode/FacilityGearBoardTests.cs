@@ -284,12 +284,12 @@ namespace Corrigible.Desk.Tests
                     var low = StoreView.StackCard(s, row, k, 2);
                     Assert.IsTrue(inner.Contains(low - size / 2) && inner.Contains(low + size / 2), what + " yığının altı pano iç alanında: " + low);
                 }
-            // Boş yığın çizilmez: yalnız iki ekipman doluyken tasarımın iki kit yeri
+            // Boş yığın çizilmez: yalnız iki ekipman doluyken ızgaranın ilk iki yeri (kayıt 28: kit kâğıdı boyunda, 200 × 26 px, 208 px adım)
             var two = new BoardSnapshot();
             two.Gear[3] = new KitStackData { Kind = BoardLayout.GearKinds[3], Count = 1 }; two.Gear[3].TopIds.Add("x");
             two.Gear[5] = new KitStackData { Kind = BoardLayout.GearKinds[5], Count = 1 }; two.Gear[5].TopIds.Add("y");
-            Assert.AreEqual(0, Vector2.Distance(new Vector2(1008, 676), BoardLayout.MmToPx(StoreView.StackCard(two, 1, 3, 0))), 0.5f, "ilk dolu yığın ilk kit yerinde (px)");
-            Assert.AreEqual(0, Vector2.Distance(new Vector2(1158, 676), BoardLayout.MmToPx(StoreView.StackCard(two, 1, 5, 0))), 0.5f, "ikincisi 150 px sağda");
+            Assert.AreEqual(0, Vector2.Distance(new Vector2(1038, 645), BoardLayout.MmToPx(StoreView.StackCard(two, 1, 3, 0))), 0.5f, "ilk dolu yığın ilk kit yerinde (px)");
+            Assert.AreEqual(0, Vector2.Distance(new Vector2(1246, 645), BoardLayout.MmToPx(StoreView.StackCard(two, 1, 5, 0))), 0.5f, "ikincisi 208 px sağda");
         }
 
         [Test]
@@ -378,7 +378,7 @@ namespace Corrigible.Desk.Tests
             foreach (var m in sim.BoardRecipes.Single(r => r.Id == "armor").Inputs)
                 Assert.IsTrue(sim.ReserveProductionMaterial(m.Kind, m.Quantity).Ok);
             Craft(sim);
-            // Analist kiti kaybolmuş (kayda girmeyen kurulum): K19 eksik kiti önce yapar
+            // Kanca kaybolmuş (kayda girmeyen kurulum): K19 eksik kiti önce yapar
             sim.Board.Equipment.RemoveAll(e => e.Kind == "kit_ana");
             Assert.IsTrue(sim.BoardKitMissing("kit_ana"));
             var o = ProductionForecast.Of(sim);
@@ -386,7 +386,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("kit_ana", o.Output);
             Assert.AreEqual("armor", o.WaitingRecipeId);
             var s = Snap(sim);
-            StringAssert.Contains("bu kapanış analist kiti yapılır · emir beklemede", s.Order.Status);
+            StringAssert.Contains("bu kapanış kanca yapılır · emir beklemede", s.Order.Status);
             int remaining = sim.Board.Orders.Single().Remaining;
             Close(sim);
             Assert.IsFalse(sim.BoardKitMissing("kit_ana"), "Core: kit yapıldı");

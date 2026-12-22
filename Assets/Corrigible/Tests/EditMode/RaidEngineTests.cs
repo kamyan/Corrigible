@@ -25,9 +25,12 @@ namespace Corrigible.Tests
         // 21 Aralık 2026 (itilen makine duvara vurur, Baskin.WallHits.cs): tohum 14'te itilen dron 3. turda (2,4)'ü çatlatır, 4. turda yıkar;
         // 5. turdan sonrası elle yeniden oynandı (Analist dronu kancayla düşürür, ekip 6. turda çıkar). Tohum 99'un savaşı aynı, yalnız
         // itilen dronun çatlattığı duvar imzaya eklendi (|W53:1).
+        // Kayıt 28 (21 Aralık 2026, Kanca hedefi kullananın yanına kadar çeker): tohum 14'ün 3. turdan sonrası yeniden arandı (ışın araması,
+        // en erken 5. tur): EMP uzmanı iter, Analist dronu kancayla yanına çekip vurur, 4. turda kancayla kapı karesine atlayıp yükle çıkar,
+        // EMP uzmanı 5. turda çıkar.
         [TestCase(14,
-            "m4.1.2 a4.2.2 m5.1.3 a5.6.3 m6.3.2 a6.1.2 e m5.0.3 a5.5.3 m6.5.4 a6.6.4 m4.0.2 e m6.3.2 a6.3.5 m5.0.5 a5.5.5 e m5.0.4 a5.2.4 a6.3.5 e m5.0.3 a5.0.7 m6.1.2 a6.1.3 e m5.0.2 m6.0.1",
-            "won|t6|c4|rs2143695512|k6|dron13:0x,bakim44:0x,dron34:0x,tek02:2o,emp02:3o,ana01:2o,dron74:0x,dron65:0x,dron17:1,bakim36:2,bakim51:2|spawner70:2,civ15:1,spawner77:2|r24|W23:1")]
+            "m4.1.2 a4.2.2 m5.1.3 a5.6.3 m6.3.2 a6.1.2 e m5.0.3 a5.5.3 m6.5.4 a6.6.4 m4.0.2 e m5.0.5 a5.5.5 m6.3.3 a6.3.5 e a5.4.5 m6.3.2 a6.0.2 e m5.0.2",
+            "won|t5|c4|rs1575801039|k6|dron12:2,bakim43:0x,dron37:0x,tek02:2o,emp02:3o,ana02:1o,dron74:0x,dron65:0x,dron34:2,bakim47:2|spawner70:2,civ15:1,spawner77:2|W24:1")]
         [TestCase(99,
             "m4.1.2 a4.2.2 a5.4.1 m6.3.2 a6.1.2 e m5.0.3 a5.5.3 m6.5.4 a6.6.4 m4.0.2 e m6.6.7 a6.1.7 a5.3.3 e m6.5.4 a6.6.4 m5.0.6 a5.5.6 e m6.4.2 a6.0.2 m5.0.5 a5.5.5 e m5.0.2",
             "won|t6|c4|rs1575801124|k6|dron43:0x,bakim65:0x,dron27:0x,tek02:2o,emp02:3o,ana02:1o,bakim64:0x,dron36:2,dron37:2|spawner70:2,civ15:1,spawner77:2|W53:1")]

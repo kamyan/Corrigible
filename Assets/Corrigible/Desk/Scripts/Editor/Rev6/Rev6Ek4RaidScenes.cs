@@ -48,6 +48,13 @@ namespace Corrigible.Desk.EditorTools
     /// </summary>
     public static class Rev6Ek4RaidScenes
     {
+        /// <summary>
+        /// Tasarım karesinin harfi (T, E, A) bu uzman mı. Kayıt 28 (21 Aralık 2026): roller kalktı; kadro tek türdür (<see cref="Baskin.FieldType"/>)
+        /// ve kareler cep sırasıyla okunur: T 1. cep (Levye), E 2. cep (EMP kiti), A 3. cep (Kanca). Eski türlerde türün kısa harfi.
+        /// </summary>
+        public static bool Is(Baskin.Unit x, char letter) =>
+            x != null && (x.Type == Baskin.FieldType ? x.Slot >= 0 && x.Slot == "TEA".IndexOf(letter) : Baskin.UnitTypes[x.Type].Short[0] == letter);
+
         /// <summary>Kare zincirinin tohumu (Rev3CaptureSet ile aynı).</summary>
         public const uint Seed = 79;
         /// <summary>R10'un bölgesi: HEADWATER (Core/GameData.cs <c>sa</c>).</summary>
@@ -63,7 +70,8 @@ namespace Corrigible.Desk.EditorTools
         public const string HeadwaterMortar = "Ek4-S153";
         /// <summary>Fikstür farkları: kısa nöbette 8 ↔ 7 tur (A10, A10B; öbür saldırı odaları Ek5-S78'den beri tasarımın 8'i), R10 dalga 2/4 ↔ 3 dalga, A1 gelişi, röle 2 × 2 ↔ tek kare, vana CAN 3/3 ↔ 1.</summary>
         public const string FixtureDiff = "Ek5-V36";
-        /// <summary>R08: kapı karesindeki uzman çıkmamış (S7 c'de kaçışta kapıya basan hemen çıkar; bu an oyunda oluşmaz).</summary>
+        /// <summary>R08: kapı karesindeki uzman çıkmamış. 22 Aralık 2026'dan beri bu an oyunda da var: kapıya basan kapıda durur, kartın Çık
+        /// satırıyla çıkar (S7 c'de basınca hemen çıkardı).</summary>
         public const string DoorMoment = "Ek5-V42";
         /// <summary>Saldırı niyetinin hedefi Core'un hedef kuralından.</summary>
         public const string IntentRule = "Ek4-V160";
@@ -1036,7 +1044,7 @@ namespace Corrigible.Desk.EditorTools
             B.Units.RemoveAll(u => !Baskin.IsSpecialist(u));
             foreach (var m in s.Team)
             {
-                var u = specialists.FirstOrDefault(x => Baskin.UnitTypes[x.Type].Short[0] == m.Letter)
+                var u = specialists.FirstOrDefault(x => Is(x, m.Letter))
                         ?? throw new InvalidOperationException(s.Card + ": kadroda " + m.Letter + " yok");
                 u.X = m.U; u.Y = m.V;
                 u.Dead = u.Out = u.Locked = u.Frozen = u.Cab = u.Breath = false;
@@ -1046,7 +1054,7 @@ namespace Corrigible.Desk.EditorTools
                 u.Locked = m.Locked;
             }
             var load = s.Team.FirstOrDefault(m => m.Load);
-            int loadId = load == null ? 0 : specialists.First(x => Baskin.UnitTypes[x.Type].Short[0] == load.Letter).Id;
+            int loadId = load == null ? 0 : specialists.First(x => Is(x, load.Letter)).Id;
             B.Carrier = s.CrateOpen ? 0 : loadId;
             if (s.Dog.HasValue)
             {
@@ -1174,7 +1182,7 @@ namespace Corrigible.Desk.EditorTools
             if (!s.CrateOpen) return;
             foreach (var t in Baskin.TargetsLeft(B)) Baskin.CellAt(B, t.X, t.Y).O = null;
             var load = s.Team.FirstOrDefault(m => m.Load);
-            var u = load == null ? null : B.Units.FirstOrDefault(x => Baskin.IsSpecialist(x) && Baskin.UnitTypes[x.Type].Short[0] == load.Letter);
+            var u = load == null ? null : B.Units.FirstOrDefault(x => Baskin.IsSpecialist(x) && Is(x, load.Letter));
             B.Carrier = u?.Id ?? 0;
             B.Escape = true;
         }
@@ -1269,7 +1277,7 @@ namespace Corrigible.Desk.EditorTools
             // Ekip
             foreach (var m in s.Team)
             {
-                var u = B.Units.FirstOrDefault(x => Baskin.IsSpecialist(x) && Baskin.UnitTypes[x.Type].Short[0] == m.Letter);
+                var u = B.Units.FirstOrDefault(x => Baskin.IsSpecialist(x) && Is(x, m.Letter));
                 if (u == null) { r.Hard.Add("uzman yok: " + m.Letter); continue; }
                 string who = (u.PersonName ?? m.Letter.ToString()) + " " + Sq(m.U, m.V);
                 Expect(Baskin.OnBoard(u) && u.X == m.U && u.Y == m.V, who, who + ": tahtada " + Sq(u.X, u.Y) + (Baskin.OnBoard(u) ? "" : " (tahtada değil)"));
@@ -1279,10 +1287,10 @@ namespace Corrigible.Desk.EditorTools
                 if (m.Played) Expect(u.Moved && u.Acted, who + " oynadı (Ek5-V16)", who + ": oynadı değil (hareket/yetenek " + u.Moved + "/" + u.Acted + ")");
                 if (s.Place) Expect(u.Locked == m.Locked, who + (u.Locked ? " kilitli (KİLİTLİ)" : " kilitsiz"), who + " kilit " + u.Locked + ", tasarım " + m.Locked);
                 if (m.Load && (!s.CrateOpen || settled)) Expect(B.Carrier == u.Id, who + " yükte", who + ": yük " + B.Carrier + "'de");
-                // Kaçışta kapı karesinde duran uzman çıkmamıştır: S7 (c)'de kendi yürüyüşüyle kapıya basan hemen çıkar, bu an oyunda oluşmaz;
-                // tasarımın R08'i onu kapıda çizer (Ek5-V42). Kendi turunda EnterGate ile çıkar
+                // Kaçışta kapı karesinde duran uzman çıkmamıştır; tasarımın R08'i onu kapıda çizer (Ek5-V42). 22 Aralık 2026: oyunda da kapıya
+                // basan kapıda durur, kartın Çık satırıyla (EnterGate) çıkar
                 if (Baskin.IsFinalExit(B) && Baskin.OnBoard(u) && Baskin.IsGateTile(B, u.X, u.Y))
-                    r.AddData(DoorMoment, who + " kapı karesinde, çıkmadı (S7 c'de bu an oyunda oluşmaz)");
+                    r.AddData(DoorMoment, who + " kapı karesinde, çıkmadı (Çık satırı bekliyor)");
             }
             if (!s.Team.Any(m => m.Load) || s.CrateOpen && !settled) Expect(B.Carrier == 0, "yük yok", "yük " + B.Carrier + "'de, tasarımda yok");
             var dogs = B.Units.Where(Baskin.IsDog).ToList();
@@ -1515,7 +1523,7 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         static void CheckArmed(Baskin.BState B, Spec s, Report r)
         {
-            var u = B.Units.FirstOrDefault(x => Baskin.IsSpecialist(x) && Baskin.OnBoard(x) && Baskin.UnitTypes[x.Type].Short[0] == s.Selected);
+            var u = B.Units.FirstOrDefault(x => Baskin.IsSpecialist(x) && Baskin.OnBoard(x) && Is(x, s.Selected));
             string who = u == null ? s.Selected.ToString() : (u.PersonName ?? s.Selected.ToString()) + " " + Sq(u.X, u.Y);
             if (u == null || !Baskin.CanAct(B, u)) { r.Hard.Add("kurulu yetenek \"" + s.Armed.Row + "\": " + who + (u == null ? " tahtada seçili değil" : " eylem yapamaz")); return; }
             r.AddData(ArmedGap, who + " seçili, yeteneği tasarımda kurulu (\"" + s.Armed.Row + "\", satır on): yükleyici kurmaz, Core'da kurulabilir; " + s.Armed.Note);
@@ -1529,8 +1537,8 @@ namespace Corrigible.Desk.EditorTools
         }
 
         /// <summary>
-        /// R09'un sonu sahnesiz (Core): ayaktaki uzmanlar kadro sırasıyla kapıdan çıkar (Ek5-S7 c): kapı karesindeki <c>EnterGate</c> ile,
-        /// öbürü kendi yürüyüşüyle boş bir kapı karesine (<c>DoMove</c>; basınca çıkar). Son çıkan baskını bitirir.
+        /// R09'un sonu sahnesiz (Core): ayaktaki uzmanlar kadro sırasıyla kapıdan çıkar: kapı karesindeki <c>EnterGate</c> ile, öbürü kendi
+        /// yürüyüşüyle boş bir kapı karesine (<c>DoMove</c>), sonra <c>EnterGate</c> (22 Aralık 2026: basan kendiliğinden çıkmaz). Son çıkan baskını bitirir.
         /// </summary>
         static void ExitCore(Baskin.BState B)
         {
@@ -1540,6 +1548,7 @@ namespace Corrigible.Desk.EditorTools
                 var to = Baskin.Reachable(B, u).Where(t => Baskin.IsGateTile(B, t.X, t.Y) && Baskin.UnitAt(B, t.X, t.Y) == null).ToList();
                 if (to.Count == 0) throw new InvalidOperationException("kapıya yetişemiyor: " + u.Type + " " + Sq(u.X, u.Y));
                 if (!Baskin.DoMove(B, u.Id, to[0].X, to[0].Y)) throw new InvalidOperationException("kapıya yürünemedi: " + u.Type);
+                if (!Baskin.EnterGate(B, u.Id)) throw new InvalidOperationException("kapıdan çıkılamadı: " + u.Type);
             }
         }
 
@@ -1715,7 +1724,12 @@ namespace Corrigible.Desk.EditorTools
                 }
             }
             Invoke(src, "Publish", new[] { typeof(bool) }, true);
-            if (s.Selected != '\0') src.Select(s.Selected);
+            // Kayıt 28: tasarım harfi (T/E/A) cep sırasına eşlenir; seçim tuşu Baskin.UnitKey ('1'+cep)
+            if (s.Selected != '\0')
+            {
+                var sel = src.State.Units.FirstOrDefault(x => Baskin.IsSpecialist(x) && Baskin.OnBoard(x) && Is(x, s.Selected));
+                if (sel != null) src.Select(Baskin.UnitKey(src.State, sel));
+            }
             // Ek5-G8b: tasarımın inceleme kartı (cursor): kare üstüne gelinir, kart gecikmesiz açılır (Hover'ın gecikmesi geçmiş sayılır)
             if (s.Inspect is (int iu, int iv))
             {
@@ -1893,7 +1907,7 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>
         /// R09 (Ek5-A8a): kapıdaki ekip tesisten çıkar, Ek5-S7 (c) giriş kuralıyla, köprünün public yöntemleriyle. Ayaktaki uzmanlar kadro
         /// sırasıyla: kapı karesinde duran <c>EnterGate</c> ile çıkar (tasarımın Agnes D8'i, Walter E8'i), kapının yanındaki kendi yürüyüşüyle
-        /// boş bir kapı karesine basar ve çıkar (Quinn D7 → D8). Son çıkan baskını bitirir (yük çıktı: kazanıldı), sonuç kartı gelir (fikstürün
+        /// boş bir kapı karesine basar, sonra kartın Çık satırıyla çıkar (Quinn D7 → D8; 22 Aralık 2026: basan kendiliğinden çıkmaz). Son çıkan baskını bitirir (yük çıktı: kazanıldı), sonuç kartı gelir (fikstürün
         /// simülasyonuna raid_room; RAPORA GEÇ tıklanmaz, Ek4-V163). Kapıya yetişemeyen olursa InvalidOperationException (ışınlama yok).
         /// EditMode'da eşzamanlı, Play'de her adımı bekler. Ek 4'ün <c>ExitTeam</c>'inin yerine (uzmanları geçide ışınlıyordu).
         /// </summary>
@@ -1910,13 +1924,20 @@ namespace Corrigible.Desk.EditorTools
                     yield return null;
                 }
                 src.ClearHover();
-                src.Select(Baskin.UnitTypes[u.Type].Short[0]);
+                src.Select(Baskin.UnitKey(src.State, u));
                 if (Baskin.IsGateTile(B, u.X, u.Y)) src.EnterGate();
                 else
                 {
                     var to = Baskin.Reachable(B, u).Where(t => Baskin.IsGateTile(B, t.X, t.Y) && Baskin.UnitAt(B, t.X, t.Y) == null).ToList();
                     if (to.Count == 0) throw new InvalidOperationException("kapıya yetişemiyor: " + u.Type + " " + Sq(u.X, u.Y));
                     src.Move(new Vector2Int(to[0].X, to[0].Y));
+                    while (src.Busy)
+                    {
+                        if (Time.realtimeSinceStartup > until) throw new TimeoutException("kapıya yürüyüş bitmedi");
+                        yield return null;
+                    }
+                    src.Select(Baskin.UnitKey(src.State, u));
+                    src.EnterGate();
                 }
                 if (!u.Out) throw new InvalidOperationException("kapıdan çıkamadı: " + u.Type + " " + Sq(u.X, u.Y));
             }

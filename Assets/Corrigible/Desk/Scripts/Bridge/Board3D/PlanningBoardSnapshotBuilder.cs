@@ -151,9 +151,6 @@ namespace Corrigible.Desk.Bridge
         {
             switch (subject)
             {
-                case "tek": return Loc.T("Teknisyen");
-                case "emp": return Loc.T("EMP");
-                case "ana": return Loc.T("Analiz");
                 case "craft": return Loc.T("Üretim");
                 case "cook": return Loc.T("Mutfak");
                 default: return PlanningBoardData.SubjectName(subject);
@@ -272,15 +269,15 @@ namespace Corrigible.Desk.Bridge
             }
             if (p.Hp < p.MaxHp && HurtLine(sim, p) is string hurt) { text = hurt; tone = StripTone.Hurt; return; }
             PlaceLine(sim, p, place, out text, out tone);
-            // Ek 4 · E3 11.4 (tasarım C-kisi, K4): uzman cebinin kart şeridi "Saha · TEKNİSYEN" (FieldStrip); üzerine gelme satırı görev adını korur
+            // Ek 4 · E3 11.4 (tasarım C-kisi, K4): kadro cebinin kart şeridi "Saha · KADRO" (FieldStrip); üzerine gelme satırı görev adını korur
             if (BoardLayout.IsFieldJob(place)) text = FieldStrip(place);
         }
 
         /// <summary>
-        /// Ek 4 · E3 11.4: uzman cebindeki kişinin kart şeridi, var olan "Saha" ve "{0} · {1}" satırlarıyla: görevin ilk sözcüğü büyük harfle
-        /// ("Teknisyen" → "Saha · TEKNİSYEN", "EMP uzmanı" → "Saha · EMP"; EN "Field · TECHNICIAN").
+        /// Ek 4 · E3 11.4: kadro cebindeki kişinin kart şeridi, var olan "Saha" ve "{0} · {1}" satırlarıyla. Kayıt 28'den beri rol yok: üç cep de
+        /// "Saha · KADRO" (EN "Field · SQUAD").
         /// </summary>
-        static string FieldStrip(string place) => Loc.F("{0} · {1}", Loc.T("Saha"), FirstWord(DeskText.Upper(PlanningBoardData.JobName(place))));
+        static string FieldStrip(string place) => Loc.F("{0} · {1}", Loc.T("Saha"), DeskText.Upper(Loc.T("Kadro")));
 
         /// <summary>
         /// S16: yaralının bu kapanışta alacağı can (<see cref="BoardPreviewText.CloseHeal"/> = Core <c>AdvancePlanningBoard</c>, görevine göre);
@@ -318,14 +315,6 @@ namespace Corrigible.Desk.Bridge
             tone = StripTone.Ink;
         }
 
-        /// <summary>Metnin ilk sözcüğü (boşluğa kadar); boşsa kendisi.</summary>
-        static string FirstWord(string s)
-        {
-            if (string.IsNullOrEmpty(s)) return s;
-            int cut = s.IndexOf(' ');
-            return cut > 0 ? s.Substring(0, cut) : s;
-        }
-
         /// <summary>Rev6 3.23 YENİ: kurucu değil, sığınaktan ayrılmamış ve bu vardiya kabul edildi (salt okuma).</summary>
         static bool IsNew(Simulation sim, ResidentState p)
         {
@@ -340,10 +329,10 @@ namespace Corrigible.Desk.Bridge
             return day.HasValue ? Loc.F("Kayıp · V.{0:000}", day.Value + 1) : Loc.T("Kayıp");
         }
 
-        /// <summary>Beş ustalık harfi (kayıt 24; TR T E A Ü M · EN T E A P K), tek çeviri anahtarından.</summary>
+        /// <summary>Üç ustalık harfi (kayıt 28; TR S Ü M · EN F P K: saha, üretim, mutfak), tek çeviri anahtarından.</summary>
         static string[] MasteryLetters()
         {
-            string source = Loc.N("T E A Ü M");
+            string source = Loc.N("S Ü M");
             var parts = Loc.T(source).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             return parts.Length == Subjects.Length ? parts : source.Split(' ');
         }
@@ -390,20 +379,21 @@ namespace Corrigible.Desk.Bridge
             return d;
         }
 
-        /// <summary>Kullanım satırı, Core'un gerçek kuralı (D7: bakım kiti panoda etkisiz; EMP hücresi yalnız EMP uzmanında).</summary>
+        /// <summary>Kullanım satırı, Core'un gerçek kuralı (D7: bakım kiti panoda etkisiz; kayıt 28: kit baskında yetenek verir, EMP hücresi
+        /// yalnız EMP kiti taşıyanda işler).</summary>
         public static string UseLine(Simulation sim, string kind)
         {
             switch (kind)
             {
                 case "kit_tek": case "kit_emp": case "kit_ana":
-                    return Loc.F("saha rolü: {0}", PlanningBoardData.JobName(kind.Substring(4)));
+                    return Loc.F("baskın yeteneği: {0}", Loc.T(Baskin.Abilities[PlanningBoardData.KitAbility(kind)].Name));
                 case "armor":
                     return Loc.T("ilk hasarı karşılar, kırılır");
                 case "emp_cell":
                 {
                     int shots = Math.Max(1, sim?.B.boardEmpBoostCharges ?? 1), damage = Math.Max(0, sim?.B.boardEmpBoostDamage ?? 1);
-                    return shots == 1 ? Loc.F("EMP uzmanı: ilk atış +{0} hasar; baskında tükenir", damage)
-                        : Loc.F("EMP uzmanı: ilk {0} atış +{1} hasar; baskında tükenir", shots, damage);
+                    return shots == 1 ? Loc.F("EMP kitiyle: ilk atış +{0} hasar; baskında tükenir", damage)
+                        : Loc.F("EMP kitiyle: ilk {0} atış +{1} hasar; baskında tükenir", shots, damage);
                 }
                 default:
                     // Tesis aşama 9: ekipmanın baskın hakkı ve etkisi
@@ -921,7 +911,7 @@ namespace Corrigible.Desk.Bridge
             }
             var tiers = f.Card.MasteryTiers;
             foreach (int i in Enumerable.Range(0, Subjects.Length).Where(i => tiers[i] > 0).OrderByDescending(i => tiers[i]))
-                f.Skills.Add(new FolderSkill(Subjects[i] == "ana" ? Loc.T("Analist") : TopicLabel(Subjects[i]), tiers[i]));
+                f.Skills.Add(new FolderSkill(TopicLabel(Subjects[i]), tiers[i]));
             if (f.Skills.Count > 0) f.PaperRows.Add(new FolderLine(Loc.T("USTALIK"), null));
         }
 
