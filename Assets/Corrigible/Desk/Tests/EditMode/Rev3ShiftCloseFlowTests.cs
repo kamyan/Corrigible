@@ -223,8 +223,8 @@ namespace Corrigible.Desk.Tests
             }
             // Vardiya dizisi (eski yol): VARDİYA'nın kendi süresi önceliklidir, öteki modüller roll'u izler
             Assert.AreEqual(0.6f, CounterBank.RollOf(CounterBank.Slot.Shift, roll, 0.6f), 1e-6f);
-            Assert.AreEqual(roll, CounterBank.RollOf(CounterBank.Slot.Funds, roll, 0.6f), 1e-6f);
-            Assert.AreEqual(-1, CounterBank.RollOf(CounterBank.Slot.Supplies, -1, 0.6f), 1e-6f);
+            Assert.AreEqual(roll, CounterBank.RollOf(CounterBank.Slot.Supplies, roll, 0.6f), 1e-6f);
+            Assert.AreEqual(-1, CounterBank.RollOf(CounterBank.Slot.Materials, -1, 0.6f), 1e-6f);
         }
 
         [Test]

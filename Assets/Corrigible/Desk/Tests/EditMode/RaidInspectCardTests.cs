@@ -116,7 +116,8 @@ namespace Corrigible.Desk.Tests
                 Assert.IsFalse(r.Get<Image>("wrench").gameObject.activeSelf || r.Get<Image>("station").gameObject.activeSelf || r.Text("healthLabel").gameObject.activeSelf); CollectionAssert.IsEmpty(r.Pips());
 
                 r.Show(new RaidInspectorModel { Title = "Telsiz istasyonu", Tone = RaidInspectTone.Station, Rows = Lines("yıkılırsa GÜVEN −1") });
-                At(r, r.Card, 1504, 872, 400, 88); At(r, r.Get<Image>("station"), 1518, 885, 26, 26); Assert.AreEqual(Green, Hex(r.Get<Image>("station").color)); Assert.IsFalse(r.Get<Image>("wrench").gameObject.activeSelf);
+                At(r, r.Card, 1504, 872, 400, 88); At(r, r.Get<Image>("station"), 1521, 888, 20, 20);
+                Assert.AreEqual("Assets/Corrigible/Desk/Art/Rev6/TelsizIstasyonu/ikon_telsiz.png", UnityEditor.AssetDatabase.GetAssetPath(r.Get<Image>("station").sprite), "etiketteki ve paneldeki simge (SonSalter_TelsizIstasyonu PROMPT §3)"); Assert.AreEqual(Green, Hex(r.Get<Image>("station").color)); Assert.IsFalse(r.Get<Image>("wrench").gameObject.activeSelf);
                 Written(r, r.Text("title"), "TELSİZ İSTASYONU", 1548, 905, DeskFont.PlexMonoSemiBold, 17, Green);
                 r.Show(new RaidInspectorModel { Title = "Telsiz istasyonu", Tone = RaidInspectTone.Station, Hp = 2, Max = 3, Rows = Lines("yıkılırsa GÜVEN −1", "üçü de yıkılırsa baskın kaybedilir") });
                 CollectionAssert.AreEqual(new[] { Part.Pip, Part.Pip, Part.PipLost }, r.Pips(), "ekibin yeşil can kareleri");

@@ -559,6 +559,7 @@ namespace Corrigible.Tests
             Assert.AreEqual((Step(at, d, 4).X, Step(at, d, 4).Y), (e.X, e.Y), "yerinde kaldı");
             Assert.AreEqual(4, e.Hp, "tek çarpışma: 1 hasar");
             Assert.AreEqual(1, B.FxList.Count(f => f.K == "push"), "ikinci itme yok");
+            if (block == "duvar") Assert.AreEqual(1, Baskin.CellAt(B, behind.X, behind.Y).WallHits, "23 Aralık 2026: çarpan robot duvarı çatlatır");
         }
 
         [Test]

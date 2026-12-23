@@ -95,7 +95,8 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// En kötü emir fişi: beş SAHA satırı (Ek 4 · E3 4d, cevap Q7: değer yalnız ad; tasarımdaki gibi ikisi iki satırlı), iki satırlı görev
-        /// (Mars ikmali; kartlı fişte gizli), altı ödül, üç kişi, yetersiz fon. Önce beşi de iki satırlıydı (eski "ad: açıklama" düzeni).
+        /// (Mars ikmali; kartlı fişte gizli), beş ödül, üç kişi, devre dışı düğme ve kısa gerekçe. Önce beşi de iki satırlıydı (eski "ad: açıklama"
+        /// düzeni); fon 23 Aralık 2026'da kalkana dek altı ödül (FON dahil) ve yetersiz fon satırı vardı.
         /// </summary>
         static OperationSlipData Order()
         {
@@ -105,20 +106,20 @@ namespace Corrigible.Desk.Tests
                 Building = Loc.T("Yörünge istasyonu"), Progress = "SEKTÖRLER 2/3",
                 TaskHead = Loc.F("GÖREV · {0:00} {1}", 2, "KENETLENME KİLİDİ"),
                 Task = Loc.T("İkmal sandığını yağmala; ekibi kilide ulaştır. Ağırlık yok: itilen süzülür; fırtınada siperde dur."),
-                Cost = Loc.F("{0} fon", 20),
+                Cost = Loc.T("1 vardiya"),
                 TeamName = Loc.T("SAHA KADROSU"), TeamStamp = Loc.T("KADRO EKSİK · PANOYU DÜZENLE"),
-                HasAction = true, Action = Loc.T("BASKIN EMRİ VER"), ActionCost = Loc.F("{0} fon", "−20"),
-                ActionState = SlipActionState.Shortfall, Shortfall = Loc.F("Fon yetersiz · {0} gerekli", 20), Reason = Loc.F("Fon yetersiz · {0} gerekli", 20),
+                HasAction = true, Action = Loc.T("BASKIN EMRİ VER"),
+                ActionState = SlipActionState.Disabled, ActionNote = Loc.T("KADRO EKSİK"), Reason = Loc.T("KADRO EKSİK · PANOYU DÜZENLE"),
             };
             Fields(d);
             Sectors(d, false);
-            foreach (var unit in new[] { Loc.T("fon"), Loc.T("erzak"), Loc.T("metal"), Loc.T("devre"), Loc.T("kumaş"), Loc.T("kimyasal") })
+            foreach (var unit in new[] { Loc.T("erzak"), Loc.T("metal"), Loc.T("devre"), Loc.T("kumaş"), Loc.T("kimyasal") })
                 d.Rewards.Add(new SlipReward { Amount = "+12", Unit = unit });
             Members(d);
             return d;
         }
 
-        /// <summary>En kötü kuşatma fişi: beş iki satırlı SAHA, iki satırlı savunma görevi, ödülsüz, üç kişi, SAVUN + BIRAK, yetersiz.</summary>
+        /// <summary>En kötü kuşatma fişi: beş iki satırlı SAHA, iki satırlı savunma görevi, ödülsüz, üç kişi, SAVUN + BIRAK, devre dışı.</summary>
         static OperationSlipData Siege()
         {
             var d = new OperationSlipData
@@ -130,7 +131,7 @@ namespace Corrigible.Desk.Tests
                 Cost = FacilityDefenseText.Cost,
                 TeamName = Loc.T("SAHA KADROSU"), TeamStamp = Loc.T("KADRO EKSİK · PANOYU DÜZENLE"),
                 HasAction = true, Action = FacilityDefenseText.DefendAction, ActionCost = Loc.F("{0} dalga", 3),
-                ActionState = SlipActionState.Shortfall, Shortfall = Loc.F("Fon yetersiz · {0} gerekli", 20),
+                ActionState = SlipActionState.Disabled, ActionNote = Loc.T("KADRO EKSİK"),
                 HasYield = true, YieldEnabled = true, Yield = FacilityDefenseText.YieldAction, YieldCost = Loc.F("güven −{0}", 1),
             };
             Fields(d);
@@ -329,10 +330,10 @@ namespace Corrigible.Desk.Tests
                     d.Fields.Add(new SlipField { Label = Loc.T("İMZA"), Value = Loc.T("Kaynak robotu kolu") });
                     d.Code = Loc.F("{0} · {1}", "KYGA", Loc.T("GÖREV FİŞİ"));
                     d.Version = Loc.F("V.{0:000}", 14);
-                    d.ActionState = SlipActionState.Ready; d.Shortfall = null;
+                    d.ActionState = SlipActionState.Ready; d.ActionNote = null;
                     d.TeamReady = true; d.TeamStamp = Loc.T("HAZIR");
                     d.Rewards.Clear();
-                    d.Rewards.Add(new SlipReward { Amount = "+10,0", Unit = Loc.T("fon") });
+                    d.Rewards.Add(new SlipReward { Amount = "+10,0", Unit = Loc.T("devre") });
                     d.Rewards.Add(new SlipReward { Amount = "+0,0", Unit = Loc.T("erzak"), Zero = true });
                     d.Rewards.Add(new SlipReward { Amount = "+3,0", Unit = Loc.T("metal") });
                     string[] roles = { "tek", "emp", "ana" };
@@ -357,7 +358,7 @@ namespace Corrigible.Desk.Tests
                     Assert.IsTrue(Ref<GameObject>(so, "analystNote").activeInHierarchy, "ANALİST NOTU kutusu");
                     Assert.AreEqual("", Ref<TMP_Text>(so, "analystText").text, "S5: alan boş");
                     Assert.IsFalse(Ref<TMP_Text>(so, "actionCost").gameObject.activeInHierarchy, "düğmede bedel yok");
-                    Assert.AreEqual(Loc.F("{0} · {1}", Loc.F("{0} {1}", DeskText.Upper(Loc.T("fon")), "+10,0"), Loc.F("{0} {1}", DeskText.Upper(Loc.T("metal")), "+3,0")),
+                    Assert.AreEqual(Loc.F("{0} · {1}", Loc.F("{0} {1}", DeskText.Upper(Loc.T("devre")), "+10,0"), Loc.F("{0} {1}", DeskText.Upper(Loc.T("metal")), "+3,0")),
                         Ref<TMP_Text>(so, "rewardLine").text, lang + ": ödül satırı, sıfır öğe yazılmaz");
                     Assert.IsFalse(slip.Overflowing, lang + ": taşma yok");
                     var fields = so.FindProperty("fields");

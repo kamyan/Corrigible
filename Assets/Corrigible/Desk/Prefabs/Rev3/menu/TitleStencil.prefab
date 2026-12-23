@@ -198,7 +198,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "SON \u015EALTER"
+  m_text: CORRIGIBLE
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a1833657853974ce187d4ba17cbbaa63, type: 2}
   m_sharedMaterial: {fileID: 7178451382384081226, guid: a1833657853974ce187d4ba17cbbaa63, type: 2}
@@ -288,7 +288,7 @@ MonoBehaviour:
   slotName: TXT_Title
   role: wallStencil (Big Shoulders Stencil 800)
   fontFamily: Big Shoulders Stencil Display 800
-  sample: "SON \u015EALTER"
+  sample: CORRIGIBLE
   sampleEn: CORRIGIBLE
   capMm: 165
   size: {x: 1.16, y: 0.2}

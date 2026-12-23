@@ -70,6 +70,11 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.AreEqual(new[] { "6A120C", "FF2A18", "3E1310", "5F7F72", "4D5558" },
                 new[] { s.machineRing, s.machineGlow, s.machineDone, s.pawnDoneFront, s.pawnDoneBand }.Select(ColorUtility.ToHtmlStringRGB));
             Assert.AreEqual((1.4f, 2.6f), (s.machineNormal, s.machineActive));
+            // Telsiz istasyonunun lambaları (SonSalter_TelsizIstasyonu PROMPT §2): yanık #0F5A38, ışıma #3DFFA0 × 1,5; sönük #1B2422
+            Near(TokColor("station.lampOn"), s.stationLampOn, "yanık lamba"); Near(TokColor("station.lampGlow"), s.stationLampGlow, "lamba ışıması");
+            Near(TokColor("station.lampOff"), s.stationLampOff, "sönük lamba"); Assert.AreEqual(Tok("station.lampGlowK"), s.stationLampGlowK);
+            CollectionAssert.AreEqual(new[] { "0F5A38", "3DFFA0", "1B2422" }, new[] { s.stationLampOn, s.stationLampGlow, s.stationLampOff }.Select(ColorUtility.ToHtmlStringRGB));
+            Assert.AreEqual(1.5f, s.stationLampGlowK);
         }
 
         /// <summary>Her makinede (ayrı modelli on dört tür ve ailesinin parçasını kullananlar) tek halka; normal × 1,4, sırada × 2,6, oynadı sönük.

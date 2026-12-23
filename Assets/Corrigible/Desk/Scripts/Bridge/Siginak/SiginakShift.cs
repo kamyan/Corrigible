@@ -8,8 +8,8 @@ using UnityEngine.InputSystem;
 namespace Corrigible.Desk.Bridge
 {
     /// <summary>
-    /// Vardiya geçişinin oyun bağlantısı (Docs/UI_Siginak Aşama 8, K6). Kol inince: kapanış öncesi anlık görüntü ve
-    /// vardiyanın fon hareketleri alınır, vardiya bitirilir (simülasyon hemen ilerler ve kaydedilir), sonra sunum
+    /// Vardiya geçişinin oyun bağlantısı (Docs/UI_Siginak Aşama 8, K6). Kol inince: kapanış öncesi anlık görüntü
+    /// alınır, vardiya bitirilir (simülasyon hemen ilerler ve kaydedilir), sonra sunum
     /// <see cref="ShiftSequence"/>'ın çizelgesiyle yetişir: sayaçlar 0,40'ta döner (o ana kadar eski değerde bekler),
     /// teleks 0,60'ta “VARDİYA 014 KAPANDI” basar, kamera 1,60'ta harita pozuna geçer, rapor 2,20'de düşer, fişler asılır,
     /// iyileşen ekibin figürü S-07'den cepheye kayar (“ALFA CEPHEDE”). Boşluk / ATLA diziyi keser. Rapor açıkken masa
@@ -110,7 +110,6 @@ namespace Corrigible.Desk.Bridge
             }
             closing = surface.Shift;
             var before = ShiftReportBuilder.Capture(sim);
-            var ledger = ShiftReportBuilder.Ledger(sim);
             var failures = ShiftReportBuilder.Failures(telex.Lines, closing).ToList();
             // Adımın Changed bildirimi sayaçları ve figürü yazmasın: sunum diziyle yetişir
             holdCounters = true;
@@ -123,7 +122,7 @@ namespace Corrigible.Desk.Bridge
                 shiftSwitch.Release();
                 return;
             }
-            pending = ShiftReportBuilder.Input(sim, before, ledger, failures);
+            pending = ShiftReportBuilder.Input(sim, before, failures);
             rig.Locked = true;
             rig.Focus(SiginakPose.Shift, SiginakTheme.Active.Number("motion.shift.approachS", 0.4f));
             sequence.Play(Cue);
@@ -224,11 +223,11 @@ namespace Corrigible.Desk.Bridge
             if (fresh && counterMap) map.PlayCounterattack(0.12f);
         }
 
-        /// <summary>Özet gözünün üzerine gelince ilgili sayaç (ve fişi) kalkar: ERZAK, FON; alarm gözü duvardaki panoyu anar.</summary>
+        /// <summary>Özet gözünün üzerine gelince ilgili sayaç (ve fişi) kalkar: ERZAK; alarm gözü duvardaki panoyu anar (FON gözü
+        /// 23 Aralık 2026'da fonla birlikte kalktı).</summary>
         void EyeHovered(int eye, bool on)
         {
             if (eye == 0) counters[CounterBank.Slot.Supplies].Raise(on);
-            else if (eye == 2) counters[CounterBank.Slot.Funds].Raise(on);
         }
 
         // ---------- Rapor ve tepsi ----------

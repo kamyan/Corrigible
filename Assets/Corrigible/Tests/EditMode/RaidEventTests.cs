@@ -77,10 +77,10 @@ namespace Corrigible.Tests
         [Test]
         public void CampaignRaid_CarriesRegionEvent_UnlessSwitchedOff()
         {
-            var sim = LegacySimulation.NewGame(3, new Balance { shelterEventsEnabled = false, startFon = 100 });
+            var sim = LegacySimulation.NewGame(3, new Balance { shelterEventsEnabled = false });
             Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);
             Assert.AreEqual("bulut", sim.S.Raid.Params.Event);
-            var off = LegacySimulation.NewGame(3, new Balance { shelterEventsEnabled = false, startFon = 100, liberationRegionEvents = false });
+            var off = LegacySimulation.NewGame(3, new Balance { shelterEventsEnabled = false, liberationRegionEvents = false });
             Assert.IsTrue(off.StartLiberationRaid("weu_1").Ok);
             Assert.IsNull(off.S.Raid.Params.Event);
         }

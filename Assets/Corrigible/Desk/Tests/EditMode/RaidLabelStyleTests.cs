@@ -247,8 +247,9 @@ namespace Corrigible.Desk.Tests
                     Assert.AreEqual(x, text.rectTransform.anchoredPosition.x, 1e-3f); Assert.AreEqual(-6, text.rectTransform.anchoredPosition.y, 1e-3f);
                     AssertColor(ink, 1, text.color, kind + " yazısı"); AssertColor(edge, 1, Img(label, "edgeLine").color, kind + " kenarı");
                     Assert.AreEqual(icon, Img(label, "target").gameObject.activeSelf);
-                    // Ek 5'in simgeleri 26 px tuval (sandık, sivil sunucu), uyarı ve telsiz istasyonu Ek 4'ün 28 px dokusu; ortası hep 22
-                    float canvas = kind == RaidScreenLabel.Kind.Crate || kind == RaidScreenLabel.Kind.Civ ? 26 : 28;
+                    // Ek 5'in simgeleri 26 px tuval (sandık, sivil sunucu), uyarı Ek 4'ün 28 px dokusu, telsiz istasyonu ikon_telsiz'in 20 px'i
+                    // (SonSalter_TelsizIstasyonu PROMPT §3); ortası hep 22, ayrılan yer 28
+                    float canvas = kind == RaidScreenLabel.Kind.Crate || kind == RaidScreenLabel.Kind.Civ ? 26 : kind == RaidScreenLabel.Kind.Relay ? 20 : 28;
                     if (icon) AssertBox(Img(label, "target"), 22 - canvas / 2, -canvas / 2, canvas, canvas, kind + " simgesi");
                     if (kind == RaidScreenLabel.Kind.Civ) { AssertColor("5AA2F0", 1, Img(label, "target").color, "sivil simgesi"); Assert.AreEqual(s.civil, Img(label, "target").sprite); }
                     var shown = Pips(label);
@@ -365,7 +366,7 @@ namespace Corrigible.Desk.Tests
                 Assert.IsNotNull(sprite, path);
                 if (glyphs.Contains(p)) Assert.AreEqual(Vector2.one * 52, sprite.rect.size, path + ": 26 px tuval, 2 kat");
                 else Assert.AreEqual(sprite, steel.FindPropertyRelative(p.Name).objectReferenceValue, p.Name + " prefab'da");
-                if (!path.Contains("/Ek5/")) continue;
+                if (!path.Contains("/Ek5/") && !path.Contains("/TelsizIstasyonu/")) continue;
                 Assert.AreEqual(100 * scale, sprite.pixelsPerUnit, path); Assert.AreEqual(1, sprite.texture.mipmapCount, path + " mip'siz"); Assert.AreEqual(TextureFormat.RGBA32, sprite.texture.format, path);
             }
             var labelFont = steel.FindPropertyRelative("font").objectReferenceValue;

@@ -253,7 +253,7 @@ namespace Corrigible.Core
             for (int step = 0; step < N && !u.Dead && CellAt(B, u.X, u.Y).Oil; step++)
             {
                 int nx = u.X + d[0], ny = u.Y + d[1];
-                if (!Inb(nx, ny) || CellAt(B, nx, ny).T == "wall") { EventHurt(B, u, Loc.T("yağda kaydı, duvara çarptı")); return; }
+                if (!Inb(nx, ny) || CellAt(B, nx, ny).T == "wall") { EventHurt(B, u, Loc.T("yağda kaydı, duvara çarptı")); SlamWall(B, u, nx, ny, d); return; }
                 if (CellAt(B, nx, ny).O != null) { EventHurt(B, u, Loc.T("yağda kaydı, dolaba çarptı")); return; }
                 var o = UnitAt(B, nx, ny);
                 if (o != null) { EventHurt(B, u, Loc.T("yağda kaydı, çarpıştı")); EventHurt(B, o, Loc.T("çarpışma")); return; }

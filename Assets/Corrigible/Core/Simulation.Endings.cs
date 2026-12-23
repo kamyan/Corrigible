@@ -113,7 +113,7 @@ namespace Corrigible.Core
         /// <summary>
         /// Son şalterin gerekçesi; çekilebiliyorsa null (Docs/MARS-FINALI-TASARIMI.md §2). Şalter harekât boyunca mühürlüdür ve on iki
         /// bölgenin hepsi özgürken açılır; bekleyen kuşatma kararı ve seçilmemiş sunucu ödülü önce gelir. Kilitli plan, basılmış fiş ve
-        /// açık olay engel değildir. Olaylardan bağımsızdır (kartlı yolda geçerli); rehber kapatması sunumdadır. Çekim yapmaz.
+        /// açık olay engel değildir. Olaylardan bağımsızdır (kartlı yolda geçerli). Çekim yapmaz.
         /// </summary>
         public string LastSwitchCheck()
         {
@@ -147,7 +147,7 @@ namespace Corrigible.Core
         /// Deneme komutu (22 Aralık 2026; geliştirici kısayolu, masada Ctrl+Shift+O, yalnız editörde ve geliştirme sürümünde bağlı): on iki
         /// bölgenin alınmamış bütün sektörlerini bu vardiyada alınmış sayar, son şalterin mührü kırılır. Kayda <c>dev_free_regions</c> olarak
         /// girer ve kayıttan aynen yeniden oynanır (doğrudan durum değişikliği kayda girmez, çekilen şalterden sonra kayıt başka oyuna dönerdi).
-        /// Yalnız bayrak: fon, güven, sunucu ödülü, önlem, olay ve RNG yok (alınmış sektörler olduğu gibi kalır). Bekleyen ya da süren
+        /// Yalnız bayrak: güven, sunucu ödülü, önlem, olay ve RNG yok (alınmış sektörler olduğu gibi kalır). Bekleyen ya da süren
         /// kuşatmada reddeder (kuşatma sonra bir sektörü düşürür, mühür yeniden kapanırdı); bekleyen sunucu ödülü olağan yolla seçilir.
         /// </summary>
         public ActResult DevFreeAllRegions()

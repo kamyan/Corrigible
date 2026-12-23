@@ -178,7 +178,7 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>EMRİ İLET'in yüzü üstüne gelince 2 px kalkar, basılıyken 2 px iner, basılmazken durur; tıklamayı alan kutu ve rehberin çapası yerinde kalır. Bağlanan
+        /// <summary>EMRİ İLET'in yüzü üstüne gelince 2 px kalkar, basılıyken 2 px iner, basılmazken durur; tıklamayı alan kutu yerinde kalır. Bağlanan
         /// komutlar doğru düğmede.</summary>
         [Test]
         public void EndButton_LiftsItsFace_NotItsClickArea()
@@ -186,7 +186,6 @@ namespace Corrigible.Desk.Tests
             WithHud(r =>
             {
                 CollectionAssert.AreEquivalent(new[] { "Undo", "End" }, r.View.GetComponentsInChildren<Graphic>(true).Where(g => g.raycastTarget).Select(g => g.name), "tıklanan kutular");
-                foreach (var (on, id) in new[] { (r.End, "raid.end"), (r.Undo, "raid.undo") }) Assert.AreEqual(id, on.GetComponent<TutorialAnchor>().Id);
                 void Is(float y, string when) { typeof(RaidCommandView).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(r.View, null); At(r, r.Face, 1632, 976 - y, 272, 88); At(r, r.End, 1632, 976, 272, 88); Assert.AreEqual(y, r.Face.rectTransform.anchoredPosition.y, when); }
                 var press = new PointerEventData(null) { button = PointerEventData.InputButton.Left };
                 r.View.Render(Vm()); Is(0, "boşta"); r.Hover.OnPointerEnter(press); Is(2, "üstünde"); r.Hover.OnPointerDown(press); Is(-2, "basılı"); r.Hover.OnPointerUp(press); Is(2, "bırakınca");

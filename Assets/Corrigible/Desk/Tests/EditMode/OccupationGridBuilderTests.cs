@@ -60,7 +60,7 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void DefenseOff_LegacyRoom_ShiftAlarmDoorAndRaidCounterattacks_SettleOnHist()
         {
-            var sim = LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, startFon = 100, facilityDefenseEnabled = false, liberationAlarmPerShift = 0 });
+            var sim = LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, facilityDefenseEnabled = false, liberationAlarmPerShift = 0 });
             Assert.IsFalse(sim.DefenseOn, "savunma kapalı");
             Assert.IsNotNull(sim.S.Door, "eski oda yolunda kapı var");
             for (int i = 0; i < 3; i++) CaptureNext(sim);
@@ -114,7 +114,7 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void DefenseOff_FullCampaign_ShiftAlarmDoorAndRaidCounterattacks_NIsTheAllFreeCaptureColumn()
         {
-            var sim = LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, startFon = 100, facilityDefenseEnabled = false, liberationAlarmPerShift = 0 });
+            var sim = LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, facilityDefenseEnabled = false, liberationAlarmPerShift = 0 });
             Assert.IsFalse(sim.DefenseOn, "savunma kapalı");
             Assert.IsNotNull(sim.S.Door, "eski oda yolunda kapı var");
             double threshold = sim.B.liberationAlarmThreshold;

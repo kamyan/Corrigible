@@ -129,7 +129,6 @@ namespace Corrigible.Tests
             var lost = sim.LiberationSector("weu_3");
             lost.Captured = false;
             Assert.IsFalse(sim.LiberationRegion("weu").Completed);
-            double fon = sim.S.Fon;
             ShelterEventKit.FillSquad(sim);
             Assert.IsTrue(sim.StartLiberationRaid("weu_3").Ok);
             WinRaid(sim);
@@ -137,24 +136,22 @@ namespace Corrigible.Tests
             Assert.AreEqual("", sim.Facility.PendingReward, "ikinci ödül yok");
             Assert.IsNull(sim.S.RaidLog.Last().LiberationReward.ServerReward);
             CollectionAssert.AreEqual(new[] { FacilityGear.Wire }, sim.Facility.Recipes);
-            Assert.AreEqual(fon - sim.B.liberationRaidCost + sim.B.liberationServerFunds + sim.B.liberationCaptureFunds, sim.S.Fon,
-                "savunma kapalıyken bölge fonu yeniden verilir (aşama 10)");
             Assert.IsFalse(sim.S.RaidLog.Last().LiberationReward.RegionRepeat);
-            Assert.IsTrue(sim.RegionFundsDue("weu"));
+            Assert.IsTrue(sim.RegionTrustDue("weu"), "savunma kapalıyken bölge güveni yeniden verilir (aşama 10)");
         }
 
         /// <summary>
-        /// Aşama 11 (§9.3, K3): bölge tamamlanır → kuşatma → bırak → yeniden tamamlanır: bölge fonu ve bölge güveni ikinci kez verilmez,
-        /// sunucu ödülü ve önlem öğrenmesi yok; baskının kendi ganimeti (sunucu fonu, pano malzemesi) her seferinde. Ödülün sunum alanı
+        /// Aşama 11 (§9.3, K3): bölge tamamlanır → kuşatma → bırak → yeniden tamamlanır: bölge güveni ikinci kez verilmez, sunucu ödülü ve
+        /// önlem öğrenmesi yok; baskının kendi ganimeti (pano malzemesi) her seferinde (fon 23 Aralık 2026'da kalktı). Ödülün sunum alanı
         /// <see cref="LiberationRaidReward.RegionRepeat"/>.
         /// </summary>
         [Test]
-        public void Recapture_AfterYield_NoSecondRegionFundsOrTrust()
+        public void Recapture_AfterYield_NoSecondRegionTrust()
         {
             var sim = NewSim();
             string region = CompleteRegion(sim);
             Assert.IsFalse(sim.S.RaidLog.Last().LiberationReward.RegionRepeat, "ilk tamamlanış");
-            Assert.IsFalse(sim.RegionFundsDue(region));
+            Assert.IsFalse(sim.RegionTrustDue(region));
             Assert.IsTrue(sim.RegionRewarded(region));
             Assert.IsTrue(ChooseReward(sim));
             ShelterEventKit.Close(sim);
@@ -166,7 +163,6 @@ namespace Corrigible.Tests
             ShelterEventKit.Close(sim);
             int learned = sim.Facility.Learned.Count;
             int metal = sim.Board.Material("metal")?.Quantity ?? 0;
-            double fon = sim.S.Fon;
             // Güven tavanın altında (tavan farkı yutmasın)
             sim.S.Trust = 5;
             int trust = sim.S.Trust;
@@ -178,7 +174,6 @@ namespace Corrigible.Tests
             Assert.IsTrue(sim.LiberationRegion(region).Completed);
             Assert.IsTrue(rw.RegionCompleted);
             Assert.IsTrue(rw.RegionRepeat);
-            Assert.AreEqual(fon - sim.B.liberationRaidCost + sim.B.liberationServerFunds, sim.S.Fon, "bölge fonu ikinci kez yok; sunucu fonu var");
             Assert.AreEqual(rw.TrustFromCivilians - log.Collateral * sim.B.liberationTrustPerCivilian, sim.S.Trust - trust, "bölge güveni ikinci kez yok");
             Assert.AreEqual("", sim.Facility.PendingReward, "ikinci ödül yok");
             Assert.IsNull(rw.ServerReward);

@@ -3669,7 +3669,7 @@ namespace Corrigible.Desk.Tests
             var front = rackBody.transform.TransformPoint(new Vector3(lb.center.x, lb.min.y, lb.min.z));
             Assert.Less(Vector3.Distance(V3("layout3d.counterBank.frontBottomEdge"), front), 0.002f, "rafın ön-alt kenarı " + front.ToString("F4"));
             var slips = bank.GetComponentsInChildren<DeltaSlip>(true);
-            Assert.AreEqual(6, slips.Length, "altı Delta fişi");
+            Assert.AreEqual(5, slips.Length, "beş Delta fişi (sayaç rayı: FON'unki kalktı)");
             foreach (var d in slips)
                 Assert.AreEqual((float)At("layout3d.counterBank.deltaSlip.scale"), d.transform.localScale.x, 1e-5f, d.transform.parent.name + " Delta fişi yerel ölçeği");
 
@@ -4482,6 +4482,8 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
+        /// <b>Güncel hâl sayaç rayından (22 Aralık 2026; son paragraf):</b> beş plaka, EN de tek satır 26 birim, <c>enLiftM</c> ve satır adımı
+        /// yok, eksenler Rev3 gövdesinin kesir levhalarından. Aşağıdaki altı plakalı, EN 40 birimli anlatım tarihçedir.
         /// Adım 4b/4c (K16–K18, S4) ve Ek 4 · E3 düzen ek talimat 2 (geliştirici, 3 Aralık 11:00: "üst raftaki isim plakaları rafa yapışık
         /// olsun, önceki gibi"): altı sayaç plakası (Counter bank'ın çocuğu) rafın 45° eğik ön yüzüne yaslı (<c>space.counterPlate.k1.rackMount</c>;
         /// E2'den düzene dek K1 kamerasına dik dikey düzlemdeydi, <c>plateZ</c>; yüksek kameradan raftan kopuk görünüyordu). Kökün dönüşü
@@ -4509,6 +4511,12 @@ namespace Corrigible.Desk.Tests
         /// (pencerelerin pirinç çerçeveleri) <c>gapM</c> ± 0,1 mm. Derinlik taramasının payı 0,5 → 0,2 mm (TR'de ışın boyunca ≈ 0,33 mm). K1'de
         /// sağ kenar xPx + genişlik × r ± 1 (EN ± 2,5); r yukarıdaki gibi tokenlardan ve modül eksenlerinden (bugün 0,90711), hiçbir plakanın
         /// ölçülen genişliğinden değil.</para>
+        /// <para>Sayaç rayı (22 Aralık 2026, SonSalter_SayacRayi): FON kalktı, CounterRack modeli değişti (beş modül 1,2 kat; ad şeridi, vida,
+        /// <c>TXT_Label</c> yuvası, onda bir çarkı ve virgül modelde hiç yok; pencerelerin arkası tam koyu levha). Gövde kopyasında boşaltılan
+        /// yuva kalmadı (<c>emptySlots</c> boş), kesir levhaları yine ayrı renderer'da. Modül eksenleri koyu levhaların ortası (−0,6304 · −0,3152 ·
+        /// 0 · 0,3152 · 0,6304; her modülün <c>Wheel_i_1</c>'i de orada). Beş plaka 169 birim, EN de 26 birim ve tek satır: EN kaldırması
+        /// (<c>enLiftM</c>) kalktı, plaka pencereyi örtmez, iki dilde her noktada pay <c>gapM</c>, köşeler iki dilde ± 1 px; EN punto
+        /// <c>type.counterPlateLabelEn</c>. r = (xPx[4] − xPx[0]) / eksen 0–4 arası.</para>
         /// </summary>
         [Test]
         public void Scene_Step4_CounterPlatesOnK1()
@@ -4527,33 +4535,51 @@ namespace Corrigible.Desk.Tests
             var srcMats = srcBody.GetComponent<MeshRenderer>().sharedMaterials;
             Assert.AreEqual(srcMesh.subMeshCount, bodyMesh.subMeshCount, "alt mesh sayısı aynı (malzeme yuvaları değişmez)");
             var emptySlots = ((JArray)At("layout3d.counterBank.bodyMesh.emptySlots")).Select(x => (string)x).ToArray();
-            CollectionAssert.AreEquivalent(new[] { "plate", "brassWorn" }, emptySlots, "silinen yuvalar: ad şeritleri ve vidaları");
+            CollectionAssert.IsEmpty(emptySlots, "sayaç rayı: modelde ad şeridi ve vida yok, gövde kopyasında boşaltılan yuva kalmadı");
             // Ek 4 · E4 adım 10 düzeltmesi: kesir karoları gövdeden ayrı renderer'a taşındı (K1_ScopedFills_LayersAndPoses), gövdede boş
             var splitSlots = ((JArray)At("layout3d.counterBank.bodyMesh.splitSlots")).Select(x => (string)x).ToArray();
             CollectionAssert.AreEquivalent(new[] { "counterFraction" }, splitSlots, "ayrı renderer'a taşınan yuvalar: kesir karoları");
-            int stripSlot = -1;
+            int fractionSlot = -1;
+            CollectionAssert.AreEqual(new[] { "bakelite", "brassDark", "brass", "counterFraction" }, srcMats.Select(m => m.name).ToArray(),
+                "sayaç rayı: Rev3 gövdesinin alt ağları (0 bakelite, 1 brassDark, 2 brass, 3 counterFraction)");
             for (int s = 0; s < srcMats.Length; s++)
             {
                 bool gone = emptySlots.Contains(srcMats[s].name) || splitSlots.Contains(srcMats[s].name);
-                if (srcMats[s].name == "plate") stripSlot = s;
+                if (srcMats[s].name == "counterFraction") fractionSlot = s;
                 if (gone) Assert.Greater(srcMesh.GetTriangles(s).Length, 0, "Rev3 mesh'inde " + srcMats[s].name + " yerinde (prefab değişmedi)");
                 Assert.AreEqual(gone ? 0 : srcMesh.GetTriangles(s).Length, bodyMesh.GetTriangles(s).Length, "yuva " + s + " (" + srcMats[s].name + ")");
             }
             Assert.AreEqual(srcMesh.bounds.center, bodyMesh.bounds.center, "gövdenin sınırı aynı");
             Assert.AreEqual(srcMesh.bounds.size, bodyMesh.bounds.size, "gövdenin sınırı aynı");
             for (int i = 0; i < 6; i++)
-                Assert.IsNull(body.Find("TXT_Label_" + i), "eski yazı yuvası TXT_Label_" + i + " kaldırıldı");
-            Assert.AreEqual(6, UnityEditor.PrefabUtility.GetRemovedGameObjects(T("Desk/Counter bank/CounterRack").gameObject).Count, "CounterRack örneğinde altı kaldırılmış nesne");
-            // Modül eksenleri: eski şeritlerin (Rev3 mesh'i) uçları, çiftler hâlinde
+                Assert.IsNull(body.Find("TXT_Label_" + i), "eski yazı yuvası TXT_Label_" + i + " yok");
+            Assert.AreEqual(0, UnityEditor.PrefabUtility.GetRemovedGameObjects(T("Desk/Counter bank/CounterRack").gameObject).Count,
+                "CounterRack örneğinde kaldırılmış nesne yok (sayaç rayı: modelde yazı yuvası kalmadı)");
+            // Modül eksenleri: pencerelerin arkasındaki beş koyu levhanın (Rev3 mesh'inin counterFraction alt ağı) ortası
+            Assert.GreaterOrEqual(fractionSlot, 0, "counterFraction alt ağı");
             var sv = srcMesh.vertices;
-            var ends = new List<(float min, float max)>();
-            foreach (var x in srcMesh.GetTriangles(stripSlot).Select(k => sv[k].x).OrderBy(x => x))
-                if (ends.Count == 0 || x - ends[ends.Count - 1].max > 0.005f) ends.Add((x, x));
-                else ends[ends.Count - 1] = (ends[ends.Count - 1].min, x);
-            Assert.AreEqual(12, ends.Count, "altı şeridin on iki ucu");
-            var axis = Enumerable.Range(0, 6).Select(i => (ends[2 * i].min + ends[2 * i + 1].max) / 2).ToArray();
-            for (int i = 0; i < 3; i++) Assert.AreEqual(0, axis[i] + axis[5 - i], 0.0001f, "modül eksenleri rafın ortasına göre simetrik");
-            for (int i = 0; i < 4; i++) Assert.AreEqual(axis[1] - axis[0], axis[i + 2] - axis[i + 1], 0.0001f, "modül eksenleri eşit aralıklı");
+            // Levhalar üçgen merkezlerine göre kümelenir (levha 0,1496 m genişlikte, aradaki boşluk 0,1656 m: köşe x'leriyle kümelemek
+            // her levhanın iki kenarını ayrı sayardı); levhanın ekseni köşelerinin en küçük ve en büyük x'inin ortası
+            var fti = srcMesh.GetTriangles(fractionSlot);
+            var ends = new List<(float c, float min, float max)>();
+            foreach (var tri in Enumerable.Range(0, fti.Length / 3).Select(t => new[] { sv[fti[3 * t]].x, sv[fti[3 * t + 1]].x, sv[fti[3 * t + 2]].x }).OrderBy(t => t.Average()))
+            {
+                float c = tri.Average();
+                if (ends.Count == 0 || c - ends[ends.Count - 1].c > 0.1f) ends.Add((c, tri.Min(), tri.Max()));
+                else ends[ends.Count - 1] = (c, Mathf.Min(ends[ends.Count - 1].min, tri.Min()), Mathf.Max(ends[ends.Count - 1].max, tri.Max()));
+            }
+            Assert.AreEqual(5, ends.Count, "beş levha");
+            var axis = ends.Select(e => (e.min + e.max) / 2).ToArray();
+            var want = new[] { -0.6304f, -0.3152f, 0, 0.3152f, 0.6304f };
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.AreEqual(want[i], axis[i], 0.0002f, "modül " + i + " ekseni (PROMPT §2)");
+                var mid = body.Find("Wheel_" + i + "_1");
+                Assert.IsNotNull(mid, "Wheel_" + i + "_1");
+                Assert.AreEqual(axis[i], mid.localPosition.x, 0.0002f, "Wheel_" + i + "_1 modülün ekseninde");
+            }
+            for (int i = 0; i < 2; i++) Assert.AreEqual(0, axis[i] + axis[4 - i], 0.0001f, "modül eksenleri rafın ortasına göre simetrik");
+            for (int i = 0; i < 3; i++) Assert.AreEqual(axis[1] - axis[0], axis[i + 2] - axis[i + 1], 0.0001f, "modül eksenleri eşit aralıklı");
             var tris = new List<Vector3>();
             var bv = bodyMesh.vertices;
             foreach (int k in bodyMesh.triangles) tris.Add(bv[k]);
@@ -4562,8 +4588,8 @@ namespace Corrigible.Desk.Tests
             var ws = (JArray)At(P + "k1.wPx");
             float top = (float)At(P + "k1.screenY"), baseline = (float)At(P + "k1.baseline");
             float tilt = (float)At(M + "tiltDeg"), topU = (float)At(M + "topU"), plateD = (float)At(M + "plateD");
-            float gapM = (float)At(M + "gapM"), enLift = (float)At(M + "enLiftM"), rootScale = (float)At(M + "rootScale");
-            float step = (float)At(P + "lineStepEnPx"), pad = (float)At(P + "shadow.pad"), dy = (float)At(P + "shadow.dy");
+            float gapM = (float)At(M + "gapM"), rootScale = (float)At(M + "rootScale");
+            float pad = (float)At(P + "shadow.pad"), dy = (float)At(P + "shadow.dy");
             Assert.IsNull(At(P + "k1.plateZ"), "dikey düzlem (plateZ) kalktı");
             Assert.IsTrue((bool)At(P + "k1.pivotTop"), "pivotTop");
             Assert.AreEqual(45f, tilt, 1e-4f, "rafın eğik yüzü 45°");
@@ -4573,7 +4599,10 @@ namespace Corrigible.Desk.Tests
             Assert.IsNotNull(sprite, "ui_soft_r4 (Tools/ek4/plaka_golge.py)");
             int postWorld = LayerMask.NameToLayer("PostWorld");
             Assert.AreEqual(8, postWorld, "PostWorld katmanı");
-            Assert.AreEqual(6, bank.PlateCount);
+            Assert.AreEqual(5, bank.PlateCount);
+            Assert.AreEqual(5, xs.Count, "xPx beş plaka");
+            Assert.AreEqual(5, ws.Count, "wPx beş plaka");
+            Assert.AreEqual(5, lf.Count, "lightFactor beş plaka");
             (float u, float d) Ud(Vector3 world) { var l = body.InverseTransformPoint(world); return ((l.y + l.z) * s2, (l.y - l.z) * s2); }
             // E3 plaka: plakanın (dolgu dörtgeni, GetWorldCorners sırası) 21 × 9 noktasından, plaka düzleminin 5 cm önünden gövdeye normal
             // boyunca ışın; her noktada plaka ile ilk raf yüzeyi arası (dünya m; önde yüzey varsa negatif, altında yüzey yoksa +∞)
@@ -4590,16 +4619,17 @@ namespace Corrigible.Desk.Tests
                     }
                 return res.ToArray();
             }
-            // K1 px / tuval birimi, hiçbir plakanın ölçülen genişliğinden bağımsız: tokenın uç sol kenarları arası (xPx[5] − xPx[0]) bölü
-            // plaka 0 ile 5'in modül eksenleri arası (Rev3 mesh'inin şeritlerinden; tuval birimi). K1 kamerası dönüşsüz, rafın x'e paralel
-            // kenarları doğrusal izdüşer: TR'de altı plakanın ölçülen değeri bununla aynı (E3 plaka: 0,90711). Düzende sabit 0,908688 (dikey
+            // K1 px / tuval birimi, hiçbir plakanın ölçülen genişliğinden bağımsız: tokenın uç sol kenarları arası (xPx[4] − xPx[0]) bölü
+            // plaka 0 ile 4'ün modül eksenleri arası (sayaç rayından beri Rev3 gövdesinin kesir levhalarından; önce ad şeritlerinden; tuval
+            // birimi). K1 kamerası dönüşsüz, rafın x'e paralel kenarları doğrusal izdüşer: TR'de plakaların ölçülen değeri bununla aynı
+            // (E3 plaka: 0,90711, altı plakayla). Düzende sabit 0,908688 (dikey
             // düzlem); E3 plakanın ilk sürümü bunu plaka 0'ın kendi ölçüsünden alıyordu (plaka 0'ın sağ kenar savı kendini doğruluyordu).
-            float rK1 = ((float)xs[5] - (float)xs[0]) / ((axis[5] - axis[0]) * body.lossyScale.x / bank.Plate(0).transform.lossyScale.x);
+            float rK1 = ((float)xs[4] - (float)xs[0]) / ((axis[4] - axis[0]) * body.lossyScale.x / bank.Plate(0).transform.lossyScale.x);
             var lang = DeskLoc.Instance.Lang;
             var k1 = Rev6K1Camera.Make(Rig());
             try
             {
-                for (int i = 0; i < 6; i++)
+                for (int i = 0; i < 5; i++)
                 {
                     var p = bank.Plate((CounterBank.Slot)i);
                     string what = "plaka " + i;
@@ -4614,9 +4644,10 @@ namespace Corrigible.Desk.Tests
                     Assert.AreEqual(plateD, dt, 0.0002f, what + " plaka düzlemi (d)");
                     // E3 plaka: kendi modülünün ekseninde ve simetrik
                     float px = body.InverseTransformPoint(p.transform.position).x;
-                    Assert.AreEqual(axis[i], px, 0.0002f, what + " modülünün ekseninde (eski şeridin ortası " + axis[i].ToString("F5") + ")");
-                    if (i < 3) Assert.AreEqual(0, px + body.InverseTransformPoint(bank.Plate((CounterBank.Slot)(5 - i)).transform.position).x, 0.0001f, what + " ↔ plaka " + (5 - i) + " ayna simetrik");
-                    Assert.AreEqual((float)ws[0], (float)ws[i], 1e-4f, what + " genişliği altısında aynı (wPx)");
+                    Assert.AreEqual(axis[i], px, 0.0002f, what + " modülünün ekseninde (" + axis[i].ToString("F5") + ")");
+                    if (i < 2) Assert.AreEqual(0, px + body.InverseTransformPoint(bank.Plate((CounterBank.Slot)(4 - i)).transform.position).x, 0.0001f, what + " ↔ plaka " + (4 - i) + " ayna simetrik");
+                    Assert.AreEqual((float)ws[0], (float)ws[i], 1e-4f, what + " genişliği beşinde aynı (wPx)");
+                    Assert.AreEqual(169, (float)ws[i], 1e-4f, what + " 169 birim (sayaç rayı)");
                     Assert.AreEqual(new Vector2(0.5f, 1), p.Plate.pivot, what + " pivot üstte");
                     Assert.IsTrue(p.GetComponentsInChildren<Transform>(true).All(t => t.gameObject.layer == postWorld), what + " PostWorld katmanında");
                     Assert.AreSame(sprite, p.Shadow.sprite, what + " gölge sprite'ı");
@@ -4626,29 +4657,28 @@ namespace Corrigible.Desk.Tests
                 {
                     DeskLoc.Instance.SetLanguage(l);
                     bool en = l == DeskLang.En;
-                    var trTop = new float[6]; var trBottom = new float[6];
-                    var spans = new (float x0, float x1)[6];
-                    for (int i = 0; i < 6; i++)
+                    var spans = new (float x0, float x1)[5];
+                    for (int i = 0; i < 5; i++)
                     {
                         var p = bank.Plate((CounterBank.Slot)i);
                         p.Label.text = Corrigible.Core.Loc.T(p.Label.GetComponent<DeskLocText>().Source);
                         p.Layout();
                         p.Label.ForceMeshUpdate();
                         string what = l + " " + p.Label.text;
-                        // Görünen kâğıt (dolgu; EN'de kaldırılmış) ve yaslılık
+                        // Görünen kâğıt (dolgu) ve yaslılık; sayaç rayından beri EN'de de kaldırma yok
                         var fill = new Vector3[4];
                         ((RectTransform)p.Plate.Find("Fill")).GetWorldCorners(fill);
                         float lift = Ud(fill[1]).d - Ud(p.Plate.TransformPoint(p.Plate.rect.center)).d;
-                        Assert.AreEqual(en ? enLift : 0, lift * bs, 0.0002f, what + " görünen parçalar normal boyunca kaldırılmış");
+                        Assert.AreEqual(0, lift * bs, 0.0002f, what + " görünen parçalar plaka düzleminde (enLiftM kalktı)");
                         var gaps = Gaps(fill);
                         float gMin = gaps.Min(), gMax = gaps.Max();
-                        Debug.Log($"[Rev6Ek4RoomLayoutTests] E3 plaka: {what} rafa pay {gMin * 1000:0.000}–{gMax * 1000:0.000} mm (21 × 9 nokta)");
+                        Debug.Log($"[Rev6Ek4RoomLayoutTests] sayaç rayı: {what} rafa pay {gMin * 1000:0.000}–{gMax * 1000:0.000} mm (21 × 9 nokta)");
                         Assert.AreEqual(gapM, gMin, 0.0001f, what + " rafa yaslı: en dar pay " + (gMin * 1000).ToString("0.000") + " mm");
-                        if (!en) Assert.AreEqual(gapM, gMax, 0.0001f, what + " rafa tam yapışık: her noktada pay gapM (en geniş " + (gMax * 1000).ToString("0.000") + " mm; kenar havada değil)");
-                        // Aynı boy: altısında genişlik ve yükseklik aynı, ortak harf aralığı daralmadı
+                        Assert.AreEqual(gapM, gMax, 0.0001f, what + " rafa tam yapışık: her noktada pay gapM (en geniş " + (gMax * 1000).ToString("0.000") + " mm; kenar havada değil, pencereyi örtmez)");
+                        // Aynı boy: beşinde genişlik ve yükseklik aynı (iki dilde 26), ortak harf aralığı daralmadı
                         Assert.AreEqual((float)ws[i], p.WidthPx, 1e-3f, what + " genişlik = wPx (plaka genişlemez)");
-                        Assert.AreEqual(bank.Plate(0).HeightPx, p.HeightPx, 1e-3f, what + " yükseklik altısında aynı");
-                        Assert.IsTrue(SiginakTheme.Active.TryType("counterPlateLabel", out var plateType), "type.counterPlateLabel");
+                        Assert.AreEqual(26, p.HeightPx, 1e-3f, what + " yükseklik 26 (iki dilde)");
+                        Assert.IsTrue(SiginakTheme.Active.TryType(en ? "counterPlateLabelEn" : "counterPlateLabel", out var plateType), "plaka yazı rolü");
                         Assert.AreEqual(plateType.letterSpacingEm * 100f, p.Label.characterSpacing, 1e-3f, what + " ortak harf aralığı (yazı sığar, daralmadı)");
                         Assert.AreEqual(plateType.size, p.Label.fontSize, 1e-3f, what + " punto küçülmez");
                         var lx = fill.Select(c => body.InverseTransformPoint(c).x).ToArray();
@@ -4658,17 +4688,11 @@ namespace Corrigible.Desk.Tests
                         var tl = Rev6K1Camera.ToScreen(k1, fill[1]); var tr = Rev6K1Camera.ToScreen(k1, fill[2]);
                         float yTop = Rev6K1Camera.Height - (tl.y + tr.y) / 2, yBottom = Rev6K1Camera.Height - (Rev6K1Camera.ToScreen(k1, fill[0]).y + Rev6K1Camera.ToScreen(k1, fill[3]).y) / 2;
                         string got = $"üst kenar {tl.x:0.0}–{tr.x:0.0} × {yTop:0.0}, alt {yBottom:0.0}";
-                        // E3 plaka: EN'de görünen parçalar enLiftM (≈ 13 mm) öne kalkık, K1'in ana noktasından uzaklaşır (dış plakalarda ≈ 2 px):
-                        // EN payı 1,5 → 2,5 px (düzende kaldırma 8,4 mm). K1 px / tuval birimi rK1 (yukarıda; tokenlardan ve modül eksenlerinden)
-                        Assert.AreEqual((float)xs[i], tl.x, en ? 2.5f : 1f, what + " sol: " + got);
-                        Assert.AreEqual((float)xs[i] + p.WidthPx * rK1, tr.x, en ? 2.5f : 1f, what + " sağ (genişlik × " + rK1.ToString("0.00000") + "): " + got);
-                        if (!en)
-                        {
-                            Assert.AreEqual((float)ws[i], p.WidthPx, 1e-3f, what + " TR yazı sığar, plaka genişlemez");
-                            Assert.AreEqual(top, yTop, 1f, what + " üst: " + got);
-                            trTop[i] = yTop; trBottom[i] = yBottom;
-                        }
-                        else Assert.Greater(yBottom, trBottom[i] + 5, what + " EN kutusu TR'ninkinden aşağı uzar: " + got);
+                        // Sayaç rayı: EN kaldırması kalktı, köşeler iki dilde ± 1 px (önce EN ± 2,5). K1 px / tuval birimi rK1 (yukarıda)
+                        Debug.Log($"[Rev6Ek4RoomLayoutTests] sayaç rayı: {what} K1 {got}");
+                        Assert.AreEqual((float)xs[i], tl.x, 1f, what + " sol: " + got);
+                        Assert.AreEqual((float)xs[i] + p.WidthPx * rK1, tr.x, 1f, what + " sağ (genişlik × " + rK1.ToString("0.00000") + "): " + got);
+                        Assert.AreEqual(top, yTop, 1f, what + " üst: " + got);
                         if (i > 0)
                             Assert.GreaterOrEqual((spans[i].x0 - spans[i - 1].x1) / p.transform.lossyScale.x * bs, 2f,
                                 what + " soldakine değmez (≥ 2 birim; " + ((spans[i].x0 - spans[i - 1].x1) * bs * 1000).ToString("0.0") + " mm)");
@@ -4679,24 +4703,21 @@ namespace Corrigible.Desk.Tests
                         var bases = Enumerable.Range(0, info.lineCount).Select(k =>
                             Rev6K1Camera.Height - Rev6K1Camera.ToScreen(k1, p.Label.transform.TransformPoint(new Vector3(0, info.lineInfo[k].baseline, 0))).y).ToArray();
                         string bs2 = string.Join(" / ", bases.Select(v => v.ToString("0.00")));
-                        if (!en) Assert.AreEqual(baseline, bases[0], 0.5f, what + " taban: " + bs2);
-                        if (en && info.lineCount == 2)
-                        {
-                            var o = p.Label.transform.TransformPoint(new Vector3(0, info.lineInfo[0].baseline, 0));
-                            float want = Rev6K1Camera.ToScreen(k1, o).y - Rev6K1Camera.ToScreen(k1, o - p.Label.transform.up * step * p.Label.transform.lossyScale.y).y;
-                            Assert.AreEqual(want, bases[1] - bases[0], 0.5f, what + " 2. satırın adımı (14 birimin K1 izdüşümü): " + bs2);
-                        }
+                        Debug.Log($"[Rev6Ek4RoomLayoutTests] sayaç rayı: {what} taban {bs2}");
+                        Assert.AreEqual(1, info.lineCount, what + " tek satır");
+                        // Taban tokenı TR'nin; EN'in puntosu 1,5 küçük, Middle hizada tabanı ≈ 0,3 px yukarıda
+                        Assert.AreEqual(baseline, bases[0], en ? 1f : 0.5f, what + " taban: " + bs2);
                         float em = SiginakTextScan.MeasureWorld(p.Label, new List<(string, Camera)> { ("K1", k1) }, true, true).px;
                         Assert.GreaterOrEqual(em, SiginakTextScan.Minimum, what + " yazısı K1'de " + em.ToString("0.00") + " px");
                     }
                     // Derinlik: plakanın içindeki her pikselde ışının plaka düzlemine çarptığı nokta en öndeki yüzey (pay 0,2 mm; E3 plakadan önce
                     // 0,5 mm: plaka artık rafın yüzünün yalnız gapM önünde, ışın boyunca ≈ 0,33 mm)
                     var boxes = new List<Vector3[]>();
-                    for (int i = 0; i < 6; i++) { var f4 = new Vector3[4]; ((RectTransform)bank.Plate((CounterBank.Slot)i).Plate.Find("Fill")).GetWorldCorners(f4); boxes.Add(f4); }
+                    for (int i = 0; i < 5; i++) { var f4 = new Vector3[4]; ((RectTransform)bank.Plate((CounterBank.Slot)i).Plate.Find("Fill")).GetWorldCorners(f4); boxes.Add(f4); }
                     var all = PxBox(k1, boxes.SelectMany(b => b));
                     int bx0 = Mathf.FloorToInt(all.x0), by0 = Mathf.FloorToInt(all.y0), bw = Mathf.CeilToInt(all.x1) - bx0 + 1, bh = Mathf.CeilToInt(all.y1) - by0 + 1;
                     var depth = SceneDepthPx(k1, bx0, by0, bw, bh, postWorld);
-                    for (int i = 0; i < 6; i++)
+                    for (int i = 0; i < 5; i++)
                     {
                         var f4 = boxes[i];
                         var plane = new Plane(f4[0], f4[1], f4[2]);

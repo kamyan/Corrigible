@@ -17,7 +17,7 @@ namespace Corrigible.Desk
     /// Ek 4 · E3 4d (tasarım K23, cevap Q7): üst satır kod + sağda vardiya, çift siyah başlık çizgisi, 44 px bölge adı, "bina · kanat nn";
     /// sektör kutuları çerçeveli (✓ mavi, ▶ siyah dolu, ■ kilitli); SAHA başlığı, simgesiz etiket/değer satırları (değer sütunu
     /// papers.k23.slip.labelColPx ya da en uzun etiket + 24, en az; satır 40 px, her ek satır 23 px, aralarında ince ayraç), SAHA bloğu
-    /// tasarımın kalın çizgisine dek uzar; BEDEL / ÖDÜL iki sütun (ödül öğeleri "FON +10,0 · …", sarar); kadro satırında rol renkli disk,
+    /// tasarımın kalın çizgisine dek uzar; BEDEL / ÖDÜL iki sütun (bedel "1 vardiya"; ödül öğeleri "ERZAK +4,0 · …", sarar); kadro satırında rol renkli disk,
     /// "ad · meslek", sağda CAN ve HAR · GÜÇ; ANALİST NOTU kutusu (S5: başlık var, alan boş; sabit kâğıda sığmazsa gizlenir); düğme ortalı,
     /// bedelsiz. × düğmesi, ilerleme satırı, GÖREV bloğu ve hazırken HAZIR damgası gizli (veri kurulur; kapatma Esc, harita dışı tık ve
     /// poz değişimiyle).
@@ -124,7 +124,7 @@ namespace Corrigible.Desk
         [Tooltip("Düğmenin yüzü (dolgu + yazılar): üzerinde 2 px kalkar, basılıyken 2 px iner; gölge altında kalır.")]
         [SerializeField] RectTransform actionFace;
         [SerializeField] Image actionFill, actionShadow;
-        [SerializeField] TMP_Text actionLabel, actionCost, actionNote, shortfall;
+        [SerializeField] TMP_Text actionLabel, actionCost, actionNote;
         [Tooltip("Tesis aşama 11: kuşatma kipinin ikinci düğmesi BIRAK (actionBlock içinde, asıl düğmenin altında). İlk tık onay sorar, ikinci tık bırakır; yalnız tıkla (Enter asıl eylemdir). Kuşatma yokken gizli.")]
         [SerializeField] Button yieldAction;
         [SerializeField] TMP_Text yieldLabel;
@@ -307,7 +307,8 @@ namespace Corrigible.Desk
             Update();
         }
 
-        /// <summary>Ek 4 · E3 4d: ÖDÜL öğeleri "FON +10,0 · ERZAK +4,0 · …" (sıfır tutar yazılmaz; ayraç var olan "{0} · {1}" satırıyla).</summary>
+        /// <summary>Ek 4 · E3 4d: ÖDÜL öğeleri "ERZAK +4,0 · METAL +2,0 · …" (sıfır tutar yazılmaz; ayraç var olan "{0} · {1}" satırıyla;
+        /// FON öğesi 23 Aralık 2026'da fonla birlikte kalktı).</summary>
         static string RewardLine(OperationSlipData d)
         {
             string line = null;
@@ -608,23 +609,21 @@ namespace Corrigible.Desk
         {
             actionBlock.SetActive(d.HasAction);
             actionState = d.ActionState;
-            // Yetersiz kaynakta düğme açık kalır (basınca komut çağrılmaz); devre dışında Button kapalı
+            // Devre dışında Button kapalı (fon eksiği kipi 23 Aralık 2026'da fonla birlikte kalktı)
             action.interactable = d.HasAction && d.ActionState != SlipActionState.Disabled;
             actionLabel.text = d.Action ?? "";
             bool disabled = d.ActionState == SlipActionState.Disabled;
-            // Bedel: yetersizse üstü çizik; devre dışında yerine kısa gerekçe. Ek 4 · E3 4d (cevap Q7, S-K23-7): kartlı fişte bedel düğmede
-            // yazılmaz (BEDEL sütununda; yetersiz fon satırı kalır)
-            actionCost.gameObject.SetActive(!disabled && !(d.Planning && rewardLine != null));
-            actionCost.text = d.ActionState == SlipActionState.Shortfall ? "<s>" + d.ActionCost + "</s>" : d.ActionCost ?? "";
+            // Bedel düğmede (boşsa gizli); devre dışında yerine kısa gerekçe. Ek 4 · E3 4d (cevap Q7, S-K23-7): kartlı fişte bedel düğmede
+            // yazılmaz (BEDEL sütununda)
+            actionCost.gameObject.SetActive(!disabled && !string.IsNullOrEmpty(d.ActionCost) && !(d.Planning && rewardLine != null));
+            actionCost.text = d.ActionCost ?? "";
             actionNote.gameObject.SetActive(disabled && !string.IsNullOrEmpty(d.ActionNote));
             actionNote.text = d.ActionNote ?? "";
-            shortfall.gameObject.SetActive(d.ActionState == SlipActionState.Shortfall);
-            shortfall.text = d.Shortfall ?? "";
             actionFill.color = t.ColorOf(disabled ? "slip.buttonDisabled" : "ui.inkButton");
             actionLabel.color = actionNote.color = t.ColorOf(disabled ? "slip.buttonDisabledText" : "ui.inkButtonText");
             actionCost.color = t.ColorOf("slip.buttonKey");
             actionShadow.gameObject.SetActive(!disabled);
-            actionHover.Title = d.ActionState == SlipActionState.Ready ? null : disabled ? d.ActionNote : Corrigible.Core.Loc.T("FON YETERSİZ");
+            actionHover.Title = d.ActionState == SlipActionState.Ready ? null : d.ActionNote;
             actionHover.Line = d.Reason;
             Yield(d, t);
         }

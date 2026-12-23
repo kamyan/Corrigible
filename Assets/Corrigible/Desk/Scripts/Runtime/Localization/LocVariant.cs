@@ -6,7 +6,8 @@ namespace Corrigible.Desk
     /// <summary>
     /// Dile göre değişen yüzeyler (Ek 4 · E1 adım 4, K16): İngilizce metin Türkçesinden uzunsa punto küçülmez, yazının durduğu yüzey
     /// genişler (PROMPT §2.8). Her girdi bir düğümün yerel ölçeğini (TR ↔ EN), bir renderer'ın malzemesini (3 dilimli EN dokusu:
-    /// perçin ve kenarlar gerilmez) ve yalnız bir dilde görünen nesneleri (CAUTION kutusu, başlık damlaları) değiştirir. Değerler sahnede
+    /// perçin ve kenarlar gerilmez) ve yalnız bir dilde görünen nesneleri (CAUTION kutusu; başlık damlaları 23 Aralık 2026'dan beri iki dilde görünür, oyunun adı
+    /// her dilde CORRIGIBLE) değiştirir. Değerler sahnede
     /// ya da prefab'ta durur, belgesi <c>menu.rev6.en</c> tokenıdır. Oyunda Awake'te ve <see cref="DeskLoc.Changed"/>'de uygulanır; editörde
     /// çalışmaz (kayıtlı hâl Türkçedir). Yazının kendisini <see cref="DeskLocText"/> çevirir.
     /// </summary>

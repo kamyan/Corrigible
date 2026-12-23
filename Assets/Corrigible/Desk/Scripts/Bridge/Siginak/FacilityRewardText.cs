@@ -11,7 +11,7 @@ namespace Corrigible.Desk.Bridge
     /// Saf: durum değiştirmez, RNG çekmez, komut yazmaz.
     /// <list type="bullet">
     /// <item><see cref="Pending"/>: bekleyen ödülün tek yardımcısı (bayrak, oyun sürüyor, baskın yok, <c>Facility.PendingReward</c> dolu).
-    /// Görev fişi ("ÖDÜL SEÇİLMEDİ"), fon kısa uyarısı, CRT, telsiz günlüğü, ödül kâğıdı hep bunu okur; son ekranda (K38)
+    /// Görev fişi ("ÖDÜL SEÇİLMEDİ"), CRT, telsiz günlüğü, ödül kâğıdı hep bunu okur; son ekranda (K38)
     /// <c>S.Ending</c> dolu olduğu için hiçbir yüzey bekleyen ödülü göstermez.</item>
     /// <item><see cref="Paper"/>: ödül kâğıdının verisi (sığınak olayı tutanağının görünümü, <see cref="ShelterEventPaperData"/>): iki satır,
     /// TARİF ve KAZANIM.</item>

@@ -11,8 +11,6 @@ namespace Corrigible.Desk
     /// amber lambası giriş bitene dek yanık kalır. Ek 4 · E1 (K9, K10): saatin üç penceresi vardiya numarasının birer rakamı
     /// (14 → "0 1 4"); kartın damga satırları bitmiş vardiyaların son sekizi ("V.006" … "V.013", eskiden yeniye, yukarıdan aşağı);
     /// damgada başlanan vardiya yeni satır olarak basılır (sekiz doluysa liste bir kayar).
-    /// Öğretici (21 Aralık 2026, Ö-K4): yeni harekât seçilince boş kartın önüne REHBERLİ ve REHBERSİZ fişleri iner; seçilen fiş
-    /// harekâtı başlatır (<see cref="ChosenGuided"/>), başka yere tık ya da Esc seçimi geri alır.
     /// </summary>
     public sealed class TimeClock : MonoBehaviour
     {
@@ -51,26 +49,12 @@ namespace Corrigible.Desk
         [SerializeField] bool holdLampAfterPunch = true;
         [Tooltip("Boş deste rafta görünür kart olarak durur (Rev6: V.001 yazısı baştan basılı).")]
         [SerializeField] bool showBlankCode;
-        [Header("Öğretici seçimi (21 Aralık 2026, Docs/OGRETICI-TASARIMI.md Ö-K4)")]
-        [Tooltip("Yeni harekât seçilince boş kartın önüne inen iki fiş (REHBERLİ / REHBERSİZ). Bağlı değilse seçim sorulmaz, harekât rehberli başlar.")]
-        [SerializeField] GameObject guideChoice;
-        [SerializeField] DeskTarget guidedTarget, unguidedTarget;
-        [SerializeField] TMP_Text guidedText, unguidedText;
 
         static readonly string VoidSource = Loc.N("İPTAL EDİLİR\nV.{0:000}"),
             ArmLine = Loc.N("Kıskacı kaldır, yeniden bas: eski kart iptal edilir."),
-            ConfirmLine = Loc.N("2. tık onaylar · 4 sn"),
-            GuidedSlip = Loc.N("REHBERLİ\nADIM ADIM"),
-            UnguidedSlip = Loc.N("REHBERSİZ\nÖĞRETİCİ YOK"),
-            GuidedTitle = Loc.N("REHBERLİ"),
-            GuidedLine = Loc.N("Adım adım öğretici: önce sığınak, sonra ilk baskın."),
-            GuidedLine2 = Loc.N("İlk baskın sabit öğretici odada oynanır."),
-            UnguidedTitle = Loc.N("REHBERSİZ"),
-            UnguidedLine = Loc.N("Öğretici yok; ilk baskın rastgele odada."),
-            UnguidedLine2 = Loc.N("Yeni şeyler ilk görüldüğünde kısa notla tanıtılır.");
+            ConfirmLine = Loc.N("2. tık onaylar · 4 sn");
         static SiginakTheme T => SiginakTheme.Active;
-        bool hasCard, armed, punching, structured, choosing;
-        Collider stackCollider;
+        bool hasCard, armed, punching, structured;
         float armedAt, clipAngle, tilt, plungerRest, punchAt = -1;
         int shift, completed, freed, regions, minute = -1, minuteOffset;
         float hoverK, shutterK, shutterGoal;
@@ -83,15 +67,9 @@ namespace Corrigible.Desk
         public bool HasCard => hasCard;
         public bool Armed => armed;
         public bool Punching => punching;
-        /// <summary>Öğretici seçimi açık: iki fiş boş kartın önünde, deste tıklanmaz (fişler destenin çarpıştırıcısının içinde kalır).</summary>
-        public bool Choosing => choosing;
-        /// <summary>Son seçim: <see cref="NewChosen"/> bundan sonra çağrılır (seçim bağlı değilse hep rehberli).</summary>
-        public bool ChosenGuided { get; private set; } = true;
         public float PunchSeconds => N("cardLiftS", .12f) + T.NumberOf("motion.cardCarryS", .4f) + T.NumberOf("motion.cardPushS", .14f) + N("stampDownS", .1f) + N("stampReturnS", .2f);
         static float N(string key, float fallback) => T.NumberOf("motion.entrance." + key, fallback);
         public event Action ClockClicked, ContinueChosen, NewChosen, Stamped;
-        /// <summary>Öğretici seçimi açıldı (giriş kamerayı saate getirir: fişler M0'da okunmaz).</summary>
-        public event Action ChoiceOpened;
         public event Action<bool> ArmChanged;
 
         void Awake()
@@ -101,12 +79,7 @@ namespace Corrigible.Desk
             if(cardTarget)cardTarget.Clicked+=()=>{if(hasCard&&!punching){Disarm();ContinueChosen?.Invoke();}};
             if(cardTarget)cardTarget.Hovered+=on=>cardHovered=on;
             if(cardHover){hoverRest=cardHover.localPosition;hoverRestRot=cardHover.localRotation;}
-            if(stackTarget){stackTarget.Clicked+=Stack;stackCollider=stackTarget.GetComponent<Collider>();}
-            var tag=stackTarget?stackTarget.Tag:null;
-            if(guidedTarget){guidedTarget.Configure(GuidedTitle,GuidedLine,null,tag);guidedTarget.Clicked+=()=>Choose(true);}
-            if(unguidedTarget){unguidedTarget.Configure(UnguidedTitle,UnguidedLine,null,tag);unguidedTarget.Clicked+=()=>Choose(false);}
-            if(guideChoice)guideChoice.SetActive(false);
-            SlipTexts();
+            if(stackTarget)stackTarget.Clicked+=Stack;
             if(voidTag)voidTag.SetActive(false);
             foreach(var r in stampRows)if(r){rowAlpha=r.color.a;break;}
             if(freshRow)freshRow.text=string.Empty;
@@ -163,16 +136,7 @@ namespace Corrigible.Desk
             if(showBlankCode&&newCardShift&&!punching)newCardShift.text=Loc.F("V.{0:000}",1);
             if(rowsLast>0)RenderRows(rowsLast);
             if(freshShown&&freshRow)freshRow.text=Loc.F("V.{0:000}",1);
-            SlipTexts();
             StackLine();
-        }
-        /// <summary>Fişlerin yazısı ve etiketin ikinci satırı (o dilde; tek satır menünün ortasını kaplıyordu).</summary>
-        void SlipTexts()
-        {
-            if(guidedText)guidedText.text=Loc.T(GuidedSlip);
-            if(unguidedText)unguidedText.text=Loc.T(UnguidedSlip);
-            if(guidedTarget)guidedTarget.Line2Override=Loc.T(GuidedLine2);
-            if(unguidedTarget)unguidedTarget.Line2Override=Loc.T(UnguidedLine2);
         }
         void StackLine(){if(stackTarget)stackTarget.LineOverride=hasCard?Loc.T(armed?ConfirmLine:ArmLine):null;}
         /// <summary>Kartı gizler; <paramref name="lowerShutter"/> ise DEVAM kepengi iner (açılışta özet beklenirken inmez).</summary>
@@ -185,43 +149,21 @@ namespace Corrigible.Desk
             shutterGoal=down?1:0;
         }
         /// <summary>İmleç saatin, kartın ya da boş destenin üstünde mi (kurulu kıskaç başka yere tıkta kapanır).</summary>
-        public bool PointerOnClock=>(clockTarget&&clockTarget.IsHovered)||(cardTarget&&cardTarget.IsHovered)||(stackTarget&&stackTarget.IsHovered)
-            ||(guidedTarget&&guidedTarget.IsHovered)||(unguidedTarget&&unguidedTarget.IsHovered);
+        public bool PointerOnClock=>(clockTarget&&clockTarget.IsHovered)||(cardTarget&&cardTarget.IsHovered)||(stackTarget&&stackTarget.IsHovered);
         /// <summary>Kepenk inik mi (kayıt yok).</summary>
         public bool ShutterDown=>!hasCard;
         void Stack()
         {
             if(punching)return;
-            if(choosing)return;
-            // Ö-K4: yeni harekât rehberli mi rehbersiz mi diye sorar (kayıt varken iptal onayından sonra); fişler bağlı değilse rehberli başlar
-            if(!hasCard||armed){Disarm();if(guideChoice&&guidedTarget&&unguidedTarget)OpenChoice();else{ChosenGuided=true;NewChosen?.Invoke();}return;}
+            if(!hasCard||armed){Disarm();NewChosen?.Invoke();return;}
             armed=true;armedAt=Time.unscaledTime;
             if(voidText)voidText.text=Loc.F(VoidSource,shift);
             if(voidTag)voidTag.SetActive(true);
             StackLine();ArmChanged?.Invoke(true);
         }
-        /// <summary>Kıskacı kapatır ve açık öğretici seçimini geri alır (başka yere tık, Esc, sağ tık, DEVAM, son şalter).</summary>
         public void Disarm()
         {
-            CloseChoice();
             if(!armed)return;armed=false;if(voidTag)voidTag.SetActive(false);StackLine();ArmChanged?.Invoke(false);
-        }
-        void OpenChoice()
-        {
-            choosing=true;SlipTexts();guideChoice.SetActive(true);
-            if(stackCollider)stackCollider.enabled=false;
-            ChoiceOpened?.Invoke();
-        }
-        void CloseChoice()
-        {
-            if(!choosing)return;
-            choosing=false;if(guideChoice)guideChoice.SetActive(false);
-            if(stackCollider)stackCollider.enabled=true;
-        }
-        void Choose(bool guided)
-        {
-            if(!choosing||punching)return;
-            CloseChoice();ChosenGuided=guided;NewChosen?.Invoke();
         }
         public void Punch(bool fresh,Action done)
         {

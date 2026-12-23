@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -122,6 +123,54 @@ namespace Corrigible.Game.Raid
 
         public void SetSelected(bool on) { if (selectRing != null && selectRing.activeSelf != on) selectRing.SetActive(on); }
 
+        static readonly List<MeshFilter> modelFilters = new List<MeshFilter>();
+        static readonly Dictionary<Mesh, (Vector3[] points, int[] corners)> modelMeshes = new Dictionary<Mesh, (Vector3[], int[])>();
+
+        /// <summary>
+        /// Işının parçanın görünen modeline (etkin ve açık ağlar; yazılar sayılmaz) en yakın çarptığı uzaklık, <paramref name="within"/>'den
+        /// önceyse. Tahtanın fare seçimi önde duran birimin kutusu arkasında görünen birimi örtmesin diye kullanır (22 Aralık 2026,
+        /// <c>RaidBoard3D.SeenUnit</c>). Ağlar her çağrıda toplanır: taşınan yük gibi sonradan bağlanan parçalar da sayılır. Okunamayan ağ sayılmaz.
+        /// </summary>
+        public bool RaycastModel(Ray ray, float within, out float distance)
+        {
+            distance = within;
+            bool hit = false;
+            GetComponentsInChildren(false, modelFilters);
+            foreach (var f in modelFilters)
+            {
+                if (!f.TryGetComponent<MeshRenderer>(out var r) || !r.enabled || f.TryGetComponent<TMP_Text>(out _) || f.TryGetComponent<TMP_SubMesh>(out _)) continue;
+                var mesh = f.sharedMesh;
+                if (mesh == null || !mesh.isReadable) continue;
+                if (!r.bounds.IntersectRay(ray, out float near) || near >= distance) continue;
+                if (!modelMeshes.TryGetValue(mesh, out var data)) modelMeshes[mesh] = data = (mesh.vertices, mesh.triangles);
+                // Yerel uzayda aranır: doğrusal dönüşüm ışının parametresini korur, ışının yönü birim olduğundan t dünya uzaklığıdır
+                var toLocal = f.transform.worldToLocalMatrix;
+                Vector3 o = toLocal.MultiplyPoint3x4(ray.origin), d = toLocal.MultiplyVector(ray.direction);
+                var points = data.points; var corners = data.corners;
+                for (int k = 0; k + 2 < corners.Length; k += 3)
+                    if (Triangle(o, d, points[corners[k]], points[corners[k + 1]], points[corners[k + 2]], out float t) && t < distance) { distance = t; hit = true; }
+            }
+            return hit;
+        }
+
+        /// <summary>Möller–Trumbore, iki yüzlü: ışın (o, d) üçgene t &gt; 0'da çarpar mı.</summary>
+        static bool Triangle(Vector3 o, Vector3 d, Vector3 a, Vector3 b, Vector3 c, out float t)
+        {
+            t = 0;
+            Vector3 e1 = b - a, e2 = c - a, p = Vector3.Cross(d, e2);
+            float det = Vector3.Dot(e1, p);
+            if (det == 0) return false;
+            float inv = 1f / det;
+            var s = o - a;
+            float u = Vector3.Dot(s, p) * inv;
+            if (u < 0 || u > 1) return false;
+            var q = Vector3.Cross(s, e1);
+            float v = Vector3.Dot(d, q) * inv;
+            if (v < 0 || u + v > 1) return false;
+            t = Vector3.Dot(e2, q) * inv;
+            return t > 0;
+        }
+
         /// <summary>Kaynak kolunun modeldeki −Z burnunu hedefe yöneltir; yalnız görünümü değiştirir.</summary>
         public bool AimAt(Vector3 target)
         {
@@ -151,6 +200,15 @@ namespace Corrigible.Game.Raid
         }
 
         public void SetDown(bool on) { if (down == on) return; Init(); down = on; ApplyPose(); Apply(); }
+
+        /// <summary>Telsiz istasyonunun yanan lambaları (<see cref="RaidPieceState.LitLamps"/>; <see cref="RaidStationLook"/> yazar). Durumu
+        /// olmayan parçada bir şey yapmaz.</summary>
+        public void SetLamps(int litMask)
+        {
+            if (state == null || state.LitLamps == litMask) return;
+            Init();
+            state.LitLamps = litMask; PaintState();
+        }
 
         /// <summary>Kâğıt etiketler tahtanın havuzunda çizilir; eski prefab yazıları üst üste gelmesin.</summary>
         public void SetWorldLabelsVisible(bool on)

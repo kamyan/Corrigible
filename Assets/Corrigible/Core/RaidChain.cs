@@ -148,8 +148,6 @@ namespace Corrigible.Core
         {
             if (!IsFacility(p)) throw new InvalidOperationException("Baskının odaları yok");
             var step = Next(p, reports) ?? throw new InvalidOperationException("Baskının odaları bitti");
-            // Öğretici baskın: kanadın odası yerine sabit öğretici oda (aynı kimlik ve dizin)
-            if (p.Tutorial) return TutorialRoom.Open(b, p);
             string id = RoomIdAt(p, step.Room);
             var room = (id == null ? null : plan?.Room(id)) ?? throw new InvalidOperationException("Oda yok: " + (id ?? FacilityMaps.RoomId(p.SectorId, step.Room)));
             return Baskin.CreateRoom(p, room, Setup(b, room, p, plan));

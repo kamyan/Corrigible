@@ -21,7 +21,7 @@ namespace Corrigible.Core
         public string Id;
         public List<LiberationSectorState> Sectors = new List<LiberationSectorState>();
         /// <summary>Tesis aşama 8: bölgenin sunucu ödülü verildi (bölge ilk kez tamamlandığında; karşı saldırıyla düşüp yeniden alınan
-        /// bölgede ikinci ödül yok). Bölge fonu ve güveni buna bağlı değildir (aşama 11).</summary>
+        /// bölgede ikinci ödül yok). Bölge güveni buna bağlı değildir (aşama 11).</summary>
         public bool Rewarded;
         public int CapturedCount => Sectors.Count(s => s.Captured);
         public bool Completed => Sectors.Count > 0 && Sectors.All(s => s.Captured);
@@ -44,7 +44,7 @@ namespace Corrigible.Core
     [Serializable]
     public sealed class LiberationRaidReward
     {
-        public double Fon, Supplies, Materials;
+        public double Supplies, Materials;
         public int Residents;
         public bool RegionCompleted;
         /// <summary>Sivil güvenin bu baskındaki net değişimi (kırılan ve ayakta kalan sunucular, özgürleşen bölge, karşı saldırı).</summary>
@@ -66,7 +66,7 @@ namespace Corrigible.Core
         public string Countermeasure;
         /// <summary>Tesis aşama 11 (sunum ve bot; kayda girmez): sonuç bir savunmanın mı, kanat tutuldu mu; bu
         /// sonucun kurduğu kuşatmanın kanadı (başarısız baskın eşiğe vardırdıysa; yoksa null); izlerin defteri (yeni, silinen);
-        /// yeniden tamamlanan bölge (fon ve bölge güveni ikinci kez verilmedi, belge §9.3).</summary>
+        /// yeniden tamamlanan bölge (bölge güveni ikinci kez verilmedi, belge §9.3).</summary>
         public bool Defense, Held;
         public string Siege;
         public int MarksNew, MarksGone;
@@ -189,12 +189,10 @@ namespace Corrigible.Core
             {
                 // Tesis aşama 8: sunucu ödülü sonraki baskın emrinden önce seçilir (vardiya ve pano kilitlenmez)
                 if (!string.IsNullOrEmpty(Facility?.PendingReward)) return Loc.T("Önce sunucu ödülünü seç: tarif ya da kazanım.");
-                if (S.Fon < B.liberationRaidCost) return Loc.F("Bu baskın {0} fon ister.", B.liberationRaidCost);
                 return PlanningRaidCheck();
             }
             if (!SquadCanRaid(team))
                 return Loc.F("Teknisyen yaralı ({0} gün); yerine çıkacak yedek uzman yok.", team.Members.First(m => m.Role == "tek").Down);
-            if (S.Fon < B.liberationRaidCost) return Loc.F("Bu baskın {0} fon ister.", B.liberationRaidCost);
             if (!string.IsNullOrEmpty(pick) && !ValidPick(ParsePick(pick))) return Loc.T("Teknisyen'in yanına iki uzman seç.");
             foreach (var role in ParsePick(pick))
                 if (!HasRole(team, role))
@@ -202,11 +200,11 @@ namespace Corrigible.Core
             return null;
         }
 
-        /// <summary>Baskın emri: kayda çözülmüş seçim yazılır (boş seçim o anki varsayılana döner); defterin kimliği sektördür.</summary>
+        /// <summary>Baskın emri: kayda çözülmüş seçim yazılır (boş seçim o anki varsayılana döner). Bedeli yok (fon 23 Aralık 2026'da kalktı).</summary>
         public ActResult StartLiberationRaid(string sectorId, string pick = null)
         {
             if (string.IsNullOrEmpty(pick) || ValidPick(ParsePick(pick))) pick = PickKey(ResolvePick(S.Teams.FirstOrDefault(TeamReady), pick));
-            return RunCommand(() => StartLiberationRaidCore(sectorId, pick), "liberation_raid", sectorId, pick, sectorId);
+            return RunCommand(() => StartLiberationRaidCore(sectorId, pick), "liberation_raid", sectorId, pick);
         }
 
         /// <summary>
@@ -261,7 +259,6 @@ namespace Corrigible.Core
             var team = S.Teams.First(TeamReady);
             var roles = ResolvePick(team, pick);
             int seed = (int)Math.Floor(S.Rng.Next() * 2147483647);
-            S.Fon -= B.liberationRaidCost;
             S.Raids++; sector.Attempts++;
             OrderRaid(sector, team, roles, seed, false);
             return ActResult.Success();
@@ -269,7 +266,7 @@ namespace Corrigible.Core
 
         /// <summary>
         /// Baskın emrinin ortak gövdesi (saldırı ve tesis aşama 11 savunması): etkin sektör, emir değerleri, tesis odaları, plakalar ya da
-        /// pano kilidi ve EMP hücresi, ekibin görevi, olay. Tohum, fon ve sayaçlar çağıranda (saldırı tohumu S.Rng'den çeker, savunma
+        /// pano kilidi ve EMP hücresi, ekibin görevi, olay. Tohum ve sayaçlar çağıranda (saldırı tohumu S.Rng'den çeker, savunma
         /// çekmez). Savunmada (<see cref="RaidParams.Mode"/> "defense") hedef eki ve ek makine yoktur; kanadın izleri iki kipte de
         /// emre kopyalanır (<see cref="MarksOn"/>). RNG çekmez.
         /// </summary>
@@ -313,9 +310,6 @@ namespace Corrigible.Core
             // Tesis baskını (Ek 5, Ek5-A2): kanadın tek odası, saldırı odası (dizin FacilityMaps.AttackIndex = 3); savunma da tek oda (Ek5-S8 a).
             // Kimlik plan üretmeden; plan ilk OpenRaidRoom'da tembel üretilir. S.Rng çekmez
             S.Raid.Params.Rooms = new List<string> { FacilityMaps.RoomId(sector.Id, FacilityMaps.AttackIndex) };
-            // Öğretici baskın (Docs/OGRETICI-TASARIMI.md §4): rehberli harekâtın ilk baskını sabit öğretici odada; oda kimliği ve dizini
-            // kanadınki kalır (rapor 3), imza, kural, bölge özelliği ve izler emirden kalkar. RNG çekmez
-            if (TutorialRoom.Applies(B, S.Raids, sector, defense)) TutorialRoom.Prepare(S.Raid.Params);
             SnapshotFieldIdentities(S.Raid.Params);
             // Zırh plakaları baskın emrinde takılır; kırılan baskın dönüşünde düşer
             if (Board == null) FitPlates(S.Raid.Params.Squad, Shelter.Plates);
@@ -363,10 +357,9 @@ namespace Corrigible.Core
                 Rooms = raid.Reports.Select(r => r.Encode()).ToList(),
             });
             // Önlem defteri (tesis aşama 10): YZ baskının araç kullanımını sayar; başarısız baskın da sayar (araç kullanıldı). RNG çekmez
-            // Öğretici baskın (TutorialRoom): oda kanadın odası değil; YZ senaryonun hamlelerini saymaz, kanada iz düşmez
-            if (CountermeasuresOn && !raid.Params.Tutorial) AddRaidTally(raid.Reports);
+            if (CountermeasuresOn) AddRaidTally(raid.Reports);
             // Kalıcı tahta (tesis aşama 11, §9.1): oynanan odaların izleri; başarısız baskın da iz bırakır. RNG çekmez
-            if (MarksOn && !raid.Params.Tutorial) UpdateFacilityMarks(raid.Params, raid.Reports, reward);
+            if (MarksOn) UpdateFacilityMarks(raid.Params, raid.Reports, reward);
             int civilianLoss = StationTrustLoss(raid.Params, result);
             if (!result.Success)
             {
@@ -376,17 +369,13 @@ namespace Corrigible.Core
                     : Loc.T("Ekip geri döndü. Sektör işgal altında; toparlandıktan sonra yeniden deneyebilirsin."));
             }
 
-            double oldFon = S.Fon, oldSupplies = Shelter.Supplies, oldMaterials = Shelter.Materials;
+            double oldSupplies = Shelter.Supplies, oldMaterials = Shelter.Materials;
             int oldResidents = Shelter.Population;
             sector.Captured = true; sector.CapturedDay = S.Day;
-            // Öğretici baskın: ekip kanadın gerçek odasına girmedi (teyp yok); alınan kanadın planı ele geçen evraktan bilinir, kuşatmada
-            // savunma o odadadır (inceleme, 21 Aralık 2026). Çekimsiz
-            if (raid.Params.Tutorial) LearnFacilityRoom(FacilityMaps.RoomId(sector.Id, FacilityMaps.AttackIndex));
             // Evrak: alınan kanattan aynı tesisin sıradaki kanadının saldırı odası bilinir (çekimsiz)
             LearnFacilityPapers(sector.Region);
             if (sector.MissionKind == "loot")
             {
-                S.Fon += B.liberationLootFunds;
                 if (Board == null) ShelterLogic.RewardLoot(S, B);
                 else
                 {
@@ -402,7 +391,6 @@ namespace Corrigible.Core
             }
             else
             {
-                S.Fon += B.liberationServerFunds;
                 if (Board == null) ShelterLogic.RewardServer(S, B);
                 else PlanningRaidReward(false);
                 ChangeAlarm(-B.liberationAlarmPerServer, reward);
@@ -411,11 +399,11 @@ namespace Corrigible.Core
             Moment("good", Loc.F("{0}: {1} geri alındı.", RegionName(sector.Region), sector.Name));
             // Bölge ilk kez tamamlandı: sunucu ödülü ve önlem öğrenmesi bir kez (karşı saldırıdan sonra yeniden alınan bölgede yok)
             bool first = false;
-            // Yeniden alınan bölge (tesis aşama 11, §9.3; savunma alt bayrağıyla, K3): bölge fonu ve bölge güveni bölge başına bir kez.
+            // Yeniden alınan bölge (tesis aşama 11, §9.3; savunma alt bayrağıyla, K3): bölge güveni bölge başına bir kez.
             // Rewarded yazılmadan önce okunur; savunma kapalıyken her tamamlanışta (aşama 10)
             bool firstRegion = true;
             bool mars = sector.Region == GameData.MarsId;
-            // Mars finali: çekirdek düştü (ödül, bölge fonu ve önlem öğrenmesi yok)
+            // Mars finali: çekirdek düştü (ödül, bölge güveni ve önlem öğrenmesi yok)
             if (area.Completed && mars) End("silme");
             else if (area.Completed)
             {
@@ -423,7 +411,6 @@ namespace Corrigible.Core
                 // Sunucu ödülü (tesis aşama 8, belge §6.2): bölge ilk kez tamamlanınca bir kez; zaferde seçim kurulmaz
                 first = !area.Rewarded && Facility != null;
                 if (first) area.Rewarded = true;
-                if (firstRegion) S.Fon += B.liberationCaptureFunds;
                 S.Events.Add(new SimEvent { Type = SimEventType.RegionLiberated, Key = sector.Region });
                 // On iki bölge özgür: eski oda yolunda zafer; kartlı oyunda son şalterin mührü kırılır (Mars finali)
                 if (AllRegionsFree)
@@ -437,7 +424,6 @@ namespace Corrigible.Core
                     reward.ServerReward = sector.Region;
                 }
             }
-            reward.Fon = S.Fon - oldFon;
             reward.Supplies = Shelter.Supplies - oldSupplies;
             reward.Materials = Shelter.Materials - oldMaterials;
             reward.Residents = Shelter.Population - oldResidents;

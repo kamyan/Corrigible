@@ -17,7 +17,7 @@ namespace Corrigible.Desk.EditorTools
     /// <see cref="HandoverSlipFixtures"/>'tedir.
     /// V.014 — Batı Avrupa özgür, Doğu Avrupa cephe 1/3, ekip hazır; sığınak PROMPT §7'deki gibi, alarm 7. vardiyada sıfır (bellekte). V.019 — V.014'ten devam, Doğu Avrupa özgürleşir
     /// (K3 dizisi oynar). V.015-yaralı — V.014'ten devam, baskın başarısız, Teknisyen düştü (tesiste kaldı; yerine yedek çıkar).
-    /// K6 — V.014'te baskın başarısız (fon 62 → 50, Teknisyen düştü) ve bir YAPILAMADI satırı; şalter indirilince
+    /// K6 — V.014'te baskın başarısız (Teknisyen düştü) ve bir YAPILAMADI satırı; şalter indirilince
     /// V.014 → 015 raporu çıkar. V.031 (Revizyon 2) — beş bölge özgür (Batı Avrupa, Doğu Avrupa, Orta Doğu, Afrika, Rusya),
     /// cephe Hindistan 1/3. V.015-karşı saldırı — V.014'ten devam, alarm eşiğe varır, Doğu Avrupa'nın 01'i yeniden işgal.
     /// Bölge adları dünya haritasınındır (anahtar 0). Üretilmiş haritada (anahtar 1) aynı adımlar paket kimliğiyle oynanır:
@@ -105,7 +105,7 @@ namespace Corrigible.Desk.EditorTools
 
         /// <summary>
         /// V.014'ün sığınağı (PROMPT §7): yaşam SV1 2/2, telsiz SV1 0/2, atölye SV3 2/6, revir hasarlı, boşta 4,
-        /// topluluk 8/8, erzak 22/30, malzeme 19, fon 62,0, alarm 4. Kurallarla bu vardiyada oluşamayacağından yalnız bellekte
+        /// topluluk 8/8, erzak 22/30, malzeme 19, alarm 4. Kurallarla bu vardiyada oluşamayacağından yalnız bellekte
         /// kurulur; kayda yazılmaz, simülasyon kodu değişmez.
         /// </summary>
         public static void ApplyShelterV014(Simulation sim)
@@ -120,7 +120,6 @@ namespace Corrigible.Desk.EditorTools
             sim.SyncSpecialists();
             s.Supplies = 22; s.Materials = 19; s.Starving = false;
             s.LastSuppliesChange = -1.4; s.LastMaterialsChange = 0;
-            sim.S.Fon = 62;
             // Alarm 4/10: K6'nın başarısız baskını (+3) ve vardiyası (+1) eşiğe varmaz
             sim.S.Alarm = 4;
         }
@@ -128,7 +127,7 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>
         /// Yeni oyundan V.031 (Revizyon 2 · states.js v031): Batı Avrupa → Doğu Avrupa → Orta Doğu → Afrika → Rusya özgür,
         /// cephe Hindistan, 01 geri alındı; gün 30. Otuz vardiya boyunca kaynak ve alarm kurallarla tutmayacağından her
-        /// baskından önce fon, erzak ve alarm bellekte düzeltilir (karşı saldırı ve açlık fikstürü bozmasın); sonunda alarm 7.
+        /// baskından önce erzak ve alarm bellekte düzeltilir (karşı saldırı ve açlık fikstürü bozmasın); sonunda alarm 7.
         /// </summary>
         public static void ApplyV031(Simulation sim)
         {
@@ -137,7 +136,6 @@ namespace Corrigible.Desk.EditorTools
             int day = 0;
             void Keep()
             {
-                sim.S.Fon = Math.Max(sim.S.Fon, 60);
                 sim.S.Alarm = 0;
                 sim.Shelter.Supplies = Math.Max(sim.Shelter.Supplies, 20);
             }
@@ -168,7 +166,6 @@ namespace Corrigible.Desk.EditorTools
             Keep();
             StepTo(sim, 30);
             sim.S.Alarm = 7;
-            sim.S.Fon = 88.5;
         }
 
         /// <summary>V.014'ten V.015: alarm eşiğe varır, YZ karşı saldırır: Doğu Avrupa'nın 01'i yeniden işgal altında. Tesis savunması
@@ -230,7 +227,7 @@ namespace Corrigible.Desk.EditorTools
             if (loaded) Raise(game, "GameLoaded");
             Raise(game, "Changed");
             if (name == "K6") UnityEngine.Object.FindFirstObjectByType<Corrigible.Desk.Bridge.LiberationDeskView>()?.UpgradeRoom(ShelterLogic.Workshop);
-            return $"{name}: gün {sim.S.Day}, fon {sim.S.Fon:0.0}, cephe {sim.S.Liberation.CurrentRegion}";
+            return $"{name}: gün {sim.S.Day}, cephe {sim.S.Liberation.CurrentRegion}";
         }
 
         static void Raise(GameController game, string evt)

@@ -137,6 +137,10 @@ MonoBehaviour:
     pawnDoneBandSmoothness: 0.5
     doorExitLamp: {r: 0.27450982, g: 1, b: 0.54901963, a: 1}
     doorLampGlow: 2.6
+    stationLampOn: {r: 0.05882353, g: 0.3529412, b: 0.21960784, a: 1}
+    stationLampGlow: {r: 0.23921569, g: 1, b: 0.627451, a: 1}
+    stationLampGlowK: 1.5
+    stationLampOff: {r: 0.105882354, g: 0.14117648, b: 0.13333334, a: 1}
   tube: {fileID: 4176924133326858797, guid: c1ef360ee91364910977762bb35035ef, type: 3}
   debris: {fileID: 4926731154066580209, guid: 5f98aeb637f6b441d8ad968136866a51, type: 3}
   weldArm: {fileID: 9208572150955485477, guid: 9e729ad76f6904185bf5821e9b8644da, type: 3}
@@ -216,7 +220,7 @@ MonoBehaviour:
   holdJack: {fileID: 1669478313458702261, guid: 270baacc9c2a842eb8368156fb93efdb, type: 3}
   scentEmitter: {fileID: 8317664479661937023, guid: cd8fc282666fc46c6a13775f73cb8994, type: 3}
   emitterFallbackScale: {x: 0.45, y: 0.8, z: 0.45}
-  relay: {fileID: 3778866944705339195, guid: c4d314456ca2b4c0192766f3586a2d7b, type: 3}
+  relay: {fileID: 3107865000161012175, guid: 592d4412009af4f64aa5f1ae432b672c, type: 3}
   gearUnitFallbackScale: {x: 0.6, y: 0.6, z: 0.6}
   barrierFallbackScale: {x: 0.9, y: 0.5, z: 0.9}
   gearLinePx: 3

@@ -22,9 +22,6 @@ namespace Corrigible.Core
             public HashSet<int> Inner = new HashSet<int>();
             /// <summary>Sürüm 10: satırlar ve iç kareler bu dönüşle döndürülmüştür (<see cref="FacilityRoom.Turn"/>).</summary>
             public int Turn;
-            /// <summary>Elle çizilmiş sabit oda (öğretici oda, <see cref="TutorialRoom"/>): bölge özelliği serpiştirilmez; kepenk, menfez ve
-            /// büyük sandık konmaz (RNG çekilmez). Yapı ve son denetim olağandır.</summary>
-            public bool Fixed;
         }
 
         /// <summary>Sürüm 10: karenin kanonik (giriş batıda) x'i; tesis odası döndürülmüş olabilir, örnek tahtada gerçek x.</summary>
@@ -125,21 +122,16 @@ namespace Corrigible.Core
             };
             // Serpiştirme: kapı karelerine parça düşmez; her parça yapı kurallarını korur (kepenk ve menfez
             // henüz yok). "acik" dalı duvar yıkar, yolu yalnız açar.
-            if (!d.Fixed)
-                ApplyRegionTraits(P, P.Params, west,
-                    allow: pt => CellAt(P, pt.X, pt.Y).Door == 0,
-                    ok: b => StructureWhy(b, room) == null);
+            ApplyRegionTraits(P, P.Params, west,
+                allow: pt => CellAt(P, pt.X, pt.Y).Door == 0,
+                ok: b => StructureWhy(b, room) == null);
             // Sürüm 16 (Ek5-S9 (a)): odanın donanımı; erişim serpiştirmeden sonra, tek geçilebilir komşu ayrılır
             if (room.DeviceAt != null && !DeviceReach(P, room)) { why = "donanim"; return null; }
             // Ek5-S71 (b): ağır kepenk ve menfez çifti (yapı akışından, donanım erişiminden sonra; yer yoksa ret ve yeniden deneme).
             // Kepenkten sonra donanımın erişimi yeniden kurulur: bölme kepenginin duvarı bir komşusunu kapatmış olabilir
-            // Sabit oda (öğretici): kepenk ve menfez yok
-            if (!d.Fixed)
-            {
-                if (!PlaceShutter(P, room, structure)) { why = "kepenk"; return null; }
-                if (room.DeviceAt != null && !DeviceReach(P, room)) { why = "donanim"; return null; }
-                if (!PlaceVents(P, room, structure)) { why = "menfez"; return null; }
-            }
+            if (!PlaceShutter(P, room, structure)) { why = "kepenk"; return null; }
+            if (room.DeviceAt != null && !DeviceReach(P, room)) { why = "donanim"; return null; }
+            if (!PlaceVents(P, room, structure)) { why = "menfez"; return null; }
             var reserved = new List<Pt>(room.Vents);
             if (room.DeviceAccess is Pt da) reserved.Add(da);
             reserved.AddRange(room.ShutterDoors);
@@ -162,7 +154,7 @@ namespace Corrigible.Core
                 room.Cells1 = v1.Cells; room.Ev1 = v1.Ev;
                 room.Parts = ExtractParts(d.Event, v1, v3);
             }
-            if (!d.Fixed) PlaceBigCrate(room);
+            PlaceBigCrate(room);
             why = RecheckRoom(room);
             return why == null ? room : null;
         }
@@ -786,10 +778,6 @@ namespace Corrigible.Core
             int tierCut = Math.Min(Math.Max(0, setup.MachinesLess), TierExtra(p));
             int startCut = Math.Max(0, setup.MachinesLess) - tierCut;
             int start = setup.Machines - Math.Min(startCut, Math.Max(0, setup.Machines - 1));
-            // Öğretici oda (TutorialRoom): makineler elle çizilen karelerinde, aynı yerde (kadrodan önce; RNG'siz)
-            if (setup.FixedMachines != null)
-                foreach (var (kind, at) in setup.FixedMachines) B.Units.Add(NewUnit(B, kind, at.X, at.Y));
-            else
             for (int m = 0; m < start; m++)
             {
                 bool maint = m == 0;
@@ -811,8 +799,6 @@ namespace Corrigible.Core
             SayOpening(B, p);
             B.QuietTurns = Math.Max(0, setup.QuietTurns);
             B.StillTurns = Math.Max(0, Math.Max(setup.StillTurns, setup.ThresholdTurns));
-            // Sabit makineler ilk turu yerlerinde planlar (yürümeden nişan alır; öğretici odanın niyetleri her harekâtta aynı)
-            if (setup.FixedMachines != null) B.StillTurns = Math.Max(B.StillTurns, 1);
             int less = tierCut + (setup.Machines - start);
             if (B.QuietTurns > 0) Say(B, Loc.F("Sigorta panosu kırık: kopya dolapları ilk {0} tur makine uyandırmaz.", B.QuietTurns), "good");
             if (less > 0) Say(B, Loc.F("Çağrı anteni kırık: {0} makine eksik geldi.", less), "good");

@@ -21,7 +21,7 @@ namespace Corrigible.Desk.Tests
         public void FieldSquad_IsTheBoardPeople_WithTheirOwnedItemsAndRealStats(bool en)
         {
             Language(en);var sim=New();string before=Fingerprint(sim);var slip=LiberationMapBuilder.Slip(sim,"weu");var report=LiberationMapBuilder.SquadReport(sim,"weu");
-            Assert.IsTrue(slip.Planning&&report.Planning);Assert.AreEqual(6,slip.Rewards.Count);Assert.AreEqual(3,slip.Members.Count);Assert.IsNotEmpty(report.Warning);
+            Assert.IsTrue(slip.Planning&&report.Planning);Assert.AreEqual(5,slip.Rewards.Count,"erzak + dört hammadde (FON 23 Aralık 2026'da kalktı)");Assert.AreEqual(3,slip.Members.Count);Assert.IsNotEmpty(report.Warning);
             foreach(var slot in sim.PlanningSquad())
             {
                 var person=sim.Board.Person(slot.PersonId);var member=slip.Members.Single(x=>x.PersonId==person.Id);var row=report.Rows.Single(x=>x.PersonId==person.Id);
@@ -52,7 +52,7 @@ namespace Corrigible.Desk.Tests
             Language(en);var sim=New(4);var before=PlanningBoardData.MaterialKinds.Select(k=>sim.Board.Material(k)?.Quantity??0).ToArray();Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);FacilityDeskKit.ResolveRaid(sim,true);
             string frozen=Fingerprint(sim);var log=sim.S.RaidLog.Last();var gains=RaidPaperFacts.MaterialGains(sim,log);var nominal=RaidPaperFacts.Nominal(sim,true);
             CollectionAssert.AreEqual(before.Select((n,i)=>Math.Max(0,Math.Min(4-n,nominal[i]))),gains);
-            var report=OperationReportBuilder.Build(sim);Assert.AreEqual(6,report.Gains.Count);Assert.AreEqual(log.LiberationReward.Materials,gains.Sum());Assert.IsTrue(report.Results.Any(r=>r.Label.Contains(log.LiberationReward.Squad[0].PersonName)));
+            var report=OperationReportBuilder.Build(sim);Assert.AreEqual(5,report.Gains.Count,"ERZAK + dört hammadde");Assert.AreEqual(log.LiberationReward.Materials,gains.Sum());Assert.IsTrue(report.Results.Any(r=>r.Label.Contains(log.LiberationReward.Squad[0].PersonName)));
             Assert.AreEqual(Loc.F("V.{0:000}",1),report.Date);int turns=RaidResult.Decode(sim.Record.commands.Last(c=>c.kind=="raidres").a).Turns;Assert.Greater(turns,0);Assert.AreEqual(Loc.F("{0} tur",turns),report.Duration,"süre: odaların toplamı");
             Assert.AreEqual(frozen,Fingerprint(sim));var replay=Replay.Restore(sim.Record);CollectionAssert.AreEqual(gains,RaidPaperFacts.MaterialGains(replay,replay.S.RaidLog.Last()));
         }

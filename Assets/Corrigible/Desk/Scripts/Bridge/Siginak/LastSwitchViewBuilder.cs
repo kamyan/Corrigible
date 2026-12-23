@@ -18,7 +18,7 @@ namespace Corrigible.Desk.Bridge
         /// </summary>
         public static int OrderNamesMaxChars => SiginakTheme.Active != null ? (int)SiginakTheme.Active.NumberOf("lastSwitch.order.namesMaxChars", 170) : 170;
 
-        /// <summary>Son şalterin adı (plaka, teleks durumu): "SON ŞALTER" / "LAST SWITCH". Oyunun adı olan "SON ŞALTER" anahtarından ayrı.</summary>
+        /// <summary>Son şalterin adı (plaka, teleks durumu): "SON ŞALTER" / "LAST SWITCH". Oyunun adından (iki dilde CORRIGIBLE) ayrı.</summary>
         public static string SwitchName => LastSwitchPlate.Name;
 
         /// <summary>Kilidin anlık girdileri (sunumun durumu; simülasyon dışı).</summary>
@@ -26,8 +26,6 @@ namespace Corrigible.Desk.Bridge
         {
             /// <summary>Baskın sahnesi yüklü (Core'un <c>S.Raid</c>'i de ayrıca sınanır).</summary>
             public bool RaidLoaded;
-            /// <summary>Rehber sürüyor (<c>SiginakTutorial.Active</c>).</summary>
-            public bool Tutorial;
             /// <summary>Açılış ya da emir belgesi açık (<c>StoryHold</c>, <c>SiginakBriefing.Busy</c>).</summary>
             public bool Story;
             /// <summary>Masa meşgul: fiş, tutanak ya da kabul elde; rapor ya da ayarlar dolabı açık.</summary>
@@ -35,7 +33,7 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>
-        /// Kilit (ilk tutan kazanır): harekât bitti, baskın sürüyor, rehber sürüyor, belge açık, masa meşgul, Core'un gerekçesi (on iki
+        /// Kilit (ilk tutan kazanır): harekât bitti, baskın sürüyor, belge açık, masa meşgul, Core'un gerekçesi (on iki
         /// bölge özgür değil: "mühürlü · n/12 bölge"; final sürüyor: "kanat n/3 · İFŞA n/eşik"). Kilit yoksa (null, null). Açık olay,
         /// kilitli plan ve basılmış fiş engel değildir (K6).
         /// </summary>
@@ -45,7 +43,6 @@ namespace Corrigible.Desk.Bridge
             if (sim.S.Ending != null) return (Loc.T("harekât bitti"), Loc.T("Harekât bitti."));
             if (sim.S.Raid != null || ui.RaidLoaded) return (Loc.T("baskın sürüyor"), Loc.T("Baskın sürüyor: son şalter çekilemez."));
             if (sim.MarsOpen) return (FinalPlate(sim), FinalLine(sim));
-            if (ui.Tutorial) return (Loc.T("mühürlü · rehber"), Loc.T("Rehber bitene kadar son şalter mühürlü."));
             if (ui.Story) return (Loc.T("belge açık"), Loc.T("Önce açılış belgesini kapat."));
             if (ui.DeskBusy) return (Loc.T("masa meşgul"), Loc.T("Masa meşgul: önce elindeki kâğıdı bırak."));
             string why = sim.LastSwitchCheck();

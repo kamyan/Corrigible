@@ -14,7 +14,7 @@ namespace Corrigible.Desk.EditorTools
 {
     /// <summary>
     /// Punto taraması (Aşama 10; Revizyon 2'de genişletildi; Revizyon 3 · Aşama 3'te kartlı pano için): sığınak odasındaki ve
-    /// ekran katmanlarındaki (oda, CRT, eğitim notu, DeskUI: son rapor ve ayarlar) bütün TMP metinlerinin ve baskın HUD'unun
+    /// ekran katmanlarındaki (oda, CRT, DeskUI: son rapor ve ayarlar) bütün TMP metinlerinin ve baskın HUD'unun
     /// (Baskin sahnesinin Overlay canvas'ları ve çalışırken kurulan etiket, telsiz satırı, üzerine gelme prefab'ları) 1920×1080'de
     /// ekrandaki em boyunu ölçer. Overlay metin: punto × canvas'a göre ölçek (1080p referans). Dünya metni: her rig pozunun
     /// kamerasıyla izdüşürülür, metnin kadrajda olduğu pozların en büyüğü alınır (okunduğu poz). Eşik girdi başınadır (ikincil
@@ -78,7 +78,7 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>Panonun okunduğu poz (K4).</summary>
         public static readonly string BoardPose = SiginakPose.Shelf.ToString();
         const string OutOfFrame = "kadraj dışı";
-        static readonly string[] Roots = { "SiginakRoom", "SiginakCrtOverlay", "SiginakTutorial", "DeskUI" };
+        static readonly string[] Roots = { "SiginakRoom", "SiginakCrtOverlay", "DeskUI" };
         /// <summary>
         /// Baskında çalışırken kurulan Overlay metinleri ve kuruldukları yer (sahnedeki yol; ölçeği çarpılır): dünya etiketi.
         /// Üzerine gelme kartı ve saha günlüğünün satırları sahnede (RaidHud içinde) tarandığı için listede yok.

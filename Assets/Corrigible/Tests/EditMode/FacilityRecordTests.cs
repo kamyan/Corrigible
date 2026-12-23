@@ -234,7 +234,6 @@ namespace Corrigible.Tests
             var r = Restore(sim);
             Assert.AreEqual(State(sim), State(r));
             Assert.AreEqual(sim.S.Day, r.S.Day);
-            Assert.AreEqual(sim.S.Fon, r.S.Fon);
             Assert.AreEqual(sim.S.Trust, r.S.Trust);
             Assert.AreEqual(sim.S.Alarm, r.S.Alarm);
             Assert.AreEqual(sim.S.Rng.State, r.S.Rng.State);

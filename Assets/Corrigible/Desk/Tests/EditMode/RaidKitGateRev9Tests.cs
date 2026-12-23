@@ -82,15 +82,22 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.AreEquivalent(new[] { "jk" }, cfg.Wood.Keys, "ahşap yalnız TESSEL (V7)");
             CollectionAssert.AreEqual(new[] { "#9B7B52", "#6E5536" }, cfg.WoodFor("jk").Select(w => ColorDE00.Hex(w.color)));
             CollectionAssert.IsEmpty(cfg.WoodFor("sa"));
-            CollectionAssert.AreEquivalent(new[] { "sea·civil", "sea·bridge", "na·bridge", "*·film", "me·isolated", "weu·bridge", "sa·logs", "sa·channel", "jk·rubble" },
+            CollectionAssert.AreEquivalent(new[] { "sea·civil", "sea·bridge", "na·bridge", "*·film", "me·isolated", "weu·bridge", "sa·logs", "sa·channel", "jk·rubble",
+                    "weu·wallDamaged", "weu·wallBroken", "sea·wallBroken", "eeu·isolatedBroken", "me·isolatedBroken" },
                 cfg.Exceptions.Select(e => e.Kit + "·" + e.Part));
             Assert.IsTrue(cfg.Exceptions.All(e => e.Why.Length > 0), "her istisnanın gerekçesi var");
             CollectionAssert.IsEmpty(cfg.Exceptions.Where(e => e.TransparentOnly), "film köprüsünün çerçevesi de istisnada (Ek5-S144 (a))");
             CollectionAssert.AreEquivalent(new[] { "me·isolated·e5b_EMBER_duvar2_m1", "weu·bridge·e5b_VERITY_kopru_m0", "sa·logs·e5b_kural_kereste_yigini_m0",
-                    "sa·channel·e5b_HEADWATER_kanal_3kare_m0", "jk·rubble·e5b_TESSEL_gedik_molozu_m0" },
+                    "sa·channel·e5b_HEADWATER_kanal_3kare_m0", "jk·rubble·e5b_TESSEL_gedik_molozu_m0",
+                    "weu·wallDamaged·e5b_VERITY_veri_blogu_hasarli_m2", "weu·wallBroken·e5b_VERITY_veri_blogu_yikik_m8", "sea·wallBroken·e5b_EDDY_duvar_yikik_m2",
+                    "eeu·isolatedBroken·e5b_QUORUM_duvar2_yikik_m4", "me·isolatedBroken·e5b_EMBER_duvar2_yikik_m4" },
                 cfg.Exceptions.Where(e => e.Material != null).Select(e => e.Kit + "·" + e.Part + "·" + e.Material),
-                "Ek5-S144'ün tasarım rengindeki yüzeyleri (Ek5-G5) ve TESSEL'in molozu (Ek5-S147 (b), Ek5-G7) malzemeye bağlı istisna");
-            Assert.IsTrue(cfg.Exceptions.Where(e => e.Material != null || e.Part == "bridge").All(e => e.Why.Contains(e.Kit == "jk" ? "Ek5-S147" : "Ek5-S144")), "gerekçe soruya bağlı");
+                "Ek5-S144'ün tasarım rengindeki yüzeyleri (Ek5-G5), TESSEL'in molozu (Ek5-S147 (b), Ek5-G7) ve hasarlı/yıkık duvarın kırık yeri " +
+                "(SonSalter_DuvarHasari §4) malzemeye bağlı istisna");
+            // Duvar hasarı (SonSalter_DuvarHasari §4): kırık yerin içi bilerek farklı; istisna gerekçesiyle, renk değişmez
+            static bool DamagePart(string part) => part.EndsWith("Damaged") || part.EndsWith("Broken");
+            Assert.IsTrue(cfg.Exceptions.Where(e => (e.Material != null || e.Part == "bridge") && !DamagePart(e.Part)).All(e => e.Why.Contains(e.Kit == "jk" ? "Ek5-S147" : "Ek5-S144")), "gerekçe soruya bağlı");
+            Assert.IsTrue(cfg.Exceptions.Where(e => DamagePart(e.Part)).All(e => e.Material != null && e.Why.Contains("SonSalter_DuvarHasari §4")), "duvar hasarının istisnası malzemeye bağlı, gerekçesi §4");
             Assert.IsNotNull(cfg.View);
             Assert.Less(Quaternion.Angle(cfg.View.Value, Quaternion.Euler(45, 45, 0)), 0.01f, "raid kamerası camera.eulerDeg");
         }
@@ -273,8 +280,8 @@ namespace Corrigible.Desk.Tests
                 Assert.IsTrue(bridge.Where(s => s.Opaque).All(s => s.Mean != null), id + ": çerçeve ölçülür");
             }
 
-            // Ek5-S144'ün öteki dört yüzeyi malzemesiyle dışarıda; aynı parçanın öteki malzemeleri kapıda
-            foreach (var (id, part, material) in new[] { ("me", "isolated", "e5b_EMBER_duvar2_m1"), ("weu", "bridge", "e5b_VERITY_kopru_m0"),
+            // Ek5-S144'ün öteki yüzeyleri malzemesiyle dışarıda; aynı parçanın öteki malzemeleri kapıda
+            foreach (var (id, part, material) in new[] { ("weu", "bridge", "e5b_VERITY_kopru_m0"),
                          ("sa", "logs", "e5b_kural_kereste_yigini_m0"), ("sa", "channel", "e5b_HEADWATER_kanal_3kare_m0") })
             {
                 var s = Measured[id].Single(x => x.Material.name == material);
@@ -282,7 +289,23 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(material, s.Exception?.Material, id + " " + material);
                 Assert.IsNotNull(s.Mean, id + " " + material + ": yine de ölçülür");
             }
-            Assert.IsTrue(Measured["me"].Single(x => x.Material.name == "e5b_EMBER_duvar2_m3").Gated, "EMBER ayrık duvarın öteki malzemesi kapıda");
+            // Duvar hasarının beş kırık iç yüzü (SonSalter_DuvarHasari §4): kapı hasarlı ve yıkık parçaları ölçer; istisna gerçek bir yüzeyi dışarıda tutar
+            foreach (var (id, part, material) in new[] { ("weu", "wallDamaged", "e5b_VERITY_veri_blogu_hasarli_m2"), ("weu", "wallBroken", "e5b_VERITY_veri_blogu_yikik_m8"),
+                         ("sea", "wallBroken", "e5b_EDDY_duvar_yikik_m2"), ("eeu", "isolatedBroken", "e5b_QUORUM_duvar2_yikik_m4"), ("me", "isolatedBroken", "e5b_EMBER_duvar2_yikik_m4") })
+            {
+                var hit = Measured[id].Where(x => x.Material.name == material).ToList();
+                Assert.IsNotEmpty(hit, id + " " + material + ": ölçülür");
+                Assert.IsTrue(hit.Any(s => s.Parts.Contains(part)), id + " " + material + ": " + part + " parçasında");
+                Assert.IsTrue(hit.All(s => s.Excluded != null && s.Exception?.Material == material), id + " " + material + ": istisnayla dışarıda");
+            }
+            foreach (var part in new[] { "wallDamaged", "wallBroken", "isolatedDamaged", "isolatedBroken" })
+                Assert.IsTrue(Measured.Values.SelectMany(v => v).Any(s => s.Parts.Contains(part) && s.Gated), part + " parçasının yüzeyleri kapıda");
+            // EMBER varil istifi: kapaklar 0,0025 yükselince (SonSalter_DuvarHasari §5) varillerin üstünde kapak görünür; ana dolgu kapak (m3, tablonun
+            // satırı, kapıda), varilin beyaz gövdesi (m1) ne ana dolgu ne tablo satırı, ölçülmez. İstisnası (Ek5-S144 (a)) listede kalır, yüzeyi yok
+            var emberLid = Measured["me"].Single(x => x.Material.name == "e5b_EMBER_duvar2_m3");
+            Assert.IsTrue(emberLid.Gated, "EMBER ayrık duvarın kapağı kapıda");
+            CollectionAssert.Contains(emberLid.FillParts, "isolated", "EMBER ayrık duvarın ana dolgusu kapak");
+            Assert.IsFalse(Measured["me"].Any(x => x.Material.name == "e5b_EMBER_duvar2_m1"), "varilin gövdesi ölçülmez");
             Assert.IsTrue(Measured["sa"].Single(x => x.Material.name == "e5b_kural_kereste_yigini_m1").Gated, "kereste yığınının kesiti kapıda");
         }
 

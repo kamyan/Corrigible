@@ -11,21 +11,18 @@ namespace Corrigible.Desk
     /// geride (Q2), bir birim K1'de ≈ 0,87 px (oran: kökün dünya ölçeği × f / derinlik; ölçeği sahne kurulumu verir; K1 yerleri
     /// <c>space.counterPlate.k1</c>'de). Ek 4 · E3 düzen (geliştiricinin 3 Aralık 11:00 talimatı "isim plakaları rafa yapışık olsun"):
     /// kök K1 kamerasına dik değil, rafın 45° eğik ön yüzüne yaslı (<c>space.counterPlate.k1.rackMount</c>; sahne kurulumu); düzende TR
-    /// plakası ad şeridinin vidalarının 1 mm önündeydi. EN kutusu aşağı uzayınca sayaç pencerelerinin pirinç çerçevelerine biner: EN'de
-    /// görünen parçalar plaka düzleminin normali boyunca <c>rackMount.enLiftM</c> öne alınır (çerçevelerin <c>gapM</c> önüne yaslanır,
-    /// PostWorld derinlik testinde kesilmez); TR'de 0. Ek 4 · E3 plaka (geliştiricinin 3 Aralık 13:56 talimatı "sarı eski isim
+    /// plakası ad şeridinin vidalarının 1 mm önündeydi. Ek 4 · E3 plaka (geliştiricinin 3 Aralık 13:56 talimatı "sarı eski isim
     /// etiketlerini sil, bu yenileri simetrik ve aynı boyda etiketler olarak rafa tam yapıştır"): rafın eski pirinç ad şeritleri ve vidaları
     /// silindi (gövde <c>e3_sayac_rafi_govde</c>), plaka rafın eğik yüzüne pay 0 ile (derinlik testi için <c>rackMount.gapM</c>) oturur,
-    /// her biri kendi sayaç modülünün ekseninde, rafın orta çizgisine göre ayna simetrik. Genişlik sabit ve altısında aynı
-    /// (<see cref="columnPx"/> = <c>space.counterPlate.k1.wPx</c>, en uzun yazıya göre; iki dilde aynı). TR: yükseklik
-    /// <c>space.counterPlate.hPx</c> 26, tek satır; plaka GENİŞLEMEZ (E3 plakadan önce yazı sığmazsa genişliyordu): altısının ortak harf
-    /// aralığı (<c>type.counterPlateLabel</c>) en uzun yazı sığacak biçimde seçilir; beklenmeyen bir yazı yine sığmazsa yalnız onun harf
-    /// aralığı sığana dek daralır, punto küçülmez. EN (S4, K18): altı plaka <c>hEnPx</c> 40 px, genişlik aynı, iç pay
-    /// <c>padXEnPx</c> 13, yazı sarar (satır adımı <c>lineStepEnPx</c> 14 px). Kökün pivotu üstte (0,5; 1): EN'de kutu aşağı uzar, üst kenar
-    /// yerinde kalır (K1'de E2'de 530, PROMPT §2.8; E3 1d'den beri ≈ 486). İçe 2,5 px çerçeve (1,4 px), iki uçta vida, yazı
-    /// <c>type.counterPlateLabel</c> (CP 700 16,75: E3 düzen ek talimat 2, 17'de ÖZGÜR BÖLGE sığmıyor; E2'de 16, E3 1d'de 16,5; harf aralığı
-    /// E3 plakadan beri 0,3 birim, önce 0,5: ortak 140 birimlik genişliğe ÖZGÜR BÖLGE sığsın diye), Middle hizada <c>labelYPx</c> kadar aşağıda
-    /// (K1'de taban E2'de 548,76, E3 düzenden beri ≈ 514). Plaka ışıksızdır ve son işlemden sonra çizilir
+    /// her biri kendi sayaç modülünün ekseninde, rafın orta çizgisine göre ayna simetrik. Genişlik sabit ve beşinde aynı
+    /// (<see cref="columnPx"/> = <c>space.counterPlate.k1.wPx</c>, en uzun yazıya göre; iki dilde aynı). Yükseklik iki dilde 26
+    /// (<c>space.counterPlate.hPx</c>, EN <c>hEnPx</c>), tek satır; plaka GENİŞLEMEZ (E3 plakadan önce yazı sığmazsa genişliyordu): ortak
+    /// harf aralığı (<c>type.counterPlateLabel</c>, EN <c>type.counterPlateLabelEn</c>) en uzun yazı sığacak biçimde seçilir; beklenmeyen bir
+    /// yazı yine sığmazsa yalnız onun harf aralığı sığana dek daralır, punto küçülmez. Kökün pivotu üstte (0,5; 1). İçe 2,5 px çerçeve
+    /// (1,4 px), iki uçta vida, yazı TR CP 700 18,75, EN 17,25 (harf aralığı E3 plakadan beri 0,3 birim, önce 0,5), Middle hizada
+    /// <c>labelYPx</c> kadar aşağıda. Sayaç rayı (22 Aralık 2026): FON kalktı, beş plaka 169 birim (önce altı plaka 140 birim, TR 16,75;
+    /// EN 40 birim yüksekliğinde iki satırdı ve pencerelerin çerçevelerine bindiği için <c>rackMount.enLiftM</c> öne alınıyordu; EN artık
+    /// tek satır, plaka pencereyi örtmez, kaldırma yok). Plaka ışıksızdır ve son işlemden sonra çizilir
     /// (PostWorld katmanı, oda renderer'ı <c>PC_Renderer_Oda</c>): dolgu, çerçeve, vida ve mürekkep yerindeki ışıkla
     /// (<see cref="lightFactor"/>, 0–1,2) ve oda ışığıyla (<see cref="TelexStrip.RoomLight"/>) çarpılır; gölge (kfix: rgba(0,0,0,0,45), blur 4,
     /// y +2) sabittir, yalnız oda ışığıyla söner; yumuşak 9 dilim sprite'la (<c>ui_soft_r4</c>) çizilir ve doğrusal karışıma uyarlanır
@@ -37,8 +34,8 @@ namespace Corrigible.Desk
         [SerializeField] RectTransform plate;
         [SerializeField] Image shadow, fill, frameTop, frameBottom, frameLeft, frameRight, screwLeft, screwRight;
         [SerializeField] TMP_Text label;
-        [Tooltip("Plakanın genişliği (tuval birimi; altı plakada aynı, space.counterPlate.k1.wPx). Plaka genişlemez: TR'de sığmayan yazının harf aralığı daralır; EN'de yazı sarar.")]
-        [SerializeField, Min(10)] float columnPx = 140;
+        [Tooltip("Plakanın genişliği (tuval birimi; beş plakada aynı, space.counterPlate.k1.wPx). Plaka genişlemez: sığmayan yazının harf aralığı daralır (iki dilde tek satır).")]
+        [SerializeField, Min(10)] float columnPx = 169;
         [Tooltip("Plakanın yerindeki ışık 0–1,2 (kfix: tasarım karesinin o noktadaki parlaklığı); dolgu, çerçeve, vida ve mürekkep bununla çarpılır, gölge çarpılmaz.")]
         [SerializeField, Range(0, 1.2f)] float lightFactor = 1;
 
@@ -52,7 +49,7 @@ namespace Corrigible.Desk
         public Image Shadow => shadow;
         /// <summary>Plakanın genişliği (px, K1).</summary>
         public float WidthPx => plate != null ? plate.sizeDelta.x : 0;
-        /// <summary>Plakanın yüksekliği (px, K1; TR 26, EN 40).</summary>
+        /// <summary>Plakanın yüksekliği (px, K1; iki dilde 26).</summary>
         public float HeightPx => plate != null ? plate.sizeDelta.y : 0;
 
         void OnEnable() => laidText = null;
@@ -80,39 +77,27 @@ namespace Corrigible.Desk
             laidText = label.text; laidLang = Loc.Lang;
             bool en = !Loc.IsSource;
             var theme = SiginakTheme.Active;
-            if (theme != null) theme.ApplyType(label, "counterPlateLabel");
+            // Sayaç rayı: EN'in kendi rolü (17,25; RAW MATERIALS tek satıra sığsın); yoksa TR rolü
+            if (theme != null) { if (!en || !theme.ApplyType(label, "counterPlateLabelEn")) theme.ApplyType(label, "counterPlateLabel"); }
             else label.fontSize = 16;
             label.enableAutoSizing = false;
-            label.textWrappingMode = en ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
             label.overflowMode = TextOverflowModes.Overflow;
             label.alignment = TextAlignmentOptions.Center;
 
             float pad = en ? Num("space.counterPlate.padXEnPx", 13) : Num("space.counterPlate.padXTrPx", 13);
-            float h, w;
-            if (en)
+            // Ek 4 · E3 plaka: plaka genişlemez (hepsi aynı boyda). Ortak harf aralığı (tema) en uzun yazıyı sığdırır; sığmayan beklenmeyen
+            // yazıda yalnız harf aralığı daralır (karakterler arası boşluk sayısına bölünerek), punto küçülmez. Sayaç rayından beri EN de
+            // tek satır, aynı yükseklikte (hEnPx 26; önce 40 ve sarardı).
+            float h = en ? Num("space.counterPlate.hEnPx", 26) : Num("space.counterPlate.hPx", 26), w = Mathf.Ceil(columnPx);
+            label.lineSpacing = 0;
+            string text = label.text ?? string.Empty;
+            float room = w - 2 * pad, textW = label.GetPreferredValues(text, 4000, h).x;
+            int gaps = Mathf.Max(1, text.Length - 1);
+            for (int k = 0; k < 3 && textW > room + 0.01f && label.fontSize > 0; k++)
             {
-                // S4 (K18): genişlik TR'ninki, yazı sarar; satır adımı tokendan (CP-Bold'un satır yüksekliği 1,123 em: 16 px'te −24,8)
-                h = Num("space.counterPlate.hEnPx", 40);
-                w = Mathf.Ceil(columnPx);
-                var face = label.font != null ? label.font.faceInfo : default;
-                float lineH = face.pointSize > 0 ? face.lineHeight / face.pointSize * label.fontSize : label.fontSize * 1.123f;
-                label.lineSpacing = (Num("space.counterPlate.lineStepEnPx", 14) - lineH) / Mathf.Max(1, label.fontSize) * 100f;
-            }
-            else
-            {
-                // Ek 4 · E3 plaka: plaka genişlemez (altısı aynı boyda). Ortak harf aralığı (tema) en uzun yazıyı sığdırır; sığmayan beklenmeyen
-                // yazıda yalnız harf aralığı daralır (karakterler arası boşluk sayısına bölünerek), punto küçülmez.
-                h = Num("space.counterPlate.hPx", 26);
-                label.lineSpacing = 0;
-                w = Mathf.Ceil(columnPx);
-                string text = label.text ?? string.Empty;
-                float room = w - 2 * pad, textW = label.GetPreferredValues(text, 4000, h).x;
-                int gaps = Mathf.Max(1, text.Length - 1);
-                for (int k = 0; k < 3 && textW > room + 0.01f && label.fontSize > 0; k++)
-                {
-                    label.characterSpacing -= (textW - room) / gaps / label.fontSize * 100f;
-                    textW = label.GetPreferredValues(text, 4000, h).x;
-                }
+                label.characterSpacing -= (textW - room) / gaps / label.fontSize * 100f;
+                textW = label.GetPreferredValues(text, 4000, h).x;
             }
             plate.sizeDelta = new Vector2(w, h);
 
@@ -138,11 +123,8 @@ namespace Corrigible.Desk
             lrt.anchorMin = lrt.anchorMax = lrt.pivot = new Vector2(0.5f, 0.5f);
             lrt.sizeDelta = new Vector2(w - 2 * pad, h);
             lrt.anchoredPosition = new Vector2(0, Num("space.counterPlate.labelYPx", -2.25f));
-            // Ek 4 · E3 düzen (ek talimat 2): plaka rafın eğik yüzüne yaslı; EN kutusu pencerelerin pirinç çerçevelerine uzandığından EN'de
-            // görünen parçalar normal boyunca öne (tuvalin −z'si) alınır, çerçevelere yaslanır. Değer dünya metresi, tuval birimine çevrilir.
-            float lift = en ? Num("space.counterPlate.k1.rackMount.enLiftM", 0) : 0;
-            float sz = Mathf.Abs(plate.lossyScale.z);
-            Lift(lift > 0 && sz > 1e-7f ? -lift / sz : 0, shadow, fill, frameTop, frameBottom, frameLeft, frameRight, screwLeft, screwRight, label);
+            // Sayaç rayı: EN kaldırması (rackMount.enLiftM) kalktı; parçalar plaka düzleminde (eski kayıtlarda kalan z sıfırlanır)
+            Lift(0, shadow, fill, frameTop, frameBottom, frameLeft, frameRight, screwLeft, screwRight, label);
             laidLight = -1;
         }
 

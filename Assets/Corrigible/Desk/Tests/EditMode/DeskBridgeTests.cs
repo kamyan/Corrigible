@@ -14,7 +14,10 @@ namespace Corrigible.Desk.Tests
     {
         const string ScenePath = "Assets/Corrigible/Desk/Scenes/DeskGame.unity";
 
-        static Simulation New() => LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, startFon = 100 });
+        // Beklentiler Türkçe: tam koşuda önceki bir sınıf dili İngilizcede bırakabilir (23 Aralık 2026'da yakalandı)
+        [SetUp] public void Turkish() => DeskLoc.Instance.SetLanguage(DeskLang.Tr);
+
+        static Simulation New() => LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false });
 
         static DeskViewModel Build(Simulation sim, DeskBridgeState st = null) =>
             new SimDeskBuilder().Build(sim, st ?? new DeskBridgeState());
@@ -339,9 +342,6 @@ namespace Corrigible.Desk.Tests
                 foreach (string field in new[] { "game", "surface", "desk", "rig", "map", "counters", "report", "tray", "launcher", "telex" })
                     Assert.IsNotNull(Ref(op, field), field);
                 Assert.AreSame(op, Ref(All<SiginakDesk>(scene).Single(), "operation"), "sayaçlar rapor inene kadar bekler");
-                Assert.AreSame(op, Ref(All<SiginakTutorial>(scene).Single(), "operation"));
-                // KOS aşama 8: rehber tutanağın elde olduğunu olay sunumundan okur
-                Assert.AreSame(All<SiginakShelterEvent>(scene).Single(), Ref(All<SiginakTutorial>(scene).Single(), "shelterEvent"), "rehber → olay tutanağı");
             });
         }
 

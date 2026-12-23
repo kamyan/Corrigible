@@ -31,7 +31,7 @@ namespace Corrigible.Core
 
         // ---------- Okuyucular (durum yazmaz, RNG çekmez; sunum ve bot, K40) ----------
         /// <summary>Kuşatma ve savunma işler: savunma alt bayrağı (<see cref="Balance.facilityDefenseEnabled"/>). Kapalıyken eşikte anlık
-        /// karşı saldırı, savunma ve komutlar yoktur, yeniden alınan bölge fon ve güveni yeniden verir.</summary>
+        /// karşı saldırı, savunma ve komutlar yoktur, yeniden alınan bölge güveni yeniden verir.</summary>
         public bool DefenseOn => B.facilityDefenseEnabled && Facility != null;
 
         /// <summary>Kalıcı tahta işler: iz alt bayrağı (<see cref="Balance.facilityMarks"/>). Kapalıyken iz, onarım, plandaki iz ve emirdeki
@@ -66,9 +66,9 @@ namespace Corrigible.Core
         /// <summary>Bölgenin sunucu ödülü verildi (ilk tamamlanış; <see cref="LiberationRegionState.Rewarded"/>).</summary>
         public bool RegionRewarded(string regionId) => LiberationRegion(regionId)?.Rewarded ?? false;
 
-        /// <summary>Bölgeyi tamamlayan baskın bölge fonunu (<see cref="Balance.liberationCaptureFunds"/>) ve bölge güvenini verir mi: savunma
-        /// açıkken yalnız ilk tamamlanışta (§9.3), kapalıyken her seferinde.</summary>
-        public bool RegionFundsDue(string regionId) => !(DefenseOn && RegionRewarded(regionId));
+        /// <summary>Bölgeyi tamamlayan baskın bölge güvenini (<see cref="Balance.liberationTrustPerRegion"/>) verir mi: savunma açıkken yalnız
+        /// ilk tamamlanışta (§9.3), kapalıyken her seferinde. 23 Aralık 2026'ya dek bölge fonunu da sorardı (RegionFundsDue).</summary>
+        public bool RegionTrustDue(string regionId) => !(DefenseOn && RegionRewarded(regionId));
 
         /// <summary>Savunmanın bir dalgasının makine sayısı (kademeyle; <see cref="Baskin.DefenseWaveSize"/>).</summary>
         public int DefenseWaveSize(int tier) => Baskin.DefenseWaveSize(B.facilityDefenseWaveBase, tier);
@@ -126,7 +126,7 @@ namespace Corrigible.Core
 
         /// <summary>Savunma emri verilebilir mi (null) ya da gerekçe (Loc'lu): oyun sürüyor, savunma açık, süren baskın yok, karar
         /// vardiyası, kanat alınmış, hazır ekip; kartlıda bekleyen sunucu ödülü yok ve pano denetimi (kadro, kit, kilit), kartsızda
-        /// Teknisyen ya da yedeği. Fon istenmez.</summary>
+        /// Teknisyen ya da yedeği.</summary>
         public string DefendSectorCheck()
         {
             string why = SiegeCommandCheck();
@@ -150,7 +150,7 @@ namespace Corrigible.Core
 
         /// <summary>
         /// Savunma emri (siege_defend; argümansız): kuşatılan kanadın odasında savunma (<see cref="RaidParams.Mode"/> "defense"; Ek 5,
-        /// Ek5-S8 a: tek oda, saldırı odası). Tohum S.Rng'den çekilmez (<c>Rng.Mix(S.Seed, SiegeSalt + girdi dizini)</c>, K12); fon düşmez, sektörün denemesi
+        /// Ek5-S8 a: tek oda, saldırı odası). Tohum S.Rng'den çekilmez (<c>Rng.Mix(S.Seed, SiegeSalt + girdi dizini)</c>, K12); sektörün denemesi
         /// artmaz, baskın sayısı artar (K9). Kadro, pano kilidi ve EMP hücresi baskın emrindeki gibi. Odalar ve sonuç baskınınkiyle aynı
         /// API'dir (raid_room, raidres).
         /// </summary>
@@ -174,7 +174,7 @@ namespace Corrigible.Core
 
         /// <summary>
         /// Kanadı bırak (siege_yield; argümansız): kanat düşer (sayaç, olay, güven −<see cref="Balance.liberationCounterattackTrust"/>),
-        /// günlüğe "birak" yazılır ve o vardiya o kanada baskın verilmez. Fon ve RNG değişmez.
+        /// günlüğe "birak" yazılır ve o vardiya o kanada baskın verilmez. RNG değişmez.
         /// </summary>
         public ActResult YieldSector() => RunCommand(() =>
         {
@@ -193,7 +193,7 @@ namespace Corrigible.Core
         /// <summary>
         /// Savunmanın sonucu (raidres; <c>ResolveLiberationRaidCore</c>'dan, §3.5): kadro döner (deneyim yalnız kazanınca; kazanınca
         /// ekibin odasında yatan çıkarılır, kayıpta yatan ölür), günlük ve sayım; izler (odanın raporundan); kaybedilirse kanat düşer.
-        /// Güven: sivil kaybı (kayıpta ek olarak kanadın düşmesi). Alarm, fon, ganimet, evrak, ödül ve öğrenme yoktur. RNG çekmez.
+        /// Güven: sivil kaybı (kayıpta ek olarak kanadın düşmesi). Alarm, ganimet, evrak, ödül ve öğrenme yoktur. RNG çekmez.
         /// Ek 5 (Ek5-A3b, Ek5-S8 a): savunma tek odadır; terk edilen oda yoktur, oda başına güven kaybı (<see cref="DefenseRoomTrust"/>)
         /// kalktı.
         /// </summary>

@@ -17,7 +17,7 @@ namespace Corrigible.Desk.Tests
     public class SiginakShiftTests
     {
         /// <summary>V.014/K6 tasarım düzeni alarmı vardiyada +1 çizer; tek kip denge turundan (2026-11-22) beri varsayılan 0,5, burada 1 sabit.</summary>
-        static Simulation NewLiberation(double fon = 100) => LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, startFon = fon, liberationAlarmPerShift = 1 });
+        static Simulation NewLiberation() => LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, liberationAlarmPerShift = 1 });
 
         static string N(double v) => DeskFormat.Number(v, 1);
         static string S(double v) => DeskFormat.Signed(v, 1);
@@ -30,10 +30,9 @@ namespace Corrigible.Desk.Tests
             SiginakFixtures.ApplyShelterV014(sim);
             SiginakFixtures.ApplyFailedRaid(sim);
             var before = ShiftReportBuilder.Capture(sim);
-            var ledger = ShiftReportBuilder.Ledger(sim);
             var failures = ShiftReportBuilder.Failures(telex ?? Enumerable.Empty<TelexLine>(), before.shift);
             sim.Step();
-            var input = ShiftReportBuilder.Input(sim, before, ledger, failures);
+            var input = ShiftReportBuilder.Input(sim, before, failures);
             input.code = "014/10";
             return (input, ShiftReportBuilder.Build(input));
         }
@@ -50,13 +49,13 @@ namespace Corrigible.Desk.Tests
         public void Report_CounterattackDuringShift_IsReportedAndSentToTelex()
         {
             // Anlık karşı saldırı savunma alt bayrağı kapalıyken olur (açıkken eşik kuşatma kurar: FacilityDefenseTextTests)
-            var sim = LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, startFon = 100, facilityDefenseEnabled = false, liberationAlarmPerShift = 1 });
+            var sim = LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, facilityDefenseEnabled = false, liberationAlarmPerShift = 1 });
             Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);
             FacilityDeskKit.ResolveRaid(sim, true);
             sim.S.Alarm = sim.B.liberationAlarmThreshold - sim.B.liberationAlarmPerShift;
             var before = ShiftReportBuilder.Capture(sim);
             sim.Step();
-            var input = ShiftReportBuilder.Input(sim, before, ShiftReportBuilder.Ledger(sim), null);
+            var input = ShiftReportBuilder.Input(sim, before, null);
             input.counterCode = "015/03";
             var d = ShiftReportBuilder.Build(input);
             string lost = Loc.F("{0} · {1:00} {2}", "VERITY", 1, Loc.T("Teknik depo"));
@@ -85,18 +84,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.F("{0:000} → {1:000} · bir gün ilerledi", 14, 15), d.Sub);
             Assert.AreEqual("014/10", d.Code);
 
-            // FON: açılış 62,0 · baskın emri OP-02 −12,0 · vardiya geliri 2 + 0,5 × 1 · kapanış 52,5
-            Assert.AreEqual(4, d.Funds.Count);
-            Row(d.Funds[0], Loc.T("Açılış"), N(62), ReportTone.Plain);
-            Row(d.Funds[1], Loc.F("Baskın emri · OP-{0:00}", 2), S(-12), ReportTone.Bad);
-            Row(d.Funds[2], Loc.T("Vardiya geliri"), S(2.5), ReportTone.Good);
-            Assert.AreEqual(Loc.F("{0} + {1} × {2} özgür bölge", DeskFormat.Number(2, 0), DeskFormat.Number(0.5, 1), 1), d.Funds[2].Note);
-            Row(d.Funds[3], Loc.T("Kapanış"), N(52.5), ReportTone.Plain, true);
-            Assert.AreEqual(62, d.Opening, 1e-9);
-            Assert.AreEqual(52.5, d.Closing, 1e-9);
-            Assert.AreEqual(d.Opening + input.ledger.Sum(e => e.fon) + d.Income, d.Closing, 1e-9, "satırlar kapanışa çıkar");
-
-            // ÖZET (S5a): ERZAK 20,6/30 · 14 vardiya yeter · −1,4; YZ ALARMI +1 ölçekle; FON 62,0 → 52,5
+            // ÖZET (S5a): ERZAK 20,6/30 · 14 vardiya yeter · −1,4; YZ ALARMI +1 ölçekle (FON bölümü ve gözü 23 Aralık 2026'da kalktı)
             Assert.AreEqual(Loc.T("ERZAK"), d.Supplies.Label);
             Assert.AreEqual(N(20.6) + "<size=20>/30</size>", d.Supplies.Value);
             Assert.AreEqual((S(-1.4), ReportTone.Bad), (d.Supplies.Delta, d.Supplies.DeltaTone));
@@ -113,9 +101,6 @@ namespace Corrigible.Desk.Tests
                 TrNumber.WithLocative(10, "0")), d.Alarm.Line);
             // Ek5-S79: kırılan sunucu alarmı düşürmez; eşikte alarm sıfırlanır, YZ son geri alınan kanadı kuşatır
             Assert.AreEqual(Loc.T("Alarmı her vardiya ve her başarısız baskın yükseltir. Eşikte alarm sıfırlanır ve YZ son geri alınan kanadı kuşatır."), d.AlarmNote);
-            Assert.AreEqual(N(52.5), d.FundsEye.Value);
-            Assert.AreEqual((S(-9.5), ReportTone.Bad), (d.FundsEye.Delta, d.FundsEye.DeltaTone), "FON gözü vardiyanın bütünü");
-            Assert.AreEqual(Loc.F("{0} → {1}", N(62), N(52.5)), d.FundsEye.Line);
             Assert.IsNull(d.CounterTitle);
 
             // ÜRETİM: toplama +1,4 · tüketim −2,8 · zırh plakası 0/3 ±0 (döküm yarıda); erzakın toplamı özette, dökümde yok
@@ -148,11 +133,11 @@ namespace Corrigible.Desk.Tests
             StringAssert.Contains(Loc.F("{0} yaralı: {1} gün.", Baskin.UnitTypes["tek"].Name, 2), d.Teams[0].Detail);
             Assert.IsFalse(d.TeamReturned);
 
-            // Sayaç fişleri: +1 · +2,5 · −1,4 · ±0
+            // Sayaç fişleri: +1 · −1,4 · ±0 (VARDİYA, ERZAK, HAMMADDE; sayaç rayından beri FON fişi yok, FON +2,5 raporun kendisinde)
+            Assert.AreEqual(3, d.Slips.Length, "CounterBank.Slot sırası: FON yok");
             Assert.AreEqual(("+1", ReportTone.Good), d.Slips[0]);
-            Assert.AreEqual((S(2.5), ReportTone.Good), d.Slips[1]);
-            Assert.AreEqual((S(-1.4), ReportTone.Bad), d.Slips[2]);
-            Assert.AreEqual(("±0", ReportTone.Neutral), d.Slips[3]);
+            Assert.AreEqual((S(-1.4), ReportTone.Bad), d.Slips[1]);
+            Assert.AreEqual(("±0", ReportTone.Neutral), d.Slips[2]);
             Assert.AreEqual(Loc.F("VARDİYA {0} BAŞLAT", TrNumber.WithAccusative(15, "000", true)), d.Action);
         }
 
@@ -177,7 +162,7 @@ namespace Corrigible.Desk.Tests
                 if (tone != ReportTone.Alert) Assert.AreNotEqual(t.ColorOf("report.counterAttackLine"), t.ColorOf(ShiftReportBuilder.ToneColor(tone)), tone.ToString());
             // Raporun bütün satırları ve fişleri kurala uyar
             var (_, d) = K6();
-            foreach (var row in d.Funds.Concat(d.Production).Where(r => !r.Total && r.Tone != ReportTone.Plain))
+            foreach (var row in d.Production.Where(r => !r.Total && r.Tone != ReportTone.Plain))
             {
                 if (row.Value.StartsWith("+")) Assert.AreEqual(ReportTone.Good, row.Tone, row.Label);
                 else if (row.Value.StartsWith("\u2212")) Assert.AreEqual(ReportTone.Bad, row.Tone, row.Label);
@@ -208,12 +193,12 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>Elle kurulan anlık görüntü: uzmanların yarası (T, E, A), Teknisyenin yatacağı gün, revir, baskına çıktı mı.</summary>
-        static ShiftSnapshot Snap(int shift, double fon, double supplies, int[] wounds = null, int techDown = 0, int infirmaryLevel = 0,
+        static ShiftSnapshot Snap(int shift, double supplies, int[] wounds = null, int techDown = 0, int infirmaryLevel = 0,
             int infirmaryWorkers = 0, bool busy = false, bool canRaid = true)
         {
             var s = new ShiftSnapshot
             {
-                shift = shift, fon = fon, supplies = supplies, suppliesCapacity = 40, materials = 10, materialsCapacity = 100,
+                shift = shift, supplies = supplies, suppliesCapacity = 40, materials = 10, materialsCapacity = 100,
                 population = 8, idle = 0, freeRegions = 2, regions = 12, plates = 0, plateCapacity = 1,
             };
             s.rooms.Add(new ShiftRoomSnapshot { id = ShelterLogic.Living, level = 1, workers = 4 });
@@ -227,42 +212,32 @@ namespace Corrigible.Desk.Tests
             return s;
         }
 
-        static ShiftReportInput Synthetic(ShiftSnapshot before, ShiftSnapshot after, params ShiftLedgerEntry[] ledger) => new ShiftReportInput
+        static ShiftReportInput Synthetic(ShiftSnapshot before, ShiftSnapshot after) => new ShiftReportInput
         {
-            before = before, after = after, ledger = ledger.ToList(), incomeCentral = 2, incomeRegional = 1,
+            before = before, after = after,
             rates = new ShiftRates
             {
-                dailyFunds = 2, regionIncome = 0.5, suppliesPerWorker = 1, suppliesPerResident = 0.2, platesPerWorker = 0.25, plateMaterials = 4,
+                suppliesPerWorker = 1, suppliesPerResident = 0.2, platesPerWorker = 0.25, plateMaterials = 4,
                 healPerWorker = 0.34, starvingMultiplier = 0.5, workersPerLevel = 2, healingDays = 1, healingWorkers = 1, restHeal = 1,
             },
         };
 
         [Test]
-        public void Report_Signs_CorrectionRows_AndLedgerLabels()
+        public void Report_Signs_CorrectionRows()
         {
-            // Depo sınırı: 38 + 4 − 1,6 = 40,4 → 40 (−0,4 düzeltme); atölye bir plaka döktü (−4 malzeme); gelirden başka fon hareketi (“Diğer”)
-            var before = Snap(20, 30, 38);
-            var after = Snap(21, 34, 40);
+            // Depo sınırı: 38 + 4 − 1,6 = 40,4 → 40 (−0,4 düzeltme); atölye bir plaka döktü (−4 malzeme). Fon defteri ve satırları
+            // 23 Aralık 2026'da fonla birlikte kalktı
+            var before = Snap(20, 38);
+            var after = Snap(21, 40);
             after.plates = 1; after.materials = 6;
-            var input = Synthetic(before, after,
-                new ShiftLedgerEntry { kind = "shelter_upgrade", id = ShelterLogic.Infirmary, fon = -12, number = 1 },
-                new ShiftLedgerEntry { kind = "shelter_upgrade", id = ShelterLogic.Workshop, fon = -10, number = 2 },
-                new ShiftLedgerEntry { kind = "raidres", id = "eeu_1", fon = 22, number = 1 });
+            var input = Synthetic(before, after);
             var d = ShiftReportBuilder.Build(input);
-
-            Assert.AreEqual(30 - (-12 - 10 + 22), d.Opening, 1e-9);
-            Row(d.Funds[1], Loc.F("Onarım · {0}", ShelterLogic.RoomName(ShelterLogic.Infirmary)), S(-12), ReportTone.Bad);
-            Row(d.Funds[2], Loc.F("Geliştirme · {0} SV{1}", ShelterLogic.RoomName(ShelterLogic.Workshop), 2), S(-10), ReportTone.Bad);
-            Row(d.Funds[3], Loc.F("Baskın ödülü · OP-{0:00}", 1), S(22), ReportTone.Good);
-            Row(d.Funds[4], Loc.T("Vardiya geliri"), S(3), ReportTone.Good);
-            Row(d.Funds[5], Loc.T("Diğer"), S(1), ReportTone.Good);
-            Row(d.Funds[6], Loc.T("Kapanış"), N(34), ReportTone.Plain, true);
 
             Row(d.Production[2], Loc.F("Depo sınırı · {0}", 40), S(-0.4), ReportTone.Bad);
             Row(d.Production[3], Loc.F("Zırh plakası · {0}/{1}", 1, 1), "+1", ReportTone.Good);
             Assert.IsNull(d.Production[3].Badge);
             Assert.AreEqual(Loc.F("{0} kişi × {1} · plaka {2} malzeme", 2, DeskFormat.Number(0.25, 2), 4), d.Production[3].Note);
-            Assert.AreEqual(Loc.T("DEPO DOLU"), ShiftReportBuilder.Build(Synthetic(after, Snap(22, 36, 40))).Production.Single(r => r.Badge != null).Badge, "depo doluyken döküm bekler");
+            Assert.AreEqual(Loc.T("DEPO DOLU"), ShiftReportBuilder.Build(Synthetic(after, Snap(22, 40))).Production.Single(r => r.Badge != null).Badge, "depo doluyken döküm bekler");
             Assert.AreEqual(4, d.Production.Count, "erzakın toplamı özette (ERZAK gözü)");
             Assert.AreEqual(N(40) + "<size=20>/40</size>", d.Supplies.Value);
             Assert.AreEqual((S(2), ReportTone.Good), (d.Supplies.Delta, d.Supplies.DeltaTone));
@@ -279,10 +254,10 @@ namespace Corrigible.Desk.Tests
             // Yaşam alanı dolu (seviye 1, 2 kişi), 16 kişi: toplama 2, tüketim 3,2; boşta kimse yok
             ShiftReportData Report(double supplies)
             {
-                var after = Snap(10, 10, supplies);
+                var after = Snap(10, supplies);
                 after.population = 16;
                 after.Room(ShelterLogic.Living).workers = 2;
-                return ShiftReportBuilder.Build(Synthetic(Snap(9, 10, supplies), after));
+                return ShiftReportBuilder.Build(Synthetic(Snap(9, supplies), after));
             }
             Assert.AreEqual(Loc.F("→ erzak {0} vardiyaya yeter, ikmale çık", 4), Report(5).Analyst, "5 / 1,2 → 4 vardiya");
             Assert.AreEqual(Loc.T("→ erzak bitti, ikmale çık"), Report(0).Analyst);
@@ -293,7 +268,7 @@ namespace Corrigible.Desk.Tests
         public void Report_TeamWounds_RestInfirmaryAndReturn()
         {
             // Baskınsız vardiya: dinlenme her ayaktaki uzmanı bir toparlar (2), kalanını revir sarar (1)
-            var d = ShiftReportBuilder.Build(Synthetic(Snap(9, 10, 20, new[] { 2, 1, 0 }, 0, 1, 1), Snap(10, 13, 21.4, new[] { 0, 0, 0 }, 0, 1, 1)));
+            var d = ShiftReportBuilder.Build(Synthetic(Snap(9, 20, new[] { 2, 1, 0 }, 0, 1, 1), Snap(10, 21.4, new[] { 0, 0, 0 }, 0, 1, 1)));
             Assert.AreEqual(Loc.F("{0} · uzmanlar", Loc.T("Alfa")), d.Teams[0].Label);
             Assert.AreEqual(Loc.F("yara {0} → {1}", 3, 0), d.Teams[0].Value);
             StringAssert.Contains(Loc.F("Dinlenme {0} yara toparladı.", 2), d.Teams[0].Detail);
@@ -301,38 +276,21 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(d.Analyst, "yara kalmadı, boşta kişi yok");
 
             // Baskın vardiyası, revirde kimse yok: yara kalır, neden yazılır
-            d = ShiftReportBuilder.Build(Synthetic(Snap(9, 10, 20, new[] { 1, 0, 0 }, 0, 1, 0, true), Snap(10, 13, 21.4, new[] { 1, 0, 0 }, 0, 1, 0)));
+            d = ShiftReportBuilder.Build(Synthetic(Snap(9, 20, new[] { 1, 0, 0 }, 0, 1, 0, true), Snap(10, 21.4, new[] { 1, 0, 0 }, 0, 1, 0)));
             Assert.AreEqual(Loc.F("yara {0} → {1}", 1, 1), d.Teams[0].Value);
             StringAssert.Contains(Loc.T("Revirde görevli yok: yara sarılmadı."), d.Teams[0].Detail);
 
             // Teknisyen yatıyor, yedek yok: ekip bekler, ne zaman hazır olacağı yazılır
-            d = ShiftReportBuilder.Build(Synthetic(Snap(9, 10, 20, null, 3, canRaid: false), Snap(10, 13, 21.4, null, 2, canRaid: false)));
+            d = ShiftReportBuilder.Build(Synthetic(Snap(9, 20, null, 3, canRaid: false), Snap(10, 21.4, null, 2, canRaid: false)));
             Assert.AreEqual(Loc.T("BEKLİYOR"), d.Teams[0].Value);
             StringAssert.Contains(Loc.F("Teknisyen kalkana kadar baskın yok: vardiya {0} hazır.", TrNumber.WithLocative(12)), d.Teams[0].Detail);
             Assert.IsFalse(d.TeamReturned);
 
             // Teknisyen kalktı: ekip cepheye döner (teleks)
-            d = ShiftReportBuilder.Build(Synthetic(Snap(9, 10, 20, null, 1, canRaid: false), Snap(10, 13, 21.4, null, 0)));
+            d = ShiftReportBuilder.Build(Synthetic(Snap(9, 20, null, 1, canRaid: false), Snap(10, 21.4, null, 0)));
             StringAssert.Contains(Loc.F("{0} ayağa kalktı.", Baskin.UnitTypes["tek"].Name), d.Teams[0].Detail);
             Assert.AreEqual(Loc.T("HAZIR"), d.Teams[0].Value);
             Assert.IsTrue(d.TeamReturned);
-        }
-
-        [Test]
-        public void Ledger_RaidOrderRepairAndReward_FromSimulation()
-        {
-            var sim = NewLiberation();
-            sim.Shelter.Materials = 50;
-            Assert.IsTrue(sim.ShelterUpgrade(ShelterLogic.Infirmary).Ok);
-            Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);
-            FacilityDeskKit.ResolveRaid(sim, true);
-            var ledger = ShiftReportBuilder.Ledger(sim);
-            Assert.AreEqual(new[] { "shelter_upgrade", "liberation_raid", "raidres" }, ledger.Select(e => e.kind).ToArray());
-            Assert.AreEqual(1, ledger[0].number, "revir 0 → 1: onarım");
-            Assert.AreEqual(1, ledger[1].number, "OP-01");
-            Assert.AreEqual("weu_1", ledger[2].id);
-            Assert.AreEqual(1, ledger[2].number);
-            Assert.AreEqual(sim.B.liberationLootFunds, ledger[2].fon, 1e-9);
         }
 
         [Test]
@@ -389,7 +347,6 @@ namespace Corrigible.Desk.Tests
             var (input, d) = K6(new[] { new TelexLine { code = "014/08", status = "YAPILAMADI", message = "m", kind = TelexKind.Failed } });
             var copy = JsonUtility.FromJson<ShiftReportInput>(JsonUtility.ToJson(input));
             var again = ShiftReportBuilder.Build(copy);
-            Assert.AreEqual(d.Funds.Select(r => r.Label + r.Value), again.Funds.Select(r => r.Label + r.Value));
             Assert.AreEqual(d.Production.Select(r => r.Label + r.Value + r.Badge), again.Production.Select(r => r.Label + r.Value + r.Badge));
             Assert.AreEqual(d.Teams[0].Detail, again.Teams[0].Detail);
             Assert.AreEqual(d.Failures, again.Failures);
@@ -425,7 +382,7 @@ namespace Corrigible.Desk.Tests
                 Assert.IsFalse(report.gameObject.activeSelf, "rapor kapalı başlar");
                 Assert.AreEqual(RenderMode.ScreenSpaceOverlay, report.GetComponentInParent<Canvas>(true).renderMode);
                 var view = new SerializedObject(report);
-                Assert.AreEqual(8, view.FindProperty("fundsRows").arraySize);
+                Assert.IsNull(view.FindProperty("fundsRows"), "FON bölümü kalktı (23 Aralık 2026, fon mekaniği yok)");
                 Assert.AreEqual(6, view.FindProperty("productionRows").arraySize);
                 Assert.AreEqual(4, view.FindProperty("failures").arraySize);
                 // Ekip bölümü: Alfa + kapı; kapı satırı ekip simgesini gizleyebilsin
@@ -443,8 +400,8 @@ namespace Corrigible.Desk.Tests
                              "counterText", "cellFill", "cellFrame", "alarmNote", "action", "actionHover", "actionFace", "actionShadow" })
                     Assert.IsNotNull(view.FindProperty(f).objectReferenceValue, f);
                 var eyes = view.FindProperty("eyes");
-                Assert.AreEqual(3, eyes.arraySize);
-                for (int i = 0; i < 3; i++)
+                Assert.AreEqual(2, eyes.arraySize, "FON gözü kalktı (23 Aralık 2026)");
+                for (int i = 0; i < 2; i++)
                     foreach (var f in new[] { "root", "group", "hover", "label", "delta", "value", "line" })
                         Assert.IsNotNull(eyes.GetArrayElementAtIndex(i).FindPropertyRelative(f).objectReferenceValue, "göz " + i + " · " + f);
                 Assert.AreEqual(10, view.FindProperty("alarmCells").arraySize);

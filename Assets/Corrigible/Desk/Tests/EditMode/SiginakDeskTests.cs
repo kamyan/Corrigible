@@ -16,7 +16,7 @@ namespace Corrigible.Desk.Tests
     {
         static readonly int StId = Shader.PropertyToID("_BaseMap_ST");
 
-        static Simulation NewLiberation(double fon) => LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, startFon = fon });
+        static Simulation NewLiberation() => LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false });
 
         static CounterWheel Wheel(GameObject parent)
         {
@@ -50,24 +50,22 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void CounterModule_ShowsFundsWithTenthsAndClamps()
+        public void CounterModule_ShowsFlooredIntegerAndClamps()
         {
+            // Sayaç rayı (22 Aralık 2026): onda bir çarkı FON'la birlikte kalktı; bütün sayaçlar tam sayı, aşağı yuvarlanır
             var go = new GameObject("Module");
             try
             {
                 var wheels = new[] { Wheel(go), Wheel(go), Wheel(go) };
-                var tenths = Wheel(go);
                 var module = go.AddComponent<CounterModule>();
-                module.Configure(wheels, tenths, null, null);
+                module.Configure(wheels, null, null);
+                Assert.AreEqual(999, module.Max, 1e-9, "üç hane: en çok 999");
                 module.Show(62.04, null, false);
                 Assert.AreEqual("062", string.Concat(wheels.Select(w => w.Digit)));
-                Assert.AreEqual(0, tenths.Digit);
                 module.Show(52.5, null, false);
-                Assert.AreEqual("052", string.Concat(wheels.Select(w => w.Digit)));
-                Assert.AreEqual(5, tenths.Digit);
+                Assert.AreEqual("052", string.Concat(wheels.Select(w => w.Digit)), "aşağı yuvarlanır");
                 module.Show(12345, null, false);
-                Assert.AreEqual("999", string.Concat(wheels.Select(w => w.Digit)), "üç hane + onda bir: en çok 999,9");
-                Assert.AreEqual(9, tenths.Digit);
+                Assert.AreEqual("999", string.Concat(wheels.Select(w => w.Digit)));
                 module.Show(-3, null, false);
                 Assert.AreEqual("000", string.Concat(wheels.Select(w => w.Digit)));
             }
@@ -99,7 +97,7 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void TelexReasons_IncludeNeededAndHeldAmounts()
         {
-            var sim = NewLiberation(100);
+            var sim = NewLiberation();
             sim.Shelter.Materials = 5;
             var cost = ShelterLogic.UpgradeCost(sim.Shelter, ShelterLogic.Infirmary, sim.B);
             string why = TelexReasons.Upgrade(sim, ShelterLogic.Infirmary);
@@ -107,10 +105,6 @@ namespace Corrigible.Desk.Tests
             StringAssert.Contains(Loc.F("{0}: malzeme yetersiz ({1} gerekli / {2} var)", Loc.F("{0} onarımı", ShelterLogic.RoomName(ShelterLogic.Infirmary)),
                 DeskFormat.Number(cost.Materials, 0), DeskFormat.Number(5, 0)), why);
 
-            var poor = NewLiberation(9);
-            string sector = poor.NextLiberationSector(poor.S.Liberation.CurrentRegion).Id;
-            Assert.AreEqual(Loc.F("Baskın: fon yetersiz ({0} gerekli / {1} var)", DeskFormat.Number(poor.B.liberationRaidCost, 0), DeskFormat.Number(9, 1)),
-                TelexReasons.Raid(poor, sector));
             Assert.IsNull(TelexReasons.Raid(sim, sim.NextLiberationSector(sim.S.Liberation.CurrentRegion).Id), "yapılabilir emir için gerekçe yok");
         }
 
@@ -143,7 +137,7 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void DeskGameScene_CounterBankHasSixDialsInOrder()
+        public void DeskGameScene_CounterBankHasFiveDialsInOrder()
         {
             var scene = EditorSceneManager.OpenScene(DeskSpriteManifest.Root + "/Scenes/DeskGame.unity", OpenSceneMode.Additive);
             try
@@ -153,18 +147,32 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(System.Enum.GetValues(typeof(CounterBank.Slot)).Length, modules.arraySize);
                 // Revizyon 3: tekerler sayaç rafı modelinin tamburları. Rev6 Aşama 3: etiketler modelin TXT_Label_0–5 yuvalarından
                 // sayaç plakalarına (CounterPlate) taşındı; yuvalar boş ve çevrilmezdi. Ek 4 · E3 plaka (geliştiricinin 3 Aralık talimatı "sarı
-                // eski isim etiketlerini sil"): boş yuvalar DeskGame örneğinden kaldırıldı (eski pirinç şeritler gövde mesh'inden de silindi)
+                // eski isim etiketlerini sil"): boş yuvalar DeskGame örneğinden kaldırıldı (eski pirinç şeritler gövde mesh'inden de silindi).
+                // Sayaç rayı (22 Aralık 2026): FON kalktı, beş sayaç; modelde ad şeridi ve TXT_Label yuvası hiç yok
+                Assert.AreEqual(5, modules.arraySize, "beş sayaç");
                 Assert.AreEqual(modules.arraySize, bank.PlateCount, "her sayaca bir plaka");
                 var rack = bank.GetComponentsInChildren<Rev3Model>(true).Single(m => m.ModelName == "CounterRack");
+                var digits = new[] { 3, 2, 3, 2, 2 };
+                var axes = new[] { -0.6304f, -0.3152f, 0, 0.3152f, 0.6304f };
+                var bound = new System.Collections.Generic.HashSet<CounterWheel>();
                 float last = float.NegativeInfinity;
                 for (int i = 0; i < modules.arraySize; i++)
                 {
                     var module = (CounterModule)modules.GetArrayElementAtIndex(i).objectReferenceValue;
                     Assert.IsNotNull(module, "sayaç " + i);
                     var wheels = new SerializedObject(module).FindProperty("wheels");
-                    Assert.Greater(wheels.arraySize, 0, module.name);
+                    Assert.AreEqual(digits[i], wheels.arraySize, module.name + " hane sayısı");
+                    for (int k = 0; k < wheels.arraySize; k++)
+                    {
+                        var w = (CounterWheel)wheels.GetArrayElementAtIndex(k).objectReferenceValue;
+                        Assert.IsNotNull(w, module.name + " çark " + k);
+                        Assert.AreEqual("Wheel_" + i + "_" + k, w.name, module.name + " çarkı modelin sırasıyla");
+                        Assert.IsNotNull(new SerializedObject(w).FindProperty("drum").objectReferenceValue, w.name + " tamburu");
+                        Assert.IsTrue(bound.Add(w), w.name + " tek modülde");
+                    }
                     var first = (CounterWheel)wheels.GetArrayElementAtIndex(0).objectReferenceValue;
-                    Assert.IsNotNull(new SerializedObject(first).FindProperty("drum").objectReferenceValue, module.name + " tamburu");
+                    var middle = (CounterWheel)wheels.GetArrayElementAtIndex(1).objectReferenceValue;
+                    Assert.AreEqual(axes[i], rack.transform.InverseTransformPoint(middle.transform.position).x, 2e-4f, module.name + " ekseni (Wheel_i_1)");
                     var plate = bank.Plate((CounterBank.Slot)i);
                     Assert.IsNotNull(plate, module.name + " plakası");
                     var label = plate.Label;
@@ -173,12 +181,17 @@ namespace Corrigible.Desk.Tests
                     Assert.IsNull(rack.Slot("TXT_Label_" + i), "eski yazı yuvası TXT_Label_" + i + " kaldırıldı (E3 plaka)");
                     Assert.IsFalse(rack.GetComponentsInChildren<Transform>(true).Any(c => c.name == "TXT_Label_" + i), "TXT_Label_" + i + " sahnede yok");
                     float x = rack.transform.InverseTransformPoint(first.transform.position).x;
-                    // Plaka kendi tekerlerinin hizasında (rafın yatay ekseninde); sayaçlar soldan sağa sırayla
-                    Assert.Less(Mathf.Abs(rack.transform.InverseTransformPoint(label.transform.position).x - x), 0.12f, module.name + " plakası");
+                    // Plaka ve fark fişi modülün ekseninde (PROMPT §2: −0,6304 … 0,6304); sayaçlar soldan sağa sırayla
+                    Assert.AreEqual(axes[i], rack.transform.InverseTransformPoint(plate.transform.position).x, 2e-4f, module.name + " plakası");
+                    Assert.IsNotNull(module.Slip, module.name + " fişi");
+                    Assert.AreEqual(axes[i], rack.transform.InverseTransformPoint(module.Slip.transform.position).x, 2e-4f, module.name + " fişi");
                     Assert.Greater(x, last, module.name);
                     last = x;
                 }
-                var sources = new[] { "VARDİYA", "FON", "ERZAK", "HAMMADDE", "ÖZGÜR BÖLGE", "GÜVEN" };
+                Assert.AreEqual(bound.Count, rack.GetComponentsInChildren<CounterWheel>(true).Length, "rafta modülsüz çark yok (FON'un çarkları gitti)");
+                Assert.AreEqual(12, bound.Count, "on iki çark");
+                Assert.IsFalse(bank.GetComponentsInChildren<DeskLocText>(true).Any(t => t.Source == "FON"), "rayda FON yazısı yok");
+                var sources = new[] { "VARDİYA", "ERZAK", "HAMMADDE", "ÖZGÜR BÖLGE", "GÜVEN" };
                 for (int i = 0; i < sources.Length; i++)
                     Assert.AreEqual(sources[i], bank.Plate((CounterBank.Slot)i).Label.GetComponent<DeskLocText>().Source, "plaka " + (CounterBank.Slot)i);
                 Assert.AreEqual("GÜVEN", bank.Plate(CounterBank.Slot.Trust).Label.GetComponent<DeskLocText>().Source);

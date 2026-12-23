@@ -16,7 +16,8 @@ namespace Corrigible.Desk.Tests
     /// Rev6 Aşama 3 · K1 (3.3–3.8): kalıcı alt teleks şeridi (960 × 44, uçlarda üçer delik, oda ışığı örtüsü; Ek 4 · E2 5: kod ve etiket
     /// CP 700, durum · ileti CP 400, yazı x 520 ve taban 1050, Edge/Shadow/Grain kapalı, 2 px opak alt çizgi), teleks tür etiketleri
     /// (S27: etiket rengi telexKind.*, kırmızı yalnız YZ ve tehdit), İFŞA penceresi (S72: üç durum, sayılar Balance'tan), sayaç plakaları
-    /// (altı plaka, punto küçülmez, sabit genişlik; Ek 4 · E2 4b/4c: TR 26 px, EN 40 px ve sarar, yayıcı yok) ve rehberin köşe parantezleri.
+    /// (punto küçülmez, sabit genişlik, yayıcı yok; sayaç rayından, 22 Aralık 2026, beri beş plaka, iki dilde tek satır 26 birim;
+    /// Ek 4 · E2 4b/4c'de altı plaka, EN 40 px ve sarardı).
     /// </summary>
     public sealed class Rev6A3RoomTests
     {
@@ -406,6 +407,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
+        /// <b>Güncel hâl sayaç rayından (22 Aralık 2026; son cümle): beş plaka, iki dilde tek satır 26 birim, sarmaz.</b>
         /// Sayaç plakaları (Ek 4 · E2 4b/4c, K16, K18, S4): altı plaka Slot sırasıyla; genişlik sabit (<c>space.counterPlate.k1.wPx</c> =
         /// CounterPlate.columnPx, iki dilde aynı); TR 26 px tek satır, EN 40 px ve yazı sarar (RAW / MATERIALS, FREE / REGIONS iki satır, öbür
         /// dördü tek; satır adımı 14 px); punto 16, harf aralığı 0,5 px; kök pivotu üstte (EN aşağı uzar). Yayıcı yok: CounterBank'ta
@@ -414,9 +416,11 @@ namespace Corrigible.Desk.Tests
         /// ≈ 0,87 px: tasarımın aralıkları K1 px'inden (xPx) ÷ r ile karşılaştırılır. Ek 4 · E3 plaka (geliştiricinin 3 Aralık 13:56 talimatı
         /// "simetrik ve aynı boyda"): altı plaka 140 birim (wPx), modül eksenlerinde, komşu aralıkları eşit (4,65 birim; tasarımın 11 / 10 / 9 /
         /// 2 / 7'si yerine), ortak harf aralığı <c>type.counterPlateLabel</c> 0,3 birim (kfix 0,5; ÖZGÜR BÖLGE 114 birime sığsın).
+        /// Sayaç rayı (22 Aralık 2026): FON kalktı; beş plaka 169 birim, iki dilde 26 birim ve tek satır (EN artık sarmaz), punto TR 18,75
+        /// (<c>type.counterPlateLabel</c>), EN 17,25 (<c>type.counterPlateLabelEn</c>), harf aralığı ikisinde 0,3 birim; aralıklar ≈ 4,6 birim.
         /// </summary>
         [Test]
-        public void Scene_CounterPlates_SixInOrder_FixedWidth_Tr26_En40Wrapped_NoSpread()
+        public void Scene_CounterPlates_FiveInOrder_FixedWidth_OneLine26_NoSpread()
         {
             Assert.IsNull(typeof(CounterBank).GetMethod("LateUpdate", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
                 System.Reflection.BindingFlags.NonPublic), "yayıcı (CounterBank.LateUpdate → Spread) kalktı");
@@ -425,46 +429,49 @@ namespace Corrigible.Desk.Tests
             try
             {
                 var bank = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<CounterBank>(true)).Single();
-                Assert.AreEqual(6, bank.PlateCount);
-                string[] tr = { "VARDİYA", "FON", "ERZAK", "HAMMADDE", "ÖZGÜR BÖLGE", "GÜVEN" };
-                var plates = Enumerable.Range(0, 6).Select(i => bank.Plate((CounterBank.Slot)i)).ToArray();
-                var xPx = Enumerable.Range(0, 6).Select(i => t.NumberOf("space.counterPlate.k1.xPx[" + i + "]", -1)).ToArray();
-                var wPx = Enumerable.Range(0, 6).Select(i => t.NumberOf("space.counterPlate.k1.wPx[" + i + "]", -1)).ToArray();
+                Assert.AreEqual(5, bank.PlateCount);
+                string[] tr = { "VARDİYA", "ERZAK", "HAMMADDE", "ÖZGÜR BÖLGE", "GÜVEN" };
+                var plates = Enumerable.Range(0, 5).Select(i => bank.Plate((CounterBank.Slot)i)).ToArray();
+                var xPx = Enumerable.Range(0, 5).Select(i => t.NumberOf("space.counterPlate.k1.xPx[" + i + "]", -1)).ToArray();
+                var wPx = Enumerable.Range(0, 5).Select(i => t.NumberOf("space.counterPlate.k1.wPx[" + i + "]", -1)).ToArray();
                 var rest = plates.Select(p => p.transform.localPosition).ToArray();
-                Assert.IsTrue(t.TryType("counterPlateLabel", out var plateType), "type.counterPlateLabel");
-                float plateSize = plateType.size;
                 // Ek 4 · E3 1d (Q2): xPx K1 ekran px'i, plakalar rafla geride: K1 px / tuval birimi r = kökün dünya ölçeği × f / derinlik (≈ 0,87)
                 float f = 540f / Mathf.Tan(t.NumberOf("cameras.K1.fovV", 0) * 0.5f * Mathf.Deg2Rad);
                 float r = plates[0].transform.lossyScale.x * f / (plates[0].transform.position.z - t.NumberOf("cameras.K1.pos[2]", 0));
-                for (int i = 0; i < 6; i++)
+                for (int i = 0; i < 5; i++)
                 {
                     Assert.IsNotNull(plates[i], "plaka " + i);
                     Assert.AreEqual(tr[i], plates[i].Label.GetComponent<DeskLocText>().Source);
                     Assert.IsFalse(plates[i].GetComponentsInChildren<Graphic>(true).Any(g => g.raycastTarget), "plaka tıklamayı yutmaz");
                     Assert.IsEmpty(plates[i].GetComponentsInChildren<GraphicRaycaster>(true));
                     Assert.AreEqual(wPx[i], plates[i].ColumnPx, 0.01f, tr[i] + ": sabit genişlik = token");
-                    Assert.AreEqual(new Vector2(0.5f, 1), plates[i].Plate.pivot, tr[i] + ": pivot üstte (EN aşağı uzar)");
+                    Assert.AreEqual(169, plates[i].ColumnPx, 0.01f, tr[i] + ": 169 birim (sayaç rayı)");
+                    Assert.AreEqual(new Vector2(0.5f, 1), plates[i].Plate.pivot, tr[i] + ": pivot üstte");
                 }
                 foreach (var lang in new[] { DeskLang.Tr, DeskLang.En })
                 {
                     DeskLoc.Instance.SetLanguage(lang);
                     bool en = lang == DeskLang.En;
                     float h = t.NumberOf(en ? "space.counterPlate.hEnPx" : "space.counterPlate.hPx", -1);
-                    Assert.AreEqual(en ? 40 : 26, h, lang + " yükseklik tokenı");
+                    Assert.AreEqual(26, h, lang + " yükseklik tokenı (sayaç rayından beri EN de 26)");
+                    Assert.IsTrue(t.TryType(en ? "counterPlateLabelEn" : "counterPlateLabel", out var plateType), lang + " plaka yazı rolü");
+                    Assert.AreEqual(en ? 17.25f : 18.75f, plateType.size, 1e-4f, lang + " punto");
+                    float plateSize = plateType.size;
                     float pad = t.NumberOf(en ? "space.counterPlate.padXEnPx" : "space.counterPlate.padXTrPx", -1);
                     Assert.AreEqual(13, pad, lang + " iç pay");
                     foreach (var p in plates) { p.Label.text = Loc.T(p.Label.GetComponent<DeskLocText>().Source); p.Layout(); p.Label.ForceMeshUpdate(); }
-                    for (int i = 0; i < 6; i++)
+                    for (int i = 0; i < 5; i++)
                     {
                         var p = plates[i];
                         string what = lang + " " + p.Label.text;
                         Assert.AreEqual(h, p.Plate.sizeDelta.y, 0.01f, what + ": yükseklik");
                         Assert.AreEqual(wPx[i], p.WidthPx, 0.01f, what + ": genişlik sabit (yazı sığar, plaka genişlemez)");
-                        Assert.AreEqual(plateSize, p.Label.fontSize, 0.01f, what + ": punto küçülmez (type.counterPlateLabel; E3 1d'de 16,5, düzen ek talimat 2'den beri 16,75 birim)");
-                        Assert.AreEqual(plateType.letterSpacingEm * plateType.size, p.Label.characterSpacing * 0.01f * p.Label.fontSize, 1e-3f, what + ": ortak harf aralığı (token; E3 plakada 0,3 birim)");
+                        Assert.AreEqual(plateSize, p.Label.fontSize, 0.01f, what + ": punto küçülmez (dilin rolü)");
+                        Assert.AreEqual(plateType.letterSpacingEm * plateType.size, p.Label.characterSpacing * 0.01f * p.Label.fontSize, 1e-3f, what + ": ortak harf aralığı (token)");
+                        Assert.AreEqual(0.3f, p.Label.characterSpacing * 0.01f * p.Label.fontSize, 1e-3f, what + ": harf aralığı 0,3 birim (iki dilde aynı)");
+                        Assert.AreEqual(TextWrappingModes.NoWrap, p.Label.textWrappingMode, what + ": sarmaz");
                         var info = p.Label.textInfo;
-                        int lines = en && (i == 3 || i == 4) ? 2 : 1;
-                        Assert.AreEqual(lines, info.lineCount, what + ": satır sayısı");
+                        Assert.AreEqual(1, info.lineCount, what + ": tek satır");
                         var box = p.Label.rectTransform.rect;
                         Assert.AreEqual(p.WidthPx - 2 * pad, box.width, 0.01f, what + ": yazı kutusu iç payın içinde");
                         for (int l = 0; l < info.lineCount; l++)
@@ -480,15 +487,12 @@ namespace Corrigible.Desk.Tests
                             Assert.GreaterOrEqual(x0, box.xMin - 0.5f, what + ": satır " + l + " sol iç paya sığar");
                             Assert.LessOrEqual(x1, box.xMax + 0.5f, what + ": satır " + l + " sağ iç paya sığar");
                         }
-                        if (lines == 2)
-                            Assert.AreEqual(-t.NumberOf("space.counterPlate.lineStepEnPx", -1), info.lineInfo[1].baseline - info.lineInfo[0].baseline, 0.05f,
-                                what + ": satır adımı 14 px");
                         Assert.AreEqual(rest[i], p.transform.localPosition, what + ": Layout kökü kımıldatmaz (yayıcı yok)");
                     }
                     // Komşu aralıkları (tuval birimi): plakalar aynı derinlikte, kökün kamera sağı boyunca izdüşümü / ölçek; tasarımınki
                     // K1 px'inden ÷ r (E3 1d'den beri 1 birim ≈ 0,87 px; E2'de 1)
                     var x = plates.Select(p => Vector3.Dot(p.transform.position, p.transform.right) / p.transform.lossyScale.x).ToArray();
-                    for (int i = 0; i < 5; i++)
+                    for (int i = 0; i < 4; i++)
                     {
                         float gap = (x[i + 1] - x[i]) - (plates[i].WidthPx + plates[i + 1].WidthPx) / 2;
                         float want = (xPx[i + 1] - xPx[i]) / r - wPx[i];
@@ -516,23 +520,6 @@ namespace Corrigible.Desk.Tests
                 var strip = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<TelexStrip>(true)).Single().StripRect;
                 float stripTop = strip.anchoredPosition.y + strip.sizeDelta.y;   // alttan (pivot alt)
                 Assert.GreaterOrEqual(dim.rectTransform.offsetMin.y, stripTop, "FIN karartması şeridin üstünde biter (" + stripTop + " px)");
-            }
-            finally { EditorSceneManager.CloseScene(scene, true); }
-        }
-
-        [Test]
-        public void Scene_GuidePointer_FourYellowCorners_NoRaycast()
-        {
-            var scene = EditorSceneManager.OpenScene(DeskScene, OpenSceneMode.Additive);
-            try
-            {
-                var pointer = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<TutorialPointerView>(true)).Single();
-                Assert.AreEqual(8, pointer.Corners.Length, "dört köşe, ikişer kol");
-                Assert.IsTrue(pointer.Corners.All(c => c != null && !c.raycastTarget));
-                var marker = SiginakTheme.Active.ColorOf("guide.marker.color");
-                Assert.AreEqual("F5D646", ColorUtility.ToHtmlStringRGB(marker));
-                Assert.AreEqual(6, SiginakTheme.Active.NumberOf("guide.marker.px", 0));
-                Assert.AreEqual(1, SiginakTheme.Active.NumberOf("guide.marker.pulseHz", 0));
             }
             finally { EditorSceneManager.CloseScene(scene, true); }
         }

@@ -17,13 +17,14 @@ namespace Corrigible.Desk.EditorTools
     /// <item><b>Component</b>: bileşen sayfası, doğrudan oyun karesi yok; dizinde ilgili adımlara bağlantı;</item>
     /// <item><b>Place</b> (Ek5-G8b): yer kartı, Edit modda Baskin sahnesinde <see cref="Rev6Ek4RaidScenes.Apply"/> ile (kartın kamerası; Play zinciri
     /// çekmez). <see cref="Source.Alias"/> doluysa kart başka bir yer kartının takma adıdır (A6 → E2: aynı durum, aynı hedef kare).</item>
+    /// <item><b>Removed</b>: kartın gösterdiği özellik oyundan kaldırıldı (K1-rehber: öğretici, 22 Aralık 2026); çekilmez, eksik sayılmaz; dizinde “kaldırıldı”.</item>
     /// </list>
     /// Eşleme Docs/UI_Rev6/rapor/asama1_plan.md › Rev6 araçları §2'den. Ek5-A8b: baskın kartları (R01–R10, R02-EN) Ek 5'in tek odasıyla,
     /// kareleri Ek 5'in klasörüne (<see cref="Source.Ek5"/>, <see cref="FramesDirOf"/>).
     /// </summary>
     public static class Rev6CardMap
     {
-        public enum Kind { Rev3Step, RoomPose, KitPage, Missing, Component, Place }
+        public enum Kind { Rev3Step, RoomPose, KitPage, Missing, Component, Place, Removed }
 
         public sealed class Source
         {
@@ -61,6 +62,8 @@ namespace Corrigible.Desk.EditorTools
         static Source Ek5Kit(string card, string note, string indexCard, params string[] kits) =>
             new Source { Card = card, Kind = Kind.KitPage, Kits = kits, Note = note, IndexCard = indexCard };
         static Source Missing(string card, int stage, string note) => new Source { Card = card, Kind = Kind.Missing, Stage = stage, Note = note };
+        /// <summary>Oyundan kaldırılan özelliğin kartı: çekilmez, eksik sayılmaz, dizinde “kaldırıldı”.</summary>
+        static Source Removed(string card, string note) => new Source { Card = card, Kind = Kind.Removed, Note = note };
         /// <summary>Ek5-G8b: yer kartı (<see cref="Rev6Ek4RaidScenes.PlaceIds"/>); kare Ek 5'in klasörüne.</summary>
         static Source Place(string card, string note, string alias = null) => new Source { Card = card, Kind = Kind.Place, Note = note, Alias = alias, Ek5 = true };
         static Source Component(string card, string note, params string[] links) => new Source { Card = card, Kind = Kind.Component, Links = links, Note = note };
@@ -77,7 +80,7 @@ namespace Corrigible.Desk.EditorTools
             Rev3("M3", "M3", note: "kapısız dizi: M3 damga, M3b lambalar, M3c kararma; 4. kare DeskGame K1"),
             // Oda
             Rev3("K1", "K1e", pose: "Desk", note: "Ek 4 · E2: fikstür 14. gün, daktiloda devir fişi (yalnız sunum); K1a V.001, K1b, K1c, K1d varyant"),
-            Rev3("K1-rehber", "K1r", pose: "Desk", note: "Ek 4 · E2: kartlı rehber \"counters\" adımı (2/N, BAK), fiş K1e'deki gibi"),
+            Removed("K1-rehber", "öğretici 22 Aralık 2026'da kaldırıldı (geliştiricinin kararı); oyunda karşılığı yok"),
             Rev3("K1-EN", "K1e", "en", pose: "Desk"),
             Rev3("K23", "K3t", pose: "Map", note: "Ek 4 · E3 0b: tasarımın 13. günü (K3t; fiş solda, paftalar çizili); K3b V.001, K3a üzerine gelme, K3c kadro raporu, K2a harita pozu"),
             Rev3("K23-EN", "K3t", "en", pose: "Map"),
@@ -94,13 +97,13 @@ namespace Corrigible.Desk.EditorTools
             Rev3("FIN", "FR3", note: "Ek 4 · E3 0b: uzun harekât, Mars 3/3, n = 46 (FR3); FR1 silme, FR2 dağılma"),
             // Baskın (Ek 4 · E5 adım B1: senaryo adımları S01–S10, Rev6Ek4RaidScenes; Z1, Z2, Z4, Z8, Z10 Rev3 adımı olarak yerinde).
             // Ek5-A8b: tek oda (Ek 5 states7.js :63–118, PROMPT_rev6_ek5 §3.9); adımlar aynı, kareler Ek 5'in klasörüne (Rev6Paths.Ek5FramesDir)
-            Ek5Raid("R01", "S01", note: "tek oda, tur 1/8; rehberin MAKİNELERİN NİYETİ adımı (taze rehber), robotun (F4) üstünde"),
+            Ek5Raid("R01", "S01", note: "tek oda, tur 1/8, robotun (F4) üstünde; tasarımdaki rehber notu oyunda yok (öğretici 22 Aralık 2026'da kaldırıldı)"),
             Ek5Raid("R02", "S02", note: "köpek C8, Agnes seçili, F5 üstünde (yol E7 → E6 → E5 → F5)"),
             Ek5Raid("R02-EN", "S02", "en"),
             Ek5Raid("R03", "S03", note: "Walter'ın EMP'si kurulu, robotun (F4) üstünde, robotun niyeti iptal; Agnes ve Quinn oynadı"),
             Ek5Raid("R04", "S04", note: "makine evresi (EMRİ İLET), saha günlüğü açık, dron #2 Walter'ı vuruyor (hasar −1)"),
             Ek5Raid("R05", "S05", note: "tur 3, telsiz istasyonu G7'nin üstünde; Alt basılı (bütün sıra kutuları; Ek5-D1a)"),
-            Ek5Raid("R06", "S06", note: "kasa açık ve boş, kaçış (kapı ÇIKIŞ), Walter seçili ve yüklü, 4 MAKİNE UYANDI; rehberin YÜKÜ TAŞIYAN ilk kez notu"),
+            Ek5Raid("R06", "S06", note: "kasa açık ve boş, kaçış (kapı ÇIKIŞ), Walter seçili ve yüklü, 4 MAKİNE UYANDI; tasarımdaki İLK KEZ notu oyunda yok (22 Aralık 2026'da kaldırıldı)"),
             Ek5Raid("R07", "S07", note: "kaçış, Walter seçili ve yüklü, E6 üstünde (yol E5 → E6); Agnes ve Quinn oynadı"),
             Ek5Raid("R08", "S08", note: "tur 8, Walter ve Agnes kapı karesinde (Ek5-V42), Quinn seçili, emrin onayı"),
             Ek5Raid("R09", "S09", note: "kapıdaki ekip çıkar (Ek5-S7 c), sonuç kartı (RAPORA GEÇ tıklanmaz)"),
@@ -154,7 +157,7 @@ namespace Corrigible.Desk.EditorTools
             Missing("S-once-sonra", 7, "son şalter önce / sonra"),
             // Bileşen sayfaları
             Component("C-kagit1", "harita ve raporlar", "K3b", "K3c", "O1"),
-            Component("C-kagit2", "vardiya, kapı, rehber", "S5", "A1", "K1-rehber"),
+            Component("C-kagit2", "vardiya, kapı, rehber", "S5", "A1"),
             Component("C-kisi", "kişi kartı ve durum katmanları", "F1", "K4d"),
             Component("C-plaka", "pirinç plakalar ve damgalar", "S2", "S4", "KLS"),
             Component("C-hud", "baskın HUD öğeleri", "Z5", "Z6", "Z9"),
@@ -223,6 +226,7 @@ namespace Corrigible.Desk.EditorTools
             switch (s.Kind)
             {
                 case Kind.Missing: return "henüz yok · Aşama " + s.Stage;
+                case Kind.Removed: return "kaldırıldı";
                 case Kind.Component: return "bileşen sayfası, doğrudan karşılığı yok";
                 case Kind.Place: return s.Alias != null ? "takma ad: " + s.Alias + "'nin karesi" : "çekilmedi (kaynak: yer kartı, Edit)";
                 case Kind.Rev3Step: return "çekilmedi (kaynak: Rev3 adımı " + s.Step + " " + s.Lang.ToUpperInvariant() + ")";

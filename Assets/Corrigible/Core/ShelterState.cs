@@ -73,8 +73,9 @@ namespace Corrigible.Core
         public int Level, Workers;
     }
 
+    /// <summary>Eski oda geliştirmesinin bedeli: yalnız malzeme (fon 23 Aralık 2026'da kalktı).</summary>
     public struct ShelterUpgradeCost
     {
-        public double Fon, Materials;
+        public double Materials;
     }
 }

@@ -23,8 +23,6 @@ namespace Corrigible.Desk.Bridge
                 var cost = ShelterLogic.UpgradeCost(sim.Shelter, roomId, sim.B);
                 if (sim.Shelter.Materials < cost.Materials)
                     return Loc.F("{0}: malzeme yetersiz ({1} gerekli / {2} var)", action, N(cost.Materials), N(System.Math.Floor(sim.Shelter.Materials)));
-                if (sim.S.Fon < cost.Fon)
-                    return Loc.F("{0}: fon yetersiz ({1} gerekli / {2} var)", action, N(cost.Fon), N(sim.S.Fon, 1));
             }
             return Loc.F("{0}: {1}", action, why);
         }
@@ -91,29 +89,11 @@ namespace Corrigible.Desk.Bridge
         {
             string why = sim.LiberationRaidCheck(sectorId);
             if (why == null) return null;
-            if (RaidFundsOnly(sim, sectorId))
-                return Loc.F("Baskın: fon yetersiz ({0} gerekli / {1} var)", N(sim.B.liberationRaidCost), N(sim.S.Fon, 1));
             if (sim.Board != null) return Loc.F("Baskın: {0}", why);
             var ready = System.Linq.Enumerable.FirstOrDefault(sim.S.Teams, Simulation.TeamReady);
             if (sim.S.Raid == null && ready != null && !sim.SquadCanRaid(ready))
                 return Loc.F("{0}: Teknisyen yaralı ({1} gün), yedek uzman yok", LiberationMapBuilder.TeamName(ready), LiberationMapBuilder.TechnicianDown(ready));
             return Loc.F("Baskın: {0}", why);
-        }
-
-        /// <summary>
-        /// Baskını tutan tek şey fon mu (sıra, hazır ekip, Teknisyen ya da yedeği tamam; fon bedelden az). Görev fişi bunu
-        /// “yetersiz kaynak” olarak gösterir (Karar 7): düğme açık kalır, basınca komut çağrılmaz.
-        /// </summary>
-        public static bool RaidFundsOnly(Simulation sim, string sectorId)
-        {
-            if (sim.S.Ending != null || sim.S.Raid != null || sim.S.Fon >= sim.B.liberationRaidCost) return false;
-            // Tesis aşama 9 (K28): bekleyen ödül fon kısa uyarısının altında kalmaz
-            if (FacilityRewardText.Pending(sim)) return false;
-            var sector = sim.LiberationSector(sectorId);
-            var ready = System.Linq.Enumerable.FirstOrDefault(sim.S.Teams, Simulation.TeamReady);
-            if (sim.Board != null && sim.PlanningRaidCheck() != null) return false;
-            return sector != null && !sector.Captured && sector.Region == sim.S.Liberation.CurrentRegion &&
-                   sim.NextLiberationSector(sector.Region)?.Id == sectorId && ready != null && sim.SquadCanRaid(ready);
         }
     }
 }

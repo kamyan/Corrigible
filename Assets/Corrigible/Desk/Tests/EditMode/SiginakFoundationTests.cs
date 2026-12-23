@@ -599,18 +599,23 @@ namespace Corrigible.Desk.Tests
                 Assert.IsFalse(t.Bool("menu.rev6.plates.autosize", true), "levhalarda otomatik boyut yok");
                 Assert.AreEqual("title", t.Text("menu.rev6.lights.m1ShadowOff"), "K23");
 
-                // Ek 4 · E2 adım 4 (K16–K18, S4, D10): sayaç plakaları
-                Assert.AreEqual(40, t.Number("space.counterPlate.hEnPx"), "S4: altı EN plakası 40 px");
-                Assert.AreEqual(14, t.Number("space.counterPlate.lineStepEnPx"), "EN satır adımı 14 px");
+                // Ek 4 · E2 adım 4 (K16–K18, S4, D10): sayaç plakaları. Sayaç rayı (22 Aralık 2026): EN de tek satır 26 px, satır adımı kalktı
+                Assert.AreEqual(26, t.Number("space.counterPlate.hEnPx"), "sayaç rayı: EN plakası TR'ninki gibi 26 px (S4'te 40)");
+                Assert.IsTrue(Gone(root, "space.counterPlate.lineStepEnPx"), "EN satır adımı kalktı (restore: false)");
+                Assert.IsFalse(t.TryNumber("space.counterPlate.lineStepEnPx", out _), "EN satır adımı temada yok");
                 Assert.AreEqual(13, t.Number("space.counterPlate.padXEnPx"), "EN iç pay 13 (TR ile aynı)");
                 Assert.AreEqual(8, (int)root["_was_1_5"]["space.counterPlate.padXEnPx"]);
                 Assert.AreEqual(26, t.Number("space.counterPlate.hPx"), "TR 26 px");
                 Assert.AreEqual(-2.25f, t.Number("space.counterPlate.labelYPx"), 1e-4f, "taban 548,76 = merkez + 5,76 px");
                 Assert.IsTrue(t.TryType("counterPlateLabel", out var plateType), "type.counterPlateLabel");
-                Assert.AreEqual(16.75f, plateType.size, 1e-4f, "punto (tuval birimi) 16 → 16,5 (Ek 4 · E3 1d, Q2) → 16,75 (E3 düzen ek talimat 2: plakalar rafa yaslı, K1'de ≥ 14 px; 17'de ÖZGÜR BÖLGE sığmıyor)");
+                Assert.AreEqual(18.75f, plateType.size, 1e-4f, "punto (tuval birimi) 16 → 16,5 (Ek 4 · E3 1d, Q2) → 16,75 (E3 düzen ek talimat 2) → 18,75 (sayaç rayı: plakalar 169 birim)");
                 Assert.AreEqual(DeskFont.CpBold, plateType.font);
-                // Ek 4 · E3 plaka: altı plaka aynı boyda (140 birim); ortak harf aralığı 0,5 (kfix) → 0,3 birim, ÖZGÜR BÖLGE 114 birime sığsın
+                // Ek 4 · E3 plaka: plakalar aynı boyda; ortak harf aralığı 0,5 (kfix) → 0,3 birim (sayaç rayında da aynı)
                 Assert.AreEqual(0.3f, plateType.letterSpacingEm * plateType.size, 1e-4f, "harf aralığı 0,3 birim (E3 plaka; kfix 0,5)");
+                Assert.IsTrue(t.TryType("counterPlateLabelEn", out var plateTypeEn), "type.counterPlateLabelEn (sayaç rayı)");
+                Assert.AreEqual(17.25f, plateTypeEn.size, 1e-4f, "EN punto 17,25: RAW MATERIALS tek satıra sığsın");
+                Assert.AreEqual(DeskFont.CpBold, plateTypeEn.font);
+                Assert.AreEqual(0.3f, plateTypeEn.letterSpacingEm * plateTypeEn.size, 1e-4f, "EN harf aralığı da 0,3 birim");
                 Assert.AreEqual(0.06f, (float)root["_was_1_5"]["type.counterPlateLabel"][3], 1e-5f);
                 // Ek 4 · E3 1d (Q2): plakalar rafla 24,4 cm geride (plateZ 1,490 → 1,734); K1 yerleri E2'ninkilerin (xPx 522 … 1260, üst 530,
                 // taban 548,76) K1'in ana noktasına (960; v0) doğru × r izdüşümü, r = E2 derinliği / yeni derinlik ≈ 0,8705. Ek 4 · E3 düzen:
@@ -624,25 +629,32 @@ namespace Corrigible.Desk.Tests
                 Assert.That(t.Number("space.counterPlate.k1.rackMount.gapM"), Is.InRange(0.0002f, 0.0005f), "pay 0 (derinlik testi için ε)");
                 Assert.Less(t.Number("space.counterPlate.k1.rackMount.topU"), 0.1670f, "üst kenar eğimin üst kenarının altında");
                 Assert.AreEqual(0.107834f + t.Number("space.counterPlate.k1.rackMount.gapM") / 0.935f, t.Number("space.counterPlate.k1.rackMount.plateD"), 2e-6f, "plaka düzlemi rafın yüzü + pay");
-                Assert.That(t.Number("space.counterPlate.k1.rackMount.enLiftM"), Is.InRange(0.012f, 0.014f), "EN kaldırması (pirinç çerçevelerin önü)");
+                Assert.IsTrue(Gone(root, "space.counterPlate.k1.rackMount.enLiftM"), "sayaç rayı: EN kaldırması kalktı (EN tek satır, pencereyi örtmez)");
+                Assert.IsFalse(t.TryNumber("space.counterPlate.k1.rackMount.enLiftM", out _), "EN kaldırması temada yok");
                 // Ek 4 · E3 plaka: plaka rafın yüzüne yattı (vidaların 1 mm önünden yüzün 0,3 mm önüne), üst kenar geliştiricinin yerinde
                 Assert.AreEqual(499.64f, t.Number("space.counterPlate.k1.screenY"), 0.005f, "üst kenar (E3 plaka; eğik plakada 497,86, düzende 498,96)");
-                Assert.AreEqual(515.73f, t.Number("space.counterPlate.k1.baseline"), 0.005f, "TR taban (E3 plaka; eğik plakada 513,96, düzende 516,12)");
-                // Ek 4 · E3 plaka: altısı aynı genişlikte ve modül eksenlerinde (eşit adım): K1'de sol kenarlar eşit aralıklı (raf K1 kamerasının
-                // x eksenine paralel); düzende E2'ninkilerin × r'siydi
-                for (int i = 0; i < 6; i++)
-                    Assert.AreEqual(140f, t.Number("space.counterPlate.k1.wPx[" + i + "]"), 1e-4f, "plaka " + i + " genişliği altısında aynı (140)");
+                Assert.AreEqual(516.11f, t.Number("space.counterPlate.k1.baseline"), 0.005f, "TR taban (sayaç rayı, 18,75 punto; E3 plakada 515,73, eğik plakada 513,96, düzende 516,12)");
+                // Ek 4 · E3 plaka: hepsi aynı genişlikte ve modül eksenlerinde (eşit adım): K1'de sol kenarlar eşit aralıklı (raf K1 kamerasının
+                // x eksenine paralel); düzende E2'ninkilerin × r'siydi. Sayaç rayı (22 Aralık 2026): beş plaka 169 birim (önce altı × 140)
+                for (int i = 0; i < 5; i++)
+                    Assert.AreEqual(169f, t.Number("space.counterPlate.k1.wPx[" + i + "]"), 1e-4f, "plaka " + i + " genişliği beşinde aynı (169)");
+                Assert.That(Enumerable.Range(0, 5).Select(i => t.Number("space.counterPlate.k1.xPx[" + i + "]")).ToArray(), Is.EqualTo(new[] { 570.89f, 728.33f, 885.76f, 1043.20f, 1200.63f }).Within(1e-3f),
+                    "sayaç rayı: K1 sol kenarları (PROMPT §4)");
                 float pitch = t.Number("space.counterPlate.k1.xPx[1]") - t.Number("space.counterPlate.k1.xPx[0]");
-                Assert.Greater(pitch, 140 * r1d, "K1'de plakalar değmez");
-                for (int i = 1; i < 6; i++)
+                Assert.Greater(pitch, 169 * r1d, "K1'de plakalar değmez");
+                for (int i = 1; i < 5; i++)
                     Assert.AreEqual(pitch, t.Number("space.counterPlate.k1.xPx[" + i + "]") - t.Number("space.counterPlate.k1.xPx[" + (i - 1) + "]"), 0.1f, "plaka " + i + ": K1'de eşit adım");
-                Assert.IsTrue(t.Bool("space.counterPlate.k1.pivotTop", false), "EN aşağı uzar (pivot üstte)");
-                for (int i = 0; i < 6; i++)
+                Assert.IsTrue(t.Bool("space.counterPlate.k1.pivotTop", false), "pivot üstte");
+                for (int i = 0; i < 5; i++)
                 {
                     Assert.IsTrue(t.TryNumber("space.counterPlate.k1.xPx[" + i + "]", out _) && t.TryNumber("space.counterPlate.k1.wPx[" + i + "]", out _), "plaka " + i);
                     Assert.That(t.Number("counterPlate.lightFactor[" + i + "]", -1), Is.InRange(0f, 1.2f), "lightFactor " + i + " aralığı 0–1,2");
                 }
-                Assert.IsFalse(t.TryNumber("space.counterPlate.k1.xPx[6]", out _), "altı plaka");
+                Assert.IsFalse(t.TryNumber("space.counterPlate.k1.xPx[5]", out _), "beş plaka (sayaç rayı: FON kalktı)");
+                Assert.IsFalse(t.TryNumber("space.counterPlate.k1.wPx[5]", out _), "beş plaka genişliği");
+                Assert.IsFalse(t.TryNumber("counterPlate.lightFactor[5]", out _), "beş lightFactor");
+                Assert.That(Enumerable.Range(0, 5).Select(i => t.Number("counterPlate.lightFactor[" + i + "]")).ToArray(), Is.EqualTo(new[] { 0.906f, 0.969f, 1.000f, 1.031f, 0.958f }).Within(1e-5f),
+                    "sayaç rayı: plakaların yerindeki ışık (PROMPT §2)");
                 float shadowA = t.Number("space.counterPlate.shadow.alpha"), shadowK = t.Number("space.counterPlate.shadow.linearK");
                 Assert.AreEqual(0.731f, 1 - Mathf.Pow(1 - shadowA, shadowK), 0.001f, "gölgenin doğrusal eşdeğeri (E2 plan 4b)");
 
@@ -1182,6 +1194,68 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
+        /// Sayaç rayı (22 Aralık 2026, SonSalter_SayacRayi; tokens_siginak “_1_7”, meta.version 1.4 kalır): <see cref="Tokens_Ek5"/>'in sözleşmesi.
+        /// “_new_1_7”teki yol dosyada ve temada; “_changed_1_7” = “_was_1_7” anahtarları; değişen yol dosyada, eskisinden farklı ve değeri
+        /// varsa temada; kaldırılanlar (<c>restore: false</c>) temada yok (yazılmış SiginakTheme asset'inde de). Somut değerler: FON kalktı,
+        /// beş plaka, EN rolü, gövde kopyasında boşaltılan yuva yok.
+        /// </summary>
+        [Test]
+        public void Tokens_SayacRayi()
+        {
+            var t = Fresh(out var report);
+            try
+            {
+                Assert.IsEmpty(report.BadHex, "okunamayan renkler");
+                var root = JObject.Parse(Json);
+                Assert.AreEqual("1.4", (string)root["meta"]["version"], "sürüm değişmez");
+                StringAssert.Contains("_new_1_7", (string)root["meta"]["newMarker"], "işaret kuralı anlatılır");
+                JToken At(string path) => path.Split('.').Aggregate((JToken)root, (n, k) => n?[k]);
+                bool Has(string p) => p.StartsWith("type.") ? t.type.Any(x => x.role == p.Substring(5)) : HasKey(t, p.StartsWith("colors.") ? p.Substring(7) : p);
+                var paths = ((JArray)root["_new_1_7"]).Select(p => (string)p).ToList();
+                CollectionAssert.AreEquivalent(new[] { "type.counterPlateLabelEn" }, paths);
+                Assert.IsEmpty(paths.Where(p => At(p) == null || !Has(p)), "temada karşılığı olmayan 1.7 tokenları");
+                var changed = ((JArray)root["_changed_1_7"]).Select(p => (string)p).ToList();
+                CollectionAssert.AllItemsAreUnique(changed);
+                CollectionAssert.AreEquivalent(changed, ((JObject)root["_was_1_7"]).Properties().Where(p => !p.Name.StartsWith("_")).Select(p => p.Name), "_changed_1_7 = _was_1_7 anahtarları");
+                Assert.IsEmpty(changed.Where(p => At(p) == null), "değişen yollar dosyada olmalı");
+                Assert.IsEmpty(paths.Intersect(changed), "bir yol hem yeni hem değişen olamaz");
+                foreach (var p in changed.Where(p => !SiginakThemeSetup.IsRemoved(At(p))))
+                {
+                    Assert.IsFalse(JToken.DeepEquals(At(p), root["_was_1_7"][p]), p + ": değişen yolun eski değeri yenisiyle aynı");
+                    if (HasValue(At(p))) Assert.IsTrue(Has(p), p + ": değişen yol temada");
+                }
+                var removed = changed.Where(p => SiginakThemeSetup.IsRemoved(At(p))).ToList();
+                CollectionAssert.AreEquivalent(new[] { "space.counterPlate.lineStepEnPx", "space.counterPlate.k1.rackMount.enLiftM" }, removed, "kalkanlar: EN satır adımı ve kaldırması");
+                foreach (var p in removed)
+                {
+                    Assert.IsTrue(Gone(root, p), p + ": restore: false");
+                    foreach (var theme in new[] { t, SiginakTheme.Active }) Assert.IsFalse(HasKey(theme, p), theme.name + ": " + p + " temada kalmış");
+                }
+                foreach (var theme in new[] { t, SiginakTheme.Active })
+                {
+                    string who = theme.name + " ";
+                    Assert.IsTrue(theme.TryType("counterPlateLabel", out var tr), who + "TR plaka rolü");
+                    Assert.IsTrue(theme.TryType("counterPlateLabelEn", out var en), who + "EN plaka rolü");
+                    Assert.AreEqual(18.75f, tr.size, 1e-4f, who + "TR punto");
+                    Assert.AreEqual(17.25f, en.size, 1e-4f, who + "EN punto");
+                    Assert.AreEqual(26f, theme.Number("space.counterPlate.hEnPx"), who + "EN 26");
+                    for (int i = 0; i < 5; i++)
+                    {
+                        Assert.AreEqual(169f, theme.Number("space.counterPlate.k1.wPx[" + i + "]"), 1e-4f, who + "wPx " + i);
+                        Assert.IsTrue(theme.TryNumber("counterPlate.lightFactor[" + i + "]", out _), who + "lightFactor " + i);
+                    }
+                    Assert.IsFalse(theme.TryNumber("space.counterPlate.k1.xPx[5]", out _), who + "beş plaka");
+                    Assert.IsFalse(theme.TryNumber("counterPlate.lightFactor[5]", out _), who + "beş lightFactor");
+                }
+                CollectionAssert.IsEmpty((JArray)At("layout3d.counterBank.bodyMesh.emptySlots"), "gövde kopyasında boşaltılan yuva yok");
+                CollectionAssert.AreEqual(new[] { "counterFraction" }, ((JArray)At("layout3d.counterBank.bodyMesh.splitSlots")).Select(x => (string)x), "kesir levhaları yine ayrı renderer'da");
+                Assert.AreEqual(499.64f, (float)At("space.counterPlate.k1.screenY"), 1e-4f, "üst kenar aynı");
+                Assert.AreEqual(0.0018159f, (float)At("space.counterPlate.k1.rackMount.rootScale"), 1e-7f, "kök ölçeği aynı");
+            }
+            finally { Object.DestroyImmediate(t); }
+        }
+
+        /// <summary>
         /// Ek 4 · E5 (raid_tokens 1.5, adım adım işaretlenir; meta.version E6'ya dek 1.4; plan §0.5): <see cref="Tokens_Ek4"/>'ün baskın eşi.
         /// “_new_1_5”teki her yol dosyada ve temada; “_changed_1_5” = “_was_1_5” anahtarları; değişen yol dosyada, temada ve eski değerinden
         /// farklı; bir yol hem yeni hem değişen değil. Yolun 1.4'te olup olmadığını (testin göremediği yön) her token düzenlemesinden sonra
@@ -1393,7 +1467,7 @@ namespace Corrigible.Desk.Tests
                              // Ek5-D2b · bağlantı noktaları ve tepeler (sr7.js / sa8.js TOP; Ek 4'ün çapaları ve kapı alanları kalktı)
                              ("tag.iconPx", 26f), ("tag.leadCenterPx", 8f), ("guide.offsetPx[0]", 6f), ("guide.offsetPx[1]", 20f), ("anchors.pawnPx[0]", 0f), ("anchors.pawnPx[1]", 26f),
                              ("anchors.machinePx[0]", 20f), ("anchors.machinePx[1]", 26f), ("anchors.buildingPx[1]", 16f), ("anchors.pawnHeight", 1f), ("anchors.dogHeight", 0.72f), ("anchors.robotHeight", 1.3f),
-                             ("anchors.droneHeight", 1.18f), ("anchors.armoredDroneHeight", 1.2f), ("anchors.mortarHeight", 0.95f), ("anchors.machineHeight", 1.05f), ("anchors.civilHeight", 1.02f), ("anchors.damageHeight", 1.1f) })
+                             ("anchors.droneHeight", 1.18f), ("anchors.armoredDroneHeight", 1.2f), ("anchors.mortarHeight", 0.95f), ("anchors.machineHeight", 1.05f), ("anchors.civilHeight", 1.2f), ("anchors.damageHeight", 1.1f) })
                     Assert.AreEqual(now, t.Number("labels.ek5." + key), 1e-6f, "labels.ek5." + key);
                 foreach (var (key, hex) in new[] { ("tag.fill", "1F2326"), ("tag.edge", "5B6469"), ("tag.edgeSel", "F5D646"), ("tag.ok", "3DD68C"), ("tag.ai", "EF4B3C"), ("tag.obj", "F0A830"), ("tag.civ", "5AA2F0"), ("place.kinds.civ", "5AA2F0"), ("place.kinds.copy", "E3AE74"), ("place.copyEdge", "B5651D") })
                     Assert.AreEqual(hex, ColorUtility.ToHtmlStringRGB(t.Get("labels.ek5." + key)), "labels.ek5." + key);

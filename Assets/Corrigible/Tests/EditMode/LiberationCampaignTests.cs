@@ -13,13 +13,13 @@ namespace Corrigible.Tests
     {
         static Simulation New(uint seed = 101, System.Action<Balance> tune = null)
         {
-            var b = new Balance { shelterEventsEnabled = false, startFon = 100 };
+            var b = new Balance { shelterEventsEnabled = false };
             tune?.Invoke(b);
             return LegacySimulation.NewGame(seed, b);
         }
         /// <summary>Beş uzman baştan (atölye kilidi açık): kadro seçimi ve dinlenme testleri için.</summary>
         static Simulation NewOpen(uint seed = 101) =>
-            LegacySimulation.NewGame(seed, new Balance { shelterEventsEnabled = false, startFon = 100, liberationMinerWorkshopLevel = 0, liberationSmokeWorkshopLevel = 0 });
+            LegacySimulation.NewGame(seed, new Balance { shelterEventsEnabled = false, liberationMinerWorkshopLevel = 0, liberationSmokeWorkshopLevel = 0 });
 
         /// <summary>Baskın vardiyayı doldurur: ekip hazır olana kadar vardiya biter.</summary>
         static void Ready(Simulation sim) { while (!sim.S.Teams.Any(Simulation.TeamReady)) sim.Step(); }
@@ -112,7 +112,7 @@ namespace Corrigible.Tests
         [Test]
         public void ServerRaid_CarriesTheServerHardness_LootRaidDoesNot()
         {
-            var sim = LegacySimulation.NewGame(101, new Balance { shelterEventsEnabled = false, startFon = 100, liberationServerTargetHp = 2, liberationServerMachines = 1 });
+            var sim = LegacySimulation.NewGame(101, new Balance { shelterEventsEnabled = false, liberationServerTargetHp = 2, liberationServerMachines = 1 });
             Ready(sim);
             Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);
             Assert.AreEqual(0, sim.S.Raid.Params.TargetHpBonus);
@@ -132,7 +132,7 @@ namespace Corrigible.Tests
         [Test]
         public void Order_AlwaysHasThreeRooms([Values(false, true)] bool board)
         {
-            var b = new Balance { shelterEventsEnabled = false, startFon = 100 };
+            var b = new Balance { shelterEventsEnabled = false };
             var sim = board ? Simulation.NewGame(101, b) : LegacySimulation.NewGame(101, b);
             Assert.AreEqual(board, sim.Board != null);
             if (board) ShelterEventKit.FillSquad(sim);
@@ -172,19 +172,17 @@ namespace Corrigible.Tests
         public void SectorSuccess_CapturesExactlyOnce_AndPassesMissionToRaid()
         {
             var sim = New();
-            double before = sim.S.Fon;
             Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);
             Assert.AreEqual("loot", sim.S.Raid.Params.MissionKind);
             Assert.AreEqual("weu_1", sim.S.Raid.Params.SectorId);
             FacilityKit.ResolveRaid(sim, true);
-            Assert.AreEqual(before - sim.B.liberationRaidCost + sim.B.liberationLootFunds, sim.S.Fon);
             Assert.IsTrue(sim.LiberationSector("weu_1").Captured);
             Assert.AreEqual(2, sim.LiberationRegion("weu").Sectors.Count(s => !s.Captured));
             Assert.AreEqual(100.0 * 35 / 36, sim.Occupation, 1e-9);
-            before = sim.S.Fon;
+            int log = sim.S.RaidLog.Count;
             Assert.IsFalse(sim.StartLiberationRaid("weu_1").Ok);
             Assert.IsFalse(sim.ResolveRaid(new RaidResult { Success = true }).Ok);
-            Assert.AreEqual(before, sim.S.Fon, "Temizlenmiş sektör ödülü tekrar alınamaz.");
+            Assert.AreEqual(log, sim.S.RaidLog.Count, "Temizlenmiş sektör ödülü tekrar alınamaz.");
             Assert.IsNotNull(sim.LiberationRaidCheck("weu_2"), "baskın vardiyayı doldurur");
             Ready(sim);
             Assert.IsNull(sim.LiberationRaidCheck("weu_2"));
@@ -290,7 +288,6 @@ namespace Corrigible.Tests
             Assert.AreEqual(sim.B.liberationSmokeCharges, sim.S.Raid.Params.SmokeCharges);
             var cmd = sim.Record.commands.Last();
             Assert.AreEqual(("liberation_raid", "weu_1", "maden,duman"), (cmd.kind, cmd.a, cmd.b), "kayda kadro sırasıyla yazılır");
-            Assert.AreEqual("weu_1", sim.S.TransactionLedger.Last().Id, "defterin kimliği sektördür");
         }
 
         [Test]
@@ -359,7 +356,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(0, sim.Record.commands.Count);
 
             // Seviye 2 iki, seviye 3 beş özgür bölge ister: bölgeler bellekte kurtarılır, geliştirme komutla
-            sim.S.Fon = 500; sim.Shelter.Materials = 200;
+            sim.Shelter.Materials = 200;
             foreach (var r in sim.S.Liberation.Regions.Where(r => r.Id != Simulation.HQ).Take(5)) foreach (var x in r.Sectors) x.Captured = true;
             var repair = sim.ShelterUpgrade(ShelterLogic.Workshop);
             Assert.IsTrue(repair.Ok);
@@ -396,9 +393,7 @@ namespace Corrigible.Tests
             Ready(sim);
             Assert.IsTrue(sim.StartLiberationRaid("weu_3").Ok);
             Assert.AreEqual("server", sim.S.Raid.Params.MissionKind);
-            double before = sim.S.Fon;
             FacilityKit.ResolveRaid(sim, true);
-            Assert.AreEqual(before + sim.B.liberationServerFunds + sim.B.liberationCaptureFunds, sim.S.Fon);
             Assert.IsTrue(sim.LiberationRegion("weu").Completed);
             CollectionAssert.AreEquivalent(new[] { "na", "eeu", "af", "me" }, sim.LiberationFrontier);
             Assert.IsFalse(sim.SelectLiberationRegion("cn").Ok);
@@ -669,7 +664,7 @@ namespace Corrigible.Tests
             Assert.IsEmpty(RaidResult.Decode("1|0|0|1|8|2,0,3|0,0,0|0").Left, "eski kayıtta kimse geride kalmamış");
             Assert.AreEqual("1|0|0|0|8|||0", new RaidResult { Success = true, Turns = 8 }.Encode(), "geride kalan yoksa biçim eskisi gibi");
 
-            var sim = LegacySimulation.NewGame(101, new Balance { shelterEventsEnabled = false, startFon = 100 });
+            var sim = LegacySimulation.NewGame(101, new Balance { shelterEventsEnabled = false });
             Ready(sim);
             Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);
             var squad = sim.S.Raid.Params.Squad;
@@ -712,7 +707,6 @@ namespace Corrigible.Tests
             var restored = Replay.Restore(record);
             Assert.AreEqual(UnityEngine.JsonUtility.ToJson(sim.S.Liberation), UnityEngine.JsonUtility.ToJson(restored.S.Liberation));
             Assert.AreEqual(UnityEngine.JsonUtility.ToJson(sim.S.Raid), UnityEngine.JsonUtility.ToJson(restored.S.Raid));
-            Assert.AreEqual(sim.S.Fon, restored.S.Fon);
             Assert.AreEqual(sim.S.Rng.State, restored.S.Rng.State);
             Assert.AreEqual(UnityEngine.JsonUtility.ToJson(sim.S.Teams[0]), UnityEngine.JsonUtility.ToJson(restored.S.Teams[0]));
             FacilityKit.ResolveRaid(restored, true);
@@ -750,7 +744,7 @@ namespace Corrigible.Tests
         [Test]
         public void SaveReplay_WithDevelopment_RestoresGrowthAndPendingRaidExactly()
         {
-            var sim = Simulation.NewGame(142, new Balance { shelterEventsEnabled = false, startFon = 100 });
+            var sim = Simulation.NewGame(142, new Balance { shelterEventsEnabled = false });
             var person = sim.Board.People.First(p => p.Alive && p.Job == "rest");
             int maxHp = person.MaxHp;
             var developed = sim.DevelopResident(person.Id, "can");

@@ -1,4 +1,4 @@
-# Corrigible (Son Şalter)
+# Corrigible
 
 Bir yapay zekâ dünyayı işgal etti. KYGA'nın son sığınağındaki komuta odasındasın: ekibini sektör sektör baskına
 gönder, bölgeleri geri al, sığınağı ayakta tut — vardiya ancak sen şalteri indirince biter.

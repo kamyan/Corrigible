@@ -15,6 +15,8 @@ Okur (salt okunur): Docs/UI_Rev6/uygulama/SonSalter_Rev6_Unity/modeller/{ortak,m
 manifest.json (üçgen, ölçü, malzeme sayısı). salter/ kapsam dışı (E5_plan §4). kural/'ın öteki 21 GLB'si (KURAL) Ek5-G2a'da katıldı.
 Ek 5 katmanı (Ek5-B2a, Ek5-C1): Docs/UI_Rev6/uygulama_ek5/SonSalter_Rev6_Ek5/glb/baskin/**.glb ve aynı klasörün modeller.json'u. Katmandaki GLB
 Rev6'daki karşılığının yerine geçer (ek5_key); referans dosyaları (EK5_REF) ve bayt aynısı (EK5_SAME) kopyalanmaz.
+Telsiz istasyonu paketi (22 Aralık 2026): Docs/UI_Rev6/SonSalter_TelsizIstasyonu/glb/*.glb (TELSIZ; PROMPT.md §1). Rev6'da karşılığı yok.
+Duvar hasarı paketi (23 Aralık 2026): Docs/UI_Rev6/SonSalter_DuvarHasari/glb/<TESİS>/*.glb ve modeller.json (DUVAR; PROMPT.md §1, §5).
 
 Yazar (yalnız içerik değişince; bayt karşılaştırması):
   - Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/Glb/<grup>/<ad>.glb (+ .meta yoksa K9 GLB'lerinin glTFast ayarlarıyla yeni GUID)
@@ -56,10 +58,20 @@ Kararlar:
     kaynağın renderOrder'ıdır (QUEUE → malzemenin kuyruk kayması), gölge almayan bulut NO_RECV. Boyu değişen üç nesnenin (oluk, havuz, bant)
     ve bulutun ağını oyunda RaidRuleMesh kurar; sabit boylu GLB'leri malzemenin kaynağı ve kurucunun test kâhinidir. Meme levhasının
     "MEME A"sı ve asansör göstergesinin harfi yazısızdır (yazı parça prefab'ında TMP).
+  - Telsiz istasyonu (TELSIZ, 22 Aralık 2026): ayakta duran istasyon ve enkazı, grup ortak. Anahtarlar listenin en sonunda (var olan adlar
+    kaymaz); değeri birebir tutan var olan adı paylaşır, tutmayan "e5b_ortak_<ad>_m<i>". Manifest satırı paketin PROMPT.md'sindeki tablo
+    (üçgen, ağlı düğüm, malzeme); ölçüyü PROMPT yuvarlak verdiği için satır GLB'nin sınır kutusudur. Düğüm adları ve iç içe yapı korunur
+    (can modelde gösterilir: direk/alt, orta, ust ve lamba_N_cam).
   - Gedik molozu (Ek5-G5; Ek5-S143 (a)): kendi molozu olmayan altı tesis (RUBBLE_RECOLOR) RULE.rubble'ı (Rev6 EDDY/gedik_molozu, ham) o
     tesisin recolor8.js kuralıyla alır (moloz_renk.py; kâhin: EDDY kuralı Ek 5'in EDDY molozunu verir). Anahtarlar listenin en sonunda;
     değeri EDDY molozunun aynı yuvasındakiyle aynı olan malzeme onun adını alır, ayrılan (EMBER'in _maxL'i) yeni ad açar. Manifest satırı
     EDDY molozununki (aynı ağ).
+  - Duvar hasarı (DUVAR, 23 Aralık 2026): her bölge duvarının ilk darbeden sonraki "_hasarli" ve yıkık "_yikik" modeli (48 GLB; VERITY'de
+    paketin adı veri_blogu_*). Anahtarlar listenin en sonunda. Değeri birebir tutan malzeme önce aynı tesisin, sonra herhangi bir GLB'nin
+    o anki adını paylaşır (Rev9 rengini almış çivili ad da: hasarlının dış yüzü sağlamla aynı malzemedir); tutmayan "e5b_<grup>_<ad>_m<i>".
+    Manifest satırı paketin modeller.json'u (üçgen, alt ağ = malzeme, tek ağ; ölçü max − min). JSON'a alt ağ sırasıyla glTF malzeme adları
+    yazılır (subMeshNames; kare başına rengin k0_uc …, bavul0 … yuvaları). Paketin EMBER/duvar2.glb'si Ek 5 katmanının yerine geçer
+    (DUVAR_REPLACE; fark yalnız dört kapağın yüksekliği), patlayan kural varilinin kapağı aynı kadar kalkar (NODE_LIFT).
 """
 import sys, os, io, json, struct, hashlib, uuid
 import numpy as np
@@ -116,6 +128,21 @@ KIT_DOOR = dict(w=1.62, h=1.3, open=0.78)
 # Kendi molozu (KIT.<tesis>.rubble) olmayan tesisler (Ek5-G5; b8/aboard8.js :116–119): RULE.rubble + o tesisin recolor8.js kuralı
 RUBBLE_RECOLOR = moloz_renk.FACILITIES
 RUBBLE_SOURCE = 'EDDY/gedik_molozu'
+# Telsiz istasyonu paketi (22 Aralık 2026): kaynak klasör ve manifest satırları. Üçgen, ağlı düğüm ve malzeme PROMPT.md'nin tablosundan
+# (13.134 üçgen, 24 ağ, 10 malzeme; enkaz 4.922 üçgen, 7 ağ); ölçü ve en küçük köşe GLB'nin (PROMPT: taban 0,91 × 0,91, boy 1,41).
+TELSIZ_PACKAGE = 'Docs/UI_Rev6/SonSalter_TelsizIstasyonu'
+SRC_TELSIZ = os.path.join(BASE, TELSIZ_PACKAGE, 'glb')
+TELSIZ = {'ortak/telsiz_istasyonu': dict(tris=13134, meshes=24, mats=10, size=[0.917768, 1.41, 0.908711], min=[-0.464808, -0.002, -0.453823]),
+          'ortak/telsiz_istasyonu_enkaz': dict(tris=4922, meshes=7, mats=7, size=[0.906757, 0.33166, 0.900489], min=[-0.474857, -0.049394, -0.442209])}
+# Duvar hasarı paketi (23 Aralık 2026): kaynak klasör; anahtarlar ve manifest satırları paketin modeller.json'undan (duvar_tablosu()).
+DUVAR_PACKAGE = 'Docs/UI_Rev6/SonSalter_DuvarHasari'
+SRC_DUVAR = os.path.join(BASE, DUVAR_PACKAGE, 'glb')
+# Paketin Ek 5 katmanındaki GLB'nin yerine geçen sağlam modeli: yalnız bu düğümlerin yerel y'si dy kadar farklı, ikili bölüm aynı (PROMPT.md §5:
+# varil istifinin dört kapağı gövdenin üstüyle aynı düzlemdeydi).
+DUVAR_REPLACE = {'EMBER/duvar2': dict(nodes=(13, 22, 31, 40), dy=0.0025)}
+# Hattın kaldırdığı düğüm: anahtar → (düğüm, eski yerel y, yeni yerel y). Patlayan kural varilinin kapağı (r 0,162, ± 0,004) gövdenin üstüyle
+# (0,26 + 0,25) aynı düzlemde; EMBER'in varil istifindeki gibi yerelde 0,0025 yukarı (PROMPT.md §5). İkili bölüm ve ağlar aynı kalır.
+NODE_LIFT = {'kural/varil': (5, 0.506, 0.5085), 'kural/varil_fitilli': (5, 0.506, 0.5085)}
 # Rev6 kümesinin (+ pafta) ad tablosunun özeti ("<anahtar>#m<i> <ad>" satırları). Değişirse var olan .mat'lar başka malzemeye döner.
 CIVI = '9faf8d1f2f32ad527180be4fd70b1509'
 # Sarılı prefab: kökün tahta dünyasındaki yeri ve GLB_kok'un dönüşü. glTFast x'i çevirir, 180° yaw z'yi: three (x, z) → tahta (x − 4; 4 − z)
@@ -343,6 +370,21 @@ def add_node(raw, parent, tip, name, translation):
     return struct.pack('<IIIII', 0x46546C67, 2, 20 + len(chunk) + len(rest), len(chunk), 0x4E4F534A) + chunk + rest
 
 
+def lift_node(raw, node, old_y, new_y):
+    """Düğümün yerel y'sini `old_y`'den `new_y`'ye taşır (matris ya da translation; NODE_LIFT). İkili bölüm aynı kalır; eski değer tutmazsa hata."""
+    clen = struct.unpack_from('<I', raw, 12)[0]
+    js = json.loads(raw[20:20 + clen].decode('utf-8'))
+    n = js['nodes'][node]
+    if 'matrix' in n: cur, slot, at = n['matrix'], 'matrix', 13
+    else: cur, slot, at = n.setdefault('translation', [0, 0, 0]), 'translation', 1
+    if abs(cur[at] - old_y) > 1e-6: raise ValueError('düğüm %d\'in y\'si %s, beklenen %s' % (node, cur[at], old_y))
+    cur[at] = new_y
+    chunk = json.dumps(js, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    chunk += b' ' * (-len(chunk) % 4)
+    rest = raw[20 + clen:]
+    return struct.pack('<IIIII', 0x46546C67, 2, 20 + len(chunk) + len(rest), len(chunk), 0x4E4F534A) + chunk + rest
+
+
 def two_faced(raw, mi):
     """`mi` malzemesinin üçgenlerini dışa ve içe bakan iki kabuğa çevirir: köşeler üçgen başına ayrı, normal üçgenin yüzünden (ikinci kabukta
     ters). Yeni veri ikili bölümün sonuna eklenir; düğüm, ağ, malzeme ve öteki primitiflerin dizinleri kaymaz. Dönen: (GLB, üçgen sayısı)."""
@@ -395,6 +437,18 @@ def ek5_key(path):
     return ('ortak/' if grp == 'tas' else grp + '/') + name
 
 
+def duvar_table():
+    """Duvar hasarı paketinin modeller.json'u → {"<TESİS>/<ad>": manifest satırı}. Paketin biçimi dosya / ucgen / altAg / min / max (renkAdlari:
+    yıkıkta kalan kare renkleri); satır tek ağlı (meshes 1), malzeme sayısı alt ağ sayısı, ölçü max − min."""
+    rows = json.load(open(os.path.join(BASE, DUVAR_PACKAGE, 'modeller.json'), encoding='utf-8'))
+    out = {}
+    for e in rows:
+        key = e['dosya'][len('glb/'):-len('.glb')]
+        out[key] = dict(tris=e['ucgen'], meshes=1, mats=e['altAg'], min=e['min'], size=[round(b - a, 6) for a, b in zip(e['min'], e['max'])],
+                        colourNames=e.get('renkAdlari'))
+    return out
+
+
 class Glb:
     def __init__(self, grp, name, src=SRC, file=None):
         """`file`: kaynak yolu Unity anahtarından başkaysa (Ek 5 katmanı), src'ye göre ve uzantısız."""
@@ -403,6 +457,9 @@ class Glb:
         self.raw, self.js, self.bin = read_glb(os.path.join(src, self.file + '.glb'))
         if self.key in ADD_NODES:
             self.raw = add_node(self.raw, **ADD_NODES[self.key])
+            self.js['nodes'] = json.loads(self.raw[20:20 + struct.unpack_from('<I', self.raw, 12)[0]].decode('utf-8'))['nodes']
+        if self.key in NODE_LIFT:
+            self.raw = lift_node(self.raw, *NODE_LIFT[self.key])
             self.js['nodes'] = json.loads(self.raw[20:20 + struct.unpack_from('<I', self.raw, 12)[0]].decode('utf-8'))['nodes']
         self.images = []
         for i, im in enumerate(self.js.get('images', [])):
@@ -626,6 +683,21 @@ def main():
         if (key in rev6) == (key in EK5_NEW): errors.append('Ek 5: %s → %s: Rev6 karşılığı %s' % (path, key, 'var' if key in rev6 else 'yok'))
         layer[key] = Glb(*key.split('/'), SRC_EK5, path)
         manifest[key] = ek5_list.get(path)
+    # Duvar hasarı paketinin düzelttiği sağlam modeller (PROMPT.md §5): Ek 5 katmanındakinin yerine; fark yalnız tablodaki düğümlerin yerel y'si
+    replaced = {}
+    for key, spec in DUVAR_REPLACE.items():
+        if key not in layer: errors.append('DUVAR_REPLACE: %s Ek 5 katmanında yok' % key); continue
+        old, new = layer[key], Glb(*key.split('/'), SRC_DUVAR, key)
+        moved = [i for i, (a, b) in enumerate(zip(old.js['nodes'], new.js['nodes'])) if a != b]
+        bad = [i for i in moved if set(old.js['nodes'][i]) != {'matrix', 'mesh'} or
+               [v for j, v in enumerate(old.js['nodes'][i]['matrix']) if j != 13] != [v for j, v in enumerate(new.js['nodes'][i]['matrix']) if j != 13] or
+               abs(new.js['nodes'][i]['matrix'][13] - old.js['nodes'][i]['matrix'][13] - spec['dy']) > 1e-6]
+        if old.bin != new.bin or len(old.js['nodes']) != len(new.js['nodes']) or tuple(moved) != tuple(spec['nodes']) or bad or \
+                any(old.js.get(k) != new.js.get(k) for k in set(old.js) | set(new.js) if k != 'nodes'):
+            errors.append('DUVAR_REPLACE: %s Ek 5\'tekinden başka farklar taşıyor (değişen düğümler %s, uymayan %s)' % (key, moved, bad)); continue
+        replaced[key] = old.file
+        layer[key] = new
+        log.append('duvar hasarı paketi: %s Ek 5 katmanının yerine (düğüm %s yerel y + %g; ikili bölüm aynı)' % (key, ', '.join(map(str, moved)), spec['dy']))
     rev6_images = {im['rawhash']: im for g in rev6.values() for im in g.images}
     twins = {}
     for key, glb in layer.items():
@@ -672,6 +744,43 @@ def main():
         glbs[key] = recoloured[key] = g
         manifest[key] = manifest[RUBBLE_SOURCE]
         log.append('gedik molozu (Ek5-G5) ' + line)
+    # Telsiz istasyonu (22 Aralık 2026): en sonda, var olan bütün adlar önce yerleşir
+    for key in TELSIZ:
+        if key in glbs: errors.append('TELSIZ: %s zaten var' % key); continue
+        glbs[key] = Glb(*key.split('/'), SRC_TELSIZ, key.split('/')[1])
+        manifest[key] = TELSIZ[key]
+    found = sorted(f[:-4] for f in os.listdir(SRC_TELSIZ) if f.endswith('.glb'))
+    if found != sorted(k.split('/')[1] for k in TELSIZ): errors.append('TELSIZ: paketin GLB\'leri tabloyla aynı değil: %s' % found)
+    # Duvar hasarı (23 Aralık 2026): en sonda. Paketin her GLB'si ya tabloda (modeller.json) ya sağlamın düzeltilmişi (DUVAR_REPLACE).
+    duvar = duvar_table()
+    found = sorted(os.path.relpath(os.path.join(d, f), SRC_DUVAR)[:-4].replace(os.sep, '/') for d, _, names in os.walk(SRC_DUVAR) for f in names
+                   if f.endswith('.glb'))
+    if found != sorted(set(duvar) | set(DUVAR_REPLACE)): errors.append('DUVAR: paketin GLB\'leri modeller.json ile aynı değil: %s' % sorted(set(found) ^ (set(duvar) | set(DUVAR_REPLACE))))
+    duvar_twins = []
+    for key, row in duvar.items():
+        if key in glbs: errors.append('DUVAR: %s zaten var' % key); continue
+        g = glbs[key] = Glb(*key.split('/'), SRC_DUVAR, key)
+        manifest[key] = row
+        nodes = [n for n in g.js['nodes'] if 'mesh' in n]
+        prims = g.js['meshes'][0]['primitives'] if len(g.js['meshes']) == 1 else []
+        if len(g.js['nodes']) != 1 or len(nodes) != 1 or any(k in nodes[0] for k in ('matrix', 'translation', 'rotation', 'scale')) or \
+                nodes[0].get('name') != key.split('/')[1]:
+            errors.append('DUVAR: %s tek, dönüşümsüz ve dosyanın adını taşıyan kök düğüm değil' % key)
+        if sorted(p.get('material') for p in prims) != list(range(len(g.js.get('materials', [])))):
+            errors.append('DUVAR: %s her malzemesi tek alt ağ değil' % key)
+        names = [g.js['materials'][p['material']].get('name') for p in prims]
+        kinds = sorted(n for n in names if n and (n.startswith('k') and '_' in n or n.startswith('bavul')))
+        if row['colourNames'] is not None and sorted(row['colourNames']) != kinds:
+            errors.append('DUVAR: %s kare renk adları %s, modeller.json %s' % (key, kinds, sorted(row['colourNames'])))
+        for n, im in enumerate(g.images):
+            if im['rawhash'] in REV6_TWIN:
+                twin = rev6_images[REV6_TWIN[im['rawhash']]]
+                if twin['arr'].shape != im['arr'].shape: errors.append('%s#image%d: Rev6 eşinin ölçüsü başka' % (key, n))
+                duvar_twins.append('%s#image%d' % (key, n))
+                g.images[n] = dict(twin, i=n, twin=True)
+    log.append('duvar hasarı paketi: %d GLB (%d hasarlı, %d yıkık); Rev6 eşinden doku %d%s' % (
+        len(duvar), sum(k.endswith('_hasarli') for k in duvar), sum(k.endswith('_yikik') for k in duvar), len(duvar_twins),
+        ' (' + ', '.join(duvar_twins) + ')' if duvar_twins else ''))
     recolour = set(layer) - EK5_REMODEL - EK5_NEW
     log.append('Ek 5 katmanı: %d GLB = %d yerinde (%d modeli değişen, %d yalnız renk/doku) + %d yeni + %d bayt aynısı + %d referans' % (
         len(ek5_files), len(layer) - len(EK5_NEW), len(EK5_REMODEL), len(recolour), len(EK5_NEW), len(EK5_SAME), len(EK5_REF)))
@@ -694,7 +803,7 @@ def main():
         if not ok_m:
             used = len(set(p.get('material') for me in glb.js['meshes'] for p in me['primitives']))
             text = '%s: malzeme %d (kullanılan %d), manifest %d' % (key, mats, used, e['mats'])
-            if key in layer: errors.append(text)
+            if key in layer or key in TELSIZ or key in duvar: errors.append(text)
             else: notes.append(text + ': GLB esas alınır')
         if not ok_s: errors.append('%s: ölçü %s min %s, manifest %s min %s' % (key, np.round(size, 3).tolist(), np.round(lo, 3).tolist(), e['size'], e['min']))
         for ni, attrs in layouts:
@@ -776,6 +885,8 @@ def main():
             k, m = changed[row[1]][0].split('#m')
             row[0] = rows[k, int(m)][0]
     units, new_sig, splits = {}, {}, []
+    # Duvar hasarı: o ana dek verilmiş adlar (imza → adlar); değeri birebir tutan hasarlı ya da yıkık malzeme önce aynı tesisin adını alır
+    assigned = {}
     users_by_pin = {}
     for (key, mi), (vals, pin) in rows.items():
         if pin is not None: users_by_pin.setdefault(pin, {}).setdefault(signature(vals), []).append('%s#m%d' % (key, mi))
@@ -786,6 +897,9 @@ def main():
             keep = signature(base_vals[pin])
             if keep not in users_by_pin[pin]: errors.append('%s: kullanıcılar ayrıştı, değişmeyeni yok: %s' % (pin, sorted(users_by_pin[pin].values())))
             if sig != keep: name = None
+        if name is None and key in duvar and sig in assigned:
+            same = assigned[sig]
+            name = next((n for n in same if n.startswith('e5b_%s_' % glbs[key].grp)), same[0])
         if name is None:
             name = new_sig.get(sig)
             if name is None:
@@ -798,6 +912,7 @@ def main():
         elif any(units[name][k] != v for k, v in vals.items()): errors.append('%s: aynı adla iki değer (%s)' % (name, where))
         units[name]['users'].append(where)
         rows[key, mi][1] = name
+        if name not in assigned.setdefault(sig, []): assigned[sig].append(name)
     by_sig = {signature({k: v for k, v in u.items() if k not in ('name', 'kind', 'users')}): n for n, u in units.items()}
 
     entries, node_names, node_mats = {}, {}, {}
@@ -901,13 +1016,21 @@ def main():
         if k in layer: d['sourceEk5'] = layer[k].file
         if k in recoloured: d['recolor8'] = k.split('/')[0] + ' (RULE.rubble: ' + RUBBLE_SOURCE + ', Ek5-G5)'
         if k in ROOT_POSE: d['rootPose'] = ROOT_POSE[k]
+        if k in TELSIZ: d['sourcePackage'] = TELSIZ_PACKAGE + '/glb/' + k.split('/')[1] + '.glb'
+        if k in replaced: d['sourceEk5'] = replaced[k]
+        if k in duvar or k in replaced: d['sourcePackage'] = DUVAR_PACKAGE + '/glb/' + k + '.glb'
+        if k in NODE_LIFT: d['nodeLift'] = dict(zip(('node', 'from', 'to'), NODE_LIFT[k]))
+        if k in duvar:
+            # Alt ağ sırasıyla glTF malzeme adları (tek ağ, malzeme başına bir primitif): kare başına rengin yuvaları (k0_uc …, bavul0 …)
+            d['subMeshNames'] = [glbs[k].js['materials'][p['material']].get('name') for p in glbs[k].js['meshes'][0]['primitives']]
         return d
 
     doc = dict(
         _note='Tools/ek4/baskin_glb.py üretir; elle düzenleme. Rev6Ek4MenuGlb.BaskinSet bu dosyadan doku ayarını, e5b_* malzemelerini ve '
               'Prefabs/Rev6Ek4/Baskin/<grup>/<ad> varyantlarını kurar (Node-i → alt ağ başına malzeme). GLB anahtarı "<grup>/<ad>". '
               'rootPose olan GLB sarılı prefab olur (kök → GLB_kok → GLB). glbs\'te olup usedGlbs\'te olmayan GLB yalnız test kâhinidir. '
-              'sourceEk5 olan GLB Ek 5 paketinden gelir; rev9: kit renkleri Rev9 mu (Ek5-C6).',
+              'sourceEk5 olan GLB Ek 5 paketinden gelir; rev9: kit renkleri Rev9 mu (Ek5-C6). sourcePackage: başka paketten (telsiz, duvar hasarı); '
+              'subMeshNames: duvar hasarı modelinin alt ağ sırasıyla glTF malzeme adları; nodeLift: hattın kaldırdığı düğüm.',
         source='Docs/UI_Rev6/uygulama/SonSalter_Rev6_Unity/modeller',
         sourceEk5=EK5_PACKAGE + '/glb/baskin',
         rev9=rev9,

@@ -109,7 +109,7 @@ namespace Corrigible.Core
         /// <summary>
         /// Tesis odası bitti: raporu baskına eklenir (raid_room; a = <see cref="RoomReport.Encode"/>). Simülasyon raporun
         /// Decode(Encode) kopyasını saklar: çağıranın nesnesi saklanmaz, yeniden oynatmayla aynı nesne. Ekibin girdiği oda (teyp)
-        /// bilinir. Fon, RNG ve olay değişmez.
+        /// bilinir. RNG ve olay değişmez.
         /// </summary>
         public ActResult AdvanceRaidRoom(RoomReport r) => RunCommand(() =>
         {
@@ -117,8 +117,7 @@ namespace Corrigible.Core
             if (why != null) return ActResult.Fail(why);
             S.Raid.Reports.Add(RoomReport.Decode(r.Encode()));
             // Teyp: ekibin girdiği oda kayda geçer, planı harekât boyunca bilinir (oda emirden dizinle; Ek 5'te saldırı odası)
-            // Öğretici baskın: ekip kanadın odasını görmedi, plan öğrenilmez
-            if (!S.Raid.Params.Tutorial) LearnFacilityRoom(RaidChain.RoomIdAt(S.Raid.Params, r.Room));
+            LearnFacilityRoom(RaidChain.RoomIdAt(S.Raid.Params, r.Room));
             return ActResult.Success();
         }, "raid_room", r?.Encode());
 
@@ -141,7 +140,7 @@ namespace Corrigible.Core
         /// <summary>
         /// Sunucu ödülü (server_reward; a: bölge, b: "tarif" | "kazanim"): tarif <see cref="FacilityState.Recipes"/>'e, kazanım
         /// <see cref="FacilityState.Perks"/>'e eklenir; bekleyen ödül boşalır. Seçilmeyen seçenek o harekâtta hiçbir yolla gelmez
-        /// (bölge başına tek ödül, <see cref="LiberationRegionState.Rewarded"/>). Fon ve RNG değişmez. Aşama 10: önlem defteri açıkken cevap
+        /// (bölge başına tek ödül, <see cref="LiberationRegionState.Rewarded"/>). RNG değişmez. Aşama 10: önlem defteri açıkken cevap
         /// tarifi seçilince temellerinden birinin başlamamış taslak iş emri iptal edilir (ileti bunu söyler).
         /// </summary>
         public ActResult ChooseServerReward(string regionId, string choice) => RunCommand(() =>
@@ -293,17 +292,10 @@ namespace Corrigible.Core
             {
                 var plan = FacilityPlan;
                 var next = plan == null ? null : NextLiberationSector(S.Liberation?.CurrentRegion);
-                // Öğretici baskın (TutorialRoom): kanat eğitim odasında alınacak; gerçek odası alınınca evraktan bilinir, dinleme ona puan harcamaz
-                if (next != null && NextRaidIsTutorial(next)) return null;
                 var room = next == null ? null : plan.Room(next.Id, FacilityMaps.AttackIndex);
                 return room == null || FacilityKnown(room.Id) ? null : room;
             }
         }
-
-        /// <summary>Kanadın sıradaki emri eğitim odasında mı (<see cref="TutorialRoom.NextIsTutorial"/>; emirden önce). Yalnız okur.</summary>
-        /// Yalnız cephenin (seçili bölgenin) sıradaki kanadı: başka bölgenin ilk kanadı eğitim odası sayılmaz (inceleme, 21 Aralık 2026).
-        public bool NextRaidIsTutorial(LiberationSectorState sector) => sector != null && S.Liberation != null
-            && sector.Region == S.Liberation.CurrentRegion && NextLiberationSector(sector.Region) == sector && TutorialRoom.NextIsTutorial(B, S.Raids, sector);
 
         void LearnFacilityRoom(string roomId)
         {

@@ -476,7 +476,9 @@ namespace Corrigible.Desk.Tests
         /// dağılmış bavulları) tesisin recolor8.js kuralıyla boyanmış alır: ağları EDDY'ninkiyle aynı, malzemeleri EDDY'ninki; yalnız EMBER'in
         /// _maxL'i üç malzemeyi koyulaştırır. Tahta ölçek 1 ile ve 90° adımlarla koyar; çarpıştırıcı ve RaidPiece yok (süs); malzemeler URP Lit,
         /// ışımasız, YZ kırmızısı yok; tasarımın ölçüsünde alçak (≤ 0,30) ve karenin çevresinde (yatay ≤ 0,56: bavulların kırıntısı karenin
-        /// kenarına taşar, tasarımdaki gibi).
+        /// kenarına taşar, tasarımdaki gibi). Duvar hasarından beri (SonSalter_DuvarHasari §1, 23 Aralık 2026) molozu yalnız raf duvarı, kit
+        /// sayfaları ve yıkığı olmayan kit kullanır: düz duvar ve ayrık blok kendi <c>_yikik</c> modeline döner (altı tesisin boyalı bavul molozu
+        /// duvarda yok), yıkık model ve moloz dönmez (yaw 0). Yıkık modellerin ölçüsü RaidWallDamageTests'te (paketin modeller.json'u).
         /// </summary>
         [Test]
         public void EveryRegionKit_HasTheDesignWallRubble()
@@ -499,9 +501,11 @@ namespace Corrigible.Desk.Tests
                 var source = PrefabUtility.GetCorrespondingObjectFromSource(prefab);
                 Assert.IsNotNull(source, id + ": GLB varyantı");
                 Assert.AreEqual(Rev6Paths.Ek4AssetsDir + "/Baskin/Glb/" + fac + "/gedik_molozu.glb", AssetDatabase.GetAssetPath(source), id);
-                Assert.AreSame(prefab, lib.BreachRubble(kit, out var scale), id + ": tahtanın gedik dalı kitin molozunu kullanır");
+                Assert.AreSame(prefab, lib.BreachRubble(kit, out var scale), id + ": raf duvarının gedik dalı kitin molozunu kullanır");
                 Assert.AreEqual(Vector3.one, scale, id + ": kendi ölçüsünde");
-                foreach (int tile in Enumerable.Range(0, 64)) Assert.AreEqual(0, lib.BreachRubbleYaw(kit, tile) % 90, id + ": 90° adımlar");
+                Assert.IsNotNull(kit.WallModel(false, RaidRoomKit.Broken)?.mesh, id + ": düz duvar kendi yıkığına döner (moloz duvarda kullanılmaz)");
+                Assert.IsNotNull(kit.WallModel(true, RaidRoomKit.Broken)?.mesh, id + ": ayrık blok kendi yıkığına döner");
+                foreach (int tile in Enumerable.Range(0, 64)) Assert.AreEqual(0f, lib.BreachRubbleYaw(kit, tile), id + ": dönmez (SonSalter_DuvarHasari §1)");
 
                 var renderers = prefab.GetComponentsInChildren<Renderer>(true);
                 Assert.Greater(renderers.Length, 0, id);

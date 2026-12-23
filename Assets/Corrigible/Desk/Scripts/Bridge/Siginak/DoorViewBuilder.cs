@@ -157,13 +157,12 @@ namespace Corrigible.Desk.Bridge
             string why = sim.DoorAnswerCheck(o.Id);
             var e = sim.DoorOptionEffect(o.Id);
             var b = new DoorButtonData { Id = o.Id, Label = Loc.T(o.Label) };
-            var (supplies, materials, fon) = Shortfall(sim, o, e);
-            if (why != null && (supplies || materials || fon))
+            var (supplies, materials) = Shortfall(sim, o, e);
+            if (why != null && (supplies || materials))
             {
                 // Yetersiz kaynak: satır açık kalır, eksik kalem üstü çizik; basınca komut denenir, teleks gerekçeyi basar
                 b.State = SlipButtonState.Short;
-                b.Detail = Price(e, supplies, materials, fon) + " · " +
-                           (supplies ? Loc.T("erzak yetersiz") : materials ? Loc.T("malzeme yetersiz") : Loc.T("fon yetersiz"));
+                b.Detail = Price(e, supplies, materials) + " · " + (supplies ? Loc.T("erzak yetersiz") : Loc.T("malzeme yetersiz"));
             }
             else if (why != null)
             {
@@ -182,11 +181,10 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>Seçeneği yalnız bedeli engelliyor mu: hangi kalem eksik (koşul, son, baskın engeliyse hiçbiri).</summary>
-        static (bool supplies, bool materials, bool fon) Shortfall(Simulation sim, DoorOption o, DoorEffect e)
+        static (bool supplies, bool materials) Shortfall(Simulation sim, DoorOption o, DoorEffect e)
         {
             if (!o.Paid || e == null || sim.S.Ending != null || sim.S.Raid != null || o.Need?.Invoke(sim) != null) return default;
-            return (e.Supplies < 0 && sim.Shelter.Supplies < -e.Supplies - 1e-9, e.Materials < 0 && sim.Shelter.Materials < -e.Materials - 1e-9,
-                e.Fon < 0 && sim.S.Fon < -e.Fon - 1e-9);
+            return (e.Supplies < 0 && sim.Shelter.Supplies < -e.Supplies - 1e-9, e.Materials < 0 && sim.Shelter.Materials < -e.Materials - 1e-9);
         }
 
         /// <summary>Gerekçe sağ sütunda küçük harfle ve noktasız (“revirde görevli yok”); kısaltma ile başlıyorsa olduğu gibi.</summary>
@@ -197,17 +195,16 @@ namespace Corrigible.Desk.Bridge
             return DeskText.Lower(s.Substring(0, 1), DeskFormat.Lang) + s.Substring(1);
         }
 
-        /// <summary>Seçeneğin bedeli (“−5 erzak · −10 fon”); bedel yoksa null.</summary>
-        public static string Price(DoorEffect e) => Price(e, false, false, false);
+        /// <summary>Seçeneğin bedeli (“−5 erzak · −10 malzeme”); bedel yoksa null. Fon 23 Aralık 2026'da kalktı.</summary>
+        public static string Price(DoorEffect e) => Price(e, false, false);
 
-        static string Price(DoorEffect e, bool strikeSupplies, bool strikeMaterials, bool strikeFon)
+        static string Price(DoorEffect e, bool strikeSupplies, bool strikeMaterials)
         {
             if (e == null) return null;
             var parts = new List<string>();
             string Strike(string s, bool on) => on ? "<s>" + s + "</s>" : s;
             if (e.Supplies < 0) parts.Add(Strike(Loc.F("{0} erzak", DeskFormat.Signed(e.Supplies, 0)), strikeSupplies));
             if (e.Materials < 0) parts.Add(Strike(Loc.F("{0} malzeme", DeskFormat.Signed(e.Materials, 0)), strikeMaterials));
-            if (e.Fon < 0) parts.Add(Strike(Loc.F("{0} fon", DeskFormat.Signed(e.Fon, 0)), strikeFon));
             return parts.Count == 0 ? null : string.Join(" · ", parts);
         }
 
@@ -217,7 +214,6 @@ namespace Corrigible.Desk.Bridge
             var parts = new List<string>();
             if (System.Math.Abs(v.Supplies) >= 0.05) parts.Add(Loc.F("Erzak {0}", DeskFormat.Signed(v.Supplies, 0)));
             if (System.Math.Abs(v.Materials) >= 0.05) parts.Add(Loc.F("Malzeme {0}", DeskFormat.Signed(v.Materials, 0)));
-            if (System.Math.Abs(v.Fon) >= 0.05) parts.Add(Loc.F("Fon {0}", DeskFormat.Signed(v.Fon, 0)));
             if (v.Population != 0) parts.Add(Loc.F("Sakin {0}", DeskFormat.Signed(v.Population, 0)));
             if (v.Plates != 0) parts.Add(Loc.F("Zırh plakası {0}", DeskFormat.Signed(v.Plates, 0)));
             if (v.Healed > 0) parts.Add(Loc.F("{0} yara sarıldı", v.Healed));

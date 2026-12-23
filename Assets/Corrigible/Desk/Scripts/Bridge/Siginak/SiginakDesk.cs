@@ -65,8 +65,6 @@ namespace Corrigible.Desk.Bridge
         [SerializeField] SiginakBriefing briefing;
         [Tooltip("Sığınağın kapısı: 4 · KAPI tuşu bekleyen ziyaretçinin kâğıdını açar (Revizyon 2).")]
         [SerializeField] SiginakDoor door;
-        [Tooltip("Eğitim notu: başka kâğıt açık değilken Esc notları kapatır (Revizyon 2).")]
-        [SerializeField] SiginakTutorial tutorial;
         [SerializeField] PlanningBoardPresenter planningBoard;
         [Tooltip("Kartlı oyunun vardiya kapanışı (Revizyon 3 · R19): şalter kilidi, ön kontrol, K6'nın Esc / sağ tık sırası.")]
         [SerializeField] SiginakShiftClose shiftClose;
@@ -91,8 +89,6 @@ namespace Corrigible.Desk.Bridge
             DoorEmptyLine = Loc.N("Kapıda kimse yok.");
 
         bool countersShown;
-        /// <summary>Rehber (vardiya şalterinin ilk baskın mührü <see cref="SiginakTutorial.SealsShift"/>'i okur).</summary>
-        public SiginakTutorial Tutorial => tutorial;
         // İFŞA şeridi: son gösterilen değer, KONUM kuruluşu ve tutanak kapanınca bekleyen dikkat flaşı (KOS aşama 6)
         int shownExposure = -1;
         bool shownPending, flashPending;
@@ -172,11 +168,10 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Esc: kartlı oyunda K6'da vardiya kapanışı (açık kapak, yoksa masaya); öteki pozlarda harita fişi / figür taşıma, açık
-        /// şalter kapağı, sonra eğitim notu. Bir şey yaptıysa true (ayarlar açılmaz).
+        /// şalter kapağı. Bir şey yaptıysa true (ayarlar açılmaz).
         /// </summary>
         public bool HandleEscape() => ShiftCloseActive && rig != null && rig.Current == SiginakPose.ShiftClose && shiftClose.HandleEscape() ||
-            map != null && map.isActiveAndEnabled && map.HandleEscape() || shiftSwitch != null && shiftSwitch.Cancel() ||
-            tutorial != null && tutorial.isActiveAndEnabled && tutorial.HandleEscape();
+            map != null && map.isActiveAndEnabled && map.HandleEscape() || shiftSwitch != null && shiftSwitch.Cancel();
 
         /// <summary>Kartlı oyun ve kapanış bağlı: şalterin kilidi, ön kontrolü ve K6 girdisi <see cref="SiginakShiftClose"/>'ta.</summary>
         bool ShiftCloseActive => shiftClose != null && Sim?.Board != null;
@@ -261,7 +256,7 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Deneme kısayolu: on iki bölgeyi özgür sayar (<see cref="Simulation.DevFreeAllRegions"/>; kayda girer, kayıttan devamda da özgür),
-        /// son şalterin mührü kırılır. Haritanın "BÖLGE ÖZGÜR" dizisi oynamaz (baskın yok, fon verilmedi; kamera yerinde kalır). Sonuç ya da
+        /// son şalterin mührü kırılır. Haritanın "BÖLGE ÖZGÜR" dizisi oynamaz (baskın yok; kamera yerinde kalır). Sonuç ya da
         /// reddin nedeni teleksin son şalter satırında. Masa meşgulken (kâğıt, olay, ödül, dizi) bir şey yapmaz.
         /// </summary>
         internal ActResult DevFreeRegions()
@@ -427,10 +422,11 @@ namespace Corrigible.Desk.Bridge
             if (sim == null) return;
             var shelter = sim.Shelter;
             var lib = sim.S.Liberation;
-            counters.Show(surface.Shift, sim.S.Fon, shelter.Supplies, ShelterLogic.SuppliesCapacity(shelter, sim.B), shelter.Materials,
+            // Sayaç rayı (22 Aralık 2026): FON sayacı kalktı (fon 23 Aralık 2026'da oyundan da kalktı)
+            counters.Show(surface.Shift, shelter.Supplies, ShelterLogic.SuppliesCapacity(shelter, sim.B), shelter.Materials,
                 lib.Regions.Count(r => r.Completed), lib.Regions.Count, sim.S.Trust, sim.TrustMax, animate, stagger, shiftRoll, slips, roll);
             if (alarm != null)
-                alarm.Show(sim.S.Alarm, sim.B.liberationAlarmThreshold, animate, stagger * 6,
+                alarm.Show(sim.S.Alarm, sim.B.liberationAlarmThreshold, animate, stagger * 5,
                     // Tesis aşama 11 (§8.1): savunma açıkken eşikte kuşatma kurulur (karar sonraki vardiya)
                     FacilityDefenseText.On(sim)
                         ? FacilityDefenseText.AlarmHover(sim, DeskFormat.Number(sim.B.liberationAlarmThreshold, 0), ShelterViewBuilder.Rate(sim.AlarmPerShift))

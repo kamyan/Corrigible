@@ -42,7 +42,8 @@ namespace Corrigible.Core
         public List<RoomMachine> Machines = new List<RoomMachine>();
         /// <summary>Odadaki bütün nesneler (y, x sırası); olay nesneleri (tüp, kaynak kolu, enkaz) hariç.</summary>
         public List<RoomObject> Objects = new List<RoomObject>();
-        /// <summary>Yıkılan duvarlar, y*8+x (tahtanın Rubble sırası): dinamit, lokum ve itilen makinenin ikinci vuruşu (21 Aralık 2026).</summary>
+        /// <summary>Yıkılan duvarlar, y*8+x (tahtanın Rubble sırası): dinamit, lokum, itilen makinenin ikinci vuruşu (21 Aralık 2026) ve
+        /// duvara ikinci kez çarpan robot (23 Aralık 2026).</summary>
         public List<int> Rubble = new List<int>();
         /// <summary>Tesis hamleleri (aşama 6): odada yerde kalan yükün karesi (y*8+x; −1 yok), bu ziyarette kalkan kepenkler (y*8+x,
         /// tahtanın y, x sırası), bu ziyarette büyük sandık açıldı mı.</summary>

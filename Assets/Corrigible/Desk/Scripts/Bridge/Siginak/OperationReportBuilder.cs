@@ -8,8 +8,8 @@ namespace Corrigible.Desk.Bridge
     /// <summary>
     /// Operasyon raporunun içeriği (Revizyon 2 · S7c/S7d; görünüm <see cref="OperationReportView"/>). Başlık sonucu söyler
     /// (SEKTÖR GERİ ALINDI / SEKTÖR İŞGAL ALTINDA), altında tek cümle (bölgenin kalan sektörü ya da “Ekip geri döndü…”;
-    /// Teknisyen yedeksiz düştüyse ya da güven azaldıysa onun uyarısı). Başarılıda KAZANÇ gözleri (FON, HAMMADDE, ERZAK,
-    /// KURTULAN) ve sayaçların ± fişleri; başarısızda ödül alanı yok, YZ alarmı ölçekle. SONUÇLAR: sektör, kırılan sivil
+    /// Teknisyen yedeksiz düştüyse ya da güven azaldıysa onun uyarısı). Başarılıda KAZANÇ gözleri (HAMMADDE, ERZAK,
+    /// KURTULAN; FON 23 Aralık 2026'da kalktı) ve sayaçların ± fişleri; başarısızda ödül alanı yok, YZ alarmı ölçekle. SONUÇLAR: sektör, kırılan sivil
     /// sunucu, ekip (düşen, yeni yara, kırılan plaka), sivil güven, YZ alarmı ve karşı saldırı; tesiste açılan büyük sandık
     /// sektör satırından hemen sonra. Yalnız simülasyonu okur.
     /// Rev6 Aşama 3 (OP): aynı veriden kâğıdın düzeni de kurulur (<see cref="Structure"/>): bölge · kanat başlığı ve bina · tur alt
@@ -96,7 +96,6 @@ namespace Corrigible.Desk.Bridge
             // KAZANÇ ve fişler yalnız başarılı raporda (başarısızda ödül alanı hiç çıkmaz)
             if (log.Success && reward != null)
             {
-                d.Gains.Add(Gain(reward.Fon, Loc.T("FON")));
                 if (sim.Board != null)
                 {
                     d.Gains.Add(Gain(reward.Supplies, Loc.T("ERZAK")));
@@ -110,9 +109,9 @@ namespace Corrigible.Desk.Bridge
                     d.Gains.Add(Gain(reward.Supplies, Loc.T("ERZAK")));
                     d.Gains.Add(Gain(reward.Residents, Loc.T("KURTULAN")));
                 }
-                d.Slips[1] = Slip(reward.Fon);
-                d.Slips[2] = Slip(reward.Supplies);
-                d.Slips[3] = Slip(reward.Materials);
+                // Sayaç rayı (22 Aralık 2026): FON raydan kalktı (fon 23 Aralık 2026'da oyundan da kalktı)
+                d.Slips[1] = Slip(reward.Supplies);
+                d.Slips[2] = Slip(reward.Materials);
             }
 
             var sectorRow = new OperationRow
@@ -404,7 +403,7 @@ namespace Corrigible.Desk.Bridge
             return t;
         }
 
-        /// <summary>KAZANÇ: sıfır olmayan kazançlar tek satırda ("FON +12 · ERZAK +3 …"), büyük sandık ayrı satır; başarısızda "—".</summary>
+        /// <summary>KAZANÇ: sıfır olmayan kazançlar tek satırda ("ERZAK +3 · METAL +2 …"), büyük sandık ayrı satır; başarısızda "—".</summary>
         static OperationBlock GainsBlock(OperationReportData d, Simulation sim, RaidLogEntry log, LiberationRaidReward reward)
         {
             var b = new OperationBlock { Title = d.GainsTitle };

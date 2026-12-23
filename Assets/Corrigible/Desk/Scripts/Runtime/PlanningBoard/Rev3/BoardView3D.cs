@@ -41,8 +41,8 @@ namespace Corrigible.Desk
         [Tooltip("Tesis aşama 5 · GÖZETİM cebinin görünen parçaları (TXT_P_gozet plakası, Gözetim bandı): yalnız " +
                  "anlık görüntünün WatchOpen'ı (BoardDropRules.WatchOpen) doğruyken etkin; sahnede kapalı kaydedilir.")]
         [SerializeField] GameObject[] watchParts = new GameObject[0];
-        [Tooltip("Deste tepsisinin tık çarpıştırıcısı: destenin yerinde (718 mm, GÖZETİM açık da kapalı da; Ek 5 · F5). Rehberin \"person\" " +
-                 "adımı bunu gösterir. Sahnede elle yerleştirildi; token değişirse yalnız x'i izler.")]
+        [Tooltip("Deste tepsisinin tık çarpıştırıcısı: destenin yerinde (718 mm, GÖZETİM açık da kapalı da; Ek 5 · F5). " +
+                 "Sahnede elle yerleştirildi; token değişirse yalnız x'i izler.")]
         [SerializeField] BoxCollider deckTray;
         // Son çizimin GÖZETİM durumu (destenin yeri; SetWatchVisible yazar)
         bool watchOpen;
@@ -453,31 +453,6 @@ namespace Corrigible.Desk
 
         /// <summary>Tepsinin çarpıştırıcısı (testler okur).</summary>
         public BoxCollider DeckTray => deckTray;
-
-        /// <summary>Panonun bir alanının dünyadaki dört köşesi (rehberin işaretçisi, 2026-11-24; pano dünyada dönük olduğu için kutu değil
-        /// köşeler): "depot" DEPO'nun görünen yeri, "bosta" BOŞTA destesi, öbürü görev cebi (<see cref="BoardLayout.Pocket"/>); kart kökü ya da alan
-        /// yoksa false. Yalnız okur.</summary>
-        public bool PocketCorners(string job, Vector3[] corners)
-        {
-            if (corners == null || corners.Length < 4) return false;
-            // BOŞTA destesi: tepsinin kendisi (tık ve sürükleme alanı); kutunun yerel köşeleri dünyaya
-            if (job == "bosta" && deckTray != null && deckTray.enabled)
-            {
-                var t = deckTray.transform; var c = deckTray.center; var e = deckTray.size * 0.5f;
-                corners[0] = t.TransformPoint(c + new Vector3(-e.x, -e.y, 0)); corners[1] = t.TransformPoint(c + new Vector3(e.x, -e.y, 0));
-                corners[2] = t.TransformPoint(c + new Vector3(e.x, e.y, 0)); corners[3] = t.TransformPoint(c + new Vector3(-e.x, e.y, 0));
-                return true;
-            }
-            if (cardRoot == null) return false;
-            var r = job == "depot" ? BoardLayout.DepotFrame : BoardLayout.Pocket(job);
-            if (r.width <= 0 || r.height <= 0) return false;
-            float z = BoardLayout.CardZ(BoardLayout.PocketLevel);
-            corners[0] = cardRoot.TransformPoint(BoardLayout.MmToLocal(new Vector2(r.xMin, r.yMin), z));
-            corners[1] = cardRoot.TransformPoint(BoardLayout.MmToLocal(new Vector2(r.xMax, r.yMin), z));
-            corners[2] = cardRoot.TransformPoint(BoardLayout.MmToLocal(new Vector2(r.xMax, r.yMax), z));
-            corners[3] = cardRoot.TransformPoint(BoardLayout.MmToLocal(new Vector2(r.xMin, r.yMax), z));
-            return true;
-        }
 
         /// <summary>Üst sıranın dinamik süsleri (Ek 4 · E3 11a; testler okur).</summary>
         public BoardTopRowView TopRow => topRow;

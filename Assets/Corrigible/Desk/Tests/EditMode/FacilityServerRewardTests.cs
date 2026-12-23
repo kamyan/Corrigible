@@ -152,11 +152,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(SlipActionState.Disabled, slip.ActionState);
             Assert.AreEqual("ÖDÜL SEÇİLMEDİ", slip.ActionNote);
             Assert.AreEqual("Önce sunucu ödülünü seç: tarif ya da kazanım.", slip.Reason);
-            double fon = sim.S.Fon;
-            sim.S.Fon = 0;
-            Assert.IsFalse(TelexReasons.RaidFundsOnly(sim, next.Id), "fon kısa uyarısı ödül kilidini örtmez");
             StringAssert.Contains("Önce sunucu ödülünü seç", TelexReasons.Raid(sim, next.Id));
-            sim.S.Fon = fon;
             StringAssert.Contains("Önce sunucu ödülünü seç", TelexReasons.Pick(sim));
             Assert.IsFalse(sim.StartLiberationRaid(next.Id).Ok, "Core baskın emrini reddeder");
             var crt = CrtViewBuilder.Screen(sim, false);

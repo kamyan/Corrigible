@@ -7,9 +7,9 @@ using Corrigible.Core;
 namespace Corrigible.Desk.Bridge
 {
     /// <summary>
-    /// Vardiya raporu (Revizyon 2 · S5): kol inmeden önceki ve sonraki anlık görüntüden, vardiyanın fon hareketlerinden ve
-    /// teleksin YAPILAMADI satırlarından raporu kurar. Başta üç göz (ERZAK n vardiya yeter · YZ ALARMI ölçekle · FON); erzak ve
-    /// alarm dökümde bir daha yazılmaz. Karşı saldırıda raporun başına kutu girer, alarm gözü eşikte kırmızıdır. Sayılar
+    /// Vardiya raporu (Revizyon 2 · S5): kol inmeden önceki ve sonraki anlık görüntüden ve teleksin YAPILAMADI satırlarından
+    /// raporu kurar. Başta iki göz (ERZAK n vardiya yeter · YZ ALARMI ölçekle; FON gözü, fon defteri ve gelir 23 Aralık 2026'da
+    /// fonla birlikte kalktı); erzak ve alarm dökümde bir daha yazılmaz. Karşı saldırıda raporun başına kutu girer, alarm gözü eşikte kırmızıdır. Sayılar
     /// simülasyondan gelir; formüller yalnız açıklama satırıdır (Soru 6): ayrı satırlar <see cref="Balance"/> değerlerinden,
     /// toplam simülasyonun net değişiminden. İkisi tutmazsa (depo sınırı, erzakın bitmesi) araya düzeltme satırı girer.
     /// İşaret ve renk kuralı (+ yeşil, − mürekkep, ±0 gri, kırmızı yalnız eşik ve işgal) <see cref="ToneColor"/>'da.
@@ -31,7 +31,7 @@ namespace Corrigible.Desk.Bridge
             var hit = string.IsNullOrEmpty(sim.S.LastCounterattack) ? null : sim.LiberationSector(sim.S.LastCounterattack);
             var snap = new ShiftSnapshot
             {
-                shift = sim.S.Day + 1, fon = sim.S.Fon,
+                shift = sim.S.Day + 1,
                 freeRegions = lib.Regions.Count(r => r.Completed), regions = lib.Regions.Count,
                 population = s.Population, idle = ShelterLogic.AvailableWorkers(s),
                 supplies = s.Supplies, suppliesCapacity = ShelterLogic.SuppliesCapacity(s, b),
@@ -54,41 +54,8 @@ namespace Corrigible.Desk.Bridge
             return snap;
         }
 
-        /// <summary>Bu vardiyanın fon hareketleri (gelir hariç; geliri adım yazar). Kol inmeden önce alınır.</summary>
-        public static List<ShiftLedgerEntry> Ledger(Simulation sim)
-        {
-            int day = sim.S.Day;
-            var moves = sim.TransactionLedger.Where(t => t.Day == day && t.Kind != "income" && t.Fon != 0).ToList();
-            // Ödül kaydı baskın sonucunun kodunu taşır; sektör aynı günün başarılı baskın kayıtlarından sırayla
-            // Tesis aşama 11 (§8.6): savunma fon hareketi yazmaz; eşleme kaymasın diye atlanır
-            var wins = sim.S.RaidLog.Where(l => l.Day == day && l.Success && l.SectorId != null && !FacilityDefenseText.IsDefense(l)).ToList();
-            int win = 0;
-            var list = new List<ShiftLedgerEntry>();
-            for (int i = 0; i < moves.Count; i++)
-            {
-                var t = moves[i];
-                var e = new ShiftLedgerEntry { kind = t.Kind, id = t.Id, fon = t.Fon };
-                switch (t.Kind)
-                {
-                    case "liberation_raid":
-                        e.number = (sim.LiberationSector(t.Id)?.Index ?? -1) + 1;
-                        break;
-                    case "raidres":
-                        if (win < wins.Count) { e.id = wins[win].SectorId; e.number = (sim.LiberationSector(e.id)?.Index ?? -1) + 1; win++; }
-                        break;
-                    case "shelter_upgrade":
-                        int later = moves.Skip(i + 1).Count(x => x.Kind == "shelter_upgrade" && x.Id == t.Id);
-                        e.number = (sim.Shelter.Room(t.Id)?.Level ?? 0) - later;
-                        break;
-                }
-                list.Add(e);
-            }
-            return list;
-        }
-
         public static ShiftRates Rates(Balance b) => new ShiftRates
         {
-            dailyFunds = b.liberationDailyFunds, regionIncome = b.liberationRegionIncome,
             suppliesPerWorker = b.shelterSuppliesPerWorker, suppliesPerResident = b.shelterSuppliesPerResident,
             starvingMultiplier = b.shelterStarvingWorkMultiplier, workersPerLevel = b.shelterWorkersPerLevel,
             platesPerWorker = b.shelterPlatesPerWorker, plateMaterials = b.shelterPlateMaterials, healPerWorker = b.shelterHealPerWorker,
@@ -96,14 +63,12 @@ namespace Corrigible.Desk.Bridge
             counterattackTrust = b.liberationCounterattackTrust,
         };
 
-        /// <summary>Adımdan sonra: kapanış öncesi görüntü + defter + hatalarla raporun girdisi (teleks kodu sonra yazılır).</summary>
-        public static ShiftReportInput Input(Simulation sim, ShiftSnapshot before, List<ShiftLedgerEntry> ledger, IEnumerable<TelexLine> failures)
+        /// <summary>Adımdan sonra: kapanış öncesi görüntü + hatalarla raporun girdisi (teleks kodu sonra yazılır).</summary>
+        public static ShiftReportInput Input(Simulation sim, ShiftSnapshot before, IEnumerable<TelexLine> failures)
         {
-            var income = sim.S.LastIncome;
             var input = new ShiftReportInput
             {
-                before = before, after = Capture(sim), ledger = ledger ?? new List<ShiftLedgerEntry>(),
-                incomeCentral = income.Central, incomeRegional = income.RegionalBase,
+                before = before, after = Capture(sim),
                 failures = failures?.ToList() ?? new List<TelexLine>(),
                 rates = Rates(sim.B),
                 door = (sim.S.Door?.Log ?? new List<DoorVisit>()).Skip(before.doorVisits).Where(v => v.Auto).Select(v => new ShiftDoorEntry
@@ -168,7 +133,6 @@ namespace Corrigible.Desk.Bridge
                 Title = Loc.F("VARDİYA RAPORU · {0:000}", b.shift),
                 Sub = Loc.F("{0:000} → {1:000} · bir gün ilerledi", b.shift, a.shift),
                 Stamp = Loc.T("KAPANDI"),
-                FundsTitle = Loc.T("FON · GELİR / GİDER"),
                 ProductionTitle = Loc.T("ÜRETİM VE TÜKETİM"),
                 TeamTitle = Loc.T("EKİP"),
                 FailedTitle = Loc.T("YAPILAMADI"),
@@ -176,7 +140,6 @@ namespace Corrigible.Desk.Bridge
                 Hint = Loc.T("rapor EVRAK tepsisine dosyalanır"),
             };
 
-            Funds(input, d);
             Production(input, d);
             Summary(input, d);
             Counterattack(input, d);
@@ -186,29 +149,11 @@ namespace Corrigible.Desk.Bridge
             foreach (var f in input.failures.Take(MaxFailures)) d.Failures.Add((f.code, f.message));
             if (input.failures.Count > MaxFailures) d.MoreFailures = Loc.F("… ve {0} satır daha", input.failures.Count - MaxFailures);
 
+            // Sayaç rayı (22 Aralık 2026): fişler CounterBank.Slot sırasıyla (FON sayacı kalktı; fon 23 Aralık 2026'da oyundan kalktı)
             d.Slips[0] = (Delta(a.shift - b.shift, 0), Tone(a.shift - b.shift, 0));
-            d.Slips[1] = (Delta(a.fon - b.fon, 1), Tone(a.fon - b.fon, 1));
-            d.Slips[2] = (Delta(a.supplies - b.supplies, 1), Tone(a.supplies - b.supplies, 1));
-            d.Slips[3] = (Delta(a.materials - b.materials, 1), Tone(a.materials - b.materials, 1));
+            d.Slips[1] = (Delta(a.supplies - b.supplies, 1), Tone(a.supplies - b.supplies, 1));
+            d.Slips[2] = (Delta(a.materials - b.materials, 1), Tone(a.materials - b.materials, 1));
             return d;
-        }
-
-        static void Funds(ShiftReportInput input, ShiftReportData d)
-        {
-            var b = input.before;
-            var a = input.after;
-            var r = input.rates;
-            d.Opening = b.fon - input.ledger.Sum(e => e.fon);
-            d.Income = input.incomeCentral + input.incomeRegional;
-            d.Closing = a.fon;
-            d.Funds.Add(Row(Loc.T("Açılış"), null, DeskFormat.Number(d.Opening, 1), ReportTone.Plain));
-            foreach (var e in input.ledger) d.Funds.Add(Row(LedgerLabel(e), null, Delta(e.fon, 1), Tone(e.fon, 1)));
-            d.Funds.Add(Row(Loc.T("Vardiya geliri"), Loc.F("{0} + {1} × {2} özgür bölge", Compact(r.dailyFunds), Compact(r.regionIncome), b.freeRegions),
-                Delta(d.Income, 1), Tone(d.Income, 1)));
-            // Adımda gelirden başka fon hareketi olduysa (bugün yok) rapor yine kapanışa çıkar
-            double other = a.fon - b.fon - d.Income;
-            if (Math.Abs(other) >= 0.05) d.Funds.Add(Row(Loc.T("Diğer"), null, Delta(other, 1), Tone(other, 1)));
-            d.Funds.Add(Total(Loc.T("Kapanış"), DeskFormat.Number(d.Closing, 1), ReportTone.Plain));
         }
 
         static void Production(ShiftReportInput input, ShiftReportData d)
@@ -253,9 +198,9 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>
-        /// Üç göz (S5): ERZAK (yeni değer / sınır, “n vardiya yeter” S3'ün hesabıyla), YZ ALARMI (değer / eşik, on adımlık
-        /// ölçek, “4 → 5 · 10'da karşı saldırı”; karşı saldırıda eşik kırmızı “9 → 10 · EŞİK”), FON (önce → sonra). Alarm notu
-        /// özetin altında (karşı saldırıda yok).
+        /// İki göz (S5): ERZAK (yeni değer / sınır, “n vardiya yeter” S3'ün hesabıyla), YZ ALARMI (değer / eşik, on adımlık
+        /// ölçek, “4 → 5 · 10'da karşı saldırı”; karşı saldırıda eşik kırmızı “9 → 10 · EŞİK”). FON gözü 23 Aralık 2026'da fonla
+        /// birlikte kalktı. Alarm notu özetin altında (karşı saldırıda yok).
         /// </summary>
         static void Summary(ShiftReportInput input, ShiftReportData d)
         {
@@ -297,14 +242,6 @@ namespace Corrigible.Desk.Bridge
                 d.AlarmCells = Math.Max(0, Math.Min(steps, (int)Math.Floor(a.alarm + 1e-9)));
                 d.AlarmNote = Loc.T("Alarmı her vardiya ve her başarısız baskın yükseltir. Eşikte alarm sıfırlanır ve YZ son geri alınan kanadı kuşatır.");
             }
-
-            // FON gözü vardiyanın bütününü gösterir (açılış → kapanış; baskın emri ve onarım dahil)
-            double fon = a.fon - d.Opening;
-            d.FundsEye = new ReportEye
-            {
-                Label = Loc.T("FON"), Delta = Delta(fon, 1), DeltaTone = Tone(fon, 1), Value = DeskFormat.Number(a.fon, 1),
-                Line = Loc.F("{0} → {1}", DeskFormat.Number(d.Opening, 1), DeskFormat.Number(a.fon, 1)),
-            };
         }
 
         /// <summary>Alarm adımı tam sayıysa ondalıksız (“+1”), değilse bir ondalık (“+0,5”; telsiz odası yavaşlatır).</summary>
@@ -486,21 +423,6 @@ namespace Corrigible.Desk.Bridge
             var radio = a.Room(ShelterLogic.Radio);
             if (radio != null && radio.level > 0 && radio.workers == 0 && a.idle > 0) return Loc.T("→ telsize 1 kişi, alarm yavaşlar");
             return a.idle > 0 ? Loc.F("→ boştaki {0} kişiye iş ver", a.idle) : null;
-        }
-
-        static string LedgerLabel(ShiftLedgerEntry e)
-        {
-            switch (e.kind)
-            {
-                case "liberation_raid": return Loc.F("Baskın emri · OP-{0:00}", e.number);
-                case "raidres": return Loc.F("Baskın ödülü · OP-{0:00}", e.number);
-                case "door_answer": return Loc.F("Kapı · {0}", DoorWho(e.id));
-                case "shelter_upgrade":
-                    return e.number <= 1
-                        ? Loc.F("Onarım · {0}", ShelterLogic.RoomName(e.id))
-                        : Loc.F("Geliştirme · {0} SV{1}", ShelterLogic.RoomName(e.id), e.number);
-                default: return Loc.T("Diğer");
-            }
         }
 
         // ---------- Biçim ----------

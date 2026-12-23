@@ -10,7 +10,7 @@ namespace Corrigible.Desk
     /// Üstüne gelinen karenin kartı (Ek5-E6a; PROMPT_rev6_ek5.md §3.7 "Sağ alt · inceleme", tasarımın <c>ui7.js</c>'i): başlık (bakım robotunda
     /// anahtar, sivil sunucuda kendi simgesi; rengi türden), canı olanda CAN satırı, altında kısa yazı satırları. Kart alt kenarından büyür: boyu
     /// satır sayısına göredir; tek satıra sığmayan yazı aynı adımla sarar ve sardığı kadar satır sayılır. Kuralın karesinde sol şerit kuralın renginde.
-    /// Rehberin notu ya da emrin onayı sağ alttayken kart onların üstünde durur (<see cref="StandOn"/>, <see cref="StandOnConfirm"/>).
+    /// Emrin onayı sağ alttayken kart onun üstünde durur (<see cref="StandOnConfirm"/>).
     /// <para>Ölçü ve renkler <see cref="RaidTheme"/>'den (raid_tokens <c>hud.ek5.inspect</c>; can kareleri ve kalkan <c>hud.ek5.card.pips</c>); sabit
     /// yerler ve fontlar prefab'da, aynı değerlerde. Yalnız <see cref="RaidInspectorModel"/>'i gösterir; kuralı bilmez.</para>
     /// </summary>
@@ -37,22 +37,19 @@ namespace Corrigible.Desk
         [SerializeField] Image[] rowArrows = System.Array.Empty<Image>();
 
         /// <summary>
-        /// Alt kenarının ekranın altından yüksekliği (px); kart kendi yerinden aşağı inmez (0: yerinde). Ek5-V207. Yükselen kart tahtanın sağ
-        /// köşesindeki karelere binebilir: orada işaretçiyi tahtaya geçirir, yoksa üstüne gelinen kare kendi kartının altında kalır ve kart yanıp söner.
-        /// Notu rehber, onayı (<see cref="StandOnConfirm"/>) HUD söyler; yüksek olan geçer.
+        /// Emrin onayının üstü (Ek5-E10; onay kapalıyken 0): kartın alt kenarının ekranın altından yüksekliği (px); kart kendi yerinden aşağı
+        /// inmez (0: yerinde). Ek5-V207. Yükselen kart tahtanın sağ köşesindeki karelere binebilir: orada işaretçiyi tahtaya geçirir, yoksa üstüne
+        /// gelinen kare kendi kartının altında kalır ve kart yanıp söner. Onayı HUD söyler.
         /// </summary>
-        public void StandOn(float floorPx) { noteFloor = floorPx; Stand(); }
-
-        /// <summary>Emrin onayının üstü (Ek5-E10); onay kapalıyken 0.</summary>
         public void StandOnConfirm(float floorPx) { confirmFloor = floorPx; Stand(); }
 
-        float noteFloor, confirmFloor;
+        float confirmFloor;
 
         void Stand()
         {
             var t = RaidTheme.Active; var r = panel.rectTransform;
             if (t == null) return;
-            float own = t.Number(Key + "atPx[1]"), floor = Mathf.Max(noteFloor, confirmFloor);
+            float own = t.Number(Key + "atPx[1]"), floor = confirmFloor;
             r.anchoredPosition = new Vector2(r.anchoredPosition.x, Mathf.Max(floor, own));
             panel.raycastTarget = floor <= own;
         }

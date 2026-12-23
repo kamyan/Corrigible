@@ -17,8 +17,8 @@ namespace Corrigible.Desk.Tests
     /// </summary>
     public class GeneratedMapPresentationTests
     {
-        static Simulation NewGenerated(double fon = 100) =>
-            LegacySimulation.NewGame(SampleMap.Seed, new Balance { shelterEventsEnabled = false, startFon = fon, liberationMapGen = 1 });
+        static Simulation NewGenerated() =>
+            LegacySimulation.NewGame(SampleMap.Seed, new Balance { shelterEventsEnabled = false, liberationMapGen = 1 });
 
         static void CaptureNext(Simulation sim)
         {
@@ -111,7 +111,7 @@ namespace Corrigible.Desk.Tests
         {
             // Anlık karşı saldırı savunma alt bayrağı kapalıyken (açıkken eşik kuşatma kurar)
             var sim = LegacySimulation.NewGame(SampleMap.Seed, new Balance
-                { shelterEventsEnabled = false, startFon = 60, liberationMapGen = 1, facilityDefenseEnabled = false });
+                { shelterEventsEnabled = false, liberationMapGen = 1, facilityDefenseEnabled = false });
             SiginakFixtures.ApplyV014(sim);
             string front = sim.S.Liberation.CurrentRegion;
             Assert.AreNotEqual(Simulation.HQ, front);
@@ -124,11 +124,10 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(radio.Any(e => e.text == Loc.F("{0} hazır · cephe {1}", team, RadioLogBuilder.Short(sim, front))), string.Join(" | ", radio.Select(e => e.text)));
 
             var before = ShiftReportBuilder.Capture(sim);
-            var ledger = ShiftReportBuilder.Ledger(sim);
             sim.S.Alarm = sim.B.liberationAlarmThreshold - sim.B.liberationAlarmPerShift;
             sim.Step();
             Assert.AreEqual(front + "_1", sim.S.LastCounterattack, "karşı saldırı son alınan sektörü geri alır");
-            var input = ShiftReportBuilder.Input(sim, before, ledger, Enumerable.Empty<TelexLine>());
+            var input = ShiftReportBuilder.Input(sim, before, Enumerable.Empty<TelexLine>());
             Assert.AreEqual(sim.RegionSourceName(front), input.after.lastCounterattackRegion);
             string sector = sim.LiberationSector(front + "_1").Name;
             Assert.AreEqual(Loc.F("{0} yeniden işgal altında.", Loc.F("{0} · {1:00} {2}", sim.RegionName(front), 1, sector)),
@@ -156,7 +155,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(front.Completed);
             Assert.AreEqual(1, front.CapturedCount);
 
-            var v019 = NewGenerated(60);
+            var v019 = NewGenerated();
             SiginakFixtures.ApplyV014(v019);
             SiginakFixtures.ApplyShelterV014(v019);   // Load("V014") gibi: alarm 4
             string second = v019.S.Liberation.CurrentRegion;

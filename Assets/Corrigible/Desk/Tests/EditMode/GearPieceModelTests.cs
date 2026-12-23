@@ -15,8 +15,8 @@ namespace Corrigible.Desk.Tests
     /// kütüphanesinden kurulmuş prefab'lar. Sözleşme: kütüphane alanları dolu; kök ölçeksiz ve dönüşsüz; birim ve engelde gövde dolu,
     /// görünen her renderer parlamaya katılır, çarpıştırıcı var; süslerde RaidPiece ve çarpıştırıcı yok (iç içe sandık hariç, tahta
     /// kaldırır); mesh'ler asset (çalışma anında geometri üretilmez); her alt meshin malzemesi var; kırmızı ve ışıma yok; üçgen bütçesi
-    /// (engel ve süs ≤ 400, birim ≤ 1500); Unit/Object dalları kendi alanını döndürür, yedek ölçek uygulanmaz. Telsiz istasyonu: saha rölesinin modeli
-    /// (<c>relay</c>, nesne bütçesi) aynı sözleşmeyle.
+    /// (engel ve süs ≤ 400, birim ≤ 1500); Unit/Object dalları kendi alanını döndürür, yedek ölçek uygulanmaz. Telsiz istasyonu: ortak/telsiz_istasyonu
+    /// (<c>relay</c>, RadioStation; nesne) aynı sözleşmeyle.
     /// </summary>
     public sealed class GearPieceModelTests
     {
@@ -144,13 +144,13 @@ namespace Corrigible.Desk.Tests
             {
                 ("taret", lib.turret, true), ("yem", lib.decoy, true), ("vinc", lib.winch, true), ("kopek", lib.dog, true),
                 ("tel", lib.wire, false), ("kalas", lib.plank, false), ("hurda", lib.scrap, false),
-                // Telsiz istasyonu (kayıt 27): tasarımın saha rölesi (nesne; ekip tarafı, kırmızı yok)
+                // Telsiz istasyonu (kayıt 27; 22 Aralık 2026'dan beri ortak/telsiz_istasyonu): nesne, ekip tarafı, kırmızı yok
                 (Baskin.StationKind, lib.relay, false),
             };
             foreach (var (kind, piece, unit) in pieces)
             {
                 Assert.IsNotNull(piece, kind + " parçası atanmış");
-                // Ek 4 · E5 B4: köpek (ortak/kopek) ve telsiz istasyonu (ortak/saha_rolesi, tek kareye ölçekli; S38) tasarımın GLB'leri
+                // Ek 4 · E5 B4: köpek (ortak/kopek) ve telsiz istasyonu (ortak/telsiz_istasyonu, ölçeksiz, enkazı gizli; SonSalter_TelsizIstasyonu) tasarımın GLB'leri
                 if (kind == "kopek" || kind == Baskin.StationKind) GlbCommon(kind, piece.gameObject);
                 // Ek 5 · G2a: kalas ve hurda tasarımın GLB'leri (kural/kalas, kural/hurda); hurdanın kırığı sönük makine gözü: koyu kırmızı tasarımın
                 else if (kind == "kalas" || kind == "hurda") GlbCommon(kind, piece.gameObject, kind != "hurda");

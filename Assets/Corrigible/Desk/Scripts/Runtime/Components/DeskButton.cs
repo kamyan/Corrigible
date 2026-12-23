@@ -20,7 +20,7 @@ namespace Corrigible.Desk
     {
         [SerializeField] DeskButtonVariant variant;
         [SerializeField] string label = "Düğme";
-        [Tooltip("Devre dışıyken etiketin yerine yazılan neden (ör. “Fon yetersiz”).")]
+        [Tooltip("Devre dışıyken etiketin yerine yazılan neden (ör. “Ekip hazır değil”).")]
         [SerializeField] string disabledReason;
         [Tooltip("Klavye kısayolu (ör. Enter, B); boşsa fiş gizli.")]
         [SerializeField] string shortcut;

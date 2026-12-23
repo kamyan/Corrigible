@@ -66,8 +66,6 @@ namespace Corrigible.Desk.EditorTools
             // Ek 4 · E3 adım 0b: ölçüm ve bilgi kareleri (paketin hedefinde yok): İFŞA 2/6 (3b'nin ölçümü), kapalı satırın stili (ER1'in
             // kopyası), gerçek V.014 fişi, son raporun SİCİL sayfası (FR3'ün ikinci karesi; Q9)
             ("K1i", "K1i", "K1i", "tr"), ("ER1k", "ER1k", "ER1k", "tr"), ("S6r", "S6r", "S6r", "tr"), ("FIN-sicil", "FR3", "FR3s", "tr"),
-            // Ek 4 · E3 1d düzeltmesi: rehberin "counters" adımı EN'de (K1-rehber'in EN eşi; paketin hedefinde yok, bilgi ve ölçüm)
-            ("K1r-EN", "K1r", "K1r", "en"),
             // Ek 4 · E3 adım 2 (CRT ayağın üstünde): CRT pozu K5a (C1) ve baskın kurulmuşken K5a'daki HAT AÇILIYOR ekranı (C3); ikisi de
             // paketin hedefinde yok, CRT taşınınca ekran yerelinde aynı kalmalı (önce ↔ sonra ölçümü)
             ("K5a", "C1", "C1", "tr"), ("K5a-baskin", "C3", "C3", "tr"),
@@ -98,6 +96,7 @@ namespace Corrigible.Desk.EditorTools
                 if (src == null) list.Add(new CardSource { Card = card, Missing = true, Note = "eşleme yok" });
                 else if (src.Kind == Rev6CardMap.Kind.Rev3Step) list.Add(new CardSource { Card = card, Step = src.Step, Shot = src.Step, Lang = src.Lang, Note = src.Note });
                 else if (src.Kind == Rev6CardMap.Kind.KitPage) list.Add(new CardSource { Card = card, Kit = true, Note = src.Note });
+                else if (src.Kind == Rev6CardMap.Kind.Removed) continue; // özellik oyundan kalktı (K1-rehber): çekilmez, eksik de sayılmaz
                 else if (src.Kind == Rev6CardMap.Kind.Place) list.Add(new CardSource { Card = card, Place = true, Note = Rev6CardMap.SourceText(src) + " · " + src.Note });
                 else list.Add(new CardSource { Card = card, Missing = true, Note = Rev6CardMap.PendingText(src) + " (" + src.Note + ")" });
             }

@@ -35,7 +35,8 @@ namespace Corrigible.Desk.EditorTools
     /// <item><c>e3_sayac_rafi_govde</c> (Ek 4 · E3 plaka; geliştiricinin 3 Aralık 13:56 talimatı "sarı eski isim etiketlerini sil"): sayaç rafı
     /// gövdesinin (<c>CounterRack.prefab</c> Body) eski pirinç ad şeritleri ve vidaları olmadan kopyası (<see cref="SaveCounterRackBody"/>).
     /// Ek 4 · E4 adım 10 düzeltmesinden beri kesir karoları (counterFraction yuvası) da gövdede boş; onlar <c>e4_sayac_rafi_kesir</c>'de
-    /// (<see cref="SaveCounterRackSplit"/>), Body'nin yalnız Default katmanındaki çocuğunda.</item>
+    /// (<see cref="SaveCounterRackSplit"/>), Body'nin yalnız Default katmanındaki çocuğunda. Sayaç rayından (22 Aralık 2026) beri yeni modelde
+    /// ad şeridi ve vida yok (<c>emptySlots</c> boş); kopyadan yalnız counterFraction (beş pencerenin koyu levhası) çıkar.</item>
     /// <item><c>e3_crt_masasi_govde</c> (Ek 4 · E3 crtmesh; düzen adımının "masanın yükseltisini sil"i): CRT masası gövdesinin
     /// (<c>CrtTable.prefab</c> Body) sağ arkadaki telsiz yükseltisi olmadan kopyası (<see cref="SaveCrtTableBody"/>); Rev3 OBJ'si manifestteki
     /// hâlinde kalır.</item>
@@ -492,6 +493,11 @@ namespace Corrigible.Desk.EditorTools
         /// testler değişmez); hiçbir üçgenin kullanmadığı köşeler atılır (ayak izi ve derinlik ölçümleri şerit köşelerini görmesin). Rev3
         /// modeli ve prefab varlığı değişmez; DeskGame'deki örneğin MeshFilter'ı bu mesh'i gösterir (geçersiz kılma). Sayaç plakaları
         /// (CounterPlate) şeritlerin yerinde, rafın eğik yüzüne yaslıdır.
+        /// <para>
+        /// Sayaç rayı (22 Aralık 2026): CounterRack modeli değişti (FON kalktı, beş sayaç; alt ağlar 0 bakelite, 1 brassDark, 2 brass,
+        /// 3 counterFraction). Ad şeridi ve vida modelde yok, <c>emptySlots</c> boş: kopyadan yalnız <c>splitSlots</c> (counterFraction) çıkar.
+        /// Listeye artık olmayan bir malzeme adı yazılırsa (<c>plate</c>, <c>brassWorn</c>) kurulum "yuvaları bulunamadı" diye durur.
+        /// </para>
         /// </summary>
         public static string SaveCounterRackBody(JObject t = null)
         {
@@ -544,7 +550,8 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>
         /// Ek 4 · E4 adım 10 düzeltmesi (doğrulayıcının bulgusu: R8'in kapsamlı dolgusu <c>lights.rackFill</c> Light Layer 1'i taşıyan Body'nin
         /// her alt mesh'ini aydınlatıyordu; ERZAK'ın "/60" karosunun zemini L* 40,5 → 56,7, yazıyla karşıtlığı 25,8 → 10,3): Body'nin
-        /// <c>layout3d.counterBank.bodyMesh.splitSlots</c>'taki alt mesh'leri (bugün counterFraction: üç sayacın kesir karosu) ayrı mesh
+        /// <c>layout3d.counterBank.bodyMesh.splitSlots</c>'taki alt mesh'leri (bugün counterFraction; sayaç rayından beri beş pencerenin
+        /// arkasını dolduran koyu levha, 10 üçgen; önce üç sayacın kesir karosuydu) ayrı mesh
         /// <c>e4_sayac_rafi_kesir</c>'e alınır. Alt mesh sırası splitSlots'unki; köşeler kaynağın konumu, normali ve uv'si (uv0 × 2), yerel
         /// uzay Body'ninki. DeskGame'de Body'nin birim dönüşümlü çocuğu <c>splitObject</c> bu mesh'i aynı malzemeyle, yalnız Default katmanında
         /// çizer (gövdede o yuvalar <see cref="BuildCounterRackBody"/> ile boş); öbür pozlarda görünüş aynı.

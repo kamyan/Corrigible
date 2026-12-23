@@ -1252,7 +1252,7 @@ MonoBehaviour:
     damageEdge: {fileID: 21300000, guid: 3584e502a761d4413928c9ad42302b90, type: 3}
     warn: {fileID: 21300000, guid: 313bdc598dc534be4baf1f25cd2f85d8, type: 3}
     crate: {fileID: 21300000, guid: 1368d78cff2ca4f08ad3cc22805ca06a, type: 3}
-    relay: {fileID: 21300000, guid: 15b20524178054e9e8211794ec722d9f, type: 3}
+    relay: {fileID: 21300000, guid: 46c3fb5248a424ab8b1fe4a39e15f2a9, type: 3}
     civil: {fileID: 21300000, guid: 92d1e596a752240ffb36324e64a895b3, type: 3}
     brief: {fileID: 21300000, guid: ed85426dc0fef4badbd2006f6ec8e2f7, type: 3}
     shield: {fileID: 21300000, guid: 7379e4668eaa74c6eacde6d6edacc219, type: 3}

@@ -131,7 +131,7 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(english
                     ? "They come through the entry door: turn 2, turn 5, turn 8. The first turn is the barricade, no machines. Threat 1/3."
                     : "Giriş kapısından gelir: 2. tur, 5. tur, 8. tur. İlk tur barikat, makine yok. Tehdit 1/3.", wave.HoverLine, lang);
-                Assert.AreEqual(english ? "no funds · raid slot" : "fon yok · baskın hakkı", d.Cost, lang);
+                Assert.AreEqual(english ? "raid slot" : "baskın hakkı", d.Cost, lang + ": fon 23 Aralık 2026'da kalktı, \"fon yok ·\" da düştü");
                 Assert.AreEqual(english ? "trust −1" : "güven −1", d.YieldCost, lang);
                 Assert.AreEqual(english ? "SURE? · trust −1" : "EMİN MİSİN? · güven −1", FacilityDefenseText.YieldConfirm(sim), lang);
                 Assert.AreEqual(english ? $"{sim.DefenseWaveCount} waves · {sim.DefenseWaveSize(sim.Tier)} machines"
@@ -245,8 +245,6 @@ namespace Corrigible.Desk.Tests
                     Assert.AreEqual(hold, sector.Captured, where);
                     Assert.IsNull(sim.SiegeSector, where);
                     Assert.IsNull(FacilityDefenseText.SlipSector(sim, sector.Region), where);
-                    // Defter: savunma fon hareketi yazmaz, eşleme kaymaz
-                    Assert.IsFalse(ShiftReportBuilder.Ledger(sim).Any(e => e.kind == "raidres" && e.id == sector.Id), where);
                     Assert.IsTrue(RaidPaperFacts.MaterialGains(sim, log).All(x => x == 0), where + ": hammadde yok");
                 }
         }
@@ -298,10 +296,10 @@ namespace Corrigible.Desk.Tests
 
         static ShiftReportInput Closed()
         {
-            var sim = LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, startFon = 100 });
+            var sim = LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false });
             var before = ShiftReportBuilder.Capture(sim);
             sim.Step();
-            return ShiftReportBuilder.Input(sim, before, ShiftReportBuilder.Ledger(sim), Enumerable.Empty<TelexLine>());
+            return ShiftReportBuilder.Input(sim, before, Enumerable.Empty<TelexLine>());
         }
 
         [Test]

@@ -112,11 +112,10 @@ namespace Corrigible.Desk.Bridge
             if (game != null) { game.NewGameStarted -= NewGame; game.GameLoaded -= Loaded; }
         }
 
-        // Kamera girdisi hikâye, baskına yaklaşma ve sığınak turu boyunca kilitli
+        // Kamera girdisi hikâye ve baskına yaklaşma boyunca kilitli
         void LateUpdate()
         {
-            // Ö-K8: sığınak turu ekranı kararttığında masa ve kamera kıpırdamaz
-            if (desk != null) desk.ExternalBlocked = storyOpen || launcher != null && launcher.IsTransitioning || SiginakTutorial.TourOpen;
+            if (desk != null) desk.ExternalBlocked = storyOpen || launcher != null && launcher.IsTransitioning;
         }
 
         /// <summary>Haritaya tıklama ve 3 kısayolu: harita pozu ve görev fişi.</summary>
@@ -168,8 +167,7 @@ namespace Corrigible.Desk.Bridge
             if (InputBlocked) return null;
             string why = TelexReasons.Raid(Sim, sectorId);
             var sector = Sim.LiberationSector(sectorId);
-            string done = sector == null ? null : Loc.F("Baskın emri: {0} · {1} · {2} fon", RegionName(sector.Region), sector.Name,
-                DeskFormat.Signed(-Sim.B.liberationRaidCost, 0));
+            string done = sector == null ? null : Loc.F("Baskın emri: {0} · {1}", RegionName(sector.Region), sector.Name);
             return Report(game.StartLiberationRaid(sectorId, pick), why, done);
         }
 

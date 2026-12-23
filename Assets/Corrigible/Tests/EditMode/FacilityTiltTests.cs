@@ -170,6 +170,25 @@ namespace Corrigible.Tests
             Assert.IsEmpty(B.Ev.Hurt, "tavan adımın sonunda sıfırlanır");
         }
 
+        /// <summary>23 Aralık 2026 (geliştiricinin kararı): Yalpa'nın yatışında düz duvara kayan robot da duvarı çatlatır; ekip üyesi çatlatmaz.</summary>
+        [Test]
+        public void Yalpa_Tilt_RobotIntoWall_CracksIt_TeamDoesNot()
+        {
+            var B = Mid(2, Pt(3, 3), Pt(2, 6), Pt(4, 1));
+            var robotWall = Baskin.CellAt(B, 1, 4);
+            robotWall.T = "wall";
+            var teamWall = Baskin.CellAt(B, 1, 6);
+            teamWall.T = "wall";
+            var d = AddMachine(B, "dron", Pt(2, 4));
+            var emp = BySlot(B, 1);
+            Step(B);
+            Assert.AreEqual((2, 4), (d.X, d.Y), "çarptı, yerinde");
+            Assert.AreEqual(1, robotWall.WallHits, "yatış da sayılır");
+            Assert.IsTrue(B.FxList.Any(f => f.K == "wall-crack" && f.X == 1 && f.Y == 4 && f.Unit == d.Id));
+            Assert.AreEqual((2, 6), (emp.X, emp.Y));
+            Assert.AreEqual(0, teamWall.WallHits, "ekip üyesi çatlatmaz");
+        }
+
         // ---------- 5. Cıvata ve önlem defteri ----------
         [Test]
         public void Yalpa_BoltedMachine_DoesNotSlide_NoBoltFx()

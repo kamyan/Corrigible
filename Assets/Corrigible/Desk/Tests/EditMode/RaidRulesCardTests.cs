@@ -89,7 +89,7 @@ namespace Corrigible.Desk.Tests
         }
 
         // ---------- BU ODADA (Ek5-I6a; Ek5-S117 (b)) ----------
-        static RaidViewModel Room(Baskin.BState B, bool guide) { var vm = Vm("rules"); vm.RulesRoom = true; vm.RoomRules = RaidRoomRulesText.Groups(B, B, guide); return vm; }
+        static RaidViewModel Room(Baskin.BState B) { var vm = Vm("rules"); vm.RulesRoom = true; vm.RoomRules = RaidRoomRulesText.Groups(B, B); return vm; }
 
         /// <summary>İki sekme başlık satırında: açık olan parlak ve altı çizgili, öbürü soluk; tıklama kutuları 40 px, birbirine ve ? tuşuna binmez. Tık ve ok tuşları sayfayı çevirir.</summary>
         [Test]
@@ -100,7 +100,7 @@ namespace Corrigible.Desk.Tests
                 var titles = new[] { Get<TMP_Text>(r, "title"), Get<TMP_Text>(r, "roomTitle") }; var tabs = new[] { Get<Button>(r, "rulesTab"), Get<Button>(r, "roomTab") }; var line = Get<SteelPartGraphic>(r, "tabLine"); var page = Get<RaidRoomRulesView>(r, "room");
                 foreach (var (lang, names) in new[] { (DeskLang.Tr, new[] { "KURALLAR KARTI", "BU ODADA" }), (DeskLang.En, new[] { "RULES CARD", "IN THIS ROOM" }) }) foreach (bool second in new[] { false, true })
                 {
-                    DeskLoc.Instance.SetLanguage(lang); var vm = State("sunucu", "TEA", null); if (second) vm = Room(RaidRoomRulesTextTests.Board("weu", "sunucu", 2), false); r.Panels.Render(vm); string at = lang + " " + second; float x = 1302;
+                    DeskLoc.Instance.SetLanguage(lang); var vm = State("sunucu", "TEA", null); if (second) vm = Room(RaidRoomRulesTextTests.Board("weu", "sunucu", 2)); r.Panels.Render(vm); string at = lang + " " + second; float x = 1302;
                     for (int i = 0; i < 2; i++)
                     {
                         bool open = second == (i == 1); r.Text(titles[i], names[i], x, 162, DeskFont.PlexMonoSemiBold, 14, 2, open ? Ink : Mute); titles[i].ForceMeshUpdate(true, true); float right = r.Point(titles[i].transform.TransformPoint(titles[i].textBounds.max)).x;
@@ -119,7 +119,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// BU ODADA'nın bütün hâlleri: iki dil, üç görev, on iki bölge ve Mars, dört kademe, rehberli ve rehbersiz; tahtada bir odada birlikte durabilecek üç tür (dron, bakım
+        /// BU ODADA'nın bütün hâlleri: iki dil, üç görev, on iki bölge ve Mars, dört kademe; tahtada bir odada birlikte durabilecek üç tür (dron, bakım
         /// robotu, imza makinesi), imzanın en uzun cümlelisi. Kartın altı 960'ı geçmez, hiçbir söz kesilmez, yazı en az 14 px, tabanlar tam pikselde, satırlar üst üste gelmez.
         /// </summary>
         [Test]
@@ -137,11 +137,10 @@ namespace Corrigible.Desk.Tests
                     {
                         DeskLoc.Instance.SetLanguage(lang); var signature = Baskin.UnitTypes.Values.Where(t => t.Side == 'e' && t.Id != "dron" && t.Id != "bakim").OrderByDescending(t => (t.Name + t.Desc).Length).First().Id;
                         B.Units.RemoveAll(u => u.Side == 'e'); foreach (var type in new[] { "dron", "bakim", signature }) B.Units.Add(new Baskin.Unit { Id = 900 + B.Units.Count, Type = type, Side = 'e', Hp = 2, Max = 2 });
-                        foreach (bool guide in new[] { false, true })
                         {
-                            string at = lang + " " + duty + " " + place + " " + tier + (guide ? " rehber" : ""); var vm = Room(B, guide); r.Panels.Render(vm); states++;
+                            string at = lang + " " + duty + " " + place + " " + tier; var vm = Room(B); r.Panels.Render(vm); states++;
                             var box = r.Box(r.Panels.Rules); Assert.AreEqual((1284f, 132f, 620f), (box.x, box.y, box.width), at); Assert.LessOrEqual(box.yMax, 960.01f, at); if (box.yMax > worst) { worst = box.yMax; worstAt = at; }
-                            string kind = lang + " " + duty + (guide ? " rehber" : ""); longest[kind] = Mathf.Max(box.yMax, longest.TryGetValue(kind, out var l) ? l : 0);
+                            string kind = lang + " " + duty; longest[kind] = Mathf.Max(box.yMax, longest.TryGetValue(kind, out var l) ? l : 0);
                             float last = 132; int n = 0; Assert.AreEqual(vm.RoomRules.Length, heads.Count(h => h.gameObject.activeSelf), at); Assert.AreEqual(vm.RoomRules.Sum(g => g.Rows.Length), lines.Count(t => t.gameObject.activeSelf), at);
                             for (int g = 0; g < vm.RoomRules.Length; g++)
                             {
@@ -159,7 +158,7 @@ namespace Corrigible.Desk.Tests
                     }
                 }
                 TestContext.WriteLine(states + " hâl · en uzun alt kenar " + worst + " (" + worstAt + ")"); foreach (var kv in longest) TestContext.WriteLine(kv.Key + " " + kv.Value);
-                Assert.Greater(states, 500);
+                Assert.Greater(states, 250);
             });
         }
 
@@ -242,15 +241,14 @@ namespace Corrigible.Desk.Tests
             finally { Object.DestroyImmediate(t); }
         }
 
-        /// <summary>Kart açıkken sağ alttaki inceleme kartı ve rehber notu bütünüyle gizli, kapanınca yerindedir; sol alttaki not kalır.</summary>
+        /// <summary>Kart açıkken sağ alttaki inceleme kartı bütünüyle gizli, kapanınca yerindedir.</summary>
         [Test]
-        public void WhileOpen_TheInspectCardAndTheRightNoteAreHidden()
+        public void WhileOpen_TheInspectCardIsHidden()
         {
             With(r =>
             {
                 var inspect = PersonCardProbe.Get<RaidInspectCardView>(r.Hud, "inspectCard"); var vm = Vm(); vm.HoverCard = new RaidInspectorModel { Title = "x", Rows = new RaidCardRow[0] };
                 r.Hud.Render(vm); Assert.IsTrue(inspect.gameObject.activeSelf, "kart kapalı"); vm.OpenPanel = "rules"; r.Hud.Render(vm); Assert.IsFalse(inspect.gameObject.activeSelf, "kart açık"); vm.OpenPanel = "log"; r.Hud.Render(vm); Assert.IsTrue(inspect.gameObject.activeSelf, "telsiz kaydı onu etkilemez");
-                Assert.IsTrue(SiginakTutorial.NoteHidden(Vm("rules"), true), "sağdaki not"); Assert.IsFalse(SiginakTutorial.NoteHidden(Vm("rules"), false), "sol alttaki not kalır"); Assert.IsFalse(SiginakTutorial.NoteHidden(Vm("log"), true)); Assert.IsFalse(SiginakTutorial.NoteHidden(Vm("rules", over: true), true), "baskın bitti");
                 r.Hud.Render(Vm("rules", over: true)); Assert.IsFalse(r.Panels.Rules.gameObject.activeSelf, "sonuçta açılmaz");
             });
         }

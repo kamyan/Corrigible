@@ -205,7 +205,7 @@ namespace Corrigible.Desk.Tests
                 finally { Object.DestroyImmediate(go); }
             }
             Assert.IsEmpty(bad, string.Join("\n", bad));
-            Assert.AreEqual(62, rotate, "dönen parça (paketin 76'sından 14'ü E6'da silinen modellerde)"); Assert.AreEqual(12, slide, "kayan parça (13'ünden 1'i silinenlerde)");
+            Assert.AreEqual(58, rotate, "dönen parça (paketin 76'sından 14'ü E6'da silinen modellerde; sayaç rayında CounterRack'in 16 çarkı 12'ye indi: 72'den)"); Assert.AreEqual(12, slide, "kayan parça (13'ünden 1'i silinenlerde)");
             Assert.Greater(swap, 20, "malzeme değiştiren swap parçası");
         }
 
@@ -228,13 +228,17 @@ namespace Corrigible.Desk.Tests
             finally { Object.DestroyImmediate(go); }
         }
 
-        /// <summary>Punto büyük harf yüksekliğinden (fontun cap oranı); şablon rolü Big Shoulders Stencil'dir.</summary>
+        /// <summary>Punto büyük harf yüksekliğinden (fontun cap oranı); şablon rolü Big Shoulders Stencil'dir. Sayaç rayından (22 Aralık 2026) beri
+        /// CounterRack'te yazı yuvası yok; örnek model anahtar rayı (TXT_Key_0–3, capMm 22).</summary>
         [Test]
         public void TextSlotsUseCapHeightAndRoleFont()
         {
-            var go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Rev3ModelImporter.PrefabPath("desk", "CounterRack")));
+            var go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Rev3ModelImporter.PrefabPath("desk", "KeyRail")));
             try
             {
+                Assert.AreEqual(4, go.GetComponent<Rev3Model>().Slots.Length, "anahtar rayının dört yazı yuvası");
+                Assert.IsEmpty(AssetDatabase.LoadAssetAtPath<GameObject>(Rev3ModelImporter.PrefabPath("desk", "CounterRack")).GetComponent<Rev3Model>().Slots,
+                    "sayaç rayı: CounterRack'te yazı yuvası yok (ad plakaları CounterPlate)");
                 foreach (var s in go.GetComponent<Rev3Model>().Slots)
                 {
                     s.Text.ForceMeshUpdate();

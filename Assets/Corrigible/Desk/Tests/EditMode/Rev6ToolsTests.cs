@@ -167,10 +167,10 @@ namespace Corrigible.Desk.Tests
                         break;
                 }
             }
-            // Ek 4 · E2 adım 0b (K4): K1-rehber kartlı rehberin counters adımıyla çekilir (K1r, masa pozu)
-            Assert.AreEqual(Rev6CardMap.Kind.Rev3Step, Rev6CardMap.For("K1-rehber").Kind);
-            Assert.AreEqual("K1r", Rev6CardMap.For("K1-rehber").Step);
-            Assert.AreEqual("Desk", Rev6CardMap.For("K1-rehber").Pose);
+            // 22 Aralık 2026: öğretici kalktı; K1-rehber kaldırılmış kart (çekilmez, eksik sayılmaz), dizindeki tek kaldırılmış kart
+            Assert.AreEqual(Rev6CardMap.Kind.Removed, Rev6CardMap.For("K1-rehber").Kind);
+            Assert.AreEqual("kaldırıldı", Rev6CardMap.PendingText(Rev6CardMap.For("K1-rehber")));
+            CollectionAssert.AreEqual(new[] { "K1-rehber" }, Rev6CardMap.Table.Where(s => s.Kind == Rev6CardMap.Kind.Removed).Select(s => s.Card).ToArray());
             Assert.AreEqual("K1e", Rev6CardMap.For("K1").Step);
             // Rev6 A3 (k8-okuma 3.18): K8R olay tutanağı K8D'de; Ek 4 · E3 adım 0b (K8): 13. günün ER2 adımıyla (ER1 Rev3 adımı olarak yerinde)
             Assert.AreEqual(Rev6CardMap.Kind.Rev3Step, Rev6CardMap.For("K8R").Kind);

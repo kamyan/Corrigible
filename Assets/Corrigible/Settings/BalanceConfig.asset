@@ -13,13 +13,6 @@ MonoBehaviour:
   m_Name: BalanceConfig
   m_EditorClassIdentifier: Corrigible.Game::Corrigible.Game.BalanceConfig
   balance:
-    startFon: 60
-    liberationRaidCost: 12
-    liberationDailyFunds: 2
-    liberationRegionIncome: 0.5
-    liberationLootFunds: 10
-    liberationServerFunds: 8
-    liberationCaptureFunds: 15
     liberationInjuryDays: 3
     liberationRestHeal: 1
     liberationRookieHpPenalty: 1
@@ -212,13 +205,9 @@ MonoBehaviour:
     shelterHealingWorkers: 1
     shelterHealingDays: 1
     shelterRadioAlarmPerWorker: 0.05
-    shelterLivingFon: 8
     shelterLivingMaterials: 6
-    shelterRadioFon: 6
     shelterRadioMaterials: 4
-    shelterWorkshopFon: 10
     shelterWorkshopMaterials: 6
-    shelterInfirmaryFon: 12
     shelterInfirmaryMaterials: 8
     shelterLootMaterials: 7
     shelterLootSupplies: 6

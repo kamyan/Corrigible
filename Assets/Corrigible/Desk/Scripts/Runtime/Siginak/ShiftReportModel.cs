@@ -39,21 +39,10 @@ namespace Corrigible.Desk
         }
     }
 
-    /// <summary>Vardiyadaki tek fon hareketi (simülasyonun işlem defterinden): tür, hedef, tutar ve sunum için bir sayı.</summary>
-    [Serializable]
-    public sealed class ShiftLedgerEntry
-    {
-        public string kind, id;
-        public double fon;
-        /// <summary>Baskın: sektör numarası (OP-02 → 2). Oda: bu komuttan sonraki seviye (1 = onarım).</summary>
-        public int number;
-    }
-
     /// <summary>Raporun açıklama satırlarında kullanılan denge değerleri (Balance'tan, raporla birlikte saklanır).</summary>
     [Serializable]
     public sealed class ShiftRates
     {
-        public double dailyFunds, regionIncome;
         public double suppliesPerWorker, suppliesPerResident, starvingMultiplier;
         public double platesPerWorker, plateMaterials, healPerWorker;
         public int healingDays, healingWorkers, workersPerLevel, restHeal;
@@ -65,7 +54,7 @@ namespace Corrigible.Desk
     public sealed class ShiftSnapshot
     {
         public int shift, freeRegions, regions, population, idle;
-        public double fon, supplies, suppliesCapacity, materials, materialsCapacity;
+        public double supplies, suppliesCapacity, materials, materialsCapacity;
         public bool starving;
         /// <summary>Zırh plakaları, deposu ve sıradaki plakanın birikimi; hazır yedek uzman.</summary>
         public int plates, plateCapacity, reserves;
@@ -108,8 +97,8 @@ namespace Corrigible.Desk
     }
 
     /// <summary>
-    /// Raporun bütün girdisi: kapanış öncesi ve sonrası anlık görüntü, vardiyanın fon hareketleri, adımın geliri,
-    /// teleksteki YAPILAMADI satırları ve teleks kodu. Metin taşımaz (yalnız teleks satırları): dil değişince rapor
+    /// Raporun bütün girdisi: kapanış öncesi ve sonrası anlık görüntü (fon hareketleri ve gelir 23 Aralık 2026'da fonla birlikte
+    /// kalktı; eski kayıttaki alanları JsonUtility yok sayar), teleksteki YAPILAMADI satırları ve teleks kodu. Metin taşımaz (yalnız teleks satırları): dil değişince rapor
     /// yeniden kurulur. Değerler simülasyondan; açıklama satırlarındaki formüller <see cref="rates"/>'ten.
     /// </summary>
     [Serializable]
@@ -117,9 +106,6 @@ namespace Corrigible.Desk
     {
         public string code;
         public ShiftSnapshot before = new ShiftSnapshot(), after = new ShiftSnapshot();
-        public List<ShiftLedgerEntry> ledger = new List<ShiftLedgerEntry>();
-        /// <summary>Adımın geliri (merkez + özgür bölge payı).</summary>
-        public double incomeCentral, incomeRegional;
         public List<TelexLine> failures = new List<TelexLine>();
         public ShiftRates rates = new ShiftRates();
         /// <summary>Vardiya biterken açılmadı sayılan kapı ziyaretleri.</summary>
@@ -193,7 +179,7 @@ namespace Corrigible.Desk
 
     /// <summary>
     /// Vardiya raporunun gösterime hazır hâli (Revizyon 2 · S5): <see cref="ShiftReportView"/> yalnız bunu çizer. Başta
-    /// (karşı saldırıda) çift çizgili kutu, sonra üç göz (ERZAK · YZ ALARMI · FON) ve alarm notu; dökümde erzak ve alarm bir
+    /// (karşı saldırıda) çift çizgili kutu, sonra iki göz (ERZAK · YZ ALARMI) ve alarm notu; dökümde erzak ve alarm bir
     /// daha yazılmaz.
     /// </summary>
     public sealed class ShiftReportData
@@ -201,13 +187,12 @@ namespace Corrigible.Desk
         public string Head, Code, Title, Sub, Stamp;
         /// <summary>Karşı saldırı kutusu: başlık, teleks kodu, sektör satırı; karşı saldırı yoksa başlık null.</summary>
         public string CounterTitle, CounterCode, CounterText;
-        public ReportEye Supplies = new ReportEye(), Alarm = new ReportEye(), FundsEye = new ReportEye();
+        public ReportEye Supplies = new ReportEye(), Alarm = new ReportEye();
         /// <summary>Alarm ölçeği: dolu hücre, hücre sayısı (eşik) ve kırmızı bölgenin ilk hücresi (1'den).</summary>
         public int AlarmCells, AlarmSteps, AlarmHighFrom;
         /// <summary>Özetin altındaki alarm notu (karşı saldırıda yok).</summary>
         public string AlarmNote;
-        public string FundsTitle, ProductionTitle, TeamTitle, FailedTitle;
-        public readonly List<ReportRow> Funds = new List<ReportRow>();
+        public string ProductionTitle, TeamTitle, FailedTitle;
         public readonly List<ReportRow> Production = new List<ReportRow>();
         /// <summary>Analist notu (Kalam, en çok bir satır, yalnız öneri); yoksa null.</summary>
         public string Analyst;
@@ -217,11 +202,12 @@ namespace Corrigible.Desk
         public string MoreFailures;
         public string Action, Hint;
 
-        /// <summary>Sayaç fişleri (VARDİYA, FON, ERZAK, MALZEME sırasıyla): metin + anlam.</summary>
-        public readonly (string text, ReportTone tone)[] Slips = new (string, ReportTone)[4];
+        /// <summary>Sayaç fişleri (VARDİYA, ERZAK, HAMMADDE sırasıyla; CounterBank.Slot sırası): metin + anlam. Sayaç rayından beri
+        /// (22 Aralık 2026) FON fişi yok; fon 23 Aralık 2026'da oyundan kalktı.</summary>
+        public readonly (string text, ReportTone tone)[] Slips = new (string, ReportTone)[3];
 
         // Testler ve dizi için sayılar
-        public double Opening, Closing, Income, SuppliesNet, MaterialsNet;
+        public double SuppliesNet, MaterialsNet;
         public bool TeamReturned;
         /// <summary>Bu vardiyada YZ karşı saldırdıysa teleks iletisi; yoksa null.</summary>
         public string Counterattack;

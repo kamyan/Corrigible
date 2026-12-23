@@ -292,7 +292,7 @@ namespace Corrigible.Desk.Tests
             var b = new Balance
             {
                 shelterEventsEnabled = true, planningBoardEnabled = true, liberationAlarmPerShift = 0, liberationAlarmPerFailure = 0,
-                boardStartSupplies = 60, boardSuppliesCapacity = 100, startFon = 900, eventGapMin = 1, eventGapMax = 1, desertStreak = 0,
+                boardStartSupplies = 60, boardSuppliesCapacity = 100, eventGapMin = 1, eventGapMax = 1, desertStreak = 0,
                 candidateEmergencyBelow = 0, candidateTier0CostChance = 0,
                 traceDelayMin = 1, traceDelayMax = 1, secondTraceGapMin = 1, secondTraceGapMax = 1,
             };

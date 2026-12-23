@@ -18,7 +18,7 @@ namespace Corrigible.Desk.Tests
     /// <summary>
     /// Baskın sonucunun karartması (Ek5-E12a; PROMPT_rev6_ek5.md §3.3 "R09 karartması", sr7.js:16–17) ve sonuçta ekranda kalan düğmeler
     /// (Ek5-V228). Baskin.unity eklemeli açılır, baskın R09 kartının verisiyle gerçek yoldan biter. Boş sahne açıkken koşar. Gerçek fare ve tuşlar
-    /// PlanningTutorialPlayTests'te.
+    /// FacilityRaidPlayTests'te (<c>Result_WithARealMouse_ButtonsKeysAndBoardDoNothing_TheCardOpensTheReport</c>).
     /// </summary>
     public class RaidOutcomeDimTests
     {

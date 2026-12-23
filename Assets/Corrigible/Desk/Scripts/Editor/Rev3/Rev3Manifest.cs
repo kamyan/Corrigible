@@ -12,6 +12,7 @@ namespace Corrigible.Desk.EditorTools
     /// Revizyon 3 model manifesti (Docs/UI_Siginak_Rev3/modeller/manifest/&lt;Model&gt;.json; README: modeller/README.md).
     /// Koordinatlar Unity: metre, x sağ, y yukarı, ön yüz −z. Parça pivotu model uzayında (<see cref="Part.pivotModel"/>) ve
     /// ebeveyne göre (<see cref="Part.pivotLocal"/>); yazı, çapa ve ışık konumları sıfır pozda model uzayında.
+    /// <see cref="ProjectSources"/>'taki modellerin OBJ, MTL ve manifesti Docs'ta değil projede (git'te) durur.
     /// </summary>
     public sealed class Rev3Manifest
     {
@@ -62,12 +63,27 @@ namespace Corrigible.Desk.EditorTools
 
         public Bounds Bounds => new Bounds((V(bbox.min) + V(bbox.max)) / 2, V(bbox.max) - V(bbox.min));
 
-        public string ObjSource => Dir + "/obj/" + name + ".obj";
-        public string MtlSource => Dir + "/obj/" + name + ".mtl";
+        /// <summary>
+        /// Kaynağı projede duran modeller: model → OBJ, MTL ve manifestin (<c>&lt;Model&gt;.json</c>) klasörü. Sayaç rayı (22 Aralık 2026,
+        /// SonSalter_SayacRayi; geliştiricinin kararı "Docs'a dokunma"): CounterRack bilerek değişti (FON kalktı, beş sayaç 1,2 kat); paketin
+        /// yeni dosyaları projedeki OBJ'nin yanına kondu, <c>Docs/UI_Siginak_Rev3/modeller</c>'deki altı sayaçlı eski hâli tarih olarak kaldı.
+        /// İçe aktarıcının kopyası kaynağın kendisi olduğundan <c>CopySource</c> dokunmaz; listede (<see cref="AllNames"/>) ad Docs'tan gelir.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, string> ProjectSources = new Dictionary<string, string>
+        {
+            ["CounterRack"] = "Assets/Corrigible/Desk/Art/Rev3/Models/desk",
+        };
+
+        static string SourceDir(string modelName, string docsSub) =>
+            ProjectSources.TryGetValue(modelName, out var dir) ? dir : Dir + "/" + docsSub;
+
+        public string ObjSource => SourceDir(name, "obj") + "/" + name + ".obj";
+        public string MtlSource => SourceDir(name, "obj") + "/" + name + ".mtl";
         public string SheetPath => Dir + "/sayfa/" + name + ".jpg";
+        public string ManifestSource => SourceDir(name, "manifest") + "/" + name + ".json";
 
         public static Rev3Manifest Load(string modelName) =>
-            JsonConvert.DeserializeObject<Rev3Manifest>(File.ReadAllText(Dir + "/manifest/" + modelName + ".json"));
+            JsonConvert.DeserializeObject<Rev3Manifest>(File.ReadAllText(SourceDir(modelName, "manifest") + "/" + modelName + ".json"));
 
         public static IEnumerable<string> AllNames() =>
             Directory.GetFiles(Dir + "/manifest", "*.json").Select(Path.GetFileNameWithoutExtension).OrderBy(n => n, StringComparer.Ordinal);

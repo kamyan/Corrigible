@@ -3311,7 +3311,7 @@
     ]
    },
    "anchors": {
-    "_": "Etiketlerin bağlantı noktaları (PROMPT §3.6; sr7.js / sa8.js TOP): kare merkezi, birimin tepesi (*Height, birim). *Px: etiketin ortası o noktadan (Unity ekranı, y yukarı; tasarımın −26'sı +26). Makine yüksekliği türden: robot (bakim), dron (dron, kirag, itki), zırhlı dron (zdron, kalkan; sa8.js armorDrone / shieldDrone), havan; öteki imza makineleri machineHeight (sa8.js '?? 1.05'). Tasarımın taşıyıcısının (1,0) oyunda birimi yok. Aygıt ve nesne modelin gerçek tepesinde (RaidPiece.VisualHeight); sivil sunucu tasarımın noktasında (R05). Yürüyen birimin etiketi onunla gider (RaidBoard3D).",
+    "_": "Etiketlerin bağlantı noktaları (PROMPT §3.6; sr7.js / sa8.js TOP): kare merkezi, birimin tepesi (*Height, birim). *Px: etiketin ortası o noktadan (Unity ekranı, y yukarı; tasarımın −26'sı +26). Makine yüksekliği türden: robot (bakim), dron (dron, kirag, itki), zırhlı dron (zdron, kalkan; sa8.js armorDrone / shieldDrone), havan; öteki imza makineleri machineHeight (sa8.js '?? 1.05'). Tasarımın taşıyıcısının (1,0) oyunda birimi yok. Aygıt ve nesne modelin gerçek tepesinde (RaidPiece.VisualHeight); telsiz istasyonu (kimliği civ, eski sivil sunucu) civilHeight'ta: 1,20, tepe lambasının üstü (22 Aralık 2026, SonSalter_TelsizIstasyonu PROMPT §3; eskisi 1,02, R05'in sivil sunucusu). Yürüyen birimin etiketi onunla gider (RaidBoard3D).",
     "pawnPx": [
      0,
      26
@@ -3331,7 +3331,7 @@
     "armoredDroneHeight": 1.2,
     "mortarHeight": 0.95,
     "machineHeight": 1.05,
-    "civilHeight": 1.02,
+    "civilHeight": 1.2,
     "damageHeight": 1.1
    },
    "unity": {
@@ -3354,7 +3354,7 @@
      "shield": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_kalkan.png",
      "warn": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/UI/e5_simge_uyari.png",
      "crate": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_sandik.png",
-     "relay": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/UI/e5_simge_role.png",
+     "relay": "Assets/Corrigible/Desk/Art/Rev6/TelsizIstasyonu/ikon_telsiz.png",
      "civil": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_sivil.png",
      "rule": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_sart_simge.png",
      "ruleGlowLight": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_sart_parilti_acik.png",
@@ -3377,7 +3377,7 @@
      "frost": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_kiragi.png",
      "anchor": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_capa.png"
     },
-    "_": "sprites: RaidLabelStyle'ın aynı adlı alanları (uyarı ve röle simgesi Ek 4'ün dokusu). glyphs: makine simgeleri, sa8.js'in MICO adlarıyla (RaidPieceLibrary.Glyph; itki dronu 'drone')."
+    "_": "sprites: RaidLabelStyle'ın aynı adlı alanları (uyarı simgesi Ek 4'ün dokusu; relay telsiz istasyonunun ikon_telsiz'i, SonSalter_TelsizIstasyonu/ikon'un 128 px beyazından 40 px'e indirildi, PPU 200, 20 px). glyphs: makine simgeleri, sa8.js'in MICO adlarıyla (RaidPieceLibrary.Glyph; itki dronu 'drone')."
    }
   }
  },
@@ -4842,6 +4842,36 @@
       "part": "rubble",
       "material": "e5b_TESSEL_gedik_molozu_m0",
       "why": "TESSEL gedik molozunun kahve tahtası (kendi GLB'si): tasarımın rengi #673D2C, kopya kahvesine ΔE00 11,6, kalasın dikmesine 11,5 (Ek5-S147 (b); S144 gibi)."
+     },
+     {
+      "kit": "weu",
+      "part": "wallDamaged",
+      "material": "e5b_VERITY_veri_blogu_hasarli_m2",
+      "why": "VERITY veri bloğunun hasarlısında üst ızgara: sağlam bloğun ızgarasıyla aynı doku ve renk (e5b_VERITY_blok_ek5_m5), L* 22,3; sağlamınki ışıdığı için ölçülmez, paket hasarlıda ışımayı kapatır (emissiveStrength 0). Rengi değişmez (SonSalter_DuvarHasari §4)."
+     },
+     {
+      "kit": "weu",
+      "part": "wallBroken",
+      "material": "e5b_VERITY_veri_blogu_yikik_m8",
+      "why": "VERITY veri bloğunun yıkığında yere düşen üst ızgara (aynı doku), L* 17,7: kırık yerin koyu boşluğu, tasarımın rengi (SonSalter_DuvarHasari §4)."
+     },
+     {
+      "kit": "sea",
+      "part": "wallBroken",
+      "material": "e5b_EDDY_duvar_yikik_m2",
+      "why": "EDDY bavul arabasının yıkığında bavulların altındaki koyu iz, L* 19,8: kırık yerin koyu boşluğu, tasarımın rengi (SonSalter_DuvarHasari §4)."
+     },
+     {
+      "kit": "eeu",
+      "part": "isolatedBroken",
+      "material": "e5b_QUORUM_duvar2_yikik_m4",
+      "why": "QUORUM akü bankasının yıkığında yere yayılan koyu kasa ve boşluk, L* 17,3: kırık yerin içi, tasarımın rengi (SonSalter_DuvarHasari §4)."
+     },
+     {
+      "kit": "me",
+      "part": "isolatedBroken",
+      "material": "e5b_EMBER_duvar2_yikik_m4",
+      "why": "EMBER varil istifinin yıkığında kırık paletin tahtası, C* 33,9, kopya kahvesine ΔE00 6,7: kırık yerin ahşabı, tasarımın rengi; şekli ve yeri ayırır (SonSalter_DuvarHasari §4)."
      }
     ]
    }
@@ -5762,6 +5792,13 @@
    "exitLamp": "#46FF8C",
    "lampGlow": 2.6,
    "exitPlate": "#1F6B3C"
+  },
+  "station": {
+   "_": "22 Aralık 2026 (SonSalter_TelsizIstasyonu PROMPT §2): telsiz istasyonunun üç direk lambası (lamba_1_cam … lamba_3_cam), model değişmeden özellik bloğuyla. Yanık lamba lampOn rengiyle lampGlow × lampGlowK ışır, sönük lamba lampOff, ışımasız. Kaç lambanın yandığı candan (RaidStationLook: 3 can üçü, 2 can ikisi, 1 can biri). Oyunda RaidPieceLibrary.pieceState.stationLamp* (RaidPieceStateTests).",
+   "lampOn": "#0F5A38",
+   "lampGlow": "#3DFFA0",
+   "lampGlowK": 1.5,
+   "lampOff": "#1B2422"
   }
  },
  "pieceText": {
@@ -7167,8 +7204,10 @@
      ]
     },
     "icon": {
-     "yPx": 42,
-     "sizePx": 26
+     "_": "22 Aralık 2026 (SonSalter_TelsizIstasyonu PROMPT §3): ikon_telsiz, 20 × 20, eski 26 px kutu ve anten simgesinin ortasında (x istasyonun yerinden xPx, y panelin üstünden yPx; sol üst köşe). Rengi inspect.title.ok, kaybedilende ink.off. RaidStationPanelView okur.",
+     "xPx": 3,
+     "yPx": 45,
+     "sizePx": 20
     },
     "pipsXPx": 31,
     "pipYPx": 50,
@@ -7698,6 +7737,17 @@
       ],
       "linearInk": "#E9EDEB",
       "linearGround": "#2B3034"
+     },
+     "station": {
+      "_": "22 Aralık 2026 (SonSalter_TelsizIstasyonu PROMPT §3): telsiz istasyonunun kartındaki simge, etiketinkiyle aynı doku (labels.ek5.unity.sprites.relay), eski 26 px simgenin ortasında. Rengi title.ok. Doku etiket_doku.py'den gelmez.",
+      "centerPx": [
+       27,
+       26
+      ],
+      "sizePx": [
+       20,
+       20
+      ]
      },
      "unity": {
       "wrench": "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_inceleme_anahtar.png",

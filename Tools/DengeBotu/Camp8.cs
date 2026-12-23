@@ -226,13 +226,13 @@ public static class Program
         if (log.Success) everCaptured.Add(sector.Id);
         if (log.Success && rw.RegionCompleted)
         {
-            // Yeniden tamamlanan bölge bugün bölge fonunu ve bölge güvenini yeniden verir (tesis belgesi §9.3 bunu keser)
+            // Yeniden tamamlanan bölge bugün bölge güvenini yeniden verir (tesis belgesi §9.3 bunu keser; fon 23 Aralık 2026'da kalktı)
             // Güven: bölge güveni sivil kazancı/kaybıyla tek ChangeTrust'ta toplanır ve tavanla kırpılır; etkin pay sayılır
             int eff = sim.S.Trust - Math.Max(0, Math.Min(sim.TrustMax, t0 + rw.TrustFromCivilians - civ));
-            // Aşama 11: verilen fon gerçek değerle (savunma açıkken yeniden tamamlanan bölge fon vermez: recapDenied)
+            // Aşama 11: savunma açıkken yeniden tamamlanan bölge güven vermez (recapDenied); recapFunds sayacı fonla birlikte kalktı
             if (regionAgain)
             {
-                Add("recapRegions", 1); Add("recapFunds", rw.RegionRepeat ? 0 : sim.B.liberationCaptureFunds); Add("recapTrust", eff);
+                Add("recapRegions", 1); Add("recapTrust", eff);
                 if (rw.RegionRepeat) Add("recapDenied", 1);
             }
             everCompleted.Add(sector.Region);
@@ -666,12 +666,12 @@ public static class Program
             + (Tak == "hic" ? "\ttak=hic" : "");
     }
 
-    // REPLAY=1: kayıt baştan yeniden oynatılır; gün, fon, güven, alarm, RNG, baskın günlüğü (başarı, oda raporları) ve kişiler eşit
+    // REPLAY=1: kayıt baştan yeniden oynatılır; gün, güven, alarm, RNG, baskın günlüğü (başarı, oda raporları) ve kişiler eşit
     // olmalı (FacilityKit.State kalıbı). Mono'da JsonUtility yok: kayıt nesnesi doğrudan verilir.
     static string State(Simulation sim) =>
         string.Join("\n", new[]
         {
-            "d" + sim.S.Day + " f" + sim.S.Fon.ToString("R", CultureInfo.InvariantCulture) + " t" + sim.S.Trust
+            "d" + sim.S.Day + " t" + sim.S.Trust
                 + " a" + sim.S.Alarm.ToString("R", CultureInfo.InvariantCulture) + " rng" + sim.S.Rng.State + " raids" + sim.S.RaidLog.Count,
             string.Join("\n", sim.S.RaidLog.Select(l => (l.Success ? "W " : "L ") + l.SectorId + " " + string.Join(" / ", l.Rooms))),
             string.Join(";", sim.Board.People.Select(p => p.Id + ":" + (p.Alive ? 1 : 0) + ":" + p.Hp + ":" + p.Down)),

@@ -13,7 +13,7 @@ namespace Corrigible.Desk.Tests
     /// <summary>Sığınak Aşama 7: CRT durumları, bekleme ve geçiş metinleri, ızgaranın baskın kamerasına oturması, sahne bağlantıları.</summary>
     public class SiginakCrtTests
     {
-        static Simulation NewLiberation(double fon = 100) => LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, startFon = fon });
+        static Simulation NewLiberation() => LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false });
 
         [Test]
         public void State_FollowsRaidLifecycle()

@@ -8,15 +8,8 @@ namespace Corrigible.Core
     [Serializable]
     public class Balance
     {
-        public double startFon = 60;
-
-        // Geri alma harekâtı: baskınlar, gelir, ödüller
-        public double liberationRaidCost = 12;
-        public double liberationDailyFunds = 2;
-        public double liberationRegionIncome = 0.5;
-        public double liberationLootFunds = 10;
-        public double liberationServerFunds = 8;
-        public double liberationCaptureFunds = 15;
+        // Geri alma harekâtı: baskınlar ve ödüller (fon, bedeli, geliri ve fon ödülleri 23 Aralık 2026'da kalktı; eski kayıtların
+        // denge JSON'undaki startFon, liberationRaidCost … anahtarları yüklemede yok sayılır)
         /// <summary>Baskında düşen uzmanın yatacağı vardiya (yerine yedek çıkar).</summary>
         public int liberationInjuryDays = 3;
         /// <summary>Baskına çıkmayan vardiyada her uzmanın toparladığı yara (can).</summary>
@@ -238,7 +231,7 @@ namespace Corrigible.Core
         /// <summary>Onarım: işgaldeki her kanatta vardiya kapanışında listede en önde duran bu kadar iz silinir (en eski önce).</summary>
         public int facilityRepairPerShift = 1;
         /// <summary>Savunmanın alt bayrağı: bekleyen karşı saldırı (kuşatma), savun/bırak komutları, tek odalı savunma (Ek5-S8) ve yeniden alınan
-        /// bölgenin fonu ve güveninin bir kez verilmesi (§9.3). false: anlık karşı saldırı ve yeniden verilen bölge ödülü (aşama 10).</summary>
+        /// bölgenin güveninin bir kez verilmesi (§9.3). false: anlık karşı saldırı ve yeniden verilen bölge ödülü (aşama 10).</summary>
         public bool facilityDefenseEnabled = true;
         /// <summary>Dalgalar: ilk dalganın çıkış turu, dalga aralığı ve dalga sayısı (2, 5, 8). İç odaya geliş terk edilen oda başına bir
         /// tur gecikir; iç odanın ilk turu (barikat) makinesizdir.</summary>
@@ -368,13 +361,10 @@ namespace Corrigible.Core
         public int shelterHealingDays = 1;
         /// <summary>Telsiz odası: görevli başına vardiya alarmından düşülen.</summary>
         public double shelterRadioAlarmPerWorker = 0.05;
-        public double shelterLivingFon = 8;
+        // Eski (kartsız) oda geliştirmesi yalnız malzeme ister (fon 23 Aralık 2026'da kalktı)
         public double shelterLivingMaterials = 6;
-        public double shelterRadioFon = 6;
         public double shelterRadioMaterials = 4;
-        public double shelterWorkshopFon = 10;
         public double shelterWorkshopMaterials = 6;
-        public double shelterInfirmaryFon = 12;
         public double shelterInfirmaryMaterials = 8;
         public double shelterLootMaterials = 7;
         public double shelterLootSupplies = 6;
@@ -383,12 +373,6 @@ namespace Corrigible.Core
 
         // Kartlı vardiya panosu: insanlar, kişisel öğrenme, stok ve tarifler
         public bool planningBoardEnabled = true;
-        /// <summary>
-        /// Rehberli harekât (21 Aralık 2026, Docs/OGRETICI-TASARIMI.md Ö-K4/Ö-K5): 1 ise ilk vardiyada adım adım rehber çalışır ve ilk bölgenin ilk
-        /// baskını sabit öğretici odadır. Asset'te 0; menünün REHBERLİ seçimi harekâtın çalışma kopyasına 1 yazar (<c>GameController.NewGame</c>).
-        /// Kayıt denge kopyasını taşıdığından devam ve yeniden oynatma aynı harekâtı kurar; alanı taşımayan eski kayıt 0 okunur (rehbersiz).
-        /// </summary>
-        public int guidedCampaign = 0;
         public int boardStartResidents = 8;
         public int boardResidentCapacity = 10;
         public int boardBaseHp = 3;

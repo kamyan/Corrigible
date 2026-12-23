@@ -7,7 +7,7 @@ namespace Corrigible.Tests
     /// <summary>Sığınağın kapısı: vuruş zamanı, açma/açmama, bedeller, zincirler, ölümcül ziyaretçilerin kuralları, kayıt.</summary>
     public class DoorTests
     {
-        static Simulation New(uint seed = 101, Balance b = null) => LegacySimulation.NewGame(seed, b ?? new Balance { shelterEventsEnabled = false, startFon = 100 });
+        static Simulation New(uint seed = 101, Balance b = null) => LegacySimulation.NewGame(seed, b ?? new Balance { shelterEventsEnabled = false });
 
         static void Until(Simulation sim, int day) { while (sim.S.Day < day && sim.S.Ending == null) sim.Step(); }
 
@@ -70,7 +70,7 @@ namespace Corrigible.Tests
         {
             for (uint seed = 1; seed <= 20; seed++)
             {
-                var sim = New(seed, new Balance { shelterEventsEnabled = false, startFon = 100, liberationTrustStart = 40, liberationAlarmThreshold = 1000 });
+                var sim = New(seed, new Balance { shelterEventsEnabled = false, liberationTrustStart = 40, liberationAlarmThreshold = 1000 });
                 uint rng = sim.S.Rng.State;
                 int last = -1;
                 for (int i = 0; i < 40 && sim.S.Ending == null; i++)
@@ -91,7 +91,7 @@ namespace Corrigible.Tests
         [Test]
         public void Copy_NeedsAWarning_NeverComesInSafeShifts_AndOnlyOpeningKills()
         {
-            var b = new Balance { shelterEventsEnabled = false, startFon = 100, liberationTrustStart = 40, liberationAlarmThreshold = 1000, doorCopyAlarm = 0.003 };
+            var b = new Balance { shelterEventsEnabled = false, liberationTrustStart = 40, liberationAlarmThreshold = 1000, doorCopyAlarm = 0.003 };
             // Uyarı yoksa kopya gelmez (her ziyaretçi geri çevrilir: uyarı da hiç alınmaz)
             for (uint seed = 1; seed <= 15; seed++)
             {
@@ -128,7 +128,7 @@ namespace Corrigible.Tests
         [Test]
         public void ArmedResident_FollowsARefusedDelegation_WhileTheShelterStarves()
         {
-            var sim = New(7, new Balance { shelterEventsEnabled = false, startFon = 100, liberationTrustStart = 40, liberationAlarmThreshold = 1000 });
+            var sim = New(7, new Balance { shelterEventsEnabled = false, liberationTrustStart = 40, liberationAlarmThreshold = 1000 });
             Until(sim, 9);
             // Açlık: erzak yok, toplayan yok
             sim.Shelter.Room(ShelterLogic.Living).Workers = 0;
@@ -136,7 +136,9 @@ namespace Corrigible.Tests
             sim.S.Door.Visit = null;
             Knock(sim, "heyet");
             Assert.IsTrue(sim.AnswerDoor(Simulation.DoorOpen).Ok);
-            Assert.IsNull(sim.DoorAnswerCheck("fon"), "fon yetiyor: fonla erzak bulunabilir");
+            // Fon 23 Aralık 2026'da kalktı: "fon" seçeneği (kimliği aynı) erzağı malzemeyle bulur
+            if (sim.Shelter.Materials < 8) sim.Shelter.Materials = 8;
+            Assert.IsNull(sim.DoorAnswerCheck("fon"), "malzeme yetiyor: malzemeyle erzak bulunabilir");
             Assert.IsTrue(sim.AnswerDoor("bekle").Ok);
             Assert.IsTrue(sim.DoorFlag(DoorCards.DelegationRefused));
             var chain = sim.S.Door.Chains.Single();
@@ -160,7 +162,7 @@ namespace Corrigible.Tests
         [Test]
         public void ArmedResident_IsDroppedIfTheHungerEnded()
         {
-            var sim = New(7, new Balance { shelterEventsEnabled = false, startFon = 100, liberationTrustStart = 40, liberationAlarmThreshold = 1000 });
+            var sim = New(7, new Balance { shelterEventsEnabled = false, liberationTrustStart = 40, liberationAlarmThreshold = 1000 });
             Until(sim, 9);
             sim.S.Door.Visit = null;
             Knock(sim, "heyet");
@@ -273,7 +275,6 @@ namespace Corrigible.Tests
             sim.Record.day = sim.S.Day;
             var restored = Replay.Restore(sim.Record);
             Assert.AreEqual(sim.S.Trust, restored.S.Trust);
-            Assert.AreEqual(sim.S.Fon, restored.S.Fon, 1e-9);
             Assert.AreEqual(sim.Shelter.Supplies, restored.Shelter.Supplies, 1e-9);
             Assert.AreEqual(sim.Shelter.Population, restored.Shelter.Population);
             Assert.AreEqual(sim.S.Door.Log.Select(v => v.Card + ":" + v.Choice), restored.S.Door.Log.Select(v => v.Card + ":" + v.Choice));

@@ -400,7 +400,7 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>Ek5-D5 (PROMPT §3.6, R05 ve A12): üstüne gelinen telsiz istasyonu adı, simgesi ve pipleriyle, soğutma ünitesi adıyla, kopya dolabı kahverengi adı ve
         /// pipleriyle, sunucu sektörünün hedef dolabı (düğüm, çekirdek) YZ kırmızısı adı ve pipleriyle, engel, hurda, enkaz ve koku yayıcı (Ek5-D7a) nötr adı ve
-        /// pipleriyle açılır; ad inceleme kartındaki ad, büyük harfle, iki dilde. Etiketler modelin tepesinden 16 px yukarıda. Bütün sıra kutuları açıkken
+        /// pipleriyle açılır; ad inceleme kartındaki ad, büyük harfle, iki dilde. Etiketler modelin tepesinden (telsiz istasyonu 1,20'den) 16 px yukarıda. Bütün sıra kutuları açıkken
         /// de tek etiket odur.</summary>
         [Test]
         public void Buildings_OpenTheirOwnLabel_UnderTheCursor()
@@ -442,7 +442,9 @@ namespace Corrigible.Desk.Tests
                         Assert.AreEqual(edge, ColorUtility.ToHtmlStringRGB(Img("edgeLine").color), what + " kenarı");
                         Assert.AreEqual((pips, pips), (label.Health, Enumerable.Range(0, dots.arraySize).Count(d => ((Image)dots.GetArrayElementAtIndex(d).objectReferenceValue).gameObject.activeSelf)), what + " pipleri");
                         Assert.AreEqual(kind == Baskin.StationKind, Img("target").gameObject.activeSelf, what + ": simge yalnız telsiz istasyonunda");
-                        var anchor = (Vector2)board.Camera.WorldToScreenPoint(RaidBoard3D.W(x, y) + Vector3.up * board.GetComponentsInChildren<RaidPiece>().Single(p => p.Kind == kind && p.X == x && p.Y == y).VisualHeight);
+                        // Telsiz istasyonu 1,20'ye, tepe lambasının üstüne bağlanır (SonSalter_TelsizIstasyonu PROMPT §3; RaidLabelPlacement.civilHeight)
+                        float top = kind == Baskin.StationKind ? 1.2f : board.GetComponentsInChildren<RaidPiece>().Single(p => p.Kind == kind && p.X == x && p.Y == y).VisualHeight;
+                        var anchor = (Vector2)board.Camera.WorldToScreenPoint(RaidBoard3D.W(x, y) + Vector3.up * top);
                         var r = label.ScreenBounds;
                         Assert.AreEqual(32 * px, r.height, 0.05f, what + " boyu"); Assert.AreEqual(anchor.x, r.center.x, 0.6f, what + " ortası"); Assert.AreEqual(anchor.y + 16 * px, r.center.y, 0.6f, what + " yeri");
                     }
@@ -683,7 +685,17 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Rehber sekmesi (Ek5-D6; R01, <c>sr7.js :38</c>): gösterilen karenin ekrandaki sağ köşesinin 6 px sağında, ortası 20 px üstünde;
+        /// <summary>İlk niyetli makinenin karesi (oyuncu evresinde; yoksa null).</summary>
+        static Baskin.Pt? IntentTile(Baskin.BState B)
+        {
+            if (B == null || B.Phase != "player") return null;
+            var first = Baskin.Intents(B).OrderBy(i => i.Order).FirstOrDefault();
+            if (first == null) return null;
+            var u = B.Units.FirstOrDefault(v => v.Id == first.Unit && !v.Dead);
+            return u == null ? (Baskin.Pt?)null : new Baskin.Pt(u.X, u.Y);
+        }
+
+        /// <summary>Rehber sekmesi (Ek5-D6; R01, <c>sr7.js :38</c>; tahtanın sekmesi kaldı, öğretici 22 Aralık 2026'da kalktı): gösterilen karenin ekrandaki sağ köşesinin 6 px sağında, ortası 20 px üstünde;
         /// öteki etiketlerin altında; kare işaretiyle birlikte gelir gider; odak değişince ve tahta yeniden eşitlenince kalır, sonuç kartında yok;
         /// aynı karenin önizleme yazısını itmez; yeni kurulan tahtada boş.</summary>
         [Test]
@@ -693,7 +705,7 @@ namespace Corrigible.Desk.Tests
             WithRaid((board, live, B) =>
             {
                 var cam = board.Camera;
-                var m = TutorialTargets.IntentTile(B);
+                var m = IntentTile(B);
                 Assert.IsNotNull(m, "niyetli makine");
                 int x = m.Value.X, y = m.Value.Y;
                 var unit = B.Units.First(v => v.Side == 'e' && Baskin.OnBoard(v) && v.X == x && v.Y == y);

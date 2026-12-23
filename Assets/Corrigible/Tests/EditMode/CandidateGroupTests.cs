@@ -407,7 +407,7 @@ namespace Corrigible.Tests
             }
             else { Close(sim); Close(sim); }
             story.Add(Cards(sim)); story.Add(BoardJson(sim));
-            story.Add(sim.S.Rng.State + "|" + sim.Shelter.Supplies + "|" + sim.S.Fon + "|" + sim.S.Alarm + "|" + sim.S.Trust + "|" + Passed(sim));
+            story.Add(sim.S.Rng.State + "|" + sim.Shelter.Supplies + "|" + sim.S.Alarm + "|" + sim.S.Trust + "|" + Passed(sim));
             return story;
         }
 
@@ -766,9 +766,8 @@ namespace Corrigible.Tests
             Assert.IsFalse(sim.Admission.Group.Any(group.Contains), "süresi dolan grup gider");
             Assert.AreEqual(2, sim.Admission.GeneratedGroups, "aynı kapanışta vadesi gelen yeni grup kapıya gelir");
 
-            // Ceza yok: kapısı kapalı ikiz oyunla aynı erzak, fon, alarm, güven ve kadro
+            // Ceza yok: kapısı kapalı ikiz oyunla aynı erzak, alarm, güven ve kadro
             Assert.AreEqual(quiet.Shelter.Supplies, sim.Shelter.Supplies);
-            Assert.AreEqual(quiet.S.Fon, sim.S.Fon);
             Assert.AreEqual(quiet.S.Alarm, sim.S.Alarm);
             Assert.AreEqual(quiet.S.Trust, sim.S.Trust);
             Assert.AreEqual(quiet.Shelter.Population, sim.Shelter.Population);
@@ -780,7 +779,7 @@ namespace Corrigible.Tests
         {
             var sim = New();
             var group = NextGroup(sim).ToList();
-            double supplies = sim.Shelter.Supplies, fon = sim.S.Fon;
+            double supplies = sim.Shelter.Supplies;
             Assert.IsNull(sim.CandidatePassCheck());
             var result = sim.PassCandidates();
             Assert.IsTrue(result.Ok);
@@ -789,7 +788,6 @@ namespace Corrigible.Tests
             CollectionAssert.AreEqual(group.Select(c => c.Resident.Name + ":pass:" + c.Tier + ":" + sim.S.Day),
                 sim.Admission.Passed.Select(p => p.Name + ":" + p.Kind + ":" + p.Tier + ":" + p.Shift));
             Assert.AreEqual(supplies, sim.Shelter.Supplies);
-            Assert.AreEqual(fon, sim.S.Fon);
             Assert.AreEqual(8, sim.Board.People.Count);
             Assert.AreEqual(Loc.T("Kapıda aday yok."), sim.CandidatePassCheck());
             Assert.IsFalse(sim.PassCandidates().Ok);

@@ -182,13 +182,13 @@ namespace Corrigible.EditorTools
             return cam != null && cam.allowMSAA && asset != null ? Mathf.Max(1, asset.msaaSampleCount) : 1;
         }
 
-        /// <summary>Harekâtın kısa durumu: gün, fon, cephe, özgür bölgeler, baskın, son.</summary>
+        /// <summary>Harekâtın kısa durumu: gün, cephe, özgür bölgeler, baskın, son.</summary>
         public static string Status()
         {
             var sim = Game?.Sim;
             if (sim == null) return "oyun yok";
             var s = sim.S;
-            return $"gün {s.Day}, fon {s.Fon:0.0}, cephe {s.Liberation.CurrentRegion}, özgür {s.Liberation.Regions.Count(r => r.Completed)}/{s.Liberation.Regions.Count}, baskın {(s.Raid != null ? s.Raid.Params.SectorId : "-")}, son {s.Ending ?? "-"}";
+            return $"gün {s.Day}, cephe {s.Liberation.CurrentRegion}, özgür {s.Liberation.Regions.Count(r => r.Completed)}/{s.Liberation.Regions.Count}, baskın {(s.Raid != null ? s.Raid.Params.SectorId : "-")}, son {s.Ending ?? "-"}";
         }
     }
 }

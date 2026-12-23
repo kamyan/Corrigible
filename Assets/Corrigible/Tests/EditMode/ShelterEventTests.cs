@@ -416,7 +416,7 @@ namespace Corrigible.Tests
                 "secenek:" + string.Join(";", sim.ShelterEventOptions().Select(o => o.Id + "|" + o.Name + "|" + o.Cost + "|" + o.Risk + "|" + o.Open + "|" + o.ClosedReason + "|" + o.Safe
                     + "|" + o.RiskAi + "|" + o.ClosedAi)),
                 "fis:" + sim.BoardReceiptPreview,
-                "sayac:" + sim.S.Rng.State + "|" + sim.Shelter.Supplies + "|" + sim.S.Fon + "|" + sim.S.Alarm + "|" + sim.S.Trust + "|" + sim.Shelter.Exposure
+                "sayac:" + sim.S.Rng.State + "|" + sim.Shelter.Supplies + "|" + sim.S.Alarm + "|" + sim.S.Trust + "|" + sim.Shelter.Exposure
                     + "|" + sim.Shelter.HungryStreak + "|" + sim.Shelter.Deserted + "|" + sim.IsolationFree + "|" + sim.S.Ending,
                 BoardJson(sim),
             };
@@ -1670,7 +1670,7 @@ namespace Corrigible.Tests
             Assert.IsNull(sim.S.Ending, "karar son üretmez");
         }
 
-        static string Signature(Simulation sim) => string.Join("|", sim.S.Day, sim.S.Rng.State, sim.S.Ending, sim.Shelter.Supplies, sim.S.Trust, sim.S.Alarm, sim.S.Fon,
+        static string Signature(Simulation sim) => string.Join("|", sim.S.Day, sim.S.Rng.State, sim.S.Ending, sim.Shelter.Supplies, sim.S.Trust, sim.S.Alarm,
             sim.Shelter.Exposure, sim.Shelter.HungryStreak, sim.Shelter.Deserted, sim.Shelter.HalfRationUntil, sim.Shelter.BlackoutShift) + "\n" + BoardJson(sim);
 
         static GameRecord RoundTrip(Simulation sim)

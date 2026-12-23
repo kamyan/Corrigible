@@ -13,8 +13,8 @@ namespace Corrigible.Desk
     /// (<see cref="RaidTopButtonsView"/>, Ek5-E4), sol altta seçili kişinin kartı (<see cref="RaidPersonCardView"/>, Ek5-E5a) ya da saha günlüğü
     /// (<see cref="RaidFieldLogView"/>, Ek5-E9), sağ altta üstüne gelinen
     /// karenin kartı (<see cref="RaidInspectCardView"/>, Ek5-E6a) ve onun altında Geri al ile EMRİ İLET (<see cref="RaidCommandView"/>, Ek5-E7); onaylar
-    /// (<see cref="RaidConfirmPanelView"/>, Ek5-E10) bastıran düğmenin yanında. Üst ortada geçici olay şeridi (<see cref="RaidEventStripView"/>, Ek5-E11). İlk baskında rehberin notu (<see cref="RaidGuideNoteView"/>,
-    /// Ek5-E8a) sol ya da sağ altta; onu rehber yazar. Baskın bitince sonuç kartı (<see cref="RaidResultCardView"/>, Ek5-E12b).
+    /// (<see cref="RaidConfirmPanelView"/>, Ek5-E10) bastıran düğmenin yanında. Üst ortada geçici olay şeridi (<see cref="RaidEventStripView"/>, Ek5-E11).
+    /// Baskın bitince sonuç kartı (<see cref="RaidResultCardView"/>, Ek5-E12b).
     /// Tahta kurallarını hesaplamaz; veri kaynağı ve komut sınırına bağlanır. Yerleşim prefab'da (yuvalar hazır).
     /// <para>Ek 5 (Ek5-B6b; PROMPT_rev6_ek5.md §3.7 Kalkanlar): görev formu, konum kartı (antet), kilitli kâğıt, telsiz masası ve durum
     /// kartı kalktı; ekip kartlarının şeridi ve yetenek kartı da (Ek5-E5a). Verileri <see cref="RaidViewModel"/>'de durur.</para>
@@ -50,9 +50,6 @@ namespace Corrigible.Desk
         [SerializeField] RaidConfirmPanelView retreatConfirm;
         [Tooltip("Üst ortadaki geçici olay şeridi; haber yokken kapalı.")]
         [SerializeField] RaidEventStripView eventStrip;
-        [Tooltip("Rehberin notu: baskın bitince de okunur, köşelerin grubunda değildir.")]
-        [SerializeField] RaidGuideNoteView guideNote;
-        public RaidGuideNoteView GuideNote => guideNote;
         [Header("Bütün sıra kutuları (Ek 5)")]
         [Tooltip("SIRA düğmesi: basılı tutmak Alt ile aynıdır (Ek5-S25).")]
         [SerializeField] UiHoverTarget ordersButton;

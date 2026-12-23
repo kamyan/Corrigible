@@ -78,9 +78,13 @@ namespace Corrigible.Game.Raid
         public int AppliedPair { get; private set; }
         /// <summary>Son giydirmede verilen kare (Core'un x, y'si); verilmediyse null (kitin tek rengi; Ek5-I3).</summary>
         public (int x, int y)? AppliedTile { get; private set; }
+        /// <summary>Son giydirmenin hâli (<see cref="RaidRoomKit.Intact"/>, <see cref="RaidRoomKit.Damaged"/>; SonSalter_DuvarHasari §2).</summary>
+        public int AppliedState { get; private set; }
+        /// <summary>Gövdeye son giydirmede konan model (testler; Revizyon 1 kutusunda null).</summary>
+        public RaidModelMesh AppliedModel { get; private set; }
 
         public void Apply(RaidTileMask.Dress dress, RaidRoomKit kit, (int x, int y)? tile = null) =>
-            Apply(dress.Mask, dress.Isolated, dress.ShelfAxis, kit, dress.Pair, tile);
+            Apply(dress.Mask, dress.Isolated, dress.ShelfAxis, kit, dress.Pair, tile, dress.State);
 
         /// <param name="mask">Aynı türden komşular (N 1, E 2, S 4, W 8); duvarda yalnız sabit duvar komşuları.</param>
         /// <param name="isolated">Duvar: 8 komşusunda duvar yok (kitin dik istifi).</param>
@@ -89,10 +93,14 @@ namespace Corrigible.Game.Raid
         /// <param name="pair">Duvar: x yönündeki çift (<see cref="RaidTileMask.Pair"/>); kitin <see cref="RaidRoomKit.pairModel"/>'i yoksa yok sayılır.</param>
         /// <param name="tile">Duvar: karenin Core'daki (x, y)'si; kitin <see cref="RaidRoomKit.tilePalette"/>'i varsa düz duvarın renkleri bundan
         /// (<see cref="RaidTileColours"/>). Verilmezse modelin kendi renkleri.</param>
-        public void Apply(int mask, bool isolated, int shelfAxis, RaidRoomKit kit, int pair = RaidTileMask.PairNone, (int x, int y)? tile = null)
+        /// <param name="state">Duvar: <see cref="RaidRoomKit.Damaged"/> ise kitin hasarlı modeli (<see cref="RaidRoomKit.WallModel"/>; yoksa sağlamı),
+        /// köprüsüz. Raf duvarı darbe almaz, hâli yok sayılır.</param>
+        public void Apply(int mask, bool isolated, int shelfAxis, RaidRoomKit kit, int pair = RaidTileMask.PairNone, (int x, int y)? tile = null, int state = RaidRoomKit.Intact)
         {
             AppliedMask = mask; AppliedIsolated = isolated; AppliedShelfAxis = shelfAxis; AppliedKit = kit; AppliedPair = pair; AppliedTile = tile;
-            if (shape == TileShape.Wall) ApplyWall(mask, isolated, shelfAxis, kit, pair, tile);
+            AppliedState = shape == TileShape.Wall && shelfAxis == RaidTileMask.AxisNone ? state : RaidRoomKit.Intact;
+            AppliedModel = null;
+            if (shape == TileShape.Wall) ApplyWall(mask, isolated, shelfAxis, kit, pair, tile, AppliedState);
             else ApplyCable(mask, kit);
         }
 
@@ -108,22 +116,29 @@ namespace Corrigible.Game.Raid
             if (bridgeN != null) bridgeN.gameObject.SetActive(false);
         }
 
-        void ApplyWall(int mask, bool isolated, int shelfAxis, RaidRoomKit kit, int pair, (int x, int y)? tile)
+        void ApplyWall(int mask, bool isolated, int shelfAxis, RaidRoomKit kit, int pair, (int x, int y)? tile, int state)
         {
             bool shelf = shelfAxis != RaidTileMask.AxisNone;
             var artKit = kit != null ? kit : fallbackKit;
             if (modelBody != null && artKit != null && artKit.wallModel?.mesh != null)
             {
-                // Ek 4 · E5 B4 (S45): kitin iki karelik istifi çiftin batı karesinde çizilir, doğu karenin gövdesi gizlenir
-                bool paired = !shelf && pair != RaidTileMask.PairNone && artKit.pairModel?.mesh != null;
+                // Ek 4 · E5 B4 (S45): kitin iki karelik istifi çiftin batı karesinde çizilir, doğu karenin gövdesi gizlenir. Hasarlı duvar çifte
+                // girmez (maske çifti zaten kaldırır)
+                bool damaged = !shelf && state == RaidRoomKit.Damaged;
+                bool paired = !shelf && !damaged && pair != RaidTileMask.PairNone && artKit.pairModel?.mesh != null;
                 if (body != null) body.gameObject.SetActive(!(paired && pair == RaidTileMask.PairEast));
                 var art = shelf && shelfModel?.mesh != null ? shelfModel : paired ? artKit.pairModel
-                    : isolated && artKit.isolatedModel?.mesh != null ? artKit.isolatedModel : artKit.wallModel;
+                    : artKit.WallModel(isolated, damaged ? RaidRoomKit.Damaged : RaidRoomKit.Intact);
                 art.Apply(modelBody, body);
-                // Ek5-I3 (S175 b): düz duvarın parçaları rengini kareden alır; ayrık blok, çift ve raf kitin tek renginde
-                if (tile is (int x, int y) && body != null && ReferenceEquals(art, artKit.wallModel) && artKit.tilePalette != null && !artKit.tilePalette.Empty)
-                    body.sharedMaterials = artKit.tilePalette.Dress(art.materials, x, y);
-                bool joins = artKit.bridges && artKit.bridgeModel?.mesh != null && !shelf && !paired;
+                AppliedModel = art;
+                // Ek5-I3 (S175 b): düz duvarın parçaları rengini kareden alır (hasarlısı da, aynı renklerle); ayrık blok, çift ve raf kitin tek renginde
+                if (tile is (int x, int y) && body != null && !shelf && !paired)
+                {
+                    var dressed = artKit.DressedMaterials(art, x, y);
+                    if (!ReferenceEquals(dressed, art.materials)) body.sharedMaterials = dressed;
+                }
+                // Köprü yalnız iki sağlam duvar arasında (SonSalter_DuvarHasari §2)
+                bool joins = artKit.bridges && artKit.bridgeModel?.mesh != null && !shelf && !paired && !damaged;
                 ModelBridge(modelBridgeE, bridgeE, joins && (mask & RaidTileMask.E) != 0, artKit.bridgeModel);
                 ModelBridge(modelBridgeN, bridgeN, joins && (mask & RaidTileMask.N) != 0, artKit.bridgeModel);
                 PoseNorthBridge(artKit);

@@ -290,14 +290,15 @@ namespace Corrigible.Desk.Bridge
             var cost = ShelterLogic.UpgradeCost(s, id, b);
             string why = sim.ShelterUpgradeCheck(id);
             string locked = sim.ShelterLevelLock(id);
-            bool fonShort = sim.S.Fon < cost.Fon, materialsShort = s.Materials < cost.Materials;
-            string fon = Loc.F("{0} fon", N(cost.Fon)), materials = Loc.F("{0} malzeme", N(cost.Materials));
-            bool shortOnly = why != null && locked == null && (fonShort || materialsShort);
+            // Fon 23 Aralık 2026'da kalktı: bedel yalnız malzeme
+            bool materialsShort = s.Materials < cost.Materials;
+            string materials = Loc.F("{0} malzeme", N(cost.Materials));
+            bool shortOnly = why != null && locked == null && materialsShort;
             d.Action = new ShelterButtonData
             {
                 Label = shortOnly
-                    ? Loc.F("{0} · {1} + {2} · yetersiz", verb, fonShort ? "<s>" + fon + "</s>" : fon, materialsShort ? "<s>" + materials + "</s>" : materials)
-                    : Loc.F("{0} · {1} + {2}", verb, fon, materials),
+                    ? Loc.F("{0} · {1} · yetersiz", verb, "<s>" + materials + "</s>")
+                    : Loc.F("{0} · {1}", verb, materials),
                 State = why == null ? SlipButtonState.Normal : shortOnly ? SlipButtonState.Short : SlipButtonState.Disabled,
                 Hover = why == null ? null : shortOnly ? TelexReasons.Upgrade(sim, id) : locked ?? why,
             };

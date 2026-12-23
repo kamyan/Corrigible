@@ -128,7 +128,6 @@ namespace Corrigible.Core
             ["tel"] = Loc.N("Tel örgü"), ["kalas"] = Loc.N("Kalas duvar"), ["hurda"] = Loc.N("Hurda"),
             // Tesis aşama 10: köpek önleminin nesnesi (Baskin.Counters.cs; olay nesnesi, engel ve donanım değil)
             ["yayici"] = Loc.N("Koku yayıcı"),
-            // Tesis aşama 11: savunmanın saha rölesi (Baskin.Defense.cs, RelayKind; sunum adı buradan okur)
                     };
 
         public static bool IsTarget(string k) => k == "core" || k == "node";
@@ -167,9 +166,9 @@ namespace Corrigible.Core
             /// <summary>Tesis aşama 10: çift cidarlı duvar (yıkım önlemi; T = "wall" kalır, lokum tek hamlede birden çok hak ister). Plan
             /// kaplamasıdır (<see cref="ApplyCounterCells"/>), yıkılınca false. Örnek tahtada hep false.</summary>
             public bool Double;
-            /// <summary>Duvarın aldığı vuruş (21 Aralık 2026, Baskin.WallHits.cs): yalnız itilen makinenin saldırısı vurur; 1 çatlak,
-            /// <see cref="MoveRules.WallHits"/>'te yıkılır (zemin olur, sayaç sıfırlanır). Can çubuğu yoktur; yalnız bu baskında tutulur.
-            /// <see cref="Crack"/> tavan olayının çatlağıdır, bununla ilgisi yok. Örnek tahtada hep 0.</summary>
+            /// <summary>Duvarın aldığı vuruş (21 Aralık 2026, Baskin.WallHits.cs): itilen makinenin saldırısı ve (23 Aralık 2026) duvara
+            /// çarpan robot vurur; 1 çatlak, <see cref="MoveRules.WallHits"/>'te yıkılır (zemin olur, sayaç sıfırlanır). Can çubuğu yoktur; yalnız
+            /// bu baskında tutulur. <see cref="Crack"/> tavan olayının çatlağıdır, bununla ilgisi yok.</summary>
             public int WallHits;
             public Cell Clone() { var c = (Cell)MemberwiseClone(); c.O = O?.Clone(); return c; }
         }
@@ -790,7 +789,8 @@ namespace Corrigible.Core
         /// Mars (<see cref="Weightless"/>; <paramref name="drift"/> false değilse): birim çarpana dek süzülür (her adım bir "push" Fx'i);
         /// itilen bu itmede en çok 1 hasar alır (yoldaki kablo vurduysa çarpma ona vurmaz; çarpılan birim yine 1 alır). Çekmeler
         /// (Çapa) <paramref name="drift"/> = false ile çağırır. Yerinden oynayan makine <see cref="Shove"/> ile işaretlenir (saldırısı hedefe
-        /// dönükse önündekine vurur); duvara çarpma duvara işlemez.
+        /// dönükse önündekine vurur). Düz duvara çarpan robot duvara bir vuruş işletir (<see cref="SlamWall"/>, 23 Aralık 2026; Yalpa'nın
+        /// yatışı da sayılır); tahta kenarı ve dayanıklı duvar sayılmaz.
         /// </summary>
         static void Push(BState B, Unit u, int[] d, bool slide = false, bool drift = true, bool judged = false)
         {
@@ -809,7 +809,7 @@ namespace Corrigible.Core
                 AddFx(B, fx);
                 // Turnike: ters yönde itilen kenara çarpar ve yerinde kalır (olay hasarı)
                 if (B.Ev != null && Inb(nx, ny) && !CanStep(B, u.X, u.Y, nx, ny)) { if (!hurt) EventHurt(B, u, Loc.T("turnike")); return; }
-                if (!Inb(nx, ny) || CellAt(B, nx, ny).T == "wall") { if (!hurt) Hurt(B, u, 1, Loc.T("duvara çarptı")); Struck(B, u.X, u.Y, nx, ny); return; }
+                if (!Inb(nx, ny) || CellAt(B, nx, ny).T == "wall") { if (!hurt) Hurt(B, u, 1, Loc.T("duvara çarptı")); SlamWall(B, u, nx, ny, d); Struck(B, u.X, u.Y, nx, ny); return; }
                 if (CellAt(B, nx, ny).O != null) { if (!hurt) Hurt(B, u, 1, IsBarrier(CellAt(B, nx, ny).O.K) ? Loc.T("engele çarptı") : Loc.T("dolaba çarptı")); HurtObj(B, nx, ny, 1); Struck(B, u.X, u.Y, nx, ny); return; }
                 var o = UnitAt(B, nx, ny);
                 if (o != null) { if (!hurt) Hurt(B, u, 1, Loc.T("çarpışma")); Hurt(B, o, 1, Loc.T("çarpışma")); Struck(B, u.X, u.Y, nx, ny); return; }

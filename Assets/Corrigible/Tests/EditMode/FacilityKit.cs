@@ -478,12 +478,12 @@ namespace Corrigible.Tests
             return sim.StartLiberationRaid(sector.Id).Ok;
         }
 
-        /// <summary>Simülasyonun karşılaştırma özeti: gün, fon, güven, alarm, RNG, baskın günlüğü (başarı, oda raporları), kişiler ve bina
+        /// <summary>Simülasyonun karşılaştırma özeti: gün, güven, alarm, RNG, baskın günlüğü (başarı, oda raporları), kişiler ve bina
         /// planı (bilinen odalar, dinleme puanı; aşama 5).</summary>
         internal static string State(Simulation sim) =>
             string.Join("\n", new[]
             {
-                $"d{sim.S.Day} f{sim.S.Fon:R} t{sim.S.Trust} a{sim.S.Alarm:R} rng{sim.S.Rng.State} raids{sim.S.RaidLog.Count}",
+                $"d{sim.S.Day} t{sim.S.Trust} a{sim.S.Alarm:R} rng{sim.S.Rng.State} raids{sim.S.RaidLog.Count}",
                 string.Join("\n", sim.S.RaidLog.Select(l => (l.Success ? "W " : "L ") + l.SectorId + " " + string.Join(" / ", l.Rooms))),
                 string.Join(";", sim.Board.People.Select(p => $"{p.Id}:{(p.Alive ? 1 : 0)}:{p.Hp}:{p.Down}")),
                 $"plan {string.Join(",", sim.S.Liberation.Facility.Known)} i{sim.S.Liberation.Facility.Intel}",

@@ -19,12 +19,11 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Sayfanın bölümleri, yukarıdan aşağı; boş bölüm yazılmaz.</summary>
         /// <param name="board">Baskının tahtası (bölge, görev, dalgalar, olay).</param>
         /// <param name="shown">Ekrandaki tahta: makine evresinde henüz oynamamış hamleler görünmez.</param>
-        /// <param name="guide">Baskında rehber sürüyor.</param>
-        public static RaidRoomRuleGroup[] Groups(Baskin.BState board, Baskin.BState shown, bool guide) => new[]
+        public static RaidRoomRuleGroup[] Groups(Baskin.BState board, Baskin.BState shown) => new[]
         {
             new RaidRoomRuleGroup { Head = Loc.T("BÖLGE"), Rows = Region(board).ToArray() },
             new RaidRoomRuleGroup { Head = Loc.T("MAKİNELER"), Rows = Machines(shown).Select(m => Row(RaidRoomRuleIcon.Machine, m)).ToArray() },
-            new RaidRoomRuleGroup { Head = Loc.T("AKLINDA TUT"), Rows = Lessons(board, shown, guide).Select(l => Row(RaidRoomRuleIcon.Lesson, l)).ToArray() },
+            new RaidRoomRuleGroup { Head = Loc.T("AKLINDA TUT"), Rows = Lessons(board, shown).Select(l => Row(RaidRoomRuleIcon.Lesson, l)).ToArray() },
         }.Where(g => g.Rows.Length > 0).ToArray();
 
         static RaidRoomRule Row(RaidRoomRuleIcon icon, string text) => new RaidRoomRule { Icon = icon, Text = text };
@@ -80,7 +79,7 @@ namespace Corrigible.Desk.Bridge
             return Baskin.UnitTypes.Where(t => here.Contains(t.Key)).Select(t => Loc.F("{0} · {1}", t.Value.Name, t.Value.Desc));
         }
 
-        static IEnumerable<string> Lessons(Baskin.BState B, Baskin.BState shown, bool guide)
+        static IEnumerable<string> Lessons(Baskin.BState B, Baskin.BState shown)
         {
             bool attack = !Baskin.IsDefense(B), early = attack && !shown.Escape;
             yield return Loc.T("Önce niyeti oku: hangi makine nereye vuracak. Hamleni ona göre yap.");
@@ -92,9 +91,6 @@ namespace Corrigible.Desk.Bridge
                 yield return Loc.T("Levye taşıyan kişi yol üstündeki donanımı sabote edebilir; hedefe varmadan bak.");
             if (B.Ev != null && !NoTurnEnd.Contains(B.Ev.Id))
                 yield return Loc.T("Olayın işaretli kareleri turun sonunda işleyebilir; zamanı karenin kartında yazar.");
-            // Öğretici baskında rehber her hamleyi gösterir, girdi kapısı yalnız onu işletir (Ö-K2): SONRAKİ ile geçilecek yetenek adımı yok
-            if (guide) yield return B.Params?.Tutorial == true ? Loc.T("Rehber her hamleyi tek tek gösterir; yalnız işaretli hamle işler.")
-                : Loc.T("Rehber yetenek istiyor ama hedef yoksa SONRAKİ ile geç.");
         }
 
         /// <summary>Bu tahtada daha makine uyanabilir: işaretli uyanma karesi ya da ayakta kopya dolabı var (<c>Baskin.PlaceSpawns</c>). BÖLGE'nin cümleleri odanın

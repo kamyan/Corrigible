@@ -26,8 +26,8 @@ namespace Corrigible.Core
             string locked = ShelterLevelLock(roomId);
             if (locked != null) return locked;
             var cost = ShelterLogic.UpgradeCost(Shelter, roomId, B);
-            if (S.Fon < cost.Fon || Shelter.Materials < cost.Materials)
-                return Loc.F("{0} fon ve {1} malzeme gerekiyor.", cost.Fon, cost.Materials);
+            if (Shelter.Materials < cost.Materials)
+                return Loc.F("{0} malzeme gerekiyor.", cost.Materials);
             return null;
         }
 
@@ -46,7 +46,6 @@ namespace Corrigible.Core
             string why = ShelterUpgradeCheck(roomId);
             if (why != null) return ActResult.Fail(why);
             var cost = ShelterLogic.UpgradeCost(Shelter, roomId, B);
-            S.Fon -= cost.Fon;
             Shelter.Materials -= cost.Materials;
             var room = Shelter.Room(roomId);
             room.Level++;

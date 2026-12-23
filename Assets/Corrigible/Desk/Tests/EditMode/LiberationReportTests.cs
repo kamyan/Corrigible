@@ -10,7 +10,7 @@ namespace Corrigible.Desk.Tests
     /// <summary>Operasyon raporu (Revizyon 2 · S7) gerçek görev/ödül kaydını kullanır; kayıttan devamda aynı raporu kurar.</summary>
     public class LiberationReportTests
     {
-        static Simulation New() => LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, startFon = 100 });
+        static Simulation New() => LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false });
 
         static OperationReportData Build(Simulation sim) => OperationReportBuilder.Build(sim);
 
@@ -38,12 +38,15 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(report.Success);
             Assert.AreEqual(Loc.T("SEKTÖR GERİ ALINDI"), report.Title);
             Assert.AreEqual(Loc.T("BAŞARILI"), report.ResultStamp);
-            CollectionAssert.AreEqual(new[] { Loc.T("FON"), Loc.T("HAMMADDE"), Loc.T("ERZAK"), Loc.T("KURTULAN") }, report.Gains.Select(g => g.Label));
-            Assert.AreEqual(Gain(sim.B.liberationLootFunds), GainOf(report, "FON").Value);
+            // Fon 23 Aralık 2026'da kalktı: KAZANÇ'ta FON gözü yok
+            CollectionAssert.AreEqual(new[] { Loc.T("HAMMADDE"), Loc.T("ERZAK"), Loc.T("KURTULAN") }, report.Gains.Select(g => g.Label));
             Assert.AreEqual(Gain(sim.B.shelterLootSupplies), GainOf(report, "ERZAK").Value);
             Assert.AreEqual(Gain(sim.B.shelterLootMaterials), GainOf(report, "HAMMADDE").Value);
             Assert.AreEqual(Gain(sim.B.shelterLootResidents), GainOf(report, "KURTULAN").Value);
-            Assert.AreEqual(GainOf(report, "FON").Value, report.Slips[1], "FON sayacına aynı fiş");
+            // Sayaç rayı (22 Aralık 2026): fişler CounterBank.Slot sırasıyla; FON raydan kalktı, fon kazancı yalnız kâğıtta
+            Assert.AreEqual(3, report.Slips.Length, "VARDİYA, ERZAK, HAMMADDE");
+            Assert.AreEqual(GainOf(report, "ERZAK").Value, report.Slips[(int)CounterBank.Slot.Supplies], "ERZAK sayacına aynı fiş");
+            Assert.AreEqual(GainOf(report, "HAMMADDE").Value, report.Slips[(int)CounterBank.Slot.Materials], "HAMMADDE sayacına aynı fiş");
             Assert.IsNull(report.Slips[0], "VARDİYA sayacına fiş asılmaz");
             Assert.AreEqual(Loc.T("GERİ ALINDI"), report.Results[0].Value);
             Assert.AreEqual(OperationTone.Retaken, report.Results[0].Tone);
@@ -100,7 +103,6 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("server", log.MissionKind);
             Assert.IsTrue(log.LiberationReward.RegionCompleted);
             Assert.AreEqual(Loc.T("SEKTÖR GERİ ALINDI"), report.Title);
-            Assert.AreEqual(Gain(sim.B.liberationServerFunds + sim.B.liberationCaptureFunds), GainOf(report, "FON").Value);
             Assert.AreEqual(Gain(sim.B.shelterServerMaterials), GainOf(report, "HAMMADDE").Value);
             Assert.IsTrue(GainOf(report, "ERZAK").Zero && GainOf(report, "KURTULAN").Zero, "sunucudan erzak ve kurtulan gelmez");
             Assert.AreEqual(Loc.F("{0} özgür; haritadan sınırdaki bir bölgeyi seç ve yeni cepheyi aç.", "VERITY"), report.Sentence);
@@ -110,7 +112,7 @@ namespace Corrigible.Desk.Tests
         public void FailedRaidOverAlarmThreshold_ReportsCounterattack()
         {
             // Anlık karşı saldırı savunma alt bayrağı kapalıyken (açıkken eşik kuşatma kurar: FacilityDefenseTextTests)
-            var sim = LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, startFon = 100, facilityDefenseEnabled = false });
+            var sim = LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, facilityDefenseEnabled = false });
             Finish(sim, "weu_1");
             while (!sim.S.Teams.Any(Simulation.TeamReady)) sim.Step();
             sim.S.Alarm = sim.B.liberationAlarmThreshold - 1;

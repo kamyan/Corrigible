@@ -10,10 +10,10 @@ namespace Corrigible.Desk
     public enum SectorMark { Retaken, Ready, Locked }
 
     /// <summary>
-    /// BASKIN EMRİ VER (Revizyon 2 · S2): açık · devre dışı (gerekçe düğmenin sağında) · yetersiz kaynak (düğme açık kalır,
-    /// bedel çizik, altında eksik; basınca komut çağrılmaz, FON sayacı titrer).
+    /// BASKIN EMRİ VER (Revizyon 2 · S2): açık · devre dışı (gerekçe düğmenin sağında). Yetersiz kaynak kipi (fon eksiği) 23 Aralık
+    /// 2026'da fonla birlikte kalktı.
     /// </summary>
-    public enum SlipActionState { Ready, Disabled, Shortfall }
+    public enum SlipActionState { Ready, Disabled }
 
     /// <summary>Bir bölgenin haritadaki görünümü; simülasyondan bağlayıcı kurar, görünüm yalnız okur.</summary>
     [Serializable]
@@ -107,7 +107,7 @@ namespace Corrigible.Desk
         public bool Alert;
     }
 
-    /// <summary>Ödül ızgarasının bir hücresi: yeşil miktar (“+10”) ve birim (“fon”).</summary>
+    /// <summary>Ödül ızgarasının bir hücresi: yeşil miktar (“+4”) ve birim (“erzak”).</summary>
     public sealed class SlipReward
     {
         public string Amount, Unit;
@@ -170,8 +170,8 @@ namespace Corrigible.Desk
         public string Action, ActionCost;
         /// <summary>Devre dışı düğmenin sağındaki kısa neden (“EKİP HAZIR DEĞİL”).</summary>
         public string ActionNote;
-        /// <summary>Teleks gerekçesi (sayılarla); yetersiz kaynakta düğmenin altındaki satır <see cref="Shortfall"/>.</summary>
-        public string Reason, Shortfall;
+        /// <summary>Teleks gerekçesi (sayılarla).</summary>
+        public string Reason;
         /// <summary>Bilgi fişi metni (görev, bedel, ekip ve eylem yerine).</summary>
         public string Info;
         /// <summary>
@@ -200,7 +200,7 @@ namespace Corrigible.Desk
     public sealed class SquadReportData
     {
         public bool Planning;
-        /// <summary>Tesis aşama 11: savunma emrinin raporu (düğme "SAVUNMAYA ÇIK", fon yok).</summary>
+        /// <summary>Tesis aşama 11: savunma emrinin raporu (düğme "SAVUNMAYA ÇIK").</summary>
         public bool Siege;
         public string Number, Warning;
         public string RegionId, Head, Region, Sector, Action, ActionCost, Cancel;

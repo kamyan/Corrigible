@@ -8,7 +8,7 @@
     ],
     "units": "UI: 1920×1080 referans px, sol-üst orijin. Gölge = (x, y) düz ofset, bulanıklık 0. Renk sRGB hex, alfa 0–1. 3D: metre, Unity koordinatı. “tex” = dünya dokusu px.",
     "truthOrder": "görünüş: Design artifact Revizyon 2 (S1–S9) ve K1–K8 · sayı: bu dosya · davranış: S1–S8 ve K1–K7 uygulama notları",
-    "newMarker": "YENİ token’lar: “_new” listesi (nokta yolu) + her yeni grubun “_” açıklamasında ★. Sade’den aynen gelenler “reuse” altında adıyla. 1.1: YENİ “_new_1_1”, DEĞİŞEN “_changed_1_1” (eski değer “_was_1_1” içinde); yeni grupların “_” açıklamasında ★2. 1.4 (Revizyon 6): YENİ “_new_1_4”, DEĞİŞEN “_changed_1_4” (eski değer “_was_1_4”; kaldırılanlar dahil, kaldırılan düğüm {\"removed\": true} ve içe aktarıcı onu en yeni “_was_1_N”den geri koyar); bekleyen “_pending_1_4” (yol → {value, stage, why}: bugün okunan ve sahneyle ya da testle kilitli değerin yenisi, aşamasında canlı yola taşınır); yeni grupların “_” açıklamasında ★1.4. 1.5 (Ek 4, aşama aşama): YENİ “_new_1_5”, DEĞİŞEN “_changed_1_5” (eski değer “_was_1_5”); sürüm numarası 1.4'te kaldı (Ek5-V8). Ek 5 ve Ek 4 · E6: “_new_1_6”, “_changed_1_6”, “_was_1_6”; geri konmayacak düğümde \"restore\": false.",
+    "newMarker": "YENİ token’lar: “_new” listesi (nokta yolu) + her yeni grubun “_” açıklamasında ★. Sade’den aynen gelenler “reuse” altında adıyla. 1.1: YENİ “_new_1_1”, DEĞİŞEN “_changed_1_1” (eski değer “_was_1_1” içinde); yeni grupların “_” açıklamasında ★2. 1.4 (Revizyon 6): YENİ “_new_1_4”, DEĞİŞEN “_changed_1_4” (eski değer “_was_1_4”; kaldırılanlar dahil, kaldırılan düğüm {\"removed\": true} ve içe aktarıcı onu en yeni “_was_1_N”den geri koyar); bekleyen “_pending_1_4” (yol → {value, stage, why}: bugün okunan ve sahneyle ya da testle kilitli değerin yenisi, aşamasında canlı yola taşınır); yeni grupların “_” açıklamasında ★1.4. 1.5 (Ek 4, aşama aşama): YENİ “_new_1_5”, DEĞİŞEN “_changed_1_5” (eski değer “_was_1_5”); sürüm numarası 1.4'te kaldı (Ek5-V8). Ek 5 ve Ek 4 · E6: “_new_1_6”, “_changed_1_6”, “_was_1_6”; geri konmayacak düğümde \"restore\": false. Sayaç rayı (22 Aralık 2026, SonSalter_SayacRayi: FON raydan kalktı, beş sayaç 1,2 kat): “_new_1_7”, “_changed_1_7”, “_was_1_7”.",
     "changes": "1.0: üst HUD → sayaç rafı + kenar satırı; alt çubuk → anahtar rayı; VARDİYAYI BİTİR → kapaklı şalter; geri bildirim → teleks satırı/bandı; vardiya raporu, emir belgesi, oda kartları, kurtuluş haritası durumları; haritada sürüklenen 3D ekip figürü; oda malzemeleri, ışık, kamera. · 1.1 (Revizyon 2): FON onda bir çarkı açık renk + pirinç virgül; GÜVEN sayacı; YZ alarm panosu, KURTARILAN BÖLGELER panosu, kapı (lamba, interkom, tebeşir çentiği, merdiven), DEPO bandı; görev fişinde saha satırları ve sabit damga sütunu; vardiya raporunda özet gözleri; operasyon raporu harita pozunda; son rapor; damgalar 14 px; oda kartı iki satır; özet panosu yeri.",
     "revision3": "Revizyon 3 (modeller): yeni malzemeler, model kütüphanesi, menü ve ayarlar dolabı yerleşimi, poz başına ışık tarifi, yeni hareket süreleri. Ek 11-05: planlama panosu ve kart ailesi (board.*, cards.*), tarif defteri, kişi dosyası, vardiya kapanışı ve devir fişi (shiftClose.*), kapıda kabul (admission.*), K4/K6/K8A/K8G/K8R kameraları; maket, raf, oda kartları ve ziyaretçiler kaldırıldı (eski değerler _was_1_3’te). YENİ: “_new_1_3”; DEĞİŞEN: “_changed_1_3” (eski değer “_was_1_3”).",
     "revision6": "Revizyon 6 · Aşama 1 (28 Kasım 2026): TABLOLAR Token tablosu (§4 düzeltmeleriyle: type.edgeLine 19 px; REVİR yok, S14; map.legend.tierMax eklenmedi, oyun Simulation.MaxTier'den yazar), S22 damga renk eşlemesi (kırmızı yalnız YZ, tehdit ve kayıp; amber #8A4A12 uyarı; mavi geri alınan, kabul, kazanılan; gri kesik kapalı), PROMPT §7 aşama ölçüleri: Aşama 2 menü (menu.rev6, motion.entrance.m3), Aşama 3 teleks şeridi, K1 sayaç plakası, K1-rehber, K8A-oku (admission.readCard), K8D ve çekmece spotu, Aşama 7 son şalter plakası (S13: ÇEKİLME/TAHLİYE durumları yok). Anlam kayması: type.edgeLine artık alt teleks şeridinin rolü (S26: üst kenar satırı Aşama 3'te kalkar); ui.edgeLine* renkleri EdgeLine.cs okuduğu için o aşamaya dek kalır. lastSwitch.plate.line2InkEvac bugün LastSwitchPlate.cs okuduğu için kalır; açık hâlin yeni adı line2InkOpen (aynı kırmızı), kod Aşama 7'de geçince eski ad kaldırılır. Bekleyenler “_pending_1_4”te (A2/A3)."
@@ -5142,6 +5142,70 @@
       "TO MENU"
     ]
   },
+  "_new_1_7": [
+    "type.counterPlateLabelEn"
+  ],
+  "_changed_1_7": [
+    "space.counterPlate.k1.xPx",
+    "space.counterPlate.k1.wPx",
+    "space.counterPlate.hEnPx",
+    "space.counterPlate.lineStepEnPx",
+    "space.counterPlate.k1.rackMount.enLiftM",
+    "type.counterPlateLabel",
+    "colors.counterPlate.lightFactor",
+    "layout3d.counterBank.bodyMesh.emptySlots",
+    "layout3d.counterBank.bodyMesh.removedTextSlots",
+    "space.counterPlate.k1.baseline"
+  ],
+  "_was_1_7": {
+    "_": "Sayaç rayı (22 Aralık 2026, Docs/UI_Rev6/SonSalter_SayacRayi/PROMPT.md): FON sayacı raydan kalktı, kalan beş sayaç (VARDİYA · ERZAK · HAMMADDE · ÖZGÜR BÖLGE · GÜVEN) 1,2 kat büyüdü ve raya eşit aralıkla dizildi (CounterRack modeli değişti: ad şeridi, vida, TXT_Label yuvası, onda bir çarkı ve virgül yok; pencerelerin arkası tam koyu levha). Plakalar 169 birim, EN tek satır 26 birim (kaldırma yok), TR 18,75, EN 17,25 punto (harf aralığı ikisinde 0,3 birim). Eski değerler (altı plaka) burada. TR taban 18,75 puntoda yeniden ölçüldü (Scene_Step4 günlüğü, 516,11).",
+    "space.counterPlate.k1.baseline": 515.73,
+    "space.counterPlate.k1.xPx": [
+      570.88,
+      702.09,
+      833.3,
+      964.51,
+      1095.72,
+      1226.94
+    ],
+    "space.counterPlate.k1.wPx": [
+      140,
+      140,
+      140,
+      140,
+      140,
+      140
+    ],
+    "space.counterPlate.hEnPx": 40,
+    "space.counterPlate.lineStepEnPx": 14,
+    "space.counterPlate.k1.rackMount.enLiftM": 0.013091,
+    "type.counterPlateLabel": [
+      "Courier Prime",
+      700,
+      16.75,
+      0.01791
+    ],
+    "colors.counterPlate.lightFactor": [
+      0.9,
+      0.957,
+      0.996,
+      1.004,
+      1.043,
+      0.948
+    ],
+    "layout3d.counterBank.bodyMesh.emptySlots": [
+      "plate",
+      "brassWorn"
+    ],
+    "layout3d.counterBank.bodyMesh.removedTextSlots": [
+      "TXT_Label_0",
+      "TXT_Label_1",
+      "TXT_Label_2",
+      "TXT_Label_3",
+      "TXT_Label_4",
+      "TXT_Label_5"
+    ]
+  },
   "_local_a4": {
     "_": "UYGULAMA EKİ (Unity, Revizyon 3 Aşama 4 · R19, PLAN §1.12, Karar D11): paket dosyasında (Docs/UI_Siginak_Rev3/tokens/tokens_siginak.json) olmayan yerel anahtarlar ve bir yerel ezme. Proje dosyası paketten yalnız bunlarda ayrılır; her birinin yanında “_local_a4” notu var. Bkz. Docs/UI_Siginak_Rev3/IMPLEMENTATION_MAP.md › Aşama 4.",
     "new": [
@@ -5971,13 +6035,13 @@
       "screw": "#7A715F",
       "ink": "#26221C",
       "lightFactor": [
-        0.9,
-        0.957,
-        0.996,
-        1.004,
-        1.043,
-        0.948
-      ]
+        0.906,
+        0.969,
+        1.0,
+        1.031,
+        0.958
+      ],
+      "_sayac_rayi": "Sayaç rayı (22 Aralık 2026): FON kalktı; beş plakanın lightFactor'ı (VARDİYA · ERZAK · HAMMADDE · ÖZGÜR BÖLGE · GÜVEN) SonSalter_SayacRayi hedef karelerinin dolgularından (#E7DEC4 × f). Altı plakalı eski değerler _was_1_7'de."
     }
   },
   "type": {
@@ -6352,7 +6416,7 @@
       "screenEquivalents": "counterDigitTex 176 → K1’de ~34 px · mapLabelTex 28 → 17,6 · mapSubTex 23 → 14,5 · roomCardNameTex 29 → 20 · roomCardLineTex 21 → 14,7 · cardBodyTex 28 → ~18",
       "wallStencil": "ÖNERİ: yalnız boyalı tabela/duvar decal’i; boyut nesneye göre. uGUI/TMP’de kullanılmaz. Yedek: Courier Prime 700 + köprü maskesi.",
       "minimums": "gövde ≥ 18 px, ikincil ≥ 14 px (1920×1080). EN %30 uzunluk payı: punto küçülmez, satır sarar.",
-      "counterPlateLabel": "Ek 4 · E3 1d (Q2, K77): sayaç plakasının yazısı tuval biriminde 16 → 16,5, harf aralığı 0,5 birimde kalır (em 0,03125 → 0,030303). Raf 24,4 cm geri gidince 1 tuval birimi K1'de ≈ 0,87 px: 16'yla yazı ≈ 13,9 px (< 14, SiginakTextScan), 16,5'le ≈ 14,4 px. Plaka genişlikleri ve yerleri aynı; TR tek satır (en uzunu ÖZGÜR BÖLGE ≈ 114 / 116 birim), EN'de RAW / MATERIALS ve FREE / REGIONS iki satır, öbürleri tek."
+      "counterPlateLabel": "Ek 4 · E3 1d (Q2, K77): sayaç plakasının yazısı tuval biriminde 16 → 16,5, harf aralığı 0,5 birimde kalır (em 0,03125 → 0,030303). Raf 24,4 cm geri gidince 1 tuval birimi K1'de ≈ 0,87 px: 16'yla yazı ≈ 13,9 px (< 14, SiginakTextScan), 16,5'le ≈ 14,4 px. Plaka genişlikleri ve yerleri aynı; TR tek satır (en uzunu ÖZGÜR BÖLGE ≈ 114 / 116 birim), EN'de RAW / MATERIALS ve FREE / REGIONS iki satır, öbürleri tek. Sayaç rayı (22 Aralık 2026): beş plaka 169 birim; TR 18,75 (em 0,016), ★1.7 EN'in kendi rolü counterPlateLabelEn 17,25 (em 0,0173913): RAW MATERIALS (≈ 138 birim) tek satıra, 143 birimlik yazı alanına sığsın. Harf aralığı ikisinde 0,3 birim (16,75'teki gibi); EN artık sarmaz."
     },
     "sahaLabel": [
       "Courier Prime",
@@ -6474,8 +6538,14 @@
     "counterPlateLabel": [
       "Courier Prime",
       700,
-      16.75,
-      0.01791
+      18.75,
+      0.016
+    ],
+    "counterPlateLabelEn": [
+      "Courier Prime",
+      700,
+      17.25,
+      0.0173913
     ],
     "guideTab": [
       "Courier Prime",
@@ -7279,8 +7349,12 @@
       "frameW": 1.4,
       "screwInsetPx": 8,
       "screwR": 2.2,
-      "hEnPx": 40,
-      "lineStepEnPx": 14,
+      "hEnPx": 26,
+      "lineStepEnPx": {
+        "removed": true,
+        "restore": false
+      },
+      "_sayac_rayi": "Sayaç rayı (22 Aralık 2026): EN plakası TR'ninki gibi tek satır, hEnPx 40 → 26; satır adımı (lineStepEnPx 14) kalktı. Eski değerler _was_1_7'de.",
       "labelYPx": -2.25,
       "shadow": {
         "_": "★1.5 (Ek 4 · E2 4b, D10): kfix.js:30 gölgesi rgba(0,0,0,0,45), shadowBlur 4 (Gauss σ 2 px), shadowOffsetY 2; sabit (yerindeki ışıkla çarpılmaz, yalnız açılıştaki oda ışığıyla söner). Yumuşak 9 dilim sprite ui_soft_r4 (Tools/ek4/plaka_golge.py bu değerlerden üretir; dilim kenarı pad + ⌈3σ⌉ + 1 = 14): Image plakadan pad px taşar, dy px aşağıda. Plaka son işlemden sonra doğrusal HDR tampona karıştığı için Image alfası a' = 1 − (1 − alpha)^linearK = 0,731 (doku alfası aynı formülle normalize).",
@@ -7293,24 +7367,23 @@
       "k1": {
         "_": "★1.5 (Ek 4 · E2 4b, K16, PROMPT §8.1 k1.counterPlates): K1'de altı plakanın yeri (VARDİYA … GÜVEN): sol kenar xPx, genişlik wPx, üst kenar screenY (TR alt 556, EN alt 570), yazının tabanı baseline. Plaka düzlemi dünya z plateZ (K1 kamerasına dik), 1 tuval birimi = K1'de 1 ekran px (kök ölçeği = derinlik / f). Betik (E2_4b, silindi) kökü (Counter bank yereli) ve ölçeği bunlardan K1 izdüşümüyle hesapladı; pivotTop: kök pivotu (0,5; 1). plateZ 1,490: rafın üst kenarının (z 1,504) 14 mm önü (adım 4 düzeltmesi): post sonrası geçiş derinlik testli (LessEqual; önüne geçen dünya nesnesi, ör. uçan fiş, plakayı örter) ve EN plakasının alt bandı (562–570) sayaç pencerelerinin öne çıkan pirinç çerçevelerini örtmeli; çerçevelerin K1'de plaka kutularındaki en ön noktası z 1,4958 (5,8 mm geride). Plakalar K1 ışınları boyunca öne alındı (yer ve ölçek kameradan aynı oranla): ekranda yer aynı. V2 sapması: PROMPT plakaları z 1,44'te 218 × 41 mm sayıyor; model rafın üst kenarını z 1,504'e koyuyor; plakalar z 1,490'da 225 × 43 mm (EN 66 mm); ekranda sonuç aynı.",
         "_e3_1d": "Ek 4 · E3 1d (Q2 ve teyidi, K17, K77): plakalar rafla (kökün çocuğu) 24,4 cm geride; plateZ 1,490 → 1,734 (rafın üst kenarının yine 14 mm önü; pirinç çerçevelerle derinlik ilişkisi katı taşımayla aynı). Kök ölçeği değişmedi, derinlik 1,64 → 1,884 m: 1 tuval birimi = K1'de ≈ 0,87 px (raf Q2 ile geride; yukarıdaki '1 tuval birimi = 1 ekran px' E2'nin yeridir). xPx, screenY ve baseline yeni K1 izdüşümü, sahneden ölçüldü (ekran px; K1'in ana noktasına (960; 190,08) doğru × 0,8705; baseline 502,41 = 548,76'nın izdüşümü 502,31 + type.counterPlateLabel 16,5'in Middle hizadaki ≈ 0,1 px kayması); wPx (= sahnede columnPx), hPx, hEnPx, lineStepEnPx, padX ve gölge ölçüleri tuval birimi olarak aynı. Tasarımın K1 yerleri (E2: 522 … 1260, 530, 548,76) bilerek bırakıldı (geliştirici kararı Q2).",
+        "_sayac_rayi": "Sayaç rayı (22 Aralık 2026, SonSalter_SayacRayi): FON kalktı; beş plaka (VARDİYA · ERZAK · HAMMADDE · ÖZGÜR BÖLGE · GÜVEN) 169 birim, kendi modülünün ekseninde (Body x −0,6304 · −0,3152 · 0 · 0,3152 · 0,6304, adım 0,3152). xPx PROMPT §4'ten (hedef kare; K1'de adım 157,44 px), screenY ve rackMount (tiltDeg, topU, plateD, gapM, rootScale) aynı; EN tek satır olduğundan rackMount.enLiftM kalktı. Altı plakalı eski değerler _was_1_7'de.",
         "xPx": [
-          570.88,
-          702.09,
-          833.3,
-          964.51,
-          1095.72,
-          1226.94
+          570.89,
+          728.33,
+          885.76,
+          1043.2,
+          1200.63
         ],
         "wPx": [
-          140,
-          140,
-          140,
-          140,
-          140,
-          140
+          169,
+          169,
+          169,
+          169,
+          169
         ],
         "screenY": 499.64,
-        "baseline": 515.73,
+        "baseline": 516.11,
         "pivotTop": true,
         "rackMount": {
           "_": "Ek 4 · E3 düzen, ek talimat 2 (geliştirici, 3 Aralık 11:00: “üst raftaki isim plakaları rafa yapışık olsun, önceki gibi”): plakalar K1 kamerasına dik dikey düzlemde (plateZ 1,6548; rafın eğik yüzünün 4–7 cm önünde) değil, rafın 45° eğik ön yüzüne yaslı. Ölçüler rafın Body yerelinde (CounterRack.obj; u = (y + z)/√2 eğim boyunca yukarı, d = (y − z)/√2 yüzün normali boyunca dışa; Body dünya ölçeği 0,935). Üst kenarın ortası u topU (eğimin üst kenarı 0,1669), düzlem d plateD = ayak izindeki en dışa çıkan raf noktası (ad şeridinin vidaları, alt ağ 4, d 0,11281) + 1 mm (dünya; gapM). EN kutusu (40 birim) pencerelerin pirinç çerçevelerine (alt ağ 2, d 0,12183) uzanır: EN'de plakanın görünen parçaları normal boyunca enLiftM öne alınır (CounterPlate.Layout), çerçevelerin 1 mm önünde. Kök ölçeği rootScale (yerel; E3 düzende 0,00175): K1'de sol kenar xPx, üst kenarın genişliği 137 birimde 124,49 px (düzenin dikey düzlemindeki gibi; r 0,908688). Euler (45; 0; 0).",
@@ -7318,7 +7391,10 @@
           "topU": 0.16559,
           "plateD": 0.108155,
           "gapM": 0.0003,
-          "enLiftM": 0.013091,
+          "enLiftM": {
+            "removed": true,
+            "restore": false
+          },
           "rootScale": 0.0018159,
           "_e3_plaka": "Ek 4 · E3 plaka (geliştiricinin 3 Aralık 13:56 talimatı: \"sayaçtaki isim etiketlerinin yerini değiştirdim, biraz daha yaklaştırdım rafa, sarı eski isim etiketlerini sil, bu yenileri simetrik ve aynı boyda etiketler olarak rafa tam yapıştır\"): rafın eski pirinç ad şeritleri ve vidaları gövdeden silindi (layout3d.counterBank.bodyMesh); plaka rafın düz eğik yüzüne (Body yereli d 0,107834; pencerelerin ve iki uçtaki çerçevenin dışında yüzün tek düzlemi, x ± 0,784, u −0,031…0,167) pay 0 ile oturur: gapM 0,0003 m yalnız derinlik testi için ε (K1 ışını boyunca ≈ 0,33 mm, ekranda < 0,2 px; düzende 1 mm, vidaların önünde, yani yüzün ≈ 6 mm önünde). topU 0,16559: geliştiricinin elle koyduğu altı üst kenarın ortalaması (0,16528–0,16596; eğimin üst kenarı 0,1670). plateD = yüz + gapM. enLiftM: EN kutusu (40 birim) pencerelerin pirinç çerçevelerine (d 0,12183) uzanır; EN parçaları çerçevelerin gapM önüne kalkar (0,013091 m; EN plakası yüzün ≈ 13 mm önünde, çerçevelere yaslı; SORU). Yerler: her plaka kendi modülünün ekseninde (eski şeridin ortası; ± 0,13133 / 0,39400 / 0,65667, adım 0,26267), rafın orta çizgisine (Body x 0) göre ayna simetrik; geliştiricinin çift ortalamaları ± 0,65655 / 0,39560 / 0,13055 eksenlere 0,1–1,6 mm."
         },
@@ -11185,24 +11261,15 @@
       "bodyMesh": {
         "_": "Ek 4 · E3 plaka (geliştiricinin 3 Aralık 13:56 talimatı \"sarı eski isim etiketlerini sil\"): sayaç rafının gövdesi Rev6Ek4RoomMeshes'in mesh'i (Art/Rev6/Ek4/Oda/Meshes/<mesh>.asset): CounterRack.prefab Body'sinin (CounterRack.obj) kopyası, emptySlots'taki prefab malzeme adlarının alt mesh'leri boş (plate: altı eski pirinç ad şeridi 0,246 × 0,035 m, modüllerin ekseninde; brassWorn: on iki vidası), kullanılmayan köşeler atıldı; alt mesh sayısı ve sırası aynı (malzeme yuvaları değişmez). DeskGame örneğinin MeshFilter geçersiz kılması; Rev3 modeli ve prefab varlığı değişmedi. Eski yazı yuvaları (Body/TXT_Label_0–5, boş TMP, Rev6 Aşama 3'ten beri boş) DeskGame örneğinden kaldırıldı (kaldırılmış GameObject geçersiz kılması; Rev3Model.slots örnekte boş).",
         "mesh": "e3_sayac_rafi_govde",
-        "emptySlots": [
-          "plate",
-          "brassWorn"
-        ],
+        "_sayac_rayi": "Sayaç rayı (22 Aralık 2026): CounterRack modeli değişti (alt ağlar 0 bakelite, 1 brassDark, 2 brass, 3 counterFraction; ad şeridi plate, vidası brassWorn ve TXT_Label yuvaları modelde hiç yok): emptySlots boş, gövde kopyası yalnız kesir levhalarını (splitSlots) ayırır; levhalar artık her pencerenin arkasını tam dolduran beş düz koyu levha (modül eksenlerinde). removedTextSlots boş: DeskGame örneğinde kaldırılmış nesne kalmadı. Eski değerler _was_1_7'de.",
+        "emptySlots": [],
         "splitSlots": [
           "counterFraction"
         ],
         "splitMesh": "e4_sayac_rafi_kesir",
         "splitObject": "Fraction tiles",
         "_split_e4_10": "Ek 4 · E4 adım 10 düzeltmesi (doğrulayıcının bulgusu; adim_10.md 'Düzeltmeler'): lights.rackFill'in Light Layer 1 biti Body'nin bütün alt mesh'lerine gidiyordu; ERZAK'ın '/60' kesir karosunun zemini L* 40,5 → 56,7, yazıyla karşıtlığı (p97 − p10) 25,8 → 10,3 düştü (oda_k1 §2.4: 'sayaç tamburları, cam ve plakalar Default'ta kalır'). splitSlots'taki yuvalar (counterFraction: üç sayacın kesir karosu) gövde mesh'inde boş, ayrı mesh splitMesh'te (Rev6Ek4RoomMeshes.SaveCounterRackSplit; Body'nin yerel uzayı); DeskGame'de Body'nin birim dönüşümlü çocuğu splitObject onu aynı malzemeyle ve Body'nin gölge/ışık ayarlarıyla, maskesi yalnız Default (1) çizer. Öbür pozlarda görünüş aynı; poz 0'da karolar rackFill'i almaz.",
-        "removedTextSlots": [
-          "TXT_Label_0",
-          "TXT_Label_1",
-          "TXT_Label_2",
-          "TXT_Label_3",
-          "TXT_Label_4",
-          "TXT_Label_5"
-        ]
+        "removedTextSlots": []
       }
     },
     "teleprinter": {
@@ -12959,7 +13026,7 @@
         "_": "★1.4 · Ek 4 · E1 1.5 (5b, 5c; PROMPT §4.0, isik_post §2.1): Giris sahne değerleri; Rev6Ek4MenuTests.Lights_* sahne = token sınar. Şiddetler three şiddeti ÷ π (sol 7,7 · sağ 6,44 · başlık 9,0 · uzak dolgu 8,5 · lamba dolguları 0,22 · kabin 0,42); 8d kalibrasyonu token ve sahneyi birlikte değiştirir. color: iki lamba spotu ve dolguları; colors: öteki üç spot. Spotlar: menzil rangeM, dış açı outerDeg (three'nin 2·angle'ı), iç açı = dış − innerGapDeg (çerezli yol), çerez cookies (Art/Rev6 çerezleri), gölge Soft · Custom (shadow.res; URP tier −1, usePipelineSettings false), sapma shadow.bias / normalBias, yakın düzlem shadow.near. Lamba dolguları (Point) bulbFill, gölgesiz. cabinetLamp (K24): menü dolabının kabin lambası; SettingsCabinet.bulbIntensityKey ile okunur (× kırpışma seviyesi), sahnedeki şiddet aynı değerde durur; oda dolabı cabinet.bulbIntensity'de kalır. ambient: ortam ve yansıma Skybox ×1, gökyüzü Rev6Env_R90 (K21, 5a ölçümü); eski üçlü ortam renkleri _was_1_5'te. m1ShadowOff (K23): dolap açıkken gölgesi kapanan ışık (EntranceController.shadowOffInCabinet). plateFill kalktı (Levha dolgusu kapalı). lightScale (1.4) artık okunmaz. 8d alan 4 (kalibrasyon.md tur 10): shadow.normalBias 0,3 → 0. URP spotta sapmayı texel = tan(dış/2) × menzil / çözünürlük ile ölçekler (Soft × 2,5); 0,3 lamba spotlarında gölge düşüreni 16 mm, kabin lambasında 38 mm içe çekiyor, gölgeleri daraltıyordu. Tasarımda (three normalBias 0,003 alıcıda) düşüreni küçülten sapma yok. SSAO şiddeti 1 kaldı (tur 11 A/B)."
       },
       "en": {
-        "_": "★1.5 (Ek 4 · E1 adım 4, K16; PROMPT §2.8): İngilizce metin Türkçesinden uzunsa punto küçülmez, yazının yüzeyi genişler. Değerler sahnede (Menu wall/EN genişlemeleri) ve dolap prefab'ında (SettingsCabinet kökü) LocVariant girdileridir: GLB düğümünün yerel X ölçeği ve 3 dilimli EN dokusu (perçin ve kenar gerilmez); bu token belgedir, Rev6Ek4MenuTests eşitliği sınar. timeClock: PUANTAJ plakası Node-19 (205 → 263 mm, e4m_MAT11_puantaj_plaka_EN) ve krom çerçeve Node-18 (215 → 273 mm). soundLanguage: SES · DİL etiketi, kapalı yapı Node-23/24 ve kapak Node-21/22 (gövde 170 → 267, yüz 168 → 265 mm, e4m_MAT22_dolap_kapak_etiketi_EN). ambience: yalnız ORTAM etiketi Node-75/76 (100 → 107 mm, e4m_MAT22_dolap_kanal_etiketi_EN). caution: basılı DİKKAT kutusunun üstüne yalnız EN'de 123 × 40 mm dörtgen (e4m_MAT03_cikis_dikkat_EN), yüzeyden 0,3 mm önde. titleDrips: başlık damlaları TR ve EN için ayrı dörtgen (yer ve ölçü farklı; menu_glb_malzeme.json drips), dile göre biri açık.",
+        "_": "★1.5 (Ek 4 · E1 adım 4, K16; PROMPT §2.8): İngilizce metin Türkçesinden uzunsa punto küçülmez, yazının yüzeyi genişler. Değerler sahnede (Menu wall/EN genişlemeleri) ve dolap prefab'ında (SettingsCabinet kökü) LocVariant girdileridir: GLB düğümünün yerel X ölçeği ve 3 dilimli EN dokusu (perçin ve kenar gerilmez); bu token belgedir, Rev6Ek4MenuTests eşitliği sınar. timeClock: PUANTAJ plakası Node-19 (205 → 263 mm, e4m_MAT11_puantaj_plaka_EN) ve krom çerçeve Node-18 (215 → 273 mm). soundLanguage: SES · DİL etiketi, kapalı yapı Node-23/24 ve kapak Node-21/22 (gövde 170 → 267, yüz 168 → 265 mm, e4m_MAT22_dolap_kapak_etiketi_EN). ambience: yalnız ORTAM etiketi Node-75/76 (100 → 107 mm, e4m_MAT22_dolap_kanal_etiketi_EN). caution: basılı DİKKAT kutusunun üstüne yalnız EN'de 123 × 40 mm dörtgen (e4m_MAT03_cikis_dikkat_EN), yüzeyden 0,3 mm önde. titleDrips: başlık damlaları TR ve EN için ayrı dörtgen (yer ve ölçü farklı; menu_glb_malzeme.json drips). Oyunun adı 23 Aralık 2026'dan beri iki dilde CORRIGIBLE: EN damlaları iki dilde açık, TR damlaları (SON ŞALTER'in harflerine göre) kapalı ve LocVariant'ta değil; tr* değerleri belge.",
         "timeClock": {
           "plateX": 1.283,
           "frameX": 1.27,

@@ -75,7 +75,7 @@ namespace Corrigible.Desk.Tests
             StringAssert.StartsWith(Loc.T("Kayıp yok."), d.Footnote);
             StringAssert.Contains(Loc.T("Deneyim yalnız saha rolünden, üretimden ve mutfaktan gelir."), d.Footnote, "S17");
             // Eski alanlar aynen (teleks, sayaç fişleri ve eski testler)
-            Assert.AreEqual(6, d.Gains.Count);
+            Assert.AreEqual(5, d.Gains.Count, "ERZAK + dört hammadde (FON 23 Aralık 2026'da kalktı)");
             Assert.IsNotEmpty(d.Results);
             Assert.AreEqual(Loc.T("MASAYA DÖN"), d.Action);
         }
@@ -236,7 +236,7 @@ namespace Corrigible.Desk.Tests
                 Footnote = Loc.F("{0} {1}", Loc.F("Kayıp: {0}.", "Ayşe Demirtaş"), Loc.T("Deneyim yalnız saha rolünden, üretimden ve mutfaktan gelir.")),
             };
             OperationLine L(string text, OperationTone tone = OperationTone.Plain) => new OperationLine { Text = text, Tone = tone };
-            d.Blocks.Add(new OperationBlock { Title = Loc.T("KAZANÇ"), Lines = { L(Loc.F("{0} · {1}", Loc.F("{0} {1}", Loc.T("FON"), "+12"),
+            d.Blocks.Add(new OperationBlock { Title = Loc.T("KAZANÇ"), Lines = { L(Loc.F("{0} · {1}", Loc.F("{0} {1}", Loc.T("KURTULAN"), "+12"),
                 Loc.F("{0} · {1}", Loc.F("{0} {1}", Loc.T("HAMMADDE"), "+4"), Loc.F("{0} {1}", Loc.T("ERZAK"), "+3")))),
                 L(Loc.F("{0}: {1}", Loc.T("Büyük sandık"), Loc.F("+{0} metal · +{1} devre", 3, 2)), OperationTone.Good) } });
             d.Blocks.Add(new OperationBlock { Title = Loc.T("BÖLGE"), Lines = { L(Loc.F("{0} · {1}", "SOUTHEAST ASIA %67", Loc.F("kanat {0} hazır", "03"))),

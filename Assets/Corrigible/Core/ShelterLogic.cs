@@ -56,7 +56,6 @@ namespace Corrigible.Core
             int next = (s.Room(id)?.Level ?? 0) + 1;
             return new ShelterUpgradeCost
             {
-                Fon = next * (id == Infirmary ? b.shelterInfirmaryFon : id == Workshop ? b.shelterWorkshopFon : id == Radio ? b.shelterRadioFon : b.shelterLivingFon),
                 Materials = next * (id == Infirmary ? b.shelterInfirmaryMaterials : id == Workshop ? b.shelterWorkshopMaterials : id == Radio ? b.shelterRadioMaterials : b.shelterLivingMaterials),
             };
         }

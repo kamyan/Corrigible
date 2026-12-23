@@ -88,43 +88,6 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(GameLaunch.Mode.None, GameLaunch.Take());
         }
 
-        /// <summary>
-        /// Öğretici Ö1 (21 Aralık 2026): menüden gelen YENİ HAREKÂT'ın rehber seçimi geçerlidir; doğrudan açılışta bilgisayar başına anahtar
-        /// (1: rehbersiz) karar verir; niyet okununca seçim varsayılana (rehberli) döner. Denge asset'inde harekât rehbersizdir (0).
-        /// </summary>
-        [Test]
-        public void GameLaunch_GuidedChoice_MenuWins_DirectOpenFollowsTheKey()
-        {
-            string key = GameLaunch.DirectUnguidedKey;
-            bool had = PlayerPrefs.HasKey(key);
-            int old = PlayerPrefs.GetInt(key);
-            try
-            {
-                GameLaunch.Pending = GameLaunch.Mode.NewCampaign;
-                PlayerPrefs.SetInt(key, 0);
-                GameLaunch.Guided = false;
-                Assert.IsFalse(GameLaunch.ResolveGuided(), "menü: rehbersiz");
-                GameLaunch.Guided = true;
-                PlayerPrefs.SetInt(key, 1);
-                Assert.IsTrue(GameLaunch.ResolveGuided(), "menü: rehberli (doğrudan açılış anahtarı işlemez)");
-                GameLaunch.Guided = false;
-                GameLaunch.Take();
-                Assert.IsTrue(GameLaunch.Guided, "okununca varsayılana döner");
-                Assert.IsFalse(GameLaunch.ResolveGuided(), "doğrudan açılış, anahtar 1: rehbersiz");
-                PlayerPrefs.SetInt(key, 0);
-                Assert.IsTrue(GameLaunch.ResolveGuided(), "doğrudan açılış, anahtar 0: rehberli");
-                var asset = AssetDatabase.LoadAssetAtPath<BalanceConfig>("Assets/Corrigible/Settings/BalanceConfig.asset");
-                Assert.AreEqual(0, asset.balance.guidedCampaign, "asset'te harekât rehbersiz; seçim çalışma kopyasına yazılır");
-            }
-            finally
-            {
-                GameLaunch.Pending = GameLaunch.Mode.None;
-                GameLaunch.Guided = true;
-                if (had) PlayerPrefs.SetInt(key, old); else PlayerPrefs.DeleteKey(key);
-                PlayerPrefs.Save();
-            }
-        }
-
         [Test]
         public void CabinetPrefab_HasTheControlsAndTheirParts()
         {
@@ -258,8 +221,7 @@ namespace Corrigible.Desk.Tests
                 var closedBox = (BoxCollider)cabinet.GetComponent<Collider>();
                 Assert.Less(Vector3.Distance(closedBox.transform.TransformPoint(closedBox.center), soundAt.position), 0.01f, "ses çapası dolabın ortasında");
                 var clock = (TimeClock)Ref(ctrl, "clock");
-                foreach (var f in new[] { "clockTarget", "cardTarget", "card", "cardSummary", "cardTilt", "voidTag", "voidText", "stackTarget", "blank", "clip", "slotAbove", "slotIn", "plunger",
-                    "guideChoice", "guidedTarget", "unguidedTarget", "guidedText", "unguidedText" })
+                foreach (var f in new[] { "clockTarget", "cardTarget", "card", "cardSummary", "cardTilt", "voidTag", "voidText", "stackTarget", "blank", "clip", "slotAbove", "slotIn", "plunger" })
                     Assert.IsNotNull(Ref(clock, f), f);
                 Assert.AreEqual(8, P(clock, "stampRows").arraySize, "Ek 4 · K10: kartın sekiz damga satırı");
                 Assert.AreEqual(3, P(clock, "windows").arraySize, "Ek 4 · K9: saatin üç penceresi");

@@ -221,7 +221,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>22 Aralık 2026: kapıda duran kişinin Çık satırı (<see cref="RaidViewModel.ExitRow"/>) kartın ilk satırıdır; tık kapıdan çıkıştır
-        /// (<see cref="IRaidCommands.EnterGate"/>), öbür satırların dizini kaymaz. Rehberin raid.ability çapası ilk satırda: çıkış adımında Çık'ı gösterir.</summary>
+        /// (<see cref="IRaidCommands.EnterGate"/>), öbür satırların dizini kaymaz.</summary>
         [Test]
         public void ExitRow_FirstRow_ClickLeaves()
         {
@@ -351,20 +351,6 @@ namespace Corrigible.Desk.Tests
                 }
             });
             WithRaid(null, (r, source, sim) => { source.Select('1'); r.Hud.Render(source.Current); Assert.AreNotEqual("katar", source.State.Ev?.Id); Assert.IsFalse(r.Rows.Any(x => x.Name == "AYIR"), "Katar dışında yok"); });
-        }
-
-        /// <summary>Rehberin çapası karttadır: raid.ability ilk yetenek satırında (ad satırındaki raid.team1'i hiçbir adım göstermiyordu, kalktı; Ek5-Za).</summary>
-        [Test]
-        public void GuideAnchor_SitsOnTheAbility()
-        {
-            WithHud(r =>
-            {
-                r.Hud.Render(Agnes());
-                var anchors = r.Card.GetComponentsInChildren<TutorialAnchor>(true).ToDictionary(a => a.Id);
-                CollectionAssert.AreEquivalent(new[] { "raid.ability" }, anchors.Keys);
-                // Kayıt 28: Hareket satırı kalktı, ilk yetenek satırı listenin başı (prefab'da çapa Row 1'de)
-                Assert.AreSame(r.Rows[0].View.gameObject, anchors["raid.ability"].gameObject);
-            });
         }
     }
 }

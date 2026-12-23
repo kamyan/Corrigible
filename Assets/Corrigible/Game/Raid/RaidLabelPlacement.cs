@@ -6,8 +6,10 @@ namespace Corrigible.Game.Raid
     /// <summary>
     /// Ek 5 · Ek5-D2b: tahta etiketlerinin bağlantı noktaları (PROMPT_rev6_ek5.md §3.6; tasarımın <c>sr7.js</c> / <c>sa8.js</c> TOP'u): kare
     /// merkezi, birimin türüne göre tepe yüksekliği, oradan etiketin ortasına ekran kayması. Ofsetler Unity ekranında (y yukarı; tasarımın
-    /// −26'sı +26). Yükseklikler tasarımın sayılarıdır, modelin ölçülen boyu değil: etiketin altı her modelin tepesinin üstünde kalır
-    /// (<c>RaidLabelFocusTests</c> prefab'larla sınar). Değerler raid_tokens <c>labels.ek5.anchors</c>'tan (sahne betiği yazar, test karşılaştırır).
+    /// −26'sı +26). Yükseklikler tasarımın sayılarıdır, modelin ölçülen boyu değil: etiketin altı birimlerin tepesinin üstünde kalır
+    /// (<c>RaidLabelVisibilityTests.LabelAnchors_ClearTheRealModels</c>). Telsiz istasyonu bilerek istisnadır: etiketi tepe lambasının üstüne
+    /// (<see cref="civilHeight"/> 1,20; SonSalter_TelsizIstasyonu PROMPT §3) bağlanır, anten çubuğunun ucu (1,41'e dek) etiketin arkasında
+    /// kalır. Değerler raid_tokens <c>labels.ek5.anchors</c>'tan (sahne betiği yazar, test karşılaştırır).
     /// </summary>
     [Serializable]
     public sealed class RaidLabelPlacement
@@ -23,7 +25,7 @@ namespace Corrigible.Game.Raid
         [Tooltip("Zırhlı dron ve kalkan dronu.")] public float armoredDroneHeight = 1.2f;
         public float mortarHeight = 0.95f;
         [Tooltip("Öteki imza makineleri.")] public float machineHeight = 1.05f;
-        [Tooltip("Sivil sunucu (tasarımın R05'i).")] public float civilHeight = 1.02f;
+        [Tooltip("Telsiz istasyonu (kimliği civ, eski sivil sunucu): tepe lambasının üstü (SonSalter_TelsizIstasyonu PROMPT §3).")] public float civilHeight = 1.2f;
         [Tooltip("Hasar kutusunun çapası (karenin bu yüksekliği).")] public float damageHeight = 1.1f;
 
         /// <summary>Makinenin tepesi, türünden (<see cref="Corrigible.Core.Baskin.UnitTypes"/> kimliği).</summary>

@@ -441,8 +441,8 @@ namespace Corrigible.Desk.Tests
             string mainInk = TokHex(R + "plates.ink[0]"), lineInk = TokHex(R + "plates.ink[1]");
             return new (string, Vector3, float, float, string, float, string, bool, string)[]
             {
-            ("Title root/TitleStencil/Body/TXT_Title", new Vector3(2.2005f, 2.4400f, 0.2500f), title, titleCs, ink, 1, "BSS-ExtraBold SDF URP Lit Duvar", false, "SON ŞALTER"),
-            ("Title root/TXT_Title · 2. geçiş", new Vector3(2.2006f, 2.4400f, 0.2500f), title, ghostCs, ink, Tok(R + "title.ghostPass.alpha"), "BSS-ExtraBold SDF URP Lit Sprey", false, "SON ŞALTER"),
+            ("Title root/TitleStencil/Body/TXT_Title", new Vector3(2.2005f, 2.4400f, 0.2500f), title, titleCs, ink, 1, "BSS-ExtraBold SDF URP Lit Duvar", false, null),
+            ("Title root/TXT_Title · 2. geçiş", new Vector3(2.2006f, 2.4400f, 0.2500f), title, ghostCs, ink, Tok(R + "title.ghostPass.alpha"), "BSS-ExtraBold SDF URP Lit Sprey", false, null),
             ("Title root/TXT_Subtitle", new Vector3(2.2005f, 2.2940f, 0.2500f), sub, subCs, ink, 1, "CP-Bold SDF URP Lit Duvar", false, "SIĞINAK 07 · KYGA SİVİL SAVUNMA"),
             ("Levha · DEVAM/TXT_Main", new Vector3(2.2067f, 0.9660f, -0.6301f), main, mainCs, mainInk, 1, "CP-Bold SDF URP Lit Menu", false, "DEVAM"),
             ("Levha · YENİ HAREKÂT/TXT_Main", new Vector3(2.2067f, 0.9660f, -0.0900f), main, mainCs, mainInk, 1, "CP-Bold SDF URP Lit Menu", false, "YENİ HAREKÂT"),
@@ -631,8 +631,9 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// EN genişlemeleri (K16, PROMPT §2.8): LocVariant İngilizcede punto küçültmeden yüzeyi genişletir. Değerler <c>menu.rev6.en</c>
         /// tokenıyla aynı: PUANTAJ plakası ×1,283 ve krom çerçeve ×1,270 (EN dokusu), SES · DİL etiketi iki yapıda gövde ×1,571 / yüz ×1,577
-        /// (EN dokusu), yalnız ORTAM etiketi ×1,07 (EN dokusu), CAUTION kutusu ve EN damlaları yalnız İngilizcede. İngilizce metinlerin
-        /// mürekkebi genişleyen yüzeyin içinde kalır; Türkçeye dönünce her şey kayıtlı hâline döner.
+        /// (EN dokusu), yalnız ORTAM etiketi ×1,07 (EN dokusu), CAUTION kutusu yalnız İngilizcede. İngilizce metinlerin
+        /// mürekkebi genişleyen yüzeyin içinde kalır; Türkçeye dönünce her şey kayıtlı hâline döner. Oyunun adı 23 Aralık 2026'dan beri iki
+        /// dilde CORRIGIBLE: başlığın EN damlaları (CORRIGIBLE'ın harflerine göre) iki dilde açık, TR damlaları kapalı ve LocVariant'ta değil.
         /// </summary>
         [Test]
         public void LocVariant_English_WidensTheSurfaces_TextKeepsItsSize()
@@ -665,7 +666,10 @@ namespace Corrigible.Desk.Tests
                 var dripEn = wall.Find("Title root/Damlalar · EN").gameObject;
                 // Kayıtlı hâl Türkçedir
                 foreach (var e in expect) Assert.Less((e.node.localScale - Vector3.one).magnitude, 1e-4f, e.node.name);
-                Assert.IsFalse(box.activeSelf); Assert.IsTrue(dripTr.activeSelf); Assert.IsFalse(dripEn.activeSelf);
+                Assert.IsFalse(box.activeSelf); Assert.IsFalse(dripTr.activeSelf, "TR damlaları kapalı"); Assert.IsTrue(dripEn.activeSelf, "EN damlaları iki dilde");
+                foreach (var v in variants)
+                    for (int i = 0; i < v.Count; i++)
+                        Assert.IsFalse(v.At(i).enOnly == dripEn || v.At(i).trOnly == dripTr, "başlık damlaları dile bağlı değil");
                 var boxSize = T.Vector("menu.rev6.en.caution.boxM");
                 Assert.AreEqual(boxSize.x, box.transform.lossyScale.x, 1e-4f); Assert.AreEqual(boxSize.y, box.transform.lossyScale.y, 1e-4f);
                 Assert.AreEqual("e4m_MAT03_cikis_dikkat_EN", box.GetComponent<Renderer>().sharedMaterial.name);
@@ -712,7 +716,7 @@ namespace Corrigible.Desk.Tests
                     Assert.Less((expect[i].node.localScale - Vector3.one).magnitude, 1e-4f, "TR'ye dönüş");
                     Assert.AreSame(trMats[i], expect[i].node.GetComponent<Renderer>().sharedMaterial);
                 }
-                Assert.IsFalse(box.activeSelf); Assert.IsTrue(dripTr.activeSelf); Assert.IsFalse(dripEn.activeSelf);
+                Assert.IsFalse(box.activeSelf); Assert.IsFalse(dripTr.activeSelf); Assert.IsTrue(dripEn.activeSelf);
             });
         }
 
@@ -1198,14 +1202,14 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// E1_plan §7 (isik_post §3.3, K37): örtü #050505 (token fadeHex; örtünün tuvalinde vertexColorAlwaysGammaSpace, 8d tur 23); örtünün çocuğu "Hayalet başlık" TMP UGUI, BSS-ExtraBold'un UI
         /// malzemesi, #EDE6D6 ve sahnede alfa 0, punto 142,8, harf aralığı 3,12, ortalı taban hizası; tabanı 1920 × 1080 referansında
-        /// üstten 517,7 px'te (TMP taban hizasında taban dikdörtgenin ortası), DeskLocText "SON ŞALTER" (EN satırı strings.txt'te);
+        /// üstten 517,7 px'te (TMP taban hizasında taban dikdörtgenin ortası), yazı iki dilde sabit "CORRIGIBLE" (oyunun adı, 23 Aralık 2026;
+        /// DeskLocText yok, eski "SON ŞALTER" anahtarı tablodan kalktı);
         /// tıklamayı yutmaz; "· · ·" satırı yok. Denetleyicinin bağı ve ışık grupları (titleLights = Başlık lekesi, fillLights = Uzak dolgu).
         /// </summary>
         [Test]
         public void M3_FadeIs050505_WithTheGhostTitle()
         {
             Assert.AreEqual("050505", ColorUtility.ToHtmlStringRGB(SiginakTheme.Active.ColorOf("motion.entrance.m3.fadeHex")));
-            Assert.AreEqual("CORRIGIBLE", DeskLoc.Instance.In("SON ŞALTER", Corrigible.Core.Loc.English), "hayaletin EN satırı");
             var scene = EditorSceneManager.OpenScene(GirisScene, OpenSceneMode.Additive);
             try
             {
@@ -1237,10 +1241,8 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(TextAlignmentOptions.Baseline, ghost.alignment);
                 Assert.AreEqual(TextWrappingModes.NoWrap, ghost.textWrappingMode);
                 Assert.IsFalse(ghost.raycastTarget, "tıklamayı yutmaz");
-                Assert.AreEqual("SON ŞALTER", ghost.text);
-                var loc = ghost.GetComponent<DeskLocText>();
-                Assert.IsNotNull(loc, "DeskLocText");
-                Assert.AreEqual("SON ŞALTER", loc.Source);
+                Assert.AreEqual("CORRIGIBLE", ghost.text, "oyunun adı iki dilde aynı");
+                Assert.IsNull(ghost.GetComponent<DeskLocText>(), "başlık çevrilmez (DeskLocText yok)");
                 var rt = ghost.rectTransform;
                 Assert.AreEqual(new Vector2(0.5f, 1), rt.anchorMin); Assert.AreEqual(new Vector2(0.5f, 1), rt.anchorMax);
                 Assert.AreEqual(new Vector2(0.5f, 0.5f), rt.pivot);

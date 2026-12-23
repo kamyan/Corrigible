@@ -89,8 +89,9 @@ namespace Corrigible.Desk
         public List<OperationGain> Gains = new List<OperationGain>();
         public List<OperationRow> Results = new List<OperationRow>();
         public string Action;
-        /// <summary>Sayaç rafının ± fişleri (VARDİYA, FON, ERZAK, HAMMADDE); boş olan asılmaz. Yalnız başarılı raporda.</summary>
-        public string[] Slips = new string[4];
+        /// <summary>Sayaç rafının ± fişleri (VARDİYA, ERZAK, HAMMADDE; CounterBank.Slot sırası, sayaç rayından beri FON yok); boş olan
+        /// asılmaz. Yalnız başarılı raporda.</summary>
+        public string[] Slips = new string[3];
 
         /// <summary>Rev6 OP başlığı: "HEADWATER · 02" (bölge büyük harf · kanat numarası).</summary>
         public string Region;

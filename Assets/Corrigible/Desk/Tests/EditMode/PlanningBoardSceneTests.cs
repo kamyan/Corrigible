@@ -192,7 +192,6 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(room.Find("Shelf"), "T1a: eski raf silindi");
             Assert.IsNull(room.Find("Shelter controller"), "T1a: maket denetçisi silindi");
             Assert.IsEmpty(roots.SelectMany(r => r.GetComponentsInChildren<SiginakShelter>(true)), "T1a: sahnede SiginakShelter yok");
-            Assert.IsTrue(One<SiginakTutorial>().enabled, "Kartlı başlangıç rehberi sahnede etkin");
             // Ek 4 · E2 adım 1a (K7): pano eski raf alanından (oldShelfPosition) sol duvara taşındı; kök token board.place.pos / yawDeg'de
             // (±1 mm, ±0,1°), K1'de bütün parça ve çarpıştırıcı köşeleri kadrajın solunda (u < −8 px)
             var theme = SiginakTheme.Active;

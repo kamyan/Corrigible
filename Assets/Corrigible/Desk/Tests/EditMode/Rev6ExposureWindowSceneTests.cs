@@ -253,7 +253,7 @@ namespace Corrigible.Desk.Tests
                 float frameLow = bottomEdge.Min(p => Rev6K1Camera.ToScreen(cam, p).y);
                 var rackPoints = new List<(string, Vector3)>();
                 var bank = One<CounterBank>();
-                for (int i = 0; i < 6; i++)
+                for (int i = 0; i < bank.PlateCount; i++)
                 {
                     var plate = bank.Plate((CounterBank.Slot)i);
                     if (plate == null || plate.Plate == null) continue;

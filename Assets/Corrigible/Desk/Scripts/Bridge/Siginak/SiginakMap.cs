@@ -36,8 +36,6 @@ namespace Corrigible.Desk.Bridge
         [SerializeField] TeamFigure figure;
         [SerializeField] TeamFigureDrag drag;
         [SerializeField] DeskTarget figureTarget;
-        [Tooltip("Yetersiz fonda BASKIN EMRİ VER'e basınca FON sayacı iki kez titrer (Karar 7).")]
-        [SerializeField] CounterBank counters;
         [SerializeField] PlanningBoardPresenter planningBoard;
 
         // Görev fişinin dizisi (S2 › hareket): iğne 0,12 s → iplik 0,25 s → fiş 0,22 s; kapanış iplik 0,15 s → fiş 0,18 s
@@ -52,8 +50,6 @@ namespace Corrigible.Desk.Bridge
         List<string> pick;
         int pickDay = -1;
         int seenLayout = -1;
-        [Tooltip("Eğitim sürerken ilk baskının kadrosu sabit (Teknisyen, EMP uzmanı, Analist).")]
-        [SerializeField] SiginakTutorial tutorial;
         float unlockedSince = -1;
         bool primed, figureDisplaced, figureHovered, missionsOnArrival;
         readonly HashSet<string> knownFree = new HashSet<string>();
@@ -83,7 +79,7 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Özgür kalan bölgenin K3 dizisi ("BÖLGE ÖZGÜR") sırada, henüz oynamadı (kapıdan gelen sunucu ödülü onu bekler).</summary>
         public bool RevealPending => revealQueued != null;
 
-        /// <summary>Sıradaki "BÖLGE ÖZGÜR" dizisini atlar (22 Aralık 2026, deneme kısayolu: bölgeler baskınsız özgür sayıldı, fon verilmedi;
+        /// <summary>Sıradaki "BÖLGE ÖZGÜR" dizisini atlar (22 Aralık 2026, deneme kısayolu: bölgeler baskınsız özgür sayıldı;
         /// kamera haritaya gitmez). Harita durumu yine eşitlenir.</summary>
         public void SkipReveal() => revealQueued = null;
         public bool FrontSlipOpen => frontSlip.IsOpen;
@@ -213,11 +209,11 @@ namespace Corrigible.Desk.Bridge
             {
                 var data = SlipData(sim, slip.RegionId);
                 slip.Show(data, slip.OnRight);
-                // Rapor açıkken kadro değişirse yeniden yazılır; emir artık verilemiyorsa (vardiya, ekip, fon) kapanır
+                // Rapor açıkken kadro değişirse yeniden yazılır; emir artık verilemiyorsa (vardiya, ekip) kapanır
                 if (squadReport.IsOpen)
                 {
                     if (data.ActionState == SlipActionState.Ready && squadReport.RegionId == slip.RegionId)
-                        squadReport.Show(LiberationMapBuilder.SquadReport(sim, slip.RegionId, Pick, FixedSquad, FacilityDefenseText.SlipSector(sim, slip.RegionId)?.Id));
+                        squadReport.Show(LiberationMapBuilder.SquadReport(sim, slip.RegionId, Pick, sectorId: FacilityDefenseText.SlipSector(sim, slip.RegionId)?.Id));
                     else squadReport.Hide();
                 }
                 ShowPlans(sim);
@@ -349,7 +345,7 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Görev fişinin verisi; kuşatma kipinde BIRAK'ın onayı bekleniyorsa düğme "EMİN MİSİN? · güven −1" yazar.</summary>
         OperationSlipData SlipData(Simulation sim, string id)
         {
-            var data = LiberationMapBuilder.Slip(sim, id, Pick, FixedSquad);
+            var data = LiberationMapBuilder.Slip(sim, id, Pick);
             var siege = data.Siege ? FacilityDefenseText.SlipSector(sim, id) : null;
             if (siege == null || yieldArmed != siege.Id || yieldArmedDay != sim.S.Day || !data.YieldEnabled) yieldArmed = null;
             else
@@ -421,8 +417,6 @@ namespace Corrigible.Desk.Bridge
             else plans.Show(data);
         }
 
-        /// <summary>Eğitim sürerken ilk baskının kadrosu değişmez (senaryo üç uzmana göre yazıldı).</summary>
-        bool FixedSquad => tutorial != null && tutorial.Active && Sim != null && Sim.Board == null && Sim.S.Raids == 0;
 
         /// <summary>Seçim bu vardiyanın; vardiya değişince varsayılana döner.</summary>
         List<string> Pick
@@ -440,7 +434,7 @@ namespace Corrigible.Desk.Bridge
         void TogglePick(string role)
         {
             var sim = Sim;
-            if (sim == null || Locked || FixedSquad || role == "tek") return;
+            if (sim == null || Locked || role == "tek") return;
             var team = sim.S.Teams.FirstOrDefault();
             var list = Pick != null ? new List<string>(Pick) : Simulation.DefaultPick(team);
             if (list.Contains(role)) list.Remove(role);
@@ -507,7 +501,7 @@ namespace Corrigible.Desk.Bridge
                         Sfx.Play(Cue.PaperSlide, 0.6f, slip.OnRight ? 0.3f : -0.3f);
                         reportFrame = Time.frameCount;
                     }
-                    squadReport.Show(LiberationMapBuilder.SquadReport(sim, id, Pick, FixedSquad, siege.Id));
+                    squadReport.Show(LiberationMapBuilder.SquadReport(sim, id, Pick, sectorId: siege.Id));
                     Refresh();
                     return;
                 }
@@ -519,13 +513,6 @@ namespace Corrigible.Desk.Bridge
                 var next = sim.NextLiberationSector(id);
                 if (next == null) return;
                 slip.Press();
-                // Karar 7: eksik yalnız fonsa komut çağrılmaz; gerekçe teleksten, FON sayacı iki kez titrer
-                if (slip.ActionState == SlipActionState.Shortfall && TelexReasons.RaidFundsOnly(sim, next.Id))
-                {
-                    telex.Post(Shift, Loc.T("YAPILAMADI"), TelexReasons.Raid(sim, next.Id), TelexKind.Failed, tag: TelexTag.Harekat);
-                    if (counters != null) counters[CounterBank.Slot.Funds].Shake(2);
-                    return;
-                }
                 // Emir hazırsa önce kadro raporu (emir onunla verilir); devre dışıysa komut denenir, gerekçe teleksten basılır
                 if (slip.ActionState == SlipActionState.Ready)
                 {
@@ -534,7 +521,7 @@ namespace Corrigible.Desk.Bridge
                         Sfx.Play(Cue.PaperSlide, 0.6f, slip.OnRight ? 0.3f : -0.3f);
                         reportFrame = Time.frameCount;
                     }
-                    squadReport.Show(LiberationMapBuilder.SquadReport(sim, id, Pick, FixedSquad));
+                    squadReport.Show(LiberationMapBuilder.SquadReport(sim, id, Pick));
                     return;
                 }
                 Launch(next.Id);
@@ -577,7 +564,7 @@ namespace Corrigible.Desk.Bridge
         {
             var sim = Sim;
             if (!squadReport.IsOpen || Locked || sim == null || Time.frameCount == reportFrame) return;
-            // Tesis aşama 11: kuşatma kipinin raporu savunma emrini verir (fon yok, kadro baskınla aynı)
+            // Tesis aşama 11: kuşatma kipinin raporu savunma emrini verir (kadro baskınla aynı)
             if (FacilityDefenseText.SlipSector(sim, squadReport.RegionId) is LiberationSectorState siege)
             {
                 if (!slip.IsOpen || slip.RegionId != squadReport.RegionId) { squadReport.Hide(); return; }
@@ -608,12 +595,12 @@ namespace Corrigible.Desk.Bridge
         bool Launch(string sectorId)
         {
             // Seçim ikiden azsa emir verilmez (boş seçim komutta varsayılan kadroya döner, fişin dediği olmaz)
-            if (!FixedSquad && Pick != null && Pick.Count < Simulation.PickCount)
+            if (Pick != null && Pick.Count < Simulation.PickCount)
             {
                 telex.Post(Shift, Loc.T("YAPILAMADI"), Loc.T("Teknisyen'in yanına iki uzman seç."), TelexKind.Failed, tag: TelexTag.Harekat);
                 return false;
             }
-            var result = surface.LaunchSector(sectorId, FixedSquad ? null : Pick == null ? null : Simulation.PickKey(Pick));
+            var result = surface.LaunchSector(sectorId, Pick == null ? null : Simulation.PickKey(Pick));
             if (result?.Ok != true) return false;
             pick = null;
             CloseSlip(0.06f);
@@ -738,11 +725,12 @@ namespace Corrigible.Desk.Bridge
             rig.FocusMap();
             // 0,2 s: mavi ÖZGÜR damgası iner, tarama 0,5 s'de silinir; teleks iki satır; adaylar 0,12 s arayla çizilir
             layer.PlayFreed(id, 0.2f);
-            // Tesis aşama 11 (§9.3): yeniden alınan bölgenin fonu ikinci kez verilmez (son baskının ödülü RegionRepeat)
+            // Tesis aşama 11 (§9.3): yeniden alınan bölge "yeniden özgür" (son baskının ödülü RegionRepeat); fon 23 Aralık 2026'da kalktı,
+            // ilk özgürleşmede satır yalnız bölgenin adı
             var last = sim.S.RaidLog.LastOrDefault();
             bool repeat = last?.LiberationReward?.RegionRepeat == true && last.Region == id;
-            telex.Post(Shift, Loc.T("BÖLGE ÖZGÜR"), repeat ? Loc.F("{0} · yeniden özgür", sim.RegionName(id)) : Loc.F("{0} · {1} fon", sim.RegionName(id),
-                DeskFormat.Signed(sim.B.liberationCaptureFunds, 0)), TelexKind.Done, tag: TelexTag.Harekat);
+            telex.Post(Shift, Loc.T("BÖLGE ÖZGÜR"), repeat ? Loc.F("{0} · yeniden özgür", sim.RegionName(id)) : sim.RegionName(id),
+                TelexKind.Done, tag: TelexTag.Harekat);
             PostCountermeasures(sim);
             var candidates = state.Regions.Where(r => r.Kind == MapRegionKind.Candidate).Select(r => r.Id).ToList();
             if (candidates.Count == 0) return;

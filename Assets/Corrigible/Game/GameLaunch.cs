@@ -1,5 +1,3 @@
-using UnityEngine;
-
 namespace Corrigible.Game
 {
     /// <summary>
@@ -14,21 +12,6 @@ namespace Corrigible.Game
         public const string EntranceScene = "Giris", DeskScene = "DeskGame";
 
         public static Mode Pending { get; set; }
-
-        /// <summary>
-        /// Menünün YENİ HAREKÂT seçimi (21 Aralık 2026, Docs/OGRETICI-TASARIMI.md Ö-K4): rehberli mi. Menü yazar, DeskGame harekâtı kurarken okur
-        /// (<see cref="ResolveGuided"/>); <see cref="Take"/> varsayılana (rehberli) döndürür.
-        /// </summary>
-        public static bool Guided { get; set; } = true;
-
-        /// <summary>
-        /// Menüsüz (doğrudan) açılışın varsayılanı: bu PlayerPrefs anahtarı 1 ise doğrudan açılan DeskGame rehbersiz kurulur (editör, testler,
-        /// görüntü seti). Eski kartlı rehberin "bitti" anahtarıdır; oyuncu hep menüden gelir, ona işlemez.
-        /// </summary>
-        public const string DirectUnguidedKey = "Corrigible.PlanningTutorialDone";
-
-        /// <summary>Kurulacak harekât rehberli mi: menüden gelindiyse menünün seçimi, doğrudan açılışta <see cref="DirectUnguidedKey"/>.</summary>
-        public static bool ResolveGuided() => Pending == Mode.None ? PlayerPrefs.GetInt(DirectUnguidedKey, 0) != 1 : Guided;
 
         /// <summary>
         /// Menüde kartın saate basıldığı an (Time.unscaledTime; Rev6 M3): DeskGame'in kayıttan devam açılışı masa lambasını bu
@@ -49,7 +32,6 @@ namespace Corrigible.Game
         {
             var m = Pending;
             Pending = Mode.None;
-            Guided = true;
             return m;
         }
     }

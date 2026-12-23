@@ -10,7 +10,8 @@ namespace Corrigible.Tests
     /// <summary>
     /// İtilen makine ve duvar vuruşu (geliştiricinin isteği, 21 Aralık 2026; Core/Baskin.WallHits.cs): saldırısı hedefe dönükken itilen makine
     /// yeni yerinden aynı yöne önünde ne varsa ona saldırır, duvar da olsa. Düz duvar ilk vuruşta çatlar, ikincide yıkılır; can çubuğu yok.
-    /// Duvara doğrudan nişan alınmaz, duvara çarpma duvara işlemez; çift cidar ve kepenk dayanır.
+    /// Duvara doğrudan nişan alınmaz; çift cidar ve kepenk dayanır. 23 Aralık 2026'dan beri itilip düz duvara çarpan robot da (makine, tutsak;
+    /// Yalpa'nın yatışı dahil) aynı sayaca bir vuruş işletir; ekip üyesi ve tahta kenarı sayılmaz (<see cref="Baskin.IsRobot"/>).
     /// </summary>
     public sealed class FacilityWallHitTests
     {
@@ -164,9 +165,10 @@ namespace Corrigible.Tests
             Assert.IsFalse(B.FxList.Any(f => f.K == "attack"));
         }
 
-        /// <summary>Duvara itilen makine çarpar (1 hasar) ve yerinde kalır; duvar hasar almaz, makine işaretlenmez, hedefine ateş eder.</summary>
+        /// <summary>23 Aralık 2026: duvara itilen makine çarpar (1 hasar), yerinde kalır ve düz duvarı çatlatır (aynı vuruş sayacı, kendi telsiz
+        /// satırı); makine işaretlenmez, makine evresinde hedefine ateş eder (duvara ikinci vuruş yok).</summary>
         [Test]
-        public void PushIntoTheWall_DoesNotHurtTheWall()
+        public void PushIntoTheWall_CracksTheWall()
         {
             var B = Board();
             var tek = BySlot(B, 0);
@@ -177,11 +179,145 @@ namespace Corrigible.Tests
             var wall = Wall(B, 5, 3);
             Assert.IsTrue(Baskin.DoAct(B, tek.Id, 4, 3));
             Assert.AreEqual((4, 3), (d.X, d.Y), "çarptı, yerinde");
-            Assert.AreEqual(0, wall.WallHits, "çarpma duvara işlemez");
+            Assert.AreEqual("wall", wall.T);
+            Assert.AreEqual(1, wall.WallHits, "çarpma düz duvarı çatlatır");
+            Assert.IsTrue(B.FxList.Any(f => f.K == "wall-crack" && f.X == 5 && f.Y == 3 && f.Unit == d.Id && f.N == 1));
+            Assert.IsTrue(B.Log.Any(l => l.Text == Loc.F("{0} duvara çarptı: duvar çatladı.", Baskin.UnitName(d))), "çarpma satırı");
+            Assert.IsFalse(B.Log.Any(l => l.Text == Loc.F("{0} duvara vurdu: duvar çatladı.", Baskin.UnitName(d))));
+            StringAssert.Contains("|W53:1", Baskin.Signature(B));
             Assert.IsFalse(d.Pushed, "yerinden oynamadı");
             Assert.IsTrue(Baskin.EndTurn(B));
-            Assert.AreEqual(0, wall.WallHits);
+            Assert.AreEqual(1, wall.WallHits, "makine evresinde vuruş yok");
             Assert.IsTrue(B.FxList.Any(f => f.K == "attack" && f.Unit == d.Id && f.X == 4 && f.Y == 6), "hedefine ateş etti");
+        }
+
+        /// <summary>Çatlak duvara ikinci çarpma yıkar: zemin, moloz izi, "wall-break"; robot açılan boşluğa girmez, oyuncunun yıkım sayacı sayılmaz.</summary>
+        [Test]
+        public void SecondSlam_BringsTheWallDown()
+        {
+            var B = Board();
+            var tek = BySlot(B, 0);
+            Place(tek, Pt(3, 3));
+            Place(BySlot(B, 1), Pt(4, 6));
+            var d = Machine(B, "dron", Pt(4, 3), "shoot", South);
+            var wall = Wall(B, 5, 3);
+            wall.WallHits = 1;
+            Assert.IsTrue(Baskin.DoAct(B, tek.Id, 4, 3));
+            Assert.AreEqual("floor", wall.T, "yıkıldı");
+            Assert.AreEqual(0, wall.WallHits);
+            Assert.AreEqual((4, 3), (d.X, d.Y), "boşluğa girmez");
+            Assert.IsTrue(B.Rubble.Any(p => p.X == 5 && p.Y == 3), "moloz izi");
+            Assert.IsTrue(B.FxList.Any(f => f.K == "wall-break" && f.X == 5 && f.Y == 3 && f.Unit == d.Id));
+            Assert.IsFalse(B.FxList.Any(f => f.K == "debris" || f.K == "breach"));
+            Assert.AreEqual(0, B.TallyBreach);
+            Assert.IsTrue(B.Log.Any(l => l.Text == Loc.F("{0} duvara çarptı: duvar yıkıldı.", Baskin.UnitName(d))));
+            StringAssert.Contains("|r53", Baskin.Signature(B));
+        }
+
+        /// <summary>Dayanıklı duvara çarpma sessizce tutar: çift cidar ve ağır kepenk çatlamaz, "dayandı" satırı da yazılmaz; robot yine 1 hasar alır.</summary>
+        [Test]
+        public void Slam_ToughWalls_HoldSilently([Values("double", "shutter")] string kind)
+        {
+            var B = Board();
+            var tek = BySlot(B, 0);
+            Place(tek, Pt(3, 3));
+            Place(BySlot(B, 1), Pt(4, 6));
+            var d = Machine(B, "dron", Pt(4, 3), "shoot", South);
+            var wall = Wall(B, 5, 3);
+            if (kind == "double") wall.Double = true; else wall.Shutter = true;
+            // Karşılaştırma: aynı sabotaj boş kareye iterse dron yalnız sabotaj hasarı alır
+            var F = Board();
+            Place(BySlot(F, 0), Pt(3, 3));
+            Place(BySlot(F, 1), Pt(4, 6));
+            var free = Machine(F, "dron", Pt(4, 3), "shoot", South);
+            Assert.IsTrue(Baskin.DoAct(F, BySlot(F, 0).Id, 4, 3));
+            Assert.AreEqual((5, 3), (free.X, free.Y));
+            Assert.IsTrue(Baskin.DoAct(B, tek.Id, 4, 3));
+            Assert.AreEqual((4, 3), (d.X, d.Y));
+            Assert.AreEqual(0, wall.WallHits);
+            Assert.AreEqual("wall", wall.T);
+            Assert.IsFalse(B.FxList.Any(f => f.K == "wall-crack" || f.K == "wall-break"));
+            Assert.IsFalse(B.Log.Any(l => l.Text == Loc.F("{0} duvara vurdu: duvar dayandı.", Baskin.UnitName(d))), "sessiz");
+            Assert.AreEqual(free.Hp - 1, d.Hp, "çarpma hasarı yine 1");
+        }
+
+        /// <summary>Tahta kenarı duvar sayılmaz: kenara itilen robot çarpar, hiçbir duvar çatlamaz.</summary>
+        [Test]
+        public void Slam_BoardEdge_IsNotAWall()
+        {
+            var B = Board();
+            var tek = BySlot(B, 0);
+            Place(tek, Pt(6, 3));
+            Place(BySlot(B, 1), Pt(7, 6));
+            var d = Machine(B, "dron", Pt(7, 3), "shoot", South);
+            Assert.IsTrue(Baskin.DoAct(B, tek.Id, 7, 3));
+            Assert.AreEqual((7, 3), (d.X, d.Y));
+            Assert.IsFalse(B.FxList.Any(f => f.K == "wall-crack" || f.K == "wall-break"));
+            StringAssert.DoesNotContain("|W", Baskin.Signature(B));
+        }
+
+        /// <summary>Bütün robotlar sayılır (geliştiricinin kararı): kelepçeli tutsak da duvarı çatlatır; ekip üyesi çarpınca duvar etkilenmez.</summary>
+        [Test]
+        public void Slam_CaptiveCracks_TeamMemberDoesNot()
+        {
+            var B = Board();
+            var tek = BySlot(B, 0);
+            var emp = BySlot(B, 1);
+            Place(tek, Pt(3, 3));
+            Place(emp, Pt(4, 3));
+            var wall = Wall(B, 5, 3);
+            Assert.IsTrue(Baskin.DoAct(B, tek.Id, 4, 3), "dosta sabotaj");
+            Assert.AreEqual((4, 3), (emp.X, emp.Y), "çarptı");
+            Assert.AreEqual(0, wall.WallHits, "ekip üyesi duvarı çatlatmaz");
+
+            var C = Board();
+            var t2 = BySlot(C, 0);
+            Place(t2, Pt(3, 3));
+            Place(BySlot(C, 1), Pt(0, 5));
+            var cap = AddMachine(C, "dron", Pt(4, 3), 3);
+            cap.Side = 'p';
+            cap.Class = Baskin.ClassCaptive;
+            cap.Owner = 0;
+            cap.Turns = 2;
+            Assert.IsTrue(Baskin.IsCaptive(cap));
+            var w2 = Wall(C, 5, 3);
+            Assert.IsTrue(Baskin.DoAct(C, t2.Id, 4, 3), "tutsağa sabotaj");
+            Assert.AreEqual((4, 3), (cap.X, cap.Y));
+            Assert.AreEqual(1, w2.WallHits, "tutsak robot da çatlatır");
+        }
+
+        /// <summary>Robot gövdesi: türü makine türü olan (düşman, tutsak); ekip, sızmacı, köpek ve aygıt değil.</summary>
+        [Test]
+        public void IsRobot_MachineBodiesOnly()
+        {
+            var B = Board();
+            Assert.IsTrue(Baskin.IsRobot(AddMachine(B, "tampon", Pt(6, 1))));
+            Assert.IsFalse(Baskin.IsRobot(BySlot(B, 0)), "ekip");
+            var turncoat = BySlot(B, 1);
+            turncoat.Side = 'e';
+            Assert.IsTrue(Baskin.IsTurncoat(turncoat));
+            Assert.IsFalse(Baskin.IsRobot(turncoat), "sızmacı insandır");
+            Assert.IsFalse(Baskin.IsRobot(new Baskin.Unit { Type = "kopek" }), "köpek");
+            Assert.IsFalse(Baskin.IsRobot(new Baskin.Unit { Type = "taret" }), "aygıt");
+            Assert.IsFalse(Baskin.IsRobot(new Baskin.Unit()));
+            Assert.IsFalse(Baskin.IsRobot(null));
+        }
+
+        /// <summary>Çarpmanın önizlemesi uygulamayla aynı (önizleme efekti çatlağı gösterir, tahtaya dokunmaz); geri alma çatlağı da geri alır.</summary>
+        [Test]
+        public void Slam_Preview_MatchesApply_UndoRestores()
+        {
+            var B = Board();
+            var tek = BySlot(B, 0);
+            Place(tek, Pt(3, 3));
+            Place(BySlot(B, 1), Pt(4, 6));
+            Machine(B, "dron", Pt(4, 3), "shoot", South);
+            Wall(B, 5, 3);
+            var pv = Baskin.Preview(B, tek.Id, 4, 3);
+            Assert.IsTrue(pv.Fx.Any(f => f.K == "wall-crack" && f.X == 5 && f.Y == 3), "önizlemede çatlak");
+            Assert.AreEqual(0, Baskin.CellAt(B, 5, 3).WallHits, "önizleme tahtaya dokunmaz");
+            AssertUndoRestores(B, b => Baskin.DoAct(b, tek.Id, 4, 3), "sabotaj");
+            Assert.AreEqual(0, Baskin.CellAt(B, 5, 3).WallHits, "geri alma çatlağı geri alır");
         }
 
         /// <summary>Çift cidar ve ağır kepenk dayanır: itilen makinenin vuruşu onları çatlatmaz.</summary>

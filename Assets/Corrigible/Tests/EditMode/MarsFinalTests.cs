@@ -166,7 +166,7 @@ namespace Corrigible.Tests
         [Test]
         public void LegacyPath_TwelveRegions_EndWithSilme_CoreOnLastServer()
         {
-            var sim = LegacySimulation.NewGame(101, new Balance { shelterEventsEnabled = false, startFon = 100 });
+            var sim = LegacySimulation.NewGame(101, new Balance { shelterEventsEnabled = false });
             Assert.IsFalse(sim.FinalPath);
             Assert.AreEqual(Loc.T("Bu kayıtta son şalter yok."), sim.LastSwitchCheck());
             var early = sim.PullLastSwitch();
@@ -566,7 +566,6 @@ namespace Corrigible.Tests
             string first = sim.S.Liberation.Regions.First(r => r.Completed).Id;
             int firstDay = sim.S.Liberation.Regions.First(r => r.Id == first).Sectors[0].CapturedDay;
             Assert.AreEqual(Sealed(1), sim.LastSwitchCheck());
-            double fon = sim.S.Fon;
             int trust = sim.S.Trust;
 
             var r0 = sim.DevFreeAllRegions();
@@ -574,7 +573,6 @@ namespace Corrigible.Tests
             Assert.AreEqual("On iki bölge özgür: son şalterin mührü kırıldı.", r0.Msg);
             Assert.IsTrue(sim.AllRegionsFree);
             Assert.IsNull(sim.LastSwitchCheck(), "şalter çekilebilir");
-            Assert.AreEqual(fon, sim.S.Fon, 1e-9, "fon verilmez");
             Assert.AreEqual(trust, sim.S.Trust, "güven değişmez");
             Assert.AreEqual(firstDay, sim.S.Liberation.Regions.First(r => r.Id == first).Sectors[0].CapturedDay, "alınmış sektör olduğu gibi");
             Assert.IsTrue(sim.S.Liberation.Regions.Where(r => r.Id != first).SelectMany(r => r.Sectors).All(s => s.CapturedDay == sim.S.Day), "bu vardiyada alındı");
@@ -593,7 +591,6 @@ namespace Corrigible.Tests
             Assert.IsTrue(restored.MarsOpen);
             Assert.AreEqual(1, restored.MarsWingsTaken);
             Assert.AreEqual(Json(sim.S.Liberation), Json(restored.S.Liberation));
-            Assert.AreEqual(sim.S.Fon, restored.S.Fon, 1e-9);
             Assert.AreEqual(sim.S.Rng.State, restored.S.Rng.State);
         }
 
@@ -619,7 +616,7 @@ namespace Corrigible.Tests
             Assert.IsTrue(mars.PullLastSwitch().Ok);
             Assert.AreEqual("Son şalter çekildi: final sürüyor.", mars.DevFreeAllRegions().Msg);
 
-            var legacy = LegacySimulation.NewGame(101, new Balance { shelterEventsEnabled = false, startFon = 100 });
+            var legacy = LegacySimulation.NewGame(101, new Balance { shelterEventsEnabled = false });
             Assert.AreEqual("Bu kayıtta son şalter yok.", legacy.DevFreeAllRegions().Msg);
             foreach (var s in new[] { sim, siege, mars, legacy })
                 Assert.AreEqual(s == mars ? 1 : 0, s.Record?.commands.Count(c => c.kind == "dev_free_regions") ?? 0);

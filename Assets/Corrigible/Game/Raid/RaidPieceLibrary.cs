@@ -173,7 +173,7 @@ namespace Corrigible.Game.Raid
         [Tooltip("Koku yayıcı atanmamışken yedek parçanın ölçeği (alçak, dar).")]
         public Vector3 emitterFallbackScale = new Vector3(0.45f, 0.8f, 0.45f);
         [Header("Telsiz istasyonu")]
-        [Tooltip("Telsiz istasyonu (Baskin.StationKind): ekibin koruduğu üç istasyonun modeli, tasarımın saha rölesi (yeşil telsiz kutusu ve antenler; ekip tarafı, kırmızı yok). Boşsa civilian.")]
+        [Tooltip("Telsiz istasyonu (Baskin.StationKind): ekibin koruduğu üç istasyonun modeli, Gear/RadioStation (ortak/telsiz_istasyonu ve enkazı, RaidStationLook; SonSalter_TelsizIstasyonu, 22 Aralık 2026; ekip tarafı, kırmızı yok). Her kitte ve savunmada bu. Boşsa civilian.")]
         public RaidPiece relay;
         [Tooltip("Aygıt ya da köpek parçası atanmamışken yedek piyonun ölçeği (dron değil: ekip tarafı).")]
         public Vector3 gearUnitFallbackScale = new Vector3(0.6f, 0.6f, 0.6f);
@@ -254,7 +254,7 @@ namespace Corrigible.Game.Raid
             "tel" => Or(wire, civilian), "kalas" => Or(plank, civilian), "hurda" => Or(scrap, civilian),
             // Tesis aşama 10: koku yayıcı (atanmamışsa anten yedeği gibi soğutma ünitesi, ölçekli)
             "yayici" => Or(scentEmitter, cooling),
-            // Telsiz istasyonu (20 Aralık 2026; eski sivil sunucunun türü): tasarımın saha rölesi modeli
+            // Telsiz istasyonu (20 Aralık 2026; eski sivil sunucunun türü): 22 Aralık'tan beri ortak/telsiz_istasyonu (RadioStation)
             Baskin.StationKind => Or(relay, civilian),
             _ => civilian,
         };
@@ -333,8 +333,9 @@ namespace Corrigible.Game.Raid
             return rubble;
         }
 
-        /// <summary>R12 molozu kare ayak izlidir; 90° adımları komşu kareye taşmasını engeller. Eski yuvarlak enkazın yönü korunur.</summary>
-        public float BreachRubbleYaw(RaidRoomKit kit,int tile)=>kit?.wallModel?.mesh!=null&&kit.wallRubble!=null?(tile*41%4)*90:(tile*41)%360;
+        /// <summary>R12 molozu kare ayak izlidir; 90° adımları komşu kareye taşmasını engeller. Eski yuvarlak enkazın yönü korunur. Duvar hasarından
+        /// beri (SonSalter_DuvarHasari §1.4) yıkık modeli olan kitte 0: yıkık modeller döndürülmez, kitin molozu da (raf duvarında) dönmez.</summary>
+        public float BreachRubbleYaw(RaidRoomKit kit,int tile)=>kit!=null&&kit.wallBroken!=null&&kit.wallBroken.mesh!=null?0:kit?.wallModel?.mesh!=null&&kit.wallRubble!=null?(tile*41%4)*90:(tile*41)%360;
 
         RaidRoomKit Find(System.Func<RaidRoomKit, bool> match)
         {

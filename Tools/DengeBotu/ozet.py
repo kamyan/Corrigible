@@ -281,7 +281,7 @@ def baskin_table(tag):
     print(f"  kırılan sivil/baskın {sm('collat') / n:.2f}; bitiş: " + ", ".join(f"{k} %{pc(v, n):.1f}" for k, v in ends.most_common()))
     cv = lambda k: sum(float(r.get(k, 0)) for r in cs) / nc
     print(f"  yeniden alınan: sektör baskını {cv('recapRaids'):.2f}/harekât (başarılı {cv('recapSectors'):.2f}), "
-          f"yeniden tamamlanan bölge {cv('recapRegions'):.2f}/harekât, yeniden verilen fon {cv('recapFunds'):.1f}, "
+          f"yeniden tamamlanan bölge {cv('recapRegions'):.2f}/harekât, "
           f"güven {cv('recapTrust'):.2f}")
     ev = Counter((r["event"], r["ok"]) for r in rs)
     evs = sorted({r["event"] for r in rs})
@@ -731,7 +731,6 @@ def tesis11_rows():
         (C11, "yeniden alma baskını / harekât (recapRaids)", "", f11(lambda d, b: per_h(d, "recapRaids")), True, ""),
         (C11, "  yeniden tamamlanan bölge; verilmeyen (recapDenied) / harekât", "", f11(lambda d, b: (None,
             f"{sum(_num(r, 'recapRegions') for r in d['cs']) / max(1, len(d['cs'])):.3f}; {sum(_num(r, 'recapDenied') for r in d['cs']) / max(1, len(d['cs'])):.3f}")), False, ""),
-        (C11, "  verilen fon (recapFunds) / harekât", "", f11(lambda d, b: per_h(d, "recapFunds")), False, ""),
         (C11, "izler / harekât: yapılan; onarılan; kırılan; son", "", f11(lambda d, b: (None, "; ".join(
             f"{sum(_num(r, k) for r in d['cs']) / max(1, len(d['cs'])):.2f}" for k in ("marksMade", "marksRepaired", "marksGone", "marksEnd")))), False, ""),
         (C11, "  emirde görülen iz / baskın (R mk)", "", f11(lambda d, b: t_mean([mk_sum(r) for r in d["rs"]], 2)), False, ""),

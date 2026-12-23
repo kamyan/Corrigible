@@ -39,7 +39,7 @@ namespace Corrigible.Tests
             var b = new Balance
             {
                 shelterEventsEnabled = true, planningBoardEnabled = true, liberationAlarmPerShift = 0, liberationAlarmPerFailure = 0,
-                admissionKnockMin = knock, admissionKnockMax = knock, boardStartSupplies = 60, boardSuppliesCapacity = 100, startFon = 900,
+                admissionKnockMin = knock, admissionKnockMax = knock, boardStartSupplies = 60, boardSuppliesCapacity = 100,
                 eventGapMin = 1, eventGapMax = 1, desertStreak = 0, candidateEmergencyBelow = 0, candidateTier0CostChance = 0,
             };
             // Büyük hırsızlık kendiliğinden tetiklenmez (yalnız affın vadeli sonucu); varsayılan sınırı kalır.

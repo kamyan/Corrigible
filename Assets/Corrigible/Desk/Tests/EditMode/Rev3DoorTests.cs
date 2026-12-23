@@ -380,7 +380,7 @@ namespace Corrigible.Desk.Tests
             d.prop.SetFatal(false);
 
             // Eski kapı bağlayıcısı: kabul bağı olsa da eski oyunda masa kilidi bugünkü ifade (kapı kımıldıyorsa meşgul)
-            var (door, game, _) = Controller(LegacySimulation.NewGame(77, new Balance { shelterEventsEnabled = false, startFon = 100 }), d, withAdmission: true);
+            var (door, game, _) = Controller(LegacySimulation.NewGame(77, new Balance { shelterEventsEnabled = false }), d, withAdmission: true);
             Assert.IsNull(game.Sim.Board, "eski oyun");
             Assert.IsFalse(door.Busy);
             d.prop.SetOpen(true);

@@ -21,15 +21,14 @@ namespace Corrigible.Desk.Tests
     /// Processing, Transparent, yalnız PostWorld, derinlik testi LessEqual ve yazmaz, malzeme ezilmez); oda renderer'ının opak ve saydam maskeleri
     /// PostWorld'ü dışlar; DeskGame Main Camera bu renderer'da (2). Öbür renderer'ların maskelerine dokunulmaz (PC_Renderer bütün
     /// katmanları çizer; "öbürlerinde çizilmez" savı Giris'in ve Baskin'in renderer'larını değiştirmeyi gerektirirdi): bunun yerine Giris'te
-    /// ve Baskin'de 8. katmanda nesne yok, DeskGame'de PostWorld yalnız altı sayaç plakası ve çocuklarında, 7. adımdan (K45) beri ayrıca
+    /// ve Baskin'de 8. katmanda nesne yok, DeskGame'de PostWorld yalnız sayaç plakalarında (sayaç rayından beri beş) ve çocuklarında, 7. adımdan (K45) beri ayrıca
     /// masadaki devir fişinin yüz tuvalinde (kâğıt Image'ı ve yazılar; <c>shiftClose.slip.postWorld</c>, <see cref="SlipPostWorldPaper"/>),
     /// EVRAK dik levhasında (Levha + TXT_Levha; <c>materials.room.e2.evrakLevhaPw</c>) ve E3 3b'den beri İFŞA'nın altı kesik kenarında
     /// (<c>ExposurePanel.alarmRims</c>; <c>materials.room.e3.ifsaHalka</c>). Mobile_RPAsset'e dokunulmadı
     /// (E1'deki gibi; orada oda renderer'ı yok). Derinlik testi LessEqual (plan 4a.2; ön deneme: önündeki küp örttü, MSAA 4× ile uyarı yok):
     /// önlerinden geçen dünya nesnesi (vardiya fişinin uçuşu, <c>ShiftClosePlayTests.Slip_Returning_InFrontOfCounterPlates_HidesThem</c>)
-    /// plakaları örter. EN plakasının (40 px, aşağı uzar) sayaç pencerelerinin pirinç çerçevesini örtmesi derinlikle: plaka düzlemi
-    /// çerçevelerin önünde (E3 düzenden beri rafın eğik yüzüne yaslı plakada EN parçaları <c>space.counterPlate.k1.rackMount.enLiftM</c> öne;
-    /// <c>Rev6Ek4RoomLayoutTests.Scene_Step4_CounterPlatesOnK1</c>). Adım 4'teki
+    /// plakaları örter. Plakalar rafın eğik yüzüne yaslı (<c>Rev6Ek4RoomLayoutTests.Scene_Step4_CounterPlatesOnK1</c>); sayaç rayından
+    /// (22 Aralık 2026) beri EN plakası da tek satır ve pencereleri örtmez (önce 40 px'lik EN kutusu <c>enLiftM</c> öne kalkıyordu). Adım 4'teki
     /// Always (plakalar önlerinden geçen fişin üstüne çiziliyordu) düzeltmede kalktı.
     /// </summary>
     public sealed class Rev6Ek4RoomTests
@@ -119,7 +118,8 @@ namespace Corrigible.Desk.Tests
                     var plates = new HashSet<GameObject>();
                     for (int i = 0; i < bank.PlateCount; i++)
                         foreach (var t in bank.Plate((CounterBank.Slot)i).GetComponentsInChildren<Transform>(true)) plates.Add(t.gameObject);
-                    Assert.AreEqual(6 * 10, plates.Count, "altı plaka × (kök + gölge, dolgu, dört çerçeve, iki vida, yazı)");
+                    Assert.AreEqual(5, bank.PlateCount, "beş plaka (sayaç rayı: FON kalktı)");
+                    Assert.AreEqual(bank.PlateCount * 10, plates.Count, "beş plaka × (kök + gölge, dolgu, dört çerçeve, iki vida, yazı)");
                     // 7. adım (K45): masadaki fişin yüz tuvali (bütün alt ağacı) ve EVRAK dik levhası
                     var siginak = scene.GetRootGameObjects().Single(g => g.name == "SiginakRoom").transform;
                     var face = siginak.Find("Desk/Physical receipt/HandoverSlipView/Face");
@@ -142,7 +142,7 @@ namespace Corrigible.Desk.Tests
                     allowed.Add(mount.Find("Team figure/Select ring").gameObject);
                     allowed.Add(mount.Find("Team figure/Carry shadow").gameObject);
                     CollectionAssert.AreEquivalent(allowed, onLayer,
-                        "PostWorld yalnız altı sayaç plakası, masadaki fişin yüzü, EVRAK levhası (çocuklarıyla), İFŞA'nın altı kesik kenarı ve harita kâğıdı (tuval, ön fiş, yaralı etiketi, halka, gölge)");
+                        "PostWorld yalnız beş sayaç plakası, masadaki fişin yüzü, EVRAK levhası (çocuklarıyla), İFŞA'nın altı kesik kenarı ve harita kâğıdı (tuval, ön fiş, yaralı etiketi, halka, gölge)");
                 }
                 finally { EditorSceneManager.CloseScene(scene, true); }
             }

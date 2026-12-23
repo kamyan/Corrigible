@@ -49,15 +49,15 @@ namespace Corrigible.Desk.Tests
         static bool Marked(Baskin.Cell c, string kind) => kind == FacilityMarks.Wall ? c.T == "wall" && !c.Shutter && !c.Crate : c.O != null && (kind == FacilityMarks.Device ? Baskin.IsDevice(c.O.K) : c.O.K == kind);
         static int Standing(Baskin.BState B, string kind) => B.Cells.Cast<Baskin.Cell>().Count(c => Marked(c, kind));
 
-        static RaidRoomRuleGroup Group(Baskin.BState B, string head, bool guide = false, Baskin.BState shown = null) => RaidRoomRulesText.Groups(B, shown ?? B, guide).SingleOrDefault(g => g.Head == head);
-        static string[] Say(Baskin.BState B, string head, bool guide = false, Baskin.BState shown = null) => Group(B, head, guide, shown)?.Rows.Select(r => r.Text).ToArray() ?? new string[0];
+        static RaidRoomRuleGroup Group(Baskin.BState B, string head, Baskin.BState shown = null) => RaidRoomRulesText.Groups(B, shown ?? B).SingleOrDefault(g => g.Head == head);
+        static string[] Say(Baskin.BState B, string head, Baskin.BState shown = null) => Group(B, head, shown)?.Rows.Select(r => r.Text).ToArray() ?? new string[0];
         static int Machines(Baskin.BState B) => Baskin.Alive(B, 'e').Count(u => !Baskin.IsTurncoat(u));
         /// <summary>Üç telsiz istasyonunun ortak canı.</summary>
         static int StationHp(Baskin.BState B) { var all = Baskin.Stations(B); Assert.AreEqual(3, all.Count, "üç istasyon"); return all.Select(s => s.O.Max).Distinct().Single(); }
         static Baskin.Obj Target(Baskin.BState B) => Baskin.TargetsLeft(B).Single().O;
         static Baskin.Unit Foe(string type, int id) => new Baskin.Unit { Id = id, Type = type, Side = 'e', X = 0, Y = 0, Hp = 2, Max = 2 };
 
-        const string Intent = "Önce niyeti oku", Preview = "Yürümeden önce", Falls = "Canı biten", Loss = "Tur sınırı yok", Wake = "Uyanma karesinin", Device = "Levye taşıyan kişi yol", Event = "Olayın işaretli", Guide = "Rehber yetenek";
+        const string Intent = "Önce niyeti oku", Preview = "Yürümeden önce", Falls = "Canı biten", Loss = "Tur sınırı yok", Wake = "Uyanma karesinin", Device = "Levye taşıyan kişi yol", Event = "Olayın işaretli";
 
         DeskLang lang;
         [SetUp] public void Turkish() { lang = DeskLoc.Instance.Lang; DeskLoc.Instance.SetLanguage(DeskLang.Tr); }
@@ -190,17 +190,16 @@ namespace Corrigible.Desk.Tests
         }
 
         // ---------- AKLINDA TUT ----------
-        /// <summary>Dört ders her zaman yazılır (sonuncusu kaybetme kuralı); uyanmanınki ve donanımınki saldırıda, rehberinki yalnız rehber sürerken; sıra plandaki gibi.</summary>
+        /// <summary>Dört ders her zaman yazılır (sonuncusu kaybetme kuralı); uyanmanınki ve donanımınki saldırıda; sıra plandaki gibi.</summary>
         [Test]
         public void Lessons_FollowTheBoard()
         {
             foreach (var place in Places) foreach (var duty in Duties)
             {
-                var B = Board(place, duty, 2); if (B == null) continue; string at = place + " " + duty; var said = Say(B, "AKLINDA TUT", true); bool attack = duty != "savunma";
-                StringAssert.StartsWith(Intent, said[0]); StringAssert.StartsWith(Preview, said[1]); StringAssert.StartsWith(Falls, said[2]); StringAssert.StartsWith(Loss, said[3]); StringAssert.StartsWith(Guide, said.Last());
-                foreach (var lesson in new[] { Wake, Device }) Assert.AreEqual(attack, said.Any(s => s.StartsWith(lesson)), at + ": " + lesson); if (!attack) Assert.AreEqual(5, said.Length, at);
-                CollectionAssert.AreEqual(said.Take(said.Length - 1), Say(B, "AKLINDA TUT"), at + ": rehbersiz");
-                var order = new[] { Intent, Preview, Falls, Loss, Wake, Device, Event, Guide }; CollectionAssert.IsOrdered(said.Select(s => System.Array.FindIndex(order, s.StartsWith)).ToArray(), at); Assert.IsTrue(Group(B, "AKLINDA TUT").Rows.All(r => r.Icon == RaidRoomRuleIcon.Lesson));
+                var B = Board(place, duty, 2); if (B == null) continue; string at = place + " " + duty; var said = Say(B, "AKLINDA TUT"); bool attack = duty != "savunma";
+                StringAssert.StartsWith(Intent, said[0]); StringAssert.StartsWith(Preview, said[1]); StringAssert.StartsWith(Falls, said[2]); StringAssert.StartsWith(Loss, said[3]);
+                foreach (var lesson in new[] { Wake, Device }) Assert.AreEqual(attack, said.Any(s => s.StartsWith(lesson)), at + ": " + lesson); if (!attack) Assert.AreEqual(4, said.Length, at);
+                var order = new[] { Intent, Preview, Falls, Loss, Wake, Device, Event }; CollectionAssert.IsOrdered(said.Select(s => System.Array.FindIndex(order, s.StartsWith)).ToArray(), at); Assert.IsTrue(Group(B, "AKLINDA TUT").Rows.All(r => r.Icon == RaidRoomRuleIcon.Lesson));
             }
         }
 
@@ -287,6 +286,8 @@ namespace Corrigible.Desk.Tests
         // ---------- Veri kaynağı ----------
         GameObject root;
         static void Set(RaidDataSource s, string field, object value) => typeof(RaidDataSource).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(s, value);
+        /// <summary>Kaynağın görünümü yeniden yazması (tahta çizilmeden; açık KURALLAR sayfası yeni durumdan kurulur).</summary>
+        static void Republish(RaidDataSource s) => typeof(RaidDataSource).GetMethod("Publish", BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { typeof(bool) }, null).Invoke(s, new object[] { false });
 
         LiveRaidDataSource Open(out Simulation sim)
         {
@@ -304,14 +305,14 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(commands, sim.Record.commands.Count, "kayda yazılmaz"); s.OpenFacilityForValidation(sim); s.Panel("rules"); Assert.IsFalse(s.Current.RulesRoom, "yeni tahta");
         }
 
-        /// <summary>Makine evresinde makineler ekrandaki tahtadan okunur; rehberin satırı rehber bırakınca aynı anda kalkar.</summary>
+        /// <summary>Makine evresinde makineler ekrandaki tahtadan okunur.</summary>
         [Test]
         public void DuringTheMachinesPhase_TheShownBoardIsRead()
         {
             var s = Open(out _); s.Panel("rules"); s.TurnRules(true); string[] Told(string head) => s.Current.RoomRules.SingleOrDefault(g => g.Head == head)?.Rows.Select(r => r.Text).ToArray() ?? new string[0];
             var before = Told("MAKİNELER"); Assert.IsNotEmpty(before); Set(s, "machineBefore", s.State.Clone()); Set(s, "executing", true);
-            s.State.Units.Add(Foe("itki", 950)); s.State.Escape = true; s.SetGuide(true); CollectionAssert.AreEqual(before, Told("MAKİNELER"), "henüz görünmeyen makine söylenmez"); Assert.IsTrue(Told("AKLINDA TUT").Any(l => l.StartsWith(Device)), "kaçış da görünmedi");
-            Set(s, "executing", false); s.SetGuide(false); Assert.AreEqual(before.Length + 1, Told("MAKİNELER").Length); Assert.IsFalse(Told("AKLINDA TUT").Any(l => l.StartsWith(Device) || l.StartsWith(Guide)));
+            s.State.Units.Add(Foe("itki", 950)); s.State.Escape = true; Republish(s); CollectionAssert.AreEqual(before, Told("MAKİNELER"), "henüz görünmeyen makine söylenmez"); Assert.IsTrue(Told("AKLINDA TUT").Any(l => l.StartsWith(Device)), "kaçış da görünmedi");
+            Set(s, "executing", false); Republish(s); Assert.AreEqual(before.Length + 1, Told("MAKİNELER").Length); Assert.IsFalse(Told("AKLINDA TUT").Any(l => l.StartsWith(Device)), "kaçış görününce ders kalkar");
         }
     }
 }

@@ -381,7 +381,7 @@ namespace Corrigible.Desk.Tests
         /// Sayaç plakaları son işlemden sonra çizilir (PostWorld katmanı, <c>PC_Renderer_Oda</c>) ama derinlik testlidir (LessEqual): fiş elden
         /// daktiloya dönerken (kamera K6 → K1) plakaların önünden geçer ve onları örter. Dönüşün ilk karesinde fişin gövdesinin plakadan önde
         /// olduğu plaka pikselleri (3 px aşınmış) kameranın ışınlarıyla bulunur; ana kamera aynı karede iki kez
-        /// çizdirilir (A bütün katmanlar, B altı plakanın tuvali kapalı): o piksellerde A = B (≤ 2 düzey); fişin örtmediği plaka piksellerinin
+        /// çizdirilir (A bütün katmanlar, B plakaların tuvali kapalı; sayaç rayından beri beş plaka): o piksellerde A = B (≤ 2 düzey); fişin örtmediği plaka piksellerinin
         /// çoğunda A ≠ B (plakalar bu karede çiziliyor). Adım 4'teki Always'te plakalar her vardiya kapanışında fişin üstüne çiziliyordu
         /// (ölçüm: örtülen örneklerin tamamında A ≠ B). 7. adımdan (K45) beri fişin yüzü de PostWorld'de: B'de katmanın tamamı değil yalnız
         /// plakaların tuvalleri kapatılır (yoksa fişin kâğıdı A'da çizilip B'de çizilmez, örtülen örnekler yanlışlıkla farklı çıkardı).

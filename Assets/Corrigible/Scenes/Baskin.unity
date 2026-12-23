@@ -718,7 +718,7 @@ MonoBehaviour:
     armoredDroneHeight: 1.2
     mortarHeight: 0.95
     machineHeight: 1.05
-    civilHeight: 1.02
+    civilHeight: 1.2
     damageHeight: 1.1
 --- !u!4 &229993050
 Transform:

@@ -16,20 +16,17 @@ namespace Corrigible.Tests
             var shelter = sim.Shelter;
             Assert.AreEqual(1, shelter.Room(ShelterLogic.Living).Level);
             Assert.AreEqual(0, shelter.Room(ShelterLogic.Workshop).Level);
-            double fon = sim.S.Fon, materials = shelter.Materials;
+            double materials = shelter.Materials;
             uint rng = sim.S.Rng.State;
             var cost = ShelterLogic.UpgradeCost(shelter, ShelterLogic.Workshop, sim.B);
             Assert.IsTrue(sim.ShelterUpgrade(ShelterLogic.Workshop).Ok);
-            Assert.AreEqual(fon - cost.Fon, sim.S.Fon);
-            Assert.AreEqual(materials - cost.Materials, shelter.Materials);
+            Assert.AreEqual(materials - cost.Materials, shelter.Materials, "bedel yalnız malzeme (fon 23 Aralık 2026'da kalktı)");
             Assert.AreEqual(1, shelter.Room(ShelterLogic.Workshop).Level);
             Assert.AreEqual("shelter_upgrade", sim.Record.commands.Single().kind);
             Assert.AreEqual(rng, sim.S.Rng.State);
-            sim.S.Fon = 0;
-            materials = shelter.Materials;
+            shelter.Materials = 0;
             Assert.IsFalse(sim.ShelterUpgrade(ShelterLogic.Infirmary).Ok);
-            Assert.AreEqual(0, sim.S.Fon);
-            Assert.AreEqual(materials, shelter.Materials);
+            Assert.AreEqual(0, shelter.Materials);
             Assert.AreEqual(1, sim.Record.commands.Count);
         }
 
@@ -126,7 +123,7 @@ namespace Corrigible.Tests
         [Test]
         public void LivingArea_HoldsOneReservePerLevel()
         {
-            var sim = Ready(new Balance { shelterEventsEnabled = false, shelterStartMaterials = 100, startFon = 200 });
+            var sim = Ready(new Balance { shelterEventsEnabled = false, shelterStartMaterials = 100 });
             Assert.AreEqual(1, sim.Shelter.Reserves.Count);
             foreach (var r in sim.S.Liberation.Regions.Take(sim.B.shelterLevel2Regions)) foreach (var s in r.Sectors) s.Captured = true;
             Assert.IsTrue(sim.ShelterUpgrade(ShelterLogic.Living).Ok);
@@ -174,7 +171,6 @@ namespace Corrigible.Tests
             sim.Record.day = sim.S.Day;
             var restored = Replay.Restore(sim.Record);
             Assert.AreEqual(sim.S.Day, restored.S.Day);
-            Assert.AreEqual(sim.S.Fon, restored.S.Fon);
             Assert.AreEqual(sim.Shelter.Supplies, restored.Shelter.Supplies);
             Assert.AreEqual(sim.Shelter.Materials, restored.Shelter.Materials);
             Assert.AreEqual(sim.Shelter.Population, restored.Shelter.Population);

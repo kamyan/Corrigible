@@ -27,24 +27,22 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>Ek 5 (Ek5-B6b, E3, E4, E5a, E7; PROMPT_rev6_ek5.md §3.7 Kalkanlar): görev formu, "SON 2 TUR", konum kartı, kilitli kâğıt, telsiz masası,
         /// durum kartı, Ek 4'ün tur şeridi , kâğıt düğmeleri (EMRİ İLET'in gölgesiyle), ekip kartları ve yetenek kartı HUD prefab'ında yok. TUR ve TELSİZ İSTASYONLARI paneli ile sağ üst
-        /// düğmeler kökte, köşelerde seçili kişi kartı ve komut paneli durur; kayıp script yok, rehberin baskın çapaları yerinde.</summary>
+        /// düğmeler kökte, köşelerde seçili kişi kartı ve komut paneli durur; kayıp script yok.</summary>
         [Test]
-        public void Hud_Ek4Layers_AreGone_AnchorsStay()
+        public void Hud_Ek4Layers_AreGone()
         {
             var hud = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidHud.prefab");
             var all = hud.GetComponentsInChildren<Transform>(true);
-            CollectionAssert.AreEquivalent(new[] { "Turn panel", "Station panel", "Top buttons", "Corners", "Inspect card", "Guide note" }, hud.transform.Cast<Transform>().Select(t => t.name), "kökte TUR ve telsiz istasyonları paneli, sağ üst düğmeler, köşeler, üzerine gelme kartı ve rehber notu");
+            CollectionAssert.AreEquivalent(new[] { "Turn panel", "Station panel", "Top buttons", "Corners", "Inspect card" }, hud.transform.Cast<Transform>().Select(t => t.name), "kökte TUR ve telsiz istasyonları paneli, sağ üst düğmeler, köşeler ve üzerine gelme kartı");
             CollectionAssert.AreEquivalent(new[] { "Command", "Person card", "Field log", "End confirm", "Retreat confirm", "Event strip" }, hud.transform.Find("Corners").Cast<Transform>().Select(t => t.name), "köşe panelleri");
             CollectionAssert.AreEquivalent(new[] { "Label", "Number", "Cells", "Chip" }, hud.transform.Find("Turn panel").Cast<Transform>().Select(t => t.name), "TUR panelinde damga ve kâğıt yok");
             CollectionAssert.AreEquivalent(new[] { "Undo", "End", "Machines" }, hud.transform.Find("Corners/Command").Cast<Transform>().Select(t => t.name), "komut panelinde kontrplak ve kilitli kâğıt yok");
             foreach (var t in all) Assert.AreEqual(0, GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject), "kayıp script: " + t.name);
-            var anchors = hud.GetComponentsInChildren<TutorialAnchor>(true).Select(a => a.Id).ToList();
-            foreach (var id in new[] { "raid.turns", "raid.stations", "raid.undo", "raid.end", "raid.ability" }) CollectionAssert.Contains(anchors, id);
         }
 
         /// <summary>
-        /// Panellerin prefab'daki köşesi, kaydığı yön ve eni (Ek 5; PROMPT_rev6_ek5.md §3.7, 1920 × 1080): TUR ve altında telsiz istasyonları sol üstte, düğmeler sağ üstte, kişi kartı,
-        /// günlük ve rehberin notu sol altta, inceleme kartı ve emrin yeri sağ altta, olay şeridi üst ortada. Her biri kendi köşesinden büyür; boyları ve
+        /// Panellerin prefab'daki köşesi, kaydığı yön ve eni (Ek 5; PROMPT_rev6_ek5.md §3.7, 1920 × 1080): TUR ve altında telsiz istasyonları sol üstte, düğmeler sağ üstte, kişi kartı
+        /// ve günlük sol altta, inceleme kartı ve emrin yeri sağ altta, olay şeridi üst ortada. Her biri kendi köşesinden büyür; boyları ve
         /// bir aradaki hâlleri <see cref="RaidHudEk5LayoutTests"/>'te.
         /// </summary>
         [Test]
@@ -65,7 +63,7 @@ namespace Corrigible.Desk.Tests
                 At("Top buttons", topRight, new Vector2(-16, -16), 400, 106);
                 At("Top buttons/Log", topLeft, Vector2.zero, 124, 50); At("Top buttons/Rules", topLeft, new Vector2(132, 0), 138, 50);
                 At("Top buttons/Retreat", topLeft, new Vector2(278, 0), 122, 50); At("Top buttons/Orders", topLeft, new Vector2(204, -60), 196, 46);
-                At("Corners/Person card", bottomLeft, new Vector2(16, 16), 380); At("Corners/Field log", bottomLeft, new Vector2(16, 16), 420); At("Guide note", bottomLeft, new Vector2(16, 16), 420);
+                At("Corners/Person card", bottomLeft, new Vector2(16, 16), 380); At("Corners/Field log", bottomLeft, new Vector2(16, 16), 420);
                 At("Inspect card", bottomRight, new Vector2(-16, 120), 400);
                 At("Corners/Command", bottomRight, new Vector2(-16, 16), 400, 88);
                 At("Corners/Command/Undo", topLeft, Vector2.zero, 116, 88); At("Corners/Command/End", topLeft, new Vector2(128, 0), 272, 88); At("Corners/Command/Machines", topLeft, new Vector2(128, 0), 272, 88);

@@ -134,9 +134,6 @@ namespace Corrigible.Core
         /// <summary>Tesis aşama 11: emir anındaki kanadın izleri (<see cref="FacilityState.Marks"/>'tan kanadın tek odası, liste sırasıyla;
         /// <see cref="Perks"/> kalıbı: sonraki onarım süren baskını değiştirmez). İzler kapalıyken boş; boş liste tahtayı değiştirmez.</summary>
         public List<FacilityMark> Marks = new List<FacilityMark>();
-        /// <summary>Öğretici baskın (<see cref="TutorialRoom"/>): rehberli harekâtın ilk baskını sabit öğretici odada. Emirde dengeden ve
-        /// durumdan türetilir (yeniden oynatmada aynı); dönüşte teyp, kalıcı izler ve önlem sayımı atlanır.</summary>
-        public bool Tutorial;
     }
 
     [Serializable]
@@ -219,14 +216,13 @@ namespace Corrigible.Core
         public string Mode = "";
     }
 
-    /// <summary>Harekâtın bütün durumu: gün, fon, ekipler, baskın, bölgeler ve sektörler, sığınak.</summary>
+    /// <summary>Harekâtın bütün durumu: gün, ekipler, baskın, bölgeler ve sektörler, sığınak (fon 23 Aralık 2026'da kalktı).</summary>
     [Serializable]
     public sealed class WorldState
     {
         public uint Seed;
         public Rng Rng;
         public int Day;
-        public double Fon;
         /// <summary>Sivil güven: kırılan sivil sunucularla düşer, özgürleşen bölgelerle döner; sıfırda harekât kaybedilir.</summary>
         public int Trust;
         /// <summary>YZ alarmı: eşiğe ulaşınca YZ karşı saldırır ve alarm sıfırlanır.</summary>
@@ -236,9 +232,6 @@ namespace Corrigible.Core
         public string LastCounterattack;
         /// <summary>Son karşı saldırının günü (hiç olmadıysa −1).</summary>
         public int LastCounterattackDay = -1;
-        public IncomeBreakdown LastIncome;
-        public int LastIncomeDay;
-        public List<EconomyTransaction> TransactionLedger = new List<EconomyTransaction>();
 
         public List<TeamState> Teams = new List<TeamState>();
         public RaidState Raid;

@@ -240,7 +240,8 @@ namespace Corrigible.Desk.Tests
                     var pc=(BoxCollider)t.GetComponent<Collider>();Assert.AreEqual(2.2053f,t.transform.TransformPoint(pc.center).x,1e-4f,main[i]+" çarpıştırıcısı GLB levhasının ortasında");
                     Assert.AreEqual(.521f,pc.size.x,1e-4f);Assert.AreEqual(.152f,pc.size.y,1e-4f);Assert.AreEqual(.011f,pc.size.z,1e-4f);
                 }
-                var titles=All<DeskLocText>(menu).Select(x=>P(x,"source").stringValue).ToArray();CollectionAssert.Contains(titles,"SON ŞALTER");CollectionAssert.Contains(titles,"SIĞINAK 07 · KYGA SİVİL SAVUNMA");
+                var titles=All<DeskLocText>(menu).Select(x=>P(x,"source").stringValue).ToArray();CollectionAssert.DoesNotContain(titles,"SON ŞALTER","oyunun adı çevrilmez (23 Aralık 2026)");CollectionAssert.Contains(titles,"SIĞINAK 07 · KYGA SİVİL SAVUNMA");
+                Assert.AreEqual("CORRIGIBLE",All<TMPro.TMP_Text>(menu).Single(x=>x.name=="TXT_Title"&&x.transform.parent.parent.name=="TitleStencil").text,"duvardaki başlık iki dilde CORRIGIBLE");
             }
             finally{EditorSceneManager.CloseScene(menu,true);}
         }

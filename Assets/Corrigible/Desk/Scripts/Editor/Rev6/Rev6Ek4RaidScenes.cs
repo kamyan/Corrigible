@@ -85,10 +85,8 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>Ek5-G8a düzeltmesi: tasarımda seçili uzmanın yeteneği kurulu (satırı <c>on</c>; A3 EMP, A9 Sabotaj). Yükleyici kartın durumunu
         /// kurar, yetenek kurmaz: kurmak kartın etkileşimidir (R03'te çekim düzeneği <c>Arm</c>'ı çağırır). Denetim Core'da kurulabildiğini sınar.</summary>
         public const string ArmedGap = "Ek5-V373";
-        /// <summary>Ek5-G8b düzeltmesi (Ek5-S161; önceki Ek5-V376'nın yerine): tasarımın rehber kartının (A1 "İlk kez · VİNÇ KARELERİ · ANLADIM")
-        /// oyundaki karşılığı rehberin İLK KEZ notu "BÖLGE OLAYI" (<c>PlanningTutorialFlow.FirstNotes</c>, <c>firstHazard</c>; rehberli ilk
-        /// vardiyada kural karesi görününce açılır); başlık ve metin veri. Tasarım notu sol altta çizer; oyunun kuralı İLK KEZ notunu sağ alta koyar
-        /// ve inceleme kartını üstüne kaldırır (Ek5-V27, Ek5-V207, <c>SiginakTutorial.NoteOnRight</c>). Varsayılan: yükleyici açmaz (karar H4'ün).</summary>
+        /// <summary>Ek5-G8b düzeltmesi (Ek5-S161): tasarımın rehber kartının (A1 "İlk kez · VİNÇ KARELERİ · ANLADIM") oyunda karşılığı yok:
+        /// rehber ve İLK KEZ notları 22 Aralık 2026'da kaldırıldı (geliştiricinin kararı). Veri farkı olarak yazılır.</summary>
         public const string GuideGap = "Ek5-S161";
         /// <summary>Ek5-G8b: inceleme kartının sınıfları. Kural karesinde kuralın kartı; karede birim ya da makine duruyorsa yalnız kural bu tur
         /// orada işliyorsa (Ek5-S154 d, Ek5-V386; Ek5-V374'ün ve Ek5-S160'ın yerine: tasarımın E2'si bant karesindeki ÇOĞALTICI'nın makine
@@ -240,8 +238,7 @@ namespace Corrigible.Desk.EditorTools
             /// <summary>Tasarımın inceleme kartı (astates8.js <c>INS</c>): başlık, iki satır, kural kartı mı (<c>rule: true</c>).</summary>
             public string InspectTitle, InspectLine1, InspectLine2;
             public bool InspectRule;
-            /// <summary>Tasarımın rehber kartı (A1: "İlk kez · VİNÇ KARELERİ · ANLADIM"); null yok. Oyundaki karşılığı İLK KEZ · BÖLGE OLAYI, yükleyici
-            /// açmaz (<see cref="GuideGap"/>).</summary>
+            /// <summary>Tasarımın rehber kartı (A1: "İlk kez · VİNÇ KARELERİ · ANLADIM"); null yok. Oyunda karşılığı yok (<see cref="GuideGap"/>).</summary>
             public string Guide;
         }
 
@@ -303,7 +300,7 @@ namespace Corrigible.Desk.EditorTools
 
         static IEnumerable<Spec> BuildSpecs()
         {
-            // R01: tur 1/8, rehberin MAKİNELERİN NİYETİ adımı (robotun üstüne gelinmiş: kare adımı); Agnes E7, Walter E8, Quinn D8
+            // R01: tur 1/8, robotun üstüne gelinmiş; Agnes E7, Walter E8, Quinn D8 (tasarımın rehber notu oyunda yok)
             var r01 = New("R01", 1); RoomV(r01);
             Mates(r01, Agnes(4, 1), Walter(4, 0), Quinn(3, 0));
             r01.Machines.AddRange(new[] { Robot(), Drone(), Mortar() });
@@ -1647,7 +1644,7 @@ namespace Corrigible.Desk.EditorTools
         }
 
         /// <summary>
-        /// Ek5-G8b: kartın inceleme kartı (tasarımın <c>inspect</c>'i, <see cref="Present"/> karesinin üstüne gelir) ve rehber kartı. Başlık ve satırlar
+        /// Ek5-G8b: kartın inceleme kartı (tasarımın <c>inspect</c>'i, <see cref="Present"/> karesinin üstüne gelir) ve rehber kartı (oyunda yok). Başlık ve satırlar
         /// tasarımınkiyle aynıysa tutan; değilse veri farkı, sınıfı kartın türünden: kural kartı ama satırı kalıbın dışında (<see cref="RuleCardRow"/>;
         /// kural bu tur işlemiyor ya da kalıbın koşulu yükleyicinin kurmadığı yetenekte, <see cref="ArmedGap"/>), makine kartı (<see cref="MachineCard"/>),
         /// yürüme önizlemesi (<see cref="WalkCard"/>); soğuk koridorun ikinci satırı
@@ -1657,7 +1654,7 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         static void CheckInspect(LiveRaidDataSource src, Spec s, Report r)
         {
-            if (s.Guide != null) r.AddData(GuideGap, "rehber kartı \"" + s.Guide + "\": oyundaki karşılığı İLK KEZ · BÖLGE OLAYI (firstHazard; sağ altta, inceleme kartı üstünde), yükleyici açmaz");
+            if (s.Guide != null) r.AddData(GuideGap, "rehber kartı \"" + s.Guide + "\": oyunda karşılığı yok (rehber ve İLK KEZ notları 22 Aralık 2026'da kaldırıldı)");
             if (!(s.Inspect is (int iu, int iv))) return;
             var card = src.Current?.HoverCard;
             string where = "inceleme " + Sq(iu, iv);

@@ -728,7 +728,7 @@ namespace Corrigible.Tests
                 {
                     var sim = LegacySimulation.NewGame(101, new Balance
                     {
-                        shelterEventsEnabled = false, startFon = 100, liberationRegionEvents = false,
+                        shelterEventsEnabled = false, liberationRegionEvents = false,
                     });
                     Assert.IsNull(sim.Board, "kartsız yol");
                     while (!sim.S.Teams.Any(Simulation.TeamReady)) sim.Step();
@@ -749,7 +749,7 @@ namespace Corrigible.Tests
                     Assert.IsFalse(rw.BigCrate, "kartsız yolda büyük sandık ödülü yok");
                     outcomes.Add(string.Join(";", rw.Squad.Select(s => $"{s.Type}:{s.HpAfter}:{s.Down}:{s.Left}"))
                         + "|" + string.Join(";", team.Members.Select(m => $"{m.Role}:{m.Down}:{m.Wounds}"))
-                        + $"|m{sim.Shelter.Materials - materials:R}|f{sim.S.Fon:R}");
+                        + $"|m{sim.Shelter.Materials - materials:R}");
                 }
             Assert.IsTrue(outcomes.All(o => o == outcomes[0]), "gövde ve sandık kartsız yolu değiştirmez:\n" + string.Join("\n", outcomes));
             StringAssert.Contains(":0:True:", outcomes[0], "düşen yatar (ölüm yok)");

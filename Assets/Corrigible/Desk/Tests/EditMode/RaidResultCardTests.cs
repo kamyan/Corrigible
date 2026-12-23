@@ -17,7 +17,8 @@ namespace Corrigible.Desk.Tests
     /// Ek5-E12b · baskının sonuç kartı (<see cref="RaidResultCardView"/>, RaidPanels.prefab; PROMPT_rev6_ek5.md §3.7 "Sonuç kartı", R09) ve metinleri
     /// (<see cref="RaidResultText"/>; raporlar/E/metin_karari.md §3.2, §3.3). Beklenen yerler ve renkler tasarımın çiziminden
     /// (<c>kaynak/three/b7/ui7.js</c> "sonuç kartı") elle yazılıdır. Yaralı, Core'un sığınağa yazdığı yaranın kendisiyle karşılaştırılır. Sahnesiz;
-    /// yalnız bağ testi Baskin.unity'yi eklemeli açar. Gerçek tık ve Enter FacilityRaidPlayTests ile PlanningTutorialPlayTests'te.
+    /// yalnız bağ testi Baskin.unity'yi eklemeli açar. Gerçek tık ve Enter FacilityRaidPlayTests'te
+    /// (<c>Result_WithARealMouse_ButtonsKeysAndBoardDoNothing_TheCardOpensTheReport</c>).
     /// </summary>
     public sealed class RaidResultCardTests
     {
@@ -98,7 +99,6 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual((SteelPartGraphic.PartKind.Go, SteelPartGraphic.PartKind.GoKey), (Get<SteelPartGraphic>("goFace").Kind, Get<SteelPartGraphic>("goKey").Kind));
                 Text(Get<TMP_Text>("goLabel"), "RAPORA GEÇ", 1550, 626, DeskFont.LfBold, 22, 0, GoInk); At(Get<SteelPartGraphic>("goKey"), 1650, 606, Get<TMP_Text>("goKeyText").preferredWidth + 14, 24); Assert.AreEqual(623, Point(Get<TMP_Text>("goKeyText").transform.position).y, .001f);
                 CollectionAssert.AreEqual(new[] { go }, card.GetComponentsInChildren<Button>(true), "tek düğme"); Assert.AreEqual((Selectable.Transition.None, Navigation.Mode.None), (go.transition, go.navigation.mode));
-                Assert.AreEqual("raid.continue", go.GetComponent<TutorialAnchor>().Id, "rehberin hedefi");
             });
         }
 
@@ -241,7 +241,7 @@ namespace Corrigible.Desk.Tests
         public void Scene_CardIsWired_AndThePaperMemoIsGone()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefab); Assert.IsFalse(prefab.GetComponentsInChildren<Transform>(true).Any(t => t.name.StartsWith("ResultMemo"))); Assert.AreEqual(1, prefab.GetComponentsInChildren<RaidResultCardView>(true).Length);
-            Assert.IsFalse(prefab.GetComponentsInChildren<MonoBehaviour>(true).Any(m => m == null), "eksik betik"); Assert.AreEqual(1, prefab.GetComponentsInChildren<TutorialAnchor>(true).Count(a => a.Id == "raid.continue"), "rehberin tek hedefi");
+            Assert.IsFalse(prefab.GetComponentsInChildren<MonoBehaviour>(true).Any(m => m == null), "eksik betik");
             var scene = EditorSceneManager.OpenScene("Assets/Corrigible/Scenes/Baskin.unity", OpenSceneMode.Additive);
             try
             {
@@ -249,15 +249,6 @@ namespace Corrigible.Desk.Tests
                 var canvas = hud.ResultCard.GetComponentInParent<Canvas>(true).rootCanvas; Assert.AreEqual("RaidPanelCanvas", canvas.name); Assert.AreEqual(31, (int)canvas.additionalShaderChannels);
             }
             finally { EditorSceneManager.CloseScene(scene, true); }
-        }
-
-        /// <summary>Kartsız rehberin sonuç adımı düğmeyi kartta yazan adıyla söyler.</summary>
-        [Test]
-        public void GuideText_NamesTheButtonAsItReads()
-        {
-            var lang = DeskLoc.Instance.Lang; var body = TutorialFlow.Steps.Single(s => s.Id == "result").Body;
-            try { foreach (var l in new[] { DeskLang.Tr, DeskLang.En }) { DeskLoc.Instance.SetLanguage(l); StringAssert.Contains(Loc.T("RAPORA GEÇ"), Loc.T(body), l.ToString()); } }
-            finally { DeskLoc.Instance.SetLanguage(lang); }
         }
     }
 }

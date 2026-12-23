@@ -13,7 +13,7 @@ namespace Corrigible.Tests
     /// </summary>
     public class WorldMapTests
     {
-        static Balance Gen(int gen = 1) => new Balance { shelterEventsEnabled = false, startFon = 100, liberationMapGen = gen };
+        static Balance Gen(int gen = 1) => new Balance { shelterEventsEnabled = false, liberationMapGen = gen };
         static Simulation NewLegacy(uint seed, int gen = 1) => LegacySimulation.NewGame(seed, Gen(gen));
 
         static void Ready(Simulation sim) { while (!sim.S.Teams.Any(Simulation.TeamReady)) sim.Step(); }
@@ -356,8 +356,8 @@ namespace Corrigible.Tests
         [TestCase(5u)]
         public void RegionChoices_ConsumeTheMainRngLikeTheWorldMap(uint seed)
         {
-            var world = LegacySimulation.NewGame(seed, new Balance { shelterEventsEnabled = false, startFon = 100, liberationAlarmPerShift = 0 });
-            var map = LegacySimulation.NewGame(seed, new Balance { shelterEventsEnabled = false, startFon = 100, liberationAlarmPerShift = 0, liberationMapGen = 1 });
+            var world = LegacySimulation.NewGame(seed, new Balance { shelterEventsEnabled = false, liberationAlarmPerShift = 0 });
+            var map = LegacySimulation.NewGame(seed, new Balance { shelterEventsEnabled = false, liberationAlarmPerShift = 0, liberationMapGen = 1 });
             int compared = 0;
             for (int i = 0; i < GameData.Regions.Length - 1; i++)
             {

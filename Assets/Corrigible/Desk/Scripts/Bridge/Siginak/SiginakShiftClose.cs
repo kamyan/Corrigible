@@ -271,8 +271,7 @@ namespace Corrigible.Desk.Bridge
             bool ended = sim.S.Ending != null;
             bool story = game != null && game.StoryHold || briefing != null && briefing.Busy;
             // Rapor yalnız eski yolda açılır (kartlı oyunda EVRAK fiş arşividir, Karar D7-A)
-            var (plate, line) = LockReason(raid, ended, story, false, printed, printed ? null : planIssue, printed ? null : eventIssue,
-                desk != null && desk.Tutorial is SiginakTutorial tutorial && tutorial.isActiveAndEnabled && tutorial.SealsShift);
+            var (plate, line) = LockReason(raid, ended, story, false, printed, printed ? null : planIssue, printed ? null : eventIssue);
             shiftSwitch.SetDisabled(plate != null, line, plate);
         }
 
@@ -284,14 +283,12 @@ namespace Corrigible.Desk.Bridge
         /// sırasıyla plandan sonra).
         /// </summary>
         public static (string plate, string line) LockReason(bool raid, bool ended, bool story, bool report, bool printed, string planIssue,
-            string eventIssue = null, bool tutorialSeal = false)
+            string eventIssue = null)
         {
             if (printed) return (null, null);
             if (raid) return (Loc.T("baskın sürüyor"), Loc.T("Baskın sürüyor: vardiya bitirilemez."));
             if (ended) return (Loc.T("harekât bitti"), Loc.T("Harekât bitti."));
             if (story) return (Loc.T("belge açık"), Loc.T("Önce açılış belgesini kapat."));
-            // 2026-11-24: rehber ilk baskını adım adım gösterir; o bitene dek vardiya kapanmaz (EĞİTİMİ BİTİR mührü kaldırır)
-            if (tutorialSeal) return (Loc.T("rehber · önce baskın"), Loc.T("Rehber: önce ilk baskını yap. Rehberi atlamak için notta EĞİTİMİ BİTİR'e bas."));
             if (report) return (Loc.T("rapor açık"), Loc.T("Rapor açık: önce EVRAK tepsisine dosyala."));
             if (!string.IsNullOrEmpty(planIssue)) return (Loc.T("plan düzeltilmeli"), planIssue);
             if (!string.IsNullOrEmpty(eventIssue)) return (Loc.T("olay bekliyor"), eventIssue);

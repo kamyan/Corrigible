@@ -20,8 +20,8 @@ namespace Corrigible.Desk.Tests
         [SetUp] public void Turkish() => DeskLoc.Instance.SetLanguage(DeskLang.Tr);
         [TearDown] public void Back() => DeskLoc.Instance.SetLanguage(DeskLang.Tr);
 
-        static LastSwitchViewBuilder.LockInputs Ui(bool raid = false, bool tutorial = false, bool story = false, bool busy = false)
-            => new LastSwitchViewBuilder.LockInputs { RaidLoaded = raid, Tutorial = tutorial, Story = story, DeskBusy = busy };
+        static LastSwitchViewBuilder.LockInputs Ui(bool raid = false, bool story = false, bool busy = false)
+            => new LastSwitchViewBuilder.LockInputs { RaidLoaded = raid, Story = story, DeskBusy = busy };
 
         /// <summary>Hata ayıklama kurulumu: on iki bölgenin bütün sektörleri geri alınmış (komut değil, kayda girmez).</summary>
         static void FreeAll(Simulation sim)
@@ -44,9 +44,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.F("Şalter mühürlü: on iki bölge özgür olunca açılır ({0}/{1}).", Free(sim), total), line);
             Assert.AreEqual(Loc.T("masa meşgul"), LastSwitchViewBuilder.Lock(sim, Ui(busy: true)).plate, "masa meşgul Core gerekçesinden önce");
             Assert.AreEqual(Loc.T("belge açık"), LastSwitchViewBuilder.Lock(sim, Ui(story: true, busy: true)).plate);
-            Assert.AreEqual(Loc.T("mühürlü · rehber"), LastSwitchViewBuilder.Lock(sim, Ui(tutorial: true, story: true, busy: true)).plate);
-            Assert.AreEqual(Loc.T("Rehber bitene kadar son şalter mühürlü."), LastSwitchViewBuilder.Lock(sim, Ui(tutorial: true)).line);
-            Assert.AreEqual(Loc.T("baskın sürüyor"), LastSwitchViewBuilder.Lock(sim, Ui(raid: true, tutorial: true, story: true, busy: true)).plate);
+            Assert.AreEqual(Loc.T("baskın sürüyor"), LastSwitchViewBuilder.Lock(sim, Ui(raid: true, story: true, busy: true)).plate);
             Assert.AreEqual(Loc.T("Baskın sürüyor: son şalter çekilemez."), LastSwitchViewBuilder.Lock(sim, Ui(raid: true)).line);
 
             // Vardiya şalteri açmaz (alt sınır yok): on bir bölge özgürken de mühürlü, sayı plakada
@@ -57,7 +55,6 @@ namespace Corrigible.Desk.Tests
             FreeAll(sim);
             Assert.IsNull(LastSwitchViewBuilder.Lock(sim, Ui()).plate, "12/12 açık");
             Assert.IsNull(LastSwitchViewBuilder.Lock(sim, Ui()).line);
-            Assert.AreEqual(Loc.T("mühürlü · rehber"), LastSwitchViewBuilder.Lock(sim, Ui(tutorial: true)).plate, "rehber sürerken 12/12'de de mühürlü");
 
             // Seçilmemiş sunucu ödülü Core'un gerekçesidir: bölge sayısı değil, düz "mühürlü"
             sim.Facility.PendingReward = all[all.Count - 1].Id;
@@ -80,7 +77,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Şalter çekilince oyun bitmez; final sürerken kilit kanadı ve İFŞA'yı yazar ("kanat 1/3 · İFŞA 2/6"), rehberden ve masadan önce
+        /// Şalter çekilince oyun bitmez; final sürerken kilit kanadı ve İFŞA'yı yazar ("kanat 1/3 · İFŞA 2/6"), belgeden ve masadan önce
         /// gelir, baskın ondan önce. Olaylar kapalıyken (eşik yok) yalnız kanat.
         /// </summary>
         [Test]
@@ -100,7 +97,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(LastSwitchViewBuilder.FinalPlate(sim), plate);
             Assert.AreEqual(Loc.F("Hat açık: her vardiya İFŞA {0} artar. Mars'ta {1} kanat kaldı.", sim.B.finalExposurePerShift, 3), line);
             Assert.AreEqual(LastSwitchViewBuilder.FinalLine(sim), line);
-            Assert.AreEqual(plate, LastSwitchViewBuilder.Lock(sim, Ui(tutorial: true, story: true, busy: true)).plate, "final rehberden ve masadan önce");
+            Assert.AreEqual(plate, LastSwitchViewBuilder.Lock(sim, Ui(story: true, busy: true)).plate, "final belgeden ve masadan önce");
             Assert.AreEqual(Loc.T("baskın sürüyor"), LastSwitchViewBuilder.Lock(sim, Ui(raid: true)).plate, "baskın finalden önce");
 
             // İkinci kanat: ilk kanat alındı
@@ -351,7 +348,7 @@ namespace Corrigible.Desk.Tests
             AreLook(BOn, SIntact, LOff, false, LookOf(sim, ShiftPhase.Locked), "12/12 + vadesi gelmemiş kuşatma");
             sim.Facility.Sieges.RemoveAt(sim.Facility.Sieges.Count - 1);
 
-            Assert.IsNotNull(LastSwitchViewBuilder.Lock(sim, Ui(tutorial: true)).plate, "kurulum: rehber kilidi");
+            Assert.IsNotNull(LastSwitchViewBuilder.Lock(sim, Ui(story: true)).plate, "kurulum: belge kilidi");
             AreLook(BNone, SCut, LOff, false, LookOf(sim, ShiftPhase.Locked), "12/12 + sunum kilidi");
             Assert.IsNull(LastSwitchViewBuilder.Lock(sim, Ui()).plate, "kurulum: çekilebilir");
             AreLook(BFallen, SCut, LAmber, false, LookOf(sim, ShiftPhase.Ready), "çekilebilir");

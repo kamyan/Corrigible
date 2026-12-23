@@ -5,7 +5,7 @@ using System.Linq;
 namespace Corrigible.Core
 {
     /// <summary>
-    /// Son Şalter simülasyon çekirdeği: YZ işgali altındaki dünyayı son sığınaktan sektör sektör geri alma harekâtı.
+    /// Corrigible simülasyon çekirdeği: YZ işgali altındaki dünyayı son sığınaktan sektör sektör geri alma harekâtı.
     /// UnityEngine'e bağımlı değildir; aynı tohum ve aynı komutlar her zaman aynı sonucu verir (kayıt bunun üstüne kurulu).
     /// Zaman yalnız oyuncunun vardiyayı bitirmesiyle (<see cref="Step"/>) ilerler; durumu yalnız komutlar değiştirir.
     /// </summary>
@@ -25,12 +25,21 @@ namespace Corrigible.Core
             return r;
         }
 
+        /// <summary>Komutu uygular; başarılıysa komutu kayda yazar (fon defteri 23 Aralık 2026'da fonla birlikte kalktı).</summary>
+        ActResult RunCommand(Func<ActResult> apply, string kind, string a = null, string b = null)
+        {
+            var result = apply();
+            // Basılmış devir fişi değişen planı izler (pano kilitlenmez)
+            if (result.Ok && Board != null && Board.Printed) Board.ReceiptText = BuildBoardReceipt();
+            return Rec(result, kind, a, b);
+        }
+
         // ---------- Kurulum ----------
         public static Simulation NewGame(uint? seed = null, Balance balance = null)
         {
             var b = balance ?? new Balance();
             uint sd = seed ?? (uint)new Random().Next(0, int.MaxValue);
-            var s = new WorldState { Seed = sd, Rng = new Rng(sd), Fon = b.startFon };
+            var s = new WorldState { Seed = sd, Rng = new Rng(sd) };
             var sim = new Simulation(s, b);
             // Üretilmiş harita kendi akışından (S.Rng'den tüketmez); dünya haritasında null
             if (b.liberationMapGen == 1) sim.Map = WorldMap.Generate(sd);
@@ -94,7 +103,7 @@ namespace Corrigible.Core
         }
 
         // ---------- Bir vardiya ----------
-        /// <summary>Vardiyayı bitirir: gelir, ekiplerin toparlanması, sığınağın üretimi ve tüketimi, tesis aşama 11'in kuşatması (karar
+        /// <summary>Vardiyayı bitirir: ekiplerin toparlanması, sığınağın üretimi ve tüketimi, tesis aşama 11'in kuşatması (karar
         /// verilmeyen kanadın bırakılması) ve YZ onarımı, YZ alarmı, kapı.</summary>
         public void Step()
         {
@@ -108,10 +117,6 @@ namespace Corrigible.Core
         void StepCore()
         {
             S.Day++;
-            S.LastIncome = IncomeBreakdown;
-            S.LastIncomeDay = S.Day;
-            S.Fon += S.LastIncome.Total;
-            AddTransaction("income", null, S.LastIncome.Total);
             StepTeams();
             if (Board != null)
             {

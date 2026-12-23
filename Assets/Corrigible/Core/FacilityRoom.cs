@@ -160,9 +160,6 @@ namespace Corrigible.Core
     public sealed class RoomSetup
     {
         public int Seed, Machines, DeviceHp;
-        /// <summary>Öğretici oda (<see cref="TutorialRoom"/>): başlangıç makineleri bu türlerle bu karelerde (oda tohumuyla seçilmez;
-        /// <see cref="Machines"/> sayılmaz). Makineler ilk turu yürümeden planlar. Olağan odada null.</summary>
-        public IReadOnlyList<(string Kind, Baskin.Pt At)> FixedMachines;
         /// <summary>Hazırlık (hedef odası, gidiş): uyanmasız tur (pano), eksik makine (anten), hedef dolabın eksik canı (vana, sunucu),
         /// makinelerin yürümediği tur (vana, ikmal; Eşik kazanımı).</summary>
         public int QuietTurns, MachinesLess, TargetHpLess, StillTurns, ThresholdTurns;

@@ -10,7 +10,7 @@ namespace Corrigible.Core
     /// </summary>
     public sealed class DoorEffect
     {
-        public double Supplies, Materials, Fon, Alarm;
+        public double Supplies, Materials, Alarm;
         /// <summary>Population: katılan (+) ya da ayrılan (−) kişi; Plates: zırh plakası (depo doluysa malzemeye döner);
         /// Heal: uzmanların bütün yarası sarılır ve yatanlar bu kadar gün erken kalkar; Wound: ayaktaki her uzmana yara (düşürmez).</summary>
         public int Trust, Population, Plates, Heal, Wound;
@@ -31,7 +31,8 @@ namespace Corrigible.Core
         public Func<Simulation, DoorEffect> Effect;
         /// <summary>Seçeneğin koşulu: tutmuyorsa gerekçe (ör. revir çalışmıyor), tutuyorsa null.</summary>
         public Func<Simulation, string> Need;
-        /// <summary>Etkideki eksi erzak, malzeme ve fon bir bedeldir: yetmiyorsa seçilemez ve düğmede yazar.</summary>
+        /// <summary>Etkideki eksi erzak ve malzeme bir bedeldir: yetmiyorsa seçilemez ve düğmede yazar (fon 23 Aralık 2026'da kalktı;
+        /// fonla ödenen üç seçenek, kaçakçı, heyet ve hekim, aynı sayıda malzemeyle ödenir).</summary>
         public bool Paid = true;
     }
 
@@ -140,15 +141,15 @@ namespace Corrigible.Core
             },
             new DoorCard
             {
-                Id = "kacakci", When = s => s.S.Fon >= 30, Weight = 8,
+                Id = "kacakci", When = s => s.Shelter.Materials >= 10, Weight = 8,
                 Who = Loc.N("Bir kaçakçı"),
                 Knock = Loc.N("Kapı tıklatılıyor, neredeyse kibarca. \"Komutan, iş konuşalım.\""),
                 Peek = Loc.N("Deri ceketli bir adam; ayağının dibinde iki kasa. Arkasında kimse yok."),
                 Ask = Loc.N("\"Parola?\" \"Yedi. Parolanızı bilmeyen kalmadı, komutan.\" Gülüyor."),
-                Opened = Loc.N("\"Konserve, pirinç, kuru et. YZ'nin depolarından. Fiyatı fon; soru yok.\""),
+                Opened = Loc.N("\"Konserve, pirinç, kuru et. YZ'nin depolarından. Fiyatı malzeme; soru yok.\""),
                 Options = new[]
                 {
-                    O("al", Loc.N("Fonla erzak al"), new DoorEffect { Fon = -10, Supplies = 12, Text = Loc.N("Kasalar depoya girdi. Adam fonu sayıp karanlığa karıştı.") }),
+                    O("al", Loc.N("Malzemeyle erzak al"), new DoorEffect { Materials = -10, Supplies = 12, Text = Loc.N("Kasalar depoya girdi. Adam malzemeyi sayıp karanlığa karıştı.") }),
                     O("ret", Loc.N("Reddet"), new DoorEffect { Text = Loc.N("\"Fiyat yükselir,\" diyor ve kasalarını alıp gidiyor.") }),
                     O("ihbar", Loc.N("İhbar et"), new DoorEffect { Trust = 1, Chain = new[] { "kacakci_intikam" }, ChainMin = 3, ChainMax = 5,
                         Text = Loc.N("Sakinler adamı merdivende yakaladı; kasalar paylaşıldı. Giderken bağırıyordu: \"Bunu ödeyeceksiniz!\"") }),
@@ -267,7 +268,7 @@ namespace Corrigible.Core
                 Opened = Loc.N("\"Paylar yarıya indi, çocuklar geceleri ağlıyor. Ekibe ayrılan erzaktan pay istiyoruz.\""),
                 Options = new[]
                 {
-                    O("fon", Loc.N("Fonla erzak bul"), new DoorEffect { Fon = -8, Supplies = 8, Unflag = DelegationRefused,
+                    O("fon", Loc.N("Malzemeyle erzak bul"), new DoorEffect { Materials = -8, Supplies = 8, Unflag = DelegationRefused,
                         Text = Loc.N("Telsizle bir kaçakçıya ulaştın. Erzak geceye gelmeden dağıtıldı.") }),
                     O("ekip", Loc.N("Ekibin payını dağıt"), new DoorEffect { Supplies = 4, Wound = 1, Unflag = DelegationRefused,
                         Text = Loc.N("Ekip bu hafta yarım payla. Uzmanlar yorgun ama sakinler yatıştı.") }),
@@ -348,7 +349,7 @@ namespace Corrigible.Core
                 Options = new[]
                 {
                     O("ekip", Loc.N("Uzmanlara baktır"), new DoorEffect { Supplies = -6, Heal = 2, Text = Loc.N("Hekim gece boyunca ekiple uğraştı. Sabah yaralar sarılmıştı.") }),
-                    O("sakin", Loc.N("Sakinlere ilaç al"), new DoorEffect { Fon = -5, Trust = 1, Text = Loc.N("Hekimin çantasındaki ilaçlar yaşam alanında dağıtıldı; çocuklara aşı yapıldı.") }),
+                    O("sakin", Loc.N("Sakinlere ilaç al"), new DoorEffect { Materials = -5, Trust = 1, Text = Loc.N("Hekimin çantasındaki ilaçlar yaşam alanında dağıtıldı; çocuklara aşı yapıldı.") }),
                 },
                 Ignore = new DoorEffect { Text = Loc.N("Hekim bir süre bekledi, sonra bir sonraki sığınağa yürüdü.") },
             },

@@ -11,7 +11,7 @@ namespace Corrigible.Desk.Tests
     public class SiginakShelterTests
     {
         /// <summary>V.014/K6 tasarım düzeni alarmı vardiyada +1 çizer; tek kip denge turundan (2026-11-22) beri varsayılan 0,5, burada 1 sabit.</summary>
-        static Simulation NewLiberation(double fon = 100) => LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, startFon = fon, liberationAlarmPerShift = 1 });
+        static Simulation NewLiberation() => LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, liberationAlarmPerShift = 1 });
 
         static ShelterRoomData Room(Simulation sim, string id) => ShelterViewBuilder.Rooms(sim, id).Single(r => r.Id == id);
 
@@ -149,8 +149,8 @@ namespace Corrigible.Desk.Tests
             var cost = ShelterLogic.UpgradeCost(sim.Shelter, ShelterLogic.Infirmary, sim.B);
             // S3: yetersiz kaynakta düğme açık kalır, eksik kalem çizik + “yetersiz”; teleks gerekçesi sayılarla
             Assert.AreEqual(SlipButtonState.Short, d.Action.State);
-            Assert.AreEqual(Loc.F("{0} · {1} + {2} · yetersiz", Loc.T("ONAR"), Loc.F("{0} fon", DeskFormat.Number(cost.Fon, 0)),
-                "<s>" + Loc.F("{0} malzeme", DeskFormat.Number(cost.Materials, 0)) + "</s>"), d.Action.Label, "hasarlı oda: ONAR");
+            Assert.AreEqual(Loc.F("{0} · {1} · yetersiz", Loc.T("ONAR"), "<s>" + Loc.F("{0} malzeme", DeskFormat.Number(cost.Materials, 0)) + "</s>"),
+                d.Action.Label, "hasarlı oda: ONAR (fon 23 Aralık 2026'da kalktı, bedel yalnız malzeme)");
             Assert.AreEqual(TelexReasons.Upgrade(sim, ShelterLogic.Infirmary), d.Action.Hover);
             Assert.IsNull(d.ActionNote);
             Assert.AreEqual(Loc.T("Hasarlı: onarılana kadar çalışmaz, personel alamaz."), d.Note);

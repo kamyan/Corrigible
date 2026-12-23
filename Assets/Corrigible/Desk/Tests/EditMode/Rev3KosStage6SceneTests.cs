@@ -137,7 +137,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(plate.Line2.GetComponent<DeskLocText>(), "dinamik satır DeskLocText taşımaz");
             var name = sw.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "TXT_PlateTR");
             Assert.AreSame(name, plate.Line1, "birinci satır (şalterin adı) köprüden yazılır");
-            Assert.IsNull(name.GetComponent<DeskLocText>(), "oyunun adı olan \"SON ŞALTER\" anahtarı (EN CORRIGIBLE) kullanılmaz");
+            Assert.IsNull(name.GetComponent<DeskLocText>(), "şalterin adı DeskLocText'le çevrilmez (kendi anahtarı \"son şalter\"; oyunun adı CORRIGIBLE ayrı)");
             Assert.AreEqual("SON ŞALTERİ ÇEK", sw.Target.Title, "üzerine gelme başlığı kendi anahtarıyla");
             // Ek 4 · E4 4c: Ek 3 modelinde HAZIR yazısı yok; lambanın yanındaki dokuya basılı HAT etiketi TMP + DeskLocText ("HAT" → "LINE")
             Assert.AreEqual("HAT", sw.GetComponentsInChildren<TMP_Text>(true).First(t => t.name == "TXT_Lamp").GetComponent<DeskLocText>().Source);
@@ -154,7 +154,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreSame(sw.Target, plate.Target);
             Assert.AreNotSame(sw, Ref(One<SiginakDesk>(), "shiftSwitch"), "vardiya şalterinden ayrı nesne");
 
-            foreach (var f in new[] { "game", "surface", "rig", "order", "telex", "tutorial", "shiftClose", "shelterEvent", "admission", "briefing" })
+            foreach (var f in new[] { "game", "surface", "rig", "order", "telex", "shiftClose", "shelterEvent", "admission", "briefing" })
                 Assert.IsNotNull(Ref(bridge, f), "SiginakLastSwitch." + f);
             Assert.AreSame(bridge, Ref(One<LiberationDeskView>(), "lastSwitch"), "LiberationDeskView.lastSwitch");
             var order = (BriefingView)Ref(bridge, "order");

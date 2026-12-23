@@ -833,6 +833,9 @@ namespace Corrigible.Desk.EditorTools
         /// (§4.1 "Değişmeyenler"). Kare başına renk bloğu olan kitte (<see cref="RaidRoomKit.tilePalette"/>; Ek5-I3) bloğun her malzemesi
         /// ölçülür; kapıyı her renkte ana dolgu yuvası (konteynerin çatısı, bavulun gövdesi) bağlar. Tek yüzlü pus
         /// kopyası (<c>e5_*_tek_yuz</c>) kaynağının tablo satırını taşır. Her yüzey ölçülür ve eşiklerle denetlenir (<see cref="Rev9Failures"/>).
+        /// Duvar hasarı (23 Aralık 2026, SonSalter_DuvarHasari §4): düz duvarın ve ayrık bloğun hasarlısı ve yıkığı da parçadır (<c>wallDamaged</c>,
+        /// <c>wallBroken</c>, <c>isolatedDamaged</c>, <c>isolatedBroken</c>); kare başına renk yuvaları sağlam duvarın kendi renkleriyle ölçülür
+        /// (<see cref="Rev9StatePiece"/>; öbür renkler bloğun yüzeyleri).
         /// </summary>
         public static List<Rev9Surface> Rev9Surfaces(RaidRoomKit kit, RaidPieceLibrary lib, Rev9Config cfg = null)
         {
@@ -843,6 +846,8 @@ namespace Corrigible.Desk.EditorTools
                 ("bridge", Rev9Role.Wall, true, Rev9Piece.FromModel(kit.bridgeModel)),
                 ("pair", Rev9Role.Wall, true, Rev9Piece.FromModel(kit.pairModel)),
             };
+            foreach (var (part, model) in new[] { ("wallDamaged", kit.wallDamaged), ("wallBroken", kit.wallBroken), ("isolatedDamaged", kit.isolatedDamaged), ("isolatedBroken", kit.isolatedBroken) })
+                if (model != null && model.mesh != null) parts.Add((part, Rev9Role.Wall, true, Rev9StatePiece(kit, model)));
             if (kit.wallRubble != null) parts.Add(("rubble", Rev9Role.Wall, true, Rev9Piece.FromPrefab(kit.wallRubble)));
             if (kit.civilianModel != null) parts.Add(("civil", Rev9Role.Wall, false, Rev9Piece.FromPrefab(kit.civilianModel.gameObject)));
             // Ek5-H2 (Ek5-S162 a): kitin kopya dolabı sivil sunucu gibi (yalnız tablonun yüzeyleri)
@@ -852,6 +857,26 @@ namespace Corrigible.Desk.EditorTools
                 if (facility != null && Rev9Owner(prefab) == facility) parts.Add((part, Rev9Role.Wall, true, Rev9Piece.FromPrefab(prefab)));
             parts.Add(("channel", Rev9Role.Channel, true, Rev9Piece.FromChannel(kit)));
             return Collect(kit.id, parts, cfg ?? Rev9, kit);
+        }
+
+        /// <summary>
+        /// Hasarlı ya da yıkık modelin ölçülen parçası: kare başına renk yuvaları (<see cref="RaidModelMesh.paletteSlots"/>) oyunda hep boyanır,
+        /// modelin kendi yuva malzemesi çizilmez; yuva sağlam duvarın o parçadaki malzemesiyle (seçim modelin rengine denk gelen kare) ölçülür.
+        /// </summary>
+        public static Rev9Piece Rev9StatePiece(RaidRoomKit kit, RaidModelMesh model)
+        {
+            var slots = model.paletteSlots;
+            var palette = kit.tilePalette;
+            if (slots == null || slots.Length == 0 || palette == null || palette.Empty || kit.wallModel?.mesh == null) return Rev9Piece.FromModel(model);
+            var mats = (Material[])model.materials.Clone();
+            for (int s = 0; s < slots.Length && s < mats.Length; s++)
+            {
+                if (slots[s] < 0) continue;
+                int i = slots[s] / 4, p = slots[s] % 4;
+                var subs = i < palette.items.Length ? palette.items[i].subMeshes : null;
+                if (subs != null && p < subs.Length && subs[p] >= 0 && subs[p] < kit.wallModel.materials.Length) mats[s] = kit.wallModel.materials[subs[p]];
+            }
+            return Rev9Piece.FromMesh(model.mesh, mats);
         }
 
         /// <summary>Kitlere ait olmayan ortak parçaların yüzeyleri (soğutma ünitesi, koli paleti), <see cref="Rev9Common"/> adıyla.</summary>
@@ -1054,6 +1079,14 @@ namespace Corrigible.Desk.EditorTools
             {
                 var piece = new Rev9Piece();
                 if (model != null) piece.Add(model.mesh, model.materials, Matrix4x4.identity);
+                return piece;
+            }
+
+            /// <summary>Ağ, verilen malzemelerle (alt ağ sırasıyla).</summary>
+            public static Rev9Piece FromMesh(Mesh mesh, Material[] materials)
+            {
+                var piece = new Rev9Piece();
+                piece.Add(mesh, materials, Matrix4x4.identity);
                 return piece;
             }
 

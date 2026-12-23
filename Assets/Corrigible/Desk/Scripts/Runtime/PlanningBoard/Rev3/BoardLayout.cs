@@ -233,7 +233,7 @@ namespace Corrigible.Desk
         /// <summary>DEPO'nun bırakma alanı: bantların üstünden rafın dirseklerine (px y 600–740), panonun eninde; eşya buraya bırakılınca sahipsiz olur.
         /// Altındaki KARAKTER GELİŞTİRME bandı ve HURDA'nın kapağı DEPO sayılmaz.</summary>
         public static Rect Depot => new Rect(0, N("board.layoutMm.depotY", 503), InnerWidthMm, N("board.layoutMm.depotH", 124));
-        /// <summary>DEPO'nun görünen yeri (iki bant, kartlar, raf): bırakma çerçevesi ve rehberin işareti; bırakma alanı daha geniş (<see cref="Depot"/>).</summary>
+        /// <summary>DEPO'nun görünen yeri (iki bant, kartlar, raf): bırakma çerçevesi; bırakma alanı daha geniş (<see cref="Depot"/>).</summary>
         public static Rect DepotFrame => Rect.MinMaxRect(MaterialBand.xMin, Depot.yMin, KitBand.xMax, Depot.yMax);
         /// <summary>HAMMADDE ve KİTLER bantları (Ek5-F8; <c>board.k4v8.px.band</c>).</summary>
         public static Rect MaterialBand => R("board.layoutMm.materialBand", 211.9f, 503, 422.1f, 26.5f);

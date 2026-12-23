@@ -15,7 +15,10 @@ namespace Corrigible.Desk.Tests
     /// uzmanına nişanlı, Teknisyen'in gerçek Q sabotajı onu yana iter; makine evresinde dron yeni yerinden önündeki duvara ateş eder. İlk
     /// vuruşta duvar modelinde çatlak çizgileri kurulur (can çubuğu yok; inceleme kartı "Çatlak duvar", kalan vuruş yazıyla), ikinci turda
     /// aynı itiş duvarı yıkar: karo zemine döner, çizgiler kalkar. Dron, ışınlama ve niyet test kurulumudur; sabotaj ve tur sonu gerçek
-    /// yoldan. Ekran görüntüleri Temp/wall_crack_1.png ve Temp/wall_crack_2.png.
+    /// yoldan. Ekran görüntüleri Temp/wall_crack_1.png ve Temp/wall_crack_2.png. 23 Aralık 2026: sabotajla duvara itilen dron duvarı hemen
+    /// (oyuncu evresinde) çatlatır, ikinci çarpma yıkar; önizleme kartı bunu söyler (Temp/wall_slam_1.png, Temp/wall_slam_2.png).
+    /// Duvar hasarı (SonSalter_DuvarHasari, 23 Aralık 2026): modeli olan kitte ilk vuruş çatlak çizgisi yerine hasarlı modeli koyar, yıkılan
+    /// duvarın yerinde kendi türünün yıkık modeli durur (<see cref="Hit"/>, <see cref="Broke"/>).
     /// </summary>
     public sealed class FacilityWallCrackPlayTests
     {
@@ -26,6 +29,28 @@ namespace Corrigible.Desk.Tests
         }
 
         const int South = 2;
+
+        /// <summary>İlk vuruş: tahtada hasarlı (Core'un darbesi); modeli olan kitte hasarlı model, çatlak çizgisi yok; modeli olmayanda çizgiler.</summary>
+        static void Hit(Corrigible.Game.Raid.RaidBoard3D board, int x, int y)
+        {
+            Assert.AreEqual(1, board.WallStateAt(x, y), "tahtada hasarlı");
+            var kit = board.Kit;
+            bool iso = board.TileSkin(x, y).AppliedIsolated;
+            Assert.IsTrue(kit.HasDamaged(iso), "bölge kiti (" + kit.id + ") hasarlı modelli");
+            Assert.AreSame(kit.WallModel(iso, Corrigible.Game.Raid.RaidRoomKit.Damaged), board.WallModelAt(x, y), "hasarlı model");
+            Assert.IsFalse(board.CrackAt(x, y), "modeli olan kitte çatlak çizgisi yok");
+        }
+
+        /// <summary>İkinci vuruş: yıkık; yerinde kitin o türünün yıkık modeli, dönmeden.</summary>
+        static void Broke(Corrigible.Game.Raid.RaidBoard3D board, int x, int y, bool iso)
+        {
+            Assert.AreEqual(2, board.WallStateAt(x, y), "tahtada yıkık");
+            var breach = board.BreachAt(x, y);
+            Assert.IsNotNull(breach, "yıkık model");
+            Assert.AreSame(board.Kit.WallModel(iso, Corrigible.Game.Raid.RaidRoomKit.Broken).mesh, breach.GetComponent<MeshFilter>().sharedMesh, "kendi türünün yıkığı");
+            Assert.AreEqual(Quaternion.identity, breach.transform.rotation, "dönmez");
+            Assert.IsTrue(breach.GetComponent<Renderer>().enabled && breach.activeInHierarchy, "görünür");
+        }
 
         /// <summary>Kare düz zemin, nesnesiz, birimsiz, menfezsiz ve kapı karesi değil.</summary>
         static bool Free(Baskin.BState B, int x, int y)
@@ -108,7 +133,8 @@ namespace Corrigible.Desk.Tests
             B = src.State;
             Assert.AreEqual("wall", Baskin.CellAt(B, wx, wy).T, "ilk vuruşta durur");
             Assert.AreEqual(1, Baskin.CellAt(B, wx, wy).WallHits, "çatladı");
-            Assert.IsTrue(board.CrackAt(wx, wy), "duvar modelinde çatlak çizgileri");
+            Hit(board, wx, wy);
+            bool iso = board.TileSkin(wx, wy).AppliedIsolated;
             src.ClearHover();
             src.Hover(new Vector2Int(wx, wy));
             yield return BoardPlayKit.WaitFor(() => src.Current.HoverCard != null, 2, "duvarın kartı");
@@ -130,8 +156,79 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(B.Rubble.Any(p => p.X == wx && p.Y == wy), "moloz izi");
             Assert.IsFalse(board.TileIsWall(wx, wy), "karo zemine döndü");
             Assert.IsFalse(board.CrackAt(wx, wy), "çatlak çizgileri kalktı");
+            Broke(board, wx, wy, iso);
             yield return BoardPlayKit.Frames(4);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/wall_crack_2.png"));
+            yield return BoardPlayKit.Frames(3);
+        }
+
+        /// <summary>Gerçek Q sabotajının önizleme kartında satır, tıklayınca efekt ve tahta; hamle sonrası duvarın durumu.</summary>
+        static IEnumerator Slam(LiveRaidDataSource src, int ox, int oy, string row)
+        {
+            var tek = K.Team(src, "tek");
+            src.ClearHover();
+            src.Select(K.Letter(tek));
+            yield return BoardPlayKit.PressKey(Key.Q);
+            Assert.IsTrue(src.Armed, "gerçek Q sabotajı kurar");
+            src.Hover(new Vector2Int(ox + 1, oy));
+            yield return BoardPlayKit.WaitFor(() => src.Current.HoverCard != null, 2, "hedefin önizleme kartı");
+            var rows = src.Current.HoverCard.Rows.Select(r => r.Text).ToList();
+            Assert.IsTrue(rows.Contains(row), "önizleme: " + row + " · " + string.Join(" | ", rows));
+            K.ClickTile(ox + 1, oy);
+            yield return K.Settle(src, "sabotaj");
+        }
+
+        [UnityTest, Timeout(480000)]
+        public IEnumerator SlammedDrone_CracksThenBreaksTheWall_InThePlayerPhase()
+        {
+            yield return K.OpenRaid();
+            var src = K.Live;
+            var board = K.Board;
+            yield return K.Settle(src, "kurulum öncesi");
+            K.Calm(src); K.Floor(src); K.Park(src);
+            src.State.Ev = null;
+            yield return K.Settle(src, "kurulum");
+            var B = src.State;
+            var spot = Spot(B);
+            Assert.IsTrue(spot.HasValue, "kurulumun yeri");
+            var (ox, oy) = spot.Value;
+            int wx = ox + 2, wy = oy;
+            Baskin.CellAt(B, wx, wy).T = "wall";
+            var drone = Stage(src, null, ox, oy);
+            yield return K.Settle(src, "duvar ve dron");
+            Assert.IsTrue(board.TileIsWall(wx, wy), "duvar karosu kuruldu");
+
+            // 1. çarpma: dron yerinde kalır, duvar hemen çatlar (makine evresini beklemez)
+            yield return Slam(src, ox, oy, Loc.T("Duvara çarpar: duvar çatlar"));
+            B = src.State;
+            drone = B.Units.First(u => u.Id == drone.Id);
+            Assert.AreEqual((ox + 1, oy), (drone.X, drone.Y), "dron çarptı, yerinde");
+            Assert.AreEqual("player", B.Phase);
+            Assert.AreEqual(1, Baskin.CellAt(B, wx, wy).WallHits, "çatladı");
+            Hit(board, wx, wy);
+            bool iso = board.TileSkin(wx, wy).AppliedIsolated;
+            Assert.IsTrue(B.Log.Any(l => l.Text == Loc.F("{0} duvara çarptı: duvar çatladı.", Baskin.UnitName(drone))), "telsiz satırı");
+            yield return BoardPlayKit.Frames(4);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/wall_slam_1.png"));
+            yield return BoardPlayKit.Frames(3);
+
+            // 2. çarpma (yeni tur): duvar yıkılır, dron boşluğa girmez
+            yield return K.EndTurnConfirmed(src);
+            drone = Stage(src, src.State.Units.First(u => u.Id == drone.Id), ox, oy);
+            drone.Hp = drone.Max;
+            yield return K.Settle(src, "ikinci kurulum");
+            Assert.AreEqual(1, Baskin.CellAt(src.State, wx, wy).WallHits, "çatlak tur boyunca kalır");
+            yield return Slam(src, ox, oy, Loc.T("Duvara çarpar: duvar yıkılır"));
+            B = src.State;
+            Assert.AreEqual("floor", Baskin.CellAt(B, wx, wy).T, "ikinci çarpmada yıkıldı");
+            Assert.IsTrue(B.Rubble.Any(p => p.X == wx && p.Y == wy), "moloz izi");
+            var slammed = B.Units.First(u => u.Id == drone.Id);
+            Assert.AreEqual((ox + 1, oy), (slammed.X, slammed.Y), "boşluğa girmez");
+            Assert.IsFalse(board.TileIsWall(wx, wy), "karo zemine döndü");
+            Assert.IsFalse(board.CrackAt(wx, wy), "çatlak çizgileri kalktı");
+            Broke(board, wx, wy, iso);
+            yield return BoardPlayKit.Frames(4);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/wall_slam_2.png"));
             yield return BoardPlayKit.Frames(3);
         }
     }

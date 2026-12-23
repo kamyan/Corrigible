@@ -1,0 +1,371 @@
+{
+ "name": "CounterRack",
+ "family": "desk",
+ "budget": "big",
+ "origin": "taban ortası (masa üstü, y = 0)",
+ "note": "FON kalktı, boy aynı (1,576 m iç, 1,60 m yanaklarla). Beş eşit yuva (0,3152 m). Her modülde üç hücrelik eşit pencere: 3 çark ya da 2 çark + kesir hücresi. Pencere, çark ve rakam öncekinin 1,2 katı. Pencerenin arkasında tam boy koyu levha (counterFraction): çark aralarından ve kesrin çevresinden gövde görünmez. Çark Ø180 mm, 36°/rakam, + yönde döndükçe sıradaki rakam alttan gelir. Pirinç ad şeridi, vidası ve TXT_Label yuvası yok (adlar CounterPlate). Çarkın altı gövdenin tabanından 29 mm aşağıya, arkası 2,5 mm geriye taşar; oda kameralarının hiçbirinden görünmez.",
+ "listName": "Sayaç rafı (5 modül)",
+ "parts": [
+  {
+   "name": "Wheel_0_0",
+   "parent": "Body",
+   "pivotModel": [
+    -0.6808000000000001,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "pivotLocal": [
+    -0.6808000000000001,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "kind": "rotate",
+   "axis": "x",
+   "range": [
+    0,
+    360
+   ],
+   "rest": 0,
+   "note": "VARDİYA 1/3"
+  },
+  {
+   "name": "Wheel_0_1",
+   "parent": "Body",
+   "pivotModel": [
+    -0.6304000000000001,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "pivotLocal": [
+    -0.6304000000000001,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "kind": "rotate",
+   "axis": "x",
+   "range": [
+    0,
+    360
+   ],
+   "rest": 0,
+   "note": "VARDİYA 2/3"
+  },
+  {
+   "name": "Wheel_0_2",
+   "parent": "Body",
+   "pivotModel": [
+    -0.5800000000000001,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "pivotLocal": [
+    -0.5800000000000001,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "kind": "rotate",
+   "axis": "x",
+   "range": [
+    0,
+    360
+   ],
+   "rest": 0,
+   "note": "VARDİYA 3/3"
+  },
+  {
+   "name": "Wheel_1_0",
+   "parent": "Body",
+   "pivotModel": [
+    -0.3656,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "pivotLocal": [
+    -0.3656,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "kind": "rotate",
+   "axis": "x",
+   "range": [
+    0,
+    360
+   ],
+   "rest": 0,
+   "note": "ERZAK 1/2"
+  },
+  {
+   "name": "Wheel_1_1",
+   "parent": "Body",
+   "pivotModel": [
+    -0.3152,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "pivotLocal": [
+    -0.3152,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "kind": "rotate",
+   "axis": "x",
+   "range": [
+    0,
+    360
+   ],
+   "rest": 0,
+   "note": "ERZAK 2/2"
+  },
+  {
+   "name": "Wheel_2_0",
+   "parent": "Body",
+   "pivotModel": [
+    -0.0504,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "pivotLocal": [
+    -0.0504,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "kind": "rotate",
+   "axis": "x",
+   "range": [
+    0,
+    360
+   ],
+   "rest": 0,
+   "note": "HAMMADDE 1/3"
+  },
+  {
+   "name": "Wheel_2_1",
+   "parent": "Body",
+   "pivotModel": [
+    0,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "pivotLocal": [
+    0,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "kind": "rotate",
+   "axis": "x",
+   "range": [
+    0,
+    360
+   ],
+   "rest": 0,
+   "note": "HAMMADDE 2/3"
+  },
+  {
+   "name": "Wheel_2_2",
+   "parent": "Body",
+   "pivotModel": [
+    0.0504,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "pivotLocal": [
+    0.0504,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "kind": "rotate",
+   "axis": "x",
+   "range": [
+    0,
+    360
+   ],
+   "rest": 0,
+   "note": "HAMMADDE 3/3"
+  },
+  {
+   "name": "Wheel_3_0",
+   "parent": "Body",
+   "pivotModel": [
+    0.26480000000000015,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "pivotLocal": [
+    0.26480000000000015,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "kind": "rotate",
+   "axis": "x",
+   "range": [
+    0,
+    360
+   ],
+   "rest": 0,
+   "note": "ÖZGÜR BÖLGE 1/2"
+  },
+  {
+   "name": "Wheel_3_1",
+   "parent": "Body",
+   "pivotModel": [
+    0.31520000000000015,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "pivotLocal": [
+    0.31520000000000015,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "kind": "rotate",
+   "axis": "x",
+   "range": [
+    0,
+    360
+   ],
+   "rest": 0,
+   "note": "ÖZGÜR BÖLGE 2/2"
+  },
+  {
+   "name": "Wheel_4_0",
+   "parent": "Body",
+   "pivotModel": [
+    0.5800000000000001,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "pivotLocal": [
+    0.5800000000000001,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "kind": "rotate",
+   "axis": "x",
+   "range": [
+    0,
+    360
+   ],
+   "rest": 0,
+   "note": "GÜVEN 1/2"
+  },
+  {
+   "name": "Wheel_4_1",
+   "parent": "Body",
+   "pivotModel": [
+    0.6304000000000001,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "pivotLocal": [
+    0.6304000000000001,
+    0.06074802307403552,
+    0.015162568389441522
+   ],
+   "kind": "rotate",
+   "axis": "x",
+   "range": [
+    0,
+    360
+   ],
+   "rest": 0,
+   "note": "GÜVEN 2/2"
+  }
+ ],
+ "texts": [],
+ "anchors": [],
+ "lights": [],
+ "variants": null,
+ "states": null,
+ "place": [
+  {
+   "pos": [
+    0,
+    0.76,
+    1.7775
+   ],
+   "yaw": 0,
+   "note": "Counter bank yereli; değişmedi"
+  }
+ ],
+ "tris": 1686,
+ "trisPerPart": {
+  "Body": 966,
+  "Wheel_0_0": 60,
+  "Wheel_0_1": 60,
+  "Wheel_0_2": 60,
+  "Wheel_1_0": 60,
+  "Wheel_1_1": 60,
+  "Wheel_2_0": 60,
+  "Wheel_2_1": 60,
+  "Wheel_2_2": 60,
+  "Wheel_3_0": 60,
+  "Wheel_3_1": 60,
+  "Wheel_4_0": 60,
+  "Wheel_4_1": 60
+ },
+ "budgetTris": 4000,
+ "overBudget": false,
+ "bbox": {
+  "min": [
+   -0.8,
+   -0.0291,
+   -0.1065
+  ],
+  "max": [
+   0.8,
+   0.204,
+   0.105
+  ],
+  "size": [
+   1.6,
+   0.2331,
+   0.2115
+  ]
+ },
+ "materials": [
+  {
+   "key": "bakelite",
+   "hex": "#24180F",
+   "rough": 0.38,
+   "metal": 0,
+   "tris": 228,
+   "isNew": false
+  },
+  {
+   "key": "brassDark",
+   "hex": "#8C6F3E",
+   "rough": 0.45,
+   "metal": 0.8,
+   "tris": 88,
+   "isNew": false
+  },
+  {
+   "key": "brass",
+   "hex": "#B8955A",
+   "rough": 0.36,
+   "metal": 0.85,
+   "tris": 640,
+   "isNew": false
+  },
+  {
+   "key": "counterFraction",
+   "hex": "#0E0906",
+   "rough": 0.6,
+   "metal": 0,
+   "tex": "tx_counterFraction 3 hücre: “/30”, “/12”, “/20” (yalnız rakam ve eğik çizgi, krem #C9A86A); UV 0–1, hücre seçimi UV kaydırma",
+   "note": "pencere içindeki sabit baskı ve virgül ara plakası",
+   "tris": 10,
+   "isNew": true
+  },
+  {
+   "key": "counterDrum",
+   "hex": "#1C150E",
+   "rough": 0.5,
+   "metal": 0,
+   "tex": "tx_counterDigits 128×1408: 11 hücreli şerit (0–9 + ikinci 0), krem rakam #EFDCAE koyu zeminde, hücre 0 üstte (v ekseni). Çark çevresi v = 1 → 1/11 (10 hücre, 36°/rakam); 11. hücre yalnız UV kaydırma içindir",
+   "note": "sayaç çarkı (bakalit tambur)",
+   "tris": 720,
+   "isNew": true
+  }
+ ]
+}

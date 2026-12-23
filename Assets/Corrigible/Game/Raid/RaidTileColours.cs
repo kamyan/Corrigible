@@ -99,6 +99,31 @@ namespace Corrigible.Game.Raid
         /// <summary>Karenin renk dizinleri; boş blokta null.</summary>
         public int[] Pick(int x, int y) => Empty ? null : RaidTileColours.Pick(form, seedX, seedY, seedBase, colours.Length, upperColours, x, y);
 
+        /// <summary>
+        /// Duvar hasarı (SonSalter_DuvarHasari §2): hasarlı ya da yıkık modelin yuvaları (<see cref="RaidModelMesh.paletteSlots"/>, parça × 4 + bölüm)
+        /// sağlam duvarın bu karedeki renkleriyle. Seçim parçanın kendi rengine denk gelirse sağlam modelin o parçadaki malzemesi
+        /// (<paramref name="intact"/>[<see cref="Item.subMeshes"/>]), değilse rengin malzemesi; böylece üç hâlde renk aynı kalır. −1 yuva modelin kendi
+        /// malzemesi. Boş blokta modelin kendi dizisi; verilen diziler değişmez.
+        /// </summary>
+        public Material[] DressSlots(Material[] model, int[] slots, Material[] intact, int x, int y)
+        {
+            var picked = Pick(x, y);
+            if (picked == null || model == null || slots == null) return model;
+            var dressed = (Material[])model.Clone();
+            for (int s = 0; s < slots.Length && s < dressed.Length; s++)
+            {
+                if (slots[s] < 0) continue;
+                int i = slots[s] / 4, p = slots[s] % 4;
+                if (i >= items.Length) continue;
+                var subs = items[i].subMeshes;
+                Material paint = null;
+                if (picked[i] == items[i].modelColour) { if (intact != null && p < subs.Length && subs[p] >= 0 && subs[p] < intact.Length) paint = intact[subs[p]]; }
+                else if (picked[i] < colours.Length && p < colours[picked[i]].materials.Length) paint = colours[picked[i]].materials[p];
+                if (paint != null) dressed[s] = paint;
+            }
+            return dressed;
+        }
+
         /// <summary>Modelin malzemelerinin karenin renkleriyle kopyası; boş blokta modelin kendi dizisi. Verilen dizi değişmez.</summary>
         public Material[] Dress(Material[] model, int x, int y)
         {

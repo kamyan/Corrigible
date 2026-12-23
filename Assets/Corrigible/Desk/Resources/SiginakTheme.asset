@@ -1809,17 +1809,15 @@ MonoBehaviour:
   - key: alarm.lampEmissive
     value: 1.8
   - key: 'counterPlate.lightFactor[0]'
-    value: 0.9
+    value: 0.906
   - key: 'counterPlate.lightFactor[1]'
-    value: 0.957
+    value: 0.969
   - key: 'counterPlate.lightFactor[2]'
-    value: 0.996
+    value: 1
   - key: 'counterPlate.lightFactor[3]'
-    value: 1.004
+    value: 1.031
   - key: 'counterPlate.lightFactor[4]'
-    value: 1.043
-  - key: 'counterPlate.lightFactor[5]'
-    value: 0.948
+    value: 0.958
   - key: space.safe
     value: 16
   - key: space.edgeLine.h
@@ -2215,9 +2213,7 @@ MonoBehaviour:
   - key: space.counterPlate.screwR
     value: 2.2
   - key: space.counterPlate.hEnPx
-    value: 40
-  - key: space.counterPlate.lineStepEnPx
-    value: 14
+    value: 26
   - key: space.counterPlate.labelYPx
     value: -2.25
   - key: space.counterPlate.shadow.alpha
@@ -2231,33 +2227,29 @@ MonoBehaviour:
   - key: space.counterPlate.shadow.linearK
     value: 2.2
   - key: 'space.counterPlate.k1.xPx[0]'
-    value: 570.88
+    value: 570.89
   - key: 'space.counterPlate.k1.xPx[1]'
-    value: 702.09
+    value: 728.33
   - key: 'space.counterPlate.k1.xPx[2]'
-    value: 833.3
+    value: 885.76
   - key: 'space.counterPlate.k1.xPx[3]'
-    value: 964.51
+    value: 1043.2
   - key: 'space.counterPlate.k1.xPx[4]'
-    value: 1095.72
-  - key: 'space.counterPlate.k1.xPx[5]'
-    value: 1226.94
+    value: 1200.63
   - key: 'space.counterPlate.k1.wPx[0]'
-    value: 140
+    value: 169
   - key: 'space.counterPlate.k1.wPx[1]'
-    value: 140
+    value: 169
   - key: 'space.counterPlate.k1.wPx[2]'
-    value: 140
+    value: 169
   - key: 'space.counterPlate.k1.wPx[3]'
-    value: 140
+    value: 169
   - key: 'space.counterPlate.k1.wPx[4]'
-    value: 140
-  - key: 'space.counterPlate.k1.wPx[5]'
-    value: 140
+    value: 169
   - key: space.counterPlate.k1.screenY
     value: 499.64
   - key: space.counterPlate.k1.baseline
-    value: 515.73
+    value: 516.11
   - key: space.counterPlate.k1.pivotTop
     value: 1
   - key: space.counterPlate.k1.rackMount.tiltDeg
@@ -2268,8 +2260,6 @@ MonoBehaviour:
     value: 0.108155
   - key: space.counterPlate.k1.rackMount.gapM
     value: 0.0003
-  - key: space.counterPlate.k1.rackMount.enLiftM
-    value: 0.013091
   - key: space.counterPlate.k1.rackMount.rootScale
     value: 0.0018159
   - key: space.slipH
@@ -14264,28 +14254,12 @@ MonoBehaviour:
     value: e2_raf_ust_koyu
   - key: layout3d.counterBank.bodyMesh.mesh
     value: e3_sayac_rafi_govde
-  - key: 'layout3d.counterBank.bodyMesh.emptySlots[0]'
-    value: plate
-  - key: 'layout3d.counterBank.bodyMesh.emptySlots[1]'
-    value: brassWorn
   - key: 'layout3d.counterBank.bodyMesh.splitSlots[0]'
     value: counterFraction
   - key: layout3d.counterBank.bodyMesh.splitMesh
     value: e4_sayac_rafi_kesir
   - key: layout3d.counterBank.bodyMesh.splitObject
     value: Fraction tiles
-  - key: 'layout3d.counterBank.bodyMesh.removedTextSlots[0]'
-    value: TXT_Label_0
-  - key: 'layout3d.counterBank.bodyMesh.removedTextSlots[1]'
-    value: TXT_Label_1
-  - key: 'layout3d.counterBank.bodyMesh.removedTextSlots[2]'
-    value: TXT_Label_2
-  - key: 'layout3d.counterBank.bodyMesh.removedTextSlots[3]'
-    value: TXT_Label_3
-  - key: 'layout3d.counterBank.bodyMesh.removedTextSlots[4]'
-    value: TXT_Label_4
-  - key: 'layout3d.counterBank.bodyMesh.removedTextSlots[5]'
-    value: TXT_Label_5
   - key: layout3d.paperTray.materials.paintOliveDark
     value: e2_tepsi_koyu
   - key: layout3d.paperTray.materials.cardBlank
@@ -16036,8 +16010,12 @@ MonoBehaviour:
     letterSpacingEm: 0.026
   - role: counterPlateLabel
     font: 1
-    size: 16.75
-    letterSpacingEm: 0.01791
+    size: 18.75
+    letterSpacingEm: 0.016
+  - role: counterPlateLabelEn
+    font: 1
+    size: 17.25
+    letterSpacingEm: 0.0173913
   - role: guideTab
     font: 1
     size: 16

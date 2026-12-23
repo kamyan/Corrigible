@@ -125,6 +125,11 @@ namespace Corrigible.Desk.Tests
                     foreach (var p in parts) { Assert.Greater(p.xMin, last, "istasyon " + (i + 1) + " sırası"); last = p.xMax; Assert.LessOrEqual(p.xMax, box.xMax - 8, "panelin içinde"); Assert.GreaterOrEqual(p.yMin, box.yMin + 30, "başlığın altında"); Assert.LessOrEqual(p.yMax, box.yMax - 8); }
                 }
                 Assert.AreEqual(box.xMax - 20, r.Ink(r.Count).xMax, .6f, "sayı sağ kenardan 20 px içeride");
+                // ikon_telsiz 20 × 20, eski 26 px simgenin ortasında: istasyonun yerinden 33 px sağda, panelin üstünden 55 px aşağıda (SonSalter_TelsizIstasyonu PROMPT §3)
+                var icon = r.Box(r.Icons[0]);
+                Assert.AreEqual((20f, 20f), (icon.width, icon.height), "simge 20 px");
+                Assert.AreEqual(box.xMin + 33, icon.center.x, .05f, "simgenin ortası"); Assert.AreEqual(box.yMin + 55, icon.center.y, .05f, "simgenin ortası");
+                foreach (var i in r.Icons) Assert.AreEqual("Assets/Corrigible/Desk/Art/Rev6/TelsizIstasyonu/ikon_telsiz.png", UnityEditor.AssetDatabase.GetAssetPath(i.sprite), "ikon_telsiz");
             });
         }
 
@@ -146,7 +151,7 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Panel ekranın solundaki öbür panellere değmez: takvimli TUR, on satırlı kişi kartı, rehberin notu.</summary>
+        /// <summary>Panel ekranın solundaki öbür panellere değmez: takvimli TUR, on satırlı kişi kartı.</summary>
         [Test]
         public void Panel_TouchesNoOtherLeftPanel()
         {
@@ -159,9 +164,6 @@ namespace Corrigible.Desk.Tests
                     ("TUR", r.Box(PersonCardProbe.Get<SteelPanelGraphic>(PersonCardProbe.Get<RaidTurnPanelView>(r.Panels.Hud, "turnPanel"), "panel"))),
                     ("kişi kartı", r.Box(PersonCardProbe.Card(r.Panels.Hud))),
                 };
-                var note = r.Panels.Hud.GuideNote; typeof(RaidGuideNoteView).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(note, null);
-                note.Show(new TutorialNoteData { Head = Loc.T("REHBER"), Step = Loc.T("İLK KEZ"), Title = "NOT", Body = "Bir\niki\nüç\ndört", ShowOk = true, Ok = Loc.T("ANLADIM") }, false);
-                others.Add(("rehber", r.Box(note)));
                 foreach (var (name, at) in others) Assert.IsFalse(box.Overlaps(at), name + " " + at + " istasyon paneline değiyor " + box);
             });
         }

@@ -69,7 +69,7 @@ namespace Corrigible.Desk.Tests
         static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
 
         /// <summary>Panel (16; 16), 116 px yüksek, vidasız; yazıların yeri, fontu ve aralığı tasarımın çiziminde. Baskın bitince solan köşelerin dışında
-        /// (R09: panel BASKIN BİTTİ ile durur), tıklamayı yalnız panelin kutusu keser, yerleşim bileşeni yok, rehberin çapası hücrelerde.</summary>
+        /// (R09: panel BASKIN BİTTİ ile durur), tıklamayı yalnız panelin kutusu keser, yerleşim bileşeni yok.</summary>
         [Test]
         public void Prefab_SitsWhereTheDesignDrawsIt()
         {
@@ -89,7 +89,7 @@ namespace Corrigible.Desk.Tests
                 Assert.IsFalse(text.enableAutoSizing); Assert.AreEqual(TextWrappingModes.NoWrap, text.textWrappingMode, text.name);
             }
             CollectionAssert.AreEqual(new Graphic[] { r.Panel }, r.View.GetComponentsInChildren<Graphic>(true).Where(g => g.raycastTarget).ToArray(), "tıklamayı yalnız panel keser");
-            Assert.IsEmpty(r.View.GetComponentsInChildren<LayoutGroup>(true)); Assert.AreEqual("raid.turns", r.Row.GetComponent<TutorialAnchor>().Id);
+            Assert.IsEmpty(r.View.GetComponentsInChildren<LayoutGroup>(true));
             Assert.GreaterOrEqual(r.Cells.Length, 8, "pencerenin sekiz turu");
             Assert.AreEqual(r.Cells.Length, r.Digits.Length); Assert.AreEqual(r.Cells.Length, r.Marks.Length);
             Assert.IsFalse(r.Marks.Any(m => m.gameObject.activeSelf), "kural çubuğu verisi gelene dek kapalı");

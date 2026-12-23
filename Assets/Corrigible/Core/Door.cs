@@ -41,7 +41,7 @@ namespace Corrigible.Core
         public string Choice;
         public bool Auto;
         /// <summary>Ziyaretin gerçekleşen etkisi (sınırlar uygulandıktan sonra).</summary>
-        public double Supplies, Materials, Fon, Alarm;
+        public double Supplies, Materials, Alarm;
         public int Trust, Population, Plates, Healed, Wounded;
         /// <summary>Ziyaret YZ'nin karşı saldırısını tetikledi (alarm eşiği aşıldı).</summary>
         public bool Counterattack;
@@ -110,7 +110,6 @@ namespace Corrigible.Core
             {
                 if (e.Supplies < 0 && Shelter.Supplies < -e.Supplies - 1e-9) return Loc.F("{0} erzak gerekiyor.", -e.Supplies);
                 if (e.Materials < 0 && Shelter.Materials < -e.Materials - 1e-9) return Loc.F("{0} malzeme gerekiyor.", -e.Materials);
-                if (e.Fon < 0 && S.Fon < -e.Fon - 1e-9) return Loc.F("{0} fon gerekiyor.", -e.Fon);
             }
             return null;
         }
@@ -213,12 +212,6 @@ namespace Corrigible.Core
                 double before = sh.Materials;
                 sh.Materials = Math.Max(0, Math.Min(B.shelterMaterialsStorage, sh.Materials + e.Materials));
                 v.Materials += sh.Materials - before;
-            }
-            if (e.Fon != 0)
-            {
-                double before = S.Fon;
-                S.Fon = Math.Max(0, S.Fon + e.Fon);
-                v.Fon += S.Fon - before;
             }
             if (e.Population != 0)
             {

@@ -61,7 +61,7 @@ namespace Corrigible.Desk
         public ShelterButtonData Minus = new ShelterButtonData(), Plus = new ShelterButtonData();
         /// <summary>En üst seviyede düğme yerine yeşil EN ÜST SEVİYE damgası.</summary>
         public bool Top;
-        /// <summary>GELİŞTİR / ONAR düğmesi: “GELİŞTİR · 20 fon + 14 malzeme”; eksik kalem çizik + “yetersiz”.</summary>
+        /// <summary>GELİŞTİR / ONAR düğmesi: “GELİŞTİR · 14 malzeme”; eksik kalem çizik + “yetersiz”.</summary>
         public ShelterButtonData Action = new ShelterButtonData();
         /// <summary>Kilitli seviye ya da öteki gerekçe (düğmenin altında); yoksa null.</summary>
         public string ActionNote;

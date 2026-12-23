@@ -20,6 +20,7 @@ MonoBehaviour:
   columnWest: {fileID: 2100000, guid: 37bb2e198d8ad444fa7b54ba5a4070ed, type: 2}
   columnSouth: {fileID: 2100000, guid: d130c34e4f0be4caf88a9cb8f84860ca, type: 2}
   bridges: 0
+  bridgeKeepsYaw: 0
   channelFloor: {fileID: 2100000, guid: d6939fb9d90054f6eba5c62b83dba341, type: 2}
   wellFloor: {fileID: 2100000, guid: 95c44a19940b34057a9a39fa8909230d, type: 2}
   channelStyle: 4
@@ -37,6 +38,45 @@ MonoBehaviour:
     - {fileID: 2100000, guid: eb86a86e3dff4471995d1c77c95e0920, type: 2}
     - {fileID: 2100000, guid: 312044c8ef2fb4fa9a4c4ef1e15b51f7, type: 2}
     - {fileID: 2100000, guid: 90e882a07e26a45e884f42934f3c8183, type: 2}
+    paletteSlots: 
+  wallDamaged:
+    mesh: {fileID: 4300000, guid: 2442cb531001e47b4b7b8bc6ca3c6461, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 7808ba8cb7cfe447d96165d4435b1d31, type: 2}
+    - {fileID: 2100000, guid: 312044c8ef2fb4fa9a4c4ef1e15b51f7, type: 2}
+    - {fileID: 2100000, guid: a9ae022113f7b43ee867b2a658ac88ac, type: 2}
+    - {fileID: 2100000, guid: eb86a86e3dff4471995d1c77c95e0920, type: 2}
+    - {fileID: 2100000, guid: 632aea97d95844b16b58a1cf63f77ab6, type: 2}
+    - {fileID: 2100000, guid: 25ef556071ac946888c4a3e0ef1ad399, type: 2}
+    - {fileID: 2100000, guid: d91cabdf369734104b94f4e67f426375, type: 2}
+    - {fileID: 2100000, guid: 7da8f8d2464684de0bd4f164d0553b3c, type: 2}
+    - {fileID: 2100000, guid: a3637ad996c274551bf9f279f4529a3d, type: 2}
+    - {fileID: 2100000, guid: 011ba996223f4424c9c446b7223de47a, type: 2}
+    - {fileID: 2100000, guid: 744b66ec160f3472bb3bf4092d2bc201, type: 2}
+    - {fileID: 2100000, guid: 90e882a07e26a45e884f42934f3c8183, type: 2}
+    - {fileID: 2100000, guid: 01aafa2863ffc4b4fbcc900fcadb4f3e, type: 2}
+    paletteSlots: 
+  wallBroken:
+    mesh: {fileID: 4300000, guid: 2d35f7c217a644b79b94952716e189bd, type: 2}
+    materials:
+    - {fileID: 2100000, guid: e8253d8310b86452688851f949de3d1c, type: 2}
+    - {fileID: 2100000, guid: f9aece3a3c71149ac90baed2b83e2951, type: 2}
+    - {fileID: 2100000, guid: 32ab43b6074b7410ba6e9a2282f43a98, type: 2}
+    - {fileID: 2100000, guid: 9f40acfbb21574bcfa447f2bd01bfe65, type: 2}
+    - {fileID: 2100000, guid: ad5dbcb7465794c088cf81847799348a, type: 2}
+    - {fileID: 2100000, guid: 13bdc5f6235d64f02b422c3d1c0d4cc8, type: 2}
+    - {fileID: 2100000, guid: d52509f11f4db4ea3b007208a59c6375, type: 2}
+    - {fileID: 2100000, guid: ca5f56f45b8b64029ba1c6373805c767, type: 2}
+    - {fileID: 2100000, guid: a3637ad996c274551bf9f279f4529a3d, type: 2}
+    paletteSlots: 
+  tilePalette:
+    form: 0
+    seedX: 0
+    seedY: 0
+    seedBase: 0
+    upperColours: 0
+    colours: []
+    items: []
   isolatedModel:
     mesh: {fileID: 4300000, guid: b3d6eb9aa2d884e93873200eccfe9098, type: 2}
     materials:
@@ -45,14 +85,62 @@ MonoBehaviour:
     - {fileID: 2100000, guid: 4d12fa7da77684f4682aaeabcff012c4, type: 2}
     - {fileID: 2100000, guid: b5240fe73812c4b8b9aa44c8779ca897, type: 2}
     - {fileID: 2100000, guid: 01dd4c7850c3c4476ba7230362c798e7, type: 2}
+    paletteSlots: 
+  isolatedDamaged:
+    mesh: {fileID: 4300000, guid: b8e0943bae133450d94c16c54d1d5251, type: 2}
+    materials:
+    - {fileID: 2100000, guid: 7808ba8cb7cfe447d96165d4435b1d31, type: 2}
+    - {fileID: 2100000, guid: 441feaae3f82a416cb951e9cd1b0e09e, type: 2}
+    - {fileID: 2100000, guid: cad23e81f3a964936b84e0db0005c7a2, type: 2}
+    - {fileID: 2100000, guid: b5240fe73812c4b8b9aa44c8779ca897, type: 2}
+    - {fileID: 2100000, guid: a3637ad996c274551bf9f279f4529a3d, type: 2}
+    - {fileID: 2100000, guid: 97955775515f24a31a7e5935e1bd96b4, type: 2}
+    - {fileID: 2100000, guid: ceb24260b9ffe477f883c52980054bf5, type: 2}
+    - {fileID: 2100000, guid: 45b7e23dd5d3840d7a85af335b1d3f6a, type: 2}
+    - {fileID: 2100000, guid: 7da8f8d2464684de0bd4f164d0553b3c, type: 2}
+    - {fileID: 2100000, guid: d86fbb33809614cff9518ed842b48555, type: 2}
+    - {fileID: 2100000, guid: 0a9a7c32bbf024444ad62608d091f0b9, type: 2}
+    - {fileID: 2100000, guid: 4d12fa7da77684f4682aaeabcff012c4, type: 2}
+    - {fileID: 2100000, guid: d0098b2f8add64b0db44d9d8caeefb9f, type: 2}
+    - {fileID: 2100000, guid: 744b66ec160f3472bb3bf4092d2bc201, type: 2}
+    paletteSlots: 
+  isolatedBroken:
+    mesh: {fileID: 4300000, guid: dc22732ff775d43c4a0af5f458f97aee, type: 2}
+    materials:
+    - {fileID: 2100000, guid: e8c13b3a024fd435999be4e561bdd9f9, type: 2}
+    - {fileID: 2100000, guid: 1014ac4caf45d430984f61c4c2e5119b, type: 2}
+    - {fileID: 2100000, guid: a3637ad996c274551bf9f279f4529a3d, type: 2}
+    - {fileID: 2100000, guid: 2a67df6b6812c4b8aaffc2691cbd4dd6, type: 2}
+    - {fileID: 2100000, guid: 4e78fc1c63c604781b8e7d8873aab3bc, type: 2}
+    - {fileID: 2100000, guid: a67d16ce80f3c491aa52e32111ac5d5e, type: 2}
+    - {fileID: 2100000, guid: d2a683f36f6bb4840bcb1020239a43a5, type: 2}
+    - {fileID: 2100000, guid: a4bd7842b80d84dae920776a406d9b42, type: 2}
+    - {fileID: 2100000, guid: dcccc889d19bd47b099d5cb7513dacfa, type: 2}
+    - {fileID: 2100000, guid: d51bf3509d91f493288e2947d431de73, type: 2}
+    paletteSlots: 
+  wall3Model:
+    mesh: {fileID: 0}
+    materials: []
+    paletteSlots: 
+  wall3Damaged:
+    mesh: {fileID: 0}
+    materials: []
+    paletteSlots: 
+  wall3Broken:
+    mesh: {fileID: 0}
+    materials: []
+    paletteSlots: 
   bridgeModel:
     mesh: {fileID: 0}
     materials: []
+    paletteSlots: 
   civilianModel: {fileID: 1472408091863861062, guid: 5f61541fc3d0240f09886a17d614714a, type: 3}
+  spawnerModel: {fileID: 0}
   entryDoor: {fileID: 5321648458408465136, guid: c3fe0f9fa4cd34ef2aadee230ba3a6a6, type: 3}
   pairModel:
     mesh: {fileID: 0}
     materials: []
+    paletteSlots: 
   gateDoor: {fileID: 0}
   exitDoor: {fileID: 0}
   designDoorPose: 1

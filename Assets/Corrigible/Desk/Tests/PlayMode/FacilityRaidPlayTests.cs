@@ -1,12 +1,15 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Corrigible.Core;
 using Corrigible.Desk.Bridge;
 using Corrigible.Game.Raid;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 using K = Corrigible.Desk.Tests.FacilityPlayKit;
 
@@ -425,6 +428,79 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual((tek.X, tek.Y), board.PieceTile(tek.Id), "ayaktakinin parçası yerinde");
             }
             else Assert.AreEqual(lies, board.PieceTile(emp.Id), "geri çekilmede gövde yerinde kalır");
+        }
+
+        static T F<T>(Object o, string n) => (T)o.GetType().GetField(n, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(o);
+        static Rect OnScreen(Component c) { var p = new Vector3[4]; ((RectTransform)c.transform).GetWorldCorners(p); return Rect.MinMaxRect(p[0].x, p[0].y, p[2].x, p[2].y); }
+
+        /// <summary>
+        /// Sonuç ekranı gerçek fare ve tuşlarla (Ek5-V228): karartma kararıp açılır; üst düğmeler (TELSİZ, KURALLAR, GERİ ÇEKİL, SIRA) ekranda kalır ama
+        /// ışın almaz, tıklanınca bir şey olmaz; L, F1, Alt, Tab, 1, Q, Z ve Esc, tahtaya tık ve sağ sürükleme sonucu değiştirmez, komut ve RNG
+        /// yazmaz; kartın düğmesine gerçek tık baskını kapatır, operasyon raporu iner ve Enter onu dosyalar. (Öğreticinin testinden rehber kısımları
+        /// çıkarılarak taşındı, 22 Aralık 2026.)
+        /// </summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator Result_WithARealMouse_ButtonsKeysAndBoardDoNothing_TheCardOpensTheReport()
+        {
+            yield return Open();
+            var raid = K.Live;
+            yield return K.Settle(raid, "sonuç");
+            var dim = Object.FindFirstObjectByType<RaidOutcomeDim>();
+            var canvas = dim.GetComponent<Canvas>();
+            Assert.IsFalse(canvas.enabled, "baskın sürerken karartma yok");
+            raid.Retreat(); raid.Retreat();
+            yield return BoardPlayKit.WaitFor(() => raid.Current.Finished, 8, "geri çekilmenin sonucu");
+            yield return BoardPlayKit.WaitSeconds(1f);
+            var shade = F<RaidOutcomeShade>(dim, "shade");
+            Assert.IsTrue(canvas.enabled, "sonuçta karartma");
+            Assert.AreEqual((1f, 1f), (shade.Dark, shade.Opening), "kararma ve açılış bitti");
+
+            var card = raid.Hud.ResultCard;
+            var go = F<Button>(card, "go");
+            Rect box = OnScreen(go), screen = new Rect(0, 0, Screen.width, Screen.height);
+            Assert.IsTrue(screen.Contains(box.min) && screen.Contains(box.max), "kartın düğmesi ekranda: " + box);
+
+            string Look()
+            {
+                var vm = raid.Current;
+                return string.Join(" ", vm.OpenPanel ?? "-", vm.Paused, vm.RetreatArmed, vm.EndConfirm, vm.FieldLog != null, raid.Selected,
+                    raid.State.Phase, raid.State.Log.Count, raid.LabelFocus.ShowAllOrders, raid.LabelFocus.HoverTile, raid.Board != null);
+            }
+            string before = Look();
+            var record = BoardPlayKit.Snapshot();
+            var top = F<RaidTopButtonsView>(raid.Hud, "topButtons");
+            Assert.IsTrue(top.gameObject.activeInHierarchy, "üst düğmeler sonuçta da ekranda");
+            foreach (var name in new[] { "log", "rules", "retreat", "orders" })
+            {
+                var button = F<Component>(top, name);
+                Assert.IsTrue(button.gameObject.activeInHierarchy, name + " görünür");
+                var at = OnScreen(button).center;
+                Assert.IsFalse(BoardPlayKit.RaycastAll(at).Any(h => h.gameObject.transform.IsChildOf(top.transform)), name + ": imleç almaz");
+                yield return BoardPlayKit.LeftClick(at);
+                Assert.AreEqual(before, Look(), name + " tıklandı");
+            }
+            foreach (var key in new[] { Key.L, Key.F1, Key.LeftAlt, Key.Tab, Key.Digit1, Key.Q, Key.Z, Key.Escape })
+            {
+                yield return BoardPlayKit.PressKey(key);
+                Assert.AreEqual(before, Look(), key + " basıldı");
+            }
+            var tile = (Vector2)raid.Board.Camera.WorldToScreenPoint(RaidBoard3D.W(4, 4));
+            Assert.IsFalse(BoardPlayKit.RaycastAll(tile).Any(h => h.module is GraphicRaycaster), "tahtanın bu noktasında arayüz yok");
+            yield return BoardPlayKit.LeftClick(tile);
+            Assert.AreEqual(before, Look(), "tahta tıklandı");
+            yield return BoardPlayKit.RightDrag(tile, Vector2.zero, 0);
+            Assert.AreEqual(before, Look(), "sağ tık");
+            Assert.AreEqual(record, BoardPlayKit.Snapshot(), "sonuç ekranında komut ve RNG yazılmaz");
+            Assert.IsTrue(raid.Current.Finished && canvas.enabled, "sonuç ekranı sürer");
+
+            yield return BoardPlayKit.LeftClick(OnScreen(go).center);
+            yield return BoardPlayKit.WaitFor(() => Object.FindFirstObjectByType<LiveRaidDataSource>() == null, 10, "sonuç kartının düğmesi baskını kapatmadı");
+            Assert.IsNull(Object.FindFirstObjectByType<RaidOutcomeDim>(), "karartma baskınla gider");
+            var operation = BoardPlayKit.Find<SiginakOperation>();
+            yield return BoardPlayKit.WaitFor(() => operation.ReportOpen, 8, "operasyon raporu inmedi");
+            yield return BoardPlayKit.WaitSeconds(1.2f);
+            yield return BoardPlayKit.PressKey(Key.Enter);
+            yield return BoardPlayKit.WaitFor(() => !operation.ReportOpen, 4, "rapor dosyalanmadı");
         }
     }
 }

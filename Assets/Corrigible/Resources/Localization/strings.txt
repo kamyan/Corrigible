@@ -338,7 +338,6 @@ Bu sektör zaten geri alındı.	This sector has already been reclaimed.
 Yalnızca mevcut harekât bölgesine baskın yapılabilir.	Raids can only target the current campaign region.
 Önce önceki sektörü geri al.	Reclaim the previous sector first.
 Ekip bu vardiya baskına çıktı; vardiyayı bitir, sonraki vardiyada hazır.	The team already raided this shift; end the shift and it will be ready in the next one.
-Bu baskın {0} fon ister.	This raid requires {0} funds.
 Teknisyen yaralı ({0} gün); yerine çıkacak yedek uzman yok.	Technician injured ({0} days); no reserve specialist to step in.
 Teknisyen'in yanına iki uzman seç.	Pick two specialists to go with the Technician.
 {0} henüz kadroda değil: atölye seviye {1} gerekiyor.	{0} has not joined the squad yet: needs workshop level {1}.
@@ -360,7 +359,6 @@ Kapıda kimse yok.	There's no one at the door.
 Bu seçenek yok.	That option isn't available.
 {0} erzak gerekiyor.	Needs {0} supplies.
 {0} malzeme gerekiyor.	Needs {0} materials.
-{0} fon gerekiyor.	Needs {0} funds.
 # Assets/Corrigible/Core/DoorCards.cs
 Nermin, yaşam alanından	Nermin, from the living quarters
 Üç kısa, bir uzun vuruş. Yaşlı bir kadın sesi: "Komutan? Benim, Nermin. Yaşam alanından."	Three short knocks, one long. An old woman's voice: "Commander? It's me, Nermin. From the living quarters."
@@ -408,9 +406,9 @@ Bir kaçakçı	A smuggler
 Kapı tıklatılıyor, neredeyse kibarca. "Komutan, iş konuşalım."	A tap at the door, almost polite. "Commander, let's talk business."
 Deri ceketli bir adam; ayağının dibinde iki kasa. Arkasında kimse yok.	A man in a leather jacket with two crates at his feet. Nobody behind him.
 "Parola?" "Yedi. Parolanızı bilmeyen kalmadı, komutan." Gülüyor.	"Password?" "Seven. Everybody knows your password, commander." He laughs.
-"Konserve, pirinç, kuru et. YZ'nin depolarından. Fiyatı fon; soru yok."	"Tins, rice, dried meat. Straight from the AI's depots. Paid in funds, no questions."
-Fonla erzak al	Buy supplies with funds
-Kasalar depoya girdi. Adam fonu sayıp karanlığa karıştı.	The crates go into the stores. He counts the money and melts into the dark.
+"Konserve, pirinç, kuru et. YZ'nin depolarından. Fiyatı malzeme; soru yok."	"Tins, rice, dried meat. Straight from the AI's depots. Paid in materials, no questions."
+Malzemeyle erzak al	Buy supplies with materials
+Kasalar depoya girdi. Adam malzemeyi sayıp karanlığa karıştı.	The crates go into the stores. He counts the materials and melts into the dark.
 Reddet	Refuse
 "Fiyat yükselir," diyor ve kasalarını alıp gidiyor.	"The price goes up," he says, and leaves with his crates.
 İhbar et	Turn him in
@@ -478,7 +476,7 @@ Birçok yumruk aynı anda. "Komutan! Konuşmamız lazım!"	Many fists at once. "
 Koridorda altı yedi kişi; önde tanıdık yüzler. Kimsenin elinde silah yok.	Six or seven people in the corridor, familiar faces at the front. No one is armed.
 "Parola?" "Yedi! Biz buranın insanıyız, komutan. Ve açız."	"Password?" "Seven! We're your own people, commander. And we're hungry."
 "Paylar yarıya indi, çocuklar geceleri ağlıyor. Ekibe ayrılan erzaktan pay istiyoruz."	"Rations are down by half and the children cry at night. We want a share of what's set aside for the team."
-Fonla erzak bul	Find supplies with funds
+Malzemeyle erzak bul	Find supplies with materials
 Telsizle bir kaçakçıya ulaştın. Erzak geceye gelmeden dağıtıldı.	You raised a smuggler on the radio. The food was handed out before nightfall.
 Ekibin payını dağıt	Share out the team's rations
 Ekip bu hafta yarım payla. Uzmanlar yorgun ama sakinler yatıştı.	The team is on half rations this week. The specialists are worn out, but the residents have calmed down.
@@ -962,7 +960,6 @@ Bu kayıtta sığınak yönetimi yok.	Shelter management is unavailable in this 
 Oda geliştirmeleri kaldırıldı. Kişi kartlarını planlama panosunda görevlendir.	Room upgrades have been removed. Assign resident cards on the planning board.
 Böyle bir sığınak odası yok.	There is no such shelter room.
 Oda en yüksek seviyede.	The room is at its maximum level.
-{0} fon ve {1} malzeme gerekiyor.	Requires {0} funds and {1} materials.
 Seviye {0} için {1} özgür bölge gerekiyor (şimdi {2}).	Level {0} needs {1} liberated regions (now {2}).
 {0} hazır: seviye {1}.	{0} ready: level {1}.
 {0} hazır: seviye {1}. {2} kadroya katıldı.	{0} ready: level {1}. {2} joined the squad.
@@ -1482,7 +1479,7 @@ yük ({0})	cargo ({0})
 YAPILAMADI	FAILED
 Kayıt açılamadı.	The save could not be opened.
 Yeni cephe: {0}	New front: {0}
-Baskın emri: {0} · {1} · {2} fon	Raid order: {0} · {1} · {2} funds
+Baskın emri: {0} · {1}	Raid order: {0} · {1}
 EMİR UYGULANDI	ORDER EXECUTED
 # Assets/Corrigible/Desk/Scripts/Bridge/LiveRaidDataSource.cs
 {0} · {1:00} {2}	{0} · {1:00} {2}
@@ -1801,14 +1798,11 @@ KAPIYI KAPAT	CLOSE THE DOOR
 SEÇİM · {0} {1}	CHOICE · {0} {1}
 erzak yetersiz	not enough rations
 malzeme yetersiz	not enough materials
-fon yetersiz	not enough funds
 güven {0}	trust {0}
 {0} erzak	{0} supplies
 {0} malzeme	{0} materials
-{0} fon	{0} funds
 Erzak {0}	Supplies {0}
 Malzeme {0}	Materials {0}
-Fon {0}	Funds {0}
 Sakin {0}	Residents {0}
 Zırh plakası {0}	Armour plates {0}
 {0} yara sarıldı	{0} wounds dressed
@@ -1879,7 +1873,7 @@ Kanat bırakıldı: {0} · {1} · güven −{2}	Wing yielded: {0} · {1} · trus
 KARŞI SALDIRI · OP-{0:00}	COUNTERATTACK · OP-{0:00}
 SAVUNMA · {0:00} {1}	DEFENCE · {0:00} {1}
 Kanadı üç odada savun: {0} tur dayan, röleyi koru. Bırakırsan kanat düşer, güven −{1}.	Hold the wing for {0} turns in three rooms; guard the relay. Yielding loses it, trust −{1}.
-fon yok · baskın hakkı	no funds · raid slot
+baskın hakkı	raid slot
 KUŞATMA	SIEGE
 SAVUN	DEFEND
 BIRAK	YIELD
@@ -2031,8 +2025,6 @@ harekât bitti	campaign over
 Harekât bitti.	The campaign is over.
 baskın sürüyor	raid in progress
 Baskın sürüyor: son şalter çekilemez.	Raid in progress: the last switch cannot be pulled.
-mühürlü · rehber	sealed · guide
-Rehber bitene kadar son şalter mühürlü.	The last switch is sealed until the guide is finished.
 belge açık	document open
 Önce açılış belgesini kapat.	Close the opening document first.
 masa meşgul	desk busy
@@ -2096,11 +2088,9 @@ Bir uzmanı ikmal kasasının yanına götür, yeteneğini seç ve kasaya tıkla
 Sunucu çekirdeğini yık. Son sektör alınınca bu bölge özgürleşir.	Destroy the server core. Capturing the final sector liberates this region.
 İkmal kasasını yağmala; ekibi çıkışa ulaştır.	Loot the supply crate; bring the squad to the exit.
 Sunucu çekirdeğini yık; ekibi çıkışa ulaştır.	Destroy the server core; bring the squad to the exit.
-fon	funds
 erzak	rations
 malzeme	materials
 kurtulan	survivor
-fon · bölge özgür	funds · region free
 SAHA KADROSU	FIELD SQUAD
 SAHADA	IN THE FIELD
 HAZIR	READY
@@ -2108,7 +2098,6 @@ SONRAKİ VARDİYA	NEXT SHIFT
 TEKNİSYEN YARALI · {0} GÜN	TECHNICIAN INJURED · {0} DAYS
 KADRO EKSİK · PANOYU DÜZENLE	INCOMPLETE ROSTER · ADJUST BOARD
 BASKIN EMRİ VER	ORDER THE RAID
-Fon yetersiz · {0} gerekli	Not enough funds · {0} needed
 TEKNİSYEN YARALI	TECHNICIAN INJURED
 KADRO EKSİK	SQUAD INCOMPLETE
 EKİP HAZIR DEĞİL	TEAM NOT READY
@@ -2147,7 +2136,6 @@ SEKTÖR İŞGAL ALTINDA	SECTOR STILL OCCUPIED
 KAZANÇ	GAINS
 SONUÇLAR	RESULTS
 MASAYA DÖN	BACK TO DESK
-FON	FUNDS
 ERZAK	RATIONS
 KURTULAN	SURVIVOR
 GERİ ALINDI	RETAKEN
@@ -2192,45 +2180,8 @@ köpek dinlenecek ({0} V)	dog resting ({0} S)
 {0} · {1} düştü	{0} · {1} down
 {0} · bölge özgür	{0} · region free
 BASKIN BAŞARISIZ	RAID FAILED
-# Assets/Corrigible/Desk/Scripts/Bridge/Siginak/PlanningTutorialFlow.cs
-İLK VARDİYAN	YOUR FIRST SHIFT
-KİŞİ PANOSUNU AÇ	OPEN THE PERSONNEL BOARD
-BİR KİŞİYİ TANI	MEET A RESIDENT
-Panodaki bir kişi kartına tıkla. CAN, hareket ve güç kişiye aittir. Boşta destesine tek tık kartları açar; sürüklemek üstteki kartı alır.	Click a person card on the board. HP, movement and power belong to that person. Click the Idle stack to spread the cards; drag to take the top card.
-İLK GÖREVİNİ VER	ASSIGN YOUR FIRST TASK
-Boşta'dan bir kişi kartını MUTFAK alanına sürükleyip bırak. Dolu alana bırakırsan iki kişi yer değiştirir. Mutfak, vardiya sonunda erzak tüketimini azaltır.	Drag a person card from Idle into KITCHEN. Dropping onto an occupied area swaps the two people. The kitchen reduces ration consumption at the end of a shift.
-SAHA KADROSU VE EŞYALAR	FIELD TEAM AND EQUIPMENT
-TEKNİSYEN, EMP ve ANALİST baskına giden üç kişidir. Her birinin kendi rol kiti olmalı. Depodaki ekipman kartını kişinin kartının üstüne bırakarak verirsin; zırh plakası ilk hasarı karşılar.	TECHNICIAN, EMP and ANALYST are the three people sent on raids. Each needs their role kit. Drop an equipment card from storage onto a person to equip it; an armour plate blocks the first hit.
-GÖREVİ SEÇ	CHOOSE A MISSION
-KADROYU KONTROL ET	CHECK YOUR TEAM
-SAHADA BİR KİŞİ SEÇ	SELECT A FIELD OPERATIVE
-İLK HAMLE	YOUR FIRST MOVE
+# Baskın komutu (eski öğretici bölümünden kalan; öğretici 22 Aralık 2026'da kalktı)
 EMRİ İLET	SEND ORDERS
-SONUCU MASAYA GETİR	BRING THE RESULT BACK
-RAPORU DOSYALA	FILE THE REPORT
-Operasyon raporunda kişi sonuçlarını ve kazançları oku; raporu EVRAK'a kaldırıp masaya dön.	Read the person outcomes and rewards on the operation report, then file it in PAPERS and return to the desk.
-YARALILAR VE YATIŞ	WOUNDS AND BED REST
-KAPAĞI AÇ, FİŞİ BAS	OPEN THE COVER, PRINT THE SLIP
-MASA'ya dön. VARDİYAYI BİTİR şalterinin önce kapağını aç, sonra koluna bas. Plan uygunsa devir fişi teleks daktilosundan basılır; eksik varsa düzeltmen gereken bilgi yazılır. Fişi basmak henüz zamanı ilerletmez.	Return to DESK. Open the END SHIFT switch cover, then press its lever. A valid plan prints a handover slip on the telex typewriter; otherwise, the message explains what to fix. Printing alone does not advance time.
-YENİ VARDİYAYI BAŞLAT	START THE NEXT SHIFT
-Daktilodaki basılı fişi alıp EVRAK kutusuna sürükle ve bırak. Yeni vardiya ancak bu dosyalama ile başlar; üretim, dinlenme ve erzak hesabı o anda işlenir.	Take the printed slip from the typewriter, drag it to PAPERS and release it. Filing starts the next shift; production, rest and ration use are resolved then.
-HEDEF VE SAYAÇLAR	GOAL AND COUNTERS
-VARDİYAYI SÜRDÜR	KEEP THE SHIFTS GOING
-Her vardiya: panoyu düzenle, görevi seç, fişi bas, EVRAK'a koy. Kapı çalınca rehber sürer: kapıda aday grubu ya da kapıya bırakılmış bir tutanak olur.\n{0}	Each shift: arrange the board, pick a mission, print the slip, file it in PAPERS. The guide resumes when someone knocks: candidates at the door, or an incident report left at the door.\n{0}
-OLAY TUTANAĞI	INCIDENT REPORT
-Kapı çaldı, teleks OLAY satırını bastı: tutanak kapının çekmecesine bırakıldı, çekmecenin lambası yanıyor. KAPI tuşuyla kapıya dön, çekmeceyi aç ve tutanağı al. Karar verilmeden devir fişi basılmaz: şalterin plakası “olay bekliyor” der.	The door knocked and the telex printed the EVENT line: the report was left in the door drawer and its lamp is lit. Go back to the door with the DOOR key, open the drawer and take the report. No handover slip prints until you decide: the switch plate says “event pending”.
-SATIR SEÇ, KARARA BAĞLA	PICK A ROW, DECIDE
-Her satırın bedeli yanında, bilinen riski altında yazar. GÜVENLİ etiketli satır her durumda açıktır ama bedelsiz değildir. Bir satır seç (1–3) ve KARAR kutusuna bas; Esc tutanağı çekmeceye geri koyar. Karar çekmeceye konunca yanındaki şalteri çekip dışarıya bildir.	Each row shows its cost beside it and its known risk below. The row marked SAFE is always open but never free. Pick a row (1–3) and press the DECIDE box; Esc puts the report back in the drawer. Once the decision is in the drawer, pull the switch beside it to notify the outside.
-KAPIDA ADAYLAR	CANDIDATES AT THE DOOR
-Teleks KAPI satırını bastı. KAPI tuşuyla kapıya dön, inik tezgâha tıkla. Karar vermezsen grup birkaç vardiya sonra gider.	The telex printed a DOOR line. Use the DOOR key to face the door, then click the lowered counter. Left undecided, the group leaves after a few shifts.
-KARTI OKU, DAMGALA	READ THE CARDS, STAMP
-Şüphe satırı kim olabileceğini, altındakiler getirdiğini yazar; getirdiği kit ve zırh onunla kalır. En çok birini al: KABUL bir karta, GERİ ÇEVİR fişe. Sığınak doluysa önce fişte yollanacak kişiyi işaretle; {0} erzak yolluk götürür.	The suspicion line hints at who they are, the lines below at what they bring; their kit and armour stay with them. Take one at most: ADMIT on a card, TURN AWAY on the slip. If the shelter is full, first mark on the slip who leaves; they take {0} supplies.
-İFŞA VE İZLER	EXPOSURE AND TRACES
-ARTIK KOMUTA SENDE	YOU HAVE THE COMMAND
-BASKIN EMRİ VER ile kadroyu aç. İsimleri, kitleri ve canları kontrol et. Ekipman eksikse panoya dön. Hazırsan BASKINA ÇIK.	Press ORDER THE RAID to open the squad report. Check names, kits and HP. If gear is missing, return to the board; when ready, press DEPLOY.
-Operasyon raporunda kişi sonuçlarını ve kazançları oku; sağ dönenler yaptıkları işlerle unvan kazanabilir. Raporu EVRAK'a kaldırıp masaya dön.	Read the person outcomes and rewards on the operation report; survivors can earn titles for what they did. File it in PAPERS and return to the desk.
-Rehber bitince son şalterin rehber mührü kalkar. Sektörleri al; güveni, alarmı ve ifşayı izle. Üretim için panodaki tarif defterini kullan. Baskında E tesis hamlesini, R taşınan ekipmanı kurar; makine niyetlerini KURALLAR kartı, odanın şartını işaretli karenin üstüne gelince çıkan kart anlatır. Bitirmek için SONRAKİ'ye bas.	When the guide ends, its seal on the last switch lifts. Take the sectors; watch trust, the alarm and exposure. Use the recipe book on the board for production. In a raid, E arms a facility move and R your carried gear; the RULES card explains machine intentions, and the card shown when you hover over a marked tile explains the room's hazard. Press NEXT to finish.
-HEDEF · sektör {0}/{1} · güven {2} · alarm {3}/{4} · ifşa {5}/{6}	GOAL · sectors {0}/{1} · trust {2} · alarm {3}/{4} · exposure {5}/{6}
 # Assets/Corrigible/Desk/Scripts/Bridge/Siginak/RadioLogBuilder.cs
 {0} döndü · {1} alındı	{0} back · {1} taken
 {0} geri çekildi · {1}	{0} withdrew · {1}
@@ -2344,23 +2295,16 @@ Oda dolu	Room full
 Boşta kimse yok	No one idle
 ONAR	REPAIR
 GELİŞTİR	UPGRADE
-{0} · {1} + {2} · yetersiz	{0} · {1} + {2} · not enough
-{0} · {1} + {2}	{0} · {1} + {2}
+{0} · {1} · yetersiz	{0} · {1} · not enough
 # Assets/Corrigible/Desk/Scripts/Bridge/Siginak/ShiftReportBuilder.cs
 TELEKS · KYGA-07 → KOMUTA	TELEX · KYGA-07 → COMMAND
 VARDİYA RAPORU · {0:000}	SHIFT REPORT · {0:000}
 {0:000} → {1:000} · bir gün ilerledi	{0:000} → {1:000} · one day passed
-FON · GELİR / GİDER	FUNDS · IN / OUT
 ÜRETİM VE TÜKETİM	PRODUCTION AND CONSUMPTION
 EKİP	TEAM
 VARDİYA {0} BAŞLAT	START SHIFT {0}
 rapor EVRAK tepsisine dosyalanır	the report is filed in the PAPERS tray
 … ve {0} satır daha	… and {0} more lines
-Açılış	Opening
-Vardiya geliri	Shift income
-{0} + {1} × {2} özgür bölge	{0} + {1} per free region × {2}
-Diğer	Other
-Kapanış	Closing
 Erzak toplama	Ration gathering
 yaşam alanı · {0} kişi	living quarters · {0} people
 Erzak tüketimi	Ration use
@@ -2409,10 +2353,6 @@ Açlık: revir durdu.	Starvation: the infirmary stopped.
 → revire {0} kişi, yaralar sarılır	→ {0} to the infirmary, wounds get dressed
 → telsize 1 kişi, alarm yavaşlar	→ 1 to the radio, the alarm slows
 → boştaki {0} kişiye iş ver	→ put the {0} idle to work
-Baskın emri · OP-{0:00}	Raid order · OP-{0:00}
-Baskın ödülü · OP-{0:00}	Raid reward · OP-{0:00}
-Onarım · {0}	Repair · {0}
-Geliştirme · {0} SV{1}	Upgrade · {0} LV{1}
 {0} · kanat bırakıldı (karar verilmedi).	{0} · wing yielded (no decision).
 {0} · kanat bırakıldı.	{0} · wing yielded.
 {0} {1}.	{0} {1}.
@@ -2455,7 +2395,6 @@ Kapıya bir belge bırakıldı: yanındaki çekmeceden al.	A document was left a
 emir damgalanmadı; şalter geri kaldırıldı.	order not stamped; the switch was raised again.
 # Assets/Corrigible/Desk/Scripts/Bridge/Siginak/SiginakMap.cs
 BÖLGE ÖZGÜR	REGION FREE
-{0} · {1} fon	{0} · {1} funds
 BEKLENİYOR	AWAITING
 Sıradaki cepheyi seç	Choose the next front
 {0} · {1}\n{2}	{0} · {1}\n{2}
@@ -2483,20 +2422,10 @@ plan düzeltilmeli	plan needs fixing
 olay bekliyor	event pending
 VARDİYA DEVREDİLDİ	SHIFT HANDED OVER
 Devir fişi EVRAK kutusuna kondu. Yeni vardiya başladı.	Handover slip filed in PAPERS. New shift started.
-# Assets/Corrigible/Desk/Scripts/Bridge/Siginak/SiginakTutorial.cs
-REHBER	GUIDE
-REHBER · KONU	GUIDE · TOPIC
-ADIM {0}/{1}	STEP {0}/{1}
-SONRAKİ	NEXT
-EĞİTİMİ BİTİR	END TUTORIAL
-ANALİST · NOT	ANALYST · NOTE
-sonraki	next
-notları kapat	hide notes
 # Assets/Corrigible/Desk/Scripts/Bridge/Siginak/TelexReasons.cs
 {0} onarımı	{0} repair
 {0} geliştirme	{0} upgrade
 {0}: malzeme yetersiz ({1} gerekli / {2} var)	{0}: not enough materials ({1} needed / {2} held)
-{0}: fon yetersiz ({1} gerekli / {2} var)	{0}: not enough funds ({1} needed / {2} held)
 {0} personeli: {1}	{0} staff: {1}
 {0}: cephe zaten açık ({1} {2}/{3})	{0}: a front is already open ({1} {2}/{3})
 Figür bir bölgenin üstüne bırakılmalı.	Drop the figure on a region.
@@ -2506,30 +2435,10 @@ Cephe açık: {0} {1}/{2}	Front open: {0} {1}/{2}
 Ekip yok.	No team.
 {0} sahada	{0} in the field
 {0}: Teknisyen yaralı ({1} gün)	{0}: Technician injured ({1} days)
-Baskın: fon yetersiz ({0} gerekli / {1} var)	Raid: not enough funds ({0} needed / {1} held)
 Baskın: {0}	Raid: {0}
 {0}: Teknisyen yaralı ({1} gün), yedek uzman yok	{0}: Technician injured ({1} days), no reserve specialist
-# Assets/Corrigible/Desk/Scripts/Bridge/Siginak/TutorialFlow.cs
-KOMUTA ODASI	COMMAND ROOM
-Burası Sığınak 07. Üstteki sayaçlar fonu, erzakı, malzemeyi, özgür bölgeleri ve sivil GÜVEN'i sayar; duvardaki YZ ALARMI eşiğe varınca YZ karşı saldırır. Zaman yalnız vardiya şalterini indirince ilerler.	This is Shelter 07. The counters above track funds, supplies, materials, liberated regions and civilian TRUST; when the AI ALARM on the wall reaches its threshold, the AI counterattacks. Time moves only when you pull the shift switch.
+# Görev fişi (eski öğretici bölümünden kalan; öğretici 22 Aralık 2026'da kalktı)
 GÖREV FİŞİ	MISSION SLIP
-Masadaki haritaya tıkla. Aktif cephenin görev fişi açılır.	Click the map on the desk to open the mission slip for the active front.
-BASKIN EMRİ	RAID ORDER
-Fiş sıradaki sektörü, bedelini, ödülünü, bölgenin özelliğini ve kadroyu yazar. BASKIN EMRİ VER'e bas: yanında kadro raporu açılır; uzmanların durumunu oku, BASKINA ÇIK ile onayla.	The slip lists the next sector, its cost, reward, the region's trait and your squad. Press ORDER THE RAID: a squad report opens beside it; read your specialists' condition and confirm with DEPLOY.
-TAKTİK TAHTA	TACTICAL BOARD
-OPERASYON RAPORU	OPERATION REPORT
-Rapor ödülü, yaraları, sivil güveni ve YZ alarmını yazar. MASAYA DÖN ile kapat.	The report lists the reward, wounds, civilian trust and the AI alarm. Close it with BACK TO DESK.
-Masadaki SIĞINAK tuşuna bas: kesit maketi açılır. Odalar uzmanları bir sonraki baskına hazırlar.	Press the SHELTER key on the desk: the cutaway model opens. The rooms ready your specialists for the next raid.
-ATÖLYE	WORKSHOP
-Atölyeye tıkla ve ONAR'a bas. Atölye malzemeden zırh plakası döker; plaka baskında ilk darbeyi karşılar.	Click the workshop and press REPAIR. The workshop casts armour plates from materials; a plate takes the first hit in a raid.
-PERSONEL	STAFF
-+ PERS. ile atölyeye birini ata; boşta kalan kimse üretmez. Revir yarayı sarar, telsiz alarmı yavaşlatır; üst seviyeler özgür bölgelerle açılır.	Assign someone to the workshop with + STAFF; idle people produce nothing. The infirmary dresses wounds, the radio slows the alarm; higher levels open with liberated regions.
-VARDİYA ŞALTERİ	SHIFT SWITCH
-Vardiyada tek baskın var. MASA tuşuyla masaya dön ve şaltere iki kez tıkla: kapak kalkar, kol iner, zaman bir vardiya ilerler.	One raid per shift. Return with the DESK key and click the switch twice: the cover lifts, the lever drops and time moves one shift.
-VARDİYA RAPORU	SHIFT REPORT
-Rapor vardiyanın fonunu, üretimini, uzmanların yarasını ve alarmı yazar. Alttaki düğme onu EVRAK tepsisine kaldırır.	The report lists the shift's funds, production, your specialists' wounds and the alarm. The button at the bottom files it in the PAPERS tray.
-İYİ ŞANSLAR	GOOD LUCK
-{0} bölgesinin üç sektörünü al, sonra sınırdaki bir bölgeyi seç. Her bölgenin kendi özelliği ve imza makinesi var; harekât ilerledikçe tehdit artar. Sivil GÜVEN sıfıra inerse direniş dağılır. Harekât emri EVRAK tepsisinde durur.	Take the three sectors of {0}, then choose a bordering region. Every region has its own trait and signature machine; the threat grows as the campaign goes on. If civilian TRUST hits zero, the resistance collapses. The operation order stays in the PAPERS tray.
 # Assets/Corrigible/Desk/Scripts/Runtime/Core/DeskCore.cs
 Boşluk	Space
 # Assets/Corrigible/Desk/Scripts/Runtime/Entrance/TimeClock.cs
@@ -2588,7 +2497,6 @@ Her uzman bitişik kasayı açar; açan malzemeyi taşır ve atabilir. İtme ve 
 Madenci: dinamit bitişik duvarı yıkar (baskında sınırlı); moloz bir kare öteye 1 hasar. Açılan delik makinelerin atış hattını da açar.	Miner: dynamite breaks an adjacent wall (limited per raid); debris deals 1 damage one tile further. The hole also opens a firing line for the machines.
 Sis: bu turun makine evresinde atış ve kilit sise girince kaybolur; bakım robotu ve havan sisli kareye vuramaz. Patlamayı kesmez.	Smoke: during this turn's machine phase, shots and locks that enter the smoke are lost; maintenance robots and mortars cannot hit the smoked tile. It does not stop explosions.
 İkmal görevi: kasayı herhangi bir uzmanla aç, sonra bütün ekip giriş karelerinden çıksın; malzeme taşıyan çıkınca alınır. Kaçışta süre dolarken tahtada kalan uzman baskında düşmüş sayılır. Kasa imha olursa ya da taşıyan çıkamazsa görev kaybedilir.	Supply mission: open the crate with any specialist, then the whole team leaves through the entry tiles; the supplies count once their carrier is out. During the escape, anyone left on the board when time runs out is lost for good. If the crate is destroyed or the carrier can't get out, the mission fails.
-EMİN MİSİN? TEKRAR BAS	ARE YOU SURE? PRESS AGAIN
 Devam et	Resume
 DURAKLATILDI	PAUSED
 OPERASYON SONUCU	OPERATION RESULT
@@ -2601,7 +2509,6 @@ PLAKA	PLATES
 DÜŞTÜ	DOWN
 HAREKET + YETENEK	MOVE + ABILITY
 HAREKET	MOVE
-YETENEK	ABILITY
 # Assets/Corrigible/Desk/Scripts/Runtime/Raid/RaidText.cs
 Yetenek hedefi	Ability target
 Robot bu kareyi vuracak	Robot will hit this tile
@@ -2621,7 +2528,7 @@ HEDEF KIRILDI	TARGET BROKEN
 Kırmızı ok, gözcünün telsizden bildirdiği robot hamlesi; sırasını SIRA düğmesi ya da Alt gösterir.	The red arrow is the robot's move as the spotter reports it by radio; the ORDER button or Alt shows its order.
 Seç, taşı, kullan: 1–3 ya da tıkla, mavi kareye taşı, Q ile yetenek. Z turdaki hamleyi geri alır; Enter emri telsizle iletir.	Select, move, act: 1–3 or click, move to a blue tile, Q for the ability. Z undoes a move this turn; Enter transmits the order by radio.
 Zırh: hedef dolaplara EMP ve dinamit işlemez; sabotaj, itilen robot, patlama ve makine saldırısı işler.	Armour: EMP and dynamite don't damage target cabinets; sabotage, a pushed robot, explosions and machine attacks do.
-İtme: çarpan da çarpılan da 1 hasar alır; kanala düşen de 1 hasar alır.	Push: both the pushed and what it hits take 1 damage; falling into a channel deals 1.
+İtme: çarpan da çarpılan da 1 hasar alır; duvara çarpan robot düz duvarı çatlatır, ikincisi yıkar; kanala düşen de 1 hasar alır.	Push: both sides of a collision take 1 damage; a slammed robot cracks a plain wall, a second slam breaks it; channel falls deal 1.
 Sivilleri koru: ekibe ulaşamayan makine sivil sunucuya nişan alır. Kırılan her sunucu GÜVEN'i düşürür; kazanınca ayakta kalan her 2 sunucu +1 GÜVEN.	Protect civilians: a machine that can't reach the team aims at a civilian server. Every broken server lowers TRUST; win the raid and every 2 servers left standing give +1 TRUST.
 Sivilleri koru: ekibe ulaşamayan makine sivil sunucuya nişan alır. Kırılan her sunucu GÜVEN'i düşürür.	Protect civilians: a machine that can't reach the team aims at a civilian server. Every broken server lowers TRUST.
 Kazan: bütün hedef dolapları kır, sonra bütün ekip giriş karelerinden çıksın. Süre dolarken tahtada kalan uzman baskında düşmüş sayılır; kaçışta geri çekilme yok. Alınan hasar sığınağa yara olarak döner; zırh plakası ilk darbeyi karşılar.	Win: break every target cabinet, then the whole team leaves through the entry tiles. Anyone left on the board when time runs out is lost for good; there's no retreat during the escape. Damage taken comes back to the shelter as wounds; an armour plate absorbs the first hit.
@@ -2680,7 +2587,6 @@ YENİDEN İŞGAL	RE-OCCUPIED
 BASKINA HAZIR	READY TO RAID
 KİLİTLİ	LOCKED
 {0} yedek	{0} reserve
-FON YETERSİZ	NOT ENOUGH FUNDS
 # Assets/Corrigible/Desk/Scripts/Runtime/Siginak/SettingsPlaque.cs
 ATLA	SKIP
 # Assets/Corrigible/Desk/Scripts/Runtime/Siginak/ShiftPlate.cs
@@ -2818,7 +2724,6 @@ KYGA · SUNUCU ÖDÜLÜ	KYGA · SERVER REWARD
 ETKİ	EFFECT
 # Assets/Corrigible/Desk/Scenes/Giris.unity
 SIĞINAK 07 · KYGA	SHELTER 07 · KYGA
-SON ŞALTER	CORRIGIBLE
 PUANTAJ	TIME CLOCK
 KYGA · SİVİL SAVUNMA	KYGA · CIVIL DEFENCE
 YENİ HAREKÂT	NEW CAMPAIGN
@@ -2897,6 +2802,32 @@ TARAF DEĞİŞTİRDİ	DEFECTED
 Sızmacı · {0}	Infiltrator · {0}
 
 # --- Kullanılmayan çeviriler (koddan silinmiş metinler; gerekirse geri alınır) ---
+# Fon (23 Aralık 2026, fon mekaniği kalktı):
+#Bu baskın {0} fon ister.	This raid requires {0} funds.
+#{0} fon gerekiyor.	Needs {0} funds.
+#{0} fon ve {1} malzeme gerekiyor.	Requires {0} funds and {1} materials.
+#fon yetersiz	not enough funds
+#{0} fon	{0} funds
+#Fon {0}	Funds {0}
+#fon	funds
+#fon · bölge özgür	funds · region free
+#Fon yetersiz · {0} gerekli	Not enough funds · {0} needed
+#FON	FUNDS
+#{0} · {1} + {2}	{0} · {1} + {2}
+#FON · GELİR / GİDER	FUNDS · IN / OUT
+#Açılış	Opening
+#Vardiya geliri	Shift income
+#{0} + {1} × {2} özgür bölge	{0} + {1} per free region × {2}
+#Diğer	Other
+#Kapanış	Closing
+#Baskın emri · OP-{0:00}	Raid order · OP-{0:00}
+#Baskın ödülü · OP-{0:00}	Raid reward · OP-{0:00}
+#Onarım · {0}	Repair · {0}
+#Geliştirme · {0} SV{1}	Upgrade · {0} LV{1}
+#{0} · {1} fon	{0} · {1} funds
+#{0}: fon yetersiz ({1} gerekli / {2} var)	{0}: not enough funds ({1} needed / {2} held)
+#Baskın: fon yetersiz ({0} gerekli / {1} var)	Raid: not enough funds ({0} needed / {1} held)
+#FON YETERSİZ	NOT ENOUGH FUNDS
 #Kıtanın en büyük dağıtım merkezlerinden biri. İki duraklı yük asansörü YZ'den önce kurulmuş bir zaman rölesiyle çalışır.	One of the continent's largest distribution centres. The two-stop freight lift runs on a timer relay set up before the AI.
 #Sovyet döneminden kalma bir devlet arşivi. Raylı kompakt raflar; YZ arşivi tararken raf bloğunu kaydırır.	A Soviet-era state archive. Compact shelving on rails; the AI shifts the shelf block while it scans the files.
 #Sibirya veri merkezi	Siberian data centre
@@ -3497,34 +3428,11 @@ Belgeye tıkla ya da çekmeceyi kapat.	Click the document or close the drawer.
 ŞALTER · DIŞARIYA BİLDİR	SWITCH · NOTIFY OUTSIDE
 Çekince çekmece kapanır, belge duvarın öbür yanına geçer.	Pulling it closes the drawer and the document passes to the other side of the wall.
 Gönderilecek belge yok.	There is no document to send.
-# Rehber: ilk baskın adım adım ve işaretçi (2026-11-24)
-Sarı çerçeve her adımda nereye basacağını gösterir. Önce ekibini tanıyıp bir görev vereceğiz, sonra ilk baskına çıkacağız. Zaman kendiliğinden akmaz; vardiya, basılı devir fişini EVRAK kutusuna koyduğunda ilerler. Hazır olduğunda SONRAKİ'ye bas.	The yellow frame shows you where to press at every step. First we'll meet your team and give someone a job, then we'll go on the first raid. Time doesn't pass by itself; the shift moves on when you put the printed handover slip in the PAPERS tray. Press NEXT when you're ready.
-SAYAÇLAR	COUNTERS
-Masadaki sayaçlar sığınağın hâlidir: fon, erzak, malzeme, özgür bölgeler ve GÜVEN. Erzak her vardiya tükenir; GÜVEN sıfıra inerse direniş dağılır. Sağdaki ALARM ve İFŞA YZ'nin seni ne kadar aradığını sayar.	The counters on the desk are the state of the shelter: funds, supplies, materials, free regions and TRUST. Supplies are used up every shift; if TRUST hits zero the resistance breaks up. ALARM and EXPOSURE on the right count how hard the AI is looking for you.
-GÖZETİM VE PAFTALAR	WATCH AND SHEETS
-Panodan çıkmak için MASAYA DÖN levhasına bas (ya da sağ tık / Esc).	Press the BACK TO DESK sign to leave the board (or right-click / Esc).
-BASKIN TAHTASI	THE RAID BOARD
-MAKİNELERİN NİYETİ	MACHINE INTENT
-HEDEF: KASAYI AÇ	TARGET: OPEN THE CRATE
-DÖNÜŞ	THE WAY BACK
-UZMAN DÜŞTÜ	SPECIALIST DOWN
-MAKİNE UYANIYOR	A MACHINE IS WAKING
-BÖLGE OLAYI	REGION EVENT
-BURAYA BAS	PRESS HERE
-AÇ	OPEN
-SÜRÜKLE: MUTFAK	DRAG: KITCHEN
-YÜRÜ	WALK
+# Baskın tahtası, paftalar ve baskın yerleri (2026-11-24'ten; öğreticinin satırları 22 Aralık 2026'da silindi)
 KASA	CRATE
 ÇIKIŞ	EXIT
-BAK	LOOK
-SEÇ	SELECT
-Q · YETENEK	Q · ABILITY
-İLK KEZ	FIRST TIME
-rehber · önce baskın	guide · raid first
-Rehber: önce ilk baskını yap. Rehberi atlamak için notta EĞİTİMİ BİTİR'e bas.	Guide: do the first raid first. To skip the guide, press END TUTORIAL on the note.
 her vardiya {0} pafta · {1}	{0} sheets every shift · {1}
 kapanışta PAFTA {0}–{1} çıkar	SHEETS {0}–{1} drawn at closing
-Yaralı her vardiya kapanışında iyileşir: Boşta'da {0} can, görevdeyken {1} can (yarım tayında iyileşme yok). Yatan yaralı, canı dolsa bile yatış süresi bitene kadar çalışamaz. Gerekiyorsa sağlıklı birini saha rolüne geçir ve rol kitini de ona ver.	The wounded heal at every shift close: {0} HP in Idle, {1} HP on a job (no healing on half rations). A bedridden casualty can't work until their bed rest ends, even at full health. If needed, move someone healthy into the field role and give them the role kit.
 Robot kol	Robot arm
 Kol her tur sonunda önündeki kareye vurur (1 hasar) ve saat yönünde çeyrek döner; kaide hasar almaz.	At the end of every turn the arm strikes the tile in front of it (1 damage) and turns a quarter clockwise; the base takes no damage.
 Robot kolun kaidesi sağlam: darbe dönüşünü değiştirmez.	The robot arm's base holds: the hit does not change its turn.
@@ -3686,9 +3594,6 @@ YÖRÜNGE HATTI · KANAT {0}/3	ORBITAL LINE · WING {0}/3
 {0}'ın çekirdeğini yık. Ağırlık yok: itilen süzülür; fırtınada siperde dur.	Destroy {0}'s core. No weight: whatever is pushed drifts; stay in shelter during the storm.
 Sıradaki modül açıldı: geriye çekirdek kaldı.	The next module is open: only the core remains.
 Sıradaki modül açıldı: geriye {0} kanat kaldı.	The next module is open: {0} wings remain.
-Bütün sektörleri al: son şalter açılır, finali o başlatır. Kaybettirenler: GÜVEN 0'da direniş dağılır, İFŞA eşikte konum çözülür, açlıkla sığınak eksik kalırsa terk edilir. ALARM eşikte YZ bir sektörü geri alır, güven düşer.\n{0}	Retake every sector: the last switch opens and starts the final. You lose at 0 TRUST, at full EXPOSURE (location compromised) or when hunger empties the shelter. A full ALARM retakes a sector and costs trust.\n{0}
-Arka duvardaki kapaklı şalter harekât boyunca mühürlüdür; plakası özgür bölgeleri sayar. {0} bölgenin hepsi özgür olunca mühür kırılır: şalter kesilen son hattı açar ve harekâtın son baskınlarını başlatır. Hat açık kaldıkça her vardiya İFŞA artar; karar geri alınmaz.	The covered switch on the back wall stays sealed for the whole operation; its plate counts the free regions. When all {0} regions are free the seal breaks: the switch reopens the last cut line and starts the operation's final raids. While the line is open, EXPOSURE rises every shift; the decision cannot be undone.
-Bütün sektörleri al: son şalter açılır, finali o başlatır. Kaybettirenler: GÜVEN 0'da direniş dağılır, İFŞA eşikte konum çözülür, açlıkla sığınak eksik kalırsa terk edilir. ALARM eşikte YZ bir kanadı kuşatır: SAVUN ya da BIRAK; bırakılan kanat düşer, güven azalır.\n{0}	Retake every sector: the last switch opens and starts the final. You lose at 0 TRUST, at full EXPOSURE (location compromised) or when hunger empties the shelter. A full ALARM puts a wing under siege: DEFEND or YIELD; a yielded wing falls and costs trust.\n{0}
 Hat kesildi. Mars susuyor.	The line is cut. Mars is silent.
 Çekirdek düştü. İçeride {0} hâlâ dinliyordu.	The core fell. Inside, {0} was still listening.
 İfşa (şalter çekilirken)	Exposure (when the switch was pulled)
@@ -3806,10 +3711,6 @@ GÜVEN {0} · {1}/{2}	TRUST {0} · {1}/{2}
 # Rev6 Aşama 3 · inceleme: gelişim kazancı Balance'tan
 HAREKET +{0}	MOVE +{0}
 CAN +{0}	HP +{0}
-# Ek 4 · E3 · Ek4-S29: rehberin iki cümlesi yeni yerleşimde (geliştirici cevabı (a); eski satırlar yerinde kalır)
-Masadaki SIĞINAK tuşuna tıkla: vardiya panosu sol duvarda. Sekiz kişinin kartları burada; aynı kişiler sığınakta çalışır ve baskına çıkar.	Click SHELTER on the desk: the shift board hangs on the left wall. These are the cards of your eight residents; the same people work in the shelter and go on raids.
-YZ ALARMI'nın sağındaki İFŞA kutusu YZ'nin seni ne kadar bildiğini sayar. Bir iz şüphedir, iki iz güçlü kanıttır; görmezden gelinen iz ifşayı artırır, tecrit her zaman bulgu vermez. İfşa {0} olunca teleks KONUM ÇÖZÜLDÜ der: sorgu ya da son baskın yetişmezse sığınak düşer.	The EXPOSURE box right of the AI ALARM counts what the AI knows. One trace is suspicion, two are proof; ignored traces raise it, isolation may find nothing. At {0} the telex reads LOCATION COMPROMISED: interrogate or win the final raid in time, or the shelter falls.
-YZ ALARMI'nın sağındaki İFŞA kutusu YZ'nin seni ne kadar bildiğini sayar. Bir iz şüphedir, iki iz güçlü kanıttır; görmezden gelinen iz ifşayı artırır. Sahada köpeğin hırlaması ve EMP sonrası kilitlenme şüphe uyandırır; insanlarda da görülebilir. İfşa {0} olunca KONUM ÇÖZÜLDÜ: sorgu ya da son baskın yetişmezse sığınak düşer.	The EXPOSURE box right of the AI ALARM counts what the AI knows. One trace is suspicion, two are proof; ignored traces raise it. In the field, a dog's growl or freezing after an EMP is a clue, but humans show these too. At {0} the telex reads LOCATION COMPROMISED: interrogate or win the final raid in time, or the shelter falls.
 # Ek 4 · E3 adım 4: görev fişinin SAHA başlığı, ANALİST NOTU kutusu ve bina satırının kanadı (yeni satırlar; eski satırlar yerinde kalır)
 SAHA	FIELD
 ANALİST NOTU	ANALYST NOTE
@@ -3891,7 +3792,6 @@ Kırılırsa sonraki uyanmada {0} makine eksik gelir.	If broken, {0} fewer machi
 Yalnız Teknisyen kapatır: makineler sonraki {0} tur yürüyemez.	Only the Technician can shut it: the machines cannot move for the next {0} turns.
 Kayıttan devam: baskın baştan açıldı.	Resumed from save: the raid reopened from the start.
 Oda · {0}	Room · {0}
-Masadaki haritaya tıkla. Görev fişi hedefi, bedeli ve kazanılacak kaynakları gösterir. 01 kanadının tek paftası, saldırı odası, henüz PLAN YOK: odayı bilmiyorsun. Ekibin girdiği oda teybe kaydedilir; öbür kaynaklar paftanın üstüne gelince yazar.	Click the map on the desk. The mission slip shows the target, the cost and the resources to be won. Wing 01's only sheet, the attack room, is still NO PLAN: you don't know the room. Every room the squad enters is recorded on tape; hover over a sheet to see the other sources.
 # Ek 5 · A7b: bina planının tek paftasının başlığı ve üzerine gelme başlığı (FacilityPlanBuilder; Ek5-S54; eski "PAFTA {0}/3 · {1}" satırı yerinde kalır)
 PAFTA · {0}	SHEET · {0}
 # Ek 5 · A7b düzeltme: bilinmeyen paftanın üzerine gelme satırı tek odaya göre (evrak sıradaki kanadın planını açar; eski "sıradakinin giriş planı" satırı yerinde kalır)
@@ -3902,14 +3802,11 @@ Giriş kapısından gelir: {0}. İlk tur barikat, makine yok. Tehdit {1}/{2}.	Th
 # Ek 5 · C5: baskın parçalarının TMP 3B yazıları (ikmal kasası, soğutma ünitesi; parça prefabları, Ek5-S97 b). Kepenk tabelası var olan GİRİŞ ve ÇIKIŞ satırlarını kullanır
 İKMAL	SUPPLY
 SOĞUTMA	COOLING
-# Ek 5 · D6: rehberin niyet adımının tahta sekmesi (R01; TutorialTargets raidIntent). Eski NİYET satırı yerinde kalır
-ÜSTÜNE GEL	HOVER
 # Ek 5 · E0: baskın HUD kısa metinleri ve K4 başlıkları (karar tablosu Docs/UI_Rev6/uygulama_ek5/raporlar/E/metin_karari.md). E3–E12 ve F kullanır; var olan satırlar değişmedi
 BASKIN BİTTİ	RAID OVER
 SIRA	ORDER
 MAKİNELER OYNUYOR	MACHINES ACTING
 Boşluk · hızlı yürüt	Space · fast forward
-ANLADIM	GOT IT
 Saha günlüğü	Field log
 ONAY	CONFIRM
 RAPORA GEÇ	TO REPORT
@@ -3939,28 +3836,8 @@ Baskın · V.{0:000}	Raid · S.{0:000}
 BOŞTA	IDLE
 BASKIN KADROSU	RAID SQUAD
 KİTLER	KITS
-# Ek 5 · E8b: baskının rehber notlarının kısa metinleri (Ek5-S118 a; PlanningTutorialFlow ve TutorialFlow, eski uzun satırlar yerinde kalır)
-Bu tahta kanadın tek odası. Sol üstteki kutular turları sayar. Süre dolmadan hedefi aç ve ekibi girişten çıkar.	This board is the wing's only room. The boxes at top left count the turns. Open the target and leave by the entrance in time.
-Makinenin üstüne gel: canı ve sırası açılır. Kırmızı ok vuracağı kareyi gösterir. Bütün sıra için Alt.	Hover a machine to see its health and order. The red arrow shows where it strikes. Hold Alt for the whole order.
-Tab ve 1–3 tuşları kişi seçer; tahtadaki taşına tıklamak da olur. Mavi kareler yürüyebileceği yerlerdir.	Tab and 1–3 select a person; clicking their piece works too. Blue tiles are where they can walk.
-Mavi karede yol çizilir; işaretli kareye tıkla. Her kişiye turda bir hareket ve bir yetenek; Z son hamleyi geri alır.	Hover a blue tile for the path; click the marked one. Each has one move and one ability a turn; Z undoes the last move.
-Yanındaki biri düşeni E ile kapıya sürüklesin: kaçışta ikisi de çıkar.	Drag the fallen to the gate with E: in the escape both leave.
-Q'ya bas, hedefe tıkla; önizleme sonucu gösterir. EMP makineleri iter, Analist çeker, her uzman bitişik kasayı açar.	Press Q, click a target to preview it. EMP pushes, the Analyst pulls, anyone opens an adjacent crate.
-Teknisyen donanımı sabote eder; tur sayacını kolla.	The Technician breaks devices; watch the turns.
-Öbür kişileri de oynat, sonra EMRİ İLET'e ya da Enter'a bas. Makineler sırayla oynar; Boşluk hızlandırır.	Play the others too, then press SEND ORDERS or Enter. Machines act in order; Space speeds them up.
-YZ taktiklerine önlem öğrendi; plandaki kırmızı işaretlere bak.	The AI has countered your tactics; see the red marks on the plan.
-Bir uzmanı işaretli kasanın yanına getir, Q'ya bas ve kasaya tıkla. Kasayı açan yükü taşır ve kaçış başlar.	Bring a specialist next to the marked crate, press Q and click it. Whoever opens it carries the load, and the escape begins.
-İşaretli giriş geçidine yürü: kapıya basan uzman tesisten çıkar. Herkes çıkınca baskın biter. Süre dolunca tahtada kalan kaybedilir.	Walk to the marked entry gate: whoever steps on it leaves. The raid ends when all are out. Anyone left when time runs out is lost.
-Sonucu oku, işaretli düğmeyle operasyon raporuna geç. Yaralar ve eldeki ekipman sığınağa döner; ölen kişi geri gelmez.	Read the result and press the marked button for the report. Wounds and remaining gear return to the shelter; the dead do not.
-Canı biten uzman düşer. Yanındaki onu E (sürükle) ile taşır: kaçışta kapıya varan gövde tesisten çıkar. Tahtada yatan yerde kalır.	A specialist with no health falls. Drag them with E: in the escape, a body at the gate leaves. One left on the board stays behind.
-Bu turun sonunda süre doluyor. Hedef hâlâ kapalıysa baskın kaybedilir. Kaçıştaysan tahtada kalan uzman geride kalır ve ölür.	Time runs out this turn. If the target is still closed, the raid is lost. In the escape, anyone left on the board stays behind and dies.
-Kırmızı halkalı karelerde tur sonunda yeni makine uyanır. Halkanın üstünde duran uzman bunu engeller ama hasar alır.	New machines wake on the red-ringed tiles at the end of the turn. A specialist standing on a ring blocks it but takes damage.
-Bu odada bölgenin olayı işliyor. İşaretli karenin ya da nesnenin üstüne gel: çıkan kart ne yaptığını yazar. Yürümeden önce bak.	The region's event is active here. Hover a marked tile or object: the card says what it does there. Check before you walk.
-YÜK@@guide	THE LOAD
-Kasadaki yükü bir uzman taşıyor. Yük çıkmadan baskın kazanılmaz. Taşıyan düşerse yük yerde kalır: üstüne yürüyen uzman alır.	A specialist is carrying the load. The raid isn't won until it is out. If they fall, it stays on the floor until a specialist walks onto it.
-Kırmızı ok makinenin vuracağı kareyi gösterir. Tab ve 1–3 ile uzman seç, mavi kareye yürü, Q ile hedefe tıkla; Enter emri iletir. Kasayı aç, yükü girişten çıkar.	Red arrows show where machines strike. Select with Tab and 1–3, walk to a blue tile, press Q and click a target; Enter sends orders. Open the crate and get the load out.
+# Ek 5 · E8b: sonuç kartının kısa adı (rehber notları 22 Aralık 2026'da kalktı)
 BASKIN@@result	RAID
-Baskın bitti. Alınan hasar sığınağa yara olarak döner; düşen uzman günlerce yatar. RAPORA GEÇ'e bas: masaya dönülür, rapor açılır.	The raid is over. Damage taken comes home as wounds; a fallen specialist is laid up for days. Press TO REPORT: you return to the desk and the report opens.
 # Ek 5 · F9b: tarif defterinin kapak alt satırı tek satır (dar etiket; İngilizcesi kısaltma, bağlamlı kaynak "metin@@bağlam"; eski satır yerinde kalır)
 SIĞINAK 07 · ÜRETİM@@defter	SHELTER 07 · PROD.
 # Ek 5 · G2a: söndürme memelerinin levhası (RaidNozzle.prefab, TMP 3B; pieceText.nozzle)
@@ -4041,7 +3918,6 @@ Süre dolduğunda hedef alınmamışsa YZ çekirdeğini taşır, baskın kaybedi
 Uyanma karesinin üstünde durmak şart değil; uzak durmak da bir çare.	You don’t have to stand on a wake-up tile; keeping away works too.
 Teknisyen yol üstündeki donanımı sabote edebilir; hedefe varmadan bak.	The Technician can sabotage a device on the way; check it before you reach the target.
 Olayın işaretli kareleri turun sonunda işleyebilir; zamanı karenin kartında yazar.	The event’s marked tiles may strike at the end of the turn; the tile’s card says when.
-Rehber yetenek istiyor ama hedef yoksa SONRAKİ ile geç.	If the guide asks for an ability but there is no target, skip with NEXT.
 # Ek 5 · I6b: okuma pozundaki dosyada kefilin adı (Ek5-S131 (b); PlanningBoardSnapshotBuilder.DossierRows)
 Kefil: {0}	Vouched by: {0}
 # Ek 5 · I7b: duraklatmadaki iki kat çözünürlük seçeneği (Ek5-S106 (b), Ek5-V424; RaidPauseView)
@@ -4062,7 +3938,6 @@ Odada durur. Makineler onu da hedef alır; kırılırsa kanat düşer.	Stands in
 Savunma · röle: saha rölesi kırılırsa kanat düşer. {0}. tur sonunda ayakta biri varsa kanat tutulur.	Defence · relay: if the field relay breaks, the wing is lost. If anyone is standing at the end of turn {0}, the wing is held.
 Makineler röleyi de hedef alır	Machines also target the relay
 Kapıda durur; Çık ile gövdeyle çıkar	Stops at the door; Exit takes the body out too
-GÖZETİM cebine koyduğun kişi her vardiya kapanışında sıradaki kanadın planını çıkarır. Bilinen paftada odanın duvarlarını ve nesnelerini baskından önce görürsün; bilinmeyen pafta PLAN YOK damgalıdır.	Whoever you put in the WATCH pocket draws the plan of the next wing at every shift close. On a known sheet you see the room's walls and objects before the raid; an unknown sheet is stamped NO PLAN.
 # Ek 5 · Y8: ayarlar dolabının kapağındaki çözünürlük anahtarı (Ek5-S179 (b), Ek5-V475; SettingsCabinet, SettingsCabinetMenu)
 ÇÖZÜNÜRLÜK	RESOLUTION
 ÇÖZÜNÜRLÜK: baskın tahtası 1× / 2×	RESOLUTION: raid board 1× / 2×
@@ -4125,8 +4000,6 @@ Baskında {0} telsiz istasyonu yıkıldı · güven {1}	{0} radio stations lost 
 Yıkılan telsiz istasyonu	Radio stations lost
 Sivil güven {0}/{1}. Sıfıra inerse halk direnişten çekilir; istasyonlardan uzaklaşan ekip onları açıkta bırakır.	Civilian trust {0}/{1}. At zero the people abandon the resistance; a team that strays from the stations leaves them exposed.
 yıkılan istasyon: {0}	stations lost: {0}
-Bu tahta kanadın tek odası. Sol üstteki üç telsiz istasyonunu koru: üçü de yıkılırsa kaybedersin. Hedefi aç ve ekibi girişten çıkar.	This board is the wing's only room. Protect the three radio stations shown at top left: lose them all and you lose. Open the target and leave by the entrance.
-İşaretli giriş geçidine yürü, sonra kartta Çık satırına tıkla. Herkes çıkınca baskın biter. Yerde yatanı sürüklemezsen kaybedersin.	Walk to the marked entry gate, then click the Exit row on the card. The raid ends when everyone is out. If you don't drag the fallen, you lose them.
 {0} telsiz istasyonu yıkıldı	{0} radio stations lost
 Her uzman bitişik kasayı açar; açan malzemeyi taşır ve atabilir. Kasa zırhlıdır: darbe ona işlemez.	Any specialist opens an adjacent crate; whoever opens it carries the supplies and can throw them. The crate is armoured: blows do nothing to it.
 İkmal görevi: kasayı herhangi bir uzmanla aç, sonra bütün ekip giriş karelerinden çıksın; malzeme taşıyan çıkınca alınır. Tur sınırı yok; bütün uzmanlar düşerse ya da ekip malzemesiz çıkarsa görev kaybedilir.	Supply mission: open the crate with any specialist, then the whole team leaves through the entry tiles; the supplies count once their carrier is out. No turn limit; the mission is lost if every specialist falls or the team leaves without the supplies.
@@ -4142,104 +4015,15 @@ Niyet {0} hedefsiz	Intent {0} has no target
 {0} duvara vurdu: duvar çatladı.	{0} hit the wall: the wall cracked.
 {0} duvarı yıktı.	{0} brought the wall down.
 {0} duvara vurdu: duvar dayandı.	{0} hit the wall: it held.
+{0} duvara çarptı: duvar çatladı.	{0} slammed into the wall: the wall cracked.
+{0} duvara çarptı: duvar yıkıldı.	{0} slammed into the wall: the wall came down.
+Duvara çarpar: duvar çatlar	Slams the wall: it cracks
+Duvara çarpar: duvar yıkılır	Slams the wall: it comes down
 ÇATLADI	CRACKED
 Çatlak duvar	Cracked wall
 Çatladı: bir vuruş daha yıkar	Cracked: one more hit brings it down
 Çatladı: {0} vuruş daha yıkar	Cracked: {0} more hits bring it down
-# 21 Aralık 2026: öğretici (Docs/OGRETICI-TASARIMI.md); Ö1: EĞİTİMİ BİTİR iki tıklama (SiginakTutorial)
-EMİN MİSİN? TEKRAR BAS	SURE? CLICK AGAIN
-# Ö2: yeni harekâtta REHBERLİ / REHBERSİZ fişleri (TimeClock)
-REHBERLİ\nADIM ADIM	GUIDED\nSTEP BY STEP
-REHBERSİZ\nÖĞRETİCİ YOK	UNGUIDED\nNO TUTORIAL
-REHBERLİ	GUIDED
-REHBERSİZ	UNGUIDED
-Adım adım öğretici: önce sığınak, sonra ilk baskın.	Step-by-step tutorial: the shelter first, then the first raid.
-İlk baskın sabit öğretici odada oynanır.	The first raid is played in a fixed tutorial room.
-Öğretici yok; ilk baskın rastgele odada.	No tutorial; the first raid is a random room.
-Yeni şeyler ilk görüldüğünde kısa notla tanıtılır.	New things get a short note the first time they appear.
-# Ö3: sığınak turu (PlanningTutorialFlow, TutorialSpotlightView)
-Önce masayı tanıyalım: ekran kararır, yalnız anlatılan bölüm aydınlık kalır; ANLADIM ile sonrakine geçersin. Sonra ekibe görev verip ilk baskına çıkacağız. Zaman kendiliğinden akmaz; vardiya, basılı devir fişini EVRAK kutusuna koyduğunda ilerler. Hazır olduğunda SONRAKİ'ye bas.	First, let's get to know the desk: the screen darkens and only the part being explained stays lit; GOT IT moves on. Then we'll give the team a task and go on the first raid. Time doesn't pass on its own; the shift advances when you put the printed handover slip in the FILED tray. Press NEXT when you're ready.
-YZ ALARMI VE İFŞA	AI ALARM AND EXPOSURE
-YZ ALARMI her vardiya biraz yükselir; eşiğe varınca YZ son alınan kanada saldırır. İFŞA YZ'nin sığınağı ne kadar bildiğini sayar: eşikte konum çözülür.	The AI ALARM rises a little every shift; at the threshold the AI attacks the wing you took last. EXPOSURE counts how much the AI knows about the shelter: at its threshold the location is cracked.
-On iki bölgenin kartı. Bir bölgenin bütün sektörleri alınınca kartı damgalanır; hepsi özgür olunca harekâtın sonu açılır.	A card for each of the twelve regions. When all of a region's sectors are taken its card is stamped; when all are free, the campaign's end opens.
-Arka duvardaki şalter mühürlüdür. On iki bölge özgür olunca mührü kırılır ve harekâtın son baskınlarını başlatır.	The switch on the back wall is sealed. When all twelve regions are free the seal breaks and it starts the campaign's last raids.
-Bölgeler, sektörler ve sığınak. Haritaya tıklayınca görev fişi açılır: hedef, bedel ve kazanılacak kaynaklar orada yazar.	Regions, sectors and the shelter. Click the map to open the mission slip: it lists the target, the cost and the resources to win.
-Olanları teleks basar: kapıya gelenler, olaylar, baskın sonuçları. Vardiyanın devir fişi de bu daktilodan çıkar.	The telex prints what happens: arrivals at the door, events, raid results. The shift's handover slip also comes out of this typewriter.
-Saha ekibiyle telsiz hattı. Hat yalnız baskın emriyle açılır; ekran ekibin hâlini ve hedefi yazar.	The radio line to the field team. It opens only with a raid order; the screen shows the team's state and the target.
-ANAHTARLAR	KEYS
-SIĞINAK vardiya panosunu açar: kişiler, görevler, üretim. KAPI kapıya ve kabul tezgâhına götürür, MASA buraya döndürür.	SHELTER opens the shift board: people, duties, production. DOOR takes you to the door and the intake counter; DESK brings you back here.
-Raporlar ve fişler EVRAK tepsisine dosyalanır. Basılı devir fişini buraya bıraktığında yeni vardiya başlar.	Reports and slips are filed in the FILED tray. When you drop the printed handover slip here, a new shift begins.
-Vardiyayı bu şalter kapatır: önce kapağını aç, sonra koluna bas. Plan uygunsa devir fişi basılır.	This switch closes the shift: lift its cover first, then press the lever. If the plan is sound, the handover slip is printed.
-HARİTA	MAP
-KARAKTER GELİŞTİR	DEVELOP A CHARACTER
-Boştaki bir kişiyi KARAKTER GELİŞTİRME'nin HAREKET +1 yuvasına sürükle. Gelişim {0} vardiya kapanışında oturur; o sürede kişi başka işe çıkmaz.	Drag an idle person into the MOVE +1 slot of CHARACTER DEVELOPMENT. The gain settles after {0} shift closes; until then the person takes no other work.
-TARİF DEFTERİNİ AÇ	OPEN THE RECIPE BOOK
-Panodaki tarif defterine tıkla. Her sayfa bir eşyanın hangi hammaddeyle kaç vardiyada yapıldığını yazar.	Click the recipe book on the board. Each page shows which materials an item needs and how many shifts it takes.
-İŞ EMRİ VER	ISSUE A WORK ORDER
-Zırh plakası tarifini defterden İŞ EMRİ formuna sürükle. Bir seferde tek iş emri açılır; formun boş yuvaları girdileri gösterir.	Drag the armour plate recipe from the book onto the WORK ORDER form. Only one work order is open at a time; the form's empty slots show the inputs.
-HAMMADDEYİ AYIR	RESERVE THE MATERIALS
-Formun boş yuvalarına depodan hammadde bırak: {0}. Bedel vardiya kapanışında ödenir; girdiler tamamlanmadan baskın emri ve devir fişi verilmez.	Drop materials from the store into the form's empty slots: {0}. They are paid at the shift close; until the inputs are complete, no raid order or handover slip can be issued.
-SÜRÜKLE: HAREKET +1	DRAG: MOVE +1
-SÜRÜKLE: ZIRH PLAKASI	DRAG: ARMOUR PLATE
-BIRAK: HAMMADDE	DROP: MATERIALS
-EĞİTİM ODASI	TRAINING ROOM
-EĞİTİM BASKINI	TRAINING RAID
-Rehber her hamleyi tek tek gösterir; yalnız işaretli hamle işler.	The guide shows every move one at a time; only the marked move goes through.
-Teknisyen donanımı sabote eder; makineyi de vurup iter.	The Technician sabotages kit and shoves machines.
-Masadaki haritaya tıkla. Görev fişi hedefi, bedeli ve kazanılacak kaynakları gösterir. Rehberli harekâtın ilk baskını eğitim odasında geçer: rehber her hamleyi tek tek gösterir.	Click the map on the desk. The mission slip shows the target, the cost and the resources to win. A guided campaign's first raid takes place in the training room: the guide shows every move one at a time.
-Eğitim odası: yerler sabit. Üç telsiz istasyonunu koru, sandığı aç ve yükle kapıdan çık. Rehber her hamleyi gösterir; yalnız işaretli hamle işler.	Training room: everyone starts in a fixed place. Protect the three radio stations, open the crate and leave by the door with the load. The guide shows every move; only the marked move goes through.
-TEKNİSYEN: YAKLAŞ	TECHNICIAN: CLOSE IN
-Teknisyen'in taşına (T) tıkla. Mavi kareler yürüyebileceği yerlerdir. İşaretli kareye tıkla: dronun yanı.	Click the Technician's piece (T). Blue tiles show where it can walk. Click the marked tile, next to the drone.
-Q'ya bas, sonra drona tıkla. Sabotaj vurur ve iter; duvara çarpan bir hasar daha alır. Dron düşer.	Press Q, then click the drone. Sabotage hits and pushes; a unit slammed into a wall takes one more damage. The drone goes down.
-ANALİST: HİZAYA GİR	ANALYST: LINE UP
-Analist'in taşına (A) tıkla ve işaretli kareye yürü: robotla aynı sıraya gelir.	Click the Analyst's piece (A) and walk to the marked tile, in line with the robot.
-KANCA	HOOK
-Q'ya bas, robota tıkla. Kanca 1 hasar verir ve robotu bir kare çeker: istasyondan uzaklaşır.	Press Q, click the robot. The hook deals 1 damage and pulls the robot one tile, away from the station.
-EMP: HATTA GİR	EMP: GET IN LINE
-EMP'nin taşına (E) tıkla ve işaretli kareye yürü. EMP düz hatta 2–5 kare ötesini vurur; aradaki engel sorun değil.	Click the EMP's piece (E) and walk to the marked tile. The EMP hits 2–5 tiles away in a straight line; anything in between does not matter.
-EMP ATIŞI	EMP BLAST
-Q'ya bas, robota tıkla. Atış ortadakini vurur, dört yanındakileri iter. Robot düşer.	Press Q, click the robot. The blast hits the centre and pushes the four tiles around it. The robot goes down.
-Bu turun hamleleri bitti. EMRİ İLET'e ya da Enter'a bas: sıra makinelere geçer, sonra yeni tur başlar.	This turn's moves are done. Press SEND ORDERS or Enter: the machines take their turn, then a new turn begins.
-ANALİST: SANDIĞA	ANALYST: TO THE CRATE
-Analist'i seç ve sandığın yanındaki işaretli kareye yürü.	Select the Analyst and walk to the marked tile next to the crate.
-SANDIĞI AÇ	OPEN THE CRATE
-Q'ya bas, sandığa tıkla. Açan uzman yükü taşır ve kaçış başlar: kapı açılır.	Press Q, click the crate. Whoever opens it carries the load and the escape begins: the door opens.
-EMP: KAPIYA YÜRÜ	EMP: WALK TO THE DOOR
-EMP'yi seç ve kapı karesine yürü. Kapıya basan uzman tesisten çıkar.	Select the EMP and walk onto a door tile. A specialist who steps on the door leaves the facility.
-TEKNİSYEN: ÇIKIŞ	TECHNICIAN: EXIT
-Teknisyen'i seç ve öbür kapı karesine yürü.	Select the Technician and walk onto the other door tile.
-Analist'in bu turdaki hakkı bitti. Emri ilet; sonraki turda yükle çıkacak.	The Analyst has used this turn. Send the orders; next turn it leaves with the load.
-YÜKLE ÇIK	LEAVE WITH THE LOAD
-Analist'i seç ve kapı karesine yürü. Yük onunla çıkar, baskın kazanılır.	Select the Analyst and walk onto a door tile. The load leaves with it and the raid is won.
-İKMAL ALMA	COLLECT SUPPLIES
-Q'ya bas, sonra drona tıkla. İkmal alma vurur ve iter; duvara çarpan bir hasar daha alır. Dron düşer.	Press Q, then click the drone. Collect supplies hits and pushes; a unit slammed into a wall takes one more damage. The drone goes down.
-# Öğretici baskın incelemesi (21 Aralık 2026): kasa sözü, kısa EN oda metni, eğitim odası fişinin bina notu
-Eğitim odası: yerler sabit. Üç telsiz istasyonunu koru, kasayı aç ve yükle kapıdan çık. Rehber her hamleyi gösterir; yalnız işaretli hamle işler.	Training room, fixed layout. Guard the three radio stations, open the crate and leave by the door with the load. Only the marked move goes through.
-ANALİST: KASAYA	ANALYST: TO THE CRATE
-Analist'i seç ve kasanın yanındaki işaretli kareye yürü.	Select the Analyst and walk to the marked tile next to the crate.
-KASAYI AÇ	OPEN THE CRATE
-Q'ya bas, kasaya tıkla. Açan uzman yükü taşır ve kaçış başlar: kapı açılır.	Press Q, click the crate. Whoever opens it carries the load and the escape begins: the door opens.
-Bu baskın eğitim odasında: yerler sabit, bölgenin olayı ve imzası yok.	This raid is in the training room: fixed layout, no regional event or signature.
-# İLK KEZ notları (21 Aralık 2026, Docs/OGRETICI-TASARIMI.md Ö7): odanın nesneleri, sızmacı, önlem, ödül, kuşatma, kademe
-Ağır kepengi iki uzman aynı tur bitişik karelerden E ile kaldırır. Kalkan kepenk açık kalır; makineler de geçer.	Two specialists lift the heavy shutter with E from adjacent tiles in the same turn. A lifted shutter stays open; machines pass too.
-Büyük sandığı iki uzman aynı tur bitişik karelerden E ile açar. Baskın kazanılırsa ek metal ve devre getirir.	Two specialists open the big crate with E from adjacent tiles in the same turn. If the raid is won it brings extra metal and circuits.
-Analist E ile menfezden öbür uca geçer: yürüyüş sayılır, yeteneği kalır.	With E the Analyst crosses through the vent to the other end: it counts as the walk, the ability stays.
-Makineler kopya dolabının yanındaki kırmızı halkalı karelerde uyanır. Dolap kırılınca oradan makine uyanmaz.	Machines wake on the red-ringed tiles next to the copy cabinet. Once the cabinet breaks, no machine wakes there.
-Kırılan soğutma ünitesi patlar: dört yanındaki herkes 1 hasar alır.	A broken cooling unit explodes: everyone on its four sides takes 1 damage.
-Sahadaki bir uzman taraf değiştirdi: artık makinelerle birlikte. Dönüşte tecritte kararını bekler.	A specialist in the field switched sides: they now fight with the machines. Back home they await your decision in isolation.
-YZ'nin öğrendiği önlem bu odada. İşaretli karenin üstüne gel: kart neyin değiştiğini yazar.	The countermeasure the AI learned is in this room. Hover over the marked tile: the card says what changed.
-Sunucu kanadı alındı: ödül kâğıdı kapının çekmecesinde. KAPI tuşuyla kapıya dön, kâğıdı al; tarif ya da kazanımdan birini seç (1–2, Enter). Seçilmeden yeni baskın emri verilmez.	The server wing is taken: the reward paper is in the door drawer. Go to the door with the DOOR key and take it; pick the recipe or the perk (1–2, Enter). No new raid order until you choose.
-Alarm eşiğe vardı: YZ son geri alınan kanadı kuşattı. Sonraki vardiya haritada o kanadın fişini aç: SAVUN ile savunma baskınına çık ya da BIRAK. O vardiya başka baskın emri verilmez.	The alarm reached its threshold: the AI besieged the last wing you took back. Next shift open that wing's slip on the map: DEFEND to go on a defence raid, or YIELD. No other raid order that shift.
-{0} bölge özgür: YZ sertleşti. Kademeyi görev fişinin TEHDİT satırı yazar.	{0} regions free: the AI has hardened. The mission slip's THREAT row shows the level.
-YZ baskınlarda en sık kullandığın yolu saydı ve ona karşı bir önlem öğrendi. Görev fişinin ÖNLEM satırı önlemi yazar; üstüne gelince ayrıntısı çıkar.	The AI counted the approach you use most in raids and learned a countermeasure. The mission slip's COUNTER row names it; hover for the details.
-Hedef dolabı kırılınca kaçış başlar: bütün ekip girişten çıkmalı.	When the target cabinet breaks, the escape begins: the whole team must leave through the entry.
-Çekirdek kırılınca kaçış başlar: bütün ekip girişten çıkmalı.	When the core breaks, the escape begins: the whole team must leave through the entry.
-Kaçış başladı: bütün ekip girişten çıkmalı. Kapıya gelen kişi kartın Çık satırıyla tesisten çıkar.	The escape has begun: the whole team must leave through the entry. Whoever reaches the door leaves the facility with the Exit row on their card.
-Duvar çatladı: bir vuruş daha onu yıkar.	The wall is cracked: one more hit brings it down.
-Vinç çift turların sonunda işaretli konteyneri öbür işaretli yere indirir. Oradaki birim 1 hasar alır ve itilir.	On even turns the crane lowers the marked container onto the other marked spot. A unit there takes 1 damage and is pushed.
-Alev ya da patlama değen kereste bir tur sonra yanıp yok olur. Yığın siperdir; sabotaj, koşu darbesi, çarpma, dinamit ve EMP onu tutuşturmaz.	Lumber touched by flame or a blast burns away a turn later. Piles are cover; sabotage, charges, collisions, dynamite and EMP do not light them.
-Sahadaki bir uzman taraf değiştirdi: artık makinelerle birlikte. Onu tahtada yere indirirsen dönüşte tecritte kararını bekler; ayakta kalır ya da tahtadan düşerse kaybedilir.	A specialist has turned and fights for the machines. Down them and they await your decision in isolation; standing or fallen off, they are lost.
-Alarm eşiğe vardı: YZ son geri alınan kanadı kuşattı. Bu vardiya haritada o kanadın fişini aç: SAVUN ile savunma baskınına çık ya da BIRAK. Bu vardiya başka baskın emri verilmez.	The alarm reached its threshold: the AI besieged the last wing you took back. This shift open that wing's slip on the map: DEFEND to go on a defence raid, or YIELD. No other raid order this shift.
+# 21–22 Aralık 2026: kayıt 28 (roller kalktı) ve kapıdan çıkış
 Baskın kadrosuna üç sağlıklı kişi koy.	Put three healthy people in the raid squad.
 Aynı eşyadan ikincisi taşınmaz.	A person can't carry two of the same item.
 Kişi en fazla üç eşya taşır.	A person carries at most three items.
@@ -4264,50 +4048,12 @@ EMP kitiyle: ilk atış +{0} hasar; baskında tükenir	With the EMP kit: first s
 EMP kitiyle: ilk {0} atış +{1} hasar; baskında tükenir	With the EMP kit: first {0} shots +{1} damage; used up in the raid
 hücre yalnız EMP kiti taşıyanda işler	the cell only works for whoever carries the EMP kit
 Yalnız Levye taşıyan kapatır: makineler sonraki {0} tur yürüyemez.	Only whoever carries the Crowbar can close it: machines cannot walk for the next {0} turns.
-BASKIN KADROSU'ndaki üç kişi baskına çıkar. Her kişi en çok üç eşya taşır; baskın yeteneğini taşıdığı kit verir. Depodaki eşya kartını kişinin kartının üstüne bırakarak verirsin.	The three people in the RAID SQUAD go on the raid. Each carries up to three items; the kit they carry gives their raid ability. Drop an item card from the depot onto a person's card to hand it over.
-Makinenin üstüne gel: canı ve sırası açılır. Kırmızı ok vuracağı kareyi gösterir. Bütün sıra için SIRA'yı basılı tut.	Hover over a machine: its health and turn order appear. The red arrow shows the tile it will hit. Hold ORDER to see the whole order.
-Tahtadaki taşına tıklayarak bir kişi seç; taşın üstünde adının baş harfi yazar. Mavi kareler yürüyebileceği yerlerdir.	Click a piece on the board to select that person; the piece shows the first letter of their name. Blue tiles are where they can walk.
-Mavi karede yol çizilir; işaretli kareye tıkla. Her kişiye turda bir hareket ve bir yetenek.	Hover a blue tile for the path; click the marked one. Each has one move and one ability a turn.
-Öbür kişileri de oynat, sonra EMRİ İLET'e bas. Makineler sırayla oynar.	Play the other people too, then press SEND ORDERS. The machines move in turn.
-Bir kişiyi işaretli kasanın yanına getir, kartta İkmal alma satırına, sonra kasaya tıkla. Kasayı açan yükü taşır ve kaçış başlar.	Bring someone next to the marked crate, click Collect supplies on the card, then the crate. Whoever opens it carries the load and the escape begins.
-Yaralı her vardiya kapanışında iyileşir: Boşta'da {0} can, görevdeyken {1} can (yarım tayında iyileşme yok). Yatan yaralı, canı dolsa bile yatış süresi bitene kadar çalışamaz. Gerekiyorsa sağlıklı birini baskın kadrosuna geçir ve kitini de ona ver.	The wounded heal at every shift close: {0} health when Idle, {1} on duty (no healing on half rations). A bedridden person cannot work until the bed rest ends, even at full health. If needed, move a healthy person into the raid squad and give them the kit too.
-Rehber bitince son şalterin rehber mührü kalkar. Sektörleri al; güveni, alarmı ve ifşayı izle. Üretim için panodaki tarif defterini kullan. Baskında tesis hamleleri ve taşınan ekipman sol alttaki kartın satırlarındadır; makine niyetlerini KURALLAR kartı, odanın şartını işaretli karenin üstüne gelince çıkan kart anlatır. Bitirmek için SONRAKİ'ye bas.	When the guide ends, the guide seal on the last switch is lifted. Take the sectors; watch trust, alarm and exposure. Use the recipe book on the board for production. In a raid, facility moves and carried gear are rows on the card at the bottom left; the RULES card explains machine intents, and the card that opens when you hover a marked tile explains the room's condition. Press NEXT to finish.
-Yanındaki biri düşeni kapıya sürüklesin: kaçışta ikisi de çıkar.	Drag the fallen to the gate: in the escape both leave.
-Levye donanımı sabote eder; makineyi de vurup iter.	The Crowbar sabotages kit and shoves machines.
-SABOTAJ: YAKLAŞ	SABOTAGE: CLOSE IN
-İşaretli taşa tıkla: sabotaj yapacak kişi. Mavi kareler yürüyebileceği yerlerdir. İşaretli kareye tıkla: dronun yanı.	Click the marked piece: the person who will sabotage. Blue tiles are where they can walk. Click the marked tile: next to the drone.
-Kartta Sabotaj satırına, sonra drona tıkla. Sabotaj vurur ve iter; duvara çarpan bir hasar daha alır. Dron düşer.	Click the Sabotage row on the card, then the drone. Sabotage hits and pushes; whatever hits a wall takes one more damage. The drone goes down.
-KANCA: HİZAYA GİR	HOOK: LINE UP
-İşaretli taşa tıkla: kanca atacak kişi. İşaretli kareye yürü: robotla aynı sıraya gelir.	Click the marked piece: the person who will throw the hook. Walk to the marked tile: they line up with the robot.
-Kartta Kanca satırına, sonra robota tıkla. Kanca 1 hasar verir ve robotu yanına kadar çeker: istasyondan uzaklaşır.	Click the Hook row on the card, then the robot. The hook deals 1 damage and pulls the robot right up to the user, away from the station.
-İşaretli taşa tıkla: EMP atacak kişi. İşaretli kareye yürü. EMP düz hatta 2–5 kare ötesini vurur; aradaki engel sorun değil.	Click the marked piece: the person who will fire the EMP. Walk to the marked tile. The EMP hits 2–5 tiles away in a straight line; obstacles in between do not matter.
-Kartta EMP atışı satırına, sonra robota tıkla. Atış ortadakini vurur, dört yanındakileri iter. Robot düşer.	Click the EMP shot row on the card, then the robot. The shot hits the centre and pushes the four around it. The robot goes down.
-Bu turun hamleleri bitti. EMRİ İLET'e bas: sıra makinelere geçer, sonra yeni tur başlar.	This turn's moves are done. Press SEND ORDERS: the machines take their turn, then a new turn begins.
-KASAYA YÜRÜ	WALK TO THE CRATE
-Sabotaj yapan kişiyi seç ve kasanın yanındaki işaretli kareye yürü.	Select the person who sabotaged and walk to the marked tile next to the crate.
-Kartta İkmal alma satırına, sonra kasaya tıkla. Açan kişi yükü taşır ve kaçış başlar: kapı açılır.	Click Collect supplies on the card, then the crate. Whoever opens it carries the load and the escape begins: the door opens.
-EMP atan kişiyi seç ve kapı karesine yürü. Kapıya basan kişi kapıda durur.	Select the person who fired the EMP and walk to the door tile. Whoever steps on the door stops there.
-KANCA: KAPIYA YÜRÜ	HOOK: WALK TO THE DOOR
-Kanca atan kişiyi seç ve öbür kapı karesine yürü.	Select the person who threw the hook and walk to the other door tile.
-Kasayı açan kişinin bu turdaki hakkı bitti. Emri ilet; sonraki turda yükle çıkacak.	Whoever opened the crate has used this turn. Send the order; they leave with the load next turn.
-Yükü taşıyan kişiyi seç ve kapı karesine yürü.	Select the person carrying the load and walk to the door tile.
-Ağır kepengi iki kişi aynı tur bitişik karelerden kaldırır. Kalkan kepenk açık kalır; makineler de geçer.	Two people lift the heavy shutter from adjacent tiles in the same turn. A lifted shutter stays open; machines get through too.
-Büyük sandığı iki kişi aynı tur bitişik karelerden açar. Baskın kazanılırsa ek metal ve devre getirir.	Two people open the big chest from adjacent tiles in the same turn. If the raid is won it brings extra metal and circuits.
-Her kişi menfezden öbür uca geçer: yürüyüş sayılır, yeteneği kalır. Menfez ucuna yürüyen de aynı tur geçer.	Anyone can pass through the vent to the other end: it counts as the walk, the ability stays. Someone who walks onto a vent end can still pass the same turn.
 Yanındaki ya da üstündeki kişi sürükler	Someone beside or on top of them drags them
 Oda raporu reddedildi: {0} · EMRİ İLET ile yeniden dene	Room report rejected: {0} · retry with SEND ORDERS
 Kırmızı ok, gözcünün telsizden bildirdiği robot hamlesi; sırasını SIRA düğmesi gösterir.	The red arrow is the robot move the lookout radioed in; the ORDER button shows the turn order.
 Seç, taşı, kullan: taşa tıkla, mavi kareye taşı, kartta yetenek satırıyla hedefe tıkla. EMRİ İLET emri telsizle iletir.	Select, move, use: click a piece, move to a blue tile, pick the ability row on the card and click the target. SEND ORDERS radios the order.
-Canı biten uzman düşer. Yanındaki onu kartın Sürükle satırıyla taşır: kaçışta kapıya sürükleyen Çık deyince gövde onunla çıkar. Tahtada yatan yerde kalır.	A specialist with no health falls. Drag them with the card's Drag row; at the door in the escape, Exit takes the body along. One left on the board stays behind.
-Yetenek satırına, sonra hedefe tıkla; önizleme sonucu gösterir. EMP kiti iter, Kanca çeker, herkes bitişik kasayı açar.	Pick the ability row, then a target to preview it. EMP kit pushes, Hook pulls, anyone opens an adjacent crate.
 İki kişi aynı tur bitişikten açar	Two adjacent people open it in one turn
 İki kişi aynı tur bitişikten kaldırır	Two adjacent people lift it in one turn
-EMP: ÇIK	EMP: EXIT
-Kartın en üstündeki Çık satırına tıkla: kişi tesisten çıkar. Çıkan kişi makinelere hedef olmaz.	Click the Exit row at the top of the card: the person leaves the facility. Machines can't target someone who has left.
-KANCA: ÇIK	HOOK: EXIT
-Kartta Çık satırına tıkla.	Click the Exit row on the card.
-YÜKLE KAPIYA YÜRÜ	LOAD: WALK TO THE DOOR
-Kartta Çık satırına tıkla. Yük onunla çıkar, baskın kazanılır.	Click the Exit row on the card. The load leaves with them and the raid is won.
 Çık	Exit
 kapıdan tesisten çıkar · adım harcamaz	leaves the facility through the door · costs no step
 baskın biter	raid ends

@@ -371,7 +371,8 @@ namespace Corrigible.Desk.Tests
                 Assert.LessOrEqual(max, 16, v.name + ": " + texture.name + " alfasının en büyük farkı (0–255)");
                 Assert.LessOrEqual(mean, 2.0, v.name + ": " + texture.name + " alfasının ortalama farkı (0–255)");
             }
-            Assert.AreEqual(23, count, "saydam ve dokulu malzeme (Ek5-C1'in 15'i, Ek5-G2a'nın 8'i)");
+            // SonSalter_DuvarHasari: yıkık modellerin tel örgüsü (WAYPOINT duvar_yikik m4, duvar2_yikik m5; PARAGON duvar_yikik m6; EDDY duvar3_yikik m6, m9)
+            Assert.AreEqual(28, count, "saydam ve dokulu malzeme (Ek5-C1'in 15'i, Ek5-G2a'nın 8'i, duvar hasarının 5'i)");
         }
 
         static (int max, double mean) AlphaDifference(Texture2D imported)

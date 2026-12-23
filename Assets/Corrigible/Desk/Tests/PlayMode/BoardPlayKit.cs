@@ -62,7 +62,6 @@ namespace Corrigible.Desk.Tests
 
         static string storage, previousStorage;
         static bool storageIsolated;
-        static TutorialPreferenceScope tutorialPrefs;
         static DeskLang previousLanguage;
         static int emptySceneCount;
 
@@ -77,7 +76,7 @@ namespace Corrigible.Desk.Tests
         /// <paramref name="tune"/> verilirse harekât, dengenin o değişiklikle kurulmuş bellek kopyasıyla açılır
         /// (<see cref="OverrideBalance"/>; ör. tesis baskını bayrağı; asset değişmez). İkisi birlikteyse önce harita anahtarı yazılır.
         /// </summary>
-        public static IEnumerator LoadDesk(uint seed = DefaultSeed, bool passBriefing = true, bool tutorial = false, int? mapGen = null,
+        public static IEnumerator LoadDesk(uint seed = DefaultSeed, bool passBriefing = true, int? mapGen = null,
             Action<Balance> tune = null)
         {
 #if !UNITY_EDITOR
@@ -85,7 +84,6 @@ namespace Corrigible.Desk.Tests
 #endif
             IsolateStorage();
             MuteHardwareMouse();
-            tutorialPrefs?.Dispose();tutorialPrefs=new TutorialPreferenceScope(tutorial);
             previousLanguage = DeskLoc.Instance.Lang;
             GameLaunch.Pending = GameLaunch.Mode.None;
 
@@ -241,7 +239,6 @@ namespace Corrigible.Desk.Tests
             Game = null; Rig = null; Surface = null; Desk = null; Presenter = null; Briefing = null; Events = null;
             if (DeskLoc.Instance.Lang != previousLanguage) DeskLoc.Instance.SetLanguage(previousLanguage);
             GameLaunch.Pending = GameLaunch.Mode.None;
-            tutorialPrefs?.Dispose();tutorialPrefs=null;
             if (balanceOverride != null) { Object.Destroy(balanceOverride); balanceOverride = null; }
             RestoreStorage();
             // Geçici denge yalnız bellekteydi: asıl asset'in değerleri testten önceki gibi kalmalı (bayraklar dahil)

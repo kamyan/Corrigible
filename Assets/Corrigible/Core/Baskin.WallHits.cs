@@ -10,8 +10,10 @@ namespace Corrigible.Core
     /// boş kare, duvar). Duvarlara doğrudan nişan alınmaz (plan duvarı puanlamaz); duvar yalnız bu yolla hasar alır. Düz duvar ilk vuruşta
     /// çatlar (<see cref="Cell.WallHits"/>, "wall-crack" Fx'i), <see cref="MoveRules.WallHits"/>'inci vuruşta yıkılır ("wall-break" Fx'i; zemin,
     /// moloz izi <see cref="BState.Rubble"/>, sonraki ziyarete kalıcı). Can çubuğu yoktur. Çift cidar, kepenk, sandık nişi, konteyner ve raf
-    /// dayanır. Duvara çarpma (itme) duvara işlemez; dinamit ve lokum eskisi gibi tek hamlede yıkar. Sızmacı (dönek uzman) bu kurala girmez.
-    /// RNG çekmez.
+    /// dayanır. 23 Aralık 2026'dan beri itilip düz duvara çarpan robot da (hangi tarafta olursa olsun: makine, tutsak) aynı sayaca bir vuruş
+    /// işletir (<see cref="SlamWall"/>; itme, koşu darbesi, Tampon, İtki, Mars süzülmesi, Yalpa'nın yatışı, yağda kayma). Ekip, köpek, aygıt ve
+    /// sızmacı çarpınca duvar etkilenmez; tahta kenarı sayılmaz. Dinamit ve lokum eskisi gibi tek hamlede yıkar. Sızmacı (dönek uzman) itilen
+    /// makine kuralına da girmez. RNG çekmez.
     /// </summary>
     public static partial class Baskin
     {
@@ -32,7 +34,7 @@ namespace Corrigible.Core
             if (AimLive(B, u)) u.Pushed = true;
         }
 
-        /// <summary>Düz duvar mı: itilen makinenin vuruşu onu çatlatır ve yıkar. Çift cidar, ağır kepenk, sandık nişi, konteyner ve raf
+        /// <summary>Düz duvar mı: itilen makinenin vuruşu ve duvara çarpan robot onu çatlatır ve yıkar. Çift cidar, ağır kepenk, sandık nişi, konteyner ve raf
         /// (Shelf bayraklı duvar) dayanır.</summary>
         public static bool WallBreakable(BState B, int x, int y)
         {
@@ -119,13 +121,29 @@ namespace Corrigible.Core
             }
         }
 
+        /// <summary>Robot gövdesi mi (türü makine türü): düşman makinesi ve kelepçeli tutsak evet; ekip, sızmacı, köpek ve aygıt hayır.</summary>
+        public static bool IsRobot(Unit u) => u?.Type != null && UnitTypes.TryGetValue(u.Type, out var t) && t.Side == 'e';
+
+        /// <summary>
+        /// 23 Aralık 2026 (geliştiricinin isteği): itilen ya da kayan robot düz duvara çarptı. Duvar, itilen makinenin vuruşuyla aynı sayaca bir
+        /// vuruş alır (<see cref="HitWall"/>, çarpma kipi): ilki çatlatır, <see cref="MoveRules.WallHits"/>'incisi yıkar. Robot çarpma hasarını
+        /// yine alır, yerinde kalır (açılan boşluğa girmez). Tahta kenarı, dayanıklı duvar ve robot olmayan birim sayılmaz (sessiz). Tavan
+        /// darbesini çağıran yazar (<see cref="Push"/>).
+        /// </summary>
+        static void SlamWall(BState B, Unit u, int x, int y, int[] d)
+        {
+            if (!Inb(x, y) || !IsRobot(u) || !WallBreakable(B, x, y)) return;
+            HitWall(B, u, x, y, d, slam: true);
+        }
+
         /// <summary>
         /// İtilen makinenin saldırısı duvara vardı. Düz duvarın vuruş sayacı artar: ilki çatlatır ("wall-crack", N vuruş sayısı),
         /// <see cref="MoveRules.WallHits"/>'incisi yıkar ("wall-break"; zemin, moloz izi, sayaç sıfırlanır). Dayanıklı duvar
         /// (<see cref="WallBreakable"/> değil) yalnız telsize düşer. Darbe tavan çatlağını tetikler (<see cref="Struck"/>). Moloz sıçramaz, yıkım
-        /// sayacı (oyuncunun) sayılmaz.
+        /// sayacı (oyuncunun) sayılmaz. <paramref name="slam"/> (duvara çarpan robot, <see cref="SlamWall"/>): telsiz satırı "çarptı" der,
+        /// tavan darbesini çağıran yazar.
         /// </summary>
-        static void HitWall(BState B, Unit e, int x, int y, int[] d)
+        static void HitWall(BState B, Unit e, int x, int y, int[] d, bool slam = false)
         {
             var c = CellAt(B, x, y);
             if (c.T != "wall") return;
@@ -135,16 +153,16 @@ namespace Corrigible.Core
             if (c.WallHits < SignatureRules(B).WallHits)
             {
                 AddFx(B, new Fx { K = "wall-crack", X = x, Y = y, Dx = d[0], Dy = d[1], Unit = e.Id, N = c.WallHits });
-                Say(B, Loc.F("{0} duvara vurdu: duvar çatladı.", name), "sys");
-                Struck(B, x, y, x, y);
+                Say(B, slam ? Loc.F("{0} duvara çarptı: duvar çatladı.", name) : Loc.F("{0} duvara vurdu: duvar çatladı.", name), "sys");
+                if (!slam) Struck(B, x, y, x, y);
                 return;
             }
             c.WallHits = 0;
             c.T = "floor";
             B.Rubble.Add(new Pt(x, y));
             AddFx(B, new Fx { K = "wall-break", X = x, Y = y, Dx = d[0], Dy = d[1], Unit = e.Id });
-            Say(B, Loc.F("{0} duvarı yıktı.", name), "sys");
-            Struck(B, x, y, x, y);
+            Say(B, slam ? Loc.F("{0} duvara çarptı: duvar yıkıldı.", name) : Loc.F("{0} duvarı yıktı.", name), "sys");
+            if (!slam) Struck(B, x, y, x, y);
         }
 
         /// <summary>Çatlak duvarlar (imzada yalnız varsa, "|W").</summary>

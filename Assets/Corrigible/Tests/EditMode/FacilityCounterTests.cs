@@ -330,7 +330,6 @@ namespace Corrigible.Tests
             uint a = Run(true, out var on);
             uint b = Run(false, out var off);
             Assert.AreEqual(b, a, "sayım ve öğrenme RNG çekmez");
-            Assert.AreEqual(off.S.Fon, on.S.Fon);
             Assert.AreEqual(off.S.Trust, on.S.Trust);
             Assert.AreEqual(1, on.Facility.Learned.Count);
             CollectionAssert.IsEmpty(off.Facility.Tally, "alt bayrak kapalı: liste dolmaz");

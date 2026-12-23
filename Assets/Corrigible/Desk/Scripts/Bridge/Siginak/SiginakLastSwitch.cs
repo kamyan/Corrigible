@@ -16,7 +16,7 @@ namespace Corrigible.Desk.Bridge
     /// Mars'tan son YZ'nin satırını basar (Mars finali, Docs/MARS-FINALI-TASARIMI.md §2).
     /// Damgadan önce Esc ya da sürüklemesiz sağ tık vazgeçer: kâğıt kalkar, kol yukarı, kapak kapanır, komut yazılmaz.
     /// <para>
-    /// Kilit (<see cref="LastSwitchViewBuilder.Lock"/>): harekât bitti, baskın, final sürüyor, rehber sürüyor, belge açık, masa meşgul,
+    /// Kilit (<see cref="LastSwitchViewBuilder.Lock"/>): harekât bitti, baskın, final sürüyor, belge açık, masa meşgul,
     /// Core'un gerekçesi (on iki bölge özgür değil). Kilitliyken KİLİTLİ bandı görünür, lamba söner, tık yalnız titretir. Simülasyonu yalnız okur; tek komutu
     /// <c>last_switch</c>. Kâğıdın ve kolun durumu kayda girmez (kayıttan devamda kol yukarıda, kâğıt kapalı).
     /// </para>
@@ -39,7 +39,6 @@ namespace Corrigible.Desk.Bridge
         [SerializeField] BriefingView order;
         [SerializeField] TelexFeed telex;
         [Header("Kilit kaynakları")]
-        [SerializeField] SiginakTutorial tutorial;
         [SerializeField] SiginakShiftClose shiftClose;
         [SerializeField] SiginakShelterEvent shelterEvent;
         [SerializeField] SiginakAdmission admission;
@@ -106,7 +105,6 @@ namespace Corrigible.Desk.Bridge
         LastSwitchViewBuilder.LockInputs Inputs() => new LastSwitchViewBuilder.LockInputs
         {
             RaidLoaded = RaidLauncher.IsRaidLoaded,
-            Tutorial = tutorial != null && tutorial.isActiveAndEnabled && tutorial.Active,
             Story = game != null && game.StoryHold || briefing != null && briefing.Busy,
             DeskBusy = shiftClose != null && shiftClose.Busy || shelterEvent != null && shelterEvent.isActiveAndEnabled && shelterEvent.Busy ||
                 admission != null && admission.isActiveAndEnabled && admission.Busy ||

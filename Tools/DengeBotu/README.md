@@ -138,8 +138,8 @@ Camp8 her baskın için ayrıca bir `R\t` satırı yazar (`RAIDS=0` kapatır): k
 `rescued` (bugün kendiliğinden kurtarılan düşen: tesis kipinde taşınmazsa ölür), `died`, `collat`, `again` (karşı
 saldırıdan sonra yeniden alınan sektör), `event`, `end` (zafer, cekilme, sure, tasiyici: ikmal kaçışında taşıyıcı düştü, ekip: bütün ekip düştü, diger: ikmal
 kasası imha edildi). Harekât satırına aynı
-sayaçların toplamı ve `recapRaids`, `recapSectors`, `recapRegions`, `recapFunds`, `recapTrust` (yeniden tamamlanan bölgenin
-bugün yeniden verdiği fon ve güven; güven tavanla kırpılmış etkin paydır) eklenir. Sayaçlar `RaidBot.OnTurn` kancasından okunur; oyun kodu değişmez.
+sayaçların toplamı ve `recapRaids`, `recapSectors`, `recapRegions`, `recapTrust` (yeniden tamamlanan bölgenin
+bugün yeniden verdiği güven; tavanla kırpılmış etkin paydır; `recapFunds` 23 Aralık 2026'da fonla birlikte kalktı) eklenir. Sayaçlar `RaidBot.OnTurn` kancasından okunur; oyun kodu değişmez.
 
 ```bash
 PICK=rastgele PAR=10 Tools/DengeBotu/kos.sh <(grep '^t0gen' Tools/DengeBotu/tesis0.txt)
@@ -159,7 +159,7 @@ raporlarından toplanır (`ResolveRaid`).
   kırıp hedefe ve kapıya varmak süreye bir tur payla sığıyorsa Teknisyen'e kırma hedefi verir, `hep` donanım sağlamsa her zaman,
   `hic` donanıma hiç dokunmaz (sabotaj, EMP, dinamit hedefi olmaz). Hedef, odaya girişte bir kez seçilir; `kir` süreye sığmaz olunca turun başında bırakır (R satırındaki `goals` ilk seçimi sayar). Eski tahtada etkisiz.
 - **`REPLAY=1`**: her harekâtın sonunda kayıt baştan yeniden oynatılır (`Replay.Restore`, kayıt nesnesiyle; Mono'da
-  JsonUtility yok). Başarısız komut olmamalı ve gün, fon, güven, alarm, RNG, baskın günlüğü (başarı, oda raporları) ve kişilerin
+  JsonUtility yok). Başarısız komut olmamalı ve gün, güven, alarm, RNG, baskın günlüğü (başarı, oda raporları) ve kişilerin
   canı/durumu eşit olmalı; değilse istisna. `C` satırına `replay=ok` eklenir.
 - **`R` satırı** (yalnız tesiste ekler; eski anahtarlar aynı, `turns` ve `max` odaların toplamı):
 

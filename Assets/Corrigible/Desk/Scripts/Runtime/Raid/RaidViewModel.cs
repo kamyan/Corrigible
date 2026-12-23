@@ -186,7 +186,7 @@ namespace Corrigible.Desk
         /// geçiş sırasıyla. Ek 5 (Ek5-B6b): makaralı teyp kalktı, veri durur. Örnek tahtada boş.</summary>
         public int[] TapeSheets = Array.Empty<int>();
         public string Phase, OpenPanel, AbilityTip, Status;
-        /// <summary>KURALLAR kartı ekranda. Sağ alta dek uzar: inceleme kartı ve oradaki rehber notu o sırada gizlidir (Ek5-V233).</summary>
+        /// <summary>KURALLAR kartı ekranda. Sağ alta dek uzar: inceleme kartı o sırada gizlidir (Ek5-V233).</summary>
         public bool RulesOpen => OpenPanel == "rules" && !Finished;
         /// <summary>Kartın açık sayfası BU ODADA mı (Ek5-I6a); bölümleri <see cref="RoomRules"/>'ta, yalnız kart açıkken dolu.</summary>
         public bool RulesRoom;

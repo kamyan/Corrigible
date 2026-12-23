@@ -805,6 +805,100 @@ namespace Corrigible.Desk.Tests
             Assert.IsEmpty(low, string.Join("; ", low) + "\n" + log);
         }
 
+        /// <summary>
+        /// 22 Aralık 2026 (geliştiricinin raporu: önündeki bakım robotu yüzünden H'ye tıklanmıyordu): önde duran makinenin ya da uyanma
+        /// hayaletinin seçim kutusu arkasındaki ekip biriminin görünen gövdesini örtmez (<c>RaidBoard3D.SeenUnit</c>). Ekranda birimin hemen önüne
+        /// (kameraya en yakın çapraz kare) bakım robotu, dron ya da uyanma hayaleti konur. Birimin görünen modeline giden ışınların en az %99'u
+        /// birimin karesini seçer (kural öncesi robotta %91'di); kural öncesi öndekini seçen, öndekinin görünen gövdesine giden ışınlar onda kalır
+        /// (dronun kutusundan taşan pervanelerinin arkasındaki kare zaten eskiden de seçiliyordu, sayılmaz). Kurulum örtmeyi sınar: birimin
+        /// görünen ışınlarının %2'sinden çoğu kural öncesi öndekini seçer (yoksa kural olmadan da %99 tutardı). Tahtada duvar ve nesne yok, oda
+        /// olayının nozulları arkadaki köşede: kural öncesi sonuç ilk çarpılan kare ya da parçanın karesidir.
+        /// </summary>
+        [Test]
+        public void Units_AMachineInFront_DoesNotHideTheUnitBehind()
+        {
+            var log = new StringBuilder(); var low = new List<string>();
+            var scene = EditorSceneManager.OpenScene("Assets/Corrigible/Scenes/Baskin.unity", OpenSceneMode.Additive);
+            try
+            {
+                var live = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<LiveRaidDataSource>(true)).Single();
+                var sim = FacilityDeskKit.Reach(79, "weu");
+                FacilityDeskKit.StartFirst(sim);
+                live.OpenFacilityForValidation(sim);
+                var board = live.Board; var B = live.State; var cam = board.Camera;
+                foreach (var c in B.Cells) { c.T = "floor"; c.O = null; c.Shelf = c.Cloud = c.Melt = c.Flood = false; c.Belt = 0; }
+                // Odanın olayı (bulut) iki nozul kurar: kameradan uzak köşeye
+                B.Ev.P = B.Ev.Q = new Baskin.Pt(7, 0);
+                var unit = B.Units.First(u => u.Side == 'p' && !u.Dead && !u.Out && !Baskin.IsDog(u));
+                B.Units.RemoveAll(u => u != unit);
+                unit.X = 3; unit.Y = 3;
+                var flat = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
+                var front = (from dy in new[] { -1, 0, 1 } from dx in new[] { -1, 0, 1 } where dx != 0 || dy != 0
+                             orderby Vector3.Dot(RaidBoard3D.W(3 + dx, 3 + dy) - RaidBoard3D.W(3, 3), flat) select (x: 3 + dx, y: 3 + dy)).First();
+                foreach (var type in new[] { "bakim", "dron", "uyanma" })
+                {
+                    bool wake = type == "uyanma";
+                    var t = Baskin.UnitTypes[wake ? "dron" : type];
+                    var machine = wake ? null : new Baskin.Unit { Id = B.NextId++, Type = type, Side = 'e', X = front.x, Y = front.y, Hp = t.Hp, Max = t.Hp, Armor = t.Armor };
+                    if (machine != null) B.Units.Add(machine);
+                    var marks = new RaidBoard3D.Marks();
+                    if (wake) marks.Spawns.Add(front.y * Baskin.N + front.x);
+                    board.Build(B); board.Sync(B, marks);
+                    Physics.SyncTransforms();
+                    var mine = board.UnitPiece(unit.Id).gameObject;
+                    var theirs = wake ? board.WakeGhosts.Single(g => g.key == front.y * Baskin.N + front.x).model : board.UnitPiece(machine.Id).gameObject;
+                    var meshes = new List<(MeshCollider mc, GameObject owner)>(); var rays = new List<(Ray ray, GameObject owner)>();
+                    try
+                    {
+                        foreach (var owner in new[] { mine, theirs })
+                            foreach (var f in owner.GetComponentsInChildren<MeshFilter>())
+                                if (f.sharedMesh != null && f.GetComponent<MeshRenderer>() is MeshRenderer r && r.enabled && f.GetComponent<TMP_Text>() == null)
+                                { var mc = new GameObject("ağ", typeof(MeshCollider)).GetComponent<MeshCollider>(); mc.transform.SetParent(f.transform, false); mc.sharedMesh = f.sharedMesh; meshes.Add((mc, owner)); }
+                        Physics.SyncTransforms();
+                        var at = (RaidBoard3D.W(3, 3) + RaidBoard3D.W(front.x, front.y)) * 0.5f;
+                        for (int j = 0; j < 80; j++)
+                            for (int i = 0; i < 60; i++)
+                            {
+                                var ray = cam.ViewportPointToRay(cam.WorldToViewportPoint(at + cam.transform.right * ((i + 0.5f) / 30 - 1) * 0.9f + cam.transform.up * ((j + 0.5f) / 40 - 1) * 1.4f));
+                                float best = 200; GameObject seen = null;
+                                foreach (var (mc, owner) in meshes) if (mc.Raycast(ray, out var h, best)) { best = h.distance; seen = owner; }
+                                if (seen != null) rays.Add((ray, seen));
+                            }
+                    }
+                    finally { foreach (var (mc, _) in meshes) Object.DestroyImmediate(mc.gameObject); Physics.SyncTransforms(); }
+                    var hits = new RaycastHit[16];
+                    (int, int)? Before(Ray ray)
+                    {
+                        int n = Physics.RaycastNonAlloc(ray, hits, 200f);
+                        foreach (var h in hits.Take(n).OrderBy(h => h.distance))
+                        {
+                            if (h.collider.GetComponentInParent<RaidCell>() is RaidCell c) return (c.X, c.Y);
+                            if (h.collider.GetComponentInParent<RaidPiece>() is RaidPiece p) return (p.X, p.Y);
+                        }
+                        return null;
+                    }
+                    var own = rays.Where(r => r.owner == mine).ToList(); var other = rays.Where(r => r.owner == theirs).ToList();
+                    int covered = own.Count(r => Before(r.ray) == front);
+                    float share = own.Count(r => Pick(board, r.ray) is (int, int) p && p == (3, 3)) / (float)own.Count;
+                    var kept = other.Where(r => Before(r.ray) == front).ToList();
+                    int lost = kept.Count(r => Pick(board, r.ray) != front);
+                    int behind = other.Count(r => Pick(board, r.ray) is (int, int) p && p == (3, 3));
+                    int stolen = other.Count(r => Pick(board, r.ray) is (int, int) p && p == (3, 3) && Before(r.ray) != (3, 3));
+                    log.AppendLine($"{type} önde {front}: birim {share:P1} / {own.Count} (kural öncesi makineyi seçen {covered}); makinenin gövdesi: kural öncesi "
+                                   + $"makinede {kept.Count} / {other.Count}, bunlardan kaybedilen {lost}; birimin karesini seçen {behind}, kural öncesi seçmeyen {stolen}");
+                    Assert.Greater(own.Count, 100, type); Assert.Greater(other.Count, 100, type);
+                    if (covered * 50 <= own.Count) low.Add($"{type}: kurulum örtmeyi sınamıyor ({covered} / {own.Count})");
+                    if (share < 0.99f) low.Add($"{type}: birim {share:P1}");
+                    if (lost > kept.Count / 100) low.Add($"{type}: makinenin gövdesinden kaybedilen {lost}");
+                    if (stolen > other.Count / 100) low.Add($"{type}: makinenin gövdesinden birime yeni kayan {stolen}");
+                    if (machine != null) B.Units.Remove(machine);
+                }
+            }
+            finally { EditorSceneManager.CloseScene(scene, true); }
+            TestContext.WriteLine(log.ToString());
+            Assert.IsEmpty(low, string.Join("; ", low) + "\n" + log);
+        }
+
         /// <summary>Nesneler karelerinde: kutuları en çok tasarımın kendi taşması kadar taşar (GLB'lerin ölçüsü), çarpıştırıcıları karesini söyler.</summary>
         [Test]
         public void Objects_StayInTheirSquares()

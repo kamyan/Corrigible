@@ -17,7 +17,7 @@ namespace Corrigible.Desk.Tests
     {
         static Simulation New()
         {
-            var sim = LegacySimulation.NewGame(77, new Balance { shelterEventsEnabled = false, startFon = 100 });
+            var sim = LegacySimulation.NewGame(77, new Balance { shelterEventsEnabled = false });
             while (sim.S.Day < 3) sim.Step();
             sim.S.Door.Visit = null;
             return sim;
@@ -188,7 +188,7 @@ namespace Corrigible.Desk.Tests
             Knock(sim, "kurye");
             var before = ShiftReportBuilder.Capture(sim);
             sim.Step();
-            var input = ShiftReportBuilder.Input(sim, before, ShiftReportBuilder.Ledger(sim), null);
+            var input = ShiftReportBuilder.Input(sim, before, null);
             Assert.AreEqual("kurye", input.door.Single().card);
             var d = ShiftReportBuilder.Build(input);
             var row = d.Teams.Last();

@@ -169,19 +169,17 @@ namespace Corrigible.Desk.Bridge
         static string Kind(LiberationSectorState s) => s.MissionKind == "loot" ? Loc.T("YAĞMA") : Loc.T("SUNUCU YIKIMI");
         static SlipReward Reward(double amount, string unit) => new SlipReward { Amount = DeskFormat.Signed(amount, 0), Unit = unit, Zero = amount == 0 };
 
-        /// <summary>Ek 4 · E3 4d (tasarım K23): kartlı fişin ÖDÜL öğesi tek ondalıkla ("+10,0"; satırda "FON +10,0").</summary>
+        /// <summary>Ek 4 · E3 4d (tasarım K23): kartlı fişin ÖDÜL öğesi tek ondalıkla ("+3,0"; satırda "HAMMADDE +3,0").</summary>
         static SlipReward BoardReward(double amount, string unit) => new SlipReward { Amount = DeskFormat.Signed(amount, 1), Unit = unit, Zero = amount == 0 };
 
         /// <summary>
         /// SAHA satırları (S2): bölge özelliği, bölge olayı, imza makinesi (kare çerçeveli işaretleriyle) ve tehdit kademesi.
         /// Üzerine gelince oyundaki açıklama. <paramref name="noEvent"/>: eğitim baskını olaysızdır (fişte de OLAY satırı yok).
-        /// <paramref name="tutorial"/>: sıradaki emir eğitim odasında (<see cref="Simulation.NextRaidIsTutorial"/>): bölge özelliği, olay ve imza
-        /// makinesi o odada yok, satırları da yok; tehdit satırı kalır.
         /// </summary>
-        public static void Fields(Simulation sim, string regionId, List<SlipField> into, bool noEvent = false, bool tutorial = false)
+        public static void Fields(Simulation sim, string regionId, List<SlipField> into, bool noEvent = false)
         {
             var def = GameData.Region(regionId);
-            if (!tutorial && def.Trait != null && Baskin.RegionTraits.TryGetValue(def.Trait, out var trait))
+            if (def.Trait != null && Baskin.RegionTraits.TryGetValue(def.Trait, out var trait))
             {
                 string name = Loc.T(trait.Name);
                 into.Add(new SlipField
@@ -191,7 +189,7 @@ namespace Corrigible.Desk.Bridge
                 });
             }
             // Tesis aşama 12: emre yazılan şart (Simulation.RegionEvent; bölge olayları kapalıyken null)
-            string evId = noEvent || tutorial ? null : FacilityConditionText.EventOf(sim, regionId);
+            string evId = noEvent ? null : FacilityConditionText.EventOf(sim, regionId);
             if (evId != null && Baskin.RegionEvents.TryGetValue(evId, out var ev))
             {
                 string name = Loc.T(ev.Name);
@@ -201,7 +199,7 @@ namespace Corrigible.Desk.Bridge
                     HoverTitle = Loc.F("OLAY · {0}", DeskText.Upper(name)), HoverLine = Loc.T(ev.Desc),
                 });
             }
-            string signature = tutorial ? null : sim.RegionSignature(regionId);
+            string signature = sim.RegionSignature(regionId);
             if (signature != null && Baskin.UnitTypes.TryGetValue(signature, out var enemy))
             {
                 string name = enemy.Name;
@@ -334,13 +332,11 @@ namespace Corrigible.Desk.Bridge
             // Bina satırının üzerine gelince binanın notu (bilgi fişinde de)
             d.BuildingHoverTitle = Loc.F("BİNA · {0}", DeskText.Upper(GameData.Region(regionId).Building));
             // Tesis aşama 12: şartın notu (Simulation.RegionNote: oynanan şart bugünkü olaydan farklıysa tesis notu, değilse binanın notu)
-            // Öğretici baskın (inceleme, 21 Aralık 2026): eğitim odasında bölge olayı yok; not olayı anlatmaz
-            bool tutorial = front && next != null && sim.NextRaidIsTutorial(next);
-            d.BuildingHoverLine = tutorial ? Loc.T("Bu baskın eğitim odasında: yerler sabit, bölgenin olayı ve imzası yok.") : sim.RegionNote(regionId);
+            d.BuildingHoverLine = sim.RegionNote(regionId);
             d.Progress = area.Completed
                 ? Loc.F("SEKTÖRLER {0}/{1} · ÖZGÜR", captured, count)
                 : Loc.F("SEKTÖRLER {0}/{1} · İŞGAL {2}", captured, count, DeskFormat.Percent(occupation, captured > 0 ? 1 : 0));
-            Fields(sim, regionId, d.Fields, fixedSquad, tutorial);
+            Fields(sim, regionId, d.Fields, fixedSquad);
             // Ek 4 · E3 4d (tasarım K23, cevap Q7): ÖNLEM satırı KAZANIM'dan önce (önlem defteri açıkken, önlem ya da YZ gözlemi varken;
             // tesis aşama 10'un K37 sırası KAZANIM → ÖNLEM idi). Fiş beş SAHA satırıyla sığar: iki satır beş yuvayı aşacaksa KAZANIM ile
             // tek satır (K37'nin birleşmesi, değişmedi)
@@ -355,7 +351,7 @@ namespace Corrigible.Desk.Bridge
             }
             foreach (var s in area.Sectors)
             {
-                // Karar 3: cephedeki ilk alınmamış sektör fon ya da ekip eksik olsa da BASKINA HAZIR; düğme gerekçeyle kapalı
+                // Karar 3: cephedeki ilk alınmamış sektör ekip eksik olsa da BASKINA HAZIR; düğme gerekçeyle kapalı
                 var mark = s.Captured ? SectorMark.Retaken : front && next == s ? SectorMark.Ready : SectorMark.Locked;
                 d.Sectors.Add(new SlipSector
                 {
@@ -388,17 +384,14 @@ namespace Corrigible.Desk.Bridge
                 : Loc.T("Sunucu çekirdeğini yık; ekibi çıkışa ulaştır.");
             // Mars finali: kanadın görevi ve şartın hatırlatması
             if (MarsText.Is(regionId)) d.Task = MarsText.SlipTask(next);
-            d.Cost = Loc.F("{0} fon", N(b.liberationRaidCost));
-            // Ek 4 · E3 4d (tasarım K23): kartlı fişin BEDEL sütunu "FON 12,0" (tek ondalık; "1 vardiya" oyunda veri değil, yazılmaz)
-            if (sim.Board != null) d.Cost = Loc.F("{0} {1}", Loc.T("FON"), DeskFormat.Number(b.liberationRaidCost, 1));
-            bool last = captured == count - 1;
+            // BEDEL: "1 vardiya" (fon 23 Aralık 2026'da kalktı; geliştiricinin seçimi). Tasarım K23'ün "FON 12,0 · 1 vardiya"sının kalan yarısı:
+            // baskın vardiyanın tek baskın hakkını harcar, ekip sonraki vardiyada döner. BEDEL ile ÖDÜL aynı blokta: boş bedel ödülü de gizlerdi
+            d.Cost = Loc.T("1 vardiya");
             // Ödül 2 × 2 (S2): yeşil miktar + birim
             if (sim.Board != null)
             {
                 bool loot = next.MissionKind == "loot";
                 d.Planning = true;
-                // Tesis aşama 11 (§9.3): yeniden alınan bölgenin fonu ikinci kez verilmez (Core RegionFundsDue; savunma kapalıyken hep true)
-                d.Rewards.Add(BoardReward((loot ? b.liberationLootFunds : b.liberationServerFunds) + (last && !MarsText.Is(regionId) && sim.RegionFundsDue(regionId) ? b.liberationCaptureFunds : 0), Loc.T("fon")));
                 d.Rewards.Add(BoardReward(loot ? b.boardLootSupplies : 0, Loc.T("erzak")));
                 var amounts = RaidPaperFacts.Nominal(sim, loot);
                 for (int i = 0; i < amounts.Length; i++) d.Rewards.Add(BoardReward(amounts[i], PlanningBoardData.MaterialName(PlanningBoardData.MaterialKinds[i])));
@@ -407,16 +400,13 @@ namespace Corrigible.Desk.Bridge
             {
             if (next.MissionKind == "loot")
             {
-                d.Rewards.Add(Reward(b.liberationLootFunds, Loc.T("fon")));
                 d.Rewards.Add(Reward(sim.Board != null ? b.boardLootMetal + b.boardLootCircuits + b.boardLootCloth + b.boardLootChemicals : b.shelterLootMaterials, Loc.T("malzeme")));
                 d.Rewards.Add(Reward(sim.Board != null ? b.boardLootSupplies : b.shelterLootSupplies, Loc.T("erzak")));
                 if (sim.Board == null) d.Rewards.Add(Reward(b.shelterLootResidents, Loc.T("kurtulan")));
             }
             else
             {
-                d.Rewards.Add(Reward(b.liberationServerFunds, Loc.T("fon")));
                 d.Rewards.Add(Reward(sim.Board != null ? b.boardServerMetal + b.boardServerCircuits + b.boardServerCloth + b.boardServerChemicals : b.shelterServerMaterials, Loc.T("malzeme")));
-                if (last && sim.RegionFundsDue(regionId)) d.Rewards.Add(Reward(b.liberationCaptureFunds, Loc.T("fon · bölge özgür")));
             }
 
             }
@@ -450,14 +440,10 @@ namespace Corrigible.Desk.Bridge
 
             d.HasAction = true;
             d.Action = Loc.T("BASKIN EMRİ VER");
-            d.ActionCost = Loc.F("{0} fon", DeskFormat.Signed(-b.liberationRaidCost, 0));
             bool short_ = sim.Board == null && chosen.Count < Simulation.PickCount;
             string why = short_ ? Loc.T("Teknisyen'in yanına iki uzman seç.") : sim.LiberationRaidCheck(next.Id, Simulation.PickKey(chosen));
-            // Karar 7: eksik yalnız fonsa düğme açık kalır (basınca komut çağrılmaz, FON titrer); başka gerekçede devre dışı
-            d.ActionState = why == null ? SlipActionState.Ready
-                : !short_ && TelexReasons.RaidFundsOnly(sim, next.Id) ? SlipActionState.Shortfall : SlipActionState.Disabled;
-            if (d.ActionState == SlipActionState.Shortfall)
-                d.Shortfall = Loc.F("Fon yetersiz · {0} gerekli", N(b.liberationRaidCost));
+            // Gerekçe varsa düğme devre dışı (Karar 7'nin fon eksiği kipi 23 Aralık 2026'da fonla birlikte kalktı)
+            d.ActionState = why == null ? SlipActionState.Ready : SlipActionState.Disabled;
             if (d.ActionState == SlipActionState.Disabled)
                 d.ActionNote = field ? Loc.T("SAHADA") : team != null && !back && !sim.SquadCanRaid(team) ? Loc.T("TEKNİSYEN YARALI")
                     : short_ && !back ? Loc.T("KADRO EKSİK") : Loc.T("EKİP HAZIR DEĞİL");
@@ -478,8 +464,8 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>
-        /// Tesis aşama 11 (§8.3): görev fişinin kuşatma kipi. Kod "KARŞI SALDIRI · OP-nn", görev "SAVUNMA · nn SEKTÖR", bedel "fon yok ·
-        /// vardiyanın baskın hakkı", ödül yok; SAHA: bölge, imza, DALGA, İZ, RÖLE (beş yuva); sektör satırında kuşatılan kanat "KUŞATMA".
+        /// Tesis aşama 11 (§8.3): görev fişinin kuşatma kipi. Kod "KARŞI SALDIRI · OP-nn", görev "SAVUNMA · nn SEKTÖR", bedel "baskın hakkı"
+        /// (vardiyanın baskın hakkı; fon 23 Aralık 2026'da kalktı), ödül yok; SAHA: bölge, imza, DALGA, İZ, RÖLE (beş yuva); sektör satırında kuşatılan kanat "KUŞATMA".
         /// Asıl eylem SAVUN (kadro raporu, sonra savunma emri; gerekçe <see cref="Simulation.DefendSectorCheck"/>), ikinci düğme BIRAK
         /// (gerekçe <see cref="Simulation.YieldSectorCheck"/>; onayı bağlayıcı tutar). Savunma sürerken düğmeler kapalı, damga SAHADA.
         /// </summary>
@@ -623,13 +609,14 @@ namespace Corrigible.Desk.Bridge
                         Good = good, Missing = m.Missing, Status = m.Missing ? Loc.T("KADRO EKSİK") : person.Down > 0 ? Loc.T("YATIYOR") : good ? Loc.T("SAĞLAM") : Loc.T("YARALI") });
                 }
             }
-            // Odada klavye ipucu yok (Enter onaylar, Esc vazgeçer ama yazılmaz); düğmede fişteki gibi bedel
+            // Odada klavye ipucu yok (Enter onaylar, Esc vazgeçer ama yazılmaz). Baskının bedeli yok (fon 23 Aralık 2026'da kalktı): düğmede
+            // bedel yazısı boş ve gizli; savunmada süre yazar
             d.Action = Loc.T("BASKINA ÇIK");
-            d.ActionCost = Loc.F("{0} fon", DeskFormat.Signed(-sim.B.liberationRaidCost, 0));
+            d.ActionCost = null;
             d.Cancel = Loc.T("Vazgeç");
             if (siege != null)
             {
-                // Savunma emri fon istemez; düğme "SAVUNMAYA ÇIK", bedel yerine süre
+                // Savunma emri: düğme "SAVUNMAYA ÇIK", bedel yerine süre
                 d.Siege = true;
                 d.Sector = Loc.F("{0:00} {1} · {2}", next.Index + 1, DeskText.Upper(next.Name), Loc.T("SAVUNMA"));
                 d.Action = FacilityDefenseText.ReportAction;

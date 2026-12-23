@@ -9,7 +9,8 @@ namespace Corrigible.Desk
     /// Kadro raporu: BASKIN EMRİ VER'e basınca görev fişinin iç yanında (fiş solda ise sağında) açılan kâğıt; emir ancak burada
     /// onaylanınca verilir. Görev fişinin kâğıt dili (kırmızı başlık çizgisi, kesik ayraç, mürekkep düğme), +1,2° dönük; Rev6 3.11: üst
     /// kenarı fişin üst kenarının 10 px altında (paftalar alt köşede kalır); fiş kayarken onunla gider. Başlıkta bölge ve sektör, her uzman için disk + ad + durum
-    /// (sağlam yeşil, öteki kırmızı); altta “BASKINA ÇIK” (sağında bedel, fişteki gibi) ve “Vazgeç”. Odada klavye ipucu yok:
+    /// (sağlam yeşil, öteki kırmızı); altta “BASKINA ÇIK” ve “Vazgeç”; düğmenin sağındaki bedel yalnız savunmada ("3 dalga"; baskının bedeli
+    /// 23 Aralık 2026'da fonla birlikte kalktı, boş bedel gizlenir). Odada klavye ipucu yok:
     /// Enter ve Esc bağlayıcıda. Açılışta 12 px yukarıdan oturup belirir (motion.slipOpenS). Kararı bağlayıcı verir.
     /// </summary>
     public sealed class SquadReportSlip : MonoBehaviour
@@ -101,6 +102,7 @@ namespace Corrigible.Desk
             }
             actionLabel.text = d.Action ?? "";
             actionCost.text = d.ActionCost ?? "";
+            actionCost.gameObject.SetActive(!string.IsNullOrEmpty(d.ActionCost));
             cancelLabel.text = d.Cancel ?? "";
             if (opening)
             {

@@ -9,6 +9,8 @@ namespace Corrigible.Desk
     /// TUR panelinin altındaki TELSİZ İSTASYONLARI paneli (20 Aralık 2026): korunan üç istasyonun simgesi ve can kareleri, sağ üstte ayakta kalanların
     /// sayısı. Üçü de yıkılırsa baskın kaybedilir. Tasarımda yoktur (tasarımın tur sınırının yerine geldi): çeliği, yazısı ve can kareleri HUD'un
     /// öbür panellerininki; ölçüler raid_tokens <c>hud.ek5.station</c>'da. Yalnız <see cref="RaidViewModel.Stations"/>'ı gösterir; kuralı bilmez.
+    /// Simge telsiz istasyonunun <c>ikon_telsiz</c>'i (22 Aralık 2026, SonSalter_TelsizIstasyonu PROMPT §3): 20 × 20, eski 26 px simgenin ortasında
+    /// (<c>icon.xPx</c>, <c>icon.yPx</c>, <c>icon.sizePx</c>).
     /// </summary>
     public sealed class RaidStationPanelView : MonoBehaviour
     {
@@ -33,6 +35,7 @@ namespace Corrigible.Desk
             foreach (var s in stations) { if (!s.Broken) standing++; max = Mathf.Max(max, s.Max); }
             float pip = t.Number(Key + "pipPx"), step = pip + t.Number(Key + "pipGapPx"), lead = t.Number(Key + "pipsXPx");
             float pad = t.Number(Key + "xPx"), width = t.Number(Key + "widthPx");
+            float iconX = t.Number(Key + "icon.xPx"), iconY = -t.Number(Key + "icon.yPx"), iconSize = t.Number(Key + "icon.sizePx");
             // Siper'le canı artan istasyonda (4 ve üstü) panel genişler
             float group = Mathf.Max((width - 2 * pad) / stations.Length, lead + max * step + t.Number(Key + "gapPx"));
             width = Mathf.Max(width, 2 * pad + stations.Length * group - t.Number(Key + "gapPx"));
@@ -53,7 +56,8 @@ namespace Corrigible.Desk
                 if (used)
                 {
                     icons[i].color = stations[i].Broken ? off : alive;
-                    icons[i].rectTransform.anchoredPosition = new Vector2(x, icons[i].rectTransform.anchoredPosition.y);
+                    icons[i].rectTransform.anchoredPosition = new Vector2(x + iconX, iconY);
+                    icons[i].rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
                 }
                 for (int k = 0; k < each; k++)
                 {

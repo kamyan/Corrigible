@@ -87,7 +87,7 @@ namespace Corrigible.Tests
         [Test]
         public void RaidOrder_CarriesRegionTraitSignatureAndTier()
         {
-            var sim = LegacySimulation.NewGame(3, new Balance { shelterEventsEnabled = false, startFon = 100 });
+            var sim = LegacySimulation.NewGame(3, new Balance { shelterEventsEnabled = false });
             Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);
             var p = sim.S.Raid.Params;
             CollectionAssert.AreEqual(new[] { "guvenli" }, p.Traits, "kademe 1: yalnız bölge özelliği");
@@ -259,7 +259,7 @@ namespace Corrigible.Tests
         [Test]
         public void ShelterLevels_OpenWithLiberatedRegions()
         {
-            var sim = LegacySimulation.NewGame(5, new Balance { shelterEventsEnabled = false, startFon = 500, shelterStartMaterials = 100 });
+            var sim = LegacySimulation.NewGame(5, new Balance { shelterEventsEnabled = false, shelterStartMaterials = 100 });
             Assert.IsTrue(sim.ShelterUpgrade(ShelterLogic.Workshop).Ok, "onarım (seviye 1) açık");
             Assert.AreEqual(Loc.F("Seviye {0} için {1} özgür bölge gerekiyor (şimdi {2}).", 2, sim.B.shelterLevel2Regions, 0),
                 sim.ShelterUpgradeCheck(ShelterLogic.Workshop));

@@ -27,7 +27,7 @@ namespace Corrigible.Desk.Bridge
     /// Giriş dizisi (M3; Ek 4 E1 adım 7, tokens › motion.entrance.m3): kart saate basılır, zil çalar; kart M2'de basıldıysa kamera
     /// damgada M0'a döner (K36), M0'da basıldıysa kıpırdamaz; lambalar önce sağ, sonra sol söner (camları ışıktan yavaş), ardından uzak
     /// dolgu (ortam ışığı ve yansıma onlarla birlikte söner, başlık lekesi yandıkça bir tabanın altına inmez); başlık lekesi önce
-    /// titleHalfLevel'e çıkar, en son söner; ekran #050505'e kararır, ortasında "SON ŞALTER" hayaleti belirir (K37); DeskGame (yüklemesi
+    /// titleHalfLevel'e çıkar, en son söner; ekran #050505'e kararır, ortasında oyunun adının ("CORRIGIBLE", iki dilde aynı) hayaleti belirir (K37); DeskGame (yüklemesi
     /// tıkla başladı) niyetle (<see cref="GameLaunch"/>) ve damga anıyla açılır, örtü ve hayalet geçişte kalır (<see cref="EntranceVeil"/>),
     /// K1 masa lambası damgadan deskLampAtS sonra yanınca kalkar (Ek 4 · E1 8d).
     /// </para>
@@ -87,7 +87,7 @@ namespace Corrigible.Desk.Bridge
         [Tooltip("Tam ekran siyah örtü (Overlay; rengi motion.entrance.m3.fadeHex).")] [SerializeField]
         Image fade;
 
-        [Tooltip("Örtünün çocuğu \"SON ŞALTER\" hayaleti: M3'te kararmayla birlikte 0 → ghostAlpha (K37).")] [SerializeField]
+        [Tooltip("Örtünün çocuğu \"CORRIGIBLE\" hayaleti (oyunun adı, iki dilde aynı): M3'te kararmayla birlikte 0 → ghostAlpha (K37).")] [SerializeField]
         TMP_Text ghostTitle;
 
         Phase phase = Phase.Intro;
@@ -119,7 +119,6 @@ namespace Corrigible.Desk.Bridge
         {
             GameLaunch.Pending = GameLaunch.Mode.None;
             GameLaunch.StampedAt = null;
-            GameLaunch.Guided = true;
             rightBase = rightLamp.Select(l => l != null ? l.intensity : 0).ToArray();
             leftBase = leftLamp.Select(l => l != null ? l.intensity : 0).ToArray();
             titleBase = titleLights.Select(l => l != null ? l.intensity : 0).ToArray();
@@ -144,7 +143,6 @@ namespace Corrigible.Desk.Bridge
             clock.ClockClicked += Continue;
             clock.ContinueChosen += Continue;
             clock.NewChosen += NewCampaign;
-            clock.ChoiceOpened += ChoiceOpened;
             clock.ArmChanged += Armed;
             clock.Stamped += Stamped;
             mainSwitch.Armed += SwitchArmed;
@@ -168,7 +166,6 @@ namespace Corrigible.Desk.Bridge
             clock.ClockClicked -= Continue;
             clock.ContinueChosen -= Continue;
             clock.NewChosen -= NewCampaign;
-            clock.ChoiceOpened -= ChoiceOpened;
             clock.ArmChanged -= Armed;
             clock.Stamped -= Stamped;
             mainSwitch.Armed -= SwitchArmed;
@@ -233,7 +230,7 @@ namespace Corrigible.Desk.Bridge
             if (mouse != null && mouse.leftButton.wasPressedThisFrame && !cabinet.IsOpen)
             {
                 if (mainSwitch.Current == ShiftSwitch.State.CoverOpen && !Hovered(mainSwitch.Target) && !Hovered(plateExit)) mainSwitch.Cancel();
-                if ((clock.Armed || clock.Choosing) && !clock.PointerOnClock) clock.Disarm();
+                if (clock.Armed && !clock.PointerOnClock) clock.Disarm();
             }
 
             var kb = Keyboard.current;
@@ -247,7 +244,7 @@ namespace Corrigible.Desk.Bridge
         void Back()
         {
             if (cabinet.IsOpen) cabinet.Close();
-            else if (clock.Armed || clock.Choosing) clock.Disarm();
+            else if (clock.Armed) clock.Disarm();
             else if (mainSwitch.Cancel())
             {
             }
@@ -326,20 +323,7 @@ namespace Corrigible.Desk.Bridge
             Enter(GameLaunch.Mode.Continue);
         }
 
-        /// <summary>Ö-K4: seçilen fiş harekâtın rehberli olup olmadığını taşır (<see cref="GameLaunch.Guided"/>; kayda denge değeriyle yazılır).</summary>
-        void NewCampaign()
-        {
-            if (phase != Phase.Idle) return;
-            GameLaunch.Guided = clock.ChosenGuided;
-            Enter(GameLaunch.Mode.NewCampaign);
-        }
-
-        /// <summary>Öğretici fişleri M0'dan küçük okunur: kamera saate gelir, kâğıt sesi çalar.</summary>
-        void ChoiceOpened()
-        {
-            Sfx.Play(Cue.PaperSlide, 0.7f, Sfx.PanOf(cam.View, clock.transform.position));
-            if (where != Where.Clock) ShowClock();
-        }
+        void NewCampaign() => Enter(GameLaunch.Mode.NewCampaign);
 
         void Enter(GameLaunch.Mode mode)
         {

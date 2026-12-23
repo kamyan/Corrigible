@@ -49,8 +49,8 @@ namespace Corrigible.Core
         /// tur susturur, çağrı anteni sonraki uyanmadan bu kadar makine eksiltir, soğutma vanası makineleri bu kadar tur yürütmez.</summary>
         public readonly int PanelQuietTurns, AntennaMachines, ValveStillTurns;
         internal readonly int FlameRange, FlameDamage, RamRange, RamPush, AnchorRange, AnchorPull, FrostRange, FrostTurns, SealHp, BuildDamage, ThrustRange;
-        /// <summary>Düz duvarı yıkan vuruş sayısı (dengeden <c>facilityWallHits</c>; 21 Aralık 2026): yalnız itilen makinenin saldırısı vurur,
-        /// ilki çatlatır (<c>Baskin.HitWall</c>).</summary>
+        /// <summary>Düz duvarı yıkan vuruş sayısı (dengeden <c>facilityWallHits</c>; 21 Aralık 2026): itilen makinenin saldırısı ve duvara
+        /// çarpan robot vurur (23 Aralık 2026), ilki çatlatır (<c>Baskin.HitWall</c>).</summary>
         public readonly int WallHits;
         internal readonly bool Titles;
         internal readonly int TitleAmbushBonus, TitleRushBonus, TitleThrowBonus, TitleDeviceBonus, TitleDogCommands;

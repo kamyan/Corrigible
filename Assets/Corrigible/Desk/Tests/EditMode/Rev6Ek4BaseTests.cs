@@ -298,7 +298,7 @@ namespace Corrigible.Desk.Tests
             var cards = Rev6Ek4Capture.Cards().ToDictionary(c => c.Card);
             foreach (var target in Directory.GetFiles(Path.Combine(Rev6Paths.Ek4Package, "hedef"), "*.png").Select(Path.GetFileNameWithoutExtension))
             {
-                if (target == "M3") continue;
+                if (target == "M3" || Rev6CardMap.For(target)?.Kind == Rev6CardMap.Kind.Removed) continue; // K1-rehber: öğretici kalktı
                 Assert.IsTrue(cards.ContainsKey(target), "kartın kaynağı yok: " + target);
             }
             foreach (var seq in new[] { "M3-1", "M3-2", "M3-3", "M3-4" }) Assert.IsTrue(cards.ContainsKey(seq), seq);
@@ -321,12 +321,11 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("en", cards["R02-EN"].Lang);
             Assert.AreEqual(0, cards.Values.Count(c => c.Missing), "eksik kart yok: " + string.Join(", ", cards.Values.Where(c => c.Missing).Select(c => c.Card)));
             Assert.AreEqual("en", cards["M0-EN"].Lang);
-            // Ek 4 · E2 adım 0b (K2, K4): K1 ve K1-EN tasarımın durumu (K1e), K1-rehber rehberin counters adımı (K1r)
+            // Ek 4 · E2 adım 0b (K2): K1 ve K1-EN tasarımın durumu (K1e); K1-rehber öğreticiyle kalktı (22 Aralık 2026), çekilmez
             Assert.AreEqual("K1e", cards["K1"].Step);
             Assert.AreEqual("K1e", cards["K1-EN"].Step);
             Assert.AreEqual("en", cards["K1-EN"].Lang);
-            Assert.IsFalse(cards["K1-rehber"].Missing, "K1-rehber çekilebilir");
-            Assert.AreEqual("K1r", cards["K1-rehber"].Step);
+            Assert.IsFalse(cards.ContainsKey("K1r-EN"), "rehberin EN karesi kalktı");
             // Ek 4 · E3 adım 0b (K59): kâğıt ve istasyon kartları yeni fikstür adımlarına; Rev3 adımları (K3b, K4j, S6, A1, ER1, O1, FR1) yerinde
             var e3 = new Dictionary<string, string>
             {
@@ -335,15 +334,13 @@ namespace Corrigible.Desk.Tests
             foreach (var kv in e3) Assert.AreEqual(kv.Value, cards[kv.Key].Step, kv.Key);
             Assert.AreEqual("en", cards["K23-EN"].Lang);
             // Extra: hedefi olmayan ölçüm ve bilgi kareleri; FIN-sicil FR3'ün ikinci karesi (FR3s)
-            foreach (var (card, step, shot) in new[] { ("K1i", "K1i", "K1i"), ("ER1k", "ER1k", "ER1k"), ("S6r", "S6r", "S6r"), ("FIN-sicil", "FR3", "FR3s"), ("K1r-EN", "K1r", "K1r"),
+            foreach (var (card, step, shot) in new[] { ("K1i", "K1i", "K1i"), ("ER1k", "ER1k", "ER1k"), ("S6r", "S6r", "S6r"), ("FIN-sicil", "FR3", "FR3s"),
                          ("K5a", "C1", "C1"), ("K5a-baskin", "C3", "C3") })
             {
                 Assert.IsTrue(cards.ContainsKey(card), card);
                 Assert.AreEqual(step, cards[card].Step, card);
                 Assert.AreEqual(shot, cards[card].Shot, card);
             }
-            // Ek 4 · E3 1d düzeltmesi: K1r-EN, K1-rehber'in EN eşi
-            Assert.AreEqual("en", cards["K1r-EN"].Lang);
             // Ek 4 · E4 adım 0b: K9 ve KLS kendi fikstür adımlarında; son şalterin bilgi kareleri ve E4 tabanının bilgi kareleri Extra'da
             Assert.AreEqual("K9t", cards["K9"].Step);
             Assert.AreEqual("KLSt", cards["KLS"].Step);
@@ -627,38 +624,35 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(Rev6Paths.IsProtected(Rev6Paths.FramesDir), "Rev6Captures'ın kendi çıktısı Guard'dan geçer");
         }
 
-        /// <summary>Ek 4 · E3 adım 0b (§18 C12): Ek 4'ün fikstür adımları rehbersiz (<c>Done</c>) koşar; K1r k1'in sonu, Rev3'ün k1 dışı adımları dokunmaz.</summary>
+        /// <summary>Ek 4 · E3 adım 0b (§18 C12): Ek 4'ün fikstür adımları oturumlarında; baskın senaryo adımları raid oturumunun sonunda. Rehber
+        /// kapsamı ve rehberli K1r, Z1r adımları 22 Aralık 2026'da öğreticiyle kalktı.</summary>
         [Test]
-        public void CaptureChain_Ek4StepsRunWithoutTheTutorial()
+        public void CaptureChain_Ek4StepsSitInTheirSessions()
         {
-            foreach (var id in new[] { "K3t", "K4t", "S6t", "S6r", "ER2", "ER1k", "FR3", "K1i", "A1t", "O1t", "K9t", "KLSt", "KLSa", "KLSp" })
-                Assert.AreEqual(Rev3CaptureSet.TutorialPrefsScope.Mode.Done, Rev3CaptureSet.PrefsOf(id), id);
+            var sessions = Rev3CaptureSet.Sessions().Split('\n');
+            List<string> Of(string session) => sessions.Single(l => l.StartsWith(session + ":")).Substring(session.Length + 1).Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries).ToList();
+            var every = sessions.SelectMany(l => l.Substring(l.IndexOf(':') + 1).Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries)).ToList();
+            foreach (var id in new[] { "K3t", "K4t", "S6t", "S6r", "ER2", "ER1k", "FR3", "K1i", "A1t", "O1t", "K9t", "KLSt", "KLSa", "KLSp" }) CollectionAssert.Contains(every, id);
+            foreach (var id in new[] { "K1r", "Z1r" }) CollectionAssert.DoesNotContain(every, id, id + ": rehberli adım kalktı");
             // Ek 4 · E4 adım 0b: dört adım k6 oturumunda, FR3'ten sonra; ses ve dil tercihlerini yalnız K9t sabitler
-            var k6 = Rev3CaptureSet.Sessions().Split('\n').Single(l => l.StartsWith("k6:")).Substring(3).Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries).ToList();
+            var k6 = Of("k6");
             foreach (var id in new[] { "K9t", "KLSt", "KLSa", "KLSp" }) Assert.Greater(k6.IndexOf(id), k6.IndexOf("FR3"), id);
             Assert.AreEqual(true, Rev3CaptureSet.PinsAudio("K9t"));
             foreach (var id in new[] { "KLSt", "K9a", "K1e" }) Assert.AreEqual(false, Rev3CaptureSet.PinsAudio(id), id);
-            Assert.AreEqual(Rev3CaptureSet.TutorialPrefsScope.Mode.Fresh, Rev3CaptureSet.PrefsOf("K1r"));
-            Assert.AreEqual(Rev3CaptureSet.TutorialPrefsScope.Mode.Keep, Rev3CaptureSet.PrefsOf("K4j"), "Rev3 adımının anlamı değişmez");
-            Assert.AreEqual(Rev3CaptureSet.TutorialPrefsScope.Mode.Keep, Rev3CaptureSet.PrefsOf("ER1"));
-            Assert.IsNull(Rev3CaptureSet.PrefsOf("yok"));
-            var k1 = Rev3CaptureSet.Sessions().Split('\n').Single(l => l.StartsWith("k1:")).Substring(3).Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries).ToList();
-            Assert.AreEqual("K1r", k1.Last(), "K1r k1 oturumunun en sonunda");
-            Assert.Less(k1.IndexOf("K3t"), k1.IndexOf("K1r"));
-            Assert.Less(k1.IndexOf("K1i"), k1.IndexOf("K1r"));
-            var raid = Rev3CaptureSet.Sessions().Split('\n').Single(l => l.StartsWith("raid:")).Substring(5).Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries).ToList();
-            Assert.AreEqual("Z1r", raid.Last(), "Z1r raid oturumunun en sonunda");
+            var k1 = Of("k1");
+            Assert.AreEqual("K1i", k1.Last(), "K1i k1 oturumunun en sonunda");
+            Assert.Less(k1.IndexOf("K3t"), k1.IndexOf("K1i"));
+            CollectionAssert.Contains(k1, "K1e");
+            var raid = Of("raid");
             CollectionAssert.Contains(raid, "O1t");
-            // Ek 4 · E5 adım B1: baskın senaryo adımları raid oturumunda, Z1r'den önce; rehber notlu adımlar taze rehberle, öbürleri rehbersiz.
-            // Ek5-A8b (kural değişti, Ek 5 states7.js :89–94 R06 rehber notu, :96–100 R07 notsuz): YÜK ilk kez notu R06'da, R07'de rehber yok → rehberli S01 ve S06 (Ek 4'te S07)
+            // Ek 4 · E5 adım B1: baskın senaryo adımları raid oturumunda, O1t'den sonra
             for (int n = 1; n <= 10; n++)
             {
                 string id = "S" + n.ToString("00");
-                Assert.Less(raid.IndexOf(id), raid.IndexOf("Z1r"), id);
-                Assert.GreaterOrEqual(raid.IndexOf(id), 0, id);
-                Assert.AreEqual(n == 1 || n == 6 ? Rev3CaptureSet.TutorialPrefsScope.Mode.Fresh : Rev3CaptureSet.TutorialPrefsScope.Mode.Done, Rev3CaptureSet.PrefsOf(id), id);
+                Assert.Greater(raid.IndexOf(id), raid.IndexOf("O1t"), id);
             }
-            Assert.AreEqual(Rev3CaptureSet.TutorialPrefsScope.Mode.Fresh, Rev3CaptureSet.PrefsOf("Z1r"));
+            Assert.AreEqual("S10", raid.Last());
+            StringAssert.DoesNotContain("M3d", sessions.Single(l => l.StartsWith("menu:")), "M3d ayrı adım değil, M3 adımının karesi");
         }
 
         /// <summary>Ek 4 · E3 adım 0 düzeltmesi (plan 0b, S6t'nin denetimi): V014 fikstürünün biçimi tasarımın satır yapısını verir (SAHA,
@@ -674,47 +668,6 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(1, f.watchSheet, f.receiptId + ": oyunun çizebildiği pafta");
                 Assert.AreEqual(Corrigible.Core.Loc.F("kapanışta PAFTA {0} çıkar", 1), HandoverSlipFormat.WatchLine(f), f.receiptId);
             }
-        }
-
-        /// <summary>
-        /// Ek 4 · E2 adım 0b (K4, K52): kare zincirinin rehber kapsamı altı anahtarı koşu başındaki hâline döndürür (var mı, tür, değer);
-        /// k1 oturumu rehbersiz, K1r taze rehberle, öbür oturumlar dokunmaz; K1e ve K1r k1 oturumunda, K1r en sonda.
-        /// </summary>
-        [Test]
-        public void CaptureChain_TutorialPrefsScope_RestoresTheSixKeys()
-        {
-            CollectionAssert.AreEquivalent(new[]
-            {
-                SiginakTutorial.DoneKey, SiginakTutorial.PlanningDoneKey, SiginakTutorial.PlanningSeedKey, SiginakTutorial.PlanningStepKey,
-                SiginakTutorial.PlanningStepIdKey, SiginakTutorial.FirstNotesKey,
-            }, Rev3CaptureSet.TutorialPrefsScope.Keys);
-            string before = Rev3CaptureSet.TutorialPrefsScope.Describe();
-            var scope = new Rev3CaptureSet.TutorialPrefsScope();
-            try
-            {
-                Assert.AreEqual(before, scope.Before);
-                scope.Apply(Rev3CaptureSet.TutorialPrefsScope.Mode.Fresh);
-                Assert.AreEqual(0, PlayerPrefs.GetInt(SiginakTutorial.PlanningDoneKey, -1), "taze rehber");
-                Assert.IsFalse(PlayerPrefs.HasKey(SiginakTutorial.PlanningStepKey));
-                // Rehber ilerlerken yazdıkları (SiginakTutorial.SaveProgress) da geri alınmalı
-                PlayerPrefs.SetString(SiginakTutorial.PlanningSeedKey, "79");
-                PlayerPrefs.SetInt(SiginakTutorial.PlanningStepKey, 1);
-                PlayerPrefs.SetString(SiginakTutorial.PlanningStepIdKey, "counters");
-                PlayerPrefs.SetString(SiginakTutorial.FirstNotesKey, "");
-                scope.Restore();
-                Assert.AreEqual(before, Rev3CaptureSet.TutorialPrefsScope.Describe(), "Fresh sonrası geri yükleme");
-                scope.Apply(Rev3CaptureSet.TutorialPrefsScope.Mode.Done);
-                Assert.AreEqual(1, PlayerPrefs.GetInt(SiginakTutorial.PlanningDoneKey, -1), "rehbersiz");
-                scope.Restore();
-                Assert.AreEqual(before, Rev3CaptureSet.TutorialPrefsScope.Describe(), "Done sonrası geri yükleme");
-            }
-            finally { scope.Restore(); }
-            Assert.AreEqual(before, Rev3CaptureSet.TutorialPrefsScope.Describe());
-            var k1 = Rev3CaptureSet.Sessions().Split('\n').Single(l => l.StartsWith("k1:")).Substring(3).Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
-            CollectionAssert.Contains(k1, "K1e");
-            Assert.AreEqual("K1r", k1.Last(), "K1r k1 oturumunun en sonunda (rehber açık kalır)");
-            var menu = Rev3CaptureSet.Sessions().Split('\n').Single(l => l.StartsWith("menu:"));
-            StringAssert.DoesNotContain("M3d", menu, "M3d ayrı adım değil, M3 adımının karesi");
         }
 
         // ---------------------------------------------------------------- Ek 4 · E4 adım 0a–0b

@@ -102,9 +102,10 @@ namespace Corrigible.Desk.Bridge
             Loc.F("Kanadı savun: {0} dalgayı durdur, telsiz istasyonlarını koru. Bırakırsan kanat düşer, güven −{1}.",
                 RaidChain.DefenseWaveCount(sim.B), YieldTrust(sim));
 
-        /// <summary>BEDEL satırı: savunma fon istemez, vardiyanın baskın hakkını kullanır.</summary>
-        /// <para>P4b: 1080'de BEDEL yuvasına sığsın diye kısa ("fon yok · vardiyanın baskın hakkı" taşıyordu).</para>
-        public static string Cost => Loc.T("fon yok · baskın hakkı");
+        /// <summary>BEDEL satırı: savunma vardiyanın baskın hakkını kullanır.</summary>
+        /// <para>P4b: 1080'de BEDEL yuvasına sığsın diye kısa ("fon yok · vardiyanın baskın hakkı" taşıyordu); fon 23 Aralık 2026'da kalkınca
+        /// "fon yok ·" da düştü.</para>
+        public static string Cost => Loc.T("baskın hakkı");
 
         /// <summary>Sektör satırının damgası (kuşatılan kanat).</summary>
         public static string SectorStamp => Loc.T("KUŞATMA");

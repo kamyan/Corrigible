@@ -7,8 +7,9 @@ namespace Corrigible.Desk
 {
     /// <summary>
     /// Vardiya raporunun okuma görünümü (Revizyon 2 · S5; Overlay, sol 24 · üst 274, 540 px, CSS −0,5°): teleks kâğıdı
-    /// (#EFE4BC), sol kenarda delik şeridi, KAPANDI damgası; karşı saldırıda başta çift çizgili kutu; üç göz (ERZAK · YZ
-    /// ALARMI ölçekle · FON) ve alarm notu; FON, ÜRETİM VE TÜKETİM (+ analist notu), EKİP, YAPILAMADI; “Enter · VARDİYA
+    /// (#EFE4BC), sol kenarda delik şeridi, KAPANDI damgası; karşı saldırıda başta çift çizgili kutu; iki göz (ERZAK · YZ
+    /// ALARMI ölçekle) ve alarm notu; ÜRETİM VE TÜKETİM (+ analist notu), EKİP, YAPILAMADI (FON gözü ve FON bölümü 23 Aralık 2026'da
+    /// fonla birlikte kalktı); “Enter · VARDİYA
     /// 015'İ BAŞLAT” ve “Esc rapor EVRAK tepsisine dosyalanır”. Yukarıdan iner (motion.reportDropS), başlık daktiloyla
     /// yazılır, gözler sırayla belirir (motion.summaryStaggerS), kutu damga gibi basılır (motion.fatalStampS); dosyalanınca
     /// EVRAK tepsisine kayar (motion.reportFileS). Tepsiden açılınca ← → ile son 5 rapor. Satırlar sahnede hazır yuvalara
@@ -65,8 +66,7 @@ namespace Corrigible.Desk
         [SerializeField] Sprite cellFill, cellFrame;
         [SerializeField] TMP_Text alarmNote;
         [Header("Döküm")]
-        [SerializeField] TMP_Text fundsTitle, productionTitle, teamTitle, failedTitle;
-        [SerializeField] RowSlot[] fundsRows = Array.Empty<RowSlot>();
+        [SerializeField] TMP_Text productionTitle, teamTitle, failedTitle;
         [SerializeField] RowSlot[] productionRows = Array.Empty<RowSlot>();
         [SerializeField] TMP_Text analyst;
         [SerializeField] GameObject teamSection, failedSection;
@@ -99,7 +99,7 @@ namespace Corrigible.Desk
         public bool IsOpen => gameObject.activeSelf && phase != Phase.File;
         public bool Animating => phase != Phase.Idle;
         public event Action ActionClicked, PreviousClicked, NextClicked;
-        /// <summary>Özet gözünün üzerine gelindi ya da çıkıldı (0 ERZAK, 1 YZ ALARMI, 2 FON).</summary>
+        /// <summary>Özet gözünün üzerine gelindi ya da çıkıldı (0 ERZAK, 1 YZ ALARMI).</summary>
         public event Action<int, bool> EyeHovered;
         /// <summary>Karşı saldırı kutusunun üzerine gelindi.</summary>
         public event Action CounterHovered;
@@ -147,7 +147,7 @@ namespace Corrigible.Desk
                 // Başlık iner inmez daktiloyla; gözler sırayla; kutu en son damga gibi
                 typeAt = phaseAt + drop0;
                 eyesAt = typeAt + title.text.Length * 0.03f;
-                stampAt = hasCounter ? eyesAt + 3 * T.Number("motion.summaryStaggerS", 0.12f) : -1;
+                stampAt = hasCounter ? eyesAt + eyes.Length * T.Number("motion.summaryStaggerS", 0.12f) : -1;
                 title.maxVisibleCharacters = 0;
                 foreach (var e in eyes) if (e.group != null) e.group.alpha = 0;
                 if (hasCounter) counterStamp.localScale = Vector3.zero;
@@ -187,7 +187,6 @@ namespace Corrigible.Desk
 
             BindEye(0, d.Supplies);
             BindEye(1, d.Alarm);
-            BindEye(2, d.FundsEye);
             for (int i = 0; i < alarmCells.Length; i++)
             {
                 var cell = alarmCells[i];
@@ -205,11 +204,9 @@ namespace Corrigible.Desk
             alarmNote.gameObject.SetActive(!string.IsNullOrEmpty(d.AlarmNote));
             alarmNote.text = d.AlarmNote ?? "";
 
-            fundsTitle.text = d.FundsTitle;
             productionTitle.text = d.ProductionTitle;
             teamTitle.text = d.TeamTitle;
             failedTitle.text = d.FailedTitle;
-            Rows(fundsRows, d.Funds);
             Rows(productionRows, d.Production);
             analyst.gameObject.SetActive(!string.IsNullOrEmpty(d.Analyst));
             analyst.text = d.Analyst ?? "";

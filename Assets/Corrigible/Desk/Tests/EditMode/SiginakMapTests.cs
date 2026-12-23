@@ -12,10 +12,10 @@ namespace Corrigible.Desk.Tests
     /// <summary>Sığınak Aşama 5: kurtuluş haritasının durumları, fiş içerikleri, figür kuralları ve sahne bağlantıları.</summary>
     public class SiginakMapTests
     {
-        static Simulation NewLiberation(double fon = 100) => LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, startFon = fon });
+        static Simulation NewLiberation() => LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false });
         /// <summary>Beş uzman baştan (atölye kilidi açık).</summary>
         static Simulation NewOpen() =>
-            LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, startFon = 100, liberationMinerWorkshopLevel = 0, liberationSmokeWorkshopLevel = 0 });
+            LegacySimulation.NewGame(731, new Balance { shelterEventsEnabled = false, liberationMinerWorkshopLevel = 0, liberationSmokeWorkshopLevel = 0 });
 
         /// <summary>V.014'ün ilk yarısı: Batı Avrupa'nın üç sektörü alınır, yeni cephe henüz seçilmez.</summary>
         static Simulation WeuFreed()
@@ -80,28 +80,21 @@ namespace Corrigible.Desk.Tests
             StringAssert.Contains(sim.B.liberationInjuryDays.ToString(), TelexReasons.Pick(sim), "Teknisyensiz ekip alınamaz: gün sayısıyla");
         }
 
+        /// <summary>Fon 23 Aralık 2026'da kalktı: baskının bedeli "1 vardiya", düğmede bedel yok, fon eksiği kipi yok.</summary>
         [Test]
-        public void Slip_Front_MarksSectorsAndKeepsReadyWithoutFunds()
+        public void Slip_Front_MarksSectors_CostsOneShift()
         {
-            var sim = NewLiberation(5);
+            var sim = NewLiberation();
             var d = LiberationMapBuilder.Slip(sim, Simulation.HQ);
             Assert.IsTrue(d.HasAction);
             CollectionAssert.AreEqual(new[] { SectorMark.Ready, SectorMark.Locked, SectorMark.Locked }, d.Sectors.Select(x => x.Mark).ToArray(),
-                "Karar 3: fon eksik olsa da ilk sektör BASKINA HAZIR");
+                "Karar 3: cephedeki ilk sektör BASKINA HAZIR");
             Assert.IsTrue(d.Sectors[0].Highlight);
-            Assert.IsFalse(d.ActionEnabled);
-            StringAssert.Contains(DeskFormat.Number(sim.B.liberationRaidCost, 0), d.Reason, "gerekçe sayı içerir");
             Assert.AreEqual(Loc.F("HAREKÂT FORMU · OP-{0:00}", 1), d.Code);
-            Assert.AreEqual(Loc.F("{0} fon", DeskFormat.Signed(-sim.B.liberationRaidCost, 0)), d.ActionCost);
-            // Karar 7 · S2: eksik yalnız fon → düğme açık kalır (yetersiz kaynak), altında eksik
-            Assert.AreEqual(SlipActionState.Shortfall, d.ActionState);
-            Assert.IsTrue(TelexReasons.RaidFundsOnly(sim, "weu_1"));
-            StringAssert.Contains(DeskFormat.Number(sim.B.liberationRaidCost, 0), d.Shortfall);
-
-            var rich = NewLiberation();
-            var ready = LiberationMapBuilder.Slip(rich, Simulation.HQ);
-            Assert.IsTrue(ready.ActionEnabled);
-            Assert.IsNull(ready.Shortfall);
+            Assert.AreEqual(Loc.T("1 vardiya"), d.Cost);
+            Assert.IsNull(d.ActionCost, "baskın emrinin bedeli yok");
+            Assert.AreEqual(SlipActionState.Ready, d.ActionState);
+            Assert.IsTrue(d.ActionEnabled);
         }
 
         /// <summary>S2: SAHA satırları (bölge özelliği, olay, imza, tehdit), ödül 2 × 2, ekip diskleri.</summary>
@@ -123,9 +116,10 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.F("{0}/{1}", sim.Tier, sim.MaxTier), d.Fields[3].Value);
             Assert.IsFalse(d.Task.Contains("\n"), "kimlik satırı görevden SAHA'ya taşındı");
 
-            Assert.AreEqual(sim.NextLiberationSector(Simulation.HQ).MissionKind == "loot" ? 4 : 2, d.Rewards.Count);
-            Assert.AreEqual(DeskFormat.Signed(sim.B.liberationLootFunds, 0), d.Rewards[0].Amount);
-            Assert.AreEqual(Loc.T("fon"), d.Rewards[0].Unit);
+            // Fon 23 Aralık 2026'da kalktı: yağma malzeme, erzak, kurtulan; sunucu yıkımı malzeme
+            Assert.AreEqual(sim.NextLiberationSector(Simulation.HQ).MissionKind == "loot" ? 3 : 1, d.Rewards.Count);
+            Assert.AreEqual(Loc.T("malzeme"), d.Rewards[0].Unit);
+            Assert.IsFalse(d.Rewards.Any(r => r.Unit == Loc.T("fon")));
 
             CollectionAssert.AreEqual(new[] { "T", "E", "A" }, d.Members.Select(m => m.Letter).ToArray(), "baskın piyonlarıyla aynı harf");
             Assert.AreEqual(Loc.F("{0}/{1}", Simulation.MaxHp("tek"), Simulation.MaxHp("tek")), d.Members[0].Hp);
@@ -210,7 +204,6 @@ namespace Corrigible.Desk.Tests
             sim.Shelter.Reserves.Clear();
             sim.Shelter.Plates = 1;
             int commands = sim.Record.commands.Count;
-            double fon = sim.S.Fon;
 
             var d = LiberationMapBuilder.SquadReport(sim, Simulation.HQ, new[] { "emp", "ana" });
             Assert.AreEqual(Loc.T("KADRO RAPORU"), d.Head);
@@ -229,7 +222,6 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.F("{0} · yerine yedek uzman, can {1}/{2}", Loc.F("yatıyor · {0} gün", 2), 3 - sim.B.liberationRookieHpPenalty, 3), reserve.Rows[1].Status);
             Assert.IsFalse(reserve.Rows[1].Missing || reserve.Rows[1].Good);
             Assert.AreEqual(commands, sim.Record.commands.Count, "rapor emir vermez");
-            Assert.AreEqual(fon, sim.S.Fon);
             Assert.IsNull(sim.S.Raid);
 
             var preview = Baskin.SquadReport(sim.LiberationSquadPreview("emp,ana"));
@@ -271,14 +263,13 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(SlipActionState.Disabled, d.ActionState);
             Assert.AreEqual(Loc.T("EKİP HAZIR DEĞİL"), d.ActionNote);
             Assert.IsNotNull(d.Reason, "uzun gerekçe telekse ve düğmenin etiketine");
-            Assert.IsFalse(TelexReasons.RaidFundsOnly(sim, "weu_2"));
         }
 
         /// <summary>Karşı saldırının aldığı sektör geri alınana kadar haritada ve fişte işaretli (mark_sector_reocc).</summary>
         [Test]
         public void MapState_Counterattack_MarksReoccupiedSector()
         {
-            var sim = NewLiberation(60);
+            var sim = NewLiberation();
             SiginakFixtures.ApplyV014(sim);
             SiginakFixtures.ApplyCounterattack(sim);
             Assert.AreEqual("eeu_1", sim.S.LastCounterattack);
@@ -353,7 +344,7 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Fixture_V014_MatchesReferenceState()
         {
-            var sim = NewLiberation(60);
+            var sim = NewLiberation();
             SiginakFixtures.ApplyV014(sim);
             var s = LiberationMapBuilder.Build(sim);
             Assert.AreEqual(13, sim.S.Day, "vardiya 014");
@@ -372,7 +363,7 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Fixture_V031_FiveRegionsFreeFrontIndia()
         {
-            var sim = NewLiberation(60);
+            var sim = NewLiberation();
             SiginakFixtures.ApplyV031(sim);
             var s = LiberationMapBuilder.Build(sim);
             Assert.AreEqual(30, sim.S.Day, "vardiya 031");
@@ -392,7 +383,7 @@ namespace Corrigible.Desk.Tests
                 var roots = scene.GetRootGameObjects();
                 var map = roots.SelectMany(g => g.GetComponentsInChildren<SiginakMap>(true)).Single();
                 var so = new SerializedObject(map);
-                foreach (var f in new[] { "game", "surface", "rig", "telex", "sadeMap", "layer", "slip", "frontSlip", "squadReport", "plans", "figure", "drag", "figureTarget", "counters" })
+                foreach (var f in new[] { "game", "surface", "rig", "telex", "sadeMap", "layer", "slip", "frontSlip", "squadReport", "plans", "figure", "drag", "figureTarget" })
                     Assert.IsNotNull(so.FindProperty(f).objectReferenceValue, f);
                 var desk = roots.SelectMany(g => g.GetComponentsInChildren<SiginakDesk>(true)).Single();
                 Assert.AreSame(map, new SerializedObject(desk).FindProperty("map").objectReferenceValue, "Enter/Esc önce harita fişine");

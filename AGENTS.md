@@ -1,4 +1,4 @@
-# Corrigible (Son Şalter) — Yapay zeka geliştirici rehberi
+# Corrigible — Yapay zeka geliştirici rehberi
 
 Bu dosya, projeye devam edecek bir yapay zeka ajanının (ya da insan geliştiricinin) **ilk okuması gereken** belgedir.
 Ayrıntılar `Docs/` altında; burada bağlam, değişmez kurallar ve en sık kullanılan komutlar var.
@@ -10,8 +10,9 @@ değiştirmeden önce yedekle. Kod yorumlarındaki ve belgelerdeki `Docs/…` ay
 ## Proje bir bakışta
 
 - **Oyun:** Tek oyunculu strateji. Bir yapay zekâ (YZ) dünyayı işgal etmiştir; oyuncu KYGA'nın son sığınağındaki komuta
-  odasından direnişi yönetir: bölgeleri sektör sektör baskınlarla geri alır, sığınağı ayakta tutar. Türkçe adı
-  **Son Şalter**, İngilizce/ürün adı **Corrigible**. İlk hedef platform **Steam (PC)**.
+  odasından direnişi yönetir: bölgeleri sektör sektör baskınlarla geri alır, sığınağı ayakta tutar. Oyunun adı
+  iki dilde de **Corrigible** (23 Aralık 2026'dan beri; Türkçede "Son Şalter" denmez, oyundaki son şalter mekaniğinin adı aynı kalır).
+  İlk hedef platform **Steam (PC)**.
 - **Üç sahne:** `Desk/Scenes/Giris.unity` (menü: sığınağın kapısının dışı; vardiya kartı, ayarlar dolabı, son şalter;
   build'de ilk), `Desk/Scenes/DeskGame.unity` (Sığınak komuta odası: harita, sayaçlar, vardiya şalteri, kartlı vardiya panosu,
   kabul tezgâhı, CRT, ayarlar dolabı) ve `Scenes/Baskin.unity` (8×8 taktik baskın tahtası; DeskGame'in üstüne eklemeli yüklenir).
@@ -34,7 +35,7 @@ değiştirmeden önce yedekle. Kod yorumlarındaki ve belgelerdeki `Docs/…` ay
 | `../Docs/KABUL-OLAYLAR-VE-SONLAR-TASARIMI.md` | Aday seçimi, sığınak olayları ve yeni sonlar (ifşa, terk, son şalter, zaferin tonu): tasarım, Core tasarımı, testler ve bot ölçümü, uygulama aşamaları, geliştirici kararları (§11) |
 | `../Docs/TESIS-BASKINLARI-TASARIMI.md` | Tesis baskınları (aşama 0–18 uygulandı; tesis oyunun tek baskın kipi; Ek 5'ten beri baskın tek oda; kayıt 27'den beri tur sınırı yok, üç telsiz istasyonu korunur; sahadaki sızmacı varsayılan açık; denge hedefleri §11.6'da). Tek odalı baskın, on iki imza makinesi, bina planı, hamleler ve ekipman, önlem defteri, kalıcı tahta, tek odalı savunma, Katar ve Yalpa, kişisel unvanlar ve sahadaki sızmacı. Uygulama ve geliştirici kararları §12 ve §14 |
 | `../Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` | Dışarıdan gelen belgeler (olay tutanağı, sunucu ödülü) önce kapı panosuna gelir, bırakılınca EVRAK'a iner (§A, uygulandı); VERITY dışındaki YZ'lerin mekân ve kural önerileri ve Mars finalinin şartı (§B, son liste B.9; robot kol, yürüyen yol, asansör, varil, döküm oluğu, su basmış bölme, kereste, soğuk koridor, istif ve Mars finali uygulandı) |
-| `../Docs/OGRETICI-TASARIMI.md` | Öğretici (21 Aralık 2026): menüde REHBERLİ / REHBERSİZ, kayda bağlı rehber (`GuideStore`, `liberation_guide.json`), 39 adımlı rehber ve karartmalı sığınak turu, sabit eğitim odası ve girdi kısıtı (`TutorialRoom`, `GuideGate`), İLK KEZ notları (`FirstTimeCatalog`, `FirstTimeNotes`); kararlar Ö-K1–Ö-K10, uygulanan hâl §5–§7 |
+| `../Docs/OGRETICI-TASARIMI.md` | Öğretici **kaldırıldı** (22 Aralık 2026, geliştiricinin isteği): rehber, eğitim odası, İLK KEZ notları ve menüdeki REHBERLİ / REHBERSİZ seçimi yok; YENİ HAREKÂT doğrudan başlar. Belge yalnız kaldırma notu; ayrıntı `../Docs/DURUM.md` → "Öğretici kaldırıldı" |
 | `../Docs/MARS-FINALI-TASARIMI.md` | Mars finali (28 Kasım 2026): son şalter 12/12'de açılır ve LODESTAR'ın yörünge istasyonunu açar (üç kanat, çekirdek), ağırlıksızlık ve güneş fırtınası (`yorunge`), İtki dronu, finalde İFŞA her vardiya +1; ÇEKİLME/TAHLİYE kalktı; kayıt 23 |
 | `../Docs/UI_Rev6/BRIEF_rev6.md` | Claude Design brifi (24 Kasım 2026): menü, komuta odası ve baskın tahtasının bugünkü hâli, istenen tasarım, kısıtlar; ekleri `ekler/` |
 | `../Docs/UI_Rev6/BRIEF_rev6_ek1_baskin_yerleri.md` | Brifin Ek 1'i (27 Kasım 2026): on üç baskın yeri ve kuralları (B.9), son şalterin finale bağlanması ve Mars finali; kesin olanlar ve ÖNERİ'ler ayrı |
@@ -61,6 +62,13 @@ değiştirmeden önce yedekle. Kod yorumlarındaki ve belgelerdeki `Docs/…` ay
   çıkar. Kapıda çıkmayan varken EMRİ İLET onay ister. Menfez ucuna yürüyen, yeteneğini kullanmadıkça aynı tur geçer (`Unit.VentStep`). Saldırıda
   boş uyanma karesinde doğacak robotun kırmızı hayaleti durur (`RaidBoard3D.WakeGhosts`). Test botu kapıya varınca hemen çıkar (`RaidBot.GateOnArrival`).
 - **Baskında tuş göstergesi yok** (`RaidKeyCaps`): tuşlar çalışır ama kartta, düğmede ve metinlerde tuş adı yazmaz.
+- **Fon yok (23 Aralık 2026).** Fon mekaniği kalktı: baskın bedelsiz (görev fişinin BEDEL'i "1 vardiya"), fon ödülü ve vardiya geliri yok,
+  `WorldState.Fon` ve fon defteri silindi; kayıt sürümü 28'de kaldı.
+- **Duvara çarpan robot duvarı çatlatır (23 Aralık 2026).** İtilip ya da kayıp düz duvara çarpan robot (makine ya da tutsak; Yalpa dahil)
+  duvara bir vuruş işletir (`Baskin.SlamWall`): ilki çatlatır, ikincisi yıkar. Ekip, köpek, aygıt, tahta kenarı ve dayanıklı duvar sayılmaz.
+- **Duvarın üç hâli (23 Aralık 2026, yalnız görünüş).** Her bölge duvarı sağlam, ilk darbede `_hasarli`, yıkılınca türünün `_yikik`'i
+  (`RaidRoomKit.WallModel`, `SpawnBroken`); hâl Core'dan okunur, tür baskın kurulurken donar, köprü yalnız iki sağlam duvar arasında.
+  Ayrıntı `../Docs/UI_Rev6/SonSalter_DuvarHasari/rapor.md`.
 - **Baskının tur sınırı yoktur.** Odada üç telsiz istasyonu durur (`Core/Baskin.Stations.cs`, kimliği eski sivil sunucununki: `civ`). Üçü de
   yıkılınca ya da ekibin hepsi düşünce baskın kaybedilir. Savunma, üç dalganın makineleri düşünce kazanılır.
 - **Makineler yalnız ekibe ve istasyonlara saldırır** (`Core/Baskin.Targets.cs`); ulaşamayan makine gidebildiği yere kadar yürür ve bekler.

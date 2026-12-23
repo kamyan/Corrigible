@@ -246,7 +246,7 @@ namespace Corrigible.Desk.Tests
         {
             DeskLoc.Instance.SetLanguage(DeskLang.En);
             Assert.AreEqual("LAST SWITCH", LastSwitchViewBuilder.SwitchName);
-            Assert.AreNotEqual(Loc.T("SON ŞALTER"), LastSwitchViewBuilder.SwitchName, "oyunun adından ayrı");
+            Assert.AreNotEqual("CORRIGIBLE", LastSwitchViewBuilder.SwitchName, "oyunun adından ayrı (oyunun adı iki dilde CORRIGIBLE)");
             Assert.AreEqual("LINK · pull the lever", Loc.T("BAĞLANTI · kolu indir"));
             Assert.AreEqual("LINK · stamp", Loc.T("BAĞLANTI · damgala"));
             Assert.AreEqual("LINK ORDER", Loc.T("BAĞLANTI EMRİ"));

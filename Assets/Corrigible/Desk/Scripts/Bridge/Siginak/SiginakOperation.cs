@@ -51,8 +51,6 @@ namespace Corrigible.Desk.Bridge
         Simulation Sim => game != null ? game.Sim : null;
         bool Pending => Sim != null && Sim.S.Ending == null && surface != null && surface.RaidReportPending;
         public bool ReportOpen => report != null && report.IsOpen;
-        /// <summary>Sunucu ödülünün kâğıdı (rehberin İLK KEZ notu okur: kapıda mı, elde mi).</summary>
-        public SiginakServerReward ServerReward => serverReward;
         /// <summary>Okunmamış rapor ya da açık/kayan kâğıt: masa kilitli (LiberationDeskView.InputBlocked).</summary>
         public bool Busy => Pending || report != null && report.gameObject.activeSelf;
         /// <summary>Sayaçlar rapor inene kadar baskından önceki değerde bekler (SiginakDesk.Refresh yazmaz).</summary>
@@ -129,7 +127,7 @@ namespace Corrigible.Desk.Bridge
             // Tesis aşama 11: tutulan kanadın sonucu kazanç ve geri alma değildir (fiş yok, işaret zaten ✓)
             if (!data.Success || data.Defense) return;
             var ink = SiginakTheme.Active.ColorOf(ReportTones.ColorKey(ReportTone.Good));
-            counters.Pin(data.Slips, new[] { ink, ink, ink, ink });
+            counters.Pin(data.Slips, new[] { ink, ink, ink });
             var log = sim.S.RaidLog[sim.S.RaidLog.Count - 1];
             var sector = sim.LiberationSector(log.SectorId);
             if (sector != null && sim.LiberationRegion(log.Region)?.Completed == false) map.PlayRetaken(log.Region, sector.Index, 0);

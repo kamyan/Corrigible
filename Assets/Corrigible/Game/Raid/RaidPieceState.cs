@@ -9,6 +9,8 @@ namespace Corrigible.Game.Raid
     /// köpekle, makine halkası bütün makinelerle), bu yüzden durum malzemeye değil <see cref="MaterialPropertyBlock"/>'a yazılır.
     /// Bileşen yalnız hangi alt ağın halka, ön yüz ve bant olduğunu bilir; rengi <see cref="Style"/> (<see cref="RaidPieceLibrary.pieceState"/>,
     /// kaynağı raid_tokens › pieceState), yazmayı <see cref="RaidPiece"/> yapar (vuruş parlamasıyla aynı blok).
+    /// <para>Telsiz istasyonu (22 Aralık 2026; SonSalter_TelsizIstasyonu PROMPT §2): direğin lambaları da durum alt ağıdır. Kaçının yandığını
+    /// <see cref="RaidStationLook"/> candan yazar (<see cref="LitLamps"/>); yanan lamba tasarımın yeşili ve ışıması, sönük lamba koyu ve ışımasız.</para>
     /// </summary>
     public sealed class RaidPieceState : MonoBehaviour
     {
@@ -46,6 +48,15 @@ namespace Corrigible.Game.Raid
             [ColorUsage(false)] public Color doorExitLamp;
             [Tooltip("Lambanın ışıma çarpanı (tasarımın emissiveIntensity'si).")]
             [Min(0)] public float doorLampGlow;
+            [Header("Telsiz istasyonunun lambaları (raid_tokens pieceState.station; RaidStationLook)")]
+            [Tooltip("Yanan lambanın rengi.")]
+            [ColorUsage(false)] public Color stationLampOn;
+            [Tooltip("Yanan lambanın ışıma rengi.")]
+            [ColorUsage(false)] public Color stationLampGlow;
+            [Tooltip("Yanan lambanın ışıma çarpanı.")]
+            [Min(0)] public float stationLampGlowK;
+            [Tooltip("Sönük lambanın rengi (ışımaz).")]
+            [ColorUsage(false)] public Color stationLampOff;
 
             /// <summary>Token değerleri yazılmış mı; yazılmamışsa parça malzemesinin kendi rengiyle kalır.</summary>
             public bool Ready => machineNormal > 0;
@@ -59,6 +70,12 @@ namespace Corrigible.Game.Raid
         [SerializeField] Part band;
         [Tooltip("Açık: makine (halka kırmızı, sırası gelince parlar). Kapalı: ekip (oynayınca grileşir).")]
         [SerializeField] bool machine;
+        [Tooltip("Telsiz istasyonu: direğin lambalarının ışıyan alt ağları, alttan üste (lamba_1_cam, lamba_2_cam, lamba_3_cam). Öteki parçalarda boş.")]
+        [SerializeField] Part[] lamps = Array.Empty<Part>();
+
+        /// <summary>Yanan lambalar: <see cref="Lamps"/>'ın sırasıyla bit maskesi (bit i = lamps[i]). Varsayılan hepsi yanık; görünüşü
+        /// <see cref="RaidPiece.SetLamps"/> yazar.</summary>
+        [NonSerialized] public int LitLamps = ~0;
 
         static readonly int Metallic = Shader.PropertyToID("_Metallic");
         static readonly int Smoothness = Shader.PropertyToID("_Smoothness");
@@ -67,8 +84,16 @@ namespace Corrigible.Game.Raid
         public Part Front => front;
         public Part Band => band;
         public bool Machine => machine;
+        public Part[] Lamps => lamps;
 
-        public bool Owns(Renderer r, int index) => ring.Is(r, index) || front.Is(r, index) || band.Is(r, index);
+        public bool Owns(Renderer r, int index) => ring.Is(r, index) || front.Is(r, index) || band.Is(r, index) || Lamp(r, index) >= 0;
+
+        /// <summary>Alt ağ bir lambaysa sırası, değilse −1.</summary>
+        public int Lamp(Renderer r, int index)
+        {
+            for (int i = 0; i < lamps.Length; i++) if (lamps[i].Is(r, index)) return i;
+            return -1;
+        }
 
         /// <summary>
         /// Alt ağın durum rengi: <paramref name="color"/> ve <paramref name="emission"/> (doğrusal) malzemenin değerleriyle gelir, durumun
@@ -78,7 +103,14 @@ namespace Corrigible.Game.Raid
         {
             if (style == null || !style.Ready || !Owns(r, index)) return;
             float metallic = Value(material, Metallic), smoothness = Value(material, Smoothness);
-            if (machine)
+            int lamp = Lamp(r, index);
+            if (lamp >= 0)
+            {
+                bool lit = (LitLamps & (1 << lamp)) != 0;
+                color = lit ? style.stationLampOn : style.stationLampOff;
+                emission = lit ? Glow(style.stationLampGlow, style.stationLampGlowK) : Vector4.zero;
+            }
+            else if (machine)
             {
                 if (played || turn == Turn.Done) { color = style.machineDone; emission = Vector4.zero; smoothness = style.machineDoneSmoothness; }
                 else { color = style.machineRing; emission = Glow(style.machineGlow, turn == Turn.Active ? style.machineActive : style.machineNormal); }

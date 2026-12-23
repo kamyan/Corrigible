@@ -6,9 +6,10 @@ namespace Corrigible.Desk
 {
     /// <summary>
     /// Son şalterin gerekçe plakası (KOS aşama 6): pirinç plakanın iki satırı ve üzerine gelme satırı. İlk satır şalterin adı
-    /// ("SON ŞALTER" / "LAST SWITCH"; oyunun adı olan "SON ŞALTER" anahtarından ayrı, bu yüzden DeskLocText değil burada yazılır).
+    /// ("SON ŞALTER" / "LAST SWITCH"; kendi anahtarı "son şalter", DeskLocText değil burada yazılır). Oyunun adı ayrıdır: 23 Aralık 2026'dan beri
+    /// iki dilde CORRIGIBLE, eski "SON ŞALTER" başlık anahtarı tablodan kalktı.
     /// İkinci satır açıkken "açık · çek", kapak kalkıkken "BAĞLANTI · kolu indir", kol inikken "BAĞLANTI · damgala", kilitliyken kısa
-    /// nedeni ("mühürlü · 7/12 bölge", "mühürlü · rehber", finalde "kanat 2/3 · İFŞA 4/6") yazar (Mars finali). Açık şalterde mürekkep
+    /// nedeni ("mühürlü · 7/12 bölge", finalde "kanat 2/3 · İFŞA 4/6") yazar (Mars finali). Açık şalterde mürekkep
     /// kırmızı (<c>lastSwitch.plate.line2InkEvac</c>; geri alınmaz karar), değilse <c>lastSwitch.plate.line2Ink</c>. Kilit ve çeşit metinleri köprüden o anki
     /// dilde gelir (köprü her karede yeniden verir); plakanın kendi kısa metinleri burada çevrilir. Simülasyonu görmez.
     /// Rev6 Aşama 3 (KLS): birinci satır CP 52 px, ikinci satır 366 px genişliğe 40 → 26 px tek satır sığar, 26 px'te de sığmayan

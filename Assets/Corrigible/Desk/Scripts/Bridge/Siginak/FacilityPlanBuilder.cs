@@ -53,21 +53,17 @@ namespace Corrigible.Desk.Bridge
                 RegionId = regionId, SectorId = next.Id, Wing = next.Index + 1,
                 Front = regionId == sim.S.Liberation.CurrentRegion || defended,
             };
-            // Öğretici baskın (TutorialRoom): kanadın sıradaki emri eğitim odasında; paftası eğitim odasının sabit, bilinen planıdır (antet odanın
-            // adı). Kanadın gerçek odası alınınca evraktan bilinir (inceleme, 21 Aralık 2026)
-            if (!defended && sim.NextRaidIsTutorial(next))
-                room = TutorialRoom.Room(new RaidParams { SectorId = next.Id, Region = next.Region, Rooms = new List<string> { room.Id } });
-            d.Sheets.Add(Sheet(sim, room, room.NameKey == TutorialRoom.NameKey));
+            d.Sheets.Add(Sheet(sim, room));
             return d.Front || d.Sheets.Any(s => s.Known) ? d : null;
         }
 
         /// <summary>Paftadaki odanın kısa adı (Ek 5: pafta hep saldırı odasıdır).</summary>
         public static string TypeWord => Loc.T("HEDEF");
 
-        static FacilityPlanSheetData Sheet(Simulation sim, FacilityRoom room, bool known = false)
+        static FacilityPlanSheetData Sheet(Simulation sim, FacilityRoom room)
         {
-            // Ek 5 (Ek5-S54): tek pafta, numarası 1; başlıkta pafta sayısı yok (yeni anahtar "PAFTA · {0}"). Eğitim odasının planı hep bilinir
-            var s = new FacilityPlanSheetData { RoomId = room.Id, Index = 1, Known = known || sim.FacilityKnown(room.Id) };
+            // Ek 5 (Ek5-S54): tek pafta, numarası 1; başlıkta pafta sayısı yok (yeni anahtar "PAFTA · {0}")
+            var s = new FacilityPlanSheetData { RoomId = room.Id, Index = 1, Known = sim.FacilityKnown(room.Id) };
             s.Title = Loc.F("PAFTA · {0}", TypeWord);
             if (!s.Known)
             {

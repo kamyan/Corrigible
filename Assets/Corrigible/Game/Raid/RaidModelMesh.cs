@@ -9,6 +9,9 @@ namespace Corrigible.Game.Raid
     {
         public Mesh mesh;
         public Material[] materials = Array.Empty<Material>();
+        [Tooltip("Duvar hasarı (SonSalter_DuvarHasari §2): alt ağ başına kare başına renk yuvası, parça × 4 + bölüm (konteyner: 0 uç, 1 çatı, " +
+                 "2 yan; bavul: 0 gövde); −1 kendi malzemesi. Yalnız düz duvarın hasarlısı ve yıkığı (RaidRoomKit.DressedMaterials); boşsa yok.")]
+        public int[] paletteSlots = Array.Empty<int>();
 
         public bool Apply(MeshFilter filter, Renderer renderer)
         {

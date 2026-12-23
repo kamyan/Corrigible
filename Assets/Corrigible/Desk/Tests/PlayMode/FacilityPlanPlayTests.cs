@@ -70,22 +70,6 @@ namespace Corrigible.Desk.Tests
             return boxes;
         }
 
-        /// <summary><paramref name="box"/>'ın dörtgenin (ekran köşeleri; döndürülmüş kâğıt) altında kalan payı, 1 px ızgarayla.</summary>
-        static float CoveredByQuad(Rect box, Vector3[] quad)
-        {
-            int all = 0, hit = 0;
-            for (float y = box.yMin + 0.5f; y < box.yMax; y++)
-                for (float x = box.xMin + 0.5f; x < box.xMax; x++)
-                {
-                    all++;
-                    bool inside = false;
-                    for (int i = 0, j = quad.Length - 1; i < quad.Length; j = i++)
-                        if ((quad[i].y > y) != (quad[j].y > y) && x < (quad[j].x - quad[i].x) * (y - quad[i].y) / (quad[j].y - quad[i].y) + quad[i].x) inside = !inside;
-                    if (inside) hit++;
-                }
-            return all == 0 ? 0 : hit / (float)all;
-        }
-
         static void OnScreen(Rect r, string what)
         {
             Assert.That(r.xMin, Is.GreaterThanOrEqualTo(0f), what);
@@ -129,7 +113,8 @@ namespace Corrigible.Desk.Tests
                 float scale = Screen.height / 1080f;
                 Assert.That(band.yMin, Is.GreaterThanOrEqualTo(Screen.height * 74f / 1080f - 1), lang + ": paftalar teleks şeridinin üstünde");
                 // Ek 4 · E3 4r (geliştiricinin 3 Aralık 11:08 talimatı: harita pozunda hem sayaç plakaları hem tuşların olduğu plaka görünür;
-                // eski sav "paftalar alt yarıda"): altı plaka paftalarca, TR'de fişçe de en çok %2 örtülür (EN: aşağıda). Ek 4 · E3 4s
+                // eski sav "paftalar alt yarıda"): plakalar paftalarca ve fişçe en çok %2 örtülür (sayaç rayından beri beş plaka, iki dilde;
+                // önce EN plakası iki satırdı ve yalnız ilk satırı açık kalırdı). Ek 4 · E3 4s
                 // (geliştiricinin 3 Aralık 17:25 cevabı 1: paftalar aşağıda, tasarımdaki yerde): 4r'nin "paftalar tuş rayının üstünde" savı
                 // kalktı; fiş açıkken paftaların altında kalan tuş günlüğe yazılır (kabul edildi), açıkta kalan tuşun çarpıştırıcı merkezine
                 // gerçek EventSystem ışını tuşa çarpar. Fişin altında kalan tuş (fiş solda: SIĞINAK; fiş 944 px, SORU) atlanır ve günlüğe
@@ -147,28 +132,16 @@ namespace Corrigible.Desk.Tests
                 Debug.Log("E3 4s: " + lang + " fiş " + (slip.OnRight ? "sağda" : "solda") + " · paftaların alt kenarı " + band.yMin.ToString("0.0") + " · tuş rayının üstü " + railTop.ToString("0.0") + " (sol alt köken)");
                 Assert.That(band.yMin, Is.LessThan(railTop), lang + ": paftalar tasarımdaki yerde (tuş rayının üstüne kaymadı)");
                 var slipRect = ScreenRect(slip.Paper);
-                var slipQuad = new Vector3[4];
-                slip.Paper.GetWorldCorners(slipQuad);
                 var bank = Object.FindFirstObjectByType<CounterBank>();
                 for (int i = 0; i < bank.PlateCount; i++)
                 {
                     var plate = bank.Plate((CounterBank.Slot)i);
                     var plateRect = ScreenRect(plate.Plate, BoardPlayKit.View);
                     Assert.LessOrEqual(Covered(plateRect, band), 0.02f, lang + ": plaka " + i + " paftaların altında değil");
-                    if (lang == DeskLang.Tr)
-                    {
-                        Assert.LessOrEqual(Covered(plateRect, slipRect), 0.02f, lang + ": plaka " + i + " fişin altında değil");
-                        continue;
-                    }
-                    // Ek 4 · E3 4r (SORU "EN plakası fişin altında"): EN plakaları 40 birim (iki satırlı adlar, Ek4-S4), harita pozunda TR'ninkinden
-                    // ≈ 24 px uzun. Fişin üstü (space.slipAt[1] 67) TR plakalarının altında; EN'de 944 px'lik fiş teleks şeridinin üstünde kalırken
-                    // plakaların altını açık bırakamaz. Her plakanın ilk satırı (tek satırlıların adı, FREE ve RAW) açık kalır; ikinci satırın
-                    // (fiş sağdayken REGIONS) ve dolgunun örtülen payı günlüğe yazılır
-                    var lines = LineBoxes(plate.Label, BoardPlayKit.View);
-                    Assert.Greater(lines.Count, 0, lang + ": plaka " + i + " yazısı");
-                    Assert.LessOrEqual(CoveredByQuad(lines[0], slipQuad), 0.02f, lang + ": plaka " + i + " yazısının ilk satırı fişin altında değil");
-                    Debug.Log("E3 4r: EN plaka " + i + " (" + plate.Label.text.Replace("\n", " / ") + ") fiş " + (slip.OnRight ? "sağda" : "solda") + " · dolgu %"
-                        + (100 * Covered(plateRect, slipRect)).ToString("0.0") + (lines.Count > 1 ? " · 2. satır %" + (100 * CoveredByQuad(lines[1], slipQuad)).ToString("0.0") : ""));
+                    // Sayaç rayı (22 Aralık 2026): EN plakası da tek satır ve 26 birim (Ek 4 · E3 4r'de 40 birimdi, yalnız ilk satır açık kalırdı);
+                    // iki dilde bütün plaka fişin altında değil
+                    Assert.LessOrEqual(Covered(plateRect, slipRect), 0.02f, lang + ": plaka " + i + " fişin altında değil");
+                    Assert.AreEqual(1, LineBoxes(plate.Label, BoardPlayKit.View).Count, lang + ": plaka " + i + " tek satır");
                 }
                 for (int i = 0; i < railKeys.Count; i++)
                 {

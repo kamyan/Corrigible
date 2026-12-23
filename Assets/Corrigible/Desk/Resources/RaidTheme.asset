@@ -1025,6 +1025,12 @@ MonoBehaviour:
     color: {r: 0.27450982, g: 1, b: 0.54901963, a: 1}
   - key: pieceState.door.exitPlate
     color: {r: 0.12156863, g: 0.41960785, b: 0.23529412, a: 1}
+  - key: pieceState.station.lampOn
+    color: {r: 0.05882353, g: 0.3529412, b: 0.21960784, a: 1}
+  - key: pieceState.station.lampGlow
+    color: {r: 0.23921569, g: 1, b: 0.627451, a: 1}
+  - key: pieceState.station.lampOff
+    color: {r: 0.105882354, g: 0.14117648, b: 0.13333334, a: 1}
   - key: pieceText.doorSign.entry
     color: {r: 0.9137255, g: 0.89411765, b: 0.8392157, a: 1}
   - key: pieceText.doorSign.exit
@@ -2537,7 +2543,7 @@ MonoBehaviour:
   - key: labels.ek5.anchors.machineHeight
     value: 1.05
   - key: labels.ek5.anchors.civilHeight
-    value: 1.02
+    value: 1.2
   - key: labels.ek5.anchors.damageHeight
     value: 1.1
   - key: 'layout1080.rail[0]'
@@ -3544,6 +3550,8 @@ MonoBehaviour:
     value: 0.5
   - key: pieceState.door.lampGlow
     value: 2.6
+  - key: pieceState.station.lampGlowK
+    value: 1.5
   - key: pieceText.envK
     value: 0.35
   - key: pieceText.liftU
@@ -4868,10 +4876,12 @@ MonoBehaviour:
     value: 14
   - key: 'hud.ek5.station.label.font[3]'
     value: 1
+  - key: hud.ek5.station.icon.xPx
+    value: 3
   - key: hud.ek5.station.icon.yPx
-    value: 42
+    value: 45
   - key: hud.ek5.station.icon.sizePx
-    value: 26
+    value: 20
   - key: hud.ek5.station.pipsXPx
     value: 31
   - key: hud.ek5.station.pipYPx
@@ -5316,6 +5326,14 @@ MonoBehaviour:
     value: 14
   - key: 'hud.ek5.inspect.icons.rowArrow.sizePx[1]'
     value: 8
+  - key: 'hud.ek5.inspect.icons.station.centerPx[0]'
+    value: 27
+  - key: 'hud.ek5.inspect.icons.station.centerPx[1]'
+    value: 26
+  - key: 'hud.ek5.inspect.icons.station.sizePx[0]'
+    value: 20
+  - key: 'hud.ek5.inspect.icons.station.sizePx[1]'
+    value: 20
   - key: 'hud.ek5.undo.atPx[0]'
     value: 1504
   - key: 'hud.ek5.undo.atPx[1]'
@@ -6315,7 +6333,7 @@ MonoBehaviour:
   - key: labels.ek5.unity.sprites.crate
     value: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_sandik.png
   - key: labels.ek5.unity.sprites.relay
-    value: Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/UI/e5_simge_role.png
+    value: Assets/Corrigible/Desk/Art/Rev6/TelsizIstasyonu/ikon_telsiz.png
   - key: labels.ek5.unity.sprites.civil
     value: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_sivil.png
   - key: labels.ek5.unity.sprites.rule
@@ -7582,6 +7600,59 @@ MonoBehaviour:
     value: "TESSEL gedik molozunun kahve tahtas\u0131 (kendi GLB'si): tasar\u0131m\u0131n
       rengi #673D2C, kopya kahvesine \u0394E00 11,6, kalas\u0131n dikmesine 11,5
       (Ek5-S147 (b); S144 gibi)."
+  - key: kits.gate.rev9.exceptions[9].kit
+    value: weu
+  - key: kits.gate.rev9.exceptions[9].part
+    value: wallDamaged
+  - key: kits.gate.rev9.exceptions[9].material
+    value: e5b_VERITY_veri_blogu_hasarli_m2
+  - key: kits.gate.rev9.exceptions[9].why
+    value: "VERITY veri blo\u011Funun hasarl\u0131s\u0131nda \xFCst \u0131zgara:
+      sa\u011Flam blo\u011Fun \u0131zgaras\u0131yla ayn\u0131 doku ve renk (e5b_VERITY_blok_ek5_m5),
+      L* 22,3; sa\u011Flam\u0131nki \u0131\u015F\u0131d\u0131\u011F\u0131 i\xE7in
+      \xF6l\xE7\xFClmez, paket hasarl\u0131da \u0131\u015F\u0131may\u0131 kapat\u0131r
+      (emissiveStrength 0). Rengi de\u011Fi\u015Fmez (SonSalter_DuvarHasari \xA74)."
+  - key: kits.gate.rev9.exceptions[10].kit
+    value: weu
+  - key: kits.gate.rev9.exceptions[10].part
+    value: wallBroken
+  - key: kits.gate.rev9.exceptions[10].material
+    value: e5b_VERITY_veri_blogu_yikik_m8
+  - key: kits.gate.rev9.exceptions[10].why
+    value: "VERITY veri blo\u011Funun y\u0131k\u0131\u011F\u0131nda yere d\xFC\u015Fen
+      \xFCst \u0131zgara (ayn\u0131 doku), L* 17,7: k\u0131r\u0131k yerin koyu bo\u015Flu\u011Fu,
+      tasar\u0131m\u0131n rengi (SonSalter_DuvarHasari \xA74)."
+  - key: kits.gate.rev9.exceptions[11].kit
+    value: sea
+  - key: kits.gate.rev9.exceptions[11].part
+    value: wallBroken
+  - key: kits.gate.rev9.exceptions[11].material
+    value: e5b_EDDY_duvar_yikik_m2
+  - key: kits.gate.rev9.exceptions[11].why
+    value: "EDDY bavul arabas\u0131n\u0131n y\u0131k\u0131\u011F\u0131nda bavullar\u0131n
+      alt\u0131ndaki koyu iz, L* 19,8: k\u0131r\u0131k yerin koyu bo\u015Flu\u011Fu,
+      tasar\u0131m\u0131n rengi (SonSalter_DuvarHasari \xA74)."
+  - key: kits.gate.rev9.exceptions[12].kit
+    value: eeu
+  - key: kits.gate.rev9.exceptions[12].part
+    value: isolatedBroken
+  - key: kits.gate.rev9.exceptions[12].material
+    value: e5b_QUORUM_duvar2_yikik_m4
+  - key: kits.gate.rev9.exceptions[12].why
+    value: "QUORUM ak\xFC bankas\u0131n\u0131n y\u0131k\u0131\u011F\u0131nda yere
+      yay\u0131lan koyu kasa ve bo\u015Fluk, L* 17,3: k\u0131r\u0131k yerin i\xE7i,
+      tasar\u0131m\u0131n rengi (SonSalter_DuvarHasari \xA74)."
+  - key: kits.gate.rev9.exceptions[13].kit
+    value: me
+  - key: kits.gate.rev9.exceptions[13].part
+    value: isolatedBroken
+  - key: kits.gate.rev9.exceptions[13].material
+    value: e5b_EMBER_duvar2_yikik_m4
+  - key: kits.gate.rev9.exceptions[13].why
+    value: "EMBER varil istifinin y\u0131k\u0131\u011F\u0131nda k\u0131r\u0131k paletin
+      tahtas\u0131, C* 33,9, kopya kahvesine \u0394E00 6,7: k\u0131r\u0131k yerin
+      ah\u015Fab\u0131, tasar\u0131m\u0131n rengi; \u015Fekli ve yeri ay\u0131r\u0131r
+      (SonSalter_DuvarHasari \xA74)."
   - key: kits.mars.parts.wall
     value: MARS/duvar.glb
   - key: kits.mars.parts.wall2

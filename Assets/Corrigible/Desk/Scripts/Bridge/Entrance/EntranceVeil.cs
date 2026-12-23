@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace Corrigible.Desk.Bridge
 {
     /// <summary>
-    /// Menüden masaya geçişin örtüsü (Rev6 M3; Ek 4 · E1 8d tur 25). Tasarımın dizi panosu 3. adımda siyahı ve "SON ŞALTER" hayaletini
+    /// Menüden masaya geçişin örtüsü (Rev6 M3; Ek 4 · E1 8d tur 25). Tasarımın dizi panosu 3. adımda siyahı ve "CORRIGIBLE" (oyunun adı) hayaletini
     /// 1,2 s'ye dek gösterir, 4. adımda masa lambası yanar. Menü sahnesi DeskGame etkinleşince (≈ 1,0 s) boşalır; hayalet onunla
     /// gitmesin diye <see cref="EntranceController"/> sahne geçişinden hemen önce örtüyü (Fade ve çocuğu hayalet) çalışma anında kurulan
     /// kendi Overlay tuvaline taşır (<see cref="HandOver"/>; sahneler arası, en üstte). Kayıttan devamda <see cref="SiginakBriefing"/>

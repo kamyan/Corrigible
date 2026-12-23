@@ -105,13 +105,14 @@ namespace Corrigible.Desk.Tests
         {
             var lib = AssetDatabase.LoadAssetAtPath<RaidPieceLibrary>(LibraryPath);
             Assert.IsNotNull(lib.relay, "RaidPieceLibrary.relay atanmış");
-            Assert.AreEqual("Assets/Corrigible/Desk/Prefabs/Raid/Gear/Relay.prefab", AssetDatabase.GetAssetPath(lib.relay));
+            Assert.AreEqual("Assets/Corrigible/Desk/Prefabs/Raid/Gear/RadioStation.prefab", AssetDatabase.GetAssetPath(lib.relay));
             Assert.IsTrue(lib.HasOwnPiece(Baskin.StationKind));
             Assert.AreSame(lib.relay, lib.Object(Baskin.StationKind), "istasyon eski sivil sunucuyla çizilmez");
             Assert.AreNotSame(lib.civilian, lib.Object(Baskin.StationKind));
             Assert.AreEqual(Vector3.one, lib.FallbackScale(Baskin.StationKind));
-            // Ek 4 · E5 B4: tasarımın saha_rolesi GLB'si (anten direkli), tek kareye ölçekli (S38)
-            Assert.IsNotNull(lib.relay.transform.Find("Visual/GLB_kok/saha_rolesi"), "anten direği");
+            // 22 Aralık 2026 (SonSalter_TelsizIstasyonu): telsiz_istasyonu GLB'si (direk, iki çanak, üç lamba), ölçeksiz; enkazı yanında, gizli
+            Assert.IsNotNull(lib.relay.transform.Find("Visual/GLB_kok/telsiz_istasyonu"), "telsiz istasyonu modeli");
+            Assert.IsNotNull(lib.relay.transform.Find("Visual/Enkaz_kok/telsiz_istasyonu_enkaz"), "enkazı");
             Assert.IsNotNull(lib.relay.GetComponent<BoxCollider>(), "tıklanır");
 
             var empty = ScriptableObject.CreateInstance<RaidPieceLibrary>();

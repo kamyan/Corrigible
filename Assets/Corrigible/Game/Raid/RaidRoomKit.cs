@@ -46,14 +46,27 @@ namespace Corrigible.Game.Raid
         public Material[] channelMaterials = new Material[0];
 
         [Header("Gedik molozu (Katman 5)")]
-        [Tooltip("Yıkılan duvarın yerinde kalan alçak moloz (süs: RaidPiece ve çarpıştırıcı yok). Boşsa kırık dolap enkazı basık ölçekle.")]
+        [Tooltip("Yıkılan duvarın yerinde kalan alçak moloz (süs: RaidPiece ve çarpıştırıcı yok). Duvar hasarından beri (23 Aralık 2026) yalnız " +
+                 "yıkığı (wallBroken) olmayan duvarda ve raf duvarında; kit sayfaları da çizer. Boşsa kırık dolap enkazı basık ölçekle.")]
         public GameObject wallRubble;
 
         [Header("Revizyon 3 model bağları")]
         public RaidModelMesh wallModel;
+        [Tooltip("Duvar hasarı (23 Aralık 2026, SonSalter_DuvarHasari): düz duvarın ilk darbeden sonraki hâli (<duvar>_hasarli). Boşsa sağlam model " +
+                 "ve çatlak çizgileri.")]
+        public RaidModelMesh wallDamaged;
+        [Tooltip("Düz duvarın ikinci darbeden (ya da gedikten) sonra karede kalan yıkığı (<duvar>_yikik); taş üstünde durur. Boşsa wallRubble.")]
+        public RaidModelMesh wallBroken;
         [Tooltip("Ek5-I3 (Ek5-S175 b): düz duvarın kare başına rengi (TESSEL'in konteynerleri, EDDY'nin bavulları). Boşsa (form None) kitin tek rengi.")]
         public RaidTilePalette tilePalette;
         public RaidModelMesh isolatedModel;
+        [Tooltip("Ayrık bloğun ilk darbeden sonraki hâli (isolatedModel'in _hasarli'si). Boşsa duvarın hasarlısı.")]
+        public RaidModelMesh isolatedDamaged;
+        [Tooltip("Ayrık bloğun yıkığı (isolatedModel'in _yikik'i). Boşsa duvarın yıkığı.")]
+        public RaidModelMesh isolatedBroken;
+        [Tooltip("EDDY'nin bavul kafesi (duvar3) üç hâliyle: sağlam, hasarlı, yıkık. Oyun tahtada çizmez (kitte duvar3 karosu yok); yalnız testler " +
+                 "ve paketin tasarım kareleri okur (kit sayfaları duvar3'ü kartın modeliyle çizer). Kafesin oyundaki prefabı Rev3Raid/Wall3_sea.")]
+        public RaidModelMesh wall3Model, wall3Damaged, wall3Broken;
         public RaidModelMesh bridgeModel;
         [Tooltip("Eski sivil sunucunun kitteki modeli. Oyun çizmez: üç telsiz istasyonu bütün kitlerde aynı modeldir (RaidPieceLibrary.relay).")]
         public RaidPiece civilianModel;
@@ -76,6 +89,67 @@ namespace Corrigible.Game.Raid
                  "dışarıda. Kapalıysa eski alçak kapının tablosu: yaw batı 0, doğu 180, kuzey 90, güney 270, " +
                  "kenardan 0,15 dışarıda (varsayılan kit: örnek tahta, Mars finali).")]
         public bool designDoorPose;
+
+        /// <summary>Duvarın hâli: 0 sağlam, 1 hasarlı (ilk darbe), 2 yıkık (SonSalter_DuvarHasari §2; hâl Core'dan,
+        /// <see cref="RaidTileMask.Dress.State"/>).</summary>
+        public const int Intact = 0, Damaged = 1, Broken = 2;
+
+        static bool Has(RaidModelMesh m) => m != null && m.mesh != null;
+
+        /// <summary>
+        /// Duvar türünün (düz ya da ayrık blok) bu hâldeki modeli. Ayrık bloğun modeli yoksa kitin düz duvarı (sağlamı gibi hasarlısı ve yıkığı da);
+        /// hasarlısı yoksa sağlamı (çatlak çizgileri tahtada), yıkığı yoksa null (tahta <see cref="wallRubble"/>'ı ya da kütüphanenin molozunu koyar).
+        /// </summary>
+        public RaidModelMesh WallModel(bool isolated, int state)
+        {
+            bool iso = isolated && Has(isolatedModel);
+            var intact = iso ? isolatedModel : wallModel;
+            if (state == Intact) return intact;
+            var model = state == Damaged ? (iso ? isolatedDamaged : wallDamaged) : (iso ? isolatedBroken : wallBroken);
+            return Has(model) ? model : state == Damaged ? intact : null;
+        }
+
+        /// <summary>Duvar türünün hasarlı modeli var mı (yoksa ilk darbe sağlam modelin üstüne çatlak çizer).</summary>
+        public bool HasDamaged(bool isolated) => Has(isolated && Has(isolatedModel) ? isolatedDamaged : wallDamaged);
+
+        /// <summary>Modelin karedeki malzemeleri: düz duvarın üç hâli kare başına rengini (<see cref="tilePalette"/>) taşır, sağlamınkiyle
+        /// aynı renk (SonSalter_DuvarHasari §2); öbür modeller kendi malzemeleriyle. Verilen dizi değişmez.</summary>
+        public Material[] DressedMaterials(RaidModelMesh model, int x, int y)
+        {
+            if (model == null) return null;
+            if (tilePalette == null || tilePalette.Empty || !Has(wallModel)) return model.materials;
+            if (ReferenceEquals(model, wallModel)) return tilePalette.Dress(model.materials, x, y);
+            if ((ReferenceEquals(model, wallDamaged) || ReferenceEquals(model, wallBroken)) && model.paletteSlots != null && model.paletteSlots.Length > 0)
+                return tilePalette.DressSlots(model.materials, model.paletteSlots, wallModel.materials, x, y);
+            return model.materials;
+        }
+
+        /// <summary>
+        /// Yıkık duvarın modelini kurar (SonSalter_DuvarHasari §1–2): türün <c>_yikik</c>'i karenin ortasında (<paramref name="at"/>, zemin y = 0),
+        /// dönmeden, ölçek 1, kare başına rengiyle; çarpıştırıcı yok. Renderer'ın gölge ve ışık ayarları <paramref name="template"/>'ten (duvar
+        /// karosunun gövdesi). Yıkığı olmayan kitte null (çağıran eski molozu koyar). Tahta ve kit önizlemesi aynı yolu kullanır (kit sayfaları değişmedi, kitin molozunu çizer).
+        /// </summary>
+        public GameObject SpawnBroken(bool isolated, int x, int y, Transform parent, Vector3 at, Renderer template = null)
+        {
+            var model = WallModel(isolated, Broken);
+            if (model == null) return null;
+            var go = new GameObject("Breach rubble", typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(at, Quaternion.identity);
+            var renderer = go.GetComponent<MeshRenderer>();
+            go.GetComponent<MeshFilter>().sharedMesh = model.mesh;
+            renderer.sharedMaterials = DressedMaterials(model, x, y);
+            if (template != null)
+            {
+                go.layer = template.gameObject.layer;
+                renderer.shadowCastingMode = template.shadowCastingMode;
+                renderer.receiveShadows = template.receiveShadows;
+                renderer.lightProbeUsage = template.lightProbeUsage;
+                renderer.reflectionProbeUsage = template.reflectionProbeUsage;
+                renderer.renderingLayerMask = template.renderingLayerMask;
+            }
+            return go;
+        }
 
         /// <summary>Kit bu bölgenin mi (kimliği ya da bölge listesi).</summary>
         public bool Serves(string region)

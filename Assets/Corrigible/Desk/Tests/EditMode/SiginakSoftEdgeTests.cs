@@ -104,7 +104,7 @@ namespace Corrigible.Desk.Tests
                 Assert.IsEmpty(bad, "eğik ve sert kenarlı:\n" + string.Join("\n", bad));
                 // İnce çizgilerin görseli çocukta; kod yalnız çizgiyi açıp kapar
                 var soft = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Image>(true)).Where(i => i.name == "Soft line").ToList();
-                Assert.Greater(soft.Count, 30);
+                Assert.Greater(soft.Count, 20);   // 23 Aralık 2026: fon kalkınca eski vardiya raporunun FON bölümü ve gözüyle 9 çizgi gitti (32 → 23)
                 foreach (var s in soft)
                 {
                     var parent = s.transform.parent.GetComponent<Image>();

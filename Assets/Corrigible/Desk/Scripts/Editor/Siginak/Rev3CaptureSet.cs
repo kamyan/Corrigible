@@ -66,67 +66,29 @@ namespace Corrigible.Desk.EditorTools
 
         sealed class Step
         {
-            /// <summary>
-            /// Ek 4 · E3 adım 0b (§18 C12): Ek 4'ün fikstür adımları hangi oturumda olursa olsun rehbersiz (<c>Done</c>); kareleri
-            /// geliştiricinin PlayerPrefs'ine bağlı kalmaz. Öbür k1 dışı (Rev3) adımlar eskisi gibi dokunmaz (<c>Keep</c>).
-            /// </summary>
-            public static readonly HashSet<string> Ek4Steps = new HashSet<string>
-            {
-                "K3t", "K4t", "S6t", "S6r", "ER2", "ER1k", "FR3", "K1i", "A1t", "O1t",
-                // Ek 4 · E4 adım 0b: K9 ve KLS kartlarının adımları, son şalterin bilgi kareleri
-                "K9t", "KLSt", "KLSa", "KLSp",
-                // Ek 4 · E5 adım B1: baskın kartlarının senaryo adımları (rehberli S01 ve S06 TutorialSteps'te; Ek5-A8b: rehber notu R07'den R06'ya)
-                "S02", "S03", "S04", "S05", "S07", "S08", "S09", "S10",
-            };
-            /// <summary>Taze kartlı rehberle koşan adımlar (<c>Fresh</c>): K1r, Z1r (E2 6c) ve rehber notlu baskın kartları S01 (R01) ve S06 (R06;
-            /// Ek5-A8b: Ek 5'te YÜK ilk kez notu R06'da, R07'de rehber yok; Ek 4 · E5 B1'de S07 idi).</summary>
-            public static readonly HashSet<string> TutorialSteps = new HashSet<string> { "K1r", "Z1r", "S01", "S06" };
             /// <summary>Ek 4 · E4 adım 0b (plan §0.1): ses ve dil tercihleri adım süresince E1 değerlerine sabitlenen adımlar (<see cref="AudioPrefsScope"/>).</summary>
             public static readonly HashSet<string> AudioPinned = new HashSet<string> { "K9t" };
             public readonly string Session, Id;
             public readonly Func<IEnumerator> Body;
             public readonly string OnlyLang;
             public readonly float Timeout;
-            /// <summary>Adım süresince rehber tercihleri (<see cref="TutorialPrefsScope"/>): k1 oturumu ve Ek 4 adımları rehbersiz (<c>Done</c>), K1r taze rehberle (<c>Fresh</c>).</summary>
-            public readonly TutorialPrefsScope.Mode Prefs;
             /// <summary>Ses ve dil tercihleri adım süresince sabit (<see cref="AudioPinned"/>).</summary>
             public bool PinAudio => AudioPinned.Contains(Id);
             public Step(string session, string id, Func<IEnumerator> body, string onlyLang = null, float timeout = 75f)
             {
                 Session = session; Id = id; Body = body; OnlyLang = onlyLang; Timeout = timeout;
-                // Ek 4 · E2 adım 0b (K52): k1 karesi oyuncunun PlayerPrefs'ine bağlı kalmasın; rehber yalnız K1r'de (ve 6c'nin Z1r'sinde) açılır
-                Prefs = TutorialSteps.Contains(id) ? TutorialPrefsScope.Mode.Fresh
-                    : session == "k1" || Ek4Steps.Contains(id) ? TutorialPrefsScope.Mode.Done : TutorialPrefsScope.Mode.Keep;
             }
         }
-
-        /// <summary>Adımın rehber kipi (test ve günlük için); adım yoksa null.</summary>
-        public static TutorialPrefsScope.Mode? PrefsOf(string id) => Steps.FirstOrDefault(s => s.Id == id)?.Prefs;
 
         /// <summary>Adım ses ve dil tercihlerini sabitler mi (test ve günlük için); adım yoksa null.</summary>
         public static bool? PinsAudio(string id) => Steps.FirstOrDefault(s => s.Id == id)?.PinAudio;
 
         /// <summary>
-        /// Rehber tercihlerinin editör kapsamı (Ek 4 · E2 adım 0b, K4, K52): altı PlayerPrefs anahtarının (<see cref="SiginakTutorial.DoneKey"/>,
-        /// <see cref="SiginakTutorial.PlanningDoneKey"/>, <c>PlanningSeedKey</c>, <c>PlanningStepKey</c>, <c>PlanningStepIdKey</c>,
-        /// <c>FirstNotesKey</c>) koşu başındaki hâlini (var mı, tür ve değer) tutar; adım için <see cref="Apply"/> ile kurar, adım biter bitmez
-        /// (başarılı, düşen ya da zaman aşan) ve koşu biterken <see cref="Restore"/> ile geri yükler. PlayMode testlerinin
-        /// <c>TutorialPreferenceScope</c>'u kullanılamaz: test derlemesinde (aynı altı anahtarı o da geri yükler; E2 adım 6 düzeltmesinden
-        /// önce yalnız üçünü). Adımın kendisi iterator olduğu için
-        /// geri yükleme koşucudadır (iterator'ın finally'si yarıda bırakılan yığında çalışmaz): <c>Runner.Complete</c> ve
-        /// <c>Runner.Finish</c>; böylece düşen bir adım rehberi sonraki adımlara (K2a, K3*, k4'ün taze panosu) açık bırakmaz.
+        /// PlayerPrefs anahtarının türüyle okunması ve geri yazılması (<see cref="AudioPrefsScope"/>): koşu başındaki hâl (var mı, tür ve
+        /// değer) saklanır, adımdan sonra aynen geri yazılır.
         /// </summary>
-        public sealed class TutorialPrefsScope
+        internal static class PrefsEntry
         {
-            /// <summary>Keep: dokunma · Done: kartlı rehber bitmiş (PlanningDone 1) · Fresh: kartlı rehber baştan (PlanningDone 0, ilerleme yok).</summary>
-            public enum Mode { Keep, Done, Fresh }
-
-            public static readonly string[] Keys =
-            {
-                SiginakTutorial.DoneKey, SiginakTutorial.PlanningDoneKey, SiginakTutorial.PlanningSeedKey, SiginakTutorial.PlanningStepKey,
-                SiginakTutorial.PlanningStepIdKey, SiginakTutorial.FirstNotesKey,
-            };
-
             internal sealed class Entry
             {
                 public string Key;
@@ -137,16 +99,6 @@ namespace Corrigible.Desk.EditorTools
                 public float Float;
                 public string Text;
                 public override string ToString() => !Has ? "yok" : Kind == 'i' ? Int.ToString() : Kind == 'f' ? Float.ToString("R") : "\"" + Text + "\"";
-            }
-
-            readonly List<Entry> saved;
-            /// <summary>Koşu başındaki değerler (günlük için).</summary>
-            public readonly string Before;
-
-            public TutorialPrefsScope()
-            {
-                saved = Keys.Select(Read).ToList();
-                Before = Describe();
             }
 
             const string NoText = "\u0001yok";
@@ -162,29 +114,6 @@ namespace Corrigible.Desk.EditorTools
                 if (lo == hi) { e.Kind = 'i'; e.Int = lo; return e; }
                 e.Kind = 'f'; e.Float = PlayerPrefs.GetFloat(key);
                 return e;
-            }
-
-            /// <summary>Altı anahtarın şimdiki değerleri (kısa adlarla).</summary>
-            public static string Describe() => string.Join(" · ", Keys.Select(k => k.Replace("Corrigible.", "") + "=" + Read(k)));
-
-            public void Apply(Mode mode)
-            {
-                if (mode == Mode.Keep) return;
-                if (mode == Mode.Done) PlayerPrefs.SetInt(SiginakTutorial.PlanningDoneKey, 1);
-                else
-                {
-                    PlayerPrefs.SetInt(SiginakTutorial.PlanningDoneKey, 0);
-                    foreach (var k in new[] { SiginakTutorial.PlanningSeedKey, SiginakTutorial.PlanningStepKey, SiginakTutorial.PlanningStepIdKey, SiginakTutorial.FirstNotesKey })
-                        PlayerPrefs.DeleteKey(k);
-                }
-                PlayerPrefs.Save();
-            }
-
-            /// <summary>Koşu başındaki hâle döner (anahtar yoksa silinir).</summary>
-            public void Restore()
-            {
-                foreach (var e in saved) Write(e);
-                PlayerPrefs.Save();
             }
 
             /// <summary>Anahtarı kayıtlı hâline yazar: türüyle ve değeriyle; yoktuysa siler (kaydetmez).</summary>
@@ -223,7 +152,7 @@ namespace Corrigible.Desk.EditorTools
                 LanguageKey,
             };
 
-            readonly List<TutorialPrefsScope.Entry> saved;
+            readonly List<PrefsEntry.Entry> saved;
             /// <summary>Koşu başındaki değerler (günlük için).</summary>
             public readonly string Before;
             /// <summary>Bu koşuda en az bir kez kuruldu.</summary>
@@ -231,12 +160,12 @@ namespace Corrigible.Desk.EditorTools
 
             public AudioPrefsScope()
             {
-                saved = Keys.Select(TutorialPrefsScope.Read).ToList();
+                saved = Keys.Select(PrefsEntry.Read).ToList();
                 Before = Describe();
             }
 
             /// <summary>Altı anahtarın şimdiki değerleri (kısa adlarla).</summary>
-            public static string Describe() => string.Join(" · ", Keys.Select(k => k.Replace("corrigible.", "") + "=" + TutorialPrefsScope.Read(k)));
+            public static string Describe() => string.Join(" · ", Keys.Select(k => k.Replace("corrigible.", "") + "=" + PrefsEntry.Read(k)));
 
             public void Apply()
             {
@@ -260,7 +189,7 @@ namespace Corrigible.Desk.EditorTools
                 var m = saved[4];
                 bool muted = m.Has && (m.Kind == 'i' ? m.Int == 1 : m.Kind == 'f' && m.Float == 1f);
                 if (Corrigible.Game.Audio.AudioPrefs.Muted != muted) Corrigible.Game.Audio.AudioPrefs.Muted = muted;
-                foreach (var e in saved) TutorialPrefsScope.Write(e);
+                foreach (var e in saved) PrefsEntry.Write(e);
                 PlayerPrefs.Save();
             }
         }
@@ -295,11 +224,9 @@ namespace Corrigible.Desk.EditorTools
             new Step("k1", "C1", C1),
             new Step("k1", "C2", C2),
             new Step("k1", "C4", C4),
-            // Ek 4 · E3 adım 0b: K23 (K3t, tasarımın 13. günü, kendi fikstürü) ve İFŞA'nın ölçüm karesi (K1i); K1r'den önce
+            // Ek 4 · E3 adım 0b: K23 (K3t, tasarımın 13. günü, kendi fikstürü) ve İFŞA'nın ölçüm karesi (K1i)
             new Step("k1", "K3t", K3t),
             new Step("k1", "K1i", K1i),
-            // Rehber açık kalır (kare sonrası durdurulur): k1 oturumunun en sonunda (Ek 4 · E2 adım 0b, K4)
-            new Step("k1", "K1r", K1r),
 
             new Step("k4", "K4a", K4a),
             new Step("k4", "K4b", K4b),
@@ -382,7 +309,7 @@ namespace Corrigible.Desk.EditorTools
             // Ek 4 · E3 adım 0b: OP'nin verisi (iki baskın arası kapanış, ikincide yaralı)
             new Step("raid", "O1t", O1t),
             // Ek 4 · E5 adım B1: baskın kartları R01–R10 (sstates.js) senaryo yükleyicisiyle (Rev6Ek4RaidScenes); her adım kendi
-            // harekâtını kurar ve sahneyi yeniden yükletir. S01 ve S06 taze rehberle (Ek5-A8b: tek oda, Ek 5 states7.js; kimlikler aynı)
+            // harekâtını kurar ve sahneyi yeniden yükletir (Ek5-A8b: tek oda, Ek 5 states7.js; kimlikler aynı)
             new Step("raid", "S01", () => Scenario("S01", "R01"), timeout: 120f),
             new Step("raid", "S02", () => Scenario("S02", "R02"), timeout: 120f),
             new Step("raid", "S03", () => Scenario("S03", "R03"), timeout: 120f),
@@ -393,9 +320,6 @@ namespace Corrigible.Desk.EditorTools
             new Step("raid", "S08", () => Scenario("S08", "R08"), timeout: 120f),
             new Step("raid", "S09", () => Scenario("S09", "R09"), timeout: 120f),
             new Step("raid", "S10", () => Scenario("S10", "R10"), timeout: 120f),
-            // Ek 4 · E2 adım 6c: rehber açıkken ilk baskın odası (baskın kipindeki not ve işaretçi; yalnız yan etki denetimi, kartı yok).
-            // Rehber açık kalır (kare sonrası durdurulur): raid oturumunun en sonunda
-            new Step("raid", "Z1r", Z1r),
         };
 
         /// <summary>Oturumlar ve adımları.</summary>
@@ -507,8 +431,6 @@ namespace Corrigible.Desk.EditorTools
             readonly List<string> shots = new List<string>();
             readonly List<string> notes = new List<string>();
             readonly DeskLang bootLang;
-            /// <summary>Rehber tercihlerinin koşu başındaki hâli; her adımdan sonra ve koşu sonunda geri yüklenir.</summary>
-            readonly TutorialPrefsScope prefs = new TutorialPrefsScope();
             /// <summary>Ses ve dil tercihlerinin koşu başındaki hâli; sabitleyen adımdan sonra ve koşu sonunda geri yüklenir.</summary>
             readonly AudioPrefsScope audio = new AudioPrefsScope();
             bool finished;
@@ -531,7 +453,6 @@ namespace Corrigible.Desk.EditorTools
                 runStart = Time.realtimeSinceStartup;
                 SiginakTextScan.BeginLiveAll();
                 Line($"# Rev3CaptureSet · {Label} · {DateTime.Now:yyyy-MM-dd HH:mm} · {steps.Count} adım · tohum {Seed} · depo {SaveStore.StorageDirectory}");
-                Line("# rehber tercihleri (önce): " + prefs.Before);
                 if (steps.Any(s => s.PinAudio)) Line("# ses ve dil tercihleri (önce): " + audio.Before);
             }
 
@@ -568,7 +489,6 @@ namespace Corrigible.Desk.EditorTools
                 if (index >= steps.Count) { Finish("bitti"); return; }
                 notes.Clear();
                 try { ClearTelexStrip(); } catch (Exception e) { Note("teleks şeridi: " + e.Message); }
-                try { prefs.Apply(steps[index].Prefs); } catch (Exception e) { Note("rehber tercihleri: " + e.Message); }
                 if (steps[index].PinAudio)
                     try { audio.Apply(); Note(steps[index].Id + " ses: " + AudioPrefsScope.Describe()); } catch (Exception e) { Note("ses tercihleri: " + e.Message); }
                 stepStart = Time.realtimeSinceStartup;
@@ -578,9 +498,7 @@ namespace Corrigible.Desk.EditorTools
             void Complete(Exception failure)
             {
                 var step = steps[index];
-                // Adımın finally'si: tercihler adım nasıl biterse bitsin geri döner
-                if (step.Prefs != TutorialPrefsScope.Mode.Keep)
-                    try { prefs.Restore(); } catch (Exception e) { Note("rehber tercihleri geri yüklenemedi: " + e.Message); }
+                // Adımın finally'si: ses tercihleri adım nasıl biterse bitsin geri döner
                 if (step.PinAudio)
                     try { audio.Restore(); } catch (Exception e) { Note("ses tercihleri geri yüklenemedi: " + e.Message); }
                 float took = Time.realtimeSinceStartup - stepStart;
@@ -607,13 +525,6 @@ namespace Corrigible.Desk.EditorTools
                 try { if (!english) gray = WriteGray(shots) + " gri · "; } catch (Exception e) { gray = "gri hatası: " + e.Message + " · "; }
                 try { merged = SiginakTextScan.WriteLiveAll(allowEvidenceRun); } catch (Exception e) { merged = "ölçüm birleştirme hatası: " + e.Message; }
                 try { RestoreEnvironment(startLang); restored = "dil " + startLang; } catch (Exception e) { restored = "geri yükleme hatası: " + e.Message; }
-                try
-                {
-                    prefs.Restore();
-                    string after = TutorialPrefsScope.Describe();
-                    Line("# rehber tercihleri (sonra): " + after + " · " + (after == prefs.Before ? "aynı" : "FARKLI"));
-                }
-                catch (Exception e) { Line("# rehber tercihleri geri yüklenemedi: " + e.Message); }
                 if (audio.Applied)
                     try
                     {
@@ -1548,72 +1459,18 @@ namespace Corrigible.Desk.EditorTools
             yield return ContinueFrom(FixtureDecided(13, "K1e"));
             // Kapıda aday kalırsa kapı lambası (amber nokta ışık) dolabı ve tavanı ısıtır, KAPI mücevheri 1 Hz yanıp söner: kare çekilmez
             if (AdmissionSnapshotBuilder.GroupWaiting(Sim)) throw new InvalidOperationException("K1e: kapıda aday var (kapı lambası yanar; tasarımda kapı boş)");
-            yield return SlipOnTypewriter("K1e", true);
+            yield return SlipOnTypewriter("K1e");
             yield return Wait(0.8f);
             // Kırpışmasız ampul. Dikkat kırpışması kalmamalı (tasarımda üç mücevher sönük, K34); kalırsa sönük evresi beklenir ve nota yazılır
             var bulb = Get<BulbFlicker>(Any<OpeningSequence>(), "bulb");
             yield return WaitOrNote(() => BulbIsSteady(bulb) && KeysResting(), 10, "K1e: ampul kırpışıyor ya da dikkat mücevheri yanık");
             int attention = Object.FindObjectsByType<StationKey>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Count(k => k.Attention);
             if (attention > 0) Cur.Note("K1e: dikkat kırpışan anahtar " + attention + " (tasarımda 0)");
-            CheckSlip("K1e", true);
+            CheckSlip("K1e");
             Capture("K1e");
         }
 
-        /// <summary>
-        /// K1r (Ek 4 · E2 adım 0b, K4): K1-rehber kartı. Taze kartlı rehberle yeni harekât (tercihler adım süresince <see cref="TutorialPrefsScope"/>
-        /// ile, sonra geri), notun SONRAKİ düğmesiyle "counters" adımına (2/N; hedef <c>desk.counters</c>, etiket BAK), fiş K1e'deki gibi
-        /// yalnız sunumla. Fişin silindirden düşürdüğü teleks kâğıdı kaybolunca, notun kayması ve işaretçinin girişi bitince, nabız
-        /// tepedeyken (CanvasGroup α ≥ 0,995) çekilir (adım 3B düzeltmesi: deterministik kare). Kareden sonra rehber durdurulur (tercih
-        /// yazmaz) ve sahne yeniden yüklenir.
-        /// </summary>
-        static IEnumerator K1r()
-        {
-            yield return Fresh();
-            var tutor = Any<SiginakTutorial>();
-            if (tutor == null) throw new InvalidOperationException("SiginakTutorial yok");
-            var note = Get<TutorialNoteView>(tutor, "note");
-            var pointer = tutor.Pointer;
-            if (note == null || pointer == null) throw new InvalidOperationException("rehber notu ya da işaretçi bağlı değil");
-            try
-            {
-                yield return WaitFor(() => tutor.CurrentStepId == "intro", 5, "rehber açılmadı (adım " + tutor.CurrentStepId + ")");
-                yield return Frames(2);
-                // Oyuncunun yolu: notun SONRAKİ düğmesi (PlanningTutorialPlayTests ile aynı)
-                Get<UnityEngine.UI.Button>(note, "ok").onClick.Invoke();
-                yield return WaitFor(() => tutor.CurrentStepId == "counters", 3, "rehber counters adımına geçmedi (" + tutor.CurrentStepId + ")");
-                // Rehber ilk baskına dek vardiya şalterini mühürler (SiginakTutorial.SealsShift): şalter Locked, veri
-                yield return SlipOnTypewriter("K1r", false);
-                // Fiş silindiri tutunca o anki teleks kâğıdının kopyası düşer (Teleprinter.Eject → Drop, 0,4 s: yukarı çekilir, daktilonun
-                // arkasına düşer). K1e 0,8 s bekler; K1r nabız tepesinde hemen çekildiğinden kâğıt fişin arkasında koşuya bağlı bir
-                // yükseklikte görünebiliyordu (Ek 4 · E2 adım 3B düzeltmesi D3). Düşüş bitmeden kare çekilmez; tasarımda kâğıt yok
-                float slipAt = Time.realtimeSinceStartup;
-                bool dropping = TelexDropping();
-                yield return WaitFor(() => !TelexDropping(), 2, "düşen teleks kâğıdı kaybolmadı");
-                if (dropping) Cur.Note($"K1r: düşen teleks kâğıdı beklendi ({Time.realtimeSinceStartup - slipAt:0.00} s)");
-                var noteGroup = Get<CanvasGroup>(note, "group");
-                var pointerGroup = Get<CanvasGroup>(pointer, "group");
-                yield return WaitFor(() => noteGroup.alpha >= 1f && Time.unscaledTime - Get<float>(note, "shownAt") >= 0.25f && pointer.Visible, 4,
-                    "not ya da işaretçi gelmedi");
-                // Nabız tepesi ve kırpışmasız ampul aynı karede (1 Hz nabızda tepe penceresi ≈ 0,08 s); düşen teleks kâğıdı yok
-                var bulb = Get<BulbFlicker>(Any<OpeningSequence>(), "bulb");
-                yield return WaitFor(() => pointerGroup.alpha >= 0.995f && BulbIsSteady(bulb) && !TelexDropping(), 6,
-                    "işaretçinin nabzı tepeye varmadı (ya da ampul kırpışıyor, teleks kâğıdı düşüyor)");
-                CheckSlip("K1r", false);
-                Cur.Note($"K1r: adım {tutor.CurrentStepId} ({PlanningTutorialFlow.IndexOf(tutor.CurrentStepId) + 1}/{PlanningTutorialFlow.Steps.Length}), işaretçi α {pointerGroup.alpha:0.000}, etiket {pointer.Label}, dikkat kırpışan anahtar {Object.FindObjectsByType<StationKey>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Count(k => k.Attention)}");
-                Capture("K1r");
-            }
-            finally
-            {
-                // Rehber durur (Stop tercih yazmaz); bir sonraki adım taze sahne yükler
-                try { Call(tutor, "Stop"); } catch (Exception) { }
-                needReload = true;
-            }
-        }
-
         // ---------------------------------------------------------------- Ek 4 · E3 adım 0b: fikstür adımları
-
-        /// <summary>Adımın notuna rehber tercihlerinin o anki hâli (E3 §0b: her Ek 4 adımında).</summary>
-        static void NotePrefs(string id) => Cur.Note(id + " rehber: " + TutorialPrefsScope.Describe());
 
         /// <summary>
         /// Seçilecek cephenin etiketi sağ yarıda mı (fiş solda; <see cref="SiginakMap.SlipOnRight"/>): sahnedeki harita katmanına
@@ -1684,7 +1541,6 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         static IEnumerator K3t()
         {
-            NotePrefs("K3t");
             if (needReload || MapView == null) yield return Fresh();
             var fx = Ek4Fixtures.K3t(LabelRight(Ek4Fixtures.K23Seed));
             Cur.Note("K3t fikstürü: " + fx.Note);
@@ -1712,7 +1568,6 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         static IEnumerator K1i()
         {
-            NotePrefs("K1i");
             yield return ContinueFrom(FixtureDecided(Ek4Fixtures.DesignDay, "K1i"));
             if (AdmissionSnapshotBuilder.GroupWaiting(Sim)) throw new InvalidOperationException("K1i: kapıda aday var");
             var panel = Any<ExposurePanel>();
@@ -1728,31 +1583,31 @@ namespace Corrigible.Desk.EditorTools
             var desk = Any<SiginakDesk>();
             bool FlashDone() => !panel.Flashing && (desk == null || !Get<bool>(desk, "flashPending"));
             yield return WaitFor(FlashDone, 4, "İFŞA dikkat flaşı bitmedi");
-            yield return SlipOnTypewriter("K1i", true);
+            yield return SlipOnTypewriter("K1i");
             yield return Wait(0.8f);
             var bulb = Get<BulbFlicker>(Any<OpeningSequence>(), "bulb");
             yield return WaitOrNote(() => BulbIsSteady(bulb) && KeysResting(), 10, "K1i: ampul kırpışıyor ya da dikkat mücevheri yanık");
             yield return WaitFor(FlashDone, 4, "İFŞA dikkat flaşı bitmedi (kareden önce)");
             if (panel.LitCount != 2 || panel.Cap(0).enabled || panel.Cap(1).enabled)
                 throw new InvalidOperationException("K1i: iki hücre yanık değil (LitCount " + panel.LitCount + ")");
-            CheckSlip("K1i", true);
+            CheckSlip("K1i");
             Capture("K1i");
         }
 
         /// <summary>
-        /// K1e ve K1r: daktilodaki devir fişi (tasarımda V.014'ün fişi silindirde). Oyunun kendi basılı fişi daktilodaysa o kalır. Değilse
+        /// K1e: daktilodaki devir fişi (tasarımda V.014'ün fişi silindirde). Oyunun kendi basılı fişi daktilodaysa o kalır. Değilse
         /// yalnız sunumla: <see cref="HandoverSlipFixtures.Present"/>("V031", wear: false) yüzleri bağlar (masanın geç yıpranması açılmaz),
         /// <see cref="ShiftReceiptPaper.Present(string, HandoverSlipFacts, ShiftReceiptPaper.Entry)"/> Instant fişi dil pozuna koyar. Komut
-        /// yazılmaz, simülasyon değişmez; gerçek baskı (board_print) şalteri Waiting'e geçirirdi (K33 ile çelişki). Şalter fişten sonra da
-        /// aynı durumda kalmalı (<paramref name="ready"/> ise Ready); kalmazsa kare çekilmez (S-E2-16).
+        /// yazılmaz, simülasyon değişmez; gerçek baskı (board_print) şalteri Waiting'e geçirirdi (K33 ile çelişki). Şalter fişten önce Ready
+        /// olmalı ve fişten sonra da öyle kalmalı; kalmazsa kare çekilmez (S-E2-16).
         /// </summary>
-        static IEnumerator SlipOnTypewriter(string id, bool ready)
+        static IEnumerator SlipOnTypewriter(string id)
         {
             var paper = Paper;
             if (paper == null) throw new InvalidOperationException(id + ": fiş yok (SiginakShiftClose.machine.Paper)");
             var sw = ShiftLever;
             var before = sw != null ? sw.Phase : ShiftPhase.Ready;
-            if (ready && before != ShiftPhase.Ready)
+            if (before != ShiftPhase.Ready)
                 throw new InvalidOperationException(id + ": şalter fişten önce " + before + " (Ready bekleniyordu; plaka \"" + (sw.LockPlate ?? "").Replace("\n", " / ") + "\")");
             var board = Sim?.Board;
             if (board != null && board.Printed && !paper.ReadOnly && paper.State == ShiftReceiptPaper.Where.Tongue)
@@ -1770,19 +1625,12 @@ namespace Corrigible.Desk.EditorTools
         }
 
         /// <summary>Kareden hemen önce: sunulan fiş hâlâ dilde mi (bir game.Changed gizlemiş olabilir) ve şalter Ready mi.</summary>
-        static void CheckSlip(string id, bool ready)
+        static void CheckSlip(string id)
         {
             var paper = Paper;
             if (paper == null || paper.State != ShiftReceiptPaper.Where.Tongue) throw new InvalidOperationException(id + ": fiş dilde değil (" + paper?.State + ")");
             var sw = ShiftLever;
-            if (ready && sw != null && sw.Phase != ShiftPhase.Ready) throw new InvalidOperationException(id + ": şalter " + sw.Phase + " (S-E2-16)");
-        }
-
-        /// <summary>Teleks yazıcısının düşen kâğıdı (fiş silindiri tutunca o anki kâğıdın kopyası, <see cref="Teleprinter.Dropping"/>) hâlâ görünür.</summary>
-        static bool TelexDropping()
-        {
-            var printer = Get<Teleprinter>(Any<TelexFeed>(), "printer");
-            return printer != null && printer.Dropping;
+            if (sw != null && sw.Phase != ShiftPhase.Ready) throw new InvalidOperationException(id + ": şalter " + sw.Phase + " (S-E2-16)");
         }
 
         /// <summary>
@@ -2199,7 +2047,6 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         static IEnumerator K4t()
         {
-            NotePrefs("K4t");
             var fx = Ek4Fixtures.K4t();
             Cur.Note("K4t fikstürü: " + fx.Note);
             yield return ContinueFrom(fx.Sim);
@@ -2365,7 +2212,6 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         static IEnumerator K9t()
         {
-            NotePrefs("K9t");
             yield return ContinueFrom(FixtureDecided(13, "K9t"));
             var cabinet = SettingsCabinet.Instance;
             if (cabinet == null) throw new InvalidOperationException("K9t: ayarlar dolabı yok");
@@ -2417,7 +2263,6 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         static IEnumerator KLSt()
         {
-            NotePrefs("KLSt");
             float started = Time.realtimeSinceStartup;
             var fx = Ek4Fixtures.KLSt();
             Cur.Note($"KLSt fikstürü ({Time.realtimeSinceStartup - started:0.0} s, dur {fx.StoppedAfter}): " + fx.Note);
@@ -2475,7 +2320,6 @@ namespace Corrigible.Desk.EditorTools
         /// kurulumudur (oyuncu poza ilk tıkla gelir, kapak kalkar); şalter dokunulmaz.</summary>
         static IEnumerator KLSa()
         {
-            NotePrefs("KLSa");
             float started = Time.realtimeSinceStartup;
             var fx = Ek4Fixtures.KLSa();
             Cur.Note($"KLSa fikstürü ({Time.realtimeSinceStartup - started:0.0} s, dur {fx.StoppedAfter}): " + fx.Note);
@@ -2495,7 +2339,6 @@ namespace Corrigible.Desk.EditorTools
         /// Poz sunum kurulumudur.</summary>
         static IEnumerator KLSp()
         {
-            NotePrefs("KLSp");
             float started = Time.realtimeSinceStartup;
             var fx = Ek4Fixtures.KLSp();
             Cur.Note($"KLSp fikstürü ({Time.realtimeSinceStartup - started:0.0} s, dur {fx.StoppedAfter}): " + fx.Note);
@@ -2542,7 +2385,6 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         static IEnumerator S6t()
         {
-            NotePrefs("S6t");
             needReload = true;
             yield return Fresh();
             yield return ToPose(SiginakPose.ShiftClose);
@@ -2614,7 +2456,6 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         static IEnumerator S6r()
         {
-            NotePrefs("S6r");
             if (needReload || MapView == null) yield return Fresh();
             var fx = Ek4Fixtures.K3t(LabelRight(Ek4Fixtures.K23Seed));
             Cur.Note("S6r fikstürü: " + fx.Note);
@@ -2649,7 +2490,6 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         static IEnumerator FR3()
         {
-            NotePrefs("FR3");
             needReload = true;
             yield return Fresh();
             float started = Time.realtimeSinceStartup;
@@ -2833,7 +2673,6 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         static IEnumerator ER1(string id)
         {
-            if (id != "ER1") NotePrefs(id);
             yield return ContinueFrom(FixtureAt(4));
             var flow = Any<SiginakShelterEvent>();
             var passDrawer = Any<SiginakPassDrawer>();
@@ -2885,7 +2724,6 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         static IEnumerator A1t()
         {
-            NotePrefs("A1t");
             yield return ContinueFrom(AdmissionFixtures.FirstGroup(Seed));
             yield return ToPose(SiginakPose.Admission);
             var station = Get<AdmissionStation>(AdmissionFlow, "station");
@@ -2912,7 +2750,6 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         static IEnumerator ER2()
         {
-            NotePrefs("ER2");
             var sim = FixtureDecided(Ek4Fixtures.DesignDay, "ER2");
             if (sim.S.Day != Ek4Fixtures.DesignDay || sim.PendingShelterEvent != null)
                 throw new InvalidOperationException("ER2: gün " + sim.S.Day + (sim.PendingShelterEvent != null ? ", bekleyen olay " + sim.PendingShelterEvent.Kind : ""));
@@ -3084,70 +2921,6 @@ namespace Corrigible.Desk.EditorTools
         }
 
         /// <summary>
-        /// Z1r (Ek 4 · E2 adım 6c): rehber açıkken ilk baskın odası. Taze kartlı rehberle yeni harekât (tercihler adım süresince
-        /// <see cref="TutorialPrefsScope"/> ile, sonra geri), ilk baskın emri; rehber "raidBoard" adımına geçer; baskının kendi notu
-        /// (<see cref="RaidGuideNoteView"/>, Ek5-E8b) ve TUR panelini gösteren işaretçi açıkken çekilir. Kartı yoktur. Kareden sonra rehber durdurulur (tercih yazmaz) ve sahne yeniden yüklenir.
-        /// <para>
-        /// Karşılaştırma yalnız arayüz kırpımlarıyla yapılır (not kâğıdının içi, sekme, çerçeve ve kollar): bütün kare koşudan koşuya
-        /// deterministik DEĞİLDİR. Baskın kamerası TAA'lıdır (<c>Baskin.unity</c>, <c>m_Antialiasing</c> 3); jitter ve geçmiş her koşuda
-        /// ayrı birikir, tahtanın bütün kenarları (ızgara, duvarlar, kayıt makarası) birkaç düzey oynar (E2 adım 6: aynı kodla üç koşuda
-        /// tahta 228 601–414 183 piksel farklı, not içi, sekme ve çerçeve 0 piksel; DeskGame'in K1 kameradaki aynı olgu: adım 0d).
-        /// Baskin sahnesi E2'de değişmez, kamera ayarına dokunulmaz. (Ek 4 · E5 adım B2'den beri baskın kamerası TAA'sız: allowMSAA açık,
-        /// AA yok; tahtanın durağan kısmı iki koşuda 0 piksel farklı, yalnız canlandırmalı öğeler — makaralar, süzülen dronlar — oynar.)
-        /// </para>
-        /// </summary>
-        static IEnumerator Z1r()
-        {
-            yield return Fresh();
-            var tutor = Any<SiginakTutorial>();
-            if (tutor == null) throw new InvalidOperationException("SiginakTutorial yok");
-            var pointer = tutor.Pointer;
-            if (pointer == null) throw new InvalidOperationException("rehberin işaretçisi bağlı değil");
-            try
-            {
-                yield return WaitFor(() => tutor.CurrentStepId == "intro", 5, "rehber açılmadı (adım " + tutor.CurrentStepId + ")");
-                var next = Sim.NextLiberationSector(Sim.S.Liberation.CurrentRegion);
-                var r = Game.StartLiberationRaid(next.Id);
-                if (!r.Ok) throw new InvalidOperationException("baskın emri: " + r.Msg);
-                yield return WaitFor(() => Src != null && Src.State != null, 12, "baskın sahnesi yüklenmedi");
-                yield return WaitFor(() => tutor.CurrentStepId == "raidBoard", 5, "rehber raidBoard adımına geçmedi (" + tutor.CurrentStepId + ")");
-                var pointerGroup = Get<CanvasGroup>(pointer, "group");
-                yield return Wait(1.2f);
-                yield return WaitFor(() => tutor.RaidNote != null && tutor.RaidNote.gameObject.activeInHierarchy && pointer.Visible, 4,
-                    "not ya da işaretçi gelmedi");
-                yield return WaitFor(() => pointerGroup.alpha >= 0.995f, 6, "işaretçinin nabzı tepeye varmadı");
-                Cur.Note($"Z1r: adım {tutor.CurrentStepId} ({PlanningTutorialFlow.IndexOf(tutor.CurrentStepId) + 1}/{PlanningTutorialFlow.Steps.Length}), işaretçi α {pointerGroup.alpha:0.000}, etiket {pointer.Label}, hedef {pointer.Target}");
-                Capture("Z1r");
-            }
-            finally
-            {
-                // Rehber durur (Stop tercih yazmaz); bir sonraki adım taze sahne yükler
-                try { Call(tutor, "Stop"); } catch (Exception) { }
-                needReload = true;
-            }
-        }
-
-        /// <summary>
-        /// Rehberi oyuncunun yolundan ilerletir: baskın notunun düğmesine basar (adımda SONRAKİ, ilk kez notunda ANLADIM), istenen not açılana dek.
-        /// </summary>
-        /// <param name="step">İstenen adım; null: hangi adımda olduğu önemsiz.</param>
-        /// <param name="first">İstenen "ilk kez" notu; null: adımın kendi notu açık olmalı.</param>
-        static IEnumerator AckRaidNotes(SiginakTutorial tutor, string step, string first)
-        {
-            var closed = new List<string>();
-            bool There() => (step == null || tutor.CurrentStepId == step) && tutor.FirstNoteId == first && tutor.RaidNote != null && tutor.RaidNote.gameObject.activeInHierarchy;
-            for (int i = 0; i < 12; i++)
-            {
-                yield return Frames(3);
-                if (There()) break;
-                closed.Add(tutor.FirstNoteId ?? tutor.CurrentStepId);
-                Get<UnityEngine.UI.Button>(tutor.RaidNote, "ok").onClick.Invoke();
-            }
-            if (!There()) throw new InvalidOperationException($"rehber istenen nota gelmedi (adım {tutor.CurrentStepId}, ilk kez {tutor.FirstNoteId ?? "yok"}; kapatılanlar {string.Join(", ", closed)})");
-            Cur.Note("rehber notu " + (first ?? step) + "; önce kapatılanlar: " + (closed.Count == 0 ? "yok" : string.Join(", ", closed)));
-        }
-
-        /// <summary>
         /// Ek 4 · E5 adım B1 (raporlar/E5/plan/senaryo.md): baskın kartının (R01–R10) durumu, <see cref="Rev6Ek4RaidScenes"/> ile. Yeni harekât
         /// ve gerçek baskın emri (Baskin sahnesi Z1'in yolundan açılır); sonra oturum kartın fikstürüyle değişir
         /// (<c>OpenFacilityForValidation</c>) ve tahta tasarımın yerleşimine yazılır, tahta oturunca kartın sunumu (açık kasa, UYANDI / GELDİ).
@@ -3157,13 +2930,11 @@ namespace Corrigible.Desk.EditorTools
         /// <see cref="Rev6Ek4RaidScenes.Moment"/> kurar, Ek5-D7a), R05 telsiz istasyonu G7'nin üstünde
         /// ve Alt basılı (bütün sıra kutuları; Ek5-D1a, <c>RaidHudView.HoldOrders</c>), R06 Walter seçili (yüklü) ve olay şeridi, R07 Walter seçili ve E6 üzerinde, R08 Quinn
         /// seçili ve emrin onayı, R09 kapıdaki ekip çıkar ve sonuç kartı gelir (RAPORA GEÇ tıklanmaz), R10 gelen robotun (H4) üstünde.
-        /// R01 ve R06 taze rehberle (<c>Fresh</c>, tercihler adım sonunda geri döner): R01 "raidIntent" (MAKİNELERİN NİYETİ), R06 "firstCarrier"
-        /// ilk kez notu (YÜK). İkisine de oyuncunun yolundan gelinir (Ek5-E8b, <see cref="AckRaidNotes"/>): notlar kendi düğmeleriyle kapatılır. Adım sonunda rehber durur, sahne yeniden yüklenir. Yükleyicinin denetimi nota.</para>
+        /// Rehber ve İLK KEZ notları 22 Aralık 2026'da kalktı: R01 ve R06'nın tasarımdaki rehber notu oyunda yoktur (geliştiricinin kararı). Adım
+        /// sonunda sahne yeniden yüklenir. Yükleyicinin denetimi nota.</para>
         /// </summary>
         static IEnumerator Scenario(string id, string card)
         {
-            bool guided = card == "R01" || card == "R06";
-            SiginakTutorial tutor = null;
             // R04: zamanın karedeki durması (kareden sonra ve finally'de geri döner)
             float scale0 = -1f;
             // R05: bütün sıra kutularını basılı tutan HUD (kareden sonra ve finally'de bırakılır)
@@ -3171,17 +2942,10 @@ namespace Corrigible.Desk.EditorTools
             try
             {
                 yield return Fresh();
-                if (guided)
-                {
-                    tutor = Any<SiginakTutorial>();
-                    if (tutor == null) throw new InvalidOperationException("SiginakTutorial yok");
-                    yield return WaitFor(() => tutor.CurrentStepId == "intro", 5, "rehber açılmadı (adım " + tutor.CurrentStepId + ")");
-                }
                 var next = Sim.NextLiberationSector(Sim.S.Liberation.CurrentRegion);
                 var order = Game.StartLiberationRaid(next.Id);
                 if (!order.Ok) throw new InvalidOperationException("baskın emri: " + order.Msg);
                 yield return WaitFor(() => Src != null && Src.State != null, 12, "baskın sahnesi yüklenmedi");
-                if (guided) yield return WaitFor(() => tutor.CurrentStepId == "raidBoard", 5, "rehber raidBoard adımına geçmedi (" + tutor.CurrentStepId + ")");
                 yield return Wait(1.2f);
                 var src = Src;
                 yield return WaitFor(() => !src.Busy, 10, "ilk oda oturmadı");
@@ -3196,18 +2960,11 @@ namespace Corrigible.Desk.EditorTools
                 switch (card)
                 {
                     case "R01":
-                    {
-                        // Tahta notu SONRAKİ ile, ardından açılan ilk kez notları (BÖLGE OLAYI, MAKİNE UYANIYOR) ANLADIM ile kapanır
-                        yield return AckRaidNotes(tutor, "raidIntent", null);
-                        // Ek5-D6: niyet adımının karesini ve ÜSTÜNE GEL sekmesini tahta çizer; masanın işaretçisi gizli
-                        yield return WaitOrNote(() => src.Board.GuideTabBounds != null && !tutor.Pointer.Visible, 4, "tahtanın rehber sekmesi gelmedi ya da masanın işaretçisi açık kaldı");
-                        // Ek5-A8b (§3.9): robotun üstüne gelinmiş (sağ altta robot incelemesi); rehber karesi F4 aynı kare
+                        // Ek5-A8b (§3.9): robotun (F4) üstüne gelinmiş (sağ altta robot incelemesi)
                         src.Hover(new Vector2Int(5, 4));
                         hover = true;
                         yield return Wait(0.6f);
-                        Cur.Note($"{id}: adım {tutor.CurrentStepId} ({PlanningTutorialFlow.IndexOf(tutor.CurrentStepId) + 1}/{PlanningTutorialFlow.Steps.Length}), rehber sekmesi {src.Board.GuideTabBounds?.ToString() ?? "yok"}, işaretçi {(tutor.Pointer.Visible ? "açık" : "gizli")}, üstüne gelme F4");
                         break;
-                    }
                     case "R02":
                         // Ek5-A8b (§3.9): Agnes E7 seçili, F5'in üstünde (yol E7 → E6 → E5 → F5)
                         Pick(src, 'T');
@@ -3248,18 +3005,14 @@ namespace Corrigible.Desk.EditorTools
                         Cur.Note(id + ": G7 üstünde, Alt basılı (bütün sıra kutuları)");
                         break;
                     case "R06":
-                    {
-                        // Ek5-A8b (§3.9): Walter D3 seçili ve yüklü; sağ altta rehberin YÜK ilk kez notu (firstCarrier); ondan öncelikli
-                        // notlar ANLADIM ile kapanır
+                        // Ek5-A8b (§3.9): Walter D3 seçili ve yüklü
                         Pick(src, 'E');
-                        yield return AckRaidNotes(tutor, null, "firstCarrier");
                         // Ek5-E11: olay şeridi ("4 MAKİNE UYANDI")
                         yield return Rev6Ek4RaidScenes.Moment(src, card);
                         yield return Wait(0.4f);
                         break;
-                    }
                     case "R07":
-                        // Ek5-A8b (§3.9): Walter E5 seçili ve yüklü, E6'nın üstünde (yol E5 → E6); rehber notu yok (Ek 4'ün R07 notu R06'ya geçti)
+                        // Ek5-A8b (§3.9): Walter E5 seçili ve yüklü, E6'nın üstünde (yol E5 → E6)
                         Pick(src, 'E');
                         src.Hover(new Vector2Int(4, 2));
                         hover = true;
@@ -3296,8 +3049,7 @@ namespace Corrigible.Desk.EditorTools
             }
             finally
             {
-                // Rehber durur (Stop tercih yazmaz); sıradaki adım taze sahne yükler
-                if (tutor != null) try { Call(tutor, "Stop"); } catch (Exception) { }
+                // Sıradaki adım taze sahne yükler
                 if (scale0 >= 0f) Time.timeScale = scale0;
                 if (orders != null) orders.HoldOrders(false);
                 needReload = true;
@@ -3534,7 +3286,6 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         static IEnumerator O1t()
         {
-            NotePrefs("O1t");
             var sim = AdmissionFixtures.NewSimulation(Seed);
             var first = sim.NextLiberationSector(sim.S.Liberation.CurrentRegion);
             var r = sim.StartLiberationRaid(first.Id);

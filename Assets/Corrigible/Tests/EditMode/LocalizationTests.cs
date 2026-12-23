@@ -84,7 +84,7 @@ namespace Corrigible.Tests
             string Play()
             {
                 var sim = PlayRandom(77, new List<string>());
-                return $"{sim.S.Ending}@{sim.S.Day} fon={sim.S.Fon:R} rng={sim.S.Rng.State} raids={sim.S.Raids} occ={sim.Occupation:R}";
+                return $"{sim.S.Ending}@{sim.S.Day} rng={sim.S.Rng.State} raids={sim.S.Raids} occ={sim.Occupation:R}";
             }
             string tr = Play();
             Loc.SetLanguage(Loc.English, Loc.ParseTable(File.ReadAllText(LocalizationTool.TableFile))[Loc.English]);

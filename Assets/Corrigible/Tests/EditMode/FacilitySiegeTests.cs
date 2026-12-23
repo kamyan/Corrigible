@@ -226,14 +226,13 @@ namespace Corrigible.Tests
 
         // ---------- Bırak ----------
         [Test]
-        public void Yield_FallsWing_LocksThatWingThisShift_NoFundsNoRng()
+        public void Yield_FallsWing_LocksThatWingThisShift_NoRng()
         {
             var sim = NewSim();
             var w = CaptureNext(sim);
             var e = ForceSiege(sim);
-            double fon = sim.S.Fon;
             uint rng = sim.S.Rng.State;
-            int trust = sim.S.Trust, attacks = sim.S.Counterattacks, ledger = sim.S.TransactionLedger.Count;
+            int trust = sim.S.Trust, attacks = sim.S.Counterattacks;
             var r = sim.YieldSector();
             Assert.IsTrue(r.Ok, r.Msg);
             Assert.AreEqual(Loc.F("{0}: {1} bırakıldı.", sim.RegionName(w.Region), w.Name), r.Msg);
@@ -245,9 +244,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(sim.S.Day, sim.S.LastCounterattackDay);
             Assert.AreEqual(trust - sim.B.liberationCounterattackTrust, sim.S.Trust);
             Assert.IsTrue(sim.S.Events.Any(x => x.Type == SimEventType.Counterattack && x.Key == w.Id));
-            Assert.AreEqual(fon, sim.S.Fon);
             Assert.AreEqual(rng, sim.S.Rng.State);
-            Assert.AreEqual(ledger, sim.S.TransactionLedger.Count, "defter satırı yok");
             Assert.AreEqual("siege_yield", sim.Record.commands.Last().kind);
             ShelterEventKit.FillSquad(sim);
             Assert.AreEqual(Loc.T("Bu vardiya bırakılan kanada baskın verilemez."), sim.LiberationRaidCheck(w.Id));
@@ -279,22 +276,19 @@ namespace Corrigible.Tests
 
         // ---------- Savun ----------
         [Test]
-        public void Defend_NoFunds_NoRng_NoAttempt_SeedFromTheLog_LocksTheBoard()
+        public void Defend_NoRng_NoAttempt_SeedFromTheLog_LocksTheBoard()
         {
             var sim = NewSim();
             var w = CaptureNext(sim);
             var e = ForceSiege(sim);
             ShelterEventKit.FillSquad(sim);
-            double fon = sim.S.Fon;
             uint rng = sim.S.Rng.State;
-            int raids = sim.S.Raids, attempts = w.Attempts, ledger = sim.S.TransactionLedger.Count;
+            int raids = sim.S.Raids, attempts = w.Attempts;
             var r = sim.DefendSector();
             Assert.IsTrue(r.Ok, r.Msg);
-            Assert.AreEqual(fon, sim.S.Fon, "fon istenmez");
             Assert.AreEqual(rng, sim.S.Rng.State, "S.Rng çekilmez");
             Assert.AreEqual(attempts, w.Attempts);
             Assert.AreEqual(raids + 1, sim.S.Raids);
-            Assert.AreEqual(ledger, sim.S.TransactionLedger.Count);
             var p = sim.S.Raid.Params;
             Assert.AreEqual("defense", p.Mode);
             Assert.IsTrue(Simulation.IsDefense(p));
@@ -361,7 +355,7 @@ namespace Corrigible.Tests
                     var e = ForceSiege(sim);
                     Defend(sim);
                     int trust = sim.S.Trust, attacks = sim.S.Counterattacks;
-                    double alarm = sim.S.Alarm, fon = sim.S.Fon;
+                    double alarm = sim.S.Alarm;
                     PlayDefense(sim, hold);
                     string at = (hold ? "tut" : "kayıp") + " oda güveni " + roomTrust;
                     var log = sim.S.RaidLog.Last();
@@ -378,7 +372,6 @@ namespace Corrigible.Tests
                     Assert.AreEqual(attacks + (hold ? 0 : 1), sim.S.Counterattacks, at);
                     Assert.AreEqual(hold ? null : w.Id, rw.Counterattack, at);
                     Assert.AreEqual(alarm, sim.S.Alarm, at + ": alarm değişmez");
-                    Assert.AreEqual(fon, sim.S.Fon, at + ": fon yok");
                     Assert.AreEqual(sim.S.Trust - trust, rw.Trust, at);
                     deltas[(hold, roomTrust)] = sim.S.Trust - trust;
                     Assert.IsNull(sim.ActiveSiege, at);

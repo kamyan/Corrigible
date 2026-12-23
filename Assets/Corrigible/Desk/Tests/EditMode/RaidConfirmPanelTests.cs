@@ -202,33 +202,20 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Emrin onayı açıkken Geri al ile EMRİ İLET gizli, inceleme kartı panelin 12 px üstünde; kapanınca ikisi de eski yerinde. Rehberin notu da alttaysa yüksek olanın
-        /// üstünde. Rehberin <c>raid.end</c> işareti onay açıkken panelin düğmesindedir.</summary>
+        /// <summary>Emrin onayı açıkken Geri al ile EMRİ İLET gizli, inceleme kartı panelin 12 px üstünde; kapanınca ikisi de eski yerinde.</summary>
         [Test]
         public void EndConfirm_ReplacesTheCommandButtons_AndLiftsTheInspectCard()
         {
             WithHud(() =>
             {
                 var command = PersonCardProbe.Get<RaidCommandView>(hud, "command"); var card = PersonCardProbe.Get<RaidInspectCardView>(hud, "inspectCard"); var hover = new RaidInspectorModel { Title = "Robot", Hp = 2, Max = 2 };
-                string Anchor() => hud.GetComponentsInChildren<TutorialAnchor>().Single(a => a.Id == "raid.end").transform.parent.name;
                 RaidViewModel With(RaidViewModel vm) { vm.HoverCard = hover; return vm; }
-                hud.Render(With(Vm())); float own = Box(card).yMax; Assert.AreEqual(960, own, .01f); Assert.AreEqual("Command", Anchor()); Assert.IsTrue(card.GetComponentInChildren<SteelPanelGraphic>().raycastTarget);
-                hud.Render(With(Vm(true, false, Idle))); Assert.IsFalse(command.gameObject.activeSelf); Assert.AreEqual(912 - 12, Box(card).yMax, .01f); Assert.AreEqual("End confirm", Anchor()); Assert.IsFalse(card.GetComponentInChildren<SteelPanelGraphic>().raycastTarget, "tahtaya bindiği yerde tıkı geçirir");
+                hud.Render(With(Vm())); float own = Box(card).yMax; Assert.AreEqual(960, own, .01f); Assert.IsTrue(card.GetComponentInChildren<SteelPanelGraphic>().raycastTarget);
+                hud.Render(With(Vm(true, false, Idle))); Assert.IsFalse(command.gameObject.activeSelf); Assert.AreEqual(912 - 12, Box(card).yMax, .01f); Assert.IsFalse(card.GetComponentInChildren<SteelPanelGraphic>().raycastTarget, "tahtaya bindiği yerde tıkı geçirir");
                 hud.Render(With(Vm(true, false, Idle, Idle, Idle))); Assert.AreEqual(864 - 12, Box(card).yMax, .01f);
-                card.StandOn(500); Assert.AreEqual(1080 - 500, Box(card).yMax, .01f, "yüksek olan not"); hud.Render(With(Vm())); Assert.AreEqual(1080 - 500, Box(card).yMax, .01f); card.StandOn(0);
-                Assert.AreEqual(own, Box(card).yMax, .01f); Assert.IsTrue(command.gameObject.activeSelf); Assert.AreEqual("Command", Anchor());
-                hud.Render(With(Vm(armed: true))); Assert.AreEqual(own, Box(card).yMax, .01f, "geri çekilmenin onayı köşeye dokunmaz"); Assert.AreEqual("Command", Anchor());
+                hud.Render(With(Vm())); Assert.AreEqual(own, Box(card).yMax, .01f); Assert.IsTrue(command.gameObject.activeSelf);
+                hud.Render(With(Vm(armed: true))); Assert.AreEqual(own, Box(card).yMax, .01f, "geri çekilmenin onayı köşeye dokunmaz");
             });
-        }
-
-        /// <summary>Sağ alttaki rehber notu emrin onayı açıkken gizli; sol alttaki kalır, geri çekilmenin onayı notu etkilemez. KURALLAR'ınki
-        /// <see cref="RaidRulesCardTests"/>'te.</summary>
-        [Test]
-        public void GuideNote_HidesOnlyBesideTheEndConfirm()
-        {
-            var selected = Vm(true); selected.UnitCard = new RaidTeamModel();
-            Assert.IsFalse(SiginakTutorial.NoteHidden(null, true)); Assert.IsFalse(SiginakTutorial.NoteHidden(Vm(true), false), "sol altta"); Assert.IsTrue(SiginakTutorial.NoteHidden(Vm(true), true), "İLK KEZ"); Assert.IsTrue(SiginakTutorial.NoteHidden(selected, false), "kişi kartı açık");
-            Assert.IsFalse(SiginakTutorial.NoteHidden(Vm(armed: true), true)); Assert.IsFalse(SiginakTutorial.NoteHidden(Vm(), true));
         }
 
         // ------------------------------------------------------------------ akış: aynı anda tek onay

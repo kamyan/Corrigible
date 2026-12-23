@@ -352,20 +352,31 @@ namespace Corrigible.Desk.EditorTools
                 }
         }
 
-        /// <summary>Gedik molozu tahtanın Sync'i gibi (<see cref="RaidPieceLibrary.BreachRubble"/>): Madenci'nin yıktığı ve hâlâ zemin olan
-        /// her karede kitin molozu, yaw (k × 41) mod 360; kitsiz çizimde varsayılan kitin yedeği.</summary>
+        /// <summary>Gedik molozu tahtanın Sync'i gibi: yıkılan ve hâlâ zemin olan her karede duvar türünün yıkık modeli
+        /// (<see cref="RaidRoomKit.SpawnBroken"/>; tür <see cref="RaidTileMask.SetupType(Baskin.BState,int,int)"/>, dönmeden), yıkığı olmayan kitte ve
+        /// raf duvarında kitin molozu (<see cref="RaidPieceLibrary.BreachRubble"/>, yaw <see cref="RaidPieceLibrary.BreachRubbleYaw"/>); kitsiz
+        /// çizimde varsayılan kitin yedeği.</summary>
         static void Breaches(Baskin.BState B, RaidPieceLibrary lib, RaidRoomKit kit, Transform root, Vector3 origin)
         {
-            var prefab = lib.BreachRubble(kit != null ? kit : lib.defaultKit, out var scale);
-            if (prefab == null || B.Rubble == null) return;
+            var useKit = kit != null ? kit : lib.defaultKit;
+            var prefab = lib.BreachRubble(useKit, out var scale);
+            if (B.Rubble == null) return;
+            var template = lib.wall != null && lib.wall.TryGetComponent(out RaidTileSkin skin) ? skin.Body : null;
             foreach (var p in B.Rubble)
             {
-                if (Baskin.CellAt(B, p.X, p.Y).T == "wall") continue;
+                var cell = Baskin.CellAt(B, p.X, p.Y);
+                if (cell.T == "wall") continue;
                 int k = p.Y * Baskin.N + p.X;
-                var go = UnityEngine.Object.Instantiate(prefab, origin + RaidBoard3D.W(p.X, p.Y), Quaternion.Euler(0, lib.BreachRubbleYaw(kit,k), 0), root);
+                var go = !RaidTileMask.ShelfCell(B, p.X, p.Y) && useKit != null
+                    ? useKit.SpawnBroken(RaidTileMask.SetupType(B, p.X, p.Y).Isolated, p.X, p.Y, root, origin + RaidBoard3D.W(p.X, p.Y), template) : null;
+                if (go == null)
+                {
+                    if (prefab == null) continue;
+                    go = UnityEngine.Object.Instantiate(prefab, origin + RaidBoard3D.W(p.X, p.Y), Quaternion.Euler(0, lib.BreachRubbleYaw(kit,k), 0), root);
+                    go.transform.localScale = scale;
+                    foreach (var c in go.GetComponentsInChildren<Collider>()) UnityEngine.Object.DestroyImmediate(c);
+                }
                 go.name = $"Breach rubble {p.X},{p.Y}";
-                go.transform.localScale = scale;
-                foreach (var c in go.GetComponentsInChildren<Collider>()) UnityEngine.Object.DestroyImmediate(c);
             }
         }
 

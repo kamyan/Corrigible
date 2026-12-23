@@ -103,6 +103,31 @@ namespace Corrigible.Desk.EditorTools
         }
 
         /// <summary>
+        /// Tek modeli içe aktarır (sayaç rayı, 22 Aralık 2026): OBJ/MTL kopyalanır (içerik aynıysa dokunulmaz; kaynağı projede duran model,
+        /// <see cref="Rev3Manifest.ProjectSources"/>, kopyalanmaz ve diskte değişmiş olabileceği için her seferinde yeniden içe aktarılır), prefab yeniden üretilir
+        /// (yol aynı, GUID ve adla eşleşen nesnelerin kimlikleri korunur). Malzeme kitaplığı kurulmaz (modelin anahtarları kitaplıkta
+        /// olmalı; yoksa uyarı döner), rapor (<see cref="ReportPath"/>) yazılmaz, <c>SaveAssets</c> çağrılmaz: yalnız bu modelin varlıkları
+        /// kaydedilir. <see cref="ImportAll"/> bütün prefabları yeniden yazar; tek model değişince bu kullanılır.
+        /// </summary>
+        public static string ImportOne(string modelName)
+        {
+            var m = Rev3Manifest.Load(modelName);
+            if (m.Retired) throw new Exception("emekli model: " + modelName);
+            var lib = AssetDatabase.LoadAssetAtPath<Rev3MaterialLibrary>(Rev3MaterialSetup.LibraryPath);
+            if (lib == null) throw new Exception("malzeme kitaplığı yok: " + Rev3MaterialSetup.LibraryPath);
+            bool copied = CopySource(m);
+            // Projede duran kaynak kendi üstüne kopyalanmaz (CopySource "aynı" der); kabuktan değiştirildiyse içe aktarılmış mesh eski
+            // kalır, BuildPrefab ise manifesti ve OBJ gruplarını diskten okur: ikisi ayrışmasın diye her seferinde zorla içe aktarılır
+            bool inProject = Rev3Manifest.ProjectSources.ContainsKey(m.name);
+            if (inProject) AssetDatabase.ImportAsset(MtlPathOf(m), ImportAssetOptions.ForceUpdate);
+            if (copied || inProject) AssetDatabase.ImportAsset(ObjPath(m.family, m.name), ImportAssetOptions.ForceUpdate);
+            var result = BuildPrefab(m, lib);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(m.family, m.name));
+            if (prefab != null) AssetDatabase.SaveAssetIfDirty(prefab);
+            return (copied ? "OBJ kopyalandı · " : "") + result;
+        }
+
+        /// <summary>
         /// Paketteki dışa aktarıcı (<c>threejs/r3/export_obj.mjs</c>) geometriyi indekssiz sanıp köşeleri üçer üçer yüz yapar;
         /// indeksli <c>PlaneGeometry</c> ile kurulan model bozuk çıkar. Köşe, normal ve UV aynı kalır, yalnız yüzler three.js'in
         /// <c>PlaneGeometry</c> dizin sırasıyla yeniden yazılır (Aşama 1 raporu). Model → (ızgara x, ızgara y).
@@ -111,6 +136,8 @@ namespace Corrigible.Desk.EditorTools
         {
             ["HandoverSlip"] = (8, 8),   // tek kâğıt akışı: teleks kâğıdının boyu, PlaneGeometry(0,26, 0,225, 8, 8) (eskisi 0,10 × 0,15, 4 × 8)
         };
+
+        static string MtlPathOf(Rev3Manifest m) => ModelsDir + "/" + m.family + "/" + m.name + ".mtl";
 
         /// <summary>OBJ ve MTL'yi kopyalar; içerik aynıysa dokunmaz (gereksiz yeniden içe aktarma olmasın).</summary>
         static bool CopySource(Rev3Manifest m)

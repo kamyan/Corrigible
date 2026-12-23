@@ -204,6 +204,7 @@ namespace Corrigible.Tests
             Assert.AreEqual((5, 3), (e.X, e.Y), "duvarın önünde durdu");
             Assert.AreEqual(4, e.Hp, "tek çarpma: ikinci itme duvara yeniden vurmaz");
             Assert.AreEqual(2, Pushes(B, e).Count, "süzülmenin iki adımı, ikinci itme yok");
+            Assert.AreEqual(1, B.Cells[3, 6].WallHits, "23 Aralık 2026: süzülüp çarpan robot düz duvarı çatlatır");
         }
 
         [Test]
@@ -246,6 +247,7 @@ namespace Corrigible.Tests
             Assert.IsTrue(Baskin.DoAction(B, tek.Id, Baskin.ActRush, 4, 3));
             Assert.AreEqual((6, 3), (e.X, e.Y));
             Assert.AreEqual(4, e.Hp, "kablo vurdu, çarpma vurmaz");
+            Assert.AreEqual(1, B.Cells[3, 7].WallHits, "hasar tavanı itileni korur, duvarı korumaz");
 
             // Kablo ve birim: çarpılan yine 1 alır
             (B, tek, e) = RushBoard();

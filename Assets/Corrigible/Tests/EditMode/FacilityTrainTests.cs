@@ -80,7 +80,7 @@ namespace Corrigible.Tests
             Assert.IsNull(Plan79.Room("na_1.2"), "ara vagon yok");
             Assert.IsEmpty(Baskin.OpenEdgeRows(Plan79.Room("weu_1.3")));
             // Tesis emri Katar'ı (varsayılan denge de), alt bayrak kapalıyken asansörü taşır
-            Assert.AreEqual("katar", NaOrder(new Balance { shelterEventsEnabled = false, startFon = 100 }).Event);
+            Assert.AreEqual("katar", NaOrder(new Balance { shelterEventsEnabled = false }).Event);
             Assert.AreEqual("katar", NaOrder(Bal()).Event);
             var off = Bal();
             off.facilityKatar = false;
