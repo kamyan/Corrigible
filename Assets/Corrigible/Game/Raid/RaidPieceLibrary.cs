@@ -31,6 +31,10 @@ namespace Corrigible.Game.Raid
         public GameObject lootCrateOpen;
         [Tooltip("Taşınan yük (Ek 5 · ortak/yuk: kasanın küçüğü, amber lambalı): taşıyan piyonun sağ önünde durur, onunla yürür. Boşsa çizilmez.")]
         public GameObject carriedLoad;
+        [Tooltip("Sırtta taşınan düşmüş kişinin parçasının taşıyana göre yeri (dünya birimi; 25 Aralık 2026).")]
+        public Vector3 carriedBodyAt = new Vector3(0.20f, 0.45f, 0.35f);
+        [Tooltip("Uzaktan hamlelerin, yakın vuruşun ve kitlerin görünüşü (25 Aralık 2026).")]
+        public RaidShotStyle shots = new RaidShotStyle();
         [Tooltip("Kırılan dolabın enkazı.")]
         public GameObject rubble;
 
@@ -114,20 +118,6 @@ namespace Corrigible.Game.Raid
         [Tooltip("Kaynak kolu kaidesi atanmamışken yedek parçanın ölçeği.")]
         public Vector3 weldArmFallbackScale = new Vector3(1.2f, 0.35f, 1.2f);
 
-        [Header("Tesis donanımları (Docs/TESIS-BASKINLARI-TASARIMI.md §3.4)")]
-        [Tooltip("Sigorta panosu (pano). Boşsa soğutma ünitesi fusePanelFallbackScale ölçeğiyle.")]
-        public RaidPiece fusePanel;
-        [Tooltip("Çağrı anteni (anten). Boşsa soğutma ünitesi antennaFallbackScale ölçeğiyle.")]
-        public RaidPiece antenna;
-        [Tooltip("Soğutma vanası (vana). Boşsa soğutma ünitesi valveFallbackScale ölçeğiyle.")]
-        public RaidPiece valve;
-        [Tooltip("Sigorta panosu atanmamışken yedek parçanın ölçeği (basık, geniş kutu).")]
-        public Vector3 fusePanelFallbackScale = new Vector3(0.8f, 0.7f, 0.45f);
-        [Tooltip("Çağrı anteni atanmamışken yedek parçanın ölçeği (ince uzun direk).")]
-        public Vector3 antennaFallbackScale = new Vector3(0.4f, 1.4f, 0.4f);
-        [Tooltip("Soğutma vanası atanmamışken yedek parçanın ölçeği (alçak, geniş gövde).")]
-        public Vector3 valveFallbackScale = new Vector3(0.9f, 0.5f, 0.9f);
-
         [Header("Tesis ekipmanı (aşama 9; Docs/TESIS-BASKINLARI-TASARIMI.md §5): aygıtlar, köpek, engeller, karo süsleri")]
         [Tooltip("Yaylı taret (taret): kaide, gövde, namlu −Z; ekip tarafı, kırmızı yok. Boşsa Teknisyen piyonu gearUnitFallbackScale ölçeğiyle.")]
         public RaidPiece turret;
@@ -161,14 +151,10 @@ namespace Corrigible.Game.Raid
         public GameObject shutter;
         [Tooltip("Kalkık kepenk: zemin karesinde duvar tepesinde sarılı rulo ve iki ray (süs; birimi örtmez). Boşsa süs kurulmaz.")]
         public GameObject shutterOpen;
-        [Tooltip("Büyük sandığın duvar nişi (kapalı): duvar yüzünde çerçeve ve içinde sandık. Boşsa süs kurulmaz.")]
-        public GameObject crateNiche;
-        [Tooltip("Büyük sandığın nişi açıldıktan sonra: çerçeve ve açık sandık. Boşsa süs kurulmaz.")]
-        public GameObject crateNicheOpen;
-        [Tooltip("İki kişilik işin tutuşu: kepengin ya da nişin altına sokulmuş kriko (geçici süs). Boşsa süs kurulmaz.")]
+        [Tooltip("İki kişilik işin tutuşu: kepengin altına sokulmuş kriko (geçici süs). Boşsa süs kurulmaz.")]
         public GameObject holdJack;
         [Header("Önlem defteri (aşama 10; Docs/TESIS-BASKINLARI-TASARIMI.md §6.3)")]
-        [Tooltip("Koku yayıcı (yayici): YZ'nin köpeğe karşı nesnesi, alçak kutu ve buhar ağzı. Boşsa çağrı anteninin yedeği (soğutma ünitesi) emitterFallbackScale ölçeğiyle.")]
+        [Tooltip("Koku yayıcı (yayici): YZ'nin köpeğe karşı nesnesi, alçak kutu ve buhar ağzı. Boşsa soğutma ünitesi emitterFallbackScale ölçeğiyle.")]
         public RaidPiece scentEmitter;
         [Tooltip("Koku yayıcı atanmamışken yedek parçanın ölçeği (alçak, dar).")]
         public Vector3 emitterFallbackScale = new Vector3(0.45f, 0.8f, 0.45f);
@@ -248,11 +234,9 @@ namespace Corrigible.Game.Raid
             "varil" => Or(barrel, Or(tube, cooling)),
             // §B.9 kereste: kendi modeli (Ek 4 · E5 B4, kural/kereste_yigini.glb); yoksa kalasın parçası
             "kereste" => Or(logs, Or(plank, Or(debris, civilian))),
-            // Tesis donanımları (yalnız tesis odalarında; örnek tahtada bu türler hiç kurulmaz): eskiden sivil sunucuya düşüyordu
-            "pano" => Or(fusePanel, cooling), "anten" => Or(antenna, cooling), "vana" => Or(valve, cooling),
             // Tesis aşama 9: engeller (atanmamışsa tahta kırık dolap enkazından kurar: NewObjectPiece; sivil sunucu okunuşu yanlış)
             "tel" => Or(wire, civilian), "kalas" => Or(plank, civilian), "hurda" => Or(scrap, civilian),
-            // Tesis aşama 10: koku yayıcı (atanmamışsa anten yedeği gibi soğutma ünitesi, ölçekli)
+            // Tesis aşama 10: koku yayıcı (atanmamışsa soğutma ünitesi, ölçekli)
             "yayici" => Or(scentEmitter, cooling),
             // Telsiz istasyonu (20 Aralık 2026; eski sivil sunucunun türü): 22 Aralık'tan beri ortak/telsiz_istasyonu (RadioStation)
             Baskin.StationKind => Or(relay, civilian),
@@ -272,11 +256,10 @@ namespace Corrigible.Game.Raid
             _ => Object(kind),
         };
 
-        /// <summary>Nesnenin kendi parçası atanmış mı (olay nesnelerinde ve tesis donanımlarında yedek parça kullanılırken false).</summary>
+        /// <summary>Nesnenin kendi parçası atanmış mı (olay nesnelerinde yedek parça kullanılırken false).</summary>
         public bool HasOwnPiece(string kind) => kind switch
         {
             "tup" => tube != null, "kol" => weldArm != null, "enkaz" => debris != null, "varil" => barrel != null || tube != null, "kereste" => logs != null || plank != null,
-            "pano" => fusePanel != null, "anten" => antenna != null, "vana" => valve != null,
             "tel" => wire != null, "kalas" => plank != null, "hurda" => scrap != null, "yayici" => scentEmitter != null,
             Baskin.StationKind => relay != null,
             "taret" => turret != null, "yem" => decoy != null, "vinc" => winch != null, "kopek" => dog != null,
@@ -289,7 +272,6 @@ namespace Corrigible.Game.Raid
         public Vector3 FallbackScale(string kind) => HasOwnPiece(kind) ? Vector3.one : kind switch
         {
             "tup" or "varil" => tubeFallbackScale, "kol" => weldArmFallbackScale, "enkaz" => debrisFallbackScale,
-            "pano" => fusePanelFallbackScale, "anten" => antennaFallbackScale, "vana" => valveFallbackScale,
             "tel" or "kalas" or "hurda" or "kereste" => barrierFallbackScale,
             "yayici" => emitterFallbackScale,
             "taret" or "yem" or "vinc" or "kopek" => gearUnitFallbackScale,

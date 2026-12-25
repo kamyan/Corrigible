@@ -17,7 +17,8 @@ namespace Corrigible.Core
         /// <summary>Plan sayısı: saldırı odasında 4 yığın, odasız örnek tahtada 3 (varilin 3'ü gibi plan sabiti; plan dengeden bağımsız).</summary>
         const int LumberMiddle = 3, LumberTarget = 4;
 
-        /// <summary>Alev ya da patlama değen tutuşmamış yığını tutuşturur: bir tur sonra yanar. Olay adımında işlemez (zincir yok).</summary>
+        /// <summary>Atış, alev ya da patlama değen tutuşmamış yığını tutuşturur: bir tur sonra yanar. Olay adımında işlemez (zincir yok). 24 Aralık
+        /// 2026'dan beri hedefi yığının arkasına kaçan makinenin atışı da yığına gider.</summary>
         static void Kindle(BState B, int x, int y)
         {
             if (!Is(B, "kereste") || B.InEvent || !Inb(x, y) || CellAt(B, x, y).O?.K != "kereste") return;

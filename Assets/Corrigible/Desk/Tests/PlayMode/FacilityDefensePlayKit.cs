@@ -51,7 +51,7 @@ namespace Corrigible.Desk.Tests
                     var targets = Baskin.ActionTargets(B, u, Baskin.ActCharge).Where(t =>
                     {
                         var w = Baskin.CellAt(B, t.X, t.Y);
-                        return w.T == "wall" && !w.Shutter && !w.Crate;
+                        return w.T == "wall" && !w.Shutter;
                     }).ToList();
                     if (targets.Count == 0) continue;
                     var at = targets[0];

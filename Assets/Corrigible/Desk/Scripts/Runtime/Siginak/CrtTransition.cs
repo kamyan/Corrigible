@@ -30,7 +30,36 @@ namespace Corrigible.Desk
         float fadeInAt = -1, fadeOutAt = -1, gridAlpha = 0.2f, gridFadeFrom, noiseAlpha = 0.55f;
         bool skip;
 
+        /// <summary>
+        /// Sinyalin oturması (baskına geçişte donma düzeltmesi, 23 Aralık 2026): HAT bitince statik ve yuvarlanan bant bu sürede söner, ekranda
+        /// kımıldayan bir şey kalmaz. Sahne bundan sonra etkinleşir; etkinleşmenin ve ilk çizimlerin uzun kareleri durgun ekrana düşer, görünmez
+        /// (<c>SiginakCrt.Reveal</c> ısınmayı bunun arkasında bekler). Atlanınca kısa.
+        /// </summary>
+        public const float SettleS = 0.25f, SettleSkipS = 0.1f;
+
+        /// <summary>
+        /// Açılış beklemesi (donma düzeltmesi): yükleme başladığında tüp kapalı (4 px'lik çizgi, kımıldayan yok) kalır, HAT'ın saati son
+        /// <see cref="OpenHoldFrames"/> kare kısa sürünce ya da en çok <see cref="OpenHoldMaxS"/> sonra başlar. Editörde soğuk yüklemenin
+        /// ilk karesi Game view'i yükleme kilidinde bekletir (~80 ms); o kare böylece durgun ekrana düşer. Build'de iki kare sürer.
+        /// </summary>
+        public const float OpenHoldMaxS = 0.25f;
+        public const int OpenHoldFrames = 2;
+
+        float settleAt = -1, settleS = SettleS, noiseFrom, rollClock, rollAlpha = 1;
+        Graphic rollGraphic;
+
         public bool Playing { get; private set; }
+
+        /// <summary>Katman ekranı tümüyle örtüyor mu (açık, tam opak, sönmüyor): altında çizilen görünmez.</summary>
+        public bool Covers => isActiveAndEnabled && group != null && group.alpha >= 1 && fadeOutAt < 0;
+
+        /// <summary>Sinyal oturdu: statik ve yuvarlanan bant söndü, katmanda kımıldayan bir şey yok.</summary>
+        public bool Settled => settleAt >= 0 && Time.unscaledTime - settleAt >= settleS;
+
+        /// <summary>Künyeler (giriş geçişinin katmanı aynı yere yazar, SonSalter_BaskinGecisi §4).</summary>
+        public TMP_Text ChannelText => channel;
+        public TMP_Text CodeText => code;
+        public TMP_Text FooterText => footer;
 
         public void Configure(CanvasGroup root, RectTransform tubeRoot, CanvasGroup contentGroup, TMP_Text channelText, TMP_Text codeText, TMP_Text titleText,
             TMP_Text ghostText, TMP_Text syncText, TMP_Text percentText, TMP_Text targetText, TMP_Text cameraText, TMP_Text footerText, Image[] syncBoxes, Graphic[] grid, RawImage staticLayer, RectTransform roll)
@@ -76,6 +105,68 @@ namespace Corrigible.Desk
             foreach (var g in gridLines) if (g != null) g.color = c;
         }
 
+        Graphic RollGraphic
+        {
+            get
+            {
+                if (rollGraphic == null && rollBar != null)
+                {
+                    rollGraphic = rollBar.GetComponent<Graphic>();
+                    if (rollGraphic != null) rollAlpha = rollGraphic.color.a;
+                }
+                return rollGraphic;
+            }
+        }
+
+        /// <summary>Oturmanın <paramref name="p"/> anı (0 → 1): statik ve bant söner; 1'de statik kapanır.</summary>
+        void SetSettle(float p)
+        {
+            if (noise != null && noise.gameObject.activeSelf)
+            {
+                if (p >= 1) noise.gameObject.SetActive(false);
+                else
+                {
+                    var c = noise.color;
+                    c.a = noiseFrom * (1 - p);
+                    noise.color = c;
+                }
+            }
+            var roll = RollGraphic;
+            if (roll != null)
+            {
+                var c = roll.color;
+                c.a = rollAlpha * (1 - p);
+                roll.color = c;
+            }
+        }
+
+        void Unsettle()
+        {
+            settleAt = -1;
+            var roll = RollGraphic;
+            if (roll != null)
+            {
+                var c = roll.color;
+                c.a = rollAlpha;
+                roll.color = c;
+            }
+        }
+
+        IEnumerator Settle(float seconds)
+        {
+            settleAt = Time.unscaledTime;
+            settleS = Mathf.Max(0.01f, seconds);
+            noiseFrom = noiseAlpha;
+            while (!Settled)
+            {
+                // Otururken basılan atlama da tutulur (baskın geçişi onu okur); oturma kısalır
+                if (PollSkip()) settleS = Mathf.Min(settleS, SettleSkipS);
+                yield return null;
+            }
+            // Son hâl bu karede yazılır: sahne hemen ardından etkinleşir, uzun kareden önceki kare zaten durgun
+            SetSettle(1);
+        }
+
         void SetTube(float open) => tube.localScale = new Vector3(1, Mathf.Lerp(4f / Mathf.Max(1, tube.rect.height), 1, open), 1);
 
         /// <summary>Boşluk ya da sol tık bu karede basıldı mı (girişte dalış ve dizi, dönüşte kamera yolu atlanır)?</summary>
@@ -95,6 +186,7 @@ namespace Corrigible.Desk
             gameObject.SetActive(true);
             Playing = true;
             skip = false;
+            Unsettle();
             group.alpha = 0;
             content.alpha = 0;
             SetTube(0);
@@ -105,8 +197,16 @@ namespace Corrigible.Desk
             fadeInAt = Time.unscaledTime + Mathf.Max(0, approachSeconds - 0.25f);
         }
 
-        /// <summary>Geçiş dizisi (0,80 → 2,30). Boşluk atlar.</summary>
-        public IEnumerator Run(CrtTransitionData d)
+        /// <summary>
+        /// Yüklemenin doldurduğu kutu: <c>progress / 0,9 × kutu</c> (etkinleşmeyi bekleyen yükleme 0,9'da durur, o an hepsi dolu).
+        /// Yükleme yoksa hepsi.
+        /// </summary>
+        public static int LoadedBoxes(float progress, int count) =>
+            progress >= 0.9f - 1e-4f ? count : Mathf.Clamp(Mathf.FloorToInt(progress / 0.9f * count), 0, count);
+
+        /// <summary>Geçiş dizisi (0,80 → 2,30). Boşluk atlar. Baskın sahnesi bu sırada yüklenir (SonSalter_BaskinGecisi §2): kutular bugünkü
+        /// hızla dolar ama yüklemeyi geçmez; dizi son kutu dolunca biter (atlanınca da yüklemeyi bekler).</summary>
+        public IEnumerator Run(CrtTransitionData d, AsyncOperation load = null)
         {
             Show(d, d.Title);
             Playing = true;
@@ -114,23 +214,39 @@ namespace Corrigible.Desk
             group.alpha = 1;
             float open = T.NumberOf("motion.crtOpenLineS", 0.15f), box = T.NumberOf("motion.crtSyncBoxS", 0.1f);
             float total = Mathf.Max(open + box * boxes.Length, T.NumberOf("motion.crtTotalS", 2.3f) - 0.8f);
-            float start = Time.unscaledTime;
+            SetTube(0);
+            content.alpha = 0;
+            float held = 0;
+            for (int smooth = 0; load != null && smooth < OpenHoldFrames && held < OpenHoldMaxS;)
+            {
+                if (PollSkip()) break;
+                yield return null;
+                float dt = Time.unscaledDeltaTime;
+                held += dt;
+                smooth = dt <= 1f / 30 ? smooth + 1 : 0;
+            }
+            // HAT'ın saati uzun karede en çok 0,05 sn ilerler (baskın geçişinin saati gibi): yüklemenin uzun karesinde kutular sıçramaz
+            float clock = 0;
             while (true)
             {
                 PollSkip();
-                float e = skip ? total : Time.unscaledTime - start;
+                float e = skip ? total : clock;
                 // 0,80: tüp açılır · 0,95: statik + başlık · kutular · 2,00: ızgara parlar, statik %20
                 SetTube(Mathf.Clamp01(e / open));
                 bool lit = e >= open;
                 content.alpha = lit ? 1 : 0;
                 if (noise.gameObject.activeSelf != lit) noise.gameObject.SetActive(lit);
-                SetBoxes(Mathf.Clamp(Mathf.FloorToInt((e - open) / box) + 1, 0, boxes.Length));
+                int loaded = load == null ? boxes.Length : LoadedBoxes(load.progress, boxes.Length);
+                SetBoxes(Mathf.Min(Mathf.Clamp(Mathf.FloorToInt((e - open) / box) + 1, 0, boxes.Length), loaded));
                 bool bright = e >= total - 0.3f;
                 SetGrid(bright ? 0.34f : lit ? 0.2f : 0);
                 noiseAlpha = bright ? 0.55f * 0.2f : 0.55f;
-                if (e >= total) break;
+                if (e >= total && loaded >= boxes.Length) break;
                 yield return null;
+                clock += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             }
+            // Sinyal oturur: statik ve yuvarlanan bant söner; sahne durgun ekranın arkasında etkinleşir
+            yield return Settle(skip ? SettleSkipS : SettleS);
         }
 
         /// <summary>Baskın sahnesi açıldı: ızgara ve katman 0,2 s'de söner.</summary>
@@ -146,6 +262,7 @@ namespace Corrigible.Desk
             Show(d, d.CutTitle);
             cameraLine.text = d.CutSub;
             Playing = true;
+            Unsettle();
             fadeInAt = fadeOutAt = -1;
             group.alpha = 1;
             content.alpha = 1;
@@ -168,6 +285,7 @@ namespace Corrigible.Desk
         {
             Playing = false;
             fadeInAt = fadeOutAt = -1;
+            Unsettle();
             gameObject.SetActive(false);
         }
 
@@ -182,20 +300,32 @@ namespace Corrigible.Desk
                 SetGrid(gridFadeFrom * (1 - p));
                 if (p >= 1) { Hide(); return; }
             }
+            // Oturan sinyal: statik ve bant söner; sonra katmanda hiçbir şey kımıldamaz (uzun kare görünmez)
+            if (settleAt >= 0)
+            {
+                // Oturduktan sonra (sahne etkinleşirken) basılan atlama da tutulur
+                if (Playing) PollSkip();
+                SetSettle(Mathf.Clamp01((now - settleAt) / settleS));
+                if (Settled) return;
+            }
             if (noise != null && noise.gameObject.activeSelf)
             {
                 var r = noise.uvRect;
                 noise.uvRect = new Rect(UnityEngine.Random.value, UnityEngine.Random.value, r.width, r.height);
-                var c = noise.color;
-                c.a = noiseAlpha;
-                noise.color = c;
+                if (settleAt < 0)
+                {
+                    var c = noise.color;
+                    c.a = noiseAlpha;
+                    noise.color = c;
+                }
             }
             if (rollBar != null)
             {
-                // Yuvarlanan parlak bant 1,2 s'de yukarıdan aşağı
+                // Yuvarlanan parlak bant 1,2 s'de yukarıdan aşağı; saati uzun karede en çok 1/30 sn ilerler (bant sıçramaz)
+                rollClock += Mathf.Min(Time.unscaledDeltaTime, 1f / 30);
                 var parent = (RectTransform)rollBar.parent;
                 float h = parent.rect.height + rollBar.rect.height;
-                rollBar.anchoredPosition = new Vector2(0, rollBar.rect.height * 0.5f - Mathf.Repeat(now / 1.2f, 1) * h);
+                rollBar.anchoredPosition = new Vector2(0, rollBar.rect.height * 0.5f - Mathf.Repeat(rollClock / 1.2f, 1) * h);
             }
         }
     }

@@ -170,15 +170,25 @@ namespace Corrigible.Desk.Tests
             given.Add(Baskin.ActCharge);
 
             // ---------- Aygıtlar: Analist taret, yem ve vinç kurar (her biri bir hak; yetenek yerine)
-            foreach (var (gear, kind, x, y, part) in new[]
+            // Yer odadan okunur: kendisi ve üç komşusu boş zemin (kepenk, istasyon ve kasa Floor'dan sonra da durur)
+            var centre = (from cy in Enumerable.Range(1, 3) from cx in Enumerable.Range(1, 5)
+                          where new[] { (0, 0), (0, -1), (-1, 0), (1, 0) }.All(d => Open(cx + d.Item1, cy + d.Item2))
+                          select new Baskin.Pt(cx, cy)).First();
+            bool Open(int cx, int cy)
             {
-                (FacilityGear.Turret, Baskin.ActTurret, 2, 1, "Visual/Barrel"),
-                (FacilityGear.Decoy, Baskin.ActDecoy, 1, 2, "Visual/KeyWing"),
-                (FacilityGear.Winch, Baskin.ActWinch, 3, 2, "Visual/Drum"),
+                var c = Baskin.CellAt(Src.State, cx, cy);
+                return c.T == "floor" && c.O == null && c.Vent == 0 && Baskin.UnitAt(Src.State, cx, cy) == null;
+            }
+            foreach (var (gear, kind, dx, dy, part) in new[]
+            {
+                (FacilityGear.Turret, Baskin.ActTurret, 0, -1, "Visual/Barrel"),
+                (FacilityGear.Decoy, Baskin.ActDecoy, -1, 0, "Visual/KeyWing"),
+                (FacilityGear.Winch, Baskin.ActWinch, 1, 0, "Visual/Drum"),
             })
             {
                 var a = GearUp("ana", gear, 1);
-                K.Put(a, 2, 2); Src.ClearHover();
+                int x = centre.X + dx, y = centre.Y + dy;
+                K.Put(a, centre.X, centre.Y); Src.ClearHover();
                 yield return Give(a, kind, x, y);
                 var g = Src.State.Units.Last(v => Baskin.IsGadget(v));
                 Assert.AreEqual((kind, x, y), (g.Type, g.X, g.Y), kind + " kuruldu");

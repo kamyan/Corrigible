@@ -385,7 +385,7 @@ namespace Corrigible.Desk.Tests
         /// nesneyi, PoseLighting ışığı sürer); PoseLighting bağı <c>counterSpot</c>; tarifte K8A/K8G/K8R 3 gölgeli (ampul, masa, tezgâh), K8 en
         /// çok 4 (Rev6 A3 R10: çekmece spotu <c>drawerSpot</c> yanık ve gölgeli) ve tezgâh lambası açık; K8D'de (Ek 4 · E3 9f) tezgâh lambası
         /// kapalı ya da ≤ 0,3; öteki pozlarda tezgâh lambası kapalı;
-        /// kabul dizisinde kanat açıkken ampul, masa, çekmece spotu ve koridor (tezgâh lambası katlı) = en çok 4.
+        /// kanat açıkken (eski kapı yolu; kartlı oyunda kabulde kapı açılmaz) ampul, masa, çekmece spotu ve koridor (tezgâh lambası katlı) = en çok 4.
         /// </summary>
         [Test]
         public void S7_PoseLight_K8Family()
@@ -431,7 +431,7 @@ namespace Corrigible.Desk.Tests
             // kanat açıkken koridorun yakın lambası gölgeli: K8'in tarifi + koridor = en çok 4, tezgâh lambası o anda sönük (§1.11)
             var stairs = References<Light>(Door, "stairLights");
             Assert.LessOrEqual(PoseLightRecipe.ShadowedCount(k8) - 1 + stairs.Count(l => l.shadows != LightShadows.None), 4,
-                "kabul dizisinde kanat açıkken: ampul, masa, çekmece spotu, koridor (tezgâh lambası katlı)");
+                "kanat açıkken (eski kapı yolu): ampul, masa, çekmece spotu, koridor (tezgâh lambası katlı)");
         }
 
         // ================================================================== S9 · kâğıtlar

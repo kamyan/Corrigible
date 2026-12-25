@@ -183,15 +183,12 @@ namespace Corrigible.Desk.Tests
         public void Decor_NoPieceNoCollider_Contract()
         {
             var lib = Lib;
-            foreach (var (name, go) in new[] { ("shutter", lib.shutter), ("shutterOpen", lib.shutterOpen), ("crateNiche", lib.crateNiche), ("crateNicheOpen", lib.crateNicheOpen), ("holdJack", lib.holdJack) })
+            foreach (var (name, go) in new[] { ("shutter", lib.shutter), ("shutterOpen", lib.shutterOpen), ("holdJack", lib.holdJack) })
             {
                 Common(name, go, 400);
                 Assert.IsNull(go.GetComponent<RaidPiece>(), name + ": süs parça değil (seçilmez, etiketsiz)");
                 foreach (var f in OwnMeshes(go)) Assert.IsNull(f.GetComponent<Collider>(), name + "/" + f.name + ": süs çarpıştırıcısız");
             }
-            // Sandık nişi iç içe ikmal sandığını taşır (kapalı: kapaklı sandık; açık: boş tepsi)
-            Assert.IsNotNull(lib.crateNiche.GetComponentInChildren<RaidPiece>(true), "kapalı nişte sandık");
-            Assert.AreNotSame(lib.crateNiche, lib.crateNicheOpen);
         }
 
         /// <summary>Yedek kalıbı: parça atanmamışsa aygıt ve köpek Teknisyen piyonu ölçekli (dron değil), engel kırık dolap enkazından

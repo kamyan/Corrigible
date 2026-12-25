@@ -279,8 +279,11 @@ namespace Corrigible.Tests
         public void Fingerprint_F8_RejectsEarlierFacilityGenerators()
         {
             var on = Simulation.NewGame(79, Bal());
-            Assert.AreEqual("f16", on.Record.facility, "Ek 5 (sürüm 16): kanat başına tek oda; aşama 17: sahadaki sızmacı (varsayılan açık; saha kapalıyken f8, aşama 14)");
-            Assert.AreEqual(16, FacilityMaps.GeneratorVersion);
+            Assert.AreEqual("f18", on.Record.facility, "sürüm 18: donanım ve büyük sandık kalktı; 17: menfez bir duvarın iki yanında; Ek 5 (sürüm 16): kanat başına tek oda; aşama 17: sahadaki sızmacı (varsayılan açık; saha kapalıyken f8, aşama 14)");
+            Assert.AreEqual(18, FacilityMaps.GeneratorVersion);
+            on.Record.facility = "f16";
+            Assert.IsFalse(Replay.MapMatches(on.Record), "Ek 5'in tesis kaydı (f16; menfez uçları odanın iki ayrı yerinde) yüklenmez");
+            Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
             on.Record.facility = "f15";
             Assert.IsFalse(Replay.MapMatches(on.Record), "bina şartları beşinci aşamasının tesis kaydı (f15; kayıt 24, üç odalı kanat) yüklenmez");
             Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
@@ -321,7 +324,7 @@ namespace Corrigible.Tests
             on.Record.facility = "f2";
             Assert.IsFalse(Replay.MapMatches(on.Record), "aşama 6'nın tesis kaydı (f2) yüklenmez");
             Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
-            Assert.AreEqual("f16", Simulation.NewGame(79, new Balance()).Record.facility, "varsayılan denge de tesis izi taşır (tek kip)");
+            Assert.AreEqual("f18", Simulation.NewGame(79, new Balance()).Record.facility, "varsayılan denge de tesis izi taşır (tek kip)");
         }
 
         // ---------- Kazanımlar ----------

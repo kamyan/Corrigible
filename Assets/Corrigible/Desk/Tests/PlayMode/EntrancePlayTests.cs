@@ -136,11 +136,12 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(1,ambience.localScale.x,1e-4f,"TR'de dar");Assert.IsFalse(wall.Find("ÇIKIŞ yazıları/CAUTION kutusu").gameObject.activeSelf);Assert.AreEqual("PUANTAJ",wall.Find("Saat yazıları/TXT_Plate").GetComponent<TMP_Text>().text);
         }
         /// <summary>
-        /// M3 (Ek 4 E1 adım 7; isik_post §3.3, K36–K38) M0'dan basış: saate tık kayıttan devam, kamera kıpırdamaz; yükleme tıkla başlar.
+        /// M3 (Ek 4 E1 adım 7; isik_post §3.3, K36–K38) M0'dan basış: saate tık kayıttan devam, kamera kıpırdamaz; yükleme ekran kararınca başlar
+        /// (menüden girişte donma düzeltmesi, 23 Aralık 2026: tıkta başlayınca kartın gidişi donuyordu).
         /// Damgadan: zil 0,05; sağ, sol lamba ve uzak dolgu sırayla (0,10 / 0,30 / 0,40, her biri lampOffS'de) söner; 0,6 s'de ortam sondası
         /// ve yansıma ambientFloor × başlık seviyesi, başlık lekesi titleHalfLevel, lamba camları yarı yanık (sağdaki soldakinden sönük;
         /// Ek 4 · E1 8d tur 18–22), ÇIKIŞ'ın ve dolabın gösterge lambaları sönük (tur 26); örtü #050505 0,95'te tam, hayalet başlık ghostAlpha; örtü ve hayalet DeskGame'e taşınır, masa lambası
-        /// yanınca (damgadan deskLampAtS; etkinleşme daha geç biterse ilk karelerinde) kalkar (8d tur 25); DeskGame niyetle açılır, damga
+        /// yanınca (damgadan deskLampAtS; açılış geç oturursa saatin başından deskAt'te) kalkar (8d tur 25); DeskGame niyetle açılır, damga
         /// anı tüketilir, menünün ortamı DeskGame'e sızmaz.
         /// </summary>
         [UnityTest] public IEnumerator ClockFace_ContinuesTheSavedCampaign_M3FromM0_CameraStays()=>M3Sequence(false);
@@ -190,7 +191,7 @@ namespace Corrigible.Desk.Tests
             var body=clock.transform.parent.Find("Menu wall/GLB_kok/puantaj_saati").GetComponentsInChildren<MeshRenderer>().Select(r=>r.bounds).OrderByDescending(b=>b.size.x*b.size.y*b.size.z).First();
             var cardPoints=new[]{Vector3.zero,new Vector3(-.0825f,-.145f,0),new Vector3(.0825f,-.145f,0),new Vector3(-.0825f,.145f,0),new Vector3(.0825f,.145f,0)};
             bool carried=false;int carrySamples=0;
-            Click(F<DeskTarget>(clock,fromM2?"cardTarget":"clockTarget"));Assert.IsTrue(ctrl.Entering);Assert.IsFalse(Cursor.visible);Assert.IsTrue(DeskTarget.Blocked());Assert.IsNotNull(F<AsyncOperation>(ctrl,"loading"),"yükleme tıkla başlar");
+            Click(F<DeskTarget>(clock,fromM2?"cardTarget":"clockTarget"));Assert.IsTrue(ctrl.Entering);Assert.IsFalse(Cursor.visible);Assert.IsTrue(DeskTarget.Blocked());Assert.IsNull(F<AsyncOperation>(ctrl,"loading"),"yükleme tıkta başlamaz");float loadAt=-1;
             while(ctrl&&Time.unscaledTime-start<15)
             {
                 if(clock&&card&&clock.Punching&&!carried)
@@ -208,6 +209,7 @@ namespace Corrigible.Desk.Tests
                     if(leftOff<0&&!left.enabled)leftOff=t;
                     if(fillOff<0&&!fill.enabled)fillOff=t;
                     if(black<0&&fade.color.a>=.999f)black=t;
+                    if(loadAt<0&&F<AsyncOperation>(ctrl,"loading")!=null)loadAt=t;
                     ghostMax=Mathf.Max(ghostMax,ghost.alpha);
                     if(heldAt<0&&EntranceVeil.Held)heldAt=t;
                     if(!sampled&&t>=M("titleHalfAtS")&&t<M("titleAtS"))
@@ -236,20 +238,26 @@ namespace Corrigible.Desk.Tests
             Assert.That(fillOff,Is.InRange(M("fillAtS")+off-1e-3f,M("fillAtS")+off+.12f),"uzak dolgu");
             Assert.Less(rightOff,leftOff,"önce sağ, sonra sol");Assert.Less(leftOff,fillOff,"sonra uzak dolgu");
             Assert.That(black,Is.InRange(M("fadeAtS")+M("blackS")-1e-3f,M("fadeAtS")+M("blackS")+.12f),"kararma 0,6 + 0,35");
+            Assert.GreaterOrEqual(loadAt,black,"DeskGame ekran tam kararınca yüklenir");TestContext.WriteLine($"M3 yükleme damgadan {loadAt:0.000}");
             Assert.AreEqual(M("ghostAlpha"),ghostMax,1e-3f,"hayalet başlık ghostAlpha");
-            // 8d tur 25: örtü ve hayalet sahne geçişinde kalır, DeskGame masa lambasını yakınca (damgadan deskLampAtS) kalkar
-            // Etkinleşme takılması bir karenin içinde geçer (o karenin zamanı eski kalır): DeskGame'in ilk gerçek karesi bir sonraki kare
+            // 8d tur 25: örtü ve hayalet sahne geçişinde kalır, DeskGame masa lambasını yakınca (damgadan deskLampAtS; açılış geç oturursa
+            // saatin başından deskAt'te) kalkar. Etkinleşme takılması bir karenin içinde geçer (o karenin zamanı eski kalır)
             yield return null;float activated=Time.unscaledTime-stamp;SceneManager.activeSceneChanged-=onSwitch;TestContext.WriteLine("M3 geçişte örtü: "+atSwitch);
             Assert.AreEqual($"held=True root=Örtü (menüden masaya) parent=True sort={short.MaxValue}/{short.MaxValue} fade={1f:0.000} ghost={M("ghostAlpha"):0.000} ref=(1920.00, 1080.00)",atSwitch,"DeskGame etkinleşirken örtü ve hayalet taşınan örtüde, en üstte");
             // Ek 4 · E2 8a (K5, K6): kısa dönüşün zaman çizelgesi kare kare, açılışın saatiyle (t = unscaledTime − startedAt). Masa lambası
             // deskAt'ten 0,1 s'de tam (oda ışığı TelexStrip.RoomLight = max(ampul, masa); siyah 1 − bu), ampul deskAt'ten returnS'de düz
             // çizgiyle 1; radyal örtü odanın K1'e vardığı ilk kareye (deskAt + returnS) dek tam, o kareden radialFadeS içinde düz çizgiyle 0;
             // açılış bitince de söner, tıklama kilidi (Briefing.Busy, DeskTarget.Blocked) örtüyle uzamaz, örtü ışın almaz. Kare örneklemesi
-            // örtünün beklemesini de sayar (eski Wait(!EntranceVeil.Held, 4)). DeskGame'in ilk karesi uzun (0,7–0,8 s): masa lambası ve ampul
-            // rampasının ortası burada çoğunlukla örneklenmez (8a doğrulayıcı bulgusu 2); rampayı belirlenimci saatle
-            // Rev6Ek4RoomTests.M3_Timeline_DeterministicClock sınar, burada rampada örneklenen kare sayısı yazılır.
+            // örtünün beklemesini de sayar (eski Wait(!EntranceVeil.Held, 4)). DeskGame'in ilk kareleri uzun (0,8 + 0,2 s): açılışın saati
+            // onlardan sonra başlar (oturma, donma düzeltmesi), ampul rampası kare kare örneklenir; rampayı ayrıca belirlenimci saatle
+            // Rev6Ek4RoomTests.M3_Timeline_DeterministicClock sınar.
             var seq=Object.FindFirstObjectByType<OpeningSequence>();Assert.IsNotNull(seq,"DeskGame'in açılışı");
             var radial=F<Image>(seq,"radialShade");Assert.IsNotNull(radial,"8a: OpeningSequence.radialShade bağlı");Assert.IsFalse(radial.raycastTarget,"örtü ışın almaz");
+            // Oturma (donma düzeltmesi): açılışın saati ilk ağır kareler geçince başlar; o ana dek örtü tutulur, siyah tam
+            int settleFrames=0;float settleUntil=Time.realtimeSinceStartup+OpeningSequence.SettleMaxS+1;
+            while(seq.Settling&&Time.realtimeSinceStartup<settleUntil){Assert.IsTrue(EntranceVeil.Held,"oturma sürerken örtü kalkmaz");Assert.AreEqual(1,F<Image>(seq,"black").color.a,1e-4f,"oturma sürerken siyah tam");settleFrames++;yield return null;}
+            Assert.IsFalse(seq.Settling,"açılış oturdu");TestContext.WriteLine($"M3 oturma: {settleFrames} kare, saat damgadan {F<float>(seq,"startedAt")-stamp:0.000}");
+            Assert.Greater(F<float>(seq,"startedAt"),F<float>(seq,"settleFrom"),"açılışın saati DeskGame'in ilk karelerinden sonra başlar (oturma)");
             Assert.IsTrue(F<bool>(seq,"brief"),"menüden kısa dönüş");float deskAt=F<float>(seq,"deskAt"),startedAt=F<float>(seq,"startedAt");Assert.Greater(deskAt,0,"menüden: deskAt > 0");
             float returnS=T.NumberOf("motion.opening.returnS",float.NaN),fadeS=M("radialFadeS");Assert.AreEqual(.6f,returnS,1e-5f,"E1 K37");Assert.Greater(fadeS,0);
             var bulb8=F<BulbFlicker>(seq,"bulb");var lamp8=F<Light>(seq,"deskLamp");float lampFull=lamp8?F<float>(seq,"deskIntensity"):0;var briefing8=Object.FindFirstObjectByType<SiginakBriefing>();
@@ -273,6 +281,7 @@ namespace Corrigible.Desk.Tests
             Assert.GreaterOrEqual(released,0,"örtü kalktı");Assert.IsTrue(raycastProbed,"örtü sönerken ışın denendi");
             TestContext.WriteLine($"M3 8a: deskAt {deskAt:0.000} · K1 karesi {radialFrom:0.000} (hedef ≥ {deskAt+returnS:0.000}) · kareler (t/oda/ampul/örtü/açılış/kilit): "+string.Join(" ",rows.Select(r=>$"{r.t:0.000}/{r.room:0.00}/{r.bulb:0.00}/{r.radial:0.000}/{(r.playing?"A":"-")}{(r.busy?"B":"-")}{(r.blocked?"K":"-")}")));
             TestContext.WriteLine($"M3 8a: rampada örneklenen kare: masa lambası {rows.Count(r=>r.playing&&r.t>deskAt&&r.t<deskAt+.1f)}, ampul {rows.Count(r=>r.playing&&r.t>deskAt&&r.t<deskAt+returnS)} (rampa belirlenimci saatle Rev6Ek4RoomTests.M3_Timeline_DeterministicClock'ta)");
+            Assert.Greater(rows.Count(r=>r.playing&&r.t>deskAt&&r.t<deskAt+returnS),2,"ampul rampası kare kare örneklendi (saat oturunca başladı)");
             Assert.GreaterOrEqual(radialFrom,deskAt+returnS-1e-4f,"sönüş oda K1'e varmadan başlamaz");
             int fadeRows=0;
             foreach(var r in rows)
@@ -303,7 +312,7 @@ namespace Corrigible.Desk.Tests
             var afterEnd=rows.Where(r=>!r.playing).ToList();Assert.IsTrue(afterEnd.Any(r=>r.radial>0),"sönüş açılış bittikten sonra da sürer (EndAt)");
             Assert.IsTrue(afterEnd.All(r=>r.blocked==afterEnd[afterEnd.Count-1].blocked),"tıklama kilidi örtü sönerken ve söndükten sonra aynı (örtü kilit eklemez)");
             TestContext.WriteLine($"M3 örtü: taşındı ≤ {heldAt:0.000} · DeskGame {activated:0.000} · kalktı {released:0.000}");
-            Assert.GreaterOrEqual(released,M("deskLampAtS")-.02f,"örtü masa lambasından önce kalkmaz");Assert.LessOrEqual(released,Mathf.Max(M("deskLampAtS"),activated)+.15f,"örtü masa lambasıyla (etkinleşme geç biterse ilk karede) kalkar");
+            Assert.GreaterOrEqual(released,M("deskLampAtS")-.02f,"örtü masa lambasından önce kalkmaz");Assert.LessOrEqual(released,Mathf.Max(M("deskLampAtS"),startedAt-stamp+deskAt)+.15f,"örtü masa lambasıyla (açılış geç oturursa saatin başından deskAt'te) kalkar");
             yield return null;Assert.IsFalse(ghost,"hayalet örtüyle gitti");
             // Süre damga karesinden sonra sayılır (EntranceCamera, Ek5-S96 b). atM0 poza 1 mm kala yazılır; eğrinin sonu yavaş olduğu için bu, sürenin sonundan biraz öncedir
             if(fromM2)Assert.That(atM0,Is.InRange(M("cameraS")-.05f,M("cameraS")+.12f),"K36: kamera 0,4 s'de M0'da");else Assert.AreEqual(-1,atM0);
@@ -426,6 +435,10 @@ namespace Corrigible.Desk.Tests
             // Ek 4 · E2 8a: yeni harekâtın emir belgeli açılışı (brief değil) radyal örtüyü hiç göstermez; açılış bitene dek kare kare
             var seq=Object.FindFirstObjectByType<OpeningSequence>();Assert.IsNotNull(seq);var radial=F<Image>(seq,"radialShade");Assert.IsNotNull(radial,"8a: radialShade bağlı");
             yield return Wait(()=>seq.Playing,3);Assert.IsFalse(F<bool>(seq,"brief"),"yeni harekât: tam açılış");int frames=0;float maxA=0;
+            // Oturma (donma düzeltmesi): saat ilk ağır kareler geçince başlar, o ana dek siyah tam ve radyal örtü yok
+            float settleUntil=Time.realtimeSinceStartup+OpeningSequence.SettleMaxS+1;
+            while(seq.Settling&&Time.realtimeSinceStartup<settleUntil){Assert.AreEqual(1,F<Image>(seq,"black").color.a,1e-4f,"oturma sürerken siyah tam");Assert.IsFalse(radial.gameObject.activeInHierarchy&&radial.color.a>0,"oturmada radyal örtü yok");yield return null;}
+            Assert.IsFalse(seq.Settling,"açılış oturdu");Assert.Greater(F<float>(seq,"startedAt"),F<float>(seq,"settleFrom"),"açılışın saati DeskGame'in ilk karelerinden sonra başlar (oturma)");
             // Ek 4 · E3 3a (geliştirici (b), Q6): masa lambası bağlı; ampulden deskLampDelayS (0,15) sonra 0,1 s'de yanar. Açılış sürerken kamera
             // kilitli ve harita pozunda, vardiya dizisi oynamıyor (üç yazar zaman içinde çakışmaz); bitince lamba bırakılır, poz tarifinin değerinde
             var lamp=F<Light>(seq,"deskLamp");Assert.IsNotNull(lamp,"3a: OpeningSequence.deskLamp bağlı");Assert.AreEqual("Desk lamp light",lamp.name);

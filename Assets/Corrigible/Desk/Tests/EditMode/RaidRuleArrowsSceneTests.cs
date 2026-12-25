@@ -220,7 +220,7 @@ namespace Corrigible.Desk.Tests
         {
             WithBoard((live, board) =>
             {
-                int checkedTags = 0;
+                int atAnchor = 0, pushed = 0;
                 foreach (var region in new[] { "in", "cn", "jk", "me" })
                     foreach (var B in Rooms(79, region))
                     {
@@ -234,11 +234,25 @@ namespace Corrigible.Desk.Tests
                             Assert.IsTrue(tags.All(l => l.label.Box.ShowsRule), region + " " + h.Kind + ": kural etiketi");
                             // Ek5-G6 düzeltmesi: kutu çapanın rules.label.offsetPx kadar üstünde (tasarımın d'si, y aşağı)
                             var lift = RaidRuleStyles.Live.For(RaidRuleStyle.RuleKeyForKind(h.Kind)).Label.Offset;
-                            Assert.IsTrue(tags.All(l => l.label.Box.ScreenOffset == new Vector2(lift.x, -lift.y)), region + " " + h.Kind + ": çapadan kayma");
-                            checkedTags += tags.Count;
+                            var want = new Vector2(lift.x, -lift.y);
+                            foreach (var l in tags)
+                            {
+                                if (l.label.Box.ScreenOffset == want) { atAnchor++; continue; }
+                                // Ek5-I4b: görünen bir künyeyi ya da yer etiketini kesen kural etiketi çapasında kalmaz, onun satırında yanına
+                                // geçer (RaidRulePlacement.TagPush). Üretici 17'nin tohum 79 odalarında böyle bir kare var; çapadan kayan etiket
+                                // ancak bu yüzden kaymış olabilir: görünen bir etiketin satırındadır ve hiçbirini kesmez
+                                var mine = l.label.ScreenBounds;
+                                var others = board.VisibleLabels.Where(o => o.name != "Hazard tag").ToList();
+                                string seen = "kayma " + l.label.Box.ScreenOffset + ", beklenen " + want + ", kutu " + mine + "; görünen etiketler: "
+                                    + string.Join(", ", others.Select(o => o.name + " (" + o.x + "," + o.y + ") " + o.label.ScreenBounds));
+                                Assert.IsTrue(others.Any(o => Mathf.Abs(o.label.ScreenBounds.center.y - mine.center.y) < 1f), region + " " + h.Kind + ": çapadan kayma (" + seen + ")");
+                                Assert.IsFalse(others.Any(o => o.label.ScreenBounds.Overlaps(mine)), region + " " + h.Kind + ": itilen kural etiketi bir etiketi kesiyor (" + seen + ")");
+                                TestContext.WriteLine(region + " " + h.Kind + " (" + h.X + "," + h.Y + ") itildi: " + seen);
+                                pushed++;
+                            }
                         }
                     }
-                Assert.Greater(checkedTags, 2);
+                Assert.Greater(atAnchor, 2, "çapasında duran kural etiketi (itilen: " + pushed + ")");
             });
         }
 

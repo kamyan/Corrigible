@@ -454,7 +454,7 @@ def tesis_rows(tiers):
         (B, "geride kalan (stuck) / baskın", "", fac(lambda d, b: t_mean([num(r, "stuck") for r in d["rs"]])), False, ""),
         (B, "  / harekât", "", fac(lambda d, b: t_num(sum(num(r, "stuck") for r in d["rs"]) / max(1, len(d["cs"])), 1)), False, ""),
         (B, "  stuck > 0 olan baskın", "", fac(lambda d, b: t_pct(d["rs"], lambda r: r["stuck"] != "0")), False, "p"),
-        (B, "donanım kırık: türler (devK)", "", fac(lambda d, b: (None, ",".join(f"{k}:{v}" for k, v in Counter(r["devK"] for r in d["rs"]).most_common()))), False, ""),
+        (B, "donanım kırık: türler (devK)", "", fac(lambda d, b: (None, ",".join(f"{k}:{v}" for k, v in Counter(r.get("devK", "-") for r in d["rs"]).most_common()))), False, ""),
         (B, "  donanım vuruşu / baskın (devHits)", "", fac(lambda d, b: t_mean([num(r, "devHits") for r in d["rs"]])), False, ""),
         (B, "  donanım hedefli oda / baskın (goals)", "", fac(lambda d, b: t_mean([num(r, "goals") for r in d["rs"]])), False, ""),
     ]
@@ -500,7 +500,7 @@ def tesis_rows(tiers):
         (C6, "düşeni olan baskında bütün düşenler çıkarıldı", "", f6(lambda d, b: t_pct([r for r in d["rs"] if r["fallen"] != "0"],
                                                                                     lambda r: r["abandoned"] == "0")), False, "p"),
     ]
-    for k, nm in (("pusu", "pusu"), ("kosu", "koşu darbesi"), ("surukle", "sürükleme"), ("firlat", "fırlatma"), ("ortak", "iki kişilik iş"), ("menfez", "menfez")):
+    for k, nm in (("pusu", "pusu"), ("kosu", "koşu darbesi"), ("surukle", "sürükleme (25 Aralık 2026'dan önce)"), ("tasi", "taşıma"), ("firlat", "fırlatma"), ("ortak", "iki kişilik iş"), ("menfez", "menfez")):
         R.append((C6, f"eylem / baskın: {nm}", "", (lambda k: f6(lambda d, b: ax(d, k)))(k), False, ""))
     R += [
         (C6, "  kullanılan baskın: pusu", "", f6(lambda d, b: t_pct(d["rs"], lambda r: "pusu:0" not in r.get("ax", ""))), False, "p"),
@@ -508,7 +508,7 @@ def tesis_rows(tiers):
         (C6, "  isabet / kurulan pusu", "", f6(lambda d, b: (lambda n: t_num(sum(num(r, "amb") for r in d["rs"]) / n, 2) if n else None)(ax(d, "pusu")[0] * len(d["rs"]))), False, ""),
         (C6, "kepenk açıldı (shut), tüm baskın", "", f6(lambda d, b: t_pct(d["rs"], lambda r: r["shut"] == "1")), False, "p"),
         (C6, "  kepenkli ara oda (part=1) baskınlarında", "", f6(lambda d, b: t_pct([r for r in d["rs"] if r["part"] == "1"], lambda r: r["shut"] == "1")), False, "p"),
-        (C6, "büyük sandık açıldı (crate), ikmal baskını", "", f6(lambda d, b: t_pct(loot(d), lambda r: r["crate"] == "1")), False, "p"),
+        (C6, "büyük sandık açıldı (crate), ikmal baskını", "", f6(lambda d, b: t_pct(loot(d), lambda r: r.get("crate") == "1")), False, "p"),
         (C6, "yük yere düştü / ikmal baskını (cdrop)", "", f6(lambda d, b: t_mean([num(r, "cdrop") for r in loot(d)])), False, ""),
         (C6, "  yerden alındı (cpick)", "", f6(lambda d, b: t_mean([num(r, "cpick") for r in loot(d)])), False, ""),
         (C6, "bütün ekibin düştüğü baskın (end=ekip)", "", lambda d, b: t_pct(d["rs"], lambda r: r.get("end") == "ekip"), True, "p"),

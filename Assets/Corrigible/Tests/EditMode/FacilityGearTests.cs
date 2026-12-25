@@ -158,9 +158,9 @@ namespace Corrigible.Tests
 
         // ---------- API ----------
         [Test]
-        public void ActionKinds_StillSix_NewKindsSeparate()
+        public void ActionKinds_Seven_NewKindsSeparate()
         {
-            CollectionAssert.AreEqual(new[] { "pusu", "kosu", "surukle", "firlat", "ortak", "menfez" }, Baskin.ActionKinds);
+            CollectionAssert.AreEqual(new[] { "pusu", "kosu", "tasi", "birak", "firlat", "ortak", "menfez" }, Baskin.ActionKinds);
             CollectionAssert.AreEqual(new[] { "tel", "kalas", "lokum", "taret", "yem", "vinc", "kelepce" }, Baskin.GearActionKinds);
             CollectionAssert.AreEqual(new[] { "havla", "getir", "komuta" }, Baskin.UnitActionKinds);
             CollectionAssert.AreEqual(Baskin.ActionKinds.Concat(Baskin.GearActionKinds).Concat(Baskin.UnitActionKinds), Baskin.AllActionKinds);
@@ -447,7 +447,7 @@ namespace Corrigible.Tests
                     int x = t.X + d[0], y = t.Y + d[1];
                     if (x < 0 || y < 0 || x >= 8 || y >= 8) continue;
                     var c = Baskin.CellAt(B, x, y);
-                    if (c.T != "wall" || c.Shutter || c.Crate) continue;
+                    if (c.T != "wall" || c.Shutter) continue;
                     var u = BySlot(B, slot);
                     Place(u, t);
                     return (u, new Baskin.Pt(x, y));
@@ -475,14 +475,13 @@ namespace Corrigible.Tests
         }
 
         [Test]
-        public void Charge_NotShutterCrateOrRobot()
+        public void Charge_NotShutterOrRobot()
         {
             var B = Entry();
             var (u, w) = ByWall(B);
             Gear(u, FacilityGear.Charge, 2);
             var c = Baskin.CellAt(B, w.X, w.Y);
             c.Shutter = true; Assert.IsFalse(Has(Baskin.ActionTargets(B, u, Baskin.ActCharge), w), "kepenk"); c.Shutter = false;
-            c.Crate = true; Assert.IsFalse(Has(Baskin.ActionTargets(B, u, Baskin.ActCharge), w), "sandık"); c.Crate = false;
             // Robota ve nesneye atılmaz (yalnız duvar)
             var free = FreeNeighbor(B, new Baskin.Pt(u.X, u.Y), gateToo: true);
             if (free is Baskin.Pt f)
@@ -1041,7 +1040,7 @@ namespace Corrigible.Tests
 
         static Balance Stretch(bool on) { var b = Bal(false); b.facilityStretcherAlways = on; return b; }
 
-        /// <summary>Sedye tahtayı değiştirmez (taşınan gövde yok); kaçıştan önce kapı olmadığı için kapı karesine sürüklenen gövde yerde kalır,
+        /// <summary>Sedye tahtayı değiştirmez (taşınan gövde yok); kaçıştan önce kapı olmadığı için kapı karesine taşınıp bırakılan gövde yerde kalır,
         /// geri çekilmede Sedye'yle de çıkarılmaz. Eski adı <c>Stretcher_BodyStaysWithTeam_NotPlaced</c>.</summary>
         [Test]
         public void Stretcher_SingleRoom_NoCarriedBody_SameBoard()
@@ -1055,12 +1054,14 @@ namespace Corrigible.Tests
                 Assert.AreEqual(on, A.Moves.Stretcher);
                 sigs.Add(Baskin.Signature(A));
                 Calm(A);
-                var body = BySlot(A, 1); var dragger = BySlot(A, 0);
+                var body = BySlot(A, 1); var bearer = BySlot(A, 0);
                 Down(A, body);
-                var door = A.Room.West.First(w => FreeAt(A, w.X, w.Y) || Baskin.UnitAt(A, w.X, w.Y) == dragger);
+                var door = A.Room.West.First(w => FreeAt(A, w.X, w.Y) || Baskin.UnitAt(A, w.X, w.Y) == bearer);
                 var from = FreeNeighbor(A, door).Value;
-                Place(dragger, from); Place(body, from);
-                Assert.IsTrue(Baskin.DoAction(A, dragger.Id, Baskin.ActDrag, door.X, door.Y, body.Id));
+                Place(bearer, from); Place(body, from);
+                Assert.IsTrue(Baskin.DoAction(A, bearer.Id, Baskin.ActCarry, from.X, from.Y, body.Id));
+                Assert.IsTrue(Baskin.DoMove(A, bearer.Id, door.X, door.Y));
+                Assert.IsTrue(Baskin.DoAction(A, bearer.Id, Baskin.ActDrop, door.X, door.Y));
                 Assert.IsTrue(Baskin.LyingBody(body), "kaçıştan önce kapı yok: gövde yerde (sedye " + on + ")");
                 Assert.IsTrue(Baskin.Retreat(A));
                 var r = File(p, reps, A);
@@ -1071,10 +1072,10 @@ namespace Corrigible.Tests
             Assert.AreEqual(sigs[0], sigs[1], "Sedye açılış tahtasını değiştirmez");
         }
 
-        /// <summary>Kaçışta kapıdan sürüklenen gövde Sedye'yle de Sedye'siz de çıkarılır (Body 2). Eski adı
+        /// <summary>Kaçışta kapıdan taşınan gövde Sedye'yle de Sedye'siz de çıkarılır (Body 2). Eski adı
         /// <c>Stretcher_ExtractedIfAnyStanding_OldRuleDies</c> (sürüm 15: geri çekilmede ekiple taşınan gövde yalnız Sedye'yle çıkardı).</summary>
         [Test]
-        public void Stretcher_DraggedOut_ExtractedEitherWay()
+        public void Stretcher_CarriedOut_ExtractedEitherWay()
         {
             foreach (bool on in new[] { true, false })
             {
@@ -1085,7 +1086,7 @@ namespace Corrigible.Tests
                 var body = BySlot(A, 1);
                 Down(A, body);
                 StartEscape(A);
-                DragOut(A, BySlot(A, 0), body);
+                CarryOut(A, BySlot(A, 0), body);
                 ToGate(A);
                 Assert.AreEqual("won", A.Phase);
                 var r = File(p, reps, A);

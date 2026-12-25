@@ -143,6 +143,9 @@ namespace Corrigible.Desk.Bridge
             }
         }
 
+        /// <summary>Düşen birini taşıyanın kapalı eylemlerinin nedeni (yetenek, ekipman; 25 Aralık 2026).</summary>
+        public static string CarryReason => Loc.T("taşırken yalnız yürür");
+
         /// <summary>
         /// Kullanılamayan eylemin nedeni (ilk tutan; Core neden döndürmez, sıra <see cref="Baskin.CanAction"/>'ınki): yetenek kullanıldı,
         /// hak kalmadı, kalasın bedeli; sonra türün hedefsizlik nedeni (tel ve kalasta boş zemin yok ile güvence ayrımı
@@ -153,6 +156,7 @@ namespace Corrigible.Desk.Bridge
             if (B == null || u == null) return string.Empty;
             // §B.9 su basmış bölme: suda eylem yok (CanAct false, ama yetenek kullanılmadı)
             if (FacilityConditionText.InFlood(B, u)) return FacilityConditionText.FloodReason;
+            if (u.Carry != 0) return CarryReason;
             if (B.Phase == "player" && !Baskin.CanAct(B, u)) return Loc.T("yetenek kullanıldı");
             // Aşama 10: önlemin kestiği eylem (koku yayıcı yakında, çift cidarın hakkı)
             if (FacilityCounterText.Reason(B, u, kind) is string counter) return counter;

@@ -16,7 +16,7 @@ namespace Corrigible.Desk.Tests
     /// <summary>
     /// Rev6 Aşama 3 · 3.17 (S28, K8A-oku) gerçek DeskGame'de, Play'de: K8A'da aday kartına gerçek ışınla tık ekran kartını açar (kamera
     /// K8A'da kalır, komut yok); karartma dünyayı örter ama teleks şeridine (alt 59 px) değmez; dil değişince kart yeniden çizilir; Esc ve
-    /// sağ tık kartı bırakır; KABUL düğmesine gerçek tık tek <c>candidate_choose</c> yazar, iz kartta görünür, kabul dizisi K8'de biter;
+    /// sağ tık kartı bırakır; KABUL düğmesine gerçek tık tek <c>candidate_choose</c> yazar, iz kartta görünür, kamera K8A'da kalır (kapı açılmaz);
     /// dolu sığınakta KABUL soluk, tık komut yazmaz, alt not Core'un gerekçesidir. Kurulum kayıt fikstürüyle
     /// (<see cref="AdmissionPlayKit.FixtureGame"/> + KAYITTAN DEVAM); <c>CandidatePlayTests</c>'in özel yardımcıları kopyalanmaz.
     /// </summary>
@@ -163,8 +163,8 @@ namespace Corrigible.Desk.Tests
         // ================================================================== damga düğmeleri
 
         /// <summary>
-        /// KABUL düğmesine gerçek tık: tek <c>candidate_choose</c> (a = okunan aday), KABUL izi kartta görünür, kart kapanır; kabul dizisi
-        /// K8'de biter, kişi panoda BOŞTA.
+        /// KABUL düğmesine gerçek tık: tek <c>candidate_choose</c> (a = okunan aday), KABUL izi kartta görünür, kart kapanır; kamera
+        /// K8A'da kalır (kapı açılmaz), kişi panoda BOŞTA.
         /// </summary>
         [UnityTest]
         public IEnumerator AdmitButton_IsOneChooseCandidate_ImpressionThenAdmitSequence()
@@ -184,7 +184,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(Card.ImpressionVisible, "KABUL izi kartta");
             yield return BoardPlayKit.WaitFor(() => !Admission.Busy, 8, "kabul dizisi bitmedi");
             yield return BoardPlayKit.WaitFor(() => !Card.Visible, 2, "ekran kartı sönmedi");
-            Assert.AreEqual(SiginakPose.Door, K.Rig.Current, "kabul dizisi K8'de biter");
+            Assert.AreEqual(SiginakPose.Admission, K.Rig.Current, "kabulden sonra kamera K8A'da kalır (kapı açılmaz)");
             var person = Sim.Board.Person(id);
             Assert.IsNotNull(person, "kişi panoda");
             Assert.AreEqual("rest", person.Job, "BOŞTA destesine");

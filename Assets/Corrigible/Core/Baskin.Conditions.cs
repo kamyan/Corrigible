@@ -88,6 +88,7 @@ namespace Corrigible.Core
                 if (!OnBoard(u) || u.Type == "capa") continue;
                 Push(B, u, d, slide: true);
             }
+            SyncCarried(B);   // sırttaki gövde taşıyanla kaydı: eski karesini tutmaz
             // 2) Hurda (TESIS §10.2'nin kayanlar listesi; "bütün nesneler sabit" cümlesinin tek istisnası): boş zemine, bağ kuralıyla
             foreach (var p in AllTiles().Where(p => CellAt(B, p.X, p.Y).O?.K == "hurda").OrderBy(p => Down(p.X)).ThenBy(p => p.Y).ToList())
             {
@@ -101,9 +102,9 @@ namespace Corrigible.Core
                 if (!TeamSafe(B, before)) { CellAt(B, nx, p.Y).O = null; src.O = o; continue; }
                 AddFx(B, new Fx { K = "slide", X = p.X, Y = p.Y, Dx = dir, N = 1, Obj = "hurda" });
             }
-            // 3) Yatan gövdeler ve yerdeki yük (vincin yük kuralı emsali): yokuş aşağıdan
+            // 3) Yatan gövdeler ve yerdeki yük (vincin yük kuralı emsali): yokuş aşağıdan; sırtta taşınan taşıyanla kaydı
             var loose = new List<(Unit Body, int X, int Y)>();
-            foreach (var u in B.Units) if (LyingBody(u)) loose.Add((u, u.X, u.Y));
+            foreach (var u in B.Units) if (LyingBody(u) && CarrierOf(B, u) == null) loose.Add((u, u.X, u.Y));
             if (B.CargoX >= 0) loose.Add((null, B.CargoX, B.CargoY));
             foreach (var (body, x0, y0) in loose.OrderBy(l => Down(l.X)).ThenBy(l => l.Y).ToList())
             {

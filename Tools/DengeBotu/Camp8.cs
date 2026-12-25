@@ -20,11 +20,11 @@ using Corrigible.Tests;
 // yolu ve onun ölçümü kaldırıldı. BAL'deki emekli alanlar (ApplyBal): raidFacilityEnabled=true sessizce yok sayılır (tek kipe eşit;
 // eski tesisN.txt listeleri ve kilit betikleri değişmeden koşar); raidFacilityEnabled=false, liberationLootExtraTurns ve
 // liberationServerExtraTurns "emekli alan" hatasıyla durur (tek tahta listeleri asama8, tesis0 ve yapılandırmaları TARİHSEL).
-// Ek 5 (kayıt 25, tesis izi f16; Ek5-A5, Ek5-S12): tesis baskını tek odadır. Balance'ta duran ama oyunda okunmayan yedi alan
+// Ek 5 (kayıt 25; tesis izi o gün f16, 24 Aralık 2026'dan beri f17: menfez bir duvarın iki yanında; Ek5-A5, Ek5-S12): tesis baskını tek odadır. Balance'ta duran ama oyunda okunmayan yedi alan
 // (SingleRoomRetired: giriş ve ara odanın turu ve makinesi, dönüş odasının turu, savunmada terk edilen oda güveni, Katar'ın takibi)
 // BAL'de verilirse koşu "emekli alan" hatasıyla durur (etkisiz ölçümü önler; tesis4.txt'in t4* satırları TARİHSEL).
 // Sahadaki sızmacının C# varsayılanı açık; aşama 13–17'nin "saha kapalı" ölçümleri BAL'de infiltratorFieldEnabled=false ister.
-// Tesis baskınları aşama 2 (README "Tesis baskınları"): DEV=kir|hic|hep botun donanım politikası (varsayılan kir); REPLAY=1 her
+// Tesis baskınları aşama 2 (README "Tesis baskınları"): REPLAY=1 her
 // harekâtın sonunda kaydı yeniden oynatıp durumu karşılaştırır (C satırına replay=ok). R satırına oda başına sayaçlar eklenir.
 // Tesis aşama 11 (README "Kuşatma ve savunma"): SAVUN=hep|hic|yok kuşatma kararı (CampaignBot.Savun); savunma baskını başına bir "S\t"
 // satırı (R süzgecine girmez); R ve C satırına iz ve kuşatma anahtarları. Savunma ve izler BAL ile kapanır: facilityDefenseEnabled=false,
@@ -34,7 +34,8 @@ using Corrigible.Tests;
 // (anahtarlar yine yazılır, sabit değerle).
 // Ek 5 (kayıt 25, Ek5-A6): CEKIL (savunmada içeri çekilme; Ek5-S8 a) ve AYIR (Katar'ın dönüş geçidi; Ek5-S5) emekli: tek odada GEÇ ve
 // dönüş geçidi yok. Verilirse (herhangi bir değerle) koşu "emekli politika" hatasıyla durur (RetiredPolicies). Ek5-Y5a: AYIR ve takip
-// sayaçları (ayir, det, detNo, fol, folRooms) kalktı; Ek5-Y5b: cekil, devG ve devA kalktı (giriş ve ara oda yok; donanımın kırılması devK).
+// sayaçları (ayir, det, detNo, fol, folRooms) kalktı; Ek5-Y5b: cekil, devG ve devA kalktı (giriş ve ara oda yok). 25 Aralık 2026: donanım ve büyük sandık kalktı
+// (tesis izi f18): DEV, devK, devHits, goals ve crate yok; ax'ta surukle yerine tasi.
 // Eski çıktılar ozet.py ile okunur. Terk ve yürünen oda anahtarları (S left; C defLeft0, defLossDag5, fWalked; R walked) tek odada
 // değişmez: sabit yazılır (satır biçimi ve ozet.py için).
 // Ek 5 (Ek5-Y1): KALAN=1 kaçışın süresi dolunca tahtada kalan her uzman için ayrıca bir "K\t" satırı yazar (kaçış turlarının izi:
@@ -49,8 +50,6 @@ public static class Program
     static readonly bool Retire = Environment.GetEnvironmentVariable("RETIRE") == "1";
     // ALT=n: RaidBot seçenek sayısı (varsayılan 8; "usta" bot sınaması için büyütülür).
     static readonly int Alt = int.TryParse(Environment.GetEnvironmentVariable("ALT"), out int alt) && alt > 0 ? alt : 8;
-    // DEV=kir|hic|hep: tesis baskınında botun donanım politikası (RaidBot.Devices)
-    static readonly string Dev = Environment.GetEnvironmentVariable("DEV") is string dv && dv != "" ? dv : "kir";
     // DUSEN=hep|hic: tesis baskınında botun düşen politikası (RaidBot.Fallen, aşama 6; varsayılan hep)
     static readonly string Dusen = Environment.GetEnvironmentVariable("DUSEN") is string du && du != "" ? du : "hep";
     // REPLAY=1: harekâtın sonunda kayıt yeniden oynatılır ve durum karşılaştırılır (tutmazsa istisna)
@@ -157,7 +156,7 @@ public static class Program
         bool again = everCaptured.Contains(sector.Id), regionAgain = everCompleted.Contains(sector.Region);
         // Aşama 0: oyuncu turu sayısı ve uzman hamleleri (yürüyüş, yetenek) RaidBot'un tur kancasından; oyun kodu değişmez
         int plTurns = 0, moves = 0, acts = 0, dogSteps = 0, capSteps = 0, emit = 0;
-        var bot = new RaidBot { Alternatives = Alt, Devices = Dev, Fallen = Dusen, Gear = GearPolicy, Edge = Kenar };
+        var bot = new RaidBot { Alternatives = Alt, Fallen = Dusen, Gear = GearPolicy, Edge = Kenar };
         ApplyWeights(bot.W, BotWeights);
         var trace = LeftLines ? new List<(Baskin.BState b, List<RaidBot.Step> plan)>() : null;
         // Aşama 8: köpeğin ve tutsağın adımları uzman hamlesinden ayrı sayılır (birim, plan uygulanmadan önceki durumdan)
@@ -304,7 +303,7 @@ public static class Program
                 bool reach = Baskin.DoorReach(b).Any(r => r.Unit == u.Id && r.State != Baskin.DoorReachState.Cannot);
                 string st = Baskin.CanMove(b, u) ? "h" : u.Frozen ? "f" : u.Locked ? "k" : "d", act = "";
                 foreach (var s in plan.Where(s => s.Unit == u.Id))
-                    act += (s.Kind == Baskin.ActDrag ? "s" + D(shut, s.MX, s.MY) : s.Kind == Baskin.ActVent ? "m" + D(shut, s.MX, s.MY)
+                    act += (s.Kind == Baskin.ActCarry ? "s" + (s.After ? D(shut, s.MX, s.MY) : "") : s.Kind == Baskin.ActVent ? "m" + D(shut, s.MX, s.MY)
                         : s.Kind == Baskin.ActRush ? "r" : s.Move ? "w" + D(shut, s.MX, s.MY) : "") + (s.Act ? "+" : "");
                 return b.Turn + ":" + D(shut, u.X, u.Y) + "/" + D(open, u.X, u.Y) + ":" + st + ":" + (reach ? 1 : 0) + ":" + (act == "" ? "." : act)
                     + ":" + b.Units.Count(Baskin.LyingBody) + ":" + Baskin.Alive(b, 'e').Count;
@@ -429,7 +428,7 @@ public static class Program
         var rp = sim.S.Raid.Params;
         int day = sim.S.Day, tier = rp.Tier;
         int plTurns = 0, moves = 0, acts = 0, dogSteps = 0, capSteps = 0;
-        var bot = new RaidBot { Alternatives = Alt, Devices = Dev, Fallen = Dusen, Gear = GearPolicy, Edge = Kenar };
+        var bot = new RaidBot { Alternatives = Alt, Fallen = Dusen, Gear = GearPolicy, Edge = Kenar };
         ApplyWeights(bot.W, BotWeights);
         bot.OnTurn = (st, plan) =>
         {
@@ -489,11 +488,11 @@ public static class Program
             + "\trelay=" + (relay >= 0 ? relay.ToString() : "-") + "\trelayHit=" + (relay >= 0 ? (relayMax - relay).ToString() : "-")
             + "\tdown=" + result.Down + "\tdied=" + died + "\textracted=" + (result.Extracted?.Count ?? 0) + "\ttrust=" + trust
             + "\tcollat=" + Math.Max(0, log.Collateral) + "\tmk=" + MarksPerRoom(rp)
-            + "\tax=pusu:" + S(t => t.Ambush) + "/kosu:" + S(t => t.Rush) + "/surukle:" + S(t => t.Drag) + "/firlat:" + S(t => t.Throw)
+            + "\tax=pusu:" + S(t => t.Ambush) + "/kosu:" + S(t => t.Rush) + "/tasi:" + S(t => t.Carry) + "/firlat:" + S(t => t.Throw)
             + "/ortak:" + S(t => t.Joint) + "/menfez:" + S(t => t.Vent) + "\tamb=" + S(t => t.AmbushHits)
             + GearLine(rec, carry, rooms, dogSteps, capSteps)
             + "\ttl=" + tl + "\ttlb=" + tlb + "\tcm=" + Levels(rp.Counters)
-            + "\tsavun=" + Savun + "\tdusen=" + Dusen + "\tdev=" + Dev
+            + "\tsavun=" + Savun + "\tdusen=" + Dusen
             + "\tagain=" + (again ? 1 : 0) + "\tperkSiper=" + ((rp.Perks ?? new List<string>()).Contains(FacilityGear.Cover) ? 1 : 0)
             // Aşama 12: savunmada Katar ve Yalpa kapalı (K21): kenar ve yatış 0 olmalı
             + "\tedgeM=" + S(t => t.EdgeMachines) + "\tedgeP=" + S(t => t.EdgeTeam)
@@ -516,9 +515,6 @@ public static class Program
         Add("fRaids", 1);
         Add("fRooms", reps.Count);
         Add("fWalked", 0);
-        Add("fDevHits", rooms.Sum(x => x.t.DeviceHits));
-        Add("fGoals", rooms.Count(x => x.t.DeviceGoal));
-        Add("fDevBroken", reps.Count(r => r.Device != ""));
         Add("fStuck", last.Team.Count(m => m.State == "l"));
         Add("fEnd_" + RoomKey(last), 1);
         // Aşama 6: düşen (son raporda "d"), sürüklenerek çıkarılan, temiz odadan toplanıp çıkarılan, taşınmayan (öldü)
@@ -561,29 +557,24 @@ public static class Program
     {
         var last = reps[reps.Count - 1];
         var fates = Fates(reps, rooms);
-        var kinds = reps.Where(r => r.Device != "").Select(r => r.Device).Distinct().ToList();
         var mid = sim.FacilityPlan?.Room(sim.S.RaidLog.Last().SectorId, 2);
         return "\trooms=" + reps.Count
             + "\trt=" + string.Join("/", rooms.Select(x => RoomKey(x.rep) + x.rep.Turns))
             + "\trmv=" + string.Join("/", rooms.Select(x => RoomKey(x.rep) + x.moves))
             + "\trac=" + string.Join("/", rooms.Select(x => RoomKey(x.rep) + x.acts))
             + "\twalked=0"
-            + "\tdevK=" + (kinds.Count == 0 ? "-" : string.Join("+", kinds))
-            + "\tdevHits=" + rooms.Sum(x => x.t.DeviceHits) + "\tgoals=" + rooms.Count(x => x.t.DeviceGoal)
             + "\tstuck=" + last.Team.Count(m => m.State == "l")
             + "\tpart=" + (mid != null && mid.ShutterPartition ? 1 : 0)
             + "\tendRoom=" + RoomKey(last)
-            + "\tdev=" + Dev
-            // Aşama 6: düşen politikası, düşen/taşınan/toplanan/taşınmayan, eylem kullanımı, pusu isabeti, kepenk ve büyük sandık
+            // Aşama 6: düşen politikası, düşen/taşınan/toplanan/taşınmayan, eylem kullanımı, pusu isabeti, kepenk
             // açıldı mı (0/1), yükün yere düşmesi ve yerden alınması
             + "\tdusen=" + Dusen
             + "\tfallen=" + Fallen(last).Count() + "\tcarried=" + Fallen(last).Count(m => m.Body == 2 && m.Picked == 0)
             + "\tcollected=" + Fallen(last).Count(m => m.Body == 2 && m.Picked != 0) + "\tabandoned=" + Fallen(last).Count(m => m.Body != 2)
-            + "\tax=pusu:" + rooms.Sum(x => x.t.Ambush) + "/kosu:" + rooms.Sum(x => x.t.Rush) + "/surukle:" + rooms.Sum(x => x.t.Drag)
+            + "\tax=pusu:" + rooms.Sum(x => x.t.Ambush) + "/kosu:" + rooms.Sum(x => x.t.Rush) + "/tasi:" + rooms.Sum(x => x.t.Carry)
             + "/firlat:" + rooms.Sum(x => x.t.Throw) + "/ortak:" + rooms.Sum(x => x.t.Joint) + "/menfez:" + rooms.Sum(x => x.t.Vent)
             + "\tamb=" + rooms.Sum(x => x.t.AmbushHits)
             + "\tshut=" + (reps.Any(r => r.Opened.Count > 0) ? 1 : 0)
-            + "\tcrate=" + (reps.Any(r => r.Crate) ? 1 : 0)
             + "\tcdrop=" + rooms.Sum(x => x.t.CargoDrops) + "\tcpick=" + rooms.Sum(x => x.t.CargoPicks)
             // Aşama 6 kapanışı: son nefeste ekiple giden gövde (oda başına, Unit.Breath)
             + "\tbreath=" + rooms.Sum(x => x.b.Units.Count(u => u.Breath))

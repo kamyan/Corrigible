@@ -5,10 +5,11 @@ using System.Linq;
 namespace Corrigible.Core
 {
     /// <summary>
-    /// Makine aklı: hedef seçimi ve tur planı (kayıt 27). Makine yalnız ekibe (uzman, köpek, yem) ve telsiz istasyonlarına saldırır; duvara, boş
-    /// kareye, engele ve öbür nesnelere ateş etmez. Bu tur hiçbirine ulaşamıyorsa yürüyebildiği yere kadar en yakın hedefe yaklaşır ve niyetsiz
-    /// bekler. Onarım, kalkan, çoğaltma, kurma ve mühür saldırı değildir, işe yaradıkları yerde sürer. Tek ayrık (21 Aralık 2026): saldırısı
-    /// hedefe dönükken itilen makine önünde ne varsa ona vurur, duvar da olsa (Baskin.WallHits.cs).
+    /// Makine aklı: hedef seçimi ve tur planı (kayıt 27). Makine yalnız ekibe (uzman, köpek, yem) ve telsiz istasyonlarına nişan alır; duvara,
+    /// boş kareye, engele ve öbür nesnelere nişan almaz. Bu tur hiçbirine ulaşamıyorsa yürüyebildiği yere kadar en yakın hedefe yaklaşır ve
+    /// niyetsiz bekler. Onarım, kalkan, çoğaltma, kurma ve mühür saldırı değildir, işe yaradıkları yerde sürer. Saldırısı hedefe dönükken itilen
+    /// makine (21 Aralık 2026) ve hedefi hattan çekilen makine (24 Aralık 2026) ateşini tutmaz: aynı yöne önünde ne varsa ona vurur, duvar da
+    /// olsa (<see cref="ITarget.Ahead"/>, Baskin.WallHits.cs). Patlayan robot ayrık: çevresi boşalınca bekler (itilen yine patlar).
     /// </summary>
     public static partial class Baskin
     {
@@ -29,10 +30,11 @@ namespace Corrigible.Core
             : new[] { new Pt(t.X, t.Y) };
 
         /// <summary>
-        /// Niyetin şimdiki hedefi (sunum ve makine evresi): hamlelerden sonra hatta birim de istasyon da kalmadıysa makine ateşini tutar
-        /// (<see cref="ITarget.Held"/>). Hatta itilen makine yine vurulur. Saldırısı hedefe dönükken itilen makine (<see cref="Unit.Pushed"/>,
-        /// 21 Aralık 2026) ateşini tutmaz: yeni yerinden aynı yöne önünde ne varsa ona saldırır; saldırısı yalnız duvara varıyorsa hedef o duvardır
-        /// (<see cref="WallTarget"/>).
+        /// Niyetin şimdiki hedefi (sunum ve makine evresi). Hamlelerden sonra hatta birim de istasyon da kalmadıysa (hedef hattan çekildi, öldü)
+        /// makine ateşini tutmaz (24 Aralık 2026, geliştiricinin isteği): itilen makine gibi aynı yöne önünde ne varsa ona saldırır (birim, nesne,
+        /// boş kare, duvar; <see cref="Ahead"/>). Hatta kalan başka birim yine vurulur. Ateşini yalnız şunlar tutar (<see cref="ITarget.Held"/>):
+        /// çevresinde kimse kalmayan Patlayan (itilmediyse), önünde tahtada kare olmayan saldırı ve sızmacı. Sis, bulut ve su kendi sonucunu
+        /// taşır.
         /// </summary>
         static ITarget AimNow(BState B, Unit e)
         {
@@ -40,21 +42,42 @@ namespace Corrigible.Core
             int dir = e.Intent.Dir;
             var t = IntentTarget(B, e, kind, dir, e.X, e.Y);
             bool field = IsTurncoat(e);
-            if (e.Pushed && !field && IsAttack(kind)) return t ?? WallTarget(B, e, kind, dir) ?? OpenLine(B, e, kind, dir);
-            if (t == null) return null;
+            if (e.Pushed && !field && IsAttack(kind)) return Ahead(B, e, kind, dir, t);
+            // Hedefi kaçan saldırı önündekine gider; Patlayan'ın yönü yok, çevresi boşsa bekler
+            bool ahead = !field && IsAttack(kind) && kind != "blast";
+            if (t == null) return ahead ? Ahead(B, e, kind, dir, null) : null;
             if (!field && !IsAttack(kind)) return t;
-            // Hattı tahtanın kenarında ya da menzilin sonunda boş biten atış da tutulur (sis, bulut ve su kendi sonucunu taşır)
-            if (t.None) { t.Held = !t.Smoked && !t.Cloud && !t.Flood; return t; }
+            if (t.None)
+            {
+                if (t.Smoked || t.Cloud || t.Flood) return t;
+                if (ahead) return Ahead(B, e, kind, dir, t);
+                t.Held = true;
+                return t;
+            }
             var tiles = !field ? Struck(kind, dir, e.X, e.Y, t) : kind == "emp" ? BlastArea(t.X, t.Y).Concat(new[] { new Pt(t.X, t.Y) }) : new[] { new Pt(t.X, t.Y) };
             // Sızmacının EMP'si istasyona yalnız nişan karesinde işler (çevresindeki birimleri iter); sabotajı ve kancası yalnız birime
             bool objects = field ? kind == "emp" || kind == "dinamit" : HurtsObjects(kind);
             if (tiles.Any(a => UnitAt(B, a.X, a.Y) is Unit v ? v.Id != e.Id : objects && StationAt(B, a.X, a.Y) && (!field || a.X == t.X && a.Y == t.Y))) return t;
+            if (ahead) return Ahead(B, e, kind, dir, t);
             t.None = t.Held = true;
             return t;
         }
 
-        /// <summary>Makine bu tur ateşini tutar mı: <see cref="AimNow"/> öyle dedi ya da saldırısının hedef karesi hiç yok (çekilecek birim
-        /// hattan çıktı, hat tahtanın dışına bakıyor).</summary>
+        /// <summary>Saldırı aynı yöne önündekine gider (itilen makine, hedefi kaçan makine): hattın durduğu kare (birim, nesne, duvar ya da
+        /// boş kare), yoksa yalnız önündeki duvar (<see cref="WallTarget"/>), o da yoksa hattın boş son karesi (<see cref="OpenLine"/>, saldırı
+        /// boşa gider). Önünde tahtada kare yoksa null: makine ateşini tutar. Vardığı duvarlar da vurulur (<see cref="ReachedWalls"/>).</summary>
+        static ITarget Ahead(BState B, Unit e, string kind, int dir, ITarget t)
+        {
+            // Kıyıda dışarı bakan atış ve kilit kendi karesinde biter (K 0): önünde kare yok
+            if (t != null && t.None && t.K == 0 && !t.Smoked && !t.Cloud && !t.Flood) t = null;
+            var a = t ?? WallTarget(B, e, kind, dir) ?? OpenLine(B, e, kind, dir);
+            // Sis, bulut ve su kendi sonucunu taşır: saldırı önündekine gitmez (itilen makinede de)
+            if (a != null && !a.Smoked && !a.Cloud && !a.Flood) a.Ahead = true;
+            return a;
+        }
+
+        /// <summary>Makine bu tur ateşini tutar mı: <see cref="AimNow"/> öyle dedi (çevresi boş Patlayan) ya da saldırısının önünde tahtada kare
+        /// yok (hat tahtanın dışına bakıyor).</summary>
         static bool HoldsFire(Unit e, ITarget t) => t != null ? t.Held : IsTurncoat(e) || IsAttack(e.Intent.Kind);
 
         /// <summary>İstasyona vuruşun puanı (uzmanın 10'unun altında) ve istasyonu bu vuruşla yıkmanın eki.</summary>
@@ -98,7 +121,7 @@ namespace Corrigible.Core
                             sum += v.Side != 'p' ? -3 : !prey ? 0 : IsSpecialist(v) ? 9 + (HasAbility(v, "sabotaj") ? 3 : 0) : TeamLike(B, e, v) ? 9 : 2;
                         }
                         else if (StationAt(B, a.X, a.Y)) { any = true; sum += StationScore(B, a.X, a.Y, 1); }
-                        else if (CellAt(B, a.X, a.Y).O is Obj ao) sum += IsTarget(ao.K) ? -20 : ao.K == "spawner" || IsDevice(ao.K) || ao.K == "yayici" ? -10 : 0;
+                        else if (CellAt(B, a.X, a.Y).O is Obj ao) sum += IsTarget(ao.K) ? -20 : ao.K == "spawner" || ao.K == "yayici" ? -10 : 0;
                     }
                     return any ? sum : 0;
                 }
@@ -181,7 +204,7 @@ namespace Corrigible.Core
                 if (IsTurncoat(e)) { PlanTurncoat(B, e, ref order); continue; }
                 var type = UnitTypes[e.Type];
                 var spots = new List<Pt> { new Pt(e.X, e.Y) };
-                // Kriyo hattında donan makine bu plan yürüyemez (niyeti bulunduğu kareden); tesis hazırlığında (soğutma vanası, Eşik) ilk
+                // Kriyo hattında donan makine bu plan yürüyemez (niyeti bulunduğu kareden); tesis hazırlığında (Eşik) ilk
                 // StillTurns turun planı da yürüyüşsüz
                 if (!e.Frozen && B.Turn > B.StillTurns) spots.AddRange(Reachable(B, e).Where(p => !InComradesFire(B, e, p, planned)));
                 // Konum tercihi ekip üyelerine bakar: uzmanlar, yem ve (erimdeki makine için) havlayan köpek (aşama 8)

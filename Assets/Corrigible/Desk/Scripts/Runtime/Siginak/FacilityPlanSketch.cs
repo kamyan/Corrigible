@@ -303,13 +303,12 @@ namespace Corrigible.Desk
         void Item(PlanItem item, Vector2 p)
         {
             float r = R;
-            // Ek 4 · E3 4e (cevap Q13 (b), kls.js paftaPlan "box"/"dash"): harfi olan nesne 3 px içeride kare (pano ve anten kesik), açık
+            // Ek 4 · E3 4e (cevap Q13 (b), kls.js paftaPlan "box"/"dash"): harfi olan nesne 3 px içeride kare, açık
             // zemin ve ortasında harf; harfsiz (lejant örneği, eski veri) işaretiyle
             if (letters != null && letters.TryGetValue(item, out var letter) && !string.IsNullOrEmpty(letter))
             {
                 var box = Rect(p.x - c * 0.5f + 3, p.y - c * 0.5f + 3, p.x + c * 0.5f - 3, p.y + c * 0.5f - 3);
-                if (item == PlanItem.Panel || item == PlanItem.Antenna) Dashed.Add(box);
-                else Lines.Add(box);
+                Lines.Add(box);
                 Fills.Add(Seg(new Vector2(p.x - c * 0.5f + 3, p.y), new Vector2(p.x + c * 0.5f - 3, p.y)));
                 Letters.Add((p, letter));
                 return;
@@ -334,17 +333,6 @@ namespace Corrigible.Desk
                     Lines.Add(Rect(p.x - r * 0.65f, p.y - r, p.x + r * 0.65f, p.y + r));
                     Lines.Add(new List<Vector2> { p + new Vector2(-r * 0.65f, -r * 0.33f), p + new Vector2(r * 0.65f, -r * 0.33f) });
                     Lines.Add(new List<Vector2> { p + new Vector2(-r * 0.65f, r * 0.33f), p + new Vector2(r * 0.65f, r * 0.33f) });
-                    break;
-                case PlanItem.Panel:
-                    Lines.Add(Square(p, r));
-                    Lines.Add(new List<Vector2> { p + new Vector2(r * 0.25f, -r * 0.75f), p + new Vector2(-r * 0.3f, r * 0.05f), p + new Vector2(r * 0.3f, -r * 0.05f), p + new Vector2(-r * 0.25f, r * 0.75f) });
-                    break;
-                case PlanItem.Antenna:
-                    Lines.Add(new List<Vector2> { p + new Vector2(0, -r), p + new Vector2(-r * 0.8f, r), p + new Vector2(r * 0.8f, r), p + new Vector2(0, -r) });
-                    Lines.Add(new List<Vector2> { p + new Vector2(0, -r), p + new Vector2(0, r) });
-                    break;
-                case PlanItem.Valve:
-                    Lines.Add(new List<Vector2> { p + new Vector2(-r, -r * 0.6f), p + new Vector2(r, r * 0.6f), p + new Vector2(r, -r * 0.6f), p + new Vector2(-r, r * 0.6f), p + new Vector2(-r, -r * 0.6f) });
                     break;
                 case PlanItem.Debris:
                     Lines.Add(new List<Vector2> { p + new Vector2(-r * 0.7f, -r * 0.7f), p + new Vector2(r * 0.7f, r * 0.7f) });
@@ -399,7 +387,7 @@ namespace Corrigible.Desk
                         Traces.Add(Rect(x0 + 2, y0 + 2, x1 - 2, y1 - 2));
                         Traces.Add(Seg(new Vector2(x0 + 2, y0 + 5), new Vector2(x1 - 2, y0 + 5)));
                         break;
-                    case "donanim": case "cool": case "spawner":
+                    case "cool": case "spawner":
                     {
                         int before = Lines.Count;
                         Item(m.Item, p);

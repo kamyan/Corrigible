@@ -47,7 +47,7 @@ namespace Corrigible.Desk
         public int CounterRange;
         /// <summary>
         /// Tesis aşama 11 (K39-6): kalıcı tahtanın planda görünen izleri (Kind <c>FacilityMarks</c> türü: "duvar" yıkık duvar, "kepenk"
-        /// açık kepenk, "donanim" kırık donanım, "cool"/"spawner" kırılan nesne, "tel"/"kalas"/"hurda" engel; Hp/Max engelin canı, Item
+        /// açık kepenk, "cool"/"spawner" kırılan nesne, "tel"/"kalas"/"hurda" engel; Hp/Max engelin canı, Item
         /// kırık nesnenin eski işareti). Planın karelerine uygulanmış olanlar (<c>Simulation.FacilityPlanCells</c> ile aynı); mürekkep
         /// katmanında ayırt edici çizimle. Alt bayrak kapalıyken, izsiz odada ve bilinmeyen paftada boş.
         /// </summary>
@@ -89,7 +89,7 @@ namespace Corrigible.Desk
 
     /// <summary>Karedeki sabit nesne (hedef dolap, kopya dolabı, soğutma ünitesi, sivil sunucu, donanım, enkaz, tüp, kaynak kolu; tesis
     /// aşama 11: önceki baskından kalan engel (tel, kalas) ve hurda).</summary>
-    public enum PlanItem { None, Target, Copy, Cooler, Civilian, Panel, Antenna, Valve, Debris, Tank, Arm, Barrier, Scrap }
+    public enum PlanItem { None, Target, Copy, Cooler, Civilian, Debris, Tank, Arm, Barrier, Scrap }
 
     /// <summary>Planın bir karesi.</summary>
     public sealed class PlanTile

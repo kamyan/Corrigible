@@ -48,6 +48,24 @@ namespace Corrigible.Tests
             Baskin.TestEventStep(B);
         }
 
+        /// <summary>25 Aralık 2026: yürüyüş önizlemesinde sırttaki gövde taşıyanla gelir; eski karesinde kalıp vinci bekletmez.</summary>
+        [Test]
+        public void PreviewMove_CarriedBodyGoesAlong()
+        {
+            var B = Stack();
+            B.Phase = "player";
+            var bearer = Specialist(B, 0, Pt(5, 4));
+            var body = Specialist(B, 1, Pt(5, 4));
+            Down(B, body);
+            Assert.IsTrue(Baskin.DoAction(B, bearer.Id, Baskin.ActCarry, 5, 4, body.Id));
+            var alone = B.Clone();
+            foreach (var u in alone.Units.Where(u => u.Id == body.Id).ToList()) alone.Units.Remove(u);
+            alone.Units.First(u => u.Id == bearer.Id).Carry = 0;
+            string Marks(Baskin.HazardView v) => string.Join(" ", v.Marks.Where(m => m.Kind.StartsWith("crane")).Select(m => m.Kind + m.X + m.Y + m.Label));
+            Assert.AreEqual(Marks(Baskin.PreviewMove(alone, bearer.Id, 5, 3)), Marks(Baskin.PreviewMove(B, bearer.Id, 5, 3)));
+            StringAssert.DoesNotContain("BEKLER", Marks(Baskin.PreviewMove(B, bearer.Id, 5, 3)));
+        }
+
         static bool HasFx(Baskin.BState B, string obj) => B.FxList.Any(f => f.K == "ev" && f.Obj == obj);
 
         // ---------- Eşleme ve plan ----------

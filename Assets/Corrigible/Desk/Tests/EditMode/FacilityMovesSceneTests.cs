@@ -66,9 +66,9 @@ namespace Corrigible.Desk.Tests
         {
             new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Pusu"), Detail = Loc.F("yetenek yerine · hat {0} kare", 4) },
             new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Koşu darbesi"), Detail = Loc.F("yürüyüş + yetenek · {0}+ kare koş · {1} iter", 3, 2) },
-            new RaidCardRow { Icon = "ic_boots_s", Text = Loc.F("Sürükle: {0}", drag), Detail = Loc.F("yürüyüş + yetenek · menzil {0}", 2) },
+            new RaidCardRow { Icon = "ic_boots_s", Text = Loc.F("Taşı: {0}", drag), Detail = Loc.F("yetenek yerine · yürüyüş {0} kareye iner", 2) },
             new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Fırlat"), Detail = Loc.F("{0} kare içinde alıcı yok", 3), Value = Loc.F("{0} kare", 3), Used = true },
-            new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Büyük sandığı aç"), Detail = Loc.F("yetenek yerine · {0} tutuyor", drag) },
+            new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Kepengi kaldır"), Detail = Loc.F("yetenek yerine · {0} tutuyor", drag) },
             new RaidCardRow { Icon = "ic_boots_s", Text = Loc.T("Menfez"), Detail = Loc.T("yürüdü · yürüyüş ister"), Used = true, Spent = true },
         };
 
@@ -203,15 +203,13 @@ namespace Corrigible.Desk.Tests
                 Assert.IsTrue(board.CargoShown, "yerdeki yükün parçası");
                 Assert.AreEqual(1 * 8 + 1, live.MarksFor(live.Current).Cargo);
 
-                // Sürükleme kipi: sürüklenecek gövdenin karesi çerçevelenir
+                // Taşıma kipi: sırtlanacak gövdenin karesi çerçevelenir
                 FacilityMovesTestKit.Put(A, 5, 5); FacilityMovesTestKit.Put(E, 5, 4); FacilityMovesTestKit.MakeBody(E);
                 FacilityMovesTestKit.Republish(live);
                 live.Select(FacilityMovesTestKit.Letter(A));
-                // Kayıt 28: kartta yalnız kullanılabilir (ya da kurulu) hamleler; ChooseAction kart satırının dizinini alır
-                int drag = FacilityMoveText.Options(B, A).Where(o => o.Usable).ToList().FindIndex(o => o.Kind == Baskin.ActDrag && o.Other == E.Id);
-                Assert.GreaterOrEqual(drag, 0, "sürükleme seçeneği");
-                live.ChooseAction(drag);
-                Assert.AreEqual(Baskin.ActDrag, live.ActionKind);
+                // Kart satırına tık hemen sırtlar (25 Aralık 2026); kipi E döngüsü kurar
+                for (int i = 0; i < 12 && live.ActionKind != Baskin.ActCarry; i++) live.ArmAction();
+                Assert.AreEqual(Baskin.ActCarry, live.ActionKind);
                 Assert.IsTrue(board.FocusShown, "gövdenin karesinde odak");
                 Assert.AreEqual(4 * 8 + 5, live.MarksFor(live.Current).Focus);
                 live.Cancel();

@@ -85,6 +85,15 @@ namespace Corrigible.Desk.Tests
             return shot;
         }
 
+        /// <summary>İlk turda hiçbir makinenin hedefi yoksa (kimi odada ekip duvarların ardında başlar; üretici 18'den beri tohum 79 da öyle)
+        /// bir makine uzmana nişan alır. Kurulum.</summary>
+        static void AnIntent()
+        {
+            if (Baskin.Intents(Src.State).Count > 0) return;
+            ShotAt(Src.State, FirstSlot());
+            Src.ClearHover();
+        }
+
         static void HoverIs((int, int)? tile, string what)
         {
             Assert.AreEqual(tile, Src.LabelFocus.HoverTile, what + " · veri kaynağı");
@@ -150,6 +159,8 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.MoveMouse(new Vector2(2, 2));
             yield return BoardPlayKit.Frames(2);
             CollectionAssert.IsEmpty(board.VisibleLabels.Select(l => l.name), "boşta etiket yok");
+            AnIntent();
+            yield return K.Settle(Src, "niyet");
             // Gövdesinin ortasında ışının kendisini bulduğu ilk niyetli makine
             Baskin.Unit under = null;
             foreach (var i in Baskin.Intents(Src.State))
@@ -209,6 +220,7 @@ namespace Corrigible.Desk.Tests
             yield return K.OpenRaid();
             var board = K.Board;
             yield return BoardPlayKit.MoveMouse(new Vector2(2, 2));
+            AnIntent();
             var m = Src.State.Units.First(u => u.Side == 'e' && Baskin.OnBoard(u) && Baskin.Intents(Src.State).Any(i => i.Unit == u.Id));
             ((Dictionary<int, int>)typeof(RaidBoard3D).GetField("woke", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(board))[m.Id] = Src.State.Turn;
             Src.ClearHover();
@@ -347,8 +359,8 @@ namespace Corrigible.Desk.Tests
                 "; eski değer " + stale + ", kapalı " + closed + "; kutu " + boxed + " kare, en çok kayma " + off.ToString("0.000") + " px; yazı " + worded + " kare, etiketi örten " + covered + "; ışın ve kutu " + held.ToString("0.000") + " sn etkin");
             Assert.IsTrue(hit, "uzman vurulmadı (tohum 79 sabit; kurulum boşa düştü)");
             Assert.AreEqual(armor > 0 ? 4 : 3, hp, "plaka darbeyi karşılar");
-            // Ek5-D7a: plakanın karşıladığı atış da hasardaki kadar etkin (0,5 sn × tahtanın adımı 0,22 / 0,32)
-            Assert.AreEqual(0.344f, held, 0.1f, "darbeden sonra ışın ve sıra kutusu"); Assert.Greater(held, 0.34f);
+            // Ek5-D7a: plakanın karşıladığı atış da hasardaki kadar etkin (0,6 sn × tahtanın adımı 0,24 / 0,32)
+            Assert.AreEqual(0.45f, held, 0.1f, "darbeden sonra ışın ve sıra kutusu"); Assert.Greater(held, 0.44f);
             Assert.Greater(open, 5); Assert.AreEqual(0, closed, "hamle bitmeden kapandı"); Assert.AreEqual(0, stale, "eski can ya da plaka"); Assert.AreEqual(0, cardStale, "kartın verisi etiketten geri kaldı");
             Assert.AreEqual(0, covered, "yazı etiketi örttü"); Assert.AreEqual(0, twice, "iki kutu");
             if (armor == 0) { Assert.Greater(boxed, 5); Assert.Less(off, 0.1f, "kutu tasarımın yerinde durur"); }
@@ -433,6 +445,7 @@ namespace Corrigible.Desk.Tests
                 Check("itme", 3);
                 Src.ClearHover();
                 // Makine evresi: sırası gelenlerin hamlesi
+                AnIntent();
                 yield return K.EndTurnConfirmed(Src);
                 Check("makine evresi", 0);
             }

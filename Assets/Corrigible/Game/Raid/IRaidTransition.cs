@@ -4,9 +4,10 @@ using UnityEngine;
 namespace Corrigible.Game.Raid
 {
     /// <summary>
-    /// Baskına giriş/çıkış geçişi (Docs/UI_Siginak Aşama 7, Soru 5: yalnız ekleme kancası). <see cref="RaidLauncher"/> kamerayı
-    /// monitöre yaklaştırır; kanca varsa yaklaşmanın süresini verir ve yolu kendisi sürebilir, ardından sahne yüklenmeden
-    /// önce kendi dizisini oynatır (beklenir), sahne açılınca ve kapanınca haber alır. Kanca yoksa (eski görünüm) akış değişmez.
+    /// Baskına giriş/çıkış geçişi (Docs/UI_Siginak Aşama 7, Soru 5: yalnız ekleme kancası; Docs/UI_Rev6/SonSalter_BaskinGecisi). <see cref="RaidLauncher"/>
+    /// kamerayı monitöre yaklaştırır; kanca varsa yaklaşmanın süresini verir ve yolu kendisi sürebilir. Ardından baskın sahnesi etkinleşmeden
+    /// yüklenirken kanca kendi dizisini oynatır (<see cref="Run"/>, yüklemeyi bekler), sahne açılınca giriş geçişini (<see cref="Reveal"/>) ve
+    /// kapanınca dönüşü oynatır. Kanca yoksa (eski görünüm) akış değişmez.
     /// </summary>
     public interface IRaidTransition
     {
@@ -22,11 +23,17 @@ namespace Corrigible.Game.Raid
         /// </summary>
         IEnumerator Approach(Transform target, float fieldOfView);
 
-        /// <summary>Yaklaşmadan sonra, sahne yüklenmeden önce: geçiş dizisi (atlanabilir). Bitene kadar yükleme bekler.</summary>
-        IEnumerator Run();
+        /// <summary>
+        /// Yaklaşmadan sonra, baskın sahnesi etkinleşmeden yüklenirken (<c>allowSceneActivation = false</c>): geçiş dizisi (HAT AÇILIYOR, atlanabilir).
+        /// Kutuları yüklemeyi geçmez; yükleme bitip dizi sona erince döner, başlatıcı sahneyi o zaman etkinleştirir.
+        /// </summary>
+        IEnumerator Run(AsyncOperation load);
 
-        /// <summary>Baskın sahnesi açıldı: geçiş katmanı söner.</summary>
-        void SceneLoaded();
+        /// <summary>
+        /// <see cref="Run"/>'dan sonra bir kez: baskın sahnesi açıldı (ya da baskın yüklenmeden iptal edildi). Tahta açıldıysa giriş geçişini oynatır;
+        /// açılmadıysa (sahne kendini kapattı, baskın iptal, tahta 2 sn'de gelmedi) katmanları söndürüp hemen döner.
+        /// </summary>
+        IEnumerator Reveal();
 
         /// <summary>
         /// Baskın sahnesi kapandı, kamera hâlâ monitörde (<paramref name="from"/>): kanca onu yaklaşmanın tersi yoldan

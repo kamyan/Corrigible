@@ -56,8 +56,6 @@ namespace Corrigible.Core
         public string Counterattack;
         /// <summary>Kadronun baskından dönüşü (kadro sırasıyla).</summary>
         public List<SquadOutcome> Squad = new List<SquadOutcome>();
-        /// <summary>Tesis baskını (kartlı oyun): kazanılan ikmal baskınında büyük sandık açıldı, ek malzeme verildi.</summary>
-        public bool BigCrate;
         /// <summary>Tesis aşama 8: bu baskınla tamamlanan bölgenin seçim bekleyen sunucu ödülü (bölge kimliği; yoksa null). Sunum için;
         /// kayda girmez.</summary>
         public string ServerReward;
@@ -377,17 +375,7 @@ namespace Corrigible.Core
             if (sector.MissionKind == "loot")
             {
                 if (Board == null) ShelterLogic.RewardLoot(S, B);
-                else
-                {
-                    PlanningRaidReward(true);
-                    // Tesis: ziyaretlerden birinde büyük sandık açıldıysa ek malzeme (aşama 6; kartsız yolda yok)
-                    if (raid.Reports.Any(r => r.Crate))
-                    {
-                        AddBoardMaterial("metal", B.facilityBigCrateMetal);
-                        AddBoardMaterial("devre", B.facilityBigCrateCircuits);
-                        reward.BigCrate = true;
-                    }
-                }
+                else PlanningRaidReward(true);
             }
             else
             {

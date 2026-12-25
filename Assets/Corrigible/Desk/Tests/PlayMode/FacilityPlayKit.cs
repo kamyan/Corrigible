@@ -27,11 +27,13 @@ namespace Corrigible.Desk.Tests
         /// <summary>Son <see cref="Source"/> çağrısının bulduğu baskın kaynağı.</summary>
         public static LiveRaidDataSource Live { get; private set; }
 
-        /// <summary>Baskin sahnesi yüklenip tahta açılana kadar bekler (<see cref="Live"/>), sonra kısa bir yerleşme.</summary>
+        /// <summary>Baskin sahnesi yüklenip tahta açılana ve giriş geçişi bitene kadar bekler (<see cref="Live"/>; geçiş sürerken baskın
+        /// girdi almaz), sonra kısa bir yerleşme.</summary>
         public static IEnumerator Source(float timeout = 8f)
         {
             Live = null;
             yield return BoardPlayKit.WaitFor(() => Object.FindFirstObjectByType<LiveRaidDataSource>()?.State != null, timeout, "baskın sahnesi yüklenmedi");
+            yield return BoardPlayKit.WaitFor(() => !RaidIntro.Playing, 40f, "baskına giriş geçişi bitmedi");
             Live = Object.FindFirstObjectByType<LiveRaidDataSource>();
             yield return BoardPlayKit.WaitSeconds(.6f);
             yield return Settle(Live, "açılış");
@@ -300,7 +302,7 @@ namespace Corrigible.Desk.Tests
                 for (int x = 0; x < Baskin.N; x++)
                 {
                     var c = Baskin.CellAt(B, x, y);
-                    if (c.Shutter && c.T == "wall" || c.Crate) continue;
+                    if (c.Shutter && c.T == "wall") continue;
                     if (c.O != null && Baskin.IsTarget(c.O.K)) { if (c.T != "floor") c.T = "floor"; continue; }
                     c.T = "floor"; c.O = null; c.Smoke = false;
                 }

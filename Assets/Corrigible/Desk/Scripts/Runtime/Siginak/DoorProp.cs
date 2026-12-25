@@ -12,9 +12,10 @@ namespace Corrigible.Desk
     /// Çalışırken hiyerarşi yaratmaz.
     /// <para>Revizyon 3 · Aşama 6 (R9): bütün zaman <see cref="Advance"/> üzerinden akar (<c>Update</c> yalnız onu çağırır; vuruşun
     /// parlamaları da iç saatle, <c>Time.unscaledTime</c> okunmaz), böylece Edit modda süreler ölçülür. Evreler artan süreyi bir
-    /// sonrakine devreder (çark bitince kalan zaman kanadı sürer); uçlar tam değere oturur (±1e-6 s). Kabul dizisi kanadı
-    /// <c>admission.motion.admitWheelS/admitLeafS</c> süreleriyle açar (<see cref="SetOpen(bool, IReadOnlyList{string}, float, bool, float, float)"/>);
-    /// kartlı oyunda koridor boştur (siluet yok) ve kırmızı lamba hiç yanmaz.</para>
+    /// sonrakine devreder (çark bitince kalan zaman kanadı sürer); uçlar tam değere oturur (±1e-6 s). Kartlı oyunda kapı açılmaz
+    /// (24 Aralık 2026: kabul dizisinin açılışı kaldırıldı); buradan yalnız vuruş ve vuruş lambası kullanılır, kırmızı lamba hiç yanmaz.
+    /// Açılış (<see cref="SetOpen(bool, IReadOnlyList{string}, float, bool)"/>) eski kapı denetleyicisinde ve tasarım çekimlerinde
+    /// durur; süreleri veren imzayı bugün yalnız testler çağırır.</para>
     /// <para>Rev6 Aşama 3 (3.14, Kararlar 8): kanat koridora açılır. Tek seferlik sahne script'i kanadın dış yüz köşesindeki
     /// menteşe çizgisini (<c>outHinge</c>, ebeveyn yerelinde) ve kanadın odaya hiç girmediği dönüş yönünü (<c>outSign</c>) yazar;
     /// kanat bu çizgi etrafında döner (<see cref="LeafPose"/>). Token <c>layout3d.door.swingOut</c> 0 ise ya da menteşe yazılmamışsa
@@ -172,7 +173,7 @@ namespace Corrigible.Desk
         }
 
         /// <summary>
-        /// Süreleri veren açılış (Aşama 6 kabul dizisi: <c>admission.motion.admitWheelS/admitLeafS</c>, bugün 0,5 / 0,8 s): önce çark
+        /// Süreleri veren açılış (<c>admission.motion.admitWheelS/admitLeafS</c>, bugün 0,5 / 0,8 s; kabuldeki açılış kalktığı için bugün yalnız testler çağırır): önce çark
         /// <paramref name="wheelS"/>, sonra kanat <paramref name="leafS"/>; merdiven ışığı kanat kımıldayınca motion.stairLightS'de yanar.
         /// Kapanış kanatta 0,6 s, çarkta <paramref name="wheelS"/> × 0,6. <paramref name="visitors"/> boşsa koridor boş (siluet yok).
         /// </summary>

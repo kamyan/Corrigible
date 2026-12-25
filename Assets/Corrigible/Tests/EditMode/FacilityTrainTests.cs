@@ -206,7 +206,7 @@ namespace Corrigible.Tests
             Assert.IsFalse(Baskin.IsBody(ana));
             Assert.IsFalse(Baskin.LyingBody(ana));
             Assert.IsFalse(Baskin.OnBoard(ana));
-            Assert.IsEmpty(Baskin.DragBodies(B, tek), "sürüklenemez");
+            Assert.IsEmpty(Baskin.CarryBodies(B, tek), "taşınamaz");
             Assert.IsTrue(B.Log.Any(l => l.Text == Loc.F("{0} vagondan düştü.", Baskin.UnitTypes["ana"].Name)));
             StringAssert.Contains("K", Baskin.Signature(B).Split('|')[4 + (B.Carrier != 0 ? 1 : 0)]);
             // Kaçış onu beklemez; son nefes almaz. Ek5-A3c (tek oda, Ek5-S7 c): ayaktakiler kapıdan çıkar, baskın biter (sürüm 15'te A geçilir,

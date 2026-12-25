@@ -55,10 +55,9 @@ değiştirmeden önce yedekle. Kod yorumlarındaki ve belgelerdeki `Docs/…` ay
   kartta kişinin adının baş harfi (`Baskin.UnitInitial`), seçim tuşu cep sırası 1–3 (`Baskin.UnitKey`).
 - **Yetenek taşınan kitten gelir** (`Baskin.AbilitiesOf`, `PlanningBoardData.KitAbility`): `kit_tek` **Levye** → Sabotaj, `kit_emp` **EMP kiti** → EMP
   atışı, `kit_ana` **Kanca** → Kanca (hedefi kullananın yanına kadar çeker). Kişi en çok üç eşya taşır (`MaxItems`), aynı türden ikisini ve iki
-  yardımcı ekipmanı taşımaz. İkmal görevinde kasanın bitişiğindeki herkes İkmal alma ile kasayı açar; menfezden herkes geçer (köpek geçmez); soğutma
-  vanasını yalnız Levye kapatır; EMP hücresi yalnız EMP kiti taşıyanda işler. T/E/A ustalıkları tek SAHA ustalığı (`FieldSubject`).
+  yardımcı ekipmanı taşımaz. İkmal görevinde kasanın bitişiğindeki herkes İkmal alma ile kasayı açar; menfezden herkes geçer (köpek geçmez); EMP hücresi yalnız EMP kiti taşıyanda işler. T/E/A ustalıkları tek SAHA ustalığı (`FieldSubject`).
 - **Kapı otomatik çıkarmaz (22 Aralık 2026).** Kaçışta kapı karesine gelen kişi kapıda durur; kişi kartının en üstündeki Çık satırıyla
-  (`Baskin.CanEnterGate`, `EnterGate`, `RaidViewModel.ExitRow`) çıkar. Sürükleyen gövdeyle kapıda durur, Çık ikisini çıkarır; köpek de Çık ile
+  (`Baskin.CanEnterGate`, `EnterGate`, `RaidViewModel.ExitRow`) çıkar. Taşıyan gövdeyle kapıda durur, Çık ikisini çıkarır; köpek de Çık ile
   çıkar. Kapıda çıkmayan varken EMRİ İLET onay ister. Menfez ucuna yürüyen, yeteneğini kullanmadıkça aynı tur geçer (`Unit.VentStep`). Saldırıda
   boş uyanma karesinde doğacak robotun kırmızı hayaleti durur (`RaidBoard3D.WakeGhosts`). Test botu kapıya varınca hemen çıkar (`RaidBot.GateOnArrival`).
 - **Baskında tuş göstergesi yok** (`RaidKeyCaps`): tuşlar çalışır ama kartta, düğmede ve metinlerde tuş adı yazmaz.
@@ -69,9 +68,45 @@ değiştirmeden önce yedekle. Kod yorumlarındaki ve belgelerdeki `Docs/…` ay
 - **Duvarın üç hâli (23 Aralık 2026, yalnız görünüş).** Her bölge duvarı sağlam, ilk darbede `_hasarli`, yıkılınca türünün `_yikik`'i
   (`RaidRoomKit.WallModel`, `SpawnBroken`); hâl Core'dan okunur, tür baskın kurulurken donar, köprü yalnız iki sağlam duvar arasında.
   Ayrıntı `../Docs/UI_Rev6/SonSalter_DuvarHasari/rapor.md`.
+- **Baskına giriş geçişi (23 Aralık 2026, yalnız sunum).** HAT AÇILIYOR'dan sonra telsiz raporu, tahta çizimi, tarama ve büyüme oynar
+  (`SiginakCrt.Reveal`, `SiginakCrtReveal`); sahne bu sırada etkinleşmeden yüklenir (`RaidLauncher.HookedLoad`). Rapor sayfalı (24 Aralık
+  2026): açılış üstte kalır; sayfa 1 her makine türü, sayfa 2 her istasyon, sayfa 3 kasa ya da sunucu birer satır; yeni sayfa öncekini siler.
+  Her satırdan sonra 0,5 sn beklenir (25 Aralık 2026; önce 1); satırın makinesi, istasyonu ya da hedefi o satır yazılınca belirir. Geçiş ~12 sn
+  (`CrtRevealSchedule`, `CrtRevealData.Pages`; `CrtRevealTimeline`'ın anları çizelge anı, rapor uzarken `Hold`'da bekler). Oynarken
+  `RaidIntro.Playing` baskın girdisini ve HUD'u kapatır: baskına giren PlayMode testi `!RaidIntro.Playing`'i bekler (40 sn).
+  Uzun kareler kımıldamayan ekrana düşer (donma düzeltmesi): HAT yükleme başlarken tüpü kapalı tutar ve sonunda oturur, `Reveal` durgun HAT'ın altında ısınır, devirde donmuş
+  katman bekler. Beklemelerin toplamı en çok 3 sn (`CrtRevealTests`). DeskGame parça kütüphanesini `RaidAssetPreload` ile tutar (menüye
+  koyma). Menü DeskGame'i ekran kararınca yükler; masanın açılışı ilk ağır kareler geçince başlar (`OpeningSequence.Settling`, kayıttan
+  devamda örtü o ana dek: `EntranceVeil.Hold`). Ayrıntı `../Docs/UI_Rev6/SonSalter_BaskinGecisi/rapor.md`.
+- **Telsiz kutusu (24 Aralık 2026, yalnız sunum).** Baskında alt ortada tek kutu (`RadioCaption.prefab`, `RadioCaptionView`, `RadioQueue`):
+  emir turuncu, ekip yeşil, makine kırmızı (kırmızı yalnız makinede); ışın tutmaz, altındaki kare tıklanır. Satırlar `RaidRadioText`, ekibin
+  haberi `RaidRadioNews` (§6 öncelik), bağlantılar `RaidDataSource`'ta. EMRİ İLET'ten sonra ilk makineye 0,8 sn (`hud.ek5.radio.time.leadS`,
+  hızlı kipte yok); makine evresinde kutu kapanıp açılmaz, sol alttaki saha günlüğü kapalı başlar (L açar). Dönüşte satır kamera geri
+  çekilirken komuta odasındaki kutuda (`RadioHandoff`, `SiginakCrt.Depart`), teleks şeridi kutuyla söner. Sesler satır ekrana gelince
+  (`Spoken`). Ayrıntı `../Docs/UI_Rev6/uygulama_telsiz/rapor.md`.
+- **Menfez bir duvarın iki yanındadır (24 Aralık 2026).** Çiftin iki ucu bir duvar karesinin karşılıklı iki yanındaki zemin kareleridir
+  (`Baskin.PlaceVents`, `FacilityRoom.VentWall`): menfez duvarın öbür yanına geçirir, odanın uzak bir yerine değil; duvarın çevresinden
+  dolaşma en az `FacilityMaps.VentMinDetour` (6) adım. Geçiş kuralı aynı. Üretici sürümü o gün 17'ydi (bugün 18, aşağıda).
+- **Düşen taşınır (25 Aralık 2026).** Sürükleme (`surukle`) yok. `Baskin.ActCarry` (`tasi`): yanındaki ya da karesindeki yatanı sırtlar, yetenek
+  yerine geçer; gövde taşıyanın karesindedir (`Unit.Carry`, `CarrierOf`). Taşıyan yalnız yürür (`CarryRange` = yürüyüş − 1, en az 1) ve
+  `Baskin.ActDrop` (`birak`, bedelsiz; yürümeden bırakan yine yürür, `Unit.WalkKept`) ile bırakır; kapıda Çık ikisini çıkarır. Taşıyan düşerse gövde o karede yatar.
+- **Donanım ve büyük sandık yok (25 Aralık 2026).** Sigorta panosu, çağrı anteni, soğutma vanası ve "Büyük sandığı aç" kalktı; iki kişilik iş
+  yalnız ağır kepenktir. Üretici sürümü 18, tesis izi `f18` (saha kapalıyken `f8s18`); kayıt sürümü 28'de kaldı, izi `f17` olan kayıt
+  yüklenmez (`.map.backup`).
+- **Baskın canlandırmaları (25 Aralık 2026, yalnız sunum).** Uzaktan her saldırının uçan parçası vardır, bitişik saldırı o kareye atılıp döner,
+  vurulan sarsılır; saldırı sürerken o makinenin nişan hattı gizlenir (`RaidIntentLayer.Arrow.Hide`); kancanın halatı uzar ve çeker (`RaidBoard3D.Strikes`, `RaidShotStyle`). Baskında ekrana gelen her telsiz satırı
+  `SoundBank.raidVoices`'tan (`Assets/RadioSounds`) rastgele bir klip çalar (`Sfx.RadioVoice`); arka plan sesi yine yok. Bulutun tavan memesi
+  çizilmez, zemin işareti kalır.
+- **Ses (24 Aralık 2026).** Komuta odasında ve baskında tek müzik çalar: `SoundBank.gameMusic` (parçayı geliştirici Inspector'da seçer, testler adını sınamaz; `gameMusicVolume`),
+  filtresiz, baskında kısılmadan (`AudioDirector`: Music ve Grit iki döngü kaynağı; Grit baskında susar). Baskında arka plan sesi yok:
+  telsiz hışırtısı, bina uğultusu ve bölge yatakları (`LoopCue`, `Sfx.RaidSite`, `SoundBank.sites`) kalktı; yeniden ekleme.
+- **Kabulde kapı açılmaz (24 Aralık 2026).** KABUL'den sonra kamera kapıya dönmez, çark ve kanat oynamaz, açılma ve kapanma sesi çalmaz;
+  karar dizisi istasyonun dizisidir (`SiginakAdmission.StartSequence`, `AdmissionStation.PlayDecision`). Vuruş, lamba, tezgâh ve damgalar aynı.
 - **Baskının tur sınırı yoktur.** Odada üç telsiz istasyonu durur (`Core/Baskin.Stations.cs`, kimliği eski sivil sunucununki: `civ`). Üçü de
   yıkılınca ya da ekibin hepsi düşünce baskın kaybedilir. Savunma, üç dalganın makineleri düşünce kazanılır.
-- **Makineler yalnız ekibe ve istasyonlara saldırır** (`Core/Baskin.Targets.cs`); ulaşamayan makine gidebildiği yere kadar yürür ve bekler.
+- **Makineler yalnız ekibe ve istasyonlara nişan alır** (`Core/Baskin.Targets.cs`); ulaşamayan makine gidebildiği yere kadar yürür ve bekler.
+  **Hedefi kaçan makine önündekine vurur (24 Aralık 2026):** itilen makine gibi aynı yönde karşısına çıkana saldırır (uzaktaki birim, nesne,
+  duvar; hat boşsa boşa), `Baskin.Ahead`; ateşi yalnız çevresi boş Patlayan, önünde kare olmayan ve sızmacı tutar. Kayıt sürümü 28'de kaldı.
 - **Vardiya panosu kilitlenmez**; kapanış planı yeniden denetler. Karakterlerin HAREKET'i en az 3 (`Balance.boardMinFieldMove`).
 - **Portreler** `Desk/Data/Rev3/portreler.json` eşlemesinden basılır (**Corrigible > Portreler > Yeniden bas**).
 

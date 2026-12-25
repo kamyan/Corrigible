@@ -381,9 +381,14 @@ namespace Corrigible.Desk.Tests
             {
                 var live = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<LiveRaidDataSource>(true)).Single();
                 var board = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<RaidBoard3D>(true)).Single();
-                var sim = FacilityDeskKit.New();
-                FacilityDeskKit.StartFirst(sim);
-                live.OpenFacilityForValidation(sim);
+                // Yan yana üç duvarı olan ilk oda (tohum 79'dan başlayarak; odanın planı üretici sürümüyle değişir)
+                for (uint seed = 79; seed < 119; seed++)
+                {
+                    var sim = FacilityDeskKit.New(seed);
+                    FacilityDeskKit.StartFirst(sim);
+                    live.OpenFacilityForValidation(sim);
+                    if (Enumerable.Range(0, 64).Any(k => k % 8 is > 0 and < 7 && new[] { k - 1, k, k + 1 }.All(n => Baskin.CellAt(live.State, n % 8, n / 8) is { T: "wall", Shelf: false }))) break;
+                }
                 FacilityMovesTestKit.Republish(live);
                 var B = live.State;
                 var kit = board.Kit;

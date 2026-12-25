@@ -220,7 +220,7 @@ namespace Corrigible.Desk.Tests
                 {
                     int x = rng.Next(Baskin.N), y = rng.Next(Baskin.N);
                     var c = Baskin.CellAt(B, x, y);
-                    if (c.Door != 0 || c.Vent != 0 || c.Crate || c.Shutter || Baskin.UnitAt(B, x, y) != null || B.Room.West.Any(p => p.X == x && p.Y == y)) continue;
+                    if (c.Door != 0 || c.Vent != 0 || c.Shutter || Baskin.UnitAt(B, x, y) != null || B.Room.West.Any(p => p.X == x && p.Y == y)) continue;
                     if (rng.Next(2) == 0) c.T = "wall"; else c.O = new Baskin.Obj { K = "kalas", Hp = 3, Max = 3 };
                 }
                 var spots = Enumerable.Range(0, 64).Select(i => new Baskin.Pt(i % 8, i / 8)).Where(p => Open(B, p.X, p.Y)).ToList();

@@ -215,7 +215,7 @@ namespace Corrigible.Core
             foreach (var t in AllTiles())
             {
                 var c = cells[t.Y, t.X];
-                if (c.T != "wall" || c.Shutter || c.Crate || c.Shelf || excluded.Contains(Key(t))) continue;
+                if (c.T != "wall" || c.Shutter || c.Shelf || excluded.Contains(Key(t))) continue;
                 if (Dirs.Count(d => Inb(t.X + d[0], t.Y + d[1]) && cells[t.Y + d[1], t.X + d[0]].T != "wall") < 2) continue;
                 cand.Add((t, baseRoute - Route(t.X, t.Y), Dist(t, room.Focus)));
             }
@@ -247,7 +247,7 @@ namespace Corrigible.Core
                 foreach (var t in AllTiles())
                 {
                     var c = work[t.Y, t.X];
-                    if (c.T != "floor" || c.O != null || c.Door != 0 || c.Vent != 0 || c.Shutter || c.Crate || c.Shelf) continue;
+                    if (c.T != "floor" || c.O != null || c.Door != 0 || c.Vent != 0 || c.Shutter || c.Shelf) continue;
                     if (c.Oil || c.Gas || c.Cloud || c.Crack || c.Phase != 0 || c.Belt != 0 || c.Melt || c.Flood || c.Cold || excluded.Contains(Key(t)) || reserved.Contains(Key(t))) continue;
                     if (room.West.Any(w => Dist(w, t) < 3)) continue;
                     // Sürüm 10: kopya dolabının dibine konmaz (dar odada dolabın tek uyanma karesini kapatıyordu; çekim sayısı değişirdi)

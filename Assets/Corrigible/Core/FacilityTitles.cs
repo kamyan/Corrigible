@@ -32,7 +32,7 @@ namespace Corrigible.Core
         public static string Effect(Balance b, FacilityTitle title) => title switch
         {
             FacilityTitle.Marksman => Loc.F("Pusu hattı +{0} kare", Math.Max(0, b.facilityTitleAmbushBonus)),
-            FacilityTitle.Carrier => Loc.T("Sürüklerken tam yürüyüş menzili"),
+            FacilityTitle.Carrier => Loc.T("Taşırken tam yürüyüş menzili"),
             FacilityTitle.Ram => Loc.F("Koşu darbesi +{0} kare iter", Math.Max(0, b.facilityTitleRushBonus)),
             FacilityTitle.Handler => Loc.F("Köpeğe tur başına {0} komut", Math.Max(1, b.facilityTitleDogCommands)),
             FacilityTitle.Builder => Loc.F("Aygıt süresi +{0} tur", Math.Max(0, b.facilityTitleDeviceBonus)),
@@ -92,6 +92,7 @@ namespace Corrigible.Core
 
         public static int AmbushRangeFor(BState b, Unit u) => b.Moves.AmbushRange + (TitleOn(b, u, FacilityTitle.Marksman) ? b.Moves.TitleAmbushBonus : 0);
         public static int RushPushFor(BState b, Unit u) => b.Moves.RushPush + (TitleOn(b, u, FacilityTitle.Ram) ? b.Moves.TitleRushBonus : 0);
+        /// <summary>Düşen birini taşıyanın yürüyüş kaybı (Taşıyıcı unvanında 0).</summary>
         public static int DragCostFor(BState b, Unit u) => TitleOn(b, u, FacilityTitle.Carrier) ? 0 : b.Moves.DragCost;
         public static int ThrowRangeFor(BState b, Unit u) => b.Moves.ThrowRange + (TitleOn(b, u, FacilityTitle.Thrower) ? b.Moves.TitleThrowBonus : 0);
         public static int DogCommandsFor(BState b, Unit u) => TitleOn(b, u, FacilityTitle.Handler) ? b.Moves.TitleDogCommands : 1;

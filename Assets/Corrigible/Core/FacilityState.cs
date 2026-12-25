@@ -52,7 +52,7 @@ namespace Corrigible.Core
 
     /// <summary>
     /// Kalıcı tahtanın bir izi (aşama 11, belge §9.1): oda kimliği, tür, kare, kalan can ve ilk yazıldığı gün. Türler (kısa ASCII kimlik):
-    /// "duvar" (yıkılan duvar zemin olur), "kepenk" (açık kalır), "donanim" (kırık; hedef odası hazırlığı sürer), "cool" ve "spawner"
+    /// "duvar" (yıkılan duvar zemin olur), "kepenk" (açık kalır), "cool" ve "spawner"
     /// (kırılan soğutma ünitesi ve kopya dolabı yoktur), "tel", "kalas", "hurda" (engel, kalan canıyla; Hp/Max yalnız bunlarda anlamlı).
     /// Tahtaya ve bina planına <see cref="FacilityMarks.Apply"/> ile uygulanır.
     /// </summary>

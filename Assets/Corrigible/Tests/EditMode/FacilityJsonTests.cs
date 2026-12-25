@@ -125,7 +125,7 @@ namespace Corrigible.Tests
             var f = new FacilityState();
             f.Marks.Add(new FacilityMark { Room = "weu_1.1", Kind = FacilityMarks.Wire, X = 3, Y = 4, Hp = 2, Max = 3, Day = 7 });
             f.Marks.Add(new FacilityMark { Room = "weu_1.2", Kind = FacilityMarks.Wall, X = 0, Y = 5, Day = 7 });
-            f.Repairs.Add(new FacilityMark { Room = "weu_2.1", Kind = FacilityMarks.Device, X = 6, Y = 2, Day = 9 });
+            f.Repairs.Add(new FacilityMark { Room = "weu_2.1", Kind = FacilityMarks.Shutter, X = 6, Y = 2, Day = 9 });
             f.Sieges.Add(new FacilitySiegeEntry { Sector = "weu_1", Region = "weu", Day = 7, Due = 8, Outcome = "tutuldu", Closed = 8 });
             f.Sieges.Add(new FacilitySiegeEntry { Sector = "weu_2", Region = "weu", Day = 9, Due = 9 });
             var copy = UnityEngine.JsonUtility.FromJson<FacilityState>(Json(f));

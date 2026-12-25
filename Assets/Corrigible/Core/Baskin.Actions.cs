@@ -10,7 +10,7 @@ namespace Corrigible.Core
     /// </summary>
     public sealed class MoveRules
     {
-        /// <summary>Pusu hattı, koşu darbesinin en kısa koşusu ve itmesi, fırlatma menzili, sürükleyenin yürüyüş kaybı.</summary>
+        /// <summary>Pusu hattı, koşu darbesinin en kısa koşusu ve itmesi, fırlatma menzili, düşeni taşıyanın yürüyüş kaybı.</summary>
         public readonly int AmbushRange, RushRun, RushPush, ThrowRange, DragCost;
         /// <summary>"Son nefes" (<see cref="Baskin.Unit.Breath"/>): oyuncunun hamle sırası dışında düşen ve oyuncuya tur kalmadan
         /// biten odada ekiple giden uzman. Dengede <c>facilityLastBreathDies</c> ile kapanır.</summary>
@@ -44,10 +44,6 @@ namespace Corrigible.Core
         /// <summary>Ek 5 (Ek5-A3a, Ek5-S58 a): Açık hat kazanımıyla kaçış başlayınca (kasa açıldı ya da hedef kırıldı) kopya dolaplarının
         /// makine uyandırmadığı tur (dengeden <c>facilityOpenLineTurns</c>; kazanım yoksa 0). Saldırı odasında <c>Baskin.BeginEscape</c> uygular.</summary>
         public readonly int OpenLineTurns;
-        /// <summary>Ek 5 (Ek5-A3c, Ek5-S9 a): saldırı odasında kırılan donanımın aynı baskında sonraki turdan etkisi (dengeden
-        /// <c>facilityPanelQuietTurns</c>, <c>facilityAntennaMachines</c>, <c>facilityValveStillTurns</c>): sigorta panosu kopya dolaplarını bu kadar
-        /// tur susturur, çağrı anteni sonraki uyanmadan bu kadar makine eksiltir, soğutma vanası makineleri bu kadar tur yürütmez.</summary>
-        public readonly int PanelQuietTurns, AntennaMachines, ValveStillTurns;
         internal readonly int FlameRange, FlameDamage, RamRange, RamPush, AnchorRange, AnchorPull, FrostRange, FrostTurns, SealHp, BuildDamage, ThrustRange;
         /// <summary>Düz duvarı yıkan vuruş sayısı (dengeden <c>facilityWallHits</c>; 21 Aralık 2026): itilen makinenin saldırısı ve duvara
         /// çarpan robot vurur (23 Aralık 2026), ilki çatlatır (<c>Baskin.HitWall</c>).</summary>
@@ -86,8 +82,6 @@ namespace Corrigible.Core
             // Aşama 10: önlem yok; sayılar dengenin varsayılanları (From(null) ile aynı döküm)
             DoubleWalls = 2; DoubleWallCharges = 2; CutterDamage = 1; ShortClampTurns = 1; EmitterHp = 1; EmitterRange = 3; JamTurns = 1;
             LinePenalty = 6.0;
-            // Ek5-A3c: donanım etkisi; sayılar dengenin varsayılanları (From(null) ile aynı döküm)
-            PanelQuietTurns = 2; AntennaMachines = 1; ValveStillTurns = 1;
             WallHits = 2;
         }
 
@@ -100,9 +94,6 @@ namespace Corrigible.Core
             TurretRange = m.TurretRange; WinchRange = m.WinchRange; WinchPull = m.WinchPull; DecoyStep = m.DecoyStep; ClampTurns = m.ClampTurns;
             DogHp = m.DogHp; DogMove = m.DogMove; BarkRange = m.BarkRange; Stretcher = m.Stretcher;
             OpenLineTurns = m.OpenLineTurns;
-            PanelQuietTurns = Math.Max(0, b.facilityPanelQuietTurns);
-            AntennaMachines = Math.Max(0, b.facilityAntennaMachines);
-            ValveStillTurns = Math.Max(0, b.facilityValveStillTurns);
             FlameRange = MachineRange(b.facilityFlameRange); FlameDamage = Math.Max(1, b.facilityFlameDamage);
             RamRange = MachineRange(b.facilityRamRange); RamPush = MachineRange(b.facilityRamPush);
             AnchorRange = MachineRange(b.facilityAnchorRange); AnchorPull = MachineRange(b.facilityAnchorPull);
@@ -184,7 +175,7 @@ namespace Corrigible.Core
     }
 
     /// <summary>
-    /// Tesis odasının yeni hamleleri (aşama 6; belge §4): pusu, koşu darbesi, sürükleme, fırlatma, iki kişilik iş, menfez; ayrıca
+    /// Tesis odasının yeni hamleleri (aşama 6; belge §4): pusu, koşu darbesi, düşeni taşıma ve yere bırakma, fırlatma, iki kişilik iş, menfez; ayrıca
     /// düşen kişi (gövde) ve yerdeki yük. Eski API (<see cref="Reachable"/>, <see cref="Targets"/>, <see cref="DoMove"/>,
     /// <see cref="DoAct"/>, <see cref="Preview"/>) uzmanın tek yeteneğinin sözleşmesidir ve değişmez; yeni hamleler yalnız buradan
     /// girer. Her kural tesis odasına bağlıdır (<see cref="BState.Room"/> ve <see cref="BState.Moves"/> dolu); örnek tahtada hiçbir
@@ -194,22 +185,25 @@ namespace Corrigible.Core
     {
         // ---------- Eylem kimlikleri ----------
         /// <summary>Eylem kimlikleri (simülasyon dizgileri; kayda girmez, bot ve sunum bunlarla konuşur).</summary>
-        public const string ActAmbush = "pusu", ActRush = "kosu", ActDrag = "surukle", ActThrow = "firlat", ActJoint = "ortak", ActVent = "menfez";
+        public const string ActAmbush = "pusu", ActRush = "kosu", ActCarry = "tasi", ActDrop = "birak", ActThrow = "firlat", ActJoint = "ortak", ActVent = "menfez";
 
         /// <summary>Sabit sıra: bot adayları ve sunum tuş sırası bunu izler.</summary>
-        public static readonly string[] ActionKinds = { ActAmbush, ActRush, ActDrag, ActThrow, ActJoint, ActVent };
+        public static readonly string[] ActionKinds = { ActAmbush, ActRush, ActCarry, ActDrop, ActThrow, ActJoint, ActVent };
 
-        /// <summary>Eylemin bedeli: yeteneğin yerine (Ability), yürüyüş ve yetenek (MoveAndAbility), yalnız yürüyüş (Move).</summary>
-        public enum ActionCost { Ability, MoveAndAbility, Move }
+        /// <summary>Eylemin bedeli: yeteneğin yerine (Ability; yürüyüş de biter), yürüyüş ve yetenek (MoveAndAbility), yalnız yürüyüş (Move),
+        /// yetenek ama yürüyüş kalır (AbilityOnly), bedelsiz (Free).</summary>
+        public enum ActionCost { Ability, MoveAndAbility, Move, AbilityOnly, Free }
 
-        /// <summary>pusu, firlat, ortak: Ability; kosu, surukle: MoveAndAbility; menfez: Move; aşama 8'in ekipman ve birim eylemleri:
+        /// <summary>pusu, firlat, ortak: Ability; kosu: MoveAndAbility; menfez: Move; tasi: AbilityOnly; birak: Free; aşama 8'in ekipman ve birim eylemleri:
         /// Ability. Bilinmeyen tür ArgumentException.</summary>
         public static ActionCost CostOf(string kind)
         {
             switch (kind)
             {
                 case ActAmbush: case ActThrow: case ActJoint: return ActionCost.Ability;
-                case ActRush: case ActDrag: return ActionCost.MoveAndAbility;
+                case ActRush: return ActionCost.MoveAndAbility;
+                case ActCarry: return ActionCost.AbilityOnly;
+                case ActDrop: return ActionCost.Free;
                 case ActVent: return ActionCost.Move;
                 // Aşama 8: ekipman ve birim eylemleri yeteneğin yerinedir (önce yürünebilir)
                 case ActWire: case ActPlank: case ActCharge: case ActTurret: case ActDecoy: case ActWinch: case ActClamp:
@@ -229,9 +223,12 @@ namespace Corrigible.Core
         {
             if (B == null || u == null || B.Room == null || B.Moves == null || Array.IndexOf(AllActionKinds, kind) < 0) return false;
             if (B.Phase != "player" || u.Side != 'p' || !OnBoard(u) || IsGadget(u)) return false;
-            if (!(CostOf(kind) == ActionCost.Ability ? CanAct(B, u) : CanMove(B, u) || kind == ActVent && AtVentAfterWalk(B, u))) return false;
-            // §B.9 su basmış bölme: yetenek harcayan hamle (koşu, sürükle) suda yapılmaz; menfez yürüyüştür
-            if (CostOf(kind) == ActionCost.MoveAndAbility && InFlood(B, u.X, u.Y)) return false;
+            // 25 Aralık 2026: düşen birini taşıyan yalnız yürür; tek hamlesi onu yere bırakmaktır (suda da, hakkı bitmişken de)
+            if (u.Carry != 0 || kind == ActDrop) return u.Carry != 0 && kind == ActDrop;
+            var cost = CostOf(kind);
+            if (!(cost == ActionCost.Ability || cost == ActionCost.AbilityOnly ? CanAct(B, u) : CanMove(B, u) && !(cost == ActionCost.MoveAndAbility && u.Acted) || kind == ActVent && AtVentAfterWalk(B, u))) return false;
+            // §B.9 su basmış bölme: yetenek harcayan hamle (koşu) suda yapılmaz; menfez yürüyüştür
+            if (cost == ActionCost.MoveAndAbility && InFlood(B, u.X, u.Y)) return false;
             if (!IsSpecialist(u)) return UnitCanAction(B, u, kind);
             if (Array.IndexOf(UnitActionKinds, kind) >= 0) return false;
             if (Array.IndexOf(GearActionKinds, kind) >= 0) return u.Gear == GearOf(kind) && u.GearLeft >= (kind == ActPlank ? B.Moves.PlankCost : 1);
@@ -240,8 +237,8 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Eylemin hedef kareleri (türün kendi deterministik sırası). <paramref name="other"/>: sürüklenen düşenin birim kimliği
-        /// (yalnız <see cref="ActDrag"/>; uygun gövde değilse boş). Örnek tahtada ve önkoşul tutmazsa boş.
+        /// Eylemin hedef kareleri (türün kendi deterministik sırası). <paramref name="other"/>: sırtlanacak düşenin birim kimliği
+        /// (yalnız <see cref="ActCarry"/>; uygun gövde değilse boş). Örnek tahtada ve önkoşul tutmazsa boş.
         /// </summary>
         public static List<Pt> ActionTargets(BState B, Unit u, string kind, int other = 0)
         {
@@ -250,7 +247,8 @@ namespace Corrigible.Core
             {
                 case ActAmbush: return AmbushTargets(B, u);
                 case ActRush: return RushTargets(B, u);
-                case ActDrag: return DragTargets(B, u, other);
+                case ActCarry: return CarryTargets(B, u, other);
+                case ActDrop: return new List<Pt> { new Pt(u.X, u.Y) };
                 case ActThrow: return ThrowTargets(B, u);
                 case ActJoint: return JointTargets(B, u);
                 case ActVent: return VentTargets(B, u);
@@ -267,6 +265,7 @@ namespace Corrigible.Core
             Snapshot(B);
             B.FxList.Clear();
             ApplyAction(B, u, kind, x, y, other);
+            SyncCarried(B);
             CheckEscape(B);
             return true;
         }
@@ -281,32 +280,33 @@ namespace Corrigible.Core
             C.FxList.Clear();
             var u = ById(C, uid);
             ApplyAction(C, u, kind, x, y, other);
+            SyncCarried(C);
             CheckEscape(C);
             var r = Diff(B, C);
             // Pusu hattı (kurulduğu kareden, bugünkü duvar, nesne ve bulutla; makineler hatta yürüyebilir) ve iki kişilik işin açılması
             if (kind == ActAmbush) r.Line = AmbushLine(C, u);
-            if (kind == ActJoint) r.Opens = C.CrateOpen != B.CrateOpen || CellAt(C, x, y).T != CellAt(B, x, y).T;
+            if (kind == ActJoint) r.Opens = CellAt(C, x, y).T != CellAt(B, x, y).T;
             return r;
         }
 
         /// <summary>Kuralın kendisi (doğrulanmış eylem) ve bedeli.</summary>
         static void ApplyAction(BState B, Unit u, string kind, int x, int y, int other)
         {
-            int ox = u.X, oy = u.Y;
             switch (kind)
             {
                 case ActAmbush: ApplyAmbush(B, u, x, y); break;
                 case ActRush: ApplyRush(B, u, x, y); break;
-                case ActDrag: ApplyDrag(B, u, x, y, other); break;
+                case ActCarry: ApplyCarry(B, u, other); break;
+                case ActDrop: ApplyDrop(B, u); break;
                 case ActThrow: ApplyThrow(B, u, x, y); break;
                 case ActJoint: ApplyJoint(B, u, x, y); break;
                 case ActVent: ApplyVent(B, u, x, y); break;
                 default: ApplyGear(B, u, kind, x, y); break;
             }
-            // 22 Aralık 2026: kapıya sürüklenen gövde, sürükleyen yerinden ayrılınca bırakılır (yerinde yapılan hamle bırakmaz; ApplyDrag yeniden yazar)
-            if (kind != ActDrag && (u.X != ox || u.Y != oy)) u.GateBody = 0;
-            if (CostOf(kind) == ActionCost.Move) u.Moved = true;
-            else
+            var cost = CostOf(kind);
+            if (cost == ActionCost.Move) u.Moved = true;
+            else if (cost == ActionCost.AbilityOnly) { u.Acted = true; u.WalkKept = true; }
+            else if (cost != ActionCost.Free)
             {
                 u.Moved = true;
                 int commands = IsDog(u) ? DogCommandsFor(B, u) : 1;
@@ -322,21 +322,27 @@ namespace Corrigible.Core
         /// <summary>Tahtada yatan gövde: tesisten çıkarılmadı.</summary>
         public static bool LyingBody(Unit u) => IsBody(u) && !u.Out;
 
-        /// <summary>Sürüklenebilir düşenler: uzmanın karesinde ya da dik komşusunda yatan gövdeler, birim sırasıyla. Örnek tahtada boş.</summary>
-        public static List<int> DragBodies(BState B, Unit u)
+        /// <summary>Gövdeyi sırtında taşıyan ayaktaki uzman (<see cref="Unit.Carry"/>; asansör kabinindeki de); yoksa null.</summary>
+        public static Unit CarrierOf(BState B, Unit body) =>
+            B == null || body == null || !body.Dead ? null : B.Units.FirstOrDefault(v => v.Carry == body.Id && !v.Dead && v.Side == 'p');
+
+        /// <summary>Sırtlanabilecek düşenler: uzmanın karesinde ya da dik komşusunda yatan, kimsenin taşımadığı gövdeler, birim sırasıyla.
+        /// Örnek tahtada boş.</summary>
+        public static List<int> CarryBodies(BState B, Unit u)
         {
-            if (B?.Room == null || u == null || !IsSpecialist(u) || !OnBoard(u)) return new List<int>();
-            return B.Units.Where(b => LyingBody(b) && Man(b.X, b.Y, u.X, u.Y) <= 1).Select(b => b.Id).ToList();
+            if (B?.Room == null || u == null || u.Carry != 0 || !IsSpecialist(u) || !OnBoard(u)) return new List<int>();
+            return B.Units.Where(b => LyingBody(b) && Man(b.X, b.Y, u.X, u.Y) <= 1 && CarrierOf(B, b) == null).Select(b => b.Id).ToList();
         }
 
         /// <summary>Ekip uzmanının yürüyüşü (<see cref="Reachable"/>'ın menzili): kişinin kartındaki değer, yoksa türün.</summary>
         static int WalkRange(Unit u) => u.MoveRange > 0 ? u.MoveRange : UnitTypes[u.Type].Move;
 
-        /// <summary>Ekip uzmanı bir turda en az bu kadar kare yürüyebilir: sürüklemenin bedeli bunun altına indirmez.</summary>
-        const int MinWalk = 3;
+        /// <summary>Birimin bu andaki yürüyüşü: düşen birini taşırken <see cref="CarryRange"/>, yoksa kendi yürüyüşü. Sunum da bunu okur.</summary>
+        public static int WalkNow(BState B, Unit u) => u.Carry != 0 && B.Moves != null ? CarryRange(B, u) : WalkRange(u);
 
-        /// <summary>Düşen kişiyi sürükleyenin yürüyüşü: yürüyüş − bedel, en az <see cref="MinWalk"/> (yürüyüşü ondan kısaysa kendisi).</summary>
-        public static int DragRange(BState B, Unit u) => Math.Max(Math.Min(MinWalk, WalkRange(u)), WalkRange(u) - DragCostFor(B, u));
+        /// <summary>Düşen birini taşıyanın yürüyüşü: yürüyüş − bedel, en az 1 (25 Aralık 2026: hep normalden yavaş; yalnız Taşıyıcı unvanı
+        /// yavaşlamaz, <see cref="DragCostFor"/>).</summary>
+        public static int CarryRange(BState B, Unit u) => Math.Max(1, WalkRange(u) - DragCostFor(B, u));
 
         /// <summary>
         /// <see cref="Reachable"/>'ın kuralıyla (aynı geçişler, <see cref="Dirs"/> sırası) <paramref name="move"/> adımda varılan
@@ -398,47 +404,73 @@ namespace Corrigible.Core
         /// kareye varılamıyorsa null. Salt okuma: durum yazmaz, RNG çekmez. Sunum parçayı da bu yoldan yürütür.
         /// </summary>
         public static List<Pt> MovePath(BState B, Unit u, int x, int y) =>
-            B == null || u == null || !CanMove(B, u) || (u.X == x && u.Y == y) ? null : WalkPath(B, u, WalkRange(u), x, y);
+            B == null || u == null || !CanMove(B, u) || (u.X == x && u.Y == y) ? null : WalkPath(B, u, WalkNow(B, u), x, y);
 
-        /// <summary>Sürüklemenin varış kareleri: <see cref="Reachable"/>'ın kuralıyla, menzil yürüyüş − <see cref="MoveRules.DragCost"/>
-        /// (1'den azsa yok). Menfezden geçilmez. <paramref name="body"/> uzmanın sürükleyebileceği gövde değilse boş.</summary>
-        static List<Pt> DragTargets(BState B, Unit u, int body)
+        /// <summary>Sırtlamanın hedefi: gövdenin karesi. <paramref name="body"/> uzmanın sırtlayabileceği gövde değilse boş.</summary>
+        static List<Pt> CarryTargets(BState B, Unit u, int body)
         {
-            if (!DragBodies(B, u).Contains(body)) return new List<Pt>();
-            int range = DragRange(B, u);
-            return range < 1 ? new List<Pt>() : Walk(B, u, range);
+            if (!CarryBodies(B, u).Contains(body)) return new List<Pt>();
+            var b = ById(B, body);
+            return new List<Pt> { new Pt(b.X, b.Y) };
         }
 
         /// <summary>
-        /// Sürükleme (belge §4.3): uzman varış karesine yürür, gövde onun yolda bıraktığı kareye (yolun varıştan önceki karesi; tek
-        /// adımda uzmanın başlangıç karesi; kapı kareleri atlanır) gelir. Varış kapı karesiyse (yalnız kaçışta) gövde uzmanın karesine gelir ve
-        /// ikisi kapıda durur (22 Aralık 2026; eskiden ikisi de hemen çıkardı): uzman Çık satırıyla (<see cref="EnterGate"/>) gövdeyle birlikte çıkar.
-        /// Varış karesindeki yerdeki yükü uzman alır.
-        /// Fx "drag": Unit gövde, X/Y eski kare, Dx/Dy yeni kareye fark.
+        /// Taşıma (25 Aralık 2026; eski sürüklemenin yerine): uzman düşen kişiyi sırtlar, gövde onun karesine gelir ve o andan sonra onunla
+        /// gider (<see cref="SyncCarried"/>). Yeteneği harcar, yürüyüşü bırakır. Taşırken uzman yalnız yürür (<see cref="CanAct"/> false),
+        /// yürüyüşü <see cref="CarryRange"/>; turlar arası sürer. Fx "carry": Unit gövde, N taşıyan, X/Y gövdenin eski karesi, Dx/Dy
+        /// taşıyanın karesine fark.
         /// </summary>
-        static void ApplyDrag(BState B, Unit u, int x, int y, int bodyId)
+        static void ApplyCarry(BState B, Unit u, int bodyId)
         {
             var body = ById(B, bodyId);
-            var path = WalkPath(B, u, DragRange(B, u), x, y);
-            bool gate = IsGateTile(B, x, y);
-            // Gövde kapıya yalnız varışta (sürükleyenin karesine) gelir: yol kapı karesinden geçiyorsa gövde yoldaki kapı olmayan son kareye
-            // bırakılır (yoksa yerinde kalır); kapının üstünde yatan gövde oyuncuyu yanıltırdı
-            int i = path.Count - 2;
-            while (i >= 0 && IsGateTile(B, path[i].X, path[i].Y)) i--;
-            var left = i >= 0 ? path[i] : new Pt(body.X, body.Y);
-            int bx = gate ? x : left.X, by = gate ? y : left.Y;
-            if (B.Moves.Titles && u.Slot >= 0 && !string.IsNullOrEmpty(u.PersonId) && body.Slot >= 0 && body.Slot < 31 &&
-                (gate || body.X != bx || body.Y != by)) u.Dragged |= 1 << body.Slot;
-            AddFx(B, new Fx { K = "drag", Unit = body.Id, X = body.X, Y = body.Y, Dx = bx - body.X, Dy = by - body.Y });
-            u.X = x; u.Y = y;
-            body.X = bx; body.Y = by;
-            if (gate) u.GateBody = body.Id;
-            PickCargo(B, u);
+            AddFx(B, new Fx { K = "carry", Unit = body.Id, N = u.Id, X = body.X, Y = body.Y, Dx = u.X - body.X, Dy = u.Y - body.Y });
+            u.Carry = body.Id;
+            body.X = u.X; body.Y = u.Y;
+            Say(B, Loc.F("{0} sırtlandı; {1} taşıyor.", UnitName(body), UnitName(u)), "sys");
+        }
+
+        /// <summary>Yere bırakma: gövde taşıyanın karesinde yatar; bedelsizdir. Fx "carry-drop": Unit gövde, N taşıyan, X/Y kare.</summary>
+        static void ApplyDrop(BState B, Unit u)
+        {
+            var body = ById(B, u.Carry);
+            u.Carry = 0;
+            if (body == null) return;
+            body.X = u.X; body.Y = u.Y;
+            AddFx(B, new Fx { K = "carry-drop", Unit = body.Id, N = u.Id, X = body.X, Y = body.Y });
+            Say(B, Loc.F("{0} yere bırakıldı.", UnitName(body)), "sys");
+        }
+
+        /// <summary>
+        /// Taşınan gövdeler taşıyanın karesine gelir (yürüyüş, itme, çekme, bant, asansör: taşıyanı oynatan her adımdan sonra çağrılır).
+        /// Taşıyan düştüyse, vagondan düştüyse ya da taraf değiştirdiyse gövde onun son karesinde kalır (Fx "carry-drop"). Durum
+        /// değişmediyse hiçbir şey yapmaz; örnek tahtada <see cref="Unit.Carry"/> hep 0'dır. RNG çekmez.
+        /// </summary>
+        static void SyncCarried(BState B)
+        {
+            foreach (var u in B.Units)
+            {
+                if (u.Carry == 0) continue;
+                var body = ById(B, u.Carry);
+                if (body == null || body.Out) { u.Carry = 0; continue; }
+                body.X = u.X; body.Y = u.Y;
+                if (!u.Dead && !u.Out && IsSpecialist(u)) continue;
+                u.Carry = 0;
+                AddFx(B, new Fx { K = "carry-drop", Unit = body.Id, N = u.Id, X = body.X, Y = body.Y });
+                Say(B, Loc.F("{0} yeniden yerde: taşıyanı kaybetti.", UnitName(body)), "bad");
+            }
+        }
+
+        /// <summary>Taşıyan bir gövdeyle yer değiştirdi: kurtarma onun emeğine yazılır (Taşıyıcı unvanı).</summary>
+        static void CreditCarry(BState B, Unit u)
+        {
+            var body = u.Carry == 0 ? null : ById(B, u.Carry);
+            if (body != null && B.Moves != null && B.Moves.Titles && u.Slot >= 0 && !string.IsNullOrEmpty(u.PersonId) && body.Slot >= 0 && body.Slot < 31)
+                u.Dragged |= 1 << body.Slot;
         }
 
         // ---------- Yük ----------
         /// <summary>Yükün yerde olduğu karede kendi hareketiyle duran ekip uzmanı yükü alır (tesis odası; itilen, çekilen, kayan almaz:
-        /// çağıranlar yalnız yürüyüş, koşu, sürükleme ve menfez varışıdır).</summary>
+        /// çağıranlar yalnız yürüyüş, koşu ve menfez varışıdır).</summary>
         static void PickCargo(BState B, Unit u)
         {
             // Aşama 8: yalnız uzman (köpek "getir" komutuyla alır)
@@ -646,8 +678,7 @@ namespace Corrigible.Core
         }
 
         // ---------- İki kişilik iş ----------
-        /// <summary>İki kişilik işin kareleri (y, x sırası): kapalı ağır kepenk ya da açılmamış büyük sandık; uzman karenin sekiz
-        /// komşusundan birinde.</summary>
+        /// <summary>İki kişilik işin kareleri (y, x sırası): kapalı ağır kepenk; uzman karenin sekiz komşusundan birinde.</summary>
         static List<Pt> JointTargets(BState B, Unit u)
         {
             var o = new List<Pt>();
@@ -657,39 +688,36 @@ namespace Corrigible.Core
             return o;
         }
 
-        /// <summary>Kare iki kişilik iş: kapalı kepenk ya da açılmamış büyük sandık.</summary>
+        /// <summary>Kare iki kişilik iş: kapalı kepenk.</summary>
         static bool IsJointWork(BState B, int x, int y)
         {
             var c = CellAt(B, x, y);
-            return c.Shutter && c.T == "wall" || c.Crate && !B.CrateOpen;
+            return c.Shutter && c.T == "wall";
         }
 
         static bool Beside(Unit u, int x, int y) => Math.Max(Math.Abs(u.X - x), Math.Abs(u.Y - y)) == 1;
 
         /// <summary>
         /// İki kişilik iş (belge §4.5): başka bir uzman bu karede tutuyorsa (tahtada ve hâlâ karenin sekiz komşusunda) iş açılır
-        /// (kepenk kalkar: T = "floor", bayrak kalır; sandık açılır), tutuş biter. Değilse uzman tutar (öncekini ezer); ikinci uzman bu
+        /// (kepenk kalkar: T = "floor", bayrak kalır), tutuş biter. Değilse uzman tutar (öncekini ezer); ikinci uzman bu
         /// tur gelmezse tur sonunda boşa gider. Fx "open" / "hold": X/Y iş karesi, Unit uzman, N açılışta tutan.
         /// </summary>
         static void ApplyJoint(BState B, Unit u, int x, int y)
         {
-            bool crate = CellAt(B, x, y).Crate;
             var holder = B.HoldId != 0 && B.HoldId != u.Id && B.HoldX == x && B.HoldY == y ? ById(B, B.HoldId) : null;
             if (holder != null && OnBoard(holder) && Beside(holder, x, y))
             {
-                if (crate) B.CrateOpen = true;
-                else CellAt(B, x, y).T = "floor";
+                CellAt(B, x, y).T = "floor";
                 B.HoldId = 0;
                 B.HoldX = B.HoldY = -1;
                 AddFx(B, new Fx { K = "open", X = x, Y = y, Unit = u.Id, N = holder.Id });
-                Say(B, crate ? Loc.T("Büyük sandık açıldı.") : Loc.T("Kepenk kalktı."), "good");
+                Say(B, Loc.T("Kepenk kalktı."), "good");
                 return;
             }
             B.HoldId = u.Id;
             B.HoldX = x; B.HoldY = y;
             AddFx(B, new Fx { K = "hold", X = x, Y = y, Unit = u.Id });
-            Say(B, crate ? Loc.F("{0} büyük sandığı tutuyor: ikinci uzman bu tur gelmeli.", UnitName(u))
-                : Loc.F("{0} kepengi tutuyor: ikinci uzman bu tur gelmeli.", UnitName(u)), "sys");
+            Say(B, Loc.F("{0} kepengi tutuyor: ikinci uzman bu tur gelmeli.", UnitName(u)), "sys");
         }
 
         // ---------- Menfez ----------

@@ -115,7 +115,6 @@ namespace Corrigible.Core
                         else if (o.K == StationKind) hp = StationHp(p) + Math.Max(0, setup.StationHpExtra);
                         else if (o.K == "cool" || o.K == "tup" || o.K == "kol" || o.K == "varil" || o.K == "kereste") hp = 1;
                         else if (o.K == "spawner") hp = 2;
-                        else if (IsDevice(o.K)) hp = Math.Max(1, setup.DeviceHp);
                         o.Hp = o.Max = hp;
                     }
                     B.Cells[y, x] = c;

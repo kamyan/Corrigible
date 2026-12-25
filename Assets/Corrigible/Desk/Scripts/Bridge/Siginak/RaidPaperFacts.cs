@@ -58,9 +58,8 @@ namespace Corrigible.Desk.Bridge
             : new[] { sim.B.boardServerMetal, sim.B.boardServerCircuits, sim.B.boardServerCloth, sim.B.boardServerChemicals };
 
         /// <summary>
-        /// Kayıttaki n'inci baskın sonucunun hemen öncesini yeniden oynatır. Kopyanın komutları ayrı listededir. Tesis baskınında
-        /// büyük sandık açıldıysa (<see cref="LiberationRaidReward.BigCrate"/>) metal ve devreye sandığın eki de sayılır; kapasite
-        /// kırpması tek <c>min</c> ile (Core'un iki ardışık <c>AddBoardMaterial</c> kırpmasıyla aynı sonuç).
+        /// Kayıttaki n'inci baskın sonucunun hemen öncesini yeniden oynatır. Kopyanın komutları ayrı listededir. Kapasite
+        /// kırpması Core'un <c>AddBoardMaterial</c>'ıyla aynı.
         /// </summary>
         public static int[] MaterialGains(Simulation sim, RaidLogEntry log) => MaterialGains(sim, log, null);
 
@@ -73,11 +72,6 @@ namespace Corrigible.Desk.Bridge
             before ??= BeforeResult(sim, log);
             if (before?.Board == null) return gains;
             int[] nominal = Nominal(before, log.MissionKind == "loot");
-            if (log.LiberationReward?.BigCrate == true)
-            {
-                nominal[Array.IndexOf(PlanningBoardData.MaterialKinds, "metal")] += Math.Max(0, before.B.facilityBigCrateMetal);
-                nominal[Array.IndexOf(PlanningBoardData.MaterialKinds, "devre")] += Math.Max(0, before.B.facilityBigCrateCircuits);
-            }
             for (int i = 0; i < gains.Length; i++)
                 gains[i] = Math.Max(0, Math.Min(Math.Max(0, before.B.boardMaterialsCapacity) - (before.Board.Material(PlanningBoardData.MaterialKinds[i])?.Quantity ?? 0), Math.Max(0, nominal[i])));
             return gains;

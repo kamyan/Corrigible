@@ -149,7 +149,7 @@ namespace Corrigible.Desk.Tests
                 for (int x = 0; x < Baskin.N; x++)
                 {
                     var c = Baskin.CellAt(A, x, y);
-                    c.T = "floor"; c.O = null; c.Shutter = false; c.Crate = false; c.Vent = 0; c.Smoke = false;
+                    c.T = "floor"; c.O = null; c.Shutter = false; c.Vent = 0; c.Smoke = false;
                 }
             FacilityDeskKit.Calm(A);
             var team = A.Units.Where(Baskin.IsSpecialist).OrderBy(u => u.Slot).ToList();

@@ -146,7 +146,7 @@ namespace Corrigible.Core
             // §B.9 şartı: iniş yerinde ölen aygıt hurda bırakabilir (GadgetDown)
             if (lc.O != null) { StackWait(B, land, Loc.T("Vinç bekledi: iniş yeri kapalı.")); return; }
             u = UnitAt(B, land.X, land.Y);
-            var bodies = B.Units.Where(b => LyingBody(b) && b.X == land.X && b.Y == land.Y).ToList();
+            var bodies = B.Units.Where(b => LyingBody(b) && b.X == land.X && b.Y == land.Y && CarrierOf(B, b) == null).ToList();
             bool cargo = B.CargoX == land.X && B.CargoY == land.Y;
             if (u != null || bodies.Count > 0 || cargo)
             {

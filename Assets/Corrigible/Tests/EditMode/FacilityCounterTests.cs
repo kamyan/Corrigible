@@ -593,7 +593,7 @@ namespace Corrigible.Tests
         public void Record_F5_LearningCampaignReplays()
         {
             var sim = NewSim();
-            Assert.AreEqual("f16", sim.Record.facility, "güncel tesis izi (saha varsayılan açık; sürüm 16, Ek 5)");
+            Assert.AreEqual("f18", sim.Record.facility, "güncel tesis izi (saha varsayılan açık; sürüm 18)");
             Complete(sim, (B, i) => { if (i == 0) AddTally(B, L(3, 0, 0, 0, 2, 0)); if (i == 3) AddTally(B, L(0, 2, 0, 0, 0, 0)); });
             Assert.AreEqual(1, sim.Facility.Learned.Count);
             Assert.IsTrue(ChooseReward(sim));

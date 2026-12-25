@@ -110,7 +110,6 @@ namespace Corrigible.Tests
             Obj(B, Pt(4, 7), "hurda");
             Obj(B, Pt(6, 7), "tel", 3);
             Obj(B, Pt(1, 0), "yayici");
-            Obj(B, Pt(7, 0), "vana", 2);
             Step(B);
             Assert.AreEqual((2, 3), (tek.X, tek.Y));
             Assert.AreEqual((2, 5, 2), (emp.X, emp.Y, emp.Hp), "sivile çarptı: 1 hasar, yerinde");
@@ -124,7 +123,17 @@ namespace Corrigible.Tests
             Assert.AreEqual(("civ", 1), (Baskin.CellAt(B, 1, 5).O.K, Baskin.CellAt(B, 1, 5).O.Hp), "sivil sabit ve hasarsız");
             Assert.AreEqual("tel", Baskin.CellAt(B, 6, 7).O?.K, "örülmüş engel sabit");
             Assert.AreEqual("yayici", Baskin.CellAt(B, 1, 0).O?.K, "yayıcı sabit");
-            Assert.AreEqual("vana", Baskin.CellAt(B, 7, 0).O?.K, "donanım sabit");
+            // Sırttaki gövde taşıyanla kayar; taşıyanın boşalttığı kareye arkadaki hurda kayabilir
+            B = Mid(2, Pt(3, 3), Pt(3, 3), Pt(6, 1));
+            tek = BySlot(B, 0);
+            var body = BySlot(B, 1);
+            Down(B, body);
+            Assert.IsTrue(Baskin.DoAction(B, tek.Id, Baskin.ActCarry, body.X, body.Y, body.Id));
+            Obj(B, Pt(4, 3), "hurda");
+            Step(B);
+            Assert.AreEqual((2, 3), (tek.X, tek.Y));
+            Assert.AreEqual((2, 3), (body.X, body.Y));
+            Assert.AreEqual("hurda", Baskin.CellAt(B, 3, 3).O?.K, "hurda taşıyanın karesine kayar");
         }
 
         [Test]

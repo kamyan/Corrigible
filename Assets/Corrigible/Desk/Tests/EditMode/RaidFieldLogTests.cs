@@ -271,9 +271,10 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Makine evresi: EMRİ İLET açık kaydı kapatır, satırlar kendiliğinden gelir, okundu saymaz; L yalnız o evre için kapatır ve açar, Esc kapatır.</summary>
+        /// <summary>Makine evresi: EMRİ İLET açık kaydı kapatır. SonSalter_TelsizKonusmalari'dan beri evreyi telsiz kutusu anlatır, günlük kendiliğinden
+        /// açılmaz (<c>hud.ek5.radio.phaseLog</c> false); L yalnız o evre için açar ve kapatır, okundu saymaz.</summary>
         [Test]
-        public void Phase_OpensByItself_AndLTogglesOnlyThatPhase()
+        public void Phase_StaysClosedForTheRadio_AndLTogglesOnlyThatPhase()
         {
             WithRaid(source =>
             {
@@ -281,7 +282,8 @@ namespace Corrigible.Desk.Tests
                 typeof(RaidDataSource).GetMethod("CaptureRoster", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(source, null);
                 source.Panel("log"); Assert.IsTrue(log.gameObject.activeSelf); Say(B, "yeni satır"); typeof(RaidDataSource).GetField("unread", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(source, true); Kit.Republish(source); int unread = source.Current.LogUnreadCount; Assert.Greater(unread, 0);
                 for (int i = 0; i < 2 && B.Phase == "player"; i++) source.EndTurn(); Assert.AreEqual("enemy", B.Phase);
-                Assert.IsNull(source.Current.OpenPanel, "açık kayıt kapandı"); CollectionAssert.AreEqual(new[] { "1 · DRON · sırada" }, Written()); Assert.IsFalse(source.Current.FieldLog.Record); Assert.AreEqual(unread, source.Current.LogUnreadCount, "kendiliğinden açılan okundu saymaz");
+                Assert.IsNull(source.Current.OpenPanel, "açık kayıt kapandı"); Assert.IsNull(source.Current.FieldLog, "telsiz varken evrenin günlüğü kendiliğinden açılmaz"); Assert.IsFalse(log.gameObject.activeSelf);
+                source.Panel("log"); CollectionAssert.AreEqual(new[] { "1 · DRON · sırada" }, Written(), "L bu evre için açar"); Assert.IsFalse(source.Current.FieldLog.Record); Assert.AreEqual(unread, source.Current.LogUnreadCount, "evrenin günlüğü okundu saymaz");
                 source.Panel("log"); Assert.IsFalse(log.gameObject.activeSelf, "L bu evre için kapatır"); source.Panel("log"); CollectionAssert.AreEqual(new[] { "1 · DRON · sırada" }, Written()); Assert.AreEqual(unread, source.Current.LogUnreadCount);
                 B.Phase = "player"; Kit.Republish(source); Assert.IsFalse(log.gameObject.activeSelf, "evre bitince kapanır");
             });

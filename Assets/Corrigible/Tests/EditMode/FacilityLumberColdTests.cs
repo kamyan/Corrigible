@@ -204,20 +204,26 @@ namespace Corrigible.Tests
             Assert.AreEqual("kereste", Baskin.CellAt(D, 6, 3).O?.K);
         }
 
-        /// <summary>Yığın siperdir: makine arkasındaki uzmana değil, yalnız hattında uzman ya da istasyon varsa ateş eder (kayıt 27); yığına
-        /// atış yapılmaz, yığın tutuşmaz. Alev değen yığın bir tur sonra yanıp kalkar.</summary>
+        /// <summary>Yığın siperdir: arkasındaki uzman vurulmaz. Hedefi yığının arkasında kalan atış önündekine, yığına gider (24 Aralık
+        /// 2026) ve onu tutuşturur; darbe yığına işlemez. Alev değen yığın da tutuşur; tutuşan yığın bir tur sonra yanıp kalkar.</summary>
         [Test]
-        public void Pile_IsCover_MachineHoldsFire_FlameLightsIt_BurnsNextTurn()
+        public void Pile_IsCover_ShotAndFlameLightIt_BurnsNextTurn()
         {
             var B = Lumber(out var f);
             var tek = Team(B, "tek", 5, 3);
             int hp = tek.Hp, armor = tek.Armor;
             var dron = Machine(B, "dron", 0, 3, 2);
             dron.Intent = new Baskin.Intent { Kind = "shoot", Dir = 1 };
+            int first = B.Turn;
             Assert.IsTrue(Baskin.EndTurn(B), "ilk tur: " + B.Phase);
-            Assert.AreEqual(0, f.Due, "yığına ateş edilmez");
+            Assert.AreEqual(first + 1, f.Due, "atış yığına gitti, yığın tutuştu");
             Assert.AreEqual((hp, armor), (tek.Hp, tek.Armor), "yığın siper");
+            Assert.AreEqual("kereste", B.Cells[3, 3].O?.K, "darbe işlemez, aynı evrede yanmaz");
             dron.Dead = true;
+            Assert.IsTrue(Baskin.EndTurn(B), "ikinci tur: " + B.Phase);
+            Assert.IsNull(B.Cells[3, 3].O, "atışın tutuşturduğu yığın bir tur sonra yandı");
+            B = Lumber(out f);
+            tek = Team(B, "tek", 5, 3);
             var alev = Machine(B, "alev", 2, 3, 2);
             alev.Intent = new Baskin.Intent { Kind = "flame", Dir = 1 };
             Place(tek, new Baskin.Pt(4, 3));

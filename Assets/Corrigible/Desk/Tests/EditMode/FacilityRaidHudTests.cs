@@ -45,44 +45,12 @@ namespace Corrigible.Desk.Tests
             finally { Object.DestroyImmediate(root); }
         }
 
-        /// <summary>
-        /// Ek5-E5a devri: donanımın çarpıştırıcısı (pano, çağrı anteni, vana) arkasındaki hiçbir karenin ortasını örtmez; yoksa tık ve üstüne gelme
-        /// öndeki kareye gider (direk boyunca uzanan anten kutusu çaprazındaki kareyi kapatıyordu). Kendi kaidesinde ise vurulur.
-        /// </summary>
-        [TestCase("pano")]
-        [TestCase("anten")]
-        [TestCase("vana")]
-        public void DevicePieces_LeaveTheTilesBehindClickable(string kind)
-        {
-            var lib = AssetDatabase.LoadAssetAtPath<RaidPieceLibrary>("Assets/Corrigible/Settings/RaidPieceLibrary.asset");
-            var piece = Object.Instantiate(lib.Object(kind), Vector3.zero, Quaternion.identity);
-            try
-            {
-                Physics.SyncTransforms();
-                var box = piece.GetComponentInChildren<Collider>(); var t = RaidTheme.Active;
-                var look = Quaternion.Euler(t.Number("camera.eulerDeg[0]"), t.Number("camera.eulerDeg[1]"), 0) * Vector3.forward;
-                bool Hits(Vector3 at) => box.Raycast(new Ray(at - look * 20, look), out _, 40);
-                for (int x = -7; x <= 7; x++)
-                    for (int z = -7; z <= 7; z++)
-                        if (x != 0 || z != 0) Assert.IsFalse(Hits(new Vector3(x, 0, z)), $"{kind}: ({x}; {z}) ötedeki karenin ortasını örtüyor");
-                Assert.IsTrue(Hits(new Vector3(0, .2f, 0)), kind + ": kaidesinden seçilir");
-            }
-            finally { Object.DestroyImmediate(piece.gameObject); }
-        }
-
         [Test]
-        public void DevicePieces_FallBackToTheCoolingUnit_NotTheCivilianServer()
+        public void StationPiece_IsTheRelay()
         {
             var lib = AssetDatabase.LoadAssetAtPath<RaidPieceLibrary>("Assets/Corrigible/Settings/RaidPieceLibrary.asset");
             Assert.IsNotNull(lib);
             Assert.AreSame(lib.relay, lib.Object(Baskin.StationKind), "telsiz istasyonu");
-            foreach (var (kind, own, scale) in new[] { ("pano", lib.fusePanel, lib.fusePanelFallbackScale), ("anten", lib.antenna, lib.antennaFallbackScale), ("vana", lib.valve, lib.valveFallbackScale) })
-            {
-                if (own != null) { Assert.AreSame(own, lib.Object(kind), kind); Assert.AreEqual(Vector3.one, lib.FallbackScale(kind), kind); continue; }
-                Assert.IsFalse(lib.HasOwnPiece(kind), kind);
-                Assert.AreSame(lib.cooling, lib.Object(kind), kind + ": yedek parça soğutma ünitesi (sivil sunucu değil)");
-                Assert.AreEqual(scale, lib.FallbackScale(kind), kind);
-            }
         }
     }
 }

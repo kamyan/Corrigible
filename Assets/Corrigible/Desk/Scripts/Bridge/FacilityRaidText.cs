@@ -19,7 +19,7 @@ namespace Corrigible.Desk.Bridge
         /// <summary>
         /// 22 Aralık 2026: kapıda duran kişinin kart satırı (kartın en üstünde; kapıya basan artık kendiliğinden çıkmaz): kaçışta kapı karesinde
         /// duran ve çıkabilen (<see cref="Baskin.CanEnterGate"/>) uzman ya da köpek; değilse null. Değer: tahtada başka uzman kalmıyorsa
-        /// "baskın biter", yük ondaysa "yükle", aynı karede ekip gövdesi yatıyorsa "gövdeyle".
+        /// "baskın biter", yük ondaysa "yükle", sırtında düşen biri varsa "gövdeyle".
         /// </summary>
         public static RaidCardRow ExitCardRow(Baskin.BState B, Baskin.Unit u)
         {
@@ -54,7 +54,7 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Gözcü raporu (oda açılışında; yalnız bulunan satırlar): başlık, makineler türüne göre (birim sırası), kopya dolapları,
-        /// hedef (kaçıştan önce), sağlam donanım, sivil sunucu sayısı, kapı kareleri, menfez çifti, ağır kepenk.
+        /// hedef (kaçıştan önce), sivil sunucu sayısı, kapı kareleri, menfez çifti, ağır kepenk.
         /// Hazırlık satırları Core'un kendi açılış satırlarıdır, yinelenmez.
         /// </summary>
         public static List<RaidLogModel> Spotter(Baskin.BState B)
@@ -79,8 +79,6 @@ namespace Corrigible.Desk.Bridge
                     o.Add(Line(Loc.F("Gözcü · {0}: {1}", Lower(name), Cells(room, g.Select(t => new Baskin.Pt(t.X, t.Y)))), "sys"));
                 }
             }
-            if (B.Room.Device != null && B.Room.DeviceAt is Baskin.Pt d && Baskin.CellAt(B, d.X, d.Y).O?.K == B.Room.Device)
-                o.Add(Line(Loc.F("Gözcü · {0}: {1} · yan hedef", Lower(Loc.T(Baskin.ObjNames[B.Room.Device])), Cell(room, d.X, d.Y)), "good"));
             var stations = Baskin.Stations(B);
             if (stations.Count > 0) o.Add(Line(Loc.F("Gözcü · telsiz istasyonları: {0}", Cells(room, stations.Select(t => new Baskin.Pt(t.X, t.Y)))), "sys"));
             var gates = Baskin.GateTiles(B);
@@ -90,9 +88,7 @@ namespace Corrigible.Desk.Bridge
                 o.Add(Line(Loc.F("Gözcü · menfez: {0} ↔ {1}", Cell(room, vents[0].X, vents[0].Y), Cell(room, vents[1].X, vents[1].Y)), "sys"));
             if (B.Room.Shutter is Baskin.Pt s && Baskin.CellAt(B, s.X, s.Y).T == "wall")
                 o.Add(Line(Loc.F("Gözcü · ağır kepenk: {0}", Cell(room, s.X, s.Y)), "sys"));
-            // Aşama 7: kapalı büyük sandık nişi (iki uzman açar) ve odaya taşınan ya da yatan gövdeler (taşınmazsa ölür)
-            foreach (var niche in Tiles(B, cell => cell.Crate))
-                if (!B.CrateOpen) o.Add(Line(Loc.F("Gözcü · büyük sandık: {0} · iki uzman", Cell(room, niche.X, niche.Y)), "good"));
+            // Aşama 7: odada yatan gövdeler (taşınmazsa ölür)
             foreach (var body in B.Units.Where(FacilityMoveText.Lying))
                 o.Add(Line(Loc.F("Gözcü · yerde: {0} · {1}", FacilityMoveText.Who(body), Cell(room, body.X, body.Y)), "bad"));
             // Aşama 10: YZ'nin önlemleri (çift cidar, koku yayıcı, cıvatalı makine; yalnız bulunanlar)
@@ -107,12 +103,12 @@ namespace Corrigible.Desk.Bridge
         /// rapordan önceki rapor (verilirse orada zaten düşmüş kişi yeniden yazılmaz).
         /// </summary>
         /// <para>Aşama 7: bugünkü satırlardan sonra gövdeler (tesisten çıkarılan), bu
-        /// ziyarette kalkan kepenkler ve açılan büyük sandık (<paramref name="crate"/>: odanın sandık nişi; yoksa karesiz satır).</para>
+        /// ziyarette kalkan kepenkler.</para>
         /// <para>Aşama 12: kenardan düşen (<c>"k"</c>) "Vagondan düştü: … · kare · {n} vardiya" (<paramref name="rules"/>: yatışın dengesi; verilmezse
         /// C# varsayılanı).</para>
         /// <para>Ek 5 (Ek5-A7a): tek oda. Ayraçta pafta numarası yok; yürünen temiz oda, yürüyerek çıkış, ekiple geçen köpek ve tutsak
         /// (GEÇ yok) ve koklanan oda (Ek5-S59) satırları kalktı; AYIR ve takip satırı yok (Ek5-S5).</para>
-        public static List<RaidLogModel> Closed(RaidParams p, RoomReport r, RoomReport previous = null, Baskin.Pt? crate = null, Balance rules = null)
+        public static List<RaidLogModel> Closed(RaidParams p, RoomReport r, RoomReport previous = null, Balance rules = null)
         {
             var o = new List<RaidLogModel>();
             if (r == null) return o;
@@ -134,7 +130,6 @@ namespace Corrigible.Desk.Bridge
                 if (m.Body == 2 && was?.Body != 2) o.Add(Line(Loc.F("{0} tesisten çıkarıldı", PersonName(p, i)), "good"));
             }
             if (r.Opened != null) foreach (int k in r.Opened) o.Add(Line(Loc.F("Kepenk kalktı · {0}", Cell(r.Room, k % Baskin.N, k / Baskin.N)), "good"));
-            if (r.Crate) o.Add(Line(crate is Baskin.Pt c ? Loc.F("Büyük sandık açıldı · {0}", Cell(r.Room, c.X, c.Y)) : Loc.T("Büyük sandık açıldı."), "good"));
             return o;
         }
 
@@ -159,7 +154,7 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Tahtanın kâğıt etiketleri (kare anahtarı y*8+x): menfez karelerinde MENFEZ, kepenkte (hâlâ duvarsa) KEPENK; aşama 7: tutulan iş
-        /// karesinde TUTULUYOR, kapalı sandık nişinde SANDIK, yerdeki yükte YÜK. Örnek tahtada boş. Tahta bunları yalnız üstüne gelinen karede
+        /// karesinde TUTULUYOR, yerdeki yükte YÜK. Örnek tahtada boş. Tahta bunları yalnız üstüne gelinen karede
         /// gösterir (Ek5-D1b). Kapının notu yok: GİRİŞ / ÇIKIŞ kapının tabelasında (Ek5-C5); ileri geçidin GEÇİT'i ve KAPIDA n/m tek odada
         /// kalktı (Ek5-B6a).
         /// </summary>
@@ -174,21 +169,20 @@ namespace Corrigible.Desk.Bridge
                     if (c.Vent > 0 && c.T != "wall") o.Add((y * Baskin.N + x, Loc.T("MENFEZ")));
                     else if (B.HoldId != 0 && B.HoldX == x && B.HoldY == y) o.Add((y * Baskin.N + x, Loc.T("TUTULUYOR")));
                     else if (c.Shutter && c.T == "wall") o.Add((y * Baskin.N + x, Loc.T("KEPENK")));
-                    else if (c.Crate && !B.CrateOpen) o.Add((y * Baskin.N + x, Loc.T("SANDIK")));
                 }
             if (B.CargoX >= 0) o.Add((B.CargoY * Baskin.N + B.CargoX, Loc.T("YÜK")));
             return o;
         }
 
         /// <summary>
-        /// Son çıkışın üzerine gelme kartının "Yerde kalan: …" satırı (Ek5-S82 b): tahtada yatan düşenler ve yere düşmüş yük (karesiyle).
+        /// Son çıkışın üzerine gelme kartının "Yerde kalan: …" satırı (Ek5-S82 b): tahtada yatan (kimsenin taşımadığı) düşenler ve yere düşmüş yük (karesiyle).
         /// Buradan çıkan ekip onları bırakır (gövde taşınmazsa ölür, oda raporunda yük kaybı). Sedye'de çıkan ekip yatanları da götürür: yalnız
         /// yük yazılır (Ek5-S76 a). İkisi de yoksa ve örnek tahtada null.
         /// </summary>
         public static RaidCardRow LeftBehindRow(Baskin.BState B)
         {
             if (B?.Room == null) return null;
-            var left = FacilityMoveText.Stretcher(B) ? new List<string>() : B.Units.Where(FacilityMoveText.Lying).Select(FacilityMoveText.Who).ToList();
+            var left = FacilityMoveText.Stretcher(B) ? new List<string>() : B.Units.Where(b => FacilityMoveText.Lying(b) && Baskin.CarrierOf(B, b) == null).Select(FacilityMoveText.Who).ToList();
             if (B.CargoX >= 0) left.Add(Loc.F("yük ({0})", Cell(RoomOf(B), B.CargoX, B.CargoY)));
             return left.Count == 0 ? null : new RaidCardRow { Icon = "ic_x_s", Text = Loc.F("Yerde kalan: {0}", string.Join(Loc.T(" · "), left)) };
         }
@@ -203,24 +197,6 @@ namespace Corrigible.Desk.Bridge
                 for (int ox = 0; ox < Baskin.N; ox++)
                     if ((ox != x || oy != y) && Baskin.CellAt(B, ox, oy).Vent == vent) return Cell(RoomOf(B), ox, oy);
             return null;
-        }
-
-        /// <summary>
-        /// Donanım kırılınca (vana: kapatılınca) ne olur (dengeden); denge yoksa ya da tür donanım değilse null. Ek 5 (Ek5-A7a, Ek5-S9 a):
-        /// donanım saldırı odasındadır, etkisi aynı baskında sonraki turdan başlar (Core <c>DeviceDown</c>): pano sonraki
-        /// <see cref="Balance.facilityPanelQuietTurns"/> tur uyanma yok, anten sonraki uyanmada <see cref="Balance.facilityAntennaMachines"/>
-        /// makine eksik, vana her görevde sonraki <see cref="Balance.facilityValveStillTurns"/> tur yürüyüş yok (Ek5-V68).
-        /// </summary>
-        public static string DeviceEffect(string kind, Balance b)
-        {
-            if (b == null) return null;
-            switch (kind)
-            {
-                case "pano": return Loc.F("Kırılırsa kopya dolapları sonraki {0} tur makine uyandırmaz.", b.facilityPanelQuietTurns);
-                case "anten": return Loc.F("Kırılırsa sonraki uyanmada {0} makine eksik gelir.", b.facilityAntennaMachines);
-                case "vana": return Loc.F("Yalnız Levye taşıyan kapatır: makineler sonraki {0} tur yürüyemez.", b.facilityValveStillTurns);
-                default: return null;
-            }
         }
 
         /// <summary>Kadronun <paramref name="slot"/>. kişisinin adı; kişisiz kadroda rolün adı (kadro verilmezse Teknisyen, EMP uzmanı,

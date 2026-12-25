@@ -34,7 +34,7 @@ namespace Corrigible.Core
         /// <summary>Kapıya erişim (Ek5-A3a; <see cref="DoorReach"/>).</summary>
         public enum DoorReachState
         {
-            /// <summary>Kapı karesinde duruyor ama çıkmadı (yürüdü, sürükledi, itildi, çekildi, kaydı, koştu ya da kaçış başlarken oradaydı);
+            /// <summary>Kapı karesinde duruyor ama çıkmadı (yürüdü, itildi, çekildi, kaydı, koştu ya da kaçış başlarken oradaydı);
             /// kendi turunda kartın Çık satırıyla (<see cref="EnterGate"/>) çıkar.</summary>
             AtDoor,
             /// <summary>Bu tur kendi yürüyüşüyle (<see cref="Reachable"/>) bir kapı karesine basabilir: basınca kapıda durur, Çık ile çıkar
@@ -85,10 +85,10 @@ namespace Corrigible.Core
             B != null && u != null && B.Phase == "player" && OnBoard(u) && u.Side == 'p' && IsGateTile(B, u.X, u.Y) && (IsSpecialist(u) || IsDog(u) && IsFinalExit(B));
 
         /// <summary>
-        /// Kapıdan çıkış (22 Aralık 2026: kartın Çık satırı; kapıya basan artık kendiliğinden çıkmaz): kapı karesinde duran (yürüyerek, sürükleyerek,
+        /// Kapıdan çıkış (22 Aralık 2026: kartın Çık satırı; kapıya basan artık kendiliğinden çıkmaz): kapı karesinde duran (yürüyerek,
         /// itilerek, çekilerek, kayarak ya da kurulumda gelen) uzman ve tesisin girişinde köpek kendi turunda adım harcamadan çıkar (<see cref="Evacuate"/>;
-        /// kapı kareleri yalnız kaçışta vardır). Uzmanın kapıya sürüklediği ve hâlâ onun karesinde yatan gövde onunla çıkar (Out;
-        /// <see cref="GateBodyOf"/>); kapıda kendiliğinden düşmüş gövde gitmez. Son uzman çıkınca tesisin girişinde kapıda duran köpek de onunla
+        /// kapı kareleri yalnız kaçışta vardır). Uzmanın sırtındaki gövde onunla çıkar (Out;
+        /// <see cref="GateBodyOf"/>); kapıda yatan gövde gitmez. Son uzman çıkınca tesisin girişinde kapıda duran köpek de onunla
         /// çıkar (köpek tek başına tahtada kalıp yükü kaybettirmesin; eskiden kapıya basınca çıkmıştı). Moved/Acted'e bakmaz, değiştirmez. Geri alınır.
         /// </summary>
         public static bool EnterGate(BState B, int uid)
@@ -96,23 +96,20 @@ namespace Corrigible.Core
             var u = ById(B, uid);
             if (!CanEnterGate(B, u)) return false;
             Snapshot(B);
-            var body = GateBodyOf(B, u);
             Evacuate(B, u);
-            if (body != null) body.Out = true;
-            u.GateBody = 0;
             if (IsSpecialist(u) && !Alive(B, 'p').Any(IsSpecialist) && !B.Units.Any(v => IsSpecialist(v) && !v.Dead && v.Cab))
                 foreach (var dog in B.Units.Where(v => IsDog(v) && CanEnterGate(B, v)).ToList()) Evacuate(B, dog);
             CheckEscape(B);
             return true;
         }
 
-        /// <summary>Çık'ta uzmanla çıkacak gövde (22 Aralık 2026): uzmanın kapıya sürüklediği (<see cref="Unit.GateBody"/>), hâlâ yatan, tesiste ve
-        /// uzmanın karesinde duran ekip uzmanı; yoksa null. Sunum (kartın Çık satırının "gövdeyle" değeri) da bunu okur.</summary>
+        /// <summary>Uzmanın sırtındaki, onunla çıkacak gövde (<see cref="Unit.Carry"/>); yoksa null. Sunum (kartın Çık satırının "gövdeyle"
+        /// değeri) da bunu okur.</summary>
         public static Unit GateBodyOf(BState B, Unit u)
         {
-            if (B == null || u == null || u.GateBody == 0 || !IsSpecialist(u)) return null;
-            var body = ById(B, u.GateBody);
-            return body != null && body.Dead && !body.Out && !body.Overboard && body.Side == 'p' && IsSpecialist(body) && body.X == u.X && body.Y == u.Y ? body : null;
+            if (B == null || u == null || u.Carry == 0 || !IsSpecialist(u)) return null;
+            var body = ById(B, u.Carry);
+            return LyingBody(body) ? body : null;
         }
 
         /// <summary>Zorluk kademesinin makine eki: kademe başına bir, takviye bölgesinde bir, sertleştirilmiş sunucu görevinde ek.</summary>

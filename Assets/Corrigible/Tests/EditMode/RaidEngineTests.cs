@@ -28,13 +28,14 @@ namespace Corrigible.Tests
         // Baskin.SlamWall): tohum 99'un savaşı yine aynı; (5,3) duvarı ikinci vuruşu da alıp yıkılır (|W53:1 yerine |r53). Tohum 14 değişmedi.
         // Kayıt 28 (21 Aralık 2026, Kanca hedefi kullananın yanına kadar çeker): tohum 14'ün 3. turdan sonrası yeniden arandı (ışın araması,
         // en erken 5. tur): EMP uzmanı iter, Analist dronu kancayla yanına çekip vurur, 4. turda kancayla kapı karesine atlayıp yükle çıkar,
-        // EMP uzmanı 5. turda çıkar.
+        // EMP uzmanı 5. turda çıkar. 24 Aralık 2026 (hedefi hattan çekilen makine önündekine vurur): tohum 14 değişmedi; tohum 99'un savaşı
+        // aynı turda kazanılır, hedefi kaçan bir atış (7,7)'deki kopya dolabını kırar (spawner77 imzadan çıktı), dron37 yerine dron52 uyanır.
         [TestCase(14,
             "m4.1.2 a4.2.2 m5.1.3 a5.6.3 m6.3.2 a6.1.2 e m5.0.3 a5.5.3 m6.5.4 a6.6.4 m4.0.2 e m5.0.5 a5.5.5 m6.3.3 a6.3.5 e a5.4.5 m6.3.2 a6.0.2 e m5.0.2",
             "won|t5|c4|rs1575801039|k6|dron12:2,bakim43:0x,dron37:0x,tek02:2o,emp02:3o,ana02:1o,dron74:0x,dron65:0x,dron34:2,bakim47:2|spawner70:2,civ15:1,spawner77:2|W24:1")]
         [TestCase(99,
             "m4.1.2 a4.2.2 a5.4.1 m6.3.2 a6.1.2 e m5.0.3 a5.5.3 m6.5.4 a6.6.4 m4.0.2 e m6.6.7 a6.1.7 a5.3.3 e m6.5.4 a6.6.4 m5.0.6 a5.5.6 e m6.4.2 a6.0.2 m5.0.5 a5.5.5 e m5.0.2",
-            "won|t6|c4|rs1575801124|k6|dron43:0x,bakim65:0x,dron27:0x,tek02:2o,emp02:3o,ana02:1o,bakim64:0x,dron36:2,dron37:2|spawner70:2,civ15:1,spawner77:2|r53")]
+            "won|t6|c4|rs1575801124|k6|dron43:0x,bakim65:0x,dron27:0x,tek02:2o,emp02:3o,ana02:1o,bakim64:0x,dron36:2,dron52:2|spawner70:2,civ15:1|r53")]
         public void LootRaid_SameMovesGiveSameBattle(int seed, string moves, string expected)
         {
             var state = Baskin.Create(new RaidParams { Seed = seed, MissionKind = "loot" });
@@ -375,9 +376,10 @@ namespace Corrigible.Tests
             Assert.AreEqual(2, state.Cells[6, 6].O.Hp, "rafa dokunulmaz");
         }
 
-        /// <summary>Oyuncu hattan çekilir ve hatta başka hedef kalmazsa makine ateşini tutar: atış duvara ya da nesneye gitmez.</summary>
+        /// <summary>Oyuncu hattan çekilir ve hatta başka hedef kalmazsa makine ateşini tutmaz (24 Aralık 2026): atış aynı yönde önündekine,
+        /// burada soğutma ünitesine gider; ünite kırılır ve patlar.</summary>
         [Test]
-        public void Machine_HoldsFire_WhenNothingIsLeftInTheLine()
+        public void Machine_TargetLeftTheLine_HitsWhatIsAhead()
         {
             var state = OpenCargoFixture();
             var drone = state.Units.First(u => u.Type == "dron");
@@ -389,15 +391,21 @@ namespace Corrigible.Tests
             state.Cells[3, 5].O = new Baskin.Obj { K = "cool", Hp = 1, Max = 1 };
             state.Spawns.Clear();
             Assert.IsFalse(Baskin.Intents(state).Single().Held);
+            Assert.IsFalse(Baskin.Intents(state).Single().Ahead, "hedef hatta");
             Assert.IsTrue(Baskin.DoMove(state, team[0].Id, 2, 4));
-            Assert.IsTrue(Baskin.Intents(state).Single().Held, "hatta hedef yok: ateş tutulur");
+            var iv = Baskin.Intents(state).Single();
+            Assert.IsFalse(iv.Held, "hedef kaçtı: ateş tutulmaz");
+            Assert.IsTrue(iv.Ahead && !iv.Pushed && iv.HasTarget && !iv.TargetNone, "önündekine");
+            Assert.AreEqual((5, 3), (iv.TargetX, iv.TargetY), "hattın durduğu ünite");
             Assert.IsTrue(Baskin.EndTurn(state));
-            Assert.AreEqual(1, state.Cells[3, 5].O.Hp, "soğutma ünitesi vurulmadı");
+            Assert.IsNull(state.Cells[3, 5].O, "soğutma ünitesi vuruldu ve kırıldı");
+            Assert.IsTrue(state.FxList.Any(f => f.K == "break" && f.Obj == "cool" && f.X == 5 && f.Y == 3));
         }
 
-        /// <summary>Hat tahtanın kenarında boş biterse de makine ateşini tutar: boş kareye atış canlandırılmaz. Çekecek birimi kalmayan da.</summary>
+        /// <summary>Hat tahtanın kenarında ya da menzilin sonunda boş biterse saldırı boşa gider (24 Aralık 2026; ateş tutulmaz): makine
+        /// hattın son karesine saldırır, kimse vurulmaz. Çekecek birimi kalmayan da.</summary>
         [Test]
-        public void Machine_HoldsFire_WhenTheOpenLineEndsAtTheEdge([Values("shoot", "lock", "pull")] string kind)
+        public void Machine_TargetLeft_OpenLine_FiresIntoNothing([Values("shoot", "lock", "pull")] string kind)
         {
             var state = OpenCargoFixture();
             foreach (var c in state.Cells) c.O = null;
@@ -409,9 +417,60 @@ namespace Corrigible.Tests
             team[0].X = 2; team[0].Y = 3; team[1].X = 7; team[1].Y = 0; team[2].X = 7; team[2].Y = 7;
             Assert.IsFalse(Baskin.Intents(state).Single().Held);
             Assert.IsTrue(Baskin.DoMove(state, team[0].Id, 2, 4));
-            Assert.IsTrue(Baskin.Intents(state).Single().Held, "hatta kimse yok");
+            var iv = Baskin.Intents(state).Single();
+            Assert.IsFalse(iv.Held, "hatta kimse yok ama ateş tutulmaz");
+            Assert.IsTrue(iv.Ahead && iv.HasTarget && iv.TargetNone, "boş hat");
+            Assert.AreEqual(kind == "lock" ? (4, 3) : kind == "pull" ? (4, 3) : (7, 3), (iv.TargetX, iv.TargetY), "hattın menzil içindeki son karesi");
+            int hp = team[0].Hp;
             Assert.IsTrue(Baskin.EndTurn(state));
-            Assert.IsFalse(state.FxList.Any(f => f.K == "attack"), "boş kareye atış yok");
+            Assert.IsTrue(state.FxList.Any(f => f.K == "attack" && f.Unit == drone.Id && f.X == iv.TargetX && f.Y == iv.TargetY), "boşa saldırı");
+            Assert.AreEqual(hp, team[0].Hp, "kaçan vurulmadı");
+        }
+
+        /// <summary>24 Aralık 2026 (geliştiricinin sözü: "o hatta karşısına ne çıkarsa ona saldırmaya devam etsin, daha uzaktaysa da"): dronun
+        /// hedefi hattan çekilince atış hattın sonuna dek gider, karşısına çıkan ilk birimi vurur; uzaktaki uzman da vurulur. Hatta birim
+        /// kaldığı için bu olağan atıştır (kayıt 27'den beri de böyleydi); hatta birim kalmayınca önündekine gider (öbür testler).</summary>
+        [Test]
+        public void Drone_TargetLeft_ShotHitsTheFarUnitInTheLine()
+        {
+            var state = OpenCargoFixture();
+            foreach (var c in state.Cells) c.O = null;
+            state.Spawns.Clear();
+            var drone = state.Units.First(u => u.Type == "dron");
+            drone.Dead = false; drone.X = 0; drone.Y = 3; drone.Hp = 2;
+            drone.Intent = new Baskin.Intent { Kind = "shoot", Dir = 1 };
+            var team = state.Units.Where(u => u.Side == 'p').ToArray();
+            team[0].X = 2; team[0].Y = 3; team[1].X = 7; team[1].Y = 3; team[2].X = 7; team[2].Y = 7;
+            Assert.AreEqual((2, 3), (Baskin.Intents(state).Single().TargetX, Baskin.Intents(state).Single().TargetY), "önce yakındaki");
+            Assert.IsTrue(Baskin.DoMove(state, team[0].Id, 2, 4));
+            var iv = Baskin.Intents(state).Single();
+            Assert.IsFalse(iv.Held);
+            Assert.IsTrue(iv.HasTarget && !iv.TargetNone && !iv.Ahead, "hatta biri var: olağan atış");
+            Assert.AreEqual((7, 3), (iv.TargetX, iv.TargetY), "hattın öbür ucundaki uzman");
+            int near = team[0].Hp, far = team[1].Hp + team[1].Armor;
+            Assert.IsTrue(Baskin.EndTurn(state));
+            Assert.AreEqual(near, team[0].Hp, "kaçan vurulmadı");
+            Assert.Less(team[1].Hp + team[1].Armor, far, "uzaktaki vuruldu");
+        }
+
+        /// <summary>Önünde tahtada kare olmayan saldırı (kıyıda dışarı bakan atış, kilit, yakın vuruş) ve çevresi boş Patlayan ateşini tutar.</summary>
+        [Test]
+        public void Machine_HoldsFire_WhenNothingIsInFront([Values("shoot", "lock", "melee", "blast")] string kind)
+        {
+            var state = OpenCargoFixture();
+            foreach (var c in state.Cells) c.O = null;
+            state.Spawns.Clear();
+            var drone = state.Units.First(u => u.Type == "dron");
+            drone.Dead = false; drone.X = 0; drone.Y = 3; drone.Hp = 2;
+            drone.Intent = new Baskin.Intent { Kind = kind, Dir = 3 };
+            var team = state.Units.Where(u => u.Side == 'p').ToArray();
+            team[0].X = 2; team[0].Y = 3; team[1].X = 7; team[1].Y = 0; team[2].X = 7; team[2].Y = 7;
+            var iv = Baskin.Intents(state).Single();
+            Assert.IsTrue(iv.Held, "önünde kare yok ya da çevresi boş");
+            Assert.IsFalse(iv.Ahead);
+            Assert.IsTrue(Baskin.EndTurn(state));
+            Assert.IsFalse(state.FxList.Any(f => f.K == "attack" && f.Unit == drone.Id), "saldırı yok");
+            Assert.IsFalse(drone.Dead, "Patlayan patlamadı");
         }
 
         /// <summary>İstasyona işlemeyen makine (kilit) istasyona değil ekibe yürür; vuran makine yakındaki istasyona yürür.</summary>

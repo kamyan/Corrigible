@@ -287,5 +287,23 @@ namespace Corrigible.Desk.Tests
             Assert.Greater(ruleCards, 0, "kural kartı görüldü");
             var report = new StringBuilder(cards + " kart (" + ruleCards + " kural kartı), en çok " + most + " satır; düşen " + dropped.Count); foreach (var d in dropped) report.Append("\n" + d.Value + " × " + d.Key); TestContext.WriteLine(report);
         }
+
+        /// <summary>24 Aralık 2026: tahta önizlemede makine başına birleşir. Nişanı değişen makine (hedefi kaçan önündekine, önündekine giden makinenin
+        /// hattına biri girdi) hamle sonrası niyetiyle, değişmeyen ve önizlemede olmayan (düşen) makine bugünküyle gösterilir.</summary>
+        [Test]
+        public void ShownIntents_MergesPerMachine()
+        {
+            Baskin.IntentView I(int unit, int tx, int ty, bool ahead = false, bool none = false) =>
+                new Baskin.IntentView { Unit = unit, FromX = 0, FromY = unit, TargetX = tx, TargetY = ty, HasTarget = true, TargetNone = none, Ahead = ahead, Kind = "shoot" };
+            var live = new List<Baskin.IntentView> { I(1, 7, 1, ahead: true), I(2, 2, 2), I(3, 3, 3), I(4, 4, 4) };
+            var after = new List<Baskin.IntentView> { I(1, 5, 1), I(2, 7, 2, ahead: true, none: true), I(3, 3, 3) };
+            var shown = RaidDataSource.ShownIntents(live, after);
+            Assert.AreEqual(4, shown.Count);
+            Assert.AreSame(after[0], shown[0], "önündekine giden makinenin hattına biri girdi: hamle sonrası ok");
+            Assert.AreSame(after[1], shown[1], "hedefi kaçtı: boş hatta");
+            Assert.AreSame(live[2], shown[2], "değişmedi");
+            Assert.AreSame(live[3], shown[3], "önizlemede düştü: bugünkü ok kalır (iptal çarpısı)");
+            Assert.AreSame(live, RaidDataSource.ShownIntents(live, null));
+        }
     }
 }

@@ -1639,7 +1639,7 @@ namespace Corrigible.Tests
                         hurt[i] = roll == 1 && !success ? squad[i].Hp - 1 : squad[i].Hp > 1 ? lost : 0;
                     }
                     if (success && !fates.Contains(0)) fates[0] = 0;
-                    // Ek5-A3c (tek oda, Ek5-S7 c): kurtarılan (3) kapıdan sürüklenerek çıkar, sürükleyen onunla çıkar; her kurtarılan için
+                    // Ek5-A3c (tek oda, Ek5-S7 c): kurtarılan (3) kapıdan taşınarak çıkar, taşıyan onunla çıkar; her kurtarılan için
                     // bir 0 kaderli uzman gerekir, fazlası (sondan) ayakta döner. Zar sırası aynı
                     for (int i = squad.Count - 1; success && i >= 0 && fates.Count(f => f == 3) > fates.Count(f => f == 0); i--)
                         if (fates[i] == 3) fates[i] = 0;

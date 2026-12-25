@@ -141,23 +141,8 @@ namespace Corrigible.Desk.Bridge
                 d.Results.Add(new OperationRow { Label = Loc.T("YZ karşı saldırısı"), Value = SectorLabel(sim, reward.Counterattack), Tone = OperationTone.Alert });
             // Tesis aşama 11 (§8.1): başarısız baskın eşiğe vardırdıysa kuşatma kurulur; satır karşı saldırınınkinin yerinde
             else if (FacilityDefenseText.SiegeRow(sim, reward) is OperationRow siege) d.Results.Add(siege);
-            // Tesis (kartlı yol): büyük sandık açıldıysa bölge satırından hemen sonra ödülü; kâğıdın yuvası aşılırsa değişmemiş
-            // (bilgi taşımayan) YZ alarmı satırı düşer
-            OperationRow crate = null;
-            if (log.Success && reward?.BigCrate == true)
-            {
-                crate = new OperationRow
-                {
-                    Label = Loc.T("Büyük sandık"),
-                    Value = Loc.F("+{0} metal · +{1} devre", sim.B.facilityBigCrateMetal, sim.B.facilityBigCrateCircuits),
-                    Tone = OperationTone.Good,
-                };
-                d.Results.Insert(1, crate);
-                if (d.Results.Count > OperationReportData.MaxResults && alarm != null && alarm.Tone == OperationTone.Neutral)
-                    d.Results.Remove(alarm);
-            }
             // Tesis aşama 9 (§7.6, §8; K33): ekipman satırı (kelepçe, köpek) ve bölgeyi tamamlayan baskında bekleyen sunucu ödülü. Yuva
-            // aşılırsa önce değişmemiş YZ alarmı, sonra ekipman satırı, sonra büyük sandık düşer; ödül satırı düşmez
+            // aşılırsa önce değişmemiş YZ alarmı, sonra ekipman satırı düşer; ödül satırı düşmez
             var gear = GearRow(sim, reward);
             if (gear != null) d.Results.Add(gear);
             var server = FacilityRewardText.ReportRow(sim, log);
@@ -168,7 +153,6 @@ namespace Corrigible.Desk.Bridge
             }
             if (d.Results.Count > OperationReportData.MaxResults && alarm != null && alarm.Tone == OperationTone.Neutral) d.Results.Remove(alarm);
             if (d.Results.Count > OperationReportData.MaxResults && gear != null) d.Results.Remove(gear);
-            if (d.Results.Count > OperationReportData.MaxResults && server != null && crate != null) d.Results.Remove(crate);
             // Ödül satırı yer bulamazsa (olağan başarılı raporda yedi satır dolu): bilgi taşımayan "0" sivil satırı, sonra karşı saldırı
             // olmayan YZ alarmı satırı düşer (alarm CRT'de ve sayaçta görünür)
             if (d.Results.Count > OperationReportData.MaxResults && server != null && log.Collateral <= 0) d.Results.Remove(civilians);
@@ -403,18 +387,12 @@ namespace Corrigible.Desk.Bridge
             return t;
         }
 
-        /// <summary>KAZANÇ: sıfır olmayan kazançlar tek satırda ("ERZAK +3 · METAL +2 …"), büyük sandık ayrı satır; başarısızda "—".</summary>
+        /// <summary>KAZANÇ: sıfır olmayan kazançlar tek satırda ("ERZAK +3 · METAL +2 …"); başarısızda "—".</summary>
         static OperationBlock GainsBlock(OperationReportData d, Simulation sim, RaidLogEntry log, LiberationRaidReward reward)
         {
             var b = new OperationBlock { Title = d.GainsTitle };
             string gains = JoinDot(d.Gains.Where(g => !g.Zero).Select(g => Loc.F("{0} {1}", g.Label, g.Value)));
             b.Lines.Add(new OperationLine { Text = gains ?? "—", Tone = gains == null ? OperationTone.Neutral : OperationTone.Plain });
-            if (log.Success && reward?.BigCrate == true && !d.Defense)
-                b.Lines.Add(new OperationLine
-                {
-                    Text = Loc.F("{0}: {1}", Loc.T("Büyük sandık"), Loc.F("+{0} metal · +{1} devre", sim.B.facilityBigCrateMetal, sim.B.facilityBigCrateCircuits)),
-                    Tone = OperationTone.Good,
-                });
             return b;
         }
 

@@ -159,7 +159,7 @@ namespace Corrigible.Desk.Tests
         {
             string person = Widest(CandidateData.Names.Concat(CandidateData.Founders)), role = Widest(Baskin.UnitTypes.Values.Where(u => u.Side == 'p').Select(u => u.Name)), gear = Widest(Baskin.GearActionKinds.Select(FacilityGearText.Name));
             var rows = new[] { Row(Loc.T("Hareket"), Loc.F("{0} kare", 4)), Row(Loc.T("EMP atışı"), Loc.F("menzil {0}", "2–5")), Row(Loc.T("Zırh plakası")) };
-            var moves = new[] { Loc.T("Pusu"), Loc.T("Koşu darbesi"), Loc.F("Sürükle: {0}", person), Loc.T("Fırlat"), Loc.T("Büyük sandığı aç"), Loc.T("Menfez") }.Select(x => Row(x)).ToArray();
+            var moves = new[] { Loc.T("Pusu"), Loc.T("Koşu darbesi"), Loc.F("Yere bırak: {0}", person), Loc.T("Fırlat"), Loc.T("Kepengi kaldır"), Loc.T("Menfez") }.Select(x => Row(x)).ToArray();
             void Full(RaidViewModel v) { v.Team[1] = Person('S', person, role); v.Team[1].Carrying = true; Pick(v, 1, rows); v.GearRows = new[] { Row(gear, Loc.F("×{0}", 1)) }; v.GearKey = 0; v.ActionRows = moves; v.ActionKey = 0; }
             var card = Machine(Loc.F("{0} · {1}", Loc.T("patlar · çevresine −1"), Loc.F("sıra {0}", 12)), Loc.T("Bitişik kareye vurur (2 hasar) ya da hasarlı hedef dolabı onarır."), Loc.T("Zırh"));
             var refused = News(RaidEventKind.Rejected, reason: Loc.T("Takip ve AYIR yalnız Katar vagonunun dönüş geçişinde olur."));

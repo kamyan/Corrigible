@@ -378,11 +378,10 @@ namespace Corrigible.Tests
             Baskin.Pt Pick(List<Baskin.Pt> from) => from[(int)(r.Next() * from.Count)];
             void Add(string kind, Baskin.Pt t, int hp = 0) =>
                 o.Add(new FacilityMark { Room = room.Id, Kind = kind, X = t.X, Y = t.Y, Hp = hp, Max = hp + 1, Day = 1 });
-            var walls = tiles.Where(t => cells[t.Y, t.X].T == "wall" && !cells[t.Y, t.X].Shutter && !cells[t.Y, t.X].Crate).ToList();
+            var walls = tiles.Where(t => cells[t.Y, t.X].T == "wall" && !cells[t.Y, t.X].Shutter).ToList();
             for (int i = 0; i < 2 && walls.Count > 0; i++) Add(FacilityMarks.Wall, Pick(walls));
             var shutters = tiles.Where(t => cells[t.Y, t.X].Shutter).ToList();
             if (shutters.Count > 0) Add(FacilityMarks.Shutter, Pick(shutters));
-            if (room.DeviceAt is Baskin.Pt d) Add(FacilityMarks.Device, d);
             foreach (var t in tiles.Where(t => cells[t.Y, t.X].O?.K == "cool" || cells[t.Y, t.X].O?.K == "spawner")) Add(cells[t.Y, t.X].O.K, t);
             var floors = tiles.Where(t => cells[t.Y, t.X].T == "floor").ToList();
             var kinds = new[] { FacilityMarks.Wire, FacilityMarks.Plank, FacilityMarks.Scrap };

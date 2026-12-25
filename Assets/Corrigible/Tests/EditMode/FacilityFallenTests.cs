@@ -8,13 +8,13 @@ using static Corrigible.Tests.FacilityKit;
 namespace Corrigible.Tests
 {
     /// <summary>
-    /// Tesis baskınında düşen kişi (aşama 6, Docs/TESIS-BASKINLARI-TASARIMI.md §4.3–4.4, §3.6): gövde tahtada kalır, sürükleme
-    /// (bıraktığı kare, menzil, kapı, tesisin girişi, geri alma), yerdeki yük (düşme, alma, odada kalma), oda raporunun yeni parçaları,
+    /// Tesis baskınında düşen kişi (aşama 6, Docs/TESIS-BASKINLARI-TASARIMI.md §4.3–4.4, §3.6): gövde tahtada kalır, taşıma
+    /// (25 Aralık 2026, eski sürüklemenin yerine: sırtlama, aynı kare, yalnız yürüme, yavaş menzil, yere bırakma, tesisin girişi, geri alma), yerdeki yük (düşme, alma, odada kalma), oda raporunun yeni parçaları,
     /// zincirde taşıma ve dönüşte yerleştirme, temiz odadan toplama, yürüyerek çıkış, ölüm kuralının tablo satırları ve kayıt.
     /// Motor testleri olaysız kurulur ve makineleri kapatır.
     /// <para>Ek5-A3c (sürüm 16, tek oda; Ek5-S5, Ek5-S7 c): baskının tek tahtası saldırı odasıdır. Kaçıştan önce kapı karesi yoktur; kaçışta
     /// batı girişi tesisin girişidir (kapıya basan Çık ile çıkar). Sonraki oda, dönüş tahtası, GEÇ ve temiz odadan toplama yoktur: düşen yalnız
-    /// kapıdan sürüklenerek (<c>Body</c> 2) ya da son nefesle tesisin girişinde çıkarılır; yerde kalan ölür. Zincir testleri buna göre
+    /// kapıdan taşınarak (<c>Body</c> 2) ya da son nefesle tesisin girişinde çıkarılır; yerde kalan ölür. Zincir testleri buna göre
     /// yeniden yazıldı (eski adları her testin belgesinde).</para>
     /// </summary>
     public class FacilityFallenTests
@@ -55,30 +55,38 @@ namespace Corrigible.Tests
             return (p, reps, H);
         }
 
-        /// <summary>Uzmanı bir kapı karesinin boş komşusuna, gövdeyi aynı kareye koyar, kapıya sürükler ve Çık der (22 Aralık 2026; Assert).</summary>
-        static void DragToGate(Baskin.BState B, Baskin.Unit dragger, Baskin.Unit body)
+        /// <summary>Uzmanı bir kapı karesinin boş komşusuna, gövdeyi aynı kareye koyar; sırtlar, kapıya yürür ve Çık der (Assert).</summary>
+        static void CarryToGate(Baskin.BState B, Baskin.Unit bearer, Baskin.Unit body)
         {
             foreach (var g in Baskin.GateTiles(B))
             {
                 if (Baskin.UnitAt(B, g.X, g.Y) != null) continue;
                 var n = FreeNeighbor(B, g);
                 if (n == null) continue;
-                Place(dragger, n.Value);
+                Place(bearer, n.Value);
                 Place(body, n.Value);
-                Assert.IsTrue(Baskin.DoAction(B, dragger.Id, Baskin.ActDrag, g.X, g.Y, body.Id), "kapıya sürükleme: " + B.Room.Id);
-                // 22 Aralık 2026: ikisi kapıda durur; sürükleyenin Çık'ı gövdeyle çıkarır
-                Assert.IsFalse(dragger.Out || body.Out, "kapıda durur: " + B.Room.Id);
-                Assert.IsTrue(Baskin.EnterGate(B, dragger.Id), "Çık: " + B.Room.Id);
+                Assert.IsTrue(Carry(B, bearer, body), "sırtlama: " + B.Room.Id);
+                Assert.IsTrue(Baskin.DoMove(B, bearer.Id, g.X, g.Y), "kapıya taşıma: " + B.Room.Id);
+                // 22 Aralık 2026: ikisi kapıda durur; taşıyanın Çık'ı gövdeyle çıkarır
+                Assert.IsFalse(bearer.Out || body.Out, "kapıda durur: " + B.Room.Id);
+                Assert.IsTrue(Baskin.EnterGate(B, bearer.Id), "Çık: " + B.Room.Id);
                 return;
             }
-            Assert.Fail("kapıya sürükleme yeri yok: " + B.Room.Id);
+            Assert.Fail("kapıya taşıma yeri yok: " + B.Room.Id);
         }
 
-        /// <summary>Öbür ayaktakiler kapıya girer, sonra <paramref name="dragger"/> gövdeyi kapıya sürükler.</summary>
-        static void DragOut(Baskin.BState B, Baskin.Unit dragger, Baskin.Unit body)
+        /// <summary>Gövdeyi sırtlar (hedef gövdenin karesi).</summary>
+        static bool Carry(Baskin.BState B, Baskin.Unit bearer, Baskin.Unit body) =>
+            Baskin.DoAction(B, bearer.Id, Baskin.ActCarry, body.X, body.Y, body.Id);
+
+        /// <summary>Taşıyan gövdeyi yere bırakır.</summary>
+        static bool Drop(Baskin.BState B, Baskin.Unit bearer) => Baskin.DoAction(B, bearer.Id, Baskin.ActDrop, bearer.X, bearer.Y);
+
+        /// <summary>Öbür ayaktakiler kapıya girer, sonra <paramref name="bearer"/> gövdeyi kapıdan çıkarır.</summary>
+        static void CarryOut(Baskin.BState B, Baskin.Unit bearer, Baskin.Unit body)
         {
-            foreach (var u in Standing(B).Where(u => u != dragger).ToList()) ToGate(B, u);
-            DragToGate(B, dragger, body);
+            foreach (var u in Standing(B).Where(u => u != bearer).ToList()) ToGate(B, u);
+            CarryToGate(B, bearer, body);
         }
 
         // ---------- Tahta: gövde ----------
@@ -99,141 +107,232 @@ namespace Corrigible.Tests
             Assert.AreEqual((x, y), (body.X, body.Y), "makine evresinden sonra yerinde");
         }
 
-        // ---------- Sürükleme ----------
+        // ---------- Taşıma (25 Aralık 2026) ----------
+        /// <summary>Sırtlama: gövde taşıyanın karesine gelir, yetenek harcanır ama yürüyüş durur; yürüyünce gövde onunla gider. Taşıyan yalnız
+        /// yürür: yetenek ve öbür hamleler kapalı, tek hamlesi yere bırakmak.</summary>
         [Test]
-        public void Drag_BodyToLeftTile()
+        public void Carry_SameTile_ThenOnlyWalks()
         {
             int tested = 0;
             foreach (var wing in Wings.Take(12))
             {
                 var (_, _, B) = Entry(wing);
-                var dragger = BySlot(B, 0); var body = BySlot(B, 1);
+                var bearer = BySlot(B, 0); var body = BySlot(B, 1);
+                int ox = body.X, oy = body.Y;
                 Down(B, body);
-                CollectionAssert.Contains(Baskin.DragBodies(B, dragger), body.Id);
-                int range = Math.Max(3, (dragger.MoveRange > 0 ? dragger.MoveRange : Baskin.UnitTypes[dragger.Type].Move) - B.Moves.DragCost);
-                var targets = Baskin.ActionTargets(B, dragger, Baskin.ActDrag, body.Id);
-                Assert.IsNotEmpty(targets, wing[0].Id);
-                foreach (int steps in new[] { 1, 2 })
-                {
-                    var cand = targets.Where(q => Baskin.WalkPath(B, dragger, range, q.X, q.Y).Count == steps + 1 && !Baskin.IsGateTile(B, q.X, q.Y)).ToList();
-                    if (cand.Count == 0) continue;
-                    var t = cand[0];
-                    var C = B.Clone();
-                    var cu = C.Units.First(u => u.Id == dragger.Id); var cb = C.Units.First(u => u.Id == body.Id);
-                    var path = Baskin.WalkPath(C, cu, range, t.X, t.Y);
-                    var left = path[path.Count - 2];
-                    Assert.IsTrue(Baskin.DoAction(C, cu.Id, Baskin.ActDrag, t.X, t.Y, cb.Id));
-                    Assert.AreEqual((t.X, t.Y), (cu.X, cu.Y));
-                    Assert.AreEqual((left.X, left.Y), (cb.X, cb.Y), wing[0].Id + ": gövde bıraktığı karede");
-                    if (steps == 1) Assert.AreEqual((dragger.X, dragger.Y), (cb.X, cb.Y), "tek adımda başlangıç karesi");
-                    Assert.IsTrue(cu.Moved && cu.Acted, "yürüyüş ve yetenek harcanır");
-                    Assert.IsFalse(Baskin.CanAct(C, cu));
-                    Assert.IsTrue(cb.Dead && !cb.Out);
-                    var fx = C.FxList.Single(f => f.K == "drag");
-                    Assert.AreEqual(cb.Id, fx.Unit);
-                    Assert.AreEqual((body.X, body.Y, cb.X - body.X, cb.Y - body.Y), (fx.X, fx.Y, fx.Dx, fx.Dy));
-                    tested++;
-                }
+                CollectionAssert.Contains(Baskin.CarryBodies(B, bearer), body.Id);
+                CollectionAssert.AreEqual(new[] { (ox, oy) }, Baskin.ActionTargets(B, bearer, Baskin.ActCarry, body.Id).Select(t => (t.X, t.Y)), "hedef gövdenin karesi");
+                string plain = Baskin.Signature(B);
+                Assert.IsTrue(Carry(B, bearer, body), wing[0].Id);
+                Assert.AreEqual(body.Id, bearer.Carry);
+                Assert.AreSame(bearer, Baskin.CarrierOf(B, body));
+                Assert.AreEqual((bearer.X, bearer.Y), (body.X, body.Y), "aynı kare");
+                Assert.AreNotEqual(plain, Baskin.Signature(B), "taşıma imzada");
+                var fx = B.FxList.Single(f => f.K == "carry");
+                Assert.AreEqual((body.Id, bearer.Id, ox, oy, bearer.X - ox, bearer.Y - oy), (fx.Unit, fx.N, fx.X, fx.Y, fx.Dx, fx.Dy));
+                Assert.IsTrue(bearer.Acted && !bearer.Moved, "yetenek harcanır, yürüyüş kalır");
+                Assert.IsTrue(Baskin.CanMove(B, bearer) && !Baskin.CanAct(B, bearer));
+                var t = Baskin.Reachable(B, bearer).First();
+                Assert.IsTrue(Baskin.DoMove(B, bearer.Id, t.X, t.Y));
+                Assert.AreEqual((t.X, t.Y), (body.X, body.Y), wing[0].Id + ": gövde onunla gider");
+                Assert.IsTrue(Baskin.EndTurn(B));
+                if (B.Phase != "player" || bearer.Dead) continue;
+                Assert.AreEqual(body.Id, bearer.Carry, "taşıma turlar arası sürer");
+                Assert.IsFalse(Baskin.CanAct(B, bearer), "taşırken yetenek yok");
+                Assert.IsEmpty(Baskin.Targets(B, bearer).Where(q => Baskin.CanAct(B, bearer)));
+                foreach (var kind in Baskin.AllActionKinds)
+                    Assert.AreEqual(kind == Baskin.ActDrop, Baskin.CanAction(B, bearer, kind), kind);
+                tested++;
             }
-            Assert.Greater(tested, 12);
+            Assert.Greater(tested, 8);
         }
 
+        /// <summary>Taşıyanın yürüyüşü normalden <see cref="MoveRules.DragCost"/> kısa (en az 1); her kare normal yürüyüşün içinde. Bedel 0 iken
+        /// aynısı.</summary>
         [Test]
-        public void Drag_RangeMinusCost()
+        public void Carry_WalksSlower()
         {
             foreach (var wing in Wings.Take(6))
             {
                 var (_, _, B) = Entry(wing);
-                var dragger = BySlot(B, 0); var body = BySlot(B, 1);
+                var bearer = BySlot(B, 0); var body = BySlot(B, 1);
                 Down(B, body);
-                int move = dragger.MoveRange > 0 ? dragger.MoveRange : Baskin.UnitTypes[dragger.Type].Move;
-                var walk = Baskin.Reachable(B, dragger);
-                var drag = Baskin.ActionTargets(B, dragger, Baskin.ActDrag, body.Id);
-                int range = Math.Max(3, move - 1);
-                Assert.IsTrue(drag.All(t => Baskin.WalkPath(B, dragger, move, t.X, t.Y).Count - 1 <= range), wing[0].Id);
-                Assert.IsTrue(drag.All(t => walk.Any(w => w.X == t.X && w.Y == t.Y)));
-                if (range < move) Assert.Less(drag.Count, walk.Count, wing[0].Id + ": menzil bir kısa");
-                else Assert.AreEqual(walk.Count, drag.Count, wing[0].Id + ": en az 3 adım");
+                Place(body, new Baskin.Pt(bearer.X, bearer.Y));
+                int move = Baskin.WalkNow(B, bearer);
+                var walk = Baskin.Reachable(B, bearer);
+                Assert.IsTrue(Carry(B, bearer, body));
+                Assert.AreEqual(Math.Max(1, move - B.Moves.DragCost), Baskin.WalkNow(B, bearer));
+                Assert.Less(Baskin.WalkNow(B, bearer), move, "normalden yavaş");
+                var slow = Baskin.Reachable(B, bearer);
+                Assert.Less(slow.Count, walk.Count, wing[0].Id);
+                Assert.IsTrue(slow.All(t => walk.Any(w => w.X == t.X && w.Y == t.Y)));
+                Assert.IsTrue(slow.All(t => Baskin.MovePath(B, bearer, t.X, t.Y).Count - 1 <= move - B.Moves.DragCost), "yol da kısa menzille");
                 B.Moves = new MoveRules(4, 3, 2, 3, 0);
-                CollectionAssert.AreEqual(walk.Select(t => t.Y * 8 + t.X), Baskin.ActionTargets(B, dragger, Baskin.ActDrag, body.Id).Select(t => t.Y * 8 + t.X),
-                    "bedel 0: Reachable'ın aynısı (aynı kural ve sıra)");
-                B.Moves = new MoveRules(4, 3, 2, 3, move);
-                Assert.IsTrue(Baskin.ActionTargets(B, dragger, Baskin.ActDrag, body.Id).All(t => Baskin.WalkPath(B, dragger, move, t.X, t.Y).Count - 1 <= 3), "bedel ne olursa olsun en az 3 adım");
+                CollectionAssert.AreEqual(walk.Select(t => t.Y * 8 + t.X), Baskin.Reachable(B, bearer).Select(t => t.Y * 8 + t.X), "bedel 0");
+                B.Moves = new MoveRules(4, 3, 2, 3, 9);
+                Assert.AreEqual(1, Baskin.WalkNow(B, bearer), "en az bir kare");
             }
         }
 
+        /// <summary>Önce yürüyüp sonra sırtlayan o tur bir daha yürümez; sonraki tur gövdeyle yürür.</summary>
         [Test]
-        public void Drag_NeedsBodyNextToDragger_AndCanMove()
+        public void Carry_AfterWalking_WalksNextTurn()
         {
             var (_, _, B) = Entry(Wings[1]);
-            var dragger = BySlot(B, 0); var body = BySlot(B, 1); var third = BySlot(B, 2);
+            var bearer = BySlot(B, 0); var body = BySlot(B, 1);
             Down(B, body);
-            Assert.IsEmpty(Baskin.ActionTargets(B, dragger, Baskin.ActDrag, 0), "gövde verilmedi");
-            Assert.IsEmpty(Baskin.ActionTargets(B, dragger, Baskin.ActDrag, third.Id), "ayaktaki uzman sürüklenmez");
-            Assert.IsEmpty(Baskin.DragBodies(B, third).Where(id => Math.Abs(body.X - third.X) + Math.Abs(body.Y - third.Y) > 1));
-            var far = FindLine(B, 0, pt => Math.Abs(pt.X - dragger.X) + Math.Abs(pt.Y - dragger.Y) >= 3);
-            Assert.IsNotNull(far);
-            Place(body, far.Value.At);
-            Assert.IsEmpty(Baskin.DragBodies(B, dragger), "uzak gövde");
-            Place(body, new Baskin.Pt(dragger.X, dragger.Y));
-            CollectionAssert.AreEqual(new[] { body.Id }, Baskin.DragBodies(B, dragger), "üstündeki gövde");
-            dragger.Moved = true;
-            Assert.IsFalse(Baskin.CanAction(B, dragger, Baskin.ActDrag), "kilitli/donmuş ya da yürümüş: sürükleme yok");
-            Assert.IsEmpty(Baskin.ActionTargets(B, dragger, Baskin.ActDrag, body.Id));
+            var side = Baskin.Reachable(B, bearer).First(t => Math.Abs(t.X - body.X) + Math.Abs(t.Y - body.Y) == 1);
+            Assert.IsTrue(Baskin.DoMove(B, bearer.Id, side.X, side.Y));
+            Assert.IsTrue(Carry(B, bearer, body));
+            Assert.IsFalse(Baskin.CanMove(B, bearer), "yürüyüşü bitti");
+            Assert.IsTrue(Baskin.EndTurn(B));
+            Assert.IsTrue(Baskin.CanMove(B, bearer), "sonraki tur yürür");
+            Assert.AreEqual((bearer.X, bearer.Y), (body.X, body.Y));
         }
 
-        /// <summary>Ek5-A3c (tek oda, Ek5-S7 c): kaçıştan önce saldırı odasında kapı yoktur. Gövdeyi kapı karesine (batı girişi) sürükleyen kapıya
-        /// girmez, gövde bıraktığı karede yatar; sonraki oda yoktur, geri çekilmede gövde yerde kalır (Body 0). Eski adı
-        /// <c>Drag_IntoGate_BodyAtGate_CarriedToNextRoom</c> (sürüm 15: G'nin ileri geçidine sürüklenen gövde ekiple A'ya geçer, oraya konardı).</summary>
+        /// <summary>Sırtlanacak gövde yanda ya da aynı karede olmalı; uzak gövde, ayaktaki uzman ve başkasının sırtındaki olmaz. Yetenek harcanmışsa
+        /// sırtlanmaz; yürüyüş bitmiş olsa da sırtlanır.</summary>
         [Test]
-        public void Drag_BeforeEscape_DoorIsNoGate_BodyStaysLying()
+        public void Carry_NeedsBodyNear_AndAbility()
+        {
+            var (_, _, B) = Entry(Wings[1]);
+            var bearer = BySlot(B, 0); var body = BySlot(B, 1); var third = BySlot(B, 2);
+            Down(B, body);
+            Assert.IsEmpty(Baskin.ActionTargets(B, bearer, Baskin.ActCarry, 0), "gövde verilmedi");
+            Assert.IsEmpty(Baskin.ActionTargets(B, bearer, Baskin.ActCarry, third.Id), "ayaktaki uzman taşınmaz");
+            Assert.IsFalse(Baskin.CanAction(B, bearer, Baskin.ActDrop), "taşımayan bırakamaz");
+            var far = FindLine(B, 0, pt => Math.Abs(pt.X - bearer.X) + Math.Abs(pt.Y - bearer.Y) >= 3);
+            Assert.IsNotNull(far);
+            Place(body, far.Value.At);
+            Assert.IsEmpty(Baskin.CarryBodies(B, bearer), "uzak gövde");
+            Place(body, new Baskin.Pt(bearer.X, bearer.Y));
+            CollectionAssert.AreEqual(new[] { body.Id }, Baskin.CarryBodies(B, bearer), "üstündeki gövde");
+            bearer.Moved = true;
+            Assert.IsNotEmpty(Baskin.ActionTargets(B, bearer, Baskin.ActCarry, body.Id), "yürümüş uzman da sırtlar");
+            bearer.Acted = true;
+            Assert.IsFalse(Baskin.CanAction(B, bearer, Baskin.ActCarry), "yeteneği bitti");
+            bearer.Moved = bearer.Acted = false;
+            Assert.IsTrue(Carry(B, bearer, body));
+            Place(third, FreeNeighbor(B, new Baskin.Pt(bearer.X, bearer.Y)).Value);
+            CollectionAssert.DoesNotContain(Baskin.CarryBodies(B, third), body.Id, "başkasının sırtındaki");
+        }
+
+        /// <summary>Yere bırakma bedelsizdir: hakkı bitmiş taşıyan da bırakır; gövde onun karesinde yatar, taşıyan sonraki tur her şeyi yapar.</summary>
+        [Test]
+        public void Drop_Free_BodyStays_BearerFreeAgain()
+        {
+            var (_, _, B) = Entry(Wings[2]);
+            var bearer = BySlot(B, 0); var body = BySlot(B, 1);
+            Down(B, body);
+            Assert.IsTrue(Carry(B, bearer, body));
+            var t = Baskin.Reachable(B, bearer).First();
+            Assert.IsTrue(Baskin.DoMove(B, bearer.Id, t.X, t.Y));
+            Assert.IsTrue(bearer.Moved && bearer.Acted);
+            CollectionAssert.AreEqual(new[] { (t.X, t.Y) }, Baskin.ActionTargets(B, bearer, Baskin.ActDrop).Select(q => (q.X, q.Y)), "hedef kendi karesi");
+            AssertUndoRestores(B, b => Baskin.DoAction(b, bearer.Id, Baskin.ActDrop, t.X, t.Y), "yere bırakma");
+            bearer = BySlot(B, 0); body = BySlot(B, 1);
+            Assert.IsTrue(Drop(B, bearer));
+            Assert.AreEqual(0, bearer.Carry);
+            Assert.IsNull(Baskin.CarrierOf(B, body));
+            var fx = B.FxList.Single(f => f.K == "carry-drop");
+            Assert.AreEqual((body.Id, bearer.Id, t.X, t.Y), (fx.Unit, fx.N, fx.X, fx.Y));
+            Assert.IsTrue(Baskin.LyingBody(body));
+            Assert.IsTrue(Baskin.EndTurn(B));
+            Assert.AreEqual((t.X, t.Y), (body.X, body.Y), "gövde bırakıldığı yerde");
+            Assert.IsTrue(Baskin.CanMove(B, bearer) && Baskin.CanAct(B, bearer));
+        }
+
+        /// <summary>Yürümeden bırakan yürüyüşünü yitirmez (bırakma bedelsizdir); yeteneği sırtlamaya gitti: koşu darbesi, ikinci sırtlama yok.
+        /// Yürüyüş bu tura özgüdür, geri alma eski hâli getirir.</summary>
+        [Test]
+        public void Drop_BeforeWalking_KeepsTheWalk()
+        {
+            var (_, _, B) = Entry(Wings[2]);
+            var bearer = BySlot(B, 0); var body = BySlot(B, 1);
+            Down(B, body);
+            int full = Baskin.Reachable(B, bearer).Count;
+            Assert.IsTrue(Carry(B, bearer, body));
+            AssertUndoRestores(B, b => Baskin.DoAction(b, bearer.Id, Baskin.ActDrop, bearer.X, bearer.Y), "yürümeden bırakma");
+            bearer = BySlot(B, 0); body = BySlot(B, 1);
+            Assert.IsTrue(Drop(B, bearer));
+            Assert.IsTrue(Baskin.CanMove(B, bearer), "yürüyüşü durur");
+            Assert.IsFalse(Baskin.CanAct(B, bearer));
+            Assert.IsFalse(Baskin.CanAction(B, bearer, Baskin.ActRush) || Baskin.CanAction(B, bearer, Baskin.ActCarry));
+            Assert.AreEqual(full, Baskin.Reachable(B, bearer).Count, "yük yok: tam menzil");
+            var t = Baskin.Reachable(B, bearer).First();
+            Assert.IsTrue(Baskin.DoMove(B, bearer.Id, t.X, t.Y));
+            Assert.IsFalse(Baskin.CanMove(B, bearer));
+            Assert.IsTrue(Baskin.EndTurn(B));
+            Assert.IsFalse(bearer.WalkKept);
+        }
+
+        /// <summary>Taşıyan düşerse gövde onun karesinde yere iner; ikisi de yatar.</summary>
+        [Test]
+        public void BearerFalls_BodyBackOnTheFloor()
+        {
+            var (_, _, B) = Entry(Wings[2]);
+            var bearer = BySlot(B, 0); var body = BySlot(B, 1);
+            Down(B, body);
+            Assert.IsTrue(Carry(B, bearer, body));
+            Down(B, bearer);
+            Assert.IsTrue(Baskin.EndTurn(B));
+            Assert.AreEqual(0, bearer.Carry);
+            Assert.IsNull(Baskin.CarrierOf(B, body));
+            Assert.IsTrue(Baskin.LyingBody(body) && Baskin.LyingBody(bearer));
+            Assert.AreEqual((bearer.X, bearer.Y), (body.X, body.Y));
+        }
+
+        /// <summary>Tek oda (Ek5-S7 c): kaçıştan önce saldırı odasında kapı yoktur. Kapı karesine (batı girişi) gövdeyle yürüyen çıkmaz; geri
+        /// çekilmede sırtındaki, ekiple birlikte çıkar (Body 2), yere bırakılan yerde kalır (Body 0).</summary>
+        [Test]
+        public void Carry_BeforeEscape_DoorIsNoGate_RetreatTakesTheCarried([Values(false, true)] bool drop)
         {
             int tested = 0;
             foreach (var wing in Wings.Take(9))
             {
                 var (p, reps, B) = Entry(wing);
                 Assert.IsEmpty(Baskin.GateTiles(B), wing[0].Id + ": kaçıştan önce kapı karesi yok");
-                var dragger = BySlot(B, 0); var body = BySlot(B, 1);
+                var bearer = BySlot(B, 0); var body = BySlot(B, 1);
                 Down(B, body);
                 Baskin.Pt? door = null, from = null;
                 foreach (var w in B.Room.West)
                 {
-                    if (!FreeAt(B, w.X, w.Y) && !(Baskin.UnitAt(B, w.X, w.Y) == dragger)) continue;
+                    if (!FreeAt(B, w.X, w.Y) && !(Baskin.UnitAt(B, w.X, w.Y) == bearer)) continue;
                     var n = FreeNeighbor(B, w);
                     if (n == null) continue;
                     door = w; from = n;
                     break;
                 }
                 if (door == null) continue;
-                Place(dragger, from.Value); Place(body, from.Value);
-                Assert.IsTrue(Baskin.DoAction(B, dragger.Id, Baskin.ActDrag, door.Value.X, door.Value.Y, body.Id), wing[0].Id + ": kapı karesine sürükleme");
-                Assert.AreEqual((door.Value.X, door.Value.Y), (dragger.X, dragger.Y));
-                Assert.IsFalse(dragger.Out, "kapı karesi kapı değil: sürükleyen tahtada");
-                Assert.IsTrue(Baskin.LyingBody(body), "gövde yerde");
-                Assert.AreEqual((from.Value.X, from.Value.Y), (body.X, body.Y), "gövde bıraktığı karede");
+                Place(bearer, from.Value); Place(body, from.Value);
+                Assert.IsTrue(Carry(B, bearer, body));
+                Assert.IsTrue(Baskin.DoMove(B, bearer.Id, door.Value.X, door.Value.Y), wing[0].Id + ": kapı karesine taşıma");
+                Assert.IsFalse(bearer.Out, "kapı karesi kapı değil: taşıyan tahtada");
+                Assert.AreEqual((door.Value.X, door.Value.Y), (body.X, body.Y), "gövde onunla");
+                if (drop) Assert.IsTrue(Drop(B, bearer));
                 Assert.IsTrue(Baskin.Retreat(B), wing[0].Id + ": geri çekilme");
                 var r = File(p, reps, B);
-                Assert.AreEqual(("d", 0, 0, B.Room.Index), (r.Team[1].State, r.Team[1].Body, r.Team[1].Picked, r.Team[1].Fell), "yerde kaldı");
+                Assert.AreEqual(("d", drop ? 0 : 2, 0, B.Room.Index), (r.Team[1].State, r.Team[1].Body, r.Team[1].Picked, r.Team[1].Fell));
                 Assert.IsTrue(r.Last && r.Retreat);
                 Assert.IsNull(RaidChain.Next(p, reps), "sonraki oda yok");
-                CollectionAssert.IsEmpty(RaidChain.Result(p, reps).Extracted);
+                CollectionAssert.AreEqual(drop ? new int[0] : new[] { 1 }, RaidChain.Result(p, reps).Extracted);
                 tested++;
             }
             Assert.Greater(tested, 6);
         }
 
         [Test]
-        public void Drag_FinalExit_BodyOut()
+        public void Carry_FinalExit_BodyOut()
         {
             foreach (var wing in Wings.Where(w => w[0].Mission == "server").Take(4))
             {
                 var (p, reps, B) = Entry(wing);
                 B.Escape = true;
                 Assert.IsTrue(Baskin.IsFinalExit(B));
-                var dragger = BySlot(B, 0); var body = BySlot(B, 1);
+                var bearer = BySlot(B, 0); var body = BySlot(B, 1);
                 Down(B, body);
-                DragOut(B, dragger, body);
-                Assert.IsTrue(dragger.Out && body.Out, "ikisi de tesisten çıktı");
+                CarryOut(B, bearer, body);
+                Assert.IsTrue(bearer.Out && body.Out, "ikisi de tesisten çıktı");
                 Assert.AreEqual("won", B.Phase);
                 StringAssert.Contains("2/3", B.OutcomeReason, "çıkarılan düşen çıkan uzman sayılmaz");
                 var r = File(p, reps, B);
@@ -244,40 +343,32 @@ namespace Corrigible.Tests
         }
 
         [Test]
-        public void Drag_Undo()
+        public void Carry_Undo()
         {
             var (_, _, B) = Entry(Wings[2]);
-            var dragger = BySlot(B, 0); var body = BySlot(B, 1);
+            var bearer = BySlot(B, 0); var body = BySlot(B, 1);
             Down(B, body);
-            var t = Baskin.ActionTargets(B, dragger, Baskin.ActDrag, body.Id).Last();
-            AssertUndoRestores(B, b => Baskin.DoAction(b, dragger.Id, Baskin.ActDrag, t.X, t.Y, body.Id), "sürükleme");
-            // Kapıdan sürükleyerek çıkarma da geri alınır (gövde yeniden yerde); geri alma birimleri kopyalarıyla değiştirir. Ek5-A3c: saldırı
-            // odasında kapı kareleri yalnız kaçışta (batı girişi, tesisin girişi: ikisi de çıkar; sürüm 15'te G'nin ileri geçidi, kapıda bekleme)
-            B.Escape = true;
-            dragger = BySlot(B, 0); body = BySlot(B, 1);
-            var g = Baskin.GateTiles(B).First(q => FreeNeighbor(B, q) != null);
-            var n = FreeNeighbor(B, g).Value;
-            Place(dragger, n); Place(body, n);
-            B.Hist.Clear();
-            AssertUndoRestores(B, b => Baskin.DoAction(b, dragger.Id, Baskin.ActDrag, g.X, g.Y, body.Id), "kapıdan sürükleyerek çıkarma");
-            Assert.IsTrue(Baskin.LyingBody(BySlot(B, 1)), "geri alındı: gövde yerde");
-            Assert.IsFalse(BySlot(B, 0).Out);
+            AssertUndoRestores(B, b => Baskin.DoAction(b, bearer.Id, Baskin.ActCarry, body.X, body.Y, body.Id), "sırtlama");
+            // Gövdeyle yürüyüş de geri alınır (geri alma birimleri kopyalarıyla değiştirir)
+            bearer = BySlot(B, 0); body = BySlot(B, 1);
+            Assert.IsTrue(Carry(B, bearer, body));
+            var t = Baskin.Reachable(B, bearer).First();
+            AssertUndoRestores(B, b => Baskin.DoMove(b, bearer.Id, t.X, t.Y), "taşıyarak yürüyüş");
+            Assert.AreEqual(BySlot(B, 1).Id, BySlot(B, 0).Carry, "geri alındı: hâlâ sırtında");
         }
 
         [Test]
-        public void Drag_Preview_EqualsDoAction()
+        public void Carry_Preview_EqualsDoAction()
         {
             var (_, _, B) = Entry(Wings[3]);
-            var dragger = BySlot(B, 0); var body = BySlot(B, 1);
+            var bearer = BySlot(B, 0); var body = BySlot(B, 1);
             Down(B, body);
-            var t = Baskin.ActionTargets(B, dragger, Baskin.ActDrag, body.Id).Last();
             string dump = FullDump(B);
-            var pv = Baskin.PreviewAction(B, dragger.Id, Baskin.ActDrag, t.X, t.Y, body.Id);
+            var pv = Baskin.PreviewAction(B, bearer.Id, Baskin.ActCarry, body.X, body.Y, body.Id);
             Assert.AreEqual(dump, FullDump(B), "önizleme durumu değiştirmez");
-            Assert.IsNull(Baskin.PreviewAction(B, dragger.Id, Baskin.ActDrag, t.X, t.Y, 0), "geçersiz eylem");
-            Assert.IsNull(Baskin.PreviewAction(B, dragger.Id, Baskin.ActDrag, dragger.X, dragger.Y, body.Id));
+            Assert.IsNull(Baskin.PreviewAction(B, bearer.Id, Baskin.ActCarry, body.X, body.Y, 0), "geçersiz eylem");
             var before = B.Units.ToDictionary(u => u.Id, u => (u.X, u.Y));
-            Assert.IsTrue(Baskin.DoAction(B, dragger.Id, Baskin.ActDrag, t.X, t.Y, body.Id));
+            Assert.IsTrue(Carry(B, bearer, body));
             var moved = B.Units.Where(u => before[u.Id] != (u.X, u.Y)).Select(u => (u.Id, before[u.Id].X, before[u.Id].Y, u.X, u.Y)).ToList();
             CollectionAssert.AreEquivalent(moved, pv.Moves.Select(m => (m.Unit, m.From.X, m.From.Y, m.To.X, m.To.Y)).ToList(), "gövdenin yer değişimi önizlemede");
             CollectionAssert.AreEqual(B.FxList.Select(f => f.K), pv.Fx.Select(f => f.K));
@@ -302,7 +393,7 @@ namespace Corrigible.Tests
         [Test]
         public void Cargo_PickedByOwnMove()
         {
-            foreach (string how in new[] { "walk", "drag" })
+            foreach (string how in new[] { "walk", "carry" })
             {
                 var (_, _, H) = LootTarget();
                 var c = H.Units.First(u => u.Id == H.Carrier);
@@ -320,8 +411,11 @@ namespace Corrigible.Tests
                 }
                 else
                 {
-                    // Sürükleyen yükün karesine varır: gövdeyi (taşıyıcının kendisi) yanından alıp yükü de alır
-                    Assert.IsTrue(Baskin.DoAction(H, mover.Id, Baskin.ActDrag, cargo.X, cargo.Y, c.Id));
+                    // Düşen taşıyıcıyı sırtlayan, gövdeyle yükün karesine yürüyünce yükü de alır (yürüyüş onundur)
+                    Assert.IsTrue(Carry(H, mover, c));
+                    Assert.AreEqual(0, H.Carrier, "sırtlamak yükü almaz");
+                    Assert.IsTrue(Baskin.DoMove(H, mover.Id, cargo.X, cargo.Y));
+                    Assert.AreEqual((mover.X, mover.Y), (c.X, c.Y), "gövde onunla");
                 }
                 Assert.AreEqual(mover.Id, H.Carrier, how);
                 Assert.AreEqual(-1, H.CargoX);
@@ -385,7 +479,6 @@ namespace Corrigible.Tests
             Assert.IsTrue(r.Team.All(m => m.Body == 0 && m.Picked == 0));
             Assert.AreEqual(-1, r.CargoAt);
             Assert.IsEmpty(r.Opened);
-            Assert.IsFalse(r.Crate);
             Assert.AreEqual(old, r.Encode(), "eski dizgi aynen döner");
         }
 
@@ -399,12 +492,13 @@ namespace Corrigible.Tests
             Assert.AreEqual(baseline + "|12", r.Encode());
             r.CargoAt = -1; r.Opened.Add(19);
             Assert.AreEqual(baseline + "|-1|19", r.Encode());
-            r.Opened.Add(27); r.Crate = true;
-            Assert.AreEqual(baseline + "|-1|19,27|1", r.Encode());
+            r.Opened.Add(27); r.Sniff = 1;
+            string tail = r.Encode();
+            StringAssert.StartsWith(baseline + "|-1|19,27|0|", tail, "18. alan (kaldırılan büyük sandık) hep 0");
             r.Opened.Clear();
-            Assert.AreEqual(baseline + "|-1||1", r.Encode(), "boş liste yer tutar");
+            StringAssert.StartsWith(baseline + "|-1||0|", r.Encode(), "boş liste yer tutar");
             var d = RoomReport.Decode(r.Encode());
-            Assert.IsTrue(d.Crate);
+            Assert.AreEqual(1, d.Sniff);
             Assert.IsEmpty(d.Opened);
             Assert.AreEqual(r.Encode(), d.Encode());
         }
@@ -452,25 +546,25 @@ namespace Corrigible.Tests
         }
 
         /// <summary>Ek5-A3c (tek oda, Ek5-S7 c): temiz odadan toplama yoktur. Temiz (makinesiz, kopya dolapsız) saldırı odasında iki düşen:
-        /// kaçışta ayaktaki son uzman birini kapıdan sürükleyerek çıkarır (Body 2, Picked 0), öbürü yerde kalır (Body 0, Picked 0). Eski adı
+        /// kaçışta ayaktaki son uzman birini sırtlayıp kapıdan çıkarır (Body 2, Picked 0), öbürü yerde kalır (Body 0, Picked 0). Eski adı
         /// <c>Clean_Collects_IntoNextReturnRoom_ThenExtracted</c> (sürüm 15: temiz A'da yatan gövde dönüşte toplanıp G'ye girerdi, Picked 1).</summary>
         [Test]
-        public void Clean_NoCollect_OnlyDraggedOutExtracted()
+        public void Clean_NoCollect_OnlyCarriedOutExtracted()
         {
             foreach (var wing in Wings.Take(12))
             {
                 var p = Params(wing, 29, 1, false);
                 var reps = new List<RoomReport>();
                 var H = Open(p, reps, B0); Clean(H);
-                var dragged = BySlot(H, 1); var lying = BySlot(H, 2);
-                Down(H, dragged); Down(H, lying);
+                var carried = BySlot(H, 1); var lying = BySlot(H, 2);
+                Down(H, carried); Down(H, lying);
                 StartEscape(H);
-                var dragger = BySlot(H, 0);
-                Assert.AreEqual(new[] { dragger }, Standing(H).ToArray());
-                DragOut(H, dragger, dragged);
+                var bearer = BySlot(H, 0);
+                Assert.AreEqual(new[] { bearer }, Standing(H).ToArray());
+                CarryOut(H, bearer, carried);
                 Assert.AreEqual("won", H.Phase, wing[0].Id + ": ayaktaki son uzman çıktı");
                 var r = File(p, reps, H);
-                Assert.AreEqual((2, 0), (r.Team[1].Body, r.Team[1].Picked), "kapıdan sürüklenen çıkarıldı");
+                Assert.AreEqual((2, 0), (r.Team[1].Body, r.Team[1].Picked), "kapıdan taşınan çıkarıldı");
                 Assert.AreEqual((0, 0), (r.Team[2].Body, r.Team[2].Picked), "temiz odada yatan toplanmaz");
                 Assert.IsTrue(r.Last);
                 Assert.IsNull(RaidChain.Next(p, reps));
@@ -479,10 +573,10 @@ namespace Corrigible.Tests
         }
 
         /// <summary>Ek5-A3c (tek oda, Ek5-S7 c): yürüyerek çıkış yalnız saldırı odasının kapısından. Kaçıştan önce düşen yerde kalır (Body 0,
-        /// Picked 0); kaçışta düşen ve kapıdan sürüklenen çıkarılır (Body 2). Eski adı <c>WalkOut_ExtractsCarriedAndClean</c> (sürüm 15: G'de
+        /// Picked 0); kaçışta düşen ve kapıdan taşınan çıkarılır (Body 2). Eski adı <c>WalkOut_ExtractsCarriedAndClean</c> (sürüm 15: G'de
         /// yatan da batıdaki temiz odadan toplanır, H'nin kapısından ekiple geçen GEÇ'le çıkardı).</summary>
         [Test]
-        public void WalkOut_DraggedExtracted_EarlierLyingNot()
+        public void WalkOut_CarriedExtracted_EarlierLyingNot()
         {
             foreach (var wing in Wings.Take(6))
             {
@@ -494,14 +588,14 @@ namespace Corrigible.Tests
                 StartEscape(H);
                 var team = Standing(H);
                 var victim = team.First(u => u.Id != H.Carrier);
-                var dragger = team.First(u => u != victim);
+                var bearer = team.First(u => u != victim);
                 Down(H, victim);
-                DragOut(H, dragger, victim);
+                CarryOut(H, bearer, victim);
                 Assert.AreEqual("won", H.Phase, wing[0].Id);
                 var r = File(p, reps, H);
                 Assert.IsTrue(r.Last);
                 Assert.AreEqual((0, 0), (r.Team[early.Slot].Body, r.Team[early.Slot].Picked), "kaçıştan önce yatan yerde kalır");
-                Assert.AreEqual((2, 0), (r.Team[victim.Slot].Body, r.Team[victim.Slot].Picked), "kapıdan sürüklenen çıkarılır");
+                Assert.AreEqual((2, 0), (r.Team[victim.Slot].Body, r.Team[victim.Slot].Picked), "kapıdan taşınan çıkarılır");
                 CollectionAssert.AreEquivalent(new[] { victim.Slot }, RaidChain.Result(p, reps).Extracted);
             }
         }
@@ -602,23 +696,25 @@ namespace Corrigible.Tests
             Assert.IsTrue(sim.Board.Person(squad[2].PersonId).Alive);
         }
 
-        /// <summary>Ek5-A3c (tek oda, Ek5-S7 c): kaçıştan önce kapı yok; gövdeyi kapı karesine doğru sürükleyen tahtada kalır, gövde yerde.
-        /// Geri çekilmede gövde yerde sayılır ve kişi ölür, sürükleyen döner. Eski adı <c>Death_Retreat_BodyAtGate_Dies</c> (sürüm 15: G'nin
+        /// <summary>Ek5-A3c (tek oda, Ek5-S7 c): kaçıştan önce kapı yok; gövdeyi kapı karesine taşıyan tahtada kalır, yere bırakınca
+        /// gövde orada yatar. Geri çekilmede gövde yerde sayılır ve kişi ölür, taşıyan döner. Eski adı <c>Death_Retreat_BodyAtGate_Dies</c> (sürüm 15: G'nin
         /// kapısında ekiple bekleyen gövde, oda geçilmeden geri çekilince yerde sayılırdı).</summary>
         [Test]
-        public void Death_Retreat_BodyDraggedToDoor_Dies()
+        public void Death_Retreat_BodyDroppedAtDoor_Dies()
         {
             var sim = NewSim();
             var squad = sim.S.Raid.Params.Squad.ToList();
             var H = sim.OpenRaidRoom();
             Calm(H);
-            var body = BySlot(H, 1); var dragger = BySlot(H, 0);
+            var body = BySlot(H, 1); var bearer = BySlot(H, 0);
             Down(H, body);
-            var door = H.Room.West.First(w => FreeAt(H, w.X, w.Y) || Baskin.UnitAt(H, w.X, w.Y) == dragger);
+            var door = H.Room.West.First(w => FreeAt(H, w.X, w.Y) || Baskin.UnitAt(H, w.X, w.Y) == bearer);
             var from = FreeNeighbor(H, door).Value;
-            Place(dragger, from); Place(body, from);
-            Assert.IsTrue(Baskin.DoAction(H, dragger.Id, Baskin.ActDrag, door.X, door.Y, body.Id));
-            Assert.IsTrue(Baskin.LyingBody(body) && !dragger.Out, "kapı yok: ikisi de tahtada");
+            Place(bearer, from); Place(body, from);
+            Assert.IsTrue(Carry(H, bearer, body));
+            Assert.IsTrue(Baskin.DoMove(H, bearer.Id, door.X, door.Y));
+            Assert.IsTrue(Drop(H, bearer));
+            Assert.IsTrue(Baskin.LyingBody(body) && !bearer.Out, "kapı yok: ikisi de tahtada");
             Assert.IsTrue(Baskin.Retreat(H));
             var r = sim.RaidRoomReport(H);
             Assert.AreEqual(0, r.Team[1].Body, "yerde");
@@ -626,7 +722,7 @@ namespace Corrigible.Tests
             Assert.IsTrue(sim.AdvanceRaidRoom(r).Ok);
             Assert.IsTrue(sim.ResolveRaid(sim.FacilityRaidResult()).Ok);
             Assert.IsFalse(sim.Board.Person(squad[1].PersonId).Alive, "çıkarılmadı: ölür");
-            Assert.IsTrue(sim.Board.Person(squad[0].PersonId).Alive, "sürükleyen döner");
+            Assert.IsTrue(sim.Board.Person(squad[0].PersonId).Alive, "taşıyan döner");
         }
 
         /// <summary>Kaçıştan önce süre doldu: yerde yatan ölür, ayaktakiler döner. Ek5-A3c (tek oda): saldırı odası hedef odasıdır, süre
@@ -650,11 +746,11 @@ namespace Corrigible.Tests
             Assert.IsTrue(sim.Board.Person(squad[0].PersonId).Alive);
         }
 
-        /// <summary>Kapıdan sürüklenerek çıkarılan düşen yaşar (yatar); kayıttan devam ve tam yeniden oynatma aynı. Ek5-A3c (tek oda, Ek5-S7 c):
-        /// saldırı odasında kaçıştan önce düşer, kaçışta kapıdan sürüklenir (Body 2). Eski adıyla aynı (sürüm 15: G ve A'da ekiple kapıya
+        /// <summary>Kapıdan taşınarak çıkarılan düşen yaşar (yatar); kayıttan devam ve tam yeniden oynatma aynı. Ek5-A3c (tek oda, Ek5-S7 c):
+        /// saldırı odasında kaçıştan önce düşer, kaçışta sırtlanıp kapıdan çıkarılır (Body 2). Eski adıyla aynı (sürüm 15: G ve A'da ekiple kapıya
         /// sürüklenip taşınır, H'nin kapısından GEÇ'le yürüyerek çıkardı).</summary>
         [Test]
-        public void Death_ExtractedByDrag_Recovers_FullReplaySame()
+        public void Death_CarriedOut_Recovers_FullReplaySame()
         {
             var sim = NewSim();
             var squad = sim.S.Raid.Params.Squad.ToList();
@@ -668,12 +764,12 @@ namespace Corrigible.Tests
             Down(H, body);
             StartEscape(H);
             Assert.IsTrue(Baskin.LyingBody(body), "kaçıştan önce düştü, yerde");
-            var dragger = Standing(H).First(u => u.Id == H.Carrier || !Baskin.IsLoot(H));
-            DragOut(H, dragger, body);
+            var bearer = Standing(H).First(u => u.Id == H.Carrier || !Baskin.IsLoot(H));
+            CarryOut(H, bearer, body);
             Assert.AreEqual("won", H.Phase);
             var rh = sim.RaidRoomReport(H);
             Assert.IsTrue(rh.Last);
-            Assert.AreEqual(2, rh.Team[1].Body, "kapıdan sürüklenen çıkarıldı");
+            Assert.AreEqual(2, rh.Team[1].Body, "kapıdan taşınan çıkarıldı");
             Assert.IsTrue(sim.AdvanceRaidRoom(rh).Ok);
             Assert.IsTrue(sim.ResolveRaid(sim.FacilityRaidResult()).Ok);
             var person = sim.Board.Person(squad[1].PersonId);
@@ -689,24 +785,24 @@ namespace Corrigible.Tests
 
         // ---------- Aşama 6 kapanışı: eksik tablo satırları ve kural kenarları ----------
 
-        /// <summary>Kaçışta herkes çıkınca tahtada yatan ölür, kapıya sürüklenen gövde çıkarılır ve yaşar (kayıt 27: süre yok, baskın son uzman
-        /// çıkınca biter). 22 Aralık 2026: sürükleyen ve gövde kapıda durur, sürükleyenin Çık'ı ikisini çıkarır (Ek5-S7 c'de basınca hemen çıkardı).</summary>
+        /// <summary>Kaçışta herkes çıkınca tahtada yatan ölür, kapıya taşınan gövde çıkarılır ve yaşar (kayıt 27: süre yok, baskın son uzman
+        /// çıkınca biter). 22 Aralık 2026: taşıyan ve gövde kapıda durur, taşıyanın Çık'ı ikisini çıkarır (Ek5-S7 c'de basınca hemen çıkardı).</summary>
         [Test]
-        public void Death_Escape_LyingDies_DraggedOutLives()
+        public void Death_Escape_LyingDies_CarriedOutLives()
         {
             var sim = NewSim();
             var squad = sim.S.Raid.Params.Squad.ToList();
             var H = sim.OpenRaidRoom();
             Clean(H);
             StartEscape(H);
-            var drag = BySlot(H, 0); var body = BySlot(H, 1); var lying = BySlot(H, 2);
+            var bearer = BySlot(H, 0); var body = BySlot(H, 1); var lying = BySlot(H, 2);
             Down(H, body);
             Down(H, lying);
-            DragToGate(H, drag, body);
-            Assert.IsTrue(drag.Out && body.Out, "sürükleyen ve gövde Çık ile kapıdan çıktı");
+            CarryToGate(H, bearer, body);
+            Assert.IsTrue(bearer.Out && body.Out, "taşıyan ve gövde Çık ile kapıdan çıktı");
             Assert.AreEqual("won", H.Phase, "ayakta kimse kalmadı: baskın biter, taşıyıcı çıktı");
             var r = sim.RaidRoomReport(H);
-            Assert.AreEqual(("d", 2), (r.Team[1].State, r.Team[1].Body), "kapıya sürüklenen gövde tesisten çıkarıldı");
+            Assert.AreEqual(("d", 2), (r.Team[1].State, r.Team[1].Body), "kapıya taşınan gövde tesisten çıkarıldı");
             Assert.AreEqual(("d", 0), (r.Team[2].State, r.Team[2].Body), "tahtada yatan");
             Assert.IsTrue(sim.AdvanceRaidRoom(r).Ok);
             var res = sim.FacilityRaidResult();
@@ -717,41 +813,38 @@ namespace Corrigible.Tests
             Assert.IsTrue(sim.Board.Person(squad[1].PersonId).Alive, "kapıdaki gövde kurtarıldı");
         }
 
-        /// <summary>Kartsız yol (planlama panosu kapalı, <c>ReturnSquad</c>) değişmez: çıkarılmayan düşen ölmez, sonucu çıkarılanla aynı;
-        /// büyük sandık ödülü yoktur.</summary>
+        /// <summary>Kartsız yol (planlama panosu kapalı, <c>ReturnSquad</c>) değişmez: çıkarılmayan düşen ölmez, sonucu çıkarılanla aynı.</summary>
         [Test]
         public void Death_CardlessPath_Unchanged()
         {
             var outcomes = new List<string>();
             foreach (int body in new[] { 0, 2 })
-                foreach (bool crate in new[] { false, true })
+            {
+                var sim = LegacySimulation.NewGame(101, new Balance
                 {
-                    var sim = LegacySimulation.NewGame(101, new Balance
-                    {
-                        shelterEventsEnabled = false, liberationRegionEvents = false,
-                    });
-                    Assert.IsNull(sim.Board, "kartsız yol");
-                    while (!sim.S.Teams.Any(Simulation.TeamReady)) sim.Step();
-                    var started = sim.StartLiberationRaid("weu_1");
-                    Assert.IsTrue(started.Ok, started.Msg);
-                    Assert.IsTrue(RaidChain.IsFacility(sim.S.Raid.Params));
-                    Assert.AreEqual("loot", sim.S.Raid.Params.MissionKind);
-                    var team = sim.S.Teams.First(t => t.Id == sim.S.Raid.Team);
-                    int n = sim.S.Raid.Params.Squad.Count;
-                    var last = Rep(3, squad: n); last.Last = true; last.Success = true; last.Cargo = 0; last.Crate = crate;
-                    last.Team[1] = new RoomMember { State = "d", Fell = 3, Body = body };
-                    Assert.IsTrue(sim.AdvanceRaidRoom(last).Ok);
-                    var res = sim.FacilityRaidResult();
-                    Assert.AreEqual(body == 2 ? 1 : 0, res.Extracted.Count);
-                    double materials = sim.Shelter.Materials;
-                    Assert.IsTrue(sim.ResolveRaid(res).Ok);
-                    var rw = sim.S.RaidLog.Last().LiberationReward;
-                    Assert.IsFalse(rw.BigCrate, "kartsız yolda büyük sandık ödülü yok");
-                    outcomes.Add(string.Join(";", rw.Squad.Select(s => $"{s.Type}:{s.HpAfter}:{s.Down}:{s.Left}"))
-                        + "|" + string.Join(";", team.Members.Select(m => $"{m.Role}:{m.Down}:{m.Wounds}"))
-                        + $"|m{sim.Shelter.Materials - materials:R}");
-                }
-            Assert.IsTrue(outcomes.All(o => o == outcomes[0]), "gövde ve sandık kartsız yolu değiştirmez:\n" + string.Join("\n", outcomes));
+                    shelterEventsEnabled = false, liberationRegionEvents = false,
+                });
+                Assert.IsNull(sim.Board, "kartsız yol");
+                while (!sim.S.Teams.Any(Simulation.TeamReady)) sim.Step();
+                var started = sim.StartLiberationRaid("weu_1");
+                Assert.IsTrue(started.Ok, started.Msg);
+                Assert.IsTrue(RaidChain.IsFacility(sim.S.Raid.Params));
+                Assert.AreEqual("loot", sim.S.Raid.Params.MissionKind);
+                var team = sim.S.Teams.First(t => t.Id == sim.S.Raid.Team);
+                int n = sim.S.Raid.Params.Squad.Count;
+                var last = Rep(3, squad: n); last.Last = true; last.Success = true; last.Cargo = 0;
+                last.Team[1] = new RoomMember { State = "d", Fell = 3, Body = body };
+                Assert.IsTrue(sim.AdvanceRaidRoom(last).Ok);
+                var res = sim.FacilityRaidResult();
+                Assert.AreEqual(body == 2 ? 1 : 0, res.Extracted.Count);
+                double materials = sim.Shelter.Materials;
+                Assert.IsTrue(sim.ResolveRaid(res).Ok);
+                var rw = sim.S.RaidLog.Last().LiberationReward;
+                outcomes.Add(string.Join(";", rw.Squad.Select(s => $"{s.Type}:{s.HpAfter}:{s.Down}:{s.Left}"))
+                    + "|" + string.Join(";", team.Members.Select(m => $"{m.Role}:{m.Down}:{m.Wounds}"))
+                    + $"|m{sim.Shelter.Materials - materials:R}");
+            }
+            Assert.IsTrue(outcomes.All(o => o == outcomes[0]), "gövde kartsız yolu değiştirmez:\n" + string.Join("\n", outcomes));
             StringAssert.Contains(":0:True:", outcomes[0], "düşen yatar (ölüm yok)");
         }
 
@@ -827,51 +920,6 @@ namespace Corrigible.Tests
                 break;
             }
             Assert.AreEqual(1, tested);
-        }
-
-        /// <summary>Sürükleme yolu kapı karesinden geçip kapı olmayan bir kareye varırsa gövde kapıya bırakılmaz: yoldaki kapı olmayan son
-        /// kareye (burada sürükleyenin başlangıç karesine) gelir. Gövde kapıya yalnız sürükleyenle birlikte varışta girer.</summary>
-        [Test]
-        public void Drag_ThroughGateTile_BodyNotLeftOnGate()
-        {
-            int tested = 0;
-            foreach (var wing in Wings.Take(12))
-            {
-                var (_, _, B) = Entry(wing);
-                // Ek5-A3c (tek oda): saldırı odasında kapı kareleri yalnız kaçışta (batı girişi; sürüm 15'te G'nin ileri geçidi)
-                B.Escape = true;
-                foreach (var g in Baskin.GateTiles(B))
-                {
-                    var side = Baskin.Dirs.Select(d => new Baskin.Pt(g.X + d[0], g.Y + d[1]))
-                        .Where(q => q.X >= 0 && q.Y >= 0 && q.X < Baskin.N && q.Y < Baskin.N && !Baskin.IsGateTile(B, q.X, q.Y)).ToList();
-                    if (side.Count < 2) continue;
-                    var s = side[0]; var n = side[1];
-                    // Yalnız s → kapı → n açık: yol kapı karesinden geçmek zorunda
-                    for (int y = 0; y < Baskin.N; y++)
-                        for (int x = 0; x < Baskin.N; x++)
-                        {
-                            var c = Baskin.CellAt(B, x, y);
-                            bool open = x == s.X && y == s.Y || x == g.X && y == g.Y || x == n.X && y == n.Y;
-                            c.T = open ? "floor" : "wall"; c.O = null;
-                        }
-                    foreach (var v in B.Units.Where(v => v.Side == 'p')) Place(v, new Baskin.Pt(-5, -5));
-                    var dragger = BySlot(B, 0); var body = BySlot(B, 1);
-                    Place(dragger, s); Place(body, s);
-                    Down(B, body);
-                    CollectionAssert.AreEqual(new[] { (s.X, s.Y), (g.X, g.Y), (n.X, n.Y) },
-                        Baskin.WalkPath(B, dragger, 2, n.X, n.Y).Select(q => (q.X, q.Y)).ToArray(), "yol kapıdan geçer");
-                    Assert.IsTrue(Baskin.DoAction(B, dragger.Id, Baskin.ActDrag, n.X, n.Y, body.Id), wing[0].Id);
-                    Assert.AreEqual((n.X, n.Y), (dragger.X, dragger.Y));
-                    Assert.IsFalse(dragger.Out);
-                    Assert.AreEqual((s.X, s.Y), (body.X, body.Y), "gövde kapının üstünde değil, kapı olmayan son karede");
-                    Assert.IsTrue(Baskin.LyingBody(body));
-                    var fx = B.FxList.Single(f => f.K == "drag");
-                    Assert.AreEqual((0, 0), (fx.Dx, fx.Dy));
-                    tested++;
-                    break;
-                }
-            }
-            Assert.Greater(tested, 3);
         }
 
         /// <summary>Taşıyıcı geçilemez bir karede (raf kaymasının duvarı) düşerse yük en yakın açık kareye düşer (çekimsiz) ve kendi

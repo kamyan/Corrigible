@@ -96,7 +96,7 @@ namespace Corrigible.Desk.Bridge
         public static string PlanFlood => Loc.T("Su basmış bölme: suda duran eylem yapamaz, yalnız yürür");
 
         /// <summary>Kereste paftasının ve yığın karesinin hover satırı.</summary>
-        public static string PlanLumber => Loc.T("Kereste: alev ya da patlama değen yığın bir tur sonra yanar");
+        public static string PlanLumber => Loc.T("Kereste: atış, alev ya da patlama değen yığın bir tur sonra yanar");
 
         /// <summary>Soğuk koridor paftasının ve koridor karesinin hover satırı.</summary>
         public static string PlanColdAisle => Loc.T("Soğuk koridor: burada duran aldığı darbeden 1 fazla hasar alır");

@@ -19,7 +19,7 @@ namespace Corrigible.Desk
     /// </summary>
     public enum AdmissionSound
     {
-        CounterDown, Drawer, StampLift, CounterFold, StampPress, StampReturn, Deny, DocDrop, Knock, Open, Close,
+        CounterDown, Drawer, StampLift, CounterFold, StampPress, StampReturn, Deny, DocDrop, Knock,
     }
 
     /// <summary>

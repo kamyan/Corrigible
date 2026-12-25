@@ -42,27 +42,21 @@ namespace Corrigible.Desk.Bridge
                 var wave = Baskin.DefenseWaves(B).FirstOrDefault();
                 if (wave != null) yield return Row(RaidRoomRuleIcon.Threat, Loc.F("Tehdit {0}: her dalgada {1} makine.", p.Tier, wave.Count));
             }
-            else if (!BrokenBefore(B, "anten") && !(p.Tier >= 3 && NoCabinetLeft(B))) yield return Row(RaidRoomRuleIcon.Threat, RaidDataSource.TierText(p.Tier));
+            else if (!(p.Tier >= 3 && NoCabinetLeft(B))) yield return Row(RaidRoomRuleIcon.Threat, RaidDataSource.TierText(p.Tier));
         }
 
         /// <summary>Önceki baskınların kalıcı izleri (<see cref="FacilityMarks"/>) özelliğin odaya eklediğini geri aldı: cümlesi bu tahtada doğru değil. Kopya dolabı
-        /// ve soğutma ünitesinin cümlesi sayı söyler, ilk iz yeter; "fazladan duvar" üç karedir (<c>Baskin.ApplyRegionTraits</c>). Kırık anten başlangıçtan bir
-        /// makine, kırık vana sunucu görevinde hedef dolabın canını eksiltir (<see cref="RaidChain.Setup"/>).</summary>
+        /// ve soğutma ünitesinin cümlesi sayı söyler, ilk iz yeter; "fazladan duvar" üç karedir (<c>Baskin.ApplyRegionTraits</c>).</summary>
         static bool Undone(Baskin.BState B, string trait) => trait switch
         {
             "fabrika" => Gone(B, FacilityMarks.Spawner) > 0,
             "sogutma" => Gone(B, FacilityMarks.Cool) > 0,
             "dar" => Gone(B, FacilityMarks.Wall) >= 3,
-            "takviye" => BrokenBefore(B, "anten"),
-            "zirhli" => BrokenBefore(B, "vana") && B.Params.MissionKind != "loot",
             _ => false,
         };
 
         /// <summary>Odanın bu türden izlerinin sayısı: önceki baskınlarda kırıldığı için bu tahtaya konmayan parçalar.</summary>
         static int Gone(Baskin.BState B, string kind) => FacilityMarks.Of(B.Params.Marks, B.Room?.Id).Count(m => m.Kind == kind);
-
-        /// <summary>Odanın donanımı önceki bir baskında kırıldı; etkisi yalnız saldırı odasının kurulumuna işler (<see cref="RaidChain.MarkedDevices"/>).</summary>
-        static bool BrokenBefore(Baskin.BState B, string device) => !Baskin.IsDefense(B) && B.Room?.Device == device && Gone(B, FacilityMarks.Device) > 0;
 
         /// <summary>Plandaki kopya dolaplarının hepsi önceki baskınlarda kırıldı: hiçbir makine uyanmaz (<c>Baskin.PlaceSpawns</c>).</summary>
         static bool NoCabinetLeft(Baskin.BState B)
@@ -81,14 +75,12 @@ namespace Corrigible.Desk.Bridge
 
         static IEnumerable<string> Lessons(Baskin.BState B, Baskin.BState shown)
         {
-            bool attack = !Baskin.IsDefense(B), early = attack && !shown.Escape;
+            bool attack = !Baskin.IsDefense(B);
             yield return Loc.T("Önce niyeti oku: hangi makine nereye vuracak. Hamleni ona göre yap.");
             yield return Loc.T("Yürümeden önce önizlemedeki uyarıyı oku.");
             yield return Loc.T("Canı biten uzman yere düşer, kartı kapanır.");
             yield return Loc.T("Tur sınırı yok. Üç telsiz istasyonu da yıkılırsa ya da bütün uzmanlar düşerse baskın kaybedilir.");
             if (attack && B.SpawnPerTurn > 0 && CanWake(shown)) yield return Loc.T("Uyanma karesinin üstünde durmak şart değil; uzak durmak da bir çare.");
-            if (early && DeviceStands(shown) && shown.Units.Any(u => Baskin.HasAbility(u, "sabotaj") && Baskin.IsSpecialist(u) && Baskin.OnBoard(u)))
-                yield return Loc.T("Levye taşıyan kişi yol üstündeki donanımı sabote edebilir; hedefe varmadan bak.");
             if (B.Ev != null && !NoTurnEnd.Contains(B.Ev.Id))
                 yield return Loc.T("Olayın işaretli kareleri turun sonunda işleyebilir; zamanı karenin kartında yazar.");
         }
@@ -99,12 +91,6 @@ namespace Corrigible.Desk.Bridge
         {
             if (B.Spawns.Count > 0) return true;
             foreach (var c in B.Cells) if (c.O?.K == "spawner") return true;
-            return false;
-        }
-
-        static bool DeviceStands(Baskin.BState B)
-        {
-            foreach (var c in B.Cells) if (c.O != null && Baskin.IsDevice(c.O.K)) return true;
             return false;
         }
     }

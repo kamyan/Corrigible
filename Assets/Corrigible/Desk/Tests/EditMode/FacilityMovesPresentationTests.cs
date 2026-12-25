@@ -13,7 +13,7 @@ namespace Corrigible.Desk.Tests
     /// Tesis hamleleri veri kaynağında, sahnesiz (aşama 7; belge §4, §11.5): E ile hamle kipi (döngü, kapatan komutlar), kart satırları
     /// ve E fişi, tahtaya tık yolu (UseAction), Core durumu, telsiz kaydının satırı, geri alma; iki kişilik iş, menfez, yerdeki yük,
     /// gövdeler ve uyarılar. Tahta ve HUD yok, oyun oynamıyor: hamleler eşzamanlı.
-    /// <para>Ek 5 (Ek5-A7a): emrin tek odası saldırı odası (menfezli, kepenkli, ikmalde büyük sandıklı); GEÇ ve sıradaki pafta yok
+    /// <para>Ek 5 (Ek5-A7a): emrin tek odası saldırı odası (menfezli, kepenkli); GEÇ ve sıradaki pafta yok
     /// (Ek5-S7 c: kaçışta tesisin girişine basan çıkar). Ek 4'ün sade giriş odasının karelerini kullanan testler <see cref="Sade"/> ile
     /// başlar; kareler öneksiz (Ek5-S54).</para>
     /// </summary>
@@ -45,7 +45,7 @@ namespace Corrigible.Desk.Tests
         /// <summary>Makineler kalkar, tahta düz zemin, ekip köşede (kurulum).</summary>
         void Settle() { FacilityDeskKit.Calm(B); Floor(B); Park(B); }
 
-        /// <summary>Ek5-A7a: sade tahta (Ek 4'ün giriş odası gibi): menfez, kepenk ve sandık nişi kalkar, hedefler üst satırın sağ köşesine
+        /// <summary>Ek5-A7a: sade tahta (Ek 4'ün giriş odası gibi): menfez ve kepenk kalkar, hedefler üst satırın sağ köşesine
         /// (<see cref="FacilityMovesTestKit.Plain"/>), ekip yeniden köşeye. Sıradaki pafta (NextRoom, GEÇ) kalktı.</summary>
         void Sade() { Plain(B); Park(B); }
 
@@ -69,6 +69,15 @@ namespace Corrigible.Desk.Tests
             source.ChooseAction(Index(kind, other));
             Assert.AreEqual(kind, source.ActionKind);
         }
+
+        /// <summary>E döngüsüyle hamleyi kurar (kart satırına tık taşımayı ve bırakmayı hemen uygular; 25 Aralık 2026).</summary>
+        void Cycle(string kind, int other = 0)
+        {
+            for (int i = 0; i < 12 && !(source.ActionArmed && source.ActionKind == kind && (other == 0 || source.ActionOther == other)); i++) source.ArmAction();
+            Assert.AreEqual(kind, source.ActionKind);
+        }
+
+        void ClickRow(string kind, int other = 0) => source.ChooseAction(Index(kind, other));
 
         string LastLog => source.Current.Log.Last().Text;
 
@@ -122,10 +131,11 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void E_CyclesUsable_ThenCloses_QEscSelectUndoClose()
         {
+            Sade();
             Put(T, 3, 3); Put(E, 2, 3); MakeBody(E); Put(A, 3, 5);
             B.Carrier = T.Id;
             Select(T);
-            // Kullanılabilir: pusu, sürükleme (EMP), fırlatma (Analist hatta); koşu (makine yok) atlanır
+            // Kullanılabilir: pusu, taşıma (EMP), fırlatma (Analist hatta); koşu (makine yok) atlanır
             Assert.IsFalse(source.Current.ActionArmed);
             Assert.AreEqual(0, source.Current.ActionKey, "kip kapalıyken E fişi ilk kullanılabilir satırda");
             source.ArmAction();
@@ -135,9 +145,9 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(0, source.Current.Moves.Length, "kipte yürüyüş boyası yok");
             CollectionAssert.AreEquivalent(Baskin.ActionTargets(B, T, Baskin.ActAmbush).Select(p => new Vector2Int(p.X, p.Y)).ToArray(), source.Current.AbilityTargets);
             source.ArmAction();
-            Assert.AreEqual(Baskin.ActDrag, source.ActionKind);
+            Assert.AreEqual(Baskin.ActCarry, source.ActionKind);
             Assert.AreEqual(E.Id, source.ActionOther);
-            Assert.AreEqual(Index(Baskin.ActDrag, E.Id), source.Current.ActionKey);
+            Assert.AreEqual(Index(Baskin.ActCarry, E.Id), source.Current.ActionKey);
             source.ArmAction();
             Assert.AreEqual(Baskin.ActThrow, source.ActionKind);
             source.ArmAction();
@@ -229,21 +239,39 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void Drag_Source_BodyFollows_GateCarries()
+        public void Carry_Source_SameTile_WalksDropsAndGateCarries()
         {
             Sade();
             Put(T, 3, 3); Put(E, 2, 3); MakeBody(E);
             Select(T);
             Assert.AreEqual(Loc.F("YERDE · {0}", Cell(2, 3)), source.Current.Team.First(t => t.Letter == Letter(E)).DownText);
-            Choose(Baskin.ActDrag, E.Id);
-            CollectionAssert.AreEqual(new[] { Loc.T("Gövde yanında gelir"), Loc.T("bu tur yetenek yok") }, source.Current.Effects);
-            source.UseAction(new Vector2Int(5, 3));
-            Assert.AreEqual((5, 3), (T.X, T.Y));
-            Assert.AreEqual((4, 3), (E.X, E.Y), "gövde yolun sondan bir önceki karesinde");
+            Cycle(Baskin.ActCarry, E.Id);
+            CollectionAssert.AreEqual(new[] { Loc.T("Sırtlar, birlikte gider"), Loc.T("yalnız yürür") }, source.Current.Effects);
+            source.UseAction(new Vector2Int(2, 3));
+            Assert.AreEqual((3, 3), (T.X, T.Y), "taşıyan yerinde");
+            Assert.AreEqual((3, 3), (E.X, E.Y), "gövde taşıyanın karesinde");
+            Assert.AreEqual(E.Id, T.Carry);
+            Assert.AreEqual(Loc.F("SIRTTA · {0}", FacilityMoveText.Who(T)), source.Current.Team.First(t => t.Letter == Letter(E)).DownText);
+            Select(T);
+            CollectionAssert.AreEqual(new[] { Loc.F("Yere bırak: {0}", FacilityMoveText.Who(E)) }, source.Current.ActionRows.Select(r => r.Text).ToArray(), "taşıyanın tek hamlesi");
+            Assert.IsNotEmpty(source.Current.Moves, "aynı tur yürüyebilir");
+            Assert.IsTrue(source.Current.Moves.All(m => System.Math.Abs(m.x - 3) + System.Math.Abs(m.y - 3) <= Baskin.CarryRange(B, T)), "yavaş yürür");
+            Assert.IsTrue(T.Acted); Assert.IsFalse(source.MarksFor(source.Current).Spent.Contains(T.Id), "yürüyebilen taşıyan bitmiş görünmez");
+            source.Move(new Vector2Int(4, 3));
+            Assert.AreEqual((4, 3), (T.X, T.Y));
+            Assert.AreEqual((4, 3), (E.X, E.Y), "gövde onunla gider");
             source.Undo();
-            Assert.AreEqual((2, 3), (E.X, E.Y));
+            Assert.AreEqual((3, 3), (E.X, E.Y));
+            Select(T);
+            ClickRow(Baskin.ActDrop);
+            Assert.AreEqual(0, T.Carry, "yere bırakıldı");
+            Assert.AreEqual((3, 3), (E.X, E.Y), "gövde bırakılan karede");
+            Assert.IsFalse(T.Moved, "bırakmak yürüyüş harcamaz");
+            Assert.AreEqual(Loc.F("YERDE · {0}", Cell(3, 3)), source.Current.Team.First(t => t.Letter == Letter(E)).DownText);
+            Assert.IsNotEmpty(source.Current.Moves, "bırakan aynı tur yürür");
+            T.Acted = false;
 
-            // Ek 5: kaçıştan önce kapı yok; kaçışta tesisin girişine sürükleme. 22 Aralık 2026: ikisi kapıda durur, kartın Çık satırı (gövdeyle)
+            // Ek 5: kaçıştan önce kapı yok; kaçışta tesisin girişine taşıma. 22 Aralık 2026: ikisi kapıda durur, kartın Çık satırı (gövdeyle)
             // ikisini çıkarır (gövde Out), ekip kartı ÇIKARILDI (Ek 4'ün GÖVDE KAPIDA'sı ve sıradaki paftada yatan gövde kalktı)
             Assert.AreEqual(0, Baskin.GateTiles(B).Count, "kaçıştan önce kapı yok");
             FacilityDeskKit.StartEscape(B);
@@ -252,10 +280,11 @@ namespace Corrigible.Desk.Tests
             Put(T, g.X + dir, g.Y); Put(E, g.X + 2 * dir, g.Y);
             FacilityMovesTestKit.Republish(source);
             Select(T);
-            Choose(Baskin.ActDrag, E.Id);
-            source.UseAction(new Vector2Int(g.X, g.Y));
+            ClickRow(Baskin.ActCarry, E.Id);
+            Assert.AreEqual(E.Id, T.Carry, "satıra tık hemen sırtlar");
+            source.Move(new Vector2Int(g.X, g.Y));
             Assert.IsFalse(T.Out || E.Out, "ikisi kapıda durur");
-            Assert.AreEqual((g.X, g.Y), (E.X, E.Y), "gövde sürükleyenin karesinde");
+            Assert.AreEqual((g.X, g.Y), (E.X, E.Y), "gövde taşıyanın karesinde");
             Assert.AreEqual(Loc.T("Çık"), source.Current.ExitRow?.Text, "kartta Çık satırı");
             Assert.AreEqual(Loc.T(B.Carrier == T.Id ? "yükle" : "gövdeyle"), source.Current.ExitRow.Value, "yük önce söylenir");
             source.EnterGate();
@@ -355,33 +384,6 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void Joint_BigCrate()
-        {
-            // Ek 5: büyük sandık ikmal görevinin saldırı odasında (GEÇ yok)
-            Assert.IsTrue(B.Room.BigCrate.HasValue, "saldırı odasında büyük sandık yok");
-            var c = B.Room.BigCrate.Value;
-            var closed = Card(source, new Vector2Int(c.X, c.Y));
-            Assert.AreEqual(Loc.T("Büyük sandık"), closed.Title);
-            Assert.IsTrue(closed.Rows.Any(r => r.Text == Loc.T("İki kişi aynı tur bitişikten açar")));
-            Assert.IsTrue(closed.Rows.Any(r => r.Text == Loc.F("Kazanılırsa +{0} metal +{1} devre", sim.B.facilityBigCrateMetal, sim.B.facilityBigCrateCircuits)));
-            var n1 = FreeNeighbor(B, c, false); Put(T, n1.X, n1.Y);
-            var n2 = FreeNeighbor(B, c, false, n1); Put(E, n2.X, n2.Y);
-            Select(T);
-            Choose(Baskin.ActJoint);
-            Assert.AreEqual(Loc.T("Büyük sandığı aç"), source.Current.ActionRows[Index(Baskin.ActJoint)].Text);
-            CollectionAssert.AreEqual(new[] { Loc.T("Sandık açılır"), Loc.T("iki uzman aynı tur") }, source.Current.Effects);
-            source.UseAction(new Vector2Int(c.X, c.Y));
-            Select(E);
-            Choose(Baskin.ActJoint);
-            Assert.AreEqual(Loc.F("Sandık açılır: kazanılırsa +{0} metal +{1} devre", sim.B.facilityBigCrateMetal, sim.B.facilityBigCrateCircuits), Card(source, new Vector2Int(c.X, c.Y)).Rows[0].Text);
-            source.UseAction(new Vector2Int(c.X, c.Y));
-            Assert.IsTrue(B.CrateOpen);
-            Assert.AreEqual(Loc.T("Büyük sandık açıldı."), LastLog);
-            Assert.AreEqual(Loc.T("Açılmış büyük sandık"), Card(source, new Vector2Int(c.X, c.Y)).Title);
-            Assert.IsFalse(FacilityRaidText.BoardNotes(B).Any(n => n.text == Loc.T("SANDIK")));
-        }
-
-        [Test]
         public void Vent_Analyst_AbilityStays()
         {
             // Ek 5: menfezler saldırı odasında (GEÇ yok)
@@ -450,7 +452,7 @@ namespace Corrigible.Desk.Tests
             var lying = Card(source, new Vector2Int(2, 3));
             Assert.AreEqual(source.Current.Team.First(t => t.Letter == Letter(E)).Name, lying.Title);
             Assert.AreEqual(Loc.T("Yerde: taşınmazsa ölür"), lying.Rows[0].Text);
-            Assert.AreEqual(Loc.T("Yanındaki ya da üstündeki kişi sürükler"), lying.Rows[1].Text);
+            Assert.AreEqual(Loc.T("Yanındaki ya da üstündeki kişi sırtlar"), lying.Rows[1].Text);
             Put(T, 2, 3);
             Assert.IsTrue(Card(source, new Vector2Int(2, 3)).Rows.Any(r => r.Text == Loc.F("Altında: {0} (yerde)", FacilityMoveText.Who(E))));
             // Ek 5 (Ek5-S7 c): kaçıştan önce kapı karesi yok; "Yerde kalan" satırı son çıkışın kartında (ExitHover_LeftBehind…)

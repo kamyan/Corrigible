@@ -238,7 +238,7 @@ namespace Corrigible.Desk.Tests
             OperationLine L(string text, OperationTone tone = OperationTone.Plain) => new OperationLine { Text = text, Tone = tone };
             d.Blocks.Add(new OperationBlock { Title = Loc.T("KAZANÇ"), Lines = { L(Loc.F("{0} · {1}", Loc.F("{0} {1}", Loc.T("KURTULAN"), "+12"),
                 Loc.F("{0} · {1}", Loc.F("{0} {1}", Loc.T("HAMMADDE"), "+4"), Loc.F("{0} {1}", Loc.T("ERZAK"), "+3")))),
-                L(Loc.F("{0}: {1}", Loc.T("Büyük sandık"), Loc.F("+{0} metal · +{1} devre", 3, 2)), OperationTone.Good) } });
+                L(Loc.F("{0}: {1}", Loc.T("Sivil güven"), "+1"), OperationTone.Good) } });
             d.Blocks.Add(new OperationBlock { Title = Loc.T("BÖLGE"), Lines = { L(Loc.F("{0} · {1}", "SOUTHEAST ASIA %67", Loc.F("kanat {0} hazır", "03"))),
                 L(Loc.F("{0}: {1}", Loc.T("YZ karşı saldırısı"), "SOUTHEAST ASIA · Liman"), OperationTone.Alert),
                 L(Loc.F("{0}: {1}", Loc.T("Sunucu ödülü"), Loc.T("tarif ya da kazanım")), OperationTone.Good) } });

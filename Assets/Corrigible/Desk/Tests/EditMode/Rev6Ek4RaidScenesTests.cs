@@ -100,10 +100,11 @@ namespace Corrigible.Desk.Tests
                         // Ek5-D7a: kartın anı; robotun okunda çarpı, hedefinde targetX, öbür niyetler sürer. Sunum: Core'un niyeti durur
                         live.Hover(new Vector2Int(5, 4));
                         Run(Rev6Ek4RaidScenes.Moment(live, card));
-                        foreach (var i in Baskin.Intents(B).Where(i => !i.Held)) // hedefi olmayan makinenin oku yok (kayıt 27)
+                        foreach (var i in Baskin.Intents(B).Where(i => i.HasTarget && !i.TargetNone)) // oku olan niyetler (boş hatta ok yok)
                             Assert.AreEqual((i.Order == 1, false), (Arrow(live, i.Unit).Cancel, Arrow(live, i.Unit).Faded), "№" + i.Order + " iptal");
                         IEnumerable<(int, int)> Marked(RaidDesignMarkLayer.Kind kind) => live.Board.DesignLayer.Shown.Where(m => m.kind == kind).Select(m => (m.x, m.y));
-                        CollectionAssert.AreEqual(new[] { (5, 3) }, Marked(RaidDesignMarkLayer.Kind.TargetX), "targetX F5: boş E4'e vurulmaz (kayıt 27), robot yanındaki Agnes'e döner");
+                        // 24 Aralık 2026: hedefi kaçan makine önündekine vurur; robot tasarımdaki gibi boş E4'e bakar (önceden yanındaki Agnes'e dönüyordu)
+                        CollectionAssert.AreEqual(new[] { (4, 4) }, Marked(RaidDesignMarkLayer.Kind.TargetX), "targetX E4: robotun tasarımdaki hedefi");
                         // Ek5-D7b: parantezler de fikstürden (states7.js bracketHot F4, brackets G6); Core'un EMP hedefleri (düz hat, 2–5 kare) karede yok
                         CollectionAssert.AreEqual(new[] { (5, 4) }, Marked(RaidDesignMarkLayer.Kind.BracketHot), "sıcak parantez F4");
                         CollectionAssert.AreEqual(new[] { (6, 2) }, Marked(RaidDesignMarkLayer.Kind.Brackets), "köşe parantezi G6");
@@ -215,12 +216,11 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(Of("cool").SetEquals(new[] { (5, 2) }), "soğutma F6: " + Names(Of("cool")));
             Assert.IsTrue(Of(Baskin.StationKind).SetEquals(new[] { (1, 7), (1, 2), (6, 1) }), "üç telsiz istasyonu B1 B6 G7: " + Names(Of(Baskin.StationKind)));
             Assert.IsTrue(Of("spawner").SetEquals(new[] { (0, 4), (7, 3) }), "iki kopya A4 H5: " + Names(Of("spawner")));
-            Assert.IsTrue(Of("vana").SetEquals(new[] { (7, 7) }), "ana vana H1 (Ek5-S9 a): " + Names(Of("vana")));
             var vault = CellsWhere(B, c => c.O != null && Baskin.IsTarget(c.O.K));
             if (s.CrateOpen) Assert.IsEmpty(vault, "kasa D2 açık ve boş");
             else Assert.IsTrue(vault.SetEquals(new[] { (3, 6) }), "kasa D2: " + Names(vault));
             int objects = CellsWhere(B, c => c.O != null).Count;
-            Assert.AreEqual(s.CrateOpen ? 7 : 8, objects, "nesne sayısı (soğutma, üç istasyon, iki kopya, vana" + (s.CrateOpen ? ")" : ", kasa)"));
+            Assert.AreEqual(s.CrateOpen ? 6 : 7, objects, "nesne sayısı (soğutma, üç istasyon, iki kopya" + (s.CrateOpen ? ")" : ", kasa)"));
             var door = B.Room.West.Select(p => (p.X, p.Y)).ToList();
             Assert.IsTrue(new HashSet<(int, int)>(door).SetEquals(new[] { (3, 0), (4, 0) }), "tek kapı D8/E8: " + Names(door));
             Assert.IsTrue(new HashSet<(int, int)>(B.Exits.Select(p => (p.X, p.Y))).SetEquals(door), "kapı tahtanın girişi");
@@ -253,19 +253,6 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(m.Order, u.Order, m.Design + " " + Sq(m.U, m.V) + " sırası");
                 Assert.AreEqual(m.ToU >= 0, u.Intent != null, m.Design + " " + Sq(m.U, m.V) + " niyeti");
             }
-        }
-
-        /// <summary>
-        /// Ek 5'in odasında pano ve anten yok (donanım ana vana H1, Ek5-S9 a). Ortadaki uzun parça testi o türleri yine ölçsün diye vana
-        /// bellekte o türe çevrilir ve tahta yeniden kurulur (<c>ResetBoard</c>; sahne kaydedilmez).
-        /// </summary>
-        static void SwapDevice(LiveRaidDataSource live, string kind)
-        {
-            var B = live.State;
-            var o = Enumerable.Range(0, Baskin.N * Baskin.N).Select(k => Baskin.CellAt(B, k % Baskin.N, k / Baskin.N).O).Single(x => x?.K == "vana");
-            o.K = kind;
-            typeof(RaidDataSource).GetMethod("ResetBoard", BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { typeof(Baskin.BState) }, null)
-                .Invoke(live, new object[] { B });
         }
 
         static readonly Color GreenLamp = new Color(0.2745098f, 1f, 0.5490196f), AmberLamp = new Color(1f, 0.7019608f, 0.2784314f);
@@ -633,15 +620,9 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Ek 4 · E5 B4 düzeltmeleri 2 (Ek4-V204): kartlarda kenarda duran uzun parçalar odanın ortasına da düşebilir (FacilityMaps donanımı
-        /// çekirdeğin yerine koyar; telsiz istasyonları, dronlar, soğutma her yerde). Parça bellekte, kendisi ve arkadaki üç komşusu boş bir kareye
-        /// taşınır (kök ve X/Y; sahne kaydedilmez); arkadaki karelerin örtülmesi TallPieces'in sınırında: çaprazda ≤ 0,45, yanda ≤ 0,30.
-        /// GLB'nin tam kutusu ortada panoda çaprazı %48, vanada %74, antende %92 örtüyordu. Ek 5 (Ek5-A8a): odada pano ve anten yok, o iki
-        /// durumda H1'in vanası bellekte o türe çevrilir (<see cref="SwapDevice"/>).
+        /// Ek 4 · E5 B4 düzeltmeleri 2 (Ek4-V204): kartlarda kenarda duran uzun parçalar odanın ortasına da düşebilir (telsiz istasyonları, dronlar, soğutma her yerde). Parça bellekte, kendisi ve arkadaki üç komşusu boş bir kareye
+        /// taşınır (kök ve X/Y; sahne kaydedilmez); arkadaki karelerin örtülmesi TallPieces'in sınırında: çaprazda ≤ 0,45, yanda ≤ 0,30. Donanım (pano, vana, anten) 25 Aralık 2026'da kalktı.
         /// </summary>
-        [TestCase("R01", "pano")]
-        [TestCase("R06", "vana")]
-        [TestCase("R08", "anten")]
         [TestCase("R10", "kereste")]
         [TestCase("R10", "dron")]
         [TestCase("R06", "zdron")]
@@ -652,7 +633,6 @@ namespace Corrigible.Desk.Tests
             WithLive(live =>
             {
                 Rev6Ek4RaidScenes.Apply(live, card);
-                if (kind == "pano" || kind == "anten") SwapDevice(live, kind);
                 var B = live.State;
                 var board = live.Board;
                 var cam = board.Camera;
@@ -1080,9 +1060,6 @@ namespace Corrigible.Desk.Tests
             WithLive(live =>
             {
                 Assert.IsEmpty(Rev6Ek4RaidScenes.Apply(live, "A9").Hard);
-                var nozzles = live.Board.RuleModels.Nozzles;
-                Assert.AreEqual(2, nozzles.Count, "iki meme");
-                foreach (var n in nozzles) AssertYaw(0, n.transform.eulerAngles.y, "meme " + n.Sign);
                 Assert.IsTrue(live.Board.RuleModels.Cloud != null && live.Board.RuleModels.Cloud.activeInHierarchy, "A bulutu dolu");
             });
             WithLive(live =>

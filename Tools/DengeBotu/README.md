@@ -155,7 +155,11 @@ Baskınlar tesis kipinde oynanır; Ek 5'ten beri tek oda, önce üç odalı zinc
 tek kip): bot (`RaidBot.PlayFacility`) odayı açar (`Simulation.OpenRaidRoom`), oynar, raporu dosyalar (`AdvanceRaidRoom`); sonuç oda
 raporlarından toplanır (`ResolveRaid`).
 
-- **`DEV=kir|hic|hep`**: botun donanım politikası (`RaidBot.Devices`, varsayılan `kir`). `kir`, donanımı
+> **25 Aralık 2026:** odanın donanımı ve büyük sandık oyundan kalktı, sürüklemenin yerini taşıma aldı. `DEV` değişkeni, R satırının `dev`, `devK`,
+> `devHits`, `goals`, `crate` anahtarları, C satırının `fDevHits`, `fGoals`, `fDevBroken` toplamları, `W.Crate` ve `ReviewDeviceGoal` yok; `ax=`
+> içinde `surukle:` yerine `tasi:` yazar. Aşağıda bunları anlatan yerler eski çıktıları okumak içindir.
+
+- **`DEV=kir|hic|hep`** (kalktı): botun donanım politikası (`RaidBot.Devices`, varsayılan `kir`). `kir`, donanımı
   kırıp hedefe ve kapıya varmak süreye bir tur payla sığıyorsa Teknisyen'e kırma hedefi verir, `hep` donanım sağlamsa her zaman,
   `hic` donanıma hiç dokunmaz (sabotaj, EMP, dinamit hedefi olmaz). Hedef, odaya girişte bir kez seçilir; `kir` süreye sığmaz olunca turun başında bırakır (R satırındaki `goals` ilk seçimi sayar). Eski tahtada etkisiz.
 - **`REPLAY=1`**: her harekâtın sonunda kayıt baştan yeniden oynatılır (`Replay.Restore`, kayıt nesnesiyle; Mono'da

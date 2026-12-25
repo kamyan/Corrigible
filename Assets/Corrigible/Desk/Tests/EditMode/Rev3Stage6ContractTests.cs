@@ -80,8 +80,8 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.AreEqual(new[] { 4, 5, 6, 7, 8, 9 }, Enum.GetValues(typeof(SlipWarningKind)).Cast<int>().ToArray(), "sayılar korunur");
             CollectionAssert.AreEqual(new[]
             {
-                "CounterDown", "Drawer", "StampLift", "CounterFold", "StampPress", "StampReturn", "Deny", "DocDrop", "Knock", "Open", "Close",
-            }, Enum.GetNames(typeof(AdmissionSound)));
+                "CounterDown", "Drawer", "StampLift", "CounterFold", "StampPress", "StampReturn", "Deny", "DocDrop", "Knock",
+            }, Enum.GetNames(typeof(AdmissionSound)), "24 Aralık 2026: kabulde kapı açılmaz; sondaki Open ve Close kalktı (öbürlerinin sırası aynı)");
         }
 
         [Test]

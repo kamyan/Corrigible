@@ -56,6 +56,9 @@ namespace Corrigible.Game.Raid
 
         bool loading, unloading;
         Scene mainScene;
+        // Kancalı yükleme (HAT AÇILIYOR sırasında yüklenir, giriş geçişiyle açılır) sürüyor mu; sürerken sahne kapandı mı
+        bool hooked, unloadedDuringHook;
+        AsyncOperation pending;
 
         public static bool IsRaidLoaded => SceneManager.GetSceneByName(SceneName).isLoaded || activeScenes.Any(n => SceneManager.GetSceneByName(n).isLoaded);
 
@@ -76,6 +79,9 @@ namespace Corrigible.Game.Raid
 
         void OnDestroy()
         {
+            // Etkinleşmeyi bekleyen yükleme sonraki sahne işlemlerini sıraya sokar: bırakılır
+            if (pending != null) pending.allowSceneActivation = true;
+            RaidIntro.End();
             RestoreCameraAndLocks();
             SceneManager.sceneUnloaded -= OnUnloaded;
             activeScenes.Remove(raidSceneName);
@@ -109,8 +115,8 @@ namespace Corrigible.Game.Raid
         public float TransitionDelaySeconds { get; set; }
 
         /// <summary>
-        /// Geçiş kancası (sığınak görünümünün CRT dizisi). Varsa yaklaşma süresini verir, sahne yüklenmeden önce dizisi beklenir,
-        /// sahne açılınca/kapanınca haber alır. Yoksa (varsayılan) akış eskisi gibidir.
+        /// Geçiş kancası (sığınak görünümünün CRT dizisi). Varsa yaklaşma süresini verir, sahne dizisi sürerken etkinleşmeden yüklenir,
+        /// açılınca giriş geçişi oynar, kapanınca dönüşü oynatır. Yoksa (varsayılan) akış eskisi gibidir.
         /// </summary>
         public IRaidTransition Transition { get; set; }
 
@@ -154,8 +160,8 @@ namespace Corrigible.Game.Raid
                 }
                 mainCamera.transform.SetPositionAndRotation(monitorFocusPose.position, monitorFocusPose.rotation);
                 mainCamera.fieldOfView = monitorFieldOfView;
-                // Geçiş dizisi (CRT açılışı, senkron); bitene kadar yükleme bekler, giriş kilitli kalır
-                if (Transition != null) yield return Transition.Run();
+                // Baskına geçiş (SonSalter_BaskinGecisi §2): sahne HAT AÇILIYOR sürerken yüklenir, açılınca giriş geçişi oynar; giriş kilitli kalır
+                if (Transition != null) { yield return HookedLoad(); yield break; }
                 IsTransitioning = false;
             }
             // Yaklaşma sırasında yeni oyun açılmışsa artık eski baskını yükleme.
@@ -180,15 +186,69 @@ namespace Corrigible.Game.Raid
                 // Işıklandırma ve ortam ayarları etkin sahneden gelir
                 var s = SceneManager.GetSceneByName(raidSceneName);
                 if (s.isLoaded) SceneManager.SetActiveScene(s);
-                Transition?.SceneLoaded();
                 Sync();
             };
+        }
+
+        /// <summary>
+        /// Kancalı yükleme: sahne etkinleşmeden yüklenirken HAT AÇILIYOR oynar (kutular yüklemeyi geçmez); son kutu dolunca oda gizlenir, sahne
+        /// etkinleşir, giriş geçişi oynar. Her çıkışta yükleme bırakılır, giriş kilidi ve <see cref="RaidIntro"/> kapanır.
+        /// </summary>
+        IEnumerator HookedLoad()
+        {
+            hooked = true;
+            unloadedDuringHook = false;
+            bool opened = false;
+            try
+            {
+                // Yaklaşma sırasında yeni oyun açılmışsa eski baskın yüklenmez; geçiş katmanları söner
+                if (game == null || game.Sim == null || game.Sim.S.Raid == null) { yield return Transition.Reveal(); yield break; }
+                pending = SceneManager.LoadSceneAsync(raidSceneName, LoadSceneMode.Additive);
+                if (pending == null) { yield return Transition.Reveal(); yield break; }
+                pending.allowSceneActivation = false;
+                // Işıklandırma ve ortam ayarları etkin sahneden gelir: sahnenin Start'ından önce etkin yapılır (RaidAmbient)
+                pending.completed += _ =>
+                {
+                    var s = SceneManager.GetSceneByName(raidSceneName);
+                    if (s.isLoaded) SceneManager.SetActiveScene(s);
+                };
+                yield return Transition.Run(pending);
+                // Oda kamerası ve dinleyicisi sahne etkinleşince söner (aşağıda): etkinleşme karelerinde de ekrana çizen bir kamera kalır,
+                // durgun HAT çizilir; dinleyici kalmazsa müzik o kareler boyunca (65–230 ms) susardı (24 Aralık 2026: müzik baskında da
+                // sürer). Öteki gizlenenler şimdi söner
+                SetMainVisible(false, false);
+                // Baskin'in Awake ve Start'ı geçişi açık görür: HUD saydam başlar, girdi ve açılış sesi beklenir
+                RaidIntro.Begin();
+                pending.allowSceneActivation = true;
+                while (!pending.isDone) yield return null;
+                opened = true;
+                if (!unloadedDuringHook) SetMainVisible(false);
+                // Yükleme başladıktan sonra baskın iptal edildiyse geçiş katmanları söndürür; aşağıdaki Sync sahneyi kapatır
+                yield return Transition.Reveal();
+            }
+            finally
+            {
+                if (pending != null) pending.allowSceneActivation = true;
+                pending = null;
+                RaidIntro.End();
+                loading = false;
+                hooked = false;
+                // Sahne geçiş sürerken kapandıysa dönüş yolu (Depart) kamerayı ve kilitleri kendisi verir
+                if (!unloadedDuringHook)
+                {
+                    if (opened) IsTransitioning = false;
+                    else { SetMainVisible(true); RestoreCameraAndLocks(); }
+                }
+            }
+            Sync();
         }
 
         void OnUnloaded(Scene s)
         {
             if (s.name != raidSceneName) return;
             unloading=false;
+            if (hooked) unloadedDuringHook = true;
+            RaidIntro.End();
             if (mainScene.isLoaded) SceneManager.SetActiveScene(mainScene);
             SetMainVisible(true);
             // Kamera monitörde kaldı: kanca onu yaklaşmanın tersi yoldan geri götürür, sonra kamera ve kilitler geri verilir
@@ -219,12 +279,19 @@ namespace Corrigible.Game.Raid
             transitionLocks.Clear();
         }
 
-        void SetMainVisible(bool on)
+        /// <param name="cameras">Gizlerken kameralar ve dinleyici de sönsün mü (kancalı yüklemede oda kamerası ve dinleyicisi sahne
+        /// etkinleşene dek açık kalır: ekran da ses de kesilmez).</param>
+        void SetMainVisible(bool on, bool cameras = true)
         {
             foreach (var b in hideDuringRaid)
             {
                 if (b == null) continue;
-                if (!on) { if (!visibility.ContainsKey(b)) visibility.Add(b, b.enabled); b.enabled = false; }
+                if (!on)
+                {
+                    if (!cameras && (b is Camera || b is AudioListener)) continue;
+                    if (!visibility.ContainsKey(b)) visibility.Add(b, b.enabled);
+                    b.enabled = false;
+                }
                 else if (visibility.TryGetValue(b, out bool wasEnabled)) b.enabled = wasEnabled;
             }
             if (on) visibility.Clear();

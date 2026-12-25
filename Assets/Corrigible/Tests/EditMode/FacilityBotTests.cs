@@ -9,13 +9,13 @@ namespace Corrigible.Tests
 {
     /// <summary>
     /// Baskın botunun tesis zinciri sürücüsü (aşama 2, <see cref="RaidBot.PlayFacility"/>): oda zincirini yalnız simülasyonun
-    /// komutlarıyla baştan sona oynar, donanım politikalarına uyar ve deterministiktir. Tesis bot oyununun bir değişiklikte aynı
+    /// komutlarıyla baştan sona oynar ve deterministiktir. Tesis bot oyununun bir değişiklikte aynı
     /// kaldığı Mono'da Camp8 çıktısının bayt karşılaştırmasıyla sınanır (tek kipten beri Library/Calisma/taban21/kilit21.sh).
     /// </summary>
     public class FacilityBotTests
     {
         /// <summary>Testlerde seçenek sayısı küçük (süre); oyunun kendisi aynı yoldan gelir.</summary>
-        static RaidBot Bot(string dev) => new RaidBot { Devices = dev, Alternatives = 3 };
+        static RaidBot Bot() => new RaidBot { Alternatives = 3 };
 
         /// <summary>Baskını bot oynar; oda başına (rapor, sayaç) listesi döner, sonuç yazılmaz.</summary>
         static List<(RoomReport rep, RaidBot.Tally tally)> Play(Simulation sim, RaidBot bot, out RaidResult result)
@@ -31,11 +31,11 @@ namespace Corrigible.Tests
         }
 
         [Test]
-        public void Bot_PlaysTheChain([Values("kir", "hic", "hep")] string dev, [Range(1, 4)] int seed)
+        public void Bot_PlaysTheChain([Range(1, 6)] int seed)
         {
             var sim = Sim((uint)seed);
             int start = sim.Record.commands.Count;
-            var rooms = Play(sim, Bot(dev), out var result);
+            var rooms = Play(sim, Bot(), out var result);
             Assert.IsTrue(sim.RaidRoomsClosed, "oda zinciri bitmedi");
             Assert.IsTrue(rooms.Count >= 1 && rooms.Count <= 5, "oda sayısı " + rooms.Count);
             CollectionAssert.AreEqual(rooms.Select(r => r.rep.Encode()).ToList(), sim.S.Raid.Reports.Select(r => r.Encode()).ToList());
@@ -46,30 +46,6 @@ namespace Corrigible.Tests
             Assert.IsTrue(res.Ok, res.Msg);
             Assert.AreEqual(rooms.Count, sim.S.RaidLog.Last().Rooms.Count);
             Assert.AreEqual(rooms.Count, sim.Record.commands.Skip(start).Count(c => c.kind == "raid_room"));
-            if (dev == "hic")
-            {
-                Assert.AreEqual(0, rooms.Sum(r => r.tally.DeviceHits), "hic: donanıma eylem yok");
-                Assert.IsTrue(rooms.All(r => !r.tally.DeviceGoal));
-            }
-            // Ek5-A6 (Ek5-S9 a): donanım saldırı odasındadır (dizin 3): donanım hedefi yalnız orada ve gidişte (kaçışta ve dönüşte değil;
-            // sürüm 15'te yalnız giriş ve ara odada, Room < 3)
-            Assert.IsTrue(rooms.All(r => !r.tally.DeviceGoal || !r.rep.Return && r.rep.Room == 3));
-        }
-
-        [Test]
-        public void Bot_BreaksDevices_SomeOfTheTime()
-        {
-            int broken = 0, goals = 0;
-            for (uint seed = 1; seed <= 12; seed++)
-            {
-                var sim = Sim(seed);
-                var rooms = Play(sim, Bot("kir"), out var result);
-                Assert.IsTrue(sim.ResolveRaid(result).Ok);
-                broken += rooms.Count(r => r.rep.Device != "");
-                goals += rooms.Count(r => r.tally.DeviceGoal);
-            }
-            TestContext.WriteLine($"kir, 12 tohum: donanım hedefi {goals} oda, kırılan {broken}");
-            Assert.Greater(broken, 0, "kir 12 tohumda hiç donanım kırmadı");
         }
 
         [Test]
@@ -79,8 +55,8 @@ namespace Corrigible.Tests
             {
                 var a = Sim(seed);
                 var b = Sim(seed);
-                var ra = Play(a, Bot("kir"), out var resA);
-                var rb = Play(b, Bot("kir"), out var resB);
+                var ra = Play(a, Bot(), out var resA);
+                var rb = Play(b, Bot(), out var resB);
                 CollectionAssert.AreEqual(ra.Select(r => r.rep.Encode()).ToList(), rb.Select(r => r.rep.Encode()).ToList(), "tohum " + seed);
                 Assert.AreEqual(resA.Encode(), resB.Encode());
                 Assert.AreEqual(a.S.Rng.State, b.S.Rng.State);
@@ -92,13 +68,13 @@ namespace Corrigible.Tests
         public void Bot_FallenPolicy_PlaysTheChain([Values("hep", "hic")] string fallen, [Range(1, 3)] int seed)
         {
             var sim = Sim((uint)seed);
-            var bot = new RaidBot { Devices = "kir", Alternatives = 3, Fallen = fallen };
+            var bot = new RaidBot { Alternatives = 3, Fallen = fallen };
             var rooms = Play(sim, bot, out var result);
             Assert.IsTrue(sim.RaidRoomsClosed, "oda zinciri bitmedi");
             Assert.IsTrue(rooms.Count >= 1 && rooms.Count <= 5, "oda sayısı " + rooms.Count);
             CollectionAssert.AreEqual(rooms.Select(r => r.rep.Encode()).ToList(), sim.S.Raid.Reports.Select(r => r.Encode()).ToList());
             Assert.AreEqual(sim.FacilityRaidResult().Encode(), result.Encode());
-            if (fallen == "hic") Assert.AreEqual(0, rooms.Sum(r => r.tally.Drag), "hiç taşıma: sürükleme yok");
+            if (fallen == "hic") Assert.AreEqual(0, rooms.Sum(r => r.tally.Carry), "hiç taşıma: sırtlama yok");
             var res = sim.ResolveRaid(result);
             Assert.IsTrue(res.Ok, res.Msg);
         }
@@ -116,7 +92,7 @@ namespace Corrigible.Tests
                 CollectionAssert.AreEqual(ra.Select(r => r.rep.Encode()).ToList(), rb.Select(r => r.rep.Encode()).ToList(), "tohum " + seed);
                 Assert.AreEqual(resA.Encode(), resB.Encode());
                 Assert.AreEqual(a.S.Rng.State, b.S.Rng.State);
-                used += ra.Sum(r => r.tally.Ambush + r.tally.Rush + r.tally.Drag + r.tally.Throw + r.tally.Joint + r.tally.Vent);
+                used += ra.Sum(r => r.tally.Ambush + r.tally.Rush + r.tally.Carry + r.tally.Throw + r.tally.Joint + r.tally.Vent);
             }
             Assert.Greater(used, 0, "bot tesis hamlelerini hiç kullanmadı");
         }
@@ -124,7 +100,7 @@ namespace Corrigible.Tests
         /// <summary>Tesisin girişi, kaçış, makinesiz: kadronun 1. üyesi yere düştü, 0. üyesi yanında. "Hep taşı" gövdeyi tesisten
         /// çıkarır (Out), "hiç taşıma" bırakır; ikisinde de ayaktakiler çıkar ve baskın kazanılır.</summary>
         [Test]
-        public void Bot_Hep_DragsBodyOut_Hic_LeavesIt([Values("hep", "hic")] string fallen)
+        public void Bot_Hep_CarriesBodyOut_Hic_LeavesIt([Values("hep", "hic")] string fallen)
         {
             int tested = 0;
             foreach (var wing in Wings.Where(w => w[0].Mission == "server").Take(4))
@@ -142,12 +118,12 @@ namespace Corrigible.Tests
                 if (fallen == "hep")
                 {
                     Assert.IsTrue(body.Out, wing[0].Id + ": gövde tesisten çıkarıldı");
-                    Assert.Greater(tally.Drag, 0);
+                    Assert.Greater(tally.Carry, 0);
                 }
                 else
                 {
                     Assert.IsTrue(Baskin.LyingBody(body), wing[0].Id + ": gövde yerde kaldı");
-                    Assert.AreEqual(0, tally.Drag);
+                    Assert.AreEqual(0, tally.Carry);
                 }
                 tested++;
             }
@@ -918,7 +894,7 @@ namespace Corrigible.Tests
             ChooseReward(sim);
             Assert.IsTrue(sim.StartLiberationRaid(sector.Id).Ok, "tekrar baskını");
             Assert.Greater(sim.S.Raid.Params.Marks.Count, 0, "emirde iz");
-            var rooms = Play(sim, Bot("kir"), out var result);
+            var rooms = Play(sim, Bot(), out var result);
             Assert.IsTrue(sim.RaidRoomsClosed);
             Assert.IsTrue(sim.ResolveRaid(result).Ok);
             TestContext.WriteLine($"tohum {seed}: iz {sim.S.Raid?.Params.Marks.Count ?? sim.S.RaidLog.Last().LiberationReward.MarksNew}, oda {rooms.Count}, zafer {sim.S.RaidLog.Last().Success}");
@@ -929,7 +905,7 @@ namespace Corrigible.Tests
         public void Bot_FullCampaign()
         {
             var sim = ShelterEventKit.New(Bal(), 7);
-            var bot = Bot("kir");
+            var bot = Bot();
             var planner = new CampaignBot();
             int raids = 0;
             for (int shift = 0; shift < 120 && sim.S.Ending == null; shift++)

@@ -104,7 +104,7 @@ namespace Corrigible.Desk.Bridge
                 if (game.ContinueSaved()) { siginakBriefing.OpenReturn(); return; }
                 telex.Post(Shift, Loc.T("YAPILAMADI"), Loc.T("Kayıt açılamadı."), TelexKind.Failed, tag: TelexTag.Harekat);
             }
-            OpenStory(launch != GameLaunch.Mode.None);
+            OpenStory(launch != GameLaunch.Mode.None, true);
         }
 
         void OnDestroy()
@@ -225,13 +225,14 @@ namespace Corrigible.Desk.Bridge
 
         void NewGame() => OpenStory(false);
 
-        void OpenStory(bool fromEntrance)
+        /// <param name="sceneStart">Sahnenin ilk karesi: açılış ilk ağır kareler geçince başlar.</param>
+        void OpenStory(bool fromEntrance, bool sceneStart = false)
         {
             storyOpen = true;
             game.StoryHold = true;
             if (desk != null) desk.ExternalBlocked = true;
             // Açılış dizisi ve emir belgesi (K7); BAŞLA / KAYITTAN DEVAM buraya döner (BeginCampaign, Loaded)
-            siginakBriefing.OpenOpening(fromEntrance);
+            siginakBriefing.OpenOpening(fromEntrance, sceneStart);
         }
 
         /// <summary>Emir belgesinde BAŞLA: hikâye kapanır, harekât başlar.</summary>

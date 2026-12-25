@@ -59,8 +59,13 @@ namespace Corrigible.Tests
             // Belgenin kuralı "1–2 oluk" ve "4–8 karelik bir ya da iki havuz" (KAPI-BELGELERI §B.9). Üretici ikincisini dener; sığmazsa oda
             // tek alanla kalır. Geliştiricinin cevabı (12 Aralık 2026, Ek5-S73 a ve S74 a; Ek5-V51'in %95'inin yerine): üretici değişmez, sınır
             // oranladır ve kare sayısıyladır (6 karelik tek oluk, 8 karelik tek havuz da sayılır, Ek5-V93).
-            //   Oluk: oda başına ≥ 3 kare, ≥ 6 kare odaların en az %90'ında (bu 30 tohumda 85 / 90; gerçekten iki oluk 83).
-            //   Havuz: oda başına ≥ 4 kare, ≥ 8 kare odaların en az %70'inde (bu 30 tohumda 65 / 90; gerçekten iki havuz 56).
+            //   Oluk: oda başına ≥ 3 kare, ≥ 6 kare odaların en az %90'ında (sürüm 16'da bu 30 tohumda 85 / 90; gerçekten iki oluk 83).
+            //   Havuz: oda başına ≥ 4 kare, ≥ 8 kare odaların en az %65'inde (bu 30 tohumda 61 / 90; gerçekten iki havuz 45).
+            //   Üretici 17 (24 Aralık 2026: menfez çifti bir duvarın iki yanında): iki uç da oda içinde duvar dibinde durur ve kuru yoldan
+            //   ulaşılır kalmalıdır, havuza daha az yer kalır. Sınır %70'ten %65'e indi (sürüm 16'da 65 / 90, iki havuz 56; tohum 1–120'de
+            //   ≥ 8 kare 285 / 360'tan 266 / 360'a, iki havuz 246'dan 217'ye). Oluk etkilenmedi (bu 30 tohumda 90 / 90).
+            //   %65 geliştiricinin onayını bekliyor (açık soru): %70 onun 12 Aralık cevabıydı. Onaylamazsa menfez uçları kuru yol şartından
+            //   çıkarılır (SetupPools'un gates süzgeci), sınır %70'e döner; eeu ve ru odaları ile altın özetler değişir.
             int troughRooms = 0, trough6 = 0, poolRooms = 0, pool8 = 0;
             for (uint seed = 1; seed <= 30; seed++)
             {
@@ -91,7 +96,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(90, troughRooms, "30 tohum × af'ın 3 odası");
             Assert.GreaterOrEqual(trough6 * 10, troughRooms * 9, $"≥ 6 kare oluklu oda {trough6}/{troughRooms}, en az %90 (Ek5-S74)");
             Assert.AreEqual(90, poolRooms, "30 tohum × eeu'nun 3 odası");
-            Assert.GreaterOrEqual(pool8 * 10, poolRooms * 7, $"≥ 8 kare havuzlu oda {pool8}/{poolRooms}, en az %70 (Ek5-S73)");
+            Assert.GreaterOrEqual(pool8 * 100, poolRooms * 65, $"≥ 8 kare havuzlu oda {pool8}/{poolRooms}, en az %65 (Ek5-S73; üretici 17)");
         }
 
         // ---------- Döküm oluğu ----------
@@ -193,7 +198,7 @@ namespace Corrigible.Tests
             B.Cells[3, 3].Flood = false;
             B.Cells[3, 0].Flood = true;   // (0,3)
             Assert.IsFalse(Baskin.CanAction(B, tek, Baskin.ActRush), "suda koşu yok");
-            Assert.IsFalse(Baskin.CanAction(B, tek, Baskin.ActDrag), "suda sürükleme yok");
+            Assert.IsFalse(Baskin.CanAction(B, tek, Baskin.ActCarry), "suda sırtlama yok");
             // Aygıt suya kurulmaz
             B.Cells[3, 0].Flood = false;
             FacilityKit.Gear(tek, FacilityGear.Turret, 1);

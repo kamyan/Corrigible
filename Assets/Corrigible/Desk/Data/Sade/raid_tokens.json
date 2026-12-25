@@ -6933,7 +6933,7 @@
  },
  "hud": {
   "ek5": {
-   "_": "★1.6 (Ek 5 · aşama E; PROMPT_rev6_ek5.md §3.7): baskının çelik HUD'u. Alt düğümler adım adım eklenir: panel Ek5-E2a; key, cell, go, text Ek5-E2b; ink, chip, turn Ek5-E3; badge, order, buttons Ek5-E4; card Ek5-E5a; inspect Ek5-E6a; undo, end, machines Ek5-E7; guide Ek5-E8a; log Ek5-E9; confirm Ek5-E10; event Ek5-E11; outcomeDim Ek5-E12a; result Ek5-E12b; rules, pause Ek5-E12c; rules.tabs, rules.room Ek5-I6a. linearK her yerde panel'deki anlamda.",
+   "_": "★1.6 (Ek 5 · aşama E; PROMPT_rev6_ek5.md §3.7): baskının çelik HUD'u. Alt düğümler adım adım eklenir: panel Ek5-E2a; key, cell, go, text Ek5-E2b; ink, chip, turn Ek5-E3; badge, order, buttons Ek5-E4; card Ek5-E5a; inspect Ek5-E6a; undo, end, machines Ek5-E7; guide Ek5-E8a; log Ek5-E9; confirm Ek5-E10; event Ek5-E11; outcomeDim Ek5-E12a; result Ek5-E12b; rules, pause Ek5-E12c; rules.tabs, rules.room Ek5-I6a; radio SonSalter_TelsizKonusmalari (24 Aralık 2026). linearK her yerde panel'deki anlamda.",
    "panel": {
     "_": "Çelik panel dili (PROMPT_rev6_ek4.md §6.4; kaynak/three/th_celik.js U.panel, screws; ui7.js'in sol şeridi). SteelPanelGraphic temadan okur, malzemede ve shader'da değer yok. Ölçüler 1080p px, y aşağı (üst kenardan). edgePathInsetPx: tuval çerçeveyi bu kadar içerideki yolun iki yanına çizer (1,5 px çerçeve tam kutunun içinde, seçili 2,6 px 0,55 taşar). Vida ve parlama kenarlardan insetPx / highlightInsetPx içeride; screws tasarımda small olmayan panellerde. screw.slotHalfPx: yarığın yarı vektörü (sağa, yukarı). strip: guide rehber notu, alert son tur onayı ve olay şeridi; rule kural kartının şeridi: rengi token değil, SteelPanelGraphic.StripColor (kuralın rengini çağıran verir). linearK: tuval sRGB'de, arayüz doğrusal uzayda karıştırır. Gölge zeminden koyu: α' = 1 − (1 − α)^linearK, açık ve koyu zeminde birlikte ölçüldü. Çerçeve, vida ve şeritte yalnız kenar pikselinin kaplaması, zeminden açık: α' = α^linearK; çerçeveninki HUD'un koyu zemininde, tasarımın karesine (R03–R05) göre. Parlama ve vida yarığı bilinen opak çelik üstünde olduğundan karışmış renkleriyle çizilir.",
     "radiusPx": 6,
@@ -8571,6 +8571,85 @@
       "rightPx": 54,
       "yPx": 11
      }
+    }
+   },
+   "radio": {
+    "_": "Telsiz kutusu (SonSalter_TelsizKonusmalari). RadioCaptionView okur; sabit yerler ve fontlar RadioCaption.prefab'da aynı değerlerde. Ekranın alt ortasında, bottomPx alt kenardan. Ölçüler 1080p px. order oyuncunun emri, team sahadaki ekip, machine makinelerin hareketi (threat kırmızısı); ink cümlenin rengi, üçünde de aynı. Kutunun eni: padLeftPx + yazı + (makinede hitRoomPx) + padRightPx, en az minWidthPx; maxWidthPx'e sığmayan yazı minFontPx'e kadar küçülür. ground'un alfası doğrusal uzay için 0,99 (tasarımda sRGB'de 0,93). phaseLog false: makine evresinde sol alttaki üç satırlık saha günlüğü kapalı, aynı bilgi kırmızı kutuda; true: ikisi birlikte.",
+    "order": "#FEAC65",
+    "team": "#87E7AB",
+    "machine": "#EF4B3C",
+    "ink": "#F3EBE1",
+    "ground": "#0E110EFC",
+    "phaseLog": false,
+    "bottomPx": 16,
+    "heightPx": 104,
+    "minWidthPx": 600,
+    "maxWidthPx": 1060,
+    "padLeftPx": 40,
+    "padRightPx": 42,
+    "risePx": 6,
+    "textFontPx": 34,
+    "machineFontPx": 30,
+    "hitFontPx": 32,
+    "minFontPx": 24,
+    "hitGapPx": 24,
+    "hitRoomPx": 72,
+    "head": {
+     "_": "Başlık: konuşan / yön. Yer kutunun sol üstünden, taban çizgisi.",
+     "xPx": 40,
+     "baselinePx": 34,
+     "font": [
+      "IBM Plex Mono",
+      600,
+      20,
+      2.4
+     ]
+    },
+    "text": {
+     "_": "Cümle Libre Franklin 600; makinenin satırı ve vuruşu IBM Plex Mono 600.",
+     "xPx": 40,
+     "baselinePx": 81,
+     "font": [
+      "Libre Franklin",
+      600,
+      34,
+      0
+     ]
+    },
+    "wave": {
+     "_": "RadioWaveGraphic: sağ kenardan rightPx, ortası yPx.",
+     "rightPx": 36,
+     "yPx": 28,
+     "sizePx": [
+      132,
+      36
+     ],
+     "linePx": 2
+    },
+    "bar": {
+     "_": "RadioBoxGraphic: soldaki çubuk; satır yazılınca ve vuruş gelince flashPx kadar kalınlaşır. wash çubuktan içeri sönen renk.",
+     "widthPx": 5,
+     "flashPx": 5,
+     "wash": 0.12,
+     "washReach": 0.5
+    },
+    "time": {
+     "_": "Süreler (sn). fadeInS ve fadeOutS fragmandaki kutunun süreleri. leadS: EMRİ İLET'ten sonra ilk makineden önceki soluk (hızlı kipte 0).",
+     "fadeInS": 0.126,
+     "fadeOutS": 0.18,
+     "flashS": 0.16,
+     "lifeBaseS": 1.0,
+     "lifePerLetterS": 0.045,
+     "lifeMinS": 1.8,
+     "lifeMaxS": 3.4,
+     "orderLeastS": 0.9,
+     "machineLeastS": 0.7,
+     "talkPerLetterS": 0.05,
+     "talkMinS": 0.6,
+     "talkMaxS": 1.7,
+     "pulseS": 0.45,
+     "talkFadeS": 0.2,
+     "leadS": 0.8
     }
    }
   }

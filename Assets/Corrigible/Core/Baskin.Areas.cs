@@ -102,7 +102,7 @@ namespace Corrigible.Core
 
         /// <summary>
         /// Alan şartlarının kuru yol sınaması (su, soğuk koridor): girişten adım uzaklığı; <paramref name="avoid"/> kareleri yürünmez.
-        /// Kurulumda ayrılmış kareler (menfez, donanımın erişimi) maske nesnesiyle örtülü olduğu için yürünür sayılır.
+        /// Kurulumda ayrılmış kareler (menfez, kepengin yanları) maske nesnesiyle örtülü olduğu için yürünür sayılır.
         /// </summary>
         static int[,] MaskedSteps(BState B, HashSet<int> avoid)
         {
@@ -131,7 +131,7 @@ namespace Corrigible.Core
         /// Soğuk koridorları kurar (BOREALIS, "koridor"; <see cref="Cell.Cold"/>, kural <see cref="Hurt"/>'te): saldırı odasında en çok iki
         /// şerit; 1 kare geniş, düz (doğu ya da güney taranır), 6–4 kare uzun (son kademe 3'e iner). Zemin, nesnesiz, geçit, menfez, uyanma
         /// karesi ve çıkışlara (ve komşularına) değil; iki şerit değmez. İlk kademede şeridin her karesinin bir yanı kapalı (raf sırası:
-        /// duvar, nesne ya da tahta dışı); ilk iki kademede hedefe bitişik değil. Her hedefe ve ayrılmış kareye (menfez, donanım erişimi) koridora
+        /// duvar, nesne ya da tahta dışı); ilk iki kademede hedefe bitişik değil. Her hedefe ve ayrılmış kareye (menfez, kepengin yanları) koridora
         /// girmeyen bir yol kalır. Puan: hedef yolunun üstü ve yanı, iki yanı kapalı kare, hedefe yakınlık. RNG çekmez, duvar değiştirmez;
         /// kademeden bağımsız (plan Cells1 = Cells3). İlki bulunamazsa şart kurulmaz.
         /// </summary>
@@ -147,7 +147,7 @@ namespace Corrigible.Core
             var targets = TargetsLeft(B).Select(g => new Pt(g.X, g.Y)).ToList();
             if (targets.Count == 0) targets.Add(tg);
             var gates = AllTiles().Where(t => CellAt(B, t.X, t.Y).O?.K == MaskKind).ToList();
-            // Raf sırası: tahta dışı, duvar ya da nesne; kurulumun maskesi (geçit, menfez, donanım erişimi) açık karedir
+            // Raf sırası: tahta dışı, duvar ya da nesne; kurulumun maskesi (menfez, kepengin yanları) açık karedir
             bool Shut(int x, int y) => !Inb(x, y) || CellAt(B, x, y).T == "wall" || (CellAt(B, x, y).O != null && CellAt(B, x, y).O.K != MaskKind);
             bool Ok(int x, int y, int tier)
             {
@@ -224,7 +224,8 @@ namespace Corrigible.Core
         /// büyür). Zemin, nesnesiz, geçit, menfez, uyanma karesi ve çıkışlara (ve komşularına) değil; ilk kademede hedefe
         /// bitişik değil. Su yürünebilir kaldığı için kaçış güvencesi gerekmez, ama her hedefe ve ayrılmış kareye sudan geçmeyen
         /// bir yol kalır. İkinci havuz birinciye değmez. Puan: hedef yolu üstündeki kare. İlki bulunamazsa şart kurulmaz;
-        /// ikincisi sığmazsa oda tek havuzla kalır (seyrek değil: tohum 1–30'da saldırı odalarının 34 / 90'ı; Ek5-S70 a, S73 a).
+        /// ikincisi sığmazsa oda tek havuzla kalır (seyrek değil: tohum 1–30'da saldırı odalarının 45 / 90'ı, üretici 16'da 34 / 90'ı;
+        /// Ek5-S70 a, S73 a).
         /// </summary>
         static bool SetupPools(BState B, Pt tg)
         {
@@ -236,7 +237,7 @@ namespace Corrigible.Core
             var spawn = SpawnerSides(B);
             var targets = TargetsLeft(B).Select(g => new Pt(g.X, g.Y)).ToList();
             if (targets.Count == 0) targets.Add(tg);
-            // Ayrılmış kareler (menfez, donanımın tek erişim karesi; maskeli) kuru yoldan ulaşılmalı
+            // Ayrılmış kareler (menfez, kepengin yanları; maskeli) kuru yoldan ulaşılmalı
             var gates = AllTiles().Where(t => CellAt(B, t.X, t.Y).O?.K == MaskKind).ToList();
             bool Ok(int x, int y, int tier)
             {

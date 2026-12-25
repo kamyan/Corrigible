@@ -874,8 +874,8 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(0, stowed);
             Assert.AreEqual(CounterState.Down, st.Counter);
             b.To(AdmissionStation.DrawerS + Edge);
-            Assert.AreEqual(1, stowed, "0,35'te kâğıtlar çekmecede, kamera K8'e");
-            Assert.AreEqual(CounterState.Folding, st.Counter, "kanat açılmadan tezgâh katlanır (T4 0,35'te)");
+            Assert.AreEqual(1, stowed, "0,35'te kâğıtlar çekmecede");
+            Assert.AreEqual(CounterState.Folding, st.Counter, "çekmece kapanırken tezgâh katlanır (T4 0,35'te)");
             Assert.IsFalse(st.LampOn);
             CollectionAssert.Contains(b.sounds, AdmissionSound.CounterFold);
             b.To(2f * AdmissionStation.DrawerS + Edge);

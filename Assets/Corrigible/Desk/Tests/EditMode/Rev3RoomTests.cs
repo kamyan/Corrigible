@@ -166,7 +166,7 @@ namespace Corrigible.Desk.Tests
             // Ek 4 · E4 adım 10 R12a (plan §11): telsiz kadranı K6'da sönük (maskeli L* 45,17 → 44,29)
             Assert.IsFalse(k6.lights.Single(l => l.id == "radioDial").on, "K6: telsiz kadranı sönük (E4 adım 10)");
             // Revizyon 3 · Aşama 6 (PLAN §1.5, §2.2 #11): K8G ve eski K8R (poz 9, 10) 3 gölgeli = ampul spotu + masa lambası + tezgâh lambası
-            // (counterSpot); K8 aday varken de tezgâh lambası yanar (kabul dizisinde koridor ışığı tezgâh katlandıktan sonra gelir, DoorProp sürer)
+            // (counterSpot); K8 aday varken de tezgâh lambası yanar (koridor ışığı yalnız kanat açılınca gelir, DoorProp sürer; kartlı oyunda kabulde kapı açılmaz)
             foreach (var pose in new[] { SiginakPose.BreathGlass, SiginakPose.AdmissionRead })
             {
                 recipe.TryGet(pose, out var e);
@@ -201,7 +201,7 @@ namespace Corrigible.Desk.Tests
                     else Assert.IsTrue(fill[0].on && fill[0].intensity > 0, id + " " + only + "'da yanık");
                 }
             // Rev6 Aşama 3 (3.15 R10): K8'de çekmece spotu (drawerSpot) da gölgeli: ampul, masa, tezgâh lambası, çekmece spotu = en çok 4
-            // (kabul dizisinde kanat açıkken tezgâh lambası söner, koridor lambası gelir: yine 4). drawerSpot öteki pozlarda sönük.
+            // (kanat açıkken, eski kapı yolu: tezgâh lambası söner, koridor lambası gelir: yine 4). drawerSpot öteki pozlarda sönük.
             recipe.TryGet(SiginakPose.Door, out var k8);
             Assert.LessOrEqual(PoseLightRecipe.ShadowedCount(k8), 4, "K8 en çok 4 gölgeli (token lightsRecipe.K8; çekmece spotu R10)");
         }

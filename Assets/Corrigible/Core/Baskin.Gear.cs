@@ -20,8 +20,7 @@ namespace Corrigible.Core
 
         /// <summary>Ekip uzmanı: kadro birimi (örnek tahtada her Side 'p' birim).</summary>
         public static bool IsSpecialist(Unit u) => u != null && u.Side == 'p' && u.Class == null;
-        /// <summary>Aygıt (taret, yem, vinç): yürümez, eylem vermez, sonuç listelerine ve kaçışa girmez. Eski
-        /// <see cref="IsDevice"/> (pano, anten, vana: "donanım") ile karıştırılmasın.</summary>
+        /// <summary>Aygıt (taret, yem, vinç): yürümez, eylem vermez, sonuç listelerine ve kaçışa girmez.</summary>
         public static bool IsGadget(Unit u) => u?.Class == ClassGadget;
         public static bool IsDog(Unit u) => u?.Class == ClassDog;
         public static bool IsCaptive(Unit u) => u?.Class == ClassCaptive;
@@ -65,7 +64,7 @@ namespace Corrigible.Core
         /// (sabitlerle yazılır: kısmi sınıfların alan ilklendirme sırasına bağlı kalmasın).</summary>
         public static readonly string[] AllActionKinds =
         {
-            ActAmbush, ActRush, ActDrag, ActThrow, ActJoint, ActVent,
+            ActAmbush, ActRush, ActCarry, ActDrop, ActThrow, ActJoint, ActVent,
             ActWire, ActPlank, ActCharge, ActTurret, ActDecoy, ActWinch, ActClamp,
             ActBark, ActFetch, ActCommand,
         };
@@ -180,15 +179,15 @@ namespace Corrigible.Core
             }
         }
 
-        /// <summary>Tutsağın kendi eyleminin vurabileceği kare: ayakta makine ya da nesne (ikmal kasası ve yalnız Levye'nin kapattığı
-        /// soğutma vanası hariç). Ekip tarafındaki birim hedef verilmez.</summary>
+        /// <summary>Tutsağın kendi eyleminin vurabileceği kare: ayakta makine ya da nesne (ikmal kasası
+        /// hariç). Ekip tarafındaki birim hedef verilmez.</summary>
         static bool CommandHits(BState B, int x, int y)
         {
             if (!Inb(x, y)) return false;
             var v = UnitAt(B, x, y);
             if (v != null) return v.Side == 'e';
             var o = CellAt(B, x, y).O;
-            return o != null && !(IsTarget(o.K) && IsLoot(B)) && o.K != "vana";
+            return o != null && !(IsTarget(o.K) && IsLoot(B));
         }
 
         /// <summary>Komutla plaka alabilecek uzman: tahtada, plakasız.</summary>
@@ -494,7 +493,7 @@ namespace Corrigible.Core
         }
 
         // ---------- Dinamit lokumu (belge §5.2) ----------
-        /// <summary>Lokumun hedefi: dik komşu duvar; kepenk, büyük sandığın nişi ve §B.9 istif'in konteyneri değil (D10), buluttan ve buluta değil (K31).</summary>
+        /// <summary>Lokumun hedefi: dik komşu duvar; kepenk ve §B.9 istif'in konteyneri değil (D10), buluttan ve buluta değil (K31).</summary>
         static List<Pt> ChargeTargets(BState B, Unit u)
         {
             var o = new List<Pt>();
@@ -505,7 +504,7 @@ namespace Corrigible.Core
                 if (!Inb(x, y) || InCloud(B, x, y)) continue;
                 var c = CellAt(B, x, y);
                 // Aşama 10: çift cidar tek hamlede bedelinin tamamını ister (yetmezse hedef değil)
-                if (c.T == "wall" && !c.Shutter && !c.Crate && !IsContainer(B, x, y) && (!c.Double || u.GearLeft >= DoubleWallCost(B))) o.Add(new Pt(x, y));
+                if (c.T == "wall" && !c.Shutter && !IsContainer(B, x, y) && (!c.Double || u.GearLeft >= DoubleWallCost(B))) o.Add(new Pt(x, y));
             }
             return o;
         }
@@ -591,6 +590,8 @@ namespace Corrigible.Core
                     if (g.Type == "taret") RunTurret(B, g);
                     else if (g.Type == "yem") RunDecoy(B, g);
                     else if (g.Type == "vinc") RunWinch(B, g);
+                    // Çekilen ya da düşen taşıyanın gövdesi sonraki aygıttan önce yerine gelir
+                    SyncCarried(B);
                 }
                 if (g.Dead) continue;
                 g.Turns--;

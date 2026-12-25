@@ -28,7 +28,7 @@ namespace Corrigible.Desk.EditorTools
     /// kayması) ve döndürülmüş oda yoktur. Odanın tek kapısı kuzeyde D8/E8'dir (Core'un <see cref="FacilityRoom.West"/>'i, Ek5-V12): kaçıştan
     /// önce GİRİŞ, kasa açılınca ÇIKIŞ. Savunma da tek odadır (Ek5-S8 a): R10 <c>DefendSector</c>'dan sonra açılan tek odada kurulur.</item>
     /// <item><b>Yerleşim:</b> kare (u, v) = Core (x, y) (plan/kamera.md); veri bloğu → duvar (bitişik bloklar köprülü), hendek → kablo
-    /// (yatay, sboard.js <c>channelOf</c>), nesneler Core türleriyle (cool, civ, vana, spawner, hedef kasa, role, kereste), palet w × d duvar
+    /// (yatay, sboard.js <c>channelOf</c>), nesneler Core türleriyle (cool, civ, spawner, hedef kasa, role, kereste), palet w × d duvar
     /// (Ek4-V161). Saldırı odasının menfezi ve iç kepengi (Ek5-S71 b) tasarımda yoktur, tahtaya konmaz (kare = tasarım; oyunda veri farkı).
     /// Makine türü Rev6-S37'ye göre: robot ve kaldırıcı bakım robotu, dron dron, havan bölgenin imza makinesi (VERITY zdron, HEADWATER bomba;
     /// Ek4-S153). Yürüme niyeti yazılmaz (Ek5-S23); saldırı niyetinin yönü Core'un hedef kuralıyla tasarımın hedefine en yakın yön (Ek4-V160).</item>
@@ -68,7 +68,7 @@ namespace Corrigible.Desk.EditorTools
         public const string MachineSwap = "Rev6-S37";
         /// <summary>R10'un havanı: HEADWATER'ın imza makinesi (bomba; tesis tahtasının imzası alev).</summary>
         public const string HeadwaterMortar = "Ek4-S153";
-        /// <summary>Fikstür farkları: kısa nöbette 8 ↔ 7 tur (A10, A10B; öbür saldırı odaları Ek5-S78'den beri tasarımın 8'i), R10 dalga 2/4 ↔ 3 dalga, A1 gelişi, röle 2 × 2 ↔ tek kare, vana CAN 3/3 ↔ 1.</summary>
+        /// <summary>Fikstür farkları: kısa nöbette 8 ↔ 7 tur (A10, A10B; öbür saldırı odaları Ek5-S78'den beri tasarımın 8'i), R10 dalga 2/4 ↔ 3 dalga, A1 gelişi, röle 2 × 2 ↔ tek kare.</summary>
         public const string FixtureDiff = "Ek5-V36";
         /// <summary>R08: kapı karesindeki uzman çıkmamış. 22 Aralık 2026'dan beri bu an oyunda da var: kapıya basan kapıda durur, kartın Çık
         /// satırıyla çıkar (S7 c'de basınca hemen çıkardı).</summary>
@@ -176,9 +176,6 @@ namespace Corrigible.Desk.EditorTools
             public readonly List<(int U, int V)> Brackets = new List<(int U, int V)>();
             /// <summary>Tasarımın saha rölesinin canı (R10: 3/4); oyunda telsiz istasyonudur. −1 yok.</summary>
             public int RelayHp = -1, RelayMax = -1;
-            /// <summary>Görev formundaki donanımın tasarım canı (R01–R09 "Ana vana · H1" 3/3, states7.js <c>MI.hw</c>); −1 yok. Oyunda
-            /// <c>facilityValveHp</c> (Ek5-V36).</summary>
-            public int DeviceHp = -1, DeviceMax = -1;
 
             // ---- Ek5-G8a: yer kartları (astates8.js)
             /// <summary>Kartın şart evresinin Core kimliği (<see cref="Baskin.EvState.Id"/>: istif, kereste, oluk, varil, kabin, bolme, koridor,
@@ -275,7 +272,7 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>
         /// VERITY · banka veri merkezi · kontrol odası (states7.js :11–21 <c>ROOM</c>, PROMPT §3.1): yedi veri bloğu (A2, B2, G3, G2, C5, D5,
         /// C6; bitişikler köprülü: A2–B2, C5–D5, C5–C6, G3–G2), kablo kanalı E3–F3, soğutma F6, üç sivil sunucu (B1, B6, G7), iki kopya dolabı
-        /// (A4; H5 90°), ikmal kasası D2 (−90°), ana vana H1 (180°; Ek5-S9 a: donanım odada), tek kapı D8/E8.
+        /// (A4; H5 90°), ikmal kasası D2 (−90°), tek kapı D8/E8. Tasarımın ana vanası (H1) konmaz: donanım 25 Aralık 2026'da kalktı.
         /// </summary>
         static void RoomV(Spec s)
         {
@@ -285,9 +282,7 @@ namespace Corrigible.Desk.EditorTools
             Put(s, "civil", 1, 7); Put(s, "civil", 1, 2); Put(s, "civil", 6, 1);
             Put(s, "copy", 0, 4); Put(s, "copy", 7, 3, 90f);
             Put(s, "crate", 3, 6, -90f);
-            Put(s, "valve", 7, 7, 180f);
             s.Gate.AddRange(new[] { (3, 0), (4, 0) });
-            s.DeviceHp = 3; s.DeviceMax = 3;
         }
 
         /// <summary>HEADWATER · kereste fabrikası, savunmanın odası (states7.js :22 <c>ROOMS</c>): saha rölesi (oyunda telsiz istasyonu) E5, üç palet, tomruk B2, soğutma C3.</summary>
@@ -597,15 +592,14 @@ namespace Corrigible.Desk.EditorTools
             yield return a8;
 
             // A9 · VERITY (weu) · banka veri merkezi · SÖNDÜRME BULUTU, tur 4/8: A bulutu (D5 memesi) dolu, B (F2) sıradaki; Agnes E5 bulutta,
-            // seçili, hareketi kullanıldı (sabotaj panoya); zırhlı dron G7 → E5 (r 0,85π, nişan yok), robot G3 → E3 yürür
+            // seçili, hareketi kullanıldı (tasarımın sigorta panosu F5 yok: donanım 25 Aralık 2026'da kalktı); zırhlı dron G7 → E5 (r 0,85π, nişan yok), robot G3 → E3 yürür
             var a9 = Place("A9", "weu", "bulut", 4);
             Wl(a9, "A8", "B8"); Bx(a9, 1.0f, 0.5f); W2(a9, "F8"); Wl(a9, "G8", "H8", "H7"); Bz(a9, 7.5f, 1.0f); Wl(a9, "H3", "H2", "A1");
-            Ob(a9, "pano", "F5"); Crate(a9, "B2");
+            Crate(a9, "B2");
             a9.P = At("D5"); a9.Q = At("F2");
             a9.Area.AddRange(Plus("D5")); a9.Area2.AddRange(Plus("F2")); a9.Cloud.AddRange(a9.Area);
             Mates(a9, AG("E5", moved: true), WA("B4"), QU("C2"));
             a9.Selected = 'T';
-            a9.Armed = ("Sabotaj · panoya 2", "astates8.js AB.Tsab, hedef F5 (bracketHot; PROMPT §7 A9 \"Sabotaj açık\"); oyunda ikmal görevinde teknisyenin satırı \"İkmal alma\" (RaidDataSource.AbilityName; Ek5-S159)");
             a9.Machines.Add(Mc("armorDrone", "G7", 1, atk: "E5", r: PI * 0.85f));
             a9.Machines.Add(Mc("robot", "G3", 2, mv: "E3"));
             foreach (var p in a9.Cloud) a9.Marks.Add(("cloud", p.U, p.V));
@@ -748,7 +742,7 @@ namespace Corrigible.Desk.EditorTools
         /// <summary>Tasarımın nesne türü → Core nesnesi; hedef kasa null (odanın kendi hedef türü).</summary>
         public static string KindOf(string design) => design switch
         {
-            "cond" => "cool", "civil" => Baskin.StationKind, "pano" => "pano", "antenna" => "anten", "valve" => "vana", "copy" => "spawner",
+            "cond" => "cool", "civil" => Baskin.StationKind, "copy" => "spawner",
             "crate" => null, "relay" => Baskin.StationKind, "logs" => "kereste",
             // Ek5-G8a: varil; kül yanmış yığındır (Lay kereste koyar, Settle kaldırır: sunum yerinde kül izi bırakır)
             "barrel" => "varil", "ash" => "kereste",
@@ -757,23 +751,13 @@ namespace Corrigible.Desk.EditorTools
             _ => throw new ArgumentException("nesne türü: " + design),
         };
 
-        /// <summary>Core nesnelerinin kurulum canı (Core/Baskin.Rooms.cs :44–50, Baskin.Lumber.cs :64); oda o türü taşıyorsa onunki kullanılır.
-        /// Donanımların (pano, anten, vana) canı dengeden gelir (<see cref="DeviceMax"/>).</summary>
+        /// <summary>Core nesnelerinin kurulum canı (Core/Baskin.Rooms.cs :44–50, Baskin.Lumber.cs :64); oda o türü taşıyorsa onunki kullanılır.</summary>
         static readonly Dictionary<string, int> FallbackHp = new Dictionary<string, int>
         {
             ["cool"] = 1, [Baskin.StationKind] = 3, ["spawner"] = 2, ["kereste"] = 1, ["node"] = 4, ["varil"] = 1,
             // Ek5-G8b: robot kolun kaidesi (SetupArm: NewObj("kol", 1)); hurdanın canı tahtanın kuralından (MoveRules.ScrapHp, Lay)
             ["kol"] = 1, ["hurda"] = 1,
         };
-
-        /// <summary>Donanımın canı oyunun dengesinden (<c>facilityPanelHp</c>, <c>facilityAntennaHp</c>, <c>facilityValveHp</c>;
-        /// <c>FacilityMaps</c> odanın donanımını bu değerlerle kurar). Oda o donanımı taşıyorsa onunki kullanılır.</summary>
-        static int DeviceMax(string k)
-        {
-            var config = AssetDatabase.LoadAssetAtPath<BalanceConfig>(ProductionFixtures.BalancePath);
-            var b = config != null ? config.CreateRuntimeCopy() : new Balance();
-            return Math.Max(1, k == "pano" ? b.facilityPanelHp : k == "anten" ? b.facilityAntennaHp : b.facilityValveHp);
-        }
 
         /// <summary>
         /// Tasarımın makinesi → Core türü (Rev6-S37): havan bölgenin imza makinesi (<see cref="RegionDef.Enemy"/>; VERITY zdron, HEADWATER bomba,
@@ -1025,7 +1009,7 @@ namespace Corrigible.Desk.EditorTools
                 else
                 {
                     string k = KindOf(it.Design);
-                    int max = core.TryGetValue(k, out var co) ? co.Max : Baskin.IsDevice(k) ? DeviceMax(k) : k == "hurda" ? Math.Max(1, B.Moves?.ScrapHp ?? FallbackHp[k]) : FallbackHp[k];
+                    int max = core.TryGetValue(k, out var co) ? co.Max : k == "hurda" ? Math.Max(1, B.Moves?.ScrapHp ?? FallbackHp[k]) : FallbackHp[k];
                     // Ek5-G8b: hurda makinenin kalıntısıdır (Core: MachineObject, MachineBuilt)
                     o = new Baskin.Obj { K = k, Hp = max, Max = max, MachineBuilt = k == "hurda" };
                     if (it.Design == "relay" && s.RelayMax > 0) o.Hp = Math.Max(1, max - (s.RelayMax - s.RelayHp));
@@ -1260,11 +1244,6 @@ namespace Corrigible.Desk.EditorTools
                         Expect(o.Max - o.Hp == s.RelayMax - s.RelayHp, "telsiz istasyonu " + Sq(x, y) + " " + o.Hp + "/" + o.Max + " (tasarım " + s.RelayHp + "/" + s.RelayMax + ")",
                             "telsiz istasyonu " + o.Hp + "/" + o.Max + ", tasarım " + s.RelayHp + "/" + s.RelayMax);
                         r.AddData(FixtureDiff, "telsiz istasyonu tek kare " + Sq(x, y) + ", tasarımda 2 × 2 (Rev6-S38)");
-                    }
-                    if (Baskin.IsDevice(o.K) && s.DeviceMax > 0)
-                    {
-                        if (o.Hp == s.DeviceHp && o.Max == s.DeviceMax) r.Ok.Add("donanım " + o.K + " " + Sq(x, y) + " can " + o.Hp + "/" + o.Max);
-                        else r.AddData(FixtureDiff, "donanım " + o.K + " " + Sq(x, y) + " can " + o.Hp + "/" + o.Max + ", tasarımın görev formu " + s.DeviceHp + "/" + s.DeviceMax + " (dengenin canı)");
                     }
                 }
             foreach (var kv in expect) if (B.Cells[kv.Key.Item2, kv.Key.Item1].O == null) r.Hard.Add("eksik nesne " + kv.Value.Design + " " + Sq(kv.Key.Item1, kv.Key.Item2));
@@ -1889,7 +1868,8 @@ namespace Corrigible.Desk.EditorTools
         public static void StageHit(Baskin.BState B, Baskin.Unit shooter, Baskin.Unit victim)
         {
             int at = B.FxList.FindIndex(f => f.K == "attack" && f.Unit == shooter.Id);
-            // Kayıt 27: hattında hedef olmayan makine ateşini tutar; kartın atışı o zaman fikstürün sırasına (sonraki makineden önce) eklenir
+            // Ateşini tutan makinenin (24 Aralık 2026'dan beri yalnız çevresi boş Patlayan ve önünde kare olmayan) atışı fikstürün sırasına
+            // (sonraki makineden önce) eklenir
             if (at < 0)
             {
                 at = B.FxList.FindIndex(f => f.K == "attack" && B.Units.Any(u => u.Id == f.Unit && u.Order > shooter.Order));
@@ -1899,6 +1879,17 @@ namespace Corrigible.Desk.EditorTools
             (B.FxList[at].X, B.FxList[at].Y) = (victim.X, victim.Y);
             B.FxList.Insert(at + 1, new Baskin.Fx { K = "dmg", Unit = victim.Id, X = victim.X, Y = victim.Y, N = 1 });
             victim.Hp--;
+            // 24 Aralık 2026: hedefi kaçan makine önündekine vurur, duvar da olsa. Kartın atışı uzmana gider; tasarımın karesinde duvar sağlam,
+            // vardığı duvarın vuruşu (Fx, çatlak, telsiz satırı) geri alınır
+            foreach (var f in B.FxList.Where(f => f.Unit == shooter.Id && (f.K == "wall-crack" || f.K == "wall-break")).ToList())
+            {
+                var c = Baskin.CellAt(B, f.X, f.Y);
+                if (f.K == "wall-break") { c.T = "wall"; c.WallHits = 0; B.Rubble.RemoveAll(p => p.X == f.X && p.Y == f.Y); }
+                else c.WallHits = Math.Max(0, c.WallHits - 1);
+            }
+            B.FxList.RemoveAll(f => f.Unit == shooter.Id && (f.K == "wall-crack" || f.K == "wall-break"));
+            string name = Baskin.UnitName(shooter);
+            B.Log.RemoveAll(l => l.Text == Loc.F("{0} duvara vurdu: duvar çatladı.", name) || l.Text == Loc.F("{0} duvarı yıktı.", name));
         }
 
         /// <summary>

@@ -81,7 +81,7 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void FacilityRoom_GateRowDeviceAndGoal()
+        public void FacilityRoom_NoGateRow_AndGoal()
         {
             WithLive(live =>
             {
@@ -92,11 +92,7 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(RoomType.Target, live.State.Room.Type);
                 Assert.IsFalse(vm.Targets.Any(t => t.Name == Loc.T("İleri geçit")), "geçit satırı yok");
                 Assert.AreEqual(0, Baskin.GateTiles(live.State).Count, "kaçıştan önce kapı yok");
-                // Ek5-S9 a: donanım saldırı odasında
-                var device = vm.Targets.Single(t => t.Name == Loc.T(Baskin.ObjNames[live.State.Room.Device]));
-                Assert.IsFalse(device.Armor, "donanım zırhlı hedef değil");
-                Assert.AreEqual("thumb_cooling", device.Thumb);
-                StringAssert.DoesNotContain("-", device.Cell, "kare öneksiz");
+                Assert.IsTrue(vm.Targets.All(t => t.Cell == null || !t.Cell.Contains("-")), "kare öneksiz");
                 Assert.AreEqual(Loc.T("Amaç: kasadan ikmal al"), vm.Goal, "ilk kanat ikmal");
                 Assert.AreEqual(1, vm.BlueprintWing);
                 Assert.AreEqual(1, vm.BlueprintSheet, "tek pafta");

@@ -88,6 +88,8 @@ namespace Corrigible.Game.Raid
             /// <summary>Hedef karede birim duruyor: ok onun koyu tabanında biter (<see cref="Look.fadedUnitHeadLinearK"/>).</summary>
             public bool OnUnit;
             public bool Faded, Beam, Cancel;
+            /// <summary>Saldırı havadayken ok çizilmez: atılan mermi ve atılan robot onun altında kalmasın.</summary>
+            public bool Hide;
         }
 
         /// <summary>Ek5-G6 · kural okunun biçimi: düz ok (itme, kayma, tahta dışına düşme), kavis (kabin), dönüş yayı (robot kol), kenar oku (Yalpa).</summary>
@@ -208,7 +210,7 @@ namespace Corrigible.Game.Raid
             for (int i = 0; i < arrows.Count; i++)
             {
                 var a = arrows[i];
-                if (a.Kind == Kind.Move) continue;
+                if (a.Kind == Kind.Move || a.Hide) continue;
                 var pts = Path(i);
                 if (pts.Count < 2) continue;
                 // Soluk okun beyazı ve mürekkebi ayrı üsle

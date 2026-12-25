@@ -143,7 +143,7 @@ namespace Corrigible.Desk.Tests
 
                 // Ek5-Y3 (A11): çapa robotu uzmanı önce çeker; ok çekildiği kareden çapaya, şimdiki karesinden ok yok
                 var pulled = Team(B, "ana");
-                for (int x = 0; x < Baskin.N; x++) { var c = Baskin.CellAt(B, x, 3); c.T = "floor"; c.O = null; c.Shutter = c.Crate = false; c.Vent = 0; }
+                for (int x = 0; x < Baskin.N; x++) { var c = Baskin.CellAt(B, x, 3); c.T = "floor"; c.O = null; c.Shutter = false; c.Vent = 0; }
                 foreach (var u in B.Units.Where(u => Baskin.OnBoard(u) && u.Y == 3 && u.Id != pulled.Id)) u.Y = 6;
                 Put(pulled, 2, 3);
                 var anchor = Machine(B, 5, 3); anchor.Type = "capa"; anchor.Order = 1; anchor.Intent = new Baskin.Intent { Kind = "pull", Dir = 3 };

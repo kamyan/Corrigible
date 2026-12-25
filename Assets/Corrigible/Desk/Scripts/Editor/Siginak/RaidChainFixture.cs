@@ -33,9 +33,9 @@ namespace Corrigible.Desk.EditorTools
         /// önce düşer. Ekipte Sedye varsa başarılı baskında ölmez, çıkarılır (Ek5-S76 a, kayıt 26); fikstürlerin kadrosunda Sedye yok.</summary>
         public const int Dies = 1;
         /// <summary>Düşer ve tesisten çıkarılır, yaşar (yatar). Yalnız başarılı baskında. Ek 5 (Ek5-V39, Ek5-S7 c): saldırı odasında
-        /// kaçıştan önce düşer; kaçışta <see cref="Returns"/> kaderli bir uzman (önce taşıyıcı olmayan) onu kapıya sürükler, ikisi birlikte
-        /// çıkar (rapor <c>Body</c> 2). Sedye'yle sürüklemeden de çıkardı (Ek5-S76 a, kayıt 26); bu yol Sedye'siz kadronundur. Her kurtarılan için bir
-        /// dönen sürükleyen gerekir. Sürüm 15'te giriş odasında düşer, ekip dönüşte temiz odadan toplardı.</summary>
+        /// kaçıştan önce düşer; kaçışta <see cref="Returns"/> kaderli bir uzman (önce taşıyıcı olmayan) onu sırtlayıp kapıya götürür, ikisi birlikte
+        /// çıkar (rapor <c>Body</c> 2). Sedye'yle taşımadan da çıkardı (Ek5-S76 a, kayıt 26); bu yol Sedye'siz kadronundur. Her kurtarılan için bir
+        /// dönen taşıyan gerekir. Sürüm 15'te giriş odasında düşer, ekip dönüşte temiz odadan toplardı.</summary>
         public const int Rescued = 3;
 
         /// <summary>Süren baskını kazanır; kadro ayakta döner.</summary>
@@ -44,18 +44,12 @@ namespace Corrigible.Desk.EditorTools
         /// <summary><paramref name="success"/>: kazanır; değilse saldırı odasında geri çekilir. Kader <paramref name="fates"/>'te.</summary>
         public static void Resolve(Simulation sim, bool success, params int[] fates) => Resolve(sim, success ? End.Win : End.Retreat, fates);
 
-        /// <summary>Süren ikmal baskınını kazanır; kadro ayakta döner. Kaçıştan önce iki uzman odanın büyük sandığını açar
-        /// (<see cref="OpenBigCrate"/>; oda raporunun <c>Crate</c>'i, ödüle ek metal ve devre). Odada sandık yoksa hata.</summary>
-        public static void WinWithCrate(Simulation sim) => Run(sim, End.Win, true, null);
-
         /// <summary>
         /// Süren baskını <paramref name="end"/> ile bitirir; kadronun kaderi <paramref name="fates"/>'te (kadro sırasıyla, verilmeyen
         /// <see cref="Returns"/>). Başarıda en az bir uzman dönmeli ve her <see cref="Rescued"/> için bir <see cref="Returns"/> gerekir;
         /// başarısızlıkta yalnız <see cref="Returns"/> ve <see cref="Dies"/>. İkmal görevinde yükü dönen ilk uzman taşır (önce Teknisyen).
         /// </summary>
-        public static void Resolve(Simulation sim, End end, params int[] fates) => Run(sim, end, false, fates);
-
-        static void Run(Simulation sim, End end, bool bigCrate, int[] fates)
+        public static void Resolve(Simulation sim, End end, params int[] fates) 
         {
             if (sim?.S.Raid == null) throw new InvalidOperationException("Süren baskın yok.");
             if (!RaidChain.IsFacility(sim.S.Raid.Params)) throw new InvalidOperationException("Baskının odaları yok.");
@@ -68,7 +62,7 @@ namespace Corrigible.Desk.EditorTools
             if (success && slots.All(i => Fate(i) != Returns))
                 throw new InvalidOperationException("Başarılı baskında en az bir uzman ayakta dönmeli.");
             if (success && slots.Count(i => Fate(i) == Rescued) > slots.Count(i => Fate(i) == Returns))
-                throw new InvalidOperationException("Tek oda (Ek5-V39): her kurtarılan için bir dönen sürükleyen gerekir.");
+                throw new InvalidOperationException("Tek oda (Ek5-V39): her kurtarılan için bir dönen taşıyan gerekir.");
             for (int guard = 0; guard < 8 && !sim.RaidRoomsClosed; guard++)
             {
                 var B = sim.OpenRaidRoom();
@@ -82,7 +76,6 @@ namespace Corrigible.Desk.EditorTools
                 }
                 else
                 {
-                    if (bigCrate) OpenBigCrate(B);
                     if (!B.Escape)
                     {
                         // Kaçıştan önce: ölecek ve kurtarılacak düşer, hedef kırılır (ikmalde kasa açılır), kaçış başlar
@@ -96,14 +89,14 @@ namespace Corrigible.Desk.EditorTools
                         }
                         B.Escape = true;
                     }
-                    // Kurtarılan: dönen bir uzman (önce taşıyıcı olmayan) gövdeyi kapıya sürükler; ikisi de çıkar
+                    // Kurtarılan: dönen bir uzman (önce taşıyıcı olmayan) gövdeyi sırtlayıp kapıdan çıkar
                     foreach (int i in slots.Where(i => Fate(i) == Rescued))
                     {
                         var body = B.Units.FirstOrDefault(u => Baskin.IsSpecialist(u) && u.Slot == i);
                         if (body == null || !Baskin.LyingBody(body)) continue;
-                        var draggers = Standing(B).Where(u => Fate(u.Slot) == Returns).ToList();
-                        if (draggers.Count == 0) throw new InvalidOperationException("Kurtarılanı sürükleyecek uzman yok: kadro " + i);
-                        DragOut(B, draggers.FirstOrDefault(u => u.Id != B.Carrier) ?? draggers[0], body);
+                        var bearers = Standing(B).Where(u => Fate(u.Slot) == Returns).ToList();
+                        if (bearers.Count == 0) throw new InvalidOperationException("Kurtarılanı taşıyacak uzman yok: kadro " + i);
+                        CarryOut(B, bearers.FirstOrDefault(u => u.Id != B.Carrier) ?? bearers[0], body);
                     }
                     foreach (var u in Standing(B))
                         if (B.Phase == "player") ToGate(B, u);
@@ -171,26 +164,6 @@ namespace Corrigible.Desk.EditorTools
             u.Armor = 0; u.Ice = 0; u.Hp = 0; u.Dead = true;
         }
 
-        /// <summary>
-        /// Büyük sandığı açar (iki kişilik iş, belge §4.5): ayaktaki ilk iki uzman sandığın birimsiz komşu karelerine konur (kurulum), sonra
-        /// gerçek eylemle (<c>Baskin.ActJoint</c>) biri tutar, öbürü açar.
-        /// </summary>
-        static void OpenBigCrate(Baskin.BState B)
-        {
-            foreach (var t in Tiles().Where(t => Baskin.CellAt(B, t.X, t.Y).Crate))
-            {
-                var pair = Standing(B).Take(2).ToList();
-                var spots = Tiles().Where(n => Math.Max(Math.Abs(n.X - t.X), Math.Abs(n.Y - t.Y)) == 1 && Free(B, n, null)
-                                               && Baskin.CellAt(B, n.X, n.Y).Door == 0 && Baskin.CellAt(B, n.X, n.Y).Vent == 0).Take(2).ToList();
-                if (pair.Count < 2 || spots.Count < 2) continue;
-                for (int i = 0; i < 2; i++) { pair[i].X = spots[i].X; pair[i].Y = spots[i].Y; }
-                foreach (var u in pair)
-                    if (!Baskin.DoAction(B, u.Id, Baskin.ActJoint, t.X, t.Y)) throw new InvalidOperationException("Büyük sandık eylemi reddedildi: " + B.Room?.Id);
-                if (B.CrateOpen) return;
-            }
-            throw new InvalidOperationException("Büyük sandık açılmadı: " + B.Room?.Id);
-        }
-
         /// <summary>Uzmanı birimsiz bir kapı karesine koyar ve kapıya girdirir (saldırı odasının kaçışında: tesisten çıkar).</summary>
         static void ToGate(Baskin.BState B, Baskin.Unit u)
         {
@@ -202,45 +175,45 @@ namespace Corrigible.Desk.EditorTools
         }
 
         /// <summary>
-        /// Yatan gövdeyi saldırı odasının kaçışında kapıdan sürükleyerek çıkarır (Ek5-V39, S7 c): kapı karelerindeki öbür birimler kapıdan
-        /// uzak boş bir kareye çekilir; sürükleyen boş bir kapı karesinin kapı olmayan komşusuna, gövde onun kapı olmayan öbür komşusuna
-        /// konur (kurulum), sonra gerçek sürükleme (<c>Baskin.ActDrag</c>) o kapı karesine: ikisi de çıkar (gövde Out; rapor <c>Body</c> 2).
-        /// <c>FacilityDeskKit.DragOut</c>'un istisnalı karşılığı.
+        /// Yatan gövdeyi saldırı odasının kaçışında kapıdan taşıyarak çıkarır (Ek5-V39, S7 c): kapı karelerindeki öbür birimler kapıdan uzak
+        /// boş bir kareye çekilir; taşıyan boş bir kapı karesinin kapı olmayan komşusuna, gövde onun kapı olmayan öbür komşusuna konur
+        /// (kurulum), sonra gerçek hamleler: sırtlar (<c>Baskin.ActCarry</c>), kapıya yürür ve çıkar: ikisi de çıkar (gövde Out; rapor
+        /// <c>Body</c> 2). <c>FacilityDeskKit.CarryOut</c>'un istisnalı karşılığı.
         /// </summary>
-        static void DragOut(Baskin.BState B, Baskin.Unit dragger, Baskin.Unit body)
+        static void CarryOut(Baskin.BState B, Baskin.Unit bearer, Baskin.Unit body)
         {
-            if (!Baskin.IsFinalExit(B)) throw new InvalidOperationException("Sürükleyerek çıkarma saldırı odasının kaçışında: " + B.Room?.Id);
+            if (!Baskin.IsFinalExit(B)) throw new InvalidOperationException("Taşıyarak çıkarma saldırı odasının kaçışında: " + B.Room?.Id);
             foreach (var g in Baskin.GateTiles(B))
             {
                 var o = Baskin.UnitAt(B, g.X, g.Y);
-                if (o == null || o == dragger || o == body) continue;
+                if (o == null || o == bearer || o == body) continue;
                 var spot = Tiles().First(t => Free(B, t, null) && !Baskin.IsGateTile(B, t.X, t.Y) && Math.Abs(t.X - g.X) + Math.Abs(t.Y - g.Y) > 2);
                 o.X = spot.X; o.Y = spot.Y;
             }
             foreach (var g in Baskin.GateTiles(B))
             {
                 var og = Baskin.UnitAt(B, g.X, g.Y);
-                if (og != null && og != dragger && og != body) continue;
+                if (og != null && og != bearer && og != body) continue;
                 foreach (var d in Baskin.Dirs)
                 {
                     var n = new Baskin.Pt(g.X + d[0], g.Y + d[1]);
-                    if (Baskin.IsGateTile(B, n.X, n.Y) || !Free(B, n, dragger)) continue;
+                    if (Baskin.IsGateTile(B, n.X, n.Y) || !Free(B, n, bearer) || !Baskin.CanStep(B, n.X, n.Y, g.X, g.Y)) continue;
                     foreach (var e in Baskin.Dirs)
                     {
                         var m = new Baskin.Pt(n.X + e[0], n.Y + e[1]);
-                        if (m.X == g.X && m.Y == g.Y || Baskin.IsGateTile(B, m.X, m.Y) || !Free(B, m, dragger)) continue;
-                        dragger.X = n.X; dragger.Y = n.Y;
+                        if (m.X == g.X && m.Y == g.Y || Baskin.IsGateTile(B, m.X, m.Y) || !Free(B, m, bearer)) continue;
+                        bearer.X = n.X; bearer.Y = n.Y;
                         body.X = m.X; body.Y = m.Y;
-                        if (!Baskin.ActionTargets(B, dragger, Baskin.ActDrag, body.Id).Any(t => t.X == g.X && t.Y == g.Y)) continue;
-                        if (!Baskin.DoAction(B, dragger.Id, Baskin.ActDrag, g.X, g.Y, body.Id)) throw new InvalidOperationException("Sürükleme reddedildi: " + B.Room?.Id);
-                        // 22 Aralık 2026: ikisi kapıda durur; sürükleyenin Çık'ı (EnterGate) gövdeyle çıkarır
-                        if (!Baskin.EnterGate(B, dragger.Id)) throw new InvalidOperationException("Kapıda Çık reddedildi: " + B.Room?.Id);
-                        if (!dragger.Out || !body.Out) throw new InvalidOperationException("Sürükleyen ve gövde çıkmadı: " + B.Room?.Id);
+                        if (!Baskin.DoAction(B, bearer.Id, Baskin.ActCarry, m.X, m.Y, body.Id)) continue;
+                        if (!Baskin.DoMove(B, bearer.Id, g.X, g.Y)) throw new InvalidOperationException("Taşıyan kapıya yürüyemedi: " + B.Room?.Id);
+                        // 22 Aralık 2026: kapıda durur; taşıyanın Çık'ı (EnterGate) gövdeyle çıkarır
+                        if (!Baskin.EnterGate(B, bearer.Id)) throw new InvalidOperationException("Kapıda Çık reddedildi: " + B.Room?.Id);
+                        if (!bearer.Out || !body.Out) throw new InvalidOperationException("Taşıyan ve gövde çıkmadı: " + B.Room?.Id);
                         return;
                     }
                 }
             }
-            throw new InvalidOperationException("Kapıya sürükleme yeri yok: " + B.Room?.Id);
+            throw new InvalidOperationException("Kapıya taşıma yeri yok: " + B.Room?.Id);
         }
     }
 }

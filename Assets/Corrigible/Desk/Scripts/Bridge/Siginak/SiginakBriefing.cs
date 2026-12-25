@@ -77,8 +77,9 @@ namespace Corrigible.Desk.Bridge
         /// <summary>
         /// Yeni oyun: harita pozunda karanlıktan açılış, sonra emir belgesi (BAŞLA / KAYITTAN DEVAM).
         /// <paramref name="entrance"/>: menüden yeni harekât; belgede yalnız BAŞLA (kayıt kapıda onaylandı).
+        /// <paramref name="settle"/>: sahne yeni yüklendi, açılışın saati ilk ağır kareler geçince başlar (<see cref="OpeningSequence.Settling"/>).
         /// </summary>
-        public void OpenOpening(bool entrance = false)
+        public void OpenOpening(bool entrance = false, bool settle = false)
         {
             GameLaunch.TakeStampedAt();   // yeni harekâtın emir belgeli açılışı damga anını kullanmaz (S6)
             EntranceVeil.Release();       // menünün örtüsü ve hayaleti: emir belgeli açılışın kendi siyahı var
@@ -91,7 +92,7 @@ namespace Corrigible.Desk.Bridge
             tray.SetBriefing(false);
             rig.Locked = true;
             rig.Focus(SiginakPose.Map, true);
-            opening.Play(Cue);
+            opening.Play(Cue, settle: settle);
         }
 
         void Cue(OpeningSequence.Cue cue, bool skipped)
@@ -112,7 +113,8 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Menüden kayıttan devam (oyun kayda dönmüş): belge yok; siyahtan ampul kısa sürede yanar, kamera masada (K1), teleks
-        /// kaydın vardiyasını ve özgür bölgesini basar.
+        /// kaydın vardiyasını ve özgür bölgesini basar. Sahnenin ilk karesinde çağrılır: açılışın saati ilk ağır kareler geçince başlar
+        /// (<see cref="OpeningSequence.Settling"/>), örtü o ana dek tutulur.
         /// </summary>
         public void OpenReturn()
         {
@@ -123,11 +125,12 @@ namespace Corrigible.Desk.Bridge
             tray.SetBriefing(true);
             rig.Locked = true;
             rig.Focus(SiginakPose.Desk, true);
-            // Rev6 M3: menüde kart saate basıldıysa masa lambası damgadan deskLampAtS sonra yanar; menünün örtüsü ve hayaleti
-            // (EntranceVeil, 8d tur 25) o ana dek açılışın siyahını örter
+            // Rev6 M3: menüde kart saate basıldıysa masa lambası damgadan deskLampAtS sonra yanar (o an geçtiyse açılışın saatinden 0,05 sn
+            // sonra); menünün örtüsü ve hayaleti (EntranceVeil, 8d tur 25) o ana dek açılışın siyahını örter
             var stamped = GameLaunch.TakeStampedAt();
             float deskAt = stamped.HasValue ? Mathf.Max(0.05f, SiginakTheme.Active.NumberOf("motion.entrance.m3.deskLampAtS", 1.8f) - (Time.unscaledTime - stamped.Value)) : 0;
-            EntranceVeil.ReleaseAt(Time.unscaledTime + deskAt);
+            // Örtü açılışın saati başlayana dek kalır (oturma), sonra masa lambasıyla kalkar
+            EntranceVeil.Hold(OpeningSequence.SettleMaxS + 1);
             opening.Play((cue, _) =>
             {
                 if (cue == OpeningSequence.Cue.Lights && Sim != null)
@@ -139,7 +142,7 @@ namespace Corrigible.Desk.Bridge
                 if (cue != OpeningSequence.Cue.End) return;
                 state = State.Idle;
                 rig.Locked = false;
-            }, true, deskAt);
+            }, true, deskAt, true, () => EntranceVeil.ReleaseAt(Time.unscaledTime + deskAt));
         }
 
         /// <summary>Ayarlar dolabı açıkken belge gizlenir (dolabın önünü örtmesin).</summary>

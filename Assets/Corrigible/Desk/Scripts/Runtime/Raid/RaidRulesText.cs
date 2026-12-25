@@ -18,7 +18,7 @@ namespace Corrigible.Desk
             string pick = RaidText.Get("rules.2");
             if (Has(vm, 'M')) pick += "\n" + Loc.T("Madenci: dinamit bitişik duvarı yıkar (baskında sınırlı); moloz bir kare öteye 1 hasar. Açılan delik makinelerin atış hattını da açar.");
             if (Has(vm, 'S')) pick += "\n" + Loc.T("Sis: bu turun makine evresinde atış ve kilit sise girince kaybolur; bakım robotu ve havan sisli kareye vuramaz. Patlamayı kesmez.");
-            if (facility) pick += "\n" + Loc.T("Tesis hamleleri: pusu, koşu darbesi, sürükleme, fırlatma, iki kişilik iş, menfez. Kartta satıra tıklamak o hamleyi kurar.");
+            if (facility) pick += "\n" + Loc.T("Tesis hamleleri: pusu, koşu darbesi, taşıma, fırlatma, iki kişilik iş, menfez. Kartta satıra tıklamak o hamleyi kurar; taşıma ve bırakma hemen olur.");
             // Savunmada hedef dolap yok, ayakta kalan istasyon da güven kazandırmaz
             string armour = vm.IsLootMission ? Loc.T("Her uzman bitişik kasayı açar; açan malzemeyi taşır ve atabilir. Kasa zırhlıdır: darbe ona işlemez.")
                 : Defense(vm) ? null : RaidText.Get("rules.3");
@@ -26,7 +26,7 @@ namespace Corrigible.Desk
                 : vm.IsLootMission ? Loc.T("İkmal görevi: kasayı herhangi bir uzmanla aç, sonra bütün ekip giriş karelerinden çıksın; malzeme taşıyan çıkınca alınır. Tur sınırı yok; bütün uzmanlar düşerse ya da ekip malzemesiz çıkarsa görev kaybedilir.")
                 : RaidText.Get("rules.6");
             if (facility && !Defense(vm)) win += "\n" + (vm.Stretcher ? Loc.T("Düşen tahtada kalır: ekipten biri ayakta çıkarsa sedyeyle çıkarılır, yoksa ölür. Yükü taşıyan düşerse yük yere düşer; kareye giren ilk ekip üyesi alır.")
-                : Loc.T("Düşen tahtada kalır: yanındaki uzman sürükleyip giriş kapısından çıkarmazsa ölür. Yükü taşıyan düşerse yük yere düşer; kareye giren ilk ekip üyesi alır."));
+                : Loc.T("Düşen tahtada kalır: yanındaki uzman sırtlayıp giriş kapısından çıkarmazsa ölür. Taşıyan yalnız yürür, normalden yavaş. Yükü taşıyan düşerse yük yere düşer; kareye giren ilk ekip üyesi alır."));
             return new[] { RaidText.Get("rules.1"), pick, armour, RaidText.Get("rules.4"), RaidText.Get(Defense(vm) ? "rules.5.defense" : "rules.5"), win };
         }
 

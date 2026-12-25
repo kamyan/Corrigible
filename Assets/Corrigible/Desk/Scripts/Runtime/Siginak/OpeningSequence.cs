@@ -72,10 +72,34 @@ namespace Corrigible.Desk
 
         float At(int i) => i == 0 ? LightsAt : i == 1 ? DocumentAt : EndAt;
 
+        /// <summary>
+        /// Oturma (menüden girişte donma düzeltmesi, 23 Aralık 2026): sahne yeni yüklenince ilk kareler uzun sürer (etkinleşme, kayıttan devamın
+        /// yeniden oynatması, ilk çizim; editörde 0,2–0,8 sn). Saat o karenin başında başlarsa siyah takılarak açılır, kısa dönüşün rampası tek karede
+        /// atlanır. <c>settle</c> ile saat kareler düzene girince başlar; o ana dek ışık sönük, siyah ve radyal örtü tam. En az
+        /// <see cref="SettleMinFrames"/> kare ve son <see cref="SettleSmoothFrames"/> kare <see cref="SettleFrameS"/>'den kısa; en çok
+        /// <see cref="SettleMaxS"/>. Kareler ve süre Play'in karesinden sonra sayılır: o karenin süresi (unscaledDeltaTime) bir önceki
+        /// karenindir (menünün yükleme karesi).
+        /// </summary>
+        public const int SettleMinFrames = 6, SettleSmoothFrames = 4;
+        public const float SettleFrameS = 1f / 30, SettleMaxS = 1.5f;
+
+        public static bool SettleDone(int frames, int smoothFrames, float held) =>
+            held >= SettleMaxS || frames >= SettleMinFrames && smoothFrames >= SettleSmoothFrames;
+
+        bool settling;
+        int settleFrames, settleSmooth, settlePlayFrame;
+        float settleFrom;
+        Action started;
+
+        /// <summary>Açılış oturmayı bekliyor: saat başlamadı (<see cref="SettleDone"/>).</summary>
+        public bool Settling => settling;
+
         /// <param name="shortReturn">Kayıttan devam: siyahtan ampul kısa sürede yanar; Document adımı yine bildirilir.</param>
-        /// <param name="deskLampAt">Kısa dönüşte masa lambasının yanma anı (s, oynatmadan); ampul ondan
+        /// <param name="deskLampAt">Kısa dönüşte masa lambasının yanma anı (s, saatin başından); ampul ondan
         /// <c>motion.opening.returnS</c> sonra yanar. 0: lamba ampulle birlikte (menüsüz açılış). &gt; 0 (menüden): radyal örtü de oynar.</param>
-        public void Play(Action<Cue, bool> onCue, bool shortReturn = false, float deskLampAt = 0)
+        /// <param name="settle">Sahne yeni yüklendi: saat kareler oturunca başlar (<see cref="Settling"/>).</param>
+        /// <param name="onStarted">Saat başlayınca bir kez (oturma yoksa hemen; oturma sürerken açılış durur ya da atlanırsa o anda).</param>
+        public void Play(Action<Cue, bool> onCue, bool shortReturn = false, float deskLampAt = 0, bool settle = false, Action onStarted = null)
         {
             deskAt = shortReturn ? Mathf.Max(0, deskLampAt) : 0;
             if (playing) Finish(true);
@@ -87,9 +111,25 @@ namespace Corrigible.Desk
             startedAt = Time.unscaledTime;
             next = 0;
             playing = true;
+            settling = settle;
+            settleFrames = settleSmooth = 0;
+            settlePlayFrame = Time.frameCount;
+            settleFrom = Time.unscaledTime;
+            started = onStarted;
             if (black != null) black.gameObject.SetActive(true);
             if (brief && deskAt > 0) ShowRadial(); else HideRadial();
             Lights(0);
+            if (!settling) StartClock();
+        }
+
+        /// <summary>Saat şimdi başlar; bekleyen başlangıç bildirimi bir kez çağrılır.</summary>
+        void StartClock()
+        {
+            settling = false;
+            startedAt = Time.unscaledTime;
+            var s = started;
+            started = null;
+            s?.Invoke();
         }
 
         public void Skip()
@@ -100,6 +140,7 @@ namespace Corrigible.Desk
         /// <summary>Bildirmeden durur (yeni oyun / kayıttan devam), ışık gelir; radyal örtü kalkar.</summary>
         public void Stop()
         {
+            if (settling) StartClock();
             playing = false;
             handler = null;
             HideRadial();
@@ -148,6 +189,22 @@ namespace Corrigible.Desk
                 StepRadial(true);
                 return;
             }
+            if (settling)
+            {
+                // Play'in karesi sayılmaz: süresi önceki karenin
+                if (Time.frameCount != settlePlayFrame)
+                {
+                    float dt = Time.unscaledDeltaTime;
+                    settleFrames++;
+                    settleSmooth = dt <= SettleFrameS ? settleSmooth + 1 : 0;
+                }
+                if (!SettleDone(settleFrames, settleSmooth, Time.unscaledTime - settleFrom))
+                {
+                    Lights(0);
+                    return;
+                }
+                StartClock();
+            }
             float t = Time.unscaledTime - startedAt;
             Lights(t);
             // Bitiş ipucu Update'ten çıkar: örtü ondan önce bu karenin hâline geçer
@@ -174,6 +231,7 @@ namespace Corrigible.Desk
 
         void Finish(bool skipped)
         {
+            if (settling) StartClock();
             while (next < 2) handler?.Invoke((Cue)next++, skipped);
             next = 3;
             playing = false;

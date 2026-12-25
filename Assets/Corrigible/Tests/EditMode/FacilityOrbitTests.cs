@@ -427,7 +427,8 @@ namespace Corrigible.Tests
 
             var far = Machine("itki", "thrust", false);
             Place(far.Units[1], Pt(6, 3));
-            Assert.IsFalse(Baskin.Intents(far).Single().HasTarget, "menzil dışında hedef yok");
+            var farView = Baskin.Intents(far).Single();
+            Assert.IsTrue(farView.HasTarget && farView.TargetNone && farView.Ahead && !farView.Held, "menzil dışında hedef yok: itiş boşa gider (24 Aralık 2026)");
             ResolveOnly(far);
             Assert.AreEqual((6, 3), (far.Units[1].X, far.Units[1].Y));
 

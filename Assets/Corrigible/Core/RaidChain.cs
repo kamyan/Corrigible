@@ -43,17 +43,6 @@ namespace Corrigible.Core
         /// <summary>Tesis aşama 11: savunma emri (<see cref="RaidParams.Mode"/> "defense"; Ek 5'te tek oda).</summary>
         public static bool IsDefense(RaidParams p) => p?.Mode == "defense";
 
-        /// <summary>Emirdeki kırık donanım izlerinin türleri (<see cref="RaidParams.Marks"/>, "donanim"; plandaki odanın donanımı). Kırık
-        /// donanım baskınlar arasında kırık kalır: hedef odasının hazırlığı sürer (belge §9.1, K30). Plan ya da iz yoksa boş.</summary>
-        public static HashSet<string> MarkedDevices(RaidParams p, FacilityPlan plan)
-        {
-            var o = new HashSet<string>();
-            if (p?.Marks == null || plan == null) return o;
-            foreach (var m in p.Marks)
-                if (m != null && m.Kind == FacilityMarks.Device && plan.Room(m.Room)?.Device is string d) o.Add(d);
-            return o;
-        }
-
         /// <summary>Baskının kadro boyu (raporun Team satırı sayısı).</summary>
         public static int SquadCount(RaidParams p) => Baskin.SquadOf(p).Count;
 
@@ -73,12 +62,10 @@ namespace Corrigible.Core
             Next(p, before.Concat(new[] { r }).ToList()) == null;
 
         /// <summary>
-        /// Odanın kurulumu: dengeden oda değerleri (<see cref="FacilityMaps.Setup"/>) ve oda tohumu; kırık donanımların hazırlığı
-        /// (emirdeki izler; baskın tek oda olduğu için aynı baskında önceden kırılmış donanım olmaz). Aşama 8: emirdeki kazanımlar (<see cref="RaidParams.Perks"/>) hamle değerlerine
+        /// Odanın kurulumu: dengeden oda değerleri (<see cref="FacilityMaps.Setup"/>) ve oda tohumu. Aşama 8: emirdeki kazanımlar (<see cref="RaidParams.Perks"/>) hamle değerlerine
         /// (<see cref="MoveRules.From(Balance, RaidParams)"/>), Eşik saldırı odasının ilk turlarına işler; Açık hat kaçış başlayınca
         /// (<c>Baskin.BeginEscape</c>, Ek5-A3a).
-        /// Aşama 11: emirdeki odanın izleri (<see cref="RoomSetup.Marks"/>); <paramref name="plan"/> verilirse emirdeki kırık
-        /// donanım izleri de odanın hazırlığına girer (<see cref="MarkedDevices"/>). Savunma emri <see cref="SetupDefense"/>'a dallanır.
+        /// Aşama 11: emirdeki odanın izleri (<see cref="RoomSetup.Marks"/>). Savunma emri <see cref="SetupDefense"/>'a dallanır.
         /// </summary>
         public static RoomSetup Setup(Balance b, FacilityRoom room, RaidParams p, FacilityPlan plan = null)
         {
@@ -94,14 +81,6 @@ namespace Corrigible.Core
             {
                 var mine = p.Marks.Where(m => m != null && m.Room == room.Id).ToList();
                 if (mine.Count > 0) s.Marks = mine;
-            }
-            var broken = MarkedDevices(p, plan);
-            if (broken.Contains("pano")) s.QuietTurns = b.facilityPanelQuietTurns;
-            if (broken.Contains("anten")) s.MachinesLess = b.facilityAntennaMachines;
-            if (broken.Contains("vana"))
-            {
-                if (p.MissionKind == "loot") s.StillTurns = b.facilityValveStillTurns;
-                else s.TargetHpLess = b.facilityValveTargetHp;
             }
             return s;
         }
@@ -165,7 +144,7 @@ namespace Corrigible.Core
 
         /// <summary>
         /// Biten tahtanın (evre won ya da lost) raporu: kadro sırasıyla kişiler, yük, ayaktaki makineler, olay nesneleri dışındaki bütün nesneler, yıkılan duvarlar, kırılan
-        /// donanım; son oda bilgisi ve başarı. Sonuç <see cref="RoomReport.Decode"/>(<see cref="RoomReport.Encode"/>) kopyasıdır
+        /// son oda bilgisi ve başarı. Sonuç <see cref="RoomReport.Decode"/>(<see cref="RoomReport.Encode"/>) kopyasıdır
         /// (yeniden oynatmadaki nesnenin aynısı).
         /// </summary>
         public static RoomReport Report(RaidParams p, IReadOnlyList<RoomReport> reports, Baskin.BState B)
@@ -188,8 +167,10 @@ namespace Corrigible.Core
                 {
                     State = st, Hp = st == "a" ? u.Hp : 0, Armor = u.Armor, Emp = u.EmpBoosts, Charges = u.Charges, Gear = u.Gear != null ? u.GearLeft : -1,
                     Fell = st == "a" ? 0 : step.Room, X = u.X, Y = u.Y,
-                    // Gövde: tesisten çıkarıldı (2) ya da yerde (0). Son nefes (Unit.Breath, yalnız tesisin girişinde yazılır): ekiple gider (2)
-                    Body = st != "d" ? 0 : u.Out || u.Breath && Baskin.IsFinalExit(B) ? 2 : 0,
+                    // Gövde: tesisten çıkarıldı (2) ya da yerde (0). Son nefes (Unit.Breath, yalnız tesisin girişinde yazılır) ve
+                    // baskın biterken ayakta birinin sırtında olan (geri çekilme dahil): ekiple gider (2). Savunmada kapı yok: sırttaki de
+                    // yerdekiler gibidir (0), sonunu IsExtracted'ın savunma dalı verir
+                    Body = st != "d" ? 0 : u.Out || u.Breath && Baskin.IsFinalExit(B) || !B.Defense && Baskin.CarrierOf(B, u) != null ? 2 : 0,
                     Work = u.Work, Dragged = u.Dragged,
                 });
             }
@@ -221,11 +202,9 @@ namespace Corrigible.Core
             for (int y = 0; y < Baskin.N; y++)
                 for (int x = 0; x < Baskin.N; x++)
                     if (Baskin.CellAt(B, x, y).Shutter && Baskin.CellAt(B, x, y).T != "wall") r.Opened.Add(y * Baskin.N + x);
-            r.Crate = B.CrateOpen;
             r.Units = ReportUnits(p, B);
             // Aşama 10: bu ziyaretin sınıf sayaçları (Core sayımı; ResolveRaid tavanla toplar)
             r.Tally = B.TallyArray().ToList();
-            r.Device = B.Room.Device != null && B.Room.DeviceAt is Baskin.Pt d && Baskin.CellAt(B, d.X, d.Y).O?.K != B.Room.Device ? B.Room.Device : "";
             bool defense = IsDefense(p) && B.Defense;
             r.Last = EndsHere(p, reports, r);
             // Sedye (Ek 5, Ek5-S76 a, Ek5-V426; kayıt 26): ekipten en az biri kapıdan ayakta çıktıysa saldırı odasında yatan bütün düşenler de

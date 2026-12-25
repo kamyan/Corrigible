@@ -17,7 +17,7 @@ namespace Corrigible.Tests
         static RoomReport Full() => new RoomReport
         {
             Room = 3, Return = false, Turns = 7, End = "won", Last = true, Success = true, Retreat = false, Cargo = -2, Collateral = 2,
-            Civilians = 1, Device = "",
+            Civilians = 1,
             Team =
             {
                 new RoomMember { State = "a", Hp = 3, Armor = 1, Emp = 2, Charges = -1, Fell = 0, X = 5, Y = 2 },
@@ -30,7 +30,7 @@ namespace Corrigible.Tests
         };
 
         static string Fields(RoomReport r) =>
-            $"{r.Room}|{r.Return}|{r.Turns}|{r.End}|{r.Last}|{r.Success}|{r.Retreat}|{r.Cargo}|{r.Collateral}|{r.Civilians}|{r.Device}|"
+            $"{r.Room}|{r.Return}|{r.Turns}|{r.End}|{r.Last}|{r.Success}|{r.Retreat}|{r.Cargo}|{r.Collateral}|{r.Civilians}|"
             + string.Join(";", r.Team.Select(m => $"{m.State},{m.Hp},{m.Armor},{m.Emp},{m.Charges},{m.Fell},{m.X},{m.Y}")) + "|"
             + string.Join(";", r.Machines.Select(m => $"{m.Type},{m.X},{m.Y},{m.Hp},{m.Armor}")) + "|"
             + string.Join(";", r.Objects.Select(o => $"{o.K},{o.X},{o.Y},{o.Hp},{o.Max}")) + "|" + string.Join(";", r.Rubble);
@@ -39,7 +39,7 @@ namespace Corrigible.Tests
         [Test]
         public void Report_EncodeDecode_RoundTrip()
         {
-            foreach (var r in new[] { Full(), new RoomReport(), new RoomReport { Room = 2, Return = true, End = "won", Cargo = 0, Device = "anten" } })
+            foreach (var r in new[] { Full(), new RoomReport(), new RoomReport { Room = 2, Return = true, End = "won", Cargo = 0 } })
             {
                 string s = r.Encode();
                 var d = RoomReport.Decode(s);
@@ -55,10 +55,11 @@ namespace Corrigible.Tests
         {
             var r = RoomReport.Decode("2|1|4|won|0|0|0|1|3|2|vana");
             Assert.AreEqual(2, r.Room); Assert.IsTrue(r.Return); Assert.AreEqual(4, r.Turns); Assert.AreEqual("won", r.End);
-            Assert.AreEqual(1, r.Cargo); Assert.AreEqual(3, r.Collateral); Assert.AreEqual(2, r.Civilians); Assert.AreEqual("vana", r.Device);
+            Assert.AreEqual(1, r.Cargo); Assert.AreEqual(3, r.Collateral); Assert.AreEqual(2, r.Civilians);
+            Assert.AreEqual("2|1|4|won|0|0|0|1|3|2|||||", r.Encode(), "11. alan (kaldırılan donanım) boş yazılır");
             Assert.AreEqual(0, r.Team.Count); Assert.AreEqual(0, r.Machines.Count); Assert.AreEqual(0, r.Objects.Count); Assert.AreEqual(0, r.Rubble.Count);
             var t = RoomReport.Decode("1|0|5");
-            Assert.AreEqual("lost", t.End); Assert.AreEqual(-1, t.Cargo); Assert.AreEqual("", t.Device); Assert.IsFalse(t.Last);
+            Assert.AreEqual("lost", t.End); Assert.AreEqual(-1, t.Cargo); Assert.IsFalse(t.Last);
             var m = RoomReport.Decode("1|0|5|won|0|0|0|-1|0|0||a:3:1:0:2:0").Team.Single();
             Assert.AreEqual("a", m.State); Assert.AreEqual(3, m.Hp); Assert.AreEqual(1, m.Armor); Assert.AreEqual(2, m.Charges);
             Assert.AreEqual(0, m.Fell); Assert.AreEqual(-1, m.X); Assert.AreEqual(-1, m.Y);
@@ -309,7 +310,7 @@ namespace Corrigible.Tests
             var sim = Sim();
             Assert.AreEqual(28, sim.Record.version);
             Assert.AreEqual(FacilityMaps.FingerprintFor(sim.B), sim.Record.facility);
-            Assert.AreEqual("f16", sim.Record.facility);
+            Assert.AreEqual("f18", sim.Record.facility);
             Assert.AreEqual("liberation_raid", sim.Record.commands.Last().kind);
             string fresh = Baskin.Signature(sim.OpenRaidRoom());
             // Odanın ortası: iki tur geçer, tahta ilerler ama kayda bir şey yazılmaz
@@ -365,15 +366,15 @@ namespace Corrigible.Tests
             Assert.AreEqual(28, Simulation.NewGame(79, new Balance()).Record.version);
         }
 
-        /// <summary>Tek kip (kayıt 21): tesis izi hiç boş değil. Varsayılan denge (saha açık) f16, saha kapalıyken f8s16 (sürüm 16, Ek 5; önce
-        /// f15 / f8s15 …); boş izli kayıt (eski tek tahta kaydı) geçerli harita iziyle de yükleme süzgecinden geçmez.</summary>
+        /// <summary>Tek kip (kayıt 21): tesis izi hiç boş değil. Varsayılan denge (saha açık) f18, saha kapalıyken f8s18 (sürüm 18; önce
+        /// f16 / f8s16, f15 / f8s15 …); boş izli kayıt (eski tek tahta kaydı) geçerli harita iziyle de yükleme süzgecinden geçmez.</summary>
         [Test]
         public void Fingerprint_NeverEmpty()
         {
-            Assert.AreEqual("f16", FacilityMaps.FingerprintFor(new Balance()));
-            Assert.AreEqual("f8s16", FacilityMaps.FingerprintFor(new Balance { infiltratorFieldEnabled = false }));
+            Assert.AreEqual("f18", FacilityMaps.FingerprintFor(new Balance()));
+            Assert.AreEqual("f8s18", FacilityMaps.FingerprintFor(new Balance { infiltratorFieldEnabled = false }));
             var sim = Simulation.NewGame(79, new Balance());
-            Assert.AreEqual("f16", sim.Record.facility);
+            Assert.AreEqual("f18", sim.Record.facility);
             Assert.IsTrue(Replay.MapMatches(sim.Record));
             Assert.IsNotEmpty(sim.Record.map);
             sim.Record.facility = "";
@@ -386,8 +387,8 @@ namespace Corrigible.Tests
         public void Facility_Fingerprint()
         {
             var on = Simulation.NewGame(79, Bal());
-            Assert.AreEqual("f16", on.Record.facility);
-            Assert.AreEqual("f16", on.Record.facility, "16: kanat başına tek oda (Ek 5, kayıt 25); 15: istif; 14: kereste ve soğuk koridor; 13: döküm oluğu ve su basmış bölme; 12: kabin ve varil; 11: robot kol ve yürüyen yol (saha kapalıyken f8s11); 10: simetrik geçit, geçenlerle devam, kasayı her uzman açar (saha kapalıyken f8s10); 9: sahadaki sızmacı (saha kapalıyken f8); 6: aşama 12 (Katar ve Yalpa); 5: aşama 11 (kalıcı tahta, kuşatma ve savunma); 4: aşama 10 (önlem defteri); 3: aşama 8 (ekipman, sunucu ödülü, tesis kipinde üretim); 2: aşama 6 (büyük sandık nişi, düşen kişi ve ölüm kuralı)");
+            Assert.AreEqual("f18", on.Record.facility);
+            Assert.AreEqual("f18", on.Record.facility, "18: donanım ve büyük sandık kalktı; 17: menfez bir duvarın iki yanında; 16: kanat başına tek oda (Ek 5, kayıt 25); 15: istif; 14: kereste ve soğuk koridor; 13: döküm oluğu ve su basmış bölme; 12: kabin ve varil; 11: robot kol ve yürüyen yol (saha kapalıyken f8s11); 10: simetrik geçit, geçenlerle devam, kasayı her uzman açar (saha kapalıyken f8s10); 9: sahadaki sızmacı (saha kapalıyken f8); 6: aşama 12 (Katar ve Yalpa); 5: aşama 11 (kalıcı tahta, kuşatma ve savunma); 4: aşama 10 (önlem defteri); 3: aşama 8 (ekipman, sunucu ödülü, tesis kipinde üretim); 2: aşama 6 (büyük sandık nişi, düşen kişi ve ölüm kuralı)");
             Assert.AreEqual(on.Record.facility, on.FacilityFingerprint);
             Assert.IsTrue(Replay.MapMatches(on.Record));
             on.Record.facility = "f8";
@@ -396,11 +397,14 @@ namespace Corrigible.Tests
             on.Record.facility = "";
             Assert.IsFalse(Replay.MapMatches(on.Record), "izsiz tesis kaydı süzgeçten geçmez");
             var r = Replay.Restore(on.Record);
-            Assert.AreEqual("f16", on.Record.facility, "Restore boşu doldurur (koddan kurulan geçici kayıt)");
+            Assert.AreEqual("f18", on.Record.facility, "Restore boşu doldurur (koddan kurulan geçici kayıt)");
             Assert.AreEqual(0, r.ReplayFailures);
             on.Record.facility = null;
             Replay.Restore(on.Record);
-            Assert.AreEqual("f16", on.Record.facility);
+            Assert.AreEqual("f18", on.Record.facility);
+            on.Record.facility = "f16";
+            Assert.IsFalse(Replay.MapMatches(on.Record), "üretici 16'nın tesis kaydı (f16; menfez uçları odanın iki ayrı yerinde) yüklenmez");
+            Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));
             on.Record.facility = "f15";
             Assert.IsFalse(Replay.MapMatches(on.Record), "kayıt 24'ün tesis kaydı (f15; üç odalı kanat) yüklenmez");
             Assert.Throws<InvalidOperationException>(() => Replay.Restore(on.Record));

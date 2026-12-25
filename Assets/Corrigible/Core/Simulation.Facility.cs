@@ -14,7 +14,7 @@ namespace Corrigible.Core
         /// <summary>Odanın baskın değerleri (dengeden) ve oda tohumu.</summary>
         public RoomSetup FacilityRoomSetup(FacilityRoom room, int seed) => FacilityMaps.Setup(B, room, seed);
 
-        /// <summary>Tesis odalarının üretici izi (<see cref="FacilityMaps.FingerprintFor"/>): saha kuralına göre f8s16 veya f16 (sürüm 16, Ek 5).</summary>
+        /// <summary>Tesis odalarının üretici izi (<see cref="FacilityMaps.FingerprintFor"/>): saha kuralına göre f8s18 veya f18 (sürüm 18).</summary>
         public string FacilityFingerprint => FacilityMaps.FingerprintFor(B);
 
         // ---------- Bölgenin tesis şartı ve notu (aşama 12; okuyucular: durum yazmaz, RNG çekmez) ----------

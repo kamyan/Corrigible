@@ -9,7 +9,7 @@ namespace Corrigible.Desk.Tests
 {
     /// <summary>
     /// Tesis hamlelerinin sunum testlerinin ortak kurulumu (aşama 7): kanadın saldırı odası (Ek 5, sürüm 16: kanadın tek odası, hedef
-    /// odası; tohum 79'un ilk kanadında, weu_1.3, büyük sandık, menfez çifti ve ağır kepenk var, bölge şartı bulut), düz zemin (iş kareleri
+    /// odası; tohum 79'un ilk kanadında, weu_1.3, menfez çifti ve ağır kepenk var, bölge şartı bulut), düz zemin (iş kareleri
     /// kalır), sade oda (<see cref="Plain"/>: menfezsiz, kepenksiz, sandıksız; Ek 4'ün giriş odasının yerine), birim yerleştirme, gövde,
     /// ayakta tek makine. Işınlamalar test kurulumudur; hamleler gerçek yoldan (Core ya da veri kaynağı) verilir. Yalnız public API.
     /// </summary>
@@ -40,7 +40,7 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Ek5-A7a: sade oda (test kurulumu; Ek 4'ün menfezsiz, kepenksiz giriş odasının yerine): menfez bayrakları ve kepenk kalkar (kare
-        /// zemin), sandık nişi zemine döner ve açılmış sayılır; hedefler (kasa, dolap) sağ üst köşeye taşınır (kaçış kendiliğinden
+        /// zemin), hedefler (kasa, dolap) sağ üst köşeye taşınır (kaçış kendiliğinden
         /// başlamasın, testin kareleri boş kalsın; <paramref name="row"/>: hedeflerin satırı, varsayılan üst satır). <see cref="Floor"/>'dan
         /// sonra çağrılır.
         /// </summary>
@@ -53,14 +53,12 @@ namespace Corrigible.Desk.Tests
                     var c = Baskin.CellAt(B, x, y);
                     c.Vent = 0;
                     if (c.Shutter) { c.Shutter = false; c.T = "floor"; }
-                    if (c.Crate) { c.Crate = false; c.T = "floor"; }
                     if (c.O != null && Baskin.IsTarget(c.O.K)) { targets.Add(c.O); c.O = null; }
                 }
-            B.CrateOpen = true;
             for (int i = 0; i < targets.Count; i++) Baskin.CellAt(B, Baskin.N - 1 - i, row).O = targets[i];
         }
 
-        /// <summary>Tahtayı düz zemine çevirir (nesne, kanal, sis yok); kapalı kepenk ve sandık nişi duvar kalır; menfez bayrakları
+        /// <summary>Tahtayı düz zemine çevirir (nesne, kanal, sis yok); kapalı kepenk duvar kalır; menfez bayrakları
         /// kalır. Kapı kareleri odanın planından gelir (değişmez).</summary>
         public static void Floor(Baskin.BState B)
         {
@@ -68,7 +66,7 @@ namespace Corrigible.Desk.Tests
                 for (int x = 0; x < Baskin.N; x++)
                 {
                     var c = Baskin.CellAt(B, x, y);
-                    if (c.Shutter && c.T == "wall" || c.Crate) continue;
+                    if (c.Shutter && c.T == "wall") continue;
                     // Hedef dolaplar ve ikmal kasası kalır (kaçış kendiliğinden başlamasın)
                     if (c.O != null && Baskin.IsTarget(c.O.K)) { if (c.T != "floor") c.T = "floor"; continue; }
                     c.T = "floor"; c.O = null; c.Smoke = false;

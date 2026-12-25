@@ -19,10 +19,6 @@ namespace Corrigible.Tests
     /// <see cref="Baskin.DoorReach"/> salt okuyucudur.</item>
     /// <item>Ek5-A3b: Eşik saldırı odasına +1 tur (Ek5-S57); önlem defterinin çift cidarı kademe 1'de de saldırı odasında (Ek5-S56);
     /// savunma tek oda (Ek5-S8 a): saha rölesi hedefin yerinde, ekip rölenin yanında, dalgalar kapıdan, İÇERİ ÇEKİL yok.</item>
-    /// <item>Ek5-A3c: donanım saldırı odasında tahta nesnesi (Ek5-S9 a; canı türüne göre dengeden); kırılınca etkisi aynı baskında sonraki
-    /// turdan (pano: kopya dolapları 2 tur uyanmaz; anten: sonraki uyanmada 1 makine eksik; vana: makineler 1 tur yürümez); satırları
-    /// Ek5-A5'ten beri kırılma anının sözüyle ("etkisi sonraki turdan başlar", "sonraki {0} tur"; antenin satırı hazırlık satırının
-    /// aynısı); savunmada etkisiz.</item>
     /// </list>
     /// Değişen bütün yollar <c>B.Room != null</c> arkasında; örnek tahta <see cref="RaidEngineTests"/>'te kilitli.
     /// </summary>
@@ -467,8 +463,8 @@ namespace Corrigible.Tests
             Assert.IsFalse(Baskin.Undo(B), "biten tahtada geri alma yok");
         }
 
-        /// <summary>Önizleme = uygulama, kapıda: son uzman yatan gövdeyi kapıya sürükler; efektler ve yer değişimleri uygulamayla aynı, asıl
-        /// durum değişmez. 22 Aralık 2026: ikisi kapıda durur (önizleme de baskının bittiğini söylemez); uzmanın Çık'ı (EnterGate) gövdeyle
+        /// <summary>Önizleme = uygulama, kapıda: son uzman yatan gövdeyi sırtlar (önizlemenin efektleri ve yer değişimleri uygulamayla aynı,
+        /// asıl durum değişmez), sonra kapıya taşır. 22 Aralık 2026: ikisi kapıda durur, baskın sürer; uzmanın Çık'ı (EnterGate) gövdeyle
         /// birlikte çıkarır, baskın biter.</summary>
         [Test]
         public void Preview_EqualsApply_AtTheDoor()
@@ -480,23 +476,23 @@ namespace Corrigible.Tests
             var body = BySlot(B, 1);
             Down(B, body);
             Assert.IsTrue(Baskin.LyingBody(body));
-            Assert.IsTrue(Baskin.ActionTargets(B, u, Baskin.ActDrag, body.Id).Any(t => t.X == 3 && t.Y == 0), "kapıya sürükleme");
             string dump = FullDump(B);
-            var pv = Baskin.PreviewAction(B, u.Id, Baskin.ActDrag, 3, 0, body.Id);
+            var pv = Baskin.PreviewAction(B, u.Id, Baskin.ActCarry, body.X, body.Y, body.Id);
             Assert.IsNotNull(pv);
             Assert.AreEqual(dump, FullDump(B), "önizleme durumu değiştirdi");
-            Assert.IsFalse(pv.Won, "önizleme: kapıda durur, baskın sürer");
+            Assert.IsFalse(pv.Won);
             var before = B.Units.ToDictionary(v => v.Id, v => (v.X, v.Y));
-            Assert.IsTrue(Baskin.DoAction(B, u.Id, Baskin.ActDrag, 3, 0, body.Id));
-            Assert.AreEqual("player", B.Phase);
-            Assert.IsFalse(u.Out || body.Out, "ikisi kapıda");
-            Assert.AreEqual((3, 0), (u.X, u.Y));
-            Assert.AreEqual((3, 0), (body.X, body.Y), "gövde sürükleyenin karesinde");
+            Assert.IsTrue(Baskin.DoAction(B, u.Id, Baskin.ActCarry, body.X, body.Y, body.Id), "sırtlama");
             CollectionAssert.AreEqual(pv.Fx.Select(f => f.K + f.X + f.Y + f.Unit + f.Obj), B.FxList.Select(f => f.K + f.X + f.Y + f.Unit + f.Obj), "efektler");
             var moved = B.Units.Where(v => before.ContainsKey(v.Id) && before[v.Id] != (v.X, v.Y)).Select(v => v.Id).OrderBy(i => i);
             CollectionAssert.AreEqual(moved, pv.Moves.Select(m => m.Unit).OrderBy(i => i), "yer değişimleri");
+            Assert.IsTrue(Baskin.DoMove(B, u.Id, 3, 0), "taşıyarak kapıya yürüme");
+            Assert.AreEqual("player", B.Phase);
+            Assert.IsFalse(u.Out || body.Out, "ikisi kapıda");
+            Assert.AreEqual((3, 0), (u.X, u.Y));
+            Assert.AreEqual((3, 0), (body.X, body.Y), "gövde taşıyanın karesinde");
             Assert.IsTrue(Baskin.CanEnterGate(B, u));
-            Assert.AreSame(body, Baskin.GateBodyOf(B, u), "sürüklenen gövde Çık'ta onunla");
+            Assert.AreSame(body, Baskin.GateBodyOf(B, u), "taşınan gövde Çık'ta onunla");
             Assert.IsTrue(Baskin.EnterGate(B, u.Id));
             Assert.AreEqual("won", B.Phase);
             Assert.IsTrue(u.Out && body.Out, "Çık: uzman ve gövde çıktı");
@@ -629,256 +625,6 @@ namespace Corrigible.Tests
                 Assert.IsFalse(Baskin.EnterGate(B, team[0].Id), id + ": kapıya girilmez");
                 Assert.IsTrue(B.Incoming.All(i => i.Wave > 0), id + ": takipçi yok");
             }
-        }
-
-        // ---------- Ek5-A3c: donanım (Ek5-S9 a) ----------
-        /// <summary>Tahtadaki makineleri devre dışı bırakır (kopya dolapları, uyanma işaretleri ve uyanma hızı kalır; <see cref="Calm"/>'den farkı).</summary>
-        static void KillMachines(Baskin.BState B)
-        {
-            foreach (var e in B.Units.Where(u => u.Side == 'e' && !u.Dead)) { e.Dead = true; e.Intent = null; }
-        }
-
-        /// <summary>Teknisyen'i donanımın boş bir komşusuna koyar, oynayabilir yapar ve döndürür (Assert; vana yalnız Teknisyen'le kapanır).</summary>
-        static Baskin.Unit TechBesideDevice(Baskin.BState B)
-        {
-            var d = B.Room.DeviceAt.Value;
-            var tek = Standing(B).First(u => u.Type == "tek");
-            var near = FreeNeighbor(B, d, gateToo: true);
-            Assert.IsNotNull(near, "donanımın boş komşusu yok: " + B.Room.Id);
-            Place(tek, near.Value);
-            tek.Moved = tek.Acted = false;
-            return tek;
-        }
-
-        /// <summary>Teknisyen'in sabotajıyla donanımı kırar (gerçek yol; Assert).</summary>
-        static void Sabotage(Baskin.BState B, Baskin.Unit tek)
-        {
-            var d = B.Room.DeviceAt.Value;
-            Assert.IsTrue(Baskin.DoAct(B, tek.Id, d.X, d.Y), "sabotaj: " + B.Room.Id);
-            Assert.IsNull(Baskin.CellAt(B, d.X, d.Y).O, "donanım kırıldı: " + B.Room.Id);
-        }
-
-        // Ek5-A5: kırılma anının satırları yeni anahtarlar (S9 a: etki aynı baskında sonraki turdan); hazırlık satırları ("ilk {0} tur")
-        // yalnız odanın kurulumunda (RoomBoard) yazılır. Antenin satırı eksiltme anında yazılır, hazırlıktakiyle aynı metindir.
-        static string BreakLine(string kind) => Loc.F("{0} devre dışı: etkisi sonraki turdan başlar.", Loc.T(Baskin.ObjNames[kind]));
-        static string OldBreakLine(string kind) => Loc.F("{0} devre dışı: etkisi hedef odasında görülecek.", Loc.T(Baskin.ObjNames[kind]));
-        static string PanelLine(int n) => Loc.F("Sigorta panosu kırık: kopya dolapları sonraki {0} tur makine uyandırmaz.", n);
-        static string PanelSetupLine(int n) => Loc.F("Sigorta panosu kırık: kopya dolapları ilk {0} tur makine uyandırmaz.", n);
-        static string AntennaLine(int n) => Loc.F("Çağrı anteni kırık: {0} makine eksik geldi.", n);
-        static string ValveLine(int n) => Loc.F("Soğutma vanası kapalı: makineler sonraki {0} tur yürüyemez.", n);
-        static string ValveSetupLine(int n) => Loc.F("Soğutma vanası kapalı: makineler ilk {0} tur yürüyemez.", n);
-
-        /// <summary>Üretilen saldırı odaları (plan 79'un 36 kanadının tek odası): donanım tahtada nesne (<see cref="Baskin.IsDevice"/>, odanın
-        /// <c>DeviceAt</c> karesinde), canı türüne göre dengeden (pano <c>facilityPanelHp</c>, anten <c>facilityAntennaHp</c>, vana
-        /// <c>facilityValveHp</c>); üç tür de var. Kadro kapıdan (<c>room.West</c>) girer. Hazırlıksız açılışta etki alanları 0.</summary>
-        [Test]
-        public void Device_OnBoard_HpPerKind_SquadFromWest()
-        {
-            var b = B0;
-            var seen = new HashSet<string>();
-            foreach (var wing in Wings)
-            {
-                var room = wing[0];
-                Assert.IsNotNull(room.DeviceAt, room.Id + ": donanım");
-                var B = Open(Params(wing, 41, 1, false), new List<RoomReport>(), b);
-                var d = room.DeviceAt.Value;
-                var o = Baskin.CellAt(B, d.X, d.Y).O;
-                Assert.IsNotNull(o, room.Id);
-                Assert.IsTrue(Baskin.IsDevice(o.K), room.Id);
-                Assert.AreEqual(room.Device, o.K, room.Id);
-                int hp = o.K == "pano" ? b.facilityPanelHp : o.K == "anten" ? b.facilityAntennaHp : b.facilityValveHp;
-                Assert.AreEqual((hp, hp), (o.Hp, o.Max), room.Id + ": " + o.K);
-                Assert.AreEqual((0, 0, 0), (B.QuietTurns, B.StillTurns, B.WakeLess), room.Id);
-                var team = Standing(B);
-                CollectionAssert.AreEquivalent(Xy(room.West), team.Take(2).Select(u => (u.X, u.Y)).ToArray(), room.Id + ": kadro kapıdan");
-                seen.Add(o.K);
-            }
-            CollectionAssert.AreEquivalent(new[] { "pano", "anten", "vana" }, seen);
-        }
-
-        /// <summary>Sigorta panosu kırılınca (tur t) kopya dolapları sonraki <see cref="MoveRules.PanelQuietTurns"/> (2) turun planında uyanma
-        /// yeri seçmez; t'nin işaretli uyanmaları sürer, t + 3'te uyanma döner (eş tahtanın t + 1'deki sayısından az değil: dolapların yanı
-        /// daha boş). Satırlar kırılma anının sözüyle (Ek5-A5: "etkisi sonraki turdan başlar", "sonraki {0} tur"); odanın hazırlık satırı
-        /// ("ilk {0} tur") yazılmaz. Eş tahta (kırılmamış) t + 1 ya da t + 2'de uyanır.</summary>
-        [Test]
-        public void Device_Panel_NoWakeForTwoTurns_FromNextTurn()
-        {
-            int tested = 0;
-            foreach (var wing in Wings.Where(w => w[0].Device == "pano"))
-            {
-                var B = Open(Params(wing, 41, 1, false), new List<RoomReport>(), B0);
-                KillMachines(B);
-                var tek = TechBesideDevice(B);
-                int n = B.Moves.PanelQuietTurns, t0 = B.Turn;
-                Assert.AreEqual(B0.facilityPanelQuietTurns, n);
-                var twin = B.Clone();
-                var marked = Xy(B.Spawns);
-                Sabotage(B, tek);
-                Assert.AreEqual(t0 + n, B.QuietTurns);
-                CollectionAssert.AreEqual(marked, Xy(B.Spawns), "bu turun uyanmaları sürer");
-                Assert.IsTrue(B.Log.Any(l => l.Text == BreakLine("pano")));
-                Assert.IsTrue(B.Log.Any(l => l.Text == PanelLine(n)), "kırılma anının satırı (Ek5-A5)");
-                Assert.IsFalse(B.Log.Any(l => l.Text == PanelSetupLine(n)), "hazırlık satırı kırılmada yazılmaz");
-                StringAssert.Contains("|p" + (t0 + n) + ".0", Baskin.Signature(B));
-                int twinFirst = -1;
-                bool twinWakes = false;
-                for (int k = 1; k <= n; k++)
-                {
-                    Assert.IsTrue(Baskin.EndTurn(B)); Assert.IsTrue(Baskin.EndTurn(twin));
-                    Assert.AreEqual("player", B.Phase, wing[0].Id);
-                    KillMachines(B); KillMachines(twin);
-                    Assert.IsEmpty(B.Spawns, wing[0].Id + ": tur " + B.Turn + " uyanma yok");
-                    if (twinFirst < 0) twinFirst = twin.Spawns.Count;
-                    twinWakes |= twin.Spawns.Count > 0;
-                }
-                Assert.IsTrue(Baskin.EndTurn(B));
-                Assert.GreaterOrEqual(B.Spawns.Count, twinFirst, wing[0].Id + ": sonra uyanma döner");
-                if (twinWakes) tested++;
-            }
-            Assert.Greater(tested, 2);
-        }
-
-        /// <summary>Çağrı anteni kırılınca (tur t) bu turun uyanmaları sürer; sonraki uyanma yeri seçimi <see cref="MoveRules.AntennaMachines"/>
-        /// (1) eksik ve satırı odanın hazırlık satırının aynısı ("makine eksik geldi"); eksiltme bir kez. Seçilecek yer yoksa eksiltme bekler.</summary>
-        [Test]
-        public void Device_Antenna_NextWakeOneLess()
-        {
-            int tested = 0;
-            foreach (var wing in Wings.Where(w => w[0].Device == "anten"))
-            {
-                var B = Open(Params(wing, 41, 1, false), new List<RoomReport>(), B0);
-                KillMachines(B);
-                var tek = TechBesideDevice(B);
-                int n = B.Moves.AntennaMachines;
-                Assert.AreEqual(B0.facilityAntennaMachines, n);
-                var twin = B.Clone();
-                var marked = Xy(B.Spawns);
-                Sabotage(B, tek);
-                Assert.AreEqual((n, 0, 0), (B.WakeLess, B.QuietTurns, B.StillTurns));
-                CollectionAssert.AreEqual(marked, Xy(B.Spawns), "bu turun uyanmaları sürer");
-                Assert.IsTrue(B.Log.Any(l => l.Text == BreakLine("anten")));
-                Assert.IsFalse(B.Log.Any(l => l.Text == OldBreakLine("anten")), "eski kırılma satırı (Ek5-A5)");
-                Assert.IsFalse(B.Log.Any(l => l.Text == AntennaLine(n)), "satır eksiltmede");
-                StringAssert.Contains("|p0.0." + n, Baskin.Signature(B));
-                Assert.IsTrue(Baskin.EndTurn(B)); Assert.IsTrue(Baskin.EndTurn(twin));
-                Assert.AreEqual("player", B.Phase, wing[0].Id);
-                KillMachines(B); KillMachines(twin);
-                if (twin.Spawns.Count == 0)
-                {
-                    Assert.AreEqual(n, B.WakeLess, wing[0].Id + ": yer yok, eksiltme bekler");
-                    continue;
-                }
-                Assert.AreEqual(System.Math.Max(0, twin.Spawns.Count - n), B.Spawns.Count, wing[0].Id + ": bir makine eksik");
-                Assert.AreEqual(0, B.WakeLess);
-                Assert.AreEqual(1, B.Log.Count(l => l.Text == AntennaLine(System.Math.Min(n, twin.Spawns.Count))), "hazırlık satırının aynısı");
-                int lines = B.Log.Count(l => l.Text.StartsWith(AntennaLine(1).Substring(0, 18)));
-                Assert.IsTrue(Baskin.EndTurn(B));
-                Assert.AreEqual(0, B.WakeLess);
-                Assert.AreEqual(lines, B.Log.Count(l => l.Text.StartsWith(AntennaLine(1).Substring(0, 18))), wing[0].Id + ": eksiltme bir kez");
-                tested++;
-            }
-            Assert.Greater(tested, 2);
-        }
-
-        /// <summary>Soğutma vanası (yalnız Teknisyen kapatır) kırılınca (tur t) sonraki <see cref="MoveRules.ValveStillTurns"/> (1) turun makine
-        /// planı yürüyüşsüz; her görevde (ikmal ve sunucu; VARSAYIM Ek5-V68). Ekipten uzaktaki makine eşinde yürür, burada t + 1'in planında
-        /// yerinde kalır. Satırlar kırılma anının sözüyle (Ek5-A5: "etkisi sonraki turdan başlar", "sonraki {0} tur").</summary>
-        [Test]
-        public void Device_Valve_MachinesStillNextTurn_EveryMission()
-        {
-            int tested = 0;
-            var missions = new HashSet<string>();
-            foreach (var wing in Wings.Where(w => w[0].Device == "vana"))
-            {
-                var B = Open(Params(wing, 41, 1, false), new List<RoomReport>(), B0);
-                Calm(B, keep: 1);
-                var foe = B.Units.SingleOrDefault(u => u.Side == 'e' && !u.Dead);
-                if (foe == null) continue;
-                foe.Dead = true;   // yerleştirme sırasında yolda olmasın (yeri aşağıda seçilir)
-                var tek = TechBesideDevice(B);
-                foe.Dead = false;
-                // Ekipten en uzak boş kare: yürümeden ekibe yetişemesin
-                var team = Standing(B);
-                var dv = B.Room.DeviceAt.Value;
-                Baskin.Pt? far = null; int best = -1;
-                for (int y = 0; y < Baskin.N; y++)
-                    for (int x = 0; x < Baskin.N; x++)
-                    {
-                        if (!FreeAt(B, x, y) || Baskin.IsGateTile(B, x, y) || B.Room.West.Any(w => w.X == x && w.Y == y)) continue;
-                        if (System.Math.Abs(dv.X - x) + System.Math.Abs(dv.Y - y) <= 1) continue;
-                        int dist = team.Min(u => System.Math.Abs(u.X - x) + System.Math.Abs(u.Y - y));
-                        if (dist > best) { best = dist; far = Pt(x, y); }
-                    }
-                Assert.IsNotNull(far, wing[0].Id);
-                Place(foe, far.Value);
-                foe.Intent = null;
-                int n = B.Moves.ValveStillTurns, t0 = B.Turn;
-                Assert.AreEqual(B0.facilityValveStillTurns, n);
-                var twin = B.Clone();
-                Sabotage(B, tek);
-                Assert.AreEqual(t0 + n, B.StillTurns);
-                Assert.IsTrue(B.Log.Any(l => l.Text == BreakLine("vana")));
-                Assert.IsTrue(B.Log.Any(l => l.Text == ValveLine(n)), "kırılma anının satırı (Ek5-A5)");
-                Assert.IsFalse(B.Log.Any(l => l.Text == ValveSetupLine(n)), "hazırlık satırı kırılmada yazılmaz");
-                StringAssert.Contains("|p0." + (t0 + n), Baskin.Signature(B));
-                Assert.IsTrue(Baskin.EndTurn(B)); Assert.IsTrue(Baskin.EndTurn(twin));
-                Assert.AreEqual("player", B.Phase, wing[0].Id);
-                var bf = Fresh(B, foe); var tf = Fresh(twin, foe);
-                Assert.AreEqual((far.Value.X, far.Value.Y), (bf.X, bf.Y), wing[0].Id + ": t + 1'in planı yürüyüşsüz");
-                if ((tf.X, tf.Y) == (far.Value.X, far.Value.Y)) continue;
-                missions.Add(wing[0].Mission);
-                tested++;
-            }
-            Assert.Greater(tested, 3);
-            CollectionAssert.AreEquivalent(new[] { "loot", "server" }, missions, "her görevde");
-        }
-
-        /// <summary>Kırılmanın etkisi geri alınır (tam döküm ve imza), önizleme durumu değiştirmez ve aynı efektleri verir; savunmada donanım
-        /// kırılır ama etkisi yoktur ("{0} kırıldı.").</summary>
-        [Test]
-        public void Device_UndoPreview_DefenseNoEffect()
-        {
-            int defense = 0;
-            foreach (var kind in new[] { "pano", "anten", "vana" })
-            {
-                var wing = Wings.First(w => w[0].Device == kind);
-                var B = Calmed(Params(wing, 41, 1, false));
-                var d = B.Room.DeviceAt.Value;
-                var tek = TechBesideDevice(B);
-                AssertUndoRestores(B, s => Baskin.DoAct(s, tek.Id, d.X, d.Y), kind);
-                Assert.AreEqual((0, 0, 0), (B.QuietTurns, B.StillTurns, B.WakeLess), kind + ": geri alındı");
-                string dump = FullDump(B);
-                var pv = Baskin.Preview(B, tek.Id, d.X, d.Y);
-                Assert.AreEqual(dump, FullDump(B), kind + ": önizleme durumu değiştirmez");
-                Assert.IsTrue(Baskin.DoAct(B, tek.Id, d.X, d.Y));
-                CollectionAssert.AreEqual(pv.Fx.Select(f => f.K + f.X + f.Y + f.Obj), B.FxList.Select(f => f.K + f.X + f.Y + f.Obj), kind);
-                Assert.AreNotEqual((0, 0, 0), (B.QuietTurns, B.StillTurns, B.WakeLess), kind);
-
-                // Savunma (Ek5-S8 a): aynı oda; donanım tahtadaysa kırılır, etkisi yok
-                foreach (var w2 in Wings.Where(w => w[0].Device == kind))
-                {
-                    var dp = Params(w2, 41, 1, false);
-                    dp.Mode = "defense";
-                    var D = Open(dp, new List<RoomReport>(), B0);
-                    Assert.IsTrue(D.Defense);
-                    Calm(D);
-                    var dd = w2[0].DeviceAt.Value;
-                    var o = Baskin.CellAt(D, dd.X, dd.Y).O;
-                    if (o == null || o.K != kind) continue;
-                    var dt = Standing(D).FirstOrDefault(u => u.Type == "tek");
-                    var dn = FreeNeighbor(D, dd, gateToo: true);
-                    if (dt == null || dn == null) continue;
-                    Place(dt, dn.Value);
-                    dt.Moved = dt.Acted = false;
-                    Assert.IsTrue(Baskin.DoAct(D, dt.Id, dd.X, dd.Y), kind + ": savunmada sabotaj");
-                    Assert.IsNull(Baskin.CellAt(D, dd.X, dd.Y).O);
-                    Assert.IsTrue(D.Log.Any(l => l.Text == Loc.F("{0} kırıldı.", Loc.T(Baskin.ObjNames[kind]))), kind);
-                    Assert.AreEqual((0, 0, 0), (D.QuietTurns, D.StillTurns, D.WakeLess), kind + ": savunmada etkisiz");
-                    defense++;
-                    break;
-                }
-            }
-            Assert.Greater(defense, 0, "savunmada donanım sınandı");
         }
     }
 }

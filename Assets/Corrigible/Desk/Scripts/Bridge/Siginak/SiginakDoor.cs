@@ -16,8 +16,8 @@ namespace Corrigible.Desk.Bridge
     /// (4 · KAPI, K ya da kapıya tıklamak geri getirir; vardiya biterse açılmadı sayılır ve teleksten basılır). Kapıyı açmak
     /// harekâtı bitirdiyse (VURULDU, SIZMA) atış anında oda ve lamba kırmızıya döner, kâğıda damga iner; yalnız Enter / SON
     /// RAPORA GEÇ etkindir ve son rapor ona basılana kadar bekletilir. Kapının yanındaki tebeşir çentiği ziyaretçileri sayar.
-    /// <para>Kartlı oyunda (Revizyon 3 · Aşama 6, R9/R17) kapıyı <see cref="SiginakAdmission"/> yönetir: vuruş, tezgâh, kabul dizisi ve
-    /// kanadın açılışı onun işidir. Buradan yalnız giriş (KAPI tuşu 4/K, kapıya tık → <see cref="SiginakAdmission.Enter"/>), masa kilidi
+    /// <para>Kartlı oyunda (Revizyon 3 · Aşama 6, R9/R17) kapıyı <see cref="SiginakAdmission"/> yönetir: vuruş, tezgâh ve karar dizisi
+    /// onun işidir; kanat kartlı oyunda açılmaz (24 Aralık 2026). Buradan yalnız giriş (KAPI tuşu 4/K, kapıya tık → <see cref="SiginakAdmission.Enter"/>), masa kilidi
     /// (<see cref="Busy"/> = kabulün <see cref="SiginakAdmission.Busy"/>'si) ve kapı hedefinin satırı kalır; K8 ailesinde kapı hedefi
     /// etkisizdir (etiket ve tık yok). Kabul bağı yoksa eski yedek çalışır: aday varken lamba sürekli amber, KAPI eski pencereyi açar.
     /// Kartlı oyunda kırmızı lamba, kırmızı oda, siluet ve tebeşir çentiği hiç çağrılmaz; eski dal aynen kalır.</para>
@@ -74,7 +74,7 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Kâğıt açık, kapı kımıldıyor ya da vuruş kameranın dönmesini bekliyor: masa kilitli. Kartlı oyunda kabul bağlıysa kabulün
-        /// dizisi (<see cref="SiginakAdmission.Busy"/>; kanadın açılıp kapanması o dizinin parçası).
+        /// karar dizisi (<see cref="SiginakAdmission.Busy"/>).
         /// </summary>
         public bool Busy => Delegated ? admission.Busy || Time.frameCount <= quietUntil :
             phase != DoorPhase.None || turnAt >= 0 || prop != null && prop.Moving && prop.isActiveAndEnabled || Time.frameCount <= quietUntil;

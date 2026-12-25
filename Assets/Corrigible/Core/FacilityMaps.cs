@@ -11,9 +11,9 @@ namespace Corrigible.Core
     /// çıktısının giydirilmesidir (<see cref="Dress"/>): robotlar kalkar, batı girişi 2 kareye iner. Plan tahtası, bölge özelliği, kepenk, menfez ve şart <see cref="Baskin.BuildRoom"/>'dadır.
     /// Kendi akışlarını kullanır (harekât tohumundan <see cref="Rng.Mix"/> ile): <c>S.Rng</c>'den tüketmez, kayda yazılmaz.
     /// Türün bütün denemeleri tükenirse yedek türlere geçilir.
-    /// Sürüm 16: hedef odasında kanadın hazırlık donanımı da durur (Ek5-S9 (a); <see cref="Dress"/>; pano / anten / vana eşit, Ek5-S69);
-    /// ağır kepenk ve menfez çifti hedefin erişimine göre (Ek5-S71 (b); <see cref="Baskin.BuildRoom"/>).
-    /// <para>Satır sözlüğü (taslak ve <see cref="FacilityRoom.Rows"/>): '.' zemin, '#' duvar, '~' kablo, 'E' batı girişi, 'o' menfez ucu, '=' ağır kepenk, 'C' hedef dolap, 'P' sigorta panosu, 'R' çağrı anteni, 'V' soğutma vanası, 'S' sivil,
+    /// Sürüm 16: ağır kepenk ve menfez çifti hedefin erişimine göre (Ek5-S71 (b); <see cref="Baskin.BuildRoom"/>). Sürüm 17: menfez çifti bir
+    /// duvar karesinin karşılıklı iki yanındadır (duvarın öbür yanına geçirir; <see cref="VentMinDetour"/>). Sürüm 18: donanım ve büyük sandık yok.
+    /// <para>Satır sözlüğü (taslak ve <see cref="FacilityRoom.Rows"/>): '.' zemin, '#' duvar, '~' kablo, 'E' batı girişi, 'o' menfez ucu, '=' ağır kepenk, 'C' hedef dolap, 'S' sivil,
     /// 'K' soğutma ünitesi, 'U' kopya dolabı. Robot harfi yoktur.</para>
     /// Üretim değişirse (RaidMaps kurucuları, giydirme, tuzlar, şart kurulumu) <see cref="GeneratorVersion"/> artar.
     /// </summary>
@@ -42,9 +42,12 @@ namespace Corrigible.Core
         /// alt bayrakla; TESSEL'in adları (Konteyner limanı). 16 (Ek 5): kanat başına tek oda, saldırı odası (hedef odası, dizin 3; giriş
         /// ve ara oda üretilmez, geri izleme kalktı); kapı kuzey kenarında D8/E8 ((3,0)(4,0), oda kuzeye dönük: Turn 3; Yalpa dahil), Katar'da
         /// doğuda H5/H4 ((7,3)(7,4), Turn 2); hazırlık donanımı hedef odasında; tema adları kanat başına bir. Sürüm 16 yayımlanmadan
-        /// (Ek5-A1c): donanım pano / anten / vana'dan eşit çekilir (<see cref="Devices"/>, Ek5-S69; çekim sayısı aynı) ve saldırı odasında
-        /// bir ağır kepenk ve bir menfez çifti (Ek5-S71 (b)).</summary>
-        public const int GeneratorVersion = 16;
+        /// (Ek5-A1c): donanım pano / anten / vana'dan eşit çekilir (Ek5-S69; çekim sayısı aynı) ve saldırı odasında
+        /// bir ağır kepenk ve bir menfez çifti (Ek5-S71 (b)). 17 (24 Aralık 2026): menfez çifti bir duvar karesinin karşılıklı iki
+        /// yanında (menfez duvarın öbür yanına geçirir; uçlar artık odanın iki ayrı yerinde değil), duvarın çevresinden dolaşma en az
+        /// <see cref="VentMinDetour"/> adım; yapı akışının çekim sayısı aynı. 18 (25 Aralık 2026): saldırı odasında
+        /// donanım (pano, anten, vana) ve ikmal odasında büyük sandık yok; ikisinin çekimi de akışının sonundaydı, öbür çekimler aynı.</summary>
+        public const int GeneratorVersion = 18;
         /// <summary>
         /// Sürüm 16 (Ek 5): saldırı odasının (kanadın tek odası) dizini: hedef odası (<see cref="RoomType.Target"/>). Kimlik
         /// <c>RoomId(sektör, 3)</c>, oda tohumu ve taslağın dizini bugünkü hedef odasınınki (<see cref="TryKind"/>).
@@ -63,8 +66,12 @@ namespace Corrigible.Core
         public const int GateClosedMaxSteps = GateMaxSteps + 2;
         /// <summary>Kepenk açılınca hedefin en yakın erişimine yolun en az kısalması.</summary>
         public const int ShutterSaving = 2;
-        /// <summary>Menfezin iki ucu arasındaki en az yürüyüş uzaklığı.</summary>
-        public const int VentMinWalk = 5;
+        /// <summary>
+        /// Menfezin geçtiği duvarın çevresinden dolaşmanın en az adımı (iki uç arasındaki yürüyüş; ağır kepenk açık sayılır, yoksa
+        /// kepengin hemen yanındaki duvar bedava bir geçit olurdu). İki uç aynı renkte kare olduğu için yürüyüş hep çifttir: 6, tek
+        /// sütunun ve duvar ucunun (4 adım) iki yanını eler.
+        /// </summary>
+        public const int VentMinDetour = 6;
         /// <summary>Tür başına yerleşim denemesi.</summary>
         public const int AttemptsPerKind = 120;
         /// <summary>Planda en az bakım robotu ve dron yeri (başlangıç makineleri yer bulsun).</summary>
@@ -76,13 +83,6 @@ namespace Corrigible.Core
         // serpiştirme "T", yapı "S"
         const uint SaltRoot = 0x54455349u, SaltNames = 0x4E414D00u, SaltWing = 0x57490000u, SaltWingPick = 0x4B494E44u,
             SaltRoom = 0x524F4F00u, SaltLayout = 0x4C000000u, SaltTraits = 0x54000000u, SaltStructure = 0x53000000u;
-
-        /// <summary>
-        /// Kanadın hazırlık donanımı (sürüm 16, Ek5-S69): saldırı odasının donanımı bu üçünden kanat başına tek çekimle, eşit olasılıkla
-        /// (her biri 1/3) gelir. Çekim sürüm 10–15'in giriş ve ara oda çiftleri dizisinin (<c>DeviceTriples</c>; Ek5-A1c'de kalktı)
-        /// çekiminin yerinde ve tek sayıdır: kanat akışının öbür çekimleri (tür sırası) değişmez.
-        /// </summary>
-        public static readonly string[] Devices = { "pano", "anten", "vana" };
 
         /// <summary>Kareye oturan şart parçaları (makine ve kadro bu karelerde başlamaz).</summary>
         static readonly HashSet<string> PhysicalKinds = new HashSet<string> { "meme", "raf", "sizinti", "catlak", "durak", "kol", "suzgec", "tup", "hortum", "varil", "su", "kereste", "konteyner", "vinc_yeri" };
@@ -167,7 +167,7 @@ namespace Corrigible.Core
             public uint Seed;
             public string SectorId;
             public string[] Order;
-            public string H, G, A, Device;
+            public string H, G, A;
         }
 
         static WingPick PickWing(uint region, RegionDef def, int w)
@@ -176,15 +176,13 @@ namespace Corrigible.Core
             var pick = new Rng(Rng.Mix(wing, SaltWingPick));
             var order = RaidMaps.Kinds.ToArray();
             for (int i = order.Length - 1; i > 0; i--) { int j = (int)Math.Floor(pick.Next() * (i + 1)); (order[i], order[j]) = (order[j], order[i]); }
-            // Sürüm 16 (Ek5-S69): tek çekim, üç donanımdan biri (eski çift dizisinin çekimiyle aynı yerde ve sayıda)
-            string device = Devices[(int)Math.Floor(pick.Next() * Devices.Length)];
             string h = order[0];
             string g = order.First(k => k != h && k != RaidMaps.Hostage);
             string a = order.First(k => k != h && k != g && k != RaidMaps.Hostage);
             return new WingPick
             {
                 Def = def, Wing = w, Seed = wing, SectorId = def.Id + "_" + w.ToString(CultureInfo.InvariantCulture), Order = order,
-                H = h, G = g, A = a, Device = device,
+                H = h, G = g, A = a,
             };
         }
 
@@ -269,8 +267,6 @@ namespace Corrigible.Core
         {
             uint room = Rng.Mix(wp.Seed, SaltRoom + (uint)AttackIndex);
             string id = RoomId(wp.SectorId, AttackIndex);
-            // Sürüm 16 (Ek5-S9 (a), Ek5-S69): hedef odasında kanadın donanımı ("pano", "anten" ya da "vana")
-            string device = wp.Device;
             for (int n = 0; n < AttemptsPerKind; n++, a++)
             {
                 var r = new Rng(Rng.Mix(room, SaltLayout + (uint)a));
@@ -278,7 +274,7 @@ namespace Corrigible.Core
                 string why;
                 var raw = RaidMaps.Generate(kind, r, inner, AttackEntryTop);
                 if (raw == null) { Reject(whys, id, kind, "uretim"); continue; }
-                var g = Dress(raw, device, inner, r, out why);
+                var g = Dress(raw, r, out why);
                 if (g == null) { Reject(whys, id, kind, why); continue; }
                 why = CheckDraft(g, kind);
                 if (why != null) { Reject(whys, id, kind, why); continue; }
@@ -294,7 +290,7 @@ namespace Corrigible.Core
                 var draft = new Baskin.RoomDraft
                 {
                     Id = id, Region = wp.Def.Id, SectorId = wp.SectorId, Wing = wp.Wing, Index = AttackIndex, MapKind = kind,
-                    Device = device, Event = ev, Mission = wp.Wing <= 2 ? "loot" : "server", Traits = new List<string> { wp.Def.Trait },
+                    Event = ev, Mission = wp.Wing <= 2 ? "loot" : "server", Traits = new List<string> { wp.Def.Trait },
                     Rows = Rows(g), Inner = new HashSet<int>(inner.Select(t => t.y * N + t.x)), Turn = turn,
                 };
                 var fr = Baskin.BuildRoom(draft, unchecked((int)Rng.Mix(room, SaltTraits + (uint)a)), new Rng(Rng.Mix(room, SaltStructure + (uint)a)), out why);
@@ -316,8 +312,6 @@ namespace Corrigible.Core
         static string[] Rows(char[,] g) => Enumerable.Range(0, N).Select(y => new string(Enumerable.Range(0, N).Select(x => g[y, x]).ToArray())).ToArray();
 
         // ---------- Giydirme ----------
-        static char DeviceLetter(string device) => device == "pano" ? 'P' : device == "anten" ? 'R' : device == "vana" ? 'V' : '?';
-        static bool IsDeviceLetter(char ch) => ch == 'P' || ch == 'R' || ch == 'V';
         static bool In(int x, int y) => x >= 0 && y >= 0 && x < N && y < N;
         static int Man((int x, int y) a, (int x, int y) b) => Math.Abs(a.x - b.x) + Math.Abs(a.y - b.y);
         static bool Edge((int x, int y) t) => t.x == 0 || t.x == N - 1 || t.y == 0 || t.y == N - 1;
@@ -354,10 +348,9 @@ namespace Corrigible.Core
         /// <summary>
         /// Harita türünün geçerli satırlarını saldırı odasına giydirir (bütün çekimler <paramref name="r"/>'den, sırayla): robotlar kalkar,
         /// batı girişinin bir ucu kapanır (iki kare <see cref="AttackEntryTop"/> satırından; ham girişin üç karesi bunu kapsamıyorsa
-        /// "ayna"), siviller 3'e iner (önce kenardakiler), donanım yerleşir (<see cref="PlaceTargetDevice"/>; 1 çekim; yer yoksa
-        /// "donanim"). Olmazsa null ve <paramref name="why"/>.
+        /// "ayna"), siviller 3'e iner (önce kenardakiler). Olmazsa null ve <paramref name="why"/>.
         /// </summary>
-        internal static char[,] Dress(string[] raw, string device, HashSet<(int x, int y)> inner, Rng r, out string why)
+        internal static char[,] Dress(string[] raw, Rng r, out string why)
         {
             why = null;
             var g = new char[N, N];
@@ -378,56 +371,19 @@ namespace Corrigible.Core
                 var k = pool[(int)Math.Floor(r.Next() * pool.Count)];
                 g[k.y, k.x] = '.';
             }
-            // 4) Sürüm 16: odanın donanımı
-            if (!PlaceTargetDevice(g, device, inner, r)) { why = "donanim"; return null; }
             return g;
         }
 
         /// <summary>
-        /// Sürüm 16 (Ek5-S9 (a)): hedef odasında donanımın karesi (kanonik düzende, 1 çekim): boş zemin ('.'; kablo, giriş ve nesne
-        /// değil), girişin önünden uzak (x ≥ 2: RaidMaps'in giriş önü kuralı), kasa odasının dışında, hedef dolabın 3×3'ünün dışında;
-        /// girişe bağlı bir komşusu olur ve kimsenin tek yolunu kesmez (konunca girişe
-        /// bağlı her kare bağlı kalır). Adaylar y, x sırasıyla; aday yoksa false (çekim yapılmaz). Tek geçilebilir komşusu odanın planında
-        /// ayrılır (<see cref="FacilityRoom.DeviceAccess"/>, <c>Baskin.BuildRoom</c>).
-        /// </summary>
-        static bool PlaceTargetDevice(char[,] g, string device, HashSet<(int x, int y)> inner, Rng r)
-        {
-            var c = All(g, ch => ch == 'C').FirstOrDefault();
-            var before = LetterSteps(g);
-            var cands = new List<(int x, int y)>();
-            for (int y = 0; y < N; y++)
-                for (int x = 2; x < N; x++)
-                {
-                    if (g[y, x] != '.' || (inner != null && inner.Contains((x, y))) || Math.Max(Math.Abs(x - c.x), Math.Abs(y - c.y)) < 2) continue;
-                    if (before[y, x] < 0) continue;
-                    g[y, x] = DeviceLetter(device);
-                    var after = LetterSteps(g);
-                    g[y, x] = '.';
-                    bool keeps = true;
-                    for (int yy = 0; yy < N && keeps; yy++)
-                        for (int xx = 0; xx < N && keeps; xx++)
-                            if ((xx != x || yy != y) && before[yy, xx] >= 0 && after[yy, xx] < 0) keeps = false;
-                    if (!keeps) continue;
-                    if (!Baskin.Dirs.Any(d => In(x + d[0], y + d[1]) && after[y + d[1], x + d[0]] >= 0)) continue;
-                    cands.Add((x, y));
-                }
-            if (cands.Count == 0) return false;
-            var pick = cands[(int)Math.Floor(r.Next() * cands.Count)];
-            g[pick.y, pick.x] = DeviceLetter(device);
-            return true;
-        }
-
-        /// <summary>
         /// Giydirilmiş taslağın harf düzeyinde denetimi: giriş ("giris"), sayılar ("sayi"), hedef dolabın girişe bağlı komşuları
-        /// ("odak"), türün yol aralığı ("yol"), kapalı cep ("cep"), kopya dolabının ("dolap") ve donanımın ("donanim") girişe bağlı
-        /// komşusu. Geçerse null.
+        /// ("odak"), türün yol aralığı ("yol"), kapalı cep ("cep"), kopya dolabının girişe bağlı komşusu ("dolap"). Geçerse null.
         /// </summary>
         internal static string CheckDraft(char[,] g, string kind)
         {
             int Count(char c) { int n = 0; for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) if (g[y, x] == c) n++; return n; }
             var es = Enumerable.Range(0, N).Where(y => g[y, 0] == 'E').ToList();
             if (es.Count != 2 || Count('E') != 2 || es[1] - es[0] != 1) return "giris";
-            if (Count('C') != 1 || Count('P') + Count('R') + Count('V') != 1) return "sayi";
+            if (Count('C') != 1) return "sayi";
             if (Count('S') != 3 || Count('K') != 2 || Count('U') != 2) return "sayi";
             if (Count('d') + Count('m') + Count('Y') != 0) return "sayi";
             if (Count('#') < 5 || Count('#') > 13 || Count('~') < 2 || Count('~') > 8) return "sayi";
@@ -444,13 +400,11 @@ namespace Corrigible.Core
             if (pockets > 2) return "cep";
             foreach (var u in All(g, ch => ch == 'U'))
                 if (!Baskin.Dirs.Any(d => In(u.x + d[0], u.y + d[1]) && dist[u.y + d[1], u.x + d[0]] >= 0)) return "dolap";
-            foreach (var dv in All(g, IsDeviceLetter))
-                if (!Baskin.Dirs.Any(d => In(dv.x + d[0], dv.y + d[1]) && dist[dv.y + d[1], dv.x + d[0]] >= 0)) return "donanim";
             return null;
         }
 
         /// <summary>Tesis odalarının kayıttaki üretici izi (<see cref="GameRecord.facility"/>): saha kuralıyla
-        /// (<see cref="Balance.infiltratorFieldEnabled"/>) f16, saha kapalıyken f8s16 (sürüm 10–16'da ikisi de değişti). Tesis kapalı ('') yok; boş iz yükleme süzgecinden geçmez
+        /// (<see cref="Balance.infiltratorFieldEnabled"/>) f18, saha kapalıyken f8s18 (sürüm 10–18'de ikisi de değişti). Tesis kapalı ('') yok; boş iz yükleme süzgecinden geçmez
         /// (<c>b == null</c> yalnız savunma amaçlı ''). İçerik özeti değil sürümdür (<see cref="Digest"/> 36 odayı üretir; her yüklemede ödenmez).</summary>
         public static string FingerprintFor(Balance b) =>
             b == null ? "" : b.infiltratorFieldEnabled ? "f" + GeneratorVersion.ToString(CultureInfo.InvariantCulture) : "f8s" + GeneratorVersion.ToString(CultureInfo.InvariantCulture);
@@ -461,7 +415,6 @@ namespace Corrigible.Core
         {
             Seed = seed,
             Machines = b.facilityTargetMachines,
-            DeviceHp = r.Device == "pano" ? b.facilityPanelHp : r.Device == "anten" ? b.facilityAntennaHp : r.Device == "vana" ? b.facilityValveHp : 0,
             Moves = MoveRules.From(b),
         };
 
@@ -469,8 +422,8 @@ namespace Corrigible.Core
         /// <summary>Planın bütün hâllerini yeniden sınar (şartsız, kademe 1–2, kademe 3, rafın öbür konumu); geçerse null.</summary>
         internal static string Recheck(FacilityRoom r) => Baskin.RecheckRoom(r);
 
-        /// <summary>Odanın dökümü (kimlik, tür, ad, donanım, şart, satırlar, parçalar); dile bağlı değil.</summary>
-        public static string Dump(FacilityRoom r) => FormattableString.Invariant($"{r.Id}|{r.MapKind}|{r.NameKey}|{r.Device}|{r.Event}|")
+        /// <summary>Odanın dökümü (kimlik, tür, ad, şart, satırlar, parçalar); dile bağlı değil.</summary>
+        public static string Dump(FacilityRoom r) => FormattableString.Invariant($"{r.Id}|{r.MapKind}|{r.NameKey}|{r.Event}|")
             + string.Join("/", r.Rows) + "|"
             + string.Join(",", r.Parts.Select(p => FormattableString.Invariant($"{p.Kind}{p.At.X}{p.At.Y}{(p.To is Baskin.Pt t ? ">" + t.X.ToString(CultureInfo.InvariantCulture) + t.Y.ToString(CultureInfo.InvariantCulture) : "")}d{p.Dir}t{p.MinTier}")));
 

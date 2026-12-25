@@ -34,6 +34,9 @@ namespace Corrigible.Desk
         void EnterGate() { }
         /// <summary>Ek5-I6a: KURALLAR kartının sayfası; room ikincisi (BU ODADA). Kart kapalıyken etkisiz.</summary>
         void TurnRules(bool room) { }
+        /// <summary>Baskına giriş geçişi oynuyor (SonSalter_BaskinGecisi §7): HUD tuş okumaz, haber şeridi beklemede kalır. Varsayılan gövde:
+        /// eski uygulayıcılarda geçiş yok.</summary>
+        bool IntroPlaying => false;
     }
     [Serializable] public sealed class RaidTeamModel
     {
@@ -182,6 +185,10 @@ namespace Corrigible.Desk
         /// <summary>Yayında (tesis aşama 5, belge §7.3): emir telsizle gitti (EMRİ İLET), gözcünün ilk rapor satırı henüz gelmedi. Ek 5
         /// (Ek5-B6b): telsiz masasının lambası kalktı, veri durur; kaynak bekletmez.</summary>
         public bool OnAir;
+        /// <summary>Telsiz kutusunun satırları (RadioCaptionView; SonSalter_TelsizKonusmalari), oluş sırasıyla; yalnız sona eklenir, yeni tahtada yeni listedir.</summary>
+        public List<RadioLine> Radio;
+        /// <summary>Makine evresi oynuyor: kırmızı satır kapanmaz, yerine sıradaki gelir.</summary>
+        public bool RadioHold;
         /// <summary>Kayda geçen paftalar: bu baskında girilip raporu dosyalanan ve planı bilinen (Core <c>FacilityKnown</c>) odalar, kayda
         /// geçiş sırasıyla. Ek 5 (Ek5-B6b): makaralı teyp kalktı, veri durur. Örnek tahtada boş.</summary>
         public int[] TapeSheets = Array.Empty<int>();

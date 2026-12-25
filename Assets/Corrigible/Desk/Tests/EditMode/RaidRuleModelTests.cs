@@ -72,6 +72,7 @@ namespace Corrigible.Desk.Tests
         {
             var lib = Lib;
             var seen = new SortedDictionary<string, string>();
+            int liftsShut = 0, liftsWaiting = 0;
             foreach (var region in GameData.Regions.Select(r => r.Id))
                 foreach (var B in Rooms(79, region))
                     using (var stage = new Stage())
@@ -85,19 +86,25 @@ namespace Corrigible.Desk.Tests
                         Assert.AreEqual(id == "yuruyenyol", stage.Count("Bant ") > 0, id);
                         Assert.AreEqual(id == "oluk", stage.Count("Oluk ") > 0, id);
                         Assert.AreEqual(id == "bolme", stage.Count("Havuz ") > 0, id);
-                        Assert.AreEqual(id == "bulut" ? 2 : 0, stage.Count("RaidNozzle"), id);
+                        Assert.AreEqual(0, stage.Count("RaidNozzle"), id + ": tavandaki meme yok (25 Aralık 2026); zemin göstergesi kalır");
                         Assert.AreEqual(id == "kabin" ? 2 : 0, stage.Count("RaidLift"), id);
                         Assert.AreEqual(id == "istif" ? 1 : 0, stage.Count("RaidContainer"), id);
                         Assert.IsNull(stage.Models.Cloud, id + ": ilk turda bulut yok");
                         if (id == "kabin")
                         {
                             CollectionAssert.AreEqual(new[] { true, false }, stage.Models.Lifts.Select(l => l.HasCabin), "kabin A'da başlar");
-                            CollectionAssert.AreEqual(new[] { false, true }, stage.Models.Lifts.Select(l => l.DoorsShut), "kabinsiz durak kapalı");
+                            // Kabinsiz durağın kapısı kapalıdır; üstünde birim (ya da ikmal kasası) beklerken açık (RaidRuleObject.SetCabin). Üretici
+                            // 17'nin tohum 79 odalarından birinde (in_2.3) bir dron B durağında başlar
+                            bool waiting = Baskin.UnitAt(B, B.Ev.Q.X, B.Ev.Q.Y) != null || B.CargoX == B.Ev.Q.X && B.CargoY == B.Ev.Q.Y;
+                            CollectionAssert.AreEqual(new[] { false, !waiting }, stage.Models.Lifts.Select(l => l.DoorsShut),
+                                "kabinsiz durak kapalı, üstünde bekleyen varsa açık (bekleyen: " + waiting + ")");
+                            if (waiting) liftsWaiting++; else liftsShut++;
                         }
                         // Dolu kareli kural nesneleri Core nesnesidir: parçası kendi modeli
                         foreach (var kind in flags.Where(c => c.O != null).Select(c => c.O.K).Distinct().Where(k => k is "varil" or "kereste" or "kol")) seen["nesne " + kind] = region;
                         seen[id] = region;
                     }
+            Assert.Greater(liftsShut, 0, "kapısı kapalı kabinsiz durak hiç görülmedi (bekleyenli: " + liftsWaiting + ")");
             TestContext.WriteLine(string.Join(" · ", seen.Select(p => p.Key + " (" + p.Value + ")")));
             foreach (var id in new[] { "bulut", "kabin", "oluk", "bolme", "istif", "yuruyenyol", "robotkol", "nesne varil", "nesne kereste", "nesne kol" }) Assert.IsTrue(seen.ContainsKey(id), id + " odası");
 
@@ -107,7 +114,7 @@ namespace Corrigible.Desk.Tests
                 (lib.Object("kereste"), "kereste_yigini"), (lib.Object("kereste", RaidPieceLibrary.Look.Burning), "kereste_yigini_yaniyor"),
                 (lib.Object("kol"), "robot_kol"), (lib.Object("kalas"), "kalas"), (lib.Object("hurda"), "hurda"),
                 (lib.Object("core"), "cekirdek_2x2"), (lib.Object("core", RaidPieceLibrary.Look.Damaged), "cekirdek_2x2_hasarli"),
-                (lib.rules.nozzle, "co2_memesi"), (lib.rules.lift, "asansor_kabini"), (lib.rules.container, "konteyner_inmis"), (lib.rules.containerHanging, "konteyner"),
+                (lib.rules.lift, "asansor_kabini"), (lib.rules.container, "konteyner_inmis"), (lib.rules.containerHanging, "konteyner"),
                 (lib.rules.ash.transform, "kul_izi"), (lib.rules.coreFallen.transform, "cekirdek_2x2_dustu"),
             })
                 Assert.AreEqual(Variants + glb + ".prefab", Source(piece), glb);
@@ -150,7 +157,7 @@ namespace Corrigible.Desk.Tests
                 m.ThinCloud(); Assert.AreSame(Lib.rules.cloudThin, m.Cloud.GetComponentInChildren<Renderer>().sharedMaterial);
                 foreach (var p in weu.Ev.Area) Baskin.CellAt(weu, p.X, p.Y).Cloud = false;
                 m.Sync(weu, null);
-                Assert.IsTrue(m.Cloud == null); Assert.AreEqual(2, stage.Count("RaidNozzle"));
+                Assert.IsTrue(m.Cloud == null);
             }
             var inn = Rooms(79, "in").First();
             using (var stage = new Stage())
@@ -211,7 +218,7 @@ namespace Corrigible.Desk.Tests
         public void LiftCover_OpensForWhatStandsBehind()
         {
             var B = Rooms(79, "in").First();
-            void Clear() { for (int i = 0; i < 64; i++) { var c = Baskin.CellAt(B, i % 8, i / 8); c.T = "floor"; c.O = null; c.Crate = false; c.Vent = 0; } B.CargoX = B.CargoY = -1; B.CrateOpen = false; }
+            void Clear() { for (int i = 0; i < 64; i++) { var c = Baskin.CellAt(B, i % 8, i / 8); c.T = "floor"; c.O = null; c.Vent = 0; } B.CargoX = B.CargoY = -1; }
             Clear();
             var none = new HashSet<int>();
             var marks = new List<(RaidDesignMarkLayer.Kind kind, int x, int y)>();
@@ -231,7 +238,6 @@ namespace Corrigible.Desk.Tests
                             if (!board) { Assert.IsFalse(behind && Hides(x, y, new HashSet<int> { by * 8 + bx }), $"{at} tahta dışı {dx},{dy}"); continue; }
                             var c = Baskin.CellAt(B, bx, by);
                             c.O = new Baskin.Obj { K = "node", Hp = 1, Max = 1 }; Assert.AreEqual(behind, Hides(x, y), $"{at} hedef {dx},{dy}"); c.O = null;
-                            c.Crate = true; Assert.AreEqual(behind, Hides(x, y), $"{at} büyük sandık {dx},{dy}"); B.CrateOpen = true; Assert.IsFalse(Hides(x, y), "açılmış sandık"); B.CrateOpen = c.Crate = false;
                             (B.CargoX, B.CargoY) = (bx, by); Assert.AreEqual(behind, Hides(x, y), $"{at} yük {dx},{dy}"); B.CargoX = B.CargoY = -1;
                             foreach (RaidDesignMarkLayer.Kind kind in System.Enum.GetValues(typeof(RaidDesignMarkLayer.Kind)))
                             {
@@ -280,7 +286,7 @@ namespace Corrigible.Desk.Tests
                 stage.Models.ShowCabin(null, -1); Assert.IsFalse(Part("Kabin alt").gameObject.activeSelf); Assert.IsTrue(Part("Kapı alt").enabled);
                 stage.Models.Sync(B, null);
 
-                for (int k = 0; k < 64; k++) { var c = Baskin.CellAt(B, k % 8, k / 8); c.O = null; c.Crate = false; } B.CargoX = B.CargoY = -1;
+                for (int k = 0; k < 64; k++) { var c = Baskin.CellAt(B, k % 8, k / 8); c.O = null; } B.CargoX = B.CargoY = -1;
                 stage.Models.SyncLiftCover(B, new HashSet<int>(), null);
                 Assert.IsFalse(lift.SeeThrough);
                 // Kapalı takımın içindeki kabin ve kapının hâli önemsiz; gerisi birebir
@@ -582,7 +588,7 @@ namespace Corrigible.Desk.Tests
             var lib = Lib; var rules = lib.rules;
             const string k = "ruleObjects.";
             Assert.AreEqual((int)N(k + "cloudSeed"), rules.cloudSeed); Assert.AreEqual(N(k + "troughSinkU"), rules.troughSink, 1e-5f); Assert.AreEqual(N(k + "container.hangU"), rules.containerHang, 1e-5f);
-            foreach (var (top, key) in new[] { (rules.nozzle.RuleLabelTop, "nozzle"), (rules.lift.RuleLabelTop, "lift"), (rules.container.RuleLabelTop, "container"), (rules.containerHanging.RuleLabelTop, "container"),
+            foreach (var (top, key) in new[] { (rules.lift.RuleLabelTop, "lift"), (rules.container.RuleLabelTop, "container"), (rules.containerHanging.RuleLabelTop, "container"),
                 (lib.barrelLit.RuleLabelTop, "barrel"), (lib.logsBurning.RuleLabelTop, "logsBurning"), (lib.weldArm.RuleLabelTop, "arm") }) Assert.AreEqual(N(k + "labelTopU." + key), top, 1e-5f, key);
             foreach (var piece in new[] { lib.core, lib.coreDamaged }) Assert.AreEqual(N(k + "coreScale"), piece.GetComponentsInChildren<Transform>(true).Single(t => t.name == "GLB_kok").localScale.x, 1e-5f);
 
@@ -610,11 +616,11 @@ namespace Corrigible.Desk.Tests
             foreach (var r in rules.container.GetComponentsInChildren<MeshRenderer>(true).Concat(rules.containerHanging.GetComponentsInChildren<MeshRenderer>(true))) Assert.AreEqual(ShadowCastingMode.Off, r.shadowCastingMode, r.name);
         }
 
-        /// <summary>Levhanın ve göstergenin yazısı TMP 3B (Ek5-C5'in kuralı): MEME A / MEME B çevrilir, durağın harfi Loc'suz; açık olan yerininki.</summary>
+        /// <summary>Levhanın ve göstergenin yazısı TMP 3B (Ek5-C5'in kuralı): durağın harfi Loc'suz; açık olan yerininki.</summary>
         [Test]
         public void Signs_FollowTheStop_AndAreTranslated()
         {
-            foreach (var (prefab, key, texts, font) in new[] { (Lib.rules.nozzle, "nozzle", new[] { "MEME A", "MEME B" }, "e5_yazi_meme"), (Lib.rules.lift, "lift", new[] { "A", "B" }, "e5_yazi_durak") })
+            foreach (var (prefab, key, texts, font) in new[] { (Lib.rules.lift, "lift", new[] { "A", "B" }, "e5_yazi_durak") })
             {
                 var o = Object.Instantiate(prefab);
                 try
@@ -630,13 +636,11 @@ namespace Corrigible.Desk.Tests
                         Assert.AreEqual(ColorUtility.ToHtmlStringRGB(RaidTheme.Active.Get(t + ".color")), ColorUtility.ToHtmlStringRGB(text.color)); Assert.AreEqual(ShadowCastingMode.Off, text.GetComponent<MeshRenderer>().shadowCastingMode);
                         text.ForceMeshUpdate(true, true);
                         Assert.LessOrEqual(text.preferredWidth, N(t + ".sizeU[0]"), texts[i] + " panele sığıyor");
-                        Assert.AreEqual(key == "nozzle", text.GetComponent<DeskLocText>() != null);
-                        if (key == "nozzle") Assert.AreEqual("NOZZLE " + "AB"[i], DeskLoc.Instance.In(texts[i], Loc.English));
+                        Assert.IsNull(text.GetComponent<DeskLocText>());
                     }
                 }
                 finally { Object.DestroyImmediate(o.gameObject); }
             }
-            Assert.AreEqual(N("pieceText.nozzle.yawDeg"), Lib.rules.nozzle.GetComponentsInChildren<Transform>(true).Single(x => x.name == "Levha").localEulerAngles.y, 1e-3f);
         }
 
         // ------------------------------------------------------------------ oluktaki birim
@@ -733,7 +737,7 @@ namespace Corrigible.Desk.Tests
             try
             {
                 var live = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<LiveRaidDataSource>(true)).Single();
-                foreach (var (region, what) in new[] { ("me", "varil"), ("me", "varil*"), ("sa", "kereste"), ("sa", "kereste*"), ("cn", "kol"), ("cn", "kalas"), ("cn", "hurda"), ("in", "RaidLift A"), ("weu", "RaidNozzle A"), ("jk", "RaidContainer"), ("jk", "RaidContainerHanging") })
+                foreach (var (region, what) in new[] { ("me", "varil"), ("me", "varil*"), ("sa", "kereste"), ("sa", "kereste*"), ("cn", "kol"), ("cn", "kalas"), ("cn", "hurda"), ("in", "RaidLift A"), ("jk", "RaidContainer"), ("jk", "RaidContainerHanging") })
                 {
                     var sim = FacilityDeskKit.Reach(79, region);
                     FacilityDeskKit.StartFirst(sim);
@@ -914,7 +918,7 @@ namespace Corrigible.Desk.Tests
                 var b = Body(go);
                 foreach (float side in new[] { b.max.x, -b.min.x, b.max.z, -b.min.z }) Assert.LessOrEqual(side, 0.5f + Mathf.Max(0.02f, over), go.name);
             }
-            foreach (var o in new[] { Lib.rules.nozzle, Lib.rules.lift, Lib.rules.container, Lib.rules.containerHanging })
+            foreach (var o in new[] { Lib.rules.lift, Lib.rules.container, Lib.rules.containerHanging })
             {
                 Assert.IsTrue(o.Cell.Model, o.name); Assert.AreSame(o.gameObject, o.Cell.gameObject);
                 var c = o.GetComponent<BoxCollider>(); Assert.LessOrEqual(Mathf.Max(c.size.x, c.size.z), 0.96f, o.name);

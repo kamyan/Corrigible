@@ -264,8 +264,100 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
+        /// Oturma (menüden girişte donma düzeltmesi, 23 Aralık 2026): <c>settle</c> ile açılışın saati kareler düzene girince başlar. O ana dek
+        /// ışık sönük, siyah tam, radyal örtü tam; başlangıç bildirimi bir kez, saat başlarken (oturma yoksa hemen; durunca ya da atlanınca da).
+        /// EditMode'da unscaledTime ve frameCount sabit: saat her Update'ten önce 10 sn geriye alınır (oturma tutmasaydı ipuçları ve son gelirdi),
+        /// Play'in karesi alanla geçilir (kareler sayılsın), en çok bekleme <c>settleFrom</c> geriye alınarak sınanır.
+        /// </summary>
+        [Test]
+        public void Opening_Settle_HoldsTheClockUntilFramesAreShort()
+        {
+            Assert.IsFalse(OpeningSequence.SettleDone(OpeningSequence.SettleMinFrames - 1, 99, 0.2f), "en az kare");
+            Assert.IsFalse(OpeningSequence.SettleDone(20, OpeningSequence.SettleSmoothFrames - 1, 0.5f), "son kareler kısa değil");
+            Assert.IsTrue(OpeningSequence.SettleDone(OpeningSequence.SettleMinFrames, OpeningSequence.SettleSmoothFrames, 0.2f), "oturdu");
+            Assert.IsTrue(OpeningSequence.SettleDone(1, 0, OpeningSequence.SettleMaxS), "en çok bekleme");
+            Assert.LessOrEqual(OpeningSequence.SettleMaxS, 1.5f, "oturma en çok 1,5 sn");
+
+            const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
+            var update = typeof(OpeningSequence).GetMethod("Update", Private);
+            var fStarted = typeof(OpeningSequence).GetField("startedAt", Private);
+            var fPlayFrame = typeof(OpeningSequence).GetField("settlePlayFrame", Private);
+            var fFrom = typeof(OpeningSequence).GetField("settleFrom", Private);
+            Assert.IsTrue(update != null && fStarted != null && fPlayFrame != null && fFrom != null, "oturmanın alanları");
+            var go = new GameObject("Opening");
+            var blackGo = new GameObject("Black", typeof(RectTransform), typeof(Image));
+            var radialGo = new GameObject("Radial", typeof(RectTransform), typeof(Image));
+            var radial = radialGo.GetComponent<Image>();
+            radial.color = Color.black;
+            radialGo.SetActive(false);
+            var black = blackGo.GetComponent<Image>();
+            try
+            {
+                var seq = go.AddComponent<OpeningSequence>();
+                seq.Configure(black, null, radial);
+                int started = 0;
+                var cues = new List<OpeningSequence.Cue>();
+                seq.Play((c, s) => cues.Add(c), true, 0.2f, true, () => started++);
+                Assert.IsTrue(seq.Playing && seq.Settling, "oturma bekliyor");
+                Assert.AreEqual(0, started, "saat başlamadı");
+                update.Invoke(seq, null);
+                Assert.IsTrue(seq.Settling, "Play'in karesi sayılmaz");
+                fPlayFrame.SetValue(seq, Time.frameCount - 1);
+                int n = 0;
+                while (seq.Settling && n < 1000)
+                {
+                    fStarted.SetValue(seq, Time.unscaledTime - 10);
+                    update.Invoke(seq, null);
+                    n++;
+                    if (!seq.Settling) break;
+                    Assert.IsTrue(seq.Playing, "oturmada açılış sürer");
+                    Assert.AreEqual(1, black.color.a, 1e-4f, "oturmada siyah tam");
+                    Assert.AreEqual(1, radial.color.a, 1e-4f, "oturmada radyal örtü tam");
+                    Assert.AreEqual(0, cues.Count, "oturmada ipucu yok (saat tutuldu)");
+                }
+                Assert.IsFalse(seq.Settling, "oturdu");
+                Assert.AreEqual(OpeningSequence.SettleMinFrames, n, "en az kare beklendi (EditMode'da kareler kısa)");
+                Assert.AreEqual(1, started, "başlangıç bir kez bildirildi");
+                Assert.AreEqual(Time.unscaledTime, (float)fStarted.GetValue(seq), 1e-5f, "saat oturunca baştan başlar");
+                Assert.AreEqual(0, cues.Count, "oturduğu karede ipucu yok");
+                Assert.IsTrue(seq.Playing);
+                update.Invoke(seq, null);
+                Assert.AreEqual(1, started);
+
+                // En çok bekleme: kare sayılmasa da SettleMaxS dolunca saat başlar
+                started = 0;
+                seq.Play((c, s) => { }, true, 0.2f, true, () => started++);
+                update.Invoke(seq, null);
+                Assert.IsTrue(seq.Settling);
+                fFrom.SetValue(seq, Time.unscaledTime - OpeningSequence.SettleMaxS);
+                update.Invoke(seq, null);
+                Assert.IsFalse(seq.Settling, "en çok bekleme doldu");
+                Assert.AreEqual(1, started);
+
+                // Oturma sürerken durunca da atlanınca da bildirim bir kez gelir (örtü tutulu kalmaz)
+                started = 0;
+                seq.Play((c, s) => { }, true, 0.2f, true, () => started++);
+                seq.Stop();
+                Assert.AreEqual(1, started, "Stop: bildirildi");
+                Assert.IsFalse(seq.Settling);
+                started = 0;
+                seq.Play((c, s) => { }, true, 0.2f, true, () => started++);
+                seq.Skip();
+                Assert.AreEqual(1, started, "Skip: bildirildi");
+                // Oturmasız oynatmada saat hemen başlar
+                started = 0;
+                seq.Play((c, s) => { }, false, 0, false, () => started++);
+                Assert.IsFalse(seq.Settling);
+                Assert.AreEqual(1, started, "oturmasız: hemen");
+                seq.Stop();
+                if (radial.sprite != null) { Object.DestroyImmediate(radial.sprite.texture); Object.DestroyImmediate(radial.sprite); }
+            }
+            finally { Object.DestroyImmediate(go); Object.DestroyImmediate(blackGo); Object.DestroyImmediate(radialGo); }
+        }
+
+        /// <summary>
         /// Ek 4 · E2 8a düzeltmesi (doğrulayıcı bulgusu 2): kısa dönüşün rampası belirlenimci saatle (K6, E1 K37; plan 8a'nın zamanlama savı).
-        /// PlayMode'da DeskGame'in ilk karesi uzun (0,7–0,8 s) olduğu için masa lambası ve ampul rampasının ortasından kare gelmiyor; burada
+        /// PlayMode'da kareler gerçek zamanlı (saat oturmadan sonra başladığından beri rampanın ortası da örneklenir, yine de seçilmiş t yok); burada
         /// <c>OpeningSequence.Update</c> seçilmiş t'lerle sürülür (<c>startedAt</c> = unscaledTime − t; EditMode'da unscaledTime 0 ve sabit).
         /// deskAt 0,2: masa lambası (Light'ı ve oda ışığı) deskAt'ten 0,1 s'de düz çizgiyle tam, ampul deskAt + returnS'de 1, siyah
         /// 1 − max(ampul, masa), şerit <c>TelexStrip.RoomLight</c> = max(ampul, masa); radyal örtü K1'e dek tam ve sönüşü başlamamış, K1 karesinde

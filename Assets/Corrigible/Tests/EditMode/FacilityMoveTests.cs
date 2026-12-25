@@ -11,8 +11,8 @@ namespace Corrigible.Tests
     /// <summary>
     /// Tesis hamlelerinin API'si (aşama 6, Docs/TESIS-BASKINLARI-TASARIMI.md §4): eylem kimlikleri ve bedelleri, önkoşullar (eski
     /// tahta, kilit, kapı, kabin), fırlatma, hamle değerlerinin dengeden gelmesi ve geri almanın bütün durum alanlarını kapsaması.
-    /// Parça B: pusu, koşu darbesi, iki kişilik iş (ağır kepenk, büyük sandık), menfez, büyük sandığın plandaki yeri ve ödülü; her
-    /// hamlenin önizlemesi uygulamayla aynıdır ve geri alma tam durumu getirir. Sürükleme ve yük <see cref="FacilityFallenTests"/>'te.
+    /// Parça B: pusu, koşu darbesi, iki kişilik iş (ağır kepenk), menfez; her
+    /// hamlenin önizlemesi uygulamayla aynıdır ve geri alma tam durumu getirir. Taşıma ve yük <see cref="FacilityFallenTests"/>'te.
     /// </summary>
     public class FacilityMoveTests
     {
@@ -54,12 +54,13 @@ namespace Corrigible.Tests
         [Test]
         public void Kinds_AndCosts()
         {
-            CollectionAssert.AreEqual(new[] { "pusu", "kosu", "surukle", "firlat", "ortak", "menfez" }, Baskin.ActionKinds);
+            CollectionAssert.AreEqual(new[] { "pusu", "kosu", "tasi", "birak", "firlat", "ortak", "menfez" }, Baskin.ActionKinds);
             Assert.AreEqual(Baskin.ActionCost.Ability, Baskin.CostOf(Baskin.ActAmbush));
             Assert.AreEqual(Baskin.ActionCost.Ability, Baskin.CostOf(Baskin.ActThrow));
             Assert.AreEqual(Baskin.ActionCost.Ability, Baskin.CostOf(Baskin.ActJoint));
             Assert.AreEqual(Baskin.ActionCost.MoveAndAbility, Baskin.CostOf(Baskin.ActRush));
-            Assert.AreEqual(Baskin.ActionCost.MoveAndAbility, Baskin.CostOf(Baskin.ActDrag));
+            Assert.AreEqual(Baskin.ActionCost.AbilityOnly, Baskin.CostOf(Baskin.ActCarry), "sırtlayan aynı tur yürür");
+            Assert.AreEqual(Baskin.ActionCost.Free, Baskin.CostOf(Baskin.ActDrop));
             Assert.AreEqual(Baskin.ActionCost.Move, Baskin.CostOf(Baskin.ActVent));
             Assert.Throws<ArgumentException>(() => Baskin.CostOf("yok"));
         }
@@ -72,7 +73,6 @@ namespace Corrigible.Tests
             var b = new Balance { facilityAmbushRange = 5, facilityRushRun = 2, facilityRushPush = 1, facilityThrowRange = 4, facilityDragMoveCost = 0 };
             var m = MoveRules.From(b);
             Assert.AreEqual((5, 2, 1, 4, 0), (m.AmbushRange, m.RushRun, m.RushPush, m.ThrowRange, m.DragCost));
-            Assert.AreEqual((2, 1), (new Balance().facilityBigCrateMetal, new Balance().facilityBigCrateCircuits));
             // Oda kurulumu dengeden taşır; tahtalar paylaşır
             var p = Params(Wings[0], 41, 1, false);
             var B = Open(p, new List<RoomReport>(), new Balance { liberationRegionEvents = false, facilityThrowRange = 5 });
@@ -109,7 +109,7 @@ namespace Corrigible.Tests
             Assert.IsTrue(Baskin.CanAction(H, c, Baskin.ActAmbush));
             Assert.IsTrue(Baskin.CanAction(H, c, Baskin.ActJoint));
             Assert.IsFalse(Baskin.CanAction(H, c, Baskin.ActRush), "koşu yürüyüş ister");
-            Assert.IsFalse(Baskin.CanAction(H, c, Baskin.ActDrag));
+            Assert.IsTrue(Baskin.CanAction(H, c, Baskin.ActCarry), "sırtlama yürüyüş istemez");
             c.Acted = true;
             foreach (var kind in Baskin.ActionKinds) Assert.IsFalse(Baskin.CanAction(H, c, kind), kind);
         }
@@ -259,12 +259,12 @@ namespace Corrigible.Tests
             StringAssert.DoesNotContain("|h", sig);
             StringAssert.DoesNotContain("|k", sig);
             StringAssert.DoesNotContain("|B", sig);
-            B.CargoX = 3; B.CargoY = 4; B.HoldId = 2; B.HoldX = 5; B.HoldY = 6; B.CrateOpen = true;
+            B.CargoX = 3; B.CargoY = 4; B.HoldId = 2; B.HoldX = 5; B.HoldY = 6;
             var u = BySlot(B, 0);
             u.AmbushDir = 1; u.AmbushX = u.X; u.AmbushY = u.Y;
             string s2 = Baskin.Signature(B);
             StringAssert.Contains("|y34|h2.56", s2);
-            StringAssert.Contains("|B|R", s2);
+            StringAssert.DoesNotContain("|B", s2, "büyük sandığın eki kalktı");
             StringAssert.Contains($"a1{u.X}{u.Y}", s2);
             Assert.IsTrue(s2.EndsWith("|R" + B.Room.Id), "oda eki sonda");
         }
@@ -321,17 +321,6 @@ namespace Corrigible.Tests
             Assert.IsTrue(IsAttackRoom(B), B.Room.Id);
             Assert.IsTrue(B.Room.Shutter != null && B.Room.Vents.Count == 2 && B.Room.ShutterDoors.Count == 2, B.Room.Id + ": kepenk ve menfez");
             return B;
-        }
-
-        /// <summary>Büyük sandıklı ilk ikmal kanadının saldırı odası (Ek5-A2: kanadın tek odası, raporsuz; kaçış başlamadı), makinesiz.</summary>
-        static (RaidParams P, List<RoomReport> Reps, Baskin.BState B) CrateTarget(int seed = 43)
-        {
-            var wing = Wings.First(w => w[0].Mission == "loot" && w[0].BigCrate != null);
-            var p = Params(wing, seed, 1, false);
-            var reps = new List<RoomReport>();
-            var H = Open(p, reps, B0);
-            Calm(H);
-            return (p, reps, H);
         }
 
         /// <summary>İş karesinin sekiz komşusundan geçilebilir ve birimsiz olanlar (y, x sırası).</summary>
@@ -812,7 +801,7 @@ namespace Corrigible.Tests
         }
 
         [Test]
-        public void Shutter_And_Crate_NotDynamiteTarget()
+        public void Shutter_NotDynamiteTarget()
         {
             var B = VentRoom();
             var sh = B.Room.Shutter.Value;
@@ -822,36 +811,6 @@ namespace Corrigible.Tests
             Assert.IsFalse(Baskin.Targets(B, m).Any(t => t.X == sh.X && t.Y == sh.Y), "kepenk dinamitle açılmaz");
             Baskin.CellAt(B, sh.X, sh.Y).Shutter = false;
             Assert.IsTrue(Baskin.Targets(B, m).Any(t => t.X == sh.X && t.Y == sh.Y), "sıradan duvar hedef");
-            Baskin.CellAt(B, sh.X, sh.Y).Crate = true;
-            Assert.IsFalse(Baskin.Targets(B, m).Any(t => t.X == sh.X && t.Y == sh.Y), "sandık nişi dinamitle açılmaz");
-        }
-
-        [Test]
-        public void Joint_Crate_OpensAndReports()
-        {
-            var (p, reps, H) = CrateTarget();
-            var cr = H.Room.BigCrate.Value;
-            Assert.IsTrue(Baskin.CellAt(H, cr.X, cr.Y).Crate && Baskin.CellAt(H, cr.X, cr.Y).T == "wall");
-            var side = WorkTiles(H, cr);
-            Assert.GreaterOrEqual(side.Count, 2, H.Room.Id);
-            var a = BySlot(H, 0); var b = BySlot(H, 1);
-            Place(a, side[0]); Place(b, side[1]);
-            Assert.IsTrue(Baskin.DoAction(H, a.Id, Baskin.ActJoint, cr.X, cr.Y));
-            Assert.AreEqual(Loc.F("{0} büyük sandığı tutuyor: ikinci uzman bu tur gelmeli.", Baskin.UnitTypes[a.Type].Name), H.Log.Last().Text);
-            var pv = Act(H, b, Baskin.ActJoint, cr);
-            Assert.IsTrue(pv.Opens);
-            Assert.IsTrue(H.CrateOpen);
-            Assert.AreEqual("wall", Baskin.CellAt(H, cr.X, cr.Y).T, "niş duvar kalır");
-            Assert.AreEqual(Loc.T("Büyük sandık açıldı."), H.Log.Last().Text);
-            StringAssert.Contains("|B", Baskin.Signature(H));
-            Assert.IsEmpty(Baskin.ActionTargets(H, BySlot(H, 2), Baskin.ActJoint).Where(t => t.X == cr.X && t.Y == cr.Y));
-            StartEscape(H);
-            // Ek5-A3a (Ek5-S7 (c)): saldırı odasının kaçışında kapı tesisin girişidir; ekip kapıdan çıkar, oda "won" biter (GEÇ yok)
-            ToGate(H);
-            Assert.AreEqual("won", H.Phase);
-            var r = File(p, reps, H);
-            Assert.IsTrue(r.Crate, "rapor");
-            Assert.IsTrue(RoomReport.Decode(r.Encode()).Crate, "rapor dizgisi");
         }
 
         // ---------- Menfez ----------
@@ -1066,136 +1025,6 @@ namespace Corrigible.Tests
                 rooms++;
             }
             Assert.AreEqual(39, rooms);
-        }
-
-        // ---------- Büyük sandık: plan ----------
-        [Test]
-        public void BigCrate_OnlyLootTarget_WallWithTwoWorkTiles()
-        {
-            var rooms = Plan79.Rooms;
-            var lootTargets = rooms.Where(r => r.Type == RoomType.Target && r.Mission == "loot").ToList();
-            Assert.IsTrue(rooms.Where(r => r.BigCrate != null).All(r => r.Type == RoomType.Target && r.Mission == "loot"), "yalnız ikmal hedef odası");
-            int with = lootTargets.Count(r => r.BigCrate != null);
-            Assert.GreaterOrEqual(with * 4, lootTargets.Count * 3, $"ikmal hedef odalarının çoğunda yer var: {with}/{lootTargets.Count}");
-            foreach (var r in lootTargets.Where(r => r.BigCrate != null))
-            {
-                var c = r.BigCrate.Value;
-                foreach (bool events in new[] { false, true })
-                    foreach (int tier in new[] { 1, 3 })
-                    {
-                        var cells = r.PlanCells(tier, events);
-                        Assert.IsTrue(cells[c.Y, c.X].T == "wall" && cells[c.Y, c.X].Crate && !cells[c.Y, c.X].Shutter, r.Id);
-                        int work = 0;
-                        for (int y = c.Y - 1; y <= c.Y + 1; y++)
-                            for (int x = c.X - 1; x <= c.X + 1; x++)
-                                if ((x != c.X || y != c.Y) && x >= 0 && y >= 0 && x < Baskin.N && y < Baskin.N && cells[y, x].T != "wall" && cells[y, x].O == null && cells[y, x].Door == 0)
-                                    work++;
-                        Assert.GreaterOrEqual(work, 2, r.Id + ": iş karesi");
-                        int crates = 0;
-                        for (int y = 0; y < Baskin.N; y++) for (int x = 0; x < Baskin.N; x++) if (cells[y, x].Crate) crates++;
-                        Assert.AreEqual(1, crates, r.Id);
-                    }
-            }
-            foreach (var r in rooms.Where(r => r.BigCrate == null))
-            {
-                var cells = r.PlanCells(1, false);
-                for (int y = 0; y < Baskin.N; y++) for (int x = 0; x < Baskin.N; x++) Assert.IsFalse(cells[y, x].Crate, r.Id);
-            }
-        }
-
-        /// <summary>Sandık yeri önbellekteki ve taze üretilen planda aynı (yerleşim plandan türer, saklı durum yok); nişin karesi plan
-        /// satırında duvar kalır. RNG çekilmediğini <c>FacilityMapsTests.Golden_Seed79</c> özeti kilitler.</summary>
-        [Test]
-        public void BigCrate_SameInCachedAndFreshPlan()
-        {
-            var fresh = new FacilityPlan(79).Rooms;
-            var cached = Plan79.Rooms;
-            CollectionAssert.AreEqual(cached.Select(r => r.BigCrate.HasValue ? $"{r.BigCrate.Value.X}{r.BigCrate.Value.Y}" : "-"),
-                fresh.Select(r => r.BigCrate.HasValue ? $"{r.BigCrate.Value.X}{r.BigCrate.Value.Y}" : "-"));
-            // Oda kurulumu sandıktan etkilenmez: nişin karesi duvardı, satırlar aynı (FacilityMapsTests.Golden_Seed79 özeti kilitler)
-            foreach (var r in cached.Where(r => r.BigCrate != null)) Assert.AreEqual('#', r.Rows[r.BigCrate.Value.Y][r.BigCrate.Value.X], r.Id);
-        }
-
-        /// <summary>Ödül: kazanılan ikmal baskınında, sandık açıldıysa kartlı yolda 2 metal ve 1 devre; açılmadıysa yok.</summary>
-        [Test]
-        public void BigCrate_Reward_OnlyWhenOpenedAndWon()
-        {
-            for (uint seed = 79; seed < 110; seed++)
-            {
-                var probe = Sim(seed);
-                if (probe.S.Raid.Params.MissionKind != "loot") continue;
-                var plan = FacilityMaps.For(seed);
-                var h = plan.Room(probe.S.Raid.Params.Rooms[0]);
-                if (h?.BigCrate == null) continue;
-                var results = new List<(bool Big, int Metal, int Circuits, bool Ok)>();
-                foreach (bool open in new[] { false, true })
-                {
-                    var sim = Sim(seed);
-                    int metal0 = sim.Board.Material("metal")?.Quantity ?? 0, dev0 = sim.Board.Material("devre")?.Quantity ?? 0;
-                    for (int guard = 0; guard < 6 && !sim.RaidRoomsClosed; guard++)
-                    {
-                        var B = sim.OpenRaidRoom();
-                        if (open && !B.Escape)
-                        {
-                            Calm(B);
-                            var cr = B.Room.BigCrate.Value;
-                            var side = WorkTiles(B, cr);
-                            Assert.GreaterOrEqual(side.Count, 2, B.Room.Id);
-                            var team = Standing(B);
-                            Place(team[0], side[0]); Place(team[1], side[1]);
-                            Assert.IsTrue(Baskin.DoAction(B, team[0].Id, Baskin.ActJoint, cr.X, cr.Y));
-                            Assert.IsTrue(Baskin.DoAction(B, team[1].Id, Baskin.ActJoint, cr.X, cr.Y));
-                            Assert.IsTrue(B.CrateOpen);
-                        }
-                        PlayRoom(B);
-                        var ok = sim.AdvanceRaidRoom(sim.RaidRoomReport(B));
-                        Assert.IsTrue(ok.Ok, ok.Msg);
-                    }
-                    var res = sim.FacilityRaidResult();
-                    Assert.IsTrue(sim.ResolveRaid(res).Ok);
-                    var rw = sim.S.RaidLog.Last().LiberationReward;
-                    results.Add((rw.BigCrate, sim.Board.Material("metal").Quantity - metal0, sim.Board.Material("devre").Quantity - dev0, res.Success));
-                }
-                // İki baskın da kazanılmalı (ödül yalnız zaferde); test yardımcısının botu bu tohumda kaybettiyse sonraki tohum (sürüm 10)
-                if (!(results[0].Ok && results[1].Ok)) continue;
-                Assert.IsFalse(results[0].Big);
-                Assert.IsTrue(results[1].Big);
-                Assert.AreEqual(new Balance().facilityBigCrateMetal, results[1].Metal - results[0].Metal);
-                Assert.AreEqual(new Balance().facilityBigCrateCircuits, results[1].Circuits - results[0].Circuits);
-                return;
-            }
-            Assert.Fail("büyük sandıklı ikmal baskını bulunamadı");
-        }
-
-        /// <summary>Kaybedilen baskında büyük sandık açılmış olsa da ödül yoktur (kazanılan aynı raporlarla verilir). Kartsız yol:
-        /// <see cref="FacilityFallenTests.Death_CardlessPath_Unchanged"/>.</summary>
-        [Test]
-        public void BigCrate_Reward_NotOnLostRaid()
-        {
-            for (uint seed = 79; seed < 110; seed++)
-            {
-                if (Sim(seed).S.Raid.Params.MissionKind != "loot") continue;
-                var got = new List<(bool Big, int Metal, int Circuits)>();
-                foreach (bool won in new[] { true, false })
-                {
-                    var sim = Sim(seed);
-                    int n = sim.S.Raid.Params.Squad.Count;
-                    int metal0 = sim.Board.Material("metal")?.Quantity ?? 0, dev0 = sim.Board.Material("devre")?.Quantity ?? 0;
-                    var last = Rep(3, squad: n, end: won ? "won" : "lost");
-                    last.Last = true; last.Success = won; last.Cargo = won ? 0 : -2; last.Crate = true;
-                    Assert.IsTrue(sim.AdvanceRaidRoom(last).Ok);
-                    var res = sim.FacilityRaidResult();
-                    Assert.AreEqual(won, res.Success);
-                    Assert.IsTrue(sim.ResolveRaid(res).Ok);
-                    var rw = sim.S.RaidLog.Last().LiberationReward;
-                    got.Add((rw.BigCrate, (sim.Board.Material("metal")?.Quantity ?? 0) - metal0, (sim.Board.Material("devre")?.Quantity ?? 0) - dev0));
-                }
-                Assert.IsTrue(got[0].Big, "kazanılan: ödül (sınamanın yolu doğru)");
-                Assert.IsFalse(got[1].Big, "kaybedilen: ödül yok");
-                Assert.AreEqual((0, 0), (got[1].Metal, got[1].Circuits), "kaybedilen baskında malzeme yok");
-                return;
-            }
-            Assert.Fail("ikmal baskını bulunamadı");
         }
 
         // ---------- Önizleme refaktörü ----------

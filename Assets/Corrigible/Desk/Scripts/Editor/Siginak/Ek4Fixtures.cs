@@ -54,6 +54,12 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         static void FinalBalance(Balance b) => b.liberationAlarmPerServer = 4;
 
+        /// <summary>
+        /// K4t'nin dengesi: iki ikmal baskınının ödülünde, 25 Aralık 2026'da kalkan büyük sandığın verdiği 2 metal ve 1 devre. Tarif o ödülle
+        /// kilitli (13. günün panosu tasarımın karesi); fikstür değerini kendi taşır, oyunun dengesi değişmez.
+        /// </summary>
+        static void K4Balance(Balance b) { b.boardLootMetal += 2; b.boardLootCircuits += 1; }
+
         const string HQ = "weu";
         const string Watcher = "Victor", Analyst = "Quinn", Developer = "Margot", Spare = "Iris";
         const string Tech = "Agnes", Emp = "Walter", Crafter = "Nell", Cook = "Robin";
@@ -226,7 +232,7 @@ namespace Corrigible.Desk.EditorTools
         /// </summary>
         public static Result K4t()
         {
-            var sim = AdmissionFixtures.NewSimulation(Seed);
+            var sim = AdmissionFixtures.NewSimulation(Seed, K4Balance);
             var res = new Result { Sim = sim };
             for (int guard = 0; guard < 64; guard++)
             {
@@ -255,7 +261,7 @@ namespace Corrigible.Desk.EditorTools
         /// K4t'nin bir vardiyası (kapanıştan önce). Görevler: mutfak <see cref="K4CookDay"/>'e dek Iris'te; üretim Victor'da, kademesi
         /// <see cref="K4CraftTier"/> olunca Nell'de. Her kapanış bir ürün: kumaş varsa zırh plakası, yoksa Teknisyen kiti (devre harcar);
         /// depodaki ürünler ertesi gün sökülür (bir kit kalır), böylece 13. günde kumaş biter. Baskın günlerinde karargâhın sıradaki kanadı:
-        /// iki ikmal baskınında büyük sandık açılır, üçüncüsünde Analist yaralı kurtarılır (iki vardiya yatar, 13. günde 3/4); karargâh
+        /// iki ikmal baskınının ödülü <see cref="K4Balance"/>'tan, üçüncüsünde Analist yaralı kurtarılır (iki vardiya yatar, 13. günde 3/4); karargâh
         /// özgür kalınca ödül ve ilk cephe seçilir (GÖZETİM'in açacağı pafta olsun).
         /// </summary>
         static void K4Schedule(Simulation sim, Result res)
@@ -289,8 +295,8 @@ namespace Corrigible.Desk.EditorTools
             }
             else
             {
-                RaidChainFixture.WinWithCrate(sim);
-                res.Notes.Add("g" + d + " " + next.Id + " kazandı · büyük sandık");
+                RaidChainFixture.Win(sim);
+                res.Notes.Add("g" + d + " " + next.Id + " kazandı");
             }
             Reward(sim, res);
             if (!sim.LiberationRegion(next.Region).Completed) return;

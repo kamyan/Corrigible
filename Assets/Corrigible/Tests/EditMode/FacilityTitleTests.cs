@@ -67,8 +67,10 @@ namespace Corrigible.Tests
             var carrier = BySlot(b, 0);
             var body = BySlot(b, 1);
             Baskin.TestHurt(b, body, body.Hp + body.Armor);
-            Assert.IsTrue(Baskin.DoAction(b, carrier.Id, Baskin.ActDrag, 5, 3, body.Id));
-            Assert.AreEqual(4, body.X);
+            Assert.IsTrue(Baskin.DoAction(b, carrier.Id, Baskin.ActCarry, body.X, body.Y, body.Id));
+            Assert.AreEqual(0, carrier.Dragged, "sırtlamak emek sayılmaz, taşımak sayılır");
+            Assert.IsTrue(Baskin.DoMove(b, carrier.Id, 5, 3), "tam yürüyüş");
+            Assert.AreEqual(5, body.X, "gövde onunla");
             Assert.AreEqual(1 << 1, carrier.Dragged);
             var reports = new System.Collections.Generic.List<RoomReport>();
             // Ek5-A2: tahta kanadın tek odası (saldırı odası; kaçıştan önce ileri geçit yok): oda betikli biter
@@ -169,7 +171,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(1, person.Deeds[0]);
             Assert.AreEqual(FacilityTitle.Marksman, person.Titles);
             Assert.AreEqual(person.Titles, sim.S.RaidLog.Last().LiberationReward.Squad[0].NewTitles);
-            Assert.AreEqual("f16", sim.Record.facility);
+            Assert.AreEqual("f18", sim.Record.facility);
             var replay = Replay.Restore(sim.Record);
             CollectionAssert.AreEqual(person.Deeds, replay.Board.Person(id).Deeds);
             Assert.AreEqual(person.Titles, replay.Board.Person(id).Titles);

@@ -9,7 +9,8 @@ namespace Corrigible.Tests
 {
     /// <summary>
     /// İtilen makine ve duvar vuruşu (geliştiricinin isteği, 21 Aralık 2026; Core/Baskin.WallHits.cs): saldırısı hedefe dönükken itilen makine
-    /// yeni yerinden aynı yöne önünde ne varsa ona saldırır, duvar da olsa. Düz duvar ilk vuruşta çatlar, ikincide yıkılır; can çubuğu yok.
+    /// yeni yerinden aynı yöne önünde ne varsa ona saldırır, duvar da olsa. 24 Aralık 2026'dan beri hedefi hattan çekilen makine de (Patlayan
+    /// değil). Düz duvar ilk vuruşta çatlar, ikincide yıkılır; can çubuğu yok.
     /// Duvara doğrudan nişan alınmaz; çift cidar ve kepenk dayanır. 23 Aralık 2026'dan beri itilip düz duvara çarpan robot da (makine, tutsak;
     /// Yalpa'nın yatışı dahil) aynı sayaca bir vuruş işletir; ekip üyesi ve tahta kenarı sayılmaz (<see cref="Baskin.IsRobot"/>).
     /// </summary>
@@ -126,9 +127,10 @@ namespace Corrigible.Tests
             Assert.IsTrue(B.FxList.Any(f => f.K == "wall-break"));
         }
 
-        /// <summary>İtilmeyen makineye duvar hedef olmaz: hedefi hattan çekilince ateşini tutar, duvara vurmaz.</summary>
+        /// <summary>24 Aralık 2026: itilmeyen makinenin hedefi hattan çekilince ateşini tutmaz, önündeki duvara vurur ve çatlatır. Duvara
+        /// doğrudan nişan alınmaz: plan duvarı hedef seçmez.</summary>
         [Test]
-        public void UnpushedMachine_HoldsFire_WallUntouched()
+        public void UnpushedMachine_TargetLeft_CracksTheWallAhead()
         {
             var B = Board();
             var emp = BySlot(B, 1);
@@ -136,16 +138,22 @@ namespace Corrigible.Tests
             var d = Machine(B, "dron", Pt(5, 3), "shoot", South);
             var wall = Wall(B, 5, 5);
             Assert.IsFalse(View(B, d).Held);
+            Assert.IsEmpty(View(B, d).Walls, "hedef hatta: duvar tehlikede değil");
             Assert.IsTrue(Baskin.DoMove(B, emp.Id, 4, 4));
-            Assert.IsTrue(View(B, d).Held, "hatta yalnız duvar kaldı");
+            var iv = View(B, d);
+            Assert.IsFalse(iv.Held, "hatta yalnız duvar kaldı: ateş tutulmaz");
+            Assert.IsTrue(iv.Ahead && !iv.Pushed && !iv.TargetNone);
+            Assert.AreEqual((5, 5), (iv.TargetX, iv.TargetY));
+            CollectionAssert.AreEqual(new[] { Pt(5, 5) }, iv.Walls);
             Assert.IsTrue(Baskin.EndTurn(B));
-            Assert.AreEqual(0, wall.WallHits);
-            Assert.IsFalse(B.FxList.Any(f => f.K == "attack" || f.K == "wall-crack"));
+            Assert.AreEqual(1, wall.WallHits, "çatladı");
+            Assert.IsTrue(B.FxList.Any(f => f.K == "wall-crack" && f.X == 5 && f.Y == 5));
         }
 
-        /// <summary>Hedefi hattan çıkmış (ateşini tutan) makine itilince işaretlenmez: itilmeden önce bir yere saldırmıyordu.</summary>
+        /// <summary>Hedefi hattan çıkmış makine (24 Aralık 2026'dan beri önündekine saldırır) itilince işaretlenir, yeni yerinden önündeki
+        /// duvara vurur.</summary>
         [Test]
-        public void HeldBeforeThePush_StaysHeld()
+        public void TargetLeftBeforeThePush_HitsTheWallAheadOfTheNewTile()
         {
             var B = Board();
             var tek = BySlot(B, 0);
@@ -155,14 +163,14 @@ namespace Corrigible.Tests
             var d = Machine(B, "dron", Pt(4, 3), "shoot", South);
             var wall = Wall(B, 5, 5);
             Assert.IsTrue(Baskin.DoMove(B, emp.Id, 3, 6));
-            Assert.IsTrue(View(B, d).Held);
+            Assert.IsFalse(View(B, d).Held);
+            Assert.IsTrue(View(B, d).Ahead && View(B, d).TargetNone, "boş hat: saldırı boşa gidecek");
             Assert.IsTrue(Baskin.DoAct(B, tek.Id, 4, 3));
             Assert.AreEqual((5, 3), (d.X, d.Y));
-            Assert.IsFalse(d.Pushed);
-            Assert.IsTrue(View(B, d).Held);
+            Assert.IsTrue(d.Pushed);
+            Assert.AreEqual((5, 5), (View(B, d).TargetX, View(B, d).TargetY));
             Assert.IsTrue(Baskin.EndTurn(B));
-            Assert.AreEqual(0, wall.WallHits);
-            Assert.IsFalse(B.FxList.Any(f => f.K == "attack"));
+            Assert.AreEqual(1, wall.WallHits);
         }
 
         /// <summary>23 Aralık 2026: duvara itilen makine çarpar (1 hasar), yerinde kalır ve düz duvarı çatlatır (aynı vuruş sayacı, kendi telsiz
@@ -464,11 +472,10 @@ namespace Corrigible.Tests
         }
 
         /// <summary>
-        /// Nişan itilmeden önceki karede bir kez okunur (inceleme bulgusu): hattı boş, ateşini tutan dron yağa itilir ve kayar; kaydığı ara
-        /// karenin hattında uzman olsa da işaretlenmez, son karesinin önündeki duvara vurmaz.
+        /// Hattı boş dron (24 Aralık 2026'dan beri önündekine saldırır) yağa itilir ve kayar: işaretlenir, son karesinin önündeki duvara vurur.
         /// </summary>
         [Test]
-        public void HeldBeforeThePush_SlideAcrossALine_StaysHeld()
+        public void EmptyLineBeforeThePush_Slide_HitsTheWallAheadOfTheLastTile()
         {
             var B = Board();
             var tek = BySlot(B, 0);
@@ -478,12 +485,53 @@ namespace Corrigible.Tests
             B.Cells[4, 4].Oil = true; B.Cells[4, 5].Oil = true;
             var d = Machine(B, "dron", Pt(3, 4), "shoot", North);
             var wall = Wall(B, 6, 2);
-            Assert.IsTrue(View(B, d).Held, "itilmeden önce hattı boş");
+            Assert.IsFalse(View(B, d).Held, "itilmeden önce hattı boş: yine önündekine");
             Assert.IsTrue(Baskin.DoAct(B, tek.Id, 3, 4));
             Assert.AreEqual((6, 4), (d.X, d.Y), "itildi, yağda kaydı");
-            Assert.IsFalse(d.Pushed, "ara karedeki hat sayılmaz");
+            Assert.IsTrue(d.Pushed);
             Assert.IsTrue(Baskin.EndTurn(B));
-            Assert.AreEqual(0, wall.WallHits);
+            Assert.AreEqual(1, wall.WallHits);
+        }
+
+        /// <summary>Nişan itilmeden önceki karede bir kez okunur: çevresi boş (ateşini tutan) Patlayan EMP'yle itilince işaretlenmez, yeni
+        /// yerinde de bekler (geliştirici kararı, 24 Aralık 2026: "Beklesin").</summary>
+        [Test]
+        public void HeldBomber_PushedByEmp_StaysUnmarked_AndWaits()
+        {
+            var B = Board();
+            var emp = BySlot(B, 1);
+            Place(emp, Pt(0, 4));
+            var b = Machine(B, "bomba", Pt(3, 4), "blast", 0);
+            Assert.IsTrue(View(B, b).Held, "çevresi boş");
+            Assert.IsTrue(Baskin.DoAct(B, emp.Id, 2, 4), "EMP (2,4)'e: çevresindeki robotu iter");
+            Assert.AreEqual((4, 4), (b.X, b.Y), "itildi");
+            Assert.IsFalse(b.Pushed, "ateşini tutan işaretlenmez");
+            Assert.IsTrue(View(B, b).Held);
+            Assert.IsTrue(Baskin.EndTurn(B));
+            Assert.IsFalse(b.Dead, "patlamadı");
+            Assert.IsFalse(B.FxList.Any(f => f.K == "attack" && f.Unit == b.Id));
+        }
+
+        /// <summary>24 Aralık 2026: hedefi kaçan imza makinesi de önündekine gider. Tampon hattın son boş karesine koşar, kırağı menzilinin ucunu
+        /// dondurur, alev önündeki kareleri yakar (nesneye de işler).</summary>
+        [Test]
+        public void Signature_TargetLeft_ActsAhead([Values("ram", "frost", "flame")] string kind)
+        {
+            var B = Board();
+            var emp = BySlot(B, 1);
+            string type = kind == "ram" ? "tampon" : kind == "frost" ? "kirag" : "alev";
+            var at = kind == "flame" ? Pt(3, 3) : Pt(4, 3);
+            Place(emp, at);
+            var m = Machine(B, type, Pt(1, 3), kind, 1);
+            if (kind == "flame") Baskin.CellAt(B, 2, 3).O = new Baskin.Obj { K = "kalas", Hp = 3, Max = 3 };
+            Assert.IsFalse(View(B, m).Ahead, "hedef hatta");
+            Assert.IsTrue(Baskin.DoMove(B, emp.Id, at.X, 5));
+            var iv = View(B, m);
+            Assert.IsTrue(iv.Ahead && !iv.Held && iv.HasTarget && !iv.TargetNone, kind + " önündekine");
+            Assert.IsTrue(Baskin.EndTurn(B));
+            if (kind == "ram") Assert.AreEqual(3, B.FxList.Count(f => f.K == "ram-step" && f.Unit == m.Id), "Tampon hattın sonuna koştu");
+            if (kind == "frost") Assert.Greater(Baskin.CellAt(B, 4, 3).FrostUntil, 0, "menzilin ucu dondu");
+            if (kind == "flame") Assert.AreEqual(2, Baskin.CellAt(B, 2, 3).O?.Hp, "alev kalasa işledi");
         }
 
         /// <summary>Analist'in kancasıyla çekilen makine de itilmiş sayılır.</summary>

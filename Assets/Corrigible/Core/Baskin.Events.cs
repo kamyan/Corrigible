@@ -49,7 +49,7 @@ namespace Corrigible.Core
                 ["bolme"] = (Loc.N("Su basmış bölme"), Loc.N("Su basmış karede duran birim eylem yapamaz, yalnız yürür. Islanan alet ve robot kısa devre yapar. Hep açık bir kuraldır."), Loc.N("SU")),
                 // Dördüncü aşama: HEADWATER'ın kereste yığınları (gazın ateş kancası, varilin fitili; sayısı LumberTarget) ve BOREALIS'in soğuk
                 // koridoru (kural Hurt'te)
-                ["kereste"] = (Loc.N("Yangın"), Loc.N("Alev ya da patlama değen kereste yığını bir tur sonra yanar ve yok olur. Yığın siperdir; odada 4 tane bulunur. Sabotaj, koşu darbesi, çarpma, dinamit ve EMP yığını tutuşturmaz."), Loc.N("YANGIN")),
+                ["kereste"] = (Loc.N("Yangın"), Loc.N("Atış, alev ya da patlama değen kereste yığını bir tur sonra yanar ve yok olur. Yığın siperdir; odada 4 tane bulunur. Sabotaj, koşu darbesi, çarpma, dinamit ve EMP yığını tutuşturmaz."), Loc.N("YANGIN")),
                 ["koridor"] = (Loc.N("Soğuk koridor"), Loc.N("Soğuk koridorda duran birim aldığı darbeden 1 fazla hasar alır (evre başına bir kez). Eksi kırkta çelik cam gibi kırılır. Hep açık bir kuraldır."), Loc.N("SOĞUK")),
                 // Beşinci aşama: TESSEL'in konteyner limanı (rafın kayar duvarı, kabinin takvimi; Baskin.Stack.cs)
                 ["istif"] = (Loc.N("İstif"), Loc.N("Vinç çift turların sonunda işaretli konteyneri öbür işaretli yere taşır. İniş yerindeki birim 1 hasar alır ve konteynerin gidiş yönünde bir kare itilir; itilemezse vinç o sefer bekler. İniş yerinde nesne varsa vinç bekler, kimse hasar almaz. Konteyner dinamitle yıkılmaz."), Loc.N("VİNÇ")),
@@ -1613,13 +1613,15 @@ namespace Corrigible.Core
             foreach (var e in Alive(pre, 'e').OrderBy(u => u.Order).ToList())
             {
                 if (e.Dead || e.Intent == null || pre.Phase != "player") continue;
-                var t = AimNow(pre, e);   // hedefini kaybeden makine öngörüde de ateşini tutar; itilen önündekine vurur (duvar da olsa)
+                var t = AimNow(pre, e);   // itilen ve hedefi kaçan makine öngörüde de önündekine vurur (duvar da olsa); çevresi boş Patlayan tutar
                 if (t != null && t.Flood || HoldsFire(e, t)) continue;
                 ResolveIntent(pre, e, t);
+                SyncCarried(pre);
             }
             for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) pre.Cells[y, x].Smoke = false;
             // EndTurn gibi aygıtlar sisin dağılmasından sonra çalışır (yem birimi iniş yerine yürütebilir; RNG çekmez)
             RunDevices(pre);
+            SyncCarried(pre);
             // EndTurn gibi: kaçışta itilen uzman çıkışta tahliye olur; uyanma karesinde duran 1 hasar alır, boş karede makine uyanır
             if (pre.Escape) CheckEscape(pre);
             if (!pre.Fog)
@@ -1630,6 +1632,7 @@ namespace Corrigible.Core
                     if (v != null) { Hurt(pre, v, 1, Loc.T("uyanmayı engelledi")); continue; }
                     if (CellAt(pre, s.X, s.Y).O == null) pre.Units.Add(NewUnit(pre, "dron", s.X, s.Y));
                 }
+            SyncCarried(pre);
             pre.Spawns = new List<Pt>();
             post = pre.Clone();
             post.FxList.Clear();
@@ -1962,6 +1965,7 @@ namespace Corrigible.Core
             var u = ById(C, uid);
             if (u == null || !Inb(x, y)) return new HazardView();
             u.X = x; u.Y = y; u.Moved = true;
+            SyncCarried(C);
             return Hazards(C);
         }
 

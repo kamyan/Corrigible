@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// Revizyon 3 · Aşama 6 (R9/R17) kapı ve kabul akışı (PLAN W5): ses eşlemesi, kabul dizisinin zaman çizelgesi, K8 ailesinin poz
+    /// Revizyon 3 · Aşama 6 (R9/R17) kapı ve kabul akışı (PLAN W5): ses eşlemesi, K8 ailesinin poz
     /// süreleri, kenar satırı ve kayıt pozu, vuruşun aday grubu başına bir kez (yüklemede yok), KABUL ve GERİ ÇEVİR damgalarının tam bir
     /// Core komutu (<c>candidate_choose</c> / <c>candidate_pass</c>; KOS aşama 2), dolu sığınakta yollanacak kişi, emekli araçların ve
     /// kilidin komut yazmadığı, geri zinciri, panonun eski API'si, görülen durumun yan dosyası, grup teleksi ve ad araması yapılmadığı.
@@ -180,7 +180,6 @@ namespace Corrigible.Desk.Tests
                 { AdmissionSound.CounterFold, Cue.AdmissionCounterFold }, { AdmissionSound.StampPress, Cue.StampHeavy },
                 { AdmissionSound.StampReturn, Cue.BoardReturn }, { AdmissionSound.Deny, Cue.BoardDeny },
                 { AdmissionSound.DocDrop, Cue.PaperSlide }, { AdmissionSound.Knock, Cue.DoorKnock },
-                { AdmissionSound.Open, Cue.DoorOpen }, { AdmissionSound.Close, Cue.DoorClose },
             };
             var all = (AdmissionSound[])Enum.GetValues(typeof(AdmissionSound));
             Assert.AreEqual(all.Length, expected.Count, "tabloda her kabul sesi var");
@@ -191,29 +190,6 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(50, (int)Cue.DoorKnock);
             Assert.AreEqual(51, (int)Cue.DoorOpen);
             Assert.AreEqual(62, (int)Cue.DoorClose);
-        }
-
-        /// <summary>
-        /// PLAN §1.11 (eleştiri 3): belge çekmeceye 0,35 s, tezgâh katlanışı 0,08 + 0,35 + 0,15 s, çark kanat açılmadan önce (0,93 s),
-        /// çark 0,5, kanat 0,8, bekleme 0,6 → kapanış 2,83 s'de. Süreler token'dan.
-        /// </summary>
-        [Test]
-        public void DecisionTimeline_FromTokens()
-        {
-            var t = DecisionTimeline.From(Theme);
-            Assert.AreEqual(Theme.NumberOf("admission.motion.drawerS", -1), t.DocsS, 1e-6f);
-            Assert.AreEqual(0.35f, t.DocsS, 1e-5f);
-            Assert.AreEqual(0.58f, t.FoldS, 1e-5f, "lampS 0,08 + counterFoldS 0,35 + counterBracketS 0,15");
-            Assert.AreEqual(0.93f, t.OpenAtS, 1e-5f, "kanat tezgâh katlandıktan sonra");
-            Assert.AreEqual(Theme.NumberOf("admission.motion.admitWheelS", -1), t.WheelS, 1e-6f);
-            Assert.AreEqual(Theme.NumberOf("admission.motion.admitLeafS", -1), t.LeafS, 1e-6f);
-            Assert.AreEqual(Theme.NumberOf("admission.motion.admitHoldS", -1), t.HoldS, 1e-6f);
-            Assert.AreEqual(2.83f, t.CloseAtS, 1e-5f);
-            Assert.Greater(t.CloseCapS, 0.6f, "kapanışın oturması için üst sınır kanadın 0,6 s'sinden uzun");
-
-            var fallback = DecisionTimeline.From(null);
-            Assert.AreEqual(t.OpenAtS, fallback.OpenAtS, 1e-5f, "temasız yedek değerler token'la aynı");
-            Assert.AreEqual(t.CloseAtS, fallback.CloseAtS, 1e-5f);
         }
 
         /// <summary>PLAN §1.5: K8 ↔ K8A motion.poseS (0,45), K8A ↔ K8R admission.motion.readS (0,25); Rev6 3.18: K8 ↔ K8D da readS. K8G aşama 7'de
@@ -329,13 +305,13 @@ namespace Corrigible.Desk.Tests
         // ---------------------------------------------------------------- damgalar → ChooseCandidate / PassCandidates
 
         /// <summary>
-        /// PLAN §1.11 (D10, eleştiri 3), KOS §2: KABUL bir karta basılınca tam bir <c>candidate_choose</c> yazılır (a = aday, b boş); dizi
-        /// sürerken masa ve kamera kilitli; 0,35 s'de kamera K8'e döner, çark tezgâh katlandıktan sonra (0,93 s) döner, kanat açılınca
-        /// <c>DoorOpen</c>, beklemeden sonra <c>DoorClose</c>; kapı kapanınca dizi biter, komut sayısı değişmez. Kişi panoda (Boşta), öteki
-        /// adaylar gitti. Sonraki damga (grup yok) komutsuz reddedilir.
+        /// PLAN §1.11 (D10), KOS §2: KABUL bir karta basılınca tam bir <c>candidate_choose</c> yazılır (a = aday, b boş). Kişi panoda
+        /// (Boşta), öteki adaylar gitti. Kapı açılmaz (24 Aralık 2026): çark ve kanat hiç oynamaz, kamera K8A'da kalır, vuruş çalmaz;
+        /// karar dizisi istasyonun dizisidir (bu kurulumda istasyon yok: basışta biter), komut sayısı değişmez. Sonraki damga (grup
+        /// yok) komutsuz reddedilir.
         /// </summary>
         [Test]
-        public void Choose_WritesOneCommand_ThenAdmitSequence()
+        public void Choose_WritesOneCommand_DoorStaysShut()
         {
             var f = Build(withDoor: true);
             AtCounter(f);
@@ -343,6 +319,7 @@ namespace Corrigible.Desk.Tests
             int others = f.Sim.Admission.Group.Count - 1, passed = f.Sim.Admission.Passed.Count;
             Assert.IsNull(f.Sim.CandidateChoiceCheck(id, null), "kurulum: seçim açık");
             Assert.IsNull(f.Sim.Board.Person(id), "aday panoda değil");
+            Assert.AreEqual(SiginakPose.Admission, f.Rig.Current, "kurulum: K8A");
             int before = f.Commands;
             uint rng = f.Sim.S.Rng.State;
             Assert.IsTrue(f.Admission.PressStamp(StampChoice.Admit, id));
@@ -355,35 +332,20 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("rest", f.Sim.Board.Person(id).Job, "Boşta'ya gelir");
             Assert.AreEqual(0, f.Sim.Admission.Group.Count, "öteki adaylar gitti");
             Assert.AreEqual(passed + others, f.Sim.Admission.Passed.Count);
-            Assert.IsTrue(f.Admission.Busy, "dizi sürüyor");
-            Assert.IsTrue(f.Rig.Locked, "kamera girdisi dizide kilitli");
-            Assert.IsFalse(f.Door.Knocking, "kapı açılırken vuruş lambası sönük");
-
-            var t = DecisionTimeline.From(Theme);
-            const float dt = 0.01f;
-            float time = 0;
-            bool movedBeforeOpen = false, movedAfterOpen = false;
-            int guard = 0;
-            while (f.Admission.Busy && guard++ < 2000)
-            {
-                f.Admission.Advance(dt);
-                f.Door.Advance(dt);
-                time += dt;
-                if (time < t.DocsS - 0.02f) Assert.AreEqual(SiginakPose.Admission, f.Rig.Current, "kartlar çekmeceye girerken K8A");
-                if (time > t.DocsS + 0.02f && f.Admission.Busy) Assert.AreEqual(SiginakPose.Door, f.Rig.Current, "0,35 s'de K8'e");
-                if (time < t.OpenAtS - 0.02f && f.Door.Moving) movedBeforeOpen = true;
-                if (time > t.OpenAtS + 0.05f && time < t.CloseAtS && f.Door.Moving) movedAfterOpen = true;
-            }
-            Assert.IsFalse(f.Admission.Busy, "dizi bitti");
-            Assert.IsFalse(movedBeforeOpen, "kanat tezgâh katlanmadan açılmaz");
-            Assert.IsTrue(movedAfterOpen, "çark ve kanat açıldı");
-            Assert.GreaterOrEqual(time, t.CloseAtS, "kapanış beklemeden sonra");
-            Assert.LessOrEqual(time, t.CloseAtS + t.CloseCapS + 0.05f);
-            Assert.IsFalse(f.Door.IsOpen);
+            Assert.IsFalse(f.Admission.Busy, "istasyonsuz kurulumda karar dizisi basışta biter");
             Assert.IsFalse(f.Rig.Locked, "kilit kalktı");
-            Assert.AreEqual(SiginakPose.Door, f.Rig.Current, "kabulden sonra K8");
-            var doorSounds = f.Sounds.Where(s => s == AdmissionSound.Open || s == AdmissionSound.Close).ToList();
-            CollectionAssert.AreEqual(new[] { AdmissionSound.Open, AdmissionSound.Close }, doorSounds, "açılış ve kapanış birer kez");
+
+            // Eski kabul dizisinin süresinden (2,83 s + kapanış) uzun izlenir: kapı hiç kımıldamaz, kamera dönmez
+            bool moved = false;
+            for (int i = 0; i < 500; i++)
+            {
+                f.Admission.Advance(0.01f);
+                f.Door.Advance(0.01f);
+                moved |= f.Door.Moving || f.Door.IsOpen;
+                Assert.AreEqual(SiginakPose.Admission, f.Rig.Current, "kamera K8A'da kalır");
+            }
+            Assert.IsFalse(moved, "çark ve kanat oynamaz");
+            Assert.IsFalse(f.Admission.Busy);
             Assert.AreEqual(before + 1, f.Commands, "dizi komut yazmaz");
             Assert.AreEqual(0, f.Knocks, "karar vuruş çalmaz");
 
@@ -396,12 +358,12 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// D10, KOS §2: KABUL'de (<c>candidate_choose</c>) kapı açılır ve kamera K8'e döner; GERİ ÇEVİR'de (<c>candidate_pass</c>, tam bir
-        /// komut, bütün grup gider, ceza yok) kapı kapalı kalır, kamera K8A'da. Her ikisi de tam bir komut.
+        /// D10, KOS §2: KABUL (<c>candidate_choose</c>) ve GERİ ÇEVİR (<c>candidate_pass</c>, bütün grup gider, ceza yok) tam birer
+        /// komuttur; ikisinde de kapı kapalı kalır ve kamera K8A'da durur (24 Aralık 2026: KABUL'ün kapı açılışı kaldırıldı).
         /// </summary>
         [TestCase(StampChoice.Admit, "candidate_choose", true)]
         [TestCase(StampChoice.Reject, "candidate_pass", false)]
-        public void Decide_DoorOnlyForAdmission(StampChoice choice, string kind, bool opens)
+        public void Decide_DoorStaysShut_CameraStays(StampChoice choice, string kind, bool admits)
         {
             var f = Build(withDoor: true);
             AtCounter(f);
@@ -409,27 +371,27 @@ namespace Corrigible.Desk.Tests
             int size = f.Sim.Admission.Group.Count, people = f.Sim.Board.People.Count;
             double supplies = f.Sim.Shelter.Supplies;
             int before = f.Commands;
-            Assert.IsTrue(f.Admission.PressStamp(choice, opens ? id : null));
+            Assert.IsTrue(f.Admission.PressStamp(choice, admits ? id : null));
             Assert.AreEqual(before + 1, f.Commands);
             Assert.AreEqual(kind, f.LastCommand.kind);
             Assert.AreEqual(0, f.Sim.Admission.Group.Count, "kapı boşaldı");
-            Assert.AreEqual(people + (opens ? 1 : 0), f.Sim.Board.People.Count);
+            Assert.AreEqual(people + (admits ? 1 : 0), f.Sim.Board.People.Count);
             Assert.AreEqual(supplies, f.Sim.Shelter.Supplies, 1e-9, "karar erzak harcamaz");
-            if (!opens)
+            if (!admits)
             {
                 var gone = f.Sim.Admission.Passed.Skip(f.Sim.Admission.Passed.Count - size).ToList();
                 Assert.IsTrue(gone.All(p => p.Kind == "pass"), "hepsi geri çevrildi");
             }
             bool moved = false;
-            for (int i = 0; i < 600 && f.Admission.Busy; i++)
+            for (int i = 0; i < 600; i++)
             {
                 f.Admission.Advance(0.01f);
                 f.Door.Advance(0.01f);
-                moved |= f.Door.Moving;
+                moved |= f.Door.Moving || f.Door.IsOpen;
             }
             Assert.IsFalse(f.Admission.Busy);
-            Assert.AreEqual(opens, moved, opens ? "kapı açıldı" : "kapı kapalı kaldı");
-            Assert.AreEqual(opens ? SiginakPose.Door : SiginakPose.Admission, f.Rig.Current);
+            Assert.IsFalse(moved, "kapı kapalı kaldı");
+            Assert.AreEqual(SiginakPose.Admission, f.Rig.Current);
             Assert.AreEqual(before + 1, f.Commands);
             Assert.IsNull(f.Admission.Ui.ReplaceId, "işaret sıfır");
         }
@@ -480,7 +442,6 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(8, sim.Board.People.Count(p => p.Alive));
             Assert.AreEqual(supplies - rations, sim.Shelter.Supplies, 1e-9, "yolluk düştü");
             Assert.IsNull(f.Admission.Ui.ReplaceId, "karardan sonra işaret sıfır");
-            Assert.IsTrue(f.Admission.Busy);
         }
 
         /// <summary>
@@ -580,7 +541,7 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// PLAN §1.5 (D13), KOS §7, Rev6 S28: K8 → K8A (inik tezgâha tık) → aday kartı ekran kartında (karta tık; kamera K8A'da) → Esc kartı
         /// kapatır → grup fişi K8R → ikinci tık K8A →
-        /// geri K8 → K8A → KABUL dizisi → geri diziyi sona atlar (K8) → geri K1; K1'de Esc kabulü tüketmez. Hiçbir poz adımı komut yazmaz.
+        /// geri K8 → K8A → KABUL (kamera K8A'da kalır, kapı açılmaz) → geri K8 → geri K1; K1'de Esc kabulü tüketmez. Hiçbir poz adımı komut yazmaz.
         /// </summary>
         [Test]
         public void HandleBack_Chain()
@@ -612,13 +573,14 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(SiginakPose.Admission, f.Rig.Current, "K8'de kâğıda tık tezgâha tık gibi");
 
             Assert.IsTrue(f.Admission.PressStamp(StampChoice.Admit, f.First));
-            Assert.IsTrue(f.Admission.Busy);
-            Assert.IsTrue(f.Admission.HandleEscape(), "Esc diziyi sona atlatır");
-            Assert.IsFalse(f.Admission.Busy);
+            Assert.IsFalse(f.Admission.Busy, "istasyonsuz kurulumda karar dizisi basışta biter");
             Assert.IsFalse(f.Rig.Locked);
-            Assert.IsFalse(f.Door.Moving, "kapı kapalı oturdu");
-            Assert.AreEqual(SiginakPose.Door, f.Rig.Current, "atlanan kabul dizisi K8'de biter");
-            Assert.AreEqual(before + 1, f.Commands, "atlama komut yazmaz");
+            Assert.IsFalse(f.Door.Moving, "kapı açılmaz");
+            Assert.AreEqual(SiginakPose.Admission, f.Rig.Current, "KABUL'den sonra kamera K8A'da kalır");
+            Assert.AreEqual(before + 1, f.Commands);
+            Assert.IsTrue(f.Admission.HandleEscape(), "Esc K8A → K8");
+            Assert.AreEqual(SiginakPose.Door, f.Rig.Current);
+            Assert.AreEqual(before + 1, f.Commands, "Esc komut yazmaz");
 
             f.Admission.HandleBack();
             Assert.AreEqual(SiginakPose.Desk, f.Rig.Current, "K8 → K1");
@@ -689,7 +651,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(board, JsonUtility.ToJson(f.Sim.Board), "okuma panoyu değiştirmez");
         }
 
-        /// <summary>Ekran kartının KABUL'ü mevcut damga yolundan tek <c>candidate_choose</c> yazar (a = okunan aday); kart kapanır, kabul dizisi başlar.</summary>
+        /// <summary>Ekran kartının KABUL'ü mevcut damga yolundan tek <c>candidate_choose</c> yazar (a = okunan aday); kart kapanır, kapı açılmaz.</summary>
         [Test]
         public void ReadCard_Admit_IsOneChooseCandidate()
         {
@@ -704,7 +666,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(id, f.LastCommand.a, "okunan aday alındı");
             Assert.IsTrue(string.IsNullOrEmpty(f.LastCommand.b));
             Assert.IsFalse(f.Admission.ReadingCard, "kart kapandı");
-            Assert.IsTrue(f.Admission.Busy, "kabul dizisi başladı");
+            Assert.IsFalse(f.Door.Moving, "kapı açılmaz");
             Assert.AreEqual(AdmissionSound.StampPress, f.Sounds.Last(), "damga sesi");
             Assert.IsFalse(f.Admission.ReadStamp(StampChoice.Admit), "kart kapalıyken düğme etkisiz");
             Assert.AreEqual(before + 1, f.Commands);

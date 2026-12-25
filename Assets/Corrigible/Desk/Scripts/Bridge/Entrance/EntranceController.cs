@@ -27,9 +27,9 @@ namespace Corrigible.Desk.Bridge
     /// Giriş dizisi (M3; Ek 4 E1 adım 7, tokens › motion.entrance.m3): kart saate basılır, zil çalar; kart M2'de basıldıysa kamera
     /// damgada M0'a döner (K36), M0'da basıldıysa kıpırdamaz; lambalar önce sağ, sonra sol söner (camları ışıktan yavaş), ardından uzak
     /// dolgu (ortam ışığı ve yansıma onlarla birlikte söner, başlık lekesi yandıkça bir tabanın altına inmez); başlık lekesi önce
-    /// titleHalfLevel'e çıkar, en son söner; ekran #050505'e kararır, ortasında oyunun adının ("CORRIGIBLE", iki dilde aynı) hayaleti belirir (K37); DeskGame (yüklemesi
-    /// tıkla başladı) niyetle (<see cref="GameLaunch"/>) ve damga anıyla açılır, örtü ve hayalet geçişte kalır (<see cref="EntranceVeil"/>),
-    /// K1 masa lambası damgadan deskLampAtS sonra yanınca kalkar (Ek 4 · E1 8d).
+    /// titleHalfLevel'e çıkar, en son söner; ekran #050505'e kararır, ortasında oyunun adının ("CORRIGIBLE", iki dilde aynı) hayaleti belirir (K37); DeskGame ekran kararınca
+    /// yüklenir (menüden girişte donma düzeltmesi), niyetle (<see cref="GameLaunch"/>) ve damga anıyla açılır, örtü ve hayalet geçişte kalır
+    /// (<see cref="EntranceVeil"/>), açılış oturup K1 masa lambası yanınca kalkar (damgadan en erken deskLampAtS; Ek 4 · E1 8d).
     /// </para>
     /// <para>
     /// ÇIKIŞ iki adımdır (MS): ilk tıkta sarı kilit dili kalkar ve kamera kutuya yaklaşır; ikinci tıkta kol iner, lambalar
@@ -332,13 +332,7 @@ namespace Corrigible.Desk.Bridge
             Cursor.visible = false;
             mainSwitch.Cancel();
             GameLaunch.Pending = mode;
-            // Yükleme tıkla başlar; sahne kararınca etkinleşir
-            if (Application.CanStreamedLevelBeLoaded(GameLaunch.DeskScene))
-            {
-                loading = SceneManager.LoadSceneAsync(GameLaunch.DeskScene);
-                loading.allowSceneActivation = false;
-            }
-
+            // DeskGame ekran kararınca yüklenir (EntrySequence)
             stampedAt = -1;
             clock.Punch(mode == GameLaunch.Mode.NewCampaign, null);
             StartCoroutine(EntrySequence());
@@ -364,8 +358,13 @@ namespace Corrigible.Desk.Bridge
         /// (başlık lekesi yandıkça ambientFloor × seviyesinin altına inmez); ÇIKIŞ'ın gösterge lambaları lambalarla söner, dolabınkiler
         /// başlık lekesi yandıkça cabinetIndicatorFloor'da kalır; başlık lekesi sol lambadan titleHalfAtS'e dek yarıya iner, titleAtS'te
         /// titleOffS içinde söner; örtü fadeAtS'te blackS içinde kapanır, hayalet başlık aynı aralıkta belirir; siyahta blackHoldS
-        /// beklenir, örtü hayaletle birlikte <see cref="EntranceVeil"/>'e geçer ve DeskGame etkinleşir (örtü masa lambası yanınca kalkar).
+        /// beklenir, örtü hayaletle birlikte <see cref="EntranceVeil"/>'e geçer, DeskGame yüklenir ve etkinleşir (örtü masa lambası yanınca kalkar).
         /// Kamera <see cref="Stamped"/>'de (K36).
+        /// <para>
+        /// Yükleme ekran kararınca başlar (menüden girişte donma düzeltmesi, 23 Aralık 2026): DeskGame'in yüklemesi (baskının parça kütüphanesi
+        /// dahil, <c>RaidAssetPreload</c>) editörde yükleme kilidini ~1,8 sn tutar; Game view kilidi bekler, kare donar. Yükleme tıkta başlayınca
+        /// kartın saate gidişi ilk karesinde donuyordu. Şimdi uzun kareler hayaletli siyaha düşer; siyah yükleme kadar uzar.
+        /// </para>
         /// </summary>
         IEnumerator EntrySequence()
         {
@@ -407,12 +406,11 @@ namespace Corrigible.Desk.Bridge
             }
 
             yield return new WaitForSecondsRealtime(N("motion.entrance.blackHoldS", 0.05f));
-            if (loading != null)
+            if (Application.CanStreamedLevelBeLoaded(GameLaunch.DeskScene))
             {
-                while (loading.progress < 0.89f) yield return null;
                 // Örtü ve hayalet sahne geçişinde kalır, DeskGame masa lambasını yakınca kalkar (8d tur 25; tasarım: hayalet 1,2 s'ye dek)
                 EntranceVeil.HandOver(fade);
-                loading.allowSceneActivation = true;
+                loading = SceneManager.LoadSceneAsync(GameLaunch.DeskScene);
             }
         }
 

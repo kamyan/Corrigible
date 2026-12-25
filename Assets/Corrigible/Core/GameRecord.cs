@@ -39,7 +39,7 @@ namespace Corrigible.Core
         /// </summary>
         public string map;
         /// <summary>
-        /// Tesis odalarının üretici izi (<see cref="FacilityMaps.FingerprintFor"/>): saha kuralına göre f8s16 veya f16 (sürüm 16, Ek 5: kanat başına tek oda; önce f15/f8s15 bina şartları beşinci aşama, f14/f8s14, f13/f8s13, f12/f8s12, f11/f8s11, f10/f8s10, f8/f9; kayıt 21'den beri
+        /// Tesis odalarının üretici izi (<see cref="FacilityMaps.FingerprintFor"/>): saha kuralına göre f8s18 veya f18 (sürüm 18: donanım ve büyük sandık kalktı; önce f17/f8s17: menfez bir duvarın iki yanında; f16/f8s16 Ek 5: kanat başına tek oda, f15/f8s15 bina şartları beşinci aşama, f14/f8s14, f13/f8s13, f12/f8s12, f11/f8s11, f10/f8s10, f8/f9; kayıt 21'den beri
         /// hiç boş değil). Odalar kayda yazılmaz; üretici değişince sürüm değil iz artar ve izi tutmayan kayıt yüklenmez (<see cref="map"/> kalıbı).
         /// </summary>
         public string facility;
@@ -79,7 +79,7 @@ namespace Corrigible.Core
         }
 
         /// <summary>Kaydın parmak izi bu sürümün tohum ve dengeden ürettiği haritayla aynı (yükleme süzgeci; eksik iz uyuşmaz) ve
-        /// tesis izi bu sürümün tesis üreticisiyle aynı (kayıt 21'den beri iz hep f8/f9; boş izli kayıt reddedilir).</summary>
+        /// tesis izi bu sürümün tesis üreticisiyle aynı (kayıt 21'den beri iz hiç boş değil; boş izli kayıt reddedilir).</summary>
         public static bool MapMatches(GameRecord rec) =>
             rec != null && !string.IsNullOrEmpty(rec.map) && rec.map == WorldMap.FingerprintFor(rec.seed, rec.balance)
             && (rec.facility ?? "") == FacilityMaps.FingerprintFor(rec.balance);

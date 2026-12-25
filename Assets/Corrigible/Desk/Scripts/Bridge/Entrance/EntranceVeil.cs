@@ -6,10 +6,11 @@ namespace Corrigible.Desk.Bridge
 {
     /// <summary>
     /// Menüden masaya geçişin örtüsü (Rev6 M3; Ek 4 · E1 8d tur 25). Tasarımın dizi panosu 3. adımda siyahı ve "CORRIGIBLE" (oyunun adı) hayaletini
-    /// 1,2 s'ye dek gösterir, 4. adımda masa lambası yanar. Menü sahnesi DeskGame etkinleşince (≈ 1,0 s) boşalır; hayalet onunla
+    /// 1,2 s'ye dek gösterir, 4. adımda masa lambası yanar. Menü sahnesi DeskGame etkinleşince (siyahta, yükleme bitince) boşalır; hayalet onunla
     /// gitmesin diye <see cref="EntranceController"/> sahne geçişinden hemen önce örtüyü (Fade ve çocuğu hayalet) çalışma anında kurulan
     /// kendi Overlay tuvaline taşır (<see cref="HandOver"/>; sahneler arası, en üstte). Kayıttan devamda <see cref="SiginakBriefing"/>
-    /// örtüyü masa lambasının yandığı ana bırakır (<see cref="ReleaseAt"/>; damgadan deskLampAtS), yeni harekâtta hemen kaldırır
+    /// örtüyü alır (<see cref="Hold"/>) ve açılışın saati başlayınca masa lambasının yandığı ana bırakır (<see cref="ReleaseAt"/>; damgadan
+    /// deskLampAtS, sahne geç oturursa saatin başından deskAt), yeni harekâtta hemen kaldırır
     /// (<see cref="Release"/>; emir belgeli açılış değişmez, S6). Örtüyü kimse almazsa yeni sahnenin üçüncü karesinde kendiliğinden
     /// kalkar. Sahnede durmaz, Giris ve DeskGame dosyaları değişmez; oyun durumuna dokunmaz.
     /// </summary>
@@ -55,6 +56,12 @@ namespace Corrigible.Desk.Bridge
             current = go.AddComponent<EntranceVeil>();
             current.home = SceneManager.GetActiveScene();
         }
+
+        /// <summary>
+        /// Örtü alınır, kalkış anı sonra verilir (<see cref="ReleaseAt"/>; DeskGame'in açılışı oturunca). Verilmezse en çok
+        /// <paramref name="maxSeconds"/> sonra kalkar.
+        /// </summary>
+        public static void Hold(float maxSeconds) => ReleaseAt(Time.unscaledTime + Mathf.Max(0, maxSeconds));
 
         /// <summary>Örtü <paramref name="unscaledTime"/>'da (Time.unscaledTime) kalkar; o ana dek yeni sahnenin açılışını örter.</summary>
         public static void ReleaseAt(float unscaledTime)

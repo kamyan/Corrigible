@@ -54,7 +54,7 @@ namespace Corrigible.Desk.Tests
                 {
                     int x = rng.Next(8), y = rng.Next(8);
                     var c = Baskin.CellAt(B, x, y);
-                    if (c.Door != 0 || c.Vent != 0 || c.Crate || c.Shutter || c.O != null || Baskin.UnitAt(B, x, y) != null) continue;
+                    if (c.Door != 0 || c.Vent != 0 || c.Shutter || c.O != null || Baskin.UnitAt(B, x, y) != null) continue;
                     switch (rng.Next(3)) { case 0: c.T = "wall"; break; case 1: c.O = new Baskin.Obj { K = "tel", Hp = 1, Max = 1 }; break; default: c.O = new Baskin.Obj { K = "kalas", Hp = 3, Max = 3 }; break; }
                 }
                 var open = OpenTiles(B);

@@ -238,7 +238,7 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void AttackBoard_MarkedDevice_Broken_TraceHover_Spotter_NoDefenceFields()
+        public void AttackBoard_WallMark_TraceHover_Spotter_NoDefenceFields()
         {
             lang = DeskLoc.Instance.Lang;
             DeskLoc.Instance.SetLanguage(DeskLang.Tr);
@@ -248,30 +248,22 @@ namespace Corrigible.Desk.Tests
             sim = FacilityDeskKit.New();
             Assert.IsTrue(sim.MarksOn, "iz alt bayrağı varsayılan açık");
             var next = sim.NextLiberationSector(sim.S.Liberation.CurrentRegion);
-            // Ek 5 (Ek5-S9 a): donanım kanadın tek odasında (saldırı odası)
             var room = sim.FacilityPlan.Wing(next.Id).Single();
-            Assert.IsTrue(room.DeviceAt.HasValue, "saldırı odasında donanım");
-            var d = room.DeviceAt.Value;
-            sim.Facility.Marks.Add(new FacilityMark { Room = room.Id, Kind = FacilityMarks.Device, X = d.X, Y = d.Y, Day = 0 });
-            // Bir yıkık duvar izi (kepenk ve sandık nişi değil)
+            // Bir yıkık duvar izi (kepenk değil)
             Baskin.Pt? wall = null;
             for (int y = 0; y < Baskin.N && wall == null; y++)
                 for (int x = 0; x < Baskin.N && wall == null; x++)
                 {
                     var c = room.PlanCells(1, false)[y, x];
-                    if (c.T == "wall" && !c.Shutter && !c.Crate) wall = new Baskin.Pt(x, y);
+                    if (c.T == "wall" && !c.Shutter) wall = new Baskin.Pt(x, y);
                 }
             sim.Facility.Marks.Add(new FacilityMark { Room = room.Id, Kind = FacilityMarks.Wall, X = wall.Value.X, Y = wall.Value.Y, Day = 0 });
             FacilityDeskKit.StartFirst(sim);
             source.OpenFacilityForValidation(sim);
             Assert.IsFalse(Baskin.IsDefense(B));
             Assert.AreEqual(FacilityMaps.AttackIndex, B.Room.Index);
-            Assert.IsNull(Baskin.CellAt(B, d.X, d.Y).O, "iz donanımı kırık getirdi");
             Assert.AreEqual("floor", Baskin.CellAt(B, wall.Value.X, wall.Value.Y).T, "yıkık duvar zemin");
-            var device = Vm.Targets.Single(t => t.Name == Loc.T(Baskin.ObjNames[room.Device]));
-            Assert.IsTrue(device.Broken);
-            Assert.AreEqual(Loc.T("KIRILDI"), device.Stamp);
-            CollectionAssert.Contains(Vm.Log.Select(l => l.Text).ToList(), Loc.F("Gözcü · önceki baskından: {0}", Loc.F("{0} {1}", 1, "kırık donanım") + ", " + Loc.F("{0} {1}", 1, "yıkık duvar")));
+            CollectionAssert.Contains(Vm.Log.Select(l => l.Text).ToList(), Loc.F("Gözcü · önceki baskından: {0}", Loc.F("{0} {1}", 1, "yıkık duvar")));
             FacilityDeskKit.Calm(B);
             var occupant = Baskin.UnitAt(B, wall.Value.X, wall.Value.Y);
             if (occupant != null) { var free = FreeNeighbor(B, wall.Value, true); Put(occupant, free.X, free.Y); }

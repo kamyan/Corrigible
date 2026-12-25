@@ -12,8 +12,9 @@ namespace Corrigible.Desk.Bridge
     /// <summary>
     /// Kapı ve kabul akışı (Revizyon 3 · Aşama 6, R9/R17; PLAN §1.3–§1.5, §1.11, §1.13, §1.14): K8/K8A/K8R pozları ve geri zinciri,
     /// vuruş algısı (canlı oyunda grup değişince bir kez; yüklemede yok), tezgâh durumu, damga olaylarından Core komutları
-    /// (<c>GameController.ExecuteBoardCommand</c>), kabul dizisi (kapı), sesler, "KAPI" teleksi, kayıttan devamda animasyonsuz kurulum.
-    /// Kartlı oyunda kapının tek sahibi.
+    /// (<c>GameController.ExecuteBoardCommand</c>), karar dizisi (tezgâh), sesler, "KAPI" teleksi, kayıttan devamda animasyonsuz kurulum.
+    /// Kartlı oyunda kapının tek sahibi. Kapı açılmaz (24 Aralık 2026, geliştiricinin isteği): KABUL'de kamera kapıya dönmez, çark ve
+    /// kanat oynamaz, açılış ve kapanış sesi çalmaz; kapıdan yalnız vuruş ve vuruş lambası kalır.
     /// <para>
     /// KOS aşama 2 (aday grubu): kapıda 2–3 aday kartı ve grup fişi durur. Simülasyonu yalnız iki komutla değiştirir:
     /// <c>ChooseCandidate</c> (KABUL damgası bir karta; dolu sığınakta fişte işaretlenen kişiyle) ve <c>PassCandidates</c> (GERİ ÇEVİR
@@ -44,7 +45,7 @@ namespace Corrigible.Desk.Bridge
         [Tooltip("Kapı satırı (KAPI: grubun gelişi ya da gidişi), kapanış teleksinden sonra.")]
         [SerializeField] TelexFeed telex;
         [Header("Kapı")]
-        [Tooltip("Kanat, çark, vuruş lambası, merdiven ışığı (kabul dizisi kapıyı burada açar).")]
+        [Tooltip("Kapı: vuruş ve vuruş lambası (kartlı oyunda kanat açılmaz).")]
         [SerializeField] DoorProp door;
         [Tooltip("Kapının eski denetleyicisi: kartlı oyunda Visit/Reopen buraya gelir, Busy buradan okunur.")]
         [SerializeField] SiginakDoor doorController;
@@ -66,7 +67,8 @@ namespace Corrigible.Desk.Bridge
         [Tooltip("Aday kartının ekran kartı (SiginakHud/Aday okuma kartı). Boşsa okuma durumu yine tutulur (testler).")]
         [SerializeField] CandidateReadCardView readCard;
 
-        enum Sequence { None, Admit, Out }
+        /// <summary>Karar dizisi: KABUL ve GERİ ÇEVİR'de aynı (istasyonun çekmece ve katlanış dizisi sürerken masa kilitli).</summary>
+        enum Sequence { None, Decision }
 
         readonly AdmissionUi ui = new AdmissionUi();
         readonly List<(string title, string body)> pendingTelex = new List<(string, string)>();
@@ -82,11 +84,8 @@ namespace Corrigible.Desk.Bridge
         string readId;
 
         Sequence sequence;
-        StampChoice sequenceChoice;
-        DecisionTimeline timeline;
         int sequenceId;
-        float sequenceT, openedAt, closedAt;
-        bool stationDone, cameraMoved, doorOpened, leafSounded, doorClosed;
+        bool stationDone;
 
         Simulation Sim => game != null ? game.Sim : null;
         /// <summary>Kapıda bekleyen aday grubunun anahtarı; grup yoksa (ya da harekât bittiyse) null.</summary>
@@ -197,7 +196,7 @@ namespace Corrigible.Desk.Bridge
                 // Vuruş lambası kartlı oyunda burada: aday ya da kapıya bırakılmış belge varken amber (vuruş parlamaları Knock'ta), yoksa
                 // sönük. Eski denetleyicinin yükleme sıfırlaması (ResetClosed) bir kare sonra düzelir.
                 bool waiting = GroupKey != null || DeliveryWaiting;
-                if (door.Knocking != waiting && sequence != Sequence.Admit) door.SetKnocking(waiting);
+                if (door.Knocking != waiting) door.SetKnocking(waiting);
             }
             ReadSequenceInput();
             Advance(Time.unscaledDeltaTime);
@@ -226,13 +225,12 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>
-        /// Diziyi ve teleks satırını <paramref name="dt"/> kadar ilerletir (edit modda testler sürer). Kapının kendi hareketini
-        /// <see cref="DoorProp"/> sürer.
+        /// Diziyi ve teleks satırını ilerletir (edit modda testler sürer). Karar dizisinin süresi istasyonundur: istasyon bitirince
+        /// dizi de biter (<paramref name="dt"/> okunmaz; çağıranların imzası için durur).
         /// </summary>
         public void Advance(float dt)
         {
-            if (dt < 0) dt = 0;
-            if (sequence != Sequence.None) StepSequence(dt);
+            if (sequence != Sequence.None && stationDone) EndSequence(true);
             FlushTelex();
         }
 
@@ -420,7 +418,7 @@ namespace Corrigible.Desk.Bridge
 
         void PoseChanged(SiginakPose pose)
         {
-            // Ekran kartı yalnız K8A'da açık kalır (2/3/F/Home, MASA, kabul dizisi)
+            // Ekran kartı yalnız K8A'da açık kalır (2/3/F/Home, MASA)
             if (ReadingCard && pose != SiginakPose.Admission) CloseReadCard(false);
             if (!InFamily(pose))
             {
@@ -559,8 +557,8 @@ namespace Corrigible.Desk.Bridge
         /// <summary>
         /// Damga basıldı. KABUL: <c>ChooseCandidate</c> (<paramref name="candidateId"/>; dolu sığınakta fişte işaretli kişi aynı komutla
         /// yollanır). GERİ ÇEVİR: <c>PassCandidates</c>. Core denetimi önce; ret komutsuz <c>Deny</c>, damga rafına. Başarıda iz kartta /
-        /// fişte kalır ve karar dizisi başlar: KABUL'de kâğıtlar çekmeceye, kamera K8'e, tezgâh katlanır, sonra çark, kanat, bekleme,
-        /// kapanış; GERİ ÇEVİR'de istasyonun çekmece dizisi (kapı açılmaz). Başka seçim komutsuz reddedilir. İşlediyse true.
+        /// fişte kalır ve karar dizisi başlar: iki kararda da istasyonun çekmece dizisi (kâğıtlar çekmeceye, tezgâh katlanır); kapı
+        /// açılmaz, kamera yerinde kalır. Başka seçim komutsuz reddedilir. İşlediyse true.
         /// </summary>
         public bool PressStamp(StampChoice choice, string candidateId)
         {
@@ -608,15 +606,10 @@ namespace Corrigible.Desk.Bridge
 
         void StartSequence(StampChoice choice)
         {
-            sequence = choice == StampChoice.Admit ? Sequence.Admit : Sequence.Out;
-            sequenceChoice = choice;
-            timeline = DecisionTimeline.From(SiginakTheme.Active);
-            sequenceT = openedAt = closedAt = 0;
-            cameraMoved = doorOpened = leafSounded = doorClosed = false;
+            sequence = Sequence.Decision;
             stationDone = station == null;
             int id = ++sequenceId;
             if (rig != null && !rig.Locked) { rig.Locked = true; lockedByMe = true; }
-            if (door != null && sequence == Sequence.Admit) door.SetKnocking(false);
             ApplyInteractive();   // dizi: hepsi etkileşimsiz
             if (station != null) station.PlayDecision(choice, () => { if (id == sequenceId) stationDone = true; });
             // Komut basışta yazıldı: istasyon dizisi bitince uygulanacak son görüntü komuttan SONRAKİ durumdur (aday yok). Dizi
@@ -627,55 +620,12 @@ namespace Corrigible.Desk.Bridge
                 var after = AdmissionSnapshotBuilder.Build(Sim, ui);
                 if (after != null) station.Bind(after, true);
             }
-            // İstasyon dizisi anında bittiyse (istasyon yok ya da modeli bağlı değil: kabuk/test) GERİ ÇEVİR'in de ilk adımı bu karede biter
-            if (sequence == Sequence.Out && stationDone) EndSequence(true);
+            // İstasyon dizisi anında bittiyse (istasyon yok ya da modeli bağlı değil: kabuk/test) dizi bu karede biter
+            if (stationDone) EndSequence(true);
         }
 
-        void StepSequence(float dt)
-        {
-            sequenceT += dt;
-            if (sequence == Sequence.Out)
-            {
-                if (stationDone) EndSequence(true);
-                return;
-            }
-            var t = timeline;
-            if (!cameraMoved && sequenceT >= t.DocsS)
-            {
-                cameraMoved = true;
-                if (rig != null && rig.Current != SiginakPose.Door) rig.Focus(SiginakPose.Door);
-            }
-            if (!doorOpened && stationDone && sequenceT >= t.OpenAtS)
-            {
-                doorOpened = true;
-                openedAt = sequenceT;
-                // Koridor boş: ziyaretçi listesi yok (siluet gizli)
-                if (door != null) door.SetOpen(true, null, 1, false, t.WheelS, t.LeafS);
-            }
-            if (doorOpened && !leafSounded && sequenceT >= openedAt + t.WheelS)
-            {
-                leafSounded = true;
-                Play(AdmissionSound.Open);
-            }
-            if (doorOpened && !doorClosed && sequenceT >= openedAt + t.WheelS + t.LeafS + t.HoldS)
-            {
-                doorClosed = true;
-                closedAt = sequenceT;
-                if (door != null) door.SetOpen(false);
-                Play(AdmissionSound.Close);
-            }
-            if (doorClosed && (door == null || !door.Moving || sequenceT >= closedAt + t.CloseCapS)) EndSequence(true);
-        }
-
-        /// <summary>Dizi sona atlar (Esc, sağ tık, aileden çıkış): kapı kapalı, kamera dizinin son pozunda, istasyon son durumunda.</summary>
-        void Skip()
-        {
-            if (sequence == Sequence.None) return;
-            bool admit = sequence == Sequence.Admit;
-            if (admit && door != null) door.ResetClosed();
-            if (admit && rig != null && rig.Current != SiginakPose.Door && InFamily(rig.Current)) rig.Snap(SiginakPose.Door);
-            EndSequence(false);
-        }
+        /// <summary>Dizi sona atlar (Esc, sağ tık, aileden çıkış): istasyon son durumunda, kamera olduğu pozda.</summary>
+        void Skip() => EndSequence(false);
 
         void EndSequence(bool animate)
         {
@@ -733,43 +683,8 @@ namespace Corrigible.Desk.Bridge
                 case AdmissionSound.Deny: return Cue.BoardDeny;
                 case AdmissionSound.DocDrop: return Cue.PaperSlide;
                 case AdmissionSound.Knock: return Cue.DoorKnock;
-                case AdmissionSound.Open: return Cue.DoorOpen;
-                case AdmissionSound.Close: return Cue.DoorClose;
                 default: return Cue.BoardDeny;
             }
-        }
-    }
-
-    /// <summary>
-    /// Kabul dizisinin zaman çizelgesi (PLAN §1.11; süreler <c>admission.motion</c> ve <c>_local_a6</c>), t = 0 basışın sonu: aday kâğıtları
-    /// çekmeceye (<see cref="DocsS"/> = <c>drawerS</c>), kamera K8'e, tezgâh katlanır (<see cref="FoldS"/> = lamba + kanat + konsollar),
-    /// kanat açılmadan önce katlanış biter (<see cref="OpenAtS"/>); çark <see cref="WheelS"/>, kanat <see cref="LeafS"/>, açık bekleme
-    /// <see cref="HoldS"/>, sonra kapanış.
-    /// </summary>
-    public readonly struct DecisionTimeline
-    {
-        public readonly float DocsS, FoldS, WheelS, LeafS, HoldS;
-        /// <summary>Kapanış başladıktan sonra kapının oturmasını bekleme sınırı (kapı bağlı değilse ya da hiç durmazsa).</summary>
-        public readonly float CloseCapS;
-
-        public DecisionTimeline(float docsS, float foldS, float wheelS, float leafS, float holdS, float closeCapS)
-        {
-            DocsS = docsS; FoldS = foldS; WheelS = wheelS; LeafS = leafS; HoldS = holdS; CloseCapS = closeCapS;
-        }
-
-        /// <summary>Çark dönmeye başlar: kâğıtlar çekmecede ve tezgâh katlı (kanat açılırken tezgâh katlı, R9_open; eleştiri 3).</summary>
-        public float OpenAtS => DocsS + FoldS;
-        /// <summary>Kanat kapanmaya başlar.</summary>
-        public float CloseAtS => OpenAtS + WheelS + LeafS + HoldS;
-
-        public static DecisionTimeline From(SiginakTheme theme)
-        {
-            float N(string key, float fallback) => theme != null ? theme.NumberOf(key, fallback) : fallback;
-            float fold = N("admission.motion.lampS", 0.08f) + N("admission.motion.counterFoldS", 0.35f) + N("admission.motion.counterBracketS", 0.15f);
-            // Kapanış: kanat 0,6 s + çark; kapı bağlıysa durması beklenir, bu yalnız üst sınır
-            float cap = N("motion.doorLeafS", 0.8f) + N("motion.doorWheelS", 0.5f);
-            return new DecisionTimeline(N("admission.motion.drawerS", 0.35f), fold, N("admission.motion.admitWheelS", 0.5f),
-                N("admission.motion.admitLeafS", 0.8f), N("admission.motion.admitHoldS", 0.6f), cap);
         }
     }
 }

@@ -170,7 +170,6 @@ namespace Corrigible.Desk.Bridge
         {
             FacilityMarks.Wall => c.T == "floor" && !c.Shutter,
             FacilityMarks.Shutter => c.Shutter && c.T == "floor",
-            FacilityMarks.Device => c.O == null,
             FacilityMarks.Cool or FacilityMarks.Spawner => c.O == null,
             _ => c.O?.K == m.Kind,
         };
@@ -187,14 +186,6 @@ namespace Corrigible.Desk.Bridge
         public static List<RaidCardRow> TraceRows(Baskin.BState B, int x, int y) =>
             AppliedMarks(B).Where(m => m.X == x && m.Y == y).Take(1)
                 .Select(m => new RaidCardRow { Icon = "ic_eye_s", Text = Loc.F("Önceki baskından: {0}", FacilityDefenseText.KindName(m.Kind)) }).ToList();
-
-        /// <summary>Gidişte izle kırık gelen donanım (emirde donanım izi ve karesi boş): hedef verisinde "KIRILDI" satırı. Yoksa null.</summary>
-        public static Baskin.Pt? MarkedDevice(Baskin.BState B)
-        {
-            if (B?.Room?.Device == null || B.Escape || !(B.Room.DeviceAt is Baskin.Pt d)) return null;
-            if (Baskin.CellAt(B, d.X, d.Y).O != null) return null;
-            return AppliedMarks(B).Any(m => m.Kind == FacilityMarks.Device) ? d : (Baskin.Pt?)null;
-        }
 
         /// <summary>Savunmada gelecek tur gelecek makinelerin tahmini kareleri (Core <see cref="Baskin.DefenseIncoming"/>; tahtada "robot
         /// gelecek" işareti). Savunma değilse boş.</summary>

@@ -248,7 +248,7 @@ namespace Corrigible.Desk.Tests
             finally { Object.DestroyImmediate(owner); }
         }
 
-        /// <summary>Başlığın rengi türden (PROMPT §3.7): makine, hedef ve kopya dolabı kırmızı; ekip ve telsiz istasyonu yeşil; boş kare, donanım ve
+        /// <summary>Başlığın rengi türden (PROMPT §3.7): makine, hedef ve kopya dolabı kırmızı; ekip ve telsiz istasyonu yeşil; boş kare ve
         /// engel açık. Anahtar yalnız bakım robotunda; kalkan zırhlı birimde ve hedef dolapta.</summary>
         [Test]
         public void Data_ToneIconAndShieldPerKind()
@@ -262,7 +262,7 @@ namespace Corrigible.Desk.Tests
                 var tile = Enumerable.Range(0, 64).Select(i => new Vector2Int(i % 8, i / 8)).First(t => Baskin.CellAt(b, t.x, t.y).T == "floor" && Baskin.CellAt(b, t.x, t.y).O == null && Baskin.UnitAt(b, t.x, t.y) == null);
                 Assert.AreEqual((RaidInspectTone.Plain, false, false), Read(tile), "boş kare");
                 foreach (var (kind, tone, shield) in new[] { ("node", RaidInspectTone.Ai, true), ("core", RaidInspectTone.Ai, true), ("spawner", RaidInspectTone.Ai, false), (Baskin.StationKind, RaidInspectTone.Station, false),
-                             ("cool", RaidInspectTone.Plain, false), ("pano", RaidInspectTone.Plain, false), ("tel", RaidInspectTone.Plain, false) })
+                             ("cool", RaidInspectTone.Plain, false), ("tel", RaidInspectTone.Plain, false) })
                 { Baskin.CellAt(b, tile.x, tile.y).O = new Baskin.Obj { K = kind, Hp = 1, Max = 1 }; Assert.AreEqual((tone, false, shield), Read(tile), kind); }
                 var robot = b.Units.First(u => u.Side == 'e'); string type = robot.Type; int armor = robot.Armor; robot.Armor = 0;
                 robot.Type = "bakim"; Assert.AreEqual((RaidInspectTone.Ai, true, false), Read(new Vector2Int(robot.X, robot.Y)), "bakım robotu");

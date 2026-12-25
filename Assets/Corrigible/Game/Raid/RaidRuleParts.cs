@@ -24,8 +24,6 @@ namespace Corrigible.Game.Raid
         [Tooltip("Oluktaki kızgın bakım robotunun gövde inişi (ruleObjects.troughSinkU; tasarımın A3'ü).")]
         [Min(0)] public float troughSink = 0.1f;
 
-        [Tooltip("CO₂ memesi (VERITY): tavandan iner, karesi boş kalır; levhası A ya da B.")]
-        public RaidRuleObject nozzle;
         [Tooltip("Asansör durağı (SOLACE): kuyu, kapılar, kabin; göstergesi A ya da B.")]
         public RaidRuleObject lift;
         [Tooltip("Konteyner yerde (TESSEL).")]

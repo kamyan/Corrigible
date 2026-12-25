@@ -18,7 +18,9 @@ namespace Corrigible.Desk.Tests
     /// yoldan. Ekran görüntüleri Temp/wall_crack_1.png ve Temp/wall_crack_2.png. 23 Aralık 2026: sabotajla duvara itilen dron duvarı hemen
     /// (oyuncu evresinde) çatlatır, ikinci çarpma yıkar; önizleme kartı bunu söyler (Temp/wall_slam_1.png, Temp/wall_slam_2.png).
     /// Duvar hasarı (SonSalter_DuvarHasari, 23 Aralık 2026): modeli olan kitte ilk vuruş çatlak çizgisi yerine hasarlı modeli koyar, yıkılan
-    /// duvarın yerinde kendi türünün yıkık modeli durur (<see cref="Hit"/>, <see cref="Broke"/>).
+    /// duvarın yerinde kendi türünün yıkık modeli durur (<see cref="Hit"/>, <see cref="Broke"/>). 24 Aralık 2026: hedefi hattan çekilen
+    /// (itilmeyen) dron da önündeki duvara ateş eder; ok ve tehlike işareti duvarda, vuruş duvarı çatlatır (Temp/wall_escape_1.png,
+    /// Temp/wall_escape_2.png).
     /// </summary>
     public sealed class FacilityWallCrackPlayTests
     {
@@ -159,6 +161,65 @@ namespace Corrigible.Desk.Tests
             Broke(board, wx, wy, iso);
             yield return BoardPlayKit.Frames(4);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/wall_crack_2.png"));
+            yield return BoardPlayKit.Frames(3);
+        }
+
+        /// <summary>24 Aralık 2026: dron EMP uzmanına nişanlı, arkasında duvar; uzman gerçek tıkla hattan çekilir. Dron itilmez, ateşini tutmaz:
+        /// ok ve tehlike duvara geçer, makine evresinde duvar çatlar.</summary>
+        [UnityTest, Timeout(480000)]
+        public IEnumerator EscapedTarget_DroneFiresAhead_CracksTheWall()
+        {
+            yield return K.OpenRaid();
+            var src = K.Live;
+            var board = K.Board;
+            yield return K.Settle(src, "kurulum öncesi");
+            K.Calm(src); K.Floor(src); K.Park(src);
+            src.State.Ev = null;
+            yield return K.Settle(src, "kurulum");
+            var B = src.State;
+            var spot = Spot(B);
+            Assert.IsTrue(spot.HasValue, "kurulumun yeri");
+            var (ox, oy) = spot.Value;
+            var drone = Stage(src, null, ox, oy);
+            var emp = K.Team(src, "emp");
+            K.Put(emp, ox + 1, oy + 2); emp.Moved = emp.Acted = false;
+            int wx = ox + 1, wy = oy + 3;
+            Baskin.CellAt(B, wx, wy).T = "wall";
+            src.ClearHover();
+            yield return K.Settle(src, "duvar, dron ve hedef");
+            Assert.IsTrue(board.TileIsWall(wx, wy), "duvar karosu kuruldu");
+            var iv = Baskin.Intents(src.State).Single(i => i.Unit == drone.Id);
+            Assert.AreEqual((ox + 1, oy + 2), (iv.TargetX, iv.TargetY), "ok uzmana");
+            Assert.IsFalse(iv.Ahead);
+
+            // Uzman gerçek tıkla hattan çekilir: dron itilmeden önündeki duvara döner
+            src.Select(K.Letter(emp));
+            K.ClickTile(ox + 2, oy + 2);
+            yield return K.Settle(src, "hattan çekilme");
+            emp = K.Team(src, "emp");
+            Assert.AreEqual((ox + 2, oy + 2), (emp.X, emp.Y), "uzman yürüdü");
+            drone = src.State.Units.First(u => u.Id == drone.Id);
+            iv = Baskin.Intents(src.State).Single(i => i.Unit == drone.Id);
+            Assert.IsTrue(iv.Ahead && !iv.Pushed && !iv.Held && !iv.TargetNone, "hedefi kaçan dron ateşini tutmaz");
+            Assert.AreEqual((wx, wy), (iv.TargetX, iv.TargetY), "ok duvara");
+            src.ClearHover();
+            int empHp = emp.Hp + emp.Armor;
+            var marks = src.MarksFor(src.Current);
+            Assert.IsTrue(marks.Arrows.Contains((drone.X, drone.Y, wx, wy)), "tahtada ok duvara");
+            Assert.IsTrue(marks.Danger.Contains(wy * Baskin.N + wx), "duvar tehlikede");
+            yield return BoardPlayKit.Frames(4);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/wall_escape_1.png"));
+            yield return BoardPlayKit.Frames(3);
+
+            yield return K.EndTurnConfirmed(src);
+            B = src.State;
+            Assert.AreEqual(1, Baskin.CellAt(B, wx, wy).WallHits, "çatladı");
+            Hit(board, wx, wy);
+            Assert.IsTrue(B.Log.Any(l => l.Text == Loc.F("{0} duvara vurdu: duvar çatladı.", Baskin.UnitName(drone))), "telsiz satırı");
+            var after = K.Team(src, "emp");
+            Assert.AreEqual(empHp, after.Hp + after.Armor, "kaçan vurulmadı");
+            yield return BoardPlayKit.Frames(4);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(Application.dataPath, "../Temp/wall_escape_2.png"));
             yield return BoardPlayKit.Frames(3);
         }
 

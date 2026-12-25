@@ -12,7 +12,7 @@ namespace Corrigible.Game.Raid
     /// durakları, konteyner. Durumdan okur (kare bayrakları, olayın yerleri, olay işaretleri), bir şey yazmaz. Tahta (<see cref="RaidBoard3D"/>)
     /// ve kit önizlemesi aynı sınıfı kullanır. Dolu kareli nesneler (varil, kereste, robot kol, kalas, hurda, çekirdek) burada değil:
     /// onlar Core nesnesidir, <see cref="RaidPieceLibrary.Object(string)"/>'ten gelir.
-    /// <para>Savunmada olay durumu yoktur, kare bayrakları kalır: oluk, havuz, (durmuş) bant ve yerdeki konteyner çizilir; duraklar ve memeler
+    /// <para>Savunmada olay durumu yoktur, kare bayrakları kalır: oluk, havuz, (durmuş) bant ve yerdeki konteyner çizilir; duraklar
     /// çizilmez, yerleri durumda yok.</para>
     /// </summary>
     public sealed class RaidRuleModels
@@ -25,7 +25,7 @@ namespace Corrigible.Game.Raid
         readonly Func<float, float, Vector3> at;
         readonly Vector3 toCamera;
         readonly List<GameObject> ground = new List<GameObject>();
-        readonly RaidRuleObject[] lifts = new RaidRuleObject[2], nozzles = new RaidRuleObject[2];
+        readonly RaidRuleObject[] lifts = new RaidRuleObject[2];
         string groundKey, cloudKey;
         GameObject cloud;
         RaidRuleObject container, hanging;
@@ -45,11 +45,10 @@ namespace Corrigible.Game.Raid
         public RaidRuleObject Container => container;
         public RaidRuleObject Hanging => hanging;
         public IReadOnlyList<RaidRuleObject> Lifts => lifts;
-        public IReadOnlyList<RaidRuleObject> Nozzles => nozzles;
         public GameObject Cloud => cloud;
-        /// <summary>Karedeki nesnenin kural etiketi yüksekliği (meme, durak, konteyner); nesne yoksa 0.</summary>
+        /// <summary>Karedeki nesnenin kural etiketi yüksekliği (durak, konteyner); nesne yoksa 0.</summary>
         public float LabelTop(int key) =>
-            lifts.Concat(nozzles).Append(container).Append(hanging).Where(o => o != null && o.Cell != null && o.Cell.Y * Baskin.N + o.Cell.X == key).Select(o => o.RuleLabelTop).DefaultIfEmpty(0).Max();
+            lifts.Append(container).Append(hanging).Where(o => o != null && o.Cell != null && o.Cell.Y * Baskin.N + o.Cell.X == key).Select(o => o.RuleLabelTop).DefaultIfEmpty(0).Max();
         /// <summary>Oluk, havuz ve bantların kökleri.</summary>
         public IReadOnlyList<GameObject> Ground => ground;
 
@@ -60,7 +59,7 @@ namespace Corrigible.Game.Raid
             if (parts == null || root == null || B == null) return;
             SyncGround(B);
             SyncCloud(B);
-            SyncStops(B, nozzles, parts.nozzle, "bulut", _ => 0);
+            // Söndürme memesinin tavandan sarkan modeli yok (25 Aralık 2026, geliştirici): karesini zemindeki işaret gösterir
             SyncStops(B, lifts, parts.lift, "kabin", k => LiftYaw(B, k));
             ShowCabin(B, B.Ev?.Id == "kabin" ? B.Ev.Mode : -1);
             SyncContainer(B, hazards);
@@ -269,7 +268,7 @@ namespace Corrigible.Game.Raid
                 int bx = x + dx, by = y + dy;
                 if (bx < 0 || by < 0 || bx >= Baskin.N || by >= Baskin.N) continue;
                 var c = Baskin.CellAt(B, bx, by);
-                if (units.Contains(by * Baskin.N + bx) || RaidBoard3D.Tagged(B, c.O) || c.Crate && !B.CrateOpen || B.CargoX == bx && B.CargoY == by) return true;
+                if (units.Contains(by * Baskin.N + bx) || RaidBoard3D.Tagged(B, c.O) || B.CargoX == bx && B.CargoY == by) return true;
                 if (marks != null) foreach (var m in marks) if (m.x == bx && m.y == by && m.kind != RaidDesignMarkLayer.Kind.Vent) return true;
             }
             return false;

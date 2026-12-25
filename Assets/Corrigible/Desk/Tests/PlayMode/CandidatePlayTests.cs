@@ -350,8 +350,8 @@ namespace Corrigible.Desk.Tests
         // ================================================================== (b) KABUL bir karta
 
         /// <summary>
-        /// (b) KABUL damgası raftan ikinci karta sürüklenir: tam bir <c>candidate_choose</c> (a = aday, b boş), iz kartta, kapı açılır, kişi
-        /// panoda Boşta'da; öteki aday "notchosen" olarak gider, tezgâh katlanır.
+        /// (b) KABUL damgası raftan ikinci karta sürüklenir: tam bir <c>candidate_choose</c> (a = aday, b boş), iz kartta, kişi panoda Boşta'da;
+        /// öteki aday "notchosen" olarak gider, tezgâh katlanır. Kapı açılmaz ve kamera K8A'da kalır (24 Aralık 2026).
         /// </summary>
         [UnityTest]
         public IEnumerator Admit_StampOnCard_CandidateChoose_PersonIdleOnBoard()
@@ -365,11 +365,13 @@ namespace Corrigible.Desk.Tests
             var mark = ShiftPlayKit.Mark();
             yield return K.DragStamp(StampChoice.Admit, s => CardDropScreen(s, pick));
             yield return BoardPlayKit.WaitFor(() => sounds.Count(AdmissionSound.StampPress) > 0, 2, "basış olmadı (" + sounds + ")");
+            Assert.IsTrue(K.Admission.Busy, "karar dizisi sürüyor (istasyonun dizisi)");
+            Assert.IsTrue(Rig.Locked, "dizide kamera kilitli");
             bool sawMark = false, sawOpen = false, sawOther = false;
             yield return WaitSequence(() =>
             {
                 sawMark |= face.ImpressionVisible;
-                sawOpen |= K.Door.LeafDegrees > 1f;
+                sawOpen |= K.Door.LeafDegrees > 0f || K.Door.Moving;
                 for (int i = 0; i < n; i++) if (i != pick) sawOther |= View.CardFace(i).ImpressionVisible;
             });
 
@@ -382,7 +384,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("candidate_choose", Sim.Record.commands[Sim.Record.commands.Count - 1].kind, "kaydın son komutu");
             Assert.IsTrue(sawMark, "KABUL izi seçilen kartta göründü");
             Assert.IsFalse(sawOther, "iz yalnız seçilen kartta");
-            Assert.IsTrue(sawOpen, "KABUL'de kapı açılır");
+            Assert.IsFalse(sawOpen, "KABUL'de kapı açılmaz: çark ve kanat oynamaz");
 
             Assert.AreEqual(0, Adm.Group.Count, "kapı boş");
             Assert.AreEqual(before + 1, Alive, "sığınağa bir kişi eklendi");
@@ -390,17 +392,44 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(id, person.Id, "kişi panoya eklendi");
             Assert.AreEqual("rest", person.Job, "Boşta'da");
             Assert.AreEqual(n - 1, Adm.Passed.Count(p => p.Kind == "notchosen" && p.Shift == day), "öteki adaylar seçilmedi olarak gitti");
-            Assert.AreEqual(SiginakPose.Door, Rig.Current, "kabulde kamera K8'e döner");
+            Assert.AreEqual(SiginakPose.Admission, Rig.Current, "kabulde kamera K8A'da kalır");
             Assert.AreEqual(CounterState.Folded, St.Counter, "tezgâh kapandı");
             Assert.IsFalse(View.Shown, "aday kâğıtları kalktı");
             Assert.IsFalse(K.Door.Knocking, "vuruş lambası sönük");
-            Assert.IsFalse(K.Door.IsOpen, "kapı kapandı");
+            Assert.IsFalse(K.Door.IsOpen, "kapı kapalı");
 
             yield return BoardPlayKit.EnterBoard();
             yield return BoardPlayKit.Frames(2);
             var board = BoardPlayKit.Board.Last;
             CollectionAssert.Contains(board.DeckOrder, id, name + " Boşta destesinde (" + string.Join(", ", board.DeckOrder) + ")");
             Assert.IsNotNull(BoardPlayKit.Board.CardFor(id), "kartı panoda");
+        }
+
+        // ================================================================== (b2) KABUL dizisi sürerken Esc
+
+        /// <summary>
+        /// Karar dizisi sürerken Esc diziyi sona atlatır: akış meşgul değil, kamera kilidi bırakılmış, kamera K8A'da, kapı kapalı; ikinci
+        /// komut yazılmaz (24 Aralık 2026: dizi yalnız istasyonun dizisidir, kapı açılmaz; tezgâhın o anki hâli burada sınanmaz).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Admit_EscDuringSequence_SkipsToEnd_ReleasesTheRig()
+        {
+            yield return LiveGroup();
+            yield return ToCounter();
+            int pick = Adm.Group.Count - 1;
+            Logs();
+            var mark = ShiftPlayKit.Mark();
+            yield return K.DragStamp(StampChoice.Admit, s => CardDropScreen(s, pick));
+            yield return BoardPlayKit.WaitFor(() => sounds.Count(AdmissionSound.StampPress) > 0, 2, "basış olmadı (" + sounds + ")");
+            Assert.IsTrue(K.Admission.Busy, "karar dizisi sürüyor");
+            Assert.IsTrue(Rig.Locked, "dizide kamera kilitli");
+            yield return BoardPlayKit.PressKey(UnityEngine.InputSystem.Key.Escape);
+            Assert.IsFalse(K.Admission.Busy, "Esc diziyi sona atlattı");
+            Assert.IsFalse(Rig.Locked, "kamera kilidi bırakıldı");
+            Assert.AreEqual(SiginakPose.Admission, Rig.Current, "kamera K8A'da kaldı");
+            Assert.IsFalse(K.Door.Moving || K.Door.IsOpen, "kapı kapalı");
+            Assert.AreEqual(1, Since(mark).Count, "tek komut: " + ShiftPlayKit.Describe(Since(mark)));
+            yield return WaitSequence();
         }
 
         // ================================================================== (c) GERİ ÇEVİR fişe
@@ -435,7 +464,6 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(sawMark, "GERİ ÇEVRİLDİ izi fişte göründü");
             Assert.IsFalse(sawCardMark, "kartlarda iz yok");
             Assert.IsFalse(sawOpen, "geri çevirmede kapı açılmaz");
-            Assert.AreEqual(0, sounds.Count(AdmissionSound.Open), "kapı sesi yok");
 
             Assert.AreEqual(0, Adm.Group.Count, "kapı boş");
             Assert.AreEqual(before, Alive, "kimse eklenmedi");

@@ -457,7 +457,7 @@ namespace Corrigible.Tests
                         {
                             var c = c2.Cells[t.Y, t.X];
                             Assert.AreEqual("wall", c.T);
-                            Assert.IsFalse(c.Shutter || c.Crate, room.Id);
+                            Assert.IsFalse(c.Shutter, room.Id);
                         }
                         // Plan = tahta (bina planının kopyası aynı kaplamayı uygular)
                         bool ev = events && room.Event != null;
@@ -630,7 +630,7 @@ namespace Corrigible.Tests
             if (kind == "blast") Place(BySlot(B, 0), Pt(at.X + 1, at.Y));
             Assert.IsTrue(Baskin.EndTurn(B));
             var o = B.Cells[objAt.Y, objAt.X].O;
-            Assert.AreEqual(counters[2] >= 1 && (objK == "tel" || objK == "kalas" && counters[2] >= 2) && kind == "blast", B.FxList.Any(f => f.K == "cut"), type + " " + objK);
+            Assert.AreEqual(counters[2] >= 1 && (objK == "tel" || objK == "kalas" && counters[2] >= 2) && kind != "shoot", B.FxList.Any(f => f.K == "cut"), type + " " + objK);
             return o == null ? -1 : o.Hp;
         }
 
@@ -638,13 +638,14 @@ namespace Corrigible.Tests
         public void Cutter_MachineIntents_WireAndPlank()
         {
             int W = DirOf(new[] { -1, 0 });
-            // Makine engele nişan almaz (kayıt 27): yakın vuruş ve havan ateşini tutar, önlem kademesinden bağımsız
-            foreach (var lv in new[] { Lv(), Lv(orme: 1), Lv(orme: 2) })
+            // Makine engele nişan almaz (kayıt 27), ama hattında hedef yoksa önündekine vurur (24 Aralık 2026): yakın vuruş 2, havan 1; kesici
+            // kol tele 1. kademeden, kalasa 2. kademede +1. Tel atışı durdurmaz: atış boşa gider
+            foreach (var (lv, o) in new[] { (Lv(), 0), (Lv(orme: 1), 1), (Lv(orme: 2), 2) })
             {
-                Assert.AreEqual(3, MachineHit(lv, "bakim", "melee", W, Pt(4, 3), "tel", Pt(3, 3), 3));
-                Assert.AreEqual(3, MachineHit(lv, "bakim", "melee", W, Pt(4, 3), "kalas", Pt(3, 3), 3));
-                Assert.AreEqual(3, MachineHit(lv, "havan", "lob", W, Pt(4, 3), "tel", Pt(1, 3), 3));
-                Assert.AreEqual(3, MachineHit(lv, "dron", "shoot", W, Pt(5, 3), "tel", Pt(4, 3), 3));
+                Assert.AreEqual(o >= 1 ? -1 : 1, MachineHit(lv, "bakim", "melee", W, Pt(4, 3), "tel", Pt(3, 3), 3), "yakın vuruş tele " + o);
+                Assert.AreEqual(o >= 2 ? -1 : 1, MachineHit(lv, "bakim", "melee", W, Pt(4, 3), "kalas", Pt(3, 3), 3), "yakın vuruş kalasa " + o);
+                Assert.AreEqual(o >= 1 ? 1 : 2, MachineHit(lv, "havan", "lob", W, Pt(4, 3), "tel", Pt(1, 3), 3), "havan tele " + o);
+                Assert.AreEqual(3, MachineHit(lv, "dron", "shoot", W, Pt(5, 3), "tel", Pt(4, 3), 3), "atış telden geçer " + o);
             }
             // Uzmana patlayan robotun alanındaki engel yine hasar alır: tel 1, kademe 1'den +1; kalas yalnız kademe 2'de +1; hurda hiç
             Assert.AreEqual(2, MachineHit(Lv(), "bomba", "blast", 0, Pt(4, 3), "tel", Pt(3, 3), 3));

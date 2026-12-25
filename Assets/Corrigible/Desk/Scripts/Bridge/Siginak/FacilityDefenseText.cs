@@ -193,7 +193,6 @@ namespace Corrigible.Desk.Bridge
         {
             FacilityMarks.Wall => Loc.T("yıkık duvar"),
             FacilityMarks.Shutter => Loc.T("açık kepenk"),
-            FacilityMarks.Device => Loc.T("kırık donanım"),
             FacilityMarks.Cool => Loc.T("kırık soğutma ünitesi"),
             FacilityMarks.Spawner => Loc.T("kırık kopya dolabı"),
             FacilityMarks.Wire => Loc.T("tel"),

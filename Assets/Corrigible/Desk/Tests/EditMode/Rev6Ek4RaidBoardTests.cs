@@ -1273,6 +1273,7 @@ namespace Corrigible.Desk.Tests
                     bool Unit(int k) => B.Units.Any(u => !u.Dead && Baskin.OnBoard(u) && u.Y * 8 + u.X == k);
                     Baskin.Cell Cell(int k) => Baskin.CellAt(B, k % 8, k / 8);
                     for (int k = 0; k < 64; k++) Cell(k).Vent = 0;
+                    FacilityDeskKit.Arm(B);   // hedefe ulaşamayan makine niyetsizdir (kayıt 27): niyet kurulur
                     var harmful = Baskin.Intents(B).Where(i => RaidBoard3D.DangerTiles(i).Any()).ToList();
                     Assert.Greater(harmful.Count, 0, "odada saldıran makine var");
                     var danger = harmful.SelectMany(RaidBoard3D.DangerTiles).ToHashSet();
@@ -1307,11 +1308,14 @@ namespace Corrigible.Desk.Tests
                     CollectionAssert.IsSupersetOf(At(struck), new[] { RaidDesignMarkLayer.Kind.BracketHot, RaidDesignMarkLayer.Kind.Target }, "niyetin hedefi kalır");
                     CollectionAssert.DoesNotContain(At(struck), RaidDesignMarkLayer.Kind.HoverObj);
                     // Köprünün önizlemesi (R03): vurulacak makinenin karesinde yalnız sıcak parantez, önizleme hasarı kırmızı hedef eklemez
+                    var homes = B.Units.Where(Baskin.IsSpecialist).Select(u => (u, u.X, u.Y)).ToList();
                     var strike = Strike(B, free, danger);
                     live.Select(Baskin.UnitKey(live.State, strike.u)); live.Arm(); live.Hover(new Vector2Int(strike.tile % 8, strike.tile / 8));
                     Assert.IsTrue(Baskin.Preview(B, strike.u.Id, strike.tile % 8, strike.tile / 8).Fx.Any(f => f.K == "dmg" && f.Y * 8 + f.X == strike.tile), "önizleme hasar verir");
                     CollectionAssert.AreEquivalent(new[] { RaidDesignMarkLayer.Kind.BracketHot }, At(strike.tile), "yalnız sıcak parantez (R03)");
                     live.ClearSelection();
+                    // Kurulumun taşıdığı uzman yerine döner: niyetlerin hedefleri baştakiler
+                    foreach (var (u, x, y) in homes) { u.X = x; u.Y = y; }
 
                     // İptal edilen niyet
                     foreach (var i in harmful)

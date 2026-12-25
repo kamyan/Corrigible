@@ -161,7 +161,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Kayıt 25 (Ek5-A4: tesis baskını tek oda, tesis izi f16): Ek 4'ün sürüm 24 kaydı iki yoldan da yüklenmez: sürümden (24) ve tesis
+        /// Kayıt 25 (Ek5-A4: tesis baskını tek oda; tesis izi o gün f16, bugün f18): Ek 4'ün sürüm 24 kaydı iki yoldan da yüklenmez: sürümden (24) ve tesis
         /// izinden (f15; üç odalı kanadın üreticisi). Sürüm 24'ü taşıyan kayıt yeni oyun yazılırken <c>.v24.backup</c> olarak aynen arşivlenir;
         /// sürümü güncel ama izi f15 olan kayıt <c>.map.backup</c>'a. Aynı kayıt güncel sürüm ve izle yüklenir (red yalnız bu iki alandan).
         /// </summary>
@@ -173,14 +173,14 @@ namespace Corrigible.Desk.Tests
             Close(sim);
             sim.Record.day = sim.S.Day;
             var current = JsonUtility.FromJson<GameRecord>(JsonUtility.ToJson(sim.Record));
-            Assert.AreEqual("f16", current.facility);
+            Assert.AreEqual("f18", current.facility);
             File.WriteAllText(SaveStore.SavePath, JsonUtility.ToJson(current));
             Assert.IsNotNull(SaveStore.Load(), "güncel sürüm ve iz yüklenir");
 
             current.facility = "f15";
             File.WriteAllText(SaveStore.SavePath, JsonUtility.ToJson(current));
             Assert.IsNull(SaveStore.Load(), "güncel sürüm ama tesis izi f15: yüklenmez (MapMatches)");
-            current.facility = "f16";
+            current.facility = "f18";
             current.version = 24;
             File.WriteAllText(SaveStore.SavePath, JsonUtility.ToJson(current));
             Assert.IsNull(SaveStore.Load(), "sürüm 24 (izi güncel olsa da) yüklenmez");
@@ -205,8 +205,33 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
+        /// Üretici 17 (24 Aralık 2026: menfez çifti bir duvarın iki yanında; kayıt sürümü 28'de kaldı): sürümü güncel ama tesis izi f16 olan
+        /// kayıt yüklenmez (odaları bugün başka üretilirdi) ve yeni oyun yazılırken <c>.map.backup</c> olarak aynen saklanır.
+        /// </summary>
+        [Test]
+        public void Load_RejectsGenerator16Print_ArchivesMapBackup()
+        {
+            var sim = NewGame();
+            Close(sim);
+            sim.Record.day = sim.S.Day;
+            var current = JsonUtility.FromJson<GameRecord>(JsonUtility.ToJson(sim.Record));
+            Assert.AreEqual(GameRecord.CurrentVersion, current.version);
+            Assert.AreEqual("f18", current.facility);
+            current.facility = "f16";
+            string old = JsonUtility.ToJson(current);
+            File.WriteAllText(SaveStore.SavePath, old);
+            Assert.IsNull(SaveStore.Load(), "üretici 16'nın kaydı (sürüm 28, iz f16) yüklenmez");
+
+            var fresh = NewGame(27);
+            Assert.IsTrue(fresh.PrintShift().Ok);
+            SaveStore.Write(fresh.Record);
+            Assert.AreEqual(old, File.ReadAllText(SaveStore.SavePath + ".map.backup"), "eski kayıt aynen saklanır");
+            Assert.AreEqual(27u, SaveStore.Load().seed);
+        }
+
+        /// <summary>
         /// Kayıt 26 (Ek5-Y2: Sedye ve yıkım önleminin 2. kademesi), kayıt 27 (tur sınırı yok, telsiz istasyonları) ve kayıt 28 (roller kalktı):
-        /// bir önceki sürümlerin kaydı tesis izi güncel (f16; üretici değişmedi) olsa da yüklenmez (red yalnız sürümden) ve yeni oyun yazılırken
+        /// bir önceki sürümlerin kaydı tesis izi güncel (f18) olsa da yüklenmez (red yalnız sürümden) ve yeni oyun yazılırken
         /// <c>.v25.backup</c>, <c>.v26.backup</c>, <c>.v27.backup</c> olarak aynen arşivlenir.
         /// </summary>
         [TestCase(25)]
@@ -219,7 +244,7 @@ namespace Corrigible.Desk.Tests
             Close(sim);
             sim.Record.day = sim.S.Day;
             var current = JsonUtility.FromJson<GameRecord>(JsonUtility.ToJson(sim.Record));
-            Assert.AreEqual("f16", current.facility, "tesis izi değişmedi");
+            Assert.AreEqual("f18", current.facility, "güncel tesis izi");
             File.WriteAllText(SaveStore.SavePath, JsonUtility.ToJson(current));
             Assert.IsNotNull(SaveStore.Load(), "güncel sürüm yüklenir");
 

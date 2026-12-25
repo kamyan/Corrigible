@@ -122,7 +122,7 @@ namespace Corrigible.Desk.Bridge
                 s.Traces.Add(new PlanMark
                 {
                     Kind = m.Kind, X = m.X, Y = m.Y, Hp = m.Hp, Max = m.Max,
-                    Item = m.Kind == FacilityMarks.Device ? Item(room.Device) : Item(m.Kind),
+                    Item = Item(m.Kind),
                 });
             }
             foreach (var m in shown.Where(x => FacilityMarks.IsObjectKind(x.Kind)))
@@ -139,18 +139,16 @@ namespace Corrigible.Desk.Bridge
             s.OpenEdges.AddRange(FacilityConditionText.PlanOpenRows(sim, room));
 
             string eventName = events && Baskin.RegionEvents.TryGetValue(room.Event, out var ev) ? Loc.T(ev.Name) : null;
-            string device = room.Device != null && Baskin.ObjNames.TryGetValue(room.Device, out var dn) ? Loc.T(dn) : null;
-            // Antet: oda adı; altında şartın adı (şart rengiyle) ya da donanım. Sözle tamamı üzerine gelme etiketinde
+            // Antet: oda adı; altında şartın adı (şart rengiyle). Sözle tamamı üzerine gelme etiketinde
             s.Caption = room.Name;
-            s.Note = eventName ?? device;
+            s.Note = eventName;
             s.NoteIsEvent = eventName != null;
             s.Status = Loc.T("plan biliniyor");
-            Letters(s, room, device);
-            Legend(s, room, device, copies, coolers, civilians, cables > 0, shutter, vent);
+            Letters(s, room);
+            Legend(s, room, copies, coolers, civilians, cables > 0, shutter, vent);
 
             // Üzerine gelme: plan sözle (çizimin anahtarı)
             var lines = new List<string>();
-            if (device != null) lines.Add(Loc.F("Donanım: {0}", device));
             if (s.Tiles.Any(t => t.Item == PlanItem.Target)) lines.Add(room.Mission == "loot" ? Loc.T("İkmal kasası") : Loc.T("Hedef dolap"));
             if (copies > 0) lines.Add(Loc.F("Kopya dolabı: {0}", copies));
             if (coolers > 0) lines.Add(Loc.F("Soğutma ünitesi: {0}", coolers));
@@ -174,10 +172,10 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>
-        /// Rev6 3.11 (S31): lejant planın karelerinden (hedef, donanım, kopya, soğutma, sivil, kablo, kepenk, menfez sırasıyla; en çok
-        /// <see cref="LegendMax"/>). Antet donanımı zaten yazıyorsa (şartsız oda: Note = donanım) donanım lejantta tekrarlanmaz.
+        /// Rev6 3.11 (S31): lejant planın karelerinden (hedef, kopya, soğutma, sivil, kablo, kepenk, menfez sırasıyla; en çok
+        /// <see cref="LegendMax"/>).
         /// </summary>
-        static void Legend(FacilityPlanSheetData s, FacilityRoom room, string device, int copies, int coolers, int civilians, bool cables, bool shutter, bool vent)
+        static void Legend(FacilityPlanSheetData s, FacilityRoom room, int copies, int coolers, int civilians, bool cables, bool shutter, bool vent)
         {
             void Add(PlanItem item, string word, PlanGround ground = PlanGround.Floor, bool v = false)
             {
@@ -185,8 +183,6 @@ namespace Corrigible.Desk.Bridge
                     s.Legend.Add(new PlanLegendEntry { Item = item, Ground = ground, Vent = v, Word = word, Letter = s.ItemLetters.TryGetValue(item, out var l) ? l : null });
             }
             if (s.Tiles.Any(t => t.Item == PlanItem.Target)) Add(PlanItem.Target, room.Mission == "loot" ? Loc.T("İkmal kasası") : Loc.T("Hedef dolap"));
-            var dev = Item(room.Device);
-            if (s.NoteIsEvent && device != null && dev != PlanItem.None && s.Tiles.Any(t => t.Item == dev)) Add(dev, device);
             if (copies > 0) Add(PlanItem.Copy, Loc.T("Kopya dolabı"));
             if (coolers > 0) Add(PlanItem.Cooler, Loc.T("Soğutma ünitesi"));
             if (civilians > 0) Add(PlanItem.Civilian, Loc.T("Telsiz istasyonu"));
@@ -195,17 +191,16 @@ namespace Corrigible.Desk.Bridge
             if (vent) Add(PlanItem.None, Loc.T("Menfez"), v: true);
         }
 
-        /// <summary>Ek 4 · E3 4e: harfli kutu olarak çizilen nesneler (kls.js paftaPlan "box"; pano ve anten kesik kutu).</summary>
-        public static bool Lettered(PlanItem item) => item is PlanItem.Target or PlanItem.Copy or PlanItem.Cooler or PlanItem.Civilian or PlanItem.Panel or PlanItem.Antenna;
+        /// <summary>Ek 4 · E3 4e: harfli kutu olarak çizilen nesneler (kls.js paftaPlan "box").</summary>
+        public static bool Lettered(PlanItem item) => item is PlanItem.Target or PlanItem.Copy or PlanItem.Cooler or PlanItem.Civilian;
 
         /// <summary>
         /// Ek 4 · E3 4e (cevap Q13 (b)): paftadaki harfli nesnelerin harfi, var olan çevrilmiş adlarının ilk harfi (EN'de EN addan); iki
         /// nesnenin ilk harfi aynıysa ikisi de ilk iki harfle (yeni çeviri satırı yok).
         /// </summary>
-        static void Letters(FacilityPlanSheetData s, FacilityRoom room, string device)
+        static void Letters(FacilityPlanSheetData s, FacilityRoom room)
         {
             var names = new Dictionary<PlanItem, string>();
-            var dev = Item(room.Device);
             foreach (var t in s.Tiles)
             {
                 if (!Lettered(t.Item) || names.ContainsKey(t.Item)) continue;
@@ -215,7 +210,7 @@ namespace Corrigible.Desk.Bridge
                     PlanItem.Copy => Loc.T("Kopya dolabı"),
                     PlanItem.Cooler => Loc.T("Soğutma ünitesi"),
                     PlanItem.Civilian => Loc.T("Telsiz istasyonu"),
-                    _ => t.Item == dev ? device : null,
+                    _ => null,
                 };
                 if (!string.IsNullOrEmpty(name)) names[t.Item] = name.Trim();
             }
@@ -247,7 +242,6 @@ namespace Corrigible.Desk.Bridge
         {
             FacilityMarks.Wall => c.T == "floor" && !c.Shutter,
             FacilityMarks.Shutter => c.Shutter && c.T == "floor",
-            FacilityMarks.Device => c.O == null,
             FacilityMarks.Cool or FacilityMarks.Spawner => c.O == null,
             _ => c.O?.K == m.Kind,
         };
@@ -260,9 +254,6 @@ namespace Corrigible.Desk.Bridge
             "spawner" => PlanItem.Copy,
             "cool" => PlanItem.Cooler,
             "civ" => PlanItem.Civilian,
-            "pano" => PlanItem.Panel,
-            "anten" => PlanItem.Antenna,
-            "vana" => PlanItem.Valve,
             "enkaz" => PlanItem.Debris,
             "tup" or "varil" => PlanItem.Tank,
             "kol" => PlanItem.Arm,

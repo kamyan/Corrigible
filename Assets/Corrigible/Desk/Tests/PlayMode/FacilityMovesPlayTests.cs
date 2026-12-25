@@ -19,7 +19,7 @@ namespace Corrigible.Desk.Tests
     /// altı hamlenin her biri gerçek giriş yolundan verilir (E tuşu → hamle kipi, tahtaya tık → <c>Baskin.DoAction</c>), canlandırılır,
     /// telsize yazılır ve Z ile geri alınır; pusu makine evresinde makine yürüyüşünden sonra ateşlenir (evre bölünür), taşıyıcı makine
     /// evresinde düşünce yük yere düşer ve yürüyerek alınır, kaçışta kapıya sürüklenen gövde tesisten çıkarılır. Ek 5 (Ek5-A7b): kanadın
-    /// tek odası saldırı odasıdır; altı hamle aynı odada verilir (kepenk, menfez ve büyük sandık da orada, Ek5-S71 b), kapıya giriş
+    /// tek odası saldırı odasıdır; hamlelerin hepsi aynı odada verilir (kepenk ve menfez de orada, Ek5-S71 b), kapıya giriş
     /// kurulumları kaçışta (<see cref="FacilityPlayKit.Escape"/>) yapılır, kapıda Çık ile çıkar (Ek5-S7 c). Masa asset dengesiyle
     /// kurulur (asset değişmez). Işınlamalar ve makinelerin kaldırılması test kurulumudur; makine
     /// evresi senaryoları kurulumu Core'un kopyasında (<c>BState.Clone</c>, kendi RNG'si) önceden sınayarak seçer, gerçek evre aynı
@@ -83,27 +83,27 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(hist + 1, Src.State.Hist.Count, At(kind + ": tahtaya tık hamleyi vermedi"));
             Assert.IsFalse(Src.ActionArmed, At(kind + ": başarılı hamle kipi kapatır"));
             lastLines = Src.Current.Log.Skip(logged).Select(l => l.Text).ToArray();
-            // Sürüklemenin kendi satırı yok (Core yazmaz): gövdenin geldiğini tahta gösterir (Ek5-E11)
-            if (kind != Baskin.ActDrag) CollectionAssert.IsNotEmpty(lastLines, At(kind + ": telsiz kaydında satırı"));
+            CollectionAssert.IsNotEmpty(lastLines, At(kind + ": telsiz kaydında satırı"));
             yield return K.Settle(Src, kind);
         }
 
-        /// <summary>Hamlenin kart satırındaki adı, kurulumdan elle (sürüklemede gövdenin kısa adı; işte hedef karenin türü).</summary>
+        /// <summary>Hamlenin kart satırındaki adı, kurulumdan elle (taşımada ve bırakmada gövdenin kısa adı).</summary>
         static string ExpectedName(string kind, int x, int y, int other)
         {
             switch (kind)
             {
                 case Baskin.ActAmbush: return Loc.T("Pusu");
                 case Baskin.ActRush: return Loc.T("Koşu darbesi");
-                case Baskin.ActDrag:
-                    var body = Src.State.Units.First(u => u.Id == other);
-                    return Loc.F("Sürükle: {0}", string.IsNullOrEmpty(body.PersonName) ? Name(body.Type) : body.PersonName);
+                case Baskin.ActCarry: return Loc.F("Taşı: {0}", ShortName(Src.State.Units.First(u => u.Id == other)));
+                case Baskin.ActDrop: return Loc.F("Yere bırak: {0}", ShortName(Src.State.Units.First(u => u.Id == Src.State.Units.First(v => v.Carry != 0).Carry)));
                 case Baskin.ActThrow: return Loc.T("Fırlat");
-                case Baskin.ActJoint: return Baskin.CellAt(Src.State, x, y).Crate ? Loc.T("Büyük sandığı aç") : Loc.T("Kepengi kaldır");
+                case Baskin.ActJoint: return Loc.T("Kepengi kaldır");
                 case Baskin.ActVent: return Loc.T("Menfez");
                 default: Assert.Fail("bilinmeyen hamle: " + kind); return null;
             }
         }
+
+        static string ShortName(Baskin.Unit u) => string.IsNullOrEmpty(u.PersonName) ? Name(u.Type) : u.PersonName;
 
         /// <summary>Veri kaynağının HUD'u (sahnedeki SerializeField başvurusu; pasifken de).</summary>
         static RaidHudView Hud
@@ -150,13 +150,12 @@ namespace Corrigible.Desk.Tests
         }
 
         [UnityTest]
-        public IEnumerator Moves_AllSix_GivenInPlay()
+        public IEnumerator Moves_AllKinds_GivenInPlay()
         {
             yield return K.OpenRaid();
             var B = Src.State;
             Assert.AreEqual(FacilityMaps.AttackIndex, B.Room.Index, "tek pafta: saldırı odası");
             Assert.IsTrue(B.Room.Shutter.HasValue && B.Room.Vents.Count >= 2, "saldırı odasında kepenk ve menfez bekleniyor (Ek5-S71 b): " + B.Room.Id);
-            Assert.IsTrue(B.Room.BigCrate.HasValue, "ikmal görevinin saldırı odasında büyük sandık bekleniyor: " + B.Room.Id);
             var board = K.Board;
             var given = new HashSet<string>();
             yield return Ready();
@@ -190,19 +189,29 @@ namespace Corrigible.Desk.Tests
             given.Add(Baskin.ActRush);
             Src.State.Units.First(u => u.Id == machine).Dead = true;
 
-            // ---------- Saldırı odası · sürükleme: Teknisyen yanında yatan EMP uzmanını iki kare çeker ----------
+            // ---------- Saldırı odası · taşıma: Teknisyen yanında yatan EMP uzmanını sırtlar, aynı kareye gelirler; yürür, sonra bırakır ----------
             K.Park(Src);
-            var dragger = U("tek"); dragger.Moved = dragger.Acted = false;   // kurulum: Teknisyen'in bu tur hakları yeniden
-            K.Put(dragger, 3, 3); K.Put(U("emp"), 2, 3); K.MakeBody(Src, U("emp"));
+            var bearer = U("tek"); bearer.Moved = bearer.Acted = false;   // kurulum: Teknisyen'in bu tur hakları yeniden
+            K.Put(bearer, 3, 3); K.Put(U("emp"), 2, 3); K.MakeBody(Src, U("emp"));
             int body = U("emp").Id;
-            yield return Give(U("tek"), Baskin.ActDrag, 5, 3, body);
-            Assert.AreEqual((5, 3), (U("tek").X, U("tek").Y), "sürükleyen varışta");
-            Assert.AreEqual((4, 3), (U("emp").X, U("emp").Y), "gövde yolun sondan bir önceki karesinde");
-            Assert.AreEqual((4, 3), board.PieceTile(body), "gövdenin parçası arkasından geldi");
-            yield return UndoByKey("sürükleme");
-            Assert.AreEqual((2, 3), (U("emp").X, U("emp").Y), "geri alınan sürükleme");
-            yield return Give(U("tek"), Baskin.ActDrag, 5, 3, body);
-            given.Add(Baskin.ActDrag);
+            yield return Give(U("tek"), Baskin.ActCarry, 2, 3, body);
+            Assert.AreEqual((3, 3), (U("tek").X, U("tek").Y), "taşıyan yerinde");
+            Assert.AreEqual((3, 3), (U("emp").X, U("emp").Y), "gövde taşıyanın karesinde");
+            Assert.AreEqual((3, 3), board.PieceTile(body), "gövdenin parçası taşıyanın karesinde");
+            Assert.Greater(board.UnitPiece(body).transform.position.y, board.UnitPiece(U("tek").Id).transform.position.y + .2f, "gövde sırtta (yerde değil)");
+            yield return UndoByKey("sırtlama");
+            Assert.AreEqual((2, 3), (U("emp").X, U("emp").Y), "geri alınan sırtlama");
+            yield return Give(U("tek"), Baskin.ActCarry, 2, 3, body);
+            given.Add(Baskin.ActCarry);
+            Src.Select(K.Letter(U("tek")));
+            Src.Move(new Vector2Int(4, 3));
+            yield return K.Settle(Src, "taşıyarak yürüyüş");
+            Assert.AreEqual((4, 3), (U("tek").X, U("tek").Y), "aynı tur yürür");
+            Assert.AreEqual((4, 3), board.PieceTile(body), "gövdenin parçası onunla");
+            yield return Give(U("tek"), Baskin.ActDrop, 4, 3);
+            Assert.AreEqual(0, U("tek").Carry, "yere bırakıldı");
+            Assert.AreEqual((4, 3), board.PieceTile(body), "gövde bırakılan karede");
+            given.Add(Baskin.ActDrop);
 
             // ---------- Saldırı odası · fırlatma: yük Teknisyen'den Analist'e ----------
             var emp = U("emp"); emp.Dead = false; emp.Hp = emp.Max;
@@ -259,27 +268,7 @@ namespace Corrigible.Desk.Tests
             yield return Give(U("ana"), Baskin.ActVent, v1.X, v1.Y);
             given.Add(Baskin.ActVent);
 
-            // Ek 5: aynı odada sürer (sürüm 15'te GEÇ ve pafta 3); kurulum: ekibin hakları yeniden
-            Fresh();
-            yield return Ready();
-
-            // ---------- Saldırı odası · iki kişilik iş: büyük sandık ----------
-            var c = B.Room.BigCrate.Value;
-            var c1 = K.FreeNeighbor(B, c, false); K.Put(U("tek"), c1.X, c1.Y);
-            var c2 = K.FreeNeighbor(B, c, false, c1); K.Put(U("emp"), c2.X, c2.Y);
-            Src.ClearHover();
-            yield return Give(U("tek"), Baskin.ActJoint, c.X, c.Y);
-            Assert.AreEqual(U("tek").Id, Src.State.HoldId);
-            Assert.IsTrue(Logged(Loc.F("{0} büyük sandığı tutuyor: ikinci uzman bu tur gelmeli.", Name("tek"))));
-            yield return Give(U("emp"), Baskin.ActJoint, c.X, c.Y);
-            Assert.IsTrue(Src.State.CrateOpen, "büyük sandık açıldı");
-            CollectionAssert.Contains(lastLines, Loc.T("Büyük sandık açıldı."));
-            yield return UndoByKey("sandık");
-            Assert.IsFalse(Src.State.CrateOpen, "geri alınan açılış");
-            yield return Give(U("emp"), Baskin.ActJoint, c.X, c.Y);
-            Assert.IsTrue(Src.State.CrateOpen);
-
-            CollectionAssert.AreEquivalent(Baskin.ActionKinds, given, "altı hamlenin hepsi oyunda verildi");
+            CollectionAssert.AreEquivalent(Baskin.ActionKinds, given, "hamlelerin hepsi oyunda verildi");
             Assert.AreEqual(FacilityMaps.AttackIndex, Src.State.Room.Index, "sahne yeniden yüklenmeden tek odada");
         }
 
@@ -472,12 +461,12 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Ek 5 (Ek5-A7b): kaçışta gövde tesisin kapısına sürüklenir. 22 Aralık 2026: ikisi kapıda durur, kartın en üstünde Çık satırı
-        /// ("gövdeyle"); Çık sürükleyenle gövdeyi birlikte tesisten çıkarır (gövde Out: ÇIKARILDI), gövdenin parçası tahtadan kalkar. Kalan uzman da çıkınca oda kapanır; raporda gövde Body 2, telsizde "tesisten
-        /// çıkarıldı". Sürüm 15'te ileri geçide sürüklenen gövde sıradaki paftada yatardı.
+        /// Ek 5 (Ek5-A7b): kaçışta gövde tesisin kapısına taşınır. 22 Aralık 2026: ikisi kapıda durur, kartın en üstünde Çık satırı
+        /// ("gövdeyle"); Çık taşıyanla gövdeyi birlikte tesisten çıkarır (gövde Out: ÇIKARILDI), gövdenin parçası tahtadan kalkar. Kalan uzman da çıkınca oda kapanır; raporda gövde Body 2, telsizde "tesisten
+        /// çıkarıldı". Sürüm 15'te ileri geçide çekilen gövde sıradaki paftada yatardı.
         /// </summary>
         [UnityTest]
-        public IEnumerator Drag_ThroughExit_BodyLeavesTheFacility()
+        public IEnumerator Carry_ThroughExit_BodyLeavesTheFacility()
         {
             yield return K.OpenRaid();
             yield return Ready();
@@ -490,8 +479,10 @@ namespace Corrigible.Desk.Tests
             int dx = g.X == 0 ? 1 : g.X == Baskin.N - 1 ? -1 : 0, dy = g.Y == 0 ? 1 : g.Y == Baskin.N - 1 ? -1 : 0;
             K.Put(U("tek"), g.X + dx, g.Y + dy); K.Put(U("emp"), g.X + 2 * dx, g.Y + 2 * dy); K.MakeBody(Src, U("emp"));
             int body = U("emp").Id;
-            yield return Give(U("tek"), Baskin.ActDrag, g.X, g.Y, body);
-            yield return K.Settle(Src, "sürükleme");
+            yield return Give(U("tek"), Baskin.ActCarry, U("emp").X, U("emp").Y, body);
+            Src.Select(K.Letter(U("tek")));
+            Src.Move(new Vector2Int(g.X, g.Y));
+            yield return K.Settle(Src, "taşıma");
             Assert.IsFalse(U("tek").Out || U("emp").Out, "ikisi kapıda durur");
             Src.Select(K.Letter(U("tek")));
             Assert.AreEqual(Loc.T("Çık"), Src.Current.ExitRow?.Text, "kartta Çık satırı");

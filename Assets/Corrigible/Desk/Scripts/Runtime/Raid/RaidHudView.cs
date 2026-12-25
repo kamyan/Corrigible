@@ -27,6 +27,9 @@ namespace Corrigible.Desk
         [Tooltip("Sonuç kartı (RaidPanels.prefab): baskın bitene dek kapalı.")]
         [SerializeField] RaidResultCardView resultCard;
         public RaidResultCardView ResultCard => resultCard;
+        [Tooltip("Alt ortadaki telsiz kutusu (RadioCaption.prefab; SonSalter_TelsizKonusmalari): köşelerin grubunda değildir, tıklamayı geçirir.")]
+        [SerializeField] RadioCaptionView radio;
+        public RadioCaptionView Radio => radio;
         [SerializeField] CanvasGroup cornerGroup;
         [Tooltip("TUR paneli: baskın bitince de açık kalır, köşelerin grubunda değildir.")]
         [SerializeField] RaidTurnPanelView turnPanel;
@@ -97,6 +100,7 @@ namespace Corrigible.Desk
             turnPanel.MarkColor = vm.TurnEventColor; turnPanel.Render(vm); stationPanel.Render(vm); topButtons.Render(vm, OrdersHeld);
             command.Render(vm); Confirms(vm);
             personCard.Render(vm); fieldLog.Render(vm.FieldLog); inspectCard.Render(vm.RulesOpen ? null : vm.HoverCard); eventStrip.Render(vm);
+            if (radio != null) { radio.Render(vm.Radio, vm.RadioHold); radio.Paused = vm.Paused; }
             if (cornerGroup != null) { cornerGroup.blocksRaycasts = !vm.Finished; cornerGroup.interactable = !vm.Finished; }
             if (panels != null) panels.Render(vm);
             if (resultCard != null) resultCard.Render(vm);
@@ -118,6 +122,8 @@ namespace Corrigible.Desk
                 float alpha = Mathf.MoveTowards(cornerGroup.alpha, Current?.Finished == true ? 0 : 1, Time.unscaledDeltaTime / .2f);
                 if (cornerGroup.alpha != alpha) cornerGroup.alpha = alpha;
             }
+            // Giriş geçişi sürerken tuş okunmaz (atlama tuşu baskına ulaşmaz) ve haber şeridi beklemede kalır: açılıştaki haber geçişten sonra başlar
+            if (commands != null && commands.IntroPlaying) return;
             // Sahne açılırkenki uzun kare haberin süresinden yemez
             eventStrip.Step(Mathf.Min(Time.unscaledDeltaTime, Time.maximumDeltaTime));
             Orders();

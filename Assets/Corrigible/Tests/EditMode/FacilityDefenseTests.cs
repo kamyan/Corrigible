@@ -689,6 +689,20 @@ namespace Corrigible.Tests
             Assert.AreEqual(room, r.Team[fallen.Slot].Fell);
             var res = RaidChain.Result(p, reps);
             CollectionAssert.AreEqual(new[] { fallen.Slot }, res.Extracted);
+            // 25 Aralık 2026: kanat tutulurken sırtta olan da çıkarılır (yerde yatandan kötü durumda değildir)
+            reps = new List<RoomReport>();
+            C = First(p);
+            fallen = Standing(C)[1];
+            Down(C, fallen);
+            var bearer = Standing(C)[0];
+            fallen.X = bearer.X; fallen.Y = bearer.Y;
+            Assert.IsTrue(Baskin.DoAction(C, bearer.Id, Baskin.ActCarry, fallen.X, fallen.Y, fallen.Id));
+            while (C.Phase == "player") End(C);
+            Assert.AreEqual("won", C.Phase);
+            Assert.AreSame(bearer.Dead ? null : bearer, Baskin.CarrierOf(C, fallen));
+            r = File(p, reps, C);
+            Assert.AreEqual(0, r.Team[fallen.Slot].Body, "savunmada kapı yok");
+            CollectionAssert.AreEqual(new[] { fallen.Slot }, RaidChain.Result(p, reps).Extracted, "sırtta");
             Assert.AreEqual(1, res.Down);
         }
     }

@@ -7,7 +7,8 @@ namespace Corrigible.Core
     /// <summary>
     /// İtilen makine ve duvar vuruşu (geliştiricinin isteği, 21 Aralık 2026). Saldırısı bir hedefe dönükken itilen, çekilen ya da kaydırılan
     /// makine (<see cref="Unit.Pushed"/>) makine evresinde ateşini tutmaz: yeni yerinden aynı yöne, önünde ne varsa ona saldırır (birim, nesne,
-    /// boş kare, duvar). Duvarlara doğrudan nişan alınmaz (plan duvarı puanlamaz); duvar yalnız bu yolla hasar alır. Düz duvar ilk vuruşta
+    /// boş kare, duvar). 24 Aralık 2026'dan beri hedefi hattan çekilen makine de böyle (<see cref="Ahead"/>; Patlayan değil). Duvarlara doğrudan
+    /// nişan alınmaz (plan duvarı puanlamaz); duvar yalnız önündekine giden saldırıyla ve çarpan robotla hasar alır. Düz duvar ilk vuruşta
     /// çatlar (<see cref="Cell.WallHits"/>, "wall-crack" Fx'i), <see cref="MoveRules.WallHits"/>'inci vuruşta yıkılır ("wall-break" Fx'i; zemin,
     /// moloz izi <see cref="BState.Rubble"/>, sonraki ziyarete kalıcı). Can çubuğu yoktur. Çift cidar, kepenk, sandık nişi, konteyner ve raf
     /// dayanır. 23 Aralık 2026'dan beri itilip düz duvara çarpan robot da (hangi tarafta olursa olsun: makine, tutsak) aynı sayaca bir vuruş
@@ -17,8 +18,8 @@ namespace Corrigible.Core
     /// </summary>
     public static partial class Baskin
     {
-        /// <summary>Makinenin saldırısı şu an bir şeye dönük mü (zorla oynatılmadan önceki karesinde): hedefi hattan çıkmış, ateşini tutacak,
-        /// suda duran makine ve sızmacı hayır. Zaten işaretli olan için de hayır (yeniden bakılmaz).</summary>
+        /// <summary>Makinenin saldırısı şu an bir şeye dönük mü (zorla oynatılmadan önceki karesinde): ateşini tutacak (çevresi boş Patlayan,
+        /// önünde kare yok), suda duran makine ve sızmacı hayır. Zaten işaretli olan için de hayır (yeniden bakılmaz).</summary>
         static bool AimLive(BState B, Unit u)
         {
             if (u.Pushed || u.Dead || u.Side != 'e' || u.Intent == null || IsTurncoat(u) || !IsAttack(u.Intent.Kind)) return false;
@@ -34,28 +35,28 @@ namespace Corrigible.Core
             if (AimLive(B, u)) u.Pushed = true;
         }
 
-        /// <summary>Düz duvar mı: itilen makinenin vuruşu ve duvara çarpan robot onu çatlatır ve yıkar. Çift cidar, ağır kepenk, sandık nişi, konteyner ve raf
+        /// <summary>Düz duvar mı: itilen makinenin vuruşu ve duvara çarpan robot onu çatlatır ve yıkar. Çift cidar, ağır kepenk, konteyner ve raf
         /// (Shelf bayraklı duvar) dayanır.</summary>
         public static bool WallBreakable(BState B, int x, int y)
         {
             if (B == null || !Inb(x, y)) return false;
             var c = CellAt(B, x, y);
-            return c.T == "wall" && !c.Double && !c.Shutter && !c.Crate && !c.Shelf;
+            return c.T == "wall" && !c.Double && !c.Shutter && !c.Shelf;
         }
 
         /// <summary>Çatlak düz duvarı yıkmaya kalan vuruş (sunumun kartı için); çatlak değilse ya da dayanıklıysa 0.</summary>
         public static int WallHitsLeft(BState B, int x, int y) =>
             WallBreakable(B, x, y) && CellAt(B, x, y).WallHits > 0 ? Math.Max(1, SignatureRules(B).WallHits - CellAt(B, x, y).WallHits) : 0;
 
-        /// <summary>İtilen makinenin saldırısı yalnız önündeki duvara varıyor (imza niyeti duvarda kesildi, hattında birim yok): hedef o duvar,
-        /// saldırı ateşlenir ama birime işlemez (None).</summary>
+        /// <summary>Önündekine giden saldırı (<see cref="Ahead"/>) yalnız önündeki duvara varıyor (imza niyeti duvarda kesildi, hattında birim
+        /// yok): hedef o duvar, saldırı ateşlenir ama birime işlemez (None).</summary>
         static ITarget WallTarget(BState B, Unit e, string kind, int dir)
         {
             var w = LineWall(B, e, kind, dir);
             return w is Pt p ? new ITarget { X = p.X, Y = p.Y, K = Man(e.X, e.Y, p.X, p.Y), None = true, Wall = true } : null;
         }
 
-        /// <summary>İtilen makinenin hattı hiçbir şeye varmıyor (atış bütün satırı boş geçti, çekme ya da itiş boşa, koşu ilk adımda kesildi):
+        /// <summary>Önündekine giden saldırının hattı hiçbir şeye varmıyor (atış bütün satırı boş geçti, çekme ya da itiş boşa, koşu ilk adımda kesildi):
         /// saldırı boşa gider, hedef hattın menzil içindeki son karesi (None). Önünde tahtada kare yoksa null: makine ateşini tutar.</summary>
         static ITarget OpenLine(BState B, Unit e, string kind, int dir)
         {
@@ -90,7 +91,7 @@ namespace Corrigible.Core
             return null;
         }
 
-        /// <summary>İtilen makinenin bu saldırısının vuracağı duvarlar: atış ve kilitte hattın durduğu duvar, yakın vuruş ve havanda hedef kare
+        /// <summary>Önündekine giden saldırının vuracağı duvarlar: atış ve kilitte hattın durduğu duvar, yakın vuruş ve havanda hedef kare
         /// duvarsa o, patlamada çevredeki duvarlar, imza niyetlerinde <see cref="LineWall"/>. Sis, bulut ve su duvara vardırmaz.</summary>
         static List<Pt> ReachedWalls(BState B, Unit e, ITarget t)
         {
@@ -103,14 +104,14 @@ namespace Corrigible.Core
             return walls;
         }
 
-        /// <summary>Makine evresi ve öngörü (<see cref="Forecast"/>): niyet uygulanır (hedefi olmayan saldırı boşa gider), sonra itilen
-        /// makinenin saldırısının vardığı duvarlar vurulur (<see cref="HitWall"/>). Duvarlar saldırıdan önce bulunur: koşu makineyi yürütür,
+        /// <summary>Makine evresi ve öngörü (<see cref="Forecast"/>): niyet uygulanır (hedefi olmayan saldırı boşa gider), sonra önündekine
+        /// giden saldırının (itilen ya da hedefi kaçan makine, <see cref="ITarget.Ahead"/>) vardığı duvarlar vurulur (<see cref="HitWall"/>). Duvarlar saldırıdan önce bulunur: koşu makineyi yürütür,
         /// patlama onu yok eder. Koşu duvara varmadan düştüyse (kablo) ya da duvarın önüne varamadıysa duvar vurulmaz.</summary>
         static void ResolveIntent(BState B, Unit e, ITarget t)
         {
             string kind = e.Intent.Kind;
             int dir = e.Intent.Dir, ex = e.X, ey = e.Y;
-            var walls = e.Pushed && !IsTurncoat(e) ? ReachedWalls(B, e, t) : null;
+            var walls = t != null && t.Ahead && !IsTurncoat(e) ? ReachedWalls(B, e, t) : null;
             if (t != null && !t.None) ApplyIntent(B, e, t);
             if (walls == null) return;
             foreach (var w in walls)

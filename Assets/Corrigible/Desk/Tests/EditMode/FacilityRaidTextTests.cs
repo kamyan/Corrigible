@@ -45,7 +45,7 @@ namespace Corrigible.Desk.Tests
             var lines = FacilityRaidText.Spotter(B);
             Assert.AreEqual(before, Baskin.Signature(B), "gözcü raporu tahtayı değiştirmez");
 
-            // Ek 5: saldırı odası; başlıkta pafta yok, kareler öneksiz, ileri geçit yok, donanım ve hedef bu odada
+            // Ek 5: saldırı odası; başlıkta pafta yok, kareler öneksiz, ileri geçit yok, hedef bu odada
             Assert.AreEqual(RoomType.Target, B.Room.Type, "saldırı odası");
             Assert.AreEqual("turn", lines[0].Kind);
             Assert.AreEqual("— " + B.Room.Name + " —", lines[0].Text);
@@ -59,7 +59,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(lines.Any(l => System.Text.RegularExpressions.Regex.IsMatch(l.Text, @"\b\d-[A-H][1-8]")), "kare adında oda öneki yok\n" + Dump(lines));
             Assert.IsFalse(lines.Any(l => l.Text.StartsWith("Gözcü · ileri geçit")), "saldırı odasında ileri geçit yok\n" + Dump(lines));
             Assert.IsFalse(lines.Any(l => l.Text.Contains("PAFTA")), Dump(lines));
-            Assert.IsTrue(lines.Any(l => l.Text.EndsWith(" · yan hedef") && l.Kind == "good"), "donanım saldırı odasında (Ek5-S9 a)\n" + Dump(lines));
+            Assert.IsFalse(lines.Any(l => l.Text.Contains("yan hedef")), "donanım kalktı (25 Aralık 2026)\n" + Dump(lines));
             Assert.IsTrue(lines.Any(l => l.Text.StartsWith("Gözcü · ikmal kasası: ")), "hedef saldırı odasında\n" + Dump(lines));
             Assert.IsFalse(lines.Any(l => l.Text.Contains("batı geçidi")), "gidişte batı geçidi yazılmaz");
 
@@ -139,33 +139,6 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(1, again.Count, "yalnız ayraç");
         }
 
-        /// <summary>Ek 5 (Ek5-A7a, Ek5-S9 a, Ek5-V68): donanım saldırı odasında, etkisi sonraki turdan; pano sonraki n tur uyanma yok,
-        /// anten sonraki uyanmada n makine eksik, vana her görevde sonraki n tur yürüyüş yok (ikmalde "can eksik" kalktı). Sayılar dengeden.</summary>
-        [Test]
-        public void DeviceEffect_ReadsTheBalance()
-        {
-            Loc.SetLanguage(Loc.Turkish);
-            var b = new Balance();
-            Assert.AreEqual(Loc.F("Kırılırsa kopya dolapları sonraki {0} tur makine uyandırmaz.", b.facilityPanelQuietTurns), FacilityRaidText.DeviceEffect("pano", b));
-            Assert.AreEqual(Loc.F("Kırılırsa sonraki uyanmada {0} makine eksik gelir.", b.facilityAntennaMachines), FacilityRaidText.DeviceEffect("anten", b));
-            // Kayıt 28: vanayı yalnız Levye'nin sabotajı kapatır
-            Assert.AreEqual(Loc.F("Yalnız Levye taşıyan kapatır: makineler sonraki {0} tur yürüyemez.", b.facilityValveStillTurns), FacilityRaidText.DeviceEffect("vana", b));
-            StringAssert.Contains(b.facilityPanelQuietTurns.ToString(), FacilityRaidText.DeviceEffect("pano", b));
-            StringAssert.Contains(b.facilityAntennaMachines.ToString(), FacilityRaidText.DeviceEffect("anten", b));
-            StringAssert.Contains(b.facilityValveStillTurns.ToString(), FacilityRaidText.DeviceEffect("vana", b));
-            foreach (var kind in new[] { "pano", "anten", "vana" })
-            {
-                StringAssert.DoesNotContain("hedef oda", FacilityRaidText.DeviceEffect(kind, b), kind + ": donanım hedef odasında");
-                StringAssert.DoesNotContain("can eksik", FacilityRaidText.DeviceEffect(kind, b), kind);
-            }
-            var tuned = new Balance { facilityPanelQuietTurns = 5, facilityAntennaMachines = 4, facilityValveStillTurns = 3 };
-            StringAssert.Contains("5 tur", FacilityRaidText.DeviceEffect("pano", tuned));
-            StringAssert.Contains("4 makine", FacilityRaidText.DeviceEffect("anten", tuned));
-            StringAssert.Contains("3 tur", FacilityRaidText.DeviceEffect("vana", tuned));
-            Assert.IsNull(FacilityRaidText.DeviceEffect("vana", null));
-            Assert.IsNull(FacilityRaidText.DeviceEffect("cool", b));
-        }
-
         /// <summary>Bütün metinler İngilizce tabloda: saldırı odası, kaçış ve tesisin girişinden çıkış boyunca hiçbir kaynak eksik değil.
         /// Ek 5 (Ek5-A7a): tek oda; ileri geçit, dönüş ve yürüyerek çıkış satırları yok.</summary>
         [Test]
@@ -183,7 +156,6 @@ namespace Corrigible.Desk.Tests
                 FacilityDeskKit.StartFirst(sim);
                 var session = new FacilityRaidSession(sim, null);
                 var b = sim.B;
-                foreach (var kind in new[] { "pano", "anten", "vana" }) produced.Add(FacilityRaidText.DeviceEffect(kind, b));
                 var B = session.Open();
                 void Texts()
                 {
@@ -211,7 +183,6 @@ namespace Corrigible.Desk.Tests
             var all = string.Join("\n", produced.Where(t => t != null));
             Assert.IsTrue(produced.Any(t => t != null && t.StartsWith("Spotter · facility entrance: ")), all);
             Assert.IsTrue(produced.Any(t => t != null && t.StartsWith("— Room closed · ")), all);
-            Assert.IsTrue(produced.Any(t => t != null && t.StartsWith("If broken, ")), all);
             Assert.IsFalse(produced.Any(t => t != null && (t.Contains("SHEET") || t.Contains("RETURN") || t.Contains("forward gate") || t.Contains("walked out"))), all);
         }
 

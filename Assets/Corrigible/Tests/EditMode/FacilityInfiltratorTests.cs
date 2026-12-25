@@ -232,12 +232,12 @@ namespace Corrigible.Tests
         public void FieldFingerprint_IsConditional()
         {
             var b = Bal();
-            Assert.AreEqual("f16", FacilityMaps.FingerprintFor(b), "saha C# varsayılanıyla açık (sürüm 16, Ek 5)");
+            Assert.AreEqual("f18", FacilityMaps.FingerprintFor(b), "saha C# varsayılanıyla açık (sürüm 18)");
             b.infiltratorFieldEnabled = false;
-            Assert.AreEqual("f8s16", FacilityMaps.FingerprintFor(b));
+            Assert.AreEqual("f8s18", FacilityMaps.FingerprintFor(b));
             b.infiltratorFieldEnabled = true;
             var sim = Simulation.NewGame(79, b);
-            Assert.AreEqual("f16", sim.Record.facility);
+            Assert.AreEqual("f18", sim.Record.facility);
             sim.Record.facility = "f8";
             Assert.IsFalse(Replay.MapMatches(sim.Record));
         }

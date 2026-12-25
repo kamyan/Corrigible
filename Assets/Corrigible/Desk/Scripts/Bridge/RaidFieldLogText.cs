@@ -25,6 +25,8 @@ namespace Corrigible.Desk.Bridge
             /// <summary>Vuruşun hasarı ve <see cref="Baskin.BState.FxList"/>'teki yeri (−1: hasar yok); Struck: o efekt oynandı.</summary>
             public int Damage, DamageAt = -1;
             public bool Struck;
+            /// <summary>Telsiz satırı (SonSalter_TelsizKonusmalari §5): niyetin türü ve hedefi, büyük harfle (“İSTASYON C1”, “NELL”, “F5”).</summary>
+            public string Kind, Aimed;
         }
 
         /// <summary>Günlükte makinenin adı (Ek5-V163): üç tür kısa, öbürleri oyundaki adıyla; sızmacı kendi adıyla.</summary>
@@ -78,6 +80,11 @@ namespace Corrigible.Desk.Bridge
             string kind = unit.Intent?.Kind;
             m.Cut = shot.K == "flooded" || next != null && next.Unit == m.Unit && (next.K == "smoked" || next.K == "clouded");
             if (m.Cut) return;
+            // Telsizin hedefi: karedeki birim ya da kare; vuruşta aşağıda kesinleşir
+            string atCell = cell(shot.X, shot.Y);
+            var there = Baskin.UnitAt(B, shot.X, shot.Y);
+            m.Kind = kind;
+            m.Aimed = there != null && there.Id != m.Unit ? RaidRadioText.Upper(there) : atCell;
             // Vurmayan niyet adıyla yazılır; karesindeki yine de yaralandıysa (çoğaltmayı bedeniyle engelleyen) vuruş gibi
             bool struck = next != null && Lands(next) && next.X == shot.X && next.Y == shot.Y;
             if (!RaidInspectText.Strikes(kind) && !struck) { m.Target = RaidInspectText.IntentName(kind); return; }
@@ -107,6 +114,8 @@ namespace Corrigible.Desk.Bridge
             var thing = B.Cells[shot.Y, shot.X].O;
             m.Target = victim != null ? victim.Side == 'p' ? FacilityMoveText.Who(victim) : NameOf(victim)
                 : thing == null ? B.Cells[shot.Y, shot.X].T == "wall" ? Loc.T("Duvar") : cell(shot.X, shot.Y) : Baskin.IsLoot(B) && Baskin.IsTarget(thing.K) ? Loc.T("İkmal kasası") : Loc.T(Baskin.ObjNames[thing.K]);
+            m.Aimed = victim != null ? RaidRadioText.Upper(victim) : thing == null && B.Cells[shot.Y, shot.X].T != "wall" ? atCell
+                : Loc.F("{0} {1}", DeskText.Upper(thing?.K == Baskin.StationKind ? Loc.T("İstasyon") : m.Target), atCell);
             // Aynı darbenin efektleri art arda gelir: gevreme, buz, plaka, hasar
             for (int i = at; i >= 0 && i < end && Lands(fx[i]) && fx[i].Unit == fx[at].Unit; i++)
                 if (fx[i].K == "dmg") { m.DamageAt = i; m.Damage = fx[i].N; break; }

@@ -66,6 +66,8 @@ namespace Corrigible.Game.Raid
         float flashUntil, flashLength = 1;
         Color flashColor;
         bool spent, down;
+        /// <summary>Yerde yatan (düşmüş) duruş.</summary>
+        public bool Down => down;
         Vector3 bodyRest;
         Quaternion bodyRotation;
         Vector3 bodyScale;
@@ -231,6 +233,7 @@ namespace Corrigible.Game.Raid
 
         void ApplyPose(bool animate = false)
         {
+            knockUntil = 0;
             Body.localScale = bodyScale;
             Body.localPosition = bodyRest + (down ? Vector3.up * downLift : Vector3.zero);
             if (spentMark != null) spentMark.SetActive(spent && !down);
@@ -253,6 +256,41 @@ namespace Corrigible.Game.Raid
             flashColor = color; flashLength = seconds; flashUntil = Time.time + seconds;
         }
 
+        float knockUntil, knockLength, knockTilt;
+        Vector3 knockOffset, knockAxis;
+
+        /// <summary>
+        /// Darbe yiyen gövde <paramref name="direction"/> (dünya, yatay) yönünde sarsılır, eğilir ve yerine döner; kökü yerinde kalır, itme ve
+        /// kayma aynı anda oynayabilir. Kökün kendisi canlandırılan parçada ve yatan gövdede yok.
+        /// </summary>
+        public void Knock(Vector3 direction, float distance, float tilt, float seconds)
+        {
+            if (body == null || down || seconds <= 0) return;
+            Init();
+            var parent = Body.parent != null ? Body.parent : transform;
+            knockOffset = parent.InverseTransformVector(direction * distance);
+            knockAxis = parent.InverseTransformDirection(Vector3.Cross(Vector3.up, direction));
+            knockTilt = tilt; knockLength = seconds; knockUntil = Time.time + seconds;
+        }
+
+        /// <summary>Sarsılan gövdenin bu anki hâli (test).</summary>
+        public bool Knocked => knockUntil > 0;
+
+        void UpdateKnock()
+        {
+            float t = 1 - Mathf.Clamp01((knockUntil - Time.time) / knockLength);
+            // Hızlı savrulma, sönen geri dönüş
+            float k = Mathf.Sin(Mathf.Sqrt(t) * Mathf.PI) * (1 - t * 0.35f);
+            var rest = hover > 0 ? Body.localPosition : bodyRest;
+            bool over = t >= 1;
+            Body.localPosition = over ? rest : rest + knockOffset * k;
+            if (Body != flipBody || !flipping) Body.localRotation = over ? RestRotation : Quaternion.AngleAxis(knockTilt * k, knockAxis) * RestRotation;
+            if (over) knockUntil = 0;
+        }
+
+        /// <summary>Ayakta duran gövdenin dönüşü (harfi ayrı menteşede olmayan piyon tur sonunda arkasını döner).</summary>
+        Quaternion RestRotation => letterPivot == null && standee && spent ? bodyRotation * Quaternion.Euler(0, 180, 0) : bodyRotation;
+
         void Update()
         {
             if (flipping)
@@ -262,6 +300,7 @@ namespace Corrigible.Game.Raid
                 if (t >= 1) flipping = false;
             }
             if (hover > 0 && !down) Body.localPosition = bodyRest + Vector3.up * (Mathf.Sin((Time.time + phase) * 2.2f) * hover);
+            if (knockUntil > 0) UpdateKnock();
             if (flashUntil > 0) { Apply(); if (Time.time > flashUntil) flashUntil = 0; }
         }
 

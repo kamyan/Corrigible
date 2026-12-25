@@ -366,6 +366,7 @@ namespace Corrigible.Desk.Tests
             }
             Assert.IsNotNull(m, "kilitleyicinin hattında boş kare yok");
             B.StillTurns = B.Turn + 5;   // kurulum: plan yürüyüşsüz (makine hatta kalsın)
+            B.Ev = null;   // bölge olayı hattı kesmesin
             Assert.IsTrue(Baskin.EndTurn(B), "tur");
             // Kayıt 27: hattında uzman ve istasyon yoksa plan niyet vermez; kurulumda niyet elle
             if (m.Intent == null) { m.Intent = new Baskin.Intent { Kind = "shoot", Dir = 0 }; m.Order = 9; }
@@ -501,6 +502,14 @@ namespace Corrigible.Desk.Tests
                 {
                     if (source.ActionArmed) source.Cancel();
                     source.ChooseAction(i);
+                    if (A.Carry != 0)
+                    {
+                        // Taşı satırı hemen uygulanır (25 Aralık 2026)
+                        Assert.AreEqual(vm.ActionRows[i].Text, Loc.F("Taşı: {0}", FacilityMoveText.Who(B.Units.First(u => u.Id == A.Carry))));
+                        source.Undo();
+                        Select(A);
+                        continue;
+                    }
                     if (vm.ActionRows[i].Used) { Assert.IsFalse(source.ActionArmed, "Diğer"); continue; }
                     Assert.AreEqual(vm.ActionRows[i].Text, FacilityMoveText.Name(B, A, source.ActionKind, source.ActionOther));
                 }

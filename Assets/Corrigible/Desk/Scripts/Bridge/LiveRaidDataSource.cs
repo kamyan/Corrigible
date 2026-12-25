@@ -13,6 +13,10 @@ namespace Corrigible.Desk.Bridge
         bool finished;
         readonly List<DeskInput> suspendedInputs=new List<DeskInput>();
         public bool ResultReported=>finished;
+        /// <summary>Açık canlı baskın (sığınağın giriş geçişi tahtayı buradan okur; baskın sahnesindeki nesne aranmaz).</summary>
+        public static LiveRaidDataSource Open{get;private set;}
+        protected override void OnEnable(){base.OnEnable();Open=this;}
+        protected override void OnDisable(){base.OnDisable();if(Open==this)Open=null;}
         protected override void Start()
         {
             // GameController eklemeli yüklenen ana sahnededir; ada göre nesne araması yapılmaz.

@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dd6dc4dfa93b2412ba7c4498f74f21de, type: 3}
   m_Name: SoundBank
   m_EditorClassIdentifier: Corrigible.Game::Corrigible.Game.Audio.SoundBank
-  drone: {fileID: 8300000, guid: 783593d28fc9ad249a107fb0e0d10b61, type: 3}
-  warm: {fileID: 8300000, guid: 783593d28fc9ad249a107fb0e0d10b61, type: 3}
+  gameMusic: {fileID: 8300000, guid: 829f26eb1d14a6d4181afaa844a4a536, type: 3}
+  drone: {fileID: 8300000, guid: 829f26eb1d14a6d4181afaa844a4a536, type: 3}
   grit: {fileID: 8300000, guid: c58a7b12c37094d6db175465efff0aab, type: 3}
-  alarm: {fileID: 8300000, guid: 92d9ca7f7b47f634a82e5c0170668bfb, type: 3}
+  alarm: {fileID: 8300000, guid: 829f26eb1d14a6d4181afaa844a4a536, type: 3}
   cues:
   - cue: 0
     clip: {fileID: 8300000, guid: 24a1ecf42ff4f4d87ada8261fb1800ae, type: 3}
@@ -409,91 +409,22 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 6c713b27b3875492f80afbf6304b6ea6, type: 3}
     volume: 0.6
     pitchJitter: 0.04
-  loops:
-  - loop: 2
-    clip: {fileID: 8300000, guid: 3870b0f55fe814b79b02988d3ab12896, type: 3}
-    volume: 0.45
-  - loop: 3
-    clip: {fileID: 8300000, guid: d633c81aeef3b4fdf8f574476c50792d, type: 3}
-    volume: 0.12
-  sites:
-  - region: weu
-    bed: {fileID: 8300000, guid: 5d138ec1d26db4e099917cf4203667c9, type: 3}
-    bedVolume: 0.45
-    details: []
-    detailVolume: 0.45
-    detailGap: {x: 7, y: 15}
-  - region: eeu
-    bed: {fileID: 8300000, guid: 42e16199b51ae4369bfbcffea0735f73, type: 3}
-    bedVolume: 0.45
-    details: []
-    detailVolume: 0.45
-    detailGap: {x: 7, y: 15}
-  - region: me
-    bed: {fileID: 8300000, guid: 2bce898e95f51436caaf4e49604278e6, type: 3}
-    bedVolume: 0.45
-    details: []
-    detailVolume: 0.45
-    detailGap: {x: 7, y: 15}
-  - region: af
-    bed: {fileID: 8300000, guid: d1658e675c6ac4742b1a1f657beafaf5, type: 3}
-    bedVolume: 0.45
-    details: []
-    detailVolume: 0.45
-    detailGap: {x: 7, y: 15}
-  - region: na
-    bed: {fileID: 8300000, guid: 50fe4eae3d753477390fc5dd55e2ac72, type: 3}
-    bedVolume: 0.45
-    details: []
-    detailVolume: 0.45
-    detailGap: {x: 7, y: 15}
-  - region: ru
-    bed: {fileID: 8300000, guid: 5d138ec1d26db4e099917cf4203667c9, type: 3}
-    bedVolume: 0.45
-    details: []
-    detailVolume: 0.45
-    detailGap: {x: 7, y: 15}
-  - region: in
-    bed: {fileID: 8300000, guid: 014f6547623754db8b99c8cde5e32b3e, type: 3}
-    bedVolume: 0.45
-    details: []
-    detailVolume: 0.45
-    detailGap: {x: 7, y: 15}
-  - region: cn
-    bed: {fileID: 8300000, guid: 66b26f7e1df9b4c06bce0cf9056b610f, type: 3}
-    bedVolume: 0.45
-    details: []
-    detailVolume: 0.45
-    detailGap: {x: 7, y: 15}
-  - region: jk
-    bed: {fileID: 8300000, guid: 64346716ad65048d1995e7b6a9464e9f, type: 3}
-    bedVolume: 0.45
-    details: []
-    detailVolume: 0.45
-    detailGap: {x: 7, y: 15}
-  - region: sea
-    bed: {fileID: 8300000, guid: 31068198d102f4717a83c4c27454717f, type: 3}
-    bedVolume: 0.45
-    details: []
-    detailVolume: 0.45
-    detailGap: {x: 7, y: 15}
-  - region: sa
-    bed: {fileID: 8300000, guid: 31068198d102f4717a83c4c27454717f, type: 3}
-    bedVolume: 0.45
-    details: []
-    detailVolume: 0.45
-    detailGap: {x: 7, y: 15}
-  - region: oc
-    bed: {fileID: 8300000, guid: d1658e675c6ac4742b1a1f657beafaf5, type: 3}
-    bedVolume: 0.45
-    details: []
-    detailVolume: 0.45
-    detailGap: {x: 7, y: 15}
+  gameMusicVolume: 0.25
   musicVolume: 0.04
   sfxVolume: 0.472
   gritVolume: 0.378
-  raidDuck: 0.303
   pausedCutoff: 900
   fieldThroughRadio: 1
   radioLowCut: 450
   radioHighCut: 3000
+  raidVoices:
+  - {fileID: 8300000, guid: a5bd7031fc188424a8c2103397419fdc, type: 3}
+  - {fileID: 8300000, guid: 9f7f1e5a3ef16405299dfae8c9f3d925, type: 3}
+  - {fileID: 8300000, guid: bcdaf0ecfd8a14d8db25f20d007b2c0f, type: 3}
+  - {fileID: 8300000, guid: 142ea6c66bb154c939588b48c1911fbd, type: 3}
+  - {fileID: 8300000, guid: 45356f3e6cadd403d8592365c7af9082, type: 3}
+  - {fileID: 8300000, guid: 9fb194f6095c94ee6ad6a69a4b2dff3f, type: 3}
+  - {fileID: 8300000, guid: 6874134e2f3ba467ca7d3c7330cacf9f, type: 3}
+  - {fileID: 8300000, guid: edee80865c94948758249f0891249813, type: 3}
+  - {fileID: 8300000, guid: 072b3149e09064fec9ce5b9bf8afccc0, type: 3}
+  raidVoiceVolume: 0.5

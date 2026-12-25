@@ -267,8 +267,7 @@ namespace Corrigible.Tests
         // ---------- Yeni kareler ve motor ----------
         /// <summary>
         /// Yeni kareler motoru bozmaz: her oda hamlesiz <see cref="Baskin.EndTurn"/> × süre istisnasız biter. Olaysız tahtada:
-        /// donanıma bitişik Teknisyen'in sabotajı canı düşürür ve kırar (sivil kaybı yok, kaçış başlamaz); kepenk yürünemez;
-        /// kepenge itilen makine 1 hasar alır ve yerinde kalır; ileri geçit ve menfez karelerine yürünür.
+        /// kepenk yürünemez; kepenge itilen makine 1 hasar alır ve yerinde kalır; ileri geçit ve menfez karelerine yürünür.
         /// </summary>
         [Test]
         public void NewTiles_DoNotBreakTheEngine([Range(1, 6)] int seed)
@@ -282,49 +281,23 @@ namespace Corrigible.Tests
                 int turns = 0;
                 while (B.Phase == "player" && turns < 40) { Baskin.EndTurn(B); turns++; }
 
-                Device(room, p, seed);
                 Walkable(room, p, seed);
                 Shutter(room, p, seed);
             }
         }
 
         /// <summary>Olaysız tahta, makineler devre dışı (testin kurduğu kareleri bozmasın).</summary>
-        static Baskin.BState Quiet(FacilityRoom room, RaidParams p, int seed, int deviceHp = 0)
+        static Baskin.BState Quiet(FacilityRoom room, RaidParams p, int seed)
         {
             var q = Params(room, p.Tier);
             q.Event = null;
-            var setup = Setup(room, seed);
-            if (deviceHp > 0) setup.DeviceHp = deviceHp;
-            var B = Baskin.CreateRoom(q, room, setup);
+            var B = Baskin.CreateRoom(q, room, Setup(room, seed));
             foreach (var u in B.Units.Where(v => v.Side == 'e')) u.Dead = true;
             B.Spawns.Clear();
             return B;
         }
 
         static Baskin.Unit Tek(Baskin.BState B) => B.Units.First(u => u.Side == 'p' && u.Type == "tek");
-
-        static void Device(FacilityRoom room, RaidParams p, int seed)
-        {
-            var dev = room.DeviceAt.Value;
-            foreach (int hp in new[] { 3, 0 })
-            {
-                var B = Quiet(room, p, seed, hp);
-                var tek = Tek(B);
-                var o = B.Cells[dev.Y, dev.X].O;
-                Assert.AreEqual(room.Device, o.K, room.Id);
-                Assert.AreEqual(hp > 0 ? hp : Setup(room, seed).DeviceHp, o.Hp, room.Id);
-                var side = Baskin.Dirs.Select(d => new Baskin.Pt(dev.X + d[0], dev.Y + d[1]))
-                    .First(t => Open(B, t.X, t.Y) && (Baskin.UnitAt(B, t.X, t.Y) == null || Baskin.UnitAt(B, t.X, t.Y) == tek));
-                tek.X = side.X; tek.Y = side.Y;
-                int collateral = B.Collateral;
-                Assert.IsTrue(Baskin.DoAct(B, tek.Id, dev.X, dev.Y), room.Id + ": sabotaj");
-                if (hp == 3) Assert.AreEqual(1, B.Cells[dev.Y, dev.X].O?.Hp, room.Id + ": can düşmedi");
-                else Assert.IsNull(B.Cells[dev.Y, dev.X].O, room.Id + ": donanım kırılmadı");
-                Assert.AreEqual(collateral, B.Collateral, room.Id);
-                Assert.IsFalse(B.Escape, room.Id);
-                Assert.AreEqual("player", B.Phase, room.Id);
-            }
-        }
 
         static void Walkable(FacilityRoom room, RaidParams p, int seed)
         {

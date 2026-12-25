@@ -53,7 +53,7 @@ namespace Corrigible.Desk.EditorTools
         /// Ek5-H3c: <see cref="Part.Belt"/> yürüyen yol (<see cref="RaidRuleMesh.Walkway"/>, <see cref="RaidRuleParts.belt"/>), <see cref="Part.Ring"/>
         /// doğum karesinin halkası (<c>assets.ringMaterial</c>).
         /// </summary>
-        public enum Part { Wall, Channel, Rubble, Door, Nozzle, Cloud, Mark, Machine, Brink, Object, Crate, Container, LiveChannel, Floor, Belt, Ring }
+        public enum Part { Wall, Channel, Rubble, Door, Cloud, Mark, Machine, Brink, Object, Crate, Container, LiveChannel, Floor, Belt, Ring }
 
         /// <summary>Bir parça: tür, tesisin kiti (kitsiz parça boş), Core karesi (x sütun, y = 8 − satır), uzunluk ya da kapı kareleri.</summary>
         public sealed class Item
@@ -146,7 +146,6 @@ namespace Corrigible.Desk.EditorTools
             p.Items.Add(At(Part.Rubble, V, "D6"));
             p.Items.Add(At(Part.Channel, V, "B5", i => i.Len = 2));
             p.Items.Add(At(Part.Door, V, "D8", i => i.Gate = new[] { Square("D8"), Square("E8") }));
-            p.Items.Add(At(Part.Nozzle, null, "G7", i => i.Icon = "A"));
             p.Items.Add(At(Part.Cloud, null, "G6", i => i.Seed = 9));
             p.Items.Add(At(Part.Wall, N, "B3"));
             p.Items.Add(At(Part.Wall, N, "C3"));
@@ -543,13 +542,6 @@ namespace Corrigible.Desk.EditorTools
                             go = UnityEngine.Object.Instantiate(kit.entryDoor, Origin + at, Quaternion.Euler(0, yaw, 0), root);
                             go.name = "Door · " + item.Kit;
                             if (go.TryGetComponent(out RaidDoorState door)) door.Show(false, lib.pieceState);
-                            break;
-                        case Part.Nozzle:
-                            var nozzle = UnityEngine.Object.Instantiate(lib.rules.nozzle ?? throw new InvalidOperationException("meme yok"), root);
-                            nozzle.transform.SetPositionAndRotation(W(item.X, item.Y), Quaternion.identity);
-                            nozzle.Place(item.X, item.Y, item.Icon == "B" ? 1 : 0);
-                            go = nozzle.gameObject;
-                            go.name = "Nozzle " + item.Icon;
                             break;
                         case Part.Cloud:
                             go = Cloud(root, lib, item, W(item.X, item.Y), -cam.transform.forward);

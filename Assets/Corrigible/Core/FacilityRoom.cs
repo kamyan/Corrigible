@@ -34,8 +34,6 @@ namespace Corrigible.Core
         /// <summary>Odanın adının kaynağı (<see cref="RaidMaps"/> ad tablosundan; gösterirken <see cref="Name"/>).</summary>
         public string NameKey { get; internal set; }
         public string Name => Loc.T(NameKey);
-        /// <summary>Hazırlık donanımı (sürüm 16, Ek5-S9 (a), Ek5-S69): "pano", "anten" ya da "vana".</summary>
-        public string Device { get; internal set; }
         /// <summary>Bölge olayı (şart): bölgenin olayı (<see cref="Baskin.RegionEvents"/>'te varsa), yoksa null.</summary>
         public string Event { get; internal set; }
         /// <summary>Geçerli odayı veren deneme sayacı (0'dan; türler boyunca sürer).</summary>
@@ -76,8 +74,21 @@ namespace Corrigible.Core
                 default: return a;
             }
         }
-        /// <summary>Menfez çiftinin iki ucu (Ek5-S71 (b)): [batı ucu, ileri uç].</summary>
+        /// <summary>Menfez çiftinin iki ucu (sürüm 17): bir duvar karesinin (<see cref="VentWall"/>) karşılıklı iki yanı, [kuzey ya da
+        /// batı ucu, güney ya da doğu ucu].</summary>
         public IReadOnlyList<Baskin.Pt> Vents { get; internal set; } = Array.Empty<Baskin.Pt>();
+        /// <summary>Menfezin geçtiği duvar karesi (iki ucun ortası; sürüm 17). Menfez yoksa ya da uçlar bir karenin karşılıklı iki yanı
+        /// değilse null.</summary>
+        public Baskin.Pt? VentWall
+        {
+            get
+            {
+                if (Vents.Count != 2) return null;
+                Baskin.Pt a = Vents[0], b = Vents[1];
+                bool across = a.X == b.X && Math.Abs(a.Y - b.Y) == 2 || a.Y == b.Y && Math.Abs(a.X - b.X) == 2;
+                return across ? new Baskin.Pt((a.X + b.X) / 2, (a.Y + b.Y) / 2) : (Baskin.Pt?)null;
+            }
+        }
         /// <summary>Ağır kepenk (duvar kare).</summary>
         public Baskin.Pt? Shutter { get; internal set; }
         /// <summary>Kepenk bölme kepengi mi (yolun üstüne duvar–kepenk–duvar; var olan duvarda aday yokken). Yalnız bölme
@@ -86,15 +97,11 @@ namespace Corrigible.Core
         public bool ShutterPartition { get; internal set; }
         /// <summary>Kepengin karşılıklı iki geçilebilir komşusu (iki kişilik işin yeri).</summary>
         public IReadOnlyList<Baskin.Pt> ShutterDoors { get; internal set; } = Array.Empty<Baskin.Pt>();
-        /// <summary>Donanımın karesi, donanımın tek geçilebilir komşusu (varsa) ve hedef dolabın karesi.</summary>
-        public Baskin.Pt? DeviceAt { get; internal set; }
-        public Baskin.Pt? DeviceAccess { get; internal set; }
+        /// <summary>Hedef dolabın karesi.</summary>
         public Baskin.Pt? TargetAt { get; internal set; }
-        /// <summary>İkmal hedef odasında büyük sandığın duvar nişi (<see cref="Baskin.Cell.Crate"/>; yer yoksa ya da başka odada null).</summary>
-        public Baskin.Pt? BigCrate { get; internal set; }
         /// <summary>Şartın ve bakım robotunun odağı: hedef dolap.</summary>
         public Baskin.Pt Focus { get; internal set; }
-        /// <summary>Ayrılmış kareler: menfez, donanım erişimi ve kepengin iki yanı (y, x sırası, tekrarsız).</summary>
+        /// <summary>Ayrılmış kareler: menfez ve kepengin iki yanı (y, x sırası, tekrarsız).</summary>
         public IReadOnlyList<Baskin.Pt> Reserved { get; internal set; } = Array.Empty<Baskin.Pt>();
 
         /// <summary>Şartsız tahtanın dökümü (serpiştirme, kepenk ve menfez sonrası; karakter sözlüğü <see cref="FacilityMaps"/>).</summary>
@@ -153,16 +160,15 @@ namespace Corrigible.Core
     }
 
     /// <summary>
-    /// Odanın baskın değerleri: oda tohumu, tur, başlangıç makinesi ve donanım canı (dengeden, <see cref="FacilityMaps.Setup"/>);
+    /// Odanın baskın değerleri: oda tohumu, tur ve başlangıç makinesi (dengeden, <see cref="FacilityMaps.Setup"/>);
     /// baskın emrinde ayrıca hazırlık, izler ve savunmanın değerleri (<c>RaidChain.Setup</c>). Ekler varsayılanındayken kurulum
     /// aşama 1'in aynısıdır.
     /// </summary>
     public sealed class RoomSetup
     {
-        public int Seed, Machines, DeviceHp;
-        /// <summary>Hazırlık (hedef odası, gidiş): uyanmasız tur (pano), eksik makine (anten), hedef dolabın eksik canı (vana, sunucu),
-        /// makinelerin yürümediği tur (vana, ikmal; Eşik kazanımı).</summary>
-        public int QuietTurns, MachinesLess, TargetHpLess, StillTurns, ThresholdTurns;
+        public int Seed, Machines;
+        /// <summary>Hazırlık (hedef odası, gidiş): makinelerin yürümediği tur (Eşik kazanımı).</summary>
+        public int ThresholdTurns;
         /// <summary>Tesis hamlelerinin değerleri (dengeden, <see cref="FacilityMaps.Setup"/>; oda zincirinde kazanımlarla,
         /// <c>RaidChain.Setup</c>); null ise varsayılanlar.</summary>
         public MoveRules Moves;

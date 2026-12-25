@@ -48,7 +48,7 @@ namespace Corrigible.Desk.Tests
         {
             var B = AllSix(out var a);
             Assert.IsTrue(B.Room.Shutter.HasValue, "saldırı odasında kepenk yok");
-            CollectionAssert.AreEqual(Baskin.ActionKinds, FacilityMoveText.Options(B, a).Select(o => o.Kind).Distinct().ToArray(), "altı hamle anlamlı");
+            CollectionAssert.AreEqual(Baskin.ActionKinds.Where(k => k != Baskin.ActDrop), FacilityMoveText.Options(B, a).Select(o => o.Kind).Distinct().ToArray(), "taşımayanda yere bırakma dışındaki altı hamle anlamlı");
             var missing = new HashSet<string>();
             void OnMissing(string s) => missing.Add(s);
             Loc.Missing += OnMissing;
@@ -89,11 +89,11 @@ namespace Corrigible.Desk.Tests
             // Sade oda: menfez ve kepenk yok; yük kimsede değil, yatan yok: yalnız pusu ve koşu
             CollectionAssert.AreEqual(new[] { Baskin.ActAmbush, Baskin.ActRush }, FacilityMoveText.Options(B, t).Select(o => o.Kind).ToArray());
             CollectionAssert.AreEqual(new[] { Baskin.ActAmbush, Baskin.ActRush }, FacilityMoveText.Options(B, a).Select(o => o.Kind).ToArray(), "menfezsiz odada menfez yok");
-            // Taşıyıcıda fırlatma; yatan varken sürükleme (sıra ActionKinds)
+            // Taşıyıcıda fırlatma; yatan varken taşıma (sıra ActionKinds)
             B.Carrier = t.Id;
             Put(e, 6, 6); MakeBody(e);
             var kinds = FacilityMoveText.Options(B, t).Select(o => o.Kind).ToArray();
-            CollectionAssert.AreEqual(new[] { Baskin.ActAmbush, Baskin.ActRush, Baskin.ActDrag, Baskin.ActThrow }, kinds);
+            CollectionAssert.AreEqual(new[] { Baskin.ActAmbush, Baskin.ActRush, Baskin.ActCarry, Baskin.ActThrow }, kinds);
             Assert.IsFalse(FacilityMoveText.Options(B, a).Any(o => o.Kind == Baskin.ActThrow), "fırlatma yalnız taşıyıcıda");
             // Saldırı odası (sade değil): kepenk (iki kişilik iş) ve menfez (kayıt 28: menfez herkese açık, yalnız Analist'e değil)
             var (_, _, B2) = AttackRoom();
@@ -103,12 +103,12 @@ namespace Corrigible.Desk.Tests
             CollectionAssert.Contains(FacilityMoveText.Options(B2, t2).Select(o => o.Kind).ToArray(), Baskin.ActVent);
             CollectionAssert.Contains(FacilityMoveText.Options(B2, t2).Select(o => o.Kind).ToArray(), Baskin.ActJoint);
             // Kullanılabilirlik (kararı Core verir): beklenenler kurulumdan elle. Sade oda, makine yok: pusu açık, koşu hedefsiz; yanında
-            // yatan gövde sürüklenir; Analist düz hatta 2 kare ötede: fırlatma açık. Analist'in yanında gövde yok: tek, kullanılamaz satır
+            // yatan gövde sırtlanır; Analist düz hatta 2 kare ötede: fırlatma açık. Analist'in yanında gövde yok: tek, kullanılamaz satır
             Put(a, 3, 5); Put(e, 4, 3);
             string Row(MoveOption o) => o.Kind + ":" + o.Other + ":" + o.Usable;
-            CollectionAssert.AreEqual(new[] { Baskin.ActAmbush + ":0:True", Baskin.ActRush + ":0:False", Baskin.ActDrag + ":" + e.Id + ":True", Baskin.ActThrow + ":0:True" },
+            CollectionAssert.AreEqual(new[] { Baskin.ActAmbush + ":0:True", Baskin.ActRush + ":0:False", Baskin.ActCarry + ":" + e.Id + ":True", Baskin.ActThrow + ":0:True" },
                 FacilityMoveText.Options(B, t).Select(Row).ToArray(), "Teknisyen");
-            CollectionAssert.AreEqual(new[] { Baskin.ActAmbush + ":0:True", Baskin.ActRush + ":0:False", Baskin.ActDrag + ":0:False" },
+            CollectionAssert.AreEqual(new[] { Baskin.ActAmbush + ":0:True", Baskin.ActRush + ":0:False", Baskin.ActCarry + ":0:False" },
                 FacilityMoveText.Options(B, a).Select(Row).ToArray(), "Analist");
             // Yetenek kullanıldı: yeteneğin yerine olan pusu ve fırlatma kapanır
             t.Acted = true;
@@ -120,19 +120,28 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void Options_DragPerBody()
+        public void Options_CarryPerBody_BearerOnlyDrops()
         {
             var (_, _, B) = AttackRoom();
             Floor(B); Plain(B); Park(B);
             var t = Team(B, "tek"); var e = Team(B, "emp"); var a = Team(B, "ana");
             Put(t, 3, 3); Put(e, 2, 3); Put(a, 4, 3);
             MakeBody(e); MakeBody(a);
-            var drags = FacilityMoveText.Options(B, t).Where(o => o.Kind == Baskin.ActDrag).ToList();
-            CollectionAssert.AreEqual(Baskin.DragBodies(B, t), drags.Select(o => o.Other).ToList());
-            Assert.AreEqual(2, drags.Count);
-            Assert.AreEqual(Loc.F("Sürükle: {0}", FacilityMoveText.Who(e)), drags[0].Name);
-            Assert.AreEqual(Loc.F("Sürükle: {0}", FacilityMoveText.Who(a)), drags[1].Name);
-            Assert.IsTrue(drags.All(o => o.Usable));
+            var lifts = FacilityMoveText.Options(B, t).Where(o => o.Kind == Baskin.ActCarry).ToList();
+            CollectionAssert.AreEqual(Baskin.CarryBodies(B, t), lifts.Select(o => o.Other).ToList());
+            Assert.AreEqual(2, lifts.Count);
+            Assert.AreEqual(Loc.F("Taşı: {0}", FacilityMoveText.Who(e)), lifts[0].Name);
+            Assert.AreEqual(Loc.F("Taşı: {0}", FacilityMoveText.Who(a)), lifts[1].Name);
+            Assert.IsTrue(lifts.All(o => o.Usable));
+            // Sırtlayanın tek hamlesi yere bırakma; başka eylemi yok
+            Assert.IsTrue(Baskin.DoAction(B, t.Id, Baskin.ActCarry, e.X, e.Y, e.Id));
+            var drop = FacilityMoveText.Options(B, t).Single();
+            Assert.AreEqual(Baskin.ActDrop, drop.Kind);
+            Assert.IsTrue(drop.Usable, "yetenek harcanmışken de bırakır");
+            Assert.AreEqual(Loc.F("Yere bırak: {0}", FacilityMoveText.Who(e)), drop.Name);
+            Assert.AreEqual(Loc.T("adım harcamaz · gövde bu karede kalır"), drop.Shown);
+            Assert.AreEqual(Baskin.CarryRange(B, t), FacilityMoveText.RangeNow(B, t), "kartın Hareket sayısı taşırken yavaş");
+            Assert.IsFalse(FacilityMoveText.Options(B, a).Any(o => o.Other == e.Id), "taşınan gövde başkasına seçenek değil");
         }
 
         [Test]
@@ -160,21 +169,22 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.T("yetenek kullanıldı"), Opt(t, Baskin.ActAmbush).Shown);
             Assert.AreEqual(Loc.T("yetenek kullanıldı"), Opt(t, Baskin.ActRush).Shown);
             t.Moved = t.Acted = false;
-            // Gövde bitişik değil: tek, kullanılamaz sürükleme satırı
+            // Gövde bitişik değil: tek, kullanılamaz taşıma satırı
             Put(e, 6, 6); MakeBody(e);
-            var drag = FacilityMoveText.Options(B, t).Single(o => o.Kind == Baskin.ActDrag);
-            Assert.IsFalse(drag.Usable);
-            Assert.AreEqual(Loc.T("Sürükle"), drag.Name);
-            Assert.AreEqual(Loc.T("yanında yatan yok"), drag.Shown);
-            // Sürüklerken de en az 3 kare (kayıt 27): bedel yürüyüşü 3'ün altına indirmez; satır gerçek menzili yazar
+            var carry = FacilityMoveText.Options(B, t).Single(o => o.Kind == Baskin.ActCarry);
+            Assert.IsFalse(carry.Usable);
+            Assert.AreEqual(Loc.T("Taşı"), carry.Name);
+            Assert.AreEqual(Loc.T("yanında yatan yok"), carry.Shown);
+            // Taşıyan her zaman yavaşlar (25 Aralık 2026): satır taşırkenki gerçek yürüyüşü yazar
             Put(e, 2, 3);
             int walk = t.MoveRange;
-            foreach (var (move, range) in new[] { (3, 3), (4, System.Math.Max(3, 4 - B.Moves.DragCost)), (6, 6 - B.Moves.DragCost) })
+            Assert.Greater(B.Moves.DragCost, 0, "taşımanın yavaşlatması");
+            foreach (var (move, range) in new[] { 3, 4, 6 }.Select(m => (m, System.Math.Max(1, m - B.Moves.DragCost))))
             {
                 t.MoveRange = move;
-                var option = FacilityMoveText.Options(B, t).Single(o => o.Kind == Baskin.ActDrag);
+                var option = FacilityMoveText.Options(B, t).Single(o => o.Kind == Baskin.ActCarry);
                 Assert.IsTrue(option.Usable, "yürüyüş " + move);
-                Assert.AreEqual(Loc.F("yürüyüş + yetenek · menzil {0}", range), option.Shown);
+                Assert.AreEqual(Loc.F("yetenek yerine · yürüyüş {0} kareye iner", range), option.Shown);
             }
             t.MoveRange = walk;
             // Alıcı yok
@@ -203,7 +213,8 @@ namespace Corrigible.Desk.Tests
             {
                 [Baskin.ActAmbush] = (new[] { Loc.T("Hatta duran ilk makine · −1"), Loc.T("makine evresinde") }, new[] { "bad", "plain" }),
                 [Baskin.ActRush] = (new[] { Loc.F("Makineyi {0} kare iter", B.Moves.RushPush), Loc.T("çarparsa −1") }, new[] { "bad", "plain" }),
-                [Baskin.ActDrag] = (new[] { Loc.T("Gövde yanında gelir"), Loc.T("bu tur yetenek yok") }, new[] { "good", "plain" }),
+                [Baskin.ActCarry] = (new[] { Loc.T("Sırtlar, birlikte gider"), Loc.T("yalnız yürür") }, new[] { "good", "plain" }),
+                [Baskin.ActDrop] = (new[] { Loc.T("Gövde yerde kalır"), Loc.T("adım harcamaz") }, new[] { "good", "plain" }),
                 [Baskin.ActThrow] = (new[] { Loc.T("Yük ekip üyesine geçer"), Loc.F("düz hat {0} kare", B.Moves.ThrowRange) }, new[] { "good", "plain" }),
                 [Baskin.ActJoint] = (new[] { Loc.T("Kepenk kalkar"), Loc.T("iki uzman aynı tur") }, new[] { "good", "plain" }),
                 [Baskin.ActVent] = (new[] { Loc.T("Öbür uçtan çıkar"), Loc.T("yetenek kalır") }, new[] { "good", "plain" }),
@@ -226,7 +237,7 @@ namespace Corrigible.Desk.Tests
             {
                 var p = Baskin.PreviewAction(st, u.Id, kind, x, y, other);
                 Assert.IsNotNull(p, kind + " önizlemesi");
-                return FacilityMoveView.Preview(st, u, kind, other, x, y, p, sim.B);
+                return FacilityMoveView.Preview(st, u, kind, other, x, y, p);
             }
             // Pusu: kuzeye hat (kurulduğu kare + hattın kareleri), PUSU etiketi
             Put(t, 3, 4);
@@ -245,15 +256,21 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(t.Id, rush.Ghosts.Single().Unit);
             Assert.AreEqual((3, 4), (rush.Ghosts[0].X, rush.Ghosts[0].Y));
             m.Dead = true;
-            // Sürükleme: yol düz çizgi, iki hayalet (sürükleyen ve gövde), gövdenin bırakıldığı karede BIRAKIR
+            // Taşıma: gövdeden taşıyana kavis, gövdenin karesinde SIRTLAR; yere bırakma: taşıyanın karesinde BIRAKIR
             Put(t, 3, 3); Put(e, 2, 3); MakeBody(e);
-            var drag = Prev(B, t, Baskin.ActDrag, 5, 3, e.Id);
-            Assert.AreEqual(3, drag.Strokes.Single().Points.Length);
-            Assert.AreEqual(2, drag.Ghosts.Count);
-            Assert.AreEqual((4, 3), (drag.Ghosts.Single(g => g.Unit == e.Id).X, drag.Ghosts.Single(g => g.Unit == e.Id).Y));
-            Assert.AreEqual(Loc.T("BIRAKIR"), drag.Labels.Single().Text);
-            Assert.AreEqual(Loc.F("Bırakılır: {0}", Cell(B, 4, 3)), drag.Rows[0].Text);
-            Assert.AreEqual(Loc.T("Bu tur yetenek kullanılamaz"), drag.Rows[1].Text);
+            var lift = Prev(B, t, Baskin.ActCarry, 2, 3, e.Id);
+            Assert.AreEqual(2, lift.Strokes.Single().Points.Length);
+            Assert.IsTrue(lift.Strokes[0].Dashed);
+            Assert.AreEqual(3 * 8 + 2, lift.Focus, "gövdenin karesi");
+            Assert.AreEqual(Loc.T("SIRTLAR"), lift.Labels.Single().Text);
+            Assert.AreEqual(Loc.F("{0} sırtlanır, birlikte gider", FacilityMoveText.Who(e)), lift.Rows[0].Text);
+            Assert.AreEqual(Loc.F("Taşırken yalnız yürür: {0} kare", Baskin.CarryRange(B, t)), lift.Rows[1].Text);
+            Assert.IsTrue(Baskin.DoAction(B, t.Id, Baskin.ActCarry, 2, 3, e.Id));
+            var drop = Prev(B, t, Baskin.ActDrop, 3, 3);
+            Assert.AreEqual(Loc.T("BIRAKIR"), drop.Labels.Single().Text);
+            Assert.AreEqual(Loc.F("Bırakılır: {0}", Cell(B, 3, 3)), drop.Rows[0].Text);
+            Assert.IsTrue(Baskin.DoAction(B, t.Id, Baskin.ActDrop, 3, 3));
+            t.Acted = false;
             // Fırlatma: kavisli kesik çizgi, alıcının adı
             e.Dead = false; e.Hp = e.Max; Park(B);
             Put(t, 3, 3); Put(a, 3, 5);
@@ -271,12 +288,12 @@ namespace Corrigible.Desk.Tests
             var s = B2.Room.Shutter.Value;
             var n1 = FreeNeighbor(B2, s, false, B2.Room.Vents.ToArray()); Put(t2, n1.X, n1.Y);
             var n2 = FreeNeighbor(B2, s, false, B2.Room.Vents.Concat(new[] { n1 }).ToArray()); Put(e2, n2.X, n2.Y);
-            var hold = FacilityMoveView.Preview(B2, t2, Baskin.ActJoint, 0, s.X, s.Y, Baskin.PreviewAction(B2, t2.Id, Baskin.ActJoint, s.X, s.Y), sim2.B);
+            var hold = FacilityMoveView.Preview(B2, t2, Baskin.ActJoint, 0, s.X, s.Y, Baskin.PreviewAction(B2, t2.Id, Baskin.ActJoint, s.X, s.Y));
             Assert.AreEqual(Loc.T("Tutar: ikinci uzman bu tur gelmeli"), hold.Rows[0].Text);
             Assert.AreEqual(Loc.T("TUTAR"), hold.Labels.Single().Text);
             Assert.AreEqual(s.Y * 8 + s.X, hold.Focus);
             Assert.IsTrue(Baskin.DoAction(B2, t2.Id, Baskin.ActJoint, s.X, s.Y));
-            var open = FacilityMoveView.Preview(B2, e2, Baskin.ActJoint, 0, s.X, s.Y, Baskin.PreviewAction(B2, e2.Id, Baskin.ActJoint, s.X, s.Y), sim2.B);
+            var open = FacilityMoveView.Preview(B2, e2, Baskin.ActJoint, 0, s.X, s.Y, Baskin.PreviewAction(B2, e2.Id, Baskin.ActJoint, s.X, s.Y));
             Assert.AreEqual(Loc.T("Kepenk kalkar; makineler de geçer"), open.Rows[0].Text);
             Assert.AreEqual(Loc.T("AÇILIR"), open.Labels.Single().Text);
             Baskin.Undo(B2);
@@ -284,7 +301,7 @@ namespace Corrigible.Desk.Tests
             var v0 = B2.Room.Vents[0]; var v1 = B2.Room.Vents[1];
             var near = FreeNeighbor(B2, v0, true, v1);
             Put(a2, near.X, near.Y);
-            var vent = FacilityMoveView.Preview(B2, a2, Baskin.ActVent, 0, v1.X, v1.Y, Baskin.PreviewAction(B2, a2.Id, Baskin.ActVent, v1.X, v1.Y), sim2.B);
+            var vent = FacilityMoveView.Preview(B2, a2, Baskin.ActVent, 0, v1.X, v1.Y, Baskin.PreviewAction(B2, a2.Id, Baskin.ActVent, v1.X, v1.Y));
             Assert.AreEqual(2, vent.Strokes.Count, "yakın uca yürüyüş ve menfez kavisi");
             Assert.IsFalse(vent.Strokes[0].Dashed);
             Assert.IsTrue(vent.Strokes[1].Dashed);
@@ -320,7 +337,7 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void BoardNotes_HoldCrateCargo()
+        public void BoardNotes_HoldCargo()
         {
             var (_, _, B2) = AttackRoom();
             var s = B2.Room.Shutter.Value;
@@ -332,27 +349,15 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(notes.Contains((sk, Loc.T("KEPENK"))));
             B2.CargoX = 1; B2.CargoY = 2;
             Assert.IsTrue(FacilityRaidText.BoardNotes(B2).Contains((2 * 8 + 1, Loc.T("YÜK"))));
-
-            var (_, _, B3) = AttackRoom();
-            Assert.IsTrue(B3.Room.BigCrate.HasValue, "saldırı odasında büyük sandık yok");
-            var c = B3.Room.BigCrate.Value;
-            Assert.IsTrue(FacilityRaidText.BoardNotes(B3).Contains((c.Y * 8 + c.X, Loc.T("SANDIK"))));
-            B3.CrateOpen = true;
-            Assert.IsFalse(FacilityRaidText.BoardNotes(B3).Any(n => n.text == Loc.T("SANDIK")));
         }
 
         [Test]
         public void Spotter_Closed_NewLines_OldLinesUnchanged()
         {
             var (_, _, B3) = AttackRoom();
-            var c = B3.Room.BigCrate.Value;
-            var spot = FacilityRaidText.Spotter(B3).Select(l => l.Text).ToList();
-            CollectionAssert.Contains(spot, Loc.F("Gözcü · büyük sandık: {0} · iki uzman", Cell(B3, c.X, c.Y)));
             var e = Team(B3, "emp");
             MakeBody(e);
             CollectionAssert.Contains(FacilityRaidText.Spotter(B3).Select(l => l.Text).ToList(), Loc.F("Gözcü · yerde: {0} · {1}", FacilityMoveText.Who(e), Cell(B3, e.X, e.Y)));
-            B3.CrateOpen = true;
-            Assert.IsFalse(FacilityRaidText.Spotter(B3).Any(l => l.Text.StartsWith("Gözcü · büyük sandık")));
 
             // Kapanış: bugünkü satırlar ve sırası aynı; yeniler sonra. Ek 5 (Ek5-A7a): tek oda (saldırı odası, dizin 3): ayraçta pafta
             // yok, kare adı öneksiz; iki kişi de bu odada düştü (Ek 4'te Analist önceki odada düşmüştü)
@@ -362,18 +367,15 @@ namespace Corrigible.Desk.Tests
             r.Team[1].State = "d"; r.Team[1].Fell = FacilityMaps.AttackIndex; r.Team[1].X = 2; r.Team[1].Y = 5;
             r.Team[2].State = "d"; r.Team[2].Fell = FacilityMaps.AttackIndex; r.Team[2].X = 0; r.Team[2].Y = 7; r.Team[2].Body = 2;
             r.Opened.Add(3 * 8 + 4);
-            r.Crate = true;
-            var lines = FacilityRaidText.Closed(p, r, null, new Baskin.Pt(6, 0)).Select(l => l.Text).ToList();
+            var lines = FacilityRaidText.Closed(p, r).Select(l => l.Text).ToList();
             Assert.AreEqual("— Oda kapandı · 4 tur —", lines[0]);
             Assert.AreEqual(Baskin.UnitTypes["emp"].Name + " düştü · C3", lines[1]);
             Assert.AreEqual(Baskin.UnitTypes["ana"].Name + " düştü · A1", lines[2]);
             Assert.AreEqual(Loc.F("{0} tesisten çıkarıldı", Baskin.UnitTypes["ana"].Name), lines[3]);
             Assert.AreEqual(Loc.F("Kepenk kalktı · {0}", FacilityRaidText.Cell(FacilityMaps.AttackIndex, 4, 3)), lines[4]);
-            Assert.AreEqual(Loc.F("Büyük sandık açıldı · {0}", FacilityRaidText.Cell(FacilityMaps.AttackIndex, 6, 0)), lines[5]);
-            Assert.AreEqual(6, lines.Count);
-            CollectionAssert.Contains(FacilityRaidText.Closed(p, r).Select(l => l.Text).ToList(), Loc.T("Büyük sandık açıldı."));
+            Assert.AreEqual(5, lines.Count);
             // Önceki raporda zaten düşen/çıkarılan yeniden yazılmaz
-            Assert.AreEqual(3, FacilityRaidText.Closed(p, r, r).Count);
+            Assert.AreEqual(2, FacilityRaidText.Closed(p, r, r).Count);
         }
 
         [Test]

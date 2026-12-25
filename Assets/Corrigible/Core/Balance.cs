@@ -97,25 +97,10 @@ namespace Corrigible.Core
         public int facilityMiddleMachines = 1;
         /// <summary>Hedef odanın başlangıç makineleri: bir bakım robotu, kalanı dron; kademe ekleri ve imza dönüşümü bunlara eklenir.</summary>
         public int facilityTargetMachines = 3;
-        /// <summary>Sigorta panosunun canı. Ek 5 (Ek5-S9 (a)): saldırı odasında üç donanımdan biri durur, hedeften ayrı karede; kırılınca
-        /// etkisi aynı baskında, sonraki turdan başlar.</summary>
-        public int facilityPanelHp = 2;
-        /// <summary>Çağrı anteninin canı (saldırı odasının donanımı).</summary>
-        public int facilityAntennaHp = 2;
-        /// <summary>Soğutma vanasının canı (saldırı odasının donanımı).</summary>
-        public int facilityValveHp = 1;
         /// <summary>Üç odalı baskının dönüş odasının (kaçışta batıya geri geçilen ara ya da giriş odası) tur sayısı; Ek 5'te (kayıt 25) kanat tek
         /// oda, dönüş odası yok. Aşama 4 kararı: 4 → 5 (geride kalan ve ekibin tamamının öldüğü baskın azalır). Sürüm 10 telafisi
         /// (2026-11-24): 5 → 6.</summary>
         public int facilityReturnTurns = 6;
-        /// <summary>Sigorta panosu kırıkken hedef odasında kopya dolaplarının makine uyandırmadığı ilk tur sayısı.</summary>
-        public int facilityPanelQuietTurns = 2;
-        /// <summary>Çağrı anteni kırıkken hedef odasına eksik gelen makine (önce kademe ekinden, yetmezse başlangıç dronundan).</summary>
-        public int facilityAntennaMachines = 1;
-        /// <summary>Soğutma vanası kapalıyken sunucu görevinde hedef dolabın eksik canı (en az 1 kalır).</summary>
-        public int facilityValveTargetHp = 2;
-        /// <summary>Soğutma vanası kapalıyken ikmal görevinde hedef odasının makinelerinin yürümediği ilk tur sayısı.</summary>
-        public int facilityValveStillTurns = 1;
         /// <summary>Tesis hamleleri (aşama 6; Docs/TESIS-BASKINLARI-TASARIMI.md §4): pusu hattının boyu (kurulduğu kareden).</summary>
         public int facilityAmbushRange = 4;
         /// <summary>Koşu darbesinin en kısa koşusu (kare; üst sınır uzmanın yürüyüşü).</summary>
@@ -124,10 +109,8 @@ namespace Corrigible.Core
         public int facilityRushPush = 2;
         /// <summary>Yükün fırlatılabildiği en uzak kare (düz hat).</summary>
         public int facilityThrowRange = 3;
-        /// <summary>Düşen kişiyi sürükleyen uzmanın yürüyüş kaybı (o tur yeteneği de yoktur).</summary>
+        /// <summary>Düşen kişiyi taşıyan uzmanın yürüyüş kaybı (taşırken yalnız yürür; 25 Aralık 2026).</summary>
         public int facilityDragMoveCost = 1;
-        /// <summary>İkmal hedef odasının büyük sandığı (iki kişilik iş) açılan kazanılmış baskında ek metal ve devre (kartlı oyun).</summary>
-        public int facilityBigCrateMetal = 2, facilityBigCrateCircuits = 1;
         /// <summary>
         /// "Son nefes" kuralını kapatır (yalnız ölçüm için; oyunda false). Kural: tesiste oyuncunun hamle sırası dışında (makine
         /// evresi, tur sonu olay, kablo, gaz) düşen uzman, oda oyuncu bir daha hamle yapamadan biterse (kendiliğinden geçiş, süre ya da
@@ -262,7 +245,7 @@ namespace Corrigible.Core
         /// yıkar. Çift cidar, kepenk, sandık nişi ve konteyner dayanır; dinamit ve lokum eskisi gibi tek hamlede yıkar.</summary>
         public int facilityWallHits = 2;
         /// <summary>Sahadaki sızmacının alt bayrağı (tesis aşama 17; kayıt 21'den beri varsayılan açık): ekipteki sızmacı baskında döner,
-        /// saha kararı (sabotaj olayı) açılır, tesis izi "f16" (sürüm 16; önce "f15", "f14", "f13", "f12", "f11", "f10", "f9"). false: saha kapalı (tesis izi "f8s16", önce "f8s15", "f8s14", "f8s13", "f8s12", "f8s11", "f8s10", "f8"; aşama 13–15 ölçüm kilitleri bunu BAL
+        /// saha kararı (sabotaj olayı) açılır, tesis izi "f18" (sürüm 18; önce "f17", "f16", "f15", "f14", "f13", "f12", "f11", "f10", "f9"). false: saha kapalı (tesis izi "f8s18", önce "f8s17", "f8s16", "f8s15", "f8s14", "f8s13", "f8s12", "f8s11", "f8s10", "f8"; aşama 13–15 ölçüm kilitleri bunu BAL
         /// ile verir).</summary>
         public bool infiltratorFieldEnabled = true;
         public int infiltratorTellMaxDelay = 4, infiltratorTurn = 2;

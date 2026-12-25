@@ -408,7 +408,7 @@ namespace Corrigible.Desk.Tests
             src.ClearHover();
             yield return K.Settle(src, "kurulum");
             yield return HoverCard(src, f.X, f.Y);
-            Assert.IsTrue(Row(src.Current.HoverCard, "Alev ya da patlama değerse bir tur sonra yanar; başka darbe işlemez"), "hover: " + Rows(src.Current.HoverCard));
+            Assert.IsTrue(Row(src.Current.HoverCard, "Atış, alev ya da patlama değerse bir tur sonra yanar; başka darbe işlemez"), "hover: " + Rows(src.Current.HoverCard));
             src.ClearHover();
             src.Select(K.Letter(T));
             yield return BoardPlayKit.PressKey(Key.Q);
@@ -751,7 +751,7 @@ namespace Corrigible.Desk.Tests
             var A = Member(src, "ana"); var T = Member(src, "tek"); var E = Member(src, "emp");
             K.Put(A, 0, 3);
             K.Put(T, 7, 0);
-            K.Put(E, 6, 6); K.MakeBody(src, E);   // Ek 5: (3,6) saldırı odasında büyük sandığın nişi
+            K.Put(E, 6, 6); K.MakeBody(src, E);
             // Açıktaki makine: batısı boş zemin olan kare (kapalı kepenk ve sandık nişi duvar kalır)
             var spot = (from y in new[] { 2, 3, 1, 4 } from x in new[] { 4, 3, 5 }
                         where Baskin.CellAt(B, x, y).T == "floor" && Baskin.CellAt(B, x - 1, y).T == "floor" && Baskin.CellAt(B, x - 1, y).O == null

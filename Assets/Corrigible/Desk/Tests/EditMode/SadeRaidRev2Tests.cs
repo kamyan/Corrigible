@@ -33,7 +33,7 @@ namespace Corrigible.Desk.Tests
         {
             var hud = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidHud.prefab");
             var all = hud.GetComponentsInChildren<Transform>(true);
-            CollectionAssert.AreEquivalent(new[] { "Turn panel", "Station panel", "Top buttons", "Corners", "Inspect card" }, hud.transform.Cast<Transform>().Select(t => t.name), "kökte TUR ve telsiz istasyonları paneli, sağ üst düğmeler, köşeler ve üzerine gelme kartı");
+            CollectionAssert.AreEquivalent(new[] { "Turn panel", "Station panel", "Top buttons", "Corners", "Inspect card", "RadioCaption" }, hud.transform.Cast<Transform>().Select(t => t.name), "kökte TUR ve telsiz istasyonları paneli, sağ üst düğmeler, köşeler, üzerine gelme kartı ve telsiz kutusu (SonSalter_TelsizKonusmalari)");
             CollectionAssert.AreEquivalent(new[] { "Command", "Person card", "Field log", "End confirm", "Retreat confirm", "Event strip" }, hud.transform.Find("Corners").Cast<Transform>().Select(t => t.name), "köşe panelleri");
             CollectionAssert.AreEquivalent(new[] { "Label", "Number", "Cells", "Chip" }, hud.transform.Find("Turn panel").Cast<Transform>().Select(t => t.name), "TUR panelinde damga ve kâğıt yok");
             CollectionAssert.AreEquivalent(new[] { "Undo", "End", "Machines" }, hud.transform.Find("Corners/Command").Cast<Transform>().Select(t => t.name), "komut panelinde kontrplak ve kilitli kâğıt yok");
@@ -69,6 +69,7 @@ namespace Corrigible.Desk.Tests
                 At("Corners/Command/Undo", topLeft, Vector2.zero, 116, 88); At("Corners/Command/End", topLeft, new Vector2(128, 0), 272, 88); At("Corners/Command/Machines", topLeft, new Vector2(128, 0), 272, 88);
                 At("Corners/End confirm", bottomRight, new Vector2(-16, 16), 400); At("Corners/Retreat confirm", topRight, new Vector2(-16, -132), 400);
                 At("Corners/Event strip", new Vector2(.5f, 1), new Vector2(0, -16), 160, 54);
+                At("RadioCaption/box", new Vector2(.5f, 0), new Vector2(0, 16), 600, 104);
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
         }

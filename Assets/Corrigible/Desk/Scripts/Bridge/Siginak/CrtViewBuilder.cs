@@ -117,12 +117,17 @@ namespace Corrigible.Desk.Bridge
                 Channel = Loc.T("TELSİZ · KANAL 07"), Title = Loc.T("HAT AÇILIYOR"), Sync = Loc.T("SİNYAL"),
                 Footer = Loc.T("KYGA-07 · ANALOG HAT"),
                 CutTitle = Loc.T("HAT KAPANDI"), CutSub = Loc.T("SONUÇ TELEKSTE"),
+                RevealLocal = Loc.F("{0}   /   {1}", Loc.T("SIĞINAK 07"), Loc.T("YEREL")),
+                RevealTitleTop = Loc.T("TAKTİK"), RevealTitleBottom = Loc.T("SİMÜLASYON"), RevealSub = Loc.T("Telsiz raporlarından kuruldu."),
             };
             if (sim == null) return d;
             var sector = Sector(sim);
             var team = sim.S.Teams.FirstOrDefault();
             int shift = sim.S.Day + 1;
-            if (sector == null) { d.Code = Loc.F("V.{0:000}", shift); return d; }
+            d.RevealIncoming = Loc.F("{0}   /   {1}", DeskText.Upper(LiberationMapBuilder.TeamName(team)), Loc.T("GELEN"));
+            if (sector == null) { d.Code = d.RevealCode = Loc.F("V.{0:000}", shift); return d; }
+            // Giriş geçişinin künyesi: bölgenin yapay zekâsı ve vardiya (eski künyenin yerinde, sağa yaslı)
+            d.RevealCode = Loc.F("{0}   /   {1}", Region(sim, sector.Region), Loc.F("V.{0:000}", shift));
             string kind = FacilityDefenseText.CrtMission(sim) ?? (sector.MissionKind == "loot" ? Loc.T("YAĞMA") : Loc.T("SUNUCU YIKIMI"));
             d.Code = Loc.F("V.{0:000} · OP-{1:00}", shift, sector.Index + 1);
             d.Target = Loc.F("{0} · {1} / {2:00} {3}", DeskText.Upper(LiberationMapBuilder.TeamName(team)), Region(sim, sector.Region), sector.Index + 1,

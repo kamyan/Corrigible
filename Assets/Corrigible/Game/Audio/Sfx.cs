@@ -83,7 +83,8 @@ namespace Corrigible.Game.Audio
         BoardBookOpen = 115, BoardPageTurn = 116, BoardBookClose = 117, BoardRecipeLift = 118, BoardProductSlide = 119,
         // Kapı ve kabul (Revizyon 3 · Aşama 6, R9/R17 · PLAN §1.13): tezgâh kanadının inişindeki “tank”, evrak çekmecesi, eski talimat
         // işaretçisinin “tık”ı (KOS: olay tutanağının işaret sesi), damganın raftan kalkışı, tezgâhın katlanışı. Damganın basışı
-        // StampHeavy, rafa dönüşü BoardReturn, reddi BoardDeny, kâğıdın düşüşü PaperSlide, kapı DoorKnock/DoorOpen/DoorClose çalar.
+        // StampHeavy, rafa dönüşü BoardReturn, reddi BoardDeny, kâğıdın düşüşü PaperSlide, kapının vuruşu DoorKnock çalar (kartlı oyunda
+        // kapı açılmaz; DoorOpen ve DoorClose yalnız eski kapı denetleyicisinde).
         // KOS aşama 7: eski kabulün bulgu fişi (123), interkom (124), buğu camı (125) ve talep defteri (126) sesleri söküldü; sayıları
         // boş kalır (SoundBank sayıyla saklar).
         AdmissionCounterDown = 120, AdmissionDrawer = 121, AdmissionMarker = 122, AdmissionStampLift = 127, AdmissionCounterFold = 128,
@@ -92,9 +93,6 @@ namespace Corrigible.Game.Audio
         // PowerDown çalar.
         ExposureStep = 129,
     }
-
-    /// <summary>Sürekli çalan döngüler (sesi duruma göre açılıp kısılır).</summary>
-    public enum LoopCue { RaidAmbience = 2, RadioHiss = 3 }
 
     /// <summary>
     /// Ses çalmanın tek giriş noktası (görünümler buradan çağırır). Sesi ana sahnedeki <see cref="AudioDirector"/> çalar;
@@ -106,13 +104,8 @@ namespace Corrigible.Game.Audio
         /// <param name="pitch">1 = özgün perde.</param>
         public static void Play(Cue cue, float volume = 1f, float pan = 0f, float pitch = 1f) => AudioDirector.Instance?.PlayCue(cue, volume, pan, pitch);
 
-        /// <summary>
-        /// Açılan baskının yeri: bölgenin bina sesi (<see cref="SoundBank.sites"/>, bölge kimliğiyle) baskın boyunca genel
-        /// uğultunun yerine çalar; bölgenin yatağı yoksa uğultu kalır. Baskın kapanınca kendiliğinden söner.
-        /// </summary>
-        /// <param name="region">Bölge kimliği (weu, eeu…); null ya da bilinmeyen bölge uğultuya düşer.</param>
-        /// <param name="details">Seyrek ayrıntılar çalsın mı (eğitimde kapalı).</param>
-        public static void RaidSite(string region, bool details) => AudioDirector.Instance?.SetRaidSite(region, details);
+        /// <summary>Baskının telsiz satırı: telsiz konuşmalarından rastgele biri (<see cref="SoundBank.raidVoices"/>).</summary>
+        public static void RadioVoice() => AudioDirector.Instance?.PlayRadioVoice();
 
         /// <summary>Dünya konumunu ekrandaki yatay konuma göre sağ-sol dengesine çevirir.</summary>
         public static float PanOf(Camera cam, Vector3 world)

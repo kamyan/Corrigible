@@ -1365,6 +1365,16 @@ MonoBehaviour:
     color: {r: 0.76862746, g: 0.42352942, b: 0.3372549, a: 1}
   - key: hud.ek5.pause.curtain
     color: {r: 0.05490196, g: 0.03529412, b: 0.023529412, a: 0.32}
+  - key: hud.ek5.radio.order
+    color: {r: 0.99607843, g: 0.6745098, b: 0.39607844, a: 1}
+  - key: hud.ek5.radio.team
+    color: {r: 0.5294118, g: 0.90588236, b: 0.67058825, a: 1}
+  - key: hud.ek5.radio.machine
+    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
+  - key: hud.ek5.radio.ink
+    color: {r: 0.9529412, g: 0.92156863, b: 0.88235295, a: 1}
+  - key: hud.ek5.radio.ground
+    color: {r: 0.05490196, g: 0.06666667, b: 0.05490196, a: 0.9882353}
   numbers:
   - key: 'camera.eulerDeg[0]'
     value: 45
@@ -6046,6 +6056,102 @@ MonoBehaviour:
     value: 54
   - key: hud.ek5.pause.button.key.yPx
     value: 11
+  - key: hud.ek5.radio.phaseLog
+    value: 0
+  - key: hud.ek5.radio.bottomPx
+    value: 16
+  - key: hud.ek5.radio.heightPx
+    value: 104
+  - key: hud.ek5.radio.minWidthPx
+    value: 600
+  - key: hud.ek5.radio.maxWidthPx
+    value: 1060
+  - key: hud.ek5.radio.padLeftPx
+    value: 40
+  - key: hud.ek5.radio.padRightPx
+    value: 42
+  - key: hud.ek5.radio.risePx
+    value: 6
+  - key: hud.ek5.radio.textFontPx
+    value: 34
+  - key: hud.ek5.radio.machineFontPx
+    value: 30
+  - key: hud.ek5.radio.hitFontPx
+    value: 32
+  - key: hud.ek5.radio.minFontPx
+    value: 24
+  - key: hud.ek5.radio.hitGapPx
+    value: 24
+  - key: hud.ek5.radio.hitRoomPx
+    value: 72
+  - key: hud.ek5.radio.head.xPx
+    value: 40
+  - key: hud.ek5.radio.head.baselinePx
+    value: 34
+  - key: 'hud.ek5.radio.head.font[1]'
+    value: 600
+  - key: 'hud.ek5.radio.head.font[2]'
+    value: 20
+  - key: 'hud.ek5.radio.head.font[3]'
+    value: 2.4
+  - key: hud.ek5.radio.text.xPx
+    value: 40
+  - key: hud.ek5.radio.text.baselinePx
+    value: 81
+  - key: 'hud.ek5.radio.text.font[1]'
+    value: 600
+  - key: 'hud.ek5.radio.text.font[2]'
+    value: 34
+  - key: 'hud.ek5.radio.text.font[3]'
+    value: 0
+  - key: hud.ek5.radio.wave.rightPx
+    value: 36
+  - key: hud.ek5.radio.wave.yPx
+    value: 28
+  - key: 'hud.ek5.radio.wave.sizePx[0]'
+    value: 132
+  - key: 'hud.ek5.radio.wave.sizePx[1]'
+    value: 36
+  - key: hud.ek5.radio.wave.linePx
+    value: 2
+  - key: hud.ek5.radio.bar.widthPx
+    value: 5
+  - key: hud.ek5.radio.bar.flashPx
+    value: 5
+  - key: hud.ek5.radio.bar.wash
+    value: 0.12
+  - key: hud.ek5.radio.bar.washReach
+    value: 0.5
+  - key: hud.ek5.radio.time.fadeInS
+    value: 0.126
+  - key: hud.ek5.radio.time.fadeOutS
+    value: 0.18
+  - key: hud.ek5.radio.time.flashS
+    value: 0.16
+  - key: hud.ek5.radio.time.lifeBaseS
+    value: 1
+  - key: hud.ek5.radio.time.lifePerLetterS
+    value: 0.045
+  - key: hud.ek5.radio.time.lifeMinS
+    value: 1.8
+  - key: hud.ek5.radio.time.lifeMaxS
+    value: 3.4
+  - key: hud.ek5.radio.time.orderLeastS
+    value: 0.9
+  - key: hud.ek5.radio.time.machineLeastS
+    value: 0.7
+  - key: hud.ek5.radio.time.talkPerLetterS
+    value: 0.05
+  - key: hud.ek5.radio.time.talkMinS
+    value: 0.6
+  - key: hud.ek5.radio.time.talkMaxS
+    value: 1.7
+  - key: hud.ek5.radio.time.pulseS
+    value: 0.45
+  - key: hud.ek5.radio.time.talkFadeS
+    value: 0.2
+  - key: hud.ek5.radio.time.leadS
+    value: 0.8
   - key: render.raid.maxScale
     value: 2
   - key: render.raid.maxHeightPx
@@ -8304,6 +8410,10 @@ MonoBehaviour:
   - key: 'hud.ek5.pause.title.font[0]'
     value: IBM Plex Mono
   - key: 'hud.ek5.pause.button.label.font[0]'
+    value: Libre Franklin
+  - key: 'hud.ek5.radio.head.font[0]'
+    value: IBM Plex Mono
+  - key: 'hud.ek5.radio.text.font[0]'
     value: Libre Franklin
   steelPanel: {fileID: 2100000, guid: fec07631e3ba449cfacdc2760c785f26, type: 2}
   steelText: {fileID: 11400000, guid: 52c4a3e9e81da43f4aa1ef135acbb212, type: 2}

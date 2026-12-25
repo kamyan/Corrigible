@@ -84,7 +84,7 @@ namespace Corrigible.Core
                 facilityEvent: "katar"),
             R("sa", Loc.N("HEADWATER"), Loc.N("Güney Amerika"), -60, -15, 2, "takviye", "bomba", "tup",
                 Loc.N("Kereste fabrikası"), Loc.N("Tomruk sahası"), Loc.N("Hızar holü"), Loc.N("Kumanda odası"),
-                Loc.N("Amazon kıyısında bir kereste fabrikası. Kereste yığınları siper olur: alev ya da patlama değen yığın bir tur sonra yanar ve yok olur."),
+                Loc.N("Amazon kıyısında bir kereste fabrikası. Kereste yığınları siper olur: atış, alev ya da patlama değen yığın bir tur sonra yanar ve yok olur."),
                 facilityEvent: "kereste"),
             R("weu", Loc.N("VERITY"), Loc.N("Batı Avrupa"), 5, 48, 4, "guvenli", "zdron", "bulut",
                 Loc.N("Banka veri merkezi"), Loc.N("Teknik depo"), Loc.N("UPS odası"), Loc.N("Sunucu salonu"),

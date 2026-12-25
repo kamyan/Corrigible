@@ -109,7 +109,7 @@ namespace Corrigible.Desk.Tests
         {
             var drawn = LibraryMaterials();
             Assert.Greater(drawn.Keys.Count(IsLit), 500, "toplama çalışıyor");
-            Assert.AreEqual(6, drawn.Keys.Count(m => m.HasProperty("_EnvK")), "ışık alan yazılar: tabela, kasa, soğutma (Ek5-C5), meme, durak (Ek5-G2a), kit kapısının levhası (Ek5-G2b)");
+            Assert.AreEqual(5, drawn.Keys.Count(m => m.HasProperty("_EnvK")), "ışık alan yazılar: tabela, kasa, soğutma (Ek5-C5), durak (Ek5-G2a), kit kapısının levhası (Ek5-G2b)");
             CheckEnvK(drawn);
         }
 
@@ -137,10 +137,21 @@ namespace Corrigible.Desk.Tests
         /// Komuta odasının ve menünün malzemeleri envK almaz: baskın onları çizmez, ortak yedi malzemenin baskın kopyasını
         /// (<c>Art/Rev6/Ek5/Baskin/Materials/e5_*</c>) çizer. Kopya envK dışında aslıyla aynı.
         /// </summary>
+        /// <summary>
+        /// Odanın ve menünün bağımlılıkları; masanın baskın kütüphanesini bellekte tutan bağı (<c>RaidAssetPreload</c>, donma düzeltmesi)
+        /// sayılmaz: kütüphane orada çizilmez.
+        /// </summary>
+        static string[] RoomDependencies()
+        {
+            var skip = new HashSet<string>(OtherScenes) { LibraryPath };
+            var direct = AssetDatabase.GetDependencies(OtherScenes, false).Where(p => !skip.Contains(p)).ToArray();
+            return AssetDatabase.GetDependencies(direct, true);
+        }
+
         [Test]
         public void RoomMaterials_StayUntouched_RaidDrawsCopies()
         {
-            var room = new HashSet<string>(AssetDatabase.GetDependencies(OtherScenes, true).Where(p => p.EndsWith(".mat", StringComparison.Ordinal)));
+            var room = new HashSet<string>(RoomDependencies().Where(p => p.EndsWith(".mat", StringComparison.Ordinal)));
             var drawn = LibraryMaterials();
             var shared = drawn.Where(p => IsLit(p.Key) && room.Contains(AssetDatabase.GetAssetPath(p.Key))).Select(p => p.Key.name + " ← " + p.Value).ToList();
             Assert.IsEmpty(shared, "baskın, odanın ya da menünün malzemesini çiziyor: " + string.Join("; ", shared));

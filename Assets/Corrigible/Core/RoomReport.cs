@@ -34,8 +34,6 @@ namespace Corrigible.Core
         public int Collateral;
         /// <summary>Odadan çıkışta ayaktaki sivil sunucu.</summary>
         public int Civilians;
-        /// <summary>Odanın donanımı kırıksa türü ("pano", "anten", "vana"), değilse boş.</summary>
-        public string Device = "";
         /// <summary>Bütün kadro, kadro sırasıyla.</summary>
         public List<RoomMember> Team = new List<RoomMember>();
         /// <summary>Ayaktaki makineler (tahtanın birim sırası; asansör kabinindekiler dahil).</summary>
@@ -46,10 +44,9 @@ namespace Corrigible.Core
         /// duvara ikinci kez çarpan robot (23 Aralık 2026).</summary>
         public List<int> Rubble = new List<int>();
         /// <summary>Tesis hamleleri (aşama 6): odada yerde kalan yükün karesi (y*8+x; −1 yok), bu ziyarette kalkan kepenkler (y*8+x,
-        /// tahtanın y, x sırası), bu ziyarette büyük sandık açıldı mı.</summary>
+        /// tahtanın y, x sırası).</summary>
         public int CargoAt = -1;
         public List<int> Opened = new List<int>();
-        public bool Crate;
         /// <summary>Tesis aşama 8: uzman olmayan ekip birimleri odadan çıkışta (köpekler sahibin kadro sırasıyla, sonra tutsaklar, sonra
         /// odada ayakta kalan aygıtlar); <see cref="Sniff"/> sürüm 15'in köpek hamlesiydi (sıradaki odanın planı), hamle kalktı: hep 0
         /// yazılır, alan kayıt biçimi için durur (<see cref="Return"/> gibi); yükü köpek taşıyor (<see cref="Cargo"/> sahibin kadro
@@ -71,8 +68,8 @@ namespace Corrigible.Core
             string.IsNullOrEmpty(s) ? new List<T>() : s.Split(',').Select(e => one(e.Split(':'))).ToList();
 
         /// <summary>
-        /// Kayıt dizgisi: <c>Room|Return|Turns|End|Last|Success|Retreat|Cargo|Collateral|Civilians|Device|Team|Machines|Objects|Rubble</c>
-        /// ve aşama 6'nın kuyruğu <c>|CargoAt|Opened|Crate</c>, aşama 8'in <c>|Units|Sniff|CargoDog</c>, aşama 10'un <c>|Tally</c>
+        /// Kayıt dizgisi: <c>Room|Return|Turns|End|Last|Success|Retreat|Cargo|Collateral|Civilians||Team|Machines|Objects|Rubble</c>
+        /// (11. alan sürüm 17'nin donanımıydı, hep boş) ve aşama 6'nın kuyruğu <c>|CargoAt|Opened|0</c> (son alan büyük sandıktı, hep 0), aşama 8'in <c>|Units|Sniff|CargoDog</c>, aşama 10'un <c>|Tally</c>
         /// ("a:b:c:d:e:f"): sondaki varsayılanlar kırpılır (hepsi varsayılandaysa eski 15 alan; çözücü fazladan alanı okumaz). Makine: <c>Type:X:Y:Hp:Armor</c>, sökülmüşse
         /// <c>:1</c>. Kişi: <c>State:Hp:Armor:Emp:Charges:Fell:X:Y</c>, sonra <c>:Body:Picked:Gear</c> son
         /// varsayılan dışı parçaya kadar (Body ve Picked 0, Gear −1). Birim: <c>Class:Type:Owner:State:Hp:Armor:X:Y:Dir:Turns</c>. Eski,
@@ -82,7 +79,7 @@ namespace Corrigible.Core
         {
             var f = new List<string>
             {
-                I(Room), B(Return), I(Turns), End ?? "", B(Last), B(Success), B(Retreat), I(Cargo), I(Collateral), I(Civilians), Device ?? "",
+                I(Room), B(Return), I(Turns), End ?? "", B(Last), B(Success), B(Retreat), I(Cargo), I(Collateral), I(Civilians), "",
                 string.Join(",", (Team ?? new List<RoomMember>()).Select(m => string.Join(":", m.State ?? "", I(m.Hp), I(m.Armor), I(m.Emp), I(m.Charges), I(m.Fell), I(m.X), I(m.Y))
                     + ((m.Work != FacilityTitle.None || m.Dragged != 0) ? ":" + I(m.Body) + ":" + I(m.Picked) + ":" + I(m.Gear) + ":" + I((int)m.Work) + ":" + I(m.Dragged)
                         : m.Gear != -1 ? ":" + I(m.Body) + ":" + I(m.Picked) + ":" + I(m.Gear) : m.Body != 0 || m.Picked != 0 ? ":" + I(m.Body) + ":" + I(m.Picked) : ""))),
@@ -93,10 +90,10 @@ namespace Corrigible.Core
             var opened = Opened ?? new List<int>();
             var units = Units ?? new List<RoomUnit>();
             bool tally = Enumerable.Range(0, FacilityCounters.Classes.Length).Any(i => TallyAt(i) != 0);
-            int tail = tally ? 7 : CargoDog ? 6 : Sniff != 0 ? 5 : units.Count > 0 ? 4 : Crate ? 3 : opened.Count > 0 ? 2 : CargoAt != -1 ? 1 : 0;
+            int tail = tally ? 7 : CargoDog ? 6 : Sniff != 0 ? 5 : units.Count > 0 ? 4 : opened.Count > 0 ? 2 : CargoAt != -1 ? 1 : 0;
             if (tail >= 1) f.Add(I(CargoAt));
             if (tail >= 2) f.Add(string.Join(",", opened.Select(I)));
-            if (tail >= 3) f.Add(B(Crate));
+            if (tail >= 3) f.Add("0");
             if (tail >= 4) f.Add(string.Join(",", units.Select(u => string.Join(":", u.Class ?? "", u.Type ?? "", I(u.Owner), u.State ?? "", I(u.Hp), I(u.Armor), I(u.X), I(u.Y), I(u.Dir), I(u.Turns))
                 + (u.Assembled ? ":1" : ""))));
             if (tail >= 5) f.Add(I(Sniff));
@@ -122,7 +119,7 @@ namespace Corrigible.Core
             return new RoomReport
             {
                 Room = N(0, 0), Return = F(1) == "1", Turns = N(2, 0), End = F(3) ?? "lost", Last = F(4) == "1", Success = F(5) == "1",
-                Retreat = F(6) == "1", Cargo = N(7, -1), Collateral = N(8, 0), Civilians = N(9, 0), Device = F(10) ?? "",
+                Retreat = F(6) == "1", Cargo = N(7, -1), Collateral = N(8, 0), Civilians = N(9, 0),
                 Team = Many(F(11), q =>
                 {
                     int Q(int i, int def) => q.Length > i && q[i].Length > 0 ? P(q[i]) : def;
@@ -138,7 +135,6 @@ namespace Corrigible.Core
                 Rubble = string.IsNullOrEmpty(F(14)) ? new List<int>() : F(14).Split(',').Select(P).ToList(),
                 CargoAt = N(15, -1),
                 Opened = string.IsNullOrEmpty(F(16)) ? new List<int>() : F(16).Split(',').Select(P).ToList(),
-                Crate = F(17) == "1",
                 Units = Many(F(18), q =>
                 {
                     int Q(int i, int def) => q.Length > i && q[i].Length > 0 ? P(q[i]) : def;

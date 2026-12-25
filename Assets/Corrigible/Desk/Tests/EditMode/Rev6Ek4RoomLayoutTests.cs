@@ -758,17 +758,34 @@ namespace Corrigible.Desk.Tests
             }
         }
 
+        /// <summary>24 Aralık 2026'da ses bankasından düşen yer tutucular (hışırtı, bina uğultusu, bölge yatakları).</summary>
+        static readonly string[] DroppedMenuAudio =
+        {
+            "BedArchive", "BedCrowd", "BedFactory", "BedHangar", "BedLogistics", "BedRefinery", "BedServer", "BedTransformer", "BedWater",
+            "LoopRadioHiss", "LoopRaidAmbience",
+        };
+
         /// <summary>
         /// Ek 4 · E4 (plan §0.2): Giris'in görünüşü değişmez. Giris'in yineli bağımlılık listesi adım 0'daki listeyle aynı
         /// (<c>raporlar/E4/0/giris_deps_once.txt</c>, 554 girdi): K9'un malzemeleri, prefab'ları ve dokuları Giris'e girmez; oda kopyaları
-        /// (<c>e4k9_*</c>, <c>Oda/K9/*</c>) kullanılır.
+        /// (<c>e4k9_*</c>, <c>Oda/K9/*</c>) kullanılır. 24 Aralık 2026 (geliştiricinin isteği): baskının arka plan sesleri kalktı; ses bankası
+        /// telsiz hışırtısını, bina uğultusunu ve dokuz bölge yatağını artık tutmadığı için bu 11 dosya Giris'in bağımlılığı değildir
+        /// (<see cref="DroppedMenuAudio"/>; dosyalar diskte durur, görünüş değişmedi). Adım 0 listesi belge olarak aynen kalır, beklenen
+        /// liste ondan düşülür: 543 girdi. Biri geri bağlanırsa "eklenen bağımlılık" olarak kırılır.
         /// </summary>
         [Test]
         public void Giris_Dependencies_Unchanged()
         {
             const string list = DocsPaths.Root + "/UI_Rev6/uygulama_ek4/raporlar/E4/0/giris_deps_once.txt";
-            var before = File.ReadAllLines(list).Where(l => l.Length > 0).ToList();
-            var now = UnityEditor.AssetDatabase.GetDependencies("Assets/Corrigible/Desk/Scenes/Giris.unity", true).ToList();
+            var dropped = DroppedMenuAudio.Select(n => "Assets/Corrigible/Audio/Placeholder/" + n + ".wav").ToList();
+            var listed = File.ReadAllLines(list).Where(l => l.Length > 0).ToList();
+            CollectionAssert.IsSubsetOf(dropped, listed, "düşen ses dosyaları adım 0 listesindeydi");
+            // 25 Aralık 2026 (geliştiricinin isteği): ses bankası baskının dokuz telsiz kaydını tutar
+            var voices = Enumerable.Range(1, 9).Select(i => "Assets/RadioSounds/sideband-am-voice_0" + i + ".wav").ToList();
+            // Müzik parçası Inspector'dan seçilir (SoundBank.gameMusic); parça değişince görünüş değişmez, listeden çıkar
+            var music = UnityEditor.AssetDatabase.GetAssetPath(UnityEditor.AssetDatabase.LoadAssetAtPath<Corrigible.Game.Audio.SoundBank>("Assets/Corrigible/Settings/SoundBank.asset").gameMusic);
+            var before = listed.Except(dropped).Concat(voices).Where(l => !l.Contains("/Total Music Collection/")).ToList();
+            var now = UnityEditor.AssetDatabase.GetDependencies("Assets/Corrigible/Desk/Scenes/Giris.unity", true).Where(l => l != music && !l.Contains("/Total Music Collection/")).ToList();
             var added = now.Except(before).OrderBy(s => s, System.StringComparer.Ordinal).ToList();
             var gone = before.Except(now).OrderBy(s => s, System.StringComparer.Ordinal).ToList();
             Assert.IsEmpty(added, "Giris'e eklenen bağımlılık:\n" + string.Join("\n", added));

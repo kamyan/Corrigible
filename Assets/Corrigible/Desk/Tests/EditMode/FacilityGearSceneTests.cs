@@ -86,9 +86,9 @@ namespace Corrigible.Desk.Tests
         {
             new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Pusu"), Detail = Loc.F("yetenek yerine · hat {0} kare", 4) },
             new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Koşu darbesi"), Detail = Loc.F("yürüyüş + yetenek · {0}+ kare koş · {1} iter", 3, 2) },
-            new RaidCardRow { Icon = "ic_boots_s", Text = Loc.F("Sürükle: {0}", drag), Detail = Loc.F("yürüyüş + yetenek · menzil {0}", 2) },
+            new RaidCardRow { Icon = "ic_boots_s", Text = Loc.F("Taşı: {0}", drag), Detail = Loc.F("yetenek yerine · yürüyüş {0} kareye iner", 2) },
             new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Fırlat"), Detail = Loc.F("{0} kare içinde alıcı yok", 3), Value = Loc.F("{0} kare", 3), Used = true },
-            new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Büyük sandığı aç"), Detail = Loc.F("yetenek yerine · {0} tutuyor", drag) },
+            new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Kepengi kaldır"), Detail = Loc.F("yetenek yerine · {0} tutuyor", drag) },
             new RaidCardRow { Icon = "ic_boots_s", Text = Loc.T("Menfez"), Detail = Loc.T("yürüdü · yürüyüş ister"), Used = true, Spent = true },
         };
 
@@ -264,7 +264,6 @@ namespace Corrigible.Desk.Tests
                 Baskin.CellAt(B, 5, 6).O = new Baskin.Obj { K = "tel", Hp = 1, Max = 1 };
                 var shut = Baskin.CellAt(B, 2, 1); shut.T = "wall"; shut.Shutter = true;
                 var up = Baskin.CellAt(B, 4, 1); up.T = "floor"; up.Shutter = true;
-                var niche = Baskin.CellAt(B, 6, 3); niche.T = "wall"; niche.Crate = true;
                 FacilityMovesTestKit.Put(T, 2, 2);
                 B.HoldId = T.Id; B.HoldX = 2; B.HoldY = 1;
                 FacilityMovesTestKit.Republish(live);
@@ -310,11 +309,9 @@ namespace Corrigible.Desk.Tests
                 // Süsler
                 Assert.AreEqual("shutter", board.DecorAt(2, 1));
                 Assert.AreEqual("shutterOpen", board.DecorAt(4, 1));
-                Assert.AreEqual("crateNiche", board.DecorAt(6, 3));
                 Assert.IsTrue(board.HoldJackShown, "tutuş krikosu");
-                B.CrateOpen = true; B.HoldId = 0;
+                B.HoldId = 0;
                 FacilityMovesTestKit.Republish(live);
-                Assert.AreEqual("crateNicheOpen", board.DecorAt(6, 3), "açılan niş");
                 Assert.IsFalse(board.HoldJackShown, "tutuş bitti");
 
                 // Havlama önizlemesi: erim boyanır

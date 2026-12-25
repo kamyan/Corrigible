@@ -1307,8 +1307,8 @@ namespace Corrigible.Desk.EditorTools
         /// (<c>brief</c>, <c>deskAt</c> &gt; 0): masa lambası damgadan <c>motion.entrance.m3.deskLampAtS</c> sonra 0,1 s'de, ampul ondan
         /// <c>motion.opening.returnS</c> sonra düz çizgiyle K1'e. Kare ampul 1'e varıp açılış bittikten (End ipucu, +0,05 s) iki kare sonra
         /// (damgadan ≈ 1,9 s; oda K1 tarifinde, bütün dinleyiciler güncel).
-        /// Editörde DeskGame'in ilk karesi (kayıttan devamın yeniden oynatması ve ilk çizim) ≈ 1,4 s sürüyor ve açılışın saati o karenin
-        /// başında başladığı için rampa tek karede atlanır; kare o zaman damgadan ≈ 2,4 s'de gelir (ışık yine K1; ipuçları aynı karede).
+        /// DeskGame ekran kararınca yüklenir ve açılışın saati ilk ağır karelerden (kayıttan devamın yeniden oynatması, ilk çizim) sonra başlar
+        /// (<see cref="OpeningSequence.Settling"/>; menüden girişte donma düzeltmesi): rampa kare kare oynar, kare damgadan yükleme kadar geç gelir.
         /// Gerçek <c>deskAt</c>, zaman damgası ve kare süreleri nota yazılır. Zaman Time.captureDeltaTime ile sabitlenemez: açılış
         /// unscaledTime ile yürür, o da gerçek zamandır (denendi, Ek 4 · E2 adım 0). Sonra <see cref="M3"/> <see cref="DropFixtureSave"/> ile
         /// temizler.
@@ -1324,6 +1324,8 @@ namespace Corrigible.Desk.EditorTools
                 "DeskGame yüklenmedi");
             var seq = Any<OpeningSequence>();
             yield return WaitFor(() => seq.Playing, 3, "dönüş açılışı başlamadı");
+            // Açılışın saati ilk ağır kareler geçince başlar (OpeningSequence.Settling; menüden girişte donma düzeltmesi)
+            yield return WaitFor(() => !seq.Settling, OpeningSequence.SettleMaxS + 1, "dönüş açılışı oturmadı");
             PhysicsOff();
             ParkMouse();
             bool brief = Get<bool>(seq, "brief");
@@ -1347,8 +1349,7 @@ namespace Corrigible.Desk.EditorTools
                 }
                 return bulb != null ? bulb.Scale >= 0.9999f : Time.unscaledTime - started >= deskAt + returnS;
             }, 6, "ampul K1'e çıkmadı");
-            // Açılışın saati yükleme karesinin başında başlar (startedAt); o kare (Replay.Restore + ilk çizim) uzun sürerse lamba ve ampul
-            // rampası tek karede atlanır, kare damgadan 1,8 s'den geç gelir. Kareler nota yazılır (Ek 4 · E2 adım 0, 8a'ya bulgu).
+            // Açılışın saati oturmadan sonra başlar (startedAt); kare damgadan yükleme ve oturma kadar geç gelir. Kareler nota yazılır.
             float lit = Time.unscaledTime, radialAtK1 = RadialA();
             // 8a: sönüşün saati kare için tutulur (örtü tam kalır; yukarıdaki özet)
             Set(seq, "radialFrom", float.PositiveInfinity);
@@ -2904,6 +2905,7 @@ namespace Corrigible.Desk.EditorTools
             var r = Game.StartLiberationRaid(next.Id);
             if (!r.Ok) throw new InvalidOperationException("baskın emri: " + r.Msg);
             yield return WaitFor(() => Src != null && Src.State != null, 12, "baskın sahnesi yüklenmedi");
+            yield return WaitFor(() => !RaidIntro.Playing, 40, "baskına giriş geçişi bitmedi");
             yield return Wait(1.2f);
         }
 
@@ -2946,6 +2948,7 @@ namespace Corrigible.Desk.EditorTools
                 var order = Game.StartLiberationRaid(next.Id);
                 if (!order.Ok) throw new InvalidOperationException("baskın emri: " + order.Msg);
                 yield return WaitFor(() => Src != null && Src.State != null, 12, "baskın sahnesi yüklenmedi");
+                yield return WaitFor(() => !RaidIntro.Playing, 40, "baskına giriş geçişi bitmedi");
                 yield return Wait(1.2f);
                 var src = Src;
                 yield return WaitFor(() => !src.Busy, 10, "ilk oda oturmadı");

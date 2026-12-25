@@ -17,7 +17,7 @@ namespace Corrigible.Game.Raid
     /// durumu çizer, fareyle kare seçtirir ve bir hamlenin efekt listesini (<see cref="Baskin.Fx"/>) sırayla canlandırır.
     /// Kare (x, y) dünyada <see cref="W"/> konumundadır: x sağa-aşağı, y sola-aşağı (izometrik elmas).
     /// </summary>
-    public sealed class RaidBoard3D : MonoBehaviour
+    public sealed partial class RaidBoard3D : MonoBehaviour
     {
         /// <summary>Karoların ve vurguların çizildiği bilgi: baskın veri kaynağı hesaplar, tahta yalnızca gösterir.</summary>
         public sealed class Marks
@@ -63,7 +63,7 @@ namespace Corrigible.Game.Raid
             public List<(int fx, int fy, int tx, int ty, bool live)> Ambush = new List<(int, int, int, int, bool)>();
             /// <summary>Tesis odası: yerdeki yükün karesi (y*8+x); yoksa −1.</summary>
             public int Cargo = -1;
-            /// <summary>Hamle kipinde odak karesi (sürüklenecek gövde, iki kişilik iş; y*8+x); yoksa −1.</summary>
+            /// <summary>Hamle kipinde odak karesi (sırtlanacak gövde, iki kişilik iş; y*8+x); yoksa −1.</summary>
             public int Focus = -1;
             /// <summary>Tesis odası (aşama 9): ayaktaki taret ve vinçlerin hatları, kurulduğu kareden hattın son karesine (kind "taret" /
             /// "vinc"; hit: hattın vuracağı ya da çekeceği ilk kare y*8+x, yoksa −1). Örnek tahtada boş.</summary>
@@ -319,6 +319,8 @@ namespace Corrigible.Game.Raid
         readonly Dictionary<int, RaidArrow> intentArrowByUnit = new Dictionary<int, RaidArrow>();
         /// <summary>Ek 4 · E5 B5: niyeti ekran katmanında çizilen makinenin oku (birim → katmandaki sıra).</summary>
         readonly Dictionary<int, int> intentOverlay = new Dictionary<int, int>();
+        /// <summary>Sise ya da buluta kesilen niyetin soluk oku (makinenin karesi → katmandaki sırası).</summary>
+        readonly Dictionary<int, int> cutOverlay = new Dictionary<int, int>();
         /// <summary>Ek 4 · E5 B5: etiketler çelik mi (ekran etiketi prefab'ı çelik görünüşte).</summary>
         public bool SteelLabels => screenLabelPrefab != null && screenLabelPrefab.Steel;
         /// <summary>Niyet oklarının ekran katmanı (Ek 4 · E5 B5, Ek 5 · Ek5-D3; yoksa null).</summary>
@@ -423,7 +425,7 @@ namespace Corrigible.Game.Raid
             Clear(tilesRoot); Clear(piecesRoot); Clear(marksRoot);
             units.Clear(); machineOrder.Clear(); objects.Clear(); rubble.Clear(); cracks.Clear(); ashes.Clear(); arrows.Clear(); previewArrows.Clear(); ghosts.Clear(); labelRules.Clear();
             hpLabels.Clear(); orderLabels.Clear(); stateLabels.Clear(); paperLabels.Clear(); damageBoxes.Clear(); shownIntents.Clear(); intentArrowByUnit.Clear(); downMarks.Clear();
-            intentOverlay.Clear(); if (intentLayer != null) { intentLayer.Clear(); intentLayer.ClearRules(RuleGroupHazard); intentLayer.ClearRules(RuleGroupPreview); intentLayer.ClearRules(RuleGroupIntent); }
+            intentOverlay.Clear(); cutOverlay.Clear(); if (intentLayer != null) { intentLayer.Clear(); intentLayer.ClearRules(RuleGroupHazard); intentLayer.ClearRules(RuleGroupPreview); intentLayer.ClearRules(RuleGroupIntent); }
             foreach (var l in ruleDamageLabels) if (l != null) Kill(l.gameObject); ruleDamageLabels.Clear(); ruleDamageUnits.Clear(); ruleDamagePlaces.Clear(); ruleDamageForecast.Clear(); ruleDamageHazards = null; damagePlaces.Clear();
             arrowShadows.Clear(); extraArrows.Clear(); woke.Clear(); foreach (var b in badgeLabels) if (b != null) Kill(b.gameObject); badgeLabels.Clear();
             breaches.Clear(); foreach (var l in smokeLabels) if (l != null) Kill(l.gameObject); smokeLabels.Clear(); Array.Clear(smokeClouds, 0, 64);
@@ -983,7 +985,7 @@ namespace Corrigible.Game.Raid
             intentArrowByUnit.Clear();
             activeIntentHighlight.gameObject.SetActive(false);
             bool steel = SteelLabels;
-            intentOverlay.Clear();
+            intentOverlay.Clear(); cutOverlay.Clear();
             if (intentLayer != null) { intentLayer.Bind(cam); intentLayer.Clear(); }
             // Niyetler Core'un görünüm API'sinden (Baskin.Intents) okunur.
             foreach (var intent in Baskin.Intents(B)) shownIntents[intent.Unit] = intent;
@@ -1099,10 +1101,10 @@ namespace Corrigible.Game.Raid
                         // İkmal sandığı tehdit değil, açılacak şey: etiketi koyu mürekkep; EMP ona da işlemez (zırh işareti kalır)
                         bool crate = loot && Baskin.IsTarget(o.K) && lib.lootCrate != null;
                         var ink = crate ? graphiteColor : Baskin.IsTarget(o.K) || o.K == "spawner" ? lib.threat : graphiteColor;
-                        // Tesis donanımı (pano, anten, vana; yalnız tesis odalarında) etiketinde adını taşır; öbür nesnelerde null
-                        string device = Baskin.IsDevice(o.K) ? DeviceTag(o.K) : o.K == Baskin.StationKind ? Loc.T("İSTASYON") : null;
-                        // Ek 4 · E5 B5: aygıt çelikte uyarı (PANO, ANTEN, VANA), telsiz istasyonu rölenin yer etiketi (yeşil simge + pipler), sandık KASA
-                        if (steel && device != null) tag.ShowBuilding(device, o.K == Baskin.StationKind ? RaidScreenLabel.Kind.Relay : RaidScreenLabel.Kind.Warn, ink, o.Hp, o.Max);
+                        // Telsiz istasyonu etiketinde adını taşır; öbür nesnelerde null
+                        string device = o.K == Baskin.StationKind ? Loc.T("İSTASYON") : null;
+                        // Ek 4 · E5 B5: telsiz istasyonu rölenin yer etiketi (yeşil simge + pipler), sandık KASA
+                        if (steel && device != null) tag.ShowBuilding(device, RaidScreenLabel.Kind.Relay, ink, o.Hp, o.Max);
                         else if (steel && crate) tag.ShowBuilding(Loc.T("KASA"), RaidScreenLabel.Kind.Crate, ink, o.Hp, o.Max);
                         // Ek 5 · Ek5-D5: soğutma ünitesi yalnız adıyla (canı inceleme kartında); kopya dolabı kahverengi, pipli
                         else if (steel && o.K == "cool") tag.ShowBuilding(BuildingTag(o.K), RaidScreenLabel.Kind.Plain, ink);
@@ -1141,6 +1143,8 @@ namespace Corrigible.Game.Raid
             // Birimler
             var alive = new HashSet<int>();
             machineOrder.Clear();
+            carriers.Clear();
+            KillRope();
             foreach (var u in B.Units)
             {
                 // Düşen ekip kartları yerinde kalır; Core.UnitAt onları yürüyüş ve atıştan zaten çıkarır. Kaçışta tahliye
@@ -1173,6 +1177,8 @@ namespace Corrigible.Game.Raid
                 if (u.Side == 'e' && !u.Dead && u.Order > 0) machineOrder[u.Id] = u.Order;
                 p.SetDown(u.Dead);
                 p.SetWorldLabelsVisible(false);
+                // 25 Aralık 2026: sırtta taşınan kişinin etiketi ve çarpısı yok; parçası taşıyanla gider (FollowCarriedBodies)
+                if (u.Dead && Baskin.CarrierOf(B, u) is Baskin.Unit by) { carriers[u.Id] = by.Id; continue; }
                 string letter = u.Type switch { "tek" => "T", "emp" => "E", "ana" => "A", "dron" => "D", _ => "B" };
                 var hpTag = PieceLabel(hpLabels, u.Id, "Unit HP");
                 // Ek 5 · Ek5-D2b (çelik; tasarımın TOP'u ve tag()'i): etiket birimin tepesinde; sıra kutusu ve durum yazısı aynı çapada
@@ -1259,6 +1265,7 @@ namespace Corrigible.Game.Raid
                 }
             }
             foreach (var id in units.Keys.Where(id => !alive.Contains(id)).ToList()) { if (units[id] != null) Kill(units[id].gameObject); units.Remove(id); }
+            FollowCarriedBodies();
 
             // Karo vurguları. Ek 4 · E5 B3b: tasarımın işaretleri hazırsa (design) yürüyüş, hedef, yetenek hedefi, çıkış, menfez, savunmanın
             // GELİYOR ve GELDİ kareleri ile seçim onlarla çizilir (RefreshDesign); karşılığı olmayanlar (onarımın soluk örtüsü, kopya,
@@ -1401,7 +1408,7 @@ namespace Corrigible.Game.Raid
                 if (steel && intentLayer != null && OverlayKind(cut.kind))
                 {
                     bool near = Mathf.Max(Mathf.Abs(cut.tx - cut.fx), Mathf.Abs(cut.ty - cut.fy)) == 1;
-                    intentLayer.Add(new RaidIntentLayer.Arrow
+                    cutOverlay[Key(cut.fx, cut.fy)] = intentLayer.Add(new RaidIntentLayer.Arrow
                     {
                         Kind = RaidIntentLayer.KindOf(cut.kind), From = W(cut.fx, cut.fy), To = W(cut.tx, cut.ty), Curve = intentLayer.Style.CurveFor(cut.kind, near),
                         Faded = true, OnUnit = Baskin.UnitAt(B, cut.tx, cut.ty) != null,
@@ -1751,9 +1758,8 @@ namespace Corrigible.Game.Raid
         GameObject holdPiece;
 
         /// <summary>
-        /// Tesis odasının karo süsleri (yalnız Room != null; örnek tahtada kepenk, niş ve tutuş yok): kapalı kepenk duvar bloğunu saran
-        /// kılıf, kalkık kepenk geçişe dik rulo (duvar hattının yönünden), sandık nişi duvarın ilk zemin komşusuna bakan yüzde (Dirs
-        /// sırası), tutuş krikosu tutulan karenin tutan uzmana bakan kenarında. Süsler çarpıştırıcısızdır (tıklama karoya düşer).
+        /// Tesis odasının karo süsleri (yalnız Room != null; örnek tahtada kepenk ve tutuş yok): kapalı kepenk duvar bloğunu saran
+        /// kılıf, kalkık kepenk geçişe dik rulo (duvar hattının yönünden), tutuş krikosu tutulan karenin tutan uzmana bakan kenarında. Süsler çarpıştırıcısızdır (tıklama karoya düşer).
         /// </summary>
         void SyncDecor(Baskin.BState B)
         {
@@ -1766,12 +1772,6 @@ namespace Corrigible.Game.Raid
                         int k = Key(x, y);
                         if (c.Shutter && c.T == "wall") { if (lib.shutter != null) want[k] = ("shutter", lib.shutter, 0); }
                         else if (c.Shutter) { if (lib.shutterOpen != null) want[k] = ("shutterOpen", lib.shutterOpen, WallRun(B, x, y) ? 0 : 90); }
-                        else if (c.Crate)
-                        {
-                            var prefab = B.CrateOpen ? lib.crateNicheOpen : lib.crateNiche;
-                            int face = Array.FindIndex(Baskin.Dirs, d => InBoard(x + d[0], y + d[1]) && Baskin.CellAt(B, x + d[0], y + d[1]).T != "wall");
-                            if (prefab != null) want[k] = (B.CrateOpen ? "crateNicheOpen" : "crateNiche", prefab, GadgetYaw(face < 0 ? 2 : face));
-                        }
                     }
             foreach (var k in decor.Keys.Where(k => !want.ContainsKey(k) || want[k].kind != decor[k].kind).ToList())
             {
@@ -1824,7 +1824,7 @@ namespace Corrigible.Game.Raid
         public int BarkTiles => barkFills.Count(r => r != null && r.enabled);
         /// <summary>Test erişimcisi: boyalı önizleme erimi karesi sayısı.</summary>
         public int PreviewAreaTiles => previewAreaFills.Count(r => r != null && r.enabled);
-        /// <summary>Test erişimcisi: karedeki süsün türü (shutter, shutterOpen, crateNiche, crateNicheOpen); yoksa null.</summary>
+        /// <summary>Test erişimcisi: karedeki süsün türü (shutter, shutterOpen); yoksa null.</summary>
         public string DecorAt(int x, int y) => decor.TryGetValue(Key(x, y), out var d) && d.go != null ? d.kind : null;
         /// <summary>Test erişimcisi: tutuş krikosu görünüyor.</summary>
         public bool HoldJackShown => holdPiece != null && holdPiece.activeSelf;
@@ -2292,7 +2292,8 @@ namespace Corrigible.Game.Raid
             }
             // Düzlemsiz türler (meme, yerdeki konteyner, yalpa okunun taşıyıcısı, kabinin yolcusu) düzlem yolunda çizimsiz; dokusu
             // üretilemeyen düzlemin kareleri üstlenilmez (vektör)
-            foreach (var (kind, x, y) in marks) if (!RaidRuleMarkLayout.HasPlane(kind)) done.Add((kind, Key(x, y)));
+            // (memenin zemindeki halkası vektördür: tavan modeli 25 Aralık 2026'da kalktı)
+            foreach (var (kind, x, y) in marks) if (kind != "nozzle" && !RaidRuleMarkLayout.HasPlane(kind)) done.Add((kind, Key(x, y)));
             return done;
         }
 
@@ -2338,7 +2339,8 @@ namespace Corrigible.Game.Raid
                     HzMark(k, kind).SetFrame(0.9f, px * 2.6f, ink, true);
                     return true;
                 case "nozzle":
-                    // Meme kendi modeliyle görünür (Ek5-G2a; yerdeki halkası da modelde); karede işaret yok, etiketi taşır
+                    // Tavandaki memenin modeli yok (25 Aralık 2026); yerdeki ince halkası durur, etiketi taşır
+                    HzMark(k, kind, 0.034f).SetCircle(0.3f, ink, px * 2.4f);
                     return true;
                 case "stop":
                     HzFill(k, kind, r.FillAt("land"));
@@ -3252,6 +3254,8 @@ namespace Corrigible.Game.Raid
 
         void LateUpdate()
         {
+            FollowCarriedBodies();
+            FollowRope();
             FollowUnits();
             if (cam != null && (layoutWidth != Screen.width || layoutHeight != Screen.height || layoutCameraPosition != cam.transform.position || layoutCameraRotation != cam.transform.rotation || !Mathf.Approximately(layoutCameraSize, cam.orthographicSize))) ApplyLabelFocus();
         }
@@ -3471,8 +3475,10 @@ namespace Corrigible.Game.Raid
             }
             if (cam == null || hoverFrame == null || Mouse.current == null) return;
             bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-            PointerTile = InputEnabled && !Busy && !overUi ? Pick(cam.ScreenPointToRay(Mouse.current.position.ReadValue())) : null;
-            (int x, int y)? h = PointerTile ?? (InputEnabled && !Busy ? externalHover : null);
+            // Giriş geçişi sürerken kare vurgulanmaz ve tıklanmaz (SonSalter_BaskinGecisi §7)
+            bool live = InputEnabled && !Busy && !RaidIntro.Playing;
+            PointerTile = live && !overUi ? Pick(cam.ScreenPointToRay(Mouse.current.position.ReadValue())) : null;
+            (int x, int y)? h = PointerTile ?? (live ? externalHover : null);
             if (h != hover)
             {
                 hover = h;
@@ -3587,14 +3593,13 @@ namespace Corrigible.Game.Raid
         /// </summary>
         public IEnumerator AnimateLeave(int unitId)
         {
-            if (!units.TryGetValue(unitId, out var p) || p == null) yield break;
+            // Taşıyanıyla çıkan gövde onunla kalktı (parçası gizli)
+            FollowCarriedBodies();
+            if (!units.TryGetValue(unitId, out var p) || p == null || !p.gameObject.activeSelf) yield break;
             Busy = true;
             yield return Leave(p, p.X, p.Y);
             Busy = false;
         }
-
-        /// <summary>Tesis donanımının tahtadaki kısa adı (etikette canın yanında); donanım değilse null.</summary>
-        static string DeviceTag(string k) => k switch { "pano" => Loc.T("PANO"), "anten" => Loc.T("ANTEN"), "vana" => Loc.T("VANA"), _ => null };
 
         static readonly CultureInfo TurkishCase = new CultureInfo("tr-TR");
         /// <summary>Binanın etiketteki adı: inceleme kartındaki adı, büyük harfle (SİVİL SUNUCU; Türkçede i → İ).</summary>
@@ -3609,7 +3614,7 @@ namespace Corrigible.Game.Raid
         public IEnumerator Animate(Baskin.BState after, List<Baskin.Fx> fx, bool enemyTurn, int indexBase = 0, int total = -1)
         {
             int version = buildVersion;
-            Busy = true;
+            Busy = true; machinesPlaying = enemyTurn;
             // Duvar hasarı (SonSalter_DuvarHasari §3): vuruşu gelmemiş duvar gösterdiği hâlde kalır; vuruş oynayınca ilerler
             holdHits = true;
             for (int k = 0; k < 64; k++) heldHits[k] = tileSkins[k] != null ? tileSkins[k].AppliedState : 0;
@@ -3626,6 +3631,7 @@ namespace Corrigible.Game.Raid
             int popups = 0;
             int fxIndex = 0;
             int finishAfter = 0;
+            (int, int)? ramAt = null;
             // Makinelerin son sırası; ondan sonra bekleyen makine kalmaz (niyeti silinmiş olana Core efekt yazmaz)
             int lastTurn = enemyTurn ? fx.FindLastIndex(f => f.K == "attack" || f.K == "flooded") : -1;
             // Ek5-G6: olay adımı makinelerin son sırasından sonra, olayın "ev" efektiyle başlar (Core EventEnd); darbesi kuralındır
@@ -3637,6 +3643,8 @@ namespace Corrigible.Game.Raid
                 if (enemyTurn && fxAt > lastTurn && (f.K == "ev" || CraneBlow(fx, fxAt))) eventStep = true;
                 if (version != buildVersion) yield break;
                 if (enemyTurn && finishAfter == 0 && fxIndex > lastTurn) EndMachineTurns();
+                // Çapanın halatı kendi çekişinden sonra gelen adımlarda takılı kalmaz
+                if (enemyTurn && (eventStep || f.K is "flooded" or "turret-hit" or "winch-pull" or "decoy-step" or "scrap" or "spawn" or "wave")) DropRope();
                 if(enemyTurn&&(f.K=="attack"||f.K=="flooded")&&fxIndex>0&&MachineDelay>0)yield return new WaitForSecondsRealtime(MachineDelay);
                 EffectPlaying?.Invoke(f, indexBase + fxIndex++, total >= 0 ? total : indexBase + fx.Count);
                 // Ek 5 (B5 devri, Ek5-D1b): tahtadan kalkan birimin etiketi düşüş başlarken kalkar; evrenin sonundaki Sync'i beklemez
@@ -3645,15 +3653,28 @@ namespace Corrigible.Game.Raid
                 switch (f.K)
                 {
                     case "attack":
+                        DropRope();
                         if (units.TryGetValue(f.Unit, out var atk))
                         {
                             var u = after.Units.FirstOrDefault(z => z.Id == f.Unit);
                             // Uzaktan vuranlar (dron, havan, kilitleyici, kalkan dronu) atış; ötekiler hamle
                             bool drone = u != null && Baskin.UnitTypes.TryGetValue(u.Type, out var ut) && ut.Ranged;
-                            if (enemyTurn) ShowExecuting(f.Unit, f.X, f.Y);
+                            if (enemyTurn)
+                            {
+                                ShowExecuting(f.Unit, f.X, f.Y);
+                                yield return Wait(Shots.aimTime);   // Wait hızlı kipi zaten sayar
+                                if (version != buildVersion) yield break;
+                                HideIntent(f.Unit, true);
+                            }
                             Sfx.Play(drone ? Cue.RaidDroneShot : Cue.RaidMelee, 1, Pan(atk.transform.position));
-                            yield return drone ? Shot(atk, f.X, f.Y) : Lunge(atk, f.X, f.Y);
+                            bool hits = Lands(fx, fxIndex, f, enemyTurn && shownIntents.TryGetValue(f.Unit, out var plan) ? plan.Kind : null, out bool friendly);
+                            if (u?.Type == "alev") yield return Flame(atk, f.X, f.Y, hits);
+                            // Tampon hedefe koşar: darbe koşunun sonunda iner ("ram-step" dalı)
+                            else if (fxIndex < fx.Count && fx[fxIndex].K == "ram-step" && fx[fxIndex].Unit == f.Unit) ramAt = (f.X, f.Y);
+                            else yield return drone ? Shot(atk, f.X, f.Y, u.Type, false, hits, friendly) : KitStrike(atk, f, u, hits);
                             if (version != buildVersion) yield break;
+                            // Koşan tamponun oku koşu bitince geri gelir ("ram-step" dalı)
+                            if (enemyTurn && ramAt == null) HideIntent(f.Unit, false);
                             // Ek 4 · E5 B5: ekran katmanındaki niyetin ışını ve sıra kutusu darbe oynadıkça durur (tasarımın R04'ü: ışın ve −1
                             // birlikte; Ek5-D7a: plakanın ve buzun karşıladığı darbede de)
                             if (enemyTurn && intentOverlay.ContainsKey(f.Unit) && fxIndex < fx.Count && IsBlow(fx[fxIndex])) finishAfter = f.Unit;
@@ -3719,7 +3740,9 @@ namespace Corrigible.Game.Raid
                         break;
                     case "evac":
                         // Kaçış: uzman çıkıştan tahtayı terk eder (itilen ya da kaçış başlarken çıkışta duran)
-                        if (units.TryGetValue(f.Unit, out var leaving)) yield return Leave(leaving, f.X, f.Y);
+                        // Taşıyanıyla çıkan gövde onunla kalkar (kendi çıkışı oynamaz)
+                        FollowCarriedBodies();
+                        if (units.TryGetValue(f.Unit, out var leaving) && leaving != null && leaving.gameObject.activeSelf) yield return Leave(leaving, f.X, f.Y);
                         break;
                     case "loot":
                         if (objects.TryGetValue(Key(f.X, f.Y), out var cargo)) cargo.Flash(lib.good);
@@ -3739,7 +3762,8 @@ namespace Corrigible.Game.Raid
                             {
                                 var to = chained != null ? W(chained.X, chained.Y) : W(u.X, u.Y);
                                 Sfx.Play(Cue.RaidPush, chained != null ? 0.7f : 1, Pan(to));
-                                yield return Slide(pu, to, 0.18f);
+                                // Kancayla çekilen kare kare izlenir (halat onunla kısalır)
+                                yield return Slide(pu, to, f.K == "pull" ? Mathf.Max(0.25f, Shots.reelPerTile * Tiles(pu.transform.position, to)) : 0.18f);
                             }
                         }
                         break;
@@ -3782,12 +3806,13 @@ namespace Corrigible.Game.Raid
                         yield return Wait(enemyTurn ? BlowSeconds : 0.25f);
                         break;
                     case "hook":
-                        yield return Burst(W(f.X, f.Y), lib.ink, 0.4f, 0.2f);
+                        // Halat köprünün AnimateUse'undan (kancalı dönek makine evresinde: kendi atışından)
+                        if (!RopeShown) yield return Burst(W(f.X, f.Y), lib.ink, 0.4f, 0.2f);
                         break;
                     case "emp":
                         Sfx.Play(Cue.RaidEmpBlast, 1, Pan(W(f.X, f.Y)));
-                        StartCoroutine(Burst(W(f.X, f.Y), verifiedColor, 1.6f, 0.35f));
-                        yield return Wait(0.15f);
+                        StartCoroutine(Burst(W(f.X, f.Y), Shots.emp, 1.6f, 0.35f));
+                        yield return Wait(0.25f);
                         break;
                     case "die":
                         if (units.TryGetValue(f.Unit, out var dp))
@@ -3891,7 +3916,14 @@ namespace Corrigible.Game.Raid
                         yield return Wait(0.2f);
                         break;
                     case "ambush-hit":
-                        // Pusu vuruşu makinenin yeni karesinde (köprü makine yürüyüşünden sonra oynatır); hasar ve düşüş ardından gelir
+                        // Pusu vuruşu makinenin yeni karesinde (köprü makine yürüyüşünden sonra oynatır); hasar ve düşüş ardından gelir.
+                        // Atış pusudaki kişiden (N) çıkar
+                        if (units.TryGetValue(f.N, out var ambusher) && ambusher != null && ambusher.gameObject.activeSelf)
+                        {
+                            Sfx.Play(Cue.RaidDroneShot, 0.8f, Pan(ambusher.transform.position));
+                            yield return Shot(ambusher, f.X, f.Y, null, true);
+                            if (version != buildVersion) yield break;
+                        }
                         if (units.TryGetValue(f.Unit, out var ambushed)) ambushed.Flash(lib.threat);
                         StartCoroutine(Popup(W(f.X, f.Y), Loc.T("PUSU"), lib.threat, popups++ * 0.04f));
                         Sfx.Play(Cue.RaidHit, 1, Pan(W(f.X, f.Y)));
@@ -3900,7 +3932,7 @@ namespace Corrigible.Game.Raid
                     case "thrust":
                         // Mars finali: İtki dronu hattındaki ilk birimi iter (X/Y dron, Dx/Dy hedefe fark); itme ve geri tepme ardından push dalında
                         if (units.TryGetValue(f.Unit, out var thruster) && thruster != null) thruster.Flash(lib.threat, 0.4f);
-                        StartCoroutine(Streak(W(f.X, f.Y) + Vector3.up * 0.3f, W(f.X + f.Dx, f.Y + f.Dy) + Vector3.up * 0.3f, lib.threat, 0.15f));
+                        StartCoroutine(Streak(W(f.X, f.Y) + Vector3.up * 0.3f, W(f.X + f.Dx, f.Y + f.Dy) + Vector3.up * 0.3f, lib.threat, 0.35f * Pace));
                         StartCoroutine(Popup(W(f.X + f.Dx, f.Y + f.Dy), Loc.T("İTKİ"), lib.threat, popups++ * 0.04f));
                         Sfx.Play(Cue.RaidPush, 1, Pan(W(f.X + f.Dx, f.Y + f.Dy)));
                         yield return Wait(0.2f);
@@ -3915,19 +3947,11 @@ namespace Corrigible.Game.Raid
                             if (runner != null) { runner.X = f.X + f.Dx; runner.Y = f.Y + f.Dy; }
                         }
                         break;
-                    case "drag":
-                        // Gövde sürükleyenin yürüyüşüyle geldiyse (köprünün AnimateWalk'ı) yerindedir: atlanır; değilse kayar
-                        if (units.TryGetValue(f.Unit, out var dragged) && dragged != null)
-                        {
-                            var to = (f.X + f.Dx, f.Y + f.Dy);
-                            if (TileOf(dragged.transform.position) != to)
-                            {
-                                Sfx.Play(Cue.RaidPush, 0.5f, Pan(W(to.Item1, to.Item2)));
-                                yield return Slide(dragged, W(to.Item1, to.Item2), 0.2f);
-                                if (version != buildVersion) yield break;
-                            }
-                            if (dragged != null) { dragged.X = to.Item1; dragged.Y = to.Item2; }
-                        }
+                    case "carry":
+                        yield return PickBody(f, popups++ * 0.04f);
+                        break;
+                    case "carry-drop":
+                        yield return DropBody(f, popups++ * 0.04f);
                         break;
                     case "throw":
                         yield return Throw(f, popups++ * 0.04f);
@@ -3940,26 +3964,15 @@ namespace Corrigible.Game.Raid
                     case "open":
                     {
                         int ok = Key(f.X, f.Y);
-                        if (Baskin.CellAt(after, f.X, f.Y).Crate)
+                        // Ağır kepenk kalkar: gedik dalının aynısı (blok çöker; Sync karoyu zemine çevirir)
+                        Sfx.Play(Cue.RaidBreak, 1, Pan(W(f.X, f.Y)));
+                        if (tileObjects[ok] != null && walls[ok])
                         {
-                            // Büyük sandık nişi (model aşama 9): halka ve yazı
-                            Sfx.Play(Cue.RaidRepair, 1, Pan(W(f.X, f.Y)));
-                            StartCoroutine(Burst(W(f.X, f.Y) + Vector3.up * 0.3f, lib.good, 1.1f, 0.3f));
-                            StartCoroutine(Popup(W(f.X, f.Y), Loc.T("SANDIK AÇILDI"), lib.good, popups++ * 0.04f));
-                            yield return Wait(0.35f);
+                            if (tileSkins[ok] != null) tileSkins[ok].HideBridges();
+                            SkinAround(after, ok, false);
+                            yield return SinkWall(tileObjects[ok]);
                         }
-                        else
-                        {
-                            // Ağır kepenk kalkar: gedik dalının aynısı (blok çöker; Sync karoyu zemine çevirir)
-                            Sfx.Play(Cue.RaidBreak, 1, Pan(W(f.X, f.Y)));
-                            if (tileObjects[ok] != null && walls[ok])
-                            {
-                                if (tileSkins[ok] != null) tileSkins[ok].HideBridges();
-                                SkinAround(after, ok, false);
-                                yield return SinkWall(tileObjects[ok]);
-                            }
-                            StartCoroutine(Popup(W(f.X, f.Y), Loc.T("KEPENK KALKTI"), graphiteColor, popups++ * 0.04f));
-                        }
+                        StartCoroutine(Popup(W(f.X, f.Y), Loc.T("KEPENK KALKTI"), graphiteColor, popups++ * 0.04f));
                         break;
                     }
                     case "vent":
@@ -3994,6 +4007,12 @@ namespace Corrigible.Game.Raid
                     case "dog-down":
                     case "charge":
                         yield return GearFx(after, f, fx, fxIndex, enemyTurn, popups++ * 0.04f);
+                        if (f.K == "ram-step" && version == buildVersion && ramAt is (int ramX, int ramY) && !(fxIndex < fx.Count && fx[fxIndex].Unit == f.Unit && fx[fxIndex].K is "ram-step" or "dmg" or "plate"))
+                        {
+                            ramAt = null;
+                            if (enemyTurn) HideIntent(f.Unit, false);
+                            if (Math.Abs(ramX - f.X - f.Dx) + Math.Abs(ramY - f.Y - f.Dy) == 1 && units.TryGetValue(f.Unit, out var ram) && ram != null) Struck(ram, ramX, ramY, lib.threat);
+                        }
                         break;
                     // ---------- Önlem defteri (aşama 10; eski ve önlemsiz tahtada bu efektler hiç gelmez). Yeni ses yok ----------
                     case "bolted":
@@ -4046,7 +4065,8 @@ namespace Corrigible.Game.Raid
                 // Hamlenin darbesi bitti: ışın ve sıra kutusu söner (plakadan sonra hasar da gelecekse onu bekler)
                 if (finishAfter != 0 && IsBlow(f) && (f.K == "dmg" || fxIndex == fx.Count || !IsBlow(fx[fxIndex]))) { FinishExecuting(finishAfter); finishAfter = 0; }
             }
-            if (enemyTurn) EndMachineTurns();
+            // Kancanın halatını oyuncunun hamlesinde AnimateUseEnd toplar
+            if (enemyTurn) { EndMachineTurns(); DropRope(); }
             yield return Wait(0.15f);
             if (version != buildVersion) yield break;
             activeIntentHighlight.gameObject.SetActive(false);
@@ -4087,6 +4107,8 @@ namespace Corrigible.Game.Raid
                     // Lokum: uzmanın önünde kısa parlama; duvarın yıkılışı ardından gelen gedik dalında
                     var actor = units.TryGetValue(f.Unit, out var ap) && ap != null ? ap.transform.position : at;
                     Sfx.Play(Cue.RaidDynamite, 1, Pan(at));
+                    yield return Toss(actor, f.X, f.Y, Shots.machine, 0.35f);
+                    if (version != buildVersion) yield break;
                     StartCoroutine(Burst(Vector3.Lerp(actor, at, 0.6f) + Vector3.up * 0.3f, lib.good, 0.8f, 0.2f));
                     yield return Wait(0.12f);
                     break;
@@ -4116,11 +4138,11 @@ namespace Corrigible.Game.Raid
                 }
                 case "turret-hit":
                 {
-                    // Taretten hedefe kısa yeşil atış çizgisi, hedefte parlama; hasar ve düşüş ardından gelen dallarda
-                    var source = units.TryGetValue(f.N, out var tp) && tp != null ? tp.transform.position : at;
-                    if (units.TryGetValue(f.Unit, out var hit)) hit.Flash(lib.good);
+                    // Taretten hedefe yeşil mermi, hedefte parlama; hasar ve düşüş ardından gelen dallarda
                     Sfx.Play(Cue.RaidDroneShot, 1, Pan(at));
-                    yield return Streak(source + Vector3.up * 0.3f, at + Vector3.up * 0.3f, lib.good, 0.2f);
+                    if (units.TryGetValue(f.N, out var tp) && tp != null) yield return Shot(tp, f.X, f.Y, null, true);
+                    if (version != buildVersion) yield break;
+                    if (units.TryGetValue(f.Unit, out var hit)) hit.Flash(lib.good);
                     break;
                 }
                 case "ram-step":
@@ -4142,7 +4164,7 @@ namespace Corrigible.Game.Raid
                     bool first = fxIndex < 2 || !(fx[fxIndex - 2].K == "winch-pull" && fx[fxIndex - 2].N == f.N && fx[fxIndex - 2].Unit == f.Unit && fx[fxIndex - 2].Obj == f.Obj);
                     if (first) StartCoroutine(Popup(at, Loc.T("ÇEKTİ"), lib.good, delay));
                     Sfx.Play(Cue.RaidPush, first ? 1 : 0.7f, Pan(to));
-                    StartCoroutine(Streak(winch + Vector3.up * 0.15f, at + Vector3.up * 0.15f, graphiteColor, 0.15f));
+                    StartCoroutine(Streak(winch + Vector3.up * 0.15f, at + Vector3.up * 0.15f, Shots.rope, 0.24f));
                     if (f.Obj == "cargo")
                     {
                         if (cargoPiece != null && cargoPiece.activeSelf)
@@ -4160,7 +4182,7 @@ namespace Corrigible.Game.Raid
                     }
                     else if (units.TryGetValue(f.Unit, out var pulled) && pulled != null)
                     {
-                        yield return Slide(pulled, to, 0.18f);
+                        yield return Slide(pulled, to, 0.24f);
                         if (version != buildVersion) yield break;
                         if (pulled != null) { pulled.X = f.X + f.Dx; pulled.Y = f.Y + f.Dy; }
                     }
@@ -4181,6 +4203,8 @@ namespace Corrigible.Game.Raid
                     // Kelepçe halkası, makine ekip yönüne döner; etiket ekip renginde Sync'te
                     if (units.TryGetValue(f.Unit, out var caught) && caught != null)
                     {
+                        if (units.TryGetValue(f.N, out var catcher) && catcher != null) yield return Lunge(catcher, f.X, f.Y, false, false);
+                        if (version != buildVersion || caught == null) yield break;
                         Sfx.Play(Cue.RaidRepair, 1, Pan(at));
                         StartCoroutine(Popup(at, Loc.T("ELE GEÇİRİLDİ"), lib.good, delay));
                         StartCoroutine(Burst(at + Vector3.up * 0.05f, lib.good, 0.9f, 0.25f));
@@ -4202,7 +4226,9 @@ namespace Corrigible.Game.Raid
                     {
                         bool ranged = Baskin.UnitTypes.TryGetValue(f.Obj ?? "", out var ct) && ct.Ranged;
                         Sfx.Play(ranged ? Cue.RaidDroneShot : Cue.RaidMelee, 1, Pan(captive.transform.position));
-                        yield return ranged ? Shot(captive, f.X, f.Y) : Lunge(captive, f.X, f.Y);
+                        bool hits = Lands(fx, fxIndex, f, null, out bool friendly);
+                        if (f.Obj == "alev") yield return Flame(captive, f.X, f.Y, hits);
+                        else yield return ranged ? Shot(captive, f.X, f.Y, f.Obj, true, hits, friendly) : Lunge(captive, f.X, f.Y, false, hits);
                     }
                     break;
                 case "plate-give":
@@ -4788,52 +4814,34 @@ namespace Corrigible.Game.Raid
 
         // ---------- Tesis hamlelerinin canlandırma yardımcıları (aşama 7) ----------
         /// <summary>
-        /// Yürüyüş yolu boyunca kare kare (sürükleme ve menfezin yakın ucu; aşama 7): <paramref name="path"/> başlangıç hariç kareler.
-        /// <paramref name="followerId"/> verilirse (sürüklenen gövde) bir adım arkadan aynı yolu izler: her adımda yürüyenin bir önceki
-        /// karesine kayar, <paramref name="followerEnd"/>'e varınca durur; yolda varmadıysa son adımda oraya geçer (kapıya sürüklemede
-        /// gövde sürükleyenle aynı karede). Yalnız sunum; sonra Sync.
+        /// Yürüyüş yolu boyunca kare kare (yürüyüş ve menfezin yakın ucu; aşama 7): <paramref name="path"/> başlangıç hariç kareler. Düşen birini
+        /// taşıyan daha ağır adım atar. Yalnız sunum; sonra Sync.
         /// </summary>
-        public IEnumerator AnimateWalk(int unitId, IList<(int x, int y)> path, int followerId = 0, (int x, int y)? followerEnd = null)
+        public IEnumerator AnimateWalk(int unitId, IList<(int x, int y)> path)
         {
             if (path == null || path.Count == 0 || !units.TryGetValue(unitId, out var p) || p == null) yield break;
-            RaidPiece follower = null;
-            if (followerId != 0 && units.TryGetValue(followerId, out var fp) && fp != null && fp.gameObject.activeSelf) follower = fp;
-            var trail = new (int x, int y)?[path.Count];
-            if (follower != null)
-            {
-                var previous = TileOf(p.transform.position);
-                bool stopped = followerEnd.HasValue && TileOf(follower.transform.position) == followerEnd.Value;
-                for (int i = 0; i < path.Count; i++)
-                {
-                    if (!stopped) { trail[i] = previous; if (followerEnd.HasValue && previous == followerEnd.Value) stopped = true; }
-                    previous = path[i];
-                }
-                if (followerEnd.HasValue && !stopped) trail[path.Count - 1] = followerEnd.Value;
-            }
             int version = buildVersion;
             Busy = true;
-            float step = Mathf.Max(machineStepSeconds, 0.14f);
+            bool laden = carriers.ContainsValue(unitId);
+            float step = laden ? LadenStep : WalkStep, hop = laden ? 0.08f : 0.2f;
             for (int i = 0; i < path.Count; i++)
             {
                 var a = p.transform.position; var b = W(path[i].x, path[i].y);
-                var fa = follower != null ? follower.transform.position : Vector3.zero;
-                bool drags = follower != null && trail[i].HasValue && TileOf(fa) != trail[i].Value;
-                var fb = drags ? W(trail[i].Value.x, trail[i].Value.y) : fa;
-                Sfx.Play(Cue.RaidStep, 0.8f, Pan(b));
-                if (drags) Sfx.Play(Cue.RaidPush, 0.5f, Pan(fb));
+                Sfx.Play(Cue.RaidStep, laden ? 1 : 0.8f, Pan(b));
                 for (float t = 0; t < 1; t += Time.deltaTime / step)
                 {
                     if (version != buildVersion || p == null) yield break;
-                    p.transform.position = Vector3.Lerp(a, b, Mathf.SmoothStep(0, 1, t)) + Vector3.up * Mathf.Sin(t * Mathf.PI) * 0.2f;
-                    if (drags && follower != null) follower.transform.position = Vector3.Lerp(fa, fb, Mathf.SmoothStep(0, 1, t));
+                    p.transform.position = Vector3.Lerp(a, b, Mathf.SmoothStep(0, 1, t)) + Vector3.up * Mathf.Sin(t * Mathf.PI) * hop;
                     yield return null;
                 }
                 if (version != buildVersion || p == null) yield break;
                 p.transform.position = b; p.X = path[i].x; p.Y = path[i].y;
-                if (drags && follower != null) { follower.transform.position = fb; follower.X = trail[i].Value.x; follower.Y = trail[i].Value.y; }
             }
             Busy = false;
         }
+
+        /// <summary>Ekibin adım süresi ve düşen birini taşıyanınki (saniye).</summary>
+        const float WalkStep = 0.16f, LadenStep = 0.34f;
 
         /// <summary>Yürüyüşte yerdeki yük alındı (köprünün yürüyüş canlandırmasından sonra; aşama 7): parça kalkar, YÜK ALINDI.</summary>
         public IEnumerator PickCargo(int x, int y)
@@ -5070,7 +5078,7 @@ namespace Corrigible.Game.Raid
             activeIntentHighlight.gameObject.SetActive(false);
             foreach (var arrow in arrows) arrow.gameObject.SetActive(false);
             if (intentLayer != null) intentLayer.Clear();
-            intentOverlay.Clear();
+            intentOverlay.Clear(); cutOverlay.Clear();
             foreach (var arrow in arrowShadows) arrow.gameObject.SetActive(false);
             foreach (var arrow in extraArrows) arrow.gameObject.SetActive(false);
             foreach (var badge in badgeLabels) badge.gameObject.SetActive(false);
@@ -5211,35 +5219,6 @@ namespace Corrigible.Game.Raid
             if (t != null) t.localPosition = home;
         }
         static float Ease(float t) => 1 - (1 - t) * (1 - t);
-
-        IEnumerator Lunge(RaidPiece p, int x, int y)
-        {
-            int version = buildVersion;
-            var a = p.transform.position;
-            var dir = W(x, y) - a; dir.y = 0;
-            var b = a + Vector3.ClampMagnitude(dir, 0.45f);
-            for (float t = 0; t < 1; t += Time.deltaTime / (stepTime * 0.5f)) { if (version != buildVersion || p == null) yield break; p.transform.position = Vector3.Lerp(a, b, Mathf.Sin(t * Mathf.PI)); yield return null; }
-            if (version != buildVersion || p == null) yield break;
-            p.transform.position = a;
-        }
-
-        IEnumerator Shot(RaidPiece p, int x, int y)
-        {
-            int version = buildVersion;
-            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Kill(go.GetComponent<Collider>());
-            go.transform.SetParent(marksRoot, false);
-            go.transform.localScale = Vector3.one * 0.16f;
-            go.GetComponent<Renderer>().sharedMaterial = lib.overlay;
-            var mf = go.GetComponent<MeshFilter>();
-            var mesh = mf.mesh;
-            effectMeshes.Add(mesh);
-            mesh.SetColors(Enumerable.Repeat(lib.threat, mesh.vertexCount).ToList());
-            var a = p.Body.position; var b = W(x, y) + Vector3.up * 0.5f;
-            for (float t = 0; t < 1; t += Time.deltaTime / (stepTime * 0.6f)) { if (version != buildVersion || go == null) yield break; go.transform.position = Vector3.Lerp(a, b, t); yield return null; }
-            effectMeshes.Remove(mesh); if (mesh != null) Kill(mesh);
-            Kill(go);
-        }
 
         IEnumerator Slide(RaidPiece p, Vector3 to, float time)
         {
@@ -5849,7 +5828,7 @@ namespace Corrigible.Game.Raid
         }
 
         /// <summary>Makinenin darbesi bu kadar görünür: plakanın ve buzun karşıladığı da hasarla aynı süre (Ek5-D7a).</summary>
-        const float BlowSeconds = 0.5f;
+        const float BlowSeconds = 0.6f;
 
         /// <summary>Saldırının kendi darbesi (Core'un sırası: soğuğun fazlası ya da kesici kol, buz, plaka, hasar).</summary>
         static bool IsBlow(Baskin.Fx f) => f.K is "dmg" or "plate" or "ice" or "brittle" or "cut" or "wall-crack" or "wall-break";

@@ -346,12 +346,12 @@ namespace Corrigible.Desk
 
         // ------------------------------------------------------------------ karar
 
-        /// <summary>Kararın istasyon kısmı (PLAN §1.11; çekmece, katlanış). Kapı <c>SiginakAdmission</c>'da. Bitince <paramref name="done"/>.</summary>
+        /// <summary>Kararın istasyon kısmı (PLAN §1.11; çekmece, katlanış); karar dizisinin tamamı budur (kapı açılmaz). Bitince <paramref name="done"/>.</summary>
         public void PlayDecision(StampChoice c, Action done) => PlayDecision(c, null, done);
 
         /// <summary>
-        /// Kararın istasyon kısmı. <paramref name="stowed"/>: kâğıtlar çekmeceye girip çekmece kapanmaya başladığında (KABUL'de 0,35 s;
-        /// kamera K8'e bu anda döner); <paramref name="done"/>: katlanış bitince.
+        /// Kararın istasyon kısmı. <paramref name="stowed"/>: kâğıtlar çekmeceye girip çekmece kapanmaya başladığında (KABUL'de 0,35 s);
+        /// <paramref name="done"/>: katlanış bitince.
         /// <list type="bullet">
         /// <item>KABUL: çekmece açılır (0,35), kâğıtlar tablaya (0,2) · 0,35 çekmece kapanır + T4 (0,58) · 0,93 bitti.</item>
         /// <item>GERİ ÇEVİR: 0,2 çekmece açılır, kâğıtlar tablaya · 0,75 çekmece kapanır ("dışarı döner") · 1,1 T4 · 1,68 bitti.</item>

@@ -42,10 +42,9 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// <paramref name="B"/>: hamleden önceki durum; <paramref name="u"/>: hamleyi veren; (x, y) hedef kare;
-        /// <paramref name="preview"/>: aynı hamlenin Core önizlemesi (null ise boş önizleme). <paramref name="rules"/>: sandık ödülünün
-        /// değerleri (null: varsayılan denge). Aşama 9: ekipman ve birim eylemleri <see cref="FacilityGearView.Preview"/>'dan.
+        /// <paramref name="preview"/>: aynı hamlenin Core önizlemesi (null ise boş önizleme). Aşama 9: ekipman ve birim eylemleri <see cref="FacilityGearView.Preview"/>'dan.
         /// </summary>
-        public static MovePreview Preview(Baskin.BState B, Baskin.Unit u, string kind, int other, int x, int y, Baskin.PreviewResult preview, Balance rules = null)
+        public static MovePreview Preview(Baskin.BState B, Baskin.Unit u, string kind, int other, int x, int y, Baskin.PreviewResult preview)
         {
             if (FacilityGearText.Handles(kind)) return FacilityGearView.Preview(B, u, kind, x, y, preview);
             var o = new MovePreview();
@@ -75,19 +74,21 @@ namespace Corrigible.Desk.Bridge
                     o.Rows.Add(Row("ic_boots_s", Loc.F("Koşu: {0} kare", System.Math.Abs(rush.Dx) + System.Math.Abs(rush.Dy))));
                     break;
                 }
-                case Baskin.ActDrag:
+                case Baskin.ActCarry:
                 {
-                    var path = Baskin.WalkPath(B, u, Baskin.DragRange(B, u), x, y);
-                    if (path != null) o.Strokes.Add(new MoveStroke { Points = path.ToArray(), Color = "ink" });
-                    foreach (var m in preview.Moves.Where(m => m.Unit == u.Id || m.Unit == other))
-                        o.Ghosts.Add(new MoveGhost { Unit = m.Unit, X = m.To.X, Y = m.To.Y });
-                    bool gate = Baskin.IsGateTile(B, x, y);
-                    var drop = preview.Moves.Where(m => m.Unit == other).Select(m => (Baskin.Pt?)m.To).FirstOrDefault() ?? P(x, y);
-                    o.Labels.Add(new MoveLabel { X = drop.X, Y = drop.Y, Text = gate ? Loc.T("KAPIYA") : Loc.T("BIRAKIR"), Color = "ink.green" });
-                    o.Rows.Add(gate ? Row("ic_boots_s", Loc.T("Kapıda durur; Çık ile gövdeyle çıkar"), true) : Row("ic_boots_s", Loc.F("Bırakılır: {0}", Cell(B, drop.X, drop.Y))));
-                    o.Rows.Add(Row("ic_x_s", Loc.T("Bu tur yetenek kullanılamaz")));
+                    var body = B.Units.FirstOrDefault(v => v.Id == other);
+                    o.Focus = y * Baskin.N + x;
+                    if (x != u.X || y != u.Y) o.Strokes.Add(new MoveStroke { Points = new[] { P(x, y), P(u.X, u.Y) }, Color = "good", Dashed = true, Arc = .35f, Tip = true });
+                    o.Labels.Add(new MoveLabel { X = x, Y = y, Text = Loc.T("SIRTLAR"), Color = "ink.green" });
+                    o.Rows.Add(Row("ic_boots_s", Loc.F("{0} sırtlanır, birlikte gider", FacilityMoveText.Who(body)), true));
+                    o.Rows.Add(Row("ic_x_s", Loc.F("Taşırken yalnız yürür: {0} kare", Baskin.CarryRange(B, u))));
                     break;
                 }
+                case Baskin.ActDrop:
+                    o.Focus = y * Baskin.N + x;
+                    o.Labels.Add(new MoveLabel { X = x, Y = y, Text = Loc.T("BIRAKIR"), Color = "ink.green" });
+                    o.Rows.Add(Row("ic_boots_s", Loc.F("Bırakılır: {0}", Cell(B, x, y))));
+                    break;
                 case Baskin.ActThrow:
                     o.Strokes.Add(new MoveStroke { Points = new[] { P(u.X, u.Y), P(x, y) }, Color = "good", Dashed = true, Arc = .5f, Tip = true });
                     o.Labels.Add(new MoveLabel { X = x, Y = y, Text = Loc.T("ALICI"), Color = "ink.green" });
@@ -98,10 +99,7 @@ namespace Corrigible.Desk.Bridge
                 {
                     o.Focus = y * Baskin.N + x;
                     o.Labels.Add(new MoveLabel { X = x, Y = y, Text = preview.Opens ? Loc.T("AÇILIR") : Loc.T("TUTAR"), Color = preview.Opens ? "ink.green" : "ink.ink2" });
-                    var r = rules ?? new Balance();
-                    bool crate = Baskin.CellAt(B, x, y).Crate;
                     o.Rows.Add(!preview.Opens ? Row("ic_eye_s", Loc.T("Tutar: ikinci uzman bu tur gelmeli"))
-                        : crate ? Row("ic_eye_s", Loc.F("Sandık açılır: kazanılırsa +{0} metal +{1} devre", r.facilityBigCrateMetal, r.facilityBigCrateCircuits), true)
                         : Row("ic_eye_s", Loc.T("Kepenk kalkar; makineler de geçer"), true));
                     break;
                 }

@@ -21,7 +21,8 @@ namespace Corrigible.Desk.Tests
         {
             yield return BoardPlayKit.LoadDesk();var next=BoardPlayKit.Sim.NextLiberationSector(BoardPlayKit.Sim.S.Liberation.CurrentRegion);
             var started=BoardPlayKit.Game.StartLiberationRaid(next.Id);Assert.IsTrue(started.Ok,started.Msg);
-            yield return BoardPlayKit.WaitFor(()=>Object.FindFirstObjectByType<LiveRaidDataSource>()?.State!=null,8,"baskın sahnesi yüklenmedi");source=Object.FindFirstObjectByType<LiveRaidDataSource>();
+            yield return BoardPlayKit.WaitFor(()=>Object.FindFirstObjectByType<LiveRaidDataSource>()?.State!=null,8,"baskın sahnesi yüklenmedi");
+            yield return BoardPlayKit.WaitFor(()=>!RaidIntro.Playing,40,"baskına giriş geçişi bitmedi");source=Object.FindFirstObjectByType<LiveRaidDataSource>();
             Assert.IsNotNull(source.State.Room,"tek kip: kanadın tek odası (saldırı odası)");Assert.AreEqual(RoomType.Target,source.State.Room.Type);Assert.IsTrue(Baskin.IsAttackRoom(source.State));
             yield return BoardPlayKit.WaitSeconds(.6f);
         }

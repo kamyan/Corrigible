@@ -98,12 +98,11 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(64, first.Tiles.Count);
             Assert.AreEqual(room.Name, first.Caption);
             Assert.IsFalse(first.NoteIsEvent, "bölge olayları kapalı: şart yok");
-            Assert.AreEqual(Loc.T(Baskin.ObjNames[room.Device]), first.Note, "antette donanım (Ek5-S9 a: saldırı odasında)");
+            Assert.IsNull(first.Note, "şartsız odada antet notu yok (donanım kalktı)");
             Assert.AreEqual("PAFTA · " + DeskText.Upper(room.Name), first.HoverTitle);
-            // Rev6 3.11 (S31): bilinen paftada durum "plan biliniyor"; lejant en çok LegendMax satır, şartsız odada donanım lejantta yok
+            // Rev6 3.11 (S31): bilinen paftada durum "plan biliniyor"; lejant en çok LegendMax satır
             Assert.AreEqual(Loc.T("plan biliniyor"), first.Status);
             Assert.LessOrEqual(first.Legend.Count, FacilityPlanBuilder.LegendMax);
-            Assert.IsFalse(first.Legend.Any(e => e.Word == first.Note), "antetteki donanım lejantta tekrarlanmaz");
             bool anyMark = first.Tiles.Any(t => t.Item == PlanItem.Target || t.Item == PlanItem.Copy || t.Item == PlanItem.Cooler || t.Item == PlanItem.Civilian
                 || t.Ground == PlanGround.Cable || t.Ground == PlanGround.Shutter || t.Vent != 0);
             Assert.AreEqual(anyMark, first.Legend.Count > 0, "lejant planda işaret varsa dolu");
@@ -117,7 +116,7 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(ch == 'o', t.Vent != 0, $"{ch} @ {t.X},{t.Y}");
                 var expected = ch switch
                 {
-                    'C' => PlanItem.Target, 'P' => PlanItem.Panel, 'R' => PlanItem.Antenna, 'V' => PlanItem.Valve,
+                    'C' => PlanItem.Target,
                     'S' => PlanItem.Civilian, 'K' => PlanItem.Cooler, 'U' => PlanItem.Copy, _ => PlanItem.None,
                 };
                 Assert.AreEqual(expected, t.Item, $"{ch} @ {t.X},{t.Y}");
@@ -125,7 +124,6 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(first.Tiles.Any(t => t.Door == 1), "giriş kapısı");
             Assert.IsFalse(first.Tiles.Any(t => t.Door > 1), "odanın tek kapısı var");
             Assert.IsTrue(first.Tiles.Any(t => t.Item == PlanItem.Target), "saldırı odasında hedef");
-            StringAssert.Contains(Loc.F("Donanım: {0}", Loc.T(Baskin.ObjNames[room.Device])), first.HoverLine);
             StringAssert.DoesNotContain(Loc.T("İleri geçit"), first.HoverLine);
         }
 
@@ -138,7 +136,7 @@ namespace Corrigible.Desk.Tests
                     foreach (var word in Forbidden)
                         Assert.IsFalse(f.Name.ToLowerInvariant().Contains(word), type.Name + "." + f.Name);
             // Tesis aşama 11: önceki baskından kalan engel (tel, kalas) ve hurda planın nesnesidir (kalıcı tahta)
-            CollectionAssert.AreEquivalent(new[] { "None", "Target", "Copy", "Cooler", "Civilian", "Panel", "Antenna", "Valve", "Debris", "Tank", "Arm", "Barrier", "Scrap" },
+            CollectionAssert.AreEquivalent(new[] { "None", "Target", "Copy", "Cooler", "Civilian", "Debris", "Tank", "Arm", "Barrier", "Scrap" },
                 System.Enum.GetNames(typeof(PlanItem)), "planın nesneleri sabit nesneler ve izlerin engelleridir");
 
             var a = FacilityDeskKit.New();
@@ -230,7 +228,7 @@ namespace Corrigible.Desk.Tests
             (int x, int y) wall = (-1, -1);
             for (int y = 0; y < Baskin.N && wall.x < 0; y++)
                 for (int x = 1; x < Baskin.N - 1 && wall.x < 0; x++)
-                    if (cells[y, x].T == "wall" && !cells[y, x].Shutter && !cells[y, x].Crate) wall = (x, y);
+                    if (cells[y, x].T == "wall" && !cells[y, x].Shutter) wall = (x, y);
             Assert.GreaterOrEqual(wall.x, 0, "duvar karesi");
             sim.Facility.Marks.Add(new FacilityMark { Room = room.Id, Kind = FacilityMarks.Wall, X = wall.x, Y = wall.y, Day = sim.S.Day });
             FacilityMark wire = null;
@@ -414,7 +412,7 @@ namespace Corrigible.Desk.Tests
                         for (int w = 0; w < r.Sectors.Count; w++)
                             foreach (var room in sim.FacilityPlan.Wing(r.Sectors[w].Id))
                                 if (!sim.Facility.Known.Contains(room.Id)) sim.Facility.Known.Add(room.Id);
-                    int sheets = 0, withDevice = 0;
+                    int sheets = 0;
                     foreach (var r in sim.S.Liberation.Regions)
                         foreach (var s in FacilityPlanBuilder.Build(sim, r.Id).Sheets)
                         {
@@ -424,9 +422,6 @@ namespace Corrigible.Desk.Tests
                             var expected = new List<(PlanItem item, PlanGround ground, bool vent, string word)>();
                             if (s.Tiles.Any(t => t.Item == PlanItem.Target))
                                 expected.Add((PlanItem.Target, PlanGround.Floor, false, room.Mission == "loot" ? Loc.T("İkmal kasası") : Loc.T("Hedef dolap")));
-                            var dev = FacilityPlanBuilder.Item(room.Device);
-                            if (s.NoteIsEvent && room.Device != null && dev != PlanItem.None && s.Tiles.Any(t => t.Item == dev))
-                                expected.Add((dev, PlanGround.Floor, false, Loc.T(Baskin.ObjNames[room.Device])));
                             if (s.Tiles.Any(t => t.Item == PlanItem.Copy)) expected.Add((PlanItem.Copy, PlanGround.Floor, false, Loc.T("Kopya dolabı")));
                             if (s.Tiles.Any(t => t.Item == PlanItem.Cooler)) expected.Add((PlanItem.Cooler, PlanGround.Floor, false, Loc.T("Soğutma ünitesi")));
                             if (s.Tiles.Any(t => t.Item == PlanItem.Civilian)) expected.Add((PlanItem.Civilian, PlanGround.Floor, false, Loc.T("Telsiz istasyonu")));
@@ -436,8 +431,6 @@ namespace Corrigible.Desk.Tests
                             var want = expected.Take(FacilityPlanBuilder.LegendMax).ToList();
                             CollectionAssert.AreEqual(want.Select(e => e.ToString()), s.Legend.Select(e => (e.Item, e.Ground, e.Vent, e.Word).ToString()), lang + " " + s.RoomId);
                             Assert.LessOrEqual(s.Legend.Count, FacilityPlanBuilder.LegendMax, s.RoomId);
-                            if (!s.NoteIsEvent && s.Note != null) Assert.IsFalse(s.Legend.Any(e => e.Word == s.Note), s.RoomId + ": donanım antette");
-                            if (s.Legend.Any(e => e.Item != PlanItem.None && e.Item != PlanItem.Target && e.Item == dev)) withDevice++;
                             foreach (var e in s.Legend)
                             {
                                 Assert.IsFalse(string.IsNullOrEmpty(e.Word), s.RoomId);
@@ -446,7 +439,6 @@ namespace Corrigible.Desk.Tests
                             Assert.AreEqual(Loc.T("plan biliniyor"), s.Status, s.RoomId);
                         }
                     Assert.AreEqual(sim.S.Liberation.Regions.Count, sheets, "bölge başına tek pafta (Ek5-S54)");
-                    Assert.Greater(withDevice, 0, "şartlı saldırı odasında donanım lejantta (antette şartın adı var; Ek5-S9 a)");
                 }
             }
             finally { Loc.SetLanguage(Loc.Turkish); }
@@ -468,7 +460,7 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void Sample_DrawsEveryLegendKind()
         {
-            var kinds = new[] { PlanItem.Target, PlanItem.Copy, PlanItem.Cooler, PlanItem.Civilian, PlanItem.Panel, PlanItem.Antenna, PlanItem.Valve }
+            var kinds = new[] { PlanItem.Target, PlanItem.Copy, PlanItem.Cooler, PlanItem.Civilian }
                 .Select(i => new PlanLegendEntry { Item = i, Word = i.ToString() }).ToList();
             kinds.Add(new PlanLegendEntry { Ground = PlanGround.Cable, Word = "kablo" });
             kinds.Add(new PlanLegendEntry { Ground = PlanGround.Shutter, Word = "kepenk" });
@@ -651,8 +643,7 @@ namespace Corrigible.Desk.Tests
                         capMax = Mathf.Max(capMax, h);
                         if (h > capOne * 2.5f) bad.Add(lang + " oda adı ikiden çok satır: " + s);
                     }
-                    var notes = Baskin.RegionEvents.Values.Select(e => Loc.T(e.Name))
-                        .Concat(new[] { "pano", "anten", "vana" }.Select(k => Loc.T(Baskin.ObjNames[k]))).Distinct().ToList();
+                    var notes = Baskin.RegionEvents.Values.Select(e => Loc.T(e.Name)).Distinct().ToList();
                     foreach (var s in notes)
                     {
                         float h = Height(note, null, s, antetW);
@@ -660,7 +651,7 @@ namespace Corrigible.Desk.Tests
                         if (h > noteOne * 2.5f) bad.Add(lang + " not ikiden çok satır: " + s);
                     }
                     var words = new[] { "İkmal kasası", "Hedef dolap", "Kopya dolabı", "Soğutma ünitesi", "Telsiz istasyonu", "Kablo kanalı", "Ağır kepenk", "Menfez" }
-                        .Select(k => Loc.T(k)).Concat(new[] { "pano", "anten", "vana" }.Select(k => Loc.T(Baskin.ObjNames[k]))).Distinct().ToList();
+                        .Select(k => Loc.T(k)).Distinct().ToList();
                     foreach (var s in words)
                     {
                         float h = Height(word, "planLegend", s, wordW);

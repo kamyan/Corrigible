@@ -16,5 +16,8 @@ namespace Corrigible.Desk
     public sealed class CrtTransitionData
     {
         public string Channel, Code, Title, Sync, Target, Camera, Footer, CutTitle, CutSub;
+        /// <summary>Giriş geçişinin (SonSalter_BaskinGecisi) sağ üst künyesi (“VERITY   /   V.001”), raporun başlığı (“ALFA   /   GELEN”), kesmeden
+        /// sonraki başlık (“SIĞINAK 07   /   YEREL”), büyük iki satır ve alt satır.</summary>
+        public string RevealCode, RevealIncoming, RevealLocal, RevealTitleTop, RevealTitleBottom, RevealSub;
     }
 }

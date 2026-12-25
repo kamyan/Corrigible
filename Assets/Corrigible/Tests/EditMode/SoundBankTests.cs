@@ -13,9 +13,10 @@ using UnityEngine;
 namespace Corrigible.Tests
 {
     /// <summary>
-    /// Baskının yeri ve olay sesleri (Docs/BASKIN-MEKANLARI.md Katman 7 ve 8): her bölgenin bina sesi (ortam yatağı) var, olay
-    /// seslerinin (67–88) klibi var ve telsiz bandından geçer. <see cref="AudioDirector.PlayCue"/> eksik klipte sessizce döndüğü
-    /// için unutulan bir giriş olayı ya da bölgeyi sessiz bırakırdı; bu testler onu yakalar.
+    /// Müzik ve olay sesleri (Docs/BASKIN-MEKANLARI.md Katman 8): oda ve baskın müziği bağlı, sürekli çalan başka döngü yok
+    /// (24 Aralık 2026: telsiz hışırtısı, bina uğultusu ve bölgelerin ortam yatakları kalktı); olay seslerinin (67–88) klibi var ve
+    /// telsiz bandından geçer. <see cref="AudioDirector.PlayCue"/> eksik klipte sessizce döndüğü için unutulan bir giriş olayı
+    /// sessiz bırakırdı; bu testler onu yakalar.
     /// </summary>
     public class SoundBankTests
     {
@@ -32,67 +33,18 @@ namespace Corrigible.Tests
 
         static IEnumerable<Cue> EventCues => Enumerable.Range(FirstEvent, LastEvent - FirstEvent + 1).Select(i => (Cue)i);
 
-        /// <summary>Her bölgenin kendi kaydı ve yatağı var; kayıtlar yalnız bilinen bölgeler için ve birer kez.</summary>
-        [Test]
-        public void EveryRegion_HasASiteWithABed()
-        {
-            var bank = Bank();
-            foreach (var r in GameData.Regions)
-            {
-                var site = bank.Site(r.Id);
-                Assert.AreEqual(r.Id, site.region, $"{r.Id}: SoundBank.sites'ta kaydı yok");
-                Assert.IsNotNull(site.bed, $"{r.Id}: yatak klibi yok");
-                Assert.That(site.bedVolume, Is.GreaterThan(0f).And.LessThanOrEqualTo(1f), $"{r.Id}: yatak düzeyi");
-            }
-            var ids = GameData.Regions.Select(r => r.Id).ToHashSet();
-            foreach (var s in bank.sites) Assert.IsTrue(ids.Contains(s.region), $"bilinmeyen bölge kaydı: '{s.region}'");
-            Assert.AreEqual(bank.sites.Length, bank.sites.Select(s => s.region).Distinct().Count(), "bir bölgenin iki kaydı var (ikincisi hiç çalmaz)");
-            // Bilinmeyen bölge ve null boş kayıt verir: uğultuya düşer
-            Assert.IsNull(bank.Site(null).bed);
-            Assert.IsNull(bank.Site("yok").bed);
-        }
-
-        /// <summary>Hiçbir kayıt kayıp bir klibe bakmıyor; ayrıntı varsa düzeyi ve aralığı anlamlı.</summary>
-        [Test]
-        public void NoSite_PointsToAMissingClip()
-        {
-            foreach (var s in Bank().sites)
-            {
-                Assert.IsNotNull(s.bed, $"{s.region}: yatak klibi kayıp");
-                Assert.IsNotEmpty(AssetDatabase.GetAssetPath(s.bed), $"{s.region}: yatak bir asset değil");
-                Assert.IsNotNull(s.details, $"{s.region}: ayrıntı dizisi null");
-                for (int i = 0; i < s.details.Length; i++)
-                {
-                    Assert.IsNotNull(s.details[i], $"{s.region}: {i}. ayrıntı kayıp");
-                    Assert.IsNotEmpty(AssetDatabase.GetAssetPath(s.details[i]), $"{s.region}: {i}. ayrıntı bir asset değil");
-                }
-                if (s.details.Length == 0) continue;
-                Assert.That(s.detailVolume, Is.GreaterThan(0f).And.LessThanOrEqualTo(1f), $"{s.region}: ayrıntı düzeyi");
-                Assert.That(s.detailGap.x, Is.GreaterThanOrEqualTo(1f), $"{s.region}: ayrıntı aralığı");
-                Assert.That(s.detailGap.y, Is.GreaterThanOrEqualTo(s.detailGap.x), $"{s.region}: ayrıntı aralığı");
-            }
-        }
-
         /// <summary>
-        /// Yataklar 20–24 sn'lik tek kanallı döngüler, döngü sesleri gibi içe aktarılır (sıkıştırılmış, arka planda yüklenir);
-        /// genel uğultu yedek olarak durur ve sürekli çalan döngü sayısı artmaz (her LoopCue sürekli çalan bir kaynak açar).
+        /// Oda ve baskın müziği bağlı ve duyulur düzeyde (komuta odasında ve baskında aynı parça; hangi parça olduğu Inspector'dan seçilir).
+        /// Menünün drone'u ve dünyanın uğultusu da bağlı.
         /// </summary>
         [Test]
-        public void Beds_AreLongMonoLoops_AndTheHumStaysAsTheFallback()
+        public void Music_IsBound_AndAudible()
         {
             var bank = Bank();
-            foreach (var bed in bank.sites.Select(s => s.bed).Where(b => b != null).Distinct())
-            {
-                Assert.That(bed.length, Is.InRange(20f, 24.01f), bed.name);
-                Assert.AreEqual(1, bed.channels, bed.name);
-                Assert.AreEqual(44100, bed.frequency, bed.name);
-                var imp = (AudioImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(bed));
-                Assert.AreEqual(AudioClipLoadType.CompressedInMemory, imp.defaultSampleSettings.loadType, bed.name);
-                Assert.AreEqual(AudioCompressionFormat.Vorbis, imp.defaultSampleSettings.compressionFormat, bed.name);
-                Assert.IsTrue(imp.loadInBackground, bed.name);
-            }
-            Assert.IsNotNull(bank.Loop(LoopCue.RaidAmbience).clip, "yatağı olmayan bölgenin yedeği: genel uğultu");
-            CollectionAssert.AreEquivalent(new[] { LoopCue.RaidAmbience, LoopCue.RadioHiss }, (LoopCue[])Enum.GetValues(typeof(LoopCue)));
+            Assert.IsNotNull(bank.gameMusic, "oda ve baskın müziği bağlı değil (oyun müziksiz kalır)");
+            Assert.That(bank.gameMusicVolume, Is.GreaterThan(0f).And.LessThanOrEqualTo(1f));
+            Assert.IsNotNull(bank.drone, "menünün drone'u");
+            Assert.IsNotNull(bank.grit, "dünyanın uğultusu");
         }
 
         /// <summary>Olay sesleri 67–88 tanımlı (sayılar asset'te saklı, adlar sabit), her birinin kısa klibi var ve bankada birer kez.</summary>
@@ -216,12 +168,12 @@ namespace Corrigible.Tests
         }
 
         /// <summary>
-        /// Yatak seçimi: bölgenin yatağı sessiz kaynakta başlar, aynı yatak çalıyorsa yeniden başlamaz (aynı binada yeni baskın),
-        /// başka binada klip öbür (sessiz) kaynakta değişir; yatağı olmayan ya da bilinmeyen bölgede yatak açılmaz (uğultu çalar).
+        /// Sürekli çalan kaynaklar yalnız müzik ve dünyanın uğultusu: baskının arka plan döngüleri (telsiz hışırtısı, bina uğultusu,
+        /// bölge yatakları) yok. Oyunda müzik olduğu gibi çalar (filtresiz); menüde (oyun yok) yerine drone duvarın ardından.
         /// Kaynakların düzeyi sıfır kalır (Update çalışmaz), boş sahnede duyulmaz.
         /// </summary>
         [Test]
-        public void Director_StartsTheBedOnTheSilentSource()
+        public void Director_LoopsOnlyTheMusicAndTheGrit([Values(false, true)] bool inGame)
         {
             const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic;
             var bank = Bank();
@@ -230,44 +182,39 @@ namespace Corrigible.Tests
             {
                 var d = go.AddComponent<AudioDirector>();
                 typeof(AudioDirector).GetField("bank", F).SetValue(d, bank);
+                // Düzenleme kipinde GameController.Awake çalışmaz: yalnız "oyun var" bağını kurar
+                if (inGame) typeof(AudioDirector).GetField("game", F).SetValue(d, go.AddComponent<Corrigible.Game.GameController>());
                 typeof(AudioDirector).GetMethod("Awake", F).Invoke(d, null);
-                var beds = (AudioSource[])typeof(AudioDirector).GetField("beds", F).GetValue(d);
-                var detail = (AudioSource)typeof(AudioDirector).GetField("detail", F).GetValue(d);
-                int Active() => (int)typeof(AudioDirector).GetField("activeBed", F).GetValue(d);
-                Assert.AreEqual(2, beds.Length);
-                // Yatak ve ayrıntı kaynakları telsiz bandından (uğultu gibi)
-                foreach (var s in beds.Append(detail))
+                var sources = go.GetComponentsInChildren<AudioSource>();
+                var loops = sources.Where(s => s.loop).ToArray();
+                CollectionAssert.AreEquivalent(new[] { "Music", "Grit" }, loops.Select(s => s.name).ToArray(), "sürekli çalan kaynaklar");
+                var music = loops.Single(s => s.name == "Music");
+                var grit = loops.Single(s => s.name == "Grit");
+                Assert.AreSame(inGame ? bank.gameMusic : bank.drone, music.clip, "müzik klibi");
+                Assert.AreSame(bank.grit, grit.clip);
+                Assert.IsTrue(music.isPlaying && grit.isPlaying, "döngüler baştan çalar (sesleri Update açar)");
+                Assert.AreEqual(0f, music.volume);
+                Assert.AreEqual(0f, grit.volume);
+                // Oyunda müzik olduğu gibi; menüde drone ve her yerde uğultu duvarın ardından
+                Assert.AreEqual(!inGame, music.GetComponent<AudioLowPassFilter>() != null, "müzikte alçak geçiren filtre yalnız menüde");
+                Assert.AreEqual(bank.pausedCutoff, grit.GetComponent<AudioLowPassFilter>().cutoffFrequency);
+                Assert.IsNull(music.GetComponent<AudioHighPassFilter>(), "müzik telsiz bandından geçmez");
+                // Tek seferlik seslerin kaynakları: döngüsüz, telsiz bandı takılı ama kapalı başlar
+                // Telsiz konuşmasının kendi kaynağı (25 Aralık 2026): kayıt zaten telsiz sesi, süzgeçsiz
+                var radio = sources.Single(s => s.name == "Radio voice");
+                Assert.IsFalse(radio.loop);
+                Assert.IsNull(radio.GetComponent<AudioHighPassFilter>());
+                Assert.IsNull(radio.GetComponent<AudioLowPassFilter>());
+                Assert.AreEqual(9, bank.raidVoices.Length, "RadioSounds klipleri");
+                Assert.IsTrue(bank.raidVoices.All(c => c != null));
+                var voices = sources.Where(s => !s.loop && s != radio).ToArray();
+                Assert.AreEqual(10, voices.Length);
+                foreach (var s in voices)
                 {
-                    Assert.AreEqual(bank.fieldThroughRadio, s.GetComponent<AudioHighPassFilter>().enabled, s.name);
+                    Assert.IsFalse(s.GetComponent<AudioHighPassFilter>().enabled, s.name);
                     Assert.AreEqual(bank.radioLowCut, s.GetComponent<AudioHighPassFilter>().cutoffFrequency, s.name);
                     Assert.AreEqual(bank.radioHighCut, s.GetComponent<AudioLowPassFilter>().cutoffFrequency, s.name);
                 }
-                Assert.IsTrue(beds.All(s => s.loop) && !detail.loop);
-
-                d.SetRaidSite("weu", true);
-                Assert.AreEqual(0, Active());
-                Assert.AreSame(bank.Site("weu").bed, beds[0].clip);
-                Assert.IsTrue(beds[0].isPlaying);
-
-                // ru aynı yatağı paylaşır: aynı kaynak sürer
-                beds[0].volume = 0.3f;
-                d.SetRaidSite("ru", true);
-                Assert.AreEqual(0, Active());
-
-                // Başka bina: klip sessiz kaynakta (B) değişir, çalan (A) kendi klibiyle söner
-                d.SetRaidSite("eeu", true);
-                Assert.AreEqual(1, Active());
-                Assert.AreSame(bank.Site("eeu").bed, beds[1].clip);
-                Assert.AreSame(bank.Site("weu").bed, beds[0].clip);
-
-                // Sönmekte olan yatağın binasına dönülürse o kaynak yeniden açılır
-                d.SetRaidSite("weu", false);
-                Assert.AreEqual(0, Active());
-
-                d.SetRaidSite("yok", true);
-                Assert.AreEqual(-1, Active(), "bilinmeyen bölge: yatak yok, uğultu çalar");
-                d.SetRaidSite(null, true);
-                Assert.AreEqual(-1, Active());
             }
             finally
             {
