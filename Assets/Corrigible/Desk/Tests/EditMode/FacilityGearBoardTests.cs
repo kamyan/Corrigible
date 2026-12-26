@@ -59,38 +59,38 @@ namespace Corrigible.Desk.Tests
         {
             var sim = FacilityDeskKit.New();
             var s = Snap(sim);
-            Assert.AreEqual(12, s.Recipes.Count, "5 açık + 7 kapalı sayfa (kayıt 24: bakım kiti tarifi yok)");
-            CollectionAssert.AreEqual(FacilityGear.Kinds, s.Recipes.Skip(5).Select(r => r.Id).ToArray(), "kapalı sayfalar FacilityGear.Kinds sırasıyla");
-            Assert.IsTrue(s.Recipes.Skip(5).All(r => r.Locked), "açılmamış temel tarifler kapalı");
-            Assert.AreEqual("KAPALI · VERITY sunucusundan", s.Recipes[5].LockedStamp);
-            Assert.AreEqual("5 tarif · 7 kapalı", s.BookLine);
-            Assert.AreEqual(BookZone.Page, RecipeBookView.RecipeZone(BookZone.RecipeL, s.Recipes[5]), "kapalı sayfanın kutusu sürüklenmez");
+            Assert.AreEqual(11, s.Recipes.Count, "4 açık + 7 kapalı sayfa");
+            CollectionAssert.AreEqual(FacilityGear.Kinds, s.Recipes.Skip(4).Select(r => r.Id).ToArray(), "kapalı sayfalar FacilityGear.Kinds sırasıyla");
+            Assert.IsTrue(s.Recipes.Skip(4).All(r => r.Locked), "açılmamış temel tarifler kapalı");
+            Assert.AreEqual("KAPALI · VERITY sunucusundan", s.Recipes[4].LockedStamp);
+            Assert.AreEqual("4 tarif · 7 kapalı", s.BookLine);
+            Assert.AreEqual(BookZone.Page, RecipeBookView.RecipeZone(BookZone.RecipeL, s.Recipes[4]), "kapalı sayfanın kutusu sürüklenmez");
             Assert.AreEqual(BookZone.RecipeR, RecipeBookView.RecipeZone(BookZone.RecipeR, s.Recipes[1]), "açık sayfa sürüklenir");
 
-            var before = s.Recipes.Take(5).Select(r => r.Id).ToArray();
+            var before = s.Recipes.Take(4).Select(r => r.Id).ToArray();
             // Ödülle açılan sayfa kapalı kuyruktan açık listenin sonuna geçer; eski açık sayfaların dizini kaymaz (K17)
             FacilityDeskKit.Reward(sim, "sa");   // taret
             s = Snap(sim);
-            CollectionAssert.AreEqual(before, s.Recipes.Take(5).Select(r => r.Id).ToArray());
-            Assert.AreEqual("turret", s.Recipes[5].Id);
-            Assert.IsFalse(s.Recipes[5].Locked);
-            Assert.IsTrue(s.Recipes[5].Reward);
+            CollectionAssert.AreEqual(before, s.Recipes.Take(4).Select(r => r.Id).ToArray());
+            Assert.AreEqual("turret", s.Recipes[4].Id);
+            Assert.IsFalse(s.Recipes[4].Locked);
+            Assert.IsTrue(s.Recipes[4].Reward);
             Assert.AreEqual("PARAGON", sim.RegionName("cn"), "denetim: YZ adları");
-            Assert.AreEqual(sim.RegionName("sa"), s.Recipes[5].Source);
-            StringAssert.StartsWith(sim.RegionName("sa") + " sunucusundan", s.Recipes[5].Note, "ödül sayfasının el notu");
-            Assert.AreEqual(12, s.Recipes.Count);
-            Assert.IsFalse(s.Recipes.Skip(6).Any(r => r.Id == "turret"));
-            Assert.AreEqual("6 tarif · 6 kapalı", s.BookLine);
+            Assert.AreEqual(sim.RegionName("sa"), s.Recipes[4].Source);
+            StringAssert.StartsWith(sim.RegionName("sa") + " sunucusundan", s.Recipes[4].Note, "ödül sayfasının el notu");
+            Assert.AreEqual(11, s.Recipes.Count);
+            Assert.IsFalse(s.Recipes.Skip(5).Any(r => r.Id == "turret"));
+            Assert.AreEqual("5 tarif · 6 kapalı", s.BookLine);
             FacilityDeskKit.Reward(sim, "weu");
             s = Snap(sim);
-            Assert.AreEqual("turret", s.Recipes[5].Id, "açık sayfa yerinde kalır");
-            Assert.AreEqual("wire_kit", s.Recipes[6].Id);
+            Assert.AreEqual("turret", s.Recipes[4].Id, "açık sayfa yerinde kalır");
+            Assert.AreEqual("wire_kit", s.Recipes[5].Id);
 
             s = Snap(AllSeven());
-            Assert.AreEqual(12, s.Recipes.Count);
+            Assert.AreEqual(11, s.Recipes.Count);
             Assert.AreEqual(6, (s.Recipes.Count + 1) / 2, "SpreadCount 6");
             Assert.IsFalse(s.Recipes.Any(r => r.Locked));
-            Assert.AreEqual("12 tarif", s.BookLine);
+            Assert.AreEqual("11 tarif", s.BookLine);
             for (int i = 0; i < s.Recipes.Count; i++) Assert.AreEqual(i, s.Recipes[i].Index);
         }
 
@@ -134,7 +134,7 @@ namespace Corrigible.Desk.Tests
             }
             // Kapalı sayfa: GİRDİ ve SÜRE yok, damga el notu yerinde, İŞ EMRİ sekmesi yok
             Loc.SetLanguage(Loc.Turkish);
-            var locked = Snap(FacilityDeskKit.New()).Recipes[5];
+            var locked = Snap(FacilityDeskKit.New()).Recipes[4];
             page.Bind(locked, Snap(FacilityDeskKit.New()).Book, false, true, false, true);
             Assert.IsFalse(page.ShowsTab, "kapalı sayfada İŞ EMRİ sekmesi yok");
             Assert.IsFalse(page.InputLabel.gameObject.activeSelf, "GİRDİ yok");
@@ -176,7 +176,7 @@ namespace Corrigible.Desk.Tests
                     page.Bind(r, s.Book, r.Index % 2 == 1, r.Index / 2 > 0, r.Index / 2 < (s.Recipes.Count + 1) / 2 - 1, true);
                     Assert.IsFalse(page.Overflowing, (english ? "EN " : "TR ") + r.Id + ": " + string.Join(", ", page.OverflowFields));
                 }
-                Assert.AreEqual(english ? "12 recipes · 7 answers" : "12 tarif · 7 cevap", s.BookLine);
+                Assert.AreEqual(english ? "11 recipes · 7 answers" : "11 tarif · 7 cevap", s.BookLine);
             }
         }
 
@@ -278,7 +278,7 @@ namespace Corrigible.Desk.Tests
                     int at = row * s.Kits.Length + k;
                     string what = (row == 0 ? "kit " : "ekipman ") + k;
                     Assert.AreEqual(at, StoreView.StackOrder(s, row, k, out int n), "sıra: önce kitler, sonra ekipman");
-                    Assert.AreEqual(12, n, "dolu yığın sayısı");
+                    Assert.AreEqual(11, n, "dolu yığın sayısı");
                     var size = BoardLayout.DepotStack(at, n).size;
                     Assert.AreEqual(BoardLayout.DepotStack(at, n).center, StoreView.StackCard(s, row, k, 0), what + " üst kartı yerinde");
                     var low = StoreView.StackCard(s, row, k, 2);

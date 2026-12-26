@@ -78,12 +78,12 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.Frames(2);
             var s0 = Board.Last;
             int wire = s0.Recipes.FindIndex(r => r.Id == FacilityGear.Wire);
-            Assert.AreEqual(5, wire, "örme seti altıncı sayfa (açık sayfaların sonu; kayıt 24: beş temel tarif)");
+            Assert.AreEqual(4, wire, "örme seti beşinci sayfa (açık sayfaların sonu; dört temel tarif)");
             Assert.IsFalse(s0.Recipes[wire].Locked);
             Assert.IsTrue(s0.Recipes[wire + 1].Locked, "sonraki sayfa kapalı");
-            Assert.AreEqual(6, Book.SpreadCount, "12 sayfa, 6 açılım");
+            Assert.AreEqual(6, Book.SpreadCount, "11 sayfa, 6 açılım");
 
-            // ---- kapalı sayfa (açılım 3'ün solunda, 7. sayfa) sürüklenmez; geri dönülür, örme seti sayfası (açılım 2'nin sağında) iş emrine
+            // ---- kapalı sayfa (açılım 4'ün solunda, 7. sayfa) sürüklenmez; geri dönülür, örme seti sayfası (açılım 3'ün solunda) iş emrine
             yield return OpenBookAt(wire / 2 + 1);
             Assert.IsTrue(Book.PageLeft.Recipe.Locked, "sol sayfa kapalı");
             Assert.AreEqual(BookZone.Page, Book.ZoneOf(PageHit(false, RecipePageMetrics.Default.Geometry(false).Box.center, "kapalı kutu")), "kapalı sayfanın kutusu sayfa sayılır");
@@ -93,9 +93,9 @@ namespace Corrigible.Desk.Tests
                 yield return BoardPlayKit.WaitFor(() => Book.State == BookState.Open && !Book.Moving && Book.Spread == from - 1, 3, "sayfa geri çevrilmedi");
                 yield return BoardPlayKit.Frames(1);
             }
-            Assert.AreEqual(FacilityGear.Wire, Book.PageRight.Recipe.Id);
+            Assert.AreEqual(FacilityGear.Wire, Book.PageLeft.Recipe.Id);
             var mark = ShiftPlayKit.Mark();
-            var boxHit = PageHit(true, RecipePageMetrics.Default.Geometry(true).Box.center, "örme seti kutusu");
+            var boxHit = PageHit(false, RecipePageMetrics.Default.Geometry(false).Box.center, "örme seti kutusu");
             gesture = BoardPlayKit.Press(boxHit);
             yield return gesture.Move(boxHit.screenPosition + new Vector2(16, -16), 1);
             Assert.IsNotNull(Drag.Adopted, "tarif kopyası denetçide");

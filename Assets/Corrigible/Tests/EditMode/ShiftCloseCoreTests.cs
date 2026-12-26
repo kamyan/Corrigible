@@ -181,8 +181,8 @@ namespace Corrigible.Tests
             Assert.IsTrue(sim.EnableAutomaticProduction().Ok);
             // Gelişim yuvasının fiş satırı da önizlemede (kayıt 24: eğitim yerine karakter geliştirme)
             Assert.IsTrue(sim.DevelopResident(sim.Board.People.First(p => p.Job == "rest").Id, "can").Ok);
-            Assert.IsTrue(sim.QueueProduction("emp_cell").Ok);
-            foreach (var input in sim.BoardRecipes.Single(r => r.Id == "emp_cell").Inputs)
+            Assert.IsTrue(sim.QueueProduction("kit_emp").Ok);
+            foreach (var input in sim.BoardRecipes.Single(r => r.Id == "kit_emp").Inputs)
                 Assert.IsTrue(sim.ReserveProductionMaterial(input.Kind, input.Quantity).Ok);
             string before = Fingerprint(sim);
 

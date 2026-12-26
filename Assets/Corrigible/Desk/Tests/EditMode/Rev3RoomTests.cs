@@ -185,12 +185,12 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(k8a.lights.Single(l => l.id == "deskLamp").on, "K8A: masa lambası yanık (gölgesiz)");
             Assert.IsTrue(k8a.lights.Single(l => l.id == "signFill").on, "K8A: KABUL levhası dolgusu yanık");
             // Ek 4 · E4 6e (S78) ve 6h: keçenin sol ucunun görünmez dolgusu (feltFill) yalnız K8A'da, K8D'nin yönlü sıcak dolgusu (drawerFill)
-            // yalnız DocRead'de (K8D/K8R); ikisi de gölgesiz ve bütün pozların tarifinde (öbür pozlarda sönük). E4 6g düzeltmesi: BELGE levhasının
-            // çerezli dolgusu (belgeFill) yalnız Door'da (K8-amber/K8-yeşil; levhanın emisyonu sıfır, karanlık pozlarda parlamaz). Ek 4 · E4 adım 10
+            // yalnız DocRead'de (K8D/K8R); ikisi de gölgesiz ve bütün pozların tarifinde (öbür pozlarda sönük). BELGE levhasının
+            // çerezli dolgusu (belgeFill) 25 Aralık 2026'da her pozda kapandı (yeni çekmece; Rev6K8RoomTests). Ek 4 · E4 adım 10
             // (§0.5; sözleşme turlardan önce): K1'in kapsamlı dolguları wallWash (yalnız arka duvar, Light Layer 2) ve rackFill (yalnız sayaç
             // rafının gövdesi, Light Layer 1) yalnız Desk'te (poz 0); katmanlar Rev6Ek4RoomLayoutTests.K1_ScopedFills_LayersAndPoses'ta.
             // Ek 4 · E4C C5b W2 (cevap 3 (b)): duvar yaması wallPatch (çerezli, yalnız arka duvar, Light Layer 6) da yalnız Desk'te, gölgesiz
-            foreach (var (id, only) in new[] { ("signFill", SiginakPose.Admission), ("feltFill", SiginakPose.Admission), ("drawerFill", SiginakPose.DocRead), ("belgeFill", SiginakPose.Door),
+            foreach (var (id, only) in new[] { ("signFill", SiginakPose.Admission), ("feltFill", SiginakPose.Admission), ("drawerFill", SiginakPose.DocRead),
                          ("wallWash", SiginakPose.Desk), ("rackFill", SiginakPose.Desk), ("wallPatch", SiginakPose.Desk) })
                 foreach (var e in recipe.Entries)
                 {

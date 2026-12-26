@@ -171,6 +171,33 @@ namespace Corrigible.Desk.Tests
         // ------------------------------------------------------------------ M1 · vuruş
 
         [Test]
+        public void Knock_ShakesTheLeaf_ThreeTimes_AndReturnsToRest()
+        {
+            var d = MakeDoor();
+            d.prop.ResetClosed();
+            var rest = d.leaf.localPosition;
+            d.prop.Knock();
+            const float step = 0.005f;
+            var most = new float[3];
+            for (int i = 1; i <= 200; i++)
+            {
+                d.prop.Advance(step);
+                var off = d.leaf.localPosition - rest;
+                Assert.AreEqual(0, new Vector2(off.x, off.y).magnitude, 1e-6f, "yalnız kapının yüzüne dik");
+                Assert.LessOrEqual(Mathf.Abs(off.z), 0.003f + 1e-6f);
+                float t = i * step;
+                if (t % 0.3f > 0.16f && t % 0.3f < 0.29f || t > 0.92f) Assert.AreEqual(0, off.z, 1e-6f, "vuruşlar arasında durur: " + t);
+                else if (t < 0.9f) most[Mathf.Min(2, (int)(t / 0.3f))] = Mathf.Max(most[Mathf.Min(2, (int)(t / 0.3f))], Mathf.Abs(off.z));
+            }
+            foreach (float m in most) Assert.Greater(m, 0.0015f, "üç vuruşun her biri");
+            d.prop.Knock();
+            d.prop.Advance(0.03f);
+            Assert.AreNotEqual(rest, d.leaf.localPosition);
+            d.prop.ResetClosed();
+            Assert.AreEqual(rest, d.leaf.localPosition, "sıfırlanınca yerinde");
+        }
+
+        [Test]
         public void Knock_ThreeFlashesIn0_9_ThenAmber()
         {
             float knock = Token("motion.doorKnockS"), flash = Token("motion.doorLampFlashS");

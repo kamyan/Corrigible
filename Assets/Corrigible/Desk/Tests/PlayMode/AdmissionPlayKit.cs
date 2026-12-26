@@ -126,6 +126,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsNotNull(Sim, "önce DeskGame (Begin)");
             var b = JsonUtility.FromJson<Balance>(JsonUtility.ToJson(Sim.B));
             b.planningBoardEnabled = true;
+            b.eventFirstDay = 0; // fikstür kâğıdı sınar, takvimi değil: olay aralık dolunca, aday grubundan önce gelir
             tweak?.Invoke(b);
             return b;
         }

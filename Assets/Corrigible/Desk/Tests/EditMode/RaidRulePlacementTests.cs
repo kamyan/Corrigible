@@ -188,6 +188,9 @@ namespace Corrigible.Desk.Tests
             var D = Empty(); var between = North(D); var east = Add(D, "emp", 5, 4); var both = View("varil", between, east); Barrel(both, 4, 4); Barrel(both, 4, 2);
             Assert.IsTrue(Box(D, both, between).Right, "sol üstünde de varil: kutu onun gövdesini keserdi, sağda kalır");
 
+            // 25 Aralık 2026: sağ satır komşusu sıra numaralı makineyse de solda (figürün künyesi makinenin sıra kutusuyla aynı boyda)
+            CollectionAssert.AreEqual(new[] { true, false }, Sides(S => { var m = Add(S, "bakim", 5, 4); m.Order = 1; return m; }, North), "doğuda sıra numaralı makine: kuzeydeki uzman solda");
+
             // Vurulmayan birim öbeğe girmez; iki varilin arasındaki birim iki öbeği birleştirir
             var N = Empty(); var north = North(N); var idle = Add(N, "emp", 4, 5); var one = View("varil", north); Barrel(one, 4, 4);
             Assert.IsFalse(Box(N, one, north).Right, "vurulmayan birim saymaz");

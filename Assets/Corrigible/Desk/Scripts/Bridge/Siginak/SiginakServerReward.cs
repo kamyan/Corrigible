@@ -143,9 +143,26 @@ namespace Corrigible.Desk.Bridge
             right.Reset();
             uiOf = sim?.Record;
             shownRegion = FacilityRewardText.Region(sim);
-            last = Build();
+            last = EventFirst ? null : Build();
+            arrivalPending = EventFirst && shownRegion != null;
             if (view != null) view.Restore(last, true);
             SyncSuspend();
+        }
+
+        /// <summary>
+        /// Çekmecede tek belge durur (ilk saatler planı, aşama 4): vardiyayı durduran olay tutanağı önce gelir. Ödül o ana dek dışarıda bekler,
+        /// tutanak gönderilince kapı yeniden vurur.
+        /// </summary>
+        bool EventFirst => shelterEvent != null && shelterEvent.isActiveAndEnabled &&
+            (shelterEvent.Busy || ShelterEventSnapshotBuilder.Visible(Sim) != null);
+
+        /// <summary>Tablada okunmadan duran ödül, tutanağa yer açar (geri gelişi <see cref="Flush"/>).</summary>
+        void YieldToEvent()
+        {
+            if (last == null || view == null || view.State != ShelterEventPaperView.Where.Door || !EventFirst) return;
+            view.HideNow();
+            last = null;
+            arrivalPending = true;
         }
 
         /// <summary>Testler: tazelemeyi şimdi uygular.</summary>
@@ -202,7 +219,7 @@ namespace Corrigible.Desk.Bridge
         void Flush()
         {
             if (!arrivalPending) return;
-            if (surface != null && (surface.RaidReportPending || surface.MapRevealPending)) return;
+            if (surface != null && (surface.RaidReportPending || surface.MapRevealPending) || EventFirst) return;
             // Çekmece: önceki kâğıt şalterle gitmeli, açık çekmece kapanmalı (dışarıdan yalnız kapalı çekmeceye konur)
             if (passDrawer != null && passDrawer.isActiveAndEnabled && !passDrawer.RequestDelivery()) return;
             arrivalPending = false;
@@ -371,6 +388,7 @@ namespace Corrigible.Desk.Bridge
         void Update()
         {
             if (view != null && view.View == null && rig != null) view.View = rig.View;
+            YieldToEvent();
             Flush();
             if (stampTimer >= 0f)
             {
@@ -384,7 +402,7 @@ namespace Corrigible.Desk.Bridge
             // Son ekran (K29): oyun bitince bekleyen ödül gösterilmez
             if (last != null && Sim != null && !FacilityRewardText.Pending(Sim) && stampTimer < 0f) Refresh();
             ReadHandInput();
-            // Kâğıt elden çıktıysa (bırakma, dosyalama, gizlenme) kamera K8D'den geldiği poza döner
+            // Kâğıt elden çıktıysa kamera K8D'den geldiği poza döner (karar tablada kolu beklerken kalır)
             docRead.Sync(rig, view);
             SyncSuspend();
         }

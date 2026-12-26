@@ -372,7 +372,8 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual((0f, 5f), (s.Kind, s.Radius)); Assert.AreEqual(1.2f, s.EdgeOrSigma, 1e-5f); Assert.AreEqual(.6f, s.Inset, 1e-5f);
                 Near("FFFFFF", .035f, 124, s.A, "satırın üstü"); Near("FFFFFF", .035f, 168, s.B, "satırın altı"); Near("FFFFFF", 1 - .965f * .9f, 146, s.C, "çerçeve dolgunun üstünde");
                 s = Shapes(Part(SteelPartGraphic.PartKind.RowOn, 14, 174, 352, 44)).Single();
-                Assert.AreEqual((0f, 5f, 2f, 1f, "3DD68C"), (s.Kind, s.Radius, s.EdgeOrSigma, s.Inset, s.C)); Near("3DD68C", .1f, 174, s.A, "açık kip");
+                // Açık kip seçimin sarısıdır; amber yalnız sıradaki işin (SonSalter_IlkSaatler PROMPT §1)
+                Assert.AreEqual((0f, 5f, 2f, 1f, "F5D646"), (s.Kind, s.Radius, s.EdgeOrSigma, s.Inset, s.C)); Near("F5D646", .16f, 174, s.A, "açık kip");
                 s = Shapes(Part(SteelPartGraphic.PartKind.RowOff, 14, 224, 352, 44)).Single();
                 Assert.AreEqual((3f, 5f, 1.5f, 1f), (s.Kind, s.Radius, s.EdgeOrSigma, s.Inset)); Assert.AreEqual(new Vector3(5, 4, 0), s.GleamAt, "kesik"); Near("FFFFFF", .13f, 246, s.A, "kesik çizgi");
                 Near("FFFFFF", .12f, 114.5f, Shapes(Part(SteelPartGraphic.PartKind.Rule, 18, 114, 344, 1)).Single().A, "ayırıcı");

@@ -76,7 +76,7 @@ namespace Corrigible.Desk.Tests
             DeskLoc.Instance.SetLanguage(DeskLang.Tr);
             Assert.AreEqual(Loc.T("Pusu"), FacilityMoveText.Name(B, a, Baskin.ActAmbush));
             Assert.AreEqual(Loc.T("Kepengi kaldır"), FacilityMoveText.Name(B, a, Baskin.ActJoint));
-            Assert.AreEqual(Loc.F("yetenek yerine · hat {0} kare", B.Moves.AmbushRange), FacilityMoveText.Detail(B, a, Baskin.ActAmbush));
+            Assert.AreEqual(Loc.T("adım harcamaz · tetiklenirse sonraki tur kit yok"), FacilityMoveText.Detail(B, a, Baskin.ActAmbush));
         }
 
         [Test]
@@ -110,12 +110,12 @@ namespace Corrigible.Desk.Tests
                 FacilityMoveText.Options(B, t).Select(Row).ToArray(), "Teknisyen");
             CollectionAssert.AreEqual(new[] { Baskin.ActAmbush + ":0:True", Baskin.ActRush + ":0:False", Baskin.ActCarry + ":0:False" },
                 FacilityMoveText.Options(B, a).Select(Row).ToArray(), "Analist");
-            // Yetenek kullanıldı: yeteneğin yerine olan pusu ve fırlatma kapanır
+            // Yetenek kullanıldı: yeteneğin yerine olan fırlatma kapanır, pusu (bedava) kalır
             t.Acted = true;
             var spent = FacilityMoveText.Options(B, t);
-            Assert.IsFalse(spent.First(o => o.Kind == Baskin.ActAmbush).Usable);
+            Assert.IsTrue(spent.First(o => o.Kind == Baskin.ActAmbush).Usable);
             Assert.IsFalse(spent.First(o => o.Kind == Baskin.ActThrow).Usable);
-            Assert.AreEqual(Loc.T("yetenek kullanıldı"), spent.First(o => o.Kind == Baskin.ActAmbush).Shown);
+            Assert.AreEqual(Loc.T("yetenek kullanıldı"), spent.First(o => o.Kind == Baskin.ActThrow).Shown);
             t.Acted = false;
         }
 
@@ -156,8 +156,8 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(Opt(t, Baskin.ActRush).Usable);
             Assert.AreEqual(Loc.T("hatta makine yok"), Opt(t, Baskin.ActRush).Shown);
             Assert.IsTrue(Opt(t, Baskin.ActAmbush).Usable);
-            Assert.AreEqual(Loc.F("yetenek yerine · hat {0} kare", B.Moves.AmbushRange), Opt(t, Baskin.ActAmbush).Shown);
-            // Yürüdü: koşu yürüyüş ister; pusu (yeteneğin yerine) kalır
+            Assert.AreEqual(Loc.T("adım harcamaz · tetiklenirse sonraki tur kit yok"), Opt(t, Baskin.ActAmbush).Shown);
+            // Yürüdü: koşu yürüyüş ister; pusu (bedava) kalır
             t.Moved = true;
             Assert.AreEqual(Loc.T("yürüdü · yürüyüş ister"), Opt(t, Baskin.ActRush).Shown);
             Assert.IsTrue(Opt(t, Baskin.ActAmbush).Usable);
@@ -166,8 +166,12 @@ namespace Corrigible.Desk.Tests
             t.Locked = false; t.Frozen = true;
             Assert.AreEqual(Loc.T("donmuş"), Opt(t, Baskin.ActRush).Shown);
             t.Frozen = false; t.Acted = true;
-            Assert.AreEqual(Loc.T("yetenek kullanıldı"), Opt(t, Baskin.ActAmbush).Shown);
             Assert.AreEqual(Loc.T("yetenek kullanıldı"), Opt(t, Baskin.ActRush).Shown);
+            t.Fired = true;
+            Assert.AreEqual(Loc.T("kit pusuda kullanıldı"), Opt(t, Baskin.ActRush).Shown, "geçen makine evresinde tetiklendi");
+            t.Fired = false; t.Ambush = true;
+            Assert.AreEqual(Loc.T("pusu kurulu"), Opt(t, Baskin.ActAmbush).Shown);
+            t.Ambush = false;
             t.Moved = t.Acted = false;
             // Gövde bitişik değil: tek, kullanılamaz taşıma satırı
             Put(e, 6, 6); MakeBody(e);
@@ -211,7 +215,7 @@ namespace Corrigible.Desk.Tests
             var B = AllSix(out var a);
             var expect = new Dictionary<string, (string[], string[])>
             {
-                [Baskin.ActAmbush] = (new[] { Loc.T("Hatta duran ilk makine · −1"), Loc.T("makine evresinde") }, new[] { "bad", "plain" }),
+                [Baskin.ActAmbush] = (new[] { Loc.T("Menziline girene kitin vurur"), Loc.T("Vurursa sonraki tur kit yok") }, new[] { "bad", "plain" }),
                 [Baskin.ActRush] = (new[] { Loc.F("Makineyi {0} kare iter", B.Moves.RushPush), Loc.T("çarparsa −1") }, new[] { "bad", "plain" }),
                 [Baskin.ActCarry] = (new[] { Loc.T("Sırtlar, birlikte gider"), Loc.T("yalnız yürür") }, new[] { "good", "plain" }),
                 [Baskin.ActDrop] = (new[] { Loc.T("Gövde yerde kalır"), Loc.T("adım harcamaz") }, new[] { "good", "plain" }),
@@ -239,15 +243,14 @@ namespace Corrigible.Desk.Tests
                 Assert.IsNotNull(p, kind + " önizlemesi");
                 return FacilityMoveView.Preview(st, u, kind, other, x, y, p);
             }
-            // Pusu: kuzeye hat (kurulduğu kare + hattın kareleri), PUSU etiketi
+            // Pusu: kitin menzili (Levye: dört komşu) boyanır, PUSU etiketi kişinin karesinde
             Put(t, 3, 4);
-            var amb = Prev(B, t, Baskin.ActAmbush, 3, 3);
-            var line = Baskin.PreviewAction(B, t.Id, Baskin.ActAmbush, 3, 3).Line;
-            Assert.AreEqual(line.Count + 1, amb.Strokes.Single().Points.Length);
-            Assert.IsTrue(amb.Strokes[0].Dashed);
-            Assert.AreEqual(Loc.F("Pusu hattı: {0} kare", line.Count), amb.Rows[0].Text);
+            var amb = Prev(B, t, Baskin.ActAmbush, 3, 4);
+            CollectionAssert.AreEquivalent(new[] { 3 * 8 + 3, 5 * 8 + 3, 4 * 8 + 2, 4 * 8 + 4 }, amb.Area);
+            Assert.IsEmpty(amb.Strokes);
+            Assert.AreEqual(Loc.F("Menziline giren makineye vurur: {0}", Loc.T("Sabotaj")), amb.Rows[0].Text);
             Assert.AreEqual(Loc.T("PUSU"), amb.Labels.Single().Text);
-            Assert.AreEqual((3, 3), (amb.Labels[0].X, amb.Labels[0].Y));
+            Assert.AreEqual((3, 4), (amb.Labels[0].X, amb.Labels[0].Y));
             // Koşu: koşucu makinenin önüne, hayaleti orada
             Put(t, 3, 1);
             var m = Machine(B, 3, 5);
@@ -321,7 +324,7 @@ namespace Corrigible.Desk.Tests
             string Name(string type) => Team(B, type).PersonName; string Last() => B.Log.Last().Text;
             var t = Team(B, "tek"); var a = Team(B, "ana");
             Put(t, 3, 4);
-            Assert.IsTrue(Baskin.DoAction(B, t.Id, Baskin.ActAmbush, 3, 3));
+            Assert.IsTrue(Baskin.DoAction(B, t.Id, Baskin.ActAmbush, 3, 4));
             Assert.AreEqual(Loc.F("{0} pusu kurdu.", Name("tek")), Last());
             Baskin.Undo(B);
             t = Team(B, "tek"); a = Team(B, "ana");   // geri alma birim listesini yeniler

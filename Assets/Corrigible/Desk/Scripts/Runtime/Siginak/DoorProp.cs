@@ -229,6 +229,7 @@ namespace Corrigible.Desk
                 knockT += dt;
                 Lamp();
                 if (knockT > T.NumberOf("motion.doorKnockS", 0.9f)) { knockT = -1; Lamp(); }
+                Apply(); // kapalı kapı aşağıda erken döner; sarsıntı ve bitişi burada yazılır
             }
             bool still = spin == openTarget && swing == openTarget && peep == peepTarget && glow == GlowTarget();
             if (still) return;
@@ -277,7 +278,7 @@ namespace Corrigible.Desk
         void Apply()
         {
             if (wheel != null) wheel.localRotation = wheelRest * Quaternion.Euler(0, 0, Ease(spin) * 360 * wheelTurns);
-            if (leaf != null) { LeafPose(openAngle * Ease(swing), out var p, out var r); leaf.localPosition = p; leaf.localRotation = r; }
+            if (leaf != null) { LeafPose(openAngle * Ease(swing), out var p, out var r); leaf.localPosition = p + new Vector3(0, 0, KnockShake()); leaf.localRotation = r; }
             for (int i = 0; i < stairLights.Length; i++)
             {
                 var l = stairLights[i];
@@ -293,6 +294,19 @@ namespace Corrigible.Desk
                 else if (!show && silhouette.Visible) silhouette.Hide();
             }
             if (peepCover != null) peepCover.localPosition = peepRest + peepOffset * Ease(peep);
+        }
+
+        /// <summary>
+        /// Vuruşun kanattaki sarsıntısı (m; kapının yüzüne dik): üç vuruşun her birinde <c>layout3d.door.knockShake*</c> kadar, sönerek
+        /// (SonSalter_IlkSaatler PROMPT §7). Tasarımın pozu (<see cref="LeafPose"/>) değişmez.
+        /// </summary>
+        float KnockShake()
+        {
+            if (knockT < 0) return 0;
+            float every = T.NumberOf("motion.doorKnockS", 0.9f) / 3, seconds = T.NumberOf("layout3d.door.knockShakeS", 0.15f);
+            float t = knockT % every;
+            if (seconds <= 0 || t >= seconds || knockT >= every * 3) return 0;
+            return T.NumberOf("layout3d.door.knockShakeMm", 3) * 0.001f * (1 - t / seconds) * Mathf.Sin(2 * Mathf.PI * T.NumberOf("layout3d.door.knockShakeHz", 9) * t);
         }
 
         void Figures() => silhouette.Show(kinds, height, mirror);

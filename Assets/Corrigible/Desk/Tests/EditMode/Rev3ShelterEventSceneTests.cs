@@ -53,7 +53,7 @@ namespace Corrigible.Desk.Tests
         T[] All<T>() where T : Component =>
             scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<T>(true)).ToArray();
 
-        /// <summary>Belge çekmecesinin kayan tablası (2026-11-23; kapı panosunun yerine): SiginakRoom/Belge çekmecesi/Tabla, EVRAK tepsisinin
+        /// <summary>Belge çekmecesinin kayan tablası (2026-11-23; kapı panosunun yerine): SiginakRoom/Belge çekmecesi modelinin Tabla düğümü, EVRAK tepsisinin
         /// dışında; tablanın PartDriver'ı çekmecenin <see cref="PassDrawer"/>'ına bağlı.</summary>
         Transform DoorBoard(EvrakTray tray)
         {
@@ -63,10 +63,9 @@ namespace Corrigible.Desk.Tests
             Assert.IsNotNull(drawer, "SiginakRoom/Belge çekmecesi");
             var pass = drawer.GetComponent<PassDrawer>();
             Assert.IsNotNull(pass, "PassDrawer");
-            var tabla = drawer.Find("Tabla");
-            Assert.IsNotNull(tabla, "Belge çekmecesi/Tabla");
-            Assert.AreSame(tabla.GetComponent<PartDriver>(), pass.Drawer, "tabla çekmecenin kayan parçası");
-            Assert.IsNotNull(pass.LampPart, "lamba");
+            Assert.IsNotNull(pass.Drawer, "kayan tabla");
+            var tabla = pass.Drawer.transform;
+            Assert.IsTrue(tabla.IsChildOf(drawer), "tabla çekmecenin altında");
             Assert.IsNotNull(pass.Lever, "şalter kolu");
             Assert.IsNotNull(pass.DrawerTarget, "çekmecenin hedefi");
             Assert.IsNotNull(pass.SwitchTarget, "şalterin hedefi");
@@ -118,7 +117,7 @@ namespace Corrigible.Desk.Tests
             var board = DoorBoard(tray);
             Assert.IsNotNull(view.DoorAnchor, "kapı panosu çapası (doorAnchor) bağlı");
             Assert.AreEqual("Olay tutanağı kapıda", view.DoorAnchor.name);
-            Assert.AreSame(board, view.DoorAnchor.parent, "kapı çapası çekmecenin tablasının çocuğu");
+            Assert.IsTrue(view.DoorAnchor.IsChildOf(board), "kapı çapası çekmecenin tablasında");
             Assert.IsFalse(view.DoorAnchor.IsChildOf(tray.transform), "kapı çapası tepside değil");
             Assert.AreSame(All<SiginakAdmission>().Single(), so.FindProperty("admission").objectReferenceValue, "SiginakShelterEvent.admission sahnenin kabul köprüsü");
             Assert.IsNotNull(view.HitArea, "çarpıştırıcı");
@@ -154,7 +153,7 @@ namespace Corrigible.Desk.Tests
             var board = DoorBoard(tray);
             Assert.IsNotNull(view.DoorAnchor, "kapı panosu çapası (doorAnchor) bağlı");
             Assert.AreEqual("Sunucu ödülü kapıda", view.DoorAnchor.name);
-            Assert.AreSame(board, view.DoorAnchor.parent, "kapı çapası çekmecenin tablasının çocuğu");
+            Assert.IsTrue(view.DoorAnchor.IsChildOf(board), "kapı çapası çekmecenin tablasında");
             Assert.IsFalse(view.DoorAnchor.IsChildOf(tray.transform), "kapı çapası tepside değil");
             var eventView = (ShelterEventPaperView)new SerializedObject(All<SiginakShelterEvent>().Single()).FindProperty("view").objectReferenceValue;
             Assert.AreNotSame(eventView.DoorAnchor, view.DoorAnchor, "iki kâğıdın panoda ayrı çapası var");

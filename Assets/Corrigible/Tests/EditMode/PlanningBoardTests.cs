@@ -7,10 +7,14 @@ namespace Corrigible.Tests
     /// <summary>İsimli kişi/eşya sahipliği, vardiya kilidi, gerçek üretim ve gelişim yuvası için deterministik regresyonlar.</summary>
     public class PlanningBoardTests
     {
-        static Simulation Ready(uint seed = 79) => Simulation.NewGame(seed, new Balance
-        { shelterEventsEnabled = false,
+        /// <summary><paramref name="kitTurns"/>: iki vardiyalık iş isteyen testler EMP kitini 2 yapar (oyunda kit tek vardiyadır).</summary>
+        static Simulation Ready(uint seed = 79, int kitTurns = 1) => Simulation.NewGame(seed, new Balance
+        { shelterEventsEnabled = false, boardKitTurns = kitTurns,
             planningBoardEnabled = true, liberationAlarmPerShift = 0, admissionKnockMin = 100, admissionKnockMax = 100
         });
+
+        /// <summary>Depodaki EMP kitleri (başlangıç kiti sahibinin üstündedir, sayılmaz).</summary>
+        static int StoredEmpKits(Simulation sim) => sim.Board.Equipment.Count(e => e.Kind == "kit_emp" && e.OwnerId == null);
 
         static void Close(Simulation sim)
         {
@@ -56,7 +60,7 @@ namespace Corrigible.Tests
             var sim=Ready();Assert.IsTrue(sim.ScrapEquipment(sim.Board.Equipment.First(e=>e.Kind=="kit_ana").Id).Ok);
             Assert.IsTrue(sim.EnableAutomaticProduction().Ok);Assert.IsTrue(sim.StageProductionMaterial("metal",1).Ok);Assert.IsTrue(sim.StageProductionMaterial("devre",1).Ok);
             Assert.AreEqual("kit_ana",sim.AutomaticProductionRecipe.Id);Close(sim);
-            Assert.IsTrue(sim.Board.Equipment.Any(e=>e.Kind=="kit_ana"));Assert.IsFalse(sim.Board.Equipment.Any(e=>e.Kind=="emp_cell"));
+            Assert.IsTrue(sim.Board.Equipment.Any(e=>e.Kind=="kit_ana"));Assert.AreEqual(1,sim.Board.Equipment.Count(e=>e.Kind=="kit_tek"),"aynı girdiyi isteyen Levye üretilmez");
             sim.Record.day=sim.S.Day;var restored=Replay.Restore(sim.Record);
             Assert.IsTrue(restored.Board.AutomaticProduction);Assert.AreEqual(sim.S.Rng.State,restored.S.Rng.State);
             CollectionAssert.AreEqual(sim.Board.Materials.Select(m=>m.Quantity),restored.Board.Materials.Select(m=>m.Quantity));
@@ -233,19 +237,19 @@ namespace Corrigible.Tests
         [Test]
         public void Production_ReservesWithoutSpending_PaysOnlyFirstWorkingShift_AndCanChangeWorker()
         {
-            var sim = Ready();
+            var sim = Ready(kitTurns: 2);
             int metal = sim.Board.Material("metal").Quantity;
             int circuits = sim.Board.Material("devre").Quantity;
-            ReserveRecipe(sim, "emp_cell");
+            ReserveRecipe(sim, "kit_emp");
             Assert.AreEqual(metal, sim.Board.Material("metal").Quantity);
-            Assert.AreEqual(metal - sim.B.boardEmpMetal, sim.BoardMaterialFree("metal"));
+            Assert.AreEqual(metal - sim.B.boardKitMetal, sim.BoardMaterialFree("metal"));
             var order = sim.Board.Orders.Single();
             var producer = sim.Board.People.Single(p => p.Job == "craft");
             Close(sim);
             Assert.IsTrue(order.Started);
             Assert.AreEqual(1, order.Remaining);
-            Assert.AreEqual(metal - sim.B.boardEmpMetal, sim.Board.Material("metal").Quantity);
-            Assert.AreEqual(circuits - sim.B.boardEmpCircuits, sim.Board.Material("devre").Quantity);
+            Assert.AreEqual(metal - sim.B.boardKitMetal, sim.Board.Material("metal").Quantity);
+            Assert.AreEqual(circuits - sim.B.boardKitCircuits, sim.Board.Material("devre").Quantity);
             Assert.IsTrue(sim.AssignResident(producer.Id, "rest").Ok);
             Close(sim);
             Assert.AreEqual(1, order.Remaining, "İşçisiz iş durur; ilerleme kişiye bağlı değildir.");
@@ -253,38 +257,38 @@ namespace Corrigible.Tests
             Assert.IsTrue(sim.AssignResident(replacement.Id, "craft").Ok);
             Close(sim);
             Assert.AreEqual(0, sim.Board.Orders.Count);
-            Assert.AreEqual(1, sim.Board.Equipment.Count(e => e.Kind == "emp_cell"));
-            Assert.AreEqual(metal - sim.B.boardEmpMetal, sim.Board.Material("metal").Quantity, "İkinci iş vardiyası tekrar ödeme yapmaz.");
-            Assert.AreEqual(circuits - sim.B.boardEmpCircuits, sim.Board.Material("devre").Quantity);
+            Assert.AreEqual(1, StoredEmpKits(sim));
+            Assert.AreEqual(metal - sim.B.boardKitMetal, sim.Board.Material("metal").Quantity, "İkinci iş vardiyası tekrar ödeme yapmaz.");
+            Assert.AreEqual(circuits - sim.B.boardKitCircuits, sim.Board.Material("devre").Quantity);
         }
 
         [Test]
         public void ExperiencedProducer_CompletesTwoShiftWorkInOneShiftWithoutDiscountingInputs()
         {
-            var sim = Ready();
+            var sim = Ready(kitTurns: 2);
             var producer = sim.Board.People.Single(p => p.Job == "craft");
             producer.Experience.Single(e => e.Subject == "craft").Points = sim.B.boardExperiencedAt;
             int metal = sim.Board.Material("metal").Quantity;
-            ReserveRecipe(sim, "emp_cell");
+            ReserveRecipe(sim, "kit_emp");
             Close(sim);
             Assert.AreEqual(0, sim.Board.Orders.Count);
-            Assert.AreEqual(1, sim.Board.Equipment.Count(e => e.Kind == "emp_cell"));
-            Assert.AreEqual(metal - sim.B.boardEmpMetal, sim.Board.Material("metal").Quantity);
+            Assert.AreEqual(1, StoredEmpKits(sim));
+            Assert.AreEqual(metal - sim.B.boardKitMetal, sim.Board.Material("metal").Quantity);
         }
 
         [Test]
         public void Cancellation_ReleasesDraftReservationButDoesNotRefundStartedWork()
         {
-            var sim = Ready();
+            var sim = Ready(kitTurns: 2);
             int metal = sim.Board.Material("metal").Quantity;
-            ReserveRecipe(sim, "emp_cell");
+            ReserveRecipe(sim, "kit_emp");
             Assert.IsTrue(sim.CancelProduction(sim.Board.Orders.Single().Id).Ok);
             Assert.AreEqual(metal, sim.BoardMaterialFree("metal"));
-            ReserveRecipe(sim, "emp_cell");
+            ReserveRecipe(sim, "kit_emp");
             Close(sim);
             Assert.IsTrue(sim.CancelProduction(sim.Board.Orders.Single().Id).Ok);
-            Assert.AreEqual(metal - sim.B.boardEmpMetal, sim.BoardMaterialFree("metal"));
-            Assert.AreEqual(0, sim.Board.Equipment.Count(e => e.Kind == "emp_cell"));
+            Assert.AreEqual(metal - sim.B.boardKitMetal, sim.BoardMaterialFree("metal"));
+            Assert.AreEqual(0, StoredEmpKits(sim));
         }
 
         /// <summary>
@@ -354,10 +358,10 @@ namespace Corrigible.Tests
         [Test]
         public void Replay_RestoresPendingReceiptAndStartedProduction_ThenContinuesIdentically()
         {
-            var sim = Ready();
+            var sim = Ready(kitTurns: 2);
             var trainee = sim.Board.People.First(p => p.Job == "rest");
             Assert.IsTrue(sim.DevelopResident(trainee.Id, "can").Ok);
-            ReserveRecipe(sim, "emp_cell");
+            ReserveRecipe(sim, "kit_emp");
             Close(sim);
             Assert.IsTrue(sim.PrintShift().Ok);
             sim.Record.day = sim.S.Day;
@@ -512,20 +516,18 @@ namespace Corrigible.Tests
             Assert.IsFalse(sim.ResolveRaid(new RaidResult { Success = true }).Ok);
         }
 
+        /// <summary>EMP hücresi yok: tarifi, eşyası ve adı yok, emri açılmaz; EMP kitinin atışı önizlemede de gerçekte de 1 hasar verir.</summary>
         [Test]
-        public void EmpCell_IsConsumedOnDeparture_AndPreviewPreservesItsSingleRealDamageBonus()
+        public void EmpCell_IsGone()
         {
             var sim = Ready();
-            ReserveRecipe(sim, "emp_cell");
-            Close(sim); Close(sim);
-            var cell = sim.Board.Equipment.Single(e => e.Kind == "emp_cell");
+            Assert.IsFalse(sim.BoardRecipes.Any(r => r.Id == "emp_cell" || r.Output == "emp_cell"), "defterde tarifi yok");
+            Assert.IsFalse(sim.Board.Equipment.Any(e => e.Kind == "emp_cell"), "depoda eşyası yok");
+            Assert.AreEqual("emp_cell", PlanningBoardData.EquipmentName("emp_cell"), "adı yok");
+            Assert.IsFalse(sim.QueueProduction("emp_cell").Ok, "emri açılmaz");
+            Assert.AreEqual(0, sim.Board.Orders.Count);
             var person = sim.Board.People.Single(p => p.Job == "emp");
-            Assert.IsTrue(sim.EquipResident(cell.Id, person.Id).Ok);
-            // Kayıt 28: kadro tek tür (saha); hücre EMP kiti taşıyan 2. cepteki kişide işler
-            var preview = sim.PlanningSquad().Single(p => p.PersonId == person.Id);
-            Assert.AreEqual(sim.B.boardEmpBoostCharges, preview.EmpBoosts);
             Assert.IsTrue(sim.StartLiberationRaid("weu_1").Ok);
-            Assert.IsFalse(sim.Board.Equipment.Any(e => e.Id == cell.Id));
             // Emrin gerçek tahtası (tek kip: tesisin giriş odası); oda düz zemine indirilir (kapı, menfez, kepenk yok)
             var board = sim.OpenRaidRoom();
             var emp = board.Units.Single(u => u.PersonId == person.Id);
@@ -535,18 +537,16 @@ namespace Corrigible.Tests
             emp.X = 0; emp.Y = 0;
             var target = new Baskin.Unit { Id = 999, Type = "dron", Side = 'e', X = 2, Y = 0, Hp = 3, Max = 3 };
             board.Units.Add(target);
-            Baskin.Targets(board, emp); Baskin.Targets(board, emp);
-            Assert.AreEqual(sim.B.boardEmpBoostCharges, emp.EmpBoosts, "Yasal hedefleri okumak sarf tüketmez.");
             var shot = Baskin.Preview(board, emp.Id, target.X, target.Y);
-            Assert.AreEqual(1 + sim.B.boardEmpBoostDamage, shot.Fx.Single(f => f.K == "dmg" && f.Unit == target.Id).N);
-            Assert.AreEqual(sim.B.boardEmpBoostCharges, emp.EmpBoosts, "Önizleme kopyada çalışır.");
+            Assert.AreEqual(1, shot.Fx.Single(f => f.K == "dmg" && f.Unit == target.Id).N, "önizleme: 1 hasar");
+            Assert.AreEqual(3, target.Hp, "Önizleme kopyada çalışır.");
             Assert.IsTrue(Baskin.DoAct(board, emp.Id, target.X, target.Y));
-            Assert.AreEqual(1 + sim.B.boardEmpBoostDamage, board.FxList.Single(f => f.K == "dmg" && f.Unit == target.Id).N);
-            Assert.AreEqual(sim.B.boardEmpBoostCharges - 1, emp.EmpBoosts);
-            Assert.AreEqual(1, target.Hp);
+            Assert.AreEqual(1, board.FxList.Single(f => f.K == "dmg" && f.Unit == target.Id).N, "ilk atış: 1 hasar");
+            Assert.AreEqual(2, target.Hp);
             emp.Acted = false; emp.Moved = false;
             Assert.IsTrue(Baskin.DoAct(board, emp.Id, target.X, target.Y));
-            Assert.AreEqual(1, board.FxList.Single(f => f.K == "dmg" && f.Unit == target.Id).N, "Temel EMP, sarf bitince çalışmaya devam eder.");
+            Assert.AreEqual(1, board.FxList.Single(f => f.K == "dmg" && f.Unit == target.Id).N, "ikinci atış: yine 1 hasar");
+            Assert.AreEqual(1, target.Hp);
         }
 
         /// <summary>

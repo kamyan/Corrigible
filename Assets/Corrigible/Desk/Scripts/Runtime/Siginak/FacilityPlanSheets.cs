@@ -43,11 +43,22 @@ namespace Corrigible.Desk
         /// <summary>Üç paftanın kökü (yerleşim testleri okur).</summary>
         public RectTransform Band => band;
 
+        // Paftanın ilk açılışında çizim soldan sağa belirir (SonSalter_IlkSaatler PROMPT §6); saat fiş görünür olunca başlar
+        string revealing;
+        float revealT;
+
+        /// <summary>Çizilen plan (yoksa null) ve saniyesi.</summary>
+        public string Revealing => revealing;
+        public float RevealTime => revealing != null ? revealT : -1;
+        /// <summary>Çizilmeye başlayan odanın kimliği: bir daha oynamaz.</summary>
+        public event Action<string> Revealed;
+
         static float OpenSeconds => Mathf.Max(0.01f, SiginakTheme.Active.NumberOf("motion.slipSlideS", 0.22f));
         static float CloseSeconds => SiginakTheme.Active.NumberOf("motion.slipCloseS", 0.09f);
 
         /// <summary>İçeriği yazar; kapalıysa açılır. Veri yoksa gizler.</summary>
-        public void Show(FacilityPlanData d)
+        /// <param name="reveal">İlk bakış: çizim soldan sağa belirir (süren çizimi yeniden başlatmaz).</param>
+        public void Show(FacilityPlanData d, bool reveal = false)
         {
             if (d == null) { Hide(); return; }
             bool opening = !IsOpen;
@@ -59,6 +70,9 @@ namespace Corrigible.Desk
                 sheets[i].gameObject.SetActive(s != null);
                 if (s != null) sheets[i].Render(s);
             }
+            string room = d.Sheets.Count > 0 ? d.Sheets[0].RoomId : null;
+            if (revealing != null && revealing != room) EndReveal();
+            if (reveal && revealing == null) { revealing = room; revealT = -1; }
             if (opening)
             {
                 openAt = Time.unscaledTime;
@@ -79,6 +93,7 @@ namespace Corrigible.Desk
         public void Hide()
         {
             Data = null;
+            EndReveal();
             openAt = closeAt = -1;
             gameObject.SetActive(false);
         }
@@ -106,6 +121,29 @@ namespace Corrigible.Desk
             Place(rise);
             group.alpha = alpha * slip.Alpha * (Fits ? 1 : 0);
             group.blocksRaycasts = group.alpha > 0.5f;
+            AdvanceReveal(Mathf.Min(Time.unscaledDeltaTime, 0.1f));
+        }
+
+        void OnDisable() => EndReveal();
+
+        /// <summary>Çizimi ilerletir (<c>LateUpdate</c> gerçek zamanla; testler doğrudan). Fiş görünmeden saat işlemez, çizim boş bekler.</summary>
+        internal void AdvanceReveal(float dt)
+        {
+            if (revealing == null || sheets.Length == 0) return;
+            if (group.alpha > 0)
+            {
+                if (revealT < 0) { revealT = 0; Revealed?.Invoke(revealing); }
+                else revealT += dt;
+            }
+            if (revealT >= FacilityPlanSheet.RevealSeconds) EndReveal();
+            else sheets[0].SetReveal(Mathf.Max(0, revealT));
+        }
+
+        void EndReveal()
+        {
+            if (revealing == null) return;
+            revealing = null;
+            if (sheets.Length > 0) sheets[0].SetReveal(-1);
         }
 
         /// <summary>

@@ -176,7 +176,6 @@ namespace Corrigible.Core
             public int Id, X, Y, Hp, Max, Order, Armor;
             public int MoveRange, Power;
             internal bool PulseContact;
-            public int EmpBoosts, EmpBoostDamage;
             public string PersonId, PersonName;
             public string Type; public char Side;
             /// <summary>Kayıt 28: <see cref="FieldType"/> biriminin yetenekleri (kişinin saha kitleri, eşya sırasıyla; boş kitsiz). Öteki
@@ -193,9 +192,11 @@ namespace Corrigible.Core
             public int Slot = -1;
             /// <summary>Sınırlı yeteneğin kalan hakkı (Madenci: duvar yıkan dinamit, Sis uzmanı: sis bombası); −1 sınırsız.</summary>
             public int Charges = -1;
-            /// <summary>Pusu (tesis hamlesi): hattın yönü (<see cref="Dirs"/> dizini; −1 yok) ve kurulduğu kare. Makine evresinde
-            /// ateşlenir, sonra bütün birimlerde silinir. Örnek tahtada hep −1.</summary>
-            public int AmbushDir = -1, AmbushX = -1, AmbushY = -1;
+            /// <summary>Pusu (tesis hamlesi; 26 Aralık 2026): kurulu. Makine evresinde menziline giren makineye kişinin kiti vurur, sonra bütün
+            /// birimlerde silinir. Örnek tahtada hep false.</summary>
+            public bool Ambush;
+            /// <summary>Kişinin kiti geçen makine evresinde pusuda tetiklendi: bu oyuncu turunda kullanılmış sayılır (<see cref="Acted"/>), yürüyüşü durur.</summary>
+            public bool Fired;
             /// <summary>Tesis odası, "son nefes" (<see cref="LastBreath"/>): oyuncunun hamle sırası dışında (makine evresi, tur sonu
             /// olay ya da hasar) düştü ve oda oyuncu bir daha hamle yapamadan bitti; ayakta çıkan ekip gövdeyi götürür (oda raporu:
             /// Body 2). Yalnız oda biterken yazılır. Örnek tahtada hep false.</summary>
@@ -505,7 +506,7 @@ namespace Corrigible.Core
         internal static List<SquadSlot> SquadOf(RaidParams p) => p.Squad != null && p.Squad.Count > 0 ? p.Squad
             : new[] { "tek", "emp", "ana" }.Select(t => new SquadSlot { Type = t, Hp = UnitTypes[t].Hp }).ToList();
 
-        /// <summary>Kadro üyesinin birimi (can kırpılır, yürüyüş, güç, kişi, EMP, plaka, yetenek hakkı); tahtaya eklenmez.</summary>
+        /// <summary>Kadro üyesinin birimi (can kırpılır, yürüyüş, güç, kişi, plaka, yetenek hakkı); tahtaya eklenmez.</summary>
         static Unit SquadUnit(BState B, RaidParams p, SquadSlot s, int x, int y)
         {
             var u = NewUnit(B, s.Type, x, y);
@@ -515,8 +516,6 @@ namespace Corrigible.Core
             u.Power = s.Power;
             u.PersonId = s.PersonId;
             u.PersonName = s.PersonName;
-            u.EmpBoosts = s.EmpBoosts;
-            u.EmpBoostDamage = s.EmpBoostDamage;
             u.Armor = Math.Max(0, s.Armor);
             u.Charges = StartCharges(p, u.Type);
             if (u.Type == FieldType) u.Abilities = s.Abilities != null ? s.Abilities.ToList() : new List<string>();
@@ -990,7 +989,7 @@ namespace Corrigible.Core
             return null;
         }
 
-        static void ApplyAbility(BState B, Unit u, int x, int y, string ability = null)
+        static void ApplyAbility(BState B, Unit u, int x, int y, string ability = null, int extra = 0)
         {
             var ab = ability == CrateAbility ? null : ability ?? FirstAbility(u);
             var d = new[] { Sign(x - u.X), Sign(y - u.Y) };
@@ -999,20 +998,19 @@ namespace Corrigible.Core
             if (ab == "sabotaj")
             {
                 var t = UnitAt(B, x, y);
-                if (t != null) { Hurt(B, t, Math.Max(1, u.Power), Loc.T("sabotaj")); Unbolt(B, t); Push(B, t, d); }
+                if (t != null) { Hurt(B, t, Math.Max(1, u.Power) + extra, Loc.T("sabotaj")); Unbolt(B, t); Push(B, t, d); }
                 else if (CellAt(B, x, y).O != null) HurtObj(B, x, y, 2);
             }
             else if (ab == "emp")
             {
                 MarkPulse(B, x, y);
-                int empDamage = 1 + ApplyPlanningEmpBoost(B, u);
                 AddFx(B, new Fx { K = "emp", X = x, Y = y });
                 // Kereste (§B.9): EMP ateş sayılmaz; gazı yine tutuşturur
                 Fire(B, x, y, emp: true);
                 var o = CellAt(B, x, y).O;
                 if (o != null && IsTarget(o.K) && UnitAt(B, x, y) == null) AddFx(B, new Fx { K = "armor", X = x, Y = y });
                 // Tesis aşama 8: oyuncunun EMP'si aygıta işlemez (hasar ve itme yok)
-                else if (!IsGadget(UnitAt(B, x, y))) DamageAt(B, x, y, empDamage, Loc.T("EMP"));
+                else if (!IsGadget(UnitAt(B, x, y))) DamageAt(B, x, y, 1 + extra, Loc.T("EMP"));
                 foreach (var dd in Dirs) { var t = UnitAt(B, x + dd[0], y + dd[1]); if (t != null && !IsGadget(t)) Push(B, t, dd); }
             }
             else if (ab == "kanca")
@@ -1024,7 +1022,7 @@ namespace Corrigible.Core
                 if (t != null)
                 {
                     // Kanca robota 1 hasar verir; sağ kalan robot ve dost uzman çekilir
-                    if (t.Side != u.Side) Hurt(B, t, 1, Loc.T("kanca"));
+                    if (t.Side != u.Side) Hurt(B, t, 1 + extra, Loc.T("kanca"));
                     // Tesis aşama 10: cıvatalı makine çekilmez (hasar yine 1)
                     if (!t.Dead && h.K > 1 && Bolted(B, t)) BoltHold(B, t);
                     else if (!t.Dead && h.K > 1)
@@ -1062,7 +1060,7 @@ namespace Corrigible.Core
             {
                 AddFx(B, new Fx { K = "dynamite", X = x, Y = y, Unit = u.Id });
                 var cell = CellAt(B, x, y);
-                if (cell.T != "wall") { DamageAt(B, x, y, 1, Loc.T("dinamit")); return; }
+                if (cell.T != "wall") { DamageAt(B, x, y, 1 + extra, Loc.T("dinamit")); return; }
                 // §B.9 istif: konteyner dinamitle açılmaz (dönek Madenci'nin yeniden nişanı da)
                 if (IsContainer(B, x, y)) return;
                 if (u.Charges > 0) u.Charges--;
@@ -1181,7 +1179,7 @@ namespace Corrigible.Core
             public List<IntentView> Intents;
             /// <summary>Hamleden sonra bölge olayının işaretleri ve birim uyarıları (olay yoksa boş).</summary>
             public HazardView Hazards;
-            /// <summary>Tesis hamleleri (<see cref="PreviewAction"/>): pusu hattının kareleri (yoksa boş), iki kişilik iş bu hamlede
+            /// <summary>Tesis hamleleri (<see cref="PreviewAction"/>): pusunun kareleri (yoksa boş), iki kişilik iş bu hamlede
             /// açılıyor mu, hamleden sonraki taşıyıcı (birim kimliği; 0 yok).</summary>
             public List<Pt> Line = new List<Pt>();
             public bool Opens;
@@ -1550,13 +1548,13 @@ namespace Corrigible.Core
             B.Turn++;
             // 4) Yeni plan
             // Kilitli ya da donmuş uzman bu tur yürüyemez (yeteneği serbest)
-            foreach (var u in B.Units) if (u.Side == 'p') { u.Moved = u.Locked || u.Frozen; u.Acted = false; u.DogCommands = 0; u.VentStep = false; u.WalkKept = false; }
+            foreach (var u in B.Units) if (u.Side == 'p') { u.Moved = u.Locked || u.Frozen; u.Acted = false; u.DogCommands = 0; u.VentStep = false; u.WalkKept = false; u.Fired = false; }
             // Aşama 11: savunmada gelen makineler (dalgalar) yerleşir; aynı tur planlanır
             if (B.Defense) PlaceIncoming(B);
             // Tesis aşama 8: tutsakların süresi (planlamadan önce; bırakılan makine bu planı niyetsiz geçirir)
             AdvanceCaptives(B);
             PlanEnemies(B);
-            // Tesis odası: pusu hatları makineler yeni yerlerine geçtikten sonra, uyanmadan önce ateşlenir (örnek tahtada hiçbir şey)
+            // Tesis odası: pusular makineler yeni yerlerine geçtikten sonra, uyanmadan önce ateşlenir (örnek tahtada hiçbir şey)
             FireAmbush(B);
             // Savunmanın son makinesini pusu düşürdüyse kanat bu anda tutulur
             if (B.Defense) CheckEscape(B);
@@ -1679,7 +1677,7 @@ namespace Corrigible.Core
             for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) if (CellAt(B, x, y).Double) doubles.Add($"{x}{y}");
             return $"{B.Phase}|t{B.Turn}|c{B.Collateral}|rs{B.Rs}|" + (B.Carrier != 0 ? $"k{B.Carrier}|" : "") + (B.Escape && B.Carrier == 0 ? "e|" : "")
                 + string.Join(",", B.Units.Select(u => $"{u.Type}{u.X}{u.Y}:{u.Hp}{(u.Dead ? "x" : "")}{(u.Out ? "o" : "")}{(u.Charges >= 0 ? "c" + u.Charges : "")}"
-                    + $"{(u.Cab ? "b" : "")}{(u.Frozen ? "f" : "")}{(u.Ice > 0 ? "i" : "")}{(u.AmbushDir >= 0 ? $"a{u.AmbushDir}{u.AmbushX}{u.AmbushY}" : "")}{(u.Breath ? "n" : "")}"
+                    + $"{(u.Cab ? "b" : "")}{(u.Frozen ? "f" : "")}{(u.Ice > 0 ? "i" : "")}{(u.Ambush ? "a" : "")}{(u.Breath ? "n" : "")}"
                     // Aşama 8 birim ekleri yalnız varsa: sınıf, ekipman ve hakkı, sahip, yön, kalan tur, havlama, niyetsiz
                     + $"{(u.Class != null ? "C" + u.Class[0] : "")}{(u.Gear != null ? $"q{u.Gear}{u.GearLeft}" : "")}{(u.Owner >= 0 ? "w" + u.Owner : "")}{(u.Dir >= 0 ? "d" + u.Dir : "")}"
                     + $"{(u.Turns != 0 ? "u" + u.Turns : "")}{(u.Bark ? "v" : "")}{(u.Idle ? "z" : "")}"

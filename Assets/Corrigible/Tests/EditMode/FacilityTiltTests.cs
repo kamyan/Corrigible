@@ -270,18 +270,15 @@ namespace Corrigible.Tests
 
         // ---------- 7. Pusu ve tutuş ----------
         [Test]
-        public void Yalpa_Ambush_FiresFromSetSquare()
+        public void Yalpa_Ambush_FiresFromTheNewSquare()
         {
             var B = Mid(2, Pt(5, 1), Pt(6, 1), Pt(3, 3));
             var ana = BySlot(B, 2);
-            ana.AmbushDir = 2; ana.AmbushX = 3; ana.AmbushY = 3;
+            ana.Ambush = true;
             var d = AddMachine(B, "dron", Pt(3, 5));
-            Obj(B, Pt(2, 5), "civ");
             Assert.IsTrue(Baskin.EndTurn(B));
             Assert.AreEqual((2, 3), (ana.X, ana.Y), "pusucu kaydı");
-            Assert.AreEqual((3, 5), (d.X, d.Y), "makine sivile çarptı, yerinde");
-            Assert.IsTrue(B.FxList.Any(f => f.K == "ambush-hit" && f.Unit == d.Id), "hat kurulduğu kareden ateşlenir");
-            Assert.AreEqual(1, d.Hp, "çarpma 1 + pusu 1");
+            Assert.AreEqual(d.X == 2, B.FxList.Any(f => f.K == "ambush-hit" && f.Unit == d.Id), "kanca kişinin yeni yerinden atılır");
         }
 
         [Test]

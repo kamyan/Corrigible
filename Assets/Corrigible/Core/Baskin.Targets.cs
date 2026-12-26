@@ -191,7 +191,7 @@ namespace Corrigible.Core
             var focus = carrier ?? (B.Smart ? Alive(B, 'p').FirstOrDefault(u => IsSpecialist(u) && HasAbility(u, "sabotaj")) : null);
             // Bölge olayında önceki makinelerin seçtiği tetikler (kola darbe, tüp, gaz): sonrakiler aynısını yeniden saymaz
             var claims = B.Smart && B.Ev != null ? new EventClaims() : null;
-            // Tesis aşama 10, makine aklı (aygıt 2. kademe): planın başındaki pusu ve taret hatları; hattaki varış karesi cezalı (çekimsiz)
+            // Tesis aşama 10, makine aklı (aygıt 2. kademe): planın başındaki pusu kareleri ve taret hatları; oradaki varış karesi cezalı (çekimsiz)
             var danger = B.Moves != null && B.Moves.Jam >= 2 ? new HashSet<int>(DangerTiles(B).Select(Key)) : null;
             // Niyeti kurulmuş makineler: sonrakiler onların hattına ve vuracağı karelere girmez (makine makineye nişan almış olmaz)
             var planned = new List<Unit>();

@@ -12,11 +12,10 @@ using K = Corrigible.Desk.Tests.AdmissionPlayKit;
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// Rev6 Aşama 3 · k8-mekan (3.15): belge çekmecesinin beş durumu (TABLOLAR Durum-oda) gerçek tıklarla, Play'de. Konvoy tutanağı kayıttan
-    /// devamda çekmecede: belge var (amber yanıp söner, nokta ışığı da) → çekmecenin önüne gerçek ışınla tık: açık (amber sabit, tabla
-    /// <c>admission.docDrawer.trayOutM</c> kadar çıkar) → kâğıt alınır, karar Enter'la: karar hazır (yeşil yanıp söner) → şaltere gerçek ışınla
-    /// tık: aynı karede gönderiliyor (lamba ve ışığı söner, kol aşağı iner) → kâğıt gider, çekmece kapanır: boş. K8'de ön dudak ve şalter
-    /// çarpıştırıcılarına giden ışın ilk vuruşta kendisini bulur (DocDrawer6 gövdesi tıkı yutmaz). Çekmece ve şalter komut yazmaz.
+    /// Belge çekmecesinin beş durumu gerçek tıklarla, Play'de (Docs/UI_Rev6/SonSalter_BelgeCekmecesi). Konvoy tutanağı kayıttan devamda
+    /// çekmecede: belge var (cam amber, nabızla) → çekmecenin önüne gerçek ışınla tık: açık (tabla <c>admission.docDrawer.trayOutM</c> kadar
+    /// çıkar, kol ve kapak her karede tablayla) → kâğıt alınır, karar Enter'la: karar hazır, kamera kolun yanında kalır → kola gerçek ışınla
+    /// tık: gönderiliyor → kâğıt gider, çekmece kapanır, kamera K8'e döner: boş. Çekmece ve kol komut yazmaz.
     /// Fikstür yardımcıları <c>ShelterEventPlayTests</c>'ten kopyadır (o sınıfta özel).
     /// </summary>
     public sealed class DocDrawerPlayTests
@@ -107,61 +106,78 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.Frames(1);
             var drawer = ShiftPlayKit.Drawer;
             Assert.IsNotNull(drawer, "belge çekmecesi (PassDrawer)");
-            Assert.IsNotNull(drawer.LampLight, "lambanın nokta ışığı bağlı");
+            // Kol ve kapak her karede tablanın yolunda (yarıda kesilen açılışta da)
+            void Linked(string when)
+            {
+                float k = drawer.Travel;
+                Assert.AreEqual(Mathf.Lerp(PassDrawer.LeverDownDeg, PassDrawer.LeverUpDeg, k), drawer.Lever.Value, 0.05f, when + ": kol, yol " + k);
+                Assert.AreEqual(PassDrawer.FlapOpenDeg * Mathf.Clamp01(k / PassDrawer.FlapAt), Mathf.DeltaAngle(0, drawer.Wired.flap.localEulerAngles.x), 0.05f, when + ": kapak, yol " + k);
+            }
+            IEnumerator Until(Func<bool> done, float seconds, string when)
+            {
+                float end = Time.unscaledTime + seconds;
+                while (!done())
+                {
+                    Assert.Less(Time.unscaledTime, end, when);
+                    yield return new WaitForEndOfFrame();
+                    Linked(when);
+                }
+            }
 
-            // 1 · belge var: amber yanıp söner (ışık da)
+            // 1 · belge var: cam amber, nabızla
             Assert.AreEqual(DocDrawerState.DocWaiting, drawer.State, "kayıttan devam: belge var");
-            Assert.AreEqual(PassDrawer.Lamp.Amber, drawer.LampState);
-            Assert.IsTrue(drawer.Blinking, "kapalı çekmecede yanıp söner");
             Assert.IsFalse(drawer.IsOpen);
-            yield return BoardPlayKit.WaitFor(() => drawer.LampLight.enabled, PassDrawer.BlinkS * 2f, "lamba ışığı yanmadı");
-            yield return BoardPlayKit.WaitFor(() => !drawer.LampLight.enabled, PassDrawer.BlinkS * 2f, "lamba ışığı yanıp sönmüyor");
+            Linked("kayıttan devam");
+            yield return BoardPlayKit.WaitFor(() => drawer.GlassLevel > 0.9f, 3f, "cam parlamadı");
+            yield return BoardPlayKit.WaitFor(() => drawer.GlassLevel < 0.4f, 3f, "cam kısılmadı (nabız)");
+            Assert.IsTrue(drawer.Wired.front.enabled, "öndeki ışık nabızla");
 
-            // 2 · K8: gerçek ışın hedeflere düşer; ön dudağa tık → açık (amber sabit, tabla tam çıkar)
+            // 2 · K8: gerçek ışın hedeflere düşer; öne tık → açık. Yarıda kapatılıp yeniden açılan çekmecede de parçalar birlikte
             yield return ToDoor("K8");
             var mark = ShiftPlayKit.Mark();
-            HitOn(drawer.SwitchTarget, "K8 · şalter");
+            HitOn(drawer.SwitchTarget, "K8 · kol");
             K.ClickHit(HitOn(drawer.DrawerTarget, "K8 · çekmecenin önü"));
-            yield return BoardPlayKit.WaitFor(() => drawer.FullyOpen, PassDrawer.TrayOutS + 2f, "çekmece açılmadı");
+            yield return Until(() => drawer.Travel > 0.3f, 2, "açılıyor");
+            BoardPlayKit.Find<SiginakPassDrawer>().ClickSwitch();
+            Assert.IsFalse(drawer.IsOpen, "yarıda kapandı");
+            yield return Until(() => drawer.FullyClosed, 3, "kapanıyor");
+            K.ClickHit(HitOn(drawer.SwitchTarget, "K8 · kol, kapalı"));
+            yield return Until(() => drawer.FullyOpen, PassDrawer.TrayOutS + 2f, "kolla açılıyor");
             yield return BoardPlayKit.Frames(1);
             Assert.AreEqual(DocDrawerState.Open, drawer.State, "açık");
-            Assert.AreEqual(PassDrawer.Lamp.Amber, drawer.LampState);
-            Assert.IsFalse(drawer.Blinking, "açıkken amber sabit");
-            Assert.IsTrue(drawer.LampLight.enabled, "sabit lambanın ışığı yanık");
-            Assert.AreEqual(drawer.Drawer.RangeTo, drawer.Drawer.Value, 1e-3f, "tabla tam açık");
-            Assert.AreEqual(-SiginakTheme.Active.NumberOf("admission.docDrawer.trayOutM", 0.2f), drawer.Drawer.Value, 1e-3f, "tabla tam açık (yerel trayOutM; E4 S74: × 0,93 kökte dünyada 200 mm)");
+            Assert.AreEqual(0, drawer.GlassLevel, "katlanan camın ışığı söndü");
+            Assert.AreEqual(-SiginakTheme.Active.NumberOf("admission.docDrawer.trayOutM", 0.24f), drawer.Drawer.Value, 1e-3f, "tabla tam açık (yerel trayOutM)");
             ShiftPlayKit.AssertUnchanged(mark, "çekmeceyi açmak");
 
-            // 3 · kâğıt alınır, karar Enter'la: karar hazır (yeşil yanıp söner)
+            // 3 · kâğıt alınır, karar Enter'la: karar hazır; kamera kolun yanında (K8D) kalır
             yield return ShiftPlayKit.TakeFromDoor(View, "çekmeceden al");
+            Assert.AreEqual(SiginakPose.DocRead, BoardPlayKit.Rig.Current);
+            Assert.AreEqual(DocDrawerState.Open, drawer.State, "belge eldeyken de içerisi amber");
             yield return BoardPlayKit.PressKey(Key.Digit1 + RowIndex("reddet"));
             yield return BoardPlayKit.PressKey(Key.Enter);
             yield return BoardPlayKit.WaitFor(() => View.State == ShelterEventPaperView.Where.Outbox && !Flow.Busy, 4, "karar çekmeceye konmadı (" + View.State + ")");
             yield return BoardPlayKit.Frames(1);
             Assert.AreEqual(DocDrawerState.DecisionReady, drawer.State, "karar hazır");
-            Assert.AreEqual(PassDrawer.Lamp.Green, drawer.LampState);
-            Assert.IsTrue(drawer.Blinking, "karar hazırken yeşil yanıp söner");
+            Assert.Greater(drawer.ArrowLevel, 0, "oklar akar");
+            Assert.IsTrue(drawer.Wired.leverLight.enabled, "kolun ışığı oklarla");
+            yield return BoardPlayKit.WaitFor(() => !BoardPlayKit.Rig.InTransition, 3, "kamera durmadı");
+            Assert.AreEqual(SiginakPose.DocRead, BoardPlayKit.Rig.Current, "kamera kolun yanında kalır");
             int commands = Sim.Record.commands.Count;
 
-            // 4 · şaltere tık: aynı karede gönderiliyor (lamba ve ışığı söner), kol iner
-            yield return ToDoor("karar sonrası K8");
-            float rest = drawer.Lever.Value;
-            K.ClickHit(HitOn(drawer.SwitchTarget, "K8 · şalter (karar hazır)"));
+            // 4 · kola tık (K8D'de): gönderiliyor, oklar arrows.fadeS'te söner, kol tablayla iner
+            K.ClickHit(HitOn(drawer.SwitchTarget, "K8D · kol (karar hazır)"));
             yield return BoardPlayKit.Frames(1);
-            Assert.AreEqual(DocDrawerState.Sending, drawer.State, "şalter çekildi: gönderiliyor");
-            Assert.AreEqual(PassDrawer.Lamp.Off, drawer.LampState, "gönderilirken lamba söner");
-            Assert.IsFalse(drawer.Blinking);
-            Assert.IsFalse(drawer.LampLight.enabled, "gönderilirken ışık söner");
-            yield return BoardPlayKit.WaitFor(() => drawer.Lever.Value < rest - 1f, PassDrawer.LeverS + 1f, "kol inmedi (" + drawer.Lever.Value + ")");
+            Assert.AreEqual(DocDrawerState.Sending, drawer.State, "kol indi: gönderiliyor");
+            Assert.IsTrue(drawer.Pulling);
 
-            // 5 · kâğıt gider, çekmece kapanır: boş
-            yield return BoardPlayKit.WaitFor(() => View.State == ShelterEventPaperView.Where.Hidden, 4, "şalterden sonra kâğıt gitmedi (" + View.State + ")");
-            yield return BoardPlayKit.WaitFor(() => drawer.FullyClosed && !drawer.Pulling, PassDrawer.TrayInS + 2f, "çekmece kapanmadı");
-            yield return BoardPlayKit.Frames(1);
+            // 5 · çekmece kapanır, kâğıt gider: boş; kamera kapıya döner
+            yield return Until(() => drawer.FullyClosed, PassDrawer.TrayInS + 2f, "gönderiliyor");
+            yield return BoardPlayKit.WaitFor(() => View.State == ShelterEventPaperView.Where.Hidden, 4, "koldan sonra kâğıt gitmedi (" + View.State + ")");
+            yield return BoardPlayKit.Frames(2);
             Assert.AreEqual(DocDrawerState.Empty, drawer.State, "boş");
-            Assert.AreEqual(PassDrawer.Lamp.Off, drawer.LampState);
-            Assert.IsFalse(drawer.LampLight.enabled);
-            Assert.AreEqual(commands, Sim.Record.commands.Count, "şalter komut yazmaz");
+            Assert.IsFalse(drawer.Wired.front.enabled || drawer.Wired.leverLight.enabled || drawer.Wired.inside.enabled, "ışıklar söndü");
+            yield return ShiftPlayKit.WaitForPose(SiginakPose.Door, 4);
+            Assert.AreEqual(commands, Sim.Record.commands.Count, "kol komut yazmaz");
             Assert.IsFalse(K.Admission.DeliveryWaiting, "kapıda belge kalmadı");
         }
     }

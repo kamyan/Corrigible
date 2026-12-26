@@ -18,7 +18,7 @@ namespace Corrigible.Game.Raid
         [Tooltip("Makinenin etiketi: sıra kutusuna soldan yer kalsın diye sağda (px).")] public Vector2 machine = new Vector2(20, 26);
         [Tooltip("Bina, nesne ve donanım etiketi: modelin tepesi + bu (px).")] public Vector2 building = new Vector2(0, 16);
         [Header("Tepe yükseklikleri (birim)")]
-        public float pawnHeight = 1.0f;
+        [Tooltip("İnsan figürü: en uzun başın (Hugo, şapkalı) da üstü (SonSalter_InsanFigurleri PROMPT §3).")] public float pawnHeight = 1.2f;
         public float dogHeight = 0.72f;
         [Tooltip("Bakım robotu.")] public float robotHeight = 1.3f;
         [Tooltip("Güvenlik, kırağı ve itki dronu.")] public float droneHeight = 1.18f;

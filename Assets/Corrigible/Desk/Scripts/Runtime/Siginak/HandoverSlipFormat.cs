@@ -335,7 +335,7 @@ namespace Corrigible.Desk
             return Loc.F("{0} {1}/{2} → {3}/{2}", item, p.done, p.turns, p.after);
         }
 
-        /// <summary>Saha eşyasının fişteki kısa adı (küçük harf): kit, zırh, EMP hücresi, bakım kiti.</summary>
+        /// <summary>Saha eşyasının fişteki kısa adı (küçük harf): kit, zırh, ekipmanın adı.</summary>
         public static string ItemWord(string kind)
         {
             if (string.IsNullOrEmpty(kind)) return string.Empty;
@@ -343,12 +343,11 @@ namespace Corrigible.Desk
             switch (kind)
             {
                 case "armor": return Loc.T("zırh");
-                case "emp_cell": return Loc.T("EMP hücresi");
                 default: return PlanningBoardData.EquipmentName(kind);
             }
         }
 
-        /// <summary>Kişinin eşyaları " · " ile (kit · zırh · EMP hücresi).</summary>
+        /// <summary>Kişinin eşyaları " · " ile (kit · zırh · örme seti).</summary>
         public static string Items(List<string> items)
         {
             if (items == null || items.Count == 0) return string.Empty;

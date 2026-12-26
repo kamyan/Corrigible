@@ -75,15 +75,18 @@ namespace Corrigible.Desk.Bridge
         [Tooltip("Tesis aşama 9: sunucu ödülünün kâğıdı; tepside beklerken (olay tutanağı yoksa) EVRAK tıkı onu ele getirir.")]
         [SerializeField] SiginakServerReward serverReward;
 
+        [Tooltip("YZ ALARMI ile İFŞA'nın örtüsü ve bir kerelik açılışı (SonSalter_IlkSaatler PROMPT §8).")]
+        [SerializeField] SiginakGauges gauges;
+
         /// <summary>KAPI tuşunun etiketi (kaynak metinler; gösterirken çevrilir).</summary>
         static readonly string DoorWaitingTitle = Loc.N("KAPI · ZİYARETÇİ VAR"),
             DoorWaitingLine = Loc.N("Kapıya dön. Ziyaretçi vardiya bitene kadar bekler."),
             DoorRaidLine = Loc.N("Baskın sürüyor: kapıya gidilemez."),
             DoorIdleLine = Loc.N("Kapıda kimse yok. Biri çalınca lamba yanıp söner.");
         /// <summary>Kartlı oyunda KAPI tuşunun etiketi (Aşama 6; "ziyaretçi" yerine kabul başvurusu).</summary>
-        /// <summary>Belge çekmecesinde belge bekliyor ya da karar şalteri bekliyor (aday yokken; Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md §A).</summary>
+        /// <summary>Belge çekmecesinde belge bekliyor ya da karar kolu bekliyor (aday yokken; Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md §A).</summary>
         static readonly string DoorPaperTitle = Loc.N("KAPI · BELGE VAR"), DoorPaperLine = Loc.N("Kapıya bir belge bırakıldı: kapının yanındaki çekmeceden al."),
-            DoorSendLine = Loc.N("Karar çekmecede: yanındaki şalteri çekip dışarıya bildir.");
+            DoorSendLine = Loc.N("Karar çekmecede. Kolu indir, dışarıya gitsin.");
         static readonly string DoorApplicantTitle = Loc.N("KAPI · ADAY VAR"),
             DoorApplicantLine = Loc.N("Kapıda aday var: tezgâha bak."),
             DoorEmptyLine = Loc.N("Kapıda kimse yok.");
@@ -95,6 +98,10 @@ namespace Corrigible.Desk.Bridge
 
         Simulation Sim => game != null ? game.Sim : null;
         bool Locked => surface == null || surface.InputBlocked;
+        /// <summary>Kamera kapıda duruyor ve oda boşta: bekleyen belge çekmeceyi kımıldatabilir.</summary>
+        public bool AtDoorIdle => rig != null && rig.Current == SiginakPose.Door && !rig.InTransition && !Locked;
+        /// <summary>Dünya noktasındaki sesin yanı (ekrandaki yatay yeri).</summary>
+        public float PanOf(Vector3 world) => rig != null ? Sfx.PanOf(rig.View, world) : 0;
         /// <summary>Vardiya dizisi oynuyor ya da rapor açık (LiberationDeskView.InputBlocked bunu da sayar).</summary>
         public bool ShiftBusy => shift != null && shift.Busy;
         /// <summary>Kartlı kapanışın dosyalaması sürüyor (kabulün "TALİMAT n" teleksi "VARDİYA DEVREDİLDİ"den sonra basılsın).</summary>
@@ -119,6 +126,7 @@ namespace Corrigible.Desk.Bridge
             if (game != null) { game.Changed += Refresh; game.GameLoaded += Loaded; game.NewGameStarted += NewGame; }
             DeskLoc.Instance.Changed += Relabel;
             rail.Pressed += Station;
+            if (map != null) map.PlanSeen += SaveNotes;
             plaque.SkipClicked += Skip;
             rig.PoseChanged += PoseChanged;
             rig.BackClicked += Back;
@@ -128,6 +136,7 @@ namespace Corrigible.Desk.Bridge
             shelfTarget.Clicked += ShowShelter;
             trayTarget.Clicked += OpenTray;
             Restore();
+            LoadGauges();
             Refresh();
         }
 
@@ -136,6 +145,7 @@ namespace Corrigible.Desk.Bridge
             if (game != null) { game.Changed -= Refresh; game.GameLoaded -= Loaded; game.NewGameStarted -= NewGame; }
             DeskLoc.Instance.Changed -= Relabel;
             rail.Pressed -= Station;
+            if (map != null) map.PlanSeen -= SaveNotes;
             plaque.SkipClicked -= Skip;
             rig.PoseChanged -= PoseChanged;
             rig.BackClicked -= Back;
@@ -328,9 +338,18 @@ namespace Corrigible.Desk.Bridge
 
         // ---------- Durum ----------
 
-        void NewGame() { telex.Clear(); countersShown = false; shownExposure = -1; Refresh(); }
+        void NewGame() { telex.Clear(); countersShown = false; shownExposure = -1; LoadGauges(); Refresh(); }
 
-        void Loaded() { Restore(); countersShown = false; shownExposure = -1; Refresh(); }
+        void Loaded() { Restore(); countersShown = false; shownExposure = -1; LoadGauges(); Refresh(); }
+
+        /// <summary>Göstergelerin örtüsü, sayaçlar yazılmadan önce: açık olan kayıttan canlandırmasız gelir.</summary>
+        void LoadGauges() { flashPending = false; if (gauges != null) gauges.Load(Sim); }
+
+        /// <summary>Alarmın değeri örtünün altında bekliyor: telsiz ekranı ve rapor onu söylemez.</summary>
+        public bool AlarmCovered => gauges != null && gauges.Held(Gauge.Alarm);
+        /// <summary>Bir göstergenin örtüsü iniyor ya da bilgi kâğıdı açık: başka işaret yanmaz.</summary>
+        public bool GaugeOpening => gauges != null && gauges.Opening;
+        public SiginakGauges Gauges => gauges;
 
         void Restore() => telex.Restore(SiginakDeskStore.LoadTelex(Sim?.Record));
 
@@ -343,7 +362,8 @@ namespace Corrigible.Desk.Bridge
             // Henüz oynanmamış oyun (gün 0, komut yok) eski kaydın notlarının üstüne yazmasın (GameController.Save ile aynı kural)
             if (sim?.Record == null || sim.S.Day == 0 && sim.Record.commands.Count == 0) return;
             SiginakDeskStore.Save(sim.Record, telex.Lines, shift != null ? shift.Tray.Reports : null, SavedPose(rig.Current).ToString(),
-                shiftClose != null ? shiftClose.ArchiveFor(sim.Record) : null);
+                shiftClose != null ? shiftClose.ArchiveFor(sim.Record) : null, gauges != null ? gauges.StoredFor(sim.Record) : ((int, int)?)null,
+                map != null ? map.PlansSeenFor(sim.Record) : null);
         }
 
         /// <summary>
@@ -382,7 +402,8 @@ namespace Corrigible.Desk.Bridge
             bool board = sim?.Board != null;
             bool waiting = sim != null && sim.S.Ending == null && (board ? AdmissionSnapshotBuilder.GroupWaiting(sim) : sim.DoorVisitor != null);
             bool paper = board && !waiting && sim.S.Ending == null && PaperAtDoor;
-            key.SetAttention((waiting || paper) && !raid);
+            // Göstergenin kâğıdı açıkken ekranda tek işaret olur: lamba kâğıt kapanınca yanar
+            key.SetAttention((waiting || paper) && !raid && !GaugeOpening);
             key.Target.TitleOverride = waiting ? board ? DoorApplicantTitle : DoorWaitingTitle : paper ? DoorPaperTitle : null;
             key.Target.LineOverride = Loc.T(raid ? DoorRaidLine : waiting ? board ? DoorApplicantLine : DoorWaitingLine : paper ? PaperToSend ? DoorSendLine : DoorPaperLine
                 : board ? DoorEmptyLine : DoorIdleLine);
@@ -409,7 +430,7 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>Karşı saldırı: duvardaki alarm lambası üç kez yanar (vardiya dizisinde, rapordan önce).</summary>
-        public void FlashAlarm() { if (alarm != null) alarm.Flash(3); }
+        public void FlashAlarm() { if (alarm != null && !AlarmCovered) alarm.Flash(3); }
 
         /// <summary>
         /// Sayaç rafı ve alarm panosu simülasyonun değerleriyle; vardiya dizisi sırayla döndürür, rafın fişlerini kendisi
@@ -425,17 +446,27 @@ namespace Corrigible.Desk.Bridge
             // Sayaç rayı (22 Aralık 2026): FON sayacı kalktı (fon 23 Aralık 2026'da oyundan da kalktı)
             counters.Show(surface.Shift, shelter.Supplies, ShelterLogic.SuppliesCapacity(shelter, sim.B), shelter.Materials,
                 lib.Regions.Count(r => r.Completed), lib.Regions.Count, sim.S.Trust, sim.TrustMax, animate, stagger, shiftRoll, slips, roll);
-            if (alarm != null)
-                alarm.Show(sim.S.Alarm, sim.B.liberationAlarmThreshold, animate, stagger * 5,
-                    // Tesis aşama 11 (§8.1): savunma açıkken eşikte kuşatma kurulur (karar sonraki vardiya)
-                    FacilityDefenseText.On(sim)
-                        ? FacilityDefenseText.AlarmHover(sim, DeskFormat.Number(sim.B.liberationAlarmThreshold, 0), ShelterViewBuilder.Rate(sim.AlarmPerShift))
-                        : Loc.F("Eşiğe ({0}) varınca YZ karşı saldırır, bir sektör yeniden işgal edilir. Her vardiya +{1}; telsiz odası düşürür.",
-                            DeskFormat.Number(sim.B.liberationAlarmThreshold, 0), ShelterViewBuilder.Rate(sim.AlarmPerShift)));
+            ShowAlarm(sim, animate, stagger * 5);
             if (alarm != null) alarm.SetRadioActive(ShelterLogic.RadioWorkers(shelter) > 0);
             ShowExposure(sim, animate);
             CounterTag(sim);
             countersShown = true;
+        }
+
+        /// <summary>Örtü inene dek alarm eski hâlinde (00) bekler.</summary>
+        void ShowAlarm(Simulation sim, bool animate, float delay = 0, float roll = -1)
+        {
+            if (alarm != null) alarm.Show(AlarmCovered ? 0 : sim.S.Alarm, sim.B.liberationAlarmThreshold, animate, delay, GaugeNote.Text(sim, Gauge.Alarm), roll);
+        }
+
+        /// <summary>Örtüsü inen gösterge gerçek değerine geçer; açılışın kendisi yeterince dikkat çeker, ayrıca yanıp sönmez.</summary>
+        public void ShowGauge(Gauge g, bool animate)
+        {
+            var sim = Sim;
+            if (sim == null || !countersShown) return;
+            if (g == Gauge.Alarm) { ShowAlarm(sim, animate, 0, SiginakGauges.RollSeconds); return; }
+            ShowExposure(sim, animate);
+            flashPending = false;
         }
 
         /// <summary>
@@ -450,13 +481,14 @@ namespace Corrigible.Desk.Bridge
             bool on = ShelterEventSnapshotBuilder.ExposureVisible(sim);
             if (exposure.gameObject.activeSelf != on) exposure.gameObject.SetActive(on);
             if (!on) { shownExposure = -1; return; }
-            int e = sim.Shelter.Exposure;
-            bool pending = sim.Shelter.FallPending && sim.LocationCompromised;
+            bool covered = gauges != null && gauges.Held(Gauge.Exposure);
+            int e = covered ? 0 : sim.Shelter.Exposure;
+            bool pending = !covered && sim.Shelter.FallPending && sim.LocationCompromised;
             exposure.Show(e, sim.B.exposureThreshold, sim.B.exposureAlarmAt, pending, animate && shownExposure >= 0,
                 ShelterEventSnapshotBuilder.ExposureHint(sim));
-            var (top, bottom) = ShelterEventSnapshotBuilder.ExposureWindow(sim);
+            var (top, bottom) = covered ? (string.Empty, Loc.F("İFŞA {0}/{1}", 0, sim.B.exposureThreshold)) : ShelterEventSnapshotBuilder.ExposureWindow(sim);
             exposure.ShowWindow(top, bottom);
-            exposure.ShowCount(ShelterEventSnapshotBuilder.ExposureCount(sim));
+            exposure.ShowCount(covered ? Loc.F("{0}/{1}", 0, sim.B.exposureThreshold) : ShelterEventSnapshotBuilder.ExposureCount(sim));
             if (shownExposure >= 0 && countersShown)
             {
                 if (e > shownExposure) flashPending = true;

@@ -74,14 +74,13 @@ namespace Corrigible.Desk.Tests
         };
 
         /// <summary>
-        /// Ek 4 · E3 11.9: eski kit sayaçları (kayıt 24: beş yığın; TXT_Count_5 silindi) kapalı kaydedilir: yığının sayısı kit kartının yüzünde
+        /// Ek 4 · E3 11.9: eski kit sayaçları (dört yığın; TXT_Count_4 ve 5 silindi) kapalı kaydedilir: yığının sayısı kit kartının yüzünde
         /// (ItemDepotFace). StoreView onları boş yazar; okunurluk taraması kapalı yazıyı da ölçtüğü için em 12,4 mm.
         /// </summary>
         static readonly (string slot, DeskFont font, float em, string colour)[] HiddenCounters =
         {
             ("TXT_Count_0", DeskFont.CpBold, 12.4f, "#1C150E"), ("TXT_Count_1", DeskFont.CpBold, 12.4f, "#1C150E"),
             ("TXT_Count_2", DeskFont.CpBold, 12.4f, "#1C150E"), ("TXT_Count_3", DeskFont.CpBold, 12.4f, "#1C150E"),
-            ("TXT_Count_4", DeskFont.CpBold, 12.4f, "#1C150E"),
         };
 
         static readonly string[] HiddenSlots = { "TXT_S_tek", "TXT_S_emp", "TXT_S_ana", "TXT_S_uret", "TXT_S_mutf" };
@@ -498,8 +497,9 @@ namespace Corrigible.Desk.Tests
             Assert.AreSame(presenter.gameObject, Reference<BostaDeckView>(view3D, "deckView").gameObject);
 
             var counts = References<TMP_Text>(Reference<StoreView>(view3D, "store"), "counts");
-            Assert.AreEqual(BoardLayout.KitKinds.Length, counts.Length, "kayıt 24: beş kit yığını");
+            Assert.AreEqual(BoardLayout.KitKinds.Length, counts.Length, "dört kit yığını");
             for (int i = 0; i < counts.Length; i++) Assert.AreSame(model.Slot("TXT_Count_" + i).Text, counts[i], "TXT_Count_" + i);
+            Assert.IsNull(model.Slot("TXT_Count_4"), "5. kit sayacı silindi");
             Assert.IsNull(model.Slot("TXT_Count_5"), "6. kit sayacı silindi");
 
             // Eleştiri #7: üzerine gelme etiketinin ≈ 2 px çerçevesi kâğıdın çocuğu, kapalı başlar

@@ -686,6 +686,49 @@ namespace Corrigible.Tests
             CollectionAssert.AreEquivalent(new[] { 2, 3 }, gaps);
         }
 
+        /// <summary>İlk olağan olay <c>eventFirstDay</c>'den önce açılmaz; sonrası yalnız aralıktır. Alanı olmayan kayıt eskisi gibi oynanır.</summary>
+        [Test]
+        public void Events_FirstOneWaitsForItsDay_AndAnOldRecordKeepsItsOwn()
+        {
+            Balance Bal(int first)
+            {
+                var b = On("konvoy");
+                b.convoyTrustAt = 0;
+                b.eventGapMin = b.eventGapMax = 2;
+                b.eventFirstDay = first;
+                return b;
+            }
+            List<int> Opened(Simulation sim)
+            {
+                var days = new List<int>();
+                while (sim.S.Day < 9)
+                {
+                    Close(sim);
+                    if (sim.PendingShelterEvent == null) continue;
+                    days.Add(sim.S.Day);
+                    Decide(sim, "reddet");
+                }
+                return days;
+            }
+            var late = New(Bal(5));
+            CollectionAssert.AreEqual(new[] { 5, 7, 9 }, Opened(late), "V.006, sonra aralık");
+            CollectionAssert.AreEqual(new[] { 2, 4, 6, 8 }, Opened(New(Bal(0))));
+            CollectionAssert.AreEqual(new[] { 2, 4, 6, 8 }, Opened(New(Bal(1))), "aralıktan erken olmaz");
+
+            // Alandan önceki kayıt: dosyada alan yok
+            var old = New(Bal(0));
+            Opened(old);
+            string json = UnityEngine.JsonUtility.ToJson(old.Record);
+            StringAssert.Contains("\"eventFirstDay\":0,", json);
+            var restored = Replay.Restore(UnityEngine.JsonUtility.FromJson<GameRecord>(json.Replace("\"eventFirstDay\":0,", "")));
+            Assert.AreEqual(0, restored.ReplayFailures);
+            Assert.AreEqual(Signature(old), Signature(restored));
+            json = UnityEngine.JsonUtility.ToJson(late.Record);
+            restored = Replay.Restore(UnityEngine.JsonUtility.FromJson<GameRecord>(json));
+            Assert.AreEqual(0, restored.ReplayFailures);
+            Assert.AreEqual(Signature(late), Signature(restored));
+        }
+
         /// <summary>Koşulu sağlanan birden çok olay: hayatta kalma, kişiler, fırsatlar; aynı öncelikte tablo sırası. Sınır 1: her kapanış sıradakini açar.</summary>
         [Test]
         public void Events_Priority_SurvivalPeopleOpportunity_TableOrderWithin()
@@ -1794,7 +1837,7 @@ namespace Corrigible.Tests
             var fields = typeof(Balance).GetFields(BindingFlags.Instance | BindingFlags.Public);
             string[] added =
             {
-                "shelterEventsEnabled", "eventGapMin", "eventGapMax", "isolationShifts", "isolationCapacity", "interventionShifts", "isolationFindChance",
+                "shelterEventsEnabled", "eventGapMin", "eventGapMax", "eventFirstDay", "isolationShifts", "isolationCapacity", "interventionShifts", "isolationFindChance",
                 "isolationFindChanceTwo", "eventRestrictShifts", "eventRestrictLongShifts", "exposureIgnoredTrace", "exposureSabotage", "exposureInterrogation",
                 "desertStreak", "eventDeserterStreak", "rationWarnShifts", "halfRationShifts", "halfRationRaidHp", "halfRationFactor", "theftSupplies",
                 "bigTheftSupplies", "bigTheftChance", "bigTheftDelayMin", "bigTheftDelayMax", "reviveSupplies", "woundWorsenChance", "reviveHp", "feudShifts",
@@ -1805,7 +1848,7 @@ namespace Corrigible.Tests
                 "eventFeudCooldown", "eventMemorialMax", "eventMemorialCooldown", "eventBlackoutMax", "eventBlackoutCooldown", "eventTradeMax", "eventTradeCooldown",
                 "eventCallMax", "eventCallCooldown", "eventConvoyMax", "eventConvoyCooldown",
             };
-            Assert.AreEqual(69, added.Length);
+            Assert.AreEqual(70, added.Length);
             foreach (string name in added) Assert.IsTrue(fields.Any(f => f.Name == name), name);
 
             var source = new Balance();
@@ -1842,6 +1885,7 @@ namespace Corrigible.Tests
             var d = new Balance();
             Assert.AreEqual(2, d.eventGapMin);
             Assert.AreEqual(3, d.eventGapMax, "aşama 8 dengesi: 3 kaldı (2 denendi, sunum kuralıyla olay/harekât bandı aşıyordu)");
+            Assert.AreEqual(0, d.eventFirstDay, "alansız eski kayıt C# varsayılanıyla yüklenir: ilk olayı eskisi gibi");
             Assert.AreEqual(3, d.isolationShifts);
             Assert.AreEqual(1, d.isolationCapacity);
             Assert.AreEqual(0.60, d.isolationFindChance);

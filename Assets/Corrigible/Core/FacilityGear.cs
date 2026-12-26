@@ -143,7 +143,7 @@ namespace Corrigible.Core
                 case Infirmary: return Loc.F("Tesisten çıkarılan düşenin yatışı {0} vardiya kısa (en az 1).", Math.Max(0, b.facilityInfirmaryShifts));
                 case Workbench: return Loc.F("Ödülle açılan tarifler {0} vardiya kısa (en az 1).", Math.Max(0, b.facilityWorkbenchShifts));
                 case Threshold: return Loc.F("Makineler ilk {0} tur yürüyemez.", Math.Max(0, b.facilityThresholdTurns));
-                case Sight: return Loc.F("Pusu hattı +{0} kare.", Math.Max(0, b.facilitySightRange));
+                case Sight: return Loc.F("Pusu hasarı +{0}.", Math.Max(0, b.facilitySightDamage));
                 case Cover: return Loc.F("Savunmada her telsiz istasyonu +{0} can.", Math.Max(0, b.facilityCoverRelayHp));
                 case Fur: return Loc.F("Köpek +{0} can.", Math.Max(0, b.facilityFurHp));
                 case Pulley: return Loc.F("Vinç {0} kare çeker.", Math.Max(1, b.facilityPulleyPull));

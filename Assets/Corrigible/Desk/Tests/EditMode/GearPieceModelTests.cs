@@ -108,16 +108,17 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// Ek 4 · E5 B4: görüntüsü tasarımın GLB'si olan parça. Kök ölçeksiz ve dönüşsüz; görsel çocuk, Baskın GLB setinin varyantı
         /// (Prefabs/Rev6Ek4/Baskin, kaynağı Art/Rev6/Ek4/Baskin/Glb); mesh'ler asset, her alt meshin malzemesi var ve malzemeler setin
+        /// (<paramref name="variant"/> false: köpek ve yem; duruşları değişen tek ağ, setin ağını doğrudan taşır)
         /// (değerleri baskin_glb_malzeme.json'dan, Rev6Ek4MenuGlb'nin denetimi); üçgen ve ışıma tasarımın (manifest) değeri.
         /// </summary>
-        static void GlbCommon(string name, GameObject go, bool teamSide = true)
+        static void GlbCommon(string name, GameObject go, bool teamSide = true, bool variant = true)
         {
             Assert.IsNotNull(go, name + " atanmış");
             Assert.AreEqual(Vector3.one, go.transform.localScale, name + " kök ölçeksiz");
             Assert.AreEqual(Quaternion.identity, go.transform.localRotation, name + " kök dönüşsüz");
             var variants = go.GetComponentsInChildren<Transform>(true).Select(t => PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject))
                 .Where(src => src != null).Select(AssetDatabase.GetAssetPath).Distinct().ToList();
-            Assert.IsTrue(variants.Any(v => v.StartsWith(GlbVariantDir)), name + ": görsel çocuk Baskın GLB varyantı (" + string.Join(", ", variants) + ")");
+            Assert.IsTrue(!variant || variants.Any(v => v.StartsWith(GlbVariantDir)), name + ": görsel çocuk Baskın GLB varyantı (" + string.Join(", ", variants) + ")");
             var filters = go.GetComponentsInChildren<MeshFilter>(true).ToList();
             Assert.IsNotEmpty(filters, name + " parçaları");
             foreach (var f in filters)
@@ -150,8 +151,9 @@ namespace Corrigible.Desk.Tests
             foreach (var (kind, piece, unit) in pieces)
             {
                 Assert.IsNotNull(piece, kind + " parçası atanmış");
-                // Ek 4 · E5 B4: köpek (ortak/kopek) ve telsiz istasyonu (ortak/telsiz_istasyonu, ölçeksiz, enkazı gizli; SonSalter_TelsizIstasyonu) tasarımın GLB'leri
-                if (kind == "kopek" || kind == Baskin.StationKind) GlbCommon(kind, piece.gameObject);
+                // Ek 4 · E5 B4: köpek (figur/kopek), yem (figur/yem; 25 Aralık 2026) ve telsiz istasyonu (ortak/telsiz_istasyonu, ölçeksiz, enkazı gizli; SonSalter_TelsizIstasyonu) tasarımın GLB'leri
+                if (kind == "kopek" || kind == "yem") GlbCommon(kind, piece.gameObject, variant: false);
+                else if (kind == Baskin.StationKind) GlbCommon(kind, piece.gameObject);
                 // Ek 5 · G2a: kalas ve hurda tasarımın GLB'leri (kural/kalas, kural/hurda); hurdanın kırığı sönük makine gözü: koyu kırmızı tasarımın
                 else if (kind == "kalas" || kind == "hurda") GlbCommon(kind, piece.gameObject, kind != "hurda");
                 else Common(kind, piece.gameObject, unit ? 1500 : 400);

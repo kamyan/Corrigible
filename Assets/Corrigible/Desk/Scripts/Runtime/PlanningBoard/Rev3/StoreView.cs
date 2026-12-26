@@ -15,8 +15,8 @@ namespace Corrigible.Desk
     /// </summary>
     public sealed class StoreView : MonoBehaviour
     {
-        [Tooltip("TXT_Count_0..4 (beş kit yığınının ×n etiketi; dinamik, DeskLocText yok).")]
-        [SerializeField] TMP_Text[] counts = new TMP_Text[5];
+        [Tooltip("TXT_Count_0..3 (dört kit yığınının ×n etiketi; dinamik, DeskLocText yok).")]
+        [SerializeField] TMP_Text[] counts = new TMP_Text[4];
 
         readonly BoardCardView[] lastMaterials = new BoardCardView[4];
         readonly bool[] materialPlaced = new bool[4];

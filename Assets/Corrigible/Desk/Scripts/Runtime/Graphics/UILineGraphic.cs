@@ -42,6 +42,19 @@ namespace Corrigible.Desk
         [NonSerialized] float liftAmount, liftRamp;
 
         public float Thickness { get => thickness; set { if (thickness != value) { thickness = value; SetVerticesDirty(); } } }
+        // Çizginin iki yanında sönen hale (çalışma anındadır, serileştirilmez)
+        [NonSerialized] float haloWidth;
+        [NonSerialized] Color haloColor;
+
+        /// <summary>Çizginin iki yanında <paramref name="width"/> px içinde sönen hale; 0: yok.</summary>
+        public void SetHalo(float width, Color c)
+        {
+            if (haloWidth == width && haloColor == c) return;
+            haloWidth = width; haloColor = c;
+            SetVerticesDirty();
+        }
+
+        public float HaloWidth => haloWidth;
         public LineCurve Curve { get => curve; set { if (curve != value) { curve = value; SetVerticesDirty(); } } }
 
         public override Texture mainTexture => sprite != null ? sprite.texture : s_WhiteTexture;
@@ -144,11 +157,19 @@ namespace Corrigible.Desk
             vh.Clear();
             if (points.Count < 2 || thickness <= 0) return;
             var uv = UV();
+            if (haloWidth > 0 && haloColor.a > 0) { inHalo = true; Paths(vh, uv); inHalo = false; }
+            Paths(vh, uv);
+            if (lift) Lift(vh);
+        }
+
+        bool inHalo;
+
+        void Paths(VertexHelper vh, Vector2 uv)
+        {
             if (pathStarts.Count == 0) Path(vh, 0, points.Count, false, uv);
             else
                 for (int p = 0; p < pathStarts.Count; p++)
                     Path(vh, pathStarts[p], p + 1 < pathStarts.Count ? pathStarts[p + 1] : points.Count, pathsClosed, uv);
-            if (lift) Lift(vh);
         }
 
         // Yerel uzay dünyaya afin bağlı: yerelde göze doğru lerp, dünyada da aynı bakış ışınında kalır
@@ -269,6 +290,7 @@ namespace Corrigible.Desk
             if (n < 2) return;
             float hw = thickness * 0.5f;
             var col = (Color32)color;
+            if (inHalo) { Halo(vh, pts, uv, closed); return; }
             int start = vh.currentVertCount;
             for (int i = 0; i < n; i++)
             {
@@ -299,6 +321,30 @@ namespace Corrigible.Desk
             if (!roundCap) return;
             Cap(vh, pts[0], (pts[0] - pts[1]).normalized, hw, col, uv);
             Cap(vh, pts[n - 1], (pts[n - 1] - pts[n - 2]).normalized, hw, col, uv);
+        }
+
+        /// <summary>Yol boyunca üç sıra köşe: dışta 0, ortada tam, içte 0.</summary>
+        void Halo(VertexHelper vh, List<Vector2> pts, Vector2 uv, bool closed)
+        {
+            int n = pts.Count, start = vh.currentVertCount;
+            float hw = thickness * 0.5f + haloWidth;
+            var none = haloColor; none.a = 0;
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 before = i > 0 ? pts[i] - pts[i - 1] : closed ? pts[0] - pts[n - 1] : pts[1] - pts[0];
+                Vector2 after = i < n - 1 ? pts[i + 1] - pts[i] : closed ? pts[0] - pts[n - 1] : before;
+                var tangent = before.normalized + after.normalized;
+                tangent = tangent.sqrMagnitude < 1e-6f ? after.normalized : tangent.normalized;
+                var normal = new Vector2(-tangent.y, tangent.x) * hw;
+                vh.AddVert(pts[i] + normal, none, uv);
+                vh.AddVert(pts[i], haloColor, uv);
+                vh.AddVert(pts[i] - normal, none, uv);
+            }
+            for (int i = 0; i < (closed ? n : n - 1); i++)
+            {
+                int a = start + i * 3, b = start + (i + 1) % n * 3;
+                for (int k = 0; k < 2; k++) { vh.AddTriangle(a + k, a + k + 1, b + k + 1); vh.AddTriangle(a + k, b + k + 1, b + k); }
+            }
         }
 
         static void Cap(VertexHelper vh, Vector2 c, Vector2 outward, float r, Color32 col, Vector2 uv)

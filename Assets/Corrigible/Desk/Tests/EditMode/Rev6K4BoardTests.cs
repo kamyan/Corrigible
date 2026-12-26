@@ -13,7 +13,7 @@ namespace Corrigible.Desk.Tests
 {
     /// <summary>
     /// Rev6 Aşama 3 · K4 (3.24 + S73) kartlı panonun saf geometrisi ve görünüm bileşenleri (sahne açılmaz): büyüyen iç alan (1430 × 820),
-    /// KARAKTER GELİŞTİRME yuvaları, iş emrinin dört girdi yuvası, 84 × 128 kişi kartının eşya şeritleri, beş kit yığını, temanın
+    /// KARAKTER GELİŞTİRME yuvaları, iş emrinin dört girdi yuvası, 84 × 128 kişi kartının eşya şeritleri, dört kit yığını, temanın
     /// <c>restore:false</c> kaldırma işareti; <see cref="WorkOrderView"/> fiş yuvaları ve vurgu, <see cref="DevelopmentSlotView"/> sayacı.
     /// </summary>
     public sealed class Rev6K4BoardTests
@@ -161,8 +161,8 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Ek5-F8 (kaynak/three/k4v8.js): hammadde kartları (434 + 120 i, 638, 112 × 76) px. Kayıt 28: KİTLER kartları kişinin altındaki kit kâğıdı
-        /// boyunda (200 × 26 px), iki sütun, altı türe kadar (938 + 208 i, 632 + 28 j). Daha çok türde (en çok on iki: beş kit, yedi ekipman) kartlar
-        /// aynı alanda üç sütunlu ızgara: örtüşmez, KİTLER bandının eninde ve rafın (716) üstünde kalır. Kit_0..4 çapaları beş kitin hepsi doluyken.
+        /// boyunda (200 × 26 px), iki sütun, altı türe kadar (938 + 208 i, 632 + 28 j). Daha çok türde (en çok on bir: dört kit, yedi ekipman) kartlar
+        /// aynı alanda üç sütunlu ızgara: örtüşmez, KİTLER bandının eninde ve rafın (716) üstünde kalır. Kit_0..3 çapaları dört kitin hepsi doluyken.
         /// </summary>
         [Test]
         public void DepotStacks_DesignRow_ThenGridWithoutOverlap()
@@ -203,7 +203,7 @@ namespace Corrigible.Desk.Tests
                 }
             }
             for (int i = 0; i < BoardLayout.KitKinds.Length; i++)
-                Assert.AreEqual(BoardLayout.DepotStack(i, BoardLayout.KitKinds.Length).center, BoardLayout.Kit(i), "Kit_" + i + " beş yığın doluyken");
+                Assert.AreEqual(BoardLayout.DepotStack(i, BoardLayout.KitKinds.Length).center, BoardLayout.Kit(i), "Kit_" + i + " dört yığın doluyken");
         }
 
         /// <summary>
@@ -372,10 +372,10 @@ namespace Corrigible.Desk.Tests
         }
 
         [Test]
-        public void KitKinds_AreFive_SnapshotKitsMatch()
+        public void KitKinds_AreFour_SnapshotKitsMatch()
         {
-            CollectionAssert.AreEqual(new[] { "kit_tek", "kit_emp", "kit_ana", "armor", "emp_cell" }, BoardLayout.KitKinds, "kayıt 24: bakım kiti kalktı");
-            Assert.AreEqual(BoardLayout.KitKinds.Length, new BoardSnapshot().Kits.Length, "anlık görüntüde beş yığın");
+            CollectionAssert.AreEqual(new[] { "kit_tek", "kit_emp", "kit_ana", "armor" }, BoardLayout.KitKinds, "üç saha kiti ve zırh");
+            Assert.AreEqual(BoardLayout.KitKinds.Length, new BoardSnapshot().Kits.Length, "anlık görüntüde dört yığın");
             for (int i = 0; i < BoardLayout.KitKinds.Length; i++)
                 Assert.IsTrue(BoardLayout.Depot.Contains(BoardLayout.Kit(i)), "Kit_" + i + " DEPO'da");
             for (int i = 0; i < BoardLayout.KitKinds.Length; i++)

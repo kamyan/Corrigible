@@ -238,8 +238,7 @@ namespace Corrigible.Tests
         {
             var (B, u, at, d, e) = AmbushSetup();
             var tally = new RaidBot.Tally();
-            var first = Step(at, d, 1);
-            Assert.IsTrue(Baskin.DoAction(B, u.Id, Baskin.ActAmbush, first.X, first.Y));
+            Assert.IsTrue(Baskin.DoAction(B, u.Id, Baskin.ActAmbush, u.X, u.Y));
             RaidBot.CountFx(B, tally);
             Assert.IsTrue(Baskin.EndTurn(B));
             RaidBot.CountFx(B, tally);
@@ -253,28 +252,11 @@ namespace Corrigible.Tests
             RaidBot.CountFx(B, tally);
             Assert.AreEqual(1, tally.AmbushHits, "yürüyüşten sonra yeniden sayılmaz");
             // Yeni bir makine evresinin isabeti yeniden sayılır
-            Assert.IsTrue(Baskin.DoAction(B, u.Id, Baskin.ActAmbush, first.X, first.Y));
+            Assert.IsTrue(Baskin.DoAction(B, u.Id, Baskin.ActAmbush, u.X, u.Y));
             RaidBot.CountFx(B, tally);
             Assert.IsTrue(Baskin.EndTurn(B));
             RaidBot.CountFx(B, tally);
             Assert.AreEqual(2, tally.AmbushHits);
-        }
-
-        /// <summary>Botun pusu hattı (<see cref="RaidBot.LineHits"/>) motorun hattıyla (<see cref="Baskin.AmbushLine"/>) aynı yerde biter:
-        /// söndürme bulutunda durur.</summary>
-        [Test]
-        public void LineHits_StopsInCloud_LikeAmbushLine([Values(false, true)] bool cloud)
-        {
-            var (B, u, at, d, e) = AmbushSetup();
-            Place(e, Step(at, d, 3));
-            if (cloud) { B.Ev = new Baskin.EvState { Id = "bulut" }; var c = Step(at, d, 2); Baskin.CellAt(B, c.X, c.Y).Cloud = true; }
-            var reach = new HashSet<int> { e.Y * Baskin.N + e.X };
-            bool bot = RaidBot.LineHits(B, at.X, at.Y, d[0], d[1], B.Moves.AmbushRange, reach);
-            var first = Step(at, d, 1);
-            Assert.IsTrue(Baskin.DoAction(B, u.Id, Baskin.ActAmbush, first.X, first.Y));
-            bool engine = Baskin.AmbushLine(B, u).Any(p => reach.Contains(p.Y * Baskin.N + p.X));
-            Assert.AreEqual(engine, bot);
-            Assert.AreEqual(!cloud, bot, cloud ? "bulut hattı keser" : "açık hat");
         }
 
         // ---------- Aşama 8: ekipman ve birimler (RaidBot.Gear) ----------

@@ -84,7 +84,7 @@ namespace Corrigible.Desk.Tests
 
         static RaidCardRow[] Six(string drag) => new[]
         {
-            new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Pusu"), Detail = Loc.F("yetenek yerine · hat {0} kare", 4) },
+            new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Pusu"), Detail = Loc.T("adım harcamaz · tetiklenirse sonraki tur kit yok") },
             new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Koşu darbesi"), Detail = Loc.F("yürüyüş + yetenek · {0}+ kare koş · {1} iter", 3, 2) },
             new RaidCardRow { Icon = "ic_boots_s", Text = Loc.F("Taşı: {0}", drag), Detail = Loc.F("yetenek yerine · yürüyüş {0} kareye iner", 2) },
             new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Fırlat"), Detail = Loc.F("{0} kare içinde alıcı yok", 3), Value = Loc.F("{0} kare", 3), Used = true },
@@ -270,9 +270,9 @@ namespace Corrigible.Desk.Tests
 
                 // Parçalar: kendi modelleri, aygıtın yönü
                 Assert.IsNotNull(board.UnitPiece(tur.Id).transform.Find("Visual/Barrel"), "taret kendi parçası (dron değil)");
-                Assert.IsNotNull(board.UnitPiece(dog.Id).transform.Find("Visual/GLB_kok/kopek"), "köpek kendi parçası (Ek 4 · E5 B4: ortak/kopek)");
+                Assert.IsNotNull(board.UnitPiece(dog.Id).transform.Find("Visual/GLB_kok/Govde"), "köpek kendi parçası (figur/kopek)");
                 Assert.IsNotNull(board.UnitPiece(win.Id).transform.Find("Visual/Drum"), "vinç kendi parçası");
-                Assert.IsNotNull(board.UnitPiece(dec.Id).transform.Find("Visual/KeyWing"), "yem kendi parçası");
+                Assert.IsNotNull(board.UnitPiece(dec.Id).transform.Find("Visual/GLB_kok/Govde"), "yem kendi parçası (figur/yem)");
                 Assert.AreEqual(0, Mathf.DeltaAngle(board.UnitPiece(tur.Id).transform.eulerAngles.y, RaidBoard3D.GadgetYaw(1)), 0.5f, "taret doğuya");
                 tur.Dir = 2;
                 FacilityMovesTestKit.Republish(live);

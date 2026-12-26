@@ -357,7 +357,7 @@ namespace Corrigible.Tests
             CollectionAssert.AreEqual(new[] { (pocket.X, pocket.Y) }, Baskin.ActionTargets(B, u, Baskin.ActWire).Select(t => (t.X, t.Y)));
         }
 
-        /// <summary>Tel makine ateşini ve kilidi, pusuyu geçirir; kalas keser (K5).</summary>
+        /// <summary>Tel makine ateşini ve kilidi geçirir; kalas keser (K5).</summary>
         [Test]
         public void Wire_ShotsPass_PlankBlocks()
         {
@@ -374,13 +374,6 @@ namespace Corrigible.Tests
             Baskin.CellAt(B, mid.X, mid.Y).O = Obj("kalas");
             iv = Baskin.Intents(B).Single();
             Assert.AreEqual((mid.X, mid.Y), (iv.TargetX, iv.TargetY), "kalas atışı keser");
-            // Pusu hattı tel'den geçer, kalasta biter
-            e.Dead = true;
-            Place(v, at);
-            v.AmbushDir = DirOf(d); v.AmbushX = at.X; v.AmbushY = at.Y;
-            Assert.AreEqual(0, Baskin.AmbushLine(B, v).Count);
-            Baskin.CellAt(B, mid.X, mid.Y).O = Obj("tel");
-            Assert.AreEqual(4, Baskin.AmbushLine(B, v).Count);
         }
 
         [Test]
@@ -941,11 +934,11 @@ namespace Corrigible.Tests
                 (m.TurretRange, m.WinchRange, m.WinchPull, m.DecoyStep, m.ClampTurns));
             Assert.AreEqual((b.facilityDogHp, b.facilityDogMove, b.facilityBarkRange, false), (m.DogHp, m.DogMove, m.BarkRange, m.Stretcher));
             // Kurucunun varsayılanları dengeyle aynı
-            var c = new MoveRules(4, 3, 2, 3, 1);
+            var c = new MoveRules(3, 2, 3, 1);
             Assert.AreEqual(DumpAny(m), DumpAny(c));
             var all = new RaidParams { Perks = new List<string>(FacilityGear.Perks) };
             var k = MoveRules.From(b, all);
-            Assert.AreEqual(b.facilityAmbushRange + b.facilitySightRange, k.AmbushRange, "Nişan");
+            Assert.AreEqual((0, b.facilitySightDamage), (m.AmbushDamage, k.AmbushDamage), "Nişan");
             Assert.AreEqual(b.facilityPulleyPull, k.WinchPull, "Makara");
             Assert.AreEqual(b.facilityDogHp + b.facilityFurHp, k.DogHp, "Kürk");
             Assert.IsTrue(k.Stretcher, "Sedye");
@@ -1026,10 +1019,8 @@ namespace Corrigible.Tests
             p.Perks = new List<string> { FacilityGear.Sight };
             var B = Open(p, new List<RoomReport>(), B0);
             Calm(B);
-            Assert.AreEqual(5, B.Moves.AmbushRange);
-            var (u, at, d) = Arm(B, null, 0, len: 6);
-            u.AmbushDir = DirOf(d); u.AmbushX = at.X; u.AmbushY = at.Y;
-            Assert.AreEqual(5, Baskin.AmbushLine(B, u).Count);
+            var (u, _, _) = Arm(B, null, 0, len: 6);
+            Assert.AreEqual(1, Baskin.AmbushDamageFor(B, u));
         }
 
         // ---------- Sedye ----------

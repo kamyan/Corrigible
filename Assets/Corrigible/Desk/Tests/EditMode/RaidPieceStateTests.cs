@@ -63,11 +63,11 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(s.Ready);
             Near(TokColor("machine.ring"), s.machineRing, "halka"); Near(TokColor("machine.glow"), s.machineGlow, "halka ışıması");
             Near(TokColor("machine.done"), s.machineDone, "oynamış halka");
-            Near(TokColor("pawn.doneFront"), s.pawnDoneFront, "oynamış ön yüz"); Near(TokColor("pawn.doneBand"), s.pawnDoneBand, "oynamış bant");
+            Near(TokColor("pawn.doneFront"), s.pawnDoneFront, "oynamış ön yüz"); Near(TokColor("pawn.turnedFront"), s.pawnTurnedFront, "taraf değiştirenin ceketi"); Near(TokColor("pawn.doneBand"), s.pawnDoneBand, "oynamış bant");
             Assert.AreEqual(new[] { Tok("machine.normal"), Tok("machine.active"), Tok("machine.doneSmoothness"), Tok("pawn.doneBandMetallic"), Tok("pawn.doneBandSmoothness") },
                 new[] { s.machineNormal, s.machineActive, s.machineDoneSmoothness, s.pawnDoneBandMetallic, s.pawnDoneBandSmoothness });
-            // Tasarımın sayıları (PROMPT §4): #6A120C, #FF2A18 × 1,4 / × 2,6, #3E1310; #5F7F72, #4D5558
-            CollectionAssert.AreEqual(new[] { "6A120C", "FF2A18", "3E1310", "5F7F72", "4D5558" },
+            // Tasarımın sayıları (PROMPT §4): #6A120C, #FF2A18 × 1,4 / × 2,6, #3E1310; #4D5558; ön yüz 25 Aralık 2026'da figürün ceketine göre #5F7F72 → #6A8D7E
+            CollectionAssert.AreEqual(new[] { "6A120C", "FF2A18", "3E1310", "6A8D7E", "4D5558" },
                 new[] { s.machineRing, s.machineGlow, s.machineDone, s.pawnDoneFront, s.pawnDoneBand }.Select(ColorUtility.ToHtmlStringRGB));
             Assert.AreEqual((1.4f, 2.6f), (s.machineNormal, s.machineActive));
             // Telsiz istasyonunun lambaları (SonSalter_TelsizIstasyonu PROMPT §2): yanık #0F5A38, ışıma #3DFFA0 × 1,5; sönük #1B2422
@@ -153,15 +153,16 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Köpeğin halkası piyonunkiyle aynı malzeme: oynayınca o da söner (Ek5-V112). Ön yüzü ve bandı yok.</summary>
+        /// <summary>Köpeğin halkası piyonunkiyle aynı malzeme: oynayınca o da söner (Ek5-V112). Ön yüzü yeleğidir (25 Aralık 2026), bandı yok.</summary>
         [Test]
         public void PieceState_Dog_RingGreysWithTheTeam()
         {
             WithPiece("kopek", piece =>
             {
-                var state = piece.State; Assert.IsFalse(state.Machine); Assert.IsNull(state.Front.renderer); Assert.IsNull(state.Band.renderer);
+                var state = piece.State; Assert.IsFalse(state.Machine); Assert.IsNotNull(state.Front.renderer); Assert.IsNull(state.Band.renderer);
                 piece.SetSpent(true); var d = Drawn(state.Ring);
                 Near(TokColor("pawn.doneBand"), d.color, "halka"); Near(Vector3.zero, d.emission, "ışıma");
+                Near(TokColor("pawn.doneFront"), Drawn(state.Front).color, "yelek");
             });
         }
 

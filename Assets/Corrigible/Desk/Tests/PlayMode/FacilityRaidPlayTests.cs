@@ -134,7 +134,7 @@ namespace Corrigible.Desk.Tests
         }
 
         [UnityTest, Timeout(180000)]
-        public IEnumerator Marksman_IsEarnedInTheRaidReport_AndExtendsTheNextAmbush()
+        public IEnumerator Marksman_IsEarnedInTheRaidReport_AndStrengthensTheNextAmbush()
         {
             yield return BoardPlayKit.LoadDesk(tune: b =>
             {
@@ -156,13 +156,13 @@ namespace Corrigible.Desk.Tests
             K.Put(ambusher, 1, 3);
             K.Put(K.Team(src, "emp"), 1, 4);
             K.Put(K.Team(src, "ana"), 1, 5);
-            var machine = K.AddMachine(src, "dron", 4, 3);
+            var machine = K.AddMachine(src, "dron", 2, 3);
             machine.Hp = 1;
             machine.Idle = true;
             src.Select(K.Letter(ambusher));
             Assert.AreEqual(K.Letter(ambusher), src.Selected, "1. cepteki kişi seçilemedi");
             yield return K.ArmByKey(src, Baskin.ActAmbush);
-            K.ClickTile(2, 3);
+            K.ClickTile(1, 3);
             yield return K.EndTurnConfirmed(src);
             Assert.IsTrue(machine.Dead, "pusu isabeti");
 
@@ -186,16 +186,15 @@ namespace Corrigible.Desk.Tests
             K.Put(holder, 1, 3);
             K.Put(K.Team(src, "emp"), 1, 4);
             K.Put(K.Team(src, "ana"), 1, 5);
-            var farMachine = K.AddMachine(src, "dron", 7, 3);
-            farMachine.Hp = 1;
-            farMachine.Idle = true;
+            var tough = K.AddMachine(src, "dron", 2, 3);
+            tough.Hp = tough.Max = System.Math.Max(1, holder.Power) + 1;
+            tough.Idle = true;
             src.Select(K.Letter(holder));
             yield return K.ArmByKey(src, Baskin.ActAmbush);
-            K.ClickTile(2, 3);
-            Assert.AreEqual(6, Baskin.AmbushLine(src.State, holder).Count);
-            StringAssert.Contains("6 kare", FacilityMoveText.Detail(src.State, holder, Baskin.ActAmbush));
+            K.ClickTile(1, 3);
+            Assert.AreEqual(1, Baskin.AmbushDamageFor(src.State, holder));
             yield return K.EndTurnConfirmed(src);
-            Assert.IsTrue(farMachine.Dead, "unvanla altıncı kareye isabet");
+            Assert.IsTrue(tough.Dead, "unvanla pusu 1 fazla vurur");
         }
 
         static int LastIndexOf(Simulation sim, string kind) => sim.Record.commands.FindLastIndex(c => c.kind == kind);

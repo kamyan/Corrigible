@@ -1,0 +1,271 @@
+{
+ "_note": "Tools/ek4/cekmece_glb.py üretir; elle düzenleme. Rev6Ek4MenuGlb.CekmeceSet okur.",
+ "source": "Docs/UI_Rev6/SonSalter_BelgeCekmecesi",
+ "usedGlbs": [
+  "belge_cekmecesi"
+ ],
+ "glbs": {
+  "belge_cekmecesi": {
+   "materials": [
+    {
+     "materialIndex": 0,
+     "unity": "cekmece_govde",
+     "raw": "cekmece_govde",
+     "nodes": [
+      0,
+      1,
+      3,
+      4,
+      6
+     ],
+     "castShadows": true,
+     "receiveShadows": true,
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 1,
+     "unity": "cekmece_cam",
+     "raw": "cekmece_cam",
+     "nodes": [
+      5
+     ],
+     "castShadows": false,
+     "receiveShadows": true,
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 2,
+     "unity": "cekmece_tup",
+     "raw": "cekmece_tup",
+     "nodes": [
+      2
+     ],
+     "castShadows": false,
+     "receiveShadows": true,
+     "surface": "Opaque"
+    },
+    {
+     "materialIndex": 3,
+     "unity": "cekmece_ok",
+     "raw": "cekmece_ok",
+     "nodes": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "castShadows": false,
+     "receiveShadows": true,
+     "surface": "Opaque"
+    }
+   ],
+   "hiddenNodes": [],
+   "nodeNames": {
+    "Govde": 0,
+    "Perde": 1,
+    "Tup": 2,
+    "Tabla": 3,
+    "Kapak": 4,
+    "Cam": 5,
+    "Kol": 6,
+    "Ok_1": 7,
+    "Ok_2": 8,
+    "Ok_3": 9,
+    "Ok_4": 10,
+    "Ok_5": 11,
+    "Ok_6": 12,
+    "levha": 13,
+    "isik_ic": 14,
+    "isik_on": 15,
+    "isik_kol": 16,
+    "belge": 17,
+    "tutamak": 18
+   },
+   "nodeMaterials": {
+    "0": [
+     "cekmece_govde"
+    ],
+    "1": [
+     "cekmece_govde"
+    ],
+    "3": [
+     "cekmece_govde"
+    ],
+    "4": [
+     "cekmece_govde"
+    ],
+    "6": [
+     "cekmece_govde"
+    ],
+    "5": [
+     "cekmece_cam"
+    ],
+    "2": [
+     "cekmece_tup"
+    ],
+    "7": [
+     "cekmece_ok"
+    ],
+    "8": [
+     "cekmece_ok"
+    ],
+    "9": [
+     "cekmece_ok"
+    ],
+    "10": [
+     "cekmece_ok"
+    ],
+    "11": [
+     "cekmece_ok"
+    ],
+    "12": [
+     "cekmece_ok"
+    ]
+   }
+  }
+ },
+ "unityMaterials": [
+  {
+   "name": "cekmece_govde",
+   "kind": "glb",
+   "baseHex": "#FFFFFF",
+   "alpha": 1.0,
+   "metallic": null,
+   "smoothness": null,
+   "envK": 0.28,
+   "emissionLinear": null,
+   "textures": {
+    "taban": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Oda/Cekmece/Textures/cekmece_taban.png",
+    "ms": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Oda/Cekmece/Textures/cekmece_ms.png",
+    "ao": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Oda/Cekmece/Textures/cekmece_ao.png",
+    "normal": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Oda/Cekmece/Textures/cekmece_normal.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true
+  },
+  {
+   "name": "cekmece_cam",
+   "kind": "glb",
+   "baseHex": "#8F8A7A",
+   "alpha": 1.0,
+   "metallic": 0,
+   "smoothness": 0.58,
+   "envK": 0.28,
+   "emissionLinear": [
+    1,
+    1,
+    1,
+    0.001
+   ],
+   "textures": {
+    "isima": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Oda/Cekmece/Textures/cekmece_cam_isik.png"
+   },
+   "tiling": null,
+   "wrap": "Clamp",
+   "surface": "Opaque",
+   "receiveShadows": true
+  },
+  {
+   "name": "cekmece_tup",
+   "kind": "glb",
+   "baseHex": "#CFC9B6",
+   "alpha": 1.0,
+   "metallic": 0,
+   "smoothness": 0.7,
+   "envK": 0.28,
+   "emissionLinear": [
+    1,
+    1,
+    1,
+    0.001
+   ],
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true
+  },
+  {
+   "name": "cekmece_ok",
+   "kind": "glb",
+   "baseHex": "#1D2420",
+   "alpha": 1.0,
+   "metallic": 0,
+   "smoothness": 0.75,
+   "envK": 0.28,
+   "emissionLinear": [
+    1,
+    1,
+    1,
+    0.001
+   ],
+   "textures": {},
+   "tiling": null,
+   "wrap": null,
+   "surface": "Opaque",
+   "receiveShadows": true
+  }
+ ],
+ "textures": [
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Oda/Cekmece/Textures/cekmece_taban.png",
+   "role": "taban",
+   "w": 2048,
+   "h": 2048,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "sources": [
+    "cekmece_renk"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Oda/Cekmece/Textures/cekmece_ms.png",
+   "role": "ms",
+   "w": 2048,
+   "h": 2048,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "sources": [
+    "cekmece_orm: R = B, A = 255 − G"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Oda/Cekmece/Textures/cekmece_ao.png",
+   "role": "ao",
+   "w": 2048,
+   "h": 2048,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "sources": [
+    "cekmece_orm R × envK 0.28"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Oda/Cekmece/Textures/cekmece_normal.png",
+   "role": "normal",
+   "w": 2048,
+   "h": 2048,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "sources": [
+    "cekmece_normal"
+   ]
+  },
+  {
+   "file": "Assets/Corrigible/Desk/Art/Rev6/Ek4/Oda/Cekmece/Textures/cekmece_cam_isik.png",
+   "role": "isima",
+   "w": 1244,
+   "h": 160,
+   "wrap": "Clamp",
+   "compression": "HighQuality",
+   "sources": [
+    "cam_isik"
+   ]
+  }
+ ],
+ "triangles": 15008
+}

@@ -60,7 +60,8 @@ namespace Corrigible.Desk.Bridge
         public static string Alarm(Simulation sim) =>
             Loc.F("YZ ALARMI {0}/{1}", ShelterViewBuilder.Rate(sim.S.Alarm), DeskFormat.Number(sim.B.liberationAlarmThreshold, 0));
 
-        public static CrtScreenData Screen(Simulation sim, bool raidLoaded)
+        /// <param name="alarmCovered">Göstergenin örtüsü inmedi: YZ ALARMI satırı daha yok (SonSalter_IlkSaatler PROMPT §8).</param>
+        public static CrtScreenData Screen(Simulation sim, bool raidLoaded, bool alarmCovered = false)
         {
             var d = new CrtScreenData { Channel = Loc.T("TELSİZ · KANAL 07") };
             if (sim == null) { d.Title = Loc.T("DİNLEMEDE"); return d; }
@@ -91,12 +92,12 @@ namespace Corrigible.Desk.Bridge
                 case CrtState.Cut: d.Title = Loc.T("HAT KAPANDI"); d.Sub = Loc.T("SONUÇ TELEKSTE"); break;
                 case CrtState.Disabled:
                     d.Title = Loc.T("HAT KAPALI");
-                    d.Sub = Alarm(sim);
+                    d.Sub = alarmCovered ? null : Alarm(sim);
                     d.Hint = sim.Board != null ? sim.PlanningRaidCheck() : Loc.T("Teknisyen kalkınca ya da bir yedek uzman hazır olunca hat açılabilir.");
                     break;
                 default:
                     d.Title = Loc.T("DİNLEMEDE");
-                    d.Sub = Alarm(sim);
+                    d.Sub = alarmCovered ? null : Alarm(sim);
                     break;
             }
             // KOS aşama 4: hat kapalıyken baskın gerekçesi kalır; başka durumlarda ipucu satırı açlık, yarım tayın ve karartmayı yazar

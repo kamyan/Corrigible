@@ -105,9 +105,9 @@ namespace Corrigible.Core
 
         // ---------- aygit · Makine aklı ----------
         /// <summary>
-        /// Makine aklının (aygıt 2. kademe) kaçındığı kareler: ayaktaki uzmanların kurulu pusu hatları (<see cref="AmbushLine"/>) ve
+        /// Makine aklının (aygıt 2. kademe) kaçındığı kareler: ayaktaki uzmanların kurulu pusularının kareleri (<see cref="AmbushTiles"/>) ve
         /// ayaktaki taretlerin hattı (<see cref="RunTurret"/>'in kuralı, birimler sayılmadan), birim sırasıyla, tekrarsız. Gizli bilgi
-        /// değildir: oyuncunun kurduğu, görünen hatlar. Örnek tahtada boş.
+        /// değildir: oyuncunun kurduğu, görünen kareler. Örnek tahtada boş.
         /// </summary>
         public static List<Pt> DangerTiles(BState B)
         {
@@ -118,7 +118,7 @@ namespace Corrigible.Core
             foreach (var u in B.Units)
             {
                 if (!OnBoard(u)) continue;
-                if (IsSpecialist(u) && u.AmbushDir >= 0) foreach (var p in AmbushLine(B, u)) Add(p);
+                if (IsSpecialist(u) && u.Ambush) foreach (var p in AmbushTiles(B, u)) Add(p);
                 if (IsGadget(u) && u.Type == "taret" && u.Dir >= 0 && !InFlood(B, u.X, u.Y))
                 {
                     var d = Dirs[u.Dir];

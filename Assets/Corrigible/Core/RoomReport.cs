@@ -71,7 +71,7 @@ namespace Corrigible.Core
         /// Kayıt dizgisi: <c>Room|Return|Turns|End|Last|Success|Retreat|Cargo|Collateral|Civilians||Team|Machines|Objects|Rubble</c>
         /// (11. alan sürüm 17'nin donanımıydı, hep boş) ve aşama 6'nın kuyruğu <c>|CargoAt|Opened|0</c> (son alan büyük sandıktı, hep 0), aşama 8'in <c>|Units|Sniff|CargoDog</c>, aşama 10'un <c>|Tally</c>
         /// ("a:b:c:d:e:f"): sondaki varsayılanlar kırpılır (hepsi varsayılandaysa eski 15 alan; çözücü fazladan alanı okumaz). Makine: <c>Type:X:Y:Hp:Armor</c>, sökülmüşse
-        /// <c>:1</c>. Kişi: <c>State:Hp:Armor:Emp:Charges:Fell:X:Y</c>, sonra <c>:Body:Picked:Gear</c> son
+        /// <c>:1</c>. Kişi: <c>State:Hp:Armor:0:Charges:Fell:X:Y</c> (dördüncü parça EMP hücresiydi, 25 Aralık 2026'dan beri hep 0), sonra <c>:Body:Picked:Gear</c> son
         /// varsayılan dışı parçaya kadar (Body ve Picked 0, Gear −1). Birim: <c>Class:Type:Owner:State:Hp:Armor:X:Y:Dir:Turns</c>. Eski,
         /// gövdesiz ve ekipmansız raporların dizgisi değişmez.
         /// </summary>
@@ -80,7 +80,7 @@ namespace Corrigible.Core
             var f = new List<string>
             {
                 I(Room), B(Return), I(Turns), End ?? "", B(Last), B(Success), B(Retreat), I(Cargo), I(Collateral), I(Civilians), "",
-                string.Join(",", (Team ?? new List<RoomMember>()).Select(m => string.Join(":", m.State ?? "", I(m.Hp), I(m.Armor), I(m.Emp), I(m.Charges), I(m.Fell), I(m.X), I(m.Y))
+                string.Join(",", (Team ?? new List<RoomMember>()).Select(m => string.Join(":", m.State ?? "", I(m.Hp), I(m.Armor), "0", I(m.Charges), I(m.Fell), I(m.X), I(m.Y))
                     + ((m.Work != FacilityTitle.None || m.Dragged != 0) ? ":" + I(m.Body) + ":" + I(m.Picked) + ":" + I(m.Gear) + ":" + I((int)m.Work) + ":" + I(m.Dragged)
                         : m.Gear != -1 ? ":" + I(m.Body) + ":" + I(m.Picked) + ":" + I(m.Gear) : m.Body != 0 || m.Picked != 0 ? ":" + I(m.Body) + ":" + I(m.Picked) : ""))),
                 string.Join(",", (Machines ?? new List<RoomMachine>()).Select(m => string.Join(":", m.Type ?? "", I(m.X), I(m.Y), I(m.Hp), I(m.Armor)) + (m.Assembled ? (m.Unbolted ? ":1:1" : ":0:1") : m.Unbolted ? ":1" : ""))),
@@ -125,7 +125,7 @@ namespace Corrigible.Core
                     int Q(int i, int def) => q.Length > i && q[i].Length > 0 ? P(q[i]) : def;
                     return new RoomMember
                     {
-                        State = q.Length > 0 && q[0].Length > 0 ? q[0] : "a", Hp = Q(1, 0), Armor = Q(2, 0), Emp = Q(3, 0), Charges = Q(4, -1),
+                        State = q.Length > 0 && q[0].Length > 0 ? q[0] : "a", Hp = Q(1, 0), Armor = Q(2, 0), Charges = Q(4, -1),
                         Fell = Q(5, 0), X = Q(6, -1), Y = Q(7, -1), Body = Q(8, 0), Picked = Q(9, 0), Gear = Q(10, -1),
                         Work = (FacilityTitle)Q(11, 0), Dragged = Q(12, 0),
                     };
@@ -161,8 +161,8 @@ namespace Corrigible.Core
         public string State = "a";
         /// <summary>t: sızmacı tesiste kaldı; x: döndükten sonra etkisizleştirildi.</summary>
         public bool FieldTurned => State == "t" || State == "x";
-        /// <summary>Can, zırh plakası, kalan EMP hücresi, sınırlı yetenek hakkı (−1 sınırsız).</summary>
-        public int Hp, Armor, Emp, Charges = -1;
+        /// <summary>Can, zırh plakası, sınırlı yetenek hakkı (−1 sınırsız).</summary>
+        public int Hp, Armor, Charges = -1;
         /// <summary>Düştüğü ya da geride kaldığı oda (1..3); ayaktaysa 0.</summary>
         public int Fell;
         /// <summary>Son karesi (düşen ve geride kalan için yattığı kare).</summary>

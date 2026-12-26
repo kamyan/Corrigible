@@ -13,19 +13,7 @@
 //   _CrtPlate   xy tahta tabanının merkezi, zw yarı genişlik ve yarı yükseklik (baskın karesinde px)
 //   _CrtScanY _CrtFlat _CrtColour _CrtFlash _CrtRollY _CrtLinePhase _CrtGlitch _CrtFrame   → CrtRevealTimeline
 
-float CrtHash(uint x, uint y, uint z)
-{
-    uint h = x * 374761393u + y * 668265263u + z * 2246822519u;
-    h = (h ^ (h >> 13)) * 1274126177u;
-    h = h ^ (h >> 16);
-    return (float)(h & 16777215u) / 16777215.0;
-}
-
-// −1…1, ortada yoğun
-float CrtNoise(uint x, uint y, uint z)
-{
-    return CrtHash(x, y, z) + CrtHash(x, y, z + 7919u) - 1.0;
-}
+#include "CrtNoise.hlsl"
 
 float CrtLuma(float3 c)
 {
@@ -53,13 +41,12 @@ float CrtPlateSignal(float2 q)
 float3 CrtReveal(float2 p)
 {
     // Geniş ve yüksek ekranlarda p eksiye iner; rastgelelik için kaydırılır
-    uint px = (uint)(p.x + 4096.0);
     uint py = (uint)(p.y + 4096.0);
     uint frame = (uint)_CrtFrame;
     float2 mid = float2(960.0, 540.0);
     float2 n = float2((p.x - mid.x) / _CrtHalf.x, (p.y - mid.y) / _CrtHalf.y);
     float r = n.x * n.x + n.y * n.y;
-    float shade = 1.0 - 0.13 * r - 0.205 * n.x * n.x * n.y * n.y;
+    float shade = CrtShade(n);
     float corner = pow(abs(n.x), 14.0) + pow(abs(n.y), 14.0);
     float tube = 1.0 - smoothstep(0.87, 0.995, corner);
 
@@ -105,19 +92,14 @@ float3 CrtReveal(float2 p)
 
     // Tarama çizgileri, yuvarlanan bant, karıncalanma
     float light = (signal * 0.86 + halo * 0.52) * (1.0 + 0.103 * sin(p.y * 1.75 - _CrtLinePhase)) * shade;
-    float coarse = CrtNoise(px / 2u, py / 2u, frame + 101u) * 1.7;
-    float fine = CrtNoise(px, py, frame + 211u) * 2.45;
-    float roll = (p.y - _CrtRollY) / 34.0;
-    light += (0.79 + coarse * 0.41) * 0.047 * exp(-roll * roll);
-    light += coarse * 0.0157 + fine * 0.0196;
-    float tone = (light + 0.0706 + (1.0 - shade) * 0.051) * (0.38 + 0.62 * tube);
-    float3 crt = saturate(float3(tone * 0.515, tone + 0.008, tone * 0.72 + 0.004));
+    light += CrtStaticLight(p, frame, _CrtRollY);
+    float3 crt = CrtPhosphor(CrtTone(light, shade) * (0.38 + 0.62 * tube));
 
     // Renk yukarıdan aşağı gelir; gerçek kare bombesiz okunur, sonunda ekranla birebirdir
     float colour = smoothstep(0.0, 1.0, _CrtColour - 0.08 * (n.y + 1.0));
     if (colour <= 0.0) return crt;
     float2 flat = float2((p.x - _CrtBoard.y) / _CrtBoard.x + mid.x, (p.y - _CrtBoard.z) / _CrtBoard.x + mid.y);
-    // Kare küçükken dışarıda kalan yer köşenin zemin rengi
-    float3 raid = lerp(CRT_RAID(float2(966.0 - _CrtHalf.x, 546.0 - _CrtHalf.y)), CRT_RAID(flat), CrtInside(flat));
+    // Kare küçükken dışarıda kalan yer ekranın kendi zemini: baskının arka planı da aynı parazittir (CrtStatic.shader)
+    float3 raid = lerp(crt, CRT_RAID(flat), CrtInside(flat));
     return saturate(lerp(crt, raid, colour) + float3(_CrtFlash, _CrtFlash, _CrtFlash));
 }

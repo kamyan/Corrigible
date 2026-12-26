@@ -113,6 +113,12 @@ namespace Corrigible.Game.Raid
             var s = Shots;
             var target = W(x, y) + Vector3.up * 0.35f;
             var muzzle = p.Body.position + Vector3.up * 0.1f; if (muzzle.y < 0.3f) muzzle.y = 0.3f;
+            if (p.Figure != null)
+            {
+                yield return Aim(p, null, x, y);
+                if (version != buildVersion || p == null) yield break;
+                muzzle = p.Figure.Hand;
+            }
             float tiles = Tiles(muzzle, target);
             if (type == "capa") { yield return ThrowRope(p, x, y, hits); yield break; }
             Color color = ours ? s.team : friendly ? verifiedColor : type == "kirag" ? lib.hazardFreeze : s.machine;
@@ -134,6 +140,7 @@ namespace Corrigible.Game.Raid
                 Trail(go, color, 0.20f, 0.26f);
                 yield return Travel(go, muzzle, target, 0, s.shotBase + s.shotPerTile * tiles, false);
             }
+            if (version == buildVersion) FaceCamera(p);
             if (version != buildVersion || !hits) yield break;
             Struck(p, x, y, color);
         }
@@ -186,11 +193,44 @@ namespace Corrigible.Game.Raid
             for (int i = 1; i <= steps; i++) Struck(p, from.Item1 + (x - from.Item1) * i / steps, from.Item2 + (y - from.Item2) * i / steps, lib.hazardFlame);
         }
 
+        /// <summary>Figür yeteneğin kitini eline alır ve hedef kareye döner; dönüşü bitene dek (en çok 0,15 sn) beklenir. Figürsüz parçada bir
+        /// şey yapmaz.</summary>
+        IEnumerator Aim(RaidPiece p, string ability, int x, int y)
+        {
+            var figure = p.Figure;
+            if (figure == null) yield break;
+            if (ability != null) figure.Use(ability);
+            figure.Face(W(x, y) - p.transform.position);
+            for (float t = 0; t < 0.15f && figure != null && !figure.Settled; t += Time.deltaTime) yield return null;
+        }
+
+        /// <summary>Hamle bitti: figür kendi duruşuna döner ve kameraya bakar.</summary>
+        static void FaceCamera(RaidPiece p)
+        {
+            if (p == null || p.Figure == null) return;
+            p.Figure.SetAct(RaidFigure.Act.None);
+            p.Figure.Face(null);
+        }
+
+        /// <summary>Kişinin attığı kapsül: figürde yeteneğin kiti ele geçer ve kapsül elden (EMP'de namludan) çıkar.</summary>
+        IEnumerator Toss(RaidPiece p, string ability, int x, int y, Color band, float height)
+        {
+            int version = buildVersion;
+            if (p.Figure == null) { yield return Toss(p.transform.position, x, y, band, height); yield break; }
+            yield return Aim(p, ability, x, y);
+            if (version != buildVersion || p == null) yield break;
+            yield return Toss(p.Figure.Hand - Vector3.up * ChestLift, x, y, band, height);
+            if (version == buildVersion) FaceCamera(p);
+        }
+
+        /// <summary>Figürsüz atanın eli: kökünün bu kadar üstü.</summary>
+        const float ChestLift = 0.55f;
+
         /// <summary>Elden atılan kapsül: gövdesi koyu, kuşağı <paramref name="band"/> renginde; döne döne kavisle iner.</summary>
         IEnumerator Toss(Vector3 from, int x, int y, Color band, float height)
         {
             var s = Shots;
-            var a = from + Vector3.up * 0.55f; var b = W(x, y) + Vector3.up * Mathf.Max(0.15f, Roof(Key(x, y)) + 0.1f);
+            var a = from + Vector3.up * ChestLift; var b = W(x, y) + Vector3.up * Mathf.Max(0.15f, Roof(Key(x, y)) + 0.1f);
             var go = EffectRoot("Tossed kit");
             Blob(PrimitiveType.Cylinder, go.transform, Vector3.zero, new Vector3(0.17f, 0.13f, 0.17f), s.shell);
             Blob(PrimitiveType.Cylinder, go.transform, Vector3.zero, new Vector3(0.19f, 0.04f, 0.19f), band);
@@ -254,6 +294,12 @@ namespace Corrigible.Game.Raid
             int version = buildVersion;
             KillRope();
             var s = Shots;
+            if (p.Figure != null)
+            {
+                p.Figure.SetAct(RaidFigure.Act.Pull);
+                yield return Aim(p, "kanca", x, y);
+                if (version != buildVersion || p == null) yield break;
+            }
             ropeFrom = p; ropeTo = PieceAt(x, y, p); ropeReach = 0;
             ropePoint = W(x, y) + Vector3.up * 0.35f;
             var root = EffectRoot("Hook rope");
@@ -294,7 +340,7 @@ namespace Corrigible.Game.Raid
             // Atan düştüyse (parçası gizlendi) halat boşlukta kalmaz
             if (ropeFrom == null || !ropeFrom.gameObject.activeSelf) { KillRope(); return; }
             if (ropeTo != null && ropeTo.gameObject.activeSelf) ropePoint = ropeTo.transform.position + Vector3.up * 0.35f;
-            var a = ropeFrom.transform.position + Vector3.up * 0.45f;
+            var a = ropeFrom.Figure != null ? ropeFrom.Figure.Hand : ropeFrom.transform.position + Vector3.up * 0.45f;
             var tip = Vector3.Lerp(a, ropePoint, ropeReach);
             float sag = 0.16f * Mathf.Sin(ropeReach * Mathf.PI);
             for (int i = 0; i < RopePoints; i++)
@@ -328,6 +374,7 @@ namespace Corrigible.Game.Raid
         {
             if (ropeLine != null) Kill(ropeLine.gameObject);
             KillEffect(ropeHead);
+            FaceCamera(ropeFrom);
             ropeLine = null; ropeHead = null; ropeFrom = ropeTo = null; reeling = false;
         }
 
@@ -352,7 +399,7 @@ namespace Corrigible.Game.Raid
 
         /// <summary>
         /// Bitişik kareye vuruş: vuran hafifçe geri çekilir, hedef kareye atılır, darbe orada iner (<see cref="Struck"/>) ve geri döner. Dönüş
-        /// beklenmez: hasar darbeyle birlikte görünür. <paramref name="crowbar"/>: Levye sallanır (sabotaj); <paramref name="hits"/> değilse
+        /// beklenmez: hasar darbeyle birlikte görünür. <paramref name="crowbar"/>: Levye sallanır (sabotaj; figür kendi levyesiyle vurur); <paramref name="hits"/> değilse
         /// kimse sarsılmaz (onarım, zırh, sise vuruş). Hedef bitişik değilse kısa bir hamle yapar, aradakinin üstüne çıkmaz.
         /// </summary>
         IEnumerator Lunge(RaidPiece p, int x, int y, bool crowbar = false, bool hits = true)
@@ -367,7 +414,9 @@ namespace Corrigible.Game.Raid
             bool full = PieceAt(x, y, p) != null || Roof(Key(x, y)) > 0;
             float reach = far > 1.5f ? 0.45f : Mathf.Clamp(far - (full ? s.strikeGap : 0.15f), 0.2f, 1.1f);
             var back = a - dir * 0.12f; var b = a + dir * reach;
-            GameObject bar = crowbar ? Crowbar(p, dir) : null;
+            var figure = p.Figure;
+            if (figure != null) { if (crowbar) figure.Use("sabotaj"); figure.Face(dir); }
+            GameObject bar = crowbar && figure == null ? Crowbar(p, dir) : null;
             for (float t = 0; t < 1; t += Time.deltaTime / Mathf.Max(0.03f, s.strikeWind * Pace))
             {
                 if (version != buildVersion || p == null) { KillBar(bar); yield break; }
@@ -384,6 +433,7 @@ namespace Corrigible.Game.Raid
             }
             if (version != buildVersion || p == null) { KillBar(bar); yield break; }
             p.transform.position = b;
+            if (figure != null && crowbar) figure.SetAct(RaidFigure.Act.Strike);
             if (hits) Struck(p, x, y, lib.threat);
             StartCoroutine(StepBack(p, b, a, bar));
         }
@@ -399,11 +449,12 @@ namespace Corrigible.Game.Raid
             for (float t = 0; t < 1; t += Time.deltaTime / Mathf.Max(0.03f, Shots.strikeBack * Pace))
             {
                 // Bu sırada başka bir efekt ya da eşitleme parçayı taşıdıysa yer onundur
-                if (version != buildVersion || p == null || (p.transform.localPosition - last).sqrMagnitude > 1e-6f) { KillBar(bar); yield break; }
+                if (version != buildVersion || p == null || (p.transform.localPosition - last).sqrMagnitude > 1e-6f) { KillBar(bar); if (version == buildVersion) FaceCamera(p); yield break; }
                 p.transform.localPosition = last = Vector3.Lerp(from, home, Mathf.SmoothStep(0, 1, t));
                 yield return null;
             }
             KillBar(bar);
+            if (version == buildVersion) FaceCamera(p);
             if (version == buildVersion && p != null && (p.transform.localPosition - last).sqrMagnitude <= 1e-6f) p.transform.localPosition = home;
         }
 
@@ -428,15 +479,14 @@ namespace Corrigible.Game.Raid
         {
             int version = buildVersion;
             string kit = Baskin.IsTurncoat(u) ? Baskin.FirstAbility(u) : null;
-            var hand = p.transform.position;
             if (kit == "emp")
             {
-                yield return Toss(hand, f.X, f.Y, Shots.emp, Shots.tossHeight);
+                yield return Toss(p, kit, f.X, f.Y, Shots.emp, Shots.tossHeight);
                 if (version == buildVersion && hits) StartCoroutine(Pulse(f.X, f.Y));
             }
             else if (kit == "kanca") yield return ThrowRope(p, f.X, f.Y, hits);
-            else if (kit == "duman") yield return Toss(hand, f.X, f.Y, lib.smoke, Shots.tossHeight);
-            else if (kit == "dinamit") yield return Toss(hand, f.X, f.Y, Shots.machine, 0.35f);
+            else if (kit == "duman") yield return Toss(p, kit, f.X, f.Y, lib.smoke, Shots.tossHeight);
+            else if (kit == "dinamit") yield return Toss(p, kit, f.X, f.Y, Shots.machine, 0.35f);
             else yield return Lunge(p, f.X, f.Y, kit == "sabotaj", hits);
         }
 
@@ -458,19 +508,20 @@ namespace Corrigible.Game.Raid
                     break;
                 case "emp":
                     Sfx.Play(Cue.RaidStep, 1, Pan(hand));
-                    yield return Toss(hand, x, y, Shots.emp, Shots.tossHeight);
+                    yield return Toss(p, ability, x, y, Shots.emp, Shots.tossHeight);
                     if (version == buildVersion) StartCoroutine(Pulse(x, y));
                     break;
                 case "duman":
                     Sfx.Play(Cue.RaidStep, 1, Pan(hand));
-                    yield return Toss(hand, x, y, lib.smoke, Shots.tossHeight);
+                    yield return Toss(p, ability, x, y, lib.smoke, Shots.tossHeight);
                     break;
                 case "dinamit":
-                    yield return Toss(hand, x, y, Shots.machine, 0.35f);
+                    yield return Toss(p, ability, x, y, Shots.machine, 0.35f);
                     break;
                 case "kanca":
                     // Halatın değdiği kare Core'un "hook" efektinden (tık hattın başka karesinde olabilir)
-                    var hook = after?.FxList?.FirstOrDefault(f => f.K == "hook");
+                    var hooks = after?.FxList?.Where(f => f.K == "hook").ToList();
+                    var hook = hooks?.FirstOrDefault(f => f.X == x && f.Y == y) ?? hooks?.FirstOrDefault();
                     Sfx.Play(Cue.RaidPush, 0.6f, Pan(hand));
                     yield return ThrowRope(p, hook?.X ?? x, hook?.Y ?? y);
                     break;
@@ -504,7 +555,10 @@ namespace Corrigible.Game.Raid
         /// <summary>Test erişimcisi: gövdeyi tahtada taşıyan birim (0 yok).</summary>
         public int CarrierShown(int body) => carriers.TryGetValue(body, out int id) ? id : 0;
 
-        Vector3 BackOf(RaidPiece carrier) => carrier.transform.position + lib.carriedBodyAt;
+        Vector3 BackOf(RaidPiece carrier) => carrier.Figure != null ? carrier.Figure.BackAt : carrier.transform.position + lib.carriedBodyAt;
+
+        /// <summary>Sırttaki figür yerden bu kadar yukarıda çizilidir: yayın yerdeki ucu o kadar aşağıdadır.</summary>
+        static Vector3 CarriedDrop(RaidPiece body) => body.Figure != null ? Vector3.down * RaidFigure.CarriedLift : Vector3.zero;
 
         /// <summary>Taşınan parçalar taşıyanın sırtına oturur (eşitlemede ve her karede); taşıyan tahtada görünmüyorsa (kabin, çıkış) gizlenir.</summary>
         void FollowCarriedBodies()
@@ -528,19 +582,24 @@ namespace Corrigible.Game.Raid
             if (downMarks.TryGetValue(f.Unit, out var cross) && cross != null) cross.gameObject.SetActive(false);
             Sfx.Play(Cue.RaidRepair, 0.6f, Pan(by.transform.position));
             StartCoroutine(Popup(W(f.X + f.Dx, f.Y + f.Dy), Loc.T("SIRTLADI"), lib.good, delay));
-            yield return Arc(body.gameObject, body.transform.position, BackOf(by), 0.35f, 0.42f * Pace);
+            if (by.Figure != null) by.Figure.SetLoad(RaidFigure.Load.Person);
+            if (body.Figure != null) body.Figure.SetCarried(true);
+            yield return Arc(body.gameObject, body.transform.position + CarriedDrop(body), BackOf(by), 0.35f, 0.42f * Pace);
             if (version == buildVersion) carriers[f.Unit] = f.N;
         }
 
         /// <summary>Gövde yere iner (bırakıldı ya da taşıyan düştü).</summary>
         IEnumerator DropBody(Baskin.Fx f, float delay)
         {
-            carriers.Remove(f.Unit);
+            if (carriers.Remove(f.Unit, out int carrier) && units.TryGetValue(carrier, out var by) && by != null && by.Figure != null) by.Figure.SetLoad(RaidFigure.Load.None);
             if (!units.TryGetValue(f.Unit, out var body) || body == null) yield break;
             body.gameObject.SetActive(true);
             Sfx.Play(Cue.RaidStep, 0.8f, Pan(W(f.X, f.Y)));
             StartCoroutine(Popup(W(f.X, f.Y), Loc.T("YERE BIRAKILDI"), graphiteColor, delay));
-            yield return Arc(body.gameObject, body.transform.position, W(f.X, f.Y), 0.15f, 0.3f * Pace);
+            int version = buildVersion;
+            yield return Arc(body.gameObject, body.transform.position, W(f.X, f.Y) + CarriedDrop(body), 0.15f, 0.3f * Pace);
+            if (version != buildVersion) yield break;
+            if (body != null && body.Figure != null) { body.Figure.SetCarried(false); body.transform.position = W(f.X, f.Y); }
             if (body != null) { body.X = f.X; body.Y = f.Y; }
         }
     }

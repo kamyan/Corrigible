@@ -76,6 +76,15 @@ namespace Corrigible.Desk.EditorTools
             prefabDir = "Assets/Corrigible/Desk/Prefabs/Rev6Ek4/Salter", statusPath = "Temp/ek4_salter_glb.txt", script = "Tools/ek4/salter_glb.py",
         };
 
+        /// <summary>Belge çekmecesi (25 Aralık 2026): kapının yanındaki çekmecenin tek GLB'si; ışıması koddan, doğrusal.</summary>
+        public static readonly GlbSet CekmeceSet = new GlbSet
+        {
+            title = "Belge çekmecesi GLB seti", jsonPath = Rev6Paths.Ek4AssetsDir + "/Oda/Cekmece/cekmece_glb_malzeme.json",
+            glbDir = Rev6Paths.Ek4AssetsDir + "/Oda/Cekmece/Glb", materialDir = Rev6Paths.Ek4AssetsDir + "/Oda/Cekmece/Materials",
+            prefabDir = "Assets/Corrigible/Desk/Prefabs/Rev6Ek4/Oda", statusPath = "Temp/ek4_cekmece_glb.txt", script = "Tools/ek4/cekmece_glb.py",
+            linearEmission = true,
+        };
+
         /// <summary>
         /// Ek 4 · E5 B4: baskının GLB'leri (131; ortak, makine, 13 YZ kiti, kural (Ek5-G2a: 22), pafta). GLB anahtarı "&lt;grup&gt;/&lt;ad&gt;"; varyantlar
         /// <c>Prefabs/Rev6Ek4/Baskin/&lt;grup&gt;/&lt;ad&gt;</c>. envK her malzemede yazılı (Ek5-B3 pafta, Ek5-C1/C2 ötekiler; çoğu 0,35, pah şeridi 1). Işıma doğrusal yazılır
@@ -233,6 +242,12 @@ namespace Corrigible.Desk.EditorTools
 
         public static string StatusSalter() => Rev6StepRunner.ReadStatus(SalterSet.statusPath);
 
+        [MenuItem("Corrigible/Rev6/Ek 4/Belge çekmecesi GLB setini kur")]
+        static void MenuCekmece() => Debug.Log("[Ek4] " + StartCekmece());
+
+        /// <summary>Belge çekmecesi kümesinin kurulumu; durum <c>Temp/ek4_cekmece_glb.txt</c>'te.</summary>
+        public static string StartCekmece() => Start(CekmeceSet);
+
         [MenuItem("Corrigible/Rev6/Ek 4/Baskın GLB setini kur")]
         static void MenuBaskin() => Debug.Log("[Ek4] " + StartBaskin());
 
@@ -336,12 +351,12 @@ namespace Corrigible.Desk.EditorTools
         static Want WantFor(Tex t)
         {
             // "saydam" (Ek5-B2a): saydam malzemenin taban dokusu, alfası örtü ("damla" ile aynı ayar)
-            bool normal = t.role == "normal", ms = t.role == "ms", drip = t.role == "damla" || t.role == "saydam";
+            bool normal = t.role == "normal", ms = t.role == "ms" || t.role == "ao", drip = t.role == "damla" || t.role == "saydam";
             return new Want
             {
                 normal = normal, drip = drip, srgb = !normal && !ms,
                 type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default,
-                alpha = ms || drip ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None,
+                alpha = t.role == "ms" || drip ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None,
                 wrap = t.wrap == "Repeat" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp,
                 wrapV = (t.wrapV ?? t.wrap) == "Repeat" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp,
                 comp = t.compression == "Uncompressed" ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ,
@@ -492,6 +507,13 @@ namespace Corrigible.Desk.EditorTools
             m.renderQueue = -1;
             BaseShaderGUI.SetMaterialKeywords(m, LitGUI.SetMaterialKeywords);
             Rev6EnvK.Apply(m, v.envK, black);
+            // İsteğe bağlı "ao": modelin örtmesi envK ile çarpılmış tek dokuda (belge çekmecesi); siyah dokunun yerine geçer
+            if (TexOf(v, "ao") is Texture2D ao)
+            {
+                m.SetTexture("_OcclusionMap", ao);
+                m.SetFloat("_OcclusionStrength", 1f);
+                m.EnableKeyword("_OCCLUSIONMAP");
+            }
         }
 
         // ---------------------------------------------------------------------------------------------------------------------

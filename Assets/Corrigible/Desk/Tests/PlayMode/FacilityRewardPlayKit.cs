@@ -47,7 +47,7 @@ namespace Corrigible.Desk.Tests
             }
         }
 
-        static void StartEscape(Baskin.BState B)
+        public static void StartEscape(Baskin.BState B)
         {
             foreach (var t in Baskin.TargetsLeft(B)) Baskin.CellAt(B, t.X, t.Y).O = null;
             if (Baskin.IsLoot(B))

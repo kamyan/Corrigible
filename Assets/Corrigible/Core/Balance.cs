@@ -101,8 +101,6 @@ namespace Corrigible.Core
         /// oda, dönüş odası yok. Aşama 4 kararı: 4 → 5 (geride kalan ve ekibin tamamının öldüğü baskın azalır). Sürüm 10 telafisi
         /// (2026-11-24): 5 → 6.</summary>
         public int facilityReturnTurns = 6;
-        /// <summary>Tesis hamleleri (aşama 6; Docs/TESIS-BASKINLARI-TASARIMI.md §4): pusu hattının boyu (kurulduğu kareden).</summary>
-        public int facilityAmbushRange = 4;
         /// <summary>Koşu darbesinin en kısa koşusu (kare; üst sınır uzmanın yürüyüşü).</summary>
         public int facilityRushRun = 3;
         /// <summary>Koşu darbesinin makineyi aynı yönde itmesi (kare).</summary>
@@ -136,7 +134,7 @@ namespace Corrigible.Core
         public int facilityScrapHp = 1;
         /// <summary>Aygıtın (taret, yem, vinç) çalıştığı makine evresi ve canı.</summary>
         public int facilityDeviceTurns = 3, facilityDeviceHp = 2;
-        /// <summary>Taretin ve vincin hattı (kare, pusu emsali).</summary>
+        /// <summary>Taretin ve vincin hattı (kare).</summary>
         public int facilityTurretRange = 4, facilityWinchRange = 4;
         /// <summary>Vincin bir evrede çektiği kare ve yemin bir evrede yürüdüğü kare.</summary>
         public int facilityWinchPull = 1, facilityDecoyStep = 2;
@@ -172,8 +170,8 @@ namespace Corrigible.Core
         /// <summary>Revir: tesisten çıkarılan düşenin yatışından düşen vardiya (en az 1 kalır). Tezgâh: ödül tariflerinin kısalan
         /// vardiyası (en az 1 kalır).</summary>
         public int facilityInfirmaryShifts = 1, facilityWorkbenchShifts = 1;
-        /// <summary>Nişan: pusu hattına eklenen kare. Kürk: köpeğe eklenen can. Makara: vincin çektiği kare (mutlak).</summary>
-        public int facilitySightRange = 1, facilityFurHp = 1, facilityPulleyPull = 2;
+        /// <summary>Nişan: pusuda tetiklenen kitin fazla hasarı. Kürk: köpeğe eklenen can. Makara: vincin çektiği kare (mutlak).</summary>
+        public int facilitySightDamage = 1, facilityFurHp = 1, facilityPulleyPull = 2;
         /// <summary>
         /// Yalnız ölçüm: Sedye kazanımını bütün harekât boyunca açık sayar (aşama 8, K24; <c>facilityLastBreathDies</c> emsali). Oyunda
         /// false: kazanım yalnız sunucu ödülüyle gelir.
@@ -253,7 +251,7 @@ namespace Corrigible.Core
         public int facilityMaxTitles = 2;
         public int facilityMarksmanAt = 3, facilityCarrierAt = 2, facilityRamTitleAt = 3;
         public int facilityHandlerAt = 3, facilityBuilderAt = 3, facilityThrowerAt = 2;
-        public int facilityTitleAmbushBonus = 2, facilityTitleRushBonus = 1, facilityTitleThrowBonus = 2;
+        public int facilityTitleAmbushDamage = 1, facilityTitleRushBonus = 1, facilityTitleThrowBonus = 2;
         public int facilityTitleDeviceBonus = 1, facilityTitleDogCommands = 2;
         /// <summary>Katar'ın alt bayrağı: na tesiste Katar (açık kenar; kapı doğuda). false: yük
         /// asansörü (kapı kuzeyde).</summary>
@@ -414,9 +412,6 @@ namespace Corrigible.Core
         public int boardArmorMetal = 2;
         public int boardArmorCloth = 1;
         public int boardArmorTurns = 1;
-        public int boardEmpMetal = 1;
-        public int boardEmpCircuits = 1;
-        public int boardEmpTurns = 2;
         public int boardKitMetal = 1;
         public int boardKitCircuits = 1;
         public int boardKitTurns = 1;
@@ -431,9 +426,6 @@ namespace Corrigible.Core
         /// <summary>İkmal baskınının erzakı. Aşama 8 (2026-11-14): 6 → 4 (13 Kasım kararı 2); tüketim artışıyla birlikte "iki ikmal
         /// atlanırsa uyarı". Tek başına etkisizdi; 3 ile terk %24.</summary>
         public double boardLootSupplies = 4;
-        public int boardEmpCellCharges = 1;
-        public int boardEmpBoostCharges = 1;
-        public int boardEmpBoostDamage = 1;
 
         // Kapı aralığı (olağan grup bu kadar vardiyada bir gelir) ve sabotajın erzak ve malzeme kaybı
         public int admissionKnockMin = 3;
@@ -487,6 +479,9 @@ namespace Corrigible.Core
         /// da açılır; iyi politikalar, 80 tohum) 2'de 16,6, 3'te 14,7 (hedef 12–15); zafer %68 / %64, gürültü içinde.</summary>
         public int eventGapMin = 2;
         public int eventGapMax = 3;
+        /// <summary>İlk olağan olay en erken bu gün açılır (vardiya sayacı gün + 1: 5 = V.006). Sıfır: yalnız aralık geçerli (V.003), alandan önceki
+        /// kayıtlar böyle oynanır; bu yüzden C# varsayılanı sıfırdır, oyunun değeri <c>BalanceConfig.asset</c>'tedir. Sızma zinciri buna bağlı değildir.</summary>
+        public int eventFirstDay = 0;
         // Tecrit ve sızma zinciri
         public int isolationShifts = 3;
         public int isolationCapacity = 1;

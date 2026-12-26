@@ -41,7 +41,7 @@ namespace Corrigible.Core
                 if (!turn || !IsSpecialist(u) || u.Dead || u.Out || !InFieldMask(p.Turncoats, u)) continue;
                 u.Side = 'e';
                 u.Intent = null;
-                u.AmbushDir = -1;
+                u.Ambush = false;
                 Say(b, Loc.F("{0} taraf değiştirdi. Telsizde düşman kanalına geçti.", u.PersonName), "bad");
             }
         }

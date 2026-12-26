@@ -411,7 +411,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsNotNull(view.Body, "model gövdesi");
 
             var rf = (RecipeCardFace)view.Face;
-            Assert.AreEqual(5, rf.Icons.Count, "beş çıktı simgesi (Rev6 A3 · K4: kit dizileri 5 elemanlı, 6. kit yuvası kalktı)");
+            Assert.AreEqual(4, rf.Icons.Count, "dört çıktı simgesi");
             Assert.AreEqual(BoardLayout.KitKinds.Length, rf.Icons.Count, "çıktı simgeleri kit türleriyle aynı sayıda");
             foreach (var sp in rf.Icons) Assert.IsNotNull(sp, "çıktı simgesi (eşya kartıyla aynı set)");
             Assert.AreEqual(4, rf.MaterialIcons.Count, "dört hammadde simgesi");
@@ -479,7 +479,7 @@ namespace Corrigible.Desk.Tests
             var rf = (RecipeCardFace)card.Face;
             void Check(int turns, int done, int visible, int filled)
             {
-                card.Bind(Recipe("emp_cell", "EMP hücresi", "metal", "Metal", "devre", "Devre", turns, done, false));
+                card.Bind(Recipe("kit_emp", "EMP kiti", "metal", "Metal", "devre", "Devre", turns, done, false));
                 string n = "Turns " + turns + ", Done " + done + ": ";
                 Assert.AreEqual(visible, rf.VisibleBoxes, n + "görünen kutu");
                 Assert.AreEqual(filled, rf.FilledBoxes, n + "dolu kutu");
@@ -549,7 +549,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Tek kip: oyunun bütün tarif adları (beş temel, yedi tesis ekipmanı, beş cevap) TR ve EN'de, kısa kart adıyla birlikte
+        /// Tek kip: oyunun bütün tarif adları (dört temel, yedi tesis ekipmanı, beş cevap) TR ve EN'de, kısa kart adıyla birlikte
         /// (<see cref="PlanningBoardData.CardName"/>), tarif kartının ad alanına 12 mm'de sığar.
         /// </summary>
         [Test]
@@ -559,7 +559,7 @@ namespace Corrigible.Desk.Tests
             var rf = (RecipeCardFace)card.Face;
             float max = rf.SingleLineFields.First(f => f.text == rf.NameText).maxWidthMm + 0.05f;
             var english = Loc.ParseTable(File.ReadAllText("Assets/Corrigible/Resources/Localization/strings.txt"))[Loc.English];
-            var ids = new[] { "kit_tek", "kit_emp", "kit_ana", "armor", "emp_cell" }.Concat(FacilityGear.Kinds).Concat(FacilityGear.Answers);
+            var ids = new[] { "kit_tek", "kit_emp", "kit_ana", "armor" }.Concat(FacilityGear.Kinds).Concat(FacilityGear.Answers);
             var failures = new List<string>();
             try
             {
@@ -581,7 +581,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// E11: beş tarif × TR/EN, tek ve iki vardiya, bütün ilerleme durumları. Tek satırlık alanlar sığar; süre ile "→ 1 ürün"
+        /// E11: dört tarif × TR/EN, tek ve iki vardiya, bütün ilerleme durumları. Tek satırlık alanlar sığar; süre ile "→ 1 ürün"
         /// arasında ≥ 2 mm; kutular ayraçla ve süre satırıyla çakışmaz; ad kırmızı çizgiyi geçmez; girdi adları ayraca değmez.
         /// </summary>
         [Test]
@@ -632,7 +632,6 @@ namespace Corrigible.Desk.Tests
             string metal = Tr(english, "Metal", "Metal"), devre = Tr(english, "Devre", "Circuit");
             string kumas = Tr(english, "Kumaş", "Cloth");
             yield return new[] { "armor", Tr(english, "Zırh plakası", "Armour plate"), "metal", metal, "kumas", kumas };
-            yield return new[] { "emp_cell", Tr(english, "EMP hücresi", "EMP cell"), "metal", metal, "devre", devre };
             yield return new[] { "kit_tek", Tr(english, "Teknisyen kiti", "Technician kit"), "metal", metal, "devre", devre };
             yield return new[] { "kit_emp", Tr(english, "EMP kiti", "EMP kit"), "metal", metal, "devre", devre };
             yield return new[] { "kit_ana", Tr(english, "Analist kiti", "Analyst kit"), "metal", metal, "devre", devre };
@@ -801,14 +800,14 @@ namespace Corrigible.Desk.Tests
             }
         }
 
-        /// <summary>Oyunun on iki eşyasının adı iki dilde de tek satır (PROMPT §2.5'in sarması bugünkü adlarda hiç çalışmaz).</summary>
+        /// <summary>Oyunun on bir eşyasının adı iki dilde de tek satır (PROMPT §2.5'in sarması bugünkü adlarda hiç çalışmaz).</summary>
         [Test]
         public void ItemNames_FitOneLineOnTheKitPaper_TrAndEn()
         {
             var card = Spawn(ItemPath);
             var en = Loc.ParseTable(File.ReadAllText(TablePath))["en"];
-            var kinds = new[] { "kit_tek", "kit_emp", "kit_ana", "armor", "emp_cell" }.Concat(FacilityGear.Kinds).ToArray();
-            Assert.AreEqual(12, kinds.Length);
+            var kinds = new[] { "kit_tek", "kit_emp", "kit_ana", "armor" }.Concat(FacilityGear.Kinds).ToArray();
+            Assert.AreEqual(11, kinds.Length);
             foreach (var kind in kinds)
             {
                 string tr = PlanningBoardData.EquipmentName(kind);

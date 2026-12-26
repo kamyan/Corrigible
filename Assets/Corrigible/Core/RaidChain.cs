@@ -165,7 +165,7 @@ namespace Corrigible.Core
                 string st = Baskin.IsTurncoat(u) ? (u.Dead && !u.Overboard && !u.Out ? "x" : "t") : u.Overboard ? "k" : u.Dead ? "d" : "a";
                 r.Team.Add(new RoomMember
                 {
-                    State = st, Hp = st == "a" ? u.Hp : 0, Armor = u.Armor, Emp = u.EmpBoosts, Charges = u.Charges, Gear = u.Gear != null ? u.GearLeft : -1,
+                    State = st, Hp = st == "a" ? u.Hp : 0, Armor = u.Armor, Charges = u.Charges, Gear = u.Gear != null ? u.GearLeft : -1,
                     Fell = st == "a" ? 0 : step.Room, X = u.X, Y = u.Y,
                     // Gövde: tesisten çıkarıldı (2) ya da yerde (0). Son nefes (Unit.Breath, yalnız tesisin girişinde yazılır) ve
                     // baskın biterken ayakta birinin sırtında olan (geri çekilme dahil): ekiple gider (2). Savunmada kapı yok: sırttaki de

@@ -114,7 +114,7 @@ namespace Corrigible.Desk
         float clock;
         bool rejecting;
         Motion coverMove, leverMove;
-        float hoverDeg, jiggleDeg, jiggleElapsed, jiggleSeconds, jiggleAmpDeg;
+        float hoverDeg, jiggleDeg, jiggleElapsed, jiggleSeconds, jiggleAmpDeg, jiggleWaves = 3;
         bool jiggling;
         ShiftPhase notifiedPhase;
 
@@ -405,6 +405,7 @@ namespace Corrigible.Desk
         void Deny()
         {
             jiggleAmpDeg = MmToDeg(DenyMm);
+            jiggleWaves = 3;
             jiggleSeconds = DenyS;
             jiggleElapsed = 0;
             jiggling = jiggleSeconds > 0 && jiggleAmpDeg > 0;
@@ -413,7 +414,22 @@ namespace Corrigible.Desk
             Denied?.Invoke();
         }
 
-        void Enter(State next) { state = next; stateSince = Now; Apply(); }
+        /// <summary>
+        /// Kapak yuvasında tıkırdar (odanın tek işaretinin 20 saniyelik hatırlatması; ilk saatler planı, aşama 1). Durum değişmez, olay ve ses
+        /// çıkmaz (sesi köprü çalar); kapak kapalı, şalter hazır değilken yok sayılır.
+        /// </summary>
+        public void Rattle()
+        {
+            EnsureInit();
+            if (Phase != ShiftPhase.Ready || coverMove.Active || jiggling) return;
+            jiggleAmpDeg = MmToDeg(Num("deskCue.coverMm", 3));
+            jiggleSeconds = Num("deskCue.shakeS", 0.6f);
+            jiggleWaves = 2 * jiggleSeconds * Num("deskCue.shakeHz", 9);
+            jiggleElapsed = 0;
+            jiggling = jiggleSeconds > 0 && jiggleAmpDeg > 0;
+        }
+
+        void Enter(State next) { jiggling = false; jiggleDeg = 0; state = next; stateSince = Now; Apply(); }
 
         /// <summary>Eski kipte gerçek zaman (bugünkü gibi), R19 kipinde <see cref="Advance"/>'ın iç saati.</summary>
         float Now => shiftClose ? clock : Time.unscaledTime;
@@ -490,7 +506,7 @@ namespace Corrigible.Desk
                 if (u >= 1) { jiggling = false; jiggleDeg = 0; }
                 // Panonun titremesiyle aynı dalga (3 yarım dalga, BoardCardView.StepShake); kapak yuvasına oturduğu için katlanır,
                 // ön kenar hiç aşağı inmez.
-                else jiggleDeg = jiggleAmpDeg * Mathf.Abs(Mathf.Sin(3 * Mathf.PI * u));
+                else jiggleDeg = jiggleAmpDeg * Mathf.Abs(Mathf.Sin(jiggleWaves * Mathf.PI * u));
             }
         }
 

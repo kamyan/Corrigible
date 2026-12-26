@@ -464,12 +464,13 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual("675F50", ColorUtility.ToHtmlStringRGB(t.ColorOf("shelterEvent.stamp.closed.color")));
                 Assert.AreEqual("675F50", ColorUtility.ToHtmlStringRGB(t.ColorOf("shelterEvent.ink.closed")));
                 // Rev6 A3 (3.15): beş durumlu çekmecenin değerleri canlı (PassDrawer okur; passDrawer.* hiç yazılmadı)
-                Assert.AreEqual(0.8f, t.Number("admission.docDrawer.blinkS"), 1e-4);
-                // Ek 4 · E4 S74: kök × 0,93; yerel 0,215 dünyada 200 mm (1.4 değeri _was_1_5'te)
-                Assert.AreEqual(0.215f, t.Number("admission.docDrawer.trayOutM"), 1e-4);
-                Assert.AreEqual(40f, t.Number("admission.docDrawer.leverRestDeg"), 1e-4);
-                Assert.AreEqual(-40f, t.Number("admission.docDrawer.leverPulledDeg"), 1e-4);
-                Assert.AreEqual("FFB060", ColorUtility.ToHtmlStringRGB(t.ColorOf("admission.docDrawer.lamp.amber")));
+                // Belge çekmecesi paketi (25 Aralık 2026): yeni model; eski lamba, kol ve yanıp sönme değerleri kalktı
+                Assert.AreEqual(0.24f, t.Number("admission.docDrawer.trayOutM"), 1e-4);
+                Assert.AreEqual(-48f, t.Number("admission.docDrawer.lever.downDeg"), 1e-4);
+                Assert.AreEqual(62f, t.Number("admission.docDrawer.lever.upDeg"), 1e-4);
+                Assert.AreEqual("FFB060", ColorUtility.ToHtmlStringRGB(t.ColorOf("admission.docDrawer.glow.color")));
+                foreach (string old in new[] { "blinkS", "leverS", "leverHoldS", "leverRestDeg", "leverPulledDeg", "lampRangeM", "lampLight", "lamp", "model" })
+                    Assert.IsFalse(HasKey(t, "admission.docDrawer." + old), "eski çekmece tokenı temada kaldı: " + old);
                 // Ek 4 · E3 8f: kapı pozunun turu açıyı değiştirdi; 1.4 değeri _was_1_5'te
                 Assert.AreEqual(52f, (float)(root["_was_1_5"]?["lights.drawerSpot.unitySpotAngle"] ?? At("lights.drawerSpot.unitySpotAngle")), 1e-4);
                 Assert.AreEqual(1f, t.Number("layout3d.door.swingOut"), 1e-4, "Kararlar 8: kapı koridora açılır (bool → 1)");
@@ -892,8 +893,7 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual("FFEBD0", ColorUtility.ToHtmlStringRGB(t.ColorOf("admission.counterSpot.color")), "8e");
                 Assert.AreEqual("#FFE2B8", (string)root["_was_1_5"]["lights.drawerSpot.color"]);
                 Assert.AreEqual(0.35f, t.Number("admission.counterStencil.fontSize"), 1e-5f, "8d: KABUL şablonu × 0,35");
-                Assert.AreEqual("e3_cekmece_lamba_kubbe", t.Text("admission.docDrawer.model.lamp.meshDome"));
-                Assert.AreEqual("e3_kol_ahsap", t.Text("admission.docDrawer.model.lever.materials.box"), "koyu ahşap kutu (oda kopyası)");
+                Assert.IsTrue(SiginakThemeSetup.IsRemoved(At("admission.docDrawer.model")), "25 Aralık 2026: lamba ve şalter modeli yerine belge_cekmecesi.glb");
 
                 // Ek 4 · E3 adım 9 (K8R): kâğıdın boyu ve K8D yerleşimi (9b), elde PostWorld kâğıdı (9c), yüzün sabitleri ve renkleri (9d)
                 var changed9 = ((JArray)root["_changed_1_5"]).Select(p => (string)p).ToList();
@@ -1361,7 +1361,7 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual("0C0E0F", ColorUtility.ToHtmlStringRGB(t.Get("table.cameraBg")));
 
                 // Ek5-C3 · parçaların durum malzemeleri (PROMPT_rev6_ek5.md §4); oyundaki kopyası RaidPieceLibrary.pieceState (RaidPieceStateTests)
-                CollectionAssert.AreEqual(new[] { "6A120C", "FF2A18", "3E1310", "5F7F72", "4D5558" },
+                CollectionAssert.AreEqual(new[] { "6A120C", "FF2A18", "3E1310", "6A8D7E", "4D5558" },
                     new[] { "machine.ring", "machine.glow", "machine.done", "pawn.doneFront", "pawn.doneBand" }.Select(k => ColorUtility.ToHtmlStringRGB(t.Get("pieceState." + k))));
                 CollectionAssert.AreEqual(new[] { 1.4f, 2.6f, 0.4f, 0.4f, 0.5f },
                     new[] { "machine.normal", "machine.active", "machine.doneSmoothness", "pawn.doneBandMetallic", "pawn.doneBandSmoothness" }.Select(k => t.Number("pieceState." + k)));
@@ -1466,7 +1466,7 @@ namespace Corrigible.Desk.Tests
                              ("damage.boxPx[0]", 50f), ("damage.boxPx[1]", 34f), ("damage.fontPx", 22f), ("order.glowLinearK", 1f), ("damage.glowLinearK", 0.75f), ("guide.heightPx", 32f), ("guide.fontPx", 16f), ("guide.letterSpacingPx", 1.5f),
                              // Ek5-D2b · bağlantı noktaları ve tepeler (sr7.js / sa8.js TOP; Ek 4'ün çapaları ve kapı alanları kalktı)
                              ("tag.iconPx", 26f), ("tag.leadCenterPx", 8f), ("guide.offsetPx[0]", 6f), ("guide.offsetPx[1]", 20f), ("anchors.pawnPx[0]", 0f), ("anchors.pawnPx[1]", 26f),
-                             ("anchors.machinePx[0]", 20f), ("anchors.machinePx[1]", 26f), ("anchors.buildingPx[1]", 16f), ("anchors.pawnHeight", 1f), ("anchors.dogHeight", 0.72f), ("anchors.robotHeight", 1.3f),
+                             ("anchors.machinePx[0]", 20f), ("anchors.machinePx[1]", 26f), ("anchors.buildingPx[1]", 16f), ("anchors.pawnHeight", 1.2f), ("anchors.dogHeight", 0.72f), ("anchors.robotHeight", 1.3f),
                              ("anchors.droneHeight", 1.18f), ("anchors.armoredDroneHeight", 1.2f), ("anchors.mortarHeight", 0.95f), ("anchors.machineHeight", 1.05f), ("anchors.civilHeight", 1.2f), ("anchors.damageHeight", 1.1f) })
                     Assert.AreEqual(now, t.Number("labels.ek5." + key), 1e-6f, "labels.ek5." + key);
                 foreach (var (key, hex) in new[] { ("tag.fill", "1F2326"), ("tag.edge", "5B6469"), ("tag.edgeSel", "F5D646"), ("tag.ok", "3DD68C"), ("tag.ai", "EF4B3C"), ("tag.obj", "F0A830"), ("tag.civ", "5AA2F0"), ("place.kinds.civ", "5AA2F0"), ("place.kinds.copy", "E3AE74"), ("place.copyEdge", "B5651D") })
@@ -1762,7 +1762,8 @@ namespace Corrigible.Desk.Tests
             if (kind == "ColorOf") return t.TryGet(key, out _) || SadeTheme.Active.TryGet(key, out _);
             if (kind == "Vector") return t.TryNumber(key + "[0]", out _) && t.TryNumber(key + "[2]", out _);
             if (kind == "Vector2Of") return t.TryNumber(key + "[0]", out _);
-            return t.TryNumber(key, out _) || SadeTheme.Active.TryNumber(key, out _);
+            // CueGlow baskının kartında da durur: hud.* RaidTheme'den
+            return t.TryNumber(key, out _) || SadeTheme.Active.TryNumber(key, out _) || key.StartsWith("hud.") && !float.IsNaN(RaidTheme.Active.Number(key, float.NaN));
         }
 
         /// <summary>PROMPT §2: zorunlu glifler her yüzde statik atlas zincirinde (kendi atlası ya da DejaVu yedeği) bulunur.</summary>

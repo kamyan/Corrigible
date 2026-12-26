@@ -53,7 +53,7 @@ namespace Corrigible.Desk.Bridge
     /// </summary>
     public static class PlanningBoardLayoutStore
     {
-        public const string FileName = "planning_board_layout.json";
+        public const string FileName = SaveStore.BoardLayoutName;
         /// <summary>
         /// Güncel dosya biçimi (pano mm, fiş açısı, eğitim konusu; sürüm 3: defter açılımı, yeni ürün; sürüm 4
         /// (Rev6 A3 · K4): pano büyüdü, iş emri yuvalı; eski fiş ve tarif kartı yerleri geçersiz; sürüm 5 (Ek 4 · E3 11.8): yeni iç alan, k4b'nin

@@ -379,8 +379,7 @@ namespace Corrigible.Desk.Bridge
             return d;
         }
 
-        /// <summary>Kullanım satırı, Core'un gerçek kuralı (D7: bakım kiti panoda etkisiz; kayıt 28: kit baskında yetenek verir, EMP hücresi
-        /// yalnız EMP kiti taşıyanda işler).</summary>
+        /// <summary>Kullanım satırı, Core'un gerçek kuralı (D7: bakım kiti panoda etkisiz; kayıt 28: kit baskında yetenek verir).</summary>
         public static string UseLine(Simulation sim, string kind)
         {
             switch (kind)
@@ -389,12 +388,6 @@ namespace Corrigible.Desk.Bridge
                     return Loc.F("baskın yeteneği: {0}", Loc.T(Baskin.Abilities[PlanningBoardData.KitAbility(kind)].Name));
                 case "armor":
                     return Loc.T("ilk hasarı karşılar, kırılır");
-                case "emp_cell":
-                {
-                    int shots = Math.Max(1, sim?.B.boardEmpBoostCharges ?? 1), damage = Math.Max(0, sim?.B.boardEmpBoostDamage ?? 1);
-                    return shots == 1 ? Loc.F("EMP kitiyle: ilk atış +{0} hasar; baskında tükenir", damage)
-                        : Loc.F("EMP kitiyle: ilk {0} atış +{1} hasar; baskında tükenir", shots, damage);
-                }
                 default:
                     // Tesis aşama 9: ekipmanın baskın hakkı ve etkisi
                     return FacilityBoardText.UseLine(sim, kind) ?? string.Empty;
@@ -497,8 +490,8 @@ namespace Corrigible.Desk.Bridge
         // ---------------------------------------------------------------- tarif defteri (Aşama 5 · R18a)
 
         /// <summary>
-        /// Defterin sözcükleri, kapalı defterin üzerine gelme satırları ve altı sayfa (<c>BoardRecipes</c> sırası: armor, medkit,
-        /// emp_cell, kit_tek, kit_emp, kit_ana; açılım <c>i / 2</c>, sayfa <c>i % 2</c>). Sayılar ve süre denge değerlerinden.
+        /// Defterin sözcükleri, kapalı defterin üzerine gelme satırları ve sayfaları (<c>BoardRecipes</c> sırası: armor, kit_tek, kit_emp,
+        /// kit_ana, sonra sunucu ödülleri ve kapalı sayfalar; açılım <c>i / 2</c>, sayfa <c>i % 2</c>). Sayılar ve süre denge değerlerinden.
         /// </summary>
         static void FillBook(BoardSnapshot s, Simulation sim, DeskLang lang)
         {
@@ -547,6 +540,8 @@ namespace Corrigible.Desk.Bridge
                     d.Note = FacilityCounterText.AnswerNote(sim, r);
                     d.Source = FacilityCounterText.AnswerSource(sim, r);
                 }
+                d.Does = RecipeGuideText.Does(sim, r.Id, r.Answer);
+                d.Use = RecipeGuideText.Use(r.Id);
                 AddInputs(d.Inputs, r);
                 s.Recipes.Add(d);
             }
@@ -562,6 +557,7 @@ namespace Corrigible.Desk.Bridge
                     TurnsLine = string.Empty, Note = string.Empty, PageLabel = Loc.F("s. {0}", i + 1),
                     SpreadLabel = Loc.F("AÇILIM {0}/{1}", i / 2 + 1, spreads),
                     Source = FacilityRewardText.SourceName(sim, locked[j]), LockedStamp = FacilityBoardText.LockedStamp(sim, locked[j]),
+                    Does = RecipeGuideText.Does(sim, locked[j]), Use = RecipeGuideText.Use(locked[j]),
                 });
             }
             s.BookTitle = Loc.T("TARİF DEFTERİ");
@@ -729,7 +725,7 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Cümle içi küçük harf ("Zırh plakası" → "zırh plakası", "Kumaş" → "kumaş"; TR İ/ı kuralı). Kısaltmayla başlayan ad
-        /// ("EMP hücresi", "EMP cell") olduğu gibi kalır.
+        /// ("EMP kiti", "EMP kit") olduğu gibi kalır.
         /// </summary>
         public static string Lowered(string text, DeskLang lang)
         {

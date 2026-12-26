@@ -286,7 +286,7 @@ namespace Corrigible.Desk.Tests
                 Assert.IsNotNull(sv.FindProperty("telex").objectReferenceValue);
 
                 var room = desk.transform.parent.gameObject;
-                // SIĞINAK · KAPI · MASA; yalnız kapı tuşunun dikkat lambası var. Tuş başlığında
+                // SIĞINAK · KAPI · MASA; dikkat parçaları (halka, fiş) yalnız kapı tuşunda, yanan mücevher üçünde (SIĞINAK ve MASA odanın tek işaretiyle). Tuş başlığında
                 // tuş adı yerine istasyonun simgesi (aydınlatılan saydam dörtgen, çarpıştırıcısız)
                 var rail = room.GetComponentInChildren<StationKeyRail>(true);
                 Assert.AreEqual(3, rail.Count);
@@ -298,7 +298,8 @@ namespace Corrigible.Desk.Tests
                 for (int i = 0; i < rail.Count; i++)
                 {
                     var ks = new SerializedObject(rail[i]);
-                    Assert.AreEqual(i == StationKeyRail.Door, ks.FindProperty("jewelAttention").objectReferenceValue != null, rail[i].name);
+                    Assert.IsNotNull(ks.FindProperty("jewelAttention").objectReferenceValue, rail[i].name);
+                    Assert.AreEqual(i == StationKeyRail.Door, ks.FindProperty("attentionTag").objectReferenceValue != null, rail[i].name + " dikkat fişi");
                     var cap = (Transform)ks.FindProperty("cap").objectReferenceValue;
                     Assert.IsEmpty(cap.GetComponentsInChildren<TMPro.TMP_Text>(true), rail[i].name + " başlığında yazı yok");
                     // Revizyon 3: simge kapak modelinin ikon yuvasındaki opak karo malzemesi

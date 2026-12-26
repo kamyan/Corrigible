@@ -43,6 +43,9 @@ namespace Corrigible.Game.Raid
             [Tooltip("Bant ve halka (ışımaz).")]
             public Color pawnDoneBand;
             [Range(0, 1)] public float pawnDoneBandMetallic, pawnDoneBandSmoothness;
+            [Header("Taraf değiştiren (sızmacı)")]
+            [Tooltip("Ceketi; halkası ve bandı makine halkasının renklerini alır.")]
+            public Color pawnTurnedFront;
             [Header("Kit kapısı, kaçışta (Ek5-G2b; RaidDoorState)")]
             [Tooltip("Lambaların rengi ve ışıma rengi.")]
             [ColorUsage(false)] public Color doorExitLamp;
@@ -64,7 +67,7 @@ namespace Corrigible.Game.Raid
 
         [Tooltip("Makinenin ya da piyonun (köpeğin) taban halkası.")]
         [SerializeField] Part ring;
-        [Tooltip("Piyon harfinin ön yüzü (makinede ve köpekte boş).")]
+        [Tooltip("Oynayınca grileşen yüz: figürün ve köpeğin ceketi, harf taşının ön yüzü (makinede boş).")]
         [SerializeField] Part front;
         [Tooltip("Piyonun tabanındaki bant (makinede ve köpekte boş).")]
         [SerializeField] Part band;
@@ -76,6 +79,10 @@ namespace Corrigible.Game.Raid
         /// <summary>Yanan lambalar: <see cref="Lamps"/>'ın sırasıyla bit maskesi (bit i = lamps[i]). Varsayılan hepsi yanık; görünüşü
         /// <see cref="RaidPiece.SetLamps"/> yazar.</summary>
         [NonSerialized] public int LitLamps = ~0;
+
+        /// <summary>Kişi YZ'nin tarafına geçti: ceket <see cref="Style.pawnTurnedFront"/>, halka ve bant makine halkası gibi (sırası gelince
+        /// parlar). Durumdan okunur, <see cref="RaidPiece.SetTurned"/> yazar.</summary>
+        [NonSerialized] public bool Turned;
 
         static readonly int Metallic = Shader.PropertyToID("_Metallic");
         static readonly int Smoothness = Shader.PropertyToID("_Smoothness");
@@ -110,7 +117,8 @@ namespace Corrigible.Game.Raid
                 color = lit ? style.stationLampOn : style.stationLampOff;
                 emission = lit ? Glow(style.stationLampGlow, style.stationLampGlowK) : Vector4.zero;
             }
-            else if (machine)
+            else if (Turned && front.Is(r, index)) color = style.pawnTurnedFront;
+            else if (machine || Turned)
             {
                 if (played || turn == Turn.Done) { color = style.machineDone; emission = Vector4.zero; smoothness = style.machineDoneSmoothness; }
                 else { color = style.machineRing; emission = Glow(style.machineGlow, turn == Turn.Active ? style.machineActive : style.machineNormal); }

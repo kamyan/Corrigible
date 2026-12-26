@@ -20,9 +20,9 @@ namespace Corrigible.Tests
             Civilians = 1,
             Team =
             {
-                new RoomMember { State = "a", Hp = 3, Armor = 1, Emp = 2, Charges = -1, Fell = 0, X = 5, Y = 2 },
-                new RoomMember { State = "d", Hp = 0, Armor = 0, Emp = 0, Charges = 1, Fell = 1, X = 4, Y = 4 },
-                new RoomMember { State = "l", Hp = 0, Armor = 1, Emp = 0, Charges = 0, Fell = 3, X = 0, Y = 7 },
+                new RoomMember { State = "a", Hp = 3, Armor = 1, Charges = -1, Fell = 0, X = 5, Y = 2 },
+                new RoomMember { State = "d", Hp = 0, Armor = 0, Charges = 1, Fell = 1, X = 4, Y = 4 },
+                new RoomMember { State = "l", Hp = 0, Armor = 1, Charges = 0, Fell = 3, X = 0, Y = 7 },
             },
             Machines = { new RoomMachine { Type = "dron", X = 5, Y = 2, Hp = 2, Armor = 0 }, new RoomMachine { Type = "kalkan", X = 6, Y = 4, Hp = 1, Armor = 1 } },
             Objects = { new RoomObject { K = "civ", X = 1, Y = 3, Hp = 2, Max = 2 }, new RoomObject { K = "spawner", X = 6, Y = 6, Hp = 1, Max = 2 } },
@@ -31,7 +31,7 @@ namespace Corrigible.Tests
 
         static string Fields(RoomReport r) =>
             $"{r.Room}|{r.Return}|{r.Turns}|{r.End}|{r.Last}|{r.Success}|{r.Retreat}|{r.Cargo}|{r.Collateral}|{r.Civilians}|"
-            + string.Join(";", r.Team.Select(m => $"{m.State},{m.Hp},{m.Armor},{m.Emp},{m.Charges},{m.Fell},{m.X},{m.Y}")) + "|"
+            + string.Join(";", r.Team.Select(m => $"{m.State},{m.Hp},{m.Armor},{m.Charges},{m.Fell},{m.X},{m.Y}")) + "|"
             + string.Join(";", r.Machines.Select(m => $"{m.Type},{m.X},{m.Y},{m.Hp},{m.Armor}")) + "|"
             + string.Join(";", r.Objects.Select(o => $"{o.K},{o.X},{o.Y},{o.Hp},{o.Max}")) + "|" + string.Join(";", r.Rubble);
 
@@ -46,7 +46,12 @@ namespace Corrigible.Tests
                 Assert.AreEqual(s, d.Encode());
                 Assert.AreEqual(Fields(r), Fields(d), s);
             }
-            Assert.AreEqual("3|0|7|won|1|1|0|-2|2|1||a:3:1:2:-1:0:5:2,d:0:0:0:1:1:4:4,l:0:1:0:0:3:0:7|dron:5:2:2:0,kalkan:6:4:1:1|civ:1:3:2:2,spawner:6:6:1:2|19,27", Full().Encode());
+            const string full = "3|0|7|won|1|1|0|-2|2|1||a:3:1:0:-1:0:5:2,d:0:0:0:1:1:4:4,l:0:1:0:0:3:0:7|dron:5:2:2:0,kalkan:6:4:1:1|civ:1:3:2:2,spawner:6:6:1:2|19,27";
+            Assert.AreEqual(full, Full().Encode());
+            // Kişinin 4. parçası boş: 0 yazılır, eski rapordaki sayı okunurken atlanır
+            var old = RoomReport.Decode(full.Replace("a:3:1:0:-1:0:5:2", "a:3:1:2:-1:0:5:2"));
+            Assert.AreEqual(Fields(Full()), Fields(old));
+            Assert.AreEqual(full, old.Encode());
             Assert.AreEqual("0|0|0|lost|0|0|0|-1|0|0|||||", new RoomReport().Encode());
         }
 

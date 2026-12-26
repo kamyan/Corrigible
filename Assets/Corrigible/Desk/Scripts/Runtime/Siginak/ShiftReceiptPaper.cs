@@ -465,7 +465,35 @@ namespace Corrigible.Desk
 
         // ------------------------------------------------------------------ zaman
 
-        void LateUpdate() => Advance(Time.unscaledDeltaTime);
+        void LateUpdate()
+        {
+            Advance(Time.unscaledDeltaTime);
+            StepRattle();
+        }
+
+        float rattleAt = -1;
+        Quaternion rattleRest;
+
+        /// <summary>
+        /// Daktilodaki fiş titrer (odanın tek işaretinin 20 saniyelik hatırlatması; ilk saatler planı, aşama 1). Yalnız dünya görünüşü döner;
+        /// fişin yeri ve durumu değişmez, fiş daktiloda durmuyorsa yok sayılır.
+        /// </summary>
+        public void Rattle()
+        {
+            if (where != Where.Tongue || moving || worldVisual == null || rattleAt >= 0) return;
+            rattleRest = worldVisual.transform.localRotation;
+            rattleAt = Time.unscaledTime;
+        }
+
+        void StepRattle()
+        {
+            if (rattleAt < 0) return;
+            float w = CueShake.Wave(Time.unscaledTime - rattleAt, out bool done);
+            if (where != Where.Tongue || moving) done = true;
+            worldVisual.transform.localRotation = done ? rattleRest
+                : rattleRest * Quaternion.Euler(0, 0, w * SiginakTheme.Active.NumberOf("deskCue.paperDeg", 1.5f));
+            if (done) rattleAt = -1;
+        }
 
         /// <summary>Fiş hareketini <paramref name="dt"/> saniye ilerletir (oyunda <c>LateUpdate</c> gerçek zamanla; EditMode testleri doğrudan).</summary>
         public void Advance(float dt)

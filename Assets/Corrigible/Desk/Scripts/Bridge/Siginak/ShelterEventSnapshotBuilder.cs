@@ -229,7 +229,7 @@ namespace Corrigible.Desk.Bridge
         /// <summary>İfşanın değeri: eşiğe kadar "E/T", eşiği aşınca "E (eşik T)".</summary>
         static string ExposureValue(int e, int t) => e <= t ? Loc.F("{0}/{1}", e, t) : Loc.F("{0} (eşik {1})", e, t);
 
-        /// <summary>İFŞA şeridinin üzerine gelme satırı (üç durum); sayılar Balance'tan. Görünmüyorsa null.</summary>
+        /// <summary>İFŞA kutusunun üzerine gelme satırı: olağanda bilgi kâğıdı (<see cref="GaugeNote"/>), eşikte ve konum çözülünce ne olacağı; sayılar Balance'tan. Görünmüyorsa null.</summary>
         public static string ExposureHint(Simulation sim)
         {
             if (!ExposureVisible(sim)) return null;
@@ -246,10 +246,7 @@ namespace Corrigible.Desk.Bridge
                 return left > 1
                     ? Loc.F("İfşa {0}: eşikte. Bu kapanışta konum çözülür; ifşa düşmezse sığınak ondan {1} kapanış sonra düşer.", ExposureValue(e, t), left)
                     : Loc.F("İfşa {0}: eşikte. Bu kapanışta konum çözülür; sonraki kapanışa kadar ifşa düşmezse sığınak düşer.", ExposureValue(e, t));
-            return Loc.F("İfşa {0}. Görmezden gelinen iz {1}, sabotaj {2}, sorgu {3}. Teleks uyarısı: {4} ve {5}. Eşik {6}: konum çözülür; izle varılırsa {9} vardiyan, sabotajla bir vardiyan kalır. {7} ve üstünde alarm her vardiya {8} fazla artar.",
-                ExposureValue(e, t), DeskFormat.Signed(B.exposureIgnoredTrace, 0), DeskFormat.Signed(B.exposureSabotage, 0),
-                DeskFormat.Signed(B.exposureInterrogation, 0), B.exposureWarnAt1, B.exposureWarnAt2, t, B.exposureAlarmAt,
-                DeskFormat.Signed(B.exposureAlarmBonus, 1), System.Math.Max(1, B.exposureDecisionWarnShifts));
+            return GaugeNote.Text(sim, Gauge.Exposure);
         }
 
         /// <summary>

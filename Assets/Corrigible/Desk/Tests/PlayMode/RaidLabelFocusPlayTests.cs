@@ -106,6 +106,7 @@ namespace Corrigible.Desk.Tests
         public IEnumerator DimmingWindow_DropsTheHover_ClosingReadsTheTileUnderTheCursor()
         {
             yield return K.OpenRaid();
+            yield return K.Unselect();
             // Boş zemin kareleri içinde ışının kendisini bulduğu ilk ikisi (panelin ya da duvarın örttüğü kare geçilir)
             var found = new List<((int x, int y) tile, Vector2 at)>();
             foreach (var cell in K.Board.GetComponentsInChildren<RaidCell>().Where(c => !c.Model).OrderBy(c => c.Y).ThenBy(c => c.X))
@@ -155,6 +156,7 @@ namespace Corrigible.Desk.Tests
             var hardware = InputSystem.devices.OfType<Mouse>().FirstOrDefault(m => m.native);
             if (hardware != null) InputState.Change(hardware.position, new Vector2(Screen.width * 0.8f, 20));
             yield return K.OpenRaid();
+            yield return K.Unselect();
             var board = K.Board;
             yield return BoardPlayKit.MoveMouse(new Vector2(2, 2));
             yield return BoardPlayKit.Frames(2);
@@ -218,6 +220,7 @@ namespace Corrigible.Desk.Tests
         public IEnumerator WokenMachine_LabelsAreFullSize_FromTheFirstHoveredFrame()
         {
             yield return K.OpenRaid();
+            yield return K.Unselect();
             var board = K.Board;
             yield return BoardPlayKit.MoveMouse(new Vector2(2, 2));
             AnIntent();

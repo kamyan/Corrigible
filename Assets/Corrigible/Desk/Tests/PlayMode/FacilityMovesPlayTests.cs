@@ -160,17 +160,17 @@ namespace Corrigible.Desk.Tests
             var given = new HashSet<string>();
             yield return Ready();
 
-            // ---------- Saldırı odası · pusu: Teknisyen kuzeye ----------
+            // ---------- Saldırı odası · pusu: Teknisyen, Levye'nin dört komşusu ----------
             K.Put(U("tek"), 3, 4); Src.ClearHover();
-            yield return Give(U("tek"), Baskin.ActAmbush, 3, 3);
-            Assert.AreEqual(0, U("tek").AmbushDir, "pusu kuzeye");
+            yield return Give(U("tek"), Baskin.ActAmbush, 3, 4);
+            Assert.IsTrue(U("tek").Ambush, "pusu kuruldu");
             CollectionAssert.Contains(lastLines, Loc.F("{0} pusu kurdu.", Name("tek")), "telsizde Core satırı");
-            Assert.AreEqual(1, board.AmbushLineCount, "pusu hattı tahtada");
+            Assert.AreEqual(Baskin.AmbushTiles(Src.State, U("tek")).Count, board.AmbushTileCount, "menzil boyalı");
             yield return UndoByKey("pusu");
-            Assert.AreEqual(-1, U("tek").AmbushDir, "geri alınan pusu");
-            Assert.AreEqual(0, board.AmbushLineCount, "geri alınan pusunun hattı yok");
-            yield return Give(U("tek"), Baskin.ActAmbush, 3, 3);
-            Assert.AreEqual(0, U("tek").AmbushDir);
+            Assert.IsFalse(U("tek").Ambush, "geri alınan pusu");
+            Assert.AreEqual(0, board.AmbushTileCount, "geri alınan pusunun boyası yok");
+            yield return Give(U("tek"), Baskin.ActAmbush, 3, 4);
+            Assert.IsTrue(U("tek").Ambush);
             given.Add(Baskin.ActAmbush);
 
             // ---------- Saldırı odası · koşu darbesi: EMP uzmanı düz hatta, makine 3 kare ötede (Ek 5: sütun 6; 3. sütunda kepenk duvarı) ----------
@@ -198,9 +198,12 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual((3, 3), (U("tek").X, U("tek").Y), "taşıyan yerinde");
             Assert.AreEqual((3, 3), (U("emp").X, U("emp").Y), "gövde taşıyanın karesinde");
             Assert.AreEqual((3, 3), board.PieceTile(body), "gövdenin parçası taşıyanın karesinde");
-            Assert.Greater(board.UnitPiece(body).transform.position.y, board.UnitPiece(U("tek").Id).transform.position.y + .2f, "gövde sırtta (yerde değil)");
+            // İnsan figürü (25 Aralık 2026): sırttaki duruşun ağı omuz yüksekliğindedir, parçanın kökü değil
+            var onBack = board.UnitPiece(body); StringAssert.EndsWith("_sirtta", onBack.Figure.PoseId); StringAssert.EndsWith("_sirtlayan", board.UnitPiece(U("tek").Id).Figure.PoseId);
+            Assert.Greater(onBack.GetComponentsInChildren<MeshRenderer>().Where(r => r.enabled).Min(r => r.bounds.min.y), board.UnitPiece(U("tek").Id).transform.position.y + .2f, "gövde sırtta (yerde değil)");
             yield return UndoByKey("sırtlama");
             Assert.AreEqual((2, 3), (U("emp").X, U("emp").Y), "geri alınan sırtlama");
+            StringAssert.EndsWith("_dustu", board.UnitPiece(body).Figure.PoseId, "geri alınca yine yerde");
             yield return Give(U("tek"), Baskin.ActCarry, 2, 3, body);
             given.Add(Baskin.ActCarry);
             Src.Select(K.Letter(U("tek")));
@@ -301,7 +304,7 @@ namespace Corrigible.Desk.Tests
                         for (int x = 0; x < Baskin.N && expected == null; x++)
                         {
                             if (Baskin.CellAt(B, x, y).T != "floor" || Baskin.CellAt(B, x, y).O != null || Baskin.UnitAt(B, x, y) != null || Baskin.IsGateTile(B, x, y)) continue;
-                            if (x == tek.X || y == tek.Y) continue;   // pusu hattında ya da Teknisyen'in hizasında başlamaz
+                            if (x == tek.X || y == tek.Y) continue;   // Teknisyen'in hizasında başlamaz
                             var copy = B.Clone();
                             K.Machine(copy, x, y, id);
                             if (!Baskin.DoAction(copy, tek.Id, Baskin.ActAmbush, t.X, t.Y)) continue;
@@ -325,7 +328,7 @@ namespace Corrigible.Desk.Tests
             Src.ClearHover();
             yield return Give(U("tek"), Baskin.ActAmbush, aim.X, aim.Y);
             var board = K.Board;
-            Assert.AreEqual(1, board.AmbushLineCount, "pusu hattı tahtada");
+            Assert.Greater(board.AmbushTileCount, 0, "menzil boyalı");
 
             (int x, int y)? hitTile = null, pieceAt = null; Baskin.Fx hitFx = null;
             void OnEffect(Baskin.Fx f, int i, int n)
@@ -341,7 +344,7 @@ namespace Corrigible.Desk.Tests
                 yield return EndTurnSampling(() =>
                 {
                     if (hitFx != null && Src.Executing && Logged(coreLine)) logSeen = true;
-                    if (hitFx == null && board.AmbushLineCount > 0) lineDuring = true;
+                    if (hitFx == null && board.AmbushTileCount > 0) lineDuring = true;
                 });
             }
             finally { board.EffectPlaying -= OnEffect; }
@@ -350,12 +353,54 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual((expected.X, expected.Y), hitTile, "pusu kopyada bulunan karede");
             Assert.AreNotEqual((start.X, start.Y), hitTile, "makine yürüdü");
             Assert.AreEqual(hitTile, pieceAt, "pusu anında makinenin parçası yeni karesinde (evre bölündü: önce yürüyüş, sonra pusu)");
-            Assert.IsTrue(lineDuring, "hat ateşlenene kadar tahtada kalır");
+            Assert.IsTrue(lineDuring, "boya ateşlenene kadar tahtada kalır");
             Assert.IsTrue(logSeen, "pusu vurunca, evre sürerken telsiz kaydında Core satırı (görünür satır sayımı): " + coreLine);
             Assert.IsTrue(Logged(coreLine));
             var after = Src.State.Units.First(u => u.Id == machine);
-            Assert.IsTrue(after.Dead || after.Hp == hp - 1, "makinenin canı −1");
-            Assert.AreEqual(0, board.AmbushLineCount, "evre sonunda pusu hattı silinir");
+            Assert.IsTrue(after.Dead || after.Hp < hp, "kit vurdu");
+            Assert.AreEqual(0, board.AmbushTileCount, "evre sonunda pusunun boyası silinir");
+            Assert.AreEqual((after.X, after.Y), after.Dead ? (after.X, after.Y) : ((int, int))board.PieceTile(machine), "itilen makinenin parçası son karesinde");
+            var shooter = U("tek");
+            Assert.IsTrue(shooter.Fired && shooter.Acted && !shooter.Moved, "kit bu tur kullanılmış, yürüyüş duruyor");
+            Src.Select(K.Letter(shooter));
+            Assert.IsTrue(Src.Current.UnitRows.All(r => r.Used), "kit satırı kapalı");
+            Assert.AreEqual(Loc.T("kit pusuda kullanıldı"), Src.Current.UnitRows[0].Detail);
+            Assert.IsNotEmpty(Src.Current.Moves, "yürüyebilir");
+        }
+
+        /// <summary>Her pusu vuruşunda vurulan makinenin parçası o karede: aynı makineye iki pusu değse de (ilki iter, kanca itildiği
+        /// yerden çeker), makine aynı evrede uyanmış olsa da vuruş boş kareye oynamaz.</summary>
+        [UnityTest]
+        public IEnumerator Ambush_PieceIsWhereEachShotLands([Values(false, true)] bool wakes)
+        {
+            yield return K.OpenRaid();
+            yield return Ready();
+            var B = Src.State;
+            B.StillTurns = 99; // makineler yürümez
+            K.Put(U("tek"), 2, 3);
+            if (wakes) B.Spawns.Add(new Baskin.Pt(3, 3));
+            else
+            {
+                K.Put(U("ana"), 4, 6);
+                var m = K.Machine(B, 3, 3);
+                m.Hp = 9; m.Armor = 1;
+            }
+            Src.ClearHover();
+            yield return Give(U("tek"), Baskin.ActAmbush, 2, 3);
+            if (!wakes) yield return Give(U("ana"), Baskin.ActAmbush, 4, 6);
+            var board = K.Board;
+            var shots = new System.Collections.Generic.List<(int, int)>(); var pieces = new System.Collections.Generic.List<(int, int)>();
+            void OnEffect(Baskin.Fx f, int i, int n)
+            {
+                if (f.K != "ambush-hit") return;
+                shots.Add((f.X, f.Y));
+                pieces.Add(board.PieceTile(f.Unit) is (int x, int y) ? (x, y) : (-1, -1));
+            }
+            board.EffectPlaying += OnEffect;
+            try { yield return EndTurnSampling(() => { }); }
+            finally { board.EffectPlaying -= OnEffect; }
+            CollectionAssert.AreEqual(wakes ? new[] { (3, 3) } : new[] { (3, 3), (4, 3) }, shots, "Core'un vuruş kareleri");
+            CollectionAssert.AreEqual(shots, pieces, "parça her vuruşta vurulan karede");
         }
 
         [UnityTest]

@@ -241,8 +241,8 @@ namespace Corrigible.Tests
         /// <summary>
         /// Takma (tesis kipi): her saha rolü sahibinin yardımcı yuvasına istenen ekipman. "tek": hepsine ilk açılan tür; "donus": stokta
         /// kullanılabilir eşyası olan türler, baskın sayısıyla dönen eşlemeyle (rol dizini + baskın sayısı) farklı türler. Eşya depodan ya
-        /// da saha rolü dışındaki (ya da uygun olmayan) kişiden alınır; dinlenen köpek ve kişiye bağlı eşya alınmaz; EMP hücresi taşıyan
-        /// yuva bozulmaz. "yok"ta da üretilmiş eşya yoksa hiçbir şey yapmaz.
+        /// da saha rolü dışındaki (ya da uygun olmayan) kişiden alınır; dinlenen köpek ve kişiye bağlı eşya alınmaz. "yok"ta da üretilmiş
+        /// eşya yoksa hiçbir şey yapmaz.
         /// </summary>
         public void EquipGear(Simulation sim)
         {
@@ -263,7 +263,7 @@ namespace Corrigible.Tests
                 var h = holders[i];
                 if (h == null) continue;
                 var mine = board.Equipment.FirstOrDefault(e => e.OwnerId == h.Id && PlanningBoardData.EquipmentSlot(e.Kind) == "utility");
-                if (mine != null && (mine.Bound || mine.Kind == "emp_cell")) continue;
+                if (mine != null && mine.Bound) continue;
                 BoardEquipment item = null;
                 for (int j = 0; j < kinds.Count && item == null; j++)
                 {

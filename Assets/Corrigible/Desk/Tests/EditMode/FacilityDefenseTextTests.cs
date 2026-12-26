@@ -267,7 +267,7 @@ namespace Corrigible.Desk.Tests
                 string.Join(" ", report.Results.Where(r => r.Label != sector.Name && !r.Label.Contains("·")).Select(r => r.Label)),
                 FacilityDefenseText.PreCheck(pending), FacilityDefenseText.CrtHint(pending), FacilityDefenseText.RadioToday(pending),
                 FacilityDefenseText.SlipWarning(1), FacilityDefenseText.Task(sim), FacilityDefenseText.Cost, FacilityDefenseText.PlanAbandonNote,
-                FacilityDefenseText.AlarmHover(sim, "10", "1"), FacilityDefenseText.PendingLine(sim, sector.Id).Replace(place, ""),
+                FacilityDefenseText.PendingLine(sim, sector.Id).Replace(place, ""),
                 FacilityDefenseText.AutoYieldLine(sim, sector.Id).Replace(place, ""));
         }
 
@@ -349,17 +349,6 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(data.Alarm.Alert);
             Assert.IsTrue(data.CounterMap);
             Assert.IsNull(data.Siege);
-        }
-
-        // ================================================================== alarm panosu
-
-        [Test]
-        public void AlarmHover_SaysDefendOrYield()
-        {
-            var (sim, _) = FacilitySiegeDeskKit.NewSieged();
-            string text = FacilityDefenseText.AlarmHover(sim, "10", "+1");
-            StringAssert.Contains(Loc.T("sonraki vardiya savun ya da bırak").Split(' ')[0], text);
-            StringAssert.Contains("10", text);
         }
     }
 }

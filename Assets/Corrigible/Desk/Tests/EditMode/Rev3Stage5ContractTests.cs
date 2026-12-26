@@ -158,11 +158,11 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(sim.QueueProduction("armor").Ok);
             string oldId = sim.Board.Orders.Single().Id;
 
-            var written = Run(sim, new BoardDropPlan(BoardDropAction.Replace, "emp_cell", job: oldId), 2);
+            var written = Run(sim, new BoardDropPlan(BoardDropAction.Replace, "kit_emp", job: oldId), 2);
             AssertRecord(written[0], "board_cancel", oldId, null);
-            AssertRecord(written[1], "board_queue", "emp_cell", null);
+            AssertRecord(written[1], "board_queue", "kit_emp", null);
             var order = sim.Board.Orders.Single();
-            Assert.AreEqual("emp_cell", order.RecipeId);
+            Assert.AreEqual("kit_emp", order.RecipeId);
             Assert.AreNotEqual(oldId, order.Id, "yeni emir yeni kimlikle");
         }
 
@@ -172,7 +172,7 @@ namespace Corrigible.Desk.Tests
             var sim = Retired();
             Assert.IsTrue(sim.QueueProduction("armor").Ok);
             int before = sim.Record.commands.Count;
-            var result = new BoardDropPlan(BoardDropAction.Replace, "emp_cell", job: "is-999").Command()(sim);
+            var result = new BoardDropPlan(BoardDropAction.Replace, "kit_emp", job: "is-999").Command()(sim);
             Assert.IsFalse(result.Ok);
             Assert.AreEqual(Loc.T("Böyle bir iş emri yok."), result.Msg, "iptalin iletisi döner");
             Assert.AreEqual(before, sim.Record.commands.Count, "reddedilen değiştirme kayda girmez");

@@ -42,6 +42,10 @@ namespace Corrigible.Game.Raid
         [SerializeField] float ruleLabelTop;
         [Tooltip("Döküm oluğunda inen gövde (kızgın bakım robotu): taban ve halka bunun dışında kalır. Boşsa parça inmez.")]
         [SerializeField] Transform sinking;
+        [Tooltip("İnsan figürü (SonSalter_InsanFigurleri): duruşu tur ve düşme değişince bundan. Öteki parçalarda boş.")]
+        [SerializeField] RaidFigure figure;
+        [Tooltip("Köpeğin iki duruşu: oynayınca oturur. Öteki parçalarda boş.")]
+        [SerializeField] RaidPoseSwap poseSwap;
 
         public int X, Y;
         public string Kind;
@@ -51,6 +55,8 @@ namespace Corrigible.Game.Raid
         public Transform Sinking => sinking;
         public Transform FallBody => fallPivot != null ? fallPivot : Body;
         public RaidPieceState State => state;
+        /// <summary>Kişinin figürü; harf taşında, makinede, nesnede null.</summary>
+        public RaidFigure Figure => figure != null ? figure : null;
         public RaidPieceState.Turn MachineTurn => turn;
         public float RuleLabelTop => ruleLabelTop;
         public Quaternion DownRotation => (fallPivot != null ? fallRotation : bodyRotation) * Quaternion.Euler(downEuler);
@@ -108,6 +114,9 @@ namespace Corrigible.Game.Raid
             if (fallPivot != null) fallRotation = fallPivot.localRotation;
             phase = Random.value * 10f;
         }
+
+        /// <summary>Renderer'ların malzemeleri değişti (figür giydi): asıl renkler yeniden okunur, bloklar yeniden yazılır.</summary>
+        public void Rebind() { mpb = null; Init(); Apply(); }
 
         public void SetHp(int value, int max)
         {
@@ -203,6 +212,14 @@ namespace Corrigible.Game.Raid
 
         public void SetDown(bool on) { if (down == on) return; Init(); down = on; ApplyPose(); Apply(); }
 
+        /// <summary>Kişi YZ'nin tarafında (<see cref="RaidPieceState.Turned"/>): ceket ve taban makine renklerini alır.</summary>
+        public void SetTurned(bool on)
+        {
+            if (state == null || state.Turned == on) return;
+            Init();
+            state.Turned = on; PaintState();
+        }
+
         /// <summary>Telsiz istasyonunun yanan lambaları (<see cref="RaidPieceState.LitLamps"/>; <see cref="RaidStationLook"/> yazar). Durumu
         /// olmayan parçada bir şey yapmaz.</summary>
         public void SetLamps(int litMask)
@@ -249,6 +266,8 @@ namespace Corrigible.Game.Raid
                 stateLabel.gameObject.SetActive(down || spent);
                 stateLabel.text = down ? Corrigible.Core.Loc.T("DÜŞTÜ") : Corrigible.Core.Loc.T("TUR BİTTİ");
             }
+            if (figure != null) figure.SetTurn(spent, down);
+            if (poseSwap != null) poseSwap.SetTurn(spent && !down);
         }
 
         public void Flash(Color color, float seconds = 0.35f)
@@ -337,7 +356,8 @@ namespace Corrigible.Game.Raid
             // Işıma doğrusal yazılır (SetVector): malzemenin [HDR] ışıması gölgelendiriciye dönüştürülmeden gider, SetColor ise bloktaki
             // rengi bir kez daha doğrusala çevirirdi (halka 1,4 → 2,1 olur, yeşili ve mavisi kaybolurdu)
             var emission = preserveEmission ? (Vector4)baseEmission[i][j] : new Vector4(0, 0, 0, 1);
-            if (state != null) state.Paint(stateStyle, tinted[i], j, baseMaterials[i][j], turn, played, ref rest, ref emission, mpb);
+            // Düşen figürün ceketi ve halkası da söner (harf taşında yatan harf kendi renginde kalırdı)
+            if (state != null) state.Paint(stateStyle, tinted[i], j, baseMaterials[i][j], turn, figure != null ? spent || down : played, ref rest, ref emission, mpb);
             mpb.SetColor(BaseColor, Color.Lerp(rest, flashColor, flash * 0.65f));
             mpb.SetVector(EmissionColor, emission);
             tinted[i].SetPropertyBlock(mpb, j);

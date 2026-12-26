@@ -78,6 +78,42 @@ namespace Corrigible.Desk.Tests
             Assert.That(r.yMax, Is.LessThanOrEqualTo((float)Screen.height), what);
         }
 
+        /// <summary>SonSalter_IlkSaatler PROMPT §6: bilinen plan paftanın ilk açılışında çizilir; yenilenen fiş baştan başlatmaz, ikinci açılış oynatmaz, PLAN YOK çizilmez.</summary>
+        [UnityTest]
+        public IEnumerator Plan_IsDrawnOnlyOnTheFirstLook_AndTheNotesRememberIt()
+        {
+            yield return BoardPlayKit.LoadDesk();
+            var map = Object.FindFirstObjectByType<SiginakMap>();
+            var plans = Object.FindFirstObjectByType<FacilityPlanSheets>(FindObjectsInactive.Include);
+            var sim = BoardPlayKit.Sim;
+            Assert.IsTrue(BoardPlayKit.Game.ExecuteBoardCommand(s => s.QueueProduction("armor")).Ok);
+            int begun = 0;
+            System.Action<string> count = _ => begun++;
+            plans.Revealed += count;
+            BoardPlayKit.Rig.Focus(SiginakPose.Map);
+            yield return BoardPlayKit.WaitFor(() => map.SlipOpen && plans.IsOpen && !BoardPlayKit.Rig.InTransition, 10, "fiş açık");
+            yield return BoardPlayKit.Frames(3);
+            Assert.AreEqual(((string)null, 0), (plans.Revealing, begun), "PLAN YOK çizilmez");
+
+            string room = plans.Data.Sheets[0].RoomId;
+            sim.Facility.Known.Add(room); // kurulum: Gözetim planı açtı
+            ShiftPlayKit.RaiseChanged();
+            yield return BoardPlayKit.WaitFor(() => plans.RevealTime > 0.2f, 3, "çizim başladı");
+            float at = plans.RevealTime;
+            ShiftPlayKit.RaiseChanged();
+            yield return null;
+            Assert.GreaterOrEqual(plans.RevealTime, at, "yenilenen fiş çizimi baştan başlatmaz");
+            CollectionAssert.Contains(SiginakDeskStore.LoadPlansSeen(sim.Record), room, "not çizim başlarken yazılır");
+            yield return BoardPlayKit.WaitFor(() => plans.Revealing == null, 3, "çizim bitti");
+            BoardPlayKit.Rig.Focus(SiginakPose.Desk);
+            yield return BoardPlayKit.WaitFor(() => !plans.IsOpen && !BoardPlayKit.Rig.InTransition, 10, "fiş kapandı");
+            BoardPlayKit.Rig.Focus(SiginakPose.Map);
+            yield return BoardPlayKit.WaitFor(() => plans.IsOpen && !BoardPlayKit.Rig.InTransition, 10, "ikinci bakış");
+            yield return BoardPlayKit.Frames(3);
+            Assert.AreEqual(((string)null, 1), (plans.Revealing, begun), "bir kez");
+            plans.Revealed -= count;
+        }
+
         [UnityTest]
         public IEnumerator Plans_OpenInTheBottomCorner_AndStayClearOfTheReport_InBothLanguages()
         {

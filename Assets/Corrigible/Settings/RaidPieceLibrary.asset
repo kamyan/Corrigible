@@ -37,7 +37,37 @@ MonoBehaviour:
   lootCrate: {fileID: 2939736771233385535, guid: 6ed1c77c1a138400fa93c584da5af42a, type: 3}
   lootCrateOpen: {fileID: 9150307381273185927, guid: c6fcc6ba3960f4d50bd24e5153852655, type: 3}
   carriedLoad: {fileID: 8291083570754378998, guid: bebd894b455184e96bde7d4479180cd5, type: 3}
+  carriedBodyAt: {x: 0.2, y: 0.45, z: 0.35}
+  shots:
+    machine: {r: 1, g: 0.27, b: 0.14, a: 1}
+    team: {r: 0.45, g: 0.95, b: 0.45, a: 1}
+    emp: {r: 0.36, g: 0.78, b: 1, a: 1}
+    shell: {r: 0.16, g: 0.15, b: 0.14, a: 1}
+    rope: {r: 0.4, g: 0.25, b: 0.11, a: 1}
+    steel: {r: 0.8, g: 0.83, b: 0.86, a: 1}
+    aimTime: 0.2
+    shotBase: 0.22
+    shotPerTile: 0.14
+    tossBase: 0.3
+    tossPerTile: 0.11
+    tossHeight: 0.9
+    lobBase: 0.42
+    lobPerTile: 0.09
+    lobHeight: 1.9
+    ropeBase: 0.14
+    ropePerTile: 0.1
+    reelPerTile: 0.13
+    ropeBack: 0.22
+    ropeWidth: 0.065
+    strikeWind: 0.1
+    strikeOut: 0.12
+    strikeBack: 0.2
+    strikeGap: 0.4
+    knockTime: 0.32
+    knockDistance: 0.17
+    knockTilt: 13
   rubble: {fileID: 2884673381055367629, guid: 927aa90a23279484bb5fd433a566ce26, type: 3}
+  person: {fileID: 391044715125240852, guid: 6b02ba523c436446abaf595714a7c5cc, type: 3}
   technician: {fileID: 5919176260454154254, guid: a7f958862ec0a4d8aac1cdd548da4c9f, type: 3}
   emp: {fileID: 1198252631382383207, guid: 4c0c9258c0a0d4ded90e87f5fbd6ad9c, type: 3}
   analyst: {fileID: 5578927519103705457, guid: e8d269b6943664e24b58e8678883862d, type: 3}
@@ -131,10 +161,11 @@ MonoBehaviour:
     machineActive: 2.6
     machineDone: {r: 0.24313726, g: 0.07450981, b: 0.0627451, a: 1}
     machineDoneSmoothness: 0.4
-    pawnDoneFront: {r: 0.37254903, g: 0.49803922, b: 0.44705883, a: 1}
+    pawnDoneFront: {r: 0.41568628, g: 0.5529412, b: 0.49411765, a: 1}
     pawnDoneBand: {r: 0.3019608, g: 0.33333334, b: 0.34509805, a: 1}
     pawnDoneBandMetallic: 0.4
     pawnDoneBandSmoothness: 0.5
+    pawnTurnedFront: {r: 0.6862745, g: 0.19215687, b: 0.14117648, a: 1}
     doorExitLamp: {r: 0.27450982, g: 1, b: 0.54901963, a: 1}
     doorLampGlow: 2.6
     stationLampOn: {r: 0.05882353, g: 0.3529412, b: 0.21960784, a: 1}
@@ -147,12 +178,6 @@ MonoBehaviour:
   tubeFallbackScale: {x: 0.5, y: 1.45, z: 0.5}
   debrisFallbackScale: {x: 1.15, y: 1.7, z: 1.15}
   weldArmFallbackScale: {x: 1.2, y: 0.35, z: 1.2}
-  fusePanel: {fileID: 5135400993243193018, guid: 118d9a5ca5cf1428abb51f74c485e645, type: 3}
-  antenna: {fileID: 5135400993243193018, guid: ad30b37b5ccfa42c998c85201ce43cf2, type: 3}
-  valve: {fileID: 5135400993243193018, guid: 5361cec9c262d400e93618225e9b153c, type: 3}
-  fusePanelFallbackScale: {x: 0.8, y: 0.7, z: 0.45}
-  antennaFallbackScale: {x: 0.4, y: 1.4, z: 0.4}
-  valveFallbackScale: {x: 0.9, y: 0.5, z: 0.9}
   turret: {fileID: 1426719047642775010, guid: 96b8773f0d6c0403582fd40c2cd7fba7, type: 3}
   decoy: {fileID: 8129958027088532710, guid: 2469c1f480114437dbc028e9818e58e0, type: 3}
   winch: {fileID: 3690654282582036917, guid: 58215e1bfb62442629547f50b2ea40fa, type: 3}
@@ -186,7 +211,6 @@ MonoBehaviour:
     cloudThin: {fileID: 2100000, guid: 9bddd7a21cb17461a8642a2924c8f4d0, type: 2}
     cloudSeed: 5
     troughSink: 0.1
-    nozzle: {fileID: 6298746228333803399, guid: 3968aea716f694af79b1afcac888ebc7, type: 3}
     lift: {fileID: 9017379421638197609, guid: 1dc7e62b2df1a4cf395ce70122d6e07b, type: 3}
     container: {fileID: 3481859360508490323, guid: 9222a4416c6964444b5859506561c4a0, type: 3}
     containerHanging: {fileID: 7513074445254651240, guid: f0734b6342b2e4a33b466864702df411, type: 3}
@@ -215,8 +239,6 @@ MonoBehaviour:
     edgeCap: 0.12
   shutter: {fileID: 2774769403681887417, guid: c5c7b9756cc324533a54eac423082b43, type: 3}
   shutterOpen: {fileID: 4481929986122089842, guid: 32132965e30454bb1a8a8ec72a12d57a, type: 3}
-  crateNiche: {fileID: 7413730988079734171, guid: edbaf05f53be341ebaaf1b1febc57c3e, type: 3}
-  crateNicheOpen: {fileID: 3742581471303194138, guid: 899ff08dd45884f8097b41b6b0fd7e5a, type: 3}
   holdJack: {fileID: 1669478313458702261, guid: 270baacc9c2a842eb8368156fb93efdb, type: 3}
   scentEmitter: {fileID: 8317664479661937023, guid: cd8fc282666fc46c6a13775f73cb8994, type: 3}
   emitterFallbackScale: {x: 0.45, y: 0.8, z: 0.45}
@@ -225,7 +247,7 @@ MonoBehaviour:
   barrierFallbackScale: {x: 0.9, y: 0.5, z: 0.9}
   gearLinePx: 3
   decoyPathAlpha: 0.6
-  barkAlpha: 0.18
+  areaPaint: {r: 0.08, g: 0.6, b: 0.32, a: 0.6}
   hazardCloud: {r: 0.99, g: 0.99, b: 1, a: 1}
   hazardCloudEdge: {r: 0.45, g: 0.54, b: 0.62, a: 1}
   hazardGas: {r: 0.85, g: 0.66, b: 0.05, a: 1}

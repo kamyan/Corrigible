@@ -54,13 +54,11 @@ namespace Corrigible.Desk.Bridge
             {
                 case Baskin.ActAmbush:
                 {
-                    var line = preview.Line ?? new List<Baskin.Pt>();
-                    o.Strokes.Add(new MoveStroke { Points = new[] { P(u.X, u.Y) }.Concat(line).ToArray(), Color = "good", Dashed = true });
-                    var at = line.Count > 0 ? line[0] : P(x, y);
-                    o.Labels.Add(new MoveLabel { X = at.X, Y = at.Y, Text = Loc.T("PUSU"), Color = "ink.green" });
-                    o.Rows.Add(Row("ic_bolt_s", Loc.F("Pusu hattı: {0} kare", line.Count), true));
-                    o.Rows.Add(Row("ic_bolt_s", Loc.T("Makine evresinde hatta duran ilk makine −1")));
-                    o.Rows.Add(Row("ic_x_s", Loc.T("Bu tur yetenek kullanılamaz")));
+                    // Pusunun kareleri (kitin menzili) boyanır; yönü yoktur
+                    foreach (var p in preview.Line ?? new List<Baskin.Pt>()) o.Area.Add(p.Y * Baskin.N + p.X);
+                    o.Labels.Add(new MoveLabel { X = u.X, Y = u.Y, Text = Loc.T("PUSU"), Color = "ink.green" });
+                    o.Rows.Add(Row("ic_bolt_s", Loc.F("Menziline giren makineye vurur: {0}", string.Join(" / ", Baskin.AmbushKits(u).Select(k => RaidDataSource.AbilityName(k, false)))), true));
+                    o.Rows.Add(Row("ic_x_s", Loc.T("Vurursa sonraki tur kit kullanılmış sayılır")));
                     break;
                 }
                 case Baskin.ActRush:

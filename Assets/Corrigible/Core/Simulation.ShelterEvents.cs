@@ -61,7 +61,7 @@ namespace Corrigible.Core
         void SetupShelterEvents()
         {
             if (Board == null) return;
-            Board.ShelterEvents = new ShelterEventState { NextEventShift = S.Day + Math.Max(1, B.eventGapMin) };
+            Board.ShelterEvents = new ShelterEventState { NextEventShift = Math.Max(S.Day + Math.Max(1, B.eventGapMin), B.eventFirstDay) };
         }
 
         int BoardAliveCount => Board.People.Count(p => p.Alive);

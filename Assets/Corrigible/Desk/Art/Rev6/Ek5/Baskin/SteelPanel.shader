@@ -4,7 +4,7 @@
 // çözünürlükte bir ekran pikseli.
 //   TEXCOORD0  yerel yer (px, orta 0, y yukarı) ve yarı boy
 //   TEXCOORD1  x yarıçap, y çerçeve kalınlığı, z çerçeve yolunun içeri payı, w tür 0 (gövde)
-//              x yarıçap, y Gauss σ, z 0 gölge / 1 parıltı (zeminden açık)   , w tür 1 (gölge)
+//              x yarıçap, y Gauss σ, z 0 gölge / 1 parıltı (zeminden açık) / 2 yalnız kutunun dışında hale, w tür 1 (gölge)
 //              x yarığın yarı eni, yz yarığın yarı vektörü                   , w tür 2 (vida; yarıçap yarı boydan)
 //              x yarıçap (0: keskin köşe), y çizgi kalınlığı, z yolun payı   , w tür 3 (yalnız çizgi)
 //   TEXCOORD2  xyz renkler (sRGB, 24 bit paketli): gövdede üst, alt, çerçeve; vidada gövde, yarık; w doğrusal karışım üssü
@@ -170,6 +170,8 @@ Shader "Corrigible/UI/SteelPanel"
                 else if (i.form.w < 1.5)
                 {
                     a = Blur(p, h, i.form.x, i.form.y);
+                    // Hale kutunun içini boyamaz
+                    if (i.form.z > 1.5) a *= (1 - Cover(RoundRect(p, h, i.form.x), px));
                     rgb = i.inkA.rgb;
                 }
                 else if (i.form.w < 2.5)

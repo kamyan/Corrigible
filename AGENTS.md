@@ -35,6 +35,7 @@ değiştirmeden önce yedekle. Kod yorumlarındaki ve belgelerdeki `Docs/…` ay
 | `../Docs/KABUL-OLAYLAR-VE-SONLAR-TASARIMI.md` | Aday seçimi, sığınak olayları ve yeni sonlar (ifşa, terk, son şalter, zaferin tonu): tasarım, Core tasarımı, testler ve bot ölçümü, uygulama aşamaları, geliştirici kararları (§11) |
 | `../Docs/TESIS-BASKINLARI-TASARIMI.md` | Tesis baskınları (aşama 0–18 uygulandı; tesis oyunun tek baskın kipi; Ek 5'ten beri baskın tek oda; kayıt 27'den beri tur sınırı yok, üç telsiz istasyonu korunur; sahadaki sızmacı varsayılan açık; denge hedefleri §11.6'da). Tek odalı baskın, on iki imza makinesi, bina planı, hamleler ve ekipman, önlem defteri, kalıcı tahta, tek odalı savunma, Katar ve Yalpa, kişisel unvanlar ve sahadaki sızmacı. Uygulama ve geliştirici kararları §12 ve §14 |
 | `../Docs/KAPI-BELGELERI-VE-YZ-MEKANLARI-TASARIMI.md` | Dışarıdan gelen belgeler (olay tutanağı, sunucu ödülü) önce kapı panosuna gelir, bırakılınca EVRAK'a iner (§A, uygulandı); VERITY dışındaki YZ'lerin mekân ve kural önerileri ve Mars finalinin şartı (§B, son liste B.9; robot kol, yürüyen yol, asansör, varil, döküm oluğu, su basmış bölme, kereste, soğuk koridor, istif ve Mars finali uygulandı) |
+| `../Docs/ILK-SAATLER-PLANI.md` | Yazısız ilk saatler planı (25 Aralık 2026, onaylı): beş kural, vardiya vardiya keşif, beş aşama; hepsi uygulandı: 1 (odanın tek işareti), 2 (baskının tek işareti), 3 (sakin ilk oda), 4 (panonun dersleri, kapı sırası), 5 (ilk olay V.006, işaret sesleri); görünüş 26 Aralık 2026'da `UI_Rev6/SonSalter_IlkSaatler` paketinden geldi |
 | `../Docs/OGRETICI-TASARIMI.md` | Öğretici **kaldırıldı** (22 Aralık 2026, geliştiricinin isteği): rehber, eğitim odası, İLK KEZ notları ve menüdeki REHBERLİ / REHBERSİZ seçimi yok; YENİ HAREKÂT doğrudan başlar. Belge yalnız kaldırma notu; ayrıntı `../Docs/DURUM.md` → "Öğretici kaldırıldı" |
 | `../Docs/MARS-FINALI-TASARIMI.md` | Mars finali (28 Kasım 2026): son şalter 12/12'de açılır ve LODESTAR'ın yörünge istasyonunu açar (üç kanat, çekirdek), ağırlıksızlık ve güneş fırtınası (`yorunge`), İtki dronu, finalde İFŞA her vardiya +1; ÇEKİLME/TAHLİYE kalktı; kayıt 23 |
 | `../Docs/UI_Rev6/BRIEF_rev6.md` | Claude Design brifi (24 Kasım 2026): menü, komuta odası ve baskın tahtasının bugünkü hâli, istenen tasarım, kısıtlar; ekleri `ekler/` |
@@ -51,11 +52,11 @@ değiştirmeden önce yedekle. Kod yorumlarındaki ve belgelerdeki `Docs/…` ay
 ## Baskın ve pano kuralları (kayıt 28, 21 Aralık 2026)
 
 - **Roller yok (kayıt 28).** Teknisyen, EMP uzmanı ve Analist kalktı. Panoda tek başlık BASKIN KADROSU; kadro üç cep (`PlanningBoardData.FieldJobs`
-  `tek/emp/ana` artık yalnız cep kimliği), 3 kişi şart, kit şart değil. Baskında kadro tek birim türüdür (`Baskin.FieldType = "saha"`); taşta ve
-  kartta kişinin adının baş harfi (`Baskin.UnitInitial`), seçim tuşu cep sırası 1–3 (`Baskin.UnitKey`).
+  `tek/emp/ana` artık yalnız cep kimliği), 3 kişi şart, kit şart değil. Baskında kadro tek birim türüdür (`Baskin.FieldType = "saha"`); tahtada kişinin
+  figürü, kartta adının baş harfi (`Baskin.UnitInitial`), seçim tuşu cep sırası 1–3 (`Baskin.UnitKey`).
 - **Yetenek taşınan kitten gelir** (`Baskin.AbilitiesOf`, `PlanningBoardData.KitAbility`): `kit_tek` **Levye** → Sabotaj, `kit_emp` **EMP kiti** → EMP
   atışı, `kit_ana` **Kanca** → Kanca (hedefi kullananın yanına kadar çeker). Kişi en çok üç eşya taşır (`MaxItems`), aynı türden ikisini ve iki
-  yardımcı ekipmanı taşımaz. İkmal görevinde kasanın bitişiğindeki herkes İkmal alma ile kasayı açar; menfezden herkes geçer (köpek geçmez); EMP hücresi yalnız EMP kiti taşıyanda işler. T/E/A ustalıkları tek SAHA ustalığı (`FieldSubject`).
+  yardımcı ekipmanı taşımaz. İkmal görevinde kasanın bitişiğindeki herkes İkmal alma ile kasayı açar; menfezden herkes geçer (köpek geçmez). EMP hücresi 25 Aralık 2026'da kalktı: panoda `emp_cell` emri olan kayıt yüklenmez (`SaveStore.RetiredRecipes`). T/E/A ustalıkları tek SAHA ustalığı (`FieldSubject`).
 - **Kapı otomatik çıkarmaz (22 Aralık 2026).** Kaçışta kapı karesine gelen kişi kapıda durur; kişi kartının en üstündeki Çık satırıyla
   (`Baskin.CanEnterGate`, `EnterGate`, `RaidViewModel.ExitRow`) çıkar. Taşıyan gövdeyle kapıda durur, Çık ikisini çıkarır; köpek de Çık ile
   çıkar. Kapıda çıkmayan varken EMRİ İLET onay ister. Menfez ucuna yürüyen, yeteneğini kullanmadıkça aynı tur geçer (`Unit.VentStep`). Saldırıda
@@ -97,6 +98,37 @@ değiştirmeden önce yedekle. Kod yorumlarındaki ve belgelerdeki `Docs/…` ay
   vurulan sarsılır; saldırı sürerken o makinenin nişan hattı gizlenir (`RaidIntentLayer.Arrow.Hide`); kancanın halatı uzar ve çeker (`RaidBoard3D.Strikes`, `RaidShotStyle`). Baskında ekrana gelen her telsiz satırı
   `SoundBank.raidVoices`'tan (`Assets/RadioSounds`) rastgele bir klip çalar (`Sfx.RadioVoice`); arka plan sesi yine yok. Bulutun tavan memesi
   çizilmez, zemin işareti kalır.
+- **İnsan figürleri (25 Aralık 2026, yalnız görünüş).** Tahtada harf taşı yok: kadro kişisi, adsız uzman ve taraf değiştiren kişi kendi başı, elinde
+  kiti ve hâlini anlatan duruşuyla çizilir (`RaidFigure`, `Rev3Raid/Pawn_Figur.prefab`, `Settings/RaidFigureSet.asset`). Duruş, yük, sargı ve eldeki
+  kit her eşitlemede durumdan okunur (`RaidFigure.Read`), kendi sayacı yoktur. Köpeğin iki duruşu `RaidPoseSwap`. Kadroya kişi eklenirse
+  `kadro_figur.json` ve baş modeli de gerekir; ardından **Corrigible > Rev6 > Figür takımını kur**. Ayrıntı
+  `../Docs/UI_Rev6/SonSalter_InsanFigurleri/rapor.md`.
+- **Hamle penceresi ve arka plan paraziti (25 Aralık 2026, yalnız sunum).** Kişi kartında üstünde durulan hamlenin canlandırmalı penceresi
+  (`RaidMovePopupView`, `RaidMoveInfoText`, `Settings/RaidMoveClips.asset`). Yeni hamle ya da değişen figür: Baskin.unity tek başına Play'de,
+  **Corrigible > Baskın > Hamle canlandırmalarını çek**. Arka planda geçişin yeşil paraziti akar (`RaidCrtStatic`, `CrtStatic.shader`; sesi yok).
+  Tarif defterinin her sayfası ne işe yaradığını ve nasıl kullanıldığını yazar (`RecipeGuideText`): kural değişirse metni de güncelle.
+- **Odanın tek işareti (25 Aralık 2026, yalnız sunum; `../Docs/ILK-SAATLER-PLANI.md`, aşama 1).** Boş anda yalnız sıradaki işin nesnesi yanar, 20 sn'de kımıldar, 45 sn'de teleks
+  tek cümle basar (`DeskJobFinder`, `CueClock`, `SiginakCue`; `deskCue.*`). Kapı, EVRAK ya da kuşatma lambası yanarken işaret yok; iki kez yapılan iş geç yanar. Yönerge yazma,
+  hiçbir şeyi kilitleme. Yeni oyuncu işi eklersen `DeskJobFinder`'a da ekle (`DeskCuePlayTests` sekiz vardiyada tek işareti sınar).
+- **Baskının tek işareti (25 Aralık 2026, yalnız sunum; aynı plan, aşama 2).** İlk kişi seçili gelir; sıradaki iş (düşen arkadaş, kasa, hedef, kapı, sıradaki kişi, EMRİ İLET) yanar,
+  40 sn'de kımıldar, 90 sn'de ekip telsizden tek cümle söyler (`RaidJobFinder`, `RaidCue`; `hud.ek5.cue.*`). EMRİ İLET yalnız işi kalan kişi için onay ister (`RaidJobFinder.HasWork`);
+  yerde biri varken son kişinin Çık'ı da. Yeni hamle ya da görev eklersen `RaidJobFinder`'a da ekle (`RaidCueTests`, `RaidCuePlayTests`).
+  26 Aralık: ilk baskın üçer saniyelik, onaysız üç adımla açılır (`RaidCue.Tour`, `RaidGuidePopupView`, `hud.ek5.tour`); sonra her tür işaret baskında toplam 3 sn yanar.
+- **Pusu kitle vurur (26 Aralık 2026).** Yönü ve hattı yok: kitin normal menziline giren makineye makine evresinde o kit vurur (`FireAmbush`). Kurmak bedava; vurursa kit sonraki tur
+  kullanılmış sayılır (`Unit.Fired`). Yeni yetenek eklersen `AmbushTiles` ile `Targets` aynı menzili vermeli; canlandırması kite göredir (`pusu_<kit>`).
+- **Sakin ilk oda (25 Aralık 2026; aynı plan, aşama 3).** `GameController.NewGame()` tohumu `CalmSeeds`'ten (256 ölçülmüş tohum) alır: ilk odanın yolu kısa, ilk turda az nişan, ilk aday
+  grubu V.005'te. Verilen tohum ve kayıtlar değişmez. Oda, baskın kuralı ya da denge değişince `CalmSeedTests` kırılırsa havuzu `CalmSeedTests.Generate` ile yeniden üret. Kayda tohumla
+  bağlanan yeni bir dosya eklersen `SaveStore.SeedsOnDisk`'e de yaz.
+- **Panonun dersleri ve kapı sırası (25 Aralık 2026, yalnız sunum; aynı plan, aşama 4).** Zırh, Gözetim ve Gelişim ihtiyaç doğunca panoda yanar (`DeskJobFinder.Lesson`, `BoardCue`,
+  `CueFrame`); yanıtsız kalan ders o vardiya, iki kez yapılan ders hiç çıkmaz. Kapıda çekmece, satır, KARAR ve çekmecenin kolu sırayla çağrılır. Çekmecede tek belge durur: olay ödülden
+  önce (`SiginakServerReward.EventFirst`). `CueSpot` sayıları sahnede saklıdır, yenisini yalnız sona ekle. Teleks cümlesi en çok 52 (İngilizce 56) karakter.
+- **İlk olay V.006 ve işaret sesleri (25 Aralık 2026; aynı plan, aşama 5).** `Balance.eventFirstDay` yeni harekâtın ilk olağan olayını V.006'dan önce açmaz: değer yalnız `BalanceConfig.asset`'te 5,
+  C# varsayılanı 0 kalır (alansız eski kayıt aynı oynansın). İşaretin sesi `CueSound`'dan, çarpanı temadan (`deskCue.sound.*`, `hud.ek5.cue.sound.*`); klip değişirse çarpanı ayarla
+  (`CueSoundTests`). Yeni işi ya da dersi `NewCampaign_FollowingTheCue_MeetsThePlansCalendar`'la sına.
+- **Belge çekmecesi (25 Aralık 2026, yalnız sunum).** Kapalı kutu, buzlu cam, mille bağlı kol (`belge_cekmecesi.prefab`). Tek hareket tablanındır: kol ve kapak
+  `PassDrawer.Advance`'ta ondan hesaplanır, onlara ayrı canlandırma ekleme. Kola tık ile öne tık aynıdır (`SiginakPassDrawer.Toggle`); karardan sonra kamera K8D'de kalır
+  (`DocReadFocus.Sync`). Değerler `admission.docDrawer.*`; ele alınan kâğıtta çekmecenin ışığı söner
+  (`belge_cekmecesi_isigi.png`: ışık değişirse `Tools/ek4/cekmece_isigi_olc.cs.txt` ile yeniden ölç). Ayrıntı `../Docs/UI_Rev6/SonSalter_BelgeCekmecesi/rapor.md`.
 - **Ses (24 Aralık 2026).** Komuta odasında ve baskında tek müzik çalar: `SoundBank.gameMusic` (parçayı geliştirici Inspector'da seçer, testler adını sınamaz; `gameMusicVolume`),
   filtresiz, baskında kısılmadan (`AudioDirector`: Music ve Grit iki döngü kaynağı; Grit baskında susar). Baskında arka plan sesi yok:
   telsiz hışırtısı, bina uğultusu ve bölge yatakları (`LoopCue`, `Sfx.RaidSite`, `SoundBank.sites`) kalktı; yeniden ekleme.

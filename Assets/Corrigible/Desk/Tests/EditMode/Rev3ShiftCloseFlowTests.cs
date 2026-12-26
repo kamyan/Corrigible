@@ -81,7 +81,7 @@ namespace Corrigible.Desk.Tests
             {
                 new SlipFieldRow { role = "tek", name = "Ayla", items = { "kit_tek", "armor" } },
                 new SlipFieldRow { role = "emp" },
-                new SlipFieldRow { role = "ana", name = "Kerem", items = { "emp_cell" } },
+                new SlipFieldRow { role = "ana", name = "Kerem", items = { FacilityGear.Wire } },
             },
             shelter =
             {
@@ -313,7 +313,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("Ayla", f7.field[0].name);
             CollectionAssert.AreEqual(new[] { "kit_tek", "armor" }, f7.field[0].items);
             Assert.IsTrue(string.IsNullOrEmpty(f7.field[1].name), "boş cep (JsonUtility null → boş dizgi)");
-            CollectionAssert.AreEqual(new[] { "emp_cell" }, f7.field[2].items);
+            CollectionAssert.AreEqual(new[] { FacilityGear.Wire }, f7.field[2].items);
             Assert.AreEqual(PlanningBoardData.DevelopMove, f7.shelter[0].job, "gelişim yuvası");
             Assert.AreEqual("rest", f7.shelter[1].job);
             Assert.AreEqual(SlipPersonState.Restricted, f7.shelter[1].state);
@@ -334,6 +334,14 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(0, old.Count);
             Assert.AreEqual(1, SiginakDeskStore.LoadTelex(record).Count);
             Assert.AreEqual("Map", SiginakDeskStore.LoadPose(record));
+            Assert.AreEqual((-1, -1), SiginakDeskStore.LoadGauges(record), "göstergelerin alanı yok: geçmişinden bulunur");
+            Assert.IsNull(SiginakDeskStore.LoadPlansSeen(record), "planların alanı yok: bilinen her plan görülmüş");
+
+            SiginakDeskStore.Save(record, telex, null, "Desk", null, (1, 0), new[] { "weu_2" });
+            Assert.AreEqual((1, 0), SiginakDeskStore.LoadGauges(record));
+            CollectionAssert.AreEqual(new[] { "weu_2" }, SiginakDeskStore.LoadPlansSeen(record));
+            SiginakDeskStore.Save(record, telex, null, "Desk", null, (0, 0), new string[0]);
+            Assert.AreEqual(0, SiginakDeskStore.LoadPlansSeen(record).Count, "boş liste alanın yokluğu değildir");
 
             // Arşivsiz çağrı (eski imza) boş arşiv yazar
             SiginakDeskStore.Save(record, telex, null, "Desk");
@@ -457,7 +465,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(sw.LockLine);
 
             // D1-A: girdisiz iş emri planı bozar → kilit, uzun satır Core'un iletisi (önbellek komut / yükleme / dilde tazelenir)
-            Assert.IsTrue(game.ExecuteBoardCommand(s => s.QueueProduction("emp_cell")).Ok);
+            Assert.IsTrue(game.ExecuteBoardCommand(s => s.QueueProduction("kit_emp")).Ok);
             string issue = game.Sim.BoardPlanCheck();
             Assert.IsNotNull(issue, "girdisiz emir");
             close.Restore();

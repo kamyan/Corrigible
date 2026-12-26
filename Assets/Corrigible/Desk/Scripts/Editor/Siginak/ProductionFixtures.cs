@@ -39,8 +39,8 @@ namespace Corrigible.Desk.EditorTools
 
         /// <summary>
         /// Fikstür adları: <c>durdu_aclik</c>, <c>durdu_depo</c> (DURDU + neden), <c>eksik</c> (metal 2, "eksik: 1 kumaş"), <c>fis8</c>
-        /// (8 fiş, <c>ChipCap</c>), <c>en_uzun</c> (bu dilin en uzun tarif adı TARİF kutusunda), <c>ilerleme</c> (iki vardiyalık EMP
-        /// hücresi 1/2), <c>yeni</c> (YENİ + kayış), <c>tasarim</c> (K4t; Ek 5 · F0: iş emri, depo, cepler ve sayılar gerçek oyunun; sunumda yalnız
+        /// (8 fiş, <c>ChipCap</c>), <c>en_uzun</c> (bu dilin en uzun tarif adı TARİF kutusunda), <c>ilerleme</c> (iki vardiyalık iş
+        /// 1/2; oyunda temel tarifler tek vardiyadır, süre yalnız bu sunum kopyasında 2), <c>yeni</c> (YENİ + kayış), <c>tasarim</c> (K4t; Ek 5 · F0: iş emri, depo, cepler ve sayılar gerçek oyunun; sunumda yalnız
         /// seçili kişi <see cref="DesignSelected"/>, onun kefilli dosya satırları ve <see cref="DesignNew"/>'in YENİ etiketi).
         /// </summary>
         public static readonly string[] Names = { "durdu_aclik", "durdu_depo", "eksik", "fis8", "en_uzun", "ilerleme", "yeni", "tasarim" };
@@ -64,6 +64,7 @@ namespace Corrigible.Desk.EditorTools
             var config = AssetDatabase.LoadAssetAtPath<BalanceConfig>(BalancePath);
             var balance = config != null ? config.CreateRuntimeCopy() : new Balance();
             balance.planningBoardEnabled = true;
+            balance.eventFirstDay = 0; // tarifler ve kareler ilk olayın V.003'te gelebildiği takvimle kilitli
             tune?.Invoke(balance);
             var sim = Simulation.NewGame(seed, balance);
             sim.EnableAutomaticProduction();
@@ -190,7 +191,8 @@ namespace Corrigible.Desk.EditorTools
                 }
                 case "ilerleme":
                 {
-                    var emp = s.Recipes.Where(r => r != null && r.Turns > 1).OrderBy(r => r.Index).FirstOrDefault() ?? Recipe(s, "emp_cell");
+                    var emp = s.Recipes.Where(r => r != null && r.Turns > 1).OrderBy(r => r.Index).FirstOrDefault();
+                    if (emp == null) { emp = Recipe(s, "kit_emp"); emp.Turns = 2; emp.TurnsLine = PlanningBoardSnapshotBuilder.TurnsLine(2); }
                     int done = Mathf.Max(1, emp.Turns - 1);
                     s.Order = Order(s, emp, OrderState.Started,
                         Loc.F("{0} · girdiler ödendi · {1}/{2} · üretici: {3}", PlanningBoardSnapshotBuilder.Lowered(emp.Name, lang), done, emp.Turns, Maker(s)), done);

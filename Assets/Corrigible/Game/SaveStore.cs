@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Corrigible.Core;
 using UnityEngine;
@@ -26,6 +27,34 @@ namespace Corrigible.Game
         }
         public static string SavePath => Path.Combine(StorageDirectory, "liberation_savegame.json");
 
+        /// <summary>Kaydın yanındaki sunum dosyaları (masa notları ve pano yerleşimi); harekâtı tohumundan tanırlar.</summary>
+        public const string DeskNotesName = "liberation_desk.json", BoardLayoutName = "planning_board_layout.json";
+
+        /// <summary>Tohumun iki dosyadaki alan adı (kayıt ve masa notları "seed", pano yerleşimi "Seed").</summary>
+        [Serializable]
+        sealed class SeedOnly { public uint seed, Seed; }
+
+        /// <summary>
+        /// Diskteki kaydın ve yanındaki sunum dosyalarının tohumları. Bu dosyalar harekât bitince silinmez: aynı tohumu alan yeni harekât
+        /// eskisinin teleks satırlarını, fişlerini ve pano yerleşimini devralırdı (<see cref="GameController.NewGame"/> bu tohumları atlar).
+        /// </summary>
+        public static HashSet<uint> SeedsOnDisk()
+        {
+            var seeds = new HashSet<uint>();
+            foreach (string path in new[] { SavePath, Path.Combine(StorageDirectory, DeskNotesName), Path.Combine(StorageDirectory, BoardLayoutName) })
+            {
+                try
+                {
+                    if (!File.Exists(path)) continue;
+                    var s = JsonUtility.FromJson<SeedOnly>(File.ReadAllText(path));
+                    if (s != null) seeds.Add(s.seed != 0 ? s.seed : s.Seed);
+                }
+                // Okunamayan dosyayı sahibi de okuyamaz: tohumu karışmaz
+                catch (Exception) { }
+            }
+            return seeds;
+        }
+
         /// <summary>
         /// KOS aşama 7'de silinen eski kabul komutları. Olaylar açıkken hiç kaydedilmezlerdi; olaylar kapalı oynanmış bir sürüm 17
         /// geliştirme kaydında bulunabilirler ve <see cref="Replay"/> onları artık tanımaz (kayıt başka oyuna dönerdi). Böyle kayıt
@@ -33,12 +62,15 @@ namespace Corrigible.Game
         /// </summary>
         static readonly string[] RetiredCommandKinds = { "inspectApplicant", "decideApplicant", "reviewResident", "restrictResident", "dismissResident" };
 
-        /// <summary>Kayıt aşama 7'de silinen bir kabul komutu taşıyor mu.</summary>
+        /// <summary>Oyundan kalkan tarifler (EMP hücresi, 25 Aralık 2026): bunun iş emrini taşıyan kayıt yeniden oynatılınca başka oyuna dönerdi.</summary>
+        static readonly string[] RetiredRecipes = { "emp_cell" };
+
+        /// <summary>Kayıt silinen bir komut (aşama 7'nin kabul komutları) ya da kalkan bir tarifin iş emrini taşıyor mu.</summary>
         public static bool HasRetiredCommand(GameRecord rec)
         {
             if (rec?.commands == null) return false;
             foreach (var c in rec.commands)
-                if (c != null && Array.IndexOf(RetiredCommandKinds, c.kind) >= 0) return true;
+                if (c != null && (Array.IndexOf(RetiredCommandKinds, c.kind) >= 0 || c.kind == "board_queue" && Array.IndexOf(RetiredRecipes, c.a) >= 0)) return true;
             return false;
         }
 

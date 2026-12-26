@@ -14,7 +14,7 @@ namespace Corrigible.Desk.Tests
 {
     /// <summary>
     /// Rev6 Aşama 3 · K4 (3.24 + S73) kaydedilmiş DeskGame: büyüyen pano (iç alan 1430 × 820 mm) odaya sığar ve K4 kamerasında bütün olarak
-    /// teleks şeridinin üstünde (≈ 1,235 px/mm); EĞİTİM ve 6. kit kalıntıları silindi; KARAKTER GELİŞTİRME bandı ve iki yuvası, iş emrinin
+    /// teleks şeridinin üstünde (≈ 1,235 px/mm); EĞİTİM ve fazla kit yığını kalıntıları silindi; KARAKTER GELİŞTİRME bandı ve iki yuvası, iş emrinin
     /// dört girdi yuvası ve çıktı kutusu bağlı ve yerlerinde; kart prefab'larının kit simgeleri KitKinds sırasında. Yazılar örnek veriyle
     /// ölçülür: gelişim kâğıtları ve plakalar K4'te, iş emri formu "K4 yakın"da ≥ 14 px (SiginakTextScan kuralı). Sahne boş sahnede
     /// eklemeli açılır, kaydedilmeden kapanır.
@@ -158,7 +158,7 @@ namespace Corrigible.Desk.Tests
             foreach (var path in built.Values) Assert.IsTrue(System.IO.File.Exists(path), path + " kurucunun listesinde ama yok");
 
             var names = model.GetComponentsInChildren<Transform>(true).Select(t => t.name).ToList();
-            foreach (var gone in new[] { "Slot_egit", "TXT_P_egit", "TXT_S_egit", "Topics", "TXT_Topics", "Kit_5", "TXT_Count_5" })
+            foreach (var gone in new[] { "Slot_egit", "TXT_P_egit", "TXT_S_egit", "Topics", "TXT_Topics", "Kit_4", "TXT_Count_4", "Kit_5", "TXT_Count_5" })
                 CollectionAssert.DoesNotContain(names, gone, gone + " silindi");
             Assert.IsTrue(model.Slots.All(s => s != null), "Rev3Model.slots'ta boş öğe yok");
             Assert.IsTrue(model.Anchors.All(a => a != null), "Rev3Model.anchors'ta boş öğe yok");
@@ -767,12 +767,12 @@ namespace Corrigible.Desk.Tests
                 Assert.IsNotNull(go, prefab);
                 var comp = go.GetComponentInChildren(type, true);
                 var p = new SerializedObject(comp).FindProperty(field);
-                Assert.AreEqual(BoardLayout.KitKinds.Length, p.arraySize, prefab + "." + field + " beş eleman (kayıt 24)");
+                Assert.AreEqual(BoardLayout.KitKinds.Length, p.arraySize, prefab + "." + field + " dört eleman");
                 for (int i = 0; i < p.arraySize; i++)
                 {
                     var sprite = p.GetArrayElementAtIndex(i).objectReferenceValue;
                     Assert.IsNotNull(sprite, prefab + "." + field + "[" + i + "]");
-                    Assert.AreEqual("picto_" + BoardLayout.KitKinds[i], sprite.name, prefab + "." + field + "[" + i + "]: EMP hücresi kendi piktogramıyla");
+                    Assert.AreEqual("picto_" + BoardLayout.KitKinds[i], sprite.name, prefab + "." + field + "[" + i + "]: çıktı kendi piktogramıyla");
                 }
             }
         }

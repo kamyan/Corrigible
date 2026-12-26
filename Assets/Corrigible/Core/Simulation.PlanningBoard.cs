@@ -11,7 +11,7 @@ namespace Corrigible.Core
         internal bool BoardMayAdvance => Board == null || Board.Filing;
 
         /// <summary>
-        /// Tarif defteri: baştan açık altı tarif, ardından sunucu ödülüyle açılan temel ekipman tarifleri açılış
+        /// Tarif defteri: baştan açık dört tarif (EMP hücresi 25 Aralık 2026'da kalktı), ardından sunucu ödülüyle açılan temel ekipman tarifleri açılış
         /// sırasıyla (<see cref="FacilityState.Recipes"/>; tesis aşama 8). Eski sayfaların dizini kaymaz; açılan tarif harekât boyunca
         /// kapanmaz. Cevap tarifleri (aşama 10) yeni sayfa açmaz: önlem defteri açıkken temel tarifin sayfası aynı dizinde, aynı kimlikle
         /// cevaba dönüşür (<see cref="AnswerPage"/>; Söküm anahtarı Levye'nin sayfasını). Kilitli tarif listede olmadığı için
@@ -24,7 +24,6 @@ namespace Corrigible.Core
                 var list = new List<BoardRecipe>
                 {
                     Recipe("armor", Loc.T("Zırh plakası"), "armor", B.boardArmorTurns, "metal", B.boardArmorMetal, "kumas", B.boardArmorCloth),
-                    Recipe("emp_cell", Loc.T("EMP hücresi"), "emp_cell", B.boardEmpTurns, "metal", B.boardEmpMetal, "devre", B.boardEmpCircuits),
                     // Saha kitleri (kayıt 28): Levye, EMP kiti, Kanca; kişi kaybı defterdeki sayfaları kapatmaz.
                     KitRecipe("kit_tek", PlanningBoardData.EquipmentName("kit_tek")),
                     KitRecipe("kit_emp", PlanningBoardData.EquipmentName("kit_emp")),
@@ -699,8 +698,7 @@ namespace Corrigible.Core
         public BoardEquipment AddBoardEquipment(string kind, string ownerId = null, bool bound = false)
         {
             if (Board == null || (!bound && BoardDepotCount >= B.boardEquipmentCapacity)) return null;
-            var equipment = new BoardEquipment { Id = "esya-" + (Board.NextEquipmentId++).ToString(CultureInfo.InvariantCulture), Kind = kind, OwnerId = ownerId, Bound = bound,
-                Charges = kind == "emp_cell" ? Math.Max(1, B.boardEmpCellCharges) : 1 };
+            var equipment = new BoardEquipment { Id = "esya-" + (Board.NextEquipmentId++).ToString(CultureInfo.InvariantCulture), Kind = kind, OwnerId = ownerId, Bound = bound };
             Board.Equipment.Add(equipment);
             return equipment;
         }

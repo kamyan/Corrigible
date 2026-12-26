@@ -273,7 +273,7 @@ namespace Corrigible.Desk.Tests
                         Assert.AreEqual(FacilityGearText.Name(kind), FacilityMoveText.Name(B, actor, kind), "devir");
                     }
                     foreach (var (gear, _) in Kits) { Gear(t, gear, 1); texts.Add(FacilityGearText.GearLine(B, t)); }
-                    foreach (var type in new[] { "dron", "bakim", "havan", "bomba", "kilit", "kalkan", "cogalt", "zdron" }) texts.Add(FacilityGearText.CommandDetail(type));
+                    foreach (var type in new[] { "dron", "bakim", "havan", "bomba", "kilit", "kalkan", "cogalt", "zdron", "alev", "capa" }) texts.Add(FacilityGearText.CommandDetail(type));
                     for (int d = 0; d < 4; d++) texts.Add(FacilityGearText.DirName(d));
                     texts.Add(FacilityGearText.CaptiveText(B, m));
                     texts.Add(FacilityGearText.DeviceTurnsText(g));

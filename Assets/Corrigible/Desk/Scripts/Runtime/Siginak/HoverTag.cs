@@ -62,6 +62,8 @@ namespace Corrigible.Desk
         float since;
         string shownTitle, shownLine, shownLine2;
         bool anchored, immediate;
+        /// <summary>Kâğıt noktanın üstünde ortalı durur, alt kenarı bu kadar yukarıda (px); eksi ise imlecin yanındaki yerleşim.</summary>
+        float above = -1;
         Vector2 anchor;
         // Placer'ın seçtiği yer ve hangi boy için seçildiği (boy değişince yeniden sorulur)
         Vector2 placedSize;
@@ -101,6 +103,13 @@ namespace Corrigible.Desk
         /// </summary>
         public void ShowAt(IHoverSource target, Vector2 screen, bool now) => Open(target, true, screen, now);
 
+        /// <summary>Etiketi hemen açar: noktanın üstünde yatayda ortalı, alt kenarı <paramref name="gap"/> px (1080p) yukarıda (göstergelerin bilgi kâğıdı).</summary>
+        public void ShowAbove(IHoverSource target, Vector2 screen, float gap)
+        {
+            Open(target, true, screen, true);
+            above = gap;
+        }
+
         /// <summary>
         /// Açık ya da gecikmesini bekleyen etiketin ekran noktasını gecikmeyi yeniden başlatmadan günceller (sürüklenen kartın
         /// bırakma önizlemesi imleçle birlikte gider). Etiketin sahibi <paramref name="target"/> değilse hiçbir şey yapmaz.
@@ -129,6 +138,7 @@ namespace Corrigible.Desk
             anchored = atPoint;
             anchor = screen;
             immediate = now;
+            above = -1;
         }
 
         static float Delay
@@ -282,11 +292,22 @@ namespace Corrigible.Desk
             var area = (RectTransform)canvas.transform;
             float scale = canvas.scaleFactor;
             Vector2 cursor = point / scale;
+            if (above >= 0 && layoutDirty)
+            {
+                // Tek seferlik yer: yazının boyu bilinmeden ortalanmaz
+                LayoutRebuilder.ForceRebuildLayoutImmediate(paper);
+                layoutDirty = false;
+            }
             var size = paper.rect.size;
             // Varsayılan: imlecin sol üstü; sığmazsa yatayda/dikeyde yansır
             float x = cursor.x - 12 - size.x, y = cursor.y + 12;
             if (x < 8) x = cursor.x + 18;
             if (y + size.y > area.rect.height - 8) y = cursor.y - 18 - size.y;
+            if (above >= 0)
+            {
+                x = Mathf.Clamp(cursor.x - size.x / 2, 8, area.rect.width - 8 - size.x);
+                y = Mathf.Min(cursor.y + above, area.rect.height - 8 - size.y);
+            }
             paper.anchorMin = paper.anchorMax = Vector2.zero;
             paper.pivot = Vector2.zero;
             paper.anchoredPosition = new Vector2(x, y);

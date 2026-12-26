@@ -80,6 +80,7 @@ namespace Corrigible.Desk.Tests
             yield return K.Begin();
             RequireWired();
             Assert.IsTrue(Exposure.gameObject.activeInHierarchy, "olaylar açıkken şerit görünür");
+            BoardPlayKit.Find<SiginakGauges>().OpenNow(); // ilk değerin açılışı GaugeCoverPlayTests'te
             int steps = 0;
             System.Action<int> onStep = _ => steps++;
             Exposure.Stepped += onStep;
@@ -90,7 +91,7 @@ namespace Corrigible.Desk.Tests
                 yield return BoardPlayKit.WaitFor(() => Exposure.LitCount == 2, 2, "iki hücre sırayla yanar");
                 Assert.AreEqual(2, steps, "her hücre bir kez Stepped (ses)");
                 Assert.AreEqual(0, Exposure.BeaconLevel);
-                StringAssert.StartsWith(Loc.F("İfşa {0}.", Loc.F("{0}/{1}", 2, Sim.B.exposureThreshold)), Exposure.Target.Line);
+                Assert.AreEqual(GaugeNote.Text(Sim, Gauge.Exposure), Exposure.Target.Line, "olağanda bilgi kâğıdının metni");
                 Assert.AreEqual(string.Empty, Exposure.WindowTop.text, "pencerenin üst satırı harekâtta boş (S72)");
                 Assert.AreEqual(Loc.F("İFŞA {0}/{1}", 2, Sim.B.exposureThreshold), Exposure.WindowBottom.text, "pencerenin alt satırı değer");
                 // Ek 4 · E2 2e: sayı penceresi köprüden (K29); yanık hücrelerin kapağı kalkar, sönüklerinki görünür (K30)
@@ -202,6 +203,7 @@ namespace Corrigible.Desk.Tests
             yield return K.Begin();
             RequireWired();
             yield return BoardPlayKit.Frames(3);
+            BoardPlayKit.Find<SiginakGauges>().OpenNow(); // şerit açıkken: ilk değerin açılışında flaş oynamaz
             var person = Sim.Board.People.First(p => p.Alive);
             Sim.ShelterEvents.Pending = new ShelterEventInstance { Kind = "iz", OpenedShift = Sim.S.Day, PersonId = person.Id, Area = "uretim" };
             ShiftPlayKit.RaiseChanged();

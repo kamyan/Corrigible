@@ -35,6 +35,7 @@ namespace Corrigible.Core
         }
 
         // ---------- Kurulum ----------
+        /// <summary>Yeni oyun. Tohum verilmezse bütün tohumlardan rastgele; oyuncunun yeni harekâtı tohumunu <see cref="CalmSeeds"/>'ten verir.</summary>
         public static Simulation NewGame(uint? seed = null, Balance balance = null)
         {
             var b = balance ?? new Balance();

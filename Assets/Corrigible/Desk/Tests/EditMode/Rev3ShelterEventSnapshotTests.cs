@@ -5,6 +5,7 @@ using NUnit.Framework;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Corrigible.Desk.Tests
 {
@@ -690,6 +691,99 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
+        /// Ek4-S112: çekmeceden alınan kâğıt ilk karede opak PostWorld'dür ve üstünde çekmece ışığının izi (doku, kâğıtla mürekkebin
+        /// arasında) tam alfayla durur, crossfadeS saniyede söner; inişin geçişinde alınırsa ışıklı kâğıdın görünen payından başlar; geçişte
+        /// bırakılırsa sürer; gizlenince ve EVRAK tepsisinden alışta iz yoktur.
+        /// </summary>
+        [Test]
+        public void View_TakenFromTheDrawer_DrawerLightFades()
+        {
+            var root = PrefabUtility.LoadPrefabContents(PaperPrefab);
+            var camGo = new GameObject("Kamera", typeof(Camera));
+            var door = new GameObject("Çekmece çapası");
+            try
+            {
+                var view = root.GetComponent<ShelterEventPaperView>();
+                var face = root.GetComponent<ShelterEventPaperFace>();
+                view.View = camGo.GetComponent<Camera>();
+                SceneManager.MoveGameObjectToScene(door, root.scene);
+                door.transform.position = new Vector3(0.4f, 0.8f, 0.3f);
+                var so = new SerializedObject(view);
+                so.FindProperty("doorAnchor").objectReferenceValue = door.transform;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                var sim = Ready();
+                Open(sim, "konvoy");
+                var data = ShelterEventSnapshotBuilder.Build(sim, new ShelterEventUi());
+                var light = face.DrawerLight;
+                Assert.IsNotNull(light, "ışık izi bağlı");
+                Assert.IsNotNull(light.sprite, "ölçülmüş doku");
+                Assert.IsFalse(light.raycastTarget);
+                float cross = ShelterEventPaperView.CrossfadeS;
+                const float dt = 1f / 60f;
+                void Same(float want, string at)
+                {
+                    Assert.AreEqual(want, view.DrawerLight, 2e-3f, at);
+                    Assert.AreEqual(want, light.color.a, 2e-3f, at + ": dokunun alfası");
+                    Assert.AreEqual(want > 0f, light.gameObject.activeSelf, at + ": açıklık");
+                    Assert.AreEqual(ShelterEventPaperFace.PostWorldPaperColour.a * view.Cover, face.PostWorldPaper.color.a, 1e-4f, at + ": kâğıdın alfası");
+                }
+                void Run() { for (int i = 0; i < 60 && view.Moving; i++) view.Advance(dt); }
+
+                view.Bind(data, false, true);
+                Assert.AreEqual(ShelterEventPaperView.Where.Door, view.State);
+                Assert.IsTrue(view.ToHand());
+                Assert.IsTrue(view.Toning && view.PostWorld);
+                Assert.AreEqual(1f, view.Cover, 1e-5f, "opak: alttaki ışıklı Quad yolda kararır, karışmaz");
+                Same(1f, "ilk kare çekmecedeki ışık");
+                Assert.AreEqual(1, light.transform.GetSiblingIndex(), "kâğıdın üstünde, mürekkebin altında");
+                Assert.AreEqual(face.PostWorldPaper.gameObject.layer, light.gameObject.layer, "aynı katman");
+                float elapsed = 0f;
+                for (int i = 0; i < 60 && view.Toning; i++)
+                {
+                    view.Advance(dt);
+                    elapsed += dt;
+                    Same(Mathf.Clamp01(1f - elapsed / cross), "kare " + i);
+                }
+                Assert.IsFalse(view.Toning);
+                Assert.LessOrEqual(elapsed, cross + 2f * dt, "crossfadeS içinde biter");
+                Run();
+                Same(0f, "elde");
+
+                // İnişin geçişinde yeniden alış: görünen karışımdan sürer
+                Assert.IsTrue(view.PutBack());
+                Run();
+                Assert.IsTrue(view.Settling);
+                for (int i = 0; i < 6; i++) view.Advance(dt);
+                float seen = view.Cover;
+                Assert.That(seen, Is.InRange(0.1f, 0.9f), "geçişin ortası");
+                Assert.IsTrue(view.ToHand());
+                Same(1f - seen, "yeniden alış görünen paydan");
+
+                // Geçişte bırakılan kâğıdın tonu sürer, sıçramaz
+                for (int i = 0; i < 3; i++) view.Advance(dt);
+                float at = view.DrawerLight;
+                Assert.Greater(at, 0f);
+                Assert.IsTrue(view.PutBack());
+                Same(at, "bırakılan kare");
+                Assert.IsTrue(view.Toning);
+
+                view.HideNow();
+                Assert.IsFalse(view.Toning, "gizlenince ton kalmaz");
+                view.Bind(data, false);
+                Assert.AreEqual(ShelterEventPaperView.Where.Tray, view.State);
+                Assert.IsTrue(view.ToHand());
+                Assert.IsFalse(view.Toning, "tepside ışık izi yok");
+                Same(0f, "tepsiden");
+            }
+            finally
+            {
+                Object.DestroyImmediate(camGo);
+                if (door != null) Object.DestroyImmediate(door);
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        /// <summary>
         /// Ek 4 · E3 9c (S47, cevap Q3) ve 9b: elde (Hand) yüz tuvali bütün alt ağacıyla PostWorld katmanında, Quad kapalı, yüzün ışıksız kâğıdı
         /// açık; tepsiye oturunca eski katman ve ışıklı Quad. 9 düzeltmesi (doğrulayıcı bulgu 1): ele gelirken ve dönerken de PostWorld (ışıklı
         /// Quad K8D'nin dolgusuz ışığında kararıyordu); örtünün kazancı kare kare çekmecedeki parlaklıktan (<c>shelterEvent.paper.drawerGain</c>)
@@ -744,7 +838,7 @@ namespace Corrigible.Desk.Tests
                 Assert.IsTrue(view.ToHand());
                 Assert.AreEqual(ShelterEventPaperView.Where.ToHand, view.State);
                 Assert.IsTrue(view.PostWorld && face.PostWorld, "ele gelirken de PostWorld");
-                Assert.AreEqual(1f, view.Cover, 1e-5f, "ele alışta geçiş yok: ilk karede örtücülük 1");
+                Assert.AreEqual(1f, view.Cover, 1e-5f, "ele alışta örtücülük geçmez: ilk karede 1");
                 Covered("ilk kare");
                 Assert.IsFalse(quad.enabled, "yolda ışıklı Quad kapalı");
                 Assert.AreEqual(1f, shade.HoldWeight, 1e-5f, "ilk karede çekmecedeki parlaklık");

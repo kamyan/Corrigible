@@ -36,6 +36,9 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Dönüşün satırı kamera geri çekilmeye başladıktan bu kadar sonra (sn, dönüş gecikmesinin üstüne; paketin değeri).</summary>
         const float ReturnLineS = 0.45f;
 
+        [Tooltip("YZ ALARMI örtülüyken ekran alarm satırını yazmaz.")]
+        [SerializeField] SiginakGauges gauges;
+
         CrtState shown = (CrtState)(-1);
         // Dönüş başladıysa (sahne geçiş sürerken kapandı) giriş geçişi eski katmana dokunmaz: HAT KAPANDI onun üstünde oynuyor
         bool returning;
@@ -54,6 +57,7 @@ namespace Corrigible.Desk.Bridge
             if (game != null) { game.Changed += Refresh; game.GameLoaded += Refresh; game.NewGameStarted += Refresh; }
             DeskLoc.Instance.Changed += Refresh;
             if (caption != null) caption.Spoken += CaptionSpoken;
+            if (gauges != null) gauges.Changed += Refresh;
             Refresh();
         }
 
@@ -68,6 +72,7 @@ namespace Corrigible.Desk.Bridge
             if (game != null) { game.Changed -= Refresh; game.GameLoaded -= Refresh; game.NewGameStarted -= Refresh; }
             DeskLoc.Instance.Changed -= Refresh;
             if (caption != null) caption.Spoken -= CaptionSpoken;
+            if (gauges != null) gauges.Changed -= Refresh;
         }
 
         // Durum yükleme anında da değişir (sahne açıldı / kapandı): her kare yalnız durumu karşılaştır
@@ -80,7 +85,7 @@ namespace Corrigible.Desk.Bridge
         {
             var sim = Sim;
             if (sim == null) return;
-            var d = CrtViewBuilder.Screen(sim, RaidLauncher.IsRaidLoaded);
+            var d = CrtViewBuilder.Screen(sim, RaidLauncher.IsRaidLoaded, gauges != null && gauges.Held(Gauge.Alarm));
             shown = d.State;
             screen.Bind(d);
             if (logBook != null) logBook.Show(RadioLogBuilder.Entries(sim, RaidLauncher.IsRaidLoaded));
@@ -238,7 +243,7 @@ namespace Corrigible.Desk.Bridge
                 smooth = dt <= SmoothFrameS ? smooth + 1 : 0;
             }
 
-            float t = 0, speed = 1, real = 0;
+            float t = 0, speed = 1, real = 0, last = 0;
             // Katmanın belirmesi: atlanmış HAT'tan gelince 0'dan, perde eski katmanı örtmeden atlanınca o anki örtüden 0,1 sn'de 1'e
             float fadeAt = skippedEntry ? 0 : -1, fadeFrom = 0;
             int glitch = 0, cue = 0;
@@ -262,6 +267,7 @@ namespace Corrigible.Desk.Bridge
                     }
                 }
                 reveal.Show(t, glitch > 0, fadeAt < 0 ? 1 : Mathf.Lerp(fadeFrom, 1, Mathf.Clamp01((real - fadeAt) / SkipFadeS)));
+                last = t;
                 if (glitch > 0) glitch--;
                 cue = PlayCues(cues, cue, t, skipped);
                 RaidIntro.SetHud(0);
@@ -283,6 +289,8 @@ namespace Corrigible.Desk.Bridge
             {
                 if (Aborted(source)) { Abort(); yield break; }
                 reveal.Fade(1, at.End);
+                // Arka plandaki parazit donmuş karenin anında bekler: katman sönerken bant yerinden atlamaz
+                RaidCrtStatic.Follow(last, 1);
                 RaidIntro.SetHud(HudWarmAlpha);
                 yield return null;
                 float dt = Time.unscaledDeltaTime;

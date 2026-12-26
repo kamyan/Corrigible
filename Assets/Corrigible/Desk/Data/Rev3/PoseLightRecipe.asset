@@ -540,8 +540,8 @@ MonoBehaviour:
       intensity: 0
       shadows: 0
     - id: belgeFill
-      on: 1
-      intensity: 0.26
+      on: 0
+      intensity: 0
       shadows: 0
     - id: wallWash
       on: 0

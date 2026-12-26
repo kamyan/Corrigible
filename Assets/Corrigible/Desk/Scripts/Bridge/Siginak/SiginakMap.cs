@@ -126,6 +126,8 @@ namespace Corrigible.Desk.Bridge
             drag.Dropped += Dropped;
             drag.Clicked += FigureClicked;
             drag.Over += layer.SetHovered;
+            if (plans != null) plans.Revealed += PlanRevealed;
+            LoadPlans();
             figureTarget.Hovered += FigureHovered;
             sadeMap.SetLand(SiginakTheme.Active.ColorOf("mapLiberation.land"));
             Refresh();
@@ -153,6 +155,7 @@ namespace Corrigible.Desk.Bridge
             drag.Dropped -= Dropped;
             drag.Clicked -= FigureClicked;
             drag.Over -= layer.SetHovered;
+            if (plans != null) plans.Revealed -= PlanRevealed;
             figureTarget.Hovered -= FigureHovered;
         }
 
@@ -173,6 +176,7 @@ namespace Corrigible.Desk.Bridge
             figureDisplaced = false;
             squadReport.Hide();
             if (plans != null) plans.Hide();
+            LoadPlans();
             slip.Hide();
             frontSlip.Hide();
             Refresh();
@@ -226,6 +230,53 @@ namespace Corrigible.Desk.Bridge
             else AnimateSlip();
         }
 
+        // ---------- Odanın tek işareti (ilk saatler planı, aşama 1) ----------
+
+        /// <summary>
+        /// İşaretin haritadaki nesnesi: açık fişin asıl düğmesi, fiş yoksa cephe bölgesi (iğnesiyle) ya da yeni cephenin adayları. Haritada
+        /// çizilmeyen cephede (Mars) bölgenin yerine ekip figürü yanar ve sallanır (tıklanınca fişi o açar).
+        /// </summary>
+        public CueSpot CueSpotOf(DeskJob job)
+        {
+            if (state == null) return CueSpot.None;
+            if (job == DeskJob.Front) return frontSlip.IsOpen ? CueSpot.FrontAction : CueSpot.Candidates;
+            if (job != DeskJob.Raid) return CueSpot.None;
+            if (squadReport.IsOpen) return CueSpot.SquadAction;
+            if (slip.IsOpen && slip.RegionId == state.Front && slip.ActionState == SlipActionState.Ready) return CueSpot.SlipAction;
+            return state.FrontOpen ? CueSpot.Region : CueSpot.None;
+        }
+
+        bool cueFigure;
+
+        /// <summary>Haritanın işareti: yalnız <paramref name="spot"/> <paramref name="level"/> kadar yanar, öbürleri söner.</summary>
+        public void ShowCue(CueSpot spot, float level)
+        {
+            foreach (var m in layer.Regions)
+                if (m != null) m.SetCue(state != null && (spot == CueSpot.Region && m.RegionId == state.Front || spot == CueSpot.Candidates && state.IsCandidate(m.RegionId)) ? level : 0);
+            cueFigure = spot == CueSpot.Region && level > 0.5f && state != null && state.Find(state.Front) == null;
+            if (slip.ActionCue != null) slip.ActionCue.SetLevel(spot == CueSpot.SlipAction ? level : 0);
+            if (squadReport.ActionCue != null) squadReport.ActionCue.SetLevel(spot == CueSpot.SquadAction ? level : 0);
+            if (frontSlip.ActionCue != null) frontSlip.ActionCue.SetLevel(spot == CueSpot.FrontAction ? level : 0);
+        }
+
+        /// <summary>İşaretin nesnesi kımıldar: cephede iğne ve ekip figürü, adaylarda damgalar, fişte düğme.</summary>
+        public void NudgeCue(CueSpot spot)
+        {
+            switch (spot)
+            {
+                case CueSpot.Region:
+                    layer.Marks(state.Front)?.NudgeCue();
+                    if (figure.gameObject.activeInHierarchy) figure.Wobble();
+                    break;
+                case CueSpot.Candidates:
+                    foreach (var m in layer.Regions) if (m != null && state.IsCandidate(m.RegionId)) m.NudgeCue();
+                    break;
+                case CueSpot.SlipAction: if (slip.ActionCue != null) slip.ActionCue.Nudge(); break;
+                case CueSpot.SquadAction: if (squadReport.ActionCue != null) squadReport.ActionCue.Nudge(); break;
+                case CueSpot.FrontAction: if (frontSlip.ActionCue != null) frontSlip.ActionCue.Nudge(); break;
+            }
+        }
+
         void Update()
         {
             if (Sim == null) return;
@@ -250,7 +301,7 @@ namespace Corrigible.Desk.Bridge
                 if (slip.IsOpen) CloseSlip();
             }
             ReadBackClick();
-            figure.SetHighlighted(figureHovered || pending != null || drag.Carrying);
+            figure.SetHighlighted(figureHovered || pending != null || drag.Carrying || cueFigure);
             AnimateSlip();
         }
 
@@ -414,8 +465,32 @@ namespace Corrigible.Desk.Bridge
             if (plans == null) return;
             var data = FacilityPlanBuilder.Build(sim, slip.RegionId);
             if (data == null) plans.Hide();
-            else plans.Show(data);
+            else plans.Show(data, FirstLook(data));
         }
+
+        // Çizilişi izlenmiş planlar (SonSalter_IlkSaatler PROMPT §6): plan bilinirken paftanın ilk açılışında soldan sağa belirir, bir daha oynamaz
+        readonly HashSet<string> plansSeen = new HashSet<string>();
+        GameRecord plansOf;
+
+        bool FirstLook(FacilityPlanData data) => data.Sheets.Count > 0 && data.Sheets[0] is { Known: true, RoomId: { } room } && !plansSeen.Contains(room);
+
+        /// <summary>Bir plan ilk kez çiziliyor: notlar hemen yazılır, yarıda kapanan oyun çizimi yinelemez.</summary>
+        public event System.Action PlanSeen;
+
+        void PlanRevealed(string room) { if (plansSeen.Add(room)) PlanSeen?.Invoke(); }
+
+        /// <summary>Alanı taşımayan eski dosyada bilinen her plan görülmüş sayılır.</summary>
+        void LoadPlans()
+        {
+            var sim = Sim;
+            plansSeen.Clear();
+            plansOf = sim?.Record;
+            if (sim?.Record == null || sim.S.Day == 0 && sim.Record.commands.Count == 0) return;
+            plansSeen.UnionWith(SiginakDeskStore.LoadPlansSeen(sim.Record) ?? (IEnumerable<string>)sim.Facility?.Known ?? new List<string>());
+        }
+
+        /// <summary>Yan dosyaya yazılacak liste; bu kayıt henüz yüklenmediyse dosyadaki (<see cref="SiginakShiftClose.ArchiveFor"/> gibi).</summary>
+        public IEnumerable<string> PlansSeenFor(GameRecord record) => plansOf != null && ReferenceEquals(record, plansOf) ? plansSeen : SiginakDeskStore.LoadPlansSeen(record);
 
 
         /// <summary>Seçim bu vardiyanın; vardiya değişince varsayılana döner.</summary>

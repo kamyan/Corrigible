@@ -208,6 +208,13 @@ namespace Corrigible.Desk.Tests
             Assert.IsNotNull(Live.State.Room, "tesis odası");
         }
 
+        /// <summary>Baskın ilk kişi seçili açılır (ilk saatler planı, aşama 2): açılış seçimini bekler ve bırakır (boşta tahta; tek Esc duraklatır).</summary>
+        public static IEnumerator Unselect()
+        {
+            yield return BoardPlayKit.WaitFor(() => Live.Ready && Live.SelectedUnit != null, 40, "ilk kişi seçili gelmedi");
+            Live.ClearSelection();
+        }
+
         /// <summary>Ekibin o roldeki üyesi (geri almadan sonra yeniden okunmalı: <c>Baskin.Undo</c> birim listesini yeniler). Kayıt 28 kadrosunda
         /// (tek tür, <see cref="Baskin.FieldType"/>) eski rol kimliği cep sırasıdır: <see cref="IsRole"/>.</summary>
         public static Baskin.Unit Team(LiveRaidDataSource src, string type) => src.State.Units.First(u => u.Side == 'p' && IsRole(u, type));

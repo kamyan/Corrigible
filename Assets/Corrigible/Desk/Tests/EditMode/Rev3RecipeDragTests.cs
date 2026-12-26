@@ -242,7 +242,7 @@ namespace Corrigible.Desk.Tests
             // Eski konmuş fiş + başlamamış emrin ayrılanı birlikte sayılır
             var legacy = Retired();
             Assert.IsTrue(legacy.StageProductionMaterial("metal", 1).Ok);
-            Assert.IsTrue(legacy.QueueProduction("emp_cell").Ok);
+            Assert.IsTrue(legacy.QueueProduction("kit_emp").Ok);
             Assert.IsTrue(legacy.ReserveProductionMaterial("metal", 1).Ok);
             Assert.AreEqual(2, BoardDropRules.ChipCount(legacy.Board, "metal"));
         }
@@ -271,22 +271,22 @@ namespace Corrigible.Desk.Tests
             // Aynı tarif yeniden: aynı yer (komutsuz; başlamış işin girdisi boşa gitmesin)
             AssertNoCommand(sim, BoardCardKind.Recipe, "armor", BoardTarget.Order());
             // Deftere dönüş, yanlış hedef ve bilinmeyen tarif komutsuz
-            AssertNoCommand(sim, BoardCardKind.Recipe, "emp_cell", BoardTarget.Book());
-            AssertNoCommand(sim, BoardCardKind.Recipe, "emp_cell", BoardTarget.Store());
+            AssertNoCommand(sim, BoardCardKind.Recipe, "kit_emp", BoardTarget.Book());
+            AssertNoCommand(sim, BoardCardKind.Recipe, "kit_emp", BoardTarget.Store());
             AssertNoCommand(sim, BoardCardKind.Recipe, "yok_tarif", BoardTarget.Order());
 
             // Otomatik üretimsiz (eski) kayıtta da kuyruk çalışır (Core AutomaticProduction'ı denetlemez)
             var manual = Ready();
-            AssertCommand(Drop(manual, BoardCardKind.Recipe, "emp_cell", BoardTarget.Order())[0], "board_queue", "emp_cell", null);
+            AssertCommand(Drop(manual, BoardCardKind.Recipe, "kit_emp", BoardTarget.Order())[0], "board_queue", "kit_emp", null);
 
             // Üretici yoksa önizleme uyarır (amber), bırakma yine geçerli
             var idle = Retired();
             Assert.IsTrue(idle.AssignResident(Maker(idle).Id, "rest").Ok);
-            var q = BoardPreviewText.For(BoardCardKind.Recipe, "emp_cell", BoardTarget.Order(), idle);
-            Assert.AreEqual("İŞ EMRİ ← EMP HÜCRESİ", q.Title);
+            var q = BoardPreviewText.For(BoardCardKind.Recipe, "kit_emp", BoardTarget.Order(), idle);
+            Assert.AreEqual("İŞ EMRİ ← EMP KİTİ", q.Title);
             Assert.AreEqual("girdi: 1 metal + 1 devre · üretici yok", q.Body);
             Assert.IsTrue(q.Warning);
-            Assert.IsTrue(BoardDropRules.Valid(BoardCardKind.Recipe, "emp_cell", BoardTarget.Order(), idle));
+            Assert.IsTrue(BoardDropRules.Valid(BoardCardKind.Recipe, "kit_emp", BoardTarget.Order(), idle));
         }
 
         [Test]
@@ -297,30 +297,31 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(sim.QueueProduction("armor").Ok);
             Assert.IsTrue(sim.ReserveProductionMaterial("metal", 1).Ok);
             string oldId = sim.Board.Orders[0].Id;
-            var plan = BoardDropRules.Plan(BoardCardKind.Recipe, "emp_cell", BoardTarget.Order(), sim);
+            var plan = BoardDropRules.Plan(BoardCardKind.Recipe, "kit_emp", BoardTarget.Order(), sim);
             Assert.AreEqual(BoardDropAction.Replace, plan.Action);
-            Assert.AreEqual("emp_cell", plan.Id);
+            Assert.AreEqual("kit_emp", plan.Id);
             Assert.AreEqual(oldId, plan.Job);
-            var p = BoardPreviewText.For(BoardCardKind.Recipe, "emp_cell", BoardTarget.Order(), sim);
-            Assert.AreEqual("İŞ EMRİ ← EMP HÜCRESİ", p.Title);
+            var p = BoardPreviewText.For(BoardCardKind.Recipe, "kit_emp", BoardTarget.Order(), sim);
+            Assert.AreEqual("İŞ EMRİ ← EMP KİTİ", p.Title);
             StringAssert.EndsWith("başlamamış iş · ücretsiz iptal", p.Body);
             StringAssert.StartsWith("girdi: 1 metal + 1 devre", p.Body);
             Assert.IsTrue(p.Warning, "dolu emre bırakma amber");
 
-            var c = Drop(sim, BoardCardKind.Recipe, "emp_cell", BoardTarget.Order(), 2);
+            var c = Drop(sim, BoardCardKind.Recipe, "kit_emp", BoardTarget.Order(), 2);
             AssertCommand(c[0], "board_cancel", oldId, null);
-            AssertCommand(c[1], "board_queue", "emp_cell", null);
+            AssertCommand(c[1], "board_queue", "kit_emp", null);
             Assert.AreEqual(1, sim.Board.Orders.Count, "tek emir kuralı");
-            Assert.AreEqual("emp_cell", sim.Board.Orders[0].RecipeId);
+            Assert.AreEqual("kit_emp", sim.Board.Orders[0].RecipeId);
             Assert.AreNotEqual(oldId, sim.Board.Orders[0].Id);
             Assert.AreEqual(0, BoardDropRules.ChipCount(sim.Board, "metal"), "eski emrin ayrılanı serbest");
             Assert.AreEqual(sim.B.boardStartMetal, sim.BoardMaterialFree("metal"));
 
             // Başlamış emir: harcanan girdi geri gelmez (uyarı); yine iki kayıt
             var started = Retired();
-            QueueFull(started, "emp_cell");
+            started.B.boardKitTurns = 2;   // test düzeni: iki vardiyalık iş
+            QueueFull(started, "kit_emp");
             Close(started);
-            Assert.IsTrue(started.Board.Orders.Count == 1 && started.Board.Orders[0].Started, "EMP hücresi iki vardiya sürer");
+            Assert.IsTrue(started.Board.Orders.Count == 1 && started.Board.Orders[0].Started, "EMP kiti iki vardiya sürer");
             string startedId = started.Board.Orders[0].Id;
             var s = BoardPreviewText.For(BoardCardKind.Recipe, "armor", BoardTarget.Order(), started);
             StringAssert.EndsWith("harcanan girdi geri gelmez", s.Body);
@@ -335,7 +336,7 @@ namespace Corrigible.Desk.Tests
             // Kuyruğu reddedilen değiştirme hiçbir şey yazmaz (tek komut işlevi: iptal reddedilirse kuyruk denenmez)
             var gone = Retired();
             Assert.IsTrue(gone.QueueProduction("armor").Ok);
-            var replace = new BoardDropPlan(BoardDropAction.Replace, "emp_cell", "is-999");
+            var replace = new BoardDropPlan(BoardDropAction.Replace, "kit_emp", "is-999");
             Assert.AreEqual("Böyle bir iş emri yok.", BoardDropRules.Reason(replace, gone));
             string before = State(gone);
             var r = replace.Command()(gone);
@@ -368,7 +369,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(BoardDropRules.IsLayoutOnly(BoardCardKind.Recipe, card, BoardTarget.Book(), sim));
             Assert.AreEqual("ZIRH PLAKASI", DeskText.Upper(BoardDropRules.RecipeOf(sim, card).Name));
             Assert.AreEqual("armor", BoardDropRules.RecipeOf(sim, card).Id);
-            Assert.AreEqual("emp_cell", BoardDropRules.RecipeOf(sim, "emp_cell").Id);
+            Assert.AreEqual("kit_emp", BoardDropRules.RecipeOf(sim, "kit_emp").Id);
             Assert.IsNull(BoardDropRules.RecipeOf(sim, "yok"));
 
             // Kart formda tek yerde durur (Ek5-F6), formun her yerine bırakılabilir
@@ -400,14 +401,15 @@ namespace Corrigible.Desk.Tests
 
             // Formdaki kart deftere dışında hiçbir yere komut yazmaz
             var other = Retired();
-            Assert.IsTrue(other.QueueProduction("emp_cell").Ok);
+            Assert.IsTrue(other.QueueProduction("kit_emp").Ok);
             string id = other.Board.Orders[0].Id;
             foreach (var t in new[] { BoardTarget.Store(), BoardTarget.Hurda(), BoardTarget.Pocket("craft"), BoardTarget.Bosta(), BoardTarget.None })
                 AssertNoCommand(other, BoardCardKind.Recipe, id, t);
 
             // Başlamış emrin iptali: uyarı "harcanan girdi geri gelmez"
             var started = Retired();
-            QueueFull(started, "emp_cell");
+            started.B.boardKitTurns = 2;   // test düzeni: iki vardiyalık iş
+            QueueFull(started, "kit_emp");
             Close(started);
             string sid = started.Board.Orders[0].Id;
             var s = BoardPreviewText.For(BoardCardKind.Recipe, sid, BoardTarget.Book(), started);
@@ -435,9 +437,9 @@ namespace Corrigible.Desk.Tests
             AssertCommand(Drop(sim, BoardCardKind.Chip, chip, BoardTarget.Store())[0], "board_reserve", "metal", "1");
             Assert.IsNull(BoardDropRules.CanPick(BoardCardKind.Material, "metal", sim), "eksik girdi yine alınır");
             AssertCommand(Drop(sim, BoardCardKind.Material, "metal", BoardTarget.Order())[0], "board_reserve", "metal", "2");
-            var change = Drop(sim, BoardCardKind.Recipe, "emp_cell", BoardTarget.Order(), 2);   // değiştirme
+            var change = Drop(sim, BoardCardKind.Recipe, "kit_emp", BoardTarget.Order(), 2);   // değiştirme
             AssertCommand(change[0], "board_cancel", card, null);
-            AssertCommand(change[1], "board_queue", "emp_cell", null);
+            AssertCommand(change[1], "board_queue", "kit_emp", null);
             string next = sim.Board.Orders[0].Id;
             AssertCommand(Drop(sim, BoardCardKind.Recipe, next, BoardTarget.Book())[0], "board_cancel", next, null);   // iptal
             Assert.IsEmpty(sim.Board.Orders);
@@ -453,7 +455,7 @@ namespace Corrigible.Desk.Tests
             QueueFull(raid, "armor");   // eksiksiz emir: plan denetimi baskın emrini engellemesin
             string rid = raid.Board.Orders[0].Id, rchip = BoardUiState.ChipId("metal", 0);
             Assert.IsTrue(raid.StartLiberationRaid("weu_1").Ok);
-            AssertRefused(raid, BoardCardKind.Recipe, "emp_cell", BoardTarget.Order(), RaidMessage);
+            AssertRefused(raid, BoardCardKind.Recipe, "kit_emp", BoardTarget.Order(), RaidMessage);
             AssertRefused(raid, BoardCardKind.Recipe, rid, BoardTarget.Book(), RaidMessage);
             AssertRefused(raid, BoardCardKind.Material, "metal", BoardTarget.Order(), RaidMessage);
             AssertRefused(raid, BoardCardKind.Chip, rchip, BoardTarget.Store(), RaidMessage);
@@ -470,7 +472,7 @@ namespace Corrigible.Desk.Tests
             {
                 () => Retired(),
                 () => { var s = Retired(); Assert.IsTrue(s.QueueProduction("armor").Ok); Assert.IsTrue(s.ReserveProductionMaterial("metal", 1).Ok); return s; },
-                () => { var s = Retired(); QueueFull(s, "emp_cell"); Close(s); return s; },
+                () => { var s = Retired(); s.B.boardKitTurns = 2; QueueFull(s, "kit_emp"); Close(s); return s; },
             };
             var recipeIds = Retired().BoardRecipes.Select(r => r.Id).ToArray();
             var targets = new[] { BoardTarget.Order(), BoardTarget.Book(), BoardTarget.Store(), BoardTarget.Hurda() };
@@ -940,7 +942,7 @@ namespace Corrigible.Desk.Tests
         public void Adopt_DropOffOrder_ReturnsToThePage_NoCommand()
         {
             var rig = MakeRig();
-            var copy = MakeCard(rig, BoardCardKind.Recipe, "emp_cell", BoardLayout.Book);
+            var copy = MakeCard(rig, BoardCardKind.Recipe, "kit_emp", BoardLayout.Book);
             copy.SetInteractive(false);
             copy.SetVisible(false);
             var results = new List<bool>();

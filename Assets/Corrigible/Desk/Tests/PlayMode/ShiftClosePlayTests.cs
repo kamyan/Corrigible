@@ -910,7 +910,7 @@ namespace Corrigible.Desk.Tests
         // ================================================================== P8
 
         /// <summary>
-        /// P8 (Karar D1-A): girdisiz iş emri (<c>QueueProduction("emp_cell")</c>, <c>BoardPlanCheck</c> hatası) şalteri kilitler: bant,
+        /// P8 (Karar D1-A): girdisiz iş emri (<c>QueueProduction("kit_emp")</c>, <c>BoardPlanCheck</c> hatası) şalteri kilitler: bant,
         /// plaka "plan düzeltilmeli", üzerine gelme satırı Core'un iletisi; tık ve Enter yalnız titretir (≤ 2 mm), komut yok.
         /// </summary>
         [UnityTest]
@@ -918,7 +918,7 @@ namespace Corrigible.Desk.Tests
         {
             yield return ShiftPlayKit.Begin();
             var sim = ShiftPlayKit.Sim;
-            var queued = ShiftPlayKit.Game.ExecuteBoardCommand(s => s.QueueProduction("emp_cell"));
+            var queued = ShiftPlayKit.Game.ExecuteBoardCommand(s => s.QueueProduction("kit_emp"));
             if (!queued.Ok) Assert.Inconclusive("girdisiz iş emri verilemedi: " + queued.Msg);
             string issue = sim.BoardPlanCheck();
             Assert.IsNotNull(issue, "girdisiz iş emri planı geçersiz kılar (BoardPlanCheck)");
@@ -959,7 +959,7 @@ namespace Corrigible.Desk.Tests
             var log = ShiftPlayKit.Log();
             var samples = new List<ShiftSample>();
 
-            var queued = ShiftPlayKit.Game.ExecuteBoardCommand(s => s.QueueProduction("emp_cell"));
+            var queued = ShiftPlayKit.Game.ExecuteBoardCommand(s => s.QueueProduction("kit_emp"));
             if (!queued.Ok) Assert.Inconclusive("girdisiz iş emri verilemedi: " + queued.Msg);
             string issue = sim.BoardPlanCheck();
             Assert.IsNotNull(issue, "plan geçersiz");

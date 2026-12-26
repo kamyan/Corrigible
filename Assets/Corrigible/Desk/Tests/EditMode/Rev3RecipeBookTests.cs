@@ -25,8 +25,8 @@ namespace Corrigible.Desk.Tests
         const string PagePrefabPath = "Assets/Corrigible/Desk/Prefabs/Rev3Board/RecipeBookPage.prefab";
         const string TablePath = "Assets/Corrigible/Resources/Localization/strings.txt";
         const float Dt = 1f / 240f;
-        /// <summary>Beş temel tarif (kayıt 24: bakım kiti yok): üç açılım, sonuncusunun sağ sayfası boş.</summary>
-        static readonly string[] Ids = { "armor", "emp_cell", "kit_tek", "kit_emp", "kit_ana" };
+        /// <summary>Dört temel tarif ve açılmış Örme seti: üç açılım, sonuncusunun sağ sayfası boş.</summary>
+        static readonly string[] Ids = { "armor", "kit_tek", "kit_emp", "kit_ana", FacilityGear.Wire };
 
         readonly List<Object> created = new List<Object>();
 
@@ -595,11 +595,11 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual("TARİF DEFTERİ", tr.BookTitle);
             // Tesis tek kip: yedi tesis tarifi kapalı sayfa (sunucu ödülüyle açılır)
             int locked = FacilityGear.Kinds.Length;
-            Assert.AreEqual(Loc.F("{0} tarif · {1} kapalı", 5, locked), tr.BookLine);
+            Assert.AreEqual(Loc.F("{0} tarif · {1} kapalı", 4, locked), tr.BookLine);
             UseEnglish();
             var en = PlanningBoardSnapshotBuilder.Build(sim, new BoardUiState(), true, false, false);
             Assert.AreEqual("RECIPE BOOK", en.BookTitle);
-            Assert.AreEqual("5 recipes · " + locked + " locked", en.BookLine);
+            Assert.AreEqual("4 recipes · " + locked + " locked", en.BookLine);
         }
 
         // ================================================================== B10 · düzenlenemeyen plan
@@ -819,8 +819,8 @@ namespace Corrigible.Desk.Tests
             {
                 if (english) UseEnglish(); else Loc.SetLanguage(Loc.Turkish);
                 var s = PlanningBoardSnapshotBuilder.Build(sim, new BoardUiState(), english, false, false);
-                // Beş temel tarif ve tesisin yedi kapalı sayfası (tek kip)
-                Assert.AreEqual(5 + FacilityGear.Kinds.Length, s.Recipes.Count, "beş tarif ve yedi kapalı sayfa");
+                // Dört temel tarif ve tesisin yedi kapalı sayfası (tek kip)
+                Assert.AreEqual(4 + FacilityGear.Kinds.Length, s.Recipes.Count, "dört tarif ve yedi kapalı sayfa");
                 int spreads = (s.Recipes.Count + 1) / 2;
                 for (int i = 0; i < s.Recipes.Count; i++)
                 {
@@ -847,7 +847,7 @@ namespace Corrigible.Desk.Tests
                     {
                         page.OutName.ForceMeshUpdate(true, true);
                         Assert.LessOrEqual(page.OutName.textInfo.lineCount, 2, where + ": '" + page.OutName.text + "' en çok iki satır");
-                        if (i < 5) Assert.AreEqual(1, page.OutName.textInfo.lineCount, where + ": temel tarifin adı tek satır");
+                        if (i < 4) Assert.AreEqual(1, page.OutName.textInfo.lineCount, where + ": temel tarifin adı tek satır");
                     }
                 }
             }
@@ -864,6 +864,48 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(page.Overflowing, string.Join(", ", page.OverflowFields));
             page.Note.ForceMeshUpdate(true, true);
             Assert.LessOrEqual(page.Note.textInfo.lineCount, 2, "not en çok iki satır");
+        }
+
+        /// <summary>25 Aralık 2026: her sayfa (kapalılar ve cevaba dönüşenler de) eşyanın ne işe yaradığını ve nasıl kullanıldığını yazar; iki dilde sığar.</summary>
+        /// <summary>YZ'nin önlemi süreyi kısaltınca sayfa da kısa süreyi yazar (baskındaki <c>DeviceTurnsFor</c>, <c>ClampTurnsFor</c>).</summary>
+        [Test]
+        public void Guide_CountsTheTurnsLeftByTheCountermeasure()
+        {
+            Loc.SetLanguage(Loc.Turkish); var b = new Balance();
+            foreach (var kind in new[] { FacilityGear.Turret, FacilityGear.Decoy, FacilityGear.Winch, FacilityGear.Clamp })
+            {
+                StringAssert.Contains("3 tur", RecipeGuideText.Does(b, kind), kind); StringAssert.Contains("2 tur", RecipeGuideText.Does(b, kind, null, true), kind);
+            }
+            StringAssert.Contains("3 tur", RecipeGuideText.Does(b, FacilityGear.Turret, FacilityGear.AnsSpring, true)); StringAssert.Contains("3 tur", RecipeGuideText.Does(b, FacilityGear.Clamp, FacilityGear.AnsRelay, true));
+        }
+
+        [Test]
+        public void Pages_SayWhatItDoes_AndHowToUseIt()
+        {
+            var page = LoadPage();
+            var sim = Simulation.NewGame(79, new Balance { shelterEventsEnabled = false, planningBoardEnabled = true, liberationAlarmPerShift = 0, admissionKnockMin = 100, admissionKnockMax = 100 });
+            var seen = new HashSet<string>();
+            var answers = new (string answer, string kind)[] { (null, null), (FacilityGear.AnsSokum, "kit_tek"), (FacilityGear.AnsPiercer, FacilityGear.Charge), (FacilityGear.AnsSteelWire, FacilityGear.Wire), (FacilityGear.AnsSpring, FacilityGear.Turret), (FacilityGear.AnsRelay, FacilityGear.Clamp) };
+            foreach (bool english in new[] { false, true })
+            {
+                if (english) UseEnglish(); else Loc.SetLanguage(Loc.Turkish);
+                var s = PlanningBoardSnapshotBuilder.Build(sim, new BoardUiState(), english, false, false);
+                foreach (var recipe in s.Recipes)
+                {
+                    string plain = recipe.Does;
+                    foreach (var (answer, kind) in answers.Where(a => a.kind == null || plain == RecipeGuideText.Does(sim.B, a.kind)))
+                    {
+                        string at = (english ? "EN " : "TR ") + recipe.Title + " " + answer;
+                        if (answer != null) recipe.Does = RecipeGuideText.Does(sim.B, kind, answer);
+                        Assert.IsNotEmpty(recipe.Does ?? "", at); Assert.IsNotEmpty(recipe.Use ?? "", at);
+                        page.Bind(recipe, s.Book, true, true, true, true);
+                        Assert.AreEqual((recipe.Does, recipe.Use), (page.DoesText.text, page.UseText.text), at);
+                        Assert.IsTrue(page.DoesText.gameObject.activeInHierarchy && page.UseText.gameObject.activeInHierarchy, at);
+                        Assert.IsFalse(page.Overflowing, at + ": " + string.Join(", ", page.OverflowFields)); seen.Add(answer ?? recipe.Title);
+                    }
+                }
+                CollectionAssert.IsSubsetOf(FacilityGear.Answers, seen, "her cevabın sayfası denendi"); seen.Clear();
+            }
         }
 
         [Test]
@@ -883,7 +925,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(new Vector3(99, 140, 2), page.Hit.size, "99 × 140 × 2 mm");
             Assert.IsFalse(page.Hit.enabled, "kapalı başlar; defter açar");
             Assert.IsNotNull(page.Content);
-            Assert.AreEqual(BoardLayout.KitKinds.Length, page.Icons.Count, "Rev6 A3 · K4: kit simgeleri 5 (6. kit yuvası kalktı)");
+            Assert.AreEqual(BoardLayout.KitKinds.Length, page.Icons.Count, "Rev6 A3 · K4: her kit türüne bir simge (4)");
             Assert.AreEqual(4, page.MaterialIcons.Count);
             Assert.IsTrue(page.Icons.All(s => s != null) && page.MaterialIcons.All(s => s != null), "simgeler kart setinden");
             Assert.IsNotNull(page.Clock.sprite, "SÜRE saati");

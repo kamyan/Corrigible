@@ -75,7 +75,7 @@ namespace Corrigible.Desk
 
     /// <summary>
     /// Saha kadrosu satırı. <see cref="role"/>: cep görevi (tek, emp, ana; disk harfi buradan). <see cref="name"/> boşsa cep boştur
-    /// (“—”). <see cref="items"/>: kişinin eşya türü kimlikleri yuva sırasıyla (kit_*, armor, emp_cell, medkit …).
+    /// (“—”). <see cref="items"/>: kişinin eşya türü kimlikleri yuva sırasıyla (kit_*, armor, ekipman).
     /// </summary>
     [Serializable]
     public sealed class SlipFieldRow

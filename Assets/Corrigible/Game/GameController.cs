@@ -26,11 +26,15 @@ namespace Corrigible.Game
 
         void Awake() => NewGame();
 
-        /// <summary>Yeni harekât; <paramref name="seed"/> verilirse aynı tohumla.</summary>
+        /// <summary>
+        /// Yeni harekât. <paramref name="seed"/> verilmezse tohum <see cref="CalmSeeds"/>'ten gelir: ilk odanın yolu kısadır, ilk aday grubu
+        /// V.005'te kapıdadır; ilk baskın ilk vardiyada verilirse makinelerin açılışı da ölçülendir. Diskteki dosyaların tohumu alınmaz
+        /// (<see cref="SaveStore.SeedsOnDisk"/>). Verilirse o tohumla (testler, görüntü seti).
+        /// </summary>
         public void NewGame(uint? seed = null)
         {
             var balance = balanceConfig != null ? balanceConfig.CreateRuntimeCopy() : new Balance();
-            Sim = Simulation.NewGame(seed, balance);
+            Sim = Simulation.NewGame(seed ?? CalmSeeds.Pick((uint)new System.Random().Next(), SaveStore.SeedsOnDisk()), balance);
             NewGameStarted?.Invoke();
             Changed?.Invoke();
         }

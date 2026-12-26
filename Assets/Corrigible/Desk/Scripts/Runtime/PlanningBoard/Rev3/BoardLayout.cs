@@ -41,7 +41,7 @@ namespace Corrigible.Desk
         public const string WatchJob = "watch";
         /// <summary>Hammadde türleri (stok kartlarının sırası) ve kit yığınlarının türleri.</summary>
         public static readonly string[] MaterialKinds = { "metal", "devre", "kumas", "kimyasal" };
-        public static readonly string[] KitKinds = { "kit_tek", "kit_emp", "kit_ana", "armor", "emp_cell" };
+        public static readonly string[] KitKinds = { "kit_tek", "kit_emp", "kit_ana", "armor" };
         /// <summary>
         /// Tesis aşama 9: ekipman türleri (yedi, Core sırası <c>FacilityGear.Kinds</c>); depoda kit yığınlarının ardından aynı ızgarada, yalnız
         /// türün depoda kartı varken (<see cref="BoardSnapshot.Gear"/>; Ek5-F8).
@@ -417,7 +417,7 @@ namespace Corrigible.Desk
         /// <summary>Kartın boy biçimi (gölge mesh'inin sırası, <see cref="ItemDepotFace"/>): 0 kit kâğıdı boyu, sonra ızgaranın satır sayısına göre.</summary>
         public static int DepotShape(int n) => n <= DepotChipMax ? 0 : DepotRows(n) - DepotRows(DepotChipMax + 1) + 1;
 
-        /// <summary>i. kit türünün yeri beş kit yığını da doluyken (ekipman yokken; Kit_0..4 çapaları).</summary>
+        /// <summary>i. kit türünün yeri dört kit yığını da doluyken (ekipman yokken; Kit_0..3 çapaları).</summary>
         public static Vector2 Kit(int i) => DepotStack(i, KitKinds.Length).center;
 
         /// <summary>Yığında j. kart (0 = üst): alttakiler <c>stackMm</c> sağ-aşağı basamakta ve yığın adımıyla arkada (Ek5-V248: 0,5 / 0,35 / 0,20 mm).</summary>

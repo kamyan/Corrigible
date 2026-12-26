@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4040659e112f94e5d8acd9d431b0e3b0, type: 3}
+  m_Name: RaidMoveClips
+  m_EditorClassIdentifier: Corrigible.Desk::Corrigible.Desk.RaidMoveClipLibrary
+  frame: {x: 396, y: 252}
+  framesPerSecond: 12
+  clips:
+  - id: birak
+    atlas: {fileID: 2800000, guid: 20e09ac6cec4c4ad38c5617c1a0ad149, type: 3}
+    columns: 5
+    frames: 13
+  - id: cik
+    atlas: {fileID: 2800000, guid: 89128db4a41494b08bb595bfd303a8b6, type: 3}
+    columns: 5
+    frames: 12
+  - id: emp
+    atlas: {fileID: 2800000, guid: 56f3e1ab2f3574796aae720754d3fc29, type: 3}
+    columns: 5
+    frames: 27
+  - id: firlat
+    atlas: {fileID: 2800000, guid: 5034f44d0922b4282a4fa13b32771c13, type: 3}
+    columns: 5
+    frames: 14
+  - id: getir
+    atlas: {fileID: 2800000, guid: 590ee3d309e7c4c6c882cd5914cf00b5, type: 3}
+    columns: 5
+    frames: 12
+  - id: havla
+    atlas: {fileID: 2800000, guid: 866e25b2df8c04cde82464a41d44ad99, type: 3}
+    columns: 5
+    frames: 26
+  - id: ikmal
+    atlas: {fileID: 2800000, guid: 34aff44e71f014037aa8791caac9acfb, type: 3}
+    columns: 5
+    frames: 15
+  - id: kalas
+    atlas: {fileID: 2800000, guid: 662f6e870699347349729db2e673c006, type: 3}
+    columns: 5
+    frames: 12
+  - id: kanca
+    atlas: {fileID: 2800000, guid: 38a7de56352c845f09d7ad2c8cc61636, type: 3}
+    columns: 5
+    frames: 27
+  - id: kelepce
+    atlas: {fileID: 2800000, guid: e70c13e157a8d48d7b2a95a0968ef0e0, type: 3}
+    columns: 5
+    frames: 16
+  - id: komuta
+    atlas: {fileID: 2800000, guid: 9e29714cac6a2453d91cc9e426380930, type: 3}
+    columns: 5
+    frames: 22
+  - id: kosu
+    atlas: {fileID: 2800000, guid: d86cfdcfbbe8946ee9a1216f9fa8508a, type: 3}
+    columns: 5
+    frames: 17
+  - id: lokum
+    atlas: {fileID: 2800000, guid: 4ebe11aaf0b494846bd8068d97c7b977, type: 3}
+    columns: 5
+    frames: 23
+  - id: menfez
+    atlas: {fileID: 2800000, guid: e04e28233368f4e8b98b2dc004e95700, type: 3}
+    columns: 5
+    frames: 15
+  - id: ortak
+    atlas: {fileID: 2800000, guid: d74b95563a678430fa1fe1decc490c30, type: 3}
+    columns: 5
+    frames: 21
+  - id: pusu_emp
+    atlas: {fileID: 2800000, guid: 65a4018ae9c7f4380b836d5c7d45e259, type: 3}
+    columns: 5
+    frames: 40
+  - id: pusu_kanca
+    atlas: {fileID: 2800000, guid: c93a8dea28cc8451c92c43a5c9164d16, type: 3}
+    columns: 5
+    frames: 40
+  - id: pusu_sabotaj
+    atlas: {fileID: 2800000, guid: 914082b56fdda43e4874e1313d0eff7f, type: 3}
+    columns: 5
+    frames: 36
+  - id: sabotaj
+    atlas: {fileID: 2800000, guid: 1106cdd059e7e4c9884f97aec9acd954, type: 3}
+    columns: 5
+    frames: 20
+  - id: taret
+    atlas: {fileID: 2800000, guid: 87dc75873ca41481dae43b71aabddcaa, type: 3}
+    columns: 5
+    frames: 36
+  - id: tasi
+    atlas: {fileID: 2800000, guid: 0319339979fe8424db4b365ab321eb1a, type: 3}
+    columns: 5
+    frames: 28
+  - id: tel
+    atlas: {fileID: 2800000, guid: b9a9453ab970e464f8d591d0af08eaf0, type: 3}
+    columns: 5
+    frames: 12
+  - id: vinc
+    atlas: {fileID: 2800000, guid: 53d31faa3187145f1944de61f1b49197, type: 3}
+    columns: 5
+    frames: 26
+  - id: yem
+    atlas: {fileID: 2800000, guid: 2fafb5534dff54208b87bb2fb269e9ac, type: 3}
+    columns: 5
+    frames: 25

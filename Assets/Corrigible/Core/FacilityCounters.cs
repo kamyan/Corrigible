@@ -63,7 +63,7 @@ namespace Corrigible.Core
                 case Capture:
                     return two ? Loc.T("Süresi biten tutsak hemen niyet alır.") : Loc.F("Kelepçe {0} tur kısa sürer.", b.facilityShortClampTurns);
                 case Dog: return Loc.F("Odada {0} koku yayıcı: {1} kare içinde köpek komut alamaz.", Math.Min(2, level), b.facilityEmitterRange);
-                case Gadget: return two ? Loc.T("Makineler pusu ve taret hattından kaçınır.") : Loc.F("Aygıtlar {0} tur kısa çalışır.", b.facilityJamTurns);
+                case Gadget: return two ? Loc.T("Makineler pusudan ve taret hattından kaçınır.") : Loc.F("Aygıtlar {0} tur kısa çalışır.", b.facilityJamTurns);
                 default: return "";
             }
         }

@@ -32,9 +32,6 @@ namespace Corrigible.Core
                     Move = Math.Max(MinMove, Math.Min(B.boardMaxFieldMove, person.Move + (tier >= B.boardFieldSkillMoveTier ? B.boardFieldSkillMoveBonus : 0))),
                     Power = Math.Min(B.boardMaxFieldPower, person.Power + (tier >= B.boardFieldSkillPowerTier ? B.boardFieldSkillPowerBonus : 0)),
                     Armor = Board.Equipment.Any(e => e.OwnerId == person.Id && e.Kind == "armor" && e.Charges > 0) ? 1 : 0,
-                    // EMP hücresi yalnız EMP kitiyle işler
-                    EmpBoosts = abilities.Contains("emp") && held.Any(e => e.Kind == "emp_cell") ? B.boardEmpBoostCharges : 0,
-                    EmpBoostDamage = B.boardEmpBoostDamage,
                     Gear = gear?.Kind, GearCharges = gear == null ? 0 : FacilityGear.RaidCharges(B, gear.Kind, Facility?.Perks),
                     Titles = FacilityTitlesOn ? person.Titles : FacilityTitle.None,
                 });

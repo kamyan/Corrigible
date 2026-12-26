@@ -34,7 +34,7 @@ namespace Corrigible.Desk.Tests
             var hud = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidHud.prefab");
             var all = hud.GetComponentsInChildren<Transform>(true);
             CollectionAssert.AreEquivalent(new[] { "Turn panel", "Station panel", "Top buttons", "Corners", "Inspect card", "RadioCaption" }, hud.transform.Cast<Transform>().Select(t => t.name), "kökte TUR ve telsiz istasyonları paneli, sağ üst düğmeler, köşeler, üzerine gelme kartı ve telsiz kutusu (SonSalter_TelsizKonusmalari)");
-            CollectionAssert.AreEquivalent(new[] { "Command", "Person card", "Field log", "End confirm", "Retreat confirm", "Event strip" }, hud.transform.Find("Corners").Cast<Transform>().Select(t => t.name), "köşe panelleri");
+            CollectionAssert.AreEquivalent(new[] { "Command", "Person card", "Move popup", "Guide popup", "Field log", "End confirm", "Retreat confirm", "Event strip" }, hud.transform.Find("Corners").Cast<Transform>().Select(t => t.name), "köşe panelleri");
             CollectionAssert.AreEquivalent(new[] { "Label", "Number", "Cells", "Chip" }, hud.transform.Find("Turn panel").Cast<Transform>().Select(t => t.name), "TUR panelinde damga ve kâğıt yok");
             CollectionAssert.AreEquivalent(new[] { "Undo", "End", "Machines" }, hud.transform.Find("Corners/Command").Cast<Transform>().Select(t => t.name), "komut panelinde kontrplak ve kilitli kâğıt yok");
             foreach (var t in all) Assert.AreEqual(0, GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject), "kayıp script: " + t.name);

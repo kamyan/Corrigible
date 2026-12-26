@@ -71,7 +71,7 @@ namespace Corrigible.Desk.EditorTools
         public static readonly string[] SpriteNames =
         {
             "frame_target", "dim", "smudge", "icon_metal", "icon_devre", "icon_kumas", "icon_kimyasal",
-            "picto_kit_tek", "picto_kit_emp", "picto_kit_ana", "picto_armor", "picto_emp_cell", "icon_clock",
+            "picto_kit_tek", "picto_kit_emp", "picto_kit_ana", "picto_armor", "icon_clock",
         };
 
         /// <summary>
@@ -107,7 +107,7 @@ namespace Corrigible.Desk.EditorTools
         };
 
         /// <summary>Kit yığını türü → piktogram sprite'ı (BoardLayout.KitKinds sırası).</summary>
-        public static readonly string[] PictogramSprites = { "picto_kit_tek", "picto_kit_emp", "picto_kit_ana", "picto_armor", "picto_emp_cell" };
+        public static readonly string[] PictogramSprites = { "picto_kit_tek", "picto_kit_emp", "picto_kit_ana", "picto_armor" };
         /// <summary>Hammadde türü → simge sprite'ı (BoardLayout.MaterialKinds sırası).</summary>
         public static readonly string[] MaterialIconSprites = { "icon_metal", "icon_devre", "icon_kumas", "icon_kimyasal" };
 
@@ -909,11 +909,6 @@ namespace Corrigible.Desk.EditorTools
                     StrokeP(false, 5, 2.6f, 5, 7.6f);
                     StrokeP(false, 2.8f, 4.4f, 7.2f, 4.4f);
                     break;
-                case "emp_hucre":
-                    StrokeR(2.4f, 2, 5.2f, 7.4f);
-                    FillR(4, 0.9f, 2, 1.1f);
-                    FillP(5.6f, 3.2f, 3.9f, 5.9f, 5.2f, 5.9f, 4.4f, 8.3f, 6.3f, 5.2f, 5, 5.2f);
-                    break;
                 // ---- tesis aşama 9: ekipman piktogramları ve erzak
                 case "wire_kit":
                     // Örme seti: iki direk arasında zikzak tel, altta kalas
@@ -998,7 +993,7 @@ namespace Corrigible.Desk.EditorTools
         {
             { "icon_metal", "metal" }, { "icon_devre", "devre" }, { "icon_kumas", "kumas" }, { "icon_kimyasal", "kimyasal" },
             { "picto_kit_tek", "kit_tek" }, { "picto_kit_emp", "kit_emp" }, { "picto_kit_ana", "kit_ana" }, { "picto_armor", "zirh" },
-            { "picto_emp_cell", "emp_hucre" }, { "icon_clock", "clock" },
+            { "icon_clock", "clock" },
         };
 
         // ================================================================ pano yüzü (dress_room_board.js › boardFace)

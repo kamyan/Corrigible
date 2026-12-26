@@ -42,6 +42,7 @@ namespace Corrigible.Desk.Tests
             var rt = new RenderTexture(64, 36, 24); var camera = K.Board.Camera; camera.targetTexture = rt; camera.Render(); Assert.AreEqual(1f, quality.RenderScale); camera.targetTexture = null; Object.Destroy(rt);
             yield return BoardPlayKit.WaitFor(() => Mathf.Approximately(want, quality.RenderScale), 5, "çekimden sonra");
 
+            yield return K.Unselect();
             K.Live.Cancel(); Assert.IsTrue(K.Live.Current.Paused); yield return BoardPlayKit.Frames(2);
             Assert.AreEqual(1, Object.FindFirstObjectByType<RaidPauseView>().GetComponentsInChildren<Button>(true).Length, "yalnız Devam et");
             VideoPrefs.RaidDoubleScale = false; yield return BoardPlayKit.Frames(2);

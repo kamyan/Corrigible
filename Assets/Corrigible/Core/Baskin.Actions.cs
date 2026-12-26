@@ -10,8 +10,8 @@ namespace Corrigible.Core
     /// </summary>
     public sealed class MoveRules
     {
-        /// <summary>Pusu hattı, koşu darbesinin en kısa koşusu ve itmesi, fırlatma menzili, düşeni taşıyanın yürüyüş kaybı.</summary>
-        public readonly int AmbushRange, RushRun, RushPush, ThrowRange, DragCost;
+        /// <summary>Pusuda tetiklenen kitin fazla hasarı (Nişan kazanımı), koşu darbesinin en kısa koşusu ve itmesi, fırlatma menzili, düşeni taşıyanın yürüyüş kaybı.</summary>
+        public readonly int AmbushDamage, RushRun, RushPush, ThrowRange, DragCost;
         /// <summary>"Son nefes" (<see cref="Baskin.Unit.Breath"/>): oyuncunun hamle sırası dışında düşen ve oyuncuya tur kalmadan
         /// biten odada ekiple giden uzman. Dengede <c>facilityLastBreathDies</c> ile kapanır.</summary>
         public readonly bool LastBreath;
@@ -49,15 +49,15 @@ namespace Corrigible.Core
         /// çarpan robot vurur (23 Aralık 2026), ilki çatlatır (<c>Baskin.HitWall</c>).</summary>
         public readonly int WallHits;
         internal readonly bool Titles;
-        internal readonly int TitleAmbushBonus, TitleRushBonus, TitleThrowBonus, TitleDeviceBonus, TitleDogCommands;
+        internal readonly int TitleAmbushDamage, TitleRushBonus, TitleThrowBonus, TitleDeviceBonus, TitleDogCommands;
 
         /// <summary>Aşama 8'in değerleri isteğe bağlıdır; varsayılanları <see cref="Balance"/>'ınkiyle aynıdır.</summary>
-        public MoveRules(int ambushRange, int rushRun, int rushPush, int throwRange, int dragCost, bool lastBreath = true,
+        public MoveRules(int rushRun, int rushPush, int throwRange, int dragCost, bool lastBreath = true,
             int wireHp = 3, int plankHp = 3, int plankCost = 2, int scrapHp = 1, int deviceTurns = 3, int deviceHp = 2, int turretRange = 4,
             int winchRange = 4, int winchPull = 1, int decoyStep = 2, int clampTurns = 3, int dogHp = 2, int dogMove = 5, int barkRange = 3,
-            bool stretcher = false, int openLineTurns = 0)
+            bool stretcher = false, int openLineTurns = 0, int ambushDamage = 0)
         {
-            AmbushRange = Math.Max(0, ambushRange);
+            AmbushDamage = Math.Max(0, ambushDamage);
             RushRun = Math.Max(1, rushRun);
             RushPush = Math.Max(0, rushPush);
             ThrowRange = Math.Max(0, throwRange);
@@ -88,7 +88,7 @@ namespace Corrigible.Core
         /// <summary>Aşama 10: <paramref name="m"/>'nin değerleri + emirdeki önlem kademeleri ve cevaplar (sayılar dengeden).</summary>
         MoveRules(MoveRules m, Balance b, IList<int> counters, IList<string> answers)
         {
-            AmbushRange = m.AmbushRange; RushRun = m.RushRun; RushPush = m.RushPush; ThrowRange = m.ThrowRange; DragCost = m.DragCost;
+            AmbushDamage = m.AmbushDamage; RushRun = m.RushRun; RushPush = m.RushPush; ThrowRange = m.ThrowRange; DragCost = m.DragCost;
             LastBreath = m.LastBreath;
             WireHp = m.WireHp; PlankHp = m.PlankHp; PlankCost = m.PlankCost; ScrapHp = m.ScrapHp; DeviceTurns = m.DeviceTurns; DeviceHp = m.DeviceHp;
             TurretRange = m.TurretRange; WinchRange = m.WinchRange; WinchPull = m.WinchPull; DecoyStep = m.DecoyStep; ClampTurns = m.ClampTurns;
@@ -102,7 +102,7 @@ namespace Corrigible.Core
             SealHp = Math.Max(1, b.facilitySealHp); BuildDamage = Math.Max(1, b.facilityBuildDamage);
             WallHits = Math.Max(1, b.facilityWallHits);
             Titles = b.facilityTitlesEnabled;
-            TitleAmbushBonus = Math.Max(0, b.facilityTitleAmbushBonus);
+            TitleAmbushDamage = Math.Max(0, b.facilityTitleAmbushDamage);
             TitleRushBonus = Math.Max(0, b.facilityTitleRushBonus);
             TitleThrowBonus = Math.Max(0, b.facilityTitleThrowBonus);
             TitleDeviceBonus = Math.Max(0, b.facilityTitleDeviceBonus);
@@ -149,7 +149,7 @@ namespace Corrigible.Core
 
         /// <summary>
         /// Dengenin tesis hamlesi değerleri; <paramref name="b"/> null ise <c>new Balance()</c> varsayılanları. <paramref name="p"/>
-        /// verilirse emirdeki kazanımlar (<see cref="RaidParams.Perks"/>, aşama 8) uygulanır: Nişan pusu hattına, Makara vincin çekişine,
+        /// verilirse emirdeki kazanımlar (<see cref="RaidParams.Perks"/>, aşama 8) uygulanır: Nişan pusunun hasarına, Makara vincin çekişine,
         /// Kürk köpeğin canına, Sedye (ya da ölçüm anahtarı <c>facilityStretcherAlways</c>) gövde kuralına, Açık hat kaçışın tur ekine
         /// (<see cref="OpenLineTurns"/>, Ek5-S58 a). Kazanım payı yalnız oda
         /// zincirinden gelir (<c>RaidChain.Setup</c>). Aşama 10: emirdeki önlem kademeleri (<see cref="RaidParams.Counters"/>) ve cevaplar
@@ -164,13 +164,13 @@ namespace Corrigible.Core
 
         static MoveRules Base(Balance b, List<string> perks)
         {
-            return new MoveRules(b.facilityAmbushRange + (perks.Contains(FacilityGear.Sight) ? Math.Max(0, b.facilitySightRange) : 0),
-                b.facilityRushRun, b.facilityRushPush, b.facilityThrowRange, b.facilityDragMoveCost, !b.facilityLastBreathDies,
+            return new MoveRules(b.facilityRushRun, b.facilityRushPush, b.facilityThrowRange, b.facilityDragMoveCost, !b.facilityLastBreathDies,
                 b.facilityWireHp, b.facilityPlankHp, b.facilityPlankCost, b.facilityScrapHp, b.facilityDeviceTurns, b.facilityDeviceHp,
                 b.facilityTurretRange, b.facilityWinchRange, perks.Contains(FacilityGear.Pulley) ? b.facilityPulleyPull : b.facilityWinchPull,
                 b.facilityDecoyStep, b.facilityClampTurns, b.facilityDogHp + (perks.Contains(FacilityGear.Fur) ? Math.Max(0, b.facilityFurHp) : 0),
                 b.facilityDogMove, b.facilityBarkRange, b.facilityStretcherAlways || perks.Contains(FacilityGear.Stretcher),
-                perks.Contains(FacilityGear.OpenLine) ? Math.Max(0, b.facilityOpenLineTurns) : 0);
+                perks.Contains(FacilityGear.OpenLine) ? Math.Max(0, b.facilityOpenLineTurns) : 0,
+                perks.Contains(FacilityGear.Sight) ? Math.Max(0, b.facilitySightDamage) : 0);
         }
     }
 
@@ -194,16 +194,17 @@ namespace Corrigible.Core
         /// yetenek ama yürüyüş kalır (AbilityOnly), bedelsiz (Free).</summary>
         public enum ActionCost { Ability, MoveAndAbility, Move, AbilityOnly, Free }
 
-        /// <summary>pusu, firlat, ortak: Ability; kosu: MoveAndAbility; menfez: Move; tasi: AbilityOnly; birak: Free; aşama 8'in ekipman ve birim eylemleri:
+        /// <summary>firlat, ortak: Ability; kosu: MoveAndAbility; menfez: Move; tasi: AbilityOnly; birak ve pusu: Free (pusu ancak tetiklenince, sonraki
+        /// turun kitinden ödenir: <see cref="FireAmbush"/>); aşama 8'in ekipman ve birim eylemleri:
         /// Ability. Bilinmeyen tür ArgumentException.</summary>
         public static ActionCost CostOf(string kind)
         {
             switch (kind)
             {
-                case ActAmbush: case ActThrow: case ActJoint: return ActionCost.Ability;
+                case ActThrow: case ActJoint: return ActionCost.Ability;
                 case ActRush: return ActionCost.MoveAndAbility;
                 case ActCarry: return ActionCost.AbilityOnly;
-                case ActDrop: return ActionCost.Free;
+                case ActDrop: case ActAmbush: return ActionCost.Free;
                 case ActVent: return ActionCost.Move;
                 // Aşama 8: ekipman ve birim eylemleri yeteneğin yerinedir (önce yürünebilir)
                 case ActWire: case ActPlank: case ActCharge: case ActTurret: case ActDecoy: case ActWinch: case ActClamp:
@@ -214,7 +215,7 @@ namespace Corrigible.Core
 
         /// <summary>
         /// Eylemin hedeften bağımsız önkoşulu: tesis odası, evre "player", tahtadaki ekip birimi; Ability bedelinde
-        /// <see cref="CanAct"/>, öbürlerinde <see cref="CanMove"/>. Fırlatmada uzman taşıyıcıdır; menfezden her uzman geçer (kayıt 28); menfez ucuna
+        /// <see cref="CanAct"/>, öbürlerinde <see cref="CanMove"/>; pusu (Free) ikisini de istemez. Fırlatmada uzman taşıyıcıdır; menfezden her uzman geçer (kayıt 28); menfez ucuna
         /// yürüyerek basan, yeteneğini kullanmadıkça yürüyüşü bitmiş olsa da o uçtan geçer (<see cref="Unit.VentStep"/>, 22 Aralık 2026). Aşama 8: aygıt
         /// hiçbir eylem veremez; uzman <see cref="ActionKinds"/>'ı ve taşıdığı ekipmanın eylemini (hakkı yetiyorsa) verir; köpek ve
         /// tutsak yalnız kendi eylemlerini (<see cref="UnitActionKinds"/>).
@@ -225,6 +226,8 @@ namespace Corrigible.Core
             if (B.Phase != "player" || u.Side != 'p' || !OnBoard(u) || IsGadget(u)) return false;
             // 25 Aralık 2026: düşen birini taşıyan yalnız yürür; tek hamlesi onu yere bırakmaktır (suda da, hakkı bitmişken de)
             if (u.Carry != 0 || kind == ActDrop) return u.Carry != 0 && kind == ActDrop;
+            // 26 Aralık 2026: pusu hak istemez; vuran bir kit ister, turda bir kez kurulur, suda kurulmaz
+            if (kind == ActAmbush) return IsSpecialist(u) && !u.Ambush && !InFlood(B, u.X, u.Y) && AmbushKits(u).Any();
             var cost = CostOf(kind);
             if (!(cost == ActionCost.Ability || cost == ActionCost.AbilityOnly ? CanAct(B, u) : CanMove(B, u) && !(cost == ActionCost.MoveAndAbility && u.Acted) || kind == ActVent && AtVentAfterWalk(B, u))) return false;
             // §B.9 su basmış bölme: yetenek harcayan hamle (koşu) suda yapılmaz; menfez yürüyüştür
@@ -245,10 +248,9 @@ namespace Corrigible.Core
             if (!CanAction(B, u, kind)) return new List<Pt>();
             switch (kind)
             {
-                case ActAmbush: return AmbushTargets(B, u);
                 case ActRush: return RushTargets(B, u);
                 case ActCarry: return CarryTargets(B, u, other);
-                case ActDrop: return new List<Pt> { new Pt(u.X, u.Y) };
+                case ActAmbush: case ActDrop: return new List<Pt> { new Pt(u.X, u.Y) };
                 case ActThrow: return ThrowTargets(B, u);
                 case ActJoint: return JointTargets(B, u);
                 case ActVent: return VentTargets(B, u);
@@ -283,8 +285,8 @@ namespace Corrigible.Core
             SyncCarried(C);
             CheckEscape(C);
             var r = Diff(B, C);
-            // Pusu hattı (kurulduğu kareden, bugünkü duvar, nesne ve bulutla; makineler hatta yürüyebilir) ve iki kişilik işin açılması
-            if (kind == ActAmbush) r.Line = AmbushLine(C, u);
+            // Pusunun kareleri (kitlerin menzili, bugünkü duvar, nesne ve bulutla) ve iki kişilik işin açılması
+            if (kind == ActAmbush) r.Line = AmbushTiles(C, u);
             if (kind == ActJoint) r.Opens = CellAt(C, x, y).T != CellAt(B, x, y).T;
             return r;
         }
@@ -294,7 +296,7 @@ namespace Corrigible.Core
         {
             switch (kind)
             {
-                case ActAmbush: ApplyAmbush(B, u, x, y); break;
+                case ActAmbush: ApplyAmbush(B, u); break;
                 case ActRush: ApplyRush(B, u, x, y); break;
                 case ActCarry: ApplyCarry(B, u, other); break;
                 case ActDrop: ApplyDrop(B, u); break;
@@ -513,83 +515,104 @@ namespace Corrigible.Core
         }
 
         // ---------- Pusu ----------
-        /// <summary>Pusunun hedefi: uzmanın dört dik komşusundan tahtada ve geçilebilir olanlar (hattın ilk karesi; yön ondan çıkar).
-        /// Buluttaki uzman pusu kuramaz. İlk karesinde ayakta ekip uzmanı duran ya da bulutlu yön verilmez (hat orada biterdi: hamle
-        /// boşa giderdi); makine ve gövde ilk kareyi kapatmaz.</summary>
-        static List<Pt> AmbushTargets(BState B, Unit u)
-        {
-            var o = new List<Pt>();
-            if (InCloud(B, u.X, u.Y)) return o;
-            foreach (var d in Dirs)
-            {
-                int x = u.X + d[0], y = u.Y + d[1];
-                if (!Inb(x, y) || CellAt(B, x, y).T == "wall" || StopsShot(CellAt(B, x, y).O) || InCloud(B, x, y)) continue;
-                if (UnitAt(B, x, y)?.Side == 'p') continue;
-                o.Add(new Pt(x, y));
-            }
-            return o;
-        }
+        /// <summary>Pusuda tetiklenebilen kitler, kişinin eşya sırasıyla: makineye vuranlar (sis bombası vurmaz).</summary>
+        public static IEnumerable<string> AmbushKits(Unit u) => AbilitiesOf(u).Where(a => a != "duman");
 
-        /// <summary>Pusu kurulur: hattın yönü ve kurulduğu kare uzmanda durur; makine evresinde ateşlenir (<see cref="FireAmbush"/>).
-        /// Fx "ambush": X/Y kurulduğu kare, Dx/Dy yön, Unit uzman.</summary>
-        static void ApplyAmbush(BState B, Unit u, int x, int y)
+        /// <summary>Kişinin pususunda ilk tetiklenecek kit (kartın penceresi onu gösterir); vuran kiti yoksa null.</summary>
+        public static string AmbushKit(Unit u) => u == null ? null : AmbushKits(u).FirstOrDefault();
+
+        /// <summary>Pusudaki kitin fazla hasarı: Nişan kazanımı ve Nişancı unvanı, ayrı ayrı.</summary>
+        public static int AmbushDamageFor(BState b, Unit u) => b.Moves.AmbushDamage + (TitleOn(b, u, FacilityTitle.Marksman) ? b.Moves.TitleAmbushDamage : 0);
+
+        /// <summary>Pusu kurulur (yönü yok; kişi sonra yürüyebilir ve kitini kullanabilir): makine evresinde <see cref="FireAmbush"/> ateşler.
+        /// Fx "ambush": X/Y kişinin karesi, Unit kişi.</summary>
+        static void ApplyAmbush(BState B, Unit u)
         {
-            int dx = x - u.X, dy = y - u.Y;
-            u.AmbushDir = Array.FindIndex(Dirs, d => d[0] == dx && d[1] == dy);
-            u.AmbushX = u.X; u.AmbushY = u.Y;
-            AddFx(B, new Fx { K = "ambush", X = u.X, Y = u.Y, Dx = dx, Dy = dy, Unit = u.Id });
+            u.Ambush = true;
+            AddFx(B, new Fx { K = "ambush", X = u.X, Y = u.Y, Unit = u.Id });
             Say(B, Loc.F("{0} pusu kurdu.", UnitName(u)), "sys");
         }
 
-        /// <summary>Pusu hattının kareleri (kurulduğu kareden 1..<see cref="MoveRules.AmbushRange"/>): tahta dışı, duvar, nesne ya da
-        /// bulut karesinde biter (birimler sayılmaz: makineler hatta yürüyebilir). Pusu yoksa boş.</summary>
-        public static List<Pt> AmbushLine(BState B, Unit u)
+        /// <summary>
+        /// Kurulu pusunun kareleri: kişinin bugünkü yerinden kitlerinin normal menzili (<see cref="Targets"/>'ın kuralı), bir makinenin durabileceği
+        /// kareler; tekrarsız, kit sırasıyla. Kancanın hattı duvarda, nesnede, bulutta ve ekip üyesinde biter; makineler sayılmaz (yürüyebilirler).
+        /// Pusu yoksa, kişi tahtada değilse, suda, bulutta ya da birini taşıyorsa boş.
+        /// </summary>
+        public static List<Pt> AmbushTiles(BState B, Unit u)
         {
             var o = new List<Pt>();
-            if (B?.Moves == null || u == null || u.AmbushDir < 0) return o;
-            var d = Dirs[u.AmbushDir];
-            for (int k = 1; k <= AmbushRangeFor(B, u); k++)
+            if (B?.Moves == null || u == null || !u.Ambush || !OnBoard(u) || u.Carry != 0 || InFlood(B, u.X, u.Y) || InCloud(B, u.X, u.Y)) return o;
+            foreach (var kit in AmbushKits(u))
             {
-                int x = u.AmbushX + d[0] * k, y = u.AmbushY + d[1] * k;
-                if (!Inb(x, y) || CellAt(B, x, y).T == "wall" || StopsShot(CellAt(B, x, y).O) || InCloud(B, x, y)) break;
-                o.Add(new Pt(x, y));
+                int from = kit == "emp" ? 2 : 1, to = kit == "emp" || kit == "kanca" ? 5 : 1;
+                foreach (var d in Dirs)
+                    for (int k = from; k <= to; k++)
+                    {
+                        int x = u.X + d[0] * k, y = u.Y + d[1] * k;
+                        if (!Inb(x, y)) break;
+                        bool stands = CellAt(B, x, y).T != "wall" && CellAt(B, x, y).O == null && !InCloud(B, x, y) && UnitAt(B, x, y)?.Side != 'p';
+                        if (stands && !o.Any(p => p.X == x && p.Y == y)) o.Add(new Pt(x, y));
+                        // EMP engellerin üstünden gider
+                        if (!stands && kit == "kanca") break;
+                    }
             }
             return o;
         }
 
         // ---------- Tur sonu ----------
         /// <summary>
-        /// Pusu hatları (makine evresi: plandan sonra, uyanmadan önce; makineler yeni yerlerinde). Birim sırasıyla, sahibi tahtadaysa
-        /// hat kurulduğu kareden yürür: tahta dışı, duvar, nesne ya da bulut karesinde biter; ilk ayakta birim makineyse 1 hasar alır,
-        /// ekiptense hat vurmadan biter (sis kesmez). Sonra bütün birimlerde hat silinir. Örnek tahtada hiçbir şey yapmaz. RNG çekmez.
+        /// Pusular (makine evresi: plandan sonra, uyanmadan önce; makineler yeni yerlerinde). Birim sırasıyla, kişi tahtadaysa ve kimseyi
+        /// taşımıyorsa kiti menzilindeki makineye kendi kuralıyla vurur (<see cref="ApplyAbility"/>): ilk hedefi olan kit, en yakın makine. Tetiklenen
+        /// kit yeni turda kullanılmış sayılır (kişi yalnız yürür; <see cref="Unit.Fired"/>). Kimseye rastlamayan pusunun bedeli yok. Sonra bütün
+        /// birimlerde pusu silinir. Örnek tahtada hiçbir şey yapmaz. RNG çekmez.
         /// </summary>
         static void FireAmbush(BState B)
         {
             if (B.Room == null) return;
             foreach (var u in B.Units.ToList())
             {
-                if (!IsSpecialist(u) || u.AmbushDir < 0 || !OnBoard(u) || B.Moves == null) continue;
-                var d = Dirs[u.AmbushDir];
-                for (int k = 1; k <= AmbushRangeFor(B, u); k++)
-                {
-                    int x = u.AmbushX + d[0] * k, y = u.AmbushY + d[1] * k;
-                    // Tel örgü atışı geçirir (aşama 8)
-                    if (!Inb(x, y) || CellAt(B, x, y).T == "wall" || StopsShot(CellAt(B, x, y).O) || InCloud(B, x, y)) break;
-                    var t = UnitAt(B, x, y);
-                    if (t == null) continue;
-                    if (t.Side == 'e')
-                    {
-                        AddFx(B, new Fx { K = "ambush-hit", X = x, Y = y, Unit = t.Id, N = u.Id });
-                        Say(B, Loc.F("Pusu: {0} vuruldu.", UnitName(t)), "good");
-                        // Aşama 10: pusu isabeti yalnız ölçüm anahtarıyla "aygıt"a sayılır (K6)
-                        if (B.Moves.TallyAmbush) CountTally(B, FacilityCounters.Gadget);
-                        RecordWork(B, u, FacilityTitle.Marksman);
-                        Hurt(B, t, 1, Loc.T("pusu"));
-                    }
-                    break;
-                }
+                if (!u.Ambush || !IsSpecialist(u) || u.Side != 'p' || !OnBoard(u) || u.Carry != 0 || B.Moves == null) continue;
+                if (!AmbushShot(B, u, out string kit, out var t)) continue;
+                AddFx(B, new Fx { K = "ambush-hit", X = t.X, Y = t.Y, Unit = t.Id, N = u.Id, Obj = kit });
+                Say(B, Loc.F("Pusu: {0} vuruldu.", UnitName(t)), "good");
+                // Aşama 10: pusu isabeti yalnız ölçüm anahtarıyla "aygıt"a sayılır (K6)
+                if (B.Moves.TallyAmbush) CountTally(B, FacilityCounters.Gadget);
+                RecordWork(B, u, FacilityTitle.Marksman);
+                ApplyAbility(B, u, t.X, t.Y, kit, AmbushDamageFor(B, u));
+                u.Acted = u.WalkKept = u.Fired = true;
+                SyncCarried(B);
             }
-            foreach (var u in B.Units) u.AmbushDir = u.AmbushX = u.AmbushY = -1;
+            foreach (var u in B.Units) u.Ambush = false;
+        }
+
+        /// <summary>Pusunun vuracağı makine ve kiti: kit sırası, sonra en yakın, eşitse makinenin sırası. Ekibe ya da bir istasyona zarar verecek
+        /// atış yapılmaz (<see cref="AmbushHarms"/>).</summary>
+        static bool AmbushShot(BState B, Unit u, out string kit, out Unit target)
+        {
+            foreach (var k in AmbushKits(u))
+                foreach (var t in Targets(B, u, k).Select(p => UnitAt(B, p.X, p.Y)).Where(v => v != null && v.Side == 'e')
+                    .OrderBy(v => Man(v.X, v.Y, u.X, u.Y)).ThenBy(v => v.Order).ThenBy(v => v.Id))
+                {
+                    if (AmbushHarms(B, u, t, k)) continue;
+                    kit = k; target = t;
+                    return true;
+                }
+            kit = null; target = null;
+            return false;
+        }
+
+        /// <summary>Atış kopyada denenir: oyuncunun seçmediği vuruş arkadaşını, ekibin köpeğini, aygıtını ya da istasyonu yaralamaz, yerinden oynatmaz.</summary>
+        static bool AmbushHarms(BState B, Unit u, Unit t, string kit)
+        {
+            var c = B.Clone();
+            ApplyAbility(c, ById(c, u.Id), t.X, t.Y, kit, AmbushDamageFor(B, u));
+            foreach (var a in B.Units)
+            {
+                if (a.Side != 'p' || !OnBoard(a)) continue;
+                var b = ById(c, a.Id);
+                if (!OnBoard(b) || b.Hp < a.Hp || b.Armor < a.Armor || b.Ice < a.Ice || b.X != a.X || b.Y != a.Y) return true;
+            }
+            return Stations(B).Any(s => { var o = CellAt(c, s.X, s.Y).O; return o == null || o.Hp < CellAt(B, s.X, s.Y).O.Hp; });
         }
 
         // ---------- Koşu darbesi ----------

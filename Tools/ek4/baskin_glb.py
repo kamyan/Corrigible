@@ -17,6 +17,7 @@ Ek 5 katmanı (Ek5-B2a, Ek5-C1): Docs/UI_Rev6/uygulama_ek5/SonSalter_Rev6_Ek5/gl
 Rev6'daki karşılığının yerine geçer (ek5_key); referans dosyaları (EK5_REF) ve bayt aynısı (EK5_SAME) kopyalanmaz.
 Telsiz istasyonu paketi (22 Aralık 2026): Docs/UI_Rev6/SonSalter_TelsizIstasyonu/glb/*.glb (TELSIZ; PROMPT.md §1). Rev6'da karşılığı yok.
 Duvar hasarı paketi (23 Aralık 2026): Docs/UI_Rev6/SonSalter_DuvarHasari/glb/<TESİS>/*.glb ve modeller.json (DUVAR; PROMPT.md §1, §5).
+İnsan figürleri paketi (25 Aralık 2026): Docs/UI_Rev6/SonSalter_InsanFigurleri/glb/*.glb ve modeller.json (FIGUR, grup figur; PROMPT.md §1).
 
 Yazar (yalnız içerik değişince; bayt karşılaştırması):
   - Assets/Corrigible/Desk/Art/Rev6/Ek4/Baskin/Glb/<grup>/<ad>.glb (+ .meta yoksa K9 GLB'lerinin glTFast ayarlarıyla yeni GUID)
@@ -137,6 +138,9 @@ TELSIZ = {'ortak/telsiz_istasyonu': dict(tris=13134, meshes=24, mats=10, size=[0
 # Duvar hasarı paketi (23 Aralık 2026): kaynak klasör; anahtarlar ve manifest satırları paketin modeller.json'undan (duvar_tablosu()).
 DUVAR_PACKAGE = 'Docs/UI_Rev6/SonSalter_DuvarHasari'
 SRC_DUVAR = os.path.join(BASE, DUVAR_PACKAGE, 'glb')
+# İnsan figürleri paketi (25 Aralık 2026): kaynak klasör; anahtarlar figur/<dosya>, satırlar paketin modeller.json'undan (figur_table()).
+FIGUR_PACKAGE = 'Docs/UI_Rev6/SonSalter_InsanFigurleri'
+SRC_FIGUR = os.path.join(BASE, FIGUR_PACKAGE, 'glb')
 # Paketin Ek 5 katmanındaki GLB'nin yerine geçen sağlam modeli: yalnız bu düğümlerin yerel y'si dy kadar farklı, ikili bölüm aynı (PROMPT.md §5:
 # varil istifinin dört kapağı gövdenin üstüyle aynı düzlemdeydi).
 DUVAR_REPLACE = {'EMBER/duvar2': dict(nodes=(13, 22, 31, 40), dy=0.0025)}
@@ -449,6 +453,42 @@ def duvar_table():
     return out
 
 
+def figur_table():
+    """İnsan figürleri paketinin modeller.json'u → {"figur/<dosya>": dosyanın kaydı} (malzemeler, dugumler)."""
+    rows = json.load(open(os.path.join(BASE, FIGUR_PACKAGE, 'modeller.json'), encoding='utf-8'))['dosyalar']
+    return {'figur/' + name[:-len('.glb')]: row for name, row in rows.items()}
+
+
+def figur_problems(glb, row):
+    """GLB ile modeller.json'un farkları: malzeme adları, düğümler, düğüm başına alt ağ → üçgen, sınır kutusu, çapalar ve sargı."""
+    js, out = glb.js, []
+    names = [m.get('name') for m in js['materials']]
+    if names != list(row['malzemeler']): out.append('malzemeler %s, modeller.json %s' % (names, list(row['malzemeler'])))
+    top = {js['nodes'][i]['name']: js['nodes'][i] for i in js['scenes'][js.get('scene', 0)]['nodes']}
+    if set(top) != set(row['dugumler']): out.append('kök düğümler farklı: %s' % sorted(set(top) ^ set(row['dugumler'])))
+
+    def count(p): return js['accessors'][p['indices']]['count'] // 3
+
+    for name, want in row['dugumler'].items():
+        n = top.get(name)
+        if n is None or 'mesh' not in n: out.append('%s: ağı yok' % name); continue
+        prims = js['meshes'][n['mesh']]['primitives']
+        got = {names[p['material']]: count(p) for p in prims}
+        if list(got.items()) != list(want['alt_ag'].items()): out.append('%s: alt ağlar %s, modeller.json %s' % (name, got, want['alt_ag']))
+        acc = [js['accessors'][p['attributes']['POSITION']] for p in prims]
+        lo, hi = np.min([a['min'] for a in acc], 0), np.max([a['max'] for a in acc], 0)
+        if np.abs(np.array([lo, hi]) - np.array(want['kutu'])).max() > SIZE_TOL: out.append('%s: kutu %s %s, modeller.json %s' % (name, lo, hi, want['kutu']))
+        kids = [js['nodes'][c] for c in n.get('children', [])]
+        anchors = {k['name']: k.get('translation', [0, 0, 0]) for k in kids if 'mesh' not in k}
+        there = want.get('capa') or {}
+        if set(anchors) != set(there) or any(np.abs(np.array(anchors[k]) - np.array(there[k])).max() > SIZE_TOL for k in anchors):
+            out.append('%s: çapalar %s, modeller.json %s' % (name, anchors, there))
+        wraps = [k for k in kids if 'mesh' in k]
+        got = sum(count(p) for k in wraps for p in js['meshes'][k['mesh']]['primitives'])
+        if got != (want.get('sargi_ucgen') or 0) or any(k['name'] != 'sargi' for k in wraps): out.append('%s: sargı %d üçgen, modeller.json %s' % (name, got, want.get('sargi_ucgen')))
+    return out
+
+
 class Glb:
     def __init__(self, grp, name, src=SRC, file=None):
         """`file`: kaynak yolu Unity anahtarından başkaysa (Ek 5 katmanı), src'ye göre ve uzantısız."""
@@ -600,6 +640,7 @@ def read_material(glb, mi, textures, envk, problems, derived, envk_from):
     base_hex, alpha = hexs(bcf), r6(bcf[3] if len(bcf) > 3 else 1.0)
     if unlit: env_k, envk_from[where] = ENVK_UNLIT, 'ışıksız'
     elif glb.key in KURAL_KEYS: env_k, envk_from[where] = ENVK_SET.get((glb.key, mi), ENVK_DEFAULT), 'kaynak (kural)'
+    elif glb.grp == 'figur': env_k, envk_from[where] = ENVK_DEFAULT, 'figür'
     else:
         env_k, envk_from[where] = envk_of(envk, base_hex, metal, hasMR)
         if env_k is None: problems.append('%s: envK tek değil (%s, m %g; %s)' % (where, base_hex, metal, envk_from[where]))
@@ -781,6 +822,19 @@ def main():
     log.append('duvar hasarı paketi: %d GLB (%d hasarlı, %d yıkık); Rev6 eşinden doku %d%s' % (
         len(duvar), sum(k.endswith('_hasarli') for k in duvar), sum(k.endswith('_yikik') for k in duvar), len(duvar_twins),
         ' (' + ', '.join(duvar_twins) + ')' if duvar_twins else ''))
+    # İnsan figürleri (25 Aralık 2026): en sonda. Düğümleri modeller.json'a karşı figur_problems denetler; dosyanın toplamı GLB'nin kendisinden
+    # (düğümler ön izleme için yan yana dizili, toplam ölçünün paketteki karşılığı yok).
+    figur = figur_table()
+    found = sorted('figur/' + f[:-4] for f in os.listdir(SRC_FIGUR) if f.endswith('.glb'))
+    if found != sorted(figur): errors.append('FIGUR: paketin GLB\'leri modeller.json ile aynı değil: %s' % sorted(set(found) ^ set(figur)))
+    for key, row in figur.items():
+        if key in glbs: errors.append('FIGUR: %s zaten var' % key); continue
+        g = glbs[key] = Glb(*key.split('/'), SRC_FIGUR, key.split('/')[1])
+        errors.extend('FIGUR: %s: %s' % (key, p) for p in figur_problems(g, row))
+        tris, lo, hi, _ = g.stats()
+        manifest[key] = dict(tris=sum(d['ucgen'] + (d.get('sargi_ucgen') or 0) for d in row['dugumler'].values()), mats=len(row['malzemeler']),
+                             size=(hi - lo).tolist(), min=lo.tolist())
+    log.append('insan figürleri paketi: %d GLB, %d düğüm' % (len(figur), sum(len(r['dugumler']) for r in figur.values())))
     recolour = set(layer) - EK5_REMODEL - EK5_NEW
     log.append('Ek 5 katmanı: %d GLB = %d yerinde (%d modeli değişen, %d yalnız renk/doku) + %d yeni + %d bayt aynısı + %d referans' % (
         len(ek5_files), len(layer) - len(EK5_NEW), len(EK5_REMODEL), len(recolour), len(EK5_NEW), len(EK5_SAME), len(EK5_REF)))
@@ -803,7 +857,7 @@ def main():
         if not ok_m:
             used = len(set(p.get('material') for me in glb.js['meshes'] for p in me['primitives']))
             text = '%s: malzeme %d (kullanılan %d), manifest %d' % (key, mats, used, e['mats'])
-            if key in layer or key in TELSIZ or key in duvar: errors.append(text)
+            if key in layer or key in TELSIZ or key in duvar or key in figur: errors.append(text)
             else: notes.append(text + ': GLB esas alınır')
         if not ok_s: errors.append('%s: ölçü %s min %s, manifest %s min %s' % (key, np.round(size, 3).tolist(), np.round(lo, 3).tolist(), e['size'], e['min']))
         for ni, attrs in layouts:
@@ -1017,6 +1071,7 @@ def main():
         if k in recoloured: d['recolor8'] = k.split('/')[0] + ' (RULE.rubble: ' + RUBBLE_SOURCE + ', Ek5-G5)'
         if k in ROOT_POSE: d['rootPose'] = ROOT_POSE[k]
         if k in TELSIZ: d['sourcePackage'] = TELSIZ_PACKAGE + '/glb/' + k.split('/')[1] + '.glb'
+        if k in figur: d['sourcePackage'] = FIGUR_PACKAGE + '/glb/' + k.split('/')[1] + '.glb'
         if k in replaced: d['sourceEk5'] = replaced[k]
         if k in duvar or k in replaced: d['sourcePackage'] = DUVAR_PACKAGE + '/glb/' + k + '.glb'
         if k in NODE_LIFT: d['nodeLift'] = dict(zip(('node', 'from', 'to'), NODE_LIFT[k]))
@@ -1029,7 +1084,7 @@ def main():
         _note='Tools/ek4/baskin_glb.py üretir; elle düzenleme. Rev6Ek4MenuGlb.BaskinSet bu dosyadan doku ayarını, e5b_* malzemelerini ve '
               'Prefabs/Rev6Ek4/Baskin/<grup>/<ad> varyantlarını kurar (Node-i → alt ağ başına malzeme). GLB anahtarı "<grup>/<ad>". '
               'rootPose olan GLB sarılı prefab olur (kök → GLB_kok → GLB). glbs\'te olup usedGlbs\'te olmayan GLB yalnız test kâhinidir. '
-              'sourceEk5 olan GLB Ek 5 paketinden gelir; rev9: kit renkleri Rev9 mu (Ek5-C6). sourcePackage: başka paketten (telsiz, duvar hasarı); '
+              'sourceEk5 olan GLB Ek 5 paketinden gelir; rev9: kit renkleri Rev9 mu (Ek5-C6). sourcePackage: başka paketten (telsiz, duvar hasarı, insan figürleri); '
               'subMeshNames: duvar hasarı modelinin alt ağ sırasıyla glTF malzeme adları; nodeLift: hattın kaldırdığı düğüm.',
         source='Docs/UI_Rev6/uygulama/SonSalter_Rev6_Unity/modeller',
         sourceEk5=EK5_PACKAGE + '/glb/baskin',

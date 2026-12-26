@@ -18,6 +18,8 @@ namespace Corrigible.Desk
         [SerializeField] TMP_Text[] sectors = Array.Empty<TMP_Text>();
         [SerializeField] Button action, cancel;
         [SerializeField] Image actionFill;
+        [Tooltip("Odanın tek işareti düğmedeyken yanan katman (dinlenirken görünmez).")]
+        [SerializeField] CueGlow actionCue;
         [SerializeField] TMP_Text actionLabel, cancelLabel;
         [SerializeField] RectTransform pin;
 
@@ -26,6 +28,7 @@ namespace Corrigible.Desk
 
         public event Action ActionClicked, CancelClicked;
         public bool IsOpen => gameObject.activeSelf;
+        public CueGlow ActionCue => actionCue;
         public string RegionId { get; private set; }
         public Vector3 PinWorld => pin.position;
         public Vector2 PaperSize => paper.rect.size;

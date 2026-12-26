@@ -167,9 +167,9 @@ namespace Corrigible.Tests
                 Assert.Less(slow.Count, walk.Count, wing[0].Id);
                 Assert.IsTrue(slow.All(t => walk.Any(w => w.X == t.X && w.Y == t.Y)));
                 Assert.IsTrue(slow.All(t => Baskin.MovePath(B, bearer, t.X, t.Y).Count - 1 <= move - B.Moves.DragCost), "yol da kısa menzille");
-                B.Moves = new MoveRules(4, 3, 2, 3, 0);
+                B.Moves = new MoveRules(3, 2, 3, 0);
                 CollectionAssert.AreEqual(walk.Select(t => t.Y * 8 + t.X), Baskin.Reachable(B, bearer).Select(t => t.Y * 8 + t.X), "bedel 0");
-                B.Moves = new MoveRules(4, 3, 2, 3, 9);
+                B.Moves = new MoveRules(3, 2, 3, 9);
                 Assert.AreEqual(1, Baskin.WalkNow(B, bearer), "en az bir kare");
             }
         }
@@ -479,7 +479,8 @@ namespace Corrigible.Tests
             Assert.IsTrue(r.Team.All(m => m.Body == 0 && m.Picked == 0));
             Assert.AreEqual(-1, r.CargoAt);
             Assert.IsEmpty(r.Opened);
-            Assert.AreEqual(old, r.Encode(), "eski dizgi aynen döner");
+            // Dördüncü parça EMP hücresiydi (25 Aralık 2026'da kalktı): okunur, yazılırken 0; gerisi aynen döner
+            Assert.AreEqual(old.Replace("a:3:1:2:", "a:3:1:0:"), r.Encode(), "eski dizgi, hücresiz aynen döner");
         }
 
         [Test]

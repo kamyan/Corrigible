@@ -37,6 +37,8 @@ namespace Corrigible.Desk
         [SerializeField] SteelPartGraphic rule;
         [Header("Yetenek satırları (yukarıdan aşağı)")]
         [SerializeField] RaidPersonRowView[] rows = System.Array.Empty<RaidPersonRowView>();
+        [Tooltip("Satırların işareti (ilk saatler planı, aşama 2), satırlarla aynı sırada.")]
+        [SerializeField] CueGlow[] cues = System.Array.Empty<CueGlow>();
         [Header("Damga (en üstte)")]
         [SerializeField] SteelPartGraphic stamp;
         [SerializeField] TMP_Text stampText;
@@ -59,6 +61,32 @@ namespace Corrigible.Desk
                 });
             }
         }
+
+        /// <summary>Üstünde durulan satır; yoksa null (<see cref="RaidMovePopupView"/>).</summary>
+        public RaidCardRow Hovered
+        {
+            get
+            {
+                if (isActiveAndEnabled) foreach (var row in rows) if (row.isActiveAndEnabled && row.Over) return row.Data;
+                return null;
+            }
+        }
+
+        /// <summary>Hamlesi <paramref name="move"/> olan satırı (<see cref="RaidCardRow.Move"/>) yakar, öbürlerini söndürür; null hepsini. Satır
+        /// kartta yoksa ya da basılamıyorsa false.</summary>
+        public bool ShowCue(string move, float level)
+        {
+            int at = move == null || !isActiveAndEnabled ? -1 : System.Array.FindIndex(rows, r => r.isActiveAndEnabled && r.Data != null && r.Data.Move == move && r.Button.interactable);
+            for (int i = 0; i < cues.Length; i++) if (cues[i] != null) cues[i].SetLevel(i == at ? level : 0);
+            return at >= 0;
+        }
+
+        /// <summary>Yanan satır titrer.</summary>
+        public void NudgeCue() { foreach (var c in cues) if (c != null && c.Level > 0) c.Nudge(); }
+
+        public System.Collections.Generic.IReadOnlyList<CueGlow> Cues => cues;
+
+        public RectTransform Panel => panel.rectTransform;
 
         public void Unbind() { foreach (var row in rows) row.Button.onClick.RemoveAllListeners(); }
 
@@ -136,8 +164,11 @@ namespace Corrigible.Desk
                 foreach (var pip in pips) pip.SetVerticesDirty();
                 stamp.SetVerticesDirty();
             }
+            // Satırlar arasındaki boşluk da tutulur: imleç listede inerken hamle penceresi kapanıp açılmaz
+            float gap = Mathf.Max(0, t.Number(Card + "row.stepPx") - t.Number(Card + "row.heightPx")) / 2;
             for (int i = 0; i < rows.Length; i++)
             {
+                rows[i].Face.raycastPadding = new Vector4(0, -gap, 0, -gap);
                 rows[i].gameObject.SetActive(i < shown);
                 if (i >= shown) continue;
                 int k = i - exitCount, gear = k - unitCount, action = gear - gearCount;

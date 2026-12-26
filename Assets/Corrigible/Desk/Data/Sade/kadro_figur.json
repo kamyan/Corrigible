@@ -1,0 +1,421 @@
+{
+ "surum": 1,
+ "ten": {
+  "1": "#FFCCA9",
+  "2": "#F6BD94",
+  "3": "#E8AB80",
+  "4": "#D7996F",
+  "5": "#BD8159",
+  "6": "#9E6444",
+  "7": "#7E4E34"
+ },
+ "kisiler": {
+  "abe": {
+   "bas": "abe",
+   "govde": "E",
+   "ten": 3
+  },
+  "adam": {
+   "bas": "adam",
+   "govde": "E",
+   "ten": 2
+  },
+  "agnes": {
+   "bas": "agnes",
+   "govde": "K",
+   "ten": 6
+  },
+  "albert": {
+   "bas": "albert",
+   "govde": "E",
+   "ten": 3
+  },
+  "alice": {
+   "bas": "alice",
+   "govde": "K",
+   "ten": 2
+  },
+  "amy": {
+   "bas": "amy",
+   "govde": "K",
+   "ten": 2
+  },
+  "ann": {
+   "bas": "ann",
+   "govde": "K",
+   "ten": 1
+  },
+  "ben": {
+   "bas": "ben",
+   "govde": "E",
+   "ten": 2
+  },
+  "bernard": {
+   "bas": "bernard",
+   "govde": "E",
+   "ten": 5
+  },
+  "beth": {
+   "bas": "beth",
+   "govde": "K",
+   "ten": 1
+  },
+  "carl": {
+   "bas": "carl",
+   "govde": "E",
+   "ten": 3
+  },
+  "clara": {
+   "bas": "clara",
+   "govde": "K",
+   "ten": 1
+  },
+  "cole": {
+   "bas": "cole",
+   "govde": "E",
+   "ten": 5
+  },
+  "daisy": {
+   "bas": "daisy",
+   "govde": "K",
+   "ten": 3
+  },
+  "dale": {
+   "bas": "dale",
+   "govde": "E",
+   "ten": 2
+  },
+  "dean": {
+   "bas": "dean",
+   "govde": "E",
+   "ten": 4
+  },
+  "doris": {
+   "bas": "doris",
+   "govde": "K",
+   "ten": 1
+  },
+  "edith": {
+   "bas": "edith",
+   "govde": "K",
+   "ten": 3
+  },
+  "eli": {
+   "bas": "eli",
+   "govde": "E",
+   "ten": 4
+  },
+  "elsie": {
+   "bas": "elsie",
+   "govde": "K",
+   "ten": 1
+  },
+  "eve": {
+   "bas": "eve",
+   "govde": "K",
+   "ten": 4
+  },
+  "fay": {
+   "bas": "fay",
+   "govde": "K",
+   "ten": 5
+  },
+  "felix": {
+   "bas": "felix",
+   "govde": "E",
+   "ten": 1
+  },
+  "frank": {
+   "bas": "frank",
+   "govde": "E",
+   "ten": 3
+  },
+  "glen": {
+   "bas": "glen",
+   "govde": "E",
+   "ten": 2
+  },
+  "grace": {
+   "bas": "grace",
+   "govde": "K",
+   "ten": 6
+  },
+  "grant": {
+   "bas": "grant",
+   "govde": "E",
+   "ten": 3
+  },
+  "greta": {
+   "bas": "greta",
+   "govde": "K",
+   "ten": 4
+  },
+  "gus": {
+   "bas": "gus",
+   "govde": "E",
+   "ten": 3
+  },
+  "harold": {
+   "bas": "harold",
+   "govde": "E",
+   "ten": 4
+  },
+  "hazel": {
+   "bas": "hazel",
+   "govde": "K",
+   "ten": 1
+  },
+  "holly": {
+   "bas": "holly",
+   "govde": "K",
+   "ten": 1
+  },
+  "hugo": {
+   "bas": "hugo",
+   "govde": "E",
+   "ten": 3
+  },
+  "iris": {
+   "bas": "iris",
+   "govde": "K",
+   "ten": 4
+  },
+  "ivy": {
+   "bas": "ivy",
+   "govde": "K",
+   "ten": 1
+  },
+  "jack": {
+   "bas": "jack",
+   "govde": "E",
+   "ten": 2
+  },
+  "joan": {
+   "bas": "joan",
+   "govde": "K",
+   "ten": 5
+  },
+  "joel": {
+   "bas": "joel",
+   "govde": "E",
+   "ten": 2
+  },
+  "june": {
+   "bas": "june",
+   "govde": "K",
+   "ten": 1
+  },
+  "kate": {
+   "bas": "kate",
+   "govde": "K",
+   "ten": 1
+  },
+  "lena": {
+   "bas": "lena",
+   "govde": "K",
+   "ten": 1
+  },
+  "leo": {
+   "bas": "leo",
+   "govde": "E",
+   "ten": 2
+  },
+  "lily": {
+   "bas": "lily",
+   "govde": "K",
+   "ten": 3
+  },
+  "lucy": {
+   "bas": "lucy",
+   "govde": "K",
+   "ten": 1
+  },
+  "luke": {
+   "bas": "luke",
+   "govde": "E",
+   "ten": 2
+  },
+  "mabel": {
+   "bas": "mabel",
+   "govde": "K",
+   "ten": 1
+  },
+  "margot": {
+   "bas": "margot",
+   "govde": "K",
+   "ten": 2
+  },
+  "maya": {
+   "bas": "maya",
+   "govde": "K",
+   "ten": 4
+  },
+  "miles": {
+   "bas": "miles",
+   "govde": "E",
+   "ten": 4
+  },
+  "milo": {
+   "bas": "milo",
+   "govde": "E",
+   "ten": 2
+  },
+  "mona": {
+   "bas": "mona",
+   "govde": "K",
+   "ten": 3
+  },
+  "nate": {
+   "bas": "nate",
+   "govde": "E",
+   "ten": 2
+  },
+  "neil": {
+   "bas": "neil",
+   "govde": "E",
+   "ten": 2
+  },
+  "nell": {
+   "bas": "nell",
+   "govde": "K",
+   "ten": 1
+  },
+  "nora": {
+   "bas": "nora",
+   "govde": "K",
+   "ten": 1
+  },
+  "olive": {
+   "bas": "olive",
+   "govde": "K",
+   "ten": 5
+  },
+  "owen": {
+   "bas": "owen",
+   "govde": "E",
+   "ten": 2
+  },
+  "paula": {
+   "bas": "paula",
+   "govde": "K",
+   "ten": 2
+  },
+  "pearl": {
+   "bas": "pearl",
+   "govde": "K",
+   "ten": 5
+  },
+  "quinn": {
+   "bas": "quinn",
+   "govde": "E",
+   "ten": 1
+  },
+  "ray": {
+   "bas": "ray",
+   "govde": "E",
+   "ten": 7
+  },
+  "rex": {
+   "bas": "rex",
+   "govde": "E",
+   "ten": 3
+  },
+  "robin": {
+   "bas": "robin",
+   "govde": "K",
+   "ten": 2
+  },
+  "rose": {
+   "bas": "rose",
+   "govde": "K",
+   "ten": 1
+  },
+  "roy": {
+   "bas": "roy",
+   "govde": "E",
+   "ten": 2
+  },
+  "ruth": {
+   "bas": "ruth",
+   "govde": "K",
+   "ten": 4
+  },
+  "sam": {
+   "bas": "sam",
+   "govde": "E",
+   "ten": 2
+  },
+  "simon": {
+   "bas": "simon",
+   "govde": "E",
+   "ten": 2
+  },
+  "ted": {
+   "bas": "ted",
+   "govde": "E",
+   "ten": 2
+  },
+  "theo": {
+   "bas": "theo",
+   "govde": "E",
+   "ten": 2
+  },
+  "tina": {
+   "bas": "tina",
+   "govde": "K",
+   "ten": 6
+  },
+  "victor": {
+   "bas": "victor",
+   "govde": "E",
+   "ten": 3
+  },
+  "walter": {
+   "bas": "walter",
+   "govde": "E",
+   "ten": 3
+  },
+  "wendy": {
+   "bas": "wendy",
+   "govde": "K",
+   "ten": 2
+  }
+ },
+ "birim": {
+  "tek": {
+   "bas": "isimsiz_e",
+   "govde": "E",
+   "ten": 3,
+   "kit": "levye"
+  },
+  "emp": {
+   "bas": "isimsiz_k",
+   "govde": "K",
+   "ten": 3,
+   "kit": "emp"
+  },
+  "ana": {
+   "bas": "isimsiz_k",
+   "govde": "K",
+   "ten": 3,
+   "kit": "kanca"
+  },
+  "maden": {
+   "bas": "isimsiz_e",
+   "govde": "E",
+   "ten": 3,
+   "kit": "dinamit"
+  },
+  "duman": {
+   "bas": "isimsiz_k",
+   "govde": "K",
+   "ten": 3,
+   "kit": "sis"
+  }
+ },
+ "bilinmeyen": {
+  "bas": "isimsiz_e",
+  "govde": "E",
+  "ten": 3
+ }
+}

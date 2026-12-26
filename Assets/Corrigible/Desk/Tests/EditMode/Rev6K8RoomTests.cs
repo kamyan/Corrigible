@@ -15,12 +15,11 @@ using Object = UnityEngine.Object;
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// Rev6 Aşama 3 · k8-mekan (3.14, 3.15): kaydedilmiş DeskGame'de kapının mekânı. Belge çekmecesi DocDrawer6 modeli (468 × 195 mm
-    /// çerçeve, 52 mm taşma, BELGE emaye levhası, kafesli lamba ve şalter kutusu; tabla, lamba ve kol tokendan), pervaz ile kaydırılmış
+    /// Rev6 Aşama 3 · k8-mekan (3.14, 3.15): kaydedilmiş DeskGame'de kapının mekânı. Belge çekmecesi (Docs/UI_Rev6/SonSalter_BelgeCekmecesi,
+    /// 25 Aralık 2026: belge_cekmecesi.glb, duvarın önünde kapalı kutu, mille bağlı kol; açıları ve ışıkları tokendan), pervaz ile kaydırılmış
     /// tezgâh arasında kesişmesiz; çekmece spotu (R10) Spot 52°, gölgeli, tarifte yalnız Door'da yanık; kapı kanadı koridora açılır (Kararlar
     /// 8) ve 0–95° boyunca odaya girmez, çekmeceye değmez; ziyaretçi yuvaları ve yakın koridor lambası kanattan uzakta; KABUL mavisi ile
-    /// seçim mavisinin ΔE00'ı kayıtlı. Ek 4 · E3 8 (K31, K32, cevap Q10): çekmece kökü <c>admission.docDrawer.rootPos</c>'ta, lambası buzlu
-    /// kubbe + kare tabla, şalteri koyu ahşap kutu + siyah mandal (oda mesh'leri, <c>admission.docDrawer.model</c>); interkom ve buğu camı
+    /// seçim mavisinin ΔE00'ı kayıtlı. Ek 4 · E3 8 (K31, K32, cevap Q10): çekmece kökü <c>admission.docDrawer.rootPos</c>'ta; interkom ve buğu camı
     /// silindi; spotun açısı, rengi ve yeri tokendan. Sahneyi tek seferlik <c>Rev6A3K8MekanOnce</c> kurar; testler ona bağlı
     /// değildir. Sahne testleri kullanıcının açık DeskGame'ine dokunmaz (<c>Assert.Ignore</c>); boş sahnede koş.
     /// </summary>
@@ -167,133 +166,227 @@ namespace Corrigible.Desk.Tests
 
         // ================================================================== 1 · model
 
-        /// <summary>DocDrawer6: kök ve tabla adları yerinde, gövde prefab örneği; çerçeve 468 × 195 mm, duvardan ≈52 mm taşar; 2.000–3.200
-        /// üçgen; çarpıştırıcı yalnız Ön kapak ve Şalter'de (gövde tıkı yutmaz).</summary>
-        [Test]
-        public void DocDrawer6_Model_Dimensions()
+        const string DrawerPrefab = "Assets/Corrigible/Desk/Prefabs/Rev6Ek4/Oda/belge_cekmecesi.prefab";
+
+        /// <summary>Çekmecenin modelindeki düğüm (paketin adları korunur, mesh'ler birleşmez).</summary>
+        Transform Node(string name) => Drawer.GetComponentsInChildren<Transform>(true).Single(t => t.name == name);
+
+        /// <summary>Bir düğümün mesh'lerinin çekmece kökündeki kutusu (o anki pozla).</summary>
+        Bounds InRoot(Transform under)
         {
-            Open();
-            var drawer = Drawer;
-            Assert.AreEqual("Belge çekmecesi", drawer.name);
-            Assert.AreEqual("SiginakRoom", drawer.transform.parent.name);
-            var tabla = drawer.transform.Find("Tabla");
-            Assert.IsNotNull(tabla, "Belge çekmecesi/Tabla");
-            Assert.AreSame(tabla, drawer.Drawer.transform, "PassDrawer.drawer = Tabla");
-            var body = drawer.transform.Find("DocDrawer6");
-            Assert.IsNotNull(body, "DocDrawer6 gövdesi");
-            Assert.IsTrue(PrefabUtility.IsAnyPrefabInstanceRoot(body.gameObject), "gövde prefab örneği");
-            Assert.AreEqual(Rev6RoomModels.DrawerPrefab, AssetDatabase.GetAssetPath(PrefabUtility.GetCorrespondingObjectFromSource(body.gameObject)));
-            var mesh = body.Find("Gövde").GetComponent<MeshFilter>().sharedMesh;
-            Assert.IsNotNull(mesh, "Gövde mesh'i");
-            var b = mesh.bounds;
-            Assert.AreEqual(-0.234f, b.min.x, 2 * Mm, "çerçeve 468 mm (sol)");
-            Assert.AreEqual(0.234f, b.max.x, 2 * Mm, "çerçeve 468 mm (sağ)");
-            Assert.AreEqual(-0.0975f, b.min.y, 2 * Mm, "çerçeve 195 mm (alt)");
-            Assert.AreEqual(0.0975f, b.max.y, 2 * Mm, "çerçeve 195 mm (üst)");
-            Assert.That(b.min.z, Is.InRange(-0.056f, -0.050f), "çerçeve duvardan ≈52 mm taşar (vida başları dahil)");
-            int tris = Rev6RoomModels.DrawerTriangles();
-            Assert.That(tris, Is.InRange(2000, 3200), "DocDrawer6 üçgen sayısı (hedef ≈2.600)");
-            var colliders = drawer.GetComponentsInChildren<Collider>(true).Select(c => c.name).OrderBy(n => n).ToArray();
-            CollectionAssert.AreEqual(new[] { "Ön kapak", "Şalter" }, colliders, "çarpıştırıcı yalnız tıklanan iki hedefte");
-            Assert.IsNotNull(drawer.DrawerTarget);
-            Assert.AreEqual("Ön kapak", drawer.DrawerTarget.name);
-            Assert.AreEqual("Şalter", drawer.SwitchTarget.name);
-            foreach (string gone in new[] { "Çerçeve üst", "Çerçeve alt", "Ağız", "Lamba yuvası", "Taban", "Arka dudak", "Şalter kutusu", "Kol çubuğu", "Topuz" })
-                Assert.IsFalse(drawer.GetComponentsInChildren<Transform>(true).Any(t => t.name == gone && !t.IsChildOf(body)), "eski primitif kaldı: " + gone);
+            var root = Drawer.transform;
+            var points = under.GetComponentsInChildren<MeshFilter>(true).Where(f => f.sharedMesh != null && f.GetComponent<TMP_Text>() == null)
+                .SelectMany(f => f.sharedMesh.vertices.Select(v => root.InverseTransformPoint(f.transform.TransformPoint(v)))).ToList();
+            var b = new Bounds(points[0], Vector3.zero);
+            foreach (var q in points) b.Encapsulate(q);
+            return b;
         }
 
-        /// <summary>BELGE emaye levhası: ışıklı 3B TMP (URP Lit), DeskLocText kaynağı "BELGE", tablodaki EN "DOCUMENT".</summary>
+        /// <summary>Model belge_cekmecesi.glb'nin prefab örneği, kökte dönüşsüz; kök yerinde (rootPos, yaw 90, ölçek 0,93); eski parça kalmadı.</summary>
         [Test]
-        public void DocDrawer6_PlateText_BELGE()
+        public void DocDrawer_ModelReplacesTheOldParts()
         {
             Open();
-            var plate = Drawer.transform.Find("DocDrawer6/Levha yazısı");
-            Assert.IsNotNull(plate, "DocDrawer6/Levha yazısı");
-            var t = plate.GetComponent<TextMeshPro>();
-            Assert.IsNotNull(t, "3B TMP");
+            var root = Drawer.transform;
+            Assert.AreEqual("Belge çekmecesi", root.name);
+            Assert.AreEqual("SiginakRoom", root.parent.name);
+            Assert.Less(Vector3.Distance(Theme.Vector("admission.docDrawer.rootPos"), root.position), Mm, "kök: " + root.position.ToString("F4"));
+            Assert.AreEqual(0f, Mathf.DeltaAngle(root.eulerAngles.y, 90f), 0.01f, "yaw 90");
+            Assert.Less(Vector3.Distance(Vector3.one * Theme.NumberOf("admission.docDrawer.scale", -1f), root.localScale), 1e-5f, "ölçek");
+            var model = root.GetComponentsInChildren<Transform>(true).Single(t => PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject));
+            Assert.AreEqual(DrawerPrefab, AssetDatabase.GetAssetPath(PrefabUtility.GetCorrespondingObjectFromSource(model.gameObject)));
+            Assert.AreSame(root, model.parent);
+            Assert.Less(model.localPosition.magnitude + Quaternion.Angle(model.localRotation, Quaternion.identity) + (model.localScale - Vector3.one).magnitude, 1e-4f, "kökte dönüşsüz");
+            foreach (string name in new[] { "Govde", "Perde", "Tup", "levha", "isik_ic", "isik_on", "isik_kol", "Tabla", "belge", "Kapak", "Cam", "Kol", "tutamak",
+                         "Ok_1", "Ok_2", "Ok_3", "Ok_4", "Ok_5", "Ok_6" }) Assert.IsNotNull(Node(name), name);
+            foreach (string gone in new[] { "DocDrawer6", "Tabla gövdesi", "Ön kapak", "Kulp", "Lamba", "Lamba gövdesi", "Lamba ışığı", "Şalter", "Kutu", "Kol gövdesi" })
+                Assert.IsFalse(root.GetComponentsInChildren<Transform>(true).Any(t => t.name == gone), "eski parça kaldı: " + gone);
+            foreach (var r in model.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.GetComponent<TMP_Text>() == null))
+                foreach (var m in r.sharedMaterials) Assert.IsNotNull(m, r.name + ": malzeme");
+        }
+
+        /// <summary>BELGE yazısı <c>levha</c> düğümünde, levhanın içinde (0,250 × 0,036): ışıklı 3B TMP (URP Lit), kaynağı "BELGE", EN "DOCUMENT".</summary>
+        [Test]
+        public void DocDrawer_PlateText_BELGE()
+        {
+            Open();
+            var plate = Node("levha").GetComponentInChildren<TextMeshPro>(true);
+            Assert.IsNotNull(plate, "3B TMP");
+            Assert.AreEqual(new Vector2(0.25f, 0.036f), plate.rectTransform.sizeDelta);
+            Assert.Less(plate.transform.localPosition.magnitude, 1e-5f, "levhanın ortasında");
             var loc = plate.GetComponent<DeskLocText>();
             Assert.IsNotNull(loc, "DeskLocText");
             Assert.AreEqual("BELGE", loc.Source);
-            Assert.AreEqual("BELGE", t.text);
-            Assert.IsNotNull(t.fontSharedMaterial);
-            StringAssert.Contains("URP Lit", t.fontSharedMaterial.name, "ışıklı TMP malzemesi");
+            StringAssert.Contains("URP Lit", plate.fontSharedMaterial.name, "ışıklı TMP malzemesi");
             var english = Corrigible.Core.Loc.ParseTable(File.ReadAllText(StringsPath))[Corrigible.Core.Loc.English];
             Assert.IsTrue(english.TryGetValue("BELGE", out var en), "strings.txt: BELGE");
             Assert.AreEqual("DOCUMENT", en);
+            foreach (string word in new[] { "BELGE", en }) Assert.LessOrEqual(plate.GetPreferredValues(word).x, 0.25f, word + " levhaya sığar");
         }
 
         /// <summary>
-        /// Parçalar tokendan: tabla 0 → −trayOutM (200 mm), kol leverRestDeg → leverPulledDeg (+40 → −40) pivotta, lamba Swap 3 malzeme ve
-        /// renkleri <c>admission.docDrawer.lamp.off/amber/green</c>; lambanın nokta ışığı gölgesiz ve kapalı kaydedilmiş; iki belge çapası
-        /// tablanın altında, yeni tabanın üstünde.
+        /// Hareketli parçalar tokendan (tabla 0 → −trayOutM, kol lever.downDeg → upDeg; kapalı kaydedilir), ışıklar düğümlerinde, gölgesiz ve
+        /// kapalı; iki belge çapası <c>Tabla/belge</c>'de 18° yatık.
         /// </summary>
         [Test]
-        public void DocDrawer6_Parts_FromTokens()
+        public void DocDrawer_Parts_FromTokens()
         {
             Open();
             var d = Drawer;
-            var tray = d.Drawer;
-            Assert.AreEqual(PartKind.Slide, tray.Kind);
-            Assert.AreEqual(PartAxis.Z, tray.Axis);
-            Assert.AreEqual(0f, tray.RangeFrom, 1e-5f);
-            Assert.AreEqual(0f, tray.Rest, 1e-5f, "dinlenmede kapalı");
-            Assert.AreEqual(-Theme.NumberOf("admission.docDrawer.trayOutM", 0.2f), tray.RangeTo, 1e-4f, "admission.docDrawer.trayOutM");
-            // Ek 4 · E4 S74: aralık yereldir; kök × 0,93 olunca yerel 0,215 dünyada 200 mm'yi korur
-            Assert.AreEqual(0.2f, -tray.RangeTo * Theme.NumberOf("admission.docDrawer.scale", 1f), 2e-4f, "tabla dünyada 200 mm (yerel trayOutM × kök ölçeği)");
-            var lever = d.Lever;
-            Assert.AreEqual(PartKind.Rotate, lever.Kind);
-            Assert.AreEqual(PartAxis.X, lever.Axis);
-            Assert.AreEqual(Theme.NumberOf("admission.docDrawer.leverRestDeg", 40f), lever.Rest, 1e-4f);
-            Assert.AreEqual(Theme.NumberOf("admission.docDrawer.leverRestDeg", 40f), lever.RangeFrom, 1e-4f);
-            Assert.AreEqual(Theme.NumberOf("admission.docDrawer.leverPulledDeg", -40f), lever.RangeTo, 1e-4f);
-            Assert.AreEqual(40f, lever.Rest, 1e-4f, "kol +40° bekler");
-            Assert.AreEqual(-40f, lever.RangeTo, 1e-4f, "kol −40° çekilir");
-            Assert.Less(Vector3.Distance(Rev6RoomModels.LeverPivot, lever.PivotLocal), 1e-4f, "kolun pivotu");
-            Assert.IsNotNull(lever.transform.Find("Kol gövdesi"), "kolun mesh'i");
-
-            var lamp = d.LampPart;
-            Assert.AreEqual(PartKind.Swap, lamp.Kind);
-            Assert.AreEqual(3, lamp.SwapCount, "sönük, amber, yeşil");
-            var swaps = new SerializedObject(lamp).FindProperty("swapMaterials");
-            var keys = new[] { "admission.docDrawer.lamp.off", "admission.docDrawer.lamp.amber", "admission.docDrawer.lamp.green" };
-            var hexes = new[] { "3A2A12", "FFB060", "7FE08F" };
-            for (int i = 0; i < 3; i++)
+            Assert.AreSame(Node("Tabla"), d.Drawer.transform);
+            Assert.AreEqual(PartKind.Slide, d.Drawer.Kind);
+            Assert.AreEqual(PartAxis.Z, d.Drawer.Axis);
+            Assert.AreEqual(0f, d.Drawer.Rest, 1e-5f, "dinlenmede kapalı");
+            Assert.AreEqual(-Theme.NumberOf("admission.docDrawer.trayOutM", -1), d.Drawer.RangeTo, 1e-4f, "trayOutM");
+            Assert.AreSame(Node("Kol"), d.Lever.transform);
+            Assert.AreEqual(PartKind.Rotate, d.Lever.Kind);
+            Assert.AreEqual(PartAxis.X, d.Lever.Axis);
+            Assert.AreEqual(PassDrawer.LeverDownDeg, d.Lever.RangeFrom, 1e-4f);
+            Assert.AreEqual(PassDrawer.LeverUpDeg, d.Lever.RangeTo, 1e-4f);
+            var w = d.Wired;
+            Assert.AreSame(Node("Kapak"), w.flap);
+            Assert.AreSame(Node("Cam"), w.glass.transform);
+            Assert.AreSame(Node("Tup"), w.tube.transform);
+            CollectionAssert.AreEqual(Enumerable.Range(1, 6).Select(i => "Ok_" + i), w.arrows.Select(r => r.name), "oklar yukarıdan aşağı");
+            foreach (var r in w.arrows.Append(w.glass).Append(w.tube)) Assert.IsTrue(r.sharedMaterial.IsKeywordEnabled("_EMISSION"), r.name + ": ışıma açık");
+            foreach (var (light, node) in new[] { (w.inside, "isik_ic"), (w.front, "isik_on"), (w.leverLight, "isik_kol") })
             {
-                var m = swaps.GetArrayElementAtIndex(i).objectReferenceValue as Material;
-                Assert.IsNotNull(m, "lamba malzemesi " + i);
-                var want = Theme.ColorOf(keys[i]);
-                var got = m.GetColor("_BaseColor");
-                Assert.AreEqual(want.r, got.r, 0.01f, keys[i]);
-                Assert.AreEqual(want.g, got.g, 0.01f, keys[i]);
-                Assert.AreEqual(want.b, got.b, 0.01f, keys[i]);
-                Assert.AreEqual(hexes[i], ColorUtility.ToHtmlStringRGB(want), keys[i]);
+                Assert.AreSame(Node(node), light.transform);
+                Assert.AreEqual(LightType.Point, light.type);
+                Assert.AreEqual(LightShadows.None, light.shadows, node + ": gölgesiz");
+                Assert.IsFalse(light.enabled, node + ": kapalı kaydedilir");
             }
-            var light = d.LampLight;
-            Assert.IsNotNull(light, "PassDrawer.lampLight");
-            Assert.AreEqual(LightType.Point, light.type);
-            Assert.AreEqual(LightShadows.None, light.shadows, "nokta ışığı gölgesiz (küp gölge 6 dilim)");
-            Assert.IsFalse(light.enabled, "kapalı kaydedilir (lamba durumu açar)");
-            Assert.IsTrue(light.transform.IsChildOf(lamp.transform), "ışık lambanın camında");
-            Assert.Greater(Theme.NumberOf("admission.docDrawer.lampLight", 0f), 0f, "admission.docDrawer.lampLight (Ek 4 · E3 8f turlarında kalibre)");
-            Assert.Greater(Theme.NumberOf("admission.docDrawer.lampRangeM", 0f), 0f, "admission.docDrawer.lampRangeM");
-
-            foreach (var (name, want) in new[] { ("Olay tutanağı kapıda", new Vector3(0.012f, -0.036f, 0.152f)), ("Sunucu ödülü kapıda", new Vector3(-0.012f, -0.040f, 0.144f)) })
+            foreach (var name in new[] { "Olay tutanağı kapıda", "Sunucu ödülü kapıda" })
             {
-                var a = tray.transform.Find(name);
-                Assert.IsNotNull(a, "Tabla/" + name);
-                Assert.Less(Vector3.Distance(want, a.localPosition), Mm, name + ": " + a.localPosition.ToString("F4"));
-                Assert.Greater(a.localPosition.y, Rev6RoomModels.TrayFloorTop, name + ": tabanın üstünde");
+                var a = Node(name);
+                Assert.AreSame(Node("belge"), a.parent, name);
+                Assert.AreEqual(18f, Vector3.Angle(-a.forward, d.transform.forward) - 90f, 0.5f, name + ": 18° yatık, yüzü yukarı ve odaya");
+                Assert.Greater(Vector3.Dot(a.up, d.transform.forward), 0.9f, name + ": üst kenarı perdeye");
+            }
+            CollectionAssert.AreEqual(new[] { d.transform.Find("drawerSpot").gameObject }, d.OpenOnly.ToArray(), "açıkken yanan tek ek ışık drawerSpot");
+        }
+
+        /// <summary>
+        /// Tıklanan üç alan (modeller.json › carpistirici_onerisi): görünen parçalarını sarar, birbirine ve tezgâha girmez. Kolun alanı iki
+        /// uçtaki tutamağı da içerir.
+        /// </summary>
+        [Test]
+        public void DocDrawer_ClickAreas()
+        {
+            Open();
+            var d = Drawer;
+            var root = d.transform;
+            Bounds Area(DeskTarget t)
+            {
+                var c = t.GetComponent<BoxCollider>();
+                var b = new Bounds(root.InverseTransformPoint(t.transform.TransformPoint(c.center)), Vector3.zero);
+                foreach (var q in Corners(new Bounds(c.center, c.size))) b.Encapsulate(root.InverseTransformPoint(t.transform.TransformPoint(q)));
+                return b;
+            }
+            CollectionAssert.AreEquivalent(new[] { d.DrawerTarget.gameObject, d.BoxTarget.gameObject, d.SwitchTarget.gameObject },
+                d.GetComponentsInChildren<Collider>(true).Select(c => c.gameObject), "çarpıştırıcı yalnız tıklanan üç alanda");
+            Assert.IsTrue(d.DrawerTarget.transform.IsChildOf(d.Drawer.transform), "ön tablayla gider");
+            Assert.IsFalse(d.BoxTarget.transform.IsChildOf(d.Drawer.transform));
+            Bounds front = Area(d.DrawerTarget), box = Area(d.BoxTarget), lever = Area(d.SwitchTarget);
+            Assert.IsFalse(lever.Intersects(front) || lever.Intersects(box), "kolun alanı çekmeceninkine girmez");
+            var world = d.SwitchTarget.GetComponent<BoxCollider>();
+            var leverWorld = WorldBounds(world.transform, new Bounds(world.center, world.size));
+            var view = Station.GetComponentInChildren<CandidateGroupView>(true).transform;
+            foreach (var (b, name) in Meshes(Station.transform, view)) Assert.IsFalse(b.Intersects(leverWorld), "kolun alanı tezgâhta: " + name);
+            foreach (float deg in new[] { PassDrawer.LeverDownDeg, PassDrawer.LeverUpDeg })
+            {
+                var hinge = d.Lever.transform;
+                var grip = root.InverseTransformPoint(hinge.parent.TransformPoint(hinge.localPosition + Quaternion.Euler(deg, 0, 0) * Node("tutamak").localPosition));
+                Assert.IsTrue(lever.Contains(grip), "tutamak kolun alanında, " + deg + "°: " + grip.ToString("F3"));
+            }
+            foreach (var t in new[] { d.DrawerTarget, d.BoxTarget, d.SwitchTarget }) Assert.IsNotNull(t.Tag, t.name + ": üstüne gelme etiketi");
+
+            // Açık çekmecede ön kapağın alanı görünen kâğıdın üstüne taşmaz: K8'den kâğıdın ortasına giden ışın kâğıda varır
+            var poses = Room.GetComponentsInChildren<Transform>(true).Single(t => t.name == "K8" && t.parent != null && t.parent.name == "Poses");
+            float outM = Theme.NumberOf("admission.docDrawer.trayOutM", 0.24f);
+            var frontBox = d.DrawerTarget.GetComponent<BoxCollider>();
+            var inTray = new Bounds(frontBox.center, frontBox.size);
+            foreach (var paper in d.Drawer.GetComponentsInChildren<Transform>(true).Where(t => t.name.EndsWith("kapıda")))
+            {
+                // Tablanın yerelinde: tabla açıkken kamera ona outM kadar içeriden bakar
+                Vector3 eye = d.Drawer.transform.InverseTransformPoint(poses.position) + new Vector3(0, 0, outM), at = d.Drawer.transform.InverseTransformPoint(paper.position);
+                Assert.IsFalse(inTray.IntersectRay(new Ray(eye, at - eye), out float hit) && hit < (at - eye).magnitude, paper.name + ": ortasını ön kapağın alanı örtmez");
+            }
+        }
+
+        /// <summary>
+        /// Hiçbir şey hiçbir şeyin içinden geçmez: kapalı çekmecede kâğıt perde ile cam arasında, açıkken perdenin önünde; kapak katlanırken
+        /// kâğıda değmez; kol bütün yolunda pervaza ve tezgâha girmez.
+        /// </summary>
+        [Test]
+        public void DocDrawer_PaperAndLever_ClearOfEverything()
+        {
+            Open();
+            var d = Drawer;
+            var root = d.transform;
+            float curtain = InRoot(Node("Perde")).min.z;
+            var flap = Node("Kapak");
+            float outM = Theme.NumberOf("admission.docDrawer.trayOutM", 0.24f);
+            var papers = roots.SelectMany(r => r.GetComponentsInChildren<ShelterEventPaperView>(true)).ToList();
+            Assert.AreEqual(2, papers.Count);
+            Vector3 lever0 = d.Lever.transform.localEulerAngles;
+            var frame = DoorFrame();
+            var view = Station.GetComponentInChildren<CandidateGroupView>(true).transform;
+            var counter = Meshes(Station.transform, view);
+            try
+            {
+                foreach (var paper in papers)
+                {
+                    var hit = (BoxCollider)paper.HitArea;
+                    var size = Vector3.Scale(hit.size, hit.transform.lossyScale) / root.lossyScale.x;
+                    var a = paper.DoorAnchor;
+                    var corners = new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) }
+                        .Select(c => root.InverseTransformPoint(a.position) + root.InverseTransformDirection(a.right) * c.x * size.x / 2 + root.InverseTransformDirection(a.up) * c.y * size.y / 2).ToList();
+                    float back = corners.Max(c => c.z), front = corners.Min(c => c.z);
+                    float glass = InRoot(Node("Cam")).max.z;
+                    Assert.Greater(front, glass, paper.name + ": kapalıyken camın arkasında");
+                    var tray = InRoot(Node("Tabla"));
+                    Assert.Greater(corners.Min(c => c.x), tray.min.x, paper.name + ": tablanın içinde");
+                    Assert.Less(corners.Max(c => c.x), tray.max.x, paper.name + ": tablanın içinde");
+                    Assert.Less(back - outM, curtain, paper.name + ": açıkken perdenin önünde");
+                    for (float k = 0; k <= 1.001f; k += 0.05f)
+                    {
+                        // Kapağın alt kenarı kâğıdın üstünden geçer
+                        float deg = PassDrawer.FlapOpenDeg * Mathf.Clamp01(k / PassDrawer.FlapAt);
+                        flap.localRotation = Quaternion.Euler(deg, 0, 0);
+                        var g = InRoot(flap);
+                        foreach (var c in corners)
+                        {
+                            float z = c.z - outM * k;
+                            if (z > g.min.z && z < g.max.z) Assert.Less(c.y, g.min.y, paper.name + ": kapak kâğıda değiyor, yol " + k.ToString("F2"));
+                        }
+                    }
+                }
+                for (float deg = PassDrawer.LeverDownDeg; deg <= PassDrawer.LeverUpDeg; deg += 5)
+                {
+                    d.Lever.transform.localRotation = Quaternion.Euler(deg, 0, 0);
+                    foreach (var (b, _) in Meshes(d.Lever.transform))
+                    {
+                        foreach (var (f, name) in frame) Assert.IsFalse(f.Intersects(b), deg + "°: kol pervaza değiyor: " + name);
+                        foreach (var (f, name) in counter) Assert.IsFalse(f.Intersects(b), deg + "°: kol tezgâha değiyor: " + name);
+                    }
+                }
+            }
+            finally
+            {
+                flap.localRotation = Quaternion.identity;
+                d.Lever.transform.localEulerAngles = lever0;
             }
         }
 
         // ================================================================== 2 · yer
 
         /// <summary>
-        /// y bandında (0,8–1,3 m) çekmece (lamba ve şalter dahil) ne kapının pervazıyla ne kaydırılmış tezgâhla kesişir; pervaza bitişik
+        /// y bandında (0,8–1,3 m) çekmece (kolu dahil) ne kapının pervazıyla ne kaydırılmış tezgâhla kesişir; pervaza bitişik
         /// (aradaki ≤ 50 mm); tezgâh K8A ile aynı z'de.
         /// </summary>
         [Test]
-        public void DocDrawer6_BetweenDoorAndCounter()
+        public void DocDrawer_BetweenDoorAndCounter()
         {
             Open();
             var drawer = DrawerBox();
@@ -308,7 +401,7 @@ namespace Corrigible.Desk.Tests
             Assert.LessOrEqual(zDoorMin - drawer.max.z, 0.05f, "çekmece pervaza bitişik (kare): ara " + (zDoorMin - drawer.max.z).ToString("F3") + " m");
             Assert.AreEqual(Theme.Vector("cameras.K8A.pos").z, Station.transform.position.z, Mm, "tezgâh K8A ile aynı z");
             Assert.Less(drawer.max.x, WallX + 0.4f, "çekmecenin tüneli duvarın içinde");
-            Assert.Greater(drawer.min.x, WallX - 0.25f, "çekmece duvardan en çok 250 mm taşar (+40°'deki kol ve topuz dahil)");
+            Assert.Greater(drawer.min.x, WallX - 0.25f, "kapalı çekmece duvardan en çok 250 mm taşar (inik kol dahil)");
         }
 
         // ================================================================== 3 · ışık (R10)
@@ -370,50 +463,19 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Ek 4 · E4 6g düzeltmesi (adım 6 denetiminin 1. bulgusu): BELGE emaye levhasının emisyonu sıfır (karanlık pozlarda, K8A/K8R, parlamaz);
-        /// levhayı K8'de (Door) görünmez, gölgesiz, çerezli bir spot (<c>lights.belgeFill</c>) aydınlatır: 'Belge çekmecesi' altında, sahnede
-        /// kapalı, yeri ve yönü çekmece yerelinde tokendan, konisi ve çerezi <see cref="Rev6Ek4RoomMeshes"/>'ten; PoseLighting bağı ve tarifte
-        /// yalnız Door'da yanık (şiddet <c>urpIntensity</c>).
+        /// BELGE levhasının eski dolgusu (<c>lights.belgeFill</c>) kapalı (25 Aralık 2026): levha yeni modelin parçası, onu çekmecenin kendi
+        /// ışığı aydınlatır. Nesne ve tarifteki satır durur, hiçbir pozda yanmaz ve çekmece açılınca etkinleşmez.
         /// </summary>
         [Test]
-        public void BelgeFill_6gFix_PlateLitOnlyAtDoor()
+        public void BelgeFill_IsOffEverywhere()
         {
             Open();
-            var mat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Corrigible/Desk/Art/Rev6/Ek4/Oda/Materials/e4_belge_emaye.mat");
-            Assert.IsNotNull(mat, "e4_belge_emaye");
-            var em = mat.IsKeywordEnabled("_EMISSION") ? mat.GetColor("_EmissionColor") : Color.black;
-            Assert.LessOrEqual(Mathf.Max(em.r, Mathf.Max(em.g, em.b)), 0.3f, "levha emisyonu ≤ 0,3 (karanlık pozlarda parlamasın)");
-
-            var root = Drawer.transform;
-            var t = root.Find("BELGE levhası dolgusu");
-            Assert.IsNotNull(t, "Belge çekmecesi/BELGE levhası dolgusu");
-            var light = t.GetComponent<Light>();
-            Assert.IsNotNull(light);
-            Assert.AreEqual(LightType.Spot, light.type);
-            Assert.AreEqual(LightShadows.None, light.shadows, "gölgesiz");
-            Assert.IsFalse(light.enabled, "kapalı kaydedilir (PoseLighting açar)");
-            Assert.IsFalse(t.gameObject.activeSelf, "kayıt 28: çekmece kapalıyken dolgu nesnesi kapalı");
-            CollectionAssert.Contains(Drawer.OpenOnly.ToArray(), t.gameObject, "PassDrawer.openOnly dolguyu açar");
-            Assert.AreEqual(Rev6Ek4RoomMeshes.BelgeFillSpotAngle(), light.spotAngle, 0.01f, "koni levhayı çevreler");
-            Assert.AreEqual(Rev6Ek4RoomMeshes.BelgeFillInnerSpotAngle(), light.innerSpotAngle, 0.01f, "iç koni");
-            Assert.AreEqual(Theme.NumberOf("lights.belgeFill.rangeM", -1f), light.range, 1e-3f, "lights.belgeFill.rangeM");
-            Assert.AreEqual(ColorUtility.ToHtmlStringRGB(Theme.ColorOf("lights.belgeFill.color")), ColorUtility.ToHtmlStringRGB(light.color), "lights.belgeFill.color");
-            Assert.IsNotNull(light.cookie, "çerez");
-            Assert.AreSame(Rev6Ek4RoomMeshes.LoadBelgeCookie(), light.cookie, "lights.belgeFill.cookie");
-            Assert.Less(Vector3.Distance(Theme.Vector("lights.belgeFill.drawerLocalPos"), t.localPosition), Mm, "yer drawerLocalPos");
-            Assert.Less(Quaternion.Angle(Rev6Ek4RoomMeshes.BelgeFillLocalRotation(), t.localRotation), 0.01f, "levhaya bakar");
-
-            var lighting = One<PoseLighting>();
-            var bindings = Enumerable.Range(0, lighting.BindingCount).Select(lighting.BindingAt).ToList();
-            Assert.AreSame(light, bindings.Single(b => b.id == Theme.Text("lights.belgeFill.recipeId")).light, "PoseLighting belgeFill");
-
+            var t = Drawer.transform.Find("BELGE levhası dolgusu");
+            Assert.IsNotNull(t);
+            Assert.IsFalse(t.gameObject.activeSelf);
+            CollectionAssert.DoesNotContain(Drawer.OpenOnly.ToArray(), t.gameObject);
             var recipe = AssetDatabase.LoadAssetAtPath<PoseLightRecipe>(RecipePath);
-            Assert.IsTrue(recipe.TryGet(SiginakPose.Door, out var k8));
-            var s = k8.lights.Single(l => l.id == "belgeFill");
-            Assert.IsTrue(s.on && !s.shadows, "K8: levha dolgusu yanık, gölgesiz");
-            Assert.AreEqual(Theme.NumberOf("lights.belgeFill.urpIntensity", 9f), s.intensity, 1e-4f, "lights.belgeFill.urpIntensity");
-            foreach (var e in recipe.Entries.Where(x => x.pose != SiginakPose.Door))
-                Assert.IsFalse(e.lights.Single(l => l.id == "belgeFill").on, e.pose + ": levha dolgusu sönük");
+            foreach (var e in recipe.Entries) Assert.IsFalse(e.lights.Single(l => l.id == "belgeFill").on, e.pose + ": levha dolgusu sönük");
         }
 
         /// <summary>
@@ -587,87 +649,6 @@ namespace Corrigible.Desk.Tests
             }
             foreach (var path in new[] { "Assets/Corrigible/Desk/Prefabs/Rev3/door/IntercomBox.prefab", "Assets/Corrigible/Desk/Prefabs/Rev3/admission/ColdGlass.prefab" })
                 Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<GameObject>(path), "prefab varlığı yerinde: " + path);
-        }
-
-        /// <summary>
-        /// Ek 4 · E3 8c, 8d (K31, K32): çekmece kökü <c>admission.docDrawer.rootPos</c>'ta (ölçek 1, yaw 90); lamba (Lamba ve DocDrawer6'nın
-        /// 'Lamba gövdesi') yerel y <c>model.lamp.localY</c>'de, mesh'leri oda mesh'i (kubbe Swap camında; kare tabla + bilezik, malzemeleri
-        /// <c>model.lamp.materials</c>: dökme m6r_castIron + tel m6r_wire), tablanın alt kenarı çerçevenin üstünde; şalterin kutusu
-        /// <c>e3_cekmece_salter_kutu</c> (koyu ahşap oda kopyası e3_kol_ahsap + dökme göbek m6r_castIron; <c>model.lever.materials</c>), kolun
-        /// mesh'i kısa siyah mandal (bakalit m6r_bakelite), kolun pivotu kutunun ön yüzünde; şalterin çarpıştırıcısı yeni modele küçüldü ve
-        /// tokendan (<c>model.lever.collider</c>: 0,064 × 0,088 × 0,065 m): mandalın ±40° uçlarını ve kutunun ön yüzünün üst kısmını sarar;
-        /// DocDrawer6.prefab'ın kendi mesh'leri değişmedi. Ek 4 · E4 S74, S75: kök × <c>admission.docDrawer.scale</c> (0,93); kutu mesh'i
-        /// <c>Şalter/Kutu</c>'da (örnekteki 'Şalter kutusu' kaldırıldı), çarpıştırıcı (0,072 × 0,133 × 0,090 m) bütün kutuyu ve mandalın
-        /// süpürmesini sarar.
-        /// </summary>
-        [Test]
-        public void DocDrawer6_E3Step8_DomeLampAndWoodenSwitch()
-        {
-            Open();
-            var d = Drawer;
-            var root = d.transform;
-            Assert.Less(Vector3.Distance(Theme.Vector("admission.docDrawer.rootPos"), root.position), Mm, "kök: " + root.position.ToString("F4"));
-            Assert.AreEqual(0f, Mathf.DeltaAngle(root.eulerAngles.y, 90f), 0.01f, "yaw 90");
-            // Ek 4 · E4 S74: kök × 0,93 (gövde mesh'i yerelde 468 × 195, dünyada ≈ 435 × 181)
-            Assert.AreEqual(0.93f, Theme.NumberOf("admission.docDrawer.scale", -1f), 1e-5f, "admission.docDrawer.scale (E4 S74)");
-            Assert.Less(Vector3.Distance(Vector3.one * Theme.NumberOf("admission.docDrawer.scale", -1f), root.localScale), 1e-5f,
-                "ölçek admission.docDrawer.scale (gövde 468 × 195 yerel · dünya 435 × 181): " + root.localScale.ToString("F4"));
-            float y = Theme.NumberOf("admission.docDrawer.model.lamp.localY", -1f);
-            var glass = d.LampPart.transform;
-            var housing = root.Find("DocDrawer6/Lamba gövdesi");
-            Assert.IsNotNull(housing, "DocDrawer6/Lamba gövdesi");
-            Assert.AreEqual(y, glass.localPosition.y, 1e-5f, "Lamba y");
-            Assert.AreEqual(y, housing.localPosition.y, 1e-5f, "Lamba gövdesi y");
-            Assert.AreEqual(Rev6RoomModels.LampAt.x, housing.localPosition.x, 1e-5f);
-            Assert.AreEqual(Theme.NumberOf("admission.docDrawer.model.lamp.glassZ", 0f), glass.localPosition.z - housing.localPosition.z, 1e-5f, "glassZ");
-            Mesh M(string name) => AssetDatabase.LoadAssetAtPath<Mesh>(Rev6Ek4RoomMeshes.MeshDir + "/" + name + ".asset");
-            Assert.AreSame(M(Rev6Ek4RoomMeshes.DrawerLampDomeMesh), glass.GetComponent<MeshFilter>().sharedMesh, "Lamba: buzlu kubbe");
-            Assert.AreEqual(1, glass.GetComponent<MeshFilter>().sharedMesh.subMeshCount, "Swap camı tek yuva");
-            Assert.AreSame(M(Rev6Ek4RoomMeshes.DrawerLampBaseMesh), housing.GetComponent<MeshFilter>().sharedMesh, "Lamba gövdesi: kare tabla");
-            CollectionAssert.AreEqual(new[] { Theme.Text("admission.docDrawer.model.lamp.materials.base"), Theme.Text("admission.docDrawer.model.lamp.materials.collar") },
-                housing.GetComponent<MeshRenderer>().sharedMaterials.Select(m => m != null ? m.name : "-").ToArray(), "tabla ve bilezik malzemeleri");
-            var b = Theme.Vector("admission.docDrawer.model.lamp.base");
-            Assert.Greater(y - b.y / 2, Rev6RoomModels.FrameH / 2, "tablanın alt kenarı çerçevenin üstünde");
-            // Ek 4 · E4 S75: kutu tıklanan parçanın (Şalter) çocuğu; DocDrawer6 örneğindeki 'Şalter kutusu' kaldırılmış GameObject geçersiz kılmasıyla silindi
-            Assert.IsNull(root.Find("DocDrawer6/Şalter kutusu"), "DocDrawer6/Şalter kutusu örnekte kaldırıldı (E4 S75)");
-            var sw = root.Find("Şalter/Kutu");
-            Assert.IsNotNull(sw, "Şalter/Kutu");
-            Assert.Less(sw.localPosition.magnitude, 1e-6f, "kutu şalter yerelinin başında (eski PI çocuğuyla aynı yer)");
-            Assert.Less(Quaternion.Angle(Quaternion.identity, sw.localRotation), 0.01f);
-            Assert.Less(Vector3.Distance(Vector3.one, sw.localScale), 1e-6f);
-            Assert.AreSame(M(Rev6Ek4RoomMeshes.DrawerSwitchBoxMesh), sw.GetComponent<MeshFilter>().sharedMesh, "şalter kutusu: ahşap");
-            CollectionAssert.AreEqual(new[] { Theme.Text("admission.docDrawer.model.lever.materials.box"), Theme.Text("admission.docDrawer.model.lever.materials.hub") },
-                sw.GetComponent<MeshRenderer>().sharedMaterials.Select(m => m != null ? m.name : "-").ToArray(), "kutu ve göbek malzemeleri");
-            var box = Theme.Vector("admission.docDrawer.model.lever.box");
-            Assert.AreEqual(-box.z, Rev6RoomModels.LeverPivot.z, 1e-4f, "kolun pivotu kutunun ön yüzünde");
-            Assert.Less(Rev6RoomModels.SwitchAt.x - box.x / 2, Rev6RoomModels.RightEdge, "kutu şalterin eski sağ kenarının içinde");
-            Assert.Greater(Rev6RoomModels.SwitchAt.x - box.x / 2, Rev6RoomModels.FrameW / 2, "kutu çerçeveye değmez");
-            var latch = d.Lever.transform.Find("Kol gövdesi");
-            Assert.AreSame(M(Rev6Ek4RoomMeshes.DrawerLatchMesh), latch.GetComponent<MeshFilter>().sharedMesh, "kol: siyah mandal");
-            CollectionAssert.AreEqual(new[] { Theme.Text("admission.docDrawer.model.lever.materials.latch") },
-                latch.GetComponent<MeshRenderer>().sharedMaterials.Select(m => m != null ? m.name : "-").ToArray(), "mandal bakalit");
-            // çarpıştırıcı tokendan (E3 8d: kısa mandalla 1.4'teki kutu modelinden 14,7 cm büyük kalıyordu; SiginakRoomTests pay ≤ 5 cm): mandalın
-            // ±40° süpürdüğü alanı ve (E4 S75) bütün kutuyu sarar (etkileşim aynı: şaltere tık)
-            var hit = d.SwitchTarget.GetComponent<BoxCollider>();
-            Assert.Less(Vector3.Distance(Theme.Vector("admission.docDrawer.model.lever.collider.center"), hit.center), 1e-5f, "şalterin çarpıştırıcısı (merkez)");
-            Assert.Less(Vector3.Distance(Theme.Vector("admission.docDrawer.model.lever.collider.size"), hit.size), 1e-5f, "şalterin çarpıştırıcısı (ölçü)");
-            var hb = new Bounds(hit.center, hit.size);
-            float len = Theme.NumberOf("admission.docDrawer.model.lever.latch.length", 0f) + Theme.NumberOf("admission.docDrawer.model.lever.latch.knobDia", 0f) / 2f;
-            foreach (float deg in new[] { 40f, -40f })
-            {
-                var tip = Rev6RoomModels.LeverPivot + Quaternion.Euler(deg, 0, 0) * new Vector3(0, 0, -len);
-                Assert.IsTrue(hb.Contains(tip), "mandalın ucu (" + deg + "°) çarpıştırıcının içinde: " + tip.ToString("F4"));
-            }
-            Assert.IsTrue(hb.Contains(new Vector3(0, box.y / 2f - 0.01f, -box.z)), "kutunun ön yüzünün üst kısmı çarpıştırıcıda");
-            // E4 S75 (cevap "bütün kutuyu kaplar"): alt kısmı da; kutu mesh'inin bütün köşeleri çarpıştırıcının içinde
-            Assert.IsTrue(hb.Contains(new Vector3(0, -box.y / 2f + 0.01f, -box.z)), "kutunun ön yüzünün alt kısmı çarpıştırıcıda (E4 S75)");
-            var kb = sw.GetComponent<MeshFilter>().sharedMesh.bounds;
-            foreach (var c in Corners(kb))
-                Assert.IsTrue(hb.Contains(hit.transform.InverseTransformPoint(sw.TransformPoint(c))), "kutu mesh'inin köşesi çarpıştırıcıda: " + c.ToString("F4"));
-            // prefab varlığı Rev6 mesh'lerinde kaldı
-            var src = AssetDatabase.LoadAssetAtPath<GameObject>(Rev6RoomModels.DrawerPrefab);
-            Assert.AreEqual("DocDrawer6LampHousing_SM", src.transform.Find("Lamba gövdesi").GetComponent<MeshFilter>().sharedMesh.name);
-            Assert.AreEqual("DocDrawer6SwitchBox_SM", src.transform.Find("Şalter kutusu").GetComponent<MeshFilter>().sharedMesh.name);
         }
 
         // ================================================================== 5 · renk kaydı

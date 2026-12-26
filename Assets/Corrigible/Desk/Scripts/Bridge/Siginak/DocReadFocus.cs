@@ -7,7 +7,8 @@ namespace Corrigible.Desk.Bridge
     /// (<see cref="SiginakPose.DocRead"/>) geçer, kâğıt ekranın solunda durur (<c>shelterEvent.hand.k8d.centre</c>,
     /// <c>shelterEvent.hand.k8d.heightFraction</c> ve Ek 4 · E3 9b'nin <c>shelterEvent.hand.k8d.rollDeg</c>'i,
     /// <see cref="ShelterEventPaperView.SetHandLayout"/>); kâğıt elden çıkınca (bırakma,
-    /// dosyalama, gizlenme) kamera geldiği poza döner. Yalnız K8 ailesinden girilir (EVRAK tepsisinden alınan kâğıt o anki kamerada
+    /// gizlenme) kamera geldiği poza döner. Karara bağlanan kâğıt tablaya inerken kamera K8D'de, kolun yanında kalır; kol inip belge
+    /// gidince döner (25 Aralık 2026). Oyuncu bu sırada Esc, sağ tık ya da başka istasyonla ayrılırsa bırakır. Yalnız K8 ailesinden girilir (EVRAK tepsisinden alınan kâğıt o anki kamerada
     /// okunur); poz sahnede yoksa hiçbir şey yapmaz (eski davranış: el pozu o anki kameradan). İki belge köprüsü
     /// (<see cref="SiginakShelterEvent"/>, <see cref="SiginakServerReward"/>) birer örnek tutar; MonoBehaviour değildir, komut yazmaz.
     /// </summary>
@@ -29,10 +30,15 @@ namespace Corrigible.Desk.Bridge
             Active = true;
         }
 
-        /// <summary>Her kare: kâğıt artık elde değilse (ToHand, Hand ve Stamping dışı) çıkar.</summary>
+        /// <summary>
+        /// Her kare: kâğıt artık elde değilse (ToHand, Hand ve Stamping dışı) çıkar. Karara bağlanıp tablaya giden kâğıtta
+        /// (<see cref="ShelterEventPaperView.InOutbox"/>) yalnız el yerleşimi sıfırlanır; oyuncu pozdan ayrılana dek kamera kalır.
+        /// </summary>
         public void Sync(SiginakCameraRig rig, ShelterEventPaperView view)
         {
-            if (Active && (view == null || !view.InHand)) Leave(rig, view, false);
+            if (!Active || view != null && view.InHand) return;
+            if (view != null && view.InOutbox && rig != null && rig.Current == SiginakPose.DocRead) { view.ResetHandLayout(); return; }
+            Leave(rig, view, false);
         }
 
         /// <summary>Okumadan çıkar: el yerleşimi varsayılana döner, kamera hâlâ K8D'deyse geldiği poza (<paramref name="instant"/>: hemen).</summary>

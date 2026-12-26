@@ -401,7 +401,7 @@ namespace Corrigible.Desk.Bridge
                 }
             }
             ReadHandInput();
-            // Kâğıt elden çıktıysa (bırakma, dosyalama, gizlenme) kamera K8D'den geldiği poza döner
+            // Kâğıt elden çıktıysa kamera K8D'den geldiği poza döner (karar tablada kolu beklerken kalır)
             docRead.Sync(rig, view);
             SyncSuspend();
         }

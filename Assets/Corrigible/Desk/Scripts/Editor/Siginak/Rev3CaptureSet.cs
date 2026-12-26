@@ -277,6 +277,10 @@ namespace Corrigible.Desk.EditorTools
             new Step("k8", "D2", D2),
             new Step("k8", "D3", D3),
             new Step("k8", "D4", D4),
+            // Belge çekmecesi paketi (25 Aralık 2026): boş ve açık çekmece (K8), karar hazırken kolun yanında kalan kamera (K8D)
+            new Step("k8", "D3e", D3e),
+            new Step("k8", "D3o", D3o),
+            new Step("k8", "D4d", D4d),
             new Step("k8", "A1", () => Admission("A1", "group")),
             new Step("k8", "A2", () => Admission("A2", "group_full")),
             new Step("k8", "A3", () => Admission("A3", "group_stamped")),
@@ -1573,6 +1577,8 @@ namespace Corrigible.Desk.EditorTools
             if (AdmissionSnapshotBuilder.GroupWaiting(Sim)) throw new InvalidOperationException("K1i: kapıda aday var");
             var panel = Any<ExposurePanel>();
             if (panel == null) throw new InvalidOperationException("ExposurePanel yok");
+            // Tasarım karesinde iki gösterge de açık: örtüler canlandırmasız kalkar (ilk değerin açılışı bu karenin konusu değil)
+            Any<SiginakDesk>().Gauges.OpenNow();
             // Önce ifşa (game.Changed sunulan fişi gerçek fişe döndürür), sonra K1e'nin fişi
             Sim.Shelter.Exposure = 2;   // hata ayıklama kurulumu (komut değil, kayda girmez)
             RaiseChanged();
@@ -2125,7 +2131,7 @@ namespace Corrigible.Desk.EditorTools
         {
             yield return Fresh();
             // Şalter BoardPlanCheck'e kilitlenir (SiginakShiftClose); girdisi ayrılmamış iş emri planı bozar. InvalidatePlan yalnız baskın denetimini bozar (C2)
-            var queued = Game.ExecuteBoardCommand(sim => sim.QueueProduction("emp_cell"));
+            var queued = Game.ExecuteBoardCommand(sim => sim.QueueProduction("armor"));
             if (!queued.Ok) throw new InvalidOperationException("iş emri: " + queued.Msg);
             Close.UpdateLock();
             yield return ToPose(SiginakPose.ShiftClose);
@@ -2551,24 +2557,51 @@ namespace Corrigible.Desk.EditorTools
             yield return ToPose(SiginakPose.Door);
         }
 
-        /// <summary>K8-amber (Rev6 3.15): tutanak çekmecede, çekmece kapalı, lamba amber; yanıp sönmenin açık yarısında çekilir.</summary>
+        /// <summary>K8-amber (Rev6 3.15): tutanak çekmecede, çekmece kapalı, cam amber; nabzın doruğunda çekilir.</summary>
         static IEnumerator D3()
         {
             yield return ConvoyAtDoor();
             var drawer = Any<PassDrawer>();
             if (drawer == null) throw new InvalidOperationException("PassDrawer yok");
-            // Ek 4 · E4 adım 0 düzeltmesi (denetimin 2. bulgusu): lambanın açık evresi ve oturmuş oda ışığı (ampul kırpışmıyor, poz ışığı
+            // Ek 4 · E4 adım 0 düzeltmesi (denetimin 2. bulgusu): nabzın doruğu ve oturmuş oda ışığı (ampul kırpışmıyor, poz ışığı
             // geçişte değil) aynı karede; ampulün rastgele kırpışması K8 karelerini koşudan koşuya karartıyordu
             yield return RoomSteady("D3");
-            yield return WaitFor(() => drawer.State == DocDrawerState.DocWaiting && drawer.LampPart != null && drawer.LampPart.SwapState == 1 && RoomSteadyNow(), 3,
-                "lamba amber yanmadı ya da oda ışığı oturmadı");
-            Cur.Note("D3: belge var (amber yanıp söner), çekmece kapalı");
+            yield return WaitFor(() => drawer.State == DocDrawerState.DocWaiting && drawer.GlassLevel > 0.97f && RoomSteadyNow(), 3,
+                "cam amber yanmadı ya da oda ışığı oturmadı");
+            Cur.Note("D3: belge var (cam amber, nabızla), çekmece kapalı");
             Capture("D3");
         }
 
-        /// <summary>K8-yeşil (Rev6 3.15): çekmece açılır, tutanak alınır (K8D), "reddet" seçilip karar verilir (komut); kâğıt tablaya iner,
-        /// kamera K8'e döner, lamba yeşil yanıp söner. Ek 4 · E4 7b: kare, kâğıdın tabladaki çapraz geçişi bittikten sonra (ışıklı Quad).</summary>
-        static IEnumerator D4()
+        /// <summary>D3e: kapı pozunda boş çekmece (bekleyen belge yok; taze oyun).</summary>
+        static IEnumerator D3e()
+        {
+            yield return Fresh();
+            yield return ToPose(SiginakPose.Door);
+            yield return RoomSteady("D3e");
+            yield return WaitFor(() => Any<PassDrawer>().State == DocDrawerState.Empty && RoomSteadyNow(), 3, "çekmece boş değil ya da oda ışığı oturmadı");
+            Capture("D3e");
+        }
+
+        /// <summary>D3o: tutanak açık çekmecede, okunmadan (K8).</summary>
+        static IEnumerator D3o()
+        {
+            yield return ConvoyAtDoor();
+            var drawer = Any<PassDrawer>();
+            drawer.ClickDrawer();
+            yield return WaitFor(() => drawer.FullyOpen, 3, "çekmece açılmadı");
+            yield return RoomSteady("D3o");
+            yield return WaitFor(() => drawer.State == DocDrawerState.Open && RoomSteadyNow(), 3, "çekmece açık değil ya da oda ışığı oturmadı");
+            Capture("D3o");
+        }
+
+        /// <summary>K8-yeşil (Rev6 3.15): çekmece açılır, tutanak alınır (K8D), "reddet" seçilip karar verilir (komut); kâğıt tablaya iner, kolun
+        /// okları yeşil akar; kare K8'den. Ek 4 · E4 7b: kare, kâğıdın tabladaki çapraz geçişi bittikten sonra (ışıklı Quad).</summary>
+        static IEnumerator D4() => DecisionReady("D4", SiginakPose.Door);
+
+        /// <summary>D4d: aynı an, karardan sonra kameranın kaldığı yerden (K8D).</summary>
+        static IEnumerator D4d() => DecisionReady("D4d", SiginakPose.DocRead);
+
+        static IEnumerator DecisionReady(string id, SiginakPose pose)
         {
             yield return ConvoyAtDoor();
             var flow = Any<SiginakShelterEvent>();
@@ -2587,14 +2620,14 @@ namespace Corrigible.Desk.EditorTools
             needReload = true;   // event_decide komutu
             yield return WaitFor(() => flow.View.State == ShelterEventPaperView.Where.Outbox && !flow.Busy, 5, "karar çekmeceye konmadı (" + flow.View.State + ")");
             yield return WaitFor(() => !Rig.InTransition, 3, "kamera durmadı");
-            if (Rig.Current != SiginakPose.Door) yield return ToPose(SiginakPose.Door);
-            // Ek 4 · E4 adım 0 düzeltmesi (denetimin 2. bulgusu): D3 gibi lambanın açık evresi ve oturmuş oda ışığı aynı karede
-            yield return RoomSteady("D4");
+            if (Rig.Current != pose) yield return ToPose(pose);
+            // Ek 4 · E4 adım 0 düzeltmesi (denetimin 2. bulgusu): kâğıt oturmuş ve oda ışığı durgunken
+            yield return RoomSteady(id);
             // Ek 4 · E4 7b: tablaya oturan kâğıdın PostWorld → ışıklı Quad geçişi (shelterEvent.motion.crossfadeS) bitmiş olmalı
-            yield return WaitFor(() => drawer.State == DocDrawerState.DecisionReady && drawer.LampPart.SwapState == 2 && RoomSteadyNow() && !flow.View.Settling, 3,
-                "lamba yeşil yanmadı, oda ışığı oturmadı ya da kâğıdın geçişi sürüyor");
-            Cur.Note("D4: karar hazır (yeşil yanıp söner), kâğıt tablada");
-            Capture("D4");
+            yield return WaitFor(() => drawer.State == DocDrawerState.DecisionReady && drawer.ArrowLevel > 0.62f && RoomSteadyNow() && !flow.View.Settling, 3,
+                "oklar yanmadı, oda ışığı oturmadı ya da kâğıdın geçişi sürüyor");
+            Cur.Note(id + ": karar hazır (oklar akar), kâğıt tablada");
+            Capture(id);
         }
 
         /// <summary>Üzerine gelme kâğıdının yazıları (kâğıt bağı yoksa etiketin altı).</summary>
@@ -3411,7 +3444,7 @@ namespace Corrigible.Desk.EditorTools
                 s.Person(pocketed[3]).Bedridden = true; s.Person(pocketed[3]).StripTone = StripTone.Bed;
             }
             var proto = src.Items.GroupBy(i => i.Kind).ToDictionary(g => g.Key, g => g.First());
-            string[] kinds = { "kit_tek", "armor", "emp_cell" };
+            string[] kinds = { "kit_tek", "armor", FacilityGear.Wire };
             ItemSlotKind[] slots = { ItemSlotKind.Kit, ItemSlotKind.Armor, ItemSlotKind.Aid };
             int n = 0;
             foreach (var p in s.People)

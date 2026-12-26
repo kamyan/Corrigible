@@ -263,8 +263,8 @@ namespace Corrigible.Core
         }
 
         /// <summary>
-        /// Baskın emrinin ortak gövdesi (saldırı ve tesis aşama 11 savunması): etkin sektör, emir değerleri, tesis odaları, plakalar ya da
-        /// pano kilidi ve EMP hücresi, ekibin görevi, olay. Tohum ve sayaçlar çağıranda (saldırı tohumu S.Rng'den çeker, savunma
+        /// Baskın emrinin ortak gövdesi (saldırı ve tesis aşama 11 savunması): etkin sektör, emir değerleri, tesis odaları, plakalar,
+        /// ekibin görevi, olay. Tohum ve sayaçlar çağıranda (saldırı tohumu S.Rng'den çeker, savunma
         /// çekmez). Savunmada (<see cref="RaidParams.Mode"/> "defense") hedef eki ve ek makine yoktur; kanadın izleri iki kipte de
         /// emre kopyalanır (<see cref="MarksOn"/>). RNG çekmez.
         /// </summary>
@@ -311,14 +311,6 @@ namespace Corrigible.Core
             SnapshotFieldIdentities(S.Raid.Params);
             // Zırh plakaları baskın emrinde takılır; kırılan baskın dönüşünde düşer
             if (Board == null) FitPlates(S.Raid.Params.Squad, Shelter.Plates);
-            else
-            {
-                foreach (var slot in S.Raid.Params.Squad.Where(p => p.EmpBoosts > 0))
-                {
-                    var cell = Board.Equipment.FirstOrDefault(e => e.OwnerId == slot.PersonId && e.Kind == "emp_cell");
-                    if (cell != null) Board.Equipment.Remove(cell);
-                }
-            }
             team.At = sector.Region; team.Busy = 1; team.Task = "baskin"; team.LastPick = roles;
             S.Events.Add(new SimEvent { Type = SimEventType.Raid });
         }

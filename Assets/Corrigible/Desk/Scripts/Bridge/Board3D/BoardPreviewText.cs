@@ -189,7 +189,6 @@ namespace Corrigible.Desk.Bridge
             else if (held.Count >= PlanningBoardData.MaxItems) warnings.Add(Loc.T("Kişi en fazla üç eşya taşır."));
             if (PlanningBoardData.IsKit(item.Kind) && FieldRoleOf(board, target) != null)
                 notes.Add(Loc.F("baskın yeteneği: {0}", Loc.T(Baskin.Abilities[PlanningBoardData.KitAbility(item.Kind)].Name)));
-            if (item.Kind == "emp_cell" && !held.Any(e => e.Kind == "kit_emp")) notes.Add(Loc.T("hücre yalnız EMP kiti taşıyanda işler"));
             // Tesis aşama 9 (K32): dinlenen köpek takılır ama baskına gitmez (Core PlanningSquad onu götürmez)
             if (FacilityBoardText.On(sim) && item.Rest > 0) warnings.Add(FacilityBoardText.RestNote(item.Rest));
         }

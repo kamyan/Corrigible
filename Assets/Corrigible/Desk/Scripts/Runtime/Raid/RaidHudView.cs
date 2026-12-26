@@ -42,6 +42,13 @@ namespace Corrigible.Desk
         [Header("Kartlar")]
         [Tooltip("Sol altta seçili kişinin kartı; kimse seçili değilken kapalı.")]
         [SerializeField] RaidPersonCardView personCard;
+        [Tooltip("Kişi kartının üstünde, üstünde durulan hamlenin canlandırmalı penceresi; ışın tutmaz.")]
+        [SerializeField] RaidMovePopupView movePopup;
+        public RaidMovePopupView MovePopup => movePopup;
+        [Tooltip("İlk baskının tanıtımı: tahtada yanan şeyin yanındaki kısa pencere (RaidCue açar); ışın tutmaz.")]
+        [SerializeField] RaidGuidePopupView guidePopup;
+        public RaidGuidePopupView GuidePopup => guidePopup;
+        public bool IntroPlaying => commands != null && commands.IntroPlaying;
         [Tooltip("Sol altta saha günlüğü: makine evresinde kendiliğinden, oyuncunun sırasında TELSİZ ya da L ile; açıkken kişi kartı gizli.")]
         [SerializeField] RaidFieldLogView fieldLog;
         [Tooltip("Sağ altta üstüne gelinen karenin kartı; üstüne gelinmemişken kapalı.")]
@@ -59,6 +66,9 @@ namespace Corrigible.Desk
 
         IRaidDataSource source; IRaidCommands commands;
         public RaidViewModel Current => source?.Current;
+        /// <summary>İşaretin yaktığı yerler (<c>RaidCue</c>).</summary>
+        public RaidPersonCardView PersonCard => personCard;
+        public RaidCommandView Command => command;
         /// <summary>Bütün makinelerin sıra kutuları açık tutuluyor mu (Alt ya da SIRA basılı; Ek 5, Ek5-D1a). Yalnız sunum: komut değildir,
         /// kayda yazılmaz. Değişince <see cref="OrdersHeldChanged"/>; veri kaynağı etiketlerin odağına taşır.</summary>
         public bool OrdersHeld { get; private set; }
@@ -90,6 +100,8 @@ namespace Corrigible.Desk
             endConfirm.Unbind(); retreatConfirm.Unbind();
             personCard.Unbind(); if (panels != null) panels.Unbind(); if (resultCard != null) resultCard.Unbind();
             ordersByCode = false; SetOrders(false);
+            if (movePopup != null) movePopup.Hide();
+            if (guidePopup != null) guidePopup.Hide();
         }
 
         void Refresh() { if (source?.Current != null) Render(source.Current); }
@@ -109,7 +121,7 @@ namespace Corrigible.Desk
         /// <summary>İki onay; inceleme kartı emrin onayının üstünde durur.</summary>
         void Confirms(RaidViewModel vm)
         {
-            endConfirm.Render(RaidConfirmText.EndTitle, Loc.T("EMRİ İLET"), RaidConfirmText.End(vm));
+            endConfirm.Render(RaidConfirmText.TitleOf(vm), RaidConfirmText.ActionOf(vm), RaidConfirmText.End(vm));
             retreatConfirm.Render(Loc.T("GERİ ÇEKİL"), Loc.T("GERİ ÇEKİL"), RaidConfirmText.Retreat(vm));
             var t = RaidTheme.Active;
             if (t != null) inspectCard.StandOnConfirm(endConfirm.Height > 0 ? t.Number("hud.ek5.confirm.atPx[1]") + endConfirm.Height + t.Number("hud.ek5.confirm.inspectGapPx") : 0);
@@ -122,6 +134,7 @@ namespace Corrigible.Desk
                 float alpha = Mathf.MoveTowards(cornerGroup.alpha, Current?.Finished == true ? 0 : 1, Time.unscaledDeltaTime / .2f);
                 if (cornerGroup.alpha != alpha) cornerGroup.alpha = alpha;
             }
+            StepMovePopup();
             // Giriş geçişi sürerken tuş okunmaz (atlama tuşu baskına ulaşmaz) ve haber şeridi beklemede kalır: açılıştaki haber geçişten sonra başlar
             if (commands != null && commands.IntroPlaying) return;
             // Sahne açılırkenki uzun kare haberin süresinden yemez
@@ -140,6 +153,13 @@ namespace Corrigible.Desk
             if (k.f1Key.wasPressedThisFrame && !k.shiftKey.isPressed && !k.ctrlKey.isPressed || k.slashKey.wasPressedThisFrame && k.shiftKey.isPressed) commands.ToggleRules();
             if (TurnsRules(Current) && k.leftArrowKey.wasPressedThisFrame != k.rightArrowKey.wasPressedThisFrame) commands.TurnRules(k.rightArrowKey.wasPressedThisFrame);
             if (k.spaceKey.wasPressedThisFrame) commands.SpeedUpMachines(!(Current?.FastMachines ?? false));
+        }
+
+        void StepMovePopup()
+        {
+            if (movePopup == null) return;
+            bool open = RaidMovePopupView.Allowed(Current, commands != null && commands.IntroPlaying);
+            movePopup.Step(open ? personCard.Hovered : null, personCard.Panel, Time.unscaledDeltaTime);
         }
 
         /// <summary>

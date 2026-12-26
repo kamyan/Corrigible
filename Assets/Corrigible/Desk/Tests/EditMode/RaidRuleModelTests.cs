@@ -812,10 +812,10 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// 22 Aralık 2026 (geliştiricinin raporu: önündeki bakım robotu yüzünden H'ye tıklanmıyordu): önde duran makinenin ya da uyanma
         /// hayaletinin seçim kutusu arkasındaki ekip biriminin görünen gövdesini örtmez (<c>RaidBoard3D.SeenUnit</c>). Ekranda birimin hemen önüne
-        /// (kameraya en yakın çapraz kare) bakım robotu, dron ya da uyanma hayaleti konur. Birimin görünen modeline giden ışınların en az %99'u
-        /// birimin karesini seçer (kural öncesi robotta %91'di); kural öncesi öndekini seçen, öndekinin görünen gövdesine giden ışınlar onda kalır
+        /// (kameraya en yakın çapraz kare) bakım robotu, dron ya da uyanma hayaleti konur. Birimin görünen modeline giden ışınların en az %95'i
+        /// birimin karesini, en çok %1'i öndekininkini seçer (kural öncesi robotta %91'di); kural öncesi öndekini seçen, öndekinin görünen gövdesine giden ışınlar onda kalır
         /// (dronun kutusundan taşan pervanelerinin arkasındaki kare zaten eskiden de seçiliyordu, sayılmaz). Kurulum örtmeyi sınar: birimin
-        /// görünen ışınlarının %2'sinden çoğu kural öncesi öndekini seçer (yoksa kural olmadan da %99 tutardı). Tahtada duvar ve nesne yok, oda
+        /// görünen ışınlarının %2'sinden çoğu kural öncesi öndekini seçer (yoksa kural olmadan da tutardı). Tahtada duvar ve nesne yok, oda
         /// olayının nozulları arkadaki köşede: kural öncesi sonuç ilk çarpılan kare ya da parçanın karesidir.
         /// </summary>
         [Test]
@@ -887,12 +887,15 @@ namespace Corrigible.Desk.Tests
                     var kept = other.Where(r => Before(r.ray) == front).ToList();
                     int lost = kept.Count(r => Pick(board, r.ray) != front);
                     int behind = other.Count(r => Pick(board, r.ray) is (int, int) p && p == (3, 3));
+                    int taken = own.Count(r => Pick(board, r.ray) == front);
                     int stolen = other.Count(r => Pick(board, r.ray) is (int, int) p && p == (3, 3) && Before(r.ray) != (3, 3));
                     log.AppendLine($"{type} önde {front}: birim {share:P1} / {own.Count} (kural öncesi makineyi seçen {covered}); makinenin gövdesi: kural öncesi "
                                    + $"makinede {kept.Count} / {other.Count}, bunlardan kaybedilen {lost}; birimin karesini seçen {behind}, kural öncesi seçmeyen {stolen}");
                     Assert.Greater(own.Count, 100, type); Assert.Greater(other.Count, 100, type);
                     if (covered * 50 <= own.Count) low.Add($"{type}: kurulum örtmeyi sınamıyor ({covered} / {own.Count})");
-                    if (share < 0.99f) low.Add($"{type}: birim {share:P1}");
+                    // İnsan figüründe kutunun dışına uzanan kol ve kit arkadaki kareyi seçer (kutu tasarımın: 0,44 × 0,98); öndeki makine almaz
+                    if (taken * 100 > own.Count) low.Add($"{type}: birimin görünen gövdesinden makineye giden {taken} / {own.Count}");
+                    if (share < 0.95f) low.Add($"{type}: birim {share:P1}");
                     if (lost > kept.Count / 100) low.Add($"{type}: makinenin gövdesinden kaybedilen {lost}");
                     if (stolen > other.Count / 100) low.Add($"{type}: makinenin gövdesinden birime yeni kayan {stolen}");
                     if (machine != null) B.Units.Remove(machine);

@@ -121,8 +121,10 @@ namespace Corrigible.Desk.Tests
             yield return BoardPlayKit.PressKey(Key.Enter);
             yield return ShiftPlayKit.WaitDoor(Reward.View, "ödül kâğıdı", 4);
             Assert.IsTrue(Reward.Decide(1), "karar: kazanım");
-            // Karar çekmeceye konur; şalter köprüden çekilir (kamera masada kalır, harita dizisi sürer)
+            // Karar çekmeceye konur; kol köprüden kaldırılıp indirilir (kamera masada kalır, harita dizisi sürer)
             yield return BoardPlayKit.WaitFor(() => Reward.View.State == ShelterEventPaperView.Where.Outbox && !Reward.View.Moving, 4, "karar çekmeceye konmadı");
+            BoardPlayKit.Find<SiginakPassDrawer>().ClickSwitch();
+            yield return BoardPlayKit.WaitFor(() => ShiftPlayKit.Drawer.FullyOpen, 3, "çekmece açılmadı");
             BoardPlayKit.Find<SiginakPassDrawer>().ClickSwitch();
             yield return BoardPlayKit.WaitFor(() => !Reward.View.Visible && !Reward.Busy, 4, "kâğıt gönderilmedi");
             ShiftPlayKit.RaiseChanged();

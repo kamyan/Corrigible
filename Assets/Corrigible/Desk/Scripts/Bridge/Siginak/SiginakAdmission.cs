@@ -407,7 +407,7 @@ namespace Corrigible.Desk.Bridge
             if (rig == null || Sim?.Board == null) return false;
             switch (rig.Current)
             {
-                // K8D: kâğıt eldeyken Esc'i belge köprüsü alır; bu yol yalnız güvenlik (kâğıtsız kalmış poz)
+                // K8D: kâğıt eldeyken Esc'i belge köprüsü alır; bu yol karar tablada kolu beklerken
                 case SiginakPose.DocRead: rig.Focus(SiginakPose.Door); return true;
                 case SiginakPose.AdmissionRead: rig.Focus(SiginakPose.Admission); return true;
                 case SiginakPose.Admission: rig.Focus(SiginakPose.Door); return true;

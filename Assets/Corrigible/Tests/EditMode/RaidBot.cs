@@ -38,9 +38,8 @@ namespace Corrigible.Tests
     /// önce çalıştığı için (K3) doğrulama kopyasında açık kalır, sonraki turları ve havlama kaba terimle sayılır (<see cref="UnitTerm"/>,
     /// <see cref="BarrierValue"/>, <see cref="BarkValue"/>). Ekipmansız tahtada bu terimlerin hiçbiri çalışmaz: oyun aşama 6 ile aynı.
     /// Aşama 10 (önlem defteri): kademeyi emirden (<see cref="Baskin.MoveRules"/>, <c>B.Params.Counters</c>) okur. Önlemlerin çoğu
-    /// Core'un aday ve evre kurallarında kalır (bot kendiliğinden uyar); iki terim eklenir: köpeği susturan koku yayıcı bedellidir
-    /// (<see cref="Weights.Emitter"/>; sabotaj, EMP ve tutsak komutu onu kırar) ve makine aklı (aygıt 2. kademe) pusu hattından
-    /// kaçındığı için kurulu pusunun kaba beklentisi küçülür (<see cref="Weights.AmbushSeen"/>). Önlemsiz emirde ikisi de çalışmaz.
+    /// Core'un aday ve evre kurallarında kalır (bot kendiliğinden uyar); bir terim eklenir: köpeği susturan koku yayıcı bedellidir
+    /// (<see cref="Weights.Emitter"/>; sabotaj, EMP ve tutsak komutu onu kırar). Önlemsiz emirde çalışmaz.
     /// Aşama 11 (savunma, <see cref="Baskin.IsDefense"/>): aynı zincir sürücüsüyle oynanır; puan <see cref="DefenseScore"/>
     /// (istasyonların canı <see cref="Weights.Station"/>, dalgalar bitince kazanç, görev yolu yok), barikat turunda sonraki tur gelecek makineler giriş
     /// karesinde hayalet makine sayılır (<see cref="Weights.WaveGhost"/>). Saldırı tahtasında bu
@@ -92,9 +91,6 @@ namespace Corrigible.Tests
             /// <summary>Yolda makinenin durduğu karenin fazladan bedeli (adım): makine düşürülmeli ya da itilmeli; gelişmiş akıl hedefin
             /// önünü bedeniyle tutar.</summary>
             public int EnemyStep = 3;
-            /// <summary>Tesis hamleleri (aşama 6). Ambush: makinenin bu tur yürüyebildiği bir hatta kurulan pusunun kaba beklentisi
-            /// (makine canı 3 puan; isabet kesin değil). Pusu vuruşu doğrulamada görülmez (<see cref="ChooseTurn"/>), bu terimle sayılır.</summary>
-            public double Ambush = 6;
             /// <summary>"Hep taşı" politikası (<see cref="Fallen"/>), yalnız kaçışta ve hedef odasında: tahtada yatan düşenin kapıya
             /// kalan yolu (taşıyacak en yakın uzmanın gövdeye yolu + gövdenin kapıya yolu, taşıma yürüyüşüyle; tur olarak)
             /// <see cref="Progress"/> × <see cref="BodyShare"/> ağırlıkla; süreye sığmayan gövde <see cref="Abandon"/>. Turun başında
@@ -125,9 +121,6 @@ namespace Corrigible.Tests
             /// yayıcının köpek başına bedeli; yayıcıyı kırmak ya da köpeği erimden çıkarmak kazançtır.
             /// Önlemsiz emirde ve "hic"te 0.</summary>
             public double Emitter = 6;
-            /// <summary>Aşama 10, makine aklı (aygıt 2. kademe): makineler kurulu pusu hattından kaçınır; pusunun kaba beklentisi
-            /// <see cref="Ambush"/> × bu pay (1. kademe ve önlemsiz emirde tam).</summary>
-            public double AmbushSeen = 0.25;
             /// <summary>Telsiz istasyonu (saldırıda ve savunmada): can başına; ayakta tek istasyon kaldıysa canı başına
             /// <see cref="LastStation"/> eklenir (sonuncusu yıkılınca baskın kaybedilir).</summary>
             public double Station = 6, LastStation = 14;
@@ -244,6 +237,7 @@ namespace Corrigible.Tests
                 foreach (var step in plan) Apply(B, step, tally);
                 if (B.Phase != "player") break;
                 if (GateStep(B, tally, false)) break;
+                SetAmbushes(B, tally);
                 // Ek5-A6: GEÇ yok, tur her zaman biter
                 if (!Baskin.EndTurn(B)) throw new InvalidOperationException("Bot turu bitiremedi.");
                 tally.SmokedShots += B.FxList.Count(f => f.K == "smoked");
@@ -427,7 +421,7 @@ namespace Corrigible.Tests
                 CountFx(B, tally);
                 if (B.Phase != "player") return;
             }
-            bool at = ability || step.Kind == Baskin.ActRush;
+            bool at = ability || step.Kind == Baskin.ActRush || step.Kind == Baskin.ActAmbush;
             int x = at ? step.AX : step.MX, y = at ? step.AY : step.MY;
             if (!Baskin.DoAction(B, step.Unit, step.Kind, x, y, step.Other)) throw new InvalidOperationException("Bot hamlesi geçersiz: " + step.Kind);
             CountFx(B, tally, step.Kind == Baskin.ActRush ? "kosu" : "diger");
@@ -489,14 +483,11 @@ namespace Corrigible.Tests
                 else if (!B.Fog)
                 {
                     var v = line.State.Clone();
-                    // Tesis (karar D21): pusu hatları doğrulama kopyasında silinir (bot makine evresinin pusu vuruşunu önceden görmesin);
-                    // pusunun değeri kaba beklentiyle eklenir
                     // Aşama 8: havlamanın etkisi yeni niyetlerdedir (doğrulama puanı bakmaz): kaba değeri de evreden önce alınır.
                     // Aygıtlar makine planından önce çalıştığı için (K3) kopyada açık kalır: gizli bilgi göstermez
-                    double amb = v.Room != null ? AmbushValue(v) + BarkValue(v) : 0;
-                    if (v.Room != null) foreach (var vu in v.Units) vu.AmbushDir = vu.AmbushX = vu.AmbushY = -1;
+                    double bark = v.Room != null ? BarkValue(v) : 0;
                     Baskin.ForecastTurn(v);
-                    post = Score(v, ctx, false) + amb;
+                    post = Score(v, ctx, false) + bark;
                 }
                 if (pick == null || post > pickPost + 1e-9 || Math.Abs(post - pickPost) <= 1e-9 && line.Pre > pick.Pre + 1e-9) { pick = line; pickPost = post; }
             }
@@ -556,10 +547,10 @@ namespace Corrigible.Tests
         }
 
         /// <summary>
-        /// Tesis hamlesi adayları (<see cref="Baskin.ActionKinds"/> sırasıyla): yeteneğin yerine geçenler (pusu, fırlatma, iki kişilik
-        /// iş, sırtlama) her yürüyüş seçeneğinin üstünde; yürüyüş isteyenler (koşu darbesi, menfez) yalnız yürümeden. Pusu yalnız
-        /// hattın bu tur bir makinenin varabileceği bir kareden geçtiği yönde; sırtlama yalnız "hep taşı"da, yürümeden sırtlayan ayrıca
-        /// gövdeyle yürür; yere bırakma aday değil; menfezden sonra ayrıca yetenek. <paramref name="reach"/>: makinelerin bu tur varabileceği kareler (ilk pusu adayında bir kez hesaplanır).
+        /// Tesis hamlesi adayları (<see cref="Baskin.ActionKinds"/> sırasıyla): yeteneğin yerine geçenler (fırlatma, iki kişilik
+        /// iş, sırtlama) her yürüyüş seçeneğinin üstünde; yürüyüş isteyenler (koşu darbesi, menfez) yalnız yürümeden. Pusu
+        /// aday değil: bedavadır, planın sonunda kurulur (<see cref="SetAmbushes"/>); sırtlama yalnız "hep taşı"da, yürümeden sırtlayan ayrıca
+        /// gövdeyle yürür; yere bırakma aday değil; menfezden sonra ayrıca yetenek. <paramref name="reach"/>: makinelerin bu tur varabileceği kareler (ilk engel ya da taret adayında bir kez hesaplanır).
         /// <paramref name="wavePath"/>: Ek5-A6, savunmada sonraki tur gelecek dalganın röleye yolu (<see cref="GhostPath"/>; ilk engel
         /// adayında bir kez hesaplanır).
         /// </summary>
@@ -572,7 +563,7 @@ namespace Corrigible.Tests
             foreach (var kind in Gear == "hic" ? Baskin.ActionKinds : Baskin.AllActionKinds)
             {
                 var cost = Baskin.CostOf(kind);
-                if (kind == Baskin.ActDrop) continue;
+                if (kind == Baskin.ActDrop || kind == Baskin.ActAmbush) continue;
                 if (cost != Baskin.ActionCost.Ability && cost != Baskin.ActionCost.AbilityOnly && si > 0) continue;
                 if (kind == Baskin.ActCarry && Fallen != "hep") continue;
                 if (!Baskin.CanAction(M, mu, kind)) continue;
@@ -588,11 +579,6 @@ namespace Corrigible.Tests
                         // Aşama 8: yük köpeğe fırlatılmaz (2 canlı köpek taşıyıcı olunca düşüp yükü düşürüyordu; köpek yalnız yerdeki yükü
                         // getirir). Eski tahtada ve köpeksiz tahtada hiçbir aday düşmez
                         if (kind == Baskin.ActThrow && Baskin.IsDog(Baskin.UnitAt(M, t.X, t.Y))) continue;
-                        if (kind == Baskin.ActAmbush)
-                        {
-                            reach = reach ?? Reach(S);
-                            if (!LineHits(M, mu.X, mu.Y, t.X - mu.X, t.Y - mu.Y, Baskin.AmbushRangeFor(M, mu), reach)) continue;
-                        }
                         // Engel: makinenin bu tur varabileceği kare ya da (kalas) bir niyetin hattı. Ek5-A6 (Ek5-S8 a): savunmada ayrıca
                         // sonraki tur kapıdan girecek dalganın röleye yolu (ekip rölenin yanında; hayalet erişimi kapının dibinde kalır)
                         if (kind == Baskin.ActWire || kind == Baskin.ActPlank)
@@ -661,7 +647,7 @@ namespace Corrigible.Tests
             return o;
         }
 
-        /// <summary>Aday süzgeçlerinin erişimi (pusu, engel, taret): makinelerin erişimi; savunmada ayrıca sonraki tur gelecek makinelerin
+        /// <summary>Aday süzgeçlerinin erişimi (engel, taret): makinelerin erişimi; savunmada ayrıca sonraki tur gelecek makinelerin
         /// hayalet erişimi (<see cref="GhostReach"/>, <see cref="Weights.WaveGhost"/> &gt; 0). Saldırıda <see cref="MachineReach"/>'in aynısı.</summary>
         HashSet<int> Reach(Baskin.BState S)
         {
@@ -742,20 +728,6 @@ namespace Corrigible.Tests
                     if (fromGhost[k] >= 0 && toStation[k] >= 0 && fromGhost[k] + toStation[k] == toStation[g]) o.Add(k);
             }
             return o;
-        }
-
-        /// <summary>(x, y)'den (dx, dy) yönünde <paramref name="range"/> karelik hat (duvarda, nesnede, söndürme bulutunda ve tahta
-        /// dışında biter: <see cref="Baskin.AmbushLine"/>'ın kuralı) bir makinenin varabileceği bir kareden geçiyor mu.</summary>
-        internal static bool LineHits(Baskin.BState S, int x, int y, int dx, int dy, int range, HashSet<int> reach)
-        {
-            for (int k = 1; k <= range; k++)
-            {
-                int px = x + dx * k, py = y + dy * k;
-                if (!Inb(px, py) || S.Cells[py, px].T == "wall" || S.Cells[py, px].O != null) return false;
-                if (S.Ev != null && S.Ev.Id == "bulut" && S.Cells[py, px].Cloud) return false;
-                if (reach.Contains(py * N + px)) return true;
-            }
-            return false;
         }
 
         /// <summary>Aşama 8, taretin hattı (motorun kuralı: tahta dışı, duvar, tel dışındaki nesne ya da bulutta biter; ilk ayakta birim
@@ -902,28 +874,22 @@ namespace Corrigible.Tests
             return d;
         }
 
-        /// <summary>Kurulu pusuların kaba değeri: hattı (<see cref="Baskin.AmbushLine"/>) bu tur bir makinenin varabileceği kareden
-        /// geçen her pusu <see cref="Weights.Ambush"/>.</summary>
-        double AmbushValue(Baskin.BState C)
+        /// <summary>Pusu bedavadır: turun sonunda, menziline bu tur bir makinenin varabildiği herkes kurar. Açılacak kasanın ya da sunucunun
+        /// yanındaki kurmaz (tetiklenirse sonraki tur kiti gider).</summary>
+        static void SetAmbushes(Baskin.BState B, Tally tally)
         {
-            if (C.Room == null || C.Phase != "player") return 0;
-            HashSet<int> reach = null, ghost = null;
-            double v = 0;
-            foreach (var u in C.Units)
+            if (B.Room == null) return;
+            HashSet<int> reach = null;
+            foreach (var u in Baskin.Alive(B, 'p'))
             {
-                if (!Baskin.IsSpecialist(u) || u.AmbushDir < 0 || !Baskin.OnBoard(u)) continue;
-                reach = reach ?? MachineReach(C);
-                // Aşama 10: makine aklı (aygıt 2. kademe) hattı görür ve kaçınır: beklenti küçülür (önlemsiz emirde tam)
-                double full = C.Moves != null && C.Moves.Jam >= 2 ? W.Ambush * W.AmbushSeen : W.Ambush;
-                if (Baskin.AmbushLine(C, u).Any(p => reach.Contains(p.Y * N + p.X))) v += full;
-                // Aşama 11: savunmada sonraki tur gelecek makineye (hayalet) payıyla; saldırıda hiç çalışmaz
-                else if (Baskin.IsDefense(C) && W.WaveGhost > 0)
-                {
-                    ghost = ghost ?? GhostReach(C);
-                    if (Baskin.AmbushLine(C, u).Any(p => ghost.Contains(p.Y * N + p.X))) v += full * W.WaveGhost;
-                }
+                if (!Baskin.CanAction(B, u, Baskin.ActAmbush) || Baskin.TargetsLeft(B).Any(t => Math.Abs(t.X - u.X) + Math.Abs(t.Y - u.Y) == 1)) continue;
+                var probe = B.Clone();
+                var pu = UnitById(probe, u.Id);
+                pu.Ambush = true;
+                reach = reach ?? MachineReach(B);
+                if (!Baskin.AmbushTiles(probe, pu).Any(p => reach.Contains(p.Y * N + p.X))) continue;
+                Apply(B, new Step { Unit = u.Id, Kind = Baskin.ActAmbush, Act = true, AX = u.X, AY = u.Y }, tally);
             }
-            return v;
         }
 
         /// <summary>Aşama 10, koku yayıcının bedeli: tahtada ayakta olup erimdeki yayıcının susturduğu her köpek
@@ -1083,7 +1049,7 @@ namespace Corrigible.Tests
                 }
             s += W.Station * stationHp + (stations == 1 ? W.LastStation * stationHp : 0);
             if (f != null && f.Collateral > 0 && stations == 0) return W.Loss + s;
-            if (fac) s += JointValue(C) + (before ? AmbushValue(C) + BarkValue(C) : 0) + BarrierValue(C);
+            if (fac) s += JointValue(C) + (before ? BarkValue(C) : 0) + BarrierValue(C);
             // Aşama 10: köpeği susturan koku yayıcı (yalnız köpek önlemli emirde; önlemsiz tahtada puan aynı)
             if (fac && C.Moves != null && C.Moves.Emitter > 0) s -= EmitterCost(C);
             // Aşama 11: savunma tahtası (görev yolu, ilerleme ve gövde terimi yok); saldırı tahtasında hiç çalışmaz
@@ -1190,8 +1156,7 @@ namespace Corrigible.Tests
         }
 
         // ---------- Tesis hamleleri (aşama 6) puan terimleri; yalnız tesis odasında çağrılır ----------
-        /// <summary>İki kişilik işin tutuşu (ikinci uzman bu tur iş karesinin yanına varabiliyorsa); makine
-        /// evresinden önceki kaba puanda kurulu pusuların beklentisi (<see cref="AmbushValue"/>; doğrulamada ayrıca eklenir).</summary>
+        /// <summary>İki kişilik işin tutuşu (ikinci uzman bu tur iş karesinin yanına varabiliyorsa).</summary>
         double JointValue(Baskin.BState C)
         {
             double v = 0;

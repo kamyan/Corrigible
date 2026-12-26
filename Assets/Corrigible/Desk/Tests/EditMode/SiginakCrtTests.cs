@@ -62,6 +62,9 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(d.TeamInverse);
             Assert.IsNull(d.Hint);
             Assert.IsNotNull(d.Sub, "YZ ALARMI satırı");
+            var covered = CrtViewBuilder.Screen(sim, false, true);
+            Assert.IsNull(covered.Sub, "gösterge örtülüyken satır yok");
+            Assert.AreEqual((d.Title, d.TeamLine, d.FrontLine), (covered.Title, covered.TeamLine, covered.FrontLine));
         }
 
         /// <summary>Revizyon 2 · S1: defterde son dört kayıt; hattın geçmişi baskın kaydından, en altta bugünkü hat durumu.</summary>

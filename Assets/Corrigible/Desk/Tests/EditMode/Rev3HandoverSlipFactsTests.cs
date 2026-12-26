@@ -521,27 +521,28 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(1, v002.production.turns);
             Assert.AreEqual(At(sim, 3).Name, v002.production.maker);
 
-            // V.003: tarif uygun ama üretici yok → EMP hücresi · çıktı yok; CAN gelişimi biter (CAN +1, Boşta), HAREKET 2/3
+            // V.003: tarif uygun ama üretici yok → Levye · çıktı yok; CAN gelişimi biter (CAN +1, Boşta), HAREKET 2/3
             Assert.IsTrue(sim.StageProductionMaterial("metal", 1).Ok);
             Assert.IsTrue(sim.StageProductionMaterial("devre", 1).Ok);
             Assert.IsTrue(sim.AssignResident(At(sim, 3).Id, "rest").Ok);
             var v003 = CloseAndCompare(sim, "V.003 üreticisiz otomatik üretim");
             Assert.AreEqual(SlipProductionKind.NoOutput, v003.production.kind);
-            Assert.AreEqual("emp_cell", v003.production.itemType);
+            Assert.AreEqual("kit_tek", v003.production.itemType);
             Assert.AreEqual("rest", grower.Job, "CAN gelişimi üçüncü kapanışta biter.");
             Assert.AreEqual(maxHp + sim.B.boardDevelopHp, grower.MaxHp);
             Assert.AreEqual(1, grower.HpGains);
             Assert.AreEqual(PlanningBoardData.DevelopMove, At(sim, 6).Job);
             Assert.AreEqual(2, At(sim, 6).Growth);
 
-            // İş emri: EMP hücresi 2 vardiya (0/2 → 1/2, sonra 1/2 → 2/2), sonra üreticisiz zırh emri ilerlemez
+            // İş emri: EMP kiti 2 vardiya (0/2 → 1/2, sonra 1/2 → 2/2), sonra üreticisiz zırh emri ilerlemez
             var orders = Ready();
-            Assert.IsTrue(orders.QueueProduction("emp_cell").Ok);
-            Assert.IsTrue(orders.ReserveProductionMaterial("metal", orders.B.boardEmpMetal).Ok);
-            Assert.IsTrue(orders.ReserveProductionMaterial("devre", orders.B.boardEmpCircuits).Ok);
+            orders.B.boardKitTurns = 2;   // test düzeni: oyunda kit tek vardiyadır
+            Assert.IsTrue(orders.QueueProduction("kit_emp").Ok);
+            Assert.IsTrue(orders.ReserveProductionMaterial("metal", orders.B.boardKitMetal).Ok);
+            Assert.IsTrue(orders.ReserveProductionMaterial("devre", orders.B.boardKitCircuits).Ok);
             var first = CloseAndCompare(orders, "iş emri 1/2");
             Assert.AreEqual(SlipProductionKind.Progress, first.production.kind);
-            Assert.AreEqual("emp_cell", first.production.itemType);
+            Assert.AreEqual("kit_emp", first.production.itemType);
             Assert.AreEqual(0, first.production.done);
             Assert.AreEqual(1, first.production.after);
             Assert.AreEqual(2, first.production.turns);

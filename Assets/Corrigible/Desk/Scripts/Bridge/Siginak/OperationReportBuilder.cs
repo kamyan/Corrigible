@@ -37,16 +37,17 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>Son baskının raporu (rapor yalnız son baskın için kurulur: güven ve alarm bugünkü değer).</summary>
-        public static OperationReportData Build(Simulation sim)
+        /// <param name="alarmCovered">Göstergenin örtüsü inmedi: değişmeyen alarmın satırı yazılmaz (SonSalter_IlkSaatler PROMPT §8).</param>
+        public static OperationReportData Build(Simulation sim, bool alarmCovered = false)
         {
             var S = sim.S;
-            return S.RaidLog.Count == 0 ? null : Build(sim, S.RaidLog[S.RaidLog.Count - 1]);
+            return S.RaidLog.Count == 0 ? null : Build(sim, S.RaidLog[S.RaidLog.Count - 1], alarmCovered);
         }
 
-        public static OperationReportData Build(Simulation sim, RaidLogEntry log)
+        public static OperationReportData Build(Simulation sim, RaidLogEntry log, bool alarmCovered = false)
         {
             // Bir rapor kurulumu boyunca sonuçtan önceki oyun (kayıt oynatması) bir kez kurulur: kazançlar, SONUÇLAR ve KİŞİLER paylaşır
-            try { return BuildCore(sim, log); }
+            try { return BuildCore(sim, log, alarmCovered); }
             finally { beforeSim = null; beforeLog = null; before = null; }
         }
 
@@ -64,7 +65,7 @@ namespace Corrigible.Desk.Bridge
             return before;
         }
 
-        static OperationReportData BuildCore(Simulation sim, RaidLogEntry log)
+        static OperationReportData BuildCore(Simulation sim, RaidLogEntry log, bool alarmCovered)
         {
             var sector = sim.LiberationSector(log.SectorId);
             var region = sim.LiberationRegion(log.Region);
@@ -157,7 +158,7 @@ namespace Corrigible.Desk.Bridge
             // olmayan YZ alarmı satırı düşer (alarm CRT'de ve sayaçta görünür)
             if (d.Results.Count > OperationReportData.MaxResults && server != null && log.Collateral <= 0) d.Results.Remove(civilians);
             if (d.Results.Count > OperationReportData.MaxResults && server != null && alarm != null && alarm.Tone != OperationTone.Alert) d.Results.Remove(alarm);
-            Structure(d, sim, log, region, regionName, reward, gear);
+            Structure(d, sim, log, region, regionName, reward, gear, alarmCovered);
             return d;
         }
 
@@ -356,7 +357,7 @@ namespace Corrigible.Desk.Bridge
         /// Eski alanları değiştirmez; yalnız okur.
         /// </summary>
         static void Structure(OperationReportData d, Simulation sim, RaidLogEntry log, LiberationRegionState region, string regionName,
-            LiberationRaidReward reward, OperationRow gear)
+            LiberationRaidReward reward, OperationRow gear, bool alarmCovered = false)
         {
             var sector = sim.LiberationSector(log.SectorId);
             string upper = DeskText.Upper(regionName);
@@ -370,7 +371,7 @@ namespace Corrigible.Desk.Bridge
             d.Blocks.Clear();
             d.Blocks.Add(GainsBlock(d, sim, log, reward));
             d.Blocks.Add(RegionBlock(sim, log, region, upper, reward));
-            d.Blocks.Add(AiBlock(sim, log, reward));
+            d.Blocks.Add(AiBlock(sim, reward, log, alarmCovered));
             d.PeopleTitle = Loc.T("KİŞİLER");
             d.LostLabel = Loc.T("KAYBEDİLDİ");
             People(d, sim, reward, log);
@@ -431,7 +432,7 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>YZ: alarm önce → sonra, değişmediyse yalnız düzeyi (karşı saldırı ya da kuşatmada EŞİK AŞILDI) ve kırılan sivil sunucu · güven.</summary>
-        static OperationBlock AiBlock(Simulation sim, RaidLogEntry log, LiberationRaidReward reward)
+        static OperationBlock AiBlock(Simulation sim, LiberationRaidReward reward, RaidLogEntry log, bool alarmCovered)
         {
             var b = new OperationBlock { Title = Loc.T("YZ") };
             if (reward == null) { b.Lines.Add(new OperationLine { Text = "—", Tone = OperationTone.Neutral }); return b; }
@@ -443,7 +444,7 @@ namespace Corrigible.Desk.Bridge
                 double after = sim.S.Alarm, before = after - reward.Alarm;
                 // Ek5-S79: değişmeyen alarm sıfır farkla ("5 → 5") yazılmaz, yalnız düzeyi (başarılı baskın alarmı değiştirmez)
                 bool unchanged = Math.Abs(reward.Alarm) < 0.05;
-                b.Lines.Add(new OperationLine
+                if (!unchanged || !alarmCovered) b.Lines.Add(new OperationLine
                 {
                     Text = unchanged ? Loc.F("YZ ALARMI {0}/{1}", N(after, Places(after)), N(sim.B.liberationAlarmThreshold, 0))
                         : Loc.F("YZ ALARMI {0} → {1}", N(before, Places(before)), N(after, Places(after))),
@@ -537,7 +538,7 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>Dipnot (S17): kayıp, deneyimin kaynağı (kartlı oyun) ve ekipman.</summary>
-        static string Footnote(Simulation sim, LiberationRaidReward reward, OperationRow gear)
+        static string Footnote(Simulation sim, LiberationRaidReward reward, OperationRow gear, bool alarmCovered = false)
         {
             var lost = reward?.Squad.Where(o => o.Dead).Select(o => string.IsNullOrEmpty(o.PersonName) ? Baskin.UnitTypes[o.Type].Name : o.PersonName).ToList();
             string text = lost == null || lost.Count == 0 ? Loc.T("Kayıp yok.") : Loc.F("Kayıp: {0}.", string.Join(", ", lost));

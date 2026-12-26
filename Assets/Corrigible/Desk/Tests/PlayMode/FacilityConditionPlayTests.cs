@@ -147,7 +147,8 @@ namespace Corrigible.Desk.Tests
             src.ClearHover();
             yield return K.Settle(src, "uzman bandın başında");
 
-            // Hover: bant karesinde kural satırı
+            // Hover: bant karesinde kural satırı (baskın ilk kişiyi seçili açar; seçili kişi varken aynı karede yürüyüş kartı çıkar)
+            src.ClearSelection();
             yield return HoverCard(src, head.x + dx, head.y + dy);
             Assert.IsTrue(Row(src.Current.HoverCard, FacilityConditionText.PlanWalkway), "hover: " + Rows(src.Current.HoverCard));
             src.ClearHover();

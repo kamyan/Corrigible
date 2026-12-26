@@ -45,7 +45,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(sim.EnableAutomaticProduction().Ok);
             foreach (var p in sim.Board.People.Where(p => p.Alive && (p.Job == "watch" || p.Job == "contact")).ToArray())
                 Assert.IsTrue(sim.AssignResident(p.Id, "rest").Ok);
-            Assert.IsNotNull(sim.AddBoardEquipment("emp_cell"));   // test düzeni: depodaki sahipsiz eşya
+            Assert.IsNotNull(sim.AddBoardEquipment(FacilityGear.Wire));   // test düzeni: depodaki sahipsiz eşya
             return sim;
         }
 
@@ -85,8 +85,8 @@ namespace Corrigible.Desk.Tests
         static BoardEquipment Item(Simulation sim, string kind, string ownerId) =>
             sim.Board.Equipment.First(e => e.Kind == kind && e.OwnerId == ownerId);
 
-        /// <summary>Depodaki sahipsiz yardımcı eşya (<see cref="Retired"/>'ın EMP hücresi).</summary>
-        static BoardEquipment Spare(Simulation sim) => Item(sim, "emp_cell", null);
+        /// <summary>Depodaki sahipsiz yardımcı eşya (<see cref="Retired"/>'ın örme seti).</summary>
+        static BoardEquipment Spare(Simulation sim) => Item(sim, FacilityGear.Wire, null);
 
         static int Metal(Simulation sim) => sim.Board.Material("metal")?.Quantity ?? 0;
 
@@ -290,10 +290,9 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(emp.Id, kitEmp.OwnerId);
 
             // Yardımcı ekipman tektir: eskisi yeni eşyanın önceki sahibine geçer (iki kişilik takas, tek komut)
-            var wire = sim.AddBoardEquipment(FacilityGear.Wire, tek.Id);      // test düzeni
             var charge = sim.AddBoardEquipment(FacilityGear.Charge, ana.Id);  // test düzeni
-            AssertCommand(Drop(sim, BoardCardKind.Item, wire.Id, BoardTarget.Person(ana.Id)), "board_equip", wire.Id, ana.Id);
-            Assert.AreEqual(ana.Id, wire.OwnerId);
+            AssertCommand(Drop(sim, BoardCardKind.Item, spare.Id, BoardTarget.Person(ana.Id)), "board_equip", spare.Id, ana.Id);
+            Assert.AreEqual(ana.Id, spare.OwnerId);
             Assert.AreEqual(tek.Id, charge.OwnerId);
         }
 
@@ -427,12 +426,13 @@ namespace Corrigible.Desk.Tests
 
             // Başlamış emir ayırma almaz; fiş de çizilmez (girdiler ödendi)
             var started = Ready();
-            Assert.IsTrue(started.QueueProduction("emp_cell").Ok);
-            Assert.IsTrue(started.ReserveProductionMaterial("metal", started.B.boardEmpMetal).Ok);
-            Assert.IsTrue(started.ReserveProductionMaterial("devre", started.B.boardEmpCircuits).Ok);
+            started.B.boardKitTurns = 2;   // test düzeni: iki vardiyalık iş
+            Assert.IsTrue(started.QueueProduction("kit_emp").Ok);
+            Assert.IsTrue(started.ReserveProductionMaterial("metal", started.B.boardKitMetal).Ok);
+            Assert.IsTrue(started.ReserveProductionMaterial("devre", started.B.boardKitCircuits).Ok);
             Assert.IsTrue(started.PrintShift().Ok, started.BoardPlanCheck());
             Assert.IsTrue(started.FileShift(started.Board.ReceiptId).Ok);
-            Assert.IsTrue(started.Board.Orders[0].Started, "EMP hücresi iki vardiya sürer.");
+            Assert.IsTrue(started.Board.Orders[0].Started, "EMP kiti iki vardiya sürer.");
             Assert.AreEqual(0, BoardDropRules.ChipCount(started.Board, "metal"));
             AssertRefused(started, BoardCardKind.Material, "metal", BoardTarget.Order(), "Girdisi ayrılabilen bir taslak iş yok.");
             AssertNoCommand(started, BoardCardKind.Chip, BoardUiState.ChipId("metal", 0), BoardTarget.Store());

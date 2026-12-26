@@ -99,7 +99,8 @@ namespace Corrigible.Desk.Bridge
         // ---------- Yeşil: sahadaki ekip ----------
         public static RadioLine Ready(string squad, bool defense) => Team(squad, defense ? Loc.T("Mevzideyiz. Gelsinler.") : Loc.T("İçerideyiz. Emrini bekliyoruz."));
         public static RadioLine Fell(string who, string name) => Team(who, Loc.F("{0} düştü!", name));
-        public static RadioLine StationLost(string who, int left) => Team(who, left == 1 ? Loc.T("Tek istasyon kaldı.") : Loc.T("İstasyonu kaybettik."));
+        public static RadioLine StationLost(string who, int left) => Team(who, left == 1 ? Loc.T("Tek istasyon kaldı.")
+            : left == 2 ? Loc.T("İki hat kaldı. Üçü de giderse kopuyoruz.") : Loc.T("İstasyonu kaybettik."));
         public static RadioLine CargoTaken(string who) => Team(who, Loc.T("Kasa bende. Çıkıyoruz."));
         public static RadioLine CargoDropped(string who) => Team(who, Loc.T("Kasa yerde!"));
         public static RadioLine TargetDown(string who, bool last) => Team(who, last ? Loc.T("Hedef tamam. Çıkışa!") : Loc.T("Hedef tamam."));
@@ -115,6 +116,33 @@ namespace Corrigible.Desk.Bridge
         public static RadioLine Quiet(string who, bool allUp = true) => Team(who, allUp
             ? Pick("quiet", Loc.T("Hasar yok. Emrini bekliyoruz."), Loc.T("Herkes ayakta. Seni dinliyoruz."))
             : Loc.T("Hasar yok. Emrini bekliyoruz."));
+
+        /// <summary>
+        /// Oyuncu uzun durunca (ilk saatler planı, aşama 2; 90 saniye) sıradaki işi olan kişinin tek cümlesi: gördüğünü söyler, ne yapılacağını
+        /// değil. <paramref name="other"/>: yerdeki ya da kepenkte bekleyen kişinin adı. İşi olmayana satır yok (null).
+        /// </summary>
+        public static RadioLine Waiting(string who, RaidJob job, string other, bool loot, bool carries, bool barricade)
+        {
+            string text = job switch
+            {
+                RaidJob.Rescue => Loc.F("{0} hâlâ yerde.", other),
+                RaidJob.Loot => Loc.T("Kasanın başındayım."),
+                RaidJob.Cargo => Loc.T("Kasa ortada kaldı."),
+                RaidJob.Drop => Loc.T("Ellerim dolu."),
+                RaidJob.Step => Loc.T("Burada durmamalıyım."),
+                RaidJob.Exit => Loc.T("Kapının önündeyim."),
+                RaidJob.Gate => carries ? Loc.T("Kasa bende, kapıya gidelim mi?") : Loc.T("Kapı açık. Burada işimiz bitti."),
+                RaidJob.Strike => Loc.T("Makine menzilimde."),
+                RaidJob.Joint => Loc.F("{0} kepengi tutuyor.", other),
+                RaidJob.Approach => loot ? Loc.T("Kasayı buradan görüyorum.") : Loc.T("Sunucu hâlâ çalışıyor."),
+                RaidJob.Place => barricade ? Loc.T("Daha gelmediler. İstasyonlar açıkta.") : Loc.T("Buradan makineye yetişemiyorum."),
+                RaidJob.Gear => Loc.T("Ekipmanım hâlâ çantada."),
+                RaidJob.Dodge => Loc.T("Bana nişan aldılar."),
+                RaidJob.Order => Loc.T("Biz hazırız."),
+                _ => null,
+            };
+            return text == null ? null : Team(who, text);
+        }
 
         /// <summary>Komuta odasına dönüş. <paramref name="who"/>: son çıkan (yoksa ayaktaki ilk) kişi; <paramref name="home"/>: ayakta
         /// dönenler; <paramref name="carried"/>: taşınanlar; <paramref name="lost"/>: dönmeyenler. Kimse dönmediyse kadronun adıyla

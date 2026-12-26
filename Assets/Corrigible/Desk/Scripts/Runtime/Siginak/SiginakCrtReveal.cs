@@ -200,6 +200,8 @@ namespace Corrigible.Desk
             Tint(footer, 145, frame);
 
             CrtRevealMaterial.Apply(live, c, t, glitch);
+            // Baskının arka planındaki parazit aynı anla akar; gerçek renk gelirken belirir (o ana dek tahtanın fosfor hâline karışmaz)
+            RaidCrtStatic.Follow(t, CrtRevealTimeline.StaticIn(c));
             screen.color = new Color(1, 1, 1, Mathf.Clamp01(alpha));
         }
 

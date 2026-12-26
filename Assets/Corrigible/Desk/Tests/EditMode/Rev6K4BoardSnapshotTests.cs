@@ -173,16 +173,17 @@ namespace Corrigible.Desk.Tests
         public void OrderSlots_StartedOrder_AllPaid_NoChips()
         {
             var sim = Retired();
-            Ok(sim.QueueProduction("emp_cell"));                   // iki vardiya
-            Ok(sim.ReserveProductionMaterial("metal", sim.B.boardEmpMetal));
-            Ok(sim.ReserveProductionMaterial("devre", sim.B.boardEmpCircuits));
+            sim.B.boardKitTurns = 2;                               // test düzeni: iki vardiyalık iş
+            Ok(sim.QueueProduction("kit_emp"));
+            Ok(sim.ReserveProductionMaterial("metal", sim.B.boardKitMetal));
+            Ok(sim.ReserveProductionMaterial("devre", sim.B.boardKitCircuits));
             Close(sim);
             var order = sim.Board.Orders.SingleOrDefault();
-            Assert.IsNotNull(order, "EMP hücresi iki vardiya sürer");
+            Assert.IsNotNull(order, "EMP kiti iki vardiya sürer");
             Assert.IsTrue(order.Started, "emir başladı");
             var o = Snapshot(sim).Order;
             Assert.AreEqual(OrderState.Started, o.State);
-            Assert.AreEqual(sim.B.boardEmpMetal + sim.B.boardEmpCircuits, o.Slots.Count);
+            Assert.AreEqual(sim.B.boardKitMetal + sim.B.boardKitCircuits, o.Slots.Count);
             foreach (var slot in o.Slots)
             {
                 Assert.AreEqual(OrderSlotState.Filled, slot.State);

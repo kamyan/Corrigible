@@ -39,10 +39,13 @@ namespace Corrigible.Game.Raid
         public GameObject rubble;
 
         [Header("Birimler")]
+        [Tooltip("İnsan figürü (Desk/Prefabs/Rev3Raid/Pawn_Figur; SonSalter_InsanFigurleri, 25 Aralık 2026): kadrodaki kişi, adsız uzman ve taraf değiştiren. " +
+                 "Kimin durduğunu RaidFigure birimden okur. Boşsa harf taşları.")]
+        public RaidPiece person;
         public RaidPiece technician;
         public RaidPiece emp;
         public RaidPiece analyst;
-        [Tooltip("Ekip üyelerinin harf taşları, A'dan Z'ye sırayla (Desk/Prefabs/Rev3Raid/Harfler/Pawn_Harf_*; tasarımın letterPawn'ı, harf Libre Franklin Bold): " +
+        [Tooltip("Yedek (person boşken): ekip üyelerinin harf taşları, A'dan Z'ye sırayla (Desk/Prefabs/Rev3Raid/Harfler/Pawn_Harf_*; tasarımın letterPawn'ı, harf Libre Franklin Bold): " +
                  "kadrodaki kişinin piyonu adının baş harfini taşır (kayıt 28). Boş ya da listede olmayan harf Teknisyen piyonuna düşer.")]
         public RaidPiece[] letters = new RaidPiece[26];
         public RaidPiece miner;
@@ -169,8 +172,8 @@ namespace Corrigible.Game.Raid
         [Min(1)] public float gearLinePx = 3f;
         [Tooltip("Yemin yolu (kesik, ok uçlu) saydamlığı.")]
         [Range(0, 1)] public float decoyPathAlpha = 0.6f;
-        [Tooltip("Havlama eriminin karo boyası saydamlığı.")]
-        [Range(0, 1)] public float barkAlpha = 0.18f;
+        [Tooltip("Kurulu pusunun menzili, havlama erimi ve hamle önizlemesinin alanı: karo boyası. good'un soluk hali açık karoda okunmuyordu (26 Aralık 2026).")]
+        public Color areaPaint = new Color(0.08f, 0.6f, 0.32f, 0.6f);
 
         // Rev6 Aşama 1: tesis şartlarının (on üç kural: istif, kabin, yürüyen yol, Yalpa, Katar, kereste, oluk, varil, robot kol,
         // fırtına, bölme, koridor, bulut) renkleri RaidTheme'in rules.* dalından gelir (köprü: RaidRuleStyles → RaidBoard3D.RuleStyles).
@@ -352,7 +355,8 @@ namespace Corrigible.Game.Raid
 
         /// <summary>Birimin parçası: kadro kişisi (<see cref="Baskin.FieldType"/>) adının baş harfini taşır (<see cref="Letter"/>), öteki
         /// türler <see cref="Unit(string, Look)"/>.</summary>
-        public RaidPiece Unit(Baskin.Unit u, Look look) => u != null && u.Type == Baskin.FieldType ? Letter(Baskin.UnitInitial(u)) : Unit(u?.Type, look);
+        public RaidPiece Unit(Baskin.Unit u, Look look) => person != null && RaidFigure.Is(u) ? person
+            : u != null && u.Type == Baskin.FieldType ? Letter(Baskin.UnitInitial(u)) : Unit(u?.Type, look);
 
         /// <summary>Birimin o görünüşteki parçası; görünüşün kendi modeli yoksa olağanı.</summary>
         public RaidPiece Unit(string type, Look look) => type == "bakim" && look == Look.Burning ? Or(maintenanceHot, maintenance) : Unit(type);

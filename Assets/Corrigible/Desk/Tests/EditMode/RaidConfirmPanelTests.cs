@@ -275,7 +275,8 @@ namespace Corrigible.Desk.Tests
             }
         }
 
-        /// <summary>Hakkı duran birim yalnız Core'un hâlâ yürütebileceği ya da yeteneğini kullandırabileceği uzmandır (Ek5-S121 b): yeteneğini kullanmış uzman yürüyemez, sorulmaz;
+        /// <summary>Sorulan birim hakkı duran ve işe yarar hamlesi olan uzmandır (Ek5-S121 b; 25 Aralık 2026: ilk saatler planı, aşama 2,
+        /// <see cref="RaidJobFinder.HasWork"/>): yeteneğini kullanmış uzman yürüyemez, sorulmaz;
         /// suda yürüyüş sayılır, yetenek sayılmaz. Emrin sorusu ile onayın satırları aynı kuraldan.</summary>
         [Test]
         public void UnusedRights_AreOnlyTheOnesCoreStillAllows()
@@ -283,6 +284,9 @@ namespace Corrigible.Desk.Tests
             var room = FacilityMovesTestKit.AttackRoom().B; var team = room.Units.Where(Baskin.IsSpecialist).ToArray(); foreach (var u in room.Units) { u.Moved = false; u.Acted = true; }
             WithSource(s => { s.EndTurn(); Assert.IsFalse(s.Current.EndConfirm, "yeteneğini kullanan yürüyemez"); Assert.AreNotEqual("player", s.State.Phase, "sormadan biter"); }, room.Clone());
             team[0].Acted = false; team[1].Moved = true; team[1].Acted = false;
+            WithSource(s => { s.EndTurn(); Assert.AreEqual((true, true), (s.Current.Unused.Single().Move, s.Current.Unused.Single().Ability), "yürüyen kişinin vuracak kimsesi yok: sorulmaz"); }, room.Clone());
+            // İkinci kişinin yanına bir makine: yeteneği işe yarar
+            var beside = FacilityMovesTestKit.FreeNeighbor(room, new Baskin.Pt(team[1].X, team[1].Y), true); FacilityMovesTestKit.Machine(room, beside.X, beside.Y).Intent = null; team[1].Abilities = team[0].Abilities;
             WithSource(s =>
             {
                 s.EndTurn(); Assert.IsTrue(s.Current.EndConfirm); Assert.AreEqual("player", s.State.Phase);

@@ -436,7 +436,7 @@ namespace Corrigible.Tests
             var sim = NewSim();
             Grant(sim, FacilityGear.AnsPiercer);
             Grant(sim, FacilityGear.AnsSpring);
-            Assert.AreEqual(5, sim.BoardRecipes.Count, "temel açık değilse sayfa yok (kayıt 24: beş açık temel tarif)");
+            Assert.AreEqual(4, sim.BoardRecipes.Count, "temel açık değilse sayfa yok (dört açık temel tarif)");
             Assert.IsTrue(sim.BoardRecipes.All(r => r.Answer == null));
             Grant(sim, FacilityGear.Winch);
             var winch = sim.BoardRecipes.Single(r => r.Id == FacilityGear.Winch);
@@ -447,7 +447,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(FacilityGear.AnsSpring, decoy.Answer);
             Assert.AreEqual(sim.B.facilityDecoyCircuits + 1, Qty(decoy, "devre"));
             Assert.AreEqual(3, decoy.Inputs.Count, "üç girdi türü korunur");
-            Assert.AreEqual(6, sim.BoardRecipes.FindIndex(r => r.Id == FacilityGear.Decoy), "açılış sırasıyla (beş temel + vinç)");
+            Assert.AreEqual(5, sim.BoardRecipes.FindIndex(r => r.Id == FacilityGear.Decoy), "açılış sırasıyla (dört temel + vinç)");
         }
 
         [Test]
@@ -475,7 +475,7 @@ namespace Corrigible.Tests
             var plain = sim.BoardRecipes.Single(r => r.Id == "kit_tek");
             Grant(sim, FacilityGear.AnsSokum);
             var kit = sim.BoardRecipes.Single(r => r.Id == "kit_tek");
-            Assert.AreEqual(2, sim.BoardRecipes.FindIndex(r => r.Id == "kit_tek"), "Teknisyen kitinin sayfası (zırh, EMP hücresi, kit)");
+            Assert.AreEqual(1, sim.BoardRecipes.FindIndex(r => r.Id == "kit_tek"), "Teknisyen kitinin sayfası (zırh, kit)");
             Assert.AreEqual(FacilityGear.AnsSokum, kit.Answer);
             Assert.AreEqual(FacilityGear.RecipeName(FacilityGear.AnsSokum), kit.Name);
             Assert.IsFalse(kit.Reward, "kit gibi: otomatik yol ve eksik kit yolu tanır");
@@ -497,7 +497,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(FacilityGear.AnsSokum, sim.AutomaticProductionRecipe.Answer);
             sim.Board.ProductionInputs.Clear();
             // Emir açıkken eksik kit (aşama 8, K19): cevap sürümünün girdisiyle üretilir
-            Order(sim, "emp_cell");
+            Order(sim, "kit_emp");
             int metal = sim.Board.Material("metal").Quantity, devre = sim.Board.Material("devre").Quantity;
             ShelterEventKit.Close(sim);
             Assert.AreEqual(1, sim.Board.Equipment.Count(e => e.Kind == "kit_tek"), "kit üretildi");

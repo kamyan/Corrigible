@@ -528,24 +528,30 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Karara bağlanan kâğıt çekmecenin tablasına konur (Outbox), lamba yeşil yanıp söner; şaltere gerçek ışınla tık kolu çeker,
+        /// Karara bağlanan kâğıt çekmecenin tablasına konur (Outbox), kolun okları yeşil akar; kola gerçek ışınla tık onu indirir (çekmece kapalıysa önce açılır),
         /// çekmece kapanır ve kâğıt gizlenir (duvarın öbür yanına geçti).
         /// </summary>
         public static IEnumerator SendFromDrawer(ShelterEventPaperView view, string what)
         {
             yield return BoardPlayKit.WaitFor(() => view.State == ShelterEventPaperView.Where.Outbox && !view.Moving, 4,
                 what + ": karar çekmeceye konmadı (" + view.State + ")");
-            // Lambayı oda kâğıt konduğu karenin sonunda (LateUpdate) yakar; uzun bir karede kâğıdın yolu tek karede biter (Ek5-S198)
+            // Okları oda kâğıt konduğu karenin sonunda (LateUpdate) yakar; uzun bir karede kâğıdın yolu tek karede biter (Ek5-S198)
             yield return null;
             var drawer = Drawer;
             Assert.IsNotNull(drawer, what + ": belge çekmecesi");
-            Assert.AreEqual(PassDrawer.Lamp.Green, drawer.LampState, what + ": lamba yeşil");
+            Assert.AreEqual(DocDrawerState.DecisionReady, drawer.State, what + ": karar hazır");
             yield return EnterDoor(what);
             yield return BoardPlayKit.Frames(2);
-            ClickTarget(drawer.SwitchTarget, what + ": şalter");
-            yield return BoardPlayKit.WaitFor(() => view.State == ShelterEventPaperView.Where.Hidden, 4, what + ": şalterden sonra kâğıt gitmedi (" + view.State + ")");
+            // Kol çekmeceye bağlı: karar kapalı çekmecedeyken ilk tık onu açar
+            if (!drawer.IsOpen)
+            {
+                ClickTarget(drawer.SwitchTarget, what + ": kol, kapalı");
+                yield return BoardPlayKit.WaitFor(() => drawer.FullyOpen, 3, what + ": çekmece açılmadı");
+            }
+            ClickTarget(drawer.SwitchTarget, what + ": kol");
+            yield return BoardPlayKit.WaitFor(() => view.State == ShelterEventPaperView.Where.Hidden, 4, what + ": koldan sonra kâğıt gitmedi (" + view.State + ")");
             Assert.IsFalse(drawer.IsOpen, what + ": çekmece kapandı");
-            yield return BoardPlayKit.WaitFor(() => drawer.LampState == PassDrawer.Lamp.Off, 2, what + ": lamba söndü");
+            yield return BoardPlayKit.WaitFor(() => drawer.State != DocDrawerState.DecisionReady && drawer.State != DocDrawerState.Sending && drawer.ArrowLevel == 0, 2, what + ": oklar söndü");
         }
 
         // ---------- Akışlar ----------

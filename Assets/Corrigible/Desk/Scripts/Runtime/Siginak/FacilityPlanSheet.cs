@@ -70,6 +70,12 @@ namespace Corrigible.Desk
         [SerializeField] Image statusFrame;
         [SerializeField] TMP_Text status;
 
+        [Header("İlk açılışta çizim (SonSalter_IlkSaatler PROMPT §6)")]
+        [Tooltip("Antet ve lejant: çizimden sonra belirir.")]
+        [SerializeField] CanvasGroup legendGroup;
+        [Tooltip("İlerleyen kenarın beyaz parıltısı (paftanın son çocuğu; dinlenirken kapalı).")]
+        [SerializeField] PlanRevealEdge revealEdge;
+
         /// <summary>Testler ve yerleşim: paftanın kendi dikdörtgeni.</summary>
         public RectTransform Rect => (RectTransform)transform;
 
@@ -240,6 +246,59 @@ namespace Corrigible.Desk
             statusFrame.fillCenter = false;
             statusBox.sizeDelta = status.GetPreferredValues(word) + new Vector2(16, 8);
         }
+
+        static float DrawSeconds => Mathf.Max(0.01f, SiginakTheme.Active.NumberOf("plan.revealS", 0.9f));
+        static float LegendSeconds => Mathf.Max(0.01f, SiginakTheme.Active.NumberOf("plan.revealLegendS", 0.2f));
+        /// <summary>Çizimin bütün süresi: önce plan soldan sağa, sonra antet ve lejant.</summary>
+        public static float RevealSeconds => DrawSeconds + LegendSeconds;
+
+        IEnumerable<MaskableGraphic> Drawn
+        {
+            get
+            {
+                foreach (var g in new[] { walls, links, lines, areas, parts, counter, dashed, fills }) if (g != null) yield return g;
+                foreach (var l in letters) if (l is MaskableGraphic m) yield return m;
+                foreach (var c in columnNames) if (c is MaskableGraphic n) yield return n;
+            }
+        }
+
+        /// <summary>Çizimin ilerleyen kenarı birkaç pikselde söner; parıltı çizimin altından ve üstünden biraz taşar.</summary>
+        const float EdgeSoft = 6, EdgeOver = 12;
+
+        bool clipped;
+
+        /// <summary>
+        /// Planın <paramref name="t"/>. saniyedeki hâli: ızgara ve satır numaraları baştan görünür, çizim ve sütun harfleri kenarın soluna kadar, antet en son. Eksi değer
+        /// kesmeyi kaldırır (dinlenen pafta). Kesme çizerin kendi dikdörtgenidir (kök tuvalin ekseninde): nesneler yer değiştirmez.
+        /// </summary>
+        public void SetReveal(float t)
+        {
+            bool on = t >= 0 && t < RevealSeconds;
+            if (!on && !clipped) return;
+            clipped = on;
+            float p = on ? Mathf.Clamp01(t / DrawSeconds) : 1;
+            var r = drawing.rect;
+            var root = drawing.GetComponentInParent<Canvas>(true)?.rootCanvas;
+            var at = drawing.TransformPoint(new Vector3(Mathf.Lerp(r.xMin, r.xMax, p), r.center.y));
+            float x = root != null ? root.transform.InverseTransformPoint(at).x : 0;
+            var clip = UnityEngine.Rect.MinMaxRect(-20000, -20000, x, 20000);
+            foreach (var g in Drawn)
+            {
+                g.SetClipRect(clip, on && root != null && p < 1);
+                g.SetClipSoftness(on && p < 1 ? new Vector2(EdgeSoft, 0) : Vector2.zero);
+            }
+            if (legendGroup != null) legendGroup.alpha = on ? Mathf.Clamp01((t - DrawSeconds) / LegendSeconds) : 1;
+            if (revealEdge == null) return;
+            bool edgeOn = on && p < 1;
+            if (revealEdge.gameObject.activeSelf != edgeOn) revealEdge.gameObject.SetActive(edgeOn);
+            if (!edgeOn || root == null) return;
+            var rt = revealEdge.rectTransform;
+            rt.position = at;
+            rt.rotation = root.transform.rotation; // pafta hafif dönük, kesme dik
+            rt.sizeDelta = new Vector2(SiginakTheme.Active.NumberOf("plan.revealEdgePx", 18) * PlanRevealEdge.Tails, r.height + 2 * EdgeOver);
+        }
+
+        void OnDisable() => SetReveal(-1);
 
         void Layer(UILineGraphic g, List<List<Vector2>> paths, string key)
         {

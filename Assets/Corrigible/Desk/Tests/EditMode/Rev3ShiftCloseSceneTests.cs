@@ -881,18 +881,16 @@ namespace Corrigible.Desk.Tests
 
         // ================================================================== D10 · ses
 
-        /// <summary>D10: kol sesi (cue 109, <c>ShiftLever</c>) bankada geçici olarak <c>SwitchClack</c> klibiyle tek girdi.</summary>
+        /// <summary>D10: kol sesi (cue 109, <c>ShiftLever</c>) bankada tek girdi; klibi geliştirici Inspector'da seçer (önce geçici SwitchClack).</summary>
         [Test]
-        public void SoundBank_LeverUsesSwitchClackClip()
+        public void SoundBank_LeverHasItsClip()
         {
             var bank = AssetDatabase.LoadAssetAtPath<SoundBank>(SoundBankPath);
             Assert.IsNotNull(bank, SoundBankPath);
             Assert.AreEqual(109, (int)Cue.ShiftLever);
             var lever = bank.cues.Where(c => c.cue == Cue.ShiftLever).ToList();
             Assert.AreEqual(1, lever.Count, "cue 109 bankada bir kez");
-            var clack = bank.Cue(Cue.SwitchClack);
-            Assert.IsNotNull(clack.clip, "SwitchClack (92) klibi");
-            Assert.AreSame(clack.clip, lever[0].clip, "geçici klip SwitchClack");
+            Assert.IsNotNull(lever[0].clip, "kolun klibi");
             Assert.That(lever[0].volume, Is.GreaterThan(0f).And.LessThanOrEqualTo(1f));
             Assert.AreEqual(Cue.ShiftLever, SiginakShiftClose.CueOf(ShiftSound.Lever));
         }

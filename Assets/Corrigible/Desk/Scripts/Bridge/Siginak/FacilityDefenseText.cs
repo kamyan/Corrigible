@@ -281,11 +281,6 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Devir fişinin uyarı metni (kutunun öneki "KARŞI SALDIRI ·").</summary>
         public static string SlipWarning(int trust) => Loc.F("Karar verilmezse kanat bırakılır (güven −{0}).", trust);
 
-        /// <summary>Alarm panosunun açıklaması (savunma açıkken): eşikte kuşatma, karar sonraki vardiya.</summary>
-        public static string AlarmHover(Simulation sim, string threshold, string rate) =>
-            Loc.F("Eşiğe ({0}) varınca YZ son alınan kanada saldırır: sonraki vardiya savun ya da bırak. Her vardiya +{1}; telsiz odası düşürür.",
-                threshold, rate);
-
         // ------------------------------------------------------------------ operasyon raporu
 
         /// <summary>Savunmanın başlığı: "KANAT TUTULDU" ya da "KANAT DÜŞTÜ".</summary>

@@ -31,7 +31,7 @@ namespace Corrigible.Core
 
         public static string Effect(Balance b, FacilityTitle title) => title switch
         {
-            FacilityTitle.Marksman => Loc.F("Pusu hattı +{0} kare", Math.Max(0, b.facilityTitleAmbushBonus)),
+            FacilityTitle.Marksman => Loc.F("Pusu hasarı +{0}", Math.Max(0, b.facilityTitleAmbushDamage)),
             FacilityTitle.Carrier => Loc.T("Taşırken tam yürüyüş menzili"),
             FacilityTitle.Ram => Loc.F("Koşu darbesi +{0} kare iter", Math.Max(0, b.facilityTitleRushBonus)),
             FacilityTitle.Handler => Loc.F("Köpeğe tur başına {0} komut", Math.Max(1, b.facilityTitleDogCommands)),
@@ -90,7 +90,6 @@ namespace Corrigible.Core
             if (b.Moves.Titles && u.Slot >= 0 && !string.IsNullOrEmpty(u.PersonId)) u.Work |= work;
         }
 
-        public static int AmbushRangeFor(BState b, Unit u) => b.Moves.AmbushRange + (TitleOn(b, u, FacilityTitle.Marksman) ? b.Moves.TitleAmbushBonus : 0);
         public static int RushPushFor(BState b, Unit u) => b.Moves.RushPush + (TitleOn(b, u, FacilityTitle.Ram) ? b.Moves.TitleRushBonus : 0);
         /// <summary>Düşen birini taşıyanın yürüyüş kaybı (Taşıyıcı unvanında 0).</summary>
         public static int DragCostFor(BState b, Unit u) => TitleOn(b, u, FacilityTitle.Carrier) ? 0 : b.Moves.DragCost;

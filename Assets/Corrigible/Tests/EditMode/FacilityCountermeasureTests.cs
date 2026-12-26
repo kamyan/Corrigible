@@ -211,7 +211,7 @@ namespace Corrigible.Tests
                 var emp = BySlot(B, 1);
                 Place(emp, Pt(1, 3));
                 AddMachine(B, "dron", Pt(4, 3), 5);
-                Assert.IsTrue(Baskin.DoAction(B, emp.Id, Baskin.ActAmbush, 2, 3));
+                Assert.IsTrue(Baskin.DoAction(B, emp.Id, Baskin.ActAmbush, 1, 3));
                 Assert.IsTrue(Baskin.EndTurn(B));
                 Assert.IsTrue(B.FxList.Any(x => x.K == "ambush-hit"), "pusu vurdu");
                 Assert.AreEqual(key ? 1 : 0, B.TallyGadget);
@@ -855,7 +855,7 @@ namespace Corrigible.Tests
                 Place(tek, Pt(2, 2));
                 var emp = BySlot(B, 1);
                 Place(emp, Pt(5, 0));
-                emp.AmbushDir = DirOf(new[] { 0, 1 }); emp.AmbushX = 5; emp.AmbushY = 0;
+                emp.Ambush = true;
                 Place(BySlot(B, 2), Pt(0, 7));
                 AddGadget(B, "taret", Pt(6, 0), new[] { 0, 1 });
                 AddMachine(B, "dron", Pt(5, 4));
@@ -864,7 +864,7 @@ namespace Corrigible.Tests
             }
             var probe = Setup(2, 1);
             var danger = Baskin.DangerTiles(probe);
-            Assert.IsTrue(Has(danger, Pt(5, 2)) && Has(danger, Pt(5, 3)), "pusu hattı");
+            Assert.IsTrue(Has(danger, Pt(5, 2)) && Has(danger, Pt(5, 3)), "pusunun kareleri");
             Assert.IsTrue(Has(danger, Pt(6, 2)), "taret hattı");
             int onLine1 = 0;
             for (int rs = 1; rs <= 40; rs++)

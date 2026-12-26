@@ -82,6 +82,10 @@ namespace Corrigible.Desk
         public string Label;
         /// <summary>Used satırının hakkı bu tur kullanıldı (kartta üstü çizili); değilse satır şimdi kullanılamıyor (kartta kesik çerçeve).</summary>
         public bool Spent;
+        /// <summary>Hamle penceresi (<see cref="RaidMovePopupView"/>): hamlenin kimliği (boşsa pencere açılmaz), adı ve en çok iki kısa etkisi.</summary>
+        public string Move, MoveTitle; public string[] MoveLines = Array.Empty<string>();
+        /// <summary>Pencerenin canlandırması <see cref="Move"/>'dan başkaysa kimliği (pusuda kişinin kitininki); boşsa Move.</summary>
+        public string MoveClip;
     }
     /// <summary>BU ODADA satırının simgesi: bölgenin özelliği, tehdidi, makine, akılda tutulacak.</summary>
     public enum RaidRoomRuleIcon { Region, Threat, Machine, Lesson }
@@ -104,7 +108,8 @@ namespace Corrigible.Desk
         public Color? RuleTitle;
         /// <summary>Wrench: bakım robotu (başlıkta anahtar). Armored: darbe ona işlemez ya da ilkini zırhı karşılar (can karelerinin yanında kalkan).</summary>
         public bool Wrench, Armored;
-        /// <summary>Küçük resmin adı. Ek 5 (Ek5-E6a): kartta çizilmez, veri durur.</summary>
+        /// <summary>Küçük resmin adı. Kart yalnız insan figürünü ve köpeği çizer (<c>figur_*</c>, <see cref="RaidThumbLibrary"/>; 25 Aralık 2026);
+        /// makinenin ve nesnenin resmi Ek 5'ten beri çizilmez (Ek5-E6a), verisi durur.</summary>
         public string Thumb;
         /// <summary>Win: hamle baskını kazandırır (son uzman çıkar). Ek 5 (Ek5-E6a): damgası kalktı, veri durur.</summary>
         public bool Win, IsLootMission; public RaidCardRow[] Rows = Array.Empty<RaidCardRow>();
@@ -182,6 +187,8 @@ namespace Corrigible.Desk
         /// <summary>Sivil güven: bu baskında kırılanlar düşülmüş hâli ve tavanı (tavan 0: harekâtsız önizleme, etiket SİVİL kalır).</summary>
         public int Trust, TrustMax;
         public bool Locked, AbilityArmed, CanUndo, EndConfirm, RetreatArmed, FastMachines, Paused, LogUnread;
+        /// <summary><see cref="EndConfirm"/> emri değil, son kişinin Çık'ını onaylatıyor; <see cref="LeftBehind"/>: yerde kalacaklar.</summary>
+        public bool LeaveConfirm; public string[] LeftBehind = Array.Empty<string>();
         /// <summary>Yayında (tesis aşama 5, belge §7.3): emir telsizle gitti (EMRİ İLET), gözcünün ilk rapor satırı henüz gelmedi. Ek 5
         /// (Ek5-B6b): telsiz masasının lambası kalktı, veri durur; kaynak bekletmez.</summary>
         public bool OnAir;

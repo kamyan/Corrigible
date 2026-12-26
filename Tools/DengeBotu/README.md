@@ -233,7 +233,8 @@ için ilk baskın kullanılır (aynı kadro ve harita; üç yapılandırma ilk b
 
 Bot tesis odasında yeni hamleleri de dener (`RaidBot.Step.Kind`, Core'un `Baskin.ActionTargets`/`DoAction`'ı; eski tahtada
 hiç üretilmez): pusu, iki kişilik iş ve fırlatma yeteneğin yerine (önce yürüyebilir), koşu darbesi, sürükleme ve menfez yalnız
-yürümeden (menfezden sonra yetenek de olabilir). Pusu yalnız hattı bu tur bir makinenin varabileceği bir kareden geçen yönde
+yürümeden (menfezden sonra yetenek de olabilir). **26 Aralık 2026'dan beri** pusu bedelsizdir: bot onu aday olarak denemez, turu
+bitirirken herkese kurar (`SetAmbushes`); `W.Ambush` ve `W.AmbushSeen` yoktur. Eskiden: pusu yalnız hattı bu tur bir makinenin varabileceği bir kareden geçen yönde
 denenir; planın doğrulama kopyasında pusu hatları silinir (bot pusu vuruşunu önceden görmesin), değeri kaba beklentiyle
 (`W.Ambush`) eklenir. Tesiste taşıyıcının düşmesi görevi bitirmez (yük yere düşer, `W.CargoDrop`); ikmal kaçışında tam ağırlıklı
 yol Teknisyen'in değil yükün (taşıyıcının ya da yerdeki yükün) yoludur. Açılmış büyük sandık `W.Crate`, tutulan iş (ikinci uzman
@@ -299,7 +300,7 @@ dönemi; kayıt 21'de koşular kalktı, tabanlar emekli).
   açıkken depo dolarsa emir iptal). `tek`: ilk açılan tür, saha rolü başına bir.
   `donus`: stokta en az olan tür (eşitlikte bu harekâtta en az emri açılan, sonra açılış sırası), toplam stok hedefi 3. Köpek
   yalnız erzak ≥ bedel + 3 × tüketimken. Takma: rol ve kit adımından sonra saha rollerinin yardımcı yuvasına (`board_equip`;
-  `tek`: hepsine ilk tür, `donus`: dönen eşlemeyle farklı türler; dinlenen köpek, kişiye bağlı eşya ve EMP hücresi taşıyan yuva
+  `tek`: hepsine ilk tür, `donus`: dönen eşlemeyle farklı türler; dinlenen köpek, kişiye bağlı eşya taşıyan yuva
   atlanır). `yok`ta emir de takma da yoktur.
 - **`GEAR=kullan|hic`** (varsayılan `kullan`): `RaidBot.Gear`. `hic`te ekipman eylemleri ve köpeğin/tutsağın komutları aday
   değildir (köpek yine yürür); ekipmanın kendi değeri aynı üretim yolunda eşli ölçülür.
@@ -360,7 +361,7 @@ koşu (`K0` etiketleri) aşama 9 ile bayt aynıdır. Pusu isabetinin `aygit` say
   `emit` yayıcının susturduğu köpek-tur, `mpull` vincin makine çekişi), `plates` (Σ `SquadSlot.Armor`), `sqHp`, `sqMv`, `sqPw` (kadro
   toplamı), `rook` (çaylak), `half` (yarım tayın), `tak`.
 - **`C` satırı** (yalnız tesis): `learns` (`sınıf:kademe:gün`, sırayla), `cmEnd` (son kademeler), `nLearn`, `rwCevap` (seçilen cevap
-  tarifi); sayaçlar `prod_<tür>` (ekipman dışı üretim: kitler, zırh, bakım kiti, EMP hücresi), `cmRaids_<sınıf>_<k>` (önlem altında
+  tarifi); sayaçlar `prod_<tür>` (ekipman dışı üretim: kitler, zırh, bakım kiti), `cmRaids_<sınıf>_<k>` (önlem altında
   oynanan baskın), `penCarry`/`carryItems` (cezalı taşıma: taşınan eşyanın sınıfında önlem olan eşya-baskın / taşınan eşya-baskın;
   sınıflar örme seti örme, lokum yıkım, taret ve yem aygıt, vinç aygıt ve itme, kelepçe ele, köpek köpek).
 - **REPLAY:** `State()` önlem defterini (sayaçlar, kademeler, öğrenme günlüğü) ve iş emirlerini de karşılaştırır.

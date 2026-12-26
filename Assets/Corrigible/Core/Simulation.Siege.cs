@@ -151,7 +151,7 @@ namespace Corrigible.Core
         /// <summary>
         /// Savunma emri (siege_defend; argümansız): kuşatılan kanadın odasında savunma (<see cref="RaidParams.Mode"/> "defense"; Ek 5,
         /// Ek5-S8 a: tek oda, saldırı odası). Tohum S.Rng'den çekilmez (<c>Rng.Mix(S.Seed, SiegeSalt + girdi dizini)</c>, K12); sektörün denemesi
-        /// artmaz, baskın sayısı artar (K9). Kadro, pano kilidi ve EMP hücresi baskın emrindeki gibi. Odalar ve sonuç baskınınkiyle aynı
+        /// artmaz, baskın sayısı artar (K9). Kadro baskın emrindeki gibi. Odalar ve sonuç baskınınkiyle aynı
         /// API'dir (raid_room, raidres).
         /// </summary>
         public ActResult DefendSector() => RunCommand(DefendSectorCore, "siege_defend");

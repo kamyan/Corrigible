@@ -180,7 +180,6 @@ namespace Corrigible.Core
                 case "kit_emp": return Loc.T("EMP kiti");
                 case "kit_ana": return Loc.T("Kanca");
                 case "armor": return Loc.T("Zırh plakası");
-                case "emp_cell": return Loc.T("EMP hücresi");
                 // Tesis aşama 8: sunucu ödülüyle açılan yedi ekipman (FacilityGear.Kinds)
                 case "wire_kit": return Loc.T("Örme seti");
                 case "charge": return Loc.T("Dinamit lokumu");

@@ -199,25 +199,66 @@ namespace Corrigible.Desk.Tests
             Select(T);
             source.ArmAction();
             Assert.AreEqual(Baskin.ActAmbush, source.ActionKind);
-            CollectionAssert.AreEqual(new[] { Loc.T("Hatta duran ilk makine · −1"), Loc.T("makine evresinde") }, source.Current.Effects);
-            var card = Card(source, new Vector2Int(3, 3));
-            var line = Baskin.PreviewAction(B, T.Id, Baskin.ActAmbush, 3, 3).Line;
-            Assert.AreEqual(Loc.F("Pusu hattı: {0} kare", line.Count), card.Rows[0].Text);
-            source.UseAction(new Vector2Int(3, 3));
-            Assert.AreEqual(0, T.AmbushDir, "kuzey");
+            CollectionAssert.AreEqual(new[] { Loc.T("Menziline girene kitin vurur"), Loc.T("Vurursa sonraki tur kit yok") }, source.Current.Effects);
+            var card = Card(source, new Vector2Int(3, 4));
+            Assert.AreEqual(Loc.F("Menziline giren makineye vurur: {0}", Loc.T("Sabotaj")), card.Rows[0].Text);
+            source.UseAction(new Vector2Int(3, 4));
+            Assert.IsTrue(T.Ambush);
             Assert.IsFalse(source.Current.ActionArmed);
             Assert.AreEqual(Loc.F("{0} pusu kurdu.", T.PersonName), LastLog);   // kayıt 28: telsiz satırı kişinin adıyla
-            var first = Baskin.AmbushLine(B, T)[0];
-            Assert.AreEqual((3, 3), (first.X, first.Y), "hat tıklanan kareden başlar");
-            // Hattın karesinin hover satırı
-            Assert.IsTrue(Card(source, new Vector2Int(3, 1)).Rows.Any(r => r.Text == Loc.F("Pusu hattı · {0}: makine evresinde burada duran ilk makine −1", FacilityMoveText.Who(T))));
-            Assert.IsTrue(source.Current.Team.First(t => t.Letter == Letter(T)).Ability == false, "pusu yeteneğin yerine");
-            // Tahtasız işaretler (MarksFor): kâğıt notları ve seçim bugünkü kuralla; pusu hattı işareti parça 2
+            // Menzilin karesinin hover satırı; uzaktaki karede yok
+            string near = Loc.F("Pusu · {0}: makine evresinde buraya gelene kiti vurur", FacilityMoveText.Who(T));
+            Assert.IsTrue(Card(source, new Vector2Int(3, 3)).Rows.Any(r => r.Text == near));
+            Assert.IsFalse(Card(source, new Vector2Int(3, 1)).Rows.Any(r => r.Text == near));
+            Assert.IsTrue(source.Current.Team.First(t => t.Letter == Letter(T)).Ability, "pusu hak harcamaz");
+            // Tahtasız işaretler (MarksFor): menzil boyası, kişinin karesinde PUSU notu
             var marks = source.MarksFor(source.Current);
             Assert.AreEqual(T.Id, marks.Selected);
-            CollectionAssert.AreEquivalent(FacilityRaidText.BoardNotes(B), marks.Notes);
+            CollectionAssert.AreEquivalent(new[] { 3 * 8 + 3, 5 * 8 + 3, 4 * 8 + 2, 4 * 8 + 4 }, marks.Ambush);
+            CollectionAssert.AreEquivalent(FacilityRaidText.BoardNotes(B).Append((4 * 8 + 3, Loc.T("PUSU"))), marks.Notes);
             source.Undo();
-            Assert.AreEqual(-1, T.AmbushDir);
+            Assert.IsFalse(T.Ambush);
+            // Kart satırına tıklamak hemen kurar
+            Select(T);
+            source.ChooseAction(Index(Baskin.ActAmbush));
+            Assert.IsTrue(T.Ambush);
+            Assert.IsFalse(source.Current.ActionArmed);
+        }
+
+        /// <summary>Yürüyüşten önce itilen makinenin parçası itmenin bittiği karede durur (son yerine uçmaz); çarpan yerinde kalır.</summary>
+        [Test]
+        public void PushEnd_IsOneTileOn_UnlessItStruck()
+        {
+            Sade();
+            var push = new Baskin.Fx { K = "push", X = 3, Y = 3, Dx = 1, Dy = 0, Unit = 9 };
+            Assert.AreEqual((4, 3), RaidBoard3D.PushEnd(B, push, null));
+            Assert.AreEqual((4, 3), RaidBoard3D.PushEnd(B, push, new Baskin.Fx { K = "dmg", X = 4, Y = 3, Unit = 9 }), "yeni karesindeki kablo");
+            Assert.AreEqual((4, 3), RaidBoard3D.PushEnd(B, push, new Baskin.Fx { K = "dmg", X = 3, Y = 3, Unit = 8 }), "başkasının hasarı");
+            Assert.AreEqual((3, 3), RaidBoard3D.PushEnd(B, push, new Baskin.Fx { K = "dmg", X = 3, Y = 3, Unit = 9 }), "birine çarptı");
+            Baskin.CellAt(B, 4, 3).T = "wall";
+            Assert.AreEqual((3, 3), RaidBoard3D.PushEnd(B, push, null), "duvar");
+        }
+
+        /// <summary>Önizleme vuracak kitlerin hepsini yazar; ateşlenemeyecek pusunun (arkadaşını taşıyan) işareti yoktur, bırakınca geri gelir.</summary>
+        [Test]
+        public void Ambush_NamesEveryKit_NoMarkWhileCarrying()
+        {
+            Sade();
+            Put(T, 3, 4); Put(E, 2, 4); MakeBody(E);
+            string type = T.Type; var kits = T.Abilities;
+            T.Type = Baskin.FieldType; T.Abilities = new System.Collections.Generic.List<string> { "sabotaj", "duman", "emp" };
+            Assert.AreEqual(Loc.F("Menziline giren makineye vurur: {0}", Loc.T("Sabotaj") + " / " + Loc.T("EMP atışı")),
+                FacilityMoveView.Preview(B, T, Baskin.ActAmbush, 0, 3, 4, Baskin.PreviewAction(B, T.Id, Baskin.ActAmbush, 3, 4)).Rows[0].Text);
+            T.Type = type; T.Abilities = kits;
+            Select(T);
+            source.ChooseAction(Index(Baskin.ActAmbush));
+            bool Noted() => source.MarksFor(source.Current).Notes.Any(n => n.Item2 == Loc.T("PUSU"));
+            Assert.IsTrue(Noted());
+            T.Carry = E.Id;
+            Assert.IsFalse(Noted());
+            CollectionAssert.IsEmpty(source.MarksFor(source.Current).Ambush);
+            T.Carry = 0;
+            Assert.IsTrue(Noted());
         }
 
         [Test]
@@ -469,7 +510,7 @@ namespace Corrigible.Desk.Tests
             // Kayıt 28: şarta bağlı satır yalnız şart sağlanınca: makine yokken koşu kartta yok (seçeneği ve nedeni FacilityMoveText'te kalır)
             CollectionAssert.AreEqual(new[] { Loc.T("Pusu") }, rows.Select(r => r.Text).ToArray());
             Assert.IsFalse(rows[0].Used);
-            Assert.AreEqual(Loc.F("yetenek yerine · hat {0} kare", B.Moves.AmbushRange), rows[0].Detail);
+            Assert.AreEqual(Loc.T("adım harcamaz · tetiklenirse sonraki tur kit yok"), rows[0].Detail);
             var rush = FacilityMoveText.Options(B, T).First(o => o.Kind == Baskin.ActRush);
             Assert.IsFalse(rush.Usable);
             Assert.AreEqual(Loc.T("hatta makine yok"), rush.Shown);
@@ -618,6 +659,12 @@ namespace Corrigible.Desk.Tests
                     Put(u, gate.X, gate.Y);
                     Select(u);
                     source.EnterGate();
+                    if (!on && type == "tek")
+                    {
+                        // Sedyesiz son kişi yerde yatanı bırakıyor: bir kez sorulur (ilk saatler planı, aşama 2)
+                        Assert.IsTrue(source.Current.LeaveConfirm, "yerde yatan var: sorulur");
+                        source.EnterGate();
+                    }
                     Assert.IsTrue(u.Out, type + " çıktı");
                 }
                 Assert.IsTrue(source.Current.Finished && source.Current.Success, "baskın kazanıldı");

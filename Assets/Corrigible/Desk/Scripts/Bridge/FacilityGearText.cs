@@ -111,6 +111,9 @@ namespace Corrigible.Desk.Bridge
             _ => kind,
         };
 
+        /// <summary>Tutsağa komut verilebilir mi (<see cref="Baskin.ActCommand"/>'ın türleri).</summary>
+        static bool HasCommand(string type) => type is "dron" or "zdron" or "kalkan" or "bakim" or "havan" or "bomba" or "kilit";
+
         /// <summary>Tutsağın komutunun kısa etkisi, makine türüne göre (K13).</summary>
         public static string CommandDetail(string type) => type switch
         {
@@ -119,8 +122,9 @@ namespace Corrigible.Desk.Bridge
             "bomba" => Loc.T("patlar · çevresine −1"),
             "kilit" => Loc.T("kilit · sonraki planı niyetsiz"),
             "kalkan" => Loc.T("plaka ya da ateş · −1"),
-            "cogalt" => Loc.T("bu makinenin komutu yok"),
-            _ => Loc.T("ateş · −1"),
+            "dron" or "zdron" => Loc.T("ateş · −1"),
+            // Komutu olmayanlar: Çoğaltıcı ve bölgelerin imza makineleri (Baskin.CommandTargets)
+            _ => Loc.T("bu makinenin komutu yok"),
         };
 
         /// <summary>Kullanılabilirkenki ayrıntı: bedel ve değer (<see cref="Baskin.BState.Moves"/>'tan).</summary>
@@ -157,7 +161,7 @@ namespace Corrigible.Desk.Bridge
             // §B.9 su basmış bölme: suda eylem yok (CanAct false, ama yetenek kullanılmadı)
             if (FacilityConditionText.InFlood(B, u)) return FacilityConditionText.FloodReason;
             if (u.Carry != 0) return CarryReason;
-            if (B.Phase == "player" && !Baskin.CanAct(B, u)) return Loc.T("yetenek kullanıldı");
+            if (B.Phase == "player" && !Baskin.CanAct(B, u)) return FacilityMoveText.SpentReason(u);
             // Aşama 10: önlemin kestiği eylem (koku yayıcı yakında, çift cidarın hakkı)
             if (FacilityCounterText.Reason(B, u, kind) is string counter) return counter;
             var m = B.Moves;
@@ -174,7 +178,7 @@ namespace Corrigible.Desk.Bridge
                 case Baskin.ActCharge: return Loc.T("bitişikte yıkılacak duvar yok");
                 case Baskin.ActClamp: return Loc.T("bitişikte makine yok");
                 case Baskin.ActFetch: return Loc.T("yük yanında değil");
-                case Baskin.ActCommand: return u.Type == "cogalt" ? Loc.T("bu makinenin komutu yok") : Loc.T("vuracak hedef yok");
+                case Baskin.ActCommand: return HasCommand(u.Type) ? Loc.T("vuracak hedef yok") : Loc.T("bu makinenin komutu yok");
                 default: return Loc.T("yetenek kullanıldı");
             }
         }
@@ -270,10 +274,10 @@ namespace Corrigible.Desk.Bridge
             return null;
         }
 
-        /// <summary>Aygıtın ve köpeğin küçük resmi (sprite'lar parça 2'de üretilir); öbürlerinde null.</summary>
+        /// <summary>Aygıtın küçük resmi (sprite'lar parça 2'de üretilir) ve köpeğin figürü (<see cref="RaidThumbLibrary"/>); öbürlerinde null.</summary>
         public static string UnitThumb(Baskin.Unit u)
         {
-            if (Baskin.IsDog(u)) return "thumb_dog";
+            if (Baskin.IsDog(u)) return "figur_kopek";
             if (!Baskin.IsGadget(u)) return null;
             return u.Type == "taret" ? "thumb_turret" : u.Type == "yem" ? "thumb_decoy" : "thumb_winch";
         }

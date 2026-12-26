@@ -22,17 +22,16 @@ namespace Corrigible.Tests
             return Open(p, Array.Empty<RoomReport>(), balance);
         }
 
-        [TestCase(true, 6, 1)]
-        [TestCase(false, 4, 0)]
-        public void Marksman_HitsSixTilesAway_AndRecordsAnActualHit(bool active, int range, int work)
+        [TestCase(true, 1)]
+        [TestCase(false, 0)]
+        public void Marksman_StrikesHarder_AndRecordsAnActualHit(bool active, int work)
         {
             var b = Board(FacilityTitle.Marksman, active: active);
-            Flat(b, P(1, 3), P(1, 4), P(1, 5));
+            Flat(b, P(1, 3), P(1, 5), P(1, 6));
             var person = BySlot(b, 0);
-            var machine = AddMachine(b, "dron", P(7, 3), 1);
+            var machine = AddMachine(b, "dron", P(2, 3), Math.Max(1, person.Power) + 1);
             machine.Idle = true;
-            Assert.IsTrue(Baskin.DoAction(b, person.Id, Baskin.ActAmbush, 2, 3));
-            Assert.AreEqual(range, Baskin.AmbushLine(b, person).Count);
+            Assert.IsTrue(Baskin.DoAction(b, person.Id, Baskin.ActAmbush, 1, 3));
             Assert.AreEqual(FacilityTitle.None, person.Work, "pusu kurmak henüz isabet değil");
             Assert.IsTrue(Baskin.EndTurn(b));
             Assert.AreEqual(active, machine.Dead);
@@ -43,8 +42,8 @@ namespace Corrigible.Tests
         public void Marksman_StacksWithSight()
         {
             var b = Board(FacilityTitle.Marksman, null, true, FacilityGear.Sight);
-            Assert.AreEqual(7, Baskin.AmbushRangeFor(b, BySlot(b, 0)));
-            Assert.AreEqual(5, Baskin.AmbushRangeFor(b, BySlot(b, 1)));
+            Assert.AreEqual(2, Baskin.AmbushDamageFor(b, BySlot(b, 0)));
+            Assert.AreEqual(1, Baskin.AmbushDamageFor(b, BySlot(b, 1)));
         }
 
         [Test]

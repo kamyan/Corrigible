@@ -64,7 +64,7 @@ namespace Corrigible.Desk.Tests
 
         static RaidCardRow[] Six(string drag) => new[]
         {
-            new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Pusu"), Detail = Loc.F("yetenek yerine · hat {0} kare", 4) },
+            new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Pusu"), Detail = Loc.T("adım harcamaz · tetiklenirse sonraki tur kit yok") },
             new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Koşu darbesi"), Detail = Loc.F("yürüyüş + yetenek · {0}+ kare koş · {1} iter", 3, 2) },
             new RaidCardRow { Icon = "ic_boots_s", Text = Loc.F("Taşı: {0}", drag), Detail = Loc.F("yetenek yerine · yürüyüş {0} kareye iner", 2) },
             new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Fırlat"), Detail = Loc.F("{0} kare içinde alıcı yok", 3), Value = Loc.F("{0} kare", 3), Used = true },
@@ -166,11 +166,11 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Tahtanın tesis işaretleri (aşama 7, belge §5): pusu kurulunca hat çizilir, yük yere düşünce sandık parçası görünür, sürükleme
-        /// kipinde gövdenin karesi çerçevelenir; Esc odağı kaldırır, geri alma hattı siler. Eski tek tahtada üçü de yok.
+        /// Tahtanın tesis işaretleri (aşama 7, belge §5): pusu kurulunca menzili boyanır, yük yere düşünce sandık parçası görünür, sürükleme
+        /// kipinde gövdenin karesi çerçevelenir; Esc odağı kaldırır, geri alma boyayı siler. Eski tek tahtada üçü de yok.
         /// </summary>
         [Test]
-        public void Board_AmbushLineCargoFocus()
+        public void Board_AmbushTilesCargoFocus()
         {
             var scene = EditorSceneManager.OpenScene("Assets/Corrigible/Scenes/Baskin.unity", OpenSceneMode.Additive);
             try
@@ -185,7 +185,7 @@ namespace Corrigible.Desk.Tests
                 var T = FacilityMovesTestKit.Team(B, "tek"); var E = FacilityMovesTestKit.Team(B, "emp"); var A = FacilityMovesTestKit.Team(B, "ana");
                 FacilityMovesTestKit.Put(T, 3, 4);
                 FacilityMovesTestKit.Republish(live);
-                Assert.AreEqual(0, board.AmbushLineCount, "kurulu pusu yok");
+                Assert.AreEqual(0, board.AmbushTileCount, "kurulu pusu yok");
                 Assert.IsFalse(board.CargoShown, "yük yerde değil");
                 Assert.IsFalse(board.FocusShown, "hamle kipi kapalı");
 
@@ -193,10 +193,10 @@ namespace Corrigible.Desk.Tests
                 live.Select(FacilityMovesTestKit.Letter(T));
                 live.ArmAction();
                 Assert.AreEqual(Baskin.ActAmbush, live.ActionKind);
-                live.UseAction(new Vector2Int(3, 3));
-                Assert.AreEqual(0, FacilityMovesTestKit.Team(B, "tek").AmbushDir, "pusu kuzeye kuruldu");
-                Assert.AreEqual(1, board.AmbushLineCount, "kurulu pusunun hattı tahtada");
-                Assert.AreEqual(1, live.MarksFor(live.Current).Ambush.Count);
+                live.UseAction(new Vector2Int(3, 4));
+                Assert.IsTrue(FacilityMovesTestKit.Team(B, "tek").Ambush, "pusu kuruldu");
+                Assert.AreEqual(4, board.AmbushTileCount, "Levye'nin dört komşusu boyalı");
+                Assert.AreEqual(4, live.MarksFor(live.Current).Ambush.Count);
 
                 B.CargoX = 1; B.CargoY = 1;
                 FacilityMovesTestKit.Republish(live);
@@ -215,10 +215,10 @@ namespace Corrigible.Desk.Tests
                 live.Cancel();
                 Assert.IsFalse(board.FocusShown, "Esc kipi ve odağı kapatır");
 
-                // Geri alma pusuyu siler: hat da kalkar
+                // Geri alma pusuyu siler: boya da kalkar
                 live.Select(FacilityMovesTestKit.Letter(T));
                 live.Undo();
-                Assert.AreEqual(0, board.AmbushLineCount, "geri alınan pusunun hattı yok");
+                Assert.AreEqual(0, board.AmbushTileCount, "geri alınan pusunun boyası yok");
 
                 // Eski tek tahta: işaretlerin hiçbiri
                 var p = new RaidParams
@@ -231,7 +231,7 @@ namespace Corrigible.Desk.Tests
                 CollectionAssert.IsEmpty(marks.Ambush);
                 Assert.AreEqual(-1, marks.Cargo);
                 Assert.AreEqual(-1, marks.Focus);
-                Assert.AreEqual(0, board.AmbushLineCount);
+                Assert.AreEqual(0, board.AmbushTileCount);
                 Assert.IsFalse(board.CargoShown);
                 Assert.IsFalse(board.FocusShown);
             }
@@ -265,8 +265,11 @@ namespace Corrigible.Desk.Tests
                 {
                     var load = board.CarriedShown;
                     Assert.IsNotNull(load, what);
-                    var want = Corrigible.Game.Raid.RaidBoard3D.W(u.X, u.Y) + new Vector3(0.22f, 0.1f, -0.24f);
-                    Assert.Less(Vector3.Distance(want, load.position), 1e-3f, what + " yeri");
+                    // 25 Aralık 2026: kasa insan figürünün kucağında, "kasa taşıyor" duruşunun noktasında
+                    var figure = board.UnitPiece(u.Id).Figure;
+                    Assert.Less(Vector3.Distance(figure.CrateAt, load.position), 1e-3f, what + " yeri"); StringAssert.EndsWith("_sandik", figure.PoseId, what);
+                    var off = load.position - Corrigible.Game.Raid.RaidBoard3D.W(u.X, u.Y);
+                    Assert.That(off.y, Is.InRange(0.3f, 0.7f), what + " elde"); Assert.Less(new Vector2(off.x, off.z).magnitude, 0.4f, what + " kendi karesinde");
                     Assert.AreEqual(225f, load.eulerAngles.y, 0.01f, what + " yönü");
                     var lamp = load.GetComponentsInChildren<Renderer>().Single(r => r.sharedMaterial.IsKeywordEnabled("_EMISSION"));
                     var view = Quaternion.Inverse(Quaternion.Euler(45, 45, 0)) * (lamp.bounds.center - load.position);

@@ -124,6 +124,8 @@ namespace Corrigible.Desk
         [Tooltip("Düğmenin yüzü (dolgu + yazılar): üzerinde 2 px kalkar, basılıyken 2 px iner; gölge altında kalır.")]
         [SerializeField] RectTransform actionFace;
         [SerializeField] Image actionFill, actionShadow;
+        [Tooltip("Odanın tek işareti düğmedeyken yanan katman (dinlenirken görünmez).")]
+        [SerializeField] CueGlow actionCue;
         [SerializeField] TMP_Text actionLabel, actionCost, actionNote;
         [Tooltip("Tesis aşama 11: kuşatma kipinin ikinci düğmesi BIRAK (actionBlock içinde, asıl düğmenin altında). İlk tık onay sorar, ikinci tık bırakır; yalnız tıkla (Enter asıl eylemdir). Kuşatma yokken gizli.")]
         [SerializeField] Button yieldAction;
@@ -160,6 +162,7 @@ namespace Corrigible.Desk
         string[] chipRoles = Array.Empty<string>();
         /// <summary>Fiş açık (kapanırken değil).</summary>
         public bool IsOpen => gameObject.activeSelf && phase != Phase.Closing;
+        public CueGlow ActionCue => actionCue;
         public string RegionId { get; private set; }
         public bool HasAction { get; private set; }
         public bool ActionEnabled => actionState == SlipActionState.Ready;

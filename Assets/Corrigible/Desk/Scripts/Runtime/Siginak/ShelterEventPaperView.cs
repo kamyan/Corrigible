@@ -34,9 +34,10 @@ namespace Corrigible.Desk
     /// ışıklı kâğıda doğru L* sonda hızlanıyordu), sonra eski katman ve ışıklı Quad. Örtücülük 1'in altındayken alttaki ışıklı
     /// Quad da açık (ışıklı kâğıttan ışıksıza tek karelik ton sıçraması kalmaz). Geçiş yolun sonunda değil durduktan sonra: PostWorld kâğıdı
     /// derinlikle örtülmez (çekmecenin ağzından geçerken önündeki parçanın üstünde kalır) ve K8D → K8 dönüşünde poz ışığı ışıklı Quad'da
-    /// kare kare sıçrar. Ele alışta geçiş yok (E3'teki gibi ilk kare PostWorld): alındığı karede çekmece lambası söner ve ışıklı Quad
-    /// kararır; geçiş bunu gösteriyordu. İnişin geçişinde yeniden alınan kâğıt da ele alış gibi anında 1'e döner (aynı karede lamba söner;
-    /// yolda ışıklı Quad'la karışım kâğıt hareket ederken sıçrıyordu) (adim_7.md, 7b).</item>
+    /// kare kare sıçrar (adim_7.md, 7b).</item>
+    /// <item>Ele alış (Ek4-S112, 25 Aralık 2026): çekmeceden alınan kâğıt ilk karede PostWorld ve örtücülük 1'dir, ama üstünde çekmecenin
+    /// ışığının izi (<see cref="ShelterEventPaperFace.DrawerLight"/>; Play'de ölçülmüş doku) durur ve crossfadeS saniyede söner
+    /// (<see cref="Toning"/>, <see cref="DrawerLight"/>). Işıklı Quad'la karışım yapılmaz: kâğıt çekmecenin ışığından çıkınca Quad kararır (L* 57 → 32 → 91), geçiş koyu bir an gösterir.</item>
     /// <item>Çarpıştırıcı yalnız veri varken, etkileşimliyken ve kâğıt tepside, kapı panosunda ya da eldeyken açık; kaydedilmiş sahnede
     /// kapalıdır.</item>
     /// <item>Tepside üzerine gelme etiketini tepsinin kendi hedefi verir (kâğıt tepsinin çocuğudur; işaretçi girişi ona da ulaşır);
@@ -98,6 +99,9 @@ namespace Corrigible.Desk
         /// <summary>Ek 4 · E4 7b: inişten sonraki çapraz geçiş sürüyor (kâğıt dinlenme yerinde, hâlâ PostWorld'de) ve geçen süre.</summary>
         bool settling;
         float settleElapsed;
+        /// <summary>Ele alışın ton geçişi: sürüyor, çekmece ışığının başladığı alfa ve geçen süre.</summary>
+        bool toning;
+        float toneFrom, toneElapsed;
 
         /// <summary>Tepsideki kâğıda tıklandı (köprü ele alır).</summary>
         public event Action Clicked;
@@ -156,9 +160,6 @@ namespace Corrigible.Desk
         /// PostWorld'e bununla geçer, dönen kâğıt ışıklı Quad'a bununla döner.
         /// </summary>
         public static float DrawerGain => Num("shelterEvent.paper.drawerGain", 0.97f);
-
-        // ------------------------------------------------------------------ el yerleşimi (Rev6 K8D)
-
         /// <summary>
         /// Rev6 K8D: el pozunda kâğıdın merkezi (görüntü kesri, x sağa, y yukarı) ve yüksekliği (ekran kesri); Ek 4 · E3 9b: dönüşü
         /// (<paramref name="rollDeg"/>, derece, kameranın ileri ekseni çevresinde; + ekranda saat yönünün tersi; NaN = <see cref="handEuler"/>).
@@ -184,12 +185,16 @@ namespace Corrigible.Desk
         public float HoldWeight => postWorld ? hold : 0f;
         /// <summary>
         /// Ek 4 · E4 7b: PostWorld kâğıdının örtücülüğü (PostWorld dışında 0). Elde ve yolda 1, tepsiye/tablaya oturduktan sonraki
-        /// <see cref="CrossfadeS"/> saniyede 1 → 0, ikinci dereceden (bu sürede yeniden alınırsa anında 1); 1'in
+        /// <see cref="CrossfadeS"/> saniyede 1 → 0, ikinci dereceden (bu sürede yeniden alınırsa anında 1; tonu StartTone sürer); 1'in
         /// altındayken ışıklı Quad da açık.
         /// </summary>
         public float Cover => postWorld ? cover : 0f;
         /// <summary>Ek 4 · E4 7b: inişten sonraki çapraz geçiş sürüyor (dinlenme yerinde, PostWorld'den ışıklı Quad'a).</summary>
         public bool Settling => settling;
+        /// <summary>Ele alışın ton geçişi sürüyor (çekmecedeki tondan eldekine).</summary>
+        public bool Toning => toning;
+        /// <summary>Çekmece ışığının izinin o anki alfası (ton geçişi yokken 0).</summary>
+        public float DrawerLight => toning ? toneFrom * Mathf.Clamp01(1f - toneElapsed / CrossfadeS) : 0f;
 
         // ------------------------------------------------------------------ kurulum
 
@@ -272,7 +277,7 @@ namespace Corrigible.Desk
             // Örtü: ele gelirken çekmecedeki parlaklıktan eldekine, dönerken tersine (yarıda dönen kâğıt bulunduğu yerden)
             holdFrom = hold;
             holdTo = to == Goal.Hand ? 0f : 1f;
-            // Ek 4 · E4 7b: yolda örtücülük 1 (inişin geçişinde yeniden alınan kâğıt da ele alış gibi anında)
+            // Ek 4 · E4 7b: yolda örtücülük 1 (inişin geçişinde yeniden alınan kâğıt da; onu ton geçişi sürdürür)
             settling = false;
             UpdateCover();
             if (moveSeconds <= 0f) Advance(0f);
@@ -329,6 +334,7 @@ namespace Corrigible.Desk
         public bool ToHand()
         {
             if (data == null || (where != Where.Tray && where != Where.Door && where != Where.Arriving && where != Where.ToTray)) return false;
+            StartTone();
             SetWhere(Where.ToHand);
             StartMove(Current, Goal.Hand, default, ToHandS, CardEase.EaseInOut, Where.Hand);
             Sound?.Invoke(ShelterEventSound.ToHand);
@@ -394,6 +400,8 @@ namespace Corrigible.Desk
         {
             moving = false;
             settling = false;
+            toning = false;
+            PushTone();
             ResetHandLayout();
             data = null;
             if (face != null) { face.ShowStamp(false, false); face.Bind(null); }
@@ -428,7 +436,7 @@ namespace Corrigible.Desk
             bool on = (Busy || settling && where != Where.Hidden) && face != null && face.HasPostWorldPaper && faceCanvas != null;
             if (on == postWorld) return;
             postWorld = on;
-            // Işıklı Quad'dan gelen kâğıt çekmecedeki parlaklıkla başlar; örtücülük 1 (E4 7b: ele alışta geçiş yok, inişte var)
+            // Işıklı Quad'dan gelen kâğıt çekmecedeki parlaklıkla başlar; örtücülük 1 (ele alışta örtücülük değil ton geçer: StartTone)
             hold = on ? 1f : 0f;
             cover = 1f;
             PushHold();
@@ -473,6 +481,25 @@ namespace Corrigible.Desk
             PushQuad();
         }
 
+        /// <summary>
+        /// Ele alışın ton geçişini başlatır (durum değişmeden önce). Başlangıç kâğıdın o an görünen hâli: beklerken bütün çekmece ışığı,
+        /// inişin geçişinde alınırsa ışıklı kâğıdın görünen payı, yolda eski geçişten kalan. EVRAK tepsisinde ışık izi yoktur.
+        /// </summary>
+        void StartTone()
+        {
+            if (!AtDoor || CrossfadeS <= 0f) return;
+            toneFrom = 1f - (1f - DrawerLight) * Cover;
+            toneElapsed = 0f;
+            toning = true;
+            PushTone();
+        }
+
+        void PushTone()
+        {
+            if (toning && toneElapsed >= CrossfadeS) toning = false;
+            if (face != null) face.SetDrawerLight(DrawerLight);
+        }
+
         void PushQuad()
         {
             if (paper == null) return;
@@ -505,6 +532,7 @@ namespace Corrigible.Desk
         public void Advance(float dt)
         {
             if (face != null && !Application.isPlaying) face.Advance(dt);
+            if (toning) { toneElapsed += Mathf.Max(0f, dt); PushTone(); }
             if (moving)
             {
                 moveElapsed += Mathf.Max(0f, dt);

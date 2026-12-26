@@ -438,17 +438,17 @@ namespace Corrigible.Desk.Tests
             // Dolu emre başka tarif: board_cancel + board_queue, aynı gün, tek bırakma
             int commands = sim.Record.commands.Count;
             string newOrder = NextOrderId(sim);
-            var replaced = p.ApplyDrop(BoardCardKind.Recipe, "emp_cell", BoardTarget.Order(), P(530, 334, -3));
+            var replaced = p.ApplyDrop(BoardCardKind.Recipe, "kit_emp", BoardTarget.Order(), P(530, 334, -3));
             Assert.IsTrue(replaced.Accepted, replaced.Reason);
             Assert.AreEqual(commands + 2, sim.Record.commands.Count, "değiştirme iki kayıt (D3)");
             AssertCommand(Last(sim, 1), "board_cancel", oldOrder, null, day);
-            AssertCommand(Last(sim), "board_queue", "emp_cell", null, day);
+            AssertCommand(Last(sim), "board_queue", "kit_emp", null, day);
             Assert.AreEqual(newOrder, sim.Board.Orders.Single().Id);
             Assert.IsFalse(p.Ui.ChipPoses.ContainsKey(BoardUiState.ChipPoseKey("metal", 0)), "iptalde serbest kalan fişin yeri düşer");
 
             // Aynı tarifi yeniden bırakmak komutsuz (başlamış işin girdisi boşa gitmesin)
             commands = sim.Record.commands.Count;
-            Assert.IsFalse(p.ApplyDrop(BoardCardKind.Recipe, "emp_cell", BoardTarget.Order(), P(530, 334, 0)).Accepted);
+            Assert.IsFalse(p.ApplyDrop(BoardCardKind.Recipe, "kit_emp", BoardTarget.Order(), P(530, 334, 0)).Accepted);
             Assert.AreEqual(commands, sim.Record.commands.Count);
 
             // Formdaki kart (kimlik = iş emri) form içinde: kabul, komut yok, kart yerine döner
@@ -466,7 +466,7 @@ namespace Corrigible.Desk.Tests
             // Ret: kuyruk reddedilirse komut yazılmaz, ileti Core'un
             Assert.IsTrue(game.ExecuteBoardCommand(s => s.QueueProduction("armor")).Ok);
             commands = sim.Record.commands.Count;
-            var refused = p.ApplyPlan(new BoardDropPlan(BoardDropAction.Queue, "emp_cell"), BoardCardKind.Recipe, "emp_cell", P(500, 320, 0));
+            var refused = p.ApplyPlan(new BoardDropPlan(BoardDropAction.Queue, "kit_emp"), BoardCardKind.Recipe, "kit_emp", P(500, 320, 0));
             Assert.IsFalse(refused.Accepted);
             Assert.AreEqual(Loc.T("Önce mevcut üretim emrini tamamla veya iptal et."), refused.Reason);
             Assert.AreEqual(commands, sim.Record.commands.Count);

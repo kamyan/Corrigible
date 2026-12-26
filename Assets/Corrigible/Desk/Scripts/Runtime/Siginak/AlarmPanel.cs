@@ -31,6 +31,7 @@ namespace Corrigible.Desk
         float flashAt = -1;
 
         public CounterModule Counter => counter;
+        public DeskTarget Target => target;
         /// <summary>0 sönük, 1 yanık, 2 yanıp söner.</summary>
         public int Level => level;
 
@@ -42,9 +43,10 @@ namespace Corrigible.Desk
         }
 
         /// <param name="hint">Üzerine gelince çıkan satır (gösterilecek metin).</param>
-        public void Show(double alarm, double threshold, bool animate, float delay = 0, string hint = null)
+        /// <param name="roll">Çarkın dönüş süresi (s); eksi ise rafınki.</param>
+        public void Show(double alarm, double threshold, bool animate, float delay = 0, string hint = null, float roll = -1)
         {
-            counter.Show(Math.Floor(alarm), "/" + Math.Round(threshold), animate, delay);
+            counter.Show(Math.Floor(alarm), "/" + Math.Round(threshold), animate, delay, roll);
             if (target != null) target.LineOverride = hint;
             int filled = (int)Math.Floor(alarm);
             for (int i = 0; i < scale.Length; i++)

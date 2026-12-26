@@ -103,7 +103,7 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Kamera harita pozuna döner; rapor kamera varınca iner.</summary>
         void Begin(Simulation sim)
         {
-            data = OperationReportBuilder.Build(sim);
+            data = OperationReportBuilder.Build(sim, desk != null && desk.AlarmCovered);
             if (data == null) { surface.MarkRaidReportSeen(); return; }
             // Tesis aşama 10 (K40, S3): sonuç teleksi raporla birlikte, RaidLog girdisi başına bir kez (kayıttan devamda rapor okunmuş
             // sayılır, satır yinelenmez); rapor inerken basılır (kamera harita pozunda: kâğıt kadraj dışındaysa satır şeritte de
@@ -168,7 +168,7 @@ namespace Corrigible.Desk.Bridge
         void Relabel()
         {
             if (!shown || data == null || Sim == null) return;
-            data = OperationReportBuilder.Build(Sim);
+            data = OperationReportBuilder.Build(Sim, desk != null && desk.AlarmCovered);
             if (data != null) report.Bind(data);
         }
     }

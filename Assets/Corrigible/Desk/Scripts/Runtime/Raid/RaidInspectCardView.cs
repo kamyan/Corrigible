@@ -24,6 +24,9 @@ namespace Corrigible.Desk
         [SerializeField] Image wrench;
         [Tooltip("Telsiz istasyonunun başlık simgesi.")]
         [SerializeField, FormerlySerializedAs("civil")] Image station;
+        [Tooltip("Kişinin (ve köpeğin) boyalı figürü, kartın sağ üstünde; öteki kartlarda gizli.")]
+        [SerializeField] Image picture;
+        [SerializeField] RaidThumbLibrary thumbs;
         [Header("CAN satırı (hep ilk satır)")]
         [SerializeField] TMP_Text healthLabel;
         [SerializeField] SteelPartGraphic[] pips = System.Array.Empty<SteelPartGraphic>();
@@ -84,7 +87,10 @@ namespace Corrigible.Desk
             // Ek5-G7 (sa8.js:85, ui7.js:66): kuralın kartında başlık kuralın uiText'i; simgeler tonun renginde kalır
             title.text = DeskText.Upper(model.Title); t.steelText.Paint(title, model.RuleTitle ?? ink);
             title.rectTransform.anchoredPosition = new Vector2(x, title.rectTransform.anchoredPosition.y);
-            RaidPersonCardView.Fit(title, t.Number(Key + "title.font[2]"), t.Number(Key + "widthPx") - t.Number(Key + "title.rightPx") - x);
+            var figure = thumbs != null ? thumbs.Find(model.Thumb) : null;
+            picture.gameObject.SetActive(figure != null); picture.sprite = figure;
+            float right = figure != null ? t.Number(Key + "picture.rightPx") + t.Number(Key + "picture.sizePx[0]") + t.Number(Key + "picture.gapPx") : t.Number(Key + "title.rightPx");
+            RaidPersonCardView.Fit(title, t.Number(Key + "title.font[2]"), t.Number(Key + "widthPx") - right - x);
         }
 
         /// <summary>CAN satırı; canı olmayan karede yok. Kaç satır tuttuğunu döndürür (0 ya da 1).</summary>

@@ -97,7 +97,7 @@ namespace Corrigible.Desk.EditorTools
 
         /// <summary>
         /// R19c V.031 (geç harekât; <c>devir_fisi_v031_tr.html</c>, PNG; Rev6 · S35): 9/10 kişi, erzak 17/60 → 15,6 (−1,4); SAHA Deniz
-        /// kit · zırh, Cem kit · zırh · EMP hücresi, Zeynep kit · EMP hücresi (S74: bakım kiti yok); ÜRETİM Rauf (Zırh plakası 0/1 → 1/1),
+        /// kit · zırh, Cem kit · zırh · örme seti, Zeynep kit · örme seti (S74: bakım kiti yok); ÜRETİM Rauf (Zırh plakası 0/1 → 1/1),
         /// MUTFAK Nermin, BOŞTA Selin yaralı, İpek yatıyor 2, Aylin kısıtlı 2 ve Suna gelişimde · CAN; İYİLEŞME Selin, İpek +1 can; 1 aday,
         /// uyarı KAPI (grubun son vardiyası; bu yüzden "aday bekliyor" satırı yok). Tasarımdaki DOSYA kutusu (inceleme fişi) eski kabule
         /// aitti, aşama 7'de söküldü.
@@ -113,8 +113,8 @@ namespace Corrigible.Desk.EditorTools
                 healKnown = true,
             };
             f.field.Add(Field("tek", "Deniz", "kit_tek", "armor"));
-            f.field.Add(Field("emp", "Cem", "kit_emp", "armor", "emp_cell"));
-            f.field.Add(Field("ana", "Zeynep", "kit_ana", "emp_cell"));
+            f.field.Add(Field("emp", "Cem", "kit_emp", "armor", FacilityGear.Wire));
+            f.field.Add(Field("ana", "Zeynep", "kit_ana", FacilityGear.Wire));
             f.shelter.Add(Shelter("Rauf", "craft"));
             f.shelter.Add(Shelter("Nermin", "cook"));
             f.shelter.Add(Shelter("Suna", PlanningBoardData.DevelopHp));
@@ -187,9 +187,9 @@ namespace Corrigible.Desk.EditorTools
                 exposurePending = true, exposureShiftsLeft = 2,
                 hungryStreak = 2, nextDeserter = "Levent 30", halfRationLeft = 3, blackout = true,
             };
-            f.field.Add(Field("tek", "Levent 30", "kit_tek", "armor", "emp_cell"));
-            f.field.Add(Field("emp", "Yalcin 12", "kit_emp", "armor", "emp_cell"));
-            f.field.Add(Field("ana", "Feride 21", "kit_ana", "armor", "emp_cell"));
+            f.field.Add(Field("tek", "Levent 30", "kit_tek", "armor", FacilityGear.Wire));
+            f.field.Add(Field("emp", "Yalcin 12", "kit_emp", "armor", FacilityGear.Wire));
+            f.field.Add(Field("ana", "Feride 21", "kit_ana", "armor", FacilityGear.Wire));
             // Kurucunun sırası: cepler (craft, cook, gelişim, GÖZETİM), sonra BOŞTA destesi (yatan ve kısıtlılar sonda)
             f.shelter.Add(Shelter("Nermin 18", "craft", null, SlipPersonState.Hurt));
             f.shelter.Add(Shelter("Zeynep 27", "cook", null, SlipPersonState.Hurt));

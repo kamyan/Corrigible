@@ -182,7 +182,7 @@ namespace Corrigible.Desk.Tests
             foreach (var (gear, kind, dx, dy, part) in new[]
             {
                 (FacilityGear.Turret, Baskin.ActTurret, 0, -1, "Visual/Barrel"),
-                (FacilityGear.Decoy, Baskin.ActDecoy, -1, 0, "Visual/KeyWing"),
+                (FacilityGear.Decoy, Baskin.ActDecoy, -1, 0, "Visual/GLB_kok/Govde"),
                 (FacilityGear.Winch, Baskin.ActWinch, 1, 0, "Visual/Drum"),
             })
             {
@@ -290,7 +290,7 @@ namespace Corrigible.Desk.Tests
             yield return K.Settle(Src, "köpek");
             Assert.AreEqual(4, Src.Current.Team.Length, "kadronun dördüncüsü: köpek");
             Assert.IsTrue(Src.Current.Team[3].Dog, "dördüncüsü köpek");
-            Assert.IsNotNull(board.UnitPiece(dog.Id).transform.Find("Visual/GLB_kok/kopek"), "tahtada köpek parçası (Ek 4 · E5 B4: ortak/kopek)");
+            Assert.IsNotNull(board.UnitPiece(dog.Id).transform.Find("Visual/GLB_kok/Govde"), "tahtada köpek parçası (figur/kopek)");
 
             // 4 tuşu ve tahtada köpeğe tık seçer; kart köpeğin, hamleleri satırlarında (Ek5-E5a: ekip kartları şeridi kalktı)
             yield return K.SelectDog(Src, dog.Id);
@@ -456,6 +456,9 @@ namespace Corrigible.Desk.Tests
             var piece = board.UnitPiece(id);
             Vector3 rest = piece.transform.position; float moved = 0;
             Src.EnterGate();
+            // Sedyesiz son uzman yerde yatanı bırakıyor: bir kez sorulur (ilk saatler planı, aşama 2)
+            Assert.AreEqual(!perk, Src.Current.LeaveConfirm, "yerde kalan onayı");
+            if (!perk) Src.EnterGate();
             Assert.AreNotEqual("player", Src.State.Phase, "son uzman çıktı: baskın bitti");
             Assert.IsFalse(ById(id).Breath, "son nefes değil");
             for (float until = Time.realtimeSinceStartup + 10; !Src.Current.Finished && Time.realtimeSinceStartup < until;)

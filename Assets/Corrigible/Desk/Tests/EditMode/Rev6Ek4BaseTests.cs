@@ -756,10 +756,11 @@ namespace Corrigible.Desk.Tests
             StringAssert.Contains(".Hit;", k3a, "K3a girişi abone olunan Hit yüzeyine");
             StringAssert.DoesNotContain("FindObjectsByType<RegionMeshGraphic>", k3a, "bölgenin dört yüzeyi aynı kimlikte: sırasız arama yanlış yüzeyi seçer");
             StringAssert.Contains("Lit()", k3a, "K3a vurguyu kareden önce sınar");
-            foreach (var step in new[] { "D3", "D4", "K4m", "K4n" })
+            foreach (var step in new[] { "D3", "K4m", "K4n" })
                 StringAssert.Contains("RoomSteady(\"" + step + "\")", Body(step), step + " oturmuş oda ışığını bekler");
-            StringAssert.Contains("RoomSteadyNow()", Body("D3"), "D3: lamba evresi ve oda ışığı aynı karede");
-            StringAssert.Contains("RoomSteadyNow()", Body("D4"), "D4: lamba evresi ve oda ışığı aynı karede");
+            StringAssert.Contains("RoomSteadyNow()", Body("D3"), "D3: nabzın doruğu ve oda ışığı aynı karede");
+            StringAssert.Contains("RoomSteady(id)", Body("DecisionReady"), "D4, D4d oturmuş oda ışığını bekler");
+            StringAssert.Contains("RoomSteadyNow()", Body("DecisionReady"), "D4, D4d: kâğıt ve oda ışığı aynı karede");
         }
 
         /// <summary>

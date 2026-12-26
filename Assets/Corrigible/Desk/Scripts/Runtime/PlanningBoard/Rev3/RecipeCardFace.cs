@@ -46,8 +46,8 @@ namespace Corrigible.Desk
         [SerializeField] Image[] boxes = new Image[MaxBoxes];
         [Tooltip("[B] Kutunun dolgusu (biten vardiya); kutunun çocuğu.")]
         [SerializeField] Image[] boxFills = new Image[MaxBoxes];
-        [Tooltip("Çıktı simgeleri, BoardLayout.KitKinds sırasıyla: kit_tek, kit_emp, kit_ana, armor, emp_cell (kayıt 24: bakım kiti kalktı).")]
-        [SerializeField] Sprite[] icons = new Sprite[5];
+        [Tooltip("Çıktı simgeleri, BoardLayout.KitKinds sırasıyla: kit_tek, kit_emp, kit_ana, armor.")]
+        [SerializeField] Sprite[] icons = new Sprite[4];
         [Tooltip("Girdi simgeleri, BoardLayout.MaterialKinds sırasıyla: metal, devre, kumas, kimyasal.")]
         [SerializeField] Sprite[] materialIcons = new Sprite[4];
         [SerializeField] Color iconTint = Color.white;

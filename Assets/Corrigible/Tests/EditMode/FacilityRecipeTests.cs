@@ -69,12 +69,12 @@ namespace Corrigible.Tests
             Unlock(sim, FacilityGear.Wire);
             Unlock(sim, FacilityGear.Turret);
             var ids = sim.BoardRecipes.Select(r => r.Id).ToList();
-            // Kayıt 24: temel tarifler beş (bakım kiti kalktı)
-            Assert.AreEqual(5, old.Count);
-            CollectionAssert.AreEqual(old, ids.Take(5), "eski sayfaların dizini kaymaz");
-            CollectionAssert.AreEqual(new[] { FacilityGear.Dog, FacilityGear.Wire, FacilityGear.Turret }, ids.Skip(5), "açılış sırası");
-            Assert.IsTrue(sim.BoardRecipes.Skip(5).All(r => r.Reward));
-            Assert.IsTrue(sim.BoardRecipes.Take(5).All(r => !r.Reward));
+            // Temel tarifler dört: zırh ve üç saha kiti
+            Assert.AreEqual(4, old.Count);
+            CollectionAssert.AreEqual(old, ids.Take(4), "eski sayfaların dizini kaymaz");
+            CollectionAssert.AreEqual(new[] { FacilityGear.Dog, FacilityGear.Wire, FacilityGear.Turret }, ids.Skip(4), "açılış sırası");
+            Assert.IsTrue(sim.BoardRecipes.Skip(4).All(r => r.Reward));
+            Assert.IsTrue(sim.BoardRecipes.Take(4).All(r => !r.Reward));
         }
 
         static readonly Dictionary<string, (int metal, int devre, int kumas, int kimyasal, double supplies, int turns)> Table =
@@ -206,10 +206,10 @@ namespace Corrigible.Tests
         [Test]
         public void KitWhileOrder_Facility_ProducesKit_OrderPauses()
         {
-            var sim = NewSim();
+            var sim = NewSim(tune: b => b.boardKitTurns = 2);   // emir ikinci kapanışta bitmesin, sürsün
             Stock(sim);
             LoseKit(sim, "kit_ana");
-            Order(sim, "emp_cell");
+            Order(sim, "kit_emp");
             int metal = Qty(sim, "metal"), devre = Qty(sim, "devre");
             var kit = sim.BoardRecipes.Single(r => r.Id == "kit_ana");
             ShelterEventKit.Close(sim);
@@ -217,10 +217,10 @@ namespace Corrigible.Tests
             Assert.IsNull(sim.Board.Equipment.Single(e => e.Kind == "kit_ana").OwnerId);
             var order = sim.Board.Orders.Single();
             Assert.IsFalse(order.Started, "emir o kapanış ilerlemez");
-            Assert.AreEqual(sim.BoardRecipes.Single(r => r.Id == "emp_cell").Turns, order.Remaining);
+            Assert.AreEqual(sim.BoardRecipes.Single(r => r.Id == "kit_emp").Turns, order.Remaining);
             Assert.AreEqual(metal - kit.Inputs.Where(i => i.Kind == "metal").Sum(i => i.Quantity), Qty(sim, "metal"));
             Assert.AreEqual(devre - kit.Inputs.Where(i => i.Kind == "devre").Sum(i => i.Quantity), Qty(sim, "devre"));
-            Assert.AreEqual(sim.BoardRecipes.Single(r => r.Id == "emp_cell").Inputs.Sum(i => i.Quantity), order.Reserves.Sum(r => r.Quantity), "ayrılmış girdi yerinde");
+            Assert.AreEqual(sim.BoardRecipes.Single(r => r.Id == "kit_emp").Inputs.Sum(i => i.Quantity), order.Reserves.Sum(r => r.Quantity), "ayrılmış girdi yerinde");
             ShelterEventKit.Close(sim);
             Assert.IsTrue(sim.Board.Orders.Single().Started, "kit tamamlanınca emir sürer");
         }
@@ -233,7 +233,7 @@ namespace Corrigible.Tests
             LoseKit(sim, "kit_tek");
             Assert.IsTrue(sim.EnableAutomaticProduction().Ok);
             Assert.IsTrue(sim.StageProductionMaterial("metal", 1).Ok);
-            Order(sim, "emp_cell");
+            Order(sim, "kit_emp");
             ShelterEventKit.Close(sim);
             Assert.AreEqual(1, Count(sim, "kit_tek"));
             Assert.AreEqual(0, sim.Board.ProductionInputs.Sum(m => m.Quantity), "üretim alanındaki metal önce kullanılır");
@@ -245,7 +245,7 @@ namespace Corrigible.Tests
             var sim = NewSim();
             Stock(sim);
             LoseKit(sim, "kit_ana");
-            Order(sim, "emp_cell");
+            Order(sim, "kit_emp");
             // Kişiye bağlı eşya tavana sayılmaz; tavanın son boş yeri eksik kite gider, emir ilerlemez
             sim.Board.Equipment.Add(new BoardEquipment { Id = "bound-fixture", Kind = "armor", Bound = true });
             while (sim.BoardDepotCount < sim.B.boardEquipmentCapacity - 1)
@@ -268,13 +268,13 @@ namespace Corrigible.Tests
             var people = sim.PlanningSquad().Select(x => x.PersonId).ToList();
             Assert.IsNotNull(sim.AddBoardEquipment(FacilityGear.Charge, people[0]));
             Assert.IsNotNull(sim.AddBoardEquipment(FacilityGear.Dog, people[1]));
-            Assert.IsNotNull(sim.AddBoardEquipment("emp_cell", people[2]));
+            Assert.IsNotNull(sim.AddBoardEquipment("armor", people[2]));
             var squad = sim.PlanningSquad();
             Assert.AreEqual(FacilityGear.Charge, squad[0].Gear);
             Assert.AreEqual(sim.B.facilityChargeCharges, squad[0].GearCharges);
             Assert.AreEqual(FacilityGear.Dog, squad[1].Gear);
             Assert.AreEqual(-1, squad[1].GearCharges, "köpek sürekli");
-            Assert.IsNull(squad[2].Gear, "EMP hücresi ekipman değil");
+            Assert.IsNull(squad[2].Gear, "zırh ekipman değil");
             Assert.AreEqual(0, squad[2].GearCharges);
             CollectionAssert.AreEqual(squad.Select(x => x.Gear), sim.LiberationSquadPreview().Squad.Select(x => x.Gear), "görev fişi aynı hakkı gösterir");
             ShelterEventKit.StartRaid(sim);

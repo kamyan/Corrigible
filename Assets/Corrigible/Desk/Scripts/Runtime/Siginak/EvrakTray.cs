@@ -45,6 +45,8 @@ namespace Corrigible.Desk
         [Tooltip("Tepsinin önündeki amber cam (SlipMouth lambasının kopyası).")]
         [SerializeField] Renderer lamp;
         [SerializeField] Material lampOff, lampOn;
+        [Tooltip("Fiş eldeyken lambanın çevresindeki hale (SonSalter_IlkSaatler PROMPT §3).")]
+        [SerializeField] Renderer lampHalo;
 
         readonly List<ShiftReportInput> reports = new List<ShiftReportInput>();
         bool sheetOut, briefing, briefingOut, filedHidden, attention, receiptHeld;
@@ -123,6 +125,7 @@ namespace Corrigible.Desk
         void ApplyLamp(float time)
         {
             LampLit = LampOn(Lamp, time, PulseHz);
+            if (lampHalo != null) lampHalo.enabled = Lamp == LampMode.Held;
             if (lamp == null) return;
             var m = LampLit ? lampOn : lampOff;
             if (m != null && lamp.sharedMaterial != m) lamp.sharedMaterial = m;

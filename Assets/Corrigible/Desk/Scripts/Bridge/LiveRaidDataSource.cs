@@ -59,8 +59,7 @@ namespace Corrigible.Desk.Bridge
         {
             if(game?.Sim?.Board==null||string.IsNullOrEmpty(u.PersonId))return base.EquipmentLabels(u);
             return string.Join(Loc.T(" · "),game.Sim.Board.Equipment.Where(e=>e.OwnerId==u.PersonId)
-                .Select(e=>e.Kind=="emp_cell"&&u.EmpBoosts<=0?Loc.F("<s>{0}</s>",PlanningBoardData.EquipmentName(e.Kind))
-                    :e.Kind=="armor"&&u.Armor<=0?Loc.F("<s>{0}</s>",PlanningBoardData.EquipmentName(e.Kind))
+                .Select(e=>e.Kind=="armor"&&u.Armor<=0?Loc.F("<s>{0}</s>",PlanningBoardData.EquipmentName(e.Kind))
                     // Tesis aşama 9: ekipman kalan hakkıyla, hak bitince üstü çizili; köpek ve baskına götürülmeyen eşya yalnız adı
                     :FacilityGear.IsGear(e.Kind)?GearLabel(u,e.Kind):PlanningBoardData.EquipmentName(e.Kind)));
         }

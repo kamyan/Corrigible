@@ -115,8 +115,78 @@ namespace Corrigible.Desk
             if (state != null) Bind(state);
         }
 
+        // İşaret (ilk saatler planı, aşama 1): seçim dolgusunun üstüne binen nabız ve iğnenin titreyişi
+        float cueLevel, cueNudgeAt = -1;
+        Color fill, line;
+        float lineWidth;
+        RectTransform nudged;
+        Quaternion nudgedRest;
+
+        /// <summary>İşaretin o anki düzeyi (0: bölge tasarımdaki gibi).</summary>
+        public float CueLevel => cueLevel;
+
+        /// <summary>
+        /// Odanın tek işareti bu bölgede: seçim dolgusu <c>deskCue.color</c>'a (alfa <c>deskCue.mapAlpha</c>) <paramref name="level"/> kadar yaklaşır;
+        /// konturu da amber kenara döner ve halesi çıkar (<c>deskCue.mapFramePx</c>, <c>mapHaloPx</c>; harita pikseli). 0, <see cref="Bind"/>'ın verdiği hâldir.
+        /// </summary>
+        public void SetCue(float level)
+        {
+            if (Mathf.Approximately(cueLevel, level)) return;
+            cueLevel = level;
+            ApplyFill();
+            ApplyLine();
+        }
+
+        /// <summary>İğne (adayda ADAY damgası) bir kez titrer.</summary>
+        public void NudgeCue()
+        {
+            EndNudge();
+            if (state == null || arriveAt >= 0) return;
+            nudged = state.Kind == MapRegionKind.Front ? pin.rectTransform : state.Kind == MapRegionKind.Candidate ? candidateStamp : null;
+            if (nudged == null) return;
+            nudgedRest = nudged.localRotation;
+            cueNudgeAt = Time.unscaledTime;
+        }
+
+        void EndNudge()
+        {
+            if (cueNudgeAt < 0 || nudged == null) return;
+            cueNudgeAt = -1;
+            nudged.localRotation = nudgedRest;
+            nudged.localScale = Vector3.one;
+            nudged = null;
+        }
+
+        void ApplyFill()
+        {
+            var c = fill;
+            if (cueLevel > 0)
+            {
+                var t = SiginakTheme.Active;
+                var cue = t.ColorOf("deskCue.color");
+                cue.a = t.NumberOf("deskCue.mapAlpha", 0.45f);
+                c = Color.Lerp(fill.a > 0 ? fill : new Color(cue.r, cue.g, cue.b, 0), cue, cueLevel);
+            }
+            bool on = state != null && c.a > 0;
+            if (tint.gameObject.activeSelf != on) tint.gameObject.SetActive(on);
+            tint.SetAppearance(c);
+        }
+
+        void ApplyLine()
+        {
+            if (contour == null || !contour.gameObject.activeSelf) return;
+            if (cueLevel <= 0) { contour.color = line; contour.Thickness = lineWidth; contour.SetHalo(0, default); return; }
+            var t = SiginakTheme.Active;
+            var edge = t.ColorOf("deskCue.frameColor");
+            contour.color = Color.Lerp(line, edge, cueLevel);
+            contour.Thickness = Mathf.Lerp(lineWidth, t.NumberOf("deskCue.mapFramePx", 9), cueLevel);
+            edge.a = t.NumberOf("deskCue.mapHaloAlpha", 0.5f) * cueLevel;
+            contour.SetHalo(t.NumberOf("deskCue.mapHaloPx", 12), edge);
+        }
+
         public void Bind(MapRegionState s)
         {
+            EndNudge();
             state = s;
             bool visible = s != null;
             gameObject.SetActive(visible);
@@ -157,11 +227,10 @@ namespace Corrigible.Desk
 
             // Seçim / üzerinde dolgusu; üretilmiş haritada aday (seçilebilir komşu) açık sarı yıkamayla vurgulanır
             bool candidateWash = Generated && s.Kind == MapRegionKind.Candidate;
-            var fill = s.Selected ? t.ColorOf("mapLiberation.selectFill")
+            fill = s.Selected ? t.ColorOf("mapLiberation.selectFill")
                 : hovered ? (candidateWash ? t.ColorOf("mapLiberation.candidateHoverFill") : t.ColorOf("mapLiberation.hoverFill"))
                 : candidateWash ? t.ColorOf("mapLiberation.candidateFill") : Color.clear;
-            tint.gameObject.SetActive(fill.a > 0);
-            tint.SetAppearance(fill);
+            ApplyFill();
 
             // İç kontur: cephe 5 px mürekkep (S2: koyu kontur, yağlı kalem halkası yok), aday 2,5 px kesik grafit (12/8)
             contour.gameObject.SetActive(s.Kind == MapRegionKind.Front || s.Kind == MapRegionKind.Candidate);
@@ -178,6 +247,9 @@ namespace Corrigible.Desk
                 contour.Thickness = Generated ? t.NumberOf("space.mapGen.candidateContourWidth", 3.4f) : t.Number("mapLiberation.candidateContour.width", 2.5f);
                 contour.SetDash(new[] { t.Number("mapLiberation.candidateContour.dash[0]", 12), t.Number("mapLiberation.candidateContour.dash[1]", 8) });
             }
+
+            line = contour.color; lineWidth = contour.Thickness;
+            ApplyLine();
 
             Label(s, t);
             Below(s, t);
@@ -617,6 +689,16 @@ namespace Corrigible.Desk
                     eraseAt = -1;
                     hatchA.SetAppearance(t.ColorOf("mapLiberation.freeGhost"), hatch45, 16);
                     ApplyHatchAlpha();
+                }
+            }
+            if (cueNudgeAt >= 0 && nudged != null)
+            {
+                float w = CueShake.Wave(now - cueNudgeAt, out bool done);
+                if (done) EndNudge();
+                else
+                {
+                    nudged.localRotation = nudgedRest * Quaternion.Euler(0, 0, w * t.NumberOf("deskCue.pinDeg", 14));
+                    nudged.localScale = Vector3.one * (1 + (t.NumberOf("deskCue.pinScale", 1.6f) - 1) * Mathf.Abs(w));
                 }
             }
             if (arriveAt >= 0 && arriving != null)

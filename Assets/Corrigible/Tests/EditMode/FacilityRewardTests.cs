@@ -84,7 +84,7 @@ namespace Corrigible.Tests
         public void Reward_Tarif_UnlocksRecipe()
         {
             var sim = NewSim();
-            Assert.AreEqual(5, sim.BoardRecipes.Count, "kayıt 24: bakım kiti tarifi kalktı");
+            Assert.AreEqual(4, sim.BoardRecipes.Count, "dört temel tarif");
             Assert.AreEqual(Loc.T("Böyle bir tarif yok."), sim.QueueProduction(FacilityGear.Wire).Msg);
             CompleteRegion(sim);
             var r = sim.ChooseServerReward("weu", "tarif");
@@ -93,7 +93,7 @@ namespace Corrigible.Tests
             CollectionAssert.AreEqual(new[] { FacilityGear.Wire }, sim.Facility.Recipes);
             CollectionAssert.IsEmpty(sim.Facility.Perks);
             Assert.AreEqual("", sim.Facility.PendingReward);
-            Assert.AreEqual(6, sim.BoardRecipes.Count);
+            Assert.AreEqual(5, sim.BoardRecipes.Count, "temel tarifler ve Örme seti");
             var recipe = sim.BoardRecipes.Last();
             Assert.AreEqual(FacilityGear.Wire, recipe.Id);
             Assert.IsTrue(recipe.Reward);
@@ -112,7 +112,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(Loc.F("Kazanım: {0}.", Loc.T("Kulak")), r.Msg);
             CollectionAssert.AreEqual(new[] { FacilityGear.Ear }, sim.Facility.Perks);
             CollectionAssert.IsEmpty(sim.Facility.Recipes);
-            Assert.AreEqual(5, sim.BoardRecipes.Count);
+            Assert.AreEqual(4, sim.BoardRecipes.Count);
             Assert.IsFalse(sim.QueueProduction(FacilityGear.Wire).Ok, "seçilmeyen tarif alınamaz");
             Assert.AreEqual(Loc.T("Bu bölgenin bekleyen sunucu ödülü yok."), sim.ChooseServerReward("weu", "tarif").Msg, "ikinci seçim yok");
         }
@@ -204,7 +204,7 @@ namespace Corrigible.Tests
                 CollectionAssert.AreEqual(new[] { "tarif", "kazanim" }, sim.ServerRewardOptions(region), region);
             Grant(sim, "na", "tarif");
             CollectionAssert.AreEqual(new[] { FacilityGear.AnsSokum }, sim.Facility.Recipes, "K22: cevap kimliği yazılır");
-            Assert.AreEqual(5, sim.BoardRecipes.Count, "cevap tarifi deftere girmez (aşama 10)");
+            Assert.AreEqual(4, sim.BoardRecipes.Count, "cevap tarifi deftere girmez (aşama 10)");
             Assert.IsFalse(sim.QueueProduction(FacilityGear.AnsSokum).Ok);
             Assert.AreEqual(Loc.T("Söküm anahtarı"), FacilityGear.RecipeName(FacilityGear.AnsSokum));
         }
@@ -424,15 +424,17 @@ namespace Corrigible.Tests
             var sim = NewSim();
             Grant(sim, "sa", "tarif");
             Grant(sim, "weu", "tarif");
+            sim.B.boardKitTurns = 2;   // test düzeni: temel tarifte de kısalacak bir süre olsun
             var before = sim.BoardRecipes.ToDictionary(r => r.Id, r => r.Turns);
+            Assert.AreEqual(2, before["kit_emp"]);
             Assert.AreEqual(2, before[FacilityGear.Turret]);
             Assert.AreEqual(1, before[FacilityGear.Wire]);
             Grant(sim, RegionOf(FacilityGear.Workbench), "kazanim");
             var after = sim.BoardRecipes.ToDictionary(r => r.Id, r => r.Turns);
             Assert.AreEqual(1, after[FacilityGear.Turret], "Tezgâh: −facilityWorkbenchShifts");
             Assert.AreEqual(1, after[FacilityGear.Wire], "en az 1");
-            foreach (string old in new[] { "armor", "emp_cell", "kit_tek", "kit_emp", "kit_ana" })
-                Assert.AreEqual(before[old], after[old], "eski beşe işlemez: " + old);
+            foreach (string old in new[] { "armor", "kit_tek", "kit_emp", "kit_ana" })
+                Assert.AreEqual(before[old], after[old], "eski dörde işlemez: " + old);
         }
 
         [Test]
@@ -447,7 +449,7 @@ namespace Corrigible.Tests
             foreach (string kind in new[] { FacilityGear.Turret, FacilityGear.Decoy, FacilityGear.Winch, FacilityGear.Clamp })
                 Assert.AreEqual(1, FacilityGear.RaidCharges(b, kind, bag), "öbür türlere işlemez: " + kind);
             Assert.AreEqual(-1, FacilityGear.RaidCharges(b, FacilityGear.Dog, bag));
-            Assert.AreEqual(0, FacilityGear.RaidCharges(b, "emp_cell", bag));
+            Assert.AreEqual(0, FacilityGear.RaidCharges(b, "armor", bag));
 
             // Gerçek yol: kazanım komutla, hak baskın emrinde
             var sim = Sim(before: s =>

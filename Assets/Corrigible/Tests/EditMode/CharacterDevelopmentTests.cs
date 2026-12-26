@@ -161,8 +161,8 @@ namespace Corrigible.Tests
             var sim = Ready();
             var producer = sim.Board.People.Single(p => p.Job == "craft");
             int craft = producer.Skill("craft"), metal = sim.Board.Material("metal").Quantity;
-            Assert.IsTrue(sim.QueueProduction("emp_cell").Ok);
-            foreach (var input in sim.BoardRecipes.Single(r => r.Id == "emp_cell").Inputs)
+            Assert.IsTrue(sim.QueueProduction("kit_emp").Ok);
+            foreach (var input in sim.BoardRecipes.Single(r => r.Id == "kit_emp").Inputs)
                 Assert.IsTrue(sim.ReserveProductionMaterial(input.Kind, input.Quantity).Ok);
             Assert.IsTrue(sim.DevelopResident(producer.Id, "can").Ok);
             Close(sim);

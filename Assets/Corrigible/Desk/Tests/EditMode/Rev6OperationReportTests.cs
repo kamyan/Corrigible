@@ -124,10 +124,13 @@ namespace Corrigible.Desk.Tests
                 if (row != null) Assert.AreEqual(Loc.F("değişmedi · {0}", Loc.F("{0}/{1}", 3, 10)), row.Value, id);
             }
             Assert.AreEqual("server", sim.S.RaidLog.Last().MissionKind, "son kanat: sunucu kırıldı");
+            string alarm = Loc.T("YZ ALARMI");
+            Assert.IsFalse(OperationReportBuilder.Build(sim, true).Blocks[2].Lines.Any(l => l.Text.StartsWith(alarm)), "örtülü göstergenin değişmeyen satırı yazılmaz");
 
             var lost = New();
             lost.S.Alarm = 3;
             Assert.AreEqual(Loc.F("YZ ALARMI {0} → {1}", 3, 4), Raid(lost, false).Blocks[2].Lines[0].Text);
+            Assert.AreEqual(Loc.F("YZ ALARMI {0} → {1}", 3, 4), OperationReportBuilder.Build(lost, true).Blocks[2].Lines[0].Text, "örtülüyken de artış yazılır");
         }
 
         [Test]

@@ -78,9 +78,13 @@ namespace Corrigible.Desk
             EventMark,
             /// <summary>Sonuç kartının damgası: iç içe iki düz çerçeve, dolgusuz; rengi <see cref="Graphic.color"/>'dan (Ek5-E12b).</summary>
             ResultStamp,
+            /// <summary>Sıradaki işin satırı (SonSalter_IlkSaatler §2): amber dolgu, çerçeve ve soldaki şerit; alfası <see cref="Graphic.color"/>'dan.</summary>
+            CueRow,
+            /// <summary>Sıradaki iş EMRİ İLET: düğmenin dışında amber çerçeve ve hale, dolgu yok; alfası <see cref="Graphic.color"/>'dan.</summary>
+            CueEnd,
         }
 
-        const string KeyCap = "hud.ek5.key.", Cell = "hud.ek5.cell.", Chip = "hud.ek5.chip.", Button = "hud.ek5.go.", Round = "hud.ek5.badge.", Square = "hud.ek5.order.", Panel = "hud.ek5.panel.", Card = "hud.ek5.card.", Result = "hud.ek5.result.stamp.";
+        const string KeyCap = "hud.ek5.key.", Cell = "hud.ek5.cell.", Chip = "hud.ek5.chip.", Button = "hud.ek5.go.", Round = "hud.ek5.badge.", Square = "hud.ek5.order.", Panel = "hud.ek5.panel.", Card = "hud.ek5.card.", Result = "hud.ek5.result.stamp.", Cue = "hud.ek5.cue.";
 
         [SerializeField] PartKind kind;
 
@@ -143,6 +147,25 @@ namespace Corrigible.Desk
                     Add(vh, box, EdgeMargin(outer, 0), new Vector4(0, outer, 0, Outline), Color.white, Color.white, Color.white, cover, 1);
                     Add(vh, new Rect(box.xMin + gap, box.yMin + gap, box.width - 2 * gap, box.height - 2 * gap), EdgeMargin(inner, 0), new Vector4(0, inner, 0, Outline), Color.white, Color.white, Color.white, cover, 1);
                     break;
+                case PartKind.CueRow:
+                {
+                    Color fill = t.Get(Cue + "color"), edge = t.Get(Cue + "edgeColor");
+                    float w = t.Number(Cue + "rowFramePx"), bar = t.Number(Cue + "rowBarPx"), r = t.Number(Card + "row.radiusPx"), k = t.Number(Cue + "linearK");
+                    Add(vh, box, Feather, new Vector4(r, 0, 0, Body), fill, fill, fill, k, t.Number(Cue + "fillAlpha"));
+                    Add(vh, box, Feather, new Vector4(r, w, w / 2, Outline), edge, edge, edge, k, 1);
+                    // Şerit çerçevenin bittiği yerden başlar: üst üste binip iki kat koyulaşmasın
+                    Solid(vh, new Rect(box.xMin + w, box.yMin + w, bar - w, box.height - 2 * w), edge, 0, k);
+                    break;
+                }
+                case PartKind.CueEnd:
+                {
+                    var edge = t.Get(Cue + "edgeColor");
+                    float w = t.Number(Cue + "endFramePx"), soft = t.Number(Cue + "endHaloPx"), r = t.Number(Button + "radiusPx"), k = t.Number(Cue + "linearK");
+                    var rim = new Rect(box.xMin - w, box.yMin - w, box.width + 2 * w, box.height + 2 * w);
+                    Add(vh, rim, 2.5f * soft, new Vector4(r + w, soft, 2, Shade), edge, edge, edge, k, t.Number(Cue + "endHaloAlpha"));
+                    Add(vh, box, EdgeMargin(w, -w / 2), new Vector4(r + w / 2, w, -w / 2, Outline), edge, edge, edge, k, 1);
+                    break;
+                }
                 case PartKind.GuideTab:
                     var fall = t.Get("labels.ek5.tag.shadow"); float blur = t.Number("labels.ek5.tag.shadowBlurPx") / 2;
                     Add(vh, box, 3 * blur, new Vector4(0, blur, 0, Shade), fall, fall, fall, t.Number("labels.ek5.tag.shadowLinearK"), fall.a);

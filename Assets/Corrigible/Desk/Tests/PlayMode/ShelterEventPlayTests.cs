@@ -88,7 +88,7 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Olay sunumu sahneye bağlı: denetleyici, kâğıt, tepsi çapası (kâğıdın kayıtlı yeri), çekmecenin çapası (gelen tutanak oraya iner;
-        /// "SiginakRoom/Belge çekmecesi/Tabla" altında, tepsinin altında değil), kapının (vuruş) bağı, masanın ve yüzeyin bağları.
+        /// "SiginakRoom/Belge çekmecesi" tablasının altında, tepsinin altında değil), kapının (vuruş) bağı, masanın ve yüzeyin bağları.
         /// </summary>
         static void RequireWired()
         {
@@ -105,17 +105,16 @@ namespace Corrigible.Desk.Tests
             var door = View.DoorAnchor;
             Assert.IsNotNull(door, "ShelterEventPaperView.doorAnchor (çekmecedeki çapa)");
             Assert.AreEqual("Olay tutanağı kapıda", door.name, "çekmece çapasının adı");
-            Assert.IsNotNull(door.parent, "çekmece çapasının ebeveyni");
-            Assert.AreEqual("Tabla", door.parent.name, "çapa çekmecenin kayan tablasının altında");
-            Assert.IsTrue(door.parent.parent != null && door.parent.parent.name == "Belge çekmecesi", "tabla belge çekmecesinin altında");
-            Assert.IsTrue(door.parent.parent.parent != null && door.parent.parent.parent.name == "SiginakRoom", "çekmece SiginakRoom'un altında");
+            Assert.IsNotNull(ShiftPlayKit.Drawer, "belge çekmecesi (PassDrawer)");
+            Assert.IsTrue(door.IsChildOf(ShiftPlayKit.Drawer.Drawer.transform), "çapa çekmecenin kayan tablasının altında");
+            Assert.AreEqual("Belge çekmecesi", ShiftPlayKit.Drawer.name);
+            Assert.AreEqual("SiginakRoom", ShiftPlayKit.Drawer.transform.parent.name, "çekmece SiginakRoom'un altında");
             Assert.IsFalse(door.IsChildOf(ShiftPlayKit.Tray.transform), "çekmece çapası tepsinin altında değil");
             Assert.IsFalse(door.IsChildOf(View.transform), "çekmece çapası kâğıdın altında değil");
-            Assert.IsNotNull(ShiftPlayKit.Drawer, "belge çekmecesi (PassDrawer)");
         }
 
         /// <summary>Kâğıt çekmecenin tablasının çocuğu (tepsinin üzerine gelme etiketi karışmasın).</summary>
-        static bool UnderDoorBoard => View.DoorAnchor != null && View.transform.IsChildOf(View.DoorAnchor.parent);
+        static bool UnderDoorBoard => View.DoorAnchor != null && View.transform.IsChildOf(ShiftPlayKit.Drawer.Drawer.transform);
 
         /// <summary>
         /// Tutanak çekmecede bekliyor: kâğıt çapada ve tablanın çocuğu, EVRAK'ın ışığı sönük ve etiketi tepsinin kendisi, kapı lambası
@@ -132,7 +131,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsNull(ShiftPlayKit.TrayTarget.TitleOverride, what + ": EVRAK etiketi tepsinin kendi etiketi");
             Assert.IsTrue(K.Admission.DeliveryWaiting, what + ": kapıda belge bekliyor (SiginakDesk.PaperAtDoor)");
             Assert.IsTrue(K.Door.Knocking, what + ": kapı lambası yanık");
-            Assert.AreEqual(PassDrawer.Lamp.Amber, ShiftPlayKit.Drawer.LampState, what + ": çekmecenin lambası amber");
+            Assert.That(ShiftPlayKit.Drawer.State, Is.EqualTo(DocDrawerState.DocWaiting).Or.EqualTo(DocDrawerState.Open), what + ": çekmecenin ışığı amber");
             Assert.AreEqual(Loc.T("KAPI · OLAY TUTANAĞI"), View.DoorTitle, what + ": panodaki kâğıdın etiket başlığı");
             Assert.AreEqual(Loc.T("KAPI · OLAY TUTANAĞI"), View.HoverTitle, what + ": panoda üzerine gelme başlığı");
             Assert.IsNotNull(Flow.Last, what + ": tutanağın verisi");
@@ -663,12 +662,12 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// Rev6 3.18 (K8D): çekmeceden alınan tutanak okuma pozunda okunur: kamera çekmeceye bakan K8D'ye oturur, kâğıt ekranın solunda;
         /// gövde ve sütun değerleri ≥ 20 px, sütun başlıkları ≥ 14 px (1080p). Satıra gerçek ışınla tık işaretler; Esc kâğıdı çekmeceye
-        /// koyar ve kamera K8'e döner (komut yok); karar verilince kâğıt dosyalanırken kamera K8'e döner. Ek 4 · E3 9 düzeltmesi
+        /// koyar ve kamera K8'e döner (komut yok); karar verilince kâğıt tablaya konur, kamera K8D'de kolun yanında kalır. Ek 4 · E3 9 düzeltmesi
         /// (doğrulayıcı bulgu 1): ele gelirken, dönerken ve dosyalanırken kâğıt kare kare PostWorld'de, ışıklı Quad kapalı, örtünün
         /// kazancı çekmecedeki parlaklık ile 1 arasında ve sıçramadan; kâğıdın boş noktasının ekrandaki L*'ı eldekinin %60'ından aşağı
         /// inmez (önce ≈ 0,3 s L* ≈ 8'e kararıyordu) (<see cref="PaperWatch"/>). Ek 4 · E4 7b: uçlarda çapraz geçiş; ışıklı Quad yalnız
         /// örtücülük 1'in altındayken açık; iniş ucunda (çekmeceye dönüş, tablaya iniş) ardışık karelerin ΔE00'ı ≤ 5 (lamba durumu
-        /// sabitken). Ele alış ucu ölçülmez: lamba alındığı karede söner, çift ölçütün dışında kalır (SORU-7-B). Ek 4 · E4C C1 (cevap 8 (a),
+        /// sabitken). Ele alış ucu ölçülmez (Ek4-S112, SORU-7-B). Ek 4 · E4C C1 (cevap 8 (a),
         /// Ek4-S115): iki yoklama noktası mürekkepsiz kâğıtta, sol sayfa payında, yerleri temadan; blok el ölçeğindeyken mürekkebe değerse
         /// test açık mesajla kırılır (mürekkep koruması; K8 çekmecesindeki uç çiftlerinde blok kenar çizgisini ve kâğıdın dışını da içerir,
         /// orada sav yok, Ek4-S134). Ek 4 · E4C C1b (Ek4-S136'nın cevabı, 8 Aralık 2026): renk 3 × 3 bloğun ortalaması değil, noktanın
@@ -724,7 +723,7 @@ namespace Corrigible.Desk.Tests
                 Assert.IsNull(Sim.PendingShelterEvent, "karar verildi");
                 yield return BoardPlayKit.WaitFor(() => View.State == ShelterEventPaperView.Where.Outbox && !Flow.Busy, 4,
                     "karara bağlanan tutanak çekmeceye konmadı (" + View.State + ")");
-                Assert.AreEqual(SiginakPose.Door, rig.Current, "dosyalamada kamera K8D'den K8'e döndü");
+                Assert.AreEqual(SiginakPose.DocRead, rig.Current, "karardan sonra kamera kolun yanında kalır");
                 // Askıyı denetleyicinin Update'i (SyncSuspend) kaldırır: Busy'nin düştüğü karenin ardından bir kare
                 yield return BoardPlayKit.Frames(1);
                 Assert.IsFalse(rig.InputSuspended, "askı kalktı");
@@ -787,6 +786,8 @@ namespace Corrigible.Desk.Tests
                 public ShelterEventPaperView.Where state;
                 public bool postWorld, quad;
                 public float shade, room, lstar, cover;
+                /// <summary>Ele alışın ton geçişi sürüyordu (<see cref="ShelterEventPaperView.Toning"/>).</summary>
+                public bool toning;
                 public int lamp;
                 /// <summary>Ek 4 · E4C C1: karenin süresi (ms; uç çiftlerinde geçişin kare başına adımı buna bağlı).</summary>
                 public float dt;
@@ -806,13 +807,15 @@ namespace Corrigible.Desk.Tests
                 public Vector3 lab;
                 /// <summary>Ek 4 · E4 7b: kâğıdın üst bandındaki boş nokta (<see cref="PaperWatch.topMm"/>; dinlenmede gölgede; ışıklı ↔ PostWorld tonu en uzak).</summary>
                 public Vector3 top;
+                /// <summary>Sağ sayfa payındaki nokta (<see cref="PaperWatch.rightMm"/>): çekmecenin ışığında kâğıdın açık yarısı.</summary>
+                public Vector3 right;
                 /// <summary>Ek 4 · E4C C1: iki noktanın mürekkep payı (alt, üst).</summary>
                 public Guard gb, gt;
                 /// <summary>
                 /// Ek 4 · E4C C1b: iki yamanın piksel sayısı (alt, üst). −1: kare ölçülmedi ya da nokta görüntünün dışında (C1'deki gibi
                 /// ölçülmez); 0: noktanın çevresinde kâğıdın içinde mürekkepsiz piksel yok (kayda giren karede test kırılır).
                 /// </summary>
-                public int nb, nt;
+                public int nb, nt, nr;
                 /// <summary>Ek 4 · E4C C1b: okuma istendi, veri henüz gelmedi (<see cref="PaperWatch.Drain"/>'den sonra kalırsa test kırılır).</summary>
                 public bool pending;
                 /// <summary>Ek 4 · E4C C1b: okuma hatayla döndü (test kırılır).</summary>
@@ -824,10 +827,12 @@ namespace Corrigible.Desk.Tests
             }
 
             /// <summary>
-            /// Ek 4 · E4C C1: yoklama noktalarının dikey yeri (mm, kâğıdın üstünden). Alt nokta 95'te (kâğıdın orta-alt bandı; E3 9'dan beri
-            /// <see cref="Frame.lstar"/> burada), üst nokta 24'te (üst bant: dinlenmede çekmecenin gölgesinde). Yatay yer temadan (payın ortası).
+            /// Ek 4 · E4C C1: yoklama noktalarının dikey yeri (mm, kâğıdın üstünden). Alt nokta 70'te (kâğıdın ortası; 25 Aralık 2026'ya kadar 95: yeni
+            /// çekmecede kâğıt 18° yatık, 90 mm'den aşağısını K8'den bakınca ön kapak örter; E3 9'dan beri
+            /// <see cref="Frame.lstar"/> burada), üst nokta 40'ta (25 Aralık 2026'ya kadar
+            /// 24: yeni çekmecede tam krem ve amber ışığın sınırında, kâğıt kımıldadıkça yama öbür yana kayıyordu). Yatay yer temadan (payın ortası).
             /// </summary>
-            const float BottomY = 95f, TopY = 24f;
+            const float BottomY = 70f, TopY = 40f;
 
             /// <summary>Ek 4 · E4C C1: koruma payı (mm): bloğun ayak izinin üstüne (SDF yazının yumuşak kenarı, kenar örneklemesi).</summary>
             const float InkMarginMm = 0.5f;
@@ -898,7 +903,6 @@ namespace Corrigible.Desk.Tests
             /// </summary>
             readonly ShelterEventPaperView view;
             readonly PassDrawer drawer;
-            readonly Light lampLight;
             Coroutine run;
             /// <summary>
             /// Ek 4 · E4C C1: alt yoklama noktası (mm; sol üst köken, y aşağı): sol payın ortası, kenar çizgisinin içi ile seçili satır
@@ -906,14 +910,17 @@ namespace Corrigible.Desk.Tests
             /// </summary>
             readonly Vector2 bottomMm;
             /// <summary>
-            /// Ek 4 · E4C C1: üst yoklama noktası (üst bant, y <see cref="TopY"/>): alt noktayla aynı x'te, sol payın ortası (≈ 4,0; 24).
-            /// Dinlenmede gölgede (lamba sönükken ışıklı kâğıt Outbox'ta L* ≈ 27). Planın iki adayı tutmadı (Ek4-S135, adim_C1.md): sağ payın
+            /// Ek 4 · E4C C1: üst yoklama noktası (üst bant, y <see cref="TopY"/>): alt noktayla aynı x'te, sol payın ortası (≈ 4,0; 40;
+            /// aşağıdaki ölçümler eski y 24 ve eski çekmecenin). Dinlenmede gölgede (lamba sönükken ışıklı kâğıt Outbox'ta L* ≈ 27). Planın iki adayı tutmadı (Ek4-S135, adim_C1.md): sağ payın
             /// ortası (≈ 236,0; 24) varış çiftinde (Filing → Outbox) ΔE00 5,9–13,7, sol payın aynı çiftte ≈ 1; ayırt eden bu ölçülen varış
             /// farkı. Kenardan taşma ayırt etmez: K8 çekmecesinde iki payın bloğu da kâğıdın kenar çizgisini ve dışını içerir (iri karelerde
             /// pay ≈ −11,3 / −11,7 mm). Başlık satırının mürekkepsiz aralığı (konvoyda ≈ 139,7; 24) varıştan önceki son dosyalama karesinde
             /// tek karelik kararma (L* 90,7 → 77,5, ΔE00 8,8: kâğıt küçülüp kayarken blok başlık çizgisine ve gövdeye değiyor).
             /// </summary>
             readonly Vector2 topMm;
+            /// <summary>Sağ yoklama noktası: üst noktanın kâğıdın öbür yanındaki eşi (çekmecenin ışığı kâğıtta düz değildir:
+            /// yalnız sol paya bakan ölçüm, kâğıdın çoğunu karartan tek tonu geçiriyordu).</summary>
+            readonly Vector2 rightMm;
             /// <summary>
             /// Ek 4 · E4C C1: mürekkep korumasının karar verebildiği en büyük yarı ayak izi (mm): sayfa payının boş genişliğinin yarısı eksi
             /// koruma payı, (pay − taşma − kenar) / 2 − <see cref="InkMarginMm"/> (bugün ≈ 3,3 mm). Bu eşikte kenar çizgisi ve bant başı
@@ -959,7 +966,7 @@ namespace Corrigible.Desk.Tests
             sealed class Pending
             {
                 public int index, x0, y0, w, h;
-                public int[] bottom, top;
+                public int[] bottom, top, right;
             }
 
             public PaperWatch()
@@ -980,7 +987,6 @@ namespace Corrigible.Desk.Tests
                 quad = ShiftPlayKit.Get<Renderer>(view, "paper");
                 Assert.IsNotNull(quad, "tutanağın Quad'ı");
                 drawer = ShiftPlayKit.Drawer;
-                lampLight = ShiftPlayKit.Get<Light>(drawer, "lampLight");
                 var edge = ShiftPlayKit.Get<AdmissionFrame>(Face, "edge");
                 Assert.IsTrue(edge != null && edge.Wired, "tutanağın kenar çizgisi (ShelterEventPaperFace.edge)");
                 edgeBars = new[] { edge.top, edge.right, edge.bottom, edge.left };
@@ -989,6 +995,7 @@ namespace Corrigible.Desk.Tests
                 float x = (edgeMm + PadMm - BandOverhangMm) / 2f;
                 bottomMm = new Vector2(x, BottomY);
                 topMm = new Vector2(x, TopY);
+                rightMm = new Vector2(ShelterEventPaperFace.WidthMm - x, TopY);
                 fineMm = (PadMm - BandOverhangMm - edgeMm) / 2f - InkMarginMm;
                 Assert.Greater(fineMm, 0f, "sayfa payında boş yer (pay − taşma − kenar)");
                 patchHalfMm = (PadMm - BandOverhangMm - edgeMm) / 2f;
@@ -1014,8 +1021,8 @@ namespace Corrigible.Desk.Tests
                     {
                         frame = Time.frameCount, state = v.State, postWorld = v.PostWorld, quad = quad.enabled,
                         shade = shade != null && shade.gameObject.activeInHierarchy ? shade.color.a : -1f, room = TelexStrip.RoomLight, lstar = -1f,
-                        cover = v.Cover, lamp = LampNow(), lab = new Vector3(-1f, 0f, 0f), top = new Vector3(-1f, 0f, 0f), dt = Time.unscaledDeltaTime * 1000f,
-                        alloc = allocRec.Valid ? allocRec.LastValue : -1, nb = -1, nt = -1, arrived = -1,
+                        cover = v.Cover, toning = v.Toning, lamp = LampNow(), lab = new Vector3(-1f, 0f, 0f), top = new Vector3(-1f, 0f, 0f), right = new Vector3(-1f, 0f, 0f), dt = Time.unscaledDeltaTime * 1000f,
+                        alloc = allocRec.Valid ? allocRec.LastValue : -1, nb = -1, nt = -1, nr = -1, arrived = -1,
                     };
                     int index = frames.Count;
                     frames.Add(f);
@@ -1030,17 +1037,19 @@ namespace Corrigible.Desk.Tests
                     Vector2 fb = Footprint(cam, bottomMm, BlockHalfPx), ft = Footprint(cam, topMm, BlockHalfPx);
                     var pb = PatchOf(cam, bottomMm);
                     var pt = PatchOf(cam, topMm);
+                    var pr = PatchOf(cam, rightMm);
                     if (pb.onScreen) f.gb = Measure(bottomMm, fb);
                     if (pt.onScreen) f.gt = Measure(topMm, ft);
                     f.nb = pb.Count;
                     f.nt = pt.Count;
+                    f.nr = pr.Count;
                     f.window = pb.window;
                     f.pixel = pb.pixel;
                     long t2 = System.Diagnostics.Stopwatch.GetTimestamp();
                     // Ek 4 · E4C C1b: okuma isteği bu karede, veri gelince bu karenin kaydına (sıra, kare süresi ve izdüşüm bu kareden)
-                    f.pending = f.nb > 0 || f.nt > 0;
+                    f.pending = f.nb > 0 || f.nt > 0 || f.nr > 0;
                     frames[index] = f;
-                    if (f.pending) Request(index, pb, pt);
+                    if (f.pending) Request(index, pb, pt, pr);
                     long t3 = System.Diagnostics.Stopwatch.GetTimestamp();
                     // Okuma isteği veriyi beklemez; kayıt yeniden okunur (geri çağrı araya girdiyse yazdığı korunur)
                     var g = frames[index];
@@ -1091,10 +1100,10 @@ namespace Corrigible.Desk.Tests
             /// Ek 4 · E4C C1b: iki yamanın piksellerini kapsayan kutu için <c>AsyncGPUReadback</c> isteği (dokunun kendi biçiminde). Geri
             /// çağrı kaydın <paramref name="index"/>'ine yazar.
             /// </summary>
-            void Request(int index, Patch pb, Patch pt)
+            void Request(int index, Patch pb, Patch pt, Patch pr)
             {
                 int x0 = int.MaxValue, y0 = int.MaxValue, x1 = int.MinValue, y1 = int.MinValue;
-                foreach (var set in new[] { pb.px, pt.px })
+                foreach (var set in new[] { pb.px, pt.px, pr.px })
                     if (set != null)
                         foreach (int q in set)
                         {
@@ -1104,7 +1113,7 @@ namespace Corrigible.Desk.Tests
                             if (y < y0) y0 = y;
                             if (y > y1) y1 = y;
                         }
-                var p = new Pending { index = index, x0 = x0, y0 = y0, w = x1 - x0 + 1, h = y1 - y0 + 1, bottom = pb.px, top = pt.px };
+                var p = new Pending { index = index, x0 = x0, y0 = y0, w = x1 - x0 + 1, h = y1 - y0 + 1, bottom = pb.px, top = pt.px, right = pr.px };
                 requested++;
                 UnityEngine.Rendering.AsyncGPUReadback.Request(ldr, 0, p.x0, p.w, p.y0, p.h, 0, 1, r => OnReadback(r, p));
             }
@@ -1124,6 +1133,7 @@ namespace Corrigible.Desk.Tests
                 var data = r.GetData<byte>();
                 f.lab = Median(data, p, p.bottom);
                 f.top = Median(data, p, p.top);
+                f.right = Median(data, p, p.right);
                 f.lstar = f.lab.x;
                 arrived++;
                 frames[p.index] = f;
@@ -1232,7 +1242,7 @@ namespace Corrigible.Desk.Tests
             /// bütün etkin ve görünür Graphic'ler (TMP metinleri gliflerinin sınırıyla: yazı kutusu yerleşim kutusudur, başlık ve gövdede
             /// kâğıt boyu; TMP'nin yedek font alt ağları üst metnin glifleriyle sayılır; damga, satır izi, işaret kutuları, çizgiler, seçili
             /// satır bandı, kıskaç ve gölgesi, KARAR kutusu ve düğmesi) ve kenar çizgisi (<see cref="edgeBars"/>; PostWorld'de kapalı, iki
-            /// durumda da sayılır). Kâğıdın kendisi (<c>postWorldPaper</c>, <c>postWorldShade</c>) dışarıda. Dönük öğelerde (damga, satır
+            /// durumda da sayılır). Kâğıdın kendisi (<c>postWorldPaper</c>, <c>drawerLight</c>, <c>postWorldShade</c>) dışarıda. Dönük öğelerde (damga, satır
             /// izi) köşelerin kutusu. E4C C1 düzeltmesinin iri karede yalnız kenar çizgisini toplayan kısa yolu E4C C1b'de kalktı: yamalar
             /// çekmece ölçeğinde de yüzün bütün mürekkebine göre süzülür (C1'in ölçümü: tam toplama en çok 0,9 ms).
             /// </summary>
@@ -1243,7 +1253,7 @@ namespace Corrigible.Desk.Tests
                 face.GetComponentsInChildren(true, graphics);
                 foreach (var g in graphics)
                 {
-                    if (g == null || g == face.PostWorldPaper || g == face.PostWorldShade || g is TMPro.TMP_SubMeshUI) continue;
+                    if (g == null || g == face.PostWorldPaper || g == face.DrawerLight || g == face.PostWorldShade || g is TMPro.TMP_SubMeshUI) continue;
                     bool edge = Array.IndexOf(edgeBars, g) >= 0;
                     if (!edge && (!g.isActiveAndEnabled || g.color.a <= 0f)) continue;
                     Rect box;
@@ -1347,13 +1357,8 @@ namespace Corrigible.Desk.Tests
                 if (f.top.x >= 0f && f.gt.fine) Assert.GreaterOrEqual(f.gt.clear, -ClearEpsMm, at + ": üst yoklama noktasının bloğu mürekkebe değiyor (" + f.gt.Describe() + ")");
             }
 
-            /// <summary>Çekmece lambasının görünen durumu (yanıp sönmenin sönük yarısı 0; çekmecesiz −1).</summary>
-            int LampNow()
-            {
-                if (drawer == null) return -1;
-                if (lampLight != null && !lampLight.enabled) return 0;
-                return (int)drawer.LampState;
-            }
+            /// <summary>Çekmecenin ışığının durumu (nabız kare başına en çok %2 değişir, ayrı sayılmaz; çekmecesiz −1).</summary>
+            int LampNow() => drawer == null ? -1 : (int)drawer.State;
 
             /// <summary>Doğrusal sRGB → CIE L*a*b* (D65).</summary>
             static Vector3 Lab(Vector3 rgb)
@@ -1406,16 +1411,16 @@ namespace Corrigible.Desk.Tests
             /// </summary>
             static bool EndPairStates(Frame p, Frame f)
             {
-                // Yol kareleri ve inişten sonraki geçiş (dinlenme yerinde, örtücülük > 0)
+                // Yol kareleri, inişten sonraki geçiş (dinlenme yerinde, örtücülük > 0) ve ele alışın ton geçişi
                 bool pz = Transit.Contains(p.state) || Rest.Contains(p.state) && p.cover > 0f;
                 bool fz = Transit.Contains(f.state) || Rest.Contains(f.state) && f.cover > 0f;
                 if (!pz && !fz) return false;
-                if (!(Rest.Contains(p.state) || Rest.Contains(f.state) || p.cover < 1f || f.cover < 1f)) return false;
+                if (!(Rest.Contains(p.state) || Rest.Contains(f.state) || p.cover < 1f || f.cover < 1f || p.toning || f.toning)) return false;
                 return p.lamp == f.lamp && p.room >= 0.99f && f.room >= 0.99f;
             }
 
-            /// <summary>Ek 4 · E4C C1b: uç çiftinin kipi: durum değişiyorsa varış (yol → dinlenme yeri), yoksa çapraz geçiş.</summary>
-            static string Mode(Frame p, Frame f) => p.state != f.state ? "varış" : "geçiş";
+            /// <summary>Ek 4 · E4C C1b: uç çiftinin kipi: ele alış (ilk kare ya da ton geçişi), varış (yol → dinlenme yeri) ya da çapraz geçiş.</summary>
+            static string Mode(Frame p, Frame f) => p.toning || f.toning ? "ele alış" : p.state != f.state ? "varış" : "geçiş";
 
             /// <summary>
             /// Ek 4 · E4C C1b: kayda giren karede eksik veri (okuma gelmedi ya da hatalı; görüntüdeki noktanın yaması boş); yoksa null.
@@ -1427,6 +1432,7 @@ namespace Corrigible.Desk.Tests
                 if (f.pending) return "okuma gelmedi";
                 if (f.nb == 0) return "alt yoklama noktasının çevresinde kâğıdın içinde mürekkepsiz piksel yok";
                 if (f.nt == 0) return "üst yoklama noktasının çevresinde kâğıdın içinde mürekkepsiz piksel yok";
+                if (f.nr == 0) return "sağ yoklama noktasının çevresinde kâğıdın içinde mürekkepsiz piksel yok";
                 return null;
             }
 
@@ -1516,7 +1522,8 @@ namespace Corrigible.Desk.Tests
                     + (x.quad ? " Q" : "") + " l" + x.lamp + " r" + x.room.ToString("0.00", CultureInfo.InvariantCulture) + " Lab " + x.lab.x.ToString("0.0", CultureInfo.InvariantCulture)
                     + "/" + x.lab.y.ToString("0.0", CultureInfo.InvariantCulture) + "/" + x.lab.z.ToString("0.0", CultureInfo.InvariantCulture)
                     + " üst " + x.top.x.ToString("0.0", CultureInfo.InvariantCulture) + "/" + x.top.y.ToString("0.0", CultureInfo.InvariantCulture)
-                    + "/" + x.top.z.ToString("0.0", CultureInfo.InvariantCulture) + " pay " + Fmt1(x.gb.clear) + "/" + (x.top.x >= 0f ? Fmt1(x.gt.clear) : "-")
+                    + "/" + x.top.z.ToString("0.0", CultureInfo.InvariantCulture) + " sağ " + x.right.x.ToString("0.0", CultureInfo.InvariantCulture) + "/" + x.right.y.ToString("0.0", CultureInfo.InvariantCulture)
+                    + "/" + x.right.z.ToString("0.0", CultureInfo.InvariantCulture) + " pay " + Fmt1(x.gb.clear) + "/" + (x.top.x >= 0f ? Fmt1(x.gt.clear) : "-")
                     + " n" + x.nb + "/" + x.nt)));
                 // Ek 4 · E4C C1: kayda giren kareler (mürekkep koruması bunlarda). E4C C1b: uç çiftleri ölçümden bağımsız durum koşullarıyla
                 // (verisi eksik kare sessizce düşmesin)
@@ -1585,8 +1592,8 @@ namespace Corrigible.Desk.Tests
                 Note("yol kareleri " + transit + ", eldeki L* " + handL.ToString("0.0", CultureInfo.InvariantCulture) + " · " + string.Join(" | ", lines));
 
                 // Ek 4 · E4 7b (E4-K7 ölçütü): iki uçta (yol ile dinlenme yeri arasındaki kareler; inişte tablaya oturduktan sonraki geçiş) ardışık
-                // iki karenin ΔE00'ı ≤ 5; lamba durumu ve oda ışığı sabitken. İki nokta (E4C C1): sol payın ortası, (≈ 4,0; 95) ve üst bantta
-                // (≈ 4,0; 24) (dinlenmede gölgede: lamba sönükken ışıklı kâğıt L* ≈ 27 (Outbox), PostWorld ≈ 91; eski (140; 24) 22,8 idi ve
+                // iki karenin ΔE00'ı ≤ 5; lamba durumu ve oda ışığı sabitken. Üç nokta: sol payın ortası, (≈ 4,0; 70) ve (≈ 4,0; 40), sağ payın
+                // ortası (≈ 236,0; 40) (sol üst dinlenmede gölgede: lamba sönükken ışıklı kâğıt L* ≈ 27 (Outbox), PostWorld ≈ 91; eski (140; 24) 22,8 idi ve
                 // doğrusal 0,15 s'lik geçiş orada 12,4 veriyordu). Bütün uç çiftleri kâğıt K8 çekmecesindeyken: orada 3 × 3 blok kâğıdın
                 // ≈ ±15 × ±18 mm'sini, kenar çizgisini ve kâğıdın dışını da ortalar (mürekkep koruması sav yapmaz; Ek4-S134). Ölçüt kare
                 // süresine bağlı: örtünün 0,3 s'lik karesel geçişinin dik yerinde (örtücülük ≈ 0,1–0,35) ΔE00 ≈ 0,22 × kare süresi (ms), yani
@@ -1597,7 +1604,7 @@ namespace Corrigible.Desk.Tests
                 // test kendisi yapmaz). Uzun kareli çiftler savda kalır, sabit zaman adımı yok; ölçüt ve eşik aynı
                 float worst = 0f, worstDt = 0f;
                 string worstMode = "-";
-                int ends = 0, guarded = 0;
+                int ends = 0, guarded = 0, lifts = 0;
                 var endLines = new List<string>();
                 var endChecks = new List<(string at, float de)>();
                 for (int i = 1; i < frames.Count; i++)
@@ -1613,7 +1620,9 @@ namespace Corrigible.Desk.Tests
                     if (f.gb.fine || f.gt.fine) guarded++;
                     float de = DE00(p.lab, f.lab);
                     if (p.top.x >= 0f && f.top.x >= 0f) de = Mathf.Max(de, DE00(p.top, f.top));
+                    if (p.right.x >= 0f && f.right.x >= 0f) de = Mathf.Max(de, DE00(p.right, f.right));
                     ends++;
+                    if (Rest.Contains(p.state) && f.state == ShelterEventPaperView.Where.ToHand) lifts++;
                     if (de > worst) { worst = de; worstDt = f.dt; worstMode = Mode(p, f); }
                     // E4C C1 düzeltmesi: çiftin ikinci karesinin süresi (geçişin o karedeki adımı buna bağlı) ve içindeki gözcü işi (önceki
                     // karenin sonunda ölçülen; ikinci karenin süresine girer). E4C C1b: gözcünün işi GPU beklemesiz (çizim, okuma isteği)
@@ -1626,9 +1635,10 @@ namespace Corrigible.Desk.Tests
                 Note("uç kareleri " + ends + ", en büyük ΔE00 " + worst.ToString("0.0", CultureInfo.InvariantCulture) + " (" + worstMode + ", dt " + Fmt1(worstDt) + " ms); mürekkep korumasının sav yaptığı uç karesi "
                     + guarded + " / " + (2 * ends) + " · " + string.Join(" | ", endLines));
                 foreach (var (at, de) in endChecks) Assert.LessOrEqual(de, 5f, at + ": uç karede ΔE00 ≤ 5");
-                // Ölçülen yalnız iniş ucu (Esc'le çekmeceye dönüş ve karardan sonra tablaya iniş: yol → dinlenme yeri ve çapraz geçiş).
-                // Ele alış ucu ölçülmez: alındığı karede çekmece lambası söner (lamba durumu değişen çift ölçüt dışı; SORU-7-B, adim_7.md).
-                Assert.GreaterOrEqual(ends, 2, "iniş ucunun kareleri ölçüldü (ele alış ucu lamba aynı karede söndüğü için ölçüt dışı)");
+                // İki uç da ölçülür: iniş (Esc'le çekmeceye dönüş, karardan sonra tablaya) ve ele alış (Ek4-S112: 25 Aralık 2026'dan beri tonu
+                // çekmecedekinden açılır; ilk alış ve inişin geçişinde yeniden alış)
+                Assert.GreaterOrEqual(lifts, 2, "ele alışın ilk kareleri ölçüldü");
+                Assert.GreaterOrEqual(ends - lifts, 2, "iniş ucunun kareleri ölçüldü");
             }
 
             public void Dispose()
@@ -1805,7 +1815,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(Flow.AtDoor, "kapıda tutanak kalmadı");
             Assert.IsFalse(K.Admission.DeliveryWaiting, "kapıda belge kalmadı (lamba yalnız kapıdaki aday için yanar)");
             yield return BoardPlayKit.Frames(1);
-            Assert.AreEqual(PassDrawer.Lamp.Off, ShiftPlayKit.Drawer.LampState, "çekmecenin lambası söndü");
+            Assert.AreEqual(DocDrawerState.Empty, ShiftPlayKit.Drawer.State, "çekmecenin ışığı söndü");
             Assert.IsFalse(UnderDoorBoard, "gizlenen kâğıt yeniden tepsinin çocuğu");
             Assert.IsFalse(ShiftPlayKit.Tray.AttentionLit, "EVRAK'ın ışığı sönük");
             Assert.IsNull(ShiftPlayKit.TrayTarget.TitleOverride, "EVRAK etiketi tepsinin kendi etiketi");
@@ -1870,16 +1880,15 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(ShelterEventData.Title("konvoy"), Face.Title.text);
         }
 
-        // ================================================================== P10 · çekmece, lamba ve şalter
+        // ================================================================== P10 · çekmece, ışığı ve kol
 
         /// <summary>
-        /// Çekmecenin kendisi, gerçek tıklarla: gelen tutanakla çekmece kapalı ve lambası amber yanıp söner, kâğıt tıklanmaz; karar yokken
-        /// şaltere tık ret sesidir (kol kıpırdamaz, komut yok). Çekmecenin önüne tık açar (lamba sürekli amber), ikinci tık kapar. Karar
-        /// Enter'la verilir: kâğıt tablaya konur, lamba yeşil yanıp söner, KAPI tuşu şalteri söyler; çekmece kapatılsa da şalter kararı
-        /// gönderir. Şalterden sonra lamba söner, kapıda belge kalmaz.
+        /// Çekmecenin kendisi, gerçek tıklarla: gelen tutanakla çekmece kapalı ve camı amber, kâğıt tıklanmaz. Kola tık açar (kol kalkar),
+        /// ikinci tık kapar; öne tık da aynısını yapar, komut yok. Karar Enter'la verilir: kâğıt tablaya konur, kolun okları akar, KAPI tuşu
+        /// kolu söyler; çekmecenin önüne tık da kol gibi kapatıp kararı gönderir (bir kez). Sonra ışık söner, kapıda belge kalmaz.
         /// </summary>
         [UnityTest]
-        public IEnumerator Drawer_LampSwitchAndRealClicks()
+        public IEnumerator Drawer_LeverFrontAndRealClicks()
         {
             yield return K.Begin();
             yield return K.ContinueFrom(ConvoyOpen(ConvoyOnly()));
@@ -1889,52 +1898,64 @@ namespace Corrigible.Desk.Tests
             var drawer = ShiftPlayKit.Drawer;
             var mark = ShiftPlayKit.Mark();
             Assert.IsFalse(drawer.IsOpen, "çekmece kapalı");
-            Assert.AreEqual(PassDrawer.Lamp.Amber, drawer.LampState);
-            Assert.IsTrue(drawer.Blinking, "kapalı çekmecede lamba yanıp söner");
+            Assert.AreEqual(DocDrawerState.DocWaiting, drawer.State);
+            Assert.Greater(drawer.GlassLevel, 0, "kapalı çekmecede cam amber");
             Assert.IsFalse(View.HitArea.enabled, "kapalı çekmecedeki kâğıt tıklanmaz");
             Assert.AreEqual(Loc.T("ÇEKMECE · BELGE VAR"), drawer.DrawerTarget.HoverTitle, "çekmecenin etiketi");
+            Assert.AreEqual(Loc.T("ÇEKMECE · BELGE VAR"), drawer.BoxTarget.HoverTitle, "kutunun etiketi aynı");
 
             yield return BoardPlayKit.Frames(1);
             K.Admission.Enter();
             yield return ShiftPlayKit.WaitForPose(SiginakPose.Door, 4);
             yield return BoardPlayKit.Frames(2);
-            var lever = drawer.Lever.Value;
-            K.ClickHit(BoardPlayKit.FirstHit(BoardPlayKit.ScreenPoint(drawer.SwitchTarget.GetComponent<Collider>().bounds.center)));
-            yield return BoardPlayKit.Frames(3);
-            Assert.AreEqual(lever, drawer.Lever.Value, 1e-4f, "karar yokken kol kıpırdamaz");
-            Assert.IsFalse(drawer.IsOpen, "şalter çekmeceyi açmaz");
-            Assert.AreEqual(Loc.T("Gönderilecek belge yok."), drawer.SwitchTarget.Line, "şalterin satırı");
-
-            K.ClickHit(BoardPlayKit.FirstHit(BoardPlayKit.ScreenPoint(drawer.DrawerTarget.GetComponent<Collider>().bounds.center)));
-            yield return BoardPlayKit.WaitFor(() => drawer.FullyOpen, 3, "çekmece açılmadı");
-            yield return BoardPlayKit.Frames(1);
-            Assert.IsFalse(drawer.Blinking, "açık çekmecede lamba sürekli");
-            Assert.IsTrue(View.HitArea.enabled, "açık çekmecedeki kâğıt tıklanır");
-            Assert.AreEqual(Loc.T("Belgeye tıkla ya da çekmeceyi kapat."), drawer.DrawerTarget.Line);
-            K.ClickHit(BoardPlayKit.FirstHit(BoardPlayKit.ScreenPoint(drawer.DrawerTarget.GetComponent<Collider>().bounds.center)));
-            yield return BoardPlayKit.WaitFor(() => drawer.FullyClosed, 3, "çekmece kapanmadı");
-            ShiftPlayKit.AssertUnchanged(mark, "çekmece ve şalter tıkları");
+            void Click(DeskTarget target) => K.ClickHit(BoardPlayKit.FirstHit(BoardPlayKit.ScreenPoint(target.GetComponent<Collider>().bounds.center)));
+            foreach (var target in new[] { drawer.SwitchTarget, drawer.DrawerTarget })
+            {
+                Assert.AreEqual(Loc.T("Kaldırınca çekmece açılır."), drawer.SwitchTarget.Line, "kolun satırı, kapalı");
+                Click(target);
+                yield return BoardPlayKit.WaitFor(() => drawer.FullyOpen, 3, target.name + ": çekmece açılmadı");
+                yield return BoardPlayKit.Frames(1);
+                Assert.AreEqual(DocDrawerState.Open, drawer.State);
+                Assert.AreEqual(PassDrawer.LeverUpDeg, drawer.Lever.Value, 0.1f, "kol kalktı");
+                Assert.IsTrue(View.HitArea.enabled, "açık çekmecedeki kâğıt tıklanır");
+                Assert.AreEqual(Loc.T("Belgeye tıkla ya da çekmeceyi kapat."), drawer.DrawerTarget.Line);
+                Assert.AreEqual(Loc.T("İndirince çekmece kapanır."), drawer.SwitchTarget.Line, "kolun satırı, açık");
+                Click(target);
+                yield return BoardPlayKit.WaitFor(() => drawer.FullyClosed, 3, target.name + ": çekmece kapanmadı");
+                yield return BoardPlayKit.Frames(1);
+                Assert.AreEqual(PassDrawer.LeverDownDeg, drawer.Lever.Value, 0.1f, "kol indi");
+                Assert.AreEqual(ShelterEventPaperView.Where.Door, View.State, "okunmayan tutanak çekmecede kalır");
+            }
+            ShiftPlayKit.AssertUnchanged(mark, "çekmece ve kol tıkları");
 
             yield return ShiftPlayKit.TakeFromDoor(View, "çekmeceden al");
             yield return BoardPlayKit.PressKey(Key.Digit1 + RowIndex("reddet"));
             yield return BoardPlayKit.PressKey(Key.Enter);
             yield return BoardPlayKit.WaitFor(() => View.State == ShelterEventPaperView.Where.Outbox && !Flow.Busy, 4, "karar çekmeceye konmadı (" + View.State + ")");
             yield return BoardPlayKit.Frames(1);
-            Assert.AreEqual(PassDrawer.Lamp.Green, drawer.LampState, "karar hazırken lamba yeşil");
-            Assert.IsTrue(drawer.Blinking);
+            Assert.AreEqual(DocDrawerState.DecisionReady, drawer.State);
+            Assert.Greater(drawer.ArrowLevel, 0, "oklar yanar");
             Assert.AreEqual(Loc.T("ÇEKMECE · KARAR HAZIR"), drawer.DrawerTarget.HoverTitle);
-            Assert.AreEqual(Loc.T("Çekince çekmece kapanır, belge duvarın öbür yanına geçer."), drawer.SwitchTarget.Line);
-            Assert.AreEqual(Loc.T("Karar çekmecede: yanındaki şalteri çekip dışarıya bildir."), K.DoorKey.Target.Line, "KAPI tuşu şalteri söyler");
+            Assert.AreEqual(Loc.T("İndirince çekmece kapanır, belge duvarın öbür yanına geçer."), drawer.SwitchTarget.Line);
+            Assert.AreEqual(Loc.T("Karar çekmecede. Kolu indir, dışarıya gitsin."), K.DoorKey.Target.Line, "KAPI tuşu kolu söyler");
             Assert.IsFalse(View.HitArea.enabled, "gönderilecek kâğıt tıklanmaz");
-            int commands = Sim.Record.commands.Count;
-
-            K.ClickHit(BoardPlayKit.FirstHit(BoardPlayKit.ScreenPoint(drawer.DrawerTarget.GetComponent<Collider>().bounds.center)));
-            yield return BoardPlayKit.WaitFor(() => drawer.FullyClosed, 3, "çekmece kapanmadı");
-            Assert.AreEqual(ShelterEventPaperView.Where.Outbox, View.State, "kapanan çekmecede karar bekler");
-            yield return ShiftPlayKit.SendFromDrawer(View, "kapalı çekmeceden gönder");
-            Assert.AreEqual(commands, Sim.Record.commands.Count, "şalter komut yazmaz");
+            int commands = Sim.Record.commands.Count, sent = 0;
+            var bridge = BoardPlayKit.Find<SiginakPassDrawer>();
+            void Count() => sent++;
+            bridge.Sent += Count;
+            Click(drawer.DrawerTarget);
+            yield return BoardPlayKit.Frames(1);
+            Assert.AreEqual(DocDrawerState.Sending, drawer.State, "öne tık da gönderir");
+            bridge.ClickSwitch();
+            bridge.ClickDrawer();
+            Assert.IsFalse(drawer.IsOpen, "gönderilirken tık bir şey yapmaz");
+            yield return BoardPlayKit.WaitFor(() => View.State == ShelterEventPaperView.Where.Hidden, 4, "kâğıt gitmedi (" + View.State + ")");
+            yield return BoardPlayKit.Frames(2);
+            bridge.Sent -= Count;
+            Assert.AreEqual(1, sent, "belge bir kez gider");
+            Assert.AreEqual(commands, Sim.Record.commands.Count, "kol komut yazmaz");
             Assert.IsFalse(K.Admission.DeliveryWaiting, "kapıda belge kalmadı");
-            Assert.IsFalse(drawer.Blinking);
+            Assert.AreEqual(DocDrawerState.Empty, drawer.State);
         }
 
         // ================================================================== P6 · 14 tür kâğıda çıkar

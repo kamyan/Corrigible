@@ -13,7 +13,11 @@ namespace Corrigible.Desk
 
         /// <summary>Emrin onayının satırları; onay istenmiyorsa null.</summary>
         public static RaidConfirmLine[] End(RaidViewModel vm) =>
-            !vm.EndConfirm || vm.Finished ? null : vm.Unused.Select(u => new RaidConfirmLine { Text = Unused(u) }).ToArray();
+            !vm.EndConfirm || vm.Finished ? null : vm.LeaveConfirm ? vm.LeftBehind.Select(name => new RaidConfirmLine { Text = Loc.F("{0} yerde yatıyor\ngeride kalırsa ölür", name) }).ToArray() : vm.Unused.Select(u => new RaidConfirmLine { Text = Unused(u) }).ToArray();
+
+        /// <summary>Son kişi çıkarken yerde yatan varsa (ilk saatler planı, aşama 2) aynı panel Çık'ı onaylatır.</summary>
+        public static string TitleOf(RaidViewModel vm) => vm.LeaveConfirm ? Loc.T("YERDE KALAN VAR") : EndTitle;
+        public static string ActionOf(RaidViewModel vm) => vm.LeaveConfirm ? Loc.T("YİNE DE ÇIK") : Loc.T("EMRİ İLET");
 
         static string Unused(RaidUnusedModel u)
         {

@@ -251,7 +251,7 @@ namespace Corrigible.Tests
             }
         }
 
-        /// <summary>Tek rapor kadroyu tahtadan yazar: can, plaka, EMP hakkı ve dinamit hakkı; düşen kişinin durumu, düştüğü oda (saldırı odasının
+        /// <summary>Tek rapor kadroyu tahtadan yazar: can, plaka ve dinamit hakkı; düşen kişinin durumu, düştüğü oda (saldırı odasının
         /// dizini) ve karesi.</summary>
         [Test]
         public void Report_RecordsTheFallen_AndCharges()
@@ -261,7 +261,7 @@ namespace Corrigible.Tests
             p.Squad = new List<SquadSlot>
             {
                 new SquadSlot { Type = "tek", Hp = 3, Armor = 1 },
-                new SquadSlot { Type = "emp", Hp = 4, EmpBoosts = 2, EmpBoostDamage = 1 },
+                new SquadSlot { Type = "emp", Hp = 3 },
                 new SquadSlot { Type = "maden", Hp = 3 },
                 new SquadSlot { Type = "ana", Hp = 3 },
             };
@@ -270,10 +270,10 @@ namespace Corrigible.Tests
             var B = Open(p, reps, B0);
             Calm(B);
             var tek = BySlot(B, 0); var emp = BySlot(B, 1); var maden = BySlot(B, 2); var ana = BySlot(B, 3);
-            Assert.AreEqual(2, emp.EmpBoosts);
+            Assert.AreEqual(3, emp.Hp);
             Assert.AreEqual(2, maden.Charges);
             tek.Hp = 1; tek.Armor = 0;
-            emp.EmpBoosts = 1;
+            emp.Hp = 2;
             maden.Charges = 1;
             ana.Dead = true; ana.Hp = 0;
             int ax = ana.X, ay = ana.Y;
@@ -288,7 +288,7 @@ namespace Corrigible.Tests
             Assert.AreEqual(0, r.Team[3].Hp);
             Assert.AreEqual(1, r.Team[0].Hp);
             Assert.AreEqual(0, r.Team[0].Armor);
-            Assert.AreEqual(1, r.Team[1].Emp);
+            Assert.AreEqual(2, r.Team[1].Hp);
             Assert.AreEqual(1, r.Team[2].Charges);
             Assert.IsTrue(r.Team.Take(3).All(m => m.State == "a"));
             Assert.IsNull(RaidChain.Next(p, reps));

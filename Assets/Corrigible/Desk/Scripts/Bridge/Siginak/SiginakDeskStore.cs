@@ -27,18 +27,25 @@ namespace Corrigible.Desk.Bridge
             public string pose;
             /// <summary>Dosyalanan devir fişleri, eskiden yeniye (en çok <see cref="SlipKeep"/>).</summary>
             public List<HandoverSlipFacts> slips = new List<HandoverSlipFacts>();
+            /// <summary>Duvardaki göstergenin örtüsü indi mi (<see cref="GaugeCovers"/>): 1 açık, 0 örtülü, −1 eski dosya.</summary>
+            public int alarmOpen = -1, exposureOpen = -1;
+            /// <summary>Çizilişi izlenmiş bina planları (oda kimliği); <see cref="planNoted"/> 0 ise eski dosya.</summary>
+            public List<string> planSeen = new List<string>();
+            public int planNoted;
         }
 
-        public const string FileName = "liberation_desk.json";
+        public const string FileName = SaveStore.DeskNotesName;
         /// <summary>EVRAK arşivinde tutulan devir fişi sayısı (tepsideki rapor sayısıyla aynı kural: son 5).</summary>
         public const int SlipKeep = 5;
         static string FilePath => Path.Combine(SaveStore.StorageDirectory, FileName);
 
         public static void Save(GameRecord record, IReadOnlyList<TelexLine> telex, IReadOnlyList<ShiftReportInput> reports, string pose = null,
-            IReadOnlyList<HandoverSlipFacts> slips = null)
+            IReadOnlyList<HandoverSlipFacts> slips = null, (int alarm, int exposure)? gauges = null, IEnumerable<string> plansSeen = null)
         {
             if (record == null) return;
             var notes = new Notes { seed = record.seed, pose = pose };
+            if (gauges is var (alarmOpen, exposureOpen)) { notes.alarmOpen = alarmOpen; notes.exposureOpen = exposureOpen; }
+            if (plansSeen != null) { notes.planSeen.AddRange(plansSeen); notes.planNoted = 1; }
             if (telex != null) notes.telex.AddRange(telex);
             if (reports != null) notes.reports.AddRange(reports);
             if (slips != null)
@@ -59,6 +66,12 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>Kayda ait vardiya raporları (eskiden yeniye); yoksa null.</summary>
         public static List<ShiftReportInput> LoadReports(GameRecord record) => Load(record)?.reports;
+
+        /// <summary>Göstergelerin örtüsü: 1 açık, 0 örtülü, −1 bilinmiyor (dosya yok ya da bu alanı taşımıyor).</summary>
+        public static (int alarm, int exposure) LoadGauges(GameRecord record) => Load(record) is { } n ? (n.alarmOpen, n.exposureOpen) : (-1, -1);
+
+        /// <summary>Çizilişi izlenmiş bina planları; dosya yoksa ya da bu alanı taşımıyorsa null.</summary>
+        public static List<string> LoadPlansSeen(GameRecord record) => Load(record) is { planNoted: 1 } n ? n.planSeen ?? new List<string>() : null;
 
         /// <summary>
         /// Kayda ait devir fişi arşivi (eskiden yeniye, en çok <see cref="SlipKeep"/>); dosya yoksa ya da başka bir oyuna aitse null,

@@ -1,0 +1,1162 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 278d3b4925da349bf8dee97c4048abff, type: 3}
+  m_Name: RaidFigureSet
+  m_EditorClassIdentifier: Corrigible.Game::Corrigible.Game.Raid.RaidFigureSet
+  builds:
+  - id: K
+    jacket: {fileID: 2100000, guid: 6181a6cbf2187499b8a913618e01b8c7, type: 2}
+    gear: {fileID: 2100000, guid: 78efe2c92d5ef4a80a5a2c28fc74938b, type: 2}
+    metal: {fileID: 2100000, guid: 411363cd47c6949caa069fae69e1d48b, type: 2}
+    skins:
+    - {fileID: 2100000, guid: dbec1cee606c049c8945612a0704fb98, type: 2}
+    - {fileID: 2100000, guid: 19247a14d505548c0a8811b9ad004102, type: 2}
+    - {fileID: 2100000, guid: 36cb7b1b958a54438966ab4acf589ec2, type: 2}
+    - {fileID: 2100000, guid: 7afeb13bea25a407b858559676eeda53, type: 2}
+    - {fileID: 2100000, guid: 6531ac9e7471c41439989d7972eae4ea, type: 2}
+    - {fileID: 2100000, guid: fede3bfc93701447b8596e7cf582e3b4, type: 2}
+    - {fileID: 2100000, guid: 68d07734ee14049f8bac6b78571b9dd6, type: 2}
+  - id: E
+    jacket: {fileID: 2100000, guid: 9dad0024c940a4aa5a568b896d3c2caa, type: 2}
+    gear: {fileID: 2100000, guid: e34a1d68c19214df29bdd0557ff4717f, type: 2}
+    metal: {fileID: 2100000, guid: 67f5cef193c7846ae8df62946069bd56, type: 2}
+    skins:
+    - {fileID: 2100000, guid: 796b1c4996fb14d67bafa6d41c37e8e8, type: 2}
+    - {fileID: 2100000, guid: e3d1d745eb4574293aa33adb98ff2571, type: 2}
+    - {fileID: 2100000, guid: a44a36f1ed58e43de9ca0452e776ee85, type: 2}
+    - {fileID: 2100000, guid: 9767b2193c27044dbb6ecae7f7dfbd71, type: 2}
+    - {fileID: 2100000, guid: 0bfef542b352549b7909efcae4486c52, type: 2}
+    - {fileID: 2100000, guid: f61c05acc2a6540889d41d066abad437, type: 2}
+    - {fileID: 2100000, guid: 55d60ee8ad0a64556920b6544dce2fa3, type: 2}
+  bodies:
+  - id: K_levye_hazir
+    mesh: {fileID: -1785797755827611465, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    armBandage: {fileID: 392329588471101086, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.01979899, y: 0.987, z: 0.036769554}
+      rotation: {x: -0.15164459, y: 0.26678056, z: 0.0059495177, w: 0.9517335}
+    - name: sirt
+      position: {x: -0.07897676, y: 0.74374, z: -0.034810867}
+      rotation: {x: -0.07010274, y: -0.83064747, z: 0.0046261847, w: 0.5523487}
+    - name: kalca_sag
+      position: {x: 0.09330274, y: 0.5531, z: -0.08081523}
+      rotation: {x: -0.030682981, y: -0.9132554, z: 0.020689828, w: -0.4057033}
+    - name: kalca_sol
+      position: {x: -0.048189327, y: 0.56606, z: 0.12243554}
+      rotation: {x: -0.01326689, y: -0.1901438, z: -0.034547016, w: 0.98105854}
+    - name: cikis
+      position: {x: 0.2252418, y: 1.08788, z: -0.30934507}
+      rotation: {x: 0, y: 0.38268346, z: -0, w: 0.92387956}
+  - id: K_levye_vurus
+    mesh: {fileID: -3299593175989737398, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    armBandage: {fileID: -5188910459602533912, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.08909545, y: 0.955, z: 0.09758074}
+      rotation: {x: -0.0891766, y: 0.36481413, z: 0.035127662, w: 0.92613405}
+    - name: sirt
+      position: {x: 0.004893179, y: 0.75696, z: -0.03583617}
+      rotation: {x: -0.0010663372, y: -0.9658153, z: -0.19374278, w: 0.17223078}
+    - name: kalca_sag
+      position: {x: 0.12915306, y: 0.5507, z: -0.025788184}
+      rotation: {x: 0.07221773, y: 0.8066058, z: 0.030666538, w: 0.58585936}
+    - name: kalca_sol
+      position: {x: -0.08342446, y: 0.5507, z: 0.10193651}
+      rotation: {x: 0.0461082, y: -0.3896559, z: -0.06348131, w: 0.9176124}
+    - name: cikis
+      position: {x: 0.4150929, y: 0.56767, z: 0.21372302}
+      rotation: {x: 0, y: 0.38268346, z: -0, w: 0.92387956}
+  - id: K_levye_sakin
+    mesh: {fileID: 7229114108345630970, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    armBandage: {fileID: 7499120116511365858, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.008485281, y: 1.019, z: 0.014142135}
+      rotation: {x: -0.1822068, y: 0.29391468, z: 0.08488739, w: 0.9344565}
+    - name: sirt
+      position: {x: -0.080673814, y: 0.76898, z: -0.053874467}
+      rotation: {x: -0.031232746, y: -0.8943892, z: 0.015572111, w: 0.44592598}
+    - name: kalca_sag
+      position: {x: 0.089654066, y: 0.59963, z: -0.07030763}
+      rotation: {x: 0.007855211, y: -0.8983083, z: -0.034003932, w: -0.43797752}
+    - name: kalca_sol
+      position: {x: -0.06602963, y: 0.58233, z: 0.12194764}
+      rotation: {x: 0.031369627, y: -0.22495155, z: 0.015294459, w: 0.97374475}
+  - id: K_emp_hazir
+    mesh: {fileID: -2956798236089538775, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    armBandage: {fileID: -1673751644983498483, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.025455844, y: 0.997, z: 0.045254834}
+      rotation: {x: -0.14243, y: 0.1754689, z: 0.08833497, w: 0.97011405}
+    - name: sirt
+      position: {x: -0.048663087, y: 0.76607, z: -0.13555238}
+      rotation: {x: 0.016169095, y: -0.9818206, z: -0.05620581, w: 0.18057638}
+    - name: kalca_sag
+      position: {x: 0.12020815, y: 0.56959, z: -0.040503077}
+      rotation: {x: 0.024269454, y: 0.8189524, z: 0.009809533, w: 0.5732641}
+    - name: kalca_sol
+      position: {x: -0.08778024, y: 0.56959, z: 0.09456846}
+      rotation: {x: 0.015011454, y: -0.37460896, z: -0.021445045, w: 0.9268133}
+    - name: cikis
+      position: {x: 0.044929564, y: 0.81818, z: 0.3523513}
+      rotation: {x: 0, y: 0.38268346, z: -0, w: 0.92387956}
+  - id: K_emp_sakin
+    mesh: {fileID: 5413212320295077928, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    armBandage: {fileID: -4888651669105885078, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.012727922, y: 1.013, z: 0.015556349}
+      rotation: {x: -0.19998053, y: 0.40590793, z: 0.062373687, w: 0.889582}
+    - name: sirt
+      position: {x: -0.07110666, y: 0.76971, z: -0.142878}
+      rotation: {x: 0.012524663, y: -0.967929, z: -0.021262914, w: 0.25000894}
+    - name: kalca_sag
+      position: {x: 0.12417502, y: 0.58267, z: -0.05649076}
+      rotation: {x: 0.006256594, y: 0.82899004, z: -0.016292136, w: 0.55899096}
+    - name: kalca_sol
+      position: {x: -0.07884948, y: 0.59132, z: 0.085665986}
+      rotation: {x: -0.014470003, y: -0.35844496, z: -0.009757099, w: 0.93338776}
+  - id: K_kanca_hazir
+    mesh: {fileID: -3911744313507394644, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    armBandage: {fileID: -2011043874396194540, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.0056568542, y: 0.995, z: 0.042426407}
+      rotation: {x: -0.1338822, y: 0.42242518, z: 0.10245232, w: 0.89058185}
+    - name: sirt
+      position: {x: -0.092729986, y: 0.75032, z: -0.016320024}
+      rotation: {x: 0.04667156, y: -0.8127154, z: -0.054675233, w: 0.57820934}
+    - name: kalca_sag
+      position: {x: 0.086762, y: 0.57868, z: -0.0913582}
+      rotation: {x: -0.01176307, y: -0.92630255, z: -0.037194863, w: -0.3747557}
+    - name: kalca_sol
+      position: {x: -0.04116776, y: 0.56139, z: 0.12037786}
+      rotation: {x: 0.038886767, y: -0.15705615, z: -0.0031055952, w: 0.9868189}
+    - name: cikis
+      position: {x: 0.27850106, y: 1.18837, z: -0.15181583}
+      rotation: {x: 0, y: 0.38268346, z: -0, w: 0.92387956}
+  - id: K_kanca_ceker
+    mesh: {fileID: -9034658691153398260, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    armBandage: {fileID: -909850179295159825, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    anchors:
+    - name: bas
+      position: {x: -0.050911687, y: 0.961, z: -0.04808326}
+      rotation: {x: -0.13450097, y: 0.41013792, z: 0.061295692, w: 0.89996624}
+    - name: sirt
+      position: {x: -0.14447606, y: 0.69269, z: -0.0763251}
+      rotation: {x: 0.08126449, y: -0.7973929, z: 0.08067103, w: 0.5924971}
+    - name: kalca_sag
+      position: {x: 0.04809033, y: 0.54729, z: -0.124259874}
+      rotation: {x: 0.04329344, y: -0.93884647, z: 0.0053218426, w: -0.3415622}
+    - name: kalca_sol
+      position: {x: -0.064495206, y: 0.54729, z: 0.09669685}
+      rotation: {x: -0.014912893, y: -0.121893145, z: 0.040990856, w: 0.9915843}
+    - name: cikis
+      position: {x: 0.22346696, y: 0.76464, z: 0.19846366}
+      rotation: {x: 0, y: 0.38268346, z: -0, w: 0.92387956}
+  - id: K_kanca_sakin
+    mesh: {fileID: 7651606648208785312, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    armBandage: {fileID: -1755900565218906824, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.022627417, y: 1.007, z: 0.016970562}
+      rotation: {x: -0.19424485, y: 0.32879692, z: 0.022540316, w: 0.92393374}
+    - name: sirt
+      position: {x: -0.07718778, y: 0.76749, z: -0.042355698}
+      rotation: {x: 0.0021765057, y: -0.8782246, z: -0.050799087, w: 0.4755379}
+    - name: kalca_sag
+      position: {x: 0.09273706, y: 0.58732, z: -0.08592054}
+      rotation: {x: 0.0033325043, y: -0.91346365, z: -0.01713112, w: -0.40654588}
+    - name: kalca_sol
+      position: {x: -0.049419694, y: 0.57867, z: 0.11710396}
+      rotation: {x: 0.015944412, y: -0.19091833, z: 0.0070962515, w: 0.9814508}
+  - id: K_kitsiz_hazir
+    mesh: {fileID: -8418185284143769148, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    armBandage: {fileID: -6931598956219918785, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.029698486, y: 0.996, z: 0.038183767}
+      rotation: {x: -0.16617116, y: 0.39346915, z: 0.053248487, w: 0.9026261}
+    - name: sirt
+      position: {x: -0.0738573, y: 0.76086, z: -0.03430175}
+      rotation: {x: -0.05348635, y: -0.8589163, z: -0.039321966, w: 0.5077951}
+    - name: kalca_sag
+      position: {x: 0.096244305, y: 0.57391, z: -0.08220116}
+      rotation: {x: -0.02197035, y: -0.90572584, z: -0.022510016, w: -0.42269534}
+    - name: kalca_sol
+      position: {x: -0.053266354, y: 0.56526, z: 0.115463465}
+      rotation: {x: 0.026870692, y: -0.20839342, z: -0.016351378, w: 0.9775391}
+  - id: K_kitsiz_sakin
+    mesh: {fileID: -3761781270183294257, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    armBandage: {fileID: -8009710165439886150, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.010606602, y: 1.015, z: 0.0134350285}
+      rotation: {x: -0.17259012, y: 0.34315014, z: 0.08314982, w: 0.9195362}
+    - name: sirt
+      position: {x: -0.05926262, y: 0.76599, z: -0.073631026}
+      rotation: {x: -0.024824345, y: -0.9479987, z: 0.008306093, w: 0.317196}
+    - name: kalca_sag
+      position: {x: 0.10554983, y: 0.59548, z: -0.049787387}
+      rotation: {x: -0.008526133, y: 0.84783214, z: 0.024749804, w: 0.5296182}
+    - name: kalca_sol
+      position: {x: -0.086917564, y: 0.5825, z: 0.10606602}
+      rotation: {x: 0.02220117, y: -0.3255898, z: 0.013868661, w: 0.9451487}
+  - id: K_sandik
+    mesh: {fileID: -2263686519811057339, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    armBandage: {fileID: -2849578202418662340, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    anchors:
+    - name: bas
+      position: {x: -0.0028284271, y: 1.003, z: -0.0028284271}
+      rotation: {x: -0.12857899, y: 0.3789592, z: 0.053259164, w: 0.91488844}
+    - name: sirt
+      position: {x: -0.07672816, y: 0.7457, z: -0.07672816}
+      rotation: {x: 0.020028014, y: -0.9226134, z: 0.048351903, w: 0.382159}
+    - name: kalca_sag
+      position: {x: 0.10332245, y: 0.58038, z: -0.07204004}
+      rotation: {x: 0.025161922, y: -0.8743884, z: 0.0072188023, w: -0.48452008}
+    - name: kalca_sol
+      position: {x: -0.07204004, y: 0.58038, z: 0.10332245}
+      rotation: {x: -0.012687712, y: -0.27567852, z: 0.022896703, w: 0.9608934}
+    - name: yuk
+      position: {x: 0.14990664, y: 0.611, z: 0.14990664}
+      rotation: {x: 0, y: 0.38268346, z: -0, w: 0.92387956}
+  - id: K_sirtlayan
+    mesh: {fileID: -6126227805617153259, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    armBandage: {fileID: 1609636560422157379, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.07495332, y: 0.965, z: 0.08061017}
+      rotation: {x: -0.08854994, y: 0.38092163, z: 0.036678586, w: 0.9196262}
+    - name: sirt
+      position: {x: -0.042900167, y: 0.76791, z: -0.042900167}
+      rotation: {x: -0.06645224, y: -0.90984374, z: -0.1604299, w: 0.37686962}
+    - name: kalca_sag
+      position: {x: 0.10028189, y: 0.56119, z: -0.075080596}
+      rotation: {x: -0.06705153, y: -0.8725574, z: -0.019236898, w: -0.48350558}
+    - name: kalca_sol
+      position: {x: -0.075080596, y: 0.56119, z: 0.10028189}
+      rotation: {x: 0.033810023, y: -0.27510104, z: -0.061015166, w: 0.9588814}
+    - name: sirtta
+      position: {x: -0, y: 0, z: 0}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+  - id: K_sirtta
+    mesh: {fileID: 8848840272150525419, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    armBandage: {fileID: -1632107938391623625, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.15273507, y: 0.841, z: -0.20364675}
+      rotation: {x: -0.27677244, y: 0.16877744, z: -0.82063824, w: 0.47059983}
+    - name: sirt
+      position: {x: -0.06486998, y: 0.99632, z: -0.10940356}
+      rotation: {x: -0.7318965, y: -0.4032649, z: -0.118615784, w: 0.53631634}
+    - name: kalca_sag
+      position: {x: -0.23673227, y: 0.83421, z: -0.008251936}
+      rotation: {x: -0.53011525, y: -0.69823354, z: 0.47851214, w: 0.04973842}
+    - name: kalca_sol
+      position: {x: -0.07322798, y: 0.93904, z: 0.1459327}
+      rotation: {x: -0.34717378, y: 0.20534359, z: -0.62407243, w: 0.6692071}
+  - id: K_dustu
+    mesh: {fileID: 1238696141964848886, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    armBandage: {fileID: -7035636207238514505, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.25738686, y: 0.201, z: -0.22627416}
+      rotation: {x: -0.49484068, y: -0.028416906, z: -0.5524391, w: 0.67017627}
+    - name: sirt
+      position: {x: 0.036246292, y: 0.1177, z: -0.11647463}
+      rotation: {x: -0.4899707, y: -0.6979891, z: 0.52071583, w: -0.03993722}
+    - name: kalca_sag
+      position: {x: 0.028383266, y: 0.13169, z: 0.12454979}
+      rotation: {x: -0.12268955, y: 0.40566137, z: -0.6963818, w: 0.57917064}
+    - name: kalca_sol
+      position: {x: -0.10979954, y: 0.28437, z: -0.013633018}
+      rotation: {x: -0.70614266, y: -0.47322085, z: -0.03690779, w: 0.5254164}
+  - id: K_sis_hazir
+    mesh: {fileID: -7208533543980117974, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    armBandage: {fileID: 3908859995800171792, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.0113137085, y: 1.007, z: 0.033941124}
+      rotation: {x: -0.13510774, y: 0.4084175, z: 0.08070505, w: 0.8991261}
+    - name: sirt
+      position: {x: -0.09368458, y: 0.76034, z: -0.018886821}
+      rotation: {x: 0.038705297, y: -0.8028692, z: -0.050310586, w: 0.5927662}
+    - name: kalca_sag
+      position: {x: 0.08366487, y: 0.57838, z: -0.09490787}
+      rotation: {x: -0.01484875, y: -0.9332375, z: -0.019710531, w: -0.35841152}
+    - name: kalca_sol
+      position: {x: -0.03674834, y: 0.56973, z: 0.121714294}
+      rotation: {x: 0.022542944, y: -0.1395719, z: -0.010040526, w: 0.9899044}
+    - name: cikis
+      position: {x: 0.19074206, y: 1.10282, z: -0.12623978}
+      rotation: {x: 0, y: 0.38268346, z: -0, w: 0.92387956}
+  - id: K_sis_sakin
+    mesh: {fileID: -9149417404111496824, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    armBandage: {fileID: 1124194908532638255, guid: 8533d1f89a9c43cd8bf02befc9e42d07, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.012727922, y: 1.011, z: 0.012727922}
+      rotation: {x: -0.17362894, y: 0.40707397, z: 0.07912714, w: 0.8932428}
+    - name: sirt
+      position: {x: -0.058845427, y: 0.763, z: -0.073326975}
+      rotation: {x: 0, y: -0.94264144, z: -0, w: 0.33380708}
+    - name: kalca_sag
+      position: {x: 0.11108647, y: 0.585, z: -0.061207164}
+      rotation: {x: 0, y: 0.85723984, z: -0, w: 0.5149173}
+    - name: kalca_sol
+      position: {x: -0.07607055, y: 0.585, z: 0.10148396}
+      rotation: {x: 0, y: -0.30915096, z: -0, w: 0.95101297}
+  - id: E_levye_hazir
+    mesh: {fileID: 2871647628334418074, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    armBandage: {fileID: 3490059191081629687, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.021467762, y: 1.00721, z: 0.039626263}
+      rotation: {x: -0.15164459, y: 0.26678056, z: 0.0059495177, w: 0.9517335}
+    - name: sirt
+      position: {x: -0.08409621, y: 0.75821, z: -0.03714432}
+      rotation: {x: -0.07010274, y: -0.83064747, z: 0.0046261847, w: 0.5523487}
+    - name: kalca_sag
+      position: {x: 0.0996667, y: 0.55978, z: -0.08657108}
+      rotation: {x: -0.030682981, y: -0.9132554, z: 0.020689828, w: -0.4057033}
+    - name: kalca_sol
+      position: {x: -0.051724862, y: 0.57364, z: 0.13090667}
+      rotation: {x: -0.01326689, y: -0.1901438, z: -0.034547016, w: 0.98105854}
+    - name: cikis
+      position: {x: 0.24591053, y: 1.09224, z: -0.3279915}
+      rotation: {x: 0, y: 0.38268346, z: -0, w: 0.92387956}
+  - id: E_levye_vurus
+    mesh: {fileID: 2972543916327381992, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    armBandage: {fileID: 5796807462076658820, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.093012825, y: 0.9747, z: 0.10209208}
+      rotation: {x: -0.0891766, y: 0.36481413, z: 0.035127662, w: 0.92613405}
+    - name: sirt
+      position: {x: 0.0038254478, y: 0.77301, z: -0.039520197}
+      rotation: {x: -0.0010663372, y: -0.9658153, z: -0.19374278, w: 0.17223078}
+    - name: kalca_sag
+      position: {x: 0.13768075, y: 0.55755, z: -0.028135778}
+      rotation: {x: 0.07221773, y: 0.8066058, z: 0.030666538, w: 0.58585936}
+    - name: kalca_sol
+      position: {x: -0.0897672, y: 0.55755, z: 0.10851968}
+      rotation: {x: 0.0461082, y: -0.3896559, z: -0.06348131, w: 0.9176124}
+    - name: cikis
+      position: {x: 0.42816728, y: 0.58252, z: 0.20200627}
+      rotation: {x: 0, y: 0.38268346, z: -0, w: 0.92387956}
+  - id: E_levye_sakin
+    mesh: {fileID: 937544148087960902, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    armBandage: {fileID: 2090653932029437040, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.0100409165, y: 1.03972, z: 0.01609375}
+      rotation: {x: -0.1822068, y: 0.29391468, z: 0.08488739, w: 0.9344565}
+    - name: sirt
+      position: {x: -0.0857367, y: 0.78354, z: -0.05715544}
+      rotation: {x: -0.031232746, y: -0.8943892, z: 0.015572111, w: 0.44592598}
+    - name: kalca_sag
+      position: {x: 0.09596146, y: 0.60794, z: -0.07527152}
+      rotation: {x: 0.007855211, y: -0.8983083, z: -0.034003932, w: -0.43797752}
+    - name: kalca_sol
+      position: {x: -0.07062583, y: 0.58943, z: 0.13044706}
+      rotation: {x: 0.031369627, y: -0.22495155, z: 0.015294459, w: 0.97374475}
+  - id: E_emp_hazir
+    mesh: {fileID: 4988688312549646291, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    armBandage: {fileID: -4491378659746176196, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.027237752, y: 1.01737, z: 0.04842267}
+      rotation: {x: -0.14243, y: 0.1754689, z: 0.08833497, w: 0.97011405}
+    - name: sirt
+      position: {x: -0.050628845, y: 0.78094, z: -0.14055869}
+      rotation: {x: 0.016169095, y: -0.9818206, z: -0.05620581, w: 0.18057638}
+    - name: kalca_sag
+      position: {x: 0.12848838, y: 0.57688, z: -0.043479998}
+      rotation: {x: 0.024269454, y: 0.8189524, z: 0.009809533, w: 0.5732641}
+    - name: kalca_sol
+      position: {x: -0.09405227, y: 0.57688, z: 0.101038486}
+      rotation: {x: 0.015011454, y: -0.37460896, z: -0.021445045, w: 0.9268133}
+    - name: cikis
+      position: {x: 0.04272339, y: 0.82644, z: 0.3480238}
+      rotation: {x: 0, y: 0.38268346, z: -0, w: 0.92387956}
+  - id: E_emp_sakin
+    mesh: {fileID: 1675965526326109587, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    armBandage: {fileID: -7650660378545381979, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.014467405, y: 1.03362, z: 0.017493822}
+      rotation: {x: -0.19998053, y: 0.40590793, z: 0.062373687, w: 0.889582}
+    - name: sirt
+      position: {x: -0.073609814, y: 0.7844, z: -0.14830858}
+      rotation: {x: 0.012524663, y: -0.967929, z: -0.021262914, w: 0.25000894}
+    - name: kalca_sag
+      position: {x: 0.13284415, y: 0.59001, z: -0.060436416}
+      rotation: {x: 0.006256594, y: 0.82899004, z: -0.016292136, w: 0.55899096}
+    - name: kalca_sol
+      position: {x: -0.084386125, y: 0.59927, z: 0.09166932}
+      rotation: {x: -0.014470003, y: -0.35844496, z: -0.009757099, w: 0.93338776}
+  - id: E_kanca_hazir
+    mesh: {fileID: 3833889484134301080, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    armBandage: {fileID: 6309725735070053373, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.0065053822, y: 1.01534, z: 0.045848805}
+      rotation: {x: -0.1338822, y: 0.42242518, z: 0.10245232, w: 0.89058185}
+    - name: sirt
+      position: {x: -0.09869797, y: 0.76473, z: -0.017564533}
+      rotation: {x: 0.04667156, y: -0.8127154, z: -0.054675233, w: 0.57820934}
+    - name: kalca_sag
+      position: {x: 0.09284312, y: 0.58661, z: -0.09780701}
+      rotation: {x: -0.01176307, y: -0.92630255, z: -0.037194863, w: -0.3747557}
+    - name: kalca_sol
+      position: {x: -0.044045683, y: 0.56812, z: 0.12875707}
+      rotation: {x: 0.038886767, y: -0.15705615, z: -0.0031055952, w: 0.9868189}
+    - name: cikis
+      position: {x: 0.290034, y: 1.20402, z: -0.16346188}
+      rotation: {x: 0, y: 0.38268346, z: -0, w: 0.92387956}
+  - id: E_kanca_ceker
+    mesh: {fileID: -1852436307674230138, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    armBandage: {fileID: 2069549013912711635, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    anchors:
+    - name: bas
+      position: {x: -0.051081393, y: 0.98079, z: -0.04805498}
+      rotation: {x: -0.13450097, y: 0.41013792, z: 0.061295692, w: 0.89996624}
+    - name: sirt
+      position: {x: -0.1516744, y: 0.70503, z: -0.079422235}
+      rotation: {x: 0.08126449, y: -0.7973929, z: 0.08067103, w: 0.5924971}
+    - name: kalca_sag
+      position: {x: 0.05263703, y: 0.55443, z: -0.1318047}
+      rotation: {x: 0.04329344, y: -0.93884647, z: 0.0053218426, w: -0.3415622}
+    - name: kalca_sol
+      position: {x: -0.06782568, y: 0.55443, z: 0.10462352}
+      rotation: {x: -0.014912893, y: -0.121893145, z: 0.040990856, w: 0.9915843}
+    - name: cikis
+      position: {x: 0.23027639, y: 0.77498, z: 0.19599585}
+      rotation: {x: 0, y: 0.38268346, z: -0, w: 0.92387956}
+  - id: E_kanca_sakin
+    mesh: {fileID: -2106249552573460154, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    armBandage: {fileID: -4419233174112247301, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.02483359, y: 1.02753, z: 0.018780757}
+      rotation: {x: -0.19424485, y: 0.32879692, z: 0.022540316, w: 0.92393374}
+    - name: sirt
+      position: {x: -0.08220823, y: 0.78241, z: -0.045212407}
+      rotation: {x: 0.0021765057, y: -0.8782246, z: -0.050799087, w: 0.4755379}
+    - name: kalca_sag
+      position: {x: 0.09923536, y: 0.59521, z: -0.09195217}
+      rotation: {x: 0.0033325043, y: -0.91346365, z: -0.01713112, w: -0.40654588}
+    - name: kalca_sol
+      position: {x: -0.052870374, y: 0.58595, z: 0.12527812}
+      rotation: {x: 0.015944412, y: -0.19091833, z: 0.0070962515, w: 0.9814508}
+  - id: E_kitsiz_hazir
+    mesh: {fileID: 2577574261337497296, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    armBandage: {fileID: 2080573465125805951, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.031833947, y: 1.01635, z: 0.0409132}
+      rotation: {x: -0.16617116, y: 0.39346915, z: 0.053248487, w: 0.9026261}
+    - name: sirt
+      position: {x: -0.07884241, y: 0.77583, z: -0.03675541}
+      rotation: {x: -0.05348635, y: -0.8589163, z: -0.039321966, w: 0.5077951}
+    - name: kalca_sag
+      position: {x: 0.10296889, y: 0.5815, z: -0.08799237}
+      rotation: {x: -0.02197035, y: -0.90572584, z: -0.022510016, w: -0.42269534}
+    - name: kalca_sol
+      position: {x: -0.057006948, y: 0.57225, z: 0.12350327}
+      rotation: {x: 0.026870692, y: -0.20839342, z: -0.016351378, w: 0.9775391}
+  - id: E_kitsiz_sakin
+    mesh: {fileID: 2140553770147385179, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    armBandage: {fileID: -567904773079898651, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.012282445, y: 1.03566, z: 0.015308862}
+      rotation: {x: -0.17259012, y: 0.34315014, z: 0.08314982, w: 0.9195362}
+    - name: sirt
+      position: {x: -0.06301735, y: 0.7805, z: -0.07817773}
+      rotation: {x: -0.024824345, y: -0.9479987, z: 0.008306093, w: 0.317196}
+    - name: kalca_sag
+      position: {x: 0.11296031, y: 0.60361, z: -0.053294636}
+      rotation: {x: -0.008526133, y: 0.84783214, z: 0.024749804, w: 0.5296182}
+    - name: kalca_sol
+      position: {x: -0.0929704, y: 0.58972, z: 0.11346235}
+      rotation: {x: 0.02220117, y: -0.3255898, z: 0.013868661, w: 0.9451487}
+  - id: E_sandik
+    mesh: {fileID: -8997351552002358972, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    armBandage: {fileID: 2463411646938017230, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    anchors:
+    - name: bas
+      position: {x: -0.0014990664, y: 1.02346, z: -0.0014990664}
+      rotation: {x: -0.12857899, y: 0.3789592, z: 0.053259164, w: 0.91488844}
+    - name: sirt
+      position: {x: -0.08117586, y: 0.75942, z: -0.08117586}
+      rotation: {x: 0.020028014, y: -0.9226134, z: 0.048351903, w: 0.382159}
+    - name: kalca_sag
+      position: {x: 0.11069757, y: 0.588, z: -0.07694029}
+      rotation: {x: 0.025161922, y: -0.8743884, z: 0.0072188023, w: -0.48452008}
+    - name: kalca_sol
+      position: {x: -0.07694029, y: 0.588, z: 0.11069757}
+      rotation: {x: -0.012687712, y: -0.27567852, z: 0.022896703, w: 0.9608934}
+    - name: yuk
+      position: {x: 0.15273507, y: 0.623, z: 0.15273507}
+      rotation: {x: 0, y: 0.38268346, z: -0, w: 0.92387956}
+  - id: E_sirtlayan
+    mesh: {fileID: -6148986427148611015, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    armBandage: {fileID: 5985424259719496234, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.078503, y: 0.98486, z: 0.08455583}
+      rotation: {x: -0.08854994, y: 0.38092163, z: 0.036678586, w: 0.9196262}
+    - name: sirt
+      position: {x: -0.046308424, y: 0.78399, z: -0.046308424}
+      rotation: {x: -0.06645224, y: -0.90984374, z: -0.1604299, w: 0.37686962}
+    - name: kalca_sag
+      position: {x: 0.10751559, y: 0.56823, z: -0.08012227}
+      rotation: {x: -0.06705153, y: -0.8725574, z: -0.019236898, w: -0.48350558}
+    - name: kalca_sol
+      position: {x: -0.08012227, y: 0.56823, z: 0.10751559}
+      rotation: {x: 0.033810023, y: -0.27510104, z: -0.061015166, w: 0.9588814}
+    - name: sirtta
+      position: {x: -0.008485281, y: 0.016, z: -0.008485281}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+  - id: E_sirtta
+    mesh: {fileID: 5495639997602505614, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    armBandage: {fileID: -5621278271025739433, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.16585897, y: 0.85887, z: -0.21546958}
+      rotation: {x: -0.27677244, y: 0.16877744, z: -0.82063824, w: 0.47059983}
+    - name: sirt
+      position: {x: -0.06749334, y: 1.01861, z: -0.11403511}
+      rotation: {x: -0.7318965, y: -0.4032649, z: -0.118615784, w: 0.53631634}
+    - name: kalca_sag
+      position: {x: -0.2517583, y: 0.84184, z: -0.0062932502}
+      rotation: {x: -0.53011525, y: -0.69823354, z: 0.47851214, w: 0.04973842}
+    - name: kalca_sol
+      position: {x: -0.07679179, y: 0.95401, z: 0.1586889}
+      rotation: {x: -0.34717378, y: 0.20534359, z: -0.62407243, w: 0.6692071}
+  - id: E_dustu
+    mesh: {fileID: -3931203382422533559, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    armBandage: {fileID: -2002331264661160174, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.2761959, y: 0.20863, z: -0.2413214}
+      rotation: {x: -0.49484068, y: -0.028416906, z: -0.5524391, w: 0.67017627}
+    - name: sirt
+      position: {x: 0.03848782, y: 0.1186, z: -0.123934604}
+      rotation: {x: -0.4899707, y: -0.6979891, z: 0.52071583, w: -0.03993722}
+    - name: kalca_sag
+      position: {x: 0.030044967, y: 0.12922, z: 0.1339331}
+      rotation: {x: -0.12268955, y: 0.40566137, z: -0.6963818, w: 0.57917064}
+    - name: kalca_sol
+      position: {x: -0.11781106, y: 0.29259, z: -0.013922933}
+      rotation: {x: -0.70614266, y: -0.47322085, z: -0.03690779, w: 0.5254164}
+  - id: E_dinamit_hazir
+    mesh: {fileID: 3167045956884249670, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    armBandage: {fileID: 7032431864322051620, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.012614785, y: 1.02753, z: 0.036826123}
+      rotation: {x: -0.13510774, y: 0.4084175, z: 0.08070505, w: 0.8991261}
+    - name: sirt
+      position: {x: -0.099610135, y: 0.77492, z: -0.020216184}
+      rotation: {x: 0.038705297, y: -0.8028692, z: -0.050310586, w: 0.5927662}
+    - name: kalca_sag
+      position: {x: 0.08951972, y: 0.58607, z: -0.10158296}
+      rotation: {x: -0.01484875, y: -0.9332375, z: -0.019710531, w: -0.35841152}
+    - name: kalca_sol
+      position: {x: -0.03933635, y: 0.57682, z: 0.13019957}
+      rotation: {x: 0.022542944, y: -0.1395719, z: -0.010040526, w: 0.9899044}
+    - name: cikis
+      position: {x: 0.20479934, y: 1.12334, z: -0.13987279}
+      rotation: {x: 0, y: 0.38268346, z: -0, w: 0.92387956}
+  - id: E_dinamit_sakin
+    mesh: {fileID: 4225956427626109154, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    armBandage: {fileID: 8919985701639788718, guid: aebaabe6acbe4143b3d3ffd2f1144287, type: 3}
+    anchors:
+    - name: bas
+      position: {x: 0.014523974, y: 1.03159, z: 0.014523974}
+      rotation: {x: -0.17362894, y: 0.40707397, z: 0.07912714, w: 0.8932428}
+    - name: sirt
+      position: {x: -0.062550664, y: 0.77746, z: -0.077923164}
+      rotation: {x: 0, y: -0.94264144, z: -0, w: 0.33380708}
+    - name: kalca_sag
+      position: {x: 0.11886465, y: 0.59262, z: -0.06549223}
+      rotation: {x: 0, y: 0.85723984, z: -0, w: 0.5149173}
+    - name: kalca_sol
+      position: {x: -0.08139506, y: 0.59262, z: 0.10859039}
+      rotation: {x: 0, y: -0.30915096, z: -0, w: 0.95101297}
+  heads:
+  - id: abe
+    mesh: {fileID: -1356621694591205945, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 7213080409930780978, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: adam
+    mesh: {fileID: 5098994591384214173, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 4200687932947049134, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: agnes
+    mesh: {fileID: 614814073408204284, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -92558592696904159, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: albert
+    mesh: {fileID: 221641421828702215, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -685759520502167181, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: alice
+    mesh: {fileID: -4840084092868913123, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 4705709998718341719, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: amy
+    mesh: {fileID: -4285059783279157576, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 680444697375630637, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: ann
+    mesh: {fileID: -1577183052985994918, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -7729322088753307902, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: ben
+    mesh: {fileID: 7851526900538730196, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -880067625935636683, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: bernard
+    mesh: {fileID: -4363378367317460640, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 4106989662839137189, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: beth
+    mesh: {fileID: -716582906029652928, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -7075502932628459264, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: carl
+    mesh: {fileID: 8042354505197385460, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -8697481990930212367, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: clara
+    mesh: {fileID: -6986566462819970530, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 3033748316928300871, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: cole
+    mesh: {fileID: -1357729336556516940, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -5701916216691165758, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: daisy
+    mesh: {fileID: 146042873806733891, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -8576136569133966289, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: dale
+    mesh: {fileID: -136428707032992981, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -4694153114553908141, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: dean
+    mesh: {fileID: 8444422547609268602, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -796365141417267306, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: doris
+    mesh: {fileID: -1282379935454556792, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -3035204661055498122, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: edith
+    mesh: {fileID: 4183907731133311089, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -5633949272345691541, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: eli
+    mesh: {fileID: -4909089662595578001, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 4075185516480140838, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: elsie
+    mesh: {fileID: 5455307651409576482, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 2931182804961820457, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: eve
+    mesh: {fileID: -6325504607365509063, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 24372943291141981, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: fay
+    mesh: {fileID: 1527772574069115835, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 6599819242020651061, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: felix
+    mesh: {fileID: 2530577346991607262, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -3023598462282689683, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: frank
+    mesh: {fileID: 5185302140351328460, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 8991276111039093297, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: glen
+    mesh: {fileID: 1053458720534690928, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -353889099175641923, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: grace
+    mesh: {fileID: -4834499330879509089, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -4054200820427855659, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: grant
+    mesh: {fileID: 2576625377941435974, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 2867448044175802262, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: greta
+    mesh: {fileID: 98653026107326600, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -2536317292493430598, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: gus
+    mesh: {fileID: 5755692650980945160, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 5660525416369369734, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: harold
+    mesh: {fileID: 2905665354384683285, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -419116995101037528, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: hazel
+    mesh: {fileID: 4255249965993593353, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -6259949430645113633, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: holly
+    mesh: {fileID: -2721780499432683363, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -4006672729357089315, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: hugo
+    mesh: {fileID: 572669991569337133, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -5174649907617642748, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: iris
+    mesh: {fileID: -3023790236611894977, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -3546257983140378152, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: isimsiz_e
+    mesh: {fileID: -338095893343548524, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -676106291317397184, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: isimsiz_k
+    mesh: {fileID: 2212023263634431745, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -5812188759817080606, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: ivy
+    mesh: {fileID: 1834633902942392098, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 207831936670886600, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: jack
+    mesh: {fileID: -7425182561072043287, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 8048568694649827028, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: joan
+    mesh: {fileID: 4864146122755221725, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -2579740118351365802, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: joel
+    mesh: {fileID: -8753774561575607913, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 6338888380466935302, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: june
+    mesh: {fileID: -3966065645323108669, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 5126184912595110861, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: kate
+    mesh: {fileID: 8242816102026101301, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -6217739089483191869, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: lena
+    mesh: {fileID: -5442385249968997671, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -7217300985521818421, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: leo
+    mesh: {fileID: 4218217254970222116, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 4501326684289234830, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: lily
+    mesh: {fileID: 5284684842092188238, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 3773524010041973940, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: lucy
+    mesh: {fileID: -1923195996204545879, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -335649859957420305, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: luke
+    mesh: {fileID: -9021573016792175731, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 5109290861129428690, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: mabel
+    mesh: {fileID: 8476672303546986373, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 1103731964050729181, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: margot
+    mesh: {fileID: -494298226323579216, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 4396901545749616488, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: maya
+    mesh: {fileID: -643704412351333705, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 8629605125111124001, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: miles
+    mesh: {fileID: 4204485635985078115, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 7791913750776479398, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: milo
+    mesh: {fileID: 1681946480052295119, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -1992611442217856070, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: mona
+    mesh: {fileID: 4674889899935532540, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -2792939122803217249, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: nate
+    mesh: {fileID: 238440731019817158, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 8680679708144878107, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: neil
+    mesh: {fileID: 6168771133193362119, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 8088986238533235014, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: nell
+    mesh: {fileID: 8806380796810115936, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -4427618006220238618, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: nora
+    mesh: {fileID: 1580357721511418388, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 1306047364261660636, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: olive
+    mesh: {fileID: -8859873729770047400, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -9142707205244223911, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: owen
+    mesh: {fileID: -3364580672482322338, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -7499347529456740871, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: paula
+    mesh: {fileID: 7570188633784207384, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -5251625048955471704, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: pearl
+    mesh: {fileID: 5615009124464742938, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 2977485773526871527, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: quinn
+    mesh: {fileID: -7742675150176458428, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -2368735230284063606, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: ray
+    mesh: {fileID: 924916122942185970, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 4853591674999192834, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: rex
+    mesh: {fileID: -4865445717073396869, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 9153018517993463789, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: robin
+    mesh: {fileID: 3841473677200492835, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -6192679703902833014, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: rose
+    mesh: {fileID: 8226969822159741402, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 8849662452759281494, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: roy
+    mesh: {fileID: -6869619198014236310, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -4541946413693121677, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: ruth
+    mesh: {fileID: -6871186572307874473, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -5621664677525465377, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: sam
+    mesh: {fileID: 5675413234019087062, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 6185136776093510887, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: simon
+    mesh: {fileID: 6131526491108080916, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -9162884458766071630, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: ted
+    mesh: {fileID: 4399809035420189477, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -1574544498870628042, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: theo
+    mesh: {fileID: -1438714050187601010, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 6303101996704388350, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: tina
+    mesh: {fileID: -9000821973394871087, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 3147234230320256811, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: victor
+    mesh: {fileID: -2741295587586649598, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -9019139090348660699, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: walter
+    mesh: {fileID: -7262062340926970284, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: 8881989008886193575, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  - id: wendy
+    mesh: {fileID: -7957393371490621495, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+    bandage: {fileID: -7300029993885131984, guid: 49eb1f77075f49289c0adccc9fd98b87, type: 3}
+  kits:
+  - id: levye
+    anchor: sirt
+    mesh: {fileID: -4320204194841346864, guid: 0ad857dccf194b9d9faa7804127f7c39, type: 3}
+  - id: emp
+    anchor: kalca_sag
+    mesh: {fileID: -7913932278245661164, guid: 0ad857dccf194b9d9faa7804127f7c39, type: 3}
+  - id: kanca
+    anchor: kalca_sol
+    mesh: {fileID: -2228959512256538238, guid: 0ad857dccf194b9d9faa7804127f7c39, type: 3}
+  people:
+  - id: abe
+    head: abe
+    build: E
+    skin: 3
+  - id: adam
+    head: adam
+    build: E
+    skin: 2
+  - id: agnes
+    head: agnes
+    build: K
+    skin: 6
+  - id: albert
+    head: albert
+    build: E
+    skin: 3
+  - id: alice
+    head: alice
+    build: K
+    skin: 2
+  - id: amy
+    head: amy
+    build: K
+    skin: 2
+  - id: ann
+    head: ann
+    build: K
+    skin: 1
+  - id: ben
+    head: ben
+    build: E
+    skin: 2
+  - id: bernard
+    head: bernard
+    build: E
+    skin: 5
+  - id: beth
+    head: beth
+    build: K
+    skin: 1
+  - id: carl
+    head: carl
+    build: E
+    skin: 3
+  - id: clara
+    head: clara
+    build: K
+    skin: 1
+  - id: cole
+    head: cole
+    build: E
+    skin: 5
+  - id: daisy
+    head: daisy
+    build: K
+    skin: 3
+  - id: dale
+    head: dale
+    build: E
+    skin: 2
+  - id: dean
+    head: dean
+    build: E
+    skin: 4
+  - id: doris
+    head: doris
+    build: K
+    skin: 1
+  - id: edith
+    head: edith
+    build: K
+    skin: 3
+  - id: eli
+    head: eli
+    build: E
+    skin: 4
+  - id: elsie
+    head: elsie
+    build: K
+    skin: 1
+  - id: eve
+    head: eve
+    build: K
+    skin: 4
+  - id: fay
+    head: fay
+    build: K
+    skin: 5
+  - id: felix
+    head: felix
+    build: E
+    skin: 1
+  - id: frank
+    head: frank
+    build: E
+    skin: 3
+  - id: glen
+    head: glen
+    build: E
+    skin: 2
+  - id: grace
+    head: grace
+    build: K
+    skin: 6
+  - id: grant
+    head: grant
+    build: E
+    skin: 3
+  - id: greta
+    head: greta
+    build: K
+    skin: 4
+  - id: gus
+    head: gus
+    build: E
+    skin: 3
+  - id: harold
+    head: harold
+    build: E
+    skin: 4
+  - id: hazel
+    head: hazel
+    build: K
+    skin: 1
+  - id: holly
+    head: holly
+    build: K
+    skin: 1
+  - id: hugo
+    head: hugo
+    build: E
+    skin: 3
+  - id: iris
+    head: iris
+    build: K
+    skin: 4
+  - id: ivy
+    head: ivy
+    build: K
+    skin: 1
+  - id: jack
+    head: jack
+    build: E
+    skin: 2
+  - id: joan
+    head: joan
+    build: K
+    skin: 5
+  - id: joel
+    head: joel
+    build: E
+    skin: 2
+  - id: june
+    head: june
+    build: K
+    skin: 1
+  - id: kate
+    head: kate
+    build: K
+    skin: 1
+  - id: lena
+    head: lena
+    build: K
+    skin: 1
+  - id: leo
+    head: leo
+    build: E
+    skin: 2
+  - id: lily
+    head: lily
+    build: K
+    skin: 3
+  - id: lucy
+    head: lucy
+    build: K
+    skin: 1
+  - id: luke
+    head: luke
+    build: E
+    skin: 2
+  - id: mabel
+    head: mabel
+    build: K
+    skin: 1
+  - id: margot
+    head: margot
+    build: K
+    skin: 2
+  - id: maya
+    head: maya
+    build: K
+    skin: 4
+  - id: miles
+    head: miles
+    build: E
+    skin: 4
+  - id: milo
+    head: milo
+    build: E
+    skin: 2
+  - id: mona
+    head: mona
+    build: K
+    skin: 3
+  - id: nate
+    head: nate
+    build: E
+    skin: 2
+  - id: neil
+    head: neil
+    build: E
+    skin: 2
+  - id: nell
+    head: nell
+    build: K
+    skin: 1
+  - id: nora
+    head: nora
+    build: K
+    skin: 1
+  - id: olive
+    head: olive
+    build: K
+    skin: 5
+  - id: owen
+    head: owen
+    build: E
+    skin: 2
+  - id: paula
+    head: paula
+    build: K
+    skin: 2
+  - id: pearl
+    head: pearl
+    build: K
+    skin: 5
+  - id: quinn
+    head: quinn
+    build: E
+    skin: 1
+  - id: ray
+    head: ray
+    build: E
+    skin: 7
+  - id: rex
+    head: rex
+    build: E
+    skin: 3
+  - id: robin
+    head: robin
+    build: K
+    skin: 2
+  - id: rose
+    head: rose
+    build: K
+    skin: 1
+  - id: roy
+    head: roy
+    build: E
+    skin: 2
+  - id: ruth
+    head: ruth
+    build: K
+    skin: 4
+  - id: sam
+    head: sam
+    build: E
+    skin: 2
+  - id: simon
+    head: simon
+    build: E
+    skin: 2
+  - id: ted
+    head: ted
+    build: E
+    skin: 2
+  - id: theo
+    head: theo
+    build: E
+    skin: 2
+  - id: tina
+    head: tina
+    build: K
+    skin: 6
+  - id: victor
+    head: victor
+    build: E
+    skin: 3
+  - id: walter
+    head: walter
+    build: E
+    skin: 3
+  - id: wendy
+    head: wendy
+    build: K
+    skin: 2
+  units:
+  - id: tek
+    head: isimsiz_e
+    build: E
+    skin: 3
+  - id: emp
+    head: isimsiz_k
+    build: K
+    skin: 3
+  - id: ana
+    head: isimsiz_k
+    build: K
+    skin: 3
+  - id: maden
+    head: isimsiz_e
+    build: E
+    skin: 3
+  - id: duman
+    head: isimsiz_k
+    build: K
+    skin: 3
+  unknown:
+    id: bilinmeyen
+    head: isimsiz_e
+    build: E
+    skin: 3

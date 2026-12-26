@@ -56,7 +56,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(reward.View.RestAnchor.IsChildOf(ShiftPlayKit.Tray.transform), "kâğıdın çapası EVRAK tepsisinde");
             Assert.IsNotNull(reward.View.DoorAnchor, "kâğıdın kapı çapası bağlı");
             Assert.AreEqual("Sunucu ödülü kapıda", reward.View.DoorAnchor.name, "kâğıdın kapı çapası çekmecede");
-            Assert.AreEqual("Tabla", reward.View.DoorAnchor.parent.name, "çapa çekmecenin tablasında");
+            Assert.IsTrue(reward.View.DoorAnchor.IsChildOf(ShiftPlayKit.Drawer.Drawer.transform), "çapa çekmecenin tablasında");
             Assert.AreSame(AdmissionPlayKit.Admission, ShiftPlayKit.Get<SiginakAdmission>(reward, "admission"), "SiginakServerReward.admission");
         }
 
@@ -263,7 +263,7 @@ namespace Corrigible.Desk.Tests
                 "Esc kâğıdı çekmeceye koymadı (" + Reward.View.State + ")");
             yield return BoardPlayKit.Frames(2);
             Assert.IsFalse(tray.AttentionLit, "EVRAK ışığı sönük");
-            Assert.AreEqual(PassDrawer.Lamp.Amber, ShiftPlayKit.Drawer.LampState, "çekmecenin lambası belgeyi gösterir");
+            Assert.That(ShiftPlayKit.Drawer.State, Is.EqualTo(DocDrawerState.Open).Or.EqualTo(DocDrawerState.DocWaiting), "çekmecenin ışığı belgeyi gösterir");
             var mark = ShiftPlayKit.Mark();
             Sim.S.Ending = "silme";
             yield return BoardPlayKit.Frames(3);
@@ -273,7 +273,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsFalse(Reward.InTray);
             Assert.IsFalse(tray.AttentionLit, "EVRAK ışığı sönük");
             Assert.IsNull(ShiftPlayKit.TrayTarget.TitleOverride, "EVRAK etiketi tepsinin kendisi");
-            Assert.AreEqual(PassDrawer.Lamp.Off, ShiftPlayKit.Drawer.LampState, "çekmecenin lambası söndü");
+            Assert.AreEqual(DocDrawerState.Empty, ShiftPlayKit.Drawer.State, "çekmecenin ışığı söndü");
             ShiftPlayKit.AssertUnchanged(mark, "son ekran komut yazmaz");
 
             // Eldeyken: oyun geri açılır (kurulum), kâğıt ele gelir, son yazılınca gizlenir ve masa kilidi kalkar

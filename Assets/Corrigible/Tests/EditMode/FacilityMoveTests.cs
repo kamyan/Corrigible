@@ -55,7 +55,7 @@ namespace Corrigible.Tests
         public void Kinds_AndCosts()
         {
             CollectionAssert.AreEqual(new[] { "pusu", "kosu", "tasi", "birak", "firlat", "ortak", "menfez" }, Baskin.ActionKinds);
-            Assert.AreEqual(Baskin.ActionCost.Ability, Baskin.CostOf(Baskin.ActAmbush));
+            Assert.AreEqual(Baskin.ActionCost.Free, Baskin.CostOf(Baskin.ActAmbush), "kurmak bedava; tetiklenirse sonraki turun kiti");
             Assert.AreEqual(Baskin.ActionCost.Ability, Baskin.CostOf(Baskin.ActThrow));
             Assert.AreEqual(Baskin.ActionCost.Ability, Baskin.CostOf(Baskin.ActJoint));
             Assert.AreEqual(Baskin.ActionCost.MoveAndAbility, Baskin.CostOf(Baskin.ActRush));
@@ -69,10 +69,10 @@ namespace Corrigible.Tests
         public void MoveRules_FromBalance()
         {
             var d = MoveRules.From(null);
-            Assert.AreEqual((4, 3, 2, 3, 1), (d.AmbushRange, d.RushRun, d.RushPush, d.ThrowRange, d.DragCost));
-            var b = new Balance { facilityAmbushRange = 5, facilityRushRun = 2, facilityRushPush = 1, facilityThrowRange = 4, facilityDragMoveCost = 0 };
+            Assert.AreEqual((0, 3, 2, 3, 1), (d.AmbushDamage, d.RushRun, d.RushPush, d.ThrowRange, d.DragCost));
+            var b = new Balance { facilitySightDamage = 5, facilityRushRun = 2, facilityRushPush = 1, facilityThrowRange = 4, facilityDragMoveCost = 0 };
             var m = MoveRules.From(b);
-            Assert.AreEqual((5, 2, 1, 4, 0), (m.AmbushRange, m.RushRun, m.RushPush, m.ThrowRange, m.DragCost));
+            Assert.AreEqual((0, 2, 1, 4, 0), (m.AmbushDamage, m.RushRun, m.RushPush, m.ThrowRange, m.DragCost));
             // Oda kurulumu dengeden taşır; tahtalar paylaşır
             var p = Params(Wings[0], 41, 1, false);
             var B = Open(p, new List<RoomReport>(), new Balance { liberationRegionEvents = false, facilityThrowRange = 5 });
@@ -111,7 +111,7 @@ namespace Corrigible.Tests
             Assert.IsFalse(Baskin.CanAction(H, c, Baskin.ActRush), "koşu yürüyüş ister");
             Assert.IsTrue(Baskin.CanAction(H, c, Baskin.ActCarry), "sırtlama yürüyüş istemez");
             c.Acted = true;
-            foreach (var kind in Baskin.ActionKinds) Assert.IsFalse(Baskin.CanAction(H, c, kind), kind);
+            foreach (var kind in Baskin.ActionKinds) Assert.AreEqual(kind == Baskin.ActAmbush, Baskin.CanAction(H, c, kind), kind + " (yalnız pusu hak istemez)");
         }
 
         [Test]
@@ -178,7 +178,7 @@ namespace Corrigible.Tests
             var H = LootTarget();
             var (c, to, _, _) = ThrowLine(H, 4);
             Assert.IsFalse(Baskin.ActionTargets(H, c, Baskin.ActThrow).Any(t => t.X == to.X && t.Y == to.Y), "4 kare: menzil 3");
-            H.Moves = new MoveRules(4, 3, 2, 4, 1);
+            H.Moves = new MoveRules(3, 2, 4, 1);
             Assert.IsTrue(Baskin.ActionTargets(H, c, Baskin.ActThrow).Any(t => t.X == to.X && t.Y == to.Y), "menzil dengeden");
         }
 
@@ -261,13 +261,15 @@ namespace Corrigible.Tests
             StringAssert.DoesNotContain("|B", sig);
             B.CargoX = 3; B.CargoY = 4; B.HoldId = 2; B.HoldX = 5; B.HoldY = 6;
             var u = BySlot(B, 0);
-            u.AmbushDir = 1; u.AmbushX = u.X; u.AmbushY = u.Y;
+            u.Ambush = true;
             string s2 = Baskin.Signature(B);
             StringAssert.Contains("|y34|h2.56", s2);
             StringAssert.DoesNotContain("|B", s2, "büyük sandığın eki kalktı");
-            StringAssert.Contains($"a1{u.X}{u.Y}", s2);
+            Assert.AreNotEqual(s2, SignatureWithout(B, u), "kurulu pusu imzada");
             Assert.IsTrue(s2.EndsWith("|R" + B.Room.Id), "oda eki sonda");
         }
+
+        static string SignatureWithout(Baskin.BState B, Baskin.Unit u) { u.Ambush = false; string s = Baskin.Signature(B); u.Ambush = true; return s; }
 
         /// <summary>Tutuş tur sonunda boşa gider, kaçıştan önce de kaçışta da (eski adları <c>Hold_ClearedAtTurnEndAndPass</c>,
         /// <c>Hold_ClearedAtTurnEnd_NoPassInSingleRoom</c>; GEÇ Ek5-Y5a'da silindi).</summary>
@@ -349,170 +351,194 @@ namespace Corrigible.Tests
             return pv;
         }
 
-        // ---------- Pusu ----------
-        [Test]
-        public void Ambush_TargetsAndCost()
+        // ---------- Pusu (26 Aralık 2026: kişinin kiti, kendi menzilinde) ----------
+        /// <summary>Kadronun kitleri: 0 sabotaj (bitişik), 1 EMP (2–5), 2 kanca (1–5).</summary>
+        static readonly string[] SlotKits = { "sabotaj", "emp", "kanca" };
+
+        static (Baskin.BState B, Baskin.Unit U, Baskin.Pt At, int[] D) Ambusher(int slot)
         {
             var (B, at, d) = EntryLine(4);
-            var u = BySlot(B, 1);
+            B.StillTurns = 99; // makineler yürümez
+            var u = BySlot(B, slot);
+            Assert.AreEqual(SlotKits[slot], Baskin.AmbushKit(u));
             Place(u, at);
-            var t = Baskin.ActionTargets(B, u, Baskin.ActAmbush);
-            var expected = Baskin.Dirs.Select(v => new Baskin.Pt(at.X + v[0], at.Y + v[1]))
-                .Where(p => p.X >= 0 && p.Y >= 0 && p.X < Baskin.N && p.Y < Baskin.N && Baskin.CellAt(B, p.X, p.Y).T != "wall" && Baskin.CellAt(B, p.X, p.Y).O == null
-                    && Baskin.UnitAt(B, p.X, p.Y)?.Side != 'p');
-            CollectionAssert.AreEqual(expected.Select(p => (p.X, p.Y)), t.Select(p => (p.X, p.Y)), "dik komşular, Dirs sırası");
-            var first = Step(at, d, 1);
-            var pv = Act(B, u, Baskin.ActAmbush, first);
-            Assert.AreEqual(Array.FindIndex(Baskin.Dirs, v => v[0] == d[0] && v[1] == d[1]), u.AmbushDir);
-            Assert.AreEqual((at.X, at.Y), (u.AmbushX, u.AmbushY));
-            Assert.IsTrue(u.Acted && u.Moved, "yeteneğin yerine");
-            CollectionAssert.AreEqual(Enumerable.Range(1, 4).Select(k => Step(at, d, k)).Select(p => (p.X, p.Y)), pv.Line.Select(p => (p.X, p.Y)), "önizleme hattı");
-            CollectionAssert.AreEqual(pv.Line.Select(p => (p.X, p.Y)), Baskin.AmbushLine(B, u).Select(p => (p.X, p.Y)));
+            return (B, u, at, d);
+        }
+
+        static bool SetAmbush(Baskin.BState B, Baskin.Unit u) => Baskin.DoAction(B, u.Id, Baskin.ActAmbush, u.X, u.Y);
+
+        [Test]
+        public void Ambush_IsFree_AndCoversTheKitsRange([Values(0, 1, 2)] int slot)
+        {
+            var (B, u, at, d) = Ambusher(slot);
+            CollectionAssert.AreEqual(new[] { (at.X, at.Y) }, Baskin.ActionTargets(B, u, Baskin.ActAmbush).Select(p => (p.X, p.Y)), "tek hedef kendi karesi");
+            var pv = Act(B, u, Baskin.ActAmbush, at);
+            Assert.IsTrue(u.Ambush);
+            Assert.IsFalse(u.Acted || u.Moved, "hak harcamaz");
+            var line = Enumerable.Range(1, 4).Where(k => pv.Line.Any(p => p.X == at.X + d[0] * k && p.Y == at.Y + d[1] * k));
+            CollectionAssert.AreEqual(slot == 0 ? new[] { 1 } : slot == 1 ? new[] { 2, 3, 4 } : new[] { 1, 2, 3, 4 }, line, "kitin normal menzili");
+            CollectionAssert.AreEqual(pv.Line.Select(p => (p.X, p.Y)), Baskin.AmbushTiles(B, u).Select(p => (p.X, p.Y)));
+            Assert.IsFalse(Baskin.CanAction(B, u, Baskin.ActAmbush), "turda bir kez");
             Assert.AreEqual(Loc.F("{0} pusu kurdu.", Baskin.UnitTypes[u.Type].Name), B.Log.Last().Text);
         }
 
-        [Test]
-        public void Ambush_HitsFirstMachineOnLine_ThenCleared([Values(1, 2, 3, 4)] int k)
+        [TestCase(0, 1)] [TestCase(1, 2)] [TestCase(1, 4)] [TestCase(2, 1)] [TestCase(2, 4)]
+        public void Ambush_FiresTheKit_AndSpendsItNextTurn(int slot, int k)
         {
-            var (B, at, d) = EntryLine(4);
-            B.StillTurns = 99; // makineler yürümez: hat kurulan yerinde vurur
-            var u = BySlot(B, 1);
-            Place(u, at);
+            var (B, u, at, d) = Ambusher(slot);
             var e = Foe(B, Step(at, d, k));
-            Assert.IsTrue(Baskin.DoAction(B, u.Id, Baskin.ActAmbush, Step(at, d, 1).X, Step(at, d, 1).Y));
-            int rs = B.Rs;
+            // Aynı kitin oyuncu elinden vuruşu: hasarı (çekerken geçtiği kablo da) ve yeri aynı olmalı
+            var C = B.Clone(); var same = C.Units.First(v => v.Id == e.Id);
+            ApplyAbilityM.Invoke(null, new object[] { C, C.Units.First(v => v.Id == u.Id), e.X, e.Y, SlotKits[slot], 0 });
+            Assert.IsTrue(SetAmbush(B, u));
             Assert.IsTrue(Baskin.EndTurn(B));
-            Assert.AreEqual(4, e.Hp, "pusu 1 hasar");
-            Assert.IsTrue(B.FxList.Any(f => f.K == "ambush-hit" && f.Unit == e.Id && f.N == u.Id));
-            Assert.IsTrue(B.Units.All(v => v.AmbushDir == -1 && v.AmbushX == -1 && v.AmbushY == -1), "hat tur sonunda silinir");
-            Assert.AreNotEqual(rs, B.Rs, "plan çekti");
+            Assert.Less(e.Hp, 5);
+            Assert.AreEqual((same.Hp, same.X, same.Y), (e.Hp, e.X, e.Y), "kitin kendi vuruşu");
+            var hit = B.FxList.Single(f => f.K == "ambush-hit");
+            Assert.AreEqual((e.Id, u.Id, SlotKits[slot]), (hit.Unit, hit.N, hit.Obj));
+            if (slot == 2) Assert.AreEqual(1, Math.Abs(e.X - u.X) + Math.Abs(e.Y - u.Y), "kanca yanına çeker");
+            Assert.IsTrue(u.Acted && u.Fired, "kit bu tur kullanılmış");
+            Assert.IsFalse(u.Moved, "yürüyebilir");
+            Assert.IsTrue(Baskin.CanMove(B, u));
+            Assert.IsFalse(Baskin.CanAct(B, u));
+            Assert.IsTrue(B.Units.All(v => !v.Ambush), "pusu tur sonunda silinir");
+            e.Dead = true;
+            Assert.IsTrue(Baskin.EndTurn(B));
+            Assert.IsFalse(u.Acted || u.Fired, "sonraki tur kit geri gelir");
         }
 
-        [Test]
-        public void Ambush_RangeIsBalance()
+        [TestCase(0, 2)] [TestCase(1, 1)]
+        public void Ambush_OutOfRange_CostsNothing(int slot, int k)
         {
-            var (B, at, d) = EntryLine(4);
-            B.StillTurns = 99;
-            B.Moves = new MoveRules(3, 3, 2, 3, 1);
-            var u = BySlot(B, 1);
-            Place(u, at);
+            var (B, u, at, d) = Ambusher(slot);
+            var e = Foe(B, Step(at, d, k));
+            Assert.IsTrue(SetAmbush(B, u));
+            Assert.IsTrue(Baskin.EndTurn(B));
+            Assert.AreEqual(5, e.Hp);
+            Assert.IsFalse(u.Acted || u.Fired || u.Ambush, "tetiklenmeyen pusunun bedeli yok");
+        }
+
+        /// <summary>Kitini ve yürüyüşünü kullanan da kurar; kuran sonra yürüyebilir, pusu yeni yerinden ateşlenir.</summary>
+        [Test]
+        public void Ambush_AfterTheKit_AndBeforeTheWalk()
+        {
+            var (B, u, at, d) = Ambusher(1);
             var e = Foe(B, Step(at, d, 4));
-            Assert.IsTrue(Baskin.DoAction(B, u.Id, Baskin.ActAmbush, Step(at, d, 1).X, Step(at, d, 1).Y));
-            Assert.AreEqual(3, Baskin.AmbushLine(B, u).Count);
+            u.Acted = u.Moved = true;
+            Assert.IsTrue(Baskin.CanAction(B, u, Baskin.ActAmbush), "hak istemez");
+            Assert.IsTrue(SetAmbush(B, u));
+            u.Acted = u.Moved = false;
+            var to = Step(at, d, 1);
+            Assert.IsTrue(Baskin.DoMove(B, u.Id, to.X, to.Y));
+            Assert.IsTrue(u.Ambush, "yürüyünce kalır");
             Assert.IsTrue(Baskin.EndTurn(B));
-            Assert.AreEqual(5, e.Hp, "4. kare: menzil 3");
+            Assert.AreEqual(4, e.Hp);
         }
 
         [Test]
-        public void Ambush_StopsAtFriendObjectWall([Values("dost", "nesne", "duvar")] string block)
+        public void Ambush_BonusDamage()
         {
-            var (B, at, d) = EntryLine(4);
-            B.StillTurns = 99;
-            var u = BySlot(B, 1);
-            Place(u, at);
+            var (B, u, at, d) = Ambusher(2);
+            B.Moves = new MoveRules(3, 2, 3, 1, ambushDamage: 1);
+            var e = Foe(B, Step(at, d, 3));
+            Assert.IsTrue(SetAmbush(B, u));
+            Assert.IsTrue(Baskin.EndTurn(B));
+            Assert.AreEqual(3, e.Hp, "kanca 1 + pusu 1");
+        }
+
+        [Test]
+        public void Ambush_HookStopsAtFriendObjectWall([Values("dost", "nesne", "duvar")] string block)
+        {
+            var (B, u, at, d) = Ambusher(2);
             var e = Foe(B, Step(at, d, 3));
             var mid = Step(at, d, 2);
-            var friend = BySlot(B, 2);
+            var friend = BySlot(B, 1);
             int friendHp = friend.Hp;
             if (block == "dost") Place(friend, mid);
-            else if (block == "nesne") Baskin.CellAt(B, mid.X, mid.Y).O = new Baskin.Obj { K = "civ", Hp = 1, Max = 1 };
+            else if (block == "nesne") Baskin.CellAt(B, mid.X, mid.Y).O = new Baskin.Obj { K = "rack", Hp = 1, Max = 1 };
             else Baskin.CellAt(B, mid.X, mid.Y).T = "wall";
-            Assert.IsTrue(Baskin.DoAction(B, u.Id, Baskin.ActAmbush, Step(at, d, 1).X, Step(at, d, 1).Y));
+            Assert.IsTrue(SetAmbush(B, u));
             Assert.IsTrue(Baskin.EndTurn(B));
-            Assert.AreEqual(5, e.Hp, block + " hattı keser");
-            Assert.AreEqual(friendHp, friend.Hp, "dost vurulmaz");
+            Assert.AreEqual(5, e.Hp, block + " kancayı keser");
+            Assert.AreEqual((friendHp, (at.X, at.Y)), (friend.Hp, (u.X, u.Y)), "dost vurulmaz, pusucu çekilmez");
+            Assert.IsFalse(u.Fired);
+        }
+
+        /// <summary>EMP engelin üstünden gider ama arkadaşını itecekse atılmaz.</summary>
+        [Test]
+        public void Ambush_EmpOverObstacles_NeverPushesAFriend([Values(false, true)] bool friendBeside)
+        {
+            var (B, u, at, d) = Ambusher(1);
+            var e = Foe(B, Step(at, d, 3));
+            if (friendBeside) Place(BySlot(B, 0), Step(at, d, 2)); else Baskin.CellAt(B, at.X + d[0] * 2, at.Y + d[1] * 2).T = "wall";
+            Assert.IsTrue(SetAmbush(B, u));
+            Assert.IsTrue(Baskin.EndTurn(B));
+            Assert.AreEqual(friendBeside ? 5 : 4, e.Hp);
+            Assert.AreEqual(!friendBeside, u.Fired);
         }
 
         [Test]
-        public void Ambush_TwoLinesHitTwice_KillDropsIntent()
+        public void Ambush_TwoPeopleHitTwice_KillDropsIntent()
         {
-            var (B, at, d) = EntryLine(4);
-            B.StillTurns = 99;
-            var a = BySlot(B, 0); var b = BySlot(B, 1);
-            Place(a, at);
+            var (B, a, at, d) = Ambusher(1);
+            var b = BySlot(B, 2);
             Place(b, Step(at, d, 4));
             var e = Foe(B, Step(at, d, 2), hp: 2);
-            Assert.IsTrue(Baskin.DoAction(B, a.Id, Baskin.ActAmbush, Step(at, d, 1).X, Step(at, d, 1).Y));
-            Assert.IsTrue(Baskin.DoAction(B, b.Id, Baskin.ActAmbush, Step(at, d, 3).X, Step(at, d, 3).Y));
+            Assert.IsTrue(SetAmbush(B, a));
+            Assert.IsTrue(SetAmbush(B, b));
             Assert.IsTrue(Baskin.EndTurn(B));
-            Assert.IsTrue(e.Dead, "iki hat ayrı ayrı vurur");
+            Assert.IsTrue(e.Dead, "iki pusu ayrı ayrı vurur");
             Assert.AreEqual(2, B.FxList.Count(f => f.K == "ambush-hit"));
             Assert.IsFalse(Baskin.Intents(B).Any(i => i.Unit == e.Id), "ölen makinenin niyeti düşer");
             Assert.AreEqual("player", B.Phase);
         }
 
         [Test]
-        public void Ambush_OwnerOffBoard_NoFire()
+        public void Ambush_OwnerDownOrInCloud_NoFire([Values(false, true)] bool cloud)
         {
-            var (B, at, d) = EntryLine(4);
-            B.StillTurns = 99;
-            var u = BySlot(B, 1);
-            Place(u, at);
+            var (B, u, at, d) = Ambusher(1);
             var e = Foe(B, Step(at, d, 2));
-            Assert.IsTrue(Baskin.DoAction(B, u.Id, Baskin.ActAmbush, Step(at, d, 1).X, Step(at, d, 1).Y));
-            Down(B, u);
-            Assert.IsTrue(Baskin.EndTurn(B));
-            Assert.AreEqual(5, e.Hp, "düşenin hattı ateşlenmez");
-            Assert.AreEqual(-1, u.AmbushDir);
+            Assert.IsTrue(SetAmbush(B, u));
+            if (cloud) { B.Ev = new Baskin.EvState { Id = "bulut" }; Baskin.CellAt(B, at.X, at.Y).Cloud = true; } else Down(B, u);
+            Assert.IsEmpty(Baskin.AmbushTiles(B, u));
+            if (!cloud) { Assert.IsTrue(Baskin.EndTurn(B)); Assert.AreEqual(5, e.Hp, "düşenin pususu ateşlenmez"); Assert.IsFalse(u.Ambush); }
         }
 
         [Test]
-        public void Ambush_NotFromCloud()
+        public void Ambush_NeedsAKitThatStrikes_AndEmptyHands()
         {
-            var (B, at, _) = EntryLine(4);
-            var u = BySlot(B, 1);
-            Place(u, at);
-            Assert.IsNotEmpty(Baskin.ActionTargets(B, u, Baskin.ActAmbush));
-            B.Ev = new Baskin.EvState { Id = "bulut" };
-            Baskin.CellAt(B, at.X, at.Y).Cloud = true;
-            Assert.IsEmpty(Baskin.ActionTargets(B, u, Baskin.ActAmbush), "buluttan pusu kurulmaz");
-        }
-
-        /// <summary>İlk karesinde ayakta ekip uzmanı duran ya da bulutlu yön pusu hedefi değildir (hat orada biterdi); makine ve gövde
-        /// ilk kareyi kapatmaz.</summary>
-        [Test]
-        public void Ambush_NotTowardFriendOrCloud([Values("dost", "bulut", "makine", "govde")] string first)
-        {
-            var (B, at, d) = EntryLine(4);
-            var u = BySlot(B, 1);
-            Place(u, at);
-            var t = Step(at, d, 1);
-            bool Offered() => Baskin.ActionTargets(B, u, Baskin.ActAmbush).Any(q => q.X == t.X && q.Y == t.Y);
-            Assert.IsTrue(Offered());
-            var friend = BySlot(B, 2);
-            if (first == "dost") Place(friend, t);
-            else if (first == "bulut") { B.Ev = new Baskin.EvState { Id = "bulut" }; Baskin.CellAt(B, t.X, t.Y).Cloud = true; }
-            else if (first == "makine") Foe(B, t);
-            else { Place(friend, t); Down(B, friend); }
-            bool offered = first == "makine" || first == "govde";
-            Assert.AreEqual(offered, Offered(), first);
-            Assert.AreEqual(offered, Baskin.DoAction(B, u.Id, Baskin.ActAmbush, t.X, t.Y), first);
+            var (B, u, _, _) = Ambusher(0);
+            var friend = BySlot(B, 1);
+            u.Carry = friend.Id;
+            Assert.IsFalse(Baskin.CanAction(B, u, Baskin.ActAmbush), "taşırken yalnız yürür");
+            u.Carry = 0;
+            Assert.IsTrue(Baskin.CanAction(B, u, Baskin.ActAmbush));
+            u.Type = Baskin.FieldType; u.Abilities = null; // kitsiz ekip üyesi
+            Assert.IsNull(Baskin.AmbushKit(u));
+            Assert.IsFalse(Baskin.CanAction(B, u, Baskin.ActAmbush), "vuran kit yok");
         }
 
         [Test]
         public void Ambush_MachineAiBlind_NoRngDraw()
         {
-            var (B, at, d) = EntryLine(4);
-            var u = BySlot(B, 1);
-            Place(u, at);
+            var (B, u, at, d) = Ambusher(1);
+            B.StillTurns = 0;
             var e = Foe(B, Step(at, d, 3));
             var C = B.Clone();
-            Assert.IsTrue(Baskin.DoAction(B, u.Id, Baskin.ActAmbush, Step(at, d, 1).X, Step(at, d, 1).Y));
+            Assert.IsTrue(SetAmbush(B, u));
             Assert.IsTrue(Baskin.EndTurn(B));
             Assert.IsTrue(Baskin.EndTurn(C));
             var e2 = C.Units.First(v => v.Id == e.Id);
-            Assert.AreEqual((e2.X, e2.Y, e2.Intent?.Kind, e2.Intent?.Dir), (e.X, e.Y, e.Intent?.Kind, e.Intent?.Dir), "plan hattı görmez");
+            Assert.AreEqual((e2.X, e2.Y, e2.Intent?.Kind, e2.Intent?.Dir), (e.X, e.Y, e.Intent?.Kind, e.Intent?.Dir), "plan pusuyu görmez");
             Assert.AreEqual(C.Rs, B.Rs, "pusu RNG çekmez");
         }
 
         [Test]
         public void Ambush_Undo()
         {
-            var (B, at, d) = EntryLine(4);
-            var u = BySlot(B, 1);
-            Place(u, at);
-            AssertUndoRestores(B, b => Baskin.DoAction(b, u.Id, Baskin.ActAmbush, Step(at, d, 1).X, Step(at, d, 1).Y), "pusu");
-            Assert.AreEqual(-1, B.Units.First(v => v.Id == u.Id).AmbushDir);
+            var (B, u, _, _) = Ambusher(1);
+            AssertUndoRestores(B, b => Baskin.DoAction(b, u.Id, Baskin.ActAmbush, u.X, u.Y), "pusu");
+            Assert.IsFalse(B.Units.First(v => v.Id == u.Id).Ambush);
         }
 
         // ---------- Koşu darbesi ----------
@@ -1038,7 +1064,7 @@ namespace Corrigible.Tests
             var C = B.Clone();
             C.FxList.Clear();
             var u = C.Units.FirstOrDefault(v => v.Id == uid);
-            ApplyAbilityM.Invoke(null, new object[] { C, u, x, y, null }); // kayıt 28: yetenek parametresi (null = ilk yetenek)
+            ApplyAbilityM.Invoke(null, new object[] { C, u, x, y, null, 0 }); // kayıt 28: yetenek parametresi (null = ilk yetenek)
             CheckEscapeM.Invoke(null, new object[] { C });
             var moves = new List<(int, Baskin.Pt, Baskin.Pt)>();
             foreach (var cu in C.Units)

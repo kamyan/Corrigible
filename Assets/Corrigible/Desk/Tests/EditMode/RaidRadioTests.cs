@@ -127,6 +127,13 @@ namespace Corrigible.Desk.Tests
             yield return RaidRadioText.Fell("Iris", "Nell");
             yield return RaidRadioText.StationLost("Iris", 2);
             yield return RaidRadioText.StationLost("Iris", 1);
+            yield return RaidRadioText.StationLost("Iris", 3);
+            foreach (RaidJob job in Enum.GetValues(typeof(RaidJob)))
+                if (job != RaidJob.None)
+                {
+                    yield return RaidRadioText.Waiting("Iris", job, "Nell", true, true, true);
+                    yield return RaidRadioText.Waiting("Iris", job, "Nell", false, false, false);
+                }
             yield return RaidRadioText.CargoTaken("Iris");
             yield return RaidRadioText.CargoDropped("Iris");
             yield return RaidRadioText.TargetDown("Iris", false);
@@ -212,7 +219,7 @@ namespace Corrigible.Desk.Tests
             var st = stations[0];
             B.Cells[st.Y, st.X].O = null;
             var fx = new[] { F("break", 0, st.X, st.Y, Baskin.StationKind) };
-            Says(RaidRadioNews.Of(fx, before, B, 0), Nearest(B, st.X, st.Y), "İstasyonu kaybettik.", "2");
+            Says(RaidRadioNews.Of(fx, before, B, 0), Nearest(B, st.X, st.Y), "İki hat kaldı. Üçü de giderse kopuyoruz.", "2");
             B.Cells[stations[1].Y, stations[1].X].O = null;
             Says(RaidRadioNews.Of(fx, before, B, 0), Nearest(B, st.X, st.Y), "Tek istasyon kaldı.", "2: biri kaldı");
         }

@@ -247,7 +247,7 @@ namespace Corrigible.Tests
                 Assert.AreEqual(Math.Min(sim.Shelter.Supplies, sim.B.dismissSupplies), sim.DismissSuppliesPreview);
                 Assert.IsNotNull(sim.BoardReceiptPreview);
                 Assert.IsFalse(sim.BoardKitMissing("kit_tek"));
-                Assert.AreEqual(5, sim.BoardRecipes.Count, "kayıt 24: bakım kiti tarifi kalktı");
+                Assert.AreEqual(4, sim.BoardRecipes.Count, "dört temel tarif");
                 foreach (var c in group)
                 {
                     Assert.IsNotEmpty(CandidateData.TierName(c.Tier));
@@ -1190,7 +1190,7 @@ namespace Corrigible.Tests
             Assert.IsNotNull(c, "test düzeni: bağlı teçhizatlı aday bulunamadı");
             int bound = c.Perks.Count(x => x == "zirh" || x == "kit");
             int cap = sim.B.boardEquipmentCapacity;
-            while (sim.Board.Equipment.Count < cap - 1) Assert.IsNotNull(sim.AddBoardEquipment("emp_cell"));
+            while (sim.Board.Equipment.Count < cap - 1) Assert.IsNotNull(sim.AddBoardEquipment("armor"));
             Assert.IsTrue(sim.QueueProduction("armor").Ok);
             foreach (var input in sim.BoardRecipes.First(r => r.Id == "armor").Inputs)
             {
@@ -1210,8 +1210,8 @@ namespace Corrigible.Tests
             Assert.IsTrue(sim.Board.Orders.Count == 0 || sim.Board.Orders[0].Started, "üretim durmadı");
 
             // Depo gerçekten dolunca (bağlı olmayan eşya tavanda) eski kural sürer
-            while (sim.BoardDepotCount < cap) Assert.IsNotNull(sim.AddBoardEquipment("emp_cell"));
-            Assert.IsNull(sim.AddBoardEquipment("emp_cell"), "dolu depoya bağsız eşya girmez");
+            while (sim.BoardDepotCount < cap) Assert.IsNotNull(sim.AddBoardEquipment("armor"));
+            Assert.IsNull(sim.AddBoardEquipment("armor"), "dolu depoya bağsız eşya girmez");
             if (sim.Board.Orders.Count > 0) Assert.AreEqual(Loc.T("Teçhizat deposu dolu. Üretimden önce yer aç."), sim.BoardPlanCheck());
         }
 

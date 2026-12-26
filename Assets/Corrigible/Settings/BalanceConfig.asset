@@ -47,7 +47,6 @@ MonoBehaviour:
     facilityAntennaMachines: 1
     facilityValveTargetHp: 2
     facilityValveStillTurns: 1
-    facilityAmbushRange: 4
     facilityRushRun: 3
     facilityRushPush: 2
     facilityThrowRange: 3
@@ -102,7 +101,7 @@ MonoBehaviour:
     facilityThresholdTurns: 1
     facilityInfirmaryShifts: 1
     facilityWorkbenchShifts: 1
-    facilitySightRange: 1
+    facilitySightDamage: 1
     facilityFurHp: 1
     facilityPulleyPull: 2
     facilityStretcherAlways: 0
@@ -158,7 +157,7 @@ MonoBehaviour:
     facilityHandlerAt: 3
     facilityBuilderAt: 3
     facilityThrowerAt: 2
-    facilityTitleAmbushBonus: 2
+    facilityTitleAmbushDamage: 1
     facilityTitleRushBonus: 1
     facilityTitleThrowBonus: 2
     facilityTitleDeviceBonus: 1
@@ -259,9 +258,6 @@ MonoBehaviour:
     boardArmorMetal: 2
     boardArmorCloth: 1
     boardArmorTurns: 1
-    boardEmpMetal: 1
-    boardEmpCircuits: 1
-    boardEmpTurns: 2
     boardKitMetal: 1
     boardKitCircuits: 1
     boardKitTurns: 1
@@ -274,9 +270,6 @@ MonoBehaviour:
     boardServerCloth: 1
     boardServerChemicals: 1
     boardLootSupplies: 4
-    boardEmpCellCharges: 1
-    boardEmpBoostCharges: 1
-    boardEmpBoostDamage: 1
     admissionKnockMin: 3
     admissionKnockMax: 4
     admissionSabotageRations: 3
@@ -311,6 +304,7 @@ MonoBehaviour:
     shelterEventsEnabled: 1
     eventGapMin: 2
     eventGapMax: 3
+    eventFirstDay: 5
     isolationShifts: 3
     isolationCapacity: 1
     interventionShifts: 1

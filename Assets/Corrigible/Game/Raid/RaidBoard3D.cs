@@ -58,9 +58,9 @@ namespace Corrigible.Game.Raid
             /// görünür (Ek5-D1b). Kapının adı burada değil, tabelasındadır (Ek5-C5). Örnek tahtada (Room null) köprü bunu hiç doldurmaz:
             /// boş kalır, etiket kurulmaz.</summary>
             public List<(int key, string text)> Notes = new List<(int, string)>();
-            /// <summary>Tesis odası (aşama 7): kurulu pusu hatları, kurulduğu kareden hattın son karesine (hat boşsa yönündeki ilk kare:
-            /// kısa saplama); live false: sahibi tahtada değil (ateşlenmez, soluk). Örnek tahtada boş.</summary>
-            public List<(int fx, int fy, int tx, int ty, bool live)> Ambush = new List<(int, int, int, int, bool)>();
+            /// <summary>Tesis odası: kurulu pusuların kareleri (y*8+x; kitlerin menzili, <see cref="Baskin.AmbushTiles"/>): karo boyası. Örnek
+            /// tahtada boş.</summary>
+            public HashSet<int> Ambush = new HashSet<int>();
             /// <summary>Tesis odası: yerdeki yükün karesi (y*8+x); yoksa −1.</summary>
             public int Cargo = -1;
             /// <summary>Hamle kipinde odak karesi (sırtlanacak gövde, iki kişilik iş; y*8+x); yoksa −1.</summary>
@@ -370,9 +370,8 @@ namespace Corrigible.Game.Raid
         readonly List<RaidArrow> arrows = new List<RaidArrow>();
         readonly List<RaidArrow> previewArrows = new List<RaidArrow>();
         readonly List<GameObject> ghosts = new List<GameObject>();
-        // ---------- Tesis hamleleri (aşama 7): pusu hatları, yerdeki yük, odak çerçevesi, hamle önizlemesinin çizgileri ve hayaletleri.
+        // ---------- Tesis hamleleri (aşama 7): yerdeki yük, odak çerçevesi, hamle önizlemesinin çizgileri ve hayaletleri.
         // Örnek tahtada Marks'ın bu alanları boş: havuzlar hiç kurulmaz, odak gizli kalır.
-        readonly List<RaidArrow> ambushLines = new List<RaidArrow>();
         readonly List<RaidArrow> previewStrokes = new List<RaidArrow>();
         readonly List<GameObject> previewGhosts = new List<GameObject>();
         int previewStrokesUsed;
@@ -380,7 +379,7 @@ namespace Corrigible.Game.Raid
         // ---------- Tesis ekipmanı (aşama 9): aygıt hatları, yem yolları, havlama erimi ve önizlemenin erimi; karo süsleri (kepenk,
         // sandık nişi, tutuş krikosu). Örnek tahtada alanlar boş, süs hücresi yok: havuzlar hiç kurulmaz.
         readonly List<RaidArrow> deviceLines = new List<RaidArrow>(), decoyLines = new List<RaidArrow>();
-        readonly Renderer[] barkFills = new Renderer[64], previewAreaFills = new Renderer[64];
+        readonly Renderer[] barkFills = new Renderer[64], ambushFills = new Renderer[64], previewAreaFills = new Renderer[64];
         /// <summary>Karo süsleri: kare anahtarı → (tür, nesne). Tür değişince yeniden kurulur, karo kalkınca silinir.</summary>
         readonly Dictionary<int, (string kind, GameObject go)> decor = new Dictionary<int, (string, GameObject)>();
         /// <summary>Senaryo kartının yönleri (Unity Y): nesneler kare anahtarıyla, makineler kimlikle (kartın turunda); oyunda boş
@@ -410,6 +409,8 @@ namespace Corrigible.Game.Raid
         float layoutCameraSize;
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         static readonly int MainColor = Shader.PropertyToID("_Color");
+        static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
+        static readonly int BaseMapST = Shader.PropertyToID("_BaseMap_ST");
         float PixelWorld => (cam != null ? Mathf.Max(0.001f, 2 * cam.orthographicSize / Mathf.Max(1, cam.pixelHeight) * Mathf.Min(cam.pixelWidth / 1920f, cam.pixelHeight / 1080f)) : 1f / 114.905f) * markScale;
         static Color Alpha(Color c, float alpha) => new Color(c.r, c.g, c.b, alpha);
 
@@ -432,8 +433,8 @@ namespace Corrigible.Game.Raid
             Array.Clear(setupTypes, 0, 64); holdHits = false;
             foreach (var l in noteLabels) if (l != null) Kill(l.gameObject); noteLabels.Clear();
             // Tesis hamlelerinin havuzları marksRoot ve piecesRoot altında: kökler temizlendi, başvurular da sıfırlanır
-            ambushLines.Clear(); previewStrokes.Clear(); previewGhosts.Clear(); previewStrokesUsed = 0; cargoPiece = null; carriedPiece = null; movePathArrow = null; movePathShown.Clear();
-            deviceLines.Clear(); decoyLines.Clear(); Array.Clear(barkFills, 0, 64); Array.Clear(previewAreaFills, 0, 64); decor.Clear(); cardObjectYaw.Clear(); cardMachineYaw.Clear();
+            previewStrokes.Clear(); previewGhosts.Clear(); previewStrokesUsed = 0; cargoPiece = null; carriedPiece = null; movePathArrow = null; movePathShown.Clear();
+            deviceLines.Clear(); decoyLines.Clear(); Array.Clear(barkFills, 0, 64); Array.Clear(ambushFills, 0, 64); Array.Clear(previewAreaFills, 0, 64); decor.Clear(); cardObjectYaw.Clear(); cardMachineYaw.Clear();
             cardMachineForced.Clear(); cardTiles.Clear(); cardTilesDirty = false; cardModels.Clear(); cardModelObjects.Clear();
             hazardFills.Clear(); hazardMarks.Clear(); hazardStrokes.Clear(); hazardPulse.Clear(); hazardShown.Clear(); holdPiece = null;
             foreach (var l in hazardLabels) if (l != null) Kill(l.gameObject); hazardLabels.Clear();
@@ -1161,6 +1162,8 @@ namespace Corrigible.Game.Raid
                     p = NewUnitPiece(u, look);
                     units[u.Id] = p;
                 }
+                // Taraf değiştiren kişi (sızmacı) baskının ortasında da geçebilir: ceketi ve tabanı eşitlemede
+                p.SetTurned(Baskin.IsTurncoat(u));
                 // Aygıtın yönü (Dir), makinenin niyet yönü ve tutsağın ekip yönü her eşitlemede (kurulumdan sonra değişebilir)
                 FaceUnit(u, p, B.Turn);
                 // Yük asansörünün kabinindeki birim tahtada değil: parçası havuzda gizli bekler (kabin inince yeniden görünür),
@@ -1171,11 +1174,14 @@ namespace Corrigible.Game.Raid
                 p.transform.position = W(u.X, u.Y);
                 p.SetHp(u.Hp, u.Max);
                 p.SetSelected(false);
-                p.SetSpent(m.Spent.Contains(u.Id));
+                // Taraf değiştirenin Acted'ı ekipteki son turundan kalır: o artık makinedir, halkası sırasında yanar
+                p.SetSpent(m.Spent.Contains(u.Id) && !Baskin.IsTurncoat(u));
                 // Ek 5 (Ek5-C3): makinenin halkası eşitlemede normale döner; sırası makine evresinde verilir (ShowExecuting, FinishExecuting)
                 p.SetMachineTurn(RaidPieceState.Turn.Waiting);
                 if (u.Side == 'e' && !u.Dead && u.Order > 0) machineOrder[u.Id] = u.Order;
                 p.SetDown(u.Dead);
+                // İnsan figürü (25 Aralık 2026): yük, yara, sırtta olma ve yön durumdan okunur
+                if (p.Figure != null) p.Figure.Read(B, u, m.Carrier);
                 p.SetWorldLabelsVisible(false);
                 // 25 Aralık 2026: sırtta taşınan kişinin etiketi ve çarpısı yok; parçası taşıyanla gider (FollowCarriedBodies)
                 if (u.Dead && Baskin.CarrierOf(B, u) is Baskin.Unit by) { carriers[u.Id] = by.Id; continue; }
@@ -1239,7 +1245,8 @@ namespace Corrigible.Game.Raid
                     state.Show(u.Dead ? Loc.T("DÜŞTÜ") : u.Locked ? Loc.T("KİLİTLİ") : frozen ? Loc.T("DONDU") : u.Id == m.Carrier ? Loc.T("YÜKLÜ") : Loc.T("TUR BİTTİ"), hpInk, frozen ? lib.hazardFreeze : hpInk);
                     RuleUnit(state, unitRule, u);
                 }
-                if (u.Dead)
+                // Yatan figür ve DÜŞTÜ yazısı yeter: çarpı yalnız yedek harf taşında
+                if (u.Dead && p.Figure == null)
                 {
                     if (!downMarks.TryGetValue(u.Id, out var mark)) { mark = Mark("Down graphite cross", W(u.X, u.Y), 0.10f); downMarks[u.Id] = mark; }
                     mark.transform.position = W(u.X, u.Y) + Vector3.up * 0.11f;
@@ -1437,25 +1444,14 @@ namespace Corrigible.Game.Raid
 
         // ------------------------------------------------------------------ tesis hamleleri (aşama 7)
         /// <summary>
-        /// Tesis odasının durum işaretleri (<see cref="Marks.Ambush"/>, <see cref="Marks.Cargo"/>, <see cref="Marks.Focus"/>): pusu hatları
-        /// yeşil mürekkep kesik kalem (oksuz; sahibi tahtada değilse soluk), yerdeki yük küçük bir sandık parçası (karenin köşesinde; ayakta
-        /// birimle üst üste binmez), odak grafit çerçeve. Hat makine evresi boyunca kalır (evrede Sync yok); Core sildikten sonraki Sync'te
+        /// Tesis odasının durum işaretleri (<see cref="Marks.Ambush"/>, <see cref="Marks.Cargo"/>, <see cref="Marks.Focus"/>): pusunun kareleri
+        /// yeşil karo boyası, yerdeki yük küçük bir sandık parçası (karenin köşesinde; ayakta
+        /// birimle üst üste binmez), odak grafit çerçeve. Boya makine evresi boyunca kalır (evrede Sync yok); Core sildikten sonraki Sync'te
         /// kaybolur. Örnek tahtada alanlar boş: hiçbir şey kurulmaz.
         /// </summary>
         void SyncFacility(Marks m)
         {
-            int used = 0;
-            foreach (var a in m.Ambush)
-            {
-                if (!InBoard(a.fx, a.fy) || a.fx == a.tx && a.fy == a.ty) continue;
-                if (used == ambushLines.Count) ambushLines.Add(NewArrow("Ambush line", lib.tileMarks));
-                var line = ambushLines[used++];
-                var d = W(a.tx, a.ty) - W(a.fx, a.fy); d.y = 0; d.Normalize();
-                line.gameObject.SetActive(true);
-                // Kurulduğu karenin yön kenarından hattın son karesinin uzak kenarına
-                line.Set(W(a.fx, a.fy) + d * 0.42f + Vector3.up * 0.05f, W(a.tx, a.ty) + d * 0.42f + Vector3.up * 0.05f, Alpha(lib.good, a.live ? 0.95f : 0.35f), true, PixelWorld * 4, 0, 0, false);
-            }
-            for (int i = used; i < ambushLines.Count; i++) ambushLines[i].gameObject.SetActive(false);
+            PaintArea(ambushFills, m.Ambush, "Ambush", 0.02f, lib.areaPaint);
             if (m.Cargo >= 0 && m.Cargo < 64) ShowCargo(m.Cargo);
             else if (cargoPiece != null) cargoPiece.SetActive(false);
             ShowCarried(m.Carrier);
@@ -1502,8 +1498,13 @@ namespace Corrigible.Game.Raid
                 carriedPiece.name = "Carried load";
                 foreach (var col in carriedPiece.GetComponentsInChildren<Collider>(true)) Kill(col);
             }
-            carriedPiece.transform.SetParent(p.transform, true);
-            carriedPiece.transform.SetPositionAndRotation(p.transform.position + CarriedLoadAt, Quaternion.Euler(0, CarriedLoadYaw, 0));
+            // Figürün kucağında; köpekte (ve yedek harf taşında) sağ önünde
+            if (p.Figure != null) p.Figure.Hold(carriedPiece.transform, CarriedLoadYaw);
+            else
+            {
+                carriedPiece.transform.SetParent(p.transform, true);
+                carriedPiece.transform.SetPositionAndRotation(p.transform.position + CarriedLoadAt, Quaternion.Euler(0, CarriedLoadYaw, 0));
+            }
             carriedPiece.SetActive(true);
         }
 
@@ -1517,7 +1518,8 @@ namespace Corrigible.Game.Raid
         {
             var p = Instantiate(lib.Unit(u, look), W(u.X, u.Y), Quaternion.Euler(0, UnitYaw(u, null), 0), piecesRoot);
             p.Look = look; p.Sink(lib.rules.troughSink);
-            if (!lib.HasOwnPiece(u.Type)) p.transform.localScale = lib.FallbackScale(u.Type);
+            if (p.Figure != null) { p.Figure.Dress(u); p.Rebind(); }
+            else if (!lib.HasOwnPiece(u.Type)) p.transform.localScale = lib.FallbackScale(u.Type);
             p.Kind = u.Type; p.name = $"{u.Type} #{u.Id}";
             p.SetStateStyle(lib.pieceState);
             return p;
@@ -1737,12 +1739,12 @@ namespace Corrigible.Game.Raid
                 }
             }
             for (int i = used; i < decoyLines.Count; i++) decoyLines[i].gameObject.SetActive(false);
-            PaintArea(barkFills, m.Bark, "Bark range", 0.022f);
+            PaintArea(barkFills, m.Bark, "Bark range", 0.022f, lib.areaPaint);
             SyncDecor(B);
         }
 
-        /// <summary>Karo boyası (havlama erimi, önizlemenin erimi): yeşil, saydamlık kütüphaneden; tembel havuz.</summary>
-        void PaintArea(Renderer[] pool, ICollection<int> keys, string name, float height)
+        /// <summary>Karo boyası (pusunun menzili, havlama erimi, önizlemenin alanı): <see cref="RaidPieceLibrary.areaPaint"/>; tembel havuz.</summary>
+        void PaintArea(Renderer[] pool, ICollection<int> keys, string name, float height, Color paint)
         {
             for (int k = 0; k < 64; k++)
             {
@@ -1750,7 +1752,7 @@ namespace Corrigible.Game.Raid
                 if (!on) { if (pool[k] != null) pool[k].enabled = false; continue; }
                 if (pool[k] == null) pool[k] = Flat($"{name} {k % Baskin.N},{k / Baskin.N}", Vector3.zero, 0.94f, lib.highlight).GetComponent<Renderer>();
                 pool[k].transform.position = W(k % Baskin.N, k / Baskin.N) + Vector3.up * (Roof(k) + height);
-                SetColor(pool[k], Alpha(lib.good, lib.barkAlpha));
+                SetColor(pool[k], paint);
                 pool[k].enabled = true;
             }
         }
@@ -1811,7 +1813,7 @@ namespace Corrigible.Game.Raid
         }
 
         /// <summary>Önizlemenin erimi (havla): <see cref="SetPreview"/>'dan sonra; <see cref="ClearPreview"/> siler.</summary>
-        public void AddPreviewArea(IEnumerable<int> keys) => PaintArea(previewAreaFills, keys == null ? null : new HashSet<int>(keys), "Preview area", 0.025f);
+        public void AddPreviewArea(IEnumerable<int> keys) => PaintArea(previewAreaFills, keys == null ? null : new HashSet<int>(keys), "Preview area", 0.025f, lib.areaPaint);
 
         /// <summary>Test erişimcisi: çizili aygıt hattı sayısı.</summary>
         public int DeviceLineCount => deviceLines.Count(a => a != null && a.gameObject.activeSelf);
@@ -1837,8 +1839,8 @@ namespace Corrigible.Game.Raid
         /// <summary>Test erişimcisi: karede yanan yığının kül izi var mı.</summary>
         public bool AshAt(int x, int y) => ashes.TryGetValue(Key(x, y), out var a) && a != null;
 
-        /// <summary>Test erişimcisi: tahtada çizili (etkin) pusu hattı sayısı.</summary>
-        public int AmbushLineCount => ambushLines.Count(a => a != null && a.gameObject.activeSelf);
+        /// <summary>Test erişimcisi: boyalı pusu karesi sayısı.</summary>
+        public int AmbushTileCount => ambushFills.Count(r => r != null && r.enabled);
         /// <summary>Test erişimcisi: yerdeki yükün parçası görünüyor.</summary>
         public bool CargoShown => cargoPiece != null && cargoPiece.activeSelf;
         /// <summary>Test erişimcisi: taşınan yükün görünen parçası; yoksa null.</summary>
@@ -2118,7 +2120,7 @@ namespace Corrigible.Game.Raid
         }
 
         /// <summary>Birimin tepesi (<see cref="labelPlacement"/>, kare biriminde): etiketi ve kural hasarının künye sırası buradan.</summary>
-        float UnitTop(Baskin.Unit u, RaidPiece p) => u.Side == 'e' || Baskin.IsCaptive(u) ? labelPlacement.MachineTop(u.Type) : Baskin.IsDog(u) ? labelPlacement.dogHeight
+        float UnitTop(Baskin.Unit u, RaidPiece p) => Baskin.IsTurncoat(u) ? labelPlacement.pawnHeight : u.Side == 'e' || Baskin.IsCaptive(u) ? labelPlacement.MachineTop(u.Type) : Baskin.IsDog(u) ? labelPlacement.dogHeight
             : Baskin.IsSpecialist(u) || p == null ? labelPlacement.pawnHeight : p.VisualHeight;
 
         /// <summary>Kural hasarı kutusunu çapasına oturtur (Ek5-I4a): birimin etiketini kesiyorsa kendi yanına itilir
@@ -3428,8 +3430,17 @@ namespace Corrigible.Game.Raid
                 renderer.receiveShadows = false;
                 for (int j = 0; j < copies.Length; j++)
                 {
-                    var color = sourceMaterials[j] != null && sourceMaterials[j].HasProperty(BaseColor) ? sourceMaterials[j].GetColor(BaseColor) : paperColor;
+                    var from = sourceMaterials[j];
+                    var color = from != null && from.HasProperty(BaseColor) ? from.GetColor(BaseColor) : paperColor;
+                    if (source.State != null && source.State.Turned && p != null && p.State.Front.Is(renderer, j)) color = lib.pieceState.pawnTurnedFront;
                     mpb.Clear(); mpb.SetColor(BaseColor, Alpha(color, 0.42f)); mpb.SetColor(MainColor, Alpha(color, 0.42f));
+                    // Rengini dokudan alan yüzey (figürün başı, pantolonu) bembeyaz çıkmasın
+                    if (from != null && from.HasProperty(BaseMap) && from.GetTexture(BaseMap) is Texture map && map != null)
+                    {
+                        mpb.SetTexture(BaseMap, map);
+                        Vector2 scale = from.GetTextureScale(BaseMap), offset = from.GetTextureOffset(BaseMap);
+                        mpb.SetVector(BaseMapST, new Vector4(scale.x, scale.y, offset.x, offset.y));
+                    }
                     renderer.SetPropertyBlock(mpb, j);
                 }
             }
@@ -3757,10 +3768,16 @@ namespace Corrigible.Game.Raid
                             // Zincirli itme (yağda kayma, süzgeç, tüp): birimin sonraki itmesinin başladığı kare bu adımın sonu;
                             // sonraki itme yoksa son durumdaki yeri. Adım adım kayar.
                             var chained = fx.Skip(fxIndex).FirstOrDefault(n => n.K == "push" && n.Unit == f.Unit);
+                            // Pusular tek tek oynar: sonraki pusunun aynı makineye dokunduğu kare bu itmenin sonudur ("pull"un karesi yok)
                             var u = after.Units.FirstOrDefault(z => z.Id == f.Unit);
+                            // Yürüyüşten önce itilen makine: son durumdaki yeri yürüdüğü kare, itmenin sonu değil
+                            bool beforeWalk = enemyTurn && f.K == "push" && u != null && u.Side == 'e' && !fx.Any(n => n.K == "ambush-hit");
+                            if (chained == null && !beforeWalk && total > indexBase + fx.Count)
+                                chained = after.FxList.Skip(indexBase + fx.Count).FirstOrDefault(n => n.Unit == f.Unit && n.K is "ambush-hit" or "push" or "fall" or "ice" or "plate" or "dmg" or "die");
                             if (chained != null || u != null)
                             {
-                                var to = chained != null ? W(chained.X, chained.Y) : W(u.X, u.Y);
+                                var end = beforeWalk ? PushEnd(after, f, fxIndex < fx.Count ? fx[fxIndex] : null) : u != null ? (u.X, u.Y) : (f.X, f.Y);
+                                var to = chained != null ? W(chained.X, chained.Y) : W(end.Item1, end.Item2);
                                 Sfx.Play(Cue.RaidPush, chained != null ? 0.7f : 1, Pan(to));
                                 // Kancayla çekilen kare kare izlenir (halat onunla kısalır)
                                 yield return Slide(pu, to, f.K == "pull" ? Mathf.Max(0.25f, Shots.reelPerTile * Tiles(pu.transform.position, to)) : 0.18f);
@@ -3916,18 +3933,11 @@ namespace Corrigible.Game.Raid
                         yield return Wait(0.2f);
                         break;
                     case "ambush-hit":
-                        // Pusu vuruşu makinenin yeni karesinde (köprü makine yürüyüşünden sonra oynatır); hasar ve düşüş ardından gelir.
-                        // Atış pusudaki kişiden (N) çıkar
-                        if (units.TryGetValue(f.N, out var ambusher) && ambusher != null && ambusher.gameObject.activeSelf)
-                        {
-                            Sfx.Play(Cue.RaidDroneShot, 0.8f, Pan(ambusher.transform.position));
-                            yield return Shot(ambusher, f.X, f.Y, null, true);
-                            if (version != buildVersion) yield break;
-                        }
+                        // Pusu makinenin yeni karesinde tetiklenir (köprü makine yürüyüşünden ve kitin canlandırmasından, AnimateUse, sonra oynatır);
+                        // kitin hasarı, itmesi ve çekişi ardından gelir
                         if (units.TryGetValue(f.Unit, out var ambushed)) ambushed.Flash(lib.threat);
-                        StartCoroutine(Popup(W(f.X, f.Y), Loc.T("PUSU"), lib.threat, popups++ * 0.04f));
-                        Sfx.Play(Cue.RaidHit, 1, Pan(W(f.X, f.Y)));
-                        yield return Wait(0.3f);
+                        StartCoroutine(Popup(W(f.X, f.Y), Loc.T("PUSU"), lib.good, popups++ * 0.04f));
+                        yield return Wait(0.15f);
                         break;
                     case "thrust":
                         // Mars finali: İtki dronu hattındaki ilk birimi iter (X/Y dron, Dx/Dy hedefe fark); itme ve geri tepme ardından push dalında
@@ -4053,9 +4063,20 @@ namespace Corrigible.Game.Raid
                         break;
                     case "spawn":
                         // Yeni robot: uyandığı makine evresinden sonraki tur boyunca üstünde UYANDI (S6b). Uyanan robot
-                        // aynı adımda planlanıp yürüyebildiği için kareyle değil kimlikle bulunur: uyanmalar kimlik sırasıyla gelir.
-                        var born = after.Units.Where(n => n.Side == 'e' && !units.ContainsKey(n.Id) && !woke.ContainsKey(n.Id)).OrderBy(n => n.Id).FirstOrDefault();
-                        if (born != null) woke[born.Id] = after.Turn;
+                        // aynı adımda planlanıp yürüyebildiği için kareyle değil kimlikle bulunur: uyanmalar kimlik sırasıyla gelir. Önceki
+                        // evrelerde düşmüş makinenin de parçası yoktur; bu evrede efekti olmayan ölü o yüzden atlanır.
+                        var born = after.Units.Where(n => n.Side == 'e' && !units.ContainsKey(n.Id) && !woke.ContainsKey(n.Id) && (!n.Dead || after.FxList.Any(x => x.K != "wave" && x.Unit == n.Id))).OrderBy(n => n.Id).FirstOrDefault();
+                        if (born != null)
+                        {
+                            woke[born.Id] = after.Turn;
+                            // Aynı evrede pusuya giren yeni makine ("wave"in Unit'i kimlik değil adet): parçası Sync'i beklemez, vuruş boş kareye oynamasın
+                            if (after.FxList.Any(n => n.K is not ("spawn" or "wave") && n.Unit == born.Id))
+                            {
+                                var fresh = NewUnitPiece(born);
+                                fresh.X = f.X; fresh.Y = f.Y; fresh.transform.position = W(f.X, f.Y);
+                                units[born.Id] = fresh;
+                            }
+                        }
                         Sfx.Play(Cue.RaidSpawn, 1, Pan(W(f.X, f.Y)));
                         StartCoroutine(Burst(W(f.X, f.Y), lib.threat, 1.0f, 0.3f));
                         yield return Wait(0.2f);
@@ -4107,7 +4128,8 @@ namespace Corrigible.Game.Raid
                     // Lokum: uzmanın önünde kısa parlama; duvarın yıkılışı ardından gelen gedik dalında
                     var actor = units.TryGetValue(f.Unit, out var ap) && ap != null ? ap.transform.position : at;
                     Sfx.Play(Cue.RaidDynamite, 1, Pan(at));
-                    yield return Toss(actor, f.X, f.Y, Shots.machine, 0.35f);
+                    if (ap != null) yield return Toss(ap, "dinamit", f.X, f.Y, Shots.machine, 0.35f);
+                    else yield return Toss(actor, f.X, f.Y, Shots.machine, 0.35f);
                     if (version != buildVersion) yield break;
                     StartCoroutine(Burst(Vector3.Lerp(actor, at, 0.6f) + Vector3.up * 0.3f, lib.good, 0.8f, 0.2f));
                     yield return Wait(0.12f);
@@ -4874,6 +4896,7 @@ namespace Corrigible.Game.Raid
                 yield break;
             }
             HideCarried();
+            if (thrower.Figure != null) { thrower.Figure.SetLoad(RaidFigure.Load.None); thrower.Figure.Face(at - thrower.transform.position); }
             var box = Instantiate(lib.lootCrate, marksRoot);
             box.name = "Thrown cargo";
             box.SetWorldLabelsVisible(false);
@@ -4882,6 +4905,7 @@ namespace Corrigible.Game.Raid
             yield return Arc(box.gameObject, thrower.transform.position + Vector3.up * 0.5f, at + Vector3.up * 0.5f, 0.8f, stepTime * 1.4f);
             if (box != null) Kill(box.gameObject);
             if (version != buildVersion) yield break;
+            FaceCamera(thrower);
             Sfx.Play(Cue.RaidStep, 0.6f, Pan(at));
         }
 
@@ -4936,10 +4960,10 @@ namespace Corrigible.Game.Raid
         /// kutuları yürüyüşten önce kalkar; can etiketi robotla gider (<see cref="FollowUnits"/>). Sonra Sync her şeyi yerine oturtur. Hızlı kipte
         /// süreler makine evresi gibi kısalır. Yalnız sunum: durum okunur, yazılmaz.
         /// </summary>
-        /// <param name="alsoDead">Evrenin sonraki parçasında düşecek makineler (pusu; aşama 7): önce yeni karelerine yürür, sonra orada batar.</param>
-        public IEnumerator AnimateMachineMoves(Baskin.BState after, ICollection<int> alsoDead = null)
+        /// <param name="stops">Pusunun dokunacağı makineler ve pusudan önceki kareleri: önce oraya yürür; itilme, çekilme ve düşüş orada oynar.</param>
+        public IEnumerator AnimateMachineMoves(Baskin.BState after, IReadOnlyDictionary<int, (int x, int y)> stops = null)
         {
-            var walkers = MachineWalks(after, alsoDead);
+            var walkers = MachineWalks(after, stops);
             if (walkers.Count == 0) yield break;
             int version = buildVersion;
             Busy = true;
@@ -4984,20 +5008,30 @@ namespace Corrigible.Game.Raid
         }
 
         /// <summary>Tahtada gösterildiği kareden yeni karesine yürüyecek robot var mı (yeni oluşanlar Sync'te yerinde belirir)?</summary>
-        public bool MachinesWillMove(Baskin.BState after, ICollection<int> alsoDead = null) => MachineWalks(after, alsoDead).Count > 0;
+        public bool MachinesWillMove(Baskin.BState after, IReadOnlyDictionary<int, (int x, int y)> stops = null) => MachineWalks(after, stops).Count > 0;
 
-        List<(RaidPiece piece, int id, List<(int x, int y)> path)> MachineWalks(Baskin.BState after, ICollection<int> alsoDead = null)
+        List<(RaidPiece piece, int id, List<(int x, int y)> path)> MachineWalks(Baskin.BState after, IReadOnlyDictionary<int, (int x, int y)> stops = null)
         {
             var walkers = new List<(RaidPiece piece, int id, List<(int x, int y)> path)>();
-            // Asansör kabinindeki makine tahtada değil (parçası gizli): yürümez. Pusuyla düşecek makine (alsoDead) önce yürür
-            foreach (var u in after.Units.Where(u => u.Side == 'e' && (!u.Dead || alsoDead != null && alsoDead.Contains(u.Id)) && !u.Cab).OrderBy(u => u.Order))
+            // Asansör kabinindeki makine tahtada değil (parçası gizli): yürümez. Pusunun dokunacağı makine (stops) pusudan önceki karesine yürür
+            foreach (var u in after.Units.Where(u => u.Side == 'e' && (!u.Dead || stops != null && stops.ContainsKey(u.Id)) && !u.Cab).OrderBy(u => u.Order))
             {
                 if (!units.TryGetValue(u.Id, out var p) || p == null || !p.gameObject.activeSelf) continue;
                 var from = TileOf(p.transform.position);
-                if (from.x == u.X && from.y == u.Y) continue;
-                walkers.Add((p, u.Id, MachinePath(after, from, (u.X, u.Y))));
+                var to = stops != null && stops.TryGetValue(u.Id, out var stop) ? stop : (x: u.X, y: u.Y);
+                if (from == to) continue;
+                walkers.Add((p, u.Id, MachinePath(after, from, to)));
             }
             return walkers;
+        }
+
+        /// <summary>Tek bir itmenin bittiği kare: bir ileri; önü kapalıysa ya da itilen hemen yerinde hasar aldıysa (çarptı) kendi karesi.</summary>
+        public static (int x, int y) PushEnd(Baskin.BState B, Baskin.Fx push, Baskin.Fx next)
+        {
+            int nx = push.X + push.Dx, ny = push.Y + push.Dy;
+            bool struck = next != null && next.Unit == push.Unit && next.K is "dmg" or "plate" or "ice" or "brittle" && next.X == push.X && next.Y == push.Y;
+            bool shut = nx < 0 || ny < 0 || nx >= Baskin.N || ny >= Baskin.N || Baskin.CellAt(B, nx, ny).T == "wall" || Baskin.CellAt(B, nx, ny).O != null;
+            return struck || shut ? (push.X, push.Y) : (nx, ny);
         }
 
         static (int x, int y) TileOf(Vector3 world) => (Mathf.RoundToInt(world.x + 3.5f), Mathf.RoundToInt(3.5f - world.z));
@@ -5279,6 +5313,7 @@ namespace Corrigible.Game.Raid
         IEnumerator Fall(RaidPiece p)
         {
             int version = buildVersion;
+            if (p.Figure != null) { yield return p.Figure.Fall(p, () => version == buildVersion && p != null, () => { if (carriedPiece != null && carriedPiece.transform.IsChildOf(p.transform)) HideCarried(); }); yield break; }
             var rotation = p.FallBody.localRotation;
             var fallen = p.DownRotation;
             // Tur sonu dönüşü düşme canlandırmasıyla yarışmasın; harf yüzü yukarı kalır.

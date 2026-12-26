@@ -5907,6 +5907,12 @@
         }
       }
     },
+    "gaugeNote": {
+      "_": "UYGULAMA EKİ (paket SonSalter_IlkSaatler, bölüm 8): göstergenin bilgi kâğıdındaki ilk cümle, + ve − sayılar.",
+      "sentence": "#1E1C19",
+      "rise": "#9A1E14",
+      "fall": "#2F6B3A"
+    },
     "plan": {
       "_local_tesis5": "UYGULAMA EKİ (Unity, tesis baskınları aşama 5 · bina planı, Docs/TESIS-BASKINLARI-TASARIMI.md §7.1): görev fişinin yanındaki üç paftanın ozalit renkleri (baskın antetinin ozalitiyle aynı aile: raid_tokens colors.ozalitPaper / ozalitLine). paper kâğıt, edge kâğıt kenarı, line mürekkep (yapı, nesneler, yazılar), grid ince ızgara, wall duvar dolgusu, part tesis şartının parçaları ve alanları (kurşun kalem değil, kahve mürekkep: kırmızı kalem önlem defterine ayrıldı, §7.1), counter YZ'nin yapısal önlemleri (tesis aşama 10, K41: çift cidar ve koku yayıcı kırmızı kalemle, §7.1: yapısal önlemler plana kırmızı kalemle işlenir), shadow kâğıt gölgesi. Paket dosyasında yok.",
       "paper": "#D3DBD6",
@@ -10716,6 +10722,9 @@
         "why": "tasarımın K8'inde interkom kutusu ve anteni yok (düz duvar); DeskGame'de silindi, DoorProp.intercomLed boş (null-güvenli)"
       },
       "swingOut": true,
+      "knockShakeMm": 3,
+      "knockShakeHz": 9,
+      "knockShakeS": 0.15,
       "knockLampIntensity": 0.28,
       "_e4_6a": "Ek 4 · E4 adım 6a (adim_6.md; plan §13 12a 'bilgi'): kafes lambasının (Bunker door/KnockLamp) sönük olmayan hâldeki ışığı DoorProp.lampIntensity 1,2 → 0,28 (hazard başlığı L 73,5 → 46,4; hedef 43,8 ± 3). Değer sahnede (DeskGame, DoorProp); bu anahtar kaydıdır, kod okumaz. flashBoost 2,2 ve fatalBoost 1,8 aynı. Eşitlik testi Rev6Ek4RoomLayoutTests.Scene_E4_KnockLampIntensity_MatchesToken (adım 12ab).",
       "knockLampLocal": [
@@ -30468,21 +30477,73 @@
       "_e3_10g": "Ek 4 · E3 10g (plandan sapma, adım 10 turu t1'de ölçüldü): tasarımın K8A-oku'su arka planı sRGB'de × 0,44–0,48 karartıyor (K8A ↔ K8A-oku aynı noktalarda), Unity'nin Overlay'i doğrusal karıştırdığı için aynı α 0,58 × 0,67 bırakıyordu: K8A tasarımın parlaklığına yaklaştıkça K8A-oku'nun arka planı fazla açık kalıyordu (bölge 3 4,0 → 10,2). dimAlpha 0,58 aynı; Image alfası 1 − (1 − dimAlpha)^dimLinearK (Ek4-V41'in formülü). layout, shadow ve dimLinearK adim_10.md."
     },
     "docDrawer": {
-      "blinkS": 0.8,
-      "trayOutM": 0.215,
+      "_cekmece": "25 Aralık 2026 · belge çekmecesi paketi (Docs/UI_Rev6/SonSalter_BelgeCekmecesi): yeni model duvarın önünde kapalı kutu. Kol ve kapak tablayı izler; sert yanıp sönme, kolun kendi canlandırması ve ayrı lamba kalktı (blinkS, leverS, leverHoldS, leverRestDeg, leverPulledDeg, lamp, lampRangeM silindi).",
+      "trayOutM": 0.24,
       "trayOutS": 0.45,
       "trayInS": 0.6,
-      "leverS": 0.15,
-      "leverHoldS": 0.12,
-      "leverRestDeg": 40,
-      "leverPulledDeg": -40,
-      "lamp": {
-        "off": "#3A2A12",
-        "amber": "#FFB060",
-        "green": "#7FE08F"
+      "lever": {
+        "downDeg": -48,
+        "upDeg": 62
       },
-      "lampLight": 0.6,
-      "lampRangeM": 1.3,
+      "flap": {
+        "openDeg": -78,
+        "openAt": 0.22
+      },
+      "glow": {
+        "color": "#FFB060",
+        "pulseHz": 0.5,
+        "low": 0.25,
+        "glass": 3.2,
+        "tubeClosed": 30,
+        "tubeOpen": 13,
+        "tubeReady": {
+          "color": "#FFE7C4",
+          "value": 36
+        },
+        "openLight": 0.45
+      },
+      "arrows": {
+        "color": "#59E77C",
+        "value": 1.5,
+        "periodS": 1.3,
+        "stepS": 0.143,
+        "peak": 1.2,
+        "low": 0.22,
+        "riseS": 0.39,
+        "fadeS": 0.4
+      },
+      "lights": {
+        "amber": {
+          "color": "#FFB060",
+          "intensity": 0.13,
+          "rangeM": 1.3,
+          "shadows": false
+        },
+        "green": {
+          "color": "#7FE08F",
+          "intensity": 0.07,
+          "rangeM": 1,
+          "shadows": false
+        },
+        "inside": {
+          "intensity": 0.02,
+          "rangeM": 0.45,
+          "shadows": false
+        }
+      },
+      "nudge": {
+        "afterS": 20,
+        "repeatS": 20,
+        "moveM": 0.008,
+        "hz": 9,
+        "forS": 0.6
+      },
+      "lampLight": {
+        "_": "KALDIRILDI (25 Aralık 2026, belge çekmecesi paketi)",
+        "removed": true,
+        "restore": false,
+        "why": "ayrı lamba yok; ışıklar lights.amber / green / inside"
+      },
       "rootPos": [
         2.2,
         1.1196,
@@ -30494,72 +30555,10 @@
       "_e3_12a": "Ek 4 · E3 12a (yerleşim bekçisi Rev6Ek4RoomLayoutTests.Scene_Section51_RootPosesMatchTokens): yawDeg = SiginakRoom/Belge çekmecesi'nin dünya yaw'ı (sahnenin değeri, değişmedi; kabul istasyonuyla aynı yön, ön yüz odaya). Belge kaydı; okuyan bekçi.",
       "_e3_8c": "Ek 4 · E3 8c (K31): rootPos = SiginakRoom/Belge çekmecesi'nin dünya konumu (1.4: 2,2; 0,97; −0,0995): tasarımda (K8 ve K8A) ≈ 14 cm yukarıda (y 0,97 → 1,108) ve kapıya doğru; planın z −0,071'i (+2,85 cm) çerçevenin sol kenarını kapı pervazına 13,5 mm sokuyordu (pervazın en küçük z'si 0,1495; DocDrawer6_BetweenDoorAndCounter): z −0,085 (+1,45 cm, pervaza 0,5 mm). Ölçek 1 (gövde 468 × 195 test kilidi; tasarımın çekmecesi K8'de ≈ %7 dar: sağ kenar +15 px). drawerSpot dünyada aynı yükseklikte kalır (lights.drawerSpot.drawerLocalPos y 1,35 → 1,212; x/z çekmeceyle gider); Poses/K8D çekmece yerelinde (cameras.K8D.drawerLocalPos) çekmeceyle taşınır (9. adımda ölçülür).",
       "model": {
-        "_": "Ek 4 · E3 8d (K32, cevap Q10): çekmece lambası buzlu kubbe + kare tabla, şalter koyu ahşap kutu + küçük siyah mandal. Rev6 oda mesh'leri (Rev6Ek4RoomMeshes.SaveDocDrawerParts); DocDrawer6.prefab ve DocDrawer6*_SM değişmez: DeskGame'de DocDrawer6 örneğinin 'Lamba gövdesi' ve 'Şalter kutusu' MeshFilter/malzeme geçersiz kılması, sahne nesneleri 'Lamba' (Swap camı) ve 'Şalter/Kol/Kol gövdesi' mesh'i. Etkileşim aynı: lamba Swap'ı (admission.docDrawer.lamp.*), kolun ±40° dönüşü ve pivotu, şalterin çarpıştırıcısı. Ölçüler m; lamba çekmece yerelinde (x −0,146), yalnız y değişir (localY; Lamba ve Lamba gövdesi birlikte); glassZ Lamba'nın tabladan uzaklığı (1.4'teki gibi). Kutu ve mandal şalter yerelinde.",
-        "lamp": {
-          "localY": 0.157,
-          "glassZ": -0.03,
-          "base": [
-            0.088,
-            0.088,
-            0.008
-          ],
-          "bevel": 0.002,
-          "collar": [
-            0.06,
-            0.006
-          ],
-          "bulb": {
-            "dia": 0.052,
-            "length": 0.028,
-            "capSquash": 0.75
-          },
-          "segments": 24,
-          "meshBase": "e3_cekmece_lamba_tabla",
-          "meshDome": "e3_cekmece_lamba_kubbe",
-          "materials": {
-            "base": "m6r_castIron",
-            "collar": "m6r_wire"
-          }
-        },
-        "lever": {
-          "box": [
-            0.07,
-            0.125,
-            0.05
-          ],
-          "bevel": 0.006,
-          "hub": [
-            0.018,
-            0.006
-          ],
-          "latch": {
-            "length": 0.035,
-            "dia": 0.008,
-            "knobDia": 0.016
-          },
-          "segments": 16,
-          "meshBox": "e3_cekmece_salter_kutu",
-          "meshLatch": "e3_cekmece_salter_mandal",
-          "materials": {
-            "box": "e3_kol_ahsap",
-            "hub": "m6r_castIron",
-            "latch": "m6r_bakelite"
-          },
-          "collider": {
-            "center": [
-              0,
-              0.003,
-              -0.044
-            ],
-            "size": [
-              0.072,
-              0.133,
-              0.09
-            ],
-            "_e4_6b": "Ek 4 · E4 S75: bütün kutu + mandal süpürmesi. Kutu mesh'i artık Şalter'in çocuğu (SiginakRoom/Belge çekmecesi/Şalter/Kutu; DocDrawer6 örneğinin 'Şalter kutusu' kaldırılmış GameObject geçersiz kılmasıyla silindi, prefab aynı): Şalter yerelinde kutu x ± 0,035, y ± 0,0625, z −0,056…0 ∪ mandal süpürmesi (±40°) x ± 0,008, y 0,0012…0,0688, z −0,088…−0,0449, + 1 mm. Eski değer merkez (0; 0,035; −0,0625), ölçü (0,064; 0,088; 0,065): kutunun alt yarısı dışındaydı.",
-            "_": "Şalter'in BoxCollider'ı (şalter yerelinde): mandalın ±40° süpürdüğü alan ve kutunun ön yüzünün üst kısmı (E3; E4 S75'te bütün kutu, bkz. _e4_6b). 1.4'teki kutu (merkez 0; 0,093; −0,1191, ölçü 0,069 × 0,1736 × 0,1898) uzun kolun ve topuzun süpürmesiydi; kısa mandalla modelinden 14,7 cm büyük kalıyordu (SiginakRoomTests.RoomTargets_CollidersFitTheirModels: pay ≤ 5 cm)."
-          }
-        }
+        "_": "KALDIRILDI (25 Aralık 2026, belge çekmecesi paketi)",
+        "removed": true,
+        "restore": false,
+        "why": "lamba ve şalter modeli yerine belge_cekmecesi.glb"
       }
     },
     "counterStencil": {
@@ -30799,6 +30798,86 @@
       ],
       "cameras.K9.fovV": 45,
       "cabinet.bulbIntensity": 0.3
+    }
+  },
+  "plan": {
+    "_": "UYGULAMA EKİ (paket SonSalter_IlkSaatler, bölüm 6): paftanın ilk açılışında çizimin soldan sağa belirmesi (s), kenardaki beyaz parıltının genişliği (px) ve en son gelen antet ile lejant (s).",
+    "revealS": 0.9,
+    "revealEdgePx": 18,
+    "revealLegendS": 0.2
+  },
+  "deskCue": {
+    "_": "UYGULAMA EKİ (Unity, 25 Aralık 2026 · ilk saatler planı, aşama 1): odanın tek işareti. Tasarımda yok; dinlenen görünüşü değiştirmez. Renk ve alfalar (harita bölgesi, düğme, panodaki boş yuva), ortak ışığın şiddeti ve menzili, nabız (Hz, en sönük hâl), süreler (yanış, kararma, kımıldama, yineleme, teleks satırı; aşama 4: boş yuvadan araca geçiş needS, panodaki haber newsS; s) ve kımıldamanın ölçüleri. Paket SonSalter_IlkSaatler (bölüm 3, 4, 8): çerçeve ve hale (px, 1080p; panoda BoardLayout.PxPerMm), kapağın konturu ve amberi, boardFill yuvaların dolgusu, gauge* açılan göstergenin kenarı ve süresi. sound (aşama 5): her sesin çarpanı; klip düzeyleri çok ayrı olduğundan hepsi kulakta aynı düzeye (50 ms tepe rms ≈ 0,022; müzik ≈ 0,006) çarpanla gelir, klip değişirse çarpanı da ayarla (CueSoundTests).",
+    "color": "#FFB060",
+    "frameColor": "#FF992E",
+    "worldColor": "#FF7A2C",
+    "worldGain": 1.5,
+    "mapAlpha": 0.5,
+    "mapFramePx": 9,
+    "mapHaloPx": 12,
+    "mapHaloAlpha": 0.8,
+    "buttonAlpha": 0.22,
+    "lightIntensity": 0.35,
+    "lightRange": 0.8,
+    "pulseHz": 0.5,
+    "low": 0.25,
+    "startS": 0.6,
+    "fadeS": 0.5,
+    "nudgeS": 20,
+    "repeatS": 20,
+    "lineS": 45,
+    "needS": 4,
+    "newsS": 5,
+    "shakeS": 0.6,
+    "shakeHz": 9,
+    "pinDeg": 14,
+    "pinScale": 1.6,
+    "buttonShakePx": 3,
+    "keyMm": 2,
+    "boardMm": 3,
+    "coverMm": 3,
+    "paperDeg": 1.5,
+    "buttonFramePx": 4,
+    "buttonHaloPx": 13,
+    "coverOutlinePx": 3,
+    "coverBlend": 0.3,
+    "boardFramePx": 5,
+    "boardHaloPx": 13,
+    "boardFill": {
+      "armourSlot": 0.42,
+      "material": 0.16,
+      "watchPocket": 0.36,
+      "trainingSlot": 0.34
+    },
+    "materialFramePx": 6.5,
+    "gaugeFramePx": 5,
+    "gaugeForS": 12,
+    "gaugeCover": {
+      "_": "YZ ALARMI ve İFŞA'nın örtüsü (paket SonSalter_IlkSaatler, bölüm 8): örtünün altındaki kırmızı ışık (renk, alfa, kaç kez, süre, metre), örtünün inişi (s, poz sayısı), değerin beklemesi, sayacın dönüşü, kâğıdın yeterli sayıldığı süre ve göstergenin üstündeki boşluğu.",
+      "glowIntensity": 0.42,
+      "lightColor": "#FF3A22",
+      "lightAlpha": 0.5,
+      "lightBlinks": 2,
+      "lightS": 0.87,
+      "lightSizeM": {
+        "alarm": 0.39,
+        "exposure": 0.27
+      },
+      "fallS": 0.53,
+      "poses": 16,
+      "valueDelayS": 0.13,
+      "rollS": 0.4,
+      "paperMinS": 3,
+      "paperGapPx": 14
+    },
+    "sound": {
+      "pin": 1,
+      "paper": 1,
+      "key": 0.49,
+      "cover": 0.93,
+      "receipt": 0.76,
+      "board": 0.92,
+      "drawer": 0.45
     }
   },
   "shelterEvent": {

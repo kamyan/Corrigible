@@ -77,6 +77,9 @@ namespace Corrigible.Desk.Bridge
         /// <summary>Pano açık (K4). Aşama 6'dan beri kapının kabulü panonun parçası değil.</summary>
         public bool IsOpen => rig != null && rig.Current == SiginakPose.Shelf;
         public PlanningBoardView View => view;
+        /// <summary>Panoda bir kâğıt açık (tarif defteri, kişi dosyası, BOŞTA destesi): oyuncu okuyordur, odanın işareti susar.</summary>
+        public bool Reading => Book != null && BookHoldsBoard(Book.State) || board3D != null &&
+            (board3D.Folder != null && board3D.Folder.IsOpen || board3D.Deck != null && board3D.Deck.IsOpen);
         /// <summary>3B pano görünümü (testler ve sahne bağlayıcısı için).</summary>
         public BoardView3D Board3D => board3D;
         /// <summary>Sunum durumu: seçim, halkalı eğitim konusu, fiş yerleri.</summary>

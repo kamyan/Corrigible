@@ -18,19 +18,21 @@ namespace Corrigible.Tests
 
         /// <summary>
         /// Oyunun okuduğu asset C# varsayılanıyla alan alan aynıdır (testler <c>new Balance()</c> ile koşar, oyun asset'le); bilinçli
-        /// tek fark <c>liberationMapGen</c> (oyunda 1, üretilmiş harita). Denge değeri iki yerde birden değişir (GELISTIRME.md).
+        /// iki fark: <c>liberationMapGen</c> (oyunda 1, üretilmiş harita) ve <c>eventFirstDay</c> (oyunda 5: ilk olay V.006; alansız eski kayıt 0
+        /// okumalı). Denge değeri iki yerde birden değişir (GELISTIRME.md).
         /// </summary>
         [Test]
-        public void Asset_EqualsCodeDefaults_ExceptMapGen()
+        public void Asset_EqualsCodeDefaults_ExceptMapGenAndFirstEvent()
         {
             var config = AssetDatabase.LoadAssetAtPath<Corrigible.Game.BalanceConfig>("Assets/Corrigible/Settings/BalanceConfig.asset");
             Assert.IsNotNull(config, "Settings/BalanceConfig.asset");
             var a = config.balance;
             var d = new Corrigible.Core.Balance();
             Assert.AreEqual(1, a.liberationMapGen, "oyun üretilmiş haritayla oynar");
+            Assert.AreEqual(5, a.eventFirstDay, "yeni harekâtın ilk olağan olayı V.006'da");
             var diff = new System.Collections.Generic.List<string>();
             foreach (var f in typeof(Corrigible.Core.Balance).GetFields())
-                if (f.Name != "liberationMapGen" && !object.Equals(f.GetValue(a), f.GetValue(d)))
+                if (f.Name != "liberationMapGen" && f.Name != "eventFirstDay" && !object.Equals(f.GetValue(a), f.GetValue(d)))
                     diff.Add(f.Name + " asset=" + f.GetValue(a) + " kod=" + f.GetValue(d));
             CollectionAssert.IsEmpty(diff, string.Join("; ", diff));
         }

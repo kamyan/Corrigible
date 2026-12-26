@@ -762,6 +762,49 @@ namespace Corrigible.Desk.Tests
             finally { EditorSceneManager.CloseScene(scene, true); }
         }
 
+        /// <summary>SonSalter_IlkSaatler PROMPT §6: çizim soldan sağa belirir; ızgara baştan, antet en son; bitince hiçbir kesme kalmaz.</summary>
+        [Test]
+        public void Reveal_ClipsTheDrawing_FromLeftToRight_ThenLeavesNothingBehind()
+        {
+            var scene = EditorSceneManager.OpenScene(DeskSpriteManifest.Root + "/Scenes/DeskGame.unity", OpenSceneMode.Additive);
+            try
+            {
+                var sheet = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<FacilityPlanSheets>(true)).Single().Sheet(0);
+                var so = new SerializedObject(sheet);
+                T Ref<T>(string f) where T : Object => (T)so.FindProperty(f).objectReferenceValue;
+                var sim = FacilityDeskKit.New();
+                foreach (var room in sim.FacilityPlan.Wing(sim.NextLiberationSector(Region(sim)).Id)) sim.Facility.Known.Add(room.Id);
+                sheet.Render(FacilityPlanBuilder.Build(sim, Region(sim)).Sheets[0]);
+                var walls = Ref<UILineGraphic>("walls").canvasRenderer;
+                var grid = Ref<UILineGraphic>("grid").canvasRenderer;
+                var letter = ((TMP_Text)so.FindProperty("letters").GetArrayElementAtIndex(0).objectReferenceValue).canvasRenderer;
+                var column = ((TMP_Text)so.FindProperty("columnNames").GetArrayElementAtIndex(7).objectReferenceValue).canvasRenderer;
+                var legend = Ref<CanvasGroup>("legendGroup");
+                var edge = Ref<PlanRevealEdge>("revealEdge");
+                Assert.IsFalse(edge.gameObject.activeSelf);
+                Assert.AreEqual(1.1f, FacilityPlanSheet.RevealSeconds, 1e-4f, "0,9 s çizim + 0,2 s antet");
+                float last = float.NegativeInfinity;
+                foreach (float t in new[] { 0f, 0.45f, 0.89f })
+                {
+                    sheet.SetReveal(t);
+                    Assert.IsTrue(walls.hasRectClipping && letter.hasRectClipping && column.hasRectClipping, "çizim ve sütun harfleri kesilir: " + t);
+                    Assert.IsFalse(grid.hasRectClipping, "ızgara baştan görünür");
+                    Assert.AreEqual(0, legend.alpha, "antet bekler");
+                    Assert.IsTrue(edge.gameObject.activeSelf);
+                    Assert.Greater(edge.rectTransform.position.x, last, "kenar sağa ilerler");
+                    last = edge.rectTransform.position.x;
+                }
+                sheet.SetReveal(1f);
+                Assert.IsFalse(walls.hasRectClipping || edge.gameObject.activeSelf, "çizim tamam");
+                Assert.AreEqual(0.5f, legend.alpha, 1e-3f);
+                sheet.SetReveal(0.3f);
+                sheet.SetReveal(-1);
+                Assert.IsFalse(walls.hasRectClipping || letter.hasRectClipping || edge.gameObject.activeSelf);
+                Assert.AreEqual(1, legend.alpha);
+            }
+            finally { EditorSceneManager.CloseScene(scene, true); }
+        }
+
         /// <summary>
         /// Rev6 3.11: çizim (sahne açık). Bilinen paftada kenar adları açık (A çizimin ilk karesinin ortasında, 8 en üstte), lejant
         /// satırları veri kadar, durum kutusu ve ölçek; damga kapalı. Bilinmeyende kenar adları ve lejant kapalı, damga açık,

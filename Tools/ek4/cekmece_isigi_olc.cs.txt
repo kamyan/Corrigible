@@ -1,0 +1,38 @@
+// Çekmecenin ışığının kâğıttaki izini ölçer: belge_cekmecesi_isigi.png (ShelterEventPaperFace.DrawerLight).
+// Kullanım: Rev3CaptureSet'in k8 / D3o adımından sonra Play'de ueval ile çalıştır; {CIKTI} yerine mutlak klasör yaz.
+// Üretilen isik.png, Assets/Corrigible/Desk/Art/Rev6/Textures/belge_cekmecesi_isigi.png'nin yerine konur.
+var v = UnityEngine.Object.FindFirstObjectByType<Corrigible.Desk.Bridge.SiginakShelterEvent>().View;
+var cam = UnityEngine.Camera.main; var sb = new System.Text.StringBuilder();
+var f = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+var quad = (UnityEngine.Renderer)typeof(Corrigible.Desk.ShelterEventPaperView).GetField("paper", f).GetValue(v);
+var canvas = (UnityEngine.Canvas)typeof(Corrigible.Desk.ShelterEventPaperView).GetField("faceCanvas", f).GetValue(v);
+sb.Append(v.State + " cam " + cam.name + " quad " + quad.enabled + " ölçek " + quad.transform.lossyScale.ToString("F4") + "\n");
+System.Func<float, float, UnityEngine.Vector3> P = (x, y) => v.transform.TransformPoint(new UnityEngine.Vector3((x - 120f) / 1000f, (72.6f - y) / 1000f, 0f));
+System.Func<int, int, UnityEngine.Texture2D> Shot = (w, h) => {
+  var rt = new UnityEngine.RenderTexture(w, h, 32, UnityEngine.Experimental.Rendering.GraphicsFormat.R16G16B16A16_SFloat); 
+  var ldr = new UnityEngine.RenderTexture(w, h, 0, UnityEngine.RenderTextureFormat.ARGB32, UnityEngine.RenderTextureReadWrite.sRGB);
+  var old = cam.targetTexture; cam.targetTexture = rt; cam.Render(); cam.targetTexture = old;
+  UnityEngine.Graphics.Blit(rt, ldr);
+  var a = UnityEngine.RenderTexture.active; UnityEngine.RenderTexture.active = ldr;
+  var t = new UnityEngine.Texture2D(w, h, UnityEngine.TextureFormat.RGB24, false); t.ReadPixels(new UnityEngine.Rect(0, 0, w, h), 0, 0); t.Apply();
+  UnityEngine.RenderTexture.active = a; rt.Release(); ldr.Release(); return t; };
+var once = Shot(1920, 1080); System.IO.File.WriteAllBytes("{CIKTI}/once.png", UnityEngine.ImageConversion.EncodeToPNG(once));
+canvas.enabled = false;
+var hid = new System.Collections.Generic.List<(UnityEngine.MeshRenderer, UnityEngine.Rendering.ShadowCastingMode)>();
+foreach (var r in UnityEngine.Object.FindObjectsByType<UnityEngine.MeshRenderer>(UnityEngine.FindObjectsSortMode.None)) {
+  if (r == quad || !r.enabled) continue; bool cut = false;
+  for (int i = 0; i <= 8 && !cut; i++) for (int j = 0; j <= 6 && !cut; j++) { var p = P(i * 30f, j * 24.2f); var o = cam.transform.position; var d = p - o; float hit; if (r.bounds.IntersectRay(new UnityEngine.Ray(o, d.normalized), out hit) && hit < d.magnitude - 0.0005f) cut = true; }
+  if (!cut) continue; hid.Add((r, r.shadowCastingMode)); sb.Append("gizli " + r.name + " " + r.shadowCastingMode + "\n");
+  if (r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off) r.forceRenderingOff = true; else r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+}
+var big = Shot(7680, 4320); System.IO.File.WriteAllBytes("{CIKTI}/k.png", UnityEngine.ImageConversion.EncodeToPNG(Shot(1920, 1080)));
+foreach (var (r, m) in hid) { r.shadowCastingMode = m; r.forceRenderingOff = false; } canvas.enabled = true;
+const int W = 64, H = 40; var tex = new UnityEngine.Texture2D(W, H, UnityEngine.TextureFormat.RGB24, false);
+for (int i = 0; i < W; i++) for (int j = 0; j < H; j++) {
+  var c = UnityEngine.Vector3.zero; int n = 0;
+  for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) {
+    float x = UnityEngine.Mathf.Clamp((i + (a + .5f) / 3f) * 240f / W, 2f, 238f), y = UnityEngine.Mathf.Clamp((j + (b + .5f) / 3f) * 145.2f / H, 3f, 142f);
+    var s = cam.WorldToViewportPoint(P(x, y)); var q = big.GetPixelBilinear(s.x, s.y).linear; c += new UnityEngine.Vector3(q.r, q.g, q.b); n++; }
+  c /= n * 0.97f; tex.SetPixel(i, H - 1 - j, new UnityEngine.Color(c.x, c.y, c.z).gamma); }
+tex.Apply(); System.IO.File.WriteAllBytes("{CIKTI}/isik.png", UnityEngine.ImageConversion.EncodeToPNG(tex));
+return sb.ToString();

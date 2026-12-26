@@ -36,6 +36,8 @@ namespace Corrigible.Desk
         [Tooltip("Düğmenin yüzü (dolgu + yazılar): üzerinde 2 px kalkar, basılıyken 2 px iner; gölge altında kalır.")]
         [SerializeField] RectTransform actionFace;
         [SerializeField] Image actionShadow;
+        [Tooltip("Odanın tek işareti düğmedeyken yanan katman (dinlenirken görünmez).")]
+        [SerializeField] CueGlow actionCue;
         [SerializeField] TMP_Text actionLabel, actionCost, cancelLabel;
         [Tooltip("Fişle arası (1080p referans px): yatay boşluk, fişin üst kenarından aşağı kayma (Rev6 3.11).")]
         [SerializeField] Vector2 gap = new Vector2(14, 10);
@@ -47,6 +49,7 @@ namespace Corrigible.Desk
         public event Action<string> PersonClicked;
         /// <summary>Rapor açık (kapanırken değil).</summary>
         public bool IsOpen => gameObject.activeSelf && closeAt < 0;
+        public CueGlow ActionCue => actionCue;
         public string RegionId { get; private set; }
         /// <summary>Kâğıdın kendisi (paftalar açık raporun yanından başlar).</summary>
         public RectTransform Paper => paper;

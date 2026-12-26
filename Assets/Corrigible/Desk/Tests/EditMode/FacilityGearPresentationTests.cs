@@ -420,7 +420,7 @@ namespace Corrigible.Desk.Tests
             Select(T);
             source.ArmGear();
             Assert.IsTrue(source.GearArmed);
-            T.Moved = T.Acted = true;   // kurulum: hiçbir hamle kullanılamaz
+            T.Moved = T.Acted = T.Ambush = true;   // kurulum: hiçbir hamle kullanılamaz (pusu hak istemez, kurulu)
             Assert.IsFalse(FacilityMoveText.Options(B, T).Any(o => o.Usable), "kullanılabilir hamle yok");
             source.ArmAction();
             Assert.IsFalse(source.ActionArmed);
@@ -502,6 +502,14 @@ namespace Corrigible.Desk.Tests
                 {
                     if (source.ActionArmed) source.Cancel();
                     source.ChooseAction(i);
+                    if (A.Ambush)
+                    {
+                        // Pusu satırı da hemen uygulanır (26 Aralık 2026)
+                        Assert.AreEqual("Pusu", vm.ActionRows[i].Text);
+                        source.Undo();
+                        Select(A);
+                        continue;
+                    }
                     if (A.Carry != 0)
                     {
                         // Taşı satırı hemen uygulanır (25 Aralık 2026)

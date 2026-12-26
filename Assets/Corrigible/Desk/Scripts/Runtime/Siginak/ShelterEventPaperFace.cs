@@ -57,6 +57,8 @@ namespace Corrigible.Desk
         [SerializeField] Image postWorldPaper;
         [Tooltip("İçerik kökünün son çocuğu: oda ışığıyla koyulaşan siyah örtü (MapPaperShade sürer); yalnız elde açık.")]
         [SerializeField] Image postWorldShade;
+        [Tooltip("Kâğıdın hemen üstünde: çekmecenin ışığının kâğıttaki izi (belge_cekmecesi_isigi.png); yalnız ele alışın geçişinde açık.")]
+        [SerializeField] Image drawerLight;
 
         [Header("Ek 4 · E3 9d: metal kıskaç")]
         [SerializeField] Image clipShadow;
@@ -126,6 +128,8 @@ namespace Corrigible.Desk
 
         [Header("Karar izi (dönük kök)")]
         [SerializeField] RectTransform stamp;
+        [Tooltip("İşaretin çerçevesi (satırlar ya da KARAR kutusu); dinlenirken alfası 0.")]
+        [SerializeField] CueGlow cue;
         [SerializeField] CanvasGroup stampGroup;
         [SerializeField] AdmissionFrame stampOuter = new AdmissionFrame();
         [SerializeField] AdmissionFrame stampInner = new AdmissionFrame();
@@ -139,6 +143,7 @@ namespace Corrigible.Desk
         float stampT = 1f, rowsBottom;
         /// <summary>Ek 4 · E4 7b: son işlem sonrası kâğıdın örtücülüğü (görünüm yazar; 1 = tam).</summary>
         float postWorldCover = 1f;
+        float drawerLightAlpha;
 
         public ShelterEventPaperData Data { get; private set; }
         public override Vector2 SizeMm => new Vector2(WidthMm, HeightMm);
@@ -194,6 +199,8 @@ namespace Corrigible.Desk
         public Image HeadRuleThin => headRuleThin;
         public Image TableRule => tableRule;
         public Image PostWorldPaper => postWorldPaper;
+        /// <summary>Çekmecenin ışığının kâğıttaki izi (ele alışın geçişi).</summary>
+        public Image DrawerLight => drawerLight;
         public Image PostWorldShade => postWorldShade;
         public Image ClipBody => clipBody;
         public Image ClipShadow => clipShadow;
@@ -293,6 +300,7 @@ namespace Corrigible.Desk
             postWorld = on;
             Show(postWorldPaper, on);
             Show(postWorldShade, on);
+            ApplyDrawerLight();
             edge.SetActive(!on);
         }
 
@@ -307,6 +315,25 @@ namespace Corrigible.Desk
             if (Mathf.Approximately(cover, postWorldCover)) return;
             postWorldCover = cover;
             if (postWorldPaper != null) postWorldPaper.color = PostWorldPaperTint;
+        }
+
+        /// <summary>
+        /// Çekmecenin ışığının kâğıttaki izinin alfası (0 = kapalı). Görünüm (<see cref="ShelterEventPaperView"/>) çekmeceden alınan kâğıtta
+        /// kare kare söndürür; mürekkebin altındadır.
+        /// </summary>
+        public void SetDrawerLight(float alpha)
+        {
+            alpha = Mathf.Clamp01(alpha);
+            if (alpha == drawerLightAlpha) return;
+            drawerLightAlpha = alpha;
+            ApplyDrawerLight();
+        }
+
+        void ApplyDrawerLight()
+        {
+            if (drawerLight == null) return;
+            drawerLight.color = new Color(1, 1, 1, drawerLightAlpha);
+            Show(drawerLight, postWorld && drawerLightAlpha > 0f);
         }
 
         /// <summary>Son işlem sonrası kâğıdın o anki rengi (<see cref="PostWorldPaperColour"/>, alfa × örtücülük).</summary>
@@ -360,6 +387,27 @@ namespace Corrigible.Desk
             }
             return -1;
         }
+
+        /// <summary>
+        /// İşaret (ilk saatler planı, aşama 4): <paramref name="level"/> kadar yanan çerçeve, seçim yapılmamışken satırların çevresinde, yapılınca KARAR
+        /// kutusunda. 0: görünmez (kâğıt tasarımdaki gibi).
+        /// </summary>
+        public void ShowCue(float level, bool confirm)
+        {
+            if (cue == null) return;
+            if (level > 0 && Data != null)
+            {
+                EnsureLaidOut();
+                var r = confirm || rowCount == 0 ? confirmRect : rowRects[0];
+                if (!confirm) for (int i = 1; i < rowCount; i++) r = Rect.MinMaxRect(Mathf.Min(r.xMin, rowRects[i].xMin), r.yMin, Mathf.Max(r.xMax, rowRects[i].xMax), rowRects[i].yMax);
+                var rt = (RectTransform)cue.transform;
+                rt.anchoredPosition = new Vector2(r.center.x, -r.center.y);
+                rt.sizeDelta = r.size;
+            }
+            cue.SetLevel(level);
+        }
+
+        public CueGlow Cue => cue;
 
         /// <summary>Satır kutusu (mm; sol üst köken, y aşağı).</summary>
         public Rect RowRect(int i)
@@ -462,6 +510,12 @@ namespace Corrigible.Desk
                 SoftBox(postWorldPaper, 0, 0, WidthMm, paperH, PostWorldPaperTint);
                 Show(postWorldPaper, postWorld);
                 if (postWorldPaper.transform.GetSiblingIndex() != 0) postWorldPaper.transform.SetAsFirstSibling();
+            }
+            if (drawerLight != null)
+            {
+                HandoverSlipText.Place(drawerLight.rectTransform, 0, 0, WidthMm, paperH, new Vector2(0, 1));
+                if (drawerLight.transform.GetSiblingIndex() != 1) drawerLight.transform.SetSiblingIndex(1);
+                ApplyDrawerLight();
             }
             if (postWorldShade != null)
             {

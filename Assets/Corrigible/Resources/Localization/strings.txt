@@ -316,7 +316,6 @@ Tutsak {0}, {1} makinesini kilitledi: bir sonraki planında niyeti yok.	The capt
 Köpek havladı: yakındaki makineler ona yönelecek.	The dog barked: nearby machines will go for it.
 Köpek yükü kaptı.	The dog grabbed the cargo.
 # Assets/Corrigible/Core/Baskin.Planning.cs
-EMP hücresi kullanıldı: bu atışa +{0} hasar.	EMP cell used: +{0} damage for this shot.
 # Assets/Corrigible/Core/Baskin.Rooms.cs
 # Assets/Corrigible/Core/CampaignLiberation.cs
 Oyun bitti.	The game is over.
@@ -596,7 +595,7 @@ Makineler kalas duvara da {0} fazla hasar verir.	Machines deal {0} extra damage 
 Makineler tel örgüye {0} fazla hasar verir.	Machines deal {0} extra damage to wire mesh.
 Süresi biten tutsak hemen niyet alır.	A captive whose time runs out acts at once.
 Kelepçe {0} tur kısa sürer.	Clamps last {0} turn less.
-Makineler pusu ve taret hattından kaçınır.	Machines avoid ambush and turret lines.
+Makineler pusudan ve taret hattından kaçınır.	Machines avoid ambushes and turret lines.
 Aygıtlar {0} tur kısa çalışır.	Devices run {0} turn less.
 # Assets/Corrigible/Core/FacilityGear.cs
 Tel +{0} can.	Wire +{0} HP.
@@ -624,7 +623,7 @@ Dinleme nöbeti vardiya başına +{0} puan.	Listening watch: +{0} point per shif
 Örme seti ve dinamit lokumu baskında +{0} hak.	Wire kit and dynamite stick: +{0} use per raid.
 Tesisten çıkarılan düşenin yatışı {0} vardiya kısa (en az 1).	A fallen specialist pulled out of the facility stays down {0} shift less (at least 1).
 Ödülle açılan tarifler {0} vardiya kısa (en az 1).	Recipes unlocked by server rewards take {0} shift less (at least 1).
-Pusu hattı +{0} kare.	Ambush line +{0} tile.
+Pusu hasarı +{0}.	Ambush damage +{0}.
 Savunmada saha rölesi +{0} can.	Field relay +{0} HP on defence.
 Köpek +{0} can.	Dog +{0} HP.
 Vinç {0} kare çeker.	The winch pulls {0} tiles.
@@ -715,7 +714,6 @@ Teknisyen kiti	Technician kit
 EMP kiti	EMP kit
 Analist kiti	Analyst kit
 Zırh plakası	Armour plate
-EMP hücresi	EMP cell
 Örme seti	Wire kit
 Dinamit lokumu	Dynamite stick
 Yaylı taret	Spring turret
@@ -1054,7 +1052,6 @@ kit gerekmez	no kit needed
 depoya döner	returns to the store
 yuva dolu: {0} → {1}	slot taken: {0} → {1}
 saha kiti tamam	field kit ready
-hücre yalnız EMP uzmanında etkili	the cell only works for the EMP specialist
 kalıcı olarak sökülür: +{0} metal	dismantled for good: +{0} metal
 metal deposu dolu ({0}): kazanç yok	metal store full ({0}): no gain
 serbest {0} → {1}	free {0} → {1}
@@ -1372,14 +1369,25 @@ Pusu	Ambush
 Koşu darbesi	Charge
 Fırlat	Throw
 Kepengi kaldır	Lift the shutter
-yetenek yerine · hat {0} kare	instead of ability · {0}-tile line
+adım harcamaz · tetiklenirse sonraki tur kit yok	costs no move · if it fires, no kit next turn
 yürüyüş + yetenek · {0}+ kare koş · {1} iter	move + ability · run {0}+ · push {1}
 yetenek yerine · düz hat {0} kare	instead of ability · straight line {0}
 yetenek yerine · {0} tutuyor	instead of ability · {0} is holding
 yetenek yerine · iki uzman aynı tur	instead of ability · two specialists, same turn
 yürüyüş · yetenek kalır	move · ability stays
 yetenek kullanıldı	ability used
-çevre kapalı	no open side
+vuran kit yok	no kit that strikes
+pusu kurulu	ambush is set
+kit pusuda kullanıldı	kit used in the ambush
+Ekibin	Your crew
+Kişiyi seç, yürüyeceği kareye tıkla.	Select a person, click a tile to walk.
+Hedef: kasayı al ve çık	Goal: take the crate and leave
+Alınca ekibi girdiği kapıdan çıkar.	Then leave by the door you came in.
+Hedef: sunucuyu kır ve çık	Goal: break the server and leave
+Kırınca ekibi girdiği kapıdan çıkar.	Then take the crew out the way in.
+Telsiz istasyonları	Radio stations
+Hepsi yıkılırsa iletişim kesilir	If all are destroyed, contact is cut
+ve baskın kaybedilir.	and the raid is lost.
 {0} kare içinde alıcı yok	no catcher within {0}
 bitişikte iş yok	nothing adjacent
 donmuş	frozen
@@ -1387,8 +1395,8 @@ yürüdü · yürüyüş ister	already moved · needs a move
 hatta makine yok	no machine in line
 yanında yatan yok	nobody down beside
 menfeze ulaşılamaz	vent out of reach
-Hatta duran ilk makine · −1	First machine on the line · −1
-makine evresinde	in the machine phase
+Menziline girene kitin vurur	Your kit hits what comes in range
+Vurursa sonraki tur kit yok	If it hits, no kit next turn
 Makineyi {0} kare iter	Pushes the machine {0}
 çarparsa −1	−1 on impact
 Yük ekip üyesine geçer	Cargo passes to a teammate
@@ -1406,7 +1414,7 @@ Yük yerde: kareye giren ilk ekip üyesi alır	Cargo on the floor: the first tea
 İki uzman aynı tur bitişikten kaldırır (E)	Two adjacent specialists lift it in one turn (E)
 Açık kalır; makineler de geçer	Stays open; machines pass too
 Tutuluyor: {0} · ikinci uzman bu tur	Held by {0} · second specialist this turn
-Pusu hattı · {0}: makine evresinde burada duran ilk makine −1	Ambush line · {0}: the first machine standing here in the machine phase takes −1
+Pusu · {0}: makine evresinde buraya gelene kiti vurur	Ambush · {0}: their kit hits what comes here in the machine phase
 Son nefeste düştü: ekip onu da götürür	Went down with a last breath: the team takes them along
 Taşı: {0}	Carry: {0}
 Taşı	Carry
@@ -1420,8 +1428,8 @@ Yanındaki ya da üstündeki kişi sırtlar	Someone beside or on top of them pic
 Sırtında: {0} · yalnız yürür	Carrying: {0} · can only walk
 # Assets/Corrigible/Desk/Scripts/Bridge/FacilityMoveView.cs
 PUSU	AMBUSH
-Pusu hattı: {0} kare	Ambush line: {0} tiles
-Makine evresinde hatta duran ilk makine −1	In the machine phase the first machine on the line takes −1
+Menziline giren makineye vurur: {0}	Hits a machine that comes in range: {0}
+Vurursa sonraki tur kit kullanılmış sayılır	If it hits, the kit counts as used next turn
 Bu tur yetenek kullanılamaz	No ability this turn
 KOŞU	CHARGE
 Koşu: {0} kare	Charge: {0} tiles
@@ -1500,7 +1508,6 @@ Kasadan ikmal al	Take from crate
 Dolaba vur · −2 can	Hit cabinet · −2 HP
 Robota vur · −1 can	Hit robot · −1 HP
 Robota vur · −{0} can	Hit robot · −{0} HP
-−{0} hedef	−{0} target
 −1 hedef	−1 target
 itme	push
 Duvarı yık	Break a wall
@@ -1577,7 +1584,7 @@ Kırılan sivil sunucu	Civilian servers broken
 Hedef dolap	Target cabinet
 {0} · kasadan ikmal alır, robota {1} hasar	{0} · collects supplies from the crate, {1} damage to robot
 {0} · robota {1} hasar, dolaba 2	{0} · {1} damage to robot, 2 to cabinet
-{0} · hedefe {1} hasar · güçlendirme {2}	{0} · {1} damage to target · boost {2}
+{0} · hedefe {1} hasar	{0} · {1} damage to target
 TEKNİSYEN	TECHNICIAN
 EMP UZMANI	EMP SPECIALIST
 MADENCİ	MINER
@@ -1905,7 +1912,6 @@ Karar bekleniyor: savun ya da bırak	Decision pending: defend or yield
 {0} döndü · {1} düştü	{0} returned · {1} lost
 karşı saldırıya karar verilmedi: bırakılacak	no decision on the counterattack: the wing will be yielded
 Karar verilmezse kanat bırakılır (güven −{0}).	If undecided, the wing is yielded (trust −{0}).
-Eşiğe ({0}) varınca YZ son alınan kanada saldırır: sonraki vardiya savun ya da bırak. Her vardiya +{1}; telsiz odası düşürür.	At the threshold ({0}) the AI attacks the last wing taken: defend or yield next shift. +{1} each shift; the radio room lowers it.
 KANAT TUTULDU	WING HELD
 KANAT DÜŞTÜ	WING LOST
 TUTULDU	HELD
@@ -2224,7 +2230,6 @@ KONUM ÇÖZÜLDÜ · bu vardiya dahil {0} vardiya: son baskın ya da sorgu.	LOCA
 KONUM ÇÖZÜLDÜ · bu vardiya son vardiya: son baskın ya da sorgu.	LOCATION COMPROMISED · this is the last shift: a final raid or an interrogation.
 İfşa {0}: eşikte. Bu kapanışta konum çözülür; ifşa düşmezse sığınak ondan {1} kapanış sonra düşer.	Exposure {0}: at the threshold. The location is compromised at this closing; if exposure does not drop, the shelter falls {1} closings after that.
 İfşa {0}: eşikte. Bu kapanışta konum çözülür; sonraki kapanışa kadar ifşa düşmezse sığınak düşer.	Exposure {0}: at the threshold. The location is compromised at this closing; if exposure does not drop by the next closing, the shelter falls.
-İfşa {0}. Görmezden gelinen iz {1}, sabotaj {2}, sorgu {3}. Teleks uyarısı: {4} ve {5}. Eşik {6}: konum çözülür; izle varılırsa {9} vardiyan, sabotajla bir vardiyan kalır. {7} ve üstünde alarm her vardiya {8} fazla artar.	Exposure {0}. Ignored trace {1}, sabotage {2}, interrogation {3}. Telex warnings: {4} and {5}. Threshold {6}: the location is compromised; reached through a trace you have {9} shifts left, through sabotage one. At {7} and above the alarm rises {8} more each shift.
 İfşa {0} → {1}.	Exposure {0} → {1}.
 {0} Alarm her vardiya {1}.	{0} Alarm {1} each shift.
 {0} Alarm ara bedeli kalkar.	{0} The alarm surcharge lifts.
@@ -2363,7 +2368,7 @@ Baskın sürüyor: kapıya gidilemez.	A raid is under way: the door has to wait.
 Kapıda kimse yok. Biri çalınca lamba yanıp söner.	No one at the door. The lamp blinks when someone knocks.
 KAPI · BELGE VAR	DOOR · PAPER WAITING
 Kapıya bir belge bırakıldı: kapının yanındaki çekmeceden al.	A document was left at the door: take it from the drawer next to the door.
-Karar çekmecede: yanındaki şalteri çekip dışarıya bildir.	The decision is in the drawer: pull the switch beside it to notify the outside.
+Karar çekmecede. Kolu indir, dışarıya gitsin.	The decision is in the drawer. Pull the lever down to send it.
 KAPI · ADAY VAR	DOOR · APPLICANT
 Kapıda aday var: tezgâha bak.	Candidates are at the door: see the desk.
 ÖN KONTROL	PRE-CHECK
@@ -2373,7 +2378,6 @@ boşta {0} kişi	{0} idle
 kapıda biri bekliyor: açılmadı sayılır	someone is at the door: counts as not opened
 baskın emri verilmedi: {0}	no raid ordered: {0}
 eksik yok · kolu indirmek için yeniden bas	all clear · press again to pull the lever
-Eşiğe ({0}) varınca YZ karşı saldırır, bir sektör yeniden işgal edilir. Her vardiya +{1}; telsiz odası düşürür.	At the threshold ({0}) the AI counterattacks and retakes a sector. +{1} each shift; the radio room lowers it.
 # Assets/Corrigible/Desk/Scripts/Bridge/Siginak/SiginakDoor.cs
 SIĞINAK KAPISI	SHELTER DOOR
 Biri çalınca: gözetleme deliği, interkom, kapıyı aç ya da açma.	When someone knocks: peephole, intercom, open the door or don't.
@@ -2765,7 +2769,7 @@ Koçbaşı	Battering Ram
 Köpekçi	Dog Handler
 Kurucu	Builder
 Atıcı	Thrower
-Pusu hattı +{0} kare	Ambush line +{0} tiles
+Pusu hasarı +{0}	Ambush damage +{0}
 Taşırken tam yürüyüş menzili	Full move range while carrying
 Koşu darbesi +{0} kare iter	Rush pushes +{0} tiles
 Köpeğe tur başına {0} komut	{0} dog commands per turn
@@ -3410,9 +3414,10 @@ BELGE ÇEKMECESİ	DOCUMENT DRAWER
 Duvarı geçen çekmece: dışarıdan gelen belgeler buraya konur.	A drawer through the wall: documents from outside are put in here.
 Dışarıdan bir belge geldi: çekmeceyi aç, belgeyi al.	A document came in from outside: open the drawer and take it.
 Belgeye tıkla ya da çekmeceyi kapat.	Click the document or close the drawer.
-ŞALTER · DIŞARIYA BİLDİR	SWITCH · NOTIFY OUTSIDE
-Çekince çekmece kapanır, belge duvarın öbür yanına geçer.	Pulling it closes the drawer and the document passes to the other side of the wall.
-Gönderilecek belge yok.	There is no document to send.
+KOL · DIŞARIYA BİLDİR	LEVER · SEND IT OUT
+İndirince çekmece kapanır, belge duvarın öbür yanına geçer.	Pull it down: the drawer closes and the paper goes through the wall.
+İndirince çekmece kapanır.	Pull it down to close the drawer.
+Kaldırınca çekmece açılır.	Lift it to open the drawer.
 # Baskın tahtası, paftalar ve baskın yerleri (2026-11-24'ten; öğreticinin satırları 22 Aralık 2026'da silindi)
 KASA	CRATE
 ÇIKIŞ	EXIT
@@ -4021,9 +4026,6 @@ Bir kişiyi ikmal kasasının yanına getir. İkmal alma satırını seç, kasay
 S Ü M	F P K
 Kadro	Squad
 baskın yeteneği: {0}	raid ability: {0}
-EMP kitiyle: ilk atış +{0} hasar; baskında tükenir	With the EMP kit: first shot +{0} damage; used up in the raid
-EMP kitiyle: ilk {0} atış +{1} hasar; baskında tükenir	With the EMP kit: first {0} shots +{1} damage; used up in the raid
-hücre yalnız EMP kiti taşıyanda işler	the cell only works for whoever carries the EMP kit
 Oda raporu reddedildi: {0} · EMRİ İLET ile yeniden dene	Room report rejected: {0} · retry with SEND ORDERS
 Kırmızı ok, gözcünün telsizden bildirdiği robot hamlesi; sırasını SIRA düğmesi gösterir.	The red arrow is the robot move the lookout radioed in; the ORDER button shows the turn order.
 Seç, taşı, kullan: taşa tıkla, mavi kareye taşı, kartta yetenek satırıyla hedefe tıkla. EMRİ İLET emri telsizle iletir.	Select, move, use: click a piece, move to a blue tile, pick the ability row on the card and click the target. SEND ORDERS radios the order.
@@ -4177,8 +4179,92 @@ BOŞA GİTTİ	MISSED
 # Assets/Corrigible/Desk/Scripts/Bridge/RaidRadioText.cs
 {0}, {1} burada kalsın. Bırak.	{0}, leave {1} here. Put them down.
 # Assets/Corrigible/Desk/Scripts/Runtime/Raid/RaidRulesText.cs
-Tesis hamleleri: pusu, koşu darbesi, taşıma, fırlatma, iki kişilik iş, menfez. Kartta satıra tıklamak o hamleyi kurar; taşıma ve bırakma hemen olur.	Facility moves: ambush, charge, carry, throw, two-person job, vent. Click a row on the card to arm it; carry and put down act at once.
+Tesis hamleleri: pusu, koşu darbesi, taşıma, fırlatma, iki kişilik iş, menfez. Kartta satıra tıklamak o hamleyi kurar; pusu, taşıma ve bırakma hemen olur.	Facility moves: ambush, charge, carry, throw, two-person job, vent. Click a row on the card to arm it; ambush, carry and put down act at once.
 Düşen tahtada kalır: yanındaki uzman sırtlayıp giriş kapısından çıkarmazsa ölür. Taşıyan yalnız yürür, normalden yavaş. Yükü taşıyan düşerse yük yere düşer; kareye giren ilk ekip üyesi alır.	The fallen stay on the board: unless a teammate carries them out the entry door, they die. A carrier only walks, slower. If the cargo bearer falls, it drops; the first teammate there takes it.
 # Assets/Corrigible/Game/Raid/RaidBoard3D.Strikes.cs
 SIRTLADI	PICKED UP
 YERE BIRAKILDI	PUT DOWN
+# 25 Aralık 2026: tarif sayfalarında ne işe yarar ve nasıl kullanılır (RecipeGuideText)
+İlk 1 hasarı emer, sonra kırılır.	Absorbs the first 1 damage, then breaks.
+Kadrodaki birinin kartına bırak. Baskında kendiliğinden işler.	Drop it on the card of someone in the raid squad. It works on its own.
+Bitişik dolaba ağır vurur; bitişik makineye vurur ve onu bir kare iter.	Hits an adjacent cabinet hard; hits an adjacent machine and pushes it one tile.
+Kadrodaki birine ver. Hedefin yanına yürü, Sabotaj satırını seç, kareye tıkla.	Give it to a squad member. Walk up to the target, pick Sabotage, click the tile.
+Düz hatta uzağa, engellerin üstünden vurur; çevresini iter. Hedef dolaba işlemez.	Hits far down a line, over obstacles, and pushes what is around. Not target cabinets.
+Kadrodaki birine ver. EMP atışı satırını seç, en az iki kare ötedeki işarete tıkla.	Give it to a squad member. Pick EMP shot, then click a marked tile two or more away.
+Hattaki ilk makineye vurur ve yanına çeker; duvara takılırsa seni oraya atar.	Hits the first machine in line and pulls it to you; on a wall, it flings you there.
+Kadrodaki birine ver. Kanca satırını seç, hattaki işaretli kareye tıkla.	Give it to a squad member. Pick Hook, then click a marked tile in line.
+Bitişik kareye engel kurar. Tel yürüyüşü keser; kalas atışı da keser.	Builds a barrier beside you. Wire stops walking; planks stop shots too.
+Satırına tıkla: önce tel, sonra kalas. Bitişik boş kareye kur; kalas daha çok hak harcar.	Click its row: wire first, then planks. Build on a free tile beside you; planks use more charges.
+Bitişik duvarı yıkar; molozu arkadaki kareye hasar verir.	Blows open an adjacent wall; the debris hurts whatever stands behind it.
+Duvarın yanına yürü, satırını seç, duvara tıkla. Arkasında dost olmasın.	Walk up to the wall, pick its row, click the wall. Keep your people out from behind it.
+Her tur, hattındaki ilk makineye ateş eder. {0} tur çalışır.	Each turn, fires at the first machine in its line. Runs for {0} turns.
+Bitişik boş kareye kur; senden öteye bakar. Hattına önce dost girerse ateş etmez.	Set it on a free tile beside you; it faces away. It holds fire if a friend is first in line.
+Gönderdiğin yöne yürür; makineler onu ekipten sanır. {0} tur çalışır.	Walks where you send it; machines take it for one of yours. Runs for {0} turns.
+Bitişik boş kareye tıkla: o yöne yürür. Ekipten uzağa gönder.	Click a free tile beside you: it walks that way. Send it away from your people.
+Her tur, hattındaki ilk birimi ya da yükü kendine çeker. {0} tur çalışır.	Each turn, pulls the first unit or cargo in its line toward it. Runs for {0} turns.
+Bitişik boş kareye kur; senden öteye bakar. Dostu da çeker.	Set it on a free tile beside you; it faces away. It pulls friends too.
+Bitişik makineyi {0} tur senin yapar. Bir kez kullanılır, sonra tükenir.	Makes an adjacent machine yours for {0} turns. One use, then it is gone.
+Makinenin yanına yürü, satırını seç, makineye tıkla. Sonraki tur onu sen oynatırsın.	Walk up, pick its row, click the machine. From the next turn you play it.
+Baskına dördüncü birim girer: havlar, yük taşır. Ölmez; düşerse dinlenir.	Joins the raid as a fourth unit: barks, carries cargo. Never dies; if downed, it rests.
+Kadrodaki birine ver. Köpeği seç: Havla makineleri ona çeker, Getir yükü aldırır.	Give it to a squad member. Select the dog: Bark draws machines, Fetch takes cargo.
+Levye gibi vurur ve iter; cıvatalı makineyi de yerinden söker.	Hits and pushes like the crowbar, and unbolts machines that are bolted down.
+Bitişik duvarı yıkar; çift cidara daha az hak harcar.	Blows open an adjacent wall; double walls cost it fewer charges.
+Bitişik kareye engel kurar. Teli daha dayanıklıdır; kalas atışı da keser.	Builds a barrier beside you. Its wire is tougher; planks stop shots too.
+# 25 Aralık 2026: baskında hamle penceresi (RaidMoveInfoText)
+Kapıdan dışarı çıkar	Leaves through the door
+Vagonu bağlantısından ayırır	Uncouples the car
+bu baskında kullanılmaz	not used in this raid
+Kasadaki yükü alır	Takes the load from the crate
+Alınca kaçış başlar	Taking it starts the escape
+Bitişiğe vurur, makineyi iter	Hits an adjacent tile, pushes machines
+Makineye −{0} can	Machine −{0} HP
+Hedef dolaba −2, makineye −{0}	Target cabinet −2, machine −{0}
+Uzaktaki kareye vurur · −1 can	Hits a distant tile · −1 health
+Çevresindekileri iter	Pushes everything around it
+Hattaki ilk makineyi yanına çeker	Pulls the first machine in line
+Çektiği makineye −1 can	Pulled machine: −1 health
+# 25 Aralık 2026: odanın tek işareti, 45 saniyenin teleks satırı (DeskJobFinder)
+BEKLEYEN İŞ	PENDING
+Tezgâh bekliyor: iş emrinin malzemesi eksik.	The work order in the workshop is short of materials.
+Vardiya planında bir aksaklık var.	Something in the shift plan does not hold.
+Kadroda boş yer var.	The raid squad has an open place.
+Bölge bizim. Yeni cephe daha seçilmedi.	The region is ours. No new front chosen yet.
+Ekip hazır, hedef bekliyor.	The squad is ready, waiting for a target.
+Bu vardiyanın işi bitti.	This shift's work is done.
+Devir fişi daktiloda, daha dosyalanmadı.	The handover slip is still in the typewriter, not filed.
+Depoda sahipsiz bir zırh, kadroda zırhsız biri var.	Spare armour in store, someone in the squad has none.
+Kadroda zırhsız biri var.	Someone in the squad has no armour.
+Gözetim boş, yeni bölgenin planı kapalı kalır.	Watch is empty, the new region's plan stays closed.
+Yeni gelen boşta, Gelişim yuvası boş.	The newcomer is idle and a development slot is empty.
+Kapıda okunmamış bir belge var.	There is an unread document at the door.
+Karar çekmecede, dışarıya daha bildirilmedi.	The decision is in the drawer and has not been sent out.
+Kapıda bekleyenler var.	People are waiting at the door.
+# 25 Aralık 2026: baskının tek işareti; son kişinin Çık onayı, istasyon haberi, 90 saniyenin telsiz satırı (RaidJobFinder)
+YERDE KALAN VAR	SOMEONE IS DOWN
+YİNE DE ÇIK	LEAVE ANYWAY
+Yerde yatan var. Yine de çık ya da vazgeç.	Someone is lying here. Leave anyway or cancel.
+{0} yerde yatıyor\ngeride kalırsa ölür	{0} is lying here\ndies if left behind
+İki hat kaldı. Üçü de giderse kopuyoruz.	Two lines left. Lose all three and we're cut off.
+{0} hâlâ yerde.	{0} is still down.
+Kasanın başındayım.	I'm right by the crate.
+Kasa ortada kaldı.	The crate is lying in the open.
+Ellerim dolu.	My hands are full.
+Burada durmamalıyım.	I shouldn't stay here.
+Kapının önündeyim.	I'm at the door.
+Kasa bende, kapıya gidelim mi?	I've got the crate. Head for the door?
+Kapı açık. Burada işimiz bitti.	The door's open. We're done here.
+Makine menzilimde.	Machine in reach.
+{0} kepengi tutuyor.	{0} is holding the shutter.
+Kasayı buradan görüyorum.	I can see the crate from here.
+Sunucu hâlâ çalışıyor.	The server is still running.
+Daha gelmediler. İstasyonlar açıkta.	They're not here yet. The stations are exposed.
+Buradan makineye yetişemiyorum.	I can't reach the machine from here.
+Ekipmanım hâlâ çantada.	My gear is still in the bag.
+Bana nişan aldılar.	They're aiming at me.
+Biz hazırız.	We're ready.
+# Assets/Corrigible/Desk/Scripts/Bridge/Siginak/GaugeNote.cs
+{0} olunca YZ karşı saldırır.	At {0} the AI counter-attacks.
+her vardiya	every shift
+kaybedilen baskın	lost raid
+{0} olunca YZ sığınağı bulur.	At {0} the AI finds the shelter.
+YZ ALARMI hızlandı ({0}).	AI ALARM sped up ({0}).

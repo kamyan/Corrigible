@@ -26,7 +26,7 @@ namespace Corrigible.Desk.Bridge
     /// Tesis hamlelerinin oyuncu metinleri (aşama 7; Docs/TESIS-BASKINLARI-TASARIMI.md §4, §11.5): yetenek kartının hamle satırları
     /// (hangi hamle bu odada anlamlı, adı, bedeli, kullanılamıyorsa neden), kurulu hamlenin iki etkisi ve
     /// karenin hover satırları (gövde, yük,
-    /// kepenk, tutuş, pusu hattı). Saf ve durumsuz: tahtayı okur, değiştirmez. Değerler <see cref="Baskin.BState.Moves"/>'tan
+    /// kepenk, tutuş, pusu). Saf ve durumsuz: tahtayı okur, değiştirmez. Değerler <see cref="Baskin.BState.Moves"/>'tan
     /// ve dengeden (kural 7). Örnek tahtada (Room ya da Moves null) seçenek ve satır üretmez.
     /// </summary>
     public static class FacilityMoveText
@@ -88,7 +88,7 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>
-        /// Hamle bu odada anlamlı mı (kartta satırı var mı): pusu ve koşu her zaman; taşıma tahtada kimsenin taşımadığı gövde
+        /// Hamle bu odada anlamlı mı (kartta satırı var mı): pusu (vuran kiti olmayanda kullanılamaz) ve koşu her zaman; taşıma tahtada kimsenin taşımadığı gövde
         /// varken; fırlatma taşıyıcıda; iki kişilik iş kapalı kepenk varken; menfez menfezli odada (kayıt 28: her kişi geçer). Düşen birini
         /// taşıyanda yalnız yere bırakma (25 Aralık 2026).
         /// </summary>
@@ -116,7 +116,7 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>Hamlenin istediği hak bu tur kullanıldı mı: yeteneğin yerine olanlarda yetenek, yürüyüş isteyenlerde ikisinden biri. Kilitli ve donmuş
         /// uzman yürümemiştir.</summary>
-        static bool Spent(Baskin.Unit u, string kind) => u.Acted || !ForAbility(kind) && u.Moved && !u.Locked && !u.Frozen;
+        static bool Spent(Baskin.Unit u, string kind) => kind != Baskin.ActAmbush && u.Acted || !ForAbility(kind) && u.Moved && !u.Locked && !u.Frozen;
 
         /// <summary>Hamle yalnız yeteneği ister (yürümüş kişi de yapar): yetenek yerine olanlar ve taşıma.</summary>
         static bool ForAbility(string kind) => Baskin.CostOf(kind) is Baskin.ActionCost.Ability or Baskin.ActionCost.AbilityOnly;
@@ -167,7 +167,7 @@ namespace Corrigible.Desk.Bridge
             var m = B.Moves;
             switch (kind)
             {
-                case Baskin.ActAmbush: return Loc.F("yetenek yerine · hat {0} kare", Baskin.AmbushRangeFor(B, u));
+                case Baskin.ActAmbush: return Loc.T("adım harcamaz · tetiklenirse sonraki tur kit yok");
                 // Mars finali: ağırlıksızlıkta tek itme, makine çarpana dek süzülür
                 case Baskin.ActRush: return Baskin.Weightless(B) ? Loc.F("yürüyüş + yetenek · {0}+ kare koş · çarpana dek iter", m.RushRun)
                     : Loc.F("yürüyüş + yetenek · {0}+ kare koş · {1} iter", m.RushRun, Baskin.RushPushFor(B, u));
@@ -192,15 +192,16 @@ namespace Corrigible.Desk.Bridge
             if (FacilityConditionText.InFlood(B, u) && Baskin.CostOf(kind) != Baskin.ActionCost.Move) return FacilityConditionText.FloodReason;
             // Aşama 9: ekipman ve birim eylemlerinin nedenleri ayrı (hak, boş zemin, güvence, köpek ve tutsak)
             if (FacilityGearText.Handles(kind)) return FacilityGearText.Reason(B, u, kind);
+            if (kind == Baskin.ActAmbush) return u.Ambush ? Loc.T("pusu kurulu") : Loc.T("vuran kit yok");
             if (ForAbility(kind))
             {
-                if (u.Acted) return Loc.T("yetenek kullanıldı");
+                if (u.Acted) return SpentReason(u);
                 if (kind == Baskin.ActCarry) return Loc.T("yanında yatan yok");
-                return kind == Baskin.ActAmbush ? Loc.T("çevre kapalı") : kind == Baskin.ActThrow ? Loc.F("{0} kare içinde alıcı yok", Baskin.ThrowRangeFor(B, u)) : Loc.T("bitişikte iş yok");
+                return kind == Baskin.ActThrow ? Loc.F("{0} kare içinde alıcı yok", Baskin.ThrowRangeFor(B, u)) : Loc.T("bitişikte iş yok");
             }
             if (u.Locked) return Loc.T("kilitli");
             if (u.Frozen) return Loc.T("donmuş");
-            if (u.Acted) return Loc.T("yetenek kullanıldı");
+            if (u.Acted) return SpentReason(u);
             if (u.Moved) return Loc.T("yürüdü · yürüyüş ister");
             switch (kind)
             {
@@ -210,12 +211,15 @@ namespace Corrigible.Desk.Bridge
             }
         }
 
+        /// <summary>Kitin neden kullanılamadığı: bu tur kullanıldı ya da geçen makine evresinde pusuda tetiklendi (<see cref="Baskin.Unit.Fired"/>).</summary>
+        public static string SpentReason(Baskin.Unit u) => u.Fired ? Loc.T("kit pusuda kullanıldı") : Loc.T("yetenek kullanıldı");
+
         /// <summary>Kurulu hamlenin kart alt düğmeleri: iki etki ve tonları ("good" yeşil, "bad" kırmızı, "plain").</summary>
         public static (string[] Texts, string[] Tones) Effects(Baskin.BState B, Baskin.Unit u, string kind)
         {
             switch (kind)
             {
-                case Baskin.ActAmbush: return (new[] { Loc.T("Hatta duran ilk makine · −1"), Loc.T("makine evresinde") }, new[] { "bad", "plain" });
+                case Baskin.ActAmbush: return (new[] { Loc.T("Menziline girene kitin vurur"), Loc.T("Vurursa sonraki tur kit yok") }, new[] { "bad", "plain" });
                 // Aşama 12: Katar vagonunda itme kenardan düşürebilir (Core Push; önizleme satırı karede)
                 case Baskin.ActRush:
                     if (Baskin.Weightless(B)) return (new[] { Loc.T("Makine çarpana dek süzülür"), Loc.T("çarparsa −1") }, new[] { "bad", "plain" });
@@ -244,7 +248,7 @@ namespace Corrigible.Desk.Bridge
 
         /// <summary>
         /// Karenin tesis hover satırları (sırayla): yatan gövde (birimsiz karede iki satır, ayakta birimin altındaysa tek; ekiple giden son
-        /// nefes tek satır; taşınan gövde "Sırtında"), yerdeki yük, kapalı ve kalkık kepenk, tutulan iş, pusu hattı. Örnek tahtada boş.
+        /// nefes tek satır; taşınan gövde "Sırtında"), yerdeki yük, kapalı ve kalkık kepenk, tutulan iş, pusunun kareleri. Örnek tahtada boş.
         /// <paramref name="lines"/>: durumun elde olan kayma hatları (<see cref="FacilityConditionText.TiltRows"/>).
         /// </summary>
         public static List<RaidCardRow> TileRows(Baskin.BState B, int x, int y, Balance rules, IReadOnlyList<Baskin.HazardLine> lines = null)
@@ -268,10 +272,10 @@ namespace Corrigible.Desk.Bridge
             if (c.Shutter && c.T == "wall") o.Add(new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("İki kişi aynı tur bitişikten kaldırır") });
             else if (c.Shutter) o.Add(new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Açık kalır; makineler de geçer") });
             if (B.HoldId != 0 && B.HoldX == x && B.HoldY == y) o.Add(new RaidCardRow { Icon = "ic_eye_s", Text = Loc.F("Tutuluyor: {0} · ikinci uzman bu tur", Who(ById(B, B.HoldId))) });
-            foreach (var u in B.Units.Where(v => v.Side == 'p' && v.AmbushDir >= 0))
-                if (Baskin.AmbushLine(B, u).Any(p => p.X == x && p.Y == y))
+            foreach (var u in B.Units.Where(v => v.Side == 'p' && v.Ambush))
+                if (Baskin.AmbushTiles(B, u).Any(p => p.X == x && p.Y == y))
                 {
-                    o.Add(new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.F("Pusu hattı · {0}: makine evresinde burada duran ilk makine −1", Who(u)), Good = true });
+                    o.Add(new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.F("Pusu · {0}: makine evresinde buraya gelene kiti vurur", Who(u)), Good = true });
                     break;
                 }
             // Aşama 12: Katar'ın açık kenarı (kuzey ve güney satırı), Yalpa'nın kayma satırları (Core okuyucuları)

@@ -32,8 +32,9 @@ namespace Corrigible.Desk.Tests
             if (Directory.Exists(directory)) Directory.Delete(directory, true);
         }
 
-        static Simulation NewGame(uint seed = 79) => Simulation.NewGame(seed, new Balance
-        { shelterEventsEnabled = false,
+        /// <summary><paramref name="kitTurns"/>: iki vardiyalık iş isteyen test kiti 2 yapar (oyunda kit tek vardiyadır).</summary>
+        static Simulation NewGame(uint seed = 79, int kitTurns = 1) => Simulation.NewGame(seed, new Balance
+        { shelterEventsEnabled = false, boardKitTurns = kitTurns,
             planningBoardEnabled = true, liberationAlarmPerShift = 0, admissionKnockMin = 1, admissionKnockMax = 1
         });
 
@@ -54,12 +55,12 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void DiskRoundTrip_RestoresLockedReceiptProductionDevelopmentAndCandidateGroup_ThenContinuesIdentically()
         {
-            var sim = NewGame();
+            var sim = NewGame(kitTurns: 2);
             // KARAKTER GELİŞTİRME (board_develop): iki kapanış yuvada, üçüncüsü yüklemeden sonra iki oyunda da tamamlanır
             var trainee = sim.Board.People.First(p => p.Job == "rest");
             Assert.IsTrue(sim.DevelopResident(trainee.Id, "can").Ok);
-            Assert.IsTrue(sim.QueueProduction("emp_cell").Ok);
-            foreach (var input in sim.BoardRecipes.Single(r => r.Id == "emp_cell").Inputs)
+            Assert.IsTrue(sim.QueueProduction("kit_emp").Ok);
+            foreach (var input in sim.BoardRecipes.Single(r => r.Id == "kit_emp").Inputs)
                 Assert.IsTrue(sim.ReserveProductionMaterial(input.Kind, input.Quantity).Ok);
             Close(sim);
             // İlk gruptan bir aday alınır (candidate_choose kayıtta), sonraki kapanışta ikinci grup kapıda bekler
@@ -330,6 +331,35 @@ namespace Corrigible.Desk.Tests
                 Assert.IsNull(SaveStore.Load(), kind + ": yüklenmez");
             }
             string retired = File.ReadAllText(SaveStore.SavePath);
+            var fresh = NewGame(27);
+            Assert.IsTrue(fresh.PrintShift().Ok);
+            SaveStore.Write(fresh.Record);
+            Assert.AreEqual(retired, File.ReadAllText(SaveStore.SavePath + ".retired.backup"), "yeni oyun yazılırken arşivlenir");
+            Assert.AreEqual(27u, SaveStore.Load().seed);
+        }
+
+        /// <summary>
+        /// Kaldırılan EMP hücresinin emrini (<c>board_queue</c> · <c>emp_cell</c>) taşıyan kayıt yüklenmez, çünkü yeniden oynatılınca emir
+        /// açılmaz; yeni oyun yazılırken arşivlenir. Aynı kayıt zırh emriyle yüklenir.
+        /// </summary>
+        [Test]
+        public void Load_RejectsARecordWithAnEmpCellOrder_AndWriteArchivesIt()
+        {
+            var sim = NewGame();
+            Close(sim);
+            Assert.IsTrue(sim.QueueProduction("armor").Ok);
+            string json = JsonUtility.ToJson(sim.Record);
+            var rec = JsonUtility.FromJson<GameRecord>(json);
+            Assert.IsFalse(SaveStore.HasRetiredCommand(rec), "zırh emri");
+            File.WriteAllText(SaveStore.SavePath, json);
+            Assert.IsNotNull(SaveStore.Load(), "zırh emirli kayıt yüklenir");
+
+            rec.commands.Single(c => c.kind == "board_queue").a = "emp_cell";
+            Assert.IsTrue(SaveStore.HasRetiredCommand(rec), "EMP hücresi emri");
+            string retired = JsonUtility.ToJson(rec);
+            File.WriteAllText(SaveStore.SavePath, retired);
+            Assert.IsNull(SaveStore.Load(), "EMP hücresi emirli kayıt yüklenmez");
+
             var fresh = NewGame(27);
             Assert.IsTrue(fresh.PrintShift().Ok);
             SaveStore.Write(fresh.Record);

@@ -1018,7 +1018,9 @@ MonoBehaviour:
   - key: pieceState.machine.done
     color: {r: 0.24313726, g: 0.07450981, b: 0.0627451, a: 1}
   - key: pieceState.pawn.doneFront
-    color: {r: 0.37254903, g: 0.49803922, b: 0.44705883, a: 1}
+    color: {r: 0.41568628, g: 0.5529412, b: 0.49411765, a: 1}
+  - key: pieceState.pawn.turnedFront
+    color: {r: 0.6862745, g: 0.19215687, b: 0.14117648, a: 1}
   - key: pieceState.pawn.doneBand
     color: {r: 0.3019608, g: 0.33333334, b: 0.34509805, a: 1}
   - key: pieceState.door.exitLamp
@@ -1256,9 +1258,9 @@ MonoBehaviour:
   - key: hud.ek5.card.row.edge
     color: {r: 1, g: 1, b: 1, a: 0.1}
   - key: hud.ek5.card.row.on.fill
-    color: {r: 0.23921569, g: 0.8392157, b: 0.54901963, a: 0.1}
+    color: {r: 0.9607843, g: 0.8392157, b: 0.27450982, a: 0.16}
   - key: hud.ek5.card.row.on.edge
-    color: {r: 0.23921569, g: 0.8392157, b: 0.54901963, a: 1}
+    color: {r: 0.9607843, g: 0.8392157, b: 0.27450982, a: 1}
   - key: hud.ek5.card.row.off.edge
     color: {r: 1, g: 1, b: 1, a: 0.13}
   - key: hud.ek5.card.icons.linearInk
@@ -1375,6 +1377,12 @@ MonoBehaviour:
     color: {r: 0.9529412, g: 0.92156863, b: 0.88235295, a: 1}
   - key: hud.ek5.radio.ground
     color: {r: 0.05490196, g: 0.06666667, b: 0.05490196, a: 0.9882353}
+  - key: hud.ek5.cue.color
+    color: {r: 1, g: 0.6901961, b: 0.3764706, a: 1}
+  - key: hud.ek5.cue.edgeColor
+    color: {r: 1, g: 0.6, b: 0.18039216, a: 1}
+  - key: hud.ek5.cue.worldColor
+    color: {r: 1, g: 0.47843137, b: 0.10980392, a: 1}
   numbers:
   - key: 'camera.eulerDeg[0]'
     value: 45
@@ -2539,7 +2547,7 @@ MonoBehaviour:
   - key: 'labels.ek5.anchors.buildingPx[1]'
     value: 16
   - key: labels.ek5.anchors.pawnHeight
-    value: 1
+    value: 1.2
   - key: labels.ek5.anchors.dogHeight
     value: 0.72
   - key: labels.ek5.anchors.robotHeight
@@ -5246,6 +5254,86 @@ MonoBehaviour:
     value: 2
   - key: hud.ek5.card.icons.bolt.edgePx
     value: 1.3
+  - key: hud.ek5.tour.stepS
+    value: 3
+  - key: hud.ek5.tour.low
+    value: 0.6
+  - key: hud.ek5.tour.widthPx
+    value: 340
+  - key: hud.ek5.tour.padPx
+    value: 16
+  - key: hud.ek5.tour.headPx
+    value: 46
+  - key: hud.ek5.tour.footPx
+    value: 12
+  - key: hud.ek5.tour.gapPx
+    value: 14
+  - key: 'hud.ek5.tour.safePx[0]'
+    value: 412
+  - key: 'hud.ek5.tour.safePx[1]'
+    value: 132
+  - key: 'hud.ek5.tour.safePx[2]'
+    value: 24
+  - key: 'hud.ek5.tour.safePx[3]'
+    value: 210
+  - key: hud.ek5.tour.title.baselinePx
+    value: 29
+  - key: 'hud.ek5.tour.title.font[1]'
+    value: 700
+  - key: 'hud.ek5.tour.title.font[2]'
+    value: 22
+  - key: 'hud.ek5.tour.title.font[3]'
+    value: 0
+  - key: hud.ek5.tour.row.baselinePx
+    value: 16
+  - key: hud.ek5.tour.row.stepPx
+    value: 26
+  - key: 'hud.ek5.tour.row.font[1]'
+    value: 400
+  - key: 'hud.ek5.tour.row.font[2]'
+    value: 18
+  - key: 'hud.ek5.tour.row.font[3]'
+    value: 0
+  - key: hud.ek5.move.widthPx
+    value: 288
+  - key: hud.ek5.move.padPx
+    value: 12
+  - key: hud.ek5.move.headPx
+    value: 40
+  - key: hud.ek5.move.footPx
+    value: 10
+  - key: hud.ek5.move.gapPx
+    value: 10
+  - key: hud.ek5.move.topPx
+    value: 232
+  - key: 'hud.ek5.move.picturePx[0]'
+    value: 264
+  - key: 'hud.ek5.move.picturePx[1]'
+    value: 168
+  - key: hud.ek5.move.pictureGapPx
+    value: 6
+  - key: hud.ek5.move.delayS
+    value: 0.25
+  - key: hud.ek5.move.restS
+    value: 0.7
+  - key: hud.ek5.move.title.baselinePx
+    value: 27
+  - key: 'hud.ek5.move.title.font[1]'
+    value: 700
+  - key: 'hud.ek5.move.title.font[2]'
+    value: 18
+  - key: 'hud.ek5.move.title.font[3]'
+    value: 0
+  - key: hud.ek5.move.row.baselinePx
+    value: 18
+  - key: hud.ek5.move.row.stepPx
+    value: 24
+  - key: 'hud.ek5.move.row.font[1]'
+    value: 400
+  - key: 'hud.ek5.move.row.font[2]'
+    value: 16
+  - key: 'hud.ek5.move.row.font[3]'
+    value: 0
   - key: 'hud.ek5.inspect.atPx[0]'
     value: 16
   - key: 'hud.ek5.inspect.atPx[1]'
@@ -5272,6 +5360,16 @@ MonoBehaviour:
     value: 17
   - key: 'hud.ek5.inspect.title.font[3]'
     value: 1.5
+  - key: 'hud.ek5.inspect.picture.sizePx[0]'
+    value: 40
+  - key: 'hud.ek5.inspect.picture.sizePx[1]'
+    value: 56
+  - key: hud.ek5.inspect.picture.rightPx
+    value: 16
+  - key: hud.ek5.inspect.picture.topPx
+    value: 14
+  - key: hud.ek5.inspect.picture.gapPx
+    value: 12
   - key: hud.ek5.inspect.row.xPx
     value: 18
   - key: hud.ek5.inspect.row.rightPx
@@ -6152,6 +6250,76 @@ MonoBehaviour:
     value: 0.2
   - key: hud.ek5.radio.time.leadS
     value: 0.8
+  - key: hud.ek5.cue.worldGain
+    value: 1.2
+  - key: hud.ek5.cue.fillAlpha
+    value: 0.3
+  - key: hud.ek5.cue.tileAlpha
+    value: 1
+  - key: hud.ek5.cue.pieceBlend
+    value: 0.25
+  - key: hud.ek5.cue.rowFramePx
+    value: 3
+  - key: hud.ek5.cue.rowBarPx
+    value: 5
+  - key: hud.ek5.cue.outlineUnits
+    value: 0.026
+  - key: hud.ek5.cue.haloUnits
+    value: 1.5
+  - key: hud.ek5.cue.haloAlpha
+    value: 0.55
+  - key: hud.ek5.cue.waveFrom
+    value: 0.4
+  - key: hud.ek5.cue.waveTo
+    value: 0.56
+  - key: hud.ek5.cue.waveS
+    value: 1.5
+  - key: hud.ek5.cue.endFramePx
+    value: 6
+  - key: hud.ek5.cue.endHaloPx
+    value: 12
+  - key: hud.ek5.cue.endHaloAlpha
+    value: 0.75
+  - key: hud.ek5.cue.linearK
+    value: 1.9
+  - key: hud.ek5.cue.startS
+    value: 0.4
+  - key: hud.ek5.cue.fadeS
+    value: 0.4
+  - key: hud.ek5.cue.pulseHz
+    value: 0.5
+  - key: hud.ek5.cue.low
+    value: 0.25
+  - key: hud.ek5.cue.nudgeS
+    value: 40
+  - key: hud.ek5.cue.repeatS
+    value: 40
+  - key: hud.ek5.cue.lineS
+    value: 90
+  - key: hud.ek5.cue.showS
+    value: 3
+  - key: hud.ek5.cue.callS
+    value: 3
+  - key: hud.ek5.cue.callHz
+    value: 1.5
+  - key: hud.ek5.cue.trembleS
+    value: 1.2
+  - key: hud.ek5.cue.swingS
+    value: 0.15
+  - key: hud.ek5.cue.swingM
+    value: 0.03
+  - key: hud.ek5.cue.swingDeg
+    value: 4
+  - key: hud.ek5.cue.nudgeSwingS
+    value: 0.35
+  - key: hud.ek5.cue.sound.figure
+    value: 1
+  - key: hud.ek5.cue.sound.thing
+    value: 0.63
+  - key: hud.ek5.cue.sound.row
+    value: 0.93
+  - key: hud.ek5.cue.sound.end
+    value: 0.49
   - key: render.raid.maxScale
     value: 2
   - key: render.raid.maxHeightPx
@@ -8309,6 +8477,14 @@ MonoBehaviour:
     value: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kart_sandik.png
   - key: hud.ek5.card.icons.unity.shield
     value: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kart_kalkan.png
+  - key: 'hud.ek5.tour.title.font[0]'
+    value: Libre Franklin
+  - key: 'hud.ek5.tour.row.font[0]'
+    value: Libre Franklin
+  - key: 'hud.ek5.move.title.font[0]'
+    value: Libre Franklin
+  - key: 'hud.ek5.move.row.font[0]'
+    value: Libre Franklin
   - key: 'hud.ek5.inspect.title.font[0]'
     value: IBM Plex Mono
   - key: 'hud.ek5.inspect.row.font[0]'

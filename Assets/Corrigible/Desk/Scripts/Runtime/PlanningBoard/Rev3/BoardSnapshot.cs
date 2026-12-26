@@ -41,7 +41,7 @@ namespace Corrigible.Desk
         public readonly List<ItemCardData> Items = new List<ItemCardData>();
         /// <summary>Dört hammadde, sırayla metal, devre, kumaş, kimyasal.</summary>
         public readonly MaterialCardData[] Materials = new MaterialCardData[4];
-        /// <summary>Beş kit yığını, <see cref="BoardLayout.KitKinds"/> sırasıyla (kayıt 24: bakım kiti kalktı).</summary>
+        /// <summary>Dört kit yığını, <see cref="BoardLayout.KitKinds"/> sırasıyla (EMP hücresi 25 Aralık 2026'da kalktı).</summary>
         public readonly KitStackData[] Kits = new KitStackData[BoardLayout.KitKinds.Length];
         /// <summary>
         /// Tesis aşama 9: yedi ekipman yığını (<see cref="BoardLayout.GearKinds"/> sırası; depodaki ikinci sıra). Yalnız türün depoda
@@ -61,7 +61,7 @@ namespace Corrigible.Desk
 
         // ------------------------------------------------------------------ tarif defteri ve üretim (Aşama 5 · R18, PLAN §3 W0)
 
-        /// <summary>Defterin sayfaları, Core sırasıyla: armor, emp_cell, kit_tek, kit_emp, kit_ana (kayıt 24: bakım kiti kalktı), sonra
+        /// <summary>Defterin sayfaları, Core sırasıyla: armor, kit_tek, kit_emp, kit_ana, sonra
         /// tesisin açtığı tarifler (denge değerlerinden).</summary>
         public readonly List<RecipeData> Recipes = new List<RecipeData>();
         /// <summary>ÜRETİM · İŞ EMRİ formunun durumu ve TARİF kutusundaki kart.</summary>
@@ -226,7 +226,7 @@ namespace Corrigible.Desk
     /// </summary>
     public sealed class RecipeData
     {
-        /// <summary>Core tarif kimliği (armor, emp_cell, kit_tek, kit_emp, kit_ana; tesis tarifleri).</summary>
+        /// <summary>Core tarif kimliği (armor, kit_tek, kit_emp, kit_ana; tesis tarifleri).</summary>
         public string Id;
         /// <summary>Tarifin adı (cümle düzeni) ve sayfa başlığı (büyük harf, <c>DeskText.Upper</c>).</summary>
         public string Name, Title;
@@ -242,6 +242,8 @@ namespace Corrigible.Desk
         public string TurnsLine;
         /// <summary>El notu (kurşun kalem); yoksa boş.</summary>
         public string Note;
+        /// <summary>Sayfanın altındaki iki kısa yazı: eşya ne işe yarar ve nasıl kullanılır (kapalı sayfada da yazar).</summary>
+        public string Does, Use;
         /// <summary>Sayfa altı ("s. 3") ve açılım ("AÇILIM 2/3"; yalnız sağ sayfada çizilir).</summary>
         public string PageLabel, SpreadLabel;
         public int Turns, Index;

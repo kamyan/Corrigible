@@ -21,7 +21,7 @@ namespace Corrigible.Desk
         [SerializeField] Renderer jewel, plate;
         [SerializeField] Material jewelOn, jewelOff;
         [SerializeField] DeskTarget target;
-        [Tooltip("Dikkat lambasının malzemesi (yoksa tuşun dikkat durumu yoktur).")]
+        [Tooltip("Dikkat lambasının malzemesi (KAPI'nın dikkati, SIĞINAK ve MASA'nın sıradaki iş işareti; yoksa ikisi de yanmaz).")]
         [SerializeField] Material jewelAttention;
         [Tooltip("Dikkatte görünen parçalar (lamba halkası, el yazısı fiş).")]
         [SerializeField] GameObject[] attentionMarks = Array.Empty<GameObject>();
@@ -29,7 +29,7 @@ namespace Corrigible.Desk
         [SerializeField] Transform attentionTag;
 
         Vector3 capRest;
-        float offset, goal, swingAt = -100;
+        float offset, goal, swingAt = -100, bounceAt = -1, bounce, cueLevel;
         bool active, disabled, attention;
         Color plateColor;
         Quaternion tagRest;
@@ -66,6 +66,23 @@ namespace Corrigible.Desk
 
         /// <summary>Fiş bir kez sallanır (masaya dönüldüğünde dikkat hâlâ sürüyorsa).</summary>
         public void Nudge() => swingAt = Time.unscaledTime;
+
+        /// <summary>
+        /// Odanın tek işareti bu tuşta (ilk saatler planı, aşama 1): mücevher nabzın parlak yarısında yanar. Kapının dikkat lambasından ayrıdır
+        /// (o 1 Hz'dir ve fişi vardır); 0 mücevheri tuşun kendi hâline bırakır.
+        /// </summary>
+        public void SetCue(float level)
+        {
+            if (Mathf.Approximately(cueLevel, level)) return;
+            bool ended = cueLevel > 0 && level <= 0;
+            cueLevel = level;
+            if (ended) Refresh();
+        }
+
+        public float CueLevel => cueLevel;
+
+        /// <summary>Başlık kendi kendine kımıldar (işaretin 20 saniyelik hatırlatması).</summary>
+        public void Bounce() => bounceAt = Time.unscaledTime;
 
         void OnDestroy()
         {
@@ -114,16 +131,25 @@ namespace Corrigible.Desk
         {
             if (attention && jewel != null && !(active && !disabled))
                 jewel.sharedMaterial = Time.unscaledTime % 1f < 0.5f ? jewelAttention : jewelOff;
+            else if (cueLevel > 0 && jewel != null && jewelAttention != null) jewel.sharedMaterial = cueLevel > 0.5f ? jewelAttention : jewelOff;
             if (attentionTag != null)
             {
                 // Fiş 0,2 s sallanır: tek sönümlü salınım
                 float age = Time.unscaledTime - swingAt;
                 attentionTag.localRotation = age < 0.2f ? tagRest * Quaternion.Euler(0, 0, Mathf.Sin(age / 0.2f * Mathf.PI * 2) * 8 * (1 - age / 0.2f)) : tagRest;
             }
-            if (Mathf.Approximately(offset, goal)) return;
+            bool moved = bounce != 0;
+            bounce = 0;
+            if (bounceAt >= 0)
+            {
+                bounce = -Mathf.Abs(CueShake.Wave(Time.unscaledTime - bounceAt, out bool done)) * SiginakTheme.Active.NumberOf("deskCue.keyMm", 2) / 1000f;
+                if (done) bounceAt = -1;
+                moved = true;
+            }
+            if (Mathf.Approximately(offset, goal) && !moved) return;
             float speed = 0.006f / Mathf.Max(0.01f, SiginakTheme.Active.Number("motion.keyClickS", 0.06f));
             offset = Mathf.MoveTowards(offset, goal, speed * Time.unscaledDeltaTime);
-            cap.localPosition = capRest + Vector3.up * offset;
+            cap.localPosition = capRest + Vector3.up * (offset + bounce);
         }
     }
 }

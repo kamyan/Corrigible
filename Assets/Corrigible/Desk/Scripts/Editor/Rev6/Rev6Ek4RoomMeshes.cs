@@ -100,7 +100,6 @@ namespace Corrigible.Desk.EditorTools
             log.Add(SaveCounterRackSplit(t));
             log.Add(SaveCrtTableBody(t));
             log.Add(SaveEvrakTray(t));
-            log.Add(SaveDocDrawerParts(t));
             log.Add(SaveAdmissionSign(t));
             log.Add(SaveBoardK4());
             log.Add(SaveBoardK4Frame(t));
@@ -705,87 +704,6 @@ namespace Corrigible.Desk.EditorTools
         }
 
         public static Mesh LoadEvrakTray() => AssetDatabase.LoadAssetAtPath<Mesh>(EvrakTrayMeshPath);
-
-        // ------------------------------------------------------------------ belge çekmecesinin lambası ve şalteri (E3 8d)
-
-        public const string DrawerLampBaseMesh = "e3_cekmece_lamba_tabla";
-        public const string DrawerLampDomeMesh = "e3_cekmece_lamba_kubbe";
-        public const string DrawerSwitchBoxMesh = "e3_cekmece_salter_kutu";
-        public const string DrawerLatchMesh = "e3_cekmece_salter_mandal";
-        const string DrawerModel = "admission.docDrawer.model.";
-
-        /// <summary>
-        /// Ek 4 · E3 8d (K32, cevap Q10): belge çekmecesinin buzlu kubbeli lambası (kare tabla + bilezik; kubbe ayrı mesh, Swap camı) ve şalteri
-        /// (koyu ahşap kutu + göbek; küçük siyah mandal ayrı mesh, kolun dönen parçası). Ölçüler <c>admission.docDrawer.model</c>'den (m).
-        /// DocDrawer6.prefab ve DocDrawer6*_SM değişmez; DeskGame örneğinde MeshFilter geçersiz kılması. Eksenler Rev6RoomModels'inkiyle
-        /// aynı: odaya −z, tabla ve kutu duvar yüzünde (z 0), mandal kolun pivotunda (yerel −z boyunca).
-        /// </summary>
-        public static string SaveDocDrawerParts(JObject t = null)
-        {
-            t ??= Tokens();
-            var log = new List<string>();
-            foreach (var (kit, name) in new[] { (DrawerLampBaseKit(t), DrawerLampBaseMesh), (DrawerLampDomeKit(t), DrawerLampDomeMesh),
-                         (DrawerSwitchBoxKit(t), DrawerSwitchBoxMesh), (DrawerLatchKit(t), DrawerLatchMesh) })
-            {
-                var mesh = SaveMeshAsset(kit.Build(name), name);
-                log.Add(name + ": " + kit.TriangleCount + "△ · alt mesh " + string.Join(", ", kit.Materials) + " · sınır " + mesh.bounds.size.ToString("F4"));
-            }
-            return string.Join("\n", log);
-        }
-
-        /// <summary>Lambanın tablası ('Lamba gövdesi' yerelinde, duvar yüzünde): 0 kare tabla (pahlı), 1 kubbenin oturduğu bilezik.</summary>
-        public static Rev6MeshKit DrawerLampBaseKit(JObject t)
-        {
-            const string P = DrawerModel + "lamp.";
-            var b = V3(t, P + "base"); var c = At(t, P + "collar");
-            float bevel = (float)At(t, P + "bevel"); int seg = (int)At(t, P + "segments");
-            var kit = new Rev6MeshKit();
-            kit.BevelBox("tabla", new Vector3(0, 0, -b.z / 2), b, bevel);
-            kit.Cylinder("bilezik", new Vector3(0, 0, -b.z - F(c, 1) / 2), F(c, 0) / 2, F(c, 1), seg, Quaternion.Euler(90, 0, 0));
-            return kit;
-        }
-
-        /// <summary>Buzlu kubbe ('Lamba' yerelinde; Lamba tablanın <c>glassZ</c> önünde): bilezikten çıkan silindir ve basık yuvarlak uç (tek alt mesh: Swap camı).</summary>
-        public static Rev6MeshKit DrawerLampDomeKit(JObject t)
-        {
-            const string P = DrawerModel + "lamp.";
-            var b = V3(t, P + "base"); var c = At(t, P + "collar");
-            float glassZ = (float)At(t, P + "glassZ"), dia = (float)At(t, P + "bulb.dia"), len = (float)At(t, P + "bulb.length");
-            float squash = (float)At(t, P + "bulb.capSquash"); int seg = (int)At(t, P + "segments");
-            float z0 = -b.z - F(c, 1) - glassZ;   // bileziğin ön yüzü, Lamba yerelinde
-            var kit = new Rev6MeshKit();
-            kit.Cylinder("kubbe", new Vector3(0, 0, z0 - len / 2), dia / 2, len, seg, Quaternion.Euler(90, 0, 0), caps: false);
-            kit.Dome("kubbe", new Vector3(0, 0, z0 - len), dia / 2, Quaternion.FromToRotation(Vector3.up, Vector3.back), seg, 8, squash);
-            return kit;
-        }
-
-        /// <summary>Şalterin kutusu ('Şalter kutusu' yerelinde, duvar yüzünde): 0 koyu ahşap gövde (pahlı), 1 kolun pivotundaki dökme göbek.</summary>
-        public static Rev6MeshKit DrawerSwitchBoxKit(JObject t)
-        {
-            const string P = DrawerModel + "lever.";
-            var box = V3(t, P + "box"); var hub = At(t, P + "hub");
-            float bevel = (float)At(t, P + "bevel"); int seg = (int)At(t, P + "segments");
-            var pivot = Rev6RoomModels.LeverPivot;
-            var kit = new Rev6MeshKit();
-            kit.BevelBox("kutu", new Vector3(0, 0, -box.z / 2), box, bevel);
-            kit.Cylinder("gobek", new Vector3(0, pivot.y, -box.z - F(hub, 1) / 2), F(hub, 0) / 2, F(hub, 1), seg, Quaternion.Euler(90, 0, 0));
-            return kit;
-        }
-
-        /// <summary>Mandal (kol yerelinde, pivot orijinde): yerel −z boyunca kısa çubuk ve ucunda küçük topuz (tek alt mesh).</summary>
-        public static Rev6MeshKit DrawerLatchKit(JObject t)
-        {
-            const string P = DrawerModel + "lever.latch.";
-            float len = (float)At(t, P + "length"), dia = (float)At(t, P + "dia"), knob = (float)At(t, P + "knobDia");
-            int seg = (int)At(t, DrawerModel + "lever.segments");
-            var kit = new Rev6MeshKit();
-            kit.Cylinder("mandal", new Vector3(0, 0, -len / 2), dia / 2, len, seg, Quaternion.Euler(90, 0, 0));
-            kit.Dome("mandal", new Vector3(0, 0, -len), knob / 2, Quaternion.identity, seg, 6);
-            kit.Dome("mandal", new Vector3(0, 0, -len), knob / 2, Quaternion.Euler(180, 0, 0), seg, 6);
-            return kit;
-        }
-
-        public static Mesh LoadDrawerPart(string name) => AssetDatabase.LoadAssetAtPath<Mesh>(MeshDir + "/" + name + ".asset");
 
         // ------------------------------------------------------------------ KABUL levhası (E3 10a)
 

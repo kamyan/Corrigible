@@ -551,6 +551,12 @@ MonoBehaviour:
     color: {r: 0.95686275, g: 0.9254902, b: 0.84705883, a: 1}
   - key: slip.k23.sector.locked
     color: {r: 0.48235294, g: 0.44705883, b: 0.38431373, a: 1}
+  - key: gaugeNote.sentence
+    color: {r: 0.11764706, g: 0.10980392, b: 0.09803922, a: 1}
+  - key: gaugeNote.rise
+    color: {r: 0.6039216, g: 0.11764706, b: 0.078431375, a: 1}
+  - key: gaugeNote.fall
+    color: {r: 0.18431373, g: 0.41960785, b: 0.22745098, a: 1}
   - key: plan.paper
     color: {r: 0.827451, g: 0.85882354, b: 0.8392157, a: 1}
   - key: plan.edge
@@ -1619,11 +1625,15 @@ MonoBehaviour:
     color: {r: 0.9137255, g: 0.8784314, b: 0.7764706, a: 1}
   - key: admission.readCard.hintInk
     color: {r: 0.8117647, g: 0.76862746, b: 0.6745098, a: 1}
-  - key: admission.docDrawer.lamp.off
-    color: {r: 0.22745098, g: 0.16470589, b: 0.07058824, a: 1}
-  - key: admission.docDrawer.lamp.amber
+  - key: admission.docDrawer.glow.color
     color: {r: 1, g: 0.6901961, b: 0.3764706, a: 1}
-  - key: admission.docDrawer.lamp.green
+  - key: admission.docDrawer.glow.tubeReady.color
+    color: {r: 1, g: 0.90588236, b: 0.76862746, a: 1}
+  - key: admission.docDrawer.arrows.color
+    color: {r: 0.34901962, g: 0.90588236, b: 0.4862745, a: 1}
+  - key: admission.docDrawer.lights.amber.color
+    color: {r: 1, g: 0.6901961, b: 0.3764706, a: 1}
+  - key: admission.docDrawer.lights.green.color
     color: {r: 0.49803922, g: 0.8784314, b: 0.56078434, a: 1}
   - key: admission.sign.title.ink
     color: {r: 0, g: 0, b: 0, a: 1}
@@ -1633,6 +1643,14 @@ MonoBehaviour:
     color: {r: 1, g: 0.8862745, b: 0.72156864, a: 1}
   - key: admission.feltFill.color
     color: {r: 1, g: 0.8862745, b: 0.72156864, a: 1}
+  - key: deskCue.color
+    color: {r: 1, g: 0.6901961, b: 0.3764706, a: 1}
+  - key: deskCue.frameColor
+    color: {r: 1, g: 0.6, b: 0.18039216, a: 1}
+  - key: deskCue.worldColor
+    color: {r: 1, g: 0.47843137, b: 0.17254902, a: 1}
+  - key: deskCue.gaugeCover.lightColor
+    color: {r: 1, g: 0.22745098, b: 0.13333334, a: 1}
   - key: shelterEvent.paper.postWorld
     color: {r: 0.9411765, g: 0.90588236, b: 0.83137256, a: 1}
   - key: shelterEvent.row.selectedBand
@@ -4472,6 +4490,12 @@ MonoBehaviour:
     value: 1.5
   - key: layout3d.door.swingOut
     value: 1
+  - key: layout3d.door.knockShakeMm
+    value: 3
+  - key: layout3d.door.knockShakeHz
+    value: 9
+  - key: layout3d.door.knockShakeS
+    value: 0.15
   - key: layout3d.door.knockLampIntensity
     value: 0.28
   - key: 'layout3d.door.knockLampLocal[0]'
@@ -11076,26 +11100,76 @@ MonoBehaviour:
     value: 1.6
   - key: admission.readCard.dimLinearK
     value: 2
-  - key: admission.docDrawer.blinkS
-    value: 0.8
   - key: admission.docDrawer.trayOutM
-    value: 0.215
+    value: 0.24
   - key: admission.docDrawer.trayOutS
     value: 0.45
   - key: admission.docDrawer.trayInS
     value: 0.6
-  - key: admission.docDrawer.leverS
-    value: 0.15
-  - key: admission.docDrawer.leverHoldS
-    value: 0.12
-  - key: admission.docDrawer.leverRestDeg
-    value: 40
-  - key: admission.docDrawer.leverPulledDeg
-    value: -40
-  - key: admission.docDrawer.lampLight
-    value: 0.6
-  - key: admission.docDrawer.lampRangeM
+  - key: admission.docDrawer.lever.downDeg
+    value: -48
+  - key: admission.docDrawer.lever.upDeg
+    value: 62
+  - key: admission.docDrawer.flap.openDeg
+    value: -78
+  - key: admission.docDrawer.flap.openAt
+    value: 0.22
+  - key: admission.docDrawer.glow.pulseHz
+    value: 0.5
+  - key: admission.docDrawer.glow.low
+    value: 0.25
+  - key: admission.docDrawer.glow.glass
+    value: 3.2
+  - key: admission.docDrawer.glow.tubeClosed
+    value: 30
+  - key: admission.docDrawer.glow.tubeOpen
+    value: 13
+  - key: admission.docDrawer.glow.tubeReady.value
+    value: 36
+  - key: admission.docDrawer.glow.openLight
+    value: 0.45
+  - key: admission.docDrawer.arrows.value
+    value: 1.5
+  - key: admission.docDrawer.arrows.periodS
     value: 1.3
+  - key: admission.docDrawer.arrows.stepS
+    value: 0.143
+  - key: admission.docDrawer.arrows.peak
+    value: 1.2
+  - key: admission.docDrawer.arrows.low
+    value: 0.22
+  - key: admission.docDrawer.arrows.riseS
+    value: 0.39
+  - key: admission.docDrawer.arrows.fadeS
+    value: 0.4
+  - key: admission.docDrawer.lights.amber.intensity
+    value: 0.13
+  - key: admission.docDrawer.lights.amber.rangeM
+    value: 1.3
+  - key: admission.docDrawer.lights.amber.shadows
+    value: 0
+  - key: admission.docDrawer.lights.green.intensity
+    value: 0.07
+  - key: admission.docDrawer.lights.green.rangeM
+    value: 1
+  - key: admission.docDrawer.lights.green.shadows
+    value: 0
+  - key: admission.docDrawer.lights.inside.intensity
+    value: 0.02
+  - key: admission.docDrawer.lights.inside.rangeM
+    value: 0.45
+  - key: admission.docDrawer.lights.inside.shadows
+    value: 0
+  - key: admission.docDrawer.nudge.afterS
+    value: 20
+  - key: admission.docDrawer.nudge.repeatS
+    value: 20
+  - key: admission.docDrawer.nudge.moveM
+    value: 0.008
+  - key: admission.docDrawer.nudge.hz
+    value: 9
+  - key: admission.docDrawer.nudge.forS
+    value: 0.6
   - key: 'admission.docDrawer.rootPos[0]'
     value: 2.2
   - key: 'admission.docDrawer.rootPos[1]'
@@ -11106,62 +11180,6 @@ MonoBehaviour:
     value: 0.93
   - key: admission.docDrawer.yawDeg
     value: 90
-  - key: admission.docDrawer.model.lamp.localY
-    value: 0.157
-  - key: admission.docDrawer.model.lamp.glassZ
-    value: -0.03
-  - key: 'admission.docDrawer.model.lamp.base[0]'
-    value: 0.088
-  - key: 'admission.docDrawer.model.lamp.base[1]'
-    value: 0.088
-  - key: 'admission.docDrawer.model.lamp.base[2]'
-    value: 0.008
-  - key: admission.docDrawer.model.lamp.bevel
-    value: 0.002
-  - key: 'admission.docDrawer.model.lamp.collar[0]'
-    value: 0.06
-  - key: 'admission.docDrawer.model.lamp.collar[1]'
-    value: 0.006
-  - key: admission.docDrawer.model.lamp.bulb.dia
-    value: 0.052
-  - key: admission.docDrawer.model.lamp.bulb.length
-    value: 0.028
-  - key: admission.docDrawer.model.lamp.bulb.capSquash
-    value: 0.75
-  - key: admission.docDrawer.model.lamp.segments
-    value: 24
-  - key: 'admission.docDrawer.model.lever.box[0]'
-    value: 0.07
-  - key: 'admission.docDrawer.model.lever.box[1]'
-    value: 0.125
-  - key: 'admission.docDrawer.model.lever.box[2]'
-    value: 0.05
-  - key: admission.docDrawer.model.lever.bevel
-    value: 0.006
-  - key: 'admission.docDrawer.model.lever.hub[0]'
-    value: 0.018
-  - key: 'admission.docDrawer.model.lever.hub[1]'
-    value: 0.006
-  - key: admission.docDrawer.model.lever.latch.length
-    value: 0.035
-  - key: admission.docDrawer.model.lever.latch.dia
-    value: 0.008
-  - key: admission.docDrawer.model.lever.latch.knobDia
-    value: 0.016
-  - key: admission.docDrawer.model.lever.segments
-    value: 16
-  - key: 'admission.docDrawer.model.lever.collider.center[0]'
-    value: 0
-  - key: 'admission.docDrawer.model.lever.collider.center[1]'
-    value: 0.003
-  - key: 'admission.docDrawer.model.lever.collider.center[2]'
-    value: -0.044
-  - key: 'admission.docDrawer.model.lever.collider.size[0]'
-    value: 0.072
-  - key: 'admission.docDrawer.model.lever.collider.size[1]'
-    value: 0.133
-  - key: 'admission.docDrawer.model.lever.collider.size[2]'
-    value: 0.09
   - key: admission.counterStencil.fontSize
     value: 0.35
   - key: 'admission.mouth.local[0]'
@@ -11296,6 +11314,128 @@ MonoBehaviour:
     value: 1.2
   - key: admission.feltFill.intensity
     value: 0.75
+  - key: plan.revealS
+    value: 0.9
+  - key: plan.revealEdgePx
+    value: 18
+  - key: plan.revealLegendS
+    value: 0.2
+  - key: deskCue.worldGain
+    value: 1.5
+  - key: deskCue.mapAlpha
+    value: 0.5
+  - key: deskCue.mapFramePx
+    value: 9
+  - key: deskCue.mapHaloPx
+    value: 12
+  - key: deskCue.mapHaloAlpha
+    value: 0.8
+  - key: deskCue.buttonAlpha
+    value: 0.22
+  - key: deskCue.lightIntensity
+    value: 0.35
+  - key: deskCue.lightRange
+    value: 0.8
+  - key: deskCue.pulseHz
+    value: 0.5
+  - key: deskCue.low
+    value: 0.25
+  - key: deskCue.startS
+    value: 0.6
+  - key: deskCue.fadeS
+    value: 0.5
+  - key: deskCue.nudgeS
+    value: 20
+  - key: deskCue.repeatS
+    value: 20
+  - key: deskCue.lineS
+    value: 45
+  - key: deskCue.needS
+    value: 4
+  - key: deskCue.newsS
+    value: 5
+  - key: deskCue.shakeS
+    value: 0.6
+  - key: deskCue.shakeHz
+    value: 9
+  - key: deskCue.pinDeg
+    value: 14
+  - key: deskCue.pinScale
+    value: 1.6
+  - key: deskCue.buttonShakePx
+    value: 3
+  - key: deskCue.keyMm
+    value: 2
+  - key: deskCue.boardMm
+    value: 3
+  - key: deskCue.coverMm
+    value: 3
+  - key: deskCue.paperDeg
+    value: 1.5
+  - key: deskCue.buttonFramePx
+    value: 4
+  - key: deskCue.buttonHaloPx
+    value: 13
+  - key: deskCue.coverOutlinePx
+    value: 3
+  - key: deskCue.coverBlend
+    value: 0.3
+  - key: deskCue.boardFramePx
+    value: 5
+  - key: deskCue.boardHaloPx
+    value: 13
+  - key: deskCue.boardFill.armourSlot
+    value: 0.42
+  - key: deskCue.boardFill.material
+    value: 0.16
+  - key: deskCue.boardFill.watchPocket
+    value: 0.36
+  - key: deskCue.boardFill.trainingSlot
+    value: 0.34
+  - key: deskCue.materialFramePx
+    value: 6.5
+  - key: deskCue.gaugeFramePx
+    value: 5
+  - key: deskCue.gaugeForS
+    value: 12
+  - key: deskCue.gaugeCover.glowIntensity
+    value: 0.42
+  - key: deskCue.gaugeCover.lightAlpha
+    value: 0.5
+  - key: deskCue.gaugeCover.lightBlinks
+    value: 2
+  - key: deskCue.gaugeCover.lightS
+    value: 0.87
+  - key: deskCue.gaugeCover.lightSizeM.alarm
+    value: 0.39
+  - key: deskCue.gaugeCover.lightSizeM.exposure
+    value: 0.27
+  - key: deskCue.gaugeCover.fallS
+    value: 0.53
+  - key: deskCue.gaugeCover.poses
+    value: 16
+  - key: deskCue.gaugeCover.valueDelayS
+    value: 0.13
+  - key: deskCue.gaugeCover.rollS
+    value: 0.4
+  - key: deskCue.gaugeCover.paperMinS
+    value: 3
+  - key: deskCue.gaugeCover.paperGapPx
+    value: 14
+  - key: deskCue.sound.pin
+    value: 1
+  - key: deskCue.sound.paper
+    value: 1
+  - key: deskCue.sound.key
+    value: 0.49
+  - key: deskCue.sound.cover
+    value: 0.93
+  - key: deskCue.sound.receipt
+    value: 0.76
+  - key: deskCue.sound.board
+    value: 0.92
+  - key: deskCue.sound.drawer
+    value: 0.45
   - key: shelterEvent.paper.widthMm
     value: 240
   - key: shelterEvent.paper.heightMm
@@ -15455,24 +15595,6 @@ MonoBehaviour:
     value: "PAPERS \xB7 DROP"
   - key: admission.readCard.shadow.sprite
     value: e3u_okuma_golge
-  - key: admission.docDrawer.model.lamp.meshBase
-    value: e3_cekmece_lamba_tabla
-  - key: admission.docDrawer.model.lamp.meshDome
-    value: e3_cekmece_lamba_kubbe
-  - key: admission.docDrawer.model.lamp.materials.base
-    value: m6r_castIron
-  - key: admission.docDrawer.model.lamp.materials.collar
-    value: m6r_wire
-  - key: admission.docDrawer.model.lever.meshBox
-    value: e3_cekmece_salter_kutu
-  - key: admission.docDrawer.model.lever.meshLatch
-    value: e3_cekmece_salter_mandal
-  - key: admission.docDrawer.model.lever.materials.box
-    value: e3_kol_ahsap
-  - key: admission.docDrawer.model.lever.materials.hub
-    value: m6r_castIron
-  - key: admission.docDrawer.model.lever.materials.latch
-    value: m6r_bakelite
   - key: admission.sign.title.text
     value: KABUL
   - key: admission.sign.title.font

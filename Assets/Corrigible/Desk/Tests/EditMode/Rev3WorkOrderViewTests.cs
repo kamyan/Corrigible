@@ -459,13 +459,13 @@ namespace Corrigible.Desk.Tests
             return view;
         }
 
-        /// <summary>Boş pano: dört hammadde, beş boş yığın, boş form.</summary>
+        /// <summary>Boş pano: dört hammadde, dört boş yığın, boş form.</summary>
         static BoardSnapshot Snapshot()
         {
             var s = new BoardSnapshot { Editable = true, RecipesDraggable = true };
             for (int i = 0; i < 4; i++)
                 s.Materials[i] = new MaterialCardData { Kind = BoardLayout.MaterialKinds[i], Name = BoardLayout.MaterialKinds[i], Stock = 3, Free = 3 };
-            // Kayıt 24: beş yığın türü (bakım kiti yok); dizinin altıncı yuvası kurucudaki gibi boş kalır
+            // Her kit türüne bir yığın
             for (int k = 0; k < BoardLayout.KitKinds.Length; k++) s.Kits[k] = new KitStackData { Kind = BoardLayout.KitKinds[k], CountText = "×0" };
             s.Order = Sheet(OrderState.Empty, false);
             return s;
@@ -511,9 +511,9 @@ namespace Corrigible.Desk.Tests
                 case OrderState.Missing: d.Status = english ? "missing: 1 cloth" : "eksik: 1 kumaş"; break;
                 case OrderState.Full: d.Status = english ? "armour plate · inputs held · maker: Suna" : "zırh plakası · girdiler ayrıldı · üretici: Suna"; break;
                 case OrderState.Started:
-                    d.Started = true; d.Turns = 2; d.Done = 1; d.RecipeId = "emp_cell";
-                    d.Card = new RecipeCardData { Id = "is-1", RecipeId = "emp_cell", Name = "EMP hücresi", IconKey = "emp_cell", Turns = 2, Done = 1 };
-                    d.Status = english ? "EMP cell · inputs paid · 1/2 · maker: Suna" : "emp hücresi · girdiler ödendi · 1/2 · üretici: Suna";
+                    d.Started = true; d.Turns = 2; d.Done = 1; d.RecipeId = "kit_emp";
+                    d.Card = new RecipeCardData { Id = "is-1", RecipeId = "kit_emp", Name = english ? "EMP kit" : "EMP kiti", IconKey = "kit_emp", Turns = 2, Done = 1 };
+                    d.Status = english ? "EMP kit · inputs paid · 1/2 · maker: Suna" : "EMP kiti · girdiler ödendi · 1/2 · üretici: Suna";
                     break;
                 case OrderState.Stopped:
                     d.StopReason = english ? "starvation" : "açlık";

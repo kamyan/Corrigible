@@ -3311,7 +3311,7 @@
     ]
    },
    "anchors": {
-    "_": "Etiketlerin bağlantı noktaları (PROMPT §3.6; sr7.js / sa8.js TOP): kare merkezi, birimin tepesi (*Height, birim). *Px: etiketin ortası o noktadan (Unity ekranı, y yukarı; tasarımın −26'sı +26). Makine yüksekliği türden: robot (bakim), dron (dron, kirag, itki), zırhlı dron (zdron, kalkan; sa8.js armorDrone / shieldDrone), havan; öteki imza makineleri machineHeight (sa8.js '?? 1.05'). Tasarımın taşıyıcısının (1,0) oyunda birimi yok. Aygıt ve nesne modelin gerçek tepesinde (RaidPiece.VisualHeight); telsiz istasyonu (kimliği civ, eski sivil sunucu) civilHeight'ta: 1,20, tepe lambasının üstü (22 Aralık 2026, SonSalter_TelsizIstasyonu PROMPT §3; eskisi 1,02, R05'in sivil sunucusu). Yürüyen birimin etiketi onunla gider (RaidBoard3D).",
+    "_": "Etiketlerin bağlantı noktaları (PROMPT §3.6; sr7.js / sa8.js TOP): kare merkezi, birimin tepesi (*Height, birim). *Px: etiketin ortası o noktadan (Unity ekranı, y yukarı; tasarımın −26'sı +26). Makine yüksekliği türden: robot (bakim), dron (dron, kirag, itki), zırhlı dron (zdron, kalkan; sa8.js armorDrone / shieldDrone), havan; öteki imza makineleri machineHeight (sa8.js '?? 1.05'). Tasarımın taşıyıcısının (1,0) oyunda birimi yok. pawnHeight 25 Aralık 2026'da 1,0 → 1,2: insan figürünün en uzun başı (SonSalter_InsanFigurleri PROMPT §3); taraf değiştiren de bunu kullanır. Aygıt ve nesne modelin gerçek tepesinde (RaidPiece.VisualHeight); telsiz istasyonu (kimliği civ, eski sivil sunucu) civilHeight'ta: 1,20, tepe lambasının üstü (22 Aralık 2026, SonSalter_TelsizIstasyonu PROMPT §3; eskisi 1,02, R05'in sivil sunucusu). Yürüyen birimin etiketi onunla gider (RaidBoard3D).",
     "pawnPx": [
      0,
      26
@@ -3324,7 +3324,7 @@
      0,
      16
     ],
-    "pawnHeight": 1.0,
+    "pawnHeight": 1.2,
     "dogHeight": 0.72,
     "robotHeight": 1.3,
     "droneHeight": 1.18,
@@ -5772,7 +5772,7 @@
   "itkiDrone": "makine/itki_dronu.glb"
  },
  "pieceState": {
-  "_": "★1.6 (Ek 5 · Ek5-C3; PROMPT_rev6_ek5.md §4): parçaların durum malzemeleri, model değişmeden özellik bloğuyla. machine = makinenin taban halkası (renk, ışıma rengi; normal ve sırası gelince çarpan; oynayınca renk, ışımasız). pawn = oynamış piyonun ön yüzü ile bandı ve halkası (tas_*_oynadi.glb). Pürüzsüzlük = 1 − roughness. Oyunda RaidPieceLibrary.pieceState aynı değerleri taşır (RaidPieceStateTests).",
+  "_": "★1.6 (Ek 5 · Ek5-C3; PROMPT_rev6_ek5.md §4): parçaların durum malzemeleri, model değişmeden özellik bloğuyla. machine = makinenin taban halkası (renk, ışıma rengi; normal ve sırası gelince çarpan; oynayınca renk, ışımasız). pawn = oynamış piyonun ön yüzü (insan figüründe ceket) ile bandı ve halkası (tas_*_oynadi.glb); doneFront ceketin dokusundaki pay için #5F7F72'den açıldı, ekrandaki gri aynı; turnedFront taraf değiştirenin ceketi, halkası ve bandı makine halkasının renklerinde (25 Aralık 2026, SonSalter_InsanFigurleri PROMPT §3, §6). Pürüzsüzlük = 1 − roughness. Oyunda RaidPieceLibrary.pieceState aynı değerleri taşır (RaidPieceStateTests).",
   "machine": {
    "ring": "#6A120C",
    "glow": "#FF2A18",
@@ -5782,7 +5782,8 @@
    "doneSmoothness": 0.4
   },
   "pawn": {
-   "doneFront": "#5F7F72",
+   "doneFront": "#6A8D7E",
+   "turnedFront": "#AF3124",
    "doneBand": "#4D5558",
    "doneBandMetallic": 0.4,
    "doneBandSmoothness": 0.5
@@ -7532,13 +7533,14 @@
      "edgePathInsetPx": 0.6,
      "edgeLinearK": 1.2,
      "on": {
+      "_": "Kurulu satır seçimin sarısıyla (SonSalter_IlkSaatler §1 ve hedef v001/04); yeşil (#3DD68C, dolgu 0,1) yalnız takım ve hazır.",
       "fill": {
-       "hex": "#3DD68C",
-       "alpha": 0.1
+       "hex": "#F5D646",
+       "alpha": 0.16
       },
       "edge": [
        2,
-       "#3DD68C"
+       "#F5D646"
       ],
       "edgePathInsetPx": 1,
       "edgeLinearK": 1.4
@@ -7628,6 +7630,54 @@
      }
     }
    },
+   "tour": {
+    "_": "26 Aralık 2026: ilk baskının tanıtım penceresi (RaidGuidePopupView; RaidCue açar): ekip, hedef, istasyonlar; her adım stepS saniye, onaysız. Yanan şeyin yanında durur, hiçbirini örtmez; safePx (sol, üst, sağ, alt) HUD köşelerinden uzaklık. low: tahtadaki ışığın nabzının en sönük hâli. Ölçüler 1080p px, pencerenin sol üst köşesinden, y aşağı; boy = headPx + satır × row.stepPx + footPx.",
+    "stepS": 3,
+    "low": 0.6,
+    "widthPx": 340,
+    "padPx": 16,
+    "headPx": 46,
+    "footPx": 12,
+    "gapPx": 14,
+    "safePx": [412, 132, 24, 210],
+    "title": { "baselinePx": 29, "font": ["Libre Franklin", 700, 22, 0] },
+    "row": { "baselinePx": 16, "stepPx": 26, "font": ["Libre Franklin", 400, 18, 0] }
+   },
+   "move": {
+    "_": "25 Aralık 2026: kişi kartında üstünde durulan hamlenin penceresi (RaidMovePopupView). Kartın üstünde, solu kartla aynı; tahtaya değmez. Ölçüler 1080p px, pencerenin sol üst köşesinden, y aşağı. Boy = headPx + resim + pictureGapPx + satır × row.stepPx + footPx. topPx: sol üst panellerin altı (ekranın üstünden). delayS ilk açılış, restS canlandırmanın sonunda durma.",
+    "widthPx": 288,
+    "padPx": 12,
+    "headPx": 40,
+    "footPx": 10,
+    "gapPx": 10,
+    "topPx": 232,
+    "picturePx": [
+     264,
+     168
+    ],
+    "pictureGapPx": 6,
+    "delayS": 0.25,
+    "restS": 0.7,
+    "title": {
+     "baselinePx": 27,
+     "font": [
+      "Libre Franklin",
+      700,
+      18,
+      0
+     ]
+    },
+    "row": {
+     "baselinePx": 18,
+     "stepPx": 24,
+     "font": [
+      "Libre Franklin",
+      400,
+      16,
+      0
+     ]
+    }
+   },
    "inspect": {
     "_": "Sağ altta üstüne gelinen karenin kartı (PROMPT_rev6_ek5.md §3.7 'Sağ alt · inceleme'; ui7.js). RaidInspectCardView okur, sabit yerler RaidHud.prefab'da aynı değerlerde. atPx ekranın sağ alt köşesinden; öbür ölçüler 1080p px, kartın sol üst köşesinden, y aşağı. Boy = headPx + satır × stepPx + footPx; kart alt kenarından büyür. Uzun yazı aynı adımla sarar.",
     "atPx": [
@@ -7653,6 +7703,16 @@
      "ai": "#EF4B3C",
      "ok": "#3DD68C",
      "civ": "#5AA2F0"
+    },
+    "picture": {
+     "_": "25 Aralık 2026 (SonSalter_InsanFigurleri PROMPT §8): kişinin ve köpeğin figürü (RaidThumbLibrary, 160 × 224), kartın sağ üstünde. Yazı satırlarına değmez (figürlü kartta ilk satır hep CAN); başlık gapPx kala biter.",
+     "sizePx": [
+      40,
+      56
+     ],
+     "rightPx": 16,
+     "topPx": 14,
+     "gapPx": 12
     },
     "row": {
      "_": "Kısa satır: ilki font ve ink.ink, sonrakiler fontNext ve ink.ink2 (astates8.js INS). İlk satırın tabanı baselinePx.",
@@ -8650,6 +8710,49 @@
      "pulseS": 0.45,
      "talkFadeS": 0.2,
      "leadS": 0.8
+    }
+   },
+   "cue": {
+    "_": "UYGULAMA EKİ (Unity, 25 Aralık 2026 · ilk saatler planı, aşama 2): baskının tek işareti (RaidCue). Görünüş SonSalter_IlkSaatler paketinden (bölüm 1 ve 2): color sıradaki işin amberi, edgeColor kenarı; worldColor × worldGain tahtadaki çizginin, halenin ve karenin rengi (ton eşlemeden sonra ekranda edgeColor çıkar) (seçimin sarısı #F5D646 ayrı kalır). fillAlpha kart satırının dolgusu, rowFramePx ve rowBarPx satırın çerçevesi ve soldaki şeridi, end* EMRİ İLET'in dışındaki çerçeve ve hale (dolgu yok); tileAlpha karenin işareti, pieceBlend nesnenin yüzünün ambere karışması (pakette ayrıca pieceGain 1,0: çarpan yok), outlineUnits kontur (birim; 1080p'de ≈ 3 px), halo* nesnenin altındaki hale (kare katı), ring* kişinin tabanındaki amber halka, wave* ondan çıkan dalga (kare yarıçapı, s), linearK HUD parçalarının doğrusal karışım üssü. Süreler odanınkinin (deskCue) iki katı: nudgeS kımıldama, lineS ekibin cümlesi. callS, callHz: istasyon yıkılınca kalanların birlikte yanıp sönmesi. trembleS, swing*: istasyona ilk nişanda titreme; nudgeSwingS kımıldamanın tek salınımı. sound (aşama 5): her sesin çarpanı; klip düzeyleri çok ayrı olduğundan hepsi kulakta aynı düzeye (50 ms tepe rms ≈ 0,022; müzik ≈ 0,006) çarpanla gelir, klip değişirse çarpanı da ayarla (CueSoundTests).",
+    "color": "#FFB060",
+    "edgeColor": "#FF992E",
+    "worldColor": "#FF7A1C",
+    "worldGain": 1.2,
+    "fillAlpha": 0.3,
+    "tileAlpha": 1.0,
+    "pieceBlend": 0.25,
+    "rowFramePx": 3,
+    "rowBarPx": 5,
+    "outlineUnits": 0.026,
+    "haloUnits": 1.5,
+    "haloAlpha": 0.55,
+    "waveFrom": 0.4,
+    "waveTo": 0.56,
+    "waveS": 1.5,
+    "endFramePx": 6,
+    "endHaloPx": 12,
+    "endHaloAlpha": 0.75,
+    "linearK": 1.9,
+    "startS": 0.4,
+    "fadeS": 0.4,
+    "pulseHz": 0.5,
+    "low": 0.25,
+    "nudgeS": 40,
+    "repeatS": 40,
+    "lineS": 90,
+    "showS": 3,
+    "callS": 3,
+    "callHz": 1.5,
+    "trembleS": 1.2,
+    "swingS": 0.15,
+    "swingM": 0.03,
+    "swingDeg": 4,
+    "nudgeSwingS": 0.35,
+    "sound": {
+      "figure": 1,
+      "thing": 0.63,
+      "row": 0.93,
+      "end": 0.49
     }
    }
   }

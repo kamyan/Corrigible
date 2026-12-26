@@ -48,8 +48,8 @@ namespace Corrigible.Game.Raid
             if (unit == 0) unit = Baskin.UnitAt(B, x, y)?.Id ?? 0;
             var hit = HitLine(hv, unit, x, y);
             if (hit != null) return HitBox(B, hit, d);
-            bool right = ArrowSide(hv, unit, x, y) ?? ObjectSide(B, hv, x, y) ?? false;
             bool blast = Array.IndexOf(d.TopRules, rule.Key) >= 0;
+            bool right = ArrowSide(hv, unit, x, y) ?? ObjectSide(B, hv, x, y, blast) ?? false;
             return new Place(blast ? Row.Top : Row.Body, right, Vector3.up * (blast ? top : d.AnchorHeight), Sided(blast ? d.TopOffset : d.Offset, right));
         }
 
@@ -80,9 +80,10 @@ namespace Corrigible.Game.Raid
         /// durur: nesne birinin solundaysa hepsi sağa. Nesne birimin sağ üstündeyse (doğu) sağdaki kutu nesnenin gövdesini keserdi: o birimin
         /// kutusu solda kalır (kutu nesneyi kapatmaz, önceki kuraldan önce gelir). Ekranda aynı satırdaki sağ komşu (güneydoğu) da uyarılı bir
         /// uzmansa kutu yine solda kalır (Ek5-V438): onun etiketi darbeyle açılır, sağdaki kutuyu keserdi. Plakanın ya da buzun karşıladığı
-        /// darbe de açar (hasar 0; Ek5-I4b).
+        /// darbe de açar (hasar 0; Ek5-I4b). Künye sırasında (<paramref name="blast"/>) ekibin kutusu, sağ satır komşusu sıra numaralı bir
+        /// makineyse de solda kalır: insan figürünün künyesi makineninkiyle aynı boya çıktı (25 Aralık 2026), sağdaki kutu sıra kutusunun altına girerdi.
         /// </summary>
-        static bool? ObjectSide(Baskin.BState B, Baskin.HazardView hv, int x, int y)
+        static bool? ObjectSide(Baskin.BState B, Baskin.HazardView hv, int x, int y, bool blast)
         {
             var objects = Objects(B, hv);
             if (!objects.Any(o => Beside(o, (x, y)))) return null;
@@ -96,7 +97,8 @@ namespace Corrigible.Game.Raid
             bool right = group.Any(t => objects.Any(o => Beside(o, t) && !GoesRight(o.x - t.x, o.y - t.y)));
             // Sağdaki satır komşusu da uyarılı bir uzmansa (hasarı plaka karşılasa da) kutu onun etiketinin altına girerdi; sol boşsa (sol üstte
             // nesne, solda böyle komşu yok) sola
-            bool Crew(int side) => B.Units.Any(u => u.Side == 'p' && u.X == x + side && u.Y == y + side && Baskin.OnBoard(u) && hv.Warnings.Any(w => w.Unit == u.Id));
+            bool Crew(int side) => B.Units.Any(u => u.Side == 'p' && u.X == x + side && u.Y == y + side && Baskin.OnBoard(u) && hv.Warnings.Any(w => w.Unit == u.Id))
+                || blast && Baskin.UnitAt(B, x, y)?.Side == 'p' && Baskin.UnitAt(B, x + side, y + side) is { Side: 'e', Order: > 0 };
             return right && !(Crew(1) && !Crew(-1) && !objects.Contains((x, y - 1)));
         }
 

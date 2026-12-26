@@ -71,6 +71,9 @@ namespace Corrigible.Desk
 
         [Header("El notu ve alt")]
         [SerializeField] TMP_Text note;
+        [Tooltip("Eşya ne işe yarar (does) ve nasıl kullanılır (use, solunda ok); notun ya da kutunun altında, alt çizginin üstünde.")]
+        [SerializeField] TMP_Text does, use;
+        [SerializeField] BookPageShape useArrow;
         [SerializeField] Image footerRule;
         [SerializeField] TMP_Text pageNumber, spreadText;
         [Tooltip("Köşe sekmesi: dik üçgen, içindeki ok ve yanındaki yazı (sağ sayfada 'sonraki ►', solda '◄ önceki').")]
@@ -78,8 +81,8 @@ namespace Corrigible.Desk
         [SerializeField] TMP_Text cornerText;
 
         [Header("Simgeler (kart setinden)")]
-        [Tooltip("BoardLayout.KitKinds sırasıyla: kit_tek, kit_emp, kit_ana, armor, emp_cell (kayıt 24: bakım kiti kalktı).")]
-        [SerializeField] Sprite[] icons = new Sprite[5];
+        [Tooltip("BoardLayout.KitKinds sırasıyla: kit_tek, kit_emp, kit_ana, armor.")]
+        [SerializeField] Sprite[] icons = new Sprite[4];
         [Tooltip("BoardLayout.MaterialKinds sırasıyla: metal, devre, kumas, kimyasal.")]
         [SerializeField] Sprite[] materialIcons = new Sprite[4];
 
@@ -112,6 +115,8 @@ namespace Corrigible.Desk
         public RecipePageMetrics Layout => layout;
         public RecipePagePalette Palette => palette;
 
+        public TMP_Text DoesText => does;
+        public TMP_Text UseText => use;
         public TMP_Text HeaderLeft => headerLeft;
         public TMP_Text HeaderRight => headerRight;
         public TMP_Text Title => title;
@@ -220,7 +225,7 @@ namespace Corrigible.Desk
             var r = Recipe;
             if (r == null) return sb.Append("∅").ToString();
             sb.Append(r.Id).Append('|').Append(r.Name).Append('|').Append(r.Title).Append('|').Append(r.Number).Append('|').Append(r.SlotWord).Append('|')
-                .Append(r.OutLine).Append('|').Append(r.TurnsLine).Append('|').Append(r.Note).Append('|').Append(r.PageLabel).Append('|').Append(r.SpreadLabel)
+                .Append(r.OutLine).Append('|').Append(r.TurnsLine).Append('|').Append(r.Note).Append('|').Append(r.Does).Append('|').Append(r.Use).Append('|').Append(r.PageLabel).Append('|').Append(r.SpreadLabel)
                 .Append('|').Append(r.Locked ? 'K' : '-').Append(r.LockedStamp);
             foreach (var i in r.Inputs)
                 if (i != null) sb.Append('|').Append(i.Kind).Append(':').Append(i.Name).Append(':').Append(i.BookQty).Append(i.Supplies ? ":e" : "");
@@ -416,6 +421,7 @@ namespace Corrigible.Desk
             string noteText = locked ? r.LockedStamp : r.Note;
             bool hasNote = !string.IsNullOrEmpty(noteText);
             SetActive(note, hasNote);
+            float guideTop = g.NoteTop;
             if (hasNote && note != null)
             {
                 float noteEm = em(m.noteEmPx), noteLine = g.Y(m.noteLinePx);
@@ -429,7 +435,34 @@ namespace Corrigible.Desk
                 // CSS rotate(−2deg) saat yönünün tersi; tuvalde (y yukarı) +z
                 var rot = Quaternion.Euler(0, 0, -m.noteTiltDeg);
                 if (note.rectTransform.localRotation != rot) note.rectTransform.localRotation = rot;
+                guideTop += lines * noteLine + g.Y(m.guideNoteGapPx);
             }
+
+            // ---- ne işe yarar ve nasıl kullanılır (25 Aralık 2026): notun, not yoksa kutunun altında
+            guideTop = Guide(does, null, r.Does, guideTop, p.ink, m, g);
+            Guide(use, useArrow, r.Use, guideTop + g.Y(m.guideGapPx), p.secondary, m, g);
+        }
+
+        /// <summary>Alt yazılardan biri (saran paragraf, oku varsa oktan sonra girintili); altının y'sini (mm) döner.</summary>
+        float Guide(TMP_Text t, BookPageShape arrow, string text, float top, Color colour, RecipePageMetrics m, RecipePageGeometry g)
+        {
+            bool on = !string.IsNullOrEmpty(text);
+            SetActive(t, on); SetActive(arrow, on);
+            if (!on || t == null) return top;
+            float gEm = m.guideEmPx * m.emMmPerPx, line = g.Y(m.guideLinePx);
+            float x = g.ContentLeft + (arrow != null ? g.X(m.guideIndentPx) : 0), width = g.ContentRight - x;
+            HandoverSlipText.Style(t, gEm, 0, colour, true, line);
+            Set(t, text);
+            HandoverSlipText.PlaceLine(t, x, top + HandoverSlipText.Baseline(t, gEm, line), width, BoxLine(t, text, line, width), TextAlignmentOptions.BaselineLeft);
+            if (arrow != null)
+            {
+                float a = g.X(m.guideArrowPx);
+                arrow.Kind = BookPageShape.Shape.ArrowRight;
+                Box(arrow, new Rect(g.ContentLeft, top + (line - a) / 2, a, a), colour);
+            }
+            float bottom = top + HandoverSlipText.Lines(t) * line;
+            if (bottom > g.FooterRule.y - Eps) overflow.Add("alt yazı alt çizgiye taşıyor");
+            return bottom;
         }
 
         /// <summary>Alt çizgi, sayfa no, açılım (sağ sayfa), köşe sekmesi. Boş sayfada da çizgi ve sekme durur.</summary>
@@ -612,6 +645,10 @@ namespace Corrigible.Desk
         [Header("El notu (Kalam 700, −2°)")]
         public float noteGapPx = 26, noteLeftPx = 20, noteRightPx = 30, noteEmPx = 22, noteLinePx = 22 * 1.25f, noteTiltDeg = -2f;
         public int noteMaxLines = 2;
+
+        [Header("Ne işe yarar, nasıl kullanılır (Libre Franklin 600 / 400)")]
+        [Tooltip("Punto 20 px, satır 25 px; notla arası 8 px, iki yazının arası 10 px; kullanımın oku 11 px, girintisi 20 px.")]
+        public float guideEmPx = 20, guideLinePx = 25, guideNoteGapPx = 8, guideGapPx = 10, guideArrowPx = 11, guideIndentPx = 20;
 
         [Header("Alt")]
         [Tooltip("Alt çizgi alttan 44 px, yanlardan 24 px, 1 px, %40; sayfa no ve açılım alttan 14 px. Punto 19 (tasarım 18): sağ sayfanın alt köşesi okuma pozunda kameradan en uzak, 18 px orada 13,9 ekran px kalıyordu (Aşama 5).")]

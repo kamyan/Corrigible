@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Corrigible.Desk
@@ -9,7 +10,7 @@ namespace Corrigible.Desk
     /// değer. Hâlleri: açık kip (yeşil çerçeve, ad 700), kullanılabilir, kullanılmış (gri, üstü çizili, değersiz), kullanılamıyor (gri, kesik çerçeve).
     /// Ölçü ve renkler <see cref="RaidTheme"/>'den (raid_tokens <c>hud.ek5.card.row</c>). Satırları <see cref="RaidPersonCardView"/> dizer.
     /// </summary>
-    public sealed class RaidPersonRowView : MonoBehaviour
+    public sealed class RaidPersonRowView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         /// <summary>Satırın simgesi: yürüyüş, yetenek ve hamle, ekipman.</summary>
         public enum Glyph { Move, Ability, Gear }
@@ -27,10 +28,19 @@ namespace Corrigible.Desk
         public Button Button => button;
         /// <summary>Çelik zemini kartın geçişine göre boyanan yüz (kartın boyu değişince yeniden çizilir).</summary>
         public SteelPartGraphic Face => face;
+        /// <summary>Gösterilen satır (hamle penceresi okur).</summary>
+        public RaidCardRow Data { get; private set; }
+        /// <summary>İmleç satırın üstünde mi (kapalı satırda da; hamle penceresi).</summary>
+        public bool Over { get; private set; }
+
+        public void OnPointerEnter(PointerEventData e) => Over = true;
+        public void OnPointerExit(PointerEventData e) => Over = false;
+        void OnDisable() => Over = false;
 
         /// <param name="shortcut">Satırın tuşu; yoksa null.</param>
         public void Render(RaidTheme t, RaidCardRow row, Glyph glyph, string shortcut, bool interactable)
         {
+            Data = row;
             bool on = row.Armed, dim = row.Used && !on, struck = dim && row.Spent;
             face.Kind = on ? SteelPartGraphic.PartKind.RowOn : dim && !struck ? SteelPartGraphic.PartKind.RowOff : SteelPartGraphic.PartKind.Row;
             button.interactable = interactable;

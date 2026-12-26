@@ -107,13 +107,10 @@ namespace Corrigible.Desk.Tests
         {
             DeskLoc.Instance.SetLanguage(lang);
             var sim = K.New(tweak: b => { b.exposureThreshold = 7; b.exposureWarnAt1 = 3; b.exposureWarnAt2 = 5; b.exposureAlarmAt = 4; });
-            var B = sim.B;
             Assert.IsTrue(ShelterEventSnapshotBuilder.ExposureVisible(sim));
             string low = ShelterEventSnapshotBuilder.ExposureHint(sim);
-            Assert.AreEqual(Loc.F("İfşa {0}. Görmezden gelinen iz {1}, sabotaj {2}, sorgu {3}. Teleks uyarısı: {4} ve {5}. Eşik {6}: konum çözülür; izle varılırsa {9} vardiyan, sabotajla bir vardiyan kalır. {7} ve üstünde alarm her vardiya {8} fazla artar.",
-                Loc.F("{0}/{1}", 0, 7), DeskFormat.Signed(B.exposureIgnoredTrace, 0), DeskFormat.Signed(B.exposureSabotage, 0), DeskFormat.Signed(B.exposureInterrogation, 0),
-                3, 5, 7, 4, DeskFormat.Signed(B.exposureAlarmBonus, 1), B.exposureDecisionWarnShifts), low);
-            StringAssert.Contains("7", low, "eşik Balance'tan");
+            Assert.AreEqual(GaugeNote.Text(sim, Gauge.Exposure), low, "olağanda bilgi kâğıdı");
+            StringAssert.Contains(">" + Loc.F("{0} olunca YZ sığınağı bulur.", 7) + "<", low, "eşik Balance'tan");
             sim.Shelter.Exposure = 7;
             Assert.AreEqual(Loc.F("İfşa {0}: eşikte. Bu kapanışta konum çözülür; sonraki kapanışa kadar ifşa düşmezse sığınak düşer.", Loc.F("{0}/{1}", 7, 7)),
                 ShelterEventSnapshotBuilder.ExposureHint(sim));

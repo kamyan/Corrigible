@@ -103,7 +103,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(" → V.032", tr.TitleNext);
             Assert.AreEqual("", tr.Subtitle);
             Duties(tr, "TR",
-                (HandoverSlipLines.DutyKind.Field, "SAHA", "Deniz, Cem, Zeynep", "Deniz: kit · zırh; Cem: kit · zırh · EMP hücresi; Zeynep: kit · EMP hücresi"),
+                (HandoverSlipLines.DutyKind.Field, "SAHA", "Deniz, Cem, Zeynep", "Deniz: kit · zırh; Cem: kit · zırh · Örme seti; Zeynep: kit · Örme seti"),
                 (HandoverSlipLines.DutyKind.Craft, "ÜRETİM", "Rauf", "Zırh plakası 0/1 → 1/1"),
                 (HandoverSlipLines.DutyKind.Cook, "MUTFAK", "Nermin", ""),
                 (HandoverSlipLines.DutyKind.Idle, "BOŞTA", "Selin, İpek, Aylin, Suna", "Selin yaralı · İpek yatıyor 2 · Aylin kısıtlı 2 · Suna gelişimde · CAN"));
@@ -121,7 +121,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(" → S.032", en.TitleNext);
             Assert.AreEqual("", en.Subtitle);
             Duties(en, "EN",
-                (HandoverSlipLines.DutyKind.Field, "FIELD", "Deniz, Cem, Zeynep", "Deniz: kit · armour; Cem: kit · armour · EMP cell; Zeynep: kit · EMP cell"),
+                (HandoverSlipLines.DutyKind.Field, "FIELD", "Deniz, Cem, Zeynep", "Deniz: kit · armour; Cem: kit · armour · Wire kit; Zeynep: kit · Wire kit"),
                 (HandoverSlipLines.DutyKind.Craft, "PRODUCTION", "Rauf", "Armour plate 0/1 → 1/1"),
                 (HandoverSlipLines.DutyKind.Cook, "KITCHEN", "Nermin", ""),
                 (HandoverSlipLines.DutyKind.Idle, "IDLE", "Selin, İpek, Aylin, Suna", "Selin injured · İpek laid up 2 · Aylin restricted 2 · Suna developing · HP"));
@@ -911,8 +911,8 @@ namespace Corrigible.Desk.Tests
                 healKnown = true,
             };
             f.field.Add(Field("tek", "Deniz", "kit_tek", "armor"));
-            f.field.Add(Field("emp", "Cem", "kit_emp", "armor", "emp_cell"));
-            f.field.Add(Field("ana", "Zeynep", "kit_ana", "emp_cell"));
+            f.field.Add(Field("emp", "Cem", "kit_emp", "armor", FacilityGear.Wire));
+            f.field.Add(Field("ana", "Zeynep", "kit_ana", FacilityGear.Wire));
             f.shelter.Add(Shelter("Rauf", "craft"));
             f.shelter.Add(Shelter("Nermin", "cook"));
             f.shelter.Add(Shelter("Suna", PlanningBoardData.DevelopHp));
@@ -950,7 +950,7 @@ namespace Corrigible.Desk.Tests
             { "{0} → {1}", "{0} → {1}" },
             { "kit", "kit" },
             { "zırh", "armour" },
-            { "EMP hücresi", "EMP cell" },
+            { "Örme seti", "Wire kit" },
             { "yaralı", "injured" },
             { "yatıyor {0}", "laid up {0}" },
             { "kısıtlı {0}", "restricted {0}" },

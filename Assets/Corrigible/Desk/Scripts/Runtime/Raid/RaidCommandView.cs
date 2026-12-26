@@ -26,11 +26,17 @@ namespace Corrigible.Desk
         [SerializeField] UiHoverTarget endHover;
         [SerializeField] SteelPartGraphic endFace, endKey;
         [SerializeField] TMP_Text endLabel, endKeyText;
+        [Tooltip("Kimsenin işi kalmayınca yanar (ilk saatler planı, aşama 2).")]
+        [SerializeField] CueGlow endCue;
         [Header("Makine evresi")]
         [SerializeField] SteelPanelGraphic machines;
         [SerializeField] TMP_Text machinesTitle, machinesHint;
 
         public void Bind(IRaidCommands commands) { undo.onClick.AddListener(commands.Undo); end.onClick.AddListener(commands.EndTurn); }
+
+        /// <summary>EMRİ İLET'in işareti; düğme basılamıyorken yanmaz.</summary>
+        public CueGlow EndCue => endCue;
+        public void ShowCue(float level) { if (endCue != null) endCue.SetLevel(end.isActiveAndEnabled && end.interactable ? level : 0); }
 
         public void Unbind() { undo.onClick.RemoveAllListeners(); end.onClick.RemoveAllListeners(); }
 

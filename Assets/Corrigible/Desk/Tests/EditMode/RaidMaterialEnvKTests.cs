@@ -25,7 +25,7 @@ namespace Corrigible.Desk.Tests
         const string RoomMaterials = "Assets/Corrigible/Desk/Art/Rev3/Materials/";
         const string RaidCopies = "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/Materials/e5_";
         static readonly string[] OtherScenes = { "Assets/Corrigible/Desk/Scenes/DeskGame.unity", "Assets/Corrigible/Desk/Scenes/Giris.unity" };
-        static readonly string[] Copied = { "brassWorn", "pawn", "rp_rope", "steelBare", "steelCast", "woodRaw" };
+        static readonly string[] Copied = { "brassWorn", "rp_rope", "steelBare", "steelCast", "woodRaw" };
 
         /// <summary>envK'sı 1 olan (Occlusion'suz) Lit malzemeler, adıyla ve nedeniyle.</summary>
         static readonly Dictionary<string, string> Exempt = new Dictionary<string, string>

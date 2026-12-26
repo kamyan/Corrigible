@@ -55,23 +55,25 @@ namespace Corrigible.Desk.Tests
             var u=source.State.Units.First(v=>Baskin.IsSpecialist(v)&&Baskin.UnitKey(source.State,v)==source.Selected);int x=u.X,y=u.Y;var dest=source.Current.Moves.First(p=>!source.State.Exits.Any(e=>e.X==p.x&&e.Y==p.y));source.Move(dest);
             yield return BoardPlayKit.WaitFor(()=>!source.Busy,3,"yürüyüş bitmedi");Assert.AreEqual(dest.x,u.X);Assert.AreEqual(dest.y,u.Y);source.Undo();Assert.AreEqual(x,source.State.Units.Single(p=>p.Id==u.Id).X);Assert.AreEqual(y,source.State.Units.Single(p=>p.Id==u.Id).Y);Assert.AreEqual(frozen,BoardPlayKit.Snapshot(),"tahta hamlesi kampanya kaydını değiştirmez");
         }
+        /// <summary>İnsan figürü (25 Aralık 2026, SonSalter_InsanFigurleri): oynayan sakin duruşa geçer, ceketi söner; düşerken devrilir, yatan duruşa
+        /// geçerken elindeki kasa kalkar, eğim sıfırlanır; geri alınınca hazır duruşuna ve rengine döner. Kırmızı çarpı ve ✓ yok.</summary>
         [UnityTest]
         public IEnumerator PawnDoneAndFall_UseIndependentModelParts()
         {
-            var lib=Field<RaidPieceLibrary>(Object.FindFirstObjectByType<RaidBoard3D>(),"lib");var piece=Object.Instantiate(lib.technician);try
+            var lib=Field<RaidPieceLibrary>(Object.FindFirstObjectByType<RaidBoard3D>(),"lib");var piece=Object.Instantiate(lib.person);try
             {
-                var letter=Field<Transform>(piece,"letterPivot");var tilt=Field<Transform>(piece,"fallPivot");var rest=letter.localRotation;var tiltRest=tilt.localRotation;
-                // Ek5-I5a (Ek5-S113 b): yaralı piyonda parça açılmaz; plaka ve hasar bandı piyonda yok, can etikette
-                int parts=piece.GetComponentsInChildren<Renderer>().Length;piece.SetHp(1,2);Assert.AreEqual(parts,piece.GetComponentsInChildren<Renderer>().Length,"yaralıda açılan parça yok");
-                // Ek 5 (Ek5-C3): oynamış piyon malzemeyle anlatılır (PROMPT_rev6_ek5.md §4, hedef R03): ön yüz grileşir, harf arkasını dönmez, ✓ yok
-                piece.SetStateStyle(lib.pieceState);var front=piece.State.Front;var block=new MaterialPropertyBlock();
+                var figure=piece.Figure;figure.Dress(new Baskin.Unit{Id=901,Type=Baskin.FieldType,Side='p',Slot=0,PersonName="Agnes",Hp=4,Max=4,Abilities=new System.Collections.Generic.List<string>{"sabotaj"}});
+                piece.Rebind();piece.SetStateStyle(lib.pieceState);var tilt=piece.FallBody;var rest=tilt.localRotation;var front=piece.State.Front;var block=new MaterialPropertyBlock();
                 Color Front(){front.renderer.GetPropertyBlock(block,front.index);return block.GetColor("_BaseColor");}
                 // Blok rengi doğrusal tutar; sRGB'ye gidiş gelişin yuvarlaması bir bayttan küçük
-                void Near(Color want,string what=null)=>Assert.Less(Vector4.Distance(want,Front()),1/255f,what);var green=Front();
-                piece.SetSpent(true);yield return BoardPlayKit.WaitSeconds(.24f);Assert.AreEqual(0,Quaternion.Angle(rest,letter.localRotation),.1f);Assert.AreEqual(0,Quaternion.Angle(tiltRest,tilt.localRotation),.1f);
-                Near(lib.pieceState.pawnDoneFront);Assert.IsNull(Field<GameObject>(piece,"spentMark"));
-                piece.SetDown(true);Assert.AreEqual(70,Quaternion.Angle(tiltRest,tilt.localRotation),.1f);Near(green,"düşen piyon kendi renginde");
-                piece.SetDown(false);piece.SetSpent(false);yield return BoardPlayKit.WaitSeconds(.24f);Assert.AreEqual(0,Quaternion.Angle(rest,letter.localRotation),.1f);Near(green);
+                void Near(Color want,string what=null)=>Assert.Less(Vector4.Distance(want,Front()),1/255f,what);var green=Front();Assert.AreEqual("K_levye_hazir",figure.PoseId);
+                piece.SetSpent(true);yield return BoardPlayKit.WaitSeconds(.24f);Assert.AreEqual("K_levye_sakin",figure.PoseId);Assert.AreEqual(0,Quaternion.Angle(rest,tilt.localRotation),.1f);
+                Near(lib.pieceState.pawnDoneFront);Assert.IsNull(Field<GameObject>(piece,"spentMark"));piece.SetSpent(false);Near(green);
+                string atLanding=null;float leaned=0;var fall=figure.Fall(piece,()=>true,()=>atLanding=figure.PoseId);
+                while(fall.MoveNext()){leaned=Mathf.Max(leaned,Quaternion.Angle(rest,tilt.localRotation));yield return fall.Current;}
+                Assert.AreEqual("K_levye_hazir",atLanding,"kasa yatan duruştan hemen önce kalkar");Assert.Greater(leaned,5,"devrildi");
+                Assert.AreEqual("K_dustu",figure.PoseId);Assert.AreEqual(0,Quaternion.Angle(rest,tilt.localRotation),.1f);Assert.IsTrue(figure.Hurt);Near(lib.pieceState.pawnDoneFront,"düşenin ceketi söner");
+                piece.SetDown(false);figure.SetHurt(false);Assert.AreEqual("K_levye_hazir",figure.PoseId);Near(green);
             }finally{Object.Destroy(piece.gameObject);}
         }
         /// <summary>Tur sınırı yok (kayıt 27): kaçışta herkes oynadıysa EMRİ İLET sormaz; oynamamış uzman varsa adıyla sorar, Vazgeç durumu bozmaz.

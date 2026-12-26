@@ -1270,7 +1270,7 @@ namespace Corrigible.Desk.EditorTools
                 strips = s.ToArray();
                 letters = Corrigible.Core.Loc.T(Corrigible.Core.Loc.N("S Ü M")).Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
                 kitNames = new[] { "kit_tek", "kit_emp", "kit_ana" }.Select(Corrigible.Core.PlanningBoardData.EquipmentName).ToArray();
-                aidNames = new[] { "emp_cell" }.Select(Corrigible.Core.PlanningBoardData.EquipmentName).ToArray();
+                aidNames = new[] { Corrigible.Core.FacilityGear.Wire }.Select(Corrigible.Core.PlanningBoardData.EquipmentName).ToArray();
                 allItemNames = DepotKinds.Select(Corrigible.Core.PlanningBoardData.EquipmentName).ToArray();
                 materialName = DeskText.Upper(Corrigible.Core.PlanningBoardData.MaterialName("kimyasal"), lang);
             }
@@ -1377,7 +1377,6 @@ namespace Corrigible.Desk.EditorTools
                 switch (kind)
                 {
                     case "armor": return Corrigible.Core.Loc.T("ilk hasarı karşılar, kırılır");
-                    case "emp_cell": return Corrigible.Core.Loc.F("EMP kitiyle: ilk {0} atış +{1} hasar; baskında tükenir", 2, 1);
                     default:
                         string ability = Corrigible.Core.PlanningBoardData.KitAbility(kind) ?? "sabotaj";
                         return Corrigible.Core.Loc.F("baskın yeteneği: {0}", Corrigible.Core.Loc.T(Corrigible.Core.Baskin.Abilities[ability].Name));
@@ -1408,7 +1407,7 @@ namespace Corrigible.Desk.EditorTools
             public ItemCardData Tucked(int n) => n == 0 ? Item(Pick(kitNames, 0), "tarama-kit")
                 : n == 1 ? Item(Corrigible.Core.PlanningBoardData.EquipmentName("armor"), "tarama-zirh") : Item(Pick(aidNames, 0), "tarama-yardimci");
 
-            /// <summary>Tam görünen eşya: en geniş ad; kullanım satırı en uzun olan (EMP hücresi) adın türünden.</summary>
+            /// <summary>Tam görünen eşya: en geniş ad; kullanım satırı en uzun olan adın türünden.</summary>
             public ItemCardData FullItem()
             {
                 var d = Item(Pick(allItemNames, 0), "tarama-depo");

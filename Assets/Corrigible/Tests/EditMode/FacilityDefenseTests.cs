@@ -438,8 +438,7 @@ namespace Corrigible.Tests
             var n = FreeNeighbor(B, new Baskin.Pt(last.X, last.Y));
             Assert.IsNotNull(n, "makinenin yanında boş kare");
             Place(watcher, n.Value);
-            watcher.AmbushX = watcher.X; watcher.AmbushY = watcher.Y;
-            watcher.AmbushDir = System.Array.FindIndex(Baskin.Dirs, d => watcher.X + d[0] == last.X && watcher.Y + d[1] == last.Y);
+            watcher.Ambush = true;
             Assert.IsTrue(Baskin.EndTurn(B));
             Assert.IsTrue(last.Dead, "pusu vurdu");
             Assert.AreEqual("won", B.Phase);
