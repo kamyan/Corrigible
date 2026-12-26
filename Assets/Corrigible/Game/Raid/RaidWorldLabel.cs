@@ -91,10 +91,6 @@ namespace Corrigible.Game.Raid
         public RaidLabelStyle Style => screenLabel != null ? screenLabel.Style : null;
         /// <summary>Kutunun çapadan kayması (1080p px, y yukarı) ve dayanağı (yalnız ekran etiketinde).</summary>
         public void SetScreenOffset(Vector2 offset, Vector2? pivot = null) { if (screenLabel != null) screenLabel.SetScreenOffset(offset, pivot); }
-        /// <summary>Seçili uzmanın etiketi (çelikte sarı kenar).</summary>
-        public void SetSelected(bool value) { if (screenLabel != null) screenLabel.SetSelected(value); }
-        /// <summary>Sırası gelen makinenin etiketi (çelikte kırmızı kenar).</summary>
-        public void SetActiveTurn(bool value) { if (screenLabel != null) screenLabel.SetActiveTurn(value); }
         /// <summary>Ekrandaki kutu (yoksa null).</summary>
         public RaidScreenLabel Box => screenLabel;
         /// <summary>Etikette yazılı can ve plaka (ekran etiketi yoksa 0 ve yok).</summary>
@@ -103,16 +99,16 @@ namespace Corrigible.Game.Raid
         /// <summary>Yazılı canı ve plakayı yerinde değiştirir (<see cref="RaidScreenLabel.SetHealth"/>); görünürlüğe dokunmaz.</summary>
         public void SetHealth(int hp, bool armored) { if (screenLabel != null) screenLabel.SetHealth(hp, armored); }
         /// <summary>Uzmanın, köpeğin ve aygıtın çelik etiketi; görünüş çelik değilken <see cref="ShowHealth"/> kullanılır.</summary>
-        public void ShowPawn(string letter, int hp, int max, bool armor = false, bool load = false, string note = null)
+        public void ShowPawn(int hp, int max, bool armor = false, bool load = false, string note = null)
         {
             if (screenLabel == null) return;
-            gameObject.SetActive(true); screenLabel.ShowPawn(letter, hp, max, armor, load, note); screenLabel.Refresh(transform.position);
+            gameObject.SetActive(true); screenLabel.ShowPawn(hp, max, armor, load, note); screenLabel.Refresh(transform.position);
         }
         /// <summary>Makinenin ve tutsağın çelik etiketi.</summary>
-        public void ShowMachine(Sprite icon, int hp, int max, bool armor = false, string note = null)
+        public void ShowMachine(int hp, int max, bool armor = false, string note = null, bool ours = false)
         {
             if (screenLabel == null) return;
-            gameObject.SetActive(true); screenLabel.ShowMachine(icon, hp, max, armor, note); screenLabel.Refresh(transform.position);
+            gameObject.SetActive(true); screenLabel.ShowMachine(hp, max, armor, note, ours); screenLabel.Refresh(transform.position);
         }
         /// <summary>Bina ve yer etiketi (tasarımın label'ı; tür, simge, pipler). Ekran etiketi yoksa düz yazı.</summary>
         public void ShowBuilding(string value, RaidScreenLabel.Kind kind, Color fallbackInk, int hp = 0, int max = 0)
@@ -132,7 +128,9 @@ namespace Corrigible.Game.Raid
             if (screenLabel == null) { Show(number, Color.black, Color.black); return; }
             gameObject.SetActive(true); screenLabel.ShowOrder(number, state, attached != null ? attached.screenLabel : null); screenLabel.Refresh(transform.position);
         }
-        /// <summary>Hasar kutusu (tasarımın dmg'si).</summary>
+        /// <summary>Hasar damgasının canlandırması (<see cref="RaidScreenLabel.StampAt"/>).</summary>
+        public bool StampAt(float seconds) => screenLabel != null && screenLabel.StampAt(seconds);
+        /// <summary>Hasar damgası.</summary>
         public void ShowDamage(string value, Color fallbackInk)
         {
             if (screenLabel == null) { Show(value, fallbackInk, fallbackInk); return; }

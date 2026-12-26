@@ -84,19 +84,21 @@ namespace Corrigible.Desk.Tests
             }
         }
 
-        /// <summary>Bileşen kodunda geçen her tema anahtarı temada tanımlı olmalı (eksik anahtar eflatun çizer).</summary>
+        /// <summary>Bileşen kodunda geçen her tema anahtarı temada tanımlı olmalı (eksik anahtar eflatun çizer). Önüne sabit eklenen anahtar
+        /// (<c>K + "ink.off"</c>) sabitin yazısıyla birlikte aranır; <c>hud.</c> ile başlayan baskın temasındadır.</summary>
         [Test]
         public void ThemeKeys_UsedInCode_Exist()
         {
             var theme = DeskTheme.Active;
-            var rx = new Regex(@"""((?:ink|paper|desk|trust|status|badges|lamp|envelope|modal|button|speed|close|action|dockTabs|advisor)\.[A-Za-z.]+|black|white)""");
+            var rx = new Regex(@"(?:\b(\w+)\s*\+\s*)?""((?:ink|paper|desk|trust|status|badges|lamp|envelope|modal|button|speed|close|action|dockTabs|advisor)\.[A-Za-z.]+|black|white)""");
+            string Key(string source, Match m) => (m.Groups[1].Success ? Regex.Match(source, @"\b" + m.Groups[1].Value + @"\s*=\s*""([^""]*)""").Groups[1].Value : "") + m.Groups[2].Value;
             // Sade tema içe aktarıcısı ön eksiz Sade yollarını tanımlar (kullanmaz); onları aşağıdaki test denetler
             var missing = Directory.GetFiles(DeskSpriteManifest.Root + "/Scripts", "*.cs", SearchOption.AllDirectories)
                 .Where(f => Path.GetFileName(f) != "SadeThemeSetup.cs" && Path.GetFileName(f) != "SadePanelText.cs")
                 // Sığınak kodu kendi temasını okur (SiginakTheme → Sade); anahtarlarını SiginakFoundationTests denetler
                 .Where(f => !f.Replace('\\', '/').Contains("/Siginak/") && !Path.GetFileName(f).StartsWith("Siginak"))
-                .SelectMany(f => rx.Matches(File.ReadAllText(f)).Cast<Match>().Select(m => m.Groups[1].Value))
-                .Distinct().Where(k => !theme.TryGet(k, out _)).ToList();
+                .SelectMany(f => { string source = File.ReadAllText(f); return rx.Matches(source).Cast<Match>().Select(m => Key(source, m)); })
+                .Distinct().Where(k => k.StartsWith("hud.") ? !RaidTheme.Active.TryGet(k, out _) : !theme.TryGet(k, out _)).ToList();
             Assert.IsEmpty(missing, "temada olmayan anahtarlar: " + string.Join(", ", missing));
         }
 

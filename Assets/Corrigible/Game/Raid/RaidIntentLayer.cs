@@ -7,7 +7,8 @@ namespace Corrigible.Game.Raid
 {
     /// <summary>
     /// Ek 4 · E5 B5, Ek 5 · Ek5-D3: makinelerin niyet okları ekran katmanında (PROMPT_rev6_ek5.md §3.6; tasarımın <c>sr7.js</c> ve <c>sa8.js</c>
-    /// intent()). Üç tür çizilir (<see cref="Kind"/>): <b>saldırı</b> beyaz altlık, kırmızı çizgi ve uç; <b>kalkan</b> aynı biçim, kahverengi;
+    /// intent()). Üç tür çizilir (<see cref="Kind"/>): <b>saldırı</b> hedefe kalınlaşan krem kenarlı kırmızı şerit, içinde hedefe akan çentikler
+    /// (SonSalter_BaskinYenileme, 26 Aralık 2026; <c>RaidIntentFlow.shader</c>); <b>kalkan</b> beyaz altlık, kahverengi çizgi ve uç;
     /// <b>kopya</b> (çoğaltıcı ve montajcı) havada duran noktalar (beyaz halka, kahverengi iç) ve iki renkli uç. Yürüme (<see cref="Kind.Move"/>) çizilmez (Ek5-S23: oyunda
     /// bekleyen yürüyüş yok). Eğri ikinci dereceden Bezier, kontrol noktası ortanın kavis × 80 px üstü; ok baştan ve sondan kısalır; oynamış
     /// niyet soluk, sırası gelenin altında sarı şerit, iptalde mavi kesik çarpı. Uçlar dünya noktalarından
@@ -27,7 +28,20 @@ namespace Corrigible.Game.Raid
         /// <summary>Niyetin (Core'un türü) ok türü: <c>clone</c> ve montajcının <c>build</c>'i kopya (Ek5-S111), <c>shield</c> kalkan, ötekiler saldırı.</summary>
         public static Kind KindOf(string intent) => intent == "clone" || intent == "build" ? Kind.Copy : intent == "shield" ? Kind.Shield : Kind.Attack;
 
-        /// <summary>Düz çizgili ok (saldırı, kalkan): altlık, çizgi ve üçgen uç.</summary>
+        /// <summary>Şerit ok (saldırı ve itme): yarı kalınlık baştan sona açılır, uç üçgen; kenar krem.</summary>
+        [Serializable]
+        public sealed class Ribbon
+        {
+            public Color color = new Color32(0xE8, 0x40, 0x2E, 0xFF), edge = new Color32(0xF4, 0xEA, 0xD8, 0xFF);
+            [Tooltip("Yarı kalınlık (px): x başta, y uçta.")] public Vector2 halfPixels = new Vector2(5.4f, 12);
+            [Tooltip("Ucun boyu, tabanının yarısı ve krem kenarının kalınlığı (px).")] public float headPixels = 28, headHalf = 17.5f, headEdge = 4;
+            [Tooltip("Kare ortasından başlangıca ve ucun hedef karenin ortasına uzaklığı (px).")] public float trimStart = 50, trimEnd = 50;
+            [Tooltip("Düz ok zemine yatıktır: gövdesinin ve ucunun genişliği bununla çarpılır (x gövde, y uç). Havadan inen ok tam genişlikte.")] public Vector2 flatScale = new Vector2(0.68f, 0.8f);
+            [Tooltip("Havadan inen ok telsiz istasyonunun gövdesinde, bu yükseklikte biter (birim).")] public float pointHeight = 0.61f;
+            [Tooltip("Komşu karede kısaltmalar birlikte küçülür: okun en az boyu (px).")] public float minLength = 40;
+        }
+
+        /// <summary>Düz çizgili ok (kalkan): altlık, çizgi ve üçgen uç.</summary>
         [Serializable]
         public sealed class Line
         {
@@ -48,14 +62,15 @@ namespace Corrigible.Game.Raid
         [Serializable]
         public sealed class Look
         {
-            public Line attack = new Line();
+            public Ribbon attack = new Ribbon();
+            [Tooltip("Yeteneğin iteceği makinenin yolu (önizleme).")] public Ribbon push = new Ribbon { color = new Color32(0x2F, 0x8F, 0xE0, 0xFF), halfPixels = new Vector2(6, 14), trimStart = 24, trimEnd = 20, minLength = 52 };
             public Line shield = new Line { line = new Color32(0x85, 0x40, 0x05, 0xFF) };
             public Dots copy = new Dots();
             [Tooltip("Ucun yarı açısı (radyan).")] public float headAngle = 0.42f;
             [Tooltip("Baştan ve sondan kısaltma (px).")] public float trimStart = 30, trimEnd = 14;
             [Tooltip("Başlangıç (makine), bitiş (kare) ve nokta hedefin (saha rölesi) yüksekliği (birim).")] public float startHeight = 0.34f, endHeight = 0.06f, pointHeight = 0.3f;
             [Tooltip("Eğrinin yükselmesi: kavis × bu (px); Bezier parça sayısı.")] public float curvePixels = 80; public int segments = 24;
-            [Tooltip("Makine türünün kavisi: dronlar (hedef komşu değilken), havan, öteki (robotun vuruşu düz).")] public float curveDrone = 0.5f, curveMortar = 1.3f, curveOther = 0;
+            [Tooltip("Kavis: kalkan dronu (hedef komşu değilken), havan, öteki (düz).")] public float curveDrone = 0.5f, curveMortar = 2.4f, curveOther = 0;
             [Tooltip("Oynamış niyetin saydamlığı.")] [Range(0, 1)] public float fadedAlpha = 0.36f;
             [Tooltip("Soluk okun doğrusal karışımdaki üssü: α' = 1 − (1 − α × fadedAlpha)^k (tasarımın tuvali sRGB'de karıştırır). Çizgi, iç nokta ve uç; altlık ve dış halka. İkisi açık ve koyu zeminin ortak çözümü: beyaz koyu zeminde doğrusal karışımda fazla açılır, üssü 1'in altında.")]
             [Min(0.1f)] public float fadedLinearK = 1.1f; [Min(0.1f)] public float fadedUnderLinearK = 0.35f;
@@ -67,11 +82,9 @@ namespace Corrigible.Game.Raid
             public float cancelPixels = 4, cancelHalf = 13, cancelDash = 5, cancelGap = 3;
             [Tooltip("Kenar yumuşatma (px).")] public float feather = 1;
 
-            /// <summary>Niyetin kavisi makinesinin türünden (Ek5-V23). Niyet türü makineyi belirler: shoot (dronlar), shield (kalkan dronu),
-            /// frost (kırağı dronu), thrust (itki dronu); lob (havan); ötekiler düz vurur. <paramref name="neighbour"/>: hedef komşu karede
-            /// (Chebyshev 1); dron o zaman düz atar (Ek5-S110; tasarımın R05, R07 ve R08'i).</summary>
-            public float CurveFor(string intent, bool neighbour) => intent == "shoot" || intent == "shield" || intent == "frost" || intent == "thrust" ? (neighbour ? 0 : curveDrone)
-                : intent == "lob" ? curveMortar : curveOther;
+            /// <summary>Niyetin kavisi: saldırı oku düz, yalnız havan (lob) aşırtır (SonSalter_BaskinYenileme hedef/ekran_1); kalkan dronunun
+            /// yardımı (shield) kavisli, hedef komşu karedeyse (<paramref name="neighbour"/>) düz (Ek5-S110).</summary>
+            public float CurveFor(string intent, bool neighbour) => intent == "shield" ? (neighbour ? 0 : curveDrone) : intent == "lob" ? curveMortar : curveOther;
         }
 
         [SerializeField] Look look = new Look();
@@ -92,8 +105,9 @@ namespace Corrigible.Game.Raid
             public bool Hide;
         }
 
-        /// <summary>Ek5-G6 · kural okunun biçimi: düz ok (itme, kayma, tahta dışına düşme), kavis (kabin), dönüş yayı (robot kol), kenar oku (Yalpa).</summary>
-        public enum RuleShape { Arrow, Arc, Turn, Edge }
+        /// <summary>Ek5-G6 · kural okunun biçimi: düz ok (itme, kayma, tahta dışına düşme), kavis (kabin), dönüş yayı (robot kol), kenar oku (Yalpa);
+        /// yeteneğin itmesi (mavi şerit, <see cref="Look.push"/>; Path ve Mark okunmaz).</summary>
+        public enum RuleShape { Arrow, Arc, Turn, Edge, Push }
 
         /// <summary>
         /// Ek5-G6 · ekran katmanında kural oku (sa8.js rArrow ve arc, astates8.js A11 ve A12 post). Uçlar dünya noktası (zemin; yükseklik
@@ -167,8 +181,10 @@ namespace Corrigible.Game.Raid
         public List<Vector2> Path(int i)
         {
             var a = arrows[i];
-            var p0 = Project(a.From + Vector3.up * look.startHeight);
-            var p1 = Project(a.To + Vector3.up * (a.Point ? look.pointHeight : look.endHeight));
+            bool ribbon = a.Kind == Kind.Attack;
+            var p0 = Project(a.From + Vector3.up * (ribbon ? look.endHeight : look.startHeight));
+            bool lands = ribbon && a.Point && a.Curve != 0;
+            var p1 = Project(a.To + Vector3.up * (lands ? look.attack.pointHeight : a.Point && !ribbon ? look.pointHeight : look.endHeight));
             var pts = new List<Vector2>();
             if (a.Curve != 0)
             {
@@ -177,8 +193,20 @@ namespace Corrigible.Game.Raid
                 for (int k = 0; k <= n; k++) { float t = k / (float)n; pts.Add((1 - t) * (1 - t) * p0 + 2 * (1 - t) * t * m + t * t * p1); }
             }
             else { pts.Add(p0); pts.Add(p1); }
+            if (ribbon) return Shorten(pts, look.attack, lands ? 0 : look.attack.trimEnd);
             Trim(pts, look.trimStart);
             pts.Reverse(); Trim(pts, look.trimEnd); pts.Reverse();
+            return pts;
+        }
+
+        static float Length(List<Vector2> pts) { float d = 0; for (int i = 1; i < pts.Count; i++) d += (pts[i] - pts[i - 1]).magnitude; return d; }
+
+        /// <summary>Şerit okun yolu: baştan ve sondan kısalır, son nokta ucun tepesidir. Kısa yolda kısaltmalar birlikte küçülür.</summary>
+        static List<Vector2> Shorten(List<Vector2> pts, Ribbon r, float end)
+        {
+            float k = Mathf.Clamp01((Length(pts) - r.minLength) / Mathf.Max(1, r.trimStart + end));
+            Trim(pts, r.trimStart * k);
+            pts.Reverse(); Trim(pts, end * k); pts.Reverse();
             return pts;
         }
 
@@ -238,9 +266,10 @@ namespace Corrigible.Game.Raid
                     Head(vh, end + dir * c.headLead.x, dir, c.headPixels.x, Under(c.under));
                     Head(vh, end + dir * c.headLead.y, dir, c.headPixels.y, Ink(c.color));
                 }
+                else if (a.Kind == Kind.Attack) DrawRibbon(vh, pts, look.attack, a.Faded, a.Curve == 0);
                 else
                 {
-                    var l = a.Kind == Kind.Shield ? look.shield : look.attack;
+                    var l = look.shield;
                     Stroke(vh, pts, Edge(l.underPixels), Solid, Under(l.under));
                     Stroke(vh, pts, Edge(l.linePixels), Solid, Ink(l.line));
                     Head(vh, end + dir * l.headLead, dir, l.headPixels, a.Faded && a.OnUnit ? Faded(l.line, look.fadedUnitHeadLinearK) : Ink(l.line));
@@ -273,6 +302,11 @@ namespace Corrigible.Game.Raid
                 if (r.Edge == null) return pts;
                 pts.Add(Project(r.From + Vector3.up * r.Edge.Height)); pts.Add(Project(r.To + Vector3.up * r.Edge.Height));
                 return pts;
+            }
+            if (r.Shape == RuleShape.Push)
+            {
+                pts.Add(Project(r.From + Vector3.up * look.endHeight)); pts.Add(Project(r.To + Vector3.up * look.endHeight));
+                return (pts[1] - pts[0]).sqrMagnitude < 1 ? new List<Vector2>() : Shorten(pts, look.push, look.push.trimEnd);
             }
             var s = r.Path;
             if (s == null) return pts;
@@ -321,6 +355,7 @@ namespace Corrigible.Game.Raid
             var pts = RulePath(i);
             int n = pts.Count;
             if (n < 2) return;
+            if (r.Shape == RuleShape.Push) { DrawRibbon(vh, pts, look.push, r.Faded, true); return; }
             Color Ink(Color c) => r.Faded ? Faded(c, look.fadedLinearK) : c;
             Color Under(Color c) => r.Faded ? Faded(c, look.fadedUnderLinearK) : c;
             if (r.Shape == RuleShape.Edge)
@@ -346,6 +381,46 @@ namespace Corrigible.Game.Raid
             // Beyaz uç tam opak (tasarımın arrowHead'i alfasız), altlık alfalı
             Head(vh, end + dirEnd * s.HeadLead.x, dirEnd, s.HeadPixels.x, Under(new Color(s.Under.r, s.Under.g, s.Under.b, 1)));
             Head(vh, end + dirEnd * s.HeadLead.y, dirEnd, s.HeadPixels.y, Ink(r.Mark));
+        }
+
+        /// <summary>
+        /// Şerit ok: gövde ucun tabanına kadar, köşelerinde uv0 = (baştan px, kesitte −1..1, boy, 1); çentikleri ve krem kenarı gölgelendirici
+        /// çizer. Uç uv0'sız iki çokgen: krem kenar, içinde rengi.
+        /// </summary>
+        void DrawRibbon(VertexHelper vh, List<Vector2> pts, Ribbon r, bool faded, bool flat)
+        {
+            float wide = flat ? r.flatScale.x : 1, headHalf = r.headHalf * (flat ? r.flatScale.y : 1);
+            Color Ink(Color c) => faded ? Faded(c, look.fadedLinearK) : c;
+            var tip = pts[pts.Count - 1];
+            var body = new List<Vector2>(pts);
+            body.Reverse(); Trim(body, Mathf.Min(r.headPixels, Length(body) * 0.9f)); body.Reverse();
+            var at = body[body.Count - 1]; var dir = (tip - at).normalized; var side = new Vector2(-dir.y, dir.x);
+            float total = Length(body), along = 0;
+            int start = vh.currentVertCount;
+            var color = Ink(r.color); var normals = Normals(body);
+            for (int i = 0; i < body.Count; i++)
+            {
+                if (i > 0) along += (body[i] - body[i - 1]).magnitude;
+                // Son kesit ucun tabanıyla aynı doğrultuda
+                var n = i == body.Count - 1 ? side : normals[i];
+                float half = Mathf.Lerp(r.halfPixels.x, r.halfPixels.y, total > 0 ? along / total : 0) * wide + look.feather / 2;
+                vh.AddVert(body[i] - n * half, color, new Vector4(along, -1, total, 1));
+                vh.AddVert(body[i] + n * half, color, new Vector4(along, 1, total, 1));
+            }
+            for (int i = 0; i < body.Count - 1; i++)
+            {
+                int a = start + 2 * i;
+                vh.AddTriangle(a, a + 2, a + 3); vh.AddTriangle(a, a + 3, a + 1);
+            }
+            Vector2[] Triangle(float grow)
+            {
+                // Kenarları grow kadar dışarı kayan üçgen: tepe ve taban köşeleri kayan kenarların kesişimi
+                float slant = Mathf.Sqrt(headHalf * headHalf + r.headPixels * r.headPixels), up = grow * slant / headHalf, half = headHalf * (r.headPixels + up + grow) / r.headPixels;
+                var foot = at - dir * grow;
+                return new[] { tip + dir * up, foot - side * half, foot + side * half };
+            }
+            Polygon(vh, Triangle(r.headEdge / 2), Ink(r.edge));
+            Polygon(vh, Triangle(-r.headEdge / 2), Ink(r.color));
         }
 
         /// <summary>Kesik çizgi (tuvalin setLineDash'i, yuvarlak uçlu): yol boyunca on çizgi, off boşluk, baştan.</summary>
@@ -448,14 +523,10 @@ namespace Corrigible.Game.Raid
             }
         }
 
-        /// <summary>
-        /// Yuvarlak uçlu, yuvarlak birleşimli kalın çizgi: kesit profili (yarıçap → α çarpanı, içten dışa) şeridin sütunları ve uç
-        /// yarım daireleri olur (kenar yumuşatma ve parıltı aynı yoldan).
-        /// </summary>
-        void Stroke(VertexHelper vh, List<Vector2> pts, float[] radii, float[] alphas, Color color)
+        /// <summary>Yolun köşelerindeki kesit yönleri (kırıkta uzar, en çok iki kat).</summary>
+        static Vector2[] Normals(List<Vector2> pts)
         {
-            int n = pts.Count, k = radii.Length;
-            if (n < 2) return;
+            int n = pts.Count;
             var normals = new Vector2[n];
             for (int i = 0; i < n; i++)
             {
@@ -467,6 +538,18 @@ namespace Corrigible.Game.Raid
                 float miter = Mathf.Clamp(1f / Mathf.Max(0.3f, Vector2.Dot(nn, new Vector2(-dNext.y, dNext.x))), 1, 2);
                 normals[i] = nn * miter;
             }
+            return normals;
+        }
+
+        /// <summary>
+        /// Yuvarlak uçlu, yuvarlak birleşimli kalın çizgi: kesit profili (yarıçap → α çarpanı, içten dışa) şeridin sütunları ve uç
+        /// yarım daireleri olur (kenar yumuşatma ve parıltı aynı yoldan).
+        /// </summary>
+        void Stroke(VertexHelper vh, List<Vector2> pts, float[] radii, float[] alphas, Color color)
+        {
+            int n = pts.Count, k = radii.Length;
+            if (n < 2) return;
+            var normals = Normals(pts);
             // Şerit: her noktada −r(k−1) … 0 … +r(k−1) sütunları
             int cols = 2 * k - 1;
             int start = vh.currentVertCount;

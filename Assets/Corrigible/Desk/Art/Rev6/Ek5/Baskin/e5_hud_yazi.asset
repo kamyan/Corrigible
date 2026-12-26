@@ -26,3 +26,9 @@ MonoBehaviour:
     light: {fileID: 2100000, guid: aa1adb9c5284c4b17a4281d5444c3ebc, type: 2}
   - font: {fileID: 11400000, guid: 0092cda6191414cbfb3706cf491c4b1b, type: 2}
     light: {fileID: 2100000, guid: 7402ad58da4af4e48ad637f93c018834, type: 2}
+  - font: {fileID: 11400000, guid: 5fdf627679b844beca90156517df9426, type: 2}
+    light: {fileID: 2100000, guid: 37d23b55aade74c0d8217724a68849cf, type: 2}
+  - font: {fileID: 11400000, guid: 81730eb063d554f4ab944b55e65210ee, type: 2}
+    light: {fileID: 2100000, guid: 11b966bff6db940388cb1a5e66d17474, type: 2}
+  - font: {fileID: 11400000, guid: b6480edbc917a4395be074500c99b103, type: 2}
+    light: {fileID: 2100000, guid: b1ae05987b73d451ca9d0b7ea426dc75, type: 2}

@@ -38,7 +38,7 @@ MonoBehaviour:
   - id: havla
     atlas: {fileID: 2800000, guid: 866e25b2df8c04cde82464a41d44ad99, type: 3}
     columns: 5
-    frames: 26
+    frames: 30
   - id: ikmal
     atlas: {fileID: 2800000, guid: 34aff44e71f014037aa8791caac9acfb, type: 3}
     columns: 5
@@ -58,7 +58,7 @@ MonoBehaviour:
   - id: komuta
     atlas: {fileID: 2800000, guid: 9e29714cac6a2453d91cc9e426380930, type: 3}
     columns: 5
-    frames: 22
+    frames: 15
   - id: kosu
     atlas: {fileID: 2800000, guid: d86cfdcfbbe8946ee9a1216f9fa8508a, type: 3}
     columns: 5
@@ -78,7 +78,7 @@ MonoBehaviour:
   - id: pusu_emp
     atlas: {fileID: 2800000, guid: 65a4018ae9c7f4380b836d5c7d45e259, type: 3}
     columns: 5
-    frames: 40
+    frames: 38
   - id: pusu_kanca
     atlas: {fileID: 2800000, guid: c93a8dea28cc8451c92c43a5c9164d16, type: 3}
     columns: 5
@@ -94,7 +94,7 @@ MonoBehaviour:
   - id: taret
     atlas: {fileID: 2800000, guid: 87dc75873ca41481dae43b71aabddcaa, type: 3}
     columns: 5
-    frames: 36
+    frames: 34
   - id: tasi
     atlas: {fileID: 2800000, guid: 0319339979fe8424db4b365ab321eb1a, type: 3}
     columns: 5
@@ -106,8 +106,8 @@ MonoBehaviour:
   - id: vinc
     atlas: {fileID: 2800000, guid: 53d31faa3187145f1944de61f1b49197, type: 3}
     columns: 5
-    frames: 26
+    frames: 30
   - id: yem
     atlas: {fileID: 2800000, guid: 2fafb5534dff54208b87bb2fb269e9ac, type: 3}
     columns: 5
-    frames: 25
+    frames: 29

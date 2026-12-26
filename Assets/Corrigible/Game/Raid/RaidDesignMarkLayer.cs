@@ -67,6 +67,9 @@ namespace Corrigible.Game.Raid
             shown.Add((kind, x, y));
         }
 
+        /// <summary>Başka katmanın çizdiği işaret (<see cref="RaidMarksLayer"/>): düzlem kurulmaz, <see cref="Shown"/> bilir.</summary>
+        public void Note(Kind kind, int x, int y) => shown.Add((kind, x, y));
+
         public void End()
         {
             for (int i = 0; i < KindCount; i++)
@@ -138,8 +141,9 @@ namespace Corrigible.Game.Raid
         /// başına (yolun kare sayısı − 1) bantta okun yönündeki bedava adım; ardışık bedava adımlar tek ince parçadır (tasarımın <c>pathFree</c>'si,
         /// aboard8.js:154–158: köşe noktası yalnız parçanın başında ve sonunda), ince parça <see cref="RaidDesignMarks.pathFree"/> ile ayrı
         /// çizilir. Bedava adım yoksa ya da ince malzeme boşsa yol bugünkü gibi (her kare bir köşe).
+        /// <paramref name="freeOnly"/>: yalnız ince parça; yolun noktaları <see cref="RaidMarksLayer"/>'da.
         /// </summary>
-        public void SetPath(IList<(int x, int y)> path, IList<bool> free = null)
+        public void SetPath(IList<(int x, int y)> path, IList<bool> free = null, bool freeOnly = false)
         {
             if (path == null || path.Count < 2 || spec.path == null || root == null) { ClearPath(); return; }
             if (pathRenderer == null) pathRenderer = PathRenderer("Design move path", spec.path);
@@ -158,7 +162,7 @@ namespace Corrigible.Game.Raid
             if (pathMesh != null) Kill(pathMesh);
             pathMesh = mesh;
             pathRenderer.GetComponent<MeshFilter>().sharedMesh = mesh;
-            pathRenderer.gameObject.SetActive(true);
+            pathRenderer.gameObject.SetActive(!freeOnly);
             if (pathFreeMesh != null) Kill(pathFreeMesh);
             pathFreeMesh = null;
             if (!any) { if (pathFreeRenderer != null) pathFreeRenderer.gameObject.SetActive(false); return; }

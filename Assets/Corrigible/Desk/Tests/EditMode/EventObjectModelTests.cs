@@ -232,6 +232,9 @@ namespace Corrigible.Desk.Tests
                 Assert.IsTrue(DeskSprites.Instance.TryGet(name, out var entry) && entry.sprite != null && entry.type == Image.Type.Simple && !entry.tint, name + " kayıtta");
             }
 
+            // Kopya dolabı ve YZ düğüm dolabı yeni resimleriyle (SonSalter_BaskinYenileme kucuk/); kart bu kütüphaneden okur
+            var pictures = AssetDatabase.LoadAssetAtPath<RaidThumbLibrary>("Assets/Corrigible/Settings/RaidThumbLibrary.asset");
+            Assert.IsNotNull(pictures, "küçük resim kütüphanesi");
             var owner = new GameObject("Olay nesnesi kartı");
             owner.SetActive(false);
             try
@@ -249,7 +252,7 @@ namespace Corrigible.Desk.Tests
                     ["tup"] = "thumb_tube", ["kol"] = "thumb_weld", ["enkaz"] = "thumb_debris", ["civ"] = "thumb_relay", ["spawner"] = "thumb_spawner",
                     // Ek5-G7: varil ve kereste yığını kendi modellerinin resmiyle (eskiden tüp ve kalas)
                     ["varil"] = "thumb_barrel", ["kereste"] = "thumb_logs",
-                    ["cool"] = "thumb_cooling", ["node"] = "thumb_cabinet_node",
+                    ["cool"] = "thumb_cooling", ["node"] = "thumb_yz_dugumu",
                 };
                 int i = 0;
                 var at = new Dictionary<string, Vector2Int>();
@@ -266,7 +269,8 @@ namespace Corrigible.Desk.Tests
                     typeof(RaidDataSource).GetField("hoverVisible", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(source, true);
                     typeof(RaidDataSource).GetMethod("Publish", BindingFlags.Instance | BindingFlags.NonPublic, null, System.Type.EmptyTypes, null).Invoke(source, null);
                     Assert.AreEqual(pair.Value, source.Current.HoverCard.Thumb, pair.Key);
-                    Assert.IsTrue(DeskSprites.Instance.TryGet(pair.Value, out _), pair.Value + " kayıtta (eski resim kalmaz)");
+                    if (pair.Key == "spawner" || pair.Key == "node") Assert.IsNotNull(pictures.Find(pair.Value), pair.Value + " kütüphanede");
+                    else Assert.IsTrue(DeskSprites.Instance.TryGet(pair.Value, out _), pair.Value + " kayıtta (eski resim kalmaz)");
                 }
             }
             finally { Object.DestroyImmediate(owner); }

@@ -13,6 +13,23 @@ MonoBehaviour:
   m_Name: RaidThumbLibrary
   m_EditorClassIdentifier: Corrigible.Desk::Corrigible.Desk.RaidThumbLibrary
   sprites:
+  - {fileID: 21300000, guid: b95e6efa17ff64acc9310e94c082807f, type: 3}
+  - {fileID: 21300000, guid: 7c9b7cea5e85d4627a4dc0057272d5ce, type: 3}
+  - {fileID: 21300000, guid: 2c38126cffc8240c3bbe6d0887ec510b, type: 3}
+  - {fileID: 21300000, guid: b3be60adbe2cf4c328916ece8457fc23, type: 3}
+  - {fileID: 21300000, guid: bb631b70bb9e94c39b32b322ec84cb09, type: 3}
+  - {fileID: 21300000, guid: 4d16a2d655856412fbba9715a7eb382e, type: 3}
+  - {fileID: 21300000, guid: 0e491cce32db94f42a2d6b4194fd5e92, type: 3}
+  - {fileID: 21300000, guid: 760dc1228fd374d1eb0963ef3e2b16a8, type: 3}
+  - {fileID: 21300000, guid: fc39c93b541a14ba1ab9ef0310eded39, type: 3}
+  - {fileID: 21300000, guid: 7e9a3ee6cce8d40cca639e49157b0e17, type: 3}
+  - {fileID: 21300000, guid: cbc3b0de498b04b769de00826d0e3159, type: 3}
+  - {fileID: 21300000, guid: 7561529c13eb347fe9d0388e902e2dc3, type: 3}
+  - {fileID: 21300000, guid: f9d2a0489951a4a97b77a40541fb20ef, type: 3}
+  - {fileID: 21300000, guid: 314b69f306f214cc882520f47927885f, type: 3}
+  - {fileID: 21300000, guid: 4889ad3a486e94773863375939e5a392, type: 3}
+  - {fileID: 21300000, guid: 0a1c0921298814be9af7ed53d4c177b0, type: 3}
+  - {fileID: 21300000, guid: 46941951924e74a21bd33171c048fe96, type: 3}
   - {fileID: 21300000, guid: c6d59f45e603d46f899bd6217ef26071, type: 3}
   - {fileID: 21300000, guid: a3770b6c824ed4e7aa2e3261a5a0b9a5, type: 3}
   - {fileID: 21300000, guid: 8a843918916c94d238627c6e5cf876a6, type: 3}

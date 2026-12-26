@@ -72,8 +72,8 @@ namespace Corrigible.Desk.Tests
         /// <summary>Baskın HUD'unun EMRİ İLET yazısı.</summary>
         public static string EndLabel => Get<TMPro.TMP_Text>(Object.FindFirstObjectByType<RaidCommandView>(), "endLabel").text;
 
-        /// <summary>TUR panelinde açık hücre sayısı.</summary>
-        public static int StripCells => Get<SteelPartGraphic[]>(Object.FindFirstObjectByType<RaidTurnPanelView>(), "cells").Count(c => c.gameObject.activeSelf);
+        /// <summary>TUR panelinde açık kutu sayısı (bu tur ve sonraki dört tur).</summary>
+        public static int StripCells => Get<SteelPlateGraphic[]>(Object.FindFirstObjectByType<RaidTurnPanelView>(), "boxes").Count(c => c.gameObject.activeSelf);
 
         /// <summary>Bütün dalgalar gelip düşene kadar (tur sınırı yok, kayıt 27): her turda makineler kalkar ve EMRİ İLET. Sonuç kartı gelir.</summary>
         public static IEnumerator HoldToEnd(LiveRaidDataSource src)

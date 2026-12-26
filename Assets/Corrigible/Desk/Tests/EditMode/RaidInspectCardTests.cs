@@ -16,22 +16,27 @@ using Part = Corrigible.Desk.SteelPartGraphic.PartKind;
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// Ek5-E6a · üstüne gelinen karenin kartı (<see cref="RaidInspectCardView"/>, RaidHud.prefab › Inspect card; PROMPT_rev6_ek5.md §3.7 "Sağ alt ·
-    /// inceleme"). Beklenen yerler ve renkler tasarımın çiziminden (<c>kaynak/three/b7/ui7.js</c>, <c>states7.js</c>) elle yazılıdır. Parçaların çizimi
-    /// <see cref="SteelPanelGraphicTests"/>'te, satırların verisi <see cref="SadeRaidHudTests"/> ve tesis testlerinde. Sahnesiz.
+    /// Üstüne gelinen karenin kartı (<see cref="RaidInspectCardView"/>, RaidHud.prefab › Inspect card; SonSalter_BaskinYenileme PROMPT §5): küçük resim, ad,
+    /// can kareleri, en çok iki satır. Beklenen yerler ve renkler tasarımın ölçülerinden (<c>veri/hud_olculer.json</c>) elle yazılıdır. Parçaların çizimi
+    /// <see cref="SteelPanelGraphicTests"/>'te, satırların verisi <see cref="RaidInspectRowsTests"/>, <see cref="SadeRaidHudTests"/> ve tesis testlerinde. Sahnesiz.
     /// </summary>
     public sealed class RaidInspectCardTests
     {
         const string Prefab = "Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidHud.prefab";
-        const string Ink = "E9EDEB", Second = "AEB8BC", Mute = "8A959A", Red = "EF4B3C", Green = "3DD68C";
+        const string Thumbs = "Assets/Corrigible/Settings/RaidThumbLibrary.asset";
+        const string Ink = "F3EBE1", Ink2 = "D9D3C8", Mute = "A9B3B2", Shield = "D7DEDF", Damage = "FF7A69";
+        /// <summary>Yazıların başladığı yer: resmin sağında, resimsiz kartta; kartın sağ payı ve alt kenarı.</summary>
+        const float TextX = 1551, BareX = 1443, Right = 1886, Bottom = 948;
 
         sealed class Rig
         {
             public RaidHudView Hud; public RaidInspectCardView Card;
             public T Get<T>(string field) where T : Object => PersonCardProbe.Get<T>(Card, field);
             public TMP_Text Text(string field) => Get<TMP_Text>(field);
-            public SteelPartGraphic[] Squares(string field) => PersonCardProbe.All<SteelPartGraphic>(Card, field).Where(p => p.gameObject.activeSelf).ToArray();
-            public Part[] Pips(string field = "pips") => Squares(field).Select(p => p.Kind).ToArray();
+            public SteelPanelGraphic Panel => Card.GetComponent<SteelPanelGraphic>();
+            public SteelPartGraphic[] Squares => PersonCardProbe.All<SteelPartGraphic>(Card, "pips").Where(p => p.gameObject.activeSelf).ToArray();
+            public Part[] Pips => Squares.Select(p => p.Kind).ToArray();
+            public Image[] Arrows => PersonCardProbe.All<Image>(Card, "rowArrows");
             public TMP_Text[] Rows => PersonCardProbe.All<TMP_Text>(Card, "rows").Where(r => r.gameObject.activeSelf).ToArray();
             public void Show(RaidInspectorModel card) => Hud.Render(new RaidViewModel { Turn = 1, Phase = "player", HoverCard = card });
         }
@@ -53,8 +58,8 @@ namespace Corrigible.Desk.Tests
 
         static RaidCardRow[] Lines(params string[] text) => text.Select(t => new RaidCardRow { Text = t }).ToArray();
 
-        /// <summary>Tasarımın R01'i: bakım robotu, 2 can, tek satır.</summary>
-        static RaidInspectorModel Robot(params string[] rows) => new RaidInspectorModel { Title = "Bakım robotu", Tone = RaidInspectTone.Ai, Wrench = true, Hp = 2, Max = 2, Rows = Lines(rows) };
+        /// <summary>Bakım robotu: resimli, 2 can.</summary>
+        static RaidInspectorModel Robot(params string[] rows) => new RaidInspectorModel { Title = "Bakım robotu", Thumb = "thumb_bakim", Tone = RaidInspectTone.Ai, Hp = 2, Max = 2, Rows = Lines(rows) };
 
         static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
 
@@ -72,7 +77,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(x, a.x, .05f, what); Assert.AreEqual(y, a.y, .01f, what); Assert.AreEqual(w, b.x, .1f, what); Assert.AreEqual(h, b.y, .01f, what);
         }
 
-        /// <summary>Etiketsiz yazı; satır okunun boşluğu "→" sayılır (ok ayrı dokudur, Ek5-E6b).</summary>
+        /// <summary>Etiketsiz yazı; satır okunun boşluğu "→" sayılır (ok ayrı dokudur).</summary>
         static string Plain(string s) => Regex.Replace(s.Replace("<space=1em>", "→"), "<[^>]+>", "");
 
         static void Written(Rig r, TMP_Text text, string s, float x, float baseline, DeskFont font, float px, string hex)
@@ -83,126 +88,185 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(VerticalAlignmentOptions.Baseline, text.verticalAlignment, s); Assert.AreEqual(HorizontalAlignmentOptions.Left, text.horizontalAlignment, s); Assert.IsFalse(text.enableAutoSizing, s);
         }
 
-        /// <summary>R01'in kartı (1504; 842), 400 × 118: anahtar, kırmızı başlık, CAN ve iki dolu kare, tek satır; vidalı, seçili değil, şeritsiz.</summary>
+        /// <summary>Yazının sağ ucu, ekranda.</summary>
+        static float End(Rig r, TMP_Text text) => Point(r, text.transform.position).x + text.GetPreferredValues(text.text).x;
+        static float RightOf(Rig r, Component on) { var c = new Vector3[4]; ((RectTransform)on.transform).GetWorldCorners(c); return Point(r, c[3]).x; }
+
+        /// <summary>Makinenin kartı (1416; 828), 488 × 120: resim, ad, sağında can kareleri ve kalkan, altında niyet, eksi can ve kısa tanım; şerit kırmızı.</summary>
         [Test]
         public void Card_SitsWhereTheDesignDrawsIt()
         {
             WithHud(r =>
             {
-                r.Show(Robot("E4’e vurur · sıra 1"));
-                At(r, r.Card, 1504, 842, 400, 118);
-                var panel = r.Card.GetComponent<SteelPanelGraphic>(); Assert.IsFalse(panel.Selected); Assert.IsTrue(panel.Screws); Assert.AreEqual(SteelPanelGraphic.StripKind.None, panel.Strip); Assert.IsTrue(panel.raycastTarget, "tahtaya geçirmez");
-                // 26 × 26 doku, ortası tasarımın çizdiği noktada: (1530; 869)
-                At(r, r.Get<Image>("wrench"), 1517, 856, 26, 26); Assert.AreEqual(Red, Hex(r.Get<Image>("wrench").color)); Assert.IsFalse(r.Get<Image>("station").gameObject.activeSelf);
-                Written(r, r.Text("title"), "BAKIM ROBOTU", 1548, 875, DeskFont.PlexMonoSemiBold, 17, Red); Assert.AreEqual(1.5f, r.Text("title").characterSpacing * .17f, 1e-3f, "harf aralığı");
-                Written(r, r.Text("healthLabel"), "CAN", 1522, 912, DeskFont.PlexMonoSemiBold, 14, Mute); Assert.AreEqual(1, r.Text("healthLabel").characterSpacing * .14f, 1e-3f);
-                var pips = r.Squares("pips"); CollectionAssert.AreEqual(new[] { Part.PipAi, Part.PipAi }, r.Pips()); At(r, pips[0], 1564, 899, 14, 14); At(r, pips[1], 1582, 899, 14, 14);
-                CollectionAssert.IsEmpty(r.Pips("pipsAfter")); Assert.IsFalse(r.Get<Image>("arrow").gameObject.activeSelf || r.Get<Image>("shield").gameObject.activeSelf);
-                Written(r, r.Rows.Single(), "E4’e vurur · sıra 1", 1522, 942, DeskFont.LfRegular, 18, Ink);
+                var card = Robot("Ateş → Agnes", "Bitişiğe vurur, hasarlı dolabı onarır"); card.Armored = true; card.Rows[0].Value = "−1"; r.Show(card);
+                At(r, r.Card, 1416, 828, 488, 120);
+                Assert.IsFalse(r.Panel.Selected); Assert.AreEqual(SteelPanelGraphic.StripKind.Alert, r.Panel.Strip); Assert.IsTrue(r.Panel.raycastTarget, "tahtaya geçirmez");
+                var picture = r.Get<Image>("picture"); At(r, picture, 1434, 838, 100, 100); Assert.AreEqual("thumb_bakim", picture.sprite.name); Assert.AreEqual(Color.white, picture.color, "resim boyanmaz");
+                var glow = r.Get<SteelPlateGraphic>("glow"); At(r, glow, 1464, 878, 40, 40); Assert.IsTrue(glow.gameObject.activeSelf); Assert.Less(glow.transform.GetSiblingIndex(), picture.transform.GetSiblingIndex(), "ışık resmin arkasında");
+                Written(r, r.Text("title"), "Bakım robotu", TextX, 866, DeskFont.LfBold, 25, Ink);
+
+                float at = End(r, r.Text("title")) + 14; var pips = r.Squares; CollectionAssert.AreEqual(new[] { Part.PipAi, Part.PipAi }, r.Pips); At(r, pips[0], at, 848, 18, 18); At(r, pips[1], at + 23, 848, 18, 18);
+                At(r, r.Get<Image>("shield"), at + 2 * 23 + 5, 846, 22, 22); Assert.AreEqual(Shield, Hex(r.Get<Image>("shield").color));
+
+                Written(r, r.Rows[0], "Ateş → Agnes", TextX, 898, DeskFont.LfMedium, 18, Ink2); Written(r, r.Rows[1], "Bitişiğe vurur, hasarlı dolabı onarır", TextX, 923, DeskFont.LfMedium, 18, Mute); Assert.AreEqual(2, r.Rows.Length);
+                Written(r, r.Text("damage"), "−1", End(r, r.Rows[0]) + 12, 898, DeskFont.PlexMonoBold, 17, Damage);
 
                 r.Hud.Render(new RaidViewModel { Turn = 1, Phase = "player" }); Assert.IsFalse(r.Card.gameObject.activeSelf, "üstüne gelinmemişken kapalı");
             });
         }
 
-        /// <summary>Canı ve simgesi olmayan kart (R02): 88 px, başlık soldan ve açık renkte; telsiz istasyonu (R05'in sivil sunucusunun yerinde): yeşil simge,
-        /// başlık ve can kareleri; vuruş önizlemesi (R03): iki dolu kare, ok, bir dolu bir boş kare.</summary>
+        /// <summary>Resmi ve canı olmayan kare: yazılar soldan başlar, kare ve kalkan yok, şerit nötr, boy aynı. Telsiz istasyonu: ekibin yeşil can kareleri
+        /// ve şeridi. Vuruş önizlemesi: gidecek kareler çizgili, zaten kayıp olan boş; önizleme bitince eski kareler.</summary>
         [Test]
         public void TileStationAndStrike_FollowTheDesignsCards()
         {
             WithHud(r =>
             {
-                r.Show(new RaidInspectorModel { Title = "F5", Rows = Lines("3 kare · güvenli") });
-                At(r, r.Card, 1504, 872, 400, 88); Written(r, r.Text("title"), "F5", 1522, 905, DeskFont.PlexMonoSemiBold, 17, Ink); Written(r, r.Rows.Single(), "3 kare · güvenli", 1522, 942, DeskFont.LfRegular, 18, Ink);
-                Assert.IsFalse(r.Get<Image>("wrench").gameObject.activeSelf || r.Get<Image>("station").gameObject.activeSelf || r.Text("healthLabel").gameObject.activeSelf); CollectionAssert.IsEmpty(r.Pips());
+                r.Show(new RaidInspectorModel { Title = "F5", Armored = true, Rows = Lines("3 kare · güvenli") });
+                At(r, r.Card, 1416, 828, 488, 120); Written(r, r.Text("title"), "F5", BareX, 866, DeskFont.LfBold, 25, Ink); Written(r, r.Rows.Single(), "3 kare · güvenli", BareX, 898, DeskFont.LfMedium, 18, Ink2);
+                Assert.IsFalse(r.Get<Image>("picture").gameObject.activeSelf || r.Get<SteelPlateGraphic>("glow").gameObject.activeSelf || r.Get<Image>("shield").gameObject.activeSelf || r.Text("damage").gameObject.activeSelf); CollectionAssert.IsEmpty(r.Pips);
+                Assert.AreEqual(SteelPanelGraphic.StripKind.Neutral, r.Panel.Strip);
+                r.Show(new RaidInspectorModel { Title = "F5" }); CollectionAssert.IsEmpty(r.Rows, "satırsız kart"); At(r, r.Card, 1416, 828, 488, 120);
 
-                r.Show(new RaidInspectorModel { Title = "Telsiz istasyonu", Tone = RaidInspectTone.Station, Rows = Lines("yıkılırsa GÜVEN −1") });
-                At(r, r.Card, 1504, 872, 400, 88); At(r, r.Get<Image>("station"), 1521, 888, 20, 20);
-                Assert.AreEqual("Assets/Corrigible/Desk/Art/Rev6/TelsizIstasyonu/ikon_telsiz.png", UnityEditor.AssetDatabase.GetAssetPath(r.Get<Image>("station").sprite), "etiketteki ve paneldeki simge (SonSalter_TelsizIstasyonu PROMPT §3)"); Assert.AreEqual(Green, Hex(r.Get<Image>("station").color)); Assert.IsFalse(r.Get<Image>("wrench").gameObject.activeSelf);
-                Written(r, r.Text("title"), "TELSİZ İSTASYONU", 1548, 905, DeskFont.PlexMonoSemiBold, 17, Green);
                 r.Show(new RaidInspectorModel { Title = "Telsiz istasyonu", Tone = RaidInspectTone.Station, Hp = 2, Max = 3, Rows = Lines("yıkılırsa GÜVEN −1", "üçü de yıkılırsa baskın kaybedilir") });
-                CollectionAssert.AreEqual(new[] { Part.Pip, Part.Pip, Part.PipLost }, r.Pips(), "ekibin yeşil can kareleri");
+                CollectionAssert.AreEqual(new[] { Part.Pip, Part.Pip, Part.PipLost }, r.Pips, "ekibin yeşil can kareleri"); Assert.AreEqual(SteelPanelGraphic.StripKind.Team, r.Panel.Strip); Assert.AreEqual(2, r.Rows.Length);
+                r.Show(new RaidInspectorModel { Title = "Agnes", Tone = RaidInspectTone.Own, Hp = 3, Max = 3 }); Assert.IsTrue(r.Pips.All(p => p == Part.Pip)); Assert.AreEqual(SteelPanelGraphic.StripKind.Team, r.Panel.Strip);
 
-                var struck = Robot("niyeti silinir"); struck.HpAfter = 1; r.Show(struck);
-                At(r, r.Card, 1504, 842, 400, 118); CollectionAssert.AreEqual(new[] { Part.PipAi, Part.PipAi }, r.Pips()); CollectionAssert.AreEqual(new[] { Part.PipAi, Part.PipLost }, r.Pips("pipsAfter"));
-                // Çizgi 1606–1622, uç 1626; y 906. Doku (1604; 901)'den başlar. Yeni kareler 1634'ten
-                At(r, r.Get<Image>("arrow"), 1604, 901, 24, 10); Assert.AreEqual(Second, Hex(r.Get<Image>("arrow").color));
-                var after = r.Squares("pipsAfter"); At(r, after[0], 1634, 899, 14, 14); At(r, after[1], 1652, 899, 14, 14);
-
-                r.Show(Robot("E4’e vurur · sıra 1")); CollectionAssert.IsEmpty(r.Pips("pipsAfter"), "önizleme bitince ok ve yeni kareler kapanır"); Assert.IsFalse(r.Get<Image>("arrow").gameObject.activeSelf);
+                var struck = Robot("niyeti silinir"); struck.HpAfter = 1; r.Show(struck); CollectionAssert.AreEqual(new[] { Part.PipAi, Part.PipGoing }, r.Pips);
+                struck.Max = 3; struck.HpAfter = 0; r.Show(struck); CollectionAssert.AreEqual(new[] { Part.PipGoing, Part.PipGoing, Part.PipLost }, r.Pips, "ölecek makine");
+                struck.HpAfter = 2; r.Show(struck); CollectionAssert.AreEqual(new[] { Part.PipAi, Part.PipAi, Part.PipLost }, r.Pips, "zırhın karşıladığı vuruş");
+                r.Show(Robot("Ateş → Agnes")); CollectionAssert.AreEqual(new[] { Part.PipAi, Part.PipAi }, r.Pips, "önizleme bitince");
             });
         }
 
-        /// <summary>D5 devri: 7 canlı hedef dolapta (zırhlı düğüm) yedi kare ve kalkan kartın içinde; vuruş önizlemesinde yeni yedi kare ve kalkan da.</summary>
+        /// <summary>7 canlı hedef dolapta (zırhlı düğüm) yedi kare ve kalkan kartın içinde; ad yer açmak için küçülür ve karelere değmez.</summary>
         [Test]
         public void SevenHearts_AllShown_InsideTheCard()
         {
             WithHud(r =>
             {
-                float Right(Component c) { var w = new Vector3[4]; ((RectTransform)c.transform).GetWorldCorners(w); return Point(r, w[3]).x; }
-                var target = new RaidInspectorModel { Title = "Yönetim düğümü", Tone = RaidInspectTone.Ai, Armored = true, Hp = 7, Max = 7, Rows = Lines("Hedef dolabı: kırılınca bütün ekip girişten çıkar") };
-                r.Show(target);
-                CollectionAssert.AreEqual(Enumerable.Repeat(Part.PipAi, 7), r.Pips()); At(r, r.Squares("pips")[6], 1672, r.Card.transform.position.y * 0 + Point(r, r.Text("healthLabel").transform.position).y - 13, 14, 14);
-                var shield = r.Get<Image>("shield"); Assert.IsTrue(shield.gameObject.activeSelf, "EMP'ye zırhı kartta"); Assert.AreEqual(Second, Hex(shield.color)); Assert.Greater(Right(shield), Right(r.Squares("pips")[6])); Assert.LessOrEqual(Right(shield), 1904 - 18);
+                var target = new RaidInspectorModel { Title = "YZ düğüm dolabı", Thumb = "thumb_yz_dugumu", Tone = RaidInspectTone.Ai, Armored = true, Hp = 7, Max = 7, Rows = Lines("Hedef dolabı: kırılınca bütün ekip girişten çıkar") };
+                r.Show(target); Assert.IsTrue(r.Get<Image>("picture").gameObject.activeSelf);
+                CollectionAssert.AreEqual(Enumerable.Repeat(Part.PipAi, 7), r.Pips); var pips = r.Squares; for (int i = 1; i < 7; i++) At(r, pips[i], Point(r, pips[0].transform.position).x + 23 * i, 848, 18, 18);
+                Assert.AreEqual(14, Point(r, pips[0].transform.position).x - End(r, r.Text("title")), .5f, "adla kareler arası");
+                var shield = r.Get<Image>("shield"); Assert.IsTrue(shield.gameObject.activeSelf, "EMP'ye zırhı kartta"); Assert.AreEqual(Shield, Hex(shield.color)); Assert.AreEqual(5 + 5 + 22, RightOf(r, shield) - RightOf(r, pips[6]), .05f); Assert.LessOrEqual(RightOf(r, shield), Right + .05f);
 
-                target.Hp = 5; r.Show(target); CollectionAssert.AreEqual(Enumerable.Repeat(Part.PipAi, 5).Concat(new[] { Part.PipLost, Part.PipLost }), r.Pips(), "kaybedilen kareler çerçeve");
-                target.Hp = 7; target.HpAfter = 6; r.Show(target);
-                CollectionAssert.AreEqual(Enumerable.Repeat(Part.PipAi, 6).Append(Part.PipLost), r.Pips("pipsAfter")); Assert.Greater(Right(shield), Right(r.Squares("pipsAfter")[6]), "kalkan yeni karelerin sağında"); Assert.LessOrEqual(Right(shield), 1904 - 14, "kartın içinde");
+                target.Hp = 5; r.Show(target); CollectionAssert.AreEqual(Enumerable.Repeat(Part.PipAi, 5).Concat(new[] { Part.PipLost, Part.PipLost }), r.Pips, "kaybedilen kareler çerçeve");
+                target.Hp = 7; target.HpAfter = 6; r.Show(target); CollectionAssert.AreEqual(Enumerable.Repeat(Part.PipAi, 6).Append(Part.PipGoing), r.Pips); Assert.LessOrEqual(RightOf(r, shield), Right + .05f, "kartın içinde");
+                r.Show(Robot("Ateş → Agnes")); Assert.AreEqual(25, r.Text("title").fontSize, 1e-3f, "küçülme kalmaz"); Assert.IsFalse(shield.gameObject.activeSelf);
             });
         }
 
-        /// <summary>İlk satır 18 px açık, sonrakiler 16 px ikinci renkte (tasarımın A kareleri); uzun satır 30 px adımla sarar, kart sardığı kadar uzar
-        /// ve alt kenarı yerinde kalır; değer aynı satıra " · " ile eklenir.</summary>
+        /// <summary>İlk satır açık, ikincisi soluk. Uzun satır önce küçülür (en az 15 px), sığmazsa 25 px adımla sarar; hangi satır sararsa sarsın öbürü de
+        /// çizilir, kart yukarı uzar, alt kenarı yerinde kalır. Ek bilgi aynı satıra " · " ile eklenir.</summary>
         [Test]
         public void Rows_ColourSizeWrapAndHeight()
         {
+            const string Long = "Üstünden yürünür; üstüne itilen ya da çekilen birim 1 hasar alır.";
             WithHud(r =>
             {
-                var card = Robot("Niyet · sıra 1", "Bitişik kareye vurur (2 hasar) ya da hasarlı hedef dolabı onarır.", "Zırh"); card.Rows[0].Detail = "vuruş";
-                r.Show(card);
-                At(r, r.Card, 1504, 960 - (52 + 5 * 30 + 6), 400, 208);
-                var rows = r.Rows; float y = 960 - 208 + 70 + 30;
-                Written(r, rows[0], "Niyet · sıra 1 · vuruş", 1522, y, DeskFont.LfRegular, 18, Ink);
-                Written(r, rows[1], "Bitişik kareye vurur (2 hasar) ya da hasarlı hedef dolabı onarır.", 1522, y + 30, DeskFont.LfRegular, 16, Second);
-                rows[1].ForceMeshUpdate(); var info = rows[1].textInfo; Assert.AreEqual(2, info.lineCount); Assert.AreEqual(30, info.lineInfo[0].baseline - info.lineInfo[1].baseline, .01f, "sarma adımı");
-                Written(r, rows[2], "Zırh", 1522, y + 90, DeskFont.LfRegular, 16, Second);
+                var card = Robot("Sisli kare: ateş kesilir", "Hedef dolabı: kırılınca bütün ekip girişten çıkar", "üçüncü"); card.Rows[0].Detail = "bu tur"; r.Show(card);
+                Written(r, r.Rows[0], "Sisli kare: ateş kesilir · bu tur", TextX, 898, DeskFont.LfMedium, 18, Ink2); Assert.AreEqual(2, r.Rows.Length, "en çok iki satır");
+                Assert.That(r.Rows[1].fontSize, Is.InRange(15f, 17.99f), "önce küçülür"); r.Rows[1].ForceMeshUpdate(); Assert.AreEqual(1, r.Rows[1].textInfo.lineCount); Assert.LessOrEqual(End(r, r.Rows[1]), Right + .5f); At(r, r.Card, 1416, 828, 488, 120);
+
+                r.Show(Robot("Ateş → Agnes", Long)); At(r, r.Card, 1416, Bottom - 145, 488, 145);
+                Written(r, r.Rows[0], "Ateş → Agnes", TextX, 873, DeskFont.LfMedium, 18, Ink2); Written(r, r.Rows[1], Long, TextX, 898, DeskFont.LfMedium, 15, Mute);
+                r.Rows[1].ForceMeshUpdate(); var info = r.Rows[1].textInfo; Assert.AreEqual(2, info.lineCount); Assert.AreEqual(25, info.lineInfo[0].baseline - info.lineInfo[1].baseline, .01f, "sarma adımı");
+
+                r.Show(Robot(Long, "ikinci")); At(r, r.Card, 1416, Bottom - 145, 488, 145); Assert.AreEqual(2, r.Rows.Length, "ilk satır sarsa da ikincisi çizilir");
+                Written(r, r.Rows[0], Long, TextX, 873, DeskFont.LfMedium, 15, Ink2); Written(r, r.Rows[1], "ikinci", TextX, 923, DeskFont.LfMedium, 18, Mute);
+                r.Show(Robot(Long, Long)); At(r, r.Card, 1416, Bottom - 170, 488, 170); Written(r, r.Rows[1], Long, TextX, 898, DeskFont.LfMedium, 15, Mute);
+                r.Show(Robot(Long)); At(r, r.Card, 1416, 828, 488, 120); Written(r, r.Rows.Single(), Long, TextX, 898, DeskFont.LfMedium, 15, Ink2);
+                r.Show(Robot("Ateş → Agnes", "ikinci")); Written(r, r.Rows[1], "ikinci", TextX, 923, DeskFont.LfMedium, 18, Mute); At(r, r.Card, 1416, 828, 488, 120);
             });
         }
 
-        /// <summary>Satırdaki → tasarımın ince oku: E2'nin kartında "kopya → D7 · tur sonunda" okunun mürekkebi x 1579–1590, y 907–912; ardından gelen yazı da
-        /// tasarımdaki yerinde. Yazı tipinde ok aranmaz (yedek yazı tipine düşmez); küçük satırda ok da küçülür; oksuz satırda kapalı.</summary>
+        /// <summary>Eksi can ilk satırın sonunda, satırın tabanında; uzun niyet ona yer bırakır ve kartın sağ payını geçmez. Değersiz satırda kapalı.</summary>
+        [Test]
+        public void Damage_FollowsTheFirstRow()
+        {
+            WithHud(r =>
+            {
+                var damage = r.Text("damage"); var card = Robot("Koşu darbesi → Güvenlik dronu · bu tur", "ikinci"); card.Rows[0].Value = "−2"; r.Show(card);
+                Assert.IsTrue(damage.gameObject.activeSelf); Assert.AreEqual("−2", damage.text); var at = Point(r, damage.transform.position); Assert.AreEqual(End(r, r.Rows[0]) + 12, at.x, .05f); Assert.AreEqual(Point(r, r.Rows[0].transform.position).y, at.y, .001f);
+                Assert.LessOrEqual(End(r, damage), Right + .5f);
+                r.Show(Robot("Ateş → Agnes")); Assert.IsFalse(damage.gameObject.activeSelf);
+                card = Robot("ilk", "ikinci"); card.Rows[1].Value = "−1"; r.Show(card); Assert.IsFalse(damage.gameObject.activeSelf, "yalnız ilk satırın değeri");
+            });
+        }
+
+        /// <summary>Satırdaki → tasarımın ince oku: yazıdaki yerinde, iki yanındaki yazıya değmeden, satırın renginde. Yazı tipinde ok aranmaz (yedek yazı
+        /// tipine düşmez); küçülen satırda ok da küçülür; oksuz satırda kapalı.</summary>
         [Test]
         public void RowArrow_IsDrawnWhereTheDesignsArrowIs()
         {
             WithHud(r =>
             {
-                Image[] Arrows() => PersonCardProbe.All<Image>(r.Card, "rowArrows");
-                r.Show(new RaidInspectorModel { Title = "Çoğaltıcı", Tone = RaidInspectTone.Ai, Rows = Lines("kopya → D7 · tur sonunda", "kilit → G6") });
-                At(r, r.Card, 1504, 842, 400, 118); var arrows = Arrows(); Assert.AreEqual(5, arrows.Length); CollectionAssert.AreEqual(new[] { true, true }, r.Rows.Select((x, i) => arrows[i].gameObject.activeInHierarchy));
-                At(r, arrows[0], 1578, 905, 14, 8); Assert.AreEqual(Ink, Hex(arrows[0].color)); Assert.AreEqual(Second, Hex(arrows[1].color)); Assert.AreEqual(14 * 16 / 18f, arrows[1].rectTransform.rect.width, .01f);
-                var row = r.Rows[0]; row.ForceMeshUpdate(); var info = row.textInfo; CollectionAssert.DoesNotContain(info.characterInfo.Take(info.characterCount).Select(c => c.character), '→');
-                var d = info.characterInfo.Take(info.characterCount).First(c => c.character == 'D'); Assert.AreEqual(1599, Point(r, row.transform.TransformPoint(d.bottomLeft)).x, 1.5f, "okun sağındaki yazı (tasarımda 1599)");
+                void Between(int row, char next)
+                {
+                    var text = r.Rows[row]; var arrow = r.Arrows[row]; Assert.IsTrue(arrow.gameObject.activeInHierarchy); text.ForceMeshUpdate(); var info = text.textInfo; var chars = info.characterInfo.Take(info.characterCount).ToArray();
+                    CollectionAssert.DoesNotContain(chars.Select(c => c.character), '→'); float X(Vector3 local) => Point(r, text.transform.TransformPoint(local)).x;
+                    int after = Array.FindIndex(chars, c => c.character == next), before = after - 1; while (chars[before].character == ' ') before--;
+                    float from = X(chars[before].topRight), to = X(chars[after].topLeft), k = text.fontSize / 18, baseline = Point(r, text.transform.position).y;
+                    var box = arrow.rectTransform; At(r, arrow, Point(r, box.position).x, baseline - 7 * k, 14 * k, 8 * k); Assert.Greater(Point(r, box.position).x, from, "solundaki yazı"); Assert.Less(RightOf(r, arrow), to, "sağındaki yazı"); Assert.AreEqual(Hex(text.color), Hex(arrow.color));
+                }
+                r.Show(Robot("Ateş → Bora", "Kilit → Cem")); Assert.AreEqual(2, r.Arrows.Length); Between(0, 'B'); Between(1, 'C'); Assert.AreEqual((Ink2, Mute), (Hex(r.Arrows[0].color), Hex(r.Arrows[1].color)));
+                r.Show(Robot("Yeni geldi · koşu darbesi → Güvenlik dronu · E3")); Assert.That(r.Rows[0].fontSize, Is.InRange(15f, 17.99f)); Between(0, 'G');
 
-                r.Show(Robot("E4’e vurur · sıra 1")); Assert.IsFalse(Arrows().Any(a => a.gameObject.activeInHierarchy), "oksuz satır");
+                r.Show(Robot("Agnes bekler", "ikinci")); Assert.IsFalse(r.Arrows.Any(a => a.gameObject.activeInHierarchy), "oksuz satır");
             });
         }
 
-        /// <summary>Kuralın karesi (A kareleri): sol şerit kuralın renginde; rengi veri verir (Ek5-G7: kuralın mark'ı, başlık uiText'i; sa8.js:85),
-        /// verilmeyince şerit yok, başlık tonun rengi.</summary>
+        /// <summary>Kuralın karesi: sol şerit kuralın renginde; rengi veri verir (kuralın mark'ı, başlık uiText'i), verilmeyince şerit ve başlık tonun kendisi.</summary>
         [Test]
         public void RuleStrip_OpensOnlyWithARulesColour()
         {
             WithHud(r =>
             {
-                var panel = r.Card.GetComponent<SteelPanelGraphic>(); var card = Robot("E4’e vurur · sıra 1"); Assert.IsNull(card.Rule);
-                card.Rule = new Color32(0xF2, 0xB3, 0x3D, 255); r.Show(card); Assert.AreEqual(SteelPanelGraphic.StripKind.Rule, panel.Strip); Assert.AreEqual("F2B33D", Hex(panel.StripColor)); At(r, r.Card, 1504, 842, 400, 118);
-                Assert.AreEqual(Red, Hex(r.Text("title").color), "başlığın rengi verilmezse tonunki");
-                card.RuleTitle = new Color32(0xC9, 0xAA, 0xF2, 255); r.Show(card); Assert.AreEqual("C9AAF2", Hex(r.Text("title").color), "başlık kuralın uiText'i (A şeridi)");
-                card.Rule = null; card.RuleTitle = null; r.Show(card); Assert.AreEqual(SteelPanelGraphic.StripKind.None, panel.Strip); Assert.AreEqual(Red, Hex(r.Text("title").color));
+                var card = Robot("Ateş → Agnes"); Assert.IsNull(card.Rule);
+                card.Rule = new Color32(0xF2, 0xB3, 0x3D, 255); r.Show(card); Assert.AreEqual(SteelPanelGraphic.StripKind.Rule, r.Panel.Strip); Assert.AreEqual("F2B33D", Hex(r.Panel.StripColor)); At(r, r.Card, 1416, 828, 488, 120);
+                Assert.AreEqual(Ink, Hex(r.Text("title").color), "başlığın rengi verilmezse açık");
+                card.RuleTitle = new Color32(0xC9, 0xAA, 0xF2, 255); r.Show(card); Assert.AreEqual("C9AAF2", Hex(r.Text("title").color), "başlık kuralın uiText'i");
+                card.Rule = null; card.RuleTitle = null; r.Show(card); Assert.AreEqual(SteelPanelGraphic.StripKind.Alert, r.Panel.Strip); Assert.AreEqual(Ink, Hex(r.Text("title").color));
             });
         }
 
-        /// <summary>Verinin bütün kartları iki dilde kartın içinde: her birim ve nesne türü, duvar, kanal ve boş kare; başlık küçülmez, yazılar kartın
-        /// sağ payını geçmez, kart ekrandan ve üstündeki düğmelerden taşmaz.</summary>
+        static IEnumerable<string> Machines => Baskin.UnitTypes.Where(t => t.Value.Side == 'e').Select(t => t.Key);
+
+        /// <summary>Her makinenin kısa tanımı iki dilde kartta tek satırdır ve en küçük boyun altına inmez; adı da can kareleri ve kalkanla birlikte
+        /// kendi en küçük boyunun üstünde kalır.</summary>
+        [Test]
+        public void Brief_EveryMachineFitsBothLanguages()
+        {
+            float least = RaidTheme.Active.Number("hud.ek5.inspect.row.minFontPx"), titleLeast = RaidTheme.Active.Number("hud.ek5.inspect.title.minFontPx"); Assert.AreEqual((15f, 17f), (least, titleLeast));
+            WithHud(r =>
+            {
+                var briefs = new HashSet<string>();
+                foreach (var lang in new[] { DeskLang.Tr, DeskLang.En })
+                    foreach (var type in Machines)
+                    {
+                        DeskLoc.Instance.SetLanguage(lang); var data = Baskin.UnitTypes[type]; string brief = RaidInspectText.Brief(type), at = lang + " " + type + " · " + brief;
+                        Assert.IsFalse(string.IsNullOrEmpty(brief), at); Assert.IsTrue(briefs.Add(brief), at + ": tanımı çevrilmemiş ya da başka makineninki");
+                        r.Show(new RaidInspectorModel { Title = data.Name, Thumb = "thumb_" + type, Tone = RaidInspectTone.Ai, Armored = true, Hp = data.Hp, Max = data.Hp, Rows = Lines("Ateş → Agnes", brief) });
+                        var row = r.Rows[1]; row.ForceMeshUpdate(); Assert.AreEqual(brief, Plain(row.text)); Assert.AreEqual(1, row.textInfo.lineCount, at); Assert.GreaterOrEqual(row.fontSize, least, at); Assert.LessOrEqual(End(r, row), Right + .5f, at);
+                        Assert.GreaterOrEqual(r.Text("title").fontSize, titleLeast, at + ": ad"); Assert.LessOrEqual(RightOf(r, r.Get<Image>("shield")), Right + .05f, at); At(r, r.Card, 1416, 828, 488, 120);
+                    }
+            });
+        }
+
+        /// <summary>Her makine türünün, kopya dolabının ve hedefin küçük resmi var: eksik olan karta resimsiz düşerdi.</summary>
+        [Test]
+        public void EveryMachine_HasAPicture()
+        {
+            var thumbs = AssetDatabase.LoadAssetAtPath<RaidThumbLibrary>(Thumbs); Assert.IsNotNull(thumbs, Thumbs);
+            WithHud(r => Assert.AreSame(thumbs, r.Get<RaidThumbLibrary>("thumbs"), "kart bu kütüphaneden okur"));
+            Assert.GreaterOrEqual(Machines.Count(), 15); CollectionAssert.IsEmpty(Machines.Where(t => thumbs.Find("thumb_" + t) == null), "resimsiz makine");
+            CollectionAssert.AllItemsAreUnique(Machines.Select(t => thumbs.Find("thumb_" + t)), "her makinenin kendi resmi");
+            foreach (var other in new[] { "thumb_spawner", "thumb_yz_dugumu" }) Assert.IsNotNull(thumbs.Find(other), other);
+        }
+
+        /// <summary>Verinin bütün kartları iki dilde kartın içinde: her birim ve nesne türü, duvar, kanal ve boş kare; başlık en küçük boyunun altına inmez,
+        /// yazılar kartın sağ payını geçmez, kart ekrandan ve üstündeki düğmelerden taşmaz; makinenin resmi kendi türünün.</summary>
         [Test]
         public void EveryTilesCard_FitsBothLanguages()
         {
@@ -224,32 +288,39 @@ namespace Corrigible.Desk.Tests
                         void Check(Vector2Int tile, string what)
                         {
                             var card = Kit.Card(source, tile); r.Show(card); string at = lang + " " + what + " · " + card.Title; seen.Add(what);
-                            var title = r.Text("title"); Assert.AreEqual(17, title.fontSize, 1e-3f, at + ": başlık küçülmez");
+                            var title = r.Text("title"); Assert.GreaterOrEqual(title.fontSize, 17f, at + ": başlık küçüldü"); float start = r.Get<Image>("picture").gameObject.activeSelf ? TextX : BareX;
                             foreach (var text in r.Rows.Append(title))
                             {
                                 text.ForceMeshUpdate(); Vector2 max = Point(r, text.transform.TransformPoint(text.textBounds.max)), min = Point(r, text.transform.TransformPoint(text.textBounds.min));
-                                Assert.LessOrEqual(max.x, 1904 - 18 + .5f, at + ": " + Plain(text.text)); Assert.GreaterOrEqual(min.x, 1522 - 1, at); Assert.LessOrEqual(min.y, 960 - 6, at + ": alt kenar"); Assert.GreaterOrEqual(text.fontSize, 14f, at);
+                                Assert.LessOrEqual(max.x, Right + .5f, at + ": " + Plain(text.text)); Assert.GreaterOrEqual(min.x, start - 1, at); Assert.LessOrEqual(min.y, Bottom, at + ": alt kenar"); Assert.GreaterOrEqual(text.fontSize, 15f - 1e-3f, at);
                             }
                             var h = ((RectTransform)r.Card.transform).rect.height; if (h > longest) { longest = h; highest = at; }
-                            Assert.AreEqual(0, (h - 58) % 30, 1e-3f, at + ": boy yalnız satır sayısından");
-                            CollectionAssert.AreEqual(card.Rows.Select(x => x.Detail == null ? Plain(x.Text) : Plain(x.Text + " · " + x.Detail)), r.Rows.Select(x => Plain(x.text)), at + ": bütün satırlar kartta");
+                            Assert.AreEqual(0, (h - 120) % 25, 1e-3f, at + ": boy yalnız satır sayısından"); if (r.Text("damage").gameObject.activeSelf) Assert.LessOrEqual(End(r, r.Text("damage")), Right + .5f, at + ": eksi can");
+                            var all = card.Rows.Select(x => string.IsNullOrEmpty(x.Detail) ? Plain(x.Text) : Plain(x.Text + " · " + x.Detail)).ToArray(); var drawn = r.Rows.Select(x => Plain(x.text)).ToArray();
+                            CollectionAssert.AreEqual(all, drawn, at + ": satır kayboldu"); Assert.LessOrEqual(all.Length, RaidInspectText.MaxLines, at);
+                            // Satırlar birbirinin üstüne binmez: ikincinin tabanı ilkinin son satırının bir adım altında
+                            if (drawn.Length == 2) Assert.AreEqual(25 * r.Rows[0].textInfo.lineCount, Point(r, r.Rows[1].transform.position).y - Point(r, r.Rows[0].transform.position).y, .01f, at + ": satır arası");
                         }
                         source.OpenForValidation(b);
                         foreach (var (tile, what) in new[] { (free[0], "duvar"), (free[1], "kanal"), (free[2], "sis"), (free[3], "boş") }) Check(tile, what);
                         foreach (var kind in Baskin.ObjNames.Keys) { Baskin.CellAt(b, free[4].x, free[4].y).O = new Baskin.Obj { K = kind, Hp = 2, Max = 3 }; Check(free[4], "nesne " + kind); }
-                        foreach (var kind in Baskin.UnitTypes.Keys) { unit.Type = kind; Check(new Vector2Int(unit.X, unit.Y), "birim " + kind); }
+                        foreach (var kind in Baskin.UnitTypes.Keys)
+                        {
+                            unit.Type = kind; Check(new Vector2Int(unit.X, unit.Y), "birim " + kind);
+                            if (Baskin.UnitTypes[kind].Side == 'e') Assert.AreEqual("thumb_" + kind, r.Get<Image>("picture").sprite.name, "makinenin resmi");
+                        }
                         unit.Type = type;
                         foreach (var u in b.Units.Where(u => u.Side == 'p')) Check(new Vector2Int(u.X, u.Y), "ekip " + u.Type);
                     }
                     TestContext.WriteLine(seen.Count + " tür, iki dil; en uzun kart " + longest + " px: " + highest);
-                    Assert.Greater(seen.Count, 30); Assert.Less(longest, 960 - 122, "sağ üst düğmelere değmez");
+                    Assert.Greater(seen.Count, 30); Assert.Less(longest, Bottom - 122, "sağ üst düğmelere değmez");
                 });
             }
             finally { Object.DestroyImmediate(owner); }
         }
 
-        /// <summary>Başlığın rengi türden (PROMPT §3.7): makine, hedef ve kopya dolabı kırmızı; ekip ve telsiz istasyonu yeşil; boş kare ve
-        /// engel açık. Anahtar yalnız bakım robotunda; kalkan zırhlı birimde ve hedef dolapta.</summary>
+        /// <summary>Şeridin ve can karelerinin tonu türden: makine, hedef ve kopya dolabı kırmızı; ekip ve telsiz istasyonu yeşil; boş kare ve
+        /// engel nötr. Kalkan zırhlı birimde ve hedef dolapta. Verideki anahtar işareti yalnız bakım robotunda.</summary>
         [Test]
         public void Data_ToneIconAndShieldPerKind()
         {

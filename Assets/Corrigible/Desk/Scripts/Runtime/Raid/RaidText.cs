@@ -29,7 +29,7 @@ namespace Corrigible.Desk
             ["raid.retreat.bodyFacility"]=Loc.N("Ekip binadan çıkar; operasyon başarısız sayılır. Yerde yatanlar ölür."),
             ["raid.result.targetBroken"]=Loc.N("HEDEF KIRILDI"),
             ["rules.1"]=Loc.N("Kırmızı ok, gözcünün telsizden bildirdiği robot hamlesi; sırasını SIRA düğmesi gösterir."),
-            ["rules.2"]=Loc.N("Seç, taşı, kullan: taşa tıkla, mavi kareye taşı, kartta yetenek satırıyla hedefe tıkla. EMRİ İLET emri telsizle iletir."),
+            ["rules.2"]=Loc.N("Seç, taşı, kullan: taşa tıkla, mavi kareye taşı, kartta yeteneğin kutusuna, sonra hedefe tıkla. EMRİ İLET emri telsizle iletir."),
             ["rules.3"]=Loc.N("Zırh: hedef dolaplara EMP ve dinamit işlemez; sabotaj, itilen robot, patlama ve makine saldırısı işler."),
             ["rules.4"]=Loc.N("İtme: çarpan da çarpılan da 1 hasar alır; duvara çarpan robot düz duvarı çatlatır, ikincisi yıkar; kanala düşen de 1 hasar alır."),
             ["rules.5"]=Loc.N("Üç telsiz istasyonunu koru: üçü de yıkılırsa baskın kaybedilir. Makineler ekibe ve istasyonlara nişan alır; hedef kaçarsa önündekine vurur, duvara da. Yıkılan her istasyon GÜVEN'i düşürür; kazanınca ayakta kalan her 2 istasyon +1 GÜVEN."),

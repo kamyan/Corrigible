@@ -24,13 +24,13 @@ namespace Corrigible.Desk.Tests
         static RaidPieceLibrary Lib => AssetDatabase.LoadAssetAtPath<RaidPieceLibrary>(LibraryPath);
 
         [Test]
-        public void NewSignatureMachines_UseSixDistinctPrefabParts()
+        public void NewSignatureMachines_UseDistinctPrefabParts()
         {
-            var names = new[] { "alev", "muhur", "tampon", "montaj", "kirag", "capa" };
+            var names = new[] { "alev", "muhur", "tampon", "montaj", "kirag", "capa", "itki" };
             foreach (var name in names)
             {
                 Assert.IsTrue(Lib.HasOwnPiece(name), name);
-                // Ek 4 · E5 B4: altı imza makinesi tasarımın GLB'leriyle (makine/alev_robotu … capa_robotu)
+                // Ek 4 · E5 B4: imza makineleri tasarımın GLB'leriyle (makine/alev_robotu … capa_robotu)
                 GlbCommon(name, Lib.Unit(name).gameObject, teamSide: false);
                 Assert.IsNotNull(Lib.Unit(name).GetComponent<BoxCollider>(), name);
             }
@@ -38,15 +38,15 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Ek5-I2 (Ek5-S172 (b), S178 (b)): beş imza makinesinin iç modeli tasarımın boyunda, yani GLB'nin kök ölçeğinde (parça ölçeği
-        /// ezmez; B4'ün kurucusu 1'e eziyordu, parça ~%9 büyüktü). Çarpıştırıcı ve etiket yüksekliği modelden gelmez, aynı kaldı.
+        /// Ek5-I2: imza makinelerinin iç modeli GLB'nin kök ölçeğinde (parça ölçeği ezmez). 26 Aralık 2026'dan beri (SonSalter_BaskinYenileme)
+        /// ölçek 1: bütün makineler aynı ortak tabanda durur. Çarpıştırıcı ve etiket yüksekliği modelden gelmez, aynı kaldı.
         /// </summary>
         [Test]
         public void SignatureMachines_InnerModel_KeepsTheGlbScale()
         {
             var glbs = new Dictionary<string, string>
             {
-                ["tampon"] = "tampon", ["capa"] = "capa_robotu", ["montaj"] = "montajci", ["muhur"] = "muhurleyici", ["alev"] = "alev_robotu",
+                ["itki"] = "itki_dronu", ["tampon"] = "tampon", ["capa"] = "capa_robotu", ["montaj"] = "montajci", ["muhur"] = "muhurleyici", ["alev"] = "alev_robotu",
             };
             foreach (var (kind, glb) in glbs.Select(p => (p.Key, p.Value)))
             {
@@ -54,7 +54,7 @@ namespace Corrigible.Desk.Tests
                 var inner = piece.GetComponentsInChildren<Transform>(true).Single(t => PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject) && t != piece.transform);
                 var source = AssetDatabase.LoadAssetAtPath<GameObject>(GlbMeshDir + "makine/" + glb + ".glb").transform;
                 Assert.AreEqual(GlbVariantDir + "makine/" + glb + ".prefab", AssetDatabase.GetAssetPath(PrefabUtility.GetCorrespondingObjectFromSource(inner)), kind + " iç modeli");
-                Assert.AreNotEqual(Vector3.one, source.localScale, glb + ": tasarımın kendi ölçeği (g.scale.setScalar)");
+                Assert.AreEqual(Vector3.one, source.localScale, glb + ": ortak tabanın ölçeği");
                 Assert.AreEqual(source.localScale, inner.localScale, kind + ": iç model GLB'nin ölçeğinde");
                 Assert.IsFalse(new SerializedObject(inner).FindProperty("m_LocalScale").prefabOverride, kind + ": ölçek ezilmez");
                 // Aradaki düğümler (Visual, GLB_kok) ölçeksiz: modelin boyu yalnız GLB'den

@@ -13,10 +13,14 @@ namespace Corrigible.Desk.Tests
 {
     /// <summary>
     /// Ek5-E12c · KURALLAR kartı (<see cref="RaidRulesCardView"/>, RaidPanels.prefab; Ek5-S114 (a), Ek5-V233) ve metinleri (<see cref="RaidRulesText"/>).
-    /// Tasarımda çizilmemiş: yeri, başlığı ve tuşu kardeşi saha günlüğünden, beklenenler elle yazılı. Gerçek tuş ve tık kısa Play'de denendi. Sahnesiz.
+    /// Tasarımda çizilmemiş: yeri ve başlığı kardeşi saha günlüğünden, renkleri SonSalter_BaskinYenileme'nin <c>veri/hud_olculer.json</c>'undan; beklenenler
+    /// elle yazılı. Gerçek tuş ve tık kısa Play'de denendi. Sahnesiz.
     /// </summary>
     public sealed class RaidRulesCardTests
     {
+        /// <summary>Panel üstündeki yazılar: ana, ikinci, soluk.</summary>
+        const string Ink = "F3EBE1", Ink2 = "D9D3C8", Mute = "A9B3B2";
+
         static readonly string[] Teams = { "TEA", "TEM", "TES", "TMS" }, Duties = { "sunucu", "ikmal", "savunma" };
 
         static RaidViewModel State(string duty, string team, string kit) { var vm = Vm("rules"); vm.Team = Team(team); vm.IsLootMission = duty == "ikmal"; vm.CableName = kit == null ? null : RaidKitText.Cable(kit); vm.RulesDefense = duty == "savunma" ? FacilityDefenseRaidText.Rules() : null; return vm; }
@@ -24,21 +28,21 @@ namespace Corrigible.Desk.Tests
         static T Get<T>(RaidPanelsRig r, string field) where T : Object => PersonCardProbe.Get<T>(r.Panels.Rules, field);
         static T[] Pool<T>(RaidPanelsRig r, string field) where T : Object { var a = new SerializedObject(r.Panels.Rules).FindProperty(field); return Enumerable.Range(0, a.arraySize).Select(i => (T)a.GetArrayElementAtIndex(i).objectReferenceValue).ToArray(); }
 
-        /// <summary>Kart SIRA'nın altında, EMRİ İLET'in sağ kenarında başlar; başlığı ve tuşu saha günlüğününki gibi, ? tuşu kapatır.</summary>
+        /// <summary>Kart üstteki düğmelerin altında, EMRİ İLET'in sağ kenarında başlar; başlığı saha günlüğününki gibi. ? başlığı çizilmez (<see cref="RaidKeyCaps"/>),
+        /// komutu bağlı kalır.</summary>
         [Test]
-        public void Card_SitsUnderTheButtons_WithTheFieldLogsTitleAndKey()
+        public void Card_SitsUnderTheButtons_WithTheFieldLogsTitle()
         {
             With(r =>
             {
                 var card = r.Panels.Rules; r.Hud.Render(Vm()); Assert.IsFalse(card.gameObject.activeSelf);
                 r.Hud.Render(State("sunucu", "TEA", null)); Assert.IsTrue(card.gameObject.activeSelf);
-                var box = r.Box(card); Assert.AreEqual((1284f, 132f, 1904f), (box.xMin, box.yMin, box.xMax)); Assert.AreEqual(10, box.yMin - r.Box(PersonCardProbe.Get<SteelPanelGraphic>(PersonCardProbe.Get<RaidTopButtonsView>(r.Hud, "topButtons"), "orders")).yMax, .01f, "SIRA açıkta");
-                var panel = card.GetComponent<SteelPanelGraphic>(); Assert.AreEqual((SteelPanelGraphic.StripKind.None, true, true), (panel.Strip, panel.Screws, panel.raycastTarget), "vidalı, şeritsiz, tıkı tahtaya geçirmez");
+                var box = r.Box(card); Assert.AreEqual((1284f, 132f, 1904f), (box.xMin, box.yMin, box.xMax)); Assert.AreEqual(26, box.yMin - r.Box(PersonCardProbe.Get<SteelPanelGraphic>(PersonCardProbe.Get<RaidTopButtonsView>(r.Hud, "topButtons"), "orders")).yMax, .01f, "düğmeler açıkta");
+                var panel = card.GetComponent<SteelPanelGraphic>(); Assert.AreEqual((SteelPanelGraphic.StripKind.Neutral, Mute, true), (panel.Strip, Hex(panel.Line(RaidTheme.Active)), panel.raycastTarget), "gri çizgili, tıkı tahtaya geçirmez");
                 r.Text(Get<TMP_Text>(r, "title"), "KURALLAR KARTI", 1302, 162, DeskFont.PlexMonoSemiBold, 14, 2, Ink); // Ek5-I6a: başlık açık sekmedir, rengi Mute'tan Ink'e
 
-                // ? tuşu: saha günlüğünün L'si gibi sağdan 44, üstten 12; tıklama kutusu 40 × 40
-                var close = Get<Button>(r, "close"); var cap = Get<TMP_Text>(r, "closeText").transform.parent.GetComponent<SteelPartGraphic>(); Assert.AreEqual(SteelPartGraphic.PartKind.Key, cap.Kind);
-                r.At(cap, 1860, 144, 24, 24); r.At(close, 1852, 136, 40, 40); r.Text(Get<TMP_Text>(r, "closeText"), "?", 1872, 161, DeskFont.PlexMonoSemiBold, 14, 0, Mute);
+                // ? tuşunun başlığı düğmesiyle kapalıdır: kart KURALLAR ile ya da Esc ile kapanır
+                var close = Get<Button>(r, "close"); Assert.IsFalse(close.gameObject.activeSelf, "? başlığı çizilmez");
                 Assert.AreEqual((Selectable.Transition.None, Navigation.Mode.None, true), (close.transition, close.navigation.mode, close.targetGraphic.raycastTarget)); CollectionAssert.AreEqual(new[] { close, Get<Button>(r, "rulesTab"), Get<Button>(r, "roomTab") }, card.GetComponentsInChildren<Button>(true), "? ve iki sekme (Ek5-I6a)");
                 r.Panels.Bind(r.Pressed); close.onClick.Invoke(); Assert.AreEqual(1, r.Pressed.Rules); r.Panels.Unbind(); close.onClick.Invoke(); Assert.AreEqual(1, r.Pressed.Rules, "bağ çözülür");
 
@@ -221,16 +225,16 @@ namespace Corrigible.Desk.Tests
                 void Has(string path, string hex, string what) => Assert.IsTrue(Opaque(path).Any(p => Hex(p) == hex.TrimStart('#')), what + " " + hex);
                 string Token(string key) => "#" + Hex(t.Get(key));
                 // Oklar ve sıra kutusu: RaidIntentLayer'ın ve RaidScreenLabel'ın jetonları
-                Has(Art("Attack"), Token("intents.ek5.attack.line"), "saldırı"); Has(Art("Shield"), Token("intents.ek5.shield.line"), "kalkan"); Has(Art("Copy"), Token("intents.ek5.copy.color"), "çoğaltma"); Has(Art("Order"), Token("labels.ek5.order.frame"), "sıra"); Has(Art("Order"), Token("labels.ek5.tag.fill"), "sıra kutusu");
-                // Kareler: tahtanın dokusundaki renk, zeminin üstünde aynı saydamlıkla
-                foreach (var (node, key, board) in new[] { ("Move", "move", "walk"), ("Hit", "hit", "target"), ("Target", "target", "brackets") })
+                Has(Art("Attack"), Token("intents.ek5.attack.color"), "saldırı"); Has(Art("Shield"), Token("intents.ek5.shield.line"), "kalkan"); Has(Art("Copy"), Token("intents.ek5.copy.color"), "çoğaltma"); Has(Art("Order"), "#FF5C4A", "sıra kutusu dolu kırmızı"); Assert.AreEqual("#FF5C4A", Token("labels.ek5.unit.machine"), "tahtanın sıra kutusu makinenin renginde");
+                // Kareler: zemin işaretlerinin rengi (marks.floor)
+                foreach (var (node, key, board) in new[] { ("Move", "move", "move"), ("Hit", "hit", "threat"), ("Target", "target", "target") })
                 {
-                    var edge = t.Get(M + key + ".edge"); Assert.IsTrue(Pixels(board).Any(p => Hex(p) == Hex(edge)), "tahtanın " + board + " dokusunda " + Hex(edge));
+                    var edge = t.Get(M + key + ".edge"); Assert.AreEqual(Hex(t.Get("marks.floor." + board)), Hex(edge), "tahtanın " + board + " rengi");
                     var want = Color.Lerp(t.Get(M + "tile.floor"), edge, edge.a); Assert.IsTrue(Opaque(Art(node)).Any(p => Mathf.Abs(p.r / 255f - want.r) < .01f && Mathf.Abs(p.g / 255f - want.g) < .01f && Mathf.Abs(p.b / 255f - want.b) < .01f), node + " kenarı " + want);
                 }
                 Assert.IsTrue(Pixels("incoming").Any(p => Hex(p) == Hex(t.Get(M + "arrival.edge"))), "gelecek makine");
 
-                r.Text(Get<TMP_Text>(r, "orderDigit"), "1", 1322, r.Box(legend.Find("Order")).yMax - 6, DeskFont.PlexMonoSemiBold, 14, 0, "EF4B3C"); Assert.AreEqual(Hex(t.Get("labels.ek5.tag.ink2")), Hex(legend.Find("Armour").GetComponent<Image>().color)); Assert.AreEqual("ek5_simge_kalkan", legend.Find("Armour").GetComponent<Image>().sprite.name, "etiketin kalkanı");
+                r.Text(Get<TMP_Text>(r, "orderDigit"), "1", 1322, r.Box(legend.Find("Order")).yMax - 6, DeskFont.PlexMonoSemiBold, 14, 0, "1A0705"); Assert.AreEqual("#1A0705", Token("labels.ek5.order.ink"), "tahtanın sıra rakamı: kırmızıda koyu"); Assert.AreEqual(Hex(t.Get("labels.ek5.tag.ink2")), Hex(legend.Find("Armour").GetComponent<Image>().color)); Assert.AreEqual("ek5_simge_kalkan", legend.Find("Armour").GetComponent<Image>().sprite.name, "etiketin kalkanı");
             });
         }
 
@@ -253,7 +257,7 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Prefab'da kâğıttan bir şey kalmadı: yalnız çelik panel ve parçaları, Plex ile Libre Franklin, 14 px'ten büyük yazı; her çocuk bilinen bir parça.</summary>
+        /// <summary>Prefab'da kâğıttan bir şey kalmadı: yalnız düz koyu panel ve parçaları, Plex ile Libre Franklin, 14 px'ten büyük yazı; her çocuk bilinen bir parça.</summary>
         [Test]
         public void Prefab_HasNoPaperLeft()
         {

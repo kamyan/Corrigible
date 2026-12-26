@@ -112,8 +112,15 @@ namespace Corrigible.Desk.Tests
             sig.Unbolted = true;
             card = Card(source, new Vector2Int(3, 3));
             Assert.IsTrue(card.Rows.Any(r => r.Text == "Cıvatası sökük"), Rows(card));
-            Assert.IsTrue(Card(source, new Vector2Int(5, 5)).Rows.Any(r => r.Text == "Kesici kol: patlama ve alev +1 hasar"), "tel");
-            Assert.IsTrue(Card(source, new Vector2Int(6, 5)).Rows.Any(r => r.Text == "Kesici kol: patlama ve alev +1 hasar"), "kalas (2. kademe)");
+            // Kart iki satır: engelin ne yaptığı ve kaç vuruşta kırıldığı; kesici kolun satırı verinin üçüncüsü
+            foreach (var (x, does, kind) in new[] { (5, "Yürüyüşü keser · atışı geçirir", "tel"), (6, "Yürüyüşü ve atışı keser", "kalas (2. kademe)") })
+            {
+                var o = Baskin.CellAt(B, x, 5).O;
+                CollectionAssert.AreEqual(new[] { "Kesici kol: patlama ve alev +1 hasar" }, FacilityCounterText.ObjectRows(B, o).Select(r => r.Text), kind);
+                card = Card(source, new Vector2Int(x, 5));
+                Assert.AreEqual(does, card.Rows[0].Text, kind);
+                Assert.AreEqual(RaidInspectText.MaxLines, card.Rows.Length, kind + ": " + Rows(card));
+            }
             card = Card(source, new Vector2Int(5, 2));
             Assert.AreEqual("Koku yayıcı", card.Title);
             Assert.AreEqual("thumb_emitter", card.Thumb);
@@ -121,14 +128,42 @@ namespace Corrigible.Desk.Tests
             card = Card(source, new Vector2Int(6, 1));
             Assert.AreEqual("Çift cidar", card.Title);
             Assert.IsTrue(card.Rows.Any(r => r.Text == "ÖNLEM · Çift cidar · yıkmak 2 hak"), Rows(card));
-            Assert.LessOrEqual(card.Rows.Length + (card.Max > 0 ? 1 : 0), RaidInspectText.MaxLines, "kartta CAN ile en çok dört satır (Ek5-E6b)");
+            Assert.LessOrEqual(card.Rows.Length, RaidInspectText.MaxLines, "kartta en çok iki satır");
             Close();
 
             // Kesici kol 1. kademe: kalas etkilenmez
             Setup(new[] { 0, 0, 1, 0, 0, 0 });
             Baskin.CellAt(B, 6, 5).O = new Baskin.Obj { K = "kalas", Hp = 3, Max = 3 };
             Republish(source);
-            Assert.IsFalse(Card(source, new Vector2Int(6, 5)).Rows.Any(r => r.Text.StartsWith("Kesici kol")), "kalas yalnız 2. kademede");
+            CollectionAssert.IsEmpty(FacilityCounterText.ObjectRows(B, Baskin.CellAt(B, 6, 5).O), "kalas yalnız 2. kademede");
+        }
+
+        /// <summary>Lokum kuruluyken çift cidarın kartında önce bedel yazar: iki satırlık kartta düşerse oyuncu iki hakkını bilmeden harcar.</summary>
+        [Test]
+        public void Hover_DoubleWall_WithCharge_CostFirst()
+        {
+            Setup(All1);
+            Clear(B, T);
+            foreach (var d in Baskin.Dirs)
+            {
+                var c = Baskin.CellAt(B, T.X + d[0], T.Y + d[1]);
+                c.T = "floor"; c.O = null;
+            }
+            var wall = Baskin.CellAt(B, T.X + 1, T.Y); wall.T = "wall"; wall.Double = true;
+            Gear(T, FacilityGear.Charge, 2);
+            source.Select(Letter(T));
+            source.ArmGear();
+            Assert.AreEqual(Baskin.ActCharge, source.GearKind, "lokum kurulu");
+            Assert.AreEqual(2, Baskin.DoubleWallCost(B));
+            var card = Card(source, new Vector2Int(T.X + 1, T.Y));
+            Assert.AreEqual("Çift cidar", card.Title);
+            Assert.AreEqual("Çift cidar: 2 hak harcanır", card.Rows[0].Text, Rows(card));
+            Assert.AreEqual(RaidInspectText.MaxLines, card.Rows.Length, Rows(card));
+
+            // Sıradan duvarda bedel satırı yok
+            wall.Double = false;
+            card = Card(source, new Vector2Int(T.X + 1, T.Y));
+            Assert.IsFalse(card.Rows.Any(r => r.Text.StartsWith("Çift cidar")), Rows(card));
         }
 
         static string Rows(RaidInspectorModel card) => string.Join(" | ", card.Rows.Select(r => r.Text));

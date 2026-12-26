@@ -243,7 +243,7 @@ namespace Corrigible.Desk.Bridge
                 smooth = dt <= SmoothFrameS ? smooth + 1 : 0;
             }
 
-            float t = 0, speed = 1, real = 0, last = 0;
+            float t = 0, speed = 1, real = 0;
             // Katmanın belirmesi: atlanmış HAT'tan gelince 0'dan, perde eski katmanı örtmeden atlanınca o anki örtüden 0,1 sn'de 1'e
             float fadeAt = skippedEntry ? 0 : -1, fadeFrom = 0;
             int glitch = 0, cue = 0;
@@ -267,7 +267,6 @@ namespace Corrigible.Desk.Bridge
                     }
                 }
                 reveal.Show(t, glitch > 0, fadeAt < 0 ? 1 : Mathf.Lerp(fadeFrom, 1, Mathf.Clamp01((real - fadeAt) / SkipFadeS)));
-                last = t;
                 if (glitch > 0) glitch--;
                 cue = PlayCues(cues, cue, t, skipped);
                 RaidIntro.SetHud(0);
@@ -289,8 +288,6 @@ namespace Corrigible.Desk.Bridge
             {
                 if (Aborted(source)) { Abort(); yield break; }
                 reveal.Fade(1, at.End);
-                // Arka plandaki parazit donmuş karenin anında bekler: katman sönerken bant yerinden atlamaz
-                RaidCrtStatic.Follow(last, 1);
                 RaidIntro.SetHud(HudWarmAlpha);
                 yield return null;
                 float dt = Time.unscaledDeltaTime;

@@ -78,6 +78,8 @@ namespace Corrigible.Desk
         /// <summary>Seçili kişi kartının sağındaki kısa değer (Ek5-E5a; “4 kare”, “menzil 2–5”); boşsa yok. Uzun açıklama
         /// <see cref="Detail"/>'de kalır, kart onu yazmaz.</summary>
         public string Value;
+        /// <summary>Hamle kutusunun köşesindeki sayı (<see cref="RaidPersonRowView"/>): menzil “2–5”, bitişik kare “1”, ekipmanda “×2”; boşsa yok.</summary>
+        public string Reach;
         /// <summary>Kartta <see cref="Text"/>'in yerine yazılan ad: ekipman kuruluyken eylemi (“Kalas kur”); boşsa Text.</summary>
         public string Label;
         /// <summary>Used satırının hakkı bu tur kullanıldı (kartta üstü çizili); değilse satır şimdi kullanılamıyor (kartta kesik çerçeve).</summary>
@@ -108,8 +110,7 @@ namespace Corrigible.Desk
         public Color? RuleTitle;
         /// <summary>Wrench: bakım robotu (başlıkta anahtar). Armored: darbe ona işlemez ya da ilkini zırhı karşılar (can karelerinin yanında kalkan).</summary>
         public bool Wrench, Armored;
-        /// <summary>Küçük resmin adı. Kart yalnız insan figürünü ve köpeği çizer (<c>figur_*</c>, <see cref="RaidThumbLibrary"/>; 25 Aralık 2026);
-        /// makinenin ve nesnenin resmi Ek 5'ten beri çizilmez (Ek5-E6a), verisi durur.</summary>
+        /// <summary>Küçük resmin adı (<see cref="RaidThumbLibrary"/>): makinede ve nesnede <c>thumb_*</c>, kişide ve köpekte <c>figur_*</c>.</summary>
         public string Thumb;
         /// <summary>Win: hamle baskını kazandırır (son uzman çıkar). Ek 5 (Ek5-E6a): damgası kalktı, veri durur.</summary>
         public bool Win, IsLootMission; public RaidCardRow[] Rows = Array.Empty<RaidCardRow>();
@@ -170,6 +171,8 @@ namespace Corrigible.Desk
         public RaidEventModel EventHeld;
         /// <summary>Emrin onayında, hakkı duran uzmanlar.</summary>
         public RaidUnusedModel[] Unused=Array.Empty<RaidUnusedModel>();
+        /// <summary>Yürüyebilen, yeteneği duran ya da kapıda bekleyen kişilerin sayısı (EMRİ İLET'in altındaki “2 kişi daha oynayabilir”); yalnız oyuncunun evresinde.</summary>
+        public int CanStillPlay;
         /// <summary>Oynanan tur. Baskının tur sınırı yoktur (20 Aralık 2026).</summary>
         public int Turn;
         /// <summary>Korunan telsiz istasyonları (<see cref="RaidStationPanelView"/>), tahtanın açılışındaki sırayla; yıkılan da listede kalır.</summary>
@@ -181,6 +184,8 @@ namespace Corrigible.Desk
         /// <summary>Ek5-G7 (ui7.js:33 <c>m.evC</c>): şeridin çubuğunun rengi, kuralın <c>uiMark</c>'ı; kural stili yoksa (savunma, eski olay)
         /// tasarımın varsayılanı (<c>rules.family.move.uiMark</c>, #9B6BE6). Olay yoksa null.</summary>
         public Color? TurnEventColor;
+        /// <summary>O turların kutusundaki simge (<see cref="RaidThumbLibrary"/> adı, <c>dalga</c>); <see cref="TurnEventColor"/> ile dolar.</summary>
+        public string TurnEventIcon;
         /// <summary>Ek5-G7: kural her turun sonunda işler (Robot kol; <c>rules.kaynak.everyTurn</c>): şeridin her turunda çubuk (tasarımın A12'si,
         /// "her tur çentikli"). Hep açık alan kuralları (oluk, su, soğuk, bant) değil: onlarda çubuk yok.</summary>
         public bool RuleAlwaysOn;

@@ -14,12 +14,12 @@ namespace Corrigible.Desk.Bridge
     /// </summary>
     public static class RaidInspectText
     {
-        /// <summary>Kartta en çok bu kadar satır durur, CAN dâhil (uzun satır sarar, yine bir satır sayılır).</summary>
-        public const int MaxLines = 4;
+        /// <summary>Kartta en çok bu kadar yazı satırı durur; can başlığın yanındaki karelerdedir (uzun satır sarar, yine bir satır sayılır).</summary>
+        public const int MaxLines = 2;
 
         /// <summary>Karta sığan satırlar: önce karar anının satırları (önizleme, niyet, yürüyüş, çıkış, bölge olayı), kalan yere açıklamalar.</summary>
-        public static RaidCardRow[] Fit(IEnumerable<RaidCardRow> now, IEnumerable<RaidCardRow> facts, bool health) =>
-            now.Concat(facts).Take(MaxLines - (health ? 1 : 0)).ToArray();
+        public static RaidCardRow[] Fit(IEnumerable<RaidCardRow> now, IEnumerable<RaidCardRow> facts) =>
+            now.Concat(facts).Take(MaxLines).ToArray();
 
         public static string IntentName(string kind) => kind switch
         {
@@ -41,24 +41,80 @@ namespace Corrigible.Desk.Bridge
             Strikes(i.Kind) && !i.TargetNone && (!(i.Kind is "kanca" or "sabotaj") || Baskin.UnitAt(B, i.TargetX, i.TargetY) != null);
 
         /// <summary>
-        /// Makinenin niyet satırı. Vuran "E4’e vurur · sıra 1", vurmayan (hattı boşa giden de) "onarım → E4", patlayan "patlar · çevresine −1 · sıra 1"; bu tur
-        /// gelen <paramref name="arrived"/> sıra yerine başta "yeni geldi". Sise, buluta ya da suya kesilen ve hedefi kalmayan niyet kendi satırıyla. Niyeti de gelişi de
+        /// Makinenin niyet satırı (SonSalter_BaskinYenileme hedef/ekran_1): ne yapacağı ve kime, "Ateş → Agnes", hasarı yanında ("−1"); patlayan "patlar ·
+        /// çevresine −1". Sırası yazılmaz, tahtadaki etiketindedir. Bu tur gelende <paramref name="arrived"/> başta "yeni geldi". Sise, buluta ya da suya kesilen ve hedefi kalmayan niyet kendi satırıyla. Niyeti de gelişi de
         /// yoksa null.
         /// </summary>
         public static RaidCardRow IntentRow(Baskin.BState B, Baskin.IntentView i, bool arrived)
         {
-            if (i == null) return arrived ? Row("ic_bolt_s", Loc.T("yeni geldi")) : null;
+            if (i == null) return arrived ? Row("ic_bolt_s", Sentence(Loc.T("yeni geldi"))) : null;
             if (i.Smoked) return Row("ic_x_s", Loc.F("Niyet {0} sise kesildi", i.Order), true);
             if (i.Cloud) return Row("ic_x_s", Loc.F("Niyet {0} buluta kesildi", i.Order), true);
             if (i.Flood) return Row("ic_x_s", Loc.F("Niyet {0} suda söndü", i.Order), true);
             if (i.Held) return Row("ic_x_s", Loc.F("Niyet {0} hedefsiz", i.Order), true);
             bool blast = i.Kind == "blast", strikes = blast || i.HasTarget && Strikes(B, i);
-            string cell = FacilityRaidText.Cell(B.Room?.Index ?? 0, i.TargetX, i.TargetY);
-            string what = blast ? Loc.T("patlar · çevresine −1") : strikes ? RaidCellText.Hits(cell) : i.HasTarget ? Loc.F("{0} → {1}", IntentName(i.Kind), cell) : IntentName(i.Kind);
-            if (arrived) what = Loc.F("{0} · {1}", Loc.T("yeni geldi"), what);
-            else if (strikes || !i.HasTarget) what = Loc.F("{0} · {1}", what, Loc.F("sıra {0}", i.Order));
-            return Row("ic_bolt_s", what);
+            var at = AimTile(B, i);
+            string what = blast ? Loc.T("patlar · çevresine −1") : i.HasTarget ? Loc.F("{0} → {1}", IntentName(i.Kind), Aimed(B, at.X, at.Y)) : IntentName(i.Kind);
+            what = Sentence(arrived ? Loc.F("{0} · {1}", Loc.T("yeni geldi"), what) : what);
+            var row = Row("ic_bolt_s", what);
+            int damage = strikes && !blast ? StrikeDamage(B, i, at.X, at.Y) : 0;
+            if (damage > 0) row.Value = Loc.F("−{0}", damage);
+            return row;
         }
+
+        static string Sentence(string s) => string.IsNullOrEmpty(s) ? s : DeskText.Upper(s.Substring(0, 1)) + s.Substring(1);
+
+        /// <summary>Kartın adını ve hasarını yazdığı kare. Alev yolundaki her kareyi yakar ve hedefi en uzak karedir: önündeki ilk birim ya da nesne; yoksa
+        /// niyetin hedefi.</summary>
+        static Baskin.Pt AimTile(Baskin.BState B, Baskin.IntentView i)
+        {
+            if (i.Kind == "flame")
+                foreach (var a in i.Area)
+                    if (B.Cells[a.Y, a.X].O != null || Baskin.UnitAt(B, a.X, a.Y) is Baskin.Unit u && u.Id != i.Unit) return a;
+            return new Baskin.Pt(i.TargetX, i.TargetY);
+        }
+
+        /// <summary>Hedef karedekinin adı: kişi adıyla, makine ve nesne türüyle; boş karede ve duvarda karenin adı.</summary>
+        static string Aimed(Baskin.BState B, int x, int y)
+        {
+            var u = Baskin.UnitAt(B, x, y); var o = B.Cells[y, x].O;
+            if (u != null) return !string.IsNullOrEmpty(u.PersonName) ? u.PersonName : Baskin.UnitTypes[u.Type].Name;
+            if (o != null) return Baskin.IsLoot(B) && Baskin.IsTarget(o.K) ? Loc.T("İkmal kasası") : Loc.T(Baskin.ObjNames[o.K]);
+            return FacilityRaidText.Cell(B.Room?.Index ?? 0, x, y);
+        }
+
+        /// <summary>Niyetin karede yazacağı hasar: kopyada yalnız bu makine oynar (Core'un tur sonu; hasar burada hesaplanmaz). Zırha takılan ya da
+        /// işlemeyen vuruşta 0; aynı evrede uyanan makinenin ve olayın hasarı sayılmaz.</summary>
+        static int StrikeDamage(Baskin.BState B, Baskin.IntentView i, int x, int y)
+        {
+            var copy = Copy(B); copy.Spawns.Clear();
+            foreach (var e in copy.Units) if (e.Side == 'e' && e.Id != i.Unit) e.Intent = null;
+            Baskin.EndTurn(copy);
+            var fx = copy.FxList; bool soaked = false;
+            // Olayın adımında durur; atışın kendi tetiklediği (gaz alev alır, çatlak düşer) hasardan önce yazılır
+            for (int k = fx.FindIndex(f => f.K == "attack" && f.Unit == i.Unit) + 1; k < fx.Count && (fx[k].K != "ev" || fx[k].Obj is "gaz_alev" or "catlak"); k++)
+            {
+                bool here = fx[k].X == x && fx[k].Y == y;
+                if (here && fx[k].K == "dmg") return fx[k].N;
+                if (here && fx[k].K == "armor") return 0;
+                // Plaka ve buz bir kısmını emdiyse hasar hemen ardından yazılır (Core Hurt); yazılmadıysa hepsi emildi
+                bool plate = here && fx[k].K is "plate" or "ice";
+                if (soaked && !plate) return 0;
+                soaked = plate;
+            }
+            return 0;
+        }
+
+        /// <summary>Makinenin tek satırlık tanımı (kartın ikinci satırı); tam kural metni KURALLAR kartındadır.</summary>
+        public static string Brief(string type) => type switch
+        {
+            "dron" => Loc.T("Düz hatta ilk karşısına çıkanı vurur"), "bakim" => Loc.T("Bitişiğe vurur, hasarlı dolabı onarır"), "zdron" => Loc.T("Düz hatta vurur; zırhı ilk hasarı keser"),
+            "havan" => Loc.T("Üç kare öteye, engellerin üstünden atar"), "bomba" => Loc.T("Yaklaşır, patlar: dört yanına hasar"), "kilit" => Loc.T("Vurduğu kişi bir tur yürüyemez"),
+            "kalkan" => Loc.T("Yanındaki makineye zırh verir"), "cogalt" => Loc.T("Yanındaki boş kareye dron uyandırır"), "alev" => Loc.T("Önündeki kareleri yakar"),
+            "muhur" => Loc.T("Yanına kırılabilir kalas kurar"), "tampon" => Loc.T("Düz hatta koşar, çarptığını iter"), "montaj" => Loc.T("Hurdadan dron kurar, hurda yoksa vurur"),
+            "kirag" => Loc.T("Buzuna giren orada durur"), "capa" => Loc.T("Hattındaki ilk birimi kendine çeker"), "itki" => Loc.T("Hattındaki ilk birimi bir kare iter"),
+            _ => Baskin.UnitTypes[type].Desc,
+        };
 
         /// <summary>
         /// Seçili kişinin yürüyebildiği kare: adım sayısı ve orada beklerse bu turun sonunda ne olacağı. Hasar alacaksa "3 kare · −1"; hasar almadan
@@ -220,21 +276,24 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>
-        /// Ek5-S156 (a): seçili kişinin yolu bandı geçiyorsa varış karesinin kartının satırları: adım satırı (<see cref="BeltSteps"/>), ardından
-        /// <paramref name="second"/> (çıkışta <see cref="ExitRow"/>) ya da kuralın kısa sözü "bantta ok yönü bedava"; kişi orada beklerse makine
-        /// evresinde kaybedeceği can ya da ona dokunacak niyet ve geride kalma bugünkü yürüyüş satırlarının kuralıyla (<see cref="WalkRows"/>'un
-        /// kopyası; tasarımın E1'inde yok, veri). Yol bandı geçmiyorsa boş.
+        /// Ek5-S156 (a): seçili kişinin yolu bandı geçiyorsa varış karesinin kartının iki satırı: adım satırı (<see cref="BeltSteps"/>), ardından
+        /// <paramref name="second"/> (çıkışta <see cref="ExitRow"/>) ya da kuralın kısa sözü "bantta ok yönü bedava". Kişi orada beklerse makine
+        /// evresinde kaybedeceği can adım satırının sayısı ("−1"), ona dokunacak niyet satırın sonu (<see cref="WalkRows"/>'un kuralı; tasarımın
+        /// E1'inde yok, veri). Yol bandı geçmiyorsa boş.
         /// </summary>
         public static IEnumerable<RaidCardRow> BeltWalkRows(Baskin.BState B, Baskin.Unit u, int x, int y, RaidCardRow second)
         {
             var path = u == null ? null : Baskin.MovePath(B, u, x, y);
             string steps = BeltSteps(FreeSteps(B, path?.Select(p => new Vector2Int(p.X, p.Y)).ToList()));
             if (steps == null) yield break;
-            yield return Row("ic_boots_s", steps);
+            var walk = Row("ic_boots_s", steps);
+            if (Waits(B, u, x, y, out int damage, out var threat, out _) && (damage > 0 || threat != null))
+            {
+                walk.Icon = "ic_bolt_s";
+                if (damage > 0) walk.Value = Loc.F("−{0}", damage); else walk.Text = Loc.F("{0} · {1}", steps, IntentName(threat.Kind));
+            }
+            yield return walk;
             yield return second ?? Row("ic_eye_s", Loc.T("bantta ok yönü bedava"));
-            if (!Waits(B, u, x, y, out int damage, out var threat, out var end)) yield break;
-            if (damage > 0) yield return Row("ic_bolt_s", Loc.F("orada beklerse −{0}", damage));
-            else if (threat != null) yield return Row("ic_bolt_s", Loc.F("orada beklerse: {0}", IntentName(threat.Kind)));
         }
 
         /// <summary>
@@ -254,17 +313,18 @@ namespace Corrigible.Desk.Bridge
         }
 
         /// <summary>
-        /// Ek5-H1b düzeltmesi (doğrulayıcının 1. bulgusu): bandı geçerek çıkış karesine varanın kartında <see cref="ExitRow"/>'dan sonra bugünkü
-        /// çıkış kartının uyarıları (<c>RaidDataSource.InspectRows</c>'un çıkış dalıyla aynı kural): tahtada yatan düşenler ve yere düşmüş yük
-        /// (Ek5-S82 b, <see cref="FacilityRaidText.LeftBehindRow"/>), son uzman çıkarken yükü taşıyan köpek tahtadaysa yükün kaybı. İkisi de yoksa boş.
+        /// Ek5-H1b düzeltmesi (doğrulayıcının 1. bulgusu): bandı geçerek çıkış karesine varanın kartında <see cref="ExitRow"/>'un yerine bugünkü
+        /// çıkış kartının uyarıları, önemlisi önce (<c>RaidDataSource.InspectRows</c>'un çıkış dalıyla aynı kural): son uzman çıkarken yükü taşıyan
+        /// köpek tahtadaysa yükün kaybı, tahtada yatan düşenler ve yere düşmüş yük (Ek5-S82 b, <see cref="FacilityRaidText.LeftBehindRow"/>). İkisi
+        /// de yoksa boş.
         /// </summary>
         public static IEnumerable<RaidCardRow> ExitWarnings(Baskin.BState B, Baskin.Unit u)
         {
-            if (FacilityRaidText.LeftBehindRow(B) is RaidCardRow left) yield return left;
             var carrier = B.Carrier != 0 ? B.Units.FirstOrDefault(v => v.Id == B.Carrier) : null;
             bool last = !B.Units.Any(v => v != u && Baskin.IsSpecialist(v) && !v.Dead && (Baskin.OnBoard(v) || v.Cab));
             if (last && carrier != null && carrier != u && Baskin.OnBoard(carrier) && Baskin.IsDog(carrier))
                 yield return Row("ic_x_s", Loc.T("Köpek yükle kalırsa yük kaybedilir"));
+            if (FacilityRaidText.LeftBehindRow(B) is RaidCardRow left) yield return left;
         }
 
         static RaidCardRow Row(string icon, string text, bool good = false) => new RaidCardRow { Icon = icon, Text = text, Good = good };

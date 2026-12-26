@@ -51,15 +51,15 @@ namespace Corrigible.Desk.Bridge
             switch (kind)
             {
                 case "armor": return Loc.T("Kadrodaki birinin kartına bırak. Baskında kendiliğinden işler.");
-                case "kit_tek": return Loc.T("Kadrodaki birine ver. Hedefin yanına yürü, Sabotaj satırını seç, kareye tıkla.");
-                case "kit_emp": return Loc.T("Kadrodaki birine ver. EMP atışı satırını seç, en az iki kare ötedeki işarete tıkla.");
-                case "kit_ana": return Loc.T("Kadrodaki birine ver. Kanca satırını seç, hattaki işaretli kareye tıkla.");
-                case FacilityGear.Wire: return Loc.T("Satırına tıkla: önce tel, sonra kalas. Bitişik boş kareye kur; kalas daha çok hak harcar.");
-                case FacilityGear.Charge: return Loc.T("Duvarın yanına yürü, satırını seç, duvara tıkla. Arkasında dost olmasın.");
+                case "kit_tek": return Loc.T("Kadrodaki birine ver. Hedefin yanına yürü, Sabotaj kutusunu seç, kareye tıkla.");
+                case "kit_emp": return Loc.T("Kadrodaki birine ver. EMP atışı kutusunu seç, en az iki kare ötedeki işarete tıkla.");
+                case "kit_ana": return Loc.T("Kadrodaki birine ver. Kanca kutusunu seç, hattaki işaretli kareye tıkla.");
+                case FacilityGear.Wire: return Loc.T("Kutusuna tıkla: önce tel, sonra kalas. Bitişik boş kareye kur; kalas daha çok hak harcar.");
+                case FacilityGear.Charge: return Loc.T("Duvarın yanına yürü, kutusunu seç, duvara tıkla. Arkasında dost olmasın.");
                 case FacilityGear.Turret: return Loc.T("Bitişik boş kareye kur; senden öteye bakar. Hattına önce dost girerse ateş etmez.");
                 case FacilityGear.Decoy: return Loc.T("Bitişik boş kareye tıkla: o yöne yürür. Ekipten uzağa gönder.");
                 case FacilityGear.Winch: return Loc.T("Bitişik boş kareye kur; senden öteye bakar. Dostu da çeker.");
-                case FacilityGear.Clamp: return Loc.T("Makinenin yanına yürü, satırını seç, makineye tıkla. Sonraki tur onu sen oynatırsın.");
+                case FacilityGear.Clamp: return Loc.T("Makinenin yanına yürü, kutusunu seç, makineye tıkla. Sonraki tur onu sen oynatırsın.");
                 case FacilityGear.Dog: return Loc.T("Kadrodaki birine ver. Köpeği seç: Havla makineleri ona çeker, Getir yükü aldırır.");
                 default: return string.Empty;
             }

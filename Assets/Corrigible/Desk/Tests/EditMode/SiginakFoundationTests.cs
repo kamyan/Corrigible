@@ -1379,8 +1379,8 @@ namespace Corrigible.Desk.Tests
                     Assert.AreEqual(was, (float)root["_was_1_6"][key], 1e-5f, key + " Ek 4");
                     Assert.AreEqual(now, t.Number(key), 1e-5f, key);
                 }
-                foreach (var (key, hex) in new[] { ("board.base", "DADCD7"), ("board.rim", "5D676C"), ("board.side.color", "4A5257"), ("board.joints.color", "4A5054"),
-                             ("board.edgeStrip.color", "D3DADD"), ("board.labels.color", "EEF2F3") })
+                foreach (var (key, hex) in new[] { ("board.base", "7F898D"), ("board.rim", "4B545A"), ("board.side.color", "3A4146"), ("board.joints.color", "4A5054"),
+                             ("board.edgeStrip.color", "C3CBCF"), ("board.labels.color", "EEF2F3") })
                     Assert.AreEqual(hex, ColorUtility.ToHtmlStringRGB(t.Get(key)), key);
                 Assert.AreEqual(8 + 2 * t.Number("board.rimUnits"), t.Number("board.topSizeUnits"), 1e-5f, "dış ölçü = 8 + 2 · kenar");
                 Assert.AreEqual(t.Number("board.plates.sizeUnits[1]"), t.Number("board.bodyDropUnits"), 1e-6f, "gövdenin üstü plakanın altında");
@@ -1408,8 +1408,8 @@ namespace Corrigible.Desk.Tests
                     Assert.IsTrue(t.TryText(key, out var text), key); Assert.AreEqual(now, text, key);
                 }
                 Assert.IsTrue(t.TryText("light.ambient.probe", out var probe)); Assert.AreEqual("Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/Env/e5_baskin_ortam_sh.asset", probe);
-                Assert.AreEqual("E8EEF3", ColorUtility.ToHtmlStringRGB(t.Get("light.ambient.probeSource.hemiSky"))); Assert.AreEqual("2B2724", ColorUtility.ToHtmlStringRGB(t.Get("light.ambient.probeSource.hemiGround")));
-                Assert.AreEqual(0.5f, t.Number("light.ambient.probeSource.hemiIntensityThree"), 1e-6f, "three'nin HemisphereLight şiddeti (th_celik.js)");
+                Assert.AreEqual("BFD2E6", ColorUtility.ToHtmlStringRGB(t.Get("light.ambient.probeSource.hemiSky"))); Assert.AreEqual("1C1A1C", ColorUtility.ToHtmlStringRGB(t.Get("light.ambient.probeSource.hemiGround")));
+                Assert.AreEqual(0.62f, t.Number("light.ambient.probeSource.hemiIntensityThree"), 1e-6f, "yarımkürenin şiddeti (SonSalter_BaskinYenileme; hedef kareyle ölçüldü)");
                 // Ek5-B7 (Ek5-S15 a): ortamın içindeki ortalama envK; sahne token ÷ bu değeri taşır. Gradient'in renk tokenları değişmez (Ek5-I1b'den beri ışığa girmez,
                 // geri dönüş için durur; Baskin-ortamlari sayfası kendi donuk kopyasını okur)
                 Assert.AreEqual(0.35f, t.Number("light.ambient.gradientEnvK"), 1e-6f);
@@ -1418,7 +1418,7 @@ namespace Corrigible.Desk.Tests
 
                 // Ek5-B4 · son işlem (PROMPT_rev6_ek5.md §3.3; Ek5-V11: sahne/R01.json'un GTAO'su değil); sayfanın donuk kopyası = Ek 4 değeri.
                 // Bloom şiddeti Ek5-C7'de hedef karedeki lamba halesinden (0,32; PROMPT'un 0,16'sı three'nin beş katmanlı toplamı)
-                foreach (var (key, was, now) in new[] { ("post.exposureEV", 0.737f, 0.648f), ("post.bloom.intensity", 0.16f, 0.32f), ("post.bloom.scatter", 0.4f, 0.55f), ("post.ssao.intensity", 0.85f, 1f) })
+                foreach (var (key, was, now) in new[] { ("post.exposureEV", 0.737f, 0.648f), ("post.bloom.intensity", 0.16f, 0.52f), ("post.bloom.scatter", 0.4f, 0.62f), ("post.ssao.intensity", 0.85f, 1.05f) })
                 {
                     Assert.AreEqual(was, (float)root["_was_1_6"][key], 1e-5f, key + " Ek 4");
                     Assert.AreEqual(now, t.Number(key), 1e-5f, key);
@@ -1460,68 +1460,78 @@ namespace Corrigible.Desk.Tests
                         Assert.IsFalse(theme.colors.Any(c => Matches(c.key, p)) || theme.numbers.Any(n => Matches(n.key, p)) || theme.strings.Any(s => Matches(s.key, p)), theme.name + ": " + p + " temada kalmış");
                 }
                 Assert.AreEqual(8.9f, (float)root["_was_1_6"]["board.pagePitchUnits"], 1e-6f); Assert.AreEqual(1.743f, (float)root["_was_1_6"]["camera.diamondWidthOverHeight"], 1e-6f);
-                // Ek5-D2a · etiketler (PROMPT_rev6_ek5.md §3.6): Ek 5'in bütün değerleri yeni düğümde; iğneli bayrak kalktı. Prefab eşliği RaidLabelFocusTests'te
+                // Ek5-D2a · etiketler (PROMPT_rev6_ek5.md §3.6): Ek 5'in bütün değerleri yeni düğümde; iğneli bayrak kalktı. Prefab eşliği RaidLabelFocusTests'te.
+                // Parçanın etiketi, sıra kutusu ve hasar damgası SonSalter_BaskinYenileme'den (veri/hud_olculer.json › etiket, can, hasar)
                 foreach (var (key, now) in new[] { ("tag.heightPx", 32f), ("tag.radiusPx", 4f), ("tag.edge.width", 1.5f), ("tag.edgeSel.width", 2.4f), ("tag.leadWidthPx", 24f), ("tag.pipPx", 14f), ("tag.pipGapPx", 4f),
-                             ("tag.armorPx[0]", 13f), ("tag.armorWidthPx", 20f), ("tag.loadWidthPx", 24f), ("place.fontPx", 16f), ("place.letterSpacingPx", 1f), ("order.boxPx", 32f), ("order.frame.width", 2.2f),
-                             ("damage.boxPx[0]", 50f), ("damage.boxPx[1]", 34f), ("damage.fontPx", 22f), ("order.glowLinearK", 1f), ("damage.glowLinearK", 0.75f), ("guide.heightPx", 32f), ("guide.fontPx", 16f), ("guide.letterSpacingPx", 1.5f),
+                             ("tag.armorPx[0]", 13f), ("tag.armorWidthPx", 20f), ("tag.loadWidthPx", 24f), ("place.fontPx", 16f), ("place.letterSpacingPx", 1f), ("order.boxPx", 44f), ("order.fontPx", 25f), ("order.frame.width", 2.2f),
+                             ("unit.heightPx", 44f), ("unit.linePx", 5f), ("unit.pipPx", 18f), ("unit.pipGapPx", 5f), ("unit.pipStrokePx", 2.5f),
+                             ("damage.boxPx[0]", 78f), ("damage.boxPx[1]", 56f), ("damage.fontPx", 40f), ("damage.framePx", 3f), ("damage.seconds", 1.05f), ("damage.popSeconds", 0.09f), ("damage.settleSeconds", 0.2f),
+                             ("damage.start", 0.4f), ("damage.peak", 1.28f), ("damage.risePx", 26f), ("damage.fadeSeconds", 0.25f), ("order.glowLinearK", 1f), ("damage.glowLinearK", 0.75f), ("guide.heightPx", 32f), ("guide.fontPx", 16f), ("guide.letterSpacingPx", 1.5f),
                              // Ek5-D2b · bağlantı noktaları ve tepeler (sr7.js / sa8.js TOP; Ek 4'ün çapaları ve kapı alanları kalktı)
                              ("tag.iconPx", 26f), ("tag.leadCenterPx", 8f), ("guide.offsetPx[0]", 6f), ("guide.offsetPx[1]", 20f), ("anchors.pawnPx[0]", 0f), ("anchors.pawnPx[1]", 26f),
-                             ("anchors.machinePx[0]", 20f), ("anchors.machinePx[1]", 26f), ("anchors.buildingPx[1]", 16f), ("anchors.pawnHeight", 1.2f), ("anchors.dogHeight", 0.72f), ("anchors.robotHeight", 1.3f),
-                             ("anchors.droneHeight", 1.18f), ("anchors.armoredDroneHeight", 1.2f), ("anchors.mortarHeight", 0.95f), ("anchors.machineHeight", 1.05f), ("anchors.civilHeight", 1.2f), ("anchors.damageHeight", 1.1f) })
+                             ("anchors.machinePx[0]", 0f), ("anchors.machinePx[1]", 7f), ("anchors.buildingPx[1]", 22f), ("anchors.pawnHeight", 1.2f), ("anchors.dogHeight", 0.72f), ("anchors.robotHeight", 1.34f),
+                             ("anchors.droneHeight", 1.18f), ("anchors.armoredDroneHeight", 1.2f), ("anchors.mortarHeight", 1.09f), ("anchors.copierHeight", 1.26f), ("anchors.assemblerHeight", 1.17f), ("anchors.machineHeight", 1.05f), ("anchors.civilHeight", 1.2f), ("anchors.damageHeight", 1.1f) })
                     Assert.AreEqual(now, t.Number("labels.ek5." + key), 1e-6f, "labels.ek5." + key);
-                foreach (var (key, hex) in new[] { ("tag.fill", "1F2326"), ("tag.edge", "5B6469"), ("tag.edgeSel", "F5D646"), ("tag.ok", "3DD68C"), ("tag.ai", "EF4B3C"), ("tag.obj", "F0A830"), ("tag.civ", "5AA2F0"), ("place.kinds.civ", "5AA2F0"), ("place.kinds.copy", "E3AE74"), ("place.copyEdge", "B5651D") })
+                foreach (var (key, hex) in new[] { ("tag.fill", "1F2326"), ("tag.edge", "5B6469"), ("tag.edgeSel", "F5D646"), ("tag.ok", "3DD68C"), ("tag.ai", "EF4B3C"), ("tag.obj", "F0A830"), ("tag.civ", "5AA2F0"), ("place.kinds.civ", "5AA2F0"), ("place.kinds.copy", "E3AE74"), ("place.copyEdge", "B5651D"),
+                             ("unit.fill", "141A1C"), ("unit.team", "87E7AB"), ("unit.machine", "FF5C4A"), ("unit.shield", "D7DEDF"), ("order.ink", "1A0705"), ("damage.fill", "D8301F"), ("damage.ink", "FFFFFF") })
                     Assert.AreEqual(hex, ColorUtility.ToHtmlStringRGB(t.Get("labels.ek5." + key)), "labels.ek5." + key);
                 Assert.AreEqual(60f, (float)root["_was_1_6"]["labels.rev6.flag"]["needleToPx"] - (float)root["_was_1_6"]["labels.rev6.flag"]["needleFromPx"], 1e-6f, "iğne 60 px'ti");
+                Assert.AreEqual(t.Number("labels.ek5.unit.heightPx"), t.Number("labels.ek5.order.boxPx"), 1e-6f, "sıra kutusu etiketin boyunda"); Assert.AreEqual(t.Number("labels.ek5.order.boxPx") / 2, t.Number("labels.ek5.order.sidePx"), 1e-6f, "kutu etiketin soluna yapışık");
                 Assert.AreEqual(-36f, (float)root["_was_1_6"]["labels.rev6.anchors"]["pawnPx"][1], 1e-6f); Assert.AreEqual(8, ((JObject)root["_was_1_6"]["labels.rev6.anchors"]["doors"]).Count, "kapı etiketleri");
                 // Ek5-D3 · niyet okları (PROMPT_rev6_ek5.md §3.6; sr7.js, sa8.js intent()); sahnedeki kopyası RaidLabelFocusTests'te, çizimi RaidIntentLayerTests'te
-                foreach (var (key, now) in new[] { ("canvasOrder", 9f), ("attack.under.width", 10f), ("attack.underAlpha", 0.92f), ("attack.line.width", 5.5f), ("attack.headPx", 22f), ("attack.headLeadPx", 11f), ("shield.under.width", 10f),
+                foreach (var (key, now) in new[] { ("canvasOrder", 9f), ("attack.halfPx[0]", 5.4f), ("attack.halfPx[1]", 12f), ("attack.headPx", 28f), ("attack.headHalfPx", 17.5f), ("push.halfPx[0]", 6f), ("push.halfPx[1]", 14f), ("shield.under.width", 10f),
                              ("shield.underAlpha", 0.92f), ("shield.line.width", 5.5f), ("shield.headPx", 22f), ("shield.headLeadPx", 11f), ("copy.dotStepPx", 14f), ("copy.dotOuterPx", 6f), ("copy.dotInnerPx", 3.8f),
                              ("copy.headPx[0]", 27f), ("copy.headPx[1]", 20f), ("copy.headLeadPx[0]", 12f), ("copy.headLeadPx[1]", 10f), ("trimStartPx", 30f), ("trimEndPx", 14f), ("startHeight", 0.34f), ("endHeight", 0.06f),
-                             ("pointHeight", 0.3f), ("curvePx", 80f), ("segments", 24f), ("curve.drone", 0.5f), ("curve.mortar", 1.3f), ("curve.other", 0f), ("fadedAlpha", 0.36f), ("fadedLinearK", 1.1f), ("fadedUnderLinearK", 0.35f), ("fadedUnitHeadLinearK", 0.5f), ("beamGlowLinearK", 0.5f), ("beam.width", 20f), ("beamAlpha", 0.55f),
+                             ("pointHeight", 0.3f), ("curvePx", 80f), ("segments", 24f), ("curve.drone", 0.5f), ("curve.mortar", 2.4f), ("curve.other", 0f), ("fadedAlpha", 0.36f), ("fadedLinearK", 1.1f), ("fadedUnderLinearK", 0.35f), ("fadedUnitHeadLinearK", 0.5f), ("beamGlowLinearK", 0.5f), ("beam.width", 20f), ("beamAlpha", 0.55f),
                              ("beamGlowBlurPx", 16f), ("cancel.width", 4f), ("cancelHalfPx", 13f), ("cancelDashPx[0]", 5f), ("cancelDashPx[1]", 3f) })
                     Assert.AreEqual(now, t.Number("intents.ek5." + key), 1e-6f, "intents.ek5." + key);
-                foreach (var (key, hex) in new[] { ("attack.under", "FFFFFF"), ("attack.line", "EF4B3C"), ("shield.line", "854005"), ("copy.under", "FFFFFF"), ("copy.color", "854005"), ("beam", "F5D646"), ("beamGlow", "F5D646"), ("cancel", "6FA6FF") })
+                foreach (var (key, hex) in new[] { ("attack.color", "E8402E"), ("attack.edge", "F4EAD8"), ("push.color", "2F8FE0"), ("shield.line", "854005"), ("copy.under", "FFFFFF"), ("copy.color", "854005"), ("beam", "F5D646"), ("beamGlow", "F5D646"), ("cancel", "6FA6FF") })
                     Assert.AreEqual(hex, ColorUtility.ToHtmlStringRGB(t.Get("intents.ek5." + key)), "intents.ek5." + key);
                 Assert.AreEqual(20f, (float)root["_was_1_6"]["intents.rev6"]["headPx"], 1e-6f, "Ek 4'ün değerleri _was_1_6'da");
-                // Ek5-E2a · çelik panel (PROMPT_rev6_ek4.md §6.4 "Panel dili"; th_celik.js U.panel, ui7.js'in şeridi); çizimi SteelPanelGraphicTests'te
-                foreach (var (key, now) in new[] { ("radiusPx", 6f), ("edge.width", 1.5f), ("edgeSel.width", 2.6f), ("edgePathInsetPx", 0.75f), ("highlightPx", 1f), ("highlightInsetPx", 6f), ("highlightYPx", 2.5f), ("shadowBlurPx", 16f),
-                             ("shadowOffsetYPx", 5f), ("screw.radiusPx", 3.6f), ("screw.insetPx", 9f), ("screw.slotWidthPx", 1.2f), ("screw.slotHalfPx[0]", 2.6f), ("screw.slotHalfPx[1]", 1.2f), ("strip.widthPx", 5f), ("strip.insetYPx", 8f) })
+                // SonSalter_BaskinYenileme PROMPT §5 (veri/hud_olculer.json) · panel: düz koyu yüzey, solda türünün çizgisi; çizimi SteelPanelGraphicTests'te
+                foreach (var (key, now) in new[] { ("radiusPx", 0f), ("shadowBlurPx", 30f), ("shadowOffsetYPx", 10f), ("edgeSel.width", 2.6f), ("strip.widthPx", 5f) })
                     Assert.AreEqual(now, t.Number("hud.ek5.panel." + key), 1e-6f, "hud.ek5.panel." + key);
-                foreach (var (key, rgba) in new[] { ("fill.top", "33393DFF"), ("fill.bottom", "25292CFF"), ("edge", "4C555AFF"), ("edgeSel", "F5D646FF"), ("highlight", "FFFFFF14"), ("shadow", "0000008C"), ("screw.color", "6B7378FF"),
-                             ("screw.slot", "00000099"), ("strip.guide", "F5D646FF"), ("strip.alert", "EF4B3CFF") })
+                foreach (var (key, rgba) in new[] { ("fill", "141A1CFF"), ("shadow", "00000073"), ("edgeSel", "F5D646FF"), ("strip.team", "87E7ABFF"), ("strip.ai", "FF5C4AFF"), ("strip.selected", "F5D646FF"), ("strip.neutral", "A9B3B2FF") })
                     Assert.AreEqual(rgba, ColorUtility.ToHtmlStringRGBA(t.Get("hud.ek5.panel." + key)), "hud.ek5.panel." + key);
-                // Ek5-E2b · çelik parçalar (th_celik.js U.key, cell, go; ui7.js'in tur hücreleri), çizimi SteelPanelGraphicTests'te; açık yazı malzemesi SteelTextInkTests'te
-                foreach (var (key, now) in new[] { ("key.radiusPx", 3f), ("key.edge.width", 1.2f), ("key.edgePathInsetPx", 0.6f), ("cell.radiusPx", 3f), ("cell.past.width", 1.5f), ("cell.next.width", 2f), ("cell.last.width", 2f), ("cell.dashPx[0]", 5f),
-                             ("cell.dashPx[1]", 4f), ("go.radiusPx", 7f), ("go.edge.width", 2f), ("go.edgePathInsetPx", 1f), ("go.glowBlurPx", 22f) })
+                // Çelik geçişi, çerçeve, perçin, tur hücreleri, evre rozeti, tuş yazıları ve ayrı SIRA düğmesi kalktı: ne dosyada ne temada
+                foreach (var gone in new[] { "panel.edge", "panel.highlight", "panel.screw", "cell", "chip", "order", "go.edge", "go.glow", "go.screw", "turn.chip", "turn.mark", "buttons.orders", "end.key", "end.en", "machines.hint" })
+                {
+                    Assert.IsNull(At("hud.ek5." + gone), "hud.ek5." + gone + " dosyada kalmış"); Assert.IsFalse(Has("hud.ek5." + gone), "hud.ek5." + gone + " temada kalmış");
+                }
+                // Onay panellerinin tuş başlığı (Ek5-E2b; gösterilmez, RaidKeyCaps) ve yeşil düğme (hud_olculer › emir); çizimleri SteelPanelGraphicTests'te
+                foreach (var (key, now) in new[] { ("key.radiusPx", 3f), ("key.edge.width", 1.2f), ("key.edgePathInsetPx", 0.6f) })
                     Assert.AreEqual(now, t.Number("hud.ek5." + key), 1e-6f, "hud.ek5." + key);
-                foreach (var (key, rgba) in new[] { ("key.fill", "1B1F22FF"), ("key.edge", "5B6469FF"), ("cell.past", "5D676CFF"), ("cell.current", "E9EDEBFF"), ("cell.here", "3B6FD0FF"), ("cell.next", "6FA6FFFF"), ("cell.last", "EF4B3CFF"),
-                             ("cell.currentLast", "EF4B3CFF"), ("go.fill.top", "46DD95FF"), ("go.fill.bottom", "1FA868FF"), ("go.edge", "0E5A36FF"), ("go.glow", "3DD68C73"), ("go.screw.color", "0E5A36FF") })
+                foreach (var (key, rgba) in new[] { ("key.fill", "1B1F22FF"), ("key.edge", "5B6469FF"), ("go.fill.top", "45DB94FF"), ("go.fill.bottom", "22AE6DFF") })
                     Assert.AreEqual(rgba, ColorUtility.ToHtmlStringRGBA(t.Get("hud.ek5." + key)), "hud.ek5." + key);
-                // Ek5-E3 · TUR paneli (ui7.js), yerleşimi RaidTurnPanelTests'te
-                foreach (var (key, now) in new[] { ("turn.atPx[0]", 16f), ("turn.atPx[1]", 16f), ("turn.heightPx", 116f), ("turn.minWidthPx", 250f), ("turn.cellsXPx", 108f), ("turn.cellsYPx", 70f), ("turn.padRightPx", 14f), ("turn.stepPx", 31f),
-                             ("turn.stepManyPx", 26f), ("turn.manyAbove", 8f), ("turn.gapPx", 5f), ("turn.label.font[2]", 14f), ("turn.label.font[3]", 2f), ("turn.number.font[2]", 34f), ("turn.digit.font[2]", 15f), ("turn.chip.font[2]", 15f),
-                             ("turn.chip.font[3]", 1.5f), ("turn.chip.heightPx", 30f), ("turn.chip.padPx", 44f), ("turn.mark.heightPx", 3.5f), ("turn.mark.heightCurrentPx", 5f), ("turn.mark.pastAlpha", 0.4f), ("chip.radiusPx", 4f), ("chip.edgeWidthPx", 1.5f), ("chip.markPx", 10f) })
+                // Mürekkepler (hud_olculer › murekkep)
+                foreach (var (key, rgba) in new[] { ("ink.ink", "F3EBE1FF"), ("ink.ink2", "D9D3C8FF"), ("ink.mute", "A9B3B2FF"), ("ink.ai", "FF7A69FF"), ("ink.ok", "87E7ABFF"), ("ink.go", "06271AFF") })
+                    Assert.AreEqual(rgba, ColorUtility.ToHtmlStringRGBA(t.Get("hud.ek5." + key)), "hud.ek5." + key);
+                // TUR paneli (hud_olculer › tur), yerleşimi RaidTurnPanelTests'te
+                foreach (var (key, now) in new[] { ("turn.atPx[0]", 16f), ("turn.atPx[1]", 22f), ("turn.sizePx[0]", 420f), ("turn.sizePx[1]", 106f), ("turn.label.xPx", 27f), ("turn.label.font[2]", 16f), ("turn.label.font[3]", 2.6f),
+                             ("turn.number.xPx", 27f), ("turn.number.font[2]", 66f), ("turn.phase.xPx", 117f), ("turn.phase.font[2]", 25f), ("turn.box.xPx", 117f), ("turn.box.yPx", 56f), ("turn.box.sizePx[0]", 53f), ("turn.box.sizePx[1]", 36f),
+                             ("turn.box.gapPx", 6f), ("turn.box.font[2]", 18f), ("turn.event.fillAlpha", 0.26f), ("turn.event.barPx", 4f), ("turn.event.iconPx", 22f) })
                     Assert.AreEqual(now, t.Number("hud.ek5." + key), 1e-6f, "hud.ek5." + key);
-                foreach (var (key, rgba) in new[] { ("ink.ink", "E9EDEBFF"), ("ink.mute", "8A959AFF"), ("turn.digit.current", "14181AFF"), ("turn.digit.currentLast", "FFFFFFFF"), ("chip.yours.ink", "3DD68CFF"), ("chip.yours.fill", "3DD68C1F"),
-                             ("chip.machines.ink", "EF4B3CFF"), ("chip.machines.fill", "EF4B3C1F"), ("chip.last.ink", "EF4B3CFF"), ("chip.last.fill", "EF4B3C38"), ("chip.over.ink", "AEB8BCFF"), ("chip.over.fill", "FFFFFF0D") })
+                foreach (var (key, rgba) in new[] { ("turn.now.fill", "F3EBE1FF"), ("turn.now.ink", "14181AFF"), ("turn.next.fill", "F3EBE112"), ("turn.next.ink", "A9B3B2FF") })
                     Assert.AreEqual(rgba, ColorUtility.ToHtmlStringRGBA(t.Get("hud.ek5." + key)), "hud.ek5." + key);
-                // Ek5-E4 · sağ üst düğmeler ve SIRA (ui7.js), yerleşimi ve görünüşü RaidTopButtonsTests'te
-                foreach (var (key, now) in new[] { ("buttons.log.atPx[0]", 1504f), ("buttons.log.atPx[1]", 16f), ("buttons.log.sizePx[0]", 124f), ("buttons.log.sizePx[1]", 50f), ("buttons.rules.atPx[0]", 1636f), ("buttons.rules.sizePx[0]", 138f),
-                             ("buttons.retreat.atPx[0]", 1782f), ("buttons.retreat.sizePx[0]", 122f), ("buttons.label.font[2]", 15f), ("buttons.key.rightPx", 36f), ("buttons.key.heightPx", 24f), ("buttons.key.minWidthPx", 24f), ("buttons.key.padPx", 12f),
-                             ("buttons.key.font[2]", 14f), ("buttons.badge.radiusPx", 11f), ("buttons.badge.font[2]", 14f), ("buttons.orders.atPx[0]", 1708f), ("buttons.orders.atPx[1]", 76f), ("buttons.orders.sizePx[0]", 196f),
-                             ("buttons.orders.sizePx[1]", 46f), ("buttons.orders.mark.sizePx", 20f), ("buttons.orders.digit.font[2]", 15f), ("buttons.orders.label.font[2]", 16f), ("buttons.orders.label.font[3]", 2f), ("buttons.orders.key.rightPx", 52f) })
+                // Sağ üstteki dört düğme (hud_olculer › ustDugme), yerleşimi ve görünüşü RaidTopButtonsTests'te; key onay panellerinin
+                foreach (var (key, now) in new[] { ("buttons.rightPx", 16f), ("buttons.yPx", 22f), ("buttons.sizePx[0]", 84f), ("buttons.sizePx[1]", 84f), ("buttons.gapPx", 8f), ("buttons.icon.sizePx", 34f), ("buttons.label.font[2]", 15f),
+                             ("buttons.badge.sizePx", 26f), ("buttons.badge.overPx", 8f), ("buttons.badge.font[2]", 15f), ("buttons.key.rightPx", 36f), ("buttons.key.heightPx", 24f), ("buttons.key.minWidthPx", 24f), ("buttons.key.padPx", 12f),
+                             ("buttons.key.font[2]", 14f) })
                     Assert.AreEqual(now, t.Number("hud.ek5." + key), 1e-6f, "hud.ek5." + key);
-                foreach (var (key, rgba) in new[] { ("badge.fill", "EF4B3CFF"), ("order.fill", "EF4B3CFF"), ("order.held", "F5D646FF"), ("buttons.retreat.ink", "EF4B3CFF"), ("buttons.badge.ink", "FFFFFFFF"), ("buttons.orders.digit.ink", "FFFFFFFF"),
-                             ("buttons.orders.digit.held", "14181AFF"), ("buttons.orders.heldInk", "F5D646FF") })
+                foreach (var (key, rgba) in new[] { ("badge.fill", "FF5C4AFF"), ("buttons.badge.ink", "FFFFFFFF"), ("buttons.ink", "D9D3C8FF"), ("buttons.held", "F5D646FF"), ("buttons.retreat.ink", "FF7A69FF") })
                     Assert.AreEqual(rgba, ColorUtility.ToHtmlStringRGBA(t.Get("hud.ek5." + key)), "hud.ek5." + key);
-                // Ek5-E7 · Geri al, EMRİ İLET ve makine paneli (ui7.js), yerleşimi ve görünüşü RaidCommandTests'te
-                foreach (var (key, now) in new[] { ("undo.atPx[0]", 1504f), ("undo.atPx[1]", 976f), ("undo.sizePx[0]", 116f), ("undo.sizePx[1]", 88f), ("undo.icon.atPx[0]", 44f), ("undo.icon.atPx[1]", 27f), ("undo.label.baselinePx", 70f), ("undo.label.font[2]", 17f),
-                             ("end.atPx[0]", 1632f), ("end.atPx[1]", 976f), ("end.sizePx[0]", 272f), ("end.sizePx[1]", 88f), ("end.label.xPx", 22f), ("end.label.baselinePx", 56f), ("end.label.font[2]", 26f), ("end.key.rightPx", 20f), ("end.key.yPx", 36f),
-                             ("end.key.heightPx", 24f), ("end.key.padPx", 14f), ("end.key.font[2]", 14f), ("end.en.gapPx", 14f), ("end.en.keyYPx", 10f), ("end.en.baselinePx", 66f), ("end.liftPx", 2f), ("machines.title.baselinePx", 42f),
-                             ("machines.title.font[2]", 19f), ("machines.hint.baselinePx", 68f), ("machines.hint.font[2]", 14f), ("go.enter.edgeWidthPx", 1.6f) })
+                // Geri al, EMRİ İLET ve makine paneli (hud_olculer › geriAl, emir, makineler), yerleşimi ve görünüşü RaidCommandTests'te
+                foreach (var (key, now) in new[] { ("undo.atPx[0]", 400f), ("undo.atPx[1]", 16f), ("undo.sizePx[0]", 104f), ("undo.sizePx[1]", 104f), ("undo.icon.sizePx", 40f), ("undo.label.font[2]", 16f), ("undo.offAlpha", 0.42f),
+                             ("end.atPx[0]", 16f), ("end.atPx[1]", 16f), ("end.sizePx[0]", 372f), ("end.sizePx[1]", 104f), ("end.label.xPx", 26f), ("end.label.font[2]", 35f), ("end.sub.xPx", 27f), ("end.sub.font[2]", 17f), ("end.enter.rightPx", 20f),
+                             ("end.enter.sizePx", 50f), ("end.pressed.scale", 0.97f), ("end.pressed.light", 1.22f), ("machines.atPx[0]", 16f), ("machines.atPx[1]", 16f), ("machines.sizePx[0]", 488f), ("machines.sizePx[1]", 104f),
+                             ("machines.title.xPx", 27f), ("machines.title.font[2]", 27f), ("machines.count.rightPx", 20f), ("machines.count.font[2]", 22f), ("machines.slice.xPx", 27f), ("machines.slice.yPx", 55f), ("machines.slice.heightPx", 30f),
+                             ("machines.slice.gapPx", 7f) })
                     Assert.AreEqual(now, t.Number("hud.ek5." + key), 1e-6f, "hud.ek5." + key);
-                foreach (var (key, rgba) in new[] { ("ink.go", "06271AFF"), ("go.enter.edge", "06271ABF"), ("ink.off", "5D676CFF") })
+                foreach (var (key, rgba) in new[] { ("machines.fill", "180C0BFF"), ("machines.title.ink", "FF8573FF"), ("machines.slice.now", "FF5C4AFF"), ("machines.slice.done", "F3EBE124"), ("machines.slice.next", "FF5C4A33") })
                     Assert.AreEqual(rgba, ColorUtility.ToHtmlStringRGBA(t.Get("hud.ek5." + key)), "hud.ek5." + key);
+                // Sağ alt köşenin üç kutusu aynı boyda ve kenarda; makine paneli iki düğmenin toplam eninde. KURALLAR kartı düğmelerin üst kenarını geçmez
+                Assert.AreEqual(t.Number("hud.ek5.undo.atPx[0]") + t.Number("hud.ek5.undo.sizePx[0]"), t.Number("hud.ek5.machines.atPx[0]") + t.Number("hud.ek5.machines.sizePx[0]"), 1e-4f, "makine paneli Geri al'ın sol kenarına kadar");
+                Assert.AreEqual(1080 - t.Number("hud.ek5.end.atPx[1]") - t.Number("hud.ek5.end.sizePx[1]"), t.Number("hud.ek5.rules.maxBottomPx"), 1e-4f, "kuralların alt sınırı EMRİ İLET'in üst kenarı");
                 // Ek5-E12a · sonucun karartması (PROMPT_rev6_ek5.md §3.3; sr7.js:16–17), çizimi ve yeri RaidOutcomeDimTests'te
                 foreach (var (key, now) in new[] { ("canvasOrder", 8f), ("alpha", 0.72f), ("radiusPx", 340f), ("stops[0][0]", 0f), ("stops[0][1]", 1f), ("stops[1][0]", 0.55f), ("stops[1][1]", 0.85f), ("stops[2][0]", 1f), ("stops[2][1]", 0f),
                              ("glow.alpha", 0.16f), ("glow.radiusPx", 272f), ("point.outside", 0.1f), ("point.height", 0.6f), ("dimS", 0.4f), ("openS[0]", 0.1f), ("openS[1]", 0.4f) })

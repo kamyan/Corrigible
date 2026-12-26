@@ -52,7 +52,6 @@ namespace Corrigible.Game.Raid
         [Tooltip("Sivil sunucu (yazı, kenar ve simge).")] public Color civ = new Color32(0x5A, 0xA2, 0xF0, 0xFF);
         [Tooltip("Kopya dolabı: yazı ve kenar.")] public Color copyInk = new Color32(0xE3, 0xAE, 0x74, 0xFF);
         public Color copyEdge = new Color32(0xB5, 0x65, 0x1D, 0xFF);
-        [Tooltip("Sırası gelen kutunun rakamı.")] public Color activeInk = Color.white;
         public Color orderGlowColor = new Color(0.937f, 0.294f, 0.235f, 0.75f);
         public Color damageGlowColor = new Color(0.937f, 0.294f, 0.235f, 0.6f);
         [Tooltip("Rehber sekmesi.")] public Color guideColor = new Color32(0xF5, 0xD6, 0x46, 0xFF);
@@ -63,6 +62,17 @@ namespace Corrigible.Game.Raid
         public float doneLinearK = 1.8f;
         [Tooltip("Kırmızı parıltı: sırası gelen kutu (açık plakanın üstünde) ve hasar kutusu (koyu parçaların üstünde açılır; daha küçük üs).")]
         public float glowLinearK = 1, damageGlowLinearK = 0.75f;
+
+        [Header("Parça etiketi (labels.ek5.unit; SonSalter_BaskinYenileme veri/hud_olculer.json › etiket)")]
+        [Tooltip("IBM Plex Mono 700: sıra rakamı ve hasar damgası.")] public TMP_FontAsset boldFont;
+        [Tooltip("Damganın açık yazısının ince malzemesi (RaidTheme.steelText); koyu rakam fontun kendisiyle.")] public Material boldLightText;
+        [Tooltip("Düz yüzey (alfası doğrusal karışımda).")] public Color unitFill = new Color(0x14 / 255f, 0x1A / 255f, 0x1C / 255f, 0.985f);
+        public Color teamColor = new Color32(0x87, 0xE7, 0xAB, 0xFF), machineColor = new Color32(0xFF, 0x5C, 0x4A, 0xFF);
+        [Tooltip("Boş can karesi (yüzeyin üstünde karışmış hâli) ve zırh kalkanı.")] public Color unitEmpty = new Color32(0x4E, 0x50, 0x4F, 0xFF), unitShield = new Color32(0xD7, 0xDE, 0xDF, 0xFF);
+        [Tooltip("Boy; can karesi, arası, boş karenin kenarı; soldan ve sağdan pay; ekibin sol çizgisi.")]
+        public float unitHeight = 44, unitPip = 18, unitPipGap = 5, unitPipStroke = 2.5f, unitPad = 10, unitTail = 8, unitLine = 5;
+        [Tooltip("Zırh kalkanı ile yük çantası: boyu ve ayrılan yer.")] public Vector2 unitArmor = new Vector2(17, 22);
+        public float unitArmorWidth = 25, unitLoadPixels = 22, unitLoadWidth = 30;
 
         [Header("Etiket (tag; px)")]
         public float height = 32, edgeMargin = 1, shadowMargin = 16, shadowOffsetY = 2;
@@ -85,20 +95,25 @@ namespace Corrigible.Game.Raid
         public float letterSpacing = 1, placeBaseline = 6, placePad = 12, placeIcon = 28, placeIconCenter = 22, placePip = 12, placePipStep = 16, placePipLead = 8;
 
         [Header("Sıra kutusu (orderBox; px)")]
-        public float orderBox = 32;
-        public float orderPixels = 20, orderBaseline = 7, orderShadowMargin = 16, orderGlowMargin = 36;
+        public float orderBox = 44;
+        [Tooltip("Kırmızı kutunun rakamı.")] public Color orderInk = new Color32(0x1A, 0x07, 0x05, 0xFF);
+        public float orderPixels = 25, orderBaseline = 9, orderShadowMargin = 16, orderGlowMargin = 36;
         [Tooltip("Oynamış kutunun rakamındaki çizgi (uçları yuvarlak: iki yanda yarım kalınlık taşar).")]
         public Vector2 strike = new Vector2(-10, 10);
         public float strikeY = 1, strikeWidth = 2;
         [Range(0, 1)] public float doneBoxAlpha = 0.55f, doneTextAlpha = 0.75f;
         [Tooltip("Kutunun ortası bağlantı noktasının bu kadar üstünde (etiketsiz kutu).")] public float orderLift = 24;
-        [Tooltip("Kutunun ortası etiketin sol kenarının bu kadar solunda (etikete bitişik kutu).")] public float orderSide = 22;
+        [Tooltip("Kutunun ortası etiketin sol kenarının bu kadar solunda (etikete yapışık kutu; ikisi birlikte ortalanır).")] public float orderSide = 22;
         [Tooltip("İki etiket arası boşluk: durum yazısı (UYANDI / GELDİ) kutunun solunda, aynı karenin yazıları üst üste (tasarımda yok).")] public float labelGap = 5;
 
-        [Header("Hasar kutusu (dmg; px)")]
-        public Vector2 damageBox = new Vector2(50, 34);
-        [Tooltip("Kutunun ortası çapadan sağa ve yukarı.")] public Vector2 damageOffset = new Vector2(60, 19);
-        public float damagePixels = 22, damageBaseline = 8, damageGlowMargin = 28;
+        [Header("Hasar damgası (labels.ek5.damage; px, sn)")]
+        public Vector2 damageBox = new Vector2(78, 56);
+        [Tooltip("Kutunun ortası çapadan sağa ve yukarı.")] public Vector2 damageOffset = new Vector2(0, 27);
+        public Color damageFill = new Color32(0xD8, 0x30, 0x1F, 0xFF), damageInk = Color.white, damageFrame = new Color32(0xFC, 0xE1, 0xD6, 0xFF);
+        public float damagePixels = 40, damageBaseline = 15, damageFramePixels = 3;
+        [Tooltip("Ömrü, tepe boyuna varışı, oturması ve sönmesi (sn); giriş ve tepe boyu; ömrü boyunca yükselişi (px).")]
+        public float damageSeconds = 1.05f, damagePopSeconds = .09f, damageSettleSeconds = .2f, damageFadeSeconds = .25f, damageStart = .4f, damagePeak = 1.28f, damageRise = 26;
+        [Tooltip("Kural hasarının parıltısının kenar payı.")] public float damageGlowMargin = 28;
 
         [Header("Rehber sekmesi (px)")]
         public float guideHeight = 32;

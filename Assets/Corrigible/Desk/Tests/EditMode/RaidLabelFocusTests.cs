@@ -36,14 +36,16 @@ namespace Corrigible.Desk.Tests
         // ---------------------------------------------------------------- tablonun satırları
 
         [Test]
-        public void PawnLabel_OnlyWhenSelectedHoveredOrHit()
+        public void PawnLabel_OnlyWhenHoveredOrHit_NotWhenSelected()
         {
             var f = Player;
             Assert.IsFalse(f.PawnLabel(Pawn, 4, 1), "boşta kapalı");
             f.ShowAllOrders = true;
             Assert.IsFalse(f.PawnLabel(Pawn, 4, 1), "Alt piyon etiketi açmaz");
             f = Player; f.SelectedUnit = Pawn;
-            Assert.IsTrue(f.PawnLabel(Pawn, 4, 1), "seçili");
+            Assert.IsFalse(f.PawnLabel(Pawn, 4, 1), "seçim açmaz: canı kişi kartında");
+            f.HoverTile = (4, 1);
+            Assert.IsTrue(f.PawnLabel(Pawn, 4, 1), "seçiliyken üstüne gelinmiş");
             Assert.IsFalse(f.PawnLabel(Mate, 4, 0), "öteki piyon kapalı");
             f = Player; f.HoverTile = (4, 1);
             Assert.IsTrue(f.PawnLabel(Pawn, 4, 1), "üstüne gelinmiş");
@@ -145,18 +147,19 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>Kartın imleci, seçimi ve evresi (Rev3CaptureSet.Scenario ile aynı) → açık piyon etiketleri, açık makine etiketleri (sıra
         /// numarası), etiketsiz sıra kutuları, bina etiketi. Beklenen: states7.js'in <c>show</c>'ları, <c>order</c>'ı ve <c>hoverObj</c>'u.
+        /// Piyon etiketleri SonSalter_BaskinYenileme'den: seçilinin etiketi yok (hedef/ekran_1, 2 ve 4), R02, R03, R06, R07 ve R08'de kapalı.
         /// R07: tasarım imleci E6'da (yol) gösterirken robotun etiketini de açar; tek imleçle ikisi birlikte olamaz, kural E6'dayken
         /// robotu kapalı tutar (Ek5-D7'ye not).</summary>
         static IEnumerable<TestCaseData> DesignCards()
         {
             yield return Card("R01", hover: (5, 4), machines: "1");
-            yield return Card("R02", selected: 'T', hover: (5, 3), pawns: "T", walk: true);
-            yield return Card("R03", selected: 'E', hover: (5, 4), pawns: "E", machines: "1", walk: true);
+            yield return Card("R02", selected: 'T', hover: (5, 3), walk: true);
+            yield return Card("R03", selected: 'E', hover: (5, 4), machines: "1", walk: true);
             yield return Card("R04", phase: Stage.Machines, active: 2, hit: 'E', pawns: "E", machines: "2");
             yield return Card("R05", hover: (6, 1), alt: true, bare: "1 2 3", place: true);
-            yield return Card("R06", selected: 'E', pawns: "E", walk: true);
-            yield return Card("R07", selected: 'E', hover: (4, 2), pawns: "E", walk: true);
-            yield return Card("R08", selected: 'A', pawns: "A", walk: true);
+            yield return Card("R06", selected: 'E', walk: true);
+            yield return Card("R07", selected: 'E', hover: (4, 2), walk: true);
+            yield return Card("R08", selected: 'A', walk: true);
             yield return Card("R09", phase: Stage.Over);
             yield return Card("R10", hover: (7, 4), machines: "2");
         }
@@ -480,14 +483,19 @@ namespace Corrigible.Desk.Tests
         [Test]
         public void LabelPrefab_SteelMatchesTheTokens()
         {
-            Assert.IsTrue(AssetDatabase.LoadAssetAtPath<RaidScreenLabel>(LabelPrefab).Steel, "çelik görünüş açık ve dokuları tam");
+            var prefab = AssetDatabase.LoadAssetAtPath<RaidScreenLabel>(LabelPrefab);
+            Assert.IsTrue(prefab.Steel, "çelik görünüş açık ve dokuları tam");
+            Assert.AreSame(DeskTheme.Active.plexMonoBold, prefab.Style.boldFont, "rakam ve damga: unit.boldFont"); Assert.IsNotNull(prefab.Style.boldLightText, "damganın açık yazısının malzemesi");
             Same("RaidScreenLabel.prefab steel ↔ labels.ek5", Block(LabelPrefab, "steel"), "labels.ek5.", new[]
             {
                 ("fillColor", "c", "tag.fill"), ("edgeColor", "c", "tag.edge"), ("selectedColor", "c", "tag.edgeSel"), ("shadowColor", "c", "tag.shadow"),
                 ("ink", "c", "tag.ink"), ("ink2", "c", "tag.ink2"), ("mute", "c", "tag.mute"), ("ok", "c", "tag.ok"), ("ai", "c", "tag.ai"), ("obj", "c", "tag.obj"),
-                ("civ", "c", "tag.civ"), ("copyInk", "c", "place.kinds.copy"), ("copyEdge", "c", "place.copyEdge"), ("activeInk", "c", "order.activeInk"), ("orderGlowColor", "c", "order.glow"), ("damageGlowColor", "c", "damage.glow"),
+                ("civ", "c", "tag.civ"), ("copyInk", "c", "place.kinds.copy"), ("copyEdge", "c", "place.copyEdge"), ("orderInk", "c", "order.ink"), ("orderGlowColor", "c", "order.glow"), ("damageGlowColor", "c", "damage.glow"),
                 ("guideColor", "c", "guide.fill"), ("guideInk", "c", "guide.ink"),
                 ("shadowLinearK", "n", "tag.shadowLinearK"), ("glowLinearK", "n", "order.glowLinearK"), ("damageGlowLinearK", "n", "damage.glowLinearK"), ("doneLinearK", "n", "order.doneLinearK"),
+                ("unitFill", "c", "unit.fill|unit.fillAlpha"), ("teamColor", "c", "unit.team"), ("machineColor", "c", "unit.machine"), ("unitEmpty", "c", "unit.empty"), ("unitShield", "c", "unit.shield"),
+                ("unitHeight", "n", "unit.heightPx"), ("unitPip", "n", "unit.pipPx"), ("unitPipGap", "n", "unit.pipGapPx"), ("unitPipStroke", "n", "unit.pipStrokePx"), ("unitPad", "n", "unit.padPx"),
+                ("unitTail", "n", "unit.tailPx"), ("unitLine", "n", "unit.linePx"), ("unitArmor", "v", "unit.armorPx"), ("unitArmorWidth", "n", "unit.armorWidthPx"), ("unitLoadPixels", "n", "unit.loadPx"), ("unitLoadWidth", "n", "unit.loadWidthPx"),
                 ("height", "n", "tag.heightPx"), ("edgeMargin", "n", "edgeMarginPx"), ("shadowMargin", "n", "tag.shadowMarginPx"), ("shadowOffsetY", "n", "tag.shadowOffsetYPx"),
                 ("leadPixels", "n", "tag.leadPx"), ("leadBaseline", "n", "tag.leadBaselinePx"), ("leadCenter", "n", "tag.leadCenterPx"), ("leadWidth", "n", "tag.leadWidthPx"), ("iconCenter", "n", "tag.iconCenterPx"),
                 ("iconPixels", "n", "tag.iconPx"), ("padLeft", "n", "tag.padLeftPx"), ("inset", "n", "tag.insetPx"),
@@ -502,6 +510,9 @@ namespace Corrigible.Desk.Tests
                 ("doneBoxAlpha", "n", "order.doneBoxAlpha"), ("doneTextAlpha", "n", "order.doneTextAlpha"), ("orderLift", "n", "order.liftPx"), ("orderSide", "n", "order.sidePx"),
                 ("labelGap", "n", "order.labelGapPx"), ("damageBox", "v", "damage.boxPx"), ("damageOffset", "v", "damage.offsetPx"), ("damagePixels", "n", "damage.fontPx"),
                 ("damageBaseline", "n", "damage.baselinePx"), ("damageGlowMargin", "n", "damage.glowMarginPx"),
+                ("damageFill", "c", "damage.fill"), ("damageInk", "c", "damage.ink"), ("damageFrame", "c", "damage.frame"), ("damageFramePixels", "n", "damage.framePx"), ("damageSeconds", "n", "damage.seconds"),
+                ("damagePopSeconds", "n", "damage.popSeconds"), ("damageSettleSeconds", "n", "damage.settleSeconds"), ("damageFadeSeconds", "n", "damage.fadeSeconds"), ("damageStart", "n", "damage.start"), ("damagePeak", "n", "damage.peak"),
+                ("damageRise", "n", "damage.risePx"),
                 ("guideHeight", "n", "guide.heightPx"), ("guidePad", "n", "guide.padPx"), ("guidePixels", "n", "guide.fontPx"), ("guideSpacing", "n", "guide.letterSpacingPx"),
                 ("guideBaseline", "n", "guide.baselinePx"), ("guideOffset", "v", "guide.offsetPx"),
             }, "steel");
@@ -511,8 +522,10 @@ namespace Corrigible.Desk.Tests
         public void IntentLayer_LookMatchesTheTokens() =>
             Same("Baskin RaidIntentLayer.look ↔ intents.ek5", Block(RaidScene, "look"), "intents.ek5.", new[]
             {
-                ("attack.underPixels", "n", "attack.under#0"), ("attack.under", "c", "attack.under|attack.underAlpha"), ("attack.linePixels", "n", "attack.line#0"), ("attack.line", "c", "attack.line"),
-                ("attack.headPixels", "n", "attack.headPx"), ("attack.headLead", "n", "attack.headLeadPx"),
+                ("attack.color", "c", "attack.color"), ("attack.edge", "c", "attack.edge"), ("attack.halfPixels", "v", "attack.halfPx"), ("attack.headPixels", "n", "attack.headPx"), ("attack.headHalf", "n", "attack.headHalfPx"), ("attack.headEdge", "n", "attack.headEdgePx"),
+                ("attack.trimStart", "n", "attack.trimStartPx"), ("attack.trimEnd", "n", "attack.trimEndPx"), ("attack.minLength", "n", "attack.minPx"), ("attack.flatScale", "v", "attack.flatScale"), ("attack.pointHeight", "n", "attack.pointHeight"),
+                ("push.color", "c", "push.color"), ("push.edge", "c", "push.edge"), ("push.halfPixels", "v", "push.halfPx"), ("push.headPixels", "n", "push.headPx"), ("push.headHalf", "n", "push.headHalfPx"), ("push.headEdge", "n", "push.headEdgePx"),
+                ("push.trimStart", "n", "push.trimStartPx"), ("push.trimEnd", "n", "push.trimEndPx"), ("push.minLength", "n", "push.minPx"), ("push.flatScale", "v", "push.flatScale"), ("push.pointHeight", "n", "push.pointHeight"),
                 ("shield.underPixels", "n", "shield.under#0"), ("shield.under", "c", "shield.under|shield.underAlpha"), ("shield.linePixels", "n", "shield.line#0"), ("shield.line", "c", "shield.line"),
                 ("shield.headPixels", "n", "shield.headPx"), ("shield.headLead", "n", "shield.headLeadPx"),
                 ("copy.step", "n", "copy.dotStepPx"), ("copy.outer", "n", "copy.dotOuterPx"), ("copy.inner", "n", "copy.dotInnerPx"), ("copy.under", "c", "copy.under"), ("copy.color", "c", "copy.color"),
@@ -523,16 +536,19 @@ namespace Corrigible.Desk.Tests
                 ("cancel", "c", "cancel"), ("cancelPixels", "n", "cancel#0"), ("cancelHalf", "n", "cancelHalfPx"), ("cancelDash", "n", "cancelDashPx#0"), ("cancelGap", "n", "cancelDashPx#1"), ("feather", "n", "featherPx"),
             });
 
+        /// <summary>Her çapa token'ının sahnede alanı, her alanın token'ı var (…Px kayma, …Height yükseklik; eşleme token'ların adından).</summary>
         [Test]
-        public void LabelPlacement_MatchesTheTokens() =>
-            Same("Baskin RaidBoard3D.labelPlacement ↔ labels.ek5.anchors", Block(RaidScene, "labelPlacement"), "labels.ek5.anchors.", new[]
-            {
-                ("pawn", "v", "pawnPx"), ("machine", "v", "machinePx"), ("building", "v", "buildingPx"), ("pawnHeight", "n", "pawnHeight"), ("dogHeight", "n", "dogHeight"),
-                ("robotHeight", "n", "robotHeight"), ("droneHeight", "n", "droneHeight"), ("armoredDroneHeight", "n", "armoredDroneHeight"), ("mortarHeight", "n", "mortarHeight"),
-                ("machineHeight", "n", "machineHeight"), ("civilHeight", "n", "civilHeight"), ("damageHeight", "n", "damageHeight"),
-            });
+        public void LabelPlacement_MatchesTheTokens()
+        {
+            var map = ((JObject)Token("labels.ek5.anchors")).Properties().Select(p => p.Name).Where(n => !n.StartsWith("_"))
+                .Select(n => n.EndsWith("Px") ? (n.Substring(0, n.Length - 2), "v", n) : (n, "n", n)).ToArray();
+            Assert.Greater(map.Length, 11, "çapa token'ları");
+            Same("Baskin RaidBoard3D.labelPlacement ↔ labels.ek5.anchors", Block(RaidScene, "labelPlacement"), "labels.ek5.anchors.", map);
+        }
 
-        /// <summary>Ek5-D2b: her makine türünün tepesi tasarımın TOP'undan (sa8.js; sayılar elle), tür simgesi sa8.js'in MICO'sundan.</summary>
+        /// <summary>Ek5-D2b: her makine türünün tepesi tasarımın TOP'undan (sa8.js; sayılar elle), tür simgesi sa8.js'in MICO'sundan. Yeni modeli (SonSalter_BaskinYenileme)
+        /// tasarımın tepesine 3 px'ten yakın kalan bakım robotu, havan, çoğaltıcı ve montajcıda tepe modelden: gerçek boy + (3 + 22 − 7) / 81,25
+        /// (<c>RaidLabelVisibilityTests.LabelAnchors_ClearTheRealModels</c>).</summary>
         [Test]
         public void EveryMachineType_HasTheDesignsTopAndIcon()
         {
@@ -540,9 +556,9 @@ namespace Corrigible.Desk.Tests
             var lib = AssetDatabase.LoadAssetAtPath<RaidPieceLibrary>("Assets/Corrigible/Settings/RaidPieceLibrary.asset");
             var expected = new Dictionary<string, (float top, string icon)>
             {
-                ["bakim"] = (1.3f, "wrench"), ["dron"] = (1.18f, "drone"), ["zdron"] = (1.2f, "armor"), ["kalkan"] = (1.2f, "shield"), ["kirag"] = (1.18f, "frost"), ["itki"] = (1.18f, "drone"),
-                ["havan"] = (0.95f, "mortar"), ["alev"] = (1.05f, "flame"), ["bomba"] = (1.05f, "bomb"), ["cogalt"] = (1.05f, "copy"), ["kilit"] = (1.05f, "lock"), ["muhur"] = (1.05f, "seal"),
-                ["tampon"] = (1.05f, "buffer"), ["montaj"] = (1.05f, "gear"), ["capa"] = (1.05f, "anchor"),
+                ["bakim"] = (1.34f, "wrench"), ["dron"] = (1.18f, "drone"), ["zdron"] = (1.2f, "armor"), ["kalkan"] = (1.2f, "shield"), ["kirag"] = (1.18f, "frost"), ["itki"] = (1.18f, "drone"),
+                ["havan"] = (1.09f, "mortar"), ["alev"] = (1.05f, "flame"), ["bomba"] = (1.05f, "bomb"), ["cogalt"] = (1.26f, "copy"), ["kilit"] = (1.05f, "lock"), ["muhur"] = (1.05f, "seal"),
+                ["tampon"] = (1.05f, "buffer"), ["montaj"] = (1.17f, "gear"), ["capa"] = (1.05f, "anchor"),
             };
             CollectionAssert.AreEquivalent(Baskin.UnitTypes.Where(p => p.Value.Side == 'e').Select(p => p.Key), expected.Keys, "her makine türü");
             foreach (var (type, want) in expected.Select(p => (p.Key, p.Value)))

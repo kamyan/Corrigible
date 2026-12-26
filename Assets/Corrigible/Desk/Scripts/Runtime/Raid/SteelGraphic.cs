@@ -4,8 +4,8 @@ using UnityEngine.UI;
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Baskın HUD'unun çelik şekillerinin ortak tabanı (Ek5-E2a, E2b, E3): <see cref="SteelPanelGraphic"/> paneli, <see cref="SteelPartGraphic"/> tuş
-    /// başlığını, tur hücresini, evre çipini ve yeşil düğmeyi çizer.
+    /// Baskın HUD'unun şekillerinin ortak tabanı (Ek5-E2a, E2b, E3; SonSalter_BaskinYenileme §5): <see cref="SteelPanelGraphic"/> paneli,
+    /// <see cref="SteelPlateGraphic"/> düz kutuları, <see cref="SteelPartGraphic"/> öbür küçük parçaları (düğme, rozet, can karesi, damga…) çizer.
     /// <para>
     /// Dokusuzdur: şekilleri <see cref="RaidTheme.steelPanel"/> malzemesinin shader'ı uzaklıktan çizer, bütün değerler köşe verisindedir. Bu yüzden
     /// aynı tuvaldeki panel ve parçalar tek malzemeyle birlikte çizilir; mesh yalnız boy ya da durum değişince yeniden kurulur. Tuvalin TexCoord1–3
@@ -19,7 +19,7 @@ namespace Corrigible.Desk
         protected const float Body = 0, Shade = 1, Screw = 2, Outline = 3;
 
         const AdditionalCanvasShaderChannels Channels = AdditionalCanvasShaderChannels.TexCoord1 | AdditionalCanvasShaderChannels.TexCoord2 | AdditionalCanvasShaderChannels.TexCoord3;
-        const string ScrewKey = "hud.ek5.panel.screw.";
+        protected const string PanelFill = "hud.ek5.panel.fill";
 
         /// <summary>Temanın panel malzemesi; tema yoksa arayüzün kendi malzemesi (şekiller görünmez, düz dörtgen kalır).</summary>
         public override Material defaultMaterial
@@ -69,19 +69,6 @@ namespace Corrigible.Desk
             vh.AddTriangle(n, n + 1, n + 2); vh.AddTriangle(n + 2, n + 3, n);
         }
 
-        /// <summary>Köşelerdeki dört yarıklı vida (tasarımın <c>screws</c>'u): yeri, boyu ve yarığı <c>hud.ek5.panel.screw</c>'dan, rengi çağırandan.</summary>
-        protected void AddScrews(VertexHelper vh, RaidTheme t, Rect box, Color steel, float linearK)
-        {
-            float r = t.Number(ScrewKey + "radiusPx"), d = t.Number(ScrewKey + "insetPx");
-            var slot = Over(steel, t.Get(ScrewKey + "slot"));
-            var form = new Vector4(t.Number(ScrewKey + "slotWidthPx") / 2, t.Number(ScrewKey + "slotHalfPx[0]"), t.Number(ScrewKey + "slotHalfPx[1]"), Screw);
-            for (int i = 0; i < 4; i++)
-            {
-                var c = new Vector2(i % 2 == 0 ? box.xMin + d : box.xMax - d, i < 2 ? box.yMax - d : box.yMin + d);
-                Add(vh, new Rect(c.x - r, c.y - r, 2 * r, 2 * r), Feather, form, steel, slot, steel, linearK, 1);
-            }
-        }
-
         /// <summary>Çerçevenin kutudan taşan yarısı (yol kutunun <paramref name="inset"/> kadar içinde) ve kenar yumuşatma payı.</summary>
         protected static float EdgeMargin(float width, float inset) => Mathf.Max(0, width / 2 - inset) + Feather;
 
@@ -90,5 +77,11 @@ namespace Corrigible.Desk
 
         /// <summary>Yarı saydam rengin opak zemin üstündeki sonucu (tasarımın tuvali gibi sRGB'de).</summary>
         protected static Color Over(Color ground, Color ink) { var c = Color.Lerp(ground, ink, ink.a); c.a = 1; return c; }
+
+        /// <summary>Yarı saydam rengin panel yüzeyi üstündeki opak karşılığı: arayüz doğrusal uzayda karıştırır, tasarımın alfaları sRGB'dedir.</summary>
+        public static Color OnPanel(RaidTheme t, Color ink) => Over(t.Get(PanelFill), ink);
+
+        /// <summary><paramref name="ink"/>'in panel üstünde <paramref name="alpha"/> saydamlığındaki opak karşılığı (harcanan kutunun içi).</summary>
+        public static Color OnPanel(RaidTheme t, Color ink, float alpha) { ink.a *= alpha; return OnPanel(t, ink); }
     }
 }

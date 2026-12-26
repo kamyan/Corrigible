@@ -192,10 +192,11 @@ namespace Corrigible.Desk.Bridge
                 }
                 case Baskin.ActCharge:
                     o.Labels.Add(new MoveLabel { X = x, Y = y, Text = Loc.T("YIKILIR"), Color = "ink.green" });
-                    o.Rows.Add(Row("ic_x_s", Loc.T("Duvar kalıcı zemine döner"), true));
-                    if (fx.Any(f => f.K == "debris")) o.Rows.Add(Row("ic_bolt_s", Loc.T("Moloz: bir kare öteye 1 hasar")));
+                    // Kart iki satır gösterir: önce bedel ve sonuç; duvarın yıkılacağını tahtadaki etiket de söyler
                     // Aşama 10: çift cidar tek hamlede bedelini harcar (Core Baskin.DoubleWallCost; Delici şarjla az)
                     if (Baskin.IsDoubleWall(B, x, y)) o.Rows.Add(Row("ic_x_s", Loc.F("Çift cidar: {0} hak harcanır", Baskin.DoubleWallCost(B))));
+                    if (fx.Any(f => f.K == "debris")) o.Rows.Add(Row("ic_bolt_s", Loc.T("Moloz: bir kare öteye 1 hasar")));
+                    o.Rows.Add(Row("ic_x_s", Loc.T("Duvar kalıcı zemine döner"), true));
                     break;
                 case Baskin.ActTurret:
                 {
@@ -204,8 +205,8 @@ namespace Corrigible.Desk.Bridge
                     o.Labels.Add(new MoveLabel { X = x, Y = y, Text = Loc.F("TARET · {0} TUR", Baskin.DeviceTurnsFor(B, u)), Color = "ink.green" });
                     if (hit >= 0) o.Labels.Add(new MoveLabel { X = line[hit].X, Y = line[hit].Y, Text = Loc.F("−{0}", 1), Color = "sade.status.threat" });
                     o.Rows.Add(Row("ic_bolt_s", Loc.T("Her makine evresinin sonunda hattaki ilk makine −1"), true));
-                    o.Rows.Add(Row("ic_eye_s", Loc.F("Hat: {0} kare", line.Count)));
                     o.Rows.Add(Row("ic_x_s", Loc.T("Bu tur yetenek kullanılamaz")));
+                    o.Rows.Add(Row("ic_eye_s", Loc.F("Hat: {0} kare", line.Count)));
                     break;
                 }
                 case Baskin.ActDecoy:

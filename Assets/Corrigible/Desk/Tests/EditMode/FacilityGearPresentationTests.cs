@@ -257,7 +257,7 @@ namespace Corrigible.Desk.Tests
             var card = Card(source, new Vector2Int(m.X, m.Y));
             Assert.AreEqual(Loc.F("Tutsak · {0}", Baskin.UnitTypes["dron"].Name), card.Title);
             Assert.IsTrue(card.Rows.Any(r => r.Text == Loc.F("Kalan: {0} tur", FacilityGearText.CaptiveLeft(B, m))));
-            Assert.AreEqual("thumb_drone", card.Thumb);
+            Assert.AreEqual("thumb_dron", card.Thumb);
         }
 
         [Test]
@@ -328,9 +328,9 @@ namespace Corrigible.Desk.Tests
             var card = Card(source, new Vector2Int(g.X, g.Y));
             Assert.AreEqual(Baskin.UnitTypes["vinc"].Name, card.Title);
             Assert.AreEqual("thumb_winch", card.Thumb);
-            // Ek5-E6b: kartta CAN ile dört satır; aygıtın kendi satırlarından ilk üçü (yön, kalan çalışma, türün kuralı), kuranı ve bağışıklığı düşer
-            CollectionAssert.AreEqual(FacilityGearText.UnitRows(B, g).Select(r => r.Text).Take(3).ToArray(), card.Rows.Select(r => r.Text).ToArray());
-            Assert.AreEqual((1, RaidInspectText.MaxLines), (card.Max > 0 ? 1 : 0, card.Rows.Length + 1));
+            // Can başlığın yanındaki karelerde; kartta aygıtın ilk iki satırı (yön, kalan çalışma), türün kuralı, kuranı ve bağışıklığı düşer
+            CollectionAssert.AreEqual(FacilityGearText.UnitRows(B, g).Select(r => r.Text).Take(RaidInspectText.MaxLines).ToArray(), card.Rows.Select(r => r.Text).ToArray());
+            Assert.AreEqual((g.Hp, g.Max, RaidInspectText.MaxLines), (card.Hp, card.Max, card.Rows.Length)); Assert.Greater(card.Max, 0, "can kareleri");
             Assert.IsTrue(card.Rows.Any(r => r.Text == Loc.F("Yön: {0}", Loc.T("güney"))));
             var dog = AddDog(B, T.Slot, 6, 1);
             card = Card(source, new Vector2Int(dog.X, dog.Y));
@@ -430,7 +430,7 @@ namespace Corrigible.Desk.Tests
         /// <summary>
         /// Tesisin girişi, kaçış, ikmal (inceleme bulgusu 9): son uzmanın çıkış karesinde yükü köpek taşıyorsa zafer işareti yok, uyarı
         /// satırı "Köpek yükle kalırsa yük kaybedilir" (Core <c>FinishEscape</c>: köpek yükle tahtada kalırsa malzeme kaybedilir); yükü
-        /// uzman taşıyorsa zafer işareti, uyarı yok.
+        /// uzman taşıyorsa zafer işareti, uyarı yok. Kart iki satır: uyarı tahliyenin genel sözünün yerine geçer.
         /// </summary>
         [Test]
         public void ExitHover_LastSpecialist_DogCarriesCargo_Warns()
@@ -449,7 +449,15 @@ namespace Corrigible.Desk.Tests
             var warn = Loc.T("Köpek yükle kalırsa yük kaybedilir");
             var card = Card(source, new Vector2Int(exit.X, exit.Y));
             Assert.IsFalse(card.Win, "yük köpekteyken son çıkış zafer değil");
-            Assert.IsTrue(card.Rows.Any(r => r.Text == warn), string.Join(" | ", card.Rows.Select(r => r.Text)));
+            var texts = card.Rows.Select(r => r.Text).ToArray();
+            CollectionAssert.Contains(texts, warn, string.Join(" | ", texts));
+            Assert.IsFalse(texts.Any(t => t.StartsWith("Buradan çıkan uzman tahliye edilir")), "uyarı tahliyenin genel sözünün yerine: " + string.Join(" | ", texts));
+            // Yatan arkadaş da varsa iki satır iki uyarının, önce yük kaybı
+            Assert.IsNull(FacilityRaidText.LeftBehindRow(B), "kurulum: yerde kalan yok");
+            var lies = FreeNeighbor(B, spot, true, exit, near);
+            Put(E, lies.X, lies.Y); E.Out = false; MakeBody(E);
+            CollectionAssert.AreEqual(new[] { warn, Loc.F("Yerde kalan: {0}", FacilityMoveText.Who(E)) }, Card(source, new Vector2Int(exit.X, exit.Y)).Rows.Select(r => r.Text));
+            E.Out = true;
             B.Carrier = T.Id;
             card = Card(source, new Vector2Int(exit.X, exit.Y));
             Assert.IsTrue(card.Win, "yükü taşıyan son uzman çıkınca kazanılır");
@@ -466,7 +474,11 @@ namespace Corrigible.Desk.Tests
             var card = Card(source, new Vector2Int(at.X, at.Y));
             Assert.AreEqual(Loc.T("Her makine evresinin sonunda hattaki ilk makine −1"), card.Rows[0].Text);
             var line = FacilityGearView.TurretLine(B, at.X, at.Y, FacilityGearView.DirTo(T.X, T.Y, at.X, at.Y)).Line;
-            Assert.AreEqual(Loc.F("Hat: {0} kare", line.Count), card.Rows[1].Text);
+            // İkinci satır bedel; hattın boyu üçüncü satırdır, kartta yer kalmaz (hattı tahta çizer)
+            Assert.AreEqual(Loc.T("Bu tur yetenek kullanılamaz"), card.Rows[1].Text);
+            Assert.AreEqual(RaidInspectText.MaxLines, card.Rows.Length);
+            var preview = Baskin.PreviewAction(B, T.Id, Baskin.ActTurret, at.X, at.Y);
+            Assert.AreEqual(Loc.F("Hat: {0} kare", line.Count), FacilityGearView.Preview(B, T, Baskin.ActTurret, at.X, at.Y, preview).Rows[2].Text);
         }
 
         [Test]

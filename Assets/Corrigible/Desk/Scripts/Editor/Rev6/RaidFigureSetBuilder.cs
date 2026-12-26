@@ -22,6 +22,8 @@ namespace Corrigible.Desk.EditorTools
         const string CastPath = "Assets/Corrigible/Desk/Data/Sade/kadro_figur.json";
         const string Output = "Assets/Corrigible/Settings/RaidFigureSet.asset";
         const string Pictures = "Assets/Corrigible/Desk/Art/Rev6/InsanFigurleri";
+        /// <summary>Makinelerin küçük resimleri (SonSalter_BaskinYenileme kucuk/): aynı kitaplığa girer, <c>thumb_&lt;tür&gt;</c>.</summary>
+        const string MachinePictures = "Assets/Corrigible/Desk/Art/Rev6/BaskinYenileme/Kucuk";
         const string PicturesOutput = "Assets/Corrigible/Settings/RaidThumbLibrary.asset";
 
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -69,7 +71,7 @@ namespace Corrigible.Desk.EditorTools
         {
             var library = AssetDatabase.LoadAssetAtPath<RaidThumbLibrary>(PicturesOutput);
             if (library == null) { library = ScriptableObject.CreateInstance<RaidThumbLibrary>(); AssetDatabase.CreateAsset(library, PicturesOutput); }
-            var paths = AssetDatabase.FindAssets("t:Texture2D", new[] { Pictures }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p, StringComparer.Ordinal).ToList();
+            var paths = AssetDatabase.FindAssets("t:Texture2D", new[] { Pictures, MachinePictures }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p, StringComparer.Ordinal).ToList();
             foreach (string path in paths)
             {
                 var importer = (TextureImporter)AssetImporter.GetAtPath(path);

@@ -204,8 +204,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u22122"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 492d823693142460aa454b640ecb5f3a, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: fa292a3cbf43540f1bc8c01c1d042b02, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 84aee89316a34488db47adb35191f7a4, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: aa1adb9c5284c4b17a4281d5444c3ebc, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -229,8 +229,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 32
-  m_fontSizeBase: 32
+  m_fontSize: 34
+  m_fontSizeBase: 34
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18

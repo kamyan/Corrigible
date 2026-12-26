@@ -61,7 +61,8 @@ değiştirmeden önce yedekle. Kod yorumlarındaki ve belgelerdeki `Docs/…` ay
   (`Baskin.CanEnterGate`, `EnterGate`, `RaidViewModel.ExitRow`) çıkar. Taşıyan gövdeyle kapıda durur, Çık ikisini çıkarır; köpek de Çık ile
   çıkar. Kapıda çıkmayan varken EMRİ İLET onay ister. Menfez ucuna yürüyen, yeteneğini kullanmadıkça aynı tur geçer (`Unit.VentStep`). Saldırıda
   boş uyanma karesinde doğacak robotun kırmızı hayaleti durur (`RaidBoard3D.WakeGhosts`). Test botu kapıya varınca hemen çıkar (`RaidBot.GateOnArrival`).
-- **Baskında tuş göstergesi yok** (`RaidKeyCaps`): tuşlar çalışır ama kartta, düğmede ve metinlerde tuş adı yazmaz.
+- **Baskında tuş göstergesi yok** (`RaidKeyCaps`): tuşlar çalışır ama kartta, düğmede ve metinlerde tuş adı yazmaz. Tek ayrık şekil EMRİ İLET'in
+  yanındaki Enter simgesidir (26 Aralık 2026 tasarımı; yazı değil).
 - **Fon yok (23 Aralık 2026).** Fon mekaniği kalktı: baskın bedelsiz (görev fişinin BEDEL'i "1 vardiya"), fon ödülü ve vardiya geliri yok,
   `WorldState.Fon` ve fon defteri silindi; kayıt sürümü 28'de kaldı.
 - **Duvara çarpan robot duvarı çatlatır (23 Aralık 2026).** İtilip ya da kayıp düz duvara çarpan robot (makine ya da tutsak; Yalpa dahil)
@@ -95,7 +96,8 @@ değiştirmeden önce yedekle. Kod yorumlarındaki ve belgelerdeki `Docs/…` ay
   yalnız ağır kepenktir. Üretici sürümü 18, tesis izi `f18` (saha kapalıyken `f8s18`); kayıt sürümü 28'de kaldı, izi `f17` olan kayıt
   yüklenmez (`.map.backup`).
 - **Baskın canlandırmaları (25 Aralık 2026, yalnız sunum).** Uzaktan her saldırının uçan parçası vardır, bitişik saldırı o kareye atılıp döner,
-  vurulan sarsılır; saldırı sürerken o makinenin nişan hattı gizlenir (`RaidIntentLayer.Arrow.Hide`); kancanın halatı uzar ve çeker (`RaidBoard3D.Strikes`, `RaidShotStyle`). Baskında ekrana gelen her telsiz satırı
+  vurulan sarsılır; saldırı sürerken o makinenin nişan hattı gizlenir (`RaidIntentLayer.Arrow.Hide`); kancanın halatı uzar ve çeker (`RaidBoard3D.Strikes`, `RaidShotStyle`).
+  Patlama, ateş, duman, buz, kubbe ve EMP'yi 26 Aralık'tan beri `RaidFxKit` çizer (aşağıda). Baskında ekrana gelen her telsiz satırı
   `SoundBank.raidVoices`'tan (`Assets/RadioSounds`) rastgele bir klip çalar (`Sfx.RadioVoice`); arka plan sesi yine yok. Bulutun tavan memesi
   çizilmez, zemin işareti kalır.
 - **İnsan figürleri (25 Aralık 2026, yalnız görünüş).** Tahtada harf taşı yok: kadro kişisi, adsız uzman ve taraf değiştiren kişi kendi başı, elinde
@@ -103,10 +105,20 @@ değiştirmeden önce yedekle. Kod yorumlarındaki ve belgelerdeki `Docs/…` ay
   kit her eşitlemede durumdan okunur (`RaidFigure.Read`), kendi sayacı yoktur. Köpeğin iki duruşu `RaidPoseSwap`. Kadroya kişi eklenirse
   `kadro_figur.json` ve baş modeli de gerekir; ardından **Corrigible > Rev6 > Figür takımını kur**. Ayrıntı
   `../Docs/UI_Rev6/SonSalter_InsanFigurleri/rapor.md`.
-- **Hamle penceresi ve arka plan paraziti (25 Aralık 2026, yalnız sunum).** Kişi kartında üstünde durulan hamlenin canlandırmalı penceresi
+- **Hamle penceresi (25 Aralık 2026, yalnız sunum).** Kişi kartında üstünde durulan hamlenin canlandırmalı penceresi
   (`RaidMovePopupView`, `RaidMoveInfoText`, `Settings/RaidMoveClips.asset`). Yeni hamle ya da değişen figür: Baskin.unity tek başına Play'de,
-  **Corrigible > Baskın > Hamle canlandırmalarını çek**. Arka planda geçişin yeşil paraziti akar (`RaidCrtStatic`, `CrtStatic.shader`; sesi yok).
+  **Corrigible > Baskın > Hamle canlandırmalarını çek**.
+  Baskının arka planı düz siyahtır: 25 Aralık'ta eklenen yeşil parazit ertesi gün geliştiricinin isteğiyle kalktı, geri ekleme.
   Tarif defterinin her sayfası ne işe yaradığını ve nasıl kullanıldığını yazar (`RecipeGuideText`): kural değişirse metni de güncelle.
+- **Baskının yeni görünüşü (26 Aralık 2026, yalnız sunum; Core, kural ve kayıt aynı).** Koyu pafta (#7F898D), 17 yeni makine ve dolap modeli, tek
+  efekt takımı, dokulu zemin işaretleri, şerit niyet okları, düz koyu paneller. Ayrıntı `../Docs/UI_Rev6/SonSalter_BaskinYenileme/rapor.md`.
+  - **Efekt:** `RaidFxKit` (`RaidFx.shader`, `Settings/RaidFxAssets.asset`, yaprak tablosu `yapraklar.json`); hangi hamlede ne çizileceği `RaidBoard3D.Fx.cs`
+    ve `RaidBoard3D.Strikes.cs`'te. Süren sis ve buz her eşitlemede durumdan kurulur, `Clear` hepsini kaldırır; efekt vurulan karelerin dışına taşmaz.
+  - **Yeni bölge duvarı ya da kural nesnesi** zemine en az 2:1 durmalı: kitin çarpanı `board.kitTint` ↔ `Kit_<bölge>.asset` (`RaidWallTint`; malzemeye yazma,
+    duvar malzemeleri bölgeler arasında ortak).
+  - **Paneller:** yüzey `SteelPanelGraphic` (düz koyu, solda 5 px anlam çizgisi), simgeler `Settings/RaidIconLibrary.asset`, makine resimleri
+    `Settings/RaidThumbLibrary.asset`. Yeni hamle simge, yeni makine resim ve tek satırlık açıklama (`RaidInspectText.Brief`) ister; testler arar.
+  - **Tahta etiketi** yalnız can kareleri ve sıra kutusudur; harf ve tür simgesi yok, üstünde durulunca ya da vurulunca görünür.
 - **Odanın tek işareti (25 Aralık 2026, yalnız sunum; `../Docs/ILK-SAATLER-PLANI.md`, aşama 1).** Boş anda yalnız sıradaki işin nesnesi yanar, 20 sn'de kımıldar, 45 sn'de teleks
   tek cümle basar (`DeskJobFinder`, `CueClock`, `SiginakCue`; `deskCue.*`). Kapı, EVRAK ya da kuşatma lambası yanarken işaret yok; iki kez yapılan iş geç yanar. Yönerge yazma,
   hiçbir şeyi kilitleme. Yeni oyuncu işi eklersen `DeskJobFinder`'a da ekle (`DeskCuePlayTests` sekiz vardiyada tek işareti sınar).

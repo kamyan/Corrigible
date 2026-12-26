@@ -18,7 +18,7 @@ namespace Corrigible.Desk
             string pick = RaidText.Get("rules.2");
             if (Has(vm, 'M')) pick += "\n" + Loc.T("Madenci: dinamit bitişik duvarı yıkar (baskında sınırlı); moloz bir kare öteye 1 hasar. Açılan delik makinelerin atış hattını da açar.");
             if (Has(vm, 'S')) pick += "\n" + Loc.T("Sis: bu turun makine evresinde atış ve kilit sise girince kaybolur; bakım robotu ve havan sisli kareye vuramaz. Patlamayı kesmez.");
-            if (facility) pick += "\n" + Loc.T("Tesis hamleleri: pusu, koşu darbesi, taşıma, fırlatma, iki kişilik iş, menfez. Kartta satıra tıklamak o hamleyi kurar; pusu, taşıma ve bırakma hemen olur.");
+            if (facility) pick += "\n" + Loc.T("Tesis hamleleri: pusu, koşu darbesi, taşıma, fırlatma, iki kişilik iş, menfez. Kartta kutuya tıklamak hamleyi kurar; pusu, taşıma ve bırakma hemen olur.");
             // Savunmada hedef dolap yok, ayakta kalan istasyon da güven kazandırmaz
             string armour = vm.IsLootMission ? Loc.T("Her uzman bitişik kasayı açar; açan malzemeyi taşır ve atabilir. Kasa zırhlıdır: darbe ona işlemez.")
                 : Defense(vm) ? null : RaidText.Get("rules.3");

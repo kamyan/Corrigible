@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Corrigible.Desk.EditorTools;
 using NUnit.Framework;
 using TMPro;
@@ -25,7 +26,8 @@ namespace Corrigible.Desk.Tests
             finally { EditorSceneManager.CloseScene(scene, true); }
         }
 
-        /// <summary>Revizyon 2 · Aşama 10: baskın HUD'u ve panelleri (kurallar, telsiz kaydı, onaylar, üzerine gelme kartı) de ≥ 14 px.</summary>
+        /// <summary>Revizyon 2 · Aşama 10: baskın HUD'u ve panelleri (kurallar, telsiz kaydı, onaylar, üzerine gelme kartı) de ≥ 14 px. Tek istisna kişi kartının
+        /// hamle kutusunun köşesindeki sayı: tasarımın boyunda (SonSalter_BaskinYenileme, <c>veri/hud_olculer.json</c> › kisi.kutu.deger).</summary>
         [Test]
         public void BaskinScene_NoTextBelowMinimum()
         {
@@ -34,7 +36,10 @@ namespace Corrigible.Desk.Tests
             {
                 var entries = SiginakTextScan.ScanRaid(scene);
                 Assert.Greater(entries.Count, 100, "baskın HUD'u, panelleri ve çalışırken kurulan satırlar bulundu");
-                var bad = entries.Where(e => e.Violation).Select(e => $"{e.Pixels:0.0} px · {e.Path}").ToList();
+                float count = RaidTheme.Active.Number("hud.ek5.card.box.value.font[2]");
+                bool BoxCount(SiginakTextScan.Entry e) => Regex.IsMatch(e.Path, @"/Person card/Box \d+/Value$") && e.Problem == null && Mathf.Abs(e.Pixels - count) < 0.01f;
+                Assert.IsTrue(entries.Any(BoxCount), "kutuların sayısı tasarımın boyunda");
+                var bad = entries.Where(e => e.Violation && !BoxCount(e)).Select(e => $"{e.Pixels:0.0} px · {e.Path}").ToList();
                 Assert.IsEmpty(bad, string.Join("\n", bad));
             }
             finally { EditorSceneManager.CloseScene(scene, true); }

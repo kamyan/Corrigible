@@ -81,6 +81,39 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(("ALFA   /   GELEN", "Cevap yok.", true), (silence.Head, silence.Text, silence.Silent), "kimse dönmedi: kadronun adı, dalga düz");
         }
 
+        /// <summary>Makinelerin hareketi tek satıra sığar: en çok beş ad ve 44 harf, gerisi sayı (“+3”). İlk makine adı ne kadar uzun olursa olsun yazılır,
+        /// yazılanlarla sayının toplamı hep hareket edenlerin sayısıdır. Oyundaki bütün makine adlarıyla, iki dilde.</summary>
+        [Test]
+        public void Moves_KeepToOneLine_AndCountTheRest()
+        {
+            const int Longest = 44;
+            RadioLine Of(string name, int count) => RaidRadioText.Moves(Enumerable.Range(1, count).Select(i => (name, "E" + i)).ToList());
+            Assert.AreEqual("DRON E1", Of("DRON", 1).Text);
+            Assert.AreEqual("DRON E1 · DRON E2 · DRON E3", Of("DRON", 3).Text, "sığınca hepsi yazılır, sayı yok");
+            Assert.AreEqual("DRON E1 · DRON E2 · DRON E3 · DRON E4 · +3", Of("DRON", 7).Text);
+            Assert.AreEqual("KT E1 · KT E2 · KT E3 · KT E4 · KT E5 · +2", Of("KT", 7).Text, "kısa adda da beşten çoğu yazılmaz");
+            string giant = new string('X', 60);
+            Assert.AreEqual(giant + " E1", Of(giant, 1).Text, "ilki hep yazılır");
+            Assert.AreEqual(giant + " E1 · +2", Of(giant, 3).Text, "sığmayan ilkinden sonrası sayı");
+
+            foreach (var l in new[] { DeskLang.Tr, DeskLang.En })
+            {
+                DeskLoc.Instance.SetLanguage(l);
+                foreach (var type in Baskin.UnitTypes.Values.Where(t => t.Side == 'e'))
+                    for (int count = 1; count <= 8; count++)
+                    {
+                        string name = RaidFieldLogText.NameOf(new Baskin.Unit { Type = type.Id, Side = 'e' });
+                        var line = Of(name, count); string at = l + " " + line.Text;
+                        Assert.AreEqual(RadioVoice.Machine, line.Voice, at);
+                        Assert.LessOrEqual(line.Text.Length, Longest, at);
+                        var parts = line.Text.Split(new[] { " · " }, StringSplitOptions.None);
+                        int rest = parts.Last().StartsWith("+") ? int.Parse(parts.Last().Substring(1)) : 0, named = parts.Length - (rest > 0 ? 1 : 0);
+                        Assert.That(named, Is.InRange(1, 5), at); Assert.AreEqual(count, named + rest, at);
+                        CollectionAssert.AreEqual(Enumerable.Range(1, named).Select(i => name + " E" + i), parts.Take(named), at + ": hamle sırasıyla");
+                    }
+            }
+        }
+
         /// <summary>Her cümle iki dilde çözülür (eksik çeviri yok); İngilizcede Türkçe harf kalmaz.</summary>
         [Test]
         public void EveryLine_ResolvesInBothLanguages()

@@ -83,7 +83,7 @@ namespace Corrigible.Desk.Tests
             Assert.IsNotNull(R<Transform>(Lib.weldArm,"aimingArm"));
         }
         /// <summary>Ek5-D2b: bir etiket nesnesi sırayla uzman, makine, sıra kutusu, bina, durum yazısı, hasar ve rehber sekmesi olur; yazılar iki dilde
-        /// kutularına sığar, pipler ve simgeler kutunun içinde kalır.</summary>
+        /// kutularına (en ve boy) sığar, pipler ve simgeler kutunun içinde kalır.</summary>
         [Test]
         public void ScreenLabel_PawnMachineOrderBuilding_FitBothLanguages()
         {
@@ -97,11 +97,14 @@ namespace Corrigible.Desk.Tests
                 void Fits(string what)
                 {
                     label.Refresh(Vector3.zero); Canvas.ForceUpdateCanvases();
-                    float width = label.Size.x;
+                    float width = label.Size.x, half = label.Size.y / 2;
                     if (text.gameObject.activeSelf)
                     {
-                        text.ForceMeshUpdate(); Assert.IsFalse(text.isTextOverflowing, what + ": yazı taşıyor");
-                        var r = text.rectTransform; float left = r.anchoredPosition.x - r.pivot.x * r.sizeDelta.x, w = text.GetPreferredValues(text.text).x, x0 = text.alignment == TMPro.TextAlignmentOptions.BaselineLeft ? left : r.anchoredPosition.x - w / 2;
+                        // Yazı çizilen kutuyla ölçülür: yazının kendi dikdörtgeni hep 32 px, sıra kutusu 44, hasar damgası 56
+                        text.ForceMeshUpdate(); Assert.AreEqual(1, text.textInfo.lineCount, what + ": tek satır");
+                        var r = text.rectTransform; var ink = text.textBounds; float y = r.anchoredPosition.y;
+                        Assert.Greater(ink.size.y, 0, what + ": yazı çizilir"); Assert.LessOrEqual(y + ink.max.y, half, what + ": yazının üstü"); Assert.GreaterOrEqual(y + ink.min.y, -half, what + ": yazının altı");
+                        float left = r.anchoredPosition.x - r.pivot.x * r.sizeDelta.x, w = text.GetPreferredValues(text.text).x, x0 = text.alignment == TMPro.TextAlignmentOptions.BaselineLeft ? left : r.anchoredPosition.x - w / 2;
                         Assert.GreaterOrEqual(x0, 3, what + ": yazının solu"); Assert.LessOrEqual(x0 + w, width - 3, what + ": yazının sağı");
                     }
                     foreach (var g in label.GetComponentsInChildren<UnityEngine.UI.Image>(false).Where(g => g.name != "Shade" && g.name != "Edge" && g.name != "Paper"))
@@ -115,8 +118,8 @@ namespace Corrigible.Desk.Tests
                     DeskLoc.Instance.SetLanguage(l);
                     foreach (var type in Baskin.UnitTypes)
                     {
-                        if (type.Value.Side == 'e') { label.ShowMachine(Lib.Glyph(type.Key), 1, 5, true); Fits(l + " " + type.Key); label.ShowMachine(Lib.Glyph(type.Key), 1, 2, true, Loc.T("CIVATALI")); Fits(l + " cıvatalı " + type.Key); }
-                        else if (type.Value.Short != null) { label.ShowPawn(type.Key == "kopek" ? Loc.T("Ö") : type.Value.Short, 1, 5, true, true); Assert.AreEqual(1, text.text.Length, type.Key + " tek harf"); Fits(l + " " + type.Key); }
+                        if (type.Value.Side == 'e') { label.ShowMachine(1, 5, true); Fits(l + " " + type.Key); label.ShowMachine(1, 2, true, Loc.T("CIVATALI")); Fits(l + " cıvatalı " + type.Key); }
+                        else if (type.Value.Short != null) { label.ShowPawn(1, 5, true, true); Assert.IsFalse(text.gameObject.activeSelf, type.Key + " yazısız"); Fits(l + " " + type.Key); label.ShowPawn(1, 3, note: Loc.F("{0} TUR", 3)); Fits(l + " kalan tur " + type.Key); }
                     }
                     foreach (var order in new[] { "1", "12" }) { label.ShowOrder(order, RaidScreenLabel.Order.Normal); Fits(l + " sıra " + order); }
                     foreach (var building in new[] { (Loc.T("İSTASYON"), RaidScreenLabel.Kind.Relay), (Loc.T("KASA"), RaidScreenLabel.Kind.Crate), (Loc.T("PANO"), RaidScreenLabel.Kind.Warn), (Loc.T("UYANDI"), RaidScreenLabel.Kind.Ai) })
@@ -132,8 +135,11 @@ namespace Corrigible.Desk.Tests
         public void Hud_RealStats_AndPermanentLossWarning()
         {
             var hud=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidHud.prefab");   // Ek 5 (Ek5-B6b): konum kartı ve yük içeriği satırı HUD'dan kalktı
-            // Ek5-E5a: sayılar (CAN, HAR, GÜÇ) ekip kartlarından seçili kişi kartına geçti; kit satırı yok
-            var card=hud.GetComponentInChildren<RaidPersonCardView>(true);foreach(var field in new[]{"healthLabel","move","power"})Assert.GreaterOrEqual(R<TMPro.TMP_Text>(card,field).fontSize,14,field);
+            // Sayılar (adım, güç) seçili kişi kartında simgeleriyle; can yazısız, kareyle (SonSalter_BaskinYenileme PROMPT §5)
+            var card=hud.GetComponentInChildren<RaidPersonCardView>(true);foreach(var field in new[]{"person","role","move","power"})Assert.GreaterOrEqual(R<TMPro.TMP_Text>(card,field).fontSize,14,field);
+            foreach(var field in new[]{"moveIcon","powerIcon"})Assert.IsNotNull(R<UnityEngine.UI.Image>(card,field).sprite,field);
+            var pips=PersonCardProbe.All<SteelPartGraphic>(card,"pips");Assert.GreaterOrEqual(pips.Length,Baskin.UnitTypes.Values.Where(t=>t.Side=='p').Max(t=>t.Hp),"en canlı kişinin kareleri");
+            float side=RaidTheme.Active.Number("hud.ek5.card.pips.sizePx");Assert.AreEqual(21,side,1e-3f);foreach(var pip in pips)Assert.AreEqual(new Vector2(side,side),pip.rectTransform.sizeDelta,pip.name);
             foreach(var confirm in hud.GetComponentsInChildren<RaidConfirmPanelView>(true))foreach(var text in confirm.GetComponentsInChildren<TMPro.TMP_Text>(true))Assert.GreaterOrEqual(text.fontSize,14,confirm.name+"/"+text.name);
         }
     }

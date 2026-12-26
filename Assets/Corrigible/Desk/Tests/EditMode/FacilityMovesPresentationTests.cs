@@ -531,8 +531,21 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(Loc.T("Ekip binadan çıkar; operasyon başarısız sayılır. Yerde yatanlar ölür."), RaidText.Get("raid.retreat.bodyFacility"));
         }
 
+        /// <summary>Çıkışa yürüyebilen kişinin kartında yürüyüş satırından sonra içeride kalacakların sayısı durur; genel söz yalnız yer varken.</summary>
+        [Test]
+        public void ExitHover_Walker_SaysHowManyStay()
+        {
+            var exit = B.Exits[0]; B.Escape = true;
+            var near = Baskin.Dirs.Select(d => new Baskin.Pt(exit.X + d[0], exit.Y + d[1])).First(p => p.X >= 0 && p.Y >= 0 && p.X < Baskin.N && p.Y < Baskin.N && Baskin.CellAt(B, p.X, p.Y).T == "floor" && Baskin.CellAt(B, p.X, p.Y).O == null && Baskin.UnitAt(B, p.X, p.Y) == null && B.Exits.All(q => q.X != p.X || q.Y != p.Y));
+            Put(T, near.X, near.Y); Select(T);
+            Assert.IsTrue(Baskin.Reachable(B, T).Any(p => p.X == exit.X && p.Y == exit.Y), "kurulum: çıkış erimde");
+            var rows = Card(source, new Vector2Int(exit.X, exit.Y)).Rows;
+            Assert.AreEqual(2, rows.Length); StringAssert.StartsWith("1 kare", rows[0].Text);
+            Assert.AreEqual(Loc.F("Tahtada kalan: {0}", Baskin.Alive(B, 'p').Count(Baskin.IsSpecialist) - 1), rows[1].Text);
+        }
+
         /// <summary>Ek5-S82 (b): son çıkışın üzerine gelme kartı "Yerde kalan: …" yazar; yalnız tahtada yatan düşen ya da yere düşmüş yük
-        /// varken, tahliye satırının hemen ardından, tek satırda (kişiler, sonra yük karesiyle). Kaçıştan önce ve eski tahtada yok; metin iki
+        /// varken, tahliyenin genel sözünün yerine (kart iki satır), tek satırda (kişiler, sonra yük karesiyle). Kaçıştan önce ve eski tahtada yok; metin iki
         /// dilde. Ek5-A7a'ya dek ara kapıların kartındaydı; yükün ayrı satırı ("Yük yerde kalır · …") bu satıra katıldı (Ek5-B6b).</summary>
         [Test]
         public void ExitHover_LeftBehind_BodiesAndCargo_OnlyWhenLying()
@@ -551,10 +564,9 @@ namespace Corrigible.Desk.Tests
             // Yalnız gövde
             Assert.AreEqual(Loc.F("Yerde kalan: {0}", who), Left());
             var rows = Card(source, new Vector2Int(exit.X, exit.Y)).Rows;
-            int evac = System.Array.FindIndex(rows, r => r.Text == Loc.T("Buradan çıkan uzman tahliye edilir"));
-            Assert.GreaterOrEqual(evac, 0, string.Join(" | ", rows.Select(r => r.Text)));
-            Assert.AreEqual(Left(), rows[evac + 1].Text, "tahliye satırının hemen ardından");
-            Assert.IsFalse(rows[evac + 1].Good, "uyarı satırı");
+            bool Evac() => Card(source, new Vector2Int(exit.X, exit.Y)).Rows.Any(r => r.Text.StartsWith("Buradan çıkan uzman tahliye edilir"));
+            Assert.IsFalse(Evac(), "uyarı tahliyenin genel sözünün yerine: " + string.Join(" | ", rows.Select(r => r.Text)));
+            Assert.IsFalse(rows.Single(r => r.Text == Left()).Good, "uyarı satırı");
             // Gövde ve yük: tek satır
             B.CargoX = 2; B.CargoY = 3;
             Assert.AreEqual("Yerde kalan: " + who + " · yük (" + Cell(2, 3) + ")", Left());
@@ -565,6 +577,7 @@ namespace Corrigible.Desk.Tests
             // Yük alındı: satır kalkar
             B.CargoX = B.CargoY = -1; B.Carrier = T.Id;
             Assert.IsNull(Left(), "yerde kimse ve yük yok");
+            Assert.IsTrue(Evac(), "uyarı kalkınca tahliyenin sözü döner");
             // Ekiple giden gövde (son nefes) yerde kalan değildir
             E.Out = false; E.Breath = true;
             Assert.IsNull(Left(), "son nefes ekiple gider");

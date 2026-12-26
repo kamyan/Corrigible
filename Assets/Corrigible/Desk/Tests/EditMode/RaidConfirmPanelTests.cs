@@ -15,13 +15,13 @@ namespace Corrigible.Desk.Tests
 {
     /// <summary>
     /// Ek5-E10 · baskının onay panelleri (<see cref="RaidConfirmPanelView"/>, RaidHud.prefab › Corners; PROMPT_rev6_ek5.md §3.7; tur sınırı kalktığından beri emrin onayı yalnız hakkı duran birimi sorar): emrin onayı
-    /// sağ altta, geri çekilmeninki GERİ ÇEKİL'in altında (Ek5-V216). Beklenen yerler ve renkler tasarımın çiziminden (<c>kaynak/three/b7/ui7.js</c>, R08)
-    /// elle yazılıdır. Metinler raporlar/E/metin_karari.md §5'ten. Sahnesiz.
+    /// sağ altta, geri çekilmeninki GERİ ÇEKİL'in altında (Ek5-V216). Yerleşim tasarımın çiziminden (<c>kaynak/three/b7/ui7.js</c>, R08), panel yüzeyi ve
+    /// renkler SonSalter_BaskinYenileme'den (PROMPT §5, <c>veri/hud_olculer.json</c>); elle yazılıdır. Metinler raporlar/E/metin_karari.md §5'ten. Sahnesiz.
     /// </summary>
     public sealed class RaidConfirmPanelTests
     {
         const string Prefab = "Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidHud.prefab";
-        const string Ink = "E9EDEB", Ink2 = "AEB8BC", Mute = "8A959A", Red = "EF4B3C", GoInk = "06271A";
+        const string Ink = "F3EBE1", Ink2 = "D9D3C8", Mute = "A9B3B2", Red = "FF5C4A", RetreatInk = "FF7A69", GoInk = "06271A";
 
         RectTransform screen; RaidHudView hud; RaidConfirmPanelView end, retreat;
 
@@ -80,16 +80,16 @@ namespace Corrigible.Desk.Tests
         void Frame(RaidConfirmPanelView v, float top, float h, string title, string action, bool go)
         {
             At(v, 1504, top, 400, h); var panel = v.GetComponent<SteelPanelGraphic>();
-            Assert.AreEqual((SteelPanelGraphic.StripKind.Alert, true, true), (panel.Strip, panel.Screws, panel.raycastTarget), "kırmızı şerit, vida, tıkı tahtaya geçirmez"); Assert.AreEqual(h, v.Height);
+            Assert.AreEqual((SteelPanelGraphic.StripKind.Alert, true), (panel.Strip, panel.raycastTarget), "kırmızı çizgi, tıkı tahtaya geçirmez"); Assert.AreEqual(h, v.Height);
             Text(Get<TMP_Text>(v, "title"), title, 1524, top + 30, DeskFont.PlexMonoSemiBold, 15, 2, 0, Red);
             // Sağa dayalı yazı tuvalde son harfin aralığından sonra biter: harfin kendisi 2 px içeride
             Text(Get<TMP_Text>(v, "mark"), Loc.T("ONAY"), 1886 - 2, top + 30, DeskFont.PlexMonoSemiBold, 14, 2, 2, Mute);
-            float by = top + h - 60; var ok = Get<Button>(v, "ok"); var cancel = Get<Button>(v, "cancel"); var cap = Get<TMP_Text>(v, "cancelKey");
-            At(ok, 1520, by, 200, 46); At(cancel, 1730, by, 158, 46); At(cap.transform.parent, 1834, by + 11, 37.2f, 24);
-            Text(Get<TMP_Text>(v, "okLabel"), action, 1620, by + 30, DeskFont.LfBold, 18, 0, 1, go ? GoInk : Red); Text(Get<TMP_Text>(v, "cancelLabel"), Loc.T("Vazgeç"), 1748, by + 30, DeskFont.LfSemiBold, 17, 0, 0, Ink);
-            Text(cap, "Esc", 1852.6f, by + 28, DeskFont.PlexMonoSemiBold, 14, 0, 1, Mute); Assert.AreEqual(SteelPartGraphic.PartKind.Key, cap.transform.parent.GetComponent<SteelPartGraphic>().Kind);
+            float by = top + h - 60; var ok = Get<Button>(v, "ok"); var cancel = Get<Button>(v, "cancel");
+            At(ok, 1520, by, 200, 46); At(cancel, 1730, by, 158, 46);
+            Text(Get<TMP_Text>(v, "okLabel"), action, 1620, by + 30, DeskFont.LfBold, 18, 0, 1, go ? GoInk : RetreatInk); Text(Get<TMP_Text>(v, "cancelLabel"), Loc.T("Vazgeç"), 1748, by + 30, DeskFont.LfSemiBold, 17, 0, 0, Ink);
+            Assert.IsFalse(Get<TMP_Text>(v, "cancelKey").gameObject.activeInHierarchy, "kayıt 28: Esc başlığı çizilmez (RaidKeyCaps; Esc yine vazgeçer)");
             Assert.AreEqual(go ? SteelPartGraphic.PartKind.Go : (SteelPartGraphic.PartKind?)null, ok.GetComponent<SteelPartGraphic>()?.Kind);
-            foreach (var b in go ? new[] { cancel } : new[] { ok, cancel }) Assert.AreEqual((false, SteelPanelGraphic.StripKind.None), (b.GetComponent<SteelPanelGraphic>().Screws, b.GetComponent<SteelPanelGraphic>().Strip), b.name + " küçük panel vidasız");
+            foreach (var b in go ? new[] { cancel } : new[] { ok, cancel }) Assert.AreEqual(SteelPanelGraphic.StripKind.None, b.GetComponent<SteelPanelGraphic>().Strip, b.name + " düğmede çizgi yok");
             foreach (var b in new[] { ok, cancel }) Assert.AreEqual((Selectable.Transition.None, Navigation.Mode.None), (b.transition, b.navigation.mode), b.name);
         }
 
@@ -133,7 +133,7 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Geri çekilmenin onayı (Ek5-S114, Ek5-V216): GERİ ÇEKİL'in altında, üst kenarı 132'de kalır; solda çelik zeminde kırmızı yazılı GERİ ÇEKİL. Geri al ve
+        /// <summary>Geri çekilmenin onayı (Ek5-S114, Ek5-V216): GERİ ÇEKİL'in 8 px altında, üst kenarı 114'te kalır; solda koyu zeminde kırmızı yazılı GERİ ÇEKİL. Geri al ve
         /// EMRİ İLET yerinde durur, üstteki düğme ikinci basışı bekler. Metni baskının türünden; iki dilde de 360 px'te sarar.</summary>
         [Test]
         public void RetreatConfirm_OpensUnderItsButton_WithTheRaidsOwnText()
@@ -151,7 +151,8 @@ namespace Corrigible.Desk.Tests
                     {
                         var vm = Vm(armed: true); set(vm); hud.Render(vm); string want = body == null ? vm.RetreatBody : DeskLoc.Instance.T(body); var line = Pool(retreat, "lines")[0];
                         Assert.AreEqual(want, Plain(line), lang + ""); int rows = Mathf.RoundToInt((retreat.Height - 128) / 24f); Assert.AreEqual(Mathf.CeilToInt(line.GetPreferredValues(line.text, 360, float.PositiveInfinity).y / 24), rows); Assert.That(rows, Is.InRange(2, 3), want);
-                        Frame(retreat, 132, 128 + rows * 24, Loc.T("GERİ ÇEKİL"), Loc.T("GERİ ÇEKİL"), false); Look(line, want, DeskFont.LfRegular, 17, 0, Ink2);
+                        Frame(retreat, 114, 128 + rows * 24, Loc.T("GERİ ÇEKİL"), Loc.T("GERİ ÇEKİL"), false); Look(line, want, DeskFont.LfRegular, 17, 0, Ink2);
+                        Assert.AreEqual(8, Box(retreat).yMin - Box(Get<Button>(Get<RaidTopButtonsView>(hud, "topButtons"), "retreat")).yMax, .01f, "düğmesinin altında");
                         Assert.IsFalse(end.gameObject.activeSelf); Assert.IsTrue(PersonCardProbe.Get<RaidCommandView>(hud, "command").gameObject.activeSelf, "komut düğmeleri yerinde");
                     }
                 }
@@ -173,14 +174,14 @@ namespace Corrigible.Desk.Tests
                     foreach (var vm in new[] { unused, Vm(true, false, Idle), Vm(armed: true) })
                     {
                         hud.Render(vm); var v = vm.EndConfirm ? end : retreat; var box = Box(v); string what = lang + " " + Get<TMP_Text>(v, "title").text;
-                        Assert.IsTrue(box.yMin >= 132 && box.yMax <= 1064, what + " " + box);
+                        Assert.IsTrue(box.yMin >= 114 && box.yMax <= 1064, what + " " + box);
                         foreach (var t in v.GetComponentsInChildren<TMP_Text>())
                         {
                             t.ForceMeshUpdate(); float left = Point(t.transform.TransformPoint(t.textBounds.min)).x, right = Point(t.transform.TransformPoint(t.textBounds.max)).x;
                             Assert.IsTrue(left >= box.xMin + 14 && right <= box.xMax - 14, what + ": " + t.text + " " + left + "–" + right);
                         }
                         var title = Get<TMP_Text>(v, "title"); var mark = Get<TMP_Text>(v, "mark"); Assert.LessOrEqual(1524 + title.GetPreferredValues(title.text).x + 10, 1886 - mark.GetPreferredValues(mark.text).x, what);
-                        foreach (var (b, label, pad) in new[] { ("ok", "okLabel", 8f), ("cancel", "cancelLabel", 8f) }) { var t = Get<TMP_Text>(v, label); float right = Point(t.transform.TransformPoint(t.textBounds.max)).x; Assert.LessOrEqual(right + pad, b == "ok" ? Box(Get<Button>(v, b)).xMax : 1834, what + " " + t.text); }
+                        foreach (var (b, label, pad) in new[] { ("ok", "okLabel", 8f), ("cancel", "cancelLabel", 8f) }) { var t = Get<TMP_Text>(v, label); float right = Point(t.transform.TransformPoint(t.textBounds.max)).x; Assert.LessOrEqual(right + pad, Box(Get<Button>(v, b)).xMax, what + " " + t.text); }
                         var rows = Pool(v, "lines").Concat(Pool(v, "strongs")).Where(t => t.gameObject.activeSelf).OrderBy(t => Point(t.transform.position).y).ToArray();
                         Assert.LessOrEqual(Point(rows.Last().transform.TransformPoint(rows.Last().textBounds.min)).y, box.yMax - 60, what + " son satır düğmelere değmez");
                     }
@@ -210,7 +211,7 @@ namespace Corrigible.Desk.Tests
             {
                 var command = PersonCardProbe.Get<RaidCommandView>(hud, "command"); var card = PersonCardProbe.Get<RaidInspectCardView>(hud, "inspectCard"); var hover = new RaidInspectorModel { Title = "Robot", Hp = 2, Max = 2 };
                 RaidViewModel With(RaidViewModel vm) { vm.HoverCard = hover; return vm; }
-                hud.Render(With(Vm())); float own = Box(card).yMax; Assert.AreEqual(960, own, .01f); Assert.IsTrue(card.GetComponentInChildren<SteelPanelGraphic>().raycastTarget);
+                hud.Render(With(Vm())); float own = Box(card).yMax; Assert.AreEqual(948, own, .01f); Assert.IsTrue(card.GetComponentInChildren<SteelPanelGraphic>().raycastTarget);
                 hud.Render(With(Vm(true, false, Idle))); Assert.IsFalse(command.gameObject.activeSelf); Assert.AreEqual(912 - 12, Box(card).yMax, .01f); Assert.IsFalse(card.GetComponentInChildren<SteelPanelGraphic>().raycastTarget, "tahtaya bindiği yerde tıkı geçirir");
                 hud.Render(With(Vm(true, false, Idle, Idle, Idle))); Assert.AreEqual(864 - 12, Box(card).yMax, .01f);
                 hud.Render(With(Vm())); Assert.AreEqual(own, Box(card).yMax, .01f); Assert.IsTrue(command.gameObject.activeSelf);

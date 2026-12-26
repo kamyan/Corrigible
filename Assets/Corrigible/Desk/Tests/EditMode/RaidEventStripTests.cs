@@ -16,13 +16,14 @@ using Object = UnityEngine.Object;
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// Ek5-E11 · olay şeridi (<see cref="RaidEventStripView"/>, RaidHud.prefab › Corners; PROMPT_rev6_ek5.md §3.7 "Geçici olay şeridi", Ek5-V227). Beklenen yerler ve
-    /// renkler tasarımın çiziminden (<c>kaynak/three/b7/ui7.js</c> :81-84, R06) elle yazılıdır; metinler raporlar/E/metin_karari.md §5'ten. Sahnesiz.
+    /// Ek5-E11 · olay şeridi (<see cref="RaidEventStripView"/>, RaidHud.prefab › Corners; PROMPT_rev6_ek5.md §3.7 "Geçici olay şeridi", Ek5-V227). Beklenen yerler
+    /// tasarımın çiziminden (<c>kaynak/three/b7/ui7.js</c> :81-84, R06), panel yüzeyi ve renkler SonSalter_BaskinYenileme'nin <c>veri/hud_olculer.json</c>'undan
+    /// elle yazılıdır; metinler raporlar/E/metin_karari.md §5'ten. Sahnesiz.
     /// </summary>
     public sealed class RaidEventStripTests
     {
         const string Prefab = "Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidHud.prefab";
-        const string Ink = "E9EDEB", Mute = "8A959A", Red = "EF4B3C";
+        const string Ink = "F3EBE1", Mute = "A9B3B2", Red = "FF5C4A";
 
         RectTransform screen; RaidHudView hud; RaidEventStripView strip; TMP_Text text; SteelPanelGraphic panel; SteelPartGraphic mark; CanvasGroup group;
         DeskLang lang;
@@ -64,7 +65,7 @@ namespace Corrigible.Desk.Tests
 
         void Show(RaidEventModel e) { hud.Render(Vm(e)); strip.Step(.2f); Assert.IsTrue(On); }
 
-        /// <summary>R06'nın şeridi: küçük çelik panel, ortalı, eni yazının eni + 80; sol kenarda kırmızı şerit, kırmızı baklava ve yazı.</summary>
+        /// <summary>R06'nın şeridi: düz koyu panel, ortalı, eni yazının eni + 80; sol kenarda kırmızı şerit, kırmızı baklava ve yazı.</summary>
         [Test]
         public void Wake_SitsWhereTheDesignDrawsIt()
         {
@@ -76,7 +77,7 @@ namespace Corrigible.Desk.Tests
                 // Tuvalin measureText'i: harfler + son harften sonra da 2 px aralık
                 float w = text.GetPreferredValues(text.text).x + 2 + 80; var b = Box(strip);
                 Assert.AreEqual(960 - w / 2, b.x, .05f); Assert.AreEqual(16, b.y, .01f); Assert.AreEqual(w, b.width, .05f); Assert.AreEqual(54, b.height, .01f);
-                Assert.IsFalse(panel.Screws, "küçük panel"); Assert.AreEqual(SteelPanelGraphic.StripKind.Alert, panel.Strip);
+                Assert.AreEqual((SteelPanelGraphic.StripKind.Alert, Red), (panel.Strip, Hex(panel.Line(RaidTheme.Active))), "soldaki çizgi");
                 var m = Box(mark); Assert.AreEqual(SteelPartGraphic.PartKind.EventMark, mark.Kind); Assert.AreEqual(b.x + 28, m.center.x, .01f); Assert.AreEqual(43, m.center.y, .01f); Assert.AreEqual(12, m.width, .01f); Assert.AreEqual(Red, Hex(mark.color));
                 var at = Point(text.transform.position); Assert.AreEqual(b.x + 46, at.x, .01f); Assert.AreEqual(16 + 43, at.y, .001f, "taban");
                 Assert.AreSame(DeskTheme.Active.Font(DeskFont.PlexMonoSemiBold), text.font); Assert.AreEqual(20, text.fontSize, 1e-3f); Assert.AreEqual(2, text.characterSpacing * text.fontSize / 100, 1e-3f); Assert.AreEqual(Red, Hex(text.color));
@@ -117,7 +118,7 @@ namespace Corrigible.Desk.Tests
                 var expected = to == DeskLang.Tr
                     ? new[] { "1 MAKİNE UYANDI", "4 MAKİNE UYANDI", "12 MAKİNE UYANDI", "DALGA 1 GELDİ: 12 MAKİNE", "DALGA 3 GELDİ: 12 MAKİNE", "SAVUNMA · BARİKAT · MAKİNE YOK" }
                     : new[] { "1 MACHINE WOKE", "4 MACHINES WOKE", "12 MACHINES WOKE", "WAVE 1 ARRIVED: 12 MACHINES", "WAVE 3 ARRIVED: 12 MACHINES", "DEFENCE · BARRICADE · NO MACHINES" };
-                // Şartın takvimi olan oda: TUR panelinin en geniş hâli (sekiz tur hücresi)
+                // Şartın takvimi olan oda; TUR panelinin eni her odada aynı
                 var turn = PersonCardProbe.Get<RaidTurnPanelView>(hud, "turnPanel"); var top = PersonCardProbe.Get<RaidTopButtonsView>(hud, "topButtons");
                 int i = 0;
                 foreach (var e in Every())

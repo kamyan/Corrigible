@@ -92,7 +92,8 @@ namespace Corrigible.Desk.Tests
             Row("A12 robot E5", Box(B, View("robotkol", r), r), body, true, Up(.5f), 74, -4, -2, 1.94f);
 
             B = Empty(); r = Add(B, "bakim", 6, 3); var bomb = Add(B, "bomba", 6, 5); hv = View("varil", r, bomb); Barrel(hv, 6, 4);
-            Row("A4 robot G5", Box(B, hv, r), top, true, Up(1.2f), 62, -6, 0, 1.88f);
+            // Kutu künyeyle aynı çapada: robotun tepesi 1,3'ün üstüne çıkarsa kutu da o kadar yukarıda (81,25 px / birim)
+            Row("A4 robot G5", Box(B, hv, r), top, true, Up(1.2f), 62, -6, 0, 1.88f - (Tops.robotHeight - 1.3f) * RaidTheme.Active.Number("camera.heightPxPerUnit"));
             Row("A4 bomba G3", Box(B, hv, bomb), top, true, Up(.9f), 62, -6, 0, -2.19f);
 
             // A11: doğuya yatış; F4 engelin (E3) tam üstünde, Walter orada
@@ -605,8 +606,10 @@ namespace Corrigible.Desk.Tests
                         {
                             seen++;
                             Rect a = box.ScreenBounds, b = l.label.ScreenBounds;
-                            if (a.Overlaps(b)) cuts.Add(state + ": #" + unit + "'in kutusu, #" + l.unit + " " + l.name + " " +
-                                ((Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin)) / px).ToString("0.0") + " × " + ((Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin)) / px).ToString("0.0") + " px");
+                            // Kutular yan yana değebilir: çeyrek pikselin altı görünmez (sıra kutusu etiketle birlikte ortalı, komşu kutuya dayanır)
+                            float w = (Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin)) / px, h = (Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin)) / px;
+                            if (w > .25f && h > .25f) cuts.Add(state + ": #" + unit + "'in kutusu, #" + l.unit + " " + l.name + " " +
+                                w.ToString("0.00") + " × " + h.ToString("0.00") + " px");
                         }
                 }
                 foreach (int selected in pair.Where(u => u.Side == 'p').Select(u => u.Id).Prepend(0))

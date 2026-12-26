@@ -1,27 +1,30 @@
-using Corrigible.Core;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// TUR panelinin altındaki TELSİZ İSTASYONLARI paneli (20 Aralık 2026): korunan üç istasyonun simgesi ve can kareleri, sağ üstte ayakta kalanların
-    /// sayısı. Üçü de yıkılırsa baskın kaybedilir. Tasarımda yoktur (tasarımın tur sınırının yerine geldi): çeliği, yazısı ve can kareleri HUD'un
-    /// öbür panellerininki; ölçüler raid_tokens <c>hud.ek5.station</c>'da. Yalnız <see cref="RaidViewModel.Stations"/>'ı gösterir; kuralı bilmez.
-    /// Simge telsiz istasyonunun <c>ikon_telsiz</c>'i (22 Aralık 2026, SonSalter_TelsizIstasyonu PROMPT §3): 20 × 20, eski 26 px simgenin ortasında
-    /// (<c>icon.xPx</c>, <c>icon.yPx</c>, <c>icon.sizePx</c>).
+    /// TUR panelinin altındaki telsiz istasyonları (SonSalter_BaskinYenileme PROMPT §5): korunan üç istasyonun simgesi ve can kareleri, yazı yok.
+    /// Üçü de yıkılırsa baskın kaybedilir. Vurulan istasyonun tabağı kısa süre kırmızı yanar, yıkılanın simgesi kırmızı kalır. Ölçüler raid_tokens
+    /// <c>hud.ek5.station</c>, kareler <c>pips</c>. Yalnız <see cref="RaidViewModel.Stations"/>'ı gösterir; kuralı bilmez.
     /// </summary>
     public sealed class RaidStationPanelView : MonoBehaviour
     {
-        const string Key = "hud.ek5.station.", Ink = "hud.ek5.ink.";
+        const string Key = "hud.ek5.station.";
 
         [SerializeField] SteelPanelGraphic panel;
-        [SerializeField] TMP_Text label, count;
-        [Tooltip("İstasyonların simgeleri, soldan sağa.")]
+        [Tooltip("İstasyonların tabakları (vuruşun ışığı), simgeleri; soldan sağa.")]
+        [SerializeField] SteelPlateGraphic[] plates = System.Array.Empty<SteelPlateGraphic>();
         [SerializeField] Image[] icons = System.Array.Empty<Image>();
         [Tooltip("Can kareleri: istasyon başına aynı sayıda, istasyon sırasıyla.")]
         [SerializeField] SteelPartGraphic[] pips = System.Array.Empty<SteelPartGraphic>();
+
+        object board;
+        int[] health = System.Array.Empty<int>();
+        float[] struck = System.Array.Empty<float>();
+
+        /// <summary>İstasyonun vuruş ışığının payı: vurulduğu anda 1, <c>hitS</c> sonunda 0.</summary>
+        public float Flash(int station) => station < struck.Length ? struck[station] : 0;
 
         public void Render(RaidViewModel vm)
         {
@@ -30,46 +33,72 @@ namespace Corrigible.Desk
             bool shown = t != null && stations != null && stations.Length > 0;
             gameObject.SetActive(shown);
             if (!shown) return;
+            Watch(vm);
 
-            int standing = 0, max = 1;
-            foreach (var s in stations) { if (!s.Broken) standing++; max = Mathf.Max(max, s.Max); }
-            float pip = t.Number(Key + "pipPx"), step = pip + t.Number(Key + "pipGapPx"), lead = t.Number(Key + "pipsXPx");
-            float pad = t.Number(Key + "xPx"), width = t.Number(Key + "widthPx");
-            float iconX = t.Number(Key + "icon.xPx"), iconY = -t.Number(Key + "icon.yPx"), iconSize = t.Number(Key + "icon.sizePx");
+            float pip = t.Number(Key + "pipPx"), gap = t.Number("hud.ek5.pips.gapPx"), icon = t.Number(Key + "iconPx"), lead = icon + t.Number(Key + "iconGapPx");
+            float left = t.Number(Key + "leftPx"), right = t.Number(Key + "rightPx"), least = t.Number(Key + "minGapPx"), width = t.Number(Key + "sizePx[0]"), height = t.Number(Key + "sizePx[1]");
+            int max = 1;
+            foreach (var s in stations) max = Mathf.Max(max, s.Max);
             // Siper'le canı artan istasyonda (4 ve üstü) panel genişler
-            float group = Mathf.Max((width - 2 * pad) / stations.Length, lead + max * step + t.Number(Key + "gapPx"));
-            width = Mathf.Max(width, 2 * pad + stations.Length * group - t.Number(Key + "gapPx"));
-            panel.rectTransform.sizeDelta = new Vector2(width, t.Number(Key + "heightPx"));
+            float each = lead + max * (pip + gap) - gap;
+            width = Mathf.Max(width, left + right + stations.Length * each + (stations.Length - 1) * least);
+            panel.rectTransform.sizeDelta = new Vector2(width, height);
+            float step = stations.Length > 1 ? (width - left - right - each) / (stations.Length - 1) : 0, pad = t.Number(Key + "hitPadPx");
 
-            Color lost = t.Get("hud.ek5.inspect.title.ai"), alive = t.Get("hud.ek5.inspect.title.ok"), off = t.Get(Ink + "off");
-            label.text = Loc.T("TELSİZ İSTASYONLARI"); t.steelText.Paint(label, t.Get(Ink + "mute"));
-            count.text = Loc.F("{0}/{1}", standing, stations.Length);
-            t.steelText.Paint(count, standing > 1 ? t.Get(Ink + "ink") : lost);
-            count.rectTransform.anchoredPosition = new Vector2(width - pad - count.GetPreferredValues(count.text).x, count.rectTransform.anchoredPosition.y);
-
-            int each = icons.Length == 0 ? 0 : pips.Length / icons.Length;
+            int most = icons.Length == 0 ? 0 : pips.Length / icons.Length;
             for (int i = 0; i < icons.Length; i++)
             {
                 bool used = i < stations.Length;
-                icons[i].gameObject.SetActive(used);
-                float x = pad + i * group;
+                icons[i].gameObject.SetActive(used); plates[i].gameObject.SetActive(used);
+                float x = left + i * step;
                 if (used)
                 {
-                    icons[i].color = stations[i].Broken ? off : alive;
-                    icons[i].rectTransform.anchoredPosition = new Vector2(x + iconX, iconY);
-                    icons[i].rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
+                    icons[i].color = stations[i].Broken ? SteelGraphic.OnPanel(t, t.Get(Key + "broken")) : t.Get("hud.ek5.pips.team");
+                    icons[i].rectTransform.anchoredPosition = new Vector2(x, icons[i].rectTransform.anchoredPosition.y);
+                    plates[i].rectTransform.anchoredPosition = new Vector2(x - pad, plates[i].rectTransform.anchoredPosition.y);
+                    plates[i].rectTransform.sizeDelta = new Vector2(each + 2 * pad, plates[i].rectTransform.sizeDelta.y);
                 }
-                for (int k = 0; k < each; k++)
+                for (int k = 0; k < most; k++)
                 {
-                    var p = pips[i * each + k];
+                    var p = pips[i * most + k];
                     bool on = used && k < stations[i].Max;
                     p.gameObject.SetActive(on);
                     if (!on) continue;
                     p.Kind = k < stations[i].Hp ? SteelPartGraphic.PartKind.Pip : SteelPartGraphic.PartKind.PipLost;
-                    p.rectTransform.anchoredPosition = new Vector2(x + lead + k * step, p.rectTransform.anchoredPosition.y);
-                    p.rectTransform.sizeDelta = new Vector2(pip, pip);
+                    p.rectTransform.anchoredPosition = new Vector2(x + lead + k * (pip + gap), p.rectTransform.anchoredPosition.y);
                 }
             }
+            Paint(t);
         }
+
+        /// <summary>Canı düşen istasyon yanar; yeni tahtada ve geri almada yanmaz.</summary>
+        void Watch(RaidViewModel vm)
+        {
+            int n = vm.Stations.Length;
+            bool fresh = !ReferenceEquals(board, vm.Radio) || health.Length != n;
+            if (fresh) { board = vm.Radio; health = new int[n]; struck = new float[n]; }
+            for (int i = 0; i < n; i++)
+            {
+                int hp = vm.Stations[i].Hp;
+                if (!fresh && hp < health[i]) struck[i] = 1; else if (hp > health[i]) struck[i] = 0;
+                health[i] = hp;
+            }
+        }
+
+        void Update()
+        {
+            var t = RaidTheme.Active; bool lit = false;
+            if (t == null) return;
+            for (int i = 0; i < struck.Length; i++) if (struck[i] > 0) { struck[i] = Mathf.Max(0, struck[i] - Time.unscaledDeltaTime / t.Number(Key + "hitS")); lit = true; }
+            if (lit) Paint(t);
+        }
+
+        void Paint(RaidTheme t)
+        {
+            Color rest = t.Get("hud.ek5.panel.fill"), hit = SteelGraphic.OnPanel(t, t.Get(Key + "hit"));
+            for (int i = 0; i < plates.Length && i < struck.Length; i++) plates[i].Fill = struck[i] > 0 ? Color.Lerp(rest, hit, struck[i]) : Color.clear;
+        }
+
+        void OnDisable() { for (int i = 0; i < struck.Length; i++) struck[i] = 0; }
     }
 }

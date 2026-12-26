@@ -160,4 +160,7 @@ MonoBehaviour:
     paletteSlots: 
   gateDoor: {fileID: 33211965916498853, guid: 4b894211b46ad4d5bb12f6a4df02eddd, type: 3}
   exitDoor: {fileID: 33211965916498853, guid: 0aaf5e258bd3c414b95e91379384c582, type: 3}
+  wallTint: 1
+  isolatedTint: 0.75
+  bridgeTint: 1
   designDoorPose: 1

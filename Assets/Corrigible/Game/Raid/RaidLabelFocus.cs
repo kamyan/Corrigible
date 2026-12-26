@@ -37,8 +37,9 @@ namespace Corrigible.Game.Raid
 
         // ---------------------------------------------------------------- kurallar (PROMPT §3.6, satır satır)
 
-        /// <summary>Piyon etiketi: seçiliyken, üstüne gelinince ya da vurulduğu hamle boyunca (R04).</summary>
-        public bool PawnLabel(int unit, int x, int y) => Phase != Stage.Over && unit > 0 && (unit == SelectedUnit || Hovers(x, y) || WasHit(unit));
+        /// <summary>Piyon etiketi: üstüne gelinince ya da vurulduğu hamle boyunca (R04). Seçili kişinin canı kartındadır, etiketi açılmaz
+        /// (SonSalter_BaskinYenileme hedef/ekran_1, 2 ve 4).</summary>
+        public bool PawnLabel(int unit, int x, int y) => Phase != Stage.Over && unit > 0 && (Hovers(x, y) || WasHit(unit));
 
         /// <summary>Makine etiketi (sıra kutusu bitişik): üstüne gelinince; makine evresinde sırası geldiğinde.</summary>
         public bool MachineLabel(int unit, int x, int y) =>

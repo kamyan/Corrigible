@@ -104,45 +104,60 @@ namespace Corrigible.Game.Raid
         static float Tiles(Vector3 a, Vector3 b) { a.y = b.y = 0; return Vector3.Distance(a, b); }
 
         /// <summary>
-        /// Uzaktan atış: namluda parlama, hedefe izlenebilir hızda giden ışıklı mermi, varınca hedef sarsılır. Havan mermisi yüksek kavisle
-        /// iner, çapa robotu halat atar (<see cref="ThrowRope"/>), kırağı dronunun atışı buz renginde.
+        /// Uzaktan atış: namlu ucundan hedefe (<see cref="RaidFxKit"/>), varınca hedef sarsılır. Havan mermisi kavisle iner ve kareyi patlatır,
+        /// kırağı dronu buz üfler, kilitleyicinin çenesi ve çapa robotunun çapası gövdeden ayrılır, itki dronu iter. Yardım
+        /// (<paramref name="friendly"/>, kalkanın zırhı) mermi atmaz. <paramref name="ours"/>: ekibin ateşi, yeşil.
         /// </summary>
         IEnumerator Shot(RaidPiece p, int x, int y, string type, bool ours = false, bool hits = true, bool friendly = false)
         {
             int version = buildVersion;
-            var s = Shots;
-            var target = W(x, y) + Vector3.up * 0.35f;
-            var muzzle = p.Body.position + Vector3.up * 0.1f; if (muzzle.y < 0.3f) muzzle.y = 0.3f;
             if (p.Figure != null)
             {
                 yield return Aim(p, null, x, y);
                 if (version != buildVersion || p == null) yield break;
-                muzzle = p.Figure.Hand;
             }
-            float tiles = Tiles(muzzle, target);
-            if (type == "capa") { yield return ThrowRope(p, x, y, hits); yield break; }
-            Color color = ours ? s.team : friendly ? verifiedColor : type == "kirag" ? lib.hazardFreeze : s.machine;
-            StartCoroutine(Burst(new Vector3(muzzle.x, muzzle.y, muzzle.z), color, 0.7f, 0.16f));
-            var go = EffectRoot("Shot");
-            if (type == "havan")
+            if (friendly) { FaceCamera(p); yield break; }
+            Vector3 muzzle = MuzzleOf(p), target = Contact(p, x, y), dir = Toward(p, x, y);
+            blownUp = type == "havan" && hits;
+            switch (type)
             {
-                Blob(PrimitiveType.Sphere, go.transform, Vector3.zero, Vector3.one * 0.24f, s.shell);
-                Blob(PrimitiveType.Sphere, go.transform, Vector3.back * 0.09f, Vector3.one * 0.13f, color);
-                go.transform.position = muzzle;
-                Trail(go, color, 0.13f, 0.28f);
-                yield return Travel(go, muzzle, target, s.lobHeight, s.lobBase + s.lobPerTile * tiles, false);
-            }
-            else
-            {
-                Blob(PrimitiveType.Sphere, go.transform, Vector3.zero, new Vector3(0.24f, 0.24f, 0.56f), color);
-                Blob(PrimitiveType.Sphere, go.transform, new Vector3(0, 0.07f, 0.04f), new Vector3(0.13f, 0.13f, 0.38f), Color.Lerp(color, Color.white, 0.75f));
-                go.transform.position = muzzle;
-                Trail(go, color, 0.20f, 0.26f);
-                yield return Travel(go, muzzle, target, 0, s.shotBase + s.shotPerTile * tiles, false);
+                case "capa": yield return ThrowAnchor(p, x, y, hits); yield break;
+                case "kilit": yield return Clamped(p, x, y, ours, hits); break;
+                case "havan":
+                {
+                    float fly = Shots.mortarTime * Pace;
+                    if (Fx)
+                    {
+                        Efx.Mortar(muzzle, W(x, y), fly * FxRate, blast: hits, shooter: p.transform.position);
+                        StartCoroutine(Recoil(p)); Shake(2, 0.14f);
+                    }
+                    yield return new WaitForSeconds(fly);
+                    if (hits) Shake(4, 0.24f);
+                    break;
+                }
+                case "kirag":
+                    if (Fx) { Efx.Frost(muzzle, W(x, y), Key(x, y), hits); if (hits) iceKeys.Add(Key(x, y)); }
+                    yield return FxWait(0.20f);
+                    break;
+                case "itki":
+                    if (Fx) Efx.Thrust(muzzle, dir, Tiles(muzzle, W(x, y)));
+                    yield return FxWait(0.12f);
+                    break;
+                default:
+                {
+                    if (Fx)
+                    {
+                        if (ours) Efx.Gun(muzzle, target, RaidFxKit.Palette.Team, 2, 0.11f, power: 1.1f, hits: hits);
+                        else if (type == "zdron") Efx.Gun(muzzle, target, RaidFxKit.Palette.Machine, 4, 0.09f, true, 1.3f, hits: hits);
+                        else Efx.Gun(muzzle, target, RaidFxKit.Palette.Machine, hits: hits);
+                    }
+                    yield return FxWait(Vector3.Distance(muzzle, target) / RaidFxKit.BulletSpeed);
+                    break;
+                }
             }
             if (version == buildVersion) FaceCamera(p);
             if (version != buildVersion || !hits) yield break;
-            Struck(p, x, y, color);
+            Struck(p, x, y);
         }
 
         /// <summary>
@@ -161,36 +176,19 @@ namespace Corrigible.Game.Raid
             return !friendly;
         }
 
-        /// <summary>Alev robotu: yerinden püskürtür; alev hattın sonuna dek gider, yolundaki her kare vurulur.</summary>
+        /// <summary>Alev robotu: yerinden püskürtür; alev hattın sonuna dek gider, yolundaki her kare vurulur ve yanar.</summary>
         IEnumerator Flame(RaidPiece p, int x, int y, bool hits)
         {
             int version = buildVersion;
-            var s = Shots;
             var from = TileOf(p.transform.position);
-            var a = p.transform.position + Vector3.up * 0.45f; var b = W(x, y) + Vector3.up * 0.35f;
-            float tiles = Tiles(a, b);
-            if (tiles < 0.01f) yield break;
-            StartCoroutine(Burst(a, lib.hazardFlame, 0.8f, 0.18f));
-            GameObject Puff(float size)
-            {
-                var go = EffectRoot("Flame");
-                Blob(PrimitiveType.Sphere, go.transform, Vector3.zero, Vector3.one * size, Alpha(lib.hazardFlame, 0.55f));
-                Blob(PrimitiveType.Sphere, go.transform, Vector3.zero, Vector3.one * (size * 0.5f), Color.Lerp(lib.hazardFlame, Color.white, 0.55f));
-                go.transform.position = a;
-                Trail(go, lib.hazardFlame, size * 0.9f, 0.24f);
-                return go;
-            }
-            float seconds = s.shotBase + s.shotPerTile * tiles;
-            StartCoroutine(Travel(Puff(0.42f), a, b, 0.05f, seconds, false));
-            yield return Wait(0.07f);
-            if (version != buildVersion) yield break;
-            StartCoroutine(Travel(Puff(0.34f), a, b, 0.12f, seconds, false));
-            yield return Wait(0.07f);
-            if (version != buildVersion) yield break;
-            yield return Travel(Puff(0.28f), a, b, 0.02f, seconds, false);
-            if (version != buildVersion || !hits) yield break;
             int steps = Mathf.Max(Mathf.Abs(x - from.Item1), Mathf.Abs(y - from.Item2));
-            for (int i = 1; i <= steps; i++) Struck(p, from.Item1 + (x - from.Item1) * i / steps, from.Item2 + (y - from.Item2) * i / steps, lib.hazardFlame);
+            if (steps == 0) yield break;
+            var path = Enumerable.Range(1, steps).Select(i => (from.Item1 + (x - from.Item1) * i / steps, from.Item2 + (y - from.Item2) * i / steps)).ToList();
+            blownUp = false;
+            if (Fx) Efx.Flame(MuzzleOf(p), Toward(p, x, y), hits ? path.Select(t => W(t.Item1, t.Item2)).ToList() : new List<Vector3>());
+            yield return FxWait(0.22f);
+            if (version != buildVersion || !hits) yield break;
+            foreach (var (tx, ty) in path) Struck(p, tx, ty);
         }
 
         /// <summary>Figür yeteneğin kitini eline alır ve hedef kareye döner; dönüşü bitene dek (en çok 0,15 sn) beklenir. Figürsüz parçada bir
@@ -213,68 +211,40 @@ namespace Corrigible.Game.Raid
         }
 
         /// <summary>Kişinin attığı kapsül: figürde yeteneğin kiti ele geçer ve kapsül elden (EMP'de namludan) çıkar.</summary>
-        IEnumerator Toss(RaidPiece p, string ability, int x, int y, Color band, float height)
+        IEnumerator Toss(RaidPiece p, string ability, int x, int y)
         {
             int version = buildVersion;
-            if (p.Figure == null) { yield return Toss(p.transform.position, x, y, band, height); yield break; }
+            if (p.Figure == null) { yield return Toss(p.transform.position, ability, x, y); yield break; }
             yield return Aim(p, ability, x, y);
             if (version != buildVersion || p == null) yield break;
-            yield return Toss(p.Figure.Hand - Vector3.up * ChestLift, x, y, band, height);
+            yield return Toss(p.Figure.Hand - Vector3.up * ChestLift, ability, x, y);
             if (version == buildVersion) FaceCamera(p);
         }
 
         /// <summary>Figürsüz atanın eli: kökünün bu kadar üstü.</summary>
         const float ChestLift = 0.55f;
 
-        /// <summary>Elden atılan kapsül: gövdesi koyu, kuşağı <paramref name="band"/> renginde; döne döne kavisle iner.</summary>
-        IEnumerator Toss(Vector3 from, int x, int y, Color band, float height)
+        /// <summary>Elden atılan EMP kapsülü ve sis bombası (<see cref="RaidFxKit.Throw"/>); dinamit koyu gövdeli, kırmızı kuşaklı kapsül, alçaktan.</summary>
+        IEnumerator Toss(Vector3 from, string ability, int x, int y)
         {
             var s = Shots;
             var a = from + Vector3.up * ChestLift; var b = W(x, y) + Vector3.up * Mathf.Max(0.15f, Roof(Key(x, y)) + 0.1f);
+            float seconds = s.tossBase + s.tossPerTile * Tiles(a, b);
+            blownUp = false;
+            if (ability is "emp" or "duman")
+            {
+                seconds *= Pace;
+                if (Fx) Efx.Throw(a, b, seconds * FxRate, ability == "emp", s.tossHeight);
+                yield return new WaitForSeconds(seconds);
+                yield break;
+            }
             var go = EffectRoot("Tossed kit");
             Blob(PrimitiveType.Cylinder, go.transform, Vector3.zero, new Vector3(0.17f, 0.13f, 0.17f), s.shell);
-            Blob(PrimitiveType.Cylinder, go.transform, Vector3.zero, new Vector3(0.19f, 0.04f, 0.19f), band);
-            Blob(PrimitiveType.Sphere, go.transform, Vector3.up * 0.14f, Vector3.one * 0.09f, band);
+            Blob(PrimitiveType.Cylinder, go.transform, Vector3.zero, new Vector3(0.19f, 0.04f, 0.19f), s.charge);
+            Blob(PrimitiveType.Sphere, go.transform, Vector3.up * 0.14f, Vector3.one * 0.09f, s.charge);
             go.transform.position = a;
-            Trail(go, band, 0.10f, 0.22f);
-            yield return Travel(go, a, b, height, s.tossBase + s.tossPerTile * Tiles(a, b), true);
-        }
-
-        /// <summary>EMP'nin darbesi: iki halka ve dört yöne kırık şimşek.</summary>
-        IEnumerator Pulse(int x, int y)
-        {
-            int version = buildVersion;
-            var at = W(x, y) + Vector3.up * 0.25f; var color = Shots.emp;
-            StartCoroutine(Burst(at, color, 2.6f, 0.45f * Pace));
-            var zaps = new List<RaidArrow>();
-            var core = EffectRoot("EMP core");
-            core.transform.position = at;
-            Blob(PrimitiveType.Sphere, core.transform, Vector3.zero, Vector3.one, Alpha(color, 0.35f));
-            for (int i = 0; i < Baskin.Dirs.Length * 2; i++) zaps.Add(NewArrow("EMP zap"));
-            float seconds = 0.45f * Pace, next = 0;
-            for (float t = 0; t < 1; t += Time.deltaTime / seconds)
-            {
-                if (version != buildVersion || core == null) yield break;
-                core.transform.localScale = Vector3.one * Mathf.Lerp(0.2f, 1.5f, Ease(t)) * (1 - t * t);
-                if (t >= next)
-                {
-                    next = t + 0.12f;
-                    for (int i = 0; i < Baskin.Dirs.Length; i++)
-                    {
-                        var d = new Vector3(Baskin.Dirs[i][0], 0, -Baskin.Dirs[i][1]);
-                        var side = new Vector3(-d.z, 0, d.x) * UnityEngine.Random.Range(-0.22f, 0.22f);
-                        float reach = Mathf.Lerp(0.45f, 1f, Ease(t));
-                        var knee = at + d * (0.5f * reach) + side + Vector3.up * UnityEngine.Random.Range(-0.05f, 0.18f);
-                        float width = PixelWorld * 4 * (1 - t);
-                        zaps[i * 2].Set(at, knee, color, false, width, 0, 0, false);
-                        zaps[i * 2 + 1].Set(knee, at + d * reach, color, false, width, 0, 0, false);
-                        zaps[i * 2].gameObject.SetActive(true); zaps[i * 2 + 1].gameObject.SetActive(true);
-                    }
-                }
-                yield return null;
-            }
-            foreach (var z in zaps) if (z != null) Kill(z.gameObject);
-            KillEffect(core);
+            Trail(go, s.charge, 0.10f, 0.22f);
+            yield return Travel(go, a, b, 0.35f, seconds, true);
         }
 
         // ---------- Kanca ----------
@@ -328,7 +298,9 @@ namespace Corrigible.Game.Raid
             }
             if (version != buildVersion) yield break;
             ropeReach = 1;
-            if (hits) Struck(p, x, y, s.rope);
+            if (!hits) yield break;
+            Struck(p, x, y);
+            if (Fx) Efx.Hit(Contact(p, x, y), Toward(p, x, y), RaidFxKit.Palette.Fire);
         }
 
         const int RopePoints = 12;
@@ -355,7 +327,7 @@ namespace Corrigible.Game.Raid
         }
 
         /// <summary>Halat toplanır (beklenmez); halat yoksa bir şey yapmaz.</summary>
-        void DropRope() { if (ropeLine != null && !reeling) StartCoroutine(ReelIn(ropeLine)); }
+        void DropRope() { DropAnchor(); if (ropeLine != null && !reeling) StartCoroutine(ReelIn(ropeLine)); }
 
         IEnumerator ReelIn(LineRenderer line)
         {
@@ -387,12 +359,11 @@ namespace Corrigible.Game.Raid
             return objects.TryGetValue(Key(x, y), out var o) && o != null && o.gameObject.activeSelf ? o : null;
         }
 
-        /// <summary>Darbe vardı: karedeki parça vuranın yönünde sarsılıp yerine döner, değdiği yerde küçük halka açılır.</summary>
-        void Struck(RaidPiece from, int x, int y, Color color)
+        /// <summary>Darbe vardı: karedeki parça vuranın yönünde sarsılıp yerine döner (değdiği yerin efektini çağıran çizer).</summary>
+        void Struck(RaidPiece from, int x, int y)
         {
             var at = W(x, y);
             var dir = from != null ? at - from.transform.position : Vector3.zero; dir.y = 0;
-            StartCoroutine(Burst(at + Vector3.up * 0.3f, color, 0.85f, 0.2f * Mathf.Max(0.5f, Pace)));
             var hit = PieceAt(x, y, from);
             if (hit != null && dir.sqrMagnitude > 1e-4f) hit.Knock(dir.normalized, Shots.knockDistance, Shots.knockTilt, Shots.knockTime * Pace);
         }
@@ -400,11 +371,12 @@ namespace Corrigible.Game.Raid
         /// <summary>
         /// Bitişik kareye vuruş: vuran hafifçe geri çekilir, hedef kareye atılır, darbe orada iner (<see cref="Struck"/>) ve geri döner. Dönüş
         /// beklenmez: hasar darbeyle birlikte görünür. <paramref name="crowbar"/>: Levye sallanır (sabotaj; figür kendi levyesiyle vurur); <paramref name="hits"/> değilse
-        /// kimse sarsılmaz (onarım, zırh, sise vuruş). Hedef bitişik değilse kısa bir hamle yapar, aradakinin üstüne çıkmaz.
+        /// kimse sarsılmaz (onarım, zırh, sise vuruş). <paramref name="ours"/>: vuran ekipten (levyenin savruluşu yeşil). Hedef bitişik değilse kısa bir hamle yapar, aradakinin üstüne çıkmaz.
         /// </summary>
-        IEnumerator Lunge(RaidPiece p, int x, int y, bool crowbar = false, bool hits = true)
+        IEnumerator Lunge(RaidPiece p, int x, int y, bool crowbar = false, bool hits = true, bool ours = true)
         {
             int version = buildVersion;
+            blownUp = false;
             var s = Shots;
             var a = p.transform.position;
             var dir = W(x, y) - a; dir.y = 0;
@@ -434,7 +406,12 @@ namespace Corrigible.Game.Raid
             if (version != buildVersion || p == null) { KillBar(bar); yield break; }
             p.transform.position = b;
             if (figure != null && crowbar) figure.SetAct(RaidFigure.Act.Strike);
-            if (hits) Struck(p, x, y, lib.threat);
+            if (hits)
+            {
+                Struck(p, x, y);
+                if (Fx && crowbar) Efx.Crowbar(figure != null ? figure.Hand : p.transform.position + Vector3.up * 0.55f, Contact(p, x, y), Side(ours));
+                else if (Fx) Efx.Hit(Contact(p, x, y), dir, RaidFxKit.Palette.Fire);
+            }
             StartCoroutine(StepBack(p, b, a, bar));
         }
 
@@ -477,17 +454,10 @@ namespace Corrigible.Game.Raid
         /// <summary>Makine evresinde yakın saldırı; saldıran ekipten biriyse (sızmacı) ilk kitiyle (Core'un dönek niyeti de odur).</summary>
         IEnumerator KitStrike(RaidPiece p, Baskin.Fx f, Baskin.Unit u, bool hits)
         {
-            int version = buildVersion;
             string kit = Baskin.IsTurncoat(u) ? Baskin.FirstAbility(u) : null;
-            if (kit == "emp")
-            {
-                yield return Toss(p, kit, f.X, f.Y, Shots.emp, Shots.tossHeight);
-                if (version == buildVersion && hits) StartCoroutine(Pulse(f.X, f.Y));
-            }
-            else if (kit == "kanca") yield return ThrowRope(p, f.X, f.Y, hits);
-            else if (kit == "duman") yield return Toss(p, kit, f.X, f.Y, lib.smoke, Shots.tossHeight);
-            else if (kit == "dinamit") yield return Toss(p, kit, f.X, f.Y, Shots.machine, 0.35f);
-            else yield return Lunge(p, f.X, f.Y, kit == "sabotaj", hits);
+            if (kit == "kanca") yield return ThrowRope(p, f.X, f.Y, hits);
+            else if (kit is "emp" or "duman" or "dinamit") yield return Toss(p, kit, f.X, f.Y);
+            else yield return Lunge(p, f.X, f.Y, kit == "sabotaj", hits, false);
         }
 
         /// <summary>
@@ -508,15 +478,14 @@ namespace Corrigible.Game.Raid
                     break;
                 case "emp":
                     Sfx.Play(Cue.RaidStep, 1, Pan(hand));
-                    yield return Toss(p, ability, x, y, Shots.emp, Shots.tossHeight);
-                    if (version == buildVersion) StartCoroutine(Pulse(x, y));
+                    yield return Toss(p, ability, x, y);
                     break;
                 case "duman":
                     Sfx.Play(Cue.RaidStep, 1, Pan(hand));
-                    yield return Toss(p, ability, x, y, lib.smoke, Shots.tossHeight);
+                    yield return Toss(p, ability, x, y);
                     break;
                 case "dinamit":
-                    yield return Toss(p, ability, x, y, Shots.machine, 0.35f);
+                    yield return Toss(p, ability, x, y);
                     break;
                 case "kanca":
                     // Halatın değdiği kare Core'un "hook" efektinden (tık hattın başka karesinde olabilir)

@@ -854,7 +854,7 @@ namespace Corrigible.Desk.Tests
         // ================================================================== E20 · ada göre arama yok
 
         /// <summary>E20 (AGENTS kural 5): Desk çalışma ve köprü kodunda ada göre arama yok (<c>GameObject.Find</c>, <c>.Find("…")</c>,
-        /// <c>transform.Find</c>, etiket araması). Yorum satırları sayılmaz.</summary>
+        /// <c>transform.Find</c>, etiket araması). Yorum satırları ve simge kitaplığının kendi araması (<see cref="RaidThumbLibrary.Find"/>) sayılmaz.</summary>
         [Test]
         public void ShiftCloseCode_HasNoNameLookups()
         {
@@ -865,15 +865,28 @@ namespace Corrigible.Desk.Tests
             foreach (var r19 in new[] { "SiginakShiftClose.cs", "ShiftPlate.cs", "HandoverSlipFace.cs", "ShiftReceiptPaper.cs", "ShiftReceiptMachine.cs", "EvrakTray.cs", "ShiftSwitch.cs",
                          "HeldSlipOverlay.cs", "EvrakDropFrame.cs" })
                 Assert.IsTrue(files.Any(f => f.Replace('\\', '/').EndsWith("/" + r19, StringComparison.Ordinal)), r19 + " taranır");
+            // Kitaplık yalnız o dosyada RaidThumbLibrary türüyle tanımlı adından tanınır; sahnede arama yapmaz, elindeki resimler arasında bakar
+            Func<string, string> LibraryFree(string source)
+            {
+                var names = Regex.Matches(source, @"\bRaidThumbLibrary\s+(\w+)\s*[;,)=]").Cast<Match>().Select(m => m.Groups[1].Value).Distinct().ToArray();
+                if (names.Length == 0) return line => line;
+                var own = new Regex(@"(?<![\w.])(?:" + string.Join("|", names) + @")\.Find\s*\(");
+                return line => own.Replace(line, "(");
+            }
+            var free = LibraryFree("void Render(RaidThumbLibrary icons, bool on)");
+            Assert.IsFalse(lookup.IsMatch(free("s = icons.Find(row.Move) ?? icons.Find(\"guc\");")), "kitaplığın kendi araması");
+            foreach (var bad in new[] { "GameObject.Find(\"a\")", "transform.Find(\"a\")", "Shader.Find(\"a\")", "icons.transform.Find(\"a\")", "hud.icons.Find(\"a\")", "icons.Find(\"a\"); root.Find(\"b\")" })
+                Assert.IsTrue(lookup.IsMatch(free(bad)), bad + " yakalanır");
+            Assert.IsTrue(lookup.IsMatch(LibraryFree("Transform icons;")("icons.Find(\"a\")")), "aynı adlı Transform yakalanır");
             var hits = new List<string>();
             foreach (var file in files)
             {
-                var lines = File.ReadAllLines(file);
+                var lines = File.ReadAllLines(file); var strip = LibraryFree(string.Join("\n", lines));
                 for (int i = 0; i < lines.Length; i++)
                 {
                     var line = lines[i].TrimStart();
                     if (line.StartsWith("//", StringComparison.Ordinal)) continue;
-                    if (lookup.IsMatch(line)) hits.Add(file.Replace('\\', '/') + ":" + (i + 1) + "  " + line.Trim());
+                    if (lookup.IsMatch(strip(line))) hits.Add(file.Replace('\\', '/') + ":" + (i + 1) + "  " + line.Trim());
                 }
             }
             Assert.IsEmpty(hits, "ada göre arama:\n" + string.Join("\n", hits));

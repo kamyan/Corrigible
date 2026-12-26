@@ -85,6 +85,13 @@ namespace Corrigible.Game.Raid
         public GameObject gateDoor;
         [Tooltip("Kaçışta odanın kapısı: tasarımın ÇIKIŞ'ı (VERITY kapi_cikis, yeşil lamba). Boşsa giriş kapısı.")]
         public GameObject exitDoor;
+        [Tooltip("Duvar renginin çarpanı (SonSalter_BaskinYenileme §1; raid_tokens board.kitTint, doğrusal, _BaseColor): koyu paftada duvar zeminden " +
+                 "ayrılsın. Duvarın üç hâli, istif ve EDDY'nin kafesi.")]
+        [Range(0, 1)] public float wallTint = 1;
+        [Tooltip("Ayrık bloğun çarpanı (üç hâli). VERITY'de yalnız bu: siyah veri bloğu değişmez.")]
+        [Range(0, 1)] public float isolatedTint = 1;
+        [Tooltip("Köprünün çarpanı.")]
+        [Range(0, 1)] public float bridgeTint = 1;
         [Tooltip("Kapılar tasarımın GLB kapıları: batı ve doğu kenarında yaw 90, kuzey ve güney kenarında 0 (kenara paralel), kenardan 0,42 " +
                  "dışarıda. Kapalıysa eski alçak kapının tablosu: yaw batı 0, doğu 180, kuzey 90, güney 270, " +
                  "kenardan 0,15 dışarıda (varsayılan kit: örnek tahta, Mars finali).")]
@@ -107,6 +114,16 @@ namespace Corrigible.Game.Raid
             if (state == Intact) return intact;
             var model = state == Damaged ? (iso ? isolatedDamaged : wallDamaged) : (iso ? isolatedBroken : wallBroken);
             return Has(model) ? model : state == Damaged ? intact : null;
+        }
+
+        /// <summary>Kitin modelinin renk çarpanı (<see cref="RaidWallTint"/>); kitin olmayan modelde (raf) 1.</summary>
+        public float TintOf(RaidModelMesh model)
+        {
+            if (!Has(model)) return 1;
+            if (ReferenceEquals(model, isolatedModel) || ReferenceEquals(model, isolatedDamaged) || ReferenceEquals(model, isolatedBroken)) return isolatedTint;
+            if (ReferenceEquals(model, bridgeModel)) return bridgeTint;
+            return ReferenceEquals(model, wallModel) || ReferenceEquals(model, wallDamaged) || ReferenceEquals(model, wallBroken) || ReferenceEquals(model, pairModel)
+                || ReferenceEquals(model, wall3Model) || ReferenceEquals(model, wall3Damaged) || ReferenceEquals(model, wall3Broken) ? wallTint : 1;
         }
 
         /// <summary>Duvar türünün hasarlı modeli var mı (yoksa ilk darbe sağlam modelin üstüne çatlak çizer).</summary>
@@ -139,6 +156,7 @@ namespace Corrigible.Game.Raid
             var renderer = go.GetComponent<MeshRenderer>();
             go.GetComponent<MeshFilter>().sharedMesh = model.mesh;
             renderer.sharedMaterials = DressedMaterials(model, x, y);
+            RaidWallTint.Apply(renderer, TintOf(model));
             if (template != null)
             {
                 go.layer = template.gameObject.layer;

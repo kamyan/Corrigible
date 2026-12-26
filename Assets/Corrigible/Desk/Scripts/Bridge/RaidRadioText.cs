@@ -175,13 +175,24 @@ namespace Corrigible.Desk.Bridge
 
         public static string Hit(int damage) => Loc.F("−{0}", damage);
 
-        /// <summary>Makinelerin yer değiştirmesi: “DRON F5 · ROBOT C4 · DRON C3”. En çok beşi yazılır, gerisi “+2”.</summary>
+        /// <summary>Hareket satırının harf sınırı: kişi kartının yanında daralan kutuda en küçük puntoyla bir satır.</summary>
+        const int MovesLength = 44;
+
+        /// <summary>Makinelerin yer değiştirmesi: “DRON F5 · ROBOT C4 · DRON C3”. En çok beşi ve bir satır kadarı yazılır, gerisi “+2”.</summary>
         public static RadioLine Moves(IReadOnlyList<(string name, string cell)> moved)
         {
             var parts = new List<string>();
-            for (int i = 0; i < moved.Count && i < 5; i++) parts.Add(Loc.F("{0} {1}", moved[i].name, moved[i].cell));
-            if (moved.Count > 5) parts.Add(Loc.F("+{0}", moved.Count - 5));
-            return new RadioLine { Voice = RadioVoice.Machine, Head = Loc.T("MAKİNELER   /   HAREKET"), Text = string.Join(Loc.T(" · "), parts) };
+            string dot = Loc.T(" · "); int length = 0;
+            foreach (var (name, cell) in moved)
+            {
+                string next = Loc.F("{0} {1}", name, cell);
+                length += next.Length + dot.Length;
+                // En çok beş ad, kutunun bir satırı kadar; kalanı sayı ("+2") olur
+                if (parts.Count == 5 || parts.Count > 0 && length + 2 > MovesLength) break;
+                parts.Add(next);
+            }
+            if (moved.Count > parts.Count) parts.Add(Loc.F("+{0}", moved.Count - parts.Count));
+            return new RadioLine { Voice = RadioVoice.Machine, Head = Loc.T("MAKİNELER   /   HAREKET"), Text = string.Join(dot, parts) };
         }
     }
 }

@@ -11,8 +11,8 @@ namespace Corrigible.Desk.Tests
 {
     /// <summary>
     /// Tesis aşama 11, parça P4b (aşama 11 tasarımı §8.8, §8.10): savunmanın sahne ve asset bağları. Baskın HUD'unun TUR panelinde
-    /// turların penceresi (Ek5-E3) ve dalga işareti, geri çekilme metni ve kurallar kartının savunma bölümü (iki dilde; İÇERİ ÇEKİL düğmesi Ek5-E7'de kalktı; Ek 5, Ek5-B6b: antet ve
-    /// görev çipi kalktı, savunmanın konum verisi FacilityDefensePresentationTests'te); telsiz istasyonunun parçası (<c>RaidPieceLibrary.relay</c>, kendi prefab'ı) ve inceleme kartındaki başlığı (Ek5-E6a: küçük resim kalktı). Boş sahne açıkken
+    /// bu tur ile sonraki dört tur ve dalga işareti, geri çekilme metni ve kurallar kartının savunma bölümü (iki dilde; İÇERİ ÇEKİL düğmesi Ek5-E7'de kalktı; Ek 5, Ek5-B6b: antet ve
+    /// görev çipi kalktı, savunmanın konum verisi FacilityDefensePresentationTests'te); telsiz istasyonunun parçası (<c>RaidPieceLibrary.relay</c>, kendi prefab'ı) ve inceleme kartındaki adı, çizgisi ve can kareleri. Boş sahne açıkken
     /// koşar (Baskin.unity eklemeli açılır).
     /// </summary>
     public sealed class FacilityDefenseSceneTests
@@ -43,8 +43,8 @@ namespace Corrigible.Desk.Tests
             finally { DeskLoc.Instance.SetLanguage(lang); EditorSceneManager.CloseScene(scene, true); }
         }
 
-        /// <summary>Savunmanın dalga turları TUR panelinde (Ek5-E3; tur sınırı yok): takvimsiz panel dar ve hücresiz (250); dalga takvimiyle sekiz hücrelik pencere
-        /// (370), son iki tur, bu tur ve sonrakiler. Panelin öbür hâlleri RaidTurnPanelTests'te.</summary>
+        /// <summary>Savunmanın dalga turları TUR panelinde (tur sınırı yok; SonSalter_BaskinYenileme PROMPT §5): beş kutu bu tur ile sonraki dört turdur, dalganın
+        /// geldiği turun kutusunda çubuk ve dalga simgesi var; takvim yokken işaret yok, panelin eni aynı. Panelin öbür hâlleri RaidTurnPanelTests'te.</summary>
         [Test]
         public void TurnPanel_WaveTurnsMarked_InTheSlidingWindow()
         {
@@ -52,26 +52,34 @@ namespace Corrigible.Desk.Tests
             {
                 var view = new SerializedObject(Field<RaidTurnPanelView>(so, "turnPanel"));
                 var panel = Field<SteelPanelGraphic>(view, "panel").rectTransform;
-                int cells = view.FindProperty("cells").arraySize;
-                RectTransform Cell(int i) => Element<SteelPartGraphic>(view, "cells", i).rectTransform;
-                int Shown() => Enumerable.Range(0, cells).Count(i => Cell(i).gameObject.activeInHierarchy);
-                hud.Render(Vm());
-                Assert.AreEqual(0, Shown(), "takvim yokken hücre yok"); Assert.AreEqual(new Vector2(250, 116), panel.sizeDelta);
-
-                // Ek5-G7: dalga turu çubukla, rakamı düz; rengi verinin (RaidViewModel.TurnEventColor; savunmada tasarımın varsayılanı #9B6BE6)
+                Assert.AreEqual((5, 5, 5), (view.FindProperty("boxes").arraySize, view.FindProperty("digits").arraySize, view.FindProperty("signs").arraySize), "bu tur ve sonraki dört tur");
+                SteelPlateGraphic Box(int i) => Element<SteelPlateGraphic>(view, "boxes", i);
+                UnityEngine.UI.Image Sign(int i) => Element<UnityEngine.UI.Image>(view, "signs", i);
                 string Digit(int i) => Element<TMPro.TMP_Text>(view, "digits", i).text;
-                int[] Barred() => Enumerable.Range(0, cells).Where(i => Cell(i).gameObject.activeSelf && Element<SteelPartGraphic>(view, "marks", i).gameObject.activeSelf).Select(i => int.Parse(Digit(i))).ToArray();
-                foreach (var (turn, first, waves) in new[] { (1, 1, new[] { 2, 5, 8 }), (2, 1, new[] { 2, 5, 8 }), (5, 3, new[] { 5, 8 }), (8, 6, new[] { 8 }) })
+                void Window(int turn)
+                {
+                    Assert.IsTrue(Enumerable.Range(0, 5).All(i => Box(i).gameObject.activeInHierarchy), "tur " + turn + ": beş kutu"); Assert.AreEqual(new Vector2(420, 106), panel.sizeDelta);
+                    Assert.AreEqual(turn.ToString(), Field<TMPro.TMP_Text>(view, "number").text, "yalnız oynanan tur");
+                    CollectionAssert.AreEqual(Enumerable.Range(turn, 5).Select(t => t.ToString()), Enumerable.Range(0, 5).Select(Digit), "tur " + turn + " penceresi");
+                }
+                // Dalga turu çubuk ve simgeyle, rakamı düz; rengi verinin (RaidViewModel.TurnEventColor; savunmada tasarımın varsayılanı #9B6BE6)
+                int[] Barred() => Enumerable.Range(0, 5).Where(i => Box(i).Bar.a > 0).Select(i => int.Parse(Digit(i))).ToArray();
+                int[] Signed() => Enumerable.Range(0, 5).Where(i => Sign(i).gameObject.activeSelf).Select(i => int.Parse(Digit(i))).ToArray();
+                hud.Render(Vm()); Window(2);
+                Assert.IsEmpty(Barred(), "takvim yokken çubuk yok"); Assert.IsEmpty(Signed(), "takvim yokken simge yok");
+
+                foreach (var (turn, waves) in new[] { (1, new[] { 2, 5 }), (2, new[] { 2, 5 }), (4, new[] { 5, 8 }), (5, new[] { 5, 8 }), (8, new[] { 8 }) })
                 {
                     var vm = Vm(turn);
                     vm.TurnEvents = new string[turn + Baskin.TurnsAhead + 1];
                     foreach (int w in new[] { 2, 5, 8 }) if (w < vm.TurnEvents.Length) vm.TurnEvents[w] = FacilityDefenseRaidText.WaveGlyph;
-                    vm.TurnEventColor = new Color32(0x9B, 0x6B, 0xE6, 255);
-                    hud.Render(vm);
-                    Assert.AreEqual(8, Shown(), "tur " + turn); Assert.AreEqual(new Vector2(370, 116), panel.sizeDelta); Assert.AreEqual(new Vector2(26, 26), Cell(0).sizeDelta);
-                    Assert.AreEqual(turn.ToString(), Field<TMPro.TMP_Text>(view, "number").text, "yalnız oynanan tur");
-                    CollectionAssert.AreEqual(Enumerable.Range(first, 8).Select(t => t.ToString()), Enumerable.Range(0, 8).Select(Digit), "tur " + turn + " penceresi");
-                    CollectionAssert.AreEqual(waves, Barred(), "tur " + turn + ": dalga turları çubuklu");
+                    vm.TurnEventColor = new Color32(0x9B, 0x6B, 0xE6, 255); vm.TurnEventIcon = "dalga";
+                    hud.Render(vm); Window(turn);
+                    CollectionAssert.AreEqual(waves, Barred(), "tur " + turn + ": dalga turları çubuklu"); CollectionAssert.AreEqual(waves, Signed(), "tur " + turn + ": dalga turları simgeli");
+                    foreach (int i in waves.Select(w => w - turn))
+                    {
+                        Assert.AreEqual("9B6BE6", ColorUtility.ToHtmlStringRGB(Box(i).Bar), "çubuğun rengi"); Assert.AreEqual("dalga", Sign(i).sprite.name);
+                    }
                 }
             });
         }
@@ -100,8 +108,9 @@ namespace Corrigible.Desk.Tests
             });
         }
 
+        /// <summary>İstasyonun kendi parçası var; inceleme kartında adı ana mürekkeple, soldaki çizgi ve can kareleri ekibin yeşilinde.</summary>
         [Test]
-        public void Station_OwnPiece_GreenTitleOnTheInspectCard()
+        public void Station_OwnPiece_GreenLineOnTheInspectCard()
         {
             var lib = AssetDatabase.LoadAssetAtPath<RaidPieceLibrary>(LibraryPath);
             Assert.IsNotNull(lib.relay, "RaidPieceLibrary.relay atanmış");
@@ -119,13 +128,15 @@ namespace Corrigible.Desk.Tests
             try { Assert.IsFalse(empty.HasOwnPiece(Baskin.StationKind)); }
             finally { Object.DestroyImmediate(empty); }
 
-            // İnceleme kartında adı, ekibin renginde; canı yeşil karelerle
+            // İnceleme kartında adı; ekibin olduğunu yeşil çizgi ve yeşil kareler söyler
             WithHud((hud, so) =>
             {
                 var vm = Vm(); vm.HoverCard = new RaidInspectorModel { Title = Loc.T(Baskin.ObjNames[Baskin.StationKind]), Hp = 3, Max = 4, Tone = RaidInspectTone.Station };
                 hud.Render(vm);
                 var card = new SerializedObject(Field<RaidInspectCardView>(so, "inspectCard")); var title = Field<TMPro.TMP_Text>(card, "title");
-                Assert.AreEqual("TELSİZ İSTASYONU", title.text); Assert.AreEqual("3DD68C", ColorUtility.ToHtmlStringRGB(title.color), "ekibin rengi");
+                Assert.AreEqual("Telsiz istasyonu", title.text); Assert.AreEqual("F3EBE1", ColorUtility.ToHtmlStringRGB(title.color), "ad ana mürekkeple");
+                var panel = Field<SteelPanelGraphic>(card, "panel");
+                Assert.AreEqual(SteelPanelGraphic.StripKind.Team, panel.Strip, "ekibin çizgisi"); Assert.AreEqual("87E7AB", ColorUtility.ToHtmlStringRGB(panel.Line(RaidTheme.Active)), "ekibin rengi");
                 var squares = Enumerable.Range(0, 7).Select(i => Element<SteelPartGraphic>(card, "pips", i)).Where(p => p.gameObject.activeSelf).Select(p => p.Kind);
                 CollectionAssert.AreEqual(new[] { SteelPartGraphic.PartKind.Pip, SteelPartGraphic.PartKind.Pip, SteelPartGraphic.PartKind.Pip, SteelPartGraphic.PartKind.PipLost }, squares);
             });

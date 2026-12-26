@@ -103,9 +103,6 @@ namespace Corrigible.Desk
         /// <summary>Camın bombesi düzleşir (0 bombeli, 1 düz).</summary>
         public static float Flat(float t) => Smooth(5, End, t);
 
-        /// <summary>Baskın karesindeki parazitin (<see cref="RaidCrtStatic"/>) görünürlüğü: renk gelmeden hemen önce açılır.</summary>
-        public static float StaticIn(float t) => Mathf.Clamp01((t - 5.3f) / 0.15f);
-
         /// <summary>Gerçek rengin gelişi, yukarıdan aşağı. 1,16'da bütün ekran renkli.</summary>
         public static float Colour(float t) => Mathf.Clamp01((t - 5.475f) / (End - 5.475f)) * 1.16f;
 

@@ -51,6 +51,8 @@ namespace Corrigible.Game.Raid
         public RaidPiece miner;
         public RaidPiece smokeSpecialist;
         public RaidPiece drone;
+        [Tooltip("İtki dronu (itki_dronu.glb; SonSalter_BaskinYenileme). Boşsa dron.")]
+        public RaidPiece thrustDrone;
         public RaidPiece maintenance;
         [Tooltip("Döküm oluğuna düşen bakım robotu: alt yarısı kızgın, gövdesi içine iner (tasarımın hotRobot'u; kizgin_robot.glb).")]
         public RaidPiece maintenanceHot;
@@ -106,6 +108,11 @@ namespace Corrigible.Game.Raid
         [Header("Durum malzemeleri (Ek 5; raid_tokens › pieceState)")]
         [Tooltip("Makine halkasının normal, sırası gelmiş ve oynamış hâli; oynamış piyonun ön yüzü, bandı ve halkası. Değerler temadakiyle aynı (RaidPieceStateTests).")]
         public RaidPieceState.Style pieceState;
+
+        [Tooltip("Parçaların altındaki zemin halesi (raid_tokens zeminHalesi).")]
+        public RaidHaloStyle halo = new RaidHaloStyle();
+        [Tooltip("Efektlerin varlıkları; buradan önyüklenir (RaidAssetPreload), çizen RaidFxKit'tir.")]
+        public RaidFxAssets fx;
 
         [Header("Bölge olaylarının nesneleri (Docs/BOLGE-OLAYLARI.md)")]
         [Tooltip("Basınçlı tüp (tup). Boşsa soğutma ünitesi tubeFallbackScale ölçeğiyle (ince uzun silindir).")]
@@ -370,7 +377,7 @@ namespace Corrigible.Game.Raid
             "bomba" => Or(bomber, maintenance), "kilit" => Or(locker, maintenance), "cogalt" => Or(replicator, maintenance),
             "alev" => Or(flameRobot, maintenance), "muhur" => Or(sealer, maintenance), "tampon" => Or(ramRobot, maintenance),
             "montaj" => Or(assembler, maintenance), "kirag" => Or(frostDrone, drone), "capa" => Or(anchorRobot, maintenance),
-            "itki" => drone,
+            "itki" => Or(thrustDrone, drone),
             // Tesis aşama 9: ekibin aygıtları ve köpeği (yedek dron değil, Teknisyen piyonu ölçekli: ekip tarafı)
             "taret" => Or(turret, technician), "yem" => Or(decoy, technician), "vinc" => Or(winch, technician), "kopek" => Or(dog, technician),
             _ => drone,

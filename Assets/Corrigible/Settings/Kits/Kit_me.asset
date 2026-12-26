@@ -162,4 +162,7 @@ MonoBehaviour:
     paletteSlots: 
   gateDoor: {fileID: 0}
   exitDoor: {fileID: 0}
+  wallTint: 0.75
+  isolatedTint: 0.75
+  bridgeTint: 0.75
   designDoorPose: 1

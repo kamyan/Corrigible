@@ -20,11 +20,12 @@ namespace Corrigible.Desk.Tests
     /// <summary>
     /// Ek5-E9 · saha günlüğü (<see cref="RaidFieldLogView"/>, RaidHud.prefab › Corners › Field log; PROMPT_rev6_ek5.md §3.7): sol altta tek çekmece,
     /// makine evresinde üç kısa satır (Ek5-V214), oyuncunun sırasında bütün kayıt (Ek5-V215). Beklenen yerler tasarımın çiziminden
-    /// (<c>kaynak/three/b7/ui7.js</c>, R04) elle yazılıdır. Oyun içindeki evre ve tekerlek kısa Play'de denendi (adım günlüğü).
+    /// (<c>kaynak/three/b7/ui7.js</c>, R04) elle, panel yüzeyi ve renkler SonSalter_BaskinYenileme'nin
+    /// <c>veri/hud_olculer.json</c>'undan yazılıdır. Oyun içindeki evre ve tekerlek kısa Play'de denendi (adım günlüğü).
     /// </summary>
     public sealed class RaidFieldLogTests
     {
-        const string Ink = "E9EDEB", Second = "AEB8BC", Mute = "8A959A";
+        const string Ink = "F3EBE1", Second = "D9D3C8", Mute = "A9B3B2", Off = "6B7473", Ai = "FF7A69";
         static readonly Rect Widest = new Rect(16, 655, 420, 409);
 
         RectTransform screen; RaidHudView hud; RaidFieldLogView log;
@@ -90,12 +91,12 @@ namespace Corrigible.Desk.Tests
             {
                 Assert.IsFalse(log.gameObject.activeSelf, "evre ya da kayıt yokken kapalı"); Assert.AreEqual("Corners", log.transform.parent.name, "baskın bitince köşelerle söner");
                 log.Render(Phase(("2 · DRON → Walter −1", RaidFieldLogTone.Now), ("1 · ROBOT · iptal", RaidFieldLogTone.Done), ("3 · HAVAN · sırada", RaidFieldLogTone.Next)));
-                At(log, 16, 931, 420, 133); var panel = PersonCardProbe.Get<SteelPanelGraphic>(log, "panel"); Assert.IsTrue(panel.Screws); Assert.IsTrue(panel.raycastTarget, "tık tahtaya sızmaz");
+                At(log, 16, 931, 420, 133); var panel = PersonCardProbe.Get<SteelPanelGraphic>(log, "panel"); Assert.AreEqual((SteelPanelGraphic.StripKind.Neutral, Mute), (panel.Strip, Hex(panel.Line(RaidTheme.Active))), "soldaki çizgi gri"); Assert.IsTrue(panel.raycastTarget, "tık tahtaya sızmaz");
                 Text(PersonCardProbe.Get<TMP_Text>(log, "title"), "SAHA GÜNLÜĞÜ", 34, 961, DeskFont.PlexMonoSemiBold, 14, 2, Mute);
                 // Kayıt 28: tuş göstergeleri kalktı (RaidKeyCaps): L başlığı çizilmez, L tuşu yine çalışır
                 var key = PersonCardProbe.Get<TMP_Text>(log, "keyText"); Assert.IsFalse(key.gameObject.activeInHierarchy, "L tuş başlığı gizli");
-                var off = RaidTheme.Active.Get("hud.ek5.ink.off"); var l = Lines();
-                Text(l[0], "2 · DRON → Walter −1", 34, 991, DeskFont.PlexMonoSemiBold, 15, 0, Ink); Text(l[1], "1 · ROBOT · iptal", 34, 1014, DeskFont.PlexMonoRegular, 15, 0, Hex(off)); Text(l[2], "3 · HAVAN · sırada", 34, 1037, DeskFont.PlexMonoRegular, 15, 0, Second);
+                var l = Lines();
+                Text(l[0], "2 · DRON → Walter −1", 34, 991, DeskFont.PlexMonoSemiBold, 15, 0, Ink); Text(l[1], "1 · ROBOT · iptal", 34, 1014, DeskFont.PlexMonoRegular, 15, 0, Off); Text(l[2], "3 · HAVAN · sırada", 34, 1037, DeskFont.PlexMonoRegular, 15, 0, Second);
                 var strike = PersonCardProbe.Get<SteelPartGraphic>(log, "strike"); Assert.AreEqual(SteelPartGraphic.PartKind.Strike, strike.Kind); float w = l[1].GetPreferredValues(l[1].text).x; At(strike, 32, 1009 - .9f, w + 4, 1.8f);
                 var arrows = PersonCardProbe.All<Image>(log, "arrows"); Assert.AreEqual((2, true, false), (arrows.Length, arrows[0].gameObject.activeSelf, arrows[1].gameObject.activeSelf)); At(arrows[0], 116.9f, 985.3f, 11.3f, 6.2f); Assert.AreEqual(Ink, Hex(arrows[0].color));
                 Assert.AreEqual(19 * 9 + 15, l[0].GetPreferredValues(l[0].text).x, .1f, "ok bir em: tasarımdaki gibi Walter x 139'da");
@@ -143,7 +144,7 @@ namespace Corrigible.Desk.Tests
                 var model = RaidFieldLogText.Record(new[] { new RaidLogModel { Text = longest, Kind = "sys" }, new RaidLogModel { Text = "eski", Kind = "us", Turn = 1 }, new RaidLogModel { Text = "dinlendi", Kind = "ai", Turn = 2 }, new RaidLogModel { Text = "yeni", Kind = "us", Turn = 2 } }, 2);
                 log.Render(model); var l = Lines(); int n = log.Rows; Assert.Greater(n, 5); Assert.AreEqual(longest, string.Join(" ", Written().Take(n - 3)), "metin tam");
                 foreach (var t in l.Take(n)) { Assert.LessOrEqual(t.GetPreferredValues(t.text).x, 380.1f, t.text); Assert.AreEqual(15, t.fontSize); Assert.AreSame(DeskTheme.Active.Font(DeskFont.PlexMonoRegular), t.font); }
-                Assert.AreEqual((Second, Second, Hex(RaidTheme.Active.Get("hud.ek5.inspect.title.ai")), Ink), (Hex(l[0].color), Hex(l[n - 3].color), Hex(l[n - 2].color), Hex(l[n - 1].color)));
+                Assert.AreEqual((Second, Second, Ai, Ink), (Hex(l[0].color), Hex(l[n - 3].color), Hex(l[n - 2].color), Hex(l[n - 1].color)));
                 Assert.IsFalse(PersonCardProbe.Get<SteelPartGraphic>(log, "strike").gameObject.activeSelf);
                 Assert.AreEqual(RaidFieldLogTone.Turn, RaidFieldLogText.Record(new[] { new RaidLogModel { Text = longest, Kind = "sys" } }, 1).Lines[0].Tone, "açılışın satırı ilk turun sayılır");
             });

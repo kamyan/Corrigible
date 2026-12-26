@@ -332,8 +332,11 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(HasRow(Card(source, new Vector2Int(5, 5)), "Cıvatalı: yatışta kaymaz"), "cıvatalı");
             Assert.IsTrue(HasRow(Card(source, new Vector2Int(6, 6)), "Sabit: kaymaz"), "sabit nesne");
             Assert.IsTrue(HasRow(Card(source, new Vector2Int(2, 2)), "Yatışta 1 kare kayar", "batı"), "hurda");
-            Assert.IsTrue(HasRow(Card(source, new Vector2Int(3, 6)), "Yatışta 1 kare kayar", "batı"), "gövde (kendi hattıyla)");
             Assert.IsTrue(HasRow(Card(source, new Vector2Int(6, 1)), "Yatışta 1 kare kayar", "batı"), "yük");
+            // Kart iki satır: gövdenin karesinde önce ölmemesi için ne yapılacağı; kayma satırı kartın verisinde üçüncüdür, tahtada hattı durur
+            var body = FacilityConditionText.TiltRows(B, 3, 6).Single();
+            Assert.AreEqual(("Yatışta 1 kare kayar", "batı"), (body.Text, body.Detail), "gövde (kendi hattıyla)");
+            CollectionAssert.AreEqual(new[] { "Yerde: taşınmazsa ölür", "Yanındaki ya da üstündeki kişi sırtlar" }, Card(source, new Vector2Int(3, 6)).Rows.Select(r => r.Text), "gövdenin kartı");
         }
 
         /// <summary>Ek5-Y3 (Ek5-S177 b; A11): makinenin çekip sonra yatışın çarptıracağı birimin satırı kendi hattından (hat çekileceği kareden);
@@ -358,8 +361,9 @@ namespace Corrigible.Desk.Tests
             Assert.IsTrue(HasRow(Card(source, new Vector2Int(2, 3)), "Yatışta çarpar", "−1"), "çekilecek uzmanın kartında");
             Assert.IsFalse(HasRow(Card(source, new Vector2Int(4, 3)), "Yatışta çarpar"), "boş karede değil");
             Assert.IsFalse(HasRow(Card(source, new Vector2Int(5, 3)), "Yatışta çarpar") || HasRow(Card(source, new Vector2Int(5, 3)), "Yatışta 1 kare kayar"), "çapada değil");
-            Assert.IsTrue(HasRow(Card(source, new Vector2Int(5, 5)), "Cıvatalı: yatışta kaymaz"));
-            Assert.IsFalse(HasRow(Card(source, new Vector2Int(5, 5)), "Yatışta 1 kare kayar"), "yükün hattı cıvatalının değil");
+            // Altında yük varken cıvata satırı kartın iki satırına sığmaz (niyetsizlik ve yük önce); verisi yalnız odur, yükün hattı karışmaz
+            CollectionAssert.AreEqual(new[] { "Cıvatalı: yatışta kaymaz" }, FacilityConditionText.TiltRows(B, 5, 5).Select(r => r.Text), "yükün hattı cıvatalının değil");
+            Assert.IsFalse(HasRow(Card(source, new Vector2Int(5, 5)), "Yatışta 1 kare kayar"), "kartında da yok");
             string Rows(System.Collections.Generic.IEnumerable<RaidCardRow> r) => string.Join("|", r.Select(x => x.Text + ":" + x.Detail));
             for (int y = 0; y < Baskin.N; y++) for (int x = 0; x < Baskin.N; x++)
                 Assert.AreEqual(Rows(FacilityConditionText.TiltRows(B, x, y)), Rows(FacilityConditionText.TiltRows(B, x, y, lines)), x + "," + y + ": elde olan hatlarla");

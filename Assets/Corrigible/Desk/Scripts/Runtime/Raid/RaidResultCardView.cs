@@ -89,7 +89,7 @@ namespace Corrigible.Desk
             var t = RaidTheme.Active;
             if (t == null || shownAt < 0) return;
             Arrive(t);
-            RaidCommandView.Lift(t, go, goHover, goFace);
+            RaidCommandView.Press(t, go, goHover, goFace);
         }
 
         /// <summary>Kart sağdan kayar, ardından damga basılır; düzenleme modunda ikisi de yerindedir.</summary>

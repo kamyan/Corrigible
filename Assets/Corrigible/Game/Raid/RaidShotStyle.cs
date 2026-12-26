@@ -11,28 +11,26 @@ namespace Corrigible.Game.Raid
     public sealed class RaidShotStyle
     {
         [Header("Renkler")]
-        [Tooltip("Makinelerin atışı (dron, zırhlı dron, kalkan dronu, kilitleyici).")]
-        public Color machine = new Color(1f, 0.27f, 0.14f, 1f);
-        [Tooltip("Ekibin atışı (taret, pusu, tutsağın komutu).")]
-        public Color team = new Color(0.45f, 0.95f, 0.45f, 1f);
-        [Tooltip("EMP kitinin kapsülü ve darbesi.")]
-        public Color emp = new Color(0.36f, 0.78f, 1f, 1f);
-        [Tooltip("Havan mermisi ve atılan kutuların gövdesi.")]
+        [Tooltip("Dinamitin kuşağı ve izi.")]
+        public Color charge = new Color(1f, 0.27f, 0.14f, 1f);
+        [Tooltip("Atılan dinamitin gövdesi.")]
         public Color shell = new Color(0.16f, 0.15f, 0.14f, 1f);
         [Tooltip("Kancanın halatı.")]
         public Color rope = new Color(0.40f, 0.25f, 0.11f, 1f);
         [Tooltip("Kancanın ucu ve levye.")]
         public Color steel = new Color(0.80f, 0.83f, 0.86f, 1f);
 
-        [Header("Atış")]
+        [Header("Atış (raid_tokens fx)")]
         [Tooltip("Makine evresinde nişan hattının saldırıdan önce göründüğü süre; saldırı başlayınca hat gizlenir.")]
         public float aimTime = 0.20f;
-        [Tooltip("Atışın sabit süresi ve kare başına eki.")]
-        public float shotBase = 0.22f, shotPerTile = 0.14f;
+        [Tooltip("Aynı pay: dronların nişan ışını, havanın çömelmesi, patlayan robotun uyarısı.")]
+        public float laserTime = 0.45f, crouchTime = 0.30f, warnTime = 0.90f;
+        [Tooltip("Havan mermisinin uçuşu.")]
+        public float mortarTime = 0.95f;
         [Tooltip("Atılan kapsülün sabit süresi, kare başına eki ve kavisinin yüksekliği.")]
-        public float tossBase = 0.30f, tossPerTile = 0.11f, tossHeight = 0.9f;
-        [Tooltip("Havan mermisinin sabit süresi, kare başına eki ve kavisinin yüksekliği.")]
-        public float lobBase = 0.42f, lobPerTile = 0.09f, lobHeight = 1.9f;
+        public float tossBase = 0.30f, tossPerTile = 0.11f, tossHeight = 0.75f;
+        [Tooltip("Kamera sarsıntısının çarpanı; 0 kapatır.")]
+        [Min(0)] public float shakeScale = 1;
 
         [Header("Kanca")]
         [Tooltip("Halatın uzaması: sabit süre ve kare başına ek.")]

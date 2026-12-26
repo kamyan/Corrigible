@@ -15,15 +15,17 @@ namespace Corrigible.Game.Raid
     public sealed class RaidLabelPlacement
     {
         [Tooltip("Uzmanın, köpeğin, aygıtın ve tutsağın etiketi: tepe + bu (px).")] public Vector2 pawn = new Vector2(0, 26);
-        [Tooltip("Makinenin etiketi: sıra kutusuna soldan yer kalsın diye sağda (px).")] public Vector2 machine = new Vector2(20, 26);
-        [Tooltip("Bina, nesne ve donanım etiketi: modelin tepesi + bu (px).")] public Vector2 building = new Vector2(0, 16);
+        [Tooltip("Makinenin etiketi; sıra kutusu açıkken ikisi birlikte bu noktada ortalanır (px).")] public Vector2 machine = new Vector2(0, 7);
+        [Tooltip("Bina, nesne ve donanım etiketi: modelin tepesi + bu (px).")] public Vector2 building = new Vector2(0, 22);
         [Header("Tepe yükseklikleri (birim)")]
         [Tooltip("İnsan figürü: en uzun başın (Hugo, şapkalı) da üstü (SonSalter_InsanFigurleri PROMPT §3).")] public float pawnHeight = 1.2f;
         public float dogHeight = 0.72f;
-        [Tooltip("Bakım robotu.")] public float robotHeight = 1.3f;
+        [Tooltip("Bakım robotu.")] public float robotHeight = 1.34f;
         [Tooltip("Güvenlik, kırağı ve itki dronu.")] public float droneHeight = 1.18f;
         [Tooltip("Zırhlı dron ve kalkan dronu.")] public float armoredDroneHeight = 1.2f;
-        public float mortarHeight = 0.95f;
+        public float mortarHeight = 1.09f;
+        [Tooltip("Çoğaltıcı.")] public float copierHeight = 1.26f;
+        [Tooltip("Montaj robotu.")] public float assemblerHeight = 1.17f;
         [Tooltip("Öteki imza makineleri.")] public float machineHeight = 1.05f;
         [Tooltip("Telsiz istasyonu (kimliği civ, eski sivil sunucu): tepe lambasının üstü (SonSalter_TelsizIstasyonu PROMPT §3).")] public float civilHeight = 1.2f;
         [Tooltip("Hasar kutusunun çapası (karenin bu yüksekliği).")] public float damageHeight = 1.1f;
@@ -35,6 +37,8 @@ namespace Corrigible.Game.Raid
             "dron" or "kirag" or "itki" => droneHeight,
             "zdron" or "kalkan" => armoredDroneHeight,
             "havan" => mortarHeight,
+            "cogalt" => copierHeight,
+            "montaj" => assemblerHeight,
             _ => machineHeight,
         };
     }

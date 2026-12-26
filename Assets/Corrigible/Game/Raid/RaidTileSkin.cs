@@ -137,10 +137,13 @@ namespace Corrigible.Game.Raid
                     var dressed = artKit.DressedMaterials(art, x, y);
                     if (!ReferenceEquals(dressed, art.materials)) body.sharedMaterials = dressed;
                 }
+                RaidWallTint.Apply(body, artKit.TintOf(art));
                 // Köprü yalnız iki sağlam duvar arasında (SonSalter_DuvarHasari §2)
                 bool joins = artKit.bridges && artKit.bridgeModel?.mesh != null && !shelf && !paired && !damaged;
                 ModelBridge(modelBridgeE, bridgeE, joins && (mask & RaidTileMask.E) != 0, artKit.bridgeModel);
                 ModelBridge(modelBridgeN, bridgeN, joins && (mask & RaidTileMask.N) != 0, artKit.bridgeModel);
+                RaidWallTint.Apply(bridgeE, artKit.bridgeTint);
+                RaidWallTint.Apply(bridgeN, artKit.bridgeTint);
                 PoseNorthBridge(artKit);
                 if (shelfGear != null)
                 {

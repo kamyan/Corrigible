@@ -99,7 +99,7 @@ float3 CrtReveal(float2 p)
     float colour = smoothstep(0.0, 1.0, _CrtColour - 0.08 * (n.y + 1.0));
     if (colour <= 0.0) return crt;
     float2 flat = float2((p.x - _CrtBoard.y) / _CrtBoard.x + mid.x, (p.y - _CrtBoard.z) / _CrtBoard.x + mid.y);
-    // Kare küçükken dışarıda kalan yer ekranın kendi zemini: baskının arka planı da aynı parazittir (CrtStatic.shader)
-    float3 raid = lerp(crt, CRT_RAID(flat), CrtInside(flat));
+    // Kare küçükken dışarıda kalan yer köşenin zemin rengi
+    float3 raid = lerp(CRT_RAID(float2(966.0 - _CrtHalf.x, 546.0 - _CrtHalf.y)), CRT_RAID(flat), CrtInside(flat));
     return saturate(lerp(crt, raid, colour) + float3(_CrtFlash, _CrtFlash, _CrtFlash));
 }

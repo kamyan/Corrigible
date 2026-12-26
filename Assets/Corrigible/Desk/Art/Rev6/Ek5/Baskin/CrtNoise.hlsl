@@ -1,5 +1,5 @@
-// CRT ekranının sinyalsiz zemini: karıncalanma, yuvarlanan bant, köşe koyuluğu ve fosforun rengi. Baskına geçiş (CrtRevealCore.hlsl) ve baskının
-// arka planı (CrtStatic.shader) aynı hesabı kullanır. p: 1920 × 1080 biriminde piksel, y aşağı; değerler sRGB 0–1.
+// CRT ekranının sinyalsiz zemini: karıncalanma, yuvarlanan bant, köşe koyuluğu ve fosforun rengi. Baskına geçiş
+// (CrtRevealCore.hlsl) kullanır. p: 1920 × 1080 biriminde piksel, y aşağı; değerler sRGB 0–1.
 
 float CrtHash(uint x, uint y, uint z)
 {

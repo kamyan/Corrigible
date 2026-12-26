@@ -8,7 +8,8 @@ using UnityEngine.UI;
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Baskın HUD'u. Çelik paneller: sol üstte TUR paneli (<see cref="RaidTurnPanelView"/>, Ek5-E3) ve altında
+    /// Baskın HUD'u (SonSalter_BaskinYenileme): düz koyu paneller. Üst kenarda evrenin ışığı (<see cref="RaidPhaseLineView"/>), evre değişince ortadan
+    /// geçen bant (<see cref="RaidPhaseBandView"/>). Sol üstte TUR paneli (<see cref="RaidTurnPanelView"/>, Ek5-E3) ve altında
     /// telsiz istasyonları (<see cref="RaidStationPanelView"/>), sağ üstte TELSİZ, KURALLAR, GERİ ÇEKİL ve SIRA
     /// (<see cref="RaidTopButtonsView"/>, Ek5-E4), sol altta seçili kişinin kartı (<see cref="RaidPersonCardView"/>, Ek5-E5a) ya da saha günlüğü
     /// (<see cref="RaidFieldLogView"/>, Ek5-E9), sağ altta üstüne gelinen
@@ -39,6 +40,11 @@ namespace Corrigible.Desk
         [SerializeField] RaidTopButtonsView topButtons;
         [Tooltip("Sağ altta Geri al ve EMRİ İLET, makine evresinde paneli; baskın bitince kapalı.")]
         [SerializeField] RaidCommandView command;
+        [Tooltip("Ekranın üst kenarında evrenin ışığı.")]
+        [SerializeField] RaidPhaseLineView phaseLine;
+        [Tooltip("Evre değişince ortadan geçen bant; ışın tutmaz.")]
+        [SerializeField] RaidPhaseBandView phaseBand;
+        public RaidPhaseBandView PhaseBand => phaseBand;
         [Header("Kartlar")]
         [Tooltip("Sol altta seçili kişinin kartı; kimse seçili değilken kapalı.")]
         [SerializeField] RaidPersonCardView personCard;
@@ -108,14 +114,26 @@ namespace Corrigible.Desk
 
         public void Render(RaidViewModel vm)
         {
-            // Ek5-G7: tur şeridinin çubuğu kuralın uiMark'ıyla (E3'ün kancası)
-            turnPanel.MarkColor = vm.TurnEventColor; turnPanel.Render(vm); stationPanel.Render(vm); topButtons.Render(vm, OrdersHeld);
+            if (phaseLine != null) phaseLine.Render(vm);
+            if (phaseBand != null) phaseBand.Render(vm, IntroPlaying);
+            turnPanel.Render(vm); stationPanel.Render(vm); topButtons.Render(vm, OrdersHeld);
             command.Render(vm); Confirms(vm);
             personCard.Render(vm); fieldLog.Render(vm.FieldLog); inspectCard.Render(vm.RulesOpen ? null : vm.HoverCard); eventStrip.Render(vm);
-            if (radio != null) { radio.Render(vm.Radio, vm.RadioHold); radio.Paused = vm.Paused; }
+            if (radio != null) { radio.Room = RadioRoom(); radio.Render(vm.Radio, vm.RadioHold); radio.Paused = vm.Paused; }
             if (cornerGroup != null) { cornerGroup.blocksRaycasts = !vm.Finished; cornerGroup.interactable = !vm.Finished; }
             if (panels != null) panels.Render(vm);
             if (resultCard != null) resultCard.Render(vm);
+        }
+
+        /// <summary>Telsiz kutusuna alt kenarda kalan yer: en geniş kişi kartı ile Geri al'ın arası (soldan ve sağdan px).</summary>
+        static Vector2 RadioRoom()
+        {
+            var t = RaidTheme.Active;
+            if (t == null) return Vector2.zero;
+            const string K = "hud.ek5.";
+            float gap = t.Number(K + "radio.roomGapPx");
+            return new Vector2(t.Number(K + "card.atPx[0]") + t.Number(K + "card.baseWidthPx") + t.Number(K + "card.maxBoxes") * (t.Number(K + "card.box.sizePx[0]") + t.Number(K + "card.box.gapPx")) + gap,
+                t.Number(K + "undo.atPx[0]") + t.Number(K + "undo.sizePx[0]") + gap);
         }
 
         /// <summary>İki onay; inceleme kartı emrin onayının üstünde durur.</summary>

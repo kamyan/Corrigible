@@ -1273,7 +1273,6 @@ MonoBehaviour:
     civ: {r: 0.3529412, g: 0.63529414, b: 0.9411765, a: 1}
     copyInk: {r: 0.8901961, g: 0.68235296, b: 0.45490196, a: 1}
     copyEdge: {r: 0.70980394, g: 0.39607844, b: 0.11372549, a: 1}
-    activeInk: {r: 1, g: 1, b: 1, a: 1}
     orderGlowColor: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 0.75}
     damageGlowColor: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 0.6}
     guideColor: {r: 0.9607843, g: 0.8392157, b: 0.27450982, a: 1}
@@ -1282,6 +1281,24 @@ MonoBehaviour:
     doneLinearK: 1.8
     glowLinearK: 1
     damageGlowLinearK: 0.75
+    boldFont: {fileID: 11400000, guid: b6480edbc917a4395be074500c99b103, type: 2}
+    boldLightText: {fileID: 2100000, guid: b1ae05987b73d451ca9d0b7ea426dc75, type: 2}
+    unitFill: {r: 0.078431375, g: 0.101960786, b: 0.10980392, a: 0.985}
+    teamColor: {r: 0.5294118, g: 0.90588236, b: 0.67058825, a: 1}
+    machineColor: {r: 1, g: 0.36078432, b: 0.2901961, a: 1}
+    unitEmpty: {r: 0.30588236, g: 0.3137255, b: 0.30980393, a: 1}
+    unitShield: {r: 0.84313726, g: 0.87058824, b: 0.8745098, a: 1}
+    unitHeight: 44
+    unitPip: 18
+    unitPipGap: 5
+    unitPipStroke: 2.5
+    unitPad: 10
+    unitTail: 8
+    unitLine: 5
+    unitArmor: {x: 17, y: 22}
+    unitArmorWidth: 25
+    unitLoadPixels: 22
+    unitLoadWidth: 30
     height: 32
     edgeMargin: 1
     shadowMargin: 16
@@ -1314,9 +1331,10 @@ MonoBehaviour:
     placePip: 12
     placePipStep: 16
     placePipLead: 8
-    orderBox: 32
-    orderPixels: 20
-    orderBaseline: 7
+    orderBox: 44
+    orderInk: {r: 0.101960786, g: 0.02745098, b: 0.019607844, a: 1}
+    orderPixels: 25
+    orderBaseline: 9
     orderShadowMargin: 16
     orderGlowMargin: 36
     strike: {x: -10, y: 10}
@@ -1327,10 +1345,21 @@ MonoBehaviour:
     orderLift: 24
     orderSide: 22
     labelGap: 5
-    damageBox: {x: 50, y: 34}
-    damageOffset: {x: 60, y: 19}
-    damagePixels: 22
-    damageBaseline: 8
+    damageBox: {x: 78, y: 56}
+    damageOffset: {x: 0, y: 27}
+    damageFill: {r: 0.84705883, g: 0.1882353, b: 0.12156863, a: 1}
+    damageInk: {r: 1, g: 1, b: 1, a: 1}
+    damageFrame: {r: 0.9882353, g: 0.88235295, b: 0.8392157, a: 1}
+    damagePixels: 40
+    damageBaseline: 15
+    damageFramePixels: 3
+    damageSeconds: 1.05
+    damagePopSeconds: 0.09
+    damageSettleSeconds: 0.2
+    damageFadeSeconds: 0.25
+    damageStart: 0.4
+    damagePeak: 1.28
+    damageRise: 26
     damageGlowMargin: 28
     guideHeight: 32
     guidePad: 12

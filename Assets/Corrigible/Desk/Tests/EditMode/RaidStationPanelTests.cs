@@ -8,36 +8,36 @@ using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
-using Object = UnityEngine.Object;
 using Part = Corrigible.Desk.SteelPartGraphic.PartKind;
 
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// TELSİZ İSTASYONLARI paneli (<see cref="RaidStationPanelView"/>, RaidHud.prefab › Station panel; 20 Aralık 2026): istasyon başına simge ve can
-    /// kareleri, sağ üstte ayakta kalanların sayısı. Tasarımda yoktur; yeri ve ölçüleri raid_tokens <c>hud.ek5.station</c>'ın değerleriyle elle
-    /// yazılıdır. HUD'un öbür panelleriyle birlikte yeri <see cref="RaidHudEk5LayoutTests"/>'te. Sahnesiz.
+    /// Telsiz istasyonları paneli (<see cref="RaidStationPanelView"/>, RaidHud.prefab › Station panel; SonSalter_BaskinYenileme PROMPT §5): istasyon başına
+    /// simge ve can kareleri, yazı yok; vurulanın arkası 0,6 sn kırmızı. Beklenen ölçü ve renkler <c>veri/hud_olculer.json</c> › istasyon'dan elle yazılıdır.
+    /// HUD'un öbür panelleriyle birlikte yeri <see cref="RaidHudEk5LayoutTests"/>'te. Sahnesiz.
     /// </summary>
     public sealed class RaidStationPanelTests
     {
-        const string Alive = "3DD68C", Lost = "EF4B3C";
+        /// <summary>Ekip; yıkılan simge (#FF5C4A %55) ve vuruş ışığı (#FF5C4A %28), ikisi de panelin (#141A1C) üstünde karışmış.</summary>
+        const string Alive = "87E7AB", Broken = "953E35", Hit = "562C29";
 
         sealed class Rig
         {
-            public RaidPanelsRig Panels; public RaidStationPanelView View; public SteelPanelGraphic Panel; public TMP_Text Label, Count; public Image[] Icons; public SteelPartGraphic[] Pips;
+            public RaidPanelsRig Panels; public RaidStationPanelView View; public SteelPanelGraphic Panel; public SteelPlateGraphic[] Plates; public Image[] Icons; public SteelPartGraphic[] Pips;
 
             public Rig(RaidPanelsRig r)
             {
-                Panels = r; View = PersonCardProbe.Get<RaidStationPanelView>(r.Hud, "stationPanel"); Assert.IsNotNull(View, "RaidHud.prefab › stationPanel");
-                Panel = PersonCardProbe.Get<SteelPanelGraphic>(View, "panel"); Label = PersonCardProbe.Get<TMP_Text>(View, "label"); Count = PersonCardProbe.Get<TMP_Text>(View, "count");
-                Icons = PersonCardProbe.All<Image>(View, "icons").ToArray(); Pips = PersonCardProbe.All<SteelPartGraphic>(View, "pips").ToArray();
+                Panels = r; View = PersonCardProbe.Get<RaidStationPanelView>(r.Hud, "stationPanel"); Panel = PersonCardProbe.Get<SteelPanelGraphic>(View, "panel");
+                Plates = PersonCardProbe.All<SteelPlateGraphic>(View, "plates"); Icons = PersonCardProbe.All<Image>(View, "icons"); Pips = PersonCardProbe.All<SteelPartGraphic>(View, "pips");
             }
 
             public Rect Box(Component c) => Panels.Box(c);
-            /// <summary>Yazının çizildiği kutu: tabanından yukarı puntosu kadar, eni yazının kendi eni.</summary>
-            public Rect Ink(TMP_Text t) { var at = Panels.Point(t.transform.position); return new Rect(at.x, at.y - t.fontSize, t.GetPreferredValues(t.text).x, t.fontSize); }
             /// <summary>İstasyonun açık can kareleri.</summary>
-            public Part[] Life(int station) { int each = Pips.Length / Icons.Length; return Pips.Skip(station * each).Take(each).Where(p => p.gameObject.activeSelf).Select(p => p.Kind).ToArray(); }
+            public SteelPartGraphic[] Squares(int station) { int each = Pips.Length / Icons.Length; return Pips.Skip(station * each).Take(each).Where(p => p.gameObject.activeSelf).ToArray(); }
+            public Part[] Life(int station) => Squares(station).Select(p => p.Kind).ToArray();
+            /// <summary>Arkası yanan istasyonlar.</summary>
+            public int[] Lit() => Enumerable.Range(0, Plates.Length).Where(i => Plates[i].Fill.a > 0).ToArray();
             public void Show(params RaidStationModel[] stations) { var vm = RaidPanelsRig.Vm(); vm.Stations = stations; Panels.Hud.Render(vm); }
         }
 
@@ -47,27 +47,30 @@ namespace Corrigible.Desk.Tests
 
         static Part[] Life(int hp, int max) => Enumerable.Range(0, max).Select(i => i < hp ? Part.Pip : Part.PipLost).ToArray();
 
-        /// <summary>Panel TUR panelinin altında, üst ortanın solunda; yazıları tabanından yerleşik, tıklamayı yalnız çeliği keser.</summary>
+        /// <summary>Karışmış renk: her kanalda bir birim yuvarlama payı.</summary>
+        static void Near(string hex, Color got, string what)
+        {
+            Assert.IsTrue(ColorUtility.TryParseHtmlString("#" + hex, out var want)); string say = what + ": beklenen " + hex + ", bulunan " + RaidPanelsRig.Hex(got);
+            Assert.AreEqual(want.r, got.r, 1.5f / 255, say); Assert.AreEqual(want.g, got.g, 1.5f / 255, say); Assert.AreEqual(want.b, got.b, 1.5f / 255, say); Assert.AreEqual(1, got.a, 1e-4f, what + ": opak");
+        }
+
+        /// <summary>Panel (16; 136), 420 × 70, TUR panelinin 8 px altında, solunda ekibin çizgisi; yazı yok. Baskın bitince solan köşelerin dışında, tıklamayı
+        /// yalnız panelin kutusu keser, yerleşim bileşeni yok.</summary>
         [Test]
         public void Prefab_SitsUnderTheTurnPanel()
         {
-            var hud = AssetDatabase.LoadAssetAtPath<GameObject>(RaidPanelsRig.HudPrefab);
             With(r =>
             {
-                Assert.AreSame(hud.transform, hud.GetComponentInChildren<RaidStationPanelView>(true).transform.parent, "köşelerin solan grubunda değil");
+                Assert.AreSame(r.Panels.Hud.transform, r.View.transform.parent, "köşelerin solan grubunda değil");
                 r.Show(Of(3, 3, 3, 3));
                 var turn = r.Box(PersonCardProbe.Get<SteelPanelGraphic>(PersonCardProbe.Get<RaidTurnPanelView>(r.Panels.Hud, "turnPanel"), "panel")); var box = r.Box(r.Panel);
-                Assert.AreEqual(turn.xMin, box.xMin, .05f, "TUR ile aynı sol kenar"); Assert.AreEqual(8f, box.yMin - turn.yMax, .05f, "TUR'un 8 px altında");
-                Assert.AreEqual((16f, 140f, 82f), (Mathf.Round(box.x), Mathf.Round(box.y), Mathf.Round(box.height)));
-                foreach (var text in new[] { r.Label, r.Count })
-                {
-                    Assert.AreSame(DeskTheme.Active.Font(DeskFont.PlexMonoSemiBold), text.font, text.name); Assert.AreEqual(14f, text.fontSize, 1e-3f, text.name);
-                    Assert.AreEqual(VerticalAlignmentOptions.Baseline, text.verticalAlignment, text.name); Assert.IsFalse(text.enableAutoSizing, text.name); Assert.AreEqual(TextWrappingModes.NoWrap, text.textWrappingMode, text.name);
-                    Assert.AreEqual(box.y + 30, r.Panels.Point(text.transform.position).y, .05f, text.name + " tabanı");
-                }
+                r.Panels.At(r.Panel, 16, 136, 420, 70);
+                Assert.AreEqual(turn.xMin, box.xMin, .05f, "TUR ile aynı sol kenar"); Assert.AreEqual(turn.width, box.width, .05f, "TUR ile aynı en"); Assert.AreEqual(8f, box.yMin - turn.yMax, .05f, "TUR'un 8 px altında");
+                Assert.AreEqual(SteelPanelGraphic.StripKind.Team, r.Panel.Strip); Assert.AreEqual(Alive, RaidPanelsRig.Hex(r.Panel.Line(RaidTheme.Active)), "ekibin çizgisi");
+                Assert.IsEmpty(r.View.GetComponentsInChildren<TMP_Text>(true), "yazı yok");
                 CollectionAssert.AreEqual(new Graphic[] { r.Panel }, r.View.GetComponentsInChildren<Graphic>(true).Where(g => g.raycastTarget).ToArray(), "tıklamayı yalnız panel keser");
                 Assert.IsEmpty(r.View.GetComponentsInChildren<LayoutGroup>(true));
-                Assert.AreEqual(3, r.Icons.Length); Assert.GreaterOrEqual(r.Pips.Length / r.Icons.Length, 5, "Siper'in eki ve hurda payıyla en çok can");
+                Assert.AreEqual((3, 3), (r.Icons.Length, r.Plates.Length)); Assert.GreaterOrEqual(r.Pips.Length / r.Icons.Length, 5, "Siper'in eki ve hurda payıyla en çok can");
             });
         }
 
@@ -84,74 +87,73 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Sayı ayakta kalan / hepsi; tek istasyon kalınca kırmızı. Yıkılanın simgesi soluk, can karelerinin hepsi boş; hasar alanınki kısmen.</summary>
+        /// <summary>Kaçının ayakta kaldığını simgeler söyler: ayaktaki yeşil, yıkılan soluk kırmızı ve can karelerinin hepsi boş; hasar alanınki kısmen.</summary>
         [Test]
-        public void Stations_ShowTheirHealthAndTheStandingCount()
+        public void Stations_ShowTheirHealth_AndWhichStillStand()
         {
             With(r =>
             {
-                string off = RaidPanelsRig.Hex(RaidTheme.Active.Get("hud.ek5.ink.off"));
-                foreach (var (hp, count, ink) in new[] { (new[] { 3, 3, 3 }, "3/3", RaidPanelsRig.Ink), (new[] { 3, 1, 2 }, "3/3", RaidPanelsRig.Ink), (new[] { 3, 0, 2 }, "2/3", RaidPanelsRig.Ink), (new[] { 0, 0, 1 }, "1/3", Lost), (new[] { 0, 0, 0 }, "0/3", Lost) })
+                foreach (var hp in new[] { new[] { 3, 3, 3 }, new[] { 3, 1, 2 }, new[] { 3, 0, 2 }, new[] { 0, 0, 1 }, new[] { 0, 0, 0 } })
                 {
                     r.Show(Of(3, hp)); string at = string.Join(",", hp) + ": ";
-                    Assert.AreEqual(count, r.Count.text, at); Assert.AreEqual(ink, RaidPanelsRig.Hex(r.Count.color), at + "sayının rengi"); Assert.AreEqual(RaidPanelsRig.Mute, RaidPanelsRig.Hex(r.Label.color), at + "başlık");
                     for (int i = 0; i < 3; i++)
                     {
-                        Assert.IsTrue(r.Icons[i].gameObject.activeSelf); Assert.AreEqual(hp[i] > 0 ? Alive : off, RaidPanelsRig.Hex(r.Icons[i].color), at + "simge " + (i + 1));
+                        Assert.IsTrue(r.Icons[i].gameObject.activeSelf); Near(hp[i] > 0 ? Alive : Broken, r.Icons[i].color, at + "simge " + (i + 1));
                         CollectionAssert.AreEqual(Life(hp[i], 3), r.Life(i), at + "kareler " + (i + 1));
                     }
-                    Assert.AreSame(RaidTheme.Active.steelText.For(r.Count.font, r.Count.color), r.Count.fontSharedMaterial, at + "yazı malzemesi");
                 }
-                // Azalan istasyon sayısı (üçten az): fazlası gizlenir, kareleri de
-                r.Show(Of(3, 3, 2)); Assert.AreEqual("2/2", r.Count.text); Assert.IsFalse(r.Icons[2].gameObject.activeSelf); Assert.IsEmpty(r.Life(2));
+                // Azalan istasyon sayısı (üçten az): fazlası gizlenir, tabağı ve kareleri de
+                r.Show(Of(3, 3, 2)); Assert.IsTrue(r.Icons[1].gameObject.activeSelf); Assert.IsFalse(r.Icons[2].gameObject.activeSelf); Assert.IsFalse(r.Plates[2].gameObject.activeSelf); Assert.IsEmpty(r.Life(2));
             });
         }
 
-        /// <summary>Üç canda panel 283 px; Siper'le canı artan istasyonda genişler. Simge ve kareler hep panelin içinde, istasyonlar birbirine değmez.</summary>
-        [TestCase(3, 283f)]
-        [TestCase(4, 325f)]
-        [TestCase(5, 367f)]
+        /// <summary>Canı düşen istasyonun arkası kırmızı yanar ve 0,6 saniyede söner; yıkan vuruşta da. Paneli ilk açan, geri alan ve yeni tahtayı gösteren çizimde yanmaz.</summary>
+        [Test]
+        public void StruckStation_GlowsRed_ForSixTenths()
+        {
+            With(r =>
+            {
+                r.Show(Of(3, 3, 2, 1)); Assert.IsEmpty(r.Lit(), "ilk çizimde yaralı istasyon yanmaz");
+                r.Show(Of(3, 3, 1, 1)); CollectionAssert.AreEqual(new[] { 1 }, r.Lit(), "yalnız vurulan"); Assert.AreEqual(1f, r.View.Flash(1)); Near(Hit, r.Plates[1].Fill, "vuruş ışığı");
+
+                var update = typeof(RaidStationPanelView).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic); Assert.IsNotNull(update);
+                update.Invoke(r.View, null); float left = Mathf.Max(0, 1 - Time.unscaledDeltaTime / .6f); Assert.AreEqual(left, r.View.Flash(1), 1e-4f, "0,6 saniyede söner");
+                r.Show(Of(3, 3, 1, 1)); Assert.AreEqual(left, r.View.Flash(1), 1e-4f, "aynı can yeniden çizilince baştan yanmaz");
+
+                r.Show(Of(3, 3, 2, 1)); Assert.IsEmpty(r.Lit(), "geri alınınca söner"); Assert.AreEqual(0f, r.View.Flash(1));
+                r.Show(Of(3, 3, 2, 0)); CollectionAssert.AreEqual(new[] { 2 }, r.Lit(), "yıkan vuruş"); Near(Broken, r.Icons[2].color, "yıkılanın simgesi");
+
+                // Yeni tahta: telsiz dizisi yenidir
+                var vm = RaidPanelsRig.Vm(); vm.Stations = Of(3, 1, 1, 1); vm.Radio = new List<RadioLine>(); r.View.Render(vm); Assert.IsEmpty(r.Lit(), "yeni tahtada yanmaz");
+            });
+        }
+
+        /// <summary>Üç canda panel 420 px; Siper'le canı artan istasyonda genişler. İstasyonlar eşit aralıklı: simge 23 px'ten başlar 40 px, kareler ondan 9 px
+        /// sonra 17 px ve 5 px arayla, sonuncusu sağ kenardan 16 px içeride; ışık istasyonun 6 px dışına taşar, komşusuna değmez.</summary>
+        [TestCase(3, 420f)]
+        [TestCase(4, 485f)]
+        [TestCase(5, 551f)]
         public void Panel_WidensWithTheHealth_EverythingStaysInside(int max, float width)
         {
             With(r =>
             {
                 r.Show(Of(max, max, max - 1, 0)); var box = r.Box(r.Panel);
-                Assert.AreEqual(width, box.width, .05f, "panelin eni");
-                float last = box.xMin;
+                Assert.AreEqual(width, box.width, .05f, "panelin eni"); Assert.AreEqual(70, box.height, .05f);
+                float each = 40 + 9 + max * 22 - 5, step = (width - 23 - 16 - each) / 2, last = box.xMin + 5;
                 for (int i = 0; i < 3; i++)
                 {
-                    var parts = new List<Rect> { r.Box(r.Icons[i]) }; parts.AddRange(r.Pips.Skip(i * r.Pips.Length / 3).Take(r.Pips.Length / 3).Where(p => p.gameObject.activeSelf).Select(p => r.Box(p)));
-                    Assert.AreEqual(1 + max, parts.Count, "simge ve " + max + " kare");
-                    foreach (var p in parts) { Assert.Greater(p.xMin, last, "istasyon " + (i + 1) + " sırası"); last = p.xMax; Assert.LessOrEqual(p.xMax, box.xMax - 8, "panelin içinde"); Assert.GreaterOrEqual(p.yMin, box.yMin + 30, "başlığın altında"); Assert.LessOrEqual(p.yMax, box.yMax - 8); }
+                    string at = "istasyon " + (i + 1); float x = box.xMin + 23 + i * step;
+                    r.Panels.At(r.Icons[i], x, box.yMin + 15, 40, 40); r.Panels.At(r.Plates[i], x - 6, box.yMin + 9, each + 12, 52);
+                    var squares = r.Squares(i); Assert.AreEqual(max, squares.Length, at);
+                    for (int k = 0; k < max; k++) r.Panels.At(squares[k], x + 49 + k * 22, box.yMin + 26, 17, 17);
+                    var plate = r.Box(r.Plates[i]); Assert.Greater(plate.xMin, last, at + " öncekine değmez"); last = plate.xMax;
+                    Assert.AreEqual("Assets/Corrigible/Desk/Art/Rev6/BaskinYenileme/Simge/istasyon.png", AssetDatabase.GetAssetPath(r.Icons[i].sprite), at + " simgesi");
                 }
-                Assert.AreEqual(box.xMax - 20, r.Ink(r.Count).xMax, .6f, "sayı sağ kenardan 20 px içeride");
-                // ikon_telsiz 20 × 20, eski 26 px simgenin ortasında: istasyonun yerinden 33 px sağda, panelin üstünden 55 px aşağıda (SonSalter_TelsizIstasyonu PROMPT §3)
-                var icon = r.Box(r.Icons[0]);
-                Assert.AreEqual((20f, 20f), (icon.width, icon.height), "simge 20 px");
-                Assert.AreEqual(box.xMin + 33, icon.center.x, .05f, "simgenin ortası"); Assert.AreEqual(box.yMin + 55, icon.center.y, .05f, "simgenin ortası");
-                foreach (var i in r.Icons) Assert.AreEqual("Assets/Corrigible/Desk/Art/Rev6/TelsizIstasyonu/ikon_telsiz.png", UnityEditor.AssetDatabase.GetAssetPath(i.sprite), "ikon_telsiz");
+                Assert.Less(last, box.xMax, "ışık panelin içinde"); Assert.AreEqual(box.xMax - 16, r.Box(r.Squares(2)[max - 1]).xMax, .05f, "son kare sağ kenardan 16 px içeride");
             });
         }
 
-        /// <summary>İki dilde, her sayıda başlık ve sayı çakışmaz, panelin içinde kalır.</summary>
-        [Test]
-        public void Title_AndCount_FitInBothLanguages([Values(DeskLang.Tr, DeskLang.En)] DeskLang lang)
-        {
-            With(r =>
-            {
-                DeskLoc.Instance.SetLanguage(lang);
-                foreach (int max in new[] { 3, 4 })
-                    for (int standing = 0; standing <= 3; standing++)
-                    {
-                        r.Show(Of(max, Enumerable.Range(0, 3).Select(i => i < standing ? max : 0).ToArray())); string at = lang + " " + max + " can, " + standing + " ayakta: ";
-                        Rect box = r.Box(r.Panel), label = r.Ink(r.Label), count = r.Ink(r.Count);
-                        Assert.AreEqual(Loc.T("TELSİZ İSTASYONLARI"), r.Label.text); Assert.AreEqual(box.xMin + 20, label.xMin, .05f, at + "başlığın solu");
-                        Assert.GreaterOrEqual(count.xMin - label.xMax, 8f, at + r.Label.text + " · " + r.Count.text); Assert.LessOrEqual(count.xMax, box.xMax - 8, at);
-                    }
-            });
-        }
-
-        /// <summary>Panel ekranın solundaki öbür panellere değmez: takvimli TUR, on satırlı kişi kartı.</summary>
+        /// <summary>Panel ekranın solundaki öbür panellere değmez: takvimli TUR, on kutulu kişi kartı.</summary>
         [Test]
         public void Panel_TouchesNoOtherLeftPanel()
         {

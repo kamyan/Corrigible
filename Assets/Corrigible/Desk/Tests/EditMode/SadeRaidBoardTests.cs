@@ -212,18 +212,18 @@ namespace Corrigible.Desk.Tests
                 label.Configure(cameraObject.GetComponent<Camera>(), canvasObject.GetComponent<Canvas>(), DeskTheme.Active.cpBold);
                 label.ShowHealth(3, 4, Color.red, true, true);
                 Assert.AreEqual(3, label.Health); Assert.AreEqual(4, label.Maximum);
-                Assert.IsTrue(label.HasTarget); Assert.IsTrue(label.HasArmor);
+                Assert.IsTrue(label.HasArmor);
                 Assert.IsFalse(Ref<TMPro.TMP_Text>(label, "caption").gameObject.activeSelf);
                 var array = new SerializedObject(label).FindProperty("pips");
                 Assert.AreEqual(4, Enumerable.Range(0, array.arraySize).Count(i => ((Image)array.GetArrayElementAtIndex(i).objectReferenceValue).gameObject.activeSelf));
                 label.ShowHealth(1, 2, Color.black, false, false);
                 Assert.IsFalse(label.HasTarget); Assert.IsFalse(label.HasArmor);
-                // Ek 5 (Ek5-D2b): makinede simge ve zırh, uzmanda yalnız harf; can sayısı yazıyla söylenmez
-                label.ShowMachine(label.Style.crate, 3, 4, true);
-                Assert.AreEqual(3, label.Health); Assert.IsTrue(label.HasTarget); Assert.IsTrue(label.HasArmor); Assert.IsFalse(Ref<TMPro.TMP_Text>(label, "caption").gameObject.activeSelf);
-                label.ShowPawn("E", 2, 4);
+                // SonSalter_BaskinYenileme PROMPT §5: parçanın etiketinde yazı ve simge yok; can sayısı yazıyla söylenmez
+                label.ShowMachine(3, 4, true);
+                Assert.AreEqual(3, label.Health); Assert.IsFalse(label.HasTarget); Assert.IsTrue(label.HasArmor); Assert.IsFalse(Ref<TMPro.TMP_Text>(label, "caption").gameObject.activeSelf);
+                label.ShowPawn(2, 4);
                 Assert.AreEqual(2, label.Health); Assert.AreEqual(4, label.Maximum); Assert.IsFalse(label.HasTarget); Assert.IsFalse(label.HasArmor);
-                Assert.AreEqual("E", Ref<TMPro.TMP_Text>(label, "caption").text);
+                Assert.IsFalse(Ref<TMPro.TMP_Text>(label, "caption").gameObject.activeSelf, "uzmanda yazı yok");
             }
             finally { Object.DestroyImmediate(canvasObject); Object.DestroyImmediate(cameraObject); }
         }

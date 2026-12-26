@@ -74,7 +74,7 @@ namespace Corrigible.Desk
             var words = RaidRulesText.Legend(vm);
             for (int i = 0; i < names.Length; i++) { names[i].text = words[i]; t.steelText.Paint(names[i], ink); }
             wake.sprite = RaidRulesText.ShowsArrival(vm) ? arrivalMark : wakeMark;
-            t.steelText.Paint(orderDigit, t.Get("labels.ek5.tag.ai"));
+            t.steelText.Paint(orderDigit, t.Get("labels.ek5.order.ink"));
             // Lejantın kökü ilk satırının tabanında durur; boyu tabanlar arasıdır
             panel.rectTransform.sizeDelta = new Vector2(t.Number(Key + "widthPx"), down + legend.sizeDelta.y + t.Number(Key + "legend.footPx"));
         }

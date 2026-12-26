@@ -22,7 +22,7 @@ namespace Corrigible.Desk.Tests
     /// </summary>
     public class RaidIntentLayerTests
     {
-        const string Red = "EF4B3C", Brown = "854005", White = "FFFFFF", Blue = "6FA6FF", Yellow = "F5D646";
+        const string Red = "EF4B3C", Brown = "854005", White = "FFFFFF", Blue = "6FA6FF", Yellow = "F5D646", Ribbon = "E8402E", Cream = "F4EAD8";
         static readonly Vector3 From = new Vector3(2.5f, 0, 2.5f), To = new Vector3(5.5f, 0, 4.5f);
 
         /// <summary>Tahtanın kamerası (45° / 45°, 114,905 px/birim) ve ekran katmanı; kendi değerleriyle (tasarımın değerleri).</summary>
@@ -95,15 +95,15 @@ namespace Corrigible.Desk.Tests
                 var a = At(layer, camera, From + Vector3.up * 0.34f); var b = At(layer, camera, To + Vector3.up * 0.06f);
                 Assert.AreEqual(0.34f * 81.25f, (a - At(layer, camera, From)).magnitude, 0.05f, "başlangıç makinenin 0,34 birim üstünde (ölçek 1)");
                 // Düz ok: baştan 30, sondan 14 px
-                int i = layer.Add(Arrow(Kind.Attack));
+                int i = layer.Add(Arrow(Kind.Shield));
                 var line = layer.Path(i);
                 Assert.AreEqual(2, line.Count);
                 Assert.AreEqual(30, (line[0] - a).magnitude, 0.05f, "baştan kısaltma"); Assert.AreEqual(14, (line[1] - b).magnitude, 0.05f, "sondan kısaltma");
                 Assert.AreEqual(0, Cross((b - a).normalized, line[0] - a), 0.05f, "doğrunun üstünde");
                 // Eğri: kontrol noktası ortanın kavis × 80 px üstü, 24 parça
-                foreach (float curve in new[] { 0.5f, 1.3f })
+                foreach (float curve in new[] { 0.5f, 2.4f })
                 {
-                    var pts = layer.Path(layer.Add(Arrow(Kind.Attack, curve)));
+                    var pts = layer.Path(layer.Add(Arrow(Kind.Shield, curve)));
                     var m = (a + b) / 2 + Vector2.up * (curve * 80);
                     var whole = Enumerable.Range(0, 25).Select(k => k / 24f).Select(t => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * m + t * t * b).ToList();
                     foreach (var p in pts.Skip(1).Take(pts.Count - 2)) Assert.Less(whole.Min(q => (q - p).magnitude), 0.02f, curve + ": ara noktalar 24 parçalı Bezier'de");
@@ -112,24 +112,88 @@ namespace Corrigible.Desk.Tests
                     Assert.AreEqual(curve * 40, whole[12].y - ((a + b) / 2).y, 0.02f); Assert.Less(pts.Min(p => (p - whole[12]).magnitude), 0.02f, curve + ": tepe noktası yolda (" + curve * 40 + " px)");
                 }
                 // Nokta hedef (telsiz istasyonu, R10): 0,3 birim yukarıda biter
-                var relay = Arrow(Kind.Attack); relay.Point = true;
+                var relay = Arrow(Kind.Shield); relay.Point = true;
                 Assert.AreEqual(14, (layer.Path(layer.Add(relay))[1] - At(layer, camera, To + Vector3.up * 0.3f)).magnitude, 0.05f, "nokta hedef");
             });
         }
 
         [Test]
-        public void Attack_IsWhiteUnderRed_WithASingleHead()
+        public void Shield_IsWhiteUnderBrown_WithASingleHead()
         {
             WithLayer((layer, camera) =>
             {
-                int i = layer.Add(Arrow(Kind.Attack));
+                int i = layer.Add(Arrow(Kind.Shield));
                 var path = layer.Path(i); var dir = (path[1] - path[0]).normalized;
                 var mesh = Mesh(layer);
-                CollectionAssert.AreEqual(new[] { White, Red }, mesh.Select(v => v.ink).Distinct(), "altlık önce, çizgi ve uç üstünde");
-                CollectionAssert.AreEqual(new[] { 0.92f }, Alphas(mesh, White).Select(a => Mathf.Round(a * 100) / 100)); CollectionAssert.AreEqual(new[] { 1f }, Alphas(mesh, Red));
-                AssertStroke(Solid(mesh, White), path, dir, 10, "altlık"); AssertStroke(Solid(mesh, Red), path, dir, 5.5f, "çizgi");
-                AssertHead(Solid(mesh, Red), path[1], dir, 11, 22, "uç");
+                CollectionAssert.AreEqual(new[] { White, Brown }, mesh.Select(v => v.ink).Distinct(), "altlık önce, çizgi ve uç üstünde");
+                CollectionAssert.AreEqual(new[] { 0.92f }, Alphas(mesh, White).Select(a => Mathf.Round(a * 100) / 100)); CollectionAssert.AreEqual(new[] { 1f }, Alphas(mesh, Brown));
+                AssertStroke(Solid(mesh, White), path, dir, 10, "altlık"); AssertStroke(Solid(mesh, Brown), path, dir, 5.5f, "çizgi");
+                AssertHead(Solid(mesh, Brown), path[1], dir, 11, 22, "uç");
                 Assert.Less(Solid(mesh, White).Max(p => Vector2.Dot(p - path[1], dir)), 5.01f, "altlığın ucu yok");
+                Assert.IsTrue(Uv(layer).All(u => u.w == 0), "akış şeridi yalnız saldırıda ve itmede");
+            });
+        }
+
+        // ------------------------------------------------------------------ SonSalter_BaskinYenileme §4 · şerit ok
+        /// <summary>Katmanın köşelerinin uv0'ı (şeridin gövdesinde baştan px, kesitte −1..1, boy, 1).</summary>
+        static List<Vector4> Uv(RaidIntentLayer layer)
+        {
+            using (var vh = new VertexHelper())
+            {
+                typeof(RaidIntentLayer).GetMethod("OnPopulateMesh", BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { typeof(VertexHelper) }, null).Invoke(layer, new object[] { vh });
+                var list = new List<Vector4>(); var v = default(UIVertex);
+                for (int i = 0; i < vh.currentVertCount; i++) { vh.PopulateUIVertex(ref v, i); list.Add(v.uv0); }
+                return list;
+            }
+        }
+
+        /// <summary>Saldırı: hedefe açılan kırmızı gövde (akış bilgisi uv0'da) ve krem kenarlı tek uç. Düz ok zemine yatık, havadan inen tam genişlikte.</summary>
+        [Test]
+        public void Attack_IsAFlowingRibbon_WideningToItsHead()
+        {
+            WithLayer((layer, camera) =>
+            {
+                foreach (var (curve, wide) in new[] { (0f, 0.68f), (2.4f, 1f) })
+                {
+                    layer.Clear();
+                    var path = layer.Path(layer.Add(Arrow(Kind.Attack, curve)));
+                    var mesh = Mesh(layer); var uv = Uv(layer);
+                    CollectionAssert.AreEqual(new[] { Ribbon, Cream }, mesh.Select(v => v.ink).Distinct(), curve + ": gövde, krem uç, içinde kırmızı");
+                    var body = Enumerable.Range(0, mesh.Count).Where(k => uv[k].w == 1).ToArray();
+                    Assert.IsTrue(body.All(k => mesh[k].ink == Ribbon), "gövde kırmızı"); Assert.Greater(mesh.Count, body.Length, "uçta akış yok");
+                    float length = uv[body[0]].z;
+                    Assert.AreEqual(0, body.Min(k => uv[k].x), 1e-3f); Assert.AreEqual(length, body.Max(k => uv[k].x), 1e-2f, "baştan px");
+                    CollectionAssert.AreEquivalent(new[] { -1f, 1f }, body.Select(k => uv[k].y).Distinct());
+                    float Wide(float at) { var ends = body.Where(k => Mathf.Abs(uv[k].x - at) < 1e-2f).ToArray(); return (mesh[ends[0]].at - mesh[ends[1]].at).magnitude / 2 - 0.5f; }
+                    Assert.AreEqual(5.4f * wide, Wide(0), 0.05f, curve + ": başta"); Assert.AreEqual(12 * wide, Wide(length), 0.05f, curve + ": uçta");
+                    var tip = path[path.Count - 1];
+                    Assert.Less(Solid(mesh, Cream).Min(p => (p - tip).magnitude), 7, curve + ": krem ucun tepesi yolun sonunda");
+                }
+                // Kısaltma: baştan ve sondan 50 px; komşu karede ikisi birlikte küçülür, ok 40 px'ten kısa kalmaz
+                var a = At(layer, camera, From + Vector3.up * 0.06f); var b = At(layer, camera, To + Vector3.up * 0.06f);
+                var line = layer.Path(layer.Add(Arrow(Kind.Attack)));
+                Assert.AreEqual(50, (line[0] - a).magnitude, 0.05f, "baştan"); Assert.AreEqual(50, (line[1] - b).magnitude, 0.05f, "sondan");
+                var near = Arrow(Kind.Attack); near.To = near.From + Vector3.right;
+                var shortLine = layer.Path(layer.Add(near));
+                Assert.GreaterOrEqual((shortLine[1] - shortLine[0]).magnitude, 39.9f, "komşu karede");
+                // Telsiz istasyonu: havadan inen ok gövdesinde biter, düz ok kare kısaltmasıyla
+                var relay = Arrow(Kind.Attack, 2.4f); relay.Point = true;
+                var drop = layer.Path(layer.Add(relay));
+                Assert.AreEqual(0, (drop[drop.Count - 1] - At(layer, camera, To + Vector3.up * 0.61f)).magnitude, 0.05f, "istasyonun gövdesi");
+            });
+        }
+
+        /// <summary>Yeteneğin itmesi: aynı şerit, mavi; kural okları gibi grubuyla silinir.</summary>
+        [Test]
+        public void Push_IsABlueRibbon_ClearedWithItsGroup()
+        {
+            WithLayer((layer, camera) =>
+            {
+                layer.AddRule(new RaidIntentLayer.RuleArrow { Shape = RaidIntentLayer.RuleShape.Push, Group = 1, From = From, To = From + Vector3.right });
+                CollectionAssert.AreEqual(new[] { "2F8FE0", Cream }, Mesh(layer).Select(v => v.ink).Distinct());
+                Assert.IsTrue(Uv(layer).Any(u => u.w == 1), "akar");
+                layer.ClearRules(1);
+                Assert.IsEmpty(Mesh(layer));
             });
         }
 
@@ -283,12 +347,12 @@ namespace Corrigible.Desk.Tests
         {
             WithLayer((layer, camera) =>
             {
-                var arrow = Arrow(Kind.Attack, 0.5f);
+                var arrow = Arrow(Kind.Shield, 0.5f);
                 int i = layer.Add(arrow);
                 arrow.Faded = true; layer.Set(i, arrow);
                 var mesh = Mesh(layer);
-                CollectionAssert.AreEqual(new[] { White, Red }, mesh.Select(v => v.ink).Distinct(), "uygulanmış niyet çarpısız");
-                float white = Alphas(mesh, White).Single(), red = Alphas(mesh, Red).Single();
+                CollectionAssert.AreEqual(new[] { White, Brown }, mesh.Select(v => v.ink).Distinct(), "uygulanmış niyet çarpısız");
+                float white = Alphas(mesh, White).Single(), red = Alphas(mesh, Brown).Single();
                 Assert.AreEqual(1 - Mathf.Pow(1 - 0.36f * 0.92f, 0.35f), white, 3e-3f, "soluk altlık");
                 Assert.AreEqual(1 - Mathf.Pow(1 - 0.36f, 1.1f), red, 3e-3f, "soluk çizgi ve uç");
                 // Tasarımın tuvali sRGB'de, oyun doğrusal karıştırır: ikisi R04'ün açık karesinde de robotun koyu halkasında da yakın (L*)
@@ -305,7 +369,7 @@ namespace Corrigible.Desk.Tests
                 arrow.OnUnit = true; layer.Set(i, arrow);
                 var onUnit = Mesh(layer);
                 Assert.AreEqual(white, Alphas(onUnit, White).Single(), 1e-6f, "altlık değişmez");
-                var heads = Alphas(onUnit, Red).ToList();
+                var heads = Alphas(onUnit, Brown).ToList();
                 Assert.AreEqual(2, heads.Count, "çizgi ve uç"); Assert.AreEqual(red, heads.Max(), 1e-6f, "çizgi değişmez");
                 Assert.AreEqual(1 - Mathf.Pow(1 - 0.36f, 0.5f), heads.Min(), 3e-3f, "birimin üstündeki uç");
                 arrow.OnUnit = false;
@@ -321,9 +385,15 @@ namespace Corrigible.Desk.Tests
                 var arm = cross.Where(p => Mathf.Abs(p.x + p.y) < 0.05f).Select(p => (p - new Vector2(-13, 13)).magnitude).ToArray();
                 foreach (float start in new[] { 0f, 8f, 16f, 24f, 32f }) Assert.Less(arm.Min(d => Mathf.Abs(d - start)), 0.05f, "kesik " + start);
 
+                // Şerit de aynı kuralla soluk (gövde ve uç)
+                int r = layer.Add(new RaidIntentLayer.Arrow { Kind = Kind.Attack, From = From, To = To, Faded = true });
+                mesh = Mesh(layer);
+                Assert.AreEqual(red, Alphas(mesh, Ribbon).Single(), 3e-3f, "soluk şerit"); Assert.AreEqual(red, Alphas(mesh, Cream).Single(), 3e-3f, "soluk şeridin kenarı");
+                layer.Clear(); i = layer.Add(arrow);
+
                 arrow.Cancel = arrow.Faded = false; arrow.Beam = true; layer.Set(i, arrow);
                 mesh = Mesh(layer);
-                CollectionAssert.AreEqual(new[] { Yellow, White, Red }, mesh.Select(v => v.ink).Distinct(), "şerit okun altında");
+                CollectionAssert.AreEqual(new[] { Yellow, White, Brown }, mesh.Select(v => v.ink).Distinct(), "şerit okun altında");
                 Assert.AreEqual(0.55f, Alphas(mesh, Yellow).Max(), 3e-3f, "şerit");
                 var first = path[0]; var dir = (path[1] - path[0]).normalized; var side = new Vector2(-dir.y, dir.x);
                 float Width(float alpha) => mesh.Where(v => v.ink == Yellow && Mathf.Abs(v.alpha - alpha) < 3e-3f && Mathf.Abs(Vector2.Dot(v.at - first, dir)) < 0.05f).Max(v => Mathf.Abs(Vector2.Dot(v.at - first, side)));
@@ -406,15 +476,15 @@ namespace Corrigible.Desk.Tests
             // Ek5-S111: montajcının kurması da kopya oku (tasarımın A12'si)
             Assert.AreEqual(Kind.Copy, RaidIntentLayer.KindOf("clone")); Assert.AreEqual(Kind.Copy, RaidIntentLayer.KindOf("build")); Assert.AreEqual(Kind.Shield, RaidIntentLayer.KindOf("shield"));
             foreach (var kind in new[] { "shoot", "melee", "lob", "lock", "flame", "ram", "frost", "pull", "thrust" }) Assert.AreEqual(Kind.Attack, RaidIntentLayer.KindOf(kind), kind);
-            // Ek5-V23: kavis makinenin türünden; Ek5-S110: dronlar komşu kareye düz atar, öteki türlerde uzaklık değiştirmez
+            // SonSalter_BaskinYenileme (hedef/ekran_1): saldırı düz, yalnız havan aşırtır; kalkan dronunun yardımı komşu kareye düz (Ek5-S110)
             var look = new RaidIntentLayer.Look();
-            foreach (var (kind, curve, near) in new[] { ("melee", 0f, 0f), ("shoot", 0.5f, 0f), ("shield", 0.5f, 0f), ("frost", 0.5f, 0f), ("thrust", 0.5f, 0f), ("lob", 1.3f, 1.3f), ("lock", 0f, 0f), ("flame", 0f, 0f),
+            foreach (var (kind, curve, near) in new[] { ("melee", 0f, 0f), ("shoot", 0f, 0f), ("shield", 0.5f, 0f), ("frost", 0f, 0f), ("thrust", 0f, 0f), ("lob", 2.4f, 2.4f), ("lock", 0f, 0f), ("flame", 0f, 0f),
                          ("ram", 0f, 0f), ("pull", 0f, 0f), ("clone", 0f, 0f), ("build", 0f, 0f) })
             { Assert.AreEqual(curve, look.CurveFor(kind, false), 1e-6f, kind); Assert.AreEqual(near, look.CurveFor(kind, true), 1e-6f, kind + ", komşu kare"); }
         }
 
         /// <summary>Tahtada: kalkan, kopya, montajcının kurması (hurdaya) ve atış ekran katmanında; 3B oku, ikinci çizgisi ve rozeti yok. Dron komşu kareye
-        /// düz, iki kare öteye kavisli atar. Onarım 3B'de, rozetiyle. Katman etiketlerin ve HUD'un altında (karartmanın 8'i Ek5-E12a'da).</summary>
+        /// ve iki kare öteye düz atar. Onarım 3B'de, rozetiyle. Katman etiketlerin ve HUD'un altında (karartmanın 8'i Ek5-E12a'da).</summary>
         [Test]
         public void Board_DrawsShieldAndCopyOnTheScreenLayer()
         {
@@ -453,7 +523,7 @@ namespace Corrigible.Desk.Tests
                 int Drawn(string name) => Shown(name).Count(t => t.GetComponent<MeshRenderer>() is { enabled: true });
 
                 foreach (var (type, kind, expected, curve, far) in new[] { ("kalkan", "shield", Kind.Shield, 0f, 1), ("cogalt", "clone", Kind.Copy, 0f, 1), ("montaj", "build", Kind.Copy, 0f, 1),
-                             ("dron", "shoot", Kind.Attack, 0f, 1), ("dron", "shoot", Kind.Attack, 0.5f, 2) })
+                             ("dron", "shoot", Kind.Attack, 0f, 1), ("dron", "shoot", Kind.Attack, 0f, 2) })
                 {
                     Stage(type, kind, kind == "shield" || kind == "shoot", far, kind == "build");
                     Assert.AreEqual(1, board.IntentLayer.Count, kind + ": ekran katmanında tek ok");

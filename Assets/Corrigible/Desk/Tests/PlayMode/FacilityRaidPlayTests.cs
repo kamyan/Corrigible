@@ -68,8 +68,7 @@ namespace Corrigible.Desk.Tests
             var piece = K.Board.UnitPiece(unit.Id);
             Assert.IsNotNull(piece);
             Assert.AreEqual("alev", piece.Kind);
-            // Ek5-S68 (b), Ek5-C2: "Alev ağzı" yeniden modelde (Tools/ek4/baskin_glb.py memenin ucuna adlı boş düğüm ekler)
-            Assert.IsTrue(piece.GetComponentsInChildren<Transform>(true).Any(part => part.name == "Alev ağzı"), "tahtadaki parça Alev robotunun modelini kullanır");
+            Assert.IsTrue(piece.Muzzle != null && piece.Muzzle.name == "uc", "tahtadaki parça Alev robotunun modelini kullanır");
         }
 
         [UnityTest, Timeout(180000)]

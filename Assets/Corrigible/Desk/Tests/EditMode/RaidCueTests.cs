@@ -330,6 +330,27 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(RaidJob.None, RaidJobFinder.JobOf(B, emp).Job, "sunucuyu yalnız Levye kırar");
         }
 
+        /// <summary>EMRİ İLET'in altındaki sayı hakkı kalan kişidir: yakında işi olmayan ama yürüyebilen de sayılır, “Herkes oynadı” ancak kimsenin
+        /// hakkı kalmayınca yazar. Emrin onayı yine yalnız işi duranı sorar.</summary>
+        [Test]
+        public void CanStillPlay_CountsWhoeverCanStillWalk_EvenWithoutAJob()
+        {
+            var B = Room(out var lever, out var emp, out var hook);
+            B.Params.MissionKind = "sabotage"; Baskin.TargetsLeft(B)[0].O.K = "node";
+            Spend(lever, hook);
+            Assert.IsTrue(Baskin.CanMove(B, emp), "yürüyebilir");
+            Assert.IsFalse(RaidJobFinder.HasWork(B, emp), "sunucuyu yalnız Levye kırar: işi yok");
+            WithSource(B.Clone(), s =>
+            {
+                Assert.AreEqual(1, s.Current.CanStillPlay, "işi olmasa da yürüyebilen sayılır");
+                s.EndTurn(); Assert.IsFalse(s.Current.EndConfirm, "işi olmayan için onay sorulmaz"); Assert.AreEqual(0, s.Current.CanStillPlay, "makine evresinde sayı yok");
+            });
+            hook.Moved = hook.Acted = false;
+            WithSource(B.Clone(), s => Assert.AreEqual(2, s.Current.CanStillPlay));
+            Spend(emp, hook);
+            WithSource(B.Clone(), s => Assert.AreEqual(0, s.Current.CanStillPlay, "herkes oynadı"));
+        }
+
         [Test]
         public void SampleBoard_AndMachinePhase_HaveNoJob()
         {

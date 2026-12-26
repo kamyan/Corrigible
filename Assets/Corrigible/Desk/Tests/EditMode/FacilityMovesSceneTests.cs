@@ -12,8 +12,8 @@ using UnityEngine.InputSystem;
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// Tesis hamlelerinin HUD'u Baskin sahnesinde (aşama 7; belge §11.5; Ek5-E5a): seçili kişi kartında hamle satırları uzmanın satırlarından
-    /// sonra gelir, tıklanınca o hamleyi kurar, E başlığı yalnız E'nin satırında; en kötü durumda iki dilde taşmaz ve TUR panelinin altına
+    /// Tesis hamlelerinin HUD'u Baskin sahnesinde (aşama 7; belge §11.5): seçili kişi kartında hamle kutuları uzmanın kutularından
+    /// sonra gelir, tıklanınca o hamleyi kurar; en kötü durumda iki dilde taşmaz ve TUR panelinin altına
     /// değmez; harf tuşları tekil. Boş sahne açıkken koşar (Baskin.unity eklemeli açılır).
     /// </summary>
     public class FacilityMovesSceneTests
@@ -54,7 +54,7 @@ namespace Corrigible.Desk.Tests
                 UnitRows = new[]
                 {
                     new RaidCardRow { Icon = "ic_boots_s", Text = Loc.T("Hareket"), Detail = Loc.F("{0} kare", 3), Value = Loc.F("{0} kare", 3) },
-                    new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Sis bombası"), Detail = Loc.F("düz hat, 1–4 · {0} bomba", 2), Value = Loc.F("{0} · {1} hak", "1–4", 2) },
+                    new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Sis bombası"), Detail = Loc.F("düz hat, 1–4 · {0} bomba", 2), Value = Loc.F("{0} · {1} hak", "1–4", 2), Reach = "1–4" },
                     new RaidCardRow { Icon = "mk_armor_13", Text = Loc.T("Zırh plakası"), Detail = Loc.T("ilk hasarı karşılar"), Good = true },
                 },
                 Effects = new[] { Loc.T("Nişanlı ateşi keser"), Loc.T("bu tur") },
@@ -67,7 +67,7 @@ namespace Corrigible.Desk.Tests
             new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Pusu"), Detail = Loc.T("adım harcamaz · tetiklenirse sonraki tur kit yok") },
             new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Koşu darbesi"), Detail = Loc.F("yürüyüş + yetenek · {0}+ kare koş · {1} iter", 3, 2) },
             new RaidCardRow { Icon = "ic_boots_s", Text = Loc.F("Taşı: {0}", drag), Detail = Loc.F("yetenek yerine · yürüyüş {0} kareye iner", 2) },
-            new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Fırlat"), Detail = Loc.F("{0} kare içinde alıcı yok", 3), Value = Loc.F("{0} kare", 3), Used = true },
+            new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Fırlat"), Detail = Loc.F("{0} kare içinde alıcı yok", 3), Value = Loc.F("{0} kare", 3), Reach = "3", Used = true },
             new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Kepengi kaldır"), Detail = Loc.F("yetenek yerine · {0} tutuyor", drag) },
             new RaidCardRow { Icon = "ic_boots_s", Text = Loc.T("Menfez"), Detail = Loc.T("yürüdü · yürüyüş ister"), Used = true, Spent = true },
         };
@@ -100,15 +100,12 @@ namespace Corrigible.Desk.Tests
                 hud.Render(Vm(rows, 2));
                 var shown = PersonCardProbe.Rows(card);
                 Assert.AreEqual(9, shown.Count, "üç uzman satırı, sonra altı hamle");
-                // Kayıt 28 (21 Aralık 2026): baskında tuş göstergesi yok (RaidKeyCaps); satırlarda Q/E başlığı çıkmaz, tuşlar çalışır
-                Assert.IsTrue(shown.All(r => r.Key == null), "tuş başlığı yok");
                 for (int i = 0; i < 6; i++)
                 {
                     var row = shown[3 + i];
                     Assert.AreEqual(rows[i].Text, row.Name);
-                    // Ek5-E5a: kartta açıklama yok, kısa değer var (PROMPT_rev6_ek5.md §3.7)
-                    Assert.AreEqual(rows[i].Spent ? null : rows[i].Value, row.Value, row.Name);
-                    Assert.IsNull(row.Key, "kayıt 28: tuş başlığı yok: " + i);
+                    // Kutuda açıklama yok, yalnız menzilin sayısı var (SonSalter_BaskinYenileme PROMPT §5)
+                    Assert.AreEqual(rows[i].Reach, row.Value, row.Name);
                     Assert.AreEqual(!rows[i].Used, row.Clickable, "kullanılamaz satır tıklanmaz: " + i);
                     row.Click();
                 }
@@ -120,13 +117,14 @@ namespace Corrigible.Desk.Tests
                 hud.Render(Vm(System.Array.Empty<RaidCardRow>(), -1));
                 Assert.AreEqual(3, PersonCardProbe.Rows(card).Count);
 
-                // Kart kodunda ad araması yok
-                foreach (var file in new[] { "RaidPersonCardView", "RaidPersonRowView" }) StringAssert.DoesNotContain("Find(", File.ReadAllText("Assets/Corrigible/Desk/Scripts/Runtime/Raid/" + file + ".cs"));
+                // Kart kodunda sahne araması yok; simge kütüphanesinin kendi Find'ı (RaidThumbLibrary) sahneye bakmaz
+                foreach (var file in new[] { "RaidPersonCardView", "RaidPersonRowView" })
+                    StringAssert.DoesNotMatch(@"\bFind(\(|(First|Any)?Object|GameObject|WithTag)", File.ReadAllText("Assets/Corrigible/Desk/Scripts/Runtime/Raid/" + file + ".cs").Replace("icons.Find(", ""), file);
             });
         }
 
         /// <summary>
-        /// En kötü kart (üç satır + altı hamle; en uzun kişi adı) iki dilde 380 px'e sığar: yazılar küçülmez, birbirine değmez
+        /// En kötü kart (üç satır + altı hamle; en uzun kişi adı) iki dilde sığar: kart dört kutu enindedir, yazılar kutusundan taşmaz
         /// (<see cref="PersonCardProbe.AssertFits"/>); 1080 başvuru yüksekliğinde kartın tepesi TUR panelinin altından aşağıda.
         /// </summary>
         [Test]
@@ -143,7 +141,7 @@ namespace Corrigible.Desk.Tests
                     var vm = Vm(Six(longest), 0); vm.UnitCard.Person = longest; vm.UnitCard.Role = Loc.F("{0} · YEDEK", Baskin.UnitTypes["duman"].Name); vm.UnitCard.Carrying = true;
                     hud.Render(vm);
                     Assert.AreEqual(9, PersonCardProbe.Rows(card).Count);
-                    Assert.AreEqual(380, rect.rect.width, 1e-3f);
+                    Assert.AreEqual(574, rect.rect.width, 1e-3f, "dört kutu");
                     report.AddRange(PersonCardProbe.AssertFits(card, l.ToString()));
                     float top = rect.anchoredPosition.y + rect.rect.height, below = 1080 + status.anchoredPosition.y - status.pivot.y * status.rect.height;
                     report.Add(l + ": kartın tepesi " + top.ToString("0") + ", TUR panelinin altı " + below.ToString("0"));

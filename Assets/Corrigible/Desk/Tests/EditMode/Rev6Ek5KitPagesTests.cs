@@ -83,12 +83,18 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(0.1f, F(ek5["text"]["weightNormal"]), 1e-6f, "600'ün _WeightNormal'i (mürekkep ÷ tasarım 0,965–1,035; Ek5-H3a düzeltme)");
 
             // 2 · Blok baskının kendi tokenlarının kopyası (yer kartlarıyla aynı kamera, ışık, son işlem; aboard8.js buildScene): camera, light ve
-            // post'un BÜTÜN yaprakları (dizi tek yaprak) kökteki aynı yoldaki değere eşit; iki istisna kendi kaynağına eşit (Ek5-H3a düzeltme)
+            // post'un BÜTÜN yaprakları (dizi tek yaprak) kökteki aynı yoldaki değere eşit; iki istisna kendi kaynağına eşit (Ek5-H3a düzeltme).
+            // Baskının ışığı SonSalter_BaskinYenileme ile değişti; sayfa kendi tasarımının (sahne/AK1.json, madde 3) ışığında kalır: o yaprakların
+            // kaynağı kökün eski değeri (_was_1_7)
             var sources = new Dictionary<string, JToken>
             {
                 ["camera.background"] = root["table"]["cameraBg"],
                 ["camera.boardCenterAt1080"] = root["camera"]["framing"]["boardCenterAt1080"],
             };
+            var kept = ((JObject)root["_was_1_7"]).Properties().Where(p => ek5.SelectToken(p.Name) != null).ToList();
+            CollectionAssert.AreEquivalent(new[] { "light.key.color", "light.key.intensity", "light.top.color", "light.top.urpI", "light.top.outerDeg", "light.top.innerDeg" }, kept.Select(p => p.Name),
+                "baskında değişip sayfada eski değerinde kalan yapraklar");
+            foreach (var p in kept) sources.Add(p.Name, p.Value);
             var compared = new List<string>();
             foreach (var section in new[] { "camera", "light", "post" })
                 foreach (var (path, value) in Leaves(ek5[section], section))
@@ -99,7 +105,7 @@ namespace Corrigible.Desk.Tests
                     compared.Add(path);
                 }
             CollectionAssert.IsSubsetOf(sources.Keys, compared, "istisnalar yürüyüşte");
-            Assert.GreaterOrEqual(compared.Count, 30, "camera, light, post: 28 kopya yaprak + 2 istisna");
+            Assert.GreaterOrEqual(compared.Count, 30, "camera, light, post: bütün yapraklar");
 
             // 3 · Tasarımın sahnesi (sahne/AK1.json): kamera ve ışıklar yer kartlarınınki
             var scene = JObject.Parse(File.ReadAllText(Package + "sahne/AK1.json"));

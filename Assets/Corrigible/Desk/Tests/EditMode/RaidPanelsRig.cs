@@ -13,7 +13,7 @@ namespace Corrigible.Desk.Tests
     sealed class RaidPanelsRig
     {
         public const string Prefab = "Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidPanels.prefab", HudPrefab = "Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidHud.prefab";
-        public const string Ink = "E9EDEB", Ink2 = "AEB8BC", Mute = "8A959A";
+        public const string Ink = "F3EBE1", Ink2 = "D9D3C8", Mute = "A9B3B2";
 
         public RectTransform Screen; public RaidPanelsView Panels; public RaidHudView Hud; public readonly Commands Pressed = new Commands();
 

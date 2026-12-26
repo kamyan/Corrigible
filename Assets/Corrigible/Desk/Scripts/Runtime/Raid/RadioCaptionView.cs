@@ -37,6 +37,8 @@ namespace Corrigible.Desk
 
         /// <summary>Duraklatmada kutu donar.</summary>
         public bool Paused { get; set; }
+        /// <summary>Kutunun iki yanında başka panellerin tuttuğu yer (soldan ve sağdan px; 0: sınır yok). Kutu ortadadır, sığmayınca kayar.</summary>
+        public Vector2 Room { get; set; }
         public RadioQueue Queue => queue ??= new RadioQueue(Times(RaidTheme.Active));
         public RectTransform Box => box;
         public CanvasGroup Group => group;
@@ -92,7 +94,15 @@ namespace Corrigible.Desk
             if (ground != null) ground.Set(tint, queue.Flash);
             if (wave != null) wave.Set(tint, line.Voice == RadioVoice.Machine, queue.Talk, queue.Age, next);
             // Açılırken alttan yerine oturur
-            if (box != null) box.anchoredPosition = new Vector2(0, t.Number(Key + "bottomPx", 16) - t.Number(Key + "risePx", 6) * (1 - queue.Alpha));
+            if (box != null) box.anchoredPosition = new Vector2(Aside(), t.Number(Key + "bottomPx", 16) - t.Number(Key + "risePx", 6) * (1 - queue.Alpha));
+        }
+
+        /// <summary>Ortadan kayma: kutu iki yandaki panellere binmez.</summary>
+        float Aside()
+        {
+            if (Room == Vector2.zero || !(box.parent is RectTransform parent)) return 0;
+            float half = parent.rect.width / 2, wide = box.sizeDelta.x / 2;
+            return Mathf.Max(Room.x + wide - half, Mathf.Min(0, half - Room.y - wide));
         }
 
         /// <summary>Sürelerin tokenları; tema yoksa ya da içe aktarılmadıysa fragmandaki değerler.</summary>
@@ -127,20 +137,20 @@ namespace Corrigible.Desk
 
             head.text = line.Head;
             Paint(t, head, tint);
-            var font = DeskTheme.Active != null ? DeskTheme.Active.Font(machine ? DeskFont.PlexMonoSemiBold : DeskFont.LfSemiBold) : null;
-            if (font != null && text.font != font) text.font = font;
             text.text = line.Text;
             Paint(t, text, ink);
             // Vuruşun yeri baştan ayrılır: “−2” gelince kutu genişlemez
             bool struck = !string.IsNullOrEmpty(line.Hit);
             if (hit.gameObject.activeSelf != struck) hit.gameObject.SetActive(struck);
             hit.text = line.Hit ?? string.Empty;
-            hit.fontSize = t.Number(Key + "hitFontPx", 32);
+            hit.fontSize = t.Number(Key + "hitFontPx", 34);
             Paint(t, hit, tint);
 
             float left = t.Number(Key + "padLeftPx", 40), right = t.Number(Key + "padRightPx", 42), gap = machine ? t.Number(Key + "hitRoomPx", 72) : 0;
-            float size = t.Number(Key + (machine ? "machineFontPx" : "textFontPx"), machine ? 30 : 34), least = t.Number(Key + "minFontPx", 24);
-            float most = t.Number(Key + "maxWidthPx", 1060) - left - right - gap;
+            float size = t.Number(Key + "textFontPx", 34), least = t.Number(Key + "minFontPx", 24);
+            float widest = t.Number(Key + "maxWidthPx", 1060);
+            if (Room != Vector2.zero && box.parent is RectTransform parent) widest = Mathf.Min(widest, parent.rect.width - Room.x - Room.y);
+            float most = widest - left - right - gap;
             text.fontSize = size;
             float wide = text.GetPreferredValues(line.Text ?? string.Empty).x;
             if (wide > most)
@@ -150,10 +160,12 @@ namespace Corrigible.Desk
             }
             text.rectTransform.sizeDelta = new Vector2(Mathf.Ceil(wide), text.rectTransform.sizeDelta.y);
             hit.rectTransform.anchoredPosition = new Vector2(left + wide + t.Number(Key + "hitGapPx", 24), hit.rectTransform.anchoredPosition.y);
-            box.sizeDelta = new Vector2(Mathf.Max(t.Number(Key + "minWidthPx", 600), Mathf.Ceil(left + wide + gap + right)), t.Number(Key + "heightPx", 104));
+            // Başlığın sağında dalgaya yer kalır: uzun adda kutu genişler
+            float headed = Mathf.Min(widest, Mathf.Ceil(left + head.GetPreferredValues(line.Head ?? string.Empty).x + t.Number(Key + "headRoomPx", 0)));
+            box.sizeDelta = new Vector2(Mathf.Max(t.Number(Key + "minWidthPx", 600), headed, Mathf.Ceil(left + wide + gap + right)), t.Number(Key + "heightPx", 104));
         }
 
-        // Çelik HUD'un yazıları gibi: açık mürekkep ince malzemeyle (font değişince TMP fontun malzemesine döner)
+        // Çelik HUD'un yazıları gibi: açık mürekkep ince malzemeyle
         static void Paint(RaidTheme t, TMP_Text label, Color ink)
         {
             if (t.steelText != null) t.steelText.Paint(label, ink);

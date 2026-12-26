@@ -16,6 +16,8 @@ namespace Corrigible.Desk.Bridge
         public string Name, Detail, Reason;
         /// <summary>Kartın sağındaki kısa değer (Ek5-E5a): erimi olan hamlede "3 kare", öbürlerinde boş.</summary>
         public string Value;
+        /// <summary>Hamle kutusundaki sayı: erimi olan hamlede kare sayısı, öbürlerinde boş.</summary>
+        public string Reach;
         /// <summary>Hamlenin istediği hak bu tur kullanıldı (kartta üstü çizili).</summary>
         public bool Spent;
         /// <summary>Kartın ayrıntı sütunu: kullanılabilirken bedel ve değer, değilse nedeni.</summary>
@@ -110,8 +112,9 @@ namespace Corrigible.Desk.Bridge
         {
             var targets = Baskin.ActionTargets(B, u, kind, other);
             bool usable = Baskin.CanAction(B, u, kind) && targets.Count > 0;
+            int reach = kind == Baskin.ActThrow ? Baskin.ThrowRangeFor(B, u) : kind == Baskin.ActBark ? B.Moves.BarkRange : 0;
             return new MoveOption { Kind = kind, Other = other, Usable = usable, Name = Name(B, u, kind, other), Detail = Detail(B, u, kind), Reason = usable ? null : Reason(B, u, kind, other),
-                Value = kind == Baskin.ActThrow ? RaidCellText.Tiles(Baskin.ThrowRangeFor(B, u)) : kind == Baskin.ActBark ? RaidCellText.Tiles(B.Moves.BarkRange) : null, Spent = !usable && Spent(u, kind) };
+                Value = reach > 0 ? RaidCellText.Tiles(reach) : null, Reach = reach > 0 ? reach.ToString() : null, Spent = !usable && Spent(u, kind) };
         }
 
         /// <summary>Hamlenin istediği hak bu tur kullanıldı mı: yeteneğin yerine olanlarda yetenek, yürüyüş isteyenlerde ikisinden biri. Kilitli ve donmuş

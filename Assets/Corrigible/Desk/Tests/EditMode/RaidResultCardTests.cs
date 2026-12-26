@@ -16,20 +16,29 @@ namespace Corrigible.Desk.Tests
     /// <summary>
     /// Ek5-E12b · baskının sonuç kartı (<see cref="RaidResultCardView"/>, RaidPanels.prefab; PROMPT_rev6_ek5.md §3.7 "Sonuç kartı", R09) ve metinleri
     /// (<see cref="RaidResultText"/>; raporlar/E/metin_karari.md §3.2, §3.3). Beklenen yerler ve renkler tasarımın çiziminden
-    /// (<c>kaynak/three/b7/ui7.js</c> "sonuç kartı") elle yazılıdır. Yaralı, Core'un sığınağa yazdığı yaranın kendisiyle karşılaştırılır. Sahnesiz;
+    /// (<c>kaynak/three/b7/ui7.js</c> "sonuç kartı"), yazı renkleri SonSalter_BaskinYenileme'den (PROMPT §5, <c>veri/hud_olculer.json</c>) elle yazılıdır. Yaralı, Core'un sığınağa yazdığı yaranın kendisiyle karşılaştırılır. Sahnesiz;
     /// yalnız bağ testi Baskin.unity'yi eklemeli açar. Gerçek tık ve Enter FacilityRaidPlayTests'te
     /// (<c>Result_WithARealMouse_ButtonsKeysAndBoardDoNothing_TheCardOpensTheReport</c>).
     /// </summary>
     public sealed class RaidResultCardTests
     {
         const string Prefab = "Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidPanels.prefab";
-        const string Ink = "E9EDEB", Mute = "8A959A", GoInk = "06271A", Won = "8CC2FF", WonEdge = "5AA2F0", Lost = "EF4B3C";
+        const string Ink = "F3EBE1", Mute = "A9B3B2", GoInk = "06271A", Won = "8CC2FF", WonEdge = "5AA2F0", Lost = "EF4B3C";
 
         static readonly (string title, bool won)[] Stamps =
         {
             ("SEKTÖR GERİ ALINDI", true), ("GERİ ÇEKİLDİ", false), ("EKİP DÜŞTÜ", false), ("İKMAL KAYBEDİLDİ", false),
             ("İSTASYONLAR YIKILDI", false), ("KANAT TUTULDU", true), ("KANAT DÜŞTÜ", false),
         };
+
+        sealed class Sent : IRaidCommands
+        {
+            public int Reports;
+            public void ContinueToReport() => Reports++;
+            public void SelectUnit(char letter) { } public void ClearSelection() { } public void HoverTile(Vector2Int tile) { } public void ClearHover() { }
+            public void MoveSelectedTo(Vector2Int tile) { } public void ArmAbility() { } public void UseAbilityOn(Vector2Int tile) { } public void Undo() { } public void EndTurn() { } public void CancelPending() { }
+            public void SpeedUpMachines(bool on) { } public void RequestRetreat() { } public void ToggleLog() { } public void ToggleRules() { } public void ArmAction() { } public void ChooseAction(int index) { }
+        }
 
         RectTransform screen; GameObject root; RaidResultCardView card;
 
@@ -83,7 +92,7 @@ namespace Corrigible.Desk.Tests
                 Assert.IsFalse(card.gameObject.activeSelf, "baskın bitene dek kapalı");
                 card.Render(Vm(Loc.T("SEKTÖR GERİ ALINDI"), true, Rows(Loot(), RaidResultText.Team(true, 3, 3, wounded: new[] { "Quinn" }))));
                 Assert.IsTrue(card.gameObject.activeSelf); At(card, 1300, 300, 560, 372);
-                var panel = card.GetComponent<SteelPanelGraphic>(); Assert.AreEqual((SteelPanelGraphic.StripKind.None, true, true), (panel.Strip, panel.Screws, panel.raycastTarget), "vidalı, şeritsiz, tıkı tahtaya geçirmez");
+                var panel = card.GetComponent<SteelPanelGraphic>(); Assert.AreEqual((SteelPanelGraphic.StripKind.None, true), (panel.Strip, panel.raycastTarget), "çizgisiz (sonucu damga söyler), tıkı tahtaya geçirmez");
                 Text(Get<TMP_Text>("head"), "BASKIN · V.014", 1328, 332, DeskFont.PlexMonoSemiBold, 14, 2, Mute);
 
                 var stamp = Get<SteelPartGraphic>("stamp"); Assert.AreEqual(SteelPartGraphic.PartKind.ResultStamp, stamp.Kind); Assert.AreEqual(new Vector2(1580, 384), Point(stamp.transform.position)); Assert.AreEqual(new Vector2(464, 64), stamp.rectTransform.rect.size);
@@ -96,8 +105,8 @@ namespace Corrigible.Desk.Tests
                 for (int i = 0; i < 3; i++) { Text(labels[i], name[i], 1328, 450 + 42 * i, DeskFont.PlexMonoSemiBold, 14, 1, Mute); Text(values[i], value[i], 1490, 450 + 42 * i, DeskFont.LfRegular, 18, 0, Ink); }
 
                 var go = Get<Button>("go"); At(go, 1326, 588, 508, 60); At(Get<SteelPartGraphic>("goFace"), 1326, 588, 508, 60);
-                Assert.AreEqual((SteelPartGraphic.PartKind.Go, SteelPartGraphic.PartKind.GoKey), (Get<SteelPartGraphic>("goFace").Kind, Get<SteelPartGraphic>("goKey").Kind));
-                Text(Get<TMP_Text>("goLabel"), "RAPORA GEÇ", 1550, 626, DeskFont.LfBold, 22, 0, GoInk); At(Get<SteelPartGraphic>("goKey"), 1650, 606, Get<TMP_Text>("goKeyText").preferredWidth + 14, 24); Assert.AreEqual(623, Point(Get<TMP_Text>("goKeyText").transform.position).y, .001f);
+                Assert.AreEqual(SteelPartGraphic.PartKind.Go, Get<SteelPartGraphic>("goFace").Kind); Assert.IsFalse(Get<SteelPartGraphic>("goKey").gameObject.activeSelf, "kayıt 28: Enter başlığı çizilmez (RaidKeyCaps; Enter yine geçirir)");
+                Text(Get<TMP_Text>("goLabel"), "RAPORA GEÇ", 1550, 626, DeskFont.LfBold, 22, 0, GoInk);
                 CollectionAssert.AreEqual(new[] { go }, card.GetComponentsInChildren<Button>(true), "tek düğme"); Assert.AreEqual((Selectable.Transition.None, Navigation.Mode.None), (go.transition, go.navigation.mode));
             });
         }
@@ -151,18 +160,22 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>RAPORA GEÇ rapora geçirir; kalkıp inen yalnız yüzüdür, EMRİ İLET kadar (Ek5-V232 (7)).</summary>
+        /// <summary>RAPORA GEÇ, EMRİ İLET'in aynısıdır (Ek5-V232 (7)): basılıyken yüzü ortasına doğru küçülür ve parlar, üstüne gelince durur; tıklamayı alan kutu yerinde kalır.</summary>
         [Test]
-        public void Button_OpensTheReport_AndLiftsLikeTheOrderButton()
+        public void Button_OpensTheReport_AndPressesLikeTheOrderButton()
         {
             WithCard(() =>
             {
                 card.Render(Vm(Loc.T("GERİ ÇEKİLDİ"), false, Rows(Loot(false), RaidResultText.Team(false, 3, 3))));
                 var order = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidHud.prefab").GetComponentInChildren<RaidCommandView>(true); Assert.AreEqual(PersonCardProbe.Get<SteelPartGraphic>(order, "endFace").Kind, Get<SteelPartGraphic>("goFace").Kind);
                 var go = Get<Button>("go"); var hover = Get<UiHoverTarget>("goHover"); var face = Get<SteelPartGraphic>("goFace"); Assert.AreSame(go.gameObject, hover.gameObject);
-                float Lifted() { RaidCommandView.Lift(RaidTheme.Active, go, hover, face); At(go, 1326, 588, 508, 60); return 588 - Box(face).yMin; }
-                var ped = new UnityEngine.EventSystems.PointerEventData(null); Assert.AreEqual(0, Lifted(), .01f);
-                hover.OnPointerEnter(ped); Assert.AreEqual(2, Lifted(), .01f, "üstünde 2 px kalkar"); hover.OnPointerDown(ped); Assert.AreEqual(-2, Lifted(), .01f, "basılıyken 2 px iner"); hover.OnPointerUp(ped); hover.OnPointerExit(ped); Assert.AreEqual(0, Lifted(), .01f);
+                void Is(bool down, string when)
+                {
+                    RaidCommandView.Press(RaidTheme.Active, go, hover, face); At(go, 1326, 588, 508, 60); var b = Box(face); Assert.AreEqual(down ? 1.22f : 1, face.Light, 1e-4f, when);
+                    Assert.AreEqual(down ? 508 * .97f : 508, b.width, .05f, when); Assert.AreEqual(down ? 60 * .97f : 60, b.height, .01f, when); Assert.AreEqual(1580, b.center.x, .05f, when + ": ortası yerinde"); Assert.AreEqual(618, b.center.y, .01f, when + ": ortası yerinde");
+                }
+                var ped = new UnityEngine.EventSystems.PointerEventData(null); Is(false, "boşta"); hover.OnPointerEnter(ped); Is(false, "üstünde"); hover.OnPointerDown(ped); Is(true, "basılı"); hover.OnPointerUp(ped); hover.OnPointerExit(ped); Is(false, "bırakınca");
+                var sent = new Sent(); card.Bind(sent); go.onClick.Invoke(); Assert.AreEqual(1, sent.Reports, "rapora geçirir"); card.Unbind(); go.onClick.Invoke(); Assert.AreEqual(1, sent.Reports, "bağ çözülür");
             });
         }
 

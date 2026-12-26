@@ -222,18 +222,23 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Ek5-I1b (Ek5-V431): malzemenin taban rengi ve alfası JSON'dan. Dört malzeme yönlü ortamın (Ek5-V408) ışığına göre ayarlıdır
+        /// Ek5-I1b (Ek5-V431): malzemenin taban rengi ve alfası JSON'dan. Koyu paftanın on bir malzemesi ve koyu zeminde okunsun diye varilin gri gövdesi (iki malzeme; SonSalter_BaskinYenileme §1), dört malzeme de yönlü ortamın (Ek5-V408) ışığına göre ayarlıdır
         /// (<c>baskin_glb.py</c> COLOR_FIT): paftanın derzi, iki kanal çerçevesi ve EDDY'nin giriş kapısı. Kaynağın rengi GLB
-        /// girdisinin <c>baseHex</c>'inde kalır; tasarımın paletinden gelen üç makine malzemesi (<see cref="Palette"/>) dışında ikisi ayrılmaz.
+        /// girdisinin <c>baseHex</c>'inde kalır; çizilmeyen kopyanın paletten gelen iki malzemesi (<see cref="CopyPalette"/>) dışında ikisi ayrılmaz.
         /// </summary>
         [Test]
-        public void GlbSet_BaseColourFollowsTheGeneratedTable_FourAreFitted()
+        public void GlbSet_BaseColourFollowsTheGeneratedTable_SeventeenAreFitted()
         {
             var fit = new Dictionary<string, (string source, string value)>
             {
                 ["e5b_pafta_pafta_bos_m1"] = ("#4A5054", "#3C4144"),
                 ["e5b_ortak_kanal_3kare_m8"] = ("#FFFFFF", "#E4E4E4"), ["e5b_HEADWATER_kanal_3kare_m2"] = ("#FFFFFF", "#E4E4E4"),
                 ["e5b_EDDY_kapi_giris_m0"] = ("#BABEBD", "#A6A9A9"),
+                ["e5b_pafta_pafta_bos_m2"] = ("#D7D9D4", "#7D878B"), ["e5b_pafta_pafta_bos_m6"] = ("#D8DAD5", "#7E888C"), ["e5b_pafta_pafta_bos_m3"] = ("#D9DBD6", "#7F898D"),
+                ["e5b_pafta_pafta_bos_m7"] = ("#DBDDD8", "#7F898D"), ["e5b_pafta_pafta_bos_m5"] = ("#DCDED9", "#808A8E"), ["e5b_pafta_pafta_bos_m4"] = ("#DDDFDA", "#818B8F"),
+                ["e5b_pafta_pafta_bos_m8"] = ("#5D676C", "#4B545A"), ["e5b_pafta_pafta_bos_m0"] = ("#4A5257", "#3A4146"), ["e5b_pafta_pafta_bos_m9"] = ("#D3DADD", "#C3CBCF"),
+                ["e5b_pafta_pafta_bos_m12"] = ("#535C61", "#434B50"), ["e5b_pafta_pafta_bos_m14"] = ("#9AA3A8", "#868F94"),
+                ["e5b_kural_varil_m0"] = ("#FFFFFF", "#BCBCBC"), ["e5b_kural_varil_m1"] = ("#8E9294", "#676A6B"),
             };
             var set = Rev6Ek4MenuGlb.BaskinSet;
             var units = Rev6Ek4MenuGlb.Load(set).unityMaterials.ToDictionary(v => v.name);
@@ -247,95 +252,42 @@ namespace Corrigible.Desk.Tests
             foreach (var entry in Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(set.jsonPath)).SelectTokens("glbs.*.materials[*]"))
             {
                 string name = (string)entry["unity"], source = (string)entry["baseHex"];
-                if (name == null || source == units[name].baseHex || Palette.ContainsKey(name)) continue;   // paletten gelen üç makine malzemesi: sonraki test
+                if (name == null || source == units[name].baseHex || CopyPalette.Contains(name)) continue;
                 fitted.Add(name);
                 Assert.IsTrue(fit.TryGetValue(name, out var want), name + ": rengi kaynaktan ayrı, COLOR_FIT'te olmalı");
                 Assert.AreEqual(want, (source, units[name].baseHex), name);
             }
-            CollectionAssert.AreEquivalent(fit.Keys, fitted, "dört malzeme");
+            CollectionAssert.AreEquivalent(fit.Keys, fitted, "on yedi malzeme");
+            // Varilin gövdesi kaynağın yarı parlaklığında (doğrusal × board.kitTint.default, bölge duvarları gibi)
+            float half = RaidTheme.Active.Number("board.kitTint.default");
+            foreach (var name in new[] { "e5b_kural_varil_m0", "e5b_kural_varil_m1" })
+            {
+                Assert.IsTrue(ColorUtility.TryParseHtmlString(fit[name].source, out var source), name); Assert.IsTrue(ColorUtility.TryParseHtmlString(fit[name].value, out var value), name);
+                for (int i = 0; i < 3; i++) Assert.AreEqual(Mathf.LinearToGammaSpace(Mathf.GammaToLinearSpace(source[i]) * half), value[i], 1f / 255, name + " kanal " + i);
+            }
         }
 
-        /// <summary>Ek5-I2: GLB'de çoğaltıcı kopyasının açık grisiyle çıkmış makine malzemesi → (kaynağın rengi, tasarımın palet malzemesi,
-        /// Ek5-I8: ms dokusunun pürüzsüzlüğüne çarpan).</summary>
-        static readonly Dictionary<string, (string source, string palette, float gloss)> Palette = new Dictionary<string, (string, string, float)>
-        {
-            ["e5b_makine_capa_robotu_m4"] = ("#8D9196", "e5b_makine_alev_robotu_m6", 0.84f),
-            ["e5b_makine_capa_robotu_m3"] = ("#777B80", "e5b_makine_alev_robotu_m9", 0.72f),
-            ["e5b_makine_montajci_m11"] = ("#777B80", "e5b_makine_alev_robotu_m9", 0.72f),
-        };
+        /// <summary>Çizilmeyen çoğaltıcı kopyasının (cogaltici_kopyasi) paletten gelen iki malzemesi. Makineler 26 Aralık 2026'dan beri
+        /// (SonSalter_BaskinYenileme) kendi atlasını çizer.</summary>
+        static readonly HashSet<string> CopyPalette = new HashSet<string> { "e5b_makine_capa_robotu_m4", "e5b_makine_capa_robotu_m3" };
 
         /// <summary>
-        /// Ek5-I2 (Ek5-S173 (b), S178 (b)): dokuz makinenin gövdesi ve yanı, montajcının hunisi tasarımın boyalı metalini çizer
-        /// (<c>baskin_glb.py</c> PALETTE_FIT; mmat.js body ve side): taban, normal ve ms dokusu, döşeme ve normalin gücü paletin
-        /// malzemesinin. Dokular UV ister: bu malzemeyi çizen her ağda UV0 var. Huninin iki yüzü sonraki testte. Ek5-I8 (Ek5-V444): pürüzsüzlük
-        /// paletinkinden düşük (dar açıda URP'nin çevre yansıması tasarımdan çok açılıyordu); değer üretecin tablosunda ve paletin kendisinde 1.
+        /// Yenilenen makineler (SonSalter_BaskinYenileme PROMPT §2): on beşinin gövdesi de boyalı atlastan, tabanı ortak. Boyanın çevre payı
+        /// <c>baskin_glb.py</c> ENVK_MAKINE (0,7); iç disk raid_tokens <c>pieceState.machine.innerDisc</c>.
         /// </summary>
         [Test]
-        public void GlbSet_MachineBodiesAndHopper_DrawTheDesignPalette()
+        public void GlbSet_RenewedMachines_ShareThePaintAndTheDisc()
         {
-            var set = Rev6Ek4MenuGlb.BaskinSet;
-            var table = Rev6Ek4MenuGlb.Load(set).unityMaterials.ToDictionary(v => v.name);
-            foreach (var (name, (source, palette, gloss)) in Palette.Select(p => (p.Key, p.Value)))
+            Assert.IsTrue(RaidTheme.Active.TryGet("pieceState.machine.innerDisc", out var disc));
+            var lib = AssetDatabase.LoadAssetAtPath<RaidPieceLibrary>(LibraryPath);
+            foreach (var kind in new[] { "bakim", "dron", "zdron", "kalkan", "itki", "kirag", "havan", "alev", "kilit", "bomba", "cogalt", "montaj", "muhur", "tampon", "capa" })
             {
-                var m = AssetDatabase.LoadAssetAtPath<Material>(set.MaterialPath(name));
-                var want = AssetDatabase.LoadAssetAtPath<Material>(set.MaterialPath(palette));
-                foreach (var t in new[] { "_BaseMap", "_BumpMap", "_MetallicGlossMap" })
-                {
-                    Assert.IsNotNull(want.GetTexture(t), palette + t);
-                    Assert.AreSame(want.GetTexture(t), m.GetTexture(t), name + t + " paletinki");
-                }
-                Assert.AreEqual(want.GetTextureScale("_BaseMap"), m.GetTextureScale("_BaseMap"), name + " döşeme");
-                Assert.AreEqual(want.GetColor("_BaseColor"), m.GetColor("_BaseColor"), name + " renk dokudan");
-                foreach (var f in new[] { "_BumpScale", "_OcclusionStrength" }) Assert.AreEqual(want.GetFloat(f), m.GetFloat(f), 1e-5f, name + f);
-                Assert.AreEqual((1f, (float?)null), (want.GetFloat("_Smoothness"), table[palette].smoothness), palette + " paletin kendisi değişmez");
-                Assert.AreEqual(gloss, table[name].smoothness.Value, 1e-5f, name + " üretecin tablosu");
-                Assert.AreEqual(gloss, m.GetFloat("_Smoothness"), 1e-5f, name + " pürüzsüzlük");
-                CollectionAssert.AreEquivalent(want.shaderKeywords, m.shaderKeywords, name + " anahtarlar");
-                Assert.AreEqual(2f, m.GetFloat("_Cull"), name + " tek yüzlü");
-
-                var users = new List<string>();
-                foreach (var path in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Corrigible/Desk/Prefabs/Rev6Ek4/Baskin/makine" }).Select(AssetDatabase.GUIDToAssetPath))
-                {
-                    var drawn = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponentsInChildren<MeshRenderer>(true).Where(r => r.sharedMaterials.Contains(m)).ToList();
-                    if (drawn.Count == 0) continue;
-                    users.Add(Path.GetFileNameWithoutExtension(path));
-                    foreach (var r in drawn) Assert.IsTrue(r.GetComponent<MeshFilter>().sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0), path + "/" + r.name + " UV0");
-                }
-                // Kopya (cogaltici_kopyasi) çizilmiyor; çizilirse kendi açık grisini ister
-                CollectionAssert.AreEquivalent(name.EndsWith("montajci_m11") ? new[] { "montajci" } : new[]
-                {
-                    "capa_robotu", "cogaltici_kopyasi", "itki_dronu", "kilitleyici", "kiragi_dronu", "kizgin_robot", "montajci", "muhurleyici", "tampon", "zirhli_dron",
-                }, users, name + " kullanıcıları");
-                foreach (var entry in Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(set.jsonPath)).SelectTokens("glbs.*.materials[*]").Where(e => (string)e["unity"] == name))
-                    Assert.AreEqual(source, (string)entry["baseHex"], name + ": GLB girdisi kaynağın rengini söyler");
+                var materials = lib.Unit(kind).GetComponentsInChildren<MeshRenderer>(true).SelectMany(r => r.sharedMaterials).Where(m => m != null).ToList();
+                var paint = materials.Where(m => m.GetTexture("_BaseMap")?.name.EndsWith("_taban") == true).Distinct().ToList();
+                Assert.IsNotEmpty(paint, kind + " boyalı atlastan");
+                foreach (var m in paint) Assert.AreEqual(0.3f, m.GetFloat("_OcclusionStrength"), 1e-4f, kind + " " + m.name + " çevre payı 0,7");
+                Assert.IsTrue(materials.Any(m => m.GetTexture("_BaseMap") == null && ColorUtility.ToHtmlStringRGB(m.GetColor("_BaseColor")) == ColorUtility.ToHtmlStringRGB(disc)), kind + " iç disk");
             }
-            var library = LibraryMaterials();
-            Assert.IsFalse(AssetDatabase.GetDependencies(LibraryPath, true).Any(p => p.EndsWith("/cogaltici_kopyasi.prefab", StringComparison.Ordinal)), "çoğaltıcının kopyası çizilmiyor");
-            foreach (var name in Palette.Keys) Assert.IsTrue(library.Keys.Any(m => m.name == name), name + " baskında çiziliyor");
-        }
-
-        /// <summary>
-        /// Ek5-I2: tasarımın iki yüzlü hunisi (sk2.js assembler, DoubleSide) ağda iki tek yüzlü kabuktur (<c>baskin_glb.py</c> TWO_FACED): her
-        /// üçgenin aynı köşelerde ters yüzlü eşi var, normal üçgenin kendi yüzünden. URP Lit arka yüzün normalini çevirmez; tek ağla huninin
-        /// içi ve dışı tasarımdan çok açık çıkıyordu.
-        /// </summary>
-        [Test]
-        public void AssemblerHopper_IsTwoSingleSidedShells()
-        {
-            var go = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Corrigible/Desk/Prefabs/Rev6Ek4/Baskin/makine/montajci.prefab");
-            var mesh = go.GetComponentsInChildren<MeshRenderer>(true).Single(r => r.sharedMaterials.Any(m => m.name == "e5b_makine_montajci_m11")).GetComponent<MeshFilter>().sharedMesh;
-            var (v, n, t) = (mesh.vertices, mesh.normals, mesh.triangles);
-            Assert.AreEqual(16 * 3, t.Length, "sekiz üçgenin iki yüzü");
-            string At(Vector3 p) => p.ToString("F4");
-            var faces = new List<(string corners, Vector3 normal)>();
-            for (int i = 0; i < t.Length; i += 3)
-            {
-                var face = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]).normalized;
-                for (int j = 0; j < 3; j++) Assert.Greater(Vector3.Dot(face, n[t[i + j]]), 0.999f, "normal üçgenin yüzünden");
-                faces.Add((string.Join("|", new[] { At(v[t[i]]), At(v[t[i + 1]]), At(v[t[i + 2]]) }.OrderBy(c => c, StringComparer.Ordinal)), face));
-            }
-            foreach (var pair in faces.GroupBy(f => f.corners))
-                Assert.IsTrue(pair.Count() == 2 && Vector3.Dot(pair.First().normal, pair.Last().normal) < -0.999f, "ters yüzlü eş: " + pair.Key);
         }
 
         /// <summary>
@@ -383,7 +335,7 @@ namespace Corrigible.Desk.Tests
                 Assert.LessOrEqual(mean, 2.0, v.name + ": " + texture.name + " alfasının ortalama farkı (0–255)");
             }
             // SonSalter_DuvarHasari: yıkık modellerin tel örgüsü (WAYPOINT duvar_yikik m4, duvar2_yikik m5; PARAGON duvar_yikik m6; EDDY duvar3_yikik m6, m9)
-            Assert.AreEqual(28, count, "saydam ve dokulu malzeme (Ek5-C1'in 15'i, Ek5-G2a'nın 8'i, duvar hasarının 5'i)");
+            Assert.AreEqual(27, count, "saydam ve dokulu malzeme (Ek5-C1'in 14'ü, Ek5-G2a'nın 8'i, duvar hasarının 5'i)");
         }
 
         static (int max, double mean) AlphaDifference(Texture2D imported)

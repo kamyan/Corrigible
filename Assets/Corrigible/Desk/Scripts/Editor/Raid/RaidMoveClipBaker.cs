@@ -184,11 +184,9 @@ namespace Corrigible.Desk.EditorTools
         {
             var src = UnityEngine.Object.FindFirstObjectByType<LiveRaidDataSource>();
             var board = UnityEngine.Object.FindFirstObjectByType<RaidBoard3D>();
-            var crt = UnityEngine.Object.FindFirstObjectByType<RaidCrtStatic>(FindObjectsInactive.Include);
             var made = new List<(string id, int frames, string path)>();
             bool background = Application.runInBackground;
             Application.runInBackground = true;
-            if (crt != null) crt.gameObject.SetActive(false);
             Time.captureFramerate = GameFps;
             try
             {
@@ -239,7 +237,6 @@ namespace Corrigible.Desk.EditorTools
             {
                 Time.captureFramerate = 0;
                 Application.runInBackground = background;
-                if (crt != null) crt.gameObject.SetActive(true);
             }
             Status = "bitti: " + string.Join(", ", made.Select(m => m.id + " " + m.frames));
             Debug.Log("[Hamle canlandırmaları] " + Status);

@@ -2460,6 +2460,33 @@ SON TUR	LAST TURN
 OPERASYON BİTTİ	OPERATION OVER
 MAKİNELER	MACHINES
 SIRA SENDE	YOUR TURN
+Sıra sende	Your turn
+Makineler	Machines
+Baskın bitti	Raid over
+Telsiz	Radio
+Kurallar	Rules
+Sıra	Order
+Geri çekil	Retreat
+Emin misin?	Sure?
+Makineler oynuyor	Machines are acting
+{0} kişi daha oynayabilir	{0} more can act
+Herkes oynadı	Everyone has acted
+# Assets/Corrigible/Desk/Scripts/Bridge/RaidInspectText.cs (makinenin kısa tanımı)
+Düz hatta ilk karşısına çıkanı vurur	Hits the first thing in its line
+Bitişiğe vurur, hasarlı dolabı onarır	Hits next to it, repairs cabinets
+Düz hatta vurur; zırhı ilk hasarı keser	Hits in a line; armor stops one hit
+Üç kare öteye, engellerin üstünden atar	Lobs three tiles, over obstacles
+Yaklaşır, patlar: dört yanına hasar	Closes in and blows up on four sides
+Vurduğu kişi bir tur yürüyemez	Whoever it hits cannot walk for a turn
+Yanındaki makineye zırh verir	Gives armor to the machine beside it
+Yanındaki boş kareye dron uyandırır	Wakes a drone on a free tile beside it
+Önündeki kareleri yakar	Burns the tiles in front of it
+Yanına kırılabilir kalas kurar	Builds breakable planks beside it
+Düz hatta koşar, çarptığını iter	Charges in a line, pushes what it hits
+Hurdadan dron kurar, hurda yoksa vurur	Builds drones from scrap, or hits
+Buzuna giren orada durur	Whoever enters its ice stops there
+Hattındaki ilk birimi kendine çeker	Pulls in the first unit in its line
+Hattındaki ilk birimi bir kare iter	Pushes the first unit in its line
 GÜVEN	TRUST
 SİVİL	CIVILIAN
 SİVİL SUNUCU	CIVILIAN SERVERS
@@ -3886,8 +3913,6 @@ bant	belt
 1 adım: {0}	1 step: {0}
 {0} adım: {1}	{0} steps: {1}
 bantta ok yönü bedava	free along the belt's arrow
-orada beklerse −{0}	−{0} if they wait there
-orada beklerse: {0}	if they wait there: {0}
 yük kapıda: çıkınca baskın biter	cargo at the door: leaving ends the raid
 son uzman: çıkınca baskın biter	last specialist: leaving ends the raid
 yük kapıda: tahtada kalan {0}	cargo at the door: {0} left on the board
@@ -4022,13 +4047,13 @@ Kullanılmamış haklar var. Emri yine de ilet ya da vazgeç.	Unused actions rem
 Geri çekilmek için tekrar bas.	Press again to retreat.
 Kitsiz	No kit
 EKİP ÜYESİ	SQUAD MEMBER
-Bir kişiyi ikmal kasasının yanına getir. İkmal alma satırını seç, kasaya tıkla ve malzemeleri al. Kasayı imha etme.	Bring someone next to the supply crate. Pick the Collect supplies row, click the crate and take the supplies. Do not destroy the crate.
+Bir kişiyi ikmal kasasının yanına getir. İkmal alma kutusunu seç, kasaya tıkla ve malzemeleri al. Kasayı imha etme.	Bring someone next to the supply crate. Pick the Collect supplies box, click the crate and take the supplies. Do not destroy the crate.
 S Ü M	F P K
 Kadro	Squad
 baskın yeteneği: {0}	raid ability: {0}
 Oda raporu reddedildi: {0} · EMRİ İLET ile yeniden dene	Room report rejected: {0} · retry with SEND ORDERS
 Kırmızı ok, gözcünün telsizden bildirdiği robot hamlesi; sırasını SIRA düğmesi gösterir.	The red arrow is the robot move the lookout radioed in; the ORDER button shows the turn order.
-Seç, taşı, kullan: taşa tıkla, mavi kareye taşı, kartta yetenek satırıyla hedefe tıkla. EMRİ İLET emri telsizle iletir.	Select, move, use: click a piece, move to a blue tile, pick the ability row on the card and click the target. SEND ORDERS radios the order.
+Seç, taşı, kullan: taşa tıkla, mavi kareye taşı, kartta yeteneğin kutusuna, sonra hedefe tıkla. EMRİ İLET emri telsizle iletir.	Select, move, use: click a piece, move to a blue tile, pick the ability box on the card and click the target. SEND ORDERS radios the order.
 İki kişi aynı tur bitişikten kaldırır	Two adjacent people lift it in one turn
 Çık	Exit
 kapıdan tesisten çıkar · adım harcamaz	leaves the facility through the door · costs no step
@@ -4179,7 +4204,7 @@ BOŞA GİTTİ	MISSED
 # Assets/Corrigible/Desk/Scripts/Bridge/RaidRadioText.cs
 {0}, {1} burada kalsın. Bırak.	{0}, leave {1} here. Put them down.
 # Assets/Corrigible/Desk/Scripts/Runtime/Raid/RaidRulesText.cs
-Tesis hamleleri: pusu, koşu darbesi, taşıma, fırlatma, iki kişilik iş, menfez. Kartta satıra tıklamak o hamleyi kurar; pusu, taşıma ve bırakma hemen olur.	Facility moves: ambush, charge, carry, throw, two-person job, vent. Click a row on the card to arm it; ambush, carry and put down act at once.
+Tesis hamleleri: pusu, koşu darbesi, taşıma, fırlatma, iki kişilik iş, menfez. Kartta kutuya tıklamak hamleyi kurar; pusu, taşıma ve bırakma hemen olur.	Facility moves: ambush, charge, carry, throw, two-person job, vent. Click a box on the card to arm it; ambush, carry and put down act at once.
 Düşen tahtada kalır: yanındaki uzman sırtlayıp giriş kapısından çıkarmazsa ölür. Taşıyan yalnız yürür, normalden yavaş. Yükü taşıyan düşerse yük yere düşer; kareye giren ilk ekip üyesi alır.	The fallen stay on the board: unless a teammate carries them out the entry door, they die. A carrier only walks, slower. If the cargo bearer falls, it drops; the first teammate there takes it.
 # Assets/Corrigible/Game/Raid/RaidBoard3D.Strikes.cs
 SIRTLADI	PICKED UP
@@ -4188,15 +4213,15 @@ YERE BIRAKILDI	PUT DOWN
 İlk 1 hasarı emer, sonra kırılır.	Absorbs the first 1 damage, then breaks.
 Kadrodaki birinin kartına bırak. Baskında kendiliğinden işler.	Drop it on the card of someone in the raid squad. It works on its own.
 Bitişik dolaba ağır vurur; bitişik makineye vurur ve onu bir kare iter.	Hits an adjacent cabinet hard; hits an adjacent machine and pushes it one tile.
-Kadrodaki birine ver. Hedefin yanına yürü, Sabotaj satırını seç, kareye tıkla.	Give it to a squad member. Walk up to the target, pick Sabotage, click the tile.
+Kadrodaki birine ver. Hedefin yanına yürü, Sabotaj kutusunu seç, kareye tıkla.	Give it to a squad member. Walk up to the target, pick Sabotage, click the tile.
 Düz hatta uzağa, engellerin üstünden vurur; çevresini iter. Hedef dolaba işlemez.	Hits far down a line, over obstacles, and pushes what is around. Not target cabinets.
-Kadrodaki birine ver. EMP atışı satırını seç, en az iki kare ötedeki işarete tıkla.	Give it to a squad member. Pick EMP shot, then click a marked tile two or more away.
+Kadrodaki birine ver. EMP atışı kutusunu seç, en az iki kare ötedeki işarete tıkla.	Give it to a squad member. Pick EMP shot, then click a marked tile two or more away.
 Hattaki ilk makineye vurur ve yanına çeker; duvara takılırsa seni oraya atar.	Hits the first machine in line and pulls it to you; on a wall, it flings you there.
-Kadrodaki birine ver. Kanca satırını seç, hattaki işaretli kareye tıkla.	Give it to a squad member. Pick Hook, then click a marked tile in line.
+Kadrodaki birine ver. Kanca kutusunu seç, hattaki işaretli kareye tıkla.	Give it to a squad member. Pick Hook, then click a marked tile in line.
 Bitişik kareye engel kurar. Tel yürüyüşü keser; kalas atışı da keser.	Builds a barrier beside you. Wire stops walking; planks stop shots too.
-Satırına tıkla: önce tel, sonra kalas. Bitişik boş kareye kur; kalas daha çok hak harcar.	Click its row: wire first, then planks. Build on a free tile beside you; planks use more charges.
+Kutusuna tıkla: önce tel, sonra kalas. Bitişik boş kareye kur; kalas daha çok hak harcar.	Click its box: wire first, then planks. Build on a free tile beside you; planks use more charges.
 Bitişik duvarı yıkar; molozu arkadaki kareye hasar verir.	Blows open an adjacent wall; the debris hurts whatever stands behind it.
-Duvarın yanına yürü, satırını seç, duvara tıkla. Arkasında dost olmasın.	Walk up to the wall, pick its row, click the wall. Keep your people out from behind it.
+Duvarın yanına yürü, kutusunu seç, duvara tıkla. Arkasında dost olmasın.	Walk up to the wall, pick its box, click the wall. Keep your people out from behind it.
 Her tur, hattındaki ilk makineye ateş eder. {0} tur çalışır.	Each turn, fires at the first machine in its line. Runs for {0} turns.
 Bitişik boş kareye kur; senden öteye bakar. Hattına önce dost girerse ateş etmez.	Set it on a free tile beside you; it faces away. It holds fire if a friend is first in line.
 Gönderdiğin yöne yürür; makineler onu ekipten sanır. {0} tur çalışır.	Walks where you send it; machines take it for one of yours. Runs for {0} turns.
@@ -4204,7 +4229,7 @@ Bitişik boş kareye tıkla: o yöne yürür. Ekipten uzağa gönder.	Click a fr
 Her tur, hattındaki ilk birimi ya da yükü kendine çeker. {0} tur çalışır.	Each turn, pulls the first unit or cargo in its line toward it. Runs for {0} turns.
 Bitişik boş kareye kur; senden öteye bakar. Dostu da çeker.	Set it on a free tile beside you; it faces away. It pulls friends too.
 Bitişik makineyi {0} tur senin yapar. Bir kez kullanılır, sonra tükenir.	Makes an adjacent machine yours for {0} turns. One use, then it is gone.
-Makinenin yanına yürü, satırını seç, makineye tıkla. Sonraki tur onu sen oynatırsın.	Walk up, pick its row, click the machine. From the next turn you play it.
+Makinenin yanına yürü, kutusunu seç, makineye tıkla. Sonraki tur onu sen oynatırsın.	Walk up, pick its box, click the machine. From the next turn you play it.
 Baskına dördüncü birim girer: havlar, yük taşır. Ölmez; düşerse dinlenir.	Joins the raid as a fourth unit: barks, carries cargo. Never dies; if downed, it rests.
 Kadrodaki birine ver. Köpeği seç: Havla makineleri ona çeker, Getir yükü aldırır.	Give it to a squad member. Select the dog: Bark draws machines, Fetch takes cargo.
 Levye gibi vurur ve iter; cıvatalı makineyi de yerinden söker.	Hits and pushes like the crowbar, and unbolts machines that are bolted down.

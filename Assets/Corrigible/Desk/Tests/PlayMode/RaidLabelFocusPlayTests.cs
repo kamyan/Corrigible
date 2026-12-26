@@ -189,9 +189,9 @@ namespace Corrigible.Desk.Tests
             }
             var tek = FirstSlot();
             yield return Watch("seçim", () => Src.Select(Baskin.UnitKey(Src.State, tek)));
-            CollectionAssert.Contains(Labels(tek.Id), "Unit HP", "seçili uzmanın etiketi");
+            CollectionAssert.IsEmpty(Labels(tek.Id), "seçim uzmanın etiketini açmaz: canı kişi kartında");
             yield return Watch("seçim bırakıldı", () => Src.ClearSelection());
-            CollectionAssert.IsEmpty(Labels(tek.Id), "seçim kalkınca uzmanın etiketi de");
+            CollectionAssert.IsEmpty(Labels(tek.Id), "seçim kalkınca da kapalı");
             // Geliştiricinin faresi test sürerken oynasa da imleç testin faresinde kalır (Ek5-E5a: BoardPlayKit donanım faresini kapatır)
             foreach (var key in new[] { Key.Digit1, Key.E, Key.Q, Key.Digit2 })
             {
@@ -296,8 +296,8 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>Ek5-D4: vurulan uzmanın etiketi sıradaki makinenin hamlesine dek açık ve vuruşun çizilen ilk karesinden başlayarak yeni canı
-        /// (plakalıda kırılan plakayı) gösterir; hasar kutusu aynı karede tasarımın yerinde açılır, yükselmez, kaymaz, tektir; plaka yazısı
-        /// etiketi örtmez.</summary>
+        /// (plakalıda kırılan plakayı) gösterir; hasar damgası aynı karede vurulanın üstünde açılır (çapanın 27 px üstü), ömrü boyunca 26 px yükselir, yana
+        /// kaymaz, tektir; plaka yazısı etiketi örtmez.</summary>
         [UnityTest, Timeout(180000)]
         public IEnumerator HitPawn_LabelShowsTheBlow_ThroughTheMove([Values(0, 1)] int armor)
         {
@@ -314,7 +314,8 @@ namespace Corrigible.Desk.Tests
             var owned = (Dictionary<int, RaidWorldLabel>)typeof(RaidBoard3D).GetField("damageBoxes", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(board);
             int hp = 4, open = 0, boxed = 0, worded = 0, stale = 0, closed = 0, covered = 0, twice = 0, cardStale = 0;
             bool plated = armor > 0, hit = false, over = false;
-            float off = 0, openedAt = 0, closedAt = 0, held = 0;
+            float off = 0, rise = 0, sunk = 0, openedAt = 0, closedAt = 0, held = 0;
+            RaidWorldLabel stamp = null; float stampAt = 0;
             RaidIntentLayer.Arrow Shot() => board.IntentLayer[board.IntentOverlay[shot.Unit]];
             void OnFx(Baskin.Fx fx, int index, int count)
             {
@@ -331,8 +332,14 @@ namespace Corrigible.Desk.Tests
                 if (owned.TryGetValue(tek.Id, out var own) && own != null)
                 {
                     boxed++;
+                    // Çapası karenin 1,1 yüksekliğinde; ortası oradan (0, 27) px ve yükselişi kadar (0 … 26 px). Ekranın üst kenarında kutu içeri çekilebilir:
+                    // kayma çekilmiş yerinden ölçülür
                     var anchor = (Vector2)board.Camera.WorldToScreenPoint(RaidBoard3D.W(tek.X, tek.Y) + Vector3.up * 1.1f);
-                    off = Mathf.Max(off, ((own.ScreenBounds.center - anchor) / px - new Vector2(60, 19)).magnitude);
+                    var from = (own.ScreenBounds.center - (Vector2)board.Camera.WorldToScreenPoint(own.transform.position)) / px;
+                    float up = from.y - 27;
+                    off = Mathf.Max(off, Mathf.Max(((Vector2)board.Camera.WorldToScreenPoint(own.Anchor) - anchor).magnitude / px, Mathf.Abs(from.x), -up, up - 26));
+                    if (own != stamp) { stamp = own; stampAt = up; }
+                    sunk = Mathf.Max(sunk, stampAt - up); stampAt = up; rise = Mathf.Max(rise, up);
                 }
                 // Evrede başka hedefler de vurulabilir (nesneler); üst üste binen iki kutu olmaz
                 var at = Enumerable.Range(0, layer.childCount).Select(i => layer.GetChild(i).gameObject).Where(g => g.activeSelf && g.name == "Damage box").Select(g => g.GetComponent<RaidScreenLabel>().ScreenBounds.center).ToList();
@@ -359,14 +366,14 @@ namespace Corrigible.Desk.Tests
             try { yield return K.EndTurnConfirmed(Src); }
             finally { board.EffectPlaying -= OnFx; Canvas.willRenderCanvases -= Sample; }
             Debug.Log("[Ek5-D4] zırh " + armor + ": etiket " + open + " kare açık (" + (over ? closedAt - openedAt : 0).ToString("0.00") + " sn, sıradaki hamleye dek), can " + hp + (plated ? " plakalı" : "") +
-                "; eski değer " + stale + ", kapalı " + closed + "; kutu " + boxed + " kare, en çok kayma " + off.ToString("0.000") + " px; yazı " + worded + " kare, etiketi örten " + covered + "; ışın ve kutu " + held.ToString("0.000") + " sn etkin");
+                "; eski değer " + stale + ", kapalı " + closed + "; kutu " + boxed + " kare, en çok kayma " + off.ToString("0.000") + " px, yükseliş " + rise.ToString("0.0") + " px; yazı " + worded + " kare, etiketi örten " + covered + "; ışın ve kutu " + held.ToString("0.000") + " sn etkin");
             Assert.IsTrue(hit, "uzman vurulmadı (tohum 79 sabit; kurulum boşa düştü)");
             Assert.AreEqual(armor > 0 ? 4 : 3, hp, "plaka darbeyi karşılar");
             // Ek5-D7a: plakanın karşıladığı atış da hasardaki kadar etkin (0,6 sn × tahtanın adımı 0,24 / 0,32)
             Assert.AreEqual(0.45f, held, 0.1f, "darbeden sonra ışın ve sıra kutusu"); Assert.Greater(held, 0.44f);
             Assert.Greater(open, 5); Assert.AreEqual(0, closed, "hamle bitmeden kapandı"); Assert.AreEqual(0, stale, "eski can ya da plaka"); Assert.AreEqual(0, cardStale, "kartın verisi etiketten geri kaldı");
             Assert.AreEqual(0, covered, "yazı etiketi örttü"); Assert.AreEqual(0, twice, "iki kutu");
-            if (armor == 0) { Assert.Greater(boxed, 5); Assert.Less(off, 0.1f, "kutu tasarımın yerinde durur"); }
+            if (armor == 0) { Assert.Greater(boxed, 5); Assert.Less(off, 0.1f, "damga tasarımın yerinde"); Assert.Greater(rise, 5, "damga yükselir"); Assert.Less(sunk, 0.1f, "damga geri inmez"); }
             else { Assert.AreEqual(0, boxed, "plaka karşıladı: hasar kutusu yok"); Assert.Greater(worded, 5, "PLAKA KIRILDI"); }
             var end = Src.State.Units.Single(u => u.Id == tek.Id);
             Assert.AreEqual((hp, plated), (end.Hp, end.Armor > 0), "etiketin yürüdüğü değer Core'un sonucuyla aynı");
@@ -379,16 +386,18 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(end.Armor > 0, Part<UnityEngine.UI.Image>("shield").gameObject.activeSelf, "zırh kalkanı");
         }
 
-        static readonly FieldInfo EdgeLine = typeof(RaidScreenLabel).GetField("edgeLine", BindingFlags.Instance | BindingFlags.NonPublic);
-        /// <summary>Birimin can etiketinin kenar rengi (görünmüyorsa boş).</summary>
-        static string Edge(int unit)
+        static readonly FieldInfo Shade = typeof(RaidScreenLabel).GetField("shade", BindingFlags.Instance | BindingFlags.NonPublic);
+        /// <summary>Makinenin görünen sıra kutusu parlıyor mu (sırası gelenin kırmızı parıltısı); kutusu görünmüyorsa null.</summary>
+        static bool? Glows(int unit)
         {
-            foreach (var l in K.Board.VisibleLabels) if (l.unit == unit && l.name == "Unit HP") return ColorUtility.ToHtmlStringRGB(((UnityEngine.UI.Image)EdgeLine.GetValue(l.label.Box)).color);
-            return "";
+            foreach (var l in K.Board.VisibleLabels)
+                if (l.unit == unit && l.name == "Order flag") { var shade = (UnityEngine.UI.Image)Shade.GetValue(l.label.Box); return shade.gameObject.activeSelf && shade.sprite == l.label.Style.orderGlow; }
+            return null;
         }
 
         /// <summary>Ek5-D2b: görünen etiket, yürüyen, itilen ve hamle yapan biriminin üstünde kalır (her çizilen karede, sıçraması hariç); makine
-        /// evresinde sırası gelen makinenin etiketi kırmızı kenarlıdır, evre bitince hiçbiri.</summary>
+        /// evresinde sırası gelen makinenin sıra kutusu kırmızı parlar, evre bitince hiçbiri. Seçim etiketi açmadığından yürüyenin etiketi vurulmuş gibi açık
+        /// tutulur (oyunda vurulup itilen).</summary>
         [UnityTest, Timeout(180000)]
         public IEnumerator VisibleLabel_StaysOverItsUnit_WalkingPushedAndActing()
         {
@@ -400,8 +409,10 @@ namespace Corrigible.Desk.Tests
             int samples = 0, moving = 0;
             float worst = 0;
             string where = "";
+            int kept = 0;
             void Sample()
             {
+                if (kept != 0 && !board.LabelFocus.WasHit(kept)) { var f = board.LabelFocus; f.RecentHits = new[] { kept }; board.SetLabelFocus(f); }
                 foreach (var l in board.VisibleLabels)
                 {
                     var piece = l.unit == 0 ? null : board.UnitPiece(l.unit);
@@ -419,9 +430,9 @@ namespace Corrigible.Desk.Tests
                 Assert.Less(worst, 1e-3f, what + ": etiket birimden ayrıldı, " + where); Assert.GreaterOrEqual(moving, minimum, what + ": yolda ölçülen kare");
                 samples = moving = 0; worst = 0;
             }
-            var reds = new List<string>();
+            var glows = new List<bool>();
             void OnFx(Baskin.Fx fx, int index, int count) { if (fx.K == "attack" || fx.K == "flooded") acting = fx.Unit; }
-            void Turn() { if (acting != 0 && Src.Executing) { var e = Edge(acting); if (e != "") reds.Add(e); } }
+            void Turn() { if (acting != 0 && Src.Executing) { if (Glows(acting) is bool lit) glows.Add(lit); } }
             Canvas.willRenderCanvases += Sample;
             Canvas.willRenderCanvases += Turn;
             board.EffectPlaying += OnFx;
@@ -430,7 +441,8 @@ namespace Corrigible.Desk.Tests
                 // Yürüyüş: seçili uzman en uzak kareye
                 var tek = FirstSlot();
                 Src.Select(Baskin.UnitKey(B, tek));
-                yield return null;
+                kept = tek.Id;
+                yield return BoardPlayKit.Frames(2);
                 var goal = Baskin.Reachable(B, tek).OrderByDescending(p => Mathf.Abs(p.X - tek.X) + Mathf.Abs(p.Y - tek.Y)).First();
                 CollectionAssert.Contains(Labels(tek.Id), "Unit HP");
                 K.ClickTile(goal.X, goal.Y);
@@ -442,10 +454,12 @@ namespace Corrigible.Desk.Tests
                 var to = K.FreeNeighbor(B, new Baskin.Pt(tek.X, tek.Y), true);
                 var push = new Baskin.Fx { K = "push", Unit = tek.Id, X = tek.X, Y = tek.Y };
                 tek.X = to.X; tek.Y = to.Y;
+                yield return null;
                 CollectionAssert.Contains(Labels(tek.Id), "Unit HP");
                 yield return board.Animate(B, new List<Baskin.Fx> { push }, false);
                 yield return null;
                 Check("itme", 3);
+                kept = 0;
                 Src.ClearHover();
                 // Makine evresi: sırası gelenlerin hamlesi
                 AnIntent();
@@ -453,13 +467,13 @@ namespace Corrigible.Desk.Tests
                 Check("makine evresi", 0);
             }
             finally { Canvas.willRenderCanvases -= Sample; Canvas.willRenderCanvases -= Turn; board.EffectPlaying -= OnFx; acting = 0; }
-            Debug.Log("[Ek5-D2b] sırası gelenin kenarı: " + string.Join(", ", reds.GroupBy(r => r).Select(g => g.Key + " × " + g.Count())));
-            CollectionAssert.Contains(reds, "EF4B3C", "sırası gelen makinenin kenarı kırmızı olmadı");
+            Debug.Log("[Ek5-D2b] sırası gelenin kutusu: " + glows.Count(g => g) + " / " + glows.Count + " karede parlak");
+            CollectionAssert.Contains(glows, true, "sırası gelen makinenin kutusu parlamadı");
             foreach (var u in B.Units.Where(u => u.Side == 'e' && Baskin.OnBoard(u)))
             {
                 board.SetExternalHover((u.X, u.Y));
                 yield return BoardPlayKit.Frames(2);
-                Assert.AreEqual("5B6469", Edge(u.Id), "evre bitti, " + u.Type);
+                CollectionAssert.Contains(Labels(u.Id), "Unit HP", "üstüne gelinen " + u.Type); Assert.AreNotEqual(true, Glows(u.Id), "evre bitti, " + u.Type);
             }
             board.SetExternalHover(null);
         }

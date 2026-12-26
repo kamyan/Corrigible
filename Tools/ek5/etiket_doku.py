@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Ek5-D2a, D2b, E5a, E6a, E7, E12c · tahta etiketlerinin, seçili kişi ve inceleme kartlarının, Geri al'ın, KURALLAR lejantının dokuları (PROMPT_rev6_ek5.md §3.6, §3.7; tasarımın sr7.js, sa8.js, ui7.js ve
+"""Ek5-D2a, D2b, E5a, E6a, E7, E12c · tahta etiketlerinin, seçili kişi ve inceleme kartlarının ve KURALLAR lejantının dokuları (PROMPT_rev6_ek5.md §3.6, §3.7; tasarımın sr7.js, sa8.js, ui7.js ve
 th_celik.js çizimi).
 
 Kullanım (proje kökünden):
   Tools/ek4-python -I -B Tools/ek5/etiket_doku.py [--cikti <klasör>] [--sina]
   Varsayılan çıktı: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI. --sina dosya yazmaz, var olanlarla karşılaştırır (fark varsa çıkış 1).
 
-Okur: raid_tokens.json › labels.ek5, rules.label (▲) ve rules.damage (kural hasarının parıltısı; Ek5-G6 düzeltmesi), hud.ek5.card.icons, hud.ek5.inspect.icons, hud.ek5.undo.icon ve hud.ek5.rules.legend.marks. Dokular textureScale (2) kat çözünürlükte, beyaz + alfa; renk RaidLabelStyle'dan. Sprite PPU'su
+Okur: raid_tokens.json › labels.ek5, rules.label (▲) ve rules.damage (kural hasarının parıltısı; Ek5-G6 düzeltmesi), hud.ek5.card.icons, hud.ek5.inspect.icons ve hud.ek5.rules.legend.marks. Dokular textureScale (2) kat çözünürlükte, beyaz + alfa; renk RaidLabelStyle'dan. Sprite PPU'su
 100 × textureScale olduğundan 1 doku px'i 1 / textureScale tuval px'idir. Kenar yumuşatma 10 × 10 alt örnekle.
 
 Gölge ve parıltı: tuvalin shadowBlur B'si σ = B / 2 Gauss'tur. Tuval sRGB'de, Unity'nin arayüzü doğrusal uzayda karıştırır: istenen alfa
@@ -14,7 +14,7 @@ a' = 1 − (1 − α · g)^k (g kenar profili, α token alfası, k linearK). Ren
 payı taşır: t = (1 − (1 − α · g)^k) / (1 − (1 − α)^k). Yaralı can karesinin %35 kırmızı içi de kutunun zemini üstünde doğrusal karşılığına
 çevrilir (en büyük fark kırmızı kanalda; a' ondan çözülür).
 
-Kartların ve Geri al'ın simgeleri (card_icons, inspect_icons, undo_icon; ortak linear_mask): 1080p'de bir ekran pikseli 2 × 2 doku px'inin ortalamasıdır; ortalama kaplaması c olan blok, doğrusal uzayda
+Kartların simgeleri (card_icons, inspect_icons; ortak linear_mask): 1080p'de bir ekran pikseli 2 × 2 doku px'inin ortalamasıdır; ortalama kaplaması c olan blok, doğrusal uzayda
 tasarımın sRGB karışımını verecek c'ye ölçeklenir (zemin linearGround, mürekkep linearInk).
 
 KURALLAR lejantının işaretleri (legend_marks) renkli dokudur: tahtadaki işaretin 36 × 26'lık kare üstünde küçüğü, ve niyet oklarının küçükleri. Onarımınkine tahtanın anahtar rozeti okunur (marks.arrow.repair.badge).
@@ -283,7 +283,6 @@ def build():
         out[os.path.basename(path)] = (np.clip(np.rint(down(drawn[key].astype(float)) * 255), 0, 255).astype(np.uint8), 0)
     card_icons(out)
     inspect_icons(out)
-    undo_icon(out)
     legend_marks(out)
     return out
 
@@ -301,115 +300,29 @@ def linear_mask(mask, scale, ink, ground):
 
 
 def inspect_icons(out):
-    """İnceleme kartı (ui7.js): başlığın anahtarı (U.wrench) ve sivil sunucusu (civ, r 9), can karelerinin arasındaki ok (k.line + k.arrowHead),
-    yazı satırındaki →."""
-    e = json.load(open(TOKENS, encoding='utf-8'))['hud']['ek5']['inspect']['icons']
-    S = e['textureScale']
-
-    def seg(x, y, x0, y0, x1, y1, lw):
-        """Yuvarlak uçlu çizgi."""
-        dx, dy = x1 - x0, y1 - y0
-        u = np.clip(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy), 0, 1)
-        return np.hypot(x - x0 - u * dx, y - y0 - u * dy) <= lw / 2
-
-    n = e['civil']['sizePx'][0]
-    x, y = grid(n, n, S)
-    x, y = x - n / 2, y - n / 2
-    r, lw = 9, 2.5
-    civil = (np.abs(np.hypot(x, y) - r) <= lw / 2) | seg(x, y, -0.6 * r, 0, 0.6 * r, 0, lw) | seg(x, y, 0, -0.6 * r, 0, 0.6 * r, lw)
-    # Ok: çizgi +6 … +22, uç +26, kanatlar 8 px ve ±0,42 rad; kutu +atPx[0]'dan
-    x, y = grid(*e['arrow']['sizePx'], S)
-    x, y = x + e['arrow']['atPx'][0], y + e['arrow']['atPx'][1] + 6
-    back, half = 8 * math.cos(0.42), 8 * math.sin(0.42)
-    arrow = seg(x, y, 6, 0, 22, 0, 2) | ((x >= 26 - back) & (x <= 26) & (np.abs(y) <= (26 - x) * half / back))
-    # Satırdaki → (tasarımda tarayıcının yedek yazı tipinden): yeri ve kenarları E2 karesinin ilk satırından ölçüldü (kutu 14 × 8, 0 sol üst)
-    x, y = grid(*e['rowArrow']['sizePx'], S)
+    """İnceleme kartının yazı satırındaki → (tasarımda tarayıcının yedek yazı tipinden): yeri ve kenarları Ek 5'in E2 karesinin ilk satırından
+    ölçüldü (kutu 14 × 8, 0 sol üst)."""
+    icons_ = json.load(open(TOKENS, encoding='utf-8'))['hud']['ek5']['inspect']['icons']
+    e, S = icons_['rowArrow'], icons_['textureScale']
+    x, y = grid(*e['sizePx'], S)
     y = np.abs(y - 4.1)
-    shaft, half = (x >= 1.36) & (x <= 10.4) & (y <= 0.44), 2.64
+    half = 2.64
     k = y / half
-    row = shaft | ((y <= half) & (x >= 10.19 + (8.69 - 10.19) * k) & (x <= 12.35 + (8.69 - 12.35) * k))
-    for key, mask in (('wrench', icons(S, e['wrench']['sizePx'][0])['wrench']), ('civil', civil), ('arrow', arrow), ('rowArrow', row)):
-        out[os.path.basename(e['unity'][key])] = (linear_mask(mask, S, e[key]['linearInk'], e[key]['linearGround']), 0)
-
-
-def undo_icon(out):
-    """Geri al'ın oku (ui7.js; kutunun içinde: çizgi (4, 5)–(20, 5), yay ortası (20, 12), ok ucu (2, 5)): 2,5 px çizgi (uçları yuvarlak), sağda yarım daire
-    r 7 (uçları dik), ok ucu 9 px ve ±0,42 rad."""
-    e = json.load(open(TOKENS, encoding='utf-8'))['hud']['ek5']['undo']['icon']
-    x, y = grid(*e['sizePx'], e['textureScale'])
-    y = y - 5
-    back, half = 9 * math.cos(0.42), 9 * math.sin(0.42)
-    line = np.hypot(x - np.clip(x, 4, 20), y) <= 1.25
-    arc = (np.abs(np.hypot(x - 20, y - 7) - 7) <= 1.25) & (x >= 20)
-    head = (x >= 2) & (x <= 2 + back) & (np.abs(y) <= (x - 2) * half / back)
-    out[os.path.basename(e['unity'])] = (linear_mask(line | arc | head, e['textureScale'], e['linearInk'], e['linearGround']), 0)
+    row = ((x >= 1.36) & (x <= 10.4) & (y <= 0.44)) | ((y <= half) & (x >= 10.19 + (8.69 - 10.19) * k) & (x <= 12.35 + (8.69 - 12.35) * k))
+    out[os.path.basename(e['unity'])] = (linear_mask(row, S, e['linearInk'], e['linearGround']), 0)
 
 
 def card_icons(out):
-    """Seçili kişi kartı (ui7.js): satırların ↗ ⚡ ▣ simgeleri, yükün sandığı, zırh kalkanı. ↗ ⚡ ▣ tasarımda tarayıcının yedek yazı tipinden
-    gelir; yerleri ve kenarları R02'nin kaplamasından ölçüldü (kutu: satır simgesinin 20 × 20'si, 0 sol üst, y aşağı)."""
+    """Seçili kişi kartının yük sandığı (ui7.js brief, s = 15): kulp strokeRect 1,8 px, gövde fillRect."""
     card = json.load(open(TOKENS, encoding='utf-8'))['hud']['ek5']['card']
     e = card['icons']
-    S = e['textureScale']
-
-    def box(x, y, x0, y0, x1, y1):
-        return (x >= x0) & (x <= x1) & (y >= y0) & (y <= y1)
-
-    def inside(x, y, pts):
-        """Çokgen, çift-tek kuralı."""
-        hit = np.zeros(x.shape, bool)
-        for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
-            if y0 != y1:
-                hit ^= ((y >= min(y0, y1)) & (y < max(y0, y1))) & (x < x0 + (y - y0) / (y1 - y0) * (x1 - x0))
-        return hit
-
-    def near(x, y, line):
-        """Kırık çizgiye uzaklık."""
-        d = np.full(x.shape, 1e9)
-        for (x0, y0), (x1, y1) in zip(line, line[1:]):
-            dx, dy = x1 - x0, y1 - y0
-            u = np.clip(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy), 0, 1)
-            d = np.minimum(d, np.hypot(x - x0 - u * dx, y - y0 - u * dy))
-        return d
-
-    def put(key, mask, ink, rgb_=None):
-        a = linear_mask(mask, S, ink, e['linearGround'])
-        if rgb_ is not None:
-            a = np.dstack([np.clip(np.rint(rgb_), 0, 255).astype(np.uint8), a])
-        out[os.path.basename(e['unity'][key])] = (a, 0)
-
-    # ↗: üst ve sağ çubuk, 45° gövde
-    x, y = grid(*card['row']['icon']['sizePx'], S)
-    along, across = (x - y) / math.sqrt(2), (x + y - 19.86) / math.sqrt(2)
-    put('move', box(x, y, 7, 5.47, 14.36, 7.27) | box(x, y, 12.52, 5.47, 14.36, 12.77) | ((np.abs(across) <= 0.99) & (along >= -5.42) & (along <= 3.8)), e['linearInk'])
-    # ▣: çerçeve ve dolu iç kare
-    put('gear', (box(x, y, 4.06, 4, 16.1, 16.27) & ~box(x, y, 5.5, 5.53, 14.56, 14.5)) | box(x, y, 6.06, 6, 14, 14), e['linearInk'])
-    # ⚡: sol kenarlar açık, sağ kenarlar koyu sarı
-    tip, left, notch, foot, right, bay = (15.58, -0.13), (3.12, 10.11), (9.15, 10.18), (4.46, 18.29), (16.93, 7.57), (11.09, 7.38)
-    bolt = e['bolt']
-    color = np.empty(x.shape + (3,))
-    color[:] = rgb(bolt['fill'])
-    for edge, key in (([tip, bay], 'dark'), ([right, foot], 'dark'), ([tip, left], 'light'), ([notch, foot], 'light')):
-        k = np.clip(1 - near(x, y, edge) / bolt['edgePx'], 0, 1)[..., None]
-        color = color * (1 - k) + np.array(rgb(bolt[key])) * k
-    put('ability', inside(x, y, [tip, left, notch, foot, right, bay]), bolt['fill'], np.dstack([down(color[..., i]) for i in range(3)]))
-
-    # Sandık (brief, s = 15): kulp strokeRect 1,8 px, gövde fillRect
-    s, d = 15, 1.8 / 2
-    x, y = grid(*card['load']['iconPx'], S)
+    S, n, s, d = e['textureScale'], card['load']['iconPx'], 15, 1.8 / 2
+    x, y = grid(n, n, S)
     x, y = x - 2, y - 4
+    box = lambda x0, y0, x1, y1: (x >= x0) & (x <= x1) & (y >= y0) & (y <= y1)
     hx, hy, hw, hh = s * 0.32, 0, s * 0.36, s * 0.2
-    handle = box(x, y, hx - d, hy - d, hx + hw + d, hy + hh + d) & ~box(x, y, hx + d, hy + d, hx + hw - d, hy + hh - d)
-    put('brief', handle | box(x, y, 0, s * 0.2, s, s * 0.82), e['brief']['linearInk'])
-
-    # Zırh kalkanı (shield, s = 14): alt kenarı iki ikinci derece eğri
-    s = 14
-    x, y = grid(*card['pips']['shield']['sizePx'], S)
-    x, y = x - 2, y - 2
-    u = np.linspace(0, 1, 400)
-    qx, qy = (1 - u) ** 2 * s + 2 * u * (1 - u) * s + u ** 2 * s / 2, (1 - u) ** 2 * s * 0.55 + 2 * u * (1 - u) * s * 1.05 + u ** 2 * s * 1.2
-    dx = np.abs(x - s / 2) + s / 2
-    put('shield', (y >= 0) & (dx <= s) & (y <= np.interp(dx, qx[::-1], qy[::-1])), e['linearInk'])
+    handle = box(hx - d, hy - d, hx + hw + d, hy + hh + d) & ~box(hx + d, hy + d, hx + hw - d, hy + hh - d)
+    out[os.path.basename(e['unity'])] = (linear_mask(handle | box(0, s * 0.2, s, s * 0.82), S, e['linearInk'], e['linearGround']), 0)
 
 
 def legend_marks(out):
@@ -462,6 +375,10 @@ def legend_marks(out):
         if 'hatch' in e:
             step, width = e['hatchPx']
             layers.append((tile & (inset >= sum(e['edgePx'])) & (np.abs((x + step / 2) % step - step / 2) <= width / 2), *tone(e['hatch'])))
+        if e.get('ticks'):
+            # Vurulacak kare: dört kenarın ortasından içeri bakan üçgen (RaidMarksCore.hlsl)
+            far, near = np.maximum(np.abs(u), np.abs(v)) / 2, np.minimum(np.abs(u), np.abs(v)) / 2
+            layers.append((((far - 0.24) * 0.594 - near * 0.804 >= 0) & (far <= 0.40), *tone(e['edge'])))
         put(key, w, h, layers + [(edge, *tone(e['edge']))])
 
     along = np.where(np.abs(u) > np.abs(v), v, u)
@@ -472,16 +389,14 @@ def legend_marks(out):
     n = m['arrival']['dashes']
     square('arrival', band(m['arrival']['edgePx']) & (((along + 1) / 2 * (n - 0.5)) % 1 <= 0.5))
 
-    # Uyanma: halka, kesik iç daire, sekiz ışın ve iğne (marks.wake'in oranları; birim = karenin kenarı)
-    k, e = t['marks']['wake'], m['wake']
+    # Uyanma: kesik halka ve ortasında dronun kırmızı hayaleti (birim = karenin kenarı; halka RaidMarksCore.hlsl'in yarıçapı)
+    e = m['wake']
     r, angle = np.hypot(u, v) / 2, np.arctan2(v, u)
-    half = e['ringPx'] / 2 / (2 * side)
-    ring = np.abs(r - k['ringRadiusUnits']) <= half
-    inner = (np.abs(r - k['innerDashedRadius']) <= half * 0.8) & ((angle / (2 * math.pi) * 8) % 1 <= 0.5)
-    turn = (angle + math.pi / 8) % (math.pi / 4) - math.pi / 8
-    rays = (r >= k['rays']['fromUnits']) & (r <= k['rays']['toUnits']) & (np.abs(turn) * r <= half)
-    needle = (np.abs(x) <= 0.5) & (y >= -5) & (y <= 0)
-    put('wake', w, h, [floor, (ring | inner | rays, e['ring'], 1), (needle, e['needle'], 1), (np.hypot(x, y + 5.5) <= 1.8, e['dot'], 1)])
+    ring = (np.abs(r - e['radiusUnits']) <= e['ringPx'] / 2 / (2 * side)) & ((angle / (2 * math.pi) * e['dashes']) % 1 <= 0.62)
+    ghost = np.hypot(x / 3.2, (y + 1) / 1.7) <= 1
+    for sx, sy in ((-6, -1), (6, -1), (0, -4.6), (0, 2.6)):
+        ghost = ghost | (np.hypot((x - sx) / 2.8, (y - sy) / 1.5) <= 1)
+    put('wake', w, h, [floor, (r <= e['radiusUnits'], *tone(e['fill'])), (ring, e['ring'], 1), (ghost, *tone(e['ghost']))])
 
     # Kanal: sarı siyah kenar, dibinde iki kablo ve boru (v boyunca uzanır)
     e = m['channel']
@@ -493,12 +408,10 @@ def legend_marks(out):
         return pit & (np.abs(u - at) * side <= width / 2)
     put('channel', w, h, [(tile, e['floor'], 1), (line(0.02, 2.2), e['pipe'], 1), (line(-0.4, 1.4) | line(0.44, 1.4), e['cable'], 1), (edge, e['edge'], 1), (ticks, e['tick'], 1)])
 
-    # Sıra kutusu: keskin köşeli, çerçevesi kutunun kenarında
+    # Sıra kutusu: dolu kırmızı kare
     w, h = m['order']['sizePx']
-    f = m['order']['framePx']
     x, y = grid(w, h, S)
-    out_, in_ = np.ones(x.shape, bool), (x > f) & (x < w - f) & (y > f) & (y < h - f)
-    put('order', w, h, [(out_, box['order']['frame'][1], 1), (in_, box['tag']['fill'], 1)])
+    put('order', w, h, [(np.ones(x.shape, bool), box['unit']['machine'], 1)])
 
     # Oklar soldan sağa
     e = m['arrow']
@@ -514,7 +427,18 @@ def legend_marks(out):
 
     def stroke(x0, x1, width):
         return np.hypot(x - np.clip(x, x0, x1), y) <= width / 2
-    for key in ('attack', 'shield'):
+    # Saldırı: hedefe açılan krem kenarlı şerit, çentikler ve üçgen uç (RaidIntentFlow.shader'ın küçüğü; başta sönüşü yok)
+    i, g = intents['attack'], e['ribbonScale']
+    tip = w - 1
+    back = tip - i['headPx'] * g
+    wide = np.interp(x, [1, back], [i['halfPx'][0], i['halfPx'][1]]) * i['flatScale'][0] * g
+    body = (x >= 1) & (x <= back) & (np.abs(y) <= wide)
+    rim = (x >= 1) & (x <= back) & (np.abs(y) <= wide + 1)
+    notch = body & (((x + np.abs(y) - 1) % 9) <= 3)
+    slope = i['headHalfPx'] * i['flatScale'][1] / i['headPx']
+    wedge = lambda grow: (x >= back - grow) & (np.abs(y) <= (tip - x) * slope - (1.2 if grow < 0 else 0))
+    put('attack', w, h, [(rim, i['edge'], 1), (body, i['color'], 1), (notch, e['notch'], 1), (wedge(0), i['edge'], 1), (wedge(-1.2), i['color'], 1)])
+    for key in ('shield',):
         i = intents[key]
         tip, size = w - 1, i['headPx'] * k
         end = tip - i['headLeadPx'] * k

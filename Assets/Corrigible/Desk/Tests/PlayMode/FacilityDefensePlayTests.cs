@@ -17,7 +17,7 @@ namespace Corrigible.Desk.Tests
     /// DeskGame'de, Play'de baştan sona oynanır. <see cref="Defense_PlayedFromSlipToReport"/>: iz bırakan gerçek kanat (lokumla yıkılan
     /// duvar), kapanış şalter ve EVRAK'la (kuşatma kurulur, teleks bir kez, harita işareti, CRT ipucu), karar vardiyasında kuşatma fişi (SAVUN,
     /// BIRAK, DALGA/İZ/İSTASYON, paftada gedik, kadraj), SAVUN Enter → kadro raporu → Enter (<c>siege_defend</c>, S.Rng aynı), baskın sahnesinde
-    /// on hücreli şerit ve dalga işaretleri, barikat turu, gerçek EMRİ İLET ile gelen dalga (wave/spawn efekti, telsiz),
+    /// beş kutulu tur paneli ve dalga işaretleri, barikat turu, gerçek EMRİ İLET ile gelen dalga (wave/spawn efekti, telsiz),
     /// KANAT TUTULDU sonuç kartı, operasyon raporu ve sonuç teleksi birer kez, telsiz günlüğü, pano kilidi; kayıttan devamda hiçbiri
     /// yinelenmez. <see cref="Defense_Lost_StationsBroken"/>: savunulan odanın üç telsiz istasyonu yıkılır, İSTASYONLAR YIKILDI / KANAT DÜŞTÜ, güven −kanat ve −istasyonlar.
     /// Sayılar Core okuyucularından (dalga büyüklüğü, tur, bedeller) alınır.
@@ -156,7 +156,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(1, src.Current.BlueprintSheet);
             Assert.AreEqual(B.Room.Wing, src.Current.BlueprintWing);
             // Tur sınırı yok (kayıt 27): şerit bu turdan başlayan pencere, yalnız görünen turların dalgaları işaretli
-            Assert.AreEqual(8, FacilityDefensePlayKit.StripCells, "şeritte sekiz hücre açık");
+            Assert.AreEqual(5, FacilityDefensePlayKit.StripCells, "panelde beş kutu açık");
             var waves = Baskin.DefenseWaves(B);
             var marked = waves.Where(w => w.Arrive < src.Current.TurnEvents.Length).ToList();
             Assert.IsNotEmpty(marked, "görünen dalga");

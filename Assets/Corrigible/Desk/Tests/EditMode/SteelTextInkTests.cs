@@ -19,7 +19,8 @@ namespace Corrigible.Desk.Tests
     {
         const string Key = "hud.ek5.text.", Materials = "Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/Materials/e5_hud_yazi_", LabelPrefab = "Assets/Corrigible/Desk/Prefabs/Sade/Raid/RaidScreenLabel.prefab";
 
-        static readonly DeskFont[] HudFonts = { DeskFont.PlexMonoRegular, DeskFont.PlexMonoMedium, DeskFont.PlexMonoSemiBold, DeskFont.LfRegular, DeskFont.LfSemiBold, DeskFont.LfBold };
+        static readonly DeskFont[] HudFonts = { DeskFont.PlexMonoRegular, DeskFont.PlexMonoMedium, DeskFont.PlexMonoSemiBold, DeskFont.LfRegular, DeskFont.LfSemiBold, DeskFont.LfBold,
+            DeskFont.LfMedium, DeskFont.LfExtraBold, DeskFont.PlexMonoBold };
 
         static SteelTextInk Ink => RaidTheme.Active.steelText;
         static Color Hex(string hex) { Assert.IsTrue(ColorUtility.TryParseHtmlString("#" + hex, out var c)); return c; }
@@ -64,14 +65,14 @@ namespace Corrigible.Desk.Tests
             finally { Object.DestroyImmediate(theme); }
         }
 
-        /// <summary>Tasarımın çelikteki bütün yazı renkleri açık, sarı / yeşil / açık zemindeki iki mürekkebi koyu (th_celik.js › U.c).</summary>
+        /// <summary>Tasarımın koyu yüzeydeki bütün yazı renkleri açık; sarı, yeşil, kırmızı ve açık zemindeki mürekkepleri koyu (raid_tokens › <c>hud.ek5</c>, <c>labels.ek5</c>).</summary>
         [Test]
         public void TheColourDecides()
         {
             var font = DeskTheme.Active.Font(DeskFont.PlexMonoSemiBold); var light = Ink.For(font, Color.white);
             Assert.AreNotSame(font.material, light);
-            foreach (var hex in new[] { "E9EDEB", "AEB8BC", "8A959A", "5D676C", "3DD68C", "EF4B3C", "F0A830", "5AA2F0", "8CC2FF", "6FA6FF", "F5D646", "E3AE74", "FFFFFF" }) Assert.AreSame(light, Ink.For(font, Hex(hex)), "#" + hex + " açık");
-            foreach (var hex in new[] { "14181A", "06271A" }) Assert.AreSame(font.material, Ink.For(font, Hex(hex)), "#" + hex + " koyu");
+            foreach (var hex in new[] { "E9EDEB", "AEB8BC", "8A959A", "5D676C", "3DD68C", "EF4B3C", "F0A830", "5AA2F0", "8CC2FF", "6FA6FF", "F5D646", "E3AE74", "FFFFFF", "F3EBE1", "D9D3C8", "A9B3B2", "6B7473", "87E7AB", "FF5C4A", "FF7A69", "FF8573" }) Assert.AreSame(light, Ink.For(font, Hex(hex)), "#" + hex + " açık");
+            foreach (var hex in new[] { "14181A", "06271A", "17150A", "1A0705" }) Assert.AreSame(font.material, Ink.For(font, Hex(hex)), "#" + hex + " koyu");
             var faded = Hex("E9EDEB"); faded.a = .3f; Assert.AreSame(light, Ink.For(font, faded), "saydamlık kararı değiştirmez");
             var other = DeskTheme.Active.Font(DeskFont.KalamBold); Assert.AreSame(other.material, Ink.For(other, Color.white), "HUD'da olmayan font kendi malzemesinde");
             Assert.IsNull(Ink.For(null, Color.white));
@@ -113,12 +114,12 @@ namespace Corrigible.Desk.Tests
                 void Check(string what, bool light)
                 {
                     label.Refresh(Vector3.zero); Assert.IsTrue(text.gameObject.activeSelf, what);
-                    Assert.AreSame(Ink.For(text.font, text.color), text.fontSharedMaterial, what + " #" + ColorUtility.ToHtmlStringRGB(text.color)); Assert.AreEqual(light, text.fontSharedMaterial == label.Style.lightText, what);
+                    Assert.AreSame(Ink.For(text.font, text.color), text.fontSharedMaterial, what + " #" + ColorUtility.ToHtmlStringRGB(text.color)); Assert.AreEqual(light, text.fontSharedMaterial == label.Style.lightText || text.fontSharedMaterial == label.Style.boldLightText, what);
                 }
                 foreach (RaidScreenLabel.Kind kind in Enum.GetValues(typeof(RaidScreenLabel.Kind))) { label.ShowBuilding("SUNUCU", kind); Check("yer " + kind, true); }
-                foreach (RaidScreenLabel.Order order in Enum.GetValues(typeof(RaidScreenLabel.Order))) { label.ShowOrder("2", order); Check("sıra " + order, true); }
+                foreach (RaidScreenLabel.Order order in Enum.GetValues(typeof(RaidScreenLabel.Order))) { label.ShowOrder("2", order); Check("sıra " + order, order == RaidScreenLabel.Order.Done); }
                 label.ShowGuideTab("ÜSTÜNE GEL"); Check("rehber sekmesi", false);
-                label.ShowPawn("T", 2, 4); Check("uzman", true); label.ShowDamage("−1"); Check("hasar", true);
+                label.ShowPawn(2, 4, note: "3 TUR"); Check("aygıtın kalan turu", true); label.ShowDamage("−1"); Check("hasar", true);
                 label.ShowGuideTab("ÜSTÜNE GEL"); Check("yeniden rehber sekmesi", false);
                 label.ShowText("GELDİ", Color.black, Color.black, 14); Check("düz yazı (koyu mürekkep çelikte açılır)", true);
             }

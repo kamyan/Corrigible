@@ -14,8 +14,9 @@ using Object = UnityEngine.Object;
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// Ek 5 · Ek5-D2a, D2b: tahta etiketinin Ek 5 geometrisi (PROMPT_rev6_ek5.md §3.6; tasarımın <c>sr7.js</c> tag / orderBox / label / dmg / tab çizimi).
-    /// Beklenen sayılar tasarımın çiziminden elle yazılıdır; prefab'ın token'larla eşliği <c>RaidLabelFocusTests</c>'te. Sahnesiz.
+    /// Tahta etiketinin geometrisi (SonSalter_BaskinYenileme PROMPT §5; <c>veri/hud_olculer.json</c> › etiket, can, hasar): parçanın yazısız etiketi, etikete
+    /// yapışık kırmızı sıra kutusu, yalnız kareleri gösteren bina, hasar damgası ve canlandırması; değişmeyen yer yazısı, rehber sekmesi ve kural etiketi.
+    /// Beklenen sayılar tasarımdan elle yazılıdır; prefab'ın token'larla eşliği <c>RaidLabelFocusTests</c>'te. Sahnesiz.
     /// </summary>
     public class RaidLabelStyleTests
     {
@@ -75,92 +76,138 @@ namespace Corrigible.Desk.Tests
 
         static Vector2 Size(RaidScreenLabel label) => Ref<RectTransform>(label, "root").sizeDelta;
 
+        /// <summary>Çizilen parçaların adları (prefab'daki nesneler).</summary>
+        static void AssertDrawn(RaidScreenLabel label, string what, params string[] names) =>
+            CollectionAssert.AreEquivalent(names, label.GetComponentsInChildren<Graphic>(false).Where(g => !(g is TMP_SubMeshUI)).Select(g => g.name).ToArray(), what + ": yalnız bu parçalar");
+        static string[] PipNames(int count, params string[] others) => Enumerable.Range(0, count).Select(i => "Pip" + i).Concat(others).ToArray();
+
+        /// <summary>Dilimli çerçevenin ekrandaki kalınlığı (px): dokunun dilim kenarı, görüntünün ölçeğiyle.</summary>
+        static float Stroke(Image g) { Assert.AreEqual(Image.Type.Sliced, g.type); return g.sprite.border.x * 100 / g.sprite.pixelsPerUnit / g.pixelsPerUnitMultiplier; }
+
+        /// <summary>Düz koyu yüzey: #141A1C (%95'in doğrusal karışımdaki karşılığı), köşesiz.</summary>
+        static void AssertSurface(RaidScreenLabel label, string what)
+        {
+            AssertColor("141A1C", .985f, Img(label, "paper").color, what + " yüzeyi"); Assert.IsNull(Img(label, "paper").sprite, what + ": köşesiz"); AssertStretch(Img(label, "paper"), 0, 0, what + " yüzeyi");
+        }
+
+        /// <summary>Can kareleri: 18 px, 5 px arayla; dolu olan <paramref name="full"/>, boş olan 2,5 px iç çerçeve (#F3EBE1 %26, yüzeyin üstünde).</summary>
+        static void AssertSquares(RaidScreenLabel label, float x, int hp, int max, string full, string what)
+        {
+            var pips = Pips(label); Assert.AreEqual(max, pips.Length, what);
+            for (int i = 0; i < max; i++)
+            {
+                AssertBox(pips[i], x + i * 23, -9, 18, 18, what + " can karesi " + i);
+                if (i < hp) { Assert.IsNull(pips[i].sprite, what + " dolu"); AssertColor(full, 1, pips[i].color, what + " dolu can"); }
+                else { Assert.AreEqual(label.Style.frame, pips[i].sprite, what + " boş"); Assert.AreEqual(2.5f, Stroke(pips[i]), 1e-3f, what + " boş karenin kenarı"); AssertColor("4E504F", 1, pips[i].color, what + " boş can"); }
+            }
+        }
+
+        /// <summary>Etiketin sol kenarındaki 5 px çizgi, etiketin boyunca.</summary>
+        static void AssertLine(RaidScreenLabel label, string hex, float height, string what)
+        {
+            var line = Img(label, "edgeLine"); AssertBox(line, 0, -height / 2, 5, height, what + " çizgisi"); Assert.IsNull(line.sprite, what); AssertColor(hex, 1, line.color, what + " çizgisi");
+        }
+
+        /// <summary>Makinenin etiketi: 44 px yüzey ve kırmızı can kareleri; yazı, simge, çizgi, kenar ve gölge yok.</summary>
         [Test]
-        public void UnitTags_HaveTheDesignsGeometry()
+        public void MachineTag_IsOnlySquares()
         {
             WithLabel(label =>
             {
-                var s = label.Style;
-                // Makine: 14 + simge 24 + can × 18 + 6
                 foreach (int max in new[] { 1, 2, 3, 5, 8 })
                 {
-                    label.ShowMachine(s.crate, max - 1, max);
-                    Assert.AreEqual(new Vector2(14 + 24 + max * 18 + 6, 32), Size(label), max + " canlı makine");
-                    AssertBox(Img(label, "target"), 7, -13, 26, 26, "makinenin simgesi (ortası 11 + 9; 26 px tuval)"); AssertColor("EF4B3C", 1, Img(label, "target").color, "simge kırmızı");
-                    Assert.IsFalse(Ref<TMP_Text>(label, "caption").gameObject.activeSelf, "makinede yazı yok");
-                    var pips = Pips(label);
-                    Assert.AreEqual(max, pips.Length);
-                    for (int i = 0; i < max; i++) AssertBox(pips[i], 35 + i * 18, -7, 14, 14, "can karesi " + i);
-                    for (int i = 0; i < max - 1; i++) { Assert.IsNull(pips[i].sprite); AssertColor("EF4B3C", 1, pips[i].color, "dolu can"); }
-                    Assert.AreEqual(s.frame, pips[max - 1].sprite, "kayıp can çerçeve"); AssertColor("EF4B3C", 1, pips[max - 1].color, "kayıp can");
+                    string what = max + " canlı makine";
+                    label.ShowMachine(max - 1, max);
+                    Assert.AreEqual(new Vector2(10 + max * 23 + 8, 44), Size(label), what); AssertSurface(label, what); AssertSquares(label, 10, max - 1, max, "FF5C4A", what);
+                    AssertDrawn(label, what, PipNames(max, "Paper"));
+                    Assert.IsTrue(label.IsHealth); Assert.AreEqual((max - 1, max), (label.ShownHealth, label.Maximum), what);
                 }
-                // Sırası gelen makine: 1,5 px kırmızı kenar (tasarımın stroke'u); bitince nötr
-                label.SetActiveTurn(true); label.Refresh(Vector3.zero);
-                Assert.AreEqual(s.edge, Img(label, "edgeLine").sprite); AssertColor("EF4B3C", 1, Img(label, "edgeLine").color, "sırası gelen kenar");
-                label.SetActiveTurn(false); label.Refresh(Vector3.zero);
-                AssertColor("5B6469", 1, Img(label, "edgeLine").color, "sırası geçen kenar");
-                // Uzman: 14 + harf 24 + can × 18 + zırh 20 + yük 24 + 6; harf 17 px, ortası 11 + 8, tabanı ortanın 6 px altında; kaybedilen ilk can
-                // dolgulu çerçeve, ötekiler boş çerçeve
-                var text = Ref<TMP_Text>(label, "caption");
-                foreach (bool armored in new[] { false, true })
-                    foreach (bool loaded in new[] { false, true })
-                    {
-                        label.ShowPawn("T", 2, 4, armored, loaded);
-                        Assert.AreEqual(new Vector2(14 + 24 + 4 * 18 + (armored ? 20 : 0) + (loaded ? 24 : 0) + 6, 32), Size(label), "uzman, zırh " + armored + ", yük " + loaded);
-                        Assert.AreEqual("T", text.text); Assert.AreEqual(17, text.fontSize); Assert.AreEqual(TextAlignmentOptions.Baseline, text.alignment); Assert.AreEqual(new Vector2(19, -6), text.rectTransform.anchoredPosition);
-                        AssertColor("E9EDEB", 1, text.color, "harf"); Assert.IsFalse(Img(label, "target").gameObject.activeSelf, "uzmanda simge yok");
-                        var own = Pips(label);
-                        for (int i = 0; i < 4; i++) { AssertBox(own[i], 35 + i * 18, -7, 14, 14, "uzmanın canı " + i); AssertColor(i < 2 ? "3DD68C" : "EF4B3C", 1, own[i].color, "uzmanın canı " + i); }
-                        Assert.IsNull(own[1].sprite); Assert.AreEqual(s.wound, own[2].sprite, "kaybedilen ilk can dolgulu"); Assert.AreEqual(s.frame, own[3].sprite, "ötekiler boş");
-                        Assert.AreEqual(armored, Img(label, "armor").gameObject.activeSelf); Assert.AreEqual(loaded, Img(label, "loadIcon").gameObject.activeSelf);
-                        if (armored) AssertBox(Img(label, "armor"), 35 + 4 * 18 + 4, -7, 13, 17, "zırh");
-                        if (loaded) AssertBox(Img(label, "loadIcon"), 35 + 4 * 18 + 4 + (armored ? 20 : 0), -9, 18, 18, "yük");
-                    }
-                label.ShowPawn("A", 3, 3); Assert.IsTrue(Pips(label).All(p => p.sprite == null), "yarasız");
-                label.ShowMachine(s.crate, 1, 3); Assert.AreEqual(s.frame, Pips(label)[1].sprite, "makinenin kaybettiği can dolgusuz");
-                // Zırh 20 (13 × 17, üstü ortanın 7 px üstünde), yük 24 (çantanın ortası + 9)
-                label.ShowHealth(3, 4, Color.black, false, true, null, load: true);
-                Assert.AreEqual(new Vector2(14 + 4 * 18 + 20 + 24 + 6, 32), Size(label), "harfsiz, zırhlı, yüklü");
-                AssertColor("3DD68C", 1, Pips(label)[0].color, "ekibin canı"); AssertColor("EF4B3C", 1, Pips(label)[3].color, "kayıp can kırmızı");
-                AssertBox(Img(label, "armor"), 11 + 4 * 18 + 4, -7, 13, 17, "zırh"); AssertColor("AEB8BC", 1, Img(label, "armor").color, "zırh");
-                AssertBox(Img(label, "loadIcon"), 11 + 4 * 18 + 4 + 20, -9, 18, 18, "yük"); AssertColor("F0A830", 1, Img(label, "loadIcon").color, "yük");
-                // Kutu, kenar ve gölge
-                AssertColor("1F2326", 1, Img(label, "paper").color, "zemin"); AssertColor("5B6469", 1, Img(label, "edgeLine").color, "kenar");
-                Assert.AreEqual(s.edge, Img(label, "edgeLine").sprite); AssertStretch(Img(label, "edgeLine"), 1, 0, "kenar");
-                Assert.AreEqual(s.shadow, Img(label, "shade").sprite); AssertStretch(Img(label, "shade"), 16, 2, "gölge");
-                AssertColor("000000", Lin(.5f, s.shadowLinearK), Img(label, "shade").color, "gölge");
-                label.SetSelected(true); label.Refresh(Vector3.zero);
-                Assert.AreEqual(s.edgeSelected, Img(label, "edgeLine").sprite); AssertColor("F5D646", 1, Img(label, "edgeLine").color, "seçili kenar");
-                label.SetSelected(false);
-                // Harfin yerine yazı (aygıtın ve tutsağın kalan turu, CIVATALI; tasarımda yok): 17 px, soldan, tabanı ortanın 6 px altında; pipler 8 px sonra
-                label.ShowPawn("T", 2, 3, note: "3 TUR");
-                float nw = Mathf.Ceil(text.GetPreferredValues("3 TUR").x);
-                Assert.AreEqual(17, text.fontSize); Assert.AreEqual(-6, text.rectTransform.anchoredPosition.y, 1e-3f); Assert.AreEqual(11, text.rectTransform.anchoredPosition.x, 1e-3f);
-                AssertColor("E9EDEB", 1, text.color, "yazı");
-                Assert.AreEqual(14 + nw + 8 + 3 * 18 + 6, Size(label).x, 1e-3f); AssertBox(Pips(label)[0], 11 + nw + 8, -7, 14, 14, "yazılı etiketin ilk canı");
-                label.ShowMachine(s.crate, 2, 2, note: "3 TUR");
-                Assert.AreEqual(14 + nw + 8 + 24 + 2 * 18 + 6, Size(label).x, 1e-3f); AssertBox(Img(label, "target"), 11 + nw + 8 - 4, -13, 26, 26, "yazıdan sonra simge");
+                // Zırhı (tasarımda yok): son kareden 5 px sonra, kareden 4 px büyük kalkan
+                label.ShowMachine(2, 2, armor: true);
+                Assert.AreEqual(new Vector2(10 + 2 * 23 + 25 + 8, 44), Size(label), "zırhlı makine"); AssertBox(Img(label, "armor"), 10 + 2 * 23, -11, 17, 22, "makinenin zırhı"); Assert.IsTrue(label.HasArmor);
+                // Nesnenin can etiketi makineninki gibi
+                label.ShowHealth(1, 2, Color.black, false, false, label.Style.crate, machine: true);
+                AssertSquares(label, 10, 1, 2, "FF5C4A", "nesne"); AssertDrawn(label, "nesne", PipNames(2, "Paper"));
             });
         }
 
-        /// <summary>Sıra kutusunun yeri (tasarımın orderBox'ı): etiketli makinede ortası etiketin sol kenarının 22 px solunda ve aynı satırda, etiketin
-        /// eni ne olursa olsun; etiketsizken (Alt) çapanın 24 px üstünde. UYANDI / GELDİ yazısı en solda, 5 px boşlukla.</summary>
+        /// <summary>Ekibin etiketi: solda 5 px yeşil çizgi, yeşil kareler; zırh kalkanı ve yük çantası karelerin sağında. Harf yok. Tutsak da ekibin renginde.</summary>
+        [Test]
+        public void TeamTag_HasTheLineOnTheLeft()
+        {
+            WithLabel(label =>
+            {
+                foreach (bool armored in new[] { false, true })
+                    foreach (bool loaded in new[] { false, true })
+                    {
+                        string what = "uzman, zırh " + armored + ", yük " + loaded;
+                        label.ShowPawn(2, 4, armored, loaded);
+                        Assert.AreEqual(new Vector2(15 + 4 * 23 + (armored ? 25 : 0) + (loaded ? 30 : 0) + 8, 44), Size(label), what);
+                        AssertSurface(label, what); AssertLine(label, "87E7AB", 44, what); AssertSquares(label, 15, 2, 4, "87E7AB", what);
+                        AssertDrawn(label, what, PipNames(4, new[] { "Paper", "Edge" }.Concat(armored ? new[] { "Armor" } : new string[0]).Concat(loaded ? new[] { "Load" } : new string[0]).ToArray()));
+                        if (armored) { AssertBox(Img(label, "armor"), 15 + 4 * 23, -11, 17, 22, "zırh"); Assert.AreEqual(label.Style.shield, Img(label, "armor").sprite); AssertColor("D7DEDF", 1, Img(label, "armor").color, "zırh"); }
+                        if (loaded) { AssertBox(Img(label, "loadIcon"), 15 + 4 * 23 + (armored ? 25 : 0), -11, 22, 22, "yük"); Assert.AreEqual(label.Style.brief, Img(label, "loadIcon").sprite); AssertColor("F0A830", 1, Img(label, "loadIcon").color, "yük"); }
+                    }
+                label.ShowMachine(1, 2, ours: true); AssertLine(label, "87E7AB", 44, "tutsak"); AssertSquares(label, 15, 1, 2, "87E7AB", "tutsak");
+                // Etiket başka birime geçince çizgi ve ekler kalmaz
+                label.ShowPawn(2, 4, true, true); label.ShowMachine(2, 2); AssertDrawn(label, "ekipten makineye", PipNames(2, "Paper"));
+            });
+        }
+
+        /// <summary>Kalan tur ya da CIVATALI (başka yerde yazmaz; tasarımda yok): 17 px, tabanı ortanın 6 px altında, karelerden önce; kareler yazıdan 8 px
+        /// sonra.</summary>
+        [Test]
+        public void Note_StandsBeforeTheSquares()
+        {
+            WithLabel(label =>
+            {
+                var text = Ref<TMP_Text>(label, "caption");
+                foreach (string note in new[] { "3 TUR", "3 TURNS", "CIVATALI" })
+                    foreach (bool ours in new[] { false, true })
+                    {
+                        if (ours) label.ShowPawn(2, 3, note: note); else label.ShowMachine(2, 3, note: note);
+                        float x = ours ? 15 : 10, nw = Mathf.Ceil(text.GetPreferredValues(note).x);
+                        Assert.IsTrue(text.gameObject.activeSelf); Assert.AreEqual(note, text.text); Assert.AreEqual(17, text.fontSize); Assert.AreSame(label.Style.font, text.font);
+                        Assert.AreEqual(x, text.rectTransform.anchoredPosition.x, 1e-3f); Assert.AreEqual(-6, text.rectTransform.anchoredPosition.y, 1e-3f); AssertColor("E9EDEB", 1, text.color, "yazı");
+                        Assert.AreEqual(x + nw + 8 + 3 * 23 + 8, Size(label).x, 1e-3f, note); Assert.AreEqual(44, Size(label).y); AssertSquares(label, x + nw + 8, 2, 3, ours ? "87E7AB" : "FF5C4A", note);
+                    }
+                label.ShowPawn(2, 3); Assert.IsFalse(text.gameObject.activeSelf, "yazısı bitince");
+            });
+        }
+
+        /// <summary>Darbe oynadığı an can ve zırh yerinde değişir: kareler boşalır, kalkan kalkınca etiket daralır; çizgi, yük ve en çok can aynı.</summary>
+        [Test]
+        public void SetHealth_RewritesTheSquaresInPlace()
+        {
+            WithLabel(label =>
+            {
+                label.ShowPawn(4, 4, true, true); label.SetHealth(3, true); AssertSquares(label, 15, 3, 4, "87E7AB", "darbe"); Assert.IsTrue(label.HasArmor);
+                label.SetHealth(3, false); Assert.IsFalse(label.HasArmor); Assert.AreEqual(15 + 4 * 23 + 30 + 8, Size(label).x, 1e-3f, "kalkanın yeri kapanır"); AssertBox(Img(label, "loadIcon"), 15 + 4 * 23, -11, 22, 22, "yük kalır"); AssertLine(label, "87E7AB", 44, "çizgi kalır");
+                label.SetHealth(-2, false); Assert.AreEqual(0, label.ShownHealth); AssertSquares(label, 15, 0, 4, "87E7AB", "bitti");
+                label.ShowBuilding("ANA VANA", RaidScreenLabel.Kind.Ai, 3, 3); label.SetHealth(1, false); Assert.AreEqual(1, label.ShownHealth); AssertSquares(label, 15, 1, 3, "FF5C4A", "bina");
+                label.ShowBuilding("ÇIKIŞ", RaidScreenLabel.Kind.Gate); label.SetHealth(1, false); Assert.IsEmpty(Pips(label), "canı olmayan yerde bir şey yapmaz");
+            });
+        }
+
+        /// <summary>Sıra kutusunun yeri: etiketli makinede etiketin soluna yapışık ve aynı satırda, etiketin eni ne olursa olsun; etiketsizken (SIRA, Alt)
+        /// ortası çapanın 24 px üstünde. UYANDI / GELDİ yazısı en solda, 5 px boşlukla.</summary>
         [Test]
         public void OrderBox_AttachesToTheTagsLeft_OrStandsAlone()
         {
             WithLabel(order => WithLabel(tag => WithLabel(state =>
             {
-                tag.SetScreenOffset(new Vector2(20, 26));
+                tag.SetScreenOffset(new Vector2(22, 7));
                 foreach (int max in new[] { 1, 3, 8 })
                     foreach (RaidScreenLabel.Order s in Enum.GetValues(typeof(RaidScreenLabel.Order)))
                     {
-                        tag.ShowMachine(tag.Style.crate, max, max);
+                        tag.ShowMachine(max, max);
                         order.ShowOrder("2", s, tag);
-                        float left = 20 - (44 + max * 18) / 2f;
-                        Assert.AreEqual(new Vector2(left - 22, 26), order.ScreenOffset, max + " canlı, " + s);
-                        Assert.AreEqual(left, tag.Left, 1e-3f); Assert.AreEqual(left + 44 + max * 18, tag.Right, 1e-3f); Assert.AreEqual(6, tag.Left - order.Right, 1e-3f, "kutuyla etiket arası");
+                        float width = 10 + max * 23 + 8, left = 22 - width / 2;
+                        Assert.AreEqual(new Vector2(left - 22, 7), order.ScreenOffset, max + " canlı, " + s);
+                        Assert.AreEqual(left, tag.Left, 1e-3f); Assert.AreEqual(left + width, tag.Right, 1e-3f); Assert.AreEqual(tag.Left, order.Right, 1e-3f, "kutu etikete yapışık"); Assert.AreEqual(44, order.Right - order.Left, 1e-3f);
+                        Assert.AreEqual(0, (order.Left + tag.Right) / 2, 1e-3f, "22 px sağa kaymış etiketle kutu birlikte ortada"); Assert.AreEqual(Size(tag).y, Size(order).y, "aynı boy");
                         state.ShowBuilding("UYANDI", RaidScreenLabel.Kind.Ai); state.PlaceBefore(order);
-                        Assert.AreEqual(5, order.Left - state.Right, 1e-3f, "yazı kutunun solunda"); Assert.AreEqual(26, state.ScreenOffset.y, 1e-3f, "aynı satır");
+                        Assert.AreEqual(5, order.Left - state.Right, 1e-3f, "yazı kutunun solunda"); Assert.AreEqual(7, state.ScreenOffset.y, 1e-3f, "aynı satır");
                         order.PlaceOrder(null); Assert.AreEqual(new Vector2(0, 24), order.ScreenOffset, "etiketi kapanınca");
                     }
             })));
@@ -179,84 +226,142 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(16, text.fontSize); Assert.AreEqual(9.375f, text.characterSpacing, 1e-3f, "1,5 px aralık"); Assert.AreEqual(new Vector2(12, -6), text.rectTransform.anchoredPosition);
                 AssertColor("F5D646", 1, Img(label, "paper").color, "zemin"); Assert.IsNull(Img(label, "paper").sprite, "keskin köşe"); AssertColor("14181A", 1, text.color, "yazı");
                 Assert.IsFalse(Img(label, "edgeLine").gameObject.activeSelf, "kenarsız"); Assert.AreEqual(label.Style.orderShadow, Img(label, "shade").sprite); AssertStretch(Img(label, "shade"), 16, 0, "gölge");
-                Assert.IsEmpty(Pips(label));
-                label.ShowPawn("T", 4, 4); Assert.AreEqual(new Vector2(6, 20), label.ScreenOffset, "yeri çağıran verir");
+                Assert.IsEmpty(Pips(label)); Assert.AreSame(label.Style.font, text.font); AssertDrawn(label, "sekme", "Shade", "Paper", "Caption");
+                label.ShowPawn(4, 4); Assert.AreEqual(new Vector2(6, 20), label.ScreenOffset, "yeri çağıran verir");
             });
         }
 
-        /// <summary>Sıra kutusu: 32 × 32, etiketsizken ortası çapanın 24 px üstünde, iğnesiz; bekleyen, sırası gelen ve oynamış hâlleri.</summary>
+        /// <summary>Sıra kutusu: 44 × 44 dolu kırmızı kare, Plex 700 25 px koyu rakam; çerçevesiz, iğnesiz. Sırası gelende parıltı; oynamışta yüzeyin renginde
+        /// soluk kutu ve çizik rakam (ikisi tasarımda yok).</summary>
         [Test]
-        public void OrderBox_IsASquareWithoutANeedle_InEveryState()
+        public void OrderBox_IsASolidSquare_InEveryState()
         {
             Assert.IsEmpty(AssetDatabase.LoadAssetAtPath<GameObject>(Prefab).GetComponentsInChildren<Transform>(true).Where(t => t.name == "Needle"), "prefab'da iğne yok");
             WithLabel(label =>
             {
                 var s = label.Style;
                 var text = Ref<TMP_Text>(label, "caption");
+                Assert.AreSame(DeskTheme.Active.plexMonoBold, s.boldFont, "rakam ve damga 700");
                 foreach (RaidScreenLabel.Order state in Enum.GetValues(typeof(RaidScreenLabel.Order)))
                 {
                     bool active = state == RaidScreenLabel.Order.Active, done = state == RaidScreenLabel.Order.Done;
                     label.ShowOrder("3", state);
-                    Assert.AreEqual(new Vector2(32, 32), Size(label), state + ""); Assert.AreEqual(new Vector2(0, 24), label.ScreenOffset, state + " çapanın üstünde");
-                    Assert.AreEqual(20, text.fontSize); Assert.AreEqual(new Vector2(16, -7), text.rectTransform.anchoredPosition, state + " rakamın tabanı");
-                    Assert.IsNull(Img(label, "paper").sprite, "keskin köşe"); Assert.IsEmpty(Pips(label));
-                    Assert.IsFalse(Img(label, "target").gameObject.activeSelf || Img(label, "armor").gameObject.activeSelf || Img(label, "loadIcon").gameObject.activeSelf);
-                    var drawn = label.GetComponentsInChildren<Graphic>(false).Select(g => g.name).OrderBy(n => n).ToArray();
-                    CollectionAssert.AreEquivalent(active ? new[] { "Shade", "Paper", "Caption" } : done ? new[] { "Shade", "Paper", "Edge", "Caption", "Strike" } : new[] { "Shade", "Paper", "Edge", "Caption" }, drawn, state + ": yalnız kutunun parçaları");
-                    if (active)
+                    Assert.AreEqual(new Vector2(44, 44), Size(label), state + ""); Assert.AreEqual(new Vector2(0, 24), label.ScreenOffset, state + " çapanın üstünde");
+                    Assert.AreEqual("3", text.text); Assert.AreEqual(25, text.fontSize); Assert.AreSame(s.boldFont, text.font, state + " rakamı 700"); Assert.AreEqual(TextAlignmentOptions.Baseline, text.alignment);
+                    Assert.AreEqual(22, text.rectTransform.anchoredPosition.x, 1e-3f, state + " rakamı ortada"); Assert.AreEqual(-9, text.rectTransform.anchoredPosition.y, 1e-3f, state + " rakamın tabanı");
+                    Assert.IsNull(Img(label, "paper").sprite, "keskin köşe");
+                    AssertDrawn(label, state + "", active ? new[] { "Shade", "Paper", "Caption" } : done ? new[] { "Paper", "Caption", "Strike" } : new[] { "Paper", "Caption" });
+                    if (done)
                     {
-                        AssertColor("EF4B3C", 1, Img(label, "paper").color, "sırası gelen zemin"); AssertColor("FFFFFF", 1, text.color, "rakam");
-                        Assert.AreEqual(s.orderGlow, Img(label, "shade").sprite); AssertStretch(Img(label, "shade"), 36, 0, "parıltı"); AssertColor("EF4B3C", Lin(.75f, s.glowLinearK), Img(label, "shade").color, "parıltı");
+                        AssertColor("141A1C", Lin(.985f * .55f, 1.8f), Img(label, "paper").color, "oynamış zemin"); AssertColor("8A959A", .75f, text.color, "oynamış rakam");
+                        AssertBox(Img(label, "strikeLine"), 22 - 11, 0, 22, 2, "çizik (−10 … 10, uçlarda + 1)"); AssertColor("8A959A", 1, Img(label, "strikeLine").color, "çizik");
                         continue;
                     }
-                    float box = done ? Lin(.55f, s.doneLinearK) : 1;
-                    AssertColor("1F2326", box, Img(label, "paper").color, state + " zemin"); AssertColor(done ? "8A959A" : "EF4B3C", done ? .55f : 1, Img(label, "edgeLine").color, state + " çerçeve");
-                    Assert.AreEqual(s.orderFrame, Img(label, "edgeLine").sprite); AssertStretch(Img(label, "edgeLine"), 1, 0, "çerçeve");
-                    Assert.AreEqual(s.orderShadow, Img(label, "shade").sprite); AssertStretch(Img(label, "shade"), 16, 0, "gölge ofsetsiz");
-                    AssertColor(done ? "8A959A" : "EF4B3C", done ? .75f : 1, text.color, state + " rakam");
-                    if (done) { AssertBox(Img(label, "strikeLine"), 16 - 11, 0, 22, 2, "çizik (−10 … 10, uçlarda + 1)"); AssertColor("8A959A", 1, Img(label, "strikeLine").color, "çizik"); }
+                    AssertColor("FF5C4A", 1, Img(label, "paper").color, state + " zemin"); AssertColor("1A0705", 1, text.color, state + " rakam");
+                    if (active) { Assert.AreEqual(s.orderGlow, Img(label, "shade").sprite); AssertStretch(Img(label, "shade"), 36, 0, "parıltı"); AssertColor("EF4B3C", .75f, Img(label, "shade").color, "parıltı"); }
                 }
             });
         }
 
+        /// <summary>Canı olan binada yalnız kareler (adı inceleme kartında): parça etiketinin ölçüleri; istasyon, sivil ve kapı ekibin renginde, ötekiler
+        /// kırmızı.</summary>
         [Test]
-        public void DamageAndPlaceTags_HaveTheDesignsGeometry()
+        public void BuildingWithHealth_ShowsSquaresOnly()
+        {
+            WithLabel(label =>
+            {
+                foreach (RaidScreenLabel.Kind kind in Enum.GetValues(typeof(RaidScreenLabel.Kind)))
+                {
+                    bool ours = kind == RaidScreenLabel.Kind.Relay || kind == RaidScreenLabel.Kind.Civ || kind == RaidScreenLabel.Kind.Gate; string own = ours ? "87E7AB" : "FF5C4A";
+                    label.ShowBuilding("ANA VANA", RaidScreenLabel.Kind.Warn);
+                    label.ShowBuilding("ANA VANA", kind, 2, 3);
+                    Assert.AreEqual(new Vector2(15 + 3 * 23 + 8, 44), Size(label), kind + ""); AssertSurface(label, kind + ""); AssertLine(label, own, 44, kind + ""); AssertSquares(label, 15, 2, 3, own, kind + "");
+                    AssertDrawn(label, kind + "", PipNames(3, "Paper", "Edge")); Assert.AreEqual(2, label.ShownHealth); Assert.IsFalse(label.IsHealth, "birimin etiketi değil");
+                }
+            });
+        }
+
+        /// <summary>Canı olmayan yer (çıkış, UYANDI, KİLİTLİ): 32 px düz yüzey, solda türün renginde 5 px çizgi, Plex 600 16 px yazı (iki yanda 12 px),
+        /// simgesi olanda 28 px yer (ortası çizgiden 22 px sonra).</summary>
+        [TestCase("ANA VANA")]
+        [TestCase("ÇIKIŞ")]
+        [TestCase("EXIT")]
+        public void PlaceTag_KeepsItsWords(string words)
         {
             WithLabel(label =>
             {
                 var s = label.Style;
                 var text = Ref<TMP_Text>(label, "caption");
-                label.ShowDamage("−1");
-                Assert.AreEqual(new Vector2(50, 34), Size(label)); Assert.AreEqual(new Vector2(60, 19), label.ScreenOffset);
-                Assert.Greater(label.ScreenOffset.x - 25, s.orderBox / 2, "sıra kutusunun sağında, örtmez");
-                Assert.AreEqual(22, text.fontSize); Assert.AreEqual(new Vector2(25, -8), text.rectTransform.anchoredPosition); AssertColor("EF4B3C", 1, text.color, "hasar");
-                Assert.AreEqual(s.damageEdge, Img(label, "edgeLine").sprite); AssertStretch(Img(label, "edgeLine"), 1, 0, "hasar kenarı");
-                Assert.AreEqual(s.damageGlow, Img(label, "shade").sprite); AssertStretch(Img(label, "shade"), 28, 0, "hasar parıltısı");
-                AssertColor("EF4B3C", Lin(.6f, s.damageGlowLinearK), Img(label, "shade").color, "hasar parıltısı");
-
-                // Yer ve bina: yazı + 24, simge 28 (ortası 22), pipler 12 px, adım 16, yazıdan 8 px sonra
-                foreach (var (kind, icon, pips, ink, edge) in new[] { (RaidScreenLabel.Kind.Gate, false, 0, "3DD68C", "3DD68C"), (RaidScreenLabel.Kind.Ai, false, 0, "EF4B3C", "EF4B3C"),
-                             (RaidScreenLabel.Kind.Plain, false, 3, "E9EDEB", "5B6469"), (RaidScreenLabel.Kind.Crate, true, 0, "E9EDEB", "5B6469"), (RaidScreenLabel.Kind.Relay, true, 2, "E9EDEB", "5B6469"),
-                             (RaidScreenLabel.Kind.Warn, true, 0, "E9EDEB", "5B6469"), (RaidScreenLabel.Kind.None, false, 0, "AEB8BC", "5B6469"),
-                             (RaidScreenLabel.Kind.Civ, true, 0, "5AA2F0", "5AA2F0"), (RaidScreenLabel.Kind.Copy, false, 0, "E3AE74", "B5651D") })
+                foreach (var (kind, icon, ink, line) in new[] { (RaidScreenLabel.Kind.Gate, 0, "3DD68C", "3DD68C"), (RaidScreenLabel.Kind.Ai, 0, "EF4B3C", "EF4B3C"), (RaidScreenLabel.Kind.Plain, 0, "E9EDEB", "5B6469"),
+                             (RaidScreenLabel.Kind.Crate, 26, "E9EDEB", "5B6469"), (RaidScreenLabel.Kind.Relay, 20, "E9EDEB", "5B6469"), (RaidScreenLabel.Kind.Warn, 28, "E9EDEB", "5B6469"), (RaidScreenLabel.Kind.None, 0, "AEB8BC", "5B6469"),
+                             (RaidScreenLabel.Kind.Civ, 26, "5AA2F0", "5AA2F0"), (RaidScreenLabel.Kind.Copy, 0, "E3AE74", "B5651D") })
                 {
-                    label.ShowBuilding("ANA VANA", kind, Mathf.Max(0, pips - 1), pips);
-                    Assert.AreEqual(16, text.fontSize); Assert.AreEqual(6.25f, text.characterSpacing, 1e-3f, "1 px aralık");
-                    float tw = text.GetPreferredValues("ANA VANA").x, x = 12 + (icon ? 28 : 0);
-                    Assert.AreEqual(tw + 24 + (icon ? 28 : 0) + (pips > 0 ? pips * 16 + 8 : 0), Size(label).x, 1e-2f, kind + " eni"); Assert.AreEqual(32, Size(label).y);
+                    // Önceki etiketin kareleri ve kalın yazısı kalmaz
+                    label.ShowBuilding(words, kind, 2, 3); label.ShowOrder("2", RaidScreenLabel.Order.Normal);
+                    label.ShowBuilding(words, kind);
+                    Assert.AreEqual(words, text.text); Assert.AreEqual(16, text.fontSize); Assert.AreSame(s.font, text.font); Assert.AreEqual(6.25f, text.characterSpacing, 1e-3f, "1 px aralık");
+                    float tw = text.GetPreferredValues(words).x, x = 5 + 12 + (icon > 0 ? 28 : 0);
+                    Assert.AreEqual(x + tw + 12, Size(label).x, 1e-2f, kind + " eni"); Assert.AreEqual(32, Size(label).y);
                     Assert.AreEqual(x, text.rectTransform.anchoredPosition.x, 1e-3f); Assert.AreEqual(-6, text.rectTransform.anchoredPosition.y, 1e-3f);
-                    AssertColor(ink, 1, text.color, kind + " yazısı"); AssertColor(edge, 1, Img(label, "edgeLine").color, kind + " kenarı");
-                    Assert.AreEqual(icon, Img(label, "target").gameObject.activeSelf);
-                    // Ek 5'in simgeleri 26 px tuval (sandık, sivil sunucu), uyarı Ek 4'ün 28 px dokusu, telsiz istasyonu ikon_telsiz'in 20 px'i
-                    // (SonSalter_TelsizIstasyonu PROMPT §3); ortası hep 22, ayrılan yer 28
-                    float canvas = kind == RaidScreenLabel.Kind.Crate || kind == RaidScreenLabel.Kind.Civ ? 26 : kind == RaidScreenLabel.Kind.Relay ? 20 : 28;
-                    if (icon) AssertBox(Img(label, "target"), 22 - canvas / 2, -canvas / 2, canvas, canvas, kind + " simgesi");
-                    if (kind == RaidScreenLabel.Kind.Civ) { AssertColor("5AA2F0", 1, Img(label, "target").color, "sivil simgesi"); Assert.AreEqual(s.civil, Img(label, "target").sprite); }
-                    var shown = Pips(label);
-                    Assert.AreEqual(pips, shown.Length);
-                    for (int i = 0; i < pips; i++) AssertBox(shown[i], x + tw + 8 + i * 16, -6, 12, 12, kind + " canı " + i);
-                    if (pips > 0) AssertColor("8A959A", 1, shown[pips - 1].color, "eksik can nötr");
+                    AssertSurface(label, kind + ""); AssertColor(ink, 1, text.color, kind + " yazısı"); AssertLine(label, line, 32, kind + "");
+                    AssertDrawn(label, kind + "", icon > 0 ? new[] { "Paper", "Edge", "Caption", "Target" } : new[] { "Paper", "Edge", "Caption" });
+                    // Simgelerin tuvali: sandık ve sivil sunucu 26 px, uyarı 28, telsiz istasyonu 20 (SonSalter_TelsizIstasyonu PROMPT §3)
+                    if (icon == 0) continue;
+                    AssertBox(Img(label, "target"), 5 + 22 - icon / 2f, -icon / 2f, icon, icon, kind + " simgesi");
+                    var (sprite, tint) = kind switch { RaidScreenLabel.Kind.Crate => (s.crate, "AEB8BC"), RaidScreenLabel.Kind.Relay => (s.relay, "3DD68C"), RaidScreenLabel.Kind.Civ => (s.civil, "5AA2F0"), _ => (s.warn, "FFFFFF") };
+                    Assert.AreEqual(sprite, Img(label, "target").sprite, kind + " simgesi"); AssertColor(tint, 1, Img(label, "target").color, kind + " simgesi");
                 }
+            });
+        }
+
+        /// <summary>Hasar damgası: 78 × 56 #D8301F kutu, 3 px açık çerçeve (#FFF0E6 %92, kırmızının üstünde), Plex 700 40 px beyaz sayı; ortası çapanın 27 px
+        /// üstünde. Parıltısı yok.</summary>
+        [Test]
+        public void DamageStamp_HasTheDesignsGeometry()
+        {
+            WithLabel(label =>
+            {
+                var text = Ref<TMP_Text>(label, "caption");
+                foreach (string value in new[] { "−1", "−3" })
+                {
+                    label.ShowDamage(value);
+                    Assert.AreEqual(new Vector2(78, 56), Size(label)); Assert.AreEqual(new Vector2(0, 27), label.ScreenOffset, "çapanın üstünde, ortalı");
+                    AssertColor("D8301F", 1, Img(label, "paper").color, "zemin"); Assert.IsNull(Img(label, "paper").sprite, "keskin köşe");
+                    var edge = Img(label, "edgeLine"); AssertStretch(edge, 0, 0, "çerçeve"); Assert.AreEqual(label.Style.frame, edge.sprite); Assert.AreEqual(3, Stroke(edge), 1e-3f, "çerçeve 3 px"); AssertColor("FCE1D6", 1, edge.color, "çerçeve");
+                    Assert.AreEqual(value, text.text); Assert.AreEqual(40, text.fontSize); Assert.AreSame(label.Style.boldFont, text.font); Assert.AreEqual(new Vector2(39, -15), text.rectTransform.anchoredPosition); AssertColor("FFFFFF", 1, text.color, "sayı");
+                    Assert.LessOrEqual(text.GetPreferredValues(value).x, 78 - 2 * 3, "sayı çerçevenin içinde"); AssertDrawn(label, "damga", "Paper", "Edge", "Caption");
+                }
+            });
+        }
+
+        /// <summary>
+        /// Damganın canlandırması: 0,09 sn'de 0,4 → 1,28, 0,20 sn'de 1; 1,05 sn'lik ömrü boyunca 26 px yükselir, son 0,25 sn'de söner. Sayı kutusuyla
+        /// birlikte büyür ve yükselir (piksele oturtulmaz). Yalnız damgada işler.
+        /// </summary>
+        [Test]
+        public void DamageStamp_SlamsSettlesRisesAndFades()
+        {
+            WithLabel(label =>
+            {
+                var root = Ref<RectTransform>(label, "root"); var fade = Ref<CanvasGroup>(label, "fade"); var text = Ref<TMP_Text>(label, "caption");
+                label.ShowDamage("−1");
+                foreach (var (at, scale, alpha) in new[] { (0f, .4f, 1f), (.045f, .84f, 1f), (.09f, 1.28f, 1f), (.145f, 1.14f, 1f), (.2f, 1f, 1f), (.5f, 1f, 1f), (.8f, 1f, 1f), (.925f, 1f, .5f), (1.04f, 1f, .04f) })
+                {
+                    Assert.IsTrue(label.StampAt(at), at + " sn: sürüyor"); label.Refresh(Vector3.zero);
+                    Assert.AreEqual(scale, root.localScale.x, 1e-3f, at + " sn boyu"); Assert.AreEqual(root.localScale.x, root.localScale.y); Assert.AreEqual(alpha, fade.alpha, 1e-3f, at + " sn saydamlığı");
+                    Assert.AreEqual(0, label.ScreenOffset.x); Assert.AreEqual(27 + 26 * at / 1.05f, label.ScreenOffset.y, 1e-3f, at + " sn yüksekliği");
+                    Assert.AreEqual(new Vector2(39, -15), text.rectTransform.anchoredPosition, at + " sn: sayı kutusunda"); Assert.AreEqual(new Vector2(78, 56), root.sizeDelta);
+                }
+                foreach (float at in new[] { 1.05f, 3f })
+                {
+                    Assert.IsFalse(label.StampAt(at), at + " sn: ömrü bitti"); label.Refresh(Vector3.zero);
+                    Assert.AreEqual(0, fade.alpha, 1e-3f); Assert.AreEqual(53, label.ScreenOffset.y, 1e-3f, "26 px'te durur"); Assert.AreEqual(1, root.localScale.x, 1e-3f);
+                }
+            });
+            WithLabel(label =>
+            {
+                label.ShowOrder("2", RaidScreenLabel.Order.Normal); Assert.IsFalse(label.StampAt(.09f), "sıra kutusu damga değil"); label.Refresh(Vector3.zero);
+                Assert.AreEqual(Vector3.one, Ref<RectTransform>(label, "root").localScale); Assert.AreEqual(new Vector2(0, 24), label.ScreenOffset);
             });
         }
 
@@ -293,7 +398,9 @@ namespace Corrigible.Desk.Tests
                 foreach (var ground in new[] { RaidRuleStyle.DamageGround.Light, RaidRuleStyle.DamageGround.Mid, RaidRuleStyle.DamageGround.Dark })
                 {
                     bool light = ground == RaidRuleStyle.DamageGround.Light;
-                    label.ShowRuleDamage("−1", rule, ground, new Vector2(-72, 6));
+                    // Damgadan sonra da kendi yazı tipi ve çerçevesiyle
+                    label.ShowDamage("−1"); label.ShowRuleDamage("−1", rule, ground, new Vector2(-72, 6));
+                    Assert.AreSame(s.font, text.font); Assert.AreEqual(1, Img(label, "edgeLine").pixelsPerUnitMultiplier, 1e-5f, "çerçevenin ölçeği"); AssertStretch(Img(label, "edgeLine"), 1, 0, "çerçeve");
                     Assert.AreEqual(ground, label.Ground); Assert.AreEqual(light, label.LightGround);
                     Assert.AreEqual(21, text.fontSize); Assert.AreEqual(0, text.characterSpacing, 1e-3f);
                     float w = text.GetPreferredValues("−1").x + 22;
@@ -316,7 +423,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>
-        /// Yazının tabanı her türde tam pikselde durur, tasarımın yerinden en çok yarım piksel ötede (yarım aşağı yuvarlanır); kutu ve pipler çapayla ara
+        /// Yazının tabanı damga dışında her türde tam pikselde durur, tasarımın yerinden en çok yarım piksel ötede (yarım aşağı yuvarlanır); kutu ve pipler çapayla ara
         /// pikselde kalır. 1080p, 1440p ve 4K (Ek5-E2b: ara pikseldeki "E" tasarımın 1,11 katı mürekkep çiziyordu).
         /// </summary>
         [Test]
@@ -329,8 +436,8 @@ namespace Corrigible.Desk.Tests
                 foreach (float scale in new[] { 1f, 4 / 3f, 2f })
                 {
                     canvas.scaleFactor = scale;
-                    foreach (var (what, baseline, show) in new (string, float, Action)[] { ("uzman", 6, () => label.ShowPawn("E", 2, 4)), ("yazılı", 6, () => label.ShowPawn("T", 2, 3, note: "3 TUR")), ("bina", 6, () => label.ShowBuilding("SUNUCU", RaidScreenLabel.Kind.Ai)),
-                                 ("sıra", 7, () => label.ShowOrder("2", RaidScreenLabel.Order.Active)), ("hasar", 8, () => label.ShowDamage("−1")), ("sekme", 6, () => label.ShowGuideTab("ÜSTÜNE GEL")) })
+                    foreach (var (what, baseline, show) in new (string, float, Action)[] { ("yazılı", 6, () => label.ShowPawn(2, 3, note: "3 TUR")), ("bina", 6, () => label.ShowBuilding("SUNUCU", RaidScreenLabel.Kind.Ai)),
+                                 ("sıra", 9, () => label.ShowOrder("2", RaidScreenLabel.Order.Active)), ("sekme", 6, () => label.ShowGuideTab("ÜSTÜNE GEL")) })
                     {
                         show();
                         foreach (float at in new[] { 20f, 20.2f, 20.28f, 20.5f, 20.72f, -13.4f })
@@ -339,12 +446,15 @@ namespace Corrigible.Desk.Tests
                             float box = Y(root.TransformPoint(root.rect.center)), drawn = Y(text.rectTransform.position), wanted = box - baseline * scale; string name = what + " " + at + " × " + scale;
                             Assert.AreEqual(540 + at * scale, box, 1e-2f, name + ": kutu çapayla");
                             Assert.AreEqual(Mathf.Round(drawn), drawn, 1e-2f, name + ": taban tam pikselde"); Assert.LessOrEqual(Mathf.Abs(drawn - wanted), .5f + 1e-2f, name + ": en çok yarım piksel");
-                            if (what == "uzman") Assert.AreEqual(0, Pips(label)[0].rectTransform.anchoredPosition.y, name + ": pipler kutuyla");
+                            if (what == "yazılı") Assert.AreEqual(0, Pips(label)[0].rectTransform.anchoredPosition.y, name + ": pipler kutuyla");
                         }
                     }
+                    // Damganın sayısı kutusuyla ara pikselde kalır: yükselirken oturtulsa titrerdi
+                    label.ShowDamage("−1");
+                    foreach (float at in new[] { 27f, 27.28f, 30.5f }) { label.SetScreenOffset(new Vector2(0, at)); label.Refresh(Vector3.zero); Assert.AreEqual(540 + (at - 15) * scale, Y(text.rectTransform.position), 1e-2f, "damga " + at + " × " + scale); }
                 }
                 // Yarım piksel aşağı (tasarımın tuvali öyle yuvarlar)
-                canvas.scaleFactor = 1; label.ShowPawn("E", 2, 4); label.SetScreenOffset(new Vector2(0, 20.5f)); label.Refresh(Vector3.zero); Assert.AreEqual(554, Y(text.rectTransform.position), 1e-2f);
+                canvas.scaleFactor = 1; label.ShowPawn(2, 4, note: "3 TUR"); label.SetScreenOffset(new Vector2(0, 20.5f)); label.Refresh(Vector3.zero); Assert.AreEqual(554, Y(text.rectTransform.position), 1e-2f);
             });
         }
 
@@ -373,6 +483,7 @@ namespace Corrigible.Desk.Tests
             Assert.AreEqual(ek5["unity"]["font"].ToString(), AssetDatabase.GetAssetPath(labelFont));
             Assert.AreEqual("IBM Plex Mono 600", (string)ek5["font"], "tasarım sayfası Plex'in 700'ünü yüklemez, 600 çizer (Ek5-V19)");
             Assert.AreSame(DeskTheme.Active.plexMonoSemiBold, labelFont, "etiketler 600");
+            Assert.AreEqual("IBM Plex Mono 700", (string)ek5["unit"]["boldFont"]); Assert.AreSame(DeskTheme.Active.plexMonoBold, steel.FindPropertyRelative("boldFont").objectReferenceValue, "sıra rakamı ve damga 700");
 
             float[] Row(string key, out Sprite sprite)
             {
@@ -389,7 +500,7 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(0, row[row.Length / 2], 1e-3f, key + " içi saydam");
                 Assert.AreEqual(Vector4.one * ((row.Length - 2 * scale) / 2f), sprite.border, key + ": ortada 2 px düz alan");
             }
-            foreach (var (key, w, margin) in new[] { ("orderGlow", 32, 36), ("damageGlow", 50, 28) })
+            foreach (var (key, w, margin) in new[] { ("orderGlow", 44, 36), ("damageGlow", 78, 28) })
             {
                 var row = Row(key, out var sprite);
                 Assert.AreEqual((w + 2 * margin) * scale, row.Length, key); Assert.AreEqual(Vector4.zero, sprite.border);

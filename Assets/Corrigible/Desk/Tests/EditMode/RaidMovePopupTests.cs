@@ -23,6 +23,8 @@ namespace Corrigible.Desk.Tests
 
         static RaidMoveClipLibrary Library => AssetDatabase.LoadAssetAtPath<RaidMoveClipLibrary>(LibraryPath);
         static float N(string key) => RaidTheme.Active.Number("hud.ek5.move." + key);
+        /// <summary>Tahtanın karelerinin ekrandaki sol köşesi (1080p): orta − 4 kare köşegeni.</summary>
+        static float BoardLeft => RaidTheme.Active.Number("camera.framing.boardCenterAt1080[0]") - Baskin.N / 2 * RaidTheme.Active.Number("camera.tileDiamondPx[0]");
 
         /// <summary>Kampanyada kartta görünebilen her hamlenin satırı.</summary>
         static IEnumerable<RaidCardRow> Rows()
@@ -90,17 +92,18 @@ namespace Corrigible.Desk.Tests
                 var popup = r.Hud.MovePopup; Assert.IsNotNull(popup, "HUD'a bağlı"); Assert.AreSame(Library, popup.Clips);
                 foreach (var g in popup.GetComponentsInChildren<Graphic>(true)) Assert.IsFalse(g.raycastTarget, g.name + " ışın tutmaz");
                 var card = PersonCardProbe.Card(r.Hud);
-                foreach (int rows in new[] { 1, 4, 8 })
+                Assert.Greater(BoardLeft, card.Panel.anchoredPosition.x, "tahtanın yeri token'dan okunur");
+                foreach (int rows in new[] { 1, 4, 8, RaidDataSource.MaxCardRows })
                     foreach (var row in Rows())
                     {
-                        string at = lang + " " + row.Move + " · " + rows + " satır";
+                        string at = lang + " " + row.Move + " · " + rows + " kutu";
                         var vm = RaidPanelsRig.Vm(); vm.UnitCard = vm.Team[0]; vm.UnitRows = Enumerable.Range(0, rows).Select(_ => row).ToArray();
                         r.Hud.Render(vm); popup.Hide();
                         popup.Step(row, card.Panel, .01f); Assert.IsNull(popup.Shown, at + ": hemen açılmaz");
                         popup.Step(row, card.Panel, 1); Assert.AreEqual(row.Move, popup.Shown, at);
                         var box = r.Box(popup); var under = r.Box(card);
                         Assert.AreEqual(under.x, box.x, .1f, at); Assert.AreEqual(under.yMin - N("gapPx"), box.yMax, .1f, at + ": kartın üstünde");
-                        Assert.GreaterOrEqual(box.yMin, N("topPx") - .1f, at + ": sol üst panellerin altında"); Assert.LessOrEqual(box.xMax, 306, at + ": tahtanın solunda");
+                        Assert.GreaterOrEqual(box.yMin, N("topPx") - .1f, at + ": sol üst panellerin altında"); Assert.LessOrEqual(box.xMax, BoardLeft, at + ": tahtanın karelerinin solunda");
                         Assert.IsTrue(popup.Picture.gameObject.activeSelf, at);
                         foreach (var t in popup.GetComponentsInChildren<TMP_Text>())
                         {
@@ -108,23 +111,30 @@ namespace Corrigible.Desk.Tests
                             Assert.GreaterOrEqual(t.fontSize, 14, at + ": " + t.text + " okunur punto");
                         }
                     }
-                // Pencere açıkken başka satır beklemeden gelir; satırdan çıkınca kapanır
+                // Pencere açıkken başka kutunun hamlesi beklemeden gelir; kutudan çıkınca kapanır
                 var two = Rows().Take(2).ToArray(); popup.Hide(); popup.Step(two[0], card.Panel, 1); popup.Step(two[0], card.Panel, 1); popup.Step(two[1], card.Panel, .01f);
                 Assert.AreEqual(two[1].Move, popup.Shown); popup.Step(null, card.Panel, .01f); Assert.IsNull(popup.Shown);
             });
         }
 
-        /// <summary>İmleç satırdan satıra inerken arada boşluk yoktur: pencere kapanıp yeniden beklemez.</summary>
+        /// <summary>Kutular ekranda aralıklı durur ama ışını tuttukları alanlar yanda ve altta birbirine değer: imleç kutudan kutuya geçerken pencere
+        /// kapanıp yeniden beklemez.</summary>
         [Test]
         public void Rows_LeaveNoGapForThePointer()
         {
             RaidPanelsRig.With(r =>
             {
-                var row = Rows().First(); var vm = RaidPanelsRig.Vm(); vm.UnitCard = vm.Team[0]; vm.UnitRows = Enumerable.Range(0, 4).Select(_ => row).ToArray();
+                var row = Rows().First(); var vm = RaidPanelsRig.Vm(); vm.UnitCard = vm.Team[0]; vm.UnitRows = Enumerable.Range(0, 6).Select(_ => row).ToArray();
                 r.Hud.Render(vm);
-                var faces = PersonCardProbe.Card(r.Hud).GetComponentsInChildren<RaidPersonRowView>().Select(x => x.Face).ToArray(); Assert.AreEqual(4, faces.Length);
-                var boxes = faces.Select(f => { var b = r.Box(f); return (top: b.yMin + f.raycastPadding.w, bottom: b.yMax - f.raycastPadding.y); }).OrderBy(b => b.top).ToArray();
-                for (int i = 1; i < boxes.Length; i++) Assert.AreEqual(boxes[i - 1].bottom, boxes[i].top, .05f, i + ". satır öncekine değer");
+                var faces = PersonCardProbe.Rows(PersonCardProbe.Card(r.Hud)).Select(x => x.Face).ToArray(); Assert.AreEqual(6, faces.Length); Assert.IsTrue(faces.All(f => f.raycastTarget));
+                // raycastPadding: x sol, y alt, z sağ, w üst; eksi değer alanı büyütür
+                var boxes = faces.Select(f => { var b = r.Box(f); var pad = f.raycastPadding; return Rect.MinMaxRect(b.xMin + pad.x, b.yMin + pad.w, b.xMax - pad.z, b.yMax - pad.y); }).ToArray();
+                int most = Mathf.RoundToInt(RaidTheme.Active.Number("hud.ek5.card.maxBoxes")); Assert.That(most, Is.InRange(2, 5), "altı kutu iki satır");
+                for (int i = 1; i < boxes.Length; i++)
+                {
+                    if (i % most != 0) { Assert.AreEqual(boxes[i - 1].xMax, boxes[i].xMin, .05f, i + ". kutu soldakine değer"); Assert.AreEqual(boxes[i - 1].yMin, boxes[i].yMin, .05f, i + ". kutu soldakiyle aynı satırda"); }
+                    if (i >= most) { Assert.AreEqual(boxes[i - most].yMax, boxes[i].yMin, .05f, i + ". kutu üsttekine değer"); Assert.AreEqual(boxes[i - most].xMin, boxes[i].xMin, .05f, i + ". kutu üsttekiyle aynı sütunda"); }
+                }
             });
         }
 

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Corrigible.Desk::Corrigible.Desk.RaidTheme
   colors:
   - key: light.key.color
-    color: {r: 1, g: 0.9529412, b: 0.8862745, a: 1}
+    color: {r: 1, g: 0.93333334, b: 0.8666667, a: 1}
   - key: light.fill.color
     color: {r: 0.62352943, g: 0.7058824, b: 0.78431374, a: 1}
   - key: light.shadowLook
@@ -24,11 +24,11 @@ MonoBehaviour:
   - key: light.vignette
     color: {r: 0, g: 0, b: 0, a: 0.26}
   - key: light.top.color
-    color: {r: 1, g: 0.9647059, b: 0.91764706, a: 1}
+    color: {r: 1, g: 0.94509804, b: 0.8627451, a: 1}
   - key: light.ambient.probeSource.hemiSky
-    color: {r: 0.9098039, g: 0.93333334, b: 0.9529412, a: 1}
+    color: {r: 0.7490196, g: 0.8235294, b: 0.9019608, a: 1}
   - key: light.ambient.probeSource.hemiGround
-    color: {r: 0.16862746, g: 0.15294118, b: 0.14117648, a: 1}
+    color: {r: 0.10980392, g: 0.101960786, b: 0.10980392, a: 1}
   - key: colors.felt
     color: {r: 0.10980392, g: 0.21568628, b: 0.17254902, a: 1}
   - key: colors.woodDesk
@@ -281,6 +281,22 @@ MonoBehaviour:
     color: {r: 0.6117647, g: 0.6156863, b: 0.5921569, a: 1}
   - key: materials3d.rc_mesh
     color: {r: 0.29803923, g: 0.30980393, b: 0.29803923, a: 0.55}
+  - key: marks.floor.move
+    color: {r: 0.43529412, g: 0.6509804, b: 1, a: 1}
+  - key: marks.floor.target
+    color: {r: 0.5294118, g: 0.90588236, b: 0.67058825, a: 1}
+  - key: marks.floor.area
+    color: {r: 0.3764706, g: 0.74509805, b: 1, a: 1}
+  - key: marks.floor.aim
+    color: {r: 0.9137255, g: 0.96862745, b: 1, a: 1}
+  - key: marks.floor.threat
+    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
+  - key: marks.floor.path
+    color: {r: 0.9137255, g: 0.94509804, b: 1, a: 1}
+  - key: marks.floor.pathShade
+    color: {r: 0.078431375, g: 0.19607843, b: 0.43137255, a: 1}
+  - key: marks.floor.selected
+    color: {r: 0.9607843, g: 0.8392157, b: 0.27450982, a: 1}
   - key: marks.move.color
     color: {r: 0.101960786, g: 0.2784314, b: 0.5372549, a: 1}
   - key: marks.abilityTarget.color
@@ -347,10 +363,14 @@ MonoBehaviour:
     color: {r: 0.52156866, g: 0.2509804, b: 0.019607844, a: 1}
   - key: intents.nonHarmful.color
     color: {r: 0.52156866, g: 0.2509804, b: 0.019607844, a: 1}
-  - key: intents.ek5.attack.under
-    color: {r: 1, g: 1, b: 1, a: 1}
-  - key: intents.ek5.attack.line
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
+  - key: intents.ek5.attack.color
+    color: {r: 0.9098039, g: 0.2509804, b: 0.18039216, a: 1}
+  - key: intents.ek5.attack.edge
+    color: {r: 0.95686275, g: 0.91764706, b: 0.84705883, a: 1}
+  - key: intents.ek5.push.color
+    color: {r: 0.18431373, g: 0.56078434, b: 0.8784314, a: 1}
+  - key: intents.ek5.push.edge
+    color: {r: 0.95686275, g: 0.91764706, b: 0.84705883, a: 1}
   - key: intents.ek5.shield.under
     color: {r: 1, g: 1, b: 1, a: 1}
   - key: intents.ek5.shield.line
@@ -447,18 +467,34 @@ MonoBehaviour:
     color: {r: 0.70980394, g: 0.39607844, b: 0.11372549, a: 1}
   - key: labels.ek5.order.frame
     color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
-  - key: labels.ek5.order.activeInk
-    color: {r: 1, g: 1, b: 1, a: 1}
   - key: labels.ek5.order.glow
     color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 0.75}
+  - key: labels.ek5.order.ink
+    color: {r: 0.101960786, g: 0.02745098, b: 0.019607844, a: 1}
   - key: labels.ek5.damage.edge
     color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
   - key: labels.ek5.damage.glow
     color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 0.6}
+  - key: labels.ek5.damage.fill
+    color: {r: 0.84705883, g: 0.1882353, b: 0.12156863, a: 1}
+  - key: labels.ek5.damage.ink
+    color: {r: 1, g: 1, b: 1, a: 1}
+  - key: labels.ek5.damage.frame
+    color: {r: 0.9882353, g: 0.88235295, b: 0.8392157, a: 1}
   - key: labels.ek5.guide.fill
     color: {r: 0.9607843, g: 0.8392157, b: 0.27450982, a: 1}
   - key: labels.ek5.guide.ink
     color: {r: 0.078431375, g: 0.09411765, b: 0.101960786, a: 1}
+  - key: labels.ek5.unit.fill
+    color: {r: 0.078431375, g: 0.101960786, b: 0.10980392, a: 1}
+  - key: labels.ek5.unit.team
+    color: {r: 0.5294118, g: 0.90588236, b: 0.67058825, a: 1}
+  - key: labels.ek5.unit.machine
+    color: {r: 1, g: 0.36078432, b: 0.2901961, a: 1}
+  - key: labels.ek5.unit.empty
+    color: {r: 0.30588236, g: 0.3137255, b: 0.30980393, a: 1}
+  - key: labels.ek5.unit.shield
+    color: {r: 0.84313726, g: 0.87058824, b: 0.8745098, a: 1}
   - key: panel.plywood.top
     color: {r: 0.7882353, g: 0.6392157, b: 0.41960785, a: 1}
   - key: panel.plywood.edge
@@ -1017,6 +1053,8 @@ MonoBehaviour:
     color: {r: 1, g: 0.16470589, b: 0.09411765, a: 1}
   - key: pieceState.machine.done
     color: {r: 0.24313726, g: 0.07450981, b: 0.0627451, a: 1}
+  - key: pieceState.machine.innerDisc
+    color: {r: 0.050980393, g: 0.050980393, b: 0.05882353, a: 1}
   - key: pieceState.pawn.doneFront
     color: {r: 0.41568628, g: 0.5529412, b: 0.49411765, a: 1}
   - key: pieceState.pawn.turnedFront
@@ -1054,17 +1092,31 @@ MonoBehaviour:
   - key: table.cameraBg
     color: {r: 0.047058824, g: 0.05490196, b: 0.05882353, a: 1}
   - key: board.base
-    color: {r: 0.85490197, g: 0.8627451, b: 0.84313726, a: 1}
+    color: {r: 0.49803922, g: 0.5372549, b: 0.5529412, a: 1}
   - key: board.rim
-    color: {r: 0.3647059, g: 0.40392157, b: 0.42352942, a: 1}
+    color: {r: 0.29411766, g: 0.32941177, b: 0.3529412, a: 1}
+  - key: board.lightBand
+    color: {r: 0.5254902, g: 0.56078434, b: 0.5803922, a: 1}
+  - key: board.cornerCap
+    color: {r: 0.2627451, g: 0.29411766, b: 0.3137255, a: 1}
   - key: board.labels.color
     color: {r: 0.93333334, g: 0.9490196, b: 0.9529412, a: 1}
   - key: board.side.color
-    color: {r: 0.2901961, g: 0.32156864, b: 0.34117648, a: 1}
+    color: {r: 0.22745098, g: 0.25490198, b: 0.27450982, a: 1}
   - key: board.joints.color
     color: {r: 0.2901961, g: 0.3137255, b: 0.32941177, a: 1}
   - key: board.edgeStrip.color
-    color: {r: 0.827451, g: 0.85490197, b: 0.8666667, a: 1}
+    color: {r: 0.7647059, g: 0.79607844, b: 0.8117647, a: 1}
+  - key: zeminHalesi.ekip.renk
+    color: {r: 0.12156863, g: 0.7490196, b: 0.47058824, a: 1}
+  - key: zeminHalesi.makine.renk
+    color: {r: 1, g: 0.22745098, b: 0.10980392, a: 1}
+  - key: zeminHalesi.makineSirada.renk
+    color: {r: 1, g: 0.22745098, b: 0.10980392, a: 1}
+  - key: zeminHalesi.kopyaDolabi.renk
+    color: {r: 1, g: 0.22745098, b: 0.10980392, a: 1}
+  - key: zeminHalesi.istasyon.renk
+    color: {r: 0.12156863, g: 0.7490196, b: 0.47058824, a: 1}
   - key: kitPages.ek4Frozen.light.key.color
     color: {r: 1, g: 0.9529412, b: 0.8862745, a: 1}
   - key: kitPages.ek4Frozen.light.fill.color
@@ -1137,172 +1189,112 @@ MonoBehaviour:
     color: {r: 0.3529412, g: 0.63529414, b: 0.9411765, a: 1}
   - key: kitPages.ek5.label.inkCiv
     color: {r: 0.3529412, g: 0.63529414, b: 0.9411765, a: 1}
-  - key: hud.ek5.panel.fill.top
-    color: {r: 0.2, g: 0.22352941, b: 0.23921569, a: 1}
-  - key: hud.ek5.panel.fill.bottom
-    color: {r: 0.14509805, g: 0.16078432, b: 0.17254902, a: 1}
-  - key: hud.ek5.panel.edge
-    color: {r: 0.29803923, g: 0.33333334, b: 0.3529412, a: 1}
+  - key: hud.ek5.panel.fill
+    color: {r: 0.078431375, g: 0.101960786, b: 0.10980392, a: 1}
+  - key: hud.ek5.panel.shadow
+    color: {r: 0, g: 0, b: 0, a: 0.45}
   - key: hud.ek5.panel.edgeSel
     color: {r: 0.9607843, g: 0.8392157, b: 0.27450982, a: 1}
-  - key: hud.ek5.panel.highlight
-    color: {r: 1, g: 1, b: 1, a: 0.08}
-  - key: hud.ek5.panel.shadow
-    color: {r: 0, g: 0, b: 0, a: 0.55}
-  - key: hud.ek5.panel.screw.color
-    color: {r: 0.41960785, g: 0.4509804, b: 0.47058824, a: 1}
-  - key: hud.ek5.panel.screw.slot
-    color: {r: 0, g: 0, b: 0, a: 0.6}
-  - key: hud.ek5.panel.strip.guide
+  - key: hud.ek5.panel.strip.team
+    color: {r: 0.5294118, g: 0.90588236, b: 0.67058825, a: 1}
+  - key: hud.ek5.panel.strip.ai
+    color: {r: 1, g: 0.36078432, b: 0.2901961, a: 1}
+  - key: hud.ek5.panel.strip.selected
     color: {r: 0.9607843, g: 0.8392157, b: 0.27450982, a: 1}
-  - key: hud.ek5.panel.strip.alert
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
+  - key: hud.ek5.panel.strip.neutral
+    color: {r: 0.6627451, g: 0.7019608, b: 0.69803923, a: 1}
   - key: hud.ek5.key.fill
     color: {r: 0.105882354, g: 0.12156863, b: 0.13333334, a: 1}
   - key: hud.ek5.key.edge
     color: {r: 0.35686275, g: 0.39215687, b: 0.4117647, a: 1}
-  - key: hud.ek5.cell.past
-    color: {r: 0.3647059, g: 0.40392157, b: 0.42352942, a: 1}
-  - key: hud.ek5.cell.current
-    color: {r: 0.9137255, g: 0.92941177, b: 0.92156863, a: 1}
-  - key: hud.ek5.cell.here
-    color: {r: 0.23137255, g: 0.43529412, b: 0.8156863, a: 1}
-  - key: hud.ek5.cell.next
-    color: {r: 0.43529412, g: 0.6509804, b: 1, a: 1}
-  - key: hud.ek5.cell.last
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
-  - key: hud.ek5.cell.currentLast
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
   - key: hud.ek5.go.fill.top
-    color: {r: 0.27450982, g: 0.8666667, b: 0.58431375, a: 1}
+    color: {r: 0.27058825, g: 0.85882354, b: 0.5803922, a: 1}
   - key: hud.ek5.go.fill.bottom
-    color: {r: 0.12156863, g: 0.65882355, b: 0.40784314, a: 1}
-  - key: hud.ek5.go.edge
-    color: {r: 0.05490196, g: 0.3529412, b: 0.21176471, a: 1}
-  - key: hud.ek5.go.glow
-    color: {r: 0.23921569, g: 0.8392157, b: 0.54901963, a: 0.45}
-  - key: hud.ek5.go.screw.color
-    color: {r: 0.05490196, g: 0.3529412, b: 0.21176471, a: 1}
+    color: {r: 0.13333334, g: 0.68235296, b: 0.42745098, a: 1}
   - key: hud.ek5.go.enter.edge
     color: {r: 0.023529412, g: 0.15294118, b: 0.101960786, a: 0.75}
   - key: hud.ek5.ink.ink
-    color: {r: 0.9137255, g: 0.92941177, b: 0.92156863, a: 1}
-  - key: hud.ek5.ink.mute
-    color: {r: 0.5411765, g: 0.58431375, b: 0.6039216, a: 1}
+    color: {r: 0.9529412, g: 0.92156863, b: 0.88235295, a: 1}
   - key: hud.ek5.ink.ink2
-    color: {r: 0.68235296, g: 0.72156864, b: 0.7372549, a: 1}
+    color: {r: 0.8509804, g: 0.827451, b: 0.78431374, a: 1}
+  - key: hud.ek5.ink.mute
+    color: {r: 0.6627451, g: 0.7019608, b: 0.69803923, a: 1}
   - key: hud.ek5.ink.off
-    color: {r: 0.3647059, g: 0.40392157, b: 0.42352942, a: 1}
+    color: {r: 0.41960785, g: 0.45490196, b: 0.4509804, a: 1}
   - key: hud.ek5.ink.go
     color: {r: 0.023529412, g: 0.15294118, b: 0.101960786, a: 1}
-  - key: hud.ek5.chip.yours.ink
-    color: {r: 0.23921569, g: 0.8392157, b: 0.54901963, a: 1}
-  - key: hud.ek5.chip.yours.fill
-    color: {r: 0.23921569, g: 0.8392157, b: 0.54901963, a: 0.12}
-  - key: hud.ek5.chip.machines.ink
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
-  - key: hud.ek5.chip.machines.fill
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 0.12}
-  - key: hud.ek5.chip.last.ink
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
-  - key: hud.ek5.chip.last.fill
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 0.22}
-  - key: hud.ek5.chip.over.ink
-    color: {r: 0.68235296, g: 0.72156864, b: 0.7372549, a: 1}
-  - key: hud.ek5.chip.over.fill
-    color: {r: 1, g: 1, b: 1, a: 0.05}
-  - key: hud.ek5.turn.digit.current
+  - key: hud.ek5.ink.ai
+    color: {r: 1, g: 0.47843137, b: 0.4117647, a: 1}
+  - key: hud.ek5.ink.ok
+    color: {r: 0.5294118, g: 0.90588236, b: 0.67058825, a: 1}
+  - key: hud.ek5.turn.now.fill
+    color: {r: 0.9529412, g: 0.92156863, b: 0.88235295, a: 1}
+  - key: hud.ek5.turn.now.ink
     color: {r: 0.078431375, g: 0.09411765, b: 0.101960786, a: 1}
-  - key: hud.ek5.turn.digit.currentLast
-    color: {r: 1, g: 1, b: 1, a: 1}
+  - key: hud.ek5.turn.next.fill
+    color: {r: 0.9529412, g: 0.92156863, b: 0.88235295, a: 0.07}
+  - key: hud.ek5.turn.next.ink
+    color: {r: 0.6627451, g: 0.7019608, b: 0.69803923, a: 1}
+  - key: hud.ek5.station.hit
+    color: {r: 1, g: 0.36078432, b: 0.2901961, a: 0.28}
+  - key: hud.ek5.station.broken
+    color: {r: 1, g: 0.36078432, b: 0.2901961, a: 0.55}
   - key: hud.ek5.badge.fill
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
-  - key: hud.ek5.order.fill
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
-  - key: hud.ek5.order.held
+    color: {r: 1, g: 0.36078432, b: 0.2901961, a: 1}
+  - key: hud.ek5.buttons.ink
+    color: {r: 0.8509804, g: 0.827451, b: 0.78431374, a: 1}
+  - key: hud.ek5.buttons.held
     color: {r: 0.9607843, g: 0.8392157, b: 0.27450982, a: 1}
   - key: hud.ek5.buttons.retreat.ink
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
+    color: {r: 1, g: 0.47843137, b: 0.4117647, a: 1}
   - key: hud.ek5.buttons.badge.ink
     color: {r: 1, g: 1, b: 1, a: 1}
-  - key: hud.ek5.buttons.orders.digit.ink
-    color: {r: 1, g: 1, b: 1, a: 1}
-  - key: hud.ek5.buttons.orders.digit.held
-    color: {r: 0.078431375, g: 0.09411765, b: 0.101960786, a: 1}
-  - key: hud.ek5.buttons.orders.heldInk
-    color: {r: 0.9607843, g: 0.8392157, b: 0.27450982, a: 1}
-  - key: hud.ek5.card.disc.fill
-    color: {r: 0.10980392, g: 0.62352943, b: 0.40784314, a: 1}
-  - key: hud.ek5.card.disc.edge
-    color: {r: 0.7254902, g: 0.74509805, b: 0.7529412, a: 1}
-  - key: hud.ek5.card.disc.letter.ink
-    color: {r: 1, g: 1, b: 1, a: 1}
+  - key: hud.ek5.card.portrait.edge
+    color: {r: 0.5294118, g: 0.90588236, b: 0.67058825, a: 1}
+  - key: hud.ek5.card.portrait.back
+    color: {r: 0.047058824, g: 0.06666667, b: 0.07058824, a: 1}
+  - key: hud.ek5.card.portrait.letter.ink
+    color: {r: 0.5294118, g: 0.90588236, b: 0.67058825, a: 1}
   - key: hud.ek5.card.load.ink
     color: {r: 0.9411765, g: 0.65882355, b: 0.1882353, a: 1}
-  - key: hud.ek5.card.pips.full
-    color: {r: 0.23921569, g: 0.8392157, b: 0.54901963, a: 1}
-  - key: hud.ek5.card.pips.lost
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
-  - key: hud.ek5.card.pips.wound
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 0.35}
-  - key: hud.ek5.card.rule.color
-    color: {r: 1, g: 1, b: 1, a: 0.12}
-  - key: hud.ek5.card.stamp.fill
-    color: {r: 0.09411765, g: 0.101960786, b: 0.10980392, a: 0.92}
-  - key: hud.ek5.card.stamp.edge
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
-  - key: hud.ek5.card.stamp.ink
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
-  - key: hud.ek5.card.row.fill
-    color: {r: 1, g: 1, b: 1, a: 0.035}
-  - key: hud.ek5.card.row.edge
-    color: {r: 1, g: 1, b: 1, a: 0.1}
-  - key: hud.ek5.card.row.on.fill
-    color: {r: 0.9607843, g: 0.8392157, b: 0.27450982, a: 0.16}
-  - key: hud.ek5.card.row.on.edge
+  - key: hud.ek5.card.box.fill
+    color: {r: 0.9529412, g: 0.92156863, b: 0.88235295, a: 0.075}
+  - key: hud.ek5.card.box.armed.fill
     color: {r: 0.9607843, g: 0.8392157, b: 0.27450982, a: 1}
-  - key: hud.ek5.card.row.off.edge
-    color: {r: 1, g: 1, b: 1, a: 0.13}
+  - key: hud.ek5.card.box.armed.ink
+    color: {r: 0.09019608, g: 0.08235294, b: 0.039215688, a: 1}
+  - key: hud.ek5.card.box.hover.fill
+    color: {r: 0.9529412, g: 0.92156863, b: 0.88235295, a: 0.17}
+  - key: hud.ek5.card.box.hover.edge
+    color: {r: 0.9529412, g: 0.92156863, b: 0.88235295, a: 1}
+  - key: hud.ek5.card.box.blocked.edge
+    color: {r: 0.6627451, g: 0.7019608, b: 0.69803923, a: 1}
+  - key: hud.ek5.card.stamp.ink
+    color: {r: 1, g: 0.36078432, b: 0.2901961, a: 1}
+  - key: hud.ek5.card.stamp.fill
+    color: {r: 0.078431375, g: 0.101960786, b: 0.10980392, a: 0.9}
+  - key: hud.ek5.card.stamp.edge
+    color: {r: 1, g: 0.36078432, b: 0.2901961, a: 1}
   - key: hud.ek5.card.icons.linearInk
-    color: {r: 0.68235296, g: 0.72156864, b: 0.7372549, a: 1}
-  - key: hud.ek5.card.icons.linearGround
-    color: {r: 0.19607843, g: 0.21568628, b: 0.22745098, a: 1}
-  - key: hud.ek5.card.icons.bolt.fill
-    color: {r: 1, g: 0.7882353, b: 0.15294118, a: 1}
-  - key: hud.ek5.card.icons.bolt.light
-    color: {r: 1, g: 0.87058824, b: 0.3529412, a: 1}
-  - key: hud.ek5.card.icons.bolt.dark
-    color: {r: 0.9843137, g: 0.74509805, b: 0.09019608, a: 1}
-  - key: hud.ek5.card.icons.brief.linearInk
     color: {r: 0.9411765, g: 0.65882355, b: 0.1882353, a: 1}
-  - key: hud.ek5.inspect.title.ai
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
-  - key: hud.ek5.inspect.title.ok
-    color: {r: 0.23921569, g: 0.8392157, b: 0.54901963, a: 1}
-  - key: hud.ek5.inspect.title.civ
-    color: {r: 0.3529412, g: 0.63529414, b: 0.9411765, a: 1}
-  - key: hud.ek5.inspect.health.pips.full
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
-  - key: hud.ek5.inspect.icons.wrench.linearInk
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
-  - key: hud.ek5.inspect.icons.wrench.linearGround
-    color: {r: 0.1882353, g: 0.20784314, b: 0.22352941, a: 1}
-  - key: hud.ek5.inspect.icons.civil.linearInk
-    color: {r: 0.3529412, g: 0.63529414, b: 0.9411765, a: 1}
-  - key: hud.ek5.inspect.icons.civil.linearGround
-    color: {r: 0.1882353, g: 0.20784314, b: 0.22352941, a: 1}
-  - key: hud.ek5.inspect.icons.arrow.linearInk
-    color: {r: 0.68235296, g: 0.72156864, b: 0.7372549, a: 1}
-  - key: hud.ek5.inspect.icons.arrow.linearGround
-    color: {r: 0.16862746, g: 0.1882353, b: 0.20392157, a: 1}
+  - key: hud.ek5.card.icons.linearGround
+    color: {r: 0.078431375, g: 0.101960786, b: 0.10980392, a: 1}
+  - key: hud.ek5.inspect.damage.ink
+    color: {r: 1, g: 0.47843137, b: 0.4117647, a: 1}
   - key: hud.ek5.inspect.icons.rowArrow.linearInk
-    color: {r: 0.9137255, g: 0.92941177, b: 0.92156863, a: 1}
+    color: {r: 0.8509804, g: 0.827451, b: 0.78431374, a: 1}
   - key: hud.ek5.inspect.icons.rowArrow.linearGround
-    color: {r: 0.16862746, g: 0.1882353, b: 0.20392157, a: 1}
-  - key: hud.ek5.undo.icon.linearInk
-    color: {r: 0.9137255, g: 0.92941177, b: 0.92156863, a: 1}
-  - key: hud.ek5.undo.icon.linearGround
-    color: {r: 0.18039216, g: 0.2, b: 0.21568628, a: 1}
+    color: {r: 0.078431375, g: 0.101960786, b: 0.10980392, a: 1}
+  - key: hud.ek5.machines.fill
+    color: {r: 0.09411765, g: 0.047058824, b: 0.043137256, a: 1}
+  - key: hud.ek5.machines.title.ink
+    color: {r: 1, g: 0.52156866, b: 0.4509804, a: 1}
+  - key: hud.ek5.machines.slice.now
+    color: {r: 1, g: 0.36078432, b: 0.2901961, a: 1}
+  - key: hud.ek5.machines.slice.done
+    color: {r: 0.9529412, g: 0.92156863, b: 0.88235295, a: 0.14}
+  - key: hud.ek5.machines.slice.next
+    color: {r: 1, g: 0.36078432, b: 0.2901961, a: 0.2}
   - key: hud.ek5.guide.ink
     color: {r: 0.9607843, g: 0.8392157, b: 0.27450982, a: 1}
   - key: hud.ek5.log.scroll.track
@@ -1310,9 +1302,9 @@ MonoBehaviour:
   - key: hud.ek5.log.scroll.thumb
     color: {r: 0.5411765, g: 0.58431375, b: 0.6039216, a: 1}
   - key: hud.ek5.confirm.title.ink
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
+    color: {r: 1, g: 0.36078432, b: 0.2901961, a: 1}
   - key: hud.ek5.event.ink
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
+    color: {r: 1, g: 0.36078432, b: 0.2901961, a: 1}
   - key: hud.ek5.outcomeDim.color
     color: {r: 0.019607844, g: 0.02745098, b: 0.03529412, a: 1}
   - key: hud.ek5.outcomeDim.glow.color
@@ -1326,33 +1318,29 @@ MonoBehaviour:
   - key: hud.ek5.result.stamp.lost.ink
     color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
   - key: hud.ek5.rules.legend.marks.linearGround
-    color: {r: 0.16862746, g: 0.1882353, b: 0.20392157, a: 1}
+    color: {r: 0.078431375, g: 0.101960786, b: 0.10980392, a: 1}
   - key: hud.ek5.rules.legend.marks.tile.floor
-    color: {r: 0.85490197, g: 0.8509804, b: 0.827451, a: 1}
+    color: {r: 0.49803922, g: 0.5372549, b: 0.5529412, a: 1}
   - key: hud.ek5.rules.legend.marks.move.fill
-    color: {r: 0.24313726, g: 0.4862745, b: 0.8784314, a: 0.16}
-  - key: hud.ek5.rules.legend.marks.move.hatch
-    color: {r: 0.23529412, g: 0.4862745, b: 0.8784314, a: 0.62}
+    color: {r: 0.43529412, g: 0.6509804, b: 1, a: 0.3}
   - key: hud.ek5.rules.legend.marks.move.edge
-    color: {r: 0.18431373, g: 0.40392157, b: 0.77254903, a: 0.87}
+    color: {r: 0.43529412, g: 0.6509804, b: 1, a: 1}
   - key: hud.ek5.rules.legend.marks.target.edge
-    color: {r: 0.12941177, g: 0.72156864, b: 0.4, a: 1}
+    color: {r: 0.5294118, g: 0.90588236, b: 0.67058825, a: 1}
   - key: hud.ek5.rules.legend.marks.hit.fill
-    color: {r: 0.8392157, g: 0.22745098, b: 0.16078432, a: 0.12}
-  - key: hud.ek5.rules.legend.marks.hit.hatch
-    color: {r: 0.83137256, g: 0.22352941, b: 0.16862746, a: 0.65}
+    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 0.3}
   - key: hud.ek5.rules.legend.marks.hit.edge
-    color: {r: 0.76862746, g: 0.18431373, b: 0.13333334, a: 1}
+    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
   - key: hud.ek5.rules.legend.marks.arrival.fill
     color: {r: 0.8509804, g: 0.2509804, b: 0.14901961, a: 0.08}
   - key: hud.ek5.rules.legend.marks.arrival.edge
     color: {r: 0.76862746, g: 0.18431373, b: 0.13333334, a: 1}
   - key: hud.ek5.rules.legend.marks.wake.ring
-    color: {r: 0.78431374, g: 0.4, b: 0.30588236, a: 1}
-  - key: hud.ek5.rules.legend.marks.wake.dot
-    color: {r: 0.8392157, g: 0.23921569, b: 0.1764706, a: 1}
-  - key: hud.ek5.rules.legend.marks.wake.needle
-    color: {r: 0.23529412, g: 0.22745098, b: 0.20784314, a: 1}
+    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
+  - key: hud.ek5.rules.legend.marks.wake.fill
+    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 0.2}
+  - key: hud.ek5.rules.legend.marks.wake.ghost
+    color: {r: 0.8509804, g: 0.16470589, b: 0.13333334, a: 0.7}
   - key: hud.ek5.rules.legend.marks.channel.edge
     color: {r: 0.8509804, g: 0.7294118, b: 0.32941177, a: 1}
   - key: hud.ek5.rules.legend.marks.channel.tick
@@ -1363,6 +1351,8 @@ MonoBehaviour:
     color: {r: 0.8784314, g: 0.5294118, b: 0.20784314, a: 1}
   - key: hud.ek5.rules.legend.marks.channel.pipe
     color: {r: 0.50980395, g: 0.5254902, b: 0.49803922, a: 1}
+  - key: hud.ek5.rules.legend.marks.arrow.notch
+    color: {r: 0.95686275, g: 0.627451, b: 0.56078434, a: 1}
   - key: hud.ek5.rules.legend.marks.arrow.repair.color
     color: {r: 0.76862746, g: 0.42352942, b: 0.3372549, a: 1}
   - key: hud.ek5.pause.curtain
@@ -1372,7 +1362,7 @@ MonoBehaviour:
   - key: hud.ek5.radio.team
     color: {r: 0.5294118, g: 0.90588236, b: 0.67058825, a: 1}
   - key: hud.ek5.radio.machine
-    color: {r: 0.9372549, g: 0.29411766, b: 0.23529412, a: 1}
+    color: {r: 1, g: 0.36078432, b: 0.2901961, a: 1}
   - key: hud.ek5.radio.ink
     color: {r: 0.9529412, g: 0.92156863, b: 0.88235295, a: 1}
   - key: hud.ek5.radio.ground
@@ -1383,6 +1373,26 @@ MonoBehaviour:
     color: {r: 1, g: 0.6, b: 0.18039216, a: 1}
   - key: hud.ek5.cue.worldColor
     color: {r: 1, g: 0.47843137, b: 0.10980392, a: 1}
+  - key: hud.ek5.pips.team
+    color: {r: 0.5294118, g: 0.90588236, b: 0.67058825, a: 1}
+  - key: hud.ek5.pips.ai
+    color: {r: 1, g: 0.36078432, b: 0.2901961, a: 1}
+  - key: hud.ek5.pips.empty
+    color: {r: 0.9529412, g: 0.92156863, b: 0.88235295, a: 0.26}
+  - key: hud.ek5.pips.going
+    color: {r: 1, g: 0.36078432, b: 0.2901961, a: 1}
+  - key: hud.ek5.pips.goingBack
+    color: {r: 0.3529412, g: 0.11372549, b: 0.09411765, a: 1}
+  - key: hud.ek5.pips.shield
+    color: {r: 0.84313726, g: 0.87058824, b: 0.8745098, a: 1}
+  - key: hud.ek5.phase.yours
+    color: {r: 0.5294118, g: 0.90588236, b: 0.67058825, a: 1}
+  - key: hud.ek5.phase.machines
+    color: {r: 1, g: 0.36078432, b: 0.2901961, a: 1}
+  - key: hud.ek5.phase.band.fill
+    color: {r: 0.050980393, g: 0.05882353, b: 0.0627451, a: 0.98}
+  - key: hud.ek5.divider.color
+    color: {r: 0.9529412, g: 0.92156863, b: 0.88235295, a: 0.14}
   numbers:
   - key: 'camera.eulerDeg[0]'
     value: 45
@@ -1417,7 +1427,7 @@ MonoBehaviour:
   - key: 'camera.framing.boardCenterAt1080[1]'
     value: 532
   - key: light.key.intensity
-    value: 0.7321
+    value: 0.541
   - key: light.key.shadowStrength
     value: 1
   - key: 'light.key.dir[0]'
@@ -1469,11 +1479,11 @@ MonoBehaviour:
   - key: 'light.top.dir[2]'
     value: 0
   - key: light.top.urpI
-    value: 133.69
+    value: 73.5
   - key: light.top.outerDeg
-    value: 57.3
+    value: 34.4
   - key: light.top.innerDeg
-    value: 56.8
+    value: 34
   - key: light.top.rangeM
     value: 80
   - key: light.top.shadows
@@ -1499,7 +1509,9 @@ MonoBehaviour:
   - key: light.ambient.gradientEnvK
     value: 0.35
   - key: light.ambient.probeSource.hemiIntensityThree
-    value: 0.5
+    value: 0.62
+  - key: light.ambient.probeSource.roomenvScale
+    value: 1.1
   - key: light.ambient.intensity
     value: 1
   - key: light.ambient.reflectionIntensity
@@ -1830,6 +1842,8 @@ MonoBehaviour:
     value: 0.64
   - key: 'materials3d.replicator.footprint[1]'
     value: 0.62
+  - key: marks.floor.pathShadeAlpha
+    value: 0.55
   - key: marks.move.fillAlpha
     value: 0.16
   - key: marks.move.hatchAlpha
@@ -2244,16 +2258,50 @@ MonoBehaviour:
     value: 24
   - key: intents.ek5.canvasOrder
     value: 9
-  - key: intents.ek5.attack.under.width
-    value: 10
-  - key: intents.ek5.attack.underAlpha
-    value: 0.92
-  - key: intents.ek5.attack.line.width
-    value: 5.5
+  - key: 'intents.ek5.attack.halfPx[0]'
+    value: 5.4
+  - key: 'intents.ek5.attack.halfPx[1]'
+    value: 12
   - key: intents.ek5.attack.headPx
-    value: 22
-  - key: intents.ek5.attack.headLeadPx
-    value: 11
+    value: 28
+  - key: intents.ek5.attack.headHalfPx
+    value: 17.5
+  - key: intents.ek5.attack.headEdgePx
+    value: 4
+  - key: intents.ek5.attack.trimStartPx
+    value: 50
+  - key: intents.ek5.attack.trimEndPx
+    value: 50
+  - key: 'intents.ek5.attack.flatScale[0]'
+    value: 0.68
+  - key: 'intents.ek5.attack.flatScale[1]'
+    value: 0.8
+  - key: intents.ek5.attack.pointHeight
+    value: 0.61
+  - key: intents.ek5.attack.minPx
+    value: 40
+  - key: 'intents.ek5.push.halfPx[0]'
+    value: 6
+  - key: 'intents.ek5.push.halfPx[1]'
+    value: 14
+  - key: intents.ek5.push.headPx
+    value: 28
+  - key: intents.ek5.push.headHalfPx
+    value: 17.5
+  - key: intents.ek5.push.headEdgePx
+    value: 4
+  - key: intents.ek5.push.trimStartPx
+    value: 24
+  - key: intents.ek5.push.trimEndPx
+    value: 20
+  - key: 'intents.ek5.push.flatScale[0]'
+    value: 0.68
+  - key: 'intents.ek5.push.flatScale[1]'
+    value: 0.8
+  - key: intents.ek5.push.pointHeight
+    value: 0.61
+  - key: intents.ek5.push.minPx
+    value: 52
   - key: intents.ek5.shield.under.width
     value: 10
   - key: intents.ek5.shield.underAlpha
@@ -2297,7 +2345,7 @@ MonoBehaviour:
   - key: intents.ek5.curve.drone
     value: 0.5
   - key: intents.ek5.curve.mortar
-    value: 1.3
+    value: 2.4
   - key: intents.ek5.curve.other
     value: 0
   - key: intents.ek5.fadedAlpha
@@ -2461,15 +2509,15 @@ MonoBehaviour:
   - key: labels.ek5.place.pipLeadPx
     value: 8
   - key: labels.ek5.order.boxPx
-    value: 32
+    value: 44
   - key: labels.ek5.order.frame.width
     value: 2.2
   - key: labels.ek5.order.framePathInsetPx
     value: 1
   - key: labels.ek5.order.fontPx
-    value: 20
+    value: 25
   - key: labels.ek5.order.baselinePx
-    value: 7
+    value: 9
   - key: labels.ek5.order.shadowMarginPx
     value: 16
   - key: labels.ek5.order.glowBlurPx
@@ -2499,27 +2547,43 @@ MonoBehaviour:
   - key: labels.ek5.order.labelGapPx
     value: 5
   - key: 'labels.ek5.damage.boxPx[0]'
-    value: 50
+    value: 78
   - key: 'labels.ek5.damage.boxPx[1]'
-    value: 34
+    value: 56
   - key: 'labels.ek5.damage.offsetPx[0]'
-    value: 60
+    value: 0
   - key: 'labels.ek5.damage.offsetPx[1]'
-    value: 19
+    value: 27
   - key: labels.ek5.damage.edge.width
     value: 2.4
   - key: labels.ek5.damage.edgePathInsetPx
     value: 1
   - key: labels.ek5.damage.fontPx
-    value: 22
+    value: 40
   - key: labels.ek5.damage.baselinePx
-    value: 8
+    value: 15
   - key: labels.ek5.damage.glowBlurPx
     value: 14
   - key: labels.ek5.damage.glowMarginPx
     value: 28
   - key: labels.ek5.damage.glowLinearK
     value: 0.75
+  - key: labels.ek5.damage.framePx
+    value: 3
+  - key: labels.ek5.damage.seconds
+    value: 1.05
+  - key: labels.ek5.damage.popSeconds
+    value: 0.09
+  - key: labels.ek5.damage.settleSeconds
+    value: 0.2
+  - key: labels.ek5.damage.fadeSeconds
+    value: 0.25
+  - key: labels.ek5.damage.start
+    value: 0.4
+  - key: labels.ek5.damage.peak
+    value: 1.28
+  - key: labels.ek5.damage.risePx
+    value: 26
   - key: labels.ek5.guide.heightPx
     value: 32
   - key: labels.ek5.guide.padPx
@@ -2539,31 +2603,61 @@ MonoBehaviour:
   - key: 'labels.ek5.anchors.pawnPx[1]'
     value: 26
   - key: 'labels.ek5.anchors.machinePx[0]'
-    value: 20
+    value: 0
   - key: 'labels.ek5.anchors.machinePx[1]'
-    value: 26
+    value: 7
   - key: 'labels.ek5.anchors.buildingPx[0]'
     value: 0
   - key: 'labels.ek5.anchors.buildingPx[1]'
-    value: 16
+    value: 22
   - key: labels.ek5.anchors.pawnHeight
     value: 1.2
   - key: labels.ek5.anchors.dogHeight
     value: 0.72
   - key: labels.ek5.anchors.robotHeight
-    value: 1.3
+    value: 1.34
   - key: labels.ek5.anchors.droneHeight
     value: 1.18
   - key: labels.ek5.anchors.armoredDroneHeight
     value: 1.2
   - key: labels.ek5.anchors.mortarHeight
-    value: 0.95
+    value: 1.09
+  - key: labels.ek5.anchors.copierHeight
+    value: 1.26
+  - key: labels.ek5.anchors.assemblerHeight
+    value: 1.17
   - key: labels.ek5.anchors.machineHeight
     value: 1.05
   - key: labels.ek5.anchors.civilHeight
     value: 1.2
   - key: labels.ek5.anchors.damageHeight
     value: 1.1
+  - key: labels.ek5.unit.heightPx
+    value: 44
+  - key: labels.ek5.unit.fillAlpha
+    value: 0.985
+  - key: labels.ek5.unit.pipPx
+    value: 18
+  - key: labels.ek5.unit.pipGapPx
+    value: 5
+  - key: labels.ek5.unit.pipStrokePx
+    value: 2.5
+  - key: labels.ek5.unit.padPx
+    value: 10
+  - key: labels.ek5.unit.tailPx
+    value: 8
+  - key: labels.ek5.unit.linePx
+    value: 5
+  - key: 'labels.ek5.unit.armorPx[0]'
+    value: 17
+  - key: 'labels.ek5.unit.armorPx[1]'
+    value: 22
+  - key: labels.ek5.unit.armorWidthPx
+    value: 25
+  - key: labels.ek5.unit.loadPx
+    value: 22
+  - key: labels.ek5.unit.loadWidthPx
+    value: 30
   - key: 'layout1080.rail[0]'
     value: 0
   - key: 'layout1080.rail[1]'
@@ -3556,12 +3650,36 @@ MonoBehaviour:
     value: 0.9
   - key: 'ruleObjects.light.fuse.at[2]'
     value: 0.12
+  - key: fx.aimSeconds
+    value: 0.2
+  - key: fx.laserSeconds
+    value: 0.45
+  - key: fx.crouchSeconds
+    value: 0.3
+  - key: fx.warnSeconds
+    value: 0.9
+  - key: fx.mortarSeconds
+    value: 0.95
+  - key: fx.tossSeconds
+    value: 0.3
+  - key: fx.tossPerTile
+    value: 0.11
+  - key: fx.tossHeight
+    value: 0.75
+  - key: fx.shakeScale
+    value: 1
   - key: pieceState.machine.normal
     value: 1.4
   - key: pieceState.machine.active
     value: 2.6
   - key: pieceState.machine.doneSmoothness
     value: 0.4
+  - key: pieceState.machine.hoverAmplitude
+    value: 0.018
+  - key: pieceState.machine.hoverSpeed
+    value: 2.6
+  - key: pieceState.machine.rotorRadPerSec
+    value: 34
   - key: pieceState.pawn.doneBandMetallic
     value: 0.4
   - key: pieceState.pawn.doneBandSmoothness
@@ -3760,6 +3878,18 @@ MonoBehaviour:
     value: 0.18
   - key: board.envK
     value: 0.4
+  - key: board.kitTint.default
+    value: 0.5
+  - key: board.kitTint.regions.QUORUM
+    value: 0.75
+  - key: board.kitTint.regions.EMBER
+    value: 0.75
+  - key: board.kitTint.regions.PARAGON
+    value: 0.75
+  - key: board.kitTint.regions.VERITY
+    value: 0.75
+  - key: board.kitTint.regions.WAYPOINT
+    value: 0.42
   - key: board.labels.sizeUnits
     value: 0.25
   - key: board.side.metallic
@@ -3828,18 +3958,40 @@ MonoBehaviour:
     value: 0
   - key: board.edgeStrip.envK
     value: 1
+  - key: zeminHalesi.y
+    value: 0.003
+  - key: zeminHalesi.ekip.boy
+    value: 1.5
+  - key: zeminHalesi.ekip.guc
+    value: 0.3
+  - key: zeminHalesi.makine.boy
+    value: 1.5
+  - key: zeminHalesi.makine.guc
+    value: 0.42
+  - key: zeminHalesi.makineSirada.boy
+    value: 1.5
+  - key: zeminHalesi.makineSirada.guc
+    value: 0.85
+  - key: zeminHalesi.kopyaDolabi.boy
+    value: 2.3
+  - key: zeminHalesi.kopyaDolabi.guc
+    value: 0.55
+  - key: zeminHalesi.istasyon.boy
+    value: 1.9
+  - key: zeminHalesi.istasyon.guc
+    value: 0.2
   - key: post.exposureEV
     value: 0.648
   - key: post.bloom.intensity
-    value: 0.32
+    value: 0.52
   - key: post.bloom.threshold
     value: 1
   - key: post.bloom.scatter
-    value: 0.55
+    value: 0.62
   - key: post.ssao.radius
     value: 0.3
   - key: post.ssao.intensity
-    value: 1
+    value: 1.05
   - key: post.ssao.afterOpaque
     value: 1
   - key: post.ssao.directLightingStrength
@@ -4683,47 +4835,19 @@ MonoBehaviour:
   - key: kitPages.ek5.ruleLabel.iconHalfPx
     value: 7
   - key: hud.ek5.panel.radiusPx
-    value: 6
-  - key: hud.ek5.panel.edge.width
-    value: 1.5
-  - key: hud.ek5.panel.edgeSel.width
-    value: 2.6
-  - key: hud.ek5.panel.edgePathInsetPx
-    value: 0.75
-  - key: hud.ek5.panel.edgeLinearK
-    value: 1.6
-  - key: hud.ek5.panel.edgeSelLinearK
-    value: 2.4
-  - key: hud.ek5.panel.highlightPx
-    value: 1
-  - key: hud.ek5.panel.highlightInsetPx
-    value: 6
-  - key: hud.ek5.panel.highlightYPx
-    value: 2.5
+    value: 0
+  - key: hud.ek5.panel.fillAlpha
+    value: 0.985
   - key: hud.ek5.panel.shadowBlurPx
-    value: 16
+    value: 30
   - key: hud.ek5.panel.shadowOffsetYPx
-    value: 5
+    value: 10
   - key: hud.ek5.panel.shadowLinearK
     value: 2.2
-  - key: hud.ek5.panel.screw.radiusPx
-    value: 3.6
-  - key: hud.ek5.panel.screw.insetPx
-    value: 9
-  - key: hud.ek5.panel.screw.slotWidthPx
-    value: 1.2
-  - key: 'hud.ek5.panel.screw.slotHalfPx[0]'
+  - key: hud.ek5.panel.edgeSel.width
     value: 2.6
-  - key: 'hud.ek5.panel.screw.slotHalfPx[1]'
-    value: 1.2
-  - key: hud.ek5.panel.screw.linearK
-    value: 1.3
   - key: hud.ek5.panel.strip.widthPx
     value: 5
-  - key: hud.ek5.panel.strip.insetYPx
-    value: 8
-  - key: hud.ek5.panel.strip.linearK
-    value: 1.5
   - key: hud.ek5.key.radiusPx
     value: 3
   - key: hud.ek5.key.edge.width
@@ -4732,36 +4856,6 @@ MonoBehaviour:
     value: 0.6
   - key: hud.ek5.key.edgeLinearK
     value: 1.2
-  - key: hud.ek5.cell.radiusPx
-    value: 3
-  - key: hud.ek5.cell.past.width
-    value: 1.5
-  - key: hud.ek5.cell.next.width
-    value: 2
-  - key: hud.ek5.cell.last.width
-    value: 2
-  - key: 'hud.ek5.cell.dashPx[0]'
-    value: 5
-  - key: 'hud.ek5.cell.dashPx[1]'
-    value: 4
-  - key: hud.ek5.cell.linearK
-    value: 1.4
-  - key: hud.ek5.cell.markLinearK
-    value: 1.55
-  - key: hud.ek5.go.radiusPx
-    value: 7
-  - key: hud.ek5.go.edge.width
-    value: 2
-  - key: hud.ek5.go.edgePathInsetPx
-    value: 1
-  - key: hud.ek5.go.edgeLinearK
-    value: 1.6
-  - key: hud.ek5.go.glowBlurPx
-    value: 22
-  - key: hud.ek5.go.glowLinearK
-    value: 1.8
-  - key: hud.ek5.go.screw.linearK
-    value: 0.7
   - key: hud.ek5.go.enter.edgeWidthPx
     value: 1.6
   - key: hud.ek5.go.enter.linearK
@@ -4780,171 +4874,147 @@ MonoBehaviour:
     value: -0.05
   - key: hud.ek5.text.weightNormal.LfBold
     value: -0.05
-  - key: hud.ek5.chip.radiusPx
-    value: 4
-  - key: hud.ek5.chip.edgeWidthPx
-    value: 1.5
-  - key: hud.ek5.chip.edgePathInsetPx
-    value: 0.75
-  - key: hud.ek5.chip.edgeLinearK
-    value: 1.4
-  - key: hud.ek5.chip.markXPx
-    value: 18
-  - key: hud.ek5.chip.markYPx
-    value: 15
-  - key: hud.ek5.chip.markPx
-    value: 10
-  - key: hud.ek5.chip.markLinearK
-    value: 1.4
+  - key: hud.ek5.text.weightNormal.LfMedium
+    value: -0.1
+  - key: hud.ek5.text.weightNormal.LfExtraBold
+    value: -0.05
+  - key: hud.ek5.text.weightNormal.PlexMonoBold
+    value: -0.05
   - key: 'hud.ek5.turn.atPx[0]'
     value: 16
   - key: 'hud.ek5.turn.atPx[1]'
-    value: 16
-  - key: hud.ek5.turn.heightPx
-    value: 116
-  - key: hud.ek5.turn.minWidthPx
-    value: 250
-  - key: hud.ek5.turn.cellsXPx
-    value: 108
-  - key: hud.ek5.turn.cellsYPx
-    value: 70
-  - key: hud.ek5.turn.padRightPx
-    value: 14
-  - key: hud.ek5.turn.stepPx
-    value: 31
-  - key: hud.ek5.turn.stepManyPx
-    value: 26
-  - key: hud.ek5.turn.manyAbove
-    value: 8
-  - key: hud.ek5.turn.gapPx
-    value: 5
+    value: 22
+  - key: 'hud.ek5.turn.sizePx[0]'
+    value: 420
+  - key: 'hud.ek5.turn.sizePx[1]'
+    value: 106
   - key: hud.ek5.turn.label.xPx
-    value: 20
+    value: 27
   - key: hud.ek5.turn.label.baselinePx
-    value: 34
+    value: 27
   - key: 'hud.ek5.turn.label.font[1]'
     value: 600
   - key: 'hud.ek5.turn.label.font[2]'
-    value: 14
+    value: 16
   - key: 'hud.ek5.turn.label.font[3]'
-    value: 2
+    value: 2.6
   - key: hud.ek5.turn.number.xPx
-    value: 20
+    value: 27
   - key: hud.ek5.turn.number.baselinePx
-    value: 96
+    value: 88
   - key: hud.ek5.turn.number.maxWidthPx
-    value: 82
+    value: 84
   - key: 'hud.ek5.turn.number.font[1]'
     value: 600
   - key: 'hud.ek5.turn.number.font[2]'
-    value: 34
+    value: 66
   - key: 'hud.ek5.turn.number.font[3]'
     value: 0
-  - key: hud.ek5.turn.digit.baselinePx
-    value: 5
-  - key: 'hud.ek5.turn.digit.font[1]'
-    value: 600
-  - key: 'hud.ek5.turn.digit.font[2]'
-    value: 15
-  - key: 'hud.ek5.turn.digit.font[3]'
+  - key: hud.ek5.turn.phase.xPx
+    value: 117
+  - key: hud.ek5.turn.phase.baselinePx
+    value: 40
+  - key: 'hud.ek5.turn.phase.font[1]'
+    value: 700
+  - key: 'hud.ek5.turn.phase.font[2]'
+    value: 25
+  - key: 'hud.ek5.turn.phase.font[3]'
     value: 0
-  - key: hud.ek5.turn.chip.rightPx
-    value: 16
-  - key: hud.ek5.turn.chip.yPx
-    value: 14
-  - key: hud.ek5.turn.chip.heightPx
-    value: 30
-  - key: hud.ek5.turn.chip.padPx
-    value: 44
-  - key: hud.ek5.turn.chip.textXPx
-    value: 32
-  - key: hud.ek5.turn.chip.baselinePx
-    value: 21
-  - key: 'hud.ek5.turn.chip.font[1]'
+  - key: hud.ek5.turn.box.xPx
+    value: 117
+  - key: hud.ek5.turn.box.yPx
+    value: 56
+  - key: 'hud.ek5.turn.box.sizePx[0]'
+    value: 53
+  - key: 'hud.ek5.turn.box.sizePx[1]'
+    value: 36
+  - key: hud.ek5.turn.box.gapPx
+    value: 6
+  - key: hud.ek5.turn.box.baselinePx
+    value: 25
+  - key: 'hud.ek5.turn.box.font[1]'
     value: 600
-  - key: 'hud.ek5.turn.chip.font[2]'
-    value: 15
-  - key: 'hud.ek5.turn.chip.font[3]'
-    value: 1.5
-  - key: hud.ek5.turn.mark.insetPx
-    value: 2
-  - key: hud.ek5.turn.mark.gapPx
-    value: 3
-  - key: hud.ek5.turn.mark.heightPx
-    value: 3.5
-  - key: hud.ek5.turn.mark.heightCurrentPx
-    value: 5
-  - key: hud.ek5.turn.mark.pastAlpha
-    value: 0.4
+  - key: 'hud.ek5.turn.box.font[2]'
+    value: 18
+  - key: 'hud.ek5.turn.box.font[3]'
+    value: 0
+  - key: hud.ek5.turn.event.fillAlpha
+    value: 0.26
+  - key: hud.ek5.turn.event.inkLight
+    value: 0.78
+  - key: hud.ek5.turn.event.barPx
+    value: 4
+  - key: hud.ek5.turn.event.iconPx
+    value: 22
+  - key: hud.ek5.turn.event.iconXPx
+    value: 18.5
+  - key: hud.ek5.turn.event.digitXPx
+    value: 40
   - key: 'hud.ek5.station.atPx[0]'
     value: 16
   - key: 'hud.ek5.station.atPx[1]'
-    value: 140
-  - key: hud.ek5.station.widthPx
-    value: 280
-  - key: hud.ek5.station.heightPx
-    value: 82
-  - key: hud.ek5.station.xPx
-    value: 20
-  - key: hud.ek5.station.label.baselinePx
-    value: 30
-  - key: 'hud.ek5.station.label.font[1]'
-    value: 600
-  - key: 'hud.ek5.station.label.font[2]'
-    value: 14
-  - key: 'hud.ek5.station.label.font[3]'
-    value: 1
-  - key: hud.ek5.station.icon.xPx
-    value: 3
-  - key: hud.ek5.station.icon.yPx
-    value: 45
-  - key: hud.ek5.station.icon.sizePx
-    value: 20
-  - key: hud.ek5.station.pipsXPx
-    value: 31
-  - key: hud.ek5.station.pipYPx
-    value: 50
+    value: 136
+  - key: 'hud.ek5.station.sizePx[0]'
+    value: 420
+  - key: 'hud.ek5.station.sizePx[1]'
+    value: 70
+  - key: hud.ek5.station.leftPx
+    value: 23
+  - key: hud.ek5.station.rightPx
+    value: 16
+  - key: hud.ek5.station.iconPx
+    value: 40
+  - key: hud.ek5.station.iconYPx
+    value: 15
+  - key: hud.ek5.station.iconGapPx
+    value: 9
   - key: hud.ek5.station.pipPx
-    value: 11
-  - key: hud.ek5.station.pipGapPx
-    value: 3
-  - key: hud.ek5.station.gapPx
-    value: 12
+    value: 17
+  - key: hud.ek5.station.pipYPx
+    value: 26
+  - key: hud.ek5.station.minGapPx
+    value: 25
+  - key: hud.ek5.station.hitPadPx
+    value: 6
+  - key: hud.ek5.station.hitS
+    value: 0.6
   - key: hud.ek5.badge.linearK
     value: 1.8
-  - key: 'hud.ek5.buttons.log.atPx[0]'
-    value: 1504
-  - key: 'hud.ek5.buttons.log.atPx[1]'
+  - key: hud.ek5.buttons.rightPx
     value: 16
-  - key: 'hud.ek5.buttons.log.sizePx[0]'
-    value: 124
-  - key: 'hud.ek5.buttons.log.sizePx[1]'
-    value: 50
-  - key: 'hud.ek5.buttons.rules.atPx[0]'
-    value: 1636
-  - key: 'hud.ek5.buttons.rules.atPx[1]'
-    value: 16
-  - key: 'hud.ek5.buttons.rules.sizePx[0]'
-    value: 138
-  - key: 'hud.ek5.buttons.rules.sizePx[1]'
-    value: 50
-  - key: 'hud.ek5.buttons.retreat.atPx[0]'
-    value: 1782
-  - key: 'hud.ek5.buttons.retreat.atPx[1]'
-    value: 16
-  - key: 'hud.ek5.buttons.retreat.sizePx[0]'
-    value: 122
-  - key: 'hud.ek5.buttons.retreat.sizePx[1]'
-    value: 50
-  - key: hud.ek5.buttons.label.xPx
-    value: 14
+  - key: hud.ek5.buttons.yPx
+    value: 22
+  - key: 'hud.ek5.buttons.sizePx[0]'
+    value: 84
+  - key: 'hud.ek5.buttons.sizePx[1]'
+    value: 84
+  - key: hud.ek5.buttons.gapPx
+    value: 8
+  - key: hud.ek5.buttons.icon.yPx
+    value: 13
+  - key: hud.ek5.buttons.icon.sizePx
+    value: 34
   - key: hud.ek5.buttons.label.baselinePx
-    value: 32
+    value: 67
+  - key: hud.ek5.buttons.label.maxPx
+    value: 80
   - key: 'hud.ek5.buttons.label.font[1]'
-    value: 700
+    value: 600
   - key: 'hud.ek5.buttons.label.font[2]'
     value: 15
   - key: 'hud.ek5.buttons.label.font[3]'
+    value: 0
+  - key: hud.ek5.buttons.badge.sizePx
+    value: 26
+  - key: hud.ek5.buttons.badge.overPx
+    value: 8
+  - key: hud.ek5.buttons.badge.baselinePx
+    value: 18
+  - key: 'hud.ek5.buttons.badge.font[1]'
+    value: 700
+  - key: 'hud.ek5.buttons.badge.font[2]'
+    value: 15
+  - key: 'hud.ek5.buttons.badge.font[3]'
     value: 0
   - key: hud.ek5.buttons.key.rightPx
     value: 36
@@ -4964,296 +5034,186 @@ MonoBehaviour:
     value: 14
   - key: 'hud.ek5.buttons.key.font[3]'
     value: 0
-  - key: hud.ek5.buttons.badge.rightPx
-    value: 6
-  - key: hud.ek5.buttons.badge.yPx
-    value: 4
-  - key: hud.ek5.buttons.badge.radiusPx
-    value: 11
-  - key: hud.ek5.buttons.badge.baselinePx
-    value: 9
-  - key: 'hud.ek5.buttons.badge.font[1]'
-    value: 700
-  - key: 'hud.ek5.buttons.badge.font[2]'
-    value: 14
-  - key: 'hud.ek5.buttons.badge.font[3]'
-    value: 0
-  - key: 'hud.ek5.buttons.orders.atPx[0]'
-    value: 1708
-  - key: 'hud.ek5.buttons.orders.atPx[1]'
-    value: 76
-  - key: 'hud.ek5.buttons.orders.sizePx[0]'
-    value: 196
-  - key: 'hud.ek5.buttons.orders.sizePx[1]'
-    value: 46
-  - key: 'hud.ek5.buttons.orders.mark.atPx[0]'
-    value: 14
-  - key: 'hud.ek5.buttons.orders.mark.atPx[1]'
-    value: 13
-  - key: hud.ek5.buttons.orders.mark.sizePx
-    value: 20
-  - key: hud.ek5.buttons.orders.digit.baselinePx
-    value: 29
-  - key: 'hud.ek5.buttons.orders.digit.font[1]'
-    value: 600
-  - key: 'hud.ek5.buttons.orders.digit.font[2]'
-    value: 15
-  - key: 'hud.ek5.buttons.orders.digit.font[3]'
-    value: 0
-  - key: hud.ek5.buttons.orders.label.xPx
-    value: 46
-  - key: hud.ek5.buttons.orders.label.baselinePx
-    value: 30
-  - key: 'hud.ek5.buttons.orders.label.font[1]'
-    value: 600
-  - key: 'hud.ek5.buttons.orders.label.font[2]'
-    value: 16
-  - key: 'hud.ek5.buttons.orders.label.font[3]'
-    value: 2
-  - key: hud.ek5.buttons.orders.key.rightPx
-    value: 52
-  - key: hud.ek5.buttons.orders.key.yPx
-    value: 11
   - key: 'hud.ek5.card.atPx[0]'
     value: 16
   - key: 'hud.ek5.card.atPx[1]'
     value: 16
-  - key: hud.ek5.card.widthPx
-    value: 380
-  - key: hud.ek5.card.headPx
-    value: 124
-  - key: hud.ek5.card.footPx
+  - key: hud.ek5.card.baseWidthPx
+    value: 198
+  - key: hud.ek5.card.heightPx
+    value: 206
+  - key: hud.ek5.card.minBoxes
+    value: 3
+  - key: hud.ek5.card.maxBoxes
     value: 4
-  - key: 'hud.ek5.card.disc.centerPx[0]'
-    value: 40
-  - key: 'hud.ek5.card.disc.centerPx[1]'
-    value: 42
-  - key: hud.ek5.card.disc.radiusPx
-    value: 23
-  - key: hud.ek5.card.disc.edge.width
-    value: 2.5
-  - key: hud.ek5.card.disc.linearK
-    value: 1.6
-  - key: hud.ek5.card.disc.letter.baselinePx
-    value: 52
-  - key: 'hud.ek5.card.disc.letter.font[1]'
+  - key: hud.ek5.card.portrait.xPx
+    value: 19
+  - key: hud.ek5.card.portrait.yPx
+    value: 14
+  - key: 'hud.ek5.card.portrait.sizePx[0]'
+    value: 150
+  - key: 'hud.ek5.card.portrait.sizePx[1]'
+    value: 178
+  - key: hud.ek5.card.portrait.edge.width
+    value: 2
+  - key: hud.ek5.card.portrait.edgeAlpha
+    value: 0.55
+  - key: hud.ek5.card.portrait.letter.baselinePx
+    value: 116
+  - key: 'hud.ek5.card.portrait.letter.font[1]'
     value: 700
-  - key: 'hud.ek5.card.disc.letter.font[2]'
-    value: 26.45
-  - key: 'hud.ek5.card.disc.letter.font[3]'
+  - key: 'hud.ek5.card.portrait.letter.font[2]'
+    value: 76
+  - key: 'hud.ek5.card.portrait.letter.font[3]'
     value: 0
   - key: hud.ek5.card.name.xPx
-    value: 76
+    value: 187
   - key: hud.ek5.card.name.baselinePx
-    value: 40
-  - key: hud.ek5.card.name.maxWidthPx
-    value: 254
+    value: 42
+  - key: hud.ek5.card.name.gapPx
+    value: 16
   - key: 'hud.ek5.card.name.font[1]'
     value: 700
   - key: 'hud.ek5.card.name.font[2]'
-    value: 24
+    value: 31
   - key: 'hud.ek5.card.name.font[3]'
     value: 0
   - key: hud.ek5.card.role.xPx
-    value: 76
-  - key: hud.ek5.card.role.loadedXPx
-    value: 138
-  - key: hud.ek5.card.role.loadGapPx
-    value: 14
+    value: 187
   - key: hud.ek5.card.role.rightPx
     value: 18
   - key: hud.ek5.card.role.baselinePx
-    value: 65
+    value: 66
   - key: 'hud.ek5.card.role.font[1]'
     value: 500
   - key: 'hud.ek5.card.role.font[2]'
-    value: 16
+    value: 17
   - key: 'hud.ek5.card.role.font[3]'
     value: 0
-  - key: 'hud.ek5.card.load.iconAtPx[0]'
-    value: 74
-  - key: 'hud.ek5.card.load.iconAtPx[1]'
-    value: 48
-  - key: 'hud.ek5.card.load.iconPx[0]'
+  - key: hud.ek5.card.load.iconPx
     value: 20
-  - key: 'hud.ek5.card.load.iconPx[1]'
-    value: 20
-  - key: hud.ek5.card.load.xPx
-    value: 97
+  - key: hud.ek5.card.load.gapPx
+    value: 6
+  - key: hud.ek5.card.load.rightPx
+    value: 18
   - key: hud.ek5.card.load.baselinePx
-    value: 65
+    value: 95
   - key: 'hud.ek5.card.load.font[1]'
     value: 600
   - key: 'hud.ek5.card.load.font[2]'
-    value: 14
+    value: 15
   - key: 'hud.ek5.card.load.font[3]'
     value: 0
-  - key: hud.ek5.card.key.rightPx
-    value: 40
-  - key: hud.ek5.card.key.yPx
-    value: 16
+  - key: hud.ek5.card.pips.xPx
+    value: 187
+  - key: hud.ek5.card.pips.yPx
+    value: 79
+  - key: hud.ek5.card.pips.sizePx
+    value: 21
+  - key: hud.ek5.card.pips.gapPx
+    value: 5
+  - key: hud.ek5.card.stats.rightPx
+    value: 18
   - key: hud.ek5.card.stats.baselinePx
-    value: 98
-  - key: hud.ek5.card.stats.hpXPx
+    value: 41
+  - key: hud.ek5.card.stats.iconPx
+    value: 26
+  - key: hud.ek5.card.stats.iconYPx
+    value: 19
+  - key: hud.ek5.card.stats.iconGapPx
+    value: 6
+  - key: hud.ek5.card.stats.gapPx
     value: 20
-  - key: hud.ek5.card.stats.moveXPx
-    value: 216
-  - key: hud.ek5.card.stats.powerXPx
-    value: 296
-  - key: 'hud.ek5.card.stats.headFont[1]'
-    value: 600
-  - key: 'hud.ek5.card.stats.headFont[2]'
-    value: 14
-  - key: 'hud.ek5.card.stats.headFont[3]'
-    value: 1
   - key: 'hud.ek5.card.stats.font[1]'
     value: 600
   - key: 'hud.ek5.card.stats.font[2]'
-    value: 15
+    value: 24
   - key: 'hud.ek5.card.stats.font[3]'
     value: 0
-  - key: hud.ek5.card.pips.xPx
-    value: 60
-  - key: hud.ek5.card.pips.yPx
-    value: 85
-  - key: hud.ek5.card.pips.sizePx
+  - key: hud.ek5.card.box.xPx
+    value: 187
+  - key: hud.ek5.card.box.yPx
+    value: 112
+  - key: 'hud.ek5.card.box.sizePx[0]'
+    value: 86
+  - key: 'hud.ek5.card.box.sizePx[1]'
+    value: 80
+  - key: hud.ek5.card.box.gapPx
+    value: 8
+  - key: hud.ek5.card.box.stepYPx
+    value: 88
+  - key: hud.ek5.card.box.iconPx
+    value: 38
+  - key: hud.ek5.card.box.iconYPx
+    value: 9
+  - key: hud.ek5.card.box.label.baselinePx
+    value: 66
+  - key: hud.ek5.card.box.label.maxPx
+    value: 80
+  - key: 'hud.ek5.card.box.label.font[1]'
+    value: 600
+  - key: 'hud.ek5.card.box.label.font[2]'
+    value: 14.5
+  - key: 'hud.ek5.card.box.label.font[3]'
+    value: 0
+  - key: hud.ek5.card.box.label.minFontPx
     value: 14
-  - key: hud.ek5.card.pips.gapPx
-    value: 4
-  - key: hud.ek5.card.pips.lost.width
-    value: 2
-  - key: hud.ek5.card.pips.linearK
-    value: 1.4
-  - key: hud.ek5.card.pips.shield.gapPx
-    value: 4
-  - key: hud.ek5.card.pips.shield.yPx
-    value: 84
-  - key: 'hud.ek5.card.pips.shield.sizePx[0]'
-    value: 18
-  - key: 'hud.ek5.card.pips.shield.sizePx[1]'
-    value: 20
-  - key: hud.ek5.card.rule.yPx
-    value: 113.5
-  - key: hud.ek5.card.rule.insetPx
-    value: 17.5
-  - key: hud.ek5.card.rule.heightPx
-    value: 1
-  - key: hud.ek5.card.rule.linearK
-    value: 1.2
-  - key: 'hud.ek5.card.stamp.centerPx[0]'
-    value: 250
-  - key: 'hud.ek5.card.stamp.centerPx[1]'
-    value: 46
-  - key: 'hud.ek5.card.stamp.sizePx[0]'
-    value: 150
-  - key: 'hud.ek5.card.stamp.sizePx[1]'
-    value: 36
-  - key: hud.ek5.card.stamp.turnDeg
-    value: 4.0107
-  - key: hud.ek5.card.stamp.edge.width
-    value: 2.4
-  - key: 'hud.ek5.card.stamp.dashPx[0]'
+  - key: hud.ek5.card.box.value.rightPx
     value: 6
-  - key: 'hud.ek5.card.stamp.dashPx[1]'
-    value: 4
-  - key: hud.ek5.card.stamp.linearK
-    value: 1.8
-  - key: 'hud.ek5.card.stamp.textAtPx[0]'
-    value: -1
-  - key: 'hud.ek5.card.stamp.textAtPx[1]'
+  - key: hud.ek5.card.box.value.baselinePx
+    value: 17
+  - key: 'hud.ek5.card.box.value.font[1]'
+    value: 600
+  - key: 'hud.ek5.card.box.value.font[2]'
+    value: 13
+  - key: 'hud.ek5.card.box.value.font[3]'
+    value: 0
+  - key: hud.ek5.card.box.hover.edge.width
+    value: 2
+  - key: hud.ek5.card.box.hover.edgeAlpha
+    value: 0.6
+  - key: hud.ek5.card.box.spent.alpha
+    value: 0.38
+  - key: hud.ek5.card.box.spent.strikePx
+    value: 3
+  - key: hud.ek5.card.box.spent.strikeDeg
+    value: 24
+  - key: hud.ek5.card.box.spent.strikeWidthPx
+    value: 60
+  - key: hud.ek5.card.box.blocked.alpha
+    value: 0.55
+  - key: hud.ek5.card.box.blocked.edge.width
+    value: 2
+  - key: 'hud.ek5.card.box.blocked.dashPx[0]'
+    value: 6
+  - key: 'hud.ek5.card.box.blocked.dashPx[1]'
+    value: 5
+  - key: hud.ek5.card.box.twoLine.iconPx
+    value: 30
+  - key: hud.ek5.card.box.twoLine.iconYPx
+    value: 6
+  - key: hud.ek5.card.box.twoLine.baselinePx
+    value: 54
+  - key: hud.ek5.card.box.twoLine.stepPx
+    value: 15
+  - key: hud.ek5.card.stamp.turnDeg
+    value: 5
+  - key: 'hud.ek5.card.stamp.padPx[0]'
+    value: 14
+  - key: 'hud.ek5.card.stamp.padPx[1]'
     value: 8
   - key: 'hud.ek5.card.stamp.font[1]'
-    value: 600
+    value: 700
   - key: 'hud.ek5.card.stamp.font[2]'
-    value: 17
+    value: 34
   - key: 'hud.ek5.card.stamp.font[3]'
     value: 2
-  - key: hud.ek5.card.row.xPx
-    value: 14
-  - key: hud.ek5.card.row.yPx
-    value: 124
-  - key: hud.ek5.card.row.stepPx
-    value: 50
-  - key: hud.ek5.card.row.heightPx
-    value: 44
-  - key: hud.ek5.card.row.radiusPx
-    value: 5
-  - key: hud.ek5.card.row.edgeWidthPx
-    value: 1.2
-  - key: hud.ek5.card.row.edgePathInsetPx
-    value: 0.6
-  - key: hud.ek5.card.row.edgeLinearK
-    value: 1.2
-  - key: hud.ek5.card.row.on.edge.width
-    value: 2
-  - key: hud.ek5.card.row.on.edgePathInsetPx
-    value: 1
-  - key: hud.ek5.card.row.on.edgeLinearK
-    value: 1.4
-  - key: hud.ek5.card.row.off.edgeWidthPx
-    value: 1.5
-  - key: hud.ek5.card.row.off.edgePathInsetPx
-    value: 1
-  - key: 'hud.ek5.card.row.off.dashPx[0]'
-    value: 5
-  - key: 'hud.ek5.card.row.off.dashPx[1]'
-    value: 4
-  - key: hud.ek5.card.row.off.edgeLinearK
-    value: 1.2
-  - key: 'hud.ek5.card.row.icon.atPx[0]'
-    value: 10
-  - key: 'hud.ek5.card.row.icon.atPx[1]'
-    value: 15
-  - key: 'hud.ek5.card.row.icon.sizePx[0]'
-    value: 20
-  - key: 'hud.ek5.card.row.icon.sizePx[1]'
-    value: 20
-  - key: hud.ek5.card.row.name.xPx
-    value: 38
-  - key: hud.ek5.card.row.name.baselinePx
-    value: 29
-  - key: 'hud.ek5.card.row.name.font[1]'
-    value: 600
-  - key: 'hud.ek5.card.row.name.font[2]'
-    value: 19
-  - key: 'hud.ek5.card.row.name.font[3]'
-    value: 0
-  - key: 'hud.ek5.card.row.name.fontOn[1]'
-    value: 700
-  - key: 'hud.ek5.card.row.name.fontOn[2]'
-    value: 19
-  - key: 'hud.ek5.card.row.name.fontOn[3]'
-    value: 0
-  - key: hud.ek5.card.row.strike.xPx
-    value: 36
-  - key: hud.ek5.card.row.strike.yPx
-    value: 23
-  - key: hud.ek5.card.row.strike.heightPx
-    value: 1.8
-  - key: hud.ek5.card.row.strike.padPx
-    value: 4
-  - key: hud.ek5.card.row.strike.linearK
-    value: 1.2
-  - key: hud.ek5.card.row.key.gapPx
-    value: 10
-  - key: hud.ek5.card.row.key.yPx
-    value: 10
-  - key: hud.ek5.card.row.value.rightPx
+  - key: hud.ek5.card.stamp.baselineUpPx
     value: 12
-  - key: hud.ek5.card.row.value.gapPx
-    value: 8
-  - key: hud.ek5.card.row.value.baselinePx
-    value: 28
-  - key: 'hud.ek5.card.row.value.font[1]'
-    value: 600
-  - key: 'hud.ek5.card.row.value.font[2]'
-    value: 15
-  - key: 'hud.ek5.card.row.value.font[3]'
-    value: 0
+  - key: hud.ek5.card.stamp.edge.width
+    value: 3
   - key: hud.ek5.card.icons.textureScale
     value: 2
-  - key: hud.ek5.card.icons.bolt.edgePx
-    value: 1.3
   - key: hud.ek5.tour.stepS
     value: 3
   - key: hud.ek5.tour.low
@@ -5269,13 +5229,13 @@ MonoBehaviour:
   - key: hud.ek5.tour.gapPx
     value: 14
   - key: 'hud.ek5.tour.safePx[0]'
-    value: 412
+    value: 452
   - key: 'hud.ek5.tour.safePx[1]'
-    value: 132
+    value: 120
   - key: 'hud.ek5.tour.safePx[2]'
     value: 24
   - key: 'hud.ek5.tour.safePx[3]'
-    value: 210
+    value: 236
   - key: hud.ek5.tour.title.baselinePx
     value: 29
   - key: 'hud.ek5.tour.title.font[1]'
@@ -5295,17 +5255,19 @@ MonoBehaviour:
   - key: 'hud.ek5.tour.row.font[3]'
     value: 0
   - key: hud.ek5.move.widthPx
-    value: 288
+    value: 293
   - key: hud.ek5.move.padPx
+    value: 17
+  - key: hud.ek5.move.rightPx
     value: 12
   - key: hud.ek5.move.headPx
-    value: 40
+    value: 44
   - key: hud.ek5.move.footPx
-    value: 10
+    value: 12
   - key: hud.ek5.move.gapPx
     value: 10
   - key: hud.ek5.move.topPx
-    value: 232
+    value: 216
   - key: 'hud.ek5.move.picturePx[0]'
     value: 264
   - key: 'hud.ek5.move.picturePx[1]'
@@ -5317,19 +5279,19 @@ MonoBehaviour:
   - key: hud.ek5.move.restS
     value: 0.7
   - key: hud.ek5.move.title.baselinePx
-    value: 27
+    value: 30
   - key: 'hud.ek5.move.title.font[1]'
     value: 700
   - key: 'hud.ek5.move.title.font[2]'
-    value: 18
+    value: 20
   - key: 'hud.ek5.move.title.font[3]'
     value: 0
   - key: hud.ek5.move.row.baselinePx
     value: 18
   - key: hud.ek5.move.row.stepPx
-    value: 24
+    value: 22
   - key: 'hud.ek5.move.row.font[1]'
-    value: 400
+    value: 500
   - key: 'hud.ek5.move.row.font[2]'
     value: 16
   - key: 'hud.ek5.move.row.font[3]'
@@ -5337,43 +5299,55 @@ MonoBehaviour:
   - key: 'hud.ek5.inspect.atPx[0]'
     value: 16
   - key: 'hud.ek5.inspect.atPx[1]'
-    value: 120
+    value: 132
   - key: hud.ek5.inspect.widthPx
-    value: 400
-  - key: hud.ek5.inspect.headPx
-    value: 52
+    value: 488
+  - key: hud.ek5.inspect.heightPx
+    value: 120
   - key: hud.ek5.inspect.stepPx
-    value: 30
-  - key: hud.ek5.inspect.footPx
-    value: 6
-  - key: hud.ek5.inspect.title.xPx
+    value: 25
+  - key: hud.ek5.inspect.picture.xPx
     value: 18
-  - key: hud.ek5.inspect.title.iconXPx
-    value: 44
-  - key: hud.ek5.inspect.title.rightPx
+  - key: hud.ek5.inspect.picture.yPx
+    value: 12
+  - key: 'hud.ek5.inspect.picture.sizePx[0]'
+    value: 100
+  - key: 'hud.ek5.inspect.picture.sizePx[1]'
+    value: 96
+  - key: hud.ek5.inspect.picture.glowPx
+    value: 40
+  - key: hud.ek5.inspect.picture.glowAlpha
+    value: 0.107
+  - key: hud.ek5.inspect.picture.drawPx
+    value: 100
+  - key: 'hud.ek5.inspect.picture.glowAtPx[0]'
+    value: 50
+  - key: 'hud.ek5.inspect.picture.glowAtPx[1]'
+    value: 58
+  - key: hud.ek5.inspect.picture.glowBoxPx
+    value: 40
+  - key: hud.ek5.inspect.textXPx
+    value: 135
+  - key: hud.ek5.inspect.bareXPx
+    value: 27
+  - key: hud.ek5.inspect.rightPx
     value: 18
   - key: hud.ek5.inspect.title.baselinePx
-    value: 33
+    value: 38
   - key: 'hud.ek5.inspect.title.font[1]'
-    value: 600
+    value: 700
   - key: 'hud.ek5.inspect.title.font[2]'
-    value: 17
+    value: 25
   - key: 'hud.ek5.inspect.title.font[3]'
-    value: 1.5
-  - key: 'hud.ek5.inspect.picture.sizePx[0]'
-    value: 40
-  - key: 'hud.ek5.inspect.picture.sizePx[1]'
-    value: 56
-  - key: hud.ek5.inspect.picture.rightPx
-    value: 16
-  - key: hud.ek5.inspect.picture.topPx
+    value: 0
+  - key: hud.ek5.inspect.title.minFontPx
+    value: 17
+  - key: hud.ek5.inspect.pips.yPx
+    value: 20
+  - key: hud.ek5.inspect.pips.sizePx
+    value: 18
+  - key: hud.ek5.inspect.pips.nextPx
     value: 14
-  - key: hud.ek5.inspect.picture.gapPx
-    value: 12
-  - key: hud.ek5.inspect.row.xPx
-    value: 18
-  - key: hud.ek5.inspect.row.rightPx
-    value: 18
   - key: hud.ek5.inspect.row.baselinePx
     value: 70
   - key: 'hud.ek5.inspect.row.font[1]'
@@ -5382,50 +5356,20 @@ MonoBehaviour:
     value: 18
   - key: 'hud.ek5.inspect.row.font[3]'
     value: 0
-  - key: 'hud.ek5.inspect.row.fontNext[1]'
-    value: 500
-  - key: 'hud.ek5.inspect.row.fontNext[2]'
-    value: 16
-  - key: 'hud.ek5.inspect.row.fontNext[3]'
+  - key: hud.ek5.inspect.row.minFontPx
+    value: 15
+  - key: hud.ek5.inspect.damage.gapPx
+    value: 12
+  - key: 'hud.ek5.inspect.damage.font[1]'
+    value: 700
+  - key: 'hud.ek5.inspect.damage.font[2]'
+    value: 17
+  - key: 'hud.ek5.inspect.damage.font[3]'
     value: 0
-  - key: 'hud.ek5.inspect.health.font[1]'
-    value: 600
-  - key: 'hud.ek5.inspect.health.font[2]'
-    value: 14
-  - key: 'hud.ek5.inspect.health.font[3]'
-    value: 1
-  - key: hud.ek5.inspect.health.pips.xPx
-    value: 60
-  - key: hud.ek5.inspect.health.pips.upPx
-    value: 13
-  - key: hud.ek5.inspect.health.nextPx
-    value: 34
+  - key: hud.ek5.inspect.damage.roomPx
+    value: 40
   - key: hud.ek5.inspect.icons.textureScale
     value: 2
-  - key: 'hud.ek5.inspect.icons.wrench.centerPx[0]'
-    value: 26
-  - key: 'hud.ek5.inspect.icons.wrench.centerPx[1]'
-    value: 27
-  - key: 'hud.ek5.inspect.icons.wrench.sizePx[0]'
-    value: 26
-  - key: 'hud.ek5.inspect.icons.wrench.sizePx[1]'
-    value: 26
-  - key: 'hud.ek5.inspect.icons.civil.centerPx[0]'
-    value: 27
-  - key: 'hud.ek5.inspect.icons.civil.centerPx[1]'
-    value: 26
-  - key: 'hud.ek5.inspect.icons.civil.sizePx[0]'
-    value: 26
-  - key: 'hud.ek5.inspect.icons.civil.sizePx[1]'
-    value: 26
-  - key: 'hud.ek5.inspect.icons.arrow.atPx[0]'
-    value: 4
-  - key: 'hud.ek5.inspect.icons.arrow.atPx[1]'
-    value: -11
-  - key: 'hud.ek5.inspect.icons.arrow.sizePx[0]'
-    value: 24
-  - key: 'hud.ek5.inspect.icons.arrow.sizePx[1]'
-    value: 10
   - key: 'hud.ek5.inspect.icons.rowArrow.atPx[0]'
     value: 2
   - key: 'hud.ek5.inspect.icons.rowArrow.atPx[1]'
@@ -5434,98 +5378,110 @@ MonoBehaviour:
     value: 14
   - key: 'hud.ek5.inspect.icons.rowArrow.sizePx[1]'
     value: 8
-  - key: 'hud.ek5.inspect.icons.station.centerPx[0]'
-    value: 27
-  - key: 'hud.ek5.inspect.icons.station.centerPx[1]'
-    value: 26
-  - key: 'hud.ek5.inspect.icons.station.sizePx[0]'
-    value: 20
-  - key: 'hud.ek5.inspect.icons.station.sizePx[1]'
-    value: 20
   - key: 'hud.ek5.undo.atPx[0]'
-    value: 1504
+    value: 400
   - key: 'hud.ek5.undo.atPx[1]'
-    value: 976
+    value: 16
   - key: 'hud.ek5.undo.sizePx[0]'
-    value: 116
+    value: 104
   - key: 'hud.ek5.undo.sizePx[1]'
-    value: 88
-  - key: 'hud.ek5.undo.icon.atPx[0]'
-    value: 44
-  - key: 'hud.ek5.undo.icon.atPx[1]'
-    value: 27
-  - key: 'hud.ek5.undo.icon.sizePx[0]'
-    value: 30
-  - key: 'hud.ek5.undo.icon.sizePx[1]'
-    value: 22
-  - key: hud.ek5.undo.icon.textureScale
-    value: 2
+    value: 104
+  - key: hud.ek5.undo.icon.yPx
+    value: 20
+  - key: hud.ek5.undo.icon.sizePx
+    value: 40
   - key: hud.ek5.undo.label.baselinePx
-    value: 70
+    value: 81
   - key: 'hud.ek5.undo.label.font[1]'
     value: 600
   - key: 'hud.ek5.undo.label.font[2]'
-    value: 17
+    value: 16
   - key: 'hud.ek5.undo.label.font[3]'
     value: 0
+  - key: hud.ek5.undo.offAlpha
+    value: 0.42
+  - key: hud.ek5.undo.offGround
+    value: 0.26
   - key: 'hud.ek5.end.atPx[0]'
-    value: 1632
+    value: 16
   - key: 'hud.ek5.end.atPx[1]'
-    value: 976
+    value: 16
   - key: 'hud.ek5.end.sizePx[0]'
-    value: 272
+    value: 372
   - key: 'hud.ek5.end.sizePx[1]'
-    value: 88
+    value: 104
   - key: hud.ek5.end.label.xPx
-    value: 22
-  - key: hud.ek5.end.label.baselinePx
-    value: 56
-  - key: 'hud.ek5.end.label.font[1]'
-    value: 700
-  - key: 'hud.ek5.end.label.font[2]'
     value: 26
+  - key: hud.ek5.end.label.baselinePx
+    value: 53
+  - key: hud.ek5.end.label.maxPx
+    value: 276
+  - key: 'hud.ek5.end.label.font[1]'
+    value: 800
+  - key: 'hud.ek5.end.label.font[2]'
+    value: 35
   - key: 'hud.ek5.end.label.font[3]'
     value: 0
-  - key: hud.ek5.end.key.rightPx
-    value: 20
-  - key: hud.ek5.end.key.yPx
-    value: 36
-  - key: hud.ek5.end.key.heightPx
-    value: 24
-  - key: hud.ek5.end.key.padPx
-    value: 14
-  - key: hud.ek5.end.key.baselinePx
-    value: 17
-  - key: 'hud.ek5.end.key.font[1]'
+  - key: hud.ek5.end.sub.xPx
+    value: 27
+  - key: hud.ek5.end.sub.baselinePx
+    value: 80
+  - key: hud.ek5.end.sub.maxPx
+    value: 276
+  - key: 'hud.ek5.end.sub.font[1]'
     value: 600
-  - key: 'hud.ek5.end.key.font[2]'
-    value: 14
-  - key: 'hud.ek5.end.key.font[3]'
+  - key: 'hud.ek5.end.sub.font[2]'
+    value: 17
+  - key: 'hud.ek5.end.sub.font[3]'
     value: 0
-  - key: hud.ek5.end.en.gapPx
-    value: 14
-  - key: hud.ek5.end.en.keyYPx
-    value: 10
-  - key: hud.ek5.end.en.baselinePx
-    value: 66
-  - key: hud.ek5.end.liftPx
-    value: 2
+  - key: hud.ek5.end.enter.rightPx
+    value: 20
+  - key: hud.ek5.end.enter.yPx
+    value: 26
+  - key: hud.ek5.end.enter.sizePx
+    value: 50
+  - key: hud.ek5.end.pressed.scale
+    value: 0.97
+  - key: hud.ek5.end.pressed.light
+    value: 1.22
+  - key: 'hud.ek5.machines.atPx[0]'
+    value: 16
+  - key: 'hud.ek5.machines.atPx[1]'
+    value: 16
+  - key: 'hud.ek5.machines.sizePx[0]'
+    value: 488
+  - key: 'hud.ek5.machines.sizePx[1]'
+    value: 104
+  - key: hud.ek5.machines.title.xPx
+    value: 27
   - key: hud.ek5.machines.title.baselinePx
-    value: 42
+    value: 40
   - key: 'hud.ek5.machines.title.font[1]'
     value: 700
   - key: 'hud.ek5.machines.title.font[2]'
-    value: 19
+    value: 27
   - key: 'hud.ek5.machines.title.font[3]'
     value: 0
-  - key: hud.ek5.machines.hint.baselinePx
-    value: 68
-  - key: 'hud.ek5.machines.hint.font[1]'
-    value: 400
-  - key: 'hud.ek5.machines.hint.font[2]'
-    value: 14
-  - key: 'hud.ek5.machines.hint.font[3]'
+  - key: hud.ek5.machines.count.rightPx
+    value: 20
+  - key: hud.ek5.machines.count.baselinePx
+    value: 40
+  - key: 'hud.ek5.machines.count.font[1]'
+    value: 600
+  - key: 'hud.ek5.machines.count.font[2]'
+    value: 22
+  - key: 'hud.ek5.machines.count.font[3]'
     value: 0
+  - key: hud.ek5.machines.slice.xPx
+    value: 27
+  - key: hud.ek5.machines.slice.yPx
+    value: 55
+  - key: hud.ek5.machines.slice.rightPx
+    value: 20
+  - key: hud.ek5.machines.slice.heightPx
+    value: 30
+  - key: hud.ek5.machines.slice.gapPx
+    value: 7
   - key: 'hud.ek5.guide.left.atPx[0]'
     value: 16
   - key: 'hud.ek5.guide.left.atPx[1]'
@@ -5771,7 +5727,7 @@ MonoBehaviour:
   - key: 'hud.ek5.confirm.retreat.atPx[0]'
     value: 16
   - key: 'hud.ek5.confirm.retreat.atPx[1]'
-    value: 132
+    value: 114
   - key: hud.ek5.event.yPx
     value: 16
   - key: hud.ek5.event.heightPx
@@ -6041,11 +5997,7 @@ MonoBehaviour:
   - key: 'hud.ek5.rules.legend.marks.move.edgePx[0]'
     value: 1
   - key: 'hud.ek5.rules.legend.marks.move.edgePx[1]'
-    value: 1.4
-  - key: 'hud.ek5.rules.legend.marks.move.hatchPx[0]'
-    value: 5
-  - key: 'hud.ek5.rules.legend.marks.move.hatchPx[1]'
-    value: 2
+    value: 1.6
   - key: 'hud.ek5.rules.legend.marks.target.edgePx[0]'
     value: 1.2
   - key: 'hud.ek5.rules.legend.marks.target.edgePx[1]'
@@ -6055,11 +6007,9 @@ MonoBehaviour:
   - key: 'hud.ek5.rules.legend.marks.hit.edgePx[0]'
     value: 1
   - key: 'hud.ek5.rules.legend.marks.hit.edgePx[1]'
-    value: 1.8
-  - key: 'hud.ek5.rules.legend.marks.hit.hatchPx[0]'
-    value: 5
-  - key: 'hud.ek5.rules.legend.marks.hit.hatchPx[1]'
-    value: 2
+    value: 1.6
+  - key: hud.ek5.rules.legend.marks.hit.ticks
+    value: 1
   - key: 'hud.ek5.rules.legend.marks.arrival.edgePx[0]'
     value: 1
   - key: 'hud.ek5.rules.legend.marks.arrival.edgePx[1]'
@@ -6067,21 +6017,25 @@ MonoBehaviour:
   - key: hud.ek5.rules.legend.marks.arrival.dashes
     value: 4
   - key: hud.ek5.rules.legend.marks.wake.ringPx
-    value: 1.8
+    value: 1.6
+  - key: hud.ek5.rules.legend.marks.wake.radiusUnits
+    value: 0.36
+  - key: hud.ek5.rules.legend.marks.wake.dashes
+    value: 12
   - key: hud.ek5.rules.legend.marks.channel.edgePx
     value: 2.6
   - key: 'hud.ek5.rules.legend.marks.order.sizePx[0]'
     value: 22
   - key: 'hud.ek5.rules.legend.marks.order.sizePx[1]'
     value: 22
-  - key: hud.ek5.rules.legend.marks.order.framePx
-    value: 2
   - key: 'hud.ek5.rules.legend.marks.arrow.sizePx[0]'
     value: 40
   - key: 'hud.ek5.rules.legend.marks.arrow.sizePx[1]'
     value: 18
   - key: hud.ek5.rules.legend.marks.arrow.scale
     value: 0.62
+  - key: hud.ek5.rules.legend.marks.arrow.ribbonScale
+    value: 0.56
   - key: hud.ek5.rules.legend.marks.arrow.repair.linePx
     value: 2.6
   - key: 'hud.ek5.rules.legend.marks.arrow.repair.dashPx[0]'
@@ -6172,10 +6126,8 @@ MonoBehaviour:
     value: 6
   - key: hud.ek5.radio.textFontPx
     value: 34
-  - key: hud.ek5.radio.machineFontPx
-    value: 30
   - key: hud.ek5.radio.hitFontPx
-    value: 32
+    value: 34
   - key: hud.ek5.radio.minFontPx
     value: 24
   - key: hud.ek5.radio.hitGapPx
@@ -6250,18 +6202,18 @@ MonoBehaviour:
     value: 0.2
   - key: hud.ek5.radio.time.leadS
     value: 0.8
+  - key: hud.ek5.radio.headRoomPx
+    value: 186
+  - key: hud.ek5.radio.roomGapPx
+    value: 16
   - key: hud.ek5.cue.worldGain
     value: 1.2
-  - key: hud.ek5.cue.fillAlpha
-    value: 0.3
   - key: hud.ek5.cue.tileAlpha
     value: 1
   - key: hud.ek5.cue.pieceBlend
     value: 0.25
   - key: hud.ek5.cue.rowFramePx
     value: 3
-  - key: hud.ek5.cue.rowBarPx
-    value: 5
   - key: hud.ek5.cue.outlineUnits
     value: 0.026
   - key: hud.ek5.cue.haloUnits
@@ -6275,9 +6227,9 @@ MonoBehaviour:
   - key: hud.ek5.cue.waveS
     value: 1.5
   - key: hud.ek5.cue.endFramePx
-    value: 6
+    value: 4
   - key: hud.ek5.cue.endHaloPx
-    value: 12
+    value: 14
   - key: hud.ek5.cue.endHaloAlpha
     value: 0.75
   - key: hud.ek5.cue.linearK
@@ -6320,6 +6272,100 @@ MonoBehaviour:
     value: 0.93
   - key: hud.ek5.cue.sound.end
     value: 0.49
+  - key: hud.ek5.cue.rowHaloPx
+    value: 9
+  - key: hud.ek5.pips.emptyPx
+    value: 2.5
+  - key: hud.ek5.pips.going.width
+    value: 4
+  - key: hud.ek5.pips.gapPx
+    value: 5
+  - key: hud.ek5.pips.shieldGrowPx
+    value: 4
+  - key: hud.ek5.pips.linearK
+    value: 1
+  - key: hud.ek5.phase.line.heightPx
+    value: 5
+  - key: hud.ek5.phase.line.glowPx
+    value: 26
+  - key: hud.ek5.phase.line.glowAlpha
+    value: 0.5
+  - key: hud.ek5.phase.line.stops.count
+    value: 8
+  - key: 'hud.ek5.phase.line.stops.y[0]'
+    value: 0
+  - key: 'hud.ek5.phase.line.stops.y[1]'
+    value: 5
+  - key: 'hud.ek5.phase.line.stops.y[2]'
+    value: 5
+  - key: 'hud.ek5.phase.line.stops.y[3]'
+    value: 8
+  - key: 'hud.ek5.phase.line.stops.y[4]'
+    value: 14
+  - key: 'hud.ek5.phase.line.stops.y[5]'
+    value: 20
+  - key: 'hud.ek5.phase.line.stops.y[6]'
+    value: 26
+  - key: 'hud.ek5.phase.line.stops.y[7]'
+    value: 36
+  - key: 'hud.ek5.phase.line.stops.alpha[0]'
+    value: 1
+  - key: 'hud.ek5.phase.line.stops.alpha[1]'
+    value: 1
+  - key: 'hud.ek5.phase.line.stops.alpha[2]'
+    value: 0.093
+  - key: 'hud.ek5.phase.line.stops.alpha[3]'
+    value: 0.083
+  - key: 'hud.ek5.phase.line.stops.alpha[4]'
+    value: 0.049
+  - key: 'hud.ek5.phase.line.stops.alpha[5]'
+    value: 0.02
+  - key: 'hud.ek5.phase.line.stops.alpha[6]'
+    value: 0.006
+  - key: 'hud.ek5.phase.line.stops.alpha[7]'
+    value: 0
+  - key: hud.ek5.phase.band.topPx
+    value: 438
+  - key: hud.ek5.phase.band.heightPx
+    value: 118
+  - key: hud.ek5.phase.band.fadePx
+    value: 460
+  - key: hud.ek5.phase.band.showS
+    value: 0.8
+  - key: hud.ek5.phase.band.inS
+    value: 0.16
+  - key: hud.ek5.phase.band.outS
+    value: 0.18
+  - key: hud.ek5.phase.band.fastS
+    value: 0.35
+  - key: hud.ek5.phase.band.slidePx
+    value: 90
+  - key: hud.ek5.phase.band.text.baselinePx
+    value: 82
+  - key: 'hud.ek5.phase.band.text.font[1]'
+    value: 800
+  - key: 'hud.ek5.phase.band.text.font[2]'
+    value: 64
+  - key: 'hud.ek5.phase.band.text.font[3]'
+    value: 9
+  - key: hud.ek5.phase.band.fade.count
+    value: 5
+  - key: 'hud.ek5.phase.band.fade.alpha[0]'
+    value: 0
+  - key: 'hud.ek5.phase.band.fade.alpha[1]'
+    value: 0.4
+  - key: 'hud.ek5.phase.band.fade.alpha[2]'
+    value: 0.7
+  - key: 'hud.ek5.phase.band.fade.alpha[3]'
+    value: 0.9
+  - key: 'hud.ek5.phase.band.fade.alpha[4]'
+    value: 1
+  - key: hud.ek5.divider.linearK
+    value: 1.2
+  - key: hud.ek5.strike.linearK
+    value: 1.2
+  - key: hud.ek5.mark.linearK
+    value: 1.4
   - key: render.raid.maxScale
     value: 2
   - key: render.raid.maxHeightPx
@@ -6373,8 +6419,8 @@ MonoBehaviour:
   - key: light.ambient.probeSource.roomenv
     value: Assets/Corrigible/Desk/Art/Rev6/Ek4/Env/e4_roomenv_sh.asset
   - key: light.ambient.reflections
-    value: "roomenv k\xFCp\xFC \xD7 1,0; malzeme ba\u015F\u0131na envK Occlusion
-      ile (Ek5-S15 a)"
+    value: "roomenv k\xFCp\xFC \xD7 0,62 (\u26051.7); malzeme ba\u015F\u0131na envK
+      Occlusion ile (Ek5-S15 a)"
   - key: light.ambient.reflectionCube
     value: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/Env/e5_baskin_kup.hdr
   - key: materials3d.boardBase.texture
@@ -6646,6 +6692,8 @@ MonoBehaviour:
     value: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_kiragi.png
   - key: labels.ek5.unity.glyphs.anchor
     value: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_simge_capa.png
+  - key: labels.ek5.unit.boldFont
+    value: IBM Plex Mono 700
   - key: motion.easing.move
     value: ease-in-out
   - key: motion.easing.impact
@@ -8431,23 +8479,17 @@ MonoBehaviour:
     value: IBM Plex Mono
   - key: 'hud.ek5.turn.number.font[0]'
     value: IBM Plex Mono
-  - key: 'hud.ek5.turn.digit.font[0]'
-    value: IBM Plex Mono
-  - key: 'hud.ek5.turn.chip.font[0]'
-    value: IBM Plex Mono
-  - key: 'hud.ek5.station.label.font[0]'
+  - key: 'hud.ek5.turn.phase.font[0]'
+    value: Libre Franklin
+  - key: 'hud.ek5.turn.box.font[0]'
     value: IBM Plex Mono
   - key: 'hud.ek5.buttons.label.font[0]'
     value: Libre Franklin
-  - key: 'hud.ek5.buttons.key.font[0]'
-    value: IBM Plex Mono
   - key: 'hud.ek5.buttons.badge.font[0]'
     value: Libre Franklin
-  - key: 'hud.ek5.buttons.orders.digit.font[0]'
+  - key: 'hud.ek5.buttons.key.font[0]'
     value: IBM Plex Mono
-  - key: 'hud.ek5.buttons.orders.label.font[0]'
-    value: IBM Plex Mono
-  - key: 'hud.ek5.card.disc.letter.font[0]'
+  - key: 'hud.ek5.card.portrait.letter.font[0]'
     value: Libre Franklin
   - key: 'hud.ek5.card.name.font[0]'
     value: Libre Franklin
@@ -8455,28 +8497,16 @@ MonoBehaviour:
     value: Libre Franklin
   - key: 'hud.ek5.card.load.font[0]'
     value: IBM Plex Mono
-  - key: 'hud.ek5.card.stats.headFont[0]'
-    value: IBM Plex Mono
   - key: 'hud.ek5.card.stats.font[0]'
+    value: IBM Plex Mono
+  - key: 'hud.ek5.card.box.label.font[0]'
+    value: Libre Franklin
+  - key: 'hud.ek5.card.box.value.font[0]'
     value: IBM Plex Mono
   - key: 'hud.ek5.card.stamp.font[0]'
     value: IBM Plex Mono
-  - key: 'hud.ek5.card.row.name.font[0]'
-    value: Libre Franklin
-  - key: 'hud.ek5.card.row.name.fontOn[0]'
-    value: Libre Franklin
-  - key: 'hud.ek5.card.row.value.font[0]'
-    value: IBM Plex Mono
-  - key: hud.ek5.card.icons.unity.move
-    value: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kart_ok.png
-  - key: hud.ek5.card.icons.unity.ability
-    value: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kart_simsek.png
-  - key: hud.ek5.card.icons.unity.gear
-    value: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kart_plaka.png
-  - key: hud.ek5.card.icons.unity.brief
+  - key: hud.ek5.card.icons.unity
     value: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kart_sandik.png
-  - key: hud.ek5.card.icons.unity.shield
-    value: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_kart_kalkan.png
   - key: 'hud.ek5.tour.title.font[0]'
     value: Libre Franklin
   - key: 'hud.ek5.tour.row.font[0]'
@@ -8486,32 +8516,22 @@ MonoBehaviour:
   - key: 'hud.ek5.move.row.font[0]'
     value: Libre Franklin
   - key: 'hud.ek5.inspect.title.font[0]'
-    value: IBM Plex Mono
+    value: Libre Franklin
   - key: 'hud.ek5.inspect.row.font[0]'
     value: Libre Franklin
-  - key: 'hud.ek5.inspect.row.fontNext[0]'
-    value: Libre Franklin
-  - key: 'hud.ek5.inspect.health.font[0]'
+  - key: 'hud.ek5.inspect.damage.font[0]'
     value: IBM Plex Mono
-  - key: hud.ek5.inspect.icons.unity.wrench
-    value: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_inceleme_anahtar.png
-  - key: hud.ek5.inspect.icons.unity.civil
-    value: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_inceleme_sivil.png
-  - key: hud.ek5.inspect.icons.unity.arrow
-    value: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_inceleme_ok.png
-  - key: hud.ek5.inspect.icons.unity.rowArrow
+  - key: hud.ek5.inspect.icons.rowArrow.unity
     value: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_inceleme_satir_ok.png
-  - key: hud.ek5.undo.icon.unity
-    value: Assets/Corrigible/Desk/Art/Rev6/Ek5/Baskin/UI/ek5_geri_al.png
   - key: 'hud.ek5.undo.label.font[0]'
     value: Libre Franklin
   - key: 'hud.ek5.end.label.font[0]'
     value: Libre Franklin
-  - key: 'hud.ek5.end.key.font[0]'
-    value: IBM Plex Mono
+  - key: 'hud.ek5.end.sub.font[0]'
+    value: Libre Franklin
   - key: 'hud.ek5.machines.title.font[0]'
     value: Libre Franklin
-  - key: 'hud.ek5.machines.hint.font[0]'
+  - key: 'hud.ek5.machines.count.font[0]'
     value: IBM Plex Mono
   - key: 'hud.ek5.guide.head.font[0]'
     value: IBM Plex Mono
@@ -8590,6 +8610,8 @@ MonoBehaviour:
   - key: 'hud.ek5.radio.head.font[0]'
     value: IBM Plex Mono
   - key: 'hud.ek5.radio.text.font[0]'
+    value: Libre Franklin
+  - key: 'hud.ek5.phase.band.text.font[0]'
     value: Libre Franklin
   steelPanel: {fileID: 2100000, guid: fec07631e3ba449cfacdc2760c785f26, type: 2}
   steelText: {fileID: 11400000, guid: 52c4a3e9e81da43f4aa1ef135acbb212, type: 2}

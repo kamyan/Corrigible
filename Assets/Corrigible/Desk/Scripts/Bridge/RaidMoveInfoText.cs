@@ -27,8 +27,10 @@ namespace Corrigible.Desk.Bridge
 
         public static RaidCardRow TagExit(RaidCardRow row) => Tag(row, Exit, Loc.T("Çık"), new[] { Loc.T("Kapıdan dışarı çıkar"), Loc.T("adım harcamaz") });
 
+        /// <summary>Kit yeteneğinin satırı; sınırlı yetenekte pencerenin başlığı kalan hakkı da söyler (kutuda yalnız menzil yazar).</summary>
         /// <param name="loot">İkmal görevi: odada vurulacak hedef dolap yoktur.</param>
-        public static RaidCardRow TagAbility(RaidCardRow row, Baskin.Unit u, string ability, bool loot) => Tag(row, ability, row?.Text, AbilityLines(u, ability, loot));
+        public static RaidCardRow TagAbility(RaidCardRow row, Baskin.Unit u, string ability, bool loot) => 
+            Tag(row, ability, ability is "dinamit" or "duman" ? Loc.F("{0} · {1} hak", row?.Text, Math.Max(0, u?.Charges ?? 0)) : row?.Text, AbilityLines(u, ability, loot));
 
         /// <summary>Pusunun canlandırması kişinin kitiyle (<see cref="AmbushClip"/>).</summary>
         public static RaidCardRow TagMove(RaidCardRow row, Baskin.BState B, Baskin.Unit u, string kind)

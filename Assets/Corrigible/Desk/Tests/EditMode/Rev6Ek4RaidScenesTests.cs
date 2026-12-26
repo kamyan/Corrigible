@@ -1153,7 +1153,7 @@ namespace Corrigible.Desk.Tests
         /// Ek5-H1b (Ek5-S156 a): yükleyicinin E1 (Agnes E7 → F2) ve E3 (Quinn yükle C3 → D8) kartında seçili kişinin yolu bandı geçer: varış karesinin
         /// kartı bandın kartı. Başlık kare (tesisin girişinde "D8 · ÇIKIŞ"), CAN yok, adım satırı tasarımın kalıbı "3 adım: 1 + bant + 2", şerit
         /// kuralın mark'ı (#7A44C8), başlık uiText'i (#C9AAF2). E3'ün ikinci satırı Core'un bitiş kuralından (Ek5-S7 c; Agnes ve Walter tahtada:
-        /// Ek5-S168). Yolun bantta bedava üç adımı tek ince parça (pathFree; kendi ağı ve malzemesi).
+        /// Ek5-S168). Yol zeminde noktalı (<see cref="RaidMarksLayer"/>), bantta bedava üç adımı tek ince parça (pathFree; kendi ağı ve malzemesi).
         /// </summary>
         [TestCase("E1", "F2", "bantta ok yönü bedava", Rev6Ek4RaidScenes.WalkCard)]
         [TestCase("E3", "D8 · ÇIKIŞ", "yük kapıda: tahtada kalan 2", Rev6Ek4RaidScenes.ExitLine)]
@@ -1176,8 +1176,12 @@ namespace Corrigible.Desk.Tests
                 Assert.AreEqual(c.RuleTitle, vm.InspectTitleColor, "başlık rengi");
                 CollectionAssert.AreEqual(new[] { false, true, true, true, false, false }, RaidInspectText.FreeSteps(live.State, vm.MovePath), "1 + bant + 2");
                 var layer = live.Board.DesignLayer;
-                Assert.IsNotNull(layer.PathMesh, "sayılan parçalar");
+                Assert.IsNull(layer.PathMesh, "sayılan adımlar kesik çizgi değil, zeminde nokta");
                 Assert.IsNotNull(layer.PathFreeMesh, "bedava parça");
+                var path = vm.MovePath; var dots = live.Board.FloorMarks; Assert.IsNotNull(dots, "zemin işaretleri");
+                Assert.IsTrue(path.Skip(1).Take(path.Length - 2).All(p => dots.HasPath(p.x, p.y)), "yolun her karesinde nokta");
+                Assert.IsFalse(dots.HasPath(path[0].x, path[0].y) || dots.HasPath(path[^1].x, path[^1].y), "kişinin ve varışın karesinde nokta yok");
+                Assert.IsNull(c.Rows[0].Value, "orada beklemek can götürmez");
                 // Ek5-H1b düzeltmesi (Ek5-V388): tasarımın E1 ve E3'ünde önizleme yazısı yok (E3'te ÇIKAR yok; çıkışı kart söyler)
                 Assert.IsEmpty(ActivePreviewTexts(live.Board), "önizleme yazısı yok");
                 var (iu, iv) = Rev6Ek4RaidScenes.SpecOf(card).Inspect.Value;
@@ -1194,8 +1198,8 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>
         /// Ek5-H1b düzeltmesi (doğrulayıcının 1. ve 2. bulgusu; Ek5-V387, Ek5-V388): yükleyicinin E3'ünde Quinn yükle C3 → D8 bandı geçer. Çıkışta
-        /// bandın kartı bugünkü çıkış kartının uyarılarını da taşır: yatan düşen ve yerdeki yük "Yerde kalan: …" (Ek5-S82 b), yükü taşıyan köpek
-        /// tahtadayken son uzman çıkarsa yük kaybı; en çok dört satır. Tahtada ÇIKAR yazısı yok (tasarımın E3'ü). Bandı geçmeyen çıkış yürüyüşünde
+        /// bandın kartı iki satır: adım satırı ve çıkış kartının uyarısı; uyarı çıkış satırının yerine geçer. Yatan düşen ve yerdeki yük "Yerde kalan: …"
+        /// (Ek5-S82 b); yükü taşıyan köpek tahtadayken son uzman çıkarsa yük kaybı, o ötekinden önce. Tahtada ÇIKAR yazısı yok (tasarımın E3'ü). Bandı geçmeyen çıkış yürüyüşünde
         /// (Agnes B7 → D8) bugünkü gibi ÇIKAR ve bugünkü çıkış kartı.
         /// </summary>
         [Test]
@@ -1244,20 +1248,25 @@ namespace Corrigible.Desk.Tests
                 walter.Dead = true; walter.Hp = 0;
                 var left = FacilityRaidText.LeftBehindRow(B);
                 Assert.IsNotNull(left, "kurulum: yerde kalan yok");
-                CollectionAssert.AreEqual(new[] { "3 adım: 1 + bant + 2", "yük kapıda: tahtada kalan 1", left.Text }, BeltRows());
+                CollectionAssert.AreEqual(new[] { "3 adım: 1 + bant + 2", left.Text }, BeltRows());
 
                 // Yük yerde (B7), Agnes çıkmış: Quinn son uzman; satır yükü de sayar
                 agnes.Out = true; B.Carrier = 0; B.CargoX = agnes.X; B.CargoY = agnes.Y;
                 left = FacilityRaidText.LeftBehindRow(B);
                 StringAssert.Contains(FacilityMoveText.Who(walter), left.Text);
-                CollectionAssert.AreEqual(new[] { "3 adım: 1 + bant + 2", "son uzman: çıkınca baskın biter", left.Text }, BeltRows());
+                CollectionAssert.AreEqual(new[] { "3 adım: 1 + bant + 2", left.Text }, BeltRows());
 
                 // Yük köpekte, köpek tahtada: son uzman çıkarsa yük kaybedilir
                 int hp = Baskin.UnitTypes["kopek"].Hp;
                 var dog = new Baskin.Unit { Id = B.NextId++, Type = "kopek", Side = 'p', Class = Baskin.ClassDog, Owner = 0, X = agnes.X, Y = agnes.Y, Hp = hp, Max = hp };
                 B.Units.Add(dog); B.CargoX = B.CargoY = -1; B.Carrier = dog.Id;
-                left = FacilityRaidText.LeftBehindRow(B);
-                CollectionAssert.AreEqual(new[] { "3 adım: 1 + bant + 2", "son uzman: çıkınca baskın biter", left.Text, "Köpek yükle kalırsa yük kaybedilir" }, BeltRows());
+                Assert.IsNotNull(FacilityRaidText.LeftBehindRow(B), "Walter hâlâ yerde: iki uyarı da geçerli");
+                CollectionAssert.AreEqual(new[] { "3 adım: 1 + bant + 2", "Köpek yükle kalırsa yük kaybedilir" }, BeltRows(), "önemlisi önce");
+                // Yerde kimse yokken de yük kaybı uyarısı durur; köpek yükü bırakınca çıkış satırı döner
+                walter.Out = true;
+                CollectionAssert.AreEqual(new[] { "3 adım: 1 + bant + 2", "Köpek yükle kalırsa yük kaybedilir" }, BeltRows());
+                B.Carrier = quinn.Id;
+                CollectionAssert.AreEqual(new[] { "3 adım: 1 + bant + 2", "yük kapıda: çıkınca baskın biter" }, BeltRows());
             });
         }
 
@@ -1294,7 +1303,8 @@ namespace Corrigible.Desk.Tests
                 Assert.IsTrue(RuleTile(live.State, u, v, "bant"), "D6 bandın karesi");
                 var c = live.Current.HoverCard;
                 Assert.IsNotNull(c, "kart açık");
-                Assert.AreEqual(s.InspectTitle, c.Title, "makinenin kartı");
+                // Kartın adı cümle düzeninde; tasarımın E2'si aynı adı büyük harfle yazar
+                Assert.AreEqual(Baskin.UnitTypes[m.Type].Name, c.Title, "makinenin kartı"); Assert.AreEqual(s.InspectTitle, DeskText.Upper(c.Title), "tasarımın makinesi");
                 Assert.Greater(c.Max, 0, "makine kartı CAN'lı");
                 Assert.IsFalse(c.Rule.HasValue || c.RuleTitle.HasValue, "şerit yok");
                 Assert.IsNull(live.Current.InspectStrip, "şerit yok");

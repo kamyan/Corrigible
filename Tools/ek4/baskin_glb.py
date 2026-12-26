@@ -141,6 +141,14 @@ SRC_DUVAR = os.path.join(BASE, DUVAR_PACKAGE, 'glb')
 # İnsan figürleri paketi (25 Aralık 2026): kaynak klasör; anahtarlar figur/<dosya>, satırlar paketin modeller.json'undan (figur_table()).
 FIGUR_PACKAGE = 'Docs/UI_Rev6/SonSalter_InsanFigurleri'
 SRC_FIGUR = os.path.join(BASE, FIGUR_PACKAGE, 'glb')
+# Baskın yenileme paketi (26 Aralık 2026): on beş makinenin yeni gövdesi ve iki nesne (kopya dolabı, YZ düğümü). Makinelerin tabanı, iç diski ve
+# halkası bugünkü bakım robotununkidir (hedef sayfada on beşi de aynı tabanda durur); iç disk #0D0D0F. Gövde GLB'nin kök düğümüydü, burada `govde`.
+YENILEME_PACKAGE = 'Docs/UI_Rev6/SonSalter_BaskinYenileme'
+SRC_YENILEME = os.path.join(BASE, YENILEME_PACKAGE, 'glb')
+YENILEME_BASE, YENILEME_BASE_NODES, YENILEME_DISC = 'makine/bakim_robotu', (('taban', 0), ('ic_disk', 1), ('halka', 2)), '#0D0D0F'
+YENILEME_OBJECTS = ('kopya_dolabi', 'yz_dugumu')
+# Eriyikten çıkan kızgın bakım robotu: bakım robotunun kopyası, boyasının ışıma dokusu ve gücü başka
+YENILEME_HOT = ('makine/kizgin_robot', 'bakim_robotu', 'doku/bakim_robotu_kizgin.png', 1.1)
 # Paketin Ek 5 katmanındaki GLB'nin yerine geçen sağlam modeli: yalnız bu düğümlerin yerel y'si dy kadar farklı, ikili bölüm aynı (PROMPT.md §5:
 # varil istifinin dört kapağı gövdenin üstüyle aynı düzlemdeydi).
 DUVAR_REPLACE = {'EMBER/duvar2': dict(nodes=(13, 22, 31, 40), dy=0.0025)}
@@ -156,6 +164,8 @@ ROOT_POSE = {'pafta/pafta_bos': dict(position=[-4.0, 0.0, 4.0], euler=[0.0, 180.
 # çizilen HER Lit malzeme envK taşımalı, envK'sız malzeme ortamı 2,9 kat alır.
 ENVK_SRC = (EK5_PACKAGE + '/sahne/baskin_malzemeler.json', EK5_PACKAGE + '/sahne/yerler_malzemeler.json')
 ENVK_DEFAULT = 0.35
+# Baskın yenileme paketinin makine ve dolap boyası: paketin hedef karesi (ekran_1_sira.jpg) kopya dolabının üstünde bu payla tutuyor (0,35'te iki kat koyu)
+ENVK_MAKINE = 0.7
 # Işıksız malzeme (three MeshBasicMaterial) ortam ışığı ve yansıma almaz; URP/Lit'teki siyah tabanlı karşılığında Occlusion tam kapatır
 ENVK_UNLIT = 0.0
 # Pürüzsüzlüğü kareye göre ayarlanan malzeme: (kaynağın değeri, Unity'deki değer). URP'nin parıltısı ve küp yansıması bu krom yüzde (metallik 1,
@@ -176,7 +186,20 @@ METAL_FIT = {'e5b_EDDY_kopya_kabini_m1': (0.35, 0.15)}
 # çerçevesi ve EDDY'nin giriş kapısı ~0,78. Kapının batı yüzü 8,65 → 4,25. Rev9 kit tablosunda ve kapısında bu dört malzeme yok
 # (VARSAYIM Ek5-V431). Ad ve birleştirme kaynağın değeriyle yapılır; GLB girdisinin baseHex'i kaynağın değerinde kalır.
 COLOR_FIT = {'e5b_pafta_pafta_bos_m1': ('#4A5054', '#3C4144'), 'e5b_ortak_kanal_3kare_m8': ('#FFFFFF', '#E4E4E4'),
-             'e5b_HEADWATER_kanal_3kare_m2': ('#FFFFFF', '#E4E4E4'), 'e5b_EDDY_kapi_giris_m0': ('#BABEBD', '#A6A9A9')}
+             'e5b_HEADWATER_kanal_3kare_m2': ('#FFFFFF', '#E4E4E4'), 'e5b_EDDY_kapi_giris_m0': ('#BABEBD', '#A6A9A9'),
+             # Koyu pafta (SonSalter_BaskinYenileme §1, 26 Aralık 2026): kaynak pafta_bos'un rengi, yeni board.* tokenı. Altı ton
+             # board.base × board.plates.tones (doğrusal), 8 bit'e yuvarlanmış; m8 board.rim, m0 board.side, m9 board.edgeStrip, m12
+             # board.cornerCap, m14 board.lightBand
+             'e5b_pafta_pafta_bos_m2': ('#D7D9D4', '#7D878B'), 'e5b_pafta_pafta_bos_m6': ('#D8DAD5', '#7E888C'),
+             'e5b_pafta_pafta_bos_m3': ('#D9DBD6', '#7F898D'), 'e5b_pafta_pafta_bos_m7': ('#DBDDD8', '#7F898D'),
+             'e5b_pafta_pafta_bos_m5': ('#DCDED9', '#808A8E'), 'e5b_pafta_pafta_bos_m4': ('#DDDFDA', '#818B8F'),
+             'e5b_pafta_pafta_bos_m8': ('#5D676C', '#4B545A'), 'e5b_pafta_pafta_bos_m0': ('#4A5257', '#3A4146'),
+             'e5b_pafta_pafta_bos_m9': ('#D3DADD', '#C3CBCF'), 'e5b_pafta_pafta_bos_m12': ('#535C61', '#434B50'),
+             'e5b_pafta_pafta_bos_m14': ('#9AA3A8', '#868F94'),
+             # Varilin gri gövdesi yeni zeminle aynı aydınlıktaydı (1,3:1): bölge duvarlarının çarpanı, doğrusal × 0,5 (aynı paket, §1)
+             'e5b_kural_varil_m0': ('#FFFFFF', '#BCBCBC'), 'e5b_kural_varil_m1': ('#8E9294', '#676A6B')}
+# Işıması taban renginden gelen malzeme: COLOR_FIT rengiyle birlikte değişir (şerit; güç aynı)
+EMISSION_FOLLOWS = {'e5b_pafta_pafta_bos_m9'}
 # Değerleri tasarımın makine paletinden alınan malzeme: ad → (kaynaktaki taban rengi, paletin malzemesi). Ek5-I2 (Ek5-S173 (b), S178 (b)): mmat.js'nin
 # MMAT()'ı önbelleğe alınmış tek nesneyi döndürür, sig.js'nin copier({copy})'si onun body / side alanlarını yerinde değiştirir; dışa aktarıcıda kopyadan
 # sonra kurulan on model (dokuz makine ve kural/hurda) kopyanın açık grisini (#8D9196 / #777B80) aldı. Hedef kareler paleti çizer: gövde body, yan side
@@ -187,17 +210,16 @@ COLOR_FIT = {'e5b_pafta_pafta_bos_m1': ('#4A5054', '#3C4144'), 'e5b_ortak_kanal_
 # URP'nin çevre yansıması three'nin ortam BRDF yaklaşımından çok açılıyor, on iki yüzün on ikisi ΔE00 5'i aşıyordu. Üç denemeden kabul edilen:
 # on bir kartın on iki makinesinde 293 yüzün 42'si > 5 iken 17'si; bugün ≤ 5 olan 251 yüzün hiçbiri aşmaz (VARSAYIM Ek5-V444).
 PALETTE_FIT = {'e5b_makine_capa_robotu_m4': ('#8D9196', 'e5b_makine_alev_robotu_m6', 0.84),
-               'e5b_makine_capa_robotu_m3': ('#777B80', 'e5b_makine_alev_robotu_m9', 0.72),
-               'e5b_makine_montajci_m11': ('#777B80', 'e5b_makine_alev_robotu_m9', 0.72)}
+               'e5b_makine_capa_robotu_m3': ('#777B80', 'e5b_makine_alev_robotu_m9', 0.72)}
 PALETTE_KEYS = ('baseHex', 'metallic', 'smoothness', 'textures', 'tiling', 'offset', 'wrap', 'wrapV', 'bumpScale')
 # İki yüzlü ince kabuk: GLB → malzeme dizini (Ek5-I2). three iki yüzlü çizimde arka yüzün normalini çevirir ve ince duvar kendi gölgesinde kalır;
 # URP Lit normali çevirmez, gölge payı da duvarın kendi gölgesini yok eder: huninin içi ΔE00 21,6, dışı 8,4 açık kalıyordu. Ağ, dışa ve içe bakan
 # iki kabuk olarak yazılır (malzeme tek yüzlü); normal üçgenin kendi yüzünden: ışığa arkası dönük yüz gölgesiz de karanlık (içi 2,7, dışı 1,3).
-TWO_FACED = {'makine/montajci': 11}
+TWO_FACED = {}   # montajcının hunisi 26 Aralık 2026'da yeni modelle kalktı
 # Kaynakta görünmeyen yüzlerin malzemesi (kaynak/three/sk2.js nofilm: MeshBasicMaterial({ visible: false }))
 INVISIBLE = {('WAYPOINT/duvar', 5)}
 # Hattın eklediği adlı boş düğümler: alev kolunun (düğüm 44) koni memesinin (düğüm 41) ucu, kol ekseni +z
-ADD_NODES = {'makine/alev_robotu': dict(parent=44, tip=41, name='Alev ağzı', translation=[0, 0, 0.585])}
+ADD_NODES = {}   # alev robotunun ağzı yeni modelin kendi `uc` düğümü
 # Gölge atmayan malzemeler (kaynak/three/b7/board7.js buildPafta, put(…, {cast: false})): derz 1, plakalar 2–7, pah şeridi 9, yan cıvata 15,
 # kaide 16. Koordinatlar (10, 11) saydam olduğu için zaten atmaz.
 # Kural nesneleri (sk.js, sk2.js): asansörün gösterge düzlemi ve düğmeleri, memenin levhası ve yer halkası, oluğun eriyiği, bandın kayışı,
@@ -489,12 +511,115 @@ def figur_problems(glb, row):
     return out
 
 
+def lin(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def yenileme_problems(glb, row):
+    """Yeni makine GLB'sinin modeller.json'la farkları: üçgen, sınır kutusu, adlı düğümler ve yerleri, malzemeler, tek kök."""
+    js, out = glb.js, []
+    tris, lo, hi, _ = glb.stats()
+    if tris != row['ucgen']: out.append('üçgen %d, modeller.json %d' % (tris, row['ucgen']))
+    if np.abs(np.array([lo, hi]) - np.array([row['enAlt'], row['enUst']])).max() > SIZE_TOL: out.append('kutu %s %s, modeller.json %s %s' % (lo, hi, row['enAlt'], row['enUst']))
+    if [m.get('name') for m in js['materials']] != list(row['malzeme']): out.append('malzemeler farklı')
+    roots = js['scenes'][js.get('scene', 0)]['nodes']
+    if len(roots) != 1 or js['nodes'][roots[0]].get('name') != glb.name or 'mesh' not in js['nodes'][roots[0]]: return out + ['tek, adlı ve ağlı kökü yok']
+    kids = {js['nodes'][c]['name']: js['nodes'][c].get('translation', [0, 0, 0]) for c in js['nodes'][roots[0]].get('children', [])}
+    want = row.get('dugum') or {}
+    if set(kids) != set(want) or any(np.abs(np.array(kids[k]) - np.array(want[k])).max() > SIZE_TOL for k in kids): out.append('düğümler %s, modeller.json %s' % (kids, want))
+    return out
+
+
+def on_base(base, body, name, disc, hot=None):
+    """Gövdeyi (yeni GLB) bugünkü tabanın üstüne kurar: kök `name` → taban, ic_disk, halka (base'in düğümleri), govde (body'nin kökü, çocuklarıyla).
+    Malzeme sırası taban, iç disk (`disc` rengiyle), halka, boya, ışık. `hot`: (png baytları, güç) boyanın ışıma dokusu."""
+    js = dict(asset=dict(version='2.0', generator='baskin_glb.py'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=name, children=[])],
+              meshes=[], materials=[], textures=[], samplers=[], images=[], bufferViews=[], accessors=[], extensionsUsed=[])
+    out = bytearray()
+
+    def view(src, i):
+        v = dict(src.js['bufferViews'][i]); o = v.get('byteOffset', 0)
+        out.extend(b'\0' * (-len(out) % 4))
+        v.update(buffer=0, byteOffset=len(out)); out.extend(src.bin[o:o + v['byteLength']])
+        js['bufferViews'].append(v); return len(js['bufferViews']) - 1
+
+    def importer(src):
+        views, accs, texs, mats = {}, {}, {}, {}
+
+        def acc(i):
+            if i not in accs:
+                a = dict(src.js['accessors'][i])
+                if a['bufferView'] not in views: views[a['bufferView']] = view(src, a['bufferView'])
+                a['bufferView'] = views[a['bufferView']]; js['accessors'].append(a); accs[i] = len(js['accessors']) - 1
+            return accs[i]
+
+        def tex(i):
+            if i not in texs:
+                t = src.js['textures'][i]; im = dict(src.js['images'][t['source']]); im['bufferView'] = view(src, im['bufferView'])
+                js['images'].append(im); js['samplers'].append(src.js['samplers'][t['sampler']])
+                js['textures'].append(dict(source=len(js['images']) - 1, sampler=len(js['samplers']) - 1)); texs[i] = len(js['textures']) - 1
+            return texs[i]
+
+        def mat(i):
+            if i not in mats:
+                m = json.loads(json.dumps(src.js['materials'][i]))
+                for box in (m, m.get('pbrMetallicRoughness', {})):
+                    for v in box.values():
+                        if isinstance(v, dict) and 'index' in v: v['index'] = tex(v['index'])
+                if 'EXT_materials_bump' in (m.get('extensions') or {}): raise ValueError('%s: bump taşınmaz' % src.key)
+                js['materials'].append(m); mats[i] = len(js['materials']) - 1
+            return mats[i]
+
+        def mesh(i):
+            ps = [dict(p, attributes={k: acc(v) for k, v in p['attributes'].items()}, material=mat(p['material']), **({'indices': acc(p['indices'])} if 'indices' in p else {}))
+                  for p in src.js['meshes'][i]['primitives']]
+            js['meshes'].append(dict(primitives=ps)); return len(js['meshes']) - 1
+
+        for e in src.js.get('extensionsUsed', []):
+            if e != 'EXT_materials_bump' and e not in js['extensionsUsed']: js['extensionsUsed'].append(e)
+        return mesh, mat
+
+    def node(parent, n):
+        js['nodes'].append(n); js['nodes'][parent].setdefault('children', []).append(len(js['nodes']) - 1); return len(js['nodes']) - 1
+
+    mesh, mat = importer(base)
+    for label, i in YENILEME_BASE_NODES:
+        n = base.js['nodes'][i]
+        node(0, dict({k: n[k] for k in ('matrix', 'translation', 'rotation', 'scale') if k in n}, name=label, mesh=mesh(n['mesh'])))
+    js['materials'][mat(base.js['meshes'][base.js['nodes'][1]['mesh']]['primitives'][0]['material'])] = dict(name='makine_ic_disk', pbrMetallicRoughness=dict(
+        baseColorFactor=[lin(int(disc[i:i + 2], 16) / 255) for i in (1, 3, 5)] + [1], metallicFactor=0, roughnessFactor=0.5))
+    mesh, mat = importer(body)
+
+    def walk(i, parent, label=None):
+        n = dict(body.js['nodes'][i]); kids = n.pop('children', [])
+        if label: n['name'] = label
+        if 'mesh' in n: n['mesh'] = mesh(n['mesh'])
+        at = node(parent, n)
+        for c in kids: walk(c, at)
+
+    walk(body.js['scenes'][body.js.get('scene', 0)]['nodes'][0], 0, 'govde')
+    if hot:
+        png, power = hot
+        paint = js['materials'][mat(0)]
+        out.extend(b'\0' * (-len(out) % 4)); js['bufferViews'].append(dict(buffer=0, byteOffset=len(out), byteLength=len(png))); out.extend(png)
+        js['images'].append(dict(bufferView=len(js['bufferViews']) - 1, mimeType='image/png'))
+        js['textures'].append(dict(source=len(js['images']) - 1, sampler=js['textures'][paint['pbrMetallicRoughness']['baseColorTexture']['index']]['sampler']))
+        paint.update(name='makine_boya_kizgin', emissiveTexture=dict(index=len(js['textures']) - 1), emissiveFactor=[1, 1, 1],
+                     extensions=dict(KHR_materials_emissive_strength=dict(emissiveStrength=power)))
+    js['buffers'] = [dict(byteLength=len(out))]
+    chunk = json.dumps(js, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    chunk += b' ' * (-len(chunk) % 4)
+    out.extend(b'\0' * (-len(out) % 4))
+    return (struct.pack('<IIIII', 0x46546C67, 2, 28 + len(chunk) + len(out), len(chunk), 0x4E4F534A) + chunk +
+            struct.pack('<II', len(out), 0x004E4942) + bytes(out))
+
+
 class Glb:
-    def __init__(self, grp, name, src=SRC, file=None):
-        """`file`: kaynak yolu Unity anahtarından başkaysa (Ek 5 katmanı), src'ye göre ve uzantısız."""
+    def __init__(self, grp, name, src=SRC, file=None, raw=None):
+        """`file`: kaynak yolu Unity anahtarından başkaysa (Ek 5 katmanı), src'ye göre ve uzantısız. `raw`: dosyadan değil, hazır baytlardan."""
         self.grp, self.name, self.key = grp, name, grp + '/' + name
         self.file = file or self.key
-        self.raw, self.js, self.bin = read_glb(os.path.join(src, self.file + '.glb'))
+        self.raw, self.js, self.bin = read_glb_bytes(raw) if raw else read_glb(os.path.join(src, self.file + '.glb'))
         if self.key in ADD_NODES:
             self.raw = add_node(self.raw, **ADD_NODES[self.key])
             self.js['nodes'] = json.loads(self.raw[20:20 + struct.unpack_from('<I', self.raw, 12)[0]].decode('utf-8'))['nodes']
@@ -641,6 +766,7 @@ def read_material(glb, mi, textures, envk, problems, derived, envk_from):
     if unlit: env_k, envk_from[where] = ENVK_UNLIT, 'ışıksız'
     elif glb.key in KURAL_KEYS: env_k, envk_from[where] = ENVK_SET.get((glb.key, mi), ENVK_DEFAULT), 'kaynak (kural)'
     elif glb.grp == 'figur': env_k, envk_from[where] = ENVK_DEFAULT, 'figür'
+    elif (m.get('name') or '').startswith('makine_'): env_k, envk_from[where] = ENVK_MAKINE, 'yeni makine'
     else:
         env_k, envk_from[where] = envk_of(envk, base_hex, metal, hasMR)
         if env_k is None: problems.append('%s: envK tek değil (%s, m %g; %s)' % (where, base_hex, metal, envk_from[where]))
@@ -835,7 +961,27 @@ def main():
         manifest[key] = dict(tris=sum(d['ucgen'] + (d.get('sargi_ucgen') or 0) for d in row['dugumler'].values()), mats=len(row['malzemeler']),
                              size=(hi - lo).tolist(), min=lo.tolist())
     log.append('insan figürleri paketi: %d GLB, %d düğüm' % (len(figur), sum(len(r['dugumler']) for r in figur.values())))
-    recolour = set(layer) - EK5_REMODEL - EK5_NEW
+    # Baskın yenileme (26 Aralık 2026): en sonda. Makinenin GLB'si bugünkü ortak taban + yeni gövde; nesneler paketin dosyasının kendisi.
+    rows_y = json.load(open(os.path.join(BASE, YENILEME_PACKAGE, 'veri/modeller.json'), encoding='utf-8'))
+    found = sorted(f[:-4] for f in os.listdir(SRC_YENILEME) if f.endswith('.glb'))
+    if found != sorted(rows_y): errors.append('YENILEME: paketin GLB\'leri modeller.json ile aynı değil: %s' % sorted(set(found) ^ set(rows_y)))
+    yenileme, stand = {}, glbs[YENILEME_BASE]
+
+    def renew(key, body, raw=None):
+        g = glbs[key] = yenileme[key] = Glb(*key.split('/'), SRC_YENILEME, body.name, raw)
+        tris, lo, hi, _ = g.stats()
+        manifest[key] = dict(tris=tris, mats=len(g.js['materials']), size=(hi - lo).tolist(), min=lo.tolist())
+
+    for name, row in rows_y.items():
+        key = ('ortak/' if name in YENILEME_OBJECTS else 'makine/') + name
+        body = Glb(*key.split('/'), SRC_YENILEME, name)
+        errors.extend('YENILEME: %s: %s' % (key, p) for p in yenileme_problems(body, row))
+        renew(key, body, None if name in YENILEME_OBJECTS else on_base(stand, body, name, YENILEME_DISC))
+        if name == YENILEME_HOT[1]:
+            png = open(os.path.join(BASE, YENILEME_PACKAGE, YENILEME_HOT[2]), 'rb').read()
+            renew(YENILEME_HOT[0], body, on_base(stand, body, YENILEME_HOT[0].split('/')[1], YENILEME_DISC, (png, YENILEME_HOT[3])))
+    log.append('baskın yenileme paketi: %d GLB (%d makine ortak tabanda, kızgın robot, %d nesne)' % (len(rows_y), len(rows_y) - len(YENILEME_OBJECTS), len(YENILEME_OBJECTS)))
+    recolour = set(layer) - EK5_REMODEL - EK5_NEW - set(yenileme)
     log.append('Ek 5 katmanı: %d GLB = %d yerinde (%d modeli değişen, %d yalnız renk/doku) + %d yeni + %d bayt aynısı + %d referans' % (
         len(ek5_files), len(layer) - len(EK5_NEW), len(EK5_REMODEL), len(recolour), len(EK5_NEW), len(EK5_SAME), len(EK5_REF)))
 
@@ -921,7 +1067,7 @@ def main():
                 if diff & {'baseHex', 'alpha'}:
                     rev9_names.add(pin)
                     if not rev9: vals = dict(vals, baseHex=was['baseHex'], alpha=was['alpha'])
-            elif key in rev6 and key not in layer: pin = base_name[key, mi]
+            elif key in rev6 and key not in layer and key not in yenileme: pin = base_name[key, mi]
             elif key in PAFTA and not oracle: pin = base_name[key, mi]
             rows[key, mi] = [vals, pin]
     # Boyanan gedik molozu (Ek5-G5): EDDY molozunun aynı yuvasıyla aynı değerdeyse onun çivisi
@@ -1008,6 +1154,8 @@ def main():
     for name, (source, fit) in COLOR_FIT.items():
         if name not in units or units[name]['baseHex'] != source: errors.append('COLOR_FIT: %s kaynakta %s değil' % (name, source)); continue
         units[name]['baseHex'] = fit
+        if name in EMISSION_FOLLOWS:
+            units[name]['emissionLinear'] = [r6(lin(int(fit[i:i + 2], 16) / 255)) for i in (1, 3, 5)] + units[name]['emissionLinear'][3:]
         log.append('kareye göre taban rengi: %s %s → %s' % (name, source, fit))
     for name, (source, pal, gloss) in PALETTE_FIT.items():
         if name not in units or units[name]['baseHex'] != source: errors.append('PALETTE_FIT: %s kaynakta %s değil' % (name, source)); continue
@@ -1067,7 +1215,8 @@ def main():
 
     def glb_doc(k):
         d = dict(materials=entries[k], hiddenNodes=[], nodeNames=node_names[k], nodeMaterials=node_mats[k])
-        if k in layer: d['sourceEk5'] = layer[k].file
+        if k in layer and k not in yenileme: d['sourceEk5'] = layer[k].file
+        if k in yenileme: d['sourcePackage'] = YENILEME_PACKAGE + '/glb/' + yenileme[k].file + '.glb'
         if k in recoloured: d['recolor8'] = k.split('/')[0] + ' (RULE.rubble: ' + RUBBLE_SOURCE + ', Ek5-G5)'
         if k in ROOT_POSE: d['rootPose'] = ROOT_POSE[k]
         if k in TELSIZ: d['sourcePackage'] = TELSIZ_PACKAGE + '/glb/' + k.split('/')[1] + '.glb'
@@ -1084,7 +1233,7 @@ def main():
         _note='Tools/ek4/baskin_glb.py üretir; elle düzenleme. Rev6Ek4MenuGlb.BaskinSet bu dosyadan doku ayarını, e5b_* malzemelerini ve '
               'Prefabs/Rev6Ek4/Baskin/<grup>/<ad> varyantlarını kurar (Node-i → alt ağ başına malzeme). GLB anahtarı "<grup>/<ad>". '
               'rootPose olan GLB sarılı prefab olur (kök → GLB_kok → GLB). glbs\'te olup usedGlbs\'te olmayan GLB yalnız test kâhinidir. '
-              'sourceEk5 olan GLB Ek 5 paketinden gelir; rev9: kit renkleri Rev9 mu (Ek5-C6). sourcePackage: başka paketten (telsiz, duvar hasarı, insan figürleri); '
+              'sourceEk5 olan GLB Ek 5 paketinden gelir; rev9: kit renkleri Rev9 mu (Ek5-C6). sourcePackage: başka paketten (telsiz, duvar hasarı, insan figürleri, baskın yenileme); '
               'subMeshNames: duvar hasarı modelinin alt ağ sırasıyla glTF malzeme adları; nodeLift: hattın kaldırdığı düğüm.',
         source='Docs/UI_Rev6/uygulama/SonSalter_Rev6_Unity/modeller',
         sourceEk5=EK5_PACKAGE + '/glb/baskin',

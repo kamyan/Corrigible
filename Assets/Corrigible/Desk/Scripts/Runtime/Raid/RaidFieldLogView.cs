@@ -99,7 +99,7 @@ namespace Corrigible.Desk
             {
                 RaidFieldLogTone.Now or RaidFieldLogTone.Turn => Ink + "ink",
                 RaidFieldLogTone.Done => Ink + "off",
-                RaidFieldLogTone.Ai => "hud.ek5.inspect.title.ai",
+                RaidFieldLogTone.Ai => Ink + "ai",
                 _ => Ink + "ink2",
             }));
             float size = t.Number(Log + "line.font[2]"), width = record ? 0 : RaidPersonCardView.Fit(line, size, t.Number(Log + "wrapPx"));

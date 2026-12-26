@@ -39,21 +39,19 @@ MonoBehaviour:
   carriedLoad: {fileID: 8291083570754378998, guid: bebd894b455184e96bde7d4479180cd5, type: 3}
   carriedBodyAt: {x: 0.2, y: 0.45, z: 0.35}
   shots:
-    machine: {r: 1, g: 0.27, b: 0.14, a: 1}
-    team: {r: 0.45, g: 0.95, b: 0.45, a: 1}
-    emp: {r: 0.36, g: 0.78, b: 1, a: 1}
+    charge: {r: 1, g: 0.27, b: 0.14, a: 1}
     shell: {r: 0.16, g: 0.15, b: 0.14, a: 1}
     rope: {r: 0.4, g: 0.25, b: 0.11, a: 1}
     steel: {r: 0.8, g: 0.83, b: 0.86, a: 1}
     aimTime: 0.2
-    shotBase: 0.22
-    shotPerTile: 0.14
+    laserTime: 0.45
+    crouchTime: 0.3
+    warnTime: 0.9
+    mortarTime: 0.95
     tossBase: 0.3
     tossPerTile: 0.11
-    tossHeight: 0.9
-    lobBase: 0.42
-    lobPerTile: 0.09
-    lobHeight: 1.9
+    tossHeight: 0.75
+    shakeScale: 1
     ropeBase: 0.14
     ropePerTile: 0.1
     reelPerTile: 0.13
@@ -101,6 +99,7 @@ MonoBehaviour:
   miner: {fileID: 4603348003139424556, guid: 01c8644d1c10f46c4beab37c34d7ffca, type: 3}
   smokeSpecialist: {fileID: 4603348003139424556, guid: de486c22f81924a989fc67c3242749df, type: 3}
   drone: {fileID: 8822116030777509838, guid: 90faf714cad5a4c2ab4fabc69491d53d, type: 3}
+  thrustDrone: {fileID: 8822116030777509838, guid: d4a217794130c484e8bfebe1a328e823, type: 3}
   maintenance: {fileID: 1406441315911667048, guid: bb9ca9e9e456f4fdf8e79713ccdc4440, type: 3}
   maintenanceHot: {fileID: 2729529731424203863, guid: 8a57e293a23b84b3c96417ec9279156e, type: 3}
   armoredDrone: {fileID: 4276010070700244747, guid: ed886b0d91353441e837b51dafb862e3, type: 3}
@@ -172,6 +171,30 @@ MonoBehaviour:
     stationLampGlow: {r: 0.23921569, g: 1, b: 0.627451, a: 1}
     stationLampGlowK: 1.5
     stationLampOff: {r: 0.105882354, g: 0.14117648, b: 0.13333334, a: 1}
+  halo:
+    material: {fileID: 2100000, guid: a48879eecfb7e4f26869734c24c090f8, type: 2}
+    y: 0.003
+    team:
+      color: {r: 0.12156863, g: 0.7490196, b: 0.47058824, a: 1}
+      size: 1.5
+      power: 0.3
+    machine:
+      color: {r: 1, g: 0.22745098, b: 0.10980392, a: 1}
+      size: 1.5
+      power: 0.42
+    machineActive:
+      color: {r: 1, g: 0.22745098, b: 0.10980392, a: 1}
+      size: 1.5
+      power: 0.85
+    spawner:
+      color: {r: 1, g: 0.22745098, b: 0.10980392, a: 1}
+      size: 2.3
+      power: 0.55
+    station:
+      color: {r: 0.12156863, g: 0.7490196, b: 0.47058824, a: 1}
+      size: 1.9
+      power: 0.2
+  fx: {fileID: 11400000, guid: 8f5b77e4d82a14d9c95f5e2faf4887a1, type: 2}
   tube: {fileID: 4176924133326858797, guid: c1ef360ee91364910977762bb35035ef, type: 3}
   debris: {fileID: 4926731154066580209, guid: 5f98aeb637f6b441d8ad968136866a51, type: 3}
   weldArm: {fileID: 9208572150955485477, guid: 9e729ad76f6904185bf5821e9b8644da, type: 3}

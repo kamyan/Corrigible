@@ -388,7 +388,7 @@ namespace Corrigible.Desk.Tests
             WithSteelBoard((scene, steel) =>
             {
                 steel.Build(DesignChannel);
-                // Çerçeve: köşe takozları ve pah şeridi dışında tek 0,08 yüksek dörtlü; malzemesi m8 (#5D676C = board.rim)
+                // Çerçeve: köşe takozları ve pah şeridi dışında tek 0,08 yüksek dörtlü; malzemesi m8 (board.rim)
                 var frame = steel.GetComponentsInChildren<MeshRenderer>().Where(r => r.sharedMaterial != null && r.sharedMaterial.name == "e5b_pafta_pafta_bos_m8").ToList();
                 Assert.AreEqual(4, frame.Count, "çerçevenin dört kaydı");
                 AreClose(TokColor("board.rim"), frame[0].sharedMaterial.GetColor("_BaseColor"), "çerçeve rengi");
@@ -978,7 +978,7 @@ namespace Corrigible.Desk.Tests
                 Assert.IsNotNull(ambient, "sondayı yazan bileşen");
                 Assert.IsTrue(ambient.isActiveAndEnabled);
                 Assert.AreEqual(TokText("light.ambient.probe"), AssetDatabase.GetAssetPath(ambient.Ambient), "light.ambient.probe");
-                var want = AssetDatabase.LoadAssetAtPath<Rev6AmbientSh>(TokText("light.ambient.probeSource.roomenv")).Probe;
+                var want = AssetDatabase.LoadAssetAtPath<Rev6AmbientSh>(TokText("light.ambient.probeSource.roomenv")).Probe * Tok("light.ambient.probeSource.roomenvScale");
                 Color sky = TokColor("light.ambient.probeSource.hemiSky").linear, ground = TokColor("light.ambient.probeSource.hemiGround").linear;
                 float hemi = Tok("light.ambient.probeSource.hemiIntensityThree") / Mathf.PI / envK;
                 for (int c = 0; c < 3; c++) { want[c, 0] += (sky[c] + ground[c]) / 2 * hemi; want[c, 1] += (sky[c] - ground[c]) / 2 * hemi; }
@@ -1052,7 +1052,7 @@ namespace Corrigible.Desk.Tests
         /// <summary>E5 B3f L3 (Ek4-V220): baskın GLB setinin ışıyan malzemelerinde <c>_EmissionColor</c> manifestin doğrusal değeri × güç
         /// (<c>.gamma</c> yok: URP/Lit'in [HDR] ışıması shader'a dönüşümsüz gider, tasarımın ışıması doğrusal) ve _EMISSION açık. Doğrusal
         /// yazım bayrağı yalnız baskın setinde; menü, K9 ve şalter setleri <c>.gamma</c>'da kalır (Ek4-S167). Sahne açmaz.
-        /// Ek5-B2a: paftanın dış pah şeridi (PROMPT_rev6_ek5 §3.4: ışıma #D3DADD × 0,12) sette, dört parçada tek malzeme.</summary>
+        /// Ek5-B2a: paftanın dış pah şeridi (PROMPT_rev6_ek5 §3.4: ışıma rengi × 0,12; rengi SonSalter_BaskinYenileme'den beri #C3CBCF) sette, dört parçada tek malzeme.</summary>
         [Test]
         public void GlbEmission_LinearTimesStrength_OnlyRaidSet()
         {
@@ -1076,13 +1076,13 @@ namespace Corrigible.Desk.Tests
             }
             Assert.GreaterOrEqual(n, 26, "ışıyan malzemeler (B3f: 25; halkalar, gözler, kapı lambaları …; Ek5-B2a: + pah şeridi)");
 
-            // Pah şeridi: #D3DADD'nin doğrusalı × 0,12; paftada ışıyan tek malzeme
+            // Pah şeridi: #C3CBCF'nin doğrusalı × 0,12; paftada ışıyan tek malzeme
             var pafta = data.glbs["pafta/pafta_bos"];
             var glowing = pafta.materials.Where(e => data.unityMaterials.Single(v => v.name == e.unity).emissionLinear != null).ToList();
             Assert.AreEqual(1, glowing.Count, "paftada ışıyan malzeme: yalnız pah şeridi");
             Assert.AreEqual(4, glowing[0].nodes.Count, "pah şeridinin dört parçası");
             var strip = AssetDatabase.LoadAssetAtPath<Material>(set.MaterialPath(glowing[0].unity));
-            ColorUtility.TryParseHtmlString("#D3DADD", out var edge);
+            ColorUtility.TryParseHtmlString("#C3CBCF", out var edge);
             AreClose((Vector3)(Vector4)(edge.linear * 0.12f), (Vector3)(Vector4)strip.GetColor("_EmissionColor"), "pah şeridi ışıması", 1e-4f);
             AreClose((Vector3)(Vector4)edge, (Vector3)(Vector4)strip.GetColor("_BaseColor"), "pah şeridi tabanı", 1e-4f);
         }
@@ -1647,6 +1647,7 @@ namespace Corrigible.Desk.Tests
                     // B3 düzeltmesi: tehlike + onarım karesinde tehlike önce gelir (B3 öncesiyle aynı öncelik); yalnız onarım karesi bugünkü örtüsüyle
                     marks.Heal.Add(free[2]);
                     marks.Targets.Add(free[3]);
+                    marks.Area.Add(free[3]);
                     marks.Heal.Add(free[4]);
                     marks.Exits.Add(gate.Y * Baskin.N + gate.X);
                     board.SetGuideTile(null);
@@ -1663,8 +1664,19 @@ namespace Corrigible.Desk.Tests
                         if (Baskin.CellAt(B, k % 8, k / 8).Vent > 0) expected.Add((RaidDesignMarkLayer.Kind.Vent, k % 8, k / 8));
                     CollectionAssert.AreEquivalent(expected, layer.Shown.Select(s => (s.kind, s.x, s.y)), "Sync → tasarımın işaretleri");
                     var quads = board.GetComponentsInChildren<MeshRenderer>(false).Where(r => r.name.StartsWith("Design mark ")).ToList();
-                    Assert.AreEqual(expected.Count, quads.Count, "görünen işaret düzlemleri");
-                    foreach (var (kind, x, y) in expected)
+                    // SonSalter_BaskinYenileme §4: yürüme, tehdit, hedef, nişan ve seçim tek parça zemin işaretlerinde; menfez düzlem kalır
+                    var floorMarks = board.FloorMarks;
+                    Assert.IsNotNull(floorMarks, "zemin işaretleri");
+                    void HasMark(int k, params RaidMarksLayer.Mark[] want)
+                    {
+                        foreach (RaidMarksLayer.Mark mark in Enum.GetValues(typeof(RaidMarksLayer.Mark)))
+                            Assert.AreEqual(want.Contains(mark), floorMarks.Has(k % 8, k / 8, mark), $"({k % 8},{k / 8}) {mark}");
+                    }
+                    HasMark(free[0], RaidMarksLayer.Mark.Move, RaidMarksLayer.Mark.Aim); HasMark(free[1], RaidMarksLayer.Mark.Move); HasMark(free[2], RaidMarksLayer.Mark.Threat);
+                    HasMark(free[3], RaidMarksLayer.Mark.Target, RaidMarksLayer.Mark.Area); HasMark(free[4]); HasMark(me.Y * 8 + me.X, RaidMarksLayer.Mark.Selected);
+                    var flat = expected.Where(e => e.Item1 == RaidDesignMarkLayer.Kind.Vent).ToList();
+                    Assert.AreEqual(flat.Count, quads.Count, "görünen işaret düzlemleri");
+                    foreach (var (kind, x, y) in flat)
                     {
                         var w = RaidBoard3D.W(x, y);
                         var r = quads.Single(q => q.name == "Design mark " + kind && Mathf.Abs(q.transform.localPosition.x - w.x) < 1e-4f && Mathf.Abs(q.transform.localPosition.z - w.z) < 1e-4f);
@@ -1684,19 +1696,9 @@ namespace Corrigible.Desk.Tests
                     Assert.IsFalse(board.GetComponentsInChildren<Renderer>(false).Any(r => r.name == "Selected fill" && r.enabled), "seçim dolgusu yok");
 
                     // Yol
-                    var walk = new List<(int x, int y)> { (1, 1), (3, 1), (3, 3) };
+                    var walk = new List<(int x, int y)> { (1, 1), (2, 1), (3, 1), (3, 2), (3, 3) };
                     board.SetMovePath(walk);
-                    var mesh = layer.PathMesh;
-                    Assert.IsNotNull(mesh, "tasarımın kesik yolu");
-                    var expectedMesh = RaidDesignMarkLayer.PathMeshOf(walk.Select(p => { var w = RaidBoard3D.W(p.x, p.y); return new Vector2(w.x, w.z); }).ToList(), board.DesignMarks);
-                    try
-                    {
-                        Assert.AreEqual(expectedMesh.vertexCount, mesh.vertexCount);
-                        Assert.AreEqual(expectedMesh.bounds, mesh.bounds);
-                    }
-                    finally { Kill(expectedMesh); }
-                    var pathRenderer = board.GetComponentsInChildren<MeshRenderer>(false).Single(r => r.name == "Design move path");
-                    Assert.AreSame(board.DesignMarks.path, pathRenderer.sharedMaterial);
+                    Assert.IsNull(layer.PathMesh, "yol zemin işaretlerinde"); Assert.IsTrue(floorMarks.HasPath(2, 1) && floorMarks.HasPath(3, 2) && !floorMarks.HasPath(2, 3), "noktalı yol karelerinde");
                     Assert.IsFalse(board.GetComponentsInChildren<Transform>(false).Any(t => t.name == "Move path"), "bugünkü px'li yol yok");
                     // Ek5-S156 (a): bantta bedava adımlar tek ince parça, kendi malzemesiyle; köşe yalnız parçanın uçlarında
                     var belt = new List<(int x, int y)> { (1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (2, 5) };
@@ -1704,20 +1706,19 @@ namespace Corrigible.Desk.Tests
                     Assert.IsNotNull(layer.PathFreeMesh, "bedava parça");
                     var beltPts = new[] { (1, 1), (1, 2), (1, 5), (2, 5) }.Select(p => { var w = RaidBoard3D.W(p.Item1, p.Item2); return new Vector2(w.x, w.z); }).ToList();
                     var expectedFree = RaidDesignMarkLayer.PathMeshOf(beltPts, board.DesignMarks, new[] { false, true, false }, true);
-                    var expectedPaid = RaidDesignMarkLayer.PathMeshOf(beltPts, board.DesignMarks, new[] { false, true, false }, false);
                     try
                     {
                         Assert.AreEqual(expectedFree.vertexCount, layer.PathFreeMesh.vertexCount);
                         Assert.AreEqual(expectedFree.bounds, layer.PathFreeMesh.bounds);
-                        Assert.AreEqual(expectedPaid.vertexCount, layer.PathMesh.vertexCount);
+                        Assert.IsFalse(board.GetComponentsInChildren<MeshRenderer>(false).Any(r => r.name == "Design move path"), "kalın parça yerine noktalar");
                     }
-                    finally { Kill(expectedFree, expectedPaid); }
+                    finally { Kill(expectedFree); }
                     var freeRenderer = board.GetComponentsInChildren<MeshRenderer>(false).Single(r => r.name == "Design move path (free)");
                     Assert.AreSame(board.DesignMarks.pathFree, freeRenderer.sharedMaterial);
                     board.SetMovePath(walk);
                     Assert.IsNull(layer.PathFreeMesh, "bedavasız yolda ince parça yok");
                     board.SetMovePath(null);
-                    Assert.IsNull(layer.PathMesh, "yol silindi");
+                    Assert.IsFalse(floorMarks.HasPath(2, 1), "yol silindi");
                 }
                 finally
                 {

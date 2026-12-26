@@ -66,10 +66,10 @@ namespace Corrigible.Desk.Tests
         /// <summary>Etiketi canını da gösteren nesne: soğutma ünitesi yalnız adını taşır, canı inceleme kartında.</summary>
         static bool Pipped(Baskin.BState B, string kind) => Places(B, kind) && kind != "cool";
 
-        /// <summary>Boş odakta hiçbir etiket yok; üstüne gelinen karede yalnız o karenin etiketleri, hepsi. Seçili piyonun etiketi her yerde açık,
-        /// seçili makine ve nesne yok. Sonuç kartında hepsi kapalı.</summary>
+        /// <summary>Boş odakta hiçbir etiket yok; üstüne gelinen karede yalnız o karenin etiketleri, hepsi. Seçim etiket açmaz (seçilinin
+        /// canı kişi kartında; SonSalter_BaskinYenileme hedef/ekran_2). Sonuç kartında hepsi kapalı.</summary>
         [Test]
-        public void Labels_OnlyUnderTheCursorAndOnTheSelected()
+        public void Labels_OnlyUnderTheCursor_NotOnTheSelected()
         {
             WithRaid((board, live, B) =>
             {
@@ -113,12 +113,17 @@ namespace Corrigible.Desk.Tests
                 Assert.Greater(objects, 0, "kurulum: can etiketli nesne");
                 Assert.Greater(machines, 1, "kurulum: niyetli makineler");
 
-                // Seçim: yalnız piyon (nerede olursa olsun); makine ve nesne seçilmez
+                // Seçim tek başına etiket açmaz; seçilinin üstüne gelinince ya da seçili vurulunca açılır
                 foreach (var u in team)
                 {
+                    var own = u.Locked ? new[] { Hp, State } : new[] { Hp };
                     board.SetLabelFocus(new RaidLabelFocus { SelectedUnit = u.Id });
-                    CollectionAssert.AreEquivalent(u.Locked ? new[] { Hp, State } : new[] { Hp }, Names(Shown(board, "seçili " + u.Type)), "seçili " + u.Type);
-                    Assert.IsTrue(board.VisibleLabels.All(l => l.unit == u.Id));
+                    CollectionAssert.IsEmpty(Shown(board, "seçili " + u.Type), "seçili " + u.Type);
+                    foreach (var focus in new[] { new RaidLabelFocus { SelectedUnit = u.Id, HoverTile = (u.X, u.Y) }, new RaidLabelFocus { SelectedUnit = u.Id, RecentHits = new[] { u.Id } } })
+                    {
+                        board.SetLabelFocus(focus);
+                        CollectionAssert.AreEquivalent(own, Shown(board, "seçili ve açık " + u.Type).Where(l => l.unit == u.Id).Select(l => l.name), "seçili, imleç " + (focus.HoverTile != null) + ": " + u.Type);
+                    }
                 }
                 var enemy = B.Units.First(v => v.Side == 'e' && Baskin.OnBoard(v));
                 board.SetLabelFocus(new RaidLabelFocus { SelectedUnit = enemy.Id });
@@ -217,16 +222,17 @@ namespace Corrigible.Desk.Tests
                     foreach (var box in Layer(board).GetComponentsInChildren<RaidScreenLabel>(false))
                         Assert.AreEqual(1f, box.transform.localScale.x, 1e-4f, box.name + ": boyu, " + i);
                 }
-                // Ek5-D2b (tasarımın orderBox'ı): sıra kutusunun ortası etiketin sol kenarının 22 px solunda, aynı satırda; yazı onun solunda 5 px
-                // boşlukla; üç etiket birbirini örtmez. Etiketi kapanınca (Alt) kutu tepenin 24 px üstünde tek başına
+                // Sıra kutusu etiketin soluna yapışık, aynı satırda; ikisi birlikte çapanın 7 px üstünde ortalı (labels.ek5.anchors.machinePx). Yazı kutunun
+                // solunda 5 px boşlukla; üç etiket birbirini örtmez. Etiketi kapanınca (Alt) kutu tepenin 24 px üstünde tek başına
                 var shown = Shown(board, "yerleşim").ToDictionary(l => l.name, l => l.label);
                 Rect order = shown[Order].ScreenBounds, state = shown[State].ScreenBounds, hp = shown[Hp].ScreenBounds;
-                float px = order.width / 32f;
+                float px = Layer(board).GetComponent<Canvas>().scaleFactor;
                 var anchor = (Vector2)board.Camera.WorldToScreenPoint(shown[Order].transform.position);
-                Assert.AreEqual(22 * px, hp.xMin - order.center.x, 0.5f, "kutu etiketin solunda"); Assert.AreEqual(hp.center.y, order.center.y, 0.5f, "kutu etiketle aynı satırda");
-                Assert.AreEqual(20 * px, hp.center.x - anchor.x, 0.5f, "etiket çapanın 20 px sağında"); Assert.AreEqual(26 * px, hp.center.y - anchor.y, 0.5f, "etiket 26 px yukarıda");
+                Assert.AreEqual(44 * px, order.width, 0.05f, "kutu 44 px"); Assert.AreEqual(order.height, hp.height, 0.05f, "kutu etiketin boyunda");
+                Assert.AreEqual(hp.xMin, order.xMax, 0.5f, "kutu etikete yapışık"); Assert.AreEqual(hp.center.y, order.center.y, 0.5f, "kutu etiketle aynı satırda");
+                Assert.AreEqual(anchor.x, (order.xMin + hp.xMax) / 2, 0.5f, "ikisi birlikte ortada"); Assert.AreEqual(7 * px, hp.center.y - anchor.y, 0.5f, "etiket 7 px yukarıda");
                 Assert.AreEqual(5 * px, order.xMin - state.xMax, 0.5f, "yazı kutunun solunda"); Assert.AreEqual(order.center.y, state.center.y, 0.5f, "yazı kutuyla aynı satırda");
-                Assert.IsFalse(hp.Overlaps(order) || hp.Overlaps(state), "can etiketi ikisini örtmez");
+                Assert.IsFalse(hp.Overlaps(state), "can etiketi yazıyı örtmez");
                 board.SetLabelFocus(new RaidLabelFocus { ShowAllOrders = true });
                 order = Shown(board, "Alt").Single(l => l.unit == machine.Id).label.ScreenBounds;
                 Assert.AreEqual(anchor.x, order.center.x, 0.5f, "tek başına kutu çapanın tam üstünde"); Assert.AreEqual(24 * px, order.center.y - anchor.y, 0.5f, "tek başına kutu 24 px yukarıda");
@@ -234,7 +240,7 @@ namespace Corrigible.Desk.Tests
         }
 
         /// <summary>İnceleme kartının "yeni geldi" satırı UYANDI etiketiyle aynı kaydı okur (Ek5-E6b, <see cref="RaidBoard3D.JustWoke(int)"/>): uyanan makinenin
-        /// kartında ilk satır o tur "yeni geldi" ile başlar; öbür makinede ve bir tur sonra başlamaz.</summary>
+        /// kartında ilk satır o tur "Yeni geldi" ile başlar; öbür makinede ve bir tur sonra başlamaz.</summary>
         [Test]
         public void WokenMachine_CardSaysJustArrivedForOneTurn()
         {
@@ -242,7 +248,8 @@ namespace Corrigible.Desk.Tests
             {
                 string First(Baskin.Unit m) => FacilityMovesTestKit.Card(live, new Vector2Int(m.X, m.Y)).Rows[0].Text;
                 var machines = B.Units.Where(v => v.Side == 'e' && Baskin.OnBoard(v) && Baskin.Intents(B).Any(i => i.Unit == v.Id)).ToList(); Assert.GreaterOrEqual(machines.Count, 2, "kurulum");
-                string arrived = Loc.T("yeni geldi"); foreach (var m in machines) StringAssert.DoesNotStartWith(arrived, First(m), m.Type + ": baştan beri tahtada");
+                string arrived = Loc.T("yeni geldi"); arrived = DeskText.Upper(arrived.Substring(0, 1)) + arrived.Substring(1); // satır büyük harfle başlar
+                foreach (var m in machines) StringAssert.DoesNotStartWith(arrived, First(m), m.Type + ": baştan beri tahtada");
                 ((Dictionary<int, int>)typeof(RaidBoard3D).GetField("woke", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(board))[machines[0].Id] = B.Turn;
                 Assert.IsTrue(board.JustWoke(machines[0].Id)); StringAssert.StartsWith(arrived + " · ", First(machines[0]), "uyandığı tur"); StringAssert.DoesNotStartWith(arrived, First(machines[1]), "öbür makine");
                 B.Turn++; FacilityMovesTestKit.Republish(live);
@@ -260,6 +267,7 @@ namespace Corrigible.Desk.Tests
             {
                 var machines = B.Units.Where(v => v.Side == 'e' && Baskin.OnBoard(v) && Baskin.Intents(B).Any(i => i.Unit == v.Id)).ToList();
                 Assert.IsNotEmpty(machines);
+                float px = Layer(board).GetComponent<Canvas>().scaleFactor;
                 var woke = (Dictionary<int, int>)typeof(RaidBoard3D).GetField("woke", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(board);
                 foreach (var m in machines) woke[m.Id] = B.Turn;
                 FacilityMovesTestKit.Republish(live);
@@ -286,7 +294,9 @@ namespace Corrigible.Desk.Tests
                                 if (hover)
                                 {
                                     var tag = labels.Single(l => l.name == Hp || l.name == Object).label.ScreenBounds;
-                                    Assert.AreEqual(5 * tag.height / 32, boxes[0].xMin - tag.xMax, 0.5f, at + ": etiketin sağında"); Assert.AreEqual(tag.center.y, boxes[0].center.y, 0.5f, at + ": aynı satırda");
+                                    // Karenin öbür yazıları (MENFEZ gibi) daha sağa taşıyorsa onlardan sonra
+                                    float right = board.VisibleLabels.Where(l => l.x == x && l.y == y).Max(l => l.label.ScreenBounds.xMax);
+                                    Assert.AreEqual(5 * px, boxes[0].xMin - right, 0.5f, at + ": etiketin sağında"); Assert.AreEqual(tag.center.y, boxes[0].center.y, 0.5f, at + ": aynı satırda");
                                 }
                                 board.ClearPreview();
                             }
@@ -398,10 +408,10 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Ek5-D5 (PROMPT §3.6, R05 ve A12): üstüne gelinen telsiz istasyonu adı, simgesi ve pipleriyle, soğutma ünitesi adıyla, kopya dolabı kahverengi adı ve
-        /// pipleriyle, sunucu sektörünün hedef dolabı (düğüm, çekirdek) YZ kırmızısı adı ve pipleriyle, engel, hurda, enkaz ve koku yayıcı (Ek5-D7a) nötr adı ve
-        /// pipleriyle açılır; ad inceleme kartındaki ad, büyük harfle, iki dilde. Etiketler modelin tepesinden (telsiz istasyonu 1,20'den) 16 px yukarıda. Bütün sıra kutuları açıkken
-        /// de tek etiket odur.</summary>
+        /// <summary>Ek5-D5 (PROMPT §3.6; görünüşü SonSalter_BaskinYenileme PROMPT §5): üstüne gelinen telsiz istasyonu ekibin yeşiliyle, kopya dolabı, sunucu
+        /// sektörünün hedef dolabı (düğüm, çekirdek), engel, hurda, enkaz ve koku yayıcı kırmızıyla, yalnız can kareleriyle açılır; adı inceleme kartının başlığında,
+        /// iki dilde. Canını göstermeyen soğutma ünitesi adıyla açılır. Etiketler modelin tepesinden (telsiz istasyonu 1,20'den) 22 px yukarıda. Bütün sıra
+        /// kutuları açıkken de tek etiket odur.</summary>
         [Test]
         public void Buildings_OpenTheirOwnLabel_UnderTheCursor()
         {
@@ -410,15 +420,15 @@ namespace Corrigible.Desk.Tests
                 float px = Layer(board).GetComponent<Canvas>().scaleFactor;
                 var free = Enumerable.Range(0, 64).Where(k => Baskin.CellAt(B, k % 8, k / 8).T == "floor" && Baskin.CellAt(B, k % 8, k / 8).O == null && Baskin.CellAt(B, k % 8, k / 8).Vent == 0 && Baskin.UnitAt(B, k % 8, k / 8) == null
                     && k % 8 > 1 && k % 8 < 6 && k / 8 > 1 && k / 8 < 6).Take(5).ToArray();
-                var kinds = new[] { (k: Baskin.StationKind, hp: 3, pips: 3, tr: "İSTASYON", en: null, ink: "E9EDEB", edge: "5B6469"), (k: "cool", hp: 1, pips: 0, tr: "SOĞUTMA ÜNİTESİ", en: "COOLING UNIT", ink: "E9EDEB", edge: "5B6469"),
-                    (k: "spawner", hp: 2, pips: 2, tr: "KOPYA DOLABI", en: "REPLICA CABINET", ink: "E3AE74", edge: "B5651D"), (k: "node", hp: 7, pips: 7, tr: "YZ DÜĞÜM DOLABI", en: "AI NODE CABINET", ink: "EF4B3C", edge: "EF4B3C"),
-                    (k: "core", hp: 5, pips: 5, tr: "ÇEKİRDEK DOLABI", en: "CORE CABINET", ink: "EF4B3C", edge: "EF4B3C"),
-                    (k: "tel", hp: 2, pips: 2, tr: "TEL ÖRGÜ", en: "WIRE MESH", ink: "E9EDEB", edge: "5B6469"), (k: "kalas", hp: 3, pips: 3, tr: "KALAS DUVAR", en: "PLANK WALL", ink: "E9EDEB", edge: "5B6469"),
-                    (k: "hurda", hp: 1, pips: 1, tr: "HURDA", en: "SCRAP", ink: "E9EDEB", edge: "5B6469"), (k: "enkaz", hp: 2, pips: 2, tr: "ENKAZ YIĞINI", en: "RUBBLE PILE", ink: "E9EDEB", edge: "5B6469"),
-                    (k: "yayici", hp: 2, pips: 2, tr: "KOKU YAYICI", en: "SCENT EMITTER", ink: "E9EDEB", edge: "5B6469") };
+                const string Team = "87E7AB", Machine = "FF5C4A", Neutral = "5B6469";
+                var kinds = new[] { (k: Baskin.StationKind, hp: 3, pips: 3, tr: "Telsiz istasyonu", en: "Radio station", line: Team), (k: "cool", hp: 1, pips: 0, tr: "Soğutma ünitesi", en: "Cooling unit", line: Neutral),
+                    (k: "spawner", hp: 2, pips: 2, tr: "Kopya dolabı", en: "Replica cabinet", line: Machine), (k: "node", hp: 7, pips: 7, tr: "YZ düğüm dolabı", en: "AI node cabinet", line: Machine),
+                    (k: "core", hp: 5, pips: 5, tr: "Çekirdek dolabı", en: "Core cabinet", line: Machine), (k: "tel", hp: 2, pips: 2, tr: "Tel örgü", en: "Wire mesh", line: Machine),
+                    (k: "kalas", hp: 3, pips: 3, tr: "Kalas duvar", en: "Plank wall", line: Machine), (k: "hurda", hp: 1, pips: 1, tr: "Hurda", en: "Scrap", line: Machine),
+                    (k: "enkaz", hp: 2, pips: 2, tr: "Enkaz yığını", en: "Rubble pile", line: Machine), (k: "yayici", hp: 2, pips: 2, tr: "Koku yayıcı", en: "Scent emitter", line: Machine) };
                 Assert.AreEqual(5, free.Length, "boş kare");
-                // Hedef dolap yalnız sunucu görevinde dolaptır (ikmalde KASA)
-                B.Params.MissionKind = "server";
+                // Hedef dolap yalnız sunucu görevinde dolaptır (ikmalde KASA); bölge olayı yok (kuralın karesinde kart kuralındır)
+                B.Params.MissionKind = "server"; B.Ev = null;
                 // Beş kareye sırayla beşer nesne
                 foreach (var (lang, from) in new[] { (DeskLang.Tr, 0), (DeskLang.En, 0), (DeskLang.Tr, 5), (DeskLang.En, 5) })
                 {
@@ -427,26 +437,36 @@ namespace Corrigible.Desk.Tests
                     FacilityMovesTestKit.Republish(live);
                     for (int i = 0; i < free.Length; i++)
                     {
-                        var (kind, hp, pips, tr, en, ink, edge) = kinds[from + i]; int x = free[i] % 8, y = free[i] / 8; string what = kind + " " + lang;
+                        var (kind, hp, pips, tr, en, line) = kinds[from + i]; int x = free[i] % 8, y = free[i] / 8; string what = kind + " " + lang, name = lang == DeskLang.Tr ? tr : en;
                         board.SetLabelFocus(new RaidLabelFocus { HoverTile = (x, y), ShowAllOrders = true });
                         var shown = Shown(board, what);
                         Assert.IsTrue(shown.Where(l => l.name != Object).All(l => l.name == Order), what + ": sıra kutularından başka etiket yok");
                         var label = shown.Single(l => l.name == Object).label;
                         Assert.AreEqual((x, y), (shown.Single(l => l.name == Object).x, shown.Single(l => l.name == Object).y), what);
-                        var caption = label.Box.GetComponentsInChildren<TMP_Text>(false).Single(t => t.text.Length > 0);
-                        Assert.AreEqual(lang == DeskLang.Tr ? tr : en ?? Loc.T("İSTASYON"), caption.text, what);
-                        caption.ForceMeshUpdate(); Assert.IsFalse(caption.isTextOverflowing, what + ": yazı taşıyor");
-                        Assert.AreEqual(ink, ColorUtility.ToHtmlStringRGB(caption.color), what + " yazısının rengi");
                         var so = new SerializedObject(label.Box); var dots = so.FindProperty("pips");
                         Image Img(string field) => (Image)so.FindProperty(field).objectReferenceValue;
-                        Assert.AreEqual(edge, ColorUtility.ToHtmlStringRGB(Img("edgeLine").color), what + " kenarı");
-                        Assert.AreEqual((pips, pips), (label.Health, Enumerable.Range(0, dots.arraySize).Count(d => ((Image)dots.GetArrayElementAtIndex(d).objectReferenceValue).gameObject.activeSelf)), what + " pipleri");
-                        Assert.AreEqual(kind == Baskin.StationKind, Img("target").gameObject.activeSelf, what + ": simge yalnız telsiz istasyonunda");
+                        var squares = Enumerable.Range(0, dots.arraySize).Select(d => (Image)dots.GetArrayElementAtIndex(d).objectReferenceValue).Where(d => d.gameObject.activeSelf).ToList();
+                        Assert.AreEqual((pips, pips), (label.Health, squares.Count), what + " can kareleri");
+                        foreach (var d in squares) Assert.AreEqual(line, ColorUtility.ToHtmlStringRGB(d.color), what + " can karesinin rengi");
+                        Assert.IsTrue(Img("edgeLine").gameObject.activeSelf, what + " çizgisi"); Assert.AreEqual(line, ColorUtility.ToHtmlStringRGB(Img("edgeLine").color), what + " çizgisi");
+                        Assert.IsFalse(Img("target").gameObject.activeSelf, what + ": simgesiz");
+                        var captions = label.Box.GetComponentsInChildren<TMP_Text>(false);
+                        if (pips > 0) Assert.IsEmpty(captions.Select(t => t.text), what + ": yazısız");
+                        else
+                        {
+                            var caption = captions.Single(t => t.text.Length > 0);
+                            Assert.AreEqual(DeskText.Upper(name, lang), caption.text, what);
+                            caption.ForceMeshUpdate(); Assert.IsFalse(caption.isTextOverflowing, what + ": yazı taşıyor");
+                            Assert.AreEqual("E9EDEB", ColorUtility.ToHtmlStringRGB(caption.color), what + " yazısının rengi");
+                        }
                         // Telsiz istasyonu 1,20'ye, tepe lambasının üstüne bağlanır (SonSalter_TelsizIstasyonu PROMPT §3; RaidLabelPlacement.civilHeight)
                         float top = kind == Baskin.StationKind ? 1.2f : board.GetComponentsInChildren<RaidPiece>().Single(p => p.Kind == kind && p.X == x && p.Y == y).VisualHeight;
                         var anchor = (Vector2)board.Camera.WorldToScreenPoint(RaidBoard3D.W(x, y) + Vector3.up * top);
                         var r = label.ScreenBounds;
-                        Assert.AreEqual(32 * px, r.height, 0.05f, what + " boyu"); Assert.AreEqual(anchor.x, r.center.x, 0.6f, what + " ortası"); Assert.AreEqual(anchor.y + 16 * px, r.center.y, 0.6f, what + " yeri");
+                        Assert.AreEqual((pips > 0 ? 44 : 32) * px, r.height, 0.05f, what + " boyu"); Assert.AreEqual(anchor.x, r.center.x, 0.6f, what + " ortası"); Assert.AreEqual(anchor.y + 22 * px, r.center.y, 0.6f, what + " yeri");
+                        // Adı etikette yazmadığı için inceleme kartında
+                        Assert.AreEqual(name, FacilityMovesTestKit.Card(live, new Vector2Int(x, y)).Title, what + ": kartın başlığı");
+                        live.ClearHover();
                     }
                 }
             });
@@ -470,7 +490,6 @@ namespace Corrigible.Desk.Tests
                 var labels = Private<Dictionary<int, RaidWorldLabel>>(board, "hpLabels");
                 RaidWorldLabel tag = labels[pawn.Id], foe = labels[machine.Id], thing = labels[-at - 1];
                 Assert.AreEqual((4, true), (tag.Health, tag.Plated)); Assert.AreEqual((machine.Hp, false), (foe.Health, foe.Plated)); Assert.AreEqual(3, thing.Health);
-                string letter = Texts(tag);
                 // Core'un sonucu durumda, efektleri listede; tahta hâlâ evreden önceki hâlinde (köprünün akışı)
                 pawn.Hp = 1; pawn.Armor = 0; machine.Armor = 1; obj.Hp = 1;
                 Baskin.Fx Fx(string k, Baskin.Unit u, int n = 0) => new Baskin.Fx { K = k, Unit = u.Id, X = u.X, Y = u.Y, N = n };
@@ -490,7 +509,7 @@ namespace Corrigible.Desk.Tests
                         Assert.AreEqual(pawns[now], (tag.Health, tag.Plated), "uzmanın canı ve plakası, efekt " + now);
                         Assert.AreEqual((machine.Hp, now >= 3), (foe.Health, foe.Plated), "kalkan, efekt " + now);
                         Assert.AreEqual(now >= 4 ? 1 : 3, thing.Health, "nesnenin canı, efekt " + now);
-                        Assert.AreEqual(letter, Texts(tag), "harfi değişmez");
+                        Assert.IsEmpty(Texts(tag), "etikette yazı yok");
                         Assert.IsFalse(board.VisibleLabels.Any(l => l.unit == machine.Id || l.name == Object), "yazmak kapalı etiketi açmaz");
                     });
                 }
@@ -543,8 +562,8 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Ek5-D4 (tasarımın dmg'si, R04): darbe oynadığı an, dizilişten bağımsız, her vurulan karede hasar kutusu 50 × 34, ortası karenin 1,1
-        /// yüksekliğinin 60 px sağında, 19 px üstünde; aynı hedefte tek kutu. Darbenin yazısı açık etikete ve kutunun yerine değmez.</summary>
+        /// <summary>Ek5-D4 (SonSalter_BaskinYenileme veri/hud_olculer.json › hasar): darbe oynadığı an, dizilişten bağımsız, her vurulan karede hasar damgası
+        /// 78 × 56, karenin ortasında, 1,1 yüksekliğinin 27 px üstünde; aynı hedefte tek damga. Darbenin yazısı açık etikete ve damganın yerine değmez.</summary>
         [Test]
         public void DamageBox_OpensWithTheBlow_AtTheDesignsPlace()
         {
@@ -558,8 +577,8 @@ namespace Corrigible.Desk.Tests
                 {
                     var r = Box(l);
                     var anchor = (Vector2)board.Camera.WorldToScreenPoint(RaidBoard3D.W(x, y) + Vector3.up * 1.1f);
-                    Assert.AreEqual(50 * px, r.width, 0.05f, what + " eni"); Assert.AreEqual(34 * px, r.height, 0.05f, what + " boyu");
-                    Assert.AreEqual(60 * px, r.center.x - anchor.x, 0.05f, what + " sağda"); Assert.AreEqual(19 * px, r.center.y - anchor.y, 0.05f, what + " yukarıda");
+                    Assert.AreEqual(78 * px, r.width, 0.05f, what + " eni"); Assert.AreEqual(56 * px, r.height, 0.05f, what + " boyu");
+                    Assert.AreEqual(0, r.center.x - anchor.x, 0.05f, what + " ortada"); Assert.AreEqual(27 * px, r.center.y - anchor.y, 0.05f, what + " yukarıda");
                     Assert.AreEqual(text, Texts(l), what);
                 }
                 var unitsHit = FacilityDeskKit.Standing(B).Concat(B.Units.Where(v => v.Side == 'e' && Baskin.OnBoard(v))).ToList();
@@ -599,25 +618,29 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Ek5-D2b (tasarımın lead'i ve MICO'su): uzmanın etiketinde adının baş harfi (kayıt 28; eskiden türünün harfi), makineninkinde türünün simgesi; kişi adı tahtada yazmaz
-        /// (ekip kartında). Köpekte ekip kartının harfi.</summary>
+        /// <summary>Tahtada yazı yok (SonSalter_BaskinYenileme PROMPT §5): uzmanın etiketi solda ekibin çizgisi ve yeşil can kareleri, makineninki yalnız kırmızı
+        /// can kareleri; harf, simge ve kişi adı yazmaz (kartlarda).</summary>
         [Test]
-        public void UnitLabels_SayTheLetterOrTheIcon_NotTheName()
+        public void UnitLabels_AreOnlySquares_NoLetterIconOrName()
         {
             WithRaid((board, live, B) =>
             {
-                var lib = AssetDatabase.LoadAssetAtPath<RaidPieceLibrary>("Assets/Corrigible/Settings/RaidPieceLibrary.asset");
                 T Of<T>(RaidScreenLabel l, string field) where T : UnityEngine.Object => (T)new SerializedObject(l).FindProperty(field).objectReferenceValue;
                 int pawns = 0, machines = 0;
                 foreach (var u in B.Units.Where(Baskin.OnBoard).ToList())
                 {
+                    bool machine = u.Side == 'e';
+                    if (!machine && !Baskin.IsSpecialist(u)) continue;
                     board.SetLabelFocus(new RaidLabelFocus { HoverTile = (u.X, u.Y) });
                     var box = Shown(board, u.Type).Single(l => l.unit == u.Id && l.name == Hp).label.Box;
-                    var caption = Of<TMP_Text>(box, "caption"); var icon = Of<UnityEngine.UI.Image>(box, "target");
-                    if (u.Side == 'e') { machines++; Assert.IsFalse(caption.gameObject.activeSelf, u.Type + ": yazısız"); Assert.IsTrue(icon.gameObject.activeSelf); Assert.AreEqual(lib.Glyph(u.Type), icon.sprite, u.Type); continue; }
-                    if (!Baskin.IsSpecialist(u)) continue;
+                    Assert.IsFalse(Of<TMP_Text>(box, "caption").gameObject.activeSelf, u.Type + ": yazısız"); Assert.IsFalse(Of<Image>(box, "target").gameObject.activeSelf, u.Type + ": simgesiz");
+                    var line = Of<Image>(box, "edgeLine"); var style = box.Style;
+                    Assert.AreEqual(!machine, line.gameObject.activeSelf, u.Type + ": sol çizgi yalnız ekipte"); if (!machine) Assert.AreEqual(style.teamColor, line.color, u.Type + " çizgisi");
+                    var list = new SerializedObject(box).FindProperty("pips");
+                    var squares = Enumerable.Range(0, list.arraySize).Select(i => (Image)list.GetArrayElementAtIndex(i).objectReferenceValue).Where(p => p.gameObject.activeSelf).ToList();
+                    Assert.AreEqual(u.Max, squares.Count, u.Type + " can kareleri"); Assert.AreEqual(u.Hp, squares.Count(p => p.color == (machine ? style.machineColor : style.teamColor)), u.Type + " dolu kareleri");
+                    if (machine) { machines++; continue; }
                     pawns++;
-                    Assert.IsFalse(icon.gameObject.activeSelf, u.Type + ": simgesiz"); Assert.IsTrue(caption.gameObject.activeSelf); Assert.AreEqual(Baskin.UnitInitial(u), caption.text, u.PersonName + ": kayıt 28, adın baş harfi");
                     Assert.IsNotEmpty(u.PersonName); Assert.IsFalse(Texts(board).Any(t => t.Contains(u.PersonName)), "kişi adı etikette");
                 }
                 Assert.Greater(pawns, 2); Assert.Greater(machines, 1);
@@ -666,11 +689,13 @@ namespace Corrigible.Desk.Tests
                 var place = board.LabelPlacement;
                 var cam = board.Camera;
                 float canvas = Layer(board).GetComponent<Canvas>().scaleFactor;
+                // Etiketin ortasından altına (labels.ek5.unit.heightPx'in yarısı)
+                float half = Private<Dictionary<int, RaidWorldLabel>>(board, "hpLabels").Values.First().Style.unitHeight / 2;
                 var lines = new List<string>(); var low = new List<string>();
                 foreach (var type in Baskin.UnitTypes.Where(t => t.Value.Side == 'e' || t.Key == "kopek" || t.Value.Short != null && t.Value.Ability != null))
                 {
                     float top = type.Value.Side == 'e' ? place.MachineTop(type.Key) : type.Key == "kopek" ? place.dogHeight : place.pawnHeight;
-                    float offset = (type.Value.Side == 'e' ? place.machine : place.pawn).y - 16;
+                    float offset = (type.Value.Side == 'e' ? place.machine : place.pawn).y - half;
                     var piece = UnityEngine.Object.Instantiate(lib.Unit(type.Key), RaidBoard3D.W(3, 3), Quaternion.identity);
                     try
                     {

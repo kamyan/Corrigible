@@ -197,7 +197,7 @@ namespace Corrigible.Desk.Bridge
                 : usable.Count == 0 ? options[0].Reason
                 : GearLine(B, u, usable);
             return new RaidCardRow { Icon = "ic_bolt_s", Text = PlanningBoardData.EquipmentName(u.Gear), Detail = detail, Armed = armedKind != null, Used = usable.Count == 0 && armedKind == null,
-                Label = armedKind != null ? Name(armedKind) : null, Value = Loc.F("×{0}", Math.Max(0, u.GearLeft)), Spent = u.Acted || u.GearLeft <= 0 };
+                Label = armedKind != null ? Name(armedKind) : null, Value = Loc.F("×{0}", Math.Max(0, u.GearLeft)), Reach = Loc.F("×{0}", Math.Max(0, u.GearLeft)), Spent = u.Acted || u.GearLeft <= 0 };
         }
 
         /// <summary>Kip kapalıyken ekipman satırının ayrıntısı (kart satırı iki satıra sığsın diye "yetenek yerine" yazılmaz; ekipman

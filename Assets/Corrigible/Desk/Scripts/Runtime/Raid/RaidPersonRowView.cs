@@ -6,73 +6,88 @@ using UnityEngine.UI;
 namespace Corrigible.Desk
 {
     /// <summary>
-    /// Seçili kişi kartının bir yetenek satırı (Ek5-E5a; PROMPT_rev6_ek5.md §3.7, tasarımın <c>ui7.js</c>'i): simge, ad, tuş başlığı ve sağda kısa
-    /// değer. Hâlleri: açık kip (yeşil çerçeve, ad 700), kullanılabilir, kullanılmış (gri, üstü çizili, değersiz), kullanılamıyor (gri, kesik çerçeve).
-    /// Ölçü ve renkler <see cref="RaidTheme"/>'den (raid_tokens <c>hud.ek5.card.row</c>). Satırları <see cref="RaidPersonCardView"/> dizer.
+    /// Seçili kişi kartının bir hamle kutusu (SonSalter_BaskinYenileme PROMPT §5): hamlenin simgesi (<see cref="RaidCardRow.Move"/> adıyla), altında
+    /// kısa adı, sağ üstte erimi (<see cref="RaidCardRow.Reach"/>, yalnız sayı). Hâlleri: kurulu (sarı dolu), üstünde durulan (açık çerçeve),
+    /// harcanmış (soluk, üstü çizili), kullanılamıyor (soluk, kesik çerçeve). Ölçü ve renkler <see cref="RaidTheme"/>'den (raid_tokens
+    /// <c>hud.ek5.card.box</c>). Kutuları <see cref="RaidPersonCardView"/> dizer.
     /// </summary>
     public sealed class RaidPersonRowView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
-        /// <summary>Satırın simgesi: yürüyüş, yetenek ve hamle, ekipman.</summary>
-        public enum Glyph { Move, Ability, Gear }
+        const string Box = "hud.ek5.card.box.", Ink = "hud.ek5.ink.";
 
-        const string Row = "hud.ek5.card.row.", Ink = "hud.ek5.ink.", Cap = "hud.ek5.buttons.key.";
-
-        [SerializeField] SteelPartGraphic face;
+        [SerializeField] SteelPlateGraphic face, strike;
         [SerializeField] Button button;
         [SerializeField] Image icon;
-        [SerializeField] TMP_Text label, value, keyText;
-        [SerializeField] SteelPartGraphic key, strike;
-        [Tooltip("Simge dokuları, Glyph sırasıyla.")]
-        [SerializeField] Sprite[] glyphs = System.Array.Empty<Sprite>();
+        [SerializeField] TMP_Text label, value;
 
         public Button Button => button;
-        /// <summary>Çelik zemini kartın geçişine göre boyanan yüz (kartın boyu değişince yeniden çizilir).</summary>
-        public SteelPartGraphic Face => face;
+        public SteelPlateGraphic Face => face;
         /// <summary>Gösterilen satır (hamle penceresi okur).</summary>
         public RaidCardRow Data { get; private set; }
-        /// <summary>İmleç satırın üstünde mi (kapalı satırda da; hamle penceresi).</summary>
+        /// <summary>İmleç kutunun üstünde mi (kapalı kutuda da; hamle penceresi).</summary>
         public bool Over { get; private set; }
 
-        public void OnPointerEnter(PointerEventData e) => Over = true;
-        public void OnPointerExit(PointerEventData e) => Over = false;
+        public void OnPointerEnter(PointerEventData e) { Over = true; Ground(RaidTheme.Active); }
+        public void OnPointerExit(PointerEventData e) { Over = false; Ground(RaidTheme.Active); }
         void OnDisable() => Over = false;
 
-        /// <param name="shortcut">Satırın tuşu; yoksa null.</param>
-        public void Render(RaidTheme t, RaidCardRow row, Glyph glyph, string shortcut, bool interactable)
+        public void Render(RaidTheme t, RaidCardRow row, RaidThumbLibrary icons, bool interactable)
         {
             Data = row;
-            bool on = row.Armed, dim = row.Used && !on, struck = dim && row.Spent;
-            face.Kind = on ? SteelPartGraphic.PartKind.RowOn : dim && !struck ? SteelPartGraphic.PartKind.RowOff : SteelPartGraphic.PartKind.Row;
             button.interactable = interactable;
-            Color off = t.Get(Ink + "off"), second = t.Get(Ink + "ink2");
-            icon.sprite = glyphs[(int)glyph];
-            // Şimşek renkli dokudur, hâlin rengini almaz (tasarımda da)
-            icon.color = glyph == Glyph.Ability ? Color.white : on ? t.Get(Row + "on.edge") : dim ? off : second;
+            bool dim = row.Used && !row.Armed, struck = dim && row.Spent;
+            float seen = struck ? t.Number(Box + "spent.alpha") : dim ? t.Number(Box + "blocked.alpha") : 1;
+            Color ink = row.Armed ? t.Get(Box + "armed.ink") : SteelGraphic.OnPanel(t, t.Get(Ink + "ink"), seen);
+            Color note = row.Armed ? ink : SteelGraphic.OnPanel(t, t.Get(Ink + "mute"), seen);
+            Ground(t);
 
-            float rowWidth = ((RectTransform)transform).rect.width, right = rowWidth - t.Number(Row + "value.rightPx"), x = t.Number(Row + "name.xPx");
-            value.gameObject.SetActive(!string.IsNullOrEmpty(row.Value) && !struck);
-            if (value.gameObject.activeSelf)
-            {
-                value.text = row.Value; t.steelText.Paint(value, dim ? off : second);
-                right -= value.GetPreferredValues(row.Value).x + t.Number(Row + "value.gapPx");
-            }
-            key.gameObject.SetActive(!string.IsNullOrEmpty(shortcut));
-            float gap = t.Number(Row + "key.gapPx"), cap = 0;
-            if (key.gameObject.activeSelf)
-            {
-                keyText.text = shortcut; t.steelText.Paint(keyText, dim && !struck ? off : t.Get(Ink + "mute"));
-                cap = Mathf.Max(t.Number(Cap + "minWidthPx"), keyText.GetPreferredValues(shortcut).x + t.Number(Cap + "padPx"));
-                key.rectTransform.sizeDelta = new Vector2(cap, t.Number(Cap + "heightPx"));
-                right -= cap + gap;
-            }
-
-            label.font = DeskTheme.Active.Font(on ? DeskFont.LfBold : DeskFont.LfSemiBold);
-            label.text = string.IsNullOrEmpty(row.Label) ? row.Text : row.Label;
-            t.steelText.Paint(label, dim ? off : t.Get(Ink + "ink"));
-            float width = RaidPersonCardView.Fit(label, t.Number(Row + "name.font[2]"), right - x);
-            if (key.gameObject.activeSelf) key.rectTransform.anchoredPosition = new Vector2(x + width + gap, -t.Number(Row + "key.yPx"));
+            icon.sprite = icons != null ? icons.Find(row.Move) ?? icons.Find("guc") : null;
+            icon.color = ink;
+            string reach = row.Reach;
+            value.gameObject.SetActive(!string.IsNullOrEmpty(reach));
+            value.text = reach ?? string.Empty; t.steelText.Paint(value, note);
+            label.text = string.IsNullOrEmpty(row.Label) ? row.Text : row.Label; t.steelText.Paint(label, ink);
+            Name(t);
             strike.gameObject.SetActive(struck);
-            if (struck) strike.rectTransform.sizeDelta = new Vector2(width + t.Number(Row + "strike.padPx"), t.Number(Row + "strike.heightPx"));
+            if (struck) strike.Fill = ink;
+        }
+
+        /// <summary>Ad tek satırdır; en küçük boyda da sığmazsa simge küçülüp yukarı çıkar, ad iki satıra bölünür.</summary>
+        void Name(RaidTheme t)
+        {
+            float most = t.Number(Box + "label.maxPx"), size = t.Number(Box + "label.font[2]"), least = t.Number(Box + "label.minFontPx");
+            var place = label.rectTransform;
+            label.textWrappingMode = TextWrappingModes.NoWrap; label.lineSpacing = 0;
+            RaidPersonCardView.Fit(label, size, most);
+            bool two = label.fontSize < least && label.text.IndexOf(' ') > 0;
+            string at = Box + (two ? "twoLine." : "");
+            if (two)
+            {
+                // İki satır birbirine en yakın uzunlukta bölünür
+                string text = label.text; int cut = -1;
+                for (int i = text.IndexOf(' '); i > 0; i = text.IndexOf(' ', i + 1)) if (cut < 0 || Mathf.Max(i, text.Length - i - 1) < Mathf.Max(cut, text.Length - cut - 1)) cut = i;
+                label.text = text.Substring(0, cut) + "\n" + text.Substring(cut + 1);
+                RaidPersonCardView.Fit(label, least, most);
+                string step = t.Number(Box + "twoLine.stepPx").ToString(System.Globalization.CultureInfo.InvariantCulture);
+                label.text = "<line-height=" + step + ">" + label.text;
+            }
+            place.anchoredPosition = new Vector2(place.anchoredPosition.x, -t.Number(two ? Box + "twoLine.baselinePx" : Box + "label.baselinePx"));
+            float side = t.Number(at + "iconPx");
+            icon.rectTransform.sizeDelta = new Vector2(side, side);
+            icon.rectTransform.anchoredPosition = new Vector2((t.Number(Box + "sizePx[0]") - side) / 2, -t.Number(at + "iconYPx"));
+        }
+
+        void Ground(RaidTheme t)
+        {
+            if (t == null || Data == null) return;
+            bool dim = Data.Used && !Data.Armed, struck = dim && Data.Spent, over = Over && !dim && !Data.Armed;
+            var fill = t.Get(Box + (over ? "hover.fill" : "fill"));
+            if (dim) fill.a *= t.Number(Box + (struck ? "spent.alpha" : "blocked.alpha"));
+            face.Fill = Data.Armed ? t.Get(Box + "armed.fill") : SteelGraphic.OnPanel(t, fill);
+            if (over) face.SetEdge(SteelGraphic.OnPanel(t, t.Get(Box + "hover.edge"), t.Number(Box + "hover.edgeAlpha")), t.Number(Box + "hover.edge.width"));
+            else if (dim && !struck) face.SetEdge(SteelGraphic.OnPanel(t, t.Get(Box + "blocked.edge"), t.Number(Box + "blocked.alpha")), t.Number(Box + "blocked.edge.width"),
+                new Vector2(t.Number(Box + "blocked.dashPx[0]"), t.Number(Box + "blocked.dashPx[1]")));
+            else face.ClearEdge();
         }
     }
 }

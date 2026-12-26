@@ -30,8 +30,19 @@ namespace Corrigible.Game.Raid
         [SerializeField] Vector3 downEuler = new Vector3(85, 0, 0);
         [Tooltip("Düşünce gövdenin yükselmesi (devrilen harf altlığın kenarına yaslanır).")]
         [SerializeField] float downLift;
-        [Tooltip("Havada süzülme genliği (dron).")]
+        [Tooltip("Havada süzülme genliği (uçan makineler; raid_tokens pieceState.machine.hover). Gövdeyi (torso) oynatır, taban yerinde kalır.")]
         [SerializeField] float hover;
+        [Header("Makine (SonSalter_BaskinYenileme): yeni GLB'nin düğümleri")]
+        [Tooltip("Tabansız gövde (govde). Boşsa body.")]
+        [SerializeField] Transform torso;
+        [Tooltip("Namlunun ucu (uc): atış, alev, üfleme ve zincir buradan çıkar.")]
+        [SerializeField] Transform muzzle;
+        [Tooltip("Oynayan parçalar: tepen namlu, kilitleyicinin çenesi, çapa robotunun çapası, bakım robotunun kolu.")]
+        [SerializeField] Transform barrel, jaw, anchor, arm;
+        [SerializeField] Transform[] rotors = new Transform[0];
+        [SerializeField] Vector3 rotorAxis = Vector3.up;
+        [Tooltip("raid_tokens pieceState.machine: süzülmenin hızı ve pervanenin dönüşü (radyan/sn).")]
+        [SerializeField] float hoverSpeed = 2.6f, rotorSpeed = 34f;
         [Header("Revizyon 3: harf ve düşme ayrı menteşelerde")]
         [SerializeField] Transform letterPivot, fallPivot, aimingArm;
         [SerializeField] float turnSeconds = .2f;
@@ -53,6 +64,13 @@ namespace Corrigible.Game.Raid
         [System.NonSerialized] public RaidPieceLibrary.Look Look;
         public Transform Body => body != null ? body : transform;
         public Transform Sinking => sinking;
+        /// <summary>Makinenin tabansız gövdesi (süzülür, şişer, dağılır); öteki parçalarda <see cref="Body"/>.</summary>
+        public Transform Torso => torso != null ? torso : Body;
+        public Transform Muzzle => muzzle;
+        public Transform Barrel => barrel;
+        public Transform Jaw => jaw;
+        public Transform Anchor => anchor;
+        public Transform Arm => arm;
         public Transform FallBody => fallPivot != null ? fallPivot : Body;
         public RaidPieceState State => state;
         /// <summary>Kişinin figürü; harf taşında, makinede, nesnede null.</summary>
@@ -74,10 +92,12 @@ namespace Corrigible.Game.Raid
         bool spent, down;
         /// <summary>Yerde yatan (düşmüş) duruş.</summary>
         public bool Down => down;
+        /// <summary>Bu turda oynamış ekip parçası.</summary>
+        public bool Spent => spent;
         Vector3 bodyRest;
         Quaternion bodyRotation;
-        Vector3 bodyScale;
-        float phase;
+        Vector3 bodyScale, torsoRest, torsoScale;
+        float phase = float.NaN, lights = 1, ringBoost;
         Quaternion poseFrom, poseTo;
         float poseStarted;
         bool flipping;
@@ -112,7 +132,8 @@ namespace Corrigible.Game.Raid
             bodyScale = Body.localScale;
             if (letterPivot != null) letterRotation = letterPivot.localRotation;
             if (fallPivot != null) fallRotation = fallPivot.localRotation;
-            phase = Random.value * 10f;
+            torsoRest = Torso.localPosition;
+            torsoScale = Torso.localScale;
         }
 
         /// <summary>Renderer'ların malzemeleri değişti (figür giydi): asıl renkler yeniden okunur, bloklar yeniden yazılır.</summary>
@@ -127,6 +148,23 @@ namespace Corrigible.Game.Raid
         {
             if (order != null) { order.gameObject.SetActive(orderText != null); if (orderText != null) order.text = orderText; }
             if (flag != null) { flag.gameObject.SetActive(flagText != null); if (flagText != null) { flag.text = flagText; flag.color = flagColor; } }
+        }
+
+        /// <summary>Gövdenin geçici ölçeği (havanın çömelmesi, patlayan robotun şişmesi); <c>Vector3.one</c> geri koyar.</summary>
+        public void Squash(Vector3 scale) { Init(); Torso.localScale = Vector3.Scale(torsoScale, scale); }
+
+        /// <summary>Işıyan alt ağların çarpanı (EMP: titrer, söner); 1 olağan hâli.</summary>
+        public void SetLights(float power)
+        {
+            if (Mathf.Approximately(lights, power)) return;
+            Init(); lights = power; Apply();
+        }
+
+        /// <summary>Taban halkasının ek parlaklığı (patlayan robotun uyarı vuruşu); 0 olağan hâli.</summary>
+        public void SetRingBoost(float boost)
+        {
+            if (Mathf.Approximately(ringBoost, boost)) return;
+            Init(); ringBoost = boost; PaintState();
         }
 
         /// <summary>Gövdeyi tabanın içine indirir (raid_tokens ruleObjects.troughSinkU); tahta parçayı kurarken bir kez çağırır.</summary>
@@ -300,7 +338,7 @@ namespace Corrigible.Game.Raid
             float t = 1 - Mathf.Clamp01((knockUntil - Time.time) / knockLength);
             // Hızlı savrulma, sönen geri dönüş
             float k = Mathf.Sin(Mathf.Sqrt(t) * Mathf.PI) * (1 - t * 0.35f);
-            var rest = hover > 0 ? Body.localPosition : bodyRest;
+            var rest = hover > 0 && torso == null ? Body.localPosition : bodyRest;
             bool over = t >= 1;
             Body.localPosition = over ? rest : rest + knockOffset * k;
             if (Body != flipBody || !flipping) Body.localRotation = over ? RestRotation : Quaternion.AngleAxis(knockTilt * k, knockAxis) * RestRotation;
@@ -318,7 +356,15 @@ namespace Corrigible.Game.Raid
                 flipBody.localRotation = Quaternion.Slerp(poseFrom, poseTo, t * t * (3 - 2 * t));
                 if (t >= 1) flipping = false;
             }
-            if (hover > 0 && !down) Body.localPosition = bodyRest + Vector3.up * (Mathf.Sin((Time.time + phase) * 2.2f) * hover);
+            if (hover > 0 && !down)
+            {
+                // Evre ilk karedeki sütundan: makine yürürken süzülüşü sıçramaz
+                if (float.IsNaN(phase)) phase = X;
+                Torso.localPosition = torsoRest + Vector3.up * (Mathf.Sin(Time.time * hoverSpeed + phase) * hover);
+            }
+            if (!down)
+                for (int i = 0; i < rotors.Length; i++)
+                    if (rotors[i] != null) rotors[i].Rotate(rotorAxis, (i == 1 || i == 2 ? -rotorSpeed : rotorSpeed) * Mathf.Rad2Deg * Time.deltaTime, Space.Self);
             if (knockUntil > 0) UpdateKnock();
             if (flashUntil > 0) { Apply(); if (Time.time > flashUntil) flashUntil = 0; }
         }
@@ -359,7 +405,8 @@ namespace Corrigible.Game.Raid
             // Düşen figürün ceketi ve halkası da söner (harf taşında yatan harf kendi renginde kalırdı)
             if (state != null) state.Paint(stateStyle, tinted[i], j, baseMaterials[i][j], turn, figure != null ? spent || down : played, ref rest, ref emission, mpb);
             mpb.SetColor(BaseColor, Color.Lerp(rest, flashColor, flash * 0.65f));
-            mpb.SetVector(EmissionColor, emission);
+            if (ringBoost > 0 && state != null && state.Ring.Is(tinted[i], j)) emission *= 1 + ringBoost;
+            mpb.SetVector(EmissionColor, emission * lights);
             tinted[i].SetPropertyBlock(mpb, j);
         }
     }

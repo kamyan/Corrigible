@@ -13,9 +13,9 @@ using UnityEngine.InputSystem;
 namespace Corrigible.Desk.Tests
 {
     /// <summary>
-    /// Ekipman ve dördüncü birimin HUD'u RaidHud.prefab içeriğinde (aşama 9; tasarım §2.1, §3.1, §3.4, §11.4; Ek5-E5a): seçili kişi kartında
-    /// ekipman satırı uzmanın satırlarından sonra, hamlelerden önce (R başlığı, tık ChooseGear; hamlelerin eşlemesi kayar), en kötü durumda
-    /// (3 + 1 + 6 satır) iki dilde taşmaz ve TUR panelinin altına değmez; köpek ve tutsak aynı kartı alır, yazıları sığar; kart komut
+    /// Ekipman ve dördüncü birimin HUD'u RaidHud.prefab içeriğinde (aşama 9; tasarım §2.1, §3.1, §3.4, §11.4): seçili kişi kartında
+    /// ekipman kutusu uzmanın kutularından sonra, hamlelerden önce (tık ChooseGear; hamlelerin eşlemesi kayar), en kötü durumda
+    /// (3 + 1 + 6 kutu) iki dilde taşmaz ve TUR panelinin altına değmez; köpek ve tutsak aynı kartı alır, yazıları sığar; kart komut
     /// panelinin solunda kalır; R ve 4 tuşları tekil.
     /// </summary>
     public class FacilityGearSceneTests
@@ -70,7 +70,7 @@ namespace Corrigible.Desk.Tests
                 UnitRows = new[]
                 {
                     new RaidCardRow { Icon = "ic_boots_s", Text = Loc.T("Hareket"), Detail = Loc.F("{0} kare", 3), Value = Loc.F("{0} kare", 3) },
-                    new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Sis bombası"), Detail = Loc.F("düz hat, 1–4 · {0} bomba", 2), Value = Loc.F("{0} · {1} hak", "1–4", 2) },
+                    new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Sis bombası"), Detail = Loc.F("düz hat, 1–4 · {0} bomba", 2), Value = Loc.F("{0} · {1} hak", "1–4", 2), Reach = "1–4" },
                     new RaidCardRow { Icon = "mk_armor_13", Text = Loc.T("Zırh plakası"), Detail = Loc.T("ilk hasarı karşılar"), Good = true },
                 },
                 Effects = new[] { Loc.T("Nişanlı ateşi keser"), Loc.T("bu tur") },
@@ -80,14 +80,14 @@ namespace Corrigible.Desk.Tests
 
         /// <summary>Ekipman satırı: yem ve kalan hak.</summary>
         static RaidCardRow GearRow() => new RaidCardRow { Icon = "ic_bolt_s", Text = PlanningBoardData.EquipmentName(FacilityGear.Decoy),
-            Detail = Loc.F("{0} · {1} hak", Loc.F("evre başına {0} kare · {1} tur", 2, 3), 1), Value = Loc.F("×{0}", 1) };
+            Detail = Loc.F("{0} · {1} hak", Loc.F("evre başına {0} kare · {1} tur", 2, 3), 1), Value = Loc.F("×{0}", 1), Reach = Loc.F("×{0}", 1) };
 
         static RaidCardRow[] Six(string drag) => new[]
         {
             new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Pusu"), Detail = Loc.T("adım harcamaz · tetiklenirse sonraki tur kit yok") },
             new RaidCardRow { Icon = "ic_bolt_s", Text = Loc.T("Koşu darbesi"), Detail = Loc.F("yürüyüş + yetenek · {0}+ kare koş · {1} iter", 3, 2) },
             new RaidCardRow { Icon = "ic_boots_s", Text = Loc.F("Taşı: {0}", drag), Detail = Loc.F("yetenek yerine · yürüyüş {0} kareye iner", 2) },
-            new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Fırlat"), Detail = Loc.F("{0} kare içinde alıcı yok", 3), Value = Loc.F("{0} kare", 3), Used = true },
+            new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Fırlat"), Detail = Loc.F("{0} kare içinde alıcı yok", 3), Value = Loc.F("{0} kare", 3), Reach = "3", Used = true },
             new RaidCardRow { Icon = "ic_eye_s", Text = Loc.T("Kepengi kaldır"), Detail = Loc.F("yetenek yerine · {0} tutuyor", drag) },
             new RaidCardRow { Icon = "ic_boots_s", Text = Loc.T("Menfez"), Detail = Loc.T("yürüdü · yürüyüş ister"), Used = true, Spent = true },
         };
@@ -118,8 +118,6 @@ namespace Corrigible.Desk.Tests
                 var rows = PersonCardProbe.Rows(card);
                 Assert.AreEqual(6, rows.Count, "üç uzman satırı, ekipman, iki hamle");
                 CollectionAssert.AreEqual(new[] { GearRow().Text, actions[0].Text, actions[1].Text }, rows.Skip(3).Select(r => r.Name), "ekipman satırı plakadan sonra ilk");
-                // Kayıt 28 (21 Aralık 2026): baskında tuş göstergesi yok (RaidKeyCaps); satırlarda Q, R, E başlığı çıkmaz, tuşlar çalışır
-                Assert.IsTrue(rows.All(r => r.Key == null), "tuş başlığı yok");
                 Assert.AreEqual(Loc.F("×{0}", 1), rows[3].Value, "kalan hak");
                 foreach (var r in rows.Skip(3)) r.Click();
                 CollectionAssert.AreEqual(new[] { "gear 0", "action 0", "action 1" }, commands.Calls);
@@ -128,20 +126,18 @@ namespace Corrigible.Desk.Tests
                 hud.Render(Vm(Team(false), System.Array.Empty<RaidCardRow>(), -1, actions, 0));
                 rows = PersonCardProbe.Rows(card);
                 Assert.AreEqual(5, rows.Count);
-                Assert.IsNull(rows[3].Key, "kayıt 28: tuş başlığı yok");
                 foreach (var r in rows.Skip(3)) r.Click();
                 CollectionAssert.AreEqual(new[] { "action 0", "action 1" }, commands.Calls);
-                // Kullanılamaz ekipman satırı tıklanmaz, R başlığı yok
+                // Kullanılamaz ekipman satırı tıklanmaz
                 var used = GearRow(); used.Used = true;
                 hud.Render(Vm(Team(false), new[] { used }, -1, actions, 0));
                 rows = PersonCardProbe.Rows(card);
                 Assert.IsFalse(rows[3].Clickable);
-                Assert.IsNull(rows[3].Key);
             });
         }
 
         /// <summary>
-        /// En kötü kart (3 satır + ekipman + 6 hamle = <see cref="Bridge.RaidDataSource.MaxCardRows"/>; en uzun kişi adı) iki dilde 380 px'e sığar;
+        /// En kötü kart (3 satır + ekipman + 6 hamle = <see cref="Bridge.RaidDataSource.MaxCardRows"/>; en uzun kişi adı) iki dilde sığar;
         /// 1080 başvuru yüksekliğinde kartın tepesi TUR panelinin altından aşağıda.
         /// </summary>
         [Test]
@@ -175,15 +171,15 @@ namespace Corrigible.Desk.Tests
             });
         }
 
-        /// <summary>Köpeğin ve tutsağın kartı: yazılar iki dilde sığar; sıra tuşu yok (köpeği 4 tuşu seçer); köpekte HAR ve GÜÇ, tutsakta GÜÇ yok.
-        /// Uzman, köpekli kadroda da kendi kartını alır; kayıt 28: sıra tuşu (1–3) kimsede gösterilmez. Kart komut panelinin solunda kalır.</summary>
+        /// <summary>Köpeğin ve tutsağın kartı: yazılar iki dilde sığar; köpekte HAR ve GÜÇ, tutsakta GÜÇ yok.
+        /// Uzman, köpekli kadroda da kendi kartını alır. Kart komut panelinin solunda kalır.</summary>
         [Test]
         public void Card_DogAndCaptive_FitBothLanguages()
         {
             WithHud((root, hud) =>
             {
                 var card = PersonCardProbe.Card(hud); var rect = (RectTransform)card.transform; var command = (RectTransform)root.transform.Find("Corners/Command");
-                var order = PersonCardProbe.Get<SteelPartGraphic>(card, "orderKey").gameObject; var move = PersonCardProbe.Get<TMP_Text>(card, "move"); var power = PersonCardProbe.Get<TMP_Text>(card, "power");
+                var move = PersonCardProbe.Get<TMP_Text>(card, "move"); var power = PersonCardProbe.Get<TMP_Text>(card, "power");
                 var report = new List<string>();
                 foreach (var l in new[] { DeskLang.Tr, DeskLang.En })
                 {
@@ -193,14 +189,13 @@ namespace Corrigible.Desk.Tests
                     {
                         vm.UnitCard = person; hud.Render(vm);
                         report.AddRange(PersonCardProbe.AssertFits(card, l + " " + person.Letter));
-                        // Kayıt 28 (21 Aralık 2026): baskında tuş göstergesi yok; sıra tuşu kimsede görünmez (1–3 yine seçer)
-                        Assert.IsFalse(order.activeSelf, "sıra tuşu " + person.Letter); Assert.AreEqual(!person.Dog, move.gameObject.activeSelf); Assert.AreEqual(!person.Dog, power.gameObject.activeSelf);
+                        Assert.AreEqual(!person.Dog, move.gameObject.activeSelf); Assert.AreEqual(!person.Dog, power.gameObject.activeSelf);
                     }
                     foreach (var type in Baskin.UnitTypes.Where(u => u.Value.Side == 'e' && u.Value.Short != null))
                     {
                         vm.UnitCard = new RaidTeamModel { Letter = 'M', UnitId = 7, Person = type.Value.Name, Role = Loc.F("TUTSAK · {0} TUR", 2), Hp = 1, Max = 2, MoveRange = 3 }; hud.Render(vm);
                         report.AddRange(PersonCardProbe.AssertFits(card, l + " tutsak"));
-                        Assert.IsFalse(order.activeSelf || power.gameObject.activeSelf); Assert.IsTrue(move.gameObject.activeSelf);
+                        Assert.IsFalse(power.gameObject.activeSelf); Assert.IsTrue(move.gameObject.activeSelf);
                     }
                     Assert.Less(rect.anchoredPosition.x + rect.rect.width, 1920 + command.anchoredPosition.x - command.pivot.x * command.rect.width, "komut paneli");
                 }
